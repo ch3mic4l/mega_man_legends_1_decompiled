@@ -29,24 +29,26 @@ PS1_LAYOUT(PlayerSlot, 8);
 
 extern u32 D_80089EAC[]; /* table of addresses of s16 arrays (C1); extent unknown; incomplete array preserves absolute addressing */
 
-void func_80037534(u8 *player) {
+/* Initialize the 16 weapon slots for Actor_stage_reset. Clear the five
+ * leading bytes and fill each slot to its level-zero charge limit. */
+void Player_reset_weapon_slots(u8 *player) {
     PlayerSlot *slot;
-    s32 i;
+    s32 slot_index;
 
     slot = (PlayerSlot *)(player + 0x4F4); /* PS1-layout */
-    for (i = 0; i < 0x10; i++, slot++) {
+    for (slot_index = 0; slot_index < 0x10; slot_index++, slot++) {
         slot->f0 = 0;
         slot->idx = 0;
         slot->f2 = 0;
         slot->f3 = 0;
         slot->f4 = 0;
-        slot->val = PS1_P(s16, D_80089EAC[i])[slot->idx * 4 + 1];
+        slot->val = PS1_P(s16, D_80089EAC[slot_index])[slot->idx * 4 + 1];
     }
 }
 
 extern s8 D_800B5322[]; /* Player_work byte (outside the gp window: []) */
 
-/* Re-reads the value of the player slot D_800B5322 selects (the same lookup as func_80037534 makes for all 16 slots, for the one slot). */
+/* Re-reads the value of the player slot D_800B5322 selects (the same lookup as Player_reset_weapon_slots makes for all 16 slots, for the one slot). */
 void func_80037594(void) {
     u8 *p;
     s32 i;
@@ -79,24 +81,25 @@ s32 func_80037664(u8 *player, s32 slot_no) {
 
 void Stage_idx_damage(u16 rec_no, s32 damage);
 
-/* The result of the hit test of an actor record: 0x7FFF when the byte +0xC7 (the top byte of the word at +0xC4) is set; else func_80049C24's hit mask (0: no hit, returned
- * at once); a mask with bits in 0xF0000 (and a positive 16-bit part) goes to Stage_idx_damage with damage; then func_8004B414 bounces the record. Returns the mask. */
-s32 func_80037694(u8 *rec, s32 damage) {
-    s32 mask;
+/* Return the hit mask for an actor or effect record. The flag byte at
+ * +0xC7 bypasses the probe with 0x7FFF. Damage an eligible stage IDX
+ * hit, then apply the collision response on any nonzero probe result. */
+s32 func_80037694(u8 *record, s32 damage) {
+    s32 hit_mask;
 
-    if (*(u32 *)(rec + 0xC4) & 0xFF000000) {
+    if (*(u32 *)(record + 0xC4) & 0xFF000000) { /* PS1-layout: the byte at +0xC7 */
         return 0x7FFF;
     }
-    mask = func_80049C24(rec);
-    if (mask != 0) {
-        if (mask > 0 && (mask & 0xFFFF) <= 0x7FFF && (mask & 0xF0000)) {
-            Stage_idx_damage(mask, damage);
+    hit_mask = func_80049C24(record);
+    if (hit_mask != 0) {
+        if (hit_mask > 0 && (hit_mask & 0xFFFF) <= 0x7FFF && (hit_mask & 0xF0000)) {
+            Stage_idx_damage(hit_mask, damage);
         }
-        func_8004B414(rec);
+        func_8004B414(record);
     } else {
         return 0;
     }
-    return mask;
+    return hit_mask;
 }
 
 /* The hit-mask step of func_80037694 on its own: a positive mask whose 16-bit part is at most 0x7FFF and that has bits in 0xF0000 goes to Stage_idx_damage with damage. */
@@ -107,11 +110,11 @@ void func_80037738(s32 mask, s32 damage) {
 }
 
 extern u8 D_8015C006[], D_8015C008[]; /* 0x800 records of 12 bytes: +2 a halfword (set below), +4 a stored address; outside the gp window: [] */
-void func_80037818(s32 rec);
+void Stage_idx_break_record(s32 record_index);
 void func_80037C50(u16 rec);
 
 /* Damages the IDX record `rec_no` (the halfword at +6: the low 12 bits a count that reads as hit points, the top 4 bits a shift that scales the damage):
- * the damage `damage >> shift` is taken off, and a record left with none (0 or less) is passed on by the sign of the first word its node points to: negative to func_80037818, else
+ * the damage `damage >> shift` is taken off, and a record left with none (0 or less) is passed on by the sign of the first word its node points to: negative to Stage_idx_break_record, else
  * to func_80037C50; a record left with some keeps its shift bits and the new hit points.
  * MATCHING (m7-swfix16; was FUNCTIONAL at 1 differing line after a 15-minute, 100,000-iteration permuter run): the node word is read through
  * IdxRecord at the literal address STAGE_IDX, which assembles to the asm's `addu at,a3,at`; the symbol form `D_8015C008 + rec_no * 12` gives
@@ -126,7 +129,7 @@ void Stage_idx_damage(u16 rec_no, s32 damage) {
     left = (hp_word & 0xFFF) - ((u32)damage >> (hp_word >> 12));
     if (left <= 0) {
         if (*PS1_P(s32, ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[rec_no].node) < 0) {
-            func_80037818(rec_no);
+            Stage_idx_break_record(rec_no);
         } else {
             func_80037C50(rec_no);
         }
@@ -137,19 +140,21 @@ void Stage_idx_damage(u16 rec_no, s32 damage) {
 
 void Stage_idx_debris(s32 bits1, s32 bits2, s32 rec);
 
-/* Clears the count halfword (+6) of IDX record `rec` and hands its old shift (the top four bits) on to Stage_idx_debris with the record: 4 when the shift is not 0, else 0, then 4. */
-void func_80037818(s32 rec) {
-    u16 *p;
-    u32 h; /* s32 is 1 differing line */
-    u32 idx = rec & 0xFFFF; /* NEEDED: the halfword record index; without the mask 12 differing lines, 84 -> 104 B */
+/* Clear the hit points and damage shift from the IDX record's halfword.
+ * The old shift selects zero or four for the first debris burst. The
+ * second always uses four. */
+void Stage_idx_break_record(s32 record_index) {
+    u16 *hp_word;
+    u32 old_hp_word; /* s32 is 1 differing line */
+    u32 index = record_index & 0xFFFF; /* NEEDED: the halfword record index; without the mask 12 differing lines, 84 -> 104 B */
 
-    p = (u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 6) + idx * 12); /* PS1-layout */
-    h = *p;
-    *p = 0;
-    if ((h >> 12) == 0) {
-        Stage_idx_debris(0, 4, idx);
+    hp_word = (u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 6) + index * 12); /* PS1-layout */
+    old_hp_word = *hp_word;
+    *hp_word = 0;
+    if ((old_hp_word >> 12) == 0) {
+        Stage_idx_debris(0, 4, index);
     } else {
-        Stage_idx_debris(4, 4, idx);
+        Stage_idx_debris(4, 4, index);
     }
 }
 
@@ -162,7 +167,7 @@ void func_8003786C(u16 rec) {
 /* Scatters debris from the IDX record `rec`: the centre is the record's position plus the offsets at +0xC..+0x11 of its node (the y offset halved; func_800398F8 is told the point, 0x1E, 0x3E8 and
  * 0x1388). Two bursts of short-lived StgFx records (func_80031618; none free: that piece is skipped): the first as type 5 (its position at +0x38), the second as type 1 (at +0x1C). A burst
  * has 1 << (bits - 1) pieces (nothing for bits 0) spread round a circle (angle steps of 0x1000 / count, less a random 0..31) at the radius `node word at +0x14 >> 17` (0 for a burst of one piece, and
- * the value stays 0 for the next burst), with a random height scatter of up to the node word's low half, halved. func_80037818 calls it with bits 0 or 4 and 4.
+ * the value stays 0 for the next burst), with a random height scatter of up to the node word's low half, halved. Stage_idx_break_record calls it with bits 0 or 4 and 4.
  * Each angle is the piece's index times the burst's step (the original's loop keeps the step product in a register it adds to: `i * step`, not a separate angle variable);
  * the shift counts go through PS1_SHIFT_COUNT (bits 0 gives a count of -1: the PS1 uses its low five bits, the host masks it, nothing changes in the PS1 build).
  * The functest (src/pc/functest/Stage_idx_debris.c) still checks it against the model of the asm. */
@@ -291,7 +296,7 @@ extern s8 D_80089EEC[], D_80089EF4[], D_80089EFC[], D_80089F00[]; /* neighbour c
 
 /* One step of the flood fill of func_80037F60 over the tile map (scratchpad: the window's width and height at 0x44 and 0x46, the address of the s16 map of IDX record numbers at 0x48):
  * `cell` (x in the low byte, z in the high byte) is a cell of the entry stack. The record in it is hit with count left (the halfword at +6 of the record, low 12 bits): the equal
- * record in the eight cells around (offsets D_80089EEC / D_80089EF4) go on the stack, then func_80037818 clears the record. No count left: the entry is popped and the
+ * record in the eight cells around (offsets D_80089EEC / D_80089EF4) go on the stack, then Stage_idx_break_record clears the record. No count left: the entry is popped and the
  * cells around it (four, D_80089EFC / D_80089F00) with another record, a node of the same key (halfword +2 of the node word at +8) and a count left go on the stack.
  * The record's 12 * rec is formed as a local in the loop because that is how the original schedules it; `pad` is an unused local array: the original's frame has 8 bytes more. */
 #ifdef NON_MATCHING
@@ -320,7 +325,7 @@ void func_80037CD8(u16 cell) {
                 }
             }
         }
-        func_80037818(rec);
+        Stage_idx_break_record(rec);
     } else {
         D_80097D24--;
         for (i = 0; i < 4; i++) {
@@ -346,8 +351,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037CD8);
 extern u16 D_8009A376[]; /* the entry stack; [] for the NON_MATCHING link (outside the gp window) */
 void func_80037CD8(u16 cell);
 
-/* Runs the flood fill to the end: while the entry count D_80097D24 is non-zero, calls func_80037CD8 with the top entry
- * D_8009A376[D_80097D24] (the last one pushed on D_8009A378). Called from Game_step_frame. */
+/* Process the top break cell until the stack empties. The worker enqueues
+ * neighboring cells and clears each linked IDX record as it breaks. */
 void func_80037F60(void) {
     while (D_80097D24 != 0) {
         func_80037CD8(D_8009A376[D_80097D24]);
@@ -497,7 +502,7 @@ typedef struct {
 } Vec16; /* the camera block's 16-byte vectors */
 PS1_LAYOUT(Vec16, 16);
 /* The scene camera block at D_800A3958; named fields are used by its startup paths. follow_state (+5): the state byte Camera_scene_step switches
- * on (0..6), set to 0, 4 or 6 by the queued commands of func_80039A60. */
+ * on (0..6), set to 0, 4 or 6 by the queued commands of Camera_run_queued_command. */
 typedef struct {
     u8 f00; s8 mode; u8 f02, f03, f04, follow_state, lock, f07, state; s8 transition, ticks; u8 pad0B;
     s32 followDistance, heading, cameraDistance; u8 pad18[4]; s32 f1C, f20;
@@ -507,19 +512,20 @@ typedef struct {
     Vec16 target; s32 f98, f9C, fA0; u8 padA4[0x3C]; u32 fE0; /* fE0: the followed object's address (PS1_P) */
 } CameraWork;
 PS1_LAYOUT(CameraWork, 0xE4);
-/* The camera block, and D_8009A478, the copy that func_80039A60's commands 3 and 4 save it to and restore it from (0x120 bytes up to
+/* The camera block, and D_8009A478, the copy that Camera_run_queued_command's commands 3 and 4 save it to and restore it from (0x120 bytes up to
  * D_8009A598; only those 0xE4 are used). The byte-offset users below are PS1-layout and address the block through &D_800A3958. */
 extern CameraWork D_800A3958, D_8009A478;
 
 extern s32 D_80098668, D_8009866C, D_80098694;
 extern s32 D_80097D28, D_80097D2C, D_80097D48;
-void func_80039A38(s32 rec);
+void Camera_replace_queued_command(s32 command_address);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 /* m7-mainfix1: 86 differing lines, 628/588 B; independent assembly model
  * and mutant checks in src/pc/functest/func_80038648.c. */
 extern s32 D_80098670, D_80098674, D_8009867C, D_80098680, D_80098698;
-extern s32 D_80097D30, D_80097D34, D_80097D38, D_80097D3C, D_80097D40, D_80097D44, D_80097D4C, D_80097D50, D_80097D54;
+extern s32 D_80097D30, D_80097D34, D_80097D38, D_80097D3C, D_80097D40, D_80097D44;
+extern s32 Camera_distance_blend_active, Camera_distance_blend_frames, Camera_distance_blend_target;
 extern s32 D_8009A598[]; /* the word table (0x40 bytes) cleared below ends here */
 extern u8 D_80097D58[];
 void Camera_distances_reset(void);
@@ -529,7 +535,7 @@ void Camera_distances_reset(void);
 /* Resets the scene camera block to its start state: clears it, sets mode byte 1, the three rates (0x200, 0x30 and the 0x96 at +0x5C),
  * puts the player's position (D_800B51C4/C6/C8) in the four vector slots (+0x48, +0x68, +0x88, +0x98), zeroes the camera's globals,
  * sets their tuning words, clears the 16-word table ending at D_8009A598 and starts the aim (func_80037FB4 on the +0x48 vector), the
- * record queue (func_80039A38) and the mode (Camera_distances_reset). */
+ * record queue (Camera_replace_queued_command) and the mode (Camera_distances_reset). */
 void func_80038648(void) {
     u8 *b = (u8 *)&D_800A3958;
     s32 x = D_800B51C4[0];
@@ -596,14 +602,14 @@ void func_80038648(void) {
     D_80097D40 = 0x14;
     D_80097D44 = 3;
     D_80097D48 = 0x3C;
-    D_80097D4C = 1;
-    D_80097D50 = 1;
+    Camera_distance_blend_active = 1;
+    Camera_distance_blend_frames = 1;
     D_80098698 = 0;
     D_80097D2C = 0x200;
     D_80097D34 = 0x200;
-    D_80097D54 = 0x4B0;
+    Camera_distance_blend_target = 0x4B0;
     func_80037FB4((s32 *)(b + 0x48), CAMW(0xC), CAMW(0x10), CAMW(0x14));
-    func_80039A38(PS1_A(D_80097D58));
+    Camera_replace_queued_command(PS1_A(D_80097D58));
     Camera_distances_reset();
 }
 #undef CAMW
@@ -628,7 +634,7 @@ extern s8 D_800B55FD[];
 extern u8 D_80097D5C[], D_80097D60[];
 extern s16 D_80098660, D_80098662, D_80098664;
 void func_8001E550(void);
-void func_80039A60(void);
+void Camera_run_queued_command(void);
 void func_800392CC(void);
 s32 Camera_yaw_limit(s32 yaw, s32 margin, s32 step);
 s32 Camera_yaw_distance(s32 yaw, s32 cam_yaw);
@@ -644,14 +650,14 @@ s32 Camera_yaw_distance(s32 yaw, s32 cam_yaw);
     cam->home.w[1] = CAM_TARGET()->pos.y - cam->height;      \
     cam->home.w[2] = CAM_TARGET()->pos.z
 
-/* The scene camera's step (the block D_800A3958, PS1-layout; +4 mode, +5 state, +6 a hold flag): after func_80039A60 it does nothing but
+/* The scene camera's step (the block D_800A3958, PS1-layout; +4 mode, +5 state, +6 a hold flag): after Camera_run_queued_command it does nothing but
  * func_8001E550 unless the mode byte is 1, and func_800392CC while the hold flag is set. Else the state byte picks a follow behaviour: 0 blends
  * the position / angle words (+0xC, +0x10, +0x14 and +0x48..+0x50 from the two goal sets at +0x24.. / +0x3C.. and +0x68.. / +0x88..) by the
  * blend byte +0xA toward the player (stepped by +9; -1 = settled) or, settled and not locked (+1), follows the player with a speed-dependent
  * turn (D_80097D28, from D_800B5264 and Camera_yaw_limit / Camera_yaw_distance) and a distance word D_80097D2C (0x200..0x300, grown by 10 while the
  * collision probe func_80049C54 on the +0x98 vector says clear, held 0x3C frames, shrunk otherwise); 1, 2, 3 and 5 wait for the button bit
  * 0x400 of D_800C0D92 to go to the next state (2 and 3 follow the object whose address is at +0xE0, 3 and 5 the player); 4 turns the angle
- * toward the player's by at most 0x60 a frame and then calls func_80039A38; 6 does nothing. Then the camera is aimed with func_80037FB4:
+ * toward the player's by at most 0x60 a frame and then calls Camera_replace_queued_command; 6 does nothing. Then the camera is aimed with func_80037FB4:
  * blended by the fade bytes +2 / +3 (0x100 - +3 steps, +2 of them) with the second goal set (+0x30, +0x34, +0x38, +0x78..+0x80), the angle
  * taking the short way round, or plain with the shake word +7 taken off the height and counted down by 10. */
 void Camera_scene_step(void) {
@@ -663,7 +669,7 @@ void Camera_scene_step(void) {
     s32 frame_gap[4]; /* never used: the asm's frame is 0x40, 16 B of locals above the vector that no instruction touches (a frame-pad device) */
     CameraWork *cam = &D_800A3958;
 
-    func_80039A60();
+    Camera_run_queued_command();
     if (D_800A3958.f04 != 1) {
         func_8001E550();
         D_80098668 = 0;
@@ -819,7 +825,7 @@ void Camera_scene_step(void) {
             }
         }
         cam->heading = goal;
-        func_80039A38(PS1_A(D_80097D5C));
+        Camera_replace_queued_command(PS1_A(D_80097D5C));
         goto turned;
     turn:
         cam->heading += step;
@@ -897,54 +903,55 @@ extern s32 D_800A3968[], D_800A39A4[], D_800A39A8[];
 extern u8 D_800A3960[];
 extern u16 D_800C0C2A[];
 extern s16 D_800B5206[];
-extern s32 D_80097D4C, D_80097D50, D_80097D54;
+extern s32 Camera_distance_blend_active, Camera_distance_blend_frames, Camera_distance_blend_target;
 
 /* PS1-layout: fields of the camera block at D_800A3958 by byte offset. These two read-modify-written fields must be
  * addressed from the block symbol (one lui per access, as the original); through `cam` the address is CSE'd into a register. */
 #define CAMW4(o) (*(s32 *)((u8 *)&D_800A3958 + (o))) /* PS1-layout: a word of the 0xE4-byte camera block */
 #define CAMB4(o) (*((u8 *)&D_800A3958 + (o))) /* PS1-layout: a byte of the camera block */
-/* The scene camera's step while the hold byte +6 is set (Camera_scene_step calls it): the camera sits behind the player (+0x48 vector from
- * Player_work's position, 0xD2 up; yaw +0x10 = the player's + 0x800). Pad bit 1 of D_800C0C2A cycles +6 between 1 and 2, which blends the
- * distance word +0xC over 16 frames to 0x4B0 or 0x190 (counter D_80097D50, goal D_80097D54, busy flag D_80097D4C). Then it aims with
- * func_80037FB4, the shake byte +7 taken off the height and counted down by 10, as the caller's plain aim does. */
+/* Follow behind the player while the scene camera is held. Blend between two
+ * distances on a pad press, then aim with the current shake offset. */
 void func_800392CC(void) {
-    u8 *cam = (u8 *)&D_800A3958; /* PS1-layout */
+    u8 *camera = (u8 *)&D_800A3958; /* PS1-layout */
 
     D_800A39A0[0] = D_800B51C4[0];
     D_800A39A4[0] = D_800B51C6[0] - 0xD2;
     D_800A39A8[0] = D_800B51C8[0];
     D_800A3968[0] = D_800B5206[0] + 0x800;
-    if (D_80097D4C != 0) {
-        s32 n = --D_80097D50;
-        if (n == 0) {
-            D_80097D4C = 0;
+    if (Camera_distance_blend_active != 0) {
+        s32 remaining = --Camera_distance_blend_frames;
+        if (remaining == 0) {
+            Camera_distance_blend_active = 0;
         }
-        CAMW4(0xC) = (CAMW4(0xC) * n + D_80097D54 * (16 - n)) >> 4;
+        CAMW4(0xC) = (CAMW4(0xC) * remaining + Camera_distance_blend_target * (16 - remaining)) >> 4;
     } else if (D_800C0C2A[0] & 1) {
         if (++CAMB4(6) >= 3) {
             CAMB4(6) = 1;
         }
         switch (CAMB4(6) - 1) {
         case 0:
-            D_80097D54 = 0x4B0;
-            D_80097D50 = 0x10;
-            D_80097D4C = 1;
+            Camera_distance_blend_target = 0x4B0;
+            Camera_distance_blend_frames = 0x10;
+            Camera_distance_blend_active = 1;
             break;
         case 1:
-            D_80097D54 = 0x190;
-            D_80097D50 = 0x10;
-            D_80097D4C = 1;
+            Camera_distance_blend_target = 0x190;
+            Camera_distance_blend_frames = 0x10;
+            Camera_distance_blend_active = 1;
             break;
         }
     }
-    *(s32 *)(cam + 0x4C) -= cam[7];
+    *(s32 *)(camera + 0x4C) -= camera[7]; /* PS1-layout: subtract shake from the aim height */
     D_800A3960[0] = 1;
-    func_80037FB4((s32 *)(cam + 0x48), *(s32 *)(cam + 0xC), *(s32 *)(cam + 0x10), *(s32 *)(cam + 0x14));
-    if (cam[7] != 0) {
-        if (cam[7] < 10) {
-            cam[7] = 0;
+    func_80037FB4((s32 *)(camera + 0x48) /* PS1-layout: target */,
+                  *(s32 *)(camera + 0xC) /* PS1-layout: distance */,
+                  *(s32 *)(camera + 0x10) /* PS1-layout: heading */,
+                  *(s32 *)(camera + 0x14) /* PS1-layout: pitch */);
+    if (camera[7] != 0) {
+        if (camera[7] < 10) {
+            camera[7] = 0;
         } else {
-            cam[7] -= 10;
+            camera[7] -= 10;
         }
     }
 }
@@ -978,15 +985,13 @@ PS1_LAYOUT(CamPos, 0x30);
 extern CamPos D_800A39C0[];
 
 
-/* On an active camera move, reverses its tick count (0x40 - ticks) and restores the
- * saved view while retaining heading and offsetting target height from the player.
- * The inactive path resets motion settings. Called by actor action handlers;
- * the broader camera mode mapping remains untraced. */
+/* Restore the default view after an actor action. Reverse an active transition,
+ * keep the heading and bring the target back to the player's normal height. */
 /* MATCHING: coherent CameraWork fields remove carried input loads. The complete
  * target-height store precedes the independent state-byte clear (11-01/11-02
  * independent-store/read rulings); the target copy still precedes its Y edit.
  * MATCHING, so it has no functest (removed in m7-cgen1b r3). */
-void func_800394AC(void) {
+void Camera_reset_aim_view(void) {
     CameraWork *camera = &D_800A3958;
 
     if (camera->state != 0) {
@@ -1001,7 +1006,7 @@ void func_800394AC(void) {
         camera->f44 = 0x30;
         camera->target = camera->home;
         camera->height = 0x96;
-        camera->target.w[1] = D_800B51C6[0] - 0x96; /* through D_800A39E0 (as in func_80039630): the copy above must stay ahead of it */
+        camera->target.w[1] = D_800B51C6[0] - 0x96; /* through D_800A39E0 (as in Camera_set_aim_pitch): the copy above must stay ahead of it */
         camera->state = 0;
         camera->transition = -8;
         heading = camera->heading;
@@ -1015,8 +1020,9 @@ void func_800394AC(void) {
 }
 
 
-/* Resets the camera block's state: the word at D_800A396C (0x30), D_800A3964 (0x200), the byte D_800A3962 (-1), D_800A3960 (0), the word D_800A39B4 (0x96) and the byte D_800A3959 (0). */
-void func_800395E8(void) {
+/* Restore the camera's default follow distance, pitch and height at actor
+ * action setup, clearing the move state and mode for ordinary follow. */
+void Camera_reset_follow_state(void) {
     D_800A396C[0] = 0x30;
     D_800A3964[0] = 0x200;
     D_800A3962[0] = -1;
@@ -1025,14 +1031,13 @@ void func_800395E8(void) {
     D_800A3959[0] = 0;
 }
 
-/* Updates the locked camera's distance. In mode zero, initializes its home/target
- * state or follows the player's position with the stored height offset.
- * The second argument is unused; the wider role of these camera states is unknown. */
-void func_80039630(s32 cam_dist, s32 unused) {
+/* Set the pitch supplied by the actor aiming step. In ordinary follow mode,
+ * start the aiming transition or update the aim view and its player anchor. */
+void Camera_set_aim_pitch(s32 pitch, s32 unused) {
     CameraWork *camera = &D_800A3958;
     s32 heading;
     if (camera->lock != 0) {
-        camera->cameraDistance = cam_dist;
+        camera->cameraDistance = pitch;
     } else if ((u8)camera->mode == 0) {
         if (camera->state == 0) {
             camera->ticks = 0x40;
@@ -1042,7 +1047,7 @@ void func_80039630(s32 cam_dist, s32 unused) {
             /* NEEDED: caching camera->home differs by 61 lines, 440 -> 484 B. */
             camera->position = camera->home;
             camera->distance = 0x190;
-            camera->f44 = cam_dist;
+            camera->f44 = pitch;
             camera->target = camera->home;
             camera->height = 0xD2;
             camera->target.w[1] = D_800B51C6[0] - 0xD2; /* through D_800A39E0: the copy above must stay ahead of it */
@@ -1052,8 +1057,8 @@ void func_80039630(s32 cam_dist, s32 unused) {
             camera->goal = heading;
             camera->yaw = heading;
         } else if (camera->state == 3) {
-            camera->cameraDistance = cam_dist;
-            camera->f44 = cam_dist;
+            camera->cameraDistance = pitch;
+            camera->f44 = pitch;
             if (camera->ticks <= 0) {
                 camera->home.w[0] = D_800B51C4[0];
                 camera->home.w[1] = D_800B51C6[0] - camera->height;
@@ -1137,38 +1142,42 @@ void func_800398F8(s32 power, u32 near, u32 far, s16 *pos) {
     }
 }
 
-extern s32 D_80097D6C;
-extern u32 D_80097D70;
-extern s32 D_8009869C[]; /* the ring of 8 words (head D_80097D6C, count D_80097D70); unsized because a 32-byte object would be addressed from gp */
+extern s32 Camera_command_head;
+extern u32 Camera_command_count;
+/* Eight PS1 command addresses. A 32-byte declaration would use gp-relative addressing. */
+extern s32 Camera_command_addresses[];
 
-/* Appends `value` to the 8-word ring (head D_80097D6C, count D_80097D70); returns 1, or 0 when the ring is full. */
-s32 func_800399EC(s32 value) {
-    u32 n = D_80097D70;
+/* Queues the address of a camera command at the slot after the pending
+ * entries. Returns 1 on success or 0 when all eight slots are occupied. */
+s32 Camera_queue_command(s32 command_address) {
+    u32 count = Camera_command_count;
 
-    if (n >= 8) {
+    if (count >= 8) {
         return 0;
     }
-    D_80097D70 = n + 1;
-    D_8009869C[(D_80097D6C + n) & 7] = value;
+    Camera_command_count = count + 1;
+    Camera_command_addresses[(Camera_command_head + count) & 7] = command_address;
     return 1;
 }
 
-/* Empties the ring and queues rec (the callers pass the address of a record). */
-void func_80039A38(s32 rec) {
-    D_80097D6C = 0;
-    D_80097D70 = 0;
-    func_800399EC(rec);
+/* Camera setup and actor action changes use this to discard pending
+ * commands and queue a single command record. */
+void Camera_replace_queued_command(s32 command_address) {
+    Camera_command_head = 0;
+    Camera_command_count = 0;
+    Camera_queue_command(command_address);
 }
 
-/* Runs the oldest command queued by func_800399EC, at the start of the camera step Camera_scene_step: 1 sets the camera's follow state to 0, 2 to 4;
- * 3 saves the whole camera block to D_8009A478 and sets the state 6; 4 restores the block and sets the state 4; others do nothing
- * (cases 0 and 6 are written out: the jump table spans 0..6). */
-void func_80039A60(void) {
-    if (D_80097D70 == 0) {
+/* Run the pending command at the head at the start of the scene camera
+ * step. Decrement the count and keep the head index. Commands set the
+ * follow state or save and restore the camera block. Empty cases keep
+ * the original jump-table bounds. */
+void Camera_run_queued_command(void) {
+    if (Camera_command_count == 0) {
         return;
     }
-    D_80097D70--;
-    switch (*(u32 *)PS1_P(u8, D_8009869C[D_80097D6C])) {
+    Camera_command_count--;
+    switch (*(u32 *)PS1_P(u8, Camera_command_addresses[Camera_command_head])) {
     case 0:
         break;
     case 1:
@@ -1207,10 +1216,11 @@ s32 func_80039B80(void) {
     return 0;
 }
 
-/* Stores the two camera-block bytes D_800A395A and D_800A395B. */
-void func_80039BA4(s8 val_5A, s8 val_5B) {
-    D_800A395A[0] = val_5A;
-    D_800A395B[0] = val_5B;
+/* Set the current follow pose weight and the reduction from the
+ * default total weight of 0x100. */
+void func_80039BA4(s8 follow_weight, s8 total_reduction) {
+    D_800A395A[0] = follow_weight;
+    D_800A395B[0] = total_reduction;
 }
 
 extern s32 D_800A39A0[]; /* extent unknown; incomplete array preserves absolute addressing */
@@ -1218,12 +1228,12 @@ extern s32 D_800A3964[]; /* extent unknown; incomplete array preserves absolute 
 extern s32 D_800A3968[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800A396C[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Camera setter: copies the 16-byte vector `vec` to D_800A39A0 and stores the three words D_800A3964, D_800A3968, D_800A396C (val0..val2). */
-void func_80039BBC(s32 *vec, s32 val0, s32 val1, s32 val2) {
-    memcpy(D_800A39A0, vec, 16);
-    D_800A3964[0] = val0;
-    D_800A3968[0] = val1;
-    D_800A396C[0] = val2;
+/* Copy the follow pose used to aim the camera each frame. */
+void func_80039BBC(s32 *position, s32 distance, s32 yaw, s32 pitch) {
+    memcpy(D_800A39A0, position, 16);
+    D_800A3964[0] = distance;
+    D_800A3968[0] = yaw;
+    D_800A396C[0] = pitch;
 }
 
 extern s32 D_800A39D0[]; /* extent unknown; incomplete array preserves absolute addressing */
@@ -1231,24 +1241,25 @@ extern s32 D_800A3988[]; /* extent unknown; incomplete array preserves absolute 
 extern s32 D_800A398C[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800A3990[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Camera setter: copies the 16-byte vector `vec` to D_800A39D0 and stores the three words D_800A3988, D_800A398C, D_800A3990 (val0..val2). */
-void func_80039C08(s32 *vec, s32 val0, s32 val1, s32 val2) {
-    memcpy(D_800A39D0, vec, 16);
-    D_800A3988[0] = val0;
-    D_800A398C[0] = val1;
-    D_800A3990[0] = val2;
+/* Copy the pose to blend with the current follow pose. */
+void func_80039C08(s32 *position, s32 distance, s32 yaw, s32 pitch) {
+    memcpy(D_800A39D0, position, 16);
+    D_800A3988[0] = distance;
+    D_800A398C[0] = yaw;
+    D_800A3990[0] = pitch;
 }
 
 extern s32 D_800A397C[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800A3980[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800A3984[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Camera setter: copies the 16-byte vector `vec` to D_800A39C0 and stores the three words D_800A397C, D_800A3980, D_800A3984 (val0..val2). */
-void func_80039C54(VECTOR *vec, s32 val0, s32 val1, s32 val2) {
-    memcpy(D_800A39C0, vec, 16);
-    D_800A397C[0] = val0;
-    D_800A3980[0] = val1;
-    D_800A3984[0] = val2;
+/* Copy the starting pose used for camera movement.
+ * The st05 gate scene calls this to set its starting position and yaw. */
+void func_80039C54(VECTOR *position, s32 distance, s32 yaw, s32 pitch) {
+    memcpy(D_800A39C0, position, 16);
+    D_800A397C[0] = distance;
+    D_800A3980[0] = yaw;
+    D_800A3984[0] = pitch;
 }
 
 extern s32 D_800A39B0[]; /* extent unknown; incomplete array preserves absolute addressing */
@@ -1815,7 +1826,7 @@ void Stage_idx_set_node(s32 rec, u32 node) {
 }
 
 extern u32 D_80089F64[], D_80089F68[], D_80089F6C[], D_80089F70[], D_80089F74[], D_80089F78[]; /* outside the gp window: [] */
-void func_8003B8B0(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag);
+void Stage_apply_record_level(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag);
 void func_8003BA58(u32 *rec, u32 limit, u32 tag, s32 stage);
 s32 func_8003B360(s32 rec);
 s32 Stage_choice_set(s32 stage, s32 rec, s32 state);
@@ -1938,15 +1949,15 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003AD14);
  * The twin of func_8003AD14's walk over the 0x800 records of D_8015C008 (it stops at the first record whose address word is 0), for the stage's
  * group of 2-bit words D_800BD3B8: for each record but the first, the object's flag word (the word at the address stored at the object's +0x18) with a bit in its
  * top nibble leaves the record's 2-bit choice alone unless the record's halfword d (+6) has no bit in 0xFFF, which clears it; a flag word with an empty top nibble sets
- * the choice to 3. The first record's word is 1 during the walk and 0 after a complete one (an early stop leaves the 1). Runs func_8003BC44 first; nothing
+ * the choice to 3. The first record's word is 1 during the walk and 0 after a complete one (an early stop leaves the 1). Runs Stage_prepare_downtown_city_hall first; nothing
  * else runs when the stage's group byte D_80089F04 is negative. */
-void func_8003BC44(void);
+void Stage_prepare_downtown_city_hall(void);
 void func_8003B140(void) {
     s32 grp, g, s, n;
     u32 bits;
     u32 *base;
 
-    func_8003BC44();
+    Stage_prepare_downtown_city_hall();
     grp = D_80089F04[Game_stage[0]];
     if (grp < 0) {
         return;
@@ -2062,25 +2073,25 @@ s32 func_8003B360(s32 rec) {
 extern s8 Game_stage[], D_80089F04[];
 extern s32 D_800BD3B8[]; /* per group, 0x80 words of 2-bit choices for the 16 records of a block (0x200 bytes a group) */
 
-/* The stage's 2-bit choice for record `rec_no` (the word D_800BD3B8[group * 0x80 + (rec_no >> 4)], the pair rec_no & 15 of it), returned as it is (0..3);
- * -1 for a negative record number or a negative group byte. */
-s32 func_8003B420(s32 rec_no) {
-    s32 grp;
-    u32 v;
-    u32 *q;
-    u32 w;
+/* Read the packed choice directly from the current stage's group.
+ * Returns a two-bit state or -1 for a negative record number or group. */
+s32 Stage_choice_get_packed(s32 record_index) {
+    s32 group;
+    u32 choice;
+    u32 *group_words;
+    u32 choice_word;
 
-    if (rec_no < 0) {
+    if (record_index < 0) {
         return -1;
     }
-    grp = D_80089F04[Game_stage[0]];
-    if (grp < 0) {
+    group = D_80089F04[Game_stage[0]];
+    if (group < 0) {
         return -1;
     }
-    q = (u32 *)((u8 *)D_800BD3B8 + ((u32)grp << 9)); /* PS1-layout: a group is 0x200 bytes */
-    w = q[rec_no >> 4];
-    v = (w >> ((rec_no & 0xF) * 2)) & 3;
-    switch (v) {
+    group_words = (u32 *)((u8 *)D_800BD3B8 + ((u32)group << 9)); /* PS1-layout: a group is 0x200 bytes */
+    choice_word = group_words[record_index >> 4];
+    choice = (choice_word >> ((record_index & 0xF) * 2)) & 3;
+    switch (choice) {
     case 0:
         return 0;
     case 1:
@@ -2115,7 +2126,7 @@ s32 Stage_choice_increment(s32 stage, s32 record) {
 
 /* Sets a packed choice in D_800BD3B8, using the signed group from D_80089F04 (held in the parameter `stage`, whose
  * stage number is used up first). Negative records/groups return -1, else 1; state is shifted without masking, so
- * values above 3 also affect later pairs. Called by Stage_choice_setup and func_8003B8B0 / func_8003BA58. */
+ * values above 3 also affect later pairs. Called by Stage_choice_setup and Stage_apply_record_level / func_8003BA58. */
 s32 Stage_choice_set(s32 stage, s32 record, s32 state) {
     u8 *row;
 

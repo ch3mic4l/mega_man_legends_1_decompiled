@@ -121,7 +121,7 @@ void func_8005D6E8(void *);
 void func_8005D87C(void);
 s32 func_80042238(u8 *);
 void func_80017C30(u32);
-void func_80116510(StgRec *r);
+void St17_step_air_battle_hp_messages(StgRec *r);
 s32 func_80116900(void);
 s32 func_80053A08(s32, s32);
 extern u32 D_80098A58;
@@ -131,62 +131,57 @@ extern u32 D_80122B50;
 void func_8001D854(u8 arg0);
 void func_8011606C(StgRec *arg0);
 void St17_step_air_battle_lead_in(StgRec *);
-s32 func_801166C8(StgRec *arg0);
+s32 St17_update_air_battle_remaining_targets(StgRec *arg0);
 
-/* Switch on f09. Case 0 calls func_80017C30(1), func_8001A008(0x181, 0, 0) and func_8011606C(rec),
- * clears f0C and f0D. Case 1 waits for D_80098A72 == 0, then resets f0E, f0F (5), f1C, state and
- * f0B. Case 2 calls St17_step_air_battle_lead_in. Case 3 calls func_80116510 and, when f0C != f0D, func_801166C8;
- * if that returns nonzero, func_80116900 decides between advancing f09 and returning to f08 = 2,
- * f09 = 0, state = 0; f0D = f0C runs regardless. Case 4 counts f1C to 0x78, then sets mask 0x40 in
- * Player_work fBD. Cases 5 to 7 run the exit sequence (func_80053AA4 and Cd_enqueue_2 when mask
- * 0x800000 of D_80098A58 is set, player kind = 3 once func_80042238 reports ready,
- * func_8001DA8C(0x605), f08 = 3). */
-void func_8011552C(StgFx *h) {
-    StgRec *obj = (StgRec *)h;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Starts the air battle and runs its lead-in and active phases.
+ * On the exit path, restores the player's kind and clears the controller
+ * state after setting scene event 0x605. */
+void St17_step_air_battle_605(StgFx *header) {
+    StgRec *battle = (StgRec *)header;
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    switch (obj->f09) {
+    switch (battle->f09) {
     case 0:
         func_80017C30(1);
         func_8001A008(0x181, 0, 0);
-        func_8011606C(obj);
-        obj->f0D = 0;
-        obj->f0C = 0;
-        obj->f09 += 1;
+        func_8011606C(battle);
+        battle->f0D = 0;
+        battle->f0C = 0;
+        battle->f09 += 1;
         break;
     case 1:
         if (D_80098A72 == 0) {
-            obj->f0E = 0;
-            obj->f0F = 5;
-            obj->f1C = 0;
-            obj->state = 0;
-            obj->f0B = 0;
-            obj->f09 += 1;
+            battle->f0E = 0;
+            battle->f0F = 5;
+            battle->f1C = 0;
+            battle->state = 0;
+            battle->f0B = 0;
+            battle->f09 += 1;
         }
         break;
     case 2:
-        St17_step_air_battle_lead_in(obj);
+        St17_step_air_battle_lead_in(battle);
         break;
     case 3:
-        func_80116510(obj);
-        if (obj->f0C != obj->f0D) {
-            if (func_801166C8(obj) != 0) {
+        St17_step_air_battle_hp_messages(battle);
+        if (battle->f0C != battle->f0D) {
+            if (St17_update_air_battle_remaining_targets(battle) != 0) {
                 if (func_80116900() != 0) {
-                    obj->f09 += 1;
+                    battle->f09 += 1;
                 } else {
-                    obj->f08 = 2;
-                    obj->f09 = 0;
-                    obj->state = 0;
+                    battle->f08 = 2;
+                    battle->f09 = 0;
+                    battle->state = 0;
                 }
             }
         }
-        obj->f0D = obj->f0C;
+        battle->f0D = battle->f0C;
         break;
     case 4:
-        obj->f1C += 1;
-        if (obj->f1C == 0x78) {
-            pl->fBD |= 0x40;
-            obj->f09 += 1;
+        battle->f1C += 1;
+        if (battle->f1C == 0x78) {
+            player->fBD |= 0x40;
+            battle->f09 += 1;
         }
         break;
     case 5:
@@ -194,13 +189,13 @@ void func_8011552C(StgFx *h) {
         func_80017C30(9);
         func_8001A008(0x182, 0, 0);
         func_8001A008(0x184, 0, 0);
-        obj->f09 += 1;
+        battle->f09 += 1;
         break;
     case 6:
-        if ((D_80098A72 == 0) && (D_80098788 == 0) && (func_80042238((u8 *)pl) != 0)) {
-            pl->kind = 3;
-            pl->f09 = 0;
-            obj->f09 += 1;
+        if ((D_80098A72 == 0) && (D_80098788 == 0) && (func_80042238((u8 *)player) != 0)) {
+            player->kind = 3;
+            player->f09 = 0;
+            battle->f09 += 1;
         }
         break;
     case 7:
@@ -209,13 +204,13 @@ void func_8011552C(StgFx *h) {
             Cd_enqueue_2(0, 1, 0);
         }
         func_8005D87C();
-        pl->f76 = 0;
-        pl->f00 &= 0xFE;
+        player->f76 = 0;
+        player->f00 &= 0xFE;
         func_8001DA8C(0x605);
-        obj->f08 = 3;
-        obj->f09 = 0;
-        obj->state = 0;
-        obj->f0B = 0;
+        battle->f08 = 3;
+        battle->f09 = 0;
+        battle->state = 0;
+        battle->f0B = 0;
         break;
     }
 }
@@ -246,7 +241,7 @@ void St17_step_air_battle_606(StgFx *header) {
         }
         return;
     case 2:
-        func_80116510(battle);
+        St17_step_air_battle_hp_messages(battle);
         if (*(s8 *)(PS1_P(u8, D_80122B50) + 0xC /* PS1-layout */) == 1) {
             if (func_80116900() != 0) {
                 battle->f09 += 1;
@@ -325,7 +320,7 @@ void St17_step_air_battle_607(StgFx *header) {
         }
         return;
     case 2:
-        func_80116510(battle);
+        St17_step_air_battle_hp_messages(battle);
         if (*(s8 *)(PS1_P(u8, D_80122B50) + 0xC /* PS1-layout */) == 1) {
             if (func_80116900() != 0) {
                 player->fBD = player->fBD | 0x40;
@@ -684,136 +679,131 @@ void St17_step_air_battle_lead_in(StgRec *scene) {
 }
 
 
-/* Reads cur = u16 D_800C1B6C and max = s16 D_800C1B6E. Switch on f0B. Case 0 picks f0B = 1, 2, 3
- * or 5 by comparing (s16)cur against max / 4 * 3, max / 2, max / 4 (greater than). Cases 1 to 3
- * set f0B = 4 after func_80053A08(4, 0xD / 0xE / 0xF) once (s16)cur <= the same limits. Case 4
- * resets f0B to 0 when mask 0x800000 of D_80098A58 is clear. After the switch, when cur == 0
- * (unsigned): f08 = 2, f09 = 0, state = 0. */
-void func_80116510(StgRec *r) {
-    u16 cur = D_800C1B6C;
-    s16 max = D_800C1B6E;
+/* Queues an air-battle message when HP crosses the next quarter threshold.
+ * Waits for the text flag to clear before choosing the next threshold.
+ * At zero HP, resets the substate and advances the battle mode. */
+void St17_step_air_battle_hp_messages(StgRec *battle) {
+    u16 current_hp = D_800C1B6C;
+    s16 max_hp = D_800C1B6E; /* NEEDED: widening changes 55 disassembly lines (440 to 400 bytes). */
 
-    switch (r->f0B) {
+    switch (battle->f0B) {
     case 0:
-        if ((s16)cur > max / 4 * 3) {
-            r->f0B = 1;
-        } else if ((s16)cur > max / 2) {
-            r->f0B = 2;
-        } else if ((s16)cur > max / 4) {
-            r->f0B = 3;
+        if ((s16)current_hp > max_hp / 4 * 3) {
+            battle->f0B = 1;
+        } else if ((s16)current_hp > max_hp / 2) {
+            battle->f0B = 2;
+        } else if ((s16)current_hp > max_hp / 4) {
+            battle->f0B = 3;
         } else {
-            r->f0B = 5;
+            battle->f0B = 5;
         }
         break;
     case 1:
-        if ((s16)cur <= max / 4 * 3) {
+        if ((s16)current_hp <= max_hp / 4 * 3) {
             func_80053A08(4, 0xD);
-            r->f0B = 4;
+            battle->f0B = 4;
         }
         break;
     case 2:
-        if ((s16)cur <= max / 2) {
+        if ((s16)current_hp <= max_hp / 2) {
             func_80053A08(4, 0xE);
-            r->f0B = 4;
+            battle->f0B = 4;
         }
         break;
     case 3:
-        if ((s16)cur <= max / 4) {
+        if ((s16)current_hp <= max_hp / 4) {
             func_80053A08(4, 0xF);
-            r->f0B = 4;
+            battle->f0B = 4;
         }
         break;
     case 4:
         if (!(D_80098A58 & 0x800000)) {
-            r->f0B = 0;
+            battle->f0B = 0;
         }
         break;
     case 5:
         break;
     }
-    if (cur == 0) {
-        r->f08 = 2;
-        r->f09 = 0;
-        r->state = 0;
+    if (current_hp == 0) {
+        battle->f08 = 2;
+        battle->f09 = 0;
+        battle->state = 0;
     }
 }
 
 
-/* cnt counts which of the masks 0x01, 0x02, 0x04, 0x08 and 0x10 are clear in the s8 f0C. Switch on cnt. Case 0 calls
- * func_8001A008(0x183, 0, 0), clears f0C of the D_80122B4C record and returns 1. Cases 1 and 2
- * walk the clear-bit entries of D_80122B54 and, only for entries whose f0F is 0, set f0D, f0E and
- * f0F = 1 (case 1 f0D = 0, f0E = 1; case 2 f0D = running count, f0E = 2), then set obj f0F = 0 or
- * 2. Other counts (3 to 5) set f0D = running count and f0E = cnt on every clear-mask entry, whatever its f0F. Counts above 0 end
- * with f0C = cnt on the D_80122B4C record and return 0. */
-s32 func_801166C8(StgRec *obj) {
-    s8 i; /* signed-byte loop counter and count: widening either changes the code (86 and 12 lines); asm: `sll v0,v0,24; sra v0,v0,24` narrows the counter (v0/v0) that an addiu steps */
-    s8 cnt;
-    s32 n;
-    s32 mask;
+/* Counts clear bits in the five-target mask. Reassigns the surviving
+ * records' formation slots and updates the linked record's count.
+ * Signals completion with sound 0x183 when the count reaches zero. */
+s32 St17_update_air_battle_remaining_targets(StgRec *battle) {
+    s8 slot; /* The loop bound uses sll/sra by 24 to sign-extend the slot. Widening changes 94 lines (568 to 500 B). */
+    s8 remaining; /* The switch uses sll/sra by 24 to sign-extend the count. Widening changes 20 lines (568 to 560 B). */
+    s32 formation_index;
+    s32 defeated_mask;
 
-    i = 0;
-    cnt = 0;
-    mask = obj->f0C;
+    slot = 0;
+    remaining = 0;
+    defeated_mask = battle->f0C;
     do {
-        if (!((mask >> i) & 1)) {
-            cnt += 1;
+        if (!((defeated_mask >> slot) & 1)) {
+            remaining += 1;
         }
-        i += 1;
-    } while (i < 5);
-    switch (cnt) {
+        slot += 1;
+    } while (slot < 5);
+    switch (remaining) {
     case 0:
         func_8001A008(0x183, 0, 0);
         PS1_P(StgRec, D_80122B4C)->f0C = 0;
         return 1;
     case 1:
-        i = 0;
+        slot = 0;
         do {
-            if (!((obj->f0C >> i) & 1)) {
-                u32 *p = &D_80122B54[i];
-                StgRec *e = PS1_P(StgRec, *p); /* the table entry is reloaded for each store; one pointer compiles differently */
-                if (*(s8 *)&e->f0F == 0) {
-                    e->f0D = 0;
-                    PS1_P(StgRec, *p)->f0E = 1;
-                    PS1_P(StgRec, *p)->f0F = 1;
+            if (!((battle->f0C >> slot) & 1)) {
+                u32 *target_slot = &D_80122B54[slot];
+                StgRec *target = PS1_P(StgRec, *target_slot); /* the table entry is reloaded for each store; one pointer compiles differently */
+                if (*(s8 *)&target->f0F == 0) {
+                    target->f0D = 0;
+                    PS1_P(StgRec, *target_slot)->f0E = 1;
+                    PS1_P(StgRec, *target_slot)->f0F = 1;
                 }
             }
-            i += 1;
-        } while (i < 5);
-        obj->f0F = 0;
+            slot += 1;
+        } while (slot < 5);
+        battle->f0F = 0;
         break;
     case 2:
-        i = 0;
-        n = 0;
+        slot = 0;
+        formation_index = 0;
         do {
-            if (!((obj->f0C >> i) & 1)) {
-                u32 *p = &D_80122B54[i];
-                StgRec *e = PS1_P(StgRec, *p); /* the table entry is reloaded for each store; one pointer compiles differently */
-                if (*(s8 *)&e->f0F == 0) {
-                    e->f0D = n;
-                    PS1_P(StgRec, *p)->f0E = 2;
-                    n += 1;
-                    PS1_P(StgRec, *p)->f0F = 1;
+            if (!((battle->f0C >> slot) & 1)) {
+                u32 *target_slot = &D_80122B54[slot];
+                StgRec *formation_target = PS1_P(StgRec, *target_slot); /* the table entry is reloaded for each store; one pointer compiles differently */
+                if (*(s8 *)&formation_target->f0F == 0) {
+                    formation_target->f0D = formation_index;
+                    PS1_P(StgRec, *target_slot)->f0E = 2;
+                    formation_index += 1;
+                    PS1_P(StgRec, *target_slot)->f0F = 1;
                 }
             }
-            i += 1;
-        } while (i < 5);
-        obj->f0F = 2;
+            slot += 1;
+        } while (slot < 5);
+        battle->f0F = 2;
         break;
     default:
-        i = 0;
-        n = 0;
+        slot = 0;
+        formation_index = 0;
         do {
-            if (!((obj->f0C >> i) & 1)) {
-                u32 *p = &D_80122B54[i];
-                PS1_P(StgRec, *p)->f0D = n;
-                n += 1;
-                PS1_P(StgRec, *p)->f0E = cnt;
+            if (!((battle->f0C >> slot) & 1)) {
+                u32 *target_slot = &D_80122B54[slot];
+                PS1_P(StgRec, *target_slot)->f0D = formation_index;
+                formation_index += 1;
+                PS1_P(StgRec, *target_slot)->f0E = remaining;
             }
-            i += 1;
-        } while (i < 5);
+            slot += 1;
+        } while (slot < 5);
         break;
     }
-    PS1_P(StgRec, D_80122B4C)->f0C = cnt;
+    PS1_P(StgRec, D_80122B4C)->f0C = remaining;
     return 0;
 }
 

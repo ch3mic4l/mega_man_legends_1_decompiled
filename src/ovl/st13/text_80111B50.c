@@ -41,9 +41,9 @@ void func_80100800(TitleCtl *);
 void func_8001DF10(void *);
 extern u8 D_80117294[];
 void func_80100808(TitleCtl *);
-void func_80100988(void);
+void St13_clear_scene_flags_621_to_63A(void);
 extern s32 D_8011729C;
-void func_80100854(TitleCtl *);
+void St13_start_entry_script_and_clear_scene_flags(TitleCtl *);
 s32 Stg_flag_1FF_set(TitleCtl *);
 void func_8001DCD0(u32 arg0);
 extern u32 D_80117500[];
@@ -1299,20 +1299,20 @@ void func_801138B8(void) {}
 extern u8 D_80118D48;
 extern u8 D_80118D4C;
 
-/* When f10 == 1: saves pl->f170 in D_80118D48 and pl->f171 in D_80118D4C, sets pl->f448 = 0x81
- * and clears pl->f171 and pl->f170. */
-void func_801138C0(StgHdlRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* On tick one sets player cue 0x81 and saves the two player state
+ * bytes before clearing them for the scene. */
+void St13_cue_save_player_state_bytes(StgHdlRec *cue) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
     /* matching form: u8 `saved170` (as u32 or s32: 1 differing line, same size); u8 `saved171` (as u32 or s32: 1 differing line, same size) */
     u8 saved170;
     u8 saved171;
 
-    if (((StgRec *)rec)->f10 == 1) {
-        saved170 = pl->f170;
-        saved171 = pl->f171;
-        pl->f448 = 0x81;
-        pl->f171 = 0;
-        pl->f170 = 0;
+    if (((StgRec *)cue)->f10 == 1) {
+        saved170 = player->f170;
+        saved171 = player->f171;
+        player->f448 = 0x81;
+        player->f171 = 0;
+        player->f170 = 0;
         D_80118D48 = saved170;
         D_80118D4C = saved171;
     }
@@ -1320,12 +1320,12 @@ void func_801138C0(StgHdlRec *rec) {
 
 void Stg_script_cursors_advance(void);
 
-/* When f10 == 1: pl->f448 = 0x82, func_80113758(0), func_80113794(0). Always then calls
- * Stg_script_cursors_advance(). */
-void func_80113910(StgHdlRec *h) {
-    StgRec *r = (StgRec *)h;
+/* On tick one sets player cue 0x82 and initializes the two cue tracks.
+ * Advances both script cursors on every update. */
+void St13_cue_82_advance_script_cursors(StgHdlRec *header) {
+    StgRec *cue = (StgRec *)header;
 
-    if (r->f10 == 1) {
+    if (cue->f10 == 1) {
         ((PL_WORK *)D_800B51B0)->f448 = 0x82;
         func_80113758(0);
         func_80113794(0);
@@ -1338,12 +1338,12 @@ extern u32 D_800BC7F0;
 extern u8 D_8011862C[];
 extern u8 D_801186F4[];
 
-/* Calls func_8001E6C0(0, 0, 0), sets D_800BC7F0 to the PS1 address D_8011862C and fA4 to the PS1
- * address D_801186F4. */
-void func_80113958(StgHdlRec *rec) {
+/* Zeroes the camera eye offsets and installs the scene's data and cue tables.
+ * The scene controller calls this before its script step begins. */
+void St13_install_scene_38_script(StgHdlRec *controller) {
     func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_8011862C);
-    rec->fA4 = PS1_A(D_801186F4);
+    controller->fA4 = PS1_A(D_801186F4);
 }
 
 /* When f08 != 0xFF, calls the function whose address is the second word (index 1) of the table
@@ -1420,7 +1420,7 @@ void St13_step_scene_38_exit(StgGateRec *gate) {
         break;
     case 4:
         func_80017C30(3);
-        func_80113958((StgHdlRec *)gate);
+        St13_install_scene_38_script((StgHdlRec *)gate);
         gate->step++;
         /* fallthrough */
     case 5:

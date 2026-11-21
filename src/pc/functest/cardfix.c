@@ -1,5 +1,5 @@
 /* The memory-card layer fixture and the model layer (cardfix.h). The model is the card functions of src/main/game_80064060.c as the asm runs
- * them (Card_wait_sw_event/Card_wait_hw_event the waits, Card_flush_sw_events/Card_flush_hw_events the flushes, func_80064A7C ready, Card_probe present?,
+ * them (Card_wait_sw_event/Card_wait_hw_event the waits, Card_flush_sw_events/Card_flush_hw_events the flushes, Card_ready_check ready, Card_probe present?,
  * Card_free_blocks free blocks, Card_file_write save, Card_file_read load, Card_format format), written again here as a client of the BIOS calls:
  * ready follows the asm's basic blocks (labels = the asm's branch targets) and not the C's loop; the others follow their call order. */
 #include "cardfix.h"
@@ -26,7 +26,7 @@ extern u32 D_8008FA5C[];
 extern u8 D_8008F9BC[], D_8008FA3C[];
 
 void Card_init(void);
-s32 func_80064A7C(s32 slot);
+s32 Card_ready_check(s32 slot);
 s32 Card_probe(s32 slot);
 s32 Card_free_blocks(s32 slot);
 s32 Card_file_write(s32 slot, const char *name, void *buf, s32 n);
@@ -337,7 +337,7 @@ const char *cf_run_both(CfScenario sc, unsigned arg, CfObs *c_obs, CfObs *m_obs)
 
 /* ---- the production C layer --------------------------------------------------------------------------------------------------------- */
 
-const CfLayer cf_layer_c = {"C", func_80064A7C, Card_probe, Card_free_blocks, Card_file_write, Card_file_read, Card_format};
+const CfLayer cf_layer_c = {"C", Card_ready_check, Card_probe, Card_free_blocks, Card_file_write, Card_file_read, Card_format};
 
 /* ---- the model layer: the asm as a client of the BIOS calls -------------------------------------------------------------------------- */
 

@@ -914,23 +914,24 @@ void func_80113BDC(StgRec *r) {
     func_80032488(r);
 }
 
-/* Switch on state. 0: pos = (-0x5A, -0x23, 0x154), f56 = -0x1C0, func_800322A8(rec, 2, 0), state++, falls into 1: func_80033A28(rec), func_8003346C(rec). 2: func_80032488(rec). */
-void func_80113C30(StgRec *r) {
-    switch (r->state) {
+/* Places the group 09 actor, turns it and starts clip 2 on entry.
+ * Updates the pose in phase 1 and ticks the animation in phase 2. */
+void St19_group_09_step_clip_02(StgRec *actor) {
+    switch (actor->state) {
     case 0:
-        r->pos.x = -0x5A;
-        r->pos.y = -0x23;
-        r->pos.z = 0x154;
-        r->f56 = -0x1C0;
-        func_800322A8((u8 *)r, 2, 0);
-        r->state = (u8) (r->state + 1);
+        actor->pos.x = -0x5A;
+        actor->pos.y = -0x23;
+        actor->pos.z = 0x154;
+        actor->f56 = -0x1C0;
+        func_800322A8((u8 *)actor, 2, 0);
+        actor->state++;
         /* fallthrough */
     case 1:
-        func_80033A28((u8 *)r);
-        func_8003346C((u8 *)r);
+        func_80033A28((u8 *)actor);
+        func_8003346C((u8 *)actor);
         return;
     case 2:
-        func_80032488(r);
+        func_80032488(actor);
         return;
     }
 }

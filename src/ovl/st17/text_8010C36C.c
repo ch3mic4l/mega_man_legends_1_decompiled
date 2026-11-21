@@ -416,101 +416,95 @@ void func_8010C994(StgRec *rec, s32 *block) {
 void St17_step_point_timers(ObjHdr *, s32 *);
 void Stg_update_attachment_spawns(StgRec *, StgPoints *);
 void func_8010E514(StgRec *, StgPoints *);
-void func_8010E660(StgRec *, StgPoints *);
+void St17_step_pending_point_messages(StgRec *, StgPoints *);
 typedef void StgFnTail(StgRec *, StgSubTail *);
 extern u32 D_8011BE14[11];
 
-/* Per frame: calls St17_step_point_timers when the halfword f14 at +0x14 of the buffer has mask 0x02 set,
- * then Stg_update_attachment_spawns(obj, points) and D_8011BE14[f09](obj, h). When mask 0x01 of f14 is set, f09 is
- * replaced by a transition (f09 0 gives 9; 3 and 5 give 7, or 2 with mask 0x40; 1 and 6 give 8, or
- * 4 with mask 0x40; 2 and 4 give 9, or 10 with mask 0x40; 7 gives 1 on mask 0x10 or 2 on mask 0x20
- * unless mask 0x40, which gives 2; 8 gives 3 on mask 0x08 or 4 on mask 0x20 unless mask 0x40, which
- * gives 4; 9 gives 10 on mask 0x40, else 5 on mask 0x08, else 6 on mask 0x10; 10 sets f08 = 2 and
- * f09 = 0), then state = 0 and f14 &= 0xFFC6. After that, whether or not mask 0x01 was set, it
- * calls func_8010E514 when mask 0x02 is set, always calls func_8010E660, and sets the byte f1F to
- * (f1F + 2) & 0x1F. */
-void func_8010CC54(StgRec *obj, s32 *h) {
-    StgPoints *points = (StgPoints *)h;
-    u32 v; /* the shared store of the default or the 0x40 variant: if/else arms per case move the cases around */
+/* Steps point timers, attachment spawns and the current motion phase.
+ * Applies phase transitions from the point flags, processes pending messages
+ * and advances the two-byte slot cursor. */
+void St17_step_point_motion_phases(StgRec *actor, s32 *point_storage) {
+    StgPoints *points = (StgPoints *)point_storage;
+    u32 next_phase; /* the shared store of the default or the 0x40 variant: if/else arms per case move the cases around */
 
     if (points->f14 & 2) {
-        St17_step_point_timers((ObjHdr *)obj, h);
+        St17_step_point_timers((ObjHdr *)actor, point_storage);
     }
-    Stg_update_attachment_spawns(obj, points);
-    PS1_FN(StgFnTail, D_8011BE14[obj->f09])(obj, (StgSubTail *)h);
+    Stg_update_attachment_spawns(actor, points);
+    PS1_FN(StgFnTail, D_8011BE14[actor->f09])(actor, (StgSubTail *)point_storage);
     if (points->f14 & 1) {
-        /* obj->f09 is read again here (after the call): caching it in a local changes 44 lines (564 -> 568 bytes) */
-        switch (obj->f09) {
+        /* actor->f09 is read again here (after the call): caching it in a local changes 44 lines (564 -> 568 bytes) */
+        switch (actor->f09) {
         case 0:
-            obj->f09 = 9;
+            actor->f09 = 9;
             break;
         case 3:
         case 5:
-            v = 7;
+            next_phase = 7;
             if (points->f14 & 0x40) {
-                v = 2;
+                next_phase = 2;
             }
-            obj->f09 = v;
+            actor->f09 = next_phase;
             break;
         case 1:
         case 6:
-            v = 8;
+            next_phase = 8;
             if (points->f14 & 0x40) {
-                v = 4;
+                next_phase = 4;
             }
-            obj->f09 = v;
+            actor->f09 = next_phase;
             break;
         case 2:
         case 4:
-            v = 9;
+            next_phase = 9;
             if (points->f14 & 0x40) {
-                v = 10;
+                next_phase = 10;
             }
-            obj->f09 = v;
+            actor->f09 = next_phase;
             break;
         case 7:
             if (!(points->f14 & 0x40)) {
                 if (points->f14 & 0x10) {
-                    obj->f09 = 1;
+                    actor->f09 = 1;
                 } else if (points->f14 & 0x20) {
-                    obj->f09 = 2;
+                    actor->f09 = 2;
                 }
             } else {
-                obj->f09 = 2;
+                actor->f09 = 2;
             }
             break;
         case 8:
             if (!(points->f14 & 0x40)) {
                 if (points->f14 & 8) {
-                    obj->f09 = 3;
+                    actor->f09 = 3;
                 } else if (points->f14 & 0x20) {
-                    obj->f09 = 4;
+                    actor->f09 = 4;
                 }
             } else {
-                obj->f09 = 4;
+                actor->f09 = 4;
             }
             break;
         case 9:
             if (points->f14 & 0x40) {
-                obj->f09 = 10;
+                actor->f09 = 10;
             } else if (points->f14 & 8) {
-                obj->f09 = 5;
+                actor->f09 = 5;
             } else if (points->f14 & 0x10) {
-                obj->f09 = 6;
+                actor->f09 = 6;
             }
             break;
         case 10:
-            obj->f08 = 2;
-            obj->f09 = 0;
+            actor->f08 = 2;
+            actor->f09 = 0;
             break;
         }
-        obj->state = 0;
+        actor->state = 0;
         points->f14 = points->f14 & 0xFFC6;
     }
     if (points->f14 & 2) {
-        func_8010E514(obj, points);
+        func_8010E514(actor, points);
     }
-    func_8010E660(obj, points);
+    St17_step_pending_point_messages(actor, points);
     points->f1F = (points->f1F + 2) & 0x1F;
 }
 
@@ -717,110 +711,104 @@ void func_8010D04C(StgRec *obj, StgSubTail *h) {
     obj->f24 = (u32)obj->pos.z << 0x10;
 }
 
-/* When state is 0, zeroes sub f18, f4C, f4E and f50 and does state++. Counts sub f18 up while it is
- * below 0x2F8 and sets steps on it (0 gives f4C = 0 and f4E = -1; 0x74 gives f4C = 1 if f09 is 1,
- * else -1; 0x16C gives f4E = 1; 0x17C sets mask 0x04 in sub f14; 0x10 and 0x18C give f4E = 0; 0x274
- * gives f4C = -1 if f09 is 1, else 1; 0x84 and 0x284 give f4C = 0; 0x2E8 gives f4E = -1); at 0x2F8
- * it zeroes sub f18, ORs sub f14 with 5 and zeroes f4C and f4E. Always then adds f4C, f4E, f50 to
- * f44, f46, f48 and those to pos. When sub f14 has mask 0x04 set, pos.x and pos.y become 0 and
- * -0x1A00 with state++ if state is 1, else pos.x = 0x1000 if f09 is 1 (else -0x1000) and pos.y =
- * -0x340, and the mask is cleared. Last f1C, f20 and f24 get pos.x, pos.y and pos.z << 16. */
-void func_8010D2CC(StgRec *obj, StgSubTail *sub) {
-    s16 counter;
+/* Steps the actor's movement along the timed path. Variant 1 mirrors
+ * the X acceleration and later reset X. Copies position to fixed point. */
+void St17_step_mirrored_actor_path(StgRec *actor, StgSubTail *motion) {
+    s32 tick;
     s16 accel_x; /* the narrow -1/1 value: widening it to s32 changes four lines */
 
-    if (obj->state == 0) {
-        sub->f18 = 0;
-        obj->f4C = 0;
-        obj->f4E = 0;
-        obj->f50 = 0;
-        obj->state += 1;
+    if (actor->state == 0) {
+        motion->f18 = 0;
+        actor->f4C = 0;
+        actor->f4E = 0;
+        actor->f50 = 0;
+        actor->state += 1;
     }
-    counter = sub->f18;
-    if (counter < 0x2F8) {
-        switch (counter) {
+    tick = motion->f18;
+    if (tick < 0x2F8) {
+        switch (tick) {
         case 0x0:
-            obj->f4C = 0;
-            obj->f4E = -1;
+            actor->f4C = 0;
+            actor->f4E = -1;
             break;
         case 0x74:
             accel_x = -1;
-            /* NEEDED (formlint plain variants): reread obj->f09 x3 cached in a new local of the
+            /* NEEDED (formlint plain variants): reread actor->f09 x3 cached in a new local of the
              * field's own type: 13 differing lines, size 616 -> 608 B.
              */
-            if (obj->f09 == 1) {
+            if (actor->f09 == 1) {
                 accel_x = 1;
             }
-            obj->f4C = accel_x;
+            actor->f4C = accel_x;
             break;
         case 0x16C:
-            obj->f4E = 1;
+            actor->f4E = 1;
             break;
         case 0x17C:
-            sub->f14 = sub->f14 | 4;
+            motion->f14 = motion->f14 | 4;
             break;
         case 0x10:
         case 0x18C:
-            obj->f4E = 0;
+            actor->f4E = 0;
             break;
         case 0x274:
             accel_x = 1;
-            if (obj->f09 == 1) {
+            if (actor->f09 == 1) {
                 accel_x = -1;
             }
-            obj->f4C = accel_x;
+            actor->f4C = accel_x;
             break;
         case 0x84:
         case 0x284:
-            obj->f4C = 0;
+            actor->f4C = 0;
             break;
         case 0x2E8:
-            obj->f4E = -1;
+            actor->f4E = -1;
             break;
         }
-        sub->f18 = sub->f18 + 1;
+        motion->f18 = motion->f18 + 1;
     } else {
-        sub->f18 = 0;
-        sub->f14 = sub->f14 | 5;
-        obj->f4C = 0;
-        obj->f4E = 0;
+        motion->f18 = 0;
+        motion->f14 = motion->f14 | 5;
+        actor->f4C = 0;
+        actor->f4E = 0;
     }
-    /* NEEDED (formlint plain variants): reread obj->f44 x2 cached in a new local of the field's own
+    /* NEEDED (formlint plain variants): reread actor->f44 x2 cached in a new local of the field's own
      * type: 9 differing lines, size 616 -> 612 B.
      */
-    obj->f44 = obj->f44 + obj->f4C;
-    /* NEEDED (formlint plain variants): reread obj->f46 x2 cached in a new local of the field's own
+    actor->f44 = actor->f44 + actor->f4C;
+    /* NEEDED (formlint plain variants): reread actor->f46 x2 cached in a new local of the field's own
      * type: 15 differing lines, size 616 -> 612 B.
      */
-    obj->f46 = obj->f46 + obj->f4E;
-    /* NEEDED (formlint plain variants): reread obj->f48 x2 cached in a new local of the field's own
+    actor->f46 = actor->f46 + actor->f4E;
+    /* NEEDED (formlint plain variants): reread actor->f48 x2 cached in a new local of the field's own
      * type: 16 differing lines, size 616 -> 612 B.
      */
-    obj->f48 = obj->f48 + obj->f50;
-    obj->pos.x = obj->pos.x + obj->f44;
-    obj->pos.y = obj->pos.y + obj->f46;
-    /* NEEDED (formlint plain variants): reread obj->pos.z x2 cached in a new local of the field's
+    actor->f48 = actor->f48 + actor->f50;
+    actor->pos.x = actor->pos.x + actor->f44;
+    actor->pos.y = actor->pos.y + actor->f46;
+    /* NEEDED (formlint plain variants): reread actor->pos.z x2 cached in a new local of the field's
      * own type: 23 differing lines, size 616 -> 612 B.
      */
-    obj->pos.z = obj->pos.z + obj->f48;
-    if (sub->f14 & 4) {
-        if (obj->state == 1) {
-            obj->pos.x = 0;
-            obj->pos.y = -0x1A00;
-            obj->state += 1;
+    actor->pos.z = actor->pos.z + actor->f48;
+    if (motion->f14 & 4) {
+        if (actor->state == 1) {
+            actor->pos.x = 0;
+            actor->pos.y = -0x1A00;
+            actor->state += 1;
         } else {
-            s16 reset_x = -0x1000;
-            if (obj->f09 == 1) {
+            s32 reset_x = -0x1000;
+            if (actor->f09 == 1) {
                 reset_x = 0x1000;
             }
-            obj->pos.x = reset_x;
-            obj->pos.y = -0x340;
+            actor->pos.x = reset_x;
+            actor->pos.y = -0x340;
         }
-        sub->f14 = sub->f14 & 0xFFFB;
+        motion->f14 = motion->f14 & 0xFFFB;
     }
-    obj->f1C = (u32)obj->pos.x << 0x10;
-    obj->f20 = (u32)obj->pos.y << 0x10;
-    obj->f24 = (u32)obj->pos.z << 0x10;
+    actor->f1C = (u32)actor->pos.x << 0x10;
+    actor->f20 = (u32)actor->pos.y << 0x10;
+    actor->f24 = (u32)actor->pos.z << 0x10;
 }
 
 /* When state is 0, zeroes sub f18, f4C, f4E and f50 and does state++. Calls func_8010E7F8(obj,
@@ -1428,22 +1416,19 @@ void func_80053AA4(s32);
 extern u32 D_80098A58;
 extern s8 D_8011BED0[];
 
-/* Switch on f0B. Case 0 sets f0B = 3 and returns when f141 is 0x7F; otherwise it scans f13F from 0
- * to 6 and sets f0B = 1 at the first index with its mask set in f140 and clear in f141. Case 1,
- * when the mask 0x800000 of D_80098A58 is clear, calls func_80053A08(4, D_8011BED0[f13F]), sets the
- * mask 1 << f13F in f141 and f0B = 2; otherwise, when that mask is already set in f141, it calls
- * func_80053AA4(4) and Cd_enqueue_2(0, 1, 0) and sets f0B = 0. Case 2 sets f0B = 0 when the mask
- * 0x800000 of D_80098A58 is clear. */
-void func_8010E660(StgRec *obj, StgPoints *points) {
-    switch (obj->f0B) {
+/* Finds the first requested point whose message has not started.
+ * Starts its slot-4 entry when the window is clear, then waits
+ * for the window to finish before scanning again. */
+void St17_step_pending_point_messages(StgRec *controller, StgPoints *points) {
+    switch (controller->f0B) {
     case 0:
         if (points->f141 == 0x7F) {
-            obj->f0B = 3;
+            controller->f0B = 3;
             return;
         }
         for (points->f13F = 0; points->f13F < 7; points->f13F++) {
             if (((points->f140 >> points->f13F) & 1) && !((points->f141 >> points->f13F) & 1)) {
-                obj->f0B = 1;
+                controller->f0B = 1;
                 return;
             }
         }
@@ -1452,16 +1437,16 @@ void func_8010E660(StgRec *obj, StgPoints *points) {
         if (!(D_80098A58 & 0x800000)) {
             func_80053A08(4, D_8011BED0[points->f13F]);
             points->f141 |= 1U << points->f13F;
-            obj->f0B = 2;
+            controller->f0B = 2;
         } else if ((points->f141 >> points->f13F) & 1) {
             func_80053AA4(4);
             Cd_enqueue_2(0, 1, 0);
-            obj->f0B = 0;
+            controller->f0B = 0;
         }
         break;
     case 2:
         if (!(D_80098A58 & 0x800000)) {
-            obj->f0B = 0;
+            controller->f0B = 0;
         }
         break;
     }
@@ -4679,56 +4664,52 @@ void Stg_spawn_linked_records(StgRec *);
 extern u32 D_80122B48;
 extern u16 D_800C0F96[];
 
-/* Switch on state, acting on the player D_800B51B0. Case 0: calls Stg_spawn_linked_records(obj), sets the
- * player's pos, fix and rot to fixed values (pos.y -0x5C1, pos.z -0x100, rot.y 0x800, the rest 0
- * except fix.y 0xFA3F0000 and fix.z -0x1000000), ORs f00 with 3 and fBD with 0x40, copies pos, fix
- * and rot to pos2, fix2 and rot2, sets f76 = 1, f74 = 0, fC0 = D_80122B48 and state++. Case 1: when
- * func_80042238 on the player is nonzero, sets the player's kind = 3 and f09 = 0 and state++.
- * Case 2: the player's f09++ and state++. Case 3: sets D_800C0F96[0] = 0, the player's fBD to (fBD &
- * 0xBF) | 0x20, f08 = 1, f09 = 0, state = 0, f0B = 0. */
-void func_80115034(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Spawns the linked scene records and places the player at the
+ * entry pose. Waits for the player setup check, advances the cue,
+ * and sets player flags before handing off to mode 1. */
+void St17_step_player_entry_pose(StgRec *controller) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    switch (obj->state) {
+    switch (controller->state) {
     case 0:
-        Stg_spawn_linked_records(obj);
-        pl->pos.y = -0x5C1;
-        pl->pos.z = -0x100;
-        pl->fix.y = 0xFA3F0000;
-        pl->fix.z = -0x1000000;
-        pl->pos.x = 0;
-        pl->fix.x = 0;
-        pl->rot.z = 0;
-        pl->rot.x = 0;
-        pl->rot.y = 0x800;
-        pl->f00 |= 3;
-        pl->fBD |= 0x40;
-        pl->pos2 = pl->pos;
-        pl->fix2 = pl->fix;
-        pl->rot2 = pl->rot;
-        pl->f76 = 1;
-        pl->f74 = 0;
-        pl->fC0 = D_80122B48;
-        obj->state += 1;
+        Stg_spawn_linked_records(controller);
+        player->pos.y = -0x5C1;
+        player->pos.z = -0x100;
+        player->fix.y = 0xFA3F0000;
+        player->fix.z = -0x1000000;
+        player->pos.x = 0;
+        player->fix.x = 0;
+        player->rot.z = 0;
+        player->rot.x = 0;
+        player->rot.y = 0x800;
+        player->f00 |= 3;
+        player->fBD |= 0x40;
+        player->pos2 = player->pos;
+        player->fix2 = player->fix;
+        player->rot2 = player->rot;
+        player->f76 = 1;
+        player->f74 = 0;
+        player->fC0 = D_80122B48;
+        controller->state += 1;
         break;
     case 1:
-        if (func_80042238((u8 *)pl) != 0) {
-            pl->kind = 3;
-            pl->f09 = 0;
-            obj->state += 1;
+        if (func_80042238((u8 *)player) != 0) {
+            player->kind = 3;
+            player->f09 = 0;
+            controller->state += 1;
         }
         break;
     case 2:
-        pl->f09 += 1;
-        obj->state += 1;
+        player->f09 += 1;
+        controller->state += 1;
         break;
     case 3:
         D_800C0F96[0] = 0;
-        pl->fBD = (pl->fBD & 0xBF) | 0x20;
-        obj->f08 = 1;
-        obj->f09 = 0;
-        obj->state = 0;
-        obj->f0B = 0;
+        player->fBD = (player->fBD & 0xBF) | 0x20;
+        controller->f08 = 1;
+        controller->f09 = 0;
+        controller->state = 0;
+        controller->f0B = 0;
         break;
     }
 }

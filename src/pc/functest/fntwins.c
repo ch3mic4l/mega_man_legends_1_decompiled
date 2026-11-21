@@ -2,7 +2,7 @@
  * void(StgRec *), void(TitleCtl *) and void(s32 *), and PS1_FN gives each call type the definition of that type. Checked here against the real
  * table: a private R4 table with the filler's address (PS1_KSEG0_BASE + 0x1DEDC), the twins installed as pc_game installs them. Each call type gets its own function
  * and the call runs (nothing is read or written: the argument is a bad pointer on purpose), a type that has no twin (ObjCall) and an address that
- * has none (another function) get the table's function, st11's func_80100578 (an overlay function that returns s32, reached as StgFn) gets its void twin (selection only: it reads game state), and no twins installed gives the table's function for every type. */
+ * has none (another function) get the table's function, st11's Stg_spawn_clozer_entry_flag_records (an overlay function that returns s32, reached as StgFn) gets its void twin (selection only: it reads game state), and no twins installed gives the table's function for every type. */
 #include "functest.h"
 
 #include "common.h"
@@ -16,7 +16,7 @@
 void Scene_idle_handler(TitleCtl *arg0);
 void Scene_idle_handler_stg(StgRec *arg0);
 void Scene_idle_handler_s32(s32 *arg0);
-s32 st11__func_80100578(StgRec *h);
+s32 st11__Stg_spawn_clozer_entry_flag_records(StgRec *h);
 void func_80100578_stg(StgRec *h);
 
 typedef void S32Fn(s32 *);
@@ -31,8 +31,8 @@ static void other_fn(void) {}
 typedef void (*Fn)(void);
 
 void functest_fntwins(void) {
-    static const Ps1FnEntry e[] = {{OTHER, other_fn}, {FILLER, (Fn)Scene_idle_handler}, {ST11_FN, (Fn)st11__func_80100578}};
-    static const char *const n[] = {"other_fn", "Scene_idle_handler", "st11:func_80100578"};
+    static const Ps1FnEntry e[] = {{OTHER, other_fn}, {FILLER, (Fn)Scene_idle_handler}, {ST11_FN, (Fn)st11__Stg_spawn_clozer_entry_flag_records}};
+    static const char *const n[] = {"other_fn", "Scene_idle_handler", "st11:Stg_spawn_clozer_entry_flag_records"};
     static const Ps1FnTable t = {e, n, 3, NULL, 0};
 
     FT_CHECK(FT_SAME_TYPE(Scene_idle_handler, TitleFn));
@@ -44,7 +44,7 @@ void functest_fntwins(void) {
 
     /* no twins installed: the table's function for every type */
     pc_r4_install_twins(NULL, 0);
-    FT_CHECK((Fn)PS1_FN(StgFn, ST11_FN) == (Fn)st11__func_80100578);
+    FT_CHECK((Fn)PS1_FN(StgFn, ST11_FN) == (Fn)st11__Stg_spawn_clozer_entry_flag_records);
     FT_CHECK((Fn)PS1_FN(StgFn, FILLER) == (Fn)Scene_idle_handler);
     FT_CHECK((Fn)PS1_FN(S32Fn, FILLER) == (Fn)Scene_idle_handler);
 
@@ -54,7 +54,7 @@ void functest_fntwins(void) {
     FT_CHECK((Fn)PS1_FN(TitleFn, FILLER) == (Fn)Scene_idle_handler);
     FT_CHECK((Fn)PS1_FN(OtherFn, FILLER) == (Fn)Scene_idle_handler);
     FT_CHECK((Fn)PS1_FN(StgFn, ST11_FN) == (Fn)func_80100578_stg);       /* an overlay function (st11, returns s32): the void twin */
-    FT_CHECK((Fn)PS1_FN(TitleFn, ST11_FN) == (Fn)st11__func_80100578);
+    FT_CHECK((Fn)PS1_FN(TitleFn, ST11_FN) == (Fn)st11__Stg_spawn_clozer_entry_flag_records);
     FT_CHECK((Fn)PS1_FN(StgFn, OTHER) == (Fn)other_fn);
     FT_CHECK((Fn)PS1_FN(S32Fn, OTHER) == (Fn)other_fn);
     /* each runs, through the type it is defined as */

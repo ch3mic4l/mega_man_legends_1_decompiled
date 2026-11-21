@@ -423,7 +423,7 @@ void func_80113930(StgRec *arg0);
 extern s32 D_80119AE0[];
 extern s32 D_80119B60[];
 void func_801139E4(void *arg0, St19Rec14 *arg1, s32 arg2);
-void func_80113C30(StgRec *arg0);
+void St19_group_09_step_clip_02(StgRec *arg0);
 void func_80113CEC(StgRec *h);
 void func_80113D78(StgRec *h);
 void func_80113E04(StgRec *h);
@@ -630,103 +630,101 @@ void func_80114800(StgRec *r) {
     func_8003346C((u8 *)r);
 }
 
-/* Switch on state. Case 0: sets pos to (-0x50, -1, 0x258), f56 = -0x300, func_800322A8(rec, 2, 0),
- * state++ and falls through. Case 1: func_80033A28 and func_8003346C, then returns. Case 2:
- * func_80032488. */
-void func_80114864(StgRec *r) {
-    switch (r->state) {
+/* Places and turns the actor into clip 2, then updates its pose.
+ * The following step advances the animation. */
+void St19_step_actor_clip_02(StgRec *actor) {
+    switch (actor->state) {
     case 0:
-        r->pos.x = -0x50;
-        r->pos.y = -1;
-        r->pos.z = 0x258;
-        r->f56 = -0x300;
-        func_800322A8((u8 *)r, 2, 0);
-        r->state = (u8) (r->state + 1);
+        actor->pos.x = -0x50;
+        actor->pos.y = -1;
+        actor->pos.z = 0x258;
+        actor->f56 = -0x300;
+        func_800322A8((u8 *)actor, 2, 0);
+        actor->state++;
         /* fallthrough */
     case 1:
-        func_80033A28((u8 *)r);
-        func_8003346C((u8 *)r);
+        func_80033A28((u8 *)actor);
+        func_8003346C((u8 *)actor);
         return;
     case 2:
-        func_80032488(r);
+        func_80032488(actor);
         return;
     }
 }
 
-/* Switch on state. Case 0: sets pos to (-0x50, -1, 0x258), f56 = 0x480, func_800322A8(rec, 3, 0),
- * state++ and falls through. Case 1: func_80032488, pos.x -= 2. */
-void func_80114920(StgRec *r) {
-    switch (r->state) {
+/* Places the actor and selects clip 3 on entry. Each update ticks
+ * the animation and subtracts two from X. */
+void St19_step_actor_clip_03_walk_left(StgRec *actor) {
+    switch (actor->state) {
     case 0:
-        r->pos.x = -0x50;
-        r->pos.y = -1;
-        r->pos.z = 0x258;
-        r->f56 = 0x480;
-        func_800322A8((u8 *)r, 3, 0);
-        r->state++;
+        actor->pos.x = -0x50;
+        actor->pos.y = -1;
+        actor->pos.z = 0x258;
+        actor->f56 = 0x480;
+        func_800322A8((u8 *)actor, 3, 0);
+        actor->state++;
         /* fallthrough */
     case 1:
-        func_80032488(r);
-        r->pos.x -= 2;
+        func_80032488(actor);
+        actor->pos.x -= 2;
         return;
     }
 }
 
-/* Switch on state. Case 0: pos.x = -0x514, func_80032488, state++ and falls through. Case 1:
- * func_80032488, pos.x -= 1. */
-void func_801149BC(StgRec *r) {
-    switch (r->state) {
+/* Places the actor at X = -0x514 when the cue starts.
+ * Ticks the current clip and moves the actor one unit left per update. */
+void St19_step_actor_left_from_x_514(StgRec *actor) {
+    switch (actor->state) {
     case 0:
-        r->pos.x = -0x514;
-        func_80032488(r);
-        r->state++;
+        actor->pos.x = -0x514;
+        func_80032488(actor);
+        actor->state++;
         /* fallthrough */
     case 1:
-        func_80032488(r);
-        r->pos.x--;
+        func_80032488(actor);
+        actor->pos.x--;
         return;
     }
 }
 
-/* Switch on state. Case 0: sets pos to (-0x672, -0xA, 0x28A), func_800322A8(rec, 4, 0), state++
- * and falls through. Case 1: func_80033A28 and func_8003346C, then returns. Case 2: func_80032488. */
-void func_80114A38(StgRec *r) {
-    switch (r->state) {
+/* Places the actor and selects clip 4 on entry. Updates the pose
+ * in the next phase, then ticks the animation in phase 2. */
+void St19_step_actor_clip_04(StgRec *actor) {
+    switch (actor->state) {
     case 0:
-        r->pos.x = -0x672;
-        r->pos.y = -0xA;
-        r->pos.z = 0x28A;
-        func_800322A8((u8 *)r, 4, 0);
-        r->state = (u8) (r->state + 1);
+        actor->pos.x = -0x672;
+        actor->pos.y = -0xA;
+        actor->pos.z = 0x28A;
+        func_800322A8((u8 *)actor, 4, 0);
+        actor->state++;
         /* fallthrough */
     case 1:
-        func_80033A28((u8 *)r);
-        func_8003346C((u8 *)r);
+        func_80033A28((u8 *)actor);
+        func_8003346C((u8 *)actor);
         return;
     case 2:
-        func_80032488(r);
+        func_80032488(actor);
         return;
     }
 }
 
-/* Switch on state. Case 0: pos.x = -0x9F6, pos.z = 0x186, f56 = 0x200, func_800322A8(rec, 5, 0),
- * state++ and falls through. Case 1: func_80033A28 and func_8003346C, then returns. Case 2:
- * func_80032488. */
-void func_80114AEC(StgRec *r) {
-    switch (r->state) {
+/* Sets the actor's X, Z and facing before selecting clip 5.
+ * Applies the pose or ticks the animation according to the phase. */
+void St19_step_actor_clip_05(StgRec *actor) {
+    switch (actor->state) {
     case 0:
-        r->pos.x = -0x9F6;
-        r->pos.z = 0x186;
-        r->f56 = 0x200;
-        func_800322A8((u8 *)r, 5, 0);
-        r->state = (u8) (r->state + 1);
+        actor->pos.x = -0x9F6;
+        actor->pos.z = 0x186;
+        actor->f56 = 0x200;
+        func_800322A8((u8 *)actor, 5, 0);
+        actor->state++;
         /* fallthrough */
     case 1:
-        func_80033A28((u8 *)r);
-        func_8003346C((u8 *)r);
+        func_80033A28((u8 *)actor);
+        func_8003346C((u8 *)actor);
         return;
     case 2:
-        func_80032488(r);
+        func_80032488(actor);
         return;
     }
 }
@@ -999,21 +997,21 @@ void St19_group_0B_step_clips_05_to_0A(StgRec *actor) {
 /* Empty: the body does nothing. */
 void func_801153D4(StgRec *r) {}
 
-/* Switch on state. Case 0: f56 = -0x200, func_800322A8(rec, 0xB, 0), state++ and falls through.
- * Case 1: func_80033A28 and func_8003346C, then returns. Case 2: func_80032488. */
-void func_801153DC(StgRec *r) {
-    switch (r->state) {
+/* Sets entry yaw and selects clip 0x0B. Reloads the pose in state one
+ * and ticks the animation in state two. */
+void St19_step_actor_clip_0B(StgRec *actor) {
+    switch (actor->state) {
     case 0:
-        r->f56 = -0x200;
-        func_800322A8((u8 *)r, 0xB, 0);
-        r->state++;
+        actor->f56 = -0x200;
+        func_800322A8((u8 *)actor, 0xB, 0);
+        actor->state++;
         /* fallthrough */
     case 1:
-        func_80033A28((u8 *)r);
-        func_8003346C((u8 *)r);
+        func_80033A28((u8 *)actor);
+        func_8003346C((u8 *)actor);
         return;
     case 2:
-        func_80032488(r);
+        func_80032488(actor);
         return;
     }
 }
@@ -1021,86 +1019,86 @@ void func_801153DC(StgRec *r) {
 void func_80033A28(u8 *arg0);
 void func_8003346C(u8 *arg0);
 
-/* Switch on state. Case 0: func_800322A8(rec, 0xC, 0), state++ and falls through. Case 1:
- * func_80033A28 and func_8003346C, then returns. Case 2: func_80032488. */
-void func_80115480(StgRec *r) {
-    switch (r->state) {
+/* Selects clip 0x0C on entry. Reloads the pose in state one and
+ * ticks the animation in state two. */
+void St19_step_actor_clip_0C(StgRec *actor) {
+    switch (actor->state) {
     case 0:
-        func_800322A8((u8 *)r, 0xC, 0);
-        r->state++;
+        func_800322A8((u8 *)actor, 0xC, 0);
+        actor->state++;
         /* fallthrough */
     case 1:
-        func_80033A28((u8 *)r);
-        func_8003346C((u8 *)r);
+        func_80033A28((u8 *)actor);
+        func_8003346C((u8 *)actor);
         return;
     case 2:
-        func_80032488(r);
+        func_80032488(actor);
         return;
     }
 }
 
-/* Switch on state. Case 0: f56 = -0x300, func_800322A8(rec, 0xD, 0), state++ and falls through.
- * Case 1: func_80033A28 and func_8003346C, then returns. Case 2: func_80032488. */
-void func_8011551C(StgRec *r) {
-    switch (r->state) {
+/* Sets entry yaw and selects clip 0x0D. Reloads the pose in state one
+ * and ticks the animation in state two. */
+void St19_step_actor_clip_0D(StgRec *actor) {
+    switch (actor->state) {
     case 0:
-        r->f56 = -0x300;
-        func_800322A8((u8 *)r, 0xD, 0);
-        r->state++;
+        actor->f56 = -0x300;
+        func_800322A8((u8 *)actor, 0xD, 0);
+        actor->state++;
         /* fallthrough */
     case 1:
-        func_80033A28((u8 *)r);
-        func_8003346C((u8 *)r);
+        func_80033A28((u8 *)actor);
+        func_8003346C((u8 *)actor);
         return;
     case 2:
-        func_80032488(r);
+        func_80032488(actor);
         return;
     }
 }
 
-/* Switch on state. Case 0: f56 = -0x300, func_800322A8(rec, 0xE, 0), state++ and falls through.
- * Case 1: func_80032488. */
-void func_801155C0(StgRec *r) {
-    switch (r->state) {
+/* Selects clip 0x0E with yaw -0x300 on entry. Advances the
+ * clip immediately and on each subsequent active update. */
+void St19_step_actor_clip_0E(StgRec *actor) {
+    switch (actor->state) {
     case 0:
-        r->f56 = -0x300;
-        func_800322A8((u8 *)r, 0xE, 0);
-        r->state++;
+        actor->f56 = -0x300;
+        func_800322A8((u8 *)actor, 0xE, 0);
+        actor->state++;
         /* fallthrough */
     case 1:
-        func_80032488(r);
+        func_80032488(actor);
         return;
     }
 }
 
-/* Switch on state. Case 0: f56 = 0x480, func_800322A8(rec, 0xF, 0), state++ and falls through.
- * Case 1: func_80032488, pos.x -= 2. */
-void func_80115634(StgRec *r) {
-    switch (r->state) {
+/* Sets entry yaw and selects clip 0x0F. Each update ticks the
+ * animation and subtracts two from X. */
+void St19_step_actor_clip_0F_walk_left(StgRec *actor) {
+    switch (actor->state) {
     case 0:
-        r->f56 = 0x480;
-        func_800322A8((u8 *)r, 0xF, 0);
-        r->state++;
+        actor->f56 = 0x480;
+        func_800322A8((u8 *)actor, 0xF, 0);
+        actor->state++;
         /* fallthrough */
     case 1:
-        func_80032488(r);
-        r->pos.x -= 2;
+        func_80032488(actor);
+        actor->pos.x -= 2;
         return;
     }
 }
 
-/* Switch on state. Case 0: pos.x = -0x4E2, func_80032488, state++ and falls through. Case 1:
- * func_80032488, pos.x -= 1. */
-void func_801156B8(StgRec *r) {
-    switch (r->state) {
+/* Places the actor at X = -0x4E2 on entry and ticks the current
+ * clip. The active state ticks the clip and subtracts one from X. */
+void St19_place_actor_and_step_left(StgRec *actor) {
+    switch (actor->state) {
     case 0:
-        r->pos.x = -0x4E2;
-        func_80032488(r);
-        r->state++;
+        actor->pos.x = -0x4E2;
+        func_80032488(actor);
+        actor->state++;
         /* fallthrough */
     case 1:
-        func_80032488(r);
-        r->pos.x--;
+        func_80032488(actor);
+        actor->pos.x--;
         return;
     }
 }
@@ -1112,16 +1110,16 @@ void func_80115734(StgRec *h) {
     func_8003346C(p);
 }
 
-/* Switch on state. Case 0: func_800322A8(rec, 0x10, 0), state++ and falls through. Case 1:
- * func_80032488. */
-void func_80115764(StgRec *r) {
-    switch (r->state) {
+/* Starts clip 0x10 on entry and advances it each tick.
+ * Used by group 0B at actor mode 0x11. */
+void St19_step_actor_clip_10(StgRec *actor) {
+    switch (actor->state) {
     case 0:
-        func_800322A8((u8 *)r, 0x10, 0);
-        r->state = (u8) (r->state + 1);
+        func_800322A8((u8 *)actor, 0x10, 0);
+        actor->state = actor->state + 1;
         /* fallthrough */
     case 1:
-        func_80032488((u8 *)r);
+        func_80032488((u8 *)actor);
         return;
     }
 }

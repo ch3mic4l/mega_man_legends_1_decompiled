@@ -265,9 +265,9 @@ void func_80020A40(void) {
 
 void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos);
 
-extern u32 D_8009886C[]; /* the point count func_800221E0 drains; lui-addressed in every function of the unit */
+extern u32 D_8009886C[]; /* the point count Map_draw_queued_tiles drains; lui-addressed in every function of the unit */
 void func_8001782C(s32 *src, s32 *dst);
-void func_800221E0(void);
+void Map_draw_queued_tiles(void);
 
 #define SP_U16(o) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(o)))
 #define SP_U8(o) (*(u8 *)MEMMAP_PTR(SCRATCHPAD(o)))
@@ -300,7 +300,7 @@ void Map_window_draw(void) {
         }
     }
     func_8001782C(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST + 0x100));
-    func_800221E0();
+    Map_draw_queued_tiles();
 }
 
 #undef SP_U16
@@ -311,14 +311,13 @@ void Map_window_draw(void) {
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
  * Not MATCHING: 118 differing lines, 1708 vs 1700 bytes, score 1,997 (m7-mainbig5; 120, 1712 B before), docs/hard-m7-mainbig5.md.
  * The original leaves the stack vector's vy unset. Map_cell_cull writes it on both tile-sign paths before either lwc2 reads the vector. */
-extern u32 D_8009886C[]; /* the point count func_800221E0 drains; lui-addressed in every function of the unit */
+extern u32 D_8009886C[]; /* the point count Map_draw_queued_tiles drains; lui-addressed in every function of the unit */
 extern s32 D_800A39A0[], D_800A39A8[];
 extern u32 D_80097C78[], D_80097C84[]; /* two views of one word table (the second starts three entries in) */
 extern s16 D_800A3A10[], D_800A3A12[];
 void Map_scan_columns(s32 x0, s32 x1, s32 y0, s32 y1);
 void Map_scan_rows(s32 x0, s32 x1, s32 y0, s32 y1);
 void func_8001782C(s32 *src, s32 *dst);
-void func_800221E0(void);
 
 #define SP_S16(o) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(o)))
 #define SP_U16(o) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(o)))
@@ -334,7 +333,7 @@ void func_800221E0(void);
  * from D_800A39A0 / D_800A39A8 and the pitch's sine over 352). The per-row steps (0x108, 0x10A) are the ratios of the yaw -/+ 0x100 sines
  * and cosines, and Map_scan_columns (yaw bit 10 of D_800A3A12 - 0x200 clear) or Map_scan_rows draws the map with them. Then every nonzero tile of
  * the skip window's rows and columns goes to Map_cell_cull with its screen position, the work area STAGE_CLEAR_LOW_FIRST gets its bits
- * cleared (func_8001782C) and func_800221E0 runs. */
+ * cleared (func_8001782C) and Map_draw_queued_tiles runs. */
 void Map_draw_tiles(void) {
     s32 yaw_sin, yaw_cos, term, k, yaw, left, right, top, bottom, x, y; /* term: the pitch scale, then the half-width, then a skip window base */
     s32 x_lo, x_hi, z_lo, z_hi, yaw_minus, yaw_plus;
@@ -433,7 +432,7 @@ void Map_draw_tiles(void) {
         }
     }
     func_8001782C(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST + 0x100));
-    func_800221E0();
+    Map_draw_queued_tiles();
 }
 
 #undef SP_S16
@@ -601,16 +600,16 @@ void Map_scan_rows(s32 x0, s32 x1, s32 y0, s32 y1) {
 #undef SP_U16
 #undef SP_U8
 
-extern u32 D_8009886C[], D_800BBE50[]; /* the queue of packed points func_800221E0 drains */
+extern u32 D_8009886C[], D_800BBE50[]; /* the queue of packed points Map_draw_queued_tiles drains */
 extern u32 D_80139F04[];             /* a table of record addresses in the stage overlay window */
 extern u8 D_800C0DC0[];
-void func_8002196C(s32 x, s32 y, s32 tile);
+void Tile_draw_by_depth(s32 x, s32 y, s32 tile);
 void Tile_draw(u8 *src, SVECTOR *pos, u32 flags);
 
 /* Marks or draws the grid cell (x, y) of tile `tile` at the world point pos, which has its height written first (a positive tile: the halfword
  * +2 of its 12-byte record at the table whose address is in scratchpad 0x4C; else minus half its bits 8..12). The point is rotated with the GTE;
  * its depth over 4 (clamped at 0), times 106 / 64, plus the halfword pad of pos is the reach: a point whose rotated x is outside +-reach is dropped, as is one
- * deeper than the halfword at scratchpad 0x76. A negative tile goes to func_8002196C; a positive one sets its bit (0x80000000 >> (tile & 0x1F)) in the
+ * deeper than the halfword at scratchpad 0x76. A negative tile goes to Tile_draw_by_depth; a positive one sets its bit (0x80000000 >> (tile & 0x1F)) in the
  * word (tile >> 5) of the bitmap at STAGE_CLEAR_LOW_FIRST, or of the one 0x100 bytes on when the depth is under the halfword at scratchpad 4.
  * Called for every nonzero map tile by the map walk Map_draw_tiles and its two quadrant loops Map_scan_columns / Map_scan_rows; Map_draw_tiles then
  * clears from the first bitmap the bits the second has (func_8001782C). What the two bitmaps select in the drawer is not established. */
@@ -638,7 +637,7 @@ void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos) {
         reach = (((reach * 8 - reach) * 15 + reach) >> 6) + pos->pad;
         if (mac[0] >= -reach && reach >= mac[0]) {
             if (tile < 0) {
-                func_8002196C(x, y, tile & 0xFFFF);
+                Tile_draw_by_depth(x, y, tile & 0xFFFF);
                 return;
             }
             if (mac[2] >= (s32) * (u16 *)MEMMAP_PTR(SCRATCHPAD(4))) {
@@ -657,13 +656,13 @@ void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos) {
  * in the load delay, the fog index from the stack's depth word). Left: the original keeps the tile in t0 and the queue count's address
  * unshared (a 16-bit tile parameter gives t0 but turns the caller's andi into sll/sra). */
 /* m7-mainfix1: 24 differing lines, 420/424 B; independent assembly model
- * and mutant checks in src/pc/functest/func_8002196C.c. */
+ * and mutant checks in src/pc/functest/Tile_draw_by_depth.c. */
 /* A tile at the grid cell (x, y) with height tile bits 8..12 (a negative tile): its point is rotated, and by depth it is queued (under 0x401: the
- * packed word x << 24 | y << 16 | tile into D_800BBE50, up to 0x80 of them, for func_800221E0), or drawn now with Tile_draw on the
+ * packed word x << 24 | y << 16 | tile into D_800BBE50, up to 0x80 of them, for Map_draw_queued_tiles), or drawn now with Tile_draw on the
  * record at the pointer +0x18 (0x401..0xAF0, the tile unmasked), +0x1C (0xAF1..0x1C20) or +0x20 (beyond), of the record table (bit 7 of the tile
  * selects D_80139F04's entry by (tile << 1) & 0xF8, else the STG chunk), with the fog word at scratchpad 0x138 from the byte table D_800C0DC0
  * and the translation of scratchpad 0x1C set (0x30 put back after). */
-void func_8002196C(s32 x, s32 y, s32 tile) {
+void Tile_draw_by_depth(s32 x, s32 y, s32 tile) {
     SVECTOR v;
     s32 mac[3];
     u8 *tab;
@@ -711,7 +710,7 @@ void func_8002196C(s32 x, s32 y, s32 tile) {
     gte_ctc2_tv(MEMMAP_PTR(SCRATCHPAD(0x30)));
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002196C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Tile_draw_by_depth);
 #endif
 
 /* FUNCTIONAL: the independent Tile_faces functest compares RAM, scratchpad, GTE and callback order. */
@@ -943,7 +942,7 @@ void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags);
  * STG chunk), takes the pointer at its +0x18 and calls Tile_draw_subdivided on the record behind it (+8) and the point, with the
  * translation of scratchpad 0x1C set and the depth-scaled word at scratchpad 0x138 stored (the byte table D_800C0DC0 by depth / 0x200). The translation
  * of scratchpad 0x30 is put back after each call. */
-void func_800221E0(void) {
+void Map_draw_queued_tiles(void) {
     u32 n = D_8009886C[0];
     u32 i;
     u32 *fog = MEMMAP_PTR(SCRATCHPAD(0x130));
@@ -982,7 +981,7 @@ void func_800221E0(void) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_800221E0);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Map_draw_queued_tiles);
 #endif
 
 #ifdef NON_MATCHING
@@ -990,7 +989,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_800221E0);
 
 /* The same tile draw as Tile_draw for a tile with the subdivision variant: the corners' screen xy are also kept in scratchpad 0x150..0x15C, and a face
  * with flags bit 7 is not drawn here but by Tile_split_quad (from the scratchpad: the corners, the colour of 0x144 and the two uv words at 0x180 / 0x184), which links
- * its primitives and moves the write pointer itself and returns the one that heads the chain. (Called from func_800221E0 with the tile word as flags.) */
+ * its primitives and moves the write pointer itself and returns the one that heads the chain. (Called from Map_draw_queued_tiles with the tile word as flags.) */
 void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags) {
     Tile_faces(src, pos, flags, 1);
 }
@@ -1142,17 +1141,17 @@ typedef struct {
 } TitleRec;
 PS1_LAYOUT(TitleRec, 0x38);
 
-/* two halfwords copied as one 2-byte-aligned block (func_80023144's +0xC to +0x18) */
+/* two halfwords copied as one 2-byte-aligned block (Backdrop_draw_layers's +0xC to +0x18) */
 typedef struct {
     s16 x, y;
 } TitleXY;
 
-/* Loads the eleven title-background records of D_800BBA90 from tables, skipping NULL entries.
- * Returns at once when D_800C356C[0] is -1 and D_800C4C48[0] is nonzero; when D_800C356C[0] is
- * not -1 it first clears D_80098970[0] and D_80098A78[0]. */
+/* Load up to eleven title-background layer records. Zero table entries
+ * leave the corresponding records alone. The stage fields can suppress
+ * the load or require the two background state words to be cleared. */
 void func_80022FD4(u32 *tables) {
-    TitleRec *rec;
-    s32 i;
+    TitleRec *layer;
+    s32 layer_index;
 
     if (D_800C356C[0] == -1) {
         if (D_800C4C48[0] != 0) {
@@ -1162,44 +1161,44 @@ void func_80022FD4(u32 *tables) {
         D_80098970[0] = 0;
         D_80098A78[0] = 0;
     }
-    rec = (TitleRec *)D_800BBA90;
+    layer = (TitleRec *)D_800BBA90;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x54)) = PS1_A(tables);
-    for (i = 0; i < 11; i++, rec++) {
-        u16 *src = PS1_P(u16, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x54)))[i]);
+    for (layer_index = 0; layer_index < 11; layer_index++, layer++) {
+        u16 *layer_data = PS1_P(u16, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x54)))[layer_index]);
 
-        if (src == NULL) {
+        if (layer_data == NULL) {
             continue;
         }
-        rec->h0 = *src++;
-        rec->h24 = *src++;
-        rec->h26 = *src++;
-        rec->h2A = *src++;
-        rec->h28 = *src++;
-        rec->h20 = *src++;
-        rec->h22 = 0;
-        rec->h1C = *src++;
-        rec->h1E = *src++;
-        rec->h2C = *src++;
-        rec->h2E = *src++;
-        rec->h30 = *src;
-        src += 6;
-        rec->p34 = PS1_A(src);
-        if (((u8 *)rec)[1] != 0) { /* PS1-layout: the byte at +1 */
+        layer->h0 = *layer_data++;
+        layer->h24 = *layer_data++;
+        layer->h26 = *layer_data++;
+        layer->h2A = *layer_data++;
+        layer->h28 = *layer_data++;
+        layer->h20 = *layer_data++;
+        layer->h22 = 0;
+        layer->h1C = *layer_data++;
+        layer->h1E = *layer_data++;
+        layer->h2C = *layer_data++;
+        layer->h2E = *layer_data++;
+        layer->h30 = *layer_data;
+        layer_data += 6;
+        layer->p34 = PS1_A(layer_data);
+        if (((u8 *)layer)[1] != 0) { /* PS1-layout: the byte at +1 */
             s32 x, y;
 
-            *(TitleXY *)&rec->h18 = *(TitleXY *)&rec->h1C;
-            *(TitleXY *)&rec->wC = *(TitleXY *)&rec->h18;
-            /* formlint: caching rec->h1C in a local differs in 10 lines (368 -> 384 B) */
-            x = (u32)(s32)(s16)rec->h1C << 16;
-            y = (u32)(s32)(s16)rec->h1E << 16;
-            rec->w4 = rec->w10 = x;
-            rec->w8 = rec->w14 = y;
+            *(TitleXY *)&layer->h18 = *(TitleXY *)&layer->h1C;
+            *(TitleXY *)&layer->wC = *(TitleXY *)&layer->h18;
+            /* formlint: caching layer->h1C in a local differs in 10 lines (368 -> 384 B) */
+            x = (u32)(s32)(s16)layer->h1C << 16;
+            y = (u32)(s32)(s16)layer->h1E << 16;
+            layer->w4 = layer->w10 = x;
+            layer->w8 = layer->w14 = y;
         }
     }
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL; equivalence test: src/pc/functest/func_80023144.c (an asm model over the whole RAM, literal cases; it found the step halfwords
+/* FUNCTIONAL; equivalence test: src/pc/functest/Backdrop_draw_layers.c (an asm model over the whole RAM, literal cases; it found the step halfwords
  * +0x20/+0x22 zero-extended, m7-lane6big9: the asm loads them signed). m7-lane6big9 also took it from 282 differing lines, score 20,481,
  * 1,416 B to 180 lines, score 4,715, 1,316 of 1,320 B (tools/diff.py --nonmatching on a built tree): a pointer walk over the records, the camera fields all from
  * D_800A39F0, byte reads of the flags and the slot, the tag set as a word before its link (the mode's command word read in between), w and h
@@ -1208,13 +1207,13 @@ void func_80022FD4(u32 *tables) {
 extern s32 D_800A39F0[], D_800A3A00[], D_800D9BD8[]; /* D_800A39F0/D_800A3A00: two 16-byte blocks (words 0 and 2 used here) */
 s32 SquareRoot0(s32 x);
 s32 ratan2(s32 y, s32 x);
-void func_8002366C(u8 *bg);
+void Title_wrap_background_scroll(u8 *bg);
 
-/* The title screen's scrolling backgrounds, unless D_80098824 is set: times the frame (D_800D9BD8 = VSync(1)) and moves D_80098A78 by the speed
+/* The scrolling backdrop layers (Game_step_frame calls it each frame), unless D_80098824 is set: times the frame (D_800D9BD8 = VSync(1)) and moves D_80098A78 by the speed
  * between the two position blocks (their x/z difference, its length by the library's square root plus one Newton step, times the sine of the
  * heading difference, over 24). Then, for each of the eleven 0x38-byte records of D_800BBA90: with bit 0 set it advances the scroll words at +4/+8
  * (from the record's own steps at +0x20/+0x22 when the byte at +1 is set, else from D_80098A78, D_80098970 and the camera halfwords) and wraps them
- * with func_8002366C; with bit 1 set it draws the 32x32 tiles covering the 320x240 screen (a DR_MODE and one SPRT per tile, 0x14 bytes each, the tile
+ * with Title_wrap_background_scroll; with bit 1 set it draws the 32x32 tiles covering the 320x240 screen (a DR_MODE and one SPRT per tile, 0x14 bytes each, the tile
  * index from the table at +0x34, rows of h24 columns, the first column and row from the scroll halfwords at +0xC/+0xE) and links the chain into
  * the display buffer's ordering-table slot given by the byte at +0x2F. */
 /* the camera block's fields, all reached from D_800A39F0 as the asm does (PS1-layout: +0x22 is D_800A3A12, +0x20 the halfword before it,
@@ -1225,7 +1224,7 @@ void func_8002366C(u8 *bg);
 #define REC_S16(o) (*(s16 *)((u8 *)rec + (o))) /* PS1-layout: a signed halfword of the 0x38-byte record */
 #define CURSOR (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)))
 
-void func_80023144(void) {
+void Backdrop_draw_layers(void) {
     TitleRec *rec;
     u8 *pp, *chain;
     s32 dx, dz, sq, dist;
@@ -1267,7 +1266,7 @@ void func_80023144(void) {
                 rec->w4 += (u32)REC_S16(0x20) << 8;
                 rec->w8 += (u32)REC_S16(0x22) << 8;
             }
-            func_8002366C((u8 *)rec);
+            Title_wrap_background_scroll((u8 *)rec);
         }
         if (REC_U8(0) & 2) { /* PS1-layout: the flag byte */
             DR_MODE *mode = (DR_MODE *)pp;
@@ -1327,35 +1326,36 @@ void func_80023144(void) {
 #undef REC_S16
 #undef CURSOR
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80023144);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Backdrop_draw_layers);
 #endif
 
-/* Wraps a scrolling background's two 32-bit coordinates (at +4 and +8) into [0, size << 21), the sizes being the halfwords at +0x24 and
- * +0x26 (the first is only wrapped while the byte at +1 is set), then copies the halfwords at +6 and +0xA to +0xC and +0xE. */
-void func_8002366C(u8 *bg) {
-    s32 lim;
-    s32 a, b;
+/* Wrap each scroll word into [0, size << 21), using the width and height
+ * halfwords at +0x24 and +0x26. The layer flag gates the horizontal wrap.
+ * Copy the upper halfwords to the integer positions used by the draw loops. */
+void Title_wrap_background_scroll(u8 *bg) {
+    s32 limit;
+    s32 scroll_x, scroll_y;
 
     if (bg[1] != 0) { /* PS1-layout */
-        lim = *(s16 *)(bg + 0x24) << 21; /* PS1-layout */
-        while (*(s32 *)(bg + 4) >= lim) { /* PS1-layout */
-            *(s32 *)(bg + 4) -= lim; /* PS1-layout */
+        limit = (s32)((u32)*(s16 *)(bg + 0x24) << 21); /* PS1-layout */
+        while (*(s32 *)(bg + 4) >= limit) { /* PS1-layout */
+            *(s32 *)(bg + 4) -= limit; /* PS1-layout */
         }
         while (*(s32 *)(bg + 4) < 0) { /* PS1-layout */
-            *(s32 *)(bg + 4) += lim; /* PS1-layout */
+            *(s32 *)(bg + 4) += limit; /* PS1-layout */
         }
     }
-    lim = *(s16 *)(bg + 0x26) << 21; /* PS1-layout */
-    while (*(s32 *)(bg + 8) >= lim) { /* PS1-layout */
-        *(s32 *)(bg + 8) -= lim; /* PS1-layout */
+    limit = (s32)((u32)*(s16 *)(bg + 0x26) << 21); /* PS1-layout */
+    while (*(s32 *)(bg + 8) >= limit) { /* PS1-layout */
+        *(s32 *)(bg + 8) -= limit; /* PS1-layout */
     }
     while (*(s32 *)(bg + 8) < 0) { /* PS1-layout */
-        *(s32 *)(bg + 8) += lim; /* PS1-layout */
+        *(s32 *)(bg + 8) += limit; /* PS1-layout */
     }
-    a = *(s16 *)(bg + 6); /* PS1-layout */
-    b = *(s16 *)(bg + 0xA); /* PS1-layout */
-    *(s16 *)(bg + 0xC) = a; /* PS1-layout */
-    *(s16 *)(bg + 0xE) = b; /* PS1-layout */
+    scroll_x = *(s16 *)(bg + 6); /* PS1-layout */
+    scroll_y = *(s16 *)(bg + 0xA); /* PS1-layout */
+    *(s16 *)(bg + 0xC) = scroll_x; /* PS1-layout */
+    *(s16 *)(bg + 0xE) = scroll_y; /* PS1-layout */
 }
 
 extern u16 D_800C0DE6[];
@@ -1401,7 +1401,7 @@ void Scene_view_draw(s32 *focus, s32 dist, s32 yaw, s32 pitch) {
     SP_U16(4) = 0;
     block[0x40 / 4] = 0;
     block[0x44 / 4] = 0;
-    func_80024E94(MEMMAP_PTR(SCENE_MODEL_BLOCK), 0);
+    Model_draw_block_mode1(MEMMAP_PTR(SCENE_MODEL_BLOCK), 0);
     SP_U16(4) = 1;
 }
 
@@ -1506,8 +1506,8 @@ void Scene_draw_step(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Scene_draw_step);
 #endif
 
-void func_80024BAC(void *block, s32 mode);
-void func_800267AC(void *block, s32 mode);
+void Map_walk_models_mode01(void *block, s32 mode);
+void Map_walk_models_mode23(void *block, s32 mode);
 
 /* Draws map models selected by the two visibility bitmaps set by Map_cell_cull.
  * Uses the scratchpad mode at +0x75 to choose the two model walks and sets
@@ -1521,23 +1521,23 @@ void Map_draw_visible_models(void) {
     case 0:
     default:
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(4)) = 0x400;
-        func_80024BAC(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), 0);
-        func_80024BAC(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST + 0x100), 1);
+        Map_walk_models_mode01(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), 0);
+        Map_walk_models_mode01(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST + 0x100), 1);
         break;
     case 1:
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(4)) = 0;
-        func_80024BAC(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), 1);
-        func_80024BAC(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST + 0x100), 1);
+        Map_walk_models_mode01(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), 1);
+        Map_walk_models_mode01(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST + 0x100), 1);
         break;
     case 2:
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(4)) = 0;
-        func_800267AC(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), 2);
-        func_800267AC(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST + 0x100), 2);
+        Map_walk_models_mode23(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), 2);
+        Map_walk_models_mode23(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST + 0x100), 2);
         break;
     case 3:
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(4)) = 0;
-        func_800267AC(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), 3);
-        func_800267AC(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST + 0x100), 3);
+        Map_walk_models_mode23(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), 3);
+        Map_walk_models_mode23(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST + 0x100), 3);
         break;
     }
 }
@@ -1577,25 +1577,25 @@ void Model_draw_sections_mode0(u8 *block, s32 depth_limit) {
 }
 
 
-/* A ModelFn (reached through D_80089890; depth is unused). A model block's draw (the same walk as func_80025874): the head word gives the
- * number of entries (bits 8..13, counted two per entry) and the word offset of the first one (bits 0..7, past the head and the three words that
- * follow it); copies those three words into the scratchpad words 0x1C8..0x1D0 and calls Model_draw_entry_mode0 for each 8-byte entry (tested after the call). `i` is the head word first, then the entry counter. */
-void func_80023E1C(u8 *blk, s32 depth) {
-    u32 i = *(u32 *)blk;
-    u32 n = (i & 0x3F00) >> 7;
-    u32 off = (i & 0xFF) * 4;
-    u8 *p;
+/* Load the three words after the header into scratchpad at 0x1C8,
+ * then draw the mode-0 pairs at the header's word offset.
+ * Draw the first entry before testing the count. */
+void Model_draw_block_mode0(u8 *block, s32 depth) {
+    u32 header_or_word = *(u32 *)block;
+    u32 pair_words = (header_or_word & 0x3F00) >> 7;
+    u32 first_offset = (header_or_word & 0xFF) * 4;
+    u8 *entry;
 
-    i = 0;
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C8)) = *(u32 *)(blk + 4); /* PS1-layout */
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1CC)) = *(u32 *)(blk + 8); /* PS1-layout */
-    p = blk + (off + 4);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1D0)) = *(u32 *)(blk + 0xC); /* PS1-layout */
+    header_or_word = 0;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C8)) = *(u32 *)(block + 4); /* PS1-layout */
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1CC)) = *(u32 *)(block + 8); /* PS1-layout */
+    entry = block + (first_offset + 4);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1D0)) = *(u32 *)(block + 0xC); /* PS1-layout */
     do {
-        Model_draw_entry_mode0(p);
-        i += 2;
-        p += 8; /* PS1-layout: the 8-byte entries of the block's list */
-    } while (i < n);
+        Model_draw_entry_mode0(entry);
+        header_or_word += 2;
+        entry += 8; /* PS1-layout: the 8-byte entries of the block's list */
+    } while (header_or_word < pair_words);
 }
 
 /* The scratchpad block from 0x100 that Model_draw_entry_mode0, Model_draw_entry_mode1 and Model_draw_entry_mode2 reach through one base register (the asm's s0; the other
@@ -2026,10 +2026,10 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Model_split_quad);
 #ifdef NON_MATCHING
 extern u32 D_80089890[];
 typedef void ModelFn(u8 *data, s32 depth);
-/* The original has two byte-for-byte copies of the model walk, this one and func_800267AC.
+/* The original has two byte-for-byte copies of the model walk, this one and Map_walk_models_mode23.
  * FUNCTIONAL: 22 differing lines, 416 / 416 B; group/mask registers and packed-word register differ.
- * Equivalence fixture: src/pc/functest/func_80024BAC.c. */
-void func_80024BAC(void *block, s32 mode) {
+ * Equivalence fixture: src/pc/functest/Map_walk_models_mode01.c. */
+void Map_walk_models_mode01(void *block, s32 mode) {
     typedef struct {u32 v1, model;} Tail;
     typedef struct {u32 v0; Tail tail;} Record;
     PS1_LAYOUT(Tail, 8);
@@ -2086,17 +2086,18 @@ void func_80024BAC(void *block, s32 mode) {
     } while (rec < end);
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80024BAC);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Map_walk_models_mode01);
 #endif
 
 void Model_draw_entry_mode1(u32 *pair);
 
-/* The scratchpad from 0x100: the words the block's first n words are copied to start 0xC8 in. */
+/* Scratchpad from 0x100 to 0x3FF. Mode 1 copies its header prefix
+ * to the words starting at 0x1C8. */
 typedef struct {
     u8 pad[0xC8];
-    u32 w[1];
+    u32 w[(0x400 - 0x1C8) / sizeof(u32)];
 } ScratchWords;
-PS1_LAYOUT(ScratchWords, 0xCC);
+PS1_LAYOUT(ScratchWords, 0x300);
 
 /* Draws selected sections of a mode-1 model block.
  * After loading the header words into scratchpad, chooses two side
@@ -2134,27 +2135,27 @@ void Model_draw_sections_mode1(u8 *entries, s32 depth_limit) {
 }
 
 
-/* A ModelFn (reached through D_80089890; depth is unused). Runs a block of the form [header, n words, pairs...]: the header's low byte is
- * n and bits 8..13 (shifted right by 7, so twice the field) the pair-word count m. The n words go to the scratchpad words from 0x1C8;
- * then Model_draw_entry_mode1 is called on every second word of the rest, m / 2 times, rounded up to at least once. */
-void func_80024E94(u8 *data, s32 depth) {
-    u32 *block = (u32 *)data;
-    u32 i, n, m;
-    u32 *p;
+/* Copy the header-sized prefix to scratchpad at 0x1C8, then draw
+ * the mode-1 entry pairs after it. The word count is twice the
+ * header's six-bit field. Draw the first entry before the count test. */
+void Model_draw_block_mode1(u8 *block_bytes, s32 depth) {
+    u32 *block = (u32 *)block_bytes;
+    u32 header_or_word, prefix_words, pair_words;
+    u32 *entry;
 
-    i = block[0];
-    m = (i & 0x3F00) >> 7;
-    n = i & 0xFF; /* the count is the header's low byte; the mask is needed (without it the asm differs by a line) */
-    for (i = 0; i < n; i++) {
-        ((ScratchWords *)MEMMAP_PTR(SCRATCHPAD(0x100)))->w[i] = block[1 + i];
+    header_or_word = block[0];
+    pair_words = (header_or_word & 0x3F00) >> 7;
+    prefix_words = header_or_word & 0xFF; /* the count is the header's low byte; the mask is needed (without it the asm differs by a line) */
+    for (header_or_word = 0; header_or_word < prefix_words; header_or_word++) {
+        ((ScratchWords *)MEMMAP_PTR(SCRATCHPAD(0x100)))->w[header_or_word] = block[1 + header_or_word];
     }
-    i = 0;
-    p = block + 1 + n;
+    header_or_word = 0;
+    entry = block + 1 + prefix_words;
     do {
-        Model_draw_entry_mode1(p);
-        i += 2;
-        p += 2;
-    } while (i < m);
+        Model_draw_entry_mode1(entry);
+        header_or_word += 2;
+        entry += 2;
+    } while (header_or_word < pair_words);
 }
 
 #ifdef NON_MATCHING
@@ -2179,7 +2180,7 @@ void func_80024E94(u8 *data, s32 depth) {
  * tint test and the size test (one POLY_FT4 of 0x28 bytes, or the 3 x 3 split Model_split_quad), as in Model_draw_entry_mode2. The drawing step
  * builds the primitive's tag from the slot it goes into (the slot's length byte or'ed with 9); a chained face (bit 28) is linked right
  * after the previous head primitive with length 9. In the non-chained direct-draw step only, a face with bit 24 draws no primitive: it
- * leaves the slot link and the primitive pointer alone and makes the slot the head. Reached by func_80024E94 once per pair.
+ * leaves the slot link and the primitive pointer alone and makes the slot the head. Reached by Model_draw_block_mode1 once per pair.
  * Head 0 skips at 0x80025028; head 1 runs culling. Skip only its draw load through address 1 (0x8002563C, after the tag store)
  * and split handoff (slot 1 at scratch 0x13C, 0x80025594, passed to Model_split_quad). */
 void Model_draw_entry_mode1(u32 *pair) {
@@ -2466,28 +2467,28 @@ void Model_draw_sections_mode2(u8 *block, s32 depth_limit) {
     }
 }
 
-/* A ModelFn (reached through D_80089890 entries 8, 9 and 11; depth is unused). Draws a model block: copies its three words after the head
- * into the scratchpad words 0x1C8..0x1D0, then calls Model_draw_entry_mode2 for each 8-byte entry (bits 8..13 of the head word count them two
- * per entry, bits 0..7 give the word offset of the first). The loop is tested after the call, so the first entry is drawn even for a count of 0. */
-void func_80025874(u8 *block, s32 depth) {
+/* Load the three words after the header into scratchpad at 0x1C8,
+ * then draw the mode-2 pairs at the header's word offset.
+ * Draw the first entry before testing the count. */
+void Model_draw_block_mode2(u8 *block, s32 depth) {
     u8 *entry;
-    /* PS1-layout; `i` is the head word first, then (dead once count and first are read) the entry counter;
+    /* PS1-layout; reuse the header temporary as the entry counter once both fields are read;
      * NEEDED: one variable for both (a separate counter: 12 differing lines, score 215) */
-    u32 i = *(u32 *)block;
-    u32 count = (i & 0x3F00) >> 7;
-    u32 first = (i & 0xFF) * 4 + 4; /* byte offset of the first entry */
+    u32 header_or_word = *(u32 *)block;
+    u32 pair_words = (header_or_word & 0x3F00) >> 7;
+    u32 first_offset = (header_or_word & 0xFF) * 4 + 4; /* byte offset of the first entry */
 
-    i = 0;
+    header_or_word = 0;
     /* PS1-layout: the three words after the head word, at offsets 4, 8 and 0xC */
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C8)) = *(u32 *)(block + 4);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1CC)) = *(u32 *)(block + 8);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1D0)) = *(u32 *)(block + 0xC);
-    entry = block + first;
+    entry = block + first_offset;
     do {
         Model_draw_entry_mode2(entry);
-        i += 2;
+        header_or_word += 2;
         entry += 8;
-    } while (i < count);
+    } while (header_or_word < pair_words);
 }
 
 #ifdef NON_MATCHING
@@ -2508,8 +2509,8 @@ void func_80025874(u8 *block, s32 depth) {
 #define FL_BIT(fl, b) ((s32)((u32)(fl) << (31 - (b))) < 0) /* flag bit b, tested as the asm does: the bit shifted into the sign */
 #define SHL(v, n) ((s32)((u32)(v) << (n))) /* Callers pass the low five bits of the R3000 shift count. */
 
-/* Draws the quad faces of one 8-byte entry of the tile map (the entry as in func_80025874: a colour list word and a face list word, whose top bits are the
- * shift / the clut word index and the face count; the clut / tpage word comes from the table func_80025874 filled at scratchpad 0x1C8). The cell origin is the three
+/* Draws the quad faces of one 8-byte entry of the tile map (the entry as in Model_draw_block_mode2: a colour list word and a face list word, whose top bits are the
+ * shift / the clut word index and the face count; the clut / tpage word comes from the table Model_draw_block_mode2 filled at scratchpad 0x1C8). The cell origin is the three
  * halfwords at scratchpad 0x140; a face is a flag word and 12 bytes of corner offsets (x / y / z bytes, y subtracted, shifted by the entry's shift plus the
  * scale byte of scratchpad 0x74) with two uv words from the colour list. Per face: RTPT (RTPS for the fourth corner) at scratchpad 0x198, NCLIP (zero drops it;
  * a negative one is the back face: kept only when its nearest depth is over the word at scratchpad 0x1C0 and bit 24 is clear, and then as a fixed dark colour; bit 30 makes either
@@ -2791,8 +2792,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Model_draw_entry_mode2);
  * The same asm as Model_split_quad, but no caller is known (every entry draw calls Model_split_quad), so it keeps func_. */
 #ifdef NON_MATCHING
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
-/* FUNCTIONAL: asm-identical to Model_split_quad; equivalence test in src/pc/functest/func_8002626C.c. */
-u32 func_8002626C(void) {
+/* FUNCTIONAL: asm-identical to Model_split_quad; equivalence test in src/pc/functest/Model_split_quad_copy.c.
+ * An unreferenced copy: no jal and no table word in main or an overlay names it, so the name says only that. */
+u32 Model_split_quad_copy(void) {
     SplitWork *work = SPAD(0x100);
     /* VZ0..VZ2 take only the low half of each Z word, leaving halfwords 3, 7 and 11 unused. */
     s16 vectors[12];
@@ -2930,7 +2932,7 @@ u32 func_8002626C(void) {
 }
 #undef SPAD
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002626C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Model_split_quad_copy);
 #endif
 
 #ifdef NON_MATCHING
@@ -2946,7 +2948,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002626C);
  * copied to scratchpad 0x140, rotated by the GTE (no translation), the z result scaled down by the byte at scratchpad 0x74 and compared with
  * 0x1C21 / 0xAF1 to pick one of three packed words of the record the third word names (+0x20, +0x1C, +0x18; +0xC more while the halfword at
  * scratchpad 0x146 is zero). Its bit 31 selects the callback of the mode, which gets the 24-bit data address and the scaled depth. */
-void func_800267AC(void *block, s32 mode) {
+void Map_walk_models_mode23(void *block, s32 mode) {
     typedef struct {u32 v1, model;} Tail;
     typedef struct {u32 v0; Tail tail;} Record;
     PS1_LAYOUT(Tail, 8);
@@ -3003,7 +3005,7 @@ void func_800267AC(void *block, s32 mode) {
     } while (rec < end);
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_800267AC);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Map_walk_models_mode23);
 #endif
 
 void Model_draw_entry_mode3(u8 *pair);
@@ -3040,27 +3042,28 @@ void Model_draw_sections_mode3(u8 *block, s32 depth_limit) {
     }
 }
 
-/* The twin of func_80023E1C for the other model draw (the same walk): copies the three words after the head word into the scratchpad words 0x1C8..0x1D0 and calls Model_draw_entry_mode3 for each
- * 8-byte entry (tested after the call). */
-void func_80026A78(u8 *blk) {
-    u32 i = *(u32 *)blk;
-    u32 n = (i & 0x3F00) >> 7;
-    u32 off = (i & 0xFF) * 4;
-    u8 *p;
+/* Load the three words after the header into scratchpad at 0x1C8,
+ * then draw the mode-3 pairs at the header's word offset.
+ * Draw the first entry before testing the count. */
+void Model_draw_block_mode3(u8 *block, s32 depth) {
+    u32 header_or_word = *(u32 *)block;
+    u32 pair_words = (header_or_word & 0x3F00) >> 7;
+    u32 first_offset = (header_or_word & 0xFF) * 4;
+    u8 *entry;
 
-    i = 0;
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C8)) = *(u32 *)(blk + 4); /* PS1-layout */
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1CC)) = *(u32 *)(blk + 8); /* PS1-layout */
-    p = blk + (off + 4);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1D0)) = *(u32 *)(blk + 0xC); /* PS1-layout */
+    header_or_word = 0;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C8)) = *(u32 *)(block + 4); /* PS1-layout */
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1CC)) = *(u32 *)(block + 8); /* PS1-layout */
+    entry = block + (first_offset + 4);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1D0)) = *(u32 *)(block + 0xC); /* PS1-layout */
     do {
-        Model_draw_entry_mode3(p);
-        i += 2;
-        p += 8; /* PS1-layout: the 8-byte entries of the block's list */
-    } while (i < n);
+        Model_draw_entry_mode3(entry);
+        header_or_word += 2;
+        entry += 8; /* PS1-layout: the 8-byte entries of the block's list */
+    } while (header_or_word < pair_words);
 }
 
-/* Draws the packed face/UV entry used by Model_draw_sections_mode3 and func_80026A78.
+/* Draws the packed face/UV entry used by Model_draw_sections_mode3 and Model_draw_block_mode3.
  * Reads scratchpad projection/fog state; writes quad primitives and OT links,
  * calling Model_split_quad for subdivision. The face draw of mode 3 (twin of Model_draw_entry_mode0). */
 #ifdef NON_MATCHING
@@ -3371,13 +3374,13 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Effect_draw_radial_mesh);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: src/pc/functest/func_80027678.c models the assembly calls and RAM.
+/* FUNCTIONAL: src/pc/functest/Actor_draw_all.c models the assembly calls and RAM.
  * m7-retry10d: 43 -> 33 differing lines, 500 / 500 B, with the frame slot shared with its siblings. What is left is the
  * timer address: the original loads D_800D9BE4 as a constant (lui/ori), which only a memmap.h constant would give (question). */
 extern u8 D_800B57A4[]; /* Player_work: the two players' records (PS1-layout) */
 extern u32 D_8009BF88[], D_8009AE48[]; /* ordering tables, two buffers of 0x800 bytes each */
 extern s32 D_800D9BE4[], D_800D9BE8[], D_800D9BEC[], D_800D9BF0[], D_800D9BF4[], D_800D9BF8[];
-s32 func_80027F78(u8 *pl, u32 *ot);
+s32 Player_draw_prepare(u8 *pl, u32 *ot);
 void func_8002CB18(void);
 void func_8002D50C(void);
 void Actor_draw_pools_10C(void);
@@ -3385,13 +3388,13 @@ void Actor_draw_pool_48(void);
 void Actor_draw_pool_50(void);
 
 /* Unless D_80098824 is set: for each of the two players' records whose flag byte (+0) and mask byte (+6) both have bit 1 set, calls
- * func_80027F78 with the record and the ordering table of the current buffer (scratchpad byte 0 selects the 0x800-byte half of D_8009BF88 /
+ * Player_draw_prepare with the record and the ordering table of the current buffer (scratchpad byte 0 selects the 0x800-byte half of D_8009BF88 /
  * D_8009AE48) and, when it returns nonzero, func_8002786C with the record and the freshly selected ordering table. Then runs the five step routines Actor_draw_pools_10C, Actor_draw_pool_48,
  * Actor_draw_pool_50, func_8002CB18 and func_8002D50C, storing the frame counts each took (VSync(1) differences, low 16 bits) in D_800D9BF0, BF4,
  * BF8, BEC and BE8; D_800D9BE4 holds the last reading. */
-void func_80027678(void) {
+void Actor_draw_all(void) {
     PL_WORK *pl;
-    /* unused frame slot shared with the sibling functions func_80024E94, func_80015428 and func_80017ED0 (their asm): the same 40 B frame,
+    /* unused frame slot shared with the sibling functions Model_draw_block_mode1, func_80015428 and func_80017ED0 (their asm): the same 40 B frame,
      * unused local area sp+16..23 */
     u8 pad[8];
 
@@ -3400,13 +3403,13 @@ void func_80027678(void) {
     }
     pl = (PL_WORK *)D_800B51B0;
     if (((s8)pl->f00 & pl->f06 & 2) != 0) {
-        if (func_80027F78((u8 *)pl, D_8009BF88 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9)) != 0) {
+        if (Player_draw_prepare((u8 *)pl, D_8009BF88 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9)) != 0) {
             func_8002786C((u8 *)pl, D_8009BF88 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9));
         }
     }
     pl = (PL_WORK *)D_800B57A4;
     if (((s8)pl->f00 & pl->f06 & 2) != 0) {
-        if (func_80027F78((u8 *)pl, D_8009AE48 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9)) != 0) {
+        if (Player_draw_prepare((u8 *)pl, D_8009AE48 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9)) != 0) {
             func_8002786C((u8 *)pl, D_8009AE48 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9));
         }
     }
@@ -3427,12 +3430,12 @@ void func_80027678(void) {
     D_800D9BE8[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80027678);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Actor_draw_all);
 #endif
 
-extern s32 D_80098550; /* the ordering-table index bias (func_80027F78 sets it) */
+extern s32 D_80098550; /* the ordering-table index bias (Player_draw_prepare sets it) */
 #ifdef NON_MATCHING
-/* Shared by the mesh drawing functions func_80027BE0 and func_80027D94 and their caller func_8002786C (below). */
+/* Shared by the mesh drawing functions Mesh_draw_gouraud_tris and Mesh_draw_gouraud_quads and their caller func_8002786C (below). */
 PS1_LAYOUT(SVECTOR, 8);
 
 #endif
@@ -3450,7 +3453,7 @@ PS1_LAYOUT(MATRIX, 32);
  * at scratchpad 0xE8 is set to the primitive-buffer address D_800898EC[row * 5 + k]; then for each of the D_80089928[row * 5 + k] parts, taking the next
  * index i of D_80089938 (one counter across the groups): the matrix at scratchpad 0xC0 is the product of the matrix at scratchpad 0x08 (the parent) with
  * the part's matrix i, its translation the parent's translation plus the parent's rotation applied to the part's short vector i; both become the GTE's
- * rotation and translation, then func_80027BE0 and func_80027D94 get the primitive at the word 0xE8 (an address; the vertex table pointer is the word at
+ * rotation and translation, then Mesh_draw_gouraud_tris and Mesh_draw_gouraud_quads get the primitive at the word 0xE8 (an address; the vertex table pointer is the word at
  * its +0xC), and the word advances by 0x10. */
 #define PAR ((MATRIX *)MEMMAP_PTR(SCRATCHPAD(0x08))) /* the parent's matrix */
 #define OUT ((MATRIX *)MEMMAP_PTR(SCRATCHPAD(0xC0))) /* the part's matrix */
@@ -3496,8 +3499,8 @@ void func_8002786C(u8 *pl, u32 *ot) {
             gte_ctc2_rt(OUT);
             gte_ctc2_tr(OUT);
             j++;
-            func_80027BE0(PS1_P(MeshHdr, CUR), ot, &PS1_P(MeshHdr, CUR)->verts);
-            func_80027D94(PS1_P(MeshHdr, CUR), ot, &PS1_P(MeshHdr, CUR)->verts);
+            Mesh_draw_gouraud_tris(PS1_P(MeshHdr, CUR), ot, &PS1_P(MeshHdr, CUR)->verts);
+            Mesh_draw_gouraud_quads(PS1_P(MeshHdr, CUR), ot, &PS1_P(MeshHdr, CUR)->verts);
             CUR += 0x10;
         }
     }
@@ -3525,7 +3528,7 @@ void func_8002786C(u8 *pl, u32 *ot) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: 49 differing lines, 416 / 436 B (the original walks the index word and the primitive as two cursors of one record stride, copies mesh to t1
  * in the prologue, recomputes &t[1] in the loop and loads the bias again after the tag store; register allocation follows); equivalence test:
- * src/pc/functest/func_80027BE0.c. */
+ * src/pc/functest/Mesh_draw_gouraud_tris.c. */
 /* the same with the index word's bytes masked in place (m2: the mask of byte 2) */
 #define MESH_RTPT3M(vt, w, m2) \
     do { \
@@ -3547,7 +3550,7 @@ void func_8002786C(u8 *pl, u32 *ot) {
  * RTPT (the first record's before the count is looked at); a triangle whose NCLIP result is positive gets its three screen points stored, its second colour
  * word's bits 16 to 18 replaced by the fog word (scratchpad 0xE0), the average depth (AVSZ3) minus D_80098550 as the index into `ot`, the length 7 and the
  * old entry's word in the tag, becomes the entry, and its first colour word is the colour word at scratchpad 0xE4. */
-void func_80027BE0(MeshHdr *mesh, u32 *ot, u32 *verts) {
+void Mesh_draw_gouraud_tris(MeshHdr *mesh, u32 *ot, u32 *verts) {
     MeshTriRec *rec = PS1_KUSEG_P(MeshTriRec, mesh->tris);
     s32 n = mesh->ntri;
     s32 buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
@@ -3608,16 +3611,16 @@ void func_80027BE0(MeshHdr *mesh, u32 *ot, u32 *verts) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80027BE0);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Mesh_draw_gouraud_tris);
 #endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: 31 differing lines, 464 / 484 B (the original walks the index word and the primitive as two cursors of one record stride, copies mesh to t0
- * in the prologue and loads the bias again after the tag store); equivalence test: src/pc/functest/func_80027D94.c. */
-/* As func_80027BE0 for the mesh's Gouraud quads (the list at +8, the count at +1): the fourth vertex (byte 3 of the index word) goes through RTPS after the
+ * in the prologue and loads the bias again after the tag store); equivalence test: src/pc/functest/Mesh_draw_gouraud_quads.c. */
+/* As Mesh_draw_gouraud_tris for the mesh's Gouraud quads (the list at +8, the count at +1): the fourth vertex (byte 3 of the index word) goes through RTPS after the
  * first three, its screen point is stored too, the depth is AVSZ4 and the length 9; the first colour word is the colour word at scratchpad 0xE4 with 0x08000000
  * or'ed in (the quad code). */
-void func_80027D94(MeshHdr *mesh, u32 *ot, u32 *verts) {
+void Mesh_draw_gouraud_quads(MeshHdr *mesh, u32 *ot, u32 *verts) {
     MeshQuadRec *rec = PS1_KUSEG_P(MeshQuadRec, mesh->quads);
     s32 n = mesh->nquad;
     s32 buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
@@ -3682,7 +3685,7 @@ void func_80027D94(MeshHdr *mesh, u32 *ot, u32 *verts) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80027D94);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Mesh_draw_gouraud_quads);
 #endif
 
 #ifdef NON_MATCHING
@@ -3702,7 +3705,7 @@ s32 func_8005EBC4(void);
  * `ot`), t0 = z - 0x100 stored in D_80098550; D_80098554 is cleared; the result is 1. Not matched (docs/hard.md): 118 differing lines (m7-mainuntried3, from 176;
  * the gte_ctc2_rt / _tr, gte_ldv0 and gte_mfc2_sz3q sequences fix the head), 864 bytes against 932; the original is handwritten (named temporaries,
  * the scratchpad base held across the whole body, t0 spilled to the stack). */
-s32 func_80027F78(u8 *pl, u32 *ot) {
+s32 Player_draw_prepare(u8 *pl, u32 *ot) {
     u16 v[4];
     u32 *m = MEMMAP_PTR(SCRATCHPAD(0x08));
     u32 *big;
@@ -3764,7 +3767,7 @@ s32 func_80027F78(u8 *pl, u32 *ot) {
     return 1;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80027F78);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Player_draw_prepare);
 #endif
 
 extern u8 D_800C0DC0[]; /* a 32-entry byte table (outside the gp window) */
@@ -3780,7 +3783,7 @@ typedef struct {
 } JointOfs;
 PS1_LAYOUT(JointOfs, 0x1E8);
 
-/* The stage-0x17 twin of Model_draw_jointed (func_80028DE0 picks it there; the record layout is the same, see the comment at Model_draw_jointed): the
+/* The stage-0x17 twin of Model_draw_jointed (Model_draw_jointed_pools picks it there; the record layout is the same, see the comment at Model_draw_jointed): the
  * same projection, depth and window tests, block pick and joint turns, but each block goes to Model_draw_block_bounded instead of Model_draw_jointed_block, and a
  * joint's own colour is mixed with IR0 set to the scratchpad address 0x1F8000EC itself (its low half, 0xEC), not to the word stored there (the
  * position's IR0 from RTPS): most likely a value-taking IR0 load handed the address. */
@@ -3986,7 +3989,7 @@ void Model_draw_jointed_st17(u8 *obj);
 /* Steps the two record pools (the 4 of D_800C3580 from the last down, then the 16 of D_8009F108) unless D_80098824 is set: each record whose
  * byte +0 and +6 share bit 1 gets Model_draw_jointed_st17 (stage 0x17) or Model_draw_jointed; the frame counts the two passes took (VSync(1) differences,
  * low 16 bits) go to D_800D9BFC and D_800D9C00, D_800D9BE4 holds the last reading. */
-void func_80028DE0(void) {
+void Model_draw_jointed_pools(void) {
     s32 i;
     u8 *obj;
 
@@ -4019,7 +4022,7 @@ void func_80028DE0(void) {
     D_800D9C00[0] = (VSync(1) - D_800D9BE4[0]) & 0xFFFF;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80028DE0);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Model_draw_jointed_pools);
 #endif
 
 /* Draws one jointed model record (PS1-layout, 0x5A4 or 0x3C0 bytes; byte +0 bit 6 = always draw, +1 = kind, +6 bit 7 = on screen, +0x14 the
@@ -4319,7 +4322,7 @@ extern u8 D_800C0DC0[];                /* a 32-entry byte table (outside the gp 
  * has bit 5), projected with an identity matrix. flags bit 3 links the primitive with the colour word at +4, else the colour is depth-cued through
  * DPCS and the byte table D_800C0DC0 gives the fog word at scratchpad 0xE0 (stored, not put in the primitive). Linked at depth / 8; the fourth
  * and third corners come from the first three by 2C - B and 2C - A. */
-void func_80029C18(u8 *rec, s32 flags) {
+void Model_draw_billboard(u8 *rec, s32 flags) {
     u32 id[8];
     s32 mac[3];
     /* Three XYZ triples with unused upper halves in the VZ0..VZ2 loads. */
@@ -4461,7 +4464,7 @@ void func_80029C18(u8 *rec, s32 flags) {
 #undef SPAD
 #undef LOAD_CTRL8
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80029C18);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Model_draw_billboard);
 #endif
 
 /* Does nothing. */

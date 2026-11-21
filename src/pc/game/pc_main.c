@@ -407,7 +407,7 @@ static void save_now(const PcPassEvent *ev) {
     }
     Save_image_build();
     Save_image_seal();
-    /* m7-pcplay21: the image is written from a copy. Card_file_write waits a VSync (func_80064A7C), and at a moment when a CD read is
+    /* m7-pcplay21: the image is written from a copy. Card_file_write waits a VSync (Card_ready_check), and at a moment when a CD read is
      * still streaming (a stage load: a save no player can make) the ring is refilled before the write, which then saves sector data
      * with no "SC" header (the 60100 card of P22, whose Continue list read a garbage location label and crashed). */
     memcpy(save_image, Cd_sector_ring.bytes, sizeof(save_image));

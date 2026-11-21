@@ -647,7 +647,7 @@ void func_8010F490(StgRec *arg0);
 void func_8010F7E8(StgRec *arg0);
 void func_80110400(StgRec *arg0);
 void func_80110734(StgPos *arg0);
-void func_801107A0(void *arg0);
+void Stg_select_actor_mode(void *actor);
 s32 func_80110AF0(StgRec *arg0);
 void func_80110E20(StgRec *arg0);
 void func_80111250(StgRec *arg0);

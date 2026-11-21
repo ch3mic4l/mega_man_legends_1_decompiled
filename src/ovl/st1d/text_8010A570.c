@@ -511,37 +511,39 @@ void func_8010B5B4(u8 *rec) {
     func_80031824(rec);
 }
 
-/* The store-and-compare tail is written out in each arm (the constant differs per arm); cc1 cross-jumps it back, and a shared temporary does not match. */
-void func_8010B5D4(StgRec *rec) {
-    if (!(func_80036294(rec->f0C)[0xC] /* PS1-layout */ & 1)) {
-        rec->fAC = 1;
-        if (rec->fAD != 1) {
-            rec->fAD = 1;
-            func_80032304((u8 *)rec, (u8)rec->fAC, 0);
+/* Selects a clip from the linked record's low flag bit and f0E.
+ * Restarts playback only when the selected clip differs from fAD.
+ * CC1 cross-jumps the repeated store-and-compare tail. */
+void Subcity_select_actor_clip_from_flags(StgRec *actor) {
+    if (!(func_80036294(actor->f0C)[0xC] /* PS1-layout */ & 1)) {
+        actor->fAC = 1;
+        if (actor->fAD != 1) {
+            actor->fAD = 1;
+            func_80032304((u8 *)actor, (u8)actor->fAC, 0);
         }
-    } else if (rec->f0E & 4) {
-        rec->fAC = 0;
-        if (rec->fAD != 0) {
-            rec->fAD = 0;
-            func_80032304((u8 *)rec, (u8)rec->fAC, 0);
+    } else if (actor->f0E & 4) {
+        actor->fAC = 0;
+        if (actor->fAD != 0) {
+            actor->fAD = 0;
+            func_80032304((u8 *)actor, (u8)actor->fAC, 0);
         }
-    } else if (rec->f0E & 8) {
-        rec->fAC = 3;
-        if (rec->fAD != 3) {
-            rec->fAD = 3;
-            func_80032304((u8 *)rec, (u8)rec->fAC, 0);
+    } else if (actor->f0E & 8) {
+        actor->fAC = 3;
+        if (actor->fAD != 3) {
+            actor->fAD = 3;
+            func_80032304((u8 *)actor, (u8)actor->fAC, 0);
         }
-    } else if (rec->f0E & 0x10) {
-        rec->fAC = 4;
-        if (rec->fAD != 4) {
-            rec->fAD = 4;
-            func_80032304((u8 *)rec, (u8)rec->fAC, 0);
+    } else if (actor->f0E & 0x10) {
+        actor->fAC = 4;
+        if (actor->fAD != 4) {
+            actor->fAD = 4;
+            func_80032304((u8 *)actor, (u8)actor->fAC, 0);
         }
-    } else if (rec->f0E & 0x20) {
-        rec->fAC = 5;
-        if (rec->fAD != 5) {
-            rec->fAD = 5;
-            func_80032304((u8 *)rec, (u8)rec->fAC, 0);
+    } else if (actor->f0E & 0x20) {
+        actor->fAC = 5;
+        if (actor->fAD != 5) {
+            actor->fAD = 5;
+            func_80032304((u8 *)actor, (u8)actor->fAC, 0);
         }
     }
 }

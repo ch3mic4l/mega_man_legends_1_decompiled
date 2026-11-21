@@ -270,9 +270,9 @@ branches can share one machine call, as with `SsSeqPlay`. File references abbrev
 | CD input setup | `SsSetSerialAttr` 1; `SsSetSerialVol` 2 | `func_80019DE0`, S:1432; serial volume also `Sound_mixer_step`, S:2030 |
 | SPU environment | `SpuSetEnv` 1 | `func_80019DE0`, S:1446–1448, two-word mask/value record |
 | VAB loading | `SsVabClose` 1; `SsVabOpenHeadSticky` 1; `SsVabTransBodyPartly` 1; `SsVabTransCompleted` 1 | `Cd_state_read_chunks`, S:2607, :2697–2702; A`Cd_state_read_chunks.s:468`, `:736`, `:755`, `:769` |
-| SEQ player | `SsSeqOpen` 1; `SsSeqPlay` 1; `SsSeqClose` 2 | `func_8001AA8C`, S:1851–1864; close also `Sound_command_start_sep`, S:1923 |
-| SEP player | `SsSepOpen` 1; `SsSepPlay` 1; `SsSepClose` 2 | `Sound_command_start_sep`, S:1926–1938; close also `func_8001AA8C`, S:1854 |
-| Player control (assumed stop) | `func_80070114` 3; `_SsSndPlay_8007013c` 3 | SEQ/SEP replacement in `func_8001AA8C`, S:1850–1853, and `Sound_command_start_sep`, S:1922–1925; all-slot operation `func_8001B33C`, S:2118–2120 |
+| SEQ player | `SsSeqOpen` 1; `SsSeqPlay` 1; `SsSeqClose` 2 | `Sound_command_start_sequence`, S:1851–1864; close also `Sound_command_start_sep`, S:1923 |
+| SEP player | `SsSepOpen` 1; `SsSepPlay` 1; `SsSepClose` 2 | `Sound_command_start_sep`, S:1926–1938; close also `Sound_command_start_sequence`, S:1854 |
+| Player control (assumed stop) | `func_80070114` 3; `_SsSndPlay_8007013c` 3 | SEQ/SEP replacement in `Sound_command_start_sequence`, S:1850–1853, and `Sound_command_start_sep`, S:1922–1925; all-slot operation `func_8001B33C`, S:2118–2120 |
 | Playback status | `SsIsEos` 1 | `func_8001A0A8`, S:1518–1526 |
 | Direct SE voice start | `SsUtGetVagAddr` 1; `SpuSetKeyOnWithAttr` 1 | `Sound_voice_start`, S:1733–1746 |
 | Direct SE voice status/off | `SpuGetKeyStatus` 1; `SsUtKeyOffV` 1; `SpuSetKey` 1 | `func_8001A834`, S:1759; `func_8001B2F0`, S:2095; `func_8001B314`, S:2102 |
@@ -306,7 +306,7 @@ and stage actors use the positional entry, e.g. `src/ovl/st13/text.c:494`, `:499
 The main loop `func_80011C90` calls `func_8001A110` after running the thread slots (`src/main/game.c:179–180`). That sound
 step updates settings/fades, polls four players, dispatches requests through `D_80082C64` using the top
 two bits of `D_8008241C[id * 4]`, and empties the queue (S:1536–1554). Its paths are direct SE
-`func_8001A968` → priority/distance check `func_8001A834` → `Sound_voice_start`, SEQ `func_8001AA8C`, and
+`func_8001A968` → priority/distance check `func_8001A834` → `Sound_voice_start`, SEQ `Sound_command_start_sequence`, and
 SEP `Sound_command_start_sep`. The SE path walks 0x20-byte tone records and caps voice indices at 24 (S:1793–1814).
 
 System initialization calls `func_80019DE0` (`src/main/game.c:231`). The CD supervisor/loader reaches
@@ -579,7 +579,7 @@ current zero assumption. The original head rewrite changes 534–584 bytes in pr
 game reads are seven loads per sound start, all in unchanged tone records (`docs/pc-port.md:1246`).
 This supports retaining original VH bytes for the measured paths; it does not prove other stages never
 read rewritten fields. Account for existing RAM comparison exclusions before changing that behavior.
-Keep the game's `Sound_calc_volume` and `func_8001A6DC` results: direct SE attributes already contain the
+Keep the game's `Sound_calc_volume` and `Sound_interpolate_pitch_ratio` results: direct SE attributes already contain the
 computed attenuation, mono/stereo levels, SE gain and pitch (S:1599–1668, :1696–1703, :1737–1744).
 Repeating those calculations inside libspu HLE would apply game logic twice. Sequenced notes still need their
 own MIDI/channel-to-voice mapping above the common renderer.

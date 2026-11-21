@@ -8084,6 +8084,9 @@ Each applied name and proposal has evidence in [naming.md](naming.md#names).
 - Preserved body forms. The proposal rows record the extent, form, scheduling-device and branch-overlap findings that kept those address names in use.
 - Added short summaries where actor or scene identity remains open.
 
+## m7-stgsingle4 r1
+
+Named 98 single-copy overlay functions (39,760 original bytes) from st00 through st12. The naming ledger records the linked tables, callers and body evidence for each symbol and preserves the proposed names for deferred forms. Cross-overlay counterparts remain with the family pass.
 ## m7-shlname2 r1
 - SUPPORT: the weapon screens' cursors and list frame calls (`Support_roll_change_weapon_cursor`,
   `Support_roll_enhance_weapon_cursor`, `Support_weapon_list_frame` / `_2`), Item Development's "OK" and its scan
@@ -8177,26 +8180,39 @@ The placeholders m7-fnname1fix left (its review's findings 1-5), renamed (identi
 - `Stg_watch_update` (st00, st09, st0e, st13, st14, st1a, st1d alike) `e` -> `entry_addr`, `s0`/`s1` -> `code`/`slot` (the cursors over the
   byte pairs), `v0`..`v3` -> `pad_word_20`/`pad_word_40`/`pad_word_60`/`pad_word_e0` (the pad word of each object class, copied at the end).
 - main `Map_draw_tiles` `w0`/`w1`/`r0`/`r1` -> `x_lo`/`x_hi`/`z_lo`/`z_hi` (the clamped scan bounds).
-## m7-stgfn1 r1
-- The naming pass on the stage overlays' FUNCTIONAL functions still called `func_` (census: `tools/functriage.py` with
-  `tools/families.py`, 168 such functions at BASE), largest first and families first. 104 functions named under 62 names
-  (61,228 B of asm); one name per family of identical asm, one commit per unit. Rows: `docs/naming.md`, "m7-stgfn1 r1".
-- 47 take an earlier proposal (its `docs/naming.md` row or its comment); the comment's "Proposed" wording is dropped. Changed
-  on the way: st1a `Stage_intro_effect_step` became `Stg_intro_effect_step` (the overlay prefix); st0b `func_80117B14` got
-  the new `Stg_lake_trigger_row_reached` (the row found by address was its caller's); st02 `func_80103704` got the new
-  `Stg_init_sequence_actor_cd` (the comment proposal `Stg_scene_dispatch_sequence_actor_cd` sits above the dispatcher
-  `func_80103CDC`, which keeps it as its proposal).
-- 57 take new names from their bodies, comments, callers and functests (`docs/naming.md` rows say what each one rests on).
-  `Stg_interactive_object_state` replaces the conditional `Door_object_state` idea: the code does not show a door.
-- Locals and parameters were already readable in all 104 (no m2c defaults left); comments were present and stay as written.
-- Undone after `tools/branchclash.py` (comments or declarations next to lines another lane changes): st06 `func_80103438`
-  (swfix names it `St06_step_intro` on its branch), st05 `func_8011D1E0` and `func_8011B0B4` (farmhits), st00
-  `func_801164A8` and st1a `func_8010FB10` (lane6). Their proposals: `Stg_route_choose_move_state`, `Stg_landing_sequence_step`,
-  `Stg_breakable_tip_over`, `Stg_enemy_hit_step` (the st09 and st13 copies carry it).
-- MATCHING copies of these families are left to the MATCHING naming lanes: st0e `0x8010148C`, st13 `0x8010BB8C`, st14 `0x80108290`
-  (`Stg_interactive_object_state`), st08 `func_8010F6C4` (`Stg_route_check_separation`), st14 `func_8010BCD8`
-  (`Stg_ground_check_flags`), st14 `func_8010A02C` and st1d `func_8010965C` (`Stg_chase_player_timed`).
-- Ruling records and `docs/hard*.md`, `docs/fakematch-census.md` and old `docs/claims.md` rows keep the address names.
+
+## m7-fnname3 r1
+
+Naming pass on main FUNCTIONAL functions still `func_` (identifiers and comments only, PS1 bytes unchanged, except one PC-body
+shift cast in `Shadow_queue_actor_unclamped`, see the correction below; each name has its own `docs/naming.md` row with its
+source). 27 named, 14,748 B:
+- `game_800203A8.c`: `Mesh_draw_gouraud_tris`, `Mesh_draw_gouraud_quads`, `Player_draw_prepare`, `Actor_draw_all`, `Model_draw_jointed_pools`,
+  `Map_walk_models_mode01`, `Map_walk_models_mode23`, `Map_draw_queued_tiles`, `Tile_draw_by_depth`, `Model_draw_billboard`,
+  `Backdrop_draw_layers`, `Model_split_quad_copy` (unreferenced: the name says only what it does; `Model_emit_grid` not applied).
+- `game_8002C794.c` `Shadow_queue_actor_unclamped`; `game_80043F34.c` `StgFx_step_effect`; `game_800358F0.c` `Actor_test_pool_room`.
+  Correction (m7-fnname3fix r1): the rename commit `17864bcf0d` also cast `top2` to `u32` before the shift in
+  `Shadow_queue_actor_unclamped`'s PC body, which is a behaviour change, not an identifier change. The fix round took the cast out
+  of the rename and landed it as its own `[main]` correctness commit.
+- `game_8005ECE0.c`: `Start_bar_draw`, `Start_status_strip_draw`, `Start_strip_digits_draw`, `Start_pair_digits_draw` (the m7-callmap1
+  START-screen names; they supersede `Status_strip_draw`, `Number_draw` and `Number_draw_narrow`).
+- `game_800485E4.c`: `Moji_sub_0A_frame_flash`, `Moji_frame_step`, `Moji_cmd_call_selected`; `game_80017618.c`: `Load_screen_spin_step`,
+  `Cd_read_buffer_start`, `Sound_command_start_sequence`; `game_800155A4.c` `Screen_curtain_draw`; `game_8002D004.c` `Effect_draw_queued_squares`.
+
+Left as proposals, because the rename would add a branch conflict (section skip rule): `Pool_take_classE0_object` (func_80031734; farmhits,
+renamed then reverted), `Pool_flush_pending_frees` (func_80031AA4; lane6), `Bearing_step_toward_angle` (func_80031D5C; lane6, farmhits),
+`Shadow_queue_actor` (func_8002C8CC; farmhits, lane3, lane4), `Camera_build_eye` (func_8001E550; decomp), `Actor_aim_turn_step`
+(func_80042094; decomp). `Bearing_turn_quadrant` (func_80031F84) stays because of the devicelint and XDECL findings its rename would expose
+in overlay callers (m7-fnname2fix). The two `Memory_range_is_clear` proposals (func_8001782C, func_800177F8) name two functions with one
+name and stay open.
+## m7-fnname3fix r1
+
+Placeholders left in fnname3's renamed bodies (its review's finding 3), renamed (identifiers and comments only, PS1 bytes unchanged):
+- `Moji_sub_0A_frame_flash` `r`/`q`/`p` -> `slot`/`quad_addr`/`second_mode_addr` (the slot, the flat quad's packet address, the second DR_MODE's).
+- `Actor_test_pool_room` `a`/`p` -> `limit_row`/`slot` (the row of the limit table D_800899E0; the actor slot walked at 0x10C bytes).
+- `Sound_command_start_sequence` `arg` -> `request` (the queued sound request).
+- Checked in the other renamed definitions: `Start_bar_draw` `p`/`q`/`s` -> `prim`/`next`/`sprite`, `Start_strip_digits_draw` `p` ->
+  `prim_ptr`, `Load_screen_spin_step` `p` -> `quad`. The GTE vectors and temporaries (`v`, `z`, `t[]`, `vt`) and the level-of-detail
+  address `p` in `Tile_draw_by_depth`/`Map_draw_queued_tiles` stay: no role name for them is clearer than the asm-model letter.
 ## m7-mainname5 r1
 
 39 main functions, 4,964 B. 3 data names. 11 functions with comments or local names only. 77 function names left as proposals. The linked evidence for each applied name is in [naming.md](naming.md#names).
@@ -8303,6 +8319,91 @@ Fix round of m7-stgname3 r1 (review finding 1, 2026-11-21): the families its bri
   m7-stgname1 r1 noted belong to the f08 family, whose main proposals are in m7-stgname3 r1's report.
 ## m7-stgsingle4 r1
 
+Named 81 single-copy stage functions covering 90,768 bytes at their original extents.
+Each applied name and proposal has evidence in [naming.md](naming.md#names).
+
+- Ranked the address-named MATCHING and FAKEMATCH functions by original extent and left cross-overlay families to lane6.
+- Preserved body forms. The proposal rows record the extent, form, scheduling-device and branch-overlap findings that kept those address names in use.
+- Added short summaries where actor or scene identity remains open.
+
+## m7-shlname2 r1
+- SUPPORT: the weapon screens' cursors and list frame calls (`Support_roll_change_weapon_cursor`,
+  `Support_roll_enhance_weapon_cursor`, `Support_weapon_list_frame` / `_2`), Item Development's "OK" and its scan
+  (`Support_roll_item_ok`, `Support_develop_items`, table `Support_develop_recipes`, from `docs/pc-playthrough.md`'s
+  "Roll's development") and the Support Car hand-over (`Support_roll_car_leave`) are named from their now-named callers;
+  the m7-shlname1 "name kept" notes on them no longer held. The state block's bytes and the list globals are named
+  (`Support_step`, `Support_sub_step`, `Support_sub_step_2`, `Support_screen_result`, `Support_weapon_list_dir`,
+  `Support_weapon_list_pos`, `Support_list_answer`).
+- Proposals only (FUNCTIONAL / FAKEMATCH): support `func_801D9C74` (`Support_draw_weapon_list`), `func_801DA7DC`
+  (`Support_draw_weapon_gauge`), `func_801D9388` (`Support_build_weapon_list`), shl_09 `func_800D8F50`
+  (`Shl09_update_attachment_matrix`), logo `func_80011DA8` (`Logo_fade_setup`).
+- Kept: support `func_801DBBE0` and `func_801DBD78` (callers in their comments; what `func_800665FC` returns and which
+  event handler 5 plays are not read), `func_801D816C` (proposal `Support_step_screen` stands: main calls it), the empty
+  hooks, and the earlier proposals in shl_04/06/07/0a/0d.
+
+## m7-shlname2fix r1
+- Proposed, not applied: support `D_801DC268` `Support_weapon_list_pos` -> `Support_menu_selection` (review P2 #2: the weapon
+  list's cursor and `Support_roll_car_menu`'s destination answer share the word). Applied in 53f5859d9 and undone in a later
+  commit: `func_801D9388` is FAKEMATCH and `tools/fakematch.py --check --range` accepts only default-name renames in its body.
+  The extern comment and the `docs/naming.md` row already describe both uses.
+- LOGO `func_80011DA8`'s comment and proposal (`Logo_fade_setup`) stay: the orchestrator released m7-names2's LOGO and main
+  claim (`docs/claims.md`, row "released 2026-11-21").
+
+## m7-shlname2fix2 r1
+- Applied: support `D_801DC268` `Support_weapon_list_pos` -> `Support_menu_selection` under ruling 18 (user 2026-11-21 02:20,
+  #18: an identifier-only re-rename of an already-named global inside a FAKEMATCH body, PS1 bytes unchanged, the function stays
+  FAKEMATCH). `tools/fakematch.py` accepts it because `config/symbols.us.ovl.support.txt` holds 0x801DC268 under the old name
+  before the `[sym]` commit and under the new one after it.
+## m7-fnname1 r1
+
+- Named 58 FUNCTIONAL functions (92,672 B), largest first, in files no open lane branch changes. Every twin, functest, wrap and
+  configure_pc.py entry follows the new name. Each name's source is its row in docs/naming.md.
+  The functest label `st05_near_obj_register` became `st05_Stg_near_obj_register`, and its CARRIED row went away.
+- Families got one name per copy: `Stg_watch_update` (7 overlays) and `Stg_spawn_pass` (6 overlays, plus st09 `Stg_spawn_pass_class21`).
+- Proposals left (their rename would reach a file another lane claims or changes):
+  main `func_80053B40` `Moji_update_windows`, `func_8003450C` `Nearobj_collide_pairs`,
+  `func_80049C54` `Map_move_probe`, `func_80048EA4` `Map_height_probe`, `func_8002EE90` `Actor_pools_apply_flags`,
+  `func_80029C18` `Billboard_draw`, `func_80037FB4` `Camera_view_build`, `func_80047354` `Effect_scale_start`,
+  `func_8002EA50` `Spawn_list_create`, `func_8002D50C` `Effect_draw_queued` (include/stgmodel.h clashes with master),
+  `func_8003AD14` (reaches game_8001F23C.c; no name proposed), and the st0e / st13 / st14 family `func_80109DEC` / `func_80105A5C` / `func_80101F2C` `Stg_entry_object_setup`.
+- Kept on their address names, the behaviour not pinned down enough for an honest name: main `func_8002626C` (no caller),
+  `func_80023144`, `func_80060618`, `func_80027F78`; st00 `func_80106B10` and its door family;
+  st06 `func_80105D20`; st1d `func_80100920`; st14 `func_8010CDB0`.
+
+## m7-fnname1fix r1
+
+Placeholder parameters and locals left in fnname1's bodies, renamed (identifiers only, PS1 bytes unchanged):
+- main `Map_view_draw_cells` `a`/`b`/`c`/`d` -> `pos`/`size`/`first_cell`/`frame` (the callers' `pos`, `size`, `delta`, `frame`;
+  `c` is the window's first cell in the map, so `first_cell`).
+- main `Mesh_draw_indexed_colours`, `Mesh_draw_sequential_colours` `w30`/`w2C` -> `colour_table`/`shade` (the colour words and the
+  shade word the comments verify; the record fields `StgModelRec.w2C`/`w30` keep their offset names); `Mesh_draw_colour_attributes`
+  `w30` -> `attr_table`.
+- main `Map_draw_tiles` `s`/`c`/`a` -> `yaw_sin`/`yaw_cos`/`term` (`term` is reused: pitch scale, half-width, skip window base);
+  `Model_split_quad` `a` -> `prim`; `Model_draw_jointed_block` `a`..`d` -> `va`..`vd` (vertex indices); `Hud_step` `a` -> `offset`.
+- Left as they are (register-named transcriptions of handwritten asm, no role yet pinned down): `Map_part_slope_height`
+  (`t0`..`t7`, `a2`, `a3`), `Nearobj_pair_collide` (`a0`, `a1`, `t1`..`t5`), `Contact_test_object` / `Contact_push_out`
+  (`v1`, `v2`), `Map_edge_move` (`s0`, `s2`, the probe results its comment names; `e`, the per-axis distances to the edges, is kept), the `Stg_watch_update` family (`s0`, `s1`, `v0`..`v3`).
+
+## m7-fnname1fix2 r1
+
+The placeholders m7-fnname1fix left (its review's findings 1-5), renamed (identifiers and comments only, PS1 bytes unchanged):
+- main `Contact_test_object` `v1`/`v2`/`arg` -> `object_pos`/`object_prev`/`part_index` and `Contact_push_out` `v1` -> `object_pos`
+  (the names its sibling `Contact_move_target` gives the same `func_800536B0` outputs); the shared declarations and the functest wraps follow.
+- main `Map_edge_move` `s2`/`s0`/`w` -> `probe_x`/`probe_z`/`probe_y` (the three axis probes its comment names) and `e` -> `edge_delta`
+  there and in `Map_edge_move_nearer`; `Map_part_slope_height` `t0`/`t3`/`t4`/`t5` -> `x_lo`/`x_hi`/`z_lo`/`z_hi` (box[0..3]) and
+  `t7` -> `marker` (the byte stored to scratchpad 0xFE; also in the RAMP macro). The register names in the FUNCTIONAL residue notes stay.
+- main `Nearobj_pair_collide` `a0`/`a1`/`b0`/`b1` -> `first_start`/`first_end`/`second_start`/`second_end`, the walk weights
+  `t5`/`t1` -> `first_start_weight`/`first_end_weight` and `t4`/`t3` -> `second_start_weight`/`second_end_weight` (the comment keeps
+  the note that the second half uses the second walk's weights for the first record's points).
+- `Stg_watch_update` (st00, st09, st0e, st13, st14, st1a, st1d alike) `e` -> `entry_addr`, `s0`/`s1` -> `code`/`slot` (the cursors over the
+  byte pairs), `v0`..`v3` -> `pad_word_20`/`pad_word_40`/`pad_word_60`/`pad_word_e0` (the pad word of each object class, copied at the end).
+- main `Map_draw_tiles` `w0`/`w1`/`r0`/`r1` -> `x_lo`/`x_hi`/`z_lo`/`z_hi` (the clamped scan bounds).
+
+## m7-mainname7 r1
+
+Named 57 finished main functions (11,964 B) and 16 data symbols. Clarified comments or locals in 32 more functions.
+The evidence for each applied name is in [Names](naming.md#names). The task report records proposals held for active lanes,
+unconfirmed roles or existing forms that changed the linked bytes. See `.team/m7-mainname7-r1-report.md` for the tested revision.
 Named 98 single-copy overlay functions (39,760 original bytes) from st00 through st12. The naming ledger records the linked tables, callers and body evidence for each symbol and preserves the proposed names for deferred forms. Cross-overlay counterparts remain with the family pass.
 ## m7-stgfn2 r1
 Scope: the naming pass on the stage overlays' FUNCTIONAL functions still called `func_` after m7-stgfn1 (63 at BASE by
@@ -8325,3 +8426,36 @@ Scope: the naming pass on the stage overlays' FUNCTIONAL functions still called 
   stale jals) and st03 `func_8010D3E4` (28 B: state 0 -> 1 and fAC cleared; what fAC means there is not shown).
 - History docs (`docs/hard*.md`, old `docs/claims.md` rows) keep the address names; `tests/test_walk_farm.py` keeps its synthetic stop
   names. One `wraps.c` comment line keeps `func_80100BF8` (farmhits edits the line above it).
+## m7-stgfn1 r1
+- The naming pass on the stage overlays' FUNCTIONAL functions still called `func_` (census: `tools/functriage.py` with
+  `tools/families.py`, 168 such functions at BASE), largest first and families first. 104 functions named under 62 names
+  (61,228 B of asm); one name per family of identical asm, one commit per unit. Rows: `docs/naming.md`, "m7-stgfn1 r1".
+- 47 take an earlier proposal (its `docs/naming.md` row or its comment); the comment's "Proposed" wording is dropped. Changed
+  on the way: st1a `Stage_intro_effect_step` became `Stg_intro_effect_step` (the overlay prefix); st0b `func_80117B14` got
+  the new `Stg_lake_trigger_row_reached` (the row found by address was its caller's); st02 `func_80103704` got the new
+  `Stg_init_sequence_actor_cd` (the comment proposal `Stg_scene_dispatch_sequence_actor_cd` sits above the dispatcher
+  `func_80103CDC`, which keeps it as its proposal).
+- 57 take new names from their bodies, comments, callers and functests (`docs/naming.md` rows say what each one rests on).
+  `Stg_interactive_object_state` replaces the conditional `Door_object_state` idea: the code does not show a door.
+- Locals and parameters were already readable in all 104 (no m2c defaults left); comments were present and stay as written.
+- Undone after `tools/branchclash.py` (comments or declarations next to lines another lane changes): st06 `func_80103438`
+  (swfix names it `St06_step_intro` on its branch), st05 `func_8011D1E0` and `func_8011B0B4` (farmhits), st00
+  `func_801164A8` and st1a `func_8010FB10` (lane6). Their proposals: `Stg_route_choose_move_state`, `Stg_landing_sequence_step`,
+  `Stg_breakable_tip_over`, `Stg_enemy_hit_step` (the st09 and st13 copies carry it).
+- MATCHING copies of these families are left to the MATCHING naming lanes: st0e `0x8010148C`, st13 `0x8010BB8C`, st14 `0x80108290`
+  (`Stg_interactive_object_state`), st08 `func_8010F6C4` (`Stg_route_check_separation`), st14 `func_8010BCD8`
+  (`Stg_ground_check_flags`), st14 `func_8010A02C` and st1d `func_8010965C` (`Stg_chase_player_timed`).
+- Ruling records and `docs/hard*.md`, `docs/fakematch-census.md` and old `docs/claims.md` rows keep the address names.
+
+## m7-stgsingle5 r1
+
+- Named 77 stage-overlay singles (st10 2, st11 1, st12 1, st13 5, st14 7, st15 4, st16 5, st17 7, st18 2, st19 13, st1a 13, st1b 3, st1d 3, st1e 11). The Names table records the linked callback word or the C call site for each name.
+- The pass carried forward 108 earlier proposal rows. 18 now have committed names, and 90 retain their proposals.
+- Kept shared callbacks in the lane6 pool. Restored the Old City introduction and first-tick actor setup the Uptown entry request, and the epilogue vertex initializer after reviewing cross-overlay evidence.
+- Kept the selected PS1 bytes and the PC fixture registrations. The task report records the measured trials and the checks on the review tip.
+## m7-stgsingle6 r1
+
+- Second pass over st00–st0f. Named 32 single-overlay MATCHING or FAKEMATCH functions (9,868 linked bytes). Each source is in the symbol's `docs/naming.md` row. Kept the st02 scene link initializer's D7 FAKEMATCH and existing fixture. No comments-only functions.
+- Deferred `Title_finish_player_handoff` (st05 `80101420`, FAKEMATCH audit cannot track the rename past the st02 homonym); `Stg_step_tracking_fire` (st05 `80112B58`, lane6 declaration overlap); and `Stg_request_lake_entry` (st0b `80101070`, other lanes' overlapping scene hunk). The Uptown initializer at `8010BDC0` was also reverted after confirming its st1c family peer in `docs/hard-m7-sweep65.md`. All four were byte-identical before their reverts. Master took the Cardon departure controller under `Stg_step_cardon_entry_3_gate` while this pass was open.
+- Raid proposals for st05 `80104250`, `80104E08` and `80104FFC`: `Stg_step_raid_deploy_actor_2`, `Stg_step_raid_dialogue_actor_2` and `Stg_step_raid_dialogue_actor_3`. Their record accesses need layout work before the names land. Retained the st07 title-confirmation proposal (`80100598`), where a local replacing the reread matched. Other deferred proposals are `Title_step_glyph_cues` (st05 `80100E08`, interleaved scalar externs) and `Stg_scene_step_actor_ascent` (st02 `80102538`, incompatible argument to an unprototyped callee).
+- Family leads for lane6 include the st07 `801046A0` effect variant dispatcher and the st00 `801172FC` sprite dispatcher. The st04 `801053BC` and st0f `80103E08` dialogue selectors have equivalent roles under closely related player-turn dispatchers. The report lists their peers and the larger masked-body families.

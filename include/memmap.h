@@ -71,7 +71,7 @@
 /* Six words at the stage's fixed draw list (the +0x18 words of the record at 0x801F6030): each the address of a header (size byte, then the count in units of two and
  * the eight-byte items) that Light_fixed_models lights. Who writes the words is not traced. */
 #define DRAW_LIST_FIRST 0x801F6048
-/* The model block (form [header, n words, pairs...], run by func_80024E94) that the scene set-up Scene_view_draw runs after copying its two scratchpad blocks; contents not identified. Name tentative. */
+/* The model block (form [header, n words, pairs...], run by Model_draw_block_mode1) that the scene set-up Scene_view_draw runs after copying its two scratchpad blocks; contents not identified. Name tentative. */
 #define SCENE_MODEL_BLOCK 0x801F6080
 #define PS1_STAGE_WINDOW 0x80100000
 
@@ -104,7 +104,7 @@
 #define THREAD_CURRENT 0x801F8300
 #define THREAD_STACKS 0x801FEC00
 
-/* The stage archive's STG chunk (include/stagedata.h) at its fixed load address; func_800221E0 reads a pointer from its word +0x18. */
+/* The stage archive's STG chunk (include/stagedata.h) at its fixed load address; Map_draw_queued_tiles reads a pointer from its word +0x18. */
 #define STAGE_STG 0x80194000
 
 /* An address outside the PS1's memory (a store there faults): func_8002FA38 writes zero to it when its entry lookup finds nothing, a

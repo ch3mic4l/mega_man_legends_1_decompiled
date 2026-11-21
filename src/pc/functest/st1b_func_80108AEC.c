@@ -5,7 +5,7 @@
  * including a scene change inside F9C4, are covered for each copy. */
 #include "ftcov1d_fixture.h"
 void st1b__func_80108AEC(StgRec *);
-void st1b__func_80109748(StgRec *);
+void st1b__Flutter_init_scene_animation_tracks(StgRec *);
 static int second_copy;
 static void model(unsigned char *im) {
     unsigned char *r = im + FC_REC;
@@ -24,7 +24,7 @@ static void model(unsigned char *im) {
     fc_w32(r+0x158,0x02000200); fc_w32(r+0x15c,0x42100200); r[8]++;
 }
 static void first(void) { st1b__func_80108AEC((StgRec *)(ps1ram+FC_REC)); }
-static void second(void) { st1b__func_80109748((StgRec *)(ps1ram+FC_REC)); }
+static void second(void) { st1b__Flutter_init_scene_animation_tracks((StgRec *)(ps1ram+FC_REC)); }
 void functest_st1b_func_80108AEC(void) {
     second_copy=0; fc_run(model,first);
     second_copy=1; fc_run(model,second);
