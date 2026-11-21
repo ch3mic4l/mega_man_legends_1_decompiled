@@ -786,7 +786,7 @@ void Stg_near_mode6_behind_end(StgRec *arg0);
 void Stg_near_mode7_run(StgRec *arg0);
 void Stg_near_mode7_request_post(StgRec *arg0);
 void Stg_near_mode7_face_track(StgRec *arg0);
-void func_8010B990(StgRec *arg0);
+void Stg_near_mode7_play_wait(StgRec *arg0);
 void func_8010B9E8(StgRec *arg0);
 void Stg_near_mode8_run(StgRec *arg0);
 void func_8010BAF8(StgRec *arg0);

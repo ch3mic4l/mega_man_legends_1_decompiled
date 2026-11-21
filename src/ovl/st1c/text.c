@@ -1384,9 +1384,10 @@ void Stg_near_mode7_face_track(StgRec *r) {
     }
 }
 
-/* When D_800C1B10 is 3, call Moji_work_stop_all, call func_80053A08(0, 0xDC) and decrement
+/* State 3 of near-actor mode 7: waits for main state 3 (Game_play_state) to come back, stops the texts and goes back to state 2.
+ * When D_800C1B10 is 3, call Moji_work_stop_all, call func_80053A08(0, 0xDC) and decrement
  * sub.cnt. */
-void func_80102838(StgRec *r) {
+void Stg_near_mode7_play_wait(StgRec *r) {
     if (D_800C1B10 == 3) {
         Moji_work_stop_all();
         func_80053A08(0, 0xDC);

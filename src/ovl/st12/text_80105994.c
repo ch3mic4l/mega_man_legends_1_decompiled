@@ -122,7 +122,7 @@ extern u32 D_80109358[];
 void Stg_near_mode7_run(StgRec *arg0);
 void Stg_near_mode7_request_post(StgRec *arg0);
 void Stg_near_mode7_face_track(StgRec *arg0);
-void func_80103F58(StgRec *arg0);
+void Stg_near_mode7_play_wait(StgRec *arg0);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
 void func_80103FB0(StgRec *arg0);
