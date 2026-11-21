@@ -1154,9 +1154,9 @@ void func_80125E80(void) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80125E80);
 #endif
 
-/* Calls D_801335C0[f08](rec, D_800C4C48, &f48), then func_8012642C(rec, &f48). */
-void func_80126224(ObjHdr *h) {
-    StgRec *record = (StgRec *)h;
+/* Runs the vertical effect's current state, then applies its yaw matrix. */
+void MainGate_step_kind_31_vertical_effect(ObjHdr *header) {
+    StgRec *record = (StgRec *)header;
     void *sub;
 
     sub = &record->f48;
@@ -1205,22 +1205,22 @@ void func_80126328(StgFx *fx, void *scene_data, void *unused) { /* a StgFxFnArgs
     }
 }
 
-/* Effect handler of D_801335C8 (StgFxFnArgs; the third argument is not used): state 0 waits until the scene record scene_data has
- * f09 4 and f10 0x55, then goes to state 1; state 1 raises f38.y by 8 each frame and, at 0x100, goes to state 2. */
-void func_801263A8(StgFx *fx, void *scene_data, void *unused) { /* a StgFxFnArgs handler: the third argument is not used */
+/* Starts rising on cue 4, frame 0x55.
+ * Stops after the vertical offset reaches 0x100. */
+void MainGate_raise_kind_31_effect_on_cue_04(StgFx *effect, void *scene_data, void *unused_data) { /* a StgFxFnArgs handler: the third argument is not used */
     StgRec *scene = (StgRec *)scene_data; /* the scene record the dispatcher func_801262EC passes on */
-    s32 state = fx->f09;
+    s32 state = effect->f09;
 
     switch (state) {
     case 0:
         if (scene->f09 == 4 && scene->f10 == 0x55) {
-            fx->f09++;
+            effect->f09++;
         }
         break;
     case 1:
-        fx->f38.y += 8;
-        if (fx->f38.y == 0x100) {
-            fx->f09++;
+        effect->f38.y += 8;
+        if (effect->f38.y == 0x100) {
+            effect->f09++;
         }
         break;
     case 2:
@@ -1230,7 +1230,7 @@ void func_801263A8(StgFx *fx, void *scene_data, void *unused) { /* a StgFxFnArgs
 
 /* Builds the object's rotation matrix at +0x18 (identity scaled by 0x1000 on every axis,
  * i.e. unscaled), then turns it about Y by the signed byte f0C << 6. Called by
- * func_80126224 after the state handler; the second parameter is not used. */
+ * MainGate_step_kind_31_vertical_effect after the state handler; the second parameter is not used. */
 void func_8012642C(void *h, void *unused) {
     StgRec *rec = (StgRec *)h;
     MATRIX *m = (MATRIX *)((u8 *)rec + 0x18); /* PS1-layout */

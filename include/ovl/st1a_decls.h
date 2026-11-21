@@ -942,7 +942,7 @@ void func_80124BA8(StgRec *h, void *arg1, void *arg2);
 void func_80125438(StgRec *, s16 *);
 void func_801255CC(StgRec *arg0);
 void func_80125B34(StgRec *arg0);
-void func_80126224(ObjHdr *h);
+void MainGate_step_kind_31_vertical_effect(ObjHdr *h);
 void func_80126288(StgRec *arg0, void *arg1, void *arg2);
 void func_801262EC(StgRec *h, void *arg1, void *arg2);
 void func_8012642C(void *, void *);
