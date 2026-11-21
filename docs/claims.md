@@ -1204,6 +1204,8 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle8 r1: st06/text_80117290.c 801197D0, 80119C8C and 8011EA08 slot group and path steps, naming only | in progress |
 | farmhits (lane1) | m7-stgsingle8 r1: st05/text_801060D4.c 801079D0 title scenario selection, naming only | in progress |
 | farmhits (lane1) | m7-stgsingle8 r1: st0b/text_80101270.c 80106278 facing-triggered child spawn, naming only | in progress |
+| farmhits (lane1) | m7-stgsingle8 r1: st05 `text_8011A194.c` 80126160, st04 `text_801061D8.c` 80106C5C, st0e `text_8010148C.c` 801079BC and 80108AE4, and their declarations and references only | in progress |
+| farmhits (lane1) | m7-stgsingle8 r1: st00 `text_80111718.c` 8011381C and 80115848, st08 `text_8010B248.c` 8010FE78, st09 `text_80115014.c` 80115BF0, st06 `text_801142A8.c` 80114988, and their declarations, references and fixture only | in progress |
 
 ## Coordination point: `game_80037534.c`
 
