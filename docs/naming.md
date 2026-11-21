@@ -593,6 +593,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st10 0x80100B38` | `Stg_spawn_yass_flag_1E_records` | func | Behaviour (m7-stgsingle5 r1). Linked `D_8010FA44[1]`; the handler walks three consecutive 0x14-byte records at `D_801100FC`. |
+| `st10 0x801006B0` | `Stg_reset_tracking_and_set_yass_entry_flags` | func | Behaviour (m7-stgsingle5 r1). Called by the Yass entry setup after the actor list; `func_8001DEE4` clears actor tracking and `func_8001E4C4` applies the row at `D_8011009C`. |
 | `st1d 0x8011174C` | `Subcity_step_spawn_nodes_or_facing_tint` | func | Behaviour (m7-stgsingle5 r1). Linked `D_80114394[53]`, `Stg_spawn_pass_nodes` and `D_80115000[f08]`. The u16 cast in the zero-turn yaw test differs by one line if dropped. |
 | `st1d 0x80111300` | `Subcity_step_spawn_rows_or_facing_tint` | func | Behaviour (m7-stgsingle5 r1). Linked `D_80114394[52]`; `Stg_spawn_pass` handles the separate row table, and the alternate path writes the object's tint. |
 | `st14 0x8010D6C0` | `St14_step_timed_clip_05_to_07` | func | Behaviour (m7-stgsingle5 r1). Linked `D_80115C2C[5]`; `func_8010D8FC` places the effect and plays sound 0x193 during the 0x3C-tick interval. |

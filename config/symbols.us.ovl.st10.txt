@@ -59,3 +59,5 @@ Stg_near_mode4_run = 0x80103BC0; // type:func
 Stg_near_mode5_run = 0x80103FA8; // type:func
 Stg_setup_yass_entry_flag_48 = 0x8010079C;
 Stg_snapshot_yass_actor_motion = 0x8010AC08;
+Stg_spawn_yass_flag_1E_records = 0x80100B38; // type:func
+Stg_reset_tracking_and_set_yass_entry_flags = 0x801006B0; // type:func

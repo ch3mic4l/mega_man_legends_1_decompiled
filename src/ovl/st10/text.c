@@ -77,11 +77,11 @@ extern StgBlob24 D_8010F5D4;
 extern StgBlob24 D_8010F5EC;
 extern StgBlob24 D_8010F604;
 extern s16 D_8010F90C[];
-void func_801006B0(void);
+void Stg_reset_tracking_and_set_yass_entry_flags(void);
 
 /* The set-up of the entry D_800C1B61 selects (the family skeleton, see st1b Stg_entry_setup): the list func_80022FD4 gets from D_8010F394, the
  * entry's row of the rectangle table to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and D_8010F754's word to 0x50, then
- * the spawn list (func_8002EA50), the block and record (func_800371A0), func_8005DC10(0) and the next step func_801006B0. The entry-specific part:
+ * the spawn list (func_8002EA50), the block and record (func_800371A0), func_8005DC10(0) and the next step Stg_reset_tracking_and_set_yass_entry_flags. The entry-specific part:
  * scene flags 0x21B and 0x218 are set once the earlier flag 0x21A / 0x217 is set and the scene D_800C1B72 is 0xB or later; in entry 0 the player's
  * f44E becomes 1 (other entries 0) and, when flag 0x21B (else 0x218) is set, the 24 bytes D_8010F604 (else D_8010F5EC) are copied to D_8010F5D4
  * and func_8003AC9C gets Map_cell_tile(D_8010F90C) with 0x180300 (else 0x180200). */
@@ -131,7 +131,7 @@ void Stg_entry_setup(void) {
     rec = D_800C1B61[0];
     func_800371A0(&D_8010F85C[D_8010F8F4[rec] * 8], &D_8010F76C[rec * 40]);
     func_8005DC10(0);
-    func_801006B0();
+    Stg_reset_tracking_and_set_yass_entry_flags();
 }
 
 void func_8001DEE4(void);
@@ -140,9 +140,9 @@ extern s8 D_800C1B62[];
 extern u8 D_80110094[];
 extern u8 D_8011009C[];
 
-/* Sets D_800989FC to 0, calls func_8001DEE4(), then func_8001E4C4(D_80110094, D_8011009C +
- * D_800C1B62[0] * 8). */
-void func_801006B0(void) {
+/* Clears the scene actor tracking state and applies the current
+ * Yass entry's eight-byte flag row. */
+void Stg_reset_tracking_and_set_yass_entry_flags(void) {
     D_800989FC = 0;
     func_8001DEE4();
     func_8001E4C4(D_80110094, D_8011009C + D_800C1B62[0] * 8);
@@ -299,9 +299,9 @@ s32 func_80100ADC(TitleCtl *h) {
 
 extern u8 D_801100FC[];
 
-/* When scene flag 0x1E is set: func_8001EB98 on D_801100FC, D_801100FC + 0x14 and D_801100FC +
- * 0x28. Always sets scene flag 0x1FF, returns 0. */
-s32 func_80100B38(TitleCtl *h) {
+/* Spawns the three Yass entry records if scene flag 0x1E is set.
+ * Always sets the entry-dispatched flag 0x1FF and returns zero. */
+s32 Stg_spawn_yass_flag_1E_records(TitleCtl *unused) {
     if (Sce_flag_test(0x1EU) != 0) {
         func_8001EB98(D_801100FC);
         func_8001EB98(D_801100FC + 0x14);
