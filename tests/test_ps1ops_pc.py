@@ -200,3 +200,82 @@ def test_pc_get_byte_pair_half_reads_the_ps1_halfword(tmp_path):
     assert r.returncode == 0, r.stderr
     out = subprocess.run([str(exe)], capture_output=True, text=True, check=True).stdout.splitlines()
     assert out == ["8765 80ff 8765 12fe", "2 79"]
+
+
+MATRIX_PROGRAM = r"""
+#include <stdio.h>
+#include <string.h>
+#include "common.h"
+#include "ps1ptr.h"
+#include "ps1ops.h"
+#include "psyq/libgte.h"
+#ifdef PS1_ARM
+#include "ps1arm.h"                                     /* the PS1 build's own definition (from VERSION_US), run on the host */
+#endif
+
+static int calls;
+static u32 next(void) { calls++; return 0xFEDC8765u; }
+
+static void dump(const char *name, const MATRIX *m) {
+    const u8 *b = (const u8 *)m;
+    int i;
+    printf("%s", name);
+    for (i = 0x0E; i < 0x18; i++)                       /* m[2][1], m[2][2], the padding, t[0] */
+        printf(" %02x", b[i]);
+    printf("\n");
+}
+
+int main(void) {
+    MATRIX a, b, c, d;
+    MATRIX *p = &d;
+    memset(&a, 0xAA, sizeof a); memset(&b, 0xAA, sizeof b); memset(&c, 0xAA, sizeof c); memset(&d, 0xAA, sizeof d);
+    a.m[2][2] = 1;
+    PS1_SET_MATRIX_PAD_WORD(a, (u32)a.m[2][2] << 16);   /* a word derived from the destination (review finding 2) */
+    dump("derived", &a);
+    b.m[2][2] = 0x5678;
+    PS1_SET_MATRIX_PAD_WORD(b, ((u32)b.m[2][2] << 16) | 0x1234);
+    dump("mixed", &b);
+    PS1_SET_MATRIX_PAD_WORD(c, next());                  /* a nonzero high half, evaluated once */
+    dump("high", &c);
+    PS1_SET_MATRIX_PAD_WORD(*p, 0x1000);                 /* the game's form: the identity's m[2][2] through a pointer */
+    dump("ident", &d);
+    printf("calls %d\n", calls);
+    return 0;
+}
+"""
+
+
+def ps1_arm_definition():
+    """The `#define PS1_SET_MATRIX_PAD_WORD` line of the PS1 build (VERSION_US), read from the preprocessor."""
+    probe = '#include "common.h"\n#include "ps1ptr.h"\n#include "ps1ops.h"\n'
+    r = subprocess.run([CC, "-E", "-dM", "-DVERSION_US", "-I", str(ROOT / "include"), "-x", "c", "-"], input=probe,
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    lines = [line for line in r.stdout.splitlines() if line.startswith("#define PS1_SET_MATRIX_PAD_WORD(")]
+    assert len(lines) == 1, lines
+    assert "*(u32 *)&(mat).m[2][2]" in lines[0], lines[0]      # the one word store, unchanged
+    return lines[0]
+
+
+@pytest.mark.parametrize("arm", ["pc", "ps1"])
+def test_matrix_pad_word_pc_arm_stores_the_ps1_bytes(tmp_path, arm):
+    """PS1_SET_MATRIX_PAD_WORD (m7-ps1split2fix2 r1, review finding 2): the PC arm and the PS1 arm (its one word store, the
+    VERSION_US definition built here for the host: both are little-endian) leave the same bytes at m[2][2] and the padding,
+    with the word taken once and before either store, so a word derived from m[2][2] sees the old value; m[2][1] and t[0]
+    are untouched. The PC arm before this fix printed `derived ... 00 00 00 00`, `mixed ... 34 12 34 12` and `calls 2`."""
+    src = tmp_path / "t.c"
+    src.write_text(MATRIX_PROGRAM)
+    exe = tmp_path / "t"
+    defs = []
+    if arm == "ps1":
+        (tmp_path / "ps1arm.h").write_text("#undef PS1_SET_MATRIX_PAD_WORD\n" + ps1_arm_definition() + "\n")
+        defs = ["-DPS1_ARM", "-I", str(tmp_path)]
+    r = subprocess.run([CC, "-m64", "-std=gnu17", "-Wall", "-Werror", "-fno-strict-aliasing", "-DVERSION_PC", *defs,
+                        "-I", str(ROOT / "include"), "-o", str(exe), str(src)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    out = subprocess.run([str(exe)], capture_output=True, text=True, check=True).stdout.splitlines()
+    assert out == ["derived aa aa 00 00 01 00 aa aa aa aa",   # the PS1 word 0x00010000 (m[2][2] was 1)
+                   "mixed aa aa 34 12 78 56 aa aa aa aa",     # 0x56781234
+                   "high aa aa 65 87 dc fe aa aa aa aa",      # 0xFEDC8765
+                   "ident aa aa 00 10 00 00 aa aa aa aa",     # 0x00001000
+                   "calls 1"]

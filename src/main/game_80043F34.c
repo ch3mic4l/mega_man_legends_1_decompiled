@@ -1191,27 +1191,31 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", StgFx_spray);
 
 /* Actor_record_anim_class (proposed). Looks up the animation class of the unsigned record byte at +1.
  * Delegates to func_8002FE74 and preserves its full return value. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: returns the animation class of the record's unsigned byte +1.
- * Equivalence test: src/pc/functest/func_80045FE4.c. */
+/* Equivalence test: src/pc/functest/func_80045FE4.c. */
+/* FAKEMATCH(D12, edited body): identical return arms preserve the result copy in the epilogue (F2, 2026-11-18). */
 s32 func_80045FE4(u8 *record) {
-    return func_8002FE74(record[1]); /* PS1-layout: animation-set byte +1. */
+    s32 anim_class = func_8002FE74(record[1]); /* PS1-layout: animation-set byte +1. */
+
+    if (anim_class >= 0) {
+        return anim_class;
+    } else {
+        return anim_class;
+    }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045FE4);
-#endif
 
 /* Actor_record_anim_class_twin (proposed). Looks up the animation class of the unsigned record byte at +1.
  * This entry is the identical twin of func_80045FE4. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: returns the animation class of the record's unsigned byte +1.
- * Equivalence test: src/pc/functest/func_80045FE4.c. */
+/* Equivalence test: src/pc/functest/func_80045FE4.c. */
+/* FAKEMATCH(D12, edited body): identical return arms preserve the result copy in the epilogue (F2, 2026-11-18). */
 s32 func_80046008(u8 *record) {
-    return func_8002FE74(record[1]); /* PS1-layout: animation-set byte +1. */
+    s32 anim_class = func_8002FE74(record[1]); /* PS1-layout: animation-set byte +1. */
+
+    if (anim_class >= 0) {
+        return anim_class;
+    } else {
+        return anim_class;
+    }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80046008);
-#endif
 
 extern u32 D_8008A6A8[]; /* per record byte 8: PS1 code address of its handler (eight entries) */
 extern u32 D_800986D0;   /* compared with the scratchpad halfword at +2 */

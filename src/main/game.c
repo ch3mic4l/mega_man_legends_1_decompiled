@@ -113,7 +113,7 @@ void func_80012C80(void);
 void func_80017734(void);
 void func_8001A110(void);
 void Cd_supervise(void);
-void func_800203A8(void);
+void Debug_draw_text(void);
 void func_80053B40(void);
 void func_80064060(void);
 void func_80017B24(void);
@@ -175,7 +175,7 @@ void func_80011C90(void) {
         PC_HOOK(cpu_threads);
         func_8001A110();
         Cd_supervise();
-        func_800203A8();
+        Debug_draw_text();
         func_80053B40();
         func_80064060();
         DrawSync(0);
@@ -425,7 +425,7 @@ s32 func_8001246C(void) {
         ClearOTagR(D_800C0C48[buf].ot, 8);
         ClearOTagR(D_800A4D40 + ((u32)*cur_buf << 12), 0x1000);
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = CRASH_PRIM_BUF + ((u32)*cur_buf << 17);
-        func_800203A8();
+        Debug_draw_text();
         D_800987D4[0] = 0;
         func_8001FE38(CRASH_POS(t[0]), PS1_P(u8, t[0].str), (s32)names[code]);
         pad = D_800C0D92[0];
@@ -1031,7 +1031,7 @@ void func_80028DE0(void);
 
 /* Per-frame set-up of the title scene: runs the shared update calls, then links the big ordering table of the current buffer (the one
  * the scratchpad byte 0 selects; 0x1000 words each) behind slot 4 of the buffer's small table, so the small table's chain continues
- * through it. The tail is support func_801D8490's (and Game_step_frame's): first and last word of the buffer's table. */
+ * through it. The tail is support Support_draw_frame's (and Game_step_frame's): first and last word of the buffer's table. */
 void func_800137D4(void) {
     u32 buffer_index;
     GameDB *db;

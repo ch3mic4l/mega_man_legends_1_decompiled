@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, event ids, flag masks and the expected values derived by hand from the asm. */
-/* Equivalence test of `func_8010324C` of the st00 overlay (MATCHING since stagebig1; the four copies in st09, st14, st1a and st1d share the body) (src/ovl/st00/text_80102C9C.c; the C symbol of the PC build is st00__func_8010324C): a state handler of an
+/* Equivalence test of `Stg_bounce_update` of the st00 overlay (MATCHING since stagebig1; the four copies in st09, st14, st1a and st1d share the body) (src/ovl/st00/text_80102C9C.c; the C symbol of the PC build is st00__Stg_bounce_update): a state handler of an
  * actor slot whose group sits at record +0x328 (a moving object that bounces off walls: the speeds +0x44 / +0x48 change sign by the hit mask). The expectation comes from the original
- * asm, read instruction by instruction (func_8010324C.s of the matching build's split):
+ * asm, read instruction by instruction (Stg_bounce_update.s of the matching build's split):
  *
  *   - first, when the group word +0x14 (record +0x33C) has bit 25, the halfword +8 (record +0x330) is cleared; the state byte (+0xA) is 0, 1 or 2 (compares with 1, then with 2 and with 0) and
  *     anything else leaves at once;
@@ -39,16 +39,16 @@
 #pragma GCC diagnostic ignored "-Woverride-init"
 
 /* the shared declaration of the handler (include/ovl/st00_handlers.h), under the PC build's overlay prefix */
-#define func_8010324C st00__func_8010324C
+#define Stg_bounce_update st00__Stg_bounce_update
 #include "ovl/st00_handlers.h"
-#undef func_8010324C
+#undef Stg_bounce_update
 
-_Static_assert(FT_SAME_TYPE(st00__func_8010324C, StgFn), "func_8010324C is a stage-object handler (StgFn)");
+_Static_assert(FT_SAME_TYPE(st00__Stg_bounce_update, StgFn), "Stg_bounce_update is a stage-object handler (StgFn)");
 /* the same function in four more overlays (identical asm under masking of the relocations, no unit-specific symbol): the test runs each */
-void st09__func_80104430(StgRec *);
-void st14__func_80106E00(StgRec *);
-void st1a__func_80108318(StgRec *);
-void st1d__func_80106560(StgRec *);
+void st09__Stg_bounce_update(StgRec *);
+void st14__Stg_bounce_update(StgRec *);
+void st1a__Stg_bounce_update(StgRec *);
+void st1d__Stg_bounce_update(StgRec *);
 static StgFn *g_fn; /* the unit under test */
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: rsin / rcos read it, and it is zero in the test's RAM until filled (round(4096 * sin), the library's rule) */
 
@@ -100,7 +100,7 @@ static int g_inject_sp; /* the control: the sound hook writes one byte of the sc
 #define INJECT_SP 0x123u
 static unsigned g_hook_bad;
 
-#define RK(c) do { if (!(c)) { fx_fail++; if (!g_wrong) { fprintf(stderr, "st00 func_8010324C (%s): check failed: %s (line %d)\n", what, #c, __LINE__); } } } while (0)
+#define RK(c) do { if (!(c)) { fx_fail++; if (!g_wrong) { fprintf(stderr, "st00 Stg_bounce_update (%s): check failed: %s (line %d)\n", what, #c, __LINE__); } } } while (0)
 
 static u32 desc_off(u8 f02) { return DB + 0x100u * (f02 % 4u) + 0x80u; }
 
@@ -597,7 +597,7 @@ static void run_case(const Case *c, const char *what) {
     mdl = want;
     d = sf_diff(&mdl);
     if (d != 0) {
-        fprintf(stderr, "st00 func_8010324C: %s: %s differs at 0x%X\n", what, d > PS1_RAM_SIZE ? "the scratchpad" : "ps1ram", d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
+        fprintf(stderr, "st00 Stg_bounce_update: %s: %s differs at 0x%X\n", what, d > PS1_RAM_SIZE ? "the scratchpad" : "ps1ram", d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
     }
     FT_CHECK(d == 0);
     FT_CHECK(g_hook_rec_ok && g_hook_bad == 0);
@@ -719,7 +719,7 @@ static void run_unit(StgFn *fn) {
         }
         g_wrong = 0;
         if (flawed == 0) {
-            fprintf(stderr, "st00 func_8010324C: flawed model %u was not rejected by any literal row\n", w);
+            fprintf(stderr, "st00 Stg_bounce_update: flawed model %u was not rejected by any literal row\n", w);
         }
         FT_CHECK(flawed > 0);
     }
@@ -761,16 +761,16 @@ static void run_unit(StgFn *fn) {
         run_case(&c, "seeded");
     }
     if (getenv("FT_COUNTS") != NULL) {
-        fprintf(stderr, "st00 func_8010324C: state>=3 %u, 0..2: %u %u %u, moved %u, hit %u (0x100 %u, 0x200 %u, 0x400 %u, 0x800 %u, pairs %u, sound %u)\n", c_paths[0], c_paths[1], c_paths[2], c_paths[3],
+        fprintf(stderr, "st00 Stg_bounce_update: state>=3 %u, 0..2: %u %u %u, moved %u, hit %u (0x100 %u, 0x200 %u, 0x400 %u, 0x800 %u, pairs %u, sound %u)\n", c_paths[0], c_paths[1], c_paths[2], c_paths[3],
                 c_paths[4], c_paths[5], c_paths[6], c_paths[7], c_paths[8], c_paths[9], c_paths[10], c_paths[11]);
     }
     FT_CHECK(c_paths[0] > 20 && c_paths[1] > 100 && c_paths[2] > 100 && c_paths[3] > 100 && c_paths[4] > 100 && c_paths[5] > 100);
     FT_CHECK(c_paths[6] > 50 && c_paths[7] > 50 && c_paths[8] > 50 && c_paths[9] > 50 && c_paths[10] > 50 && c_paths[11] > 100);
 }
 
-void functest_st00_func_8010324C(void) {
+void functest_st00_Stg_bounce_update(void) {
     static u8 ram_save[PS1_RAM_SIZE], sp_save[PS1_SCRATCH_SIZE];
-    static StgFn *const units[] = {st00__func_8010324C, st09__func_80104430, st14__func_80106E00, st1a__func_80108318, st1d__func_80106560};
+    static StgFn *const units[] = {st00__Stg_bounce_update, st09__Stg_bounce_update, st14__Stg_bounce_update, st1a__Stg_bounce_update, st1d__Stg_bounce_update};
     unsigned i;
 
     memcpy(ram_save, ps1ram, PS1_RAM_SIZE);

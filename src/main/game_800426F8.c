@@ -9,27 +9,27 @@
 
 typedef void ObjFn(u8 *rec);
 
-extern u32 D_8008A08C[]; /* per signed record byte +0x170: PS1 code address of its handler */
+extern u32 Weapon_special_handlers[]; /* per signed record byte +0x170: PS1 code address of its handler */
 
-/* A table dispatch on a player record: runs the handler D_8008A08C[mode] on it, where mode is the signed byte at +0x170 of the record (the table has one
- * entry per mode value, no bounds check). Called by the player's per-frame step Actor_action_step when (flag byte +0x174 & 0xC0) is 0x40 or 0xC0
- * (the masked value 0x80 goes to func_80042734, the same dispatch by the byte +0x171). What the mode byte means is not known, so the name stays. */
-void func_800426F8(u8 *rec) {
-    PS1_FN(ObjFn, D_8008A08C[*(s8 *)(rec + 0x170)])(rec); /* PS1-layout: byte 0x170 of the record */
+/* Dispatches the equipped special weapon's per-frame handler by the index at +0x170.
+ * Actor_action_step takes this path when the special request bit in +0x174 is set. */
+void Weapon_dispatch_special(u8 *actor) {
+    PS1_FN(ObjFn, Weapon_special_handlers[*(s8 *)(actor + 0x170)])(actor); /* PS1-layout: byte 0x170 of the record */
 }
 
-extern u32 D_8008A0C4[]; /* per signed record byte +0x171, PS1 code address of its handler */
+extern u32 Weapon_normal_handlers[]; /* per signed record byte +0x171, PS1 code address of its handler */
 
-/* Runs the handler D_8008A0C4[+0x171] (a signed byte) on the record. */
-void func_80042734(u8 *rec) {
-    PS1_FN(ObjFn, D_8008A0C4[*(s8 *)(rec + 0x171)])(rec); /* PS1-layout: byte 0x171 of the record */
+/* Dispatches the equipped normal weapon's per-frame handler by the index at +0x171.
+ * Actor_action_step takes this path for weapon request bits 0x80 in +0x174. */
+void Weapon_dispatch_normal(u8 *actor) {
+    PS1_FN(ObjFn, Weapon_normal_handlers[*(s8 *)(actor + 0x171)])(actor); /* PS1-layout: byte 0x171 of the record */
 }
 
 extern u8 D_80089A84[], D_80089A85[], D_80089A86[], D_80089A87[]; /* 12-byte rows by the record byte +0x170 / +0x171: the bytes +0..+3 */
 extern u8 D_800C1B93[]; /* inside Game_work (+0x83): a flag byte (outside the gp window) */
 
 /* One per-frame step of a timed action on a player record, the sibling of func_80042F78 (that one is keyed on the signed byte +0x171, this on +0x170, and the
- * two differ in the flag bit they raise, the pad mask and the result code; see D_8008A08C / func_800426F8 for how this byte is used). PS1-layout: the phase is the signed
+ * two differ in the flag bit they raise, the pad mask and the result code; see Weapon_special_handlers / Weapon_dispatch_special for how this byte is used). PS1-layout: the phase is the signed
  * byte +0x178, the row the signed byte +0x170 into the 12-byte rows of D_80089A84 (bytes +0..+3 are animation-frame thresholds compared with the animation byte +0x100;
  * +3 is a flag). Phase 0: the animation reaches row byte +0; the phase goes up by 2 and bit 4 of +0x174 is set. Phase 1: Actor_anim_start unless +0x174 has bit 2, then
  * func_80042458 gives the animation +0x104 and Actor_anim_select starts it; the phase goes up by 1 and bit 4 is set. Phase 2: bits 4 and 5 of +0x174 are cleared; with row byte +3 set
@@ -158,17 +158,14 @@ void func_80042A40(u8 *rec) {
     }
 }
 
-/* A five-phase step of the same family (PS1-layout: phase = the signed byte +0x178, row = the signed byte +0x170 into the 12-byte rows of D_80089A84, animation byte +0x100, flags +0x174,
- * turn +0x44, the byte +0x110 a request that is cleared to end the action). Phase 0: when the animation reaches row byte +0 the phase goes up by 2 and bit 4 of +0x174 is set. Phases 1 and 2: bits 4 and 5
- * of +0x174 are cleared; from row byte +2 on, the animation +0x104 is started (row byte +1) and selected; then, unless the pad word +0x13C meets the held word +0x11C with the slot halfword at +0x4FA + 8 * row
- * above 0, +0x110 is cleared and the phase goes up. Phase 3: the same start and select with row byte +2, then the same exit. Phase 4: +0x103 = -1 clears +0x174, +0x177 and +0x110. For row 12 the step ends
- * with the turn: D_800C1B93 set clears it; otherwise the hit bits in +0x44C (bit 1: turn = -0x280, bit 0: +0x110 = -1) are consumed, and while the object state +9 is 0, 4 or 0xE the turn
- * rises by 0x80 up to at most 0 (at 0, +0x110 is cleared), then Actor_move_local gets it. A nonzero byte +0x74 resets the animation flags (Actor_action_flags_reset) and clears +0x110. */
-void func_80042B58(u8 *rec) {
+/* Special-weapon handler for the sustained modes in Weapon_special_handlers. Selects animations and
+ * maintains the action while the trigger is held and the weapon has charge. Handles reactive
+ * movement for mode 12 and clears the action request at release, animation end or interruption. */
+void Weapon_step_sustained_special(u8 *rec) {
     s32 phase = *(s8 *)(rec + 0x178); /* PS1-layout */
     s32 row = *(s8 *)(rec + 0x170); /* PS1-layout */
-    /* held is u16: as u32 or s32, 1 differing line, same size (formlint) */
-    u16 held = *(u16 *)(rec + 0x11C); /* PS1-layout */
+    /* held_buttons is u16: as u32 or s32, 1 differing line, same size (formlint) */
+    u16 held_buttons = *(u16 *)(rec + 0x11C); /* PS1-layout */
 
     switch (phase) {
     case 0:
@@ -179,27 +176,27 @@ void func_80042B58(u8 *rec) {
         break;
     case 1:
     case 2: {
-        s32 off;
+        s32 weapon_row_offset;
 
         rec[0x174] &= 0xCF; /* PS1-layout */
-        off = row * 12;
-        if (rec[0x100] >= D_80089A86[off]) { /* PS1-layout */
-            Actor_anim_start(rec, rec[0xAC], D_80089A85[off]); /* PS1-layout */
+        weapon_row_offset = row * 12;
+        if (rec[0x100] >= D_80089A86[weapon_row_offset]) { /* PS1-layout */
+            Actor_anim_start(rec, rec[0xAC], D_80089A85[weapon_row_offset]); /* PS1-layout */
             /* PS1-layout: the bytes +0x174 and +0x104 */
-            Actor_anim_select(rec, rec[0x174] & 3, rec[0x104], D_80089A85[off]);
+            Actor_anim_select(rec, rec[0x174] & 3, rec[0x104], D_80089A85[weapon_row_offset]);
         }
-        if (!(held & *(u16 *)(rec + 0x13C)) || *(s16 *)(rec + ((u32)row << 3) + 0x4FA) <= 0) { /* PS1-layout */
+        if (!(held_buttons & *(u16 *)(rec + 0x13C)) || *(s16 *)(rec + ((u32)row << 3) + 0x4FA) <= 0) { /* PS1-layout */
             rec[0x110] = 0; /* PS1-layout */
             rec[0x178] += 1; /* PS1-layout */
         }
         break;
     }
     case 3: {
-        s32 off = row * 12;
+        s32 weapon_row_offset = row * 12;
 
-        Actor_anim_start(rec, rec[0xAC], D_80089A86[off]); /* PS1-layout */
+        Actor_anim_start(rec, rec[0xAC], D_80089A86[weapon_row_offset]); /* PS1-layout */
         /* PS1-layout: the bytes +0x174 and +0x104 */
-        Actor_anim_select(rec, rec[0x174] & 3, rec[0x104], D_80089A86[off]);
+        Actor_anim_select(rec, rec[0x174] & 3, rec[0x104], D_80089A86[weapon_row_offset]);
         rec[0x110] = 0; /* PS1-layout */
         rec[0x178] += 1; /* PS1-layout */
         break;
@@ -241,19 +238,18 @@ void func_80042B58(u8 *rec) {
     }
 }
 
-/* Another sibling of func_80042A40: a four-phase record step (PS1-layout: phase = the signed byte +0x178, row = the signed byte +0x170 into the 12-byte rows of D_80089A84, animation byte +0x100, flags +0x174,
- * turn +0x44). Phase 0: when the animation reaches row byte +0, the phase goes to 1 and bit 4 of +0x174 is set; the turn is 0 when D_800C1B93 is 1, else 0x90. Phase 1: bits 4 and 5 of +0x174 are cleared;
- * at row byte +1 the turn is 0 and the phase goes up. Phase 2: from row byte +2 on, the turn is 0 (D_800C1B93 is 1) or 0x60, and the phase goes up. Phase 3: +0x103 = -1 clears +0x174, +0x177 and the turn.
- * Every step passes the turn to Actor_move_local(rec, turn, 0, 0). */
-void func_80042DF8(u8 *rec) {
+/* Advances the animation phases of special weapon slot 9. Applies two bursts of
+ * forward movement through Actor_move_local unless D_800C1B93 is set.
+ * The final phase clears the weapon request when the animation ends. */
+void Weapon_step_special_lunge(u8 *rec) {
     /* PS1-layout: the record's bytes +0x100, +0x103, +0x170, +0x174, +0x177, +0x178 and the halfword +0x44 */
-    s8 state = rec[0x178]; /* codegen: a signed byte; as s32 it is 26 differing lines, 384 -> 380 B */
-    s32 row = (s8)rec[0x170]; /* codegen: the cast reads the signed byte; without it 1 differing line */
+    s8 phase = rec[0x178]; /* codegen: a signed byte; as s32 it is 26 differing lines, 384 -> 380 B */
+    s32 weapon_index = (s8)rec[0x170]; /* codegen: the cast reads the signed byte; without it 1 differing line */
 
-    switch (state) {
+    switch (phase) {
     case 0:
-        if (rec[0x100] == D_80089A84[row * 12]) { /* PS1-layout */
-            rec[0x178] = state + 1; /* PS1-layout */
+        if (rec[0x100] == D_80089A84[weapon_index * 12]) { /* PS1-layout */
+            rec[0x178] = phase + 1; /* PS1-layout */
             rec[0x174] |= 0x10; /* PS1-layout */
         }
         if (D_800C1B93[0] == 1) {
@@ -264,13 +260,13 @@ void func_80042DF8(u8 *rec) {
         break;
     case 1:
         rec[0x174] &= 0xCF; /* PS1-layout */
-        if (rec[0x100] == D_80089A85[row * 12]) { /* PS1-layout */
+        if (rec[0x100] == D_80089A85[weapon_index * 12]) { /* PS1-layout */
             *(s16 *)&rec[0x44] = 0; /* PS1-layout */
             rec[0x178]++; /* PS1-layout */
         }
         break;
     case 2:
-        if (rec[0x100] >= D_80089A86[row * 12]) { /* PS1-layout */
+        if (rec[0x100] >= D_80089A86[weapon_index * 12]) { /* PS1-layout */
             if (D_800C1B93[0] == 1) {
                 *(s16 *)&rec[0x44] = 0; /* PS1-layout */
             } else {
@@ -641,19 +637,9 @@ void func_800437F8(u8 *rec) {
 extern s8 D_800B56AE[]; /* not $gp in the asm: size over 32 or unsized */
 void func_80043E00(u8 *rec, s32 flag);
 
-/* Per frame. r = func_80037694(rec, 0). When r is nonzero or the halfword at +0x7C is nonzero:
- * func_80043E00(rec, 0) if r is 0x7FFF, else func_80043E00(rec, 1); then func_80031930(rec),
- * Nearobj_mask_clear(s8 at +0xD) if the byte at +3 is >= 0x80, and return. Otherwise copies +0x1C to
- * +0x34 and +0x14 to +0x2C. When the byte at +0xB (post-incremented) was < func_80037634(D_800B51B0, 1):
- * if the byte at +3 is >= 0x80 and the words +0xBC, +0xC0 are not both zero, d = (halfwords +0xBC..+0xC0 minus
- * +0x14..+0x18), each axis shifted right by 2 when any lies outside -0x687E..0x687E; then VectorNormalS(d) and
- * func_80033F04 on it with constants chosen by the new byte at +0xB (below 4, below 9, else; the else case also clears
- * the mask and zeroes the byte at +3), the result is stored at +0xA4 and the halfwords +0x44..+0x48 = (result
- * D_80097DD4[D_800B56AE[0]]) >> 4; with both words zero it clears the mask and zeroes the byte at +3 instead. Then,
- * whether or not the byte at +3 was >= 0x80, it adds 256 times the halfwords +0x44..+0x48 to the words +0x1C..+0x24,
- * copies the
- * halfwords +0x1E/+0x22/+0x26 to +0x14..+0x18 and +0x90..+0x94, adds 5 to the halfword +0x9A and calls
- * func_80043E78(rec). Otherwise func_80031930(rec), the same mask clear, and return. */
+/* Step 1 of D_8008A0D8. Retires on collision or when the frame limit expires.
+ * Steers toward the tracked target with func_80033F04, integrates the velocity into the
+ * fixed-point position and refreshes the collision probes. Proposed: Projectile_step_homing. */
 void func_80043A8C(u8 *rec) {
     SVECTOR a;
     SVECTOR b;

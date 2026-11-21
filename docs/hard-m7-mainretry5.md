@@ -43,7 +43,7 @@ also inherit the earlier attempts cited in the retry log below.
 | `func_8004FF14` | 114 | 744 / 724 | mainretry4: Typed Point6 and unsigned low-word products; mode, division and vector registers remain. |
 | `func_8002D9A0` | 125 | 824 / 740 | mainretry4: 16 queue/packet/snapshot forms; lower-line loop has a worse score and was rejected; original retained. |
 | `func_80040818` | 125 | 760 / 724 | mainretry4: Complete byte-aligned point snapshots and defined fixed-point shifts; typed variants worse; retained code generation. |
-| `func_80047EC8` | 78 | 924 / 928 | mainretry4: Assembly-supported byte arm/segment and halfword radius/step; phase/amplitudes stay full width; address and trig registers remain. |
+| `Effect_draw_radial_lines` | 78 | 924 / 928 | mainretry4: Assembly-supported byte arm/segment and halfword radius/step; phase/amplitudes stay full width; address and trig registers remain. |
 | `func_8004EA10` | 134 | 660 / 704 | mainretry4: Eight raw/typed sum/product forms; typed form has fewer lines but worse score and was rejected; original retained. |
 | `func_8003A918` | 122 | 808 / 780 | mainretry4: Typed Prim16, KUSEG pointer and natural maximum-absolute-component form; normal/scaling registers and frame remain. |
 | `func_8003606C` | 78 | 452 / 552 | mainretry4: Complete typed pool records and inline loops with player snapshot, unsigned squared sum and strict cutoff; player/loop addresses and flag branch remain. |
@@ -95,7 +95,7 @@ The Start column retains the original Step 0 figures for provenance.
 | `func_80027F78` | 118 | 118 | FUNCTIONAL | 864 / 932 | SVECTOR projection gave provisional 112 / 864; fresh ELF is unchanged 118 / 864, score 5205. Original restored; no gain. |
 | `func_8004FF14` | 114 | 114 | FUNCTIONAL | 744 / 724 | Separate mode-bit selection gives 116 / 668 (score 7311); original 114 / 744 restored. |
 | `func_80040818` | 125 | 125 | FUNCTIONAL | 760 / 724 | Scalar displacement components give 130 / 760 (score 5745); original 125 / 760 restored. |
-| `func_80047EC8` | 78 | 81 | FUNCTIONAL | 924 / 928 | Complete radial-record alternative had no final-context gain. Original body restored exactly. Final 81 / 924, score 3795, versus Step 0 78 / 924, score 3780: changed local-callee relocation context from the neighboring 47354 retry. |
+| `Effect_draw_radial_lines` | 78 | 81 | FUNCTIONAL | 924 / 928 | Complete radial-record alternative had no final-context gain. Original body restored exactly. Final 81 / 924, score 3795, versus Step 0 78 / 924, score 3780: changed local-callee relocation context from the neighboring 47354 retry. |
 | `func_8003A918` | 122 | 122 | FUNCTIONAL | 808 / 780 | Vertex-at-a-time edge differences give 124 / 808 (score 8116); original 122 / 808 restored. |
 | `func_8003606C` | 78 | 78 | FUNCTIONAL | 452 / 552 | Accumulated distance gave a provisional score 3765; fresh ELF is unchanged 78 / 452, score 3795. Original restored; no gain. |
 | `func_80037FB4` | 106 | 106 | FUNCTIONAL | 908 / 880 | One complete 32-byte MATRIX snapshot gives 132 / 940 (score 10176); original matrix copy and explicit padding-byte preservation restored. |
@@ -233,7 +233,7 @@ bodies can have different distances when neighboring code moves local callees.
 | 16 | `func_80067E6C` | 75 | 372 / 396 | retried, restored |
 | 17 | `func_8004ECD0` | 77 | 704 / 704 | skipped; no new idea |
 | 18 | `func_8003606C` | 78 | 452 / 552 | retried, restored |
-| 19 | `func_80047EC8` | 81 | 924 / 928 | retried, restored; relocation context shifted |
+| 19 | `Effect_draw_radial_lines` | 81 | 924 / 928 | retried, restored; relocation context shifted |
 | 20 | `func_8004EF90` | 87 | 428 / 448 | improved |
 | 21 | `func_800501E8` | 88 | 532 / 536 | retried, restored |
 | 22 | `func_80061E0C` | 90 | 552 / 540 | retried, restored |

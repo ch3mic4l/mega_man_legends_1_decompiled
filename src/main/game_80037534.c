@@ -616,8 +616,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80038648);
  * start): the block as typed CameraWork fields (the asm's scheduler keeps the follow stores apart from the scalar D_80098668, which only a
  * struct access gives), Camera_yaw_distance's second argument, +0x10 stored in each arm of the follow, the tail's results and the case 4 /
  * short-way temps as block locals (local-alloc ties them as the asm does), the short way as Camera_yaw_distance's near/far pair, the speed as
- * an ABS form: 26 lines. Left: the fourth vector word, which the asm never writes (0 here, see below), and the frame (0x30 against 0x40: the
- * asm reserves 16 B more locals that no instruction touches; no honest form found, see the hard doc). */
+ * an ABS form: 26 lines; m7-bigcodegen2: an unused 16 B local after the vector gives the asm's frame (0x40), 20 lines. Left: only the fourth
+ * vector word, which the asm never writes (0 here, see below; 4 B, the other 19 lines are the addresses after it). With it left out (measure
+ * only) the body is byte-identical: a candidate for the fake-match tier (frame-pad plus ps1-split) once the ps1-split class (user 2026-11-19, R2) is on master. */
 extern s16 D_800B5264[], D_800B5206[];
 extern u16 D_800C0D92[];
 extern u8 D_800C4C48[];
@@ -657,6 +658,7 @@ void func_80038894(void) {
      * yaw `gap` and the far yaw `wrap` */
     s32 ang, goal, other, step, gap, wrap, total, fade, rest, speed;
     s32 vec[4]; /* a VECTOR: func_80037FB4 copies four words; the original leaves the fourth unwritten (stack garbage reaches D_80098678[3]) */
+    s32 frame_gap[4]; /* never used: the asm's frame is 0x40, 16 B of locals above the vector that no instruction touches (a frame-pad device) */
     CameraWork *cam = &D_800A3958;
 
     func_80039A60();
@@ -1239,7 +1241,7 @@ extern s32 D_800A3980[]; /* extent unknown; incomplete array preserves absolute 
 extern s32 D_800A3984[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 /* Camera setter: copies the 16-byte vector `vec` to D_800A39C0 and stores the three words D_800A397C, D_800A3980, D_800A3984 (val0..val2). */
-void func_80039C54(s32 *vec, s32 val0, s32 val1, s32 val2) {
+void func_80039C54(VECTOR *vec, s32 val0, s32 val1, s32 val2) {
     memcpy(D_800A39C0, vec, 16);
     D_800A397C[0] = val0;
     D_800A3980[0] = val1;
@@ -1834,7 +1836,7 @@ extern u32 D_80089F24[2][2][4]; /* the 16 keys of func_8003AD14's table: [untagg
 extern s16 D_8015D554[], D_8015D7A0[]; /* two vectors of three halfwords in the stage window */
 s32 func_8003AC24(s32 key);
 s32 func_8003B2D4(s32 stage, s32 rec);
-void func_8003B5B4(void);
+void Stage_choice_setup(void);
 extern u8 D_800C1B74[], D_800C1B75[]; /* Game_work +0x64 / +0x65, the timer set-up request bytes (scene.h): unsized, absolute at -G32 */
 
 /* Picks, for each of the 0x800 records of D_8015C008 (see Stage_idx_hed_init; it stops at the first record whose address word is 0), one of four
@@ -1850,7 +1852,7 @@ void func_8003AD14(void) {
     s32 *base;
 
     if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-        func_8003B5B4();
+        Stage_choice_setup();
     }
     stage = Game_stage[0];
     grp = D_80089F04[stage];
@@ -2110,7 +2112,7 @@ s32 Stage_choice_increment(s32 stage, s32 record) {
 
 /* Sets a packed choice in D_800BD3B8, using the signed group from D_80089F04 (held in the parameter `stage`, whose
  * stage number is used up first). Negative records/groups return -1, else 1; state is shifted without masking, so
- * values above 3 also affect later pairs. Called by func_8003B5B4 and func_8003B8B0 / func_8003BA58. */
+ * values above 3 also affect later pairs. Called by Stage_choice_setup and func_8003B8B0 / func_8003BA58. */
 s32 Stage_choice_set(s32 stage, s32 record, s32 state) {
     u8 *row;
 

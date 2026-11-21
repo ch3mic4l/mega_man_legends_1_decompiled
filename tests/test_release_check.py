@@ -50,7 +50,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
     # death_continue (swfix) and town (m7-cardframe2) have entries since m7-relcover2 (death-continue-title, town-arrival).
     foreign = {f'config/{q.name}' for q in (ROOT / 'config').glob('pc_play_seg_*.press')}
     unrepresented = {w[len('route '):-len(' has no milestone')] for w in warnings}
-    # pc_play_woods_forge.press is live again: master's lane6 chain still inherits card-earned-road-604-survey (merge, m7-segroute99).
+    # pc_play_woods_forge.press went with card-earned-road-604-survey's retirement (m7-retire5, user 2026-11-20: no loader on any revision).
     # Retained input files for retired recipes are history, not a live milestone: since m7-relcover2 they are rows of
     # config/release_retained.yaml (no warning), e.g. pc_play_forest_entrance_s65.press (kept by master's merge of lane6 at 402f4e009;
     # lane6's pc_play_forest_entrance_earned.press went in that merge, master's P-S75 forest card from card-earned-woods-license
@@ -1200,8 +1200,9 @@ def test_unforged_support_heal_yass_and_road_and_the_earned_woods_chain():
 def test_input_earned_woods_replaces_only_own_survey_and_preserves_history():
     doc, _ = rc.load()
     by_id = {e['id']: e for e in doc['milestones']}
-    # Kept since the m7-segroute99 master merge: lane6's earned Machine Buster chain still inherits it (its press headers).
-    assert by_id['card-earned-road-604-survey']['press_file'] == 'config/pc_play_woods_forge.press'
+    # m7-retire5 (user 2026-11-20): the 0x604 survey forge is retired with its press file; no entry starts from it.
+    assert 'card-earned-road-604-survey' not in by_id and not (ROOT / 'config/pc_play_woods_forge.press').exists()
+    assert all(e['start'] != 'card-earned-road-604-survey' for e in doc['milestones'])
     woods = by_id['card-earned-woods-license']
     assert woods['start'] == 'card-road-stage10'
     assert woods['frames'] == 55526  # m7-pcplay70: Data's heal before the save (+8008)
@@ -1724,7 +1725,7 @@ def test_earned_pair_card_checks_purchased_parts_and_money_without_override():
 
 def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 374  # m7-stagecover3 adds the unmodified Forest save and museum replay
+    assert len(doc["milestones"]) == 373  # m7-stagecover3 adds the unmodified Forest save and museum replay; m7-retire5 retires card-earned-road-604-survey
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-boats-won-survey')
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
     assert card['frames'] == 41840
@@ -1753,7 +1754,7 @@ def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
 
 def test_lake_life_key_chain_checks_every_recorded_fact_without_overrides():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 374  # m7-stagecover3: + Forest save and museum replay = 374; m7-relcover2fix: + stage00-live-card = 372; m7-relcover2: 369 + town-arrival and death-continue-title = 371; before it: merge of master into decomp for m7-segroute109: 368 on master (decomp t50 + lane3 t49: seg_lake_earned_mb_maingate_omega_ending and the Ω win card retired, seg_lake_earned_mb_maingate_omega_through added) + m7-segroute108's seg_lake_earned_mb_maingate_ending = 369
+    assert len(doc["milestones"]) == 373  # m7-retire5: - card-earned-road-604-survey = 373; m7-stagecover3: + Forest save and museum replay = 374; m7-relcover2fix: + stage00-live-card = 372; m7-relcover2: 369 + town-arrival and death-continue-title = 371; before it: merge of master into decomp for m7-segroute109: 368 on master (decomp t50 + lane3 t49: seg_lake_earned_mb_maingate_omega_ending and the Ω win card retired, seg_lake_earned_mb_maingate_omega_through added) + m7-segroute108's seg_lake_earned_mb_maingate_ending = 369
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-life-ruins-survey')
     assert card['milestone'] == 'seg_lake_earned_life_ruins'
     assert card['start'] == 'card-lake-earned-boat1-won-survey'

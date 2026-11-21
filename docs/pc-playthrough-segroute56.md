@@ -60,7 +60,7 @@ registers hit volumes unless `f08 == 2` or `f09 == 3`.
 `1,3,5,7,9,10,12,14`. Their radii are `184,184,184,184,184,216,216,216`.
 These are world-unit radii: `nearobj_table.c` stores the radius divided by
 four, and `game_8003450C.c` reconstructs it by multiplying by four. The
-first point alone omits flag `0x80`; `func_800358F0` excludes points with
+first point alone omits flag `0x80`; `Nearobj_pick_nearest` excludes points with
 that flag from target acquisition. This identifies a targetable point,
 not a damage multiplier. `St17_apply_first_hit` subtracts the first
 nonzero low-24-bit damage word among all eight entries. It has no explicit
@@ -82,7 +82,7 @@ heights. `func_8010BE04` creates type-6 missiles which retain the player
 point address; `func_8010FEC4` in `text_8010C36C.c` steers them with bounded
 turn and acceleration and a lifetime counter.
 
-R2 does not guarantee acquisition around this orbit. `func_800358F0`
+R2 does not guarantee acquisition around this orbit. `Nearobj_pick_nearest`
 requires each axis within 2000 and squared distance at most 4000000;
 `func_8003EEC0` uses the selected point for assisted yaw/pitch only when
 the player is eligible. Manual aim uses L1/R1 and camera pitch;

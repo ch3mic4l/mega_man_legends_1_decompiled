@@ -20,7 +20,7 @@ needed: each miss below is a form question or a known regalloc residual, not a n
   forms measured: a `SepSlot *` with `(u8 *)slot + 4` (also `&slot->seq`, `(u8 *)D_80098AF8 + 4`) 164 B, 13 lines
   (gcc derives the second pointer from the first, `addiu s0,s1,4`); per-field indexed externs 33 lines. A matching
   form needs a ruling on a cursor past its object or a real table symbol.
-- **`func_80063334`** (question, not committed): the only match reuses the loop counter as the constant 2
+- **`Dbg_menu_step_headgear`** (question, not committed): the only match reuses the loop counter as the constant 2
   (`i = 2; if (rec->hold == i)`) and a later loop reassigns `i`. That needs both the 11-02 reuse ruling (first value
   fully used) and the named-constant rule for a value the loop later overwrites; neither ruling covers the
   combination, so it stays FUNCTIONAL until the orchestrator rules.

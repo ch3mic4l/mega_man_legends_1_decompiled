@@ -5,7 +5,7 @@
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
 
-/* The record a model's draw step func_8002B2C8 takes (PS1-layout): the table of three lists at +0 (a PS1 address), a 3x3 rotation of halfwords with its translation at +4 (the MATRIX), the
+/* The record a model's draw step Stg_model_draw_indexed_colours takes (PS1-layout): the table of three lists at +0 (a PS1 address), a 3x3 rotation of halfwords with its translation at +4 (the MATRIX), the
  * model's point (an SVECTOR at +0x24; its pad halfword +0x2A is also read, as the count of 0x14-byte entries to skip) and two words at +0x2C and +0x30 that are passed on. */
 typedef struct {
     u32 lists;
@@ -15,11 +15,11 @@ typedef struct {
 } StgModelRec;
 PS1_LAYOUT(StgModelRec, 0x34);
 
-/* The model draw step (src/main/game_8001F23C.c, FUNCTIONAL, test src/pc/functest/func_8002B2C8.c) and its callee, the list drawer (asm; the test replaces it by a recording hook). */
-void func_8002B2C8(StgModelRec *rec, s32 flags);
+/* The model draw step (src/main/game_8001F23C.c, FUNCTIONAL, test src/pc/functest/Stg_model_draw_indexed_colours.c) and its callee, the list drawer (asm; the test replaces it by a recording hook). */
+void Stg_model_draw_indexed_colours(StgModelRec *rec, s32 flags);
 void func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags);
-/* The twin (src/main/game_8001F23C.c, FUNCTIONAL, test src/pc/functest/func_8002BD48.c) with its callee, the other list drawer (asm). */
-void func_8002BD48(StgModelRec *rec, s32 flags);
+/* The twin (src/main/game_8001F23C.c, FUNCTIONAL, test src/pc/functest/Stg_model_draw_sequential_colours.c) with its callee, the other list drawer (asm). */
+void Stg_model_draw_sequential_colours(StgModelRec *rec, s32 flags);
 void func_8002C0C4(u32 list, s32 w30, s32 w2C, s32 flags);
 
 /* The effect queue's length (read by the appenders and func_8002D50C in src/main/game_8002D004.c, cleared by func_8002CFA4 in src/main/game_8002C794.c): one declaration

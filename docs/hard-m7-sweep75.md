@@ -8,7 +8,7 @@ Range base `cf7c2945` (the merge of master `dcb79cfc`). The forged-card sweep of
 |---|---|---|---|
 | 1-8, 10-13, 15-17, 19, 21-25, 27-30 | **60,000 frames reached** | | |
 | 9 | `pc_missing_func` | `st09:func_8011A09C` (932 B, ASM) | mine (the family stop `func_80119A5C` of sweep74 is C on master) |
-| 14 | `pc_missing_func` | `st0e:func_8010C968` (700 B, ASM, family copy) | coder3's family |
+| 14 | `pc_missing_func` | `st0e:Stg_row_spawn_walk` (700 B, ASM, family copy) | coder3's family |
 | 18 | `pc_ps1_fn: R4: 0x20001300 is not a function entry` | the forged card (`docs/hard-m7-sweep72.md`) | not a bug |
 | 20 | `pc_missing_func` | `st14:func_801011D4` (248 B, ASM here; C on the swarm's tip) | the swarm's |
 | 26 | `pc_missing_func` | `st1a:func_80125840` (756 B, ASM, family) | coder3 |

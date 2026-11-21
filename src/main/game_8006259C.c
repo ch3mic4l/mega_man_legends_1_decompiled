@@ -379,7 +379,7 @@ extern s8 D_800987D4[];
  * Cursor step of a 14-row debug-text menu: state 0 marks the row held in Player_work f170, 2 takes the cursor from rec->sel, 1 moves it
  * with the pad (mask 0x10 up, 0x40 down; a held key repeats after 16 steps, counted in D_80098700) and prints the rows with func_8001FE38, 3 writes a changed
  * row to f170 and f172 (f44F set when it is not 0), then calls func_8001F5E4 and Cd_wait_idle. Returns 0. The 14-row twin of
- * func_80063058; what the menu chooses is not identified, so the name stays.
+ * Dbg_menu_step_normal_weapon; what the menu chooses is not identified, so the name stays.
  * Functest: src/pc/functest/Mode_menu_step.c (registry row func_80062CF0).
  */
 /* FAKEMATCH(carry-temp): each row's flag word is read into `flags` before the unrelated D_800987D4 store and passed after it; the two are distinct objects, so carry Q2 does not apply (refused 2026-11-02) */

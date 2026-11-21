@@ -45,7 +45,7 @@ extern s8 D_800C1B62[];
 extern u32 D_801150E4[];
 extern u32 D_80115124[];
 typedef s32 TitleFnR(TitleCtl *);
-void func_8010089C(void);
+void Stg_area_handler_run(void);
 void func_8010093C(TitleCtl *h);
 void func_80100ECC(TitleCtl *h);
 void func_80100F10(TitleCtl *h);
@@ -74,7 +74,7 @@ void func_801015F4(TitleCtl *h);
 void func_80101638(TitleCtl *h);
 void func_8010167C(TitleCtl *h);
 void func_801016C0(TitleCtl *h);
-s32 func_801018F8(TitleCtl *h);
+s32 Stg_flag_1FF_set(TitleCtl *h);
 extern u32 D_8011CA70[];
 void func_80101B2C(void);
 extern u32 D_80115370[];
@@ -556,12 +556,12 @@ void func_80105360(StgRec *obj) {
     obj->f15E = 0x4210;
 }
 
-s32 func_80107878(StgRec *);
+s32 Stg_drift_pick_weighted(StgRec *);
 s32 func_80107978(StgRec *);
 
 /* Per frame: calls func_80107978(rec) when sub flags mask 0x04 is set, then the handler
  * D_80116864[3 + f09](rec). When sub flags mask 0x01 is set, it picks a new f09 from the current
- * one (0, 1, 2, 3, 5 or 8; func_80107878 on 1, func_80031824 on 8), clears the halfword at +0x0A
+ * one (0, 1, 2, 3, 5 or 8; Stg_drift_pick_weighted on 1, func_80031824 on 8), clears the halfword at +0x0A
  * and clears mask 0x01 of the flags. When f0C is nonzero, moves the record linked by
  * sub.u38.link to pos (y minus 0x64) and refreshes its 16.16 copies. Last, decrements sub.fA
  * when it is nonzero. */
@@ -621,7 +621,7 @@ set_mode_2:
                 rec->f09 = 0;
             } else {
                 rec->f09 = 1;
-                func_80107878(rec);
+                Stg_drift_pick_weighted(rec);
             }
 clear_state:
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
@@ -782,7 +782,7 @@ void func_80105BF8(StgRec *rec) {
  * and sets pos.y from func_80048E6C(rec). When pos.y is 0x11 or more above pos2.y, sets f09 =
  * 0xC, clears the halfword at +0x0A and restores pos and fix from pos2 and fix2; else, when the
  * func_8004B414 result has mask 0x0F00, adds 0x800 to f56 (mod 0x1000). */
-void func_80105C64(StgRec *rec) {
+void Stg_move_arc_timed(StgRec *rec) {
     StgSub *sub;
     s32 hit;
     s32 y;
@@ -828,7 +828,7 @@ void func_80105C64(StgRec *rec) {
  * func_80048E6C(rec). When pos.y is 0x11 or more above pos2.y, sets f09 = 0xC, clears the
  * halfword at +0x0A and restores pos and fix from pos2 and fix2; else, when the func_8004B414
  * result has mask 0x0F00, adds 0x800 to f56 (mod 0x1000). */
-void func_80105DC4(StgRec *rec) {
+void Stg_move_straight_timed(StgRec *rec) {
     StgSub *sub;
     s32 hit;
     s32 y;
@@ -871,8 +871,8 @@ s32 func_80031E60(VECTOR *, s32, s32, VECTOR *, s32, s32);
 /* Chase step of a ground enemy: wind up (state 0), then turn toward the player and walk at it (state 1). It switches to its
  * attack action (f09 = 6 or 7 by f0C) when it faces the player within 0x10 and is close enough, to action 5 when the
  * player is within the 0x800 / 0x400 reach test, and to action 0xC (back to its old position) when the ground rises more than 0x10.
- * The same function as st05's func_80108BA4 (identical asm: tools/families.py). */
-void func_80105F14(StgRec *rec) {
+ * The same function as st05's Stg_actor_chase_player (identical asm: tools/families.py). */
+void Stg_actor_chase_player(StgRec *rec) {
     PL_WORK *player;
     StgTail348 *tail;
     s32 wall_hit;
@@ -1775,7 +1775,7 @@ extern u8 D_801168C4[6];
  * nibble of the halfword at +0x34A or six entries are used; the index i then selects: 0, 1, 2
  * set f66 = 0, 6, -6; 3 and 4 set f09 = 4, f66 = 0x10 or -0x10, clear the halfword at +0x0A and
  * set sub.f4 = 0x40; anything else sets f09 = 0 and clears the halfword at +0x0A. Returns 1. */
-s32 func_80107878(StgRec *rec) {
+s32 Stg_drift_pick_weighted(StgRec *rec) {
     s16 sum; /* s16: the original sign-extends the running sum (sll/sra 16); s32 changes 20 lines and shrinks it from 256 to 244 B */
     s16 i; /* s16: the original sign-extends the index (sll/sra 16); s32 changes 26 lines and shrinks it from 256 to 240 B */
     u8 *tab;

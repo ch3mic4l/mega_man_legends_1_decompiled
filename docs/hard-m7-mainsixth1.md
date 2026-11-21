@@ -9,7 +9,7 @@ Earlier rows are in `docs/hard-m7-lane6.md`, `docs/hard-ptrorder.md`, `docs/hard
 |---|---|---|---|---|
 | `func_80029608` (`game_800203A8.c`) | 1,052 / 1,072 B | 147 lines, score 4417 (r2 parked-constant device form: 126 lines, score 2651) | explicit `head`/`tag` whole-word link block (no change in score); r2: parked constants, 126 lines at best (see "r2" below) | the target keeps 0xFFFFFF, 0x07000000 and 0x09000000 in saved registers (`s2`, `s1`, ...) above the loops; only a constant parked in a local reproduces that, which is a device |
 | `func_8002A6E8` (`game_800203A8.c`) | 1,128 / 1,152 B | 137 lines, score 3561 (r2 parked-constant device form: 71 lines, score 550) | none new (same form as `hard-ptrorder.md`); r2: parked constants, 71 lines, score 550 at best (see "r2" below) | same hoisted link constants as `func_80029608`; no device-free expression form moves them |
-| `func_800203A8` (`game_800203A8.c`) | 1,048 / 1,104 B | 119 lines, score 3770 (scalar `extern s8 D_800987DC`) | `extern s8 D_800987DC[]` with `[0]` uses: 119 lines, 1,088 B, score 4035 (worse: the loads still get `addiu` + `0(v1)` where the target uses `lui`/`lbu %lo` per access and `lui at`/`sb` for stores) | the target addresses `D_800987DC` and `D_8009893C` with `lui` on every access (the -G0 form) in a -G32 unit; a `[]` extern does not reproduce it and a -G0 cut needs the user's approval |
+| `Debug_draw_text` (`game_800203A8.c`) | 1,048 / 1,104 B | 119 lines, score 3770 (scalar `extern s8 D_800987DC`) | `extern s8 D_800987DC[]` with `[0]` uses: 119 lines, 1,088 B, score 4035 (worse: the loads still get `addiu` + `0(v1)` where the target uses `lui`/`lbu %lo` per access and `lui at`/`sb` for stores) | the target addresses `D_800987DC` and `D_8009893C` with `lui` on every access (the -G0 form) in a -G32 unit; a `[]` extern does not reproduce it and a -G0 cut needs the user's approval |
 | `func_80022A94` (`game_800203A8.c`) | 1,500 / 1,344 B | 284 lines, score 17999 | none new (twin of `func_8002626C`, `hard-m7-mainasm1.md`) | hand-scheduled GTE code; no C form near the target (156 B too big) |
 | `func_8002466C` (`game_800203A8.c`) | 1,352 / 1,344 B | 21 lines, score 565 | r2: `do`/`while` loop shape 18 lines, score 500; pad-store forms all 21 (see "r2" below) | the only diffs are three `sh zero` pad stores the target lacks plus a loop-tail order; the asm reads halves of the stack record that are never written (`lwc2`), so the C reads an unset local (UB) and cannot be MATCHING |
 | `func_80029C18` (`game_800203A8.c`) | 1,480 / 1,344 B | 276 lines, score 19571 | none new | same hand-GTE family as `func_80022A94`; 136 B too big, no C form near |
@@ -71,8 +71,8 @@ nothing (M5 = M3). A typed temporary for the constant is the same as a local her
 The only forms that move the constants park them in locals (a device by the 2026-10-23 ruling), and the explicit `(u32)p & mask` forms are not
 PC-portable (`PSX_LINK` / `addPrimLen` are the portable spellings, and they inline the constants).
 
-### `func_800203A8` (base 119 lines, score 3770, 1,048 / 1,104 B): -G measurement, scratch only
-`tools/diff.py func_800203A8 --nonmatching -G N` (a scratch object of the whole unit at -G N; no build, no `config/` change):
+### `Debug_draw_text` (base 119 lines, score 3770, 1,048 / 1,104 B): -G measurement, scratch only
+`tools/diff.py Debug_draw_text --nonmatching -G N` (a scratch object of the whole unit at -G N; no build, no `config/` change):
 
 | -G | Lines | Score | Size built / expected |
 |---|---|---|---|

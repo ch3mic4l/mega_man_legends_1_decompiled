@@ -268,6 +268,22 @@ def _split_registry(include_dir):
             out[mode] = toks
         if out["ps1"] == out["pc"]:
             return "the same expansion on PS1 and PC (identical arms, no split)"
+        sites = {m: _mode_sites(path, include_dir, m) for m in ("ps1", "pc")}
+        own = {m: sites[m].get(name) for m in sites}
+        if any(o is None or o[0] != os.path.abspath(path) for o in own.values()):
+            return f"its active PS1 or PC definition is not in its registering header {rel(path)} (a forwarded split is refused)"
+        if own["ps1"][1] == own["pc"][1]:
+            return ("one definition serves PS1 and PC (a single-definition wrapper: the split must be the registered macro's own "
+                    "two definitions in its header; m7-checkhard1, fix3 review 5)")
+        if _positional(own["ps1"][2], own["ps1"][3]) == _positional(own["pc"][2], own["pc"][3]):
+            return ("its own PS1 and PC replacement lists are identical (the difference comes from a helper: a forwarded split is "
+                    "refused; m7-checkhard1, fix3 review 5)")
+        for mode in ("ps1", "pc"):
+            label = "PS1" if mode == "ps1" else "PC"
+            pasted = _pasting(sites[mode], name)
+            if pasted:
+                return (f"its {label} arm reaches token pasting (`##` in {pasted}): the name it forms cannot be proven, so a call "
+                        "through it is refused (m7-checkhard1, fix3 review 6)")
         return None
 
     return {name: (rel(home[name]), resolve(name)) for name in reg}
@@ -308,6 +324,59 @@ def _mode_defs(path, include_dir, mode):
     return {m[1]: re.sub(r"\s+", "", m[2]) for m in re.finditer(r"^#define (\w+)\(([^)]*)\)", r.stdout, re.M)}
 
 
+@functools.lru_cache(maxsize=None)
+def _mode_sites(path, include_dir, mode):
+    """{macro: (file, line, parameter list or None, replacement text)} of the macros active after preprocessing header `path` on
+    PS1 or PC, each with the place of its active `#define` (cpp -dD with line markers; an `#undef` drops it). {} when it does not
+    preprocess."""
+    r = subprocess.run([*_cpp_cmd(include_dir, mode), "-dD", "-E", path], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    if r.returncode != 0:
+        return {}
+    out, cur, line = {}, path, 1
+    for raw in r.stdout.split("\n"):
+        mk = re.match(r'# (\d+) "((?:[^"\\]|\\.)*)"', raw)
+        if mk:
+            line, cur = int(mk.group(1)), mk.group(2)
+            continue
+        m = re.match(r"#define (\w+)(?:\(([^)]*)\))? ?(.*)$", raw)
+        if m:
+            out[m.group(1)] = (os.path.abspath(cur) if not cur.startswith("<") else cur, line,
+                               None if m.group(2) is None else re.sub(r"\s+", "", m.group(2)), m.group(3))
+        else:
+            u = re.match(r"#undef (\w+)", raw)
+            if u:
+                out.pop(u.group(1), None)
+        line += 1
+    return out
+
+
+def _positional(params, body):
+    """A replacement list's tokens with each parameter named by its position (`__p0__`, ...)."""
+    names = [q for q in (params or "").split(",") if q]
+    if names and names[-1].endswith("..."):
+        names[-1] = names[-1][:-3] or "__VA_ARGS__"         # `...` names __VA_ARGS__, `args...` names args
+    pos = {n: f"__p{i}__" for i, n in enumerate(names)}
+    return tuple(pos.get(t, t) for t in pp_tokens(body))
+
+
+def _pasting(sites, name, seen=None):
+    """The first macro, `name` or one its replacement list reaches through other active macros, whose replacement list pastes
+    tokens (`##`), or None."""
+    seen = set() if seen is None else seen
+    if name in seen or name not in sites:
+        return None
+    seen.add(name)
+    toks = pp_tokens(sites[name][3])
+    if "##" in toks or "%:%:" in toks:
+        return name
+    for t in toks:
+        if re.fullmatch(r"[A-Za-z_]\w*", t):
+            hit = _pasting(sites, t, seen)
+            if hit:
+                return hit
+    return None
+
+
 def _probe_args(params):
     """The probe call's arguments for a parameter list: one positional name per parameter, two for a variadic tail."""
     ps = [p for p in params.split(",") if p]
@@ -334,7 +403,8 @@ def _probe(path, include_dir, mode, name, params, others):
 def split_initializers(include_dir):
     """frozenset of the valid split macros that initialize their first argument: the PC probe expansion is a plain `=` store
     to it (`((lv) = 0)`: opening parentheses, the first argument, closing parentheses, `=`). devicelint counts only these as
-    setting a local (r2 review 3); aliases are refused by the registry, so there is no chain to follow."""
+    setting a local (r2 review 3); aliases are refused by the registry, so there is no chain to follow. The expansion names the
+    first argument once (the store reads nothing of its destination: fix3 review 4, m7-checkhard1)."""
     reg = _split_registry(include_dir)
     root = os.path.dirname(include_dir.rstrip("/"))
     names = tuple(sorted(reg))
@@ -354,9 +424,109 @@ def split_initializers(include_dir):
             i += 1
             while i < len(toks) and toks[i] == ")":
                 i += 1
-            if i < len(toks) and toks[i] == "=":
+            # the store must not read its destination: no other use of the first argument anywhere in the expansion
+            # (`((v) = ((v) + 1))`, `((v) = 0, (v) += (v))` are not initializers; m7-checkhard1, fix3 review 4)
+            if i < len(toks) and toks[i] == "=" and toks.count("__fm_arg0__") == 1:
                 out.add(name)
     return frozenset(out)
+
+
+# A ps1-split macro the user allowed for named functions only: {macro: ({(path, function)}, ruling)}. A use anywhere else in
+# src/ is a finding (the ruling covers that function alone; any other case comes back as a question).
+SCOPED_SPLIT = {
+    "PL_BASE_FROM_F09": ({("src/ovl/st05/text.c", "func_80101420")},
+                         "user 2026-11-20 09:35 (m7-ps1split2fix Q3): the interior f09 pointer back to the PL_WORK base, this function only"),
+}
+
+
+def _phase3(text):
+    """C translation phases 2 and 3 over `text`: (chars, lines): each backslash-newline removed with no space put in (a name split
+    by a splice is one name), then each comment replaced by one space, string and character literals kept whole (a `//` inside
+    "https://..." is no comment; a block comment across lines leaves its directive going on; a `//` comment ending in a backslash
+    takes the next line with it). `lines[i]` is the original line of `chars[i]` (m7-checkhard1, ps1split2fix2 review 1)."""
+    chars, lines = [], []
+    t, sl = _splice(text)                          # phase 2
+    i, n = 0, len(t)
+    while i < n:                                    # phase 3
+        if t.startswith("/*", i):
+            j = t.find("*/", i + 2)
+            j = n if j < 0 else j + 2
+            chars.append(" ")
+            lines.append(sl[i])
+            i = j
+            continue
+        if t.startswith("//", i):
+            j = t.find("\n", i)
+            j = n if j < 0 else j
+            chars.append(" ")
+            lines.append(sl[i])
+            i = j
+            continue
+        m = re.compile(r"""(?:u8|[uUL])?(?:"(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?)""").match(t, i)
+        if m and m.end() > i and t[m.end() - 1] in "\"'" and (m.start() == 0 or not re.match(r"\w", t[m.start() - 1]) or
+                                                              t[i] in "\"'"):
+            for k in range(i, m.end()):
+                chars.append(t[k])
+                lines.append(sl[k])
+            i = m.end()
+            continue
+        chars.append(t[i])
+        lines.append(sl[i])
+        i += 1
+    return "".join(chars), lines
+
+
+def define_directives(text):
+    """[(line, name, replacement tokens)] of each `#define` directive in C text, read by C's preprocessing rules (_phase3: splices
+    joined with no space, comments one space, literals whole; `#  define`, `# define\t` spacing); `line` is the directive's first
+    original line; the parameter list of a function-like macro is left out of the replacement tokens."""
+    out = []
+    t, lines = _phase3(text)
+    pos = 0
+    for logical in t.split("\n"):
+        m = re.match(r"[ \t]*#[ \t]*define[ \t]+(\w+)(\([^)]*\))?(.*)$", logical)
+        if m:
+            out.append((lines[pos] if pos < len(lines) else 1, m.group(1), pp_tokens(m.group(3))))
+        pos += len(logical) + 1
+    return out
+
+
+def scoped_split_problems(head=None, texts=None, include_dir="include/"):
+    """[message] for each use of a SCOPED_SPLIT macro outside the functions its ruling names (HEAD's tree with `head`, else the
+    working tree; `texts` {path: C text} in place of the tree, for tests). A use is the name in a function definition, or in
+    any macro's replacement list (a wrapper `#define OTHER(p, q) NAME(p, q)` would carry it into any function, review
+    m7-ps1split2fix r1 finding 3); the name's own defining directives are allowed in its registered header only. The registered
+    header is read from `include_dir`: with `head`, the include/ tree of that revision (ps1split2fix2 review 2). Files are picked
+    by the name or by a backslash-newline (a splice may split the name; ps1split2fix2 review 1)."""
+    out = []
+    homes = _split_registry(include_dir) if include_dir else {}
+    for macro, (allowed, ruling) in sorted(SCOPED_SPLIT.items()):
+        home = homes.get(macro, (None, None))[0]
+        if texts is not None:
+            hits = [(p, t) for p, t in sorted(texts.items()) if re.search(r"\b" + macro + r"\b", _phase3(t)[0])]
+        else:
+            found = set()
+            for pat in (["-w", "-F", macro], ["-E", "\\\\\r?$"]):
+                cmd = ["git", "grep", "-l", *pat] + ([head] if head else []) + ["--", *SOURCE_DIRS, "include"]
+                found |= {h.split(":", 1)[1] if head else h for h in subprocess.run(cmd, capture_output=True, text=True).stdout.split()}
+            hits = [(h, None) for h in sorted(found) if h.endswith((".c", ".h"))]
+        where = ", ".join(f"{a}:{b}" for a, b in sorted(allowed))
+        for path, text in hits:
+            if text is None:
+                text = (git_show(head, path) if head else open(path, encoding="utf-8", errors="replace").read()) or ""
+                if not re.search(r"\b" + macro + r"\b", _phase3(text)[0]):
+                    continue
+            for name, defs in sorted(definitions(text).items()):
+                for toks, line, _ in defs:
+                    if any(k == "id" and t == macro for k, t in toks) and (path, name) not in allowed:
+                        out.append(f"{path}:{line}: {name}: uses {macro}, which the ruling allows only in {where} ({ruling})")
+            for line, name, toks in define_directives(text):
+                if name == macro and path != home:
+                    out.append(f"{path}:{line}: defines {macro} outside its registered header {home} ({ruling})")
+                elif name != macro and macro in toks:
+                    out.append(f"{path}:{line}: macro {name}'s replacement list uses {macro}, which the ruling allows only "
+                               f"in {where} ({ruling})")
+    return out
 
 
 def split_macro_problems(include_dir):
@@ -422,16 +592,35 @@ DEFAULT_NAME_RE = re.compile(rf"^(?:func_[0-9A-Fa-f]{{8}}|D_[0-9A-Fa-f]{{8}}\w*|
                              rf"|arg\d+|(?:unk|f|pad|field_){HEX})$")
 
 
+def _splice(text):
+    """(text, lines): `text` with each backslash-newline removed (C phase 2, no space put in) and the original line of each of its
+    characters (one more entry for the end)."""
+    out, lines, line, i, n = [], [], 1, 0, len(text)
+    while i < n:
+        k = 2 if text.startswith("\\\n", i) else 3 if text.startswith("\\\r\n", i) else 0
+        if k:
+            i, line = i + k, line + 1
+            continue
+        out.append(text[i])
+        lines.append(line)
+        line += text[i] == "\n"
+        i += 1
+    lines.append(line)
+    return "".join(out), lines
+
+
 def tokens(text):
     """[(kind, text, line)] of C text with its comments removed. A preprocessor line (`#` first on its line, with its
     continuations and the comments inside it) is one `pp` token: its literals as written, every run of whitespace and comments
     between its parts one space, a backslash-newline splice removed (it adds no space). Lines are the source lines."""
     out = []
-    pos, line, bol = 0, 1, True
+    text, lmap = _splice(text)      # phase 2 first: a splice inside a name joins it (m7-checkhard1, ps1split2fix2 review 1)
+    pos, bol = 0, True
     pp = None           # (parts, line) of the directive being read
     while pos < len(text):
         m = LEX_RE.match(text, pos)
         kind, tok = m.lastgroup, m.group(0)
+        line = lmap[pos]
         pos = m.end()
         nl = tok.count("\n")
         if pp is not None:
@@ -448,7 +637,6 @@ def tokens(text):
             pp = (["#"], line)
         elif kind not in ("ws", "com", "cont"):
             out.append((kind, tok, line))
-        line += nl
         if kind == "ws":
             bol = bol or bool(nl)
         elif kind != "com":
@@ -1603,6 +1791,9 @@ def main(argv=None):
     else:
         inc = "include" if os.path.isdir("include") else None
     for msg in split_macro_problems(inc):
+        print(msg)
+        total += 1
+    for msg in scoped_split_problems(args.head if args.range else None, include_dir=inc):
         print(msg)
         total += 1
     for p in files:

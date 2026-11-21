@@ -13,8 +13,8 @@
  *     S+0x104 = min(b + k + 0x43, byte 0x42); b = (word(0x800A39A8) + 0x100) / 512: S+0x102 = max(b - k + 0x3D, byte 0x41), S+0x106 = min(b + k +
  *     0x43, byte 0x43) (each compare reads the stored halfword back);
  *   - the steps: q0 = (yaw - 0x100) & 0xFFF, q1 = (yaw + 0x100) & 0xFFF, P = rsin(q0) + 1, Q = rsin(q1) + 1, R = rcos(q0) + 1, S' = rcos(q1) + 1; when
- *     the yaw has bit 10 of (yaw - 0x200) clear: S+0x108 = R * 4096 / -P, S+0x10A = S' * 4096 / -Q and func_80021258(w0, w1, r0, r1); else S+0x108 =
- *     P * 4096 / -R, S+0x10A = Q * 4096 / -S' and func_80021548(w0, w1, r0, r1) (the quotient truncates towards zero, the store is a halfword);
+ *     the yaw has bit 10 of (yaw - 0x200) clear: S+0x108 = R * 4096 / -P, S+0x10A = S' * 4096 / -Q and Map_scan_columns(w0, w1, r0, r1); else S+0x108 =
+ *     P * 4096 / -R, S+0x10A = Q * 4096 / -S' and Map_scan_rows(w0, w1, r0, r1) (the quotient truncates towards zero, the store is a halfword);
  *   - then the window is RELOADED from the signed halfwords (w0 = S+0x100, w1 = S+0x104, r0 = S+0x102, r1 = S+0x106: so a callee that rewrites them
  *     changes the walk), and for y from r0 while y < r1, x from w0 while x < w1 (signed), vz = (y << 9) - 0x7F00, vx = (x << 9) - 0x7F00 as
  *     halfwords, pad 0x258 (vy is never written, not checked): the tile is the signed halfword at word(S+0x48) + 2 * ((x - byte(S+0x40)) + (y -
@@ -22,7 +22,7 @@
  *     Map_cell_cull(x, y, tile, &pos);
  *   - after both loops: func_8001782C(STAGE_CLEAR_LOW_FIRST, STAGE_CLEAR_LOW_FIRST + 0x100) (64 words: dst &= ~src), then func_800221E0().
  *
- * func_80021258, func_80021548, Map_cell_cull and func_800221E0 are **recording doubles** (wraps.h: ft_hook_*; test doubles of pc_functest only);
+ * Map_scan_columns, Map_scan_rows, Map_cell_cull and func_800221E0 are **recording doubles** (wraps.h: ft_hook_*; test doubles of pc_functest only);
  * func_8001782C runs for real. The window callee double records which callee ran, its four arguments and the six stored halfwords S+0x100..0x10A at
  * its call, checks it runs once, before any Map_cell_cull and the drain, and then (if the case says so) rewrites S+0x100..0x106, the same rewrite the
  * model applies at the same point. The Map_cell_cull double logs (x, y, tile, vx, vz, pad), checks the clear area is untouched and applies the case's
@@ -93,7 +93,7 @@ typedef struct {
 
 /* what the window callee saw */
 typedef struct {
-    int which; /* 1 = func_80021258, 2 = func_80021548 */
+    int which; /* 1 = Map_scan_columns, 2 = Map_scan_rows */
     s32 arg[4];
     s16 hw[6]; /* S+0x100, 0x102, 0x104, 0x106, 0x108, 0x10A */
     int culls_before, drains_before, clear_ok;
@@ -431,13 +431,13 @@ static void exec_fn(void) {
     memset(got, 0, sizeof(got));
     memset(&gcal, 0, sizeof(gcal));
     ft_hook_Map_cell_cull = hook_cull;
-    ft_hook_func_80021258 = hook_c1;
-    ft_hook_func_80021548 = hook_c2;
+    ft_hook_Map_scan_columns = hook_c1;
+    ft_hook_Map_scan_rows = hook_c2;
     ft_hook_func_800221E0 = hook_drain;
     func_80020BB4();
     ft_hook_Map_cell_cull = NULL;
-    ft_hook_func_80021258 = NULL;
-    ft_hook_func_80021548 = NULL;
+    ft_hook_Map_scan_columns = NULL;
+    ft_hook_Map_scan_rows = NULL;
     ft_hook_func_800221E0 = NULL;
 }
 

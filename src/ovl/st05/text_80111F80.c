@@ -1179,7 +1179,7 @@ extern u32 D_80138020;
 /* Initializes the actor and companion from its kind/mode bits and table rows.
  * Records both objects, copies the source position and starts animation zero.
  * Kind 2 may allocate an extra child; companion allocation failure releases it. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(ps1-split, edited body): the companion's f0C..f0F word copy through PS1_SET_BYTE_QUAD_WORD / PS1_GET_BYTE_QUAD_WORD (wide-store, R1) and its pos from f180[0] through PS1_COPY_BYTES8_VIEW (incompatible-view, R1); the +0xA, +0x8, +0x64 and sub +4/+8 stores through the pair/quad macros (no hand casts); functest st05_Stg_init_actor_companion */
 void Stg_init_actor_companion(StgRec *obj) {
     St05Rec308 *sub = (St05Rec308 *)((u8 *)obj + 0x308); /* PS1-layout */
 
@@ -1200,18 +1200,22 @@ void Stg_init_actor_companion(StgRec *obj) {
         obj->f09 = 0;
         sub->flags = 0;
     }
-    *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+    STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
     sub->comp = PS1_A(func_80031418());
     if (sub->comp != 0) {
         PS1_P(StgRec, sub->comp)->f00 = 1;
         PS1_P(StgRec, sub->comp)->f02 = 0x1A;
         PS1_P(StgRec, sub->comp)->f03 = obj->f03;
-        *(u32 *)((u8 *)PS1_P(StgRec, sub->comp) + 0x8) = 0; /* PS1-layout: a word over f08 and f09 and the halfword at +0xA */
-        *(u32 *)((u8 *)PS1_P(StgRec, sub->comp) + 0xC) = *(u32 *)((u8 *)obj + 0xC); /* PS1-layout: the bytes f0C..f0F */
+        {
+            StgRec *companion = PS1_P(StgRec, sub->comp);
+            STG_SET_BYTE_QUAD(companion->f08, companion->f09, companion->state, companion->f0B, 0, 0, 0, 0);
+        }
+        PS1_SET_BYTE_QUAD_WORD(PS1_P(StgRec, sub->comp)->f0C, PS1_P(StgRec, sub->comp)->f0D, PS1_P(StgRec, sub->comp)->f0E, PS1_P(StgRec, sub->comp)->f0F,
+                               PS1_GET_BYTE_QUAD_WORD(obj->f0C, obj->f0D, obj->f0E, obj->f0F)); /* the bytes f0C..f0F as one word */
         PS1_P(StgRec, sub->comp)->f1C = (u32)(s32)obj->f180[0].vx << 16;
         PS1_P(StgRec, sub->comp)->f20 = (u32)(s32)obj->f180[0].vy << 16;
         PS1_P(StgRec, sub->comp)->f24 = (u32)(s32)obj->f180[0].vz << 16;
-        *(P8 *)&PS1_P(StgRec, sub->comp)->pos = *(P8 *)&obj->f180[0]; /* PS1-layout: StgPos from an SVECTOR */
+        PS1_COPY_BYTES8_VIEW(PS1_P(StgRec, sub->comp)->pos, obj->f180[0]); /* StgPos from an SVECTOR */
         PS1_P(StgRec, sub->comp)->f0D = obj->f01;
     } else {
         func_80031824((u8 *)obj);
@@ -1219,7 +1223,7 @@ void Stg_init_actor_companion(StgRec *obj) {
     }
     obj->f54 = 0;
     obj->f58 = 0;
-    *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
+    STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
     obj->f00 |= 2;
     obj->f03 = obj->f03 & 0x1F;
     obj->f56 = ((u32)(s32)obj->f0C << 9) & 0xE00;
@@ -1243,11 +1247,11 @@ void Stg_init_actor_companion(StgRec *obj) {
         obj->f20 = (u32)ground << 16;
     }
     obj->f15E = 0x4210;
-    func_8002F9C4((u8 *)obj, (u8 *)obj + 3);
+    func_8002F9C4((u8 *)obj, &obj->f03);
     obj->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
-    *(u32 *)((u8 *)sub + 4) = 0;  /* PS1-layout */
-    *(u32 *)((u8 *)sub + 8) = 0;  /* PS1-layout: a word over f8 and fA */
+    STG_SET_HALF_PAIR(sub->f4, sub->f6, 0, 0);
+    STG_SET_HALF_PAIR(sub->f8, sub->fA, 0, 0);
     sub->f14 = 0;
     sub->f18 = 0;
     sub->flags |= 6;
@@ -1257,9 +1261,9 @@ void Stg_init_actor_companion(StgRec *obj) {
         sub->f3C = D_80131790[obj->f03] + D_801317BA[obj->f03] * 0x14;
         sub->f49 = 3;
         /* f38 read twice: caching it in a local gives 14 differing lines (1152 -> 1148 B) (formlint) */
-        sub->f40 = ((u16 *)PS1_P(u8, sub->f38))[2];
+        sub->f40 = PS1_P(u16, sub->f38)[2];
         sub->f42 = 0;
-        sub->f44 = ((u16 *)PS1_P(u8, sub->f38))[3];
+        sub->f44 = PS1_P(u16, sub->f38)[3];
         sub->f4A = D_801317B7[obj->f03];
         D_801380A0[obj->f03] = sub->comp;
         D_801380B8[obj->f03] = PS1_A(obj);
@@ -1284,6 +1288,3 @@ void Stg_init_actor_companion(StgRec *obj) {
     sub->f4B = 0;
     func_800322A8((u8 *)obj, 0, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80111F80", Stg_init_actor_companion);
-#endif

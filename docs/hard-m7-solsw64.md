@@ -79,7 +79,7 @@ revision. "Untried" means no fresh source form, not an unmeasured function.
 | st13 `func_80103B44` | 21 / 1305; 212/220 | Fresh complete-arm miss above; no widened reaction/bearing view. |
 | st05 `func_801188C0` | 24 / 1500; 788/784 | Untried: typed velocity, widened count and complete-count-arm forms already logged. Prior stagesingle1, solsw26/43. |
 | shl_0d `func_800D8D08` | 45 / 443; 768/776 | Fresh local-reuse miss above. |
-| main `func_80047EC8` | 79 / 3785; 924/928 | Untried: radial record, index widths, phase accumulation and arithmetic reassociations already logged. Prior mainretry5, maintwentieth1, solsw19/37/45. |
+| main `Effect_draw_radial_lines` | 79 / 3785; 924/928 | Untried: radial record, index widths, phase accumulation and arithmetic reassociations already logged. Prior mainretry5, maintwentieth1, solsw19/37/45. |
 | main `func_800477A0` | 88 / 3270; 1064/1064 | Fresh local-reuse miss above. |
 | st0a `func_80110D60` | 110 / 2340; 764/764 | Untried: defined vector/packet copies and call/register scheduling; no fresh covered form. Prior retry7b, solsw21/33/40. |
 | main `func_80047354` | 153 / 9548; 768/848 | Untried: mode snapshots, case stores, matrix representation and duplicated switch tails already logged. Prior mainretry5, maintwentieth1, solsw19/37/45. |

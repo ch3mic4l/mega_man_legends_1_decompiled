@@ -3,7 +3,7 @@
  * in the comments are the asm's), not from the C in src/main/game_800485E4.c. The registers keep the asm's names (t0..t9, s0..s3, a0..a3, v0, v1); the delay slots are
  * written where they matter (a slot that changes a register the target reads); every `div` is a guard: a zero divisor or INT_MIN / -1 is a trap (`break`), the sweeps skip
  * those cases; a `mult` is the low 32 bits. The five callees run for real (the production C: the model puts its image into the scratchpad and `ps1ram`, calls the callee,
- * reads the memory back; the callees have their own tests: func_8004F44C.c, func_8004F8BC.c, func_8004FBE8.c, func_8004FF14.c, func_800501E8.c). The memory the model
+ * reads the memory back; the callees have their own tests: func_8004F44C.c, Map_wall_resolve_yz.c, Map_wall_resolve_xy.c, func_8004FF14.c, func_800501E8.c). The memory the model
  * reads and writes is the test's image (BD_LEN bytes: the box area in `ps1ram`, the scratchpad window), through the accessors below. */
 #ifndef BDMODEL_H
 #define BDMODEL_H
@@ -95,8 +95,8 @@ static void bd_read(u8 *img) {
 }
 
 s32 func_8004F44C(s16 *arg0, s16 *arg1, s32 arg2);
-s32 func_8004F8BC(s16 *arg0, s16 *arg1, s32 arg2);
-s32 func_8004FBE8(s16 *arg0, s16 *arg1, s32 arg2);
+s32 Map_wall_resolve_yz(s16 *arg0, s16 *arg1, s32 arg2);
+s32 Map_wall_resolve_xy(s16 *arg0, s16 *arg1, s32 arg2);
 s32 func_8004FF14(s16 *arg0, s32 arg1);
 s32 func_800501E8(s16 *arg0, s32 arg1);
 
@@ -112,10 +112,10 @@ static s32 bd_callee(u8 *img, int fn, s32 a2) {
         r = func_8004F44C((s16 *)(g_scratch + 0xC0), (s16 *)(g_scratch + 0xC8), a2);
         break;
     case BF_F8BC:
-        r = func_8004F8BC((s16 *)(g_scratch + 0xC0), (s16 *)(g_scratch + 0xC8), a2);
+        r = Map_wall_resolve_yz((s16 *)(g_scratch + 0xC0), (s16 *)(g_scratch + 0xC8), a2);
         break;
     case BF_FBE8:
-        r = func_8004FBE8((s16 *)(g_scratch + 0xC0), (s16 *)(g_scratch + 0xC8), a2);
+        r = Map_wall_resolve_xy((s16 *)(g_scratch + 0xC0), (s16 *)(g_scratch + 0xC8), a2);
         break;
     case BF_FF14:
         r = func_8004FF14((s16 *)(g_scratch + 0xC0), a2);
@@ -166,8 +166,8 @@ static int bd_ff14_trap(const u8 *img, s32 mode) {
 #define BDD(k, what) (P_D0_##what + 2 * (k))
 #define BDQ(k, what) (P_D0_##what + 4 * (k))
 
-/* the four diagonal walls' decision (C170, C234, C2FC, C3D4: P1 = a * (x1 - x0), P2 = b * (z1 - z0), 32-bit products): returns the t9 the asm sets (4, 5: func_8004F8BC mode t9 - 4;
- * 6, 7: func_8004FBE8 mode t9 - 6) or 0 for .L8004E17C. The operands as the asm builds them: C170 a = S126 + |D8|, b = |DC| - S128; C234 a = |D8| - S124, b = |DC| - S128;
+/* the four diagonal walls' decision (C170, C234, C2FC, C3D4: P1 = a * (x1 - x0), P2 = b * (z1 - z0), 32-bit products): returns the t9 the asm sets (4, 5: Map_wall_resolve_yz mode t9 - 4;
+ * 6, 7: Map_wall_resolve_xy mode t9 - 6) or 0 for .L8004E17C. The operands as the asm builds them: C170 a = S126 + |D8|, b = |DC| - S128; C234 a = |D8| - S124, b = |DC| - S128;
  * C2FC a = S126 + |D8|, b = S12A + |DC|; C3D4 a = S126 + |D8|, b = |DC| - S128 */
 static s32 bd_dwsel(u8 *img, s32 type, s32 t5, s32 t6, s32 t4, s32 t8) {
     s32 d8 = LH(0xD8), dc = LH(0xDC), v0, v1, a1, a0, fam = (type >> 4), r;

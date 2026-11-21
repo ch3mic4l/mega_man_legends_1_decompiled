@@ -140,7 +140,7 @@ typedef s32 StgFnR(StgRec *);
 /* When Sce_flag_test(0x1FF) == 0: calls the handler D_8010AF2C[(s8)D_800C1B61] with D_800989F8. Then, tested again
  * afterwards, when Sce_flag_test(0x1FF) != 0: calls the handler at index (s8)D_800C1B61 of the table
  * D_8010AEEC[D_800C1B62[0]] with D_800989F8. */
-void func_801004F4(void) {
+void Stg_area_handler_run(void) {
     if (Sce_flag_test(0x1FFU) == 0) {
         PS1_FN(StgFnR, D_8010AF2C[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
     }
@@ -837,8 +837,8 @@ s32 func_80101AC4(StgRec *h) {
     return 0;
 }
 
-/* Calls func_8001DA8C(0x1FF) and returns 0. */
-s32 func_80101B24(StgRec *h) {
+/* An area handler (TitleCtl): sets scene flag 0x1FF (func_8001DA8C), which switches Stg_area_handler_run to its second table, and returns 0. */
+s32 Stg_flag_1FF_set(StgRec *h) {
     func_8001DA8C(0x1FF);
     return 0;
 }

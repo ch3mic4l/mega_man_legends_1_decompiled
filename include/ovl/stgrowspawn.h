@@ -5,7 +5,7 @@
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
 
-/* The records of the stage's spawn-row walker (st13 func_80108090, st0e func_8010C968, st14 func_80104058: three 700-byte functions with the same asm). The walker takes a list of rows
+/* The records of the stage's spawn-row walker (st13 Stg_row_spawn_walk, st0e Stg_row_spawn_walk, st14 Stg_row_spawn_walk: three 700-byte functions with the same asm). The walker takes a list of rows
  * of 0x14 bytes (the caller's table entry for the stage: PS1_P of its address) and makes one object for each row of the kinds 0x20, 0x60 and 0xE0 (PS1-layout: offsets in the comments). */
 
 /* A spawn row. The list ends with the row whose first byte is -1 (the first row is not tested). `kind` picks the pool the object comes from (0x20: func_80031418, 0x60: func_80031518,
@@ -50,98 +50,24 @@ typedef struct {
 } StgRowRec;
 PS1_LAYOUT(StgRowRec, 0x3E);
 
-#ifdef NON_MATCHING
-u8 *func_80031418(void);
-u8 *func_80031518(void);
-u8 *func_80031734(void);
-s32 Sce_flag_test(u32 flag);
-void func_8001DCD0(u32 flag);
+/* The three scene-flag words at +0x2C, +0x30 and +0x34 of the stage record (StgRec f2C, f30, f34; PS1-layout), as the walker reads them through one
+ * pointer (the asm keeps rec + 0x2C in s3). */
+typedef struct {
+    u32 f0; /* 0x00 (StgRec f2C) */
+    u32 f4; /* 0x04 (StgRec f30) */
+    u32 f8; /* 0x08 (StgRec f34) */
+} StgSpawnFlags2C;
+PS1_LAYOUT(StgSpawnFlags2C, 0xC);
 
-/* The walker (FUNCTIONAL in the three overlays, equivalence checked by the functest src/pc/functest/st13_func_80108090.c). `rec` is the stage record whose words +0x2C, +0x30 and +0x34 are the
+/* The walker (FUNCTIONAL in the three overlays, PS1 build INCLUDE_ASM; the functest src/pc/functest/st13_Stg_row_spawn_walk.c runs all three). `rec` is the stage record whose words +0x2C, +0x30 and +0x34 are the
  * three scene flag numbers of its stage (set by its caller, func_80107DDC and its copies), `table` the address of the row list. For each row, by its kind:
- *   - 0x20: a spawn from func_80031418. A row of sub-kind 0x35 is skipped, and so is every later 0x20 row up to the next row of another kind, when the scene flag f34 is set; before the
+ *   - 0x20: a spawn from func_80031418. A row of sub-kind 0x35 sets the latch when the scene flag f34 is set, and a 0x20 row with the latch set is skipped; before the
  *     object is made scene flag 0x60C is cleared if it is set;
- *   - 0x60: a spawn from func_80031518. A row of sub-kind 0x2A is skipped when its selector f08 is 2 and the flag f2C is set, or f08 is 1 and the flag f30 is set (the skip of the last
- *     0x20 row does not carry over: any other kind starts with it cleared);
+ *   - 0x60: a spawn from func_80031518. A row of sub-kind 0x2A is skipped when its selector f08 is 2 and the flag f2C is set, or f08 is 1 and the flag f30 is set;
  *   - 0xE0: a spawn from func_80031734, no flags.
+ * The skip is one latch: a 0x20 row inherits the latch of the row before it, whatever its kind; every other kind clears it on entry, and a 0x60 row that a flag blocks sets it again,
+ * so it then also skips the 0x20 rows that follow (up to the next row of another kind).
  * The new object (when the pool had one) gets the row's bytes 0, 2..5 and 8..0xB and its halfwords 0xC, 0xE, 0x10: the pool slots of the kinds 0x20 and 0x60 take them at +0x14, +0x16, +0x18
  * and as 16.16 words at +0x1C, +0x20, +0x24 and the byte 7 shifted left by 4 at +0x56; the records of 0xE0 at +0x38, +0x3A and +0x3C. */
-static inline void Stg_row_spawn_walk(StgRec *rec, u32 table) {
-    StgSpawnRow14 *row = PS1_P(StgSpawnRow14, table);
-    u32 skip = 0; /* kept from row to row only across 0x20 rows */
-
-    do {
-        StgRowObj *obj;
-
-        if (row->kind == 0x20) {
-            if (row->f02 == 0x35 && Sce_flag_test(rec->f34) != 0) {
-                skip = 1;
-            }
-            if (skip != 0) {
-                continue;
-            }
-            if (Sce_flag_test(0x60C) != 0) {
-                func_8001DCD0(0x60C);
-            }
-            obj = (StgRowObj *)func_80031418();
-        } else {
-            skip = 0;
-            if (row->kind == 0x60) {
-                if (row->f02 == 0x2A) {
-                    if (row->f08 == 2) {
-                        skip = Sce_flag_test(rec->f2C) != 0;
-                    } else if (row->f08 == 1) {
-                        if (Sce_flag_test(rec->f30) != 0) {
-                            skip = 1;
-                        }
-                    }
-                }
-                if (skip != 0) {
-                    continue;
-                }
-                obj = (StgRowObj *)func_80031518();
-            } else if (row->kind == 0xE0) {
-                StgRowRec *r = (StgRowRec *)func_80031734();
-
-                if (r != NULL) {
-                    r->f00 = row->f00;
-                    r->f02 = row->f02;
-                    r->f03 = row->f03;
-                    r->f04 = row->f04;
-                    r->f05 = row->f05;
-                    r->f0C = row->f08;
-                    r->f0D = row->f09;
-                    r->f0E = row->f0A;
-                    r->f0F = row->f0B;
-                    r->f38 = row->f0C;
-                    r->f3A = row->f0E;
-                    r->f3C = row->f10;
-                }
-                continue;
-            } else {
-                continue;
-            }
-        }
-        if (obj != NULL) {
-            obj->f00 = row->f00;
-            obj->f02 = row->f02;
-            obj->f03 = row->f03;
-            obj->f04 = row->f04;
-            obj->f05 = row->f05;
-            obj->f56 = row->f07 << 4;
-            obj->f0C = row->f08;
-            obj->f0D = row->f09;
-            obj->f0E = row->f0A;
-            obj->f0F = row->f0B;
-            obj->f14 = row->f0C;
-            obj->f16 = row->f0E;
-            obj->f1C = (s32)((u32)(s32)obj->f14 << 16);
-            obj->f18 = row->f10;
-            obj->f20 = (s32)((u32)(s32)obj->f16 << 16);
-            obj->f24 = (s32)((u32)(s32)obj->f18 << 16);
-        }
-    } while ((++row)->f00 != -1);
-}
-#endif /* NON_MATCHING */
 
 #endif /* OVL_STGROWSPAWN_H */

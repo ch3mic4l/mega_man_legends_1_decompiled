@@ -67,7 +67,7 @@ was under one active minute each, excluding shared setup/history and measurement
 | st1a func_80122DEC | 8 / 40; 436/436 | Miss/diagnostic controls above. |
 | st1a func_80122FA0 | 8 / 40; 436/436 | Untried: unchanged fade twin; stageasm42 r2, prior solsw28/49; no form to port. |
 | st1a func_80122268 | 13 / 205; 480/480 | Untried: single-sibling ruling explicitly refuses union coverage of sp+0x10..0x37; singlerule1, prior solsw28/49. |
-| main func_8003B5B4 | 13 / 710; 764/764 | Untried: scalar-byte extern contradicts canonical array storage; retry10a/mainrule1, prior solsw2/41. Compatible bounded-array trial already logged. |
+| main Stage_choice_setup | 13 / 710; 764/764 | Untried: scalar-byte extern contradicts canonical array storage; retry10a/mainrule1, prior solsw2/41. Compatible bounded-array trial already logged. |
 | st1e Stg_reset_linked_records | 23 / 512; 204/220 | Untried: write-only vector is D5, not cured by mask ruling; retry10b, prior solsw26/44. |
 | st06 func_8010A684 | 38 / 714; 540/552 | Untried: wait-table address across calls is explicitly refused; retry7c/stagerule1, prior solsw38. Loads-only rule does not apply. |
 | st00 func_8010C6B8 | 40 / 3943; 356/360 | Untried: earlier closest path also needs volatile cursor; typed cursor/width trials exhausted; stagefam6/swfix14/stagerule1, prior solsw36. |

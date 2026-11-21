@@ -44,7 +44,7 @@ STATIC_ASSERT(sizeof(StgSub) == 8, stgsub_size);
 
 /* The group at 0x328 of the record (PS1-layout, 0x60 bytes seen; st09, st1a and st1d): a halfword pair at the start (f02 holds a mask in its low nibble),
  * the halfwords the st1a/st1d handlers count and index with (f04, f06, f08, f0A, f22, f34..f3A, f44, f46), three words (f14, f18, f40), a heading word at
- * 0x3C, a signed word at 0x48 and a table index at 0x4C (st09 func_80103170 and its st1d twin walk a byte table with it). Reach it with a cast of
+ * 0x3C, a signed word at 0x48 and a table index at 0x4C (st09 Stg_branch_pick_weighted and its st1d twin walk a byte table with it). Reach it with a cast of
  * (u8 *)rec + 0x328 tagged PS1-layout; a word over two of the halfwords (+4, +8, +0x44) is still read as `*(u32 *)((u8 *)s + N)`. */
 typedef struct {
     u16 f00;

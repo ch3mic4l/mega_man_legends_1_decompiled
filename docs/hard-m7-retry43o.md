@@ -18,7 +18,7 @@ The 16 measured rows are below in original function-size order. The linked score
 | `st08:func_80109DF4` | 456 | [hard-m7-remb6:87](hard-m7-remb6.md#L87) | F1 around axis selection | 38 / 2075 | `nf2browc` / 240 / 75 | FUNCTIONAL. The linked seed and farm search both miss. |
 | `st05:func_8012A16C` | 572 | [hard-m7-remb7:100](hard-m7-remb7.md#L100) | F1 around the route-cell flag stores | 5 / 235 | `nf7w2nvv` / 240 / 195 | FUNCTIONAL. The linked seed and farm search both miss. |
 | `st06:func_8011A59C` | 572 | [hard-m7-remb7:108](hard-m7-remb7.md#L108) | F1 around the route-cell flag stores | 5 / 235 | `nfdeq5us` / 240 / 105 | FUNCTIONAL. The linked seed and farm search both miss. |
-| `st13:func_80108090` | 700 | [hard-m7-retry26c:11](hard-m7-retry26c.md#L11) | F1 around the row latch reset | 18 / 95 | `nfiy35hj` / 240 / 1035 | FUNCTIONAL. Farm search kept the starting score. |
+| `st13:Stg_row_spawn_walk` | 700 | [hard-m7-retry26c:11](hard-m7-retry26c.md#L11) | F1 around the row latch reset | 18 / 95 | `nfiy35hj` / 240 / 1035 | FUNCTIONAL. Farm search kept the starting score. |
 | `st03:func_80100BF8` | 724 | [hard-m7-remb7:122](hard-m7-remb7.md#L122) | F1 around the actor slot and state restore, existing F2 arms | 36 / 887 | `nfoqsqx7` / 240 / 435 | FUNCTIONAL. The linked seed and farm search both miss. |
 | `st04:func_80107264` | 744 | [hard-m7-remb7:131](hard-m7-remb7.md#L131) | F1 around the two saved-byte loads and intervening write | 77 / 3684 | `nfv9tz8v` / 240 / 2770 | FUNCTIONAL. The linked seed and farm search both miss. |
 | `st06:func_8011EEBC` | 760 | [hard-m7-remb4f:29](hard-m7-remb4f.md#L29) | F1 around the random Z offset | 4 / 310 | `ng0vlktt` / 240 / 135 | FUNCTIONAL. The linked seed and farm search both miss. |

@@ -1,13 +1,13 @@
 /* DATA-OK: test file, not game data (scratchpad offsets and synthetic values only). */
-/* Equivalence test of func_8004FBE8 (src/main/game_800485E4.c; FUNCTIONAL until m7-lane6big16, MATCHING since; asm src: asm/us/main/nonmatchings/game_800485E4/func_8004FBE8.s): the x-axis twin of
- * func_8004F8BC: moves the position arg0 (and, when no wall is touched, arg1) along x or y against the contact edges of the scratchpad. The harness is wmtest.h (literal
+/* Equivalence test of Map_wall_resolve_xy (src/main/game_800485E4.c; FUNCTIONAL until m7-lane6big16, MATCHING since; asm src: asm/us/main/nonmatchings/game_800485E4/Map_wall_resolve_xy.s): the x-axis twin of
+ * Map_wall_resolve_yz: moves the position arg0 (and, when no wall is touched, arg1) along x or y against the contact edges of the scratchpad. The harness is wmtest.h (literal
  * images, the model, the collateral-store control, sweeps, the model-only control); the callees run for real (func_80050A24, func_80050AFC, func_80050B74/BF4 are C): the
  * function does not reach the asm functions func_8004F44C or func_80050400, so no path is uncovered for that reason. Paths the random cases must reach (model path id):
  * 0 x wall without the y probe, 1 x wall with the y probe set but |e1| >= |e0|, 2 y wall, 3 no wall, y move, 4 no wall, x move. arg0 and arg1 are never the same record.
  * Hand mutations of the C this test fails are listed in the commit. */
 #include "wmtest.h"
 
-s32 func_8004FBE8(s16 *arg0, s16 *arg1, s32 arg2);
+s32 Map_wall_resolve_xy(s16 *arg0, s16 *arg1, s32 arg2);
 
 /* the asm, read register by register: e[0] (the edge S+0xF0 for arg2 != 0, else S+0xF8, minus S+0xC0), e[1], the probes, the wall move, else the nearer-edge picks */
 static s32 pick(const u8 *img, u32 lo, u32 hi, u32 c) {
@@ -66,10 +66,10 @@ static s32 model(u8 *img, s32 mode, int *trap, int *path) {
 }
 
 static s32 call(s16 *a0, s16 *a1, s32 m) {
-    return func_8004FBE8(a0, a1, m);
+    return Map_wall_resolve_xy(a0, a1, m);
 }
 
-static const WTest T = {"func_8004FBE8", call, model, 1, 0xFBE8u, 0x1Fu, 0};
+static const WTest T = {"Map_wall_resolve_xy", call, model, 1, 0xFBE8u, 0x1Fu, 0};
 
 /* Rows: IN(mode, a x y z, b x y z, D0 D2 D4, FF, F0 F2 F4 F8 FA FC, C0 C2 C4), the result, the changes (CA/CB arg0/arg1 halfword i, CS scratchpad halfword, CF the FF byte).
  * The sentinel fill (0xA0.. in the area, 0xB0.. in the window) is everywhere else. */
@@ -106,6 +106,6 @@ static const WFix fixtures[] = {
     {IN(0, 1, 2, 3, 0x11, 0x12, 0x13, 0, 0, 0, 0, 0x7FFF, 0x13, 0x40, 0x8004, 0x60, 0x70, 0x8001, 0x10, 0x10), 0, {CA(0, 4), CB(0, 0x14), CF(1)}},
 };
 
-void functest_func_8004FBE8(void) {
+void functest_Map_wall_resolve_xy(void) {
     wm_run(&T, fixtures, (int)(sizeof(fixtures) / sizeof(fixtures[0])), 2, 60000);
 }
