@@ -257,7 +257,7 @@ void St17_step_part_entry(StgRec *part, s32 *motion_words) {
     part->f24 = (u32)(s32)part->pos.z << 16;
 }
 
-/* The record handed to St17_step_part_swing as the second argument (PS1-layout: offsets in the comments; only the fields seen). */
+/* The record handed to func_80103E6C as the second argument (PS1-layout: offsets in the comments; only the fields seen). */
 typedef struct {
     u8 pad0[0x4];
     u16 f4;         /* 0x04, flag bits */
@@ -289,110 +289,123 @@ PS1_LAYOUT(StgSwingRec, 0x20);
  * below 0x300, else set when the mask 0x0001 of st f6 is set and pos.y is below -0x600. When
  * (u32)f80 is at most 0x8FFFF and the mask 0x0080 of st f4 is clear, it is set and
  * func_8001A050(0x150, &pos) is called; when (u32)f80 is above 0x240000 the mask 0x0080 is cleared. */
-/* Advance the part along the swing path using its depth, radius and angle.
- * Reset to an endpoint at the marked ticks and cue sound when in range. */
-void St17_step_part_swing(StgRec *part, s32 *motion_words) {
-    StgSwingRec *motion = (StgSwingRec *)motion_words;
-    s16 depth;
+/* Per-frame step of a part swinging on a circle, driven by the record sub_words (st). Case 0 of f0B
+ * zeroes st fE, f10, f1A, f16 and f18, sets st f1E to (f6 >> 2) & 7 when the mask 0x0001 of st f6
+ * is set, else to -((f6 >> 4) & 7), increments f0B and falls into case 1. Case 1, while st fE is
+ * below 0x140 (signed): st fE selects, on exact values, f16 = -1 and f18 = 0x14 (0), f18 = -0x14
+ * (0x60), f16 = 1 (0x80), the mask 0x0040 set in st f4 (0xA0), f16 = 0 (0x20 and 0xC0), f18 = 0
+ * (0x40 and 0xE0), f18 = 0x14 (0x100), f16 = -1 (0x120); then st f1C += st f1E and st fE++. Case 1
+ * once st fE is 0x140 or more: f16 = f18 = 0, mask 0x0040 set in st f4, state++ when (s8)f0E is
+ * below 3 and (s8)f0F is nonzero, f0B = 0. After the switch, for every f0B: f48 += st f16, pos.z +=
+ * f48, st f1A += st f18, pos.x = (f1A * rsin(f1C)) >> 12, pos.y = ((f1A * rcos(f1C)) >> 12) -
+ * 0x600, f44 = 1 when pos2.x is below pos.x else -1. When the mask 0x0040 of st f4 is set: pos.y =
+ * -0x600, pos.x = 0, pos.z = -0x800 when st fE is 0xA1 else 0x800, and the mask 0x0040 is cleared.
+ * Then f1C, f20 and f24 get pos shifted left 16; the mask 0x0008 of st f4 is cleared when pos.z is
+ * below 0x300, else set when the mask 0x0001 of st f6 is set and pos.y is below -0x600. When
+ * (u32)f80 is at most 0x8FFFF and the mask 0x0080 of st f4 is clear, it is set and
+ * func_8001A050(0x150, &pos) is called; when (u32)f80 is above 0x240000 the mask 0x0080 is cleared. */
+void func_80103E6C(StgRec *obj, s32 *sub_words) {
+    StgSwingRec *st = (StgSwingRec *)sub_words;
+    s16 z;
 
-    switch (part->f0B) {
+    switch (obj->f0B) {
     case 0:
-        motion->fE = 0;
-        motion->f10 = 0;
-        motion->f1A = 0;
-        motion->f16 = 0;
-        motion->f18 = 0;
-        if (motion->f6 & 1) {
-            motion->f1E = (motion->f6 >> 2) & 7;
+        st->fE = 0;
+        st->f10 = 0;
+        st->f1A = 0;
+        st->f16 = 0;
+        st->f18 = 0;
+        if (st->f6 & 1) {
+            st->f1E = (st->f6 >> 2) & 7;
         } else {
-            motion->f1E = -((motion->f6 >> 4) & 7);
+            st->f1E = -((st->f6 >> 4) & 7);
         }
-        part->f0B++;
+        obj->f0B++;
         /* fallthrough */
     case 1:
-        if (motion->fE < 0x140) {
-            switch (motion->fE) {
+        if (st->fE < 0x140) {
+            switch (st->fE) {
             case 0x0:
-                motion->f16 = -1;
-                motion->f18 = 0x14; /* same store as case 0x100, kept apart so the case bodies keep their layout */
+                st->f16 = -1;
+                st->f18 = 0x14; /* same store as case 0x100, kept apart so the case bodies keep their layout */
                 break;
             case 0x60:
-                motion->f18 = -0x14;
+                st->f18 = -0x14;
                 break;
             case 0x80:
-                motion->f16 = 1;
+                st->f16 = 1;
                 break;
             case 0xA0:
-                motion->f4 |= 0x40;
+                st->f4 |= 0x40;
                 break;
             case 0xC0:
             case 0x20:
-                motion->f16 = 0;
+                st->f16 = 0;
                 break;
             case 0xE0:
             case 0x40:
-                motion->f18 = 0;
+                st->f18 = 0;
                 break;
             case 0x100:
-                motion->f18 = 0x14;
+                st->f18 = 0x14;
                 break;
             case 0x120:
-                motion->f16 = -1;
+                st->f16 = -1;
                 break;
             }
-            motion->f1C += motion->f1E;
-            motion->fE++;
+            st->f1C += st->f1E;
+            st->fE++;
         } else {
-            motion->f16 = 0;
-            motion->f18 = 0;
-            motion->f4 |= 0x40;
-            if ((s8)part->f0E < 3 && (s8)part->f0F != 0) {
-                part->state++;
+            st->f16 = 0;
+            st->f18 = 0;
+            st->f4 |= 0x40;
+            if ((s8)obj->f0E < 3 && (s8)obj->f0F != 0) {
+                obj->state++;
             }
-            part->f0B = 0;
+            obj->f0B = 0;
         }
         break;
     }
-    part->f48 += motion->f16;
-    part->pos.z += part->f48;
-    motion->f1A += motion->f18;
-    part->pos.x = (motion->f1A * rsin(motion->f1C)) >> 0xC;
-    part->pos.y = ((motion->f1A * rcos(motion->f1C)) >> 0xC) - 0x600;
-    part->f44 = ((StgMove *)part)->pos2.x < part->pos.x ? 1 : -1;
-    if (motion->f4 & 0x40) {
-        if (motion->fE == 0xA1) {
-            part->pos.y = -0x600;
-            depth = -0x800;
+    obj->f48 += st->f16;
+    obj->pos.z += obj->f48;
+    st->f1A += st->f18;
+    obj->pos.x = (st->f1A * rsin(st->f1C)) >> 0xC;
+    obj->pos.y = ((st->f1A * rcos(st->f1C)) >> 0xC) - 0x600;
+    obj->f44 = ((StgMove *)obj)->pos2.x < obj->pos.x ? 1 : -1;
+    if (st->f4 & 0x40) {
+        if (st->fE == 0xA1) {
+            obj->pos.y = -0x600;
+            z = -0x800;
         } else {
-            part->pos.y = -0x600;
-            depth = 0x800;
+            obj->pos.y = -0x600;
+            z = 0x800;
         }
-        part->pos.x = 0;
-        part->pos.z = depth; /* z chosen in the arms and stored after x: the original's store order */
-        motion->f4 &= 0xFFBF;
+        obj->pos.x = 0;
+        obj->pos.z = z; /* z chosen in the arms and stored after x: the original's store order */
+        st->f4 &= 0xFFBF;
     }
-    part->f1C = (u32)(s32)part->pos.x << 0x10;
-    /* NEEDED (formlint plain variants): reread part->pos.y x2 cached in a new local of the field's
+    obj->f1C = (u32)(s32)obj->pos.x << 0x10;
+    /* NEEDED (formlint plain variants): reread obj->pos.y x2 cached in a new local of the field's
      * own type: 14 differing lines, size 944 -> 932 B.
      */
-    part->f20 = (u32)(s32)part->pos.y << 0x10;
-    /* NEEDED (formlint plain variants): reread part->pos.z x2 cached in a new local of the field's
+    obj->f20 = (u32)(s32)obj->pos.y << 0x10;
+    /* NEEDED (formlint plain variants): reread obj->pos.z x2 cached in a new local of the field's
      * own type: 7 differing lines.
      */
-    part->f24 = (u32)(s32)part->pos.z << 0x10;
-    if (part->pos.z < 0x300) {
-        motion->f4 &= 0xFFF7;
-    } else if ((motion->f6 & 1) && part->pos.y < -0x600) {
-        motion->f4 |= 8;
+    obj->f24 = (u32)(s32)obj->pos.z << 0x10;
+    if (obj->pos.z < 0x300) {
+        st->f4 &= 0xFFF7;
+    } else if ((st->f6 & 1) && obj->pos.y < -0x600) {
+        st->f4 |= 8;
     }
-    if ((u32)part->f80 <= 0x8FFFFU) {
-        if (!(motion->f4 & 0x80)) {
-            motion->f4 |= 0x80;
-            func_8001A050(0x150, &part->pos);
+    if ((u32)obj->f80 <= 0x8FFFFU) {
+        if (!(st->f4 & 0x80)) {
+            st->f4 |= 0x80;
+            func_8001A050(0x150, &obj->pos);
         }
     }
-    if ((u32)part->f80 > 0x240000U) {
-        motion->f4 &= 0xFF7F;
+    if ((u32)obj->f80 > 0x240000U) {
+        st->f4 &= 0xFF7F;
     }
 }
 
@@ -532,7 +545,7 @@ clear_vy: /* shared with the case 8 of the step-3 switch below */
     *(u32 *)((u8 *)part + 0x24) = (u32)part->pos.z << 0x10; /* PS1-layout */
 }
 
-/* The record handed to St17_step_part_crossing, func_80104BBC and func_80104D78 as the second argument (PS1-layout: offsets in the comments; only the fields seen). */
+/* The record handed to func_80104498, func_80104BBC and func_80104D78 as the second argument (PS1-layout: offsets in the comments; only the fields seen). */
 typedef struct {
     u8 pad0[0x4];
     u16 f4;         /* 0x04, flag bits */
@@ -568,118 +581,130 @@ void func_80104D78(StgRec *arg0, s32 *arg1);
  * switch, f44 += f12, f46 += f14, f48 += f16, pos += (f44, f46, f48); when the mask 0x0040 of st f4
  * is set, pos = (st f20, f22, f24) and the mask is cleared. Then f1C, f20 and f24 get pos shifted
  * left 16, and the f80 and mask 0x0080 test (func_8001A050(0x150, &pos), cleared again when
- * (u32)f80 is above 0x240000) runs as in St17_step_part_swing. */
-/* Select the part's movement pattern and move across to the opposite side.
- * Reset to the stored endpoint and cue sound when in range. */
-void St17_step_part_crossing(StgRec *part, s32 *motion_words) {
-    StgStepRec *motion = (StgStepRec *)motion_words;
+ * (u32)f80 is above 0x240000) runs as in func_80103E6C. */
+/* Per-frame step of a part moved by velocity steps, driven by the record sub_words (st). Case 0 of f0B
+ * zeroes st fE, f12, f14 and f16; when pos.x is below 0, st f20 = 0x300 and st f22 = pos.y - 0x200,
+ * else st f20 = -0x300 and st f22 = pos.y + 0x200; st f24 = pos.z, st f1A = st f6 & 1, f0B++, falls
+ * into case 1. Case 1 calls func_80104BBC(obj, st) when st f1A is 0, else func_80104D78(obj, st).
+ * Case 2, while st fE is below 0x50, selects on fE: (f12, f14) = (1, 0), f20 = 0x300, f22 = pos.y -
+ * 0x200 when pos.x is below 0, else (-1, 0), f20 = -0x300, f22 = pos.y + 0x200, then in both f24 =
+ * pos.z (0); the mask 0x0008 set in st f4 (8); f12 = 0 and f14 = -1 when pos.x is below 0 else 1
+ * (0x20); f12 = -1 when pos.x is 0 or more else 1, and f14 = 0 (0x30); f14 = -1 when pos.x is below
+ * 0 else 1 (0x40); the mask 0x0008 cleared in st f4 (0x48); then st fE++. Case 2 once st fE is 0x50
+ * or more: zeroes f12, f14, f16 and fE, sets the mask 0x0040 in st f4 and f0B = 0. After the
+ * switch, f44 += f12, f46 += f14, f48 += f16, pos += (f44, f46, f48); when the mask 0x0040 of st f4
+ * is set, pos = (st f20, f22, f24) and the mask is cleared. Then f1C, f20 and f24 get pos shifted
+ * left 16, and the f80 and mask 0x0080 test (func_8001A050(0x150, &pos), cleared again when
+ * (u32)f80 is above 0x240000) runs as in func_80103E6C. */
+void func_80104498(StgRec *obj, s32 *sub_words) {
+    StgStepRec *st = (StgStepRec *)sub_words;
 
-    switch (part->f0B) {
+    switch (obj->f0B) {
     case 0:
-        motion->fE = 0;
-        motion->f12 = 0;
-        motion->f14 = 0;
-        motion->f16 = 0;
-        if (part->pos.x < 0) {
-            motion->f20 = 0x300;
-            motion->f22 = part->pos.y - 0x200;
+        st->fE = 0;
+        st->f12 = 0;
+        st->f14 = 0;
+        st->f16 = 0;
+        if (obj->pos.x < 0) {
+            st->f20 = 0x300;
+            st->f22 = obj->pos.y - 0x200;
         } else {
-            motion->f20 = -0x300;
-            motion->f22 = part->pos.y + 0x200;
+            st->f20 = -0x300;
+            st->f22 = obj->pos.y + 0x200;
         }
-        motion->f24 = part->pos.z;
-        motion->f1A = motion->f6 & 1;
-        part->f0B++;
+        st->f24 = obj->pos.z;
+        st->f1A = st->f6 & 1;
+        obj->f0B++;
         /* fallthrough */
     case 1:
-        /* Using motion retains the move into a1. Using motion_words lets cc1 reuse the incoming a1. */
-        if (motion->f1A == 0) {
-            func_80104BBC(part, (s32 *)motion);
+        /* The record goes through st, not sub_words: with sub_words cc1 reuses the incoming a1 and drops the move into a1. */
+        if (st->f1A == 0) {
+            func_80104BBC(obj, (s32 *)st);
         } else {
-            func_80104D78(part, (s32 *)motion);
+            func_80104D78(obj, (s32 *)st);
         }
         break;
     case 2:
-        if (motion->fE < 0x50) {
-            switch (motion->fE) {
+        if (st->fE < 0x50) {
+            switch (st->fE) {
             case 0x0:
-                if (part->pos.x < 0) {
-                    motion->f12 = 1;
-                    motion->f14 = 0;
-                    motion->f20 = 0x300;
-                    motion->f22 = part->pos.y - 0x200;
+                if (obj->pos.x < 0) {
+                    st->f12 = 1;
+                    st->f14 = 0;
+                    st->f20 = 0x300;
+                    st->f22 = obj->pos.y - 0x200;
                 } else {
-                    motion->f12 = -1;
-                    motion->f14 = 0;
-                    motion->f20 = -0x300;
-                    motion->f22 = part->pos.y + 0x200;
+                    st->f12 = -1;
+                    st->f14 = 0;
+                    st->f20 = -0x300;
+                    st->f22 = obj->pos.y + 0x200;
                 }
-                motion->f24 = part->pos.z;
+                st->f24 = obj->pos.z;
                 break;
             case 0x8:
-                motion->f4 |= 8;
+                st->f4 |= 8;
                 break;
             case 0x20:
-                motion->f12 = 0;
-                if (part->pos.x < 0) {
-                    motion->f14 = -1;
+                st->f12 = 0;
+                if (obj->pos.x < 0) {
+                    st->f14 = -1;
                 } else {
-                    motion->f14 = 1;
+                    st->f14 = 1;
                 }
                 break;
             case 0x30:
-                if (part->pos.x >= 0) {
-                    motion->f12 = -1;
+                if (obj->pos.x >= 0) {
+                    st->f12 = -1;
                 } else {
-                    motion->f12 = 1;
+                    st->f12 = 1;
                 }
-                motion->f14 = 0;
+                st->f14 = 0;
                 break;
             case 0x40:
-                if (part->pos.x < 0) {
-                    motion->f14 = -1;
+                if (obj->pos.x < 0) {
+                    st->f14 = -1;
                 } else {
-                    motion->f14 = 1;
+                    st->f14 = 1;
                 }
                 break;
             case 0x48:
-                motion->f4 &= 0xFFF7;
+                st->f4 &= 0xFFF7;
                 break;
             }
-            motion->fE++;
+            st->fE++;
         } else {
-            motion->f12 = 0;
-            motion->f14 = 0;
-            motion->f16 = 0;
-            motion->fE = 0;
-            motion->f4 |= 0x40;
-            part->f0B = 0;
+            st->f12 = 0;
+            st->f14 = 0;
+            st->f16 = 0;
+            st->fE = 0;
+            st->f4 |= 0x40;
+            obj->f0B = 0;
         }
         break;
     }
-    part->f44 += motion->f12;
-    part->f46 += motion->f14;
-    part->f48 += motion->f16;
-    part->pos.x += part->f44;
-    part->pos.y += part->f46;
-    part->pos.z += part->f48;
-    if (motion->f4 & 0x40) {
-        part->pos.x = motion->f20;
-        part->pos.y = motion->f22;
-        part->pos.z = motion->f24;
-        motion->f4 &= 0xFFBF;
+    obj->f44 += st->f12;
+    obj->f46 += st->f14;
+    obj->f48 += st->f16;
+    obj->pos.x += obj->f44;
+    obj->pos.y += obj->f46;
+    obj->pos.z += obj->f48;
+    if (st->f4 & 0x40) {
+        obj->pos.x = st->f20;
+        obj->pos.y = st->f22;
+        obj->pos.z = st->f24;
+        st->f4 &= 0xFFBF;
     }
-    part->f1C = (u32)(s32)part->pos.x << 0x10;
-    part->f20 = (u32)(s32)part->pos.y << 0x10;
-    part->f24 = (u32)(s32)part->pos.z << 0x10;
-    if ((u32)part->f80 <= 0x8FFFFU) {
-        if (!(motion->f4 & 0x80)) {
-            motion->f4 |= 0x80;
-            func_8001A050(0x150, &part->pos);
+    obj->f1C = (u32)(s32)obj->pos.x << 0x10;
+    obj->f20 = (u32)(s32)obj->pos.y << 0x10;
+    obj->f24 = (u32)(s32)obj->pos.z << 0x10;
+    if ((u32)obj->f80 <= 0x8FFFFU) {
+        if (!(st->f4 & 0x80)) {
+            st->f4 |= 0x80;
+            func_8001A050(0x150, &obj->pos);
         }
     }
-    if ((u32)part->f80 > 0x240000U) {
-        motion->f4 &= 0xFF7F;
+    if ((u32)obj->f80 > 0x240000U) {
+        st->f4 &= 0xFF7F;
     }
 }
 
