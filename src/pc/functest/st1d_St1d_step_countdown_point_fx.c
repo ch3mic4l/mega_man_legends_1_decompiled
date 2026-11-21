@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8010B77C` of the st1d overlay (src/ovl/st1d/text_8010A570.c; the C symbol of the PC build is st1d__func_8010B77C): the countdown byte of a stage
+/* Equivalence test of the FUNCTIONAL `St1d_step_countdown_point_fx` of the st1d overlay (src/ovl/st1d/text_8010A570.c; the C symbol of the PC build is st1d__St1d_step_countdown_point_fx): the countdown byte of a stage
  * record, and on every fourth count a pick from the 8-entry table D_80114D70 (10-byte entries: a byte, a pad byte, eight bytes of position) and an effect record.
- * The asm (func_8010B77C.s of the matching build's split, 340 bytes), in order; a0 = the record `o`, o+N = the byte offset N:
+ * The asm (St1d_step_countdown_point_fx.s of the matching build's split, 340 bytes), in order; a0 = the record `o`, o+N = the byte offset N:
  *   - v = signed byte o[0x350]; when v == 0: o[0x08] = 2. Else, when (v & 3) == 0:
  *       e = D_80114D70 + (o[0x34E] & 7) * 10; s = e[0]; the eight bytes e+2..e+9 are copied to o+0x340..0x347 (two lwl/lwr pairs: unaligned);
  *       fx = func_80031618() (the pool allocator: a double here); when fx != NULL: fx[0] = 5, fx[2] = 0x80, fx[3] = 0x40, fx[0xD] = o[0x34E] & 3, and the halfwords
@@ -27,7 +27,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st1d__func_8010B77C(u8 *obj);
+void st1d__St1d_step_countdown_point_fx(u8 *obj);
 
 #define OBJ0 0x001F2000u /* the first record: a synthetic offset in ps1ram */
 #define OBJ_STRIDE 0x400u
@@ -155,18 +155,18 @@ static int run_case(const char *what, const In *in, unsigned seen[NFLAW + 2]) {
     obj_host = o;
     fx_off = in->fxnull ? 0 : FX0 + FX_STRIDE * in->fxslot;
     ft_hook_debris = alloc_hook;
-    st1d__func_8010B77C(o);
+    st1d__St1d_step_countdown_point_fx(o);
     ft_hook_debris = NULL;
 
     if (memcmp(&got, &want, sizeof got) != 0) {
-        fprintf(stderr, "st1d func_8010B77C (%s): the allocator call or the record at the call differs (calls %d want %d, state %u want %u, count %u want %u)\n", what, got.ncalls,
+        fprintf(stderr, "st1d St1d_step_countdown_point_fx (%s): the allocator call or the record at the call differs (calls %d want %d, state %u want %u, count %u want %u)\n", what, got.ncalls,
                 want.ncalls, got.b08, want.b08, got.b350, want.b350);
         ok = 0;
     }
     if (memcmp(ps1ram, img, PS1_RAM_SIZE) != 0) {
         for (k = 0; k < PS1_RAM_SIZE; k++)
             if (ps1ram[k] != img[k]) {
-                fprintf(stderr, "st1d func_8010B77C (%s): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, k, ps1ram[k], img[k]);
+                fprintf(stderr, "st1d St1d_step_countdown_point_fx (%s): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, k, ps1ram[k], img[k]);
                 break;
             }
         ok = 0;
@@ -214,7 +214,7 @@ static u32 rnd_next(u32 *s) {
     return *s >> 8;
 }
 
-void functest_st1d_func_8010B77C(void) {
+void functest_st1d_St1d_step_countdown_point_fx(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     unsigned i, f, seen[NFLAW + 2] = {0};
     u32 k, s = 0x8B77C01Fu;
@@ -267,7 +267,7 @@ void functest_st1d_func_8010B77C(void) {
             }
         }
         if (bad) {
-            fprintf(stderr, "st1d func_8010B77C (%s): by construction: state %02X want %02X, count %02X want %02X\n", name, rb(ps1ram, o + 0x08), l->want08, rb(ps1ram, o + 0x350),
+            fprintf(stderr, "st1d St1d_step_countdown_point_fx (%s): by construction: state %02X want %02X, count %02X want %02X\n", name, rb(ps1ram, o + 0x08), l->want08, rb(ps1ram, o + 0x350),
                     l->want350);
             FT_CHECK(0);
         }
@@ -296,7 +296,7 @@ void functest_st1d_func_8010B77C(void) {
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st1d func_8010B77C: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st1d St1d_step_countdown_point_fx: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);

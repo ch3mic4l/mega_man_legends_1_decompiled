@@ -8,7 +8,7 @@
 #include <string.h>
 #include <stdint.h>
 
-void st1d__func_80100920(StgRec *);
+void st1d__St1d_step_damage_dispatch(StgRec *);
 #define REC 0x1d0000u
 #define OBJ 0x1d1000u
 #define TABLE 0x1d2000u
@@ -96,7 +96,7 @@ static void run_model(int threshold) {
     EXP(6,FTG_2488,REC,0,0,0,0,0,0,0);
     for(j=0;j<4;j++) put32(r+0x3f8 /* PS1-layout */+j*8,0); /* PS1-layout */
 }
-void functest_st1d_func_80100920(void) {
+void functest_st1d_St1d_step_damage_dispatch(void) {
     u8 saved[SZ], saved_obj[0x60], saved_root[4], saved_tab[12], saved_table[4], saved_desc[10];
     u8 *r=ps1ram+REC; int damage,flags,timer,state,trans,threshold,acc,i;
     memcpy(saved,r,SZ); memcpy(saved_obj,ps1ram+OBJ,0x60); memcpy(saved_root,ps1ram+ROOT,4); memcpy(saved_tab,ps1ram+DISPATCH,12); memcpy(saved_table,ps1ram+TABLE,4); memcpy(saved_desc,ps1ram+DESC,10);
@@ -107,7 +107,7 @@ void functest_st1d_func_80100920(void) {
         memset(r,0,SZ); memset(ps1ram+OBJ,0x65,0x60); r[1] /* PS1-layout */=7; r[0xc] /* PS1-layout */=(u8)((flags&1?2:0)|(flags&2?0x40:0)); r[0xf] /* PS1-layout */=timer?0xff:0; r[0x43b] /* PS1-layout */=state; r[0x439] /* PS1-layout */=0x12; r[0xa6] /* PS1-layout */=2; r[0x73] /* PS1-layout */=0x81; /* PS1-layout */
         put16(r+0x6e /* PS1-layout */,10); put16(r+0x434 /* PS1-layout */,(u16)(acc==0?8:acc==1?9:10)); put16(r+0x56 /* PS1-layout */,0x987); put16(r+0x180 /* PS1-layout */,0xfffd); put16(r+0x182 /* PS1-layout */,20); put16(r+0x184 /* PS1-layout */,0x7fff); put16(r+0x1e0 /* PS1-layout */,0x8000); put16(r+0x1e2 /* PS1-layout */,0x7fff); put16(r+0x1e4 /* PS1-layout */,31); /* PS1-layout */
         put32(r+0x3f8 /* PS1-layout */,0x101); put32(r+0x400 /* PS1-layout */,damages[damage]); put32(r+0x408 /* PS1-layout */,0x1000000); put32(r+0x410 /* PS1-layout */,0x8001); threshold=10; ps1ram[DESC+9]=threshold; handler_state=trans?2:-1; /* PS1-layout */
-        memcpy(model,r,SZ); memcpy(model_obj,ps1ram+OBJ,0x60); na=ne=0; run_model(threshold); st1d__func_80100920((StgRec *)r);
+        memcpy(model,r,SZ); memcpy(model_obj,ps1ram+OBJ,0x60); na=ne=0; run_model(threshold); st1d__St1d_step_damage_dispatch((StgRec *)r);
         FT_CHECK(na==ne); for(i=0;i<na && i<ne;i++) FT_CHECK(memcmp(&actual[i],&expected[i],sizeof(Event))==0);
         FT_CHECK(memcmp(r,model,SZ)==0); FT_CHECK(memcmp(ps1ram+OBJ,model_obj,0x60)==0);
     }

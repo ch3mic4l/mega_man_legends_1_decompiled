@@ -318,7 +318,7 @@ FUNCTEST_GEN_WRAPS = ["func_80033500", "func_800177CC", "func_8005D7C0", "Stage_
                       "Cd_enqueue_2", "func_8001B314", "func_80053A08", "Moji_work_stop_all", "func_8001DA8C", "func_8001DCD0", "func_8001F158",
                       "psyq_rand", "func_800322A8", "func_80032304", "func_80032488", "func_80032538", "func_8003346C", "func_8004B414", "func_80048E6C",
                       "func_800341BC", "func_8003430C", "func_80036478", "func_8002F9C4",
-                      # st1d func_8010D27C's test (src/pc/functest/st1d_func_8010D27C.c): the colour-table reset
+                      # st1d Stg_actor_variant_init_alt's test (src/pc/functest/st1d_Stg_actor_variant_init_alt.c): the colour-table reset
                       "func_8003354C",
                       # st00 func_8010C35C's test (src/pc/functest/st00_func_8010C35C.c): the height probe
                       "func_80049448",
@@ -380,7 +380,7 @@ FUNCTEST_GEN_WRAPS = ["func_80033500", "func_800177CC", "func_8005D7C0", "Stage_
                       "func_8001E550",
                       # func_8003AD14's test (src/pc/functest/func_8003AD14.c): the stage 5 and 6 timers' set-up it calls first (game_8003B5B4.c, cross-object)
                       "Stage_choice_setup",
-                      # st1d func_80102B54's test (src/pc/functest/st1d_func_80102B54.c): the effect-set starter its state 1 calls (asm in game_800485E4.c)
+                      # st1d St1d_step_burst_then_fade's test (src/pc/functest/st1d_St1d_step_burst_then_fade.c): the effect-set starter its state 1 calls (asm in game_800485E4.c)
                       "func_8005D6E8",
                       # func_80062118.c: sprite-table value (actorhelpers.h, cross-object);
                       # its digit drawer func_8006227C is now a FUNCTEST_DOUBLES entry on master.

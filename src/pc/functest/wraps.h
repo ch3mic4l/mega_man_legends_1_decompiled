@@ -299,7 +299,7 @@ enum {
     FTG_5C868, FTG_5C720, FTG_5C9BC, FTG_5CCF4, FTG_5C978, FTG_5CEFC, FTG_5D0FC,
     /* func_8003AD14.c (the stage's choice walk): the stage 5 and 6 timers' set-up it calls first (main, C in game_8003B5B4.c, --wrap) */
     FTG_B5B4,
-    /* st1d_func_80102B54.c (an effect-timer step): the effect-set starter its state 1 calls (main, asm in game_800485E4.c, --wrap) */
+    /* st1d_St1d_step_burst_then_fade.c (an effect-timer step): the effect-set starter its state 1 calls (main, asm in game_800485E4.c, --wrap) */
     FTG_5D6E8,
     /* Camera_scene_step.c (the scene camera's step): the two steps it hands over to, func_8001E550 (main, C in game_8001DDE4.c) and func_800392CC (C in its own unit: FTG_D, a FUNCTEST_DOUBLES double) */
     FTG_1E550, FTG_392CC,
@@ -347,7 +347,7 @@ enum {
     FTG_ST0C_9B1C, FTG_ST0C_A048, FTG_FAMPORT2_DAMAGE,
     FTG_ST1B_A528, FTG_ST1B_AA54,
     FTG_ST05_3A20, FTG_ST05_3F4C,
-    /* st1d_func_8010D27C.c (a stage record's set-up): main's colour-table reset func_8003354C (--wrap) and the overlay's per-frame step func_8010D424 (C, FTG_D) */
+    /* st1d_Stg_actor_variant_init_alt.c (a stage record's set-up): main's colour-table reset func_8003354C (--wrap) and the overlay's per-frame step func_8010D424 (C, FTG_D) */
     FTG_3354C, FTG_ST1D_D424,
     FTG_ST08_B248, FTG_ST08_B774,
     FTG_ST19_4FC4, FTG_ST19_1C08, FTG_ST19_1B1C, FTG_ST19_1C6C,

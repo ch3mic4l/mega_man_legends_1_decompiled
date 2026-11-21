@@ -735,7 +735,7 @@ FTG_D(FTG_ST0E_5148, st0e__func_80105148, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST0E_51B0, st0e__func_801051B0, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST05_6B70, st05__func_80116B70, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST05_D6F8, st05__func_8011D6F8, (StgRec * a), (a), a, 0, 0)
-/* st1d_func_8010D27C.c: the colour-table reset of main and the overlay's step func_8010D424 (C, in the function's own unit) */
+/* st1d_Stg_actor_variant_init_alt.c: the colour-table reset of main and the overlay's step func_8010D424 (C, in the function's own unit) */
 FTG_V(FTG_3354C, func_8003354C, (u8 * a), (a), a, 0, 0)
 FTG_D(FTG_ST1D_D424, st1d__func_8010D424, (u8 * a), (a), a, 0, 0)
 FTG_D(FTG_ST09_E33C, st09__func_8010E33C, (StgRec * a), (a), a, 0, 0)
@@ -963,7 +963,7 @@ FTG_V(FTG_63F28, func_80063F28, (s32 idx), (idx), idx, 0, 0)
 FTG_V(FTG_ENQ7, Cd_enqueue_7_file, (s32 a), (a), a, 0, 0)
 FTG_V(FTG_SCRFX, Screen_fx_start, (s32 slot, s32 preset_mode), (slot, preset_mode), slot, preset_mode, 0)
 FTG_V(FTG_61320, Buster_levels_rebuild, (void), (), 0, 0, 0) /* func_800598C8.c: the routine after the list swap */
-FTG_V(FTG_5D6E8, func_8005D6E8, (u8 * h), (h), h, 0, 0) /* st1d_func_80102B54.c: the effect-set starter of state 1 */
+FTG_V(FTG_5D6E8, func_8005D6E8, (u8 * h), (h), h, 0, 0) /* st1d_St1d_step_burst_then_fade.c: the effect-set starter of state 1 */
 /* func_80062118's callees (its test, src/pc/functest/func_80062118.c): the digit drawer (asm, u32 result; value and flags share the third argument) and the sprite-table value */
 u32 __real_func_8006227C(u32 prim, u32 xy, s32 value, s32 flags);
 u32 func_8006227C(u32 prim, u32 xy, s32 value, s32 flags) {
@@ -2901,7 +2901,7 @@ FTG_D(FTG_ST0D_390C, st0d__Stg_step_scene_animation, (StgRec *a, s32 b, StgInitA
 FTG_D(FTG_ST0D_3CB8, st0d__func_80103CB8, (StgRec *a, StgInitA *b), (a, b), a, b, 0)
 FTG_D(FTG_ST0D_3C90, st0d__func_80103C90, (void *a, StgInitA *b, s32 c), (a, b, c), a, b, c)
 
-/* st1d_func_80100720.c: the cross-unit HUD call. */
+/* st1d_St1d_init_actor_and_child.c: the cross-unit HUD call. */
 FtHudTake *ft_hook_Hud_row_take;
 void __real_Hud_row_take(u8 *, s32, s32, s32, s32);
 void __wrap_Hud_row_take(u8 *r, s32 a, s32 b, s32 c, s32 d) { if (ft_hook_Hud_row_take) ft_hook_Hud_row_take(r, a, b, c, d); else __real_Hud_row_take(r, a, b, c, d); }

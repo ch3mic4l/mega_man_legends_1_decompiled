@@ -8,7 +8,7 @@
 #include "ps1ptr.h"
 #include <stdint.h>
 #include <string.h>
-void st1d__func_80100720(StgRec *);
+void st1d__St1d_init_actor_and_child(StgRec *);
 extern u32 D_80098844, D_8009884C;
 #define BASE 0x140000u
 #define SIZE 0xA20u
@@ -59,7 +59,7 @@ static void hud(u8 *r,s32 a,s32 b,s32 c,s32 d) {
     poke(0x3F8,0xD1); poke(0x400,0xD2); poke(0x408,0xD3); poke(0x410,0xD4);
     p32(0x3F8,0); p32(0x400,0); p32(0x408,0); p32(0x410,0); pending=4;
 }
-void functest_st1d_func_80100720(void) {
+void functest_st1d_St1d_init_actor_and_child(void) {
     static const u8 values[]={0,1,127,128,255};
     u8 saved[SIZE],tables[0x4000]; u32 globals[]={D_80098844,D_8009884C},address;
     unsigned i,j,k;
@@ -78,7 +78,7 @@ void functest_st1d_func_80100720(void) {
         ps1ram[DESC+values[i]*16+8]=values[j]; ps1ram[DESC+(values[i]^0xFF)*16+8]=values[j];
         ps1ram[DESC+0x2000+0x48*16+8]=values[(j+2)%5];
         memcpy(ps1ram+BASE,expected,SIZE); p16(0x54,0); p16(0x58,0); e()[0]|=2;
-        pending=0; st1d__func_80100720((StgRec *)R); FT_CHECK(pending==4); image();
+        pending=0; st1d__St1d_init_actor_and_child((StgRec *)R); FT_CHECK(pending==4); image();
     }
     ft_gen_hook=NULL; ft_hook_st08_hit=NULL; ft_hook_Hud_row_take=NULL;
     D_80098844=globals[0]; D_8009884C=globals[1];

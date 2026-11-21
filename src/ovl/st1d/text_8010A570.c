@@ -584,7 +584,7 @@ extern StgOfsEnt D_80114D70[8];
  * at a table-selected actor point plus its stored offset. Zero countdown
  * selects f08 = 2; the actor identity is unknown. */
 #ifdef NON_MATCHING
-void func_8010B77C(StgRec *rec) {
+void St1d_step_countdown_point_fx(StgRec *rec) {
     u8 *record_bytes = (u8 *)rec;
     StgOfsEnt *entry;
     u8 *fx;
@@ -611,7 +611,7 @@ void func_8010B77C(StgRec *rec) {
     record_bytes[0x350] = record_bytes[0x350] /* PS1-layout */ - 1; /* PS1-layout */
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010B77C);
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", St1d_step_countdown_point_fx);
 #endif
 
 /* PS1-layout: the 8 bytes at +0x14 go to +0x2C and the 8 at +0x54 to +0x5C (unaligned), the words at +0x1C..+0x28 to +0x34..+0x40,
@@ -1479,8 +1479,8 @@ void func_8010D0A4(ObjHdr *h) {
  * D_80114E38, hit bytes and hit points from the D_80098844 descriptor, byte 8 << 4); f03 0 gives mode 1, speed 0x80, animation 1,
  * else mode 3, speed 0x2D0, animation 0. Clears the damage word +0x350 and runs the mode 1 step func_8010D424 once. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Equivalence: functest st1d_func_8010D27C (an asm model, recorded callee calls). */
-void func_8010D27C(u8 *actor_bytes) {
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Equivalence: functest st1d_Stg_actor_variant_init_alt (an asm model, recorded callee calls). */
+void Stg_actor_variant_init_alt(u8 *actor_bytes) {
     StgRec *rec = (StgRec *)actor_bytes;
     u8 *tail;
     s32 type_life;
@@ -1536,7 +1536,7 @@ void func_8010D27C(u8 *actor_bytes) {
     func_8010D424((u8 *)rec);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010D27C);
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", Stg_actor_variant_init_alt);
 #endif
 
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);

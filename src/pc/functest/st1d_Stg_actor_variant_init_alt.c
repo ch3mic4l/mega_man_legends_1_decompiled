@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and constants read off the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8010D27C` of the st1d overlay (src/ovl/st1d/text_8010A570.c; the C symbol of the PC build is st1d__func_8010D27C): the set-up of a stage 29
- * record. The asm (func_8010D27C.s of the matching build's split), in order, R the record (a0), T the word D_80098844 (the table of entry addresses), E(k) = the word T[k]:
+/* Equivalence test of the FUNCTIONAL `Stg_actor_variant_init_alt` of the st1d overlay (src/ovl/st1d/text_8010A570.c; the C symbol of the PC build is st1d__Stg_actor_variant_init_alt): the set-up of a stage 29
+ * record. The asm (Stg_actor_variant_init_alt.s of the matching build's split), in order, R the record (a0), T the word D_80098844 (the table of entry addresses), E(k) = the word T[k]:
  *   1. func_8003354C(R);
  *   2. R[0x54], R[0x58] halfwords = 0; R[2] = 0x37; R[0] |= 2; func_8002F9C4(R, 0);
  *   3. R[2] = 0x67; the word R[0x15C] = 0x180; the word R[0x78] = the address of D_80114E38; the word R[0x158] = 0x01800180; the words R[0x64], R[0x70], R[0x74] = 0; R[0x386] = 0;
@@ -24,7 +24,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st1d__func_8010D27C(u8 *h);
+void st1d__Stg_actor_variant_init_alt(u8 *h);
 
 #define REC 0x0016D000u   /* the record (0x400 bytes) */
 #define RSPAN 0x400u
@@ -133,7 +133,7 @@ static void model(u8 *m) {
     shot(m, 4, host, 0, 0);
 }
 
-void functest_st1d_func_8010D27C(void) {
+void functest_st1d_Stg_actor_variant_init_alt(void) {
     static const int kinds[5] = {FTG_3354C, FTG_F9C4, FTG_6478, FTG_22A8, FTG_ST1D_D424};
     static const u8 f03s[] = {0, 1, 2, 3, 0x40, 0x80, 0xFF};
     u32 seed = 0x8D27C001u;
@@ -162,7 +162,7 @@ void functest_st1d_func_8010D27C(void) {
         memcpy(want, pre, PS1_RAM_SIZE);
         model(want);
         ngot = 0;
-        st1d__func_8010D27C(ps1ram + REC);
+        st1d__Stg_actor_variant_init_alt(ps1ram + REC);
         FT_CHECK(ngot == 5);
         for (k = 0; k < 5 && k < ngot; k++) {
             FT_CHECK(kind_got[k] == kinds[k]);

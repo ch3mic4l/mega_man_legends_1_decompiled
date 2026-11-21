@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80102B54` of the st1d overlay (src/ovl/st1d/text.c; the C symbol of the PC build is st1d__func_80102B54): a five-state handler of a stage
- * record `h` (a table-called state function). g = h + 0x3E0 is a sub-record; the asm (func_80102B54.s of the matching build's split, 520 bytes), in order:
+/* Equivalence test of the FUNCTIONAL `St1d_step_burst_then_fade` of the st1d overlay (src/ovl/st1d/text.c; the C symbol of the PC build is st1d__St1d_step_burst_then_fade): a five-state handler of a stage
+ * record `h` (a table-called state function). g = h + 0x3E0 is a sub-record; the asm (St1d_step_burst_then_fade.s of the matching build's split, 520 bytes), in order:
  *   - the switch is on the unsigned byte h[0x0A]; a state above 4 does nothing at all (no tail either);
  *   - state 0: v = signed halfword g[0x4C] (= h[0x42C]); when v == 0: h[0x0A] += 1. Else, when (v & 3) == 0:
  *       e = D_80114B50 + (g[0x52] & 7) * 10; s = e[0]; the eight bytes e+2..e+9 are copied to g+0x38..0x3F (= h+0x418..0x41F: two lwl/lwr pairs, unaligned);
@@ -33,7 +33,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st1d__func_80102B54(u8 *h);
+void st1d__St1d_step_burst_then_fade(u8 *h);
 
 #define OBJ0 0x001F2000u /* the first record: a synthetic offset in ps1ram */
 #define OBJ_STRIDE 0x500u
@@ -233,7 +233,7 @@ static int run_case(const char *what, const In *in, unsigned seen[NFLAW + 2]) {
     fx_off = in->fxnull ? 0 : FX0 + FX_STRIDE * in->fxslot;
     ft_hook_debris = alloc_hook;
     ft_gen_hook = gen_hook;
-    st1d__func_80102B54(o);
+    st1d__St1d_step_burst_then_fade(o);
     ft_hook_debris = NULL;
     ft_gen_hook = NULL;
 
@@ -242,7 +242,7 @@ static int run_case(const char *what, const In *in, unsigned seen[NFLAW + 2]) {
         if (want.ev[i].kind == K_5D6E8)
             want.ev[i].arg = oo;
     if (memcmp(&got, &want, sizeof got) != 0) {
-        fprintf(stderr, "st1d func_80102B54 (%s): the call log differs (calls %d want %d)\n", what, got.n, want.n);
+        fprintf(stderr, "st1d St1d_step_burst_then_fade (%s): the call log differs (calls %d want %d)\n", what, got.n, want.n);
         for (i = 0; i < (u32)got.n && i < (u32)want.n; i++)
             fprintf(stderr, "  call %u: kind %u/%u arg %X/%X state %u/%u count %04X/%04X\n", i, got.ev[i].kind, want.ev[i].kind, got.ev[i].arg, want.ev[i].arg, got.ev[i].b0A,
                     want.ev[i].b0A, got.ev[i].g4C, want.ev[i].g4C);
@@ -251,7 +251,7 @@ static int run_case(const char *what, const In *in, unsigned seen[NFLAW + 2]) {
     if (memcmp(ps1ram, img, PS1_RAM_SIZE) != 0) {
         for (k = 0; k < PS1_RAM_SIZE; k++)
             if (ps1ram[k] != img[k]) {
-                fprintf(stderr, "st1d func_80102B54 (%s): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, k, ps1ram[k], img[k]);
+                fprintf(stderr, "st1d St1d_step_burst_then_fade (%s): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, k, ps1ram[k], img[k]);
                 break;
             }
         ok = 0;
@@ -320,7 +320,7 @@ static u32 rnd_next(u32 *s) {
     return *s >> 8;
 }
 
-void functest_st1d_func_80102B54(void) {
+void functest_st1d_St1d_step_burst_then_fade(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     unsigned i, f, seen[NFLAW + 2] = {0};
     u32 k, s = 0x2B54C01Fu;
@@ -392,7 +392,7 @@ void functest_st1d_func_80102B54(void) {
             }
         }
         if (bad) {
-            fprintf(stderr, "st1d func_80102B54 (%s): by construction: state %02X want %02X, f00 %02X want %02X, f08 %02X want %02X, count %04X want %04X, calls %d want %d\n", name,
+            fprintf(stderr, "st1d St1d_step_burst_then_fade (%s): by construction: state %02X want %02X, f00 %02X want %02X, f08 %02X want %02X, count %04X want %04X, calls %d want %d\n", name,
                     rb(ps1ram, o + 0x0A), l->want0A, rb(ps1ram, o), l->want00, rb(ps1ram, o + 0x08), l->want08, rh(ps1ram, o + 0x42C), l->want4C, got.n, nev);
             FT_CHECK(0);
         }
@@ -424,7 +424,7 @@ void functest_st1d_func_80102B54(void) {
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st1d func_80102B54: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st1d St1d_step_burst_then_fade: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
