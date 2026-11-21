@@ -394,40 +394,42 @@ u8 *func_80031618(void);
 s32 func_8004B414(u8 *rec);
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 
-/* State 0: state = 1, fAC = 3, f44 = 0x100, the halfwords at +0x34C = 0xC and +0x350 = 0, sub flags = (flags & 0xFF3D) | 0x200, f56 &= 0xFFF. State 1: count = (u16)f4 - 1 (the counter is read unsigned) is stored back to f4, f46 = (s16)((5 - count) << 6), func_8002FEA4 with f44 and that value; on a non-zero func_8004B414 result func_80031618 is asked for an effect record (when it gets one: kind 5, f2 = 0x80, f3 = 2, f38 copied from +0x180) and sub flags |= 9 whether or not it got one. */
-void func_80106424(StgRec *r) {
+/* Lunges forward while changing the vertical speed from the
+ * state timer. On contact, requests the impact effect at the joint
+ * position and sets the completion flags. */
+void St09_step_actor_impact_lunge(StgRec *actor) {
     StgSub *sub;
     s32 step;
     s32 count;
     u8 *fx;
 
     /* PS1-layout: +0x348 */
-    sub = (StgSub *)((u8 *)r + 0x348);
-    switch (r->state) {
+    sub = (StgSub *)((u8 *)actor + 0x348);
+    switch (actor->state) {
     case 0:
-        r->state = 1;
-        r->fAC = 3;
-        *(s16 *)((u8 *)r + 0x44) = 0x100; /* PS1-layout */
-        *(s16 *)((u8 *)r + 0x34C) = 0xC; /* PS1-layout */
-        *(s16 *)((u8 *)r + 0x350) = 0; /* PS1-layout */
+        actor->state = 1;
+        actor->fAC = 3;
+        *(s16 *)((u8 *)actor + 0x44) = 0x100; /* PS1-layout */
+        *(s16 *)((u8 *)actor + 0x34C) = 0xC; /* PS1-layout */
+        *(s16 *)((u8 *)actor + 0x350) = 0; /* PS1-layout */
         sub->flags = (sub->flags & 0xFF3D) | 0x200;
-        r->f56 = (u16)r->f56 & 0xFFF;
+        actor->f56 = (u16)actor->f56 & 0xFFF;
         /* fallthrough */
     case 1:
         count = (u16)sub->f4 - 1; /* (u16) kept: without it 1 differing line */
         step = 5 - count;
         sub->f4 = count;
-        *(s16 *)((u8 *)r + 0x46) = (u32)step << 6; /* PS1-layout */
+        *(s16 *)((u8 *)actor + 0x46) = (u32)step << 6; /* PS1-layout */
         /* PS1-layout: +0x44 */
-        func_8002FEA4((u8 *)r, *(s16 *)((u8 *)r + 0x44), (s16)((u32)step << 6), 0); /* PS1-layout */
-        if (func_8004B414((u8 *)r) != 0) {
+        func_8002FEA4((u8 *)actor, *(s16 *)((u8 *)actor + 0x44), (s16)((u32)step << 6), 0); /* PS1-layout */
+        if (func_8004B414((u8 *)actor) != 0) {
             fx = func_80031618();
             if (fx != NULL) {
                 fx[0] = 5; /* PS1-layout */
                 fx[2] = 0x80; /* PS1-layout */
                 fx[3] = 2; /* PS1-layout */
                 /* PS1-layout: +0x180 */
-                *(Bytes8 *)(fx + 0x38) = *(Bytes8 *)((u8 *)r + 0x180);
+                *(Bytes8 *)(fx + 0x38) = *(Bytes8 *)((u8 *)actor + 0x180);
             }
             sub->flags |= 9;
         }
