@@ -37,127 +37,130 @@ u32 *func_8002D464(void);
  * f09++. Case 10: D_800C0F96[0] = 0; f0F++; when (s8)f0F == 0xF: f0E = 0x20,
  * func_8003AC9C(Map_cell_tile(D_801336A8), 0x60400), the same with D_801336A8 + 8 and 0x60500,
  * f09++. Case 11: when D_80098788 == 0: func_8001DA8C(0x57), f09 = 0xFF. */
-void func_80127AE4(StgFx *fx) {
-    StgRec *h = (StgRec *)fx;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s8 cnt;  /* narrow: the zero test then compiles to sll 24, not andi 0xFF as the plain h->f0E form does */
-    s32 ang; /* signed int: a (u16 & 0xFFF) compare would be unsigned (sltiu), the original is signed (slti) */
+/* Wait for the first Main Gate entry and take control of the player.
+ * Open the gate, turn the player and walk them through before closing it.
+ * Set the story flag after the entrance sequence finishes. */
+void Stg_step_maingate_intro(StgFx *entry_effect) {
+    StgRec *scene = (StgRec *)entry_effect;
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    s8 countdown;  /* narrow: the zero test then compiles to sll 24, not andi 0xFF as the plain scene->f0E form does */
+    s32 yaw; /* signed int: a (u16 & 0xFFF) compare would be unsigned (sltiu), the original is signed (slti) */
 
-    switch (h->f09) {
+    switch (scene->f09) {
     case 0:
         if (Sce_flag_test(0x57U) == 0) {
-            h->f09 = h->f09 + 1;
+            scene->f09 = scene->f09 + 1;
             return;
         }
-        h->f09 = 0xFF;
+        scene->f09 = 0xFF;
         return;
     case 1:
         if (D_800C1C84[0] & 0x20) {
             D_800C1C84[0] &= ~0x20;
-            h->f09 = h->f09 + 1;
+            scene->f09 = scene->f09 + 1;
             return;
         }
         return;
     case 2:
-        if (func_80042238((u8 *)pl) != 0) {
-            pl->kind = 3;
-            pl->f09 = 0;
-            h->f09 = h->f09 + 1;
+        if (func_80042238((u8 *)player) != 0) {
+            player->kind = 3;
+            player->f09 = 0;
+            scene->f09 = scene->f09 + 1;
             return;
         }
         return;
     case 3:
-        pl->f09 = pl->f09 + 1;
-        h->f09 = h->f09 + 1;
+        player->f09 = player->f09 + 1;
+        scene->f09 = scene->f09 + 1;
         return;
     case 4:
         D_800C0F96[0] = 0;
-        pl->fBD |= 0x20;
-        h->f09 = h->f09 + 1;
+        player->fBD |= 0x20;
+        scene->f09 = scene->f09 + 1;
         return;
     case 5:
-        if (*(s8 *)&h->f0E == 0x20) {
+        if (*(s8 *)&scene->f0E == 0x20) {
             func_8001A008(0x105, 0, 0);
         }
-        cnt = h->f0E - 1;
-        h->f0E = cnt;
-        if (cnt == 0) {
+        countdown = scene->f0E - 1;
+        scene->f0E = countdown;
+        if (countdown == 0) {
             func_8001A008(0x185, 0, 0);
             func_8003AC9C(Map_cell_tile((s16 *)D_801336A8), 0x10060400);
             func_8003AC9C(Map_cell_tile((s16 *)(D_801336A8 + 8)), 0x10060500);
-            h->f0F = 0;
-            /* `pl->rot.y` is read 4 times: cached in a local it gives 97 differing lines (960 -> 952 B) (formlint) */
-            if (pl->rot.y < 0x800) {
-                h->f09 = 6;
-            } else if (pl->rot.y < 0x801) {
-                h->f09 = 8;
+            scene->f0F = 0;
+            /* `player->rot.y` is read 4 times: cached in a local it gives 97 differing lines (960 -> 952 B) (formlint) */
+            if (player->rot.y < 0x800) {
+                scene->f09 = 6;
+            } else if (player->rot.y < 0x801) {
+                scene->f09 = 8;
             } else {
-                h->f09 = 7;
+                scene->f09 = 7;
             }
             return;
         }
         return;
     case 6:
         /* (u16) kept: without it 1 differing line (formlint) */
-        ang = (u16)pl->rot.y;
-        if ((ang & 0xFFF) >= 0x801) {
+        yaw = (u16)player->rot.y;
+        if ((yaw & 0xFFF) >= 0x801) {
             D_800C0F96[0] = 0;
-            pl->fBD |= 0x10;
-            /* `pl->pos` is read 2 times: cached in a local it gives 62 differing lines (960 -> 988 B) (formlint) */
-            pl->savedPos = pl->pos;
-            /* `pl->fix` is read 2 times: cached in a local it gives 62 differing lines (960 -> 988 B) (formlint) */
-            pl->savedFix = pl->fix;
-            pl->savedRot.y = 0x800;
-            pl->savedRot.x = 0;
-            pl->savedRot.z = 0;
-            h->f09 = 8;
+            player->fBD |= 0x10;
+            /* `player->pos` is read 2 times: cached in a local it gives 62 differing lines (960 -> 988 B) (formlint) */
+            player->savedPos = player->pos;
+            /* `player->fix` is read 2 times: cached in a local it gives 62 differing lines (960 -> 988 B) (formlint) */
+            player->savedFix = player->fix;
+            player->savedRot.y = 0x800;
+            player->savedRot.x = 0;
+            player->savedRot.z = 0;
+            scene->f09 = 8;
             return;
         }
-        D_800C0F96[0] = pl->f12A;
+        D_800C0F96[0] = player->f12A;
         return;
     case 7:
         /* (u16) kept: without it 1 differing line (formlint) */
-        ang = (u16)pl->rot.y;
-        if ((ang & 0xFFF) < 0x800) {
+        yaw = (u16)player->rot.y;
+        if ((yaw & 0xFFF) < 0x800) {
             D_800C0F96[0] = 0;
-            pl->fBD |= 0x10;
-            pl->savedPos = pl->pos;
-            pl->savedFix = pl->fix;
-            pl->savedRot.y = 0x800;
-            pl->savedRot.x = 0;
-            pl->savedRot.z = 0;
-            h->f09 = 8;
+            player->fBD |= 0x10;
+            player->savedPos = player->pos;
+            player->savedFix = player->fix;
+            player->savedRot.y = 0x800;
+            player->savedRot.x = 0;
+            player->savedRot.z = 0;
+            scene->f09 = 8;
             return;
         }
-        D_800C0F96[0] = pl->f128;
+        D_800C0F96[0] = player->f128;
         return;
     case 8:
         func_8001D854(0x10);
-        h->f09 = h->f09 + 1;
+        scene->f09 = scene->f09 + 1;
         /* fallthrough */
     case 9:
-        D_800C0F96[0] = pl->f124;
-        if (pl->pos.z >= 0x301) {
+        D_800C0F96[0] = player->f124;
+        if (player->pos.z >= 0x301) {
             D_800C0F96[0] = 0;
-            h->f09 = h->f09 + 1;
+            scene->f09 = scene->f09 + 1;
         }
         return;
     case 10:
         D_800C0F96[0] = 0;
-        /* `h->f0F` is read 2 times: cached in a local it gives 20 differing lines (960 -> 964 B) (formlint) */
-        h->f0F = h->f0F + 1;
-        if ((s8)h->f0F == 0xF) {
-            h->f0E = 0x20;
+        /* `scene->f0F` is read 2 times: cached in a local it gives 20 differing lines (960 -> 964 B) (formlint) */
+        scene->f0F = scene->f0F + 1;
+        if ((s8)scene->f0F == 0xF) {
+            scene->f0E = 0x20;
             func_8003AC9C(Map_cell_tile((s16 *)D_801336A8), 0x60400);
             func_8003AC9C(Map_cell_tile((s16 *)(D_801336A8 + 8)), 0x60500);
-            h->f09 = h->f09 + 1;
+            scene->f09 = scene->f09 + 1;
             return;
         }
         return;
     case 11:
         if (D_80098788 == 0) {
             func_8001DA8C(0x57U);
-            h->f09 = 0xFF;
+            scene->f09 = 0xFF;
             return;
         }
         return;
@@ -1768,58 +1771,60 @@ extern StgUvRect D_801393C0[];
  * + 0, 0x400, 0xC00 and 0x800 times the w and h of the D_801393C0 rectangle at (s8)f0C, >> 0xD,
  * and its uv come from the rectangle's u, v, w and h; p is linked into the ot of D_80098934[0]
  * with addPrim and the scratchpad word advances by 0x28. Case 1: func_80031988(rec). */
-void func_8012AE60(StgFx *fx) {
-    POLY_FT4 *p;
-    u32 *prim_ptr;
-    u32 *ot;
+/* Advance and spin the sprite, then queue its textured quad for drawing.
+ * Release the effect on the next update after it crosses the screen bounds. */
+void Stg_step_spinning_sprite(StgFx *sprite) {
+    POLY_FT4 *quad;
+    u32 *next_prim;
+    u32 *ordering_table;
 
-    switch (fx->f08) {
+    switch (sprite->f08) {
     case 0:
-        prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
-        p = PS1_P(POLY_FT4, *prim_ptr);
-        fx->f1C = fx->f1C + fx->f28;
-        fx->f2C = fx->f2C + fx->f30; /* f2C read back below: caching the sum in a local changes 6 lines */
-        fx->f1E = fx->f1E + (fx->f2C >> 4);
-        fx->f26 += 0x80;
-        if ((fx->f1E >= 0x111) || (fx->f1C >= 0x161)) {
-            fx->f08 += 1;
+        next_prim = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+        quad = PS1_P(POLY_FT4, *next_prim);
+        sprite->f1C = sprite->f1C + sprite->f28;
+        sprite->f2C = sprite->f2C + sprite->f30; /* f2C read back below: caching the sum in a local changes 6 lines */
+        sprite->f1E = sprite->f1E + (sprite->f2C >> 4);
+        sprite->f26 += 0x80;
+        if ((sprite->f1E >= 0x111) || (sprite->f1C >= 0x161)) {
+            sprite->f08 += 1;
             return;
         }
-        setlen(p, 9);
-        setcode(p, 0x2C);
-        p->x0 = fx->f1C + ((rcos(fx->f26) * D_801393C0[(s8)fx->f0C].w) >> 0xD);
-        p->y0 = fx->f1E + ((rsin(fx->f26) * D_801393C0[(s8)fx->f0C].h) >> 0xD);
-        p->x1 = fx->f1C + ((rcos(fx->f26 + 0x400) * D_801393C0[(s8)fx->f0C].w) >> 0xD);
-        p->y1 = fx->f1E + ((rsin(fx->f26 + 0x400) * D_801393C0[(s8)fx->f0C].h) >> 0xD);
-        p->x2 = fx->f1C + ((rcos(fx->f26 + 0xC00) * D_801393C0[(s8)fx->f0C].w) >> 0xD);
-        p->y2 = fx->f1E + ((rsin(fx->f26 + 0xC00) * D_801393C0[(s8)fx->f0C].h) >> 0xD);
-        p->x3 = fx->f1C + ((rcos(fx->f26 + 0x800) * D_801393C0[(s8)fx->f0C].w) >> 0xD);
-        p->y3 = fx->f1E + ((rsin(fx->f26 + 0x800) * D_801393C0[(s8)fx->f0C].h) >> 0xD);
-        p->u0 = D_801393C0[(s8)fx->f0C].u;
-        p->v0 = D_801393C0[(s8)fx->f0C].v;
-        p->u1 = p->u0 + D_801393C0[(s8)fx->f0C].w; /* u0 read back from the primitive (setUVWH order): caching it changes 43 lines, 1060 -> 1052 B */
-        p->v1 = p->v0; /* v0 read back too: caching it changes 33 lines, 1060 -> 1056 B */
-        p->u2 = p->u0;
-        p->v2 = p->v0 + D_801393C0[(s8)fx->f0C].h;
-        p->u3 = p->u0 + D_801393C0[(s8)fx->f0C].w;
-        p->v3 = p->v0 + D_801393C0[(s8)fx->f0C].h;
-        p->clut = 0x3E40;
-        p->tpage = 7;
-        p->r0 = 0x80;
-        p->g0 = 0x80;
-        p->b0 = 0x80;
-        ot = &PS1_P(StgDB, D_80098934[0])->ot;
-        addPrim(ot, p);
-        *prim_ptr += 0x28;
+        setlen(quad, 9);
+        setcode(quad, 0x2C);
+        quad->x0 = sprite->f1C + ((rcos(sprite->f26) * D_801393C0[(s8)sprite->f0C].w) >> 0xD);
+        quad->y0 = sprite->f1E + ((rsin(sprite->f26) * D_801393C0[(s8)sprite->f0C].h) >> 0xD);
+        quad->x1 = sprite->f1C + ((rcos(sprite->f26 + 0x400) * D_801393C0[(s8)sprite->f0C].w) >> 0xD);
+        quad->y1 = sprite->f1E + ((rsin(sprite->f26 + 0x400) * D_801393C0[(s8)sprite->f0C].h) >> 0xD);
+        quad->x2 = sprite->f1C + ((rcos(sprite->f26 + 0xC00) * D_801393C0[(s8)sprite->f0C].w) >> 0xD);
+        quad->y2 = sprite->f1E + ((rsin(sprite->f26 + 0xC00) * D_801393C0[(s8)sprite->f0C].h) >> 0xD);
+        quad->x3 = sprite->f1C + ((rcos(sprite->f26 + 0x800) * D_801393C0[(s8)sprite->f0C].w) >> 0xD);
+        quad->y3 = sprite->f1E + ((rsin(sprite->f26 + 0x800) * D_801393C0[(s8)sprite->f0C].h) >> 0xD);
+        quad->u0 = D_801393C0[(s8)sprite->f0C].u;
+        quad->v0 = D_801393C0[(s8)sprite->f0C].v;
+        quad->u1 = quad->u0 + D_801393C0[(s8)sprite->f0C].w; /* u0 read back from the primitive (setUVWH order): caching it changes 43 lines, 1060 -> 1052 B */
+        quad->v1 = quad->v0; /* v0 read back too: caching it changes 33 lines, 1060 -> 1056 B */
+        quad->u2 = quad->u0;
+        quad->v2 = quad->v0 + D_801393C0[(s8)sprite->f0C].h;
+        quad->u3 = quad->u0 + D_801393C0[(s8)sprite->f0C].w;
+        quad->v3 = quad->v0 + D_801393C0[(s8)sprite->f0C].h;
+        quad->clut = 0x3E40;
+        quad->tpage = 7;
+        quad->r0 = 0x80;
+        quad->g0 = 0x80;
+        quad->b0 = 0x80;
+        ordering_table = &PS1_P(StgDB, D_80098934[0])->ot;
+        addPrim(ordering_table, quad);
+        *next_prim += 0x28;
         return;
     case 1:
-        func_80031988((u8 *)fx);
+        func_80031988((u8 *)sprite);
         return;
     }
 }
 
 /* Switch on f03. Case 0: when f08 != 2: func_8012AD08(fx); otherwise func_80031988(rec). Case 1:
- * func_8012ABE0(fx). Case 2: func_8012AE60(fx). Other values do nothing. */
+ * func_8012ABE0(fx). Case 2: Stg_step_spinning_sprite(fx). Other values do nothing. */
 void func_8012B284(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u8 kind;
@@ -1837,7 +1842,7 @@ void func_8012B284(ObjHdr *h) {
         func_8012ABE0((StgFx *)h);
         return;
     case 2:
-        func_8012AE60((StgFx *)h);
+        Stg_step_spinning_sprite((StgFx *)h);
         return;
     }
 }
