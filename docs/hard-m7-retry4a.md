@@ -37,27 +37,27 @@ record-relative load while retaining the tail address for its final store.
 This differs from the logged single-use form in `hard-m7-stagerule1.md`.
 
 All four free copies are 364 B and MATCH after a fresh normal link:
-`st05:Stg_near_mode2_pick`, `st08:Stg_near_mode2_pick`, `st0f:Stg_near_mode2_pick`, and
-`st1c:Stg_near_mode2_pick`. The st0f/st1c direct-field FUNCTIONAL forms received the
+`st05:func_8010E0D8`, `st08:func_8010386C`, `st0f:func_80101C4C`, and
+`st1c:func_801010C0`. The st0f/st1c direct-field FUNCTIONAL forms received the
 same typed two-field view. The remaining fourteen copies are busy and were
 not edited (ownership rechecked against all five lane branches):
 
 | Copy | Busy branches |
 |---|---|
-| `st03:Stg_near_mode2_pick` | decomp, lane4 |
-| `st04:Stg_near_mode2_pick` | lane4 |
-| `st06:Stg_near_mode2_pick` | lane4 |
-| `st0a:Stg_near_mode2_pick` | lane4 |
-| `st0b:Stg_near_mode2_pick` | lane4 |
-| `st0c:Stg_near_mode2_pick` | lane4, lane6 |
-| `st0d:Stg_near_mode2_pick` | lane6 |
-| `st10:Stg_near_mode2_pick` | lane4 |
-| `st11:Stg_near_mode2_pick` | lane4 |
-| `st12:Stg_near_mode2_pick` | lane4 |
-| `st13:Stg_near_mode2_pick` | lane3, lane6 |
-| `st19:Stg_near_mode2_pick` | lane4 |
-| `st1a:Stg_near_mode2_pick` | lane4 |
-| `st1b:Stg_near_mode2_pick` | lane4 |
+| `st03:func_8010885C` | decomp, lane4 |
+| `st04:func_80102E34` | lane4 |
+| `st06:func_8010A020` | lane4 |
+| `st0a:func_801056F0` | lane4 |
+| `st0b:func_80107F78` | lane4 |
+| `st0c:func_80103990` | lane4, lane6 |
+| `st0d:func_801060A4` | lane6 |
+| `st10:func_80103010` | lane4 |
+| `st11:func_801022CC` | lane4 |
+| `st12:func_801027E0` | lane4 |
+| `st13:func_80109BEC` | lane3, lane6 |
+| `st19:func_80101B4C` | lane4 |
+| `st1a:func_8010A218` | lane4 |
+| `st1b:func_801031BC` | lane4 |
 
 Original asm was read through the entire 364 B body. It makes two random
 calls, chooses rows 0/1/2 for selectors 0/1/2 (row 0 for other selectors),
@@ -131,7 +131,7 @@ and table meanings keep offset names and the function-name proposal in
 `docs/naming.md`. No broader game identity is asserted.
 
 Focused fixture results: `st05_func_8012B948` PASS (624 checks),
-`st0f_Stg_near_mode2_pick` PASS (64), `st1c_Stg_near_mode2_pick` PASS (64).
+`st0f_func_80101C4C` PASS (64), `st1c_func_801010C0` PASS (64).
 The final report records all range lints and the exact-SHA normal and
 sanitizer farm verdict; this file does not treat a local focused pass as
 that final verdict.

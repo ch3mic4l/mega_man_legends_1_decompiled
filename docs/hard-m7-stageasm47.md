@@ -102,7 +102,7 @@ Step 0 completed at merge `99bb6c615`, before production edits. All 114 guarded 
 | `st17 func_801153D0` | 30 | 30 | FUNCTIONAL unchanged | 348 / 348 | Recorded exclusion: recorded rotation store order (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st17 func_80115C24` | 32 | 32 | FUNCTIONAL unchanged | 1092 / 1096 | Eligible; Typed fixed-position subrecord stays 32; constant/store scheduling differs |
 | `st17 func_80118578` | 28 | 28 | FUNCTIONAL unchanged | 212 / 212 | Recorded exclusion: Parked mask / redundant-condition match; hard-m7-sw29 and hard-m7-stageasm9 |
-| `st19 Stg_near_mode2_pick` | 0 | 0 | FUNCTIONAL unchanged | 364 / 364 | Foreign family: st03, st04, st05, st08, st0a, st0b, st0c, st0d, st0f, st10, st11, st12, st13, st1a, st1b, st1c |
+| `st19 func_80101B4C` | 0 | 0 | FUNCTIONAL unchanged | 364 / 364 | Foreign family: st03, st04, st05, st08, st0a, st0b, st0c, st0d, st0f, st10, st11, st12, st13, st1a, st1b, st1c |
 | `st19 func_80104124` | 140 | 140 | FUNCTIONAL unchanged | 888 / 912 | Eligible; earlier attempts must be read before a new probe |
 | `st19 func_801046A0` | 16 | 16 | FUNCTIONAL unchanged | 692 / 692 | Recorded exclusion: field-interior view/store order (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st19 St19_fire_muzzle` | 28 | 28 | FUNCTIONAL unchanged | 544 / 540 | Eligible; Bounded side switch worsens to 33; player address hoisting and helper registers differ |

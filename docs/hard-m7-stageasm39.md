@@ -89,7 +89,7 @@ Foreign overlay membership is treated conservatively: any family member outside 
 | `st0e func_8010DF54` | 177 | 888 / 864 | st14; st1a |
 | `st0e func_8010E2D4` | 64 | 264 / 248 | st14; st1a |
 | `st0e func_8010E424` | 124 | 740 / 920 | st09; st11; st14 |
-| `st19 Stg_near_mode2_pick` | 0 | 364 / 364 | st03; st04; st05; st08; st0a; st0b; st0c; st0d; st0f; st10; st11; st12; st13; st1a; st1b; st1c |
+| `st19 func_80101B4C` | 0 | 364 / 364 | st03; st04; st05; st08; st0a; st0b; st0c; st0d; st0f; st10; st11; st12; st13; st1a; st1b; st1c |
 | `st19 func_80109A38` | 31 | 224 / 224 | st0b; st10; st17 |
 | `st19 func_8010A924` | 172 | 688 / 668 | st0a; st0b; st17 |
 | `st19 func_8010ABC0` | 175 | 712 / 764 | st0a; st0b; st17 |

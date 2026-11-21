@@ -11,7 +11,7 @@ Measured at `972357f61` with `tools/diff.py FUNC --unit UNIT --nonmatching`; byt
 | st0a `func_8010037C` | 0 | 360/360 (MATCHING since m7-stagerule1 F354) | active family: st11:func_8010011C, st1d:func_801002F8 |
 | st0a `Stg_actor_shadow_step` | 92 | 684/644 | active family: st05:func_8010A9EC, st0c:func_80101E90, st10:Stg_actor_shadow_step, st11:func_801007CC |
 | st0a `func_801029CC` | 4 | 388/388 | active family: st05:func_8010B438, st0c:func_801028DC, st10:func_80101F5C, st11:func_80101218 |
-| st0a `func_801056F0` | 0 | 364/364 | active family: st04:Stg_near_mode2_pick, st05:Stg_near_mode2_pick, st08:Stg_near_mode2_pick, st0c:Stg_near_mode2_pick, st0d:Stg_near_mode2_pick, st10:Stg_near_mode2_pick, st11:Stg_near_mode2_pick, st13:Stg_near_mode2_pick, st1a:Stg_near_mode2_pick |
+| st0a `func_801056F0` | 0 | 364/364 | active family: st04:func_80102E34, st05:func_8010E0D8, st08:func_8010386C, st0c:func_80103990, st0d:func_801060A4, st10:func_80103010, st11:func_801022CC, st13:func_80109BEC, st1a:func_8010A218 |
 | st0a `func_801091F0` | 19 | 164/164 | active family: st0d:func_80109324 |
 | st0a `func_80109294` | 31 | 208/208 | active family: st0d:func_801093C8 |
 | st0a `func_801099DC` | 239 | 1172/1328 | active family: st0c:func_8010695C, st10:func_80106680, st11:func_80105298 |
@@ -43,7 +43,7 @@ Measured at `972357f61` with `tools/diff.py FUNC --unit UNIT --nonmatching`; byt
 | st0b `func_80105DF4` | 142 | 712/748 | raw alias store used to force load order, hard-m7-swarm31.md:12 |
 | st0b `func_80106278` | 21 | 728/728 | D7 raw pointer, hard-m7-devsweep2.md:246 |
 | st0b `func_801071D0` | 29 | 212/200 | eligible |
-| st0b `func_80107F78` | 16 | 364/364 | active family: st04:Stg_near_mode2_pick, st05:Stg_near_mode2_pick, st08:Stg_near_mode2_pick, st0c:Stg_near_mode2_pick, st0d:Stg_near_mode2_pick, st10:Stg_near_mode2_pick, st11:Stg_near_mode2_pick, st13:Stg_near_mode2_pick, st1a:Stg_near_mode2_pick |
+| st0b `func_80107F78` | 16 | 364/364 | active family: st04:func_80102E34, st05:func_8010E0D8, st08:func_8010386C, st0c:func_80103990, st0d:func_801060A4, st10:func_80103010, st11:func_801022CC, st13:func_80109BEC, st1a:func_8010A218 |
 | st0b `func_80109DF4` | 7 | 428/428 | active family: st0d:Stg_row_table_alloc |
 | st0b `func_8010AB6C` | 0 | 164/164 | active family: st0d:func_80109324 |
 | st0b `func_8010AC10` | 0 | 208/208 | active family: st0d:func_801093C8 |
@@ -64,7 +64,7 @@ Measured at `972357f61` with `tools/diff.py FUNC --unit UNIT --nonmatching`; byt
 | st0b `func_80115270` | 74 | 540/520 | D5 frame pad, hard-m7-smallasm2.md:30 and hard-m7-swfix7.md:11 |
 | st0b `func_80115780` | 144 | 408/620 | active family: st0d:func_8010B29C |
 | st0b `func_80115BCC` | 118 | 484/660 | active family: st0d:func_8010B6E8 |
-| st0b `Stg_anim_palette_step` | 11 | 500/500 | active family: st05:Stg_anim_palette_step, st08:func_80111748, st0d:func_80109D2C, st13:Stg_anim_palette_step, st1a:func_8012B63C, st1d:func_80112870, st1e:Stg_anim_palette_step |
+| st0b `Stg_anim_palette_step` | 11 | 500/500 | active family: st05:Stg_anim_palette_step, st08:func_80111748, st0d:func_80109D2C, st13:func_80113D98, st1a:func_8012B63C, st1d:func_80112870, st1e:func_801034B8 |
 | st0b `func_80116728` | 46 | 772/772 | eligible |
 | st0b `func_80117B14` | 56 | 296/316 | eligible |
 | st0b `func_80117F30` | 120 | 1180/1228 | split packet read / early link pointer, hard-m7-swarm31.md:16 |
