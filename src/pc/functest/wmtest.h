@@ -1,7 +1,7 @@
 /* DATA-OK: test harness, not game data. The hex literals are scratchpad offsets, sentinel patterns and addresses of synthetic data. */
 /* The shared harness of the equivalence tests of the wall-move functions `Map_wall_resolve_yz`, `Map_wall_resolve_xy`, `func_8004FF14` and `func_800501E8` (src/pc/functest/
  * func_8004*.c, func_800501E8.c): callees of Map_edge_move that move a position record (halfwords x y z) against the contact edges the scratchpad holds. They run for
- * real on their production callees (the probes func_80050A24, func_80050A90, func_80050AFC and the contact setters func_80050B74, func_80050BB4, func_80050BF4 are C);
+ * real on their production callees (the probes Map_wall_probe_side_x, Map_wall_probe_side_z, Map_wall_probe_side_y and the contact setters func_80050B74, func_80050BB4, func_80050BF4 are C);
  * none of them calls the asm functions Map_edge_move or Map_edge_move_nearer.
  *
  * The memory they touch is one image of WM_IMG_LEN bytes: the position area in `ps1ram` (0x50 bytes around two position records, arg0 at WM_A0 and arg1 at WM_A1,
@@ -133,7 +133,7 @@ static void wm_wff(u8 *img, u8 v) {
     img[wm_idx(0xFF)] = (u8)(v ^ (wm_model_broken ? 0x40 : 0));
 }
 
-/* the callees, from their asm (func_80050A24.s etc.): the probes read the flag word and the contact byte, the setters store the byte and clear one word */
+/* the callees, from their asm (Map_wall_probe_side_x.s etc.): the probes read the flag word and the contact byte, the setters store the byte and clear one word */
 static s32 wm_a24(const u8 *img, const s16 *e) {
     return wm_rs16(img, 0xD0) != 0 && !(wm_r8(img, 0xFF) & (e[0] > 0 ? 2 : 1));
 }

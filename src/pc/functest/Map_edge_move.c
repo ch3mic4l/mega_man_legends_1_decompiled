@@ -1,10 +1,10 @@
 /* DATA-OK: test file, not game data (scratchpad offsets and synthetic values only). */
 /* Equivalence test of Map_edge_move (FUNCTIONAL C in src/main/game_800485E4.c; asm src: asm/us/main/nonmatchings/game_800485E4/Map_edge_move.s), a listed big stop (1,136 B):
  * the contact move of a position arg0 (halfwords x y z; a second record arg1 for the nearer-edge case) against the edges S+0xF0..0xFC from the working position S+0xC0..: the
- * distances e[0] (x), e[2] (z), e[1] (y); three probes, by the flag word arg2: x (bit 0x10: func_80050A24, else Map_wall_probe_step_x), z (0x20: func_80050A90, else Map_wall_probe_step_z),
+ * distances e[0] (x), e[2] (z), e[1] (y); three probes, by the flag word arg2: x (bit 0x10: Map_wall_probe_side_x, else Map_wall_probe_step_x), z (0x20: Map_wall_probe_side_z, else Map_wall_probe_step_z),
  * y-ish (0x40: func_80050B68, else Map_wall_probe_step_y & arg2); with none set the move is Map_edge_move_nearer's, else the y, x or z move by the comparisons of |e|. The harness is wmtest.h
  * (literal images of every row, model == literal == C, collateral-store control, sweeps, the model-only control), the model of Map_edge_move_nearer is wm400.h. Every callee runs for
- * real: the production Map_edge_move_nearer (a listed big stop, FUNCTIONAL C with its own test), Map_wall_probe_step_x/z/y, func_80050A24/A90/B68, the setters (all C). Besides the sweeps with the two
+ * real: the production Map_edge_move_nearer (a listed big stop, FUNCTIONAL C with its own test), Map_wall_probe_step_x/z/y, Map_wall_probe_side_x, Map_wall_probe_side_z and func_80050B68, the setters (all C). Besides the sweeps with the two
  * records apart there are sweeps with arg1 == arg0 (the second record only goes to Map_edge_move_nearer): model == C. Paths (the model's path ids) the random cases must reach:
  * 0 z (z probe only, no third), 1 z (third, |e2| < |e1|), 2 y (third only), 3 y (z probe and third, |e2| >= |e1|), 4 x (x probe only), 5 x (x probe and third, |e0| < |e1|), 6 y
  * (x probe and third, |e0| >= |e1|), 7 y with the extra store (both probes, third, |e1| below both, arg2 bit 1 clear), 8 the same without the store, 9 x (both probes), 10 z
@@ -203,7 +203,7 @@ static const WFix fixtures[] = {
     {IN2(0x40, PB, 100, 0, 100, 0, 130, 80, 250, 60, 20, 170, CW), 0, {CA(0, 40), CS(0x100, 0xFFE2), CS(0x10C, 0xFFE2), CF(1)}},
     /* 18: D0 -100, D4 -100: e0 = 60 - 100 = -40, e2 = 170 - 200 = -30: |e0| not below |e2|: the z move: a z 0, S+0x104 = 30, S+0x110 = 30, FF = 8 */
     {IN2(0, PB, -100, 0, -100, 0, 130, 80, 250, 60, 20, 170, CW), 0, {CA(2, 0), CS(0x104, 30), CS(0x110, 30), CF(8)}},
-    /* 19: arg2 0x30: the plain-probe magnitude test is gone (func_80050A24, func_80050A90): D0 5, D4 5 pass, x move as row 14: a x 40, S+0x100, S+0x10C = -30, FF = 1 */
+    /* 19: arg2 0x30: the plain-probe magnitude test is gone (Map_wall_probe_side_x, Map_wall_probe_side_z): D0 5, D4 5 pass, x move as row 14: a x 40, S+0x100, S+0x10C = -30, FF = 1 */
     {IN2(0x30, PB, 5, 0, 5, 0, 130, 80, 250, 60, 20, 170, CW), 0, {CA(0, 40), CS(0x100, 0xFFE2), CS(0x10C, 0xFFE2), CF(1)}},
     /* 20: arg2 1: the third is Map_wall_probe_step_y & arg2: D2 100 >= |e1| 30, FF & 0x20 clear -> 1 & 1: the y move (only the third): a y 50, S+0x102 = -30, FF 0x10 */
     {IN2(1, PB, 0, 100, 0, 0, 130, 80, 250, 60, 20, 170, CW), 0, {CA(1, 50), CS(0x102, 0xFFE2), CF(0x10)}},
