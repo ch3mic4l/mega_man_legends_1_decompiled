@@ -3407,38 +3407,34 @@ void func_80117094(StgFx *a) {
 /* Empty: the body does nothing. */
 void func_801171C4(StgFx *fx) {}
 
-/* The effect record's per-frame motion: kind 0 moves f18 by 16x the table step down while f0B is below 9 and by 8x up from 9 on,
- * kind 1 accelerates f28 into f2C and moves f18 and f24 along; f0B counts the ticks down and advances f08 at zero. The table index
- * f0E is a signed byte (lb), hence the casts; it is read at each use (kind 0 with `(s8)a->f0E` in an s32 local: 11 differing lines,
- * 272 -> 248 B; with the table step in `step`: 46 lines, 240 B).
- * codegen: kind 1 reads the table step first (read where it is used: 39 differing lines, 272 -> 276 B), adds f28 to f2C before
- * decrementing f28 (f28 copied to a local first, `v = a->f28; a->f28 -= 8; a->f2C += v;`: 9 lines, 268 B; decremented first,
- * `a->f28 -= 8; a->f2C += a->f28 + 8;`: 28 lines); the empty case 2 gives the original's compare tree (without it, or with
- * `default: break;` in its place: 5 lines, same 272 B). */
-void func_801171CC(StgFx *a) {
-    s32 step;
+/* Advances the emitted piece by kind and ticks down its lifetime.
+ * Keep the signed table index and repeated reads in kind 0. In kind 1
+ * the table read precedes integration, and the old speed is integrated.
+ * The empty case 2 retains the original compare tree. */
+void St00_step_pulse_effect_piece(StgFx *effect) {
+    s32 table_step;
 
-    switch (a->f3) {
-    case 0: /* codegen: f0E is read at each use (cached in a local: 11 differing lines, 272 -> 248 B) */
-        if (a->f0B >= 9) {
-            a->f18 += D_8011CD74[(s8)a->f0E] * 8;
+    switch (effect->f3) {
+    case 0: /* codegen: f0E is read at each use (cached in effect local: 11 differing lines, 272 -> 248 B) */
+        if (effect->f0B >= 9) {
+            effect->f18 += D_8011CD74[(s8)effect->f0E] * 8;
         } else {
-            a->f18 -= D_8011CD74[(s8)a->f0E] * 0x10;
+            effect->f18 -= D_8011CD74[(s8)effect->f0E] * 0x10;
         }
         break;
     case 1:
-        step = D_8011CD74[(s8)a->f0E];
-        a->f2C += a->f28;
-        a->f28 -= 8;
-        a->f18 -= step * 4;
-        a->f24 = a->f2C >> 8;
+        table_step = D_8011CD74[(s8)effect->f0E];
+        effect->f2C += effect->f28;
+        effect->f28 -= 8;
+        effect->f18 -= table_step * 4;
+        effect->f24 = effect->f2C >> 8;
         break;
     case 2:
         break;
     }
-    a->f0B--;
-    if (a->f0B == 0) {
-        a->f08++;
+    effect->f0B--;
+    if (effect->f0B == 0) {
+        effect->f08++;
     }
 }
 

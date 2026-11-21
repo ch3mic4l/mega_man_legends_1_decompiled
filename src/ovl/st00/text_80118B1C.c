@@ -615,7 +615,7 @@ void func_80116ED4(StgFx *a);
 /* Every eighth call (f0B counts them) spawns a kind-3 effect at the object's position with the colour word picked by f0E == 7 and
  * the table step D_8011CD74[f0E] in f18; after 0x10 calls it hands the object to func_80031988. */
 void func_80117094(StgFx *a);
-void func_801171CC(StgFx *a);
+void St00_step_pulse_effect_piece(StgFx *a);
 void func_801172DC(StgFx *a);
 void func_801172FC(ObjHdr *a);
 void Stg_emit_jittered_sprites(StgFx *emitter);

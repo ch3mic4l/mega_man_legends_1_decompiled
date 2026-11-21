@@ -58,3 +58,4 @@ St00_step_slot0_offset_attachment = 0x80112D14; // type:func
 St00_step_scene_flag_61B_prompt = 0x80115210; // type:func
 St00_step_scene_flag_616_prompt = 0x80114C88; // type:func
 St00_step_scene_flag_617_prompt = 0x80114D90; // type:func
+St00_step_pulse_effect_piece = 0x801171CC; // type:func
