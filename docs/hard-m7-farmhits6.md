@@ -32,7 +32,7 @@ near-miss line count in brackets), `st0e:func_80102104` for a declaration ruling
 | function | the honest form |
 |---|---|
 | `st08:func_8010876C` | the `f10` store before the `0x350` store (near-miss: after it). |
-| `st0d:Stg_step_boat_shop_opening` | `pl->savedPos.z = -0x4AA;` after `pl->f09 = 1;`; formlint's plain casts and the `bd` width applied. |
+| `st0d:func_80101644` | `pl->savedPos.z = -0x4AA;` after `pl->f09 = 1;`; formlint's plain casts and the `bd` width applied. |
 | `st1c:func_801034C8` | `f0C` read into a local before the `f40` select (the hit's `new_var`, a used local, not an unset read). |
 | `st00:func_80116A08` | the three shifted parts of the `f40` word as three named locals (the hit assigned one inside the expression). |
 | `st06:func_80115330` | the `f24` copy before the `f0F` toggle (the hit's `new_var` alias of `arg0` is not needed). |

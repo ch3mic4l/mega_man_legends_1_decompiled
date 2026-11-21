@@ -45,17 +45,17 @@ At the moment (`pass:8000` of the scripted New Game path: the opening scene, `Ga
 
 **T9c r2 (finding 3).** `tests/test_pc_card_host.py`'s forwarding cases run `game_run.main` on a synthetic root that does not exist, with scoped mocks for the program/file check, path resolution, the log's symlink check, the directory creation and the log read (and a `run` that records `extra` and writes no log); every other `pathlib.Path` filesystem method raises, so a new filesystem call in the wrapper fails the test (checked with a mutant). Below the Path mocks, argparse's translation lookup is the identity (its gettext call would `os.stat` the locale catalog) and `os.stat`/`lstat`/`open`/`listdir`/`scandir`/... and `builtins.open` raise and are recorded for the whole `main` call, so the real count of filesystem operations is zero (r3: with the translation mock removed all eight cases fail at that lookup; `test_the_forwarding_helper_refuses_the_underlying_os_and_open_calls` is the control for the guards).
 
-**The new stop and Redux's order.** With the recipe of T9b (the card made with `--save-at pass:8000 0 --save-card NAME --save-stage 5`, then the six Continue presses on a scratch copy): after `st05:func_80106C08` the PC stopped at `func_8003AC9C` (the call from `func_80106E38`'s state), then `st05:func_80107CEC`, then `st05:func_80103A58`, and now stops at `pc_missing_func: st05:Stg_step_title_continue (0x80103B10, 856 bytes asm)`, all six presses down. The Continue path without a save is unchanged (60,000 frames, no stop), as is the scripted New Game path (9,000 frames reached). **Redux's order past this point was not measured in this task:** the order of T9b (`func_80051B68`, `func_80031EF0`, `func_80051F08`, `func_800536B0`, `Contact_probe_floor`, first entered at passes 5112-5113) is the last Redux measurement; the PC still enters the Downtown overlay's set-up and the title controller's functions first. A Redux run that presses Continue on a card file (the PC's `.mcd` images load in Redux, T6) with entry breakpoints on these functions is what would put the two orders side by side.
+**The new stop and Redux's order.** With the recipe of T9b (the card made with `--save-at pass:8000 0 --save-card NAME --save-stage 5`, then the six Continue presses on a scratch copy): after `st05:func_80106C08` the PC stopped at `func_8003AC9C` (the call from `func_80106E38`'s state), then `st05:func_80107CEC`, then `st05:func_80103A58`, and now stops at `pc_missing_func: st05:func_80103B10 (0x80103B10, 856 bytes asm)`, all six presses down. The Continue path without a save is unchanged (60,000 frames, no stop), as is the scripted New Game path (9,000 frames reached). **Redux's order past this point was not measured in this task:** the order of T9b (`func_80051B68`, `func_80031EF0`, `func_80051F08`, `func_800536B0`, `Contact_probe_floor`, first entered at passes 5112-5113) is the last Redux measurement; the PC still enters the Downtown overlay's set-up and the title controller's functions first. A Redux run that presses Continue on a card file (the PC's `.mcd` images load in Redux, T6) with entry breakpoints on these functions is what would put the two orders side by side.
 
-**Left for the rest of T9:** `st05:Stg_step_title_continue` (856 B, the next stop; FUNCTIONAL-first over 1,000 B does not apply) and what follows in the stage overlay's set-up, then Redux's stage-load functions; the save branch of the save screen and the other branches of the load screen.
+**Left for the rest of T9:** `st05:func_80103B10` (856 B, the next stop; FUNCTIONAL-first over 1,000 B does not apply) and what follows in the stage overlay's set-up, then Redux's stage-load functions; the save branch of the save screen and the other branches of the load screen.
 
-### T9d: the Continue-with-save path from the title controller's state handler on (m7-card-t9d: `st05:Stg_step_title_continue`, `st05:func_80118DE0`, `st05:func_80118FF8`, `func_80032304`, `st05:func_801272B0`, `st05:func_801272EC`)
+### T9d: the Continue-with-save path from the title controller's state handler on (m7-card-t9d: `st05:func_80103B10`, `st05:func_80118DE0`, `st05:func_80118FF8`, `func_80032304`, `st05:func_801272B0`, `st05:func_801272EC`)
 
 **What was converted** (six functions, the cap, in the order the PC reaches them; the path is the T9b recipe: the card made with `--save-at pass:8000 0 --save-card NAME --save-stage 5`, then the six Continue presses on a scratch copy).
 
 | function | size | tier | evidence |
 |---|---|---|---|
-| `st05:Stg_step_title_continue` | 856 B | FUNCTIONAL | the title controller's state handler; `src/pc/functest/st05_Stg_step_title_continue.c`, 22 mutants of the C killed |
+| `st05:func_80103B10` | 856 B | FUNCTIONAL | the title controller's state handler; `src/pc/functest/st05_func_80103B10.c`, 22 mutants of the C killed |
 | `st05:func_80118DE0` | 536 B | FUNCTIONAL | the stage object's step driver (the kind handler `D_801318F4[+8]`, the two animation calls, the scratchpad halfwords 0x128/0x12C, the `func_80048E6C` compare); `st05_func_80118DE0.c`, PASS 20,139 checks, 24 flawed models each rejected, 27 mutants killed (one was equivalent, a truncated `s16` assignment, and was replaced by a variant that keeps the 32-bit value) |
 | `st05:func_80118FF8` | 400 B | FUNCTIONAL | the kind-0 handler (set-up run); `st05_func_80118FF8.c`, PASS 16,084 checks (5 literal rows with complete expected images and stray-byte controls, 4,000 sweep cases with the record laid over the start-entry table, the type record, its sub-block's stores and the 16.16 words), 22 flawed models each rejected (and one more, "entry +2 read before +0x14 is stored", exempted as equivalent for a 4-aligned record: the halfword store at +0x14 can then only land on the entry's first halfword), 25 of 26 C mutants killed in r1, 1 equivalent (`(u16)x << 16` gives the same bits as `(s16)x << 16`; the r1 mutant sets were not retained, the r2 changes were checked with the r1 load order below). Matching was tried (45 min, 10 min permuter, best score 1,695, 41 lines differ: gcc's load hoisting of the struct members) and abandoned |
 | `func_80032304` | 72 B | MATCHING | `func_800322A8` without its second reload |
@@ -93,7 +93,7 @@ The overlap sweep of `func_80118FF8`'s test found a real C difference: the asm l
 
 **Not measured.** Redux's order of these functions was not captured (no fncov re-run); the order above is the PC's. The Haiku swarm skips `st05.tried` functions: the six names were appended before conversion.
 
-**r4 (the merge with master's swarm work).** (1) `func_80051B68` is declared once, as its definition (`u8 *, s32, s32, u32`); `func_801279A8` casts `(u8 *)arg0`. (2) `tools/tablecheck.py --unit st05 --funcs` on the T9d/T9e functions had three findings, all handlers the swarm converted: `func_8011A7C8` now takes `(u8 *, u8 *)` (the `St05ObjFn` of `D_801318F4`), `func_801278C8` and `func_801278D0` take `StgRec *` (the `StgFn` of `D_80137618`); the three still MATCH and the check is clean. (3) `st05_Stg_step_title_continue` failed on the merged tree because the swarm turned `func_8010602C` and `func_80106074` (callees of `func_80103B10`) into C **in the same translation unit**: `ld --wrap` redirects only undefined references, so the call was no longer reaching the recording hook and the real functions wrote the slot records (`D_80137E18`). Fix: `FUNCTEST_OVL_DOUBLES` in `tools/pc/configure_pc.py` links a functest-only recompilation of the overlay (the double flags, `ovl_link`-prefixed) with those two weakened and kept as `__real_st05__...`; `wraps.c` holds the strong `FTG_D` definitions (generic hook, else the production function). The double flags gained `-fno-ipa-ra -fno-ipa-cp -fno-ipa-sra`: with only `-fno-inline`, gcc kept `esi` across the call of the (weakened, local) callee and the strong double clobbered it (the symptom was `func_8010602C(0, 3)` for `(0, 8)`). The test is unchanged: its 22 flawed models are still rejected (41 rows each), the 153 stray-byte controls and the 17 literal rows pass.
+**r4 (the merge with master's swarm work).** (1) `func_80051B68` is declared once, as its definition (`u8 *, s32, s32, u32`); `func_801279A8` casts `(u8 *)arg0`. (2) `tools/tablecheck.py --unit st05 --funcs` on the T9d/T9e functions had three findings, all handlers the swarm converted: `func_8011A7C8` now takes `(u8 *, u8 *)` (the `St05ObjFn` of `D_801318F4`), `func_801278C8` and `func_801278D0` take `StgRec *` (the `StgFn` of `D_80137618`); the three still MATCH and the check is clean. (3) `st05_func_80103B10` failed on the merged tree because the swarm turned `func_8010602C` and `func_80106074` (callees of `func_80103B10`) into C **in the same translation unit**: `ld --wrap` redirects only undefined references, so the call was no longer reaching the recording hook and the real functions wrote the slot records (`D_80137E18`). Fix: `FUNCTEST_OVL_DOUBLES` in `tools/pc/configure_pc.py` links a functest-only recompilation of the overlay (the double flags, `ovl_link`-prefixed) with those two weakened and kept as `__real_st05__...`; `wraps.c` holds the strong `FTG_D` definitions (generic hook, else the production function). The double flags gained `-fno-ipa-ra -fno-ipa-cp -fno-ipa-sra`: with only `-fno-inline`, gcc kept `esi` across the call of the (weakened, local) callee and the strong double clobbered it (the symptom was `func_8010602C(0, 3)` for `(0, 8)`). The test is unchanged: its 22 flawed models are still rejected (41 rows each), the 153 stray-byte controls and the 17 literal rows pass.
 
 **Left for the rest of T9:** `st05:func_8011948C` (176 B, the next stop) and the other helpers of `func_80119188` (`func_80119718`, `func_80119A90`, `func_80119BE0`), then Redux's stage-load functions; the save branch of the save screen and the other branches of the load screen.
 
@@ -508,7 +508,7 @@ Evidence tags as in T9p; the recipe is T9u's (`--support-at pass:7000` after the
 
 | Choice (recipe of T9u) | Stops cleared in this task, in order | Next stop now |
 |---|---|---|
-| **Leave** (`pass:9000 DOWN`, `pass:9200 DOWN`, `pass:9400 CROSS`, 30,000 frames) | `main:func_80022A94` (1,344 B: the stage tile draw's 3 x 3 grid, called by the map draw once the screen has returned) | **`st05:Stg_step_raid_intro_player`** (1,116 B, asm; overlay st05, swarm file not converted as of this task; FUNCTIONAL-first, over 1,000 B) |
+| **Leave** (`pass:9000 DOWN`, `pass:9200 DOWN`, `pass:9400 CROSS`, 30,000 frames) | `main:func_80022A94` (1,344 B: the stage tile draw's 3 x 3 grid, called by the map draw once the screen has returned) | **`st05:func_80104774`** (1,116 B, asm; overlay st05, swarm file not converted as of this task; FUNCTIONAL-first, over 1,000 B) |
 | **Special Weapons / Change Weapon** (`pass:9000 CROSS`, `pass:9300 CROSS,12000`, `pass:22000 DOWN`, `pass:22400 CROSS`, `pass:27500 CROSS`, 70,000 frames) | `support:Support_roll_change_weapon` (1,056 B, its steps 0..2), then `support:func_801D9388` (380 B, step 2's set-up) | **`main:func_8002FA10`** (40 B, asm, `game_8001F23C.c`, not in lane 2's diff): the first call of `func_801D9388`'s loop |
 | ... **Enhance Weapon** (the same, then `pass:27500 DOWN`, `pass:27900 CROSS`) | `support:Support_roll_enhance_weapon` (1,640 B, steps 0..2), then `func_801D9388` | **`main:func_8002FA10`** (the same stop) |
 | **Item Development / OK** (`pass:22000 DOWN`, `pass:22300 DOWN`, `pass:22700 CROSS`, `pass:27000 CROSS`) | `support:func_801DB43C` (380 B, step 3's flag scan) | none in 70,000 frames (the run reaches the frame limit; the screenshot is not read, only that no stop came) |
@@ -534,9 +534,9 @@ The weapon steps go further than before (each now runs its steps up to the weapo
 
 **The cases [M].** At the first code commit of the weapon steps (`8ae6d286`) and again at the tip: two saves slot 1 (60,000 frames, six presses) and slot 2 (seven), the corrupted card slot 1 and slot 2, Continue with the reference save (300,000 frames), Continue without a card (four presses), the scripted New Game (9,000 frames): all exit status 0 at the frame limit, every press down, no stop (parallel runs with their own `--log`; the tip's binary has all six functions). The recipe `--support-at pass:7000` alone is part of every run above.
 
-**Left / the next stops.** "Leave": `st05:Stg_step_raid_intro_player` (1,116 B). Change and Enhance Weapon: `main:func_8002FA10` (40 B). Support Car: `main:func_80057D60` (88 B). Item Development's "OK": none.
+**Left / the next stops.** "Leave": `st05:func_80104774` (1,116 B). Change and Enhance Weapon: `main:func_8002FA10` (40 B). Support Car: `main:func_80057D60` (88 B). Item Development's "OK": none.
 
-### T9w: the weapon list, "Leave" and the Support Car (m7-card-t9w: `main:Moji_draw_C9_call_by_answer`, `main:func_8002FA10`, `st05:Stg_step_raid_intro_player`, `st05:func_8010FE4C`, `support:func_801D9C74`; five of the six allowed, plus the T9v review fixes)
+### T9w: the weapon list, "Leave" and the Support Car (m7-card-t9w: `main:Moji_draw_C9_call_by_answer`, `main:func_8002FA10`, `st05:func_80104774`, `st05:func_8010FE4C`, `support:func_801D9C74`; five of the six allowed, plus the T9v review fixes)
 
 Evidence tags as in T9p. The recipe is T9u's (`--support-at pass:7000` after the six Continue presses on the reference card, the presses of each choice after them, `--timeout` raised, each parallel run with its own `--log`). Every stop was measured at the commit that cleared the one before it.
 
@@ -545,7 +545,7 @@ Evidence tags as in T9p. The recipe is T9u's (`--support-at pass:7000` after the
 | Choice (recipe of T9u/T9v) | Stops cleared in this task, in order | Next stop now |
 |---|---|---|
 | **Support Car** (`pass:22000 DOWN`, `22300 DOWN`, `22600 DOWN`, `23000 CROSS`, 70,000 frames) | `main:func_80057D60` (88 B, now `Moji_draw_C9_call_by_answer`) | none in 70,000 frames (all 10 presses down) |
-| **Leave** (`pass:9000 DOWN`, `9200 DOWN`, `9400 CROSS`, 30,000 frames) | `st05:Stg_step_raid_intro_player` (1,116 B, MATCHING), then `st05:func_8010FE4C` (268 B, FUNCTIONAL) | **`st05:func_80116A2C`** (324 B, asm; all 9 presses down) |
+| **Leave** (`pass:9000 DOWN`, `9200 DOWN`, `9400 CROSS`, 30,000 frames) | `st05:func_80104774` (1,116 B, MATCHING), then `st05:func_8010FE4C` (268 B, FUNCTIONAL) | **`st05:func_80116A2C`** (324 B, asm; all 9 presses down) |
 | **Change Weapon** (`pass:9000 CROSS`, `9300 CROSS,12000`, `22000 DOWN`, `22400 CROSS`, `27500 CROSS`, 70,000 frames) | `main:func_8002FA10` (40 B, MATCHING), then `support:func_801D9C74` (2,920 B, FUNCTIONAL) | **`support:func_801DA7DC`** (892 B, asm, the draw of one text line of the list; all 11 presses down) |
 | **Enhance Weapon** (the same, then `27500 DOWN`, `27900 CROSS`) | the same two | **`support:func_801DA7DC`** (all 12 presses down) |
 | **Item Development / OK** (`pass:22000 DOWN`, `22300 DOWN`, `22700 CROSS`, `27000 CROSS`, 120,000 frames) | none in this task | **`st05:func_80116A2C`**, the same stop as Leave (the last press never went down: the run had stopped before pass 27,000) |
@@ -556,7 +556,7 @@ Evidence tags as in T9p. The recipe is T9u's (`--support-at pass:7000` after the
 |---|---|---|---|---|---|---|
 | 1 | `main:func_80057D60` | 88 B | MATCHING | none needed | `MojiDrawFn`, opcode 0xC9 | `Moji_draw_C9_call_by_answer` |
 | 2 | `main:func_8002FA10` | 40 B | MATCHING (`ENTRY_TABLE_SUPPORT` = 0x801F2000 in `memmap.h`; the declaration shared in `gamehelpers.h`) | none needed | `void (void *, void *)`, called by `func_801D9388` | keeps its name |
-| 3 | `st05:Stg_step_raid_intro_player` | 1,116 B | MATCHING (`func_8002FF34`'s declaration moved to `plwork.h`) | none needed | handler 4 of `D_80130638` | keeps its name |
+| 3 | `st05:func_80104774` | 1,116 B | MATCHING (`func_8002FF34`'s declaration moved to `plwork.h`) | none needed | handler 4 of `D_80130638` | keeps its name |
 | 4 | `st05:func_8010FE4C` | 268 B | FUNCTIONAL (`#ifdef NON_MATCHING`; the asm copies 16 bytes of the callee's stack arguments, the C passes three: permuter best score 1635, about 50 lines) | `st05_func_8010FE4C.c`: 3,004 cases, 4 literal rows, 16 stray-byte controls, 9 flawed models rejected; 12,059 checks | entry 0 of the step table `D_80131320` | keeps its name; `func_8010FF58` an overlay double (`FTG_ST05_FF58`) |
 | 5 | `support:func_801D9C74` | 2,920 B | FUNCTIONAL (the C builds 3,028 B and a frame of 0x80 against 0x40: the original keeps the primitive pointer in `s0` throughout and reloads the state block's words between the stores; reading them as members of one struct (`SupScreen`) reproduced that but not the register allocation) | `support_func_801D9C74.c`: 2 literal rows, a model of the asm over 2,875 scenes, 18 model controls; 2 C mutants (an unsigned `sel`, the flag byte stored after `RotMatrix`) caught; 26 checks | `Support_step_fn` (called by `func_801D9504` and `func_801DB1C0`) | keeps its name |
 
@@ -1066,7 +1066,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zm/` (not committed
 | `func_8012D61C` | `main:func_800384A4` (76 B, `game_80037534.c`, **not taken**: the file has `decomp` commits since `46d7d492`; measured with a temporary stand-in, discarded) | 1 | 8,705 | 1,739 | 1 | 1,526 | 0 | 1,526 | 1,548 |
 | (stand-in) | `st05:func_801021D4` (32 B) | 1 | 9,375 | 1,873 | 1 | 1,660 | 60 | 1,660 | 1,548 |
 | `func_801021D4` | `st05:func_801024FC` (140 B) | 1 | 10,315 | 2,201 | 1 | 1,988 | 61 | 1,988 | 1,548 |
-| `func_801024FC` (stand-in for `func_800384A4` again) | `st05:Stg_step_animation_state` (1,448 B, reached for the first time) | 1 | 10,315 | 2,202 | 1 | 1,989 | 61 | 1,988 | 1,548 |
+| `func_801024FC` (stand-in for `func_800384A4` again) | `st05:func_8011EFF8` (1,448 B, reached for the first time) | 1 | 10,315 | 2,202 | 1 | 1,989 | 61 | 1,988 | 1,548 |
 
 `func_801021D4` and `func_801024FC` are entries of the title controller's handler table `D_8012EE38` (`TitleFn(TitleCtl *)`); `Stg_anim_start` and `func_8012D61C` are entries of the animation slot's tables (`D_80137D98` via `func_8012D4DC`, and the palette step called by `func_8012D5B4`).
 
@@ -1081,9 +1081,9 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zm/` (not committed
 
 **Mutation results of the `func_8012D61C` test [M]:** mode test inverted, table index `*2`, no bit 15, `fD`/`fC` swapped, `len + 1`, green `>> 4`, blue from `to`, copy when `fD != 0`, block count `/ 8` and `(N + 15) / 16`, destination in bytes, destination without `start`, mode read as a byte, `f18` read as `f14`, red from `to`, division `- 1`: all fail (41 to 843 of 876 checks); `i <= count` and `count` read from the wrong table entry run the destination off RAM and stop at `ps1_to_host`'s address check. The copy has no case with N < 16: `func_800176DC` with 0 blocks would copy 2^32 blocks on the PS1, so no entry has it (the test says so).
 
-**Next stop.** `st05:Stg_step_animation_state` (1,448 B, `src/ovl/st05/text_8011A194.c`; reached on the T9zk poke pair once `func_801024FC` is C and `func_800384A4` has a body; FUNCTIONAL-first with a functest). `main:func_800384A4` (76 B, `game_80037534.c`) is on the way and belongs to the lane that owns that file.
+**Next stop.** `st05:func_8011EFF8` (1,448 B, `src/ovl/st05/text_8011A194.c`; reached on the T9zk poke pair once `func_801024FC` is C and `func_800384A4` has a body; FUNCTIONAL-first with a functest). `main:func_800384A4` (76 B, `game_80037534.c`) is on the way and belongs to the lane that owns that file.
 
-### T9zn: the camera aim, the second state handler's animation step, the title state handler and the HUD stops (m7-card-t9zn: `main:func_800384A4`, `st05:Stg_step_animation_state`, `st05:func_80101C24`, `main:Hud_row_take`, `main:func_8005C978`, `main:Hud_draw_object_bar`; six of the six allowed; the tenth amendment's `-G0` cut around `func_8002037C`; the `D_800C356E/F` declarations)
+### T9zn: the camera aim, the second state handler's animation step, the title state handler and the HUD stops (m7-card-t9zn: `main:func_800384A4`, `st05:func_8011EFF8`, `st05:func_80101C24`, `main:Hud_row_take`, `main:func_8005C978`, `main:Hud_draw_object_bar`; six of the six allowed; the tenth amendment's `-G0` cut around `func_8002037C`; the `D_800C356E/F` declarations)
 
 Evidence tags as in T9p. Scripts and logs are under `build/t9zn/` (not committed): `run.sh NAME build/t9zn/cnt4.gdb` (the T9zm recipe with the same counters).
 
@@ -1091,7 +1091,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zn/` (not committed
 
 | After converting | Stop | fbf4 | ca10 | b0b4 | a70 | e92c | cf8c | ec1c | 0850 |
 |---|---|---|---|---|---|---|---|---|---|
-| `func_800384A4` | `st05:Stg_step_animation_state` (1,448 B) | 1 | 10,315 | 2,202 | 1 | 1,989 | 61 | 1,988 | 1,548 |
+| `func_800384A4` | `st05:func_8011EFF8` (1,448 B) | 1 | 10,315 | 2,202 | 1 | 1,989 | 61 | 1,988 | 1,548 |
 | `func_8011EFF8` | `st05:func_80101C24` (684 B) | 1 | 10,315 | 3,984 | 1 | 3,605 | 61 | 1,988 | 1,548 |
 | `func_80101C24` | `main:Hud_row_take` (200 B, `game_800485E4.c`; called from `func_80101C24` through `Scene_step_transition`) | 1 | 10,315 | 3,984 | 1 | 3,605 | 61 | 1,988 | 1,548 |
 | `Hud_row_take` | `main:func_8005C978` (60 B, `game_800485E4.c`) | 1 | 10,315 | 3,984 | 1 | 3,605 | 61 | 1,988 | 1,548 |
@@ -1103,7 +1103,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zn/` (not committed
 | # | Function | Size | Tier | Test | Table / type | Name |
 |---|---|---|---|---|---|---|
 | 1 | `main:func_800384A4` | 76 B | MATCHING | none | called by `func_8001E550` (the declaration in `game_80017618.c` is left as it is) | kept; comment and readable parameters in a `[sym]` commit |
-| 2 | `st05:Stg_step_animation_state` | 1,448 B | FUNCTIONAL (`--nonmatching`: 89 differing lines, 1,420 B against 1,448; `docs/hard.md`) | `src/pc/functest/st05_Stg_step_animation_state.c`: 41,515 checks, 13 flawed models all rejected, 25 hand mutations of the production C all rejected (one grid hole in the first set closed) | the animation-block step of the second state handler | kept |
+| 2 | `st05:func_8011EFF8` | 1,448 B | FUNCTIONAL (`--nonmatching`: 89 differing lines, 1,420 B against 1,448; `docs/hard.md`) | `src/pc/functest/st05_func_8011EFF8.c`: 41,515 checks, 13 flawed models all rejected, 25 hand mutations of the production C all rejected (one grid hole in the first set closed) | the animation-block step of the second state handler | kept |
 | 3 | `st05:func_80101C24` | 684 B | MATCHING (permuting the statement order: `f00 \|= 2`, the saved position, `f09++`, `fBD \|= 0x10`) | none | a title state handler, three steps (step 0 falls into step 1); the unguarded `fB0 = 0; f6E = 0` after `if (obj != NULL)` is the asm's | kept |
 | 4 | `main:Hud_row_take` | 200 B | FUNCTIONAL (30 differing lines, same size, score 405 on the final tree, a register allocation; permuter 16 min, best 310; `docs/hard.md`) | `src/pc/functest/Hud_row_take.c`: 2,156 checks, 13 flawed models all rejected, 15 hand mutations all rejected (140 to 594 failing checks each) | takes a free row of the three rows at `D_800BBD78 + 0x48` | kept |
 | 5 | `main:func_8005C978` | 60 B | MATCHING | none | `D_8008D7C4`, `HudRowFn` (`u8 *`); the table has one entry (kind 0: `func_8005C9B4`) | kept |
@@ -1254,7 +1254,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed
 
 | Seed (hex) | Stop at the start |
 |---|---|
-| 0x1234570, 0x2468AD7, 0x369D03E, 0xFEDCBD3, 0x123456A1, 0x1B4E81D9, 0x1D950CA7, 0x1FDB9775, 0x22222243 (9) | `st05:Stg_step_spinning_attack` (already C on the swarm branch: a stop the swarm merge clears) |
+| 0x1234570, 0x2468AD7, 0x369D03E, 0xFEDCBD3, 0x123456A1, 0x1B4E81D9, 0x1D950CA7, 0x1FDB9775, 0x22222243 (9) | `st05:func_8011C198` (already C on the swarm branch: a stop the swarm merge clears) |
 | 0x91A2B69, 0x1907F70B (2) | `st05:func_8011B534` |
 | 0xB60B637, 0xDA74105, 0x147AE16F, 0x16C16C3D (4) | `main:func_80030934` (then `func_80030968`, `func_800309E0`) |
 
@@ -1266,12 +1266,12 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed
 | `func_80030934` | `main:func_80030968` (120 B) | |
 | `func_80030968` | `main:func_800309E0` (728 B, called by it) | |
 | `func_800309E0` | `st05:func_8011B534` (956 B, with the two seeds that stopped there at the start; entry 2 of `D_80131998`) | not on the swarm branch (still asm there; `st05.tried` has it) |
-| `func_8011B534` | `st05:Stg_step_spinning_attack` (every seed so far) | **already C on the swarm branch** (`d48e5653`, wave 23): recorded, not redone |
-| (swarm's `func_8011C198`, scratch) | `st05:Stg_step_targeted_jump` (1,020 B, six seeds) | **also C on the swarm branch** (`swarm:src/ovl/st05/text_8011A194.c` line 1067) |
+| `func_8011B534` | `st05:func_8011C198` (every seed so far) | **already C on the swarm branch** (`d48e5653`, wave 23): recorded, not redone |
+| (swarm's `func_8011C198`, scratch) | `st05:func_8011B8F8` (1,020 B, six seeds) | **also C on the swarm branch** (`swarm:src/ovl/st05/text_8011A194.c` line 1067) |
 | (swarm's `func_8011B8F8`, scratch) | `main:func_80037BB4` (96 B, seed 0xB60B637 only) | |
 | `func_80037BB4` | **none**: twelve seeds run 60,000 frames with no `pc_missing_func` (the six of the table below, and 0x2F2F2F2F, 0x3A3A3A3B, 0x41414141, 0x4D4D4D4D, 0x55555555, 0x5A5A5A5A) | |
 
-The two swarm functions were put into a **scratch copy** of `text_8011A194.c` (never committed; `swapin.py`, `st05_swapped.c` in the session scratchpad) to measure what follows them; the PS1 build with them is byte-identical (`make check` green on the scratch tree), so the swarm's C is sound as far as this run uses it. The committed lane tree stops at `st05:Stg_step_spinning_attack` until the swarm branch is merged.
+The two swarm functions were put into a **scratch copy** of `text_8011A194.c` (never committed; `swapin.py`, `st05_swapped.c` in the session scratchpad) to measure what follows them; the PS1 build with them is byte-identical (`make check` green on the scratch tree), so the swarm's C is sound as far as this run uses it. The committed lane tree stops at `st05:func_8011C198` until the swarm branch is merged.
 
 Entries in the 60,000-frame runs with the scratch swap (`cnt.gdb`):
 
@@ -1294,7 +1294,7 @@ Entries in the 60,000-frame runs with the scratch swap (`cnt.gdb`):
 
 **Plumbing.** The test of `func_8011B534` needs the player probe `func_80030418` (main, C since T9zo) as a recording double: `--wrap` in `FUNCTEST_FIXED_WRAPS` (`tools/pc/configure_pc.py`), `ft_hook_func_80030418` in `wraps.h` / `wraps.c` (`FtPlProbe`; NULL in every other test calls the production function). Its other four callees reuse hooks that exist (`ft_hook_func_8001A050`, `ft_hook_func_8002FEA4`, `ft_hook_st05_8011CF8C`, `ft_hook_func_80031198`). The test's model is the asm's control flow over a shadow of the RAM windows the case writes (the record, the player record, the position table); every call is logged with the record's state at the call (f44, the counter, the halfwords +0x508..+0x50C, the 8 bytes at +0x14), so the order of the stores against the calls is pinned. The sign of the direction byte and the `+ 0x1000` on the bearing are invisible in the result (every term is taken mod 4096), so no flawed model is made of them.
 
-**Next stop.** With the swarm's `func_8011C198` and `func_8011B8F8` merged, the card route's poke trio runs 60,000 frames clean under twelve seeds: no stop is left on it. The committed lane tree alone stops at `st05:Stg_step_spinning_attack` (swarm-cleared). New stops need a new game state (a fight that reaches another overlay's objects, `func_8011B534`'s other states, the V = 2 object with its bank set up), not another seed.
+**Next stop.** With the swarm's `func_8011C198` and `func_8011B8F8` merged, the card route's poke trio runs 60,000 frames clean under twelve seeds: no stop is left on it. The committed lane tree alone stops at `st05:func_8011C198` (swarm-cleared). New stops need a new game state (a fight that reaches another overlay's objects, `func_8011B534`'s other states, the V = 2 object with its bank set up), not another seed.
 
 ### T9zt: the stage object's damage states, its defeat chain and the effect-record steps (m7-card-t9zt: `st05:func_8011C5D8`, `func_80102BDC`, `func_8010301C`, `func_8012CEB8`, `func_8012CFDC`, `func_8012CC84`; six of the six allowed)
 

@@ -7867,3 +7867,12 @@ from its neighboring vertical speed table.
 - A camera naming trial was reverted after branchclash found overlaps in `src/main/game_80037534.c`.
 - Kept the clip type 3 and type 5 names as proposals pending the D7 pointer and signed-division rulings.
   The save-restore byte layout and weapon request widths remain separate layout work.
+
+## m7-stgsingle1 r1
+
+Named 81 single-copy stage functions covering 90,768 bytes at their original extents.
+Each applied name and proposal has evidence in [naming.md](naming.md#names).
+
+- Ranked the address-named MATCHING and FAKEMATCH functions by original extent and left cross-overlay families to lane6.
+- Preserved body forms. The proposal rows record the extent, form, scheduling-device and branch-overlap findings that kept those address names in use.
+- Added short summaries where actor or scene identity remains open.
