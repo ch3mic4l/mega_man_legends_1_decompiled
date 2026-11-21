@@ -471,7 +471,6 @@ Effect_scale_spray_phase = 0x80047C64; // type:func
 Effect_scale_spray_init = 0x80047C84; // type:func
 Effect_scale_spray_step = 0x80047CD8; // type:func
 Weapon_kick_queue_contact = 0x800435F8; // type:func
-Card_ready_check = 0x80064A7C; // type:func
 Card_open_screen = 0x80066664; // type:func
 Card_step_save_screen = 0x800666D8; // type:func
 Card_step_load_screen = 0x80066714; // type:func

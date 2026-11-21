@@ -472,7 +472,7 @@ def test_two_saves_in_one_run_make_one_card_with_two_files(home, generated):
 
 @needs_game
 def test_a_save_while_a_cd_read_streams_keeps_its_image(home, generated):
-    """m7-pcplay21: Card_file_write waits a VSync (Card_ready_check), and while a CD read is streaming (here the stage load of a Continue, cd:10+5,
+    """m7-pcplay21: Card_file_write waits a VSync (func_80064A7C), and while a CD read is streaming (here the stage load of a Continue, cd:10+5,
     a save no player can make) the sector ring the image is built in is refilled before the write. --save-at writes from its own copy: the saved
     file keeps its "SC" header and every checksum (before the fix this save had sector data at the header and 22 bad checksum bytes)"""
     sys.path.insert(0, str(ROOT / "tools" / "pc"))

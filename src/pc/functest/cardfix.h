@@ -63,7 +63,7 @@ typedef struct {
     int (*format)(int slot);
 } CfLayer;
 
-extern const CfLayer cf_layer_c;        /* the production C: Card_ready_check, Card_probe, Card_free_blocks, Card_file_write, Card_file_read, Card_format */
+extern const CfLayer cf_layer_c;        /* the production C: func_80064A7C, Card_probe, Card_free_blocks, Card_file_write, Card_file_read, Card_format */
 extern const CfLayer cf_layer_model;    /* the asm, written as a client of the BIOS calls */
 
 /* how often each branch of the model's ready ran (reset by the test that counts) */

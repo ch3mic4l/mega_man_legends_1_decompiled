@@ -366,7 +366,7 @@ void Card_flush_hw_events(void) {
  * clears a changed card and loads it with _card_load. Returns 0 for ready, 1 for no card,
  * 3 for an error and 4 if the load reports a changed card. */
 /* Codegen: the goto lets cc1 recompute slot << 4 at each call (m7-mainsecond3). */
-s32 Card_ready_check(s32 slot) {
+s32 func_80064A7C(s32 slot) {
     s32 event;
 
     VSync(0);
@@ -458,8 +458,8 @@ s32 Card_free_blocks(s32 slot) {
     return left >> 13;
 }
 
-/* Still asm in the PS1 build and called from the C below (the PC build links the stubs). */
-s32 Card_ready_check(s32 slot);
+/* The file operations below use the readiness check above. */
+s32 func_80064A7C(s32 slot);
 
 /* The save header frame: "SC", 0x11, 1, the 64-byte title at +4, 28 zero bytes, the 32-byte palette at +0x60 and the icon frame at +0x80. */
 extern u8 D_8008F9BC[]; /* 0x80 bytes: the icon */
@@ -504,7 +504,7 @@ s32 Card_file_write(s32 slot, const char *name, void *buf, s32 n) {
     s32 r, fd;
     u32 blocks, left;
 
-    r = Card_ready_check(slot);
+    r = func_80064A7C(slot);
     if (r != 0) {
         return r;
     }
@@ -543,7 +543,7 @@ s32 Card_file_read(s32 slot, const char *name, void *buf, s32 n) {
     s32 r, fd;
     u32 blocks, left;
 
-    r = Card_ready_check(slot);
+    r = func_80064A7C(slot);
     if (r != 0) {
         return r;
     }
@@ -567,11 +567,11 @@ s32 Card_file_read(s32 slot, const char *name, void *buf, s32 n) {
 
 /* Format the card in slot 0/1: ready (1 is -1: no card), format("bu0N:") with the return ignored, ready again: -1 if that says no card, else 0. */
 s32 Card_format(s32 slot) {
-    if (Card_ready_check(slot) == 1) {
+    if (func_80064A7C(slot) == 1) {
         return -1;
     }
     format(PS1_P(char, D_8008FA5C[slot]));
-    return Card_ready_check(slot) == 1 ? -1 : 0;
+    return func_80064A7C(slot) == 1 ? -1 : 0;
 }
 
 extern u8 D_8009AB30[], D_8009AB31[]; /* the two-byte buffer written to the card's first sector */
