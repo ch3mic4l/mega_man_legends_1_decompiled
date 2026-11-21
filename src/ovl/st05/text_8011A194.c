@@ -1358,93 +1358,95 @@ void func_800398F8(s32 power, u32 near, u32 far, s16 *pos);
  * the heading corrected by 0x1000 across the wrap) and the counter runs up. At pos.y >= 0 the record lands on the target position and heading, the target is copied to the start,
  * state becomes 3, f44/f46/f48/f74 are cleared, fAC is 0x13, sound 0xCA plays and func_8011CF8C and func_800398F8(0x1E, 0x400, 0x2800, &pos) are called. Last the fixed words f1C/f20/f24 are
  * taken from the position. */
-void func_8011B8F8(StgRec *obj) {
-    u8 *q = (u8 *)obj + 0x440; /* PS1-layout: the sub-block at +0x440 (counter +4, start position +0xB8, target +0xC0, flag byte +0xE8) */
-    s16 n; /* narrow local: with an s32 the divisor is copied into a0 and the code differs */
-    s16 ang; /* narrow local: a wider one changes four lines even with the explicit (s16) truncation */
-    u16 ha; /* u16: keeps the unsigned halfword load; a u32 changes 16 lines (1020 -> 1024 bytes) */
-    s16 hv; /* narrow local: the heading to blend towards, 0x1000 added when the short way round wraps; an s32 shrinks the function to 1008 bytes */
+/* Prepare the jump, blend the actor's position and heading toward the target and apply gravity.
+ * On landing, snap to the target, stop motion and play the sound and impact effects. */
+void Stg_step_targeted_jump(StgRec *actor) {
+    u8 *work = (u8 *)actor + 0x440; /* PS1-layout: the sub-block at +0x440 (counter +4, start position +0xB8, target +0xC0, flag byte +0xE8) */
+    s16 duration; /* narrow local: with an s32 the divisor is copied into a0 and the code differs */
+    s16 vertical_speed; /* narrow local: a wider one changes four lines even with the explicit (s16) truncation */
+    u16 start_heading; /* u16: keeps the unsigned halfword load; a u32 changes 16 lines (1020 -> 1024 bytes) */
+    s16 target_heading; /* narrow local: the heading to blend towards, 0x1000 added when the short way round wraps; an s32 shrinks the function to 1008 bytes */
 
-    if (obj->f0B == 0) {
-        obj->f0B = 1;
-        switch (obj->state) {
+    if (actor->f0B == 0) {
+        actor->f0B = 1;
+        switch (actor->state) {
         case 0:
-            obj->fAC = 0x10;
+            actor->fAC = 0x10;
             break;
         case 1:
-            obj->fAC = 0x11;
-            func_8001A050(0xC9, &obj->pos);
+            actor->fAC = 0x11;
+            func_8001A050(0xC9, &actor->pos);
             break;
         case 2:
-            obj->fAC = 0x12;
+            actor->fAC = 0x12;
             break;
         }
     } else {
-        switch (obj->state) {
+        switch (actor->state) {
         case 0:
-            if (obj->fA7 == -1) {
-                obj->state += 1;
-                obj->f0B = 0;
-                obj->f74 = 1;
-                if (q[0xE8] == 0) /* PS1-layout */ {
-                    obj->f46 = -0x700;
+            if (actor->fA7 == -1) {
+                actor->state += 1;
+                actor->f0B = 0;
+                actor->f74 = 1;
+                if (work[0xE8] == 0) /* PS1-layout */ {
+                    actor->f46 = -0x700;
                 } else {
-                    obj->f46 = -0xE00;
+                    actor->f46 = -0xE00;
                 }
-                *(s16 *)(q + 4) = 0; /* PS1-layout */
+                *(s16 *)(work + 4) = 0; /* PS1-layout */
             }
             break;
         case 1:
-            if (obj->fA7 == -1) {
-                obj->state += 1;
-                obj->f0B = 0;
+            if (actor->fA7 == -1) {
+                actor->state += 1;
+                actor->f0B = 0;
             }
             break;
         case 3:
-            if (obj->fA7 == -1) {
-                obj->f440 |= 1;
+            if (actor->fA7 == -1) {
+                actor->f440 |= 1;
             }
             break;
         }
     }
-    if (*(s8 *)&obj->f74 != 0) { /* the asm tests the byte signed (lb) */
-        n = 0x38;
-        if (q[0xE8] == 0) /* PS1-layout */ {
-            n = 0x1C;
+    if (*(s8 *)&actor->f74 != 0) { /* the asm tests the byte signed (lb) */
+        duration = 0x38;
+        if (work[0xE8] == 0) /* PS1-layout */ {
+            duration = 0x1C;
         }
-        ang = obj->f46 + 0x80;
-        obj->f46 = ang;
-        func_8002FEA4((u8 *)obj, 0, ang, 0);
-        obj->pos.x = (*(s16 *)(q + 4) * *(s16 *)(q + 0xC0) + (n - *(s16 *)(q + 4)) * *(s16 *)(q + 0xB8)) / n; /* PS1-layout */
-        obj->pos.z = (*(s16 *)(q + 4) * *(s16 *)(q + 0xC4) + (n - *(s16 *)(q + 4)) * *(s16 *)(q + 0xBC)) / n; /* PS1-layout */
-        ha = *(u16 *)(q + 0xBE); /* PS1-layout */
-        hv = *(s16 *)(q + 0xC6); /* PS1-layout */
-        if (hv - *(s16 *)(q + 0xBE) >= 0x800) /* PS1-layout */ {
-            ha += 0x1000;
-        } else if (*(s16 *)(q + 0xBE) - hv >= 0x800) /* PS1-layout */ {
-            hv += 0x1000;
+        vertical_speed = actor->f46 + 0x80;
+        actor->f46 = vertical_speed;
+        func_8002FEA4((u8 *)actor, 0, vertical_speed, 0);
+        actor->pos.x = (*(s16 *)(work + 4) * *(s16 *)(work + 0xC0) + (duration - *(s16 *)(work + 4)) * *(s16 *)(work + 0xB8)) / duration; /* PS1-layout */
+        actor->pos.z = (*(s16 *)(work + 4) * *(s16 *)(work + 0xC4) + (duration - *(s16 *)(work + 4)) * *(s16 *)(work + 0xBC)) / duration; /* PS1-layout */
+        start_heading = *(u16 *)(work + 0xBE); /* PS1-layout */
+        target_heading = *(s16 *)(work + 0xC6); /* PS1-layout */
+        if (target_heading - *(s16 *)(work + 0xBE) >= 0x800) /* PS1-layout */ {
+            start_heading += 0x1000;
+        } else if (*(s16 *)(work + 0xBE) - target_heading >= 0x800) /* PS1-layout */ {
+            target_heading += 0x1000;
         }
-        obj->f56 = (*(s16 *)(q + 4) * hv + (n - *(s16 *)(q + 4)) * (s16)ha) / n; /* PS1-layout */
-        *(u16 *)(q + 4) += 1; /* PS1-layout */
-        if (obj->pos.y >= 0) {
-            obj->pos = *(StgPos *)(q + 0xC0); /* PS1-layout */
-            obj->pos.w = 0;
-            obj->f56 = *(u16 *)(q + 0xC6); /* PS1-layout */
-            *(StgPos *)(q + 0xB8) = *(StgPos *)(q + 0xC0); /* PS1-layout */
-            obj->state = 3;
-            obj->f48 = 0;
-            obj->f46 = 0;
-            obj->f44 = 0;
-            obj->f74 = 0;
-            obj->fAC = 0x13;
-            func_8001A050(0xCA, &obj->pos);
-            func_8011CF8C(obj);
-            func_800398F8(0x1E, 0x400, 0x2800, (s16 *)&obj->pos);
+        actor->f56 = (*(s16 *)(work + 4) * target_heading + (duration - *(s16 *)(work + 4)) * (s16)start_heading) / duration; /* PS1-layout */
+        *(u16 *)(work + 4) += 1; /* PS1-layout */
+        if (actor->pos.y >= 0) {
+            actor->pos = *(StgPos *)(work + 0xC0); /* PS1-layout */
+            actor->pos.w = 0;
+            actor->f56 = *(u16 *)(work + 0xC6); /* PS1-layout */
+            *(StgPos *)(work + 0xB8) = *(StgPos *)(work + 0xC0); /* PS1-layout */
+            actor->state = 3;
+            actor->f48 = 0;
+            actor->f46 = 0;
+            actor->f44 = 0;
+            actor->f74 = 0;
+            actor->fAC = 0x13;
+            func_8001A050(0xCA, &actor->pos);
+            func_8011CF8C(actor);
+            func_800398F8(0x1E, 0x400, 0x2800, (s16 *)&actor->pos);
         }
         /* matching form: y (0x20) is stored before z (0x24) */
-        obj->f1C = (u32)(s32)obj->pos.x << 0x10;
-        obj->f20 = (u32)(s32)obj->pos.y << 0x10;
-        obj->f24 = (u32)(s32)obj->pos.z << 0x10;
+        actor->f1C = (u32)(s32)actor->pos.x << 0x10;
+        actor->f20 = (u32)(s32)actor->pos.y << 0x10;
+        actor->f24 = (u32)(s32)actor->pos.z << 0x10;
     }
 }
 
@@ -1666,157 +1668,159 @@ void Stg_run_periodic_spawn(StgRec *rec) {
  * count, ramps the spin up (by 4 to 0x80, or by 2 to 0x40), then sets f44 from the halfword +2 (masked 0x3FF or 0x1FF) unless the flag 0x200 is set, may call func_8011C9B0 late in the count, adds the spin to the heading
  * f56 and moves with func_8002FEA4(rec, f44, 0, 0); at the end it clears f44 and the spin and goes to state 3. State 3 sets the flag 1 when fA7 is -1. State 4 calls func_8011D0E8(rec, 2, 0x20 or 0x10), counts
  * down, calls func_8011C9B0 every fourth count and at the end clears f44 and the spin and returns to state 3. */
-void func_8011C198(StgRec *obj) {
-    u8 *s0;
+/* Wind up the spinning attack, increase turn speed and move during the timed spin.
+ * Switch to the alternate timed effect on its mode cue, then wait for the final animation. */
+void Stg_step_spinning_attack(StgRec *actor) {
+    u8 *work;
     s32 step_size;
-    /* NEEDED (formlint): local `cnt`: u16 -> u32: 5 differing lines. */
-    /* NEEDED (formlint): local `cnt`: u16 -> s32: 5 differing lines. */
-    u16 cnt; /* u16: an s32 (with the explicit unsigned halfword loads) changes five lines and register choices */
-    /* NEEDED (formlint): local `scnt`: s16 -> s32: 29 differing lines, size 1088 -> 1084 B. */
-    s16 scnt; /* narrow: the original tests the halfword result (sll 16) after the store / remainder */
-    s32 nx; /* s32: a u16 here swaps the v0/v1 registers of the counter */
-    s32 st;
+    /* NEEDED (formlint): local `count`: u16 -> u32: 5 differing lines. */
+    /* NEEDED (formlint): local `count`: u16 -> s32: 5 differing lines. */
+    u16 count; /* u16: an s32 (with the explicit unsigned halfword loads) changes five lines and register choices */
+    /* NEEDED (formlint): local `count_test`: s16 -> s32: 29 differing lines, size 1088 -> 1084 B. */
+    s16 count_test; /* narrow: the original tests the halfword result (sll 16) after the store / remainder */
+    s32 next_spin; /* s32: a u16 here swaps the v0/v1 registers of the counter */
+    s32 state;
 
-    s0 = (u8 *)obj + 0x440; /* PS1-layout */
-    if (obj->f0B == 0) {
-        st = obj->state;
-        obj->f0B = 1;
-        switch (st) {
+    work = (u8 *)actor + 0x440; /* PS1-layout */
+    if (actor->f0B == 0) {
+        state = actor->state;
+        actor->f0B = 1;
+        switch (state) {
         case 0:
-            obj->fAC = 2;
+            actor->fAC = 2;
             return;
         case 1:
-            obj->fAC = 3;
-            func_8001A050(0xCC, &obj->pos);
+            actor->fAC = 3;
+            func_8001A050(0xCC, &actor->pos);
             return;
         case 3:
-            obj->fAC = 4;
+            actor->fAC = 4;
             return;
         }
     } else {
-        st = obj->state;
-        switch (st) {
+        state = actor->state;
+        switch (state) {
         case 0:
-            if (obj->fA7 == -1) {
-                s0[0xEE] = s0[0xED]; /* PS1-layout */
-                if (!(*(u16 *)s0 & 0x400)) {
-                    *(u16 *)(s0 + 4) = 0x3C; /* PS1-layout */
-                    s0[0xE9] = s0[2] & 3; /* PS1-layout */
+            if (actor->fA7 == -1) {
+                work[0xEE] = work[0xED]; /* PS1-layout */
+                if (!(*(u16 *)work & 0x400)) {
+                    *(u16 *)(work + 4) = 0x3C; /* PS1-layout */
+                    work[0xE9] = work[2] & 3; /* PS1-layout */
                 } else {
-                    *(u16 *)(s0 + 4) = 0x78; /* PS1-layout */
-                    s0[0xE9] = 0; /* PS1-layout */
+                    *(u16 *)(work + 4) = 0x78; /* PS1-layout */
+                    work[0xE9] = 0; /* PS1-layout */
                 }
-                obj->f52 = 0;
-                obj->state = 1;
-                obj->f0B = 0;
+                actor->f52 = 0;
+                actor->state = 1;
+                actor->f0B = 0;
             }
             return;
         case 1:
-            if (*(u16 *)(s0 + 4) & 1) { /* PS1-layout */
-                func_8011CF8C(obj);
+            if (*(u16 *)(work + 4) & 1) { /* PS1-layout */
+                func_8011CF8C(actor);
             }
-            scnt = *(u16 *)(s0 + 4) - 1; /* PS1-layout */
-            *(u16 *)(s0 + 4) = scnt; /* PS1-layout */
-            if (scnt == 0) {
-                obj->state = 2;
-                s0[0xE8] = s0[2] & 1; /* PS1-layout */
-                if (s0[0xE8] != 0) { /* PS1-layout */
-                    *(u16 *)(s0 + 4) = 0x70; /* PS1-layout */
+            count_test = *(u16 *)(work + 4) - 1; /* PS1-layout */
+            *(u16 *)(work + 4) = count_test; /* PS1-layout */
+            if (count_test == 0) {
+                actor->state = 2;
+                work[0xE8] = work[2] & 1; /* PS1-layout */
+                if (work[0xE8] != 0) { /* PS1-layout */
+                    *(u16 *)(work + 4) = 0x70; /* PS1-layout */
                 } else {
-                    *(u16 *)(s0 + 4) = 0x90; /* PS1-layout */
+                    *(u16 *)(work + 4) = 0x90; /* PS1-layout */
                 }
             }
             step_size = 0x10;
-            if (!(*(u16 *)s0 & 0x400)) {
+            if (!(*(u16 *)work & 0x400)) {
                 step_size = 8;
             }
-            if ((func_8011D0E8(obj, 2, step_size) & 2) && (s0[0xE9] == 0)) { /* PS1-layout */
-                *(u16 *)(s0 + 4) = 0x40; /* PS1-layout */
-                s0[0xE8] = 0; /* PS1-layout */
-                obj->state = 4;
+            if ((func_8011D0E8(actor, 2, step_size) & 2) && (work[0xE9] == 0)) { /* PS1-layout */
+                *(u16 *)(work + 4) = 0x40; /* PS1-layout */
+                work[0xE8] = 0; /* PS1-layout */
+                actor->state = 4;
                 return;
             }
             break;
         case 2:
-            if (*(u16 *)(s0 + 4) & 1) { /* PS1-layout */
-                func_8011CF8C(obj);
+            if (*(u16 *)(work + 4) & 1) { /* PS1-layout */
+                func_8011CF8C(actor);
             }
-            scnt = *(s16 *)(s0 + 4) % 10; /* PS1-layout */
-            if (scnt == 0) {
-                func_8001A050(0xCD, &obj->pos);
+            count_test = *(s16 *)(work + 4) % 10; /* PS1-layout */
+            if (count_test == 0) {
+                func_8001A050(0xCD, &actor->pos);
             }
-            cnt = *(u16 *)(s0 + 4); /* PS1-layout */
-            *(u16 *)(s0 + 4) = cnt - 1; /* PS1-layout */
-            if (cnt != 0) {
-                if (s0[0xE8] != 0) { /* PS1-layout */
-                    if (obj->f52 < 0x80) {
-                        obj->f52 += 4;
+            count = *(u16 *)(work + 4); /* PS1-layout */
+            *(u16 *)(work + 4) = count - 1; /* PS1-layout */
+            if (count != 0) {
+                if (work[0xE8] != 0) { /* PS1-layout */
+                    if (actor->f52 < 0x80) {
+                        actor->f52 += 4;
                     } else {
-                        if (!(*(u16 *)s0 & 0x200)) {
-                            obj->f44 = *(u16 *)(s0 + 2) & 0x3FF; /* PS1-layout */
+                        if (!(*(u16 *)work & 0x200)) {
+                            actor->f44 = *(u16 *)(work + 2) & 0x3FF; /* PS1-layout */
                         } else {
-                            obj->f44 = 0;
+                            actor->f44 = 0;
                         }
-                        if (*(s16 *)(s0 + 4) >= 0x30) { /* PS1-layout */
-                            if (*(u32 *)(s0 + 0xE0) >= 0x300) { /* PS1-layout */
-                                *(u16 *)(s0 + 0xE6) = 5; /* PS1-layout */
-                                func_8011C9B0(obj);
+                        if (*(s16 *)(work + 4) >= 0x30) { /* PS1-layout */
+                            if (*(u32 *)(work + 0xE0) >= 0x300) { /* PS1-layout */
+                                *(u16 *)(work + 0xE6) = 5; /* PS1-layout */
+                                func_8011C9B0(actor);
                             }
                         }
                     }
                 } else {
-                    if (obj->f52 < 0x40) {
-                        obj->f52 += 2;
+                    if (actor->f52 < 0x40) {
+                        actor->f52 += 2;
                     } else {
-                        if (!(*(u16 *)s0 & 0x200)) {
-                            obj->f44 = *(u16 *)(s0 + 2) & 0x1FF; /* PS1-layout */
+                        if (!(*(u16 *)work & 0x200)) {
+                            actor->f44 = *(u16 *)(work + 2) & 0x1FF; /* PS1-layout */
                         } else {
-                            obj->f44 = 0;
+                            actor->f44 = 0;
                         }
-                        if ((u32)(*(u16 *)(s0 + 4) - 0x30) < 0x21) { /* PS1-layout */
-                            if (*(u32 *)(s0 + 0xE0) >= 0x300) { /* PS1-layout */
-                                func_8011C9B0(obj);
+                        if ((u32)(*(u16 *)(work + 4) - 0x30) < 0x21) { /* PS1-layout */
+                            if (*(u32 *)(work + 0xE0) >= 0x300) { /* PS1-layout */
+                                func_8011C9B0(actor);
                             }
                         }
                     }
                 }
-                obj->f56 = (obj->f56 + obj->f52) & 0xFFF;
-                func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
+                actor->f56 = (actor->f56 + actor->f52) & 0xFFF;
+                func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
                 return;
             }
-            obj->f44 = 0;
-            obj->f52 = 0;
-            obj->state = 3;
-            obj->f0B = 0;
+            actor->f44 = 0;
+            actor->f52 = 0;
+            actor->state = 3;
+            actor->f0B = 0;
             return;
         case 3:
-            if (obj->fA7 == -1) {
-                *(u16 *)s0 |= 1;
+            if (actor->fA7 == -1) {
+                *(u16 *)work |= 1;
                 return;
             }
             break;
         case 4:
-            if (*(u16 *)(s0 + 4) & 1) { /* PS1-layout */
-                func_8011CF8C(obj);
+            if (*(u16 *)(work + 4) & 1) { /* PS1-layout */
+                func_8011CF8C(actor);
             }
             step_size = 0x20;
-            if (!(*(u16 *)s0 & 0x400)) {
+            if (!(*(u16 *)work & 0x400)) {
                 step_size = 0x10;
             }
-            func_8011D0E8(obj, 2, step_size);
-            cnt = *(u16 *)(s0 + 4); /* PS1-layout */
-            nx = cnt - 1;
-            *(u16 *)(s0 + 4) = nx; /* PS1-layout */
-            if (cnt != 0) {
-                if (!(nx & 3)) {
-                    func_8011C9B0(obj);
+            func_8011D0E8(actor, 2, step_size);
+            count = *(u16 *)(work + 4); /* PS1-layout */
+            next_spin = count - 1;
+            *(u16 *)(work + 4) = next_spin; /* PS1-layout */
+            if (count != 0) {
+                if (!(next_spin & 3)) {
+                    func_8011C9B0(actor);
                     return;
                 }
             } else {
-                obj->f44 = 0;
-                obj->f52 = 0;
-                obj->state = 3;
-                obj->f0B = 0;
+                actor->f44 = 0;
+                actor->f52 = 0;
+                actor->state = 3;
+                actor->f0B = 0;
                 return;
             }
             break;
@@ -7806,7 +7810,7 @@ extern u8 D_80137674[];
  * table at +0x10 and the counter +8 up by one; on stage 0x105 the flags 0x681.. of the owner in +0xD decide: the first calls func_80031A4C, the second turns bit 1 of +0xC on and
  * moves +3 on by 4, the third sets bit 0 of +0xC. */
 void func_80127D08(StgRec *obj) {
-    /* unused frame slot shared with the sibling functions func_801132AC, func_8011B8F8, Stg_award_a_give (in this unit): the same 48 B frame, registers saved at sp+32/36/40/44, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions func_801132AC, Stg_step_targeted_jump, Stg_award_a_give (in this unit): the same 48 B frame, registers saved at sp+32/36/40/44, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original keeps 16 bytes of locals here (frame 0x30) */
     s32 t;
 

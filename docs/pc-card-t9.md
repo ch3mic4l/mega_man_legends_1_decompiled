@@ -1254,7 +1254,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed
 
 | Seed (hex) | Stop at the start |
 |---|---|
-| 0x1234570, 0x2468AD7, 0x369D03E, 0xFEDCBD3, 0x123456A1, 0x1B4E81D9, 0x1D950CA7, 0x1FDB9775, 0x22222243 (9) | `st05:func_8011C198` (already C on the swarm branch: a stop the swarm merge clears) |
+| 0x1234570, 0x2468AD7, 0x369D03E, 0xFEDCBD3, 0x123456A1, 0x1B4E81D9, 0x1D950CA7, 0x1FDB9775, 0x22222243 (9) | `st05:Stg_step_spinning_attack` (already C on the swarm branch: a stop the swarm merge clears) |
 | 0x91A2B69, 0x1907F70B (2) | `st05:func_8011B534` |
 | 0xB60B637, 0xDA74105, 0x147AE16F, 0x16C16C3D (4) | `main:func_80030934` (then `func_80030968`, `func_800309E0`) |
 
@@ -1266,12 +1266,12 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed
 | `func_80030934` | `main:func_80030968` (120 B) | |
 | `func_80030968` | `main:func_800309E0` (728 B, called by it) | |
 | `func_800309E0` | `st05:func_8011B534` (956 B, with the two seeds that stopped there at the start; entry 2 of `D_80131998`) | not on the swarm branch (still asm there; `st05.tried` has it) |
-| `func_8011B534` | `st05:func_8011C198` (every seed so far) | **already C on the swarm branch** (`d48e5653`, wave 23): recorded, not redone |
-| (swarm's `func_8011C198`, scratch) | `st05:func_8011B8F8` (1,020 B, six seeds) | **also C on the swarm branch** (`swarm:src/ovl/st05/text_8011A194.c` line 1067) |
+| `func_8011B534` | `st05:Stg_step_spinning_attack` (every seed so far) | **already C on the swarm branch** (`d48e5653`, wave 23): recorded, not redone |
+| (swarm's `func_8011C198`, scratch) | `st05:Stg_step_targeted_jump` (1,020 B, six seeds) | **also C on the swarm branch** (`swarm:src/ovl/st05/text_8011A194.c` line 1067) |
 | (swarm's `func_8011B8F8`, scratch) | `main:func_80037BB4` (96 B, seed 0xB60B637 only) | |
 | `func_80037BB4` | **none**: twelve seeds run 60,000 frames with no `pc_missing_func` (the six of the table below, and 0x2F2F2F2F, 0x3A3A3A3B, 0x41414141, 0x4D4D4D4D, 0x55555555, 0x5A5A5A5A) | |
 
-The two swarm functions were put into a **scratch copy** of `text_8011A194.c` (never committed; `swapin.py`, `st05_swapped.c` in the session scratchpad) to measure what follows them; the PS1 build with them is byte-identical (`make check` green on the scratch tree), so the swarm's C is sound as far as this run uses it. The committed lane tree stops at `st05:func_8011C198` until the swarm branch is merged.
+The two swarm functions were put into a **scratch copy** of `text_8011A194.c` (never committed; `swapin.py`, `st05_swapped.c` in the session scratchpad) to measure what follows them; the PS1 build with them is byte-identical (`make check` green on the scratch tree), so the swarm's C is sound as far as this run uses it. The committed lane tree stops at `st05:Stg_step_spinning_attack` until the swarm branch is merged.
 
 Entries in the 60,000-frame runs with the scratch swap (`cnt.gdb`):
 
@@ -1294,7 +1294,7 @@ Entries in the 60,000-frame runs with the scratch swap (`cnt.gdb`):
 
 **Plumbing.** The test of `func_8011B534` needs the player probe `func_80030418` (main, C since T9zo) as a recording double: `--wrap` in `FUNCTEST_FIXED_WRAPS` (`tools/pc/configure_pc.py`), `ft_hook_func_80030418` in `wraps.h` / `wraps.c` (`FtPlProbe`; NULL in every other test calls the production function). Its other four callees reuse hooks that exist (`ft_hook_func_8001A050`, `ft_hook_func_8002FEA4`, `ft_hook_st05_8011CF8C`, `ft_hook_func_80031198`). The test's model is the asm's control flow over a shadow of the RAM windows the case writes (the record, the player record, the position table); every call is logged with the record's state at the call (f44, the counter, the halfwords +0x508..+0x50C, the 8 bytes at +0x14), so the order of the stores against the calls is pinned. The sign of the direction byte and the `+ 0x1000` on the bearing are invisible in the result (every term is taken mod 4096), so no flawed model is made of them.
 
-**Next stop.** With the swarm's `func_8011C198` and `func_8011B8F8` merged, the card route's poke trio runs 60,000 frames clean under twelve seeds: no stop is left on it. The committed lane tree alone stops at `st05:func_8011C198` (swarm-cleared). New stops need a new game state (a fight that reaches another overlay's objects, `func_8011B534`'s other states, the V = 2 object with its bank set up), not another seed.
+**Next stop.** With the swarm's `func_8011C198` and `func_8011B8F8` merged, the card route's poke trio runs 60,000 frames clean under twelve seeds: no stop is left on it. The committed lane tree alone stops at `st05:Stg_step_spinning_attack` (swarm-cleared). New stops need a new game state (a fight that reaches another overlay's objects, `func_8011B534`'s other states, the V = 2 object with its bank set up), not another seed.
 
 ### T9zt: the stage object's damage states, its defeat chain and the effect-record steps (m7-card-t9zt: `st05:func_8011C5D8`, `func_80102BDC`, `func_8010301C`, `func_8012CEB8`, `func_8012CFDC`, `func_8012CC84`; six of the six allowed)
 
