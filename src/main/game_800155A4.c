@@ -125,7 +125,7 @@ void func_8003B278(s32);
 void func_8005DBB4(s32);
 void func_80067E6C(s32);
 void func_80019FB4(void);
-void func_8006471C(void);
+void Stage_select_kind_tables(void);
 
 /* Main-loop state 0. Resets the actor pools, initializes fresh game
  * work or restores saved work, and prepares the player and stage systems.
@@ -161,7 +161,7 @@ void Game_init_state(GameRec *game) {
     for (entry_index = 0xF; entry_index >= 0; entry_index--) {
         game->tbl[entry_index] = 0;
     }
-    func_8006471C();
+    Stage_select_kind_tables();
     func_8001DA8C(0x1FE);
     func_8001DA8C(0x38A);
     func_8001DA8C(0x3C7);

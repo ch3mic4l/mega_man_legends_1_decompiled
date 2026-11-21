@@ -265,8 +265,10 @@ extern u32 D_8009892C[1];
 extern u8 D_8008EDC4[], D_8008EF64[], D_8008EFC4[], D_8008F048[], D_8008F060[], D_8008F200[], D_8008F260[], D_8008F2E4[];
 extern s8 D_800C1B6B[]; /* one byte; incomplete array keeps absolute addressing */
 
-/* Points the four table pointers D_80098844, D_8009884C, D_80098928 and D_8009892C at one of two sets of data tables: the second set when Game_work's mode byte D_800C1B6B is 2, else the first. */
-void func_8006471C(void) {
+/* Selects the four tables of stage row lists, one per record class.
+ * The scene's mode byte selects the alternate tables for mode 2.
+ * func_80047148 and func_80047228 use the lists to dispatch row words. */
+void Stage_select_kind_tables(void) {
     if (D_800C1B6B[0] == 2) {
         D_80098844 = PS1_A(D_8008F060);
         D_8009884C[0] = PS1_A(D_8008F200);

@@ -3189,3 +3189,9 @@ add rows of the table above here.
 | Address | Name | Kind | Source |
 | --- | --- | --- | --- |
 | `main 0x80040FA8` | `Actor_test_weapon_start_frame` (was `func_80040FA8`) | func | Gate in `Actor_action_choose_idle`; compares the animation frame with byte +0 of the weapon table row. The phase machines in `game_800426F8.c` use that byte as their first frame threshold. |
+
+### Stage kind tables (m7-mainname5 r1)
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `main 0x8006471C` | `Stage_select_kind_tables` (was `func_8006471C`) | func | `Game_init_state` calls it to select four tables by the mode byte. The tables' consumers, `func_80047148` and `func_80047228`, select among them by animation-set class 0x20, 0x40, 0x60 or 0xE0. |
