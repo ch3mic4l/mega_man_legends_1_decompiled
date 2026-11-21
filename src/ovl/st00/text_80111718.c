@@ -3920,9 +3920,10 @@ typedef struct {
     u16 f2;
 } StgFxFrame;
 extern StgFxFrame D_8011CE20[4];
-/* Places the effect at its parent's position offset by pos2 rotated about the parent's heading, then steps its 4-frame animation cycle.
- * The same function as st02's func_80104D88 (identical asm: tools/families.py). */
-void func_80118050(StgRec *rec) {
+/* The stage copy of st16 StgFx_step_attached_sprite: follows the parent, four-frame cycle.
+ * Places the effect at its parent's position offset by pos2 rotated about the parent's heading, then steps its 4-frame animation cycle.
+ * The same function as st02's StgFx_step_attached_sprite (identical asm: tools/families.py). */
+void StgFx_step_attached_sprite(StgRec *rec) {
     s32 mtx[8]; /* the MATRIX, built by word stores: matching (see func_80104FF8) */
     SVECTOR in;
     SVECTOR out;
@@ -3956,16 +3957,16 @@ void func_80118050(StgRec *rec) {
     ((StgFx *)rec)->f24 = D_8011CE20[((StgFx *)rec)->f26].f2;
 }
 
-void func_80118050(StgRec *);
+void StgFx_step_attached_sprite(StgRec *);
 /* The same function as st02's func_80104EC8 (identical asm: tools/families.py). */
 /* Runs the sprite update when f0D is zero, initializing it on entry
- * through func_80117FF8 before calling func_80118050. */
+ * through func_80117FF8 before calling StgFx_step_attached_sprite. */
 void func_80118190(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn */
     if (((StgRec *)fx)->f0D == 0) { /* StgRec's f0D is s8: lb */
         if (fx->f08 == 0) {
             func_80117FF8(fx);
         }
-        func_80118050((StgRec *)fx);
+        StgFx_step_attached_sprite((StgRec *)fx);
     }
 }
 

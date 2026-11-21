@@ -953,7 +953,7 @@ typedef struct {
 } StgFxFrame;
 extern StgFxFrame D_80103C80[4];
 /* Places the effect at its parent's position offset by pos2 rotated about the parent's heading, then steps its 4-frame animation cycle.
- * The same function as st02's func_80104D88 (identical asm: tools/families.py). */
+ * The same function as st02's StgFx_step_attached_sprite (identical asm: tools/families.py). */
 /* Rotates the local offset about the parent heading and advances
  * the four-frame sprite cycle. */
 void StgFx_step_attached_sprite(StgRec *r) {

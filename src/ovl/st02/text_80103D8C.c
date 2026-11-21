@@ -777,7 +777,7 @@ void func_80104D30(StgFx *fx) {
     fx->f08++;
 }
 
-/* One frame of the 4-entry sprite table at Stg_fx_parent_sprite_frames (4 bytes each, PS1-layout), as func_80104D88 copies it into the effect: two bytes and a halfword. */
+/* One frame of the 4-entry sprite table at Stg_fx_parent_sprite_frames (4 bytes each, PS1-layout), as StgFx_step_attached_sprite copies it into the effect: two bytes and a halfword. */
 typedef struct {
     u8 f0;
     u8 f1;
@@ -786,9 +786,10 @@ typedef struct {
 PS1_LAYOUT(StgFxFrame, 4);
 extern StgFxFrame Stg_fx_parent_sprite_frames[4];
 
-/* Places a kind-6 sprite at its parent plus a yaw-rotated offset, then advances the
+/* The stage copy of st16 StgFx_step_attached_sprite: follows the parent, four-frame cycle.
+ * Places a kind-6 sprite at its parent plus a yaw-rotated offset, then advances the
  * four-frame Stg_fx_parent_sprite_frames texture cycle. Proposed name: Stg_fx_parent_sprite_step (copies outside pool). */
-void func_80104D88(StgRec *rec) {
+void StgFx_step_attached_sprite(StgRec *rec) {
     s32 yaw_matrix[8]; /* the MATRIX, built by word stores: matching (see StgFx_spawn_sprite_pair) */
     SVECTOR local_offset;
     SVECTOR world_offset;
@@ -830,7 +831,7 @@ void func_80104EC8(StgRec *rec) {
         if (rec->f08 == 0) {
             func_80104D30((StgFx *)rec);
         }
-        func_80104D88(rec);
+        StgFx_step_attached_sprite(rec);
     }
 }
 
