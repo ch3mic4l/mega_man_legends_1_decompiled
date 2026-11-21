@@ -104,3 +104,4 @@ Stg_near_mode1_pick = 0x801031A4; // type:func
 Stg_near_mode1_walk = 0x80103308; // type:func
 Stg_near_mode1_turn_around = 0x80103414; // type:func
 Stg_near_mode1_leg_end_turn = 0x80103490; // type:func
+Stg_near_mode1_action_start = 0x8010350C; // type:func

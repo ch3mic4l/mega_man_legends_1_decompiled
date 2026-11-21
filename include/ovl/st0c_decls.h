@@ -273,7 +273,7 @@ void Stg_near_mode1_walk(StgRec *arg0);
 void Stg_near_mode1_wait(StgRec *arg0);
 void Stg_near_mode1_turn_around(StgRec *arg0);
 void Stg_near_mode1_leg_end_turn(StgRec *arg0);
-void func_80103630(StgRec *arg0);
+void Stg_near_mode1_action_start(StgRec *arg0);
 void func_80103694(StgRec *arg0);
 void func_8010377C(StgRec *arg0);
 void func_80103838(StgRec *arg0);

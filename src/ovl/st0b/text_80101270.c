@@ -3695,9 +3695,10 @@ void Stg_near_mode1_leg_end_turn(StgRec *rec) {
 }
 
 
-/* Decrements f350; when it reaches 0, sets fAC from Stg_near_action_anim(f02), f350 to 0x46 and
+/* State 6 of near-actor mode 1 (the table of Stg_near_mode1_run): starts the action at the end of the leg.
+ * Decrements f350; when it reaches 0, sets fAC from Stg_near_action_anim(f02), f350 to 0x46 and
  * increments state. */
-void func_80107C18(StgRec *rec) {
+void Stg_near_mode1_action_start(StgRec *rec) {
     rec->f350--;
     if (rec->f350 == 0) {
         rec->fAC = Stg_near_action_anim(rec->f02);
