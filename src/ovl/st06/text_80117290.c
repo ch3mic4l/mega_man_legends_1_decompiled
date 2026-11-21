@@ -3448,68 +3448,68 @@ void func_8011E7E8(StgRec *r, s32 *buf) {
 
 void func_8011EEBC(StgRec *, void *);
 
-/* D_8012B7CC[1] moves the object along X, around a turn and then along Z.
- * Checks the hit state, bobs the height from D_800BBCF8 and updates the saved pose.
- * The final leg advances f08 to the circular path. */
-void Stg_step_city_hall_bobbing_path(StgRec *actor, s32 *path_state) {
-    s16 *phase = (s16 *)path_state;
+/* Moves r along a fixed path stepped on f09: saves pos/fix/rot into pos2/fix2/rot2 and calls func_8011EEBC(r, sub), then slides
+ * along x, arcs round with rsin/rcos, slides along z and resets (f08 += 1), bobbing pos.y from the D_800BBCF8 table (index in sub).
+ * Ends by rebuilding fix from pos, calling func_8011F1B4(r) and copying pos to the StgPos at +0xAC. */
+void func_8011EA08(StgRec *r, s32 *sub) {
+    s16 *h = (s16 *)sub;
     u32 bob; /* the original loads the table entry as a signed halfword through this word (as in func_8011E7E8); a plain s16 expression gives lhu + sll/sra */
 
-    ((StgMove *)actor)->pos2 = actor->pos;
-    ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
-    ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
-    func_8011EEBC(actor, path_state);
-    switch (actor->f09) {
+    ((StgMove *)r)->pos2 = r->pos;
+    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
+    ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
+    func_8011EEBC(r, sub);
+    switch (r->f09) {
     case 0:
-        actor->pos.y = -0xC00;
-        actor->f09++;
+        r->pos.y = -0xC00;
+        r->f09++;
         break;
     case 1:
-        actor->pos.x -= 0xC;
-        bob = D_800BBCF8[phase[2]];
-        actor->pos.y = ((s16)bob >> 8) - 0xC00;
-        phase[2] = (phase[2] + 1) & 0x3F;
-        if (actor->pos.x < 0) {
-            actor->pos.x = 0;
-            phase[1] = 0x800;
-            actor->f09++;
+        r->pos.x -= 0xC;
+        bob = D_800BBCF8[h[2]];
+        r->pos.y = ((s16)bob >> 8) - 0xC00;
+        h[2] = (h[2] + 1) & 0x3F;
+        if (r->pos.x < 0) {
+            r->pos.x = 0;
+            h[1] = 0x800;
+            r->f09++;
         }
         break;
     case 2:
-        phase[1] = (phase[1] + 2) & 0xFFF;
-        actor->f56 = (actor->f56 + 2) & 0xFFF;
-        actor->pos.x = (u32)(rsin(phase[1]) * 0xB) >> 4;
-        actor->pos.z = ((rcos(phase[1]) * 0xB00) >> 0xC) + 0x7D8;
-        bob = D_800BBCF8[phase[2]];
-        actor->pos.y = ((s16)bob >> 8) - 0xC00;
-        phase[2] = (phase[2] + 1) & 0x3F;
-        if (actor->f56 == 0x800) {
-            actor->f09++;
+        h[1] = (h[1] + 2) & 0xFFF;
+        r->f56 = (r->f56 + 2) & 0xFFF;
+        r->pos.x = (u32)(rsin(h[1]) * 0xB) >> 4;
+        r->pos.z = ((rcos(h[1]) * 0xB00) >> 0xC) + 0x7D8;
+        bob = D_800BBCF8[h[2]];
+        r->pos.y = ((s16)bob >> 8) - 0xC00;
+        h[2] = (h[2] + 1) & 0x3F;
+        if (r->f56 == 0x800) {
+            r->f09++;
         }
         break;
     case 3:
-        actor->pos.z += 0xC;
-        bob = D_800BBCF8[phase[2]];
-        actor->pos.y = ((s16)bob >> 8) - 0xC00;
-        phase[2] = (phase[2] + 1) & 0x3F;
-        if (actor->pos.z > 0x1000) {
-            actor->pos.x = -0xB00;
-            actor->pos.y = -0xC00;
-            actor->pos.z = 0x1000;
-            actor->f56 = 0x800;
-            actor->f54 = 0;
-            actor->f58 = 0;
-            phase[1] = 0xC00;
-            actor->f09 = 0;
-            actor->f08 += 1;
+        r->pos.z += 0xC;
+        bob = D_800BBCF8[h[2]];
+        r->pos.y = ((s16)bob >> 8) - 0xC00;
+        h[2] = (h[2] + 1) & 0x3F;
+        if (r->pos.z > 0x1000) {
+            r->pos.x = -0xB00;
+            r->pos.y = -0xC00;
+            r->pos.z = 0x1000;
+            r->f56 = 0x800;
+            r->f54 = 0;
+            r->f58 = 0;
+            h[1] = 0xC00;
+            r->f09 = 0;
+            r->f08 += 1;
         }
         break;
     }
-    actor->f1C = (u32)(s32)actor->pos.x << 16;
-    actor->f20 = (u32)(s32)actor->pos.y << 16;
-    actor->f24 = (u32)(s32)actor->pos.z << 16;
-    func_8011F1B4(actor);
-    *(StgPos *)((u8 *)actor + 0xAC) = actor->pos; /* PS1-layout */
+    r->f1C = (u32)(s32)r->pos.x << 16;
+    r->f20 = (u32)(s32)r->pos.y << 16;
+    r->f24 = (u32)(s32)r->pos.z << 16;
+    func_8011F1B4(r);
+    *(StgPos *)((u8 *)r + 0xAC) = r->pos; /* PS1-layout */
 }
 
 /* pos2, fix2, rot2 = pos, fix, rot; func_8011EEBC(r, sub). With h = sub as halfwords: h[1] and f56 = (+ 2) & 0xFFF, pos.x = (u32)(rsin(h[1]) * 0xB)
