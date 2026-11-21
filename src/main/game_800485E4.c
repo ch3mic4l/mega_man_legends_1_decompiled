@@ -4246,16 +4246,16 @@ s32 Contact_test_object(u32 obj, u32 target, u32 obj2, s32 part_index, u32 val, 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Contact_test_object);
 #endif
 
-void func_80052644(s32 arg0, s8 *arg1);
+void Contact_clear_carry_link(s32 object_addr, s8 *actor);
 extern u8 D_8009F108[], D_800C3580[], D_8009CF88[]; /* the pools (slots of 0x3C0, 0x5A4, and the one at D_8009CF88 below), as bytes */
 extern u32 D_8009888C[], D_800987E8[], D_80098B20[], D_800987CC[]; /* each pool's in-use bits (bit 31 - n: slot n); outside the gp window: [] */
 
 /* MATCHING (m7-swfix18; was FUNCTIONAL): the C was already byte for byte the asm with the in-use words declared [] (scalars outside the gp
  * window), a MATCHING form since the m7-swfix17 ruling (docs/compiler.md "Extern redeclaration"). Native test src/pc/functest/func_80052528.c
  * (all four pools, every in-use bit, the callee on records that match and records off by one bit). */
-/* Calls func_80052644(arg0, slot) for every slot in use of the four pools: Player_work (2 slots of 0x5F4), D_8009F108 (16 of 0x3C0),
- * D_800C3580 (4 of 0x5A4) and D_8009CF88 (32 of 0x10C). */
-void func_80052528(s32 arg0) {
+/* Clears the freed object's carry links in active slots of the four actor pools.
+ * Each pool's bit 31 - slot selects the active records to inspect. */
+void func_80052528(s32 object_addr) {
     s32 i;
     u8 *slot;
     u32 bits;
@@ -4264,37 +4264,38 @@ void func_80052528(s32 arg0) {
     bits = D_8009888C[0];
     for (i = 0; i < 2; i++, slot += 0x5F4) { /* PS1-layout */
         if ((bits << i) >> 31) {
-            func_80052644(arg0, (s8 *)slot);
+            Contact_clear_carry_link(object_addr, (s8 *)slot);
         }
     }
     slot = D_8009F108;
     bits = D_800987E8[0];
     for (i = 0; i < 0x10; i++, slot += 0x3C0) {
         if ((bits << i) >> 31) {
-            func_80052644(arg0, (s8 *)slot);
+            Contact_clear_carry_link(object_addr, (s8 *)slot);
         }
     }
     slot = D_800C3580;
     bits = D_80098B20[0];
     for (i = 0; i < 4; i++, slot += 0x5A4) {
         if ((bits << i) >> 31) {
-            func_80052644(arg0, (s8 *)slot);
+            Contact_clear_carry_link(object_addr, (s8 *)slot);
         }
     }
     slot = D_8009CF88;
     bits = D_800987CC[0];
     for (i = 0; i < 0x20; i++, slot += 0x10C) {
         if ((bits << i) >> 31) {
-            func_80052644(arg0, (s8 *)slot);
+            Contact_clear_carry_link(object_addr, (s8 *)slot);
         }
     }
 }
 
-/* If the record rec has its flag byte (+0x76) set and the word at +0xC0 equals key, clears both. */
-void func_80052644(s32 key, s8 *rec) {
-    if (rec[0x76] != 0 && key == *(s32 *)(rec + 0xC0)) { /* PS1-layout */
-        rec[0x76] = 0;
-        *(s32 *)(rec + 0xC0) = 0; /* PS1-layout */
+/* Clears the actor's carry flag and object address when it is linked to
+ * the object being freed. The actor frame step uses both fields to carry pose. */
+void Contact_clear_carry_link(s32 object_addr, s8 *actor) {
+    if (actor[0x76] != 0 && object_addr == *(s32 *)(actor + 0xC0)) { /* PS1-layout */
+        actor[0x76] = 0;
+        *(s32 *)(actor + 0xC0) = 0; /* PS1-layout */
     }
 }
 
