@@ -51,4 +51,3 @@ St14_boss_start_jump = 0x8010F5E8; // type:func
 St14_boss_step_jump_to_clip_08 = 0x8010F660; // type:func
 Stg_actor_variant_step = 0x801091D8; // type:func
 Stg_watch_spawn_list = 0x8010178C; // type:func
-Stg_watch_init = 0x801011D4; // type:func

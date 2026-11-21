@@ -61,12 +61,11 @@ extern u8 D_80116261;
 extern s8 Game_stage[];
 void Stg_watch_update(StgRec *arg0);
 
-/* The set-up of the stage-watch record of stage 20's overlay (the same function as st13's Stg_watch_init and its five siblings, whose watch-list form
+/* The set-up of the stage-watch record of stage 20's overlay (the same function as st13's func_80104F90 and its five siblings, whose watch-list form
  * is in include/ovl/stgwatch.h): marks the record in use (f00 = 1), clears its two key bytes at +0x1C / +0x1D to -1, loads its first word from the per-stage
  * table D_80115420[Game_stage] indexed by the entry-point byte D_800C1B61, clears the next word, empties the list at D_80116260 and starts the stage's
- * sound/event request through func_8001DCD0 (a number per stage: 0x630, 0x610, 0x620, 0x609, 0x605, 0x604), then goes to state 1 and runs Stg_watch_update.
- * Slot 0 of the watch record's state table D_80115414 (indexed by f08; slot 1 Stg_watch_update). */
-void Stg_watch_init(StgRec *rec) {
+ * sound/event request through func_8001DCD0 (a number per stage: 0x630, 0x610, 0x620, 0x609, 0x605, 0x604), then goes to state 1 and runs Stg_watch_update. */
+void func_801011D4(StgRec *rec) {
     u32 first;
 
     /* PS1-layout: the words +0x14 and +0x18 and the bytes 0x1C and 0x1D of the record */

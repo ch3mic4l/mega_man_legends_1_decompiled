@@ -114,9 +114,8 @@ extern u8 D_80118C9D;
 /* Sets f00 = 1, the bytes at +0x1C and +0x1D = -1, the word at +0x14 = an entry of
  * D_8011767C[Game_stage[0]] indexed by D_800C1B61[0], the word at +0x18 = 0, the pair D_80118C9C =
  * -1 and D_80118C9D = 0xFF. Then by Game_stage[0] (0, 9, 14, 19, 20, 26, 29) calls func_8001DCD0
- * with a different code each, sets f08 = 1 and calls Stg_watch_update(record).
- * Slot 0 of the watch record's state table D_80117670 (indexed by f08; slot 1 Stg_watch_update). */
-void Stg_watch_init(StgRec *rec) {
+ * with a different code each, sets f08 = 1 and calls Stg_watch_update(record). */
+void func_80104F90(StgRec *rec) {
     u32 first;
 
     /* PS1-layout: the words +0x14 and +0x18 and the bytes 0x1C and 0x1D of the record */
