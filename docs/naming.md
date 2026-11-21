@@ -593,6 +593,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x8001DDC0` | `Load_copy_halfword` | func | Behaviour. Copies two supplied bytes to the shared pair that the loader stream reader `func_8001DD88` uses and returns them as a signed halfword. [m7-mainname4 r1](naming-log.md#m7-mainname4-r1) |
 | `main 0x8002CFA4` | `Stage_reset_low_work` | func | Behaviour. `Title_start_scene` and `func_8001F3C8` call this to clear the low stage work range and quad queue count and reset scratchpad state. [m7-mainname4 r1](naming-log.md#m7-mainname4-r1) |
 | `main 0x80031A4C` | `Pool_defer_classE0_free` (proposed) | func | Records the slot's bit in the pending word for the class 0xE0 pool at D_800BF118, masks it by in-use bits and clears the active byte. func_8002EE90 and stage overlays share the entry. The existing native fixture covers every slot. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
 | `main 0x80031824` | `Pool_defer_class20_free` (proposed) | func | Adds the slot from D_8009F108 (stride 0x3C0) to the pending-free bits, masked by the occupied slots, and clears the first byte. The main object release step and stage actor callers hand it class 0x20 records. The existing fixture covers the address-zero sentinel and the PS1 shift count. The callers span main and stage lanes. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |

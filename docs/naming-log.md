@@ -7538,3 +7538,7 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 ### `game_8002C794.c`
 
 - `func_8002CFA4` → `Stage_reset_low_work` (96 B). `Title_start_scene` and the alternate stage frame step call it to clear low stage work and the quad queue count, then restore scratchpad state.
+
+### `game_8001DD88.c`
+
+- `func_8001DDC0` → `Load_copy_halfword` (36 B). Copies two source bytes into the shared pair used by the loader's stream reader `func_8001DD88` and returns the signed halfword.

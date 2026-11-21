@@ -185,7 +185,7 @@ main, unsigned char) and vary one axis.
 
 - *D1 amendment, 2026-09-30: `src/main/game_80017618.c` is compiled at `-G0`, the rest of main stays `-G32`
   (provisional).* Decided by the user. Evidence, all measured on the binary and the current C:
-  - Of the file's 139 functions only 2 (`func_8001DD88`, `func_8001DDC0`) use `$gp` at all; 71 of the other 137 reach
+  - Of the file's 139 functions only 2 (`func_8001DD88`, `Load_copy_halfword`) use `$gp` at all; 71 of the other 137 reach
     globals inside the small-data window (0x80097864 up to about 0x80098B70, where `$gp`-relative accesses elsewhere
     land) by absolute `%hi/%lo` address. Objects that small are `$gp`-relative at `-G32`, so a file whose code reaches
     them absolutely was compiled with a smaller limit (or declares them in a way that keeps them out of small data,
@@ -357,15 +357,15 @@ main, unsigned char) and vary one axis.
   - Mechanism: `units.main.files: {src/main/game_8002037C.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed". `func_8002037C` is MATCHING with plain `s8` scalars for `D_800987D4` / `D_800987DC` and the array
     `D_800BEAD8`.
 
-- *D1 amendment, 2026-10-21 (eleventh): `src/main/game_8001DD88.c` (`func_8001DD88` and `func_8001DDC0`, 92 B, 0x8001DD88..0x8001DDE4) is compiled at the unit's `-G32`, cut out of the `-G0` loader file `game_80017618.c`
+- *D1 amendment, 2026-10-21 (eleventh): `src/main/game_8001DD88.c` (`func_8001DD88` and `Load_copy_halfword`, 92 B, 0x8001DD88..0x8001DDE4) is compiled at the unit's `-G32`, cut out of the `-G0` loader file `game_80017618.c`
   (provisional with the main `-G`).* Approved by the user (2026-10-21, the second question of m7-swfix8), adopted in m7-swfix9. The block is the opposite of the earlier ones: a `-G32` island in a `-G0` file. Evidence, measured on the binary and the C:
-  - The two functions read and write `D_80098198` (a halfword) and `D_80098199` (a byte) through `$gp` (`%gp_rel`), the only `$gp` references in the unit's code from 0x80017618 to 0x8001F23C. `func_8001DDC0`'s C (`D_80098198[0] = arg0[0]; D_80098199 = arg0[1]; return *(s16 *)D_80098198;`, with `u8 D_80098198[2]`)
+  - The two functions read and write `D_80098198` (a halfword) and `D_80098199` (a byte) through `$gp` (`%gp_rel`), the only `$gp` references in the unit's code from 0x80017618 to 0x8001F23C. `Load_copy_halfword`'s C (`D_80098198[0] = arg0[0]; D_80098199 = arg0[1]; return *(s16 *)D_80098198;`, with `u8 D_80098198[2]`)
     matches at `-G32` and `-G64` and not at `-G0` (lui/lh/sb against `$gp`-relative access); the globals are small data there.
   - The neighbours, `tools/diff.py FUNC -G N --nonmatching` at `-G0` against `-G32` (the INCLUDE_ASM ones compare the asm with itself and say nothing): `func_8001DCD0` before (FUNCTIONAL) 26 lines at both (180 B built against 184 B expected, both), no `$gp` reference, no gain; `func_8001DDE4` after (MATCHING, the transition starter) MATCH
     (160 B) at `-G0`, 24 lines and 112 B against 160 B at `-G32` (it needs `-G0`: the globals at 0x800C4C4x are outside the window and read by `lui`); `func_8001DE84` MATCH at `-G0`, 7 lines at `-G32` (76 B against 88 B); `func_8001DEE4` MATCH at `-G0`, 4 lines at `-G32` (40 B against 44 B). (The first draft of this entry gave other line counts; the review could not reproduce them, and these were re-measured on the final tree, 2026-10-21.) **The block stops at 0x8001DDE4** (the first function that needs `-G0`) **and starts at 0x8001DD88** (`func_8001DCD0` before it has nothing to gain).
   - The cut is three files in place of one: `game_80017618.c` (0x80017618..0x8001DD88, `-G0`, as before), `game_8001DD88.c` (the block, `-G32`, so no `files:` entry), `game_8001DDE4.c` (0x8001DDE4..0x8001F23C, `-G0`). `config/splat.us.main.yaml` has the two new code starts, 0xE588 and 0xE5E4 (no `.rodata` moves: the four jump tables of the unit,
     0x800101E4..0x800102B0, all belong to functions before the block); the shift census entry was split by `tools/absrefs.py --update` (bss 382 + 2 + 30 = the old 414). `tests/test_expected.py` (30 main C files) and `tests/test_compilers_config.py` follow; the comments of the moved functions' tests name the new file.
-  - Result: `func_8001DDC0` is MATCHING in the block (m7-swfix9); `func_8001DD88` (6 lines, score 475) is not yet: its stream-pointer load and store want two `%hi` computations (`docs/hard-m7-swfix9.md`).
+  - Result: `Load_copy_halfword` is MATCHING in the block (m7-swfix9); `func_8001DD88` (6 lines, score 475) is not yet: its stream-pointer load and store want two `%hi` computations (`docs/hard-m7-swfix9.md`).
   - Mechanism: `units.main.files: {src/main/game_8001DDE4.c: {g: 0}}` (the block file takes the unit's `-G32`); the `-G` tripwire probes the block file and lists `game_8001DDE4.c` as "own -G, not probed".
 
 - *D1 amendment, 2026-10-25 (twelfth): `src/main/game_8001FE38.c` (`func_8001FE38` alone, the debug-text formatter, 1,348 B, 0x8001FE38..0x8002037C) is compiled at `-G0`, cut out of `game_8001F23C.c`
@@ -425,7 +425,7 @@ main, unsigned char) and vary one axis.
 
 - *D1 amendment, 2026-11-11 (twenty-fifth): a third symbol in `game.c`'s list, `D_80098934`.* The user approved (2026-11-11 11:25, Q-F1) the display-buffer address as scalar `extern u32 D_80098934` in `game.c` only; the other main units keep `[]` under the cross-declaration exception. The new list is `src/main/game.c: {absolute_externs: [D_80098B1C, Frame_vsync_count, D_80098934]}`. Measured (m7-rul1111c r1): `func_80011C90` improves from 45 to 15 differing lines (9 by name), but stays FUNCTIONAL because the final delay-slot form has no honest C (Q-F3). `Game_system_init`, `func_8001246C` and `func_800137D4` are byte-identical; `make check` is green.
 
-- *D1 amendment, 2026-11-18 (twenty-sixth): one extern addressed absolutely, `D_80098B60` in `game_8001DD88.c`.* User Q35 (2026-11-10) approved measuring `absolute_externs: [D_80098B60]` at the unit's provisional `-G32`. The setting restores the stream pointer's `lui`/`%lo` load and store in `func_8001DD88`. The byte-pair read and the F1 boundary on the high-byte store complete the match at 56 bytes. The form was kept as FAKEMATCH (carry-temp, F1) under ruling (a) on 2026-11-18. The other function in the file, `func_8001DDC0`, remains byte-identical.
+- *D1 amendment, 2026-11-18 (twenty-sixth): one extern addressed absolutely, `D_80098B60` in `game_8001DD88.c`.* User Q35 (2026-11-10) approved measuring `absolute_externs: [D_80098B60]` at the unit's provisional `-G32`. The setting restores the stream pointer's `lui`/`%lo` load and store in `func_8001DD88`. The byte-pair read and the F1 boundary on the high-byte store complete the match at 56 bytes. The form was kept as FAKEMATCH (carry-temp, F1) under ruling (a) on 2026-11-18. The other function in the file, `Load_copy_halfword`, remains byte-identical.
 
 ### -fno-expensive-optimizations, observed and not adopted
 
