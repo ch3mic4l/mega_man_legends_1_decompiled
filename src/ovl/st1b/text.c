@@ -225,11 +225,12 @@ void Flutter_step_scene_dialogue(StgRec *scene) {
 void Cd_enqueue_2(s32, s32, s32);
 void func_80042314(u8 *);
 
-/* func_80042314(D_800B51B0); Cd_enqueue_2(0, 1, 0); f00 = 0. */
-void func_80100724(StgRec *obj) {
+/* Clears the player's actor work, queues the CD command
+ * and clears the scene record's flags to end the dialogue. */
+void Flutter_end_scene_dialogue(StgRec *scene) {
     func_80042314(D_800B51B0);
     Cd_enqueue_2(0, 1, 0);
-    obj->f00 = 0;
+    scene->f00 = 0;
 }
 
 extern u32 D_8010C574[];
@@ -815,23 +816,24 @@ void func_801018E8(StgRec *linked_objarg0) {
     }
 }
 
-/* On f10 == 0: the record at f28: f1C = 0xF0920000, f24 = 0xFD120000, f09 = 0, state = 0, f56 = 0x320. The record at f2C: f09 = 2, f1C = 0xF0600000, f24 = 0xFD440000, state = 0, f56 = 0x258. */
-void func_80101920(StgRec *linked_objarg0) {
-    StgRec *linked_obj;
+/* Places scene 0x48 slots 1 and 2, resets their state and sets
+ * their headings and modes on the first frame of cue 6. */
+void Flutter_cue_06_place_scene_48_pair(StgRec *scene) {
+    StgRec *actor;
 
-    if (linked_objarg0->f10 == 0) {
-        linked_obj = PS1_P(StgRec, linked_objarg0->f28);
-        linked_obj->f1C = 0xF0920000;
-        linked_obj->f24 = 0xFD120000;
-        linked_obj->f09 = 0;
-        linked_obj->state = 0;
-        linked_obj->f56 = 0x320;
-        linked_obj = PS1_P(StgRec, linked_objarg0->f2C);
-        linked_obj->f09 = 2;
-        linked_obj->f1C = 0xF0600000;
-        linked_obj->f24 = 0xFD440000;
-        linked_obj->state = 0;
-        linked_obj->f56 = 0x258;
+    if (scene->f10 == 0) {
+        actor = PS1_P(StgRec, scene->f28);
+        actor->f1C = 0xF0920000;
+        actor->f24 = 0xFD120000;
+        actor->f09 = 0;
+        actor->state = 0;
+        actor->f56 = 0x320;
+        actor = PS1_P(StgRec, scene->f2C);
+        actor->f09 = 2;
+        actor->f1C = 0xF0600000;
+        actor->f24 = 0xFD440000;
+        actor->state = 0;
+        actor->f56 = 0x258;
     }
 }
 
@@ -867,58 +869,60 @@ void Flutter_cue_07_update_scene_48_actor(StgRec *scene) {
     }
 }
 
-/* With the record at f34: on f10 == 0: f09 = 2, state = 0; on 0x19: f0D = 1; on 0x37: f0D = 0; on 0xC8: f09 = 4, state = 0. */
-void func_80101A1C(StgRec *linked_objarg0) {
-    StgRec *linked_obj;
-    StgRec *linked_obj_2;
+/* Starts actor slot 4 in mode 2, changes its cue byte at frames
+ * 0x19 and 0x37, and selects mode 4 at 0xC8. */
+void Flutter_cue_0A_step_scene_48_actor_4(StgRec *scene) {
+    StgRec *actor;
+    StgRec *actor_on_cue;
 
-    /* NEEDED (formlint plain variants): reread linked_objarg0->f10 x4 cached in a new local of the
+    /* NEEDED (formlint plain variants): reread scene->f10 x4 cached in a new local of the
      * field's own type: 12 differing lines, size 128 -> 112 B.
      */
-    if (linked_objarg0->f10 == 0) {
-        /* NEEDED (formlint plain variants): reread linked_objarg0->f34 x4 cached in a new local of
+    if (scene->f10 == 0) {
+        /* NEEDED (formlint plain variants): reread scene->f34 x4 cached in a new local of
          * the field's own type: 14 differing lines, size 128 -> 100 B.
          */
-        linked_obj = PS1_P(StgRec, linked_objarg0->f34);
-        linked_obj->f09 = 2;
-        linked_obj->state = 0;
+        actor = PS1_P(StgRec, scene->f34);
+        actor->f09 = 2;
+        actor->state = 0;
     }
-    if (linked_objarg0->f10 == 0x19) {
-        PS1_P(StgRec, linked_objarg0->f34)->f0D = 1;
+    if (scene->f10 == 0x19) {
+        PS1_P(StgRec, scene->f34)->f0D = 1;
     }
-    if (linked_objarg0->f10 == 0x37) {
-        linked_obj = PS1_P(StgRec, linked_objarg0->f34);
-        linked_obj->f0D = 0;
+    if (scene->f10 == 0x37) {
+        actor = PS1_P(StgRec, scene->f34);
+        actor->f0D = 0;
     }
-    if (linked_objarg0->f10 == 0xC8) {
-        linked_obj_2 = PS1_P(StgRec, linked_objarg0->f34);
-        linked_obj_2->f09 = 4;
-        linked_obj_2->state = 0;
+    if (scene->f10 == 0xC8) {
+        actor_on_cue = PS1_P(StgRec, scene->f34);
+        actor_on_cue->f09 = 4;
+        actor_on_cue->state = 0;
     }
 }
 
-/* On f10 == 0: the record at f30: f09 = 3, state = 0, fFC = 0xC, f0C = 1, f0E = 1. On f10 == 0x55: that record f0C = 0. */
-void func_80101A9C(StgRec *linked_objarg0) {
-    StgRec *linked_obj;
+/* Starts actor slot 3 in mode 3 and sets its cue bytes. Clears
+ * the f0C cue again at frame 0x55. */
+void Flutter_cue_0B_step_scene_48_actor_3(StgRec *scene) {
+    StgRec *actor;
 
-    /* NEEDED (formlint plain variants): reread linked_objarg0->f10 x2 cached in a new local of the
+    /* NEEDED (formlint plain variants): reread scene->f10 x2 cached in a new local of the
      * field's own type: 6 differing lines, size 92 -> 88 B.
      */
-    if (linked_objarg0->f10 == 0) {
-        /* NEEDED (formlint plain variants): reread linked_objarg0->f30 x3 cached in a new local of
+    if (scene->f10 == 0) {
+        /* NEEDED (formlint plain variants): reread scene->f30 x3 cached in a new local of
          * the field's own type: 14 differing lines, size 92 -> 76 B.
          */
-        linked_obj = PS1_P(StgRec, linked_objarg0->f30);
-        linked_obj->f09 = 3;
-        linked_obj->state = 0;
-        linked_obj->fFC = 0xC;
-        linked_obj = PS1_P(StgRec, linked_objarg0->f30);
-        linked_obj->f0C = 1;
-        linked_obj->f0E = 1;
+        actor = PS1_P(StgRec, scene->f30);
+        actor->f09 = 3;
+        actor->state = 0;
+        actor->fFC = 0xC;
+        actor = PS1_P(StgRec, scene->f30);
+        actor->f0C = 1;
+        actor->f0E = 1;
     }
-    if (linked_objarg0->f10 == 0x55) {
-        linked_obj = PS1_P(StgRec, linked_objarg0->f30);
-        linked_obj->f0C = 0;
+    if (scene->f10 == 0x55) {
+        actor = PS1_P(StgRec, scene->f30);
+        actor->f0C = 0;
     }
 }
 
@@ -1088,43 +1092,44 @@ void func_80101CB0(StgRec *obj) {
     }
 }
 
-/* With the record at f30: on f10 == 0: f09 = 6, state = 0, f0D = 1; on 0xA: f0C = 1; on 0x5A: f0C = 0; on 0x64: f0D = 0; on 0x69: f0C = 1, f0E = 1; on 0xA3: f0C = 0. */
-void func_80101EFC(StgRec *linked_objarg0) {
-    StgRec *linked_obj;
-    StgRec *linked_obj_2;
+/* Switches scene 0x49 actor slot 3 to mode 6 and updates its cue
+ * bytes during the scheduled frames. */
+void Flutter_cue_01_step_scene_49_actor_3(StgRec *scene) {
+    StgRec *actor;
+    StgRec *actor_on_cue;
 
-    /* NEEDED (formlint plain variants): reread linked_objarg0->f10 x6 cached in a new local of the
+    /* NEEDED (formlint plain variants): reread scene->f10 x6 cached in a new local of the
      * field's own type: 20 differing lines, size 192 -> 164 B.
      */
-    if (linked_objarg0->f10 == 0) {
-        /* NEEDED (formlint plain variants): reread linked_objarg0->f30 x6 cached in a new local of
+    if (scene->f10 == 0) {
+        /* NEEDED (formlint plain variants): reread scene->f30 x6 cached in a new local of
          * the field's own type: 20 differing lines, size 192 -> 148 B.
          */
-        linked_obj = PS1_P(StgRec, linked_objarg0->f30);
-        linked_obj->f09 = 6;
-        linked_obj->state = 0;
-        linked_obj->f0D = 1;
+        actor = PS1_P(StgRec, scene->f30);
+        actor->f09 = 6;
+        actor->state = 0;
+        actor->f0D = 1;
     }
-    if (linked_objarg0->f10 == 0x64) {
-        linked_obj = PS1_P(StgRec, linked_objarg0->f30);
-        linked_obj->f0D = 0;
+    if (scene->f10 == 0x64) {
+        actor = PS1_P(StgRec, scene->f30);
+        actor->f0D = 0;
     }
-    if (linked_objarg0->f10 == 0xA) {
-        linked_obj = PS1_P(StgRec, linked_objarg0->f30);
-        linked_obj->f0C = 1;
+    if (scene->f10 == 0xA) {
+        actor = PS1_P(StgRec, scene->f30);
+        actor->f0C = 1;
     }
-    if (linked_objarg0->f10 == 0x5A) {
-        linked_obj = PS1_P(StgRec, linked_objarg0->f30);
-        linked_obj->f0C = 0;
+    if (scene->f10 == 0x5A) {
+        actor = PS1_P(StgRec, scene->f30);
+        actor->f0C = 0;
     }
-    if (linked_objarg0->f10 == 0x69) {
-        linked_obj_2 = PS1_P(StgRec, linked_objarg0->f30);
-        linked_obj_2->f0C = 1;
-        linked_obj_2->f0E = 1;
+    if (scene->f10 == 0x69) {
+        actor_on_cue = PS1_P(StgRec, scene->f30);
+        actor_on_cue->f0C = 1;
+        actor_on_cue->f0E = 1;
     }
-    if (linked_objarg0->f10 == 0xA3) {
-        linked_obj = PS1_P(StgRec, linked_objarg0->f30);
-        linked_obj->f0C = 0;
+    if (scene->f10 == 0xA3) {
+        actor = PS1_P(StgRec, scene->f30);
+        actor->f0C = 0;
     }
 }
 

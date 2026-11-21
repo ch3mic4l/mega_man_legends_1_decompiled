@@ -592,6 +592,11 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1b 0x80101EFC` | `Flutter_cue_01_step_scene_49_actor_3` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010DF28` cue 1; slot 3 is the scene link at 0x30. |
+| `st1b 0x80101A1C` | `Flutter_cue_0A_step_scene_48_actor_4` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010DD68`, cue 0x0A; actor slot 4 at scene work offset 0x34. |
+| `st1b 0x80101920` | `Flutter_cue_06_place_scene_48_pair` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010DD68`, cue 6; writes both actor links at offsets 0x28 and 0x2C. |
+| `st1b 0x80101A9C` | `Flutter_cue_0B_step_scene_48_actor_3` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010DD68`, cue 0x0B; follows the actor link at 0x30. |
+| `st1b 0x80100724` | `Flutter_end_scene_dialogue` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010C574[2]`; runs after `Flutter_step_scene_dialogue`. |
 | `st1b 0x80108EDC` | `Flutter_step_talk_actor` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010E8FC[1]`; tests the interaction latch through `func_801093EC`, dispatches `D_8010E908`, updates the animation and queues a hit test when allowed via `func_80051B68`. |
 | `st1b:func_8010915C` (proposed) | `Flutter_begin_actor_talk_turn` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010E92C[0]`, reached after the interaction check in `func_801093EC`. `func_80031BEC` measures heading change toward the player. Entry 0 in `D_8010E92C` saves the heading and animation before the actor turns. Formlint found three byte-identical cast removals; a naming pass cannot change those expressions. |
 | `st1b 0x80108E2C` | `Flutter_init_talk_actor` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010E8FC[0]`; clears motion fields and saves the heading before starting animation 0. |
