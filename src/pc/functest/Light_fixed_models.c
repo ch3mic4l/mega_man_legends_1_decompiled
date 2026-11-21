@@ -1,5 +1,5 @@
-/* Equivalence test of the FUNCTIONAL `func_8003A744` (src/main/game_80037534.c): the lit-model walk of the one fixed list. The expectation comes from the original asm, read
- * instruction by instruction (func_8003A744.s of the matching build's split). The function calls, in this order and nothing else (it writes no memory of its own):
+/* Equivalence test of the FUNCTIONAL `Light_fixed_models` (src/main/game_80037534.c): the lit-model walk of the one fixed list. The expectation comes from the original asm, read
+ * instruction by instruction (Light_fixed_models.s of the matching build's split). The function calls, in this order and nothing else (it writes no memory of its own):
  *
  *   1. SetBackColor(D_80098900, D_80098904, D_80098908): three whole words, passed as they are;
  *   2. SetLightMatrix(&m): m is a 0x20-byte frame record on the stack, nine halfwords at its offsets 0x10 to 0x20 in row order, loaded unsigned (lhu) from the halfwords
@@ -211,7 +211,7 @@ static void run_case(u32 tag, int mode) {
 
     ngot = 0;
     ft_gen_hook = hook;
-    func_8003A744();
+    Light_fixed_models();
     ft_gen_hook = NULL;
     ng = (u32)ngot;
 
@@ -221,7 +221,7 @@ static void run_case(u32 tag, int mode) {
     ok = ok && memcmp(ps1ram + W1_LO, shadow + W1_LO, W1_LEN) == 0 && memcmp(ps1ram + HDR_BASE, shadow + HDR_BASE, 6 * HDR_STEP) == 0 &&
          memcmp(ps1ram + OFF_LIST, shadow + OFF_LIST, 24) == 0;
     if (!ok) {
-        fprintf(stderr, "func_8003A744: case %u (mode %d): %u calls, wanted %u\n", tag, mode, ng, nw);
+        fprintf(stderr, "Light_fixed_models: case %u (mode %d): %u calls, wanted %u\n", tag, mode, ng, nw);
         for (i = 0; i < nw && i < ng; i++)
             if (!same(&got[i], &want[i])) {
                 fprintf(stderr, "  call %u: kind %d a 0x%llX, wanted kind %d a 0x%llX\n", i, got[i].kind, got[i].a, want[i].kind, want[i].a);
@@ -231,7 +231,7 @@ static void run_case(u32 tag, int mode) {
     FT_CHECK(ok);
 }
 
-void functest_func_8003A744(void) {
+void functest_Light_fixed_models(void) {
     u32 tag, i;
 
     for (tag = 0; tag < 60; tag++)

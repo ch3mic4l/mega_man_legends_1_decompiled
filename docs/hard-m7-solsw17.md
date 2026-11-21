@@ -89,7 +89,7 @@ FUNCTIONAL source is preserved even for the four baseline zeroes.
 | Unit | Function | Fresh baseline: lines / score / built:target B when unequal | Disposition |
 | --- | --- | --- | --- |
 | st05/text_8011A194 | `func_80122764` | func_80122764 (st05/text_8011A194) (nonmatching): MATCH | D2 position self-stores; stagefam4/retry7b. |
-| main/actor_anim | `func_800331A0` | func_800331A0 (main/actor_anim) (nonmatching): MATCH | Unused 8-byte frame pad, no single covering sibling; mainsecond2/mainrule1. |
+| main/actor_anim | `Actor_bone_pose_build` | Actor_bone_pose_build (main/actor_anim) (nonmatching): MATCH | Unused 8-byte frame pad, no single covering sibling; mainsecond2/mainrule1. |
 | st06/text_8011146C | `func_80112C9C` | func_80112C9C (st06/text_8011146C) (nonmatching): MATCH | Dependent overlapping stores; devsweep2/retry2a/solsw2. |
 | st06/text_8011146C | `func_80112F34` | func_80112F34 (st06/text_8011146C) (nonmatching): MATCH | Dependent overlapping stores; stagefam6/retry2a/solsw2. |
 | st05/text_8011A194 | `func_8011CC64` | func_8011CC64 (st05/text_8011A194) (nonmatching): 1 differing line (score 5) | Fresh typed-tail trial above; unresolved copied residue. |

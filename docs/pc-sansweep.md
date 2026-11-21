@@ -61,7 +61,7 @@ suppressions exist, so none was hit.
 ## Reports and stops
 
 - **R1: ASan stack-buffer-overflow, a WRITE of size 4 in `func_8002DC84` (`src/main/game_8002D004.c:459`).**
-  - Call path: ← st06 `func_8011ADD0` (`src/ovl/st06/text_80117290.c:1771`) ← `func_80017478` ← `func_80015DB4` ←
+  - Call path: ← st06 `func_8011ADD0` (`src/ovl/st06/text_80117290.c:1771`) ← `Actor_step_pool_C0` ← `func_80015DB4` ←
     `Game_play_state`.
   - First seen: stage 6 areas 0 and 2, between passes 5,000 and 5,250.
   - **Cause.** `func_8002DC84` builds a four-word descriptor (`Word4`) at its first argument. `func_8011ADD0` declared that buffer as
@@ -161,10 +161,10 @@ One cause (R14) is left as a proposed task. The other stops are K1 and K2 again.
 
 | id | kind | top frames | file:line (HEAD) | first |
 |---|---|---|---|---|
-| R1 | ASan SEGV, read at 0x1 | st17 `func_80117B08` ← `func_80116D94` ← `func_8001D990` | src/ovl/st17/text_8011552C.c:1532 | stage 23 area 3, 5,600 |
+| R1 | ASan SEGV, read at 0x1 | st17 `func_80117B08` ← `func_80116D94` ← `Scene_step_transition` | src/ovl/st17/text_8011552C.c:1532 | stage 23 area 3, 5,600 |
 | R2 | ASan SEGV, read at 0x2 | st18 `func_80100878` ← `func_801010FC` ← `func_80017094` | src/ovl/st18/text.c:389 | stage 24 area 0, 5,000 |
 | R3 | UBSan load of null pointer (s16) | same as R2 | src/ovl/st18/text.c:389 | stage 24 area 0, 5,000 |
-| R4-R13 | UBSan load/store "with insufficient space for an object" (u32, s8, u8; 10 sites) | st1a `func_801024A8` ← `func_8010358C` ← `func_8001D990` | src/ovl/st1a/text.c:1272-1287 | stage 26 area 2, seed 2 |
+| R4-R13 | UBSan load/store "with insufficient space for an object" (u32, s8, u8; 10 sites) | st1a `func_801024A8` ← `func_8010358C` ← `Scene_step_transition` | src/ovl/st1a/text.c:1272-1287 | stage 26 area 2, seed 2 |
 | R14 | ASan SEGV, read at the RAM image + 0x200000 | `Moji_draw_89_color` ← `func_80053B40` (the text command dispatch) ← `func_80011C90` | src/main/game_800485E4.c:5153 | stage 26 area 13, 6,800 |
 | R15 | ASan SEGV, wild read | `RotMatrixYXZ` ← `func_800334C4` ← `func_80016FD4` | src/pc/psyq/libgte.c:211 | stage 2 areas 2 and 3, 5,000 |
 | R16 | UBSan member access within null `StgRec`, then ASan SEGV at 0x14 | `func_8001A050` ← st17 `func_80104900` ← `func_801036EC` | src/ovl/st17/text_801039E0.c:777 | stage 23 area 3 on master (behind R1 here) |

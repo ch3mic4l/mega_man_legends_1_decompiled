@@ -6,17 +6,16 @@
 #include "psyq/libc.h"
 
 typedef void ObjFn(u8 *rec);
-s32 func_800482A8(u8 *rec);
+s32 Effect_radial_check_gate(u8 *rec);
 void func_8001A008(u16 id, s32 word_a, s32 word_b);
 
 extern u32 D_8008A708[]; /* per record byte, PS1 code address of its handler */
 
-/* Calls the handler for the record's state: byte 8 of the record indexes the table D_8008A708 of PS1 code addresses. Three dispatchers have this
- * shape (this one, func_80047D9C with D_8008A724, func_80048354 with D_8008A76C), and the three addresses are entries 8 to 10 of the 11-word table at
- * 0x80089A58 that also lists the dispatchers of game_80043F34.c; what reads that table is not identified, so whether the three serve one object
- * type is unknown. */
-void func_80047318(u8 *rec) {
-    PS1_FN(ObjFn, D_8008A708[rec[8]])(rec); /* PS1-layout: the byte 8 of the record */
+/* Dispatches effect kind 0x88 by the phase byte at +8.
+ * Effect_step_main_pool selects this entry in D_80089858. D_8008A708 leads to
+ * the scale-effect setup, timed update, draw and release handlers. */
+void Effect_88_dispatch(u8 *effect) {
+    PS1_FN(ObjFn, D_8008A708[effect[8]])(effect); /* PS1-layout: the byte 8 of the record */
 }
 
 /* Effect_start_scale (proposed). Initializes the effect record from its kind and mode bytes.
@@ -28,7 +27,7 @@ void func_80047318(u8 *rec) {
  * cross-jumps the identical tails of cases 4/5/6 and of the 0x80 arm, which the original keeps apart, and the child position
  * goes through an eight-byte stack temporary (parent and child records may overlap; docs/hard-m7-cgen1g.md).
  * Equivalence test: src/pc/functest/func_80047354.c. */
-void func_80047C84(u8 *rec);
+void Effect_scale_spray_init(u8 *rec);
 void StgFx_spray(void *pos, u32 count, u32 odds, u32 row);
 void func_8002F9C4(u8 *rec, u8 *mode);
 u8 *func_80031618(void);
@@ -49,7 +48,7 @@ void func_80047354(u8 *rec) {
         rec[8] = 3;
         *(u32 *)(rec + 0x1C) = *(u32 *)(rec + 0x38);
         *(u16 *)(rec + 0x20) = *(u16 *)(rec + 0x3C);
-        func_80047C84(rec);
+        Effect_scale_spray_init(rec);
         StgFx_spray(rec + 0x38, 3, 0x40404040, 1);
         return;
     }
@@ -165,20 +164,21 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_80047354);
 extern u32 D_8008A718[]; /* per record byte, PS1 code address of its handler */
 extern u8 D_800986D8[];
 
-/* The draw step of a stage effect record (252 bytes): the handler for the state in byte 9 (table D_8008A718 of PS1 code addresses) runs, then func_800341BC appends one near-object record at the position +0x38
- * with half the scale +0x3E, the kind in byte 1 and the shape D_800986D8; the flag word 0x10000008 is 0x30000000 for the type 6, and the fourth argument is 0xA000 instead of 0xC000 when bit 0x40 of byte 3 is set. */
-void func_800476A4(u8 *rec) {
-    PS1_FN(ObjFn, D_8008A718[rec[9]])(rec); /* PS1-layout */
-    if (rec[3] & 0x40) { /* PS1-layout */
-        func_800341BC(rec + 0x38 /* PS1-layout */, *(s16 *)(rec + 0x3E) /* PS1-layout */ / 2, 0, 0xA000, rec[1] /* PS1-layout */, D_800986D8, 0x10000008, 0, 0x80); /* PS1-layout */
-    } else if (rec[3] == 6) { /* PS1-layout */
-        func_800341BC(rec + 0x38 /* PS1-layout */, *(s16 *)(rec + 0x3E) /* PS1-layout */ / 2, 0, 0xC000, rec[1] /* PS1-layout */, D_800986D8, 0x30000000, 0, 0x80); /* PS1-layout */
+/* Runs the scale effect's substate from byte +9. Queues its positioned
+ * shape at half the stored scale, selecting the flag and depth from the
+ * effect's mode byte. */
+void Effect_scale_draw_step(u8 *effect) {
+    PS1_FN(ObjFn, D_8008A718[effect[9]])(effect); /* PS1-layout */
+    if (effect[3] & 0x40) { /* PS1-layout */
+        func_800341BC(effect + 0x38 /* PS1-layout */, *(s16 *)(effect + 0x3E) /* PS1-layout */ / 2, 0, 0xA000, effect[1] /* PS1-layout */, D_800986D8, 0x10000008, 0, 0x80); /* PS1-layout */
+    } else if (effect[3] == 6) { /* PS1-layout */
+        func_800341BC(effect + 0x38 /* PS1-layout */, *(s16 *)(effect + 0x3E) /* PS1-layout */ / 2, 0, 0xC000, effect[1] /* PS1-layout */, D_800986D8, 0x30000000, 0, 0x80); /* PS1-layout */
     } else {
-        func_800341BC(rec + 0x38 /* PS1-layout */, *(s16 *)(rec + 0x3E) /* PS1-layout */ / 2, 0, 0xC000, rec[1] /* PS1-layout */, D_800986D8, 0x10000008, 0, 0x80); /* PS1-layout */
+        func_800341BC(effect + 0x38 /* PS1-layout */, *(s16 *)(effect + 0x3E) /* PS1-layout */ / 2, 0, 0xC000, effect[1] /* PS1-layout */, D_800986D8, 0x10000008, 0, 0x80); /* PS1-layout */
     }
 }
 
-/* Steps the effect record dispatched by func_800476A4 through D_8008A718.
+/* Steps the effect record dispatched by Effect_scale_draw_step through D_8008A718.
  * Updates scale/velocity, grey colour and state bytes, rebuilds its matrix
  * and calls RotMatrixY. Effect kind unknown. Proposed: Effect_step_scale_fade. */
 #ifdef NON_MATCHING
@@ -327,9 +327,10 @@ void func_80047BD0(void) {
 
 void func_80031988(u8 *rec);
 
-/* Handler that frees its record: calls func_80031988 (returns the record to its 0x48-byte pool). */
-void func_80047BD8(u8 *rec) {
-    func_80031988(rec);
+/* Releases effect kind 0x88 during phase 2.
+ * Returns its 0x48-byte record to the pool. */
+void Effect_scale_release(u8 *effect) {
+    func_80031988(effect);
 }
 
 /* The distance between two points of three halfwords each: SquareRoot0 of the sum of the squared differences. */
@@ -341,55 +342,61 @@ s32 Math_distance_3s16(s16 *a, s16 *b) {
     return SquareRoot0(dx * dx + dy * dy + dz * dz);
 }
 
-void func_80047CD8(u8 *rec);
+void Effect_scale_spray_step(u8 *rec);
 
-/* Handler that only forwards its record to func_80047CD8 (asm). */
-void func_80047C64(u8 *rec) {
-    func_80047CD8(rec);
+/* Phase 3 of the scale effect. Advances the spray variant's row timer
+ * and releases its record when the timing table ends. */
+void Effect_scale_spray_phase(u8 *effect) {
+    Effect_scale_spray_step(effect);
 }
 
 extern u8 D_8008A6CC[], D_8008A6CD[], D_8008A6CE[], D_8008A6CF[]; /* not $gp in the asm: [] */
 extern u32 D_8008A6C8[];
 
-/* Sets a record's start state: byte 9 = 0, and from the five initial values at D_8008A6C8..D_8008A6CF: the word at +0x14, bytes +0xA, +0x22, +0x23
- * and the halfword at +0x24 (the one from the byte D_8008A6CC). What the values mean is not known. */
-void func_80047C84(u8 *rec) {
-    rec[9] = 0;
-    rec[0xA] = D_8008A6CD[0];
-    *(u32 *)(rec + 0x14) = D_8008A6C8[0];
-    rec[0x22] = D_8008A6CE[0];
-    rec[0x23] = D_8008A6CF[0];
-    *(u16 *)(rec + 0x24) = D_8008A6CC[0];
+/* Initializes the scale effect's spray variant from row 0 of D_8008A6C8.
+ * Sets the row index, countdown, word at +0x14, bytes +0x22 and +0x23
+ * and halfword +0x24 before the caller emits the spray. */
+void Effect_scale_spray_init(u8 *effect) {
+    /* PS1-layout: row +0x09, countdown +0x0A, word +0x14, bytes +0x22 and +0x23, halfword +0x24. */
+    effect[9] = 0;
+    effect[0xA] = D_8008A6CD[0];
+    *(u32 *)(effect + 0x14) = D_8008A6C8[0];
+    effect[0x22] = D_8008A6CE[0];
+    effect[0x23] = D_8008A6CF[0];
+    *(u16 *)(effect + 0x24) = D_8008A6CC[0];
 }
 
-/* Steps a record through the 8-byte table at D_8008A6C8 (PS1-layout): counts byte +0xA down, and when it reaches 0 steps byte +9 on and reloads the record from that row; a row whose count byte
- * D_8008A6CD is 0 ends the record (func_80031988). Rows have the same layout func_80047C84 reads for row 0. `step` is a u8: as a u32 or s32 it drops the mask and the function is 192 B instead of 196 B. */
-void func_80047CD8(u8 *rec) {
+/* Counts down the spray phase and loads the next 8-byte row when due.
+ * A zero row duration frees the effect record. The row index stays in u8
+ * to retain the asm mask (s32 or u32 removes it, 14 differing lines, 196 to 192 B). */
+void Effect_scale_spray_step(u8 *effect) {
     u8 step;
 
     /* PS1-layout: the record's count +0xA, row +9, word +0x14, bytes +0x22, +0x23, halfword +0x24 */
     /* codegen: `step * 8` is written out at each use; one `s32 i = step * 8` local sends the table reads through $a1 and adds a move (10 differing lines, same 196 B) */
-    rec[0xA]--;
-    if (rec[0xA] == 0) {
-        step = rec[9] + 1; /* PS1-layout */
-        rec[9] = step; /* PS1-layout */
-        rec[0xA] = D_8008A6CD[step * 8]; /* PS1-layout */
-        if (rec[0xA] == 0) { /* PS1-layout */
-            func_80031988(rec);
+    effect[0xA]--;
+    if (effect[0xA] == 0) {
+        step = effect[9] + 1; /* PS1-layout */
+        effect[9] = step; /* PS1-layout */
+        effect[0xA] = D_8008A6CD[step * 8]; /* PS1-layout */
+        if (effect[0xA] == 0) { /* PS1-layout */
+            func_80031988(effect);
             return;
         }
-        *(u32 *)(rec + 0x14) = *(u32 *)((u8 *)D_8008A6C8 + step * 8); /* PS1-layout */
-        rec[0x22] = D_8008A6CE[step * 8]; /* PS1-layout */
-        rec[0x23] = D_8008A6CF[step * 8]; /* PS1-layout */
-        *(u16 *)(rec + 0x24) = D_8008A6CC[step * 8]; /* PS1-layout */
+        *(u32 *)(effect + 0x14) = *(u32 *)((u8 *)D_8008A6C8 + step * 8); /* PS1-layout */
+        effect[0x22] = D_8008A6CE[step * 8]; /* PS1-layout */
+        effect[0x23] = D_8008A6CF[step * 8]; /* PS1-layout */
+        *(u16 *)(effect + 0x24) = D_8008A6CC[step * 8]; /* PS1-layout */
     }
 }
 
 extern u32 D_8008A724[]; /* per record byte, PS1 code address of its handler */
 
-/* Calls D_8008A724[byte 8 of the record]; same shape as func_80047318 (entry 9 of the table at 0x80089A58), relationship to it unknown. */
-void func_80047D9C(u8 *rec) {
-    PS1_FN(ObjFn, D_8008A724[rec[8]])(rec); /* PS1-layout: the byte 8 of the record */
+/* Dispatches effect kind 0x89 by the phase byte at +8.
+ * The three entries in D_8008A724 initialize, draw and release the
+ * eight-arm radial effect. */
+void Effect_radial_dispatch(u8 *effect) {
+    PS1_FN(ObjFn, D_8008A724[effect[8]])(effect); /* PS1-layout: the byte 8 of the record */
 }
 
 /* Eight yaw angles (12-bit) and the slot number of each, at byte 0x28 of the record. */
@@ -399,26 +406,27 @@ typedef struct {
 } YawSlots;
 PS1_LAYOUT(YawSlots, 0x20);
 
-/* Once the step test func_800482A8 is false: sets record flag 0x20, fills eight slots with their index and a yaw near
- * the player's (random: +0x80..+0x17F of it if byte 3 is set, else -0x100..-1), requests sound 0x8D, sets state byte 8 to 1. */
-void func_80047DD8(u8 *rec) {
+/* After the effect gate opens, initializes eight radial arm slots.
+ * Randomizes each yaw to the side of the player selected by byte +3,
+ * requests sound 0x8D and advances to Effect_draw_radial_lines. */
+void Effect_radial_init(u8 *effect) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
-    YawSlots *ys = (YawSlots *)(rec + 0x28); /* PS1-layout */
-    u8 i; /* NEEDED: the asm shows the width: andi 0xFF after each increment (u32/s32 gives 216 B) */
+    YawSlots *arms = (YawSlots *)(effect + 0x28); /* PS1-layout */
+    u8 arm; /* NEEDED: the asm shows the width: andi 0xFF after each increment (u32/s32 gives 216 B) */
 
     /* NEEDED (u8): the asm masks the call's result with andi 0xFF before the test */
-    if (!(u8)func_800482A8(rec)) {
-        rec[6] |= 0x20; /* PS1-layout */
-        for (i = 0; i < 8; i++) {
-            ys->slot[i] = i;
-            if (rec[3] != 0) { /* PS1-layout */
-                ys->yaw[i] = ((u16)player->rot.y + 0x80 + (rand() & 0xFF)) & 0xFFF; /* NEEDED (& 0xFF): the asm masks rand()'s low byte; without it 236 B */
+    if (!(u8)Effect_radial_check_gate(effect)) {
+        effect[6] |= 0x20; /* PS1-layout */
+        for (arm = 0; arm < 8; arm++) {
+            arms->slot[arm] = arm;
+            if (effect[3] != 0) { /* PS1-layout */
+                arms->yaw[arm] = ((u16)player->rot.y + 0x80 + (rand() & 0xFF)) & 0xFFF; /* NEEDED (& 0xFF): the asm masks rand()'s low byte; without it 236 B */
             } else {
-                ys->yaw[i] = (player->rot.y + (-0x100 + (rand() & 0xFF))) & 0xFFF; /* NEEDED (& 0xFF): same as the branch above */
+                arms->yaw[arm] = (player->rot.y + (-0x100 + (rand() & 0xFF))) & 0xFFF; /* NEEDED (& 0xFF): same as the branch above */
             }
         }
         func_8001A008(0x8D, 0, 0);
-        rec[8] = 1; /* PS1-layout */
+        effect[8] = 1; /* PS1-layout */
     }
 }
 
@@ -434,7 +442,7 @@ void Effect_draw_radial_lines(u8 *rec) {
     u8 segment; /* the same `andi 0xff` before each `slti`/index. */
     u16 radial_step; /* function scope: the asm spills it to sp+0x20 (`sh`/`lhu`), below the arm pointer's sp+0x28. */
     RadialArmState *arms = (RadialArmState *)(rec + 0x28); /* PS1-layout: angle/counter state. */
-    if ((u8)func_800482A8(rec)) return;
+    if ((u8)Effect_radial_check_gate(rec)) return;
     /* PS1-layout: base position at +1C, selected from the player attachment. */
     if (rec[3]) {
         /* PS1-layout: effect record: state bytes +0..C; matrix +18..37, position +38..3D, scale +3E, color +40, velocity +44/+46; radial base +1C..21, angles +28, counters +38. */
@@ -494,42 +502,43 @@ void Effect_draw_radial_lines(u8 *rec) {
     func_8001A008(0x8D, 0, 0);
 }
 
-/* Handler that ends its record: calls func_8001A008(0x8F, 0, 0), clears the record's first byte and frees it with func_80031988. */
-void func_80048268(u8 *rec) {
+/* Ends the radial effect after the gate sends it to phase 2.
+ * Requests sound 0x8F and releases the record to the effect pool. */
+void Effect_radial_release(u8 *effect) {
     func_8001A008(0x8F, 0, 0);
-    rec[0] = 0;
-    func_80031988(rec);
+    effect[0] = 0; /* PS1-layout: clear the effect kind at +0 before release. */
+    func_80031988(effect);
 }
 
 extern u8 D_800B51B9[];
 extern u16 D_800B52CC[], D_800B52D8[], D_800B52DA[]; /* unsized: addressed with lui, outside the gp window */
 
-/* A handler step: with D_800B51B9 equal to 3 it tests the mask D_800B52CC against D_800B52DA and D_800B52D8 (the order depends on rec byte 3) and
- * returns 1 when it overlaps both, 0 when it overlaps the first but not the second; in every other case (D_800B51B9 not 3, or no overlap with the first)
- * it sets rec byte 8 to 2 and returns 1. The meaning of the three halfwords is not read yet. */
-s32 func_800482A8(u8 *rec) {
-    u32 mask;
+/* Tests whether the radial setup or draw should be skipped this frame.
+ * Lets it run when the selected mask overlaps but its opposite is clear.
+ * Losing the selected mask or player state 3 sends the record to release. */
+s32 Effect_radial_check_gate(u8 *effect) {
+    u32 active_bits;
 
     if (D_800B51B9[0] == 3) {
-        if (rec[3] != 0) { /* PS1-layout: record bytes +3 and +8 */
-            mask = D_800B52CC[0];
-            if ((D_800B52DA[0] & mask) != 0) {
-                if ((D_800B52D8[0] & mask) != 0) {
+        if (effect[3] != 0) { /* PS1-layout: record bytes +3 and +8 */
+            active_bits = D_800B52CC[0];
+            if ((D_800B52DA[0] & active_bits) != 0) {
+                if ((D_800B52D8[0] & active_bits) != 0) {
                     return 1;
                 }
                 goto zero; /* a shared `return 0` after the set-up path; adjacent `return 1` / `return 0` fold into an sltu */
             }
         } else {
-            mask = D_800B52CC[0];
-            if ((D_800B52D8[0] & mask) != 0) {
-                if ((D_800B52DA[0] & mask) != 0) {
+            active_bits = D_800B52CC[0];
+            if ((D_800B52D8[0] & active_bits) != 0) {
+                if ((D_800B52DA[0] & active_bits) != 0) {
                     return 1;
                 }
                 goto zero;
             }
         }
     }
-    rec[8] = 2; /* PS1-layout */
+    effect[8] = 2; /* PS1-layout */
     return 1;
 zero:
     return 0;
@@ -537,65 +546,69 @@ zero:
 
 extern u32 D_8008A76C[]; /* per record byte, PS1 code address of its handler */
 
-/* Calls D_8008A76C[byte 8 of the record]; same shape as func_80047318 (entry 10 of the table at 0x80089A58), relationship to it unknown. */
-void func_80048354(u8 *rec) {
-    PS1_FN(ObjFn, D_8008A76C[rec[8]])(rec); /* PS1-layout: the byte 8 of the record */
+/* Runs the current phase of effect kind 0x8A.
+ * Effect_step_main_pool selects this dispatcher from D_80089858 by kind.
+ * Byte 8 then selects initialization, row timing or release. */
+void Effect_8A_dispatch(u8 *effect) {
+    PS1_FN(ObjFn, D_8008A76C[effect[8]])(effect); /* PS1-layout: the byte 8 of the record */
 }
 
 extern u16 D_8008A730[], D_8008A732[], D_8008A748[], D_8008A74A[]; /* halfword pairs of 6-byte rows, indexed by the record's byte +0xD */
 extern u8 D_8008A734[], D_8008A74C[]; /* the byte at +4 of the same rows: how many ticks the row lasts (0x80 ends the list) */
 
-/* Starts the row list of a record: the row index (byte +0xD) is 0, the record's first byte gets bits 0x22, +0x24 = 0x20, +0xC = -0x80 and the words +0x14 / +0x18 are fixed colour-like
- * constants (0x3D48002C, 0x2EC06060); the first row (the table at D_8008A748 when byte +3 is set, else D_8008A730) gives the tick count (+0xE) and two bytes (+0x22, +0x23). Sets state 1
- * (byte +8) and clears +0xB. What the record is was not read. Its step is func_80048484. */
-void func_80048390(u8 *rec) {
+/* Sets up effect 0x8A and loads the first timed row.
+ * The variant byte picks the row list. The first row supplies a duration
+ * and a pair of packet bytes before Effect_8A_step_rows takes over. */
+void Effect_8A_init_rows(u8 *effect) {
     /* PS1-layout: the record's bytes +0, +3, +8, +0xB..+0xE, +0x22, +0x23, the halfword +0x24 and the words +0x14, +0x18 */
-    *(u16 *)&rec[0x24] = 0x20;
-    *(s8 *)&rec[0xC] = -0x80;
-    *(u32 *)&rec[0x14] = 0x3D48002C;
-    *(u32 *)&rec[0x18] = 0x2EC06060;
-    rec[0xD] = 0;
-    rec[0] |= 0x22;
-    if (rec[3] != 0) {
-        rec[0xE] = D_8008A74C[0]; /* PS1-layout */
-        rec[0x22] = D_8008A748[(s8)rec[0xD] * 3]; /* PS1-layout */
-        rec[0x23] = D_8008A74A[(s8)rec[0xD] * 3]; /* PS1-layout */
+    *(u16 *)&effect[0x24] = 0x20;
+    *(s8 *)&effect[0xC] = -0x80;
+    *(u32 *)&effect[0x14] = 0x3D48002C;
+    *(u32 *)&effect[0x18] = 0x2EC06060;
+    effect[0xD] = 0;
+    effect[0] |= 0x22;
+    if (effect[3] != 0) {
+        effect[0xE] = D_8008A74C[0]; /* PS1-layout */
+        effect[0x22] = D_8008A748[(s8)effect[0xD] * 3]; /* PS1-layout */
+        effect[0x23] = D_8008A74A[(s8)effect[0xD] * 3]; /* PS1-layout */
     } else {
-        rec[0xE] = D_8008A734[0]; /* PS1-layout */
-        rec[0x22] = D_8008A730[(s8)rec[0xD] * 3]; /* PS1-layout */
-        rec[0x23] = D_8008A732[(s8)rec[0xD] * 3]; /* PS1-layout */
+        effect[0xE] = D_8008A734[0]; /* PS1-layout */
+        effect[0x22] = D_8008A730[(s8)effect[0xD] * 3]; /* PS1-layout */
+        effect[0x23] = D_8008A732[(s8)effect[0xD] * 3]; /* PS1-layout */
     }
-    rec[8] = 1; /* PS1-layout */
-    rec[0xB] = 0; /* PS1-layout */
+    effect[8] = 1; /* PS1-layout */
+    effect[0xB] = 0; /* PS1-layout */
 }
 
-/* The step of func_80048390's record: counts byte +0xE down; at zero it moves to the next row (byte +0xD, a signed index; with byte +3 set also +0x24 += 8) and takes the row's tick count and two
- * bytes (+0x22, +0x23) from the table pair that byte +3 selects. A tick count of 0x80 puts the record in state 2 (byte +8). */
-void func_80048484(u8 *rec) {
+/* Counts down the current row, then advances to the next row of the
+ * selected variant and applies its two packet bytes. The alternate list
+ * also expands the halfword at +0x24. Duration 0x80 advances to release. */
+void Effect_8A_step_rows(u8 *effect) {
     /* PS1-layout: the record's bytes +3, +8, +0xD, +0xE, +0x22, +0x23 and the halfword +0x24 */
-    s8 n = rec[0xE] - 1; /* a signed byte: as s32 the function is 312 B against 320 (10 differing lines) */
+    s8 row_ticks = effect[0xE] - 1; /* a signed byte: as s32 the function is 312 B against 320 (10 differing lines) */
 
-    rec[0xE] = n; /* PS1-layout */
-    if (n == 0) {
-        if (rec[3] != 0) { /* PS1-layout */
-            *(u16 *)&rec[0x24] += 8; /* PS1-layout */
-            rec[0xD]++; /* PS1-layout */
-            rec[0xE] = D_8008A74C[(s8)rec[0xD] * 6]; /* PS1-layout */
-            rec[0x22] = D_8008A748[(s8)rec[0xD] * 3]; /* PS1-layout */
-            rec[0x23] = D_8008A74A[(s8)rec[0xD] * 3]; /* PS1-layout */
+    effect[0xE] = row_ticks; /* PS1-layout */
+    if (row_ticks == 0) {
+        if (effect[3] != 0) { /* PS1-layout */
+            *(u16 *)&effect[0x24] += 8; /* PS1-layout */
+            effect[0xD]++; /* PS1-layout */
+            effect[0xE] = D_8008A74C[(s8)effect[0xD] * 6]; /* PS1-layout */
+            effect[0x22] = D_8008A748[(s8)effect[0xD] * 3]; /* PS1-layout */
+            effect[0x23] = D_8008A74A[(s8)effect[0xD] * 3]; /* PS1-layout */
         } else {
-            rec[0xD]++; /* PS1-layout */
-            rec[0xE] = D_8008A734[(s8)rec[0xD] * 6]; /* PS1-layout */
-            rec[0x22] = D_8008A730[(s8)rec[0xD] * 3]; /* PS1-layout */
-            rec[0x23] = D_8008A732[(s8)rec[0xD] * 3]; /* PS1-layout */
+            effect[0xD]++; /* PS1-layout */
+            effect[0xE] = D_8008A734[(s8)effect[0xD] * 6]; /* PS1-layout */
+            effect[0x22] = D_8008A730[(s8)effect[0xD] * 3]; /* PS1-layout */
+            effect[0x23] = D_8008A732[(s8)effect[0xD] * 3]; /* PS1-layout */
         }
     }
-    if (rec[0xE] == 0x80) { /* PS1-layout */
-        rec[8] = 2; /* PS1-layout */
+    if (effect[0xE] == 0x80) { /* PS1-layout */
+        effect[8] = 2; /* PS1-layout */
     }
 }
 
-/* Handler that frees its record: calls func_80031988. */
-void func_800485C4(u8 *rec) {
-    func_80031988(rec);
+/* Releases effect 0x8A after the row list ends.
+ * func_80031988 returns its slot to the 0x48-byte effect pool. */
+void Effect_8A_release(u8 *effect) {
+    func_80031988(effect);
 }

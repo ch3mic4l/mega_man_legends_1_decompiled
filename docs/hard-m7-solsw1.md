@@ -5,7 +5,7 @@ Pool: 50 FUNCTIONAL functions in `src/main/game_800485E4.c`, base
 2 retry misses, 47 measured/history-reviewed without a new retry**. Compiler
 settings remain the configured `-G32`; no permuter, farm or local PC test ran.
 
-## Promotion: func_800534E0
+## Promotion: Contact_carry_position
 
 Conversion `f593cc5a68f7b93e9bab985e4fbed2827ee562d4`; separate naming pass
 `d2bafe825b808eaa02d6214f58c7bf074fdcef62`. The old zero-index local was a
@@ -72,10 +72,10 @@ byte-for-byte unchanged FUNCTIONAL bodies.
 
 | Function | Initial lines / score | C / original B | This round / prior boundary |
 |---|---:|---:|---|
-| `func_800534E0` | 0 / 0 | 464 / 464 | MATCHING; device-free carried-vector form above |
+| `Contact_carry_position` | 0 / 0 | 464 / 464 | MATCHING; device-free carried-vector form above |
 | `func_8005B5D8` | 7 / 325 | 648 / 644 | untried; prior: display pointer loaded once for two reads; excluded: two reads of one field, no R9/R10 fit. |
 | `func_80057A24` | 11 / 520 | 120 / 112 | miss; selector snapshot above; original body retained |
-| `func_8005A634` | 14 / 75 | 548 / 548 | untried; prior: needs do{}while(0)/new_var wrapper; excluded: device: do-while(0) wrapper. |
+| `Moji_cmd_EC_swap_answers` | 14 / 75 | 548 / 548 | untried; prior: needs do{}while(0)/new_var wrapper; excluded: device: do-while(0) wrapper. |
 | `func_80049C54` | 17 / 330 | 1028 / 1036 | untried; prior: s4/v1 allocation differs; excluded: regalloc dead end. |
 | `Moji_cmd_87_wait_color` | 20 / 130 | 204 / 204 | miss; named-mask probes above; original body retained |
 | `func_8005382C` | 22 / 118 | 476 / 476 | untried; prior: new named-constant probes above do not match; earlier device forms remain refused. |
@@ -127,7 +127,7 @@ byte-for-byte unchanged FUNCTIONAL bodies.
 
 `tools/families.py --json` found only the 304 B pair `func_8005AB78` /
 `func_8005B85C` among pool members. Both are in this pool, unchanged; no
-out-of-pool member or promoted copy is omitted. `func_800534E0` has no family
+out-of-pool member or promoted copy is omitted. `Contact_carry_position` has no family
 copy in that inventory. No compiler configuration, shared declaration,
 fixture, claim row, protected function or other source file changed.
 The normal and sanitizer farm suites belong to the orchestrator per brief.

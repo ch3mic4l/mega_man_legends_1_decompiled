@@ -1,6 +1,6 @@
-/* Equivalence test of `func_80036D40` (MATCHING since m7-lane6gap1) (src/main/game_800358F0.c), the "arrived" path of a chase record (state 1): the object's position is
+/* Equivalence test of `Chase_step_toward_object` (MATCHING since m7-lane6gap1) (src/main/game_800358F0.c), the "arrived" path of a chase record (state 1): the object's position is
  * within 100 of the record's on all axes after the move, so the slot is freed and bit 0 of the word at +4 of the stored address is set; returns 1.
- * The expectation comes from the original asm (func_80036D40.s of the matching build's split), read instruction by instruction, blk the 0x14-byte record:
+ * The expectation comes from the original asm (Chase_step_toward_object.s of the matching build's split), read instruction by instruction, blk the 0x14-byte record:
  *
  *   - the id (blk+6) picks the object through func_80036294; a nonzero first byte, a word at +0x80 up to 0x2EFFFFF, state blk+7 == 1;
  *   - the move: sp30 = object position - blk position (each axis within the 0x687E window), VectorNormalS, func_80033F04 steers the velocity (blk+8..+0xC),
@@ -33,7 +33,7 @@
 #include <stdio.h>
 #include <string.h>
 
-s32 func_80036D40(u8 *blk);
+s32 Chase_step_toward_object(u8 *blk);
 
 #define BLK_OFF 0x000C8000u
 #define OBJ_OFF (0x000B51B0u + 5u * 0x5F4u) /* func_80036294(5): the class 0 pool Player_work, stride 0x5F4 */
@@ -148,12 +148,12 @@ static void run_case(int alias, u32 counter) {
     memcpy(ps1ram + TAB_OFF, vecw, 12);
     memset(g_scratch + 0xC0, 0xA6, 0x10);
 
-    ret = func_80036D40(blk);
+    ret = Chase_step_toward_object(blk);
 
     memcpy(&cnt_after, ps1ram + CNT_OFF, 4);
     ok = ret == 1 && memcmp(blk - GUARD, wblk, sizeof(wblk)) == 0 && memcmp(obj, wobj, OBJ_LEN) == 0 && memcmp(flg, wflg, FLG_LEN) == 0 && cnt_after == want_cnt;
     if (!ok) {
-        fprintf(stderr, "func_80036D40(alias %d, counter %u): ret %d, counter 0x%X want 0x%X\n", alias, counter, ret, cnt_after, want_cnt);
+        fprintf(stderr, "Chase_step_toward_object(alias %d, counter %u): ret %d, counter 0x%X want 0x%X\n", alias, counter, ret, cnt_after, want_cnt);
         for (k = 0; k < sizeof(wblk); k++)
             if (blk[(s32)k - (s32)GUARD] != wblk[k]) {
                 fprintf(stderr, "  record byte %d: got 0x%02X want 0x%02X\n", (int)k - (int)GUARD, blk[(s32)k - (s32)GUARD], wblk[k]);
@@ -169,17 +169,17 @@ static void run_case(int alias, u32 counter) {
     /* the callees as the asm calls them: the steering once; the real collision check ran twice on the scene: the second call's position is in S+0xC0 and S+0xC8, the vector words in
      * S+0x124..0x12F (the half step: 1000 + (19 >> 1), 2000 + (-30 >> 1), 3000 + (39 >> 1)) */
     FT_CHECK(steer_calls == 1);
-    FT_CHECK(steer_cur == blk + 8 && steer_a == 0x424 && steer_b == 0xF746EA4);
+    FT_CHECK(steer_cur == blk + 8 /* PS1-layout: slot velocity */ && steer_a == 0x424 && steer_b == 0xF746EA4);
     {
         static const s16 half[3] = {1009, 1985, 3019};
 
         FT_CHECK(memcmp(g_scratch + 0xC0, half, 6) == 0 && memcmp(g_scratch + 0xC8, half, 6) == 0);
         FT_CHECK(memcmp(g_scratch + 0x124, vecw, 12) == 0);
     }
-    FT_CHECK(get32(blk + 0x10) == flag_addr); /* the stored address word is not touched */
+    FT_CHECK(get32(blk + 0x10 /* PS1-layout: saved flag address */) == flag_addr); /* the stored address word is not touched */
 }
 
-void functest_func_80036D40(void) {
+void functest_Chase_step_toward_object(void) {
     static u8 sp_save[PS1_SCRATCH_SIZE], area_save[TS_AREA_LEN], tab_save[12];
     u32 hi_save[8];
 

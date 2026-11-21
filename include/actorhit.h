@@ -10,7 +10,7 @@
 s32 func_80051F08(u32 obj, u32 target, u32 obj2, s32 arg, u32 val, s32 flag);
 s32 Contact_probe_floor(u32 target, u32 obj, s32 *vec, s32 flag, u32 flip);
 s32 func_80052B04(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode);
-void func_800534E0(u32 obj, u32 target, s32 *a, s32 *b, s32 *c, s32 *d);
+void Contact_carry_position(u32 obj, u32 target, s32 *a, s32 *b, s32 *c, s32 *d);
 void func_800536B0(u32 obj, s32 *a, s32 *b, s32 arg);
 
 /* The collision of the working position (scratchpad 0xC0..) with one box part (src/main/game_800485E4.c, FUNCTIONAL): `box` holds the halfwords x0 x1 z0 z1 and the part's heights ya yb, `type` is the part's type

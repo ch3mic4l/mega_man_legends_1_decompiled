@@ -104,7 +104,7 @@ void SpuSetKey(s32 on_off, u32 voice_bit) {
     }
 }
 
-/* [R] func_8001A744 fills the record (voice mask, field mask 0x60093, volumes, pitch, address, ADSR) and calls this to start a
+/* [R] Sound_voice_start fills the record (voice mask, field mask 0x60093, volumes, pitch, address, ADSR) and calls this to start a
  * sound. For each voice of attr->voice, the fields the mask names are written as raw registers (psx-spx "SPU Voice Registers"):
  * [R] the volumes as the game computes them (0..3FFFh: bit 15 clear = a direct volume), the pitch, the start address (the record
  * has no loop address field), ADSR1/ADSR2. Then the voices are keyed on together [R] ("KeyOnWithAttr"; psx-spx "Key On"). [A] A

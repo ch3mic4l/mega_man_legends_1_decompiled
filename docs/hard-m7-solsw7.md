@@ -65,7 +65,7 @@ No exact match. Original FUNCTIONAL body and existing fixture retained.
 
 `func_8002786C`: 38 / 476 / 884 B. The 16-byte gap below the result vector
 is still absent from C. `hard-m7-mainrule1.md` r2 explicitly found that
-`func_800534E0` does not establish the complete required layout. The 11-02/03
+`Contact_carry_position` does not establish the complete required layout. The 11-02/03
 single-sibling rule does not permit combining several siblings' slots.
 No padding experiment repeated; unchanged, no fresh C form tried.
 

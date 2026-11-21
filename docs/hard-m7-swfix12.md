@@ -4,20 +4,20 @@
 
 ## m7-swfix12 (swfix lane, r1): main's next easiest functions
 
-Converted (MATCHING, 13 functions after the merge with master (r2): 11 by hand and `func_80057DF4` from the permuter, one over the task's 12; all in `game_800485E4.c`, the message-window/text-engine file that was free again): `func_8005753C`, `func_8005D844`, `func_8005D87C`, `func_8005D9C4`, `func_800576C4`,
-`func_80059E24`, `func_800561E8`, `func_80056234`, `func_8005C0E4`, `func_8005497C`, `func_80054A04`, `func_80048DAC`, `func_80057DF4`. (`func_80057DB8` was also converted here, found by the permuter, but master already had it as `Moji_cmd_CB_answer_via_list` (decomp62, reviewed); swfix's copy was dropped in the merge with master at `23485e1b`.)
+Converted (MATCHING, 13 functions after the merge with master (r2): 11 by hand and `func_80057DF4` from the permuter, one over the task's 12; all in `game_800485E4.c`, the message-window/text-engine file that was free again): `func_8005753C`, `func_8005D844`, `func_8005D87C`, `func_8005D9C4`, `Moji_cmd_C1_call`,
+`Moji_draw_E7_call_stock_choice`, `Moji_cmd_B3_wait_weapon_charge`, `func_80056234`, `Moji_write_two_digits`, `func_8005497C`, `func_80054A04`, `func_80048DAC`, `func_80057DF4`. (`func_80057DB8` was also converted here, found by the permuter, but master already had it as `Moji_cmd_CB_answer_via_list` (decomp62, reviewed); swfix's copy was dropped in the merge with master at `23485e1b`.)
 
 What made the matches:
 
 - **`func_8005D844` / `func_8005D87C`** write the same 0x24-byte row (the sixth of the `D_800BBD78` table of `Hud_row_take`, at `D_800BBE2C`): one `lui` per store, so each field is its own *unsized* symbol (a sized
   one lands in `$gp`: the link fails with a truncated `GPREL16`). The two functions touch the same symbols with different widths, so the symbols are declared once as `s32 []` and `func_8005D844` views them
   as `s8`/`s16` where it stores them.
-- **`func_8005753C`** needs the result in a fresh pointer (`next`), not `p += ...` (the registers differ by 3 lines). **`func_80059E24`**: the byte after the command is read into an `s32` before the push
+- **`func_8005753C`** needs the result in a fresh pointer (`next`), not `p += ...` (the registers differ by 3 lines). **`Moji_draw_E7_call_stock_choice`**: the byte after the command is read into an `s32` before the push
   (reading it after, or as a `u8`, adds an `andi` or reorders the loads).
 - **`func_8005497C` / `func_80054A04`** (the call twins, parse and draw side): `slot->w44` goes into a local (formlint PLAIN MATCHES), `slot->w6C` / `slot->draw` must be re-read at each use (a cached local: 15
   differing lines, 136 -> 116 B and 128 -> 108 B), commented at the line.
 - **`func_80048DAC`** is `Map_cell_index`'s test with the result 0 / -1: only its `goto inside` shape matches (nested `return 0`: 17 differing lines; early `return -1`s: 3).
-- `func_800561E8`, `func_80056234` (the twins of `Moji_cmd_B2_wait_life_charge` on `func_8005DAEC(1)` / `func_8005DA1C(1)`), `func_800576C4`, `func_8005C0E4`, `func_8005D9C4` matched at the first try.
+- `Moji_cmd_B3_wait_weapon_charge`, `func_80056234` (the twins of `Moji_cmd_B2_wait_life_charge` on `Weapon_charge_selected_special(1)` / `func_8005DA1C(1)`), `Moji_cmd_C1_call`, `Moji_write_two_digits`, `func_8005D9C4` matched at the first try.
 - **extentlint false positive:** `return D_800BBD87[0];` elsewhere in `game_800485E4.c` is read as a declaration of extent 0 (`^\s*...D_x[0]\s*;`), so any converted function that writes `D_800BBD87[0]`
   hits; `*D_800BBD87 = 0;` (the same code) avoids it. The lint is in `.team/swarm/extentlint.py`, not fixed here.
 
@@ -29,5 +29,5 @@ What made the matches:
   position early, steps it after the table byte is loaded and stores it before the final `or`). The permuter (49 iterations, 10 min box) found it: the constant 1 in an `int one` local used for both the step and the result,
   `flags = flags | D_800BE2F8[idx]; slot->w6C += one; D_80098A58 = flags; return one;`.
 
-Nothing from the task's pool stays `INCLUDE_ASM` except what was not attempted: the rest of `game_800485E4.c`'s easiest list (`func_8005D574`, `func_80057744`, `func_8005BFC0`, `func_8005D6E8`, ...) and `func_8006227C`, `func_80061640`, `func_80061740`, `Scene_draw_color_overlay`,
-`func_80068388`, `func_8006888C`, `func_80048390` (see `docs/hard-m7-swfix11.md`), outside the cap.
+Nothing from the task's pool stays `INCLUDE_ASM` except what was not attempted: the rest of `game_800485E4.c`'s easiest list (`func_8005D574`, `Moji_cmd_C2_branch_on_counts`, `func_8005BFC0`, `func_8005D6E8`, ...) and `func_8006227C`, `Start_buster_bars_add_equipped`, `Start_buster_bars_add_preview`, `Scene_draw_color_overlay`,
+`func_80068388`, `func_8006888C`, `Effect_8A_init_rows` (see `docs/hard-m7-swfix11.md`), outside the cap.
