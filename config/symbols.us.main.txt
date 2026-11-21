@@ -710,3 +710,6 @@ Debug_draw_crash_screen = 0x8001246C; // type:func
 Stage_pickup_spray = 0x80046B34; // type:func
 Effect_scale_start = 0x80047354; // type:func
 Player_start_hit_effect = 0x80035724; // type:func
+Nearobj_collide_pairs = 0x8003450C; // type:func
+Player_step_request = 0x80063C30; // type:func
+Actor_pools_update_distances = 0x8003606C; // type:func

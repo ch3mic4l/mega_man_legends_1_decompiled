@@ -232,7 +232,7 @@ extern s32 D_80098004;
 extern s32 D_80098A58[];
 extern u8 D_800C0C24, D_800C4C48;
 void Scene_step_transition(void);
-void func_80063C30(void);
+void Player_step_request(void);
 void func_80019C20(void);
 void Music_start_area_sequence(void);
 void Camera_translate(s16 *v);
@@ -254,7 +254,7 @@ void Game_play_state(GameRec *rec) {
     s16 vec[3];
 
     Scene_step_transition();
-    func_80063C30();
+    Player_step_request();
     switch (rec->sub) {
     case 0:
         if (D_80098A72[0] != 0) {
@@ -383,7 +383,7 @@ void func_800175D8(void);
 void Game_format_play_time(void);
 void Actor_step_pool_C0(void);
 void Player_step_input(void);
-void func_8003606C(void);
+void Actor_pools_update_distances(void);
 void Hud_step(void);
 void func_80017094(void);
 void func_80016FD4(void);
@@ -395,7 +395,7 @@ void Player_records_update(void);
 void Actor_step_pool_10(void);
 void Effect_step_main_pool(void);
 void Camera_scene_step(void);
-void func_8003450C(void);
+void Nearobj_collide_pairs(void);
 void func_80037F60(void);
 void func_8005DCB4(void);
 void Scene_draw_step(void);
@@ -417,7 +417,7 @@ void Game_step_frame(void) {
     Game_format_play_time();
     Actor_step_pool_C0();
     Player_step_input();
-    func_8003606C();
+    Actor_pools_update_distances();
     Hud_step();
     func_80017094();
     func_80016FD4();
@@ -429,7 +429,7 @@ void Game_step_frame(void) {
     Actor_step_pool_10();
     Effect_step_main_pool();
     Camera_scene_step();
-    func_8003450C();
+    Nearobj_collide_pairs();
     func_80037F60();
     func_8005DCB4();
     Scene_draw_step();

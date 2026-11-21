@@ -4,8 +4,8 @@
 #include "common.h"
 #include "ps1ptr.h"
 
-/* The request record D_800987B0 (PS1-layout, 12 bytes) that func_80063BC8 posts and func_80063C30 steps (src/main/game_80063BA8.c):
- * the active byte (+0), the request flags (+1; Moji_cmd_A5_aim_camera stores them too), the phase byte (+2; func_80063C30 reads and
+/* The request record D_800987B0 (PS1-layout, 12 bytes) that func_80063BC8 posts and Player_step_request steps (src/main/game_80063BA8.c):
+ * the active byte (+0), the request flags (+1; Moji_cmd_A5_aim_camera stores them too), the phase byte (+2; Player_step_request reads and
  * steps it), +3 (written only with +2, as one halfword, by the post), the two arguments of func_80053A08 (+4, +5), a halfword cleared
  * with the post (+6) and the posted value (+8). */
 typedef struct {

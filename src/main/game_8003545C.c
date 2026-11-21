@@ -118,7 +118,7 @@ MATRIX *func_800355F0(MATRIX *out, s32 slot, s32 yaw) {
  * `side` arms (the lhu/sh copies of the position and the hit-slot address), the original keeps both arms whole and shares only the hit-slot test; a 32 minute permuter run found
  * nothing nearer. Test `src/pc/functest/Player_start_hit_effect.c`.
  *
- * Starts a hit effect for one side of the player record passed by func_8003450C. A nonnegative row index selects a near-object slot from D_800A2F50.
+ * Starts a hit effect for one side of the player record passed by Nearobj_collide_pairs. A nonnegative row index selects a near-object slot from D_800A2F50.
  * The side selects the hit slot and position. The hit slot selects the effect type and the counter to decrement, except for the sentinel value 0x7FFF and slots 4, 7, 0xC and 0xD.
  * Stores the side, owner byte, position in halfwords and 16.16 words, and the player halfword at +0x56 (PS1-layout).
  */

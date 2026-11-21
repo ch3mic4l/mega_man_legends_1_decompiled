@@ -205,15 +205,16 @@ u8 *func_80035C90(u8 *actor, s32 turn, u32 limit, s32 min_dot) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: 58 differing lines, 520 / 552 B (m7-frc4; was 78, 452 B): the original's frame is 0x10 against 8, with 8 bytes no local explains.
- * Independent whole-RAM fixture: src/pc/functest/func_8003606C.c; see docs/hard-m7-mainretry4.md and docs/hard-m7-frc4.md. */
+ * Independent whole-RAM fixture: src/pc/functest/Actor_pools_update_distances.c; see docs/hard-m7-mainretry4.md and docs/hard-m7-frc4.md. */
 extern u8 D_8009F108[], D_800C3580[], D_8009CF88[]; /* pools of 16 records of 0x3C0, 4 of 0x5A4 and 32 of 0x10C; Player_work (PS1-layout) */
 
-/* For both players, update all 16/4/32 pool records. The flags test ORs the
+/* For both players, stores each record's squared XZ distance to the player (distance[player]) in all 16/4/32 pool records;
+ * Game_step_frame calls it. The flags test ORs the
  * flags byte with one (the asm's lbu, ori 1, beqz), so even zero-flag records are
  * visited. Differences are halved before squaring; equality at 0x10000000 is
  * retained, strictly larger sums become -1. Each pool is walked with a cursor
  * (`r = next++`), as the asm keeps the record and the next one in two registers. */
-void func_8003606C(void) {
+void Actor_pools_update_distances(void) {
     typedef struct { u8 flags, pad01[0x13]; StgPos pos; u8 pad1C[0x64]; u32 distance[2]; u8 tail[0x338]; } Pool16;
     PS1_LAYOUT(Pool16, 0x3C0);
     typedef struct { u8 flags, pad01[0x13]; StgPos pos; u8 pad1C[0x64]; u32 distance[2]; u8 tail[0x51C]; } Pool4;
@@ -266,7 +267,7 @@ void func_8003606C(void) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", func_8003606C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", Actor_pools_update_distances);
 #endif
 
 extern u8 D_8009F108[], D_800C3580[], D_8009CF88[], D_800A3B40[], D_800A2D08[], D_800BF118[], D_800BFB20[];

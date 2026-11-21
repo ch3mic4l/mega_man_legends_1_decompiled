@@ -991,7 +991,7 @@ void Actor_pose_compose(MATRIX *src, MATRIX *dst, SVECTOR *rot, SVECTOR *offs) {
 
 extern s32 D_800988E0[], D_80098798[]; /* [] keeps lui addressing (outside the gp window) */
 
-/* Clears the near-object state: the record count D_800988E0 (func_8003450C's), the slot mask D_80098798 set to 0xFF (the 24 top bits that
+/* Clears the near-object state: the record count D_800988E0 (Nearobj_collide_pairs's), the slot mask D_80098798 set to 0xFF (the 24 top bits that
  * select near objects all clear: every slot free), the ids (byte +6) of the four 0x14-byte entries of the list D_8009A300, its count D_80098560 and the two
  * words after it.
  * MATCHING (m7-swfix17; was FUNCTIONAL): the C was already byte for byte the asm with the []-declared externs, the form docs/compiler.md

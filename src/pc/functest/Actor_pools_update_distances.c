@@ -9,7 +9,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void func_8003606C(void);
+void Actor_pools_update_distances(void);
 static u8 saved[PS1_RAM_SIZE], expected[PS1_RAM_SIZE];
 static u32 seed = 0x3606C;
 static const u32 bases[] = {0x9F108,0xC3580,0x9CF88};
@@ -47,14 +47,14 @@ static void one(int boundary) {
             FT_CHECK(out == literal[boundary]);
         }
     }
-    func_8003606C();
+    Actor_pools_update_distances();
     for (pool = 0; pool < 3; ++pool) for (record = 0; record < counts[pool]; ++record) {
         u32 off = bases[pool] + record * strides[pool];
         FT_CHECK(memcmp(ps1ram + off + 0x80, expected + off + 0x80, 8) == 0);
     }
     FT_CHECK(memcmp(ps1ram, expected, PS1_RAM_SIZE) == 0);
 }
-void functest_func_8003606C(void) {
+void functest_Actor_pools_update_distances(void) {
     unsigned i;
     memcpy(saved, ps1ram, PS1_RAM_SIZE);
     for (i = 0; i < 4; ++i) one((int)i);

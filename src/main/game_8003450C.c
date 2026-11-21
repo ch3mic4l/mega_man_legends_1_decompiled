@@ -15,7 +15,7 @@
 extern s32 D_800988E0[]; /* [] for the NON_MATCHING link (outside the gp window) */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: direct asm-derived fixture src/pc/functest/func_8003450C.c checks
+/* FUNCTIONAL: direct asm-derived fixture src/pc/functest/Nearobj_collide_pairs.c checks
  * pair filtering, mutable indices, timer wrap and the real three-argument call.
  * Guard continues reduced 51 to 45 differing lines, 416/416 B (m7-mainfix1).
  * Initial keep slots retain the explicit zero policy described below. */
@@ -32,7 +32,7 @@ void Nearobj_pair_collide(u32 *pi, u32 *pj, s16 *keep); /* keep: the 4 halfwords
  * of the two passes (VSync(1) differences) go to D_800D9BF4 and D_800D9BF8. The loop calls Nearobj_pair_collide at one stack depth with no other call in between, so
  * the asm's call leaves its A1 slots (+8..+0xE of its frame, written only when the first record is merged) for the next call: keep carries them through the
  * loop; at the start of a pass they hold whatever the earlier callees at that depth (VSync, Nearobj_pick_screen_centre, Nearobj_pick_nearest) left, taken as 0 here. */
-void func_8003450C(void) {
+void Nearobj_collide_pairs(void) {
     u32 i, j;
     u32 n;
     s16 keep[4];
@@ -64,7 +64,7 @@ void func_8003450C(void) {
     D_800D9BF8[0] = (VSync(1) - D_800D9BE4[0]) & 0xFFFF;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003450C", func_8003450C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8003450C", Nearobj_collide_pairs);
 #endif
 
 #ifdef NON_MATCHING
@@ -79,7 +79,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003450C", func_8003450C);
  * record's centre difference (merged) or the interpolated centre (halfwords) and at +0xE 0 / 1; then the same for the first record. The interpolated centre of
  * the second half uses the weights (second_start_weight, second_end_weight) of the SECOND record's walk for the first record's two points too, as the asm does. The first record's second point
  * (first_end) lives in stack slots +8..+0xE that the asm writes only when that record is merged and never clears: when it is not merged the slots keep what the
- * previous call at the same stack depth left (func_8003450C's loop makes no other call between two calls), and that is read in the centre when the second
+ * previous call at the same stack depth left (Nearobj_collide_pairs's loop makes no other call between two calls), and that is read in the centre when the second
  * record is merged and second_end_weight is not 0. `keep` stands for those slots (x, y, z, w; owned by the caller for the length of one pass of its loop): loaded into first_end at
  * entry, written where the asm writes the slots (the merged branch, not on the separated return and not by a miss), so a call without a merge sees the last
  * merged one's endpoint. Its value at the first call of a pass is stack residue of the earlier callees (not reproducible: it depends on the stack use of

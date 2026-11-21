@@ -333,7 +333,7 @@ the complete image of every window the fixture writes plus every other byte of `
 outside-window stray-store controls, the restoration checked), the twelve translation bytes +0x174..+0x17F masked (the caller leaves the matrix translation
 uninitialised); 17 flawed models; 30,000 seeded cases with path counters; 61 mutants of the C, 55 rejected, 6 equivalent (two of them the `PS1_ORDER()` host barriers:
 the orders differ only for a record holding the global's own address, invalid on the PS1 too); 30,066 checks. Both paths now stop at `main:Nearobj_pair_collide` (2,060
-bytes of asm, from `func_8003450C`; listed FUNCTIONAL-first by the user, 2026-10-07).
+bytes of asm, from `Nearobj_collide_pairs`; listed FUNCTIONAL-first by the user, 2026-10-07).
 m7-card-t8 (lane 3, r1-r4): the card screens in C. `Title_continue_step` (the title's Continue object) and nine of the screens' dispatch and sub-state
 functions matched (no test); six FUNCTIONAL with a test each (`docs/pc-card.md`, "T8: the screens in C"): `func_8005382C` (the text starter) 3,775,222 checks,
 `Card_choose_card` (the card choice) 357,414, `Card_load_slots` (the load screen) 3,257,253, `Save_image_seal` and `Save_image_check` (the save image's checksums) 527 and
@@ -351,7 +351,7 @@ mutants of its C rejected, plus 4 of the shared comparison (`docs/pc-card.md`, "
 scratchpad too, and `Card_choose_card`'s literal rows compare it against a pre-image taken before each call: that test is 382,951 checks now. The Continue path
 (START, DOWN, CROSS on the title) stops at `main:Moji_draw_A0_advance_x`; the scripted path still stops at `main:Nearobj_pair_collide`.
 m7-userpath11 (decomp lane, r1-r2): `main:Nearobj_pair_collide` (2,060 bytes of asm, listed FUNCTIONAL-first by the user) FUNCTIONAL, 89,969 checks. The original
-keeps one endpoint in its stack slots +8..+0xE from one call to the next of a `func_8003450C` pass (no callee in between); the C carries it as a third
+keeps one endpoint in its stack slots +8..+0xE from one call to the next of a `Nearobj_collide_pairs` pass (no callee in between); the C carries it as a third
 parameter owned by the caller, zeroed at the pass start (the first call's stack residue is not reproduced; the measured paths never take the branch that
 writes it: 0 of about 1.1 million calls over 40,000 passes on the PC, and of the calls a passive Redux probe saw before it ended). 46 literal rows, 5
 hand-listed sequences of 13 calls on one stack, 32 flawed models (6 on the history, rejected by the sequences only), 11 stray-store controls over all of
