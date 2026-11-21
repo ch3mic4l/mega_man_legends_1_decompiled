@@ -553,11 +553,11 @@ extern u8 D_80097DA0[];
 void func_80043DF8(u8 *rec, MATRIX *m);
 void func_80043E78(u8 *);
 
-/* Initialises a 0x2E-code (textured quad) effect record, PS1-layout (byte offsets): flag bits |= 0x2A / 0x20, the unit vector (0, 0, -0x1000) turned by the yaw
- * (func_80039B80, the record's +0x64 & 0xFFF) scaled by D_80097DD4[player +0x4FE] / 16 into the velocity +0x44..+0x48, the colour words +0x88 / +0x8C
- * (+0x88 then replaced by D_80097DAC[player +0x4FC]), the position +0x14 (halfwords of +0x1C..+0x26) and its copies, the frame (+0x1A / +0x32 = 0x6208 when +0xA
- * is set, else 0x4208), then func_80043E78 and the sound 0x9A at +0x14. The copy of the 8-byte vector `sv` to +0xA4 takes the stack residue of its pad
- * halfword to +0xAA (as the original does). */
+/* Set up the homing projectile before its first steering step.
+ * Turn the forward vector by the launch angles and scale it by weapon speed.
+ * Copy the spawn position and select the textured quad's color and frame.
+ * Update near-object tracking, queue contact and play the launch sound. */
+/* PS1-layout: the eight-byte copy at +0xA4 also carries the original stack pad. */
 void func_800437F8(u8 *rec) {
     SVECTOR sv;
     VECTOR v;
