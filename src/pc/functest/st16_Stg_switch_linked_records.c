@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values read by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80100A7C(h)` of the st16 overlay (src/ovl/st16/text.c; the C symbol of the PC build is st16__func_80100A7C): a state handler that closes a pair of records.
+/* Equivalence test of the FUNCTIONAL `Stg_switch_linked_records(h)` of the st16 overlay (src/ovl/st16/text.c; the C symbol of the PC build is st16__Stg_switch_linked_records): a state handler that closes a pair of records.
  * The asm (168 bytes), in order:
  *   - the gate: word h+0x10 != 0 skips everything (the whole word, not its low byte);
  *   - func_80100970(2), a C callee run for real (it stores D_800C356C = -1, D_800C356E = 0xA, D_800C356F = 2, the halfwords D_800C3560, 3562, 3564 and 356A = 0,
@@ -23,7 +23,7 @@
 #include <string.h>
 
 #include "ovl/stgrec.h"
-void st16__func_80100A7C(StgStepHdl *h);
+void st16__Stg_switch_linked_records(StgStepHdl *h);
 
 #define HREC 0x001F0000u
 #define RA 0x001F1000u
@@ -102,19 +102,19 @@ static int sf_run(const char *what, unsigned seen[NFLAW + 1]) {
     memcpy(keep_scr, g_scratch, PS1_SCRATCH_SIZE);
     memcpy(exp_ram, ps1ram, PS1_RAM_SIZE);
     model(exp_ram, 0);
-    st16__func_80100A7C((StgStepHdl *)(ps1ram + HREC));
+    st16__Stg_switch_linked_records((StgStepHdl *)(ps1ram + HREC));
     if (memcmp(exp_ram, ps1ram, PS1_RAM_SIZE) != 0) {
         u32 k;
 
         for (k = 0; k < PS1_RAM_SIZE; k++)
             if (exp_ram[k] != ps1ram[k]) {
-                fprintf(stderr, "st16 func_80100A7C(%s): first difference at %X: got %02X, model %02X\n", what, k, ps1ram[k], exp_ram[k]);
+                fprintf(stderr, "st16 Stg_switch_linked_records(%s): first difference at %X: got %02X, model %02X\n", what, k, ps1ram[k], exp_ram[k]);
                 break;
             }
         ok = 0;
     }
     if (memcmp(keep_scr, g_scratch, PS1_SCRATCH_SIZE) != 0) {
-        fprintf(stderr, "st16 func_80100A7C(%s): the scratchpad changed\n", what);
+        fprintf(stderr, "st16 Stg_switch_linked_records(%s): the scratchpad changed\n", what);
         ok = 0;
     }
     if (seen)
@@ -148,13 +148,13 @@ static int lit_row(u32 f10, u8 a0, u8 b0, u8 c0, u8 pl) {
         want[0xC356A] = want[0xC356B] = 0;
         want[0xC3570] = want[0xC3571] = 0xFF;
     }
-    st16__func_80100A7C((StgStepHdl *)(ps1ram + HREC));
+    st16__Stg_switch_linked_records((StgStepHdl *)(ps1ram + HREC));
     if (memcmp(want, ps1ram, PS1_RAM_SIZE) != 0) {
         u32 k;
 
         for (k = 0; k < PS1_RAM_SIZE; k++)
             if (want[k] != ps1ram[k]) {
-                fprintf(stderr, "st16 func_80100A7C literal row f10 %X: first difference at %X: got %02X, want %02X\n", f10, k, ps1ram[k], want[k]);
+                fprintf(stderr, "st16 Stg_switch_linked_records literal row f10 %X: first difference at %X: got %02X, want %02X\n", f10, k, ps1ram[k], want[k]);
                 break;
             }
         ok = 0;
@@ -162,7 +162,7 @@ static int lit_row(u32 f10, u8 a0, u8 b0, u8 c0, u8 pl) {
     return ok;
 }
 
-void functest_st16_func_80100A7C(void) {
+void functest_st16_Stg_switch_linked_records(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, seen[NFLAW + 1] = {0};
@@ -212,7 +212,7 @@ void functest_st16_func_80100A7C(void) {
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st16 func_80100A7C: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st16 Stg_switch_linked_records: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);

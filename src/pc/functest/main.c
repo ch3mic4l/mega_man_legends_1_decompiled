@@ -162,7 +162,7 @@ static const struct {
     {"st19_func_8010FCD4", functest_st19_func_8010FCD4},
     {"st19_St19_setup_stage_entry", functest_st19_St19_setup_stage_entry},
     {"st18_func_801019CC", functest_st18_func_801019CC},
-    {"st16_func_80100A7C", functest_st16_func_80100A7C},
+    {"st16_Stg_switch_linked_records", functest_st16_Stg_switch_linked_records},
     {"st16_func_8010163C", functest_st16_func_8010163C},
     {"st16_func_80101B88", functest_st16_func_80101B88},
     {"st16_func_801012A0", functest_st16_func_801012A0},

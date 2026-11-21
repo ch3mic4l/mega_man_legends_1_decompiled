@@ -389,7 +389,7 @@ void func_801006A8(StgStepHdl *h) {
  * D_800C356F = id, the halfwords D_800C3564, D_800C3562, D_800C3560 and D_800C356A = 0,
  * D_800C356D = 0, and the bytes D_800C3571 and D_800C3570 = 0xFF. */
 /* Proposed Stg_request_0A: resets the request block with code 0x0A and the supplied id. Retained for
- * frozen caller func_80100A7C.
+ * frozen caller Stg_switch_linked_records.
  */
 void func_80100970(s8 id) {
     D_800C356C = -1;
@@ -436,10 +436,10 @@ void func_80100A08(StgStepHdl *h) {
 void func_80100A74(StgStepHdl *unused) {}
 
 /* Gate on f10 == 0: the records at f24/f28/f2C: f24 gets f09 = 2, state 0 and flags 3, f28/f2C lose flag 2; then the player's flag 1 is cleared.
- * Native fixture: src/pc/functest/st16_func_80100A7C.c. */
+ * Native fixture: src/pc/functest/st16_Stg_switch_linked_records.c. */
 /* Proposed name: Stg_switch_linked_records. */
 #ifdef NON_MATCHING
-void func_80100A7C(StgStepHdl *h) {
+void Stg_switch_linked_records(StgStepHdl *h) {
     StgRec *rec = (StgRec *)h;
     StgRec *a;
     StgRec *second;
@@ -463,7 +463,7 @@ void func_80100A7C(StgStepHdl *h) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_80100A7C);
+INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", Stg_switch_linked_records);
 #endif
 
 s32 Sce_flag_test(u32 n);
