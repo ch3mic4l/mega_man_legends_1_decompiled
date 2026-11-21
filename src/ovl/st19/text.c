@@ -1883,98 +1883,103 @@ PS1_LAYOUT(St19Sub2C8, 0x38);
  * calls func_8003346C, issues func_800341BC calls at positions taken from f180[0..4] (some moved
  * by func_8002FFC4 or ApplyMatrix), the last two only when (s16)f32C / (s16)f32E >= 0, and finally
  * clears the first word of 3 entries at 0x2E8. */
-/* Apply part damage and dispatch the active state. Follow the linked actor's first
- * model point, rebuild this part's contact positions and clear the contact results. */
-void St19_update_linked_part(u8 *part) {
-    u8 entry; /* narrow like the original's byte counter (andi 0xFF on every use) */
-    StgPos *contact_pos;
-    StgPos *left_pos;
-    StgPos *right_pos;
-    u8 *contact_entry;
-    s32 *fixed_pos;
-    SVECTOR *offset;
-    u8 *source_actor;
-    St19Sub2C8 *contact;
+/* Calls St19_step_part_damage and func_8003648C(h + 0x300, h); when f03 is 0 calls D_801179E8[byte 1 of
+ * sub.flags]; unless mask 0x08 of byte 1 of sub.f4 is set calls D_801179FC[f09]; when f03 is 0
+ * calls D_801179F4[sub.cnt]. Then copies f180[0] of the object func_80036294(f0C) into pos, sets
+ * fix from it << 16, calls func_80032538, copies f330 and f332 to scratchpad 0x138 and 0x148,
+ * calls func_8003346C, issues func_800341BC calls at positions taken from f180[0..4] (some moved
+ * by func_8002FFC4 or ApplyMatrix), the last two only when (s16)f32C / (s16)f32E >= 0, and finally
+ * clears the first word of 3 entries at 0x2E8. */
+void func_80103B3C(u8 *h) {
+    u8 i; /* narrow like the original's byte counter (andi 0xFF on every use) */
+    StgPos *a;
+    StgPos *b;
+    StgPos *c;
+    u8 *rec;
+    s32 *fix;
+    SVECTOR *vec;
+    u8 *obj;
+    St19Sub2C8 *sub;
 
-    St19_step_part_damage((StgRec *)part);
-    func_8003648C(part + 0x300, part); /* PS1-layout: the record at 0x300 */
-    contact = (St19Sub2C8 *)(part + 0x2C8); /* PS1-layout: st19's sub-record */
-    if (((StgRec *)part)->f03 == 0) {
-        PS1_FN(StgRawFn, D_801179E8[*((u8 *)&((StgRec *)part)->sub.flags + 1)])(part);
+    St19_step_part_damage((StgRec *)h);
+    func_8003648C(h + 0x300, h); /* PS1-layout: the record at 0x300 */
+    sub = (St19Sub2C8 *)(h + 0x2C8); /* PS1-layout: st19's sub-record */
+    if (((StgRec *)h)->f03 == 0) {
+        PS1_FN(StgRawFn, D_801179E8[*((u8 *)&((StgRec *)h)->sub.flags + 1)])(h);
     }
-    if (!(*((u8 *)&((StgRec *)part)->sub.f4 + 1) & 8)) {
-        PS1_FN(StgFn, D_801179FC[((StgRec *)part)->f09])((StgRec *)part);
+    if (!(*((u8 *)&((StgRec *)h)->sub.f4 + 1) & 8)) {
+        PS1_FN(StgFn, D_801179FC[((StgRec *)h)->f09])((StgRec *)h);
     }
-    if (((StgRec *)part)->f03 == 0) {
-        PS1_FN(St19Rec344Fn, D_801179F4[((StgRec *)part)->sub.cnt])((St19Rec344 *)part);
+    if (((StgRec *)h)->f03 == 0) {
+        PS1_FN(St19Rec344Fn, D_801179F4[((StgRec *)h)->sub.cnt])((St19Rec344 *)h);
     }
-    contact_pos = (StgPos *)(part + 0x2D0); /* PS1-layout: working position */
-    source_actor = func_80036294(((StgRec *)part)->f0C);
-    ((StgRec *)part)->pos = *(StgPos *)&((StgRec *)source_actor)->f180[0];
-    ((StgMove *)part)->fix.x = (u32)(s32)((StgRec *)part)->pos.x << 16;
-    ((StgMove *)part)->fix.y = (u32)(s32)((StgRec *)part)->pos.y << 16;
-    ((StgMove *)part)->fix.z = (u32)(s32)((StgRec *)part)->pos.z << 16;
-    func_80032538(part);
-    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x138)) = ((StgRec *)part)->f330;
-    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x148)) = *(u16 *)&((StgRec *)part)->f332; /* PS1-layout: read as a u16 */
-    func_8003346C(part);
-    *contact_pos = *(StgPos *)&((StgRec *)part)->f180[0];
-    contact_entry = part + 0x2E8; /* PS1-layout: the group handed to func_800341BC */
-    *(u16 *)&contact_pos->y -= 0xB8; /* unsigned view: the original loads the halfword with lhu */
-    func_800341BC((u8 *)contact_pos, 0x118, 0, 0x8000, ((StgRec *)part)->f01, contact_entry, *(s8 *)(part + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout: a byte inside f70 */
-    *contact_pos = *(StgPos *)&((StgRec *)part)->f180[1];
-    fixed_pos = (s32 *)(part + 0x314); /* PS1-layout: the fixed-point words 0x314..0x31C */
-    fixed_pos[0] = (u32)(s32)contact_pos->x << 16;
-    fixed_pos[1] = (u32)(s32)contact_pos->y << 16;
-    fixed_pos[2] = (u32)(s32)contact_pos->z << 16;
-    func_8002FFC4((s16 *)contact_pos, fixed_pos, (u16)((StgRec *)part)->f56 & 0xFFF, 0, 0x3C0, 0x3C0);
-    func_800341BC((u8 *)contact_pos, 0xB4, 0, 0x8000, ((StgRec *)part)->f01, contact_entry, *(s8 *)(part + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout: a byte inside f70 */
-    *contact_pos = *(StgPos *)&((StgRec *)part)->f180[3];
-    fixed_pos[0] = (u32)(s32)contact_pos->x << 16;
-    fixed_pos[1] = (u32)(s32)contact_pos->y << 16;
-    fixed_pos[2] = (u32)(s32)contact_pos->z << 16;
-    func_8002FFC4((s16 *)contact_pos, fixed_pos, (u16)((StgRec *)part)->f56 & 0xFFF, 0, 0x3C0, -0x3C0);
-    func_800341BC((u8 *)contact_pos, 0xB4, 0, 0x8000, ((StgRec *)part)->f01, contact_entry, *(s8 *)(part + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout: a byte inside f70 */
-    offset = (SVECTOR *)(part + 0x324); /* PS1-layout */
-    offset->vx = 0;
-    offset->vy = 0xC59;
-    offset->vz = 0;
-    ApplyMatrix((MATRIX *)(part + 0x228) /* PS1-layout */, offset, (VECTOR *)fixed_pos); /* the four words at 0x314 */
-    contact_pos->x = ((StgRec *)part)->f180[2].vx + fixed_pos[0];
-    contact_pos->y = ((StgRec *)part)->f180[2].vy + fixed_pos[1];
-    contact_pos->z = ((StgRec *)part)->f180[2].vz + fixed_pos[2];
-    func_800341BC((u8 *)contact_pos, 0x118, 0, 0x8000, ((StgRec *)part)->f01, contact_entry, *(s8 *)(part + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout: a byte inside f70 */
-    offset->vx = 0;
-    offset->vy = 0xC59;
-    offset->vz = 0;
-    ApplyMatrix((MATRIX *)(part + 0x268) /* PS1-layout */, offset, (VECTOR *)fixed_pos); /* the four words at 0x314 */
-    contact_pos->x = ((StgRec *)part)->f180[4].vx + fixed_pos[0];
-    contact_pos->y = ((StgRec *)part)->f180[4].vy + fixed_pos[1];
-    contact_pos->z = ((StgRec *)part)->f180[4].vz + fixed_pos[2];
-    func_800341BC((u8 *)contact_pos, 0x118, 0, 0x8000, ((StgRec *)part)->f01, contact_entry, *(s8 *)(part + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout: a byte inside f70 */
-    left_pos = (StgPos *)(part + 0x2D8); /* PS1-layout */
-    *left_pos = *(StgPos *)&((StgRec *)part)->f180[1];
-    fixed_pos[0] = (u32)(s32)left_pos->x << 16;
-    fixed_pos[1] = (u32)(s32)left_pos->y << 16;
-    fixed_pos[2] = (u32)(s32)left_pos->z << 16;
-    func_8002FFC4((s16 *)left_pos, fixed_pos, (u16)((StgRec *)part)->f56 & 0xFFF, 0, -0xD40, -0x698);
-    if ((s16)((StgRec *)part)->f32C >= 0) {
-        func_800341BC((u8 *)left_pos, 0x8C, 0, 0x8000, ((StgRec *)part)->f01, part + 0x2F0 /* PS1-layout */, *(s8 *)(part + 0x73) | 0x05080000, 0, 0); /* PS1-layout: a byte inside f70 */
+    a = (StgPos *)(h + 0x2D0); /* PS1-layout: working position */
+    obj = func_80036294(((StgRec *)h)->f0C);
+    ((StgRec *)h)->pos = *(StgPos *)&((StgRec *)obj)->f180[0];
+    ((StgMove *)h)->fix.x = (u32)(s32)((StgRec *)h)->pos.x << 16;
+    ((StgMove *)h)->fix.y = (u32)(s32)((StgRec *)h)->pos.y << 16;
+    ((StgMove *)h)->fix.z = (u32)(s32)((StgRec *)h)->pos.z << 16;
+    func_80032538(h);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x138)) = ((StgRec *)h)->f330;
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x148)) = *(u16 *)&((StgRec *)h)->f332; /* PS1-layout: read as a u16 */
+    func_8003346C(h);
+    *a = *(StgPos *)&((StgRec *)h)->f180[0];
+    rec = h + 0x2E8; /* PS1-layout: the group handed to func_800341BC */
+    *(u16 *)&a->y -= 0xB8; /* unsigned view: the original loads the halfword with lhu */
+    func_800341BC((u8 *)a, 0x118, 0, 0x8000, ((StgRec *)h)->f01, rec, *(s8 *)(h + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout: a byte inside f70 */
+    *a = *(StgPos *)&((StgRec *)h)->f180[1];
+    fix = (s32 *)(h + 0x314); /* PS1-layout: the fixed-point words 0x314..0x31C */
+    fix[0] = (u32)(s32)a->x << 16;
+    fix[1] = (u32)(s32)a->y << 16;
+    fix[2] = (u32)(s32)a->z << 16;
+    func_8002FFC4((s16 *)a, fix, (u16)((StgRec *)h)->f56 & 0xFFF, 0, 0x3C0, 0x3C0);
+    func_800341BC((u8 *)a, 0xB4, 0, 0x8000, ((StgRec *)h)->f01, rec, *(s8 *)(h + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout: a byte inside f70 */
+    *a = *(StgPos *)&((StgRec *)h)->f180[3];
+    fix[0] = (u32)(s32)a->x << 16;
+    fix[1] = (u32)(s32)a->y << 16;
+    fix[2] = (u32)(s32)a->z << 16;
+    func_8002FFC4((s16 *)a, fix, (u16)((StgRec *)h)->f56 & 0xFFF, 0, 0x3C0, -0x3C0);
+    func_800341BC((u8 *)a, 0xB4, 0, 0x8000, ((StgRec *)h)->f01, rec, *(s8 *)(h + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout: a byte inside f70 */
+    vec = (SVECTOR *)(h + 0x324); /* PS1-layout */
+    vec->vx = 0;
+    vec->vy = 0xC59;
+    vec->vz = 0;
+    ApplyMatrix((MATRIX *)(h + 0x228) /* PS1-layout */, vec, (VECTOR *)fix); /* the four words at 0x314 */
+    a->x = ((StgRec *)h)->f180[2].vx + fix[0];
+    a->y = ((StgRec *)h)->f180[2].vy + fix[1];
+    a->z = ((StgRec *)h)->f180[2].vz + fix[2];
+    func_800341BC((u8 *)a, 0x118, 0, 0x8000, ((StgRec *)h)->f01, rec, *(s8 *)(h + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout: a byte inside f70 */
+    vec->vx = 0;
+    vec->vy = 0xC59;
+    vec->vz = 0;
+    ApplyMatrix((MATRIX *)(h + 0x268) /* PS1-layout */, vec, (VECTOR *)fix); /* the four words at 0x314 */
+    a->x = ((StgRec *)h)->f180[4].vx + fix[0];
+    a->y = ((StgRec *)h)->f180[4].vy + fix[1];
+    a->z = ((StgRec *)h)->f180[4].vz + fix[2];
+    func_800341BC((u8 *)a, 0x118, 0, 0x8000, ((StgRec *)h)->f01, rec, *(s8 *)(h + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout: a byte inside f70 */
+    b = (StgPos *)(h + 0x2D8); /* PS1-layout */
+    *b = *(StgPos *)&((StgRec *)h)->f180[1];
+    fix[0] = (u32)(s32)b->x << 16;
+    fix[1] = (u32)(s32)b->y << 16;
+    fix[2] = (u32)(s32)b->z << 16;
+    func_8002FFC4((s16 *)b, fix, (u16)((StgRec *)h)->f56 & 0xFFF, 0, -0xD40, -0x698);
+    if ((s16)((StgRec *)h)->f32C >= 0) {
+        func_800341BC((u8 *)b, 0x8C, 0, 0x8000, ((StgRec *)h)->f01, h + 0x2F0 /* PS1-layout */, *(s8 *)(h + 0x73) | 0x05080000, 0, 0); /* PS1-layout: a byte inside f70 */
     }
-    right_pos = (StgPos *)(part + 0x2E0); /* PS1-layout */
-    *right_pos = *(StgPos *)&((StgRec *)part)->f180[3];
-    fixed_pos[0] = (u32)(s32)right_pos->x << 16;
-    fixed_pos[1] = (u32)(s32)right_pos->y << 16;
-    fixed_pos[2] = (u32)(s32)right_pos->z << 16;
-    func_8002FFC4((s16 *)right_pos, fixed_pos, (u16)((StgRec *)part)->f56 & 0xFFF, 0, -0xD40, 0x698);
-    if ((s16)((StgRec *)part)->f32E >= 0) {
-        func_800341BC((u8 *)right_pos, 0x8C, 0, 0x8000, ((StgRec *)part)->f01, part + 0x2F8 /* PS1-layout */, *(s8 *)(part + 0x73) | 0x05080000, 0, 0); /* PS1-layout: a byte inside f70 */
+    c = (StgPos *)(h + 0x2E0); /* PS1-layout */
+    *c = *(StgPos *)&((StgRec *)h)->f180[3];
+    fix[0] = (u32)(s32)c->x << 16;
+    fix[1] = (u32)(s32)c->y << 16;
+    fix[2] = (u32)(s32)c->z << 16;
+    func_8002FFC4((s16 *)c, fix, (u16)((StgRec *)h)->f56 & 0xFFF, 0, -0xD40, 0x698);
+    if ((s16)((StgRec *)h)->f32E >= 0) {
+        func_800341BC((u8 *)c, 0x8C, 0, 0x8000, ((StgRec *)h)->f01, h + 0x2F8 /* PS1-layout */, *(s8 *)(h + 0x73) | 0x05080000, 0, 0); /* PS1-layout: a byte inside f70 */
     }
-    entry = 0;
+    i = 0;
     do {
-        contact->ent[entry].f0 = 0; /* PS1-layout: the word at +0x00 of each 8-byte entry from 0x2E8 */
-        entry++;
-    } while (entry < 3);
+        sub->ent[i].f0 = 0; /* PS1-layout: the word at +0x00 of each 8-byte entry from 0x2E8 */
+        i++;
+    } while (i < 3);
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */

@@ -8,7 +8,7 @@
 #include <stdint.h>
 #include <string.h>
 void st19__func_80104124(u8 *);
-/* St19_update_linked_part dispatches D_801179E8 through this type in st19/text.c. */
+/* func_80103B3C dispatches D_801179E8 through this type in st19/text.c. */
 typedef void StgRawFn(u8 *);
 _Static_assert(FT_SAME_TYPE(st19__func_80104124, StgRawFn), "st19 body-part dispatch signature");
 #define REC 0x1e0000u
