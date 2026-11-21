@@ -977,48 +977,48 @@ void St17_step_timed_effect_bob(StgRec *actor, StgSubTail *sub) {
 /* Sibling of St17_step_timed_effect_bob on the same counter record, a 0xC0-step ramp: at state 0 saves pos.y in +0x1C, clears +0x18 and bumps
  * the byte +0x13E (mask 0x40 of +0x14 set: ORs 1 into it and returns). Then +0x18 counts up; below 0xC0 each multiple of 24
  * calls func_8010EFC8 with its index, at 0x100 it restarts and calls func_8010ECD4. pos.y = +0x1C + a table wave. */
-/* Advances the 0x100-step counter ramp, dispatches its 24-step selections and updates pos.y.
- * The owning object and the wave table remain unidentified, so the offset names stay. */
-void func_8010D908(StgRec *obj, StgSubTail *sub) {
-    StgCounters *ctr = (StgCounters *)sub; /* PS1-layout: the table passes the record as StgSubTail; this function views it as the counter record */
+/* Bobs the actor through a 0x100-tick cycle and selects effects every 24 ticks below 0xC0.
+ * Resets the cycle and calls the counter-update helper at 0x100. */
+void St17_step_effect_bob_in_24_tick_intervals(StgRec *actor, StgSubTail *sub) {
+    StgCounters *counters = (StgCounters *)sub; /* PS1-layout: the table passes the record as StgSubTail; this function views it as the counter record */
     s32 selection = -1;
-    s32 y;
+    s32 height;
     s32 flags;
     u16 base_y; /* narrow: the stores to +0x18 and +0x1C come after the loads of +0x16 and +0x14; widening it to u32 or s32 changes 1 line */
 
-    if (obj->state == 0) {
+    if (actor->state == 0) {
         /* Carry Q2 (2026-11-11): obj and ctr may alias; read obj->pos.y before
          * ctr->f13E changes. No temp-free store order matches (ctstudy1 S2). */
-        base_y = obj->pos.y;
-        ctr->f13E += 1;
-        flags = ctr->f14;
-        ctr->f18 = 0;
-        ctr->f1C = base_y;
+        base_y = actor->pos.y;
+        counters->f13E += 1;
+        flags = counters->f14;
+        counters->f18 = 0;
+        counters->f1C = base_y;
         if (flags & 0x40) {
-            ctr->f14 = flags | 1;
+            counters->f14 = flags | 1;
             return;
         }
-        obj->state += 1;
+        actor->state += 1;
     }
-    if (ctr->f18 < 0x100) {
-        if (ctr->f18 < 0xC0 && ctr->f18 % 24 == 0) {
-            selection = ctr->f18 / 24;
+    if (counters->f18 < 0x100) {
+        if (counters->f18 < 0xC0 && counters->f18 % 24 == 0) {
+            selection = counters->f18 / 24;
         }
-        ctr->f18 = ctr->f18 + 1;
+        counters->f18 = counters->f18 + 1;
     } else {
-        ctr->f18 = 0;
-        func_8010ECD4(obj, ctr);
+        counters->f18 = 0;
+        func_8010ECD4(actor, counters);
     }
     if (selection != -1) {
-        func_8010EFC8(obj, (StgRec *)ctr, selection);
+        func_8010EFC8(actor, (StgRec *)counters, selection);
     }
-    if ((ctr->f14 & 0x40) && !(ctr->f18 & 0x3F)) {
-        ctr->f18 = 0;
-        ctr->f14 |= 1;
+    if ((counters->f14 & 0x40) && !(counters->f18 & 0x3F)) {
+        counters->f18 = 0;
+        counters->f14 |= 1;
     }
-    y = ctr->f1C + (D_800BBCF8[ctr->f18 & 0x3F] * 0x400 >> 16); /* matching form: as in St17_step_timed_effect_bob (lh, sra 6) */
-    obj->pos.y = y;
-    obj->f20 = (u32)y << 0x10;
+    height = counters->f1C + (D_800BBCF8[counters->f18 & 0x3F] * 0x400 >> 16); /* matching form: as in St17_step_timed_effect_bob (lh, sra 6) */
+    actor->pos.y = height;
+    actor->f20 = (u32)height << 0x10;
 }
 
 /* The effect-owner record: the two effect records it spawned (by address, at +4 and +8) and the sway counters (PS1-layout, 0x144 bytes viewed). */
