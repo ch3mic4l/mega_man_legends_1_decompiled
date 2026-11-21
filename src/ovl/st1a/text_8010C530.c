@@ -3268,10 +3268,12 @@ void MainGate_cue_03_select_actor_tracks(StgRec *actor, StgRec *tracks) {
     }
 }
 
-/* The separate arms with the same call are kept for the match (the original has a stub per case). */
-void func_80112284(StgRec *obj, StgRec *tracks) {
-    MainGate_bob_track_actor_height(obj);
-    func_80032488(obj);
+/* Updates the track actor's height and animation. At scheduled
+ * frames, alternates the first track between scripts 0 and 4,
+ * and resets the second track on entry. */
+void MainGate_cue_04_switch_track_actor_pose(StgRec *actor, StgRec *tracks) {
+    MainGate_bob_track_actor_height(actor);
+    func_80032488(actor);
     switch (D_800C4C58) {
     case 1:
         func_80111F60(tracks, 4);
@@ -3469,14 +3471,13 @@ void MainGate_step_actor_cue_01(StgRec *actor, StgRec *scene, StgRec *cursor) {
     }
 }
 
-/* Switch on state. At 0 it sets fAD = 0xFF and, by scene f10, calls func_801130A8(rec, block, 8)
- * or (.., 1) for seven values each, and for 0x262 sets fAC = 2, calls it with 0xC and increments
- * state. At 1, when scene f09 is 0x1A and f10 is 1, it sets fAC = 3, calls func_801130A8(rec,
- * block, 3) and sets f09 = 3 and state = 0. */
-void func_80112AA0(StgRec *rec, StgRec *scene, StgRec *block) {
-    switch (rec->state) {
+/* Switches cursor scripts at the cue's scheduled frames and
+ * selects animation 2 at frame 0x262. Advances to cue 3 on
+ * the first frame of scene 0x1A. */
+void MainGate_step_actor_cue_02(StgRec *actor, StgRec *scene, StgRec *cursor) {
+    switch (actor->state) {
     case 0:
-        rec->fAD = 0xFF;
+        actor->fAD = 0xFF;
         switch (scene->f10) {
         case 0x19F:
         case 0x172:
@@ -3485,7 +3486,7 @@ void func_80112AA0(StgRec *rec, StgRec *scene, StgRec *block) {
         case 0xA0:
         case 0x7D:
         case 0x32:
-            func_801130A8(rec, block, 8);
+            func_801130A8(actor, cursor, 8);
             return;
         case 0x110:
         case 0x186:
@@ -3494,21 +3495,21 @@ void func_80112AA0(StgRec *rec, StgRec *scene, StgRec *block) {
         case 0x82:
         case 0xCA:
         case 0x6E:
-            func_801130A8(rec, block, 1);
+            func_801130A8(actor, cursor, 1);
             return;
         case 0x262:
-            rec->fAC = 2;
-            func_801130A8(rec, block, 0xC);
-            rec->state = (u8)(rec->state + 1);
+            actor->fAC = 2;
+            func_801130A8(actor, cursor, 0xC);
+            actor->state++;
             return;
         }
         break;
     case 1:
         if ((scene->f09 == 0x1A) && (scene->f10 == 1)) {
-            rec->fAC = 3;
-            func_801130A8(rec, block, 3);
-            rec->f09 = 3;
-            rec->state = 0;
+            actor->fAC = 3;
+            func_801130A8(actor, cursor, 3);
+            actor->f09 = 3;
+            actor->state = 0;
         }
         return;
     }

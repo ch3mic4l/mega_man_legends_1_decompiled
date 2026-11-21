@@ -200,3 +200,5 @@ MainGate_cue_07_step_track_actor_motion = 0x80112420; // type:func
 MainGate_step_key_shutter_0 = 0x80126914; // type:func
 MainGate_step_key_shutter_1 = 0x80126AF0; // type:func
 MainGate_step_key_shutter_2 = 0x80126CCC; // type:func
+MainGate_cue_04_switch_track_actor_pose = 0x80112284; // type:func
+MainGate_step_actor_cue_02 = 0x80112AA0; // type:func
