@@ -593,6 +593,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st12 0x801007B4` | `St12_spawn_flag_gated_entry_record` | func | Behaviour (m7-stgsingle5 r1). Linked `D_80108410[0]`; the title controller calls it while flag `0x1FF` is clear, and `func_8001EB98` uses the spawn record at `D_801087F0`. |
+| `st12 0x80100828` | `St12_request_south_gate_entry` | func | Behaviour (m7-stgsingle5 r1). Five callers in st12 `text.c`, including `Stg_reset_linked_pair_and_request_0`; `D_800C356E` selects stage 0xC and `D_800C356F` supplies the entry to main's request consumer. |
 | `st19 0x80114BDC` | `St19_step_actor_with_init` | func | Behaviour (m7-stgsingle5 r1). Old City object callback at linked word `0x80116404`; `func_80114BA0` dispatches the mode through `D_80119D50`. |
 | `st19 0x801156B8` | `St19_place_actor_and_step_left` | func | Behaviour (m7-stgsingle5 r1). Linked `D_8011A3A8[0x0F]` in the group 0B actor mode table. Entry falls through to the active state. |
 | `st19 0x801155C0` | `St19_step_actor_clip_0E` | func | Behaviour (m7-stgsingle5 r1). Linked `D_8011A3A8[0x0D]`; `func_800322A8` selects the clip and `func_80032488` ticks it. |
