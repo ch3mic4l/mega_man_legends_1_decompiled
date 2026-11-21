@@ -3138,8 +3138,9 @@ void Stg_ring_rows_emit_expand(StgRec *, u16, u8);
 
 /* fCC++; the halfwords at +0x90, +0x92, +0x94 = pos x, y, z. When f0B is 0: f0C = 1, f08++,
  * func_8011010C(&out, rec) with out copied to +0xA4, func_8001A050(0xF1, &pos), return.
- * Otherwise Stg_ring_rows_emit_expand(rec, pos.z, f0B). */
-void func_8010FB6C(StgRec *rec) {
+ * Otherwise Stg_ring_rows_emit_expand(rec, pos.z, f0B).
+ * Slot 1 of the homing orb's f08 table D_8011B658: expands its rings while f0B counts, then aims (func_8011092C) and moves to the flight slot. */
+void Stg_homing_orb_grow(StgRec *rec) {
     StgPos out;
     /* NEEDED (formlint plain variants): local pz: u16 -> u32: 7 differing lines, size 172 -> 176
      * B. local pz: u16 -> s32: 7 differing lines, size 172 -> 176 B.

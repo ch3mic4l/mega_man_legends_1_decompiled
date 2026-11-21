@@ -179,3 +179,4 @@ Stg_tile_cube_restore = 0x8010C75C; // type:func
 Stg_route_actor_init = 0x8010B040; // type:func
 Stg_route_actor_step = 0x8010B158; // type:func
 Stg_homing_orb_init = 0x8010A0F8; // type:func
+Stg_homing_orb_grow = 0x8010A1EC; // type:func

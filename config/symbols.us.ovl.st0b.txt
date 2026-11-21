@@ -116,3 +116,4 @@ Stg_draw_slot_pair_spiral = 0x80115780; // type:func
 St0b_step_turret_sweep_fire = 0x80105DF4; // type:func
 St0b_step_cued_jitter = 0x8010179C; // type:func
 Stg_homing_orb_init = 0x8010FA78; // type:func
+Stg_homing_orb_grow = 0x8010FB6C; // type:func
