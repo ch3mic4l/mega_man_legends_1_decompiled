@@ -469,7 +469,7 @@ void func_8010FB00(StgFx *h) {
 
 extern u16 D_80118388[][3];
 
-/* The object fields func_8010FB3C sets up (PS1-layout: offsets in the comments; overlaps StgRec, so it is its own type). */
+/* The object fields St19_init_spark_phase_table sets up (PS1-layout: offsets in the comments; overlaps StgRec, so it is its own type). */
 typedef struct {
     u8 pad0[0x8];
     u8 f08;         /* 0x08 */
@@ -491,12 +491,12 @@ typedef struct {
 } StgDialRec;
 PS1_LAYOUT(StgDialRec, 0x48);
 
-/* Sets f08 = 1, f0D = 1, clears f09, f0A, f0B and f0F, sets f0E = f0C * 4, the halfwords f1C, f1E and f20 to the three halfwords
- * of D_80118388[f0C] and f24 = 8, then stores i * 8 at the byte +0x28 + 2 * i for i = 0..15. */
-void func_8010FB3C(StgRec *rec) {
-    StgDialRec *dial = (StgDialRec *)rec;
-    u32 i;
-    s8 *p;
+/* Initializes the timed-spark records from the three halfwords in their variant row.
+ * Seeds sixteen phase bytes at stride two, each eight units apart. */
+void St19_init_spark_phase_table(StgRec *effect) {
+    StgDialRec *dial = (StgDialRec *)effect;
+    u32 index;
+    s8 *phaseByte;
 
     dial->f08 = 1;
     dial->f0D = 1;
@@ -510,13 +510,13 @@ void func_8010FB3C(StgRec *rec) {
     dial->f1E = D_80118388[dial->f0C][1];
     dial->f20 = D_80118388[dial->f0C][2]; /* f20 before f24: the original's schedule */
     dial->f24 = 8;
-    i = 0;
-    p = (s8 *)((u8 *)dial + 0x28); /* PS1-layout */
+    index = 0;
+    phaseByte = (s8 *)((u8 *)dial + 0x28); /* PS1-layout */
     do { /* bottom-tested counted loop, the 16 entries are 2 bytes apart */
-        *p = i * 8;
-        i++;
-        p += 2;
-    } while (i < 0x10U);
+        *phaseByte = index * 8;
+        index++;
+        phaseByte += 2;
+    } while (index < 0x10U);
 }
 
 extern u8 D_8011835C[];
