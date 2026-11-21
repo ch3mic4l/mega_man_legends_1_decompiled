@@ -592,6 +592,10 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1a:func_80113E04` (proposed) | `MainGate_begin_actor_anim_1A_tracks` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80132368` initializes animation 0x1A and the script cursors. The callback uses `StgMsgCur` and passes the same storage to `StgInitA` and `StgInitB`; the whole cursor layout needs verification. |
+| `st1a 0x80114610` | `MainGate_step_player_script_cursors` | func | Behaviour (m7-stgsingle2 r1). Called by `MainGate_step_actor_intro_cues`. Advances both script cursors and copies their current cue bytes into the player's `f168` and `f169`. |
+| `st1a 0x80117B58` | `MainGate_begin_actor_anim_11_tracks` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80132BD4[0]`; calls `func_80117910` and `func_80117930` with script index 0 before starting animation 0x11. |
+| `st1a 0x80114A7C` | `MainGate_init_timed_actor` | func | Behaviour (m7-stgsingle2 r1). `MainGate_step_scene_timed_actor` calls this in state 0; `func_80114B20` and `func_80114B48` initialize the two cursors. |
 | `st1a:func_80104740` (proposed) | `MainGate_title_cue_08_place_actor` | func | Behaviour (m7-stgsingle2 r1). `D_80130498` cue 8 positions the actor and sets its velocity for 30 frames. Needs the child position and control fields represented by a single typed record instead of overlapping `StgMove` and `StgRec` views. |
 | `st1a 0x80104238` | `MainGate_title_cue_02_start_player_tracks` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80130498` cue 2; `func_80103A14` and `func_801039DC` select the tracks, and `func_80103A4C` copies their bytes to player fields `f168` and `f169`. |
 | `st1a 0x801048F8` | `MainGate_title_cue_0A_set_actor_motion` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80130498` cue 0x0A; writes `f44`, `f0C` and `f0D` of the actor linked at `f24`. |

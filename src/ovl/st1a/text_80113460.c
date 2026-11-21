@@ -585,40 +585,40 @@ void func_801144C8(u8 *rec, void *cur) {
 /* Steps the same two script cursors as func_801144C8 (stop at 0x7E, wrap to index 0 at 0x7F), but
  * instead of calling func_8002D320 it copies each new byte to fC and fD (first cursor) or fF and
  * f10 (second), and to the player record's f168 (first) or f169 (second), through D_800B51B0. */
-void func_80114610(u8 *unused, void *cursor_data) {
-    StgScriptCur *cur = (StgScriptCur *)cursor_data;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s8 idx; /* narrow s8 as the original's lb: an s32 index changes 11 lines and shrinks the function from 200 to 196 bytes */
-    s8 idx2; /* narrow s8 as the original's lb: an s32 index changes 6 lines */
-    u32 b;
-    u32 b2; /* a second local for the second cursor: reusing b swaps v0/v1 in its index load (4 lines) */
+void MainGate_step_player_script_cursors(u8 *unused, void *cursor_data) {
+    StgScriptCur *cursors = (StgScriptCur *)cursor_data;
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    s8 first_index; /* narrow s8 as the original's lb: an s32 index changes 11 lines and shrinks the function from 200 to 196 bytes */
+    s8 second_index; /* narrow s8 as the original's lb: an s32 index changes 6 lines */
+    u32 first_byte;
+    u32 second_byte; /* a second local for the second cursor: reusing first_byte swaps v0/v1 in its index load (4 lines) */
 
-    /* cur->f04 and cur->f08 are re-read at each use: caching either in a local changes 9-10 lines and shrinks the function from 200 to 196 bytes */
-    idx = cur->fE;
-    if (PS1_P(s8, cur->f04)[idx + 1] != 0x7E) {
-        if (PS1_P(s8, cur->f04)[idx + 1] == 0x7F) {
-            cur->fE = 0;
+    /* cursors->f04 and cursors->f08 are re-read at each use: caching either in a local changes 9-10 lines and shrinks the function from 200 to 196 bytes */
+    first_index = cursors->fE;
+    if (PS1_P(s8, cursors->f04)[first_index + 1] != 0x7E) {
+        if (PS1_P(s8, cursors->f04)[first_index + 1] == 0x7F) {
+            cursors->fE = 0;
         } else {
-            cur->fE = idx + 1;
+            cursors->fE = first_index + 1;
         }
     }
-    b = PS1_P(u8, cur->f04)[cur->fE];
-    cur->fC = b;
-    cur->fD = b;
-    pl->f168 = b;
-    /* cur->f08 is re-read at each use too: caching it in a local changes 9 lines and shrinks the function from 200 to 196 bytes */
-    idx2 = cur->f11;
-    if (PS1_P(s8, cur->f08)[idx2 + 1] != 0x7E) {
-        if (PS1_P(s8, cur->f08)[idx2 + 1] == 0x7F) {
-            cur->f11 = 0;
+    first_byte = PS1_P(u8, cursors->f04)[cursors->fE];
+    cursors->fC = first_byte;
+    cursors->fD = first_byte;
+    player->f168 = first_byte;
+    /* cursors->f08 is re-read at each use too: caching it in a local changes 9 lines and shrinks the function from 200 to 196 bytes */
+    second_index = cursors->f11;
+    if (PS1_P(s8, cursors->f08)[second_index + 1] != 0x7E) {
+        if (PS1_P(s8, cursors->f08)[second_index + 1] == 0x7F) {
+            cursors->f11 = 0;
         } else {
-            cur->f11 = idx2 + 1;
+            cursors->f11 = second_index + 1;
         }
     }
-    b2 = PS1_P(u8, cur->f08)[cur->f11];
-    cur->fF = b2;
-    cur->f10 = b2;
-    pl->f169 = b2;
+    second_byte = PS1_P(u8, cursors->f08)[cursors->f11];
+    cursors->fF = second_byte;
+    cursors->f10 = second_byte;
+    player->f169 = second_byte;
 }
 
 /* Saves the actor's previous pose, then uses the scene number and frame
@@ -638,7 +638,7 @@ void MainGate_step_scene_timed_actor(ObjHdr *header) {
     script = (StgInitA *)actor->f4E0;
     switch (actor->f08) {
     case 0:
-        func_80114A7C(actor, script);
+        MainGate_init_timed_actor(actor, script);
         break;
     case 1:
         actor->fAD = 0xFF;
@@ -733,23 +733,21 @@ void MainGate_step_scene_timed_actor(ObjHdr *header) {
     }
 }
 
-/* Init step of a stage object, called from MainGate_step_scene_timed_actor in its f08 == 0 case: sets
- * mask 0x2 of f00, the scale (f158, f15C) to 0x200, the colour f15E to 0x4210, fAC = 1, fAD = 0xFF, f78 = 0; clears
- * sub->f02 and primes the two message cursors in sub (the +0x4E0 sub-record) with
- * func_80114B20 / func_80114B48 entry 0; clears f09 and advances f08. */
-void func_80114A7C(StgRec *rec, void *sub) {
-    rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, 0);
-    rec->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
-    rec->fAC = 1;
-    rec->f78 = 0;
-    rec->fAD = 0xFF;
-    ((StgInitA *)sub)->f02 = 0;
-    func_80114B20(rec, (StgInitA *)sub, 0);
-    func_80114B48(rec, (StgInitB *)sub, 0);
-    rec->f09 = 0;
-    rec->f08++;
+/* Sets the actor model, scale, colour and initial animation. Starts
+ * both tracks at script 0 before advancing the actor's state. */
+void MainGate_init_timed_actor(StgRec *actor, void *cursor_data) {
+    actor->f00 |= 2;
+    func_8002F9C4((u8 *)actor, 0);
+    actor->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
+    actor->fAC = 1;
+    actor->f78 = 0;
+    actor->fAD = 0xFF;
+    ((StgInitA *)cursor_data)->f02 = 0;
+    func_80114B20(actor, (StgInitA *)cursor_data, 0);
+    func_80114B48(actor, (StgInitB *)cursor_data, 0);
+    actor->f09 = 0;
+    actor->f08++;
 }
 
 /* Restarts the first script cursor of cursor: fE = 0, fC = 0, fD = -1 and f04 = D_801326B4[script_index].
@@ -2400,13 +2398,13 @@ void func_80117B0C(void *record, void *owner) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80117B0C);
 #endif
 
-/* When record's f09 == 0: func_80117910(owner, 0), func_80117930(owner, 0), func_800322A8(record, 0x11,
- * 0) and record's f09++. */
-void func_80117B58(StgRec *record, StgRec *owner) {
-    if (record->f09 == 0) {
-        func_80117910(owner, 0);
-        func_80117930(owner, 0);
-        func_800322A8((u8 *)record, 0x11, 0);
-        record->f09++;
+/* Starts both script tracks and animation 0x11 on entry.
+ * Advances the actor to its next cue. */
+void MainGate_begin_actor_anim_11_tracks(StgRec *actor, StgRec *tracks) {
+    if (actor->f09 == 0) {
+        func_80117910(tracks, 0);
+        func_80117930(tracks, 0);
+        func_800322A8((u8 *)actor, 0x11, 0);
+        actor->f09++;
     }
 }

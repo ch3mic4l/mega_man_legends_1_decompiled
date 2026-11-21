@@ -2822,8 +2822,8 @@ FTG_D(FTG_ST1A_4B70, st1a__func_80114B70, (void *a, void *b), (a,b), a,b,0)
 
 /* The initializer is also tested directly: only its state-handler fixture replaces it. */
 FtGenHook *ft_hook_solsw111_146D8;
-void __real_st1a__func_80114A7C(StgRec *a, void *b);
-void st1a__func_80114A7C(StgRec *a, void *b) { if (ft_hook_solsw111_146D8) ft_hook_solsw111_146D8(FTG_ST1A_4A7C, FTG_ARG(a), FTG_ARG(b), 0); else __real_st1a__func_80114A7C(a,b); }
+void __real_st1a__MainGate_init_timed_actor(StgRec *a, void *b);
+void st1a__MainGate_init_timed_actor(StgRec *a, void *b) { if (ft_hook_solsw111_146D8) ft_hook_solsw111_146D8(FTG_ST1A_4A7C, FTG_ARG(a), FTG_ARG(b), 0); else __real_st1a__MainGate_init_timed_actor(a,b); }
 
 FTG_D(FTG_ST1A_5828, st1a__func_80115828, (void *a, void *b), (a,b), a,b,0)
 
@@ -3079,10 +3079,10 @@ u8 *st17__Stg_row_table_alloc(StgRec *a, s8 b, u8 *c) {
 #undef FTG_N
 /* m7-ftcov1k: intra-overlay calls use weakened definitions, main calls --wrap. */
 int ft_st1a_ftcov1k_wrap;
-void __real_st1a__func_80114610(u8 *a, void *b);
-void st1a__func_80114610(u8 *a, void *b) {
+void __real_st1a__MainGate_step_player_script_cursors(u8 *a, void *b);
+void st1a__MainGate_step_player_script_cursors(u8 *a, void *b) {
     if (ft_st1a_ftcov1k_wrap && ft_gen_hook) ft_gen_hook(FTG_K_14610, FTG_ARG(a), FTG_ARG(b), 0);
-    else __real_st1a__func_80114610(a, b);
+    else __real_st1a__MainGate_step_player_script_cursors(a, b);
 }
 void __real_st1a__func_80119714(StgRec *a);
 void st1a__func_80119714(StgRec *a) {

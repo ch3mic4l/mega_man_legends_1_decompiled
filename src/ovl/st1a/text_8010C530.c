@@ -3686,7 +3686,7 @@ void MainGate_step_actor_intro_cues(StgRec *actor, void *scene_record, void *cur
         ((StgInit *)cursors)->f12 = 0; /* PS1-layout */
         func_80114478(actor, cursors, 0);
         func_801144A0(actor, cursors, 0);
-        func_80114610((u8 *)actor, cursors);
+        MainGate_step_player_script_cursors((u8 *)actor, cursors);
         actor->f09 += 1;
         return;
     case 1:
@@ -3716,7 +3716,7 @@ void MainGate_step_actor_intro_cues(StgRec *actor, void *scene_record, void *cur
                 break;
             }
         }
-        func_80114610((u8 *)actor, cursors);
+        MainGate_step_player_script_cursors((u8 *)actor, cursors);
         return;
     case 2:
         if (scene->f09 == 8) {
