@@ -21,10 +21,11 @@ void Stg_dispatch_state(StgRec *obj) {
 /* Calls Nearobj_mask_clear(f0D); f0B = 0; f08 += 1; func_8001A050(0x12B, &pos). */
 /* Clears the near-object mask and frame counter, then enters the attraction state.
  * Queues the start sound; runs as state 0.
- * Proposed Shl07_initialize_attraction; unused frame space has only an other-overlay witness. */
+ * Proposed Shl07_initialize_attraction. */
+/* FAKEMATCH(frame-pad): the unused pad[6] gives the original's 48 B frame (sp+16..39 unused); its only witness is shl_04 Shl04_initialize_follow in another overlay, no same-file sibling (refused 2026-11-04, 2026-11-07) */
 void func_800D8840(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions shl_04:Shl04_initialize_follow (in other stage overlays): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
-    s32 shared_frame_slot[6]; /* unused: the original's frame is 0x18 bytes larger than the C needs */
+    /* Shl07_attract_effects, the only other framed function in this file, uses all of sp+16..47, so it covers no gap. */
+    s32 pad[6]; /* unused: the original's frame is 0x18 bytes larger than the C needs */
     Nearobj_mask_clear(rec->f0D);
     rec->f0B = 0;
     rec->f08 = rec->f08 + 1;

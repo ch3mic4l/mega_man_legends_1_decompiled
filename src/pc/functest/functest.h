@@ -650,6 +650,7 @@ void functest_st15_func_801003A0(void);
 void functest_shl_0d_Shl_update_segmented_beam(void);
 void functest_shl_04_Shl04_update_follow_matrix(void);
 void functest_shl_04_Shl04_update_follow(void);
+void functest_shl_07_func_800D8840(void);
 
 void functest_st0a_func_8010B0A8(void);
 void functest_st0a_func_8010A02C(void);
