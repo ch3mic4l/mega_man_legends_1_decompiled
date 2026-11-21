@@ -803,7 +803,7 @@ void functest_st14_func_8010BCD8(void);
 
 void functest_st1d_func_8010E278(void);
 void functest_st09_Stg_chase_player_timed(void);
-void functest_st0e_func_80103710(void);
+void functest_st0e_Stg_chase_player_timed(void);
 void functest_st14_func_8010A02C(void);
 void functest_st1d_func_8010965C(void);
 
@@ -868,7 +868,7 @@ void functest_st0b_func_8010B118(void);
 
 void functest_st0e_Stg_actor_variant_init(void);
 
-void functest_st0e_func_80100BAC(void);
+void functest_st0e_Stg_title_controller_init(void);
 
 
 

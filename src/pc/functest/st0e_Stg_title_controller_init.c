@@ -9,7 +9,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st0e__func_80100BAC(StgRec *);
+void st0e__Stg_title_controller_init(StgRec *);
 #define REC 0x140000u
 static u8 expected[sizeof(StgRec)];
 static unsigned calls;
@@ -22,7 +22,7 @@ static long long call(int kind,long long a,long long b,long long c) {
     else FT_CHECK((u8 *)(intptr_t)a==ps1ram+REC && b==0 && c==0);
     FT_CHECK(memcmp(ps1ram+REC,expected,sizeof(expected))==0); calls++; return 0;
 }
-void functest_st0e_func_80100BAC(void) {
+void functest_st0e_Stg_title_controller_init(void) {
     static const u8 kinds[]={0,1,128,255};
     static const u8 ages[]={0,1,254,255};
     u8 saved[sizeof(expected)]; unsigned k,a,i;
@@ -36,7 +36,7 @@ void functest_st0e_func_80100BAC(void) {
         word(0x158,0x02000200); half(0x58,0); word(0x15C,0x200);
         for(i=0;i<24;i++) half(0x186+i*8,0x4210);
         memcpy(&flags,expected+0x22E,2); half(0x22E,flags|0x8000); calls=0;
-        st0e__func_80100BAC((StgRec *)(ps1ram+REC));
+        st0e__Stg_title_controller_init((StgRec *)(ps1ram+REC));
         expected[0x10B]=expected[0x117]=0;
         expected[0x143]=expected[0x147]=expected[0x14B]=expected[0x14F]=255;
         expected[0xA]=0; expected[0xD]++;

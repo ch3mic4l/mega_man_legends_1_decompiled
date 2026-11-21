@@ -1135,11 +1135,11 @@ void func_80103674(StgRec *r) {
 
 /* Turns f56 toward the player position D_800B51C4 (func_80031BEC, with f382) and moves by f44 (func_8002FEA4). When f03 is 2, f09 is 0 and
  * the state is 6 (the word at +0x08 masked 0xFFFF00) it does so for up to 0xB4 calls, counting in fCB, then clears the counter and the
- * state, sets f09 to 1 and clears mask 0x80 of fCA. Called by Stg_actor_update_fade. Family F301: st09 Stg_chase_player_timed, st0e func_80103710,
+ * state, sets f09 to 1 and clears mask 0x80 of fCA. Called by Stg_actor_update_fade. Family F301: st09 Stg_chase_player_timed, st0e Stg_chase_player_timed,
  * st14 func_8010A02C, st1d func_8010965C and func_8010E278. */
-/* FUNCTIONAL: the mode test reads f08..f0B as one word through a cast (a cast word read over byte fields, refused 2026-11-03; re-tiered m7-fakematch3); equivalence test src/pc/functest/st0e_func_80103710.c. */
+/* FUNCTIONAL: the mode test reads f08..f0B as one word through a cast (a cast word read over byte fields, refused 2026-11-03; re-tiered m7-fakematch3); equivalence test src/pc/functest/st0e_Stg_chase_player_timed.c. */
 #ifdef NON_MATCHING
-void func_80103710(StgRec *rec) {
+void Stg_chase_player_timed(StgRec *rec) {
     StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a1,s0,0x348)
                                                            * and reads f382 through it (lh a3,0x3A(a1)) on the last path, with no call between */
 
@@ -1160,7 +1160,7 @@ void func_80103710(StgRec *rec) {
     func_8002FEA4((u8 *)rec, (s32)rec->f44, 0, 0);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80103710);
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", Stg_chase_player_timed);
 #endif
 
 /* An object-loop step: runs the record's per-state handler D_80110348[state], then, for a record with f03 == 2, steps its tint: while the countdown f387 is
@@ -1254,7 +1254,7 @@ void Stg_actor_update_fade(u8 *);
  * if f03 is 2 and f1DE is 0: f09 = 5, state = 0, fAC = 6, func_800322A8(rec, 6, 0), fCA |= 0x40; returns.
  * Otherwise state = 3, f385 = 0x14, the byte at 0xCB = 0, fCA |= 0x80, func_80103BB4(rec); returns.
  * Else f1DE decrements; when f80, compared unsigned, is at most 0x1387F: fAC = 4, f09 = 2, fCA |= 2, func_800322A8(rec, 4, 0), func_8001A050(0x15B, &pos), the s16 at 0xC8 = byte 0xC of the record D_80098844[f02] points to, Stg_actor_update_fade(rec).
- * Otherwise func_80103710(rec). */
+ * Otherwise Stg_chase_player_timed(rec). */
 void func_80103A44(StgRec *rec) {
     /* NEEDED: rec->f1DE is read twice; cached in a local it is 26 differing lines */
     if ((func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (rec->f1DE == 0)) {
@@ -1284,7 +1284,7 @@ void func_80103A44(StgRec *rec) {
         Stg_actor_update_fade((u8 *)rec);
         return;
     }
-    func_80103710(rec);
+    Stg_chase_player_timed(rec);
 }
 
 /* When fC4 has any of mask 0xF00: f44 = 0x50, state = 5, f09 = 0, f380 = (f56 + 0x800) & 0xFFF, fAC = 0xE when f380 is below f56 else 0xD, func_800322A8(rec, fAC, 0), func_80103674(rec); returns.
@@ -1327,7 +1327,7 @@ void func_80103CA8(StgRec *rec) {
     rec->f44 = 0x50;
 }
 
-/* Per-frame update: runs func_80103710 while fA6 == 0 (f382 = 0x20). In f03 state 2
+/* Per-frame update: runs Stg_chase_player_timed while fA6 == 0 (f382 = 0x20). In f03 state 2
  * it packs the bytes +0x64..+0x66 into the 5:5:5 colour f15E and steps the
  * fade (bit 15 set until +0x66 reaches 0x10). On fA7 == -1, state 2 sets
  * f09 = 8 and state 0; others reset f09/f44, +0x382/+0x386 and fCA/fCB. */
@@ -1340,7 +1340,7 @@ void Stg_actor_update_fade(u8 *actor) {
 
     if (rec->fA6 == 0) {
         rec->f382 = 0x20;
-        func_80103710(rec);
+        Stg_chase_player_timed(rec);
     }
     if (rec->f03 == 2) { /* f03 reread below, not cached: a local is 5 differing lines (formlint) */
         rec->f15E = (fade->f0 & 0x1F) | ((fade->f1 & 0x1F) << 5) | ((fade->f2 & 0x1F) << 10); /* f0 reread below, not cached: a local is 35 differing lines, 340 -> 348 B (formlint) */
