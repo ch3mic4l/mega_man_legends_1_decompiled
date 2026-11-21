@@ -4,7 +4,7 @@
 #include "common.h"
 #include "ps1ptr.h"
 
-/* The records of the stage record's per-frame watch (st00 func_80111810, st13 func_80105088: two 1,216-byte functions with the same asm). */
+/* The records of the stage record's per-frame watch (st00 Stg_watch_update, st13 Stg_watch_update: two 1,216-byte functions with the same asm). */
 
 /* An 12-byte entry of the list the record's word +0x14 addresses (PS1-layout); the halfword -1 at +0 ends the list. */
 typedef struct {

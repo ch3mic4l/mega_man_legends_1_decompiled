@@ -26,7 +26,7 @@ extern u8 D_800B526D[]; /* an array here (one shared address register); text.c a
 extern u8 D_8013975C[];
 extern u8 D_8013975D;
 extern u32 D_801331B4[];
-void func_80124158(StgRec *);
+void Stg_watch_update(StgRec *);
 
 /* Game_stage seen as a member of a one-byte record (PS1-layout), as in st09's func_801178B4 (the same function): a member access is reloaded after the stores below,
  * a plain read of the scalar is kept in a register from the first use */
@@ -37,7 +37,7 @@ PS1_LAYOUT(Stage1, 1);
  * D_800C1B61[0] of the table D_801331B4[Game_stage byte] (an address, followed with PS1_P), the
  * word at +0x18 = 0, D_8013975C = -1 (as s8), D_8013975D = 0xFF. Then a switch on the Game_stage
  * byte calls func_8001DCD0 with 0x630 (0), 0x610 (9 and 14), 0x620 (19), 0x609 (20), 0x605 (26) or
- * 0x604 (29); other stages call nothing. Last: f08 = 1, func_80124158(rec). */
+ * 0x604 (29); other stages call nothing. Last: f08 = 1, Stg_watch_update(rec). */
 void func_80124060(StgRec *record) {
     /* PS1-layout: the word at 0x18 and the bytes 0x1C and 0x1D of the record; the -1 stores are s8 so that they stay apart from the 0xFF below (u8 shares one register) */
     record->f00 = 1;
@@ -71,16 +71,16 @@ void func_80124060(StgRec *record) {
         break;
     }
     record->f08 = 1;
-    func_80124158(record);
+    Stg_watch_update(record);
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_80111810.c, its seventh unit). */
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_Stg_watch_update.c, its seventh unit). */
 extern u32 D_800987E8, D_800987CC, D_800989CC;
 extern u32 D_80098B20[];
 extern u32 D_8013974C, D_80139750, D_80139754, D_80139758;
 
-/* The same function as st00's func_80111810, st13's func_80105088, st1d's func_801109A4 and st09's func_801179AC (identical asm under masking of the relocations; include/ovl/stgwatch.h). Walks the record's watch list (the word +0x14, entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes D_8013975C
+/* The same function as st00's Stg_watch_update, st13's Stg_watch_update, st1d's Stg_watch_update and st09's Stg_watch_update (identical asm under masking of the relocations; include/ovl/stgwatch.h). Walks the record's watch list (the word +0x14, entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes D_8013975C
  * (a slot number of the entry's targets, a code; the list ends at a code of 0xFF, the first code is D_8013975D, which is 0xFF for an empty list):
  *   - an entry whose key is the record's signed byte +0x1C: for each pair whose code names one of the four pad classes and whose bit changed
  *     (STG_EDGE), the flag number at +0x14 of the entry's target record `slot` is set (func_8001DA8C);
@@ -89,7 +89,7 @@ extern u32 D_8013974C, D_80139750, D_80139754, D_80139758;
  *     set to state 2 and its handler called, or, when the bit changed, the flag set as above. The handler is picked from the scratchpad tables
  *     0x58 / 0x5C (by the object's bytes +2 and +4), 0x60 and 0x6C (by +2) for the classes 0x20, 0x40, 0x60 and 0xE0.
  * At the end the four pad words are copied to their copies. */
-void func_80124158(StgRec *rec) {
+void Stg_watch_update(StgRec *rec) {
     /* PS1-layout: the words at 0x14 and 0x18 and the byte 0x1C of the record */
     u32 *w = (u32 *)((u8 *)rec + 0x14);
     u32 e = w[0]; /* the entry's address as stored (KSEG0 or KSEG1): w[1] gets the same form */
@@ -206,7 +206,7 @@ void func_80124158(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80124158);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", Stg_watch_update);
 #endif
 
 #define SPAWN_B0(o)         \

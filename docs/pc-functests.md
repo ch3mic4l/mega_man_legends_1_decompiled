@@ -268,14 +268,14 @@ of 0x80000000 by -1 (the asm's `break`) is **not exercised** and not shown unrea
 `st00:func_80111718` (the reset of a stage-object record at the start of a stage: the stage's opening scenario flag cleared through the 30-slot jump table over the
 stage number, stage 0: 0x630, 9 and 14: 0x610, 19: 0x620, 20: 0x609, 26: 0x605, 29: 0x604, 25 and 28 none; then the state handler; FUNCTIONAL because the jump table
 sits in the overlay's head data, which a C `switch` cannot reuse): 14 literal rows, the asm model, ten flawed models (two delay a store until after the callee), the
-collateral-store control, a recording double of `st00__func_80111810` that snapshots the whole image at its entry (compared with the model's and a literal entry
+collateral-store control, a recording double of `st00__Stg_watch_update` that snapshots the whole image at its entry (compared with the model's and a literal entry
 image) and changes the record (the closure's stub is weak), 40,000 seeded cases; 40,034 checks. The r1 C cleared the flags at stages 25 and 28 and its test repeated
 the slip (the r2 test, built from the decoded table, fails it in 4,484 checks). Since m7-userpath5 the double is gone and the test runs the real callee over six
 hand-derived entry lists (empty, one in the box, two in the box with keys -1 and 5, key 0, one outside the box, key -1 in the box), with the pad words, their
 copies, the pair array and the player halfwords in the image; controls 1..10 rejected (9 delays the `D_801224ED` store, 10 now the `+0x1C` store: the old
 event-clear control is an equivalent mutant on this path, where the callee neither reads nor sets an event flag); 40,040 checks.
 
-m7-userpath5: `st00:func_80111810` (1,216 bytes of asm, the per-frame walk of a stage record's trigger list; FUNCTIONAL-first by the user's ruling of 2026-10-07,
+m7-userpath5: `st00:Stg_watch_update` (1,216 bytes of asm, the per-frame walk of a stage record's trigger list; FUNCTIONAL-first by the user's ruling of 2026-10-07,
 a 20-minute look left 98 to 117 differing lines of register assignment): 15 literal rows with complete images and handler-call lists (every branch: empty list,
 branch A edges of the classes 0x20/0x40/0x60/0xE0, branch B range tests on both axes, negative cells, key -1, first code 0xFF, notify against handler, handler
 pokes, KSEG1 aliases), a goto/register model in the asm's load/store order, handler doubles in a private R4 table that poke the image on their n-th call, the

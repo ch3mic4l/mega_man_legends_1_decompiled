@@ -277,7 +277,7 @@ void functest_func_8005CCF4(void);
 void functest_func_8003AC24(void);
 void functest_st00_func_8011216C(void);
 void functest_st00_func_80111718(void);
-void functest_st00_func_80111810(void);
+void functest_st00_Stg_watch_update(void);
 void functest_st05_Stg_entry_setup(void);
 void functest_st05_Stg_entry_setup_dbl(void);
 void functest_st03_Stg_entry_setup(void);

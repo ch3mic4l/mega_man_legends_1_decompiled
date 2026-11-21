@@ -21,11 +21,11 @@
 extern u32 D_80114F30[];
 extern u8 D_8011A6D8[];
 extern u8 D_8011A6D9;
-void func_801109A4(StgRec *arg0);
+void Stg_watch_update(StgRec *arg0);
 
 /* The stage object's set-up (the stage's spawner): class 1, the two bytes at 0x1C/0x1D -1, the word at +0x14 from the table D_80114F30 (by stage, then entry point) and the word at +0x18 zero;
  * the spawn-list pair D_8011A6D8 is ended (-1, 0xFF); for the stages 0, 9, 14, 19, 20, 26 and 29 a scenario flag is cleared first (0x630, 0x610, 0x610, 0x620, 0x609, 0x605, 0x604); then f08 = 1 and
- * the first step func_801109A4 runs. */
+ * the first step Stg_watch_update runs. */
 void func_801108AC(StgRec *obj) {
     u32 start;
 
@@ -61,17 +61,17 @@ void func_801108AC(StgRec *obj) {
         break;
     }
     obj->f08 = 1;
-    func_801109A4(obj);
+    Stg_watch_update(obj);
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_80111810.c, its third unit). */
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_Stg_watch_update.c, its third unit). */
 extern u32 D_800987E8, D_800987CC, D_800989CC;
 extern u32 D_80098B20[]; /* declared again below */
 extern u32 D_8011A6C8, D_8011A6CC, D_8011A6D0, D_8011A6D4;
 void func_8001DA8C(u32);
 
-/* The same function as st00's func_80111810 and st13's func_80105088 (identical asm under masking of the relocations; include/ovl/stgwatch.h). Walks the record's watch list (the word +0x14, entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes D_8011A6D8
+/* The same function as st00's Stg_watch_update and st13's Stg_watch_update (identical asm under masking of the relocations; include/ovl/stgwatch.h). Walks the record's watch list (the word +0x14, entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes D_8011A6D8
  * (a slot number of the entry's targets, a code; the list ends at a code of 0xFF, the first code is D_8011A6D9, which is 0xFF for an empty list):
  *   - an entry whose key is the record's signed byte +0x1C: for each pair whose code names one of the four pad classes and whose bit changed
  *     (STG_EDGE), the flag number at +0x14 of the entry's target record `slot` is set (func_8001DA8C);
@@ -80,7 +80,7 @@ void func_8001DA8C(u32);
  *     set to state 2 and its handler called, or, when the bit changed, the flag set as above. The handler is picked from the scratchpad tables
  *     0x58 / 0x5C (by the object's bytes +2 and +4), 0x60 and 0x6C (by +2) for the classes 0x20, 0x40, 0x60 and 0xE0.
  * At the end the four pad words are copied to their copies. */
-void func_801109A4(StgRec *rec) {
+void Stg_watch_update(StgRec *rec) {
     /* PS1-layout: the words at 0x14 and 0x18 and the byte 0x1C of the record */
     u32 *w = (u32 *)((u8 *)rec + 0x14);
     u32 e = w[0]; /* the entry's address as stored (KSEG0 or KSEG1): w[1] gets the same form */
@@ -197,7 +197,7 @@ void func_801109A4(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", func_801109A4);
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", Stg_watch_update);
 #endif
 
 #define SPAWN_B0(o)         \

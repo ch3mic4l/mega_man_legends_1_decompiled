@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, pool addresses, flag numbers, pad words and expected images derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80111810` of the st00 overlay (src/ovl/st00/text.c; the C symbol of the PC build is st00__func_80111810) and of `func_80105088` of
- * st13 (src/ovl/st13/text_80104F90.c, st13__func_80105088; the same asm under masking of the relocations, its data 0x9850 below st00's) and of `func_801109A4` of st1d (src/ovl/st1d/text_801108AC.c,
- * st1d__func_801109A4; the same asm, its data 0x7E14 below st00's) and of `func_801179AC` of st09 (src/ovl/st09/text_801178B4.c, st09__func_801179AC; the same asm, its data 0x3B0C below st00's) and of `func_8010918C` of st0e (st0e__func_8010918C, 0x11814 below), `func_801012CC` of st14 (st14__func_801012CC, 0xC28C below) and `func_80124158` of st1a (st1a__func_80124158, 0x17270 *above*: g_shift wraps in 32 bits): run_unit runs the whole test once for each, g_shift being the difference; the text below names st00's addresses): the per-frame watch of a stage record. The asm is func_80111810.s of the matching build's split (1,216 bytes). What it does, from the asm:
+/* Equivalence test of the FUNCTIONAL `Stg_watch_update` of the st00 overlay (src/ovl/st00/text.c; the C symbol of the PC build is st00__Stg_watch_update) and of `func_80105088` of
+ * st13 (src/ovl/st13/text_80104F90.c, st13__Stg_watch_update; the same asm under masking of the relocations, its data 0x9850 below st00's) and of `func_801109A4` of st1d (src/ovl/st1d/text_801108AC.c,
+ * st1d__Stg_watch_update; the same asm, its data 0x7E14 below st00's) and of `func_801179AC` of st09 (src/ovl/st09/text_801178B4.c, st09__Stg_watch_update; the same asm, its data 0x3B0C below st00's) and of `func_8010918C` of st0e (st0e__Stg_watch_update, 0x11814 below), `func_801012CC` of st14 (st14__Stg_watch_update, 0xC28C below) and `func_80124158` of st1a (st1a__Stg_watch_update, 0x17270 *above*: g_shift wraps in 32 bits): run_unit runs the whole test once for each, g_shift being the difference; the text below names st00's addresses): the per-frame watch of a stage record. The asm is Stg_watch_update.s of the matching build's split (1,216 bytes). What it does, from the asm:
  *
  *   - the record R (the argument): the word +0x14 is the address E of a list of 12-byte entries, the halfword -1 at +0 of an entry ends it; the signed byte +0x1C is R's key.
  *     Each entry has the halfword +2 (its key), the signed bytes +4 and +5 (x, z), the bytes +6 and +7 (w, h) and the word +8 (the address of 24-byte target records, whose
@@ -47,13 +47,13 @@
 #include <fcntl.h>
 #include <unistd.h>
 
-void st00__func_80111810(StgRec *rec);
-void st13__func_80105088(StgRec *rec);
-void st1d__func_801109A4(StgRec *rec);
-void st09__func_801179AC(StgRec *rec);
-void st0e__func_8010918C(StgRec *rec);
-void st14__func_801012CC(StgRec *rec);
-void st1a__func_80124158(StgRec *rec);
+void st00__Stg_watch_update(StgRec *rec);
+void st13__Stg_watch_update(StgRec *rec);
+void st1d__Stg_watch_update(StgRec *rec);
+void st09__Stg_watch_update(StgRec *rec);
+void st0e__Stg_watch_update(StgRec *rec);
+void st14__Stg_watch_update(StgRec *rec);
+void st1a__Stg_watch_update(StgRec *rec);
 s32 func_8002FE74(u32 arg0);
 void func_8001DA8C(u32 n);
 
@@ -1275,7 +1275,7 @@ static void model_controls(void) {
         close(nul);
 }
 
-/* One unit: st00's func_80111810 (g_shift 0) or st13's func_80105088 (the same asm, its data 0x9850 lower). */
+/* One unit: st00's Stg_watch_update (g_shift 0) or st13's Stg_watch_update (the same asm, its data 0x9850 lower). */
 static void run_unit(const char *unit, UnitFn *fn, u32 shift) {
     static const u32 prev0[4] = {0x001224E0u, 0x001224DCu, 0x001224E4u, 0x001224E8u};
     static Img c_img, m_img, want;
@@ -1332,24 +1332,24 @@ static void run_unit(const char *unit, UnitFn *fn, u32 shift) {
         FT_CHECK(poke_hit[i] > 150);
 }
 
-void functest_st00_func_80111810(void) {
+void functest_st00_Stg_watch_update(void) {
     static Img saved;
 
     pc_r4_install(&r4_t);
     snap(&saved);
-    run_unit("st00 func_80111810", st00__func_80111810, 0);
+    run_unit("st00 Stg_watch_update", st00__Stg_watch_update, 0);
     put(&saved);
-    run_unit("st13 func_80105088", st13__func_80105088, 0x9850u);
+    run_unit("st13 Stg_watch_update", st13__Stg_watch_update, 0x9850u);
     put(&saved);
-    run_unit("st1d func_801109A4", st1d__func_801109A4, 0x7E14u);
+    run_unit("st1d Stg_watch_update", st1d__Stg_watch_update, 0x7E14u);
     put(&saved);
-    run_unit("st09 func_801179AC", st09__func_801179AC, 0x3B0Cu);
+    run_unit("st09 Stg_watch_update", st09__Stg_watch_update, 0x3B0Cu);
     put(&saved);
-    run_unit("st0e func_8010918C", st0e__func_8010918C, 0x11814u);
+    run_unit("st0e Stg_watch_update", st0e__Stg_watch_update, 0x11814u);
     put(&saved);
-    run_unit("st14 func_801012CC", st14__func_801012CC, 0xC28Cu);
+    run_unit("st14 Stg_watch_update", st14__Stg_watch_update, 0xC28Cu);
     put(&saved);
-    run_unit("st1a func_80124158", st1a__func_80124158, 0u - 0x17270u); /* its data lies 0x17270 above st00's: the shift wraps */
+    run_unit("st1a Stg_watch_update", st1a__Stg_watch_update, 0u - 0x17270u); /* its data lies 0x17270 above st00's: the shift wraps */
     put(&saved);
     pc_r4_install(NULL);
 }
