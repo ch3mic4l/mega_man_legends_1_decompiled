@@ -9307,9 +9307,10 @@ void Hud_draw_stage_health_bar(u8 *row) {
     func_8005D298(D_8008D750 + 0x28, (s16)x, draw_y, (u16)((D_8008D782[0] << 8) | bar_width));
 }
 
-/* Draws the 2D sprite record `rec` as a textured quad (POLY_FT4) at offset (x, y), linked into layer 2 of the display buffer's table. The
- * record holds the colour/code word (+0), the offset (s16 at +4, +6), the texture size (s16 at +8, +0xA), the (u, v, clut) word (+0xC) and
- * the texture page (u16 at +0x12). `size` (low half: width, high byte of it: height) overrides the on-screen size; 0 keeps the texture size. */
+/* Draws the 20-byte sprite record as a textured quad at (x, y) plus the record's offsets.
+ * The low byte of size overrides the screen width, and bits 8–15 override the height.
+ * If both bytes are zero, use the record's dimensions. Texture coordinates always use
+ * the record's dimensions. Links the quad into the display buffer's ordering table. */
 void func_8005D298(u8 *rec, s32 x, s32 y, u32 size) {
     s32 offx = *(s16 *)(rec + 4); /* PS1-layout */
     s32 offy = *(s16 *)(rec + 6);
