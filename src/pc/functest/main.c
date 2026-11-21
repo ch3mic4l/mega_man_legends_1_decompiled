@@ -998,7 +998,7 @@ static const struct {
     {"st0d_St0d_animation_preview_init", functest_st0d_St0d_animation_preview_init},
     {"st1b_Flutter_step_talk_actor", functest_st1b_Flutter_step_talk_actor},
     {"st05_func_8012BD2C", functest_st05_func_8012BD2C},
-    {"st1d_func_80107AF0", functest_st1d_func_80107AF0},
+    {"st1d_Stg_init_actor_with_children", functest_st1d_Stg_init_actor_with_children},
     {"st09_Stg_init_actor_with_children", functest_st09_Stg_init_actor_with_children},
 
     {"st04_func_80106568", functest_st04_func_80106568},

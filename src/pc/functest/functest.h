@@ -1036,7 +1036,7 @@ void functest_st13_func_801102D4(void);
 void functest_st1a_func_8010F9A8(void);
 void functest_st1b_Flutter_step_talk_actor(void);
 void functest_st05_func_8012BD2C(void);
-void functest_st1d_func_80107AF0(void);
+void functest_st1d_Stg_init_actor_with_children(void);
 
 
 void functest_st04_func_80106568(void);

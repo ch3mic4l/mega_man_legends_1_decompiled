@@ -11,7 +11,7 @@
 #include "memmap.h"
 #include <stdint.h>
 #include <string.h>
-void st1d__func_80107AF0(StgRec *);
+void st1d__Stg_init_actor_with_children(StgRec *);
 void st09__Stg_init_actor_with_children(StgRec *);
 #define REC 0x140000u
 #define WIN 0xC00u
@@ -105,8 +105,8 @@ static void run_case(void (*step)(StgRec *), u32 descriptors, u32 tail) {
     memcpy(ps1ram+REC,saved,WIN); memcpy(ps1ram+rows_start,rows,RSIZE); memcpy(ps1ram+RESOURCE,resource,RESIZE); memcpy(ps1ram+0x98844,&old_resource,4);
 }
 
-void functest_st1d_func_80107AF0(void) {
-    run_case(st1d__func_80107AF0, 0x113FC0u, 0x114C94u);
+void functest_st1d_Stg_init_actor_with_children(void) {
+    run_case(st1d__Stg_init_actor_with_children, 0x113FC0u, 0x114C94u);
 }
 
 void functest_st09_Stg_init_actor_with_children(void) {
