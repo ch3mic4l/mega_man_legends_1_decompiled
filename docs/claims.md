@@ -1430,6 +1430,12 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle9 r1: st09 text_801059D4.c 80107D28, St09_init_group_actor and direct references | in progress |
 | farmhits (lane1) | m7-stgsingle9 r1: st05 text.c 80102944, Title_draw_loader_background_tile and direct references | in progress |
 | farmhits (lane1) | m7-stgsingle9 r1: st05 text_8011A194.c 8011FA7C, St05_step_scene_actor_timed_tables and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st0b text_8010A110.c 8010DDD8, St0b_step_timed_contact_advance and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st0b text_8010A110.c 80114C94, St0b_step_spinning_matrix_effect and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st0a text_80108794.c 8010DC08, St0a_step_woods_boss_cued_animation and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st03 text_8010EC54.c 801103F0, St03_step_timed_actor_fall and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st05 text_80113E6C.c 80114B8C, St05_step_actor_brake_forward and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st05 text_80113E6C.c 80114CA0, St05_step_actor_brake_reverse and direct references | in progress |
 
 ## Coordination point: `game_80037534.c`
 
