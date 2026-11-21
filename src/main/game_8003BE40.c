@@ -2995,10 +2995,10 @@ s32 func_80040B68(u8 *rec, s32 request) {
     return 0;
 }
 
-/* Matching; the native test src/pc/functest/func_80040E00.c (pc_functest) pins it too. The request a2
- * (a halfword) picks: 0 calls func_80040E9C(rec, a1 + 1) and answers 1; 1 calls func_80040E9C(rec, a1) and answers 1 when the low halfword of a3 is not 0, else sets the mode
- * byte +9 and the halfword +0xA to 0 and answers 0; 2 the same as 1 but answers 0 without a store when the low halfword of a3 is 0; any other request answers 1. a1 reaches
- * func_80040E9C as a halfword. */
+/* Applies the weapon state request from func_80040B68. Request 0
+ * advances the selector. Requests 1 and 2 require a nonzero low halfword
+ * of the weapon kind. A refused request 1 also clears the action and phase.
+ * Other request values return success. The native fixture covers these paths. */
 s32 func_80040E00(u8 *rec, s32 a1, s16 a2, s32 a3) {
     switch (a2) {
     case 0:
