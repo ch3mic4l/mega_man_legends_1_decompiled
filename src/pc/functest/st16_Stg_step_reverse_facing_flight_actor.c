@@ -10,7 +10,7 @@
 #include "r4.h"
 #include <stdint.h>
 #include <string.h>
-void st16__func_80101B88(void *);
+void st16__Stg_step_reverse_facing_flight_actor(void *);
 extern u32 D_80103BC4[];
 #define REC 0x140000u
 #define WIN 0x200u
@@ -71,10 +71,10 @@ static void exercise(unsigned f08, unsigned f09, unsigned seed) {
         expected[0] |= 2;
     }
     step = 0;
-    st16__func_80101B88(ps1ram + REC);
+    st16__Stg_step_reverse_facing_flight_actor(ps1ram + REC);
     FT_CHECK(step == (init ? 4u : 2u) && memcmp(ps1ram + REC, expected, WIN) == 0);
 }
-void functest_st16_func_80101B88(void) {
+void functest_st16_Stg_step_reverse_facing_flight_actor(void) {
     u8 saved[WIN], savedt[4 * NSLOT];
     FtGenHook *oldhook = ft_gen_hook;
     unsigned v, cases = 0;

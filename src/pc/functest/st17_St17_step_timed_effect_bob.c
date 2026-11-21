@@ -10,7 +10,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st17__func_8010D6EC(StgRec *, void *);
+void st17__St17_step_timed_effect_bob(StgRec *, void *);
 void __real_st17__func_8010EFC8(StgRec *, StgRec *, s32);
 void __real_st17__func_8010ECD4(StgRec *, void *);
 void __real_st17__func_8010EE0C(StgRec *, StgRec *, s32);
@@ -101,7 +101,7 @@ static void model(void) {
     y = (s32)g16(e, C + 0x1C) + ((s16)g16(ps1ram, TAB + (g16(e, C + 0x18) & 0x3F) * 2) >> 6);
     p16(e, 0x16, (u32)y); p32(e, 0x20, (u32)y << 16);
 }
-void functest_st17_func_8010D6EC(void) {
+void functest_st17_St17_step_timed_effect_bob(void) {
     static const u16 f18s[] = {0x14, 0x28, 0x3C, 0x74, 0x88, 0x9C, 0x13, 0x15, 0x27, 0x29, 0x3B, 0x3D, 0x73, 0x75,
                                0x87, 0x89, 0x9B, 0x9D, 0, 0x3F, 0x40, 0x7F, 0xBF, 0xC0, 0xC1, 0x7FFF, 0x8000, 0xFFFF};
     static const u8 states[] = {0, 1, 0xFF};
@@ -126,7 +126,7 @@ void functest_st17_func_8010D6EC(void) {
                     if (j & 4) expected[C + 0x13C] = expected[C + 0x13D] = 0xFF;
                     memcpy(ps1ram + BASE, expected, SIZE);
                     count = seen = 0; model();
-                    st17__func_8010D6EC((StgRec *)(ps1ram + BASE), ps1ram + BASE + C);
+                    st17__St17_step_timed_effect_bob((StgRec *)(ps1ram + BASE), ps1ram + BASE + C);
                     FT_CHECK(seen == count && memcmp(ps1ram + BASE, expected, SIZE) == 0);
                 }
     active = 0;

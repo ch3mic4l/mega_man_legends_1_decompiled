@@ -7,7 +7,7 @@
 #include "ps1ptr.h"
 #include <stdint.h>
 #include <string.h>
-void st14__func_8010F268(StgRec *);
+void st14__St14_boss_step_charge(StgRec *);
 #define BASE 0x140000u
 #define SIZE 0x600u
 #define PT 0x180000u
@@ -56,7 +56,7 @@ static void model(void) {
         logcall(MOVE,ptr(0),(s16)u16at(0x44),(s16)u16at(0x46),(s16)u16at(0x48));
     }
 }
-void functest_st14_func_8010F268(void) {
+void functest_st14_St14_boss_step_charge(void) {
     static const u8 gates[]={0,1,0x80,0xFF};
     static const u16 speeds[]={0,1,0x7FFF,0x8000,0xFFFF}, timers[]={0,1,0xFF,0x7FFF,0xFFFF};
     static const s32 deltas[]={0,1,-1,0x12345678};
@@ -74,7 +74,7 @@ void functest_st14_func_8010F268(void) {
         for(i=0;i<7;i++) p32(0x51C+i*8,0x01000000u);
         p32(0x51C+row*8,bit?0x02000000u:0x04000000u);
         expected[0xA7]=gates[g]; expected[0xA4]=(u8)k; expected[2]=(u8)(seed*73); p16(0x44,speeds[v]); p16(0x56C,timers[t]); delta=deltas[seed&3];
-        memcpy(ps1ram+BASE,expected,SIZE); count=seen=0; model(); st14__func_8010F268((StgRec *)(ps1ram + BASE));
+        memcpy(ps1ram+BASE,expected,SIZE); count=seen=0; model(); st14__St14_boss_step_charge((StgRec *)(ps1ram + BASE));
         FT_CHECK(seen==count && memcmp(ps1ram+BASE,expected,SIZE)==0);
     }
     ft_gen_hook=old; ft_hook_debris=oldfx; ft_hook_func_80031BEC=oldturn; ft_hook_func_8002FEA4=oldmove; ft_hook_func_8001A050=oldsound;

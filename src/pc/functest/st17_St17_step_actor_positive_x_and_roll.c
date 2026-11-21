@@ -2,8 +2,8 @@
  * signed counters, motion call, post-call AC/AD/state reloads and final draw. */
 #include "st17_ftcov1o.h"
 #include "objhdr.h"
-void st17__func_80100F10(ObjHdr *);
-void functest_st17_func_80100F10(void) {
+void st17__St17_step_actor_positive_x_and_roll(ObjHdr *);
+void functest_st17_St17_step_actor_positive_x_and_roll(void) {
     static const int counters[]={-128,-1,0,59,60,63,64,127};
     for(unsigned state=0;state<7;state++) for(unsigned x=0;x<8;x++) for(unsigned y=0;y<8;y++) for(int mode=0;mode<4;mode++)
         for(unsigned motion=0;motion<(state==4?4u:1u);motion++) {
@@ -28,6 +28,6 @@ void functest_st17_func_80100F10(void) {
         else if(o_expected[8]==4) { o_call(FTG_2538,0,0); o_call(O_POSE,0,0); }
         else o_call(FTG_2488,0,0);
         o_call(FTG_51B68,1,0xFFFFFFFFu);
-        st17__func_80100F10((ObjHdr *)o_rec()); o_finish();
+        st17__St17_step_actor_positive_x_and_roll((ObjHdr *)o_rec()); o_finish();
     }
 }

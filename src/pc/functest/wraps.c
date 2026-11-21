@@ -1123,10 +1123,10 @@ FTG_D(FTG_ST08_B774, st08__func_8010B774, (StgMove * a), (a), a, 0, 0)
 /* st19's func_8010B7F4 and func_8010BD20 (C, called by func_8010B64C in its own translation unit: FUNCTEST_OVL_DOUBLES; st19_func_8010B64C.c) */
 FTG_D(FTG_ST19_B7F4, st19__func_8010B7F4, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST19_BD20, st19__func_8010BD20, (StgMove * a), (a), a, 0, 0)
-/* st19's func_80114FC4 and func_80111C08 (C, called by St19_setup_stage_entry and func_80111458 in their own translation unit: FUNCTEST_OVL_DOUBLES; st19_St19_setup_stage_entry.c, st19_func_80111458.c) */
+/* st19's func_80114FC4 and func_80111C08 (C, called by St19_setup_stage_entry and St19_step_phase_02_stage_request in their own translation unit: FUNCTEST_OVL_DOUBLES; st19_St19_setup_stage_entry.c, st19_St19_step_phase_02_stage_request.c) */
 FTG_D(FTG_ST19_4FC4, st19__func_80114FC4, (u8 * a, St19Ent * b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST19_1C08, st19__func_80111C08, (s32 a), (a), a, 0, 0)
-/* st19's func_80111C6C (C, called by func_80111458 in its own translation unit: FUNCTEST_OVL_DOUBLES) */
+/* st19's func_80111C6C (C, called by St19_step_phase_02_stage_request in its own translation unit: FUNCTEST_OVL_DOUBLES) */
 FTG_D(FTG_ST19_1C6C, st19__func_80111C6C, (u8 * a), (a), a, 0, 0)
 /* st19's St19_load_stage_request (C, called inside its overlay by the f10 state handlers) */
 FTG_D(FTG_ST19_1B1C, st19__St19_load_stage_request, (s32 a, s32 b), (a, b), a, b, 0)
@@ -1935,7 +1935,7 @@ FTG_D(FTG_ST1E_028C, st1e__func_8010028C, (void), (), 0, 0, 0)
 FTG_D(FTG_ST07_OPTANIM, st07__Stg_step_optional_actor_animation, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST07_3080, st07__func_80103080, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST07_2CCC, st07__func_80102CCC, (StgRec * a), (a), a, 0, 0)
-/* st16_func_8010163C.c: the tail callees of the 116 B pair */
+/* st16_Stg_init_flight_model_A.c: the tail callees of the 116 B pair */
 FTG_D(FTG_ST16_16B0, st16__func_801016B0, (u8 * a), (a), a, 0, 0)
 FTG_D(FTG_ST16_2190, st16__func_80102190, (u8 * a), (a), a, 0, 0)
 /* st16_func_801012A0.c, st16_func_80101D24.c: the phase dispatchers and script callees of the two vertex steppers */
@@ -2046,7 +2046,7 @@ FTG_D(FTG_ST1A_7910, st1a__func_80117910, (StgRec *a, s32 b), (a, b), a, b, 0)
 FTG_D(FTG_ST1A_7930, st1a__func_80117930, (void *a, s32 b), (a, b), a, b, 0)
 
 FTG_D(FTG_ST1A_2CC8, st1a__func_80122CC8, (StgRec *a), (a), a, 0, 0)
-FTG_D(FTG_ST1A_282C, st1a__func_8010282C, (StgRec *a, s32 b), (a, b), a, b, 0)
+FTG_D(FTG_ST1A_282C, st1a__MainGate_spawn_arena_effect, (StgRec *a, s32 b), (a, b), a, b, 0)
 FTG_D(FTG_ST1A_25F4, st1a__MainGate_draw_red_fan, (s16 a, s16 b, s16 c, s16 d), (a, b, c, d), a, b, ((u32)(u16)c << 16) | (u16)d)
 
 /* Stage camera calls made inside st1a; pack three 16-bit setup arguments losslessly. */
@@ -2070,7 +2070,7 @@ u8 *__wrap_func_80036294(s32 id) {
 /* Track/view calls inside the st1a cutscene and the radial packet allocator. */
 FTG_D(FTG_ST1A_6FBC, st1a__Stg_sequence_pair_select_first, (s32 a), (a), a,0,0)
 FTG_D(FTG_ST1A_6FF4, st1a__Stg_sequence_pair_select_second, (s32 a), (a), a,0,0)
-FTG_D(FTG_ST1A_6F38, st1a__func_80106F38, (s8 a), (a), a,0,0)
+FTG_D(FTG_ST1A_6F38, st1a__MainGate_set_stage17_entry_request, (s8 a), (a), a,0,0)
 u32 *__real_func_8002D464(void);
 u32 *__wrap_func_8002D464(void) {
     return ft_gen_hook ? (u32 *)(intptr_t)ft_gen_hook(FTG_D464,0,0,0) : __real_func_8002D464();
@@ -2508,7 +2508,7 @@ _Static_assert(FT_SAME_TYPE(st0b__func_801048FC, func_801048FC), "st0b component
 FTG_D(FTG_ST19_7DD4, st19__func_80107DD4, (StgRec * a), (a), a, 0, 0)
 void func_80107DD4(StgRec *);
 _Static_assert(FT_SAME_TYPE(st19__func_80107DD4, func_80107DD4), "st19 step double type");
-/* st19's callees of func_801141F4 and func_801158C4 (the two scene-script steps, own overlay: FUNCTEST_OVL_DOUBLES) */
+/* st19's callees of St19_step_group_09_actor_cues and St19_step_group_0B_actor_cues (the two scene-script steps, own overlay: FUNCTEST_OVL_DOUBLES) */
 FTG_D(FTG_ST19_4668, st19__func_80114668, (void * a, St19ScriptCur * b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST19_4690, st19__func_80114690, (void * a, St19ScriptCur * b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST19_41B8, st19__func_801141B8, (StgRec * a), (a), a, 0, 0)

@@ -1063,6 +1063,57 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle1 r1: st19 `text_80112D00.c` CD scene `func_80112D00` and references | in progress |
 | orchestrator | m7-names2's LOGO and main claim (row "names cleanup, task names2") released: the match lane is retired | released 2026-11-21 (orchestrator, task m7-shlname2fix) |
 | swfix | m7-fnname1 r1: naming pass on the FUNCTIONAL functions still `func_`, largest first, in main files no open lane branch changes (`game_800485E4.c`, `game_800203A8.c`, `game_80017618.c`, `game_8002D004.c`, `game_8005ECE0.c`, `game_80037534.c`, ...); first the functest label `st05_Stg_near_obj_register` | in review: 58 FUNCTIONAL functions named (92,672 B), 11 proposals and 9 kept on address names in docs/naming-log.md; farm test: lane tip (orchestrator) |
+| lane4 | m7-stgsingle3 r1: remaining eligible Main Gate singles in st1a `text.c` and `text_80105278.c`, outside other lanes' claimed sections | in progress |
+| lane4 | m7-stgsingle3 r1: st1a `text_80124060.c` kind-0x36 and kind-0x37 singles, outside swfix and lane6 hunks | in progress |
+| lane4 | m7-stgsingle3 r1: st1a `text_80127AE4.c` kind-0x3B motion and sprite frame handlers, outside farmhits and lane6 hunks | in progress |
+| lane4 | m7-stgsingle3 r1: st1a `text_8010C530.c` track-actor cue handlers at `func_801120E4` and `func_80112494` only | in progress |
+| lane4 | m7-stgsingle3 r1: st1a `text_80124060.c` kind-0x31 vertical effect handlers, `func_80126224` through `func_801263A8` | in progress |
+| lane4 | m7-stgsingle3 r1: st1a `text_80113460.c` script-cursor initializers only, `func_80114DD8` and `func_80115A90`; farmhits owns the following state handlers | in progress |
+| lane4 | m7-stgsingle3 r1: st19 `text_801141F4.c` group 09 and 0B cue dispatch at `func_801141F4` and `func_801158C4`, including their PC fixtures | in progress |
+| lane4 | m7-stgsingle3 r1: st19 `text_801106C4.c` CD-scene and timed linked-actor cue singles, outside other lanes' declaration and structure hunks | in progress |
+| lane4 | m7-stgsingle3 r1: st19 `text_8010F628.c` kind-3 particle callbacks at `func_801100AC` and `func_80110220` | in progress |
+| lane4 | m7-stgsingle3 r1: st19 `text.c` singles at `func_80100820`, `func_80100B2C`, `func_801046A0` and `func_80107724`; declarations and fixture name references as needed | in progress |
+| lane4 | m7-stgsingle3 r1: st19 `text_80107898.c` jump handlers `func_80108374` and `func_801085A4` | in progress |
+| lane4 | m7-stgsingle3 r1: st19 `text_801141F4.c` actor clip callbacks `func_80114864`, `func_80114A38`, `func_80114AEC`, `func_80115328` and `func_801157D0` | in progress |
+| lane4 | m7-stgsingle3 r1: st19 `text_80112D00.c` actor clip callbacks `func_80113874`, `func_80113C30` and `func_801140E4`, outside farmhits's scene setup | in progress |
+| lane4 | m7-stgsingle3 r1: st19 `text.c` kind-0x40/0x41 scene initializers `func_8010522C` and `func_801074A4`, and slot release `func_80100D34` with its declarations | in progress |
+| lane4 | m7-stgsingle3 r1: st19 `text_8010F628.c` spark phase initializer `func_8010FB3C` | in progress |
+| lane4 | m7-stgsingle3 r1: st18 `text.c` turn and descent callbacks `func_80100EFC`, `func_80101014` and `func_80101A40` | in progress |
+| lane4 | m7-stgsingle3 r1: st17 `text_80109334.c`, `text_80106B70.c` and `text_8010702C.c` group 0B, 06 and 09 singles at `func_80109334`, `func_80109A58`, `func_80106B70`, `func_80108040` and `func_80108668` with their PC fixtures | in progress |
+| lane4 | m7-stgsingle3 r1: st17 `text_8011552C.c` battle-exit singles `func_80115780` and `func_80115A24`, and CD-sequence singles `func_801180B4`, `func_80119068`, `func_80116E28`, `func_80117CEC` and `func_80118CD0`; excludes farmhits and swfix sections | in progress |
+| lane4 | m7-stgsingle3 r1: st17 `text_8010702C.c` group 06 and 09 scene callbacks `func_8010761C` and `func_80107C38` | in progress |
+| lane4 | m7-stgsingle3 r1: st17 actor motion at `func_80100F10` (`text_80100F10.c`), `func_80101130` (`text_80101130.c`), `func_80102B28` (`text_80101E74.c`) and `func_80102D3C` (`text_80102D3C.c`), with their PC fixtures | in progress |
+| lane4 | m7-stgsingle3 r1: st17 `text_80119474.c` phase 5 startup `func_8011A030`, outside lane6's declarations | in progress |
+| lane4 | m7-stgsingle3 r1: st17 `text_8010C36C.c` movement callbacks `func_8010D2CC`, `func_8010D6EC`, `func_8010DA94` and their fixture references, outside the farmhits and swfix sections | in progress |
+| lane4 | m7-stgsingle3 r1: st17 `text_801039E0.c` spark interpolation callback `func_80105638` | in progress |
+| lane4 | m7-stgsingle3 r1: st17 `text_80109334.c` linked moving record spawn `func_8010BA40` and its calls | in progress |
+| lane4 | m7-stgsingle3 r1: st17 `text_8011552C.c` CD sequencing callbacks `func_80117EFC`, `func_8011865C`, `func_80118EC0` | in progress |
+| lane4 | m7-stgsingle3 r1: st17 `text_80119474.c` CD sequencing callbacks `func_80119474` and `func_8011A574` | in progress |
+| lane4 | m7-stgsingle3 r1: st17 `text_8010C36C.c` timed paths at `func_8010CE88` `func_8010D534` and the periodic bob `func_8010D908`, outside the farmhits sections | in progress |
+| lane4 | m7-stgsingle3 r1: st17 `text_80109334.c` timed script and orbit cues `func_8010A1B4` and `func_8010AC6C` | in progress |
+| lane4 | m7-stgsingle3 r1: st17 `text_801039E0.c` depth braking at `func_801050C8` and its PC fixture | in progress |
+| lane4 | m7-stgsingle3 r1: st17 `text_8011552C.c` player placement timeline `func_80118340` | in progress |
+| lane4 | m7-stgsingle3 r1: st17 `text_80119474.c` timeline callback `func_80119EB8` | in progress |
+| lane4 | m7-stgsingle3 r1: st17 `text_80101130.c` actor translation callback `func_8010130C` and PC fixture | in progress |
+| lane4 | m7-stgsingle3 r1: st17 `text_8010C36C.c` Z velocity callback `func_8010C6DC` | in progress |
+| lane4 | m7-stgsingle3 r1: st16 `text_80100F68.c` flight vertex steppers, paired model setup callbacks, and phase loops above the lane6 animation sections, including their PC fixtures and wrappers | in progress |
+| lane4 | m7-stgsingle3 r1: st16 `text.c` flight request and linked-actor cues (`func_80100424`, `func_80100498`, `func_801004D0`, `func_80100560`, `func_80100B24`) | in progress |
+| lane4 | m7-stgsingle3 r1: st16 `text.c` second flight scene setup and enable cue `func_80100BDC`, `func_801009D4`; phase 5 call in `text_80100C84.c` | in progress |
+| lane4 | m7-stgsingle3 r1: st15 `text.c` epilogue scene cues and actor steps above the lane6 animation sections; associated PC fixtures | in progress |
+| lane4 | m7-stgsingle3 r1: st14 `text_8010CB98.c` boss step and attack callbacks `func_8010EB70`, `func_8010F110`, `func_8010F268` and PC fixtures; message callbacks `func_80112ECC`, `func_80113084` | in progress |
+| lane4 | m7-stgsingle3 r1: st14 `text.c` story cue `func_80100580` | in progress |
+| lane4 | m7-stgsingle3 r1: st14 `text_80108290.c` group actor initializer `func_8010C70C` | in progress |
+| lane4 | m7-stgsingle3 r1: st14 `text_8010CB98.c` boss cue `func_8010F424` and message bypass `func_80113290` | in progress |
+| lane4 | m7-stgsingle3 r1: st13 `text_80111B50.c` scene 0x38 exit step `func_801139E8` | in progress |
+| lane4 | m7-stgsingle3 r1: st13 `text_8011417C.c` boss initialization and phase callbacks `func_80114BC8`, `func_80114D2C`, `func_80114E98`, `func_80115060`, `func_801150B0` and related fixture comment | in progress |
+| lane4 | m7-stgsingle3 r1: st13 `text_80104F90.c` area-trigger callbacks `func_80107B1C`, `func_80107C48`, `func_80107A38`, `func_801078D4` and related fixture comment | in progress |
+| lane4 | m7-stgsingle3 r1: st13 `text.c` early area handlers `func_801005BC`, `func_80100664`, `func_801006DC` | in progress |
+| lane4 | m7-stgsingle3 r1: st12 `text.c` entry tile callbacks, scripted request 1 and 0 callbacks | in progress |
+| lane4 | m7-stgsingle3 r1: st12 `text_801018E8.c` model matrix callback and PC fixture | in progress |
+| lane4 | m7-stgsingle3 r1: st11 `text.c` Clozer Woods entry callback `func_801003C4` | in progress |
+| lane4 | m7-stgsingle3 r1: st10 `text.c` Yass Plateau entry handler `func_8010079C` | in progress |
+| lane4 | m7-stgsingle3 r1: st10 `text_80108C68.c` motion snapshot dispatcher `func_8010AC08` | in progress |
+| lane4 | m7-stgsingle3 r1: st0e `text.c` Cardon entry-3 gate and phase-5 actor cue. `text_8010148C.c` and `text_80109094.c` proposals only | in progress |
 
 ## Coordination point: `game_80037534.c`
 

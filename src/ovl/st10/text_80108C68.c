@@ -1123,25 +1123,26 @@ void func_8010ABD8(StgRec *obj, StgFx *fx) {
 typedef void StgFnArgs3(StgRec *, u32, u32);
 extern u32 D_801148CC[];
 
-/* Copies f1C, f20, f24, f28 into f34, f38, f3C, f40; pos2 = pos; rot2 = rot; calls D_801148CC[f08](r, f24, f28). */
-void func_8010AC08(ObjHdr *hdr) {
-    StgRec *r = (StgRec *)hdr;
+/* Copies the current fixed position, position and rotation to the actor's saved fields.
+ * Dispatches through the actor state table with the saved Z and f28 word. */
+void Stg_snapshot_yass_actor_motion(ObjHdr *header) {
+    StgRec *actor = (StgRec *)header;
     s32 fixed_x;
     u32 fixed_y;
     u32 fixed_z;
     u32 saved_f28;
 
-    fixed_x = r->f1C;
-    fixed_y = r->f20;
-    fixed_z = r->f24;
-    saved_f28 = r->f28;
-    r->f34 = fixed_x;
-    STG_SET_HALF_PAIR_WORD(r->f38.x, r->f38.y, fixed_y);
-    STG_SET_HALF_PAIR_WORD(r->f38.z, r->f38.w, fixed_z);
-    r->f40 = saved_f28;
-    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
-    ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
-    PS1_FN(StgFnArgs3, D_801148CC[r->f08])(r, fixed_z, saved_f28);
+    fixed_x = actor->f1C;
+    fixed_y = actor->f20;
+    fixed_z = actor->f24;
+    saved_f28 = actor->f28;
+    actor->f34 = fixed_x;
+    STG_SET_HALF_PAIR_WORD(actor->f38.x, actor->f38.y, fixed_y);
+    STG_SET_HALF_PAIR_WORD(actor->f38.z, actor->f38.w, fixed_z);
+    actor->f40 = saved_f28;
+    ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+    ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
+    PS1_FN(StgFnArgs3, D_801148CC[actor->f08])(actor, fixed_z, saved_f28);
 }
 
 

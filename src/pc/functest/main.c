@@ -1,8 +1,8 @@
 void functest_st09_func_80107334(void);
-void functest_st17_func_80109334(void);
-void functest_st17_func_80109A58(void);
+void functest_st17_St17_group_0B_step_scene_scripts(void);
+void functest_st17_St17_group_0B_step_timed_text(void);
 void functest_st17_func_80109D18(void);
-void functest_st17_func_80106B70(void);
+void functest_st17_St17_group_06_step_scene_scripts(void);
 void functest_st1a_func_8010FDE0(void);
 void functest_st17_func_80101534(void);
 void functest_st17_func_80100978(void);
@@ -70,10 +70,10 @@ static const struct {
     const char *name;
     void (*run)(void);
 } tests[] = {
-    {"st17_func_80109334", functest_st17_func_80109334},
-    {"st17_func_80109A58", functest_st17_func_80109A58},
+    {"st17_St17_group_0B_step_scene_scripts", functest_st17_St17_group_0B_step_scene_scripts},
+    {"st17_St17_group_0B_step_timed_text", functest_st17_St17_group_0B_step_timed_text},
     {"st17_func_80109D18", functest_st17_func_80109D18},
-    {"st17_func_80106B70", functest_st17_func_80106B70},
+    {"st17_St17_group_06_step_scene_scripts", functest_st17_St17_group_06_step_scene_scripts},
 
     {"st17_func_80101534", functest_st17_func_80101534},
     {"st17_func_80100978", functest_st17_func_80100978},
@@ -163,10 +163,10 @@ static const struct {
     {"st19_St19_setup_stage_entry", functest_st19_St19_setup_stage_entry},
     {"st18_func_801019CC", functest_st18_func_801019CC},
     {"st16_func_80100A7C", functest_st16_func_80100A7C},
-    {"st16_func_8010163C", functest_st16_func_8010163C},
-    {"st16_func_80101B88", functest_st16_func_80101B88},
-    {"st16_func_801012A0", functest_st16_func_801012A0},
-    {"st16_func_80101D24", functest_st16_func_80101D24},
+    {"st16_Stg_init_flight_model_A", functest_st16_Stg_init_flight_model_A},
+    {"st16_Stg_step_reverse_facing_flight_actor", functest_st16_Stg_step_reverse_facing_flight_actor},
+    {"st16_Stg_step_vertex_A_actor", functest_st16_Stg_step_vertex_A_actor},
+    {"st16_Stg_step_vertex_B_actor", functest_st16_Stg_step_vertex_B_actor},
     {"st16_func_801006A8", functest_st16_func_801006A8},
     {"st07_func_80100ED0", functest_st07_func_80100ED0},
     {"st07_func_80101810", functest_st07_func_80101810},
@@ -673,7 +673,7 @@ static const struct {
     {"st1b_func_8010A380", functest_st1b_func_8010A380},
     {"st05_func_80123878", functest_st05_func_80123878},
     {"st08_func_8010B0A0", functest_st08_func_8010B0A0},
-    {"st19_func_80111458", functest_st19_func_80111458},
+    {"st19_St19_step_phase_02_stage_request", functest_st19_St19_step_phase_02_stage_request},
     {"st06_func_801067CC", functest_st06_func_801067CC},
     {"st10_func_80103010", functest_st10_func_80103010},
     {"func_8002DC84", functest_func_8002DC84},
@@ -695,8 +695,8 @@ static const struct {
     {"st0b_func_801058E4", functest_st0b_func_801058E4},
     {"st0b_func_801048FC", functest_st0b_func_801048FC},
     {"st0b_func_801045F8", functest_st0b_func_801045F8},
-    {"st19_func_801141F4", functest_st19_func_801141F4},
-    {"st19_func_801158C4", functest_st19_func_801158C4},
+    {"st19_St19_step_group_09_actor_cues", functest_st19_St19_step_group_09_actor_cues},
+    {"st19_St19_step_group_0B_actor_cues", functest_st19_St19_step_group_0B_actor_cues},
     {"st05_func_80113E6C", functest_st05_func_80113E6C},
     {"st0b_func_80117F30", functest_st0b_func_80117F30},
     {"st08_func_80105F1C", functest_st08_func_80105F1C},
@@ -733,7 +733,7 @@ static const struct {
     {"st06_func_8011EEBC", functest_st06_func_8011EEBC},
     {"st0e_func_8010E8A0", functest_st0e_func_8010E8A0},
     {"shl_0b_Shl_update_timed_effect", functest_shl_0b_Shl_update_timed_effect},
-    {"st12_func_801019EC", functest_st12_func_801019EC},
+    {"st12_St12_step_actor_model_matrix", functest_st12_St12_step_actor_model_matrix},
     {"shl_02_Shl_initialize_aimed_shot", functest_shl_02_Shl_initialize_aimed_shot},
     {"shl_05_Shl05_initialize_shot", functest_shl_05_Shl05_initialize_shot},
     {"shl_09_Shl09_update_attachment_matrix", functest_shl_09_Shl09_update_attachment_matrix},
@@ -744,8 +744,8 @@ static const struct {
     {"shl_0d_Shl_initialize_segmented_beam", functest_shl_0d_Shl_initialize_segmented_beam},
     {"shl_04_Shl04_update_follow_matrix", functest_shl_04_Shl04_update_follow_matrix},
     {"shl_04_Shl04_update_follow", functest_shl_04_Shl04_update_follow},
+    {"st15_St15_cue_place_and_enable_actors", functest_st15_St15_cue_place_and_enable_actors},
     {"shl_07_func_800D8840", functest_shl_07_func_800D8840},
-    {"st15_func_801003A0", functest_st15_func_801003A0},
     {"st03_func_8010885C", functest_st03_func_8010885C},
     {"st04_func_80102E34", functest_st04_func_80102E34},
     {"st05_func_8010E0D8", functest_st05_func_8010E0D8},
@@ -904,7 +904,7 @@ static const struct {
     {"st19_func_80114DAC", functest_st19_func_80114DAC},
     {"st12_Stg_leash_obj_init", functest_st12_Stg_leash_obj_init},
     {"st17_func_80108A28", functest_st17_func_80108A28},
-    {"st17_func_80108668", functest_st17_func_80108668},
+    {"st17_St17_group_09_step_timed_text", functest_st17_St17_group_09_step_timed_text},
     {"st17_func_80108040", functest_st17_func_80108040},
     {"st17_func_8010702C", functest_st17_func_8010702C},
 
@@ -945,9 +945,9 @@ static const struct {
     {"st14_St14_boss_update_near_slots", functest_st14_St14_boss_update_near_slots},
     {"st14_St14_boss_apply_hits", functest_st14_St14_boss_apply_hits},
     {"st14_func_8010F110", functest_st14_func_8010F110},
-    {"st14_func_8010F268", functest_st14_func_8010F268},
+    {"st14_St14_boss_step_charge", functest_st14_St14_boss_step_charge},
+    {"st17_St17_step_timed_effect_bob", functest_st17_St17_step_timed_effect_bob},
     {"st06_Stg_path_mover_step", functest_st06_Stg_path_mover_step},
-    {"st17_func_8010D6EC", functest_st17_func_8010D6EC},
     {"st14_func_80107440", functest_st14_func_80107440},
 
     {"st0d_func_80102168", functest_st0d_func_80102168},
@@ -1028,11 +1028,11 @@ static const struct {
     {"func_8001E550", functest_func_8001E550},
     {"func_800221E0", functest_func_800221E0},
     {"st17_St17_init_row_table", functest_st17_St17_init_row_table},
-    {"st17_func_80100F10", functest_st17_func_80100F10},
-    {"st17_func_80101130", functest_st17_func_80101130},
-    {"st17_func_8010130C", functest_st17_func_8010130C},
-    {"st17_func_80102D3C", functest_st17_func_80102D3C},
-    {"st17_func_801050C8", functest_st17_func_801050C8},
+    {"st17_St17_step_actor_positive_x_and_roll", functest_st17_St17_step_actor_positive_x_and_roll},
+    {"st17_St17_step_actor_positive_z_and_roll", functest_st17_St17_step_actor_positive_z_and_roll},
+    {"st17_St17_step_actor_negative_x", functest_st17_St17_step_actor_negative_x},
+    {"st17_St17_step_table_roll_actor", functest_st17_St17_step_table_roll_actor},
+    {"st17_St17_step_actor_depth_braking", functest_st17_St17_step_actor_depth_braking},
     {"st1d_func_80111C1C", functest_st1d_func_80111C1C},
     {"st17_func_80102974", functest_st17_func_80102974},
     {"st17_func_801068EC", functest_st17_func_801068EC},

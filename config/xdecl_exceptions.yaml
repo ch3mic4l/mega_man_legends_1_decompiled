@@ -68,7 +68,7 @@ exceptions:
       - src/ovl/st1a/text_80103CB8.c
       - src/ovl/st1a/text_80105278.c
     reason: >-
-      text_80103CB8.c stores -1 into it (`li v0,-1`; the u16 form builds 0xffff with ori); func_80106F38 in text_80105278.c copies it to an s16 with
+      text_80103CB8.c stores -1 into it (`li v0,-1`; the u16 form builds 0xffff with ori); MainGate_set_stage17_entry_request in text_80105278.c copies it to an s16 with
       lhu, which matches only as u16 (the s16 form loads with lh); text.c keeps the u16 declaration st1a_decls.h gave it (func_801031C8 stores -1
       through an s16 view)
   - globals: [D_80098934]

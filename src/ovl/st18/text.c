@@ -1016,9 +1016,9 @@ void func_801019CC(StgRec *r) {
 /* Empty: the body does nothing. */
 void func_80101A38(StgRec *r) {}
 
-/* Switch on state. Case 0 advances state and calls StgFx_spawn_type_0E with the triple (fix.x >> 16, 0, fix.z >> 16), 0x1F4
- * and 0; case 1 lowers fix.y (f20) by 1.0 (16.16), case 2 by 2.0. What the effect is, is not known, so the name stays. */
-void func_80101A40(StgRec *rec) {
+/* Spawns a type-0x0E effect at the actor's horizontal position.
+ * Lowers the actor by one or two units per tick in the next two states. */
+void Stg_spawn_type_0E_and_lower_actor(StgRec *rec) {
     s16 position[4];
 
     switch (rec->state) {

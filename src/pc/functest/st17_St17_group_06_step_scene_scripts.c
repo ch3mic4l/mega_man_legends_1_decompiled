@@ -2,7 +2,7 @@
  * 80106B70 asm, including the late fA4 scene-byte update and signed t02. */
 #include "ftcov1n_fixture.h"
 #include "objhdr.h"
-void st17__func_80106B70(ObjHdr *);
+void st17__St17_group_06_step_scene_scripts(ObjHdr *);
 static void setup(void) {
     static const u8 states[]={0,1,2,3,4,5,255},scenes[]={0,3,4,5,255},a4[]={2,3,0x11,0x19,0x20,255};
     static const int times[]={-1,0,1,10,0x1e,0x2d};
@@ -41,5 +41,5 @@ static void model(void) {
     }
     script(FTG_ST17_6EE4,0);anim(r,1);
 }
-static void step(void) { st17__func_80106B70((ObjHdr *)(ps1ram+NR)); }
-void functest_st17_func_80106B70(void) { run(setup,model,step,5040); }
+static void step(void) { st17__St17_group_06_step_scene_scripts((ObjHdr *)(ps1ram+NR)); }
+void functest_st17_St17_group_06_step_scene_scripts(void) { run(setup,model,step,5040); }

@@ -9,8 +9,8 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st16__func_8010163C(u8 *);
-void st16__func_8010211C(u8 *);
+void st16__Stg_init_flight_model_A(u8 *);
+void st16__Stg_init_flight_model_B(u8 *);
 #define REC 0x140000u
 #define WIN 0x200u
 static u8 expected[WIN];
@@ -45,15 +45,15 @@ static void exercise(void (*fn)(u8 *), int kind, unsigned f08, unsigned seed) {
     fn(ps1ram + REC);
     FT_CHECK(calls == 1 && memcmp(ps1ram + REC, expected, WIN) == 0);
 }
-void functest_st16_func_8010163C(void) {
+void functest_st16_Stg_init_flight_model_A(void) {
     u8 saved[WIN];
     FtGenHook *oldhook = ft_gen_hook;
     unsigned v, cases = 0;
     memcpy(saved, ps1ram + REC, WIN);
     ft_gen_hook = call;
     for (v = 0; v < 256; v++) {
-        exercise(st16__func_8010163C, FTG_ST16_16B0, v, v * 3); cases++;
-        exercise(st16__func_8010211C, FTG_ST16_2190, v, v * 5 + 1); cases++;
+        exercise(st16__Stg_init_flight_model_A, FTG_ST16_16B0, v, v * 3); cases++;
+        exercise(st16__Stg_init_flight_model_B, FTG_ST16_2190, v, v * 5 + 1); cases++;
     }
     FT_CHECK(cases == 512);
     ft_gen_hook = oldhook;

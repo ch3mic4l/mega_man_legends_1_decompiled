@@ -3,7 +3,7 @@
  * halfword z addition/fixed-point sw, unsigned AC animation selection. */
 #include "st17_ftcov1o.h"
 #include "objhdr.h"
-void st17__func_801050C8(ObjHdr *);
+void st17__St17_step_actor_depth_braking(ObjHdr *);
 static void run(unsigned state,int c,int z,int velocity,int effects) {
     o_begin(state,effects); o_expected[0xC]=c;
     o_sh(o_expected,0x18,z); o_sh(o_expected,0x48,velocity);
@@ -24,9 +24,9 @@ static void run(unsigned state,int c,int z,int velocity,int effects) {
     o_sw(o_expected,0x24,o_h(o_expected,0x18)<<16);
     if(o_expected[0xAC]!=o_expected[0xAD]) o_call(FTG_22A8,o_expected[0xAC],0);
     else o_call(FTG_2488,0,0);
-    st17__func_801050C8((ObjHdr *)o_rec()); o_finish();
+    st17__St17_step_actor_depth_braking((ObjHdr *)o_rec()); o_finish();
 }
-void functest_st17_func_801050C8(void) {
+void functest_st17_St17_step_actor_depth_braking(void) {
     static const int counts[]={-128,-1,0,4,5,127};
     static const int velocities[]={-32768,-9,-8,-7,-1,0,1,32767};
     for(unsigned s=0;s<3;s++) for(unsigned c=0;c<6;c++) for(unsigned v=0;v<8;v++)

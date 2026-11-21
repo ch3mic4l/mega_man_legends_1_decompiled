@@ -58,7 +58,7 @@ static void finish(void) {
     FT_CHECK(memcmp(D_800C4C48, scene_expected, sizeof scene_expected) == 0);
 }
 
-void st17__func_80108668(StgRec *);
+void st17__St17_group_09_step_timed_text(StgRec *);
 static void effects(u8 *p, u8 *sc, unsigned n, int kind) {
     (void)kind;
     if (!mode) return;
@@ -88,9 +88,9 @@ static void model(void) {
 static void run(unsigned state, s32 key, unsigned seed) {
     setup(state, key, 3, seed); begin_model(); model();
     memcpy(ps1ram + BASE, initial, SIZE); memcpy(D_800C4C48, scene_initial, sizeof scene_initial);
-    st17__func_80108668((StgRec *)(ps1ram + BASE + GUARD)); finish();
+    st17__St17_group_09_step_timed_text((StgRec *)(ps1ram + BASE + GUARD)); finish();
 }
-void functest_st17_func_80108668(void) {
+void functest_st17_St17_group_09_step_timed_text(void) {
     static const s32 keys[] = {-1, 0, 9, 10, 11, 0x54, 0x55, 0x56, 0x68, 0x69, 0x6A,
         0x95, 0x96, 0x97, 0x9F, 0xA0, 0xA1, 0xA9, 0xAA, 0xAB, 0x10055, 0x7FFFFFFF, -0x7FFFFFFF - 1};
     unsigned state, k;
