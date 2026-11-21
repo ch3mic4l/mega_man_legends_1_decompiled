@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic descriptors, hit words and guarded actor records.
- * Model: st13/text_80104F90/func_8011043C.s. Low-24-bit step and high-mask
+ * Model: st13/text_80104F90/Stg_enemy_hit_step.s. Low-24-bit step and high-mask
  * gates, signed halfword health floor, descriptor limit/equality, health zero,
  * both bearing-high-half branches, return values and every assembly store.
  * Turn/sound stubs mutate counter, health, flags, bearing and descriptor limit
@@ -11,7 +11,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-s32 st13__func_8011043C(StgRec *);
+s32 st13__Stg_enemy_hit_step(StgRec *);
 #define BASE 0x140000u
 #define SIZE 0x620u
 #define TAB 0x150000u
@@ -47,7 +47,7 @@ static s32 turn(void *pos,u8 *sub,s16 angle,s32 flag){
     observe(1);change(ps1ram+BASE,1);return bearing;
 }
 static void sound(s16 id,void *pos){FT_CHECK(id==sound_id && pos==ps1ram+BASE+16+0x14);observe(2);change(ps1ram+BASE,2);}
-void functest_st13_func_8011043C(void){
+void functest_st13_Stg_enemy_hit_step(void){
     static const u32 flags[]={0,1,0x08000000,0x08000001,0x10000002,0x2000FFFF,0x38010000,0x38FFFFFF,0x40000001};
     static const u16 healths[]={0,1,2,127,32767,32768,65535},totals[]={0,1,254,255,256,65535};
     static const s16 headings[]={-32768,-1,0,1,0x7FF,0xFFF,32767};
@@ -72,7 +72,7 @@ void functest_st13_func_8011043C(void){
             else{want=1;sound_id=0xA0;event(2);change(expected,2);}
             angle=getword(0x354);if(angle&0xFFFF0000u)angle+=0x800;word(0x354,angle&0xFFFF);
         }
-        memcpy(ps1ram+BASE,initial,SIZE);got=st13__func_8011043C((StgRec *)(ps1ram+BASE+16));
+        memcpy(ps1ram+BASE,initial,SIZE);got=st13__Stg_enemy_hit_step((StgRec *)(ps1ram+BASE+16));
         FT_CHECK(ps1ram[descriptor]==(step && (flags[f]&0x38000000u) && m?(u8)(limit^0xFF):limit));
         FT_CHECK(got==want && cursor==count);FT_CHECK(memcmp(ps1ram+BASE,expected,SIZE)==0);
     }

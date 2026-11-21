@@ -3066,7 +3066,7 @@ void func_8010F8B4(StgRec *h) {
     func_80031824(raw);
 }
 
-/* The same function as st13's func_8011043C (identical asm: tools/families.py). */
+/* The same function as st13's Stg_enemy_hit_step (identical asm: tools/families.py). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 s32 Stg_enemy_hit_step(StgRec *rec) {

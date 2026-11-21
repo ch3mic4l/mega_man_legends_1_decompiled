@@ -842,7 +842,7 @@ static const struct {
     {"func_80038370", functest_func_80038370},
     {"st13_func_8010F4A0", functest_st13_func_8010F4A0},
     {"st13_func_80109BEC", functest_st13_func_80109BEC},
-    {"st13_func_8011043C", functest_st13_func_8011043C},
+    {"st13_Stg_enemy_hit_step", functest_st13_Stg_enemy_hit_step},
     {"st13_Stg_actor_variant_init", functest_st13_Stg_actor_variant_init},
     {"func_80028DE0", functest_func_80028DE0},
     {"st13_func_80105F14", functest_st13_func_80105F14},

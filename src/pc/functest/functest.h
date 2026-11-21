@@ -835,7 +835,7 @@ void functest_st19_func_8010556C(void);
 void functest_func_80038370(void);
 void functest_st13_func_8010F4A0(void);
 void functest_st13_func_80109BEC(void);
-void functest_st13_func_8011043C(void);
+void functest_st13_Stg_enemy_hit_step(void);
 void functest_st13_Stg_actor_variant_init(void);
 void functest_func_80028DE0(void);
 void functest_st13_func_80105F14(void);
