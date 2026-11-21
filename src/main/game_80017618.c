@@ -1614,16 +1614,18 @@ extern s16 D_80098AF8[];
 extern s8 D_80098AFA[];
 extern u8 D_80098AFC[];
 
-/* The SsIsEos result for the sequence of sound slot `idx` (8-byte slots at D_80098AF8); 0 when the slot is unused. */
-s32 func_8001A0A8(s32 idx) {
-    s32 eos = 0;
+/* Return the sequence slot's playback flag from SsIsEos.
+ * The flag is nonzero during normal playback. Return zero if either the
+ * slot's signed state byte or its access number is -1. */
+s32 func_8001A0A8(s32 slot_index) {
+    s32 playing = 0;
 
-    if (D_80098AFA[idx * 8] != -1) {
-        if (D_80098AF8[idx * 4] != -1) {
-            eos = SsIsEos(D_80098AF8[idx * 4], D_80098AFC[idx * 8]);
+    if (D_80098AFA[slot_index * 8] != -1) {
+        if (D_80098AF8[slot_index * 4] != -1) {
+            playing = SsIsEos(D_80098AF8[slot_index * 4], D_80098AFC[slot_index * 8]);
         }
     }
-    return (s16)eos;
+    return (s16)playing;
 }
 
 extern u8 D_80098AFD[]; /* the sequence-state byte of each 8-byte slot: reached through its own symbol */
