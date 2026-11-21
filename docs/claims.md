@@ -1126,6 +1126,9 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle6 r1: st09/text_801059D4.c 801067E4 actor hop state | in progress |
 | farmhits (lane1) | m7-stgsingle6 r1: st04/text.c 801053BC actor dialogue selector and its declaration and call in 8010506C | in progress |
 | farmhits (lane1) | m7-stgsingle6 r1: st0a/text_80108794.c 8010EB40 Woods boss spawn, its call in Stg_finish_woods_entry_scene and seven st0a declaration lines | in progress |
+| farmhits (lane1) | m7-stgsingle6 r1: st06/text_8010FF90.c 801107A0 actor mode selector, its call in text_8010EE38.c and declaration in st06_decls.h | in progress |
+| farmhits (lane1) | m7-stgsingle6 r1: st03/text.c 801007B4 area lock setup, its call in Stg_entry_setup and the existing PC test double | in progress |
+| farmhits (lane1) | m7-stgsingle6 r1: st0b/text.c 80100D74 Lake Jyun scene effect pair | in progress |
 
 ## Coordination point: `game_80037534.c`
 
