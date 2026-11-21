@@ -2590,7 +2590,7 @@ void func_8010DE44(StgRec *rec) {
     } while ((u32)(i & 0xFF) < 4U);
 }
 
-void func_8010E2D4(u32, u16, u32, s16, u8);
+void Stg_fx_spark_line(u32, u16, u32, s16, u8);
 #ifdef NON_MATCHING
 /* Updates four sparks relative to their owner, emits their line packets,
  * and reseeds expired sparks from the stage configuration and RNG. */
@@ -2617,7 +2617,7 @@ void func_8010DF54(StgRec *effect) {
             brightness = ents[i].f6 >= 24 ? 16 : ents[i].f6 - 8;
             /* The target passes the unwritten pads as the z words' upper halves; the
              * callee consumes only each low half. */
-            func_8010E2D4((u16)p0.vx | ((u32)(u16)p0.vy << 16), p0.vz,
+            Stg_fx_spark_line((u16)p0.vx | ((u32)(u16)p0.vy << 16), p0.vz,
                           (u16)p1.vx | ((u32)(u16)p1.vy << 16), p1.vz, brightness);
             if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) && ents[i].f4 != 2)
                 ents[i].f4--;
@@ -2658,7 +2658,7 @@ typedef struct {
 } St0eSparkLine;
 PS1_LAYOUT(St0eSparkLine, 0x20);
 u32 *func_8002D4B8(void);
-void func_8010E2D4(u32 arg0, u16 arg1, u32 arg2, s16 arg3, u8 arg4) {
+void Stg_fx_spark_line(u32 arg0, u16 arg1, u32 arg2, s16 arg3, u8 arg4) {
     St0eSparkLine *line;
     u32 r, g, b;
 
@@ -2677,7 +2677,7 @@ void func_8010E2D4(u32 arg0, u16 arg1, u32 arg2, s16 arg3, u8 arg4) {
     line->z = ((u32)(s32)arg3 << 16) + arg1;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010E2D4);
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_fx_spark_line);
 #endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_80110C58 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
