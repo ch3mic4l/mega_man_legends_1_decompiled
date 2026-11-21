@@ -1133,6 +1133,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle6 r1: st0e/text.c 80100370 Cardon departure controller | in progress |
 | farmhits (lane1) | m7-stgsingle6 r1: st03/text.c 80100F54 Forest scene trigger | in progress |
 | farmhits (lane1) | m7-stgsingle6 r1: st0b/text_80101270.c 80106E4C timed effect emitter with its declaration and two calls | in progress |
+| farmhits (lane1) | m7-stgsingle6 r1: st04/text.c 80100890 Junk Shop area setup and its four st04 declarations | in progress |
 
 ## Coordination point: `game_80037534.c`
 
