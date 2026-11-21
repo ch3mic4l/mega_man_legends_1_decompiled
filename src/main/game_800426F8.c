@@ -668,6 +668,8 @@ void Projectile_step_homing(u8 *rec) {
                 d.vx = *(s16 *)(rec + 0xBC) - *(s16 *)(rec + 0x14);
                 d.vy = *(s16 *)(rec + 0xBE) - *(s16 *)(rec + 0x16);
                 d.vz = *(s16 *)(rec + 0xC0) - *(s16 *)(rec + 0x18);
+                /* Reread d.vx, d.vy and d.vz here. Caching them separately changes 17, 27 and 27 linked lines
+                 * respectively, with the first two trials shrinking the function from 876 to 864 bytes. */
                 if ((u32)(d.vx + 0x687E) > 0xD0FC || (u32)(d.vy + 0x687E) > 0xD0FC || (u32)(d.vz + 0x687E) > 0xD0FC) {
                     d.vx >>= 2;
                     d.vy >>= 2;
