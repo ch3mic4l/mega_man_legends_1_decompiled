@@ -96,3 +96,4 @@ Stg_route_turn_advance = 0x8011137C; // type:func
 Stg_setup_area_locks = 0x801007B4; // type:func
 Stg_check_forest_scene_trigger = 0x80100F54; // type:func
 Stg_step_forest_actor_footsteps = 0x8010B858; // type:func
+Stg_step_forest_actor_bounce = 0x80110148; // type:func
