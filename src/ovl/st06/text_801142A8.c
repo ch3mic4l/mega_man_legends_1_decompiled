@@ -536,55 +536,53 @@ void func_80115330(StgRec *obj) {
     func_80032488((u8 *)obj);
 }
 
-/* State machine on f09. f09 == 0: sets f09 = 1, state = 0x1E, f0B = 3, f46 = -0x40, f44 = 0, f4E = 2 and continues as for f09 == 1.
- * f09 == 1: calls func_8002FEA4(r, f44 * 0x10, f46 * 0x10, 0), f46 += f4E; when func_8004B414(r) & 0x1000 is set it calls
- * func_8001A050(0x155, &pos), decrements f0B, sets f46 = -0x40, doubles f4E and does f09 += 1 once f0B reaches 0. Then it toggles state:
- * at 0 it calls func_8001DA8C(0x640) and func_8001DA8C(0x51) and increments it, otherwise it decrements it. Ends with func_80032488(r).
- * Any other f09 only calls func_80032488(r). */
-void func_801153B0(StgRec *r) {
+/* Bounces the actor three times, playing an impact cue and
+ * increasing acceleration each time. Pulses scene flags 0x640
+ * and 0x51 while the bounce phase is active. */
+void St06_step_actor_three_bounces(StgRec *actor) {
     u8 step; /* narrow: widening it to u32/s32 changes 8 lines and shrinks the function from 308 to 300 bytes */
     u8 cnt; /* narrow: widening it to u32/s32 changes 6 lines and shrinks the function from 308 to 304 bytes */
     s32 idx;
 
-    step = r->f09;
+    step = actor->f09;
     idx = step;
     if (idx != 1) {
         /* two separate tests with the same exit, kept apart: a switch or one merged test orders the compares differently */
         if (idx >= 2) {
-            func_80032488((u8 *)r);
+            func_80032488((u8 *)actor);
             return;
         }
         if (idx != 0) {
-            func_80032488((u8 *)r);
+            func_80032488((u8 *)actor);
             return;
         }
-        r->f09 = step + 1;
-        r->state = 0x1E;
-        r->f0B = 3;
-        r->f46 = -0x40;
-        r->f44 = 0;
-        r->f4E = 2;
+        actor->f09 = step + 1;
+        actor->state = 0x1E;
+        actor->f0B = 3;
+        actor->f46 = -0x40;
+        actor->f44 = 0;
+        actor->f4E = 2;
     }
-    func_8002FEA4((u8 *)r, (s16)((u16)r->f44 * 0x10), (s16)((u16)r->f46 * 0x10), 0);
-    r->f46 = r->f46 + r->f4E;
-    if (func_8004B414((u8 *)r) & 0x1000) {
-        func_8001A050(0x155, &r->pos);
-        cnt = r->f0B - 1;
-        r->f46 = -0x40;
-        r->f4E = (u16)r->f4E * 2;
-        r->f0B = cnt;
+    func_8002FEA4((u8 *)actor, (s16)((u16)actor->f44 * 0x10), (s16)((u16)actor->f46 * 0x10), 0);
+    actor->f46 = actor->f46 + actor->f4E;
+    if (func_8004B414((u8 *)actor) & 0x1000) {
+        func_8001A050(0x155, &actor->pos);
+        cnt = actor->f0B - 1;
+        actor->f46 = -0x40;
+        actor->f4E = (u16)actor->f4E * 2;
+        actor->f0B = cnt;
         if (cnt == 0) {
-            r->f09 = r->f09 + 1;
+            actor->f09 = actor->f09 + 1;
         }
     }
-    if (r->state == 0) {
+    if (actor->state == 0) {
         func_8001DA8C(0x640);
         func_8001DA8C(0x51);
-        r->state = r->state + 1;
+        actor->state = actor->state + 1;
     } else {
-        r->state = r->state - 1;
+        actor->state = actor->state - 1;
     }
-    func_80032488((u8 *)r);
+    func_80032488((u8 *)actor);
 }
 
 /* Sets f15E = 0x4210, then calls the handler D_80125554[f08](record). */
