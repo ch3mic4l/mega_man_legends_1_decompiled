@@ -496,3 +496,5 @@ Cd_copy_marked_image_pages = 0x8001786C; // type:func
 Sound_step_mix_fade = 0x8001AE6C; // type:func
 Sce_flag_init = 0x8001D8C0; // type:func
 Save_image_scene_flags = 0x800B6130;
+Debug_menu_open = 0x80062A50; // type:func
+Debug_menu_close = 0x80062C6C; // type:func
