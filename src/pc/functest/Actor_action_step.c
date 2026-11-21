@@ -634,7 +634,7 @@ static const Fx fixtures[] = {
     {.name = "PRODUCTION action 6: Actor_action_choose_after_side_step (x6 y6)", .prod = 1, .scene = S_EMPTY, .init = {B1, {9, 1, 6}}, .expect = {{6, 1, 3}, Z}, .log = "x6 y6", .calls = CALL_DIRECT},
     {.name = "PRODUCTION action 9: func_80040130 (C), y9", .prod = 1, .scene = S_EMPTY, .init = {B1, {9, 1, 9}}, .expect = {{6, 1, 3}, Z}, .log = "y9", .calls = CALL_DIRECT},
     {.name = "PRODUCTION action 11: func_80040140 is asm (x11 y11)", .prod = 1, .scene = S_EMPTY, .init = {B1, {9, 1, 11}}, .expect = {{6, 1, 3}, Z}, .log = "x11 y11", .calls = CALL_DIRECT},
-    {.name = "PRODUCTION action 14: func_80040224 is asm (x14 y14)", .prod = 1, .scene = S_EMPTY, .init = {B1, {9, 1, 14}}, .expect = {{6, 1, 3}, Z}, .log = "x14 y14", .calls = CALL_DIRECT},
+    {.name = "PRODUCTION action 14: Actor_action_check_aim_exit is asm (x14 y14)", .prod = 1, .scene = S_EMPTY, .init = {B1, {9, 1, 14}}, .expect = {{6, 1, 3}, Z}, .log = "x14 y14", .calls = CALL_DIRECT},
     {.name = "PRODUCTION action 20: func_800402BC (C), y20", .prod = 1, .scene = S_EMPTY, .init = {B1, {9, 1, 20}}, .expect = {{6, 1, 3}, Z}, .log = "y20", .calls = CALL_DIRECT},
     /* func_800400B8 (entries 7 and 8) through its three helpers, all production C now (func_80040818, func_80040710, Actor_try_weapon_request, the last through the real func_80040E00 /
      * func_80040E9C / func_80037440): each row's expected bytes are derived by hand from the asm (the helpers' own tests pin the details). The tables: D_80089A88's row 0 first byte

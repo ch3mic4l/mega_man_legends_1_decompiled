@@ -599,6 +599,11 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x800406A8` | `Actor_try_jump` (was `func_800406A8`) | func | A jump edge selects action 7 and clears its phase. Actor_action_jump handles its takeoff and variable rise. |
+| `main 0x800406DC` | `Actor_try_jump_with_recovery` (was `func_800406DC`) | func | The facing-dependent action handlers call it on button input. A jump edge selects action 8, which Actor_action_jump_land runs through landing and recovery. |
+| `main 0x80040224` | `Actor_action_check_aim_exit` (was `func_80040224`) | func | Actor action follow-up table D_80089FF8 entry 14. Checks for a weapon request and returns to idle with a camera reset when the aim hold condition ends. |
+| `main 0x80040178` | `Actor_check_floor_drop` (was `func_80040178`) | func | Actor action follow-up table D_80089FF8 entry 13. Tests the adjusted floor height during phase 1 and starts the fall when that threshold is crossed. |
+| `main 0x80042528` | `Actor_init_effect_83` (was `func_80042528`) | func | Actor movement and action handlers allocate a command record and fill kind 3, flag 0x83 and a selected actor-relative position. |
 | `main 0x80031268` | `Math_bearing_between_positions` (was `func_80031268`) | func | The actor lock-on update at 0x8003EEC0 uses its XZ bearing plus a half turn as the target heading. |
 | `main 0x80039A38` | `Camera_replace_queued_command` (was `func_80039A38`) | func | Camera setup and the actor action at 0x80040818 pass a PS1 command record address. Clears the queue indices and queues that address. |
 | `main 0x800399EC` | `Camera_queue_command` (was `func_800399EC`) | func | Called by Camera_replace_queued_command. Stores the record address in one of eight slots indexed by head plus count and returns whether it was accepted. |
