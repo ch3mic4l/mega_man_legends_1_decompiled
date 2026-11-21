@@ -1848,10 +1848,10 @@ extern u16 D_80115E48[];
 extern u16 D_80115E4A[];
 extern u16 D_80115E30[];
 extern u16 D_80115E32[];
-s32 func_80110510(StgRec *arg0);
+s32 Stg_throwable_hit_bounce(StgRec *arg0);
 /* State 0 of the record's handler row: clears the state bytes and the animation frame, sets the velocity words +0x44/+0x48 from the yaw +0x64
  * (-sin and -cos times the speed +0x9C, shifted down by 4; +0x46 = -(+0xA0 << 8)), the fixed-point position +0x34/+0x3C behind the record, the
- * shape bytes +0x96/+0x97 from the frame table (D_80115E48 with flag 0x80 of byte +3, else D_80115E30), and starts the motion: func_80110510 may
+ * shape bytes +0x96/+0x97 from the frame table (D_80115E48 with flag 0x80 of byte +3, else D_80115E30), and starts the motion: Stg_throwable_hit_bounce may
  * jump to state 3; +0x90..+0x94 get the position, +0x92 less 0x10. Then the state is stepped.
  * The same function as st00's func_8010F47C (identical asm: tools/families.py).
  * Launch state of a throwable object (the handler row's state 0); its hits go to Stg_throwable_hit_bounce. */
@@ -1891,7 +1891,7 @@ void Stg_throwable_launch(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0x98) = 0x20; /* PS1-layout */
     rec->f74 = 1;
     rec->f00 |= 2;
-    if ((s16)func_80110510(rec)) { /* kept as written: cast `(s16)` removed changes 2 lines (504 -> 500 B) */
+    if ((s16)Stg_throwable_hit_bounce(rec)) { /* kept as written: cast `(s16)` removed changes 2 lines (504 -> 500 B) */
         rec->f08 = 3;
         rec->f0D = 0;
     }
@@ -1977,7 +1977,7 @@ void func_8010FDB0(StgRec *rec) {
     Stg_integrate_clamped_velocity(rec);
     func_80030150(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values);
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-    if ((func_80110510(rec) << 0x10) != 0) {
+    if ((Stg_throwable_hit_bounce(rec) << 0x10) != 0) {
         rec->f08 = 3;
         rec->f0D = 0;
     }
@@ -2092,7 +2092,7 @@ void func_80110130(StgRec *rec) {
     Stg_integrate_clamped_velocity(rec);
     func_80030150(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values); /* PS1-layout */
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout */
-    func_80110510(rec);
+    Stg_throwable_hit_bounce(rec);
     ((StgEffectMotionRec *)rec)->effect_x = rec->pos.x;
     ((StgEffectMotionRec *)rec)->effect_y = rec->pos.y - 0x10;
     ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
@@ -2165,8 +2165,9 @@ void Stg_fill_position_effect_19(StgRec *, StgFx *);
  * not NULL: kind = 1, f2 = 0x83, f3 = 0 and the same 0x34-byte copy. When hit has no mask 0x1000:
  * func_8001A050(0xB3, &pos) unless Game_stage[0] == STAGE_LAKE_JYUN and pos.y == -1; then fx =
  * func_80031618() and, when fx is not NULL, the same kind / f2 / f3 and copy. For every nonzero
- * hit, last: func_8004AC8C(rec + 0x44, hit). Returns ret. */
-s32 func_80110510(StgRec *rec) {
+ * hit, last: func_8004AC8C(rec + 0x44, hit). Returns ret.
+ * The bounce hit test of a throwable object (called from Stg_throwable_launch and the flight states). */
+s32 Stg_throwable_hit_bounce(StgRec *rec) {
     s32 ret = 0;
     s32 hit = func_8004B414((u8 *)rec);
     StgFx *fx;

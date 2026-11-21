@@ -2331,13 +2331,13 @@ void st13__func_80102D70(StgRec *rec, StgFx *child) {
     if (ft_hook_st13_hit) ft_hook_st13_hit(FTG_ST13_HIT, FTG_ARG(rec), FTG_ARG(child), 0);
     else __real_st13__func_80102D70(rec, child);
 }
-s32 __real_st13__func_801029E0(StgRec *);
-s32 st13__func_801029E0(StgRec *rec) {
-    return ft_hook_st13_hit ? (s32)ft_hook_st13_hit(FTG_ST13_CHECK, FTG_ARG(rec), 0, 0) : __real_st13__func_801029E0(rec);
+s32 __real_st13__Stg_throwable_hit_bounce(StgRec *);
+s32 st13__Stg_throwable_hit_bounce(StgRec *rec) {
+    return ft_hook_st13_hit ? (s32)ft_hook_st13_hit(FTG_ST13_CHECK, FTG_ARG(rec), 0, 0) : __real_st13__Stg_throwable_hit_bounce(rec);
 }
 _Static_assert(FT_SAME_TYPE(__real_st13__Stg_integrate_clamped_velocity, st13__Stg_integrate_clamped_velocity), "st13 movement signature");
 _Static_assert(FT_SAME_TYPE(__real_st13__func_80102D70, st13__func_80102D70), "st13 hit signature");
-_Static_assert(FT_SAME_TYPE(__real_st13__func_801029E0, st13__func_801029E0), "st13 check signature");
+_Static_assert(FT_SAME_TYPE(__real_st13__Stg_throwable_hit_bounce, st13__Stg_throwable_hit_bounce), "st13 check signature");
 
 /* st02_func_80105AB8 and st05_Stg_award_a_turn install this hook only while active;
  * all other calls retain the real library behavior. */
@@ -2834,10 +2834,10 @@ FTG_D(FTG_ST1A_NEAR_STEP, st1a__Stg_near_actor_step, (StgRec *a), (a), a,0,0)
 /* st06_func_8011D4AC: private doubles; inactive for each callee's own test. */
 FtGenHook *ft_hook_st06_d4;
 void __real_st06__Stg_integrate_clamped_velocity(StgRec *a);
-s32 __real_st06__func_8011DC0C(StgRec *a);
+s32 __real_st06__Stg_throwable_hit_bounce(StgRec *a);
 void __real_st06__func_8011DF9C(StgRec *a, StgFx *b);
 void st06__Stg_integrate_clamped_velocity(StgRec *a) { if (ft_hook_st06_d4) ft_hook_st06_d4(FTG_ST06_D4_DEA8, FTG_ARG(a), 0, 0); else __real_st06__Stg_integrate_clamped_velocity(a); }
-s32 st06__func_8011DC0C(StgRec *a) { return ft_hook_st06_d4 ? (s32)ft_hook_st06_d4(FTG_ST06_D4_DC0C, FTG_ARG(a), 0, 0) : __real_st06__func_8011DC0C(a); }
+s32 st06__Stg_throwable_hit_bounce(StgRec *a) { return ft_hook_st06_d4 ? (s32)ft_hook_st06_d4(FTG_ST06_D4_DC0C, FTG_ARG(a), 0, 0) : __real_st06__Stg_throwable_hit_bounce(a); }
 void st06__func_8011DF9C(StgRec *a, StgFx *b) { if (ft_hook_st06_d4) ft_hook_st06_d4(FTG_ST06_D4_DF9C, FTG_ARG(a), FTG_ARG(b), 0); else __real_st06__func_8011DF9C(a, b); }
 
 /* st00_func_8010F674.c, st00_func_8010F9F4.c (m7-fakematch3): the same three callees in st00; private, inactive for every other test. */
@@ -2852,28 +2852,28 @@ void st00__func_80110164(StgRec *a, StgFx *b) { if (ft_hook_st00_fm3) ft_hook_st
 /* st05/st0a/st0b/st14 copies of st00_func_8010F674.c / st00_func_8010F9F4.c (m7-fakematch4): the same three callees; private, inactive for every other test. */
 FtGenHook *ft_hook_fm4;
 void __real_st05__Stg_integrate_clamped_velocity(StgRec *a);
-s32 __real_st05__func_801224C8(StgRec *a);
+s32 __real_st05__Stg_throwable_hit_bounce(StgRec *a);
 void __real_st05__func_80122858(StgRec *a, StgFx *b);
 void st05__Stg_integrate_clamped_velocity(StgRec *a) { if (ft_hook_fm4) ft_hook_fm4(FTG_FM4_INTEG, FTG_ARG(a), 0, 0); else __real_st05__Stg_integrate_clamped_velocity(a); }
-s32 st05__func_801224C8(StgRec *a) { return ft_hook_fm4 ? (s32)ft_hook_fm4(FTG_FM4_FDD4, FTG_ARG(a), 0, 0) : __real_st05__func_801224C8(a); }
+s32 st05__Stg_throwable_hit_bounce(StgRec *a) { return ft_hook_fm4 ? (s32)ft_hook_fm4(FTG_FM4_FDD4, FTG_ARG(a), 0, 0) : __real_st05__Stg_throwable_hit_bounce(a); }
 void st05__func_80122858(StgRec *a, StgFx *b) { if (ft_hook_fm4) ft_hook_fm4(FTG_FM4_0164, FTG_ARG(a), FTG_ARG(b), 0); else __real_st05__func_80122858(a, b); }
 void __real_st0a__Stg_integrate_clamped_velocity(StgRec *a);
-s32 __real_st0a__func_8011239C(StgRec *a);
+s32 __real_st0a__Stg_throwable_hit_bounce(StgRec *a);
 void __real_st0a__func_8011272C(StgRec *a, StgFx *b);
 void st0a__Stg_integrate_clamped_velocity(StgRec *a) { if (ft_hook_fm4) ft_hook_fm4(FTG_FM4_INTEG, FTG_ARG(a), 0, 0); else __real_st0a__Stg_integrate_clamped_velocity(a); }
-s32 st0a__func_8011239C(StgRec *a) { return ft_hook_fm4 ? (s32)ft_hook_fm4(FTG_FM4_FDD4, FTG_ARG(a), 0, 0) : __real_st0a__func_8011239C(a); }
+s32 st0a__Stg_throwable_hit_bounce(StgRec *a) { return ft_hook_fm4 ? (s32)ft_hook_fm4(FTG_FM4_FDD4, FTG_ARG(a), 0, 0) : __real_st0a__Stg_throwable_hit_bounce(a); }
 void st0a__func_8011272C(StgRec *a, StgFx *b) { if (ft_hook_fm4) ft_hook_fm4(FTG_FM4_0164, FTG_ARG(a), FTG_ARG(b), 0); else __real_st0a__func_8011272C(a, b); }
 void __real_st0b__Stg_integrate_clamped_velocity(StgRec *a);
-s32 __real_st0b__func_801112BC(StgRec *a);
+s32 __real_st0b__Stg_throwable_hit_bounce(StgRec *a);
 void __real_st0b__func_8011164C(StgRec *a, StgFx *b);
 void st0b__Stg_integrate_clamped_velocity(StgRec *a) { if (ft_hook_fm4) ft_hook_fm4(FTG_FM4_INTEG, FTG_ARG(a), 0, 0); else __real_st0b__Stg_integrate_clamped_velocity(a); }
-s32 st0b__func_801112BC(StgRec *a) { return ft_hook_fm4 ? (s32)ft_hook_fm4(FTG_FM4_FDD4, FTG_ARG(a), 0, 0) : __real_st0b__func_801112BC(a); }
+s32 st0b__Stg_throwable_hit_bounce(StgRec *a) { return ft_hook_fm4 ? (s32)ft_hook_fm4(FTG_FM4_FDD4, FTG_ARG(a), 0, 0) : __real_st0b__Stg_throwable_hit_bounce(a); }
 void st0b__func_8011164C(StgRec *a, StgFx *b) { if (ft_hook_fm4) ft_hook_fm4(FTG_FM4_0164, FTG_ARG(a), FTG_ARG(b), 0); else __real_st0b__func_8011164C(a, b); }
 void __real_st14__Stg_integrate_clamped_velocity(StgRec *a);
-s32 __real_st14__func_80110510(StgRec *a);
+s32 __real_st14__Stg_throwable_hit_bounce(StgRec *a);
 void __real_st14__func_801108A0(StgRec *a, StgFx *b);
 void st14__Stg_integrate_clamped_velocity(StgRec *a) { if (ft_hook_fm4) ft_hook_fm4(FTG_FM4_INTEG, FTG_ARG(a), 0, 0); else __real_st14__Stg_integrate_clamped_velocity(a); }
-s32 st14__func_80110510(StgRec *a) { return ft_hook_fm4 ? (s32)ft_hook_fm4(FTG_FM4_FDD4, FTG_ARG(a), 0, 0) : __real_st14__func_80110510(a); }
+s32 st14__Stg_throwable_hit_bounce(StgRec *a) { return ft_hook_fm4 ? (s32)ft_hook_fm4(FTG_FM4_FDD4, FTG_ARG(a), 0, 0) : __real_st14__Stg_throwable_hit_bounce(a); }
 void st14__func_801108A0(StgRec *a, StgFx *b) { if (ft_hook_fm4) ft_hook_fm4(FTG_FM4_0164, FTG_ARG(a), FTG_ARG(b), 0); else __real_st14__func_801108A0(a, b); }
 
 /* st14_func_8010F110.c: the guard and its three early-exit handlers. */
@@ -2907,7 +2907,7 @@ void __real_Hud_row_take(u8 *, s32, s32, s32, s32);
 void __wrap_Hud_row_take(u8 *r, s32 a, s32 b, s32 c, s32 d) { if (ft_hook_Hud_row_take) ft_hook_Hud_row_take(r, a, b, c, d); else __real_Hud_row_take(r, a, b, c, d); }
 /* st09_func_801131FC.c: same-unit motion/effect callees. */
 FTG_D(FTG_ST09_3878, st09__Stg_integrate_clamped_velocity, (StgRec *r), (r), r, 0, 0)
-FTG_DR(FTG_ST09_35DC, st09__func_801135DC, (StgRec *r), (r), r, 0, 0)
+FTG_DR(FTG_ST09_35DC, st09__Stg_throwable_hit_bounce, (StgRec *r), (r), r, 0, 0)
 FTG_D(FTG_ST09_396C, st09__func_8011396C, (StgRec *r, StgFx *f), (r, f), r, f, 0)
 
 FTG_D(FTG_ST05_20120, st05__func_80120120, (StgRec *a, StgTabRec *b), (a, b), a, b, 0)

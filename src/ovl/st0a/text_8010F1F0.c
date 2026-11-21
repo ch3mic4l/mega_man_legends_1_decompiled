@@ -1432,10 +1432,10 @@ extern u16 D_80116518[];
 extern u16 D_8011651A[];
 extern u16 D_80116500[];
 extern u16 D_80116502[];
-s32 func_8011239C(StgRec *arg0);
+s32 Stg_throwable_hit_bounce(StgRec *arg0);
 /* State 0 of the record's handler row: clears the state bytes and the animation frame, sets the velocity words +0x44/+0x48 from the yaw +0x64
  * (-sin and -cos times the speed +0x9C, shifted down by 4; +0x46 = -(+0xA0 << 8)), the fixed-point position +0x34/+0x3C behind the record, the
- * shape bytes +0x96/+0x97 from the frame table (D_80116518 with flag 0x80 of byte +3, else D_80116500), and starts the motion: func_8011239C may
+ * shape bytes +0x96/+0x97 from the frame table (D_80116518 with flag 0x80 of byte +3, else D_80116500), and starts the motion: Stg_throwable_hit_bounce may
  * jump to state 3; +0x90..+0x94 get the position, +0x92 less 0x10. Then the state is stepped.
  * The same function as st00's func_8010F47C (identical asm: tools/families.py).
  * Launch state of a throwable object (the handler row's state 0); its hits go to Stg_throwable_hit_bounce. */
@@ -1475,7 +1475,7 @@ void Stg_throwable_launch(StgRec *r) {
     *(u16 *)((u8 *)r + 0x98) = 0x20; /* PS1-layout */
     r->f74 = 1;
     r->f00 |= 2;
-    if ((s16)func_8011239C(r)) { /* kept as written: cast `(s16)` removed changes 2 lines (504 -> 500 B) */
+    if ((s16)Stg_throwable_hit_bounce(r)) { /* kept as written: cast `(s16)` removed changes 2 lines (504 -> 500 B) */
         r->f08 = 3;
         r->f0D = 0;
     }
@@ -1550,7 +1550,7 @@ hit:
     Stg_integrate_clamped_velocity(r);
     func_80030150(((StgMoveArr *)r)->fix2.values, ((StgMoveArr *)r)->pos2.values); /* PS1-layout */
     func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values); /* PS1-layout */
-    if ((s16)func_8011239C(r)) { /* kept as written: cast `(s16)` removed changes 6 lines (628 -> 624 B) */
+    if ((s16)Stg_throwable_hit_bounce(r)) { /* kept as written: cast `(s16)` removed changes 6 lines (628 -> 624 B) */
         r->f08 = 3;
         r->f0D = 0;
     }
@@ -1666,7 +1666,7 @@ void func_80111FBC(StgRec *r) {
     Stg_integrate_clamped_velocity(r);
     func_80030150(((StgMoveArr *)r)->fix2.values, ((StgMoveArr *)r)->pos2.values); /* PS1-layout */
     func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values); /* PS1-layout */
-    func_8011239C(r);
+    Stg_throwable_hit_bounce(r);
     ((StgEffectMotionRec *)r)->effect_x = r->pos.x;
     ((StgEffectMotionRec *)r)->effect_y = r->pos.y - 0x10;
     ((StgEffectMotionRec *)r)->effect_z = r->pos.z;
@@ -1732,8 +1732,9 @@ PS1_LAYOUT(StgBlk52, 0x34);
 s32 func_8004B414(u8 *);
 extern s8 Game_stage[];
 void Stg_fill_position_effect_19(StgRec *, StgFx *);
-/* Collision response; returns 1 when it comes to rest, else 0. hit = func_8004B414 (record); when it is not 0: with mask 0x1000 in hit, when |f46| <= 0xA00 ret = 1 and f44, f46, f48, f4C, f4E and f50 = 0, else f46 = |f46 * 0xA0| >> 8 and f44 and f48 are halved; then, when Game_stage[0] is 0xB and pos.y is -1: func_80031930 (record), func_8001A050 (0x102, pos), func_80031618 gives an effect (when it gets one, it gets the block at +0x88 copied to +0x14), then in any case Stg_fill_position_effect_19 (record, effect); else func_8001A050 (0xB3, pos) and, when func_80031618 gives an effect, one with kind = 1, f2 = 0x83, f3 = 0 and that block. Without mask 0x1000 the effect is made the same way, with the sound only unless Game_stage[0] is 0xB and pos.y is -1. Still when hit is not 0, at the end func_8004AC8C (record + 0x44, hit). */
-s32 func_8011239C(StgRec *rec) {
+/* Collision response; returns 1 when it comes to rest, else 0. hit = func_8004B414 (record); when it is not 0: with mask 0x1000 in hit, when |f46| <= 0xA00 ret = 1 and f44, f46, f48, f4C, f4E and f50 = 0, else f46 = |f46 * 0xA0| >> 8 and f44 and f48 are halved; then, when Game_stage[0] is 0xB and pos.y is -1: func_80031930 (record), func_8001A050 (0x102, pos), func_80031618 gives an effect (when it gets one, it gets the block at +0x88 copied to +0x14), then in any case Stg_fill_position_effect_19 (record, effect); else func_8001A050 (0xB3, pos) and, when func_80031618 gives an effect, one with kind = 1, f2 = 0x83, f3 = 0 and that block. Without mask 0x1000 the effect is made the same way, with the sound only unless Game_stage[0] is 0xB and pos.y is -1. Still when hit is not 0, at the end func_8004AC8C (record + 0x44, hit).
+ * The bounce hit test of a throwable object (called from Stg_throwable_launch and the flight states). */
+s32 Stg_throwable_hit_bounce(StgRec *rec) {
     s32 ret = 0;
     s32 hit = func_8004B414((u8 *)rec);
     StgFx *fx;

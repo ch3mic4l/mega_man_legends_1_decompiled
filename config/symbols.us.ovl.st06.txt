@@ -126,3 +126,4 @@ Stg_homing_shot_step = 0x8011B998; // type:func
 Stg_talk_npc_step = 0x8010CAD8; // type:func
 Stg_talk_npc_wait_select = 0x8010CDD8; // type:func
 Stg_throwable_launch = 0x8011D2B4; // type:func
+Stg_throwable_hit_bounce = 0x8011DC0C; // type:func

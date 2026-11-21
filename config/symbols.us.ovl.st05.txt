@@ -166,3 +166,4 @@ Stg_sprite_drop_end = 0x8012098C; // type:func
 Stg_talk_npc_step = 0x80111178; // type:func
 Stg_talk_npc_wait_select = 0x80111478; // type:func
 Stg_throwable_launch = 0x80121B70; // type:func
+Stg_throwable_hit_bounce = 0x801224C8; // type:func
