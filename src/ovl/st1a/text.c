@@ -651,10 +651,9 @@ void func_8010181C(StgRec *unused) {}
  * The owning object is unidentified. */
 void func_80101824(StgRec *unused) {}
 
-/* When f10 == 0, sets fields on the object at f24 (pos.x = 0, pos.y = -1, pos.z = -0x200, f1C
- * = 0, f20 = 0xFFFF0000, f24 = 0xFE000000, f54 = 0, f56 = 0x800, f58 = 0) and then sets rec's
- * f06 = 0. */
-void func_8010182C(StgRec *rec) {
+/* On cue entry, places the linked actor at z = -0x200, sets its yaw to 0x800
+ * and clears the scene step. */
+void MainGate_cue_15_place_linked_actor(StgRec *rec) {
     StgRec *linked_record;
 
     if (rec->f10 == 0) {
@@ -763,8 +762,8 @@ void func_80101954(StgRec *rec) {
     }
 }
 
-/* When f10 >= 5, calls St1a_draw_screen_flash(rec, 0). */
-void func_80101A8C(StgRec *rec) {
+/* Draws flash mode zero beginning at age five. */
+void MainGate_cue_1C_draw_delayed_flash(StgRec *rec) {
     if (rec->f10 >= 5) {
         St1a_draw_screen_flash((s32)PS1_A(rec), 0);
     }
@@ -1087,9 +1086,8 @@ void func_80102198(StgRec *unused) {}
  * The owning object is unidentified. */
 void func_801021A0(StgRec *unused) {}
 
-/* When f10 == 0, sets fields on the object at f24 (pos = (0, -1, 0x200), f1C = 0, f20 =
- * 0xFFFF0000, f24 = 0x02000000, f54 = 0, f56 = 0x800, f58 = 0). */
-void func_801021A8(StgRec *rec) {
+/* On cue entry, places the linked actor at z = 0x200 and sets its yaw to 0x800. */
+void MainGate_cue_group1_09_place_linked_actor(StgRec *rec) {
     StgRec *linked_record;
 
     if (rec->f10 == 0) {
@@ -1140,8 +1138,8 @@ void func_801021FC(StgRec *rec) {
  * The owning object is unidentified. */
 void func_80102288(StgRec *unused) {}
 
-/* When f10 == 0xDC, calls func_80017C30(0xA) and ORs state with 0x80. */
-void func_80102290(StgRec *rec) {
+/* Requests fade 0x0A and sets mask 0x80 in the scene state at age 0xDC. */
+void MainGate_cue_group1_0C_start_fade(StgRec *rec) {
     if (rec->f10 == 0xDC) {
         func_80017C30(0xA);
         rec->state = rec->state | 0x80;
@@ -1640,9 +1638,8 @@ void MainGate_arena_cue_0C_spawn_seven_actors(StgRec *scene) {
     }
 }
 
-/* When f10 == 0, calls func_80031A4C(the object at f40); otherwise, when f10 == 0x78, calls
- * func_80017C30(8). */
-void func_8010317C(StgRec *rec) {
+/* Marks the actor at f40 for deferred release on entry. Requests fade 8 at age 0x78. */
+void MainGate_arena_cue_0D_release_actor_and_fade(StgRec *rec) {
     if (rec->f10 == 0) {
         func_80031A4C(PS1_P(u8, rec->f40));
     } else if (rec->f10 == 0x78) {

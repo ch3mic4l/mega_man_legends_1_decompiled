@@ -592,6 +592,11 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1a 0x8010182C` | `MainGate_cue_15_place_linked_actor` | func | Behaviour (m7-stgsingle3 r1). `D_8012F580` group 0 cue 0x15 sets the linked actor’s position and yaw and clears the scene step. |
+| `st1a 0x801021A8` | `MainGate_cue_group1_09_place_linked_actor` | func | Behaviour (m7-stgsingle3 r1). `D_8012F580` group 1 cue 9 sets the linked actor’s position and yaw. |
+| `st1a 0x8010317C` | `MainGate_arena_cue_0D_release_actor_and_fade` | func | Behaviour (m7-stgsingle3 r1). `D_8012FE48` cue 0x0D calls the deferred release and fade helpers at ages zero and 0x78. |
+| `st1a 0x80102290` | `MainGate_cue_group1_0C_start_fade` | func | Behaviour (m7-stgsingle3 r1). `D_8012F580` group 1 cue 0x0C requests a fade and sets the scene state bit at age 0xDC. |
+| `st1a 0x80101A8C` | `MainGate_cue_1C_draw_delayed_flash` | func | Behaviour (m7-stgsingle3 r1). `D_8012F580` group 0 cue 0x1C starts drawing flash mode zero at age five. |
 | `st1a 0x80101B78` | `MainGate_cue_20_spawn_flash_effect` | func | Behaviour (m7-stgsingle3 r1). `D_8012F580` group 0 cue 0x20 allocates a kind-0x1C effect at age zero and draws flash mode zero. |
 | `st1a 0x80101D40` | `MainGate_cue_group1_00_spawn_actors` | func | Behaviour (m7-stgsingle3 r1). `D_8012F580` group 1 cue 0 calls the actor spawner on seven rows at `D_8012EAC0` on age one. |
 | `st1a 0x80102590` | `MainGate_set_stage1A_entry_request` | func | Behaviour (m7-stgsingle3 r1). The arena handlers pass an entry byte. The helper writes stage 0x1A and clears the state halfwords in the request headed by `D_800C3560`. |
