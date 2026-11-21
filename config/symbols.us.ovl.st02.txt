@@ -44,3 +44,4 @@ Stg_scene_step_actor_departure = 0x8010262C; // type:func
 Stg_anim_run = 0x80105D20; // type:func
 Stg_anim_update = 0x80105DF8; // type:func
 Stg_anim_advance = 0x80106054; // type:func
+St02_step_tumbling_arc_fx = 0x80105AB8; // type:func

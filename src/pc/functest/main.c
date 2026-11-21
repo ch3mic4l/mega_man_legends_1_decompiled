@@ -378,7 +378,7 @@ static const struct {
     {"st00_Stg_scaling_object_init", functest_st00_Stg_scaling_object_init},
     {"st02_Stg_scene_phase_step", functest_st02_Stg_scene_phase_step},
     {"st02_Stg_scene_pair_spawn", functest_st02_Stg_scene_pair_spawn},
-    {"st02_func_80105AB8", functest_st02_func_80105AB8},
+    {"st02_St02_step_tumbling_arc_fx", functest_st02_St02_step_tumbling_arc_fx},
     {"st02_func_80100F88", functest_st02_func_80100F88},
     {"st02_Stg_step_sequences_ab", functest_st02_Stg_step_sequences_ab},
     {"st02_Stg_step_sequences_cd", functest_st02_Stg_step_sequences_cd},

@@ -466,7 +466,7 @@ void functest_st00_Stg_step_sprite_sequences(void);
 void functest_st00_Stg_scaling_object_init(void);
 void functest_st02_Stg_scene_phase_step(void);
 void functest_st02_Stg_scene_pair_spawn(void);
-void functest_st02_func_80105AB8(void);
+void functest_st02_St02_step_tumbling_arc_fx(void);
 void functest_st02_func_80100F88(void);
 void functest_st02_Stg_step_sequences_ab(void);
 void functest_st02_Stg_step_sequences_cd(void);

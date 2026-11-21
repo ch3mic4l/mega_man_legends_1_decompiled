@@ -2339,7 +2339,7 @@ _Static_assert(FT_SAME_TYPE(__real_st13__Stg_integrate_clamped_velocity, st13__S
 _Static_assert(FT_SAME_TYPE(__real_st13__func_80102D70, st13__func_80102D70), "st13 hit signature");
 _Static_assert(FT_SAME_TYPE(__real_st13__func_801029E0, st13__func_801029E0), "st13 check signature");
 
-/* st02_func_80105AB8 and st05_Stg_award_a_turn install this hook only while active;
+/* st02_St02_step_tumbling_arc_fx and st05_Stg_award_a_turn install this hook only while active;
  * all other calls retain the real library behavior. */
 FtRotY *ft_hook_RotMatrixZ;
 MATRIX *__real_RotMatrixZ(s32 r, MATRIX *m);

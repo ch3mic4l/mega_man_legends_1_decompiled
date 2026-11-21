@@ -12,7 +12,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st02__func_80105AB8(ObjHdr *);
+void st02__St02_step_tumbling_arc_fx(ObjHdr *);
 void __real_func_8002CA10(void *, s32, s32, s32);
 #define REC 0x1E0000u
 #define SIZE 0x48u
@@ -95,7 +95,7 @@ static void model(unsigned flaw) {
     record(&expected,image,5,REC+0x38,0x1F4,0x200,0,NULL,NULL,image+REC+0x38);
     image[REC+0x3E]^=0x5A;
 }
-void functest_st02_func_80105AB8(void) {
+void functest_st02_St02_step_tumbling_arc_fx(void) {
     static const u8 states[]={0,1,0x80,0xFF};
     static const u16 halves[]={0,1,0x7FFF,0x8000,0xFFFF};
     static const u32 angles[]={0xFFF00000u,0xFFFFAC60u,0xFFFFFFFFu,0,0x7FFFAC5Fu};
@@ -109,7 +109,7 @@ void functest_st02_func_80105AB8(void) {
         wr16(ps1ram+REC+0x38,halves[h]); wr16(ps1ram+REC+0x3A,halves[(h+1)%5]); wr16(ps1ram+REC+0x3C,halves[(h+2)%5]);
         wr32(ps1ram+REC+0x44,angles[a]); memcpy(initial,ps1ram,sizeof initial); memcpy(image,initial,sizeof image);
         memset(&actual,0,sizeof actual); memset(&expected,0,sizeof expected); model(0);
-        st02__func_80105AB8((ObjHdr *)(ps1ram+REC));
+        st02__St02_step_tumbling_arc_fx((ObjHdr *)(ps1ram+REC));
         FT_CHECK(actual.n==(states[s]?4u:5u)); FT_CHECK(memcmp(&actual,&expected,sizeof actual)==0);
         FT_CHECK(memcmp(ps1ram,image,sizeof image)==0); FT_CHECK(memcmp(g_scratch,scratch,sizeof scratch)==0);
         memcpy(image,initial,sizeof image); memset(&expected,0,sizeof expected); model(1);
