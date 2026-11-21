@@ -65,7 +65,7 @@ void func_80102EC4(StgRec *arg0);
 void func_801032A4(StgFx *arg0);
 void func_801032E0(StgFx *arg0);
 extern u32 D_80115544[];
-void func_8010343C(StgFx *h);
+void Stg_player_contact_state_run(StgFx *h);
 void func_801035DC(StgRec *arg0);
 void func_801035E4(StgFx *h);
 void func_80103604(StgFx *arg0);
@@ -1862,8 +1862,9 @@ void func_8010B650(StgRec *rec) {
 
 extern u32 D_80115BD4[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80115BD4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010B6D8(ObjHdr *hdr) {
+/* The per-frame step of the record whose state table starts Stg_actor_init: runs the handler by f08.
+ * Runs the state handler of a stage record: calls the function that the table D_80115BD4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void Stg_actor_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80115BD4[obj->f08])(obj);
 }

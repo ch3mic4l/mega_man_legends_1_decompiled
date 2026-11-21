@@ -121,8 +121,8 @@ s32 func_8002FE74(u32 arg0);
 extern s32 D_8010AFBC;
 extern u32 D_80111D98[];
 extern u32 D_8010C73C[];
-void func_8010215C(ObjHdr *h);
-void func_80102514(StgRec *arg0);
+void Stg_near_actor_run(ObjHdr *h);
+void Stg_near_actor_release(StgRec *arg0);
 extern u32 D_8010C76C[];
 void Stg_idle_run(StgRec *arg0);
 extern u8 D_8010C77C[][16];
@@ -131,7 +131,7 @@ void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
 void Stg_idle_action_end(StgRec *arg0);
-void func_801026BC(StgRec *arg0);
+void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 D_8010C7BC[];
 void Stg_near_mode1_run(StgRec *arg0);
 void func_80102714(StgRec *arg0);
@@ -142,7 +142,7 @@ extern u8 D_8010C848[];
 void func_8010276C(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_801028D0(StgRec *arg0);
-void func_801029B4(StgRec *arg0);
+void Stg_near_mode1_wait(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_801029DC(StgRec *arg0);
 void func_80102A58(StgRec *arg0);
@@ -157,51 +157,51 @@ void func_80102E00(StgRec *arg0);
 extern u8 D_8010C884[][16];
 extern u8 D_8010C874[];
 void func_80102E34(StgRec *arg0);
-void func_801032A4(StgRec *arg0);
+void Stg_near_mode2_wait(StgRec *arg0);
 void func_801032CC(StgRec *arg0);
 void func_80103374(StgRec *arg0);
 extern u32 D_8010C8B4[];
 void Stg_wander_run(StgRec *arg0);
 void Stg_wander_init(StgRec *arg0);
-void func_80103860(StgRec *arg0);
+void Stg_wander_wait(StgRec *arg0);
 void Stg_wander_circle(StgRec *arg0);
 void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 D_8010C920[];
 void Stg_near_mode4_run(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
-void func_80103A20(StgRec *arg0);
+void Stg_near_mode4_face_begin(StgRec *arg0);
 extern u32 D_80098A58;
 extern s8 D_800987B0[];
-void func_80103B0C(StgRec *arg0);
-void func_80103BE0(StgRec *arg0);
-u8 func_80103C84(StgRec *);
-void func_80103D08(StgRec *arg0);
+void Stg_near_mode4_face_track(StgRec *arg0);
+void Stg_near_mode4_face_anim_wait(StgRec *arg0);
+u8 Stg_near_face_skip_turn_back(StgRec *);
+void Stg_near_mode4_face_end(StgRec *arg0);
 extern u32 D_8010C930[];
 void Stg_near_mode5_run(StgRec *arg0);
-void func_80103E08(StgRec *arg0);
-void func_80103EF4(StgRec *arg0);
-void func_80103FC8(StgRec *arg0);
+void Stg_near_mode5_face_begin(StgRec *arg0);
+void Stg_near_mode5_face_track(StgRec *arg0);
+void Stg_near_mode5_face_end(StgRec *arg0);
 extern u32 D_8010C93C[];
 void Stg_near_mode6_run(StgRec *arg0);
-void func_801040C8(StgRec *arg0);
-void func_8010421C(StgRec *arg0);
-void func_8010426C(StgRec *arg0);
+void Stg_near_mode6_begin(StgRec *arg0);
+void Stg_near_mode6_behind_wait(StgRec *arg0);
+void Stg_near_mode6_behind_end(StgRec *arg0);
 extern u32 D_8010C954[];
 void Stg_near_mode7_run(StgRec *arg0);
 u32 func_8003A13C(void);
-void func_8010446C(StgRec *arg0);
+void Stg_near_mode7_request_post(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
-void func_801044F4(StgRec *arg0);
-void func_801045AC(StgRec *arg0);
+void Stg_near_mode7_face_track(StgRec *arg0);
+void Stg_near_mode7_play_wait(StgRec *arg0);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
-void func_80104604(StgRec *arg0);
+void Stg_near_mode7_face_end(StgRec *arg0);
 extern u32 D_8010C968[];
 void Stg_near_mode8_run(StgRec *arg0);
-void func_80104714(StgRec *arg0);
-void func_801047FC(StgRec *arg0);
-void func_8010487C(StgRec *arg0);
+void Stg_near_mode8_face_begin(StgRec *arg0);
+void Stg_near_mode8_face_track(StgRec *arg0);
+void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_80104A24(s32 arg0);
@@ -1827,8 +1827,9 @@ void func_80108FD8(StgRec *obj) {}
 
 extern u32 D_80111C84[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80111C84 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80108FE0(ObjHdr *hdr) {
+/* The per-frame step of the record whose state table starts Stg_award_a_init: runs the handler by f08.
+ * Runs the state handler of a stage record: calls the function that the table D_80111C84 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void Stg_award_a_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80111C84[obj->f08])(obj);
 }
@@ -1931,8 +1932,9 @@ void Stg_award_a_end(StgRec *obj) {
 
 extern u32 D_80111C9C[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80111C9C holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_80109218(StgRec *obj) {
+/* Kind 0 of award object A (slot 0 of the kind table Stg_award_a_update runs by +3): runs the state by f09 (Stg_award_a_wait, _give, _turn).
+ * Runs the state handler of a stage record: calls the function that the table D_80111C9C holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+void Stg_award_a_state_run(StgRec *obj) {
     PS1_FN(StgFn, D_80111C9C[obj->f09])(obj);
 }
 

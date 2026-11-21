@@ -8030,6 +8030,27 @@ FUNCTIONAL functions named (rows in docs/naming.md marked `m7-fnname2 r1`; the e
 - Kept on address names (what they do is in their comments; which scene or actor is not known): st06 `func_80105D20`, st17 `func_8010702C`,
   the st09 / st1d actor set-up pair `func_80107334` / `func_80107AF0`, st09 `func_80105870` (proposal `Stg09_actor_init_a` kept as it is),
   main `func_8002C794` (queues a record for `func_8002CB18`, like `func_8002CA10`).
+
+## m7-stgname3 r1
+Scope (moved here from `docs/naming.md` by m7-stgname3fix r1, whose rows stay in the names table): the near-actor module's remaining
+state handlers (modes 4..8, the waits) and the stage copies of families whose shell or main copies already have names (2026-11-21).
+Same-unit copies get one name each, by the state table that holds them.
+- The near-actor module's mode 4 and mode 5 (`Stg_near_mode4_run`, `Stg_near_mode5_run`): their state tables hold the three
+  "turn to face the player" families that m7-names4 kept as `func_` (two identical copies per overlay); each copy takes the name of the
+  table that holds it (`Stg_near_mode4_face_*`, `Stg_near_mode5_face_*`), found per overlay from the table each dispatcher reads.
+  Existing comments kept, one purpose line added, the "which object it drives is not read" wording replaced.
+- Modes 6, 7 and 8 and the shared waits: each state of `Stg_near_mode6_run` / `_mode7_run` / `_mode8_run` named by its slot in the
+  table (`Stg_near_mode6_begin`, `_behind_wait`, `_behind_end`; `Stg_near_mode7_request_post`, `_face_track`, `_play_wait`,
+  `_face_end`; `Stg_near_mode8_face_*`), and the 40-byte countdowns by the table slot each copy fills (`Stg_near_mode1_wait`,
+  `Stg_near_mode2_wait`, `Stg_wander_wait`, `Stg_idle_anim_wait`). Mode 7's state 0 (`func_8010757C` in st0d and its copies) stays
+  `func_`: its functest file clashes with farmhits (reverted, see the r1 report).
+- Mixed-scope families: the stage copies take the name their shell copy already carries (`Stg_dispatch_and_queue_contact`,
+  `Stg_fill_position_effect_19`, `Stg_update_aimed_shot`, `Stg_shot_fx_spawn`, ...); the main copies are left to their owner.
+- Dispatchers (the 60-byte "run the handler at f08" family): only the copies whose table head is named get a name, `<table>_run`
+  (`Stg_anim_run`, `Stg_near_actor_run`, `Stg_award_a_run`, ...); the others stay `func_` until their table is read.
+- The animation-record module: `Stg_anim_run` (dispatcher), `Stg_anim_update` (slot 1) and `Stg_anim_advance` (its list step), the
+  names m7-solsw88/solsw91 proposed for st02 and st1e. st1a's dispatcher and st1a's `Stg_effect_rows_init` / `_step` stay `func_`:
+  lane4 rewrites that file's section (branchclash; the effect-rows commit reverted).
 ## m7-stgsingle2 r1
 
 Named 177 single-copy stage functions covering 42,188 PS1 bytes: st1e 34 (4,876 B),
@@ -8241,3 +8262,22 @@ The placeholders m7-fnname1fix left (its review's findings 1-5), renamed (identi
 | `func_80062B04` | `Dbg_menu_step_select` | Processes the five debug selections and runs the linked child handlers. `D_8008DBD4[1]` has a `MenuBlock *` implementation while the enclosing dispatcher calls it through `ChannelBlock *`. Resolve the linked table type before naming this entry. |
 | `func_80050A24`, `func_80050A90` | `Map_wall_probe_direction_x`, `Map_wall_probe_direction_z` | Check the scratchpad contact distance and the direction bit for the X and Z push. Their calls and fixture comments overlap swfix changes to the contact move in `game_800485E4.c` and `src/pc/functest/func_8004F44C.c`. |
 | `func_800301A8` | `Math_rotate_point_about_pivot` | Applies the rotation to the 32-bit point minus its pivot and adds the pivot back. `Actor_probe_reach_box` uses an object origin as the pivot. The same symbol reaches the shared contact callers and their PC wrappers while the position-range review remains open. |
+## m7-stgname3fix r1
+Fix round of m7-stgname3 r1 (review finding 1, 2026-11-21): the families its brief named, by the table slot or state table each copy fills.
+- st10's two `Stg_flag_1FF_set` copies (m7-stgname1 r1 kept them as `func_`: one name cannot cover two functions of one unit) take
+  the area-table slots each fills: `Stg_flag_1FF_set_areas_2_3` (`func_80100B94`), `Stg_flag_1FF_set_areas_4_5` (`func_80100BB4`).
+- The 60-byte "run the handler at f09" family (`tools/families.py`: 49 copies, every one in a stage overlay; st05 `func_80128D08` the
+  example): copies whose table (or holding table) has named entries take a name from it. Award object A's state step, 6 copies:
+  `Stg_award_a_state_run`.
+- The same family's ground-object copies (slot 5 of the table `Stg_ground_obj_init` heads; sub-state 3 is `Stg_push_step`), 3 copies:
+  `Stg_ground_obj_mode5_run` (the slot number spelled, its meaning open).
+- The copies over the `Stg_player_contact` table (state 0 the contact test, which moves on to state 1), 3 copies:
+  `Stg_player_contact_state_run`.
+- st08's four copies, by their holding tables: `D_80113ACC` slots 0..2 by the state tables they read (`Stg_paired_mover_run`,
+  `Stg_react_or_slide_run`, `Stg_inward_slide_run`), and `D_80113B3C` slot 1 (`Stg_animated_object_mode1_run`).
+- st0b's copy over the lake sequence's step table (`Stg_lake_step_*`): `Stg_lake_step_run`.
+- st1a's copy over the scripted text actor's cue table: `MainGate_step_actor_cue_run` (the unit's `MainGate_` prefix).
+- st1c's copy over the receptionist's step table: `Museum_step_receptionist_run`.
+- Kept `func_` (blocker in the naming table): the family's other 30 copies, whose f09 tables and holding tables have no named entry.
+  No main, shell or SUPPORT copy exists (`tools/families.py`), so no proposal for those owners; the "main/shl/sup members" that
+  m7-stgname1 r1 noted belong to the f08 family, whose main proposals are in m7-stgname3 r1's report.

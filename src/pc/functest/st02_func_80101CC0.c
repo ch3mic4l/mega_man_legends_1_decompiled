@@ -18,7 +18,7 @@
 void st02__func_80101CC0(StgHdlRec *);
 void __real_st02__Stg_scene_init_script(StgHdlRec *);
 void __real_st02__func_80101C80(StgHdlRec *);
-void __real_st02__func_8010032C(u8,u8,u8,u16);
+void __real_st02__Stg_draw_color_overlay(u8,u8,u8,u16);
 #define REC 0x1D0000u
 #define MARK 0x1E0000u
 #define PLAYER 0xB51B0u
@@ -72,8 +72,8 @@ void st02__func_80101C80(StgHdlRec *r) {
     if(!active) { __real_st02__func_80101C80(r);return; }
     call(&actual,ps1ram,DISPATCH,(u32)((u8 *)r-ps1ram),0,0,0);
 }
-void st02__func_8010032C(u8 r,u8 g,u8 b,u16 t) {
-    if(!active) { __real_st02__func_8010032C(r,g,b,t);return; }
+void st02__Stg_draw_color_overlay(u8 r,u8 g,u8 b,u16 t) {
+    if(!active) { __real_st02__Stg_draw_color_overlay(r,g,b,t);return; }
     call(&actual,ps1ram,DRAW,r,g,b,t);
 }
 #define MC(k,a,b,c,d) call(&expected,image,k,a,b,c,d)

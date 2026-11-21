@@ -1903,7 +1903,7 @@ void func_8012B4FC(ObjHdr *hdr) {
 
 /* The words at +0x1C and +0x20 = D_801395AC[f03]; f0C = the byte at offset 2 of that entry; f0D =
  * 0; the word at +0x18 = the address D_800AD168 + (byte 0 + (byte 1 << 8)) * 2, with the bytes
- * taken from the entry at +0x1C. When func_8012B830(rec) returns nonzero: func_800319F4(rec).
+ * taken from the entry at +0x1C. When Stg_anim_advance(rec) returns nonzero: func_800319F4(rec).
  * Finally f08 = 1 (always). */
 void Stg_anim_start(StgRec *record) {
     u32 entry_address;
@@ -1922,18 +1922,19 @@ void Stg_anim_start(StgRec *record) {
     image_high = PS1_P(u8, script)[1];
     image_low = PS1_P(u8, script)[0];
     *(u32 *)&record->pos.z = PS1_A(D_800AD168) + (((u32)image_low + ((u32)image_high << 8)) * 2); /* PS1-layout */
-    if (func_8012B830((StgAnim *)record) != 0) {
+    if (Stg_anim_advance((StgAnim *)record) != 0) {
         func_800319F4((u8 *)record);
     }
     record->f08 = 1;
 }
 
-/* f0D++; when f0C < (s8)f0D: when func_8012B830(rec) returns nonzero: func_800319F4(rec). Always
+/* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
+ * f0D++; when f0C < (s8)f0D: when Stg_anim_advance(rec) returns nonzero: func_800319F4(rec). Always
  * after that: Stg_anim_palette_step(rec). */
-void func_8012B5D4(StgRec *record) {
+void Stg_anim_update(StgRec *record) {
     record->f0D++;
     if (record->f0C < (s8)record->f0D) {
-        if (func_8012B830((StgAnim *)record)) {
+        if (Stg_anim_advance((StgAnim *)record)) {
             func_800319F4((u8 *)record);
         }
     }
@@ -2000,12 +2001,13 @@ void Stg_anim_palette_step(StgRec *rec) {
     }
 }
 
-/* prev_image = cur_image; ctl is the s8 control byte of the current entry. When ctl >= 0: entry +=
+/* Moves the animation record to its next command (called by Stg_anim_update); -1 when the list has ended.
+ * prev_image = cur_image; ctl is the s8 control byte of the current entry. When ctl >= 0: entry +=
  * 4. When ctl == -1: returns -1 if entry_ticks == ticks_shown, else the entry stays. For other
  * negative ctl: entry = script + (ctl & 0x7F) * 4. Then (unless it returned): entry_ticks = the
  * entry's dur, ticks_shown = 0, cur_image = D_800AD168 + (lo + (hi << 8)) * 2 of the entry, and it
  * returns 0. */
-s32 func_8012B830(StgAnim *a) {
+s32 Stg_anim_advance(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
     c = PS1_P(StgAnimCmd, a->entry);
