@@ -1461,11 +1461,10 @@ void func_8010F8B8(StgRec *arg0);
 void func_8010F8E4(StgRec *arg0);
 void func_8010F900(StgRec *arg0);
 
-/* Turns the boss toward the player after the hit check. Distance and
- * cooldowns can switch it to another action. Animation frames cue
- * an effect and positional sound before the movement step. */
+/* Turns the boss toward the player after the hit check.
+ * Distance and cooldowns select another action. Two animation frames cue the effect and sound. */
 /* FAKEMATCH(D7, edited body): the player address is formed before the hit check for the later turn (2026-11-18 F3 ruling). */
-void func_8010F110(StgRec *rec) {
+void St14_boss_step_close_turn(StgRec *rec) {
     St14Area4E0 *sub = &((St14BossRec *)rec)->work;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u16 n; /* Widening changes the zero-extended counter load at 0x8010F180 (1 differing line). */
@@ -1511,11 +1510,10 @@ void func_8010F110(StgRec *rec) {
     }
 }
 
-/* Steps the boss's attack movement. Animation frames cue sounds,
- * an effect, and changes to speed and target words. A marked target
- * slot or the stop frame halts movement. While moving, turns toward the player. */
+/* Stages the charge on animation cues, then turns the advancing boss toward the player.
+ * Stops on frame 0x28 or a marked near-object slot. */
 /* FAKEMATCH(D7, edited body): the player address is held across earlier calls for the later turn (2026-11-18 F3 ruling). */
-void func_8010F268(StgRec *rec) {
+void St14_boss_step_charge(StgRec *rec) {
     PL_WORK *pl;
     St14Area4E0 *sub = &((St14BossRec *)rec)->work;
     s32 i;
