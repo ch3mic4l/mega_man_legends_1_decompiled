@@ -19,3 +19,4 @@ Stg_row_spawn_walk = 0x80108090; // type:func
 Stg_area_handler_run = 0x8010051C; // type:func
 Stg_flag_1FF_set = 0x80100968; // type:func
 Stg_script_cursors_advance = 0x801137D0; // type:func
+St13_step_scene_38_exit = 0x801139E8;

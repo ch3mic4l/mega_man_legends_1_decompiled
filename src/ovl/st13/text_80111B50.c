@@ -1371,7 +1371,7 @@ extern s16 D_800C3560[], D_800C3562[], D_800C3564[], D_800C356A[];
 extern s8 D_800C356C;
 extern s8 D_800C356D[], D_800C3570[], D_800C3571[];
 
-/* The record func_801139E8 steps (PS1-layout: a phase byte at 0, the step at 4, a frame countdown at 0xC, the handler-table address at 0xA4). */
+/* The record St13_step_scene_38_exit steps (PS1-layout: a phase byte at 0, the step at 4, a frame countdown at 0xC, the handler-table address at 0xA4). */
 typedef struct {
     u8 f00;         /* 0x00 */
     u8 pad01[0x3];
@@ -1383,34 +1383,25 @@ typedef struct {
 } StgGateRec;
 PS1_LAYOUT(StgGateRec, 0xA8);
 
-/* Step machine. Step 0: when func_80042238(player) is nonzero, sets pl->kind = 3, f09 = 1,
- * savedFix = (0x01040000, 0xFF9F0000, 0x00F00000), fBD |= 0x10, func_80030150(savedFix,
- * savedPos), savedRot = (0, -0x800, 0), step 1. Step 1: Cd_enqueue_4_id(0x20010020), step 2.
- * Step 2: when func_8001D878() is nonzero, wait = 5, step 3. Step 3: wait--, step 4 when it
- * reaches 0. Step 4: func_80017C30(3), func_80113958(rec), step 5 and falls through. Step 5:
- * when D_80098A72 == 0 and (the first byte at fA4 is 0xFF or func_8001DE84() is nonzero):
- * func_80017C30(0xA), func_8001DA8C(0x21), step 0xA; falls through. Steps 4, 5 and 10 (by falling through) then call
- * func_801139A8, func_8001EC0C, func_8001F070; with step 0xA and D_80098A72 == 0 it sets
- * D_800C356C = 2, D_800C356E = 0x12, clears D_800C356F, D_800C3560/62/64/6A[0] and
- * D_800C356D[0], f00 = 0, D_800C3571 and D_800C3570 bytes = 0xFF, restores pl->f170/f171 from
- * D_80118D48/D_80118D4C, Cd_enqueue_2(0, 1, 0), func_80042314(player) and step 0. */
-void func_801139E8(StgGateRec *gate) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Places the player and starts the CD sequence for scene 0x38.
+ * After the script reaches step 5, sets flag 0x21 and schedules stage 0x12, area 0. */
+void St13_step_scene_38_exit(StgGateRec *gate) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
     switch (gate->step) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
-            pl->kind = 3;
-            pl->f09 = 1;
-            pl->savedFix.x = 0x01040000;
-            pl->savedFix.y = 0xFF9F0000;
-            pl->savedFix.z = 0xF00000;
-            pl->fBD |= 0x10;
-            func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values); /* PS1-layout: the whole vectors (three words, three halfwords) */
+            player->kind = 3;
+            player->f09 = 1;
+            player->savedFix.x = 0x01040000;
+            player->savedFix.y = 0xFF9F0000;
+            player->savedFix.z = 0xF00000;
+            player->fBD |= 0x10;
+            func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values); /* PS1-layout: the whole vectors (three words, three halfwords) */
             /* the stores go x, z, y: the order y, z of the plain form changes two lines */
-            pl->savedRot.x = 0;
-            pl->savedRot.z = 0;
-            pl->savedRot.y = -0x800;
+            player->savedRot.x = 0;
+            player->savedRot.z = 0;
+            player->savedRot.y = -0x800;
             gate->step++;
         }
         break;
@@ -1458,8 +1449,8 @@ void func_801139E8(StgGateRec *gate) {
             gate->f00 = 0;
             *(u8 *)D_800C3571 = 0xFF; /* u8 store: an s8 store of 0xFF would load -1 */
             *(u8 *)D_800C3570 = 0xFF;
-            pl->f170 = D_80118D48;
-            pl->f171 = D_80118D4C;
+            player->f170 = D_80118D48;
+            player->f171 = D_80118D4C;
             Cd_enqueue_2(0, 1, 0);
             func_80042314(D_800B51B0);
             gate->step = 0;
