@@ -785,7 +785,7 @@ void func_80105F7C(StgRec *);
 /* Mode handler of an actor with a turning part (mode = f03 & 0xF): turns the heading f56 toward the player
  * (mode 2: by the signed byte f0E) and the part angle sub->f44 after it, with sounds 0xDB / 0xDC while each
  * turns; modes 1 and 2 also move at speed 0xA0 (mode 1 follows the ground; hit mask 0xF00 sets f09 = 4), then
- * call the per-frame step func_80105F7C. Runs once func_801057C8's byte 0x332 mask 0x10 is set; the actor is unknown.
+ * call the per-frame step func_80105F7C. Runs once Stg_turning_actor_approach's byte 0x332 mask 0x10 is set; the actor is unknown.
  * Slot 1 of the turning actor's two-entry handler table D_8010A428. */
 void Stg_turning_actor_step(StgRec *actor) {
     StgSub2E8 *sub = (StgSub2E8 *)((u8 *)actor + 0x2E8); /* PS1-layout */
@@ -929,8 +929,9 @@ void Stg_turning_actor_step(StgRec *actor) {
 
 void Stg_turning_actor_step(StgRec *);
 void Stg_turning_actor_wait(StgRec *arg0);
-/* The same function as st0c's func_80106E8C (identical asm: tools/families.py). */
-void func_801057C8(StgRec *obj) {
+/* The same function as st0c's Stg_turning_actor_approach (identical asm: tools/families.py).
+ * Slot 2 of the turning actor's f09 table D_8010A428: turns toward the player and walks at 0xA0 while f32E counts down. */
+void Stg_turning_actor_approach(StgRec *obj) {
     SVECTOR *pos;
     s32 turn;
     u16 ang; /* matching: ang stays u16 (widening it turns the heading load at 0x56 from lhu into lh) */
