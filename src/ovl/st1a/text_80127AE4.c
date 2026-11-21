@@ -1704,67 +1704,64 @@ static inline s32 Stg_rgb_code_sum(s32 r, s32 g, s32 b, s32 code) {
     return r + ((u32)g << 8) + ((u32)b << 16) + ((u32)code << 24);
 }
 
-/* Switch on f08. 0: sets bit 1 of kind, adds 1 to f08 and continues into 1. 1: subtracts 2 from f1C when f18 of the record whose address is
- * in f2C is nonzero; decrements f0D, and when its low byte is 0 sets f0D = 0 and adds 1 to f08; sets the word f18 to the weighted sum of the signed
- * byte f0D on all three channels with code 0x2E (Stg_rgb_code_sum), adds f0F to f24 and f28 to f1E. 2: calls func_80031988(fx). */
-void func_8012ABE0(StgFx *fx) {
+/* Advances the particle and reduces its shade until the release state.
+ * The emitter flag selects an extra leftward step while the particle is live. */
+void MainGate_step_fading_particle(StgFx *particle) {
     s32 shade;
 
-    switch (fx->f08) {
+    switch (particle->f08) {
     case 0:
-        fx->kind |= 2;
-        fx->f08++;
+        particle->kind |= 2;
+        particle->f08++;
         /* fallthrough */
     case 1:
-        if (PS1_P(StgFx, fx->f2C)->f18 != 0) {
-            fx->f1C -= 2;
+        if (PS1_P(StgFx, particle->f2C)->f18 != 0) {
+            particle->f1C -= 2;
         }
-        fx->f0D--;
-        if (*(s8 *)&fx->f0D == 0 || fx->f08 == 2) {
-            fx->f0D = 0;
-            fx->f08++;
+        particle->f0D--;
+        if (*(s8 *)&particle->f0D == 0 || particle->f08 == 2) {
+            particle->f0D = 0;
+            particle->f08++;
         }
-        shade = *(s8 *)&fx->f0D;
-        fx->f18 = Stg_rgb_code_sum(shade, shade, shade, 0x2E);
-        fx->f24 += fx->f0F;
-        fx->f1E += fx->f28;
+        shade = *(s8 *)&particle->f0D;
+        particle->f18 = Stg_rgb_code_sum(shade, shade, shade, 0x2E);
+        particle->f24 += particle->f0F;
+        particle->f1E += particle->f28;
         return;
     case 2:
-        func_80031988((u8 *)fx);
+        func_80031988((u8 *)particle);
         return;
     }
 }
 
-/* The per-frame step of a particle emitter (st1a): its tick counter (+0x0B) counts to 8, then it makes one particle (class 1, kind 0x21) at the
- * emitter's position with a random 0..15 offset on x and z, a heading mirrored about 0x40 (0x40 - emitter heading + random 0..14), a random
- * size (0x20..0x80, steps of 0x20) and its own owner pointer (+0x2C), runs the particle step `func_8012ABE0` once for each of the emitter's
- * pending steps (+0x26), clears them and restarts the counter at a random 0..3. */
-void func_8012AD08(StgFx *emitter) {
-    StgFx *fx; /* the new particle */
-    s32 i;
+/* When its counter reaches eight, tries to spawn a fading particle near the emitter.
+ * Runs the child for the pending warmup ticks and restarts the emission counter. */
+void MainGate_step_particle_emitter(StgFx *emitter) {
+    StgFx *particle; /* the new particle */
+    s32 step;
 
     emitter->f0B++; /* the emitter's tick counter */
     if (emitter->f0B == 8) {
-        fx = (StgFx *)func_80031618();
-        if (fx != NULL) {
-            fx->kind = 1;
-            fx->f2 = 0x21;
-            fx->f3 = 1;
-            fx->f06 = emitter->f06;
-            fx->f0C = 0;
-            fx->f0D = (rand() & 7) * 2 - (u8)(emitter->f0D - 0x40); /* the emitter heading turned back a quarter (u8 angle) */
-            fx->f1C = emitter->f1C + (rand() & 0xF);
-            fx->f1E = emitter->f1E;
-            fx->f20 = emitter->f20 + (rand() & 0xF);
-            fx->f14 = 0x3D48004E;
-            fx->f22 = ((rand() & 3) << 5) + 0x20;
-            fx->f23 = 0;
-            fx->f24 = (s8)emitter->f0E; /* sign-extended byte: without (s8), 2 differing lines (344 -> 336 B) */
-            fx->f0F = emitter->f0F;
-            fx->f28 = emitter->f28;
-            fx->f2C = PS1_A(emitter);
-            for (i = 0; i < (s32)emitter->f26; i++) {
-                func_8012ABE0(fx);
+        particle = (StgFx *)func_80031618();
+        if (particle != NULL) {
+            particle->kind = 1;
+            particle->f2 = 0x21;
+            particle->f3 = 1;
+            particle->f06 = emitter->f06;
+            particle->f0C = 0;
+            particle->f0D = (rand() & 7) * 2 - (u8)(emitter->f0D - 0x40); /* the emitter heading turned back a quarter (u8 angle) */
+            particle->f1C = emitter->f1C + (rand() & 0xF);
+            particle->f1E = emitter->f1E;
+            particle->f20 = emitter->f20 + (rand() & 0xF);
+            particle->f14 = 0x3D48004E;
+            particle->f22 = ((rand() & 3) << 5) + 0x20;
+            particle->f23 = 0;
+            particle->f24 = (s8)emitter->f0E; /* sign-extended byte: without (s8), 2 differing lines (344 -> 336 B) */
+            particle->f0F = emitter->f0F;
+            particle->f28 = emitter->f28;
+            particle->f2C = PS1_A(emitter);
+            for (step = 0; step < (s32)emitter->f26; step++) {
+                MainGate_step_fading_particle(particle);
             }
             emitter->f26 = 0;
             emitter->f0B = rand() & 3;
@@ -1843,26 +1840,26 @@ void func_8012AE60(StgFx *fx) {
     }
 }
 
-/* Switch on f03. Case 0: when f08 != 2: func_8012AD08(fx); otherwise func_80031988(rec). Case 1:
- * func_8012ABE0(fx). Case 2: func_8012AE60(fx). Other values do nothing. */
-void func_8012B284(ObjHdr *h) {
-    StgFx *rec = (StgFx *)h;
+/* Runs the emitter, fading particle or spinning particle handler according
+ * to the variant byte. Releases an emitter at state 2. */
+void MainGate_dispatch_particle_variant(ObjHdr *header) {
+    StgFx *particle = (StgFx *)header;
     s32 kind;
 
-    kind = rec->f3;
+    kind = particle->f3;
     switch (kind) {                              /* irregular */
     case 0:
-        if (rec->f08 != 2) {
-            func_8012AD08(rec);
+        if (particle->f08 != 2) {
+            MainGate_step_particle_emitter(particle);
             return;
         }
-        func_80031988((u8 *)rec);
+        func_80031988((u8 *)particle);
         return;
     case 1:
-        func_8012ABE0(rec);
+        MainGate_step_fading_particle(particle);
         return;
     case 2:
-        func_8012AE60(rec);
+        func_8012AE60(particle);
         return;
     }
 }
@@ -1894,7 +1891,7 @@ StgFx *MainGate_spawn_warmed_particle_emitter(u16 *position, s8 f24_start, s8 f2
         }
         emitter->f28 = vertical_step;
         for (step = 0; step < warmup_steps; step++) {
-            func_8012AD08(emitter);
+            MainGate_step_particle_emitter(emitter);
         }
     }
     return emitter;
