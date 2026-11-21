@@ -996,6 +996,20 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-mainname2 r1: naming in src/main: `game_8001FE38.c`, `game_80043F34.c`, `game.c`, `game_8002C794.c`, `game_80063BA8.c`, `game_envelope.c`, `nearobj_table.c`, `game_8003B8B0.c`, `game_80014394.c`, `game_8003545C.c`, `game_8001F23C.c`, `game_80031618.c`, `pool_alloc.c`, `game_8001DD88.c`. Named 46 functions, 8,892 bytes; 14 data names. Comments or locals only for 78 functions; 82 function proposals in docs/naming-log.md | in review; farm test: lane tip (orchestrator) |
 | farmhits (lane1) | m7-mainname4 r1: main naming in `game.c`, `game_80014AC0.c`, `game_8001DD88.c`, `game_8001DDE4.c`, `game_8001F23C.c`, `game_8002C794.c`, `game_8003B8B0.c`, `game_80043F34.c`, `game_envelope.c`. 29 function names (2,576 B), 48 data names (1,230 B), 14 functions with comments or locals only. Farm test: lane tip (orchestrator). | in review |
 | farmhits (lane1) | m7-mainname6 r1: main naming in `game.c`, `game_80013FB8.c`, `game_80014AC0.c`, `game_8001DDE4.c`, `game_8001F23C.c`, `game_8002037C.c`, `game_8003545C.c`, `game_80043F34.c`, `game_80063058.c`, `game_envelope.c`. Farm test: lane tip (orchestrator). | in progress |
+| lane4 | m7-stgsingle2 r1: `src/ovl/st1e/text.c` and `src/ovl/st1e/text_80102AFC.c`, naming eligible single-copy C functions | in progress |
+| lane4 | m7-stgsingle2 r1: `src/ovl/st1d/text_801108AC.c`, `src/ovl/st1d/text_80112BB0.c` and `src/ovl/st1d/text_8010F180.c`, naming eligible single-copy C functions | in progress |
+| lane4 | m7-stgsingle2 r1: `src/ovl/st1c/text.c`, naming eligible single-copy C functions | in progress |
+| lane4 | m7-stgsingle2 r1: Claim `src/ovl/st1b/text.c` and `src/ovl/st1b/text_80106810.c` for single-copy Flutter names | in progress |
+| lane4 | m7-stgsingle2 r1: Claim `src/ovl/st1b/text_801022D4.c` and `src/ovl/st1b/text_801079C0.c` for single-copy Flutter names outside lane6 family hunks | in progress |
+| lane4 | m7-stgsingle2 r1: Claim `src/ovl/st1b/text_80109988.c` and `src/ovl/st1b/text_801054DC.c` for single-copy Flutter names | in progress |
+| lane4 | m7-stgsingle2 r1: `st1a/text_80113460.c` func_801146D8 and single-copy actor cues outside farmhits' four claimed sections | in progress |
+| lane4 | m7-stgsingle2 r1: `st1a/text_80103CB8.c`, `st1a/text.c` and `st1a/text_80105278.c`, eligible single-copy Main Gate scene handlers | in progress |
+| lane4 | m7-stgsingle2 r1: `st1a/text_8010C530.c` func_801131DC and other eligible singles outside farmhits' func_80111658 section | in progress |
+| lane4 | m7-stgsingle2 r1: `st1a/text_80127AE4.c` func_8012A984 and other eligible singles outside farmhits' three claimed sections | in progress |
+| lane4 | m7-stgsingle2 r1: `st1a/text_80124060.c`, single-copy effects outside swfix's early code hunks | in progress |
+| lane4 | m7-stgsingle2 r1: st1a `text_8012B97C.c`, single-copy terminal handlers | in progress |
+| lane4 | m7-stgsingle2 r1: st1a `text_80107D68.c` from `func_8010BF50` onwards (after lane6 touched sections), single-copy scene actors | in progress |
+| lane4 | m7-stgsingle2 r1: st1a `text_80123C00.c` only `func_80123F24`, layout proposal | in progress |
 
 ## Coordination point: `game_80037534.c`
 

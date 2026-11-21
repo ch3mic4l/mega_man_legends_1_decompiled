@@ -7900,3 +7900,17 @@ Lane1's m7-mainname4 r1 identified the camera position and angle setters from th
 Lane1's m7-mainname6 r1 identified the 16-byte quadrant base angle table at 0x800891F0. The linked heading calculation selects a 32-bit base angle from the signs of the X and Z deltas, then adjusts it by the calculated angle. The table's consumer matches after defining its signed fixed-point arithmetic. The heading function name remains a proposal because its st1a caller is under a lane1 claim.
 
 Lane1's m7-mainname4 r1 identified takeoff rows 0x04, 0x0D, 0x0F and 0x11 by the linked handler table and actor flag stores. Row 0x04 requests entry 2, and the other three request entry 0. The distinct handler addresses, including the equal bodies in rows 0x0D and 0x0F, match with a word mask shared by the two visibility-flag stores.
+## m7-stgsingle2 r1
+
+Named 177 single-copy stage functions covering 42,188 PS1 bytes: st1e 34 (4,876 B),
+st1d 8 (1,628 B), st1c 7 (2,152 B), st1b 34 (5,952 B), and st1a 94 (27,580 B).
+The sources for each name and the 65 proposals are in the names table.
+The stage table and caller evidence distinguish Main Gate actor cues, terminal handlers,
+Flutter room effects, and the City Hall and ending events. Left 860 cross-overlay
+family entries to lane6. Three Flutter declarations conflicted with lane6 and their
+renames were reverted. The next pass starts with 56 remaining census singles in
+st1a and rechecks current claims before moving down to st19.
+
+Restored the main quadrant and takeoff comments first. Updated the renamed PC fixture
+registrations and the symbol references in route comments and milestone evidence. The
+two Main Gate press headers now record inherited card provenance.

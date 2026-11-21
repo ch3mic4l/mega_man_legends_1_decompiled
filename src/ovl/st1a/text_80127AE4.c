@@ -362,21 +362,21 @@ void func_801281F8(ObjHdr *obj) {
     RotMatrixY(0x800, (MATRIX *)((u8 *)rec + 0x18) /* PS1-layout */);
 }
 
-/* Sets bits 1 and 2 of f00, calls func_8002F9C4(rec, &rec->f03), sets f02 = 0x3B and f40 = 0x808080, clears f0C, f0E, f0F, f09 and state,
- * sets f0D = 4 and adds 1 to f08. */
-void func_80128310(StgRec *rec) {
-    rec->f02 = 0x29;
-    rec->f00 |= 6;
-    func_8002F9C4((u8 *)rec, &rec->f03);
-    rec->f02 = 0x3B;
-    rec->f40 = 0x808080;
-    rec->f0C = 0;
-    rec->f0D = 4;
-    rec->f0E = 0;
-    rec->f0F = 0;
-    rec->f09 = 0;
-    rec->state = 0;
-    rec->f08++;
+/* Loads the stage-bank entry for kind 0x29 and leaves kind 0x3B.
+ * Sets the first Y step to 4. */
+void MainGate_init_kind_3B_vertical_actor(StgRec *actor) {
+    actor->f02 = 0x29;
+    actor->f00 |= 6;
+    func_8002F9C4((u8 *)actor, &actor->f03);
+    actor->f02 = 0x3B;
+    actor->f40 = 0x808080;
+    actor->f0C = 0;
+    actor->f0D = 4;
+    actor->f0E = 0;
+    actor->f0F = 0;
+    actor->f09 = 0;
+    actor->state = 0;
+    actor->f08++;
 }
 
 /* Calls D_801336C0[f09](rec, D_800C4C48). */
@@ -402,29 +402,28 @@ void func_801283CC(StgRec *rec, s32 *scene) {
     rec->f0F = (s8) ((u8) rec->f0F + 1);
 }
 
-/* Switch on state. State 0: when f09 of the second record is 0xF and its f10 is 0x258: f0E = 0,
- * f0C = -1, f0D = 0, state++. State 1: when f10 of the second record is 0x268: f0C = 0, state++.
- * Other values do nothing. */
-void func_80128420(StgRec *record, s32 *h) {
-    s32 s = record->state;
+/* Starts the vertical step on cue 0x0F frame 0x258.
+ * Clears the step on frame 0x268. */
+void MainGate_step_cue_0F_vertical_motion(StgRec *actor, s32 *scene) {
+    s32 state = actor->state;
 
-    if (s != 1) {
-        if (s >= 2) {
+    if (state != 1) {
+        if (state >= 2) {
             return;
         }
-        if (s != 0) {
+        if (state != 0) {
             return;
         }
-        if ((((StgRec *)h)->f09 == 0xF) && (((StgRec *)h)->f10 == 0x258)) {
-            record->f0E = 0;
-            record->f0C = -1;
-            record->f0D = 0;
-            record->state++;
+        if ((((StgRec *)scene)->f09 == 0xF) && (((StgRec *)scene)->f10 == 0x258)) {
+            actor->f0E = 0;
+            actor->f0C = -1;
+            actor->f0D = 0;
+            actor->state++;
         }
     } else {
-        if (((StgRec *)h)->f10 == 0x268) {
-            record->f0C = 0;
-            record->state++;
+        if (((StgRec *)scene)->f10 == 0x268) {
+            actor->f0C = 0;
+            actor->state++;
         }
     }
 }
@@ -925,31 +924,29 @@ void func_801293E0(StgFx *hdr) {
     PS1_FN(StgFn, D_80138D88[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-/* f08 = 1; f09, f0A, f0B, f0E and f0F = 0; kind |= 2; f0D -= 3; obj = func_80036294((s8)f0C); f1C,
- * f1E and f20 = the x, y and z of obj's f38 plus the D_80138D24, D_80138D26 and D_80138D28 entries
- * at index (s8)f0D * 3; f22 and f23 from D_80138D5C and D_80138D5D at f0F * 2; f18 = 0x2E808080;
- * f14 = 0x3D080029; f24 = 0x10. */
-void func_8012941C(StgRec *h) {
-    StgFx *fx = (StgFx *)h;
-    StgRec *obj;
+/* Initializes the sprite at the owner's f38 position plus the
+ * selected offset. Starts frame 0 before entering the texture update. */
+void MainGate_init_offset_sprite(StgRec *record) {
+    StgFx *sprite = (StgFx *)record;
+    StgRec *owner;
 
-    fx->f08 = 1;
-    fx->f09 = 0;
-    fx->f0A = 0;
-    fx->f0B = 0;
-    fx->f0E = 0;
-    fx->f0F = 0;
-    fx->kind |= 2;
-    fx->f0D -= 3;
-    obj = (StgRec *)func_80036294(*(s8 *)&fx->f0C);
-    fx->f1C = obj->f38.x + D_80138D24[*(s8 *)&fx->f0D * 3];
-    fx->f1E = obj->f38.y + D_80138D26[*(s8 *)&fx->f0D * 3];
-    fx->f20 = obj->f38.z + D_80138D28[*(s8 *)&fx->f0D * 3];
-    fx->f22 = D_80138D5C[fx->f0F * 2];
-    fx->f23 = D_80138D5D[fx->f0F * 2]; /* stored before the constants: store order kept for the match */
-    fx->f18 = 0x2E808080; /* matching form: f18 is stored before f14 (swapping them changes six lines) */
-    fx->f14 = 0x3D080029;
-    fx->f24 = 0x10;
+    sprite->f08 = 1;
+    sprite->f09 = 0;
+    sprite->f0A = 0;
+    sprite->f0B = 0;
+    sprite->f0E = 0;
+    sprite->f0F = 0;
+    sprite->kind |= 2;
+    sprite->f0D -= 3;
+    owner = (StgRec *)func_80036294(*(s8 *)&sprite->f0C);
+    sprite->f1C = owner->f38.x + D_80138D24[*(s8 *)&sprite->f0D * 3];
+    sprite->f1E = owner->f38.y + D_80138D26[*(s8 *)&sprite->f0D * 3];
+    sprite->f20 = owner->f38.z + D_80138D28[*(s8 *)&sprite->f0D * 3];
+    sprite->f22 = D_80138D5C[sprite->f0F * 2];
+    sprite->f23 = D_80138D5D[sprite->f0F * 2]; /* stored before the constants: store order kept for the match */
+    sprite->f18 = 0x2E808080; /* matching form: f18 is stored before f14 (swapping them changes six lines) */
+    sprite->f14 = 0x3D080029;
+    sprite->f24 = 0x10;
 }
 
 /* f22 and f23 from D_80138D5C and D_80138D5D at f0F * 2; f0F++; when f0F >= 8: f08 = 2. */
@@ -1056,30 +1053,28 @@ void func_80129810(StgFx *hdr) {
     PS1_FN(StgFn, D_80138DA4[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-/* f08 = 1; f09, f0A and f0B = 0; kind |= 2; f0E = D_80138D56[(s8)f0D * 4]; f0F = 0; obj =
- * func_80036294((s8)f0C); f1C, f1E and f20 = the x, y and z of obj's pos plus the D_80138D48,
- * D_80138D4A and D_80138D4C entries at index (s8)f0D * 3; f22 and f23 from D_80138D5C and
- * D_80138D5D at f0F * 2; f18 = 0x2E808080; f14 = 0x3DC00029; f24 = D_80138D54[(s8)f0D * 2]. */
-void func_8012984C(StgRec *h) {
-    StgFx *fx = (StgFx *)h;
-    StgRec *obj;
+/* Sets up the first texture frame and places the sprite
+ * at an indexed offset from its owner. */
+void MainGate_init_owner_sprite(StgRec *record) {
+    StgFx *sprite = (StgFx *)record;
+    StgRec *owner;
 
-    fx->f08 = 1;
-    fx->f09 = 0;
-    fx->f0A = 0;
-    fx->f0B = 0;
-    fx->kind |= 2;
-    fx->f0E = D_80138D56[*(s8 *)&fx->f0D * 4];
-    fx->f0F = 0; /* stored after f0E: store order kept for the match */
-    obj = (StgRec *)func_80036294(*(s8 *)&fx->f0C);
-    fx->f1C = obj->pos.x + D_80138D48[*(s8 *)&fx->f0D * 3];
-    fx->f1E = obj->pos.y + D_80138D4A[*(s8 *)&fx->f0D * 3];
-    fx->f20 = obj->pos.z + D_80138D4C[*(s8 *)&fx->f0D * 3];
-    fx->f22 = D_80138D5C[fx->f0F * 2];
-    fx->f23 = D_80138D5D[fx->f0F * 2];
-    fx->f18 = 0x2E808080; /* matching form: f18 is stored before f14 (swapping them changes six lines) */
-    fx->f14 = 0x3DC00029;
-    fx->f24 = D_80138D54[*(s8 *)&fx->f0D * 2];
+    sprite->f08 = 1;
+    sprite->f09 = 0;
+    sprite->f0A = 0;
+    sprite->f0B = 0;
+    sprite->kind |= 2;
+    sprite->f0E = D_80138D56[*(s8 *)&sprite->f0D * 4];
+    sprite->f0F = 0; /* stored after f0E: store order kept for the match */
+    owner = (StgRec *)func_80036294(*(s8 *)&sprite->f0C);
+    sprite->f1C = owner->pos.x + D_80138D48[*(s8 *)&sprite->f0D * 3];
+    sprite->f1E = owner->pos.y + D_80138D4A[*(s8 *)&sprite->f0D * 3];
+    sprite->f20 = owner->pos.z + D_80138D4C[*(s8 *)&sprite->f0D * 3];
+    sprite->f22 = D_80138D5C[sprite->f0F * 2];
+    sprite->f23 = D_80138D5D[sprite->f0F * 2];
+    sprite->f18 = 0x2E808080; /* matching form: f18 is stored before f14 (swapping them changes six lines) */
+    sprite->f14 = 0x3DC00029;
+    sprite->f24 = D_80138D54[*(s8 *)&sprite->f0D * 2];
 }
 
 /* f22 and f23 from D_80138D5C and D_80138D5D at f0F * 2; f0F++; when f0F >= 8: f0F = 0.
@@ -1385,19 +1380,19 @@ extern u8 D_801397DC[];
 /* Per-frame step of an effect object (kind not shown): runs the state handler D_80138EF4[f09], reads the colour from the byte
  * table D_80138EE0 (row f0E, column f0D; plus 0x20 when D_800C1B6B is below 2) and fires func_800341BC from the position f38
  * (radius f38.w / 2, 0xA000, colour | 0x10000000). */
-void func_8012A270(StgRec *obj) {
+void MainGate_step_indexed_near_effect(StgRec *effect) {
     u32 color;
-    u8 *color_tab;
+    u8 *color_table;
 
-    PS1_FN(StgFn, D_80138EF4[obj->f09])(obj);
+    PS1_FN(StgFn, D_80138EF4[effect->f09])(effect);
     if (D_800C1B6B[0] >= 2) {
-        color_tab = D_80138EE0;
-        color = (color_tab + (s8)obj->f0E * 4)[obj->f0D]; /* f0E and f0D are read in both arms: cached in locals they give 7 and 11 differing lines (size 260 -> 252 and 264 B) */
+        color_table = D_80138EE0;
+        color = (color_table + (s8)effect->f0E * 4)[effect->f0D]; /* f0E and f0D are read in both arms: cached in locals they give 7 and 11 differing lines (size 260 -> 252 and 264 B) */
     } else {
-        color_tab = D_80138EE0;
-        color = (color_tab + (s8)obj->f0E * 4)[obj->f0D] + 0x20;
+        color_table = D_80138EE0;
+        color = (color_table + (s8)effect->f0E * 4)[effect->f0D] + 0x20;
     }
-    func_800341BC((u8 *)obj + 0x38 /* PS1-layout */, obj->f38.w / 2, 0, 0xA000, obj->f01, D_801397DC, color | 0x10000000, 0, 0x80);
+    func_800341BC((u8 *)effect + 0x38 /* PS1-layout */, effect->f38.w / 2, 0, 0xA000, effect->f01, D_801397DC, color | 0x10000000, 0, 0x80);
 }
 
 extern s16 D_80138E80[];
@@ -1532,61 +1527,58 @@ void func_8012A6F4(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80138F3C[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-/* f24 = 0x20; (s8)f0C = -0x80; f14 = 0x3D48002C; f18 = 0x2EC06060; f0D = 0; kind |= 0x22. Then,
- * when f3 != 0: f0E = D_80138F1C[0], f22 = D_80138F18[(s8)f0D * 3], f23 = D_80138F1A[(s8)f0D * 3];
- * otherwise the same three from D_80138F04, D_80138F00 and D_80138F02. After that, in both cases:
- * f08 = 1, f0B = 0. */
-void func_8012A730(StgRec *h) {
-    StgFx *fx = (StgFx *)h;
+/* Selects the first texture and frame delay by effect variant before
+ * entering MainGate_advance_effect_texture_frame. */
+void MainGate_init_effect_texture_frame(StgRec *record) {
+    StgFx *effect = (StgFx *)record;
 
-    fx->f24 = 0x20;
-    *(s8 *)&fx->f0C = -0x80; /* signed store: the constant is -0x80, not 0x80 (f0C is declared u8) */
-    fx->f14 = 0x3D48002C; /* f14 before f18 only to get the original register and store order */
-    fx->f18 = 0x2EC06060;
-    fx->f0D = 0;
-    fx->kind |= 0x22;
-    if (fx->f3 != 0) {
-        fx->f0E = D_80138F1C[0];
-        fx->f22 = D_80138F18[(s8)fx->f0D * 3];
-        fx->f23 = D_80138F1A[(s8)fx->f0D * 3];
+    effect->f24 = 0x20;
+    *(s8 *)&effect->f0C = -0x80; /* signed store: the constant is -0x80, not 0x80 (f0C is declared u8) */
+    effect->f14 = 0x3D48002C; /* f14 before f18 only to get the original register and store order */
+    effect->f18 = 0x2EC06060;
+    effect->f0D = 0;
+    effect->kind |= 0x22;
+    if (effect->f3 != 0) {
+        effect->f0E = D_80138F1C[0];
+        /* Caching f0D changes 59 listing lines. */
+        effect->f22 = D_80138F18[(s8)effect->f0D * 3];
+        effect->f23 = D_80138F1A[(s8)effect->f0D * 3];
     } else {
-        fx->f0E = D_80138F04[0];
-        fx->f22 = D_80138F00[(s8)fx->f0D * 3];
-        fx->f23 = D_80138F02[(s8)fx->f0D * 3];
+        effect->f0E = D_80138F04[0];
+        effect->f22 = D_80138F00[(s8)effect->f0D * 3];
+        effect->f23 = D_80138F02[(s8)effect->f0D * 3];
     }
-    fx->f08 = 1;
-    fx->f0B = 0;
+    effect->f08 = 1;
+    effect->f0B = 0;
 }
 
-/* f0E is decremented; when it reaches 0, f0D is stepped and the next entry is loaded: when f3
- * != 0: f24 += 8, f0D++, f0E = D_80138F1C[(s8)f0D * 6], f22 = D_80138F18[(s8)f0D * 3], f23 =
- * D_80138F1A[(s8)f0D * 3]; otherwise f0D++ and the same three from D_80138F04, D_80138F00 and
- * D_80138F02. Then, separately: when f0E == 0x80: f08 = 2. */
-void func_8012A824(StgRec *h) {
-    StgFx *fx = (StgFx *)h;
-    u32 n;
-    u8 i; /* narrow copy of f0D kept for the match: the asm sign-extends the stepped index (a wider i changes 12 lines); the timer test below is shifted for the same reason */
+/* Advances to the next effect texture after the timer expires.
+ * A nonzero variant grows between frames. Timer 0x80 ends the effect. */
+void MainGate_advance_effect_texture_frame(StgRec *record) {
+    StgFx *effect = (StgFx *)record;
+    u32 ticks;
+    u8 frame; /* narrow copy of f0D kept for the match: the asm sign-extends the stepped index (a wider frame changes 12 lines); the timer test below is shifted for the same reason */
 
-    n = fx->f0E - 1;
-    fx->f0E = n;
-    if (((u32)n << 0x18) == 0) {
-        if (fx->f3 != 0) { /* the index step is written in each arm (as the asm has it) */
-            fx->f24 += 8;
-            i = fx->f0D + 1;
-            fx->f0D = i;
-            fx->f0E = D_80138F1C[(s8)i * 6];
-            fx->f22 = D_80138F18[(s8)fx->f0D * 3];
-            fx->f23 = D_80138F1A[(s8)fx->f0D * 3];
+    ticks = effect->f0E - 1;
+    effect->f0E = ticks;
+    if (((u32)ticks << 0x18) == 0) {
+        if (effect->f3 != 0) { /* the index step is written in each arm (as the asm has it) */
+            effect->f24 += 8;
+            frame = effect->f0D + 1;
+            effect->f0D = frame;
+            effect->f0E = D_80138F1C[(s8)frame * 6];
+            effect->f22 = D_80138F18[(s8)effect->f0D * 3];
+            effect->f23 = D_80138F1A[(s8)effect->f0D * 3];
         } else {
-            i = fx->f0D + 1;
-            fx->f0D = i;
-            fx->f0E = D_80138F04[(s8)i * 6];
-            fx->f22 = D_80138F00[(s8)fx->f0D * 3];
-            fx->f23 = D_80138F02[(s8)fx->f0D * 3];
+            frame = effect->f0D + 1;
+            effect->f0D = frame;
+            effect->f0E = D_80138F04[(s8)frame * 6];
+            effect->f22 = D_80138F00[(s8)effect->f0D * 3];
+            effect->f23 = D_80138F02[(s8)effect->f0D * 3];
         }
     }
-    if (fx->f0E == 0x80) {
-        fx->f08 = 2;
+    if (effect->f0E == 0x80) {
+        effect->f08 = 2;
     }
 }
 
@@ -1612,26 +1604,20 @@ extern u8 D_80138F49[];
 extern u8 D_80138F4A[];
 extern u8 D_80138F4B[];
 
-/* Switch on f08. Case 0: f28 = 0, f08++, then falls into case 1. Case 1: f28++; walks the
- * St1aSpark array whose address is D_801393A0[f3 * 2], D_801393A4[f3 * 2] entries (re-read each
- * test); for each spark: q.x, q.y, q.z and q.w = (p[i] + d[i] * f28) >> 4 (unsigned shift, stored
- * as u16, s16, s16, s16); the colour index col selects r and g from D_80138F48 and D_80138F49 and
- * r2 and g2 as r and g plus the D_80138F4A and D_80138F4B entries, all at col * 4; pk =
- * func_8002D464(); pk[1] = 0x2C808080 - shade * 0x80808; pk[2] = q.x | (q.y << 16); pk[4] = q.z;
- * pk[3] = (g << 8) | (r & 0xFF) | 0x3E400000; pk[5] = (g << 8) | (r2 & 0xFF) | 0x70000; pk[7] =
- * ((g2 & 0xFF) << 8) | (r & 0xFF); pk[8] = 0; pk[9] = ((g2 & 0xFF) << 8) | (r2 & 0xFF); pk[6] =
- * q.w. Other values of f08 do nothing. */
-void func_8012A984(ObjHdr *h) {
-    StgFx *fx = (StgFx *)h;
-    St1aSpark *sp;
-    s32 i;
+/* Advances spark age and emits a shaded quad for each entry in the
+ * effect's spark table. The position and size advance with age and
+ * the two palette colours are packed into the GPU packet. */
+void MainGate_draw_spark_quads(ObjHdr *header) {
+    StgFx *fx = (StgFx *)header;
+    St1aSpark *spark;
+    s32 spark_index;
     struct { /* the four stepped values live on the stack: the asm stores and reloads them around the call */
         u16 x; /* narrow: widening it to int changes 28 lines */
         s16 y; /* narrow: widening it changes 26 lines */
         s16 z; /* narrow: widening it changes 24 lines */
         s16 w; /* narrow: widening it changes 22 lines */
     } q;
-    u32 *pk;
+    u32 *packet;
     s32 r; /* an int: the asm masks it with 0xFF below and a u8 would make that mask vanish */
     u8 g; /* a u8: the shift below is not preceded by a mask in the asm (widening it changes 4 lines) */
     s32 r2;
@@ -1640,7 +1626,7 @@ void func_8012A984(ObjHdr *h) {
     u32 g2s;
     u32 rm;
     u32 r2m;
-    u32 col;
+    u32 palette_index;
 
     switch (fx->f08) {
     case 0:
@@ -1649,31 +1635,31 @@ void func_8012A984(ObjHdr *h) {
         /* fallthrough */
     case 1:
         fx->f28++;
-        sp = PS1_P(St1aSpark, D_801393A0[fx->f3 * 2]);
-        for (i = 0; i < D_801393A4[fx->f3 * 2]; i++, sp++) { /* f3 is reread for each test: caching it in a local changes 26 lines and shrinks the function from 604 to 600 bytes */
-            q.x = (u32)(sp->p[0] + sp->d[0] * fx->f28) >> 4; /* f28 is reread for each product: caching it changes 19 lines and shrinks the function from 604 to 592 bytes */
-            q.y = (u32)(sp->p[1] + sp->d[1] * fx->f28) >> 4;
-            q.z = (u32)(sp->p[2] + sp->d[2] * fx->f28) >> 4;
-            q.w = (u32)(sp->p[3] + sp->d[3] * fx->f28) >> 4;
-            col = sp->col;
-            r = D_80138F48[col * 4];
-            g = D_80138F49[col * 4];
-            r2 = r + D_80138F4A[col * 4];
-            g2 = g + D_80138F4B[col * 4];
-            pk = func_8002D464();
+        spark = PS1_P(St1aSpark, D_801393A0[fx->f3 * 2]);
+        for (spark_index = 0; spark_index < D_801393A4[fx->f3 * 2]; spark_index++, spark++) { /* f3 is reread for each test: caching it in a local changes 26 lines and shrinks the function from 604 to 600 bytes */
+            q.x = (u32)(spark->p[0] + spark->d[0] * fx->f28) >> 4; /* f28 is reread for each product: caching it changes 19 lines and shrinks the function from 604 to 592 bytes */
+            q.y = (u32)(spark->p[1] + spark->d[1] * fx->f28) >> 4;
+            q.z = (u32)(spark->p[2] + spark->d[2] * fx->f28) >> 4;
+            q.w = (u32)(spark->p[3] + spark->d[3] * fx->f28) >> 4;
+            palette_index = spark->col;
+            r = D_80138F48[palette_index * 4];
+            g = D_80138F49[palette_index * 4];
+            r2 = r + D_80138F4A[palette_index * 4];
+            g2 = g + D_80138F4B[palette_index * 4];
+            packet = func_8002D464();
             gs = (u32)g << 8;
             rm = r & 0xFF; /* the masks stay: the asm has an andi for each (removing this one changes 13 lines and shrinks the function from 604 to 600 bytes) */
             r2m = r2 & 0xFF; /* removing this mask changes 5 lines (604 to 600 bytes) */
             g2s = (u32)(g2 & 0xFF) << 8;
-            pk[1] = 0x2C808080 - sp->shade * 0x80808;
-            pk[2] = q.x | ((u32)q.y << 16);
-            pk[4] = q.z; /* stored before pk[3] and pk[6] last: the order the schedule needs (the m2c order differs in 29 lines) */
-            pk[3] = gs | rm | 0x3E400000;
-            pk[5] = gs | r2m | 0x70000;
-            pk[7] = g2s | rm;
-            pk[8] = 0;
-            pk[9] = g2s | r2m;
-            pk[6] = q.w;
+            packet[1] = 0x2C808080 - spark->shade * 0x80808;
+            packet[2] = q.x | ((u32)q.y << 16);
+            packet[4] = q.z; /* stored before packet[3] and packet[6] last: the order the schedule needs (the m2c order differs in 29 lines) */
+            packet[3] = gs | rm | 0x3E400000;
+            packet[5] = gs | r2m | 0x70000;
+            packet[7] = g2s | rm;
+            packet[8] = 0;
+            packet[9] = g2s | r2m;
+            packet[6] = q.w;
         }
         break;
     }
@@ -1842,61 +1828,59 @@ void func_8012B284(ObjHdr *h) {
     }
 }
 
-/* fx = func_80031618(); when it is not NULL: kind = 1, f2 = 0x21, f3 = 0, f18 = f18_init, f0C = 0, f0D
- * = 0, f0E = f24_start, f0F = f24_step, f1C, f1E and f20 = pos[0], pos[1] and pos[2], f26 = warmup_steps; mask
- * 0x20 of f06 is set when flag_20 != 0 and cleared otherwise; f28 = vertical_step; then func_8012AD08(fx) is
- * called warmup_steps times (s16 count). Returns fx (NULL when the allocation failed). */
-StgFx *func_8012B320(u16 *pos, s8 f24_start, s8 f24_step, s16 warmup_steps, s32 vertical_step, u8 flag_20, u8 f18_init) {
-    StgFx *fx;
-    s32 i;
+/* Allocates the variant-0 emitter and advances it by warmup_steps ticks.
+ * The title cue retains the emitter pointer when allocation succeeds. */
+StgFx *MainGate_spawn_warmed_particle_emitter(u16 *position, s8 f24_start, s8 f24_step, s16 warmup_steps, s32 vertical_step, u8 flag_20, u8 f18_init) {
+    StgFx *emitter;
+    s32 step;
 
-    fx = (StgFx *)func_80031618();
-    if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = 0x21;
-        fx->f3 = 0;
-        fx->f18 = f18_init;
-        fx->f0C = 0;
-        fx->f0D = 0;
-        fx->f0E = f24_start;
-        fx->f0F = f24_step;
-        fx->f1C = pos[0];
-        fx->f1E = pos[1];
-        fx->f20 = pos[2];
-        fx->f26 = warmup_steps;
+    emitter = (StgFx *)func_80031618();
+    if (emitter != NULL) {
+        emitter->kind = 1;
+        emitter->f2 = 0x21;
+        emitter->f3 = 0;
+        emitter->f18 = f18_init;
+        emitter->f0C = 0;
+        emitter->f0D = 0;
+        emitter->f0E = f24_start;
+        emitter->f0F = f24_step;
+        emitter->f1C = position[0];
+        emitter->f1E = position[1];
+        emitter->f20 = position[2];
+        emitter->f26 = warmup_steps;
         if (flag_20 != 0) {
-            fx->f06 = fx->f06 | 0x20;
+            emitter->f06 = emitter->f06 | 0x20;
         } else {
-            fx->f06 = fx->f06 & 0xDF;
+            emitter->f06 = emitter->f06 & 0xDF;
         }
-        fx->f28 = vertical_step;
-        for (i = 0; i < warmup_steps; i++) {
-            func_8012AD08(fx);
+        emitter->f28 = vertical_step;
+        for (step = 0; step < warmup_steps; step++) {
+            func_8012AD08(emitter);
         }
     }
-    return fx;
+    return emitter;
 }
 
-/* fx = func_80031618(); when it is not NULL: kind = 1, f2 = 0x21, f3 = 2, f0C = f0C_init, f1C = pos_x,
- * f1E = pos_y, f26 = 0, f28 = vertical_step, f2C = (s16)f2C_init, f30 = (s16)f30_init. Returns fx (NULL when the
- * allocation failed). */
-StgFx *func_8012B440(s16 pos_x, s16 pos_y, s8 f0C_init, s16 vertical_step, s32 f2C_init, s32 f30_init) {
-    StgFx *fx;
+/* Creates a variant-2 particle at a screen position with an initial
+ * velocity and acceleration. The step at 8012AE60 draws and spins it. */
+StgFx *MainGate_spawn_spinning_particle(s16 pos_x, s16 pos_y, s8 texture_index, s16 x_step, s32 y_velocity, s32 y_acceleration) {
+    StgFx *particle;
 
-    fx = (StgFx *)func_80031618();
-    if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = 0x21;
-        fx->f3 = 2;
-        fx->f0C = f0C_init;
-        fx->f1C = pos_x;
-        fx->f1E = pos_y;
-        fx->f26 = 0;
-        fx->f28 = vertical_step;
-        fx->f2C = (s16)f2C_init;
-        fx->f30 = (s16)f30_init;
+    particle = (StgFx *)func_80031618();
+    if (particle != NULL) {
+        particle->kind = 1;
+        particle->f2 = 0x21;
+        particle->f3 = 2;
+        particle->f0C = texture_index;
+        particle->f1C = pos_x;
+        particle->f1E = pos_y;
+        particle->f26 = 0;
+        particle->f28 = x_step;
+        /* Each signed narrowing changes five lines if dropped (188 to 180 B). */
+        particle->f2C = (s16)y_velocity;
+        particle->f30 = (s16)y_acceleration;
     }
-    return fx;
+    return particle;
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_801396BC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */

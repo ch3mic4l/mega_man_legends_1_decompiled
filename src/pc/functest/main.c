@@ -13,12 +13,12 @@ void functest_st17_func_80104F98(void);
 void functest_main_Moji_cmd_A5_aim_camera(void);
 void functest_main_func_80063BA8(void);
 void functest_main_func_80063BC8(void);
-void functest_st1a_func_80111E44(void);
+void functest_st1a_MainGate_step_object_kind_5a(void);
 void functest_st1b_func_80108AEC(void);
-void functest_st1b_func_80108E2C(void);
+void functest_st1b_Flutter_init_talk_actor(void);
 void functest_st1b_func_8010706C(void);
 void functest_st1b_Stg_leash_obj_init(void);
-void functest_st1b_func_801066F4(void);
+void functest_st1b_Flutter_init_facing_dialogue_actor(void);
 void functest_st1b_func_80105108(void);
 void functest_st1b_func_80106228(void);
 void functest_st13_func_80102600(void);
@@ -82,13 +82,13 @@ static const struct {
     {"st17_func_80104F98", functest_st17_func_80104F98},
 
 
-    {"st1a_func_80111E44", functest_st1a_func_80111E44},
+    {"st1a_MainGate_step_object_kind_5a", functest_st1a_MainGate_step_object_kind_5a},
 
     {"st1b_func_80108AEC", functest_st1b_func_80108AEC},
-    {"st1b_func_80108E2C", functest_st1b_func_80108E2C},
+    {"st1b_Flutter_init_talk_actor", functest_st1b_Flutter_init_talk_actor},
     {"st1b_func_8010706C", functest_st1b_func_8010706C},
     {"st1b_Stg_leash_obj_init", functest_st1b_Stg_leash_obj_init},
-    {"st1b_func_801066F4", functest_st1b_func_801066F4},
+    {"st1b_Flutter_init_facing_dialogue_actor", functest_st1b_Flutter_init_facing_dialogue_actor},
 
     {"st1b_func_80105108", functest_st1b_func_80105108},
     {"st1b_func_80106228", functest_st1b_func_80106228},
@@ -629,9 +629,9 @@ static const struct {
     {"st1a_func_8011C080", functest_st1a_func_8011C080},
     {"st1a_func_80117658", functest_st1a_func_80117658},
     {"st1a_func_80118270", functest_st1a_func_80118270},
-    {"st1a_func_8010160C", functest_st1a_func_8010160C},
+    {"st1a_MainGate_step_scene_raising_objects", functest_st1a_MainGate_step_scene_raising_objects},
     {"st1a_func_80121418", functest_st1a_func_80121418},
-    {"st1a_func_80102DD8", functest_st1a_func_80102DD8},
+    {"st1a_MainGate_arena_cue_07_draw_red_fan", functest_st1a_MainGate_arena_cue_07_draw_red_fan},
     {"st1a_func_8011BDD8", functest_st1a_func_8011BDD8},
     {"st1a_func_801066A0", functest_st1a_func_801066A0},
     {"st1a_func_80121968", functest_st1a_func_80121968},
@@ -639,7 +639,7 @@ static const struct {
     {"st1a_func_8011CB80", functest_st1a_func_8011CB80},
     {"st1a_func_8011BA74", functest_st1a_func_8011BA74},
     {"st1a_func_80103CB8", functest_st1a_func_80103CB8},
-    {"st1a_func_8010441C", functest_st1a_func_8010441C},
+    {"st1a_MainGate_step_camera_entry", functest_st1a_MainGate_step_camera_entry},
     {"st1a_func_80129EC4", functest_st1a_func_80129EC4},
     {"st1a_func_80129714", functest_st1a_func_80129714},
     {"st1a_func_80121ED4", functest_st1a_func_80121ED4},
@@ -857,7 +857,7 @@ static const struct {
     {"st0e_func_8010645C", functest_st0e_func_8010645C},
     {"st1a_func_8010DDAC", functest_st1a_func_8010DDAC},
     {"st0e_func_80106380", functest_st0e_func_80106380},
-    {"st1e_func_80101AF0", functest_st1e_func_80101AF0},
+    {"st1e_Ending_init_forward_actor", functest_st1e_Ending_init_forward_actor},
     {"st1e_func_80101350", functest_st1e_func_80101350},
     {"st1e_func_801016EC", functest_st1e_func_801016EC},
     {"st15_func_80101524", functest_st15_func_80101524},
@@ -921,7 +921,7 @@ static const struct {
     {"st12_Stg_near_actor_init", functest_st12_Stg_near_actor_init},
 
     {"st1a_func_80116EBC", functest_st1a_func_80116EBC},
-    {"st1a_func_801146D8", functest_st1a_func_801146D8},
+    {"st1a_MainGate_step_scene_timed_actor", functest_st1a_MainGate_step_scene_timed_actor},
     {"st1a_func_80114CB8", functest_st1a_func_80114CB8},
     {"st1a_func_80115970", functest_st1a_func_80115970},
     {"st0c_Stg_leash_obj_init", functest_st0c_Stg_leash_obj_init},
@@ -995,7 +995,7 @@ static const struct {
 
     {"st15_func_80101C40", functest_st15_func_80101C40},
     {"st0d_St0d_animation_preview_init", functest_st0d_St0d_animation_preview_init},
-    {"st1b_func_80108EDC", functest_st1b_func_80108EDC},
+    {"st1b_Flutter_step_talk_actor", functest_st1b_Flutter_step_talk_actor},
     {"st05_func_8012BD2C", functest_st05_func_8012BD2C},
     {"st1d_func_80107AF0", functest_st1d_func_80107AF0},
     {"st09_func_80107334", functest_st09_func_80107334},

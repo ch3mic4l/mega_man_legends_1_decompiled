@@ -21,22 +21,20 @@
 #include "ovl/st1a_decls.h"
 extern u8 D_800B526D[]; /* an array here (one shared address register); text_80103CB8.c reads it as a byte */
 
-/* Scene handler on f09: case 0 exits (f08 = 1) if flag 0x56 is set; otherwise waits for set mask 0x40
- * in D_800C1C8A and clear mask 0x08000000 of D_80098A58 between steps. Calls func_80053A08(0, 1)
- * and (0, 0x1D), func_8001A008(0x208/0x209); toggles mask 0x40 of D_800B526D; func_8012C228
- * gates step 4. Case 5 sets D_800C1C8C[0] = 1; case 6 clears mask 0x40 of D_800B526D and sets f08 = 1. */
-void func_8012B97C(StgFx *fx) {
-    switch (((StgRec *)fx)->f09) {
+/* Opens the south terminal menu. If the text sets flag 0x56,
+ * runs the timed screen effect and signals the shutter to open. */
+void MainGate_step_south_terminal(StgFx *terminal) {
+    switch (((StgRec *)terminal)->f09) {
     case 0:
         if (Sce_flag_test(0x56) != 0) {
-            ((StgRec *)fx)->f08 = 1;
+            ((StgRec *)terminal)->f08 = 1;
         } else {
-            ((StgRec *)fx)->f09 += 1;
+            ((StgRec *)terminal)->f09 += 1;
         }
         return;
     case 1:
         if (D_800C1C8A[0] & 0x40) {
-            ((StgRec *)fx)->f09 += 1;
+            ((StgRec *)terminal)->f09 += 1;
         }
         return;
     case 2:
@@ -44,39 +42,39 @@ void func_8012B97C(StgFx *fx) {
             func_80053A08(0, 1);
             D_800C1C8A[0] &= 0xFFBF;
             D_800B526D[0] |= 0x40;
-            ((StgRec *)fx)->f09 += 1;
+            ((StgRec *)terminal)->f09 += 1;
         }
         return;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
             if (Sce_flag_test(0x56) != 0) {
                 func_8001A008(0x208, 0, 0);
-                ((StgRec *)fx)->state = 0;
-                ((StgRec *)fx)->f1C = 0;
-                ((StgRec *)fx)->f09 += 1;
+                ((StgRec *)terminal)->state = 0;
+                ((StgRec *)terminal)->f1C = 0;
+                ((StgRec *)terminal)->f09 += 1;
             } else {
                 D_800B526D[0] &= 0xBF;
-                ((StgRec *)fx)->f09 = 1;
+                ((StgRec *)terminal)->f09 = 1;
             }
         }
         return;
     case 4:
-        if (func_8012C228((StgRec *)fx) != 0) {
+        if (func_8012C228((StgRec *)terminal) != 0) {
             func_8001A008(0x209, 0, 0);
-            ((StgRec *)fx)->f09 += 1;
+            ((StgRec *)terminal)->f09 += 1;
         }
         return;
     case 5:
         if (!(D_80098A58 & 0x08000000)) {
             D_800C1C8C[0] = 1;
             func_80053A08(0, 0x1D);
-            ((StgRec *)fx)->f09 += 1;
+            ((StgRec *)terminal)->f09 += 1;
         }
         return;
     case 6:
         if (!(D_80098A58 & 0x08000000)) {
             D_800B526D[0] &= 0xBF;
-            ((StgRec *)fx)->f08 = 1;
+            ((StgRec *)terminal)->f08 = 1;
         }
         return;
     }
@@ -86,44 +84,42 @@ typedef struct { u8 b[4]; } StgBlob4; /* alignment 1: the copy is a lwl/lwr/swl/
 extern StgBlob4 D_801006E4; /* the rodata word 0x0104FEFE (INCLUDE_RODATA below) */
 s32 func_8012C1C0(StgRec *arg0, StgBlob4 *arg1);
 
-/* The step of a state-1 object that waits on scene flag 0x35: with the flag clear, func_8012C1C0 (which gets a copy of the four bytes D_801006E4) decides; on a nonzero answer
- * (or with the flag set) the scene flag 0x604 is set, bit 1 of the halfword D_800C1C8A is set and the object goes to state 1. */
-void func_8012BB54(StgFx *fx) {
-    StgBlob4 rect = D_801006E4;
+/* Sets trigger mask 1 after flag 0x35 or entry into the rectangle.
+ * Entry before flag 0x35 also sets scene flag 0x604. */
+void MainGate_step_flag_35_or_bounds_trigger(StgFx *trigger) {
+    StgBlob4 player_bounds = D_801006E4;
 
     if (Sce_flag_test(0x35) == 0) {
-        if (func_8012C1C0((StgRec *)fx, &rect) == 0) {
+        if (func_8012C1C0((StgRec *)trigger, &player_bounds) == 0) {
             return;
         }
         func_8001DA8C(0x604);
     }
     D_800C1C8A[0] |= 1;
-    ((StgRec *)fx)->f08 = 1;
+    ((StgRec *)trigger)->f08 = 1;
 }
 
 extern StgBlob4 D_801006E8; /* the rodata word copied to rect (INCLUDE_RODATA below) */
 
-/* Scene handler on f09: tests flag 0x6D and the player box D_801006E8
- * through func_8012C1C0, waiting on mask 0x08000000 in D_80098A58.
- * Calls func_80053A08(0, 0x1B), sets flag 0x6D and mask 0x40
- * in D_800B526D; completion clears that mask and sets f08 to 1. */
-void func_8012BBEC(StgFx *fx) {
-    StgBlob4 rect = D_801006E8;
+/* Shows message 0x1B when the player stays in its rectangle.
+ * Flag 0x6D records that the message has been shown. */
+void MainGate_show_message_1B_in_bounds(StgFx *trigger) {
+    StgBlob4 player_bounds = D_801006E8;
 
-    switch (((StgRec *)fx)->f09) {
+    switch (((StgRec *)trigger)->f09) {
     case 0:
         if (Sce_flag_test(0x6D) != 0) {
-            ((StgRec *)fx)->f08 = 1;
-        } else if (func_8012C1C0((StgRec *)fx, &rect) != 0) {
-            ((StgRec *)fx)->f09 += 1;
+            ((StgRec *)trigger)->f08 = 1;
+        } else if (func_8012C1C0((StgRec *)trigger, &player_bounds) != 0) {
+            ((StgRec *)trigger)->f09 += 1;
         }
         return;
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
-            if (func_8012C1C0((StgRec *)fx, &rect) != 0) {
-                ((StgRec *)fx)->f09 += 1;
+            if (func_8012C1C0((StgRec *)trigger, &player_bounds) != 0) {
+                ((StgRec *)trigger)->f09 += 1;
             } else {
-                ((StgRec *)fx)->f09 = 0;
+                ((StgRec *)trigger)->f09 = 0;
             }
         }
         return;
@@ -131,12 +127,12 @@ void func_8012BBEC(StgFx *fx) {
         func_80053A08(0, 0x1B);
         D_800B526D[0] |= 0x40;
         func_8001DA8C(0x6D);
-        ((StgRec *)fx)->f09 += 1;
+        ((StgRec *)trigger)->f09 += 1;
         return;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
             D_800B526D[0] &= 0xBF;
-            ((StgRec *)fx)->f08 = 1;
+            ((StgRec *)trigger)->f08 = 1;
         }
         return;
     }

@@ -1,6 +1,6 @@
 # m7-segroute18-r1: chapter step 9 -> 10 (Main Gate underground, st1d, stage 29; part 1 of 3): key 1 by inputs, the chest of area 3
 # gives item 0x37 (flag 0x537). Start: build/pc/cards/seg18-lv-a3.mcd: config/pc_play_seg_maingate_front2.press's live state (chapter 9
-# live: st1a func_801009E0 raised 8 -> 9 on flag 0x56 at the Main Gate), saved by pc_game --save-at at its pass 7900 (Continue from
+# live: st1a MainGate_step_area_00_raise_pending_chapter raised 8 -> 9 on flag 0x56 at the Main Gate), saved by pc_game --save-at at its pass 7900 (Continue from
 # card 2) with the stage, entry and point FORGED to stage 29, entry/area 3, (0,-1,-384,0): area 3 is the key room behind sub-city 1's
 # street (area 0), whose door opens only when both enemy pools are empty; the city walk there and that street are not played.
 # Recipe and SHA-256: docs/pc-playthrough.md, Segments, m7-segroute18-r1. Made live (doorroute.Walker on pc_game --cd-timing cpu),

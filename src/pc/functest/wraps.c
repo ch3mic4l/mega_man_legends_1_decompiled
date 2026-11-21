@@ -2047,7 +2047,7 @@ FTG_D(FTG_ST1A_7930, st1a__func_80117930, (void *a, s32 b), (a, b), a, b, 0)
 
 FTG_D(FTG_ST1A_2CC8, st1a__func_80122CC8, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST1A_282C, st1a__func_8010282C, (StgRec *a, s32 b), (a, b), a, b, 0)
-FTG_D(FTG_ST1A_25F4, st1a__func_801025F4, (s16 a, s16 b, s16 c, s16 d), (a, b, c, d), a, b, ((u32)(u16)c << 16) | (u16)d)
+FTG_D(FTG_ST1A_25F4, st1a__MainGate_draw_red_fan, (s16 a, s16 b, s16 c, s16 d), (a, b, c, d), a, b, ((u32)(u16)c << 16) | (u16)d)
 
 /* Stage camera calls made inside st1a; pack three 16-bit setup arguments losslessly. */
 FTG_D(FTG_ST1A_3B34, st1a__func_80103B34, (s8 a, s16 b, s16 c, s16 d, u16 e), (a,b,c,d,e), a,b, ((uint64_t)(u16)c << 32) | ((u32)(u16)d << 16) | e)
@@ -2142,13 +2142,13 @@ s16 st19__Stg_near_move_speed(StgRec *r,s32 a) {
 /* st1a intro effects: exact production signatures, restored hooks per test. */
 FtSt1aSpawn *ft_hook_st1a_B320;
 FtSt1aBurst *ft_hook_st1a_B440;
-StgFx *__real_st1a__func_8012B320(u16 *,s8,s8,s16,s32,u8,u8);
-StgFx *st1a__func_8012B320(u16 *a,s8 b,s8 c,s16 d,s32 e,u8 f,u8 g) {
-    return ft_hook_st1a_B320 ? ft_hook_st1a_B320(a,b,c,d,e,f,g) : __real_st1a__func_8012B320(a,b,c,d,e,f,g);
+StgFx *__real_st1a__MainGate_spawn_warmed_particle_emitter(u16 *,s8,s8,s16,s32,u8,u8);
+StgFx *st1a__MainGate_spawn_warmed_particle_emitter(u16 *a,s8 b,s8 c,s16 d,s32 e,u8 f,u8 g) {
+    return ft_hook_st1a_B320 ? ft_hook_st1a_B320(a,b,c,d,e,f,g) : __real_st1a__MainGate_spawn_warmed_particle_emitter(a,b,c,d,e,f,g);
 }
-StgFx *__real_st1a__func_8012B440(s16,s16,s8,s16,s32,s32);
-StgFx *st1a__func_8012B440(s16 a,s16 b,s8 c,s16 d,s32 e,s32 f) {
-    return ft_hook_st1a_B440 ? ft_hook_st1a_B440(a,b,c,d,e,f) : __real_st1a__func_8012B440(a,b,c,d,e,f);
+StgFx *__real_st1a__MainGate_spawn_spinning_particle(s16,s16,s8,s16,s32,s32);
+StgFx *st1a__MainGate_spawn_spinning_particle(s16 a,s16 b,s8 c,s16 d,s32 e,s32 f) {
+    return ft_hook_st1a_B440 ? ft_hook_st1a_B440(a,b,c,d,e,f) : __real_st1a__MainGate_spawn_spinning_particle(a,b,c,d,e,f);
 }
 
 /* st1a homing trail: hit/normalization and the two tail helpers. */
@@ -2688,8 +2688,8 @@ FtSoundWord *ft_hook_func_8001A050_word;
 
 int ft_stage_event_wrap;
 
-s32 __real_st1a__func_80107110(s32 a);
-s32 st1a__func_80107110(s32 a) { return ft_stage_event_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_ST1A_7110, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)) : __real_st1a__func_80107110(a); }
+s32 __real_st1a__MainGate_draw_screen_fade(s32 a);
+s32 st1a__MainGate_draw_screen_fade(s32 a) { return ft_stage_event_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_ST1A_7110, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)) : __real_st1a__MainGate_draw_screen_fade(a); }
 
 int ft_st0e_init_wrap;
 
@@ -2822,8 +2822,8 @@ FTG_D(FTG_ST1A_4B70, st1a__func_80114B70, (void *a, void *b), (a,b), a,b,0)
 
 /* The initializer is also tested directly: only its state-handler fixture replaces it. */
 FtGenHook *ft_hook_solsw111_146D8;
-void __real_st1a__func_80114A7C(StgRec *a, void *b);
-void st1a__func_80114A7C(StgRec *a, void *b) { if (ft_hook_solsw111_146D8) ft_hook_solsw111_146D8(FTG_ST1A_4A7C, FTG_ARG(a), FTG_ARG(b), 0); else __real_st1a__func_80114A7C(a,b); }
+void __real_st1a__MainGate_init_timed_actor(StgRec *a, void *b);
+void st1a__MainGate_init_timed_actor(StgRec *a, void *b) { if (ft_hook_solsw111_146D8) ft_hook_solsw111_146D8(FTG_ST1A_4A7C, FTG_ARG(a), FTG_ARG(b), 0); else __real_st1a__MainGate_init_timed_actor(a,b); }
 
 FTG_D(FTG_ST1A_5828, st1a__func_80115828, (void *a, void *b), (a,b), a,b,0)
 
@@ -3002,7 +3002,7 @@ int ft_st1a_ftcov1d2_wrap;
     }
 FC2_DOUBLE(FTG_ST1A_11BF0, st1a__func_80111BF0, (void *a, StgInitA *b, s32 c), (a,b,c), a,b,c)
 FC2_DOUBLE(FTG_ST1A_11C18, st1a__func_80111C18, (void *a, StgInitB *b, s32 c), (a,b,c), a,b,c)
-FC2_DOUBLE(FTG_ST1A_124D0, st1a__func_801124D0, (StgRec *a, StgRec *b), (a,b), a,b,0)
+FC2_DOUBLE(FTG_ST1A_124D0, st1a__MainGate_dispatch_actor_track_cue, (StgRec *a, StgRec *b), (a,b), a,b,0)
 FC2_DOUBLE(FTG_ST1A_130A8, st1a__func_801130A8, (void *a, StgRec *b, s32 c), (a,b,c), a,b,c)
 FC2_DOUBLE(FTG_ST1A_190C4, st1a__func_801190C4, (void *a, StgInitA *b, s32 c), (a,b,c), a,b,c)
 FC2_DOUBLE(FTG_ST1A_190EC, st1a__func_801190EC, (void *a, StgInitB *b, s32 c), (a,b,c), a,b,c)
@@ -3079,10 +3079,10 @@ u8 *st17__Stg_row_table_alloc(StgRec *a, s8 b, u8 *c) {
 #undef FTG_N
 /* m7-ftcov1k: intra-overlay calls use weakened definitions, main calls --wrap. */
 int ft_st1a_ftcov1k_wrap;
-void __real_st1a__func_80114610(u8 *a, void *b);
-void st1a__func_80114610(u8 *a, void *b) {
+void __real_st1a__MainGate_step_player_script_cursors(u8 *a, void *b);
+void st1a__MainGate_step_player_script_cursors(u8 *a, void *b) {
     if (ft_st1a_ftcov1k_wrap && ft_gen_hook) ft_gen_hook(FTG_K_14610, FTG_ARG(a), FTG_ARG(b), 0);
-    else __real_st1a__func_80114610(a, b);
+    else __real_st1a__MainGate_step_player_script_cursors(a, b);
 }
 void __real_st1a__func_80119714(StgRec *a);
 void st1a__func_80119714(StgRec *a) {

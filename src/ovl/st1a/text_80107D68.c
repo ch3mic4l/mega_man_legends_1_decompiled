@@ -2169,70 +2169,68 @@ extern u32 D_80131DFC[];
 
 typedef void StgFnSceneSub(StgRec *, StgRec *, s16 *);
 
-/* Copies pos, fix and rot into their second copies and sets fAD = fAC, then calls the handler
- * D_80131DC8[f03](rec, D_800C4C48, sub). Afterward func_800322A8(rec, fAC, (s16)sub.flags) when
- * fAC != fAD, else func_80032488; when f00 has mask 0x02, func_8002C8CC(rec, D_80131DFC[f03],
- * 0x200, 0). */
-void func_8010C2B0(ObjHdr *h) {
-    StgRec *record = (StgRec *)h;
+/* Saves the previous motion and runs the handler for the actor kind.
+ * Starts a changed animation or advances the current one, then queues
+ * a visible actor using the draw entry for its kind. */
+void MainGate_step_scene_actor_kind_table(ObjHdr *header) {
+    StgRec *actor = (StgRec *)header;
     u8 animation; /* unsigned copy of fAC (the field is s8, the original loads it with lbu): widening it to u32/s32 changes 1 line */
 
-    ((StgMove *)record)->pos2 = ((StgMove *)record)->pos;
-    ((StgMove *)record)->fix2 = ((StgMove *)record)->fix;
-    ((StgMove *)record)->rot2 = ((StgMove *)record)->rot;
-    record->fAD = record->fAC;
-    PS1_FN(StgFnSceneSub, D_80131DC8[record->f03])(record, (StgRec *)D_800C4C48 /* PS1-layout: the scene record, taken as a StgRec pointer by these handlers */, (s16 *)&record->sub);
-    animation = record->fAC; /* read again after the call: caching fAC in the local before it changes 46 lines and grows the function from 284 to 288 bytes */
-    if (animation != record->fAD) {
-        func_800322A8((u8 *)record, (s32)animation, (s32)(s16)record->sub.flags);
+    ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+    ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+    ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
+    actor->fAD = actor->fAC;
+    PS1_FN(StgFnSceneSub, D_80131DC8[actor->f03])(actor, (StgRec *)D_800C4C48 /* PS1-layout: the scene actor, taken as a StgRec pointer by these handlers */, (s16 *)&actor->sub);
+    animation = actor->fAC; /* read again after the call: caching fAC in the local before it changes 46 lines and grows the function from 284 to 288 bytes */
+    if (animation != actor->fAD) {
+        func_800322A8((u8 *)actor, (s32)animation, (s32)(s16)actor->sub.flags);
     } else {
-        func_80032488(record);
+        func_80032488(actor);
     }
-    if (record->f00 & 2) {
-        func_8002C8CC((u8 *)record, (s32)D_80131DFC[record->f03], 0x200, 0);
+    if (actor->f00 & 2) {
+        func_8002C8CC((u8 *)actor, (s32)D_80131DFC[actor->f03], 0x200, 0);
     }
 }
 
 extern u32 D_80131DDC[5];
 extern u16 D_80131DF0[];
 
-/* Init step of the func_8010C484 object: f00 mask 0x02, f02 = D_80131DDC[f03] for func_8002F9C4, then
- * f02 = 0x30; scale 0x200, colour 0x4210, animation D_80131DF0[f03] (fAD = 0xFF), *sub = 0; f08 = 1 and
- * f09, state, f0B cleared. */
-void func_8010C3CC(StgRec *record, s16 *sub) {
-    record->f00 |= 2;
-    record->f02 = D_80131DDC[record->f03];
-    func_8002F9C4((u8 *)record, 0);
-    record->f02 = 0x30;
-    record->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(record, 0x200, 0x4210);
-    record->f78 = 0; /* store order f78, fAC, fAD kept for the match */
-    record->fAC = D_80131DF0[record->f03];
-    record->fAD = 0xFF;
+/* Loads the actor model and starting animation from the kind tables.
+ * Sets the scale and colour and clears the cue and animation-entry fields. */
+void MainGate_init_kind_table_actor(StgRec *actor, s16 *sub) {
+    actor->f00 |= 2;
+    actor->f02 = D_80131DDC[actor->f03];
+    func_8002F9C4((u8 *)actor, 0);
+    actor->f02 = 0x30;
+    actor->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
+    actor->f78 = 0; /* store order f78, fAC, fAD kept for the match */
+    actor->fAC = D_80131DF0[actor->f03];
+    actor->fAD = 0xFF;
     *sub = 0;
-    record->f08 = 1;
-    record->f09 = 0;
-    record->state = 0;
-    record->f0B = 0;
+    actor->f08 = 1;
+    actor->f09 = 0;
+    actor->state = 0;
+    actor->f0B = 0;
 }
 
-/* Handler of a stage object with a partner record and a sub-record (caller not visible in C): f08 0 runs func_8010C3CC; f08 1 waits until the partner's f09 is 0x11 and its f10 is 1,
- * then turns the object (f56 = 0x400 and 0x28 off its x position, or f56 = 0x800 when f03 is not 0) and advances f09. */
-void func_8010C484(StgRec *obj, StgRec *partner, s16 *sub) {
-    switch (obj->f08) {
+/* Initializes the actor and waits for frame 1 of cue 0x11.
+ * Kind 0 turns and moves along X. Kind 1 only turns. */
+void MainGate_step_actor_kinds_00_01(StgRec *actor, StgRec *scene, s16 *sub) {
+    switch (actor->f08) {
     case 0:
-        func_8010C3CC(obj, sub);
+        MainGate_init_kind_table_actor(actor, sub);
         break;
     case 1:
-        if (partner->f09 == 0x11 && partner->f10 == 1) {
-            if (obj->f03 == 0) {
-                obj->f56 = 0x400;
-                obj->pos.x = (u16)obj->pos.x - 0x28; /* NEEDED: pos.x is re-read at each use (a local copy changes the codegen) */
-                obj->f1C = (u32)(s32)obj->pos.x << 16;
+        if (scene->f09 == 0x11 && scene->f10 == 1) {
+            if (actor->f03 == 0) {
+                actor->f56 = 0x400;
+                actor->pos.x = (u16)actor->pos.x - 0x28; /* NEEDED: pos.x is re-read at each use (a local copy changes the codegen) */
+                actor->f1C = (u32)(s32)actor->pos.x << 16;
             } else {
-                obj->f56 = 0x800;
+                actor->f56 = 0x800;
             }
-            obj->f09++;
+            actor->f09++;
         }
         break;
     case 2: /* empty: with only cases 0 and 1 cc1 compiles a compare chain in case order, not the original's tree (the same stacked arm as st00's func_8011C870) */

@@ -445,7 +445,8 @@ void Scene_step_takeoff_row_0C(StateRec *rec) {
 }
 
 /* On entry to takeoff row 0x0D, selects request 0 and starts actor slot 0 in phase 1.
- * Sets flag mask 0x02 on slot 0 and clears it on slots 1 and 2. */
+ * Sets flag mask 0x02 on slot 0 and clears it on slots 1 and 2.
+ * A separate first pointer preserves the original register allocation. */
 void Scene_step_takeoff_row_0D(StateRec *rec) {
     StateSub *sub;
     s32 clear_visibility_mask = ~2; /* Reuse the same word mask for both actor flag bytes. */
