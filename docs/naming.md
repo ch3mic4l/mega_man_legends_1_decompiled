@@ -592,6 +592,10 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1b 0x801066F4` | `Flutter_init_facing_dialogue_actor` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010E788[0]`; computes heading delta via `func_80031BEC` for the interaction logic in `func_80106810`. |
+| `st1b 0x80106604` | `Flutter_update_facing_dialogue_actor` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010C5C0[5]`; dispatches the setup, dialogue and release handlers in `D_8010E788`. |
+| `st1b 0x801064E4` | `Flutter_step_scene_actor_cue` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010C5B8[0]` via `func_801065AC`; the 32-entry cycle in `D_8010E724` or the static bytes in `D_8010E764` fill fFC after dispatch through `D_8010E768`. |
+| `st1b:func_801060F8` (proposed) | `Flutter_step_linked_actor_anim_08` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010E71C[1]`; checks the f98 link while `func_8010617C` updates the actor. `D_8010E71C[1]` waits on the linked actor after starting animation 8. Formlint found two plain matching rewrites (widen the local to u32 and remove a byte cast); both are outside this naming pass. |
 | `st1b 0x80109988` | `Flutter_step_actor_anim_7_to_8` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010EA40[5]`; its last movement waits for the actor linked at f98 to have f00 == 0x11. |
 | `${unit}:${old}` (proposed) | `${name}` | func | Behaviour (m7-stgsingle2 r1). ${reason} |
 | `${unit}:${old}` (proposed) | `${name}` | func | Behaviour (m7-stgsingle2 r1). ${reason} |

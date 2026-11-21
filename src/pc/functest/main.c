@@ -18,7 +18,7 @@ void functest_st1b_func_80108AEC(void);
 void functest_st1b_Flutter_init_talk_actor(void);
 void functest_st1b_func_8010706C(void);
 void functest_st1b_Stg_leash_obj_init(void);
-void functest_st1b_func_801066F4(void);
+void functest_st1b_Flutter_init_facing_dialogue_actor(void);
 void functest_st1b_func_80105108(void);
 void functest_st1b_func_80106228(void);
 void functest_st13_func_80102600(void);
@@ -88,7 +88,7 @@ static const struct {
     {"st1b_Flutter_init_talk_actor", functest_st1b_Flutter_init_talk_actor},
     {"st1b_func_8010706C", functest_st1b_func_8010706C},
     {"st1b_Stg_leash_obj_init", functest_st1b_Stg_leash_obj_init},
-    {"st1b_func_801066F4", functest_st1b_func_801066F4},
+    {"st1b_Flutter_init_facing_dialogue_actor", functest_st1b_Flutter_init_facing_dialogue_actor},
 
     {"st1b_func_80105108", functest_st1b_func_80105108},
     {"st1b_func_80106228", functest_st1b_func_80106228},
