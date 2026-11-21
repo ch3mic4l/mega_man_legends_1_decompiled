@@ -1885,30 +1885,32 @@ void func_8011B00C(StgRec *r) {
     r->f08 = next;
 }
 
-/* v = func_8011B444(); func_8011B4E0(v). When f09 is 0 and *D_800C4C48 is 0, the first of these that holds (each also needs func_80042208() nonzero) fires func_8001DA8C(0x621) and then func_8001DA8C of its own flag: 0x622 when Sce_flag_test(0x627) is set and 0x622 clear; 0x623 when v < 0x7E and 0x623/0x624/0x625 are all clear; 0x624 when v < 0x3F, 0x623 is set and 0x624/0x625 are clear; 0x625 when v is 0, 0x623 and 0x624 are set and 0x625 is clear (also func_8001DA8C(0x629) when 0x629 is clear); 0x626 when 0x628 is set and 0x626 clear (then f09 += 1). When f09 is nonzero: func_8001DA8C(0x629) when 0x629 is clear and v is 0; when Sce_flag_test(0x640) is set: func_8001D854(0x10), f09 = 0, f08 += 1. */
-void func_8011B164(StgRec *r) {
-    s32 value;
+/* Sample the raid's tile progress and update the six progress effects.
+ * Queue the scene's one-shot cues at the progress thresholds.
+ * Advance to the next handler when the completion flag is set. */
+void Stg_step_raid_progress_cues(StgRec *scene) {
+    s32 progress;
 
-    value = func_8011B444();
-    func_8011B4E0(value);
-    if (r->f09 == 0) {
+    progress = func_8011B444();
+    func_8011B4E0(progress);
+    if (scene->f09 == 0) {
         if (*D_800C4C48 == 0) {
             if (Sce_flag_test(0x627) != 0 && Sce_flag_test(0x622) == 0 && func_80042208() != 0) {
                 func_8001DA8C(0x621);
                 func_8001DA8C(0x622);
                 return;
             }
-            if (value < 0x7E && Sce_flag_test(0x623) == 0 && Sce_flag_test(0x624) == 0 && Sce_flag_test(0x625) == 0 && func_80042208() != 0) {
+            if (progress < 0x7E && Sce_flag_test(0x623) == 0 && Sce_flag_test(0x624) == 0 && Sce_flag_test(0x625) == 0 && func_80042208() != 0) {
                 func_8001DA8C(0x621);
                 func_8001DA8C(0x623);
                 return;
             }
-            if (value < 0x3F && Sce_flag_test(0x623) != 0 && Sce_flag_test(0x624) == 0 && Sce_flag_test(0x625) == 0 && func_80042208() != 0) {
+            if (progress < 0x3F && Sce_flag_test(0x623) != 0 && Sce_flag_test(0x624) == 0 && Sce_flag_test(0x625) == 0 && func_80042208() != 0) {
                 func_8001DA8C(0x621);
                 func_8001DA8C(0x624);
                 return;
             }
-            if (value == 0 && Sce_flag_test(0x623) != 0 && Sce_flag_test(0x624) != 0 && Sce_flag_test(0x625) == 0 && func_80042208() != 0) {
+            if (progress == 0 && Sce_flag_test(0x623) != 0 && Sce_flag_test(0x624) != 0 && Sce_flag_test(0x625) == 0 && func_80042208() != 0) {
                 func_8001DA8C(0x621);
                 func_8001DA8C(0x625);
                 if (Sce_flag_test(0x629) == 0) {
@@ -1917,17 +1919,17 @@ void func_8011B164(StgRec *r) {
             } else if (Sce_flag_test(0x628) != 0 && Sce_flag_test(0x626) == 0 && func_80042208() != 0) {
                 func_8001DA8C(0x621);
                 func_8001DA8C(0x626);
-                r->f09 = r->f09 + 1;
+                scene->f09 = scene->f09 + 1;
             }
         }
     } else {
-        if (Sce_flag_test(0x629) == 0 && value == 0) {
+        if (Sce_flag_test(0x629) == 0 && progress == 0) {
             func_8001DA8C(0x629);
         }
         if (Sce_flag_test(0x640) != 0) {
             func_8001D854(0x10);
-            r->f09 = 0;
-            r->f08 = r->f08 + 1;
+            scene->f09 = 0;
+            scene->f08 = scene->f08 + 1;
         }
     }
 }
