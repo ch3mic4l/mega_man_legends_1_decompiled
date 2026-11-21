@@ -924,14 +924,9 @@ void Stg_actor4e0_turn_to_player(StgRec *rec) {
     }
 }
 
-/* State 0 sets state 1, fAC = 7, f66 = func_80031BEC(&pos, &player pos, f56, 0x800) >> 4, f46 =
- * -0x200, f4E = 0x40, timer = 0x10, f08 = 0, calls func_8001A050(0xD1, &pos), stores
- * func_80048E6C(rec) in the ground halfword at +0x51E and continues into state 1. State 1 does
- * f56 = (f56 + f66) & 0xFFF, func_8002FEA4(rec, 0, f46, 0), f46 += f4E; when func_8004B414(rec)
- * & 0x1000 or pos.y >= ground it sets state 2, fAC = 8, pos.y = ground, f20 = ground << 16,
- * timer = 0xD, func_8001A050(0xD3, &pos) and continues, otherwise it returns. State 2 decrements
- * the timer and sets mask 0x01 of the flags when it is negative. */
-void func_8011305C(StgRec *rec) {
+/* Entry 10 of the f09 table of the +0x4E0 actor (init Stg_actor4e0_init): a hop (sound 0xD1) turning toward the player, a landing (sound
+ * 0xD3) on the ground height, a 0xD-frame wait, then the done flag. Also in st00. */
+void Stg_actor4e0_hop_to_player(StgRec *rec) {
     StgLiftSub *sub;
     PL_WORK *pl;
     /* matching form: u16 `ground` (as u32 or s32: 1 differing line, same size) */

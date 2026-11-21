@@ -944,11 +944,9 @@ void Stg_actor4e0_turn_to_player(StgRec *obj) {
     }
 }
 
-/* A state handler of the +0x4E0 actor slot that throws the record up and lets it fall back (PS1-layout; byte +0xA is the phase; 0 falls into 1 and 1 into 2): phase 0 sets the
- * animation 7, +0x66 = func_80031BEC's turn toward the player's position (limit 0x800) / 16, +0x46 = -0x200, +0x4E = 0x40, counter +0x4E4 = 0x10, +0x4E8 = 0, plays the sound 0xD1
- * and takes +0x51E from func_80048E6C. Phase 1 turns +0x56 by +0x66, moves the record by +0x46 (func_8002FEA4), speeds +0x46 up by +0x4E, and lands when func_8004B414 reports bit
- * 0x1000 or the height +0x16 has reached +0x51E: height = +0x51E, animation 8, counter 0xD, sound 0xD3, phase 2. Phase 2 counts the counter down; below 0 it sets group flag 1. */
-void func_8010BED4(StgRec *obj) {
+/* Entry 10 of the f09 table of the +0x4E0 actor (init Stg_actor4e0_init): a hop (sound 0xD1) turning toward the player, a landing (sound
+ * 0xD3) on the ground height, a 0xD-frame wait, then the done flag. Also in st13. */
+void Stg_actor4e0_hop_to_player(StgRec *obj) {
     StgLiftSub *sub = LIFT_SUB(obj);
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 count;
