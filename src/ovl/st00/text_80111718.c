@@ -2285,19 +2285,15 @@ void Stg_step_area_clear_dialog(StgRec *rec, u8 *entry) {
     }
 }
 
-/* When flags 0x622 and 0x616 are both clear, switches on the signed byte ent[8]. Case 0, when
- * func_801159F8(rec, ent) != 0 sets ent[8] = 1, calls func_80053A08(0, (s8)ent[1]), sets
- * mask 0x40 of D_800B526D, calls func_8002EE90(0x27E, 1) and sets mask 0x01 of f00. Case 1,
- * when mask 0x08000000 of D_80098A58 is clear calls func_8001D648(0xE) and
- * func_8001DA8C(0x616), clears mask 0x40 of D_800B526D, calls func_8002EE90(0x27E, 2) and sets
- * mask 0x01 of f00. */
-void func_80114C88(StgRec *rec, u8 *ent) {
+/* Opens the box prompt once and sets flag 0x616 after it closes.
+ * The dismissal requests voice 0xE and advances sound 0x27E. */
+void St00_step_scene_flag_616_prompt(StgRec *rec, u8 *trigger) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x616) == 0) {
-        switch ((s8)ent[8]) { /* PS1-layout */
+        switch ((s8)trigger[8]) { /* PS1-layout */
         case 0:
-            if (func_801159F8(rec, ent) != 0) {
-                ent[8] = 1; /* PS1-layout */
-                func_80053A08(0, (s8)ent[1]); /* PS1-layout */
+            if (func_801159F8(rec, trigger) != 0) {
+                trigger[8] = 1; /* PS1-layout */
+                func_80053A08(0, (s8)trigger[1]); /* PS1-layout */
                 D_800B526D |= 0x40;
                 func_8002EE90(0x27E, 1);
                 rec->f00 |= 1;
@@ -2316,18 +2312,15 @@ void func_80114C88(StgRec *rec, u8 *ent) {
     }
 }
 
-/* When flags 0x622 and 0x617 are both clear, switches on the signed byte ent[8]. Case 0, when
- * func_801159F8(rec, ent) != 0 sets ent[8] = 1, calls func_80053A08(0, (s8)ent[1]), sets
- * mask 0x40 of D_800B526D, calls func_8002EE90(0x27E, 1) and sets mask 0x01 of f00. Case 1,
- * when mask 0x08000000 of D_80098A58 is clear calls func_8001D648(7) and func_8001DA8C(0x617),
- * clears mask 0x40 of D_800B526D, calls func_8002EE90(0x27E, 2) and sets mask 0x01 of f00. */
-void func_80114D90(StgRec *rec, u8 *ent) {
+/* Opens the box prompt once and sets flag 0x617 after it closes.
+ * The dismissal requests voice 7 and advances sound 0x27E. */
+void St00_step_scene_flag_617_prompt(StgRec *rec, u8 *trigger) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x617) == 0) {
-        switch ((s8)ent[8]) { /* PS1-layout */
+        switch ((s8)trigger[8]) { /* PS1-layout */
         case 0:
-            if (func_801159F8(rec, ent) != 0) {
-                ent[8] = 1; /* PS1-layout */
-                func_80053A08(0, (s8)ent[1]); /* PS1-layout */
+            if (func_801159F8(rec, trigger) != 0) {
+                trigger[8] = 1; /* PS1-layout */
+                func_80053A08(0, (s8)trigger[1]); /* PS1-layout */
                 D_800B526D |= 0x40;
                 func_8002EE90(0x27E, 1);
                 rec->f00 |= 1;
