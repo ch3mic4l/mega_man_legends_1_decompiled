@@ -8495,7 +8495,7 @@ The lane report records all 90 prior proposals, linked trials, and candidates he
 
 ## m7-stgsingle10 r1
 
-Named 71 single-overlay functions covering 15,136 original bytes (st10 1, st12 3, st14 1, st15 2, st16 2, st17 30, st19 8, st1a 15, st1b 8, st1e 1).
+Named 70 single-overlay functions covering 14,920 original bytes (st10 1, st12 3, st14 1, st15 2, st16 2, st17 30, st19 8, st1a 15, st1b 7, st1e 1).
 The Names table records the linked callbacks, callers and field uses for each symbol.
 
 The lane report records the earlier proposals, verified cross-overlay families, and callbacks held for active claims, unproved layouts or differing linked code.

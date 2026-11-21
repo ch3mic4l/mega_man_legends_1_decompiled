@@ -324,7 +324,7 @@ void Flutter_cue_02_step_scene_49_actor_group(StgRec *scene);
 void Flutter_cue_03_switch_scene_49_actor_group(StgRec *scene);
 void Flutter_cue_04_set_scene_49_actor_bytes(StgRec *arg0);
 void Flutter_cue_05_advance_scene_49_actor_0(StgRec *arg0);
-void Flutter_begin_ending_departure(StgRec *arg0);
+void func_801021BC(StgRec *arg0);
 void func_80102294(StgHdlRec *arg0);
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_init(StgRec *arg0);

@@ -40,7 +40,7 @@ extern u8 D_800C3571;
 /* Sequence driven by the byte f04, one step per call. 0: func_80017C30(0xA). 1: when
  * func_80042238(player) is nonzero, clears mask 0x03 of pl->f00, calls func_8002EE90(0x56, 0x80)
  * and Cd_enqueue_4_id(0x20000020). 2: when func_8001D878() is nonzero, stores 0x14 in the word at
- * +0xC. 3: counts that word down and at 0 calls func_80017C30(2). 4: Flutter_begin_ending_departure(record). 5:
+ * +0xC. 3: counts that word down and at 0 calls func_80017C30(2). 4: func_801021BC(record). 5:
  * when D_80098A72 is 0 and the byte at the address held in fA4 is 0xFF, calls func_80017C30(0xB).
  * Steps 0 to 5 each add 1 to f04 when they act; 0 and 4 always do, and 4 and 5 fall into the next
  * step. 6: func_80102294(record), func_8001EC0C(), func_8001F070(); then, when f04 is 6 and
@@ -80,7 +80,7 @@ void func_801022D4(StgRec *obj) {
         }
         break;
     case 4:
-        Flutter_begin_ending_departure(obj);
+        func_801021BC(obj);
         obj->f04++;
         /* fall through */
     case 5:
