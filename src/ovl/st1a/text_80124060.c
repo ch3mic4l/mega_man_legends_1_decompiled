@@ -1252,9 +1252,10 @@ void func_8012642C(void *h, void *unused) {
     RotMatrixY((u32)(s32)(s8)rec->f0C << 6, m);
 }
 
-/* Calls D_801335D0[f08](rec), then func_801273A0(rec); when (s8)f0F != 0: func_8012751C(rec). */
-void func_801264AC(ObjHdr *h) {
-    StgRec *record = (StgRec *)h;
+/* Runs the tile pair's current state and updates its matrix.
+ * Applies the camera-facing shading test when requested. */
+void MainGate_step_kind_36_tile_pair(ObjHdr *header) {
+    StgRec *record = (StgRec *)header;
     PS1_FN(StgFn, D_801335D0[record->f08])(record);
     func_801273A0(record);
     if ((s8)record->f0F != 0) {
@@ -1365,15 +1366,16 @@ void func_80126830(StgFx *fx) {
     ((StgRec *)fx)->f0F = 0;
 }
 
-/* The word at +0x44 = 0; func_8012742C(rec); f0C = 2; f0F = 0; f0D = (f03 != 6). */
-void func_80126890(StgFx *fx) {
-    StgRec *r = (StgRec *)fx;
+/* Initializes kind 0x36 variants 6 and 7. Clears the companion
+ * address and sets the orientation from the variant. */
+void MainGate_init_kind_36_variants_6_7(StgFx *fx) {
+    StgRec *record = (StgRec *)fx;
 
-    STG_SET_HALF_PAIR(r->f44, r->f46, 0, 0);
-    func_8012742C(r);
-    r->f0C = 2;
-    r->f0F = 0;
-    r->f0D = r->f03 != 6;
+    STG_SET_HALF_PAIR(record->f44, record->f46, 0, 0);
+    func_8012742C(record);
+    record->f0C = 2;
+    record->f0F = 0;
+    record->f0D = record->f03 != 6;
 }
 
 /* Calls D_801335FC[f3](fx). */
@@ -1920,10 +1922,10 @@ void MainGate_init_kind_37_particle_source(StgFx *h) {
     record->f0B = 0;
 }
 
-/* f02 = 0x16, f03 = 1, f00 |= 6; func_8002F9C4(rec, &f03); f02 = 0x37, f03 = 3, f40 = 0x2C808080;
- * the word at +0x48 = 0; f08 = 1; f09 = 0; state = 0; f0B = 0. */
-void func_801279E8(StgFx *h) {
-    StgRec *record = (StgRec *)h;
+/* Registers the bank entry for kind 0x16, variant 1,
+ * then sets up kind 0x37, variant 3 for its first update. */
+void MainGate_init_kind_37_variant_3(StgFx *effect) {
+    StgRec *record = (StgRec *)effect;
     record->f02 = 0x16;
     record->f03 = 1;
     record->f00 |= 6;
@@ -1938,9 +1940,10 @@ void func_801279E8(StgFx *h) {
     record->f0B = 0;
 }
 
-/* func_8012800C(rec); f0C = 2; f0D = (f03 != 4). */
-void func_80127A68(StgFx *h) {
-    StgRec *record = (StgRec *)h;
+/* Initializes kind 0x37 variants 4 and 5. Both start in
+ * mode 2, with an orientation byte selected by the variant. */
+void MainGate_init_kind_37_variants_4_5(StgFx *effect) {
+    StgRec *record = (StgRec *)effect;
     func_8012800C(record);
     record->f0C = 2;
     record->f0D = record->f03 != 4;

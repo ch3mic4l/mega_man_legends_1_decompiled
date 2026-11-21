@@ -592,6 +592,10 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1a 0x801279E8` | `MainGate_init_kind_37_variant_3` | func | Behaviour (m7-stgsingle3 r1). `D_80133678[3]` registers the kind-0x16 entry with `func_8002F9C4`, restores kind 0x37 and starts state one. |
+| `st1a 0x801264AC` | `MainGate_step_kind_36_tile_pair` | func | Behaviour (m7-stgsingle3 r1). `D_8012DA0C[0x36]` runs `D_801335D0`, scales the matrix through `func_801273A0` and applies the projection-based shade through `func_8012751C`. |
+| `st1a 0x80126890` | `MainGate_init_kind_36_variants_6_7` | func | Behaviour (m7-stgsingle3 r1). `D_801335DC[6..7]` clears the companion at +0x44 and selects the orientation byte that `func_801273A0` uses to rotate the tile matrix. |
+| `st1a 0x80127A68` | `MainGate_init_kind_37_variants_4_5` | func | Behaviour (m7-stgsingle3 r1). `D_80133678[4..5]` calls the kind-0x37 initializer and picks `f0D` according to the variant, for the matrix update through `func_80127F3C`. |
 | `st1a 0x801058F8` | `MainGate_cue_05_draw_screen_fade` | func | Behaviour (m7-stgsingle3 r1). `D_80131270` cue 5 at 0x8013129C draws screen fade mode one. |
 | `st1a 0x80105BE0` | `MainGate_cue_0B_set_player_flag` | func | Behaviour (m7-stgsingle3 r1). `D_80131270` cue 0x0B at 0x801312CC sets player flag mask 0x02 on entry. |
 | `st1a 0x801064A8` | `MainGate_cue_17_clear_player_flag` | func | Behaviour (m7-stgsingle3 r1). `D_80131270` cue 0x17 at 0x8013132C clears player flag mask 0x02 on entry. |
