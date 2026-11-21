@@ -4279,6 +4279,7 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st14 0x80113148` | `St14_test_message_cell_set_flag_5E` | func | Behaviour (m7-stgsingle7 r1). Linked callback at `0x8011621C`; requires cell-box success and flag 0x41, then sets 0x5E. |
 | `st14 0x801131A4` | `St14_test_message_cell_set_flag_5D` | func | Behaviour (m7-stgsingle7 r1). Linked callback at `0x80116214`; sets flag 0x5D on cell-box success. |
 | `st14 0x801131F0` | `St14_test_message_cell_set_flag_6E` | func | Behaviour (m7-stgsingle7 r1). Linked callback at `0x80116210`; sets flag 0x6E on cell-box success. |
+| `st17 0x80108040` | `St17_group_09_step_scene_scripts` | func | Behaviour (m7-stgsingle7 r1). Linked group `D_8011A9CC[9]` selects `D_8011A7E4[2]`. Saves the pose, advances two script cursors on scene cues and starts a new clip when the clip byte changes. |
 
 ## Per-task naming notes
 
