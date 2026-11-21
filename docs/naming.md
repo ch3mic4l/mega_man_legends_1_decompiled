@@ -3177,11 +3177,3 @@ add rows of the table above here.
 | `main 0x8002F884` | `Pool_shift_dual_positions` (was `func_8002F884`) | func | `Pool_free_or_shift` dispatches here for masks 0x02–0x10. Updates two short X/Z pairs and both corresponding 16.16 pairs by the camera offset. |
 | `main 0x8002F928` | `Pool_shift_selected_position` (was `func_8002F928`) | func | `Pool_free_or_shift` dispatches here for masks 0x20, 0x40 and 0x100. The first-byte flag 0x04 selects which short X/Z pair to move. |
 | `main 0x8002F998` | `Pool_shift_short_position` (was `func_8002F998`) | func | `Pool_free_or_shift` mask 0x80 retains 0x24-byte slots through this helper. Moves the single short X/Z position at +0x14/+0x18. |
-
-### HUD row and gauge commands (m7-mainname5 r1)
-
-| Address | Name | Kind | Source |
-| --- | --- | --- | --- |
-| `main 0x8005D574` | `Hud_row_take_keep_word` (was `func_8005D574`) | func | Same rows and allocator test as `Hud_row_take`, with four arguments and no write to its row word at +0x10. |
-| `main 0x8005DA1C` | `Hud_test_close_inhibit` (was `func_8005DA1C`) | func | Linked addresses identify `D_800BBD87` as HUD record 0 +0x0F, the `close_inhibit` member read by `func_8005D528`. The release case sets the same `gauge` and `steps` bytes as that closer. |
-| `main 0x80056234` | `Moji_cmd_B4_release_gauge` (was `func_80056234`) | func | Linked `D_8008A91C[0xB4]`. Calls `Hud_test_close_inhibit(1)` and advances when the gauge close inhibit is already clear. |
