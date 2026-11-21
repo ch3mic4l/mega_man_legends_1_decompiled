@@ -89,13 +89,13 @@ shared); repeating the documented forms would add no new evidence.
 | --- | --- | --- |
 | st00 `func_80105DEC` | MATCH; 576 / 576 | Fresh retry above; Q1 unresolved. |
 | main `func_80011C90` | 59 / 1934; 620 / 628 | Untried: entry/debug trap and volatile-counter addressing; D1 cuts/settings forbidden. `hard-m7-mainfix1.md`, prior solsw9/w20. |
-| main `func_800123FC` | 7 / 340; 36 / 40 | Untried: volatile-counter absolute addressing versus -G32 base commoning; no authorized compiler cut. `hard-m7-mainretry3.md`, `hard-m7-mainfix1.md`. |
+| main `Frame_vsync_cb` | 7 / 340; 36 / 40 | Untried: volatile-counter absolute addressing versus -G32 base commoning; no authorized compiler cut. `hard-m7-mainretry3.md`, `hard-m7-mainfix1.md`. |
 | main `func_80012BC4` | 29 / 1445; 192 / 188 | Untried: TCB/gp allocation; per-slot reload, cursor and named status constant already tried. `hard-m7-mainretry3.md`, `hard-m7-mainninth1.md`, prior solsw9. |
 | main `func_800131FC` | 7 / 35; 112 / 112 | Fresh loop retry above; baseline zero-index device remains refused. |
 | main `func_800133D8` | 9 / 345; 52 / 64 | Untried: D1 absolute-store boundary, compiler/file changes forbidden. `hard-m7-mainrule1.md`, `hard-m7-mainfix1.md`. |
 | main `func_800137D4` | 13 / 275; 188 / 188 | Untried: table-address operand/register order. Typed rows, integer addresses, index locals and whole-table record already tried. `hard-m7-mainretry3.md`, `hard-m7-mainninth1.md`, prior solsw9. |
 | main `func_800329D4` | 474 / 45212; 2008 / 1996 | Untried: large unpack/dispatch rewrite, no new allowed mask, early-load or frame form. `hard-m7-mainrule1.md`, prior solsw10/w17. |
-| main `func_800331A0` | MATCH; 512 / 512 | Untried: unused 8-byte pad at sp+0x30..0x37, no qualifying single sibling with that empty slot. `hard-m7-devsweep2.md`, `hard-m7-mainsecond2.md`. |
+| main `Actor_bone_pose_build` | MATCH; 512 / 512 | Untried: unused 8-byte pad at sp+0x30..0x37, no qualifying single sibling with that empty slot. `hard-m7-devsweep2.md`, `hard-m7-mainsecond2.md`. |
 | main `func_80033F04` | 98 / 3498; 780 / 696 | Untried: scalar/array addressing and the refused one-member record view. `hard-m7-mainsecond4.md`, prior solsw10/w17. |
 | st0a `func_80110AC4` | 164 / 11095; 656 / 668 | Untried: packet/copy scheduling; defined current body retained. `hard-m7-retry7b.md`, prior solsw21. |
 | st0a `func_80110D60` | 110 / 2340; 764 / 764 | Untried: defined ring-vector copies, frame/register and call scheduling. `hard-m7-retry7b.md`, prior solsw21. |
@@ -105,7 +105,7 @@ shared); repeating the documented forms would add no new evidence.
 | st06 `func_80103438` | 47 / 950; 708 / 728 | Untried: closer forms mix views of Player_work; existing single-view body retained. `hard-m7-stagesingle1.md`, `hard-m7-retry2a.md`. |
 | st0f `func_80103A74` | 40 / 1623; 452 / 436 | Untried: old matching form's one-field tail pointer survives calls; no second distinct field. Defined vector copies retained. `hard-m7-stagesingle2.md`, prior solsw22. |
 
-For `func_800331A0`, the actual pose-composition siblings were checked in original
+For `Actor_bone_pose_build`, the actual pose-composition siblings were checked in original
 assembly. `Actor_joint_pose_build` has a live MATRIX at sp+0x18..0x37;
 `func_80033D80` has a live MATRIX at sp+0x20..0x3F. Neither supplies the same empty
 sp+0x30..0x37 slot. A live matrix overlapping those offsets is not evidence of
@@ -116,7 +116,7 @@ and no unrelated function was selected just for its frame size.
 
 `tools/families.py --json` identified these copies; none was edited:
 
-- `func_800123FC`: LOGO `Logo_vsync_cb` (40 B).
+- `Frame_vsync_cb`: LOGO `Logo_vsync_cb` (40 B).
 - st00 `func_80105DEC`: st09 `func_80109C94` (576 B).
 - st0a `func_80112638`: st00 `func_80110070`, st05 `func_80122764`,
   st06 `func_8011DEA8`, st09 `func_80113878`, st0b `func_80111558`,

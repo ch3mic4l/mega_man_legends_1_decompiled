@@ -32,9 +32,9 @@ block). `func_80037890` was skipped: lane 6 already made it MATCHING (`bc2d6b136
 | `func_80031DCC` | game_80031618 | 260 | 145 | 192,003 | unchanged, no hit (the twin of `func_80031E60`) |
 | `func_80031EF0` | game_80031618 | 260 | 145 | 477,697 | unchanged, no hit |
 | `func_8005B5D8` | game_800485E4 | 305 | 35 | 141,217 | unchanged, no hit |
-| `func_8005A634` | game_800485E4 | 20 | 0 (after 95k iterations, 761 s) | 94,979 | not taken: the score-0 output needs `int new_var = old + D_8009899C; do { D_80098851 = new_var; } while (0);` |
+| `Moji_cmd_EC_swap_answers` | game_800485E4 | 20 | 0 (after 95k iterations, 761 s) | 94,979 | not taken: the score-0 output needs `int new_var = old + D_8009899C; do { Moji_answer_marked_index = new_var; } while (0);` |
 
-`func_8005A634`: the `do { } while (0)` is a scheduling device (the permuter's wrapper), so the hit does not count. Tried in place: the
-same temp without the wrapper (`sum = old + D_8009899C; D_80098851 = sum;`, `sum` declared last) is 4 differing lines (score 30), the
+`Moji_cmd_EC_swap_answers`: the `do { } while (0)` is a scheduling device (the permuter's wrapper), so the hit does not count. Tried in place: the
+same temp without the wrapper (`sum = old + D_8009899C; Moji_answer_marked_index = sum;`, `sum` declared last) is 4 differing lines (score 30), the
 original's `lbu v0,0x71 / lbu v1,D_8009899C / addu v0,v0,v1` against `v1/a0/v1` here. With the wrapper it is MATCH. It stays FUNCTIONAL
 (3 lines); a device-free form that gives the wrapper's register split is still unknown.

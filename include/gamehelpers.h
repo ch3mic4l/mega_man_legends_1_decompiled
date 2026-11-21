@@ -30,7 +30,7 @@ void func_8001B2F0(s16 voice);
 /* Ends the running thread (src/main/game.c): frees its slot, closes it and switches to the main thread; the stage-load steps call it when they are done */
 void func_80012ECC(void);
 
-/* One item of the lit-model lists (src/main/game_80037534.c; func_8003A538 and func_8003A744 hand it each eight-byte entry) */
+/* One item of the lit-model lists (src/main/game_80037534.c; Light_stage_models and Light_fixed_models hand it each eight-byte entry) */
 void func_8003A918(u8 *item);
 
 /* The pause and map screens' helpers (src/main/game_8001F23C.c and src/main/game_800485E4.c, asm except func_8001F5E4): func_8001F5E4 and func_8005EBE4 take nothing, func_8005EC34 returns
@@ -40,10 +40,10 @@ void func_8005EBE4(void);
 s32 func_8005EC34(void);
 
 /* The player's sound requests on the return to play (src/main/game_8005ECE0.c, C): each screen that hands back to play (main state 3, step 1) calls it,
- * func_80015FE8 (state 4, START), func_80016528 (state 7, the map view) and func_8001663C (state 8, SELECT). It takes the player's record (D_800B51B0; a host pointer on the PC). */
+ * Start_menu_state (state 4, START), Map_view_state (state 7, the map view) and Island_map_screen_state (state 8, SELECT). It takes the player's record (D_800B51B0; a host pointer on the PC). */
 void Player_resume_sounds(u8 *player);
 
-/* The two per-frame helpers of the SELECT screen's func_80016528 (src/main/game_800485E4.c): the first runs when the screen opens, the second every frame after it */
+/* The two per-frame helpers of the SELECT screen's Map_view_state (src/main/game_800485E4.c): the first runs when the screen opens, the second every frame after it */
 void Map_view_reset(void);
 void Map_view_update(void);
 
@@ -51,11 +51,11 @@ void Map_view_update(void);
  * request `text` (a PS1 address of message data) in a slot, Screen_fx_start (slot, preset and mode) is called by the START screen's first step with (0, 0x20006), func_80061E0C with nothing */
 void Moji_work_stop_all(void);
 void Screen_fx_start(s32 slot, s32 preset_mode);
-void func_80060F84(u8 *unused); /* the siblings of func_80061224 sorting by the row byte +4, +5, +6 (game_8005ECE0.c; the argument is not used) */
-void func_80061064(u8 *unused);
-void func_80061144(u8 *unused);
-void func_80061224(u8 *unused); /* sorts the player's 32 list bytes at +0x454 by a key byte of the rows at 0x8008FE60 (game_8005ECE0.c; the argument is not used) */
-void func_80061320(void); /* called by the message-window answer command func_800598C8 after its list swap; takes no argument (the asm overwrites a0 at once); C in game_8005ECE0.c */
+void Buster_sort_parts_by_stat1(u8 *unused); /* the siblings of Buster_sort_parts_by_stat4 sorting by the row byte +4, +5, +6 (game_8005ECE0.c; the argument is not used) */
+void Buster_sort_parts_by_stat2(u8 *unused);
+void Buster_sort_parts_by_stat3(u8 *unused);
+void Buster_sort_parts_by_stat4(u8 *unused); /* sorts the player's 32 list bytes at +0x454 by a key byte of the rows at 0x8008FE60 (game_8005ECE0.c; the argument is not used) */
+void Buster_levels_rebuild(void); /* called by the message-window answer command func_800598C8 after its list swap; takes no argument (the asm overwrites a0 at once); C in game_8005ECE0.c */
 
 /* One of the four 12-byte records at Screen_fx_slot (the screen-effect slots that func_80064060 steps by the handler D_8008DD64[kind]): the active byte, the started byte, the handler kind, a parameter, a mode byte and a word */
 typedef struct {
@@ -108,15 +108,15 @@ u32 func_80062028(u32 prim, u32 xy, s32 value, s32 flags);
 /* The second digit drawer (src/main/game_8005ECE0.c, asm): same arguments and result as func_80062028; func_80062118 calls it for the two status numbers */
 u32 func_8006227C(u32 prim, u32 xy, s32 value, s32 flags);
 
-/* The frame's display work (src/main/game_800485E4.c): draws the 7 x 5 sprite grid into the display buffer's ordering table; func_80013CA0 and func_8005EC34 call it */
+/* The frame's display work (src/main/game_800485E4.c): draws the 7 x 5 sprite grid into the display buffer's ordering table; Title_continue_step and func_8005EC34 call it */
 void func_80062368(void);
 
 /* The type of the START screen's step routines (the table D_8008DBB0, called by func_8005EC34 through PS1_FN with the address of the state word D_800A38F0; the answer is added to the step number) */
 typedef s32 StateStepFn(u32 *state_word);
 
-/* The START screen's second step (entry 1 of D_8008DBB0; src/main/game_8005ECE0.c, MATCHING; its test is src/pc/functest/func_8005ECE0.c, which asserts the type): draws the status strip, then
+/* The START screen's second step (entry 1 of D_8008DBB0; src/main/game_8005ECE0.c, MATCHING; its test is src/pc/functest/Start_select_main_step.c, which asserts the type): draws the status strip, then
  * chooses the next step from the message window's answer or the pad */
-StateStepFn func_8005ECE0;
+StateStepFn Start_select_main_step;
 StateStepFn func_80060618; /* the START-DOWN step (src/main/game_8005ECE0.c, FUNCTIONAL; test src/pc/functest/func_80060618.c) */
 
 /* The type of the stage-load step routines (the tables D_80082140 and D_800821BC, called through PS1_FN) */
@@ -181,7 +181,7 @@ extern s16 D_800BBCF8[];
 void func_8002FA10(void *rec, void *key);
 
 /* The lit-model list's walk over the six header words at DRAW_LIST_FIRST (src/main/game_80037534.c) */
-void func_8003A744(void);
+void Light_fixed_models(void);
 
 /* Applies the flags `b` (bit 0x80 kills the records, the other bits hold/release them) to the actor pools picked by the mask `a` (src/main/game_8002D004.c, FUNCTIONAL, test src/pc/functest/func_8002EE90.c); the
  * START screen and the screen-effect starters (game_800485E4.c, game_8005ECE0.c, game_8006259C.c) call it. */

@@ -16,7 +16,7 @@
  * controls of the whole-image comparison; (5) the flawed models (`F_*`), each rejected on at least three runs. Synthetic data in `ps1ram`: the packets and the display buffer at several places (4-aligned,
  * one packet pair ending at the last byte of RAM), random old contents in both windows, the entry's old link and length byte random including 0, PSX_OT_END and 0xFF. Not covered: a packet overlapping the
  * display buffer entry, the pointer word or D (the C and the asm would both read what they just wrote), a display-buffer word in the KSEG1 view. The cursor in the KSEG1 view is covered (every fifth random case): the asm advances it as it is and the C does the same
- * (it computes the cursor as an integer, unlike func_80014394, which stores a KSEG0 address back). */
+ * (it computes the cursor as an integer, unlike Title_draw_lower_quads, which stores a KSEG0 address back). */
 #include "chain.h"
 #include "fullmem.h"
 

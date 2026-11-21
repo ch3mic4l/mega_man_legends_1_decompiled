@@ -8,13 +8,13 @@
  *   - slot i (i = 0..3) is 0x80 bytes from 0x801F8100: its halfword at +0 is cleared; +0x10 gets the stack 0x801FEC00 + 0x400 i; +0x44 gets the gp; +0xC gets
  *     the table base + 0xC0 (i + 1), i.e. slot i uses the TCB of entry i + 1 and the address keeps whatever form the table word had (KSEG0 or KSEG1); then
  *     that word is read back and the word at +0x94 of the TCB it names gets 0x40000404; the byte at +0x70 of the slot is cleared;
- *   - the nine words at D_80080870 are copied to 0x801F8000.. in order; the word at 0x801F8300 becomes 0x801F8100 (slot 0 is the running one);
+ *   - the nine words at Thread_routine_defaults are copied to 0x801F8000.. in order; the word at 0x801F8300 becomes 0x801F8100 (slot 0 is the running one);
  *   - nothing else is written (not the slots' other bytes, not the TCBs' other words).
  *
  * Two independent expectations per call: (1) by construction, field by field from the table base, the gp word and the routine words; every other byte of every window keeps its
  * sentinel; (2) `asm_model()`, the asm's loads and stores in order on a shadow image (also alone for the cases where the TCB table overlaps the slots,
  * so a TCB store hits a slot field). Neither calls the C. Synthetic data in `ps1ram`: the kernel word at 0x110, a TCB table, the routine words at
- * D_80080870's offset. */
+ * Thread_routine_defaults's offset. */
 #include "functest.h"
 
 #include "common.h"
@@ -33,7 +33,7 @@ void func_80012BC4(void);
 #define SLOTS 0x001F8100u   /* 0x801F8100 */
 #define ROUTINES 0x001F8000u
 #define CURRENT 0x001F8300u
-#define SRC 0x00080870u /* D_80080870 */
+#define SRC 0x00080870u /* Thread_routine_defaults */
 #define SR_VALUE 0x40000404u
 
 enum { NWIN = 4 };

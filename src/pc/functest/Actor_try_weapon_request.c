@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of `func_80040B68` (MATCHING since m7-lane6gap1) (src/main/game_8003BE40.c): the attack/action request of an actor record. The asm is read from func_80040B68.s of the
+/* Equivalence test of `Actor_try_weapon_request` (MATCHING since m7-lane6gap1) (src/main/game_8003BE40.c): the attack/action request of an actor record. The asm is read from Actor_try_weapon_request.s of the
  * matching build's split (664 bytes). With s4 = the first byte of the 12-byte row D_80089A88[(s8)rec[0x170]], s3 = the same for rec[0x171], s1 = the halfword +0x11C:
  *   while (s8)rec[0x174] & 0xC0 is 0:
  *    (a) (s8)rec[0x177] == 1, (the halfword +0x13A & s1 or (rec[0x176] & 3) == 2), (rec[0x175] & 5) == 5 and func_80040E00(rec, 0, (s16)arg1, s3) != 0: accept;
@@ -27,7 +27,7 @@
 extern u8 D_80089A88[], D_800BFB20[], D_8009856C[], D_800899E0[], D_800B56A7[];
 extern s8 D_800B5320[], D_800B56D8[];
 
-s32 func_80040B68(u8 *rec, s32 arg1);
+s32 Actor_try_weapon_request(u8 *rec, s32 arg1);
 s32 func_80040E00(u8 *rec, s32 a1, s16 a2, s32 a3);
 s32 func_80037440(void);
 
@@ -57,12 +57,15 @@ typedef struct {
 } Stat;
 
 static s32 model(u8 *r, s32 arg1, Stat *st) {
+    /* PS1-layout: signed weapon indices at +0x170/+0x171 and held mask at +0x11C. */
     s32 s4 = P_TAB[(s8)r[0x170] * 12];
     s32 s3 = P_TAB[(s8)r[0x171] * 12];
     u32 s1 = rd16u(r + 0x11C);
     s32 t;
 
+    /* PS1-layout: weapon state at +0x174. */
     if (model_wrong == 1 ? ((s8)r[0x174] & 0x80) == 0 : ((s8)r[0x174] & 0xC0) == 0) {
+        /* PS1-layout: normal request kind +0x177, mask +0x13A, queue +0x176, and flags +0x175. */
         if ((s8)r[0x177] == 1 && ((rd16u(r + 0x13A) & s1) != 0 || (r[0x176] & 3) == 2) && (r[0x175] & 5) == 5) {
             st->e00++;
             if (func_80040E00(r, 0, (s16)arg1, s3) != 0) {
@@ -70,6 +73,7 @@ static s32 model(u8 *r, s32 arg1, Stat *st) {
                 goto accept;
             }
         }
+        /* PS1-layout: special request kind +0x177, mask +0x13C, queue +0x176, and flags +0x175. */
         if ((s8)r[0x177] == 2 && ((rd16u(r + 0x13C) & s1) != 0 || (r[0x176] & 3) == 1) && (r[0x175] & 3) == 3) {
             st->z37++;
             if (func_80037440() != 0) {
@@ -80,20 +84,24 @@ static s32 model(u8 *r, s32 arg1, Stat *st) {
                 }
             }
         }
+        /* PS1-layout: normal mask +0x13A and queue +0x176. */
         if ((rd16u(r + 0x13A) & s1) != 0 || (r[0x176] & 3) == 2) {
+            /* PS1-layout: weapon halfword at +0x4FA indexed by +0x171, flags at +0x175. */
             if (rd16s(r + (s8)r[0x171] * 8 + 0x4FA) > 0 && (r[0x175] & (model_wrong == 2 ? 1 : 5)) == (model_wrong == 2 ? 1 : 5)) {
-                r[0x176] = 0;
+                r[0x176] = 0; /* PS1-layout */
                 st->c++;
                 st->e00++;
                 return func_80040E00(r, model_wrong == 3 ? 6 : 4, (s16)arg1, s3);
             }
         }
+        /* PS1-layout: special mask +0x13C and queue +0x176. */
         if ((rd16u(r + 0x13C) & s1) != 0 || (r[0x176] & 3) == 1) {
+            /* PS1-layout: weapon halfword at +0x4FA indexed by +0x170, flags at +0x175. */
             if (rd16s(r + (s8)r[0x170] * 8 + 0x4FA) > (model_wrong == 4 ? 1 : 0) && (r[0x175] & 3) == 3) {
                 st->z37++;
                 t = func_80037440();
                 if (t != 0) {
-                    r[0x176] = 0;
+                    r[0x176] = 0; /* PS1-layout */
                     st->d++;
                     st->e00++;
                     return func_80040E00(r, 6, (s16)arg1, model_wrong == 5 ? s3 : s4);
@@ -101,10 +109,12 @@ static s32 model(u8 *r, s32 arg1, Stat *st) {
             }
         }
     }
+    /* PS1-layout: a refused request clears +0x176. */
     r[0x176] = 0;
     st->none++;
     return 0;
 accept:
+    /* PS1-layout: acceptance sets +0x178 and clears +0x177 and +0x176. */
     wr16(r, 0x178, 1);
     r[0x177] = 0;
     r[0x176] = model_wrong == 6 ? r[0x176] : 0;
@@ -245,7 +255,7 @@ static void run_one(const Fx *x, s32 arg1, const char *what) {
     rm = model(rec_at(0), arg1, &st);
     snap(img_m);
     restore(init);
-    rc = func_80040B68(rec_at(0), arg1);
+    rc = Actor_try_weapon_request(rec_at(0), arg1);
     snap(img_c);
     RK(rm == rc);
     RK(memcmp(img_m, img_c, IMG_LEN) == 0);
@@ -297,6 +307,8 @@ static void fx_run(const Fx *x) {
 
     fill_all();
     r = rec_at(0);
+    /* PS1-layout: literal case inputs for weapon indices and state at +0x170..+0x177,
+     * masks at +0x11C/+0x13A/+0x13C, indexed halfwords from +0x4FA, and mode bytes at +9/+0x112/+0xAC/+0xAD. */
     r[0x170] = (u8)x->b170;
     r[0x171] = (u8)x->b171;
     r[0x174] = x->b174;
@@ -313,6 +325,7 @@ static void fx_run(const Fx *x) {
     r[9] = x->mode;
     r[0x112] = x->r112;
     if (x->ac) {
+        /* PS1-layout: optional case inputs at +0xAC/+0xAD. */
         r[0xAC] = x->ac;
         r[0xAD] = x->ad;
     }
@@ -335,6 +348,8 @@ static void run_case(void) {
     r = rec_at(0);
     i170 = edge_idx();
     i171 = rng() % 8 ? edge_idx() : i170;
+    /* PS1-layout: random case inputs for the same weapon fields at +0x170..+0x177,
+     * masks at +0x11C/+0x13A/+0x13C, indexed halfwords from +0x4FA, and mode bytes at +9/+0x112/+0xAC/+0xAD. */
     r[0x170] = (u8)i170;
     r[0x171] = (u8)i171;
     r[0x174] = rng() % 2 ? (u8)(rng() & 0x3F) : (u8)rng();
@@ -384,7 +399,7 @@ static void model_controls(void) {
     }
 }
 
-void functest_func_80040B68(void) {
+void functest_Actor_try_weapon_request(void) {
     int i;
     static u8 saved[IMG_LEN];
 

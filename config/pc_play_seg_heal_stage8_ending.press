@@ -11,7 +11,7 @@
 #   every 10; release captures run-nc68wkie vs run-ifj6ajkw). Not equal: hp at 8800..9220 (+16), msg/txt at 9210..9350 (the
 #   refusal) and flag49 (0 old, 1 new, 8800..80030); see P-S58.
 #   M7-pcplay46: on m7-pcplay45's walked chain the heal card has 215 Zenny (was 10: the walked Clozer chain's pick-ups), so the
-#   stage-8 card brings 525 (was 320) and the second Life Gauge (100 per the shop's check func_8005721C) is no longer refused.
+#   stage-8 card brings 525 (was 320) and the second Life Gauge (100 per the shop's check Moji_cmd_BC_try_pay_list_price) is no longer refused.
 #   cd:28+429 CROSS and cd:28+441 CROSS (the second Life Gauge and its Yes) are dropped: the list stays open where the old run
 #   showed the refusal, max life stays 112, and every sampled field (8800..82100, every 10) equals the old run's capture
 #   (run-ssz00fvc) except txt at 9210..9220 (the list instead of the refusal) and flags 0x44B/0x4C8 (set on the walked chain).

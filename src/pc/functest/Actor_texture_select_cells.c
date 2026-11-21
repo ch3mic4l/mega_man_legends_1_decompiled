@@ -1,17 +1,17 @@
-/* Equivalence test of `func_8002D004` (MATCHING since m7-swfix24) (src/main/game_8002D004.c): offsets the two shift blocks by arg1 and arg2, each value x split into
- * x / 6 (rows) and x % 6 (columns). Title rung of `build/pc/fncov/default.json`. It calls `func_8002D0D0` (FUNCTIONAL C, tested by its own file).
- * The expectation comes from the original asm, read instruction by instruction (func_8002D004.s of the matching build's split):
+/* Equivalence test of `Actor_texture_select_cells` (MATCHING since m7-swfix24) (src/main/game_8002D004.c): offsets the two shift blocks by arg1 and arg2, each value x split into
+ * x / 6 (rows) and x % 6 (columns). Title rung of `build/pc/fncov/default.json`. It calls `Actor_texture_apply_uv_offset` (MATCHING C, tested by its own file).
+ * The expectation comes from the original asm, read instruction by instruction (Actor_texture_select_cells.s of the matching build's split):
  *
  *   - a0 is overwritten with the address of the first block (0x800F7820) at once: the first argument is never used; a1 is the first value, a2 is saved in s1;
  *   - x / 6 is the high word of x times 0xAAAAAAAB (an unsigned multiply), shifted right by 2; x % 6 is x minus six times that quotient;
  *   - the offset passed on is ((x / 6) * 51) << 8 (the quotient times 17 times 3, as shift-and-add, then shifted) OR'ed with (x % 6) * 42 (also shift-and-add); the
  *     two parts cannot overlap (the remainder part is at most 210, below bit 8); the products wrap at 32 bits;
- *   - the first value goes with the block at 0x800F7820, the second with the block at 0x800F7830, in that order, through `func_8002D0D0`, whose
+ *   - the first value goes with the block at 0x800F7820, the second with the block at 0x800F7830, in that order, through `Actor_texture_apply_uv_offset`, whose
  *     second argument is the offset (the call is a `jal`; the arguments are in a0, a1; a2 and a3 are dead for it).
  *
  * Two independent expectations per call: (1) by construction: the offset of a value x computed with a 64-bit division (the quotient and remainder by
  * repeated subtraction below 600), every destination word of the two blocks' arrays equal to its source word plus that offset, every other byte unchanged;
- * (2) `asm_model()`: the multiply-high sequence and then the model of `func_8002D0D0` on a shadow image. Neither calls the C. The blocks are small (one record of
+ * (2) `asm_model()`: the multiply-high sequence and then the model of `Actor_texture_apply_uv_offset` on a shadow image. Neither calls the C. The blocks are small (one record of
  * each kind in each block) so the offset can be read back as destination minus source for 14 words per block. Synthetic data in `ps1ram`: the blocks at
  * their fixed addresses (the data symbols' offsets), four arrays of random words. */
 #include "functest.h"
@@ -26,7 +26,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_8002D004(s32 arg0, u32 arg1, u32 arg2);
+void Actor_texture_select_cells(s32 arg0, u32 arg1, u32 arg2);
 
 #define BLOCK_A_OFF 0x000F7820u /* 0x800F7820 */
 #define BLOCK_B_OFF 0x000F7830u /* 0x800F7830 */
@@ -59,7 +59,7 @@ static u32 strip(u32 a) {
     return a & PS1_RAM_MASK;
 }
 
-/* the model of func_8002D0D0 (read from its asm, see that test) */
+/* the model of Actor_texture_apply_uv_offset (read from its asm, see that test) */
 static void model_d0d0(u8 *img, u32 blk, u32 a1) {
     u32 a2 = rd32(img, blk), t5 = rd32(img, blk + 4);
     u32 t2 = a2 & 0xFFu, t3 = (a2 >> 8) & 0xFFu;
@@ -164,7 +164,7 @@ static void run_case(s32 a0, u32 x1, u32 x2, u32 tag, u32 expect_a, u32 expect_b
     for (k = 0; k < 4; k++)
         FT_CHECK(memcmp(shadow + ARR[k], want + ARR[k], ARR_LEN) == 0);
 
-    func_8002D004(a0, x1, x2);
+    Actor_texture_select_cells(a0, x1, x2);
 
     for (k = 0; k < 4; k++)
         if (memcmp(ps1ram + ARR[k], want + ARR[k], ARR_LEN) != 0) {
@@ -174,18 +174,18 @@ static void run_case(s32 a0, u32 x1, u32 x2, u32 tag, u32 expect_a, u32 expect_b
                     bad = i;
                     break;
                 }
-            fprintf(stderr, "func_8002D004: case %u (x1 %u x2 %u): array %u +0x%X: got 0x%02X want 0x%02X\n", tag, x1, x2, k, bad, ps1ram[ARR[k] + bad],
+            fprintf(stderr, "Actor_texture_select_cells: case %u (x1 %u x2 %u): array %u +0x%X: got 0x%02X want 0x%02X\n", tag, x1, x2, k, bad, ps1ram[ARR[k] + bad],
                     want[ARR[k] + bad]);
             break;
         }
     if (ok && memcmp(ps1ram + BLOCKS_LO, want + BLOCKS_LO, BLOCKS_LEN) != 0) {
         ok = 0;
-        fprintf(stderr, "func_8002D004: case %u: a block word changed\n", tag);
+        fprintf(stderr, "Actor_texture_select_cells: case %u: a block word changed\n", tag);
     }
     FT_CHECK(ok);
 }
 
-void functest_func_8002D004(void) {
+void functest_Actor_texture_select_cells(void) {
     static const u32 EDGE[] = {0u, 1u, 2u, 5u, 6u, 7u, 11u, 12u, 13u, 35u, 36u, 0xFFu, 0x100u, 0x3FFu, 0x7FFFu, 0xFFFFu, 0x10000u, 0x7FFFFFFFu, SIGN_BIT,
                                0xAAAAAAA9u, 0xAAAAAAAAu, 0xAAAAAAABu, 0xFFFFFFFAu, 0xFFFFFFFBu, 0xFFFFFFFCu, 0xFFFFFFFDu, 0xFFFFFFFEu, 0xFFFFFFFFu};
     enum { NEDGE = sizeof(EDGE) / sizeof(EDGE[0]) };

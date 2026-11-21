@@ -429,7 +429,7 @@ A "session" is about 2–4 supervised agent hours; the calendar figures assume a
 
 **M4 closed 2026-09-30** (user decision): 132 main functions MATCHING across 13 main units (plus 31 in LOGO); the loader
 (0x8001B3E4–0x8001D7E4) is MATCHING except five functions logged in `docs/hard.md`. Four of them
-(`func_8001B89C`, `func_8001C95C`, `func_8001CC7C`, `func_8001CF98`) match or come close only with
+(`func_8001B89C`, `func_8001C95C`, `func_8001CC7C`, `Cd_ring_read_start`) match or come close only with
 `-fno-expensive-optimizations`, which the file does not get (`docs/compiler.md`,
 "-fno-expensive-optimizations, observed and not adopted"); the fifth, the chunk dispatcher `func_8001BB4C`,
 is at 88 differing lines after two attempts. They stay `INCLUDE_ASM` as ordinary hard-list items, not M4

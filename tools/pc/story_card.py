@@ -7,7 +7,7 @@ story_card.py INPUT OUTPUT --chapter N [--set-flag N ...] [--clear-flag N ...]
 OUTPUT is a new file below build/. Only one BASLUS-00603 save may be present unless
 --name selects it. The stage/entry/position come from pc_game's --save-* forger.
 Chapter is saved at image +0x196/+0x197 (Game_work +0x52/+0x53). Continue
-then copies the pending +0x53 to current +0x52 (func_80015734). Sce_flag occupies
+then copies the pending +0x53 to current +0x52 (Game_entry_state). Sce_flag occupies
 image +0x380..0x47f. Flag operations model func_8001DA8C / func_8001DCD0, including
 inventory lists and dependent flags. --player-byte addresses only the explicitly
 saved selector bytes, by Player_work offset; their names/meanings are not guessed.
@@ -16,9 +16,9 @@ save format. No stage, chapter, item or equipment combination is certified valid
 
 --equipment PRESET forges a named loadout the way the game's own code sets it (docs/pc-ahead.md,
 "Equipment fields"): buster parts owned (flags 0x500..0x51F) and equipped (Player_work +0x450),
-the buster's four levels rebuilt as func_80061320 does from the parts table read out of the
+the buster's four levels rebuilt as Buster_levels_rebuild does from the parts table read out of the
 user's own ROCK_NEO.EXE (never stored here), the life-gauge item (shop item 0x23: +16 to the
-maximum, func_800572C8) and the damage-cut setting (flags 0x53A..0x53C, START-screen choice 4,
+maximum, Moji_cmd_BD_apply_shop_price) and the damage-cut setting (flags 0x53A..0x53C, START-screen choice 4,
 Start_choice_toggle_setting) and a special weapon (flag 0x4C0 + slot, its levels and full energy from the slot
 tables D_80089EAC in the same executable, chosen, armed and allowed). The lake preset also
 owns and enables Jump Booster (flag 0x521, Player_work +0x16B bit 0); the jump-springs preset owns
@@ -35,13 +35,13 @@ import savesum_check as sums
 
 ROOT = Path(__file__).resolve().parents[2]
 MAIN_EXE = ROOT / "extract/us/disc/ROCK_NEO.EXE"
-PARTS_TABLE = 0x8008FE60   # 32 rows of 8 bytes, row = part flag - 0x500; bytes +4..+7 the four levels (func_80061320)
+PARTS_TABLE = 0x8008FE60   # 32 rows of 8 bytes, row = part flag - 0x500; bytes +4..+7 the four levels (Buster_levels_rebuild)
 EQUIPPED = 0x208           # image offset of Player_work +0x450: the equipped parts (part flag - 0x4FF; 0 = empty)
 BUSTER_LEVELS = 0x234      # image offset of Player_work +0x4FC..+0x4FF: slot 1 (the buster) of the 16 eight-byte slots at +0x4F4
 LIFE, LIFE_MAX = 0x1CC, 0x1CE   # image offsets of Player_work +0x6E / +0xB0; the load sets both from +0x1CE (Actor_stage_reset)
 DAMAGE_CUT = 0x1D6         # image offset of Player_work +0x16C: Player_hit_react cuts damage by damage * n / 4
-THIRD_SLOT = 0x526         # func_80061320 sums three equipped parts when this flag is set, else two
-LIFE_ITEM = 0x523          # shop item 0x23 (func_800572C8): the life maximum +16, then flag 0x500 | item
+THIRD_SLOT = 0x526         # Buster_levels_rebuild sums three equipped parts when this flag is set, else two
+LIFE_ITEM = 0x523          # shop item 0x23 (Moji_cmd_BD_apply_shop_price): the life maximum +16, then flag 0x500 | item
 SLOT_TABLES = 0x80089EAC   # 16 words: slot k's table of 8 four-halfword rows (func_80037534 .. func_80037664)
 SLOTS = 0x22C              # image offset of Player_work +0x4F4: 16 slots of 8 bytes (four levels, pad, s16 energy at +6)
 SPECIAL_SLOT, SPECIAL_ON, SPECIAL_ARMED, SPECIAL_ALLOWED = 0x1DA, 0x1D8, 0x1DF, 0x1DE   # Player_work +0x172, +0x170, +0x44F, +0x44E
@@ -152,7 +152,7 @@ def slot_energy(exe, slot, level):
 
 
 def rebuild_levels(image, table):
-    """func_80061320: clear the buster's four levels, add the bytes +4..+7 of each equipped part's row (two slots, three with
+    """Buster_levels_rebuild: clear the buster's four levels, add the bytes +4..+7 of each equipped part's row (two slots, three with
     flag 0x526), and cap each signed level at 7."""
     levels = [0, 0, 0, 0]
     for n in range(3 if flag_value(image, THIRD_SLOT) else 2):

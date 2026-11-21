@@ -772,7 +772,10 @@ class Build:
             self.show_failure(rec)
             why = " ".join(st[1:]) if st and st[0] == "fail" else f"job {rec.get('state')}, exit {rec.get('exit')}"
             raise BuildFailed(f"{self.rev[:12]}: job {self.job} on {rec.get('node') or '?'}: {why}")
-        return st, rec
+        nums = ok_record(st)                            # parsed here, before the fetch: run() uses these numbers, never st again
+        if nums is None:                                # a truncated or garbled success record: no verdict, never an index or value error
+            raise NoVerdict(f"job {self.job} ended OK, but {where} holds an incomplete `ok` status record ({status.strip()[:80]!r})")
+        return st, rec, nums
 
     def show_failure(self, rec):
         """stderr: the job's first FAILED: block (failed_block) and the last LOG_TAIL lines of its build.log."""
@@ -971,10 +974,10 @@ class Build:
                 self.wait(deadline_at)
                 if not (self.resubmit_time_limit() or self.resubmit_lost()):
                     break
-            st, rec = self.judge()
+            st, rec, (nprog, wall, peak_b) = self.judge()
             fetched = self.fetch(zstd, rec)
             verified = True
-            nprog, wall, peak = st[1], st[2], int(st[3]) // (1 << 20)
+            peak = peak_b // (1 << 20)
             say(f"build/pc {st[4]}, build/pc-san {st[5]} (wall,user,sys s on the farm)")
             cores = f"-c {self.cpus}" + (f" after a fallback from -c {self.a.cpus} (job {self.fell_back} cancelled)" if self.fell_back else "")
             if self.restarted:
@@ -982,6 +985,19 @@ class Build:
             return f"PASS ({self.rev[:12]}: job {self.job} on {rec.get('node') or '?'}, {cores}, {nprog} programs, build {wall} s wall, peak {peak} MB, fetched {fetched / 1e6:.1f} MB)"
         finally:
             self.finish(verified)
+
+
+def ok_record(st):
+    """job.sh's success line split: `ok PROGRAMS WALL PEAK TIME_PC TIME_SAN` -> (programs, wall, peak bytes) as ints, or None when it is
+    short, not `ok`, or a number field is not a whole number >= 0 by int() itself (the conversion run() uses: `isdigit()` also accepts
+    `²`, which int() refuses; m7-orchharden1)."""
+    if len(st) < 6 or st[0] != "ok":
+        return None
+    try:
+        nums = tuple(int(x) for x in st[1:4])
+    except ValueError:
+        return None
+    return nums if all(n >= 0 for n in nums) else None
 
 
 def no_verdict(why):

@@ -39,7 +39,7 @@ separate naming commit. No other source form is retained.
   conservative scan of original main frames found no single sibling covering that
   whole interval without a formed stack address. No frame pad was tried or retained.
 - Other logged forms remain skipped. In particular, zero scratch scores for
-  `func_8002DD1C`, `func_800534E0` and st00 `func_8010038C` are existing refused
+  `func_8002DD1C`, `Contact_carry_position` and st00 `func_8010038C` are existing refused
   local-pair/parked-constant/carry-read forms, not new promotions. Repeated reads of
   one field, early one-use pointers, fake record views, uninitialized locals and
   empty do/while devices remain refused. No new ruling question.
@@ -66,7 +66,7 @@ Every unpromoted row is unchanged FUNCTIONAL; its previous forms are not retried
 | Unit | Function | Scratch figures (ours/target) | Result / boundary |
 |---|---|---|---|
 | `main/game_8002D004` | `func_8002DD1C` | 0 lines, score 0, 76/76 B | Unchanged FUNCTIONAL: frame addiu sp placement; t0/t1 two-local form scores 0; excluded: local-pair copy device (devsweep2), no ruling covers it. |
-| `main/game_800485E4` | `func_800534E0` | 0 lines, score 0, 464/464 B | Unchanged FUNCTIONAL: new named-constant probes above do not match; earlier device forms remain refused. |
+| `main/game_800485E4` | `Contact_carry_position` | 0 lines, score 0, 464/464 B | Unchanged FUNCTIONAL: new named-constant probes above do not match; earlier device forms remain refused. |
 | `st00/text` | `func_8010038C` | 0 lines, score 0, 524/524 B | Unchanged FUNCTIONAL. Early table-word read carried over scratchpad +0x4C store remains; field-read reorder alone does not permit it. |
 | `main/game_80063058` | `Dbg_menu_step_headgear` | 4 lines, score 275, 720/720 B | Unchanged FUNCTIONAL: new named-constant probes above do not match; earlier device forms remain refused. |
 | `main/game_80063BA8` | `func_80063BC8` | 5 lines, score 125, 100/104 B | Unchanged FUNCTIONAL: negative subscript D_800987B1[-1] before array object; excluded: UB OOB indexing. |
@@ -80,7 +80,7 @@ Every unpromoted row is unchanged FUNCTIONAL; its previous forms are not retried
 | `st01/text` | `Stg_entry_setup` | 9 lines, score 480, 340/340 B | Unchanged FUNCTIONAL. Early address/table-read device; 340 B st01/st02 family, not the protected 360 B F354 family. |
 | `main/game_800485E4` | `func_80057A24` | 11 lines, score 520, 120/112 B | Unchanged FUNCTIONAL: parked constant and single-use pointer; excluded: device: parked constant, not a loop const. |
 | `main/game_80031618` | `func_80031F84` | 13 lines, score 96, 308/308 B | Unchanged FUNCTIONAL: prologue store order, result=0 place; permuter used unset local; excluded: UB/scheduling. |
-| `main/game_800485E4` | `func_8005A634` | 14 lines, score 75, 548/548 B | Unchanged FUNCTIONAL: needs do{}while(0)/new_var wrapper; excluded: device: do-while(0) wrapper. |
+| `main/game_800485E4` | `Moji_cmd_EC_swap_answers` | 14 lines, score 75, 548/548 B | Unchanged FUNCTIONAL: needs do{}while(0)/new_var wrapper; excluded: device: do-while(0) wrapper. |
 | `main/game_8002D004` | `func_8002FA38` | 16 lines, score 435, 440/444 B | Unchanged FUNCTIONAL: prologue save order, dead alias pad local; excluded: scheduling device (alias pad). |
 | `main/game_800485E4` | `func_80049C54` | 17 lines, score 330, 1028/1036 B | Unchanged FUNCTIONAL: s4/v1 allocation differs; excluded: regalloc dead end. |
 | `st03/text_8010A5D0` | `func_8010AB8C` | 18 lines, score 839, 364/368 B | Unchanged FUNCTIONAL. Explicitly refused one-use pointer across calls in the 2026-11-02 ruling. |

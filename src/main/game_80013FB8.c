@@ -18,13 +18,13 @@ PS1_LAYOUT(GameDB, 0x90);
 
 extern u32 D_80098934; /* the address of the buffer being filled (a scalar: at -G0 each read is its own lui/lw) */
 extern u32 D_800A4D40[]; /* the big ordering tables, 0x1000 words each (two buffers) */
-void func_800137D4(void);
+void Title_update_scene_frame(void);
 
 /* Fills in the backdrop of the title scene from the primitive buffer (scratchpad 0x70): three textured quads and a semi-transparent gradient
  * strip, a draw-mode packet and a second gradient strip. The first quad (a 0x100-wide texture shown 0x20..0x11F by 8..0xA8) goes into the
  * big ordering table of the current buffer, the others into slots 7 and 6 of the display buffer's small table; the texture pages are
  * (1, 0, 0x140, 0x100) for the first and (1, 2, 0x240, 0x100) for the next two, the cluts at (0, 0x1F0) and (0, 0x1F2). Ends by calling
- * func_800137D4. */
+ * Title_update_scene_frame. */
 void Title_draw_backdrop(void) {
     POLY_FT4 *p = PS1_P(POLY_FT4, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
     POLY_G4 *g;
@@ -134,5 +134,5 @@ void Title_draw_backdrop(void) {
     p++;
 
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p);
-    func_800137D4();
+    Title_update_scene_frame();
 }

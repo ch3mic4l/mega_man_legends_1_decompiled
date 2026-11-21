@@ -12,8 +12,8 @@ The save keeps the player's position and angle. `Save_image_build` copies Player
 eight bytes) to the image's `+0x1C0` and `rot.y` (`+0x56`) to `+0x1C8`. On a load the unpacker `func_80065AA8` copies them into the
 spawn record `D_800C3558`: the point `D_800C3560..64` (from the image's `+0x1C0`, `D_800B5F70`), the angle `D_800C356A` (from
 `+0x1C8`), the stage `D_800C356E` and the area `D_800C356F` (the save's `Game_stage` and `D_800C1B61[0]`). It also clears
-`D_800C356D`. Main state 2 (`func_80015840`, step 0) then puts the player at the spawn record's point and angle
-(`func_80015EE8`). Because `D_800C356D` is 0, the stage's `Stg_entry_setup` passes `place` = 0 to `func_8002EA50`, and the
+`D_800C356D`. Main state 2 (`Game_spawn_state`, step 0) then puts the player at the spawn record's point and angle
+(`Player_place_at_spawn`). Because `D_800C356D` is 0, the stage's `Stg_entry_setup` passes `place` = 0 to `func_8002EA50`, and the
 stage's own spawn list does not move the player again. So the point and the area the save holds are where Continue starts.
 A door transfer fills the same record from the door entry, and a scripted entry (place set) uses the spawn list.
 
@@ -139,7 +139,7 @@ and the display area at the same `pass:P` moments as `pc_game --dump-at`. Pictur
 - **Stop 1 (stages 1, 2, 7): not play stages.** None has a player spawn record or a door in or out (also counting doors whose
   destination point is all zero, which `stage_spawns.py` skips); the game enters each by code that fills the request record
   `D_800C3558` itself (stage `D_800C356E`, area `D_800C356F`, point and angle 0):
-  - Stage 1 (`st01`) is the title screen. Only the title task `func_80013578` (`src/main/game.c`) sets it (it toggles `Game_stage`
+  - Stage 1 (`st01`) is the title screen. Only the title task `Title_toggle_stage` (`src/main/game.c`) sets it (it toggles `Game_stage`
     between 1 and 7, area 0). A New Game run goes from stage 1 straight to stage 0.
   - Stage 7 (`st07`, 8 areas) runs the title controller (`TitleCtl`), not stage records: the attract demo from the title task, and
     the story scenes that stage 10 (`st0a` `text_80114268.c`, area 5) and stage 25 (`st19` `func_80111FE4`, area = its argument)

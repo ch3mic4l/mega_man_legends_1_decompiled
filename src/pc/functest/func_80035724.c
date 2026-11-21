@@ -3,7 +3,7 @@
  * The asm is func_80035724.s of the matching build's split. With R the actor record (a2), `index` (a3) and `side` (the fifth argument, on the stack; a0 and a1 are not used):
  *
  *   - fx = func_80031598() (asm, takes no argument); 0 ends the function at once, nothing written;
- *   - fx[3] = 0 (before the lookup); when index >= 0 (signed): r = func_8003545C(fx, D_800A2F50[index * 3] & 0x7FFFFF) (a signed byte), fx[0xD] = r, and fx[3] = 0x80 when r >= 0;
+ *   - fx[3] = 0 (before the lookup); when index >= 0 (signed): r = Nearobj_slot_take(fx, D_800A2F50[index * 3] & 0x7FFFFF) (a signed byte), fx[0xD] = r, and fx[3] = 0x80 when r >= 0;
  *   - fx[0] = 1; the signed byte idx is R[0x170] for side != 0 and R[0x171] for side 0 (every access below is relative to that side: the position halfwords R+0x3C8/0x3CA/0x3CC for
  *     side != 0, R+0x3E0/0x3E2/0x3E4 for side 0): fx[2] = D_80089A8B[idx * 12], the halfwords fx+0x14/0x16/0x18 = the position halfwords, in this order, one load and one store each;
  *   - the hit counter at R + idx * 8 + 0x4FA (a signed halfword, read once): when it is not 0x7FFF and idx is none of 4, 7, 0xC, 0xD, the counter - 1 is stored back (a halfword store:
@@ -11,7 +11,7 @@
  *   - then, reading fx and R again in this order: fx+0x1A = side (a halfword store), fx[0xC] = R[1], fx+0x1C = (s16 at fx+0x14) << 16, fx+0x20 = (s16 at fx+0x16) << 16,
  *     fx+0x24 = (s16 at fx+0x18) << 16, fx+0x64 = the halfword R+0x56.
  *
- * The two helpers are **recording doubles** (wraps.h: ft_hook_func_80031598 and ft_hook_func_8003545C, `ld --wrap` in the test link only; the C calls them through the wrappers, the model
+ * The two helpers are **recording doubles** (wraps.h: ft_hook_func_80031598 and ft_hook_Nearobj_slot_take, `ld --wrap` in the test link only; the C calls them through the wrappers, the model
  * directly). A double logs a record at its **entry**: the call kind, the argument (the record as the RAM offset it points to, the address argument) and the whole RAM and scratchpad, which
  * must be **exactly the expected image at that point** (the entry image for the allocation; the entry image with the allocation double's scripted store and fx[3] = 0 for the lookup),
  * so the helper's inputs (the record, the row and everything else a production helper could read) are what the asm leaves there, and a store the C makes before a call, or makes
@@ -141,7 +141,7 @@ static int entry_ok(const FmImg *exp, const char *which) {
     if (!ok) {
         if (quiet_mode) {
             ctl_fail++;
-            ctl_fail_by[strcmp(which, "func_80031598") == 0 ? 0 : strcmp(which, "func_8003545C") == 0 ? 1 : 2]++;
+            ctl_fail_by[strcmp(which, "func_80031598") == 0 ? 0 : strcmp(which, "Nearobj_slot_take") == 0 ? 1 : 2]++;
         } else
             entry_fail++;
         if (!quiet_mode) {
@@ -179,7 +179,7 @@ static s32 h_look(u8 *fx, s32 addr) {
     lg->b[lg->n_calls] = (u32)addr;
     lg->n_calls++;
     if (validate)
-        entry_check(&im_exp2, "func_8003545C");
+        entry_check(&im_exp2, "Nearobj_slot_take");
     if (cur.s2off >= 0)
         ps1ram[recoff + (u32)cur.s2off] = cur.s2val;
     return cur.ret;
@@ -643,7 +643,7 @@ void functest_func_80035724(void) {
     fm_pattern();
     fm_save(&im_base);
     ft_hook_func_80031598 = h_alloc;
-    ft_hook_func_8003545C = h_look;
+    ft_hook_Nearobj_slot_take = h_look;
     FT_CHECK((u8 *)D_800A2F50 == ps1ram + ROW_OFF && (u8 *)D_80089A8B == ps1ram + TB_OFF);
     for (i = 0; i < (int)nrows; i++)
         row_run(&rows[i]);
@@ -675,7 +675,7 @@ void functest_func_80035724(void) {
         printf(" %u/%u", rej[f], flawruns[f]);
     printf("\n");
     ft_hook_func_80031598 = NULL;
-    ft_hook_func_8003545C = NULL;
+    ft_hook_Nearobj_slot_take = NULL;
     recoff = REC_A;
     fm_load(&saved);
 }

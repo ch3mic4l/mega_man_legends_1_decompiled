@@ -216,7 +216,6 @@ CLIENT = tps.FAKE_CLIENT.replace(
     'else:\n'
     '    print(f"permute_farm: job {job} submitted (8 cores, 1G, 60 s); waiting", file=sys.stderr, flush=True)').replace(
     '"kept-slow", "kept-resub")', '"kept-slow", "kept-resub", "key-kept")').replace(
-    '    if stop:\n        break', '    if (work / "stop").exists():\n        stop.append(1)\n    if stop:\n        break').replace(
     '    if mode == "kept-slow":',
     '    if mode == "key-kept":\n'
     '        print(f"permute_farm: interrupted while submitting attempt 1; key mml-pm-x-a1 cannot be resolved: the run folder stays", file=sys.stderr)\n'
@@ -346,7 +345,7 @@ def test_an_unresolvable_key_stays_running_after_the_collect_tries(senv):
     """The farm's records cannot be read: the key stays, the row stays `running` after --collect-tries inconclusive answers, nothing runs twice."""
     senv.write_pool("main:func_A")
     senv.cfg(modes={"func_A": "key-dead"}, rundir=str(senv.rundir), lsfail=True)
-    t = tps.guard(15)
+    t = tps.guard(senv, 15)
     try:
         assert senv.run("--collect-tries", "2") == 2
     finally:

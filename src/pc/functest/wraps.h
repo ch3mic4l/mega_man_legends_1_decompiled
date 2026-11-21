@@ -1,5 +1,5 @@
 /* Hooks for the callees pc_functest links with `--wrap` (tools/pc/configure_pc.py, rule `linkfunctest`): func_80049C54 (the move probe), func_80030628 (C now; it calls SetRotMatrix, SetTransMatrix and RotTrans, which have an HLE since m7-gtemat2, so the double stays only for the recorded calls) and
- * func_80033F04 (FUNCTIONAL since m7-userpath18, its own test; a recording double in func_800364B0.c and func_80036D40.c; a FUNCTEST_DOUBLES entry, wraps.c) and func_80047228 (asm; st00_func_80102600.c). A game call of one of them goes to `__wrap_<name>` (wraps.c): with the hook NULL it calls `__real_<name>`, the
+ * func_80033F04 (FUNCTIONAL since m7-userpath18, its own test; a recording double in func_800364B0.c and Chase_step_toward_object.c; a FUNCTEST_DOUBLES entry, wraps.c) and func_80047228 (asm; st00_func_80102600.c). A game call of one of them goes to `__wrap_<name>` (wraps.c): with the hook NULL it calls `__real_<name>`, the
  * production function, so a test that sets no hook sees the callee unchanged; a test that sets one replaces the callee for
  * its own run and puts the hook back to NULL at its end. */
 #ifndef FT_WRAPS_H
@@ -97,11 +97,11 @@ extern FtProbeRec *ft_hook_func_80049C24; /* st1a_func_8011FFAC.c */
 extern FtSound *ft_hook_func_8001A050;
 extern FtHeight *ft_hook_func_80048EA4;
 extern FtAlloc *ft_hook_func_80031518;
-typedef void FtPlSort(u8 *p);                      /* func_80061224 and its three siblings (Moji_cmd_97_choice_select's test) */
-extern FtPlSort *ft_hook_func_80061224;
-extern FtPlSort *ft_hook_func_80060F84;
-extern FtPlSort *ft_hook_func_80061064;
-extern FtPlSort *ft_hook_func_80061144;
+typedef void FtPlSort(u8 *p);                      /* Buster_sort_parts_by_stat4 and its three siblings (Moji_cmd_97_choice_select's test) */
+extern FtPlSort *ft_hook_Buster_sort_parts_by_stat4;
+extern FtPlSort *ft_hook_Buster_sort_parts_by_stat1;
+extern FtPlSort *ft_hook_Buster_sort_parts_by_stat2;
+extern FtPlSort *ft_hook_Buster_sort_parts_by_stat3;
 
 /* the callees of st00's func_80102C9C (st00_func_80102C9C.c): func_80031BEC (the turn) and func_80031824 (the record's pool slot is freed); NULL outside that test */
 typedef s32 FtTurn(SVECTOR *a, SVECTOR *b, s16 base, s32 lim);
@@ -155,12 +155,12 @@ extern FtFx47228 *ft_hook_func_80047228;
 
 /* func_80037FB4 (the camera aim, game_80037534.c, FUNCTIONAL; it takes four arguments, one more than the generic hook) as func_80038894's test replaces it (src/pc/functest/func_80038894.c):
  * its own recording hook; NULL (every other test) calls the production function. */
-extern void (*ft_hook_func_80047C84)(u8 *rec);
+extern void (*ft_hook_Effect_scale_spray_init)(u8 *rec);
 typedef void FtCamAim(s32 *vec, s32 a1, s32 a2, s32 a3);
 extern FtCamAim *ft_hook_func_80037FB4;
 
-/* The map walk func_80020BB4's and func_80020A4C's callees (game_800203A8.c, their own unit; FUNCTIONAL C, FUNCTEST_DOUBLES), as func_80020A4C's and func_80020BB4's tests replace them
- * (src/pc/functest/func_80020A4C.c, func_80020BB4.c): recording hooks with the production types; NULL (every other test) calls the production function. */
+/* The map walk func_80020BB4's and Map_window_draw's callees (game_800203A8.c, their own unit; FUNCTIONAL C, FUNCTEST_DOUBLES), as Map_window_draw's and func_80020BB4's tests replace them
+ * (src/pc/functest/Map_window_draw.c, func_80020BB4.c): recording hooks with the production types; NULL (every other test) calls the production function. */
 typedef void FtMapCull(s32 x, s32 y, s32 tile, SVECTOR *pos);
 typedef void FtMapQuad(s32 x0, s32 x1, s32 y0, s32 y1);
 typedef void FtMapDrain(void);
@@ -578,11 +578,11 @@ extern FtPlProbe *ft_hook_func_80030418;
 /* func_8001A008's production body, reached through `--wrap` (wraps.c compares it with the declaration in actorhelpers.h): a recording hook may forward to it */
 void __real_func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 
-/* Offset_rotate_y (the turned offset vector; src/main/game_8002D004.c, FUNCTIONAL) as st03's func_8010A4EC calls it (src/pc/functest/st03_func_8010A4EC.c): its own recording hook with all five arguments
+/* Offset_rotate_y (the turned offset vector; src/main/game_8002D004.c, FUNCTIONAL) as st03's Stg_player_in_front_box calls it (src/pc/functest/st03_Stg_player_in_front_box.c): its own recording hook with all five arguments
  * (`out` the host pointer of the caller's vector); NULL (every other test) calls the production function. A call inside its own translation unit (func_8002FEA4, func_8002FFC4) is not reached. */
 typedef s32 *FtTurnVec(s32 *out, s32 ang, s32 a2, s32 a3, s32 d);
 extern FtTurnVec *ft_hook_Offset_rotate_y;
-/* An observer around every call of Offset_rotate_y that reaches the wrapper (st03_func_8010A4EC.c's real section; both NULL in every other test): `pre` runs at the callee's entry with the five
+/* An observer around every call of Offset_rotate_y that reaches the wrapper (st03_Stg_player_in_front_box.c's real section; both NULL in every other test): `pre` runs at the callee's entry with the five
  * arguments by address (the observer may change them: the call is made with what it leaves, and it reads the state the callee sees: the sine table, the GTE, RAM), `post` after the callee returned
  * (to put back what `pre` changed). The recording hook, when set, still replaces the callee between the two. */
 typedef void FtTurnObsPre(s32 **out, s32 *ang, s32 *a2, s32 *a3, s32 *d);
@@ -614,7 +614,7 @@ extern FtSt0eAngleTarget *ft_hook_st0e_func_80106288;
  * other test, so the wrapper calls the production function): the three asm helpers, func_800301A8 (game_8002D004.c) and the library's RotMatrixYXZ. func_80030150 goes through the
  * generic hook (FTG_30150); func_800536B0 (C now), func_8004B3C0 and func_8002FE74 run for real (the test reads the scratchpad words the first one writes). */
 typedef s32 FtHitProbe(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode);            /* Contact_probe_floor */
-typedef void FtHitPre(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cur, s32 *sav);     /* func_800534E0 */
+typedef void FtHitPre(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cur, s32 *sav);     /* Contact_carry_position */
 typedef s32 FtHitMove(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode);      /* func_80052B04 */
 typedef void FtRotYXZ(SVECTOR *r, MATRIX *m);                                         /* RotMatrixYXZ */
 typedef void FtApplyRot(MATRIX *m, VECTOR *a, VECTOR *b);                             /* func_800301A8 */
@@ -635,7 +635,7 @@ extern FtRotY *ft_hook_RotMatrixY;
 /* st05_Stg_award_a_turn: inactive outside its fixture. */
 extern FtRotY *ft_hook_RotMatrixZ;
 extern FtHitProbe *ft_hook_Contact_probe_floor;
-extern FtHitPre *ft_hook_func_800534E0;
+extern FtHitPre *ft_hook_Contact_carry_position;
 extern FtHitMove *ft_hook_func_80052B04;
 /* func_8004BDC8 as func_80052B04 calls it (src/pc/functest/func_80052B04.c; NULL in every other test: the production function) */
 typedef s32 FtBdc8(s16 *box, u32 type, s32 res);
@@ -659,12 +659,12 @@ extern int ft_skip_func_80042044; /* nonzero: func_80042044 runs only the observ
 typedef s32 FtStep(u8 *rec, s32 a1, s32 a2, s32 a3);
 extern FtStep *ft_hook_Actor_turn_accel;
 
-/* func_80035724 (src/main/game_8003545C.c, include/actorhelpers.h): its two asm helpers, the effect record allocation func_80031598 and the animation lookup func_8003545C, as recording
+/* func_80035724 (src/main/game_8003545C.c, include/actorhelpers.h): its two asm helpers, the effect record allocation func_80031598 and the animation lookup Nearobj_slot_take, as recording
  * doubles of src/pc/functest/func_80035724.c (each hook is NULL in every other test, so the wrapper calls the production function). */
 typedef u8 *FtFxAlloc(void);
 typedef s32 FtFxLookup(u8 *fx, s32 addr);
 extern FtFxAlloc *ft_hook_func_80031598;
-extern FtFxLookup *ft_hook_func_8003545C;
+extern FtFxLookup *ft_hook_Nearobj_slot_take;
 
 /* Weapon_dispatch_normal (C since m7-userpath23): Actor_action_step's test replaces it by the effect-less stand-in the asm stub was; a NULL hook calls the production function */
 typedef void FtSub42734(u8 *arg0);
@@ -710,7 +710,7 @@ enum { FTL_PAUSE = 1, FTL_MODE, FTL_OPEN, FTL_FINISH, FTL_B33C, FTL_LOADIMAGE, F
 extern FtGenHook *ft_hook_ldr;
 void Cd_pause_drive(void);
 void Cd_set_mode(u8 mode);
-void func_8001CF98(s32 file);
+void Cd_ring_read_start(s32 file);
 void Cd_request_finish(void);
 
 /* The near-object pair appender, recorded by shl_0d_func_800D8D08. */

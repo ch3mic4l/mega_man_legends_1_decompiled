@@ -93,7 +93,7 @@ still apply.
       that address in its own register from there, with no call between the set and the use; a real name, never reassigned. A pointer that
       survives a call stays the D7 device. Raised for main `func_800664BC` (`D_800C3558`, used at `[0x15]`).
     - Frame gaps: a sibling counts by its original asm, whatever its tier; the slot must sit at the same offsets in the sibling's asm frame,
-      and the comment names the sibling. Raised for main `func_8002786C` (sibling `func_800534E0`, FUNCTIONAL).
+      and the comment names the sibling. Raised for main `func_8002786C` (sibling `Contact_carry_position`, FUNCTIONAL).
     - Refused: copying a record through a pair of locals (two loads into two locals, then two stores) only to steer registers; main
       `func_8002DD1C` stays FUNCTIONAL (devsweep2 local-pair copy).
   - User 2026-11-02 (stagerule1 r1 questions; the orchestrator's recommendations, user-approved):
@@ -286,7 +286,7 @@ still apply.
       (st0b `func_801071D0`); only when the asm has the store (a value, not a gap); a comment cites the store. No pad words.
     - Frame R3, refused: an in-loop scheduling temp (main `func_80037CD8`'s `int roff = rec * 12`); it stays FUNCTIONAL.
     - Small Q1 (D1 amendment): `Frame_vsync_count` is `extern volatile s32` (a scalar: the vsync interrupt counter) and joins game.c's
-      `absolute_externs` (with `D_80098B1C`); `func_800123FC` MATCHING.
+      `absolute_externs` (with `D_80098B1C`); `Frame_vsync_cb` MATCHING.
     - Small Q2 (Q35 covers it, measure first, kept on a MATCH with every neighbour): `D_800988FC` as `extern s32` +
       `game_8002D004.c` `absolute_externs: [D_800988FC]` (8002D4B8, 8002D464).
     - Small Q3, allowed narrowly: an if/else whose arms are the same statement when the asm keeps the test (a real branch with each

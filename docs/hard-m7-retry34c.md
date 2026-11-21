@@ -14,7 +14,7 @@ pending; section below). The rows below stay FUNCTIONAL (figures: differing line
 | function | unit | in place | forms tried (figures) | why it stays |
 |---|---|---|---|---|
 | `func_80027678` | main | 2 lines | none plain gives it | the target builds the address 0x800D9BE4 with `lui`/`ori` (a fixed-address constant; the siblings `func_800238B4` / `func_80028DE0` mix relocated `lui`/`%lo` and `lui`/`ori` for the same symbol). Only a `memmap.h` constant gives `ori`, refused for this function by name (2026-11-04); `absolute_externs` gives `addiu`. Question in the report |
-| `func_8005A634` | main | 3 lines | - | the body reads `*(u32 *)((u8 *)slot + 0xB8)`, one word over the two halfwords `hB8` / `hBA` of `MojiSlot` (cast word read: excluded class); needs a word-read device ruling or a record retype |
+| `Moji_cmd_EC_swap_answers` | main | 3 lines | - | the body reads `*(u32 *)((u8 *)slot + 0xB8)`, one word over the two halfwords `hB8` / `hBA` of `MojiSlot` (cast word read: excluded class); needs a word-read device ruling or a record retype |
 | `func_800598C8` | main | 22 lines (628 / 636 B) | - | the same +0xB8 word read |
 | `func_80058F18` | main | 20 lines (988 / 996 B) | - | the same +0xB8 word read |
 | `func_8004FF14` | main | 4 lines (score 70) | one-sum denominator 6 / 35 (order right, `dz` in `v0` not `a0`); 7 other expression forms 4-8 lines; inline products 8; five declaration orders of the one-sum form all 6; no `px` / `pz` temps 41-42 | register choice for the z difference |

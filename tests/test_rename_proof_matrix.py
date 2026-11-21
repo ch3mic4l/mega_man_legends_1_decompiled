@@ -47,6 +47,13 @@ SUB = lambda m: rec(m, "Sub")   # noqa: E731
 # a PC-only arm the PC build selects through a builtin its flags define (m7-checkhard2 r1 P5)
 OPT = "#if defined(VERSION_PC) && defined(%s)\n#define OTHER(s) ((s)->%s)\n#else\n#define OTHER(s) 0\n#endif\n"
 
+# a callee a macro produces: `A()` expands to DROP, which then takes the trailing `(r->f10)` (m7-checkhard2fix r1 P2)
+ALIAS_CALLEE = ("#define DROP(x) 0\n#define TWICE(x) ((x) + (x))\n#define PICK_DROP() DROP\n#define PICK_TWICE() TWICE\n"
+                "#define A PICK_DROP\n#define B PICK_TWICE\n")
+
+# the same callees formed by `##` (m7-lintharden1, checkhard3 r1 P3): the pasted name is a macro only after the paste
+ALIAS_PASTED = ALIAS_CALLEE.replace("PICK_DROP() DROP", "PICK_DROP() DR ## OP").replace("PICK_TWICE() TWICE", "PICK_TWICE() TWI ## CE")
+
 # The six carried gaps (carried-findings.md, the swfix and t163 rows): the rename proof's three.
 G1 = "fix8-P1"      # [sym] fallback: a macro-expanded member introduced at the new revision
 G2 = "fix8-P2"      # equal occurrence counts hiding a macro-produced member name
@@ -194,6 +201,33 @@ CASES = [
      OPT % ("__CHAR_UNSIGNED__", "left") + SHARED % "left", OPT % ("__CHAR_UNSIGNED__", "right") + SHARED % "right",
      "int func_A(Shared *s) { return s->left + OTHER(s); }\n", "int func_A(Shared *s) { return s->right + OTHER(s); }\n", PROOF,
      "(PC preprocessor)", None, None),
+
+    # --- m7-checkhard2fix r1 review (m7-checkhard3) ------------------------------------------------------------------------------------
+    ("r2fix_p2_alias_callee_drop_and_double", "checkhard2fix r1 P2 (macro-produced callee)", "macro-expanded", INVALID, rec("int f10;"),
+     rec("int count;"), USE % "A()(r->f10) + B()(r->f10)", USE % "A()(r->count) + B()(r->count)", PROOF, "trailing argument list",
+     (ALIAS_CALLEE, ALIAS_CALLEE, "#define A()\n#define B()\n"), None),
+    ("r2fix_p2_alias_callee_in_a_macro_body", "checkhard2fix r1 P2 (macro-produced callee inside a body)", "macro-expanded", INVALID,
+     rec("int f10;"), rec("int count;"), USE % "H(r->f10) + K(r->f10)", USE % "H(r->count) + K(r->count)", PROOF,
+     "trailing argument list", (ALIAS_CALLEE + "#define H(y) A()(y)\n#define K(y) B()(y)\n",
+                                ALIAS_CALLEE + "#define H(y) A()(y)\n#define K(y) B()(y)\n", "#define H(y) (y)\n#define K(y) (y)\n"),
+     None),
+    ("lintharden1_pasted_alias_callee", "checkhard3 r1 P3 (a pasted macro-produced callee)", "macro-expanded", INVALID, rec("int f10;"),
+     rec("int count;"), USE % "A()(r->f10) + B()(r->f10)", USE % "A()(r->count) + B()(r->count)", PROOF, "trailing argument list",
+     (ALIAS_PASTED, ALIAS_PASTED, "#define A()\n#define B()\n"), None),
+    ("lintharden1_pasted_name_without_trailing_group_passes", "checkhard3 r1 P3 (control: a pasted name, no trailing group)",
+     "macro-expanded", VALID, rec("int f10;"), rec("int count;"), USE % "A() + r->f10", USE % "A() + r->count", PROOF, None,
+     ("#define DROP 0\n#define A() DR ## OP\n",) * 3, None),
+    ("r2fix_p2_call_result_called_passes", "checkhard2fix r1 P2 (control: a function call's result called)", "macro-expanded", VALID,
+     rec("int f10;"), rec("int count;"), USE % "GET()(r->f10)", USE % "GET()(r->count)", PROOF, None,
+     ("typedef int Fn(int);\nFn *getter(void);\n#define GET() getter()\n",) * 3, None),
+    ("r2fix_p2_existing_marker_name_supplies_no_landing", "checkhard2fix r1 P2 (an existing marker-shaped member)", "macro-edit",
+     INVALID, "typedef struct Shared { int left; int __fakematch_changed_1; } Shared;\n#define UNUSED left\n",
+     "typedef struct Shared { int right; int __fakematch_changed_1; } Shared;\n#define UNUSED right\n", SUSE % "left", SUSE % "right",
+     PROOF, "does not land as a struct or union member declarator", None, None),
+    ("r2fix_p2_out_of_range_marker_name", "checkhard2fix r1 P2 (an out-of-range marker-shaped member)", "member", VALID,
+     "typedef struct Shared { int left; int __fakematch_changed_9; } Shared;\n",
+     "typedef struct Shared { int right; int __fakematch_changed_9; } Shared;\n", SUSE % "left", SUSE % "right", PROOF, None, None,
+     None),
 ]
 
 # Review cases kept in tests/test_fakematch.py (their own fixtures), each must still exist there.

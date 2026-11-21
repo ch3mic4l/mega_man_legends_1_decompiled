@@ -1,14 +1,14 @@
 /* DATA-OK: test fixture, not game data (formula bytes, synthetic card images, offsets only). */
 /* Equivalence test of the FUNCTIONAL `Card_load_slots` (src/main/game_80064060.c): the card screens' sub-state 1, loading the five save slots from the card
  * (Group C of the card design). A step function on the work block at D_80098910 (state s8 +4, sub s8 +5, step s8 +6, flag byte +7, timer s32 +0xC). Its callees
- * run for real: the text helpers Moji_work_stop_all / func_8005382C and func_80067884 (which sets the five records up) and the card layer's load, Card_file_read,
+ * run for real: the text helpers Moji_work_stop_all / func_8005382C and Save_slots_init (which sets the five records up) and the card layer's load, Card_file_read,
  * on the real HLE (libcard.c over card_model.c) with a formula image per case, as in T7 (cardfix.h).
  *
  * The expectation is the original asm, read instruction by instruction (Card_load_slots.s of the matching build's split), written as `model()` below in the asm's
  * order, a client of the card layer MODEL (cardfix.c: Card_file_read written again from the asm, not from the C) and of the real text helpers:
  *   - step = the SIGNED byte +6: 1 the wait, 0 the start, 2, 3, anything else returns 1 at once;
  *   - step 0: Moji_work_stop_all(); text 0 from D_8008CAEC when the signed state is 1 else D_8008CB40; text 1 from the word D_8008CAF8[D_80098A48]; text 2 from
- *     D_8008CB00 (all func_8005382C(slot, word, -1)); the timer (+0xC) := 0xF; the step byte + 1 stored; func_80067884(); return 1;
+ *     D_8008CB00 (all func_8005382C(slot, word, -1)); the timer (+0xC) := 0xF; the step byte + 1 stored; Save_slots_init(); return 1;
  *   - step 1: the timer (a signed word) - 1 is stored; nonzero: return 1; else for each of the five records (0xBAF38 + 0x180 * i): the result of
  *     Card_file_read(D_80098A48, name D_800980AC[i], record, 0x180) + 1 selects (unsigned < 6): 0 byte +0x109 := 1, missing count++; 1 the 13-byte buffer of the slot
  *     (D_8008D168[i]) := the row 13 * record[0x100] of D_8008CE94, the 8-byte buffer (D_8008D184[i]) := record[0x101..8], +0x109 := 0; 2 sub := 2, halfword +6 := 0
@@ -73,7 +73,7 @@ static s32 model(const CfLayer *L) {
         func_8005382C(2, R32(0x8CB00), -1);
         W32(0xC) = flaw == 1 ? 0xE : 0xF;
         W8(6) = (u8)(W8(6) + 1);
-        func_80067884();
+        Save_slots_init();
         return 1;
     case 1:
         t = (s32)W32(0xC) - 1;
@@ -314,7 +314,7 @@ static void lit_judge(const char *what) {
     FT_CHECK(ri_control(oc.ram) == 0);
 }
 
-/* func_80067884 (with Save_header_build) on the five save records and buffers: Save_header_build: 53 43 11 01, the 0x40 bytes of D_8008FA64 at +4, 28 zeros from +0x44,
+/* Save_slots_init (with Save_header_build) on the five save records and buffers: Save_header_build: 53 43 11 01, the 0x40 bytes of D_8008FA64 at +4, 28 zeros from +0x44,
  * 0x20 bytes of D_8008FA3C at +0x60, 0x80 of D_8008F9BC at +0x80; then +0x109 and +0x100 cleared, the row 0 bytes to the 13-byte buffer, D_80097FFC to +0x101.. and
  * the 8-byte buffer, D_8008D029[i] to the byte before the 13-byte buffer's pointer */
 static void d_setup_records(void) {
@@ -463,7 +463,7 @@ static void literal_rows(void) {
     lit_judge("Card_load_slots literal 8b");
     FT_CHECK(oc.v[0] == 1 && oc.v[2] == 5 && oc.v[3] == 0 && oc.v[4] == 0);
     /* 9: step 0: Moji_work_stop_all clears the five text slots (halfword +0xC2 := 0xFF) and D_80098A58; texts 0 (state 1: D_8008CAEC), 1 (D_8008CAF8[D_80098A48 = 0]), 2
-     * (D_8008CB00) are started; the timer := 0xF, step 1; func_80067884 sets the five save records up (Save_header_build: 53 43 11 01, the 0x40 bytes of D_8008FA64,
+     * (D_8008CB00) are started; the timer := 0xF, step 1; Save_slots_init sets the five save records up (Save_header_build: 53 43 11 01, the 0x40 bytes of D_8008FA64,
      * 28 zeros from +0x44, 0x20 bytes of D_8008FA3C at +0x60, 0x80 of D_8008F9BC at +0x80; then +0x109 and +0x100 cleared, the row 0 bytes to the 13-byte buffer,
      * D_80097FFC to +0x101.. and the 8-byte buffer, D_8008D029[i] to the byte before the 13-byte buffer's pointer), return 1 */
     p = base();

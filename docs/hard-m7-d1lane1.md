@@ -23,10 +23,10 @@ version's equal size is measurable.
 | `func_8001B89C` | 0 (ASM) / 30 / 92 (676/688 B) / 82 (680/688 B) | 12 / 55 (680 / 688 B) | flag does not reach a MATCH; stays ASM |
 | `Cd_supervise` (was `func_8001C95C`) | 0 / 13 / 20 (340/336 B) / 16 (332/336 B) | 5 / 10 (332 / 336 B) | see below |
 | `func_8001CC7C` | 0 / 9 / 13 / 9 | 4 / 5 (228 / 228 B, no NM body); default: MATCH (228 / 228 B) | flag does not reach a MATCH |
-| `func_8001CF98` | 0 / 20 / 12 / 20 | 14 / 15 (224 / 224 B, no NM body); default: 2 lines (224 / 224 B) | flag worsens it |
+| `Cd_ring_read_start` | 0 / 20 / 12 / 20 | 14 / 15 (224 / 224 B, no NM body); default: 2 lines (224 / 224 B) | flag worsens it |
 
 (0 in the r1 "default" and "flag" columns = the function as `INCLUDE_ASM` against the same asm; the NM columns are the C body.
-`func_8001CC7C` and `func_8001CF98` have no C body in the tree: the r1 NM figures came from scratch drafts, and the r2 sizes are those
+`func_8001CC7C` and `Cd_ring_read_start` have no C body in the tree: the r1 NM figures came from scratch drafts, and the r2 sizes are those
 of the ASM, equal to the expected size because nothing is compiled.)
 
 `Cd_supervise` (336 B target, `Cd_control_b_retry(1, NULL, D_80098A98)` with `D_80098A98` an 8-byte CD result buffer): with the flag

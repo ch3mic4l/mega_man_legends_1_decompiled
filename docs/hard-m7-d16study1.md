@@ -173,7 +173,7 @@ Expect the 6 tail sites to stay MATCHING; they are the whole population. Each is
 | st05 `func_80124CAC` | word 0 over `fA4..fA7` | 4 lines, 392 B against 380 | MATCH | MATCH |
 | st05 `func_80102BDC` | `PS1_A(...)` over `fA4..fA7` | none written | no macro form | MATCH |
 | main `Island_map_reset` | word 0 over `step` and `spare1[3]` | 14 lines, 88 B against 64 | same as baseline (6 lines) | none exists |
-| main `func_8005E9F8` | primitive colour word, `poly->r0` | 8 lines, 192 B against 176 | MATCH | none exists |
+| main `Map_draw_marker_frame` | primitive colour word, `poly->r0` | 8 lines, 192 B against 176 | MATCH | none exists |
 
 Plain fields: 0 of 4. A named macro: 4 of 4, by construction, since it is the same store. A view: 2 of 3, and its one miss shows that a typed view is not always the same to the compiler as the cast it replaces.
 From these, plain C keeps nothing: **without a ruling, expect every C function to leave MATCHING.**

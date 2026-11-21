@@ -15,15 +15,12 @@
 
 typedef void ObjFn(u8 *rec);
 
-extern u32 D_8008A208[]; /* per record byte, PS1 code address of its handler */
+extern u32 StgFx_effect_handlers[]; /* kind 0x80 effect state handlers */
 
-/* Dispatcher of one kind of stage effect record: calls the handler that the table D_8008A208 holds for the record's state (byte 8, `rec` is the
- * 0x48-byte record). The table has three entries: 0 func_80043F70 (set-up, moves the state to 1), 1 func_800441CC (per-step), 2 func_8004493C
- * (frees the record); the code that picks the state is not in this file. It is one of 11 consecutive code addresses at 0x80089A58 (this file's dispatchers at 0x80043F34, 0x8004495C, 0x80044AB0, 0x80044C58, 0x80045074,
- * 0x80045238 and 0x8004569C, one at 0x8004602C, and the three of game_80047318.c); what reads that table is not identified, so how the record
- * types relate is unknown. */
+/* Dispatches the kind 0x80 effect using its state byte at +8. The three handlers initialize, step and release the record.
+ * The stage object loop reaches this function through D_80089858[0x80]. */
 void func_80043F34(u8 *rec) {
-    PS1_FN(ObjFn, D_8008A208[rec[8]])(rec); /* PS1-layout: PS1-layout: byte 8 of the record */
+    PS1_FN(ObjFn, StgFx_effect_handlers[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
 }
 
 typedef struct {
@@ -53,12 +50,12 @@ typedef struct {
     u32 f40;
     s16 f44;
     s16 f46;
-} StgInitRec; /* PS1-layout: the stage effect record func_80043F70 sets up (offsets as the field names) */
+} StgInitRec; /* PS1-layout: the stage effect record StgFx_init_effect sets up (offsets as the field names) */
 STATIC_ASSERT(sizeof(StgInitRec) == 0x48, stginitrec_size);
 
 extern u8 D_8008A138[]; /* two halfword tables (+0 and +2 of every four bytes), indexed by 16 * (f03 & 0xF) + 4 * f0D */
 extern u8 D_8008A13A[];
-extern u8 D_80097DE0[]; /* f02 per f0E */
+extern u8 StgFx_entry_lookup_kinds[]; /* four stage entry lookup kinds indexed by f0E */
 void func_800398E0(s32 arg0);
 void func_8002F9C4(u8 *rec, u8 *arg1);
 
@@ -66,14 +63,14 @@ void func_8002F9C4(u8 *rec, u8 *arg1);
  * else 1), flag 0x82 (0x2 without f0E) in byte 0, two halfwords picked from the tables D_8008A138/D_8008A13A by (f03 & 0xF) and f0D go to f44 and
  * f46, f40 = 0x02808080, the scale words f18..f2C are reset. Then it picks a mode: 0 when f03 has bit 0x80, with bit 0x20 effect 0xA4 plus two
  * child records from func_80031618 (codes 5 and 6 at the position) and mode 2, else the low nibble itself when it is 4..6, otherwise 0 when the
- * ground height func_8004920C gives at the position minus the record's y is less than 0x1E, else 1. Finally f02 = D_80097DE0[f0E] for the call func_8002F9C4(rec, &mode), then f02 = 0x80,
+ * ground height func_8004920C gives at the position minus the record's y is less than 0x1E, else 1. Finally f02 = StgFx_entry_lookup_kinds[f0E] for the call func_8002F9C4(rec, &mode), then f02 = 0x80,
  * f0B = 0, f08 up by 1, and effect 0xA1 when f0C is set. */
-void func_80043F70(u8 *rec) {
+void StgFx_init_effect(u8 *rec) {
     StgInitRec *fx = (StgInitRec *)rec;
     u32 mode;
-    u32 nibble;
+    u32 kind;
     u32 flags;
-    u32 table_b;
+    u32 fade_accel;
     StgInitRec *child;
 
     if (fx->f03 == 0xFE) {
@@ -87,11 +84,11 @@ void func_80043F70(u8 *rec) {
     } else {
         fx->f00 |= 2;
     }
-    nibble = fx->f03 & 0xF;
-    mode = nibble;
+    kind = fx->f03 & 0xF;
+    mode = kind;
     /* f0D is read for each table (the original rereads it; a local for it gives 23 differing lines) */
-    fx->f44 = *(u16 *)(D_8008A138 + fx->f0D * 4 + nibble * 16);
-    table_b = *(u16 *)(D_8008A13A + fx->f0D * 4 + nibble * 16);
+    fx->f44 = *(u16 *)(D_8008A138 + fx->f0D * 4 + kind * 16);
+    fade_accel = *(u16 *)(D_8008A13A + fx->f0D * 4 + kind * 16);
     flags = fx->f03;
     fx->f40 = 0x02808080;
     fx->f0A = 0;
@@ -107,7 +104,7 @@ void func_80043F70(u8 *rec) {
     *(s16 *)&fx->f28 = 0;
     *(s16 *)&fx->f20 = 0;
     *(s16 *)&fx->f18 = 0;
-    fx->f46 = table_b;
+    fx->f46 = fade_accel;
     if (!(flags & 0x80)) {
         if (flags & 0x20) {
             func_8001A050(0xA4, &fx->f38);
@@ -146,7 +143,7 @@ clear_state:
     } else {
         goto clear_state;
     }
-    fx->f02 = D_80097DE0[fx->f0E];
+    fx->f02 = StgFx_entry_lookup_kinds[fx->f0E];
     func_8002F9C4((u8 *)fx, (u8 *)&mode);
     fx->f02 = 0x80;
     fx->f0B = 0;
@@ -165,53 +162,54 @@ extern u8 D_800986C0[];  /* the area func_800341BC links the new near-object rec
 #ifdef NON_MATCHING
 /* FUNCTIONAL: native test src/pc/functest/func_800441CC.c.
  * The kind switch's compare order, the D_800B5338 addressing and the distance registers still differ (m7-cgen1a: 37 lines, 576 / 592 B, score 1300). */
-/* The per-step handler of the stage effect record (the one func_80043F70 sets up): runs the record's own handler D_8008A214[+9], then, by the kind +0xE and
+/* The per-step handler of the stage effect record (the one StgFx_init_effect sets up): runs the record's own handler D_8008A214[+9], then, by the kind +0xE and
  * the flags +3 (read after the handler), starts a near-object effect at the record's position +0x38 with func_800341BC (the half of the halfword +0x3E as
  * its radius argument, the byte +1, the area D_800986C0, the colour word from the byte table D_80097DDC[+0xD]: the shape 0xA000 for flag 0x40, 0x4000 for kind
  * 1, 0xC000 otherwise, and for the kind-0 flags value 6 with +0xF zero the fixed word 0x31000000 instead of the table's), or, for the flags value 6 with +0xF
  * nonzero, only when the player (D_800B51C4..C8) is within half the halfword +0x3E of the position (the squared distance, unsigned) and D_800B5224 is zero: sets
- * bit 28 of D_800B5338 (the bits it had in the top byte stay), adds 0x20 (0x30 for +0xF == 2, 0x40 for 3) to its low 24 bits and ORs bit 24 in. */
+ * bit 28 of D_800B5338 (the bits it had in the top byte stay), adds 0x20 (0x30 for +0xF == 2, 0x40 for 3) to its low 24 bits and ORs bit 24 in.
+ * Proposed name: StgFx_step_effect. */
 void func_800441CC(u8 *rec) {
     StgInitRec *fx = (StgInitRec *)rec;
-    s32 value;
-    s32 dx, dy, dz, half_w;
+    s32 color_or_increment;
+    s32 dx, dy, dz, radius;
 
     PS1_FN(ObjFn, D_8008A214[fx->f09])(rec);
-    value = D_80097DDC[fx->f0D];
+    color_or_increment = D_80097DDC[fx->f0D];
     switch (fx->f0E) {
     case 0:
         if (fx->f03 & 0x40) {
-            func_800341BC((u8 *)fx + 0x38 /* PS1-layout: position within the effect record */, fx->f38.w / 2, 0, 0xA000, fx->f01, D_800986C0, value | 0x10000000, 0, 0x80);
+            func_800341BC((u8 *)fx + 0x38 /* PS1-layout: position within the effect record */, fx->f38.w / 2, 0, 0xA000, fx->f01, D_800986C0, color_or_increment | 0x10000000, 0, 0x80);
         } else if (fx->f03 == 6) {
             if (fx->f0F != 0) {
                 dx = D_800B51C4[0] - fx->f38.x;
                 dy = D_800B51C6[0] - fx->f38.y;
                 dz = D_800B51C8[0] - fx->f38.z;
-                half_w = fx->f38.w / 2;
-                if ((u32)(half_w * half_w) >= ((u32)dx * dx + (u32)dy * dy + (u32)dz * dz) && D_800B5224[0] == 0) {
+                radius = fx->f38.w / 2;
+                if ((u32)(radius * radius) >= ((u32)dx * dx + (u32)dy * dy + (u32)dz * dz) && D_800B5224[0] == 0) {
                     D_800B5338[0] |= 0x10000000;
                     switch (fx->f0F) {
                     case 2:
-                        value = 0x30;
+                        color_or_increment = 0x30;
                         break;
                     case 3:
-                        value = 0x40;
+                        color_or_increment = 0x40;
                         break;
                     default:
-                        value = 0x20;
+                        color_or_increment = 0x20;
                         break;
                     }
-                    D_800B5338[0] = (D_800B5338[0] & ~0x00FFFFFFu) | ((D_800B5338[0] & 0x00FFFFFFu) + value) | 0x01000000;
+                    D_800B5338[0] = (D_800B5338[0] & ~0x00FFFFFFu) | ((D_800B5338[0] & 0x00FFFFFFu) + color_or_increment) | 0x01000000;
                 }
             } else {
                 func_800341BC((u8 *)fx + 0x38 /* PS1-layout: position within the effect record */, fx->f38.w / 2, 0, 0xC000, fx->f01, D_800986C0, 0x31000000, 0, 0x80);
             }
         } else {
-            func_800341BC((u8 *)fx + 0x38 /* PS1-layout: position within the effect record */, fx->f38.w / 2, 0, 0xC000, fx->f01, D_800986C0, value | 0x10000000, 0, 0x80);
+            func_800341BC((u8 *)fx + 0x38 /* PS1-layout: position within the effect record */, fx->f38.w / 2, 0, 0xC000, fx->f01, D_800986C0, color_or_increment | 0x10000000, 0, 0x80);
         }
         break;
     case 1:
-        func_800341BC((u8 *)fx + 0x38 /* PS1-layout: position within the effect record */, fx->f38.w / 2, 0, 0x4000, fx->f01, D_800986C0, value | 0x10000000, 0, 0x80);
+        func_800341BC((u8 *)fx + 0x38 /* PS1-layout: position within the effect record */, fx->f38.w / 2, 0, 0x4000, fx->f01, D_800986C0, color_or_increment | 0x10000000, 0, 0x80);
         break;
     }
 }
@@ -258,26 +256,26 @@ static inline u32 Stg_fx_color(s32 level) {
  * but the end turn the scale matrix (Stg_fx_matrix). A zero divisor of the default kind is the original's `break 7` trap; not run (-1 only traps with the dividend
  * 0x80000000, `break 6`, which the 16-bit operands shifted by 7 cannot reach). FUNCTIONAL: test src/pc/functest/func_8004441C.c. m7-lane6big8 brought it from
  * 327 differing lines, 1,008 of 1,296 bytes, score 24,658 to 105 lines, 1,308 bytes, score 1,300 (tools/diff.py --nonmatching): the asm's case order (the
- * default first, the end block in kind 2), f44/f46 through one pointer, the limit and the level in one variable, the matrix and the colour word inline.
+ * default first, the end block in kind 2), f44/f46 through `fade_rates`, the limit and the level in one variable, the matrix and the colour word inline.
  * The residue is the register choice (the asm keeps the f44 pointer in a0 and the level in a2, the C the other way round) and kind 2's delay slot. Proposed name: Stage_fade_step. */
 void func_8004441C(u8 *rec) {
     StgInitRec *fx = (StgInitRec *)rec;
-    s16 *step = (s16 *)((u8 *)fx + 0x44); /* PS1-layout: f44, then f46 */
-    s32 level, value;
+    s16 *fade_rates = (s16 *)((u8 *)fx + 0x44); /* PS1-layout: f44, then f46 */
+    s32 level, intensity_nibble;
 
     switch (fx->f03 & 0xF) {
     case 0:
     default:
-        step[0] += step[1];
-        fx->f38.w += step[0];
+        fade_rates[0] += fade_rates[1];
+        fx->f38.w += fade_rates[0];
         level = 0x80;
-        if (step[0] <= 0) {
+        if (fade_rates[0] <= 0) {
             level = D_8008A1A8[fx->f0D * 4]; /* first the limit */
             if (fx->f38.w < level) {
                 goto effect_end;
             }
-            step[1] = 0;
-            step[0] = D_8008A1AA[fx->f0D * 4];
+            fade_rates[1] = 0;
+            fade_rates[0] = D_8008A1AA[fx->f0D * 4];
             if (fx->f38.w <= D_8008A1AC[fx->f0D * 4]) {
                 level = (s32)((u32)(fx->f38.w - level) << 7) / fx->f38.w;
             } else {
@@ -290,13 +288,13 @@ void func_8004441C(u8 *rec) {
         fx->f40 = Stg_fx_color(level);
         break;
     case 1:
-        step[0] += step[1];
-        fx->f38.w += step[0];
+        fade_rates[0] += fade_rates[1];
+        fx->f38.w += fade_rates[0];
         if (fx->f38.w <= 0) {
             goto effect_end;
         }
         level = D_8008A1C8[fx->f0D * 4]; /* first the bound */
-        if (step[0] <= 0 && fx->f38.w <= level) {
+        if (fade_rates[0] <= 0 && fx->f38.w <= level) {
             level = 0x60 - (s32)((u32)(level - fx->f38.w) << 7) / level;
         } else {
             level = 0x80;
@@ -310,9 +308,9 @@ void func_8004441C(u8 *rec) {
         fx->f40 = Stg_fx_color(level);
         break;
     case 2:
-        step[0] += step[1];
-        fx->f38.w += step[0];
-        if (step[0] <= 0) {
+        fade_rates[0] += fade_rates[1];
+        fx->f38.w += fade_rates[0];
+        if (fade_rates[0] <= 0) {
         effect_end: /* the shared end of the kinds that finish: no colour, no matrix */
             fx->f38.w = 0;
             fx->f08++;
@@ -327,16 +325,16 @@ void func_8004441C(u8 *rec) {
         fx->f40 = Stg_fx_color(level);
         break;
     case 4:
-        step[0] += step[1];
-        fx->f38.w += step[0];
+        fade_rates[0] += fade_rates[1];
+        fx->f38.w += fade_rates[0];
         level = 0x80;
-        if (step[0] <= 0) {
+        if (fade_rates[0] <= 0) {
             if (fx->f38.w < 0x64) {
                 fx->f38.w = 0;
                 fx->f08++;
             }
-            step[1] = 0;
-            step[0] = -0x14;
+            fade_rates[1] = 0;
+            fade_rates[0] = -0x14;
             level = fx->f38.w >> 3;
             if (fx->f38.w > 0x400) {
                 level = 0x80;
@@ -345,21 +343,21 @@ void func_8004441C(u8 *rec) {
         fx->f40 = Stg_fx_color(level);
         break;
     case 5:
-        step[0] += step[1];
-        fx->f38.w += step[0];
-        if (step[0] < 0x82) {
+        fade_rates[0] += fade_rates[1];
+        fx->f38.w += fade_rates[0];
+        if (fade_rates[0] < 0x82) {
             fx->f0A++;
         }
         if (fx->f0A >= 8) {
             fx->f0A = 8;
             fx->f08++;
         }
-        value = 8 - fx->f0A;
-        fx->f40 = ((u32)value << 12) | (0x02000000 | ((u32)value << 4)) | ((u32)value << 20);
+        intensity_nibble = 8 - fx->f0A;
+        fx->f40 = ((u32)intensity_nibble << 12) | (0x02000000 | ((u32)intensity_nibble << 4)) | ((u32)intensity_nibble << 20);
         break;
     case 6:
-        step[0] += step[1];
-        fx->f38.w += step[0];
+        fade_rates[0] += fade_rates[1];
+        fx->f38.w += fade_rates[0];
         if (fx->f38.w > 0x800) {
             fx->f0A += 0xA;
             level = fx->f0A <= 0x80 ? 0x80 - fx->f0A : 0;
@@ -390,148 +388,151 @@ void func_80044934(void) {
 void func_80031988(u8 *rec);
 
 /* Handler that frees its record (func_80031988 returns it to its 0x48-byte pool). */
-void func_8004493C(u8 *rec) {
+void StgFx_finish_effect(u8 *rec) {
     func_80031988(rec);
 }
 
-extern u32 D_8008A220[]; /* per f08 of the record: PS1 code address of its handler */
-extern u32 D_8008A250[]; /* the same for the second table */
+extern u32 StgFx_growing_model_handlers[]; /* per f08 of the record: PS1 code address of its handler */
+extern u32 StgFx_animated_sprite_handlers[]; /* kind 0x82 animated sprite state handlers */
 
-/* Dispatcher of a second kind of stage effect record: calls D_8008A220[state], the state being byte 8 of `rec`. Five entries: 0 func_80044998 and 1
- * func_80044A00 (still asm), 2 func_80044A80 (clears byte 0 and frees the record), 3 and 4 func_80044AA0 / func_80044AA8 (empty slots). What
- * moves the state is unknown. Same shape as func_80043F34, relationship unknown (see the table at 0x80089A58 there). */
-void func_8004495C(u8 *rec) {
-    PS1_FN(ObjFn, D_8008A220[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
+/* Runs the growing-model effect handler for the state in byte 8. State 0 sets up its model and timer,
+ * state 1 grows and dims it, state 2 releases the slot, and states 3 and 4 are empty.
+ * Kind 0x81 reaches this dispatcher through the outer entry at 0x80089A5C. */
+void func_8004495C(u8 *effect) {
+    PS1_FN(ObjFn, StgFx_growing_model_handlers[effect[8]])(effect); /* PS1-layout: byte 8 of the record */
 }
 
-/* First step of a stage effect record: sets bit 1 of the flag byte, takes the stage-bank entry (func_8002F9C4, no second argument), sets the word +0x40 to
- * 0x02808080, copies the word at +0x10 of the block that the word +0x70 of the owner record (the address at +0x14) points to into +0x44, counts the state byte +8 up
- * and sets the byte +0xB to 0x10 (PS1-layout: the owner and its block are followed with PS1_P). */
-void func_80044998(u8 *rec) {
+/* Initializes the growing-model effect with packed color 0x02808080 and an unfiltered stage-bank lookup.
+ * Follows the owner pointer at +0x14 and its block pointer at +0x70, then copies the block's +0x10
+ * word into +0x44. Moves to the growth state and starts a 16-frame countdown. */
+void StgFx_init_growing_model(u8 *effect) {
     u8 *owner;
-    u32 block, word;
+    u32 block_addr, block_word;
 
     /* PS1-layout: the flag byte +0, the words +0x14, +0x40 and +0x44, the state byte +8 and the byte +0xB of the effect record, the words +0x70 / +0x10 of its owner and block */
-    rec[0] |= 2;
-    func_8002F9C4(rec, 0);
-    *(u32 *)(rec + 0x40) = 0x02808080;
-    owner = PS1_P(u8, *(u32 *)(rec + 0x14));
-    block = *(u32 *)(owner + 0x70);
-    word = *(u32 *)(PS1_P(u8, block) + 0x10);
-    rec[8]++;
-    rec[0xB] = 0x10;
-    *(u32 *)(rec + 0x44) = word;
+    effect[0] |= 2;
+    func_8002F9C4(effect, 0);
+    *(u32 *)(effect + 0x40) = 0x02808080;
+    owner = PS1_P(u8, *(u32 *)(effect + 0x14));
+    block_addr = *(u32 *)(owner + 0x70);
+    block_word = *(u32 *)(PS1_P(u8, block_addr) + 0x10);
+    effect[8]++;
+    effect[0xB] = 0x10;
+    *(u32 *)(effect + 0x44) = block_word;
 }
 
-/* Second step of a stage effect record: counts the byte +0xB down (at zero the state byte +8 goes on), scales the matrix at +0x18 by 0x1115 (4.12) on all three
- * axes and adds 0xFFF7F7F8 to the colour word +0x40. */
-void func_80044A00(u8 *rec) {
-    VECTOR scale;
+/* Grows the effect matrix by 0x1115 (4.12) per axis and subtracts 0x080808 from its packed color.
+ * Advances to the release handler when the timer byte at +0xB reaches zero. */
+void StgFx_step_growing_model(u8 *effect) {
+    VECTOR growth;
 
     /* PS1-layout: the bytes +8 and +0xB, the matrix at +0x18 and the word +0x40 of the effect record */
-    rec[0xB]--;
-    if (rec[0xB] == 0) {
-        rec[8]++; /* PS1-layout */
+    effect[0xB]--;
+    if (effect[0xB] == 0) {
+        effect[8]++; /* PS1-layout */
     }
-    scale.vz = 0x1115;
-    scale.vy = 0x1115;
-    scale.vx = 0x1115;
-    ScaleMatrix((MATRIX *)(rec + 0x18), &scale); /* PS1-layout */
-    *(u32 *)(rec + 0x40) += 0xFFF7F7F8; /* PS1-layout */
+    growth.vz = 0x1115;
+    growth.vy = 0x1115;
+    growth.vx = 0x1115;
+    ScaleMatrix((MATRIX *)(effect + 0x18), &growth); /* PS1-layout */
+    *(u32 *)(effect + 0x40) += 0xFFF7F7F8; /* PS1-layout */
 }
 
-/* Handler that ends its record: clears its first byte and frees it (func_80031988). */
-void func_80044A80(u8 *rec) {
-    *rec = 0;
-    func_80031988(rec);
+/* Clears the growing-model effect's flag byte and returns the record to its pool. */
+void StgFx_finish_growing_model(u8 *effect) {
+    *effect = 0;
+    func_80031988(effect);
 }
 
-/* Does nothing (an empty handler slot). */
-void func_80044AA0(u8 *rec) {
+/* Empty handler for growing-model state 3. */
+void StgFx_idle_growing_model_3(u8 *unused) {
 }
 
-/* Does nothing (an empty handler slot). */
-void func_80044AA8(u8 *rec) {
+/* Empty handler for growing-model state 4. */
+void StgFx_idle_growing_model_4(u8 *unused) {
 }
 
-/* Dispatcher of a third kind of effect record: calls D_8008A250[state], the state being byte 8 of `rec`. Two entries: 0 func_80044AEC (set-up,
- * moves the state to 1) and 1 func_80044BA0 (per-frame countdown, frees the record at the end). Same shape as func_80043F34 and
- * func_8004495C; whether these dispatchers belong to one object type is not known. */
+/* Runs the kind 0x82 sprite's handler indexed by byte +8. State 0 initializes the texture and timing.
+ * State 1 animates the texture and radius, then frees the record. */
 void func_80044AB0(u8 *rec) {
-    PS1_FN(ObjFn, D_8008A250[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
+    PS1_FN(ObjFn, StgFx_animated_sprite_handlers[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
 }
 
-extern u8 D_8008A234[], D_8008A235[], D_8008A240[], D_8008A248[]; /* the first bytes of the effect defaults the asm reads by lui/lbu */
+extern u8 D_8008A234[], D_8008A235[], StgFx_animated_sprite_frame_holds[], StgFx_animated_sprite_radii[]; /* the first bytes of the effect defaults the asm reads by lui/lbu */
 
-/* Initialises a stage effect record (180 bytes): the words +0x14 = 0x3D48002E and +0x18 = 0x2E808080, flag 0x22 in byte 0, the default bytes D_8008A234/35 to +0x22/+0x23, D_8008A248 to
- * the halfword +0x24, rand() & 0x3F to the halfword +0x26, D_8008A240 to +0xB, bytes +9 and +0xA cleared, byte +8 incremented; when the signed byte +0xC is set, the queue write 0x9B
- * on the position at +0x1C. */
-void func_80044AEC(u8 *rec) {
+/* Starts the kind 0x82 billboard animation. Sets the first texture coordinates, radius and hold,
+ * picks a random angle, zeroes the elapsed and frame counters and advances the state.
+ * A nonzero byte at +0xC also plays sound 0x9B at the sprite's position. */
+void StgFx_init_animated_sprite(u8 *rec) {
+    /* PS1-layout: texture and color at +0x14/+0x18, flags at 0, U/V at +0x22/23, radius and angle at +0x24/+0x26,
+     * countdown at +0xB, counters at +9/+0xA and handler at +8. */
     *(u32 *)(rec + 0x14) = 0x3D48002E;
     *(u32 *)(rec + 0x18) = 0x2E808080;
     rec[0] |= 0x22;
     rec[0x22] = D_8008A234[0];
     rec[0x23] = D_8008A235[0];
-    *(u16 *)(rec + 0x24) = D_8008A248[0];
+    *(u16 *)(rec + 0x24) = StgFx_animated_sprite_radii[0];
     *(u16 *)(rec + 0x26) = rand() & 0x3F;
-    rec[0xB] = D_8008A240[0];
+    rec[0xB] = StgFx_animated_sprite_frame_holds[0];
     rec[0xA] = 0;
     rec[9] = 0;
     rec[8]++;
-    if (*(s8 *)(rec + 0xC) != 0) {
+    if (*(s8 *)(rec + 0xC) != 0) { /* PS1-layout: the sound flag */
         func_8001A050(0x9B, (StgPos *)(rec + 0x1C)); /* PS1-layout */
     }
 }
 
-/* The per-frame step of the stage effect func_80044AEC starts (184 bytes): byte +9 counts up, byte +0xB counts down; at zero byte +0xA counts up and, below 6, the next entry of the
- * defaults is loaded (D_8008A240[n] to +0xB, the pair D_8008A234/35[2n] to +0x22/+0x23, D_8008A248[byte +9] to the halfword +0x24), else func_80031988 frees the record (the asm leaves a0 as it was: the record). */
+/* The per-frame step of the stage effect StgFx_init_animated_sprite starts (184 bytes): elapsed byte +9 counts up and hold byte +0xB counts down; at zero byte +0xA counts up and, below 6, the next entry of the
+ * defaults is loaded (StgFx_animated_sprite_frame_holds[n] to +0xB, the pair D_8008A234/35[2n] to +0x22/+0x23, StgFx_animated_sprite_radii[byte +9] to the halfword +0x24), else func_80031988 frees the record (the asm leaves a0 as it was: the record). */
 void func_80044BA0(u8 *rec) {
-    u32 next_entry;
+    u32 frame_index;
     /* unused frame slot shared with the sibling functions func_80032538, Load_screen_end_step1, Load_screen_end_step (in this unit): the same 32 B frame, registers saved at sp+24, unused local area sp+16..23, sp+28..31 */
     SVECTOR pad; /* unused: the original's frame has these 8 bytes (0x20, not 0x18) */
-    u32 step_count;
+    u32 elapsed;
     u32 hold;
 
-    step_count = rec[9];
+    /* PS1-layout: elapsed at +9, frame index at +0xA and hold at +0xB. */
+    elapsed = rec[9];
     hold = rec[0xB];
-    step_count++;
+    elapsed++;
     hold--;
     rec[0xB] = hold;
-    rec[9] = step_count;
+    rec[9] = elapsed;
     if ((u8)hold == 0) {
         /* kept as written: cast `(u8)` removed: 3 differing lines */
-        next_entry = (u8)(rec[0xA] + 1); /* PS1-layout */
+        frame_index = (u8)(rec[0xA] + 1); /* PS1-layout */
         rec[0xA] = rec[0xA] + 1;
-        if (next_entry >= 6) {
+        if (frame_index >= 6) {
             func_80031988(rec);
         } else {
-            rec[0xB] = D_8008A240[next_entry];
-            rec[0x22] = D_8008A234[next_entry * 2];
-            rec[0x23] = D_8008A235[next_entry * 2];
-            *(u16 *)(rec + 0x24) = D_8008A248[rec[9]];
+            /* PS1-layout: hold at +0xB, U/V at +0x22/+0x23 and radius at +0x24. */
+            rec[0xB] = StgFx_animated_sprite_frame_holds[frame_index];
+            rec[0x22] = D_8008A234[frame_index * 2];
+            rec[0x23] = D_8008A235[frame_index * 2];
+            *(u16 *)(rec + 0x24) = StgFx_animated_sprite_radii[rec[9]];
         }
     }
 }
 
-extern u32 D_8008A258[]; /* per f08 of the record: PS1 code address of its handler */
+extern u32 StgFx_sprite_handlers[]; /* per f08 of the record: PS1 code address of its handler */
 
-/* Dispatcher of the effect record that func_80044C94 sets up: calls D_8008A258[state] (byte 8 of `rec`) with the record as a StgFx. Five entries,
- * the states in order: 0 func_80044C94 (set-up), 1 func_80044D5C, 2 func_80044E50, 3 func_80044F44 (three phases that each count byte 0xB down
+/* Dispatcher of the effect record that StgFx_init_sprite sets up: calls StgFx_sprite_handlers[state] (byte 8 of `rec`) with the record as a StgFx. Five entries,
+ * the states in order: 0 StgFx_init_sprite (set-up), 1 func_80044D5C, 2 func_80044E50, 3 func_80044F44 (three phases that each count byte 0xB down
  * and step the state), 4 StgFx_countdown_free (counts down once more, then ends and frees the record). */
 void func_80044C58(u8 *rec) {
-    PS1_FN(StgFxFn, D_8008A258[rec[8]])((StgFx *)rec); /* PS1-layout: byte 8 of the record; the handlers take a StgFx */
+    PS1_FN(StgFxFn, StgFx_sprite_handlers[rec[8]])((StgFx *)rec); /* PS1-layout: byte 8 of the record; the handlers take a StgFx */
 }
 
 /* MATCHING (m7-swfix20; was FUNCTIONAL, 38 differing lines in place, 216 vs 200 B): the three bytes are rows of four (the data has 3,3,3,3 /
  * 4,4,4,4 / 8,8,8,4), declared as arrays: as scalars cc1 hoists their loads above the store of f24 (a scalar and a struct field never alias in
  * its rules), the original loads after it. Then the case 0 / default block first (it gives the asm's case tree, 1 then below 2, 2, 3, and its
- * shared tails), f14 before f18, kind before f06. Equivalence test src/pc/functest/func_80044C94.c (kept).
- * Sets up an effect record (a StgFx; f14 gets the same word func_80117740 writes, f18 another): f06 |= 0x20, kind |= 2, f22 = 0x20, f23 = 0, and
- * by f3 (0, 1, 2, 3, other) the f24 halfword (0xD, 0x20, 0x40, 0x80, 0xD), f3 (0, 1, 2, 0, 0) and f0B from one of the three bytes D_80097DE4/E8/EC
- * (E8 for 1, EC for 2, E4 otherwise); then f0A = 0 and f08 steps. */
+ * shared tails), f14 before f18, kind before f06. Equivalence test src/pc/functest/StgFx_init_sprite.c (kept).
+ * Sets up a sprite for the billboard renderer. Fills the texture and color words, sets mask 0x02 in kind
+ * and mask 0x20 in f06, and sets the texture origin to (0x20, 0). Variant f3 selects a radius, a normalized
+ * variant, and the f0B countdown from D_80097DE4/E8/EC (E8 for 1, EC for 2, E4 otherwise). Clears f0A and advances f08. */
 extern u8 D_80097DE4[4], D_80097DE8[4], D_80097DEC[4]; /* rows of four bytes, read at [0] */
 
-void func_80044C94(StgFx *fx) {
+void StgFx_init_sprite(StgFx *fx) {
     fx->f14 = 0x3D48002E;
     fx->f18 = 0x2E404040;
     fx->f22 = 0x20;
@@ -571,11 +572,11 @@ void func_80044C94(StgFx *fx) {
 
 extern u8 D_80097DE5[]; /* f0B reload per f3, a byte every 4 */
 
-/* Phase 1 of the effect set up by func_80044C94, state 1 of the dispatcher func_80044C58 (`fx` is the effect record, f3 its variant 0, 1 or 2).
- * Each frame the colour-like word f18 is lowered by 4 in each of its low three bytes (raised by 4 in variant 2) and the halfwords f1E and f24
- * move (f1E -1 and f24 +1 for variant 0, f24 -1 for 1, f1E -5 and f24 +6 for 2). The countdown byte f0B (set by func_80044C94 from
+/* Phase 1 of the effect set up by StgFx_init_sprite, state 1 of the dispatcher func_80044C58 (`fx` is the effect record, f3 its variant 0, 1 or 2).
+ * Each frame the packed color word f18 has 0x40404 subtracted (added for variant 2) and the halfwords f1E and f24
+ * move (f1E -1 and f24 +1 for variant 0, f24 -1 for 1, f1E -5 and f24 +6 for 2). The countdown byte f0B (set by StgFx_init_sprite from
  * D_80097DE4/E8/EC) runs out in f0B frames; then f0B is reloaded from D_80097DE5[4 * f3], the state f08 goes up by 1 and f22 becomes 0x40.
- * What f1E, f24 and f18 mean on screen is not known. */
+ * The billboard renderer `func_80029C18` receives the record at +0x14 and reads f1E as Y, f24 as radius and f18 as the primitive color. */
 void func_80044D5C(StgFx *fx) {
     switch (fx->f3) {
     case 0:
@@ -667,20 +668,20 @@ void StgFx_countdown_free(StgFx *fx) {
     }
 }
 
-extern u32 D_8008A288[]; /* per f08 of the record: PS1 code address of its handler */
+extern u32 StgFx_scaled_sprite_handlers[]; /* per f08 of the record: PS1 code address of its handler */
 
-/* Dispatcher of another effect record: calls D_8008A288[state] (byte 8 of `rec`) with the record as a StgFx. Two entries, 0 func_800450B0 (set-up)
+/* Dispatcher of another effect record: calls StgFx_scaled_sprite_handlers[state] (byte 8 of `rec`) with the record as a StgFx. Two entries, 0 StgFx_init_scaled_sprite (set-up)
  * and 1 func_80045170 (asm); what the record is for is unknown. Same shape as func_80044C58. */
 void func_80045074(u8 *rec) {
-    PS1_FN(StgFxFn, D_8008A288[rec[8]])((StgFx *)rec); /* PS1-layout: byte 8 of the record; the handlers take a StgFx */
+    PS1_FN(StgFxFn, StgFx_scaled_sprite_handlers[rec[8]])((StgFx *)rec); /* PS1-layout: byte 8 of the record; the handlers take a StgFx */
 }
 
-extern u8 D_8008A26C[], D_8008A26D[], D_8008A278[], D_8008A280[]; /* the first bytes of the effect defaults the asm reads by lui/lbu */
+extern u8 D_8008A26C[], D_8008A26D[], StgFx_scaled_sprite_frame_holds[], StgFx_scaled_sprite_radii[]; /* the first bytes of the effect defaults the asm reads by lui/lbu */
 
-/* State 0 of the effect record that D_8008A288 dispatches (func_80045074), the twin of func_80044AEC: fills the record with the defaults (the words +0x14 and +0x18, the
- * bits 0x22 of the flags, +0x22 and +0x23 from D_8008A26C/6D), sets +0xC to 0xC when the byte +3 is 0, the signed +0x24 = D_8008A280 * (signed +0xC) >> 4, +0x26 = rand() & 0x3F,
- * the counter +0xB = D_8008A278, clears +0xA and +9 and moves on to the next state (+8 + 1). */
-void func_800450B0(StgFx *fx) {
+/* State 0 of the effect record that StgFx_scaled_sprite_handlers dispatches (func_80045074), the twin of StgFx_init_animated_sprite: fills the record with the defaults (the words +0x14 and +0x18, the
+ * bits 0x22 of the flags, +0x22 and +0x23 from D_8008A26C/6D), sets +0xC to 0xC when the byte +3 is 0, the signed +0x24 = StgFx_scaled_sprite_radii * (signed +0xC) >> 4, +0x26 = rand() & 0x3F,
+ * the counter +0xB = StgFx_scaled_sprite_frame_holds, clears +0xA and +9 and moves on to the next state (+8 + 1). */
+void StgFx_init_scaled_sprite(StgFx *fx) {
     fx->f14 = 0x3D48002E;
     fx->f18 = 0x2E208080;
     fx->kind |= 0x22;
@@ -689,16 +690,16 @@ void func_800450B0(StgFx *fx) {
     if (fx->f3 == 0) {
         fx->f0C = 0xC;
     }
-    fx->f24 = (D_8008A280[0] * (s8)fx->f0C) >> 4;
+    fx->f24 = (StgFx_scaled_sprite_radii[0] * (s8)fx->f0C) >> 4;
     fx->f26 = rand() & 0x3F;
-    fx->f0B = D_8008A278[0];
+    fx->f0B = StgFx_scaled_sprite_frame_holds[0];
     fx->f0A = 0;
     fx->f09 = 0;
     fx->f08++;
 }
 
-/* State 1 of the effect record that D_8008A288 dispatches (func_80045074), after func_800450B0: each frame +9 counts up and the counter +0xB down; at 0 the step +0xA moves on and,
- * for the steps 0..5, +0xB = D_8008A278[step], +0x22 and +0x23 = the byte pair D_8008A26C/6D[step * 2] and the signed +0x24 = D_8008A280[+9] * (signed +0xC) >> 4; past step 5 the
+/* State 1 of the effect record that StgFx_scaled_sprite_handlers dispatches (func_80045074), after StgFx_init_scaled_sprite: each frame +9 counts up and the counter +0xB down; at 0 the step +0xA moves on and,
+ * for the steps 0..5, +0xB = StgFx_scaled_sprite_frame_holds[step], +0x22 and +0x23 = the byte pair D_8008A26C/6D[step * 2] and the signed +0x24 = StgFx_scaled_sprite_radii[+9] * (signed +0xC) >> 4; past step 5 the
  * record is freed with func_80031988. Reached on the play path with TRIANGLE held in the first stage (the st00-TRIANGLE variant). */
 void func_80045170(StgFx *fx) {
     u32 step;
@@ -712,20 +713,20 @@ void func_80045170(StgFx *fx) {
         if (step >= 6) {
             func_80031988((u8 *)fx);
         } else {
-            fx->f0B = D_8008A278[step];
+            fx->f0B = StgFx_scaled_sprite_frame_holds[step];
             fx->f22 = D_8008A26C[step * 2];
             fx->f23 = D_8008A26D[step * 2];
-            fx->f24 = (D_8008A280[fx->f09] * (s8)fx->f0C) >> 4;
+            fx->f24 = (StgFx_scaled_sprite_radii[fx->f09] * (s8)fx->f0C) >> 4;
         }
     }
 }
 
-extern u32 D_8008A290[]; /* per f08 of the record: PS1 code address of its handler */
+extern u32 StgFx_shot_effect_handlers[]; /* per f08 of the record: PS1 code address of its handler */
 
-/* Dispatcher of another effect record: calls D_8008A290[state] (byte 8 of `rec`). Eight entries: func_80045274, func_80045338, func_80045400,
- * func_8004548C, func_8004557C (frees the record), func_8004559C, func_80045608, func_80045650. What the record is for is unknown. */
+/* Dispatcher for the shot effect (kind 0x85, set by Stg_shot_fx_spawn): calls StgFx_shot_effect_handlers[state] (byte 8 of `rec`). Eight entries: func_80045274, StgFx_prepare_shot_effect, StgFx_launch_shot_effect,
+ * StgFx_move_shot_effect, StgFx_free_shot_effect (frees the record), func_8004559C, func_80045608, func_80045650. */
 void func_80045238(u8 *rec) {
-    PS1_FN(ObjFn, D_8008A290[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
+    PS1_FN(ObjFn, StgFx_shot_effect_handlers[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
 }
 
 /* One row of the defaults table D_80097DF0 (12 bytes, indexed by the record's byte +3): the words for +0x14 and +0x18, the byte pair for +0x22/+0x23, the half for +0x24
@@ -741,7 +742,7 @@ typedef struct {
 PS1_LAYOUT(StgFxDef, 12);
 extern StgFxDef D_80097DF0[]; /* 12-byte rows; the asm reads the fields by lui/lw from the label, so no $gp */
 
-/* State 0 of the effect record that D_8008A290 dispatches (func_80045238): sets the bits 0x22 of the flags and copies the row +3 of D_80097DF0 into the record (the words +0x14
+/* State 0 of the effect record that StgFx_shot_effect_handlers dispatches (func_80045238): sets the bits 0x22 of the flags and copies the row +3 of D_80097DF0 into the record (the words +0x14
  * and +0x18, the bytes +0x22 and +0x23, +8 = the next state); +0x24 is the row's byte, or 0x40 when +3 is 0x10 or more, in which case +3 drops by 0x10 first and the row is picked by the
  * lowered value. Clears +0xA. */
 void func_80045274(u8 *rec) {
@@ -767,9 +768,9 @@ void func_80045274(u8 *rec) {
     fx->f08 = D_80097DF0[row].b08;
 }
 
-/* The effect record of D_8008A290 as its states 1..7 see it (PS1-layout, 0x48 bytes): the position halfwords at 0x1C..0x20, the animation halves at 0x24..0x2C and the
+/* The effect record of StgFx_shot_effect_handlers as its states 1..7 see it (PS1-layout, 0x48 bytes): the position halfwords at 0x1C..0x20, the animation halves at 0x24..0x2C and the
  * velocity halves at 0x30..0x34; +0x40 is a word that state 1 compares with 0xFFFF (which frees the record) and state 2 takes as the angle for rsin/rcos (kept as f40: its wider role is unread).
- * The named fields are the ones these handlers establish: state (+8) is the dispatch index into D_8008A290, steps_left (+0xA) the movement steps remaining in state 3 (set to 0x10 in state 2,
+ * The named fields are the ones these handlers establish: state (+8) is the dispatch index into StgFx_shot_effect_handlers, steps_left (+0xA) the movement steps remaining in state 3 (set to 0x10 in state 2,
  * counted down there), and acc_x/acc_y/acc_z (+0x28/+0x2A/+0x2C) the acceleration added to the velocity halves each step in state 3 (cleared and set to 5 for y in state 2). */
 typedef struct {
     u8 f00;
@@ -804,9 +805,10 @@ PS1_LAYOUT(StgFxMv, 0x48);
 extern u8 D_80097E08[]; /* two halfword tables (+0 and +2 of every four bytes), indexed by 4 * (state - 5): the bytes for +0x22 and +0x23 of states 5..8 */
 extern u8 D_80097E0A[];
 
-/* State 1 of the effect record: when +0x40 is 0xFFFF frees the record (func_80031988); else sets the bytes +0x22 = 0xA0 and +0x23 = 0x40, moves to state 2 and, while the halfword +0x24 is
- * 0x40 or more, moves the position (+0x1C..+0x20) back by the velocity halves +0x30..+0x34 divided by 256 (rounded toward 0); +0x24 halves. */
-void func_80045338(u8 *rec) {
+/* Releases records with the 0xFFFF angle sentinel. Otherwise picks the texture origin (0xA0, 0x40)
+ * and advances to the launch state. At radius 0x40 or above, it backs up by the inherited velocity
+ * divided by 256. It halves the radius after the position update. */
+void StgFx_prepare_shot_effect(u8 *rec) {
     StgFxMv *fx = (StgFxMv *)rec;
 
     if (fx->f40 == 0xFFFF) {
@@ -815,6 +817,7 @@ void func_80045338(u8 *rec) {
         fx->f22 = 0xA0;
         fx->f23 = 0x40;
         fx->state++;
+        /* Read f24 again for the halving store. Caching it changes 11 lines (200 to 188 B). */
         if (fx->f24 >= 0x40) {
             fx->x -= fx->vx / 256;
             fx->y -= fx->vy / 256;
@@ -826,7 +829,7 @@ void func_80045338(u8 *rec) {
 
 /* State 2 of the effect record: +0x26 = rand() & 0x3F, +0xA = 0x10, state 3; the velocity is -sin / 512 (+0x30), (rand() & 3) - 0x14 (+0x32) and -cos / 512 (+0x34) of the angle
  * word +0x40, the animation halves +0x28 and +0x2C are cleared and +0x2A = 5. */
-void func_80045400(u8 *rec) {
+void StgFx_launch_shot_effect(u8 *rec) {
     StgFxMv *fx = (StgFxMv *)rec;
 
     fx->f26 = rand() & 0x3F;
@@ -843,13 +846,15 @@ void func_80045400(u8 *rec) {
 /* State 3 of the effect record: moves it for 0x10 steps (the counter +0xA) while func_80049C54 finds no obstacle on the way (it is handed the position +0x1C twice, no vector and the
  * byte +1): sets the two words +0x14 = 0x3D48002E and +0x18 from the counter (n << 3 | n << 11 | n << 19 | 0x2E000000), adds the acceleration halves +0x28..+0x2C to the velocity +0x30..+0x34
  * and the velocity to the position, +0x26 += 8. When the counter ran out or the probe hit something, moves to state 4. */
-void func_8004548C(u8 *rec) {
+void StgFx_move_shot_effect(u8 *rec) {
     StgFxMv *fx = (StgFxMv *)rec;
-    int mid; /* the middle term kept in its own int: the plain one-expression forms schedule the shifts differently (permuter) */
+    int green_and_code; /* the green channel and command byte are kept in their own int: the plain one-expression forms schedule the shifts differently (permuter) */
+    u32 steps_left;
 
     if (func_80049C54(&rec[0x1C] /* PS1-layout: the position */, &rec[0x1C] /* PS1-layout */, NULL, fx->f01) == 0) {
         fx->f14 = 0x3D48002E;
-        fx->f18 = ((fx->steps_left << 3) | (mid = (fx->steps_left << 11) | 0x2E000000)) | (fx->steps_left << 19);
+        steps_left = fx->steps_left;
+        fx->f18 = ((steps_left << 3) | (green_and_code = (steps_left << 11) | 0x2E000000)) | (steps_left << 19);
         if (fx->steps_left-- != 0) {
             fx->vx += fx->acc_x;
             fx->x += fx->vx;
@@ -864,12 +869,12 @@ void func_8004548C(u8 *rec) {
     fx->state++;
 }
 
-/* Handler that frees its record (func_80031988). */
-void func_8004557C(u8 *rec) {
+/* Releases the shot effect record in state 4, after movement or the sprite sequence. */
+void StgFx_free_shot_effect(u8 *rec) {
     func_80031988(rec);
 }
 
-/* States 5, 6 and 7 of the effect record (entries 5..7 of D_8008A290): +0x22 and +0x23 take the halfwords of the row (state - 5) of the tables D_80097E08 and D_80097E0A (three rows used), then
+/* States 5, 6 and 7 of the effect record (entries 5..7 of StgFx_shot_effect_handlers): +0x22 and +0x23 take the halfwords of the row (state - 5) of the tables D_80097E08 and D_80097E0A (three rows used), then
  * the state moves up (5 and 6) or goes to 4 (7, which frees the record). State 5 also starts the sound 0x121 at the position +0x1C. Reached from the row 1 of D_80097DF0 (its next
  * state is 5): a record whose +3 is 1 at state 0 [M, debugger poke]. */
 /* Codegen of func_8004559C, func_80045608 and func_80045650 (all three): the table index is spelled `(fx->state - 5 << 2)`, not `(fx->state - 5) * 4`: with the multiplication all three
@@ -904,21 +909,21 @@ void func_80045650(u8 *rec) {
     fx->state = 4;
 }
 
-extern u32 D_8008A358[]; /* per record byte, PS1 code address of its handler */
+extern u32 StgFx_spray_handlers[]; /* per record byte, PS1 code address of its handler */
 
-/* Dispatcher of another effect record: calls D_8008A358[state] (byte 8 of `rec`). Eight entries: 0 func_800456D8 and 1 func_80045750 (asm),
- * 2 StgFx_countdown_skip and 3 StgFx_countdown_next (count byte 0xB down, then step the state by 2 or by 1), 4 func_80045980 (frees the record), 5 func_800459A0
- * (sets two halfwords, steps the state), 6 func_800459C0 (asm), 7 func_80045A7C (starts effect 0xCF at the record's position and frees it). */
+/* Dispatcher for the kind 0x86 spray record: calls StgFx_spray_handlers[state] (byte 8 of `rec`). Eight entries: 0 StgFx_spray_start and 1 StgFx_spray_move,
+ * 2 StgFx_countdown_skip and 3 StgFx_countdown_next (count byte 0xB down, then step the state by 2 or by 1), 4 StgFx_spray_release (frees the record), 5 StgFx_spray_start_hop
+ * (sets two halfwords, steps the state), 6 StgFx_spray_hop, 7 StgFx_spray_finish (plays sound 0xCF at the record's position and frees it). */
 void func_8004569C(u8 *rec) {
-    PS1_FN(ObjFn, D_8008A358[rec[8]])(rec); /* PS1-layout: PS1-layout: byte 8 of the record */
+    PS1_FN(ObjFn, StgFx_spray_handlers[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
 }
 
-void func_80045AB4(u8 *rec);
-void func_80045BC8(u8 *rec);
+void StgFx_spray_tumble(u8 *rec);
+void StgFx_spray_test_reach(u8 *rec);
 
 /* A handler step: sets bit 1 of the record's first byte at random (one in two), registers the record in the stage bank (func_8002F9C4), steps its state byte (+8), plays the sound 0x9B at the
- * position at +0x38 and runs the two record handlers func_80045AB4 and func_80045BC8. */
-void func_800456D8(u8 *rec) {
+ * position at +0x38 and runs the two record handlers StgFx_spray_tumble and StgFx_spray_test_reach. */
+void StgFx_spray_start(u8 *rec) {
     /* PS1-layout: the record's first byte, the position at +3, the state byte +8 and the position at +0x38 */
     if (rand() & 1) {
         rec[0] |= 2; /* PS1-layout */
@@ -926,38 +931,38 @@ void func_800456D8(u8 *rec) {
     func_8002F9C4(rec, rec + 3); /* PS1-layout */
     rec[8]++; /* PS1-layout */
     func_8001A050(0x9B, (StgPos *)(rec + 0x38)); /* PS1-layout */
-    func_80045AB4(rec);
-    func_80045BC8(rec);
+    StgFx_spray_tumble(rec);
+    StgFx_spray_test_reach(rec);
 }
 
 extern u8 D_8008A310[]; /* not $gp in the asm: size over 32 or unsized */
 
-/* The move step of a stage effect record (the twin of Stage_pickup_move, handler 1 of the dispatcher above): the velocities (+0x32, +0x34, +0x36) are added to the speeds (+0x2C, +0x2E, +0x30), which are added to the
- * position (+0x38, +0x3A, +0x3C); func_80045AB4 runs, and func_8004B5CC moves the old position to the new one against the stage (the table D_8008A310, 0xC bytes per entry of the kind in +0xA). On a hit the
- * position is the answer of the collision; when the answer has bit 0x1000 the height speed is halved and, below 2, the record restarts (countdown 1, matrix reset, state byte +8 up); func_8004AC8C turns the speed by the answer;
- * func_80045BC8 closes. */
-void func_80045750(u8 *rec) {
-    StgPos dst;
-    StgPos src;
-    s32 hit;
-    u32 scale;
+/* The move step of a stage effect record (the twin of Stage_pickup_move, handler 1 of the dispatcher above): the acceleration halfwords (+0x32, +0x34, +0x36) are added to the speeds (+0x2C, +0x2E, +0x30), which are added to the
+ * position (+0x38, +0x3A, +0x3C); StgFx_spray_tumble runs, and func_8004B5CC moves the old position to the new one against the stage (the table D_8008A310, 0xC bytes per entry of the kind in +0xA). On a hit the
+ * position is the answer of the collision; on mask 0x1000 it halves the scale and vertical speed. When half the vertical speed is below 2, it sets countdown 1, resets the matrix and advances state; func_8004AC8C turns the speed by the answer;
+ * StgFx_spray_test_reach closes. */
+void StgFx_spray_move(u8 *rec) {
+    StgPos next_pos;
+    StgPos previous_pos;
+    s32 collision;
+    u32 settled_scale;
 
-    src = *(StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 (StgPos) */
+    previous_pos = *(StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 (StgPos) */
     *(u16 *)(rec + 0x38) += (*(u16 *)(rec + 0x2C) += *(u16 *)(rec + 0x32)); /* PS1-layout */
     *(u16 *)(rec + 0x3A) += (*(u16 *)(rec + 0x2E) += *(u16 *)(rec + 0x34)); /* PS1-layout */
     *(u16 *)(rec + 0x3C) += (*(u16 *)(rec + 0x30) += *(u16 *)(rec + 0x36)); /* PS1-layout */
-    dst = *(StgPos *)(rec + 0x38); /* PS1-layout */
-    func_80045AB4(rec);
-    hit = func_8004B5CC(&dst, &src, 1, rec[0xA] * 0xC + D_8008A310); /* PS1-layout */
-    if (hit != 0) {
-        *(u16 *)(rec + 0x38) = dst.x; /* PS1-layout */
-        *(u16 *)(rec + 0x3A) = dst.y; /* PS1-layout */
-        *(u16 *)(rec + 0x3C) = dst.z; /* PS1-layout */
-        if (hit & 0x1000) {
+    next_pos = *(StgPos *)(rec + 0x38); /* PS1-layout */
+    StgFx_spray_tumble(rec);
+    collision = func_8004B5CC(&next_pos, &previous_pos, 1, rec[0xA] * 0xC + D_8008A310); /* PS1-layout */
+    if (collision != 0) {
+        *(u16 *)(rec + 0x38) = next_pos.x; /* PS1-layout */
+        *(u16 *)(rec + 0x3A) = next_pos.y; /* PS1-layout */
+        *(u16 *)(rec + 0x3C) = next_pos.z; /* PS1-layout */
+        if (collision & 0x1000) {
             *(u16 *)(rec + 0x3E) = (s32)((u32)*(u16 *)(rec + 0x3E) << 16) >> 17; /* PS1-layout */
             if (((s32)((u32)*(u16 *)(rec + 0x2E) << 16) >> 17) < 2) { /* PS1-layout */
                 rec[0xB] = 1; /* PS1-layout */
-                scale = *(u16 *)(rec + 0x3E); /* PS1-layout */
+                settled_scale = *(u16 *)(rec + 0x3E); /* PS1-layout */
                 *(u16 *)(rec + 0x2E) = 0; /* PS1-layout */
                 *(u16 *)(rec + 0x26) = 0; /* PS1-layout */
                 *(u16 *)(rec + 0x24) = 0; /* PS1-layout */
@@ -966,16 +971,16 @@ void func_80045750(u8 *rec) {
                 *(u16 *)(rec + 0x1C) = 0; /* PS1-layout */
                 *(u16 *)(rec + 0x1A) = 0; /* PS1-layout */
                 rec[8]++; /* PS1-layout */
-                *(u16 *)(rec + 0x28) = scale; /* PS1-layout */
-                *(u16 *)(rec + 0x20) = scale; /* PS1-layout */
-                *(u16 *)(rec + 0x18) = scale; /* PS1-layout */
+                *(u16 *)(rec + 0x28) = settled_scale; /* PS1-layout */
+                *(u16 *)(rec + 0x20) = settled_scale; /* PS1-layout */
+                *(u16 *)(rec + 0x18) = settled_scale; /* PS1-layout */
                 RotMatrixY(*(s16 *)(rec + 0xC) /* PS1-layout */, (MATRIX *)(rec + 0x18)); /* PS1-layout: the matrix at +0x18 */
             }
             *(u16 *)(rec + 0x2E) = (s32)((u32)*(u16 *)(rec + 0x2E) << 16) >> 17; /* PS1-layout */
         }
-        func_8004AC8C((SVECTOR *)(rec + 0x2C), hit); /* PS1-layout */
+        func_8004AC8C((SVECTOR *)(rec + 0x2C), collision); /* PS1-layout */
     }
-    func_80045BC8(rec);
+    StgFx_spray_test_reach(rec);
 }
 
 /* Counts the byte at +0xB of the record down by one; when it reaches zero the byte at +8 goes up by 2 (PS1-layout). */
@@ -997,24 +1002,24 @@ void StgFx_countdown_next(u8 *rec) {
     }
 }
 
-/* Handler that frees its record (func_80031988). */
-void func_80045980(u8 *rec) {
+/* Releases the kind 0x86 spray in state 4 when its countdown ends. */
+void StgFx_spray_release(u8 *rec) {
     func_80031988(rec);
 }
 
 /* Sets the record's halfwords at +0x2E = -0x28 and +0x34 = 5 and moves to the next state (byte +8 up by 1). Stage_pickup_take_hop does the same. */
-void func_800459A0(u8 *rec) {
+void StgFx_spray_start_hop(u8 *rec) {
     *(s16 *)(rec + 0x2E) = -0x28;
     *(s16 *)(rec + 0x34) = 5;
     rec[8]++;
 }
 
-extern u16 D_80097E64[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern u16 StgFx_spray_scales[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 /* State 6 of the dispatcher func_8004569C (PS1-layout): clears the halfwords +0x1A..+0x26 of the record's matrix block, sets +0x18 and +0x28 to half of the signed halfword at +0x3E and +0x20 to the halfword itself, builds
- * the Y rotation 0x180 into the matrix at +0x18, then adds the halfword +0x34 to +0x2E and that sum to +0x3A, takes D_80097E64[byte +0xA] >> 3 off +0x3E and steps the state (byte +8) once +0x2E is not negative. */
-void func_800459C0(u8 *rec) {
-    s32 turn;
+ * the Y rotation 0x180 into the matrix at +0x18, then adds the halfword +0x34 to +0x2E and that sum to +0x3A, takes StgFx_spray_scales[byte +0xA] >> 3 off +0x3E and steps the state (byte +8) once +0x2E is not negative. */
+void StgFx_spray_hop(u8 *rec) {
+    s32 half_scale;
 
     /* PS1-layout: matrix block +0x18..+0x28, halfwords +0x2E, +0x34, +0x3A, +0x3E, count +0xA, state +8 */
     *(s16 *)(rec + 0x26) = 0;
@@ -1023,21 +1028,21 @@ void func_800459C0(u8 *rec) {
     *(s16 *)(rec + 0x1E) = 0;
     *(s16 *)(rec + 0x1C) = 0;
     *(s16 *)(rec + 0x1A) = 0;
-    turn = *(s16 *)(rec + 0x3E) >> 1;
-    *(s16 *)(rec + 0x28) = turn;
-    *(s16 *)(rec + 0x18) = turn;
+    half_scale = *(s16 *)(rec + 0x3E) >> 1;
+    *(s16 *)(rec + 0x28) = half_scale;
+    *(s16 *)(rec + 0x18) = half_scale;
     *(u16 *)(rec + 0x20) = *(u16 *)(rec + 0x3E);
     RotMatrixY(0x180, (MATRIX *)(rec + 0x18));
     *(u16 *)(rec + 0x2E) += *(u16 *)(rec + 0x34);
     *(u16 *)(rec + 0x3A) += *(u16 *)(rec + 0x2E);
-    *(u16 *)(rec + 0x3E) -= D_80097E64[rec[0xA]] >> 3;
+    *(u16 *)(rec + 0x3E) -= StgFx_spray_scales[rec[0xA]] >> 3;
     if (*(s16 *)(rec + 0x2E) >= 0) {
         rec[8]++; /* PS1-layout */
     }
 }
 
-/* Starts the effect 0xCF at the record's own position (+0x38, a StgPos) with func_8001A050, then frees the record (func_80031988). */
-void func_80045A7C(u8 *rec) {
+/* Plays sound 0xCF at the record's own position (+0x38, a StgPos) with func_8001A050, then frees the record (func_80031988). */
+void StgFx_spray_finish(u8 *rec) {
     func_8001A050(0xCF, (StgPos *)(rec + 0x38)); /* PS1-layout: the record's own f38 (StgPos) */
     func_80031988(rec);
 }
@@ -1045,42 +1050,42 @@ void func_80045A7C(u8 *rec) {
 /* The turn matrix of an effect record, the same as Stage_pickup_tumble (which has the same body) for the record this state handler belongs to: the matrix at +0x18 is copied to the stack, a random turn is added to the halfwords
  * +0xE (0x80 + rand() & 0x7F) and +0xC (0x40 + rand() & 0x3F) of the record, RotMatrix builds the rotation (x = +0xE, y = +0xC, z = 0) in the copy, ScaleMatrix scales it by the halfword +0x3E on all three axes,
  * and the copy goes back. */
-void func_80045AB4(u8 *rec) {
-    SVECTOR rot;
-    MATRIX mat;
+void StgFx_spray_tumble(u8 *rec) {
+    SVECTOR angles;
+    MATRIX rotation;
     VECTOR scale;
-    s32 r;
-    s32 scale_v;
+    s32 random_bits;
+    s32 uniform_scale;
     s32 turn_x;
     u8 *angle_x;
-    int ystep; /* codegen: the constant 0x40 in an int local, as in Stage_pickup_tumble */
+    int yaw_step; /* codegen: the constant 0x40 in an int local, as in Stage_pickup_tumble */
 
-    mat = *(MATRIX *)(rec + 0x18); /* PS1-layout: the matrix at +0x18 */
-    r = rand();
+    rotation = *(MATRIX *)(rec + 0x18); /* PS1-layout: the matrix at +0x18 */
+    random_bits = rand();
     turn_x = *(u16 *)(rec + 0xE) + 0x80; /* PS1-layout: the record's own fE */
     angle_x = rec + 0xE; /* PS1-layout: the record's own fE, the halfword the next two lines work on */
-    *(u16 *)angle_x = turn_x + (r & 0x7F);
-    rot.vx = *(u16 *)angle_x;
-    ystep = 0x40;
-    *(u16 *)(rec + 0xC) = *(u16 *)(rec + 0xC) + ystep + (r & 0x3F); /* PS1-layout: the record's own fC */
-    rot.vy = *(u16 *)(rec + 0xC); /* PS1-layout: the record's own fC */
-    rot.vz = 0;
-    RotMatrix(&rot, &mat);
-    scale_v = *(s16 *)(rec + 0x3E); /* PS1-layout: the record's own f3E */
-    scale.vz = scale_v;
-    scale.vy = scale_v;
-    scale.vx = scale_v;
-    ScaleMatrix(&mat, &scale);
-    *(MATRIX *)(rec + 0x18) = mat; /* PS1-layout: the matrix at +0x18 */
+    *(u16 *)angle_x = turn_x + (random_bits & 0x7F);
+    angles.vx = *(u16 *)angle_x;
+    yaw_step = 0x40;
+    *(u16 *)(rec + 0xC) = *(u16 *)(rec + 0xC) + yaw_step + (random_bits & 0x3F); /* PS1-layout: the record's own fC */
+    angles.vy = *(u16 *)(rec + 0xC); /* PS1-layout: the record's own fC */
+    angles.vz = 0;
+    RotMatrix(&angles, &rotation);
+    uniform_scale = *(s16 *)(rec + 0x3E); /* PS1-layout: the record's own f3E */
+    scale.vz = uniform_scale;
+    scale.vy = uniform_scale;
+    scale.vx = uniform_scale;
+    ScaleMatrix(&rotation, &scale);
+    *(MATRIX *)(rec + 0x18) = rotation; /* PS1-layout: the matrix at +0x18 */
 }
 
-extern u16 D_80097E70[]; /* per entry: the reach of the pick-up box */
+extern u16 StgFx_spray_reaches[]; /* per entry: the reach of the pick-up box */
 extern s16 D_800B57B8[], D_800B57BA[], D_800B57BC[]; /* the second target's position (x, y, z); extent unknown, [] keeps lui addressing */
 
-/* Pick-up test of an effect record: with the reach r = D_80097E70[byte +0xA], sets the state byte +8 to 5 when the player (Player_work.pos) is inside the record's box (the position at +0x38/+0x3A/+0x3C),
+/* Pick-up test of an effect record: with the reach r = StgFx_spray_reaches[byte +0xA], sets the state byte +8 to 5 when the player (Player_work.pos) is inside the record's box (the position at +0x38/+0x3A/+0x3C),
  * then again for the second target D_800B57B8/BA/BC. Inside: as unsigned words, (x - rec.x) + r + 0x32 and (z - rec.z) + r + 0x32 do not exceed 2r + 0x64 and (y - rec.y) + r does not exceed 2r + 0x96. */
-void func_80045BC8(u8 *rec) {
-    s32 reach = D_80097E70[rec[0xA]]; /* PS1-layout */
+void StgFx_spray_test_reach(u8 *rec) {
+    s32 reach = StgFx_spray_reaches[rec[0xA]]; /* PS1-layout */
 
     /* PS1-layout: kind +0xA, state +8, position +0x38 (x), +0x3A (y), +0x3C (z) */
     if ((u32)(((PL_WORK *)D_800B51B0)->pos.x - *(s16 *)(rec + 0x38) + reach + 0x32) <= (u32)(reach * 2 + 0x64)
@@ -1095,9 +1100,9 @@ void func_80045BC8(u8 *rec) {
     }
 }
 
-extern u16 D_80097E7A[]; /* angle step per count (4096 / count) */
-extern u8 D_8008A2B0[][16]; /* rows of 16 bytes: record types picked by rand() & 0xF */
-extern s16 D_80097E9C[]; /* per type: the horizontal speed */
+extern u16 StgFx_spray_angle_steps[]; /* angle step per count (4096 / count) */
+extern u8 StgFx_spray_type_rows[][16]; /* rows of 16 bytes: record types picked by rand() & 0xF */
+extern s16 StgFx_spray_horizontal_speeds[]; /* per type: the horizontal speed */
 extern u16 D_80097EA8[]; /* per type: the vertical speed */
 extern u32 D_8009A5A0[]; /* the five entries picked by the odds bytes */
 extern u32 D_8009A5D0[];
@@ -1106,8 +1111,8 @@ extern u32 D_8009A630[];
 extern u32 D_8009A660[];
 
 #ifdef NON_MATCHING
-/* Sprays `count` (max 16) StgFx records from the pool (func_80031618) round `pos`: angle steps from D_80097E7A, the type from row `row`
- * (max 5) of D_8008A2B0, speeds from rcos/rsin times D_80097E9C[type], a random colour. Each odds byte (top first) is the chance of one of
+/* Sprays `count` (max 16) StgFx records from the pool (func_80031618) round `pos`: angle steps from StgFx_spray_angle_steps, the type from row `row`
+ * (max 5) of StgFx_spray_type_rows, speeds from rcos/rsin times StgFx_spray_horizontal_speeds[type], a random colour. Each odds byte (top first) is the chance of one of
  * the five entries D_8009A5A0..D_8009A660 at +0x44. func_80047354 calls it with count 3, odds 0x40404040, row 1.
  * FUNCTIONAL: test src/pc/functest/StgFx_spray.c (docs/hard-m7-mainbig2.md). */
 void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
@@ -1127,7 +1132,7 @@ void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
     if (row > 5) {
         row = 5;
     }
-    step = D_80097E7A[count];
+    step = StgFx_spray_angle_steps[count];
     angle = rand() & 0xFFF;
     for (i = 0; i < count; i++, angle += step) {
         rec = func_80031618();
@@ -1158,14 +1163,14 @@ void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
         }
         memcpy(rec + 0x38, pos, 8); /* PS1-layout */
         r = rand();
-        type = D_8008A2B0[row][r & 0xF];
+        type = StgFx_spray_type_rows[row][r & 0xF];
         rec[0xA] = type; /* PS1-layout */
-        *(u16 *)(rec + 0x3E) = D_80097E64[type]; /* PS1-layout */
+        *(u16 *)(rec + 0x3E) = StgFx_spray_scales[type]; /* PS1-layout */
         *(u16 *)(rec + 0xC) = r & 0xFFF; /* PS1-layout */
         *(u16 *)(rec + 0xE) = r >> 4; /* PS1-layout */
-        *(u16 *)(rec + 0x2C) = (rcos(angle) * (D_80097E9C[type] + (r & 3))) >> 12; /* PS1-layout */
+        *(u16 *)(rec + 0x2C) = (rcos(angle) * (StgFx_spray_horizontal_speeds[type] + (r & 3))) >> 12; /* PS1-layout */
         *(u16 *)(rec + 0x2E) = D_80097EA8[type] + (r & 3); /* PS1-layout */
-        *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097E9C[type] + (r & 3))) >> 12; /* PS1-layout */
+        *(u16 *)(rec + 0x30) = (rsin(angle) * (StgFx_spray_horizontal_speeds[type] + (r & 3))) >> 12; /* PS1-layout */
         *(u16 *)(rec + 0x32) = 0; /* PS1-layout */
         *(u16 *)(rec + 0x36) = 0; /* PS1-layout */
         *(u16 *)(rec + 0x34) = 5; /* PS1-layout */
@@ -1217,17 +1222,17 @@ s32 func_80046008(u8 *record) {
     }
 }
 
-extern u32 D_8008A6A8[]; /* per record byte 8: PS1 code address of its handler (eight entries) */
+extern u32 Stage_pickup_handlers[]; /* per record byte 8: PS1 code address of its handler (eight entries) */
 extern u32 D_800986D0;   /* compared with the scratchpad halfword at +2 */
 extern u16 D_80097EC0[]; /* four halfword tables of 4 entries, 8 bytes apart (one frame of the animation each): the halfwords of the packet's words +0x0C, +0x14, +0x1C, +0x24 */
 extern u16 D_80097EC2[];
 extern u16 D_80097EC4[];
 extern u16 D_80097EC6[];
-extern u8 D_80097EE8[]; /* per type (byte +0xA): the packet's word +0x18 */
+extern u8 Stage_pickup_sprite_radii[]; /* per pickup type: radius consumed by the effect queue renderer */
 void StgFx_refill_spray_entries(void);
 u32 *func_8002D464(void);
 
-/* Dispatcher of one more kind of stage effect record (one of the 11 dispatchers listed at func_80043F34): calls the handler of the record's state (byte 8, D_8008A6A8, eight entries), after StgFx_refill_spray_entries when
+/* Dispatcher of one more kind of stage effect record (one of the 11 dispatchers listed at func_80043F34): calls the handler of the record's state (byte 8, Stage_pickup_handlers, eight entries), after StgFx_refill_spray_entries when
  * D_800986D0 differs from the scratchpad halfword at +2. Then, for a record with byte +3 set and flag 2, in the states 0..4, steps the animation frame (byte +9, 0..3) and puts one textured
  * quad (code 0x2C) into the packet func_8002D464 returns: the record's position words +0x38 / +0x3C, the four texture words from the frame tables D_80097EC0.. and the word of the type (+0xA). */
 void Stage_pickup_update(u8 *rec) {
@@ -1238,7 +1243,7 @@ void Stage_pickup_update(u8 *rec) {
     if (D_800986D0 != *(u16 *)MEMMAP_PTR(SCRATCHPAD(2))) {
         StgFx_refill_spray_entries();
     }
-    PS1_FN(ObjFn, D_8008A6A8[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
+    PS1_FN(ObjFn, Stage_pickup_handlers[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
     if (rec[3] != 0 && (rec[0] & 2) && rec[8] < 5) {
         rec[9]++;
         if (rec[9] >= 4) {
@@ -1257,7 +1262,7 @@ void Stage_pickup_update(u8 *rec) {
         packet[5] = uv1 | 0xE0000;
         packet[7] = uv2;
         packet[9] = uv3;
-        packet[6] = D_80097EE8[rec[0xA]];
+        packet[6] = Stage_pickup_sprite_radii[rec[0xA]]; /* PS1-layout: pickup size index at +0xA */
         packet[8] = 0;
     }
 }
@@ -1406,7 +1411,7 @@ void Stage_pickup_free(u8 *rec) {
     func_80031988(rec);
 }
 
-/* Sets the record's halfwords at +0x2E = -0x28 and +0x34 = 5 and moves to the next state (byte +8 up by 1). func_800459A0 does the same. */
+/* Sets the record's halfwords at +0x2E = -0x28 and +0x34 = 5 and moves to the next state (byte +8 up by 1). StgFx_spray_start_hop does the same. */
 void Stage_pickup_take_hop(u8 *rec) {
     *(s16 *)(rec + 0x2E) = -0x28;
     *(s16 *)(rec + 0x34) = 5;
@@ -1555,7 +1560,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", Stage_effect_pickup_test);
 #endif
 
 
-extern u8 D_8008A5A8[];  /* rows of 16 bytes: effect types (0..4 are real, more means none) picked by rand() & 0xF */
+extern u8 Stage_pickup_spray_type_rows[];  /* rows of 16 bytes: effect types (0..4 are real, more means none) picked by rand() & 0xF */
 extern u16 D_80097EFA[]; /* angle step per count (4096 / count) */
 extern s16 D_80097F1C[]; /* per type: the horizontal speed */
 extern u16 D_80097F24[]; /* per type: the vertical speed */
@@ -1568,19 +1573,15 @@ void func_80031988(u8 *rec);
  * differing lines (diff.py --nonmatching) at 1,024 B against 1,028, score 1,320 (m7-retry41mfix; 54 before): the first spray's three +0x3E copies as one
  * chained assignment (the asm loads +0x3E once) and the second spray's colour stored after +0x34; left: count_a's extra move into s7 and the loop-entry test
  * placed before the type-row pointer (the asm tests first). The type-row pointers are computed just before each loop as in the asm. The records are the pick-up drops (m7-callmap1). */
-/* Sprays effect records around `pos` (8 bytes, copied to +0x38 of each record). spec: byte 0 = count of the first spray (above 0x10 it is 0x10), byte 1 = row of
- * D_8008A5A8, byte 2 = count of the second spray (likewise clamped), byte 3 = its row. Each spray walks the circle in steps of D_80097EFA[count] from rand() & 0xFFF
- * (the second from the first's end angle + 0x800, masked) and takes a record from func_80031618 (none left: that step is skipped, the angle still moves); the first
- * spray's records are kind 0x15, flags 0, +0x3A lowered by 0x14, colour 0x02808080, the six halfwords +0x1A..+0x26 cleared and the three +0x18/+0x20/+0x28 set to +0x3E;
- * the second's kind 0x19, flags 1, entry D_8009A710, colour 0x02202020. Both: byte +2 0x87, +9 0, a rand() result thrown away, then one rand() r picks the type
- * row[r & 0xF]: 5 or more frees the record again (func_80031988), else +0xA = type, +0x44 = the entry address, +0xC = r & 0xFFF, +0xE = r >> 4, +0x3E from D_80097EE0,
- * the velocity (+0x2C from rcos, +0x30 from rsin of the angle, times D_80097F1C[type] + (r & 3), shifted down 12), +0x2E = D_80097F24[type] + (r & 3), +0x34 = 5,
- * +0x32 and +0x36 cleared. Proposed name Stage_pickup_spray (m7-callmap1 call map, docs/naming-log.md). */
+/* Scatters two bursts of pickup drops around pos. The first word of the caller's selected row packs two byte pairs (count, type row), one pair for each burst.
+ * Each count caps at 16. The first burst starts at a random angle, and the second starts a half turn past the first burst's end angle.
+ * Each step can allocate a kind 0x87 record, using class byte 0 for the first burst and 1 for the second. A pick above type 4 returns the slot to the pool.
+ * The step angle sets horizontal velocity. The type and random roll set the rotation, speed and size. Proposed name: Stage_pickup_spray. */
 void func_80046B34(void *pos, u32 spec) {
     u32 count;
     u32 step;
     u32 angle;
-    u32 i;
+    u32 drop_index;
     u32 count_a = spec & 0xFF;
     u32 row_a = (spec >> 8) & 0xFF;
     u32 count_b = (spec >> 16) & 0xFF;
@@ -1588,7 +1589,7 @@ void func_80046B34(void *pos, u32 spec) {
     const u8 *types_a;
     const u8 *types_b;
     u8 *rec;
-    u32 r;
+    u32 type_roll;
     u32 type;
 
     count = count_a;
@@ -1597,8 +1598,8 @@ void func_80046B34(void *pos, u32 spec) {
     }
     step = D_80097EFA[count];
     angle = rand() & 0xFFF;
-    types_a = D_8008A5A8 + row_a * 16; /* PS1-layout: the type rows of D_8008A5A8 are 16 bytes apart */
-    for (i = 0; i < count; i++, angle += step) {
+    types_a = Stage_pickup_spray_type_rows + row_a * 16; /* PS1-layout: the type rows of Stage_pickup_spray_type_rows are 16 bytes apart */
+    for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
         rec = func_80031618();
         if (rec == NULL) {
             continue;
@@ -1610,8 +1611,8 @@ void func_80046B34(void *pos, u32 spec) {
         rec[9] = 0;
         memcpy(rec + 0x38, pos, 8); /* PS1-layout */
         *(u16 *)(rec + 0x3A) -= 0x14;
-        r = rand();
-        type = types_a[r & 0xF];
+        type_roll = rand();
+        type = types_a[type_roll & 0xF];
         if (type >= 5) {
             func_80031988(rec);
             continue;
@@ -1619,11 +1620,12 @@ void func_80046B34(void *pos, u32 spec) {
         rec[0xA] = type;
         *(u32 *)(rec + 0x44) = PS1_A(D_8009A6C0 + type * 5); /* PS1-layout: the entries of D_8009A6C0 are 0x14 bytes (five words) apart */
         *(u16 *)(rec + 0x3E) = D_80097EE0[type];
-        *(u16 *)(rec + 0xC) = r & 0xFFF;
-        *(u16 *)(rec + 0xE) = r >> 4;
-        *(u16 *)(rec + 0x2C) = (rcos(angle) * (D_80097F1C[type] + (r & 3))) >> 12;
-        *(u16 *)(rec + 0x2E) = D_80097F24[type] + (r & 3);
-        *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097F1C[type] + (r & 3))) >> 12; /* PS1-layout */
+        /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
+        *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
+        *(u16 *)(rec + 0xE) = type_roll >> 4;
+        *(u16 *)(rec + 0x2C) = (rcos(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12;
+        *(u16 *)(rec + 0x2E) = D_80097F24[type] + (type_roll & 3);
+        *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12; /* PS1-layout */
         *(u16 *)(rec + 0x34) = 5;
         *(u16 *)(rec + 0x32) = 0;
         *(u16 *)(rec + 0x36) = 0;
@@ -1642,8 +1644,8 @@ void func_80046B34(void *pos, u32 spec) {
     }
     step = D_80097EFA[count];
     angle = (angle + 0x800) & 0xFFF;
-    types_b = D_8008A5A8 + row_b * 16; /* PS1-layout */
-    for (i = 0; i < count; i++, angle += step) {
+    types_b = Stage_pickup_spray_type_rows + row_b * 16; /* PS1-layout */
+    for (drop_index = 0; drop_index < count; drop_index++, angle += step) {
         rec = func_80031618();
         if (rec == NULL) {
             continue;
@@ -1655,19 +1657,20 @@ void func_80046B34(void *pos, u32 spec) {
         *(u32 *)(rec + 0x44) = PS1_A(D_8009A710);
         rec[9] = 0;
         memcpy(rec + 0x38, pos, 8); /* PS1-layout */
-        r = rand();
-        type = types_b[r & 0xF];
+        type_roll = rand();
+        type = types_b[type_roll & 0xF];
         if (type >= 5) {
             func_80031988(rec);
             continue;
         }
         rec[0xA] = type;
         *(u16 *)(rec + 0x3E) = D_80097EE0[type];
-        *(u16 *)(rec + 0xC) = r & 0xFFF;
-        *(u16 *)(rec + 0xE) = r >> 4;
-        *(u16 *)(rec + 0x2C) = (rcos(angle) * (D_80097F1C[type] + (r & 3))) >> 12;
-        *(u16 *)(rec + 0x2E) = D_80097F24[type] + (r & 3);
-        *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097F1C[type] + (r & 3))) >> 12; /* PS1-layout */
+        /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
+        *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
+        *(u16 *)(rec + 0xE) = type_roll >> 4;
+        *(u16 *)(rec + 0x2C) = (rcos(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12;
+        *(u16 *)(rec + 0x2E) = D_80097F24[type] + (type_roll & 3);
+        *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097F1C[type] + (type_roll & 3))) >> 12; /* PS1-layout */
         *(u16 *)(rec + 0x32) = 0;
         *(u16 *)(rec + 0x36) = 0;
         *(u16 *)(rec + 0x34) = 5; /* PS1-layout */
@@ -1678,7 +1681,7 @@ void func_80046B34(void *pos, u32 spec) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80046B34);
 #endif
 
-extern u32 D_8008A378[]; /* four tables of 32 words, 0x80 bytes apart */
+extern u32 StgFx_spray_phase_words[]; /* four tables of 32 words, 0x80 bytes apart */
 extern u32 D_8008A578[]; /* six words */
 
 /* One entry of D_8009A6C0 (five words) from one table of 32 words: word j is word (phase + 10 * j) & 31.
@@ -1693,7 +1696,7 @@ static inline void StgFx_fill_spray_entry(u32 *entry, u32 *table, u32 phase) {
 }
 
 /* Refills the per-type tables of the stage effects from the phase (the scratchpad halfword at +2, which it also remembers in D_800986D0): word j of the entry of type k (D_8009A6C0, 0x14
- * bytes per type, types 0..3) is word (phase + 10 * j) & 31 of the k-th table of 32 words (D_8008A378); then the six entries of D_8009A710 (four words each) repeat the six words of
+ * bytes per type, types 0..3) is word (phase + 10 * j) & 31 of the k-th table of 32 words (StgFx_spray_phase_words); then the six entries of D_8009A710 (four words each) repeat the six words of
  * D_8008A578, each four times (the asm loads the source word again before every store; the six source words and the 24 stores do not overlap). One entry pointer walks both tables. */
 void StgFx_refill_spray_entries(void) {
     u32 phase = *(u16 *)MEMMAP_PTR(SCRATCHPAD(2));
@@ -1702,13 +1705,13 @@ void StgFx_refill_spray_entries(void) {
 
     D_800986D0 = phase;
     entry = D_8009A6C0;
-    StgFx_fill_spray_entry(entry, D_8008A378, phase);
+    StgFx_fill_spray_entry(entry, StgFx_spray_phase_words, phase);
     entry += 5;
-    StgFx_fill_spray_entry(entry, D_8008A378 + 0x20, phase);
+    StgFx_fill_spray_entry(entry, StgFx_spray_phase_words + 0x20, phase);
     entry += 5;
-    StgFx_fill_spray_entry(entry, D_8008A378 + 0x40, phase);
+    StgFx_fill_spray_entry(entry, StgFx_spray_phase_words + 0x40, phase);
     entry += 5;
-    StgFx_fill_spray_entry(entry, D_8008A378 + 0x60, phase);
+    StgFx_fill_spray_entry(entry, StgFx_spray_phase_words + 0x60, phase);
     entry = D_8009A710;
     for (i = 0; i < 6; i++) {
         entry[0] = D_8008A578[i];
@@ -1727,8 +1730,8 @@ extern u32 D_80098928[];
 extern u32 D_8009892C[];
 void func_80046B34(void *pos, u32 arg1);
 
-/* The first-row twin of func_80047228: the class of the record's animation set (byte +1, func_8002FE74: 0x20, 0x40, 0x60 or 0xE0) picks one of four tables of row lists, entry (byte +2)
- * of the table is a list of rows, and the first word of its first row goes with `pos` to func_80046B34. Another class does nothing. What the rows are was not read (the name stays). Proposed name Stage_pickup_drop_first (m7-callmap1 call map, docs/naming-log.md). */
+/* Chooses a pickup drop list using the record's animation class and entry byte. Passes the first row's packed burst counts and type rows to func_80046B34.
+ * Other animation classes drop nothing. Proposed name: Stage_pickup_drop_first (m7-callmap1). */
 void func_80047148(void *rec, void *pos) {
     u8 *bytes = rec;
     u32 tab;
@@ -1760,8 +1763,8 @@ void func_80047148(void *rec, void *pos) {
 }
 
 
-/* The class of the record's animation set (byte +1, func_8002FE74: 0x20, 0x40, 0x60 or 0xE0) picks one of four tables of row lists; entry (byte +2) of the table is a list of 16-byte rows, whose
- * first word of row `row_index` goes with `pos` to func_80046B34. Another class does nothing. What the rows are was not read (the name stays). Proposed name Stage_pickup_drop_row (m7-callmap1 call map, docs/naming-log.md). */
+/* Chooses the pickup drop list as func_80047148 does, then uses row_index to select a 16-byte row.
+ * The row's first word is the packed burst descriptor for func_80046B34. Proposed name: Stage_pickup_drop_row (m7-callmap1). */
 void func_80047228(void *rec, void *pos, s32 row_index) {
     u8 *bytes = rec;
     u32 tab;

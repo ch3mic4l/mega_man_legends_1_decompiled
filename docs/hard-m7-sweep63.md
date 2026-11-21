@@ -13,13 +13,13 @@ Six overlay functions MATCHING (no FUNCTIONAL, no test): `st0f:Stg_entry_setup`,
 |---|---|---|---|---|
 | 1 | none (calls=3000, position 0) | | 17 | `main:func_8001FD90` (84 B; C on this branch) |
 | 2 | **`st02:func_80101CC0` (792 B)** (was `func_801000B0`) | | 18 | **`st12:Stg_area_handler_run` (160 B)** (was `func_8010023C`) |
-| 3 | `st03:func_80102224` (1,048 B) | | 19 | `main:func_80019A70` (52 B; C on this branch) |
+| 3 | `st03:func_80102224` (1,048 B) | | 19 | `main:Music_set_stage13_sequence` (52 B; C on this branch) |
 | 4 | `main:func_800198C0` (88 B; C on this branch) | | 20 | **`st14:func_801044F8` (756 B)** (was `func_80100250`) |
 | 5, 7 | none in 20,000 frames (stage 7: `SquareRoot0` abort when the walk leaves the stage) | | 21..25 | `st15:Stg_entry_setup` (356 B), `st16:Stg_entry_setup` (356 B), `st17:Stg_entry_setup` (360 B), `st18:Stg_entry_setup` (356 B), `st19:Stg_entry_setup` (436 B) |
 | 6 | abort: `VectorNormal`, sum of squares zero | | 26 | `main:func_80019AA4` (60 B; C on this branch) |
-| 8 | `main:func_8001FB54` (56 B; C on this branch) | | 27 | `main:func_80019AE0` (52 B; C on this branch) |
+| 8 | `main:func_8001FB54` (56 B; C on this branch) | | 27 | `main:Music_set_stage1B_sequence` (52 B; C on this branch) |
 | 9 | `st09:Stg_entry_setup` (604 B) | | 28 | **`main:func_8001DF10` (220 B, `game_8001DDE4.c`; mml-coder5's D1 file: recorded, not converted)** (was `st1c:Stg_entry_setup`) |
-| 10 | `main:func_8001997C` (40 B; not this lane's) | | 29 | `main:func_80019B14` (C on this branch) |
+| 10 | `main:func_8001997C` (40 B; not this lane's) | | 29 | `main:Music_set_stage1D_sequence` (C on this branch) |
 | 11 | `st0b:Stg_entry_setup` (396 B) | | 30 | **none in 80,000 frames** (was `st1e:Stg_entry_setup`) |
 | 12 | `main:func_800199A4` (C on this branch) | | 14 | `st0e:Stg_entry_setup` (408 B) |
 | 13 | `main:func_8001FCA4` (64 B; C on this branch) | | 15 | **`st0f:func_80100E3C` (280 B)** (was `func_801000CC`) |

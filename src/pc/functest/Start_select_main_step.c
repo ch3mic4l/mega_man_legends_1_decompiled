@@ -1,5 +1,5 @@
-/* Equivalence test of `func_8005ECE0` (FUNCTIONAL until the unit cut of m7-userpath34 r2, MATCHING since) (src/main/game_8005ECE0.c, 188 bytes, m7-userpath33): the START screen's second step. The expectation comes from the original asm
- * (func_8005ECE0.s of the matching build's split), in the order of its accesses:
+/* Equivalence test of `Start_select_main_step` (FUNCTIONAL until the unit cut of m7-userpath34 r2, MATCHING since) (src/main/game_8005ECE0.c, 188 bytes, m7-userpath33): the START screen's second step. The expectation comes from the original asm
+ * (Start_select_main_step.s of the matching build's split), in the order of its accesses:
  *
  *   - it calls func_80061E0C (no argument; the asm func_80062028 it calls is replaced by a recording stand-in here, three calls per draw) first, then reads the word D_80098A58 once, AFTER the draw;
  *     the pad halfword D_800C0C2A is read after the draw too;
@@ -32,8 +32,8 @@
 #include <string.h>
 
 /* the step is the shared StateStepFn (include/gamehelpers.h), and so are the number drawer's declaration and the stand-in's type */
-_Static_assert(FT_SAME_TYPE(func_8005ECE0, StateStepFn), "func_8005ECE0 vs the step routine type StateStepFn");
-_Static_assert(FT_SAME_TYPE(func_8005ECE0, s32(u32 *)), "func_8005ECE0 vs s32(u32 *)");
+_Static_assert(FT_SAME_TYPE(Start_select_main_step, StateStepFn), "Start_select_main_step vs the step routine type StateStepFn");
+_Static_assert(FT_SAME_TYPE(Start_select_main_step, s32(u32 *)), "Start_select_main_step vs s32(u32 *)");
 
 #define OFF_FLAGS 0x00098A58u  /* D_80098A58 */
 #define OFF_PAD 0x000C0C2Au    /* D_800C0C2A (halfword) */
@@ -239,7 +239,7 @@ static void run_case(u32 fpre, u32 ppre, u32 fpost, u32 ppost, unsigned chg_at, 
     hook_flags = fpost;
     hook_pad = ppost;
     ft_hook_func_80062028 = hook_num;
-    ans = func_8005ECE0((u32 *)(ps1ram + STATE));
+    ans = Start_select_main_step((u32 *)(ps1ram + STATE));
     ft_hook_func_80062028 = NULL;
     n_calls++;
     got = rd32(STATE);
@@ -264,7 +264,7 @@ static void run_case(u32 fpre, u32 ppre, u32 fpost, u32 ppost, unsigned chg_at, 
     }
     if (!ok) {
         n_bad++;
-        fprintf(stderr, "func_8005ECE0(%s flags 0x%08X->0x%08X pad 0x%04X->0x%04X at draw %u): state 0x%08X want 0x%08X, answer %d want %d, draws %u\n", row, fpre, fpost, ppre, ppost, chg_at, got, want,
+        fprintf(stderr, "Start_select_main_step(%s flags 0x%08X->0x%08X pad 0x%04X->0x%04X at draw %u): state 0x%08X want 0x%08X, answer %d want %d, draws %u\n", row, fpre, fpost, ppre, ppost, chg_at, got, want,
                 ans, want_ans, hook_n);
     }
     FT_CHECK(ok);
@@ -290,7 +290,7 @@ static void run_pair(u32 fpost, u32 ppost, int full, const char *row) {
     run_case(rng(), rng() & 0xFFFFu, fpost, ppost, 1 + rng() % 3, full, row);
 }
 
-void functest_func_8005ECE0(void) {
+void functest_Start_select_main_step(void) {
     /* literal rows: flags and pad at entry, flags and pad the draw leaves, the call that changes them (0: none), the state word afterwards (NO_STORE: untouched) */
     static const struct {
         u32 fpre, ppre, fpost, ppost;
@@ -351,7 +351,7 @@ void functest_func_8005ECE0(void) {
     /* each flawed model must differ from the C on at least three runs */
     for (f = 1; f < F_NFLAW; f++) {
         if (rej[f] < 3) {
-            fprintf(stderr, "func_8005ECE0: flawed model %u rejected only %u of %u times\n", f, rej[f], runs[f]);
+            fprintf(stderr, "Start_select_main_step: flawed model %u rejected only %u of %u times\n", f, rej[f], runs[f]);
             FT_CHECK(0);
         } else {
             FT_CHECK(1);
@@ -360,6 +360,6 @@ void functest_func_8005ECE0(void) {
             fprintf(stderr, "  flaw %2u rejected %u/%u\n", f, rej[f], runs[f]);
     }
     if (getenv("FT_COUNTS"))
-        fprintf(stderr, "func_8005ECE0: %u calls (%u with the complete images, %u far-store controls), %u changed by the draw (%u decide differently from the entry values), %u bad\n", n_calls, n_full, n_far, n_chg,
+        fprintf(stderr, "Start_select_main_step: %u calls (%u with the complete images, %u far-store controls), %u changed by the draw (%u decide differently from the entry values), %u bad\n", n_calls, n_full, n_far, n_chg,
                 n_chg_diff, n_bad);
 }

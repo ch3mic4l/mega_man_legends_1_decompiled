@@ -11,11 +11,11 @@
 #include "runtime.h"
 #include <string.h>
 
-void func_800137D4(void);
+void Title_update_scene_frame(void);
 /* Shared frame callees dispatch only while the game-frame fixture is active. */
 int ft_game_frame_call(unsigned number);
 void __real_func_800175D8(void);
-void __real_func_80015428(u8 *arg);
+void __real_Title_step_scene_objects(u8 *arg);
 void __real_func_80016FD4(void);
 void __real_func_80038370(s32 *eye, s32 *target);
 void __real_func_800175FC(void);
@@ -53,8 +53,8 @@ void func_800175D8(void) {
     if (!active) { __real_func_800175D8(); return; }
     call(0);
 }
-void __wrap_func_80015428(u8 *arg) {
-    if (!active) { __real_func_80015428(arg); return; }
+void __wrap_Title_step_scene_objects(u8 *arg) {
+    if (!active) { __real_Title_step_scene_objects(arg); return; }
     FT_CHECK(PS1_A(arg) == (PS1_KSEG0_BASE | 0x098AA8u)); call(1);
 }
 void func_80016FD4(void) {
@@ -86,7 +86,7 @@ static void run(u32 db, u8 buffer) {
     memcpy(expected, ps1ram, PS1_RAM_SIZE);
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = (u8)(1 - buffer);
     active = 1;
-    func_800137D4();
+    Title_update_scene_frame();
     active = 0;
     FT_CHECK(next_call == 6);
     /* The assembly's first store can alias the word loaded by its second. */
@@ -98,7 +98,7 @@ static void run(u32 db, u8 buffer) {
     FT_CHECK(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) == buffer);
 }
 
-void functest_func_800137D4(void) {
+void functest_Title_update_scene_frame(void) {
     unsigned i, b, alias;
     memcpy(saved, ps1ram, PS1_RAM_SIZE);
     memcpy(saved_sp, MEMMAP_PTR(SCRATCHPAD(0)), sizeof(saved_sp));

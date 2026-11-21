@@ -57,7 +57,7 @@ A farm permuter job (`mmhuhc6c`) was cancelled after 2,700 s in the queue and ne
 The original puts `move a0,s0` in the delay slot of the call to `func_8003F224`, after setting `a1 = 2` in the slot of the branch before;
 cc1 here does it the other way round. A farm permuter job (`mmk3i2yz`) was cancelled after 2,700 s in the queue and never ran.
 
-### `func_8005A634` (`game_800485E4.c`): the `goto`s are needed
+### `Moji_cmd_EC_swap_answers` (`game_800485E4.c`): the `goto`s are needed
 
 The function reaches two shared tails with `goto picked` and `goto start`. Written without them, each arm with its own tail for cc1 to
 cross-jump, it gets worse (scratch, against 11 lines / score 65 with the 4-line store form):
@@ -85,7 +85,7 @@ A 15-min farm permuter run (job `mn42gcmq`) reached score 105 only with a reused
 
 ### Looked at, not changed
 
-- `func_80013578`: its gap is cc1's scheduler lifting the constant and the call address above the stores (swfix21's figures stand).
+- `Title_toggle_stage`: its gap is cc1's scheduler lifting the constant and the call address above the stores (swfix21's figures stand).
 - `func_80042094`: the original keeps the buttons `+0x11C` in a saved register across the calls; earlier tasks reached 1 line.
 - `func_80060618`: 1,256 B, with a `do { } while (0)` of its own and two 25-min permuter runs behind it.
 - `func_80048A40` and `func_800176A4`: the original stores the four bytes as one word, or copies with a shorter loop; known

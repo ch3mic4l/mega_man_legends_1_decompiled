@@ -81,13 +81,13 @@ void functest_Actor_anim_select(void) {
  * Only the animation caches and completion of the two pose stages are checked. */
 void Actor_anim_start(void *rec, u32 anim_id, s32 entry_idx);
 extern u32 D_800DD600[];
-extern s32 D_80097CFC;
+extern s32 Actor_pose_scale;
 
 void functest_Actor_anim_start(void) {
     u8 *r = ps1ram + REC_OFF;
     unsigned kind, index, frame, k;
     u32 old_bones = D_800DD600[0];
-    s32 old_scale = D_80097CFC;
+    s32 old_scale = Actor_pose_scale;
     u8 *anim_slot = ps1ram + ANIM_TABLE_8 - PS1_KSEG0_BASE + 0x80 * 4;
     u8 *pose_slot = ps1ram + POSE_TABLE_8 - PS1_KSEG0_BASE;
     u32 old_anim = get32(anim_slot), old_pose = get32(pose_slot);
@@ -112,7 +112,7 @@ void functest_Actor_anim_start(void) {
                 r[0x104] = 0x80; /* PS1-layout */
                 put32(r + 0xFC, entry); /* PS1-layout */
                 D_800DD600[0] = PS1_KSEG0_BASE + DATA_OFF + 0xB00;
-                D_80097CFC = 0x1000;
+                Actor_pose_scale = 0x1000;
                 Actor_anim_start(r, 0x80, (s32)index);
                 FT_CHECK(get32(r + 0x94) == anim); /* PS1-layout */
                 FT_CHECK(get32(r + 0x98) == entry); /* PS1-layout */
@@ -127,7 +127,7 @@ void functest_Actor_anim_start(void) {
     memset(ps1ram + DATA_OFF, 0, 0xC00);
     memset(g_scratch, 0, PS1_SCRATCH_SIZE);
     D_800DD600[0] = old_bones;
-    D_80097CFC = old_scale;
+    Actor_pose_scale = old_scale;
     put32(anim_slot, old_anim);
     put32(pose_slot, old_pose);
 }

@@ -901,7 +901,7 @@ cannot stop mid-pass). `replay --compare LOG` takes the schedule from the log's 
 (its step reaches the log's end pass, so the replay logs that line and no other), and a log with none needs `--from-pass` and `--step` (setup error, exit 2).
 
 **The user's route on both backends (m7-jevpc, item 3, 2026-10-18).** The user played `pc_game --window` from the title to the second door of the first
-stage (it stopped at `pc_missing_func: func_800485E4`), then recorded the same walk in Redux: 172 presses, end pass 3262 (the route and Redux's state log
+stage (it stopped at `pc_missing_func: Scene_door_dispatch`), then recorded the same walk in Redux: 172 presses, end pass 3262 (the route and Redux's state log
 are local files, never committed). Replayed with `game_run.py --press-file ROUTE --trace-state --timeout 900 -- --jev-log LOG --jev-from 1 --jev-step 30
 --jev-end-pass 3262` (**1.2 s** for the 3,262 passes, all 172 presses went down) and compared at the 109 state lines both logs have (passes 1, 31, ...,
 3241 + the end line); three logs: `rec` = Redux while the user played (the log the route came with), `rep` = Redux replaying the route's script (164 s),
@@ -937,7 +937,7 @@ are local files, never committed). Replayed with `game_run.py --press-file ROUTE
   the recording's x/z/yaw up to pass 1411 (the remaining difference there is the window text, `txt` and `cd`), after which the missing and extra passes of the
   172 presses drift apart again. It is a **pass-timing difference of the script, not a PC behaviour difference** (and `cd:` moments in a
   recording would be as good as `pass:` ones only if the recording kept them).
-* **The route does not reach `func_800485E4` on the PC**, nor in Redux's replay. At pass 3262 both stand at x=-351 z=-8513 facing a wall in the
+* **The route does not reach `Scene_door_dispatch` on the PC**, nor in Redux's replay. At pass 3262 both stand at x=-351 z=-8513 facing a wall in the
   first corridor of stage 0, short of the door the recording went through at pass ~3031. The PC run ends at the end of the script (`end_pass`),
   with no `pc_missing_*` stop. To reach the door on the PC, record the walk on the PC (`record --backend pc --window`, "Recorder"), or start the Jev player
   from this route's last good point (pass 751, `--from-pass 751`, a preamble cut there).
@@ -1086,7 +1086,7 @@ For the Redux row: the live Redux run was starved by other jobs and never got to
 the PC build 0.2-0.4 ms (1.2 s for the same 3,262): about **150-200 times faster**. No run on the PC backend stopped at a `pc_missing_*`: every run stayed
 in the first area of stage 0 (stage 0, window 0x13 / 19). The real run's agent asked 2,111 times, never fell back to the rules, was never hurt (min health 80),
 visited 3 cells and spent most steps (1,581 of 3,002) with nothing left to visit in the pocket it stood in: the route's end is a corridor wall, not the door
-(see the item-3 table), so the real run could not meet `func_800485E4`. Its cross-check: `SAME to pass 15616` (see above).
+(see the item-3 table), so the real run could not meet `Scene_door_dispatch`. Its cross-check: `SAME to pass 15616` (see above).
 
 ### First real run (r4's player, 2026-10-08) and what it showed
 

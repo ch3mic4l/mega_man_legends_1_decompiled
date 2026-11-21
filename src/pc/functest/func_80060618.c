@@ -6,15 +6,15 @@
  *
  *   - 0: Moji_work_stop_all(); func_80063F28(-1); Cd_enqueue_6(0xCD); byte +5 = 0; byte +1 (read AFTER the calls) + 1.
  *   - 1: Cd_is_busy() nonzero: leave. Else Cd_enqueue_7_file(0x16); the text 0x5C (player byte +0x170 nonzero) or 0x5D in slot 0 (func_8005382C(0, 0x801F2000, n)); the word D_80098A58 (read AFTER
- *     that call) with bit 26 clear: text 0x2F in slot 1, Screen_fx_start(0, 0x2001C) only when the player byte +0x172 (read after) is 0, (1, 0x20009), (2, 0x20017), (3, 0x20008), func_80061840(state, 0);
+ *     that call) with bit 26 clear: text 0x2F in slot 1, Screen_fx_start(0, 0x2001C) only when the player byte +0x172 (read after) is 0, (1, 0x20009), (2, 0x20017), (3, 0x20008), Start_load_bar_targets(state, 0);
  *     then in every case Start_buster_bars_blend(state, 1) and byte +1 (read AFTER it) + 1.
  *   - 2: the word D_80098A58 (read at the sub-step's entry): bit 30 clear: Start_choice_cycle(state). Set: its low byte picks: 0: func_8001A008(0x82, 1, 0), byte +1 + 1; 1: the player's signed byte +0x172
  *     is 0: text 0x61; else the signed byte +0x44E at most 0: text 0x60; else the byte +0x44F zero: func_8005C218(slot + 0x80) (the sum, not narrowed), text 0x5E, byte +0x44F = 1 and byte +0x170 =
  *     byte +0x172 (read again, after the calls); else text 0x5F, +0x44F = 0, +0x170 = 0; then byte +1 + 3; 2: func_8001A008(0x83, 1, 0), Moji_work_stop_all(), func_80063F28(-1), Cd_enqueue_6(0x16), byte
  *     +1 + 4; any other low byte: nothing. In every case then Start_buster_bars_blend(state, 1).
  *   - 3: D_80098B2D (a byte) is stored in byte +4 and +5, and +5 is stored again as the value + 1 when it is not 0; with byte +4 below 0xD Sce_flag_test(byte +5 + 0x4C0) is asked, nonzero: the effect
- *     Screen_fx_start(1, (byte +4 (read after the call) + 9) | 0x20000), then when the signed player byte +0x172 equals byte +5 Screen_fx_start(0, 0x2001C) else func_80063F28(0), then func_80061840(state,
- *     byte +5); zero (or +4 at least 0xD): byte +5 = 0, Screen_fx_start(1, 0x20016), func_80063F28(0), func_80061840(state, -1). Then D_80098B30 (read after) bit 18: Start_buster_bars_begin_blend(state). Then D_80098A58
+ *     Screen_fx_start(1, (byte +4 (read after the call) + 9) | 0x20000), then when the signed player byte +0x172 equals byte +5 Screen_fx_start(0, 0x2001C) else func_80063F28(0), then Start_load_bar_targets(state,
+ *     byte +5); zero (or +4 at least 0xD): byte +5 = 0, Screen_fx_start(1, 0x20016), func_80063F28(0), Start_load_bar_targets(state, -1). Then D_80098B30 (read after) bit 18: Start_buster_bars_begin_blend(state). Then D_80098A58
  *     (read after) bit 30: byte +4 equal to 0xD: func_8001A008(0x82, 1, 0), byte +1 + 2; else Sce_flag_test(byte +5 + 0x4C0): nonzero: func_8001A008(0x82, 1, 0), the text 0xE4 + byte +4 (read after the
  *     call) in slot 0, byte +1 + 1; zero: func_8001A008(0x83, 1, 0). Bit 30 clear: pad (read at entry) & 0x1008: func_8001A008(0x83, 1, 0), byte +1 + 2; else Start_choice_cycle(state). Then
  *     Start_buster_bars_blend(state, 1).
@@ -32,7 +32,7 @@
  *   - Start_buster_bars_blend (C, FTG_D: the hook replaces it in this test): +5, +6 and the record's bytes in +0x10 .. +0x36 (the first branch reads the pairs below +0x35, the second +0x12 .. +0x36); it writes +0x12 .. +0x35 and +6; its callees
  *     func_80061A2C / func_80061C50 / func_80062118 draw;
  *   - Start_choice_cycle (C, FTG_D: the hook replaces it in this test): the pad halfword D_800C0C2A and the record's byte +0 (writes +0 .. +3);
- *   - func_80061840 (C, FTG_D: the hook replaces it in this test): Player_work + 8 * slot + 0x4F4 .. 0x4F8 and two static tables (D_8008DB08, D_8008D7E8), the slot argument; it writes record bytes +0x11 .. +0x36 and reads back only those;
+ *   - Start_load_bar_targets (C, FTG_D: the hook replaces it in this test): Player_work + 8 * slot + 0x4F4 .. 0x4F8 and two static tables (D_8008DB08, D_8008D7E8), the slot argument; it writes record bytes +0x11 .. +0x36 and reads back only those;
  *   - func_80063F28, Cd_enqueue_6, Cd_enqueue_7_file, Cd_is_busy, func_8001A008, Sce_flag_test, func_8005382C, Moji_work_stop_all, Screen_fx_start: the screen-effect table, the CD queue, the sound queue,
  *     the message windows: state this caller never writes. func_8005C218: its argument only (it stores the byte D_80098830).
  * So the windows are the record through +0x37 (every byte the three asm routines and Start_buster_bars_begin_blend touch), the player bytes +0x170 .. +0x172 and +0x44E, +0x44F (the ones the caller reads and writes),
@@ -41,7 +41,7 @@
  * Controls (transient_controls): for each double with an input in or outside the windows a byte is XORed for the length of that call only (the double does what a mutant caller would: change before,
  * restore after), and the run must show the right record (the call log's snapshot for a window byte; the sweep for a byte outside) while the final image stays equal to the model's.
  * The reviewer's mutant (XOR byte +0x12 of the record before Start_buster_bars_begin_blend(state_word), back after) fails this test, and so do the same edit around Start_buster_bars_blend at +0x30 (a window byte), around
- * func_80061840 at +0x1000 and around Start_buster_bars_blend at +0x38 (just outside the window: the sweep) -- evidence in docs/hard-ptrorder.md.
+ * Start_load_bar_targets at +0x1000 and around Start_buster_bars_blend at +0x38 (just outside the window: the sweep) -- evidence in docs/hard-ptrorder.md.
  * Limits: the log and the sweep see RAM at the moments of the calls (and the final image the end); a change made and undone between two calls, with no call in between, cannot be seen by any callee
  * and is no difference; the byte-level sweep and the windows say nothing about the VALUES a real callee would compute from what it reads (the doubles do not compute), only that the caller left every
  * byte it reads as the model has it.
@@ -238,7 +238,7 @@ static void apply_img(SfImg *m, const Wr *w) {
 }
 
 /* RAM outside every window, and the scratchpad, against the entry image (sf_shadow: the windows are overlaid on it only at the end of a run): 0 equal, else the first differing offset + 1.
- * The doubles stand for callees that read RAM the snapshot windows do not cover (the text engine, the effect table, the CD queue, the player table func_80061840 reads...); a caller that
+ * The doubles stand for callees that read RAM the snapshot windows do not cover (the text engine, the effect table, the CD queue, the player table Start_load_bar_targets reads...); a caller that
  * changed any such byte for the length of a call and put it back would pass the final compare. */
 static u32 out_find(void) {
     u32 cur = 0, i, best;
@@ -686,11 +686,11 @@ static const Row rows[] = {
      {X(SW + 1, 1, 5), X(P44F, 1, 0), X(P170, 1, 0)}, {E_TXT(0, 0x5F), E_62A4}},
     {"2: answer 1: +0x44E read after nothing (a text writes it, but it was read first)", {BASE, STEP(2), .flags = F30 | 1, .p172 = 4, .p44e = 0, .sc = {SC(0, P44E, 1, 5)}},
      {X(SW + 1, 1, 5), X(P44E, 1, 5)}, {E_TXT(0, 0x60), E_62A4}},
-    {"3: choice 0, the flag query answers 0: byte +5 = 0, effect 0x20016, stop 0, func_80061840(-1), then Start_choice_cycle",
+    {"3: choice 0, the flag query answers 0: byte +5 = 0, effect 0x20016, stop 0, Start_load_bar_targets(-1), then Start_choice_cycle",
      {BASE, STEP(3)}, {X(SW + 4, 1, 0), X(SW + 5, 1, 0)}, {E_DA(0x4C0), E(FTG_SCRFX, 1, 0x20016, 0), E_63F28(0), E_1840(-1), E_EC0, E_62A4}},
-    {"3: choice 0, the flag query answers 1, +0x172 = 0: effect 0x20009, 0x2001C, func_80061840(0)",
+    {"3: choice 0, the flag query answers 1, +0x172 = 0: effect 0x20009, 0x2001C, Start_load_bar_targets(0)",
      {BASE, STEP(3), .q = {1, 0}}, {X(SW + 4, 1, 0), X(SW + 5, 1, 0)}, {E_DA(0x4C0), E_FX(1, 0x20009), E_FX(0, 0x2001C), E_1840(0), E_EC0, E_62A4}},
-    {"3: choice 5 (+5 = 6), +0x172 = 0: the queries use 0x4C6, effect 0x2000E, stop 0, func_80061840(6)",
+    {"3: choice 5 (+5 = 6), +0x172 = 0: the queries use 0x4C6, effect 0x2000E, stop 0, Start_load_bar_targets(6)",
      {BASE, STEP(3), .b2d = 5, .q = {1, 0}}, {X(SW + 4, 1, 5), X(SW + 5, 1, 6)}, {E_DA(0x4C6), E_FX(1, 0x2000E), E_63F28(0), E_1840(6), E_EC0, E_62A4}},
     {"3: choice 5, +0x172 = 6: effect 0x2001C",
      {BASE, STEP(3), .b2d = 5, .p172 = 6, .q = {1, 0}}, {X(SW + 4, 1, 5), X(SW + 5, 1, 6)}, {E_DA(0x4C6), E_FX(1, 0x2000E), E_FX(0, 0x2001C), E_1840(6), E_EC0, E_62A4}},
@@ -708,7 +708,7 @@ static const Row rows[] = {
      {X(SW + 4, 1, 3), X(SW + 5, 1, 6)}, {E_DA(0x4C6), E_FX(1, 0x2000C), E_63F28(0), E_1840(6), E_EC0, E_62A4}},
     {"3: the pad word of the choices has bit 18: Start_buster_bars_begin_blend runs", {BASE, STEP(3), .b30 = 0x40000}, {X(SW + 4, 1, 0), X(SW + 5, 1, 0)}, {E_DA(0x4C0), E(FTG_SCRFX, 1, 0x20016, 0), E_63F28(0), E_1840(-1), E_60248, E_EC0, E_62A4}},
     {"3: bit 19 only: it does not", {BASE, STEP(3), .b30 = 0x80000}, {X(SW + 4, 1, 0), X(SW + 5, 1, 0)}, {E_DA(0x4C0), E(FTG_SCRFX, 1, 0x20016, 0), E_63F28(0), E_1840(-1), E_EC0, E_62A4}},
-    {"3: D_80098B30 is read after func_80061840 (it writes bit 18)", {BASE, STEP(3), .sc = {SC(3, B30, 4, 0x40000)}}, {X(B30, 4, 0x40000), X(SW + 4, 1, 0), X(SW + 5, 1, 0)},
+    {"3: D_80098B30 is read after Start_load_bar_targets (it writes bit 18)", {BASE, STEP(3), .sc = {SC(3, B30, 4, 0x40000)}}, {X(B30, 4, 0x40000), X(SW + 4, 1, 0), X(SW + 5, 1, 0)},
      {E_DA(0x4C0), E(FTG_SCRFX, 1, 0x20016, 0), E_63F28(0), E_1840(-1), E_60248, E_EC0, E_62A4}},
     {"3: window answer, choice 5, the query answers 1 twice: sound 0x82, text 0xE9, +1 = 4",
      {BASE, STEP(3), .b2d = 5, .flags = F30, .q = {1, 1}}, {X(SW + 4, 1, 5), X(SW + 5, 1, 6), X(SW + 1, 1, 4)},
@@ -721,7 +721,7 @@ static const Row rows[] = {
      {E_DA(0x4C6), E_FX(1, 0x2000E), E_63F28(0), E_1840(6), E_DA(0x4C6), E_A008(0x82), E_TXT(0, 0xEB), E_62A4}},
     {"3: window answer, choice 0xD stays (no second query): +1 = 5", {BASE, STEP(3), .b2d = 0xD, .flags = F30 | 0x20}, {X(SW + 4, 1, 0xD), X(SW + 5, 1, 0), X(SW + 1, 1, 5)},
      {E(FTG_SCRFX, 1, 0x20016, 0), E_63F28(0), E_1840(-1), E_A008(0x82), E_62A4}},
-    {"3: D_80098A58 is read after func_80061840 (it writes bit 30): the window path", {BASE, STEP(3), .b2d = 0xD, .sc = {SC(2, A58, 4, F30)}},
+    {"3: D_80098A58 is read after Start_load_bar_targets (it writes bit 30): the window path", {BASE, STEP(3), .b2d = 0xD, .sc = {SC(2, A58, 4, F30)}},
      {X(SW + 4, 1, 0xD), X(SW + 5, 1, 0), X(SW + 1, 1, 5), X(A58, 4, F30)}, {E(FTG_SCRFX, 1, 0x20016, 0), E_63F28(0), E_1840(-1), E_A008(0x82), E_62A4}},
     {"3: no window, pad 8: sound 0x83, +1 = 5", {BASE, STEP(3), .pad = 8}, {X(SW + 1, 1, 5), X(SW + 4, 1, 0), X(SW + 5, 1, 0)}, {E_DA(0x4C0), E(FTG_SCRFX, 1, 0x20016, 0), E_63F28(0), E_1840(-1), E_A008(0x83), E_62A4}},
     {"3: no window, pad 0x1000: the same", {BASE, STEP(3), .pad = 0x1000}, {X(SW + 1, 1, 5), X(SW + 4, 1, 0), X(SW + 5, 1, 0)}, {E_DA(0x4C0), E(FTG_SCRFX, 1, 0x20016, 0), E_63F28(0), E_1840(-1), E_A008(0x83), E_62A4}},
@@ -884,7 +884,7 @@ static void run_case(const Case *c, const char *what) {
 /* The transient-change controls (finding 1 of the userpath37 r1 review): a caller that changes one byte a callee reads, for the length of the call only, and puts it back leaves the same final
  * image. The control does that from the double (g_tr: XOR 0x5A at the call's entry and again after it) on the path of a real caller, and the run against the model must fail on exactly the
  * kind of record that catches it: the call's window snapshot for a byte inside a window (the state record's tail +0x12 .. +0x36 among them: Start_buster_bars_begin_blend and Start_buster_bars_blend read it), the
- * call-time sweep for a byte outside (the player table func_80061840 reads, a text-engine byte, the scratchpad), the final image still equal. */
+ * call-time sweep for a byte outside (the player table Start_load_bar_targets reads, a text-engine byte, the scratchpad), the final image still equal. */
 static void transient_controls(void) {
     static const struct {
         const char *name;
@@ -900,7 +900,7 @@ static void transient_controls(void) {
         {"Start_buster_bars_blend, state +0x36 (read by its second branch)", {BASE, STEP(3)}, FTG_602A4, SW + 0x36, BAD_SNAP},
         {"Start_buster_bars_blend, state +5", {BASE, STEP(4)}, FTG_602A4, SW + 5, BAD_SNAP},
         {"Start_choice_cycle, the pad halfword", {BASE, STEP(2)}, FTG_60EC0, PAD, BAD_SNAP},
-        {"func_80061840, the player table byte it reads (slot 0: Player_work + 0x4F4)", {BASE, STEP(3), .b2d = 0, .q = {1, 0}}, FTG_61840, 0x000B51B0u + 0x4F4u, BAD_OUT},
+        {"Start_load_bar_targets, the player table byte it reads (slot 0: Player_work + 0x4F4)", {BASE, STEP(3), .b2d = 0, .q = {1, 0}}, FTG_61840, 0x000B51B0u + 0x4F4u, BAD_OUT},
         {"func_8005382C, a byte outside the windows", {BASE, STEP(1)}, FTG_5382C, 0x00120000u, BAD_OUT},
         {"Screen_fx_start, a byte outside the windows", {BASE, STEP(1)}, FTG_SCRFX, 0x00130001u, BAD_OUT},
         {"func_8001A008, a byte outside the windows", {BASE, STEP(2), .flags = F30}, FTG_A008, 0x00140002u, BAD_OUT},

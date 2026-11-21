@@ -628,7 +628,7 @@ The chapter-3 controller `func_80100370` locks slot 3 while `43` is clear,
 unlocks it after `43`, and subsequently waits for `1E` before scene `19`.
 The input path to the keys, third-key encounter and natural producer of `43`
 are still unproven here. Scene `19`'s existing reward/pending-chapter observation
-does not close them. Main's `func_80015734` copies pending `b53` into current
+does not close them. Main's `Game_entry_state` copies pending `b53` into current
 `b52` only in the stage-install path with `spawn->flag15 == 0`; no input exit
 that adopts chapter 4 was demonstrated.
 
@@ -1011,7 +1011,7 @@ E6's last join retired: `card-lake-earned-mb-boss-won` now saves at 80 of 80 (Co
   the corner sync (ten RIGHT taps, L1 10 / R1 6: (-33, -8399) yaw 2384), DOWN 5 to (-128, -8399), then four jumps, each CROSS 1
   with one d-pad tap of 1 pass N passes after the takeoff: DOWN at 14 (along the wall), UP at 8, LEFT at 18, DOWN at 18. It lands on
   (-123, -1, -8376) yaw 2384 by 21860 and stands there; card at 22000, end check at 21998 (was 15998 / 15996).
-- Evidence: build/pc/s118/p5/v089/probe.log passes 10800-22100: hits=0 hp@21998=80
+- Evidence: /home/chris/MML1-lane3/build/pc/s118/p5/v089/probe.log passes 10800-22100: hits=0 hp@21998=80
 - **The lever:** CROSS alone jumps straight up (no move); a d-pad tap during the jump gives the player a velocity that lasts to
   the landing, so the step shrinks with the delay: from (-128, -8399) UP+LEFT at 7..11 moves z +35, +32, +28, +25, +22, UP at 7..11
   z +24, +22, +20, +17, +15, and a tap at 18-19 moves 0-3. Steps do not add exactly (sub-unit carry: a combination that sums to +23

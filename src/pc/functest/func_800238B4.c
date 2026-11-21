@@ -11,9 +11,9 @@
 #include <string.h>
 #include <stdint.h>
 void func_800238B4(void);
-void __real_func_80020A4C(void);
+void __real_Map_window_draw(void);
 void __real_func_80020BB4(void);
-void __real_func_80023C08(void);
+void __real_Map_draw_visible_models(void);
 void __real_func_800272D0(s32, s32, s32, s32);
 s32 (*ft_scene_vsync)(s32);
 enum { SYNC, MAP1, MAP2, RING, END };
@@ -56,9 +56,9 @@ static u32 event(u32 kind, s32 a, s32 b, s32 c, s32 d) {
     }
     return kind == SYNC ? ticks[tick++ % 4] : 0;
 }
-void func_80020A4C(void) { if (active) event(MAP1, 0,0,0,0); else __real_func_80020A4C(); }
+void Map_window_draw(void) { if (active) event(MAP1, 0,0,0,0); else __real_Map_window_draw(); }
 void func_80020BB4(void) { if (active) event(MAP2, 0,0,0,0); else __real_func_80020BB4(); }
-void func_80023C08(void) { if (active) event(END, 0,0,0,0); else __real_func_80023C08(); }
+void Map_draw_visible_models(void) { if (active) event(END, 0,0,0,0); else __real_Map_draw_visible_models(); }
 void func_800272D0(s32 a, s32 b, s32 c, s32 d) {
     if (active) event(RING, a,b,c,d); else __real_func_800272D0(a,b,c,d);
 }

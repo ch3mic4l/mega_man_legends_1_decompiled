@@ -40,7 +40,7 @@ s16 SsVabTransCompleted(s32 mode);
 s16 SsUtKeyOffV(s16 vc);
 /* Psy-Q's single-voice key on (voice, bank, program, tone, note, fine, left/right volume); no game caller, PC port only. */
 s16 SsUtKeyOnV(s16 vc, s16 vab, s16 prog, s16 tone, s16 note, s16 fine, s16 voll, s16 volr);
-/* The SPU address of a tone's sample, as func_8001A744 calls it (types from the call site and its local declaration), and the
+/* The SPU address of a tone's sample, as Sound_voice_start calls it (types from the call site and its local declaration), and the
  * libsnd internal func_8001AEF0 calls before it changes the reserved voices (named by its address: the name is not known; the
  * library's own reset of the voice table, docs/pc-port.md, "libsnd/libspu stubs"). */
 s32 SsUtGetVagAddr(s16 vab, s16 vag);

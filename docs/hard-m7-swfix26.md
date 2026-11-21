@@ -11,7 +11,7 @@ The PLAIN MATCHES were applied (casts that change no value, full-width locals, `
 reread has a comment with its figures.
 
 MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING where one exists:
-- `func_80019D18` (`game_80017618.c`), 18 lines before. Two facts:
+- `Music_start_area_sequence` (`game_80017618.c`), 18 lines before. Two facts:
   - the asm passes the table's halfword to `func_8001A008` without extending it, so the callee takes its command number as a `u16`.
     That is its own `[sym]` commit, in every declaration (`include/actorhelpers.h`, the overlay decls headers, the per-file
     declarations, the PC wraps). With the old `s16` prototype the best form is 5 lines;
@@ -45,7 +45,7 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING where one 
   source record). Computing `src` after the counts makes it worse (40 lines, 236 B).
 - `func_8005B5D8` (`game_800485E4.c`): farm permuter job `na0dokn7` (30 min, 8 cores) was still queued on the busy farm when this was
   written; no result.
-- Not tried: `func_800177CC` (next to hand-written asm), `func_80020A4C` (hand-written in the original), `Sound_calc_volume` (71 lines),
+- Not tried: `func_800177CC` (next to hand-written asm), `Map_window_draw` (hand-written in the original), `Sound_calc_volume` (71 lines),
   `func_8002D50C` (238 lines, a big function for lane 6's size class).
 
 ## The extension scan
@@ -57,7 +57,7 @@ truncations of the functions' own parameters, not of call arguments, in `func_80
 ## Lessons
 
 - **A callee's parameter width shows in its callers.** If a caller hands a halfword to a function without `sll`/`sra` (or `andi`), the
-  callee's parameter is unsigned or full width: cc1 extends a narrow signed argument at each call (`func_8001A008`, `func_80019D18`).
+  callee's parameter is unsigned or full width: cc1 extends a narrow signed argument at each call (`func_8001A008`, `Music_start_area_sequence`).
 - **One asm register, one source variable.** When a register holds two values in turn (the head word, then the pair's second word) or a
   pointer moves on (the sublist to the pair), the source reused one variable (`func_8002DC84`, 18 -> 0).
 - **Arrays stay in saved registers, scalars are reloaded.** cc1 keeps the address of an aggregate extern across a call, but loads a

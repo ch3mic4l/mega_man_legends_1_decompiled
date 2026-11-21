@@ -11,7 +11,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void func_8003A538(void);
+void Light_stage_models(void);
 enum { MAX_EVENTS = 3 + 3 * 6 * 63 };
 typedef struct { int kind; s32 rgb[3]; s16 matrix[9]; u32 item; } Event;
 static Event events[MAX_EVENTS];
@@ -91,11 +91,11 @@ static void one(unsigned serial, unsigned entries, unsigned mode) {
     /* Poison after the terminator: reading another entry must not occur. */
     put32(0x13A00C + entries * 8, 0xFFFFFFFCu);
     memcpy(expected, ps1ram, PS1_RAM_SIZE);
-    ft_gen_hook = hook; func_8003A538(); ft_gen_hook = NULL;
+    ft_gen_hook = hook; Light_stage_models(); ft_gen_hook = NULL;
     FT_CHECK(cursor == count);
     FT_CHECK(memcmp(ps1ram, expected, PS1_RAM_SIZE) == 0);
 }
-void functest_func_8003A538(void) {
+void functest_Light_stage_models(void) {
     unsigned i;
     memcpy(saved, ps1ram, PS1_RAM_SIZE);
     one(0, 0, 0); one(1, 1, 0); one(2, 3, 0); one(3, 3, 1);

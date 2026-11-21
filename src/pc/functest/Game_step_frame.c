@@ -13,18 +13,18 @@
 #include <string.h>
 
 void __real_Game_format_play_time(void);
-void __real_func_80017478(void);
+void __real_Actor_step_pool_C0(void);
 void __real_Player_step_input(void);
 void __real_func_8003606C(void);
 void __real_func_8005C2B8(void);
 void __real_func_80017094(void);
-void __real_func_80017210(void);
+void __real_Actor_step_pool_60(void);
 void __real_func_800172F4(void);
-void __real_func_80017528(void);
+void __real_Actor_step_pool_E0(void);
 void __real_func_80051BE4(void);
 void __real_Player_records_update(void);
-void __real_func_80017154(void);
-void __real_func_800173B4(void);
+void __real_Actor_step_pool_10(void);
+void __real_Effect_step_main_pool(void);
 void __real_func_80038894(void);
 void __real_func_8003450C(void);
 void __real_func_80037F60(void);
@@ -68,8 +68,8 @@ int ft_game_frame_call(unsigned number) {
 void __wrap_Game_format_play_time(void) {
     if (!ft_game_frame_call(1)) __real_Game_format_play_time();
 }
-void func_80017478(void) {
-    if (!ft_game_frame_call(2)) __real_func_80017478();
+void Actor_step_pool_C0(void) {
+    if (!ft_game_frame_call(2)) __real_Actor_step_pool_C0();
 }
 void __wrap_Player_step_input(void) {
     if (!ft_game_frame_call(3)) __real_Player_step_input();
@@ -83,14 +83,14 @@ void __wrap_func_8005C2B8(void) {
 void func_80017094(void) {
     if (!ft_game_frame_call(6)) __real_func_80017094();
 }
-void func_80017210(void) {
-    if (!ft_game_frame_call(8)) __real_func_80017210();
+void Actor_step_pool_60(void) {
+    if (!ft_game_frame_call(8)) __real_Actor_step_pool_60();
 }
 void func_800172F4(void) {
     if (!ft_game_frame_call(9)) __real_func_800172F4();
 }
-void func_80017528(void) {
-    if (!ft_game_frame_call(10)) __real_func_80017528();
+void Actor_step_pool_E0(void) {
+    if (!ft_game_frame_call(10)) __real_Actor_step_pool_E0();
 }
 void __wrap_func_80051BE4(void) {
     if (!ft_game_frame_call(11)) __real_func_80051BE4();
@@ -98,11 +98,11 @@ void __wrap_func_80051BE4(void) {
 void __wrap_Player_records_update(void) {
     if (!ft_game_frame_call(12)) __real_Player_records_update();
 }
-void func_80017154(void) {
-    if (!ft_game_frame_call(13)) __real_func_80017154();
+void Actor_step_pool_10(void) {
+    if (!ft_game_frame_call(13)) __real_Actor_step_pool_10();
 }
-void func_800173B4(void) {
-    if (!ft_game_frame_call(14)) __real_func_800173B4();
+void Effect_step_main_pool(void) {
+    if (!ft_game_frame_call(14)) __real_Effect_step_main_pool();
 }
 void __wrap_func_80038894(void) {
     if (!ft_game_frame_call(15)) __real_func_80038894();

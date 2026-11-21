@@ -439,7 +439,7 @@ rows have zero conversion minutes; their scoring/history time is shared.
 
 | Function | Lines / score | C / expected bytes | Disposition / controlling prior evidence |
 | --- | --- | --- | --- |
-| `func_800123FC` | 7 / 340 | 36 / 40 | Untried: counter addressing needs a D1 change; no setting change authorized. mainfix1, retry12c, solsw59. |
+| `Frame_vsync_cb` | 7 / 340 | 36 / 40 | Untried: counter addressing needs a D1 change; no setting change authorized. mainfix1, retry12c, solsw59. |
 | `func_800133D8` | 9 / 345 | 52 / 64 | Untried: absolute-store boundary at configured -G32; prior views already exhausted. mainfix1, mainretry3, retry12c, solsw59. |
 | `func_80067D10` | 10 / 50 | 264 / 264 | Untried: unused pad has no established qualifying original sibling. Removing/resizing it is already logged. retry3a, retry10c, solsw53, retry14b; 11-03/11-04 single-sibling limits. |
 | `func_800137D4` | 13 / 275 | 188 / 188 | Untried: OT base/index register swap and addition order. Typed rows, table base, integer head and tail-first forms already logged. mainninth1, solsw9/59, retry12c. No C6 bypass or pointer round trip. |
@@ -466,7 +466,7 @@ rows have zero conversion minutes; their scoring/history time is shared.
 ## Family, naming and follow-up
 
 `tools/families.py --json` found one exact family containing an owned main
-function: 40 B `main:func_800123FC`, with foreign copy `logo:Logo_vsync_cb`.
+function: 40 B `main:Frame_vsync_cb`, with foreign copy `logo:Logo_vsync_cb`.
 The foreign copy was untouched. No second member is inside this pool and no
 promoted form exists to port.
 

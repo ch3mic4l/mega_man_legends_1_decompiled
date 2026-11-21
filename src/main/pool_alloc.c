@@ -37,19 +37,20 @@ typedef struct {
 } PoolSlotHdr;
 PS1_LAYOUT(PoolSlotHdr, 0x7C);
 
-/* Takes the first free slot of the pool D_8009F108 (16 slots of 0x3C0 bytes, in-use bits D_800987E8): marks it used, clears its header fields and returns it (0 when all 16 are used). The word
- * is read once before the loop (the test of every slot) and again for the update. */
+/* Takes the first free class 0x20 actor slot in D_8009F108 and initializes its header.
+ * The saved in-use mask drives the search. The update reads D_800987E8 again.
+ * Returns 0 when all 16 slots are in use. */
 u8 *func_80031418(void) {
-    s32 i;
-    u32 w = D_800987E8;
+    s32 slot_index;
+    u32 in_use = D_800987E8;
 
-    for (i = 0; i < 16; i++) {
-        if ((s32)(w << i) >= 0) {
-            u8 *slot = D_8009F108 + i * 0x3C0;
+    for (slot_index = 0; slot_index < 16; slot_index++) {
+        if ((s32)(in_use << slot_index) >= 0) {
+            u8 *slot = D_8009F108 + slot_index * 0x3C0;
 
             ((PoolSlotHdr *)slot)->f10 = 0;
             ((PoolSlotHdr *)slot)->f78 = 0;
-            D_800987E8 |= (1u << 31) >> i;
+            D_800987E8 |= (1u << 31) >> slot_index;
             *(s16 *)(slot + 2) = 0; /* PS1-layout */
             *(u32 *)(slot + 4) = 0;
             *(u32 *)(slot + 0xC) = 0;
@@ -62,18 +63,19 @@ u8 *func_80031418(void) {
     return 0;
 }
 
-/* Takes the first free record of the pool D_800C3580 (4 records of 0x5A4 bytes, in-use bits D_80098B20): marks it used, clears its header fields and returns it (0 when all 4 are used). */
+/* Takes the first free class 0x40 actor slot in D_800C3580 and initializes its header.
+ * Uses D_80098B20 for the four 0x5A4-byte slots. Returns 0 when all four are in use. */
 u8 *func_80031498(void) {
-    s32 i;
-    u32 w = D_80098B20;
+    s32 slot_index;
+    u32 in_use = D_80098B20;
 
-    for (i = 0; i < 4; i++) {
-        if ((s32)(w << i) >= 0) {
-            u8 *slot = D_800C3580 + i * 0x5A4;
+    for (slot_index = 0; slot_index < 4; slot_index++) {
+        if ((s32)(in_use << slot_index) >= 0) {
+            u8 *slot = D_800C3580 + slot_index * 0x5A4;
 
             ((PoolSlotHdr *)slot)->f10 = 0;
             ((PoolSlotHdr *)slot)->f78 = 0;
-            D_80098B20 |= (1u << 31) >> i;
+            D_80098B20 |= (1u << 31) >> slot_index;
             *(s16 *)(slot + 2) = 0; /* PS1-layout */
             *(u32 *)(slot + 4) = 0;
             *(u32 *)(slot + 0xC) = 0;
@@ -86,18 +88,19 @@ u8 *func_80031498(void) {
     return 0;
 }
 
-/* Takes the first free slot of the pool D_8009CF88 (32 slots of 0x10C bytes, in-use bits D_800987CC): marks it used, clears its header fields and returns it (0 when all 32 are used). */
+/* Takes the first free class 0x60 actor slot in D_8009CF88 and initializes its header.
+ * Uses D_800987CC for the 32 slots of 0x10C bytes. Returns 0 when all 32 are in use. */
 u8 *func_80031518(void) {
-    s32 i;
-    u32 w = D_800987CC;
+    s32 slot_index;
+    u32 in_use = D_800987CC;
 
-    for (i = 0; i < 0x20; i++) {
-        if ((s32)(w << i) >= 0) {
-            u8 *slot = D_8009CF88 + i * 0x10C;
+    for (slot_index = 0; slot_index < 0x20; slot_index++) {
+        if ((s32)(in_use << slot_index) >= 0) {
+            u8 *slot = D_8009CF88 + slot_index * 0x10C;
 
             ((PoolSlotHdr *)slot)->f10 = 0;
             ((PoolSlotHdr *)slot)->f78 = 0;
-            D_800987CC |= (1u << 31) >> i;
+            D_800987CC |= (1u << 31) >> slot_index;
             *(s16 *)(slot + 2) = 0; /* PS1-layout */
             *(u32 *)(slot + 4) = 0;
             *(u32 *)(slot + 0xC) = 0;
@@ -110,18 +113,20 @@ u8 *func_80031518(void) {
     return 0;
 }
 
-/* Takes the first free slot of the pool D_800BFB20 (16 slots of 0x10C bytes, in-use bits D_800989F0): marks it used, clears its header fields and returns it (0 when all 16 are used). */
+/* Takes the first free child effect slot in D_800BFB20 and initializes its header.
+ * The hit-effect and SHL effect spawners use this 16-slot bank.
+ * Returns 0 when all 16 slots are in use. */
 u8 *func_80031598(void) {
-    s32 i;
-    u32 w = D_800989F0;
+    s32 slot_index;
+    u32 in_use = D_800989F0;
 
-    for (i = 0; i < 0x10; i++) {
-        if ((s32)(w << i) >= 0) {
-            u8 *slot = D_800BFB20 + i * 0x10C;
+    for (slot_index = 0; slot_index < 0x10; slot_index++) {
+        if ((s32)(in_use << slot_index) >= 0) {
+            u8 *slot = D_800BFB20 + slot_index * 0x10C;
 
             ((PoolSlotHdr *)slot)->f10 = 0;
             ((PoolSlotHdr *)slot)->f78 = 0;
-            D_800989F0 |= (1u << 31) >> i;
+            D_800989F0 |= (1u << 31) >> slot_index;
             *(s16 *)(slot + 2) = 0; /* PS1-layout */
             *(u32 *)(slot + 4) = 0;
             *(u32 *)(slot + 0xC) = 0;

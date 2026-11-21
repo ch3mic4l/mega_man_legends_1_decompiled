@@ -280,7 +280,7 @@ static void scheduler_setup(void) {
  * reserved slot behind the 4-entry table), copies the nine routine words and makes slot 0 the running one. */
 extern void func_80012BC4(void);
 
-/* main's nine-word routine table (D_80080870) and a distinct value per word */
+/* main's nine-word routine table (Thread_routine_defaults) and a distinct value per word */
 #define ROUTINE_SRC (PS1_KSEG0_BASE + 0x80870u)
 #define ROUTINE_WORD(i) (PS1_KSEG0_BASE + 0x10000u + 0x111u * (i))
 #define SLOT_BYTES 0x80u

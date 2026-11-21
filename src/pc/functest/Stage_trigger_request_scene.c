@@ -1,5 +1,5 @@
-/* Equivalence test of `func_80051A78` (MATCHING since m7-swfix21; src/main/game_800485E4.c): the pickup of a trigger entry by its kind. The expectation comes from the
- * original asm of func_80051A78 and of its callees Sce_flag_test, func_8001DA8C and func_8001DDE4 (their .s files in the matching build's split), read
+/* Equivalence test of `Stage_trigger_request_scene` (MATCHING since m7-swfix21; src/main/game_800485E4.c): the pickup of a trigger entry by its kind. The expectation comes from the
+ * original asm of Stage_trigger_request_scene and of its callees Sce_flag_test, func_8001DA8C and func_8001DDE4 (their .s files in the matching build's split), read
  * instruction by instruction; E is the entry, its kind the signed halfword E+2:
  *
  *   - kind 1: when the byte D_800C1B62 is 0 and scene flag 0x2C is set (byte n >> 3 of Sce_flag, mask 0x80 >> (n & 7)): func_8001DDE4(0x1B), result 1; else 0;
@@ -40,7 +40,7 @@ typedef struct {
 } Stg_ent;
 typedef char Stg_ent_size_is_0x18[sizeof(Stg_ent) == 0x18 ? 1 : -1];
 
-s32 func_80051A78(Stg_ent *ent);
+s32 Stage_trigger_request_scene(Stg_ent *ent);
 
 extern u8 Sce_flag[], D_800C4C48[], D_800C1B62[];
 
@@ -111,8 +111,8 @@ static int model(s16 kind, u8 b62, s16 h521e, const u8 *fl, const u8 *scn, s32 *
     }
     if (*scene >= 0) {
         if (h521e >= 0) {
-            scn_want[0] = 1;
-            scn_want[1] = (u8)*scene;
+            scn_want[0] = 1; /* PS1-layout: pending scene byte */
+            scn_want[1] = (u8)*scene; /* PS1-layout: requested scene mode */
             for (k = 8; k < 0xC; k++)
                 scn_want[k] = 0;
             zero32(scn_want, 4);
@@ -143,7 +143,7 @@ static void run_case(void) {
 
     for (k = 0; k < 0x18; k++)
         ent[k] = (u8)rng();
-    memcpy(ent + 2, &kind, 2);
+    memcpy(ent + 2 /* PS1-layout: trigger kind */, &kind, 2);
     /* random flag bytes, with the three flags the kinds test picked often enough to be both ways */
     for (k = 0; k < 0x100; k++)
         Sce_flag[k] = (u8)rng();
@@ -159,9 +159,9 @@ static void run_case(void) {
     /* a start with a negative D_800B521E is also a start of its kind */
     if (cs == C_NEG_521E)
         cnt[kind == 1 ? C_K1_START : kind == 2 ? C_K2_START : C_K3_START]++;
-    got = func_80051A78((Stg_ent *)ent);
+    got = Stage_trigger_request_scene((Stg_ent *)ent);
     if (got != want)
-        fprintf(stderr, "func_80051A78: kind %d: result %d want %d\n", kind, got, want);
+        fprintf(stderr, "Stage_trigger_request_scene: kind %d: result %d want %d\n", kind, got, want);
     FT_CHECK(got == want);
     FT_CHECK(memcmp(Sce_flag, fl_want, sizeof(fl_want)) == 0);
     FT_CHECK(memcmp(D_800C4C48, scn_want, sizeof(scn_want)) == 0);
@@ -239,7 +239,7 @@ static void run_fixtures(void) {
         }
         for (k = 0; k < 0x18; k++)
             ent[k] = (u8)(0x30 + k);
-        memcpy(ent + 2, &x->kind, 2);
+        memcpy(ent + 2 /* PS1-layout: trigger kind */, &x->kind, 2);
         memset(Sce_flag, 0x5A, 0x100);
         Sce_flag[5] = x->b5;
         memset(D_800C4C48, 0xA5, 0x100);
@@ -252,17 +252,17 @@ static void run_fixtures(void) {
         model(x->kind, x->b62, x->h521e, fl_init, scn_init, &want_model, fl_model, scn_model, &scene_model);
         if (want_model != x->ret || memcmp(fl_model, fl_want, sizeof(fl_model)) != 0 || memcmp(scn_model, scn_want, sizeof(scn_model)) != 0 ||
             scene_model != (x->scene != 0 ? (s32)x->scene : -1))
-            fprintf(stderr, "func_80051A78 fixture \"%s\": the asm model disagrees with the row: result %d want %d, flags %s, scene %s\n", x->name,
+            fprintf(stderr, "Stage_trigger_request_scene fixture \"%s\": the asm model disagrees with the row: result %d want %d, flags %s, scene %s\n", x->name,
                     want_model, x->ret, memcmp(fl_model, fl_want, sizeof(fl_model)) ? "differ" : "ok", memcmp(scn_model, scn_want, sizeof(scn_model)) ? "differ" : "ok");
         FT_CHECK(want_model == x->ret);
         FT_CHECK(memcmp(fl_model, fl_want, sizeof(fl_model)) == 0);
         FT_CHECK(memcmp(scn_model, scn_want, sizeof(scn_model)) == 0);
         FT_CHECK(scene_model == (x->scene != 0 ? (s32)x->scene : -1));
-        got = func_80051A78((Stg_ent *)ent);
+        got = Stage_trigger_request_scene((Stg_ent *)ent);
         memcpy(fl, Sce_flag, sizeof(fl));
         memcpy(scn, D_800C4C48, sizeof(scn));
         if (got != x->ret || memcmp(fl, fl_want, sizeof(fl)) != 0 || memcmp(scn, scn_want, sizeof(scn)) != 0)
-            fprintf(stderr, "func_80051A78 fixture \"%s\": result %d want %d, flags %s, scene %s\n", x->name, got, x->ret,
+            fprintf(stderr, "Stage_trigger_request_scene fixture \"%s\": result %d want %d, flags %s, scene %s\n", x->name, got, x->ret,
                     memcmp(fl, fl_want, sizeof(fl)) ? "differ" : "ok", memcmp(scn, scn_want, sizeof(scn)) ? "differ" : "ok");
         FT_CHECK(got == x->ret);
         FT_CHECK(memcmp(fl, fl_want, sizeof(fl)) == 0);
@@ -273,7 +273,7 @@ static void run_fixtures(void) {
     }
 }
 
-void functest_func_80051A78(void) {
+void functest_Stage_trigger_request_scene(void) {
     u8 sv_fl[0x100], sv_scn[0x100], sv_ent[0x18], sv_b62 = D_800C1B62[0], sv_521e[2];
     int i;
     unsigned miss = 0;
@@ -287,7 +287,7 @@ void functest_func_80051A78(void) {
         run_case();
     for (i = 0; i < C_N; i++)
         if (cnt[i] < 20) {
-            fprintf(stderr, "func_80051A78: named case %d reached only %u times\n", i, cnt[i]);
+            fprintf(stderr, "Stage_trigger_request_scene: named case %d reached only %u times\n", i, cnt[i]);
             miss++;
         }
     FT_CHECK(miss == 0);

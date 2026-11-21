@@ -33,7 +33,7 @@ def repo(tmp_path):
     (r / "tools/orch").mkdir(parents=True)
     (r / ".venv/bin").mkdir(parents=True)
     (r / ".team/orch").mkdir(parents=True)
-    for f in ("gate.sh", "mergetip.sh"):
+    for f in ("gate.sh", "mergetip.sh", "mergetests.py"):
         shutil.copy(ROOT / "tools/orch" / f, r / "tools/orch" / f)
     shutil.copy(ROOT / "tools/mml_temp.py", r / "tools/mml_temp.py")
     bins = tmp_path / "bin"
@@ -163,8 +163,9 @@ def test_mergetip_merges_the_commit_the_branch_named_when_it_started(repo):
     assert sh(r, "rev-parse", "lane9") != tip
     assert sh(r, "rev-parse", "HEAD^2") == tip
     assert sh(r, "log", "-1", "--format=%s") == f"Merge lane9 at {tip}: the work"
-    assert cmds[-3:] == ["make check", "make pc-check", "make pc"]
-    assert "(make check + pc-check + pc; push at the next full gate)" in p.stdout
+    assert cmds[-4:-1] == ["make check", "make pc-check", "make pc"]         # then the pytest files the merge touches (m7-mergetests1)
+    assert cmds[-1].startswith("python tools/orch/mergetests.py --base ")
+    assert "(make check + pc-check + pc + mergetests; push at the next full gate)" in p.stdout
 
 
 def test_mergetip_leaves_the_merge_staged_when_the_pc_build_fails(repo):

@@ -4,7 +4,7 @@
 #include "psyq/libgpu.h"
 
 /* The rest of the original game unit after Title_draw_backdrop (0x80014394..0x80014AC0): -G0, D1 amendment 2026-10-28 (sixteenth, user), docs/compiler.md.
- * func_80014394 reads the display-buffer pointer D_80098934 by an absolute lui/lw before each of its two AddPrims, which only -G0 with a scalar extern
+ * Title_draw_lower_quads reads the display-buffer pointer D_80098934 by an absolute lui/lw before each of its two AddPrims, which only -G0 with a scalar extern
  * produces (at -G32 every device-free form is 27 lines off); Title_menu_tabs_draw is closer at -G0 as well (25 lines, score 1115, against 51 lines, score 2550, at -G32). */
 
 /* One display buffer (PS1-layout, 0x90 bytes, two of them in a row from 0x800C0C48; the same type as src/main/game.c's): the display
@@ -21,33 +21,33 @@ extern u16 D_800C1B28[];
 
 /* Title scene, state 3 (after Title_draw_backdrop): queues two grey, opaque textured quads of the (0x140, 0x100) page, clut (0, 0x1F1), in small-OT entry 2:
  * one at x 0x38..0x108, y 0xB0..0xC0, one at x 0x20..0x120, y 0xD0..0xE8. What the picture shows is not known. Advances the primitive pointer at scratchpad 0x70. */
-void func_80014394(void) {
-    u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
-    POLY_FT4 *p = PS1_P(POLY_FT4, *prim_ptr);
-    GameDB *db;
+void Title_draw_lower_quads(void) {
+    u32 *prim_cursor = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    POLY_FT4 *quad = PS1_P(POLY_FT4, *prim_cursor);
+    GameDB *display_buffer;
 
-    setPolyFT4(p);
-    p->tpage = GetTPage(0, 0, 0x140, 0x100);
-    p->clut = GetClut(0, 0x1F1);
-    setXY4(p, 0x38, 0xB0, 0x108, 0xB0, 0x38, 0xC0, 0x108, 0xC0);
-    setUV4(p, 0, 0xA0, 0xD0, 0xA0, 0, 0xB0, 0xD0, 0xB0);
-    setRGB0(p, 0x80, 0x80, 0x80);
-    setSemiTrans(p, 0);
-    db = PS1_P(GameDB, D_80098934);
-    AddPrim(&db->ot[2], p);
-    p++;
+    setPolyFT4(quad);
+    quad->tpage = GetTPage(0, 0, 0x140, 0x100);
+    quad->clut = GetClut(0, 0x1F1);
+    setXY4(quad, 0x38, 0xB0, 0x108, 0xB0, 0x38, 0xC0, 0x108, 0xC0);
+    setUV4(quad, 0, 0xA0, 0xD0, 0xA0, 0, 0xB0, 0xD0, 0xB0);
+    setRGB0(quad, 0x80, 0x80, 0x80);
+    setSemiTrans(quad, 0);
+    display_buffer = PS1_P(GameDB, D_80098934);
+    AddPrim(&display_buffer->ot[2], quad);
+    quad++;
 
-    setPolyFT4(p);
-    p->tpage = GetTPage(0, 0, 0x140, 0x100);
-    p->clut = GetClut(0, 0x1F1);
-    setXY4(p, 0x20, 0xD0, 0x120, 0xD0, 0x20, 0xE8, 0x120, 0xE8);
-    setUV4(p, 0, 0xB0, 0xFF, 0xB0, 0, 0xC8, 0xFF, 0xC8);
-    setRGB0(p, 0x80, 0x80, 0x80);
-    setSemiTrans(p, 0);
-    db = PS1_P(GameDB, D_80098934);
-    AddPrim(&db->ot[2], p);
-    p++;
-    *prim_ptr = PS1_A(p);
+    setPolyFT4(quad);
+    quad->tpage = GetTPage(0, 0, 0x140, 0x100);
+    quad->clut = GetClut(0, 0x1F1);
+    setXY4(quad, 0x20, 0xD0, 0x120, 0xD0, 0x20, 0xE8, 0x120, 0xE8);
+    setUV4(quad, 0, 0xB0, 0xFF, 0xB0, 0, 0xC8, 0xFF, 0xC8);
+    setRGB0(quad, 0x80, 0x80, 0x80);
+    setSemiTrans(quad, 0);
+    display_buffer = PS1_P(GameDB, D_80098934);
+    AddPrim(&display_buffer->ot[2], quad);
+    quad++;
+    *prim_cursor = PS1_A(quad);
 }
 
 extern s8 D_800C1B6B[];

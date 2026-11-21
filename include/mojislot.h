@@ -73,12 +73,12 @@ void func_8005AB78(MojiSlot *slot);
 void func_8005ACA8(MojiSlot *arg0);
 s32 Moji_cmd_97_choice_select(MojiSlot *arg0);
 
-/* The message command that patches the 8 bytes after itself with one of three templates (a MojiCmdFn of src/main/game_800485E4.c, MATCHING; test src/pc/functest/func_8005851C.c, which asserts it against MojiCmdFn). */
-s32 func_8005851C(MojiSlot *slot);
-/* A message command of the START-CROSS path (a MojiCmdFn of src/main/game_800485E4.c, MATCHING; test src/pc/functest/func_80058EA0.c). */
-s32 func_80058EA0(MojiSlot *slot);
-/* The sibling without the byte store (START-DOWN path; MATCHING, test src/pc/functest/func_80058788.c). */
-s32 func_80058788(MojiSlot *slot);
+/* The message command that patches the 8 bytes after itself with one of three templates (a MojiCmdFn of src/main/game_800485E4.c, MATCHING; test src/pc/functest/Moji_cmd_D1_patch_weapon_text.c, which asserts it against MojiCmdFn). */
+s32 Moji_cmd_D1_patch_weapon_text(MojiSlot *slot);
+/* A message command of the START-CROSS path (a MojiCmdFn of src/main/game_800485E4.c, MATCHING; test src/pc/functest/Moji_cmd_DD_list_choice.c). */
+s32 Moji_cmd_DD_list_choice(MojiSlot *slot);
+/* The sibling without the byte store (START-DOWN path; MATCHING, test src/pc/functest/Moji_cmd_D7_choice.c). */
+s32 Moji_cmd_D7_choice(MojiSlot *slot);
 /* The draw handler of opcode 0xDD, the list-scrolling answer cursor (START-CROSS path; MATCHING, test src/pc/functest/Moji_draw_DD_list_cursor.c). */
 void Moji_draw_DD_list_cursor(MojiSlot *slot);
 
@@ -96,8 +96,8 @@ void Moji_draw_E5_short_list_text_request(MojiSlot *slot);
 
 /* The two-way answer command with a list swap, a MojiCmdFn (the table slot 0x8008ACAC; FUNCTIONAL, test src/pc/functest/func_800598C8.c). */
 s32 func_800598C8(MojiSlot *slot);
-/* The answer command that marks an entry of the list D_800B5604 and swaps it with a second one, a MojiCmdFn (the sibling of func_800598C8; FUNCTIONAL, test src/pc/functest/func_8005A634.c). */
-s32 func_8005A634(MojiSlot *slot);
+/* Opcode 0xEC marks the chosen answer in D_800B5604 or swaps it with the marked entry, a MojiCmdFn (the sibling of func_800598C8; FAKEMATCH, test src/pc/functest/Moji_cmd_EC_swap_answers.c). */
+s32 Moji_cmd_EC_swap_answers(MojiSlot *slot);
 /* The command that builds the answer list of the list D_80098850 from scene flags, a MojiCmdFn (FUNCTIONAL, test src/pc/functest/Moji_cmd_B8_answer_list_build.c). */
 s32 Moji_cmd_B8_answer_list_build(MojiSlot *slot);
 /* The name entry command, a MojiCmdFn (the table entry 0xCE; FUNCTIONAL, test src/pc/functest/Moji_cmd_CE_name_entry.c). */

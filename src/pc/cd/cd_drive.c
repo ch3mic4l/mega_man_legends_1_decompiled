@@ -316,7 +316,7 @@ static void deliver_command(void) {
              * `readpos`, `docs/pc-port.md` Q14): CdControl(ReadN|ReadS, pos) and CdControlB write Setloc (the three bytes) then the
              * read command, give two first responses (INT3 stat 02, 1.4 ticks later INT3 stat 22: the same pair as SeekP's, which the model rounds to 2 ticks) and the first
              * sector delivered is the one asked for, at every position tried, with a read already running too; the ring loader's
-             * ReadN (func_8001CF98) relies on it. Redux accepts an invalid position (Q7: plain INT3, the read goes on from where it
+             * ReadN (Cd_ring_read_start) relies on it. Redux accepts an invalid position (Q7: plain INT3, the read goes on from where it
              * was); the model keeps psx-spx's INT5 for it, as for Setloc [P] (Q7), and no read starts. Play and SeekL are not
              * supported (`param_count()` rejects them). */
             if (g.cmd_has_pos) {

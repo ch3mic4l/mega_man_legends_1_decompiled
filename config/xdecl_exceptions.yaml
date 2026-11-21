@@ -84,7 +84,7 @@ exceptions:
     reason: >-
       the display-buffer pointer, still declared `u32 D_80098934[]` in several main units; game.c uses scalar u32 plus
       absolute_externs (D1 amendment Q-F1, user 2026-11-11 11:25). The -G0 files game_80013FB8.c
-      (Title_draw_backdrop, D1 amendment 2026-10-27) and game_80014394.c (func_80014394, sixteenth, 2026-10-28) need the scalar, whose every read is its own lui/lw (at -G0 the [] form keeps the address
+      (Title_draw_backdrop, D1 amendment 2026-10-27) and game_80014394.c (Title_draw_lower_quads, sixteenth, 2026-10-28) need the scalar, whose every read is its own lui/lw (at -G0 the [] form keeps the address
       in a saved register: 36 lines differ)
   - globals: [D_80098934]
     files:
@@ -145,5 +145,5 @@ exceptions:
     reason: >-
       the stage 5 / stage 6 timer set-up request bytes (Game_work +0x64 / +0x65), two u8 objects (user ruling 2026-11-10, question 34; scene.h):
       the -G0 unit game_8003B5B4.c (Stage_choice_setup, D1 amendment 2026-10-18, eighth) matches only with the u8 scalars, whose every access is its own
-      lui (the [] form keeps the address in v1: 13 lines differ); the -G32 units game_80064060.c (func_80065AA8) and game_80037534.c need the
+      lui (the [] form keeps the address in v1: 13 lines differ); the -G32 units game_80064060.c (Game_restore_saved_work) and game_80037534.c need the
       unsized form for absolute addressing (the scalar is $gp-relative: 12 lines differ, 860 vs 864 B, and the link fails on R_MIPS_GPREL16)

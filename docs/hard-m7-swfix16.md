@@ -46,7 +46,7 @@ The prototype stays `(void *, void *)` (`include/gamehelpers.h`); a `u32 *` one 
 commits kept other functions FUNCTIONAL for the same reason, and `Camera_yaw_distance` / `Camera_yaw_limit`'s comments call it "not a MATCHING form",
 but no doc states that ruling. `docs/compiler.md` prescribes incomplete array types for objects reached by absolute address whose extent is
 unknown, and `func_800629F0` (c8465ed9) is MATCHING with `[]` scalars, so this task converted `Hit_queues_reset` and left the rest of the
-family FUNCTIONAL until the question is answered: `Camera_distances_reset`, `func_8003697C`, `Nearobj_state_clear`, `func_80039820`, `func_800135DC`,
+family FUNCTIONAL until the question is answered: `Camera_distances_reset`, `func_8003697C`, `Nearobj_state_clear`, `func_80039820`, `Title_start_scene`,
 `func_80015428`, `Light_reset_defaults`, `Title_menu_step`, `Camera_yaw_distance`, `Camera_yaw_limit`.
 
 ### Not tried

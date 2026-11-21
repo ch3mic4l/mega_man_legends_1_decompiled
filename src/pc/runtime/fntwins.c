@@ -1,7 +1,7 @@
-/* The typed twins of func_8001DEDC (docs/pc-port.md, "Typed twins"): the empty filler of 95 handler tables in 23 overlays, which the three
+/* The typed twins of Scene_idle_handler (docs/pc-port.md, "Typed twins"): the empty filler of 95 handler tables in 23 overlays, which the three
  * dispatch types call as void(StgRec *) (51 tables), void(TitleCtl *) (38) and void(s32 *) (6). The PS1 passes whatever a0 holds and nothing
  * is read, so one function serves all of them there; on the PC a call through a type other than the callee's is undefined, so each type has a
- * definition of its own: func_8001DEDC (src/main/game_8001DDE4.c) is the TitleCtl one, the twins below the other two, and PS1_FN picks by the
+ * definition of its own: Scene_idle_handler (src/main/game_8001DDE4.c) is the TitleCtl one, the twins below the other two, and PS1_FN picks by the
  * call type (include/ps1ptr.h, PS1_FN_KIND). tools/tablecheck.py reads the PS1_FN_TWIN lines and the twins' parameter types from this file.
  * The twins of overlay functions (st11's func_80100578, st09's and st0e's Stg_actor_update_fade) are keyed by their prefixed symbols.
  * The definitions come first and use nothing of the PC: tablecheck parses them as plain C; the table is PC only. */
@@ -9,16 +9,16 @@
 #include "ovl/stgrec.h"
 #include "ovl/titlectl.h"
 
-void func_8001DEDC(TitleCtl *arg0);
+void Scene_idle_handler(TitleCtl *arg0);
 s32 st11__func_80100578(StgRec *h);
 void st09__Stg_actor_update_fade(u8 *actor);
 void st0e__Stg_actor_update_fade(u8 *actor);
 
-void func_8001DEDC_stg(StgRec *arg0) {
+void Scene_idle_handler_stg(StgRec *arg0) {
     (void)arg0;
 }
 
-void func_8001DEDC_s32(s32 *arg0) {
+void Scene_idle_handler_s32(s32 *arg0) {
     (void)arg0;
 }
 
@@ -46,8 +46,8 @@ void st0e_Stg_actor_update_fade_stg(StgRec *rec) {
 #include "fntwins.h"
 
 const Ps1FnTwin pc_fn_twins[] = {
-    PS1_FN_TWIN(func_8001DEDC, func_8001DEDC_stg),
-    PS1_FN_TWIN(func_8001DEDC, func_8001DEDC_s32),
+    PS1_FN_TWIN(Scene_idle_handler, Scene_idle_handler_stg),
+    PS1_FN_TWIN(Scene_idle_handler, Scene_idle_handler_s32),
     PS1_FN_TWIN(st11__func_80100578, func_80100578_stg),
     PS1_FN_TWIN(st09__Stg_actor_update_fade, st09_Stg_actor_update_fade_stg),
     PS1_FN_TWIN(st0e__Stg_actor_update_fade, st0e_Stg_actor_update_fade_stg),

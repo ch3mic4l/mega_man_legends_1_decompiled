@@ -929,7 +929,7 @@ set-up branch (it runs when the stage's sound bank changes):
 | segment (Redux cycles; `r-*i/redux.trace`) | Clozer area 5 | Apple Market | operations |
 |---|---|---|---|
 | `Stage_idx_hed_init`'s IDX x HED search (`H0` to `H1`) | 1,431,973 | 102,526 | 2,048 IDX records; 37,270 / 1,638 HED compares (not retained) |
-| `func_8003A538` lighting, `func_8003A918` per item (`H2` to `H4`) | 6,572,930 | 4,372,295 | 2,302 / 1,628 calls; 11,996 / 7,956 lit and 5,456 / 4,306 skipped primitives (the late `H3` records) |
+| `Light_stage_models` lighting, `func_8003A918` per item (`H2` to `H4`) | 6,572,930 | 4,372,295 | 2,302 / 1,628 calls; 11,996 / 7,956 lit and 5,456 / 4,306 skipped primitives (the late `H3` records) |
 | `func_80017944`'s mask loop and the pass's end (`H6` to the next `D a0=0`) | 187,922 | 219,422 | 4,026 / 2,440 zero and 4,166 / 5,752 nonzero halfwords (not retained) |
 The call and primitive counts are Redux's, summed from the `H3` records after frame 12000
 (`awk '$1=="H3"{split($2,n,"=");split($3,s,"=");split($4,f,"="); if(f[2]>12000){c++;N+=n[2];S+=s[2]}} END{print c,N-S,S}'`); the

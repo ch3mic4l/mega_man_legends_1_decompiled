@@ -1,5 +1,5 @@
-/* Equivalence test of `func_80044C94` (MATCHING since m7-swfix20; src/main/game_80043F34.c): sets up an effect record of 0x40 bytes (StgFx) from its kind byte
- * f3 and three data bytes. The expectation comes from the original asm, read instruction by instruction (func_80044C94.s of the matching build's split):
+/* Equivalence test of `StgFx_init_sprite` (MATCHING since m7-swfix20; src/main/game_80043F34.c): sets up an effect record of 0x40 bytes (StgFx) from its kind byte
+ * f3 and three data bytes. The expectation comes from the original asm, read instruction by instruction (StgFx_init_sprite.s of the matching build's split):
  *
  *   - word 0x18 = 0x2E404040, byte 0x22 = 0x20, word 0x14 = 0x3D48002E, byte 0x23 = 0, byte 6 |= 0x20, byte 0 |= 2 (lbu, ori, sb: the other bits keep);
  *   - the byte at 3 (lbu, compared as an int, so 0..255) picks: 1 -> halfword 0x24 = 0x20, byte 3 = 1, byte 0xB = D_80097DE8;
@@ -28,7 +28,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_80044C94(StgFx *rec);
+void StgFx_init_sprite(StgFx *rec);
 
 #define REC_OFF 0x000C0000u /* an arbitrary 0x40-byte record */
 #define SZ 0x40u
@@ -58,6 +58,7 @@ static void asm_model(u8 *img, u8 e4, u8 e8, u8 ec) {
     u8 *r = img + GUARD;
     u32 t;
     u32 v1 = 0;
+    /* PS1-layout: packed words at 0x14 and 0x18, texture origin at 0x22/23, flags at 0 and 6, variant at 3. */
     put32(r + 0x18, 0x2E404040u);
     r[0x22] = 0x20;
     put32(r + 0x14, 0x3D48002Eu);
@@ -66,28 +67,34 @@ static void asm_model(u8 *img, u8 e4, u8 e8, u8 ec) {
     r[0] |= 2;
     t = r[3];
     if (t == 1) {
+        /* PS1-layout: radius at 0x24, variant at 3 and countdown at 0xB. */
         put16(r + 0x24, 0x20);
         v1 = e8;
         r[3] = 1;
         r[0xB] = (u8)v1;
     } else if ((int)t < 2) {
+        /* PS1-layout: radius at 0x24, variant at 3 and countdown at 0xB. */
         put16(r + 0x24, 0xD);
         r[3] = 0;
         r[0xB] = e4;
     } else if (t == 2) {
+        /* PS1-layout: radius at 0x24, variant at 3 and countdown at 0xB. */
         put16(r + 0x24, 0x40);
         v1 = ec;
         r[3] = 2;
         r[0xB] = (u8)v1;
     } else if (t == 3) {
+        /* PS1-layout: radius at 0x24, variant at 3 and countdown at 0xB. */
         put16(r + 0x24, 0x80);
         r[3] = 0;
         r[0xB] = e4;
     } else {
+        /* PS1-layout: radius at 0x24, variant at 3 and countdown at 0xB. */
         put16(r + 0x24, 0xD);
         r[3] = 0;
         r[0xB] = e4;
     }
+    /* PS1-layout: animation step at 0xA and handler index at 8. */
     r[0xA] = 0;
     r[8] = (u8)(r[8] + 1);
 }
@@ -99,6 +106,7 @@ static void by_construction(u8 *img, u8 e4, u8 e8, u8 ec) {
         int src; /* 0 = E4, 1 = E8, 2 = EC */
     } row[] = {{0, 0xD, 0, 0}, {1, 0x20, 1, 1}, {2, 0x40, 2, 2}, {3, 0x80, 0, 0}};
     u8 *r = img + GUARD;
+    /* PS1-layout: the variant at byte 3. */
     u8 kind = r[3];
     u8 f24 = 0xD, f3 = 0;
     int src = 0, i;
@@ -110,6 +118,8 @@ static void by_construction(u8 *img, u8 e4, u8 e8, u8 ec) {
             src = row[i].src;
         }
     val = src == 1 ? e8 : src == 2 ? ec : e4;
+    /* PS1-layout: packed words at 0x14..0x1B, texture origin at 0x22/23, flags at 0 and 6,
+     * radius at 0x24/25, variant at 3, countdown at 0xB, animation step at 0xA and handler index at 8. */
     r[0x18] = 0x40;
     r[0x19] = 0x40;
     r[0x1A] = 0x40;
@@ -153,13 +163,13 @@ static void run_case(u8 kind, int fill) {
     ps1ram[DATA_E8] = e8;
     ps1ram[DATA_EC] = ec;
 
-    func_80044C94((StgFx *)(ps1ram + REC_OFF));
+    StgFx_init_sprite((StgFx *)(ps1ram + REC_OFF));
 
     ok = memcmp(a, model, sizeof(img)) == 0;
     if (!ok)
         for (k = 0; k < sizeof(img); k++)
             if (a[k] != model[k]) {
-                fprintf(stderr, "func_80044C94(kind %u, fill %d): the asm: byte %u of the image: got 0x%02X, want 0x%02X\n", kind, fill, k, a[k], model[k]);
+                fprintf(stderr, "StgFx_init_sprite(kind %u, fill %d): the asm: byte %u of the image: got 0x%02X, want 0x%02X\n", kind, fill, k, a[k], model[k]);
                 break;
             }
     FT_CHECK(ok);
@@ -167,7 +177,7 @@ static void run_case(u8 kind, int fill) {
     if (!ok)
         for (k = 0; k < sizeof(img); k++)
             if (a[k] != built[k]) {
-                fprintf(stderr, "func_80044C94(kind %u, fill %d): by construction: byte %u of the image: got 0x%02X, want 0x%02X\n", kind, fill, k, a[k], built[k]);
+                fprintf(stderr, "StgFx_init_sprite(kind %u, fill %d): by construction: byte %u of the image: got 0x%02X, want 0x%02X\n", kind, fill, k, a[k], built[k]);
                 break;
             }
     FT_CHECK(ok);
@@ -176,7 +186,7 @@ static void run_case(u8 kind, int fill) {
     FT_CHECK(memcmp(model, built, sizeof(img)) == 0);
 }
 
-void functest_func_80044C94(void) {
+void functest_StgFx_init_sprite(void) {
     unsigned kind, rep;
 
     memset(ps1ram + REC_OFF - GUARD, 0, GUARD + SZ + GUARD);

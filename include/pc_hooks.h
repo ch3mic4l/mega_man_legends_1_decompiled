@@ -19,7 +19,7 @@ void pc_hook_frame(void);
 /* The CPU-time model (`pc_game --cd-timing cpu`, pc_game's default since 2026-11-11, src/pc/runtime/cpu_time.h; while it is off all five do nothing): one byte of func_8001BB4C's
  * byte-copy loops (src/main/game_80017618.c, its three `*dst++ = *src++` loops), one whole sector its ring loop copies with func_800176DC, one
  * sector of a sound bank's body it sends to the SPU (m7-inphase4), one word of func_800177CC's clear (the same file), and the game
- * threads' base work of one pass, right after the frame loop's func_80012C80 (src/main/game.c). Each charges its measured cost to the virtual clock. */
+ * threads' base work of one pass, right after the frame loop's Thread_slots_run (src/main/game.c). Each charges its measured cost to the virtual clock. */
 void pc_hook_cpu_copy_byte(void);
 void pc_hook_cpu_sector_copy(void);
 void pc_hook_cpu_vab_body(void);
@@ -48,7 +48,7 @@ int pc_hook_support_frame(void);
  * halfwords); the result is the host pointer of the object (0 when the pool is full), which the caller stores with PS1_A. */
 void *pc_hook_marker_make(void *pos, unsigned a, unsigned b, int n, unsigned w);
 
-/* func_80101D94 of the stage-18 overlay, called from main's func_8006888C (src/main/game_envelope.c): the overlay is loaded whenever that record's state word is 0xA. The PC build reaches it by address (PS1_FN). */
+/* func_80101D94 of the stage-18 overlay, called from main's Scene_make_takeoff_pool_slot (src/main/game_envelope.c): the overlay is loaded whenever that record's state word is 0xA. The PC build reaches it by address (PS1_FN). */
 void pc_hook_st18_pool_slot_make(void);
 
 /* The collision test queue (func_80051B68, src/ovl/st03/text_80111524.c, func_80111F98): the original passes three of the function's four arguments, and the fourth, `val` (the hit

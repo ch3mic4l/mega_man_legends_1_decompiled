@@ -1,6 +1,6 @@
-/* Equivalence test of `func_8002D0D0` (MATCHING since m7-swfix25) (src/main/game_8002D004.c): adds an offset to the position words of two arrays of records, copying them from
+/* Equivalence test of `Actor_texture_apply_uv_offset` (MATCHING since m7-swfix25) (src/main/game_8002D004.c): adds an offset to the position words of two arrays of records, copying them from
  * the pristine copies stored behind each array. Title rung of `build/pc/fncov/default.json` (a leaf: no call).
- * The expectation comes from the original asm, read instruction by instruction (func_8002D0D0.s of the matching build's split):
+ * The expectation comes from the original asm, read instruction by instruction (Actor_texture_apply_uv_offset.s of the matching build's split):
  *
  *   - the block has three words: the header (low byte n1, the next byte n2, the upper 16 bits ignored), the address of array A, the address of array B.
  *     The header and A's address are loaded first; B's address is loaded again only AFTER the first loop;
@@ -18,7 +18,7 @@
  * Reading B's address late matters only when loop A overwrites the block's third word, which needs the block to lie inside array A. The C reads it after
  * loop A, as the asm does (fixed by task aliasorder; before, the C read it once, before loop A, and this case was a probe run only with
  * PC_FUNCTEST_PROBE_ALIAS=1, now removed): `alias_block()` runs in every default run. The only caller (a script over the asm tree: two jal, both in
- * func_8002D004) passes the two fixed blocks at 0x800F7820 / 0x800F7830. */
+ * Actor_texture_select_cells) passes the two fixed blocks at 0x800F7820 / 0x800F7830. */
 #include "functest.h"
 
 #include "common.h"
@@ -31,7 +31,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_8002D0D0(u8 *block, u32 offset);
+void Actor_texture_apply_uv_offset(u8 *block, u32 offset);
 
 #define PA 0x00100000u
 #define PB 0x00140000u
@@ -163,7 +163,7 @@ static void run_case(const Case *c, u32 tag, int by_construction) {
         memcpy(want + BLK, shadow + BLK, 0x10);
     }
 
-    func_8002D0D0(ps1ram + BLK, c->off);
+    Actor_texture_apply_uv_offset(ps1ram + BLK, c->off);
 
     if (memcmp(ps1ram + pa, want + pa, ext) != 0) {
         ok = 0;
@@ -172,7 +172,7 @@ static void run_case(const Case *c, u32 tag, int by_construction) {
                 bad = i;
                 break;
             }
-        fprintf(stderr, "func_8002D0D0: case %u: array A +0x%X: got 0x%02X want 0x%02X (hdr 0x%X off 0x%X)\n", tag, bad, ps1ram[pa + bad], want[pa + bad], c->hdr, c->off);
+        fprintf(stderr, "Actor_texture_apply_uv_offset: case %u: array A +0x%X: got 0x%02X want 0x%02X (hdr 0x%X off 0x%X)\n", tag, bad, ps1ram[pa + bad], want[pa + bad], c->hdr, c->off);
     } else if (memcmp(ps1ram + pb, want + pb, ext) != 0 && pb != pa) {
         ok = 0;
         for (i = 0; i < ext; i++)
@@ -180,10 +180,10 @@ static void run_case(const Case *c, u32 tag, int by_construction) {
                 bad = i;
                 break;
             }
-        fprintf(stderr, "func_8002D0D0: case %u: array B +0x%X: got 0x%02X want 0x%02X (hdr 0x%X off 0x%X)\n", tag, bad, ps1ram[pb + bad], want[pb + bad], c->hdr, c->off);
+        fprintf(stderr, "Actor_texture_apply_uv_offset: case %u: array B +0x%X: got 0x%02X want 0x%02X (hdr 0x%X off 0x%X)\n", tag, bad, ps1ram[pb + bad], want[pb + bad], c->hdr, c->off);
     } else if (memcmp(ps1ram + BLK, want + BLK, 0x10) != 0) {
         ok = 0;
-        fprintf(stderr, "func_8002D0D0: case %u: the block changed\n", tag);
+        fprintf(stderr, "Actor_texture_apply_uv_offset: case %u: the block changed\n", tag);
     }
     FT_CHECK(ok);
 }
@@ -212,7 +212,7 @@ static void alias_block(void) {
     asm_model(shadow, base + 4, off);
     /* by construction: loop A first (word 3 of record 0 becomes sa[3] + off, the block's third word), then B's array is the address now in that word */
     FT_CHECK(rd32(shadow, base + 12) == PS1_KSEG0_BASE + pb_new); /* the premise: loop A wrote B's address */
-    func_8002D0D0(img + base + 4, off);
+    Actor_texture_apply_uv_offset(img + base + 4, off);
     ok = memcmp(img + base, shadow + base, ext) == 0 && memcmp(img + pb_old, shadow + pb_old, ext) == 0 && memcmp(img + pb_new, shadow + pb_new, ext) == 0;
     if (!ok) {
         for (i = 0; i < ext; i++)
@@ -220,12 +220,12 @@ static void alias_block(void) {
                 bad = i;
                 break;
             }
-        fprintf(stderr, "func_8002D0D0: block inside array A: array B (the address loop A wrote) +0x%X: got 0x%02X want 0x%02X\n", bad, img[pb_new + bad], shadow[pb_new + bad]);
+        fprintf(stderr, "Actor_texture_apply_uv_offset: block inside array A: array B (the address loop A wrote) +0x%X: got 0x%02X want 0x%02X\n", bad, img[pb_new + bad], shadow[pb_new + bad]);
     }
     FT_CHECK(ok);
 }
 
-void functest_func_8002D0D0(void) {
+void functest_Actor_texture_apply_uv_offset(void) {
     static const u32 N[] = {0, 1, 2, 3, 5, 8, 16};
     static const u32 OFFS[] = {0u, 1u, 0xFFFFFFFFu, SIGN_BIT, 0x7FFFFFFFu, 0x3300u, 0x2Au, 0xFFFF0000u, 0x0000FFFFu};
     enum { NN = sizeof(N) / sizeof(N[0]), NO = sizeof(OFFS) / sizeof(OFFS[0]) };

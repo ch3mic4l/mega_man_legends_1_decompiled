@@ -29,7 +29,7 @@ void func_80102D90(void *, StgTabRec *, s32);
 void func_80103BC8(void *, StgTabRec *, s32);
 void func_80104404(void *, StgTabRec *, s32);
 
-s16 func_80109BB8(StgRec *, s32);
+s16 Stg_near_move_speed(StgRec *, s32);
 
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);

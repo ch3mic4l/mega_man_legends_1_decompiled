@@ -9,7 +9,7 @@
  * calls func_80019DE0 makes. Not included by game C: src/main/game_80017618.c declares SpuSetKeyOnWithAttr itself, with its own
  * record type (VoiceAttr), so widening this record changes no PS1 code. */
 
-/* The 0x40-byte voice attribute record as the game fills it (src/main/game_80017618.c, func_8001A744; psx-spx names no such
+/* The 0x40-byte voice attribute record as the game fills it (src/main/game_80017618.c, Sound_voice_start; psx-spx names no such
  * record): the voice bit mask, the mask of valid fields, and the fields the game writes. The gaps hold fields the game never sets
  * and the PC HLE never reads. The mask bit of each field: SPU_ATTR_* below. */
 typedef struct {
@@ -28,7 +28,7 @@ typedef struct {
 } SpuVoiceAttrRecord;
 PS1_LAYOUT(SpuVoiceAttrRecord, 0x40);
 
-/* [R] The game's one mask is 0x60093 (func_8001A744): six bits for its six fields. [A] Which bit names which field is read from
+/* [R] The game's one mask is 0x60093 (Sound_voice_start): six bits for its six fields. [A] Which bit names which field is read from
  * the field order (the bits ascend with the offsets: 0 and 1 the two volumes, 4 the pitch, 7 the address, 17 and 18 the two
  * ADSR words); a fixture that sets one bit alone (docs/sound-d9-plan.md, S2) settles it. */
 #define SPU_ATTR_VOL_L 0x00001u

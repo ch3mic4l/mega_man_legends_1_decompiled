@@ -4,7 +4,7 @@
 #include "ps1ptr.h"
 #include "r4.h"
 
-/* The typed twins of func_8001DEDC (src/pc/runtime/fntwins.c); pc_main installs them with pc_r4_install_twins. */
+/* The typed twins of Scene_idle_handler (src/pc/runtime/fntwins.c); pc_main installs them with pc_r4_install_twins. */
 
 /* the kind of a twin is its own type (PS1_FN_KIND_OF), so a twin of the wrong type cannot be registered for another kind; a type that has no
  * kind in PS1_FN_KIND_LIST (kind 0: PS1_FN would never select it) is a compile error, the negative array size. tools/tablecheck.py reads
