@@ -3913,14 +3913,12 @@ void func_80108D30(StgRec *rec) {
     tail[2] = 0;
 }
 
-/* When fD4 is 0: with f09 == 0, pos += (f44, f46, f48), f46 += f4E, f1C, f20 and f24 = pos.x, pos.y and pos.z << 0x10, and when pos.y reaches 0 it becomes -0x10 and f09 += 1;
- * then the halfwords at 0x90..0x94 = pos, the 8 bytes at 0xCC = the 8 bytes at 0x14 with the halfword at 0xCE -= 0x20, func_800341BC(rec + 0xCC, 0x20, 0, 0xA000, f01, rec + 0xD4, 0x04080000, 0, 0x80) and the word at 0xD4 = 0.
- * Otherwise: f0C 1, 2 or 3 calls func_8001DA8C(0x52F), (0x52E) or (0x530); state 0 takes the first of the flags 0x609, 0x60A, 0x60B that Sce_flag_test reports 0: func_8001DA8C(flag), the byte at 0xDC = 0xB, 0xC or 0xD, state = 1;
- * state 1 calls Moji_work_stop_all(), func_80053A08(4, the byte at 0xDC) and f08 += 1. */
-void func_80108E00(StgRec *rec) {
-    u8 *blk;
+/* Updates and draws the Cardon prompt until its interaction latch is set. The interaction sets
+ * the selector flag and starts the first unused Moji scene from 0xB–0xD. */
+void Stg_step_cardon_interaction_prompt(StgRec *rec) {
+    u8 *prompt_block;
 
-    blk = (u8 *)rec + 0xCC; /* PS1-layout: the block at 0xCC (position copy, then +8 and +0x10) */
+    prompt_block = (u8 *)rec + 0xCC; /* PS1-layout: the block at 0xCC (position copy, then +8 and +0x10) */
     if (rec->fD4 == 0) {
         if (rec->f09 == 0) {
             rec->pos.x = rec->pos.x + rec->f44; /* NEEDED: `rec->pos.x` is read again at each of its 3 uses, as the original does: a local for it changes 42 differing lines, size 568 -> 556 B */
@@ -3938,10 +3936,10 @@ void func_80108E00(StgRec *rec) {
         *(u16 *)((u8 *)rec + 0x90) = rec->pos.x; /* PS1-layout */
         *(u16 *)((u8 *)rec + 0x92) = rec->pos.y; /* PS1-layout */
         *(u16 *)((u8 *)rec + 0x94) = rec->pos.z; /* PS1-layout */
-        *(Bytes8 *)blk = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
-        *(u16 *)(blk + 2) = *(u16 *)(blk + 2) - 0x20; /* PS1-layout */
-        func_800341BC((u8 *)blk, 0x20, 0, 0xA000, rec->f01, blk + 8, 0x04080000, 0, 0x80); /* PS1-layout */
-        *(s32 *)(blk + 8) = 0; /* PS1-layout */
+        *(Bytes8 *)prompt_block = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
+        *(u16 *)(prompt_block + 2) = *(u16 *)(prompt_block + 2) - 0x20; /* PS1-layout */
+        func_800341BC((u8 *)prompt_block, 0x20, 0, 0xA000, rec->f01, prompt_block + 8, 0x04080000, 0, 0x80); /* PS1-layout */
+        *(s32 *)(prompt_block + 8) = 0; /* PS1-layout */
         return;
     }
     if (rec->f0C == 1) {
@@ -3955,21 +3953,21 @@ void func_80108E00(StgRec *rec) {
     case 0:
         if (Sce_flag_test(0x609) == 0) {
             func_8001DA8C(0x609);
-            blk[0x10] = 0xB; /* PS1-layout */
+            prompt_block[0x10] = 0xB; /* PS1-layout */
             rec->state = 1;
         } else if (Sce_flag_test(0x60A) == 0) {
             func_8001DA8C(0x60A);
-            blk[0x10] = 0xC; /* PS1-layout */
+            prompt_block[0x10] = 0xC; /* PS1-layout */
             rec->state = 1;
         } else if (Sce_flag_test(0x60B) == 0) {
             func_8001DA8C(0x60B);
-            blk[0x10] = 0xD; /* PS1-layout */
+            prompt_block[0x10] = 0xD; /* PS1-layout */
             rec->state = 1;
         }
         break;
     case 1:
         Moji_work_stop_all();
-        func_80053A08(4, blk[0x10]); /* PS1-layout */
+        func_80053A08(4, prompt_block[0x10]); /* PS1-layout */
         rec->f08 = rec->f08 + 1;
         break;
     }
