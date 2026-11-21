@@ -61,7 +61,7 @@ suppressions exist, so none was hit.
 ## Reports and stops
 
 - **R1: ASan stack-buffer-overflow, a WRITE of size 4 in `func_8002DC84` (`src/main/game_8002D004.c:459`).**
-  - Call path: ← st06 `func_8011ADD0` (`src/ovl/st06/text_80117290.c:1771`) ← `func_80017478` ← `func_80015DB4` ←
+  - Call path: ← st06 `func_8011ADD0` (`src/ovl/st06/text_80117290.c:1771`) ← `Actor_step_pool_C0` ← `func_80015DB4` ←
     `Game_play_state`.
   - First seen: stage 6 areas 0 and 2, between passes 5,000 and 5,250.
   - **Cause.** `func_8002DC84` builds a four-word descriptor (`Word4`) at its first argument. `func_8011ADD0` declared that buffer as

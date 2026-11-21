@@ -381,7 +381,7 @@ void Game_play_state(GameRec *rec) {
 
 void func_800175D8(void);
 void Game_format_play_time(void);
-void func_80017478(void);
+void Actor_step_pool_C0(void);
 void Player_step_input(void);
 void func_8003606C(void);
 void func_8005C2B8(void);
@@ -389,11 +389,11 @@ void func_80017094(void);
 void func_80016FD4(void);
 void func_80017210(void);
 void func_800172F4(void);
-void func_80017528(void);
+void Actor_step_pool_E0(void);
 void func_80051BE4(void);
 void Player_records_update(void);
-void func_80017154(void);
-void func_800173B4(void);
+void Actor_step_pool_10(void);
+void Effect_step_main_pool(void);
 void func_80038894(void);
 void func_8003450C(void);
 void func_80037F60(void);
@@ -415,7 +415,7 @@ void Game_step_frame(void) {
 
     func_800175D8();
     Game_format_play_time();
-    func_80017478();
+    Actor_step_pool_C0();
     Player_step_input();
     func_8003606C();
     func_8005C2B8();
@@ -423,11 +423,11 @@ void Game_step_frame(void) {
     func_80016FD4();
     func_80017210();
     func_800172F4();
-    func_80017528();
+    Actor_step_pool_E0();
     func_80051BE4();
     Player_records_update();
-    func_80017154();
-    func_800173B4();
+    Actor_step_pool_10();
+    Effect_step_main_pool();
     func_80038894();
     func_8003450C();
     func_80037F60();
@@ -1100,15 +1100,16 @@ void func_80017094(void) {
     }
 }
 
-/* Walks the 16 slots (0x10C bytes each) of D_800BFB20 with the cursor D_800988F8; for a slot where
- * mask 0x01 is set in both its flag and mask bytes, calls D_80089820[kind] with the slot. */
-void func_80017154(void) {
+/* Walks the 16 slots of the 0x10 actor pool (0x10C bytes per slot).
+ * Updates slots with bit 0 in both flags and mask. D_80089820 selects
+ * the handler by kind. */
+void Actor_step_pool_10(void) {
     /* PS1-layout: D_800BFB20 is 16 slots of 0x10C bytes, an ObjHdr at +0; the cursor D_800988F8 holds a slot's address */
     for (D_800988F8 = PS1_A(D_800BFB20); D_800988F8 < PS1_A(D_800BFB20) + 0x10C0; D_800988F8 += 0x10C) {
-        ObjHdr *r = PS1_P(ObjHdr, D_800988F8);
+        ObjHdr *slot = PS1_P(ObjHdr, D_800988F8);
 
-        if (r->flag & r->mask & 1) {
-            PS1_FN(ObjCall, D_80089820[r->kind])(r);
+        if (slot->flag & slot->mask & 1) {
+            PS1_FN(ObjCall, D_80089820[slot->kind])(slot);
         }
     }
 }
@@ -1155,46 +1156,46 @@ void func_800172F4(void) {
     }
 }
 
-/* Walks the 64 slots (0x48 bytes each) of D_800A3B40 with the cursor D_800988E4; for a slot where
- * mask 0x01 is set in both its flag and mask bytes and kind is 0x80 or more, calls D_80089858[kind]
- * with the slot. */
-void func_800173B4(void) {
+/* Walks the 64 effect slots of 0x48 bytes and updates main kinds
+ * (0x80 and up) with bit 0 in both flags and mask. The kind indexes
+ * D_80089858, which contains the radial and timed-row effect dispatchers. */
+void Effect_step_main_pool(void) {
     /* PS1-layout: D_800A3B40 is 64 slots of 0x48 bytes, an ObjHdr at +0; the cursor D_800988E4 holds a slot's address */
     for (D_800988E4 = PS1_A(D_800A3B40); D_800988E4 < PS1_A(D_800A3B40) + 0x1200; D_800988E4 += 0x48) {
-        ObjHdr *r = PS1_P(ObjHdr, D_800988E4);
+        ObjHdr *slot = PS1_P(ObjHdr, D_800988E4);
 
-        if (r->flag & r->mask & 1) {
-            if (r->kind >= 0x80) {
-                PS1_FN(ObjCall, D_80089858[r->kind])(r);
+        if (slot->flag & slot->mask & 1) {
+            if (slot->kind >= 0x80) {
+                PS1_FN(ObjCall, D_80089858[slot->kind])(slot);
             }
         }
     }
 }
 
-/* Walks the 16 slots (0x24 bytes each) of D_800A2D08 with the cursor D_800988F0; for a slot where
- * mask 0x01 is set in both its flag and mask bytes, calls entry [kind] of the table whose address is
- * the scratchpad word at +0x68, with the slot. */
-void func_80017478(void) {
+/* Walks the 16 slots of the 0xC0 actor pool (0x24 bytes per slot).
+ * Updates slots with bit 0 in both flags and mask. The stage table at
+ * scratchpad +0x68 selects the handler by kind. */
+void Actor_step_pool_C0(void) {
     /* PS1-layout: D_800A2D08 is 16 slots of 0x24 bytes, an ObjHdr at +0; the cursor D_800988F0 holds a slot's address */
     for (D_800988F0 = PS1_A(D_800A2D08); D_800988F0 < PS1_A(D_800A2D08) + 0x240; D_800988F0 += 0x24) {
-        ObjHdr *r = PS1_P(ObjHdr, D_800988F0);
+        ObjHdr *slot = PS1_P(ObjHdr, D_800988F0);
 
-        if (r->flag & r->mask & 1) {
-            PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)))[r->kind])(r);
+        if (slot->flag & slot->mask & 1) {
+            PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)))[slot->kind])(slot);
         }
     }
 }
 
-/* Walks the 32 slots (0x50 bytes each) of D_800BF118 with the cursor D_80098924; for a slot where
- * mask 0x01 is set in both its flag and mask bytes, calls entry [kind] of the table whose address is
- * the scratchpad word at +0x6C, with the slot. */
-void func_80017528(void) {
+/* Walks the 32 slots of the 0xE0 actor pool (0x50 bytes per slot).
+ * Updates slots with bit 0 in both flags and mask. The stage table at
+ * scratchpad +0x6C selects the handler by kind. */
+void Actor_step_pool_E0(void) {
     /* PS1-layout: D_800BF118 is 32 slots of 0x50 bytes, an ObjHdr at +0; the cursor D_80098924 holds a slot's address */
     for (D_80098924 = PS1_A(D_800BF118); D_80098924 < PS1_A(D_800BF118) + 0xA00; D_80098924 += 0x50) {
-        ObjHdr *r = PS1_P(ObjHdr, D_80098924);
+        ObjHdr *slot = PS1_P(ObjHdr, D_80098924);
 
-        if (r->flag & r->mask & 1) {
-            PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)))[r->kind])(r);
+        if (slot->flag & slot->mask & 1) {
+            PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)))[slot->kind])(slot);
         }
     }
 }

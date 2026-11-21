@@ -389,7 +389,7 @@ for the current release criteria.
    `make redux` in each lane worktree, or one shared binary.
 7. **P7, fixed by m7-pcplay3: area 4 of the first ruin aborted on a KUSEG address (crash).** `pc_game: ps1: ps1_to_host: address
    0x00195560 is not in PS1 RAM` (SIGABRT, pass 15061, the load of area 4 after the boss). Backtrace: st00 `func_80118FF4` <-
-   `func_80017478` <- `func_80015DB4`. The image-set addresses it follows (and their sub-records' data words) are masked to 24 bits
+   `Actor_step_pool_C0` <- `func_80015DB4`. The image-set addresses it follows (and their sub-records' data words) are masked to 24 bits
    (`PSX_TAG_ADDR_MASK`, KUSEG on the PS1) and were read with `PS1_P`, which aborts on KUSEG on the PC; they now go through
    `PS1_KUSEG_P` (also in `func_8011917C`). Same PS1 code (`make check` green).
 8. **P8, fixed by m7-pcplay3: the flight scene (stage 2) crashed in `RotMatrixYXZ` (SIGSEGV, pass ~17900).** The pose call

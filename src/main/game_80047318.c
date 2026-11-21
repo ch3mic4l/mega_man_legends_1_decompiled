@@ -12,7 +12,7 @@ void func_8001A008(u16 id, s32 word_a, s32 word_b);
 extern u32 D_8008A708[]; /* per record byte, PS1 code address of its handler */
 
 /* Dispatches effect kind 0x88 by the phase byte at +8.
- * func_800173B4 selects this entry in D_80089858. D_8008A708 leads to
+ * Effect_step_main_pool selects this entry in D_80089858. D_8008A708 leads to
  * the scale-effect setup, timed update, draw and release handlers. */
 void Effect_88_dispatch(u8 *effect) {
     PS1_FN(ObjFn, D_8008A708[effect[8]])(effect); /* PS1-layout: the byte 8 of the record */
@@ -543,7 +543,7 @@ zero:
 extern u32 D_8008A76C[]; /* per record byte, PS1 code address of its handler */
 
 /* Runs the current phase of effect kind 0x8A.
- * func_800173B4 selects this dispatcher from D_80089858 by kind.
+ * Effect_step_main_pool selects this dispatcher from D_80089858 by kind.
  * Byte 8 then selects initialization, row timing or release. */
 void Effect_8A_dispatch(u8 *effect) {
     PS1_FN(ObjFn, D_8008A76C[effect[8]])(effect); /* PS1-layout: the byte 8 of the record */

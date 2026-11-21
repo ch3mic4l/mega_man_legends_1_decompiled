@@ -592,6 +592,10 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x80017528` | `Actor_step_pool_E0` (was `func_80017528`) | func | Game_step_frame calls this update directly. Actor-pool initialization in game_8002D004.c assigns D_800BF118 the 0xE0 slot identifiers. Dispatches by kind through the stage table at scratchpad +0x6C. |
+| `0x80017478` | `Actor_step_pool_C0` (was `func_80017478`) | func | Game_step_frame calls this update directly. Actor-pool initialization in game_8002D004.c assigns D_800A2D08 the 0xC0 slot identifiers. Dispatches by kind through the stage table at scratchpad +0x68. |
+| `0x800173B4` | `Effect_step_main_pool` (was `func_800173B4`) | func | Game_step_frame calls this update directly. Actor-pool initialization in game_8002D004.c assigns D_800A3B40 the 0x80 slot identifiers. The kind filter selects main effects, with D_80089858[0x88..0x8A] reaching the effect dispatchers in game_80047318.c. |
+| `0x80017154` | `Actor_step_pool_10` (was `func_80017154`) | func | Game_step_frame calls this update directly. Actor-pool initialization in game_8002D004.c assigns D_800BFB20 the 0x10 slot identifiers. Dispatches by kind through D_80089820. |
 | `0x8001CF98` | `Cd_ring_read_start` (was `func_8001CF98`) | func | CD ring reader func_8001BB4C calls it in state 2. Sets the file LBA/size and empty-ring state, installs Cd_ready_cb_ring and issues ReadN with the position parameter. |
 | `0x80029A38` | `Actor_draw_pools_10C` (was `func_80029A38`) | func | The frame renderer func_80027678 calls it for the two 0x10C-byte actor pools. Dispatches visible slots through D_800898D0, whose targets draw their primitives from the supplied position. |
 | `0x80029B10` | `Actor_draw_pool_48` (was `func_80029B10`) | func | The next pass of func_80027678, using the same renderer table for the 64 0x48-byte slots at D_800A3B40. |
