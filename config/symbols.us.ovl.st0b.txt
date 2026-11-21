@@ -106,3 +106,4 @@ Stg_homing_shot_init = 0x8010E8DC; // type:func
 Stg_homing_shot_step = 0x8010EC84; // type:func
 Stg_sprite_drop_init = 0x8010F534; // type:func
 Stg_sprite_drop_step = 0x8010F6F8; // type:func
+Stg_sprite_drop_end = 0x8010F960; // type:func

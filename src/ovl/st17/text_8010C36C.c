@@ -2547,8 +2547,9 @@ void func_80110C4C(StgRec *arg0, StgFx *arg1);
 
 /* Allocates a record with func_80031618; when it is non-NULL calls func_80110C0C(rec, fx) if the
  * mask 0x01 of f0F is set, else func_80110C4C(rec, fx). Sets f00 = 0 in every case, then calls
- * func_800318D8 on the record. */
-void func_80110BA0(StgRec *obj) {
+ * func_800318D8 on the record.
+ * Slot 2 of the sprite drop's state table (by f08) D_8011C104. */
+void Stg_sprite_drop_end(StgRec *obj) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();

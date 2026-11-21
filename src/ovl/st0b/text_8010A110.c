@@ -3047,8 +3047,9 @@ void Stg_sprite_drop_step(StgRec *rec) {
 void func_8010F9CC(StgRec *arg0, StgFx *arg1);
 void func_8010FA0C(StgRec *arg0, StgFx *arg1);
 /* fx = func_80031618(). When non-NULL: func_8010F9CC(rec, fx) if f0F mask 0x01 is set, else
- * func_8010FA0C(rec, fx). f00 = 0 in every case, then func_800318D8(rec). */
-void func_8010F960(StgRec *rec) {
+ * func_8010FA0C(rec, fx). f00 = 0 in every case, then func_800318D8(rec).
+ * Slot 2 of the sprite drop's state table (by f08) D_8011B634. */
+void Stg_sprite_drop_end(StgRec *rec) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();

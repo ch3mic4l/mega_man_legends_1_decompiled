@@ -1633,8 +1633,9 @@ void Stg_sprite_drop_step(StgRec *record) {
 
 /* Allocates a func_80031618 effect. When non-NULL, fills it with func_8011FA10(rec, fx) if mask
  * 0x01 of f0F is set, else func_8011FA50(rec, fx). In every case it then clears f00 and calls
- * func_800318D8(rec). */
-void func_8011F9A4(StgRec *record) {
+ * func_800318D8(rec).
+ * Slot 2 of the sprite drop's state table (by f08) D_80133078. */
+void Stg_sprite_drop_end(StgRec *record) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();

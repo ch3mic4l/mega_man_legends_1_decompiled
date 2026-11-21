@@ -1288,8 +1288,9 @@ void func_8010A04C(StgRec *arg0, StgFx *arg1);
 void func_8010A08C(StgRec *arg0, StgFx *arg1);
 /* Takes a record from func_80031618. When one comes back, calls func_8010A04C if f0F has mask 1
  * and func_8010A08C otherwise, and clears f00 either way. When none comes back only f00 is
- * cleared. Ends with func_800318D8 on this record in every case. */
-void func_80109FE0(StgRec *r) {
+ * cleared. Ends with func_800318D8 on this record in every case.
+ * Slot 2 of the sprite drop's state table (by f08) D_80118070. */
+void Stg_sprite_drop_end(StgRec *r) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();

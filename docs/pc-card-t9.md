@@ -1159,7 +1159,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed
 | `st05:func_8011C9B0` | `main:func_80030EE8` (484 B, `game_8002D004.c`; neither `decomp` nor `swfix` had a commit on the file except the `func_80030628` prototype line, which is not touched) | 11,890 |
 | `main:func_80030EE8` | `st05:Stg_sprite_drop_init` (452 B, state 0 of the effect table `D_80131CDC`, via the object loop `func_80017210`) | 11,895 |
 | `st05:Stg_sprite_drop_init` | `main:func_80037738` (68 B, `game_80037534.c`; no commit by either lane on the file) | 11,900 |
-| `main:func_80037738` | `st05:func_8012098C` (108 B) | 12,010 |
+| `main:func_80037738` | `st05:Stg_sprite_drop_end` (108 B) | 12,010 |
 
 | # | Function | Size | Tier | Test | Table / type | Name |
 |---|---|---|---|---|---|---|
@@ -1174,9 +1174,9 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed
 
 **Plumbing.** `func_8011D6F8` is wrapped in the functest build (`FTG_ST05_D6F8` in `wraps.h` / `wraps.c`, the name added to the st05 list of `FUNCTEST_OVL_DOUBLES` in `tools/pc/configure_pc.py`: one line of `tools/pc/`, the only one). `func_8011D1E0` is declared in `include/ovl/st05obj.h` (the local declaration in `text_8011A194.c` removed); `func_80030934` and the new `func_80030EE8`/`func_8011D044` declarations moved above their first use in that file.
 
-**Next stop.** `st05:func_8012098C` (108 B), then whatever follows on the poke pair's chain through the object loop `func_80017210`.
+**Next stop.** `st05:Stg_sprite_drop_end` (108 B), then whatever follows on the poke pair's chain through the object loop `func_80017210`.
 
-### T9zq: the object loop's last stops on the T9zk poke pair (m7-card-t9zq: `st05:func_8012098C`, `main:Stage_idx_damage`; two of the six allowed, plus the T9zp review fix)
+### T9zq: the object loop's last stops on the T9zk poke pair (m7-card-t9zq: `st05:Stg_sprite_drop_end`, `main:Stage_idx_damage`; two of the six allowed, plus the T9zp review fix)
 
 Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed): `run.sh NAME build/t9zo/cnt4.gdb [FRAMES]`, the T9zo recipe unchanged (runs p12 to p14 here).
 
@@ -1186,13 +1186,13 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed
 
 | After converting | Stop | ca10 |
 |---|---|---|
-| `main:func_80037738` (T9zp) | `st05:func_8012098C` (108 B, the end of a stage object, reached through the object loop `func_80017210`) | 12,010 |
-| `st05:func_8012098C` | `main:Stage_idx_damage` (156 B, `game_80037534.c`, the damage to an IDX record, called by `func_80037738`'s step; neither `decomp` nor `swfix` had a commit on the file) | 14,390 |
+| `main:func_80037738` (T9zp) | `st05:Stg_sprite_drop_end` (108 B, the end of a stage object, reached through the object loop `func_80017210`) | 12,010 |
+| `st05:Stg_sprite_drop_end` | `main:Stage_idx_damage` (156 B, `game_80037534.c`, the damage to an IDX record, called by `func_80037738`'s step; neither `decomp` nor `swfix` had a commit on the file) | 14,390 |
 | `main:Stage_idx_damage` | **none**: p13 (60,000 frames) and p14 (200,000 frames) ran to the end with no `pc_missing_func`; all counters as in T9zp (fbf4 1, b0b4 3,984, a70 1, e92c 3,605, cf8c 61, ec1c 1,988, 0850 1,548) and ca10 14,405 in both runs, so the effect-record loop stops growing after the first 60,000 frames | 14,405 |
 
 | # | Function | Size | Tier | Test | Table / type | Name |
 |---|---|---|---|---|---|---|
-| 1 | `st05:func_8012098C` | 108 B | MATCHING (first try) | none | `void (StgRec *)`; takes an effect record from `func_80031618`'s pool, fills it with `func_801209F8` (bit 0 of `f0F` set) or `func_80120A38`, clears `f00` and frees the object with `func_800318D8` | kept |
+| 1 | `st05:Stg_sprite_drop_end` | 108 B | MATCHING (first try) | none | `void (StgRec *)`; takes an effect record from `func_80031618`'s pool, fills it with `func_801209F8` (bit 0 of `f0F` set) or `func_80120A38`, clears `f00` and frees the object with `func_800318D8` | kept |
 | 2 | `main:Stage_idx_damage` | 156 B | FUNCTIONAL (`--nonmatching` 1 differing line, score 10: the operand order of the `addu at,a3,at` that forms the address of the node word; the permuter, 15 min / 100,874 iterations, found nothing under 10; `docs/hard.md`) | `src/pc/functest/Stage_idx_damage.c`: 14,546 checks, 14 flawed models rejected, 9 of 9 hand mutations of the production C rejected | `(u16 rec_no, s32 damage)` over the IDX record's halfword at +6 (the low 12 bits a count, the top 4 a shift for the damage) and its node word at +8; the two asm callees `func_80037818` and `func_80037C50` are recording doubles | kept |
 
 **The second-door route [M].** At the final tip coder2's route (`door2c.sh`, the adapted copy against the lane3 `pc_game`: the same presses, the teleport to (-256, -1, 6560) at call 6,000 of `Game_play_state`, god mode) ran the full 20,000 frames: `pc_game: frames 20000 reached`, all 9 presses went down, no `pc_missing` line in `build/pc/pc_game.log`. The player's x and z stay at (-256, 6560) and its heading at 2048, but its y (the halfword at +0x16) does not stay at -1 as the T9zo text said: it is -1 at the teleport and then moves, 3,527 at call 6,050, 6,016 at 7,300, -18,491 at 8,550, ... 30,109 at 18,550 (a fall that wraps in 16 bits; nothing holds the player on the ground at that spot). The same series (identical numbers) comes out at the tip before T9zp (`df556794~1`) and at the T9zp tip (`37808cdf`), so it is not from these two ranges.
