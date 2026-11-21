@@ -47,7 +47,7 @@ s32 func_80037604(u8 *arg0, s32 arg1);
 static inline s32 Player_row_offset(s8 slot) {
     return slot * 8;
 }
-/* The slot arg1 of the record's table halfword by the byte +0x4F4 (Projectile_queue_homing_contact ORs it with 0x08000000): an int return for the same reason. */
+/* The slot arg1 of the record's table halfword by the byte +0x4F4 (func_80043E78 ORs it with 0x08000000): an int return for the same reason. */
 s32 func_800375D4(u8 *arg0, s32 arg1);
 /* The actor record handlers of src/main/game_8003BE40.c and game_800426F8.c that call each other and the functests: the record is a byte pointer.
  * Actor_move_local moves the record by the three turn halfwords, func_800423DC gives the animation byte +0x104, func_80040764 and Weapon_dispatch_normal are record handlers
