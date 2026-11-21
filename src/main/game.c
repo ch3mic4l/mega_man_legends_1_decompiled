@@ -92,7 +92,7 @@ extern GameDB D_800C0C48[]; /* the two display buffers */
  * reached absolutely through game.c absolute_externs. */
 extern u32 D_80098934; /* the address of the buffer being filled */
 extern u8 D_80098A8C;
-extern u32 D_80098158; /* a code address (the callback func_80012C80 runs); PS1-layout, stored with PS1_FN_ADDR */
+extern u32 D_80098158; /* a code address (the callback Thread_slots_run runs); PS1-layout, stored with PS1_FN_ADDR */
 /* vsyncs since the last frame ended: the VSync callback Frame_vsync_cb adds 1, the frame loop waits on it and clears it. volatile because an
  * interrupt writes it; reached by lui/%lo: `absolute_externs` in config/compilers.yaml (D1 amendment, user 2026-11-11 small Q1). */
 extern volatile s32 Frame_vsync_count;
@@ -106,10 +106,10 @@ extern s32 D_80098864[];                 /* the scene number */
 extern u32 D_800806EC[];                 /* per-scene word table, rows of 8 bytes, two words each */
 extern u32 D_800A4D40[], D_8009BF88[], D_8009AE48[]; /* ordering tables, ClearOTagR'd (two buffers each) */
 void __main(void);
-void func_80012938(void);
+void Debug_install_crash_handler(void);
 void func_80012E10(s32 idx, void (*fn)(void));
-void func_800131FC(void);
-void func_80012C80(void);
+void Boot_run_task(void);
+void Thread_slots_run(void);
 void func_80017734(void);
 void func_8001A110(void);
 void Cd_supervise(void);
@@ -121,6 +121,9 @@ void func_800178FC(void);
 void Game_system_init(void);
 void Pads_update(void);
 
+/* Starts the boot thread, then runs one frame per configured VSync interval.
+ * Submits the previous ordering table, samples the pads, clears the next buffer
+ * and runs the thread scheduler and per-frame draw and update callbacks. */
 /* FAKEMATCH(volatile): D_80098A90 is declared volatile only to order its DrawSync(1) store after the move of a0 (it is written only here and never read; refused 2026-11-11 11:25 Q-F3) */
 void func_80011C90(void) {
     GameDB *db;
@@ -132,10 +135,10 @@ void func_80011C90(void) {
 
     __main();
     if (D_80097864 == 0) {
-        func_80012938();
+        Debug_install_crash_handler();
     }
     Game_system_init();
-    func_80012E10(0, func_800131FC);
+    func_80012E10(0, Boot_run_task);
     vsync_lim = (u8 *)MEMMAP_PTR(SCRATCHPAD(1));
     cur_buf = (u8 *)MEMMAP_PTR(SCRATCHPAD(0));
     for (;;) {
@@ -171,7 +174,7 @@ void func_80011C90(void) {
         ClearOTagR(D_8009AE48 + (*cur_buf << 9), 0x200);
         row = D_800806EC + D_80098864[0] * 2;
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = row[*cur_buf];
-        func_80012C80();
+        Thread_slots_run();
         PC_HOOK(cpu_threads);
         func_8001A110();
         Cd_supervise();
@@ -356,8 +359,8 @@ typedef struct {
 } CrashRow;
 PS1_LAYOUT(CrashRow, 8);
 extern CrashRow D_80080730[]; /* the 37 fixed labels of the register page */
-extern CrashRow D_80080858[]; /* the title row, then the two break-code messages (0x1C00, 0x1800) */
-extern u8 D_800979A4[];       /* "%08x" */
+extern CrashRow Debug_crash_header_rows[]; /* the title row, then the two break-code messages (0x1C00, 0x1800) */
+extern u8 Debug_crash_hex_format[]; /* "%08x" */
 extern u16 D_800C0D92[];      /* pad bits of the second PadState record (D_800C0D68 + 0x2A): bit 0 pages, bit 0x1000 toggles */
 extern s8 D_800987D4[];
 extern u32 D_80010000[];      /* 16 PS1 addresses of the exception-code names */
@@ -376,9 +379,9 @@ s32 func_8001246C(void) {
     u32 cursors[2];
     u32 regs[48];
     u32 *tcb;
-    u32 cause, epc, code, toggle, page, buf, pad, hi, col;
+    u32 cause, epc, code, memory_region, page, buf, pad, break_code, column;
     s32 i;
-    CrashRow *t;
+    CrashRow *header_rows;
     u8 *cur_buf;
 
     for (i = 0; i < 16; i++) {
@@ -391,7 +394,7 @@ s32 func_8001246C(void) {
     cause = tcb[0x98 / 4];
     epc = tcb[0x88 / 4];
     ExitCriticalSection();
-    toggle = 0;
+    memory_region = 0;
     cursors[0] = PS1_KSEG0_BASE;
     cursors[1] = PS1_SCRATCH_BASE;
     D_800C0C48[0].draw.ofs[1] = 0;
@@ -409,7 +412,7 @@ s32 func_8001246C(void) {
     D_80098824[0] = 0;
     func_80020A40();
     page = 0;
-    t = D_80080858;
+    header_rows = Debug_crash_header_rows;
     code = (cause >> 2) & 0xF;
     cur_buf = (u8 *)MEMMAP_PTR(SCRATCHPAD(0));
     for (;;) {
@@ -428,42 +431,42 @@ s32 func_8001246C(void) {
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = CRASH_PRIM_BUF + ((u32)*cur_buf << 17);
         Debug_draw_text();
         D_800987D4[0] = 0;
-        func_8001FE38(CRASH_POS(t[0]), PS1_P(u8, t[0].str), (s32)names[code]);
+        func_8001FE38(CRASH_POS(header_rows[0]), PS1_P(u8, header_rows[0].str), (s32)names[code]);
         pad = D_800C0D92[0];
         if (pad & 1) {
             page = (page + 1) & 3;
         }
         if (pad & 0x1000) {
-            toggle ^= 1;
+            memory_region ^= 1;
         }
         if (page != 0) {
-            func_80012988(&cursors[toggle]);
-            Debug_mem_view_draw(cursors[toggle], page - 1);
+            func_80012988(&cursors[memory_region]);
+            Debug_mem_view_draw(cursors[memory_region], page - 1);
             continue;
         }
         if (code == 9) { /* break: the code field of the instruction at epc */
-            hi = *PS1_P(u32, epc) >> 6;
-            if (hi == 0x1800) {
-                func_8001FE38(CRASH_POS(t[2]), PS1_P(u8, t[2].str));
-            } else if (hi == 0x1C00) {
-                func_8001FE38(CRASH_POS(t[1]), PS1_P(u8, t[1].str));
+            break_code = *PS1_P(u32, epc) >> 6;
+            if (break_code == 0x1800) {
+                func_8001FE38(CRASH_POS(header_rows[2]), PS1_P(u8, header_rows[2].str));
+            } else if (break_code == 0x1C00) {
+                func_8001FE38(CRASH_POS(header_rows[1]), PS1_P(u8, header_rows[1].str));
             } else {
-                func_8001FE38(0x3010, D_800979A4, (s32)hi);
+                func_8001FE38(0x3010, Debug_crash_hex_format, (s32)break_code);
             }
         }
-        func_8001FE38(0x20B0, D_800979A4, (s32)epc);
+        func_8001FE38(0x20B0, Debug_crash_hex_format, (s32)epc);
         for (i = 0; i < 37; i++) {
             func_8001FE38(CRASH_POS(D_80080730[i]), PS1_P(u8, D_80080730[i].str));
         }
-        col = 0;
+        column = 0;
         for (i = 0; i < 32; i++) { /* r0..r31: 20 rows in the first column, the rest in the second */
             if (i >= 20) {
-                col = 1;
+                column = 1;
             }
-            func_8001FE38(((col * 20 + 7) << 3) | ((i - col * 20 + 4) << 12), D_800979A4, (s32)regs[2 + i]);
+            func_8001FE38(((column * 20 + 7) << 3) | ((i - column * 20 + 4) << 12), Debug_crash_hex_format, (s32)regs[2 + i]);
         }
         for (i = 0; i < 5; i++) { /* epc, hi, lo, sr, cause */
-            func_8001FE38(0x100D8 + i * 0x1000, D_800979A4, (s32)regs[0x22 + i]);
+            func_8001FE38(0x100D8 + i * 0x1000, Debug_crash_hex_format, (s32)regs[0x22 + i]);
         }
     }
 }
@@ -476,7 +479,7 @@ s32 func_8001246C(void);
 
 /* Installs the crash report handler when the main frame entry sees a zero debug flag.
  * Registers and enables event 0xF0000010 in a critical section, saving the handle in Debug_exception_event_handle. */
-void func_80012938(void) {
+void Debug_install_crash_handler(void) {
     EnterCriticalSection();
     Debug_exception_event_handle = OpenEvent(0xF0000010, 0x1000, 0x1000, func_8001246C);
     EnableEvent(Debug_exception_event_handle);
@@ -586,9 +589,8 @@ typedef void ThreadFn(void);
 /* One pass over the four thread slots: run each one that is ready (state 2, 4 or 0x7F) or whose wait is over
  * (state 1 counts val down). After a slot ran, a pending restore re-installs the VSync callback, and a pending
  * reopen request (Thread_reopen_pending, from func_80012F78) closes the slot's thread and opens it again on D_80098158.
- * The running-slot word is reached through its address (CURRENT_SLOT_WORD) at every use but the first two (other forms: 28 differing lines).
- * Proposed name: Thread_slots_run. */
-void func_80012C80(void) {
+ * The running-slot word is reached through its address (CURRENT_SLOT_WORD) at every use but the first two (other forms: 28 differing lines). */
+void Thread_slots_run(void) {
     D_801F8300[0] = THREAD_SLOTS;
     do {
         {
@@ -679,7 +681,7 @@ void Thread_close_slot(s32 slot_index) {
     ExitCriticalSection();
 }
 
-/* Asks the thread scheduler to reopen the running thread on `fn` (D_80098158 = fn, reopen request Thread_reopen_pending = 1; func_80012C80 acts on it) and switches to the main thread. */
+/* Asks the thread scheduler to reopen the running thread on `fn` (D_80098158 = fn, reopen request Thread_reopen_pending = 1; Thread_slots_run acts on it) and switches to the main thread. */
 void func_80012F78(void (*fn)(void)) {
     D_80098158 = PS1_FN_ADDR(fn); /* a code address: the R4 table's PS1 address of the native function (PS1: the address itself) */
     Thread_reopen_pending = 1;
@@ -687,7 +689,7 @@ void func_80012F78(void (*fn)(void)) {
 }
 
 /* Sets mask 0x40 on the selected slot's state via thread routine 5.
- * States 1, 2 and 4 then fall through to the skip path in func_80012C80. */
+ * States 1, 2 and 4 then fall through to the skip path in Thread_slots_run. */
 void Thread_set_slot_flag_40(s32 slot_index) {
     ((ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS))[slot_index].state |= 0x40;
 }
@@ -777,7 +779,7 @@ typedef void TaskStateFn(TaskStateRec *rec);
 extern TaskStateRec D_80098B1C[1]; /* addressed by lui/%lo, not $gp: `absolute_externs` in config/compilers.yaml (D1) */
 extern u32 Boot_task_handlers[]; /* per state: PS1 code address of its handler */
 
-void func_800131FC(void) {
+void Boot_run_task(void) {
     D_80098B1C[0].state = 0;
     D_80098B1C[0].sub = 0;
     for (;;) {
@@ -880,7 +882,7 @@ void func_80031AA4(void);
 
 typedef void TaskFn(u8 *r);
 
-/* The title screen's task (func_800133D8, state 1 of func_800131FC's table, installs it; the exits of several screens in main, st01, st07
+/* The title screen's task (func_800133D8, state 1 of Boot_run_task's table, installs it; the exits of several screens in main, st01, st07
  * and st15 start it again through func_80012F78): sets the scratchpad byte 1 to 2, clears D_80098AB4 and three Game_work bytes, queues CD request 0x14 and runs the screen's set-up
  * calls, then each frame runs the handler of the title object's kind (task->b.state, table Title_state_handlers: kind 4 is Title_menu_step) and
  * yields. In kind 2 a confirm press (pad bits 0x4008) plays sound 0x82 and switches to the menu (kind 4), at step 1 when the fade-in

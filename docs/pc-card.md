@@ -26,7 +26,7 @@ M7 task 19, part 1 (`.team/m7-design-r1-report.md` B.2/B.3, C.2, task 19, R-B1):
 | `_card_write(chan, sector, buf)`, `_new_card` | `0x8007FC30`, `0x8007FC40` | `func_80064FF0` (and inside `_card_clear`) | yes |
 | `open` ×4, `write`, `read`, `close` ×3 | `0x8007FF90`, `0x8007FFB0`, `0x8007FFA0`, `0x8007FFC0` | `Card_file_write` (3 open, write, 2 close), `Card_file_read` (open, read, close) | yes |
 | `format`, `firstfile`, `nextfile` | `0x8007FFD0`, `0x8007FFE0`, `0x8007FFF0` | `Card_format`, `func_80064C08` (both) | yes |
-| `OpenEvent` ×8, `EnableEvent` ×8 | `0x8007FED0`, `0x8007FF00` | `Card_init` (+1 each in `func_80012938`, the exception event) | handles kept |
+| `OpenEvent` ×8, `EnableEvent` ×8 | `0x8007FED0`, `0x8007FF00` | `Card_init` (+1 each in `Debug_install_crash_handler`, the exception event) | handles kept |
 | `TestEvent` | `0x8007FEF0` | 16 sites in `Card_wait_sw_event`, `Card_wait_hw_event`, `Card_flush_sw_events`, `Card_flush_hw_events` (+2 in libspu's `SpuIsTransferCompleted`) | yes (the polling loops) |
 | `DeliverEvent` | `0x8007FEC0` | library only | - |
 

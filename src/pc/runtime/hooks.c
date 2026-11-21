@@ -65,8 +65,8 @@ void pc_hook_cpu_clear_word(void) {
     pc_cpu_time_charge(PC_CPU_CLEAR_WORD_DECICYCLES);
 }
 
-/* After func_80012C80: the threads' pass, the quiet base plus a cost per RTPT run since the previous pass (m7-inphase2: on the three routes
- * measured every RTPT of a pass ran inside func_80012C80). A play pass long enough to cross the second vblank then makes the next loop top
+/* After Thread_slots_run: the threads' pass, the quiet base plus a cost per RTPT run since the previous pass (m7-inphase2: on the three routes
+ * measured every RTPT of a pass ran inside Thread_slots_run). A play pass long enough to cross the second vblank then makes the next loop top
  * skip its wait, as on the PS1 (docs/pc-port.md, "The CPU-time switch"). The count is read even while the model is off, so switching it
  * on never charges a backlog. */
 void pc_hook_cpu_threads(void) {
