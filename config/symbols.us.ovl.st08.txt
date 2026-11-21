@@ -95,3 +95,7 @@ Stg_step_looping_scene_actor = 0x80105718; // type:func
 Stg_setup_painter_scene = 0x801023A4; // type:func
 Stg_step_timed_trial = 0x801105AC; // type:func
 Stg_award_a_state_run = 0x8010E260; // type:func
+Stg_paired_mover_run = 0x80105B60; // type:func
+Stg_react_or_slide_run = 0x80106218; // type:func
+Stg_inward_slide_run = 0x801066D8; // type:func
+Stg_animated_object_mode1_run = 0x80108540; // type:func

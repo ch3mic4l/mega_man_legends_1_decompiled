@@ -213,7 +213,7 @@ void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_8010545C(s32 arg0);
 extern u8 D_801137F8[];
 extern u32 D_80113AAC[];
-void func_80105B60(StgRec *arg0);
+void Stg_paired_mover_run(StgRec *arg0);
 typedef struct {
     u8 b[8];
 } StgBytes8; /* unaligned-capable 8-byte copy unit */
@@ -225,9 +225,9 @@ void func_8002F9C4(u8 *, u8 *);
 void func_800322A8(u8 *, s32, s32);
 void func_80105C2C(StgRec *arg0);
 extern u32 D_80113AB4[];
-void func_80106218(StgRec *arg0);
+void Stg_react_or_slide_run(StgRec *arg0);
 extern u32 D_80113AC4[];
-void func_801066D8(StgRec *arg0);
+void Stg_inward_slide_run(StgRec *arg0);
 extern u32 D_80113ACC[];
 void func_80106714(ObjHdr *h);
 typedef void StgFnRecU32(StgRec *, u32);
@@ -747,8 +747,9 @@ void func_801084C0(StgRec *r) {
 
 extern u32 D_80113B30[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80113B30 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_80108540(StgRec *obj) {
+/* Slot 1 of the animated-object table D_80113B3C (Stg_init_animated_object is slot 0, run by f08): runs the sub-state by f09 (three states, not yet named).
+ * Runs the state handler of a stage record: calls the function that the table D_80113B30 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+void Stg_animated_object_mode1_run(StgRec *obj) {
     PS1_FN(StgFn, D_80113B30[obj->f09])(obj);
 }
 

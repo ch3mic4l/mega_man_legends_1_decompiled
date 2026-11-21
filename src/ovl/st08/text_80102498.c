@@ -1931,8 +1931,9 @@ void Stg_step_looping_scene_actor(StgRec *actor) {
 
 extern u32 D_80113AAC[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80113AAC holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_80105B60(StgRec *obj) {
+/* Slot 0 of the mover table D_80113ACC (run by f08): runs the state by f09 (Stg_init_paired_mover, Stg_step_looping_scene_actor).
+ * Runs the state handler of a stage record: calls the function that the table D_80113AAC holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+void Stg_paired_mover_run(StgRec *obj) {
     PS1_FN(StgFn, D_80113AAC[obj->f09])(obj);
 }
 
@@ -2128,8 +2129,9 @@ void func_801060C0(StgRec *r) {
 
 extern u32 D_80113AB4[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80113AB4 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_80106218(StgRec *obj) {
+/* Slot 1 of the mover table D_80113ACC (run by f08): runs the state by f09 (state 1 is Stg_react_or_slide_actor).
+ * Runs the state handler of a stage record: calls the function that the table D_80113AB4 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+void Stg_react_or_slide_run(StgRec *obj) {
     PS1_FN(StgFn, D_80113AB4[obj->f09])(obj);
 }
 
@@ -2288,8 +2290,9 @@ void func_80106428(StgRec *obj) {
 
 extern u32 D_80113AC4[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80113AC4 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_801066D8(StgRec *obj) {
+/* Slot 2 of the mover table D_80113ACC (run by f08): runs the state by f09 (Stg_init_inward_slide, then its step).
+ * Runs the state handler of a stage record: calls the function that the table D_80113AC4 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+void Stg_inward_slide_run(StgRec *obj) {
     PS1_FN(StgFn, D_80113AC4[obj->f09])(obj);
 }
 
