@@ -592,6 +592,9 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x80050808` | `Map_wall_probe_step_x` (was `func_80050808`) | func | func_8004F44C uses it for the default x-axis step probe. It tests the magnitude against scratchpad 0xD0 and the direction against bits 1 or 0 at 0xFF. |
+| `0x800508BC` | `Map_wall_probe_step_z` (was `func_800508BC`) | func | func_8004F44C uses it for the default z-axis step probe. Scratchpad 0xD4 supplies the distance and bits 3 or 2 at 0xFF gate the sign. |
+| `0x80050970` | `Map_wall_probe_step_y` (was `func_80050970`) | func | func_8004F44C uses it for the default y-axis step probe. Scratchpad 0xD2 supplies the distance and bits 5 or 4 at 0xFF gate the sign. |
 | `0x8005ECE0` | `Start_select_main_step` (was `func_8005ECE0`) | func | Linked D_8008DBB0[1]. Reads the answered choice after drawing the status strip, or opens steps 7 and 8 on Select and Start respectively. Step 7 is Start_confirm_return_to_title. |
 | `0x8001D990` | `Scene_step_transition` (was `func_8001D990`) | func | Game_play_state calls it on each play-state frame. D_80088FA8 provides the stage entry hooks, and D_80089024 dispatches the current D_800C4C48 scene mode, including the door transition. |
 | `0x8005C0E4` | `Moji_write_two_digits` (was `func_8005C0E4`) | func | Moji_draw_CD_write_number_glyphs supplies command + 8 for a small decimal value. Looks up the two digits in D_8008D028 and substitutes 0x4F for a leading zero. |

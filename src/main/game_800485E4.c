@@ -2734,9 +2734,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004F150);
  * probe result sit in s2/s1 where the asm has them swapped. m7-mainbig5 shares the repeated x-move tail: still 57 lines, now 1,136/1,136 bytes, score 888.
  * The first z move still has its own tail; sharing that tail worsens the distance to 65 lines (score 1,523). */
 s32 func_80050400(s16 *pos, s16 *pos2, s32 flags);
-s32 func_80050808(s16 *arg0);
-s32 func_800508BC(s16 *arg0);
-s32 func_80050970(s16 *arg0);
+s32 Map_wall_probe_step_x(s16 *arg0);
+s32 Map_wall_probe_step_z(s16 *arg0);
+s32 Map_wall_probe_step_y(s16 *arg0);
 s32 func_80050A24(s16 *arg0);
 s32 func_80050A90(s16 *arg0);
 s32 func_80050B68(s16 *arg0);
@@ -2748,7 +2748,7 @@ s32 func_80050BF4(s16 *arg0);
 
 /* The contact move of the position pos (halfwords x y z) against the edges S+0xF0..0xFC from the working position S+0xC0..: e[0] = (S+0xD0 >= 0 ? S+0xF0 : S+0xF8) - S+0xC0, e[2] =
  * (S+0xD4 >= 0 ? S+0xF4 : S+0xFC) - S+0xC4, e[1] = (S+0xD2 >= 0 or flags bit 1 ? S+0xF2 : S+0xFA) - S+0xC2 (16 bits). Three probes on e: s2 = flags bit 0x10 ? func_80050A24 :
- * func_80050808 (x), s0 = bit 0x20 ? func_80050A90 : func_800508BC (z), w = bit 0x40 ? func_80050B68 : func_80050970 & flags (y). None set: func_80050400(pos, pos2, flags).
+ * Map_wall_probe_step_x (x), s0 = bit 0x20 ? func_80050A90 : Map_wall_probe_step_z (z), w = bit 0x40 ? func_80050B68 : Map_wall_probe_step_y & flags (y). None set: func_80050400(pos, pos2, flags).
  * s2 clear: with s0 and no w, or with s0, w and |e[2]| < |e[1]|, the z move (pos[2] += e[2], S+0x110 = -e[2], func_80050BB4); else the y move (pos[1] += e[1], S+0x102 = -e[1],
  * result func_80050BF4(e)). s2 set, s0 clear: with w and |e[0]| >= |e[1]| the y move, else the x move (pos[0] += e[0], S+0x10C = -e[0], func_80050B74). Both set: with w and
  * |e[1]| below both |e[0]| and |e[2]| the y move (S+0x102 only when flags bit 1 is clear); else |e[0]| < |e[2]| the x move (also S+0x100 = -e[0]) or the z move (also S+0x104 =
@@ -2774,17 +2774,17 @@ s32 func_8004F44C(s16 *pos, s16 *pos2, s32 flags) {
     if (flags & 0x10) {
         s2 = func_80050A24(e);
     } else {
-        s2 = func_80050808(e);
+        s2 = Map_wall_probe_step_x(e);
     }
     if (flags & 0x20) {
         s0 = func_80050A90(e);
     } else {
-        s0 = func_800508BC(e);
+        s0 = Map_wall_probe_step_z(e);
     }
     if (flags & 0x40) {
         w = func_80050B68(e);
     } else {
-        w = func_80050970(e) & flags;
+        w = Map_wall_probe_step_y(e) & flags;
     }
     if (s2 == 0 && s0 == 0 && w == 0) {
         return func_80050400(pos, pos2, flags);
@@ -3201,17 +3201,19 @@ s32 func_80050400(s16 *pos, s16 *pos2, s32 flags) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80050400);
 #endif
 
-/* Side test, x: nonzero when the halfword S+0xD0 is nonzero with |S+0xD0| >= |move[0]|, and the flag byte S+0xFF has bit 1 clear when move[0] > 0, bit 0 clear otherwise. */
-s32 func_80050808(s16 *move) {
-    s32 contact = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD0));
-    s32 bad = 0;
+/* Tests the requested x step against the contact distance in scratchpad
+ * +0xD0. The step must fit the nonzero distance, and scratchpad +0xFF
+ * bits 1/0 must allow the chosen direction (positive/negative). */
+s32 Map_wall_probe_step_x(s16 *move) {
+    s32 contact_distance = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD0));
+    s32 outside_distance = 0;
     s32 result;
     s32 step;
 
-    if (contact == 0 || (step = move[0], (contact < 0 ? -contact : contact) < (step < 0 ? -step : step))) {
-        bad = 1;
+    if (contact_distance == 0 || (step = move[0], (contact_distance < 0 ? -contact_distance : contact_distance) < (step < 0 ? -step : step))) {
+        outside_distance = 1;
     }
-    result = bad ^ 1;
+    result = outside_distance ^ 1;
     if (result != 0) {
         if (move[0] > 0) {
             if (!(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 2)) {
@@ -3230,17 +3232,19 @@ s32 func_80050808(s16 *move) {
     return result;
 }
 
-/* The same for z: S+0xD4, move[2], bits 3 / 2 of S+0xFF. */
-s32 func_800508BC(s16 *move) {
-    s32 contact = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD4));
-    s32 bad = 0;
+/* Tests the requested z step against the contact distance in scratchpad
+ * +0xD4. The step must fit the nonzero distance, and scratchpad +0xFF
+ * bits 3/2 must allow the chosen direction (positive/negative). */
+s32 Map_wall_probe_step_z(s16 *move) {
+    s32 contact_distance = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD4));
+    s32 outside_distance = 0;
     s32 result;
     s32 step;
 
-    if (contact == 0 || (step = move[2], (contact < 0 ? -contact : contact) < (step < 0 ? -step : step))) {
-        bad = 1;
+    if (contact_distance == 0 || (step = move[2], (contact_distance < 0 ? -contact_distance : contact_distance) < (step < 0 ? -step : step))) {
+        outside_distance = 1;
     }
-    result = bad ^ 1;
+    result = outside_distance ^ 1;
     if (result != 0) {
         if (move[2] > 0) {
             if (!(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 8)) {
@@ -3259,17 +3263,19 @@ s32 func_800508BC(s16 *move) {
     return result;
 }
 
-/* The same for y: S+0xD2, move[1], bits 5 / 4 of S+0xFF. */
-s32 func_80050970(s16 *move) {
-    s32 contact = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD2));
-    s32 bad = 0;
+/* Tests the requested y step against the contact distance in scratchpad
+ * +0xD2. The step must fit the nonzero distance, and scratchpad +0xFF
+ * bits 5/4 must allow the chosen direction (positive/negative). */
+s32 Map_wall_probe_step_y(s16 *move) {
+    s32 contact_distance = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD2));
+    s32 outside_distance = 0;
     s32 result;
     s32 step;
 
-    if (contact == 0 || (step = move[1], (contact < 0 ? -contact : contact) < (step < 0 ? -step : step))) {
-        bad = 1;
+    if (contact_distance == 0 || (step = move[1], (contact_distance < 0 ? -contact_distance : contact_distance) < (step < 0 ? -step : step))) {
+        outside_distance = 1;
     }
-    result = bad ^ 1;
+    result = outside_distance ^ 1;
     if (result != 0) {
         if (move[1] > 0) {
             if (!(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 0x20)) {

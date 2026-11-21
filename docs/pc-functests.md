@@ -173,7 +173,7 @@ closed-form GTE domain (depth 1..0xFFFF, H < 2 * depth); a scene whose slot leav
 (`boxtest.h` / `wmtest.h`: complete literal images of every row, model == literal row == C on the result and the whole image, a collateral-store control, seeded sweeps of
 40,000 cases per box test and 60,000 per wall move with path-coverage asserts, mutation controls). Batch B: `func_80050400` (1,032 B; 90,100) and `func_8004F44C`
 (1,136 B; 110,113), the contact moves (`wm400.h`'s model shared by both tests; `func_8004F44C` runs the production `func_80050400` and batch A's callees, no stand-in; each
-asserts every move path at least 200 times). `func_80050808`, `func_800508BC`, `func_80050970`, `func_80050A24`, `func_80050A90` and `func_80050AFC` are MATCHING, with no
+asserts every move path at least 200 times). `Map_wall_probe_step_x`, `Map_wall_probe_step_z`, `Map_wall_probe_step_y`, `func_80050A24`, `func_80050A90` and `func_80050AFC` are MATCHING, with no
 test of their own (every test above runs them). Mutation controls: the wall moves `Map_wall_resolve_yz` and `Map_wall_resolve_xy` 36 caught and 2 equivalent survivors (`D2 >= 0`
 for `> 0`: `e[1]` is never read when S+0xD2 is 0); `func_8004FF14` and `func_800501E8` 47 caught and 5 equivalent (the same two, and `az <= ax`, `dx >= 0`, `dz >= 0`,
 equal on the boundary); `func_80050400` 51 caught, none surviving; `func_8004F44C` 67 valid, 65 caught, 2 equivalent (`D0 >= 0` and `D4 >= 0` for `> 0`). Model-only
