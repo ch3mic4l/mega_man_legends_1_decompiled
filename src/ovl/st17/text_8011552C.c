@@ -121,7 +121,7 @@ void func_8005D6E8(void *);
 void func_8005D87C(void);
 s32 func_80042238(u8 *);
 void func_80017C30(u32);
-void func_80116510(StgRec *r);
+void St17_step_air_battle_hp_messages(StgRec *r);
 s32 func_80116900(void);
 s32 func_80053A08(s32, s32);
 extern u32 D_80098A58;
@@ -163,7 +163,7 @@ void St17_step_air_battle_605(StgFx *header) {
         St17_step_air_battle_lead_in(battle);
         break;
     case 3:
-        func_80116510(battle);
+        St17_step_air_battle_hp_messages(battle);
         if (battle->f0C != battle->f0D) {
             if (St17_update_air_battle_remaining_targets(battle) != 0) {
                 if (func_80116900() != 0) {
@@ -241,7 +241,7 @@ void St17_step_air_battle_606(StgFx *header) {
         }
         return;
     case 2:
-        func_80116510(battle);
+        St17_step_air_battle_hp_messages(battle);
         if (*(s8 *)(PS1_P(u8, D_80122B50) + 0xC /* PS1-layout */) == 1) {
             if (func_80116900() != 0) {
                 battle->f09 += 1;
@@ -320,7 +320,7 @@ void St17_step_air_battle_607(StgFx *header) {
         }
         return;
     case 2:
-        func_80116510(battle);
+        St17_step_air_battle_hp_messages(battle);
         if (*(s8 *)(PS1_P(u8, D_80122B50) + 0xC /* PS1-layout */) == 1) {
             if (func_80116900() != 0) {
                 player->fBD = player->fBD | 0x40;
@@ -679,57 +679,55 @@ void St17_step_air_battle_lead_in(StgRec *scene) {
 }
 
 
-/* Reads cur = u16 D_800C1B6C and max = s16 D_800C1B6E. Switch on f0B. Case 0 picks f0B = 1, 2, 3
- * or 5 by comparing (s16)cur against max / 4 * 3, max / 2, max / 4 (greater than). Cases 1 to 3
- * set f0B = 4 after func_80053A08(4, 0xD / 0xE / 0xF) once (s16)cur <= the same limits. Case 4
- * resets f0B to 0 when mask 0x800000 of D_80098A58 is clear. After the switch, when cur == 0
- * (unsigned): f08 = 2, f09 = 0, state = 0. */
-void func_80116510(StgRec *r) {
-    u16 cur = D_800C1B6C;
-    s16 max = D_800C1B6E;
+/* Queues an air-battle message when HP crosses the next quarter threshold.
+ * Waits for the text flag to clear before choosing the next threshold.
+ * At zero HP, resets the substate and advances the battle mode. */
+void St17_step_air_battle_hp_messages(StgRec *battle) {
+    u16 current_hp = D_800C1B6C;
+    s16 max_hp = D_800C1B6E; /* NEEDED: widening changes 55 disassembly lines (440 to 400 bytes). */
 
-    switch (r->f0B) {
+    switch (battle->f0B) {
     case 0:
-        if ((s16)cur > max / 4 * 3) {
-            r->f0B = 1;
-        } else if ((s16)cur > max / 2) {
-            r->f0B = 2;
-        } else if ((s16)cur > max / 4) {
-            r->f0B = 3;
+        if ((s16)current_hp > max_hp / 4 * 3) {
+            battle->f0B = 1;
+        } else if ((s16)current_hp > max_hp / 2) {
+            battle->f0B = 2;
+        } else if ((s16)current_hp > max_hp / 4) {
+            battle->f0B = 3;
         } else {
-            r->f0B = 5;
+            battle->f0B = 5;
         }
         break;
     case 1:
-        if ((s16)cur <= max / 4 * 3) {
+        if ((s16)current_hp <= max_hp / 4 * 3) {
             func_80053A08(4, 0xD);
-            r->f0B = 4;
+            battle->f0B = 4;
         }
         break;
     case 2:
-        if ((s16)cur <= max / 2) {
+        if ((s16)current_hp <= max_hp / 2) {
             func_80053A08(4, 0xE);
-            r->f0B = 4;
+            battle->f0B = 4;
         }
         break;
     case 3:
-        if ((s16)cur <= max / 4) {
+        if ((s16)current_hp <= max_hp / 4) {
             func_80053A08(4, 0xF);
-            r->f0B = 4;
+            battle->f0B = 4;
         }
         break;
     case 4:
         if (!(D_80098A58 & 0x800000)) {
-            r->f0B = 0;
+            battle->f0B = 0;
         }
         break;
     case 5:
         break;
     }
-    if (cur == 0) {
-        r->f08 = 2;
-        r->f09 = 0;
-        r->state = 0;
+    if (current_hp == 0) {
+        battle->f08 = 2;
+        battle->f09 = 0;
+        battle->state = 0;
     }
 }
 

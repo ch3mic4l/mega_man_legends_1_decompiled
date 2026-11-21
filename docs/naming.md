@@ -593,6 +593,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st17 0x80116510` | `St17_step_air_battle_hp_messages` | func | Behaviour (m7-stgsingle5 r1). Called by `St17_step_air_battle_605` and the two adjacent battle controllers. Text bank 4 messages 0x0D through 0x0F are selected using `D_800C1B6C` and `D_800C1B6E`. |
 | `st15 0x80101524` | `St15_init_vertex_tracks_10_13` | func | Behaviour (m7-stgsingle5 r1). First-update call from `func_8010198C` before the actor uses `St15_trigger_vertex_scripts_10_13`; `D_80102E04` seeds both cursors. |
 | `st15 0x80101638` | `St15_step_clip_03_for_24_ticks` | func | Behaviour (m7-stgsingle5 r1). Linked `D_80102E88[2]` in the epilogue actor phase table. |
 | `st1a 0x80112284` | `MainGate_cue_04_switch_track_actor_pose` | func | Behaviour (m7-stgsingle5 r1). Linked `D_801321D0[4]`; `MainGate_bob_track_actor_height` and the two track selectors. |
