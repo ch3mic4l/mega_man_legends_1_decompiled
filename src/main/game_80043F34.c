@@ -1730,68 +1730,70 @@ extern u32 D_80098928[];
 extern u32 D_8009892C[];
 void Stage_pickup_spray(void *pos, u32 arg1);
 
-/* Chooses a pickup drop list using the record's animation class and entry byte. Passes the first row's packed burst counts and type rows to Stage_pickup_spray.
- * Other animation classes drop nothing. Proposed name: Stage_pickup_drop_first (m7-callmap1). */
-void func_80047148(void *rec, void *pos) {
-    u8 *bytes = rec;
-    u32 tab;
-    u32 entry_off;
-    u32 rows;
+/* Selects a pickup drop list by animation class and entry byte.
+ * Passes the first row's packed burst descriptor to Stage_pickup_spray.
+ * Other animation classes drop nothing. Proposed name: Stage_pickup_drop_first. */
+void func_80047148(void *record, void *position) {
+    u8 *record_bytes = record;
+    u32 table_address;
+    u32 entry_offset;
+    u32 rows_address;
 
-    switch ((u32)func_8002FE74(bytes[1])) { /* PS1-layout: record byte +1 (animation set) and byte +2 (entry of the table), read as bytes */
+    switch ((u32)func_8002FE74(record_bytes[1])) { /* PS1-layout: record byte +1 (animation set) and byte +2 (entry of the table), read as bytes */
     case 0x40:
-        entry_off = bytes[2] * 4; /* PS1-layout */
-        tab = D_8009884C[0];
+        entry_offset = record_bytes[2] * 4; /* PS1-layout */
+        table_address = D_8009884C[0];
         break;
     case 0x20:
-        entry_off = bytes[2] * 4; /* PS1-layout */
-        tab = D_80098844;
+        entry_offset = record_bytes[2] * 4; /* PS1-layout */
+        table_address = D_80098844;
         break;
     case 0x60:
-        entry_off = bytes[2] * 4; /* PS1-layout */
-        tab = D_80098928[0];
+        entry_offset = record_bytes[2] * 4; /* PS1-layout */
+        table_address = D_80098928[0];
         break;
     case 0xE0:
-        entry_off = bytes[2] * 4; /* PS1-layout */
-        tab = D_8009892C[0];
+        entry_offset = record_bytes[2] * 4; /* PS1-layout */
+        table_address = D_8009892C[0];
         break;
     default:
         return;
     }
-    rows = *PS1_P(u32, entry_off + tab); /* PS1-layout: the entry's word, a PS1 address (4-byte entries) */
-    Stage_pickup_spray(pos, *PS1_P(u32, rows));
+    rows_address = *PS1_P(u32, entry_offset + table_address); /* PS1-layout: the entry's word, a PS1 address (4-byte entries) */
+    Stage_pickup_spray(position, *PS1_P(u32, rows_address));
 }
 
 
-/* Chooses the pickup drop list as func_80047148 does, then uses row_index to select a 16-byte row.
- * The row's first word is the packed burst descriptor for Stage_pickup_spray. Proposed name: Stage_pickup_drop_row (m7-callmap1). */
-void func_80047228(void *rec, void *pos, s32 row_index) {
-    u8 *bytes = rec;
-    u32 tab;
-    u32 entry_off;
-    u32 rows;
+/* Looks up the pickup drop list as func_80047148 does, then chooses a
+ * 16-byte row by row_index. Its first word describes the burst passed
+ * to Stage_pickup_spray. Proposed name: Stage_pickup_drop_row. */
+void func_80047228(void *record, void *position, s32 row_index) {
+    u8 *record_bytes = record;
+    u32 address;
+    u32 entry_offset;
+    u32 rows_address;
 
-    switch ((u32)func_8002FE74(bytes[1])) { /* PS1-layout: record byte +1 (animation set) and byte +2 (entry of the table), read as bytes */
+    switch ((u32)func_8002FE74(record_bytes[1])) { /* PS1-layout: record byte +1 (animation set) and byte +2 (entry of the table), read as bytes */
     case 0x40:
-        entry_off = bytes[2] * 4; /* PS1-layout: the table holds 4-byte entries (the PS1 address of a list of rows) */
-        tab = D_8009884C[0];
+        entry_offset = record_bytes[2] * 4; /* PS1-layout: the table holds 4-byte entries (the PS1 address of a list of rows) */
+        address = D_8009884C[0];
         break;
     case 0x20:
-        entry_off = bytes[2] * 4; /* PS1-layout */
-        tab = D_80098844;
+        entry_offset = record_bytes[2] * 4; /* PS1-layout */
+        address = D_80098844;
         break;
     case 0x60:
-        entry_off = bytes[2] * 4; /* PS1-layout */
-        tab = D_80098928[0];
+        entry_offset = record_bytes[2] * 4; /* PS1-layout */
+        address = D_80098928[0];
         break;
     case 0xE0:
-        entry_off = bytes[2] * 4; /* PS1-layout */
-        tab = D_8009892C[0];
+        entry_offset = record_bytes[2] * 4; /* PS1-layout */
+        address = D_8009892C[0];
         break;
     default:
         return;
     }
-    rows = *PS1_P(u32, entry_off + tab); /* PS1-layout: the entry's word, a PS1 address */
-    tab = rows + row_index * 16; /* PS1-layout: the list holds 16-byte rows; the row's first word follows */
-    Stage_pickup_spray(pos, *PS1_P(u32, tab));
+    rows_address = *PS1_P(u32, entry_offset + address); /* PS1-layout: the entry's word, a PS1 address */
+    address = rows_address + row_index * 16; /* PS1-layout: the list holds 16-byte rows; the row's first word follows */
+    Stage_pickup_spray(position, *PS1_P(u32, address));
 }
