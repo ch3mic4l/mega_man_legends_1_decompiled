@@ -135,3 +135,5 @@ MainGate_init_kind_37_variant_3 = 0x801279E8;
 MainGate_step_kind_36_tile_pair = 0x801264AC;
 MainGate_init_kind_36_variants_6_7 = 0x80126890;
 MainGate_init_kind_37_variants_4_5 = 0x80127A68;
+MainGate_loop_owner_sprite_frames = 0x80129990;
+MainGate_step_offset_sprite_frames = 0x80129544;

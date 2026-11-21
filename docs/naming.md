@@ -596,6 +596,8 @@ What happens elsewhere (measured on the loader rename):
 | `st1a 0x801264AC` | `MainGate_step_kind_36_tile_pair` | func | Behaviour (m7-stgsingle3 r1). `D_8012DA0C[0x36]` runs `D_801335D0`, scales the matrix through `func_801273A0` and applies the projection-based shade through `func_8012751C`. |
 | `st1a 0x80126890` | `MainGate_init_kind_36_variants_6_7` | func | Behaviour (m7-stgsingle3 r1). `D_801335DC[6..7]` clears the companion at +0x44 and selects the orientation byte that `func_801273A0` uses to rotate the tile matrix. |
 | `st1a 0x80127A68` | `MainGate_init_kind_37_variants_4_5` | func | Behaviour (m7-stgsingle3 r1). `D_80133678[4..5]` calls the kind-0x37 initializer and picks `f0D` according to the variant, for the matrix update through `func_80127F3C`. |
+| `st1a 0x80129990` | `MainGate_loop_owner_sprite_frames` | func | Behaviour (m7-stgsingle3 r1). `D_80138DA4[1]` follows `MainGate_init_owner_sprite`, wraps the texture frame index at eight and enters the release state when `D_800C4C51` changes. |
+| `st1a 0x80129544` | `MainGate_step_offset_sprite_frames` | func | Behaviour (m7-stgsingle3 r1). `D_80138D88[1]` follows `MainGate_init_offset_sprite` and advances to the release state after frame seven. |
 | `st1a 0x801058F8` | `MainGate_cue_05_draw_screen_fade` | func | Behaviour (m7-stgsingle3 r1). `D_80131270` cue 5 at 0x8013129C draws screen fade mode one. |
 | `st1a 0x80105BE0` | `MainGate_cue_0B_set_player_flag` | func | Behaviour (m7-stgsingle3 r1). `D_80131270` cue 0x0B at 0x801312CC sets player flag mask 0x02 on entry. |
 | `st1a 0x801064A8` | `MainGate_cue_17_clear_player_flag` | func | Behaviour (m7-stgsingle3 r1). `D_80131270` cue 0x17 at 0x8013132C clears player flag mask 0x02 on entry. |

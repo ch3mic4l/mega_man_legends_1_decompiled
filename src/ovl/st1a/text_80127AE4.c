@@ -949,14 +949,15 @@ void MainGate_init_offset_sprite(StgRec *record) {
     sprite->f24 = 0x10;
 }
 
-/* f22 and f23 from D_80138D5C and D_80138D5D at f0F * 2; f0F++; when f0F >= 8: f08 = 2. */
-void func_80129544(StgRec *h) {
-    StgFx *fx = (StgFx *)h;
-    fx->f22 = D_80138D5C[fx->f0F * 2];
-    fx->f23 = D_80138D5D[fx->f0F * 2];
-    fx->f0F++;
-    if (fx->f0F >= 8) {
-        fx->f08 = 2;
+/* Shows each of the eight texture frames once,
+ * then advances to the release state. */
+void MainGate_step_offset_sprite_frames(StgRec *record) {
+    StgFx *sprite = (StgFx *)record;
+    sprite->f22 = D_80138D5C[sprite->f0F * 2];
+    sprite->f23 = D_80138D5D[sprite->f0F * 2];
+    sprite->f0F++;
+    if (sprite->f0F >= 8) {
+        sprite->f08 = 2;
     }
 }
 
@@ -1077,17 +1078,17 @@ void MainGate_init_owner_sprite(StgRec *record) {
     sprite->f24 = D_80138D54[*(s8 *)&sprite->f0D * 2];
 }
 
-/* f22 and f23 from D_80138D5C and D_80138D5D at f0F * 2; f0F++; when f0F >= 8: f0F = 0.
- * Then, separately: when (s8)f0E != D_800C4C51: f08 = 2. */
-void func_80129990(StgRec *h) {
-    ((StgFx *)h)->f22 = D_80138D5C[((StgFx *)h)->f0F * 2];
-    ((StgFx *)h)->f23 = D_80138D5D[((StgFx *)h)->f0F * 2];
-    ((StgFx *)h)->f0F++;
-    if (((StgFx *)h)->f0F >= 8) {
-        ((StgFx *)h)->f0F = 0;
+/* Cycles the owner sprite's eight texture frames.
+ * When the scene cue changes, advances to the release state. */
+void MainGate_loop_owner_sprite_frames(StgRec *record) {
+    ((StgFx *)record)->f22 = D_80138D5C[((StgFx *)record)->f0F * 2];
+    ((StgFx *)record)->f23 = D_80138D5D[((StgFx *)record)->f0F * 2];
+    ((StgFx *)record)->f0F++;
+    if (((StgFx *)record)->f0F >= 8) {
+        ((StgFx *)record)->f0F = 0;
     }
-    if (*(s8 *)&((StgFx *)h)->f0E != D_800C4C51) {
-        ((StgFx *)h)->f08 = 2;
+    if (*(s8 *)&((StgFx *)record)->f0E != D_800C4C51) {
+        ((StgFx *)record)->f08 = 2;
     }
 }
 
