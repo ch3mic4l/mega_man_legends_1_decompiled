@@ -1356,40 +1356,38 @@ void func_80102A6C(StgRec *obj) {
 extern u8 D_8012EF50[];
 extern u8 D_8012F144[];
 
-/* Per-frame function of the record, switch on f05. 0: func_8002EE90(8, 0x80), f05 = 1 and falls into 1.
-   1: once func_80042238(Player_work) is nonzero: func_8001E6C0(0, 0, 0), D_800BC7F0 = D_8012EF50, fA4 = D_8012F144, f0C
-   word = 0, Player_work kind = 3, f09 = 1, saved pos = (0x400, -1, 0x1900) with saved fix = pos << 16, saved rot.y =
-   0x800 (x, z = 0), f448 = 0, mask 0x10 of fBD set; then f05 = 0, f07 = 0, f04 += 1, func_8001EC0C, func_8001F070. */
-void func_80102AA8(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Waits for the player to be ready, then installs the scene tables
+ * and puts the player in the opening pose before advancing the phase. */
+void St05_step_scene_entry_player_setup(StgRec *ctl) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    switch (obj->f05) {
+    switch (ctl->f05) {
     case 0:
         func_8002EE90(8, 0x80);
-        obj->f05 += 1;
+        ctl->f05 += 1;
         /* fallthrough */
     case 1:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (func_80042238((u8 *)player) != 0) {
             func_8001E6C0(0, 0, 0);
             D_800BC7F0 = PS1_A(D_8012EF50);
-            *(u32 *)((u8 *)obj + 0xA4) = PS1_A(D_8012F144); /* PS1-layout: fA4..fA7 as one word */
-            STG_SET_BYTE_QUAD(obj->f0C, obj->f0D, obj->f0E, obj->f0F, 0, 0, 0, 0); /* f0C..f0F cleared as one word */
-            pl->kind = 3;
-            pl->f09 = 1;
-            pl->savedPos.x = 0x400;
-            pl->savedPos.y = -1;
-            pl->savedPos.z = 0x1900;
-            pl->savedRot.y = 0x800;
-            pl->savedRot.x = 0;
-            pl->savedRot.z = 0;
-            pl->f448 = 0;
-            pl->fBD |= 0x10;
-            pl->savedFix.x = (s32)((u32)pl->savedPos.x << 0x10);
-            pl->savedFix.y = (s32)((u32)pl->savedPos.y << 0x10);
-            pl->savedFix.z = (s32)((u32)pl->savedPos.z << 0x10);
-            obj->f05 = 0;
-            obj->f07 = 0;
-            obj->f04 += 1;
+            *(u32 *)((u8 *)ctl + 0xA4) = PS1_A(D_8012F144); /* PS1-layout: fA4..fA7 as one word */
+            STG_SET_BYTE_QUAD(ctl->f0C, ctl->f0D, ctl->f0E, ctl->f0F, 0, 0, 0, 0); /* f0C..f0F cleared as one word */
+            player->kind = 3;
+            player->f09 = 1;
+            player->savedPos.x = 0x400;
+            player->savedPos.y = -1;
+            player->savedPos.z = 0x1900;
+            player->savedRot.y = 0x800;
+            player->savedRot.x = 0;
+            player->savedRot.z = 0;
+            player->f448 = 0;
+            player->fBD |= 0x10;
+            player->savedFix.x = (s32)((u32)player->savedPos.x << 0x10);
+            player->savedFix.y = (s32)((u32)player->savedPos.y << 0x10);
+            player->savedFix.z = (s32)((u32)player->savedPos.z << 0x10);
+            ctl->f05 = 0;
+            ctl->f07 = 0;
+            ctl->f04 += 1;
             func_8001EC0C();
             func_8001F070();
         }

@@ -213,3 +213,4 @@ St05_step_title_scene_channel_ramp = 0x801021F4; // type:func
 St05_init_kind9_scene_actor = 0x8011DE74; // type:func
 St05_step_paprika_turning_trail = 0x80118BD0; // type:func
 St05_spawn_kind_1F_rows = 0x8012B544; // type:func
+St05_step_scene_entry_player_setup = 0x80102AA8; // type:func
