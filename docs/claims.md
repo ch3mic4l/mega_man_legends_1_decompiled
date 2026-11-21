@@ -1011,6 +1011,14 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle1 r1: st08 `text.c` / `text_80102498.c`, the painter scene and paired mover update | in progress |
 | farmhits (lane1) | m7-stgsingle1 r1: st0a `text_8010F1F0.c`, single-copy scripted actor handlers and cue helper | in progress |
 | farmhits (lane1) | m7-stgsingle1 r1: st19 `text.c` and `text_80107898.c`, dispatch rows `D_801179D8[1]`, `D_80117B38[1]` and `D_80117EBC[1]` | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st1a `src/ovl/st1a/text_80113460.c`, address-retention comments for `func_80113460`, `func_80113EE8`, `func_80114E90` and `func_80115B48` | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st17 `src/ovl/st17/text_8010C36C.c`, target-drift and point-timer singles `func_801121CC` and `func_8010DD10` only | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st06 `src/ovl/st06/text_80117290.c`, flyer update, attack and pursuit singles `func_80117290`, `func_801177D0` and `func_8011837C` | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st0d `src/ovl/st0d/text.c`, `func_80101644` and address-retention comments for `func_80102210`, `func_80102C00` and `func_80102F88` only | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st17 `src/ovl/st17/text_801039E0.c`, linked-part state handlers `func_801039E0`, `func_80103E6C`, `func_8010421C` and `func_80104498` | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st08 `src/ovl/st08/text_801105AC.c`, timed-trial handler `func_801105AC` only | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st05 `src/ovl/st05/text_8011A194.c`, phase-three actor handler `func_8011A194` only | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st1a `src/ovl/st1a/text_80127AE4.c`, Main Gate intro and spinning sprite `func_80127AE4` and `func_8012AE60` only | in progress |
 
 ## Coordination point: `game_80037534.c`
 
