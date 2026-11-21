@@ -38,6 +38,15 @@ $f: both sides' rows kept (union)." ;;
         cp $S/mt.out $f; git add $f
         note="$note
 $f: registry merged (lines either side removed are dropped, lines either side added kept)." ;;
+      config/symbols.us.*.txt)
+        # symbols files (m7-symunion1): naming lanes append at the same place; both sides' entries kept, a rename's old line
+        # dropped; refused when a name or an address ends up on two lines (a line changed differently on both sides)
+        git show :1:$f > $S/mt.base; git show :2:$f > $S/mt.u; git show :3:$f > $S/mt.theirs
+        .venv/bin/python tools/orch/symmerge.py $S/mt.base $S/mt.u $S/mt.theirs $S/mt.out >> $L 2>&1 \
+          || { echo "MERGE CONFLICT in $LANE: $f (symmerge refused: one name or one address on two lines; merge left open for the orchestrator)"; exit 1; }
+        cp $S/mt.out $f; git add $f
+        note="$note
+$f: symbols merged (symmerge.py: both sides' entries kept, lines either side removed dropped, no name or address twice)." ;;
       config/release_milestones.yaml|docs/commands.md|tests/test_release_check.py)
         .venv/bin/python tools/orch/relmerge.py $f >> $L 2>&1 \
           || { echo "MERGE CONFLICT in $LANE: $f (relmerge refused; merge left open for the orchestrator)"; exit 1; }

@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""Resolve a conflicted symbols file (config/symbols.us.*.txt) during a merge (m7-symunion1).
+
+    symmerge.py BASE OURS THEIRS OUT
+
+Each `name = 0xADDR; // ...` line is an entry; comment and blank lines are structure. The result is OURS with the lines
+THEIRS removed from BASE taken out (a rename removes the old line), and the lines THEIRS added inserted after the nearest
+preceding THEIRS line that is in the result (the start of the file if none), placed by address among the result's entries
+up to the next THEIRS line that is in the result (two lanes naming neighbouring functions). A line both sides added is
+kept once. Exit 0 and write OUT; exit 1 (nothing written) when a side repeats an entry line, or the result names one
+symbol twice, or gives one address two names: then a line was changed differently on both sides (or the two lanes named
+one function differently), and the orchestrator resolves it by hand.
+"""
+import re
+import sys
+from collections import Counter, defaultdict
+
+ENTRY = re.compile(r"^\s*([A-Za-z_]\w*)\s*=\s*0x([0-9A-Fa-f]+)\s*;")
+
+
+def entry(line):
+    m = ENTRY.match(line)
+    return (m[1], int(m[2], 16)) if m else None
+
+
+def clashes(lines):
+    """The (kind, key, lines) of each name with two entry lines and each address with two names."""
+    by_name, by_addr = defaultdict(list), defaultdict(list)
+    for line in lines:
+        e = entry(line)
+        if e:
+            by_name[e[0]].append(line)
+            by_addr[e[1]].append(line)
+    out = [("name", k, v) for k, v in by_name.items() if len(v) > 1]
+    out += [("address", f"0x{k:08X}", v) for k, v in by_addr.items() if len({entry(x)[0] for x in v}) > 1]
+    return out
+
+
+def merge(base, ours, theirs):
+    """Return (result lines, None) or (None, reason)."""
+    for name, lines in (("BASE", base), ("OURS", ours), ("THEIRS", theirs)):
+        dup = [line for line, n in Counter(lines).items() if n > 1 and entry(line)]
+        if dup:
+            return None, f"entry repeated in {name}: {dup[0]!r}"
+    # Structural lines that repeat (blank, a repeated comment) are never anchors and never removed.
+    counts = Counter(base) + Counter(ours) + Counter(theirs)
+    repeated = {line for line, n in counts.items() if not line.strip() or (n > 3 and not entry(line))}
+    bset, tset = set(base), set(theirs)
+    removed_by_theirs = {line for line in bset - tset if line not in repeated}
+    result = [line for line in ours if line not in removed_by_theirs]
+    present = set(result)
+    for i, line in enumerate(theirs):
+        if line in bset or line in present or line in repeated:
+            continue
+        lo = 0  # insert after the anchor (the start of the file without one)
+        for j in range(i - 1, -1, -1):
+            if theirs[j] in present and theirs[j] not in repeated:
+                lo = len(result) - result[::-1].index(theirs[j])
+                break
+        hi = len(result)  # up to the next THEIRS line that is in the result
+        for later in theirs[i + 1:]:
+            if later in present and later not in repeated:
+                k = result.index(later)
+                if k >= lo:
+                    hi = k
+                break
+        k = lo
+        e = entry(line)
+        if e:
+            gap = [x for x in range(lo, hi) if entry(result[x])]
+            higher = [x for x in gap if entry(result[x])[1] > e[1]]
+            if higher:
+                k = higher[0]
+            elif gap:
+                k = gap[-1] + 1
+        result.insert(k, line)
+        present.add(line)
+    own = {(kind, key) for side in (ours, theirs) for kind, key, _ in clashes(side)}
+    for kind, key, lines in clashes(result):
+        if (kind, key) not in own:
+            return None, f"{kind} {key} on two lines after the merge (changed differently on both sides): {lines!r}"
+    return result, None
+
+
+def main(base_p, ours_p, theirs_p, out_p):
+    base, ours, theirs = (open(p).read().splitlines() for p in (base_p, ours_p, theirs_p))
+    result, why = merge(base, ours, theirs)
+    if result is None:
+        print(f"symmerge: {why}")
+        return 1
+    with open(out_p, "w") as f:
+        f.write("\n".join(result) + "\n")
+    return 0
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 5:
+        print(__doc__.split("\n\n")[1].strip())
+        sys.exit(2)
+    sys.exit(main(*sys.argv[1:5]))
