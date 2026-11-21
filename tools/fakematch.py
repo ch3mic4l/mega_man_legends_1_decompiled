@@ -480,13 +480,26 @@ def define_directives(text):
     """[(line, name, replacement tokens)] of each `#define` directive in C text, read by C's preprocessing rules (_phase3: splices
     joined with no space, comments one space, literals whole; `#  define`, `# define\t` spacing); `line` is the directive's first
     original line; the parameter list of a function-like macro is left out of the replacement tokens."""
+    return [(line, name, toks) for line, kind, name, toks in macro_directives(text) if kind == "define"]
+
+
+# a directive's introducer: `#` or its digraph `%:`, after horizontal white space (a form feed or vertical tab too; m7-checkhard3,
+# checkhard1 r1 review 4: both configured preprocessors take `%:define` and a form feed before `#`)
+_HSPACE = r"[ \t\f\v]"
+_DIRECTIVE = re.compile(_HSPACE + r"*(?:#|%:)" + _HSPACE + r"*(define|undef)" + _HSPACE + r"+(\w+)(\([^)]*\))?(.*)$")
+
+
+def macro_directives(text):
+    """[(line, "define" | "undef", name, replacement tokens)] of each `#define` and `#undef` directive in C text, in order (read as
+    define_directives reads them; an `#undef` has no tokens)."""
     out = []
     t, lines = _phase3(text)
     pos = 0
     for logical in t.split("\n"):
-        m = re.match(r"[ \t]*#[ \t]*define[ \t]+(\w+)(\([^)]*\))?(.*)$", logical)
+        m = _DIRECTIVE.match(logical)
         if m:
-            out.append((lines[pos] if pos < len(lines) else 1, m.group(1), pp_tokens(m.group(3))))
+            kind = m.group(1)
+            out.append((lines[pos] if pos < len(lines) else 1, kind, m.group(2), pp_tokens(m.group(4)) if kind == "define" else []))
         pos += len(logical) + 1
     return out
 

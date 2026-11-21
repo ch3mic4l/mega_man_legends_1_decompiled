@@ -2572,9 +2572,15 @@ class _Flow:
         self.body = body
         self.regions = []
         self.labels = []                            # (position, goto label name, or None for `case` / `default`)
-        for m in re.finditer(r"(?:^|(?<=[;{}]))\s*(?:(case\b[^;:]*|default\s*)|(?!(?:case|default)\b)([A-Za-z_]\w*)\s*):(?!:)", body):
+        # a label starts a statement: after `;`, a brace, another label's `:` (`first: read:`), a condition's `)` or `else` / `do`
+        # (m7-checkhard3, checkhard1 r1 review 1); a `?:` operand taken for one is harmless (a name no `goto` uses is never a target)
+        for m in re.finditer(r"(?:^|(?<=[;{}:)])|(?<=\belse)|(?<=\bdo))\s*(?:(case\b[^;:]*|default\s*)|(?!(?:case|default)\b)"
+                             r"([A-Za-z_]\w*)\s*):(?!:)", body):
             self.labels.append((m.start(), m.group(2)))
         self.gotos = [(m.start(), m.group(1)) for m in re.finditer(r"\bgoto\s+([A-Za-z_]\w*)", body)]
+        # a jump the scan cannot place (a `goto` to a label it does not find, a computed `goto *p`): nothing is proven
+        known = {n for _, n in self.labels if n}
+        self.unplaced = any(n not in known for _, n in self.gotos) or bool(re.search(r"\bgoto\s*\*", body))
         self.switches = []                          # (position of `switch`, body start, body end)
         i = 0
         while i < len(body):
@@ -2664,7 +2670,7 @@ class _Flow:
         return len(b)
 
     def proven(self, s, r, seen=frozenset()):
-        if s >= r:
+        if s >= r or self.unplaced:
             return False
         if any(a <= s < b and not a <= r < b for a, b in self.regions):
             return False
@@ -2680,6 +2686,28 @@ class _Flow:
                 return False                        # a goto that may run without the set lands between it and the use
         start = max(self.body.rfind(c, 0, s) for c in ";{}")
         return not re.search(r"&&|\|\||\?", self.body[start + 1:s])
+
+
+_UNEVALUATED = re.compile(r"\b(?:sizeof|_Alignof|__alignof__|__alignof|typeof|__typeof__|__typeof)\b")
+
+
+def _unevaluated_spans(body):
+    """[(start, end)] of the operands of `sizeof`, `_Alignof` and `typeof` in `body`: they are never evaluated, so a store, an address
+    taken or an initializer macro there sets nothing (m7-checkhard3, checkhard1 r1 review 2) and a use there reads nothing. A
+    parenthesized operand ends at its `)`; an operand without parentheses is taken to the end of its statement (a wider span only
+    credits fewer sets)."""
+    out = []
+    for m in _UNEVALUATED.finditer(body):
+        k = re.compile(r"\s*").match(body, m.end()).end()
+        if k < len(body) and body[k] == "(":
+            out.append((m.start(), _match_close(body, k)))
+        else:
+            out.append((m.start(), _split_stmt_end(body, k)))
+    return out
+
+
+def _in_spans(pos, spans):
+    return any(a <= pos < b for a, b in spans)
 
 
 def _unset_uses(body, lc, init_sets, decl=None):
@@ -2703,6 +2731,8 @@ def _unset_uses(body, lc, init_sets, decl=None):
     if lc.init or "static" in (lc.quals or "").split():
         return []
     flow = _Flow(body)
+    unevaluated = _unevaluated_spans(body)
+    init_sets = [x for x in init_sets if not _in_spans(x[0], unevaluated)]
     for at, eff, lv in init_sets:
         if lv == lc.name:
             whole_sets.append((at, eff))
@@ -2733,8 +2763,8 @@ def _unset_uses(body, lc, init_sets, decl=None):
             last = re.search(r"([A-Za-z_]\w*)$", before)
             if last and last.group(1) not in ("return", "sizeof", "case", "else", "do"):
                 continue                            # the declaration (`s32 w[4];`, `StgPos p`)
-        if re.search(r"\bsizeof\s*\(?\s*$", before):
-            continue                                # sizeof reads no value
+        if re.search(r"\bsizeof\s*\(?\s*$", before) or _in_spans(m.start(), unevaluated):
+            continue                                # an unevaluated operand reads and sets nothing
         uses.append(m)
     for m in uses:
         before, after = body[:m.start()].rstrip(), body[m.end():]
@@ -2831,9 +2861,26 @@ def split_hits(fn, macros, with_ub=True, inits=frozenset()):
                         f"holds a hand cast, {what}: the cast belongs in a split macro's PS1 branch"))
     # a hand cast inside a macro the C file defines itself reaches the body through the call (m7-checkhard1: the cast scan reads
     # the body as written, so the macro's replacement list is scanned too, through the file's other macros it names)
-    local = {}
-    for _, mname, toks in fakematch.define_directives(fn.src.raw):
-        local.setdefault(mname, []).append(" ".join(toks))
+    # Only the definitions active where the function starts count (m7-checkhard3, checkhard1 r1 review 3): a `#define` after the
+    # function, or one an `#undef` before it dropped, is no macro of this body; a registered split name the file defines or undefines
+    # itself before the function is no longer the registered macro (its exemption is refused, and it is no split call).
+    local, touched = {}, set()
+    start = fn.src.line(fn.lo)
+    for dline, kind, mname, toks in fakematch.macro_directives(fn.src.raw):
+        if dline >= start:
+            break
+        if mname in macros:
+            touched.add(mname)
+        if kind == "define":
+            local[mname] = [" ".join(toks)]
+        else:
+            local.pop(mname, None)
+    for m in re.finditer(r"(?<![\w.])[A-Za-z_]\w*", body):
+        if m.group(0) in touched:
+            out.append((fn.src.line(fn.lo + m.start()), m.group(0),
+                        f"the file redefines the registered split macro {m.group(0)} (or #undefs it) before this function: the "
+                        "definition active here is not the registered one, so it is no split macro"))
+    macros = {k: v for k, v in macros.items() if k not in touched} if isinstance(macros, dict) else set(macros) - touched
 
     def local_cast(mname, seen):
         if mname in seen or mname not in local or mname in macros:
