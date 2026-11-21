@@ -2421,15 +2421,15 @@ s32 func_8004E490(s16 *box, s32 type) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004E490);
 #endif
 
-/* Equivalence test: src/pc/functest/func_8004E750.c (pc_functest: the right-leaning wall clip, mirror of func_8004E490, same sweeps). */
+/* Equivalence test: src/pc/functest/Map_clip_wall_left_top.c (pc_functest: the right-leaning wall clip, mirror of func_8004E490, same sweeps). */
 /* The mirror image of func_8004E490 (the right-leaning wall; type == 0x35 flips the sign of the offsets): the left and top edges are trimmed
  * instead, and the result is 0 outside, 1 beyond the slanted edge and 2 otherwise. */
 /* FAKEMATCH(D7): the point's x is read through a one-use pointer to scratchpad 0xC0 set before the left-edge clamp (a one-use pointer not at the top, refused 2026-11-02 / 11-11 R1) */
-s32 func_8004E750(s16 *box, s32 type) {
-    s32 x0, x1, y0, y1, px, py, qx, qy;
+s32 Map_clip_wall_left_top(s16 *box, s32 type) {
+    s32 x0, x1, y0, y1, clip_x, clip_y, test_x, test_y;
     s16 *sp = MEMMAP_PTR(SCRATCHPAD(0));
     s16 *point_x; /* the point's x at scratchpad 0xC0: its address is formed before the clamp below (lui/ori) */
-    s32 dx, dy, edge_x, edge_y, ta, tb; /* the interpolated edges stay 32-bit until the stores to scratchpad; edge_x/edge_y are reused for the far edges once stored */
+    s32 dx, dy, edge_x, edge_y, test_x_offset, test_y_offset; /* the interpolated edges stay 32-bit until the stores to scratchpad; edge_x/edge_y are reused for the far edges once stored */
 
     if (type != 0x35) {
         x0 = box[0] -= sp[0x126 / 2];
@@ -2442,31 +2442,31 @@ s32 func_8004E750(s16 *box, s32 type) {
         y0 = box[2] += sp[0x12A / 2];
         y1 = box[3] -= sp[0x128 / 2];
     }
-    py = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
+    clip_y = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
     dx = x1 - x0;
     dy = y1 - y0;
-    edge_x = x1 - ((py - y0) * dx) / dy - 4;
+    edge_x = x1 - ((clip_y - y0) * dx) / dy - 4;
     point_x = MEMMAP_PTR(SCRATCHPAD(0xC0));
     if (edge_x < x0) {
         edge_x = x0;
     }
-    px = *point_x;
-    edge_y = (y1 - ((px - x0) * dy) / dx) - 4;
+    clip_x = *point_x;
+    edge_y = (y1 - ((clip_x - x0) * dy) / dx) - 4;
     if (edge_y < y0) {
         edge_y = y0;
     }
-    if (edge_x < px && px < x1 && edge_y < py && py < y1) {
-        qy = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xCC));
-        ta = ((qy - y0) * dx) / dy;
-        qx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC8));
-        tb = ((qx - x0) * dy) / dx;
+    if (edge_x < clip_x && clip_x < x1 && edge_y < clip_y && clip_y < y1) {
+        test_y = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xCC));
+        test_x_offset = ((test_y - y0) * dx) / dy;
+        test_x = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC8));
+        test_y_offset = ((test_x - x0) * dy) / dx;
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) = edge_x;
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) = x1;
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) = edge_y;
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) = y1;
-        edge_x = x1 - ta;
-        edge_y = y1 - tb;
-        if (edge_x < qx || edge_y < qy) {
+        edge_x = x1 - test_x_offset;
+        edge_y = y1 - test_y_offset;
+        if (edge_x < test_x || edge_y < test_y) {
             return 1;
         }
         return 2;
@@ -2478,7 +2478,7 @@ s32 func_8004E750(s16 *box, s32 type) {
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004EA10.c (pc_functest: the box test of type nibble 4 on every box position, both signs, the scratchpad offsets and the 32-bit products, the zero extents); the title-rung RAM compare (M7) is pending.
  * The divisions are PS1_DIV (include/ps1ops.h): a zero extent stops the PC build with the asm's break 7, after the box stores. */
 /* The box test of the types 0x40..0x4F of Map_collide_move's table D_8008AA24 (type == 0x45 flips the sign of the offsets): a right-leaning slanted wall like
- * func_8004E750 but with the right edge and the bottom edge trimmed. Moves the box box[0..1] (x), box[2..3] (y) by the scratchpad offsets (0x126, 0x124,
+ * Map_clip_wall_left_top but with the right edge and the bottom edge trimmed. Moves the box box[0..1] (x), box[2..3] (y) by the scratchpad offsets (0x126, 0x124,
  * 0x12A, 0x128), trims its right edge to the line through the point (halfwords 0xC0, 0xC4) and its bottom edge likewise, stores the trimmed box in 0xF0,
  * 0xF8, 0xF4 and 0xFC, and returns 0 when the point is outside it, 1 when the second point (0xC8, 0xCC) lies beyond the slanted edge in either axis, else 2. */
 s32 func_8004EA10(s16 *box, s32 type) {
@@ -2529,17 +2529,17 @@ s32 func_8004EA10(s16 *box, s32 type) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004EA10);
 #endif
 
-/* Equivalence test: src/pc/functest/func_8004ECD0.c (pc_functest: the box test of type nibble 5 on every box position, both signs, the scratchpad offsets and the 32-bit products). */
+/* Equivalence test: src/pc/functest/Map_clip_wall_left_bottom.c (pc_functest: the box test of type nibble 5 on every box position, both signs, the scratchpad offsets and the 32-bit products). */
 /* The box test of the types 0x50..0x5F (type == 0x55 flips the sign of the offsets): the mirror of func_8004EA10, a left-leaning wall with the left edge and
  * the bottom edge trimmed: moves the box by the scratchpad offsets, trims left edge and bottom edge to the line through the point (0xC0, 0xC4), stores the
  * trimmed box in 0xF0, 0xF8, 0xF4, 0xFC, and returns 0 when the point is outside it, 1 when the second point (0xC8, 0xCC) lies beyond the slanted edge in
  * either axis, else 2. */
 /* FAKEMATCH(D7): the point's x is read through a one-use pointer to scratchpad 0xC0 set before the left-edge clamp (a one-use pointer not at the top, refused 2026-11-02 / 11-11 R1) */
-s32 func_8004ECD0(s16 *box, s32 type) {
-    s32 x0, x1, y0, y1, px, py, qx, qy;
+s32 Map_clip_wall_left_bottom(s16 *box, s32 type) {
+    s32 x0, x1, y0, y1, clip_x, clip_y, test_x, test_y;
     s16 *sp = MEMMAP_PTR(SCRATCHPAD(0));
     s16 *point_x; /* the point's x at scratchpad 0xC0: its address is formed before the clamp below (lui/ori) */
-    s32 dx, dy, edge_x, edge_y, ta, tb; /* the interpolated edges stay 32-bit until the stores to scratchpad; edge_x/edge_y are reused for the far edges once stored */
+    s32 dx, dy, edge_x, edge_y, test_x_offset, test_y_offset; /* the interpolated edges stay 32-bit until the stores to scratchpad; edge_x/edge_y are reused for the far edges once stored */
 
     if (type != 0x55) {
         x0 = box[0] -= sp[0x126 / 2];
@@ -2552,31 +2552,31 @@ s32 func_8004ECD0(s16 *box, s32 type) {
         y0 = box[2] -= sp[0x12A / 2];
         y1 = box[3] += sp[0x128 / 2];
     }
-    py = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
+    clip_y = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
     dx = x1 - x0;
     dy = y1 - y0;
-    edge_x = (x0 + ((py - y0) * dx) / dy) - 4;
+    edge_x = (x0 + ((clip_y - y0) * dx) / dy) - 4;
     point_x = MEMMAP_PTR(SCRATCHPAD(0xC0));
     if (edge_x < x0) {
         edge_x = x0;
     }
-    px = *point_x;
-    edge_y = (y0 + ((px - x0) * dy) / dx) + 4;
+    clip_x = *point_x;
+    edge_y = (y0 + ((clip_x - x0) * dy) / dx) + 4;
     if (y1 < edge_y) {
         edge_y = y1;
     }
-    if (edge_x < px && px < x1 && y0 < py && py < edge_y) {
-        qy = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xCC));
-        ta = ((qy - y0) * dx) / dy;
-        qx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC8));
-        tb = ((qx - x0) * dy) / dx;
+    if (edge_x < clip_x && clip_x < x1 && y0 < clip_y && clip_y < edge_y) {
+        test_y = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xCC));
+        test_x_offset = ((test_y - y0) * dx) / dy;
+        test_x = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC8));
+        test_y_offset = ((test_x - x0) * dy) / dx;
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) = edge_x;
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) = x1;
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) = y0;
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) = edge_y;
-        edge_x = x0 + ta;
-        edge_y = y0 + tb;
-        if (edge_x < qx || qy < edge_y) {
+        edge_x = x0 + test_x_offset;
+        edge_y = y0 + test_y_offset;
+        if (edge_x < test_x || test_y < edge_y) {
             return 1;
         }
         return 2;

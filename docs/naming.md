@@ -599,6 +599,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x8004ECD0` | `Map_clip_wall_left_bottom` (was `func_8004ECD0`) | func | Slot 5 of linked `D_8008AA24`, used by `Map_collide_move`. Trims the left and bottom bounds of a slanted wall box to the first point, then classifies the second point against the diagonal. |
+| `main 0x8004E750` | `Map_clip_wall_left_top` (was `func_8004E750`) | func | Slot 3 of linked `D_8008AA24`, used by `Map_collide_move`. Trims the left and top bounds of a slanted wall box to the first point, then classifies the second point against the diagonal. |
 | `main 0x80030CB8` | `Math_compute_target_launch_pitch_default` (was `func_80030CB8`) | func | Calls `Math_compute_target_launch_pitch` with gravity fixed at 0x100. |
 | `main 0x80030CF0` | `Math_compute_target_launch_pitch` (was `func_80030CF0`) | func | Passes the source position at +0x14 and target position at +0xC4 to the launch-pitch calculation `func_80030D30` with its speed, range cap and gravity. |
 | `main 0x800404FC` | `Actor_try_turn_back` (was `func_800404FC`) | func | `Actor_action_choose_by_facing` and the idle chooser try this action-2 starter. It takes the 0x126 direction mask, saves the old direction, and sends direction 2 to the turn-in-place handler. |

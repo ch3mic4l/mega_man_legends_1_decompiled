@@ -32,7 +32,7 @@ void func_8002C794(u8 *actor, s32 flags8, s32 div64, s32 top2);
 s32 func_80048E6C(u8 *arg0);
 s32 func_8004E304(s16 *box, s32 arg1);
 s32 func_8004E490(s16 *box, s32 arg1);
-s32 func_8004E750(s16 *box, s32 arg1);
+s32 Map_clip_wall_left_top(s16 *box, s32 arg1);
 
 #define SP_LO 0x30u
 #define SP_LEN 0x110u
@@ -47,9 +47,9 @@ s32 func_8004E750(s16 *box, s32 arg1);
 static const Ps1FnEntry r4_e[] = {
     {PS1_KSEG0_BASE + 0x4E304u, (void (*)(void))func_8004E304},
     {PS1_KSEG0_BASE + 0x4E490u, (void (*)(void))func_8004E490},
-    {PS1_KSEG0_BASE + 0x4E750u, (void (*)(void))func_8004E750},
+    {PS1_KSEG0_BASE + 0x4E750u, (void (*)(void))Map_clip_wall_left_top},
 };
-static const char *const r4_n[] = {"func_8004E304", "func_8004E490", "func_8004E750"};
+static const char *const r4_n[] = {"func_8004E304", "func_8004E490", "Map_clip_wall_left_top"};
 static const Ps1FnTable r4_t = {r4_e, r4_n, 3, NULL, 0};
 
 /* D_8008AA24 as the game has it: E304 twice, E490, E750, then the asm box tests (types 0x40..0x7F; not registered, so a scene that reached one would abort) */
@@ -57,7 +57,7 @@ static void set_table(TsScene *s) {
     s->table[0] = PS1_FN_ADDR(func_8004E304);
     s->table[1] = PS1_FN_ADDR(func_8004E304);
     s->table[2] = PS1_FN_ADDR(func_8004E490);
-    s->table[3] = PS1_FN_ADDR(func_8004E750);
+    s->table[3] = PS1_FN_ADDR(Map_clip_wall_left_top);
     s->table[4] = PS1_KSEG0_BASE + 0x4EA10u;
     s->table[5] = PS1_KSEG0_BASE + 0x4ECD0u;
     s->table[6] = PS1_KSEG0_BASE + 0x4EF90u;
@@ -492,7 +492,7 @@ static void gen_case(TsScene *s, u8 *b1, u8 *b76, s16 *pos, int *vec, u32 *vecw,
             TsBox *x = &l->box[b];
 
             /* an extent of at least 6; the four offsets (S+0x124..0x12A, each -2..2, or all 0 without a vector) change the extent a box test divides by
-             * (func_8004E490, func_8004E750: x1 - x0 and y1 - y0 after the offsets) by at most 4, so it stays nonzero for every drawn scene */
+             * (func_8004E490, Map_clip_wall_left_top: x1 - x0 and y1 - y0 after the offsets) by at most 4, so it stays nonzero for every drawn scene */
             x->x0 = (u16)(px - (s16)q->org[0] + rnd(-8, -3));
             x->x1 = (u16)(px - (s16)q->org[0] + rnd(3, 8));
             x->z0 = (u16)(pz - (s16)q->org[2] + rnd(-8, -3));

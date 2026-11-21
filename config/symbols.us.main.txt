@@ -806,3 +806,5 @@ Actor_try_turn_forward = 0x80040380; // type:func
 Actor_try_turn_back = 0x800404FC; // type:func
 Math_compute_target_launch_pitch = 0x80030CF0; // type:func
 Math_compute_target_launch_pitch_default = 0x80030CB8; // type:func
+Map_clip_wall_left_top = 0x8004E750; // type:func
+Map_clip_wall_left_bottom = 0x8004ECD0; // type:func
