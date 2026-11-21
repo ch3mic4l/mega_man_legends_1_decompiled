@@ -181,7 +181,7 @@ RETRY33A = """# m7-retry33a r1 report (lane4)
 ### Misses (tried)
 
 - st00 `func_801129D4`: matches only with D16 (Q1).
-- main `Stage_trigger_test`: register allocation.
+- main `func_80050C2C`: register allocation.
 - main `func_80063C30`: size change.
 - shl_06 `func_800D8854`: 12 to 14 lines.
 - main `func_80051F08`: a pad gives 26 lines.
