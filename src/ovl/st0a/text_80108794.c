@@ -120,7 +120,7 @@ void func_80101394(StgRec *arg0);
 void func_8002EE90(s32 a, s32 b);
 void func_80063F28(s32 arg0);
 void func_80053AA4(s32);
-void func_801014B0(StgRec *arg0);
+void St0a_step_woods_scene_player_restore(StgRec *arg0);
 extern s16 D_80098A72;
 void func_801015D4(StgRec *arg0);
 u8 *func_8001EAE8(u8 *arg0);

@@ -690,11 +690,10 @@ void func_80101394(StgRec *r) {
 void func_80063F28(s32 arg0);
 void func_80053AA4(s32);
 
-/* Steps on f05. Case 0 calls func_8002EE90(0x156, 0x80), func_8003697C and Cd_enqueue_2(0, 1, 0), and when D_80098A58 has mask 0x08000000
- * set calls func_80053AA4(0) and func_80063F28(-1); case 1 calls func_80042314 on the player, sets D_800A395C = 1 and calls func_80039820 when state mask 1 is set,
- * else Camera_reset_behind_player; both then add 1 to f05. Case 2 clears f00 once D_80098788 is 0. */
-void func_801014B0(StgRec *r) {
-    switch (r->f05) {
+/* Queues the closing audio, then restores the player and camera.
+ * Retires the scene record when the remaining wait clears. */
+void St0a_step_woods_scene_player_restore(StgRec *scene) {
+    switch (scene->f05) {
     case 0:
         func_8002EE90(0x156, 0x80);
         func_8003697C();
@@ -707,17 +706,17 @@ void func_801014B0(StgRec *r) {
     case 1:
         func_80042314(D_800B51B0);
         D_800A395C = 1;
-        if (r->state & 1) {
+        if (scene->state & 1) {
             func_80039820();
         } else {
             Camera_reset_behind_player();
         }
 advance:
-        r->f05++;
+        scene->f05++;
         return;
     case 2:
         if (D_80098788 == 0) {
-            r->f00 = 0;
+            scene->f00 = 0;
         }
         return;
     default:
