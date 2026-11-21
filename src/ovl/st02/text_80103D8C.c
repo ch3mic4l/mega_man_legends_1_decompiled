@@ -764,9 +764,10 @@ void func_80104CCC(StgRec *rec) {
     func_80104A04(rec);
 }
 
-/* Initializes stage-selected texture, grey colour and frame zero for func_80104EC8.
+/* The stage copy of st16 StgFx_init_attached_sprite: sets up the attached sprite.
+ * Initializes stage-selected texture, grey colour and frame zero for func_80104EC8.
  * Proposed name: Stg_fx_parent_sprite_init (copies outside pool). */
-void func_80104D30(StgFx *fx) {
+void StgFx_init_attached_sprite(StgFx *fx) {
     fx->kind |= 2;
     if (Game_stage == STAGE_FLUTTER_FLIGHT) {
         fx->f14 = 0x3CC80027;
@@ -830,7 +831,7 @@ void StgFx_step_attached_sprite(StgRec *rec) {
 void func_80104EC8(StgRec *rec) {
     if (rec->f0D == 0) {
         if (rec->f08 == 0) {
-            func_80104D30((StgFx *)rec);
+            StgFx_init_attached_sprite((StgFx *)rec);
         }
         StgFx_step_attached_sprite(rec);
     }

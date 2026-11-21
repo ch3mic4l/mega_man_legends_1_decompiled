@@ -3900,9 +3900,10 @@ void func_80117F94(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn 
     func_80117CCC((StgRec *)fx);
 }
 
-/* The same function as st02's func_80104D30 (identical asm: tools/families.py). */
-/* Initializes the effect's sprite from Game_stage and advances f08. */
-void func_80117FF8(StgFx *fx) {
+/* The same function as st02's StgFx_init_attached_sprite (identical asm: tools/families.py). */
+/* The stage copy of st16 StgFx_init_attached_sprite: sets up the attached sprite.
+ * Initializes the effect's sprite from Game_stage and advances f08. */
+void StgFx_init_attached_sprite(StgFx *fx) {
     fx->kind |= 2;
     if (Game_stage[0] == STAGE_FLUTTER_FLIGHT) {
         fx->f14 = 0x3CC80027;
@@ -3961,11 +3962,11 @@ void StgFx_step_attached_sprite(StgRec *rec) {
 void StgFx_step_attached_sprite(StgRec *);
 /* The same function as st02's func_80104EC8 (identical asm: tools/families.py). */
 /* Runs the sprite update when f0D is zero, initializing it on entry
- * through func_80117FF8 before calling StgFx_step_attached_sprite. */
+ * through StgFx_init_attached_sprite before calling StgFx_step_attached_sprite. */
 void func_80118190(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn */
     if (((StgRec *)fx)->f0D == 0) { /* StgRec's f0D is s8: lb */
         if (fx->f08 == 0) {
-            func_80117FF8(fx);
+            StgFx_init_attached_sprite(fx);
         }
         StgFx_step_attached_sprite((StgRec *)fx);
     }
