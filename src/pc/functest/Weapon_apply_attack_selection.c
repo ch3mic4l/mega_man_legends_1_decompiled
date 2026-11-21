@@ -40,6 +40,7 @@ static void model(u8 *r, s16 a1, Stat *st) {
         st->sel_hit[sel]++;
     }
     switch (sel) {
+        /* PS1-layout: selectors set attack state +0x174 and can set animation choice +0x104. */
     case 0:
         r[0x174] = 0x86;
         return;
@@ -70,6 +71,7 @@ static void model(u8 *r, s16 a1, Stat *st) {
         break;
     }
 tail:
+    /* PS1-layout: clear +0x178/+0x105/+0x100, then check attack state +0x174 and animation +0xAC/+0xAD. */
     wr16(r, 0x178, 0);
     r[0x105] = 0;
     r[0x100] = 0;
@@ -145,16 +147,19 @@ static const Fx fixtures[] = {
 
 static void build_want(const Fx *x, const u8 *init, u8 *want) {
     memcpy(want, init, CH_LEN);
+    /* PS1-layout: expected attack state +0x174 and animation choice +0x104. */
     if (x->store174)
         want[0x174] = x->w174;
     if (x->store104)
         want[0x104] = x->w104;
     if (x->tail) {
+        /* PS1-layout: tail clears halfword +0x178 and bytes +0x105/+0x100. */
         want[0x178] = want[0x179] = 0;
         want[0x105] = 0;
         want[0x100] = 0;
     }
     if (x->call) {
+        /* PS1-layout: copy +0x104 to +0xAC and set animation state bytes +0xA4/+0xAD. */
         want[0xAC] = want[0x104];
         want[0xA4] = 0;
         want[0xAD] = 0xFF;
@@ -206,6 +211,7 @@ static void fx_run(const Fx *x) {
 
     ch_fill();
     r = rec_at(0);
+    /* PS1-layout: seed action +9, aim +0x112, animation +0xAC/+0xAD, state +0x174 and choice +0x104. */
     r[9] = x->mode;
     r[0x112] = x->r112;
     r[0xAC] = x->ac;
@@ -223,6 +229,7 @@ static void run_case(void) {
 
     ch_fill();
     r = rec_at(0);
+    /* PS1-layout: randomize action +9, aim +0x112, animation +0xAC/+0xAD/+0xA4, state +0x174 and choice +0x104. */
     r[9] = (u8)rnd(0, 12);
     r[0x112] = (u8)rnd(-3, 4);
     r[0xAC] = (u8)rng();

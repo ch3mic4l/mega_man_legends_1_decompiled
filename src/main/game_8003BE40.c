@@ -523,7 +523,8 @@ void Actor_action_step(u8 *rec) {
         }
     }
     if (!(*(s8 *)(rec + 0xBD) & 0x80)) {
-        PS1_FN(RecFn, Actor_action_first_handlers[rec[9]])(rec);
+        /* PS1-layout: action index at +9. */
+    PS1_FN(RecFn, Actor_action_first_handlers[rec[9]])(rec);
         PS1_FN(RecFn, Actor_action_second_handlers[rec[9]])(rec);
     }
     /* PS1-layout: the record's raw byte offsets */
@@ -3043,6 +3044,7 @@ s32 Weapon_dispatch_attack_request(u8 *rec, s32 selector, s16 request, s32 weapo
  * src/pc/functest/Weapon_apply_attack_selection.c exercises all selector paths. */
 void Weapon_apply_attack_selection(u8 *actor, s16 selector) {
     switch (selector) {
+        /* PS1-layout: selectors set attack state +0x174 and can set animation choice +0x104. */
     case 0:
         *(s8 *)(actor + 0x174) = 0x86;
         return;
@@ -3074,6 +3076,7 @@ void Weapon_apply_attack_selection(u8 *actor, s16 selector) {
     default:
         break;
     }
+    /* PS1-layout: clears +0x178, +0x105 and +0x100. Checks +0x174 and animation bytes +0xAC/+0xAD. */
     *(s16 *)(actor + 0x178) = 0;
     actor[0x105] = 0;
     actor[0x100] = 0;
