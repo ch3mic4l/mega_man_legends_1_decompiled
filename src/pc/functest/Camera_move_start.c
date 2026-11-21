@@ -27,7 +27,7 @@
 
 s32 Moji_cmd_A5_aim_camera(MojiSlot *slot);
 void st03__func_8010263C(void *ctl); /* a StgRec * in the overlay (a TitleCtl record) */
-void st0d__func_8010757C(void *rec);  /* a StgRec * in the overlay */
+void st0d__Stg_near_mode7_camera_begin(void *rec);  /* a StgRec * in the overlay */
 
 #define CAM 0x000A3958u    /* D_800A3958, the camera block; CAMW(off) = the word at CAM + off */
 #define G2C 0x00097D2Cu    /* D_80097D2C */
@@ -184,7 +184,7 @@ static void run_title(u32 cur_yaw_word) {
     FT_CHECK(ps1ram[CTL + 6] == 1);
 }
 
-/* st0d's func_8010757C: the object looks at the player. Target = the object's position with y - 0x30, distance 0x100, yaw = the bearing from the object to the player (0x800: the player is
+/* st0d's Stg_near_mode7_camera_begin: the object looks at the player. Target = the object's position with y - 0x30, distance 0x100, yaw = the bearing from the object to the player (0x800: the player is
  * ahead in z, dx = 0), pitch = D_800A396C + 0x6C. Camera_move_start_scene_hold first saves the scene bytes (D_800C4C49 to D_80098674, D_800C4C48 to D_80098670), sets D_800C4C49 = 0xFF and D_800C4C48 = 1. */
 static void run_stg_anim(u32 cur_yaw_word) {
     s32 cur = (s32)(cur_yaw_word & 0xFFF);
@@ -205,8 +205,8 @@ static void run_stg_anim(u32 cur_yaw_word) {
     wr32(0x00098670u, 0xAAAAAAAAu);
     wr32(0x00098674u, 0xBBBBBBBBu);
 
-    st0d__func_8010757C(ps1ram + REC);
-    check_camera("st0d func_8010757C", 100, -64 - 0x30, 50, 0x100, 0x800, 0x30 + 0x6C, cur);
+    st0d__Stg_near_mode7_camera_begin(ps1ram + REC);
+    check_camera("st0d Stg_near_mode7_camera_begin", 100, -64 - 0x30, 50, 0x100, 0x800, 0x30 + 0x6C, cur);
     FT_CHECK(ps1ram[PL] == 0xFD);
     FT_CHECK(ps1ram[0x000B51B9u] == 0x10);
     FT_CHECK(ps1ram[0x000B51BAu] == 0);

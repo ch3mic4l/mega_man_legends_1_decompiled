@@ -2496,12 +2496,13 @@ void Stg_near_mode7_run(StgRec *obj) {
     PS1_FN(StgFn, D_8010D62C[obj->sub.cnt])(obj);
 }
 
-/* sub f4 = f56; sub f2 = fAC; D_800B51B9 = 0x10; D_800B51BA = 0; mask 0x02 cleared in the player's
+/* State 0 of near-actor mode 7 (kind 0x11 when selected): player byte +9 = 0x10 and flag 2 off, the scene camera on the actor, the turn to face the player.
+ * sub f4 = f56; sub f2 = fAC; D_800B51B9 = 0x10; D_800B51BA = 0; mask 0x02 cleared in the player's
  * f00. Calls Camera_move_start_scene_hold(v, 0x100, func_80031198(&copy of pos, &player pos),
  * D_800A396C + 0x6C) with v = {pos.x, pos.y - 0x30, pos.z, v[3] left unset}. Then fAC =
  * func_80105580(f02); sub f6 = the absolute value of the (s16) bearing func_80031BEC(&pos, &player
  * pos, f56, 0x800), shifted right by 3; sub cnt += 1. */
-void func_80104E68(StgRec *rec) {
+void Stg_near_mode7_camera_begin(StgRec *rec) {
     s32 v[4]; /* Camera_move_start_scene_hold passes it on to a copy of four words */
     SVECTOR from;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;

@@ -1319,12 +1319,13 @@ extern u8 D_800B51BA;
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
 extern s32 D_800A396C;
-/* Save f56 in sub.f4 and fAC in sub.f2, set D_800B51B9 = 0x10, D_800B51BA = 0, clear mask 0x02
+/* State 0 of near-actor mode 7 (kind 0x11 when selected): player byte +9 = 0x10 and flag 2 off, the scene camera on the actor, the turn to face the player.
+ * Save f56 in sub.f4 and fAC in sub.f2, set D_800B51B9 = 0x10, D_800B51BA = 0, clear mask 0x02
  * of the player's f00, and call Camera_move_start_scene_hold with a point 0x30 above pos, 0x100
  * and the func_80031198 bearing to the player. Then set fAC = func_80102CB0(f02), sub.f6 to the
  * magnitude of the func_80031BEC bearing to the player (limit 0x800) shifted right by 3, and
  * increment sub.cnt. */
-void func_80102598(StgRec *r) {
+void Stg_near_mode7_camera_begin(StgRec *r) {
     s32 v[4]; /* Camera_move_start_scene_hold passes it on to a copy of four words */
     SVECTOR from;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
