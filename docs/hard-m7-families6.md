@@ -24,7 +24,7 @@ Stage 14 reaches **60,000 frames** after the first two commits; stage 26 reaches
 
 `st0e:func_80106380` drops its unused `s32 arg1` (and `func_801060DC` its argument): byte-identical. The `st09` and `st13` copies still carry the parameter on this tree.
 
-### 2. The `st03:func_80108EC0` family (18 copies) (st03 MATCHING since m7-stagerule1 F18: the st12 C)
+### 2. The `st03:Stg_wander_pick` family (18 copies) (st03 MATCHING since m7-stagerule1 F18: the st12 C)
 
 `tools/families.py` lists all 18 members (st03, st04 .. st1c) as MATCHING (class `done`) on this tree, st12's `func_80102E44` included; no ASM copy is left to convert.
 

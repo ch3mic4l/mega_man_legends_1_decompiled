@@ -2513,14 +2513,16 @@ void func_80108D9C(StgRec *rec) {
 
 extern u32 D_80116FA0[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80116FA0 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_80108E28(StgRec *obj) {
+/* Mode 3 of a near actor (the mode table of Stg_near_actor_step): wanders around its home position inside a box.
+ * Runs the state handler of a stage record: calls the function that the table D_80116FA0 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+void Stg_wander_run(StgRec *obj) {
     PS1_FN(StgFn, D_80116FA0[obj->state])(obj);
 }
 
-/* Sets f44 = Stg_near_move_speed(rec, 1), f46 = f48 = 0, f35C = f0E * 0x10, f35E = f0F * 0x10 and
+/* State 0 of the wander mode: the walk speed and the home box size (f35C = f0E * 16, f35E = f0F * 16), then state 1 (Stg_wander_pick).
+ * Sets f44 = Stg_near_move_speed(rec, 1), f46 = f48 = 0, f35C = f0E * 0x10, f35E = f0F * 0x10 and
  * increments state. */
-void func_80108E64(StgRec *rec) {
+void Stg_wander_init(StgRec *rec) {
     rec->f44 = Stg_near_move_speed(rec, 1);
     rec->f46 = 0;
     rec->f48 = 0;
@@ -2531,7 +2533,7 @@ void func_80108E64(StgRec *rec) {
 
 extern u8 D_80116FBC[], D_80116FCC[], D_80116FDC[], D_80116FEC[], D_80116FFC[];
 
-/* The tail at 0x348 of the record as func_80108EC0 sees it (PS1-layout: offsets from 0x348 in the comments): the home position at +0xC (StgRec f354) and the
+/* The tail at 0x348 of the record as Stg_wander_pick sees it (PS1-layout: offsets from 0x348 in the comments): the home position at +0xC (StgRec f354) and the
  * box width / depth at +0x14 / +0x16 (f35C / f35E; inside means |pos - home| < size / 2), the countdown at +8 (f350) and the flag at +0x1E (f366). */
 typedef struct {
     u8 pad0[0x8];
@@ -2545,10 +2547,11 @@ typedef struct {
 } StgSubBox;
 PS1_LAYOUT(StgSubBox, 0x20);
 
-/* Idle-choice step: draws a kind-specific action and sets its animation, motion and next state.
- * The home-box test gates one action; a fresh random draw selects the next pause.
- * The same function as st0a's func_80105D54 (identical asm: tools/families.py). */
-void func_80108EC0(StgRec *enemy) {
+/* State 1 of the wander mode (Stg_wander_run): draws an action from a random row (one row for kind 0x2A, one for the others): 0 walk
+ * (state 2; animation 2 and Stg_near_move_speed sel 2 when f0D has mask 0x08 or a second random row says so), 1 stand (state 3), 2 walk in a circle
+ * (state 4; only while the actor is inside its home box, f354 +- half of f35C / f35E, else no action this time), 3 turn to a random
+ * heading (state 5, then back to 1). Then draws the countdown f350 from a third row. */
+void Stg_wander_pick(StgRec *enemy) {
     StgSubBox *box = (StgSubBox *)((u8 *)enemy + 0x348); /* PS1-layout */
     u8 *row; /* the action table for this kind of enemy */
     u8 *away; /* the table that decides whether a walk goes away from the player */
@@ -2608,13 +2611,14 @@ void func_80108EC0(StgRec *enemy) {
     }
 }
 
-/* When Stg_player_in_front_box(rec, 0x40, 0x64) (low byte) is nonzero: if f02 == 0x2A saves state in f360
+/* State 2 of the wander mode: walks along the heading, kept inside the home box (at an edge it mirrors the heading and turns, state 5) until the countdown f350 ends; a player in front ends it (state 1, or for kind 0x2A the turn away, state 6).
+ * When Stg_player_in_front_box(rec, 0x40, 0x64) (low byte) is nonzero: if f02 == 0x2A saves state in f360
  * and fAC in f362 and sets state = 6, else sets state = 1; returns either way. Otherwise calls
  * func_8002FEA4(rec, f44, 0, 0), clamps pos.x to f354.x +/- the halfword f35C and pos.z to the
  * halfword at +0x358 +/- the halfword f35E; on any clamp sets state = 5, an f64 target (0x1000 -
  * f56 for x; (0x800 - f56) & 0xFFF for z), f366 = 2 (x) or f1E = 2 (z) and adds 0xA to f350.
  * Then syncs f1C/f20/f24 to pos << 16 and counts f350 down; at 0 sets state = 1. */
-void func_801090E8(StgRec *rec) {
+void Stg_wander_walk(StgRec *rec) {
     StgSubTail *t = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout */
     /* matching form: separate locals per axis, and the clamp arm written twice (cc1 would otherwise share it and change the registers) */
     s16 lo;
@@ -2690,10 +2694,11 @@ void func_80109288(StgRec *hdr) {
     }
 }
 
-/* When Stg_player_in_front_box(rec, 0x40, 0x64) is nonzero: f360 = state, f362 = fAC, state = 6, fAC =
+/* State 4 of the wander mode: walks in a circle (heading + 0x80 a frame) until the countdown f350 ends; a player in front starts the turn away (state 6).
+ * When Stg_player_in_front_box(rec, 0x40, 0x64) is nonzero: f360 = state, f362 = fAC, state = 6, fAC =
  * func_8010A44C(f02). Otherwise counts f350 down (at 0 sets state = 1), calls func_8002FEA4(rec,
  * f44, 0, 0) and adds 0x80 to f56 (mod 0x1000). */
-void func_801092B0(StgRec *rec) {
+void Stg_wander_circle(StgRec *rec) {
     if (Stg_player_in_front_box(rec, 0x40, 0x64)) {
         rec->f360 = rec->state;
         /* NEEDED (formlint): cast `(u8)` removed: 9 differing lines, size 168 -> 176 B. */

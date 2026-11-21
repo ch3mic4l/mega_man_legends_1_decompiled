@@ -698,14 +698,16 @@ void func_801036FC(StgRec *obj) {
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_8010E62C holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_80103788(StgRec *obj) {
+/* Mode 3 of a near actor (the mode table of Stg_near_actor_step): wanders around its home position inside a box.
+ * Runs the state handler of a stage record: calls the function that the table D_8010E62C holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+void Stg_wander_run(StgRec *obj) {
     PS1_FN(StgFn, D_8010E62C[obj->state])(obj);
 }
 
-/* Sets f44 = Stg_near_move_speed(record, 1), f46 = f48 = 0, f35C = f0E * 0x10, f35E = f0F * 0x10 and
+/* State 0 of the wander mode: the walk speed and the home box size (f35C = f0E * 16, f35E = f0F * 16), then state 1 (Stg_wander_pick).
+ * Sets f44 = Stg_near_move_speed(record, 1), f46 = f48 = 0, f35C = f0E * 0x10, f35E = f0F * 0x10 and
  * adds 1 to state. */
-void func_801037C4(StgRec *obj) {
+void Stg_wander_init(StgRec *obj) {
     obj->f44 = Stg_near_move_speed(obj, 1);
     obj->f46 = 0;
     obj->f48 = 0;
@@ -727,11 +729,11 @@ typedef struct {
     u16 f1E;        /* 0x1E (StgRec f366) */
 } StgSubBox;
 PS1_LAYOUT(StgSubBox, 0x20);
-/* Picks the next action of the st05 enemy from a random row (D_8010E658 for kind 0x2A, else D_8010E648): 0 = walk (toward the player, Stg_near_walk_anim, or
- * away when f0D bit 3 or a second random row says so), 1 = turn (func_80104DAC), 2 = return to the home position when the object is outside its box
- * (else nothing), 3 = turn to a random heading and set f366; then draws the countdown f350 from D_8010E688 and adds the action to the state.
- * The same function as st05's func_8010E73C (identical asm: tools/families.py). */
-void func_80103820(StgRec *obj) {
+/* State 1 of the wander mode (Stg_wander_run): draws an action from a random row (one row for kind 0x2A, one for the others): 0 walk
+ * (state 2; animation 2 and Stg_near_move_speed sel 2 when f0D has mask 0x08 or a second random row says so), 1 stand (state 3), 2 walk in a circle
+ * (state 4; only while the actor is inside its home box, f354 +- half of f35C / f35E, else no action this time), 3 turn to a random
+ * heading (state 5, then back to 1). Then draws the countdown f350 from a third row. */
+void Stg_wander_pick(StgRec *obj) {
     StgSubBox *t = (StgSubBox *)((u8 *)obj + 0x348); /* PS1-layout */
     u8 *row;
     u8 *away;
@@ -791,14 +793,15 @@ void func_80103820(StgRec *obj) {
     }
 }
 
-/* When Stg_player_in_front_box(record, 0x40, 0x64) returns nonzero in its low byte, returns after one of two
+/* State 2 of the wander mode: walks along the heading, kept inside the home box (at an edge it mirrors the heading and turns, state 5) until the countdown f350 ends; a player in front ends it (state 1, or for kind 0x2A the turn away, state 6).
+ * When Stg_player_in_front_box(record, 0x40, 0x64) returns nonzero in its low byte, returns after one of two
  * cases. With f02 == 0x2A, f360 = the old state, f362 = (u8)fAC and state = 6. For any other f02,
  * state = 1. Otherwise calls func_8002FEA4(record, f44, 0, 0), then clamps pos.x to f354.x +/-
  * f35C and pos.z to the halfword at +0x358 +/- f35E. A clamp sets state = 5, adds 0xA to f350 and
  * sets a heading target in f64 (0x1000 - f56 for x, (0x800 - f56) & 0xFFF for z) and f366 = 2.
  * Then stores pos x, y and z shifted left by 16 in the words at +0x1C, +0x20 and +0x24 and counts
  * f350 down; at 0 sets state = 1. */
-void func_80103A48(StgRec *obj) {
+void Stg_wander_walk(StgRec *obj) {
     StgSubTail *t = (StgSubTail *)((u8 *)obj + 0x348); /* PS1-layout */
     /* matching form: separate locals per axis, and the clamp arm written twice (cc1 would otherwise share it and change the registers) */
     s16 lo;
@@ -882,11 +885,12 @@ void func_80103BE8(StgRec *hdr) {
     }
 }
 
-/* When Stg_player_in_front_box(record, 0x40, 0x64) is nonzero: f360 = state, f362 = (u8)fAC, state = 6 and
+/* State 4 of the wander mode: walks in a circle (heading + 0x80 a frame) until the countdown f350 ends; a player in front starts the turn away (state 6).
+ * When Stg_player_in_front_box(record, 0x40, 0x64) is nonzero: f360 = state, f362 = (u8)fAC, state = 6 and
  * fAC = func_80104DAC(f02). Otherwise counts f350 down (at 0 sets state = 1), then calls
  * func_8002FEA4(record, f44, 0, 0) and adds 0x80 to f56 modulo 0x1000; those last two run whether
  * or not the countdown reached 0. */
-void func_80103C10(StgRec *obj) {
+void Stg_wander_circle(StgRec *obj) {
     if (Stg_player_in_front_box(obj, 0x40, 0x64)) {
         obj->f360 = obj->state;
         /* NEEDED (formlint plain variants): cast (u8) removed: 9 differing lines, size 168 -> 176

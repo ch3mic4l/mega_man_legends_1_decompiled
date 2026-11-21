@@ -86,7 +86,7 @@ Each screened row took under one focused minute, excluding shared setup/history 
 
 | Family B | Pool members | Other members |
 | --- | --- | --- |
-| 552 | `st03:func_80108EC0` | `st04:func_80103498`, `st05:func_8010E73C`, `st06:func_8010A684`, `st08:func_80103ED0`, `st0a:func_80105D54`, `st0b:func_801085DC`, `st0c:func_80103FF4`, `st0d:func_80106708`, `st0f:func_801022B0`, `st10:func_80103674`, `st11:func_80102930`, `st12:func_80102E44`, `st13:func_8010A250`, `st19:func_801021B0`, `st1a:func_8010A87C`, `st1b:func_80103820`, `st1c:func_80101724` |
+| 552 | `st03:Stg_wander_pick` | `st04:Stg_wander_pick`, `st05:Stg_wander_pick`, `st06:Stg_wander_pick`, `st08:Stg_wander_pick`, `st0a:Stg_wander_pick`, `st0b:Stg_wander_pick`, `st0c:Stg_wander_pick`, `st0d:Stg_wander_pick`, `st0f:Stg_wander_pick`, `st10:Stg_wander_pick`, `st11:Stg_wander_pick`, `st12:Stg_wander_pick`, `st13:Stg_wander_pick`, `st19:Stg_wander_pick`, `st1a:Stg_wander_pick`, `st1b:Stg_wander_pick`, `st1c:Stg_wander_pick` |
 | 352 | `st0e:func_801019DC` | `st00:func_80107060`, `st09:func_8010A68C`, `st13:func_8010C0DC`, `st14:func_801087E0`, `st1a:func_8010D124`, `st1d:func_80113788` |
 | 472 | `st10:Stg_intro_step` | `st03:Stg_intro_step`, `st08:func_80108D18`, `st12:func_80105DA0`, `st13:func_80110E1C`, `st1b:Stg_intro_step` |
 | 180 | `st0e:Stg_actor_reaction_begin` | `st09:Stg_actor_reaction_begin`, `st13:Stg_actor_reaction_begin`, `st14:Stg_actor_reaction_begin`, `st1d:Stg_actor_reaction_begin`, `st1d:Stg_actor_reaction_begin_alt` |

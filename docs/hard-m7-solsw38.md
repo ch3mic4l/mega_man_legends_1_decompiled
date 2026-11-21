@@ -111,7 +111,7 @@ Screened rows took less than one active minute each, excluding shared census.
 | st06 Stg_actor_shadow_step | 7 / 285 / 640:644 | Miss: fresh aggregate-output form above; baseline kept. |
 | st19 func_80106238 | 12 / 450 / 616:616 | Miss: fresh plain forms above; s16 selector refusal unchanged. |
 | st19 func_8010720C | 31 / 1158 / 412:440 | Untried: one-use early +0x2E8 address, repeated table scaling and saved-register gap. `hard-m7-stagesingle3.md`, `hard-m7-stageasm41.md`, prior `hard-m7-solsw3.md` already tried typed tails, a gap covered by one sibling, and local reuse. Loads-only ruling does not permit the early address. |
-| st06 func_8010A684 | 38 / 714 / 540:552 | Untried: F18 pause-table address survives calls for one lookup. `hard-m7-stagerule1.md`, prior solsw19 report. The 11-03 loads-only rule explicitly leaves this pointer refused. |
+| st06 Stg_wander_pick | 38 / 714 / 540:552 | Untried: F18 pause-table address survives calls for one lookup. `hard-m7-stagerule1.md`, prior solsw19 report. The 11-03 loads-only rule explicitly leaves this pointer refused. |
 | st1a func_80129714 | 44 / 3180 / 204:252 | Untried: original point word consumes an unwritten halfword. Prior `hard-m7-solsw14.md` already tried named constants with the point defined; `hard-m7-swfixst1a.md`, `hard-m7-stageasm24.md`. Do not restore an unassigned local read. |
 | st1a func_80129EC4 | 60 / 3968 / 500:536 | Miss: fresh late texture-local forms above; baseline kept. |
 | st1a func_80128F2C | 92 / 2726 / 828:864 | Untried: defined endpoint forms already tried, including cursor and goto in prior `hard-m7-solsw14.md`; `hard-m7-stageasm52.md`. No fresh allowed form identified. |

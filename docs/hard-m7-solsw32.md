@@ -128,7 +128,7 @@ Ruling examined: 11-01 typed array-walking cursor. About 1 active minute.
   hard-m7-stagerule1 F193, hard-m7-solsw2, prior solsw20/22.
 - st10 func_80101F5C: isolated 55 / 4814, 408/388 B. Existing typed/byte-copy forms do not remove the
   one-field sub-record/register gap. Prior: hard-m7-stagefam3, prior solsw20/22.
-- st04 func_80103498: isolated 38 / 704, 540/552 B. The wait-table address still survives opaque calls
+- st04 Stg_wander_pick: isolated 38 / 704, 540/552 B. The wait-table address still survives opaque calls
   to one use; duplicated table assignments do not remove D7/F354. Prior: hard-m7-retry7c, prior solsw17/22.
 - st05 func_8012B788: isolated 60 / 1810, 368/372 B. Shared hit gate and counter/control-flow forms
   are exhausted. Prior: hard-m7-stagesingle1, hard-m7-retry4a, prior solsw22.
@@ -162,7 +162,7 @@ These are all the pool's reported exact families; no main priority function has 
 
 | Bytes | Pool member | Other members, untouched |
 |---:|---|---|
-| 552 | `st04:func_80103498` | `st03:func_80108EC0`, `st05:func_8010E73C`, `st06:func_8010A684`, `st08:func_80103ED0`, `st0a:func_80105D54`, `st0b:func_801085DC`, `st0c:func_80103FF4`, `st0d:func_80106708`, `st0f:func_801022B0`, `st10:func_80103674`, `st11:func_80102930`, `st12:func_80102E44`, `st13:func_8010A250`, `st19:func_801021B0`, `st1a:func_8010A87C`, `st1b:func_80103820`, `st1c:func_80101724` |
+| 552 | `st04:Stg_wander_pick` | `st03:Stg_wander_pick`, `st05:Stg_wander_pick`, `st06:Stg_wander_pick`, `st08:Stg_wander_pick`, `st0a:Stg_wander_pick`, `st0b:Stg_wander_pick`, `st0c:Stg_wander_pick`, `st0d:Stg_wander_pick`, `st0f:Stg_wander_pick`, `st10:Stg_wander_pick`, `st11:Stg_wander_pick`, `st12:Stg_wander_pick`, `st13:Stg_wander_pick`, `st19:Stg_wander_pick`, `st1a:Stg_wander_pick`, `st1b:Stg_wander_pick`, `st1c:Stg_wander_pick` |
 | 644 | `st10:Stg_actor_shadow_step` | `st05:func_8010A9EC`, `st06:Stg_actor_shadow_step`, `st0a:Stg_actor_shadow_step`, `st0c:func_80101E90`, `st11:func_801007CC` |
 | 388 | `st10:func_80101F5C` | `st05:func_8010B438`, `st06:func_80108F6C`, `st0a:func_801029CC`, `st0c:func_801028DC`, `st11:func_80101218` |
 | 268 | `st1d:func_8010E278` | `st09:func_8010BED8`, `st0e:func_80103710`, `st14:func_8010A02C`, `st1d:func_8010965C` |

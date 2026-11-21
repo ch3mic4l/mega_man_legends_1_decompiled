@@ -7299,3 +7299,6 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
   `func_`; the earlier proposals were held for callers' formlint findings, applied in this range where it printed any),
   `Stg_near_walk_anim`, `Stg_near_move_speed`, `Stg_near_selected_mode_set` (18 copies each). Existing mechanical comments kept, one
   purpose line added. Renamed with `tools/rename.py batch`; the unit decl headers (`include/ovl/stXX_decls.h`) fixed by hand.
+- Mode 3 of the near actor (the wander mode, all 18 overlays): `Stg_wander_run` (its dispatcher, found per overlay through the table it
+  reads), `Stg_wander_init`, `Stg_wander_pick` (comment replaced: the old one had the home-box test the wrong way round and called the
+  actor "the st05 enemy"), `Stg_wander_walk`, `Stg_wander_circle`.

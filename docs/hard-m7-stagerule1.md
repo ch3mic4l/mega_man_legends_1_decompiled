@@ -243,7 +243,7 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 | F339 (920 x4) | st09 func_801174E0 | text_80116C14 | FUNCTIONAL | 42 | stageasm49, stagefam5, farmhits24 | alloc/scheduling (shared packet tails) | - | y | OUT: search done, no device-free angle |
 | F339 (920 x4) | st11 func_801090A8 | text_80108DA4 | FUNCTIONAL | 42 | same | same | - | y | OUT: search done |
 | F129 (424 x8) | st08 func_8010B0A0 | text_801077AC | FUNCTIONAL | 43 | as st03 | diff register, f44 order | - | y | OUT: regalloc, far |
-| F18 (552 x18) | st03 func_80108EC0 | text_801048E0 | FUNCTIONAL | 43 | devsweep2, card-t9zw, sweep76 | u16 copy of z term + s16 depth | 17 MATCHING sibs (st12 via sweep76); narrow width 10-23 | n | IN(a): port sibling C; check its u16 copy is asm-shown width |
+| F18 (552 x18) | st03 Stg_wander_pick | text_801048E0 | FUNCTIONAL | 43 | devsweep2, card-t9zw, sweep76 | u16 copy of z term + s16 depth | 17 MATCHING sibs (st12 via sweep76); narrow width 10-23 | n | IN(a): port sibling C; check its u16 copy is asm-shown width |
 | F129 (424 x8) | st05 func_80123878 | text_8011A194 | FUNCTIONAL | 44 | as st03; families3 permuter best 2005 | diff register, f44 order | - | y | OUT: regalloc, far from 8 lines |
 | F129 (424 x8) | st12 func_80106F28 | text_80105994 | FUNCTIONAL | 44 | as st03 | diff register, f44 order | - | y | OUT: regalloc, far |
 | F129 (424 x8) | st19 func_8010B64C | text_80107898 | FUNCTIONAL | 44 | as st03 | diff register, f44 order | - | y | OUT: regalloc, far |
@@ -346,7 +346,7 @@ The r2 dispositions supersede the F18/F354/F499 tier claims and settle F274. Oth
 | F268 | st09 func_8010A13C, st1a func_8010CBD4 | 2fd58fe70 | st00 func_80106B10 body | none existed |
 | F499 | st03 func_80113DB8 | 6fb07d54b | st13 func_8011465C body (`last` temp; ruling question) | kept, PASS |
 | F687 | st00 func_80108220 | db962b56b | st09 func_801106F0 body | kept, PASS |
-| F18 | st03 func_80108EC0 | cec183b49 | st12 func_80102E44 body | kept, PASS |
+| F18 | st03 Stg_wander_pick | cec183b49 | st12 Stg_wander_pick body | kept, PASS |
 
 Not matched:
 - F193 st05 func_8010A9EC: 6 lines / 280 unchanged; 7 forms tried, all 280-290. The earlier permuter best (240) moves the `-= 0x28`
