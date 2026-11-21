@@ -1002,6 +1002,11 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle2 r1: Claim `src/ovl/st1b/text.c` and `src/ovl/st1b/text_80106810.c` for single-copy Flutter names | in progress |
 | lane4 | m7-stgsingle2 r1: Claim `src/ovl/st1b/text_801022D4.c` and `src/ovl/st1b/text_801079C0.c` for single-copy Flutter names outside lane6 family hunks | in progress |
 | lane4 | m7-stgsingle2 r1: Claim `src/ovl/st1b/text_80109988.c` and `src/ovl/st1b/text_801054DC.c` for single-copy Flutter names | in progress |
+| lane4 | m7-stgsingle2 r1: `st1a/text_80113460.c` func_801146D8 and single-copy actor cues outside farmhits' four claimed sections | in progress |
+| lane4 | m7-stgsingle2 r1: `st1a/text_80103CB8.c`, `st1a/text.c` and `st1a/text_80105278.c`, eligible single-copy Main Gate scene handlers | in progress |
+| lane4 | m7-stgsingle2 r1: `st1a/text_8010C530.c` func_801131DC and other eligible singles outside farmhits' func_80111658 section | in progress |
+| lane4 | m7-stgsingle2 r1: `st1a/text_80127AE4.c` func_8012A984 and other eligible singles outside farmhits' three claimed sections | in progress |
+| lane4 | m7-stgsingle2 r1: `st1a/text_80124060.c`, single-copy effects outside swfix's early code hunks | in progress |
 
 ## Coordination point: `game_80037534.c`
 
