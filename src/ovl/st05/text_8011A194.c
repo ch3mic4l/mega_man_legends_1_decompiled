@@ -955,9 +955,9 @@ extern u32 D_8009884C;
 void func_8002F9EC(u8 *, u8 *);
 
 /* Entry 0 of D_80131988 (the mode table of func_8011A9EC): sets up the object whose state 3 is Stg_landing_sequence_step. Heading
- * from f0C when f03 is 0, bank func_8002F9C4 (func_8002F9EC for f03 1), draw words 0x400, the sub-record at +0x440 (flags 0x19E,
- * nine 16-byte rows cleared, func_80036478 on +0xA0), hit points from byte 8 of D_8009884C[f02] << 6, mode f08 = 1 (f03 0) or 3
- * (f03 1 or 2), animation 0, the 14 colour halfwords at +0x186 = 0x4210. */
+ * from f0C when f03 is 0, bank func_8002F9C4 (func_8002F9EC for f03 1), draw words f158 = 0x04000400 and f15C = 0x400 (scale z,
+ * colour f15E 0), the sub-record at +0x440 (flags 0x19E, nine 16-byte rows cleared, func_80036478 on +0xA0), hit points from
+ * byte 8 of D_8009884C[f02] << 6, mode f08 = 1 (f03 0) or 3 (f03 1 or 2), animation 0, the 14 colour halfwords at +0x186 = 0x4210. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the sub-record at +0x440 is a raw (u8 *) view held across calls (D7; it needs a typed sub-record first, with +4 written
  * as a word and later as a halfword); the cast stores at +0x64 and +0xA are the pair macros (m7-matchsweep2). */
