@@ -92,3 +92,4 @@ Stg_dash_and_slide_attack = 0x80102B4C; // type:func
 Stg_timed_step_back = 0x8010265C; // type:func
 Stg_kind_actor_wait = 0x80108C90; // type:func
 Stg_kind_actor_wander = 0x80108D0C; // type:func
+Stg_kind_actor_chase = 0x80108F90; // type:func
