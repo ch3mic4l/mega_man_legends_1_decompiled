@@ -316,22 +316,23 @@ s32 Map_tile_by_index(s32 cell) {
     return PS1_P(s16, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)))[cell];
 }
 
-/* The map value at the position pos (halfwords x at +0 and z at +4, in 512ths after a 0x8000 bias) in the entry n of the table at STAGE_RECT_TABLE (include/ovl/stgrect.h: x origin, z origin, width
- * and height in tiles, and a word, the PS1 address of the map's halfwords): 0 when the tile lies outside the entry's width or height, else the halfword of its row-major cell. */
-s32 func_80048D08(s32 n, s16 *pos) {
-    s32 o = (u32)n << 3;
-    u32 w = STAGE_RECT_W(o);
-    u32 dx = ((pos[0] + 0x8000) >> 9) - STAGE_RECT_X(o);
-    u32 h;
-    u32 dz;
+/* Reads the stage rectangle's tile at the supplied XZ position.
+ * Converts the position to 512-unit cells and subtracts the rectangle origin.
+ * Returns a sign-extended map halfword, or 0 outside the rectangle. */
+s32 func_80048D08(s32 rectangle, s16 *pos) {
+    s32 row_offset = (u32)rectangle << 3;
+    u32 width = STAGE_RECT_W(row_offset);
+    u32 cell_x = ((pos[0] + 0x8000) >> 9) - STAGE_RECT_X(row_offset);
+    u32 height;
+    u32 cell_z;
 
-    if (dx >= w) {
+    if (cell_x >= width) {
         return 0;
     }
-    h = STAGE_RECT_H(o);
-    dz = ((pos[2] + 0x8000) >> 9) - STAGE_RECT_Y(o);
-    if (dz < h) {
-        return PS1_P(s16, STAGE_RECT_WORD(o) + dx * 2)[dz * w];
+    height = STAGE_RECT_H(row_offset);
+    cell_z = ((pos[2] + 0x8000) >> 9) - STAGE_RECT_Y(row_offset);
+    if (cell_z < height) {
+        return PS1_P(s16, STAGE_RECT_WORD(row_offset) + cell_x * 2)[cell_z * width];
     } else {
         return 0;
     }
@@ -1541,29 +1542,31 @@ s32 func_8004B414(u8 *rec) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004B414);
 #endif
 
-/* The collision move of a stage effect record's position (224 bytes): sets the box-test vector from `tab` (func_8004B3C0), then func_8004B6AC moves `dst` against the stage from `src`. A positive answer takes the corrected
- * x (0x300 bits), z (0xC00) and y (0x3000) from the working position in the scratchpad (0xC0, 0xC4, 0xC2) into `dst`; a negative answer puts `src` back. The result is the answer. */
-s32 func_8004B5CC(StgPos *dst, StgPos *src, s32 mode, void *tab) {
-    s32 r;
+/* Applies the stage collision result to a moving effect's position.
+ * The caller supplies the candidate position, previous position and box
+ * dimensions. A positive result selects the corrected scratchpad axes.
+ * A negative result restores the previous position and 0 keeps the candidate. */
+s32 func_8004B5CC(StgPos *dst, StgPos *src, s32 mode, void *dimensions) {
+    s32 collision;
 
-    func_8004B3C0((Vec3i *)tab);
-    r = func_8004B6AC((SVECTOR *)dst, (SVECTOR *)src, mode, 0);
-    if (r != 0) {
-        if (r > 0) {
-            if (r & 0x300) {
+    func_8004B3C0((Vec3i *)dimensions);
+    collision = func_8004B6AC((SVECTOR *)dst, (SVECTOR *)src, mode, 0);
+    if (collision != 0) {
+        if (collision > 0) {
+            if (collision & 0x300) {
                 dst->x = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
             }
-            if (r & 0xC00) {
+            if (collision & 0xC00) {
                 dst->z = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
             }
-            if (r & 0x3000) {
+            if (collision & 0x3000) {
                 dst->y = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
             }
         } else {
             *dst = *src;
         }
     }
-    return r;
+    return collision;
 }
 
 #ifdef NON_MATCHING
@@ -9713,12 +9716,14 @@ PS1_LAYOUT(StageRow, 12);
 extern StageRow D_8008D19C[];
 extern s32 D_80098004, D_8009878C, D_80098794, D_8009882C;
 
-/* Looks the current stage up in the table: a hit with a nonzero arg0 sets D_80098004 to 3 and records arg0, the row index and its word. */
-void func_8005DC10(s32 arg0) {
+/* Clears the map state, then finds the row for the current stage and substage
+ * if a nonzero mode was supplied. A hit enables the marker and saves the mode,
+ * matched row index and its map word for the map view. */
+void func_8005DC10(s32 mode) {
     s32 row;
 
     D_80098004 = 0;
-    if (arg0 == 0) {
+    if (mode == 0) {
         return;
     }
     for (row = 0; row < 0x40; row++) {
@@ -9727,7 +9732,7 @@ void func_8005DC10(s32 arg0) {
         }
         if (D_8008D19C[row].stage == Game_stage[0] && D_8008D19C[row].sub == Game_stage[1]) {
             D_80098004 = 3;
-            D_8009878C = arg0;
+            D_8009878C = mode;
             D_80098794 = row;
             D_8009882C = D_8008D19C[row].word;
             return;
