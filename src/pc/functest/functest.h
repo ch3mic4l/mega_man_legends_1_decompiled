@@ -609,7 +609,7 @@ void functest_st19_func_80104E94(void);
 void functest_st06_func_80115F34(void);
 void functest_st06_Stg_child_refresh_or_release(void);
 void functest_st06_Stg_step_saved_path_return(void);
-void functest_st19_St19_step_actor_clip_06_script_cues(void);
+void functest_st19_func_80113460(void);
 void functest_st06_Stg_advance_player_entry1(void);
 void functest_st06_Stg_advance_player_entry4(void);
 void functest_st06_St06_step_damage_and_death_fx(void);
@@ -827,7 +827,7 @@ void functest_st06_St06_cutscene_stage_step(void);
 
 
 void functest_st13_func_80103C20(void);
-void functest_st19_St19_step_actor_clip_01_backwards(void);
+void functest_st19_func_80113930(void);
 void functest_st19_func_80113048(void);
 void functest_st19_func_80114CC0(void);
 void functest_st19_St19_init_part_record(void);

@@ -670,7 +670,7 @@ void func_801133E0(StgRec *r) {
 /* In state 0 calls func_800322A8(rec, 6, 0), clears f0D and advances the state. Then, while D_800C4C58 is 0xA or 0x1E, calls func_801139E4
  * (argument 0xF) on the block at +0x4E0. */
 /* FAKEMATCH(D7, edited body): the existing f4E0 view is formed at entry and used once after the optional animation call (ruling 2026-11-02; R2 2026-11-11 requires a real typed member). */
-void St19_step_actor_clip_06_script_cues(StgRec *actor) {
+void func_80113460(StgRec *actor) {
     St19Rec14 *sub = (St19Rec14 *)actor->f4E0;
 
     if (actor->state == 0) {
@@ -819,7 +819,7 @@ void St19_select_late_actor_script_cues(StgRec *actor) {
  * (argument 0x1F) on the block at +0x4E0, clears f0D and advances f0E and the state. Afterwards, while f0E is nonzero, subtracts 8 from
  * pos.z. */
 /* FAKEMATCH(D7): the raw +0x4E0 address is formed at the top and passed once to func_801139E4 after func_800322A8 (D7 one-use pointer, refused 2026-11-02; R1 covers only a typed sub-area, 2026-11-11) */
-void St19_step_actor_clip_01_backwards(StgRec *rec) {
+void func_80113930(StgRec *rec) {
     u8 *sub_rec;
 
     sub_rec = (u8 *)rec + 0x4E0; /* PS1-layout */
