@@ -383,7 +383,7 @@ void func_8011251C(StgHdlRec *arg0);
 void func_80112544(StgHdlRec *h);
 void func_801126CC(StgHdlRec *h);
 void func_80112738(StgHdlRec *arg0);
-void func_8011277C(StgHdlRec *h);
+void St19_actor_cue_09_set_linked_actor_states(StgHdlRec *h);
 void func_80111E84(s32 a);
 void func_80111EC0(s32 a);
 void func_801128E8(StgHdlRec *h);
