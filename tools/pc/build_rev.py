@@ -4,8 +4,10 @@
   .venv/bin/python tools/pc/build_rev.py --write BINARY
 
 The sidecar is one JSON object: `{"rev": <HEAD, 40 hex>, "dirty": <bool>, "sha256": <the binary's sha256>}`, the tree's HEAD and `git status --porcelain`
-at link time (`dirty` when it lists anything: a tracked change or an untracked, unignored file). Outside git (or when git fails) the sidecar records no
-`rev`. A reader (`functest_farm.py`'s verdict line) trusts it only for the binary whose hash it names, so a binary built at A and run from a checkout at
+--untracked-files=all at link time (`dirty` when it lists anything: a tracked change or an untracked, unignored file, whatever
+status.showUntrackedFiles says). Outside git (or when git fails) the sidecar records no `rev`. A build from an unpacked snapshot without `.git` (the farm
+build, tools/pc/pc_farm_build.py) names the snapshot's provenance in MML_BUILD_REV (`REV40[+dirty]`, from prov_text() when the snapshot was packed; `none`
+or anything else: no `rev`), which takes the place of git when it is set. A reader (`functest_farm.py`'s verdict line) trusts it only for the binary whose hash it names, so a binary built at A and run from a checkout at
 B reports A, and a binary without a matching sidecar reports no revision at all. Writing never fails the build (exit 0 even when git cannot tell).
 """
 import argparse
@@ -32,12 +34,29 @@ def sha256_file(path):
     return h.hexdigest()
 
 
+ENV = "MML_BUILD_REV"
+
+
+def prov_text(rev, dirty):
+    """MML_BUILD_REV's value for tree_state()'s pair: `REV40`, `REV40+dirty`, or `none` when there is no revision."""
+    return "none" if not rev else rev + ("+dirty" if dirty else "")
+
+
+def parse_prov(text):
+    """prov_text()'s inverse: (rev, dirty), or (None, False) for `none` or anything malformed."""
+    m = re.fullmatch(r"([0-9a-f]{40})(\+dirty)?", (text or "").strip())
+    return (m.group(1), bool(m.group(2))) if m else (None, False)
+
+
 def tree_state(root=None):
-    """(HEAD's 40 hex digits, dirty flag), or (None, False) when git cannot tell."""
+    """(HEAD's 40 hex digits, dirty flag), or (None, False) when git cannot tell. MML_BUILD_REV, when set, answers instead of git (a snapshot build)."""
+    if ENV in os.environ:
+        return parse_prov(os.environ[ENV])
     root = root or ROOT
     try:
         head = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True, timeout=60)
-        st = subprocess.run(["git", "-C", str(root), "status", "--porcelain"], capture_output=True, text=True, timeout=120)
+        # --untracked-files=all: a status.showUntrackedFiles=no config must not hide a new input (the CI clean-tree check's rule)
+        st = subprocess.run(["git", "-C", str(root), "status", "--porcelain", "--untracked-files=all"], capture_output=True, text=True, timeout=120)
     except (OSError, subprocess.SubprocessError):
         return None, False
     sha = head.stdout.strip()

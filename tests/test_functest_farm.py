@@ -1399,6 +1399,26 @@ def test_build_rev_records_head_and_dirty_and_nothing_outside_git(tmp_path):
     assert build_rev.read(binary) == ""
     build_rev.write(binary, tmp_path / "none")     # outside git: no revision
     assert json.loads(build_rev.sidecar(binary).read_text())["rev"] is None and build_rev.read(binary) == ""
+    subprocess.run(git + ["config", "status.showUntrackedFiles", "no"], check=True)    # m7-farmid1fix2: a config that hides untracked files
+    (repo / "a").write_text("1")
+    build_rev.write(binary, repo)
+    assert build_rev.read(binary) == head[:12]
+    (repo / "c").write_text("new")                 # a new untracked input under that config is still a dirty build
+    build_rev.write(binary, repo)
+    assert build_rev.read(binary) == head[:12] + "+dirty"
+
+
+def test_build_rev_takes_a_snapshots_provenance_from_the_environment(tmp_path, monkeypatch):
+    """m7-farmid1fix2: the farm build's tree has no .git; MML_BUILD_REV (job.sh's 4th argument) names the packed snapshot instead."""
+    import build_rev
+    binary = tmp_path / "pc_functest"
+    binary.write_bytes(b"\x7fELF built")
+    for val, want in (("a" * 40, "a" * 12), ("b" * 40 + "+dirty", "b" * 12 + "+dirty"), ("none", ""), ("xyz", ""), ("", "")):
+        monkeypatch.setenv(build_rev.ENV, val)
+        build_rev.write(binary, tmp_path / "none")
+        assert build_rev.read(binary) == want
+    assert build_rev.prov_text(None, True) == "none" and build_rev.prov_text("c" * 40, True) == "c" * 40 + "+dirty"
+    assert build_rev.parse_prov(build_rev.prov_text("d" * 40, False)) == ("d" * 40, False)
     build_rev.sidecar(binary).write_text("not json")
     assert build_rev.read(binary) == ""
 
