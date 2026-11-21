@@ -522,14 +522,9 @@ void Stg_actor4e0_wander(StgRec *obj) {
     }
 }
 
-/* A walking state handler of the +0x4E0 actor slot that spits an effect (PS1-layout; byte +0xA is the phase, 0 falls into 1): phase 0 sets the animation 4, +0xB = 0 and
- * +0x4E8 = 0. Phase 1 returns the animation taken back from +0xAD and raises group flag 1 when group flag 0x10 is clear. Otherwise, with the counter +0x514 at 0 and the mark distance
- * +0x80 within 0x1FFFFF, an actor of func_80031518 is started at the record's vector +0x180 (byte +0 = 1, +2 = 6, the height 0x60 above, the fixed-point copies, +0x9C = +0xA0 = 0,
- * the yaw +0x64 from the group's +0x2) with the sound 0xB2, and the step +0xB runs up to the descriptor's byte +0xB (table D_8009884C by the type byte +2, row (s8)+0xD times 16;
- * +0x514 = 0x1E, else +0xB = 0 and +0x514 = 0x78); with +0x516 at 0 and +0x80 within 0x1FFFF it goes to state 4, phase 0, animation taken back from +0xAD. Then it turns +0x56 toward
- * the player by func_80031BEC (limit 0x20, kept in +0x66), moves the record (func_8002FEA4 with 0x100), asks func_8004B414, plays the sound 0xD5 while +0xA6 is set, and
- * with the bits 0xF00 goes to state 9, phase 0, animation back from +0xAD. A height more than 0x20 from its second copy restores the motion block from that copy. */
-void func_8010B1C0(StgRec *obj) {
+/* Entry 3 of the f09 table of the +0x4E0 actor (init Stg_actor4e0_init): walks toward the player while the group's contact flag is set,
+ * firing an effect actor (sound 0xB2) on the f34 timer; f09 4 when f36 runs out, 9 on a wall. Also in st13. */
+void Stg_actor4e0_chase_player(StgRec *obj) {
     StgLiftSub *sub = LIFT_SUB(obj);
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 *o;

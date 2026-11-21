@@ -229,7 +229,7 @@ extern s8 Game_stage[];
 /* The sub-record at 0x4E0 as this handler uses it (PS1-layout: flags at 0, countdowns at 0x0A, 0x34 and 0x36, a flag id at 0x3C). */
 typedef struct {
     u16 flags;      /* 0x00 */
-    u16 f02;        /* 0x02, a yaw (func_80112348 hands it to the actor it starts) */
+    u16 f02;        /* 0x02, a yaw (Stg_actor4e0_chase_player hands it to the actor it starts) */
     u16 f04;        /* 0x04, a countdown (tested as s16) */
     u8 pad06[2];
     u16 f08;        /* 0x08 */
@@ -496,11 +496,9 @@ void Stg_actor4e0_wander(StgRec *rec) {
 }
 
 extern u32 D_8009884C; /* the descriptor table: a stored address per type byte */
-/* Walking state of the +0x4E0 actor slot (phase in state; 0 falls into 1), active while group flag 0x10 is set. When the group's f34 is 0 it starts an effect actor
- * at f180[0] (sound 0xB2) and rearms f34; when f36 is 0 it goes to f09 = 4. It turns f56 toward the player, moves (func_8002FEA4),
- * goes to f09 = 9 on hit mask 0xF00 and restores the motion copy when the height strays more than 0x20.
- * The same function as st00's func_8010B1C0 (identical asm: tools/families.py). */
-void func_80112348(StgRec *obj) {
+/* Entry 3 of the f09 table of the +0x4E0 actor (init Stg_actor4e0_init): walks toward the player while the group's contact flag is set,
+ * firing an effect actor (sound 0xB2) on the f34 timer; f09 4 when f36 runs out, 9 on a wall. Also in st00. */
+void Stg_actor4e0_chase_player(StgRec *obj) {
     StgSub4E0 *grp = (StgSub4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *spawned;
