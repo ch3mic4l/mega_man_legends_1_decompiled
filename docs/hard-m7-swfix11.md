@@ -4,7 +4,7 @@
 
 ## m7-swfix11 (swfix lane, r1): main's next easiest functions
 
-Converted (MATCHING, 12 functions): `func_800629F0`, `func_80062A50`, `func_80062C6C` (`game_8006259C.c`), `func_80068290`, `func_80068BE4` (`game_envelope.c`), `func_80047CD8` (`game_80047318.c`),
+Converted (MATCHING, 12 functions): `func_800629F0`, `func_80062A50`, `func_80062C6C` (`game_8006259C.c`), `func_80068290`, `func_80068BE4` (`game_envelope.c`), `Effect_scale_spray_step` (`game_80047318.c`),
 `func_800130D0` (`game.c`), `func_800459C0`, `func_80045AB4`, `func_80045BC8` (`game_80043F34.c`), `func_8001F8DC` (`game_8001F23C.c`), `Weapon_step_special_recoil` (`game_800426F8.c`).
 
 What made the matches:
@@ -16,7 +16,7 @@ What made the matches:
 - **`func_80068290`, `func_80068BE4`**: the `StateRec`/`StateSub` handlers of swfix10. The sub-record whose flag bit is cleared (+0x24) and the one that is only flagged last (+0x30 / +0x2C) go through a second pointer
   variable (`flagged`), the ones that get state words through `sub`; with one pointer the registers swap (`v1`/`a0`, 6 differing lines in `func_80068290`). `func_80068BE4` has to read `rec->sub28` again for its second step
   (a local cached across both steps differs by 14 lines, commented). `StateSub` gained `w20` (+0x20).
-- **`func_80047CD8`**: `step` has to be a `u8` (as `u32`/`s32` the `andi` goes and the function is 192 B against 196), and the row index `step * 8` has to be written out at each use: with one `s32 i` local the row table reads go
+- **`Effect_scale_spray_step`**: `step` has to be a `u8` (as `u32`/`s32` the `andi` goes and the function is 192 B against 196), and the row index `step * 8` has to be written out at each use: with one `s32 i` local the row table reads go
   through `a1` and a `move` appears (10 differing lines). The word table `D_8008A6C8` is read as `*(u32 *)((u8 *)D_8008A6C8 + i)` (byte index; the byte tables are separate symbols).
 - **`func_80045BC8`**: the comparisons are written with the *player-side sum on the left*: `(u32)(dx + reach + 0x32) <= (u32)(reach * 2 + 0x64)`. The mirrored `(u32)(reach * 2 + 0x64) >= (u32)(...)` gives the same
   instructions in another order (37 differing lines, 40 after dropping the `twice` local), and `reach` has to be an `s32` (a `u16` local adds an `andi`). `reach * 2` is written at each use, not kept in a local.

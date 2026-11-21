@@ -592,6 +592,9 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x80047C64` | `Effect_scale_spray_phase` (was `func_80047C64`) | func | Linked D_8008A708[3]. Entered via the scale effect’s 0xFF setup path, and forwards to the timing step. |
+| `0x80047C84` | `Effect_scale_spray_init` (was `func_80047C84`) | func | The 0xFF setup branch in func_80047354 calls this just before StgFx_spray. Loads row 0 from D_8008A6C8. |
+| `0x80047CD8` | `Effect_scale_spray_step` (was `func_80047CD8`) | func | Effect_scale_spray_phase calls it. Reloads the next timing row from D_8008A6C8 and frees the effect on a zero duration. |
 | `0x8005E9F8` | `Map_draw_marker_frame` (was `func_8005E9F8`) | func | Map_stage_marker_draw passes the square behind the marker. Sets RGB 0x80 and command 0x2A on the flat quad before linking it. |
 | `0x80015840` | `Game_spawn_state` (was `func_80015840`) | func | Linked D_80082114[2]. Calls the spawn-position helper and stage initializer in sub-step 0, then runs func_80038648 and func_8001F3C8 before selecting normal play. |
 | `0x80057924` | `Moji_cmd_C4_charge_count_fee` (was `func_80057924`) | func | Linked parser table D_8008A91C[0xC4]. Calls Game_zenny_add with the negated difference fee shown by Moji_draw_C5_write_count_fee, or the other fee selected by its operand. |

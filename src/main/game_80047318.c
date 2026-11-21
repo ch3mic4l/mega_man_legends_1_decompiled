@@ -27,7 +27,7 @@ void Effect_88_dispatch(u8 *effect) {
  * cross-jumps the identical tails of cases 4/5/6 and of the 0x80 arm, which the original keeps apart, and the child position
  * goes through an eight-byte stack temporary (parent and child records may overlap; docs/hard-m7-cgen1g.md).
  * Equivalence test: src/pc/functest/func_80047354.c. */
-void func_80047C84(u8 *rec);
+void Effect_scale_spray_init(u8 *rec);
 void StgFx_spray(void *pos, u32 count, u32 odds, u32 row);
 void func_8002F9C4(u8 *rec, u8 *mode);
 u8 *func_80031618(void);
@@ -48,7 +48,7 @@ void func_80047354(u8 *rec) {
         rec[8] = 3;
         *(u32 *)(rec + 0x1C) = *(u32 *)(rec + 0x38);
         *(u16 *)(rec + 0x20) = *(u16 *)(rec + 0x3C);
-        func_80047C84(rec);
+        Effect_scale_spray_init(rec);
         StgFx_spray(rec + 0x38, 3, 0x40404040, 1);
         return;
     }
@@ -342,47 +342,51 @@ s32 Math_distance_3s16(s16 *a, s16 *b) {
     return SquareRoot0(dx * dx + dy * dy + dz * dz);
 }
 
-void func_80047CD8(u8 *rec);
+void Effect_scale_spray_step(u8 *rec);
 
-/* Handler that only forwards its record to func_80047CD8 (asm). */
-void func_80047C64(u8 *rec) {
-    func_80047CD8(rec);
+/* Phase 3 of the scale effect. Advances the spray variant's row timer
+ * and releases its record when the timing table ends. */
+void Effect_scale_spray_phase(u8 *effect) {
+    Effect_scale_spray_step(effect);
 }
 
 extern u8 D_8008A6CC[], D_8008A6CD[], D_8008A6CE[], D_8008A6CF[]; /* not $gp in the asm: [] */
 extern u32 D_8008A6C8[];
 
-/* Sets a record's start state: byte 9 = 0, and from the five initial values at D_8008A6C8..D_8008A6CF: the word at +0x14, bytes +0xA, +0x22, +0x23
- * and the halfword at +0x24 (the one from the byte D_8008A6CC). What the values mean is not known. */
-void func_80047C84(u8 *rec) {
-    rec[9] = 0;
-    rec[0xA] = D_8008A6CD[0];
-    *(u32 *)(rec + 0x14) = D_8008A6C8[0];
-    rec[0x22] = D_8008A6CE[0];
-    rec[0x23] = D_8008A6CF[0];
-    *(u16 *)(rec + 0x24) = D_8008A6CC[0];
+/* Initializes the scale effect's spray variant from row 0 of D_8008A6C8.
+ * Sets the row index, countdown, word at +0x14, bytes +0x22 and +0x23
+ * and halfword +0x24 before the caller emits the spray. */
+void Effect_scale_spray_init(u8 *effect) {
+    /* PS1-layout: row +0x09, countdown +0x0A, word +0x14, bytes +0x22 and +0x23, halfword +0x24. */
+    effect[9] = 0;
+    effect[0xA] = D_8008A6CD[0];
+    *(u32 *)(effect + 0x14) = D_8008A6C8[0];
+    effect[0x22] = D_8008A6CE[0];
+    effect[0x23] = D_8008A6CF[0];
+    *(u16 *)(effect + 0x24) = D_8008A6CC[0];
 }
 
-/* Steps a record through the 8-byte table at D_8008A6C8 (PS1-layout): counts byte +0xA down, and when it reaches 0 steps byte +9 on and reloads the record from that row; a row whose count byte
- * D_8008A6CD is 0 ends the record (func_80031988). Rows have the same layout func_80047C84 reads for row 0. `step` is a u8: as a u32 or s32 it drops the mask and the function is 192 B instead of 196 B. */
-void func_80047CD8(u8 *rec) {
+/* Counts down the spray phase and loads the next 8-byte row when due.
+ * A zero row duration frees the effect record. The row index stays in u8
+ * to retain the asm mask (s32 or u32 removes it, 14 differing lines, 196 to 192 B). */
+void Effect_scale_spray_step(u8 *effect) {
     u8 step;
 
     /* PS1-layout: the record's count +0xA, row +9, word +0x14, bytes +0x22, +0x23, halfword +0x24 */
     /* codegen: `step * 8` is written out at each use; one `s32 i = step * 8` local sends the table reads through $a1 and adds a move (10 differing lines, same 196 B) */
-    rec[0xA]--;
-    if (rec[0xA] == 0) {
-        step = rec[9] + 1; /* PS1-layout */
-        rec[9] = step; /* PS1-layout */
-        rec[0xA] = D_8008A6CD[step * 8]; /* PS1-layout */
-        if (rec[0xA] == 0) { /* PS1-layout */
-            func_80031988(rec);
+    effect[0xA]--;
+    if (effect[0xA] == 0) {
+        step = effect[9] + 1; /* PS1-layout */
+        effect[9] = step; /* PS1-layout */
+        effect[0xA] = D_8008A6CD[step * 8]; /* PS1-layout */
+        if (effect[0xA] == 0) { /* PS1-layout */
+            func_80031988(effect);
             return;
         }
-        *(u32 *)(rec + 0x14) = *(u32 *)((u8 *)D_8008A6C8 + step * 8); /* PS1-layout */
-        rec[0x22] = D_8008A6CE[step * 8]; /* PS1-layout */
-        rec[0x23] = D_8008A6CF[step * 8]; /* PS1-layout */
-        *(u16 *)(rec + 0x24) = D_8008A6CC[step * 8]; /* PS1-layout */
+        *(u32 *)(effect + 0x14) = *(u32 *)((u8 *)D_8008A6C8 + step * 8); /* PS1-layout */
+        effect[0x22] = D_8008A6CE[step * 8]; /* PS1-layout */
+        effect[0x23] = D_8008A6CF[step * 8]; /* PS1-layout */
+        *(u16 *)(effect + 0x24) = D_8008A6CC[step * 8]; /* PS1-layout */
     }
 }
 
