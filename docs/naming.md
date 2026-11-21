@@ -4262,9 +4262,3 @@ add rows of the table above here.
 | `support D_801DC298` | `Support_list_answer` | data | behaviour (m7-shlname2 r1): the weapon screens' answer halfword: 0 while the cursor runs, 1 a weapon taken, 2 back (pad mask 0x1000); `Support_roll_enhance_choice` also sets 1 (Zenny short) and 3 (paid); the steps of `Support_roll_change_weapon` / `Support_roll_enhance_weapon` switch on it. |
 | `support D_801DC209`, `D_801DC20A`, `D_801DC20B` | `Support_step`, `Support_sub_step`, `Support_sub_step_2` | data | behaviour (m7-shlname2 r1): the state block's bytes +1, +2, +3: the current screen handler's step, and the sub-steps of Roll's menu choices (+2 also Data's save step `Support_data_save_step`; each switches on them; the word stores 0x203 / 0x503 at `Support_state_block` set index and step together). |
 | `support D_801DC210` | `Support_screen_result` | data | behaviour (m7-shlname2 r1): the halfword `func_801D816C` returns to main's `Support_screen_state` each frame (state block + 8): `Support_wait_text_set_result` sets a signed byte, `Support_roll_car_leave` -1 (leave the screen). |
-
-### Stage singles revisited (m7-stgsingle6 r1)
-
-| Address | Name | Kind | Source |
-|---|---|---|---|
-| `st05 0x80101420` | `Title_finish_player_handoff` | func | Behaviour: the title controller waits for CD and scene gates, then places the player, restores the camera and releases the title records in `st05/text.c`. The st05 handoff fixture covers the transition. |

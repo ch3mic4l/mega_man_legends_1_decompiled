@@ -690,7 +690,7 @@ void functest_st0e_func_80105228(void);
 void functest_st0e_func_80107C94(void);
 
 
-void functest_st05_Title_finish_player_handoff(void);
+void functest_st05_func_80101420(void);
 void functest_st04_Stg_step_north_gate_camera(void);
 void functest_st05_Stg_init_actor_companion(void);
 void functest_st05_Stg_init_animation_block(void);

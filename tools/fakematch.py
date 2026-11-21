@@ -437,7 +437,7 @@ def split_initializers(include_dir):
 # A ps1-split macro the user allowed for named functions only: {macro: ({(path, function)}, ruling)}. A use anywhere else in
 # src/ is a finding (the ruling covers that function alone; any other case comes back as a question).
 SCOPED_SPLIT = {
-    "PL_BASE_FROM_F09": ({("src/ovl/st05/text.c", "Title_finish_player_handoff")},
+    "PL_BASE_FROM_F09": ({("src/ovl/st05/text.c", "func_80101420")},
                          "user 2026-11-20 09:35 (m7-ps1split2fix Q3): the interior f09 pointer back to the PL_WORK base, this function only"),
 }
 

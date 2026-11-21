@@ -408,9 +408,9 @@ void func_80039C54(VECTOR *, s32, s32, s32);
 
 /* Advance title setup through player creation, CD completion and scene gates.
  * The final state places the player, restores the camera and frees owned
- * children. */
-/* FAKEMATCH(ps1-split, edited body): the record base for func_80042314 through PL_BASE_FROM_F09 (PS1 the interior f09 pointer, held across the calls, minus 9; PC the record; user 2026-11-20 09:35, this function only); camera_position.pad through PS1_RESIDUE (R2); functest st05_Title_finish_player_handoff */
-void Title_finish_player_handoff(StgRec *rec) {
+ * children. Proposed name: Title_finish_player_handoff. */
+/* FAKEMATCH(ps1-split, edited body): the record base for func_80042314 through PL_BASE_FROM_F09 (PS1 the interior f09 pointer, held across the calls, minus 9; PC the record; user 2026-11-20 09:35, this function only); camera_position.pad through PS1_RESIDUE (R2); functest st05_func_80101420 */
+void func_80101420(StgRec *rec) {
     u8 *player_mode;
     VECTOR camera_position;
 
