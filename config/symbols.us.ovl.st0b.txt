@@ -44,4 +44,3 @@ Stg_init_lake_cued_actor = 0x801035D0; // type:func
 Stg_step_lake_actor_timed_cues = 0x80103A1C; // type:func
 Stg_emit_lake_scene_effect_pair = 0x80100D74; // type:func
 Stg_emit_lake_actor_effect = 0x80106E4C; // type:func
-Stg_request_lake_entry = 0x80101070; // type:func

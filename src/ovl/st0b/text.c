@@ -230,7 +230,7 @@ void func_8001F070(void);
 void func_8001F1DC(void);
 s32 func_80042238(u8 *);
 void func_8003187C(u8 *arg0);
-void Stg_request_lake_entry(s32, s32);
+void func_80101070(s32, s32);
 void func_80101110(u8 r, u8 g, u8 b, u16 t);
 extern s16 D_80098A72;
 extern u8 D_80119D04;
@@ -242,7 +242,7 @@ extern u8 D_80119C9C[];
 extern u8 D_80119CAC[];
 
 /* Handler, steps by f05 (pl is the player). 0: func_8002EE90(0x7E, 0x80), func_8001E6C0(0, 0, 0), state = 0x80, the word at 0x0C = 0, D_800BC7F0 = D_80119960, fA4 = D_80119C9C,
- * func_8001EAE8(D_801198AC); the record at f24 gets f09 = 9 and state = 0; Stg_request_lake_entry(0, 0). 1: when func_80042238(pl) is not 0: byte 8 of the player = 3, f09 = 0,
+ * func_8001EAE8(D_801198AC); the record at f24 gets f09 = 9 and state = 0; func_80101070(0, 0). 1: when func_80042238(pl) is not 0: byte 8 of the player = 3, f09 = 0,
  * mask 1 of f00 and mask 0x10 of fBD set. 2: func_80017C30(2), Cd_enqueue_6(0x7D). 3: when D_80098A72 is 0 and Cd_is_busy() is 0: Cd_enqueue_4_id(0x2000000D),
  * func_8003187C(the f24 record) and func_8001EAE8 at D_801198AC, +0x14 and +0x28. 4: when func_8001D878() is not 0: func_8001F1DC(), D_800BC7F0 = D_801199B0,
  * fA4 = D_80119CAC, f05 = 0, state &= 1, f04++. Every call then runs func_80101110(D_80119D04, D_80119D04, D_80119D04, 2), sets mask 1 of state when func_8001DE84() is not 0,
@@ -264,7 +264,7 @@ void func_80100844(StgRec *rec) {
         obj = PS1_P(StgRec, rec->f24);
         obj->f09 = 9;
         obj->state = 0;
-        Stg_request_lake_entry(0, 0);
+        func_80101070(0, 0);
         rec->f05++;
         break;
     case 1:
@@ -340,7 +340,7 @@ extern u8 D_800A395C;
 extern u8 D_800B5226;
 
 /* While D_80098A72 is 0, steps by f05. 0: Cd_enqueue_2(0, 1, 0), func_8002EE90(0x7E, 0x80), Cd_enqueue_6(0x7E), f05++. 1: when Cd_is_busy() is 0: func_8003697C(), f05++.
- * 2: D_800A395C = 1, func_80039820(), func_80042314(D_800B51B0), D_800B5226 = 0, mask 3 of the player's byte 0 set, f05++. 3: Stg_request_lake_entry(1, 2) and f00 = 0.
+ * 2: D_800A395C = 1, func_80039820(), func_80042314(D_800B51B0), D_800B5226 = 0, mask 3 of the player's byte 0 set, f05++. 3: func_80101070(1, 2) and f00 = 0.
  * When state is not 0 it ends with func_8001EC0C() and func_8001F070(). */
 void func_80100AF8(StgRec *rec) {
     if (D_80098A72 == 0) {
@@ -366,7 +366,7 @@ void func_80100AF8(StgRec *rec) {
             rec->f05 = (u8)(rec->f05 + 1);
             break;
         case 3:
-            Stg_request_lake_entry(1, 2);
+            func_80101070(1, 2);
             rec->f00 = 0;
             break;
         }
@@ -410,14 +410,14 @@ void func_80100CAC(StgHdlRec *h) {
 }
 
 
-/* When f10 is 0: func_8003187C on the records at f24 and f28, func_80031824 on the record at f2C, then Stg_request_lake_entry(0, 2). */
+/* When f10 is 0: func_8003187C on the records at f24 and f28, func_80031824 on the record at f2C, then func_80101070(0, 2). */
 void func_80100D10(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f10 == 0) {
         func_8003187C(PS1_P(u8, rec->f24));
         func_8003187C(PS1_P(u8, rec->f28));
         func_80031824(PS1_P(u8, rec->f2C));
-        Stg_request_lake_entry(0, 2);
+        func_80101070(0, 2);
     }
 }
 
@@ -468,7 +468,7 @@ void func_80100E2C(StgHdlRec *h) {
 }
 
 
-/* When f10 is 0: func_8003187C on the record at f28, func_80031824 on the records at f2C, f30, f34 and f38, Stg_request_lake_entry(0, 0), f06 = 0. While f06 is 0: func_8001EAE8 at
+/* When f10 is 0: func_8003187C on the record at f28, func_80031824 on the records at f2C, f30, f34 and f38, func_80101070(0, 0), f06 = 0. While f06 is 0: func_8001EAE8 at
  * D_801198AC, +0x14 and +0x28; byte 9 and byte 10 of the f24 record = 3 and 0, of the f28 record = 2 and 0, of the f2C record = 0 and 0; f06++. */
 void func_80100E8C(StgHdlRec *h) {
     u8 *p;
@@ -480,7 +480,7 @@ void func_80100E8C(StgHdlRec *h) {
         func_80031824(PS1_P(u8, ((StgRec *)h)->f30));
         func_80031824(PS1_P(u8, ((StgRec *)h)->f34));
         func_80031824(PS1_P(u8, *(u32 *)&((StgRec *)h)->f38));
-        Stg_request_lake_entry(0, 0);
+        func_80101070(0, 0);
         ((StgRec *)h)->f06 = 0;
     }
     if (((StgRec *)h)->f06 == 0) {
@@ -565,10 +565,9 @@ extern s8 D_800C356C;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 
-/* Request a Lake Jyun reload at the given entry.
- * With use_offset set, supply the scripted position and heading.
- * Otherwise clear the override so the entry uses its normal pose. */
-void Stg_request_lake_entry(s32 use_offset, s32 entry) {
+/* Stores D_800C356C = -1, D_800C356D = 0, D_800C356E = 0xB, D_800C356F = entry, D_800C3570 = D_800C3571 = 0xFF. When use_offset is not 0: D_800C3560 = 0xA00, D_800C3562 = -0x262,
+ * D_800C3564 = -0x2000, D_800C356A = 0x600; otherwise those four are 0. */
+void func_80101070(s32 use_offset, s32 entry) {
     D_800C356C = -1;
     D_800C356E = 0xB;
     D_800C356F = entry;
