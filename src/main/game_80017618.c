@@ -370,11 +370,13 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Fade_draw_overlay);
 /* The head of the block at D_80098A68 (PS1-layout): the fade task's control record. The mode and the other fields are also reached by the
  * single-symbol names D_80098A69 .. D_80098A76 below; the record is the declared object so that an access through it has its extent. */
 typedef struct {
-    s8 kind; /* +0, the routine the task runs (D_80082140) / the request's mode */
+    s8 kind; /* +0, the routine the task runs (Fade_task_handlers) / the request's mode */
     s8 mode; /* +1, the phase */
     u8 pad2[2];
     u8 b4;   /* +4, the stage-load steps' counter (D_80098A6C); func_80017C30 clears it with the three bytes after it as one word */
-    u8 pad5[3];
+    u8 b5;   /* +5..+7 are cleared with the counter */
+    u8 b6;
+    u8 b7;
     s16 h8;
     s16 hA;
     u16 hC;
@@ -394,11 +396,11 @@ extern u16 D_80097A48[]; /* the rate for each of the four requests of a group */
 extern TILE D_80098A28[];
 extern DR_MODE D_80098A10[];
 void func_80012E10(s32 idx, void (*fn)(void));
-void func_80017E94(void);
+void Fade_dispatch_task(void);
 
 /* Starts a fade when none is running (D_80098A72 == 0): `req` 0..15 pick the mode and, via D_80097A44/D_80097A48, the time and rate;
  * 16..23 are mode 2 holds with sub-mode D_80098A69. Builds the two full-screen TILEs and their draw modes, then starts the step
- * func_80017E94 as task 2. */
+ * Fade_dispatch_task as task 2. */
 void func_80017C30(u32 req) {
     u32 buf;
     TILE *tile;
@@ -422,7 +424,7 @@ void func_80017C30(u32 req) {
         D_80098A6B = req - 0x10;
         D_80098A69 = 0;
         D_80098A6A = 0;
-        *(s32 *)&D_80098A68.b4 = 0; /* PS1-layout: the whole word at +4, through the record that holds it */
+        PS1_SET_BYTE_QUAD(D_80098A68.b4, D_80098A68.b5, D_80098A68.b6, D_80098A68.b7, 0, 0, 0, 0);
         D_80098A72[0] = -1;
         break;
     case 19:
@@ -430,7 +432,7 @@ void func_80017C30(u32 req) {
         D_80098A69 = 1;
         D_80098A6A = 0;
         D_80098A6B = 0;
-        *(s32 *)&D_80098A68.b4 = 0;
+        PS1_SET_BYTE_QUAD(D_80098A68.b4, D_80098A68.b5, D_80098A68.b6, D_80098A68.b7, 0, 0, 0, 0);
         D_80098A72[0] = -1;
         break;
     case 20:
@@ -438,7 +440,7 @@ void func_80017C30(u32 req) {
         D_80098A69 = 2;
         D_80098A6A = 0;
         D_80098A6B = 0;
-        *(s32 *)&D_80098A68.b4 = 0;
+        PS1_SET_BYTE_QUAD(D_80098A68.b4, D_80098A68.b5, D_80098A68.b6, D_80098A68.b7, 0, 0, 0, 0);
         D_80098A72[0] = -1;
         break;
     case 21:
@@ -446,7 +448,7 @@ void func_80017C30(u32 req) {
         D_80098A69 = 3;
         D_80098A6A = 0;
         D_80098A6B = 0;
-        *(s32 *)&D_80098A68.b4 = 0;
+        PS1_SET_BYTE_QUAD(D_80098A68.b4, D_80098A68.b5, D_80098A68.b6, D_80098A68.b7, 0, 0, 0, 0);
         D_80098A72[0] = -1;
         break;
     case 22:
@@ -454,7 +456,7 @@ void func_80017C30(u32 req) {
         D_80098A69 = 4;
         D_80098A6A = 0;
         D_80098A6B = 0;
-        *(s32 *)&D_80098A68.b4 = 0;
+        PS1_SET_BYTE_QUAD(D_80098A68.b4, D_80098A68.b5, D_80098A68.b6, D_80098A68.b7, 0, 0, 0, 0);
         D_80098A72[0] = -1;
         break;
     case 23:
@@ -462,7 +464,7 @@ void func_80017C30(u32 req) {
         D_80098A69 = 5;
         D_80098A6A = 0;
         D_80098A6B = 0;
-        *(s32 *)&D_80098A68.b4 = 0;
+        PS1_SET_BYTE_QUAD(D_80098A68.b4, D_80098A68.b5, D_80098A68.b6, D_80098A68.b7, 0, 0, 0, 0);
         D_80098A72[0] = -1;
         break;
     default:
@@ -470,7 +472,7 @@ void func_80017C30(u32 req) {
         D_80098A69 = 0;
         D_80098A6A = 0;
         D_80098A6B = 0;
-        *(s32 *)&D_80098A68.b4 = 0;
+        PS1_SET_BYTE_QUAD(D_80098A68.b4, D_80098A68.b5, D_80098A68.b6, D_80098A68.b7, 0, 0, 0, 0);
         D_80098A72[0] = -1;
         break;
     }
@@ -484,14 +486,15 @@ void func_80017C30(u32 req) {
         tile->h = 0xF0;
         SetDrawMode(&D_80098A10[buf], 0, 0, GetTPage(2, 2 - (D_80098A68.kind & 1), 0, 0), NULL);
     }
-    func_80012E10(2, func_80017E94);
+    func_80012E10(2, Fade_dispatch_task);
 }
 
-extern u32 D_80082140[]; /* code addresses of the routines the mode D_80098A68 selects */
+extern u32 Fade_task_handlers[]; /* code addresses of the routines the mode D_80098A68 selects */
 
-/* Runs the routine D_80082140[kind] that the mode record D_80098A68 selects. */
-void func_80017E94(void) {
-    PS1_FN(ModeFn, D_80082140[D_80098A68.kind])();
+/* Dispatch task 2 by fade kind. Kinds 0 and 1 step a fade. Kind 2
+ * runs the load-screen task. */
+void Fade_dispatch_task(void) {
+    PS1_FN(ModeFn, Fade_task_handlers[D_80098A68.kind])();
 }
 
 extern u8 D_80098A69;
@@ -1380,30 +1383,31 @@ extern u32 D_800823A0[]; /* per stage: PS1 code address of a hook, 0 = none */
 extern u32 D_80098958;
 extern u32 D_80082320[]; /* per stage: PS1 address of a u16 table indexed by the entry point (0xFFFF = none), 0 = no table */
 
-/* Per-frame hook for the music area D_800C356E (a stage index): runs that area's hook with 1, then, unless its table names an entry for D_800C356F
- * that the current stage's table also holds at the entry point D_800C1B61, asks for the music change (func_8001D854(0x10), the 0x800 request bit).
- * The current stage's table has no null test in the original (PS1_P_LOW: 0 reads low RAM). */
+/* Runs the requested area's music hook with 1 and compares its entry sequence
+ * with the current stage's entry sequence. A missing or different sequence
+ * requests a music change. PS1_P_LOW preserves the original low-RAM read
+ * when the current stage has no sequence table. */
 void func_80019C20(void) {
-    u32 hook = D_800823A0[D_800C356E];
-    u32 table;
-    s32 need;
-    u32 id;
+    u32 stage_hook = D_800823A0[D_800C356E];
+    u32 sequence_table;
+    s32 change_needed;
+    u32 requested_sequence;
 
-    if (hook != 0) {
-        PS1_FN(StageHook, hook)(1);
+    if (stage_hook != 0) {
+        PS1_FN(StageHook, stage_hook)(1);
     }
-    table = D_80082320[D_800C356E];
-    need = 0;
-    if (table == 0 || (id = PS1_P(u16, table)[D_800C356F]) == 0xFFFF) {
-        need = 1;
+    sequence_table = D_80082320[D_800C356E];
+    change_needed = 0;
+    if (sequence_table == 0 || (requested_sequence = PS1_P(u16, sequence_table)[D_800C356F]) == 0xFFFF) {
+        change_needed = 1;
     } else {
-        /* `table` now names the current stage's table (one variable for the table being looked at: the original loads both into a0) */
-        table = D_80082320[Game_stage];
-        if (PS1_P_LOW(u16, table)[D_800C1B61[0]] != id) {
-            need = 1;
+        /* Reuse the lookup pointer for the current stage, as in the original. */
+        sequence_table = D_80082320[Game_stage];
+        if (PS1_P_LOW(u16, sequence_table)[D_800C1B61[0]] != requested_sequence) {
+            change_needed = 1;
         }
     }
-    if (need) {
+    if (change_needed) {
         func_8001D854(0x10);
         D_80098958 |= 0x800;
     }
@@ -1635,14 +1639,16 @@ void func_8001A110(void) {
 
 extern u8 D_800C1CCA[]; /* PS1-layout: 5 records of 8 bytes, id byte first */
 
-/* Index (0..4) of the 8-byte record at D_800C1CCA whose first byte is `id`, or -1. */
-s32 func_8001A1FC(s32 id) {
-    s32 i;
-    s32 off;
+/* Find the loaded VAB slot for a command's bank ID. Return its index
+ * (0..4), or -1 if no slot matches. Key-on handlers use the slot to fetch
+ * its VAB handle. */
+s32 func_8001A1FC(s32 bank_id) {
+    s32 slot;
+    s32 slot_offset;
 
-    for (i = 0, off = 0; i < 5; i++, off += 8) {
-        if (D_800C1CCA[off] == id) {
-            return i;
+    for (slot = 0, slot_offset = 0; slot < 5; slot++, slot_offset += 8) {
+        if (D_800C1CCA[slot_offset] == bank_id) {
+            return slot;
         }
     }
     return -1;
@@ -1748,7 +1754,7 @@ void Sound_calc_volume(u8 *src, u16 vol, s16 *left, s16 *right, s16 dist) {
 
 extern s32 Sound_pitch_up_ratios[], Sound_pitch_down_ratios[]; /* twelve scale factors each (16.16): up and down */
 
-/* Evaluates the integer pitch step used by func_8001A6DC. Starts at
+/* Evaluates the integer pitch step used by Sound_interpolate_pitch_ratio. Starts at
  * 0x1000 (unity at 12 fractional bits), shifts for the octave, then
  * applies the 16.16 table factor for the remaining semitones. */
 /* PS1_SLLV and PS1_SRAV mask the octave shift count. */
@@ -1768,19 +1774,21 @@ s32 Sound_pitch_step_ratio(s32 steps) {
     return ratio >> 16;
 }
 
-/* Linear interpolation between Sound_pitch_step_ratio(n) and Sound_pitch_step_ratio(n + 1), frac out of 128 (the division rounds toward zero).
- * Functest: src/pc/functest/func_8001A6DC.c. Without the block below it is 9 differing lines, 96 vs 104 B. */
+/* Interpolate the integral semitone ratio and the ratio one semitone above.
+ * The fraction is in units of 1/128, and division rounds toward zero.
+ * Functest: src/pc/functest/Sound_interpolate_pitch_ratio.c. Without
+ * the block below, it is 9 differing lines, 96 vs 104 B. */
 /* FAKEMATCH(reload-block): the second lookup and the difference sit in a `do { } while (0)` block, the m7-farmperm3 permuter hit (refused 2026-10-23 / 11-03) */
-s32 func_8001A6DC(s32 n, s32 frac) {
-    s32 a, b, d;
+s32 Sound_interpolate_pitch_ratio(s32 semitones, s32 fraction) {
+    s32 base_ratio, next_ratio, difference;
 
-    a = Sound_pitch_step_ratio(n);
+    base_ratio = Sound_pitch_step_ratio(semitones);
     do {
-        b = Sound_pitch_step_ratio(n + 1);
-        d = b - a;
+        next_ratio = Sound_pitch_step_ratio(semitones + 1);
+        difference = next_ratio - base_ratio;
     } while (0);
-    d *= frac;
-    return a + d / 128;
+    difference *= fraction;
+    return base_ratio + difference / 128;
 }
 
 /* The libspu voice attribute block (SpuVoiceAttr's public layout, 0x40 bytes), only the fields this file sets. */
@@ -1815,7 +1823,7 @@ void Sound_voice_start(u16 vab, u8 *cmd, u8 *tone, u8 *request) {
     attributes.mask = 0x60093;
     attributes.addr = SsUtGetVagAddr((s16)vab, *(s16 *)(tone + 0x16)); /* PS1-layout */
     /* PS1-layout */
-    attributes.pitch = func_8001A6DC(tone[6] - tone[4], tone[5]);
+    attributes.pitch = Sound_interpolate_pitch_ratio(tone[6] - tone[4], tone[5]);
     attributes.adsr1 = *(u16 *)(tone + 0x10); /* PS1-layout */
     attributes.adsr2 = *(u16 *)(tone + 0x12); /* PS1-layout */
     Sound_voice_priority[voice] = cmd[2] & 0xF; /* PS1-layout */
@@ -2218,7 +2226,7 @@ typedef struct CdFileEntry {
 } CdFileEntry;
 
 extern u16 D_800AD142[];
-extern u8 D_800988DC;
+extern u8 Cd_audio_level_saved;
 extern s32 Cd_ring_write_idx;
 extern volatile u8 D_800988C0;
 extern u8 D_80098B42;
@@ -2257,13 +2265,13 @@ void Cd_loader_init(void) {
 
     while (CdInit() == 0) {
     }
-    D_800988DC = 0;
+    Cd_audio_level_saved = 0;
     Cd_ring_write_idx = 0;
     D_800988C0 = 0;
     D_80098B42 = 7;
     Cd_mode = 0;
     D_80098AA0 = 0;
-    D_800988DC = 0;
+    Cd_audio_level_saved = 0;
     Cd_control_b_retry(0xE, &Cd_mode, D_80098A98);
     D_80098964 = 1;
     for (i = 0xF; i >= 0; i--) {
@@ -2383,26 +2391,28 @@ void Cd_fade_pause_without_reseek(void) {
 }
 
 extern u16 D_800AD146;
-extern u16 D_80098994;
+extern u16 Cd_saved_audio_level;
 
-/* State handler: fades the CD audio out, sets bit 15 of D_800AD142[0] and toggles a saved level: when D_800988DC is set it clears it and restores D_800AD146 from D_80098994, else it saves D_800AD146 there, zeroes it and sets D_800988DC; then ends the request. */
-void func_8001B7B4(void) {
-    s32 volume = 0x7F;
+/* Request handler 3 fades the CD mix and marks the audio flags. It either
+ * saves the live level and clears it, or restores the previously saved level,
+ * then completes the CD request. */
+void Cd_toggle_saved_audio_level(void) {
+    s32 mix_volume = 0x7F;
 
     do {
-        Cd_set_mix_volume(volume);
-        volume--;
-    } while (volume > 0);
+        Cd_set_mix_volume(mix_volume);
+        mix_volume--;
+    } while (mix_volume > 0);
     D_800AD142[0] |= 0x8000;
-    if (D_800988DC != 0) {
-        D_800988DC = 0;
-        D_800AD146 = D_80098994;
+    if (Cd_audio_level_saved != 0) {
+        Cd_audio_level_saved = 0;
+        D_800AD146 = Cd_saved_audio_level;
     } else {
-        u16 saved_level = D_800AD146;
+        u32 saved_level = D_800AD146;
 
         D_800AD146 = 0;
-        D_800988DC = 1;
-        D_80098994 = saved_level;
+        Cd_audio_level_saved = 1;
+        Cd_saved_audio_level = saved_level;
     }
     Cd_request_finish();
 }
@@ -3401,7 +3411,7 @@ void func_8001D888(s32 arg0) { /* the one caller passes 1; unused */
 extern u8 Sce_flag[]; /* the scenario flag bits, 0x100 bytes */
 extern u8 Save_image_scene_flags[]; /* 0x100 bytes at Cd_sector_ring + 0x380 */
 void func_80067E18(void);
-void func_80067E4C(void);
+void Sce_flag_enable_initial_weapon(void);
 
 /* Initializes the scene flags for Game_init_state. A fresh game clears
  * the bitmap, resets the adjacent scene-work words and sets flag 0x4C0.
@@ -3415,7 +3425,7 @@ void Sce_flag_init(s32 restore) {
             *flag_word++ = 0;
         } while (--words_left >= 0);
         func_80067E18();
-        func_80067E4C();
+        Sce_flag_enable_initial_weapon();
     } else {
         func_800176DC(Save_image_scene_flags, Sce_flag, 8);
     }

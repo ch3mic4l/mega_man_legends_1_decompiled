@@ -942,10 +942,11 @@ extern u8 D_8010E9B0[];
 extern u8 D_8010E9D0[];
 extern u8 D_8010EA14[];
 extern u8 D_8010EA28[];
-/* f00 |= 2; func_8002F9C4(rec, 0). If D_800C4C49 == 0x48: D_80113EBC = address of D_8010E9B0, D_80113EC0 = address of D_8010E9D0; else D_80113EBC = address of D_8010EA14, D_80113EC0 = address of D_8010EA28. f158 = 0x02000200; the word at +0x15C = 0x42100200; f08++. */
-void func_80109748(StgRec *obj) {
-    obj->f00 |= 2;
-    func_8002F9C4((u8 *)obj, NULL);
+/* Selects the two animation tracks for entry 0x48 or the alternate
+ * entry and initializes the actor's draw flags, scale and colour. */
+void Flutter_init_scene_animation_tracks(StgRec *actor) {
+    actor->f00 |= 2;
+    func_8002F9C4((u8 *)actor, NULL);
     if (D_800C4C49 == 0x48) {
         D_80113EBC = PS1_A(D_8010E9B0);
         D_80113EC0 = PS1_A(D_8010E9D0);
@@ -953,9 +954,9 @@ void func_80109748(StgRec *obj) {
         D_80113EBC = PS1_A(D_8010EA14);
         D_80113EC0 = PS1_A(D_8010EA28);
     }
-    obj->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
-    obj->f08 += 1;
+    actor->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
+    actor->f08 += 1;
 }
 
 /* If state == 0: func_800322A8(rec, 1, 0), state++. */

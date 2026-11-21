@@ -20,9 +20,9 @@ M7 task 19, part 1 (`.team/m7-design-r1-report.md` B.2/B.3, C.2, task 19, R-B1):
 |---|---|---|---|
 | `InitCARD(1)` / `StartCARD` / `_bu_init` | `0x8007FC88`→`InitCARD2` `0x8007FD40`, `0x8007FCE0`→`StartCARD2` `0x8007FD50`, `0x8007FC00` | `Card_init` (boot, C) only | no |
 | `StopCARD` / `_ExitCard` | `0x8007FD18` / `0x8007FD70` | none | - |
-| `_card_info(chan)` | `0x8007FC10` | `func_80064A7C`, `Card_probe`, `func_80064BB4` | yes |
-| `_card_load(chan)` | `0x8007FC20` | `func_80064A7C` | yes |
-| `_card_clear(chan)` | `0x8007FC50` (56 bytes: `_new_card`, then `_card_write(chan, 63, 0)`) | `func_80064A7C` | yes |
+| `_card_info(chan)` | `0x8007FC10` | `Card_ready_check`, `Card_probe`, `func_80064BB4` | yes |
+| `_card_load(chan)` | `0x8007FC20` | `Card_ready_check` | yes |
+| `_card_clear(chan)` | `0x8007FC50` (56 bytes: `_new_card`, then `_card_write(chan, 63, 0)`) | `Card_ready_check` | yes |
 | `_card_write(chan, sector, buf)`, `_new_card` | `0x8007FC30`, `0x8007FC40` | `func_80064FF0` (and inside `_card_clear`) | yes |
 | `open` ×4, `write`, `read`, `close` ×3 | `0x8007FF90`, `0x8007FFB0`, `0x8007FFA0`, `0x8007FFC0` | `Card_file_write` (3 open, write, 2 close), `Card_file_read` (open, read, close) | yes |
 | `format`, `firstfile`, `nextfile` | `0x8007FFD0`, `0x8007FFE0`, `0x8007FFF0` | `Card_format`, `func_80064C08` (both) | yes |

@@ -68,7 +68,7 @@ void Actor_anim_request(void *, u8, s16, u8);
 void func_80051BAC(u8 *rec);
 s32 func_8004E304(s16 *box, s32 arg1);
 s32 func_8004E490(s16 *box, s32 arg1);
-s32 func_8004E750(s16 *box, s32 arg1);
+s32 Map_clip_wall_left_top(s16 *box, s32 arg1);
 void func_8003FFA8(void);
 void func_800400B8(u8 *rec);
 void func_80040130(void);
@@ -160,7 +160,7 @@ static void r4_build(void) {
 
     src[n++] = (R4Src){PS1_KSEG0_BASE + 0x4E304u, (void (*)(void))func_8004E304, "func_8004E304"};
     src[n++] = (R4Src){PS1_KSEG0_BASE + 0x4E490u, (void (*)(void))func_8004E490, "func_8004E490"};
-    src[n++] = (R4Src){PS1_KSEG0_BASE + 0x4E750u, (void (*)(void))func_8004E750, "func_8004E750"};
+    src[n++] = (R4Src){PS1_KSEG0_BASE + 0x4E750u, (void (*)(void))Map_clip_wall_left_top, "Map_clip_wall_left_top"};
     src[n++] = (R4Src){HB_ADDR, (void (*)(void))h_before, "h_before"};
     src[n++] = (R4Src){HA_ADDR, (void (*)(void))h_after, "h_after"};
     src[n++] = (R4Src){HBO_ADDR, (void (*)(void))h_before_odd, "h_before_odd"};
@@ -243,7 +243,7 @@ static void set_table(TsScene *s) {
     s->table[0] = PS1_FN_ADDR(func_8004E304);
     s->table[1] = PS1_FN_ADDR(func_8004E304);
     s->table[2] = PS1_FN_ADDR(func_8004E490);
-    s->table[3] = PS1_FN_ADDR(func_8004E750);
+    s->table[3] = PS1_FN_ADDR(Map_clip_wall_left_top);
     s->table[4] = PS1_KSEG0_BASE + 0x4EA10u;
     s->table[5] = PS1_KSEG0_BASE + 0x4ECD0u;
     s->table[6] = PS1_KSEG0_BASE + 0x4EF90u;
@@ -631,10 +631,10 @@ static const Fx fixtures[] = {
     {.name = "PRODUCTION action 0: both handlers asm (stand-ins x0, y0)", .prod = 1, .scene = S_EMPTY, .init = {B1}, .expect = {{6, 1, 3}, Z}, .log = "x0 y0", .calls = CALL_DIRECT},
     {.name = "PRODUCTION action 5: the before handler is the production func_8003FFA8 (empty), the after one asm (y5)", .prod = 1, .scene = S_EMPTY, .init = {B1, {9, 1, 5}},
      .expect = {{6, 1, 3}, Z}, .log = "y5", .calls = CALL_DIRECT},
-    {.name = "PRODUCTION action 6: func_8003FFB0 is asm (x6 y6)", .prod = 1, .scene = S_EMPTY, .init = {B1, {9, 1, 6}}, .expect = {{6, 1, 3}, Z}, .log = "x6 y6", .calls = CALL_DIRECT},
+    {.name = "PRODUCTION action 6: Actor_action_choose_after_side_step (x6 y6)", .prod = 1, .scene = S_EMPTY, .init = {B1, {9, 1, 6}}, .expect = {{6, 1, 3}, Z}, .log = "x6 y6", .calls = CALL_DIRECT},
     {.name = "PRODUCTION action 9: func_80040130 (C), y9", .prod = 1, .scene = S_EMPTY, .init = {B1, {9, 1, 9}}, .expect = {{6, 1, 3}, Z}, .log = "y9", .calls = CALL_DIRECT},
     {.name = "PRODUCTION action 11: func_80040140 is asm (x11 y11)", .prod = 1, .scene = S_EMPTY, .init = {B1, {9, 1, 11}}, .expect = {{6, 1, 3}, Z}, .log = "x11 y11", .calls = CALL_DIRECT},
-    {.name = "PRODUCTION action 14: func_80040224 is asm (x14 y14)", .prod = 1, .scene = S_EMPTY, .init = {B1, {9, 1, 14}}, .expect = {{6, 1, 3}, Z}, .log = "x14 y14", .calls = CALL_DIRECT},
+    {.name = "PRODUCTION action 14: Actor_action_check_aim_exit is asm (x14 y14)", .prod = 1, .scene = S_EMPTY, .init = {B1, {9, 1, 14}}, .expect = {{6, 1, 3}, Z}, .log = "x14 y14", .calls = CALL_DIRECT},
     {.name = "PRODUCTION action 20: func_800402BC (C), y20", .prod = 1, .scene = S_EMPTY, .init = {B1, {9, 1, 20}}, .expect = {{6, 1, 3}, Z}, .log = "y20", .calls = CALL_DIRECT},
     /* func_800400B8 (entries 7 and 8) through its three helpers, all production C now (func_80040818, func_80040710, Actor_try_weapon_request, the last through the real func_80040E00 /
      * func_80040E9C / Actor_test_pool_room): each row's expected bytes are derived by hand from the asm (the helpers' own tests pin the details). The tables: D_80089A88's row 0 first byte

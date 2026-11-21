@@ -18,7 +18,7 @@
 #include "actorhelpers.h"
 #include "ovl/st1b_decls.h"
 
-/* The handlers of D_8010E6EC (func_80104EF4 calls them): the record and its halfword at +0x328 (f328), which they store and read as pos.y. */
+/* The handlers of D_8010E6EC (Flutter_step_group_actor_animation calls them): the record and its halfword at +0x328 (f328), which they store and read as pos.y. */
 typedef void St1bGroupFn(StgRec *, u16 *);
 
 void Cd_enqueue_2(s32, s32, s32);
@@ -1502,27 +1502,26 @@ u8 Stg_player_in_front_box(StgRec *obj, s32 ahead, s32 margin) {
     return 0;
 }
 
-/* Copies pos, fix and rot of the motion block to pos2, fix2 and rot2, sets fAD = fAC and calls
- * D_8010E6EC[f08](record, the address of the group at +0x328). Then when the byte fAC differs from
- * fAD calls func_800322A8(record, fAC, 0), else func_80032488(record). Always ends with
- * func_80051B68(record, 1, -1, 0). */
-void func_80104EF4(ObjHdr *h) {
-    StgRec *obj = (StgRec *)h;
+/* Snapshots the actor's motion before stepping its group handler.
+ * Starts a new clip if the handler changes it, otherwise advances
+ * the current clip, then submits the actor for drawing. */
+void Flutter_step_group_actor_animation(ObjHdr *header) {
+    StgRec *actor = (StgRec *)header;
 
-    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
-    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
-    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    obj->fAD = obj->fAC;
-    PS1_FN(St1bGroupFn, D_8010E6EC[obj->f08])(obj, &obj->f328);
-    if (*(u8 *)&obj->fAC != obj->fAD) {
-        func_800322A8((u8 *)obj, *(u8 *)&obj->fAC, 0);
+    ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+    ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+    ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
+    actor->fAD = actor->fAC;
+    PS1_FN(St1bGroupFn, D_8010E6EC[actor->f08])(actor, &actor->f328);
+    if (*(u8 *)&actor->fAC != actor->fAD) {
+        func_800322A8((u8 *)actor, *(u8 *)&actor->fAC, 0);
     } else {
-        func_80032488(obj);
+        func_80032488(actor);
     }
-    func_80051B68((u8 *)obj, 1, -1, 0);
+    func_80051B68((u8 *)actor, 1, -1, 0);
 }
 
-/* Step 0 of the D_8010E6EC table (func_80104EF4 calls it with &record->f328): sets mask 0x42 of f00, takes the stage-bank
+/* Step 0 of the D_8010E6EC table (Flutter_step_group_actor_animation calls it with &record->f328): sets mask 0x42 of f00, takes the stage-bank
  * entry (func_8002F9C4), sets the scale words f158 / f15C (colour 0x4210), clears f78, fAC, f0C, the speeds f44..f48 and f09,
  * sets fAD = 0xFF, saves pos.y in group (f328, read back by step 1, func_80105078) and steps f08. */
 void func_80104FE4(StgRec *obj, u16 *group) {
@@ -1584,32 +1583,29 @@ void Stg_step_sine_height(StgRec *obj) {
     obj->f20 = (u32)((u32)(rsin((s32)((u32)phase << 0x18) >> 0x12) * 0x140) + 0xFC180000);
 }
 
-/* Switch on state. 0: f20 = 0xFC180000. 1: subtracts 0x10000 from f20. 2: f46 = -0x2000, adds 1 to
- * state and falls into 3. 3: f46 -= 0x88 (halfword) and adds f46 * 16 (sign-extended) to f20. Any
- * other state does nothing. */
-void func_801051F4(StgRec *obj) {
-    s16 accel_y;
-    /* NEEDED (formlint plain variants): local record: u8 -> u32: 10 differing lines, size 156 ->
-     * 140 B.
-     */
-    u8 record;
+/* Keeps the actor at its start height, moves it up by one unit
+ * per tick in phase 1, then applies the kick and downward
+ * acceleration in phases 2 and 3. */
+void Flutter_step_group_actor_vertical_drop(StgRec *actor) {
+    s16 vertical_speed;
+    s32 phase;
 
-    record = obj->state;
-    switch (record) {
+    phase = actor->state;
+    switch (phase) {
     case 0:
-        obj->f20 = 0xFC180000;
+        actor->f20 = 0xFC180000;
         return;
     case 1:
-        obj->f20 = (u32) (obj->f20 + 0xFFFF0000);
+        actor->f20 = (u32) (actor->f20 + 0xFFFF0000);
         return;
     case 2:
-        obj->f46 = -0x2000;
-        obj->state = (u8) (obj->state + 1);
+        actor->f46 = -0x2000;
+        actor->state = actor->state + 1;
         /* fallthrough */
     case 3:
-        accel_y = obj->f46 - 0x88;
-        obj->f46 = accel_y;
-        obj->f20 = (u32) (obj->f20 + ((s32) ((u32) accel_y << 0x10) >> 0xC));
+        vertical_speed = actor->f46 - 0x88;
+        actor->f46 = vertical_speed;
+        actor->f20 = (u32) (actor->f20 + ((s32) ((u32) vertical_speed << 0x10) >> 0xC));
         return;
     }
 }

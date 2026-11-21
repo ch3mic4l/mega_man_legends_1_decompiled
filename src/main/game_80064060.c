@@ -368,21 +368,21 @@ void Card_flush_hw_events(void) {
  * clears a changed card and loads it with _card_load. Returns 0 for ready, 1 for no card,
  * 3 for an error and 4 if the load reports a changed card. */
 /* Codegen: the goto lets cc1 recompute slot << 4 at each call (m7-mainsecond3). */
-s32 func_80064A7C(s32 slot) {
-    s32 event;
+s32 Card_ready_check(s32 slot) {
+    s32 card_event;
 
     VSync(0);
 retry:
     Card_flush_sw_events();
     _card_info((u32)slot << 4);
-    event = Card_wait_sw_event();
-    if (event == 3) {
+    card_event = Card_wait_sw_event();
+    if (card_event == 3) {
         return 3;
     }
-    if (event == 1) {
+    if (card_event == 1) {
         return 1;
     }
-    if (event == 2) {
+    if (card_event == 2) {
         Card_flush_hw_events();
         if (_card_clear((u32)slot << 4) != 1) {
             goto retry;
@@ -394,11 +394,11 @@ retry:
     Card_flush_sw_events();
     _card_load((u32)slot << 4);
     VSync(72);
-    event = Card_wait_sw_event();
-    if (event == 2) {
+    card_event = Card_wait_sw_event();
+    if (card_event == 2) {
         return 4;
     }
-    return -(event != 0) & 3;
+    return -(card_event != 0) & 3;
 }
 
 /* "Present?": _card_info and the software wait, no flush before it: TIMEOUT 0, NEW 1, IOE 1, ERROR -1. */
@@ -461,7 +461,7 @@ s32 Card_free_blocks(s32 slot) {
 }
 
 /* The file operations below use the readiness check above. */
-s32 func_80064A7C(s32 slot);
+s32 Card_ready_check(s32 slot);
 
 /* The save header frame: "SC", 0x11, 1, the 64-byte title at +4, 28 zero bytes, the 32-byte palette at +0x60 and the icon frame at +0x80. */
 extern u8 D_8008F9BC[]; /* 0x80 bytes: the icon */
@@ -506,7 +506,7 @@ s32 Card_file_write(s32 slot, const char *name, void *buf, s32 n) {
     s32 r, fd;
     u32 blocks, left;
 
-    r = func_80064A7C(slot);
+    r = Card_ready_check(slot);
     if (r != 0) {
         return r;
     }
@@ -545,7 +545,7 @@ s32 Card_file_read(s32 slot, const char *name, void *buf, s32 n) {
     s32 r, fd;
     u32 blocks, left;
 
-    r = func_80064A7C(slot);
+    r = Card_ready_check(slot);
     if (r != 0) {
         return r;
     }
@@ -569,11 +569,11 @@ s32 Card_file_read(s32 slot, const char *name, void *buf, s32 n) {
 
 /* Format the card in slot 0/1: ready (1 is -1: no card), format("bu0N:") with the return ignored, ready again: -1 if that says no card, else 0. */
 s32 Card_format(s32 slot) {
-    if (func_80064A7C(slot) == 1) {
+    if (Card_ready_check(slot) == 1) {
         return -1;
     }
     format(PS1_P(char, D_8008FA5C[slot]));
-    return func_80064A7C(slot) == 1 ? -1 : 0;
+    return Card_ready_check(slot) == 1 ? -1 : 0;
 }
 
 extern u8 D_8009AB30[], D_8009AB31[]; /* first two bytes of the sector write buffer */
@@ -601,12 +601,12 @@ extern u8 D_8008FA64[];  /* the title of the save */
 extern u8 D_80097FD4[];  /* the glyphs of the display digits */
 extern u8 Game_stage[];
 extern u8 D_800B5EB0[];  /* one byte of the save image's source area */
-extern u8 D_800C1B10[]; /* Game_work (func_800664BC views it as a ResetWork) */
+extern u8 D_800C1B10[]; /* Game_work (Game_reset_start_work views it as a ResetWork) */
 extern u8 Sce_flag[], D_800BD3B8[], D_800BC9B8[];
 typedef struct {
     u8 b[8];
 } Raw8;
-void func_80067D10(void);
+void Save_encode_title_glyphs(void);
 void func_8003B140(void);
 void func_800176DC(void *src, void *dst, s32 blocks); /* copies `blocks` 32-byte blocks */
 void Memory_copy_blocks16(void *src, void *dst, s32 count);  /* copies `count` 16-byte blocks */
@@ -622,9 +622,9 @@ void Save_image_build(void) {
     u8 *player = D_800B51B0;
     u8 *game = D_800C1B10;
     u8 *image = Cd_sector_ring.bytes;
-    s8 glyph; /* asm: `sll v0,a1,24; sra v0,v0,24` narrows the counter (a1/v0) that an addiu steps */
+    s8 glyph; /* sll/sra by 24 at 0x800650E8 sign-extends the increment before the comparison with 8. */
 
-    func_80067D10();
+    Save_encode_title_glyphs();
     Save_header_build(image, D_8008FA64);
     D_800B5EB0[0] = Game_stage[0];
     for (glyph = 0; glyph < 8; glyph++) {
@@ -890,7 +890,7 @@ s32 Save_image_check(void) {
     return ring[0x7BC] != ~ring[0x7BD] + (ring[0x7BE] ^ 0xAAAAAAAA) + (ring[0x7BF] ^ 0x55555555) ? 3 : 0;
 }
 
-/* The part of Game_work (PS1-layout, 0x210 bytes) func_800664BC resets;
+/* The part of Game_work (PS1-layout, 0x210 bytes) Game_reset_start_work resets;
  * the fields are named by offset, their meaning is not known. */
 typedef struct {
     u8 pad00[0xC];
@@ -922,10 +922,11 @@ PS1_LAYOUT(ResetWork, 0x210);
 extern u8 D_800C3558[];      /* a record; byte 0x15 is set (PS1-layout) */
 extern u8 D_800C3570[];      /* the byte at 0x18 of that record */
 
-/* Resets Game_work to its start state (Game_init_state calls it when bit 0 of +0x82 is clear, Game_restore_saved_work otherwise) and sets the mode
- * byte D_800C3570: 0xFF, or 2 outside stage 0 when flag 0x80 is clear; then byte 0x15 of D_800C3558 = 1. `rec` is one local set at the
- * top and used once at the end, with no call between (user 2026-11-02, mainrule1 r1 Q2). */
-void func_800664BC(void) {
+/* Initialize Game_work for the start path in Game_init_state.
+ * The stage and flag 0x80 pick the mode byte. Set the related record's
+ * +0x15 byte last. The local base address is set once, with no call
+ * before its only use (Q2, 2026-11-02). */
+void Game_reset_start_work(void) {
     ResetWork *game = (ResetWork *)D_800C1B10;
     u8 *rec = D_800C3558;
 
@@ -1056,12 +1057,12 @@ s32 Card_step_load_screen(ScreenWork *screen) {
     return 0;
 }
 
-/* Clears two record fields, writes zero again to the word's low byte, and returns 1. */
-/* PS1-layout: fields at 0 (s16) and 4 (s32, then its low byte) of an unidentified record */
-s32 func_80066750(u8 *rec) {
-    *(s16 *)rec = 0;
-    *(s32 *)(rec + 4) = 0; /* PS1-layout */
-    rec[4] = 0; /* PS1-layout */
+/* State 3 closes the card screen. Clear the active halfword and reset
+ * the state bytes for the next open, leaving the selected mode intact. */
+s32 Card_close_screen(ScreenWork *screen) {
+    screen->active = 0;
+    PS1_SET_BYTE_QUAD(screen->state, screen->sub, screen->step, screen->flag7, 0, 0, 0, 0);
+    screen->state = 0;
     return 1;
 }
 
@@ -1662,9 +1663,12 @@ extern u8 D_80098800[], D_80098801[], D_80098802[], D_80098803[], D_80098804[], 
 extern u16 D_80098124[], D_80098126[]; /* two names of one halfword table (the second is its entry 1) */
 extern u16 D_8008FA84[], D_8008FA88[], D_8008FA8A[], D_8008FA8E[], D_8008FA90[], D_8008FA94[], D_8008FA96[]; /* seven halfword results; incomplete arrays keep absolute addressing */
 
-/* Looks up seven halfword results in the table D_80098124 (and D_80098126) by the index bytes D_80098800..D_80098805 and the byte D_80098A04, and stores them in D_8008FA84, D_8008FA88, D_8008FA8A, D_8008FA8E, D_8008FA90, D_8008FA94 and D_8008FA96. */
+/* Encode the save slot and six play-time digits into the save title.
+ * The slot uses entry n + 1 of the halfword glyph table. The digits
+ * use their indices directly. Save_image_build copies the result
+ * into the memory-card header. */
 /* FAKEMATCH(frame-pad): the unused pad[8] gives the original's 0x30-byte frame, which holds nothing; no same-file sibling (refused 2026-11-01 / 11-07) */
-void func_80067D10(void) {
+void Save_encode_title_glyphs(void) {
     u8 pad[8]; /* unused: the original's frame is 8 bytes larger */
 
     D_8008FA84[0] = D_80098126[D_80098A04];
@@ -1687,8 +1691,8 @@ void func_80067E18(void) {
     D_800BE434[0] = 0;
 }
 
-/* Sets scene flag 0x4C0. */
-void func_80067E4C(void) {
+/* Enable the first entry in the special weapon list for a new game. */
+void Sce_flag_enable_initial_weapon(void) {
     func_8001DA8C(0x4C0);
 }
 

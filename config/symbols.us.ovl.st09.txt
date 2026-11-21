@@ -32,3 +32,4 @@ Stg_slot_hit_reaction = 0x80109C94; // type:func
 Stg_ground_check_flags = 0x8010DB84; // type:func
 Stg_chase_player_timed = 0x8010BED8; // type:func
 Stg_enemy_hit_step = 0x8010F8E8; // type:func
+Stg_step_actor_hop = 0x801067E4; // type:func

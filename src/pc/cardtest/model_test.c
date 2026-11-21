@@ -993,7 +993,7 @@ static void test_aliases(void) {
 /* ---- the game's own call sequences, from a client written against the BIOS calls ----------------------------------------------------- */
 
 /* The card layer of the game (docs/pc-card.md, "Memory card"; design note 1.1, 1.3, 3.2) as test-only C, call by call from the asm of
- * Card_init (boot), Card_wait_sw_event / Card_wait_hw_event (the waits), Card_flush_sw_events / Card_flush_hw_events (the flushes), func_80064A7C (ready),
+ * Card_init (boot), Card_wait_sw_event / Card_wait_hw_event (the waits), Card_flush_sw_events / Card_flush_hw_events (the flushes), Card_ready_check (ready),
  * Card_probe (present?), Card_free_blocks (free blocks), Card_file_write (save), Card_file_read (load) and Card_format (format). The waits test
  * their four events in a fixed order and return on the first hit (a hit consumes it), bounded here so a wait that cannot end is a failure and
  * not a hang; the flushes are one TestEvent per event. Every card call goes through a wrapper that checks the clock did not move: the only
@@ -1069,7 +1069,7 @@ static void g_boot(void) {
 
 static u32 vblank_gap72;                         /* vblanks between ready's VSync(0) and VSync(72) returning, from the last ready */
 
-/* func_80064A7C(slot): 0 ready, 1 no card, 3 error/unformatted-after-clear, 4 card changed */
+/* Card_ready_check(slot): 0 ready, 1 no card, 3 error/unformatted-after-clear, 4 card changed */
 static int g_ready(int slot) {
     int chan = slot << 4, r, restarts;
     u32 vb0;

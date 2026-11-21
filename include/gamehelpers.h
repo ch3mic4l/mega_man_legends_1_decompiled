@@ -119,7 +119,7 @@ typedef s32 StateStepFn(u32 *state_word);
 StateStepFn Start_select_main_step;
 StateStepFn Start_down_menu_step; /* the START-DOWN step (src/main/game_8005ECE0.c, FUNCTIONAL; test src/pc/functest/Start_down_menu_step.c) */
 
-/* The type of the stage-load step routines (the tables D_80082140 and D_800821BC, called through PS1_FN) */
+/* The type of the stage-load step routines (the tables Fade_task_handlers and D_800821BC, called through PS1_FN) */
 typedef void ModeFn(void);
 
 /* Three loading-screen steps (entries 4, 5 and 8 of D_800821BC; src/main/game_80017618.c; Load_screen_close_ring FUNCTIONAL, Load_screen_bands_close FAKEMATCH, Load_screen_end_step MATCHING; their tests include this header and compare the types) */
@@ -139,7 +139,7 @@ u32 Tile_split_quad(void);
 void func_80037FB4(s32 *vec, s32 a1, s32 a2, s32 a3);
 
 /* Runs a model block of the form [header, n words, pairs...] (src/main/game_8001F23C.c; an entry of the ModelFn table D_80089890, depth is unused): Scene_view_draw runs the one at SCENE_MODEL_BLOCK */
-void func_80024E94(u8 *data, s32 depth);
+void Model_draw_block_mode1(u8 *data, s32 depth);
 
 /* Draws one jointed model record (src/main/game_8001F23C.c, FUNCTIONAL); the SUPPORT screen's Support_draw_models hands it each of its two command buffers */
 void Model_draw_jointed(u8 *obj);

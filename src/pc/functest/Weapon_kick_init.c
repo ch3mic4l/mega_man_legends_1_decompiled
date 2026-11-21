@@ -5,7 +5,7 @@
  * Equal source/destination positions and overlapping records are included. */
 #include "fullmem.h"
 #include "wraps.h"
-void func_800433FC(u8 *);
+void Weapon_kick_init(u8 *);
 void __real_Weapon_kick_queue_contact(u8 *);
 static FmImg saved,want,got,control;
 static u32 rec,obj;
@@ -28,7 +28,7 @@ void Weapon_kick_queue_contact(u8 *p) {
     w32(ps1ram,rec+0x14,0x87654321);w32(want.ram,rec+0x14,0x87654321);
 }
 static void sound(s16 id,void *p) {FT_CHECK(id==150 && p==ps1ram+rec+0x14);check(3);}
-void functest_func_800433FC(void) {
+void functest_Weapon_kick_init(void) {
     unsigned layout,v,killed=0;fm_save(&saved);fm_pattern();rec=0x150000;
     for(layout=0;layout<4;++layout)for(v=0;v<256;++v) {
         u16 side=(u16)(0xA500|v);
@@ -36,12 +36,12 @@ void functest_func_800433FC(void) {
         memcpy(ps1ram+rec+0x1A,&side,2);ps1ram[rec+12]=217;ps1ram[rec+13]=(u8)v;
         state=(u8)v;selector=(u8)(255-v);at=0;fm_save(&want);want.ram[rec+14]=(u8)side;
         active=1;ft_hook_func_80036294=lookup;ft_gen_hook=clear_mask;ft_hook_func_8001A050=sound;
-        func_800433FC(ps1ram+rec);active=0;ft_hook_func_80036294=NULL;ft_gen_hook=NULL;ft_hook_func_8001A050=NULL;
+        Weapon_kick_init(ps1ram+rec);active=0;ft_hook_func_80036294=NULL;ft_gen_hook=NULL;ft_hook_func_8001A050=NULL;
         FT_CHECK(at==4);fm_save(&got);FT_CHECK(fm_equal(&want,&got));
         /* No-state-increment mutant preserves the hook's state byte. */
         fm_copy(&control,&want);control.ram[rec+8]=state;killed+=!fm_equal(&want,&control);
     }
     FT_CHECK(killed==1024);fm_copy(&control,&got);
     {unsigned runs=0;FT_CHECK(fm_far_controls(&want,&got,&control,&runs)==2 && runs==2);}
-    FT_CHECK(fm_cmp("func_800433FC","C",&want,&got)==0);fm_load(&saved);
+    FT_CHECK(fm_cmp("Weapon_kick_init","C",&want,&got)==0);fm_load(&saved);
 }

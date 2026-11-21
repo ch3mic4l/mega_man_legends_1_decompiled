@@ -291,19 +291,17 @@ INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", Stg_scene_phase_step);
 /* Empty handler; its specific scene role is unknown. */
 void func_8010068C(void) {}
 
-StgFx *func_80105884(s32 arg0, s16 arg1, s16 arg2, s16 arg3);
+StgFx *Stg_fx_follow_spawn(s32 parent_address, s16 offset_x, s16 offset_y, s16 offset_z);
 extern s16 D_800BBC3A;
 extern s8 D_800BBC18;
 extern s8 D_800BBCC0[];
 extern s16 D_800BBCE2;
 extern s8 D_800BBCF0;
 
-/* When f10 is 0: clears D_8010A5E4, D_800BBAC8 and D_800BBA90, sets D_800BBC3A to 0x80, D_800BBCE2 to 0x100, D_800BBC18 and D_800BBCC0 to 3
- * and D_800BBCF0 to 1, clears f0D of the record at D_8010A5D4 and calls func_80105884 with the word at +0x30 and the constants 0x3E8, 0 and
- * -0x1F4. */
-/* Proposed: Stg_scene_link_flags_init. */
+/* Flight scene 2 callback in D_8010738C. At phase zero, initialize the scene globals,
+ * clear the linked actor's f0D, and start the effect on the f30 actor. */
 /* FAKEMATCH(D7, edited body): one-use f30 field address formed at entry for the late load (ruling 2026-11-02; R1 2026-11-11 requires an early addiu in the original). */
-void func_80100694(StgHdlRec *scene) {
+void Stg_scene_link_flags_init(StgHdlRec *scene) {
     StgRec *rec = (StgRec *)scene;
     u32 *target_address = &rec->f30;
 
@@ -317,7 +315,7 @@ void func_80100694(StgHdlRec *scene) {
         D_800BBCE2 = 0x100;
         D_800BBCC0[0] = 3;
         D_800BBCF0 = 1;
-        func_80105884((s32)*target_address, 0x3E8, 0, -0x1F4);
+        Stg_fx_follow_spawn((s32)*target_address, 0x3E8, 0, -0x1F4);
     }
 }
 
@@ -530,7 +528,7 @@ void Stg_step_scene_start_fx7(StgHdlRec *scene) {
         link34_flags = PS1_P(u8, ((StgRec *)scene)->f34);
         *link34_flags &= mask;
         func_8002EE90(0x40, 0x80);
-        func_80105884(((StgRec *)scene)->f30, 0x3E8, 0, -0x1F4);
+        Stg_fx_follow_spawn(((StgRec *)scene)->f30, 0x3E8, 0, -0x1F4);
     }
     if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7) == 7) {
         func_80105724(((StgRec *)scene)->f30, 0x190, -0x64, 0x12C, 1U);
@@ -574,7 +572,7 @@ void Stg_scene_pair_spawn(StgHdlRec *scene) {
 }
 
 /* When f10 == 0: calls func_801002C8(0); D_8010A5E4 = 0; mask 0x02 of the first byte of the record at f2C is cleared and of the one at f30 set;
- * func_8002EE90(0x40, 0x80); D_800BBCC0 = 3, D_800BBCC4, D_800BBCC8 and D_800BBCE0 cleared, D_800BBCE2 = 0x100; func_80105884(f30, 0x3E8, 0, -0x1F4).
+ * func_8002EE90(0x40, 0x80); D_800BBCC0 = 3, D_800BBCC4, D_800BBCC8 and D_800BBCE0 cleared, D_800BBCE2 = 0x100; Stg_fx_follow_spawn(f30, 0x3E8, 0, -0x1F4).
  * Whenever the low three bits of the halfword at scratchpad 0x2 are all set: func_80105724(f30, 0x190, -0x64, 0x12C, 1). */
 void func_80100C90(StgHdlRec *scene) {
     u8 *link2c_flags;
@@ -594,7 +592,7 @@ void func_80100C90(StgHdlRec *scene) {
         D_800BBCE0 = 0;
         D_800BBCE2 = 0x100;
         /* the f30 read is a plain word access, not a field access: it keeps its place after the global stores (matching form) */
-        func_80105884(*(u32 *)((u8 *)scene + 0x30), 0x3E8, 0, -0x1F4); /* PS1-layout */
+        Stg_fx_follow_spawn(*(u32 *)((u8 *)scene + 0x30), 0x3E8, 0, -0x1F4); /* PS1-layout */
     }
     if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7) == 7) {
         func_80105724(((StgRec *)scene)->f30, 0x190, -0x64, 0x12C, 1);

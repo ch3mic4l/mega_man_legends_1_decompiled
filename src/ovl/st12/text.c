@@ -213,9 +213,9 @@ void Stg_apply_entry_tiles_C(StgRec *controller) {
 u8 *func_8001EB98(u8 *);
 extern u8 D_801087F0[];
 
-/* Controller-table handler: conditionally pass D_801087F0 to func_8001EB98 using
- * scene flags and the entry byte, then set scene flag 0x1FF. Return zero. */
-s32 func_801007B4(StgRec *unused) { /* called through D_80108410 with the controller block D_800989F8; unused */
+/* Spawns the entry record when the scene flags and area permit it.
+ * Sets flag 0x1FF after either outcome, closing the entry handler gate. */
+s32 St12_spawn_flag_gated_entry_record(StgRec *controller) { /* called through D_80108410 with the controller block D_800989F8; controller */
     if (((Sce_flag_test(0x21) == 0) || (Sce_flag_test(0x6A) != 0) || (D_800C1B62[0] != 7)) && (Sce_flag_test(0x238) == 0)) {
         func_8001EB98(D_801087F0);
     }

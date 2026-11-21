@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic bytes only. Assembly model for st1e func_80101554:
+/* DATA-OK: synthetic bytes only. Assembly model for st1e Ending_step_kind_26_effect:
  * f08 == 0: F9C4(r,0), words +158/+15C, 22A8(r,1,0), reread/increment f08.
  * Always 30150(r+1C,r+14), 2488(r), then C8CC(r,32,2AB,0) iff reread f00 & 2.
  * Complete guarded images at call boundaries verify all stores and their ordering
@@ -9,7 +9,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st1e__func_80101554(ObjHdr *);
+void st1e__Ending_step_kind_26_effect(ObjHdr *);
 #define BASE 0x140000u
 #define SIZE 0x220u
 #define R (ps1ram + BASE + 0x10)
@@ -46,7 +46,7 @@ static long long call(int kind, long long a, long long b, long long c) {
     }
     return 0;
 }
-void functest_st1e_func_80101554(void) {
+void functest_st1e_Ending_step_kind_26_effect(void) {
     static const u8 states[] = {0, 1, 0x80, 0xFF};
     static const u8 flags[] = {0, 1, 2, 0xFD, 0xFF};
     unsigned i, j, k;
@@ -58,7 +58,7 @@ void functest_st1e_func_80101554(void) {
         e()[8] = states[i]; e()[0] = flags[j];
         memcpy(ps1ram + BASE, expected, SIZE);
         pending = states[i] == 0 ? 0 : 2;
-        st1e__func_80101554((ObjHdr *)R);
+        st1e__Ending_step_kind_26_effect((ObjHdr *)R);
         FT_CHECK(pending == 5); image();
     }
     ft_gen_hook = NULL;

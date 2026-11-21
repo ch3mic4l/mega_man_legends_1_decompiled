@@ -8,7 +8,7 @@
  *   - arguments a0..a3 = a (cursor x, y: lh), b (window size in cells: x, y: lh), c (first cell: x, y: lh), d (frame: x lh, y lhu, w lh, h lhu); the stack keeps a, b, d, the
  *     function returns at once when lh(d.x) + lh(d.w) < 0 (bltz) without any store;
  *   - the primitive pointer is the scratchpad word 0x70 (s6): the gouraud quad takes 0x24 bytes (the word is advanced first), a draw-area packet 0xC, a textured quad 0x28;
- *     the stage table row is D_8008D19C + D_80098794 * 12: fp = the byte at +2 (D_8008D19E, the map width), sp30 = the byte at +3 (D_8008D19F, its height), the halfwords at
+ *     the stage table row is D_8008D19C + Map_overlay_stage_row * 12: fp = the byte at +2 (D_8008D19E, the map width), sp30 = the byte at +3 (D_8008D19F, its height), the halfwords at
  *     +8 and +0xA are D_8008D1A4 / D_8008D1A6;
  *   - the gouraud quad (tag 0x08000000, +4 = 0x3800FFFF, +0xC = 0xFFFF, +0x14 = 0xFF, +0x1C = 0xFF): scale = D_80098034; ox = a.x + ((((D_800B51C4 - D_8008D1A4) >> 9) - c.x) * scale)
  *     + (scale >>> 1) and oy = a.y - ((((D_800B51C8 - D_8008D1A6) >> 9) - c.y) * scale) - (scale >>> 1), the products' low 32 bits; the angle s1 = -D_800B5206 (the
@@ -21,9 +21,9 @@
  *     Redux: top left with the coordinates clamped to x 0..1023, y 0..511, bottom right inclusive, the sums in 16 bits);
  *   - the cells: for row t2 = 0 .. lh(b.y) - 1 (the bound is read again each time), the row is skipped unless the unsigned value lh(c.y) + t2 is below sp30 (sltu); for column
  *     t1 = 0 .. lh(b.x) - 1 (blez: none for 0 or less): a0 = lh(c.x) + t1, skipped unless the unsigned a0 is below fp; cell = fp * (lh(c.y) + t2) + a0; the byte
- *     at D_8009882C + (cell >> 3), shifted left by (a0 & 7) (not the cell's own bit: the column's), is tested at its bit 7 (sll 24, bltz): set = visited = skipped; else the
+ *     at Map_overlay_visited_address + (cell >> 3), shifted left by (a0 & 7) (not the cell's own bit: the column's), is tested at its bit 7 (sll 24, bltz): set = visited = skipped; else the
  *     textured quad (tag 0x09000000, +4 = 0x2EC0C0C0): a0 = a.x + t1 * scale, a1 = a.y - t2 * scale; the words at +8 / +0x10 / +0x18 / +0x20 are (a1 - scale) << 16 | a0 & 0xFFFF,
- *     (a1 - scale) << 16 | (a0 + scale) & 0xFFFF, a1 << 16 | a0 & 0xFFFF, a1 << 16 | (a0 + scale) & 0xFFFF; the tile = the byte at D_8009878C + cell picks, by a 20-entry jump table
+ *     (a1 - scale) << 16 | (a0 + scale) & 0xFFFF, a1 << 16 | a0 & 0xFFFF, a1 << 16 | (a0 + scale) & 0xFFFF; the tile = the byte at Map_overlay_tile_address + cell picks, by a 20-entry jump table
  *     (0..19; everything else, taken as unsigned, is the first block, the same as 0), the words +0xC / +0x14 / +0x1C / +0x24 = TW[tile] below;
  *   - the scratchpad byte 0 and all other scratchpad words, every other byte of RAM, and the 8 rects D_80098050.. keep their values.
  * The only departure of the PC build: the primitive pointer word is stored by PS1_A, in the KSEG0 form (docs/pc-port.md, "the way back is always KSEG0"); a pointer
@@ -37,7 +37,7 @@
  * is required of each row. The first 17 rows have the rects, the primitives and the globals apart; the nine after them (m7-bigstops r2) put a rect on a primitive or a primitive
  * on D_80098034 / D_80098934 / D_800B51C4, so a value the asm loads after a store to the overlapped words differs from the one loaded before: their expected words are the
  * result of the original asm run instruction by instruction by a separate program (a small R3000 interpreter over the machine words of Map_view_draw_cells.s, which also reproduces
- * the first rows), listed as patches to the initial image. The loads of the asm by phase (the review of r1): d.x and d.w, then the stage row and the first quad's tag; D_80098794
+ * the first rows), listed as patches to the initial image. The loads of the asm by phase (the review of r1): d.x and d.w, then the stage row and the first quad's tag; Map_overlay_stage_row
  * is read again after the tag store (8005E1E4: its overlap with a quad's tag moves the table index out of RAM in the asm and the C alike, so it has no row); ten loads after the
  * quad's five stores (p4, the row's +8, the scale, c.x, p8, the row's +0xA, c.y, the angle, a.x, a.y); the tag word, D_80098934 and the scratchpad byte 0 before the last
  * halfword (8005E3A8..3B8); in a cell the row and column of c, the bitmap, then after the quad's tag the scale (8005E510), after the two words a (8005E540), after the four coordinate
@@ -98,7 +98,7 @@ static const Win WIN[NW] = {
     {PS1_SCRATCH_BASE, 0x80u},                    /* the scratchpad's first 0x80 bytes: byte 0, the word at 0x70 */
     {SINE - MG, 0x802u + 2 * MG},                 /* the 1,025-entry quarter-wave table */
     {0x00098000u, 0x110u},                        /* D_80098034, D_80098050 .. (and the words below, where a row starts the primitives) */
-    {0x00098780u, 0x1E0u},                        /* D_8009878C, D_80098794, D_8009882C, D_80098934 (and primitives on it) */
+    {0x00098780u, 0x1E0u},                        /* Map_overlay_tile_address, Map_overlay_stage_row, Map_overlay_visited_address, D_80098934 (and primitives on it) */
     {STG - 0xCu, 64u * 12u + 0x18u},              /* 64 stage rows */
     {0x000B51A0u, 0x80u},                         /* D_800B51C4, D_800B51C8, D_800B5206 (and primitives on them) */
     {DB + 0x60u, 0x30u},                          /* the head word at +0x78 */

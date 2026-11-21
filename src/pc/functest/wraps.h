@@ -233,7 +233,7 @@ enum {
     FTG_RAND, FTG_22A8, FTG_2304, FTG_2488, FTG_2538, FTG_346C, FTG_B414, FTG_8E6C,
     /* st05_func_80118FF8.c (the kind-0 set-up handler) */
     FTG_6478, FTG_F9C4,
-    /* st03_Stg_entry_setup.c (the title controller's set-up of the draw parameters): its asm callee func_801007B4 */
+    /* st03_Stg_entry_setup.c (the title controller's set-up of the draw parameters): its same-unit callee Stg_setup_area_locks */
     FTG_ST03_7B4, FTG_ST03_B2CC, FTG_ST03_A788, FTG_ST03_C7E8, FTG_ST03_D268, FTG_ST03_DAE8,
     /* st03_func_80100BF8.c (the title-style controller's state handler): the overlay's func_80103AB0 (queue and spawn) and func_80103BA0 (run the queue), C in its own translation unit */
     FTG_ST03_AB0, FTG_ST03_BA0,
@@ -287,11 +287,11 @@ enum {
     FTG_37818, FTG_37C50,
     /* st00_func_8010C35C.c (the damage step of an actor slot, group at +0x4E0): the height probe func_80049448 (main, asm, called across objects from the overlay) */
     FTG_49448,
-    /* func_80037818.c (kills an IDX record): its one callee, C in its own unit now (FTG_D) */
+    /* Stage_idx_break_record.c (kills an IDX record): its one callee, C in its own unit now (FTG_D) */
     FTG_37890,
     /* Stage_idx_debris.c (the debris bursts): its callees (--wrap) */
     FTG_31618, FTG_398F8, FTG_RCOS, FTG_RSIN,
-    /* st05_func_8010301C.c (an intro step): the CD chunk request (main, C, called across objects from the overlay) */
+    /* st05_Stg_step_intro_player_walk.c (an intro step): the CD chunk request (main, C, called across objects from the overlay) */
     FTG_ENQ4ID,
     /* Moji_cmd_E4_answer_swap.c (a message window's two-way answer with a list swap): the argument-less asm routine it calls after the swap (main, asm in game_8005ECE0.c, --wrap); its other callees have kinds above */
     FTG_61320,
@@ -643,7 +643,7 @@ extern FtBdc8 *ft_hook_Map_part_collide;
 extern FtRotYXZ *ft_hook_RotMatrixYXZ;
 extern FtApplyRot *ft_hook_func_800301A8;
 
-/* func_8003DC5C's callees (src/pc/functest/func_8003DC5C.c): an observer around every call of the five, in the test's two runs and nowhere else (both pointers NULL in every other test, so the
+/* Actor_action_jump_land's callees (src/pc/functest/Actor_action_jump_land.c): an observer around every call of the five, in the test's two runs and nowhere else (both pointers NULL in every other test, so the
  * callee runs unchanged). `ft_obs_pre(fn, a)` runs before the call with the arguments in `a` (a pointer as the host pointer cast to long long, a value sign-extended or zero-extended per its
  * declared type; the observer may change them: the call is made with what it leaves) and `ft_obs_post(fn)` after the production function returned. Four of the callees live in the translation
  * unit of their caller (FUNCTEST_DOUBLES: the functest-only copy of game_8003BE40.c is compiled without inlining, its symbols weakened, the production bodies kept as `__real_<name>`) and

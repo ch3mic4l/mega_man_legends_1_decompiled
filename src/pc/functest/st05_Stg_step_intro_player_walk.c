@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, bounds and the request word, written from the asm's description (no bytes read from the disc or the EXE). */
-/* Equivalence test of `func_8010301C` of the st05 overlay (src/ovl/st05/text.c, MATCHING since m7-swfix15; the C symbol of the PC build is st05__func_8010301C; m7-card-t9zt): the step of the
+/* Equivalence test of `Stg_step_intro_player_walk` of the st05 overlay (src/ovl/st05/text.c, MATCHING since m7-swfix15; the C symbol of the PC build is st05__Stg_step_intro_player_walk; m7-card-t9zt): the step of the
  * intro sequence's record R after func_80102BDC's hand-over (`st` the byte +0xA, f05 the byte +5, f0B the byte +0xB, `cnt` the word +0x10) and P the player record (D_800B51B0).
- * The expectation comes from the original asm (func_8010301C.s of the matching build's split), read instruction by instruction:
+ * The expectation comes from the original asm (at 0x8010301C), read instruction by instruction:
  *
  *   first of all the halfword D_800C0F96 := 0; then by `st` (a byte above 6 does nothing more):
  *     0: cnt == 0x3C: next;
@@ -33,7 +33,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void st05__func_8010301C(StgRec *obj);
+void st05__Stg_step_intro_player_walk(StgRec *obj);
 
 #define R 0x00180000u    /* the record's place in RAM */
 #define R2 0x001F0000u   /* a second place, at the top of the RAM */
@@ -289,7 +289,7 @@ static int one_case(const char *what, const Setup *s) {
     memset(&got, 0, sizeof got);
     cur_r = s->r;
     ft_gen_hook = hook;
-    st05__func_8010301C((StgRec *)(ps1ram + s->r));
+    st05__Stg_step_intro_player_walk((StgRec *)(ps1ram + s->r));
     ft_gen_hook = NULL;
     memcpy(want, base, PS1_RAM_SIZE);
     model(want, s->r, F_NONE, &want_log);
@@ -297,7 +297,7 @@ static int one_case(const char *what, const Setup *s) {
     if (!ok) {
         u32 k;
 
-        fprintf(stderr, "st05 func_8010301C(%s): st %u cnt 0x%X ang 0x%X px %d p9 %u f0b %u: calls %d arg 0x%X fbd 0x%X f05 %u (want %d 0x%X 0x%X %u)\n", what, s->st, s->cnt, s->ang, (s32)(s16)s->px, s->p9,
+        fprintf(stderr, "st05 Stg_step_intro_player_walk(%s): st %u cnt 0x%X ang 0x%X px %d p9 %u f0b %u: calls %d arg 0x%X fbd 0x%X f05 %u (want %d 0x%X 0x%X %u)\n", what, s->st, s->cnt, s->ang, (s32)(s16)s->px, s->p9,
                 s->f0b, got.n, got.arg, got.fbd, got.f05, want_log.n, want_log.arg, want_log.fbd, want_log.f05);
         for (k = 0; k < PS1_RAM_SIZE; k++) {
             if (ps1ram[k] != want[k]) {
@@ -338,7 +338,7 @@ static Setup mk(u32 r, u32 st) {
     return s;
 }
 
-void functest_st05_func_8010301C(void) {
+void functest_st05_Stg_step_intro_player_walk(void) {
     static u8 saved[PS1_RAM_SIZE];
     static const u32 CNTS[] = {0, 0x3B, 0x3C, 0x3D, 0x81, 0x82, 0x83, 0x1000, 0x1003C, 0x10082};
     static const u32 ANGS[] = {0, 0x3FF, 0x400, 0x401, 0x7FF, 0x800, 0x801, 0xFFF, 0x1400, 0x1800, 0x1801, 0xF3FF, 0xF400, 0xF801, 0x8000};
@@ -361,7 +361,7 @@ void functest_st05_func_8010301C(void) {
     memcpy(ps1ram, base, PS1_RAM_SIZE);
     memset(&got, 0, sizeof got);
     ft_gen_hook = hook;
-    st05__func_8010301C((StgRec *)(ps1ram + R));
+    st05__Stg_step_intro_player_walk((StgRec *)(ps1ram + R));
     ft_gen_hook = NULL;
     FT_CHECK(got.n == 0);
     FT_CHECK(get(ps1ram, P + 0x438, 2) == 0x400 && get(ps1ram, P + 0x43A, 2) == 0xFFFF && get(ps1ram, P + 0x43C, 2) == 0x1900 && get(ps1ram, P + 0x442, 2) == 0x400);
@@ -388,7 +388,7 @@ void functest_st05_func_8010301C(void) {
     s.px = 0xFE3F;
     apply(&s);
     memcpy(ps1ram, base, PS1_RAM_SIZE);
-    st05__func_8010301C((StgRec *)(ps1ram + R));
+    st05__Stg_step_intro_player_walk((StgRec *)(ps1ram + R));
     FT_CHECK(get(ps1ram, P + 0x438, 2) == 0xFE40 && get(ps1ram, P + 0x442, 2) == 0x400 && get(ps1ram, P + 0x428, 4) == 0xFE400000u && ps1ram[R + 0xA] == 4);
     FT_CHECK(one_case("literal 3", &s));
     /* state 4, heading 0x801: ry 0x800, state 5; heading 0x800: the pad takes the halfword +0x12A (0x4444) and the state stays */
@@ -396,13 +396,13 @@ void functest_st05_func_8010301C(void) {
     s.ang = 0x801;
     apply(&s);
     memcpy(ps1ram, base, PS1_RAM_SIZE);
-    st05__func_8010301C((StgRec *)(ps1ram + R));
+    st05__Stg_step_intro_player_walk((StgRec *)(ps1ram + R));
     FT_CHECK(get(ps1ram, P + 0x442, 2) == 0x800 && get(ps1ram, P + 0x438, 2) == 0xFE40 && ps1ram[R + 0xA] == 5);
     FT_CHECK(one_case("literal 4", &s));
     s.ang = 0x800;
     apply(&s);
     memcpy(ps1ram, base, PS1_RAM_SIZE);
-    st05__func_8010301C((StgRec *)(ps1ram + R));
+    st05__Stg_step_intro_player_walk((StgRec *)(ps1ram + R));
     FT_CHECK(get(ps1ram, PAD, 2) == 0x4444 && ps1ram[R + 0xA] == 4);
     FT_CHECK(one_case("literal 4 wait", &s));
     /* state 5: P+9 + 1 and the state 6; state 6 with P+9 = 0 and f0B = 5: fBD = 0x41 from 0x81 ... (0x81 & 0xDF) | 0x40 = 0xC1, the request 0x20000006 seen with fBD 0xC1 and f05 still 4, then f05 = 5 */
@@ -416,7 +416,7 @@ void functest_st05_func_8010301C(void) {
     memset(&got, 0, sizeof got);
     cur_r = R;
     ft_gen_hook = hook;
-    st05__func_8010301C((StgRec *)(ps1ram + R));
+    st05__Stg_step_intro_player_walk((StgRec *)(ps1ram + R));
     ft_gen_hook = NULL;
     FT_CHECK(got.n == 1 && got.arg == 0x20000006u && got.fbd == 0xC1 && got.f05 == 4);
     FT_CHECK(ps1ram[P + 0xBD] == 0xC1 && ps1ram[R + 5] == 5 && ps1ram[R + 0xA] == 6);
@@ -483,11 +483,11 @@ void functest_st05_func_8010301C(void) {
     /* 4. every flawed model must be rejected at least once (the pad-store flaw of state 2 is not a flaw: see the header) */
     for (a = F_NONE + 1; a < F_NFLAW; a++) {
         if (rejected[a] == 0) {
-            fprintf(stderr, "st05 func_8010301C: the flawed model \"%s\" was never rejected\n", FLAW_NAME[a]);
+            fprintf(stderr, "st05 Stg_step_intro_player_walk: the flawed model \"%s\" was never rejected\n", FLAW_NAME[a]);
         }
         FT_CHECK(rejected[a] > 0);
     }
     FT_CHECK(ncalls > 50 && nnext > 500);
     memcpy(ps1ram, saved, PS1_RAM_SIZE);
-    fprintf(stderr, "func_8010301C: %d cases (the call in %d, a state advance in %d)\n", ncases, ncalls, nnext);
+    fprintf(stderr, "Stg_step_intro_player_walk: %d cases (the call in %d, a state advance in %d)\n", ncases, ncalls, nnext);
 }

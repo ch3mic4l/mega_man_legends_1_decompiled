@@ -1,13 +1,13 @@
-/* Equivalence test of the FUNCTIONAL `func_8001A6DC` (src/main/game_80017618.c): linear interpolation between Sound_pitch_step_ratio(arg0) and
+/* Equivalence test of the FUNCTIONAL `Sound_interpolate_pitch_ratio` (src/main/game_80017618.c): linear interpolation between Sound_pitch_step_ratio(arg0) and
  * Sound_pitch_step_ratio(arg0 + 1), `arg1` out of 128 (Sound_pitch_step_ratio is C in both builds: the pitch ratio 2^(n/12) with 12 fractional bits, from two 12-entry tables of 16.16 factors).
- * The expectation comes from the original asm of both functions, read instruction by instruction (func_8001A6DC.s, Sound_pitch_step_ratio.s):
+ * The expectation comes from the original asm of both functions, read instruction by instruction (Sound_interpolate_pitch_ratio.s, Sound_pitch_step_ratio.s):
  *
  *   Sound_pitch_step_ratio(n): the start value is 0x1000. A negative n takes the negative branch (a signed branch on the sign): n is negated, otherwise it is
  *     used as is. q = n / 12 and r = n - 12 q come from the multiply-high by 0x2AAAAAAB (corrected by the sign of n, which is not negative here);
  *     the table word is Sound_pitch_up_ratios[r] (non-negative n) or Sound_pitch_down_ratios[r] (negated n), loaded at a word stride of 4. The start value is shifted left by
  *     q (variable shift, low 5 bits of q) for n >= 0 and shifted right arithmetically by q for n < 0, multiplied by the table word (low 32 bits of the
  *     product) and shifted right arithmetically by 16.
- *   func_8001A6DC(n, w): a = f(n), b = f(n + 1); the difference b - a is multiplied by w (low 32 bits); a negative product gets 0x7F added before an
+ *   Sound_interpolate_pitch_ratio(n, w): a = f(n), b = f(n + 1); the difference b - a is multiplied by w (low 32 bits); a negative product gets 0x7F added before an
  *     arithmetic shift right by 7 (a division by 128 that rounds toward zero), a non-negative one is shifted as is; the result is a plus that, 32-bit.
  *
  * Two independent expectations per call: (1) by construction, with tables of the form 0x10000 + 16 * offset, so that f(n) is a formula in the
@@ -27,7 +27,7 @@
 #include <stdio.h>
 #include <string.h>
 
-s32 func_8001A6DC(s32 arg0, s32 arg1);
+s32 Sound_interpolate_pitch_ratio(s32 arg0, s32 arg1);
 
 #define UP_OFF 0x00082C70u /* Sound_pitch_up_ratios: 12 words, the ratios going up */
 #define DN_OFF 0x00082CA0u /* Sound_pitch_down_ratios: 12 words, the ratios going down */
@@ -124,21 +124,21 @@ static void load_construct(u32 seed) {
 }
 
 static void check_pair(s32 n, s32 w, int construct) {
-    s32 got = func_8001A6DC(n, w);
+    s32 got = Sound_interpolate_pitch_ratio(n, w);
     s32 want = asm_6dc(n, w);
 
     if (got != want)
-        fprintf(stderr, "func_8001A6DC(%d, %d): got %d, the asm model gives %d\n", n, w, got, want);
+        fprintf(stderr, "Sound_interpolate_pitch_ratio(%d, %d): got %d, the asm model gives %d\n", n, w, got, want);
     FT_CHECK(got == want);
     if (construct) {
         s32 c = ref_interp(n, w);
         if (got != c)
-            fprintf(stderr, "func_8001A6DC(%d, %d): got %d, by construction %d\n", n, w, got, c);
+            fprintf(stderr, "Sound_interpolate_pitch_ratio(%d, %d): got %d, by construction %d\n", n, w, got, c);
         FT_CHECK(got == c);
     }
 }
 
-void functest_func_8001A6DC(void) {
+void functest_Sound_interpolate_pitch_ratio(void) {
     static const s32 WS[] = {0, 1, -1, 2, 63, 64, 65, 127, 128, 129, -127, -128, -129, -64, 255, 256, 1000, -1000, 0x7FFFFFFF, (s32)(1u << 31), -0x10000};
     unsigned i, k, t;
     s32 n;
@@ -150,21 +150,21 @@ void functest_func_8001A6DC(void) {
     }
     up[1] = 0x10010u; /* f(1) = 0x1001 */
     load_tables();
-    FT_CHECK(func_8001A6DC(0, 128) == 0x1001);  /* the whole step */
-    FT_CHECK(func_8001A6DC(0, 127) == 0x1000);  /* 127 / 128 rounds down */
-    FT_CHECK(func_8001A6DC(0, 0) == 0x1000);
-    FT_CHECK(func_8001A6DC(0, 256) == 0x1002);  /* beyond the step: extrapolates */
-    FT_CHECK(func_8001A6DC(0, -1) == 0x1000);   /* -1 / 128 rounds toward zero (0), not down (-1) */
-    FT_CHECK(func_8001A6DC(0, -127) == 0x1000); /* still 0 */
-    FT_CHECK(func_8001A6DC(0, -128) == 0x0FFF);
-    FT_CHECK(func_8001A6DC(0, -129) == 0x0FFF); /* -129 / 128 = -1 */
-    FT_CHECK(func_8001A6DC(0, -256) == 0x0FFE);
+    FT_CHECK(Sound_interpolate_pitch_ratio(0, 128) == 0x1001);  /* the whole step */
+    FT_CHECK(Sound_interpolate_pitch_ratio(0, 127) == 0x1000);  /* 127 / 128 rounds down */
+    FT_CHECK(Sound_interpolate_pitch_ratio(0, 0) == 0x1000);
+    FT_CHECK(Sound_interpolate_pitch_ratio(0, 256) == 0x1002);  /* beyond the step: extrapolates */
+    FT_CHECK(Sound_interpolate_pitch_ratio(0, -1) == 0x1000);   /* -1 / 128 rounds toward zero (0), not down (-1) */
+    FT_CHECK(Sound_interpolate_pitch_ratio(0, -127) == 0x1000); /* still 0 */
+    FT_CHECK(Sound_interpolate_pitch_ratio(0, -128) == 0x0FFF);
+    FT_CHECK(Sound_interpolate_pitch_ratio(0, -129) == 0x0FFF); /* -129 / 128 = -1 */
+    FT_CHECK(Sound_interpolate_pitch_ratio(0, -256) == 0x0FFE);
     /* n = 1 against n + 1 = 2: f(1) = 0x1001, f(2) = 0x1000, difference -1: the rounding of a negative difference times w */
-    FT_CHECK(func_8001A6DC(1, 1) == 0x1001);    /* -1 / 128 -> 0 */
-    FT_CHECK(func_8001A6DC(1, 128) == 0x1000);  /* -1 */
-    FT_CHECK(func_8001A6DC(1, -128) == 0x1002); /* +1 */
+    FT_CHECK(Sound_interpolate_pitch_ratio(1, 1) == 0x1001);    /* -1 / 128 -> 0 */
+    FT_CHECK(Sound_interpolate_pitch_ratio(1, 128) == 0x1000);  /* -1 */
+    FT_CHECK(Sound_interpolate_pitch_ratio(1, -128) == 0x1002); /* +1 */
     /* across the sign: n = -1 uses the down table at index 1 (0x10000: f = 0x1000) and n + 1 = 0 the up table at index 0 */
-    FT_CHECK(func_8001A6DC(-1, 128) == 0x1000);
+    FT_CHECK(Sound_interpolate_pitch_ratio(-1, 128) == 0x1000);
 
     /* by construction, tables of offsets: every n from -155 to 35 against edge weights */
     for (t = 0; t < 8; t++) {

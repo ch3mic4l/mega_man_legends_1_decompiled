@@ -75,14 +75,14 @@ void func_80109B14(StgRec *obj) {
     func_80109600(obj);
 }
 
-void func_80109748(StgRec *arg0);
+void Flutter_init_scene_animation_tracks(StgRec *arg0);
 
-/* If f08 == 0: func_80109748(rec). Then func_80109B14(rec); if f09 is neither 0 nor 5: func_8002C8CC(rec, 0x32, 0x2AB, 0). */
+/* If f08 == 0: Flutter_init_scene_animation_tracks(rec). Then func_80109B14(rec); if f09 is neither 0 nor 5: func_8002C8CC(rec, 0x32, 0x2AB, 0). */
 void func_80109B84(ObjHdr *h) {
     u32 kind;
 
     if (((StgRec *)h)->f08 == 0) {
-        func_80109748((StgRec *)h);
+        Flutter_init_scene_animation_tracks((StgRec *)h);
     }
     func_80109B14((StgRec *)h);
     kind = ((StgRec *)h)->f09;

@@ -792,14 +792,14 @@ void MainGate_cue_1D_spawn_flash_actor(StgRec *scene) {
     St1a_draw_screen_flash((s32)PS1_A(scene), 0);
 }
 
-/* Calls St1a_draw_screen_flash(rec, 1). */
-void func_80101B38(StgRec *rec) {
-    St1a_draw_screen_flash(PS1_A(rec), 0x1);
+/* Draws screen flash mode one on every cue update. */
+void MainGate_cue_1E_draw_flash_mode_1(StgRec *scene) {
+    St1a_draw_screen_flash(PS1_A(scene), 0x1);
 }
 
-/* Calls St1a_draw_screen_flash(rec, 2). */
-void func_80101B58(StgRec *rec) {
-    St1a_draw_screen_flash(PS1_A(rec), 0x2);
+/* Draws screen flash mode two on every cue update. */
+void MainGate_cue_1F_draw_flash_mode_2(StgRec *scene) {
+    St1a_draw_screen_flash(PS1_A(scene), 0x2);
 }
 
 /* Cue 0x20 spawns a kind-0x1C effect at age zero, using byte +1 of the linked actor.
@@ -897,14 +897,13 @@ void MainGate_cue_group1_00_spawn_actors(StgRec *rec) {
  * The owning object is unidentified. */
 void func_80101DB8(StgRec *unused) {}
 
-/* When f10 == 0, sets the StgMove at f28 to pos = (-0x1EA, -1, -0x99C), fix = (0xFE160000,
- * 0xFFFF0000, 0xF6640000) and rot.x = 0, rot.y = 0x9C8, rot.z = 0, and the StgMove at f2C to
- * pos = (-0x19E, -1, -0x950), fix = (0xFE620000, 0xFFFF0000, 0xF6B00000) and rot = (0, 0, 0). */
-void func_80101DC0(StgRec *rec) {
+/* On cue entry, sets both linked actors' positions and fixed-point origins,
+ * with yaw 0x9C8 for the first and zero for the second. */
+void MainGate_cue_group1_02_place_linked_actors(StgRec *scene) {
     StgMove *linked_motion;
 
-    if (rec->f10 == 0) {
-        linked_motion = PS1_P(StgMove, rec->f28);
+    if (scene->f10 == 0) {
+        linked_motion = PS1_P(StgMove, scene->f28);
         linked_motion->pos.x = -0x1EA;
         linked_motion->pos.z = -0x99C;
         linked_motion->fix.x = 0xFE160000;
@@ -914,7 +913,7 @@ void func_80101DC0(StgRec *rec) {
         linked_motion->rot.z = 0;
         linked_motion->rot.x = 0;
         linked_motion->rot.y = 0x9C8;
-        linked_motion = PS1_P(StgMove, rec->f2C);
+        linked_motion = PS1_P(StgMove, scene->f2C);
         linked_motion->pos.x = -0x19E;
         linked_motion->pos.z = -0x950;
         linked_motion->fix.x = 0xFE620000;
@@ -1006,15 +1005,13 @@ void MainGate_cue_group1_04_draw_screen_flash(StgRec *scene) {
     }
 }
 
-/* When f10 == 0, sets the StgMove at f28 to pos = (0x300, -1, -0x100) with rot.y = 0x300 and
- * the StgMove at f2C to pos = (0x200, -1, -0x2C0) with rot.y = 0x500; rot.x and rot.z = 0 in
- * both. The fix fields are (0x3000000, 0xFFFF0000, -0x1000000) for f28 and (0x2000000,
- * 0xFFFF0000, 0xFD400000) for f2C. */
-void func_80102030(StgRec *rec) {
+/* On cue entry, places both linked actors at negative Z and sets their
+ * fixed-point origins and yaws (0x300 and 0x500). */
+void MainGate_cue_group1_05_place_linked_actors(StgRec *scene) {
     StgMove *linked_motion;
 
-    if (rec->f10 == 0) {
-        linked_motion = PS1_P(StgMove, rec->f28);
+    if (scene->f10 == 0) {
+        linked_motion = PS1_P(StgMove, scene->f28);
         linked_motion->pos.x = 0x300;
         linked_motion->pos.y = -1;
         linked_motion->pos.z = -0x100;
@@ -1024,7 +1021,7 @@ void func_80102030(StgRec *rec) {
         linked_motion->rot.z = 0;
         linked_motion->rot.x = 0;
         linked_motion->rot.y = 0x300;
-        linked_motion = PS1_P(StgMove, rec->f2C);
+        linked_motion = PS1_P(StgMove, scene->f2C);
         linked_motion->pos.x = 0x200;
         linked_motion->pos.y = -1;
         linked_motion->pos.z = -0x2C0;
@@ -1104,14 +1101,13 @@ void MainGate_cue_group1_09_place_linked_actor(StgRec *rec) {
     }
 }
 
-/* When f10 == 0, sets the StgMove at f28 to pos = (-0x1F, -1, -0x200) and the StgMove at f2C
- * to pos = (0x1F, -1, -0x200); both get rot.x and rot.z = 0, rot.y = 0x800, fix.y =
- * 0xFFFF0000, fix.z = 0xFE000000 and fix.x = 0xFFE10000 and 0x1F0000 respectively. */
-void func_801021FC(StgRec *rec) {
+/* On cue entry, places the linked actors on opposite sides of X = 0
+ * at the same depth, with yaw 0x800 on both. */
+void MainGate_cue_group1_0A_place_linked_actors(StgRec *scene) {
     StgMove *linked_motion;
 
-    if (rec->f10 == 0) {
-        linked_motion = PS1_P(StgMove, rec->f28);
+    if (scene->f10 == 0) {
+        linked_motion = PS1_P(StgMove, scene->f28);
         linked_motion->pos.x = -0x1F;
         linked_motion->pos.y = -1;
         linked_motion->pos.z = -0x200;
@@ -1121,7 +1117,7 @@ void func_801021FC(StgRec *rec) {
         linked_motion->rot.z = 0;
         linked_motion->rot.x = 0;
         linked_motion->rot.y = 0x800;
-        linked_motion = PS1_P(StgMove, rec->f2C);
+        linked_motion = PS1_P(StgMove, scene->f2C);
         linked_motion->pos.x = 0x1F;
         linked_motion->pos.y = -1;
         linked_motion->pos.z = -0x200;

@@ -42,7 +42,7 @@ LIFE, LIFE_MAX = 0x1CC, 0x1CE   # image offsets of Player_work +0x6E / +0xB0; th
 DAMAGE_CUT = 0x1D6         # image offset of Player_work +0x16C: Player_hit_react cuts damage by damage * n / 4
 THIRD_SLOT = 0x526         # Buster_levels_rebuild sums three equipped parts when this flag is set, else two
 LIFE_ITEM = 0x523          # shop item 0x23 (Moji_cmd_BD_apply_shop_price): the life maximum +16, then flag 0x500 | item
-SLOT_TABLES = 0x80089EAC   # 16 words: slot k's table of 8 four-halfword rows (func_80037534 .. func_80037664)
+SLOT_TABLES = 0x80089EAC   # 16 words: slot k's table of 8 four-halfword rows (Player_reset_weapon_slots .. func_80037664)
 SLOTS = 0x22C              # image offset of Player_work +0x4F4: 16 slots of 8 bytes (four levels, pad, s16 energy at +6)
 SPECIAL_SLOT, SPECIAL_ON, SPECIAL_ARMED, SPECIAL_ALLOWED = 0x1DA, 0x1D8, 0x1DF, 0x1DE   # Player_work +0x172, +0x170, +0x44F, +0x44E
 # Named loadouts: game facts only (flag numbers, slot order), no table values. Each is forged, not a route's measured state.
@@ -199,7 +199,7 @@ def equip(image, preset, table, energy=None):
         set_flag(image, 0x4C0 + slot)                            # owned: the START screen's list test (Start_down_menu_step step 3)
         row = SLOTS + 8 * slot
         image[row:row + 4] = bytes(levels)
-        image[row + 6:row + 8] = (energy(slot, levels[1]) & 0xFFFF).to_bytes(2, "little")   # full, as func_80037534 fills it
+        image[row + 6:row + 8] = (energy(slot, levels[1]) & 0xFFFF).to_bytes(2, "little")   # full, as Player_reset_weapon_slots fills it
         image[SPECIAL_SLOT] = image[SPECIAL_ON] = slot           # chosen and active (func_8001F3C8 copies +0x172 to +0x170 when armed)
         image[SPECIAL_ARMED] = 1                                 # armed (START screen choice 1)
         image[SPECIAL_ALLOWED] = 1                               # allowed here (each stage's entry set-up sets it again)

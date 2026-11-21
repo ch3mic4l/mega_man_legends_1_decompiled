@@ -579,7 +579,7 @@ current zero assumption. The original head rewrite changes 534–584 bytes in pr
 game reads are seven loads per sound start, all in unchanged tone records (`docs/pc-port.md:1246`).
 This supports retaining original VH bytes for the measured paths; it does not prove other stages never
 read rewritten fields. Account for existing RAM comparison exclusions before changing that behavior.
-Keep the game's `Sound_calc_volume` and `func_8001A6DC` results: direct SE attributes already contain the
+Keep the game's `Sound_calc_volume` and `Sound_interpolate_pitch_ratio` results: direct SE attributes already contain the
 computed attenuation, mono/stereo levels, SE gain and pitch (S:1599–1668, :1696–1703, :1737–1744).
 Repeating those calculations inside libspu HLE would apply game logic twice. Sequenced notes still need their
 own MIDI/channel-to-voice mapping above the common renderer.

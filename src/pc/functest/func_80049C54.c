@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, tile bits, record offsets, scratchpad offsets and expected values of the truth table. */
 /* Equivalence test of the FUNCTIONAL `func_80049C54` (src/main/game_800485E4.c): the move probe, "is the step from the point `pos` to the point `pos2` blocked?" (the callee of
- * Chase_step_toward_object and func_80037534). The asm is read from func_80049C54.s of the matching build's split (0x40C bytes). The callees are the production ones, nothing is replaced:
+ * Chase_step_toward_object and Player_reset_weapon_slots). The asm is read from func_80049C54.s of the matching build's split (0x40C bytes). The callees are the production ones, nothing is replaced:
  * Map_cell_tile, Map_cells_around_point, func_8004B3C0, func_8002FE74, Map_tile_by_index, Map_cell_index, Map_part_slope_height and the box tests through the table D_8008AA24 (E304 at the indices 0 and 1,
  * E490, E750, EA10, ECD0, EF90, F150 at 2..7, all C). The indices 8..15 of the table (the 16-entry window the type byte can reach: (type & 0xF0) >> 4) hold three recording test
  * callbacks of this test (accept with 1, reject with 0, accept with -1; they are the table's data, not a replacement of a game function; they write nothing but their own
@@ -62,9 +62,9 @@ s32 Map_cell_index(s16 *arg0);
 s32 func_8002FE74(u32 arg0);
 s32 func_8004E304(s16 *box, s32 arg1);
 s32 func_8004E490(s16 *box, s32 arg1);
-s32 func_8004E750(s16 *box, s32 arg1);
+s32 Map_clip_wall_left_top(s16 *box, s32 arg1);
 s32 func_8004EA10(s16 *box, s32 arg1);
-s32 func_8004ECD0(s16 *box, s32 arg1);
+s32 Map_clip_wall_left_bottom(s16 *box, s32 arg1);
 s32 func_8004EF90(s16 *box);
 s32 func_8004F150(s16 *box);
 typedef s32 BoxFn(s16 *box, s32 type);
@@ -111,11 +111,11 @@ static s32 sb_accept2(s16 *box, s32 type) {
 
 static const Ps1FnEntry r4_e[] = {
     {PS1_KSEG0_BASE + 0x4E304u, (void (*)(void))func_8004E304}, {PS1_KSEG0_BASE + 0x4E490u, (void (*)(void))func_8004E490},
-    {PS1_KSEG0_BASE + 0x4E750u, (void (*)(void))func_8004E750}, {PS1_KSEG0_BASE + 0x4EA10u, (void (*)(void))func_8004EA10},
-    {PS1_KSEG0_BASE + 0x4ECD0u, (void (*)(void))func_8004ECD0}, {PS1_KSEG0_BASE + 0x4EF90u, (void (*)(void))func_8004EF90},
+    {PS1_KSEG0_BASE + 0x4E750u, (void (*)(void))Map_clip_wall_left_top}, {PS1_KSEG0_BASE + 0x4EA10u, (void (*)(void))func_8004EA10},
+    {PS1_KSEG0_BASE + 0x4ECD0u, (void (*)(void))Map_clip_wall_left_bottom}, {PS1_KSEG0_BASE + 0x4EF90u, (void (*)(void))func_8004EF90},
     {PS1_KSEG0_BASE + 0x4F150u, (void (*)(void))func_8004F150}, {PS1_KSEG0_BASE + 0x4F200u, (void (*)(void))sb_accept},
     {PS1_KSEG0_BASE + 0x4F240u, (void (*)(void))sb_reject},    {PS1_KSEG0_BASE + 0x4F280u, (void (*)(void))sb_accept2}};
-static const char *const r4_n[] = {"func_8004E304", "func_8004E490", "func_8004E750", "func_8004EA10", "func_8004ECD0",
+static const char *const r4_n[] = {"func_8004E304", "func_8004E490", "Map_clip_wall_left_top", "func_8004EA10", "Map_clip_wall_left_bottom",
                                    "func_8004EF90", "func_8004F150", "sb_accept",     "sb_reject",     "sb_accept2"};
 static const Ps1FnTable r4_t = {r4_e, r4_n, 10, NULL, 0};
 
@@ -123,9 +123,9 @@ static void set_table(TsScene *s) {
     s->table[0] = PS1_FN_ADDR(func_8004E304);
     s->table[1] = PS1_FN_ADDR(func_8004E304);
     s->table[2] = PS1_FN_ADDR(func_8004E490);
-    s->table[3] = PS1_FN_ADDR(func_8004E750);
+    s->table[3] = PS1_FN_ADDR(Map_clip_wall_left_top);
     s->table[4] = PS1_FN_ADDR(func_8004EA10);
-    s->table[5] = PS1_FN_ADDR(func_8004ECD0);
+    s->table[5] = PS1_FN_ADDR(Map_clip_wall_left_bottom);
     s->table[6] = PS1_FN_ADDR(func_8004EF90);
     s->table[7] = PS1_FN_ADDR(func_8004F150);
 }
