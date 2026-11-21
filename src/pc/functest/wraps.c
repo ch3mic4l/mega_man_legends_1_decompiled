@@ -1951,7 +1951,7 @@ FTG_D(FTG_ST16_1FAC, st16__func_80101FAC, (void *a, void *b, s32 c), (a, b, c), 
 FTG_D(FTG_ST16_1FD4, st16__func_80101FD4, (u8 * a, void *b), (a, b), a, b, 0)
 FTG_D(FTG_ST07_SCHED, st07__Stg_step_scheduled_actor, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST07_SCHEDALT, st07__Stg_step_scheduled_actor_alt, (StgRec * a), (a), a, 0, 0)
-/* st07_func_8010384C.c: the byte-script pair behind the record (the sub-record is StgSeq in st07's text.c) */
+/* st07_Stg_step_scripted_actor.c: the byte-script pair behind the record (the sub-record is StgSeq in st07's text.c) */
 FTG_D(FTG_ST07_RESETBS, st07__Stg_reset_byte_scripts, (StgRec * a, void *q, s32 n), (a, q, n), a, q, n)
 FTG_D(FTG_ST07_STEPBS, st07__Stg_step_byte_scripts, (StgRec * a, void *q), (a, q), a, q, 0)
 /* st13_func_80100CA0.c: the same shape, three routines of the st13 overlay (main's doubles above are shared through ft_st1a_wrap) */

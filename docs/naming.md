@@ -3060,6 +3060,9 @@ face/UV words, depth/clip results, grid corners and primitive links.
 | `st00 0x801174CC` | `func_801174CC` kept (no honest name yet); parameter `a` -> `fx` | func | MATCHING (m7-retry18c r1): effect step: f1E += 6, f22 = low byte of `D_8011CDA8[f0A]`, f0A++, and the state f08 advances when the next entry is the -1 terminator. |
 | `st07 0x80100ED0` | same; parameter `h`, local `c` | func | FUNCTIONAL: clears the title object's active bit and selected title-record modes; its scene role is unknown. |
 | `st07 0x80101810` | same; parameter `h`, local `c` | func | FUNCTIONAL: clears the title object's active bit and selected title-record modes; its scene role is unknown. |
+| `st07 0x8010384C` | `Stg_step_scripted_actor` | func | Source: st07 object kind 11, subkind 10 callback at 0x801054A0. Sets initial height, switches the paired byte scripts at four scene cues, and steps them each frame. |
+| `st07 0x80104D34` | `Stg_step_effect_emitter` | func | Source: st07 D_80106C24[1]. Counts down f0D, allocates a linked type-0x0D effect, then resets the delay. |
+| `st07 0x80104E7C` | `Stg_spawn_effect_0D` | func | Source: st07 func_80100F8C and Title_start_scene_6_actors each call it with five position triples. Sets kind 1 and type 0x0D and returns the allocated slot. |
 | `st16 0x80100A7C` | same; parameter `h`, locals `rec`, `obj` | func | FUNCTIONAL: initializes title objects and clears the player's active flag. |
 | `st16 0x801006A8` | same; parameter `h`, local `step` | func | FUNCTIONAL: advances a scene sequence and issues its exit request; the scene role is unknown. |
 | `st18 0x80100AE8` | same; parameter `rec`, local `i` | func | FUNCTIONAL: initializes schedule cursors and brightness values for a display record. |

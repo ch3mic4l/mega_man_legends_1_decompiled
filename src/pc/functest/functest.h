@@ -892,7 +892,7 @@ void functest_st07_func_80102B28(void);
 
 void functest_st07_func_80103EDC(void);
 void functest_st07_func_80102D84(void);
-void functest_st07_func_8010384C(void);
+void functest_st07_Stg_step_scripted_actor(void);
 void functest_st03_func_8010B63C(void);
 void functest_st03_func_8010BA38_case(void (*fn)(unsigned char *), unsigned addr);
 void functest_st03_Stg_step_forest_cued_actor(void);
