@@ -1606,80 +1606,78 @@ void func_8010C014(StgRec *obj, StgRec *unused_1, u32 *sub) {
 
 void func_8003187C(u8 *arg0);
 
-/* Step f09 using the supplied scene state and counter, releasing the sub-record
- * object through func_8003187C between scene transitions. The object kind is unknown. */
-void func_8010C0C0(StgRec *obj, StgRec *scene, u32 *sub) {
-    switch (obj->f09) {
+/* Moves the actor after scene tick 0x3C. Releases its linked object
+ * as scene phase 1 starts and advances the actor at scene phase 5. */
+void St17_step_scene_actor_approach(StgRec *actor, StgRec *scene, u32 *work) {
+    switch (actor->f09) {
     case 0:
         if (scene->f09 == 0 && scene->f10 >= 0x3C) {
-            func_8002FEA4((u8 *)obj, 0x100, 0, 0);
+            func_8002FEA4((u8 *)actor, 0x100, 0, 0);
             return;
         }
         if (scene->f09 == 1) {
             if (scene->f10 != 1) {
                 return;
             }
-            obj->f09 += 1;
+            actor->f09 += 1;
             return;
         }
         return;
     case 1:
-        func_8003187C(PS1_P(u8, *sub));
-        obj->f09 += 1;
+        func_8003187C(PS1_P(u8, *work));
+        actor->f09 += 1;
         return;
     case 2:
         if (scene->f09 == 5) {
-            obj->f09 = 0;
-            obj->f08 += 1;
+            actor->f09 = 0;
+            actor->f08 += 1;
         }
         break;
     }
 }
 
-/* Step table on f09 of a stage object, followed by a common move call: step 0 counts f0C up to 0x20, then clears it and goes to step 1;
- * step 1 sets fAC to 5 once f0C reaches 0x11 and, for 0x40 frames (f0C), lowers f44 and f46 by 0xC each frame, then goes to step 2;
- * step 2 sets fAC to 4, clears f0C and f0D, goes to step 3 and returns without moving; step 3 sets f46 to 0, or to -0x400 when
- * target->f10 is 0x97 or more. Unless it returned early, it ends with func_8002FEA4(obj, f44, f46, 0). Arguments: the object, and a
- * second record whose f10 is read (the table's third argument, the work area, is not used). What the objects are in the stage was not seen. */
-void func_8010C1C4(StgRec *obj, StgRec *target, u32 *work) {
-    switch (obj->f09) {
+/* Waits 0x20 ticks, then reduces the X and Y movement steps
+ * for 0x40 ticks. Switches animation before the descent at scene
+ * tick 0x97. */
+void St17_step_scene_actor_brake_and_descend(StgRec *actor, StgRec *scene, u32 *unused_work) {
+    switch (actor->f09) {
     case 0:
-        if (obj->f0C < 0x20) {
-            obj->f0C++;
+        if (actor->f0C < 0x20) {
+            actor->f0C++;
         } else {
-            obj->f0C = 0;
-            obj->f09++;
+            actor->f0C = 0;
+            actor->f09++;
         }
         break;
     case 1:
-        if (obj->f0C >= 0x11) {
-            obj->fAC = 5;
+        if (actor->f0C >= 0x11) {
+            actor->fAC = 5;
         }
-        if (obj->f0C < 0x40) {
-            obj->f44 -= 0xC;
-            obj->f46 -= 0xC;
-            obj->f0C++;
+        if (actor->f0C < 0x40) {
+            actor->f44 -= 0xC;
+            actor->f46 -= 0xC;
+            actor->f0C++;
         } else {
-            obj->f09++;
+            actor->f09++;
         }
         break;
     case 2:
-        obj->fAC = 4;
-        obj->f0C = 0;
-        obj->f0D = 0;
-        obj->f09++;
+        actor->fAC = 4;
+        actor->f0C = 0;
+        actor->f0D = 0;
+        actor->f09++;
         return;
     case 3:
-        if (target->f10 < 0x97) {
-            obj->f46 = 0;
+        if (scene->f10 < 0x97) {
+            actor->f46 = 0;
         } else {
-            obj->f46 = -0x400;
+            actor->f46 = -0x400;
         }
         break;
     default:
         return;
     }
-    func_8002FEA4((u8 *)obj, obj->f44, obj->f46, 0);
+    func_8002FEA4((u8 *)actor, actor->f44, actor->f46, 0);
 }
 
 /* Copy nine stored vectors beginning at object +0x188 to sub-record +4.

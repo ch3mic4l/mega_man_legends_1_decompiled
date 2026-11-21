@@ -4292,6 +4292,8 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st12 0x801018E8` | `St12_step_model_axes` | func | Behaviour (m7-stgsingle7 r1). Linked `D_80108B94[1]` callback at `0x80108B98`. Adjusts the pitch read by `St12_step_actor_model_matrix` and the model’s X or Y coordinate for the four translation states. |
 | `st17 0x8010F0D8` | `St17_spawn_mirrored_linked_effects` | func | Behaviour (m7-stgsingle7 r1). Direct call from phase 2 of `St17_step_bobbing_linked_effects`. Allocates two records at opposite X offsets from `D_8011BEC8` and records their addresses for the later bob and release phases. |
 | `st1a 0x80126328` | `MainGate_lower_kind_31_effect_on_cue_19` | func | Behaviour (m7-stgsingle7 r1). Linked `D_801335C8[0]` handler under `func_801262EC`. Starts at cue 0x19, frame 5, then lowers the effect by 0x20 until Y reaches zero. |
+| `st17 0x8010C0C0` | `St17_step_scene_actor_approach` | func | Behaviour (m7-stgsingle7 r1). Linked `D_8011BDBC[1]` in the `func_8010BF20` dispatcher. Moves after scene tick 0x3C, releases the address in the work slot following scene phase 1 tick 1, and advances to the next actor handler in scene phase 5. |
+| `st17 0x8010C1C4` | `St17_step_scene_actor_brake_and_descend` | func | Behaviour (m7-stgsingle7 r1). Linked `D_8011BDBC[2]` under `func_8010BF20`. Lowers the movement steps by 0xC per tick, changes animation, and applies Y step -0x400 at scene tick 0x97. |
 
 ## Per-task naming notes
 
