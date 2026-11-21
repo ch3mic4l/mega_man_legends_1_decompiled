@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_timed_turn_to_player` of the st09 overlay (src/ovl/st09/text_8010A13C.c; the C symbol of the PC build is st09__Stg_timed_turn_to_player): a two-state turn of an actor record towards the player.
- * The asm (Stg_timed_turn_to_player.s of the matching build's split, 304 bytes), in order, s0 = the record, s1 = the sub-record at +0x4E0:
+/* Equivalence test of `Stg_timed_turn_to_player` of the st09 overlay (st09 0x801110E8, was `func_801110E8`; MATCHING now, FUNCTIONAL when this test was written) (src/ovl/st09/text_8010A13C.c; the C symbol of the PC build is st09__Stg_timed_turn_to_player): a two-state turn of an actor record towards the player.
+ * The asm (st09 func_801110E8, the split's func_801110E8.s before its C matched, 304 bytes), in order, s0 = the record, s1 = the sub-record at +0x4E0:
  *   - state (byte +0xA): 0 runs the first block and falls into the second, 1 runs the second block, any other value returns at once;
  *   - first block: byte +0xA = 1, byte +0xAC = 3; r = func_80031BEC(rec + 0x14, D_800B51C4, lh +0x56, 0x800); halfword +0x4E4 = 0xC, halfword +0x4E8 = 0;
  *     t = (s16)(r / 12) (the multiply by 0x2AAAAAAB, rounded towards zero); halfword +0x66 = |t| (negu on the sign-extended value);
