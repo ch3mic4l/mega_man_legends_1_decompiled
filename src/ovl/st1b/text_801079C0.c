@@ -853,20 +853,19 @@ void Flutter_step_talk_actor_anim_09(StgRec *actor) {
 /* Turns back toward the saved heading. When the turn finishes or
  * scene flag 0x4E is set, restores the animation saved at talk entry. */
 void Flutter_restore_talk_actor_heading(StgRec *actor) {
-    FlutterTalkWork *talk = (FlutterTalkWork *)actor->f4E0;
     s32 turn;
     u32 saved_animation;
     u32 flags;
     /* u16 kept: widening `heading` to u32/s32 gives 1 differing line (formlint) */
     u16 heading;
 
-    turn = func_80031D5C(talk->saved_heading, actor->f56, talk->turn_rate);
+    turn = func_80031D5C(*(s16 *)&actor->f4E0[4] /* PS1-layout */, actor->f56, *(s16 *)&actor->f4E0[6] /* PS1-layout */);
     if ((((u32)turn << 0x10) == 0) || (Sce_flag_test(0x4EU) != 0)) {
-        saved_animation = talk->saved_animation;
-        flags = talk->flags;
+        saved_animation = actor->f4E0[2];
+        flags = *(u16 *)&actor->f4E0[0]; /* PS1-layout */
         actor->f09 = 1;
         actor->fAC = saved_animation;
-        talk->flags = flags | 2;
+        *(u16 *)&actor->f4E0[0] = flags | 2; /* PS1-layout */
         return;
     }
     heading = actor->f56;
