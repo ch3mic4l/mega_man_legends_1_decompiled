@@ -268,8 +268,11 @@ void func_80017944(void) {
 
 extern u8 D_800AD168[], D_80098B70[]; /* extents unknown; incomplete arrays preserve absolute addressing */
 
-/* Copies three blocks with func_800176DC (count 8 each): D_800AD168 to D_80098B70, the block 0x100 on of each, and D_800AD168 + 0x1300 to D_80098B70 + 0x200. */
-void func_80017994(void) {
+/* The title task copies three 0x100-byte image blocks before entering
+ * its state loop. The blocks at offsets 0, 0x100 and 0x1300 in the image
+ * buffer occupy successive slots in D_80098B70. The copy count is in
+ * units of 32 bytes. */
+void Title_copy_image_blocks(void) {
     func_800176DC(D_800AD168, D_80098B70, 8);
     func_800176DC(D_800AD168 + 0x100, D_80098B70 + 0x100, 8);
     func_800176DC(D_800AD168 + 0x1300, D_80098B70 + 0x200, 8);

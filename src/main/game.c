@@ -877,7 +877,7 @@ void Hud_reset_work(void);
 void func_8001D888(s32 arg0);
 void func_80019FB4(void);
 void func_80063BA8(void);
-void func_80017994(void);
+void Title_copy_image_blocks(void);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 void func_80031AA4(void);
 
@@ -904,7 +904,7 @@ void func_80013420(void) {
     Moji_work_stop_all();
     func_80063BA8();
     func_80063EF0();
-    func_80017994();
+    Title_copy_image_blocks();
     for (;;) {
         if (task->b.state == 2 && (D_800C0C2A[0] & 0x4008)) {
             func_8001A008(0x82, 1, 0);
