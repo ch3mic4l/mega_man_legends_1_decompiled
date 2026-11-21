@@ -330,11 +330,12 @@ void func_80117BF0(StgRec *obj) {
     }
 }
 
-/* Four-state handler on state (pl = PL_WORK). State 0: fAC = 1, the halfword at +0x4C8 = 0, f440 |= 0x20. State 1: turns f56 toward pl pos
- * (func_80031BEC, limit 0x40); when the turn is below 0x40 in magnitude and fA7 is negative, fAC = 2. State 2: when fA7 is negative calls
- * func_801189B4, fAC = 3. State 3: when fA7 is negative the halfword at +0x44C = 0x5A and f440 |= 1. Each step forward adds 1 to state. */
-void func_80117DF4(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Turns the flyer toward the player before its release animation.
+ * When the animation cue arrives, spawns pieces at the flyer's joints.
+ * The follow-up animation arms the timer and finishes this state. */
+void St06_step_flyer_release_pieces(StgRec *rec) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    /* NEEDED (formlint): local `turn`: s16 -> s32: 9 differing lines, size 344 -> 336 B. */
     s16 turn;
 
     switch (rec->state) {
@@ -345,7 +346,7 @@ void func_80117DF4(StgRec *rec) {
         rec->f440 |= 0x20;
         return;
     case 1:
-        turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x40);
+        turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, rec->f56, 0x40);
         rec->f56 = (rec->f56 + turn) & 0xFFF;
         if (turn >= 0 ? turn < 0x40 : -turn < 0x40) {
             if (rec->fA7 < 0) {
