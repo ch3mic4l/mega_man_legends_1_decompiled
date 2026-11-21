@@ -5224,8 +5224,8 @@ typedef struct {
  * 1 picks the colour by fx->f0C (0..2); variant 3 reads two 3-byte tables (D_801002AC, D_801002B0) with fx->f0C and stores the results in f24 and f0C.
  * What the effect is is not known; the function keeps its address name.
  * Slot 0 of the sprite effect's state table (by f08) D_8011BCBC. */
-void Stg_sprite_fx_init(StgRec *arg0) {
-    StgFx *fx = (StgFx *)arg0;      /* the dispatcher's table (D_8011BCBC) calls it with a StgRec *; the record is an effect */
+void Stg_sprite_fx_init(StgRec *rec) {
+    StgFx *fx = (StgFx *)rec;       /* the dispatcher's table (D_8011BCBC) calls it with a StgRec *; the record is an effect */
     StgTri lut_a;
     StgTri lut_b;
 
