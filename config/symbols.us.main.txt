@@ -437,3 +437,4 @@ Actor_mode_step = 0x8003C418; // type:func
 Actor_mode_init = 0x8003C7B0; // type:func
 Effect_scale_draw_step = 0x800476A4; // type:func
 Effect_scale_release = 0x80047BD8; // type:func
+Hud_life_gauge_dispatch = 0x8005C720; // type:func

@@ -592,6 +592,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x8005C720` | `Hud_life_gauge_dispatch` (was `func_8005C720`) | func | The HUD frame handler passes record 0 immediately before Hud_draw_life_gauge. Dispatches through D_8008D7B4 by the mode byte. |
 | `0x800476A4` | `Effect_scale_draw_step` (was `func_800476A4`) | func | Slot 1 of D_8008A708 for effect kind 0x88. Runs the D_8008A718 scale substate and submits a positioned shape through func_800341BC. |
 | `0x80047BD8` | `Effect_scale_release` (was `func_80047BD8`) | func | Slot 2 of D_8008A708 for effect kind 0x88. Forwards the record to func_80031988, the 0x48-byte pool release. |
 | `0x8003C418` | `Actor_mode_step` (was `func_8003C418`) | func | Player_step_input calls it after assigning input to each live record. D_80089F94 selects the mode, followed by animation request and advancement for both channels. |

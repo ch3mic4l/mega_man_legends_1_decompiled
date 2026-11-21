@@ -8901,7 +8901,7 @@ void func_8005C2B8(void) {
         break;
     }
     if (HREC(0)->flags & 1) {
-        func_8005C720((u8 *)HREC(0));
+        Hud_life_gauge_dispatch((u8 *)HREC(0));
     }
     if (HREC(0)->flags & 2) {
         Hud_draw_life_gauge((u8 *)HREC(0));
@@ -8934,9 +8934,10 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C2B8);
 extern u32 D_8008D7B4[]; /* handler table, indexed by the record's state byte (+4) (C1 code addresses) */
 typedef void RecFn(u8 *);
 
-/* Calls the handler that D_8008D7B4 holds for the record's state byte (+4), with the record. */
-void func_8005C720(u8 *rec) {
-    PS1_FN(RecFn, D_8008D7B4[rec[4]])(rec);
+/* Dispatches the life gauge's update by the record's mode byte at +4.
+ * The HUD frame update calls this when record 0's update bit is set. */
+void Hud_life_gauge_dispatch(u8 *gauge_record) {
+    PS1_FN(RecFn, D_8008D7B4[gauge_record[4]])(gauge_record); /* PS1-layout: gauge mode at +4 */
 }
 
 /* Idle timer of the actor record rec (menu cursor): while its flag byte +0xF is clear and its kind (+0xD) is 1 or 2, counts the frames (u16 at
