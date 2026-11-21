@@ -548,12 +548,13 @@ typedef struct {
 } StgChoiceTail;
 PS1_LAYOUT(StgChoiceTail, 0x1E);
 
-/* Chooses a state action from D_8010E5EC, updating the actor's animation and turn target.
+/* State 1 of near-actor mode 2 (the table of Stg_near_mode2_run): picks the next step of the walk.
+ * Chooses a state action from D_8010E5EC, updating the actor's animation and turn target.
  * Case 0 uses f35E and mask 0x08 of f0D; case 2 stores the opposite heading.
  * A second random draw from the selected D_8010E5FC row sets the countdown.
  * The actor and table meanings are unknown, so their address names remain. */
 /* FAKEMATCH(countdown-row): the countdowns row pointer is formed before rand() and read once after it (refused 2026-11-07) */
-void func_801031BC(StgRec *rec) {
+void Stg_near_mode2_pick(StgRec *rec) {
     StgChoiceTail *tail;
     /* device: row address held across rand() (D7), refused */
     u8 *countdowns = D_8010E5FC[0];

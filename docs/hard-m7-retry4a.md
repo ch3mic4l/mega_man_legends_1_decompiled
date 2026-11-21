@@ -57,7 +57,7 @@ not edited (ownership rechecked against all five lane branches):
 | `st13:Stg_near_mode2_pick` | lane3, lane6 |
 | `st19:Stg_near_mode2_pick` | lane4 |
 | `st1a:Stg_near_mode2_pick` | lane4 |
-| `st1b:func_801031BC` | lane4 |
+| `st1b:Stg_near_mode2_pick` | lane4 |
 
 Original asm was read through the entire 364 B body. It makes two random
 calls, chooses rows 0/1/2 for selectors 0/1/2 (row 0 for other selectors),
