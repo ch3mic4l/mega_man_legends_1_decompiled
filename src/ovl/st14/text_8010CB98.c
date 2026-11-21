@@ -70,11 +70,11 @@ void func_801032E0(StgFx *arg0);
 extern u32 D_80115544[];
 void Stg_player_contact_state_run(StgFx *h);
 void func_801035DC(StgRec *arg0);
-void func_801035E4(StgFx *h);
+void Stg_player_contact_release(StgFx *h);
 void func_80103604(StgFx *arg0);
 void func_801037E8(u8 *arg0);
 void func_80103808(StgRec *arg0);
-void func_80103D84(u8 *arg0);
+void Stg_obj_child_release(u8 *arg0);
 void func_801047EC(StgRec *arg0);
 extern u32 D_801159E0[];
 void func_80104EDC(ObjHdr *arg0);
@@ -105,7 +105,7 @@ void func_8010C39C(StgRec *);
 void func_8010C41C(StgRec *);
 void func_8010C35C(StgRec *arg0);
 void func_8010C504(StgRec *arg0);
-void func_8010C5B4(StgRec *arg0);
+void Stg_actor_release(StgRec *arg0);
 typedef struct {
     u8 pad0[4];
     u16 f4;
@@ -2002,7 +2002,7 @@ void func_80110024(StgRec *rec) {
     s32 y;
     s32 z;
     u8 *fx;
-    /* unused frame slot shared with the sibling functions func_8010A138, func_8010FBB8, func_801103C4 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_state_tint_step, func_8010FBB8, func_801103C4 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 unused_frame[4]; /* unused: the original frame is 0x10 bytes larger (matching form) */
 
     x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout */
@@ -2125,7 +2125,7 @@ void func_80110130(StgRec *rec) {
  * D_80115E4A when f03 has mask 0x80, else D_80115E30 and D_80115E32, indexed by (s8)f0F * 2. The
  * halfword at +0x98 = 0x20, f00 |= 2. */
 void func_801103C4(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions func_8010A138, func_8010FBB8, func_80110024 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_state_tint_step, func_8010FBB8, func_80110024 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 unused_frame[4]; /* unused: the original frame is 0x10 bytes larger (matching form) */
 
     rec->f88 = 0x3D48000E;

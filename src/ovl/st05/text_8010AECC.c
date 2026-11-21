@@ -265,7 +265,7 @@ u8 *func_80031734(void);
 void func_80109E70(StgRec *arg0);
 extern u32 D_80130AAC[];
 void func_8010A814(ObjHdr *h);
-void func_8010AC70(StgRec *h);
+void Stg_actor_shadow_release(StgRec *h);
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 extern u8 D_80130AD8[4]; /* the f4 value that triggers the spawn, by f0B */
 extern u8 D_80130ADC[4][4]; /* four rows of four f180 indexes, by f0B */

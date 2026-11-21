@@ -5,8 +5,8 @@
 #include "ovl/stgrec.h"
 #include "runtime.h"
 #include <string.h>
-void st12__func_801027E0(StgRec *);
-extern u8 D_80109278[], D_80109288[][16], D_801090C4[];
+void st1c__Stg_near_mode2_pick(StgRec *);
+extern u8 D_80104360[], D_80104370[][16], D_801041AC[];
 #define REC 0x140000u
 #define SIZE 0x400u
 static unsigned calls;
@@ -15,21 +15,21 @@ static long long rng(int kind,long long a,long long b,long long c) {
     return calls++ == 0 ? 0x123 : 0x207;
 }
 static void w16(u8 *p,u16 v) { memcpy(p,&v,2); }
-void functest_st12_func_801027E0(void) {
+void functest_st1c_Stg_near_mode2_pick(void) {
     u8 save[SIZE], expected[SIZE], save_sel, save_rows[48], save_lookup;
     unsigned sel,flag,nonzero,i,row; StgRec *r=(StgRec *)(ps1ram+REC);
-    memcpy(save,r,SIZE); save_sel=D_80109278[3]; memcpy(save_rows,D_80109288,48); save_lookup=D_801090C4[5];
-    for(i=0;i<48;i++) D_80109288[i/16][i%16]=(u8)(i+0x31);
-    D_801090C4[5]=0x99; ft_gen_hook=rng;
+    memcpy(save,r,SIZE); save_sel=D_80104360[3]; memcpy(save_rows,D_80104370,48); save_lookup=D_801041AC[5];
+    for(i=0;i<48;i++) D_80104370[i/16][i%16]=(u8)(i+0x31);
+    D_801041AC[5]=0x99; ft_gen_hook=rng;
     for(sel=0;sel<4;sel++) for(flag=0;flag<2;flag++) for(nonzero=0;nonzero<2;nonzero++) {
         for(i=0;i<SIZE;i++) expected[i]=(u8)(i*11u+sel);
         expected[2]=5; expected[0xA]=0xfe; expected[0xD]=flag?8:0; w16(expected+0x35e,nonzero);
-        w16(expected+0x56,0x8765); memcpy(r,expected,SIZE); D_80109278[3]=sel; calls=0; row=0;
+        w16(expected+0x56,0x8765); memcpy(r,expected,SIZE); D_80104360[3]=sel; calls=0; row=0;
         if(sel==0) { expected[0xA]+=(nonzero?2:1); w16(expected+0x44,flag?0x140:0x99); expected[0xAC]=flag?2:1; }
         else if(sel==1) { expected[0xAC]=0; expected[0xA]+=3; row=1; }
         else if(sel==2) { expected[0xAC]=1; expected[0xA]+=4; w16(expected+0x364,(0x8765+0x800)&0xfff); row=2; }
-        w16(expected+0x350,D_80109288[row][7]); st12__func_801027E0(r);
+        w16(expected+0x350,D_80104370[row][7]); st1c__Stg_near_mode2_pick(r);
         FT_CHECK(calls==2); FT_CHECK(memcmp(r,expected,SIZE)==0);
     }
-    ft_gen_hook=NULL; D_80109278[3]=save_sel; memcpy(D_80109288,save_rows,48); D_801090C4[5]=save_lookup; memcpy(r,save,SIZE);
+    ft_gen_hook=NULL; D_80104360[3]=save_sel; memcpy(D_80104370,save_rows,48); D_801041AC[5]=save_lookup; memcpy(r,save,SIZE);
 }

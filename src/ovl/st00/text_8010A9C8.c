@@ -88,8 +88,8 @@ void func_80118960(StgRec *);
 void func_80118814(StgRec *);
 void func_80118518(StgRec *);
 void func_80118264(StgRec *);
-void func_801181E4(StgFx *);
-void func_80117B88(StgRec *);
+void StgFx_step_growing_fade(StgFx *);
+void StgFx_step_radial_fall(StgRec *);
 void func_80116B7C(StgRec *);
 void func_80116BB8(StgRec *);
 void func_80116A9C(StgRec *);
@@ -246,7 +246,7 @@ void Stg_kind_actor_init(StgRec *actor);
 extern u32 D_8011BF38[];
 void func_80047148(void *, void *);
 void func_80104BE4(StgRec *rec);
-void func_80104DC8(StgRec *rec);
+void Stg_kind_actor_release(StgRec *rec);
 void func_80105740(StgRec *rec);
 extern u32 D_8011C000[];
 /* An actor slot's per-frame wrapper (PS1-layout: the matrix at +0x208, the group at +0x348 and its record at +0x37C): remembers the animation
@@ -2414,8 +2414,9 @@ void func_8010EF7C(StgRec *obj) {
     PS1_FN(StgFn, D_8011C7F0[obj->state])(obj);
 }
 
-/* When state is 0: func_800322A8(rec, 0x13, 0) and state += 1. */
-void func_8010EFB8(StgRec *rec) {
+/* The copy of st18 Stg_start_animation_13: animation 0x13 once at state 0.
+ * When state is 0: func_800322A8(rec, 0x13, 0) and state += 1. */
+void Stg_start_animation_13(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0x13, 0);
         rec->state++;
