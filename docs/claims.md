@@ -1058,6 +1058,8 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle4 r1: st00 `text_80111718.c` area-clear dialogue `80114AAC` and effect row emitter `80117740`, and their declarations in `text_80118B1C.c` | in progress |
 | farmhits (lane1) | m7-stgsingle4 r1: st02 text_80103D8C.c func_80103D8C and its declaration and caller in text.c, naming only | in progress |
 | farmhits (lane1) | m7-stgsingle4 r1: st02 text.c func_801015B0 and func_80100A28 handler names and references, naming only | in progress |
+| farmhits (lane1) | m7-stgsingle4 r1: st03 text_8010BB0C.c func_8010CB4C with forward declarations, naming only | in progress |
+| farmhits (lane1) | m7-stgsingle4 r1: st04 text_801061D8.c func_80107990, func_801085EC, func_80108794 and func_801088BC, naming only | in progress |
 
 ## Coordination point: `game_80037534.c`
 
