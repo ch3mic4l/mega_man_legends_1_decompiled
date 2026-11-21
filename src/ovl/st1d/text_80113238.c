@@ -151,8 +151,9 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", Stg_interactive_object
 #endif
 
 /* PS1-layout: the sub-record at +0x308 supplies the halfword at +0x16 and the word at +0x4 to a call and takes a zero word at
- * +0x18; the handler D_801155CC[byte +0x8] runs on the record, and the halfword at +0x308 is set or cleared by bit 0. */
-void func_80113670(StgRec *h) {
+ * +0x18; the handler D_801155CC[byte +0x8] runs on the record, and the halfword at +0x308 is set or cleared by bit 0.
+ * Slot 1 of the interactive object's two-entry table D_801155C4 (slot 0 Stg_interactive_object_state): its per-frame run through the five-entry f08 table. */
+void Stg_interactive_object_run(StgRec *h) {
     u8 *record_bytes = (u8 *)h;
     u8 *subrecord_bytes;
 

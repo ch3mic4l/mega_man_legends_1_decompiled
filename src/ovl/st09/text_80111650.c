@@ -75,7 +75,7 @@ void func_80109ED4(ObjHdr *h);
 s32 func_8003648C(void *arg0, u8 *arg1);
 extern u32 D_8011DFC4[];
 typedef void StgU8Fn(u8 *);
-void func_8010A574(StgRec *arg0, s32 arg1);
+void Stg_interactive_object_run(StgRec *arg0, s32 arg1);
 void func_8010A9B0(u8 *arg0);
 void func_8010B998(u8 *arg0);
 void func_8010BE0C(StgRec *arg0);

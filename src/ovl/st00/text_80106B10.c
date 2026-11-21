@@ -412,11 +412,12 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", Stg_interactive_object
 
 typedef void StgU8Fn(u8 *);
 extern u32 D_8011C028[];
-/* The same function as st09's func_8010A574 (identical asm: tools/families.py). */
+/* The same function as st09's Stg_interactive_object_run (identical asm: tools/families.py). */
 /* Updates f308 from the probe when active and dispatches the actor through
  * D_8011C028. Advances animation if fAC matches the saved selection, then
- * clears the status word at 0x320. */
-void func_80106F48(StgRec *rec) {
+ * clears the status word at 0x320.
+ * Slot 1 of the interactive object's two-entry table D_8011C020 (slot 0 Stg_interactive_object_state): its per-frame run through the five-entry f08 table. */
+void Stg_interactive_object_run(StgRec *rec) {
     u8 *sub;
     s32 flags;
 

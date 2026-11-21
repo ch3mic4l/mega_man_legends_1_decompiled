@@ -225,8 +225,9 @@ extern u32 D_8011DFC4[];
 
 typedef void StgU8Fn(u8 *);
 
-/* Per-frame update: fAD = fAC, f15E = 0x4210. When f08 is nonzero, func_8003648C (+0x328, the record) sets mask 1 of f308 if it returns nonzero and clears it otherwise. Calls the handler D_8011DFC4[f08] with the record. With f08 == 0, func_80051B68 (record, 1, -1, 0x01000000); otherwise func_800341BC at +0x310 with the halfword at +0x31E, 0, 0x8000, f01. When fAC is unchanged, func_80032488 on the record. The word at +0x320 is cleared. */
-void func_8010A574(StgRec *rec, s32 unused) {
+/* Per-frame update: fAD = fAC, f15E = 0x4210. When f08 is nonzero, func_8003648C (+0x328, the record) sets mask 1 of f308 if it returns nonzero and clears it otherwise. Calls the handler D_8011DFC4[f08] with the record. With f08 == 0, func_80051B68 (record, 1, -1, 0x01000000); otherwise func_800341BC at +0x310 with the halfword at +0x31E, 0, 0x8000, f01. When fAC is unchanged, func_80032488 on the record. The word at +0x320 is cleared.
+ * Slot 1 of the interactive object's two-entry table D_8011DFBC (slot 0 Stg_interactive_object_state): its per-frame run through the five-entry f08 table. */
+void Stg_interactive_object_run(StgRec *rec, s32 unused) {
     u8 *sub;
     s32 flags;
 

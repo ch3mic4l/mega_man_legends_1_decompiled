@@ -381,8 +381,9 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_interactive_object
  * set if func_8003648C(rec + 0x328, rec) is nonzero, else cleared. Calls D_80131E18[f08](rec),
  * then func_80051B68(rec, 1, -1, 0x01000000) when f08 is 0, else func_800341BC on the group at
  * +0x308 with f01. When fAD equals (u8)fAC it calls func_80032488(rec); it ends by clearing the
- * word at +0x320. */
-void func_8010D00C(StgRec *obj) {
+ * word at +0x320.
+ * Slot 1 of the interactive object's two-entry table D_80131E10 (slot 0 Stg_interactive_object_state): its per-frame run through the five-entry f08 table. */
+void Stg_interactive_object_run(StgRec *obj) {
     u8 *group;
 
     obj->fAD = obj->fAC;

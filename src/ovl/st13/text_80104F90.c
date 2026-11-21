@@ -3920,9 +3920,9 @@ extern u32 D_80118448[];
  * about the chase record at +0x328 and sets or clears bit 0 of the flag halfword at +0x308 from its answer. Then it runs the mode
  * handler D_80118448[mode] (mode = byte +8). Mode 0 queues a hit test of the object (func_80051B68); any other mode appends the near-object record at
  * +0x310 (func_800341BC, from the halfword +0x31E, the byte +1, the word at +0x30C and the address of the word at +0x320). If the animation number did
- * not change, the animation is ticked (func_80032488). The word at +0x320 is cleared last. `ext` is the group at +0x308. What the
- * object is is not known, so the function keeps its address name. */
-void func_8010BFC4(StgRec *obj) {
+ * not change, the animation is ticked (func_80032488). The word at +0x320 is cleared last. `ext` is the group at +0x308.
+ * Slot 1 of the interactive object's two-entry table D_80118440 (slot 0 Stg_interactive_object_state): its per-frame run through the five-entry f08 table. */
+void Stg_interactive_object_run(StgRec *obj) {
     u8 *ext;
 
     obj->fAD = obj->fAC;
