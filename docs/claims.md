@@ -1228,6 +1228,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle7 r1: st1a/text_80124060.c func_80124B18 and its declaration in st1a_decls.h | in progress |
 | lane4 | m7-stgsingle7 r1: st1a text_80123C00.c func_80123C00 only, returning foe part | in progress |
 | lane4 | m7-stgsingle7 r1: st18 text.c func_801004C8 and its same-unit caller reference, type 0E child effect | in progress |
+| lane4 | m7-stgsingle7 r1: src/ovl/st17/text_8011552C.c func_8011606C and its local caller | in progress |
 
 ## Coordination point: `game_80037534.c`
 
