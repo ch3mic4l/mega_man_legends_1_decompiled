@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (scratchpad offsets and synthetic values only). */
-/* Equivalence test of the FUNCTIONAL `func_8005AB78` (src/main/game_800485E4.c; asm: asm/us/main/nonmatchings/game_800485E4/func_8005AB78.s of the matching build's
+/* Equivalence test of the FUNCTIONAL `Moji_sub_03_frame_place` (src/main/game_800485E4.c; asm: asm/us/main/nonmatchings/game_800485E4/Moji_sub_03_frame_place.s of the matching build's
  * split): the MojiDrawFn that draws a window's frame, in three states of the byte +0x7D of the text slot (Continue screen path, m7-card-t8f).
  * The expectation comes from the asm, read instruction by instruction:
  *   - the byte is loaded once at the top: 0 goes on, 2 goes to the clearing branch, anything else returns (nothing is written);
@@ -119,14 +119,14 @@ static void scratch_random(void) {
 }
 
 static void report(const char *what, u32 d) {
-    fprintf(stderr, "func_8005AB78: %s: %s differs at 0x%X\n", what, d > PS1_RAM_SIZE ? "the scratchpad" : "ps1ram",
+    fprintf(stderr, "Moji_sub_03_frame_place: %s: %s differs at 0x%X\n", what, d > PS1_RAM_SIZE ? "the scratchpad" : "ps1ram",
             d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
 }
 
 static void call(u32 r) {
     MojiSlot *slot = (MojiSlot *)(ps1ram + r);
 
-    func_8005AB78(slot);
+    Moji_sub_03_frame_place(slot);
 }
 
 /* one case: the image (random or given), the call, the complete-RAM and scratchpad comparison; `fl` selects a flawed model (the comparison then must fail somewhere) */
@@ -325,7 +325,7 @@ static u32 sweep(u32 n, int fl) {
     return bad;
 }
 
-void functest_func_8005AB78(void) {
+void functest_Moji_sub_03_frame_place(void) {
     u32 fl, bad;
 
     memset(lit_detect, 0, sizeof(lit_detect));
@@ -335,7 +335,7 @@ void functest_func_8005AB78(void) {
     sf_snapshot();
     for (fl = 1; fl <= FLAW_MAX; fl++) {
         if (lit_detect[fl] == 0) {
-            fprintf(stderr, "func_8005AB78: flawed model %u is not rejected by any literal row\n", fl);
+            fprintf(stderr, "Moji_sub_03_frame_place: flawed model %u is not rejected by any literal row\n", fl);
             FT_CHECK(0);
         }
     }
@@ -348,7 +348,7 @@ void functest_func_8005AB78(void) {
         bad = sweep(300, (int)fl);
         sf_quiet = 0;
         if (bad == 0) {
-            fprintf(stderr, "func_8005AB78: flaw %u not detected by the sweep\n", fl);
+            fprintf(stderr, "Moji_sub_03_frame_place: flaw %u not detected by the sweep\n", fl);
         }
         FT_CHECK(bad > 0);
     }

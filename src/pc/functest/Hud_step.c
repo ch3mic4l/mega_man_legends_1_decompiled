@@ -15,7 +15,7 @@
  *       5: the six +0xE bytes := 0; D_8009801C := 0.
  *     The slide (32-bit sums, halfword stores): x1 = a + 0x118, x2..x4 = a + 0x120, x0 = 8 - a, x5 = -a; the word D_80098014 := 8 - a.
  *   - Then (every state but 2), each flag byte read again after the call before it: record 0 bit 0 -> Hud_life_gauge_dispatch(record 0); record 0 bit 1 -> Hud_draw_life_gauge(record 0); the byte D_800B5321 (lb)
- *     nonzero and record 1 bit 1 -> func_8005CCF4(record 1); for records 2, 3, 4: bit 0 -> func_8005C978(record), bit 1 -> Hud_draw_object_bar(record); record 5 bit 1 -> Hud_draw_stage_health_bar(record 5).
+ *     nonzero and record 1 bit 1 -> Hud_draw_weapon_gauge(record 1); for records 2, 3, 4: bit 0 -> func_8005C978(record), bit 1 -> Hud_draw_object_bar(record); record 5 bit 1 -> Hud_draw_stage_health_bar(record 5).
  *
  * The seven callees are recording doubles (wraps.h, the generic hook; FUNCTEST_DOUBLES: C in the same unit): each call logs its kind and record and the HUD block, the step's words, the scene byte and
  * D_800B5321 as they are AT the call, then (cases with `pert`) writes pseudo-random bytes into those windows, so that a read made too early (or a value kept across a call) is seen; the model replays the

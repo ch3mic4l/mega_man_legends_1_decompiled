@@ -3,7 +3,7 @@
  * in the comments are the asm's), not from the C in src/main/game_800485E4.c. The registers keep the asm's names (t0..t9, s0..s3, a0..a3, v0, v1); the delay slots are
  * written where they matter (a slot that changes a register the target reads); every `div` is a guard: a zero divisor or INT_MIN / -1 is a trap (`break`), the sweeps skip
  * those cases; a `mult` is the low 32 bits. The five callees run for real (the production C: the model puts its image into the scratchpad and `ps1ram`, calls the callee,
- * reads the memory back; the callees have their own tests: Map_edge_move.c, Map_wall_resolve_yz.c, Map_wall_resolve_xy.c, Map_wall_resolve_diagonal.c, func_800501E8.c). The memory the model
+ * reads the memory back; the callees have their own tests: Map_edge_move.c, Map_wall_resolve_yz.c, Map_wall_resolve_xy.c, Map_wall_resolve_diagonal.c, Map_wall_resolve_corner.c). The memory the model
  * reads and writes is the test's image (BD_LEN bytes: the box area in `ps1ram`, the scratchpad window), through the accessors below. */
 #ifndef BDMODEL_H
 #define BDMODEL_H
@@ -98,7 +98,7 @@ s32 Map_edge_move(s16 *arg0, s16 *arg1, s32 arg2);
 s32 Map_wall_resolve_yz(s16 *arg0, s16 *arg1, s32 arg2);
 s32 Map_wall_resolve_xy(s16 *arg0, s16 *arg1, s32 arg2);
 s32 Map_wall_resolve_diagonal(s16 *arg0, s32 arg1);
-s32 func_800501E8(s16 *arg0, s32 arg1);
+s32 Map_wall_resolve_corner(s16 *arg0, s32 arg1);
 
 enum { BF_F44C, BF_F8BC, BF_FBE8, BF_FF14, BF_501E8 };
 
@@ -121,7 +121,7 @@ static s32 bd_callee(u8 *img, int fn, s32 a2) {
         r = Map_wall_resolve_diagonal((s16 *)(g_scratch + 0xC0), a2);
         break;
     default:
-        r = func_800501E8((s16 *)(g_scratch + 0xC0), a2);
+        r = Map_wall_resolve_corner((s16 *)(g_scratch + 0xC0), a2);
         break;
     }
     bd_read(img);

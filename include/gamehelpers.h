@@ -55,7 +55,7 @@ void Buster_sort_parts_by_stat1(u8 *unused); /* the siblings of Buster_sort_part
 void Buster_sort_parts_by_stat2(u8 *unused);
 void Buster_sort_parts_by_stat3(u8 *unused);
 void Buster_sort_parts_by_stat4(u8 *unused); /* sorts the player's 32 list bytes at +0x454 by a key byte of the rows at 0x8008FE60 (game_8005ECE0.c; the argument is not used) */
-void Buster_levels_rebuild(void); /* called by the message-window answer command func_800598C8 after its list swap; takes no argument (the asm overwrites a0 at once); C in game_8005ECE0.c */
+void Buster_levels_rebuild(void); /* called by the message-window answer command Moji_cmd_E4_answer_swap after its list swap; takes no argument (the asm overwrites a0 at once); C in game_8005ECE0.c */
 
 /* One of the four 12-byte records at Screen_fx_slot (the screen-effect slots that func_80064060 steps by the handler D_8008DD64[kind]): the active byte, the started byte, the handler kind, a parameter, a mode byte and a word */
 typedef struct {

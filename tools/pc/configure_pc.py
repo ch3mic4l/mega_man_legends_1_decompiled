@@ -239,7 +239,7 @@ FUNCTEST_DOUBLES = [
                     ("src/main/game_8006259C.c", "Island_map_marker_draw", "real"),
                     # the seven update and draw routines of the HUD records, called by Hud_step in its own unit (that test records the calls: wraps.c, FTG_5C868 .. FTG_5D0FC)
                     ("src/main/game_800485E4.c", "Hud_weapon_charge_dispatch", "real"), ("src/main/game_800485E4.c", "Hud_life_gauge_dispatch", "real"), ("src/main/game_800485E4.c", "Hud_draw_life_gauge", "real"),
-                    ("src/main/game_800485E4.c", "func_8005CCF4", "real"), ("src/main/game_800485E4.c", "func_8005C978", "real"), ("src/main/game_800485E4.c", "Hud_draw_object_bar", "real"),
+                    ("src/main/game_800485E4.c", "Hud_draw_weapon_gauge", "real"), ("src/main/game_800485E4.c", "func_8005C978", "real"), ("src/main/game_800485E4.c", "Hud_draw_object_bar", "real"),
                     ("src/main/game_800485E4.c", "Hud_draw_stage_health_bar", "real"),
     # mainretry5 fixture entries retained from lane4.
     ('src/main/game_800203A8.c', 'Map_window_draw', 'real'),
@@ -374,7 +374,7 @@ FUNCTEST_GEN_WRAPS = ["func_80033500", "func_800177CC", "func_8005D7C0", "Stage_
                       # Stage_idx_damage's test (src/pc/functest/Stage_idx_damage.c): its two asm callees in its own unit (game_80037534.c)
                       # Stage_idx_debris's test (src/pc/functest/Stage_idx_debris.c): the pool allocator and the angle functions (func_800398F8 is a FUNCTEST_DOUBLES entry); rand is above
                       "func_80031618", "rcos", "rsin",
-                      # func_800598C8's test (src/pc/functest/func_800598C8.c): the argument-less routine it calls after the list swap (the other callees are above)
+                      # Moji_cmd_E4_answer_swap's test (src/pc/functest/Moji_cmd_E4_answer_swap.c): the argument-less routine it calls after the list swap (the other callees are above)
                       "Buster_levels_rebuild",
                       # Camera_scene_step's test (src/pc/functest/Camera_scene_step.c): the camera's other step func_8001E550 (game_8001DDE4.c; func_800392CC is C in its own unit since m7-lastasm1: a FUNCTEST_DOUBLES entry)
                       "func_8001E550",

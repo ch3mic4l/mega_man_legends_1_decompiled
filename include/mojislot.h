@@ -42,9 +42,9 @@ typedef struct {
     u8 b84;
     u8 step85; /* 0x85: the open/close step of Moji_sub_00_frame_unfold */
     s16 h86; /* 0x86: the character index of the name entry Moji_cmd_CE_name_entry (0..0x24) */
-    s16 quad[8]; /* 0x88: the four corners (x, y) of the frame func_8005AB78 sets up. Signed: Moji_sub_00_frame_unfold's asm compares +0x8A and +0x92 with lh (slt);
+    s16 quad[8]; /* 0x88: the four corners (x, y) of the frame Moji_sub_03_frame_place sets up. Signed: Moji_sub_00_frame_unfold's asm compares +0x8A and +0x92 with lh (slt);
                   * the other loads are lhu but only feed halfword stores (Moji_draw_window_background, Moji_sub_00_frame_unfold's updates), where the signedness does not show */
-    u32 prim[7]; /* 0x98: the primitives of func_8005BCE4 (two flat, then four gradient), the last word is unused here */
+    u32 prim[7]; /* 0x98: the primitives of Moji_build_window_prims (two flat, then four gradient), the last word is unused here */
     u16 hB4, hB6;
     union {
         struct {
@@ -67,7 +67,7 @@ typedef void MojiDrawFn(MojiSlot *);
 
 /* The message-window frame draw handler (a MojiDrawFn) of src/main/game_800485E4.c; shared with its native test (src/pc/functest) so that the declaration is
  * the one type. */
-void func_8005AB78(MojiSlot *slot);
+void Moji_sub_03_frame_place(MojiSlot *slot);
 
 /* The message-window background (a MojiDrawFn: the frame and the fill of a window), shared with its native test. */
 void Moji_draw_window_background(MojiSlot *arg0);
@@ -94,9 +94,9 @@ void Moji_draw_D6_text_request(MojiSlot *slot);
 /* The index-list twin of that command (opcode 0xE5; MATCHING, test src/pc/functest/Moji_draw_E5_short_list_text_request.c). */
 void Moji_draw_E5_short_list_text_request(MojiSlot *slot);
 
-/* The two-way answer command with a list swap, a MojiCmdFn (the table slot 0x8008ACAC; FUNCTIONAL, test src/pc/functest/func_800598C8.c). */
-s32 func_800598C8(MojiSlot *slot);
-/* Opcode 0xEC marks the chosen answer in D_800B5604 or swaps it with the marked entry, a MojiCmdFn (the sibling of func_800598C8; FAKEMATCH, test src/pc/functest/Moji_cmd_EC_swap_answers.c). */
+/* The two-way answer command with a list swap, a MojiCmdFn (opcode 0xE4, the table slot 0x8008ACAC; FUNCTIONAL, test src/pc/functest/Moji_cmd_E4_answer_swap.c). */
+s32 Moji_cmd_E4_answer_swap(MojiSlot *slot);
+/* Opcode 0xEC marks the chosen answer in D_800B5604 or swaps it with the marked entry, a MojiCmdFn (the sibling of Moji_cmd_E4_answer_swap; FAKEMATCH, test src/pc/functest/Moji_cmd_EC_swap_answers.c). */
 s32 Moji_cmd_EC_swap_answers(MojiSlot *slot);
 /* The command that builds the answer list of the list D_80098850 from scene flags, a MojiCmdFn (FUNCTIONAL, test src/pc/functest/Moji_cmd_B8_answer_list_build.c). */
 s32 Moji_cmd_B8_answer_list_build(MojiSlot *slot);
@@ -119,6 +119,6 @@ s32 func_8005382C(s32 slot, u32 text, s32 entry);
 void func_8005C150(s32 kind, u32 mode, u32 arg, s32 slot);
 
 /* The builder of a message window's background primitives (six, from the primitive buffer), shared with its native test. */
-void func_8005BCE4(MojiSlot *slot, s32 colour);
+void Moji_build_window_prims(MojiSlot *slot, s32 colour);
 
 #endif

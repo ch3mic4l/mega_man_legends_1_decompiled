@@ -962,7 +962,7 @@ FTG_R(FTG_364B0, func_800364B0, (u8 * blk, u8 * obj, s32 arg2), (blk, obj, arg2)
 FTG_V(FTG_63F28, func_80063F28, (s32 idx), (idx), idx, 0, 0)
 FTG_V(FTG_ENQ7, Cd_enqueue_7_file, (s32 a), (a), a, 0, 0)
 FTG_V(FTG_SCRFX, Screen_fx_start, (s32 slot, s32 preset_mode), (slot, preset_mode), slot, preset_mode, 0)
-FTG_V(FTG_61320, Buster_levels_rebuild, (void), (), 0, 0, 0) /* func_800598C8.c: the routine after the list swap */
+FTG_V(FTG_61320, Buster_levels_rebuild, (void), (), 0, 0, 0) /* Moji_cmd_E4_answer_swap.c: the routine after the list swap */
 FTG_V(FTG_5D6E8, func_8005D6E8, (u8 * h), (h), h, 0, 0) /* st1d_func_80102B54.c: the effect-set starter of state 1 */
 /* func_80062118's callees (its test, src/pc/functest/func_80062118.c): the digit drawer (asm, u32 result; value and flags share the third argument) and the sprite-table value */
 u32 __real_Start_pair_digits_draw(u32 prim, u32 xy, s32 value, s32 flags);
@@ -993,7 +993,7 @@ FTG_D(FTG_627D8, Island_map_draw, (void), (), 0, 0, 0)
 FTG_D(FTG_5C868, Hud_weapon_charge_dispatch, (u8 * rec), (rec), rec, 0, 0)
 FTG_D(FTG_5C720, Hud_life_gauge_dispatch, (u8 * rec), (rec), rec, 0, 0)
 FTG_D(FTG_5C9BC, Hud_draw_life_gauge, (u8 * rec), (rec), rec, 0, 0)
-FTG_D(FTG_5CCF4, func_8005CCF4, (u8 * rec), (rec), rec, 0, 0)
+FTG_D(FTG_5CCF4, Hud_draw_weapon_gauge, (u8 * rec), (rec), rec, 0, 0)
 FTG_D(FTG_5C978, func_8005C978, (u8 * rec), (rec), rec, 0, 0)
 FTG_D(FTG_5CEFC, Hud_draw_object_bar, (u8 * rec), (rec), rec, 0, 0)
 FTG_D(FTG_5D0FC, Hud_draw_stage_health_bar, (u8 * rec), (rec), rec, 0, 0)
@@ -1447,7 +1447,7 @@ _Static_assert(FT_SAME_TYPE(__real_Island_map_draw, Island_map_draw), "__real_Is
 _Static_assert(FT_SAME_TYPE(__real_Hud_weapon_charge_dispatch, Hud_weapon_charge_dispatch), "__real_Hud_weapon_charge_dispatch vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Hud_life_gauge_dispatch, Hud_life_gauge_dispatch), "__real_Hud_life_gauge_dispatch vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Hud_draw_life_gauge, Hud_draw_life_gauge), "__real_Hud_draw_life_gauge vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_8005CCF4, func_8005CCF4), "__real_func_8005CCF4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Hud_draw_weapon_gauge, Hud_draw_weapon_gauge), "__real_Hud_draw_weapon_gauge vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8005C978, func_8005C978), "__real_func_8005C978 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Hud_draw_object_bar, Hud_draw_object_bar), "__real_Hud_draw_object_bar vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Hud_draw_stage_health_bar, Hud_draw_stage_health_bar), "__real_Hud_draw_stage_health_bar vs its declaration");

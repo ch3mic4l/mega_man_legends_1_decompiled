@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (scratchpad offsets and synthetic values only). */
-/* Equivalence test of func_800501E8 (FUNCTIONAL C in src/main/game_800485E4.c; asm src: asm/us/main/nonmatchings/game_800485E4/func_800501E8.s): the division-free sibling of
+/* Equivalence test of Map_wall_resolve_corner (FUNCTIONAL C in src/main/game_800485E4.c; asm src: asm/us/main/nonmatchings/game_800485E4/Map_wall_resolve_corner.s): the division-free sibling of
  * Map_wall_resolve_diagonal: for the mode arg1 (0..3; others return 0) the distances dx = edge x - x, dz = edge z - z (32 bit; the edges S+0xF8/0xF0 and S+0xF4/0xFC as in 8004FF14 but the
  * position is not offset), the smaller of |dx|, |dz| fixes both components (e[0], e[2] as the C comment says), e[1] from S+0xD2/0xF2/0xFA/0xC2, then the y move (result 1) or the x
  * and z move with the setters func_80050B74 and func_80050BB4 (result 0; no S+0x10C/0x110 stores). The harness is wmtest.h (literal images, model, collateral-store control,
@@ -8,7 +8,7 @@
  * |dz| < |dx| branch: +4 added to each id, 5 y, 6 xz D2 0, 7 xz). Hand mutations of the C this test fails are listed in the commit. */
 #include "wmtest.h"
 
-s32 func_800501E8(s16 *arg0, s32 arg1);
+s32 Map_wall_resolve_corner(s16 *arg0, s32 arg1);
 
 static s32 model(u8 *img, s32 mode, int *trap, int *path) {
     s16 e[3];
@@ -54,10 +54,10 @@ static s32 model(u8 *img, s32 mode, int *trap, int *path) {
 
 static s32 call(s16 *a0, s16 *a1, s32 m) {
     (void)a1;
-    return func_800501E8(a0, m);
+    return Map_wall_resolve_corner(a0, m);
 }
 
-static const WTest T = {"func_800501E8", call, model, 0, 0x501E8u, 0xEEu, 0};
+static const WTest T = {"Map_wall_resolve_corner", call, model, 0, 0x501E8u, 0xEEu, 0};
 
 /* Rows: IN(mode, a x y z, b x y z, D0 D2 D4, FF, F0 F2 F4 F8 FA FC, C0 C2 C4), the result, the changes. x 100, y 2, z 200 unless said. */
 static const WFix fixtures[] = {
@@ -94,6 +94,6 @@ static const WFix fixtures[] = {
     {IN(0, 0x7FFF, 2, -32768, 0, 0, 0, 0, 0, 0, 0, 0, 0x10, 0x7FFF, 0x8000, 0x60, 0x70, 0x40, 2, 0x10), 0, {CA(0, 0x8000), CA(2, 0x7FFF), CF(8)}},
 };
 
-void functest_func_800501E8(void) {
+void functest_Map_wall_resolve_corner(void) {
     wm_run(&T, fixtures, (int)(sizeof(fixtures) / sizeof(fixtures[0])), 0, 60000);
 }
