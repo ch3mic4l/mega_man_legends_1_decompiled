@@ -475,3 +475,4 @@ Card_ready_check = 0x80064A7C; // type:func
 Card_open_screen = 0x80066664; // type:func
 Card_step_save_screen = 0x800666D8; // type:func
 Card_step_load_screen = 0x80066714; // type:func
+Start_choice_toggle_mode10 = 0x8005F9E8; // type:func

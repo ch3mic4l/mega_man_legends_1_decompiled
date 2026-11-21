@@ -3141,3 +3141,9 @@ add rows of the table above here.
 | `main 0x80066664` | `Card_open_screen` (was `func_80066664`) | func | Linked `D_8008FD10[0]`. Activates the screen, initializes slots and dispatches the first save or load step based on the mode. |
 | `main 0x800666D8` | `Card_step_save_screen` (was `func_800666D8`) | func | Linked `D_8008FD10[1]`, selected when the save path in `func_800164B4` passes mode 1 to `func_800665FC`. Dispatches the current sub-state and returns zero. |
 | `main 0x80066714` | `Card_step_load_screen` (was `func_80066714`) | func | Linked `D_8008FD10[2]`, selected when the title's Continue path passes mode 0 to `func_800665FC`. Dispatches the current sub-state and returns zero. |
+
+### Start menu setting (m7-mainname5 r1)
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `main 0x8005F9E8` | `Start_choice_toggle_mode10` (was `func_8005F9E8`) | func | Tests the unlock flag and flips mask 0x02 in `D_800B531B`, the bit that `Fx_grid_draw` reads for mode 10. The same bit and messages 0x3E and 0x3F appear in `Start_choice_toggle_setting`. |
