@@ -144,3 +144,4 @@ MainGate_cue_group1_04_draw_screen_flash = 0x80101FFC;
 MainGate_arena_cue_05_reset_linked_actor_cue = 0x80102CA4;
 MainGate_bob_track_actor_height = 0x801120E4;
 MainGate_cue_08_step_track_actor_motion = 0x80112494;
+MainGate_opening_cue_03_clear_player_flag = 0x80101464;

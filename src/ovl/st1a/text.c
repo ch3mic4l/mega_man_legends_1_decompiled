@@ -493,9 +493,9 @@ void MainGate_cue_02_set_tile_and_spawn_actors(StgRec *scene) {
     }
 }
 
-/* When f10 == 0, clears mask 0x02 of the player's f00. */
-void func_80101464(StgRec *rec) {
-    if (rec->f10 == 0) {
+/* Clears player flag mask 0x02 on entry to opening cue 3. */
+void MainGate_opening_cue_03_clear_player_flag(StgRec *scene) {
+    if (scene->f10 == 0) {
         ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
     }
 }

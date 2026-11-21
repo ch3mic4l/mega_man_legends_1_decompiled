@@ -605,6 +605,7 @@ What happens elsewhere (measured on the loader rename):
 | `st1a 0x80102CA4` | `MainGate_arena_cue_05_reset_linked_actor_cue` | func | Behaviour (m7-stgsingle3 r1). `D_8012FE48` cue 5 at 0x8012FE74 clears the linked actor's `f09` on entry. |
 | `st1a 0x801120E4` | `MainGate_bob_track_actor_height` | func | Behaviour (m7-stgsingle3 r1). Cue 3 (`MainGate_cue_03_select_actor_tracks`) and cue 4 (`func_80112284`) in `D_801321D0` call this before ticking the animation. The height offset comes from `rsin` of the scratchpad frame phase. |
 | `st1a 0x80112494` | `MainGate_cue_08_step_track_actor_motion` | func | Behaviour (m7-stgsingle3 r1). `D_801321D0[8]` applies `f44` and `f46` through `func_8002FEA4` and ticks the primary animation through `func_80032488`. |
+| `st1a 0x80101464` | `MainGate_opening_cue_03_clear_player_flag` | func | Behaviour (m7-stgsingle3 r1). `D_8012F580` group 0 cue 3 at 0x8012F59C. The same write is used in later cues in `D_80131270`, under separate Main Gate cue slots. |
 | `st1a 0x801058F8` | `MainGate_cue_05_draw_screen_fade` | func | Behaviour (m7-stgsingle3 r1). `D_80131270` cue 5 at 0x8013129C draws screen fade mode one. |
 | `st1a 0x80105BE0` | `MainGate_cue_0B_set_player_flag` | func | Behaviour (m7-stgsingle3 r1). `D_80131270` cue 0x0B at 0x801312CC sets player flag mask 0x02 on entry. |
 | `st1a 0x801064A8` | `MainGate_cue_17_clear_player_flag` | func | Behaviour (m7-stgsingle3 r1). `D_80131270` cue 0x17 at 0x8013132C clears player flag mask 0x02 on entry. |
