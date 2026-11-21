@@ -9,3 +9,7 @@ Stg_leash_obj_init = 0x80107334; // type:func
 Stg_intro_step = 0x80107DCC; // type:func
 Stg_flag_1FF_set = 0x8010155C; // type:func
 Stg_step_sine_height = 0x80105178; // type:func
+Flutter_step_scene_dialogue = 0x801004B4; // type:func
+Flutter_begin_scene_dialogue = 0x80100378; // type:func
+Flutter_finish_uptown_departure = 0x8010026C; // type:func
+Flutter_check_uptown_return_scene = 0x80101250; // type:func

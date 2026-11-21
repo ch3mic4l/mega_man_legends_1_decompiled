@@ -47,17 +47,18 @@ extern s8 D_800C356D;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 
-/* Switch on f04. 0: func_80017C30(0xA), f04++. 1: if D_80098A72 == 0: func_8001DA8C(0x22D), f04++. 2: D_800C356C = 2; D_800C356E = 8; D_800C356F = 1; D_800C3560 = -0x100; D_800C3562 = -1; D_800C3564 = 0x80; D_800C356A and D_800C356D = 0; D_800C3571 = 0xFF; D_800C3570 = 2; f00 = 0. */
-void func_8010026C(StgRec *obj) {
-    switch (obj->f04) {
+/* After the scene transition is ready, sets story flag 0x22D and
+ * submits the request for Uptown entry 1. */
+void Flutter_finish_uptown_departure(StgRec *scene) {
+    switch (scene->f04) {
     case 0:
         func_80017C30(0xA);
-        obj->f04 = obj->f04 + 1;
+        scene->f04 = scene->f04 + 1;
         return;
     case 1:
         if (D_80098A72 == 0) {
             func_8001DA8C(0x22D);
-            obj->f04 = obj->f04 + 1;
+            scene->f04 = scene->f04 + 1;
         }
         return;
     case 2:
@@ -71,35 +72,36 @@ void func_8010026C(StgRec *obj) {
         D_800C356D = 0;
         D_800C3571 = 0xFF;
         D_800C3570 = 2;
-        obj->f00 = 0;
+        scene->f00 = 0;
         break;
     }
 }
 
 extern s32 D_800BC740, D_800BC744, D_800BC748, D_800BC770, D_800BC774, D_800BC778;
 
-/* If func_80042238(D_800B51B0) != 0: pl = the player work: pl kind = 3, pl f09 = 1, savedRot.y = 0xB2C, savedRot.x and .z = 0, fBD |= 0x10. savedPos x, y, z = the unsigned halfwords of pos x, y, z; savedFix x, y, z = those values << 16. func_8001E6C0(0, 0, 0); D_800BC740 = 0xFFEE0000, D_800BC744 = 0xFF690000, D_800BC748 = 0xFFCC0000, D_800BC770 = 0x10000000, D_800BC774 and D_800BC778 = 0. Then f05, f06, f07 = 0 and f04++. */
-void func_80100378(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Saves the player transform, locks player control and positions the
+ * camera before advancing to the first Flutter dialogue state. */
+void Flutter_begin_scene_dialogue(StgRec *scene) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 px, py, pz;
 
     if (func_80042238(D_800B51B0) != 0) {
-        pl->kind = 3;
-        pl->f09 = 1;
-        pl->savedRot.y = 0xB2C;
-        pl->fBD |= 0x10; /* store order kept for the match: the read-modify-write sits before the two zero stores */
-        pl->savedRot.x = 0;
-        pl->savedRot.z = 0;
+        player->kind = 3;
+        player->f09 = 1;
+        player->savedRot.y = 0xB2C;
+        player->fBD |= 0x10; /* store order kept for the match: the read-modify-write sits before the two zero stores */
+        player->savedRot.x = 0;
+        player->savedRot.z = 0;
         /* the (u16) casts keep the original lhu loads; plain signed loads change three lines */
-        px = (u16)pl->pos.x;
-        pl->savedPos.x = px;
-        py = (u16)pl->pos.y; /* (u16): the original lhu; a plain signed load changes one line */
-        pl->savedPos.y = py;
-        pz = (u16)pl->pos.z; /* (u16): the original lhu; a plain signed load changes one line */
-        pl->savedPos.z = pz;
-        pl->savedFix.x = (u32)px << 0x10;
-        pl->savedFix.y = (u32)py << 0x10;
-        pl->savedFix.z = (u32)pz << 0x10;
+        px = (u16)player->pos.x;
+        player->savedPos.x = px;
+        py = (u16)player->pos.y; /* (u16): the original lhu; a plain signed load changes one line */
+        player->savedPos.y = py;
+        pz = (u16)player->pos.z; /* (u16): the original lhu; a plain signed load changes one line */
+        player->savedPos.z = pz;
+        player->savedFix.x = (u32)px << 0x10;
+        player->savedFix.y = (u32)py << 0x10;
+        player->savedFix.z = (u32)pz << 0x10;
         func_8001E6C0(0, 0, 0);
         D_800BC740 = 0xFFEE0000;
         D_800BC744 = 0xFF690000;
@@ -107,10 +109,10 @@ void func_80100378(StgRec *obj) {
         D_800BC770 = 0x10000000;
         D_800BC774 = 0;
         D_800BC778 = 0;
-        obj->f05 = 0;
-        obj->f06 = 0;
-        obj->f07 = 0;
-        obj->f04 = obj->f04 + 1;
+        scene->f05 = 0;
+        scene->f06 = 0;
+        scene->f07 = 0;
+        scene->f04 = scene->f04 + 1;
     }
 }
 
@@ -136,85 +138,86 @@ typedef struct {
 } St1bReq;
 PS1_LAYOUT(St1bReq, 0x1A);
 
-/* obj = D_800BC730, req = D_800C3558, pl = the player work (D_800B51B0). Switch on f05. 0: if D_80098A72 == 0: func_80053A08(0, 0xA), f05++. 1: if D_80098A58 mask 0x08000000 is clear: pl kind = 3, pl f09 = 1, pl f448 = 0x30, pl f168 and f169 = 0xC, pl fBD |= 0x10; f10 = 8; f05++. 2: the words at obj +0x40, +0x10, +0x14, +0x18 += 0xFF658000, 0xFFE74000, 0x52000, 0xFFF7A000; if --f10 == 0: the words at obj +0x10, +0x14, +0x18, +0x40 = 0xFF280000, 0xFF920000, 0xFF890000, 0x0B2C0000; func_80053A08(0, 0xB); f05++. 3: if that mask is clear: req mode = 1, b16 = 0x1B, b17 = 7, h08 = 0xC1, h0A = -1, h0C = -0x101, ang = 0, b15 = 0, b19 = 9, b18 = 1; f05++. 4: if req mode == 2: req mode++; D_800A395C = 1; func_80039820(); f05++. 5: if req mode == 0: func_80053A08(0, 0x2D); pl f448, f168 and f169 = 0; f05++. 6: if that mask is clear: f05++. 7: f05 = 0, f04++. */
-void func_801004B4(StgRec *record) {
-    u8 *obj = D_800BC730; /* PS1-layout */
-    St1bReq *req = (St1bReq *)D_800C3558;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Runs the dialogue and camera movement for this Flutter scene.
+ * Requests re-entry at Flutter entry 7, then plays the final message. */
+void Flutter_step_scene_dialogue(StgRec *scene) {
+    u8 *camera = D_800BC730; /* PS1-layout */
+    St1bReq *request = (St1bReq *)D_800C3558;
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    switch (record->f05) {
+    switch (scene->f05) {
     case 0:
         if (D_80098A72 == 0) {
             func_80053A08(0, 0xA);
-            record->f05++;
+            scene->f05++;
         }
         break;
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
-            pl->kind = 3;
-            pl->f09 = 1;
-            pl->f448 = 0x30;
-            pl->f168 = 0xC;
-            pl->f169 = 0xC;
-            pl->fBD |= 0x10;
-            record->f10 = 8;
-            record->f05++;
+            player->kind = 3;
+            player->f09 = 1;
+            player->f448 = 0x30;
+            player->f168 = 0xC;
+            player->f169 = 0xC;
+            player->fBD |= 0x10;
+            scene->f10 = 8;
+            scene->f05++;
         }
         break;
     case 2:
-        *(u32 *)(obj + 0x40) += 0xFF658000; /* PS1-layout */
-        *(u32 *)(obj + 0x10) += 0xFFE74000; /* PS1-layout */
-        *(u32 *)(obj + 0x14) += 0x52000; /* PS1-layout */
-        *(u32 *)(obj + 0x18) += 0xFFF7A000; /* PS1-layout */
-        if (--record->f10 == 0) {
-            *(u32 *)(obj + 0x10) = 0xFF280000; /* PS1-layout */
-            *(u32 *)(obj + 0x14) = 0xFF920000; /* PS1-layout */
-            *(u32 *)(obj + 0x18) = 0xFF890000; /* PS1-layout */
-            *(u32 *)(obj + 0x40) = 0x0B2C0000; /* PS1-layout */
+        *(u32 *)(camera + 0x40) += 0xFF658000; /* PS1-layout */
+        *(u32 *)(camera + 0x10) += 0xFFE74000; /* PS1-layout */
+        *(u32 *)(camera + 0x14) += 0x52000; /* PS1-layout */
+        *(u32 *)(camera + 0x18) += 0xFFF7A000; /* PS1-layout */
+        if (--scene->f10 == 0) {
+            *(u32 *)(camera + 0x10) = 0xFF280000; /* PS1-layout */
+            *(u32 *)(camera + 0x14) = 0xFF920000; /* PS1-layout */
+            *(u32 *)(camera + 0x18) = 0xFF890000; /* PS1-layout */
+            *(u32 *)(camera + 0x40) = 0x0B2C0000; /* PS1-layout */
             func_80053A08(0, 0xB);
-            record->f05++;
+            scene->f05++;
         }
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
-            req->mode = 1; /* stored first: the constant 1 then takes v1 ahead of the other constants (fixed store order) */
-            req->b16 = 0x1B;
-            req->b17 = 7;
-            req->h08 = 0xC1;
-            req->h0A = -1;
-            req->h0C = -0x101;
-            req->ang = 0;
-            req->b15 = 0;
-            req->b19 = 9;
-            req->b18 = 1;
-            record->f05++;
+            request->mode = 1; /* stored first: the constant 1 then takes v1 ahead of the other constants (fixed store order) */
+            request->b16 = 0x1B;
+            request->b17 = 7;
+            request->h08 = 0xC1;
+            request->h0A = -1;
+            request->h0C = -0x101;
+            request->ang = 0;
+            request->b15 = 0;
+            request->b19 = 9;
+            request->b18 = 1;
+            scene->f05++;
         }
         break;
     case 4:
-        if (req->mode == 2) {
-            req->mode++;
+        if (request->mode == 2) {
+            request->mode++;
             D_800A395C = 1;
             func_80039820();
-            record->f05++;
+            scene->f05++;
         }
         break;
     case 5:
-        if (req->mode == 0) {
+        if (request->mode == 0) {
             func_80053A08(0, 0x2D);
-            pl->f448 = 0;
-            pl->f168 = 0;
-            pl->f169 = 0;
-            record->f05++;
+            player->f448 = 0;
+            player->f168 = 0;
+            player->f169 = 0;
+            scene->f05++;
         }
         break;
     case 6:
         if (!(D_80098A58 & 0x08000000)) {
-            record->f05++;
+            scene->f05++;
         }
         break;
     case 7:
-        record->f05 = 0;
-        record->f04++;
+        scene->f05 = 0;
+        scene->f04++;
         break;
     }
 }
@@ -545,9 +548,10 @@ void func_80101204(StgRec *obj) {
     }
 }
 
-/* If f04 == 0: if Sce_flag_test(0x235) != 0: func_8001DA8C(0x7E2), (0x7E3), (0x7E4), (0x7E8). Else if Sce_flag_test(0x22D) == 0: if Sce_flag_test(0x22C) != 0 and Sce_flag_test(0x22E) == 0: func_8001EB98(D_8010D974). Else (0x22D set): if Sce_flag_test(0x22C) != 0 and Sce_flag_test(0x22E) == 0: func_8001DDE4(0x54), f04 = 0xFF. Then, whether or not f04 was 0, func_8001DA8C(0x1FF); returns 0. */
-s32 func_80101250(StgRec *obj) {
-    if (obj->f04 == 0) {
+/* Checks the departure and return flags on the first entry step.
+ * Spawns the departure setup or starts scene 0x54. */
+s32 Flutter_check_uptown_return_scene(StgRec *trigger) {
+    if (trigger->f04 == 0) {
         if (Sce_flag_test(0x235U) != 0) {
             func_8001DA8C(0x7E2U);
             func_8001DA8C(0x7E3U);
@@ -559,7 +563,7 @@ s32 func_80101250(StgRec *obj) {
             }
         } else if ((Sce_flag_test(0x22CU) != 0) && (Sce_flag_test(0x22EU) == 0)) {
             func_8001DDE4(0x54);
-            obj->f04 = 0xFFU;
+            trigger->f04 = 0xFFU;
         }
     }
     func_8001DA8C(0x1FFU);

@@ -300,7 +300,7 @@ void func_80101120(StgRec *arg0);
 void func_8010116C(StgRec *arg0);
 void func_801011B8(StgRec *arg0);
 void func_80101204(StgRec *arg0);
-s32 func_80101250(StgRec *arg0);
+s32 Flutter_check_uptown_return_scene(StgRec *arg0);
 s32 func_80101340(StgRec *arg0);
 s32 func_801013A0(StgRec *arg0);
 s32 func_801014E4(StgRec *arg0);
