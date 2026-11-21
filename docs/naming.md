@@ -599,8 +599,6 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `main 0x8008A0D8` | `Projectile_homing_handlers` (was `D_8008A0D8`) | data | Linked handler table for `Projectile_dispatch_homing`. Entry 0 is the initializer at 0x800437F8. Entry 1 is `Projectile_step_homing`. |
-| `main 0x800437A8` | `Projectile_dispatch_homing` (was `func_800437A8`) | func | Referenced at linked main 0x80089A24. Dispatches through `D_8008A0D8` to the homing projectile initializer and `Projectile_step_homing`, then passes the record to the live-object queue. |
 | `main 0x800404FC` | `Actor_try_turn_back` (was `func_800404FC`) | func | `Actor_action_choose_by_facing` and the idle chooser try this action-2 starter. It takes the 0x126 direction mask, saves the old direction, and sends direction 2 to the turn-in-place handler. |
 | `main 0x80040380` | `Actor_try_turn_forward` (was `func_80040380`) | func | `Actor_action_choose_by_facing` and the idle chooser try this action-2 starter. It takes the 0x124 direction mask, saves the old direction, and sends direction 0 to the turn-in-place handler. |
 | `main 0x80040468` | `Actor_try_turn_right` (was `func_80040468`) | func | `Actor_action_choose_by_facing` and the idle chooser try this action-2 starter. It takes the 0x12E direction mask, saves the old direction, and sends direction 3 to the turn-in-place handler. |
