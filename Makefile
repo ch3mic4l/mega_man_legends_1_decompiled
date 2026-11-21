@@ -152,6 +152,7 @@ check: disc
 	if out=$$(ninja -j$(JOBS) gprobe 2>&1); then $(PYTHON) tools/gprobe.py --version $(VERSION) --summary || rc=1; \
 	else echo "$$out"; rc=1; fi; \
 	$(PYTHON) tools/absrefs.py --version $(VERSION) --check --summary || rc=1; \
+	$(PYTHON) tools/pc/functest_names.py || rc=1; \
 	exit $$rc
 
 # SHIFT_CHECK_ARGS: extra options for `tools/shift.py check`, for tests only (e.g. --ack FILE, a copy of the acknowledged list)
@@ -255,7 +256,6 @@ hygiene:
 pc-check:
 	$(PYTHON) tools/pc/pc_check.py
 	$(PYTHON) tools/xdeclcheck.py --all --no-pc --allow config/xdecl_allow.txt
-	$(PYTHON) tools/pc/functest_names.py
 	$(PYTHON) tools/pc/signidx.py
 	$(PYTHON) tools/pc/nullslot.py
 
