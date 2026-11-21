@@ -26,4 +26,3 @@ Stg_award_b_wait = 0x8010AC80; // type:func
 Stg_award_b_give = 0x8010ACC0; // type:func
 Stg_award_b_end = 0x8010AEAC; // type:func
 Stg_award_b_ready = 0x8010AF28; // type:func
-Stg_step_boat_shop_opening = 0x80101644; // type:func

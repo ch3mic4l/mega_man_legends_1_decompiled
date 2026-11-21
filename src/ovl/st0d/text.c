@@ -856,112 +856,115 @@ void func_80101E04(s8 arg0);
  * State 3 places the player at (0x700, -0x25C, -0x4AA) with its fixed-point copy, picks the two record lists by f0B, and queues CD command 0x8A on the first
  * visit. State 4 waits for the CD (Cd_is_busy) and queues CD id 0x20000014 / 0x20000015. State 5 waits for func_8001D878, picks the next record lists by f0B
  * and hands over to the next f04 step (f05..f07 cleared). */
-/* Stage the player and load the Boat Shop's first- or later-visit scene.
- * Wait for its CD cues before handing off to the next scene handler. */
-void Stg_step_boat_shop_opening(StgRec *scene) {
-    PL_WORK *player;
-    u32 cd_id;
+/* The start-up state machine of an st0d record (state byte f05). State 0 asks for sound 0x10 and goes on; state 1 waits for func_80042238 on the player block,
+ * then sets the player kind to 3. State 2 plays sound 0x56, sets f0B by whether flag 0x12 was already set (and sets it if not), and queues the scene records.
+ * State 3 places the player at (0x700, -0x25C, -0x4AA) with its fixed-point copy, picks the two record lists by f0B, and queues CD command 0x8A on the first
+ * visit. State 4 waits for the CD (Cd_is_busy) and queues CD id 0x20000014 / 0x20000015. State 5 waits for func_8001D878, picks the next record lists by f0B
+ * and hands over to the next f04 step (f05..f07 cleared). The caller is not known, so no name. */
+void func_80101644(StgRec *rec) {
+    PL_WORK *pl;
+    u32 id;
 
-    player = (PL_WORK *)D_800B51B0;
-    switch (scene->f05) {
+    pl = (PL_WORK *)D_800B51B0;
+    switch (rec->f05) {
     case 0:
         func_8001D854(0x10);
-        scene->f05 = scene->f05 + 1;
+        rec->f05 = rec->f05 + 1;
         /* fallthrough */
     case 1:
-        if (func_80042238((u8 *)player) != 0) {
-            player->kind = 3;
-            player->f09 = 0;
-            scene->f05 = scene->f05 + 1;
+        if (func_80042238((u8 *)pl) != 0) {
+            pl->kind = 3;
+            pl->f09 = 0;
+            rec->f05 = rec->f05 + 1;
         }
         break;
     case 2:
         func_8002EE90(0x56, 0x80);
-        scene->state = 0x80;
+        rec->state = 0x80;
         if (Sce_flag_test(0x12) == 0) {
-            scene->f0B = 0;
+            rec->f0B = 0;
             func_8001DA8C(0x12);
         } else {
-            scene->f0B = 1;
+            rec->f0B = 1;
         }
         func_8001DCD0(0x604);
         func_8001EAE8(D_8010CF60);
         func_80101E04(5);
-        scene->f05 = scene->f05 + 1;
+        rec->f05 = rec->f05 + 1;
         break;
     case 3:
-        player->kind = 3;
-        player->f09 = 1;
-        player->savedPos.x = 0x700;
-        player->savedPos.y = -0x25C;
-        player->savedPos.z = -0x4AA;
-        player->f76 = 1;
-        player->savedRot.x = 0;
-        player->savedRot.y = 0;
-        player->savedRot.z = 0;
-        player->f448 = 0;
-        player->f74 = 0;
-        player->fBD |= 0x10;
-        player->savedFix.x = (u32)(s32)player->savedPos.x << 16;
-        player->savedFix.y = (u32)(s32)player->savedPos.y << 16;
-        player->savedFix.z = (u32)(s32)player->savedPos.z << 16;
-        player->fC0 = scene->f24;
+        pl->kind = 3;
+        pl->f09 = 1;
+        pl->savedPos.x = 0x700;
+        pl->savedPos.y = -0x25C;
+        pl->savedPos.z = -0x4AA;
+        pl->f76 = 1;
+        pl->savedRot.x = 0;
+        pl->savedRot.y = 0;
+        pl->savedRot.z = 0;
+        pl->f448 = 0;
+        pl->f74 = 0;
+        pl->fBD |= 0x10;
+        pl->savedFix.x = (u32)(s32)pl->savedPos.x << 16;
+        pl->savedFix.y = (u32)(s32)pl->savedPos.y << 16;
+        pl->savedFix.z = (u32)(s32)pl->savedPos.z << 16;
+        pl->fC0 = rec->f24;
         func_8001E6C0(0, 0, 0);
-        *(u32 *)((u8 *)scene + 0xC) = 0; /* PS1-layout */
-        if (scene->f0B == 0) {
+        *(u32 *)((u8 *)rec + 0xC) = 0; /* PS1-layout */
+        if (rec->f0B == 0) {
             D_800BC7F0 = PS1_A(D_8010D000);
-            ((StgHdlRec *)scene)->fA4 = PS1_A(D_8010D04C);
+            ((StgHdlRec *)rec)->fA4 = PS1_A(D_8010D04C);
             func_8001EAE8(D_8010CF88);
             func_8001EAE8(D_8010CF88 + 0x14);
             Cd_enqueue_6(0x8A);
         } else {
             D_800BC7F0 = PS1_A(D_8010D278);
-            ((StgHdlRec *)scene)->fA4 = PS1_A(D_8010D04C);
+            ((StgHdlRec *)rec)->fA4 = PS1_A(D_8010D04C);
         }
         func_80017C30(2);
         func_8001EC0C();
         func_8001F070();
-        scene->f05 = scene->f05 + 1;
+        rec->f05 = rec->f05 + 1;
         break;
     case 4:
         if (func_8001DE84() != 0) {
-            scene->state |= 1;
+            rec->state |= 1;
         }
         func_8001EC0C();
         func_8001F070();
-        if (scene->f0B == 0) {
+        if (rec->f0B == 0) {
             if (D_80098A72 == 0 && Cd_is_busy() == 0) {
-                cd_id = 0x20000014;
-                Cd_enqueue_4_id(cd_id);
-                scene->f05 = scene->f05 + 1;
+                id = 0x20000014;
+                Cd_enqueue_4_id(id);
+                rec->f05 = rec->f05 + 1;
             }
         } else if (D_80098A72 == 0) {
-            cd_id = 0x20000015;
-            Cd_enqueue_4_id(cd_id);
-            scene->f05 = scene->f05 + 1;
+            id = 0x20000015;
+            Cd_enqueue_4_id(id);
+            rec->f05 = rec->f05 + 1;
         }
         break;
     case 5:
         if (func_8001DE84() != 0) {
-            scene->state |= 1;
+            rec->state |= 1;
         }
-        player->fBD |= 0x20;
+        pl->fBD |= 0x20;
         func_8001EC0C();
         func_8001F070();
         if (func_8001D878() != 0) {
             func_8001F1DC();
-            if (scene->f0B == 0) {
+            if (rec->f0B == 0) {
                 D_800BC7F0 = PS1_A(D_8010D05C);
-                ((StgHdlRec *)scene)->fA4 = PS1_A(D_8010D258);
+                ((StgHdlRec *)rec)->fA4 = PS1_A(D_8010D258);
             } else {
                 D_800BC7F0 = PS1_A(D_8010D2C4);
-                ((StgHdlRec *)scene)->fA4 = PS1_A(D_8010D430);
+                ((StgHdlRec *)rec)->fA4 = PS1_A(D_8010D430);
             }
-            scene->f05 = 0;
-            scene->f06 = 0;
-            scene->f07 = 0;
-            scene->state &= 0x7F;
-            scene->f04++;
+            rec->f05 = 0;
+            rec->f06 = 0;
+            rec->f07 = 0;
+            rec->state &= 0x7F;
+            rec->f04++;
         }
         break;
     }
