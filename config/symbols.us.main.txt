@@ -386,3 +386,7 @@ Actor_texture_apply_uv_offset = 0x8002D0D0; // type:func
 Buster_levels_rebuild = 0x80061320; // type:func
 Start_confirm_return_to_title = 0x80060C70; // type:func
 Start_choice_show_if_unlocked = 0x8005FFBC; // type:func
+Effect_8A_dispatch = 0x80048354; // type:func
+Effect_8A_init_rows = 0x80048390; // type:func
+Effect_8A_step_rows = 0x80048484; // type:func
+Effect_8A_release = 0x800485C4; // type:func

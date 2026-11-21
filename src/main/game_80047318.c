@@ -12,7 +12,7 @@ void func_8001A008(u16 id, s32 word_a, s32 word_b);
 extern u32 D_8008A708[]; /* per record byte, PS1 code address of its handler */
 
 /* Calls the handler for the record's state: byte 8 of the record indexes the table D_8008A708 of PS1 code addresses. Three dispatchers have this
- * shape (this one, func_80047D9C with D_8008A724, func_80048354 with D_8008A76C), and the three addresses are entries 8 to 10 of the 11-word table at
+ * shape (this one, func_80047D9C with D_8008A724, Effect_8A_dispatch with D_8008A76C), and the three addresses are entries 8 to 10 of the 11-word table at
  * 0x80089A58 that also lists the dispatchers of game_80043F34.c; what reads that table is not identified, so whether the three serve one object
  * type is unknown. */
 void func_80047318(u8 *rec) {
@@ -537,65 +537,69 @@ zero:
 
 extern u32 D_8008A76C[]; /* per record byte, PS1 code address of its handler */
 
-/* Calls D_8008A76C[byte 8 of the record]; same shape as func_80047318 (entry 10 of the table at 0x80089A58), relationship to it unknown. */
-void func_80048354(u8 *rec) {
-    PS1_FN(ObjFn, D_8008A76C[rec[8]])(rec); /* PS1-layout: the byte 8 of the record */
+/* Runs the current phase of effect kind 0x8A.
+ * func_800173B4 selects this dispatcher from D_80089858 by kind.
+ * Byte 8 then selects initialization, row timing or release. */
+void Effect_8A_dispatch(u8 *effect) {
+    PS1_FN(ObjFn, D_8008A76C[effect[8]])(effect); /* PS1-layout: the byte 8 of the record */
 }
 
 extern u16 D_8008A730[], D_8008A732[], D_8008A748[], D_8008A74A[]; /* halfword pairs of 6-byte rows, indexed by the record's byte +0xD */
 extern u8 D_8008A734[], D_8008A74C[]; /* the byte at +4 of the same rows: how many ticks the row lasts (0x80 ends the list) */
 
-/* Starts the row list of a record: the row index (byte +0xD) is 0, the record's first byte gets bits 0x22, +0x24 = 0x20, +0xC = -0x80 and the words +0x14 / +0x18 are fixed colour-like
- * constants (0x3D48002C, 0x2EC06060); the first row (the table at D_8008A748 when byte +3 is set, else D_8008A730) gives the tick count (+0xE) and two bytes (+0x22, +0x23). Sets state 1
- * (byte +8) and clears +0xB. What the record is was not read. Its step is func_80048484. */
-void func_80048390(u8 *rec) {
+/* Sets up effect 0x8A and loads the first timed row.
+ * The variant byte picks the row list. The first row supplies a duration
+ * and a pair of packet bytes before Effect_8A_step_rows takes over. */
+void Effect_8A_init_rows(u8 *effect) {
     /* PS1-layout: the record's bytes +0, +3, +8, +0xB..+0xE, +0x22, +0x23, the halfword +0x24 and the words +0x14, +0x18 */
-    *(u16 *)&rec[0x24] = 0x20;
-    *(s8 *)&rec[0xC] = -0x80;
-    *(u32 *)&rec[0x14] = 0x3D48002C;
-    *(u32 *)&rec[0x18] = 0x2EC06060;
-    rec[0xD] = 0;
-    rec[0] |= 0x22;
-    if (rec[3] != 0) {
-        rec[0xE] = D_8008A74C[0]; /* PS1-layout */
-        rec[0x22] = D_8008A748[(s8)rec[0xD] * 3]; /* PS1-layout */
-        rec[0x23] = D_8008A74A[(s8)rec[0xD] * 3]; /* PS1-layout */
+    *(u16 *)&effect[0x24] = 0x20;
+    *(s8 *)&effect[0xC] = -0x80;
+    *(u32 *)&effect[0x14] = 0x3D48002C;
+    *(u32 *)&effect[0x18] = 0x2EC06060;
+    effect[0xD] = 0;
+    effect[0] |= 0x22;
+    if (effect[3] != 0) {
+        effect[0xE] = D_8008A74C[0]; /* PS1-layout */
+        effect[0x22] = D_8008A748[(s8)effect[0xD] * 3]; /* PS1-layout */
+        effect[0x23] = D_8008A74A[(s8)effect[0xD] * 3]; /* PS1-layout */
     } else {
-        rec[0xE] = D_8008A734[0]; /* PS1-layout */
-        rec[0x22] = D_8008A730[(s8)rec[0xD] * 3]; /* PS1-layout */
-        rec[0x23] = D_8008A732[(s8)rec[0xD] * 3]; /* PS1-layout */
+        effect[0xE] = D_8008A734[0]; /* PS1-layout */
+        effect[0x22] = D_8008A730[(s8)effect[0xD] * 3]; /* PS1-layout */
+        effect[0x23] = D_8008A732[(s8)effect[0xD] * 3]; /* PS1-layout */
     }
-    rec[8] = 1; /* PS1-layout */
-    rec[0xB] = 0; /* PS1-layout */
+    effect[8] = 1; /* PS1-layout */
+    effect[0xB] = 0; /* PS1-layout */
 }
 
-/* The step of func_80048390's record: counts byte +0xE down; at zero it moves to the next row (byte +0xD, a signed index; with byte +3 set also +0x24 += 8) and takes the row's tick count and two
- * bytes (+0x22, +0x23) from the table pair that byte +3 selects. A tick count of 0x80 puts the record in state 2 (byte +8). */
-void func_80048484(u8 *rec) {
+/* Counts down the current row, then advances to the next row of the
+ * selected variant and applies its two packet bytes. The alternate list
+ * also expands the halfword at +0x24. Duration 0x80 advances to release. */
+void Effect_8A_step_rows(u8 *effect) {
     /* PS1-layout: the record's bytes +3, +8, +0xD, +0xE, +0x22, +0x23 and the halfword +0x24 */
-    s8 n = rec[0xE] - 1; /* a signed byte: as s32 the function is 312 B against 320 (10 differing lines) */
+    s8 row_ticks = effect[0xE] - 1; /* a signed byte: as s32 the function is 312 B against 320 (10 differing lines) */
 
-    rec[0xE] = n; /* PS1-layout */
-    if (n == 0) {
-        if (rec[3] != 0) { /* PS1-layout */
-            *(u16 *)&rec[0x24] += 8; /* PS1-layout */
-            rec[0xD]++; /* PS1-layout */
-            rec[0xE] = D_8008A74C[(s8)rec[0xD] * 6]; /* PS1-layout */
-            rec[0x22] = D_8008A748[(s8)rec[0xD] * 3]; /* PS1-layout */
-            rec[0x23] = D_8008A74A[(s8)rec[0xD] * 3]; /* PS1-layout */
+    effect[0xE] = row_ticks; /* PS1-layout */
+    if (row_ticks == 0) {
+        if (effect[3] != 0) { /* PS1-layout */
+            *(u16 *)&effect[0x24] += 8; /* PS1-layout */
+            effect[0xD]++; /* PS1-layout */
+            effect[0xE] = D_8008A74C[(s8)effect[0xD] * 6]; /* PS1-layout */
+            effect[0x22] = D_8008A748[(s8)effect[0xD] * 3]; /* PS1-layout */
+            effect[0x23] = D_8008A74A[(s8)effect[0xD] * 3]; /* PS1-layout */
         } else {
-            rec[0xD]++; /* PS1-layout */
-            rec[0xE] = D_8008A734[(s8)rec[0xD] * 6]; /* PS1-layout */
-            rec[0x22] = D_8008A730[(s8)rec[0xD] * 3]; /* PS1-layout */
-            rec[0x23] = D_8008A732[(s8)rec[0xD] * 3]; /* PS1-layout */
+            effect[0xD]++; /* PS1-layout */
+            effect[0xE] = D_8008A734[(s8)effect[0xD] * 6]; /* PS1-layout */
+            effect[0x22] = D_8008A730[(s8)effect[0xD] * 3]; /* PS1-layout */
+            effect[0x23] = D_8008A732[(s8)effect[0xD] * 3]; /* PS1-layout */
         }
     }
-    if (rec[0xE] == 0x80) { /* PS1-layout */
-        rec[8] = 2; /* PS1-layout */
+    if (effect[0xE] == 0x80) { /* PS1-layout */
+        effect[8] = 2; /* PS1-layout */
     }
 }
 
-/* Handler that frees its record: calls func_80031988. */
-void func_800485C4(u8 *rec) {
-    func_80031988(rec);
+/* Releases effect 0x8A after the row list ends.
+ * func_80031988 returns its slot to the 0x48-byte effect pool. */
+void Effect_8A_release(u8 *effect) {
+    func_80031988(effect);
 }

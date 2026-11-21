@@ -592,6 +592,10 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x80048354` | `Effect_8A_dispatch` (was `func_80048354`) | func | func_800173B4 indexes D_80089858 by the effect kind. Kind 0x8A resolves to 0x80089A80 and this dispatcher uses the phase byte to index D_8008A76C. |
+| `0x80048390` | `Effect_8A_init_rows` (was `func_80048390`) | func | Slot 0 of D_8008A76C. Sets up effect 0x8A, selects the first row by variant and enters state 1. |
+| `0x80048484` | `Effect_8A_step_rows` (was `func_80048484`) | func | Slot 1 of D_8008A76C. Advances the selected timed row list and hands off to release on the 0x80 marker. |
+| `0x800485C4` | `Effect_8A_release` (was `func_800485C4`) | func | Slot 2 of D_8008A76C, where Effect_8A_step_rows sends the effect on completion. Calls func_80031988 to release its pool slot. |
 | `0x80060C70` | `Start_confirm_return_to_title` (was `func_80060C70`) | func | m7-mainname3 r1. D_8008DBB0[7]. The second affirmative answer hands control to the title task func_80013420 through func_80012F78, the same task installed by the title restart path. |
 | `0x8005FFBC` | `Start_choice_show_if_unlocked` (was `func_8005FFBC`) | func | m7-mainname3 r1. Start_step_choice_menu choices 14 through 17. Tests three flags per choice, opens message 0x47 when any is set and returns to the choice list. |
 | `0x80061320` | `Buster_levels_rebuild` (was `func_80061320`) | func | Moji shop and inventory swap commands call it after changes to equipped parts. Reads the same part rows as Start_buster_bars_sum and writes the four capped sums in Player_work. |

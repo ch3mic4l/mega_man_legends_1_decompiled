@@ -30,4 +30,4 @@ What made the matches:
   `flags = flags | D_800BE2F8[idx]; slot->w6C += one; D_80098A58 = flags; return one;`.
 
 Nothing from the task's pool stays `INCLUDE_ASM` except what was not attempted: the rest of `game_800485E4.c`'s easiest list (`func_8005D574`, `func_80057744`, `func_8005BFC0`, `func_8005D6E8`, ...) and `func_8006227C`, `func_80061640`, `func_80061740`, `func_80068120`,
-`func_80068388`, `func_8006888C`, `func_80048390` (see `docs/hard-m7-swfix11.md`), outside the cap.
+`func_80068388`, `func_8006888C`, `Effect_8A_init_rows` (see `docs/hard-m7-swfix11.md`), outside the cap.
