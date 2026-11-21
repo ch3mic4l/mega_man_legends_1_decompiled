@@ -497,11 +497,9 @@ extern s32 D_800BBCC4;
 extern s32 D_800BBCC8;
 extern s16 D_800BBCE0;
 
-/* When f10 == 0: calls func_801002C8(0); D_800BBC18 and D_800BBCC0 = 3, D_800BBAC8, D_800BBA90, D_800BBCC4, D_800BBCC8 and D_800BBCE0 cleared,
- * D_800BBCE2 = 0x100; mask 0x02 of the first byte of the records at f24, f28, f2C and f34 is cleared and of the one at f30 set; then calls
- * func_8002EE90(0x40, 0x80) and func_80105884(f30, 0x3E8, 0, -0x1F4). Every frame: when the scratchpad halfword at +0x2 has its low three bits
- * set, calls func_80105724(f30, 0x190, -0x64, 0x12C, 1). */
-void func_80100A28(StgHdlRec *scene) {
+/* Select the linked actor and start its following effect. Spawn
+ * kind-7 effects at the scratchpad counter's eight-frame cadence. */
+void Stg_step_scene_start_fx7(StgHdlRec *scene) {
     u8 *link24_flags;
     u8 *link28_flags;
     u8 *link2c_flags;
@@ -943,13 +941,10 @@ extern u16 D_800BBBCA;
 extern s8 D_800BBB70;
 extern s8 D_800BBBA8;
 
-/* When f10 == 0: calls func_801002C8(0); D_800BBB70 and D_800BBBA8 = 3, D_800BBB74 and D_800BBBAC = 0x01400000, D_800BBB78 and D_800BBBB0
- * cleared, D_800BBBC8 and D_800BBB90 = -0xE8B, D_800BBBCA and D_800BBB92[0] cleared; the record at f30 gets f1C = f20 = f24 = 0, f09 = 4, state = 0
- * and mask 0x02 of f00 set; mask 0x02 of f00 of the records at f24, f28, f2C and f34 is cleared; D_8010A5E0 = 0.
- * While f10 < 0x16: D_800BBB92[0] and D_800BBBCA += 0xFE each frame. When f10 == 0x16: D_800BBBC8 and D_800BBB90 = 0xE8B.
- * When f10 == 0x2C: D_800BBBC8, D_800BBB90, D_800BBBCA and D_800BBB92[0] are cleared. */
-void func_801015B0(StgHdlRec *scene) {
-    StgRec *obj;
+/* Start the linked actor and sweep two scene angles together.
+ * Reverse at frame 0x16 and clear both at frame 0x2C. */
+void Stg_step_scene_paired_sweep(StgHdlRec *scene) {
+    StgRec *linked_actor;
 
     if (((StgRec *)scene)->f10 == 0) {
         s32 mask = ~2; /* matching form: the mask in a local; the literal ~2 in each &= changes 5 lines */
@@ -967,21 +962,21 @@ void func_801015B0(StgHdlRec *scene) {
         D_800BBBCA = 0;
         D_800BBB92[0] = 0;
         /* matching form: the raw read of f30 (not the field): the plain field read is 4 bytes shorter and differs in 12 lines */
-        obj = PS1_P(StgRec, *(u32 *)((u8 *)scene + 0x30)); /* PS1-layout */
-        obj->f1C = 0;
-        obj->f20 = 0;
-        obj->f24 = 0;
-        obj->f09 = 4;
-        obj->state = 0;
-        obj->f00 |= 2;
-        obj = PS1_P(StgRec, ((u32 *)scene)[9]); /* PS1-layout */
-        obj->f00 &= mask;
-        obj = PS1_P(StgRec, ((StgRec *)scene)->f28);
-        obj->f00 &= mask;
-        obj = PS1_P(StgRec, ((StgRec *)scene)->f2C);
-        obj->f00 &= mask;
-        obj = PS1_P(StgRec, ((StgRec *)scene)->f34);
-        obj->f00 &= mask;
+        linked_actor = PS1_P(StgRec, *(u32 *)((u8 *)scene + 0x30)); /* PS1-layout */
+        linked_actor->f1C = 0;
+        linked_actor->f20 = 0;
+        linked_actor->f24 = 0;
+        linked_actor->f09 = 4;
+        linked_actor->state = 0;
+        linked_actor->f00 |= 2;
+        linked_actor = PS1_P(StgRec, ((u32 *)scene)[9]); /* PS1-layout */
+        linked_actor->f00 &= mask;
+        linked_actor = PS1_P(StgRec, ((StgRec *)scene)->f28);
+        linked_actor->f00 &= mask;
+        linked_actor = PS1_P(StgRec, ((StgRec *)scene)->f2C);
+        linked_actor->f00 &= mask;
+        linked_actor = PS1_P(StgRec, ((StgRec *)scene)->f34);
+        linked_actor->f00 &= mask;
         D_8010A5E0 = 0;
     }
     if (((StgRec *)scene)->f10 < 0x16) {
