@@ -4570,8 +4570,10 @@ void Model_draw_placed(u8 *rec, s32 flags) {
     gte_ctc2_rt(SPAD(0xC0));
     gte_ctc2_tr(SPAD(0xC0));
     if (flags & 0x20) {
+        /* PS1-layout: the placed record's mesh index +0x2A and colour word +0x2C */
         Mesh_draw_textured(PS1_P(u8, SW(0xE8) + *(s16 *)(rec + 0x2A) * 20), *(u32 *)(rec + 0x2C) & 0x2FFFFFF, flags);
     } else {
+        /* PS1-layout: the placed record's colour word +0x2C */
         Mesh_draw_textured(PS1_P(u8, SW(0xE8)), *(u32 *)(rec + 0x2C) & 0x2FFFFFF, flags);
     }
 }
