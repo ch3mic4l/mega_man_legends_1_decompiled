@@ -4674,56 +4674,52 @@ void Stg_spawn_linked_records(StgRec *);
 extern u32 D_80122B48;
 extern u16 D_800C0F96[];
 
-/* Switch on state, acting on the player D_800B51B0. Case 0: calls Stg_spawn_linked_records(obj), sets the
- * player's pos, fix and rot to fixed values (pos.y -0x5C1, pos.z -0x100, rot.y 0x800, the rest 0
- * except fix.y 0xFA3F0000 and fix.z -0x1000000), ORs f00 with 3 and fBD with 0x40, copies pos, fix
- * and rot to pos2, fix2 and rot2, sets f76 = 1, f74 = 0, fC0 = D_80122B48 and state++. Case 1: when
- * func_80042238 on the player is nonzero, sets the player's kind = 3 and f09 = 0 and state++.
- * Case 2: the player's f09++ and state++. Case 3: sets D_800C0F96[0] = 0, the player's fBD to (fBD &
- * 0xBF) | 0x20, f08 = 1, f09 = 0, state = 0, f0B = 0. */
-void func_80115034(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Spawns the linked scene records and places the player at the
+ * entry pose. Waits for the player setup check, advances the cue,
+ * and sets player flags before handing off to mode 1. */
+void St17_step_player_entry_pose(StgRec *controller) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    switch (obj->state) {
+    switch (controller->state) {
     case 0:
-        Stg_spawn_linked_records(obj);
-        pl->pos.y = -0x5C1;
-        pl->pos.z = -0x100;
-        pl->fix.y = 0xFA3F0000;
-        pl->fix.z = -0x1000000;
-        pl->pos.x = 0;
-        pl->fix.x = 0;
-        pl->rot.z = 0;
-        pl->rot.x = 0;
-        pl->rot.y = 0x800;
-        pl->f00 |= 3;
-        pl->fBD |= 0x40;
-        pl->pos2 = pl->pos;
-        pl->fix2 = pl->fix;
-        pl->rot2 = pl->rot;
-        pl->f76 = 1;
-        pl->f74 = 0;
-        pl->fC0 = D_80122B48;
-        obj->state += 1;
+        Stg_spawn_linked_records(controller);
+        player->pos.y = -0x5C1;
+        player->pos.z = -0x100;
+        player->fix.y = 0xFA3F0000;
+        player->fix.z = -0x1000000;
+        player->pos.x = 0;
+        player->fix.x = 0;
+        player->rot.z = 0;
+        player->rot.x = 0;
+        player->rot.y = 0x800;
+        player->f00 |= 3;
+        player->fBD |= 0x40;
+        player->pos2 = player->pos;
+        player->fix2 = player->fix;
+        player->rot2 = player->rot;
+        player->f76 = 1;
+        player->f74 = 0;
+        player->fC0 = D_80122B48;
+        controller->state += 1;
         break;
     case 1:
-        if (func_80042238((u8 *)pl) != 0) {
-            pl->kind = 3;
-            pl->f09 = 0;
-            obj->state += 1;
+        if (func_80042238((u8 *)player) != 0) {
+            player->kind = 3;
+            player->f09 = 0;
+            controller->state += 1;
         }
         break;
     case 2:
-        pl->f09 += 1;
-        obj->state += 1;
+        player->f09 += 1;
+        controller->state += 1;
         break;
     case 3:
         D_800C0F96[0] = 0;
-        pl->fBD = (pl->fBD & 0xBF) | 0x20;
-        obj->f08 = 1;
-        obj->f09 = 0;
-        obj->state = 0;
-        obj->f0B = 0;
+        player->fBD = (player->fBD & 0xBF) | 0x20;
+        controller->f08 = 1;
+        controller->f09 = 0;
+        controller->state = 0;
+        controller->f0B = 0;
         break;
     }
 }

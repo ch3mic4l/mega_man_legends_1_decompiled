@@ -593,6 +593,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st17 0x80115034` | `St17_step_player_entry_pose` | func | Behaviour (m7-stgsingle5 r1). Linked `D_8011C630[0]`; this handler places and snapshots the player and dispatches the next controller mode. |
 | `st1a 0x80126914` | `MainGate_step_key_shutter_0` | func | Behaviour (m7-stgsingle5 r1). Linked `D_801335FC[0]`, trigger mask 1, flag 0x5A. The area 1 key questions and shutter flags are traced in `docs/playthrough/4-maingate-ending.md`. |
 | `st1a 0x80126AF0` | `MainGate_step_key_shutter_1` | func | Behaviour (m7-stgsingle5 r1). Linked `D_801335FC[1]`, trigger mask 2, flag 0x5B. The area 1 key questions and shutter flags are traced in `docs/playthrough/4-maingate-ending.md`. |
 | `st1a 0x80126CCC` | `MainGate_step_key_shutter_2` | func | Behaviour (m7-stgsingle5 r1). Linked `D_801335FC[2]`, trigger mask 4, flag 0x5C. The area 1 key questions and shutter flags are traced in `docs/playthrough/4-maingate-ending.md`. |
