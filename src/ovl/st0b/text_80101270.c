@@ -3554,8 +3554,9 @@ void Stg_idle_action_end(StgRec *rec) {
     }
 }
 
-/* Sets state to 0 when fA7 is negative. */
-void func_80107800(StgRec *rec) {
+/* State 3 of the idle mode (the table of Stg_idle_run): waits for the action animation to end, then the idle starts again.
+ * Sets state to 0 when fA7 is negative. */
+void Stg_idle_anim_wait(StgRec *rec) {
     if (rec->fA7 < 0) {
         rec->state = 0;
     }

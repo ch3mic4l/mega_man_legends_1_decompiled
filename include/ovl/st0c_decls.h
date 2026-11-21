@@ -265,7 +265,7 @@ void Stg_idle_run(StgRec *arg0);
 void Stg_idle_wait_start(StgRec *arg0);
 void Stg_idle_wait(StgRec *arg0);
 void Stg_idle_action_end(StgRec *arg0);
-void func_80103218(StgRec *arg0);
+void Stg_idle_anim_wait(StgRec *arg0);
 void Stg_near_mode1_run(StgRec *arg0);
 void func_80103270(StgRec *arg0);
 void func_801032C8(StgRec *arg0);

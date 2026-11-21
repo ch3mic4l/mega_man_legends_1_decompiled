@@ -75,7 +75,7 @@ void Stg_idle_wait_start(StgRec *r);
 s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *r);
 void Stg_idle_action_end(StgRec *r);
-void func_801014D4(StgRec *r);
+void Stg_idle_anim_wait(StgRec *r);
 extern u32 D_80105F3C[];
 void Stg_near_mode1_run(StgRec *obj);
 void func_8010152C(StgRec *r);

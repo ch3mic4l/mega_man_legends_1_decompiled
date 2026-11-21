@@ -59,7 +59,7 @@ void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
 void Stg_idle_action_end(StgRec *arg0);
-void func_80101B54(StgRec *arg0);
+void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 D_8010A23C[];
 void Stg_near_mode1_run(StgRec *arg0);
 void func_80101BAC(StgRec *arg0);

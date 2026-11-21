@@ -921,8 +921,9 @@ void Stg_idle_action_end(StgRec *record) {
     }
 }
 
-/* When fA7 < 0, sets state = 0. */
-void func_80109AA0(StgRec *record) {
+/* State 3 of the idle mode (the table of Stg_idle_run): waits for the action animation to end, then the idle starts again.
+ * When fA7 < 0, sets state = 0. */
+void Stg_idle_anim_wait(StgRec *record) {
     if (record->fA7 < 0) {
         record->state = 0;
     }

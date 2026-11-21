@@ -968,8 +968,9 @@ void Stg_idle_action_end(StgRec *obj) {
     }
 }
 
-/* Sets the state byte to 0 when the signed byte fA7 is negative. */
-void func_80101B54(StgRec *obj) {
+/* State 3 of the idle mode (the table of Stg_idle_run): waits for the action animation to end, then the idle starts again.
+ * Sets the state byte to 0 when the signed byte fA7 is negative. */
+void Stg_idle_anim_wait(StgRec *obj) {
     if (obj->fA7 < 0) {
         obj->state = 0;
     }
