@@ -55,3 +55,4 @@ Stg_take_hit_stun_threshold = 0x8010B98C; // type:func
 Stg_lift_carry_player = 0x801028D8; // type:func
 Stg_lift_slide_to_limit = 0x80102718; // type:func
 Stg_set_camera_by_stage = 0x80102B7C; // type:func
+Stg_spawn_burst_square_and_finish = 0x80102F6C; // type:func

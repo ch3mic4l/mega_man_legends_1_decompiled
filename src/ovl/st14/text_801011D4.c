@@ -1058,10 +1058,9 @@ void func_80102EE4(StgRec *rec) {
 
 void func_8010D9F8(s32, s32, s32, void *);
 void func_80052528(s32 arg0);
-/* If f0D != 0: f0D--, func_80051B68(rec, 5, -1, 0), return.
- * Otherwise 16 calls of func_8010D9F8(0, kind, 1, &p) with p starting at f38 (y - 0x301): four diagonal runs from f38, each stepping x and z by 0x3E (the first two steps of each run move x and z: -x/-z, then +x/+z, -x/+z, +x/-z for the four runs; the third and fourth step of a run move only x). Kinds per run: 4,5,6,6 / 6,5,4,6 / 5,6,6,4 / 6,4,5,4.
- * Then func_80052528(rec); if f05 != 0 func_8001DA8C(0x60C); f08 = 2; func_8001A050(0x114, &f38). */
-void func_80102F6C(StgRec *rec) {
+/* After the f0D delay, 16 radial bursts (Stg_fx_spawn_radial_burst) on a square around a point 0x301 above the
+ * object, func_80052528, scene flag 0x60C when f05 is set; then f08 = 2 and sound 0x114. Also in st0e, st13. */
+void Stg_spawn_burst_square_and_finish(StgRec *rec) {
     StgPos p;
 
     if (rec->f0D != 0) {

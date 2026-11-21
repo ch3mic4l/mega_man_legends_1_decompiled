@@ -964,11 +964,9 @@ void func_8010ADA4(StgRec *rec) {
     func_80051B68((u8 *)rec, 5, -1, 0);
 }
 
-/* When f0D != 0: f0D--, func_80051B68(rec, 5, -1, 0) and return. Otherwise copies f38 to a local p with p.y -=
- * 0x301 and calls Stg_fx_spawn_radial_burst(0, k, 1, &p) 16 times in four runs of four, with p.x and p.z moved by 0x3E in the
- * four sign combinations (p.x and p.z are reset from f38 between runs). Then func_80052528(address of rec); when
- * f05 != 0: func_8001DA8C(0x60C). f08 = 2 and func_8001A050(0x114, &f38) run in every case. */
-void func_8010AE2C(StgRec *rec) {
+/* After the f0D delay, 16 radial bursts (Stg_fx_spawn_radial_burst) on a square around a point 0x301 above the
+ * object, func_80052528, scene flag 0x60C when f05 is set; then f08 = 2 and sound 0x114. Also in st13, st14. */
+void Stg_spawn_burst_square_and_finish(StgRec *rec) {
     StgPos p;
 
     if (rec->f0D != 0) {

@@ -135,3 +135,4 @@ Stg_actor4e0_return_to_area = 0x801131F8; // type:func
 Stg_lift_carry_player = 0x80106408; // type:func
 Stg_lift_slide_to_limit = 0x80106248; // type:func
 Stg_set_camera_by_stage = 0x801066AC; // type:func
+Stg_spawn_burst_square_and_finish = 0x80106A9C; // type:func
