@@ -16,9 +16,9 @@
  *     IR1..3 (mfc2, sh); control 0..4 from sp(8..) again; V0 = the words at o+0x438+8i, +4; MVMVA (sf 1, RT, V0, no translation, lm 0); MAC1..3 to the stack (swc2 25..27);
  *     sp(0xD4) = sp(0x1C) + MAC1, sp(0xD8) = sp(0x20) + MAC2, sp(0xDC) = sp(0x24) + MAC3; control 0..4 = sp(0xC0..0xD0), control 5..7 = sp(0xD4..0xDC); when c == 0 the colour
  *     word of the SIGNED halfword o+0x43E+8i to sp(0xE4), then IR0 = the scratchpad ADDRESS 0x1F8000EC (mtc2 $a3, 8: IR0 takes its low half, 0xEC), then RGBC, DPCS, RGB2 as
- *     above; then Model_block_draw(0x14 * the byte o+0x4F8+4i + sp(0xE8)).
+ *     above; then func_8002E3D0(0x14 * the byte o+0x4F8+4i + sp(0xE8)).
  *
- * The GTE commands run on the PC GTE (src/pc/gte) in both the model and the C; the test compares the register traffic and the memory. Model_block_draw is FUNCTIONAL C in the same unit (a FUNCTEST_DOUBLES entry, so the call is not a --wrap site): this test replaces it by a recording double (wraps.c, ft_hook_Model_block_draw) that saves the argument, the record, the
+ * The GTE commands run on the PC GTE (src/pc/gte) in both the model and the C; the test compares the register traffic and the memory. func_8002E3D0 is FUNCTIONAL C in the same unit (a FUNCTEST_DOUBLES entry, so the call is not a --wrap site): this test replaces it by a recording double (wraps.c, ft_hook_func_8002E3D0) that saves the argument, the record, the
  * scratchpad and all 64 GTE registers at each call, then scrambles the 32 GTE data registers and scratchpad 0x100..0x3FF with values seeded by the case and the call number; the
  * model applies the same scramble at its calls.
  *
@@ -156,7 +156,7 @@ static void log_call(Log *l, u32 arg) {
     l->n++;
 }
 
-/* the recording double of Model_block_draw */
+/* the recording double of func_8002E3D0 */
 static void block_hook(void *head) {
     log_call(&log_c, PS1_KSEG0_BASE | (u32)((u8 *)head - ps1ram));
 }
@@ -264,9 +264,9 @@ static void model(Log *l) {
 
 static void run_c(void) {
     log_c.n = 0;
-    ft_hook_Model_block_draw = block_hook;
+    ft_hook_func_8002E3D0 = block_hook;
     Model_draw_jointed_unflagged(ps1ram + OFF_REC);
-    ft_hook_Model_block_draw = NULL;
+    ft_hook_func_8002E3D0 = NULL;
 }
 
 static int same_log(const Log *a, const Log *b) {

@@ -3379,7 +3379,7 @@ extern u32 D_8009BF88[], D_8009AE48[]; /* ordering tables, two buffers of 0x800 
 extern s32 D_800D9BE4[], D_800D9BE8[], D_800D9BEC[], D_800D9BF0[], D_800D9BF4[], D_800D9BF8[];
 s32 func_80027F78(u8 *pl, u32 *ot);
 void func_8002CB18(void);
-void Effect_draw_queued(void);
+void func_8002D50C(void);
 void Actor_draw_pools_10C(void);
 void Actor_draw_pool_48(void);
 void Actor_draw_pool_50(void);
@@ -3387,7 +3387,7 @@ void Actor_draw_pool_50(void);
 /* Unless D_80098824 is set: for each of the two players' records whose flag byte (+0) and mask byte (+6) both have bit 1 set, calls
  * func_80027F78 with the record and the ordering table of the current buffer (scratchpad byte 0 selects the 0x800-byte half of D_8009BF88 /
  * D_8009AE48) and, when it returns nonzero, func_8002786C with the record and the freshly selected ordering table. Then runs the five step routines Actor_draw_pools_10C, Actor_draw_pool_48,
- * Actor_draw_pool_50, func_8002CB18 and Effect_draw_queued, storing the frame counts each took (VSync(1) differences, low 16 bits) in D_800D9BF0, BF4,
+ * Actor_draw_pool_50, func_8002CB18 and func_8002D50C, storing the frame counts each took (VSync(1) differences, low 16 bits) in D_800D9BF0, BF4,
  * BF8, BEC and BE8; D_800D9BE4 holds the last reading. */
 void func_80027678(void) {
     PL_WORK *pl;
@@ -3423,7 +3423,7 @@ void func_80027678(void) {
     func_8002CB18();
     D_800D9BEC[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
     D_800D9BE4[0] = VSync(1);
-    Effect_draw_queued();
+    func_8002D50C();
     D_800D9BE8[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
 }
 #else

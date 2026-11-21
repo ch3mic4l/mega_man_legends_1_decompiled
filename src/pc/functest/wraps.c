@@ -436,20 +436,20 @@ void func_80029608(void *head) {
     }
 }
 
-/* Model_block_draw is C (FUNCTIONAL) in its caller Model_draw_jointed_unflagged's unit (a FUNCTEST_DOUBLES entry, as func_80029608 above): this strong definition is what the caller reaches, the recording
- * hook of Model_draw_jointed_unflagged's test when it is set, else the production function (the equivalence test of src/pc/functest/Model_block_draw.c) */
-FtModelBlock *ft_hook_Model_block_draw;
-void __real_Model_block_draw(void *head);
-void Model_block_draw(void *head);
-void Model_block_draw(void *head) {
-    if (ft_hook_Model_block_draw != NULL) {
-        ft_hook_Model_block_draw(head);
+/* func_8002E3D0 is C (FUNCTIONAL) in its caller Model_draw_jointed_unflagged's unit (a FUNCTEST_DOUBLES entry, as func_80029608 above): this strong definition is what the caller reaches, the recording
+ * hook of Model_draw_jointed_unflagged's test when it is set, else the production function (the equivalence test of src/pc/functest/func_8002E3D0.c) */
+FtModelBlock *ft_hook_func_8002E3D0;
+void __real_func_8002E3D0(void *head);
+void func_8002E3D0(void *head);
+void func_8002E3D0(void *head) {
+    if (ft_hook_func_8002E3D0 != NULL) {
+        ft_hook_func_8002E3D0(head);
     } else {
-        __real_Model_block_draw(head);
+        __real_func_8002E3D0(head);
     }
 }
 
-/* Model_draw_jointed_unflagged is C (FUNCTIONAL) in its caller func_8002DE5C's unit (a FUNCTEST_DOUBLES entry, as Model_block_draw above): this strong definition is what the caller reaches, the recording
+/* Model_draw_jointed_unflagged is C (FUNCTIONAL) in its caller func_8002DE5C's unit (a FUNCTEST_DOUBLES entry, as func_8002E3D0 above): this strong definition is what the caller reaches, the recording
  * hook of func_8002DE5C's test when it is set, else the production function (the equivalence test of the same file, src/pc/functest/Model_draw_jointed_unflagged.c) */
 FtModelBlock *ft_hook_Model_draw_jointed_unflagged;
 void __real_Model_draw_jointed_unflagged(u8 *obj);

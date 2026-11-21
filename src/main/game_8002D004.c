@@ -167,8 +167,8 @@ s32 func_8002D404(u32 arg0, s32 arg1, s32 arg2, u32 arg3) {
 
 extern u32 D_800BE6D8[]; /* the queued effect records (addresses; 256 entries) */
 
-/* Takes the next 0x28-byte primitive (the cursor at scratchpad 0x70, a PS1 address) for an effect record, queues its address in D_800BE6D8 for Effect_draw_queued and returns
- * it; 0 when the queue (count D_800988FC) already holds 0x100. The queue is drawn and emptied by Effect_draw_queued. */
+/* Takes the next 0x28-byte primitive (the cursor at scratchpad 0x70, a PS1 address) for an effect record, queues its address in D_800BE6D8 for func_8002D50C and returns
+ * it; 0 when the queue (count D_800988FC) already holds 0x100. The queue is drawn and emptied by func_8002D50C. */
 u32 *func_8002D464(void) {
     s32 count = D_800988FC;
     u32 *cursor;
@@ -205,7 +205,7 @@ u32 *func_8002D4B8(void) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the line's RTPT consumes a third vertex left over on the original stack.
- * Supply a defined third vertex. Equivalence test: src/pc/functest/Effect_draw_queued.c. */
+ * Supply a defined third vertex. Equivalence test: src/pc/functest/func_8002D50C.c. */
 extern u8 D_800C0DC0[];
 
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
@@ -218,7 +218,7 @@ extern u8 D_800C0DC0[];
  * with the colour depth-cued through DPCS and the fog word at scratchpad 0xE0 or-ed into +0xC unless the flag word +0x20 has bit 3.
  * Any other type: the records' two vectors (+8/+0x10 and +0) are projected and the record becomes a line (tag length 4, linked at the mean depth / 16)
  * preceded by the two-word primitive at +0x14. */
-void Effect_draw_queued(void) {
+void func_8002D50C(void) {
     s32 mac[3];   /* MAC1..3 (a sprite), SZ1..3 (a line) */
     SVECTOR v[3]; /* the three corners for RTPT */
     s16 sxy[2];   /* SXY2: the projected position, then the first corner */
@@ -345,7 +345,7 @@ void Effect_draw_queued(void) {
 }
 #undef SPAD
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", Effect_draw_queued);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D50C);
 #endif
 
 /* Effect_draw_queued_squares (proposed). Consumes and clears the queued square count, projecting each record.
@@ -565,7 +565,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002DE5C);
  * cc1 folds (docs/hard-m7-lane4d.md): most likely this object was assembled by an older aspsx. */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 extern u8 D_800C0DC0[]; /* a 32-entry byte table (the fog factor by depth) */
-void Model_block_draw(ModelHead *arg0);
+void func_8002E3D0(ModelHead *arg0);
 /* The joint offsets of the records Model_draw_jointed_unflagged draws (PS1-layout; the view's extent up to the end of the offsets): one SVECTOR per joint, its
  * pad halfword the joint's colour. */
 typedef struct {
@@ -580,7 +580,7 @@ PS1_LAYOUT(JointOfsB, 0x4A0);
  * of each joint (4 apart)). Model_draw_jointed's body without the record's flag byte (no on-screen bit, no always-draw bypass), with no mid-to-far
  * lift and no second matrix base: projects the position, returns when its depth is outside the scratchpad's limits or its screen xy outside the
  * window, picks the block by depth, then turns each joint through the world matrix into the scratchpad matrix 0xC0 and hands its block to
- * Model_block_draw. A joint's own colour (when the base colour is 0) is mixed with IR0 set to the scratchpad address 0x1F8000EC, as in
+ * func_8002E3D0. A joint's own colour (when the base colour is 0) is mixed with IR0 set to the scratchpad address 0x1F8000EC, as in
  * Model_draw_jointed_st17. */
 void Model_draw_jointed_unflagged(u8 *obj) {
     s32 tv[6];   /* the joint offset turned by the world rotation (MAC1..3); tv[3..5] unused, as in Model_draw_jointed */
@@ -645,7 +645,7 @@ void Model_draw_jointed_unflagged(u8 *obj) {
                 JOINT_COLOR_DPCS();
             }
             /* PS1-layout: the block index times the 0x14-byte head, added to the list's address (in that order: the original's operands) */
-            Model_block_draw(PS1_P(ModelHead, obj[0x4F8 + i * 4] * 20 + *(u32 *)SPAD(0xE8)));
+            func_8002E3D0(PS1_P(ModelHead, obj[0x4F8 + i * 4] * 20 + *(u32 *)SPAD(0xE8)));
         }
     }
 }
@@ -655,7 +655,7 @@ void Model_draw_jointed_unflagged(u8 *obj) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", Model_draw_jointed_unflagged);
 #endif
 
-/* Draws one model block (a ModelHead) for Model_draw_jointed_unflagged: projects its vertices through the GTE into the
+/* Proposed name Model_block_draw. Draws one model block (a ModelHead) for Model_draw_jointed_unflagged: projects its vertices through the GTE into the
  * scratchpad (screen xy at 0x100, depth at 0x300), then adds each front-facing triangle (code 0x24) and quad (code 0x2C) to the ordering table
  * as a textured polygon in the primitive buffer. The polygon colour is the word at scratchpad 0xE4; the head's word w only carries texture state
  * (its high half is or-ed into the CLUT field, its low half into the texture-page field). Nothing is drawn when the block has no vertices. */
@@ -675,7 +675,7 @@ typedef struct {
     u8 reservedE8[0x18];
 } ModelDrawControl;
 PS1_LAYOUT(ModelDrawControl, 0x100);
-void Model_block_draw(ModelHead *blk) {
+void func_8002E3D0(ModelHead *blk) {
     ModelDrawControl *work = SPAD(0);
     /* Byte indices address the scratch buffers directly, including their overlap;
      * do not impose an artificial 128-element C member boundary. */
@@ -786,7 +786,7 @@ void Model_block_draw(ModelHead *blk) {
 
 #undef SPAD
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", Model_block_draw);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002E3D0);
 #endif
 
 extern u8 D_800BFB20[], D_8009F108[], D_800C3580[], D_8009CF88[], D_800A3B40[], D_800A2D08[], D_800BF118[], D_800BBA90[];

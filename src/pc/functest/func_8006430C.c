@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table placements, masks and expected values derived by hand from the asm (the rows by a second, independent derivation). */
-/* Equivalence test of the FUNCTIONAL `Fx_grid_draw` (src/main/game_80064060.c, 1,040 bytes, entry 1 of the screen-effect handler table D_8008DD64, START-L2-CROSS's stop, m7-userpath45): the handler of an
- * EffectRec (include/gamehelpers.h) that draws a grid of item sprites from a table of 16-byte FxItemEntry and links the chain into the display buffer's ordering table. The asm is Fx_grid_draw.s of the
+/* Equivalence test of the FUNCTIONAL `func_8006430C` (src/main/game_80064060.c, 1,040 bytes, entry 1 of the screen-effect handler table D_8008DD64, START-L2-CROSS's stop, m7-userpath45): the handler of an
+ * EffectRec (include/gamehelpers.h) that draws a grid of item sprites from a table of 16-byte FxItemEntry and links the chain into the display buffer's ordering table. The asm is func_8006430C.s of the
  * matching build's split, in the order of its accesses (r = the record, tb = the word r+8, a PS1 address of the entries; S = the word at scratchpad +0x70):
  *
  *   - the head packet at S: [S+4] = 0xE100000C, [S] = 0x02000000, [S+8] = 0, [S] = ((S+0x28) & 0xFFFFFF) | 0x02000000; the sprites are 0x28 bytes apart, p = S + 0x28 at first;
@@ -32,8 +32,8 @@
 #include "tagword.h"
 #include "wraps.h"
 
-_Static_assert(FT_SAME_TYPE(Fx_grid_draw, KindFn), "Fx_grid_draw vs the screen-effect handler type KindFn");
-_Static_assert(FT_SAME_TYPE(Fx_grid_draw, void(EffectRec *)), "Fx_grid_draw vs void(EffectRec *)");
+_Static_assert(FT_SAME_TYPE(func_8006430C, KindFn), "func_8006430C vs the screen-effect handler type KindFn");
+_Static_assert(FT_SAME_TYPE(func_8006430C, void(EffectRec *)), "func_8006430C vs void(EffectRec *)");
 
 #define OFF_DBP 0x00098934u /* D_80098934 */
 #define OFF_C8C 0x000C1B8Cu /* D_800C1B8C */
@@ -488,7 +488,7 @@ static int run_both(const Case *c, Stat *st) {
     fm_load(&im_entry);
     ncl = 0;
     ft_hook_Sce_flag_test = hook_flag;
-    Fx_grid_draw(PS1_P(EffectRec, PS1(c->rec)));
+    func_8006430C(PS1_P(EffectRec, PS1(c->rec)));
     ft_hook_Sce_flag_test = NULL;
     fm_save(&im_c);
     fm_load(&im_entry);
@@ -733,7 +733,7 @@ static int row_run(const Row *r, unsigned idx) {
         ok = clog[k] == FLAG0 + 4 * (k / 3) + k % 3 && mlog[k] == clog[k];
     if (!ok) {
         fx_fail++;
-        fprintf(stderr, "Fx_grid_draw: row %u (%s) failed\n", idx + 1, r->name);
+        fprintf(stderr, "func_8006430C: row %u (%s) failed\n", idx + 1, r->name);
     }
     FT_CHECK(ok);
     count_far();
@@ -866,7 +866,7 @@ static void run_case(void) {
     if (!agree)
         n_calls_bad++;
     if (!ok) {
-        fprintf(stderr, "Fx_grid_draw: random case %u (n %u start 0x%X rec 0x%X tbl 0x%X): the C and the model differ (calls agree: %d)\n", n_cases, c.n, c.start, c.rec, c.tbl, agree);
+        fprintf(stderr, "func_8006430C: random case %u (n %u start 0x%X rec 0x%X tbl 0x%X): the C and the model differ (calls agree: %d)\n", n_cases, c.n, c.start, c.rec, c.tbl, agree);
         (void)fm_cmp("random case", "the C", &im_m, &im_c);
         n_bad++;
     }
@@ -894,7 +894,7 @@ static void run_case(void) {
     n_cases++;
 }
 
-void functest_Fx_grid_draw(void) {
+void functest_func_8006430C(void) {
     static FmImg saved;
     unsigned i, nrows = (unsigned)(sizeof(rows) / sizeof(rows[0]));
     int f;
@@ -926,10 +926,10 @@ void functest_Fx_grid_draw(void) {
     FT_CHECK(n_far > 150 && n_far_ok == n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++) {
         if (rej[f] < 3)
-            fprintf(stderr, "Fx_grid_draw: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
+            fprintf(stderr, "func_8006430C: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
         FT_CHECK(rej[f] >= 3);
     }
-    printf("Fx_grid_draw: %u rows + %u cases; %u far-store controls (all rejected); flawed models rejected:", nrows, n_cases, n_far);
+    printf("func_8006430C: %u rows + %u cases; %u far-store controls (all rejected); flawed models rejected:", nrows, n_cases, n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++)
         printf(" %u/%u", rej[f], flawruns[f]);
     printf("\n");
