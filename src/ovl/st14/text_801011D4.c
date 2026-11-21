@@ -2484,7 +2484,7 @@ void func_80105898(StgRec *rec) {
     } while ((u32)(i & 0xFF) < 4U);
 }
 
-void func_80105D28(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright);
+void Stg_fx_spark_line(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright);
 #ifdef NON_MATCHING
 /* Updates four sparks relative to their owner, emits their line packets,
  * and reseeds expired sparks from the stage configuration and RNG. */
@@ -2514,7 +2514,7 @@ void func_801059A8(StgRec *effect) {
             brightness = ents[i].f6 >= 24 ? 16 : ents[i].f6 - 8;
             /* The target passes the unwritten pads as the z words' upper halves; the
              * callee consumes only each low half. */
-            func_80105D28((u16)p0.vx | ((u32)(u16)p0.vy << 16), p0.vz,
+            Stg_fx_spark_line((u16)p0.vx | ((u32)(u16)p0.vy << 16), p0.vz,
                           (u16)p1.vx | ((u32)(u16)p1.vy << 16), p1.vz, brightness);
             if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) && ents[i].f4 != 2)
                 ents[i].f4--;
@@ -2559,7 +2559,7 @@ u32 *func_8002D4B8(void);
 
 /* Spark-line effect: queues one shaded 3D line in a slot of func_8002D4B8's buffer, from start_xy (depth start_z) to end_xy (depth end_z),
  * each colour channel a random 6..13 times `bright`. Proposed name Stg_fx_spark_line. */
-void func_80105D28(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright) {
+void Stg_fx_spark_line(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright) {
     St14SparkLine *line;
     u32 red, green, blue;
 
@@ -2578,7 +2578,7 @@ void func_80105D28(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright) 
     line->z = ((u32)(s32)start_z << 16) + end_z;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80105D28);
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", Stg_fx_spark_line);
 #endif
 
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);

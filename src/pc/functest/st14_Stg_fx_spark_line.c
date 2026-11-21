@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80105D28` of the st14 overlay (src/ovl/st14/text_801011D4.c; the C symbol of the PC build is st14__func_80105D28): queues one shaded 3D line (code 0x52).
- * The asm (func_80105D28.s of the matching build's split, 248 bytes), in order; a0 = arg0, a1 = arg1 (a halfword, lhu), a2 = arg2, a3 = arg3 (a halfword, lh), arg4 = the byte at 0x30(sp) (lbu):
+/* Equivalence test of the FUNCTIONAL `Stg_fx_spark_line` of the st14 overlay (src/ovl/st14/text_801011D4.c; the C symbol of the PC build is st14__Stg_fx_spark_line): queues one shaded 3D line (code 0x52).
+ * The asm (Stg_fx_spark_line.s of the matching build's split, 248 bytes), in order; a0 = arg0, a1 = arg1 (a halfword, lhu), a2 = arg2, a3 = arg3 (a halfword, lh), arg4 = the byte at 0x30(sp) (lbu):
  *   - three calls of rand(), the k-th giving m_k = ((rand() & 7) + 6) * arg4 (arg4 masked to a byte once, before the first multiply); m_1 is kept first, m_2, m_3 follow;
  *   - slot = func_8002D4B8() (no NULL check: the real function runs here, it queues the slot at D_800BE6D8[D_800988FC], counts it and moves the scratchpad cursor at 0x70 on by 0x20);
  *   - stores in the slot: +0x00 = arg2; +0x0C = 0x10101; +0x08 = arg0; +0x04 = ((m_1 & 0xFF) << 16) | ((m_2 & 0xFF) << 8) | 0x52000000 | (m_3 & 0xFF); +0x18 = 0xE1000020;
@@ -24,7 +24,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st14__func_80105D28(u32 arg0, u16 arg1, u32 arg2, s16 arg3, u8 arg4);
+void st14__Stg_fx_spark_line(u32 arg0, u16 arg1, u32 arg2, s16 arg3, u8 arg4);
 void st1a__func_801292AC(u32, u16, u32, s16, u8);
 
 #define COUNT 0x000988FCu /* D_800988FC */
@@ -124,23 +124,23 @@ static int run_case(const char *what, const In *in, unsigned seen[NFLAW + 2], in
     extra = 0;
     ft_gen_hook = gen;
     if (member) st1a__func_801292AC(in->a0, in->a1, in->a2, in->a3, (u8)in->a4w);
-    else st14__func_80105D28(in->a0, in->a1, in->a2, in->a3, (u8)in->a4w);
+    else st14__Stg_fx_spark_line(in->a0, in->a1, in->a2, in->a3, (u8)in->a4w);
     ft_gen_hook = NULL;
 
     if (qi != 3 || extra != 0) {
-        fprintf(stderr, "st14 func_80105D28 (%s): rand called %d times (want 3), %d unexpected hook calls\n", what, qi + extra % 1000, extra / 1000);
+        fprintf(stderr, "st14 Stg_fx_spark_line (%s): rand called %d times (want 3), %d unexpected hook calls\n", what, qi + extra % 1000, extra / 1000);
         ok = 0;
     }
     if (memcmp(ps1ram, img, PS1_RAM_SIZE) != 0) {
         for (k = 0; k < PS1_RAM_SIZE; k++)
             if (ps1ram[k] != img[k]) {
-                fprintf(stderr, "st14 func_80105D28 (%s): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, k, ps1ram[k], img[k]);
+                fprintf(stderr, "st14 Stg_fx_spark_line (%s): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, k, ps1ram[k], img[k]);
                 break;
             }
         ok = 0;
     }
     if (memcmp(img_scr, g_scratch, PS1_SCRATCH_SIZE) != 0) {
-        fprintf(stderr, "st14 func_80105D28 (%s): the scratchpad differs\n", what);
+        fprintf(stderr, "st14 Stg_fx_spark_line (%s): the scratchpad differs\n", what);
         ok = 0;
     }
 
@@ -176,7 +176,7 @@ static u32 rnd_next(u32 *s) {
     return *s >> 8;
 }
 
-void functest_st14_func_80105D28(void) {
+void functest_st14_Stg_fx_spark_line(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, seen[NFLAW + 2] = {0};
@@ -196,7 +196,7 @@ void functest_st14_func_80105D28(void) {
         FT_CHECK(run_case(name, &lits[i].in, NULL, 1));
         if (rd32(sl + 4) != lits[i].rgb0 || rd32(sl + 0x10) != lits[i].z || rd32(sl) != lits[i].in.a2 || rd32(sl + 8) != lits[i].in.a0 || rd32(sl + 0xC) != 0x10101u || rd32(sl + 0x18) != 0xE1000020u) { /* PS1-layout */
             /* PS1-layout: sl +4, +0x10, +0, +8, +0xC, +0x18 */
-            fprintf(stderr, "st14 func_80105D28 (%s): by construction: rgb0 %08X want %08X, z %08X want %08X\n", name, rd32(sl + 4), lits[i].rgb0, rd32(sl + 0x10), lits[i].z); /* PS1-layout */
+            fprintf(stderr, "st14 Stg_fx_spark_line (%s): by construction: rgb0 %08X want %08X, z %08X want %08X\n", name, rd32(sl + 4), lits[i].rgb0, rd32(sl + 0x10), lits[i].z); /* PS1-layout */
             FT_CHECK(0);
         }
     }
@@ -224,7 +224,7 @@ void functest_st14_func_80105D28(void) {
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st14 func_80105D28: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st14 Stg_fx_spark_line: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);

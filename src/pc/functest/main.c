@@ -624,7 +624,7 @@ static const struct {
     {"st14_func_80110130", functest_st14_func_80110130},
     {"st14_Stg_countdown_gate_step", functest_st14_Stg_countdown_gate_step},
     {"st14_func_8010AF40", functest_st14_func_8010AF40},
-    {"st14_func_80105D28", functest_st14_func_80105D28},
+    {"st14_Stg_fx_spark_line", functest_st14_Stg_fx_spark_line},
     {"st1a_func_80117B0C", functest_st1a_func_80117B0C},
     {"st1a_func_8011C080", functest_st1a_func_8011C080},
     {"st1a_func_80117658", functest_st1a_func_80117658},
