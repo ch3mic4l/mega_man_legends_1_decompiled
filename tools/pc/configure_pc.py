@@ -162,7 +162,7 @@ FUNCTEST_DOUBLES = [
     ("src/main/game.c", "func_80012F78", "real"),
     ("src/main/game_80017618.c", "Cd_control_b_retry", "real"),
     ("src/main/game_80017618.c", "Cd_enqueue_4_id", "real"),
-    ("src/main/game_800426F8.c", "func_800435F8", "real"),
+    ("src/main/game_800426F8.c", "Weapon_kick_queue_contact", "real"),
 
     ("src/main/game_8003450C.c", "Nearobj_pick_screen_centre", "real"),
     ("src/main/game_8003450C.c", "Nearobj_pair_collide", "real"),
@@ -176,7 +176,7 @@ FUNCTEST_DOUBLES = [
                     ("src/main/game_800203A8.c", "Actor_draw_pool_50", "real"),
 
     ("src/main/game_800203A8.c", "Tile_split_quad", "real"),
-                    ("src/main/game_8002D004.c", "func_8002F884", "real"), ("src/main/game_8002D004.c", "func_8002F928", "real"), ("src/main/game_8002D004.c", "func_8002F998", "real"),
+                    ("src/main/game_8002D004.c", "Pool_shift_dual_positions", "real"), ("src/main/game_8002D004.c", "Pool_shift_selected_position", "real"), ("src/main/game_8002D004.c", "Pool_shift_short_position", "real"),
                     # Sound-command fixture: observe both same-object callees, forward when inactive.
                     ("src/main/game_80017618.c", "Sound_voice_can_start", "real"),
                     ("src/main/game_80017618.c", "Sound_voice_start", "real"),
@@ -334,7 +334,7 @@ FUNCTEST_GEN_WRAPS = ["func_80033500", "func_800177CC", "func_8005D7C0", "Stage_
                       "Cd_is_busy",
                       # Support_roll_enhance_weapon's test (src/pc/functest/support_Support_roll_enhance_weapon.c): two more asm routines of the overlay and four routines of main
                       "func_8005C24C", "func_80053AA4", "Game_zenny_add", "func_80037594",
-                      # func_80048A40's test (src/pc/functest/func_80048A40.c): the camera set-up func_80039820 (func_80042314 and func_8001DCD0 are above)
+                      # Scene_door_phase2's test (src/pc/functest/Scene_door_phase2.c): the camera set-up func_80039820 (func_80042314 and func_8001DCD0 are above)
                       "func_80039820",
                       # Support_roll_enhance_choice's test (src/pc/functest/support_Support_roll_enhance_choice.c): the price setter and the Zenny test of main (C), and func_80053AA4 and the text starter from above
                       "func_8005C224", "func_8004327C",

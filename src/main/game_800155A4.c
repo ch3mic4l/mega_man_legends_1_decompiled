@@ -120,12 +120,12 @@ void func_8002E7A8(s32);
 void func_800664BC(void);
 void Game_restore_saved_work(void);
 void Player_stage_reset(s32);
-void func_8001D8C0(s32);
-void func_8003B278(s32);
-void func_8005DBB4(s32);
+void Sce_flag_init(s32);
+void Stage_choice_init(s32);
+void Map_visit_init(s32);
 void func_80067E6C(s32);
 void func_80019FB4(void);
-void func_8006471C(void);
+void Stage_select_kind_tables(void);
 
 /* Main-loop state 0. Resets the actor pools, initializes fresh game
  * work or restores saved work, and prepares the player and stage systems.
@@ -150,9 +150,9 @@ void Game_init_state(GameRec *game) {
         Game_restore_saved_work();
     }
     Player_stage_reset(restore_mode);
-    func_8001D8C0(restore_mode);
-    func_8003B278(restore_mode);
-    func_8005DBB4(restore_mode);
+    Sce_flag_init(restore_mode);
+    Stage_choice_init(restore_mode);
+    Map_visit_init(restore_mode);
     func_80067E6C(restore_mode);
     func_80063BA8();
     func_80019FB4();
@@ -161,7 +161,7 @@ void Game_init_state(GameRec *game) {
     for (entry_index = 0xF; entry_index >= 0; entry_index--) {
         game->tbl[entry_index] = 0;
     }
-    func_8006471C();
+    Stage_select_kind_tables();
     func_8001DA8C(0x1FE);
     func_8001DA8C(0x38A);
     func_8001DA8C(0x3C7);
@@ -200,9 +200,9 @@ void Game_entry_state(GameRec *game) {
 }
 
 /* Main state 2 completes the transition to normal stage play.
- * Step 0 places the player at the spawn when requested and initializes
- * the stage. Both steps then reset the view and weapon setup and enter
- * the normal per-frame state 3. */
+ * Step 0 places the player at the spawn when requested and waits in func_80016D64.
+ * Both steps reset the camera block with func_80038648 and run the stage step
+ * func_8001F3C8 before selecting the normal per-frame state 3. */
 void Game_spawn_state(GameRec *rec) {
     SpawnRec *spawn = &D_800C3558;
 
@@ -465,7 +465,7 @@ void Player_place_at_spawn(PL_WORK *player, SpawnRec *spawn, s32 clear_flags) {
     }
 }
 
-void func_80016434(s32 arg0);
+void Game_request_flutter_takeoff(s32 support_result);
 extern u16 Game_stage;
 extern s32 D_80098810;
 extern s32 D_80098864; /* the scene number (game.c); a scalar in this -G0 file */
@@ -526,7 +526,7 @@ void Start_menu_state(GameRec *rec) {
  * bit 0x40 of the player's flag byte +0xBD, and once the CD is quiet loads file 0xCF (the stage words 0x603, 0xB13 and 0x61B) or 0xCE, plays 0x17 / 0x10 and runs the
  * frame; 1 runs the frame until D_80098810 is set; 2 waits for D_80098788, closes the windows and queues the same file again (Cd_enqueue_6); 3 waits for the CD and starts the
  * overlay (Support_init, Light_fixed_models); 4 waits for D_80098A72 and plays 1; 4 and 5 run the overlay's frame (func_801D816C): a positive answer is the destination
- * (file 0x17, func_80016434, sounds 0x10 and 0x15) and steps on, a negative one goes back to step 2; 6 waits for D_80098788 and queues file 0x17; 7 waits for the CD
+ * (file 0x17, Game_request_flutter_takeoff, sounds 0x10 and 0x15) and steps on, a negative one goes back to step 2; 6 waits for D_80098788 and queues file 0x17; 7 waits for the CD
  * and returns to state 3 (step 1, or step 6 when D_800C356C is set). */
 void Support_screen_state(GameRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -598,7 +598,7 @@ void Support_screen_state(GameRec *rec) {
             if (dest != 0) {
                 if (dest > 0) {
                     Cd_enqueue_7_file(0x17);
-                    func_80016434(dest);
+                    Game_request_flutter_takeoff(dest);
                     func_8001D854(0x10);
                     func_80017C30(0x15);
                     rec->sub = (u8)rec->sub + 1;
@@ -634,11 +634,10 @@ void Support_screen_state(GameRec *rec) {
     }
 }
 
-/* When mode is 2: sets D_800C356C[0] = 3, D_800C356E = 0x18, D_800C3562 = -1, D_800C3570 = 0xFF,
- * D_800C1B89[0] = 0x1B, D_800C1B8A[0] = 1, and clears D_800C356F, D_800C3560, D_800C3564, D_800C356A
- * and D_800C356D[0]. Other values do nothing. */
-void func_80016434(s32 mode) {
-    if (mode == 2) {
+/* SUPPORT result 2 queues Flutter takeoff at stage 0x18, area 0.
+ * Fills the pending-entry fields consumed after the screen closes. */
+void Game_request_flutter_takeoff(s32 support_result) {
+    if (support_result == 2) {
         D_800C356C[0] = 3;
         D_800C356E = 0x18;
         D_800C3562 = -1;
@@ -653,9 +652,10 @@ void func_80016434(s32 mode) {
     }
 }
 
-/* By the step byte: step 0 adds func_800665FC(1)'s result to the step; step 1 sets state 3, step 2.
- * Then, for every step, calls Game_step_frame(). */
-void func_800164B4(GameRec *rec) {
+/* Runs the save screen in main state 6. Waits in step 0 for the card
+ * screen (mode 1), then resumes play at state 3, step 2. Advances the
+ * frame in either step. */
+void Game_save_state(GameRec *rec) {
     switch (rec->sub) {
     case 0:
         rec->sub += func_800665FC(1);

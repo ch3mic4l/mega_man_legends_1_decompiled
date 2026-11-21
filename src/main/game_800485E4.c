@@ -210,19 +210,19 @@ extern u8 D_800A395C[]; /* outside the gp window; [] keeps absolute addressing *
 void func_80042314(u8 *);
 void func_80039820(void);
 
-/* Phase 2 of the door transition (called by Scene_door_phase1): hands the player's record to func_80042314, clears its bytes +8..+0xB (kind, f09), sets D_800A395C to 1, calls func_80039820 (the
- * camera is put on the player) and func_8001DCD0 with 0x7B3 (a sound request), and ends the transition record (its first byte is 0).
- * The original clears +8..+0xB with one word store and writes D_800A395C by its absolute address (an [] extern: the scalar is $gp-relative at
- * -G32); four byte stores of PL_WORK give 112 B against 92. */
-void func_80048A40(u8 *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Finishes the door transition after the destination fade. Resets the
+ * player action and camera, clears scene flag 0x7B3 and releases
+ * the transition record. The word clear of player +8 matches at 92 B.
+ * Four field-byte stores produce 112 B. */
+void Scene_door_phase2(u8 *scene) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
     func_80042314(D_800B51B0);
-    *(u32 *)((u8 *)pl + 8) = 0; /* PS1-layout: kind, f09 and the two spare bytes as one word */
+    PS1_SET_BYTE_QUAD(player->kind, player->f09, player->f0A, player->f0B, 0, 0, 0, 0);
     D_800A395C[0] = 1;
     func_80039820();
     func_8001DCD0(0x7B3);
-    rec[0] = 0; /* PS1-layout */
+    scene[0] = 0; /* PS1-layout */
 }
 
 extern u8 D_8008AA04[]; /* per stage number: the frame count that step 3 of the fade waits for */
@@ -5273,36 +5273,38 @@ s32 Moji_cmd_8F_cd_load(MojiSlot *slot) {
 
 extern u32 D_8008CACC[];
 
-/* A MojiCmdFn: call of a script chosen by the byte after the command, [cmd, n]: pushes the parse position + 2 on the slot's second stack (index hC0) and jumps the parse position to the n-th script of the
- * slot's text (the halfword offset table at +0x44, when set) or of the table D_8008CACC. Returns 1. */
-s32 func_8005497C(MojiSlot *slot) {
+/* Saves the parse return address and calls a script by index.
+ * The script index selects a slot-relative offset when the slot has a
+ * text base, or a global script address otherwise. */
+s32 Moji_cmd_90_call(MojiSlot *slot) {
     u32 target;
-    u32 text;
+    u32 text_base;
 
     slot->stack2[slot->hC0++] = slot->w6C + 2;
-    text = slot->w44;
+    text_base = slot->w44;
     /* codegen: slot->w6C is read again at each use; a local caching it differs by 15 differing lines (136 -> 116 B) */
-    if (text != 0) {
-        target = text + *PS1_P(u16, text + PS1_P(u8, slot->w6C)[1] * 2);
+    if (text_base != 0) {
+        target = text_base + *PS1_P(u16, text_base + PS1_P(u8, slot->w6C)[1] * 2); /* PS1-layout */
     } else {
-        target = D_8008CACC[PS1_P(u8, slot->w6C)[1]];
+        target = D_8008CACC[PS1_P(u8, slot->w6C)[1]]; /* PS1-layout */
     }
     slot->w6C = target;
     return 1;
 }
 
-/* A MojiDrawFn: the draw-side twin of func_8005497C: pushes the draw position + 2 on the slot's stack (index hBE) and jumps the draw position to the n-th script, n being the byte after the command. */
-void func_80054A04(MojiSlot *slot) {
+/* Draw-side counterpart of Moji_cmd_90_call. Saves the draw return
+ * address on the draw stack, then jumps to the same indexed script. */
+void Moji_draw_90_call(MojiSlot *slot) {
     u32 target;
-    u32 text;
+    u32 text_base;
 
     slot->stack[slot->hBE++] = slot->draw + 2;
-    text = slot->w44;
+    text_base = slot->w44;
     /* codegen: slot->draw is read again at each use; a local caching it differs by 15 lines (128 -> 108 B) */
-    if (text != 0) {
-        target = text + *PS1_P(u16, text + PS1_P(u8, slot->draw)[1] * 2);
+    if (text_base != 0) {
+        target = text_base + *PS1_P(u16, text_base + PS1_P(u8, slot->draw)[1] * 2); /* PS1-layout */
     } else {
-        target = D_8008CACC[PS1_P(u8, slot->draw)[1]];
+        target = D_8008CACC[PS1_P(u8, slot->draw)[1]]; /* PS1-layout */
     }
     slot->draw = target;
 }
@@ -5853,9 +5855,9 @@ s32 Moji_cmd_A7_screen_fx(MojiSlot *slot) {
     return 1;
 }
 
-/* A MojiCmdFn of opcode 0xA8 (entry 0xA8 of D_8008A91C, between Moji_cmd_A7_screen_fx and Moji_cmd_A9_clear_bit16): without flag 0x4000000 the parse position steps by 1 and it returns 1; with it, flag 0x100000 is
- * set and the draw handler D_8008AAC0 holds for the sub-opcode +0x7C is called (as Moji_cmd_84_wait_stop does when its delay is spent), and it returns 0, the window staying on the command. */
-s32 func_80055BB0(MojiSlot *slot) {
+/* While flag 0x04000000 is set, runs the indexed draw handler and
+ * leaves the parse position here. Otherwise advances past the command. */
+s32 Moji_cmd_A8_wait_on_draw_handler(MojiSlot *slot) {
     if (slot->flags & 0x4000000) {
         slot->flags |= 0x100000;
         PS1_FN(MojiDrawFn, D_8008AAC0[slot->endIdx])(slot);
@@ -6234,9 +6236,10 @@ void Moji_draw_E5_short_list_text_request(MojiSlot *slot) {
     slot->draw += 3;
 }
 
-/* A MojiCmdFn of the answer list: stores the byte D_800987F8 in the command's byte +5, picks the entry D_80098830 = the answer D_800BE2F8[D_8009899C + the signed index byte +0x72] (plus 0x20 when
- * D_80098850 is not 0), sets the slot's flags 0x402000, clears the halfword +0xBC, steps the index byte +0x72 and the parse position (+0x6C) by 3. Returns 1. */
-s32 func_80056778(MojiSlot *slot) {
+/* Reads the next answer in the scrolling list, using the scroll offset and
+ * the current row index. Saves the previous answer in command byte 5,
+ * resets the repeat counter and advances the row and parse position. */
+s32 Moji_cmd_B7_read_scroll_choice(MojiSlot *slot) {
     u8 *script = PS1_P(u8, slot->w6C);
 
     script[5] = D_800987F8; /* PS1-layout: the command's parameter bytes (+1..+5) */
@@ -8009,19 +8012,19 @@ s32 Moji_cmd_E9_number_entry(MojiSlot *slot) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_cmd_E9_number_entry);
 #endif
 
-/* A MojiCmdFn, the jump on the fade level: [cmd, lo, hi, entry in range, entry out of range]. The entry is the byte at +3 when the fade level D_800C1B70 lies in lo..hi (the bytes at +1 and +2),
- * else the byte at +4; 0xFF steps the parse position (+0x6C) past the 5 bytes. Any other entry is stored in the halfword +0xC2 and selects the entry-th offset of the halfword table at the window's
- * text start (+0x44); that address becomes the text start (+0x48) and the parse position (Moji_cmd_BF_jump's jump). Returns 1. */
-s32 func_8005A598(MojiSlot *slot) {
+/* Picks a script entry using the command's inclusive fade-level range.
+ * 0xFF skips the five bytes. Other values select a text entry and
+ * reset the parse and current text positions to its start. */
+s32 Moji_cmd_EB_jump_by_fade_level(MojiSlot *slot) {
     u8 *script = PS1_P(u8, slot->w6C);
-    s32 lvl = (s16)D_800C1B70[0];
+    s32 fade_level = (s16)D_800C1B70[0];
     u8 entry; /* codegen: as a u32 or s32 local the byte mask goes (11 differing lines, 156 -> 152 B) */
     s32 text_base, text_pos;
 
-    if (lvl >= script[1] && script[2] >= lvl) { /* PS1-layout: the command's parameter bytes (+1..+4) */
+    if (fade_level >= script[1] && script[2] >= fade_level) { /* PS1-layout: the command's parameter bytes (+1..+4) */
         entry = script[3]; /* PS1-layout */
     } else {
-        entry = PS1_P(u8, slot->w6C)[4];
+        entry = PS1_P(u8, slot->w6C)[4]; /* PS1-layout */
     }
     if (entry == 0xFF) {
         slot->w6C = slot->w6C + 5;
@@ -9443,29 +9446,29 @@ void Hud_life_gauge_close(void) {
     }
 }
 
-/* Like Hud_row_take without its fifth argument: takes the first free row (mode 0) of rows 2..4 of the HUD block D_800BBD78 while
- * fewer than three are taken (D_80098AF0), counts it, and sets its h18 / h1A / bC, its object address (+0x20 = obj), mode 3 and
- * byte +0xD = 1. Leaves the row's word +0x10 alone. Nothing happens when three rows are taken or none is free. */
-void func_8005D574(u8 *obj, s32 h18, s32 h1A, s32 bC) {
-    u32 n;
+/* Takes the first free HUD row in slots 2–4 and binds it to the object.
+ * Sets the usual row fields but preserves the existing word at +0x10.
+ * Returns without changing the table when all three rows are taken. */
+void Hud_row_take_keep_word(u8 *object, s32 h18, s32 h1A, s32 bC) {
+    u32 row_index;
 
     if ((u32)D_80098AF0 >= 3) {
         return;
     }
-    for (n = 0; n < 3; n++) {
-        if (D_800BBD78[0].row[n + 2].mode == 0) {
+    for (row_index = 0; row_index < 3; row_index++) {
+        if (D_800BBD78[0].row[row_index + 2].mode == 0) {
             goto found;
         }
     }
     return;
 found:
-    D_800BBD78[0].row[n + 2].h18 = h18;
-    D_800BBD78[0].row[n + 2].h1A = h1A;
-    D_800BBD78[0].row[n + 2].obj = PS1_A(obj);
+    D_800BBD78[0].row[row_index + 2].h18 = h18;
+    D_800BBD78[0].row[row_index + 2].h1A = h1A;
+    D_800BBD78[0].row[row_index + 2].obj = PS1_A(object);
     D_80098AF0 += 1;
-    D_800BBD78[0].row[n + 2].mode = 3;
-    D_800BBD78[0].row[n + 2].bC = bC;
-    D_800BBD78[0].row[n + 2].bD = 1;
+    D_800BBD78[0].row[row_index + 2].mode = 3;
+    D_800BBD78[0].row[row_index + 2].bC = bC;
+    D_800BBD78[0].row[row_index + 2].bD = 1;
 }
 
 extern s32 D_800BBDC0[]; /* the words of rows 2..4 (func_8005D7C0 clears them) */
@@ -9574,17 +9577,18 @@ extern s16 D_800BBD94[]; /* extent unknown; incomplete array preserves absolute 
 extern u8 D_800BBD82[], D_800BBD83[]; /* extents unknown; incomplete arrays preserve absolute addressing */
 extern s16 D_800BBD90[];
 
-/* Tries to (re)start the menu cursor state: 0 while D_800BBD94 is positive; 1 when the state D_800BBD85 is busy (not 0 or 3);
- * idle (0 or 3): with `restart` set it runs func_8005D4F8, clears D_800BBD82, D_800BBD83, D_800BBD90 and returns 1, else 0. */
-s32 func_8005D8C4(s32 restart) {
-    u32 state;
+/* The hit reaction checks the life gauge here. Returns 0 during cooldown
+ * and 1 while the gauge is active. A nonzero request with the gauge closed
+ * or closing calls the opening helper, clears three hit fields and returns 1. */
+s32 Hud_check_or_open_life_gauge(s32 request_open) {
+    u32 gauge_state;
 
     if (D_800BBD94[0] > 0) {
         return 0;
     }
-    state = D_800BBD85[0];
-    if (state == 0 || state == 3) {
-        if (restart != 0) {
+    gauge_state = D_800BBD85[0];
+    if (gauge_state == 0 || gauge_state == 3) {
+        if (request_open != 0) {
             func_8005D4F8();
             D_800BBD82[0] = 0;
             D_800BBD83[0] = 0;
@@ -9596,8 +9600,9 @@ s32 func_8005D8C4(s32 restart) {
     return 1;
 }
 
-/* Returns 0 while the halfword D_800BBD94 is positive, else the byte D_800BBD87. */
-s32 func_8005D938(void) {
+/* Returns the life gauge close inhibit once the cooldown has elapsed.
+ * Player_hit_react uses it as a second check before applying damage. */
+s32 Hud_test_inhibit_after_cooldown(void) {
     if (D_800BBD94[0] > 0) {
         return 0;
     }
@@ -9704,19 +9709,21 @@ s32 Weapon_charge_selected_special(s32 charge) {
 
 extern s32 D_800BD3B4[], D_800B7030[], D_800BC9B8[]; /* a 0x280-word buffer ends at D_800BD3B8; extents unknown */
 
-/* mode 0 fills the 0x280 words that end at D_800BD3B4 with -1; any other mode copies with func_800176DC(D_800B7030, D_800BC9B8, 0x50). */
-void func_8005DBB4(s32 mode) {
-    s32 *dst;
-    s32 count;
+/* Initializes the ruin map visit bitmaps. A new game fills them with
+ * all bits set (unvisited). A load copies 0xA00 bytes from save image
+ * +0x1280. PS1-layout: the fill starts at the last word of the bitmap. */
+void Map_visit_init(s32 restore) {
+    s32 *bitmap_word;
+    s32 words_left;
 
-    if (mode == 0) {
+    if (restore == 0) {
         s32 fill = -1;
 
-        count = 0x27F;
-        dst = D_800BD3B4;
+        words_left = 0x27F;
+        bitmap_word = D_800BD3B4;
         do {
-            *dst-- = fill;
-        } while (--count >= 0);
+            *bitmap_word-- = fill;
+        } while (--words_left >= 0);
     } else {
         func_800176DC(D_800B7030, D_800BC9B8, 0x50);
     }

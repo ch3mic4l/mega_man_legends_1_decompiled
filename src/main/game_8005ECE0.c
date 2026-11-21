@@ -465,9 +465,10 @@ void Start_choice_toggle_setting(u32 *state_word) {
     }
 }
 
-/* A choice handler (the twin of Start_choice_toggle_setting) for a setting toggle: step 0 asks Sce_flag_test about the entry's flag; when it is set, shows the message 0x3F or 0x3E according to bit 1 of D_800B531B and
- * flips that bit, else plays the sound 0x83; step 1 waits for the bit 0x08000000 of D_80098A58 to clear and then ends the handler (state 2, step 0). */
-void func_8005F9E8(u32 *state_word) {
+/* Checks the choice's unlock flag, then toggles mode 10 and announces
+ * the new setting. A locked choice plays the error cue. Once the
+ * message clears, the menu returns to state 2, step 0. */
+void Start_choice_toggle_mode10(u32 *state_word) {
     switch ((s8)ST(2)) {
     case 0:
         if (Sce_flag_test(Start_choice_flag_offsets[ST(4)] + 0x520) != 0) {
