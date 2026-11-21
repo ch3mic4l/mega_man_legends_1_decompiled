@@ -12,15 +12,15 @@
  *   - 2: D_801DC26C (halfword) = -0xD0, D_801DC26E (halfword) = 8, D_801DC274 = 0x1000, D_801DC270 = 0, D_801DC278 = 0, D_801DC280 = D_801DC284 = D_801DC288 = 0x100, the halfwords D_801DC294,
  *     D_801DC292, D_801DC290 = 0; func_801D9388(); D_801DC212 = 0x10; D_801DC20B (read AFTER the call) counts up.
  *   - 3: D_801DC270 += 0x100 (word); D_801DC278 += 0x100 (word); the halfword D_801DC26C += 0xD (stored as a halfword); when the stored halfword is not negative: D_801DC20B counts up, then
- *     func_8005382C(0, 0x801E4000, 0x64), Support_model_b_anim_request (halfword) = 8, D_801DC298 (halfword) = 0; then, in both cases, Support_weapon_list_frame().
- *   - 4: when Cd_is_busy() returns 0: the halfword D_801DC298 (read AFTER the call) equal to 1 stores 6 in D_801DC20B, equal to 2 stores 7, else Support_roll_change_weapon_cursor() is called; then, in every case (also when
+ *     func_8005382C(0, 0x801E4000, 0x64), Support_model_b_anim_request (halfword) = 8, Support_list_answer (halfword) = 0; then, in both cases, Support_weapon_list_frame().
+ *   - 4: when Cd_is_busy() returns 0: the halfword Support_list_answer (read AFTER the call) equal to 1 stores 6 in D_801DC20B, equal to 2 stores 7, else Support_roll_change_weapon_cursor() is called; then, in every case (also when
  *     the CD is busy), Support_weapon_list_frame().
  *   - 6: Support_weapon_list_frame(); when the word D_80098A58 (read AFTER the call) is negative, nothing more; else as step 5. 5: D_801DC20B counts up.
  *   - 9: the WORD D_801DC208 = 0x503.
  *
  * Two independent expectations per case: (1) `construct()`, step by step from the description (final image and call kinds); (2) `asm_model()`, the asm's loads and stores in order on a shadow image
  * (the same, and the memory at each call). Neither calls the C. The callees are doubles that record their call (kind, arguments, the windows at the call) and then WRITE: the step byte D_801DC20B, the halfword
- * D_801DC298, the word D_80098A58 and the halfword at 0x801EE856 with values of their own (random per case and call, both signs), so that an early read of any of them is seen; Cd_is_busy returns the
+ * Support_list_answer, the word D_80098A58 and the halfword at 0x801EE856 with values of their own (random per case and call, both signs), so that an early read of any of them is seen; Cd_is_busy returns the
  * case's value. Synthetic data in `ps1ram` at the data symbols' offsets, every byte of the windows a sentinel from a seeded generator. Model-only controls (a wrong bound, constant, width, sign, an early read,
  * a missing or swapped call) are each rejected by the cases. */
 #include "functest.h"
@@ -161,7 +161,7 @@ static int snapshot_on;
 static const u16 H298S[] = {0, 1, 2, 3, 0xFFFF, 0x8001, 0x0102, 0x0001};
 static const u32 A58S[] = {0xFFFFFFFFu, 0, 1, (1u << 31), 0x7FFFFFFFu, 0x100, 0xFFFFFF00u, 2};
 
-/* what a callee does to the memory after it has recorded its call (also the CD query): new values for the step byte, D_801DC298, D_80098A58 and the halfword at +0x56 of the second buffer,
+/* what a callee does to the memory after it has recorded its call (also the CD query): new values for the step byte, Support_list_answer, D_80098A58 and the halfword at +0x56 of the second buffer,
  * from the case, the kind and the call's number */
 static void effect(u8 *img, int kind, int idx) {
     u32 h = (cur->tag * 2654435761u) ^ ((u32)kind * 0x9E3779B9u) ^ ((u32)(idx + 1) * 0x85EBCA6Bu);

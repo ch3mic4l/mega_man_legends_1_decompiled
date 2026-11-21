@@ -11,22 +11,22 @@
  *   - 2: D_801DC26C (halfword) = -0xD0, D_801DC26E (halfword) = 8, D_801DC274 = 0x1000, D_801DC270 = 0, D_801DC278 = 0, D_801DC280 = D_801DC284 = D_801DC288 = 0x100, the halfwords D_801DC294,
  *     D_801DC292, D_801DC290 = 0; func_801D9388(); D_801DC212 = 0x10; D_801DC20B (read AFTER the call) counts up.
  *   - 3: D_801DC270 += 0x100 (word); D_801DC278 += 0x100 (word); the halfword D_801DC26C += 0xD (stored as a halfword); when the stored halfword is not negative: D_801DC20B counts up, then
- *     func_8005C24C(D_801DC268 as a word), func_8005382C(0, 0x801E4000, 0x83), func_8005382C(1, 0x801E4000, 0x82), Support_model_b_anim_request (halfword) = 8, D_801DC298 (halfword) = 0; then, in both cases, Support_weapon_list_frame().
- *   - 4: func_8005382C(3, 0x801E4000, 2), Support_roll_enhance_weapon_cursor(), Support_weapon_list_frame_2(); then the halfword D_801DC298 (read AFTER the calls): 1: func_8005382C(1, 0x801E4000, 0x84), D_801DC20B = 5, D_801DC298 = 0,
- *     D_801DC29E = 0, D_801DC2A4 = 1 (halfwords); 2: D_801DC20B = 0xA, D_801DC298 = 0; else nothing.
- *   - 5: Support_roll_enhance_choice(); D_801DC2A4 = 0; Support_weapon_list_frame_2(); then the halfword D_801DC298 (read AFTER): 1: D_801DC298 = 0, D_801DC20B = 6, func_80053AA4(1); 2: func_8005C24C(D_801DC268), the two texts of
- *     step 3 (0x83, 0x82), Support_model_b_anim_request = 8, D_801DC298 = 0, D_801DC20B = 4; 3: D_801DC298 = 0, D_801DC20B = 7, func_80053AA4(1); else nothing.
+ *     func_8005C24C(Support_weapon_list_pos as a word), func_8005382C(0, 0x801E4000, 0x83), func_8005382C(1, 0x801E4000, 0x82), Support_model_b_anim_request (halfword) = 8, Support_list_answer (halfword) = 0; then, in both cases, Support_weapon_list_frame().
+ *   - 4: func_8005382C(3, 0x801E4000, 2), Support_roll_enhance_weapon_cursor(), Support_weapon_list_frame_2(); then the halfword Support_list_answer (read AFTER the calls): 1: func_8005382C(1, 0x801E4000, 0x84), D_801DC20B = 5, Support_list_answer = 0,
+ *     D_801DC29E = 0, D_801DC2A4 = 1 (halfwords); 2: D_801DC20B = 0xA, Support_list_answer = 0; else nothing.
+ *   - 5: Support_roll_enhance_choice(); D_801DC2A4 = 0; Support_weapon_list_frame_2(); then the halfword Support_list_answer (read AFTER): 1: Support_list_answer = 0, D_801DC20B = 6, func_80053AA4(1); 2: func_8005C24C(Support_weapon_list_pos), the two texts of
+ *     step 3 (0x83, 0x82), Support_model_b_anim_request = 8, Support_list_answer = 0, D_801DC20B = 4; 3: Support_list_answer = 0, D_801DC20B = 7, func_80053AA4(1); else nothing.
  *   - 6 and 9: Support_weapon_list_frame_2(); the word D_80098A58 (read AFTER): when bit 0x08000000 is set nothing more; else func_8005382C(1, 0x801E4000, 0x84), D_801DC20B = 5, D_801DC2A4 = 1.
  *   - 7: Support_weapon_list_frame_2(); the word D_80098A58 (read once, AFTER): bit 0x08000000 set: nothing more; low byte not 0: as 6 and 9 from the text start on; else D_801DC20B = 8.
- *   - 8: the byte at D_800B56A4 + (D_801DC0C8[D_801DC268] << 3) + (the halfword D_801DC29E, sign-extended) counts up (the table is 16 bits an entry, the row eight bytes); Game_zenny_add(-D_801DC2A0, 0, 0);
+ *   - 8: the byte at D_800B56A4 + (D_801DC0C8[Support_weapon_list_pos] << 3) + (the halfword D_801DC29E, sign-extended) counts up (the table is 16 bits an entry, the row eight bytes); Game_zenny_add(-D_801DC2A0, 0, 0);
  *     Support_weapon_list_frame_2(); func_80037594(); func_8005382C(0, 0x801E4000, 0x87); func_8001A008(0x89, 0, 0); D_801DC20B (read AFTER the calls) counts up.
  *   - 12: the WORD D_801DC208 = 0x503.
  *
  * Two independent expectations per case: (1) `construct()`, step by step from the description (final image and call kinds); (2) `asm_model()`, the asm's loads and stores in order on a shadow image
  * (the same, and the memory at each call). Neither calls the C. The callees are doubles that record their call (kind, arguments, the windows at the call) and then WRITE: the step byte D_801DC20B, the halfword
- * D_801DC298, the word D_80098A58 and the halfword at 0x801EE856 with values of their own (random per case and call, both signs), so that an early read of any of them is seen. Synthetic data in `ps1ram`
+ * Support_list_answer, the word D_80098A58 and the halfword at 0x801EE856 with values of their own (random per case and call, both signs), so that an early read of any of them is seen. Synthetic data in `ps1ram`
  * at the data symbols' offsets, every byte of the windows a sentinel from a seeded generator (the 16-bit table D_801DC0C8 gets rows below 0x30 so that the counted byte lies in the window D_800B56A4's rows
- * occupy; D_801DC268 is 0..7 as the menu's answer, D_801DC29E -8..9, D_801DC2A0 a price). Model-only controls (a wrong bound, constant, width, sign, an early read, a missing or swapped call, a wrong
+ * occupy; Support_weapon_list_pos is 0..7 as the menu's answer, D_801DC29E -8..9, D_801DC2A0 a price). Model-only controls (a wrong bound, constant, width, sign, an early read, a missing or swapped call, a wrong
  * argument) are each rejected by the cases. Not covered: a row or column address outside the window (the C does the same arithmetic as the asm). */
 #include "functest.h"
 
@@ -177,7 +177,7 @@ static int snapshot_on;
 static const u16 H298S[] = {0, 1, 2, 3, 0xFFFF, 0x8001, 0x0102, 0x0001};
 static const u32 A58S[] = {0xFFFFFFFFu, 0, 1, 0x08000000u, 0x08000001u, 0x100, (1u << 31) | 0x100, 0xFF};
 
-/* what a callee does to the memory after it has recorded its call: new values for the step byte, D_801DC298, D_80098A58 and the halfword at +0x56 of the second buffer, from the case, the kind and the
+/* what a callee does to the memory after it has recorded its call: new values for the step byte, Support_list_answer, D_80098A58 and the halfword at +0x56 of the second buffer, from the case, the kind and the
  * call's number */
 static void effect(u8 *img, int kind, int idx) {
     u32 h = (cur->tag * 2654435761u) ^ ((u32)kind * 0x9E3779B9u) ^ ((u32)(idx + 1) * 0x85EBCA6Bu);
@@ -677,7 +677,7 @@ void functest_support_Support_roll_enhance_weapon(void) {
         for (i = 0; i < N(CNTS); i++)
             for (k = 0; k < N(H26CS); k++)
                 add((u16)s, CNTS[i], H26CS[k]);
-    /* the steps that read the effects' values (the halfword D_801DC298 and the text state D_80098A58, the table rows): many tags, so that the effect's choices all come up */
+    /* the steps that read the effects' values (the halfword Support_list_answer and the text state D_80098A58, the table rows): many tags, so that the effect's choices all come up */
     for (w = 0; w < 48; w++)
         for (s = 3; s <= 9; s++)
             for (k = 0; k < N(H26CS); k++)
