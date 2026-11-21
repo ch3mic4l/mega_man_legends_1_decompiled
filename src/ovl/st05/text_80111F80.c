@@ -962,12 +962,9 @@ void Stg_step_aimed_companion_release(StgRec *obj) {
 }
 
 extern u8 D_800B51B0[];
-/* Sub-state 4 of func_8011214C (the sub-state table D_80131398, entry 4): the part turns toward the player. The sub-record's word +0x54 is set to the address of the player's
- * record every frame, and the target is the vector at +0x3E8 in it. The step byte +0xA is 0 until bit 3 of the byte +0xF of the near-object entry (sub-record +0x34) is set, then
- * 1: the counters at sub-record +0x38 (7) and +0x8 (0) are set, bit 2 of the flags is set and the sounds 0xE1 and 0xE2 play at the object's position; step 2 is the turning:
- * the heading +0x56 turns toward the target by up to 0x80 per frame (func_80031BEC) and the two pitch angles at sub-record +0x40 and +0x42 (func_80031CA4, from the vectors
- * at +0x198 and +0x1A8) the same; when all three steps are 0 the sub-state becomes 5 and the step 0. */
-void func_801134E0(StgRec *obj) {
+/* After the near-object signal, turns one heading and two pitch angles
+ * toward the player. All three must settle before it advances to mode 5. */
+void St05_step_near_object_face_player(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
     s32 yaw;
     s32 pitch_a;
@@ -1003,7 +1000,7 @@ void func_801134E0(StgRec *obj) {
     }
 }
 
-/* Entry 5 of the sub-state table D_80131398 (the stage object with the sub-record at +0x328; the turn of func_801134E0 is entry 4):
+/* Entry 5 of the sub-state table D_80131398 (the stage object with the sub-record at +0x328; the turn of St05_step_near_object_face_player is entry 4):
  * the two sounds of its part. Argument: the object. State 0 looks at the flag byte at +0xF of the record that sub +0x34 points
  * to: bit 0x20 sends the object to f08 = 1, f09 = 3 (state byte cleared); bit 0x10 starts the first phase. The first phase (state 1)
  * sets fAC = 1, an eight-frame countdown in sub f4, clears sub f8 and the bit 0x10, and plays sound 0xDF at the object; state 2 waits

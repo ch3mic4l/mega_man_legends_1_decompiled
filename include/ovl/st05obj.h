@@ -87,7 +87,7 @@ typedef struct {
     s32 f48;        /* 0x48 */
     u32 f4C;        /* 0x4C */
     u32 f50;        /* 0x50 */
-    u32 f54;        /* 0x54, address of the player's record (PS1_P), set by func_801134E0 */
+    u32 f54;        /* 0x54, address of the player's record (PS1_P), set by St05_step_near_object_face_player */
     u32 f58;        /* 0x58 */
     u32 f5C;        /* 0x5C */
 } St05Rec328;
