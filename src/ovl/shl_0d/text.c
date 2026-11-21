@@ -79,10 +79,11 @@ void Shl_initialize_segmented_beam(StgRec *rec) {
 }
 
 
-/* The segmented beam's per-frame step: the level byte +0xBD grows by 8 up to 0x40; Shl_test_player_effect_end (nonzero low byte) ends the
- * beam at once with sound 0x137. Otherwise Shl_probe_beam_path may replace the level, Shl_test_beam_contact lights the colour +0xB4 (0x02808080),
- * and the player's timer +0x562 decides: at 0 the record is freed with sound 0x137, else it counts down (unless 0x7FFF) and the beam is redrawn
- * (Shl_update_beam_transform) and its segments rebuilt (func_800D8D08). */
+/* The segmented beam's per-frame step: the level byte +0xBD gets 8 added while it is below 0x40 (so 0x3F becomes 0x47) and is set to 0x40
+ * otherwise; Shl_test_player_effect_end (nonzero low byte) ends the beam at once with sound 0x137. Otherwise Shl_probe_beam_path may replace
+ * the level, Shl_test_beam_contact lights the colour +0xB4 (0x02808080), and the player's timer +0x562 decides: at 0 the record is freed with
+ * sound 0x137, else it counts down (unless 0x7FFF) and the beam is redrawn (Shl_update_beam_transform) and its segments rebuilt
+ * (func_800D8D08). */
 /* FAKEMATCH(D7): the byte pair +0xBC is reached through a pointer taken at entry and used again after Shl_test_player_effect_end (one distinct field, refused 2026-10-26 / 11-02) */
 void Shl_update_segmented_beam(StgRec *rec) {
     u8 *pair;
