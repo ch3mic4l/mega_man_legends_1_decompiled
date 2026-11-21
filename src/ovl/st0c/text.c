@@ -277,13 +277,14 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
 
 /* Step handler of a scripted camera scene: step 0 starts the sound with id 0xA (func_80017C30), step 1 sets the camera words (D_800C3560.., mode D_800C356C = 1) and the two bytes D_800C1B89/D_800C1B8A;
  * once the camera has reached mode 2 and D_80098A72 is clear it moves on to mode 3, clears the record's flag byte and calls func_80042314 on the player. Steps pause while a message window is up (D_80098A58 bit 27). */
-/* Wait for the camera exit transition before restoring player control. */
-void Stg_step_subgate_camera_exit(StgRec *controller) {
+/* Step handler of a scripted camera scene: step 0 starts the sound with id 0xA (func_80017C30), step 1 sets the camera words (D_800C3560.., mode D_800C356C = 1) and the two bytes D_800C1B89/D_800C1B8A;
+ * once the camera has reached mode 2 and D_80098A72 is clear it moves on to mode 3, clears the record's flag byte and calls func_80042314 on the player. Steps pause while a message window is up (D_80098A58 bit 27). */
+void func_801008FC(StgRec *rec) {
     if (!(D_80098A58 & 0x08000000)) {
-        if (controller->f05 == 0) {
+        if (rec->f05 == 0) {
             func_80017C30(0xA);
-            controller->f05++;
-        } else if (controller->f05 == 1) {
+            rec->f05++;
+        } else if (rec->f05 == 1) {
             D_800C356C = 1;
             D_800C356E = 3;
             D_800C356F = 1;
@@ -296,10 +297,10 @@ void Stg_step_subgate_camera_exit(StgRec *controller) {
             D_800C3570 = 2;
             D_800C1B89[0] = 3;
             D_800C1B8A[0] = 1;
-            controller->f05++;
+            rec->f05++;
         } else if ((D_800C356C == 2) && (D_80098A72 == 0)) {
             D_800C356C++;
-            controller->f00 = 0;
+            rec->f00 = 0;
             func_80042314(D_800B51B0);
         }
     }
