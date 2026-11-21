@@ -1027,16 +1027,16 @@ void MainGate_wait_for_panel_motion(StgRec *record) {
 /* The s16 f1E = -0xC8 - ((rcos(s16 at +0x28 * 0x10) * 0xC8) >> 0xC); calls St1a_draw_packet_row(rec); the
  * halfword at +0x28 is incremented; when the new s16 value is >= 0x81: f08 = 3. */
 void func_80129670(StgRec *h) {
-    StgFx *fx = (StgFx *)h;
+    MainGateTimedPanels *panels = (MainGateTimedPanels *)h;
     /* NEEDED (formlint): s16, not s32: as s32 the function is 124 B, not 132 (3 differing lines). */
     s16 step;
 
-    fx->f1E = -0xC8 - ((s32) (rcos(*(s16 *)&fx->f28 * 0x10) * 0xC8) >> 0xC);
-    St1a_draw_packet_row(fx);
-    step = (u16) *(s16 *)&fx->f28 + 1;
-    *(s16 *)&fx->f28 = step;
+    panels->y = -0xC8 - ((rcos((s16)panels->timer * 0x10) * 0xC8) >> 0xC);
+    St1a_draw_packet_row((StgFx *)h);
+    step = panels->timer + 1;
+    panels->timer = step;
     if (step >= 0x81) {
-        fx->f08 = 3;
+        panels->f08 = 3;
     }
 }
 
