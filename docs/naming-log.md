@@ -8200,6 +8200,15 @@ renamed then reverted), `Pool_flush_pending_frees` (func_80031AA4; lane6), `Bear
 (func_80042094; decomp). `Bearing_turn_quadrant` (func_80031F84) stays because of the devicelint and XDECL findings its rename would expose
 in overlay callers (m7-fnname2fix). The two `Memory_range_is_clear` proposals (func_8001782C, func_800177F8) name two functions with one
 name and stay open.
+## m7-fnname3fix r1
+
+Placeholders left in fnname3's renamed bodies (its review's finding 3), renamed (identifiers and comments only, PS1 bytes unchanged):
+- `Moji_sub_0A_frame_flash` `r`/`q`/`p` -> `slot`/`quad_addr`/`second_mode_addr` (the slot, the flat quad's packet address, the second DR_MODE's).
+- `Actor_test_pool_room` `a`/`p` -> `limit_row`/`slot` (the row of the limit table D_800899E0; the actor slot walked at 0x10C bytes).
+- `Sound_command_start_sequence` `arg` -> `request` (the queued sound request).
+- Checked in the other renamed definitions: `Start_bar_draw` `p`/`q`/`s` -> `prim`/`next`/`sprite`, `Start_strip_digits_draw` `p` ->
+  `prim_ptr`, `Load_screen_spin_step` `p` -> `quad`. The GTE vectors and temporaries (`v`, `z`, `t[]`, `vt`) and the level-of-detail
+  address `p` in `Tile_draw_by_depth`/`Map_draw_queued_tiles` stay: no role name for them is clearer than the asm-model letter.
 ## m7-mainname5 r1
 
 39 main functions, 4,964 B. 3 data names. 11 functions with comments or local names only. 77 function names left as proposals. The linked evidence for each applied name is in [naming.md](naming.md#names).

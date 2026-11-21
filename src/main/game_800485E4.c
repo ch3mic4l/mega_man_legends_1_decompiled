@@ -8382,41 +8382,41 @@ void Moji_sub_01_frame_anim(MojiSlot *m) {
  * it or caches the symbol's address in a register); docs/hard-ptrorder.md. Equivalence test: src/pc/functest/Moji_sub_0A_frame_flash.c. Named as sub-opcode 10 of the table D_8008AAC0,
  * as Moji_sub_01_frame_anim is sub-opcode 1. */
 #ifdef NON_MATCHING
-void Moji_sub_0A_frame_flash(MojiSlot *r) {
+void Moji_sub_0A_frame_flash(MojiSlot *slot) {
     u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
-    u32 p;
-    u32 q;
+    u32 second_mode_addr;
+    u32 quad_addr;
     DR_MODE *mode;
     MojiDB *db;
 
-    q = *prim_ptr;
-    *prim_ptr = q + 0x18;
-    r->prim[0] = q;
-    PS1_P(u8, r->prim[0])[3] = 5;
-    PS1_P(u8, r->prim[0])[7] = 0x28;
-    PS1_P(u8, r->prim[0])[7] |= 2;
-    PS1_P(u8, r->prim[0])[4] = ((u8 *)r->prim)[0x18]; /* PS1-layout: the byte at +0xB0 */
-    PS1_P(u8, r->prim[0])[5] = ((u8 *)r->prim)[0x19];
-    PS1_P(u8, r->prim[0])[6] = ((u8 *)r->prim)[0x1A];
+    quad_addr = *prim_ptr;
+    *prim_ptr = quad_addr + 0x18;
+    slot->prim[0] = quad_addr;
+    PS1_P(u8, slot->prim[0])[3] = 5;
+    PS1_P(u8, slot->prim[0])[7] = 0x28;
+    PS1_P(u8, slot->prim[0])[7] |= 2;
+    PS1_P(u8, slot->prim[0])[4] = ((u8 *)slot->prim)[0x18]; /* PS1-layout: the byte at +0xB0 */
+    PS1_P(u8, slot->prim[0])[5] = ((u8 *)slot->prim)[0x19];
+    PS1_P(u8, slot->prim[0])[6] = ((u8 *)slot->prim)[0x1A];
     mode = PS1_P(DR_MODE, *prim_ptr);
     *prim_ptr = PS1_A(mode + 1);
     SetDrawMode(mode, 0, 0, GetTPage(0, 0, 0x3C0, 0x100), NULL);
     db = PS1_P(MojiDB, D_80098934[0]);
-    addPrim(&db->ot[r->layer], mode);
-    PS1_P(POLY_F4, r->prim[0])->x0 = r->quad[0];
-    PS1_P(POLY_F4, r->prim[0])->y0 = r->quad[1];
-    PS1_P(POLY_F4, r->prim[0])->x1 = r->quad[2];
-    PS1_P(POLY_F4, r->prim[0])->y1 = r->quad[3];
-    PS1_P(POLY_F4, r->prim[0])->x2 = r->quad[4];
-    PS1_P(POLY_F4, r->prim[0])->y2 = r->quad[5];
-    PS1_P(POLY_F4, r->prim[0])->x3 = r->quad[6];
-    PS1_P(POLY_F4, r->prim[0])->y3 = r->quad[7];
-    addPrim(&db->ot[r->layer], PS1_P(POLY_F4, r->prim[0]));
-    p = *prim_ptr;
-    *prim_ptr = p + 0xC;
-    mode = PS1_P(DR_MODE, p);
+    addPrim(&db->ot[slot->layer], mode);
+    PS1_P(POLY_F4, slot->prim[0])->x0 = slot->quad[0];
+    PS1_P(POLY_F4, slot->prim[0])->y0 = slot->quad[1];
+    PS1_P(POLY_F4, slot->prim[0])->x1 = slot->quad[2];
+    PS1_P(POLY_F4, slot->prim[0])->y1 = slot->quad[3];
+    PS1_P(POLY_F4, slot->prim[0])->x2 = slot->quad[4];
+    PS1_P(POLY_F4, slot->prim[0])->y2 = slot->quad[5];
+    PS1_P(POLY_F4, slot->prim[0])->x3 = slot->quad[6];
+    PS1_P(POLY_F4, slot->prim[0])->y3 = slot->quad[7];
+    addPrim(&db->ot[slot->layer], PS1_P(POLY_F4, slot->prim[0]));
+    second_mode_addr = *prim_ptr;
+    *prim_ptr = second_mode_addr + 0xC;
+    mode = PS1_P(DR_MODE, second_mode_addr);
     SetDrawMode(mode, 0, 0, GetTPage(0, 2, 0x3C0, 0x100), NULL);
-    addPrim(&PS1_P(MojiDB, D_80098934[0])->ot[r->layer], mode);
+    addPrim(&PS1_P(MojiDB, D_80098934[0])->ot[slot->layer], mode);
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_sub_0A_frame_flash);

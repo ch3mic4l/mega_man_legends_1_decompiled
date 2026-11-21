@@ -759,7 +759,7 @@ void Load_screen_transform_points(s16 cx, s16 cy, s16 angle, s16 scale);
  * fills the buffer's ten quads with the picture's colour, page and the points' corners and links them into the buffer's table; after
  * 0x40 steps turns the fade overlay on at 0xFF and goes to the next stage-load step. */
 void Load_screen_spin_step(void) {
-    POLY_FT4 *p;
+    POLY_FT4 *quad;
     s32 step;
     s32 pic;
     u32 col;
@@ -770,7 +770,7 @@ void Load_screen_spin_step(void) {
     corner = (u8 (*)[4])&D_8008214C[18]; /* PS1-layout: the corner table right after the 18 points */
     step = D_80098A6C;
     D_80098810 = 0;
-    p = D_80098E70[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))];
+    quad = D_80098E70[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))];
     pic = D_80098A6B;
     if ((step & 3) == 0) {
         col = D_80097A60[pic][0];
@@ -783,23 +783,23 @@ void Load_screen_spin_step(void) {
     } else {
         Load_screen_transform_points(0xA0, 0x78, step * 32, step * 200 + 0x100);
     }
-    for (i = 0; i < 10; i++, p++) {
-        setlen(p, 9);
-        p->r0 = col;
-        p->g0 = col >> 8;
-        p->b0 = col >> 16;
-        p->code = col >> 24;
-        p->tpage = (p->tpage & 0x7F) | page;
-        p->clut = GetClut(0, 0x1F0);
-        p->x0 = D_80099190[corner[i][0]].x;
-        p->y0 = D_80099190[corner[i][0]].y;
-        p->x1 = D_80099190[corner[i][1]].x;
-        p->y1 = D_80099190[corner[i][1]].y;
-        p->x2 = D_80099190[corner[i][2]].x;
-        p->y2 = D_80099190[corner[i][2]].y;
-        p->x3 = D_80099190[corner[i][3]].x;
-        p->y3 = D_80099190[corner[i][3]].y;
-        addPrim(&PS1_P(ShadeDB, D_80098934[0])->ot2, p);
+    for (i = 0; i < 10; i++, quad++) {
+        setlen(quad, 9);
+        quad->r0 = col;
+        quad->g0 = col >> 8;
+        quad->b0 = col >> 16;
+        quad->code = col >> 24;
+        quad->tpage = (quad->tpage & 0x7F) | page;
+        quad->clut = GetClut(0, 0x1F0);
+        quad->x0 = D_80099190[corner[i][0]].x;
+        quad->y0 = D_80099190[corner[i][0]].y;
+        quad->x1 = D_80099190[corner[i][1]].x;
+        quad->y1 = D_80099190[corner[i][1]].y;
+        quad->x2 = D_80099190[corner[i][2]].x;
+        quad->y2 = D_80099190[corner[i][2]].y;
+        quad->x3 = D_80099190[corner[i][3]].x;
+        quad->y3 = D_80099190[corner[i][3]].y;
+        addPrim(&PS1_P(ShadeDB, D_80098934[0])->ot2, quad);
     }
     D_80098A6C++;
     if (D_80098A6C >= 0x40) {
@@ -1908,9 +1908,9 @@ typedef struct { s16 access; s8 mode, priority; u8 sequence, played; s16 command
 PS1_LAYOUT(MainSeqSlot, 8);
 s16 SsSeqOpen(u32 address, s16 bank);
 void SsSeqPlay(s16 access, s8 mode, s16 repeats);
-void Sound_command_start_sequence(u8 *arg) {
+void Sound_command_start_sequence(u8 *request) {
     /* PS1-layout: 8-byte command argument: signed id +2, force word +4; 4-byte command: bank +0, sequence +1, slot/priority +2; player slots use MainSeqSlot (8 bytes). */
-    u8 *command = D_8008241C + *(s16 *)(arg + 2) * 4;
+    u8 *command = D_8008241C + *(s16 *)(request + 2) * 4;
     s32 bank = func_8001A1FC(command[0] & 0x3F);
     s32 sequence;
     MainSeqSlot *slot;
@@ -1918,7 +1918,7 @@ void Sound_command_start_sequence(u8 *arg) {
     sequence = func_8001A238(command[1] & 0x7F);
     if (sequence == -1) return;
     slot = (MainSeqSlot *)D_80098AF8 + (command[2] >> 4);
-    if (*(s32 *)(arg + 4) == 0 && slot->played && slot->command == *(s16 *)(arg + 2)) return;
+    if (*(s32 *)(request + 4) == 0 && slot->played && slot->command == *(s16 *)(request + 2)) return;
     if ((command[2] & 15) < slot->priority) return;
     if (slot->access != -1 && slot->mode != -1) {
         if (slot->mode == 0) {
@@ -1940,7 +1940,7 @@ void Sound_command_start_sequence(u8 *arg) {
         }
         D_800AD152[0] = 0x7F;
         /* PS1-layout: 8-byte command argument: signed id +2, force word +4; 4-byte command: bank +0, sequence +1, slot/priority +2; player slots use MainSeqSlot (8 bytes). */
-        slot->command = *(u16 *)(arg + 2);
+        slot->command = *(u16 *)(request + 2);
     }
 }
 #else

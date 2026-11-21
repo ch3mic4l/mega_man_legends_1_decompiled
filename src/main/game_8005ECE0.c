@@ -1507,65 +1507,65 @@ PS1_LAYOUT(SprtW, 0x14);
  * the screen is not identified). With which == 0 and (y == 0x46, width == 0x28) or (y != 0x46, width == 0x46) a sprite (code 0x64) follows at x + 0x18 (width 0x46) or x + 0xA. Name from the m7-callmap1 call map (docs/naming-log.md). */
 void Start_bar_draw(s32 x, s32 y, s32 width, s32 which) {
     u32 *start = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
-    Ft4H *p = (Ft4H *)start;
-    Ft4H *q = p + 1;
+    Ft4H *prim = (Ft4H *)start;
+    Ft4H *next = prim + 1;
     s32 row = y + which * 2;
     u32 col = ((u32)which * 8u + 0x90u) << 8;
     u32 col2 = ((u32)which * 8u + 0x95u) << 8;
     DispBuf *ot;
 
-    p->tag = (9 << PSX_TAG_LEN_SHIFT) | PSX_LINK(q);
-    p->x2 = x;
-    p->x0 = x;
-    p->uv0 = col | 0x60;
-    p->uv1 = col | 0x61;
-    p->uv2 = col2 | 0x60;
-    p->rgb = 0x2C808080;
-    p->x3 = x + width + 6;
-    p->x1 = x + width + 6;
-    p->y1 = row;
-    p->y0 = row;
-    p->y3 = row + 5;
-    p->y2 = row + 5;
-    p->tpage = 0xC;
-    p->clut = 0x3E83;
-    p->uv3 = col2 | 0x61;
-    p = q;
-    q = p + 1;
-    p->tag = (9 << PSX_TAG_LEN_SHIFT) | PSX_LINK(q);
-    p->uv0 = col | 0x6F;
-    p->uv1 = col | 0x73;
-    p->uv2 = col2 | 0x6F;
-    p->rgb = 0x2C808080;
-    p->x2 = x + width + 6;
-    p->x0 = x + width + 6;
-    p->x3 = x + width + 10;
-    p->x1 = x + width + 10;
-    p->y1 = row;
-    p->y0 = row;
-    p->y3 = row + 5;
-    p->y2 = row + 5;
-    p->tpage = 0xC;
-    p->clut = 0x3E83;
-    p->uv3 = col2 | 0x73;
-    p = q;
+    prim->tag = (9 << PSX_TAG_LEN_SHIFT) | PSX_LINK(next);
+    prim->x2 = x;
+    prim->x0 = x;
+    prim->uv0 = col | 0x60;
+    prim->uv1 = col | 0x61;
+    prim->uv2 = col2 | 0x60;
+    prim->rgb = 0x2C808080;
+    prim->x3 = x + width + 6;
+    prim->x1 = x + width + 6;
+    prim->y1 = row;
+    prim->y0 = row;
+    prim->y3 = row + 5;
+    prim->y2 = row + 5;
+    prim->tpage = 0xC;
+    prim->clut = 0x3E83;
+    prim->uv3 = col2 | 0x61;
+    prim = next;
+    next = prim + 1;
+    prim->tag = (9 << PSX_TAG_LEN_SHIFT) | PSX_LINK(next);
+    prim->uv0 = col | 0x6F;
+    prim->uv1 = col | 0x73;
+    prim->uv2 = col2 | 0x6F;
+    prim->rgb = 0x2C808080;
+    prim->x2 = x + width + 6;
+    prim->x0 = x + width + 6;
+    prim->x3 = x + width + 10;
+    prim->x1 = x + width + 10;
+    prim->y1 = row;
+    prim->y0 = row;
+    prim->y3 = row + 5;
+    prim->y2 = row + 5;
+    prim->tpage = 0xC;
+    prim->clut = 0x3E83;
+    prim->uv3 = col2 | 0x73;
+    prim = next;
     if (which == 0) {
         if ((y == 0x46 && width == 0x28) || (y != 0x46 && width == 0x46)) {
-            SprtW *s = (SprtW *)p;
+            SprtW *sprite = (SprtW *)prim;
 
-            q = p + 1;
-            s->tag = (4 << PSX_TAG_LEN_SHIFT) | PSX_LINK(q);
-            s->rgb = 0x64808080;
-            s->x0 = width == 0x46 ? x + 0x18 : x + 0xA;
-            s->y0 = y;
-            s->uvclut = 0x3E82F028;
-            s->wh = 0x60018;
-            p = q;
+            next = prim + 1;
+            sprite->tag = (4 << PSX_TAG_LEN_SHIFT) | PSX_LINK(next);
+            sprite->rgb = 0x64808080;
+            sprite->x0 = width == 0x46 ? x + 0x18 : x + 0xA;
+            sprite->y0 = y;
+            sprite->uvclut = 0x3E82F028;
+            sprite->wh = 0x60018;
+            prim = next;
         }
     }
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(prim);
     ot = PS1_P(DispBuf, D_80098934[0]);
-    addPrims(&ot->ot, start, (u32 *)p - 10);
+    addPrims(&ot->ot, start, (u32 *)prim - 10);
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", Start_bar_draw);
@@ -1712,7 +1712,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", Start_status_strip_draw);
  * FUNCTIONAL: 63 lines off, gcc keeps the constants of the loop in registers where the original loads them each time and spends a stack frame on it (src/pc/functest/Start_strip_digits_draw.c). Name from the m7-callmap1 call map (docs/naming-log.md). */
 #ifdef NON_MATCHING
 u32 Start_strip_digits_draw(u32 prim, u32 xy, s32 value, s32 flags) {
-    u32 *p = PS1_P(u32, prim);
+    u32 *prim_ptr = PS1_P(u32, prim);
     s32 n = (flags & 0xFF) - 1;
     s32 i;
 
@@ -1720,17 +1720,17 @@ u32 Start_strip_digits_draw(u32 prim, u32 xy, s32 value, s32 flags) {
         s32 digit = value % 10;
 
         if (!((i != n || (flags & 0x200)) && value == 0 && (flags & 0x100))) {
-            catPrim(p, p + 5);
-            setlen(p, 4);
-            p[1] = 0x64808080;
-            p[2] = xy + i * 7;
-            p[4] = 0x80008;
-            p[3] = (digit * 8 + 0x60) | 0x3E75B000;
-            p += 5;
+            catPrim(prim_ptr, prim_ptr + 5);
+            setlen(prim_ptr, 4);
+            prim_ptr[1] = 0x64808080;
+            prim_ptr[2] = xy + i * 7;
+            prim_ptr[4] = 0x80008;
+            prim_ptr[3] = (digit * 8 + 0x60) | 0x3E75B000;
+            prim_ptr += 5;
         }
         value /= 10;
     }
-    return PS1_A(p);
+    return PS1_A(prim_ptr);
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", Start_strip_digits_draw);
