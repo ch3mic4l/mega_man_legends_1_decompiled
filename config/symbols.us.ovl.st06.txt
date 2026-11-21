@@ -130,3 +130,4 @@ Stg_init_contact_approach = 0x80114988; // type:func
 St06_step_timed_actor_motion = 0x8010F618; // type:func
 St06_step_actor_landing = 0x80110514; // type:func
 St06_step_flyer_impact = 0x80117F4C; // type:func
+St06_step_actor_walk_to_flag_608 = 0x8011232C; // type:func

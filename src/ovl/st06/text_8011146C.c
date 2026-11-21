@@ -532,14 +532,13 @@ void func_8011227C(StgRec *r) {
 extern s16 D_8012539C[];
 extern u32 D_801253B4[];
 
-/* Walks to the 8-byte entry D_8012539C[f0D] (x at +0, z at +4, turn rate at +6). State 0: state = 1, fAC = 1, f44 = 0x2C,
- * f64 = the entry's halfword at +6. State 1: func_8001A008(0xD7, 0, 0) when fA6 is non-zero; f56 = (f56 + func_80031BEC(pos, entry,
- * f56, f64)) & 0xFFF; func_8002FEA4(record, f44, f46, f48); once dx*dx + dz*dz (record pos minus entry x and z) is below
- * D_801253B4[f0D]: fAC = 0, f44 = 0, state += 1, func_8001DA8C(0x608). */
-void func_8011232C(StgRec *r) {
-    u8 raw = r->state; /* narrow u8 copy of the state byte: widening it to u32/s32 changes 14 lines and shrinks 348 -> 340 B (the slti compare on st needs the byte first) */
+/* Walks to the variant's waypoint and plays a cue when fA6 is set.
+ * Arrival uses the matching squared distance limit; it stops the
+ * actor and sets scene flag 0x608. */
+void St06_step_actor_walk_to_flag_608(StgRec *actor) {
+    u8 raw = actor->state; /* narrow u8 copy of the state byte: widening it to u32/s32 changes 14 lines and shrinks 348 -> 340 B (the slti compare on st needs the byte first) */
     s32 st = raw;
-    s32 off;
+    s32 waypoint_offset;
     s32 dx;
     s32 dz;
 
@@ -550,24 +549,24 @@ void func_8011232C(StgRec *r) {
         if (st != 0) {
             return;
         }
-        r->state = raw + 1;
-        r->fAC = 1;
-        r->f44 = 0x2C;
-        r->f64 = *(u16 *)((u8 *)D_8012539C + r->f0D * 8 + 6); /* PS1-layout: 8-byte entries */
+        actor->state = raw + 1;
+        actor->fAC = 1;
+        actor->f44 = 0x2C;
+        actor->f64 = *(u16 *)((u8 *)D_8012539C + actor->f0D * 8 + 6); /* PS1-layout: 8-byte entries */
         return;
     }
-    if (r->fA6 != 0) {
+    if (actor->fA6 != 0) {
         func_8001A008(0xD7, 0, 0);
     }
-    r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&((StgMove *)r)->pos, (SVECTOR *)((u8 *)D_8012539C + r->f0D * 8), r->f56, r->f64)) & 0xFFF;
-    func_8002FEA4((u8 *)r, r->f44, r->f46, r->f48);
-    off = r->f0D * 8;
-    dx = ((StgMove *)r)->pos.x - *(s16 *)((u8 *)D_8012539C + off);
-    dz = ((StgMove *)r)->pos.z - *(s16 *)((u8 *)D_8012539C + off + 4);
-    if ((u32)(dx * dx + dz * dz) < D_801253B4[r->f0D]) {
-        r->fAC = 0;
-        r->f44 = 0;
-        r->state = r->state + 1;
+    actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&((StgMove *)actor)->pos, (SVECTOR *)((u8 *)D_8012539C + actor->f0D * 8), actor->f56, actor->f64)) & 0xFFF;
+    func_8002FEA4((u8 *)actor, actor->f44, actor->f46, actor->f48);
+    waypoint_offset = actor->f0D * 8;
+    dx = ((StgMove *)actor)->pos.x - *(s16 *)((u8 *)D_8012539C + waypoint_offset);
+    dz = ((StgMove *)actor)->pos.z - *(s16 *)((u8 *)D_8012539C + waypoint_offset + 4);
+    if ((u32)(dx * dx + dz * dz) < D_801253B4[actor->f0D]) {
+        actor->fAC = 0;
+        actor->f44 = 0;
+        actor->state = actor->state + 1;
         func_8001DA8C(0x608);
     }
 }
