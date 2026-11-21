@@ -288,11 +288,14 @@ def test_bare_overlay_names_in_a_per_unit_list(repo):
 
 def test_list_forms():
     maps = {"main": {"func_80102DD8": "Main_x"}, "st1a": {"func_80102DD8": "Stg_y"}}
-    text = '("st1a", ["func_80102DD8",\n  "func_80102DD8x", func_80102DD8]) "func_80102DD8" ("st05", ["func_80102DD8"])'
+    text = '("st1a", ["func_80102DD8",\n  "func_80102DD8x",]) "func_80102DD8" ("st05", ["func_80102DD8"])'
     out = rm.apply(text, maps)
-    assert out == '("st1a", ["Stg_y",\n  "func_80102DD8x", func_80102DD8]) "Main_x" ("st05", ["Main_x"])'
+    assert out == '("st1a", ["Stg_y",\n  "func_80102DD8x",]) "Main_x" ("st05", ["Main_x"])'
     assert rm.sane(text, out, maps)
     assert not rm.sane(text, out.replace('"Stg_y"', '"Main_x"'), maps)
+    # m7-renamemerge2fix2: a bare name in a list is syntax the scanner cannot read: refused, not left alone
+    with pytest.raises(rm.Refused, match="cannot read"):
+        rm.apply('("st1a", ["func_80102DD8", func_80102DD8])', maps)
 
 
 def test_token_pass_merges_each_sides_different_rename_on_one_line(repo):
@@ -557,3 +560,63 @@ def test_symbols_dedup_keeps_rows_differing_in_trailing_whitespace(tmp_path):
     assert p.read_text() == text
     p.write_text(HDR + fn("Cd_read", 0x80012000) + fn("Cd_read", 0x80012000).replace("\n", "\r\n"))
     assert rm.main(["--symbols", str(p)]) == 0  # the terminator alone differs: an exact duplicate
+
+
+def test_an_explicit_qualifier_in_a_list_wins_over_the_lists_unit():
+    """Review P2 #1 (m7-renamemerge2fix2): `"st1b:func_80100000"` inside an st1a list is st1b's; Stage_step is st1b's at another
+    address, so the pair is refused although st1a has Stage_step at 0x80100000."""
+    t = {**table("st1a", {0x80100000: "Stage_step"}, {0x80100000: "Stage_step"}),
+         **table("st1b", {0x80101000: "Stage_step"}, {0x80101000: "Stage_step"})}
+    at = rm.addresses(t)
+    x, y = '    "st1b:func_80100000",', '    "st1b:Stage_step",'
+    assert rm.token_line(x, y, at, [(0, len(x), "st1a")]) is None
+    x2, y2 = '    "st1b_func_80100000",', '    "st1b_Stage_step",'
+    assert rm.token_line(x2, y2, at, [(0, len(x2), "st1a")]) is None
+    # the qualifier is what counts: an st1b address in an st1a list is taken, and a bare one there stays st1a's
+    assert rm.token_line(x.replace("80100000", "80101000"), y, at, [(0, len(x), "st1a")]) == y
+    assert rm.token_line('    "func_80100000",', '    "Stage_step",', at, [(0, 20, "st1a")]) == '    "Stage_step",'
+    merged = ('L = [("st1a", [\n' + "<" * rm.MARK + " ours\n" + x + "\n" + "=" * rm.MARK + "\n" + y + "\n"
+              + ">" * rm.MARK + " theirs\n" + "])]\n")
+    assert rm.token_pass(merged, at) is None
+
+
+def test_a_bare_pair_in_a_list_whose_unit_has_no_table_is_refused():
+    """Review P2 #1: an st1c list (no symbols file) keeps its unit; the sole st1a match does not resolve the pair."""
+    t = table("st1a", {0x80100000: "Stage_step"}, {0x80100000: "Stage_step"})
+    at = rm.addresses(t)
+    x, y = '    "func_80100000",', '    "Stage_step",'
+    assert rm.token_line(x, y, at) == y  # bare, outside a list: the one unit naming it
+    assert rm.token_line(x, y, at, [(0, len(x), "st1c")]) is None
+    merged = lambda u: ('L = [("' + u + '", [\n' + "<" * rm.MARK + " ours\n" + x + "\n" + "=" * rm.MARK + "\n" + y  # noqa: E731
+                        + "\n" + ">" * rm.MARK + " theirs\n" + "])]\n")
+    assert rm.token_pass(merged("st1c"), at) is None
+    assert rm.token_pass(merged("st1a"), at) == 'L = [("st1a", [\n' + y + "\n])]\n"
+
+
+def test_the_token_fallback_refuses_a_name_inside_a_longer_string():
+    """Review P2 #2: inside a list only a complete string element is a pair."""
+    t = table("st1a", {0x80100000: "Stage_step"}, {0x80100000: "Stage_step"})
+    at = rm.addresses(t)
+    x, y = '    "prefix func_80100000 suffix",', '    "prefix Stage_step suffix",'
+    assert rm.token_line(x, y, at, [(0, len(x), "st1a")]) is None
+    merged = ('L = [("st1a", [\n' + "<" * rm.MARK + " ours\n" + x + "\n" + "=" * rm.MARK + "\n" + y + "\n"
+              + ">" * rm.MARK + " theirs\n" + "])]\n")
+    assert rm.token_pass(merged, at) is None
+    # adjacent literals in the fallback: refused too
+    x3, y3 = '    "func_80100000" "_s",', '    "Stage_step" "_s",'
+    assert rm.token_line(x3, y3, at, [(0, len(x3), "st1a")]) is None
+
+
+@pytest.mark.parametrize("body", ['"Old" "_suffix", "Old"', '"Old",\n "_suffix" "Old"', '"Old", r"Old"', '"Old", """Old"""',
+                                  '"Old", Old', '"Old", ["Old"]', '"Old",, "Old"'])
+def test_list_syntax_the_scanner_cannot_read_is_refused(body):
+    """Review P2 #2: adjacent literals (one element `"Old_suffix"` to Python) and other list syntax are refused, in apply(),
+    sane(), occurs() and the resolver."""
+    maps = {"st1a": {"Old": "Existing"}}
+    text = '("st1a", [' + body + '])'
+    with pytest.raises(rm.Refused, match="cannot read"):
+        rm.apply(text, maps)
+    t_o = table("st1a", {0x80101000: "Old"}, {0x80101000: "Existing"})
+    t_t = table("st1a", {0x80101000: "Old"}, {0x80101000: "Old"})
+    with pytest.raises(rm.Refused, match="cannot read"):
+        rm.resolve("tools/pc/configure_pc.py", text, text, text + "\n", t_o, t_t)

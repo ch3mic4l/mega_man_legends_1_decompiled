@@ -8,15 +8,19 @@ maps to the base, and `git merge-file` merges the three normalised texts.
 Names are matched per unit: main names unprefixed (an identifier not after a word character or ':') or after `main:`; overlay names
 only prefixed (`st1d:old`, `st1d_old`), or bare and quoted inside a per-unit list `("st1a", ["old", ...])` (m7-renamemerge2: the
 `tools/pc/configure_pc.py` lists; only that unit's map applies there, main's does not; m7-renamemerge2fix: only a complete
-string element, quotes and escapes parsed, so a quoted fragment inside a longer string is left alone). The `.psyq` symbol files are not read.
+string element, quotes and escapes parsed, so a quoted fragment inside a longer string is left alone; m7-renamemerge2fix2: a list
+body must be comma-delimited string literals with whitespace and comments between, else the file is refused). The `.psyq` symbol
+files are not read.
 
 Token pass (m7-renamemerge2): a hunk the normalised merge still conflicts on is merged line by line when its two sides have the
 same line count, each line pair the same token count, and every differing token pair is a default name (`func_/D_/jtbl_XXXXXXXX`)
 against a real name that a symbols file of the base or either side gives that same address (prose names a bare overlay
 function the map pass cannot see); the real name is kept. Any other difference leaves the conflict. The pair is looked up in
-its own unit (m7-renamemerge2fix: overlay addresses overlap): an explicit `unit:` / `unit_` qualifier, else the per-unit list
-holding it; a bare pair only when exactly one unit has that name at that address and no other unit names the address or holds
-the name elsewhere.
+its own unit (m7-renamemerge2fix: overlay addresses overlap): an explicit `unit:` / `unit_` qualifier first (m7-renamemerge2fix2:
+it wins over the enclosing list's unit), else the per-unit list holding it (any list, a unit without a symbols file kept, so its
+pairs are refused), else bare: only when exactly one unit has that name at that address and no other unit names the address or
+holds the name elsewhere. Inside a list only a complete string element is a pair (the token itself, `unit:token` or
+`unit_rest`); any other differing token there is refused.
 
 Several merge bases (criss-cross; m7-renamemerge2): the file is resolved against each real base (its text at that commit, the
 maps from that base), and accepted only when every base gives the same clean result; BASEFILE is then not read.
@@ -32,7 +36,8 @@ Refused (exit 1, the reason on stdout; mergetip.sh leaves the conflict open):
   holds them: m7-renamemerge1fix);
 - a new name of one side occurs in the other side's text (or the base's) and names another address there (the other side's or the
   base's symbols have it at another address; m7-renamemerge2fix: a bare element of that unit's per-unit list counts);
-- a per-unit list with an unterminated string or no closing `]`;
+- a per-unit list with an unterminated string or no closing `]`, or with syntax other than comma-delimited string literals
+  (adjacent literals `"a" "b"`, a prefixed or triple-quoted string, a bare name, a nested list: m7-renamemerge2fix2);
 - a normalised text changed anything other than whole map renames (sanity: identifier by identifier, line by line);
 - the normalised merge still conflicts.
 
@@ -130,33 +135,44 @@ def list_end(text, at):
     raise Refused("a per-unit list is not closed")
 
 
-def list_spans(text, units):
-    """[(start, end, unit)] of the bodies of per-unit lists `("unit", [...])` whose unit is an overlay in UNITS."""
+def list_spans(text, units=None):
+    """[(start, end, unit)] of the bodies of per-unit lists `("unit", [...])` whose unit is an overlay in UNITS (None: every
+    list, main and units without a symbols file included, for the token pass: m7-renamemerge2fix2)."""
     out = []
     for m in LIST.finditer(text):
-        if m.group(2) in units and m.group(2) != "main":
+        if units is None or (m.group(2) in units and m.group(2) != "main"):
             out.append((m.end(), list_end(text, m.end()), m.group(2)))
+    return out
+
+
+def all_elements(text, a, b):
+    """[(start, end)] of the contents of every string element in the list body TEXT[A:B]. The body must be string literals,
+    each a whole comma-delimited element, with whitespace and `#` comments between them; anything else (adjacent literals
+    `"a" "b"`, a prefixed or triple-quoted string, a name, a call, a nested list) is Refused (m7-renamemerge2fix2)."""
+    out, at, want = [], a, "element"  # want: what may come next ("element" also allows the end: a trailing comma or [])
+    while at < b:
+        c = text[at]
+        if c.isspace():
+            at += 1
+        elif c == "#":
+            nl = text.find("\n", at, b)
+            at = b if nl < 0 else nl
+        elif c in "\"'" and want == "element":
+            m = STRING.match(text, at, b)
+            if not m:
+                raise Refused(f"an unterminated string in a per-unit list at offset {at}")
+            out.append((m.start(2), m.end(2)))
+            at, want = m.end(), "comma"
+        elif c == "," and want == "comma":
+            at, want = at + 1, "element"
+        else:
+            raise Refused(f"per-unit list syntax the resolver cannot read at offset {at} ({c!r})")
     return out
 
 
 def elements(text, a, b):
     """[(start, end)] of the contents of the string elements in TEXT[A:B] that are one whole identifier (m7-renamemerge2fix)."""
-    out, at = [], a
-    while at < b:
-        c = text[at]
-        if c in "\"'":
-            m = STRING.match(text, at, b)
-            if not m:
-                raise Refused(f"an unterminated string in a per-unit list at offset {at}")
-            if WORD.fullmatch(m.group(2)):
-                out.append((m.start(2), m.end(2)))
-            at = m.end()
-        elif c == "#":
-            nl = text.find("\n", at, b)
-            at = b if nl < 0 else nl
-        else:
-            at += 1
-    return out
+    return [(s, e) for s, e in all_elements(text, a, b) if WORD.fullmatch(text[s:e])]
 
 
 def apply_plain(text, maps):
@@ -257,27 +273,56 @@ def pair_ok(unit, real, addr, at):
     return True
 
 
-def token_line(x, y, at, spans=()):
+QUAL = re.compile(r"(\w+):(\w+)")
+
+
+def qualified(a, b, at):
+    """(unit, a, b) when the tokens A and B both carry one known unit's `unit_` prefix and one of the rests is a default name."""
+    for u in sorted(at, key=len, reverse=True):
+        if u != "main" and a.startswith(u + "_") and b.startswith(u + "_"):
+            ra, rb = a[len(u) + 1:], b[len(u) + 1:]
+            if DEFAULT.match(ra) or DEFAULT.match(rb):
+                return u, ra, rb
+    return None
+
+
+def token_line(x, y, at, spans=(), elems=None):
     """The token merge of the two lines X and Y (see the docstring's token pass), or None when they differ otherwise. A pair is
-    looked up in its unit: an explicit `unit:` or `unit_` qualifier, else the per-unit list holding it (SPANS: [(start, end,
-    unit)] relative to X), else bare (pair_ok)."""
+    looked up in its unit (m7-renamemerge2fix2): an explicit `unit:` or `unit_` qualifier first, else the per-unit list holding
+    it (SPANS: [(start, end, unit)] relative to X; a unit without a symbols file finds nothing and is refused), else bare
+    (pair_ok). Inside a list only a complete string element counts (ELEMS: [(start, end)] of the element contents relative to
+    X, else read from SPANS): one that is the token itself, `unit:token` or `unit_rest`; any other pair in a list is refused."""
     tx, ty = TOK.findall(x), TOK.findall(y)
     if len(tx) != len(ty):
         return None
+    if elems is None:
+        try:
+            elems = [se for s, e, _u in spans for se in all_elements(x, s, e)]
+        except Refused:
+            return None
     out, pos = [], 0
     for i, (a, b) in enumerate(zip(tx, ty)):
         if a != b:
-            unit = next((u for s, e, u in spans if s <= pos < e), None)
-            if unit is None and i >= 2 and tx[i - 1] == ":" and WORD.fullmatch(tx[i - 2]):
+            listed = next((u for s, e, u in spans if s <= pos < e), None)
+            unit, pa, pb = None, a, b
+            if listed is not None:
+                el = next(((s, e) for s, e in elems if s <= pos and pos + len(a) <= e), None)
+                if el is None:
+                    return None  # not inside a complete string element
+                content, q = x[el[0]:el[1]], QUAL.fullmatch(x[el[0]:el[1]])
+                if content == a:
+                    q2 = qualified(a, b, at)
+                    unit, pa, pb = q2 if q2 else (listed, a, b)
+                elif q and q.start(2) + el[0] == pos and q.group(2) == a:
+                    unit = q.group(1)
+                else:
+                    return None
+            elif i >= 2 and tx[i - 1] == ":" and WORD.fullmatch(tx[i - 2]):
                 unit = tx[i - 2]  # `unit:name` (a unit without a symbols file finds nothing: refused)
-            pa, pb = a, b
-            if unit is None:
-                for u in sorted(at, key=len, reverse=True):
-                    if u != "main" and a.startswith(u + "_") and b.startswith(u + "_"):
-                        ra, rb = a[len(u) + 1:], b[len(u) + 1:]
-                        if DEFAULT.match(ra) or DEFAULT.match(rb):
-                            unit, pa, pb = u, ra, rb
-                            break
+            else:
+                q2 = qualified(a, b, at)
+                if q2:
+                    unit, pa, pb = q2
             da, db = DEFAULT.match(pa), DEFAULT.match(pb)
             if bool(da) == bool(db):
                 return None
@@ -311,8 +356,10 @@ def token_pass(merged, at):
         offs[n] = pos
         view.append(ln)
         pos += len(ln) + 1
+    text = "\n".join(view)
     try:
-        spans = list_spans("\n".join(view), set(at))
+        spans = list_spans(text)
+        elems = [se for s, e, _u in spans for se in all_elements(text, s, e)]
     except Refused:
         return None
     out, i = [], 0
@@ -332,7 +379,8 @@ def token_pass(merged, at):
         for n, (x, y) in enumerate(zip(o, t), i + 1):
             p = offs[n]
             rel = [(max(s, p) - p, min(e, p + len(x)) - p, u) for s, e, u in spans if s < p + len(x) and e > p]
-            m = token_line(x, y, at, rel)
+            rel_el = [(s - p, e - p) for s, e in elems if p <= s and e <= p + len(x)]
+            m = token_line(x, y, at, rel, rel_el)
             if m is None:
                 return None
             out.append(m)
