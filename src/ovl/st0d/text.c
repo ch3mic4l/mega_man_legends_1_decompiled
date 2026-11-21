@@ -519,12 +519,10 @@ extern s16 D_80098A72;
 extern s32 D_8010C90C[];
 extern u32 D_8010CEEC[];
 
-/* A phase of the controller of the st0d screen (the record is a title-style controller: f04 the phase, f05 the step, fA4 the
- * callback record): step 0 waits for func_8001D878, then points D_800BC7F0 and fA4 at the tables D_8010C90C and D_8010CEEC and
- * goes to step 1; step 1 calls the callback (the second word of the fA4 record) every frame until func_8001DE84 reports an
- * input while the state byte has bit 0x80 clear and D_80098788 and D_80098A72 are zero, then sets state bit 1, calls
- * func_80101548 and moves to the next phase (f05 0, f04 + 1); with f08 0xFF it moves on at once. */
-void func_80100F00(StgRec *ctl) {
+/* Waits for scene readiness before installing the callback table.
+ * Runs the callback each frame until the input gate or the immediate
+ * advance sentinel moves the controller to the next phase. */
+void St0d_step_scene_callback_until_input(StgRec *ctl) {
     u32 flags;
     u32 step;
 
