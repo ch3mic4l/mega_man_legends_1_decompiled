@@ -592,6 +592,11 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1b 0x80102148` | `Flutter_cue_04_set_scene_49_actor_bytes` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010DF28` cue 4, actor link 0x30. |
+| `st1b 0x801018AC` | `Flutter_cue_04_place_scene_48_actor_4` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010DD68` cue 4, actor link 0x34. |
+| `st1b 0x801017B0` | `Flutter_cue_02_place_scene_48_actor_2` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010DD68` cue 2, actor link 0x2C. |
+| `st1b 0x801018E8` | `Flutter_cue_05_set_scene_48_pair_mode` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010DD68` cue 5, actor links 0x30 and 0x34. |
+| `st1b 0x80101AF8` | `Flutter_cue_0D_set_scene_48_pair_modes` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010DD68` cue 0x0D, actor links 0x28 and 0x2C. |
 | `st1b 0x80101EFC` | `Flutter_cue_01_step_scene_49_actor_3` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010DF28` cue 1; slot 3 is the scene link at 0x30. |
 | `st1b 0x80101A1C` | `Flutter_cue_0A_step_scene_48_actor_4` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010DD68`, cue 0x0A; actor slot 4 at scene work offset 0x34. |
 | `st1b 0x80101920` | `Flutter_cue_06_place_scene_48_pair` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010DD68`, cue 6; writes both actor links at offsets 0x28 and 0x2C. |
