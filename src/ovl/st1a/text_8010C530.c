@@ -29,7 +29,7 @@
 void MainGate_step_actor_kind_02(StgRec *actor, StgRec *scene, s16 *state_out) {
     switch (actor->f08) {
     case 0:
-        func_8010C3CC(actor, state_out);
+        MainGate_init_kind_table_actor(actor, state_out);
         actor->fFC = 0xC;
         actor->f0D = 0;
         actor->f0E = 0x1E;
@@ -75,17 +75,18 @@ void MainGate_step_actor_kind_02(StgRec *actor, StgRec *scene, s16 *state_out) {
     }
 }
 
-/* Switch on f08, tests on the other record's f09 and f10. Case 0 calls func_8010C3CC(rec, sub).
+/* Switch on f08, tests on the other record's f09 and f10. Case 0 calls MainGate_init_kind_table_actor(rec, sub).
  * Case 1 sets fAD = 0xFF and f08++ when f09 == 6 and f10 == 5. Case 2, for f09 == 7 and f10 ==
  * 1, sets fAC = 0x14, fAD = 0xFF, *sub = 0 and steps f08. Case 3 sets fAD = 0xFF, and when f09
  * == 0x13 and f10 == 5 also fFC = 0xF and f08++. Case 4 does nothing. */
 void func_8010C688(StgRec *rec, StgRec *scene, s16 *sub) {
     switch (rec->f08) {
     case 0:
-        func_8010C3CC(rec, sub);
+        MainGate_init_kind_table_actor(rec, sub);
         break;
     case 1:
         rec->fAD = 0xFF;
+        /* Caching f09 changes five lines. Caching f10 changes 19 lines (252 to 232 B). */
         if (scene->f09 == 6 && scene->f10 == 5) {
             rec->f08 = rec->f08 + 1;
         }
@@ -115,7 +116,7 @@ void func_8010C688(StgRec *rec, StgRec *scene, s16 *sub) {
 void MainGate_step_actor_kind_04(StgRec *actor, StgRec *scene, s16 *sub) {
     switch (actor->f08) {
     case 0:
-        func_8010C3CC(actor, sub);
+        MainGate_init_kind_table_actor(actor, sub);
         break;
     case 1:
         /* Caching f09 changes five lines. Caching f10 changes 25 lines (284 to 264 B). */

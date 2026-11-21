@@ -592,6 +592,10 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1a:func_8010BF50` (proposed) | `MainGate_step_scene_14_timed_actor` | func | Behaviour (m7-stgsingle2 r1). `D_8012D618[0]` dispatches a scene-14 countdown and animation step. `func_8010C1C8` and `func_8010C254` dereference a `StgSub` as halfwords. The typed layout change belongs in a separate task. |
+| `st1a 0x8010C2B0` | `MainGate_step_scene_actor_kind_table` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_8012D620[0]`; selects `D_80131DC8` and the visible draw entry `D_80131DFC` by `f03`. |
+| `st1a 0x8010C3CC` | `MainGate_init_kind_table_actor` | func | Behaviour (m7-stgsingle2 r1). Kinds 0 through 4 call this in state 0; model and animation come from `D_80131DDC` and `D_80131DF0`. |
+| `st1a 0x8010C484` | `MainGate_step_actor_kinds_00_01` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80131DC8[0,1]`; both entries test scene cue 0x11 and frame 1, then update the actor according to its kind. |
 | `st1a:func_801020C4` (proposed) | `MainGate_position_linked_scene_actors` | func | Behaviour (m7-stgsingle2 r1). The loop indexes raw words at `0x24 + 4*i` into several record members. A typed linked-record list needs separate layout work. |
 | `st1a:func_80102F20` (proposed) | `MainGate_arena_cue_09_step_linked_effect` | func | Behaviour (m7-stgsingle2 r1). Late frames read and write a word over the declared `f48` and `f4A` halfwords. Keep the address name pending a typed layout. |
 | `st1a:func_80102FEC` (proposed) | `MainGate_arena_cue_0A_step_linked_effect` | func | Behaviour (m7-stgsingle2 r1). Late frames read and write a word over the declared `f48` and `f4A` halfwords. Keep the address name pending a typed layout. |

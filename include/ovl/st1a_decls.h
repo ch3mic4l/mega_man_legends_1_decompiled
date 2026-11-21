@@ -800,7 +800,7 @@ s16 func_8010BE58(StgRec *, s32);
 u8 func_8010BEA8(StgRec *, s32, s32);
 void func_8010C1C8(StgRec *, s16 *);
 void func_8010C254(StgRec *arg0, s16 *arg1);
-void func_8010C3CC(StgRec *, s16 *);
+void MainGate_init_kind_table_actor(StgRec *, s16 *);
 void func_8010C8A0(StgRec *arg0);
 void func_8010D448(StgRec *);
 s32 func_8010D4B4(StgRec *);

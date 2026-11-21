@@ -90,3 +90,6 @@ MainGate_cue_00_start_cd_sequence = 0x80101304; // type:func
 MainGate_arena_cue_07_draw_red_fan = 0x80102DD8; // type:func
 MainGate_arena_cue_08_place_rotating_record = 0x80102E8C; // type:func
 MainGate_arena_cue_0F_select_player_tracks = 0x80103330; // type:func
+MainGate_step_scene_actor_kind_table = 0x8010C2B0; // type:func
+MainGate_init_kind_table_actor = 0x8010C3CC; // type:func
+MainGate_step_actor_kinds_00_01 = 0x8010C484; // type:func
