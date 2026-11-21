@@ -554,23 +554,25 @@ void func_80110AC0(StgHdlRec *h) {
 u8 *func_8001EAE8(u8 *arg0);
 extern s32 D_8011851C;
 
-/* When f10 is 0: the records at f2C and f30 get f09 = 1 and state = 0, then func_80111C08(9). When
- * f10 is 0x3A: func_8001EAE8(&D_8011851C), and the record at f24 gets f09 = 0 and state = 0. Then
- * func_80111C6C. */
-void func_80110BD0(StgHdlRec *h) {
-    StgRec *r = (StgRec *)h;
-    switch (r->f10) {
+/* Cue 4 starts the two f2C/f30 actors and player script 9.
+ * At tick 58 it passes D_8011851C to func_8001EAE8 and resets the f24 actor's mode and state. */
+void St19_phase_00_cue_04_start_linked_actors(StgHdlRec *cue) {
+    StgRec *scene = (StgRec *)cue;
+    switch (scene->f10) {
     case 0x0:
-        PS1_P(StgRec, r->f2C)->f09 = 1;
-        PS1_P(StgRec, r->f2C)->state = 0;
-        PS1_P(StgRec, r->f30)->f09 = 1;
-        PS1_P(StgRec, r->f30)->state = 0;
+        /* Re-read scene->f2C for the second store (8 diff lines, 184 to 176 bytes if cached). */
+        PS1_P(StgRec, scene->f2C)->f09 = 1;
+        PS1_P(StgRec, scene->f2C)->state = 0;
+        /* Re-read scene->f30 for the second store (9 diff lines, 184 to 176 bytes if cached). */
+        PS1_P(StgRec, scene->f30)->f09 = 1;
+        PS1_P(StgRec, scene->f30)->state = 0;
         func_80111C08(9);
         break;
     case 0x3A:
         func_8001EAE8((u8 *)&D_8011851C);
-        PS1_P(StgRec, r->f24)->f09 = 0;
-        PS1_P(StgRec, r->f24)->state = 0;
+        /* Re-read scene->f24 for the second store (7 diff lines, 184 to 176 bytes if cached). */
+        PS1_P(StgRec, scene->f24)->f09 = 0;
+        PS1_P(StgRec, scene->f24)->state = 0;
         break;
     }
     func_80111C6C(D_800B51B0);
@@ -653,19 +655,19 @@ void func_80110DF0(StgHdlRec *h) {
 extern s32 D_800B55DC;
 extern s16 D_800B55EA;
 
-/* Switch on f10. Case 5: D_800B55EA = -7, D_800B55DC = 0xFFF90000, D_800B55F8 = 0x85,
- * func_80111C08(0xF), and the record at f24 gets f09 = 5 and state = 0. Case 0xA:
- * func_80111C08(0x10). Case 0x5C: func_80111C08(0x11). Then func_80111C6C. */
-void func_80110E44(StgHdlRec *h) {
-    StgRec *r = (StgRec *)h;
-    switch (r->f10) {
+/* Cue 0A changes saved player Y and restarts the f24 actor in mode 5 on tick 5.
+ * It selects player scripts 0xF, 0x10 and 0x11, and steps the player cursor every tick. */
+void St19_phase_00_cue_0A_select_player_scripts(StgHdlRec *cue) {
+    StgRec *scene = (StgRec *)cue;
+    switch (scene->f10) {
     case 5:
         D_800B55EA = -7;
         D_800B55DC = 0xFFF90000;
         D_800B55F8 = 0x85;
         func_80111C08(0xF);
-        PS1_P(StgRec, r->f24)->f09 = 5;
-        PS1_P(StgRec, r->f24)->state = 0;
+        /* Re-read scene->f24 for the second store (8 diff lines, 188 to 184 bytes if cached). */
+        PS1_P(StgRec, scene->f24)->f09 = 5;
+        PS1_P(StgRec, scene->f24)->state = 0;
         break;
     case 0x0A:
         func_80111C08(0x10);
@@ -877,11 +879,10 @@ void func_801113C4(StgHdlRec *h) {
     D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 17);
 }
 
-/* On f10 == 0: D_800B55F8 = 0x89, func_80111C08(0x16), St19_load_stage_request(1, 1); on 0xA: func_80111C08(0x17); on 0x32:
- * D_800B55F8 = 0x88. Always sets D_800BC7D4 = D_80118E88[(u16 at scratchpad 0x2) & 3] << 16. From f10 0x33 on, the
- * player's saved position z gains 3 and the saved fix z is saved position x << 16. */
+/* Phase 2 requests stage data at entry, selects player scripts and updates the scratchpad-selected value.
+ * From tick 51 it adds 3 to saved position Z and stores saved position X in 16.16 form to saved fix Z. */
 /* FAKEMATCH(D12, edited body): identical scratchpad table assignments in the two arms of the player-pointer test (F2 ruling 2026-11-18). */
-void func_80111458(StgHdlRec *h) {
+void St19_step_phase_02_stage_request(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -910,21 +911,20 @@ void func_80111458(StgHdlRec *h) {
     func_80111C6C((u8 *)pl);
 }
 
-/* When f10 is 0: sets mask 0x02 in f00 of the records at f2C and f30, and gives both f09 = 1 and
- * state = 0. When f10 is 0x3C: the record at f2C gets f09 = 3 and state = 0. In every case:
- * D_800BC7D4 = D_80118E88[(u16 at scratchpad 0x2) & 3] << 17. */
-void func_80111564(StgHdlRec *h) {
-    if (((StgRec *)h)->f10 == 0) {
-        PS1_P(StgRec, ((StgRec *)h)->f2C)->f00 |= 2;
-        PS1_P(StgRec, ((StgRec *)h)->f30)->f00 |= 2;
-        PS1_P(StgRec, ((StgRec *)h)->f2C)->f09 = 1;
-        PS1_P(StgRec, ((StgRec *)h)->f2C)->state = 0;
-        PS1_P(StgRec, ((StgRec *)h)->f30)->f09 = 1;
-        PS1_P(StgRec, ((StgRec *)h)->f30)->state = 0;
+/* Phase 3 activates and restarts two linked actors, then switches the f2C actor to mode 3 at tick 60.
+ * The scratchpad selector updates D_800BC7D4 on every tick. */
+void St19_step_phase_03_linked_actor_cues(StgHdlRec *cue) {
+    if (((StgRec *)cue)->f10 == 0) {
+        PS1_P(StgRec, ((StgRec *)cue)->f2C)->f00 |= 2;
+        PS1_P(StgRec, ((StgRec *)cue)->f30)->f00 |= 2;
+        PS1_P(StgRec, ((StgRec *)cue)->f2C)->f09 = 1;
+        PS1_P(StgRec, ((StgRec *)cue)->f2C)->state = 0;
+        PS1_P(StgRec, ((StgRec *)cue)->f30)->f09 = 1;
+        PS1_P(StgRec, ((StgRec *)cue)->f30)->state = 0;
     }
-    if (((StgRec *)h)->f10 == 0x3C) {
-        PS1_P(StgRec, ((StgRec *)h)->f2C)->f09 = 3;
-        PS1_P(StgRec, ((StgRec *)h)->f2C)->state = 0;
+    if (((StgRec *)cue)->f10 == 0x3C) {
+        PS1_P(StgRec, ((StgRec *)cue)->f2C)->f09 = 3;
+        PS1_P(StgRec, ((StgRec *)cue)->f2C)->state = 0;
     }
     D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 17);
 }
@@ -1075,7 +1075,7 @@ extern u8 D_800C356F;
 
 /* Copies entry `idx` (four halfwords) of the table at D_80100468 to D_800C3560/3562/3564/356A and sets
  * D_800C356C = -1, D_800C356E = 0x19, D_800C356F = the entry index `entry`; clears D_800C356D, sets D_800C3570/3571 to 0xFF.
- * Called by the f10 state handlers (func_80111458 and siblings). The stage request layout is in game_800485E4.c. */
+ * Called by the f10 state handlers (St19_step_phase_02_stage_request and siblings). The stage request layout is in game_800485E4.c. */
 void St19_load_stage_request(s32 idx, s32 entry) {
     Stg3560Tab tab = D_80100468;
     s16 *row = tab.e[idx].v;
@@ -1442,34 +1442,32 @@ void St19_actor_cue_00_restart_linked_actor_states(StgHdlRec *header) {
     }
 }
 
-/* When f10 is 0: the record at f28 gets f09 = 1 and state = 0, mask 0x02 of the first byte of the
- * records at f2C and f30 is cleared, savedFix.x = 0x01040000, func_80030150(&savedFix, &savedPos).
- * When f10 is 0xA: the record at f28 gets f09 = 1 and state = 0. When f10 is 0x1E: it gets f09 = 2
- * and state = 0. */
-void func_80112328(StgHdlRec *h) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    StgRec *e; /* one pointer local reused for all the record loads: separate PS1_P reads change the registers and load f28 twice */
-    s32 m = ~2; /* the asm keeps -3 in a register for both ANDs: the plain `&= ~2` is an andi 0xFD */
-    if (((StgRec *)h)->f10 == 0) {
-        e = PS1_P(StgRec, ((StgRec *)h)->f28);
-        e->f09 = 1;
-        e->state = 0;
-        e = PS1_P(StgRec, ((StgRec *)h)->f2C);
-        *(u8 *)e &= m;
-        e = PS1_P(StgRec, ((StgRec *)h)->f30);
-        *(u8 *)e &= m;
-        pl->savedFix.x = 0x01040000;
-        func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
+/* Actor cue 1 restarts the actor at f28 and clears mask 2 on the two other linked records.
+ * It updates the player's saved X at entry and selects the f28 actor's next mode at tick 30. */
+void St19_actor_cue_01_restart_single_actor(StgHdlRec *cue) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    StgRec *actor; /* one pointer local reused for all the record loads: separate PS1_P reads change the registers and load f28 twice */
+    s32 clearMask = ~2; /* the asm keeps -3 in a register for both ANDs: the plain `&= ~2` is an andi 0xFD */
+    if (((StgRec *)cue)->f10 == 0) {
+        actor = PS1_P(StgRec, ((StgRec *)cue)->f28);
+        actor->f09 = 1;
+        actor->state = 0;
+        actor = PS1_P(StgRec, ((StgRec *)cue)->f2C);
+        *(u8 *)actor &= clearMask;
+        actor = PS1_P(StgRec, ((StgRec *)cue)->f30);
+        *(u8 *)actor &= clearMask;
+        player->savedFix.x = 0x01040000;
+        func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
     }
-    if (((StgRec *)h)->f10 == 0xA) {
-        e = PS1_P(StgRec, ((StgRec *)h)->f28);
-        e->f09 = 1;
-        e->state = 0;
+    if (((StgRec *)cue)->f10 == 0xA) {
+        actor = PS1_P(StgRec, ((StgRec *)cue)->f28);
+        actor->f09 = 1;
+        actor->state = 0;
     }
-    if (((StgRec *)h)->f10 == 0x1E) {
-        e = PS1_P(StgRec, ((StgRec *)h)->f28);
-        e->f09 = 2;
-        e->state = 0;
+    if (((StgRec *)cue)->f10 == 0x1E) {
+        actor = PS1_P(StgRec, ((StgRec *)cue)->f28);
+        actor->f09 = 2;
+        actor->state = 0;
     }
 }
 

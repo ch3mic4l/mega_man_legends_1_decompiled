@@ -409,7 +409,7 @@ void functest_st0d_func_80108040(void);
 void functest_st1b_func_8010A380(void);
 void functest_st05_func_80123878(void);
 void functest_st08_func_8010B0A0(void);
-void functest_st19_func_80111458(void);
+void functest_st19_St19_step_phase_02_stage_request(void);
 void functest_st10_func_80103010(void);
 void functest_func_8002DC84(void);
 void functest_st03_func_8010D400(void);

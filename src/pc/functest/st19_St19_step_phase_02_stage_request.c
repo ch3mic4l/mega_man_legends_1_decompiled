@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets, selector values and call arguments derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80111458` of the st19 overlay (src/ovl/st19/text_801106C4.c; the C symbol of the PC build is st19__func_80111458): the f10 phase handler
+/* Equivalence test of the FUNCTIONAL `St19_step_phase_02_stage_request` of the st19 overlay (src/ovl/st19/text_801106C4.c; the C symbol of the PC build is st19__St19_step_phase_02_stage_request): the f10 phase handler
  * that sets a sound slot / a flag byte, the camera shake word and the player's saved position.
- * The asm (func_80111458.s of the matching build's split, 0x10C bytes). With f = the signed word at rec + 0x10 and P = the player work at RAM 0xB51B0:
+ * The asm (St19_step_phase_02_stage_request.s of the matching build's split, 0x10C bytes). With f = the signed word at rec + 0x10 and P = the player work at RAM 0xB51B0:
  *   f == 0:    byte D_800B55F8 = 0x89; func_80111C08(0x16); St19_load_stage_request(1, 1)
  *   f == 0xA:  func_80111C08(0x17)          f == 0x32:  byte D_800B55F8 = 0x88          (any other f: nothing yet)
  *   then       word D_800BC7D4 = (s32)((s16 table D_80118E88)[(u16 at scratchpad+2) & 3] << 16)
@@ -30,7 +30,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st19__func_80111458(StgHdlRec *h);
+void st19__St19_step_phase_02_stage_request(StgHdlRec *h);
 
 #define REC 0x001F0000u /* the record (StgHdlRec/StgRec) */
 #define PL 0x000B51B0u  /* D_800B51B0, the player work */
@@ -159,42 +159,42 @@ static int run_case(const char *what, u32 seed, u32 f10, unsigned seen[NFLAW + 1
 
     clog.n = 0;
     ft_gen_hook = gen;
-    st19__func_80111458((StgHdlRec *)(ps1ram + REC));
+    st19__St19_step_phase_02_stage_request((StgHdlRec *)(ps1ram + REC));
     ft_gen_hook = NULL;
 
     if (!same(&clog, &mlog)) {
-        fprintf(stderr, "st19 func_80111458 (%s): the call log differs (%d calls, model %d)\n", what, clog.n, mlog.n);
+        fprintf(stderr, "st19 St19_step_phase_02_stage_request (%s): the call log differs (%d calls, model %d)\n", what, clog.n, mlog.n);
         ok = 0;
     }
     if (memcmp(ps1ram, img, PS1_RAM_SIZE) != 0) {
         for (k = 0; k < PS1_RAM_SIZE && ps1ram[k] == img[k]; k++) {}
-        fprintf(stderr, "st19 func_80111458 (%s): RAM differs, first at offset 0x%X\n", what, k);
+        fprintf(stderr, "st19 St19_step_phase_02_stage_request (%s): RAM differs, first at offset 0x%X\n", what, k);
         ok = 0;
     }
     if (memcmp(keep_scr, g_scratch, PS1_SCRATCH_SIZE) != 0) {
-        fprintf(stderr, "st19 func_80111458 (%s): a scratchpad store\n", what);
+        fprintf(stderr, "st19 St19_step_phase_02_stage_request (%s): a scratchpad store\n", what);
         ok = 0;
     }
     /* by construction, read straight from the fixture */
     if (clog.n < 1 || clog.c[clog.n - 1 < MAXCALL ? clog.n - 1 : MAXCALL - 1].kind != FTG_ST19_1C6C || clog.c[clog.n - 1 < MAXCALL ? clog.n - 1 : MAXCALL - 1].v[0] != (long long)PL) {
-        fprintf(stderr, "st19 func_80111458 (%s): by construction: the last call is not func_80111C6C(P)\n", what);
+        fprintf(stderr, "st19 St19_step_phase_02_stage_request (%s): by construction: the last call is not func_80111C6C(P)\n", what);
         ok = 0;
     }
     for (k = 0; k < (unsigned)clog.n && k < MAXCALL; k++)
         if (clog.c[k].kind == FTG_ST19_1C08 && (s32)f10 != 0 && (s32)f10 != 0xA) {
-            fprintf(stderr, "st19 func_80111458 (%s): by construction: func_80111C08 called for f10 0x%X\n", what, f10);
+            fprintf(stderr, "st19 St19_step_phase_02_stage_request (%s): by construction: func_80111C08 called for f10 0x%X\n", what, f10);
             ok = 0;
         }
     if (rd32(ps1ram + CAM) != ((u32)(s32)(s16)rd16(keep_ram + TAB + 2 * (sc2 & 3u)) << 16)) {
-        fprintf(stderr, "st19 func_80111458 (%s): by construction: D_800BC7D4 is not the table entry << 16\n", what);
+        fprintf(stderr, "st19 St19_step_phase_02_stage_request (%s): by construction: D_800BC7D4 is not the table entry << 16\n", what);
         ok = 0;
     }
     if ((s32)f10 >= 0x33 && (s16)rd16(ps1ram + PL + 0x43C) != (s16)(z0 + 3)) {
-        fprintf(stderr, "st19 func_80111458 (%s): by construction: the saved z did not grow by 3\n", what);
+        fprintf(stderr, "st19 St19_step_phase_02_stage_request (%s): by construction: the saved z did not grow by 3\n", what);
         ok = 0;
     }
     if ((s32)f10 >= 0x33 && rd32(ps1ram + PL + 0x430) != ((u32)(s32)x0 << 16)) {
-        fprintf(stderr, "st19 func_80111458 (%s): by construction: the saved fix z is not x << 16\n", what);
+        fprintf(stderr, "st19 St19_step_phase_02_stage_request (%s): by construction: the saved fix z is not x << 16\n", what);
         ok = 0;
     }
 
@@ -216,7 +216,7 @@ static u32 rnd_next(u32 *s) {
     return *s >> 8;
 }
 
-void functest_st19_func_80111458(void) {
+void functest_st19_St19_step_phase_02_stage_request(void) {
     static const u32 sel[] = {0, 1, 2, 9, 0xA, 0xB, 0x31, 0x32, 0x33, 0x34, 0x35, 0x100, 0x7FFFFFFFu, 1u << 31, 0xFFFFFFFFu, 0xFFFFFFCDu, 0x1000000Au, 0x10000000u};
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
@@ -246,7 +246,7 @@ void functest_st19_func_80111458(void) {
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st19 func_80111458: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st19 St19_step_phase_02_stage_request: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
