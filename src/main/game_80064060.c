@@ -576,10 +576,11 @@ s32 Card_format(s32 slot) {
     return func_80064A7C(slot) == 1 ? -1 : 0;
 }
 
-extern u8 D_8009AB30[], D_8009AB31[]; /* the two-byte buffer written to the card's first sector */
+extern u8 D_8009AB30[], D_8009AB31[]; /* first two bytes of the sector write buffer */
 
-/* Writes the two bytes 0xFF 0xFF (D_8009AB30) to sector 0 of the card in slot 0/1 (channel slot << 4): flushes the hardware events, _new_card, _card_write, hardware wait. Returns 1 when the wait
- * says IOE (0), else 0. */
+/* Marks the first two bytes of the buffer as 0xFF and writes sector 0.
+ * Slot zero selects channel 0, and a nonzero slot selects 0x10.
+ * Returns 1 when the hardware wait reports IOE (event result 0). */
 s32 func_80064FF0(s32 slot) {
     D_8009AB31[0] = 0xFF;
     D_8009AB30[0] = 0xFF;
