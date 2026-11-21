@@ -608,6 +608,7 @@ void func_80110D14(StgHdlRec *h) {
     v = r->f10;
     switch (v) {
     case 0:
+        /* NEEDED: re-read r->f24 for the second store (15 diff lines, 152 to 148 bytes if cached). */
         PS1_P(StgRec, r->f24)->f09 = 3;
         PS1_P(StgRec, r->f24)->state = 0;
         Stg_select_script_pair(0xA);
@@ -758,6 +759,7 @@ void func_801110B4(StgHdlRec *h) {
         D_800B55D8 = -0xF00000;
         D_800B55E0 = 0x640000;
         Stg_select_script_pair(0);
+        /* NEEDED: re-read r->f24 for the second store (6 diff lines, 144 to 136 bytes if cached). */
         PS1_P(StgRec, r->f24)->f09 = 0xA;
         PS1_P(StgRec, r->f24)->state = 0;
     }
