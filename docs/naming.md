@@ -2418,7 +2418,7 @@ Six functions converted by m7-card-t9zl got their comments and readable paramete
 | `main 0x8002CA10` | same | func | kept: queues one record from a position (the height from the probe `func_80048EA4`) for `func_8002CB18`; no Capcom name known |
 | `main 0x8002FBF4` | `Pool_free_below_entry_area` (since m7-lane6big1 r2; row in "Main's big FUNCTIONAL functions") | func | frees the live records of the actor pools whose pointer word is outside the entry area (the clean-up before the next entry); no Capcom name known |
 | `st05 0x8011B0B4` | same | func | kept: entry 3 of `D_80131988`, the state machine (by `f09`) of the object that `func_8011ADB4` sets up |
-| `st05 0x80101A70` | same | func | kept: the title loader's set-up after its CD read (state 4 of `func_801017C4`); FUNCTIONAL form parameter `loader` (m7-stageasm30) |
+| `st05 0x80101A70` | same | func | kept: the title loader's set-up after its CD read (state 4 of `Title_step_disc_loader`); FUNCTIONAL form parameter `loader` (m7-stageasm30) |
 | `st05 0x801188C0` | same | func | kept: steps a stage record, updates motion, and handles collisions; FUNCTIONAL locals `rec`, `pl`, `hit`, `count`, and `fx` (m7-stageasm30) |
 | `st05 0x8011E92C` | same | func | kept: entry 6 of the ObjCall table `D_8012D9A4`, the per-step handler of the object `Stg_init_animation_block` sets up; calls `D_80131B10[f08]` |
 | `st05 0x8011CF8C` | same | func | kept: spawns four effect records (kind 3) from the four 0x18-byte steps of the record's `f180` vectors; called by `func_8011B0B4` (state 2 on odd counts, state 6 at the landing) |
@@ -4748,3 +4748,23 @@ The naming pass on the stage overlays' FUNCTIONAL functions still called `func_`
 | `st0b:func_80100844` | `Stg_step_lake_entry_cd` | func | Behaviour (m7-stgsingle8 r1). D_801198A0[0] leads the entry sequence. func_80101070 issues the entry request and the step waits on the CD load before setting up the fade. |
 | `st06:func_80120AAC` | `Stg_step_city_hall_kind29_path` | func | Behaviour (m7-stgsingle8 r1). D_80121D4C[0x29] via the scratchpad actor dispatch. D_8012B91C and D_8012B91E hold the waypoint coordinate and turn; func_80048E6C supplies the ground height. |
 | `st05:func_801017C4` | `Title_step_disc_loader` | func | Behaviour (m7-stgsingle8 r1). The title follow-up in func_80101C24 is phase 6. Phase 3 enqueues 0x20000000, phase 4 waits on func_8001D878 and calls func_80101A70. The title callback is identified in that setup function's docs/naming.md row. |
+| `st05:func_80104250` | `Stg_step_raid_deploy_actor_2` (proposed) | func | m7-stgsingle8 r1. Raid actor slot; +0x1C StgWords4 view needs body work. |
+| `st05:func_80104E08` | `Stg_step_raid_dialogue_actor_2` (proposed) | func | m7-stgsingle8 r1. Raid dialogue after D_80130638[5]; +0x0C/+0x0F header views need body work. |
+| `st05:func_80104FFC` | `Stg_step_raid_dialogue_actor_3` (proposed) | func | m7-stgsingle8 r1. Raid dialogue after D_80130638[5]; +0x0C/+0x0F header views need body work. |
+| `st05:func_80100E08` | `Title_step_glyph_cues` (proposed) | func | m7-stgsingle8 r1. D_8012E740 and D_8012E790 are the glyph tables; the interleaved declarations need review. |
+| `st02:func_80102538` | `Stg_scene_step_actor_ascent` (proposed) | func | m7-stgsingle8 r1. Ascent at D_801074F4[1]; the declared argument to func_80105C28 disagrees with its definition. |
+| `st05:func_8012AB24` | `St05_step_scene_670` (proposed) | func | m7-stgsingle8 r1. The inherited wide store at PL_WORK +0xC hit D16. |
+| `st06:func_8011EA08` | `Stg_step_city_hall_bobbing_path` (proposed) | func | m7-stgsingle8 r1. Lane3 changes the same call site. |
+| `st0b:func_80101070` | `Stg_request_lake_entry` (proposed) | func | m7-stgsingle8 r1. Leading player-table callback through func_80100AF8; five inherited extent findings need body work. |
+| `st04:func_80106F90` | `Stg_step_sentinel_gate_turn_and_move` (proposed) | func | m7-stgsingle8 r1. Gate movement in D_8010CA4C; mandatory plain forms need body work. |
+| `st04:func_80106E84` | `Stg_step_sentinel_gate_pose_cues` (proposed) | func | m7-stgsingle8 r1. D_8010CA4C[3]; five plain cast removals need body work. |
+| `st05:func_8011BCF4` | `Stg_step_downtown_burst_fire` (proposed) | func | m7-stgsingle8 r1. Lane3 edits a declaration in the call path. |
+| `st05:func_8011C9B0` | `Stg_spawn_downtown_actor_shot` (proposed) | func | m7-stgsingle8 r1. Called by func_8011BCF4. Lane3 edits its declaration units. |
+| `st05:func_8011E490` | `Stg_step_downtown_spark_trail` (proposed) | func | m7-stgsingle8 r1. Mandatory narrow expression needs body work. |
+| `st05:func_80115E98` | `St05_select_actor_exit_direction` (proposed) | func | m7-stgsingle8 r1. Route-link selector; lane4 and lane6 both conflict in its PC wrapper. |
+| `st05:func_8011E92C` | `Stg_step_animation_block` (proposed) | func | m7-stgsingle8 r1. D_8012D9A4[6] ObjCall handler. Its PC fixture references touch the wrapper file under lane4 and lane6. |
+| `st0b:func_8010552C` | `Stg_step_lake_actor_animation_attack` (proposed) | func | m7-stgsingle8 r1. D_8011AB08[2]; local width and the +0x380 view need body work. |
+| `st05:func_8011A9EC` | `St05_step_attack_actor_shadow` (proposed) | func | m7-stgsingle8 r1. D_8012D9A0[0] dispatcher; raw +0x440 region hits D7. |
+| `st05:func_801183FC` | `St05_step_paprika_voice_cue` (proposed) | func | m7-stgsingle8 r1. D_801318D8[3]; mandatory counter width and cast changes stay for body review. |
+| `st05:func_80118640` | `St05_step_paprika_scene_flag` (proposed) | func | m7-stgsingle8 r1. D_801318D8[5] signals 0x641. Its mandatory plain cast removal stays for body review. |
+| `st05:func_80118684` | `St05_finish_paprika_scene` (proposed) | func | m7-stgsingle8 r1. D_801318D8[6] returns to the idle handler. Its mandatory plain cast removal stays for body review. |

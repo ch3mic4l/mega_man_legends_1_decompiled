@@ -8347,3 +8347,7 @@ Named 98 single-copy overlay functions (39,760 original bytes) from st00 through
   (`Stg_interactive_object_state`), st08 `func_8010F6C4` (`Stg_route_check_separation`), st14 `func_8010BCD8`
   (`Stg_ground_check_flags`), st14 `func_8010A02C` and st1d `func_8010965C` (`Stg_chase_player_timed`).
 - Ruling records and `docs/hard*.md`, `docs/fakematch-census.md` and old `docs/claims.md` rows keep the address names.
+
+## m7-stgsingle8 r1
+
+Named 52 single-copy stage functions (30,656 linked bytes) in st00–st0f. The ledger records their dispatch slots, callers and route evidence. The code changes are symbol and local names, comments and corresponding references. The three stgsingle6 reference corrections are separate. Proposals cover the functions held for existing form, extent, device or branch findings. Cross-overlay families remain with lane6.

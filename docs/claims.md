@@ -1197,45 +1197,45 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle6 r1: st05/text.c 80104000, 801044F4, 80104BD0 raid deployment and dialogue callbacks; st03/text_8010B444.c 8010B858 Forest actor step and its declaration lines | in review: rename and source evidence in docs/naming.md |
 | farmhits (lane1) | m7-stgsingle6 r1: st05/text.c 80103E68 raid player approach, st08/text_8010B248.c 8010BDC0 scene object initializer, st0b/text.c 80101070 entry request and its st0b declarations and calls | in review: raid approach; Uptown and Lake Jyun entry sections released |
 | farmhits (lane1) | m7-stgsingle6 r1: st05/text.c 8010105C title display actor turn | in review: rename and source evidence in docs/naming.md |
-| farmhits (lane1) | m7-stgsingle8 r1: st05/text_801060D4.c 801060D4 and st05/text_8012AB24.c 8012AB24 scene steps | in progress |
-| farmhits (lane1) | m7-stgsingle8 r1: st08/text_8010B248.c 8010C784 thrown trial object step and its PC fixture | in progress |
-| farmhits (lane1) | m7-stgsingle8 r1: st0b/text.c 80101070 Lake Jyun entry request and its declarations | in progress |
-| farmhits (lane1) | m7-stgsingle8 r1: correct three stale stgsingle6 references in game_800485E4.c, ps1ops.h and docs/naming.md | in progress |
-| farmhits (lane1) | m7-stgsingle8 r1: st06/text_80117290.c 801197D0, 80119C8C and 8011EA08 slot group and path steps, naming only | in progress |
-| farmhits (lane1) | m7-stgsingle8 r1: st05/text_801060D4.c 801079D0 title scenario selection, naming only | in progress |
-| farmhits (lane1) | m7-stgsingle8 r1: st0b/text_80101270.c 80106278 facing-triggered child spawn, naming only | in progress |
-| farmhits (lane1) | m7-stgsingle8 r1: st05 `text_8011A194.c` 80126160, st04 `text_801061D8.c` 80106C5C, st0e `text_8010148C.c` 801079BC and 80108AE4, and their declarations and references only | in progress |
-| farmhits (lane1) | m7-stgsingle8 r1: st00 `text_80111718.c` 8011381C and 80115848, st08 `text_8010B248.c` 8010FE78, st09 `text_80115014.c` 80115BF0, st06 `text_801142A8.c` 80114988, and their declarations, references and fixture only | in progress |
-| farmhits (lane1) | m7-stgsingle8 r1: st05 text_8012BD2C.c timed trial 8012BD2C, 8012BF74 and 8012C6A0, and their declarations, wrappers and PC fixtures only | in progress |
-| farmhits (lane1) | m7-stgsingle8 r1: st05 text_8011A194.c 8011BCF4, 8011C720, 8011C9B0 and 8011E490 shooting and effects steps, and their references and declarations only | in progress |
-| farmhits (lane1) | m7-stgsingle8 r1: st0e_decls.h declarations for the named Cardon effect callbacks | in progress |
-| farmhits (lane1) | m7-stgsingle8 r1: st0b text_8010A110.c 8010C69C and 8010C8C0, st06 text_8010EE38.c 8010FD0C, st0a text_80103168.c 80104740, and their declarations and references | in progress |
-| farmhits (lane1) | m7-stgsingle8 r1: st0e text_8010148C.c 80108E00 and its declarations, the Cardon prompt step | in progress |
-| farmhits (lane1) | m7-stgsingle8 r1: st0b text_8010A110.c 8010C3B0, text_80101270.c 801019B0 and 8010552C, and their declarations, fixtures and references | in progress |
-| farmhits (lane1) | m7-stgsingle8 r1: st0a text_8010F1F0.c 801114D0, st0d text.c 80102628 and 80103474, and their declarations, fixtures and references | in progress |
-| farmhits (lane1) | m7-stgsingle8 r1: st05 text_80110D38.c 80111CEC and text_8011A194.c 8011F720, and their references in the companion callbacks and route notes | in progress |
-| farmhits (lane1) | m7-stgsingle8 r1: st08 text_801077AC.c 80108180 and its declarations and route references | in progress |
-| farmhits (lane1) | m7-stgsingle8 r1: synchronize renamed-symbol references in record-kinds, ruling-candidates, pc-playthrough, segroute51, segroute57, 1-forest-cardon, 2-lake and PC fixture headers | in progress |
-| farmhits (lane1) | m7-stgsingle8 r1: st05 `text_80111F80.c` 80112B58 and references in `st05obj.h`, `st05_companion_low_link.c` and `st05_func_80111F80.c` | in progress |
-| farmhits (lane1) | m7-stgsingle8 r1: references to the st05 companion initializer in `st05obj.h`, `functest_descriptive.txt`, `pc-card-t9.md` and `4-maingate-ending.md` | in progress |
-| farmhits (lane1) | m7-stgsingle8 r1: st0d `text.c` 80102210 and 80102F88 Boat Shop scene steps and their references | in progress |
-| farmhits (lane1) | m7-stgsingle8 r1: st05 `text_8011A194.c` 8011DFD4 kind-9 animation step | in progress |
-| farmhits (lane1) | m7-stgsingle8 r1: st05 `text_80111F80.c` 80112444 companion throw, declaration and existing dispatcher-test references | in progress |
-| farmhits (lane1) | m7-stgsingle8 r1: st03 `text_8010EC54.c` 80110148 hop and bounce step | in progress |
-| farmhits (lane1) | m7-stgsingle8 r1: st05 `text_80113E6C.c` 80115E98 exit selector and its declaration and wrapper | in progress |
-| farmhits (lane1) | m7-stgsingle8 r1: st05 `text_80116F7C.c` 80118460 hop step, and st0b `text_8010A110.c` 80112F18 trail step | in progress |
-| farmhits (lane1) | m7-stgsingle8 r1: st05 `text_8011A194.c` 8011E92C animation-block step and its fixture references | in progress |
-| farmhits (lane1) | m7-stgsingle8 r1: comment cross-references to stage 05 `80112444` in st0c, st10 and st11 `text.c` and stage 03 `80110148` in st05 `text_8012B314.c`; leave sibling forms intact | in progress |
-| farmhits (lane1) | m7-stgsingle8 r1: st0b text_8010A110.c 80112D10 trail initializer and reference comments | in progress |
-| farmhits (lane1) | m7-stgsingle8 r1: st0a text_8010F1F0.c 80111118, 801112C0 and 801113CC Woods object steps, and their references | in progress |
-| farmhits (lane1) | m7-stgsingle8 r1: st04 text_801061D8.c 8010754C and 80106E84 sentinel waypoint and pose steps, and their decl lines in text_801094D8.c, text_8010A044.c and text_8010A32C.c | in progress |
-| farmhits (lane1) | m7-stgsingle8 r1: st05 text_8011A194.c 8011E750 kind-9 camera callback and references | in progress |
-| farmhits (lane1) | m7-stgsingle8 r1: st05 text_801060D4.c 80106E38 Uptown attack step and its st05 TitleCtl declaration lines | in progress |
-| farmhits (lane1) | m7-stgsingle8 r1: final ledger, naming-log and historical name references in hard-m7-remh0.md and pc-card-t9.md | in progress |
-| farmhits (lane1) | m7-stgsingle8 r1: st05 text_80116F7C.c Paprika steps 801179D4, 80117AD8, 80117FC4, 8011822C, 801183FC, 80118640, 80118684 and 801186FC, plus exact declaration and route references | in progress |
-| farmhits (lane1) | m7-stgsingle8 r1: st0b text.c 80100844 and text_8010A110.c 8010DEF4 Lake Jyun entry and descent steps and references | in progress |
-| farmhits (lane1) | m7-stgsingle8 r1: st06 text_8011FE3C.c 80120AAC City Hall path callback and st05 text.c 801017C4 title loader step and reference comments | in progress |
-| farmhits (lane1) | m7-stgsingle8 r1: current stage 05 symbol references in config/pc_play_attack_item.press and config/pc_play_flutter2.press comments | in progress |
+| farmhits (lane1) | m7-stgsingle8 r1: st05/text_801060D4.c 801060D4 and st05/text_8012AB24.c 8012AB24 scene steps | in review: 801060D4; released 8012AB24 |
+| farmhits (lane1) | m7-stgsingle8 r1: st08/text_8010B248.c 8010C784 thrown trial object step and its PC fixture | in review: names and references in task report |
+| farmhits (lane1) | m7-stgsingle8 r1: st0b/text.c 80101070 Lake Jyun entry request and its declarations | released: naming deferred, see task report |
+| farmhits (lane1) | m7-stgsingle8 r1: correct three stale stgsingle6 references in game_800485E4.c, ps1ops.h and docs/naming.md | in review: names and references in task report |
+| farmhits (lane1) | m7-stgsingle8 r1: st06/text_80117290.c 801197D0, 80119C8C and 8011EA08 slot group and path steps, naming only | in review: 801197D0, 80119C8C; released 8011EA08 |
+| farmhits (lane1) | m7-stgsingle8 r1: st05/text_801060D4.c 801079D0 title scenario selection, naming only | in review: names and references in task report |
+| farmhits (lane1) | m7-stgsingle8 r1: st0b/text_80101270.c 80106278 facing-triggered child spawn, naming only | in review: names and references in task report |
+| farmhits (lane1) | m7-stgsingle8 r1: st05 `text_8011A194.c` 80126160, st04 `text_801061D8.c` 80106C5C, st0e `text_8010148C.c` 801079BC and 80108AE4, and their declarations and references only | in review: names and references in task report |
+| farmhits (lane1) | m7-stgsingle8 r1: st00 `text_80111718.c` 8011381C and 80115848, st08 `text_8010B248.c` 8010FE78, st09 `text_80115014.c` 80115BF0, st06 `text_801142A8.c` 80114988, and their declarations, references and fixture only | in review: 8011381C, 80115848, 8010FE78, 80115BF0; released 80114988 |
+| farmhits (lane1) | m7-stgsingle8 r1: st05 text_8012BD2C.c timed trial 8012BD2C, 8012BF74 and 8012C6A0, and their declarations, wrappers and PC fixtures only | released: naming deferred, see task report |
+| farmhits (lane1) | m7-stgsingle8 r1: st05 text_8011A194.c 8011BCF4, 8011C720, 8011C9B0 and 8011E490 shooting and effects steps, and their references and declarations only | in review: 8011C720; released 8011BCF4, 8011C9B0, 8011E490 |
+| farmhits (lane1) | m7-stgsingle8 r1: st0e_decls.h declarations for the named Cardon effect callbacks | in review: names and references in task report |
+| farmhits (lane1) | m7-stgsingle8 r1: st0b text_8010A110.c 8010C69C and 8010C8C0, st06 text_8010EE38.c 8010FD0C, st0a text_80103168.c 80104740, and their declarations and references | in review: names and references in task report |
+| farmhits (lane1) | m7-stgsingle8 r1: st0e text_8010148C.c 80108E00 and its declarations, the Cardon prompt step | in review: names and references in task report |
+| farmhits (lane1) | m7-stgsingle8 r1: st0b text_8010A110.c 8010C3B0, text_80101270.c 801019B0 and 8010552C, and their declarations, fixtures and references | in review: 8010C3B0, 801019B0; released 8010552C |
+| farmhits (lane1) | m7-stgsingle8 r1: st0a text_8010F1F0.c 801114D0, st0d text.c 80102628 and 80103474, and their declarations, fixtures and references | in review: names and references in task report |
+| farmhits (lane1) | m7-stgsingle8 r1: st05 text_80110D38.c 80111CEC and text_8011A194.c 8011F720, and their references in the companion callbacks and route notes | in review: names and references in task report |
+| farmhits (lane1) | m7-stgsingle8 r1: st08 text_801077AC.c 80108180 and its declarations and route references | in review: names and references in task report |
+| farmhits (lane1) | m7-stgsingle8 r1: synchronize renamed-symbol references in record-kinds, ruling-candidates, pc-playthrough, segroute51, segroute57, 1-forest-cardon, 2-lake and PC fixture headers | in review: names and references in task report |
+| farmhits (lane1) | m7-stgsingle8 r1: st05 `text_80111F80.c` 80112B58 and references in `st05obj.h`, `st05_companion_low_link.c` and `st05_func_80111F80.c` | in review: names and references in task report |
+| farmhits (lane1) | m7-stgsingle8 r1: references to the st05 companion initializer in `st05obj.h`, `functest_descriptive.txt`, `pc-card-t9.md` and `4-maingate-ending.md` | in review: names and references in task report |
+| farmhits (lane1) | m7-stgsingle8 r1: st0d `text.c` 80102210 and 80102F88 Boat Shop scene steps and their references | in review: names and references in task report |
+| farmhits (lane1) | m7-stgsingle8 r1: st05 `text_8011A194.c` 8011DFD4 kind-9 animation step | in review: names and references in task report |
+| farmhits (lane1) | m7-stgsingle8 r1: st05 `text_80111F80.c` 80112444 companion throw, declaration and existing dispatcher-test references | in review: names and references in task report |
+| farmhits (lane1) | m7-stgsingle8 r1: st03 `text_8010EC54.c` 80110148 hop and bounce step | in review: names and references in task report |
+| farmhits (lane1) | m7-stgsingle8 r1: st05 `text_80113E6C.c` 80115E98 exit selector and its declaration and wrapper | released: naming deferred, see task report |
+| farmhits (lane1) | m7-stgsingle8 r1: st05 `text_80116F7C.c` 80118460 hop step, and st0b `text_8010A110.c` 80112F18 trail step | in review: names and references in task report |
+| farmhits (lane1) | m7-stgsingle8 r1: st05 `text_8011A194.c` 8011E92C animation-block step and its fixture references | released: naming deferred, see task report |
+| farmhits (lane1) | m7-stgsingle8 r1: comment cross-references to stage 05 `80112444` in st0c, st10 and st11 `text.c` and stage 03 `80110148` in st05 `text_8012B314.c`; leave sibling forms intact | in review: names and references in task report |
+| farmhits (lane1) | m7-stgsingle8 r1: st0b text_8010A110.c 80112D10 trail initializer and reference comments | in review: names and references in task report |
+| farmhits (lane1) | m7-stgsingle8 r1: st0a text_8010F1F0.c 80111118, 801112C0 and 801113CC Woods object steps, and their references | in review: names and references in task report |
+| farmhits (lane1) | m7-stgsingle8 r1: st04 text_801061D8.c 8010754C and 80106E84 sentinel waypoint and pose steps, and their decl lines in text_801094D8.c, text_8010A044.c and text_8010A32C.c | in review: 8010754C; released 80106E84 |
+| farmhits (lane1) | m7-stgsingle8 r1: st05 text_8011A194.c 8011E750 kind-9 camera callback and references | in review: names and references in task report |
+| farmhits (lane1) | m7-stgsingle8 r1: st05 text_801060D4.c 80106E38 Uptown attack step and its st05 TitleCtl declaration lines | in review: names and references in task report |
+| farmhits (lane1) | m7-stgsingle8 r1: final ledger, naming-log and historical name references in hard-m7-remh0.md and pc-card-t9.md | in review: names and references in task report |
+| farmhits (lane1) | m7-stgsingle8 r1: st05 text_80116F7C.c Paprika steps 801179D4, 80117AD8, 80117FC4, 8011822C, 801183FC, 80118640, 80118684 and 801186FC, plus exact declaration and route references | in review: 801179D4, 80117AD8, 80117FC4, 8011822C, 801186FC; released 801183FC, 80118640, 80118684 |
+| farmhits (lane1) | m7-stgsingle8 r1: st0b text.c 80100844 and text_8010A110.c 8010DEF4 Lake Jyun entry and descent steps and references | in review: names and references in task report |
+| farmhits (lane1) | m7-stgsingle8 r1: st06 text_8011FE3C.c 80120AAC City Hall path callback and st05 text.c 801017C4 title loader step and reference comments | in review: names and references in task report |
+| farmhits (lane1) | m7-stgsingle8 r1: current stage 05 symbol references in config/pc_play_attack_item.press and config/pc_play_flutter2.press comments | in review: names and references in task report |
 
 ## Coordination point: `game_80037534.c`
 

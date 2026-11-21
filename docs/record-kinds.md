@@ -79,7 +79,7 @@ the generic array whole), `STG_REC_2C8` and `STG_REC_308`, and `STG_REC_36C_PREF
   cc1 2.6..2.8 has no anonymous struct members, and a named member in `StgRec` would rename about 4,900 accesses to f308..f36F
   in 123 files.
 - `St0dVertexRec` (st0d, in its unit; 0x350): `SVECTOR vtx[20]` over 0x180..0x21F (st0d `func_80102B14` sets slots 0..19) and
-  `pad220[0xA8]`, opaque in this kind: no handler of the kind (`D_8010D5E0`: `func_80102B14`, `func_80102C00`, `func_80102F88`)
+  `pad220[0xA8]`, opaque in this kind: no handler of the kind (`D_8010D5E0`: `func_80102B14`, `func_80102C00`, `St0d_step_boat_shop_actor_walk_cues`)
   reads 0x220..0x2C7 (m7-matchsweep4fix r1; was `vtx[41]`).
 
 Moved by m7-matchsweep4: st0a `func_8010B0A8`, st0c `func_80108028`, st10 `func_80107D4C`, st11 `func_80106964` (716 B each) and
