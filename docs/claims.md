@@ -1394,6 +1394,11 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle9 r1: st08 text_80102498.c 80105C2C, St08_init_react_or_slide_actor and direct references | in progress |
 | farmhits (lane1) | m7-stgsingle9 r1: st09 text_80115014.c 801158E4, St09_init_pacing_object and direct references | in progress |
 | farmhits (lane1) | m7-stgsingle9 r1: st0a text.c 801014B0, St0a_step_woods_scene_player_restore and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st02 text_80103D8C.c 80103D8C, Stg_sync_linked_roll_to_anim and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st02 text_80103D8C.c 80105724, Stg_fx7_spawn and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st04 text_801061D8.c 80106918, St04_step_actor_action_dispatch and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st05 text_8011A194.c 8011D6F8, St05_step_actor_response_transition and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st05 text.c 80104E08, Stg_step_raid_dialogue_actor_2 and direct references | in progress |
 
 ## Coordination point: `game_80037534.c`
 
