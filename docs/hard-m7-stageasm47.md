@@ -36,7 +36,7 @@ Step 0 completed at merge `99bb6c615`, before production edits. All 114 guarded 
 | `st06 func_80105D20` | 0 | 0 | FUNCTIONAL unchanged | 2296 / 2296 | Recorded exclusion: unused frame local (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st06 func_801067CC` | 5 | 5 | FUNCTIONAL unchanged | 180 / 176 | Eligible; Typed row index stays 5; pointer loop worsens to 11; j427 best adds duplicate branches and an empty loop, rejected; initialization/loop scheduling differs |
 | `st06 Stg_actor_shadow_step` | 92 | 92 | FUNCTIONAL unchanged | 684 / 644 | Foreign family: st05, st0a, st0c, st10, st11 (includes conservative unverified candidate) |
-| `st06 func_80108F6C` | 4 | 4 | FUNCTIONAL unchanged | 388 / 388 | Foreign family: st05, st0a, st0c, st10, st11 |
+| `st06 Stg_hopper_chase_player` | 4 | 4 | FUNCTIONAL unchanged | 388 / 388 | Foreign family: st05, st0a, st0c, st10, st11 |
 | `st06 func_8010C0F4` | 2 | 2 | FUNCTIONAL unchanged | 280 / 280 | Recorded exclusion: overlapping store (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st06 func_8010DD70` | 0 | 0 | FUNCTIONAL unchanged | 280 / 280 | Recorded exclusion: overlapping store (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st06 func_8010E234` | 0 | 0 | FUNCTIONAL unchanged | 280 / 280 | Recorded exclusion: overlapping store (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |

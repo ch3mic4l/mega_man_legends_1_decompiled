@@ -164,7 +164,7 @@ These are all the pool's reported exact families; no main priority function has 
 |---:|---|---|
 | 552 | `st04:Stg_wander_pick` | `st03:Stg_wander_pick`, `st05:Stg_wander_pick`, `st06:Stg_wander_pick`, `st08:Stg_wander_pick`, `st0a:Stg_wander_pick`, `st0b:Stg_wander_pick`, `st0c:Stg_wander_pick`, `st0d:Stg_wander_pick`, `st0f:Stg_wander_pick`, `st10:Stg_wander_pick`, `st11:Stg_wander_pick`, `st12:Stg_wander_pick`, `st13:Stg_wander_pick`, `st19:Stg_wander_pick`, `st1a:Stg_wander_pick`, `st1b:Stg_wander_pick`, `st1c:Stg_wander_pick` |
 | 644 | `st10:Stg_actor_shadow_step` | `st05:func_8010A9EC`, `st06:Stg_actor_shadow_step`, `st0a:Stg_actor_shadow_step`, `st0c:func_80101E90`, `st11:func_801007CC` |
-| 388 | `st10:func_80101F5C` | `st05:Stg_hopper_chase_player`, `st06:func_80108F6C`, `st0a:func_801029CC`, `st0c:func_801028DC`, `st11:func_80101218` |
+| 388 | `st10:func_80101F5C` | `st05:Stg_hopper_chase_player`, `st06:Stg_hopper_chase_player`, `st0a:func_801029CC`, `st0c:func_801028DC`, `st11:func_80101218` |
 | 268 | `st1d:func_8010E278` | `st09:func_8010BED8`, `st0e:func_80103710`, `st14:func_8010A02C`, `st1d:func_8010965C` |
 | 268 | `st09:func_801161E0` | `st0e:func_8010645C`, `st13:func_80103C20` |
 | 220 | `st09:func_80116104` | `st0e:func_80106380`, `st13:func_80103B44` |

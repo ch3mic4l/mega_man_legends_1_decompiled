@@ -62,7 +62,7 @@ was under one active minute each, excluding shared setup/history and measurement
 | --- | --- | --- |
 | st00 func_80110070 | MATCH; 244/244 | Untried: position self-stores remain D2; stagefam4, stagerule1, prior solsw4/36. |
 | st06 func_8010C0F4 | 2 / 10; 280/280 | Untried: overlapping word/halfword stores remain a width device; stagefam6/stagerule1, prior solsw38/44. |
-| st06 func_80108F6C | 3 / 15; 388/388 | Untried: one masked halfword is one field; D7 and explicit solsw34 refusal; stagefam3, prior solsw38. |
+| st06 Stg_hopper_chase_player | 3 / 15; 388/388 | Untried: one masked halfword is one field; D7 and explicit solsw34 refusal; stagefam3, prior solsw38. |
 | st0b func_80117B14 | 7 / 255; 316/316 | Miss above. |
 | st1a func_80122DEC | 8 / 40; 436/436 | Miss/diagnostic controls above. |
 | st1a func_80122FA0 | 8 / 40; 436/436 | Untried: unchanged fade twin; stageasm42 r2, prior solsw28/49; no form to port. |
@@ -87,7 +87,7 @@ are outside this pool and untouched. No successful form was available to port.
 | 244 | st00 func_80110070 | st05 func_80122764; st06 func_8011DEA8; st09 func_80113878; st0a func_80112638; st0b func_80111558; st13 func_80102C7C; st14 func_801107AC; shl_05 func_800D935C |
 | 280 | st06 func_8010C0F4 | st06 func_8010DD70; st06 func_8010E234; st06 func_80112F34 |
 | 360 | st00 func_8010C6B8 | st02 func_80102ADC |
-| 388 | st06 func_80108F6C | st05 Stg_hopper_chase_player; st0a func_801029CC; st0c func_801028DC; st10 func_80101F5C; st11 func_80101218 |
+| 388 | st06 Stg_hopper_chase_player | st05 Stg_hopper_chase_player; st0a func_801029CC; st0c func_801028DC; st10 func_80101F5C; st11 func_80101218 |
 | 436 | st1a func_80122DEC; st1a func_80122FA0 | none |
 | 552 | st06 Stg_wander_pick | st03 Stg_wander_pick; st04 Stg_wander_pick; st05 Stg_wander_pick; st08 Stg_wander_pick; st12 Stg_wander_pick |
 | 772 | st1a func_80120950 | st03 func_801125F8; st05 func_8012478C; st0e func_8010714C; st14 func_801115E0 |

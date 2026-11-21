@@ -719,9 +719,10 @@ STATIC_ASSERT(STG_OFF(St06ShadowActorRec, fix2) == 0x34, st06_shadow_actor_fix2)
 
 /* Steers toward the player and updates the ground height. On wall
  * contact or a height step, restores the saved position and reverses
- * heading. The sub-record timer controls when the steering step ends. */
+ * heading. The sub-record timer controls when the steering step ends.
+ * Mode 4 of the hopping actor's mode table St06_shadow_handlers: chases the player on the ground (speed 0xC0), turning back off walls and ledges, until mode 1. */
 /* FAKEMATCH(D7, edited body): hold the sub-record pointer across the steering and collision calls (R2 scope 2026-11-11). */
-void func_80108F6C(StgRec *rec) {
+void Stg_hopper_chase_player(StgRec *rec) {
     StgSub *s2 = &rec->sub;
     s32 hit;
     s32 d;

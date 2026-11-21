@@ -59,7 +59,7 @@ Foreign overlay membership is treated conservatively: any family member outside 
 | Function | Fresh guarded lines | Bytes / expected | Reason and family |
 |---|---:|---:|---|
 | `st06 Stg_actor_shadow_step` | 92 | 684 / 644 | st05; st0a; st0c; st10; st11 |
-| `st06 func_80108F6C` | 4 | 388 / 388 | st05; st0a; st0c; st10; st11 |
+| `st06 Stg_hopper_chase_player` | 4 | 388 / 388 | st05; st0a; st0c; st10; st11 |
 | `st06 func_80115F34` | 11 | 108 / 116 | st0b; st17 |
 | `st06 func_80119EFC` | 0 | 536 / 536 | st05; st08 |
 | `st06 func_8011C0CC` | 20 | 224 / 224 | st0b; st10; st17 |
