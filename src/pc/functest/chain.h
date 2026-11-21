@@ -79,7 +79,7 @@ CH_UNUSED static int chain_quiet;
 
 /* The effect of func_80040E9C(rec, sel) on a record's image, as the literal table pinned by src/pc/functest/func_80040E9C.c (derived by hand from the asm, not from a
  * model): the selector 0..3 store the state byte +0x174 (0x86 0x82 0x45 0x41) and stop; 4..7 store the same four values (0x86 0x82 0x45 0x41), +0x104 = the animation number
- * of Actor_get_normal_weapon_animation (4, 5: 0x61 0x63 0x62 for the modes 2 and 8 with the byte +0x112 = 0 1 3, else 0x60) / Actor_get_special_weapon_animation (6, 7: 0x41 0x43 0x42, else 0x40) and run the tail; any
+ * of func_800423DC (4, 5: 0x61 0x63 0x62 for the modes 2 and 8 with the byte +0x112 = 0 1 3, else 0x60) / func_80042458 (6, 7: 0x41 0x43 0x42, else 0x40) and run the tail; any
  * other selector (8.., negative: the halfword as a signed value is compared as unsigned) runs the tail. The tail: the halfword +0x178, the bytes +0x105 and +0x100 = 0; when bit 2
  * of the byte +0x174 (as it now is) is clear and the bytes +0xAC and +0xAD are equal, Actor_anim_request(rec, +0x104, 0, 1): +0xAD = 0xFF, +0xAC = +0x104, +0xA4 = 0. */
 CH_UNUSED static void ch_want_e9c(u8 *w, s32 sel) {

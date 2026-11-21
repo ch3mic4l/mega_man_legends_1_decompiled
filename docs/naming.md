@@ -3269,10 +3269,3 @@ add rows of the table above here.
 | Address | Name | Kind | Source |
 | --- | --- | --- | --- |
 | `main 0x8005DBB4` | `Map_visit_init` (was `func_8005DBB4`) | func | `Game_init_state` calls it on new game and load; `Map_clear_near_bits` marks visited cells. The [map visit record](key-facts.md) traces the matching save image range. |
-
-### Actor weapon animation selection (m7-mainname5 r1)
-
-| Address | Name | Kind | Source |
-| --- | --- | --- | --- |
-| `main 0x800423DC` | `Actor_get_normal_weapon_animation` (was `func_800423DC`) | func | `Weapon_dispatch_normal` stores this result as the requested animation. Action 2 or 8 uses facing +0x112 to choose the 0x60-family variant. |
-| `main 0x80042458` | `Actor_get_special_weapon_animation` (was `func_80042458`) | func | `Weapon_dispatch_special` stores this result as the requested animation. The same facing cases choose from the 0x40 family. |

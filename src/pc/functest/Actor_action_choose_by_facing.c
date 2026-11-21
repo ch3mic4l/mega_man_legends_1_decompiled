@@ -14,7 +14,7 @@
  *     held & (+0x134) non-zero: D_800C1B93 non-zero is the default, else x = held & (+0x126);
  *   - any other d: the default. The default: the unsigned byte +0xA below 5: the byte +0xA = 5. "x": x zero is the default; else the unsigned byte +0xA below 5: +9 = 5, the halfword +0xA = 0
  *     and Actor_action_flags_reset(rec); in every case the end.
- * Every callee runs for real: func_80040B68 over the chain func_80040E00 / func_80040E9C / Actor_anim_request / Actor_get_normal_weapon_animation / Actor_get_special_weapon_animation and func_80037440 over the pool, func_80041044 over
+ * Every callee runs for real: func_80040B68 over the chain func_80040E00 / func_80040E9C / Actor_anim_request / func_800423DC / func_80042458 and func_80037440 over the pool, func_80041044 over
  * the table D_80089A88, the starters on the record, Actor_action_flags_reset.
  *
  * Expectations: (1) the literal rows `fixtures`: the complete image (the record's 0x900 bytes, the table window around D_80089A88, the pool, the counter bytes and the global bytes) = the initial

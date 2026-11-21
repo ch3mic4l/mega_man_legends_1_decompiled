@@ -32,7 +32,7 @@ extern u8 D_800C1B93[]; /* inside Game_work (+0x83): a flag byte (outside the gp
  * two differ in the flag bit they raise, the pad mask and the result code; see Weapon_special_handlers / Weapon_dispatch_special for how this byte is used). PS1-layout: the phase is the signed
  * byte +0x178, the row the signed byte +0x170 into the 12-byte rows of D_80089A84 (bytes +0..+3 are animation-frame thresholds compared with the animation byte +0x100;
  * +3 is a flag). Phase 0: the animation reaches row byte +0; the phase goes up by 2 and bit 4 of +0x174 is set. Phase 1: Actor_anim_start unless +0x174 has bit 2, then
- * Actor_get_special_weapon_animation gives the animation +0x104 and Actor_anim_select starts it; the phase goes up by 1 and bit 4 is set. Phase 2: bits 4 and 5 of +0x174 are cleared; with row byte +3 set
+ * func_80042458 gives the animation +0x104 and Actor_anim_select starts it; the phase goes up by 1 and bit 4 is set. Phase 2: bits 4 and 5 of +0x174 are cleared; with row byte +3 set
  * and the slot halfword at +0x4FA + 8 * row above 0 the phase goes up by 1 once the animation reaches row byte +1 plus func_80037664 and phase 3's test runs, else it goes up
  * by 2. Phase 3: the animation reaches row byte +2, the phase goes up by 1; otherwise, if the pad word +0x13C meets the held word +0x11C and +0x175 has bits 0 and 1,
  * +0x174 = 0 and +0x177 = 2. Phase 4: +0x103 = -1 clears +0x174 and +0x177 (row other than 0 ends there, row 0 sets the turn +0x44 = 0). For row 0 every step ends with the turn +0x44:
@@ -56,7 +56,7 @@ void func_80042770(u8 *rec) {
         if (!(rec[0x174] & 4)) {
             Actor_anim_start(rec, rec[0xAC], D_80089A84[row * 12]);
         }
-        anim = Actor_get_special_weapon_animation(rec);
+        anim = func_80042458(rec);
         rec[0x104] = anim;
         Actor_anim_select(rec, rec[0x174] & 3, (u8)anim, D_80089A84[row * 12]);
         rec[0x178] += 1;
@@ -288,7 +288,7 @@ void Weapon_step_special_lunge(u8 *rec) {
 
 /* A phase machine on a player record (PS1-layout; the phase is the signed byte +0x178, the row the signed byte +0x171 into the 12-byte rows of D_80089A84,
  * and the animation byte +0x100 is compared with the row's bytes +0..+2). Phase 0: at row byte +0 the phase goes up by 2 and bit 5 of +0x174 is set. Phase 1:
- * Actor_anim_start unless +0x174 has bit 2, then Actor_get_normal_weapon_animation gives +0x104 and Actor_anim_select starts it; the phase goes up by 1 and bit 5 is set. Phase 2: bits 4 and 5
+ * Actor_anim_start unless +0x174 has bit 2, then func_800423DC gives +0x104 and Actor_anim_select starts it; the phase goes up by 1 and bit 5 is set. Phase 2: bits 4 and 5
  * of +0x174 are cleared; with row byte +3 set and the slot halfword at +0x4FA + 8 * row above 0, the phase goes up by 1 and runs phase 3's test at row byte +1
  * plus func_80037664, else up by 2. Phase 3: at row byte +2 the phase goes up by 1; else, if the edge word +0x13A meets the held word +0x11C and +0x175 has bits 0
  * and 2, +0x174 = 0 and +0x177 = 1. Phase 4: +0x103 = -1 clears +0x174 and +0x177 (row other than 0 stops there, row 0 sets +0x44 = 0). For row 0 every step ends
@@ -313,7 +313,7 @@ void func_80042F78(u8 *rec) {
         if (!(rec[0x174] & 4)) {
             Actor_anim_start(rec, rec[0xAC], D_80089A84[idx * 12]);
         }
-        r = Actor_get_normal_weapon_animation(rec);
+        r = func_800423DC(rec);
         rec[0x104] = r;
         Actor_anim_select(rec, rec[0x174] & 3, (u8)r, D_80089A84[idx * 12]);
         rec[0x178] += 1;

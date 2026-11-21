@@ -18,7 +18,7 @@
  *   PRODUCTION (the rows and random cases marked `prod`, and half of the random cases): the 42 words hold the game's own addresses; the production C handlers run for real,
  *     func_800400B8 (entries 7 and 8) included; each asm handler's address is bound to a labelled stand-in (`st_N`, the table `st_addr`) that only logs "x<index>" (before
  *     table) or "y<index>" (after table), with no effect on the record: THE EFFECTS OF THE 30 ASM HANDLERS ARE NOT COVERED, only which entry the table read selected.
- *     The three helpers func_800400B8 calls (func_80040818, func_80040710, func_80040B68, and behind the last func_80040E00, func_80040E9C, Actor_get_normal_weapon_animation, Actor_get_special_weapon_animation,
+ *     The three helpers func_800400B8 calls (func_80040818, func_80040710, func_80040B68, and behind the last func_80040E00, func_80040E9C, func_800423DC, func_80042458,
  *     func_80037440, Actor_anim_request) are production C, run for real: the PRODUCTION rows of action 7 and 8 pin their effects through func_800400B8 with complete literal
  *     images (func_80040710's two answers 1 and its 0; func_80040B68's four accepts and refusals, the +0x174 / +0x178 / +0x104 stores of func_80040E9C behind them, the gate of
  *     func_80037440 through D_800899E0[0] and the zero row of D_80089A88; each helper's reach shown by a byte it alone changes), and the random cases of these two actions

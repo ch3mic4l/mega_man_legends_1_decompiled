@@ -3024,8 +3024,8 @@ s32 func_80040E00(u8 *rec, s32 a1, s16 a2, s32 a3) {
 }
 
 
-/* Matching; the native test src/pc/functest/func_80040E9C.c (pc_functest, over the real Actor_get_normal_weapon_animation / Actor_get_special_weapon_animation / Actor_anim_request) pins it too. Of an actor record: the selector sel (a halfword, 0..7) picks the state byte +0x174: 0 -> 0x86, 1 -> 0x82, 2 -> 0x45,
- * 3 -> 0x41 and returns; 4 and 5 store 0x86 / 0x82 and the byte +0x104 = Actor_get_normal_weapon_animation(rec); 6 and 7 store 0x45 / 0x41 and +0x104 = Actor_get_special_weapon_animation(rec). Any other selector (and
+/* Matching; the native test src/pc/functest/func_80040E9C.c (pc_functest, over the real func_800423DC / func_80042458 / Actor_anim_request) pins it too. Of an actor record: the selector sel (a halfword, 0..7) picks the state byte +0x174: 0 -> 0x86, 1 -> 0x82, 2 -> 0x45,
+ * 3 -> 0x41 and returns; 4 and 5 store 0x86 / 0x82 and the byte +0x104 = func_800423DC(rec); 6 and 7 store 0x45 / 0x41 and +0x104 = func_80042458(rec). Any other selector (and
  * the 4..7 after their store) clears the halfword +0x178 and the bytes +0x105 and +0x100, and, when bit 2 of +0x174 is clear and the bytes +0xAC and +0xAD are equal, starts the
  * animation +0x104 with Actor_anim_request(rec, +0x104, 0, 1). */
 void func_80040E9C(u8 *rec, s16 sel) {
@@ -3044,19 +3044,19 @@ void func_80040E9C(u8 *rec, s16 sel) {
         return;
     case 4:
         *(s8 *)(rec + 0x174) = 0x86;
-        rec[0x104] = Actor_get_normal_weapon_animation(rec); /* PS1-layout */
+        rec[0x104] = func_800423DC(rec);
         break;
     case 5:
         *(s8 *)(rec + 0x174) = 0x82;
-        rec[0x104] = Actor_get_normal_weapon_animation(rec); /* PS1-layout */
+        rec[0x104] = func_800423DC(rec);
         break;
     case 6:
         rec[0x174] = 0x45;
-        rec[0x104] = Actor_get_special_weapon_animation(rec); /* PS1-layout */
+        rec[0x104] = func_80042458(rec);
         break;
     case 7:
         rec[0x174] = 0x41;
-        rec[0x104] = Actor_get_special_weapon_animation(rec); /* PS1-layout */
+        rec[0x104] = func_80042458(rec);
         break;
     default:
         break;
@@ -3814,11 +3814,10 @@ void func_800423C8(u8 *rec) {
     rec[0x175] |= 1; /* PS1-layout */
 }
 
-/* Selects the normal-weapon animation for Weapon_dispatch_normal.
- * During turn-in-place and the mode-8 action, facing at +0x112 selects
- * variants 0x61, 0x63 or 0x62. The default animation is 0x60. */
-s32 Actor_get_normal_weapon_animation(u8 *actor) {
-    switch (actor[9]) { /* PS1-layout */
+/* Maps the mode byte +9 and the signed byte +0x112 of an actor record to an animation number: modes 2 and 8 give 0x61 for 0, 0x63 for 1, 0x62 for 3;
+ * everything else 0x60. (func_80042458 is the same table for 0x40..0x43.) */
+s32 func_800423DC(u8 *rec) {
+    switch (rec[9]) { /* PS1-layout */
     case 0:
     case 1:
     case 3:
@@ -3831,7 +3830,7 @@ s32 Actor_get_normal_weapon_animation(u8 *actor) {
         break;
     case 2:
     case 8:
-        switch ((s8) actor[0x112]) { /* PS1-layout */
+        switch ((s8) rec[0x112]) { /* PS1-layout */
         case 0:
             return 0x61;
         case 1:
@@ -3844,11 +3843,9 @@ s32 Actor_get_normal_weapon_animation(u8 *actor) {
     return 0x60;
 }
 
-/* Selects the special-weapon animation for Weapon_dispatch_special.
- * Uses the same action and facing checks as the normal-weapon selector,
- * with default animation 0x40 and variants 0x41 through 0x43. */
-s32 Actor_get_special_weapon_animation(u8 *actor) {
-    switch (actor[9]) { /* PS1-layout */
+/* func_800423DC with 0x40..0x43 in place of 0x60..0x63. */
+s32 func_80042458(u8 *rec) {
+    switch (rec[9]) { /* PS1-layout */
     case 0:
     case 1:
     case 3:
@@ -3861,7 +3858,7 @@ s32 Actor_get_special_weapon_animation(u8 *actor) {
         break;
     case 2:
     case 8:
-        switch ((s8) actor[0x112]) { /* PS1-layout */
+        switch ((s8) rec[0x112]) { /* PS1-layout */
         case 0:
             return 0x41;
         case 1:
