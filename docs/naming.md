@@ -4274,6 +4274,11 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st02 0x80100F88` | `Stg_scene_effect_step` (proposed) | func | D_8010738C script slot at 0x80107438 and the st02 equivalence fixture. Entry resets linked records and the update lowers the position and spawns an effect every eighth tick. The FAKEMATCH history audit cannot prove the overlay-local rename while st1b still declares the address spelling. |
 | `st17 0x8010CE88` | `St17_step_timed_path_to_left_offset` | func | Behaviour (m7-stgsingle7 r1). Point mode 2, linked at `D_8011BE08[2]`. A request snaps X to -0x1000 before the fixed-point coordinates are stored. |
 | `st1a 0x801283CC` | `MainGate_step_kind_3B_initial_vertical_motion` | func | Behaviour (m7-stgsingle7 r1). Linked first phase `D_801336C0[0]` of the kind 0x3B update. Sets the step at tick 0x66 and resets the motion before advancing to `MainGate_step_cue_0F_vertical_motion` at tick 0x76. |
+| `st14 0x80113084` | `St14_test_message_cell_box` | func | Behaviour (m7-stgsingle7 r1). Message callbacks read five-byte `D_80116224` rows. Tests the record’s cell against the row and checks the entry selector against `D_800C1B61[0]`. |
+| `st14 0x80113110` | `St14_test_message_cell` | func | Behaviour (m7-stgsingle7 r1). Linked callback at `0x80116208`; returns the cell-box test for the actor’s selected row. |
+| `st14 0x80113148` | `St14_test_message_cell_set_flag_5E` | func | Behaviour (m7-stgsingle7 r1). Linked callback at `0x8011621C`; requires cell-box success and flag 0x41, then sets 0x5E. |
+| `st14 0x801131A4` | `St14_test_message_cell_set_flag_5D` | func | Behaviour (m7-stgsingle7 r1). Linked callback at `0x80116214`; sets flag 0x5D on cell-box success. |
+| `st14 0x801131F0` | `St14_test_message_cell_set_flag_6E` | func | Behaviour (m7-stgsingle7 r1). Linked callback at `0x80116210`; sets flag 0x6E on cell-box success. |
 
 ## Per-task naming notes
 
