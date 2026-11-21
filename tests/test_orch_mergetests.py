@@ -94,10 +94,45 @@ def test_the_hard_timeout_is_the_cap(monkeypatch, tmp_path):
     monkeypatch.setattr(mt.subprocess, "run", lambda cmd, **kw: calls.append(cmd) or subprocess.CompletedProcess(cmd, 0, "", ""))
     assert mt.main(["--base", "B", "--cap", "300", "--times", "times.tsv"]) == 0
     assert len(calls) == 2
-    t = int(calls[0][calls[0].index("--timeout") + 1])
-    assert 299 <= t <= 300 and calls[0][-2:] == ["tests/test_b.py", "tests/test_a.py"]    # cheapest first, not by name
-    assert calls[1][-3:] == ["-k", "not san", "tests/test_pc_shutdown.py"]
-    assert int(calls[1][calls[1].index("--timeout") + 1]) <= 300
+    t = float(calls[0][calls[0].index("--timeout") + 1])
+    # m7-orchharden1 (mergetests1fix review #1): the calls keep plan order: the cheapest (pc_shutdown, filtered) first, then b, a
+    assert 299 <= t <= 300 and calls[0][-3:] == ["-k", "not san", "tests/test_pc_shutdown.py"]
+    assert calls[1][-2:] == ["tests/test_b.py", "tests/test_a.py"] and "tests/test_pc_shutdown.py" not in calls[1]
+    assert float(calls[1][calls[1].index("--timeout") + 1]) <= 300
+    # a filtered file between two plain ones: three calls, in plan order
+    (tmp_path / "times.tsv").write_text("1\ttests/test_a.py\n5\ttests/test_pc_shutdown.py\n50\ttests/test_b.py\n")
+    calls.clear()
+    assert mt.main(["--base", "B", "--cap", "300", "--times", "times.tsv"]) == 0
+    assert [c[c.index("-rfE") + 1:] for c in calls] == [["tests/test_a.py"], ["-k", "not san", "tests/test_pc_shutdown.py"], ["tests/test_b.py"]]
+
+
+def test_no_call_starts_once_the_shared_deadline_is_used_up(monkeypatch, tmp_path, capsys):
+    """m7-orchharden1 (mergetests1fix review #2): a first call that returns after the cap leaves no time: the next call never starts
+    (no one-second floor), the run fails through the timeout path; a call that starts gets the fractional seconds left."""
+    monkeypatch.delenv("MERGETESTS_PYTEST", raising=False)
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "tests").mkdir()
+    names = ["tests/test_a.py", "tests/test_pc_shutdown.py", "tests/test_b.py"]
+    for f in names:
+        (tmp_path / f).write_text("x\n")
+    (tmp_path / "times.tsv").write_text("1\ttests/test_a.py\n5\ttests/test_pc_shutdown.py\n50\ttests/test_b.py\n")
+    monkeypatch.setattr(mt, "changed_paths", lambda base: names)
+    monkeypatch.setattr(mt, "git", lambda *a: "\0".join(names))
+    clock = [1000.0]
+    monkeypatch.setattr(mt.time, "monotonic", lambda: clock[0])
+    calls = []
+
+    def run(cmd, **kw):
+        calls.append(cmd)
+        clock[0] += 599.75 if len(calls) == 1 else 0.5        # the first call leaves 0.25 s, the second uses it up
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+    monkeypatch.setattr(mt.subprocess, "run", run)
+    failed = tmp_path / "failed.txt"
+    assert mt.main(["--base", "B", "--cap", "600", "--times", "times.tsv", "--failed", str(failed)]) == 1
+    assert len(calls) == 2 and float(calls[1][calls[1].index("--timeout") + 1]) == 0.25
+    out = capsys.readouterr().out
+    assert "mergetests: FAILED timeout: the 600 s cap was used up before tests/test_b.py started" in out and "passed" not in out
+    assert failed.read_text() == "timeout: the 600 s cap was used up before tests/test_b.py started\n"
 
 
 def test_load_times(tmp_path):
