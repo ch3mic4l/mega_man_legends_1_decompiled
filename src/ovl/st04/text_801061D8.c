@@ -234,7 +234,10 @@ extern u8 D_800BC730[]; /* an object record (PS1-layout) */
 /* Runs an unidentified actor's scripted player/camera sequence, gated by flags
  * and byte timers, then restores control and releases the actor.
  * Cancel input from step 21 onward skips to the release state. */
-void func_801061D8(StgRec *rec) {
+/* Set the camera and turn the player for the Apple Market north-gate scene.
+ * Follow the dialogue and actor exit, or jump to release on cancel.
+ * Restore the player and retire the scene actor. */
+void Stg_step_north_gate_camera(StgRec *actor) {
     u8 *camera = D_800BC730; /* PS1-layout */
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     StgPos *target_pos;
@@ -243,24 +246,24 @@ void func_801061D8(StgRec *rec) {
      * frame, unused sp+0x10..0x1F, and saved registers at sp+0x20..0x2F. */
     s32 shared_frame[4];
 
-    if (rec->f08 >= 0x15U && func_8001DE84() != 0) {
+    if (actor->f08 >= 0x15U && func_8001DE84() != 0) {
         func_8001DA8C(0x618U);
         func_8001DA8C(0x20U);
         func_80053AA4(0);
-        rec->f08 = 0x1D;
+        actor->f08 = 0x1D;
     }
-    switch (rec->f08) {
+    switch (actor->f08) {
     case 0:
-        func_80106568(rec);
-        rec->f08 = rec->f08 + 1;
+        func_80106568(actor);
+        actor->f08 = actor->f08 + 1;
         break;
     case 1:
         if (Sce_flag_test(0x60FU) != 0) {
-            target_pos = (StgPos *)((u8 *)rec + 0xC4); /* PS1-layout */
+            target_pos = (StgPos *)((u8 *)actor + 0xC4); /* PS1-layout */
             target_pos->x = -0xCB8;
             target_pos->y = -1;
             target_pos->z = 0x111D;
-            rec->f08 = 0x14;
+            actor->f08 = 0x14;
         }
         break;
     case 20:
@@ -271,79 +274,79 @@ void func_801061D8(StgRec *rec) {
         *(s32 *)(camera + 0x44) = 0x01800000; /* PS1-layout */
         *(s32 *)(camera + 0x40) = 0; /* PS1-layout */
         *(s32 *)(camera + 0x48) = 0x02000000; /* PS1-layout */
-        heading_delta = func_80031BEC((SVECTOR *)&player->pos, (SVECTOR *)&rec->pos, player->rot.y, 0x800);
+        heading_delta = func_80031BEC((SVECTOR *)&player->pos, (SVECTOR *)&actor->pos, player->rot.y, 0x800);
         player->f448 = 0x30;
         player->savedRot.y = (player->savedRot.y + heading_delta) & 0xFFF;
-        rec->f08 = rec->f08 + 1;
+        actor->f08 = actor->f08 + 1;
         break;
     case 21:
         if (func_8003A13C() == 0) {
-            func_80063BC8((s32)PS1_A(&rec->pos), 2, 0, 0x48);
-            func_800322A8((u8 *)rec, 8, 0);
-            rec->f09 = 1;
-            rec->f08 = rec->f08 + 1;
+            func_80063BC8((s32)PS1_A(&actor->pos), 2, 0, 0x48);
+            func_800322A8((u8 *)actor, 8, 0);
+            actor->f09 = 1;
+            actor->f08 = actor->f08 + 1;
         }
         break;
     case 22:
         if (D_800987B0[0] == 0) {
             func_8001DA8C(0x611U);
-            rec->f08 = rec->f08 + 1;
+            actor->f08 = actor->f08 + 1;
         }
         break;
     case 23:
         if (Sce_flag_test(0x615U) != 0) {
-            func_80063BC8((s32)PS1_A(&rec->pos), 2, 0, 0x4D);
-            func_800322A8((u8 *)rec, 8, 0);
-            rec->f09 = 1;
-            rec->f08 = rec->f08 + 1;
+            func_80063BC8((s32)PS1_A(&actor->pos), 2, 0, 0x4D);
+            func_800322A8((u8 *)actor, 8, 0);
+            actor->f09 = 1;
+            actor->f08 = actor->f08 + 1;
         }
         break;
     case 24:
         if (D_800987B0[0] == 0) {
-            rec->f08 = rec->f08 + 1;
+            actor->f08 = actor->f08 + 1;
         }
         break;
     case 25:
-        heading_delta = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)rec + 0xC4), rec->f56, rec->f64); /* PS1-layout */
-        rec->f56 = (rec->f56 + heading_delta) & 0xFFF;
+        heading_delta = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)((u8 *)actor + 0xC4), actor->f56, actor->f64); /* PS1-layout */
+        actor->f56 = (actor->f56 + heading_delta) & 0xFFF;
         /* NEEDED (formlint): removing (s16) changes 36 lines, 912 -> 908 B. */
         if ((s16)heading_delta == 0) {
-            rec->f44 = 0x140;
-            rec->state = 0x14;
-            rec->f08 = rec->f08 + 1;
+            actor->f44 = 0x140;
+            actor->state = 0x14;
+            actor->f08 = actor->f08 + 1;
             func_8001DA8C(0x20U);
         }
         break;
     case 26:
-        rec->state = rec->state - 1;
-        if (rec->state == 0) {
-            func_800322A8((u8 *)rec, 2, 0);
-            rec->f09 = 0;
-            rec->state = 0x3C;
-            rec->f08 = rec->f08 + 1;
+        actor->state = actor->state - 1;
+        if (actor->state == 0) {
+            func_800322A8((u8 *)actor, 2, 0);
+            actor->f09 = 0;
+            actor->state = 0x3C;
+            actor->f08 = actor->f08 + 1;
         }
         break;
     case 27:
-        rec->state = rec->state - 1;
-        if (rec->state == 0) {
-            rec->state = 0x1E;
-            rec->f00 &= 0xFD;
-            rec->f08++;
+        actor->state = actor->state - 1;
+        if (actor->state == 0) {
+            actor->state = 0x1E;
+            actor->f00 &= 0xFD;
+            actor->f08++;
             break;
         }
-        func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
+        func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
         {
-            u32 status = rec->fA4;
+            u32 status = actor->fA4;
 
             if (status == 3 || status == 0xA) {
-                func_8001A050(0x10C, &rec->pos);
+                func_8001A050(0x10C, &actor->pos);
             }
         }
         break;
     case 28:
-        rec->state = rec->state - 1;
-        if (rec->state == 0) {
-            rec->f08 = rec->f08 + 1;
+        actor->state = actor->state - 1;
+        if (actor->state == 0) {
+            actor->f08 = actor->f08 + 1;
         }
         break;
     case 29:
@@ -352,7 +355,7 @@ void func_801061D8(StgRec *rec) {
             func_80039820();
             func_80042314((u8 *)player);
             player->f00 |= 2;
-            func_80031824((u8 *)rec);
+            func_80031824((u8 *)actor);
         }
         break;
     }

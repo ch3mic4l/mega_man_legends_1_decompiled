@@ -584,7 +584,7 @@ static const struct {
     {"st09_Stg_turn_toward_player", functest_st09_Stg_turn_toward_player},
     {"st04_Stg_pick_weighted_branch", functest_st04_Stg_pick_weighted_branch},
     {"st05_func_80101420", functest_st05_func_80101420},
-    {"st04_func_801061D8", functest_st04_func_801061D8},
+    {"st04_Stg_step_north_gate_camera", functest_st04_Stg_step_north_gate_camera},
     {"st05_Stg_init_actor_companion", functest_st05_Stg_init_actor_companion},
     {"st05_Stg_init_animation_block", functest_st05_Stg_init_animation_block},
     {"st05_func_8011CC64", functest_st05_func_8011CC64},
