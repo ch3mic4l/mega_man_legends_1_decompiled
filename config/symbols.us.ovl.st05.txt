@@ -126,3 +126,4 @@ Stg_step_animation_state = 0x8011EFF8; // type:func
 Stg_award_a_state_run = 0x80128D08; // type:func
 Stg_near_mode1_begin = 0x8010D9B8; // type:func
 Stg_near_mode1_pick = 0x8010DA10; // type:func
+Stg_near_mode1_walk = 0x8010DB74; // type:func

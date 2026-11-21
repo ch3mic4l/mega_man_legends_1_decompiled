@@ -449,11 +449,12 @@ void Stg_near_mode1_pick(StgRec *rec) {
     }
 }
 
-/* Calls func_8002FEA4(obj, f44, 0, 0), then decrements f35E. When that reaches 0: f64 = (f0F &
+/* State 2 of near-actor mode 1 (the table of Stg_near_mode1_run): walks one frame of the leg.
+ * Calls func_8002FEA4(obj, f44, 0, 0), then decrements f35E. When that reaches 0: f64 = (f0F &
  * 0xF) << 8 if f35C != 0, else (f0F >> 4) << 8, and state = 5. Otherwise decrements f350 and, when
  * that reaches 0, sets state to 1; otherwise, when Stg_player_in_front_box(obj, 0x40, 0x64) is
  * nonzero, sets fAC = func_801043D0(f02), f350 = 0x3C and state = 9. */
-void func_8010227C(StgRec *obj) {
+void Stg_near_mode1_walk(StgRec *obj) {
     func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
     if (--obj->f35E == 0) {
         obj->f64 = ((obj->f35C != 0) ? (obj->f0F & 0xF) : (obj->f0F >> 4)) << 8; /* f0F is read twice on purpose: cached in a local it changes 12 lines, 228 -> 216 B */

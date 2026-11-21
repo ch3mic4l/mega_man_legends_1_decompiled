@@ -73,3 +73,4 @@ Stg_step_forest_arrival_scene = 0x80101D54; // type:func
 Stg_step_police_car_scene = 0x80102224; // type:func
 Stg_near_mode1_begin = 0x8010813C; // type:func
 Stg_near_mode1_pick = 0x80108194; // type:func
+Stg_near_mode1_walk = 0x801082F8; // type:func

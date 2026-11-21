@@ -77,3 +77,4 @@ Stg_step_north_gate_camera = 0x801061D8; // type:func
 Stg_award_a_state_run = 0x80109218; // type:func
 Stg_near_mode1_begin = 0x80102714; // type:func
 Stg_near_mode1_pick = 0x8010276C; // type:func
+Stg_near_mode1_walk = 0x801028D0; // type:func

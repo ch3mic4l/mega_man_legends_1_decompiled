@@ -80,3 +80,4 @@ Stg_award_a_run = 0x80109FD4; // type:func
 Stg_award_a_state_run = 0x8010A20C; // type:func
 Stg_near_mode1_begin = 0x80105984; // type:func
 Stg_near_mode1_pick = 0x801059DC; // type:func
+Stg_near_mode1_walk = 0x80105B40; // type:func

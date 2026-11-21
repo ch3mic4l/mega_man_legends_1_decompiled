@@ -338,7 +338,7 @@ void Stg_idle_anim_wait(StgRec *arg0);
 void Stg_near_mode1_run(StgRec *arg0);
 void func_80102A9C(StgRec *arg0);
 void Stg_near_mode1_pick(StgRec *arg0);
-void func_80102C58(StgRec *arg0);
+void Stg_near_mode1_walk(StgRec *arg0);
 void Stg_near_mode1_wait(StgRec *arg0);
 void func_80102D64(StgRec *arg0);
 void func_80102DE0(StgRec *arg0);

@@ -868,11 +868,12 @@ void Stg_near_mode1_pick(StgRec *r) {
     }
 }
 
-/* Calls func_8002FEA4(rec, f44, 0, 0). Decrementing f35E to 0 sets f64 to ((f35C != 0) ? (u8)f0F
+/* State 2 of near-actor mode 1 (the table of Stg_near_mode1_run): walks one frame of the leg.
+ * Calls func_8002FEA4(rec, f44, 0, 0). Decrementing f35E to 0 sets f64 to ((f35C != 0) ? (u8)f0F
  * & 0xF : (u8)f0F >> 4) << 8 and the state to 5. Otherwise decrementing f350 to 0 sets the state
  * to 1. Otherwise, when Stg_player_in_front_box(rec, 0x40, 0x64) is nonzero, sets fAC from
  * func_8010383C(f02), f350 to 0x3C and the state to 9. */
-void func_801016E8(StgRec *r) {
+void Stg_near_mode1_walk(StgRec *r) {
     func_8002FEA4((u8 *)r, r->f44, 0, 0);
     if (--r->f35E == 0) {
         /* NEEDED (formlint): reread `r->f0F` x2 cached in a new local of the field's own type: 12 differing lines, size 228 -> 216 B. */

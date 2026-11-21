@@ -70,3 +70,4 @@ Stg_lake_step_encounter_branch = 0x80117300; // type:func
 Stg_lake_step_run = 0x80116A2C; // type:func
 Stg_near_mode1_begin = 0x80107858; // type:func
 Stg_near_mode1_pick = 0x801078B0; // type:func
+Stg_near_mode1_walk = 0x80107A14; // type:func

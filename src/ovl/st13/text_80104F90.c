@@ -2560,10 +2560,11 @@ void Stg_near_mode1_pick(StgRec *rec) {
     }
 }
 
-/* Calls func_8002FEA4(r, f44, 0, 0). If --f35E is 0: f64 = (f0F & 0xF, or f0F >> 4 when f35C is 0)
+/* State 2 of near-actor mode 1 (the table of Stg_near_mode1_run): walks one frame of the leg.
+ * Calls func_8002FEA4(r, f44, 0, 0). If --f35E is 0: f64 = (f0F & 0xF, or f0F >> 4 when f35C is 0)
  * << 8 and state = 5. Otherwise if --f350 is 0: state = 1. Otherwise if Stg_player_in_front_box(r, 0x40,
  * 0x64) is nonzero: fAC = func_8010B7DC(f02), f350 = 0x3C, state = 9. */
-void func_80109688(StgRec *rec) {
+void Stg_near_mode1_walk(StgRec *rec) {
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
     if (--rec->f35E == 0) {
         /* matching form: `rec->f0F` read twice (cached in a local: 12 differing lines, 228 -> 216 B) */

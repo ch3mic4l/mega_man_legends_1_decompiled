@@ -188,3 +188,4 @@ Stg_ground_obj_mode5_run = 0x8010F248; // type:func
 MainGate_step_actor_cue_run = 0x80112818; // type:func
 Stg_near_mode1_begin = 0x80109AF8; // type:func
 Stg_near_mode1_pick = 0x80109B50; // type:func
+Stg_near_mode1_walk = 0x80109CB4; // type:func

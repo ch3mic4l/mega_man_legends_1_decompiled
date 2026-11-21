@@ -90,3 +90,4 @@ Stg_flag_1FF_set_areas_4_5 = 0x80100BB4; // type:func
 Stg_award_a_state_run = 0x8010CE48; // type:func
 Stg_near_mode1_begin = 0x801028F0; // type:func
 Stg_near_mode1_pick = 0x80102948; // type:func
+Stg_near_mode1_walk = 0x80102AAC; // type:func

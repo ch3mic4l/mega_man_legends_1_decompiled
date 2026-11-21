@@ -1423,11 +1423,12 @@ void Stg_near_mode1_pick(StgRec *rec) {
     }
 }
 
-/* Calls func_8002FEA4(obj, f44, 0, 0), then: when --f35E reaches 0 sets f64 = (low or high nibble
+/* State 2 of near-actor mode 1 (the table of Stg_near_mode1_run): walks one frame of the leg.
+ * Calls func_8002FEA4(obj, f44, 0, 0), then: when --f35E reaches 0 sets f64 = (low or high nibble
  * of f0F, by f35C != 0 or not) << 8 and state = 5; else when --f350 reaches 0 sets state = 1; else
  * when Stg_player_in_front_box(obj, 0x40, 0x64) is non-zero sets fAC = func_80104C00(f02), f350 = 0x3C,
  * state = 9. */
-void func_80102AAC(StgRec *obj) {
+void Stg_near_mode1_walk(StgRec *obj) {
     func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
     if (--obj->f35E == 0) {
         /* NEEDED (formlint plain variants): reread obj->f0F x2 cached in a new local of the field's

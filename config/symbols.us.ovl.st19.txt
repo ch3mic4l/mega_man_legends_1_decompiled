@@ -87,3 +87,4 @@ St19_step_cd_cued_scene = 0x80112D00; // type:func
 Stg_award_a_state_run = 0x8010D950; // type:func
 Stg_near_mode1_begin = 0x8010142C; // type:func
 Stg_near_mode1_pick = 0x80101484; // type:func
+Stg_near_mode1_walk = 0x801015E8; // type:func

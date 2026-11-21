@@ -68,3 +68,4 @@ Stg_step_subgate_entry_scene = 0x80100168; // type:func
 Stg_finish_subgate_entry_scene = 0x80100A40; // type:func
 Stg_near_mode1_begin = 0x80103270; // type:func
 Stg_near_mode1_pick = 0x801032C8; // type:func
+Stg_near_mode1_walk = 0x8010342C; // type:func
