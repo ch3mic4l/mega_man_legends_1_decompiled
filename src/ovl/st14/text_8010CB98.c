@@ -70,11 +70,11 @@ void func_801032E0(StgFx *arg0);
 extern u32 D_80115544[];
 void Stg_player_contact_state_run(StgFx *h);
 void func_801035DC(StgRec *arg0);
-void func_801035E4(StgFx *h);
+void Stg_player_contact_release(StgFx *h);
 void func_80103604(StgFx *arg0);
 void func_801037E8(u8 *arg0);
 void func_80103808(StgRec *arg0);
-void func_80103D84(u8 *arg0);
+void Stg_obj_child_release(u8 *arg0);
 void func_801047EC(StgRec *arg0);
 extern u32 D_801159E0[];
 void func_80104EDC(ObjHdr *arg0);
@@ -105,7 +105,7 @@ void func_8010C39C(StgRec *);
 void func_8010C41C(StgRec *);
 void func_8010C35C(StgRec *arg0);
 void func_8010C504(StgRec *arg0);
-void func_8010C5B4(StgRec *arg0);
+void Stg_actor_release(StgRec *arg0);
 typedef struct {
     u8 pad0[4];
     u16 f4;
@@ -123,12 +123,12 @@ STATIC_ASSERT(STG_OFF(StgGrp14, f38) == 0x38, stggrp14_off_f38);
 STATIC_ASSERT(STG_OFF(StgGrp14, f3A) == 0x3A, stggrp14_off_f3A);
 STATIC_ASSERT(STG_OFF(StgGrp14, f3C) == 0x3C, stggrp14_off_f3C);
 
-s32 func_8010DCCC(StgRec *arg0);
+s32 St14_group_path_is_blocked(StgRec *arg0);
 
 void func_8002FEA4(u8 *, s32, s32, s32);
 /* Wander state machine, run each frame: state 0/1 count a timer (g->f8) down, then pick a turn rate (g->f3C: 0 or
  * +-0x20 by g->f6 & 0xF) or, for 0xF, stop and play animation 2 (states 2-4); turns f56, moves via func_8002FEA4,
- * and on a collision (func_8010DCCC) snaps back to the previous position and stops. Pins y and sets g->f4 bit 0. */
+ * and on a collision (St14_group_path_is_blocked) snaps back to the previous position and stops. Pins y and sets g->f4 bit 0. */
 void func_8010CB98(StgRec *rec) {
     StgGrp14 *g = (StgGrp14 *)((u8 *)rec + 0x328); /* PS1-layout: the group at 0x328 */
     StgMove *m;
@@ -183,7 +183,7 @@ void func_8010CB98(StgRec *rec) {
     rec->f56 = (rec->f56 + g->f3C) & 0xFFF;
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
     /* (s16): the asm tests the callee's result as a halfword (sll 16) */
-    if ((s16)func_8010DCCC(rec)) {
+    if ((s16)St14_group_path_is_blocked(rec)) {
         m = (StgMove *)rec; /* PS1-layout */
         m->pos = m->pos2;
         m->fix = m->fix2;
@@ -487,39 +487,38 @@ void func_8010D374(StgRec *rec) {
 s32 func_8010DA30(StgRec *, s32, s32);
 void func_8010D8FC(StgRec *arg0);
 
-/* Switch on f0B. Case 0: fAC = 5, f0B = 1. Case 1: when fA7 == -1: f330 = 0x3C, fAC = 6, f0B =
- * 2. Case 2: func_8010DA30(rec, 2, 0x10); when the low four bits (mask 0x000F) of f330 are
- * clear, func_8010D8FC(rec); then f330 -= 1 and, when it reaches 0: fAC = 7, f0B = 3. Case 3:
- * when fA7 == -1: mask 0x0001 set in f32C. */
-void func_8010D6C0(StgRec *rec) {
-    switch (rec->f0B) {
+/* Starts clips 5, 6 and 7 in order. During clip 6, runs the motion
+ * step and periodically spawns an effect with sound 0x193. Marks
+ * the state complete when clip 7 ends. */
+void St14_step_timed_clip_05_to_07(StgRec *actor) {
+    switch (actor->f0B) {
     case 0:
-        rec->fAC = 5;
-        rec->f0B = 1;
+        actor->fAC = 5;
+        actor->f0B = 1;
         return;
     case 1:
-        if (rec->fA7 == -1) {
-            rec->f330 = 0x3C;
-            rec->fAC = 6;
-            rec->f0B = 2;
+        if (actor->fA7 == -1) {
+            actor->f330 = 0x3C;
+            actor->fAC = 6;
+            actor->f0B = 2;
             return;
         }
         return;
     case 2:
-        func_8010DA30(rec, 2, 0x10);
-        if (!((u16)rec->f330 & 0xF)) {
-            func_8010D8FC(rec);
+        func_8010DA30(actor, 2, 0x10);
+        if (!((u16)actor->f330 & 0xF)) {
+            func_8010D8FC(actor);
         }
-        rec->f330 = (u16)rec->f330 - 1;
-        if (rec->f330 == 0) {
-            rec->fAC = 7;
-            rec->f0B = 3;
+        actor->f330 = (u16)actor->f330 - 1;
+        if (actor->f330 == 0) {
+            actor->fAC = 7;
+            actor->f0B = 3;
             return;
         }
         break;
     case 3:
-        if (rec->fA7 == -1) {
-            rec->f32C |= 1;
+        if (actor->fA7 == -1) {
+            actor->f32C |= 1;
         }
         break;
     }
@@ -747,40 +746,38 @@ clear_counter:
 
 s32 func_80048EA4(u8 *, s32 *, s32, u32);
 
-/* Returns 1 or 0. p = pos with p.z -= 0x100 when (u16)(f56 - 0x400) >= 0x800, else p.z += 0x100.
- * Returns 1 when (s16)func_80048EA4(&p, NULL, 0, f01) differs from (s16)func_80048EA4(&pos, NULL,
- * 0, f01), or when t > 0xC00 (compared as u16), with t = (u16)(pos.x + 0x1100) when pos.x <
- * -0x200, else (u16)(pos.x - 0x100). Otherwise 0. */
-s32 func_8010DCCC(StgRec *rec) {
-    StgPos p = rec->pos;
-    s32 ret = 0;
+/* Probes the floor 0x100 units along Z in the direction of the heading.
+ * Reports a block if the height changes or X lies outside the corridor. */
+s32 St14_group_path_is_blocked(StgRec *rec) {
+    StgPos probe_pos = rec->pos;
+    s32 blocked = 0;
     /* narrow u16 local: a u32/s32 local changes 17 differing lines and shrinks the function from 260 to 252 bytes */
-    u16 t;
+    u16 corridor_offset;
     /* narrow s16 local: s32 changes 15 lines and shrinks the function from 260 to 256 bytes */
-    s16 x;
+    s16 pos_x;
     /* narrow s16 local: s32 changes 4 lines and shrinks the function from 260 to 252 bytes */
-    s16 h;
+    s16 probe_height;
 
     if ((u16)(rec->f56 - 0x400) >= 0x800) {
-        p.z = p.z - 0x100;
+        probe_pos.z = probe_pos.z - 0x100;
     } else {
-        p.z = p.z + 0x100;
+        probe_pos.z = probe_pos.z + 0x100;
     }
-    h = func_80048EA4((u8 *)&p, NULL, 0, rec->f01);
+    probe_height = func_80048EA4((u8 *)&probe_pos, NULL, 0, rec->f01);
     /* (s16) kept: without it 6 lines change and the function shrinks from 260 to 248 bytes (the original truncates both heights) */
-    if (h != (s16)func_80048EA4((u8 *)&rec->pos, NULL, 0, rec->f01)) {
-        ret = 1;
+    if (probe_height != (s16)func_80048EA4((u8 *)&rec->pos, NULL, 0, rec->f01)) {
+        blocked = 1;
     }
-    x = rec->pos.x;
-    if (x < -0x200) {
-        t = x + 0x1100;
+    pos_x = rec->pos.x;
+    if (pos_x < -0x200) {
+        corridor_offset = pos_x + 0x1100;
     } else {
-        t = x - 0x100;
+        corridor_offset = pos_x - 0x100;
     }
-    if (t > 0xC00) {
-        ret = 1;
+    if (corridor_offset > 0xC00) {
+        blocked = 1;
     }
-    return ret;
+    return blocked;
 }
 
 extern u32 D_80098844;
@@ -1625,65 +1622,63 @@ void func_8010F5AC(StgRec *obj) {
 
 void func_8010F9AC(StgRec *r);
 
-/* func_8010F9AC(rec). When fA7 != 0: fAC = 7, f44 = 0x300, f46 = -0x480, f4E = 0x48, f74 = 1,
- * func_8001A050(0x19A, &pos), state += 1. */
-void func_8010F5E8(StgRec *rec) {
-    func_8010F9AC(rec);
-    if (rec->fA7 != 0) {
-        rec->fAC = 7;
-        rec->f44 = 0x300;
-        rec->f46 = -0x480;
-        rec->f4E = 0x48;
-        rec->f74 = 1;
-        func_8001A050(0x19A, &rec->pos);
-        rec->state += 1;
+/* Faces the target and waits for the current clip to finish.
+ * Selects clip 7, starts the jump, and advances the phase. */
+void St14_boss_start_jump(StgRec *boss) {
+    func_8010F9AC(boss);
+    if (boss->fA7 != 0) {
+        boss->fAC = 7;
+        boss->f44 = 0x300;
+        boss->f46 = -0x480;
+        boss->f4E = 0x48;
+        boss->f74 = 1;
+        func_8001A050(0x19A, &boss->pos);
+        boss->state += 1;
     }
 }
 
-/* func_8010F9AC(rec); func_8002FEA4(rec, f44, f46, f48); f46 = (u16)f46 + (u16)f4E. When fA7 != 0:
- * fAC = 8, state += 1. */
-void func_8010F660(StgRec *rec) {
-    func_8010F9AC(rec);
-    func_8002FEA4((u8 *)rec, rec->f44, rec->f46, rec->f48);
-    rec->f46 = (u16) rec->f46 + (u16) rec->f4E;
-    if (rec->fA7 != 0) {
-        rec->fAC = 8;
-        rec->state += 1;
+/* Turns and advances the jump motion each tick.
+ * Selects clip 8 and advances when the current clip finishes. */
+void St14_boss_step_jump_to_clip_08(StgRec *boss) {
+    func_8010F9AC(boss);
+    func_8002FEA4((u8 *)boss, boss->f44, boss->f46, boss->f48);
+    boss->f46 = (u16) boss->f46 + (u16) boss->f4E;
+    if (boss->fA7 != 0) {
+        boss->fAC = 8;
+        boss->state += 1;
     }
 }
 
-/* func_8010F9AC(rec). When (s8)f74 == 0: fAC = 9, the word at +0x574 = 0, f568 = 0, f56A = 3,
- * func_8001A050(0x19B, &pos); fx = func_80031618(); when it is not NULL: kind = 5, f2 = 0x80, f3 =
- * 6, f38 = pos, f0C, f0D and f0E = 0, f0F = 1, and the word at +0x574 = the address of fx; then
- * state += 1 and return. When f74 != 0: func_8002FEA4(rec, f44, f46, f48) and f46 = (u16)f46 +
- * (u16)f4E. */
-void func_8010F6C8(StgRec *rec) {
-    StgFx *fx;
+/* Steps the jump until the boss leaves the airborne state.
+ * On landing, selects clip 9, plays the landing sound,
+ * and saves the spawned gate effect for the following phase. */
+void St14_boss_step_landing_and_spawn_gate(StgRec *boss) {
+    StgFx *gate;
 
-    func_8010F9AC(rec);
-    if (*(s8 *)&rec->f74 == 0) {
-        rec->fAC = 9;
-        ((St14BossRec *)rec)->work.gate = 0;
-        rec->f568 = 0;
-        rec->f56A = 3;
-        func_8001A050(0x19B, &rec->pos);
-        fx = (StgFx *)func_80031618();
-        if (fx != NULL) {
-            fx->kind = 5;
-            fx->f2 = 0x80;
-            fx->f3 = 6;
-            fx->f38 = rec->pos;
-            fx->f0C = 0;
-            fx->f0D = 0;
-            fx->f0E = 0;
-            fx->f0F = 1;
-            ((St14BossRec *)rec)->work.gate = PS1_A(fx);
+    func_8010F9AC(boss);
+    if (*(s8 *)&boss->f74 == 0) {
+        boss->fAC = 9;
+        ((St14BossRec *)boss)->work.gate = 0;
+        boss->f568 = 0;
+        boss->f56A = 3;
+        func_8001A050(0x19B, &boss->pos);
+        gate = (StgFx *)func_80031618();
+        if (gate != NULL) {
+            gate->kind = 5;
+            gate->f2 = 0x80;
+            gate->f3 = 6;
+            gate->f38 = boss->pos;
+            gate->f0C = 0;
+            gate->f0D = 0;
+            gate->f0E = 0;
+            gate->f0F = 1;
+            ((St14BossRec *)boss)->work.gate = PS1_A(gate);
         }
-        rec->state += 1;
+        boss->state += 1;
         return;
     }
-    func_8002FEA4((u8 *)rec, rec->f44, rec->f46, rec->f48);
-    rec->f46 = (u16) rec->f46 + (u16) rec->f4E;
+    func_8002FEA4((u8 *)boss, boss->f44, boss->f46, boss->f48);
+    boss->f46 = (u16) boss->f46 + (u16) boss->f4E;
 }
 
 extern s16 D_80115E20[];
@@ -2007,7 +2002,7 @@ void func_80110024(StgRec *rec) {
     s32 y;
     s32 z;
     u8 *fx;
-    /* unused frame slot shared with the sibling functions func_8010A138, func_8010FBB8, func_801103C4 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_state_tint_step, func_8010FBB8, func_801103C4 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 unused_frame[4]; /* unused: the original frame is 0x10 bytes larger (matching form) */
 
     x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout */
@@ -2130,7 +2125,7 @@ void func_80110130(StgRec *rec) {
  * D_80115E4A when f03 has mask 0x80, else D_80115E30 and D_80115E32, indexed by (s8)f0F * 2. The
  * halfword at +0x98 = 0x20, f00 |= 2. */
 void func_801103C4(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions func_8010A138, func_8010FBB8, func_80110024 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_state_tint_step, func_8010FBB8, func_80110024 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 unused_frame[4]; /* unused: the original frame is 0x10 bytes larger (matching form) */
 
     rec->f88 = 0x3D48000E;

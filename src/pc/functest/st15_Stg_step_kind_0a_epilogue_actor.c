@@ -12,7 +12,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st15__func_80101B94(ObjHdr *);
+void st15__Stg_step_kind_0a_epilogue_actor(ObjHdr *);
 #define REC 0x140000u
 #define TAB 0x102EB4u /* D_80102EB4, 256 entries reachable through a byte index */
 #define FN_PHASE (PS1_KSEG0_BASE | 0x026700u)
@@ -57,7 +57,7 @@ static long long call(int kind, long long a, long long b, long long c) {
     }
     return 0;
 }
-void functest_st15_func_80101B94(void) {
+void functest_st15_Stg_step_kind_0a_epilogue_actor(void) {
     static const u8 counts[] = {0, 1, 0x7F, 0xFF};
     static const u8 phases[] = {0, 1, 2, 7, 0x80, 0xFF};
     u8 saved[sizeof(expected)], savedtab[256 * 4]; unsigned k, j, i;
@@ -80,7 +80,7 @@ void functest_st15_func_80101B94(void) {
             f09_after = phases[j];
             memcpy(ps1ram + REC, expected, sizeof(expected));
             calls = 0;
-            st15__func_80101B94((ObjHdr *)(ps1ram + REC));
+            st15__Stg_step_kind_0a_epilogue_actor((ObjHdr *)(ps1ram + REC));
             FT_CHECK(calls == (first ? 5u : 3u));
             snapshot();
         }

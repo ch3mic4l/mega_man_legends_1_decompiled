@@ -106,8 +106,9 @@ void func_80106A54(StgRec *obj) {
     obj->f08 = obj->f08 + 1;
 }
 
-/* If state == 0: func_800322A8(rec, 0x14, 0), state++. */
-void func_80106AB0(StgRec *obj) {
+/* The copy of st18 Stg_start_animation_14: animation 0x14 once at state 0.
+ * If state == 0: func_800322A8(rec, 0x14, 0), state++. */
+void Stg_start_animation_14(StgRec *obj) {
     if (obj->state == 0) {
         func_800322A8((u8 *)obj, 0x14, 0);
         obj->state++;

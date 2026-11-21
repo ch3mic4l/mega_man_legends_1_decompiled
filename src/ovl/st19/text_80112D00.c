@@ -98,32 +98,32 @@ void Stg_idle_action_end(StgRec *arg0);
 void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 D_80117814[];
 void Stg_near_mode1_run(StgRec *arg0);
-void func_8010142C(StgRec *arg0);
+void Stg_near_mode1_begin(StgRec *arg0);
 extern u8 D_80117880[][16];
 extern u8 D_80117840[];
 s32 Stg_near_walk_anim(u8);
 extern u8 D_801178A0[];
-void func_80101484(StgRec *arg0);
+void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
-void func_801015E8(StgRec *arg0);
+void Stg_near_mode1_walk(StgRec *arg0);
 void Stg_near_mode1_wait(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
-void func_801016F4(StgRec *arg0);
-void func_80101770(StgRec *arg0);
-void func_801017EC(StgRec *arg0);
-void func_80101850(StgRec *arg0);
-void func_80101938(StgRec *arg0);
-void func_801019F4(StgRec *arg0);
-void func_80101A98(StgRec *arg0);
+void Stg_near_mode1_turn_around(StgRec *arg0);
+void Stg_near_mode1_leg_end_turn(StgRec *arg0);
+void Stg_near_mode1_action_start(StgRec *arg0);
+void Stg_near_mode1_action_wait(StgRec *arg0);
+void Stg_near_mode1_turn_home(StgRec *arg0);
+void Stg_near_mode1_blocked_wait(StgRec *arg0);
+void Stg_near_mode1_anim_wait(StgRec *arg0);
 extern u32 D_801178B0[];
 void Stg_near_mode2_run(StgRec *arg0);
-void func_80101B18(StgRec *arg0);
+void Stg_near_mode2_begin(StgRec *arg0);
 extern u8 D_801178DC[][16];
 extern u8 D_801178CC[];
-void func_80101B4C(StgRec *arg0);
+void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
-void func_80101FE4(StgRec *arg0);
-void func_8010208C(StgRec *arg0);
+void Stg_near_mode2_turn_around(StgRec *arg0);
+void Stg_near_mode2_blocked_wait(StgRec *arg0);
 extern u32 D_8011790C[];
 void Stg_wander_run(StgRec *arg0);
 void Stg_wander_init(StgRec *arg0);
@@ -915,23 +915,24 @@ void func_80113BDC(StgRec *r) {
     func_80032488(r);
 }
 
-/* Switch on state. 0: pos = (-0x5A, -0x23, 0x154), f56 = -0x1C0, func_800322A8(rec, 2, 0), state++, falls into 1: func_80033A28(rec), func_8003346C(rec). 2: func_80032488(rec). */
-void func_80113C30(StgRec *r) {
-    switch (r->state) {
+/* Places the group 09 actor, turns it and starts clip 2 on entry.
+ * Updates the pose in phase 1 and ticks the animation in phase 2. */
+void St19_group_09_step_clip_02(StgRec *actor) {
+    switch (actor->state) {
     case 0:
-        r->pos.x = -0x5A;
-        r->pos.y = -0x23;
-        r->pos.z = 0x154;
-        r->f56 = -0x1C0;
-        func_800322A8((u8 *)r, 2, 0);
-        r->state = (u8) (r->state + 1);
+        actor->pos.x = -0x5A;
+        actor->pos.y = -0x23;
+        actor->pos.z = 0x154;
+        actor->f56 = -0x1C0;
+        func_800322A8((u8 *)actor, 2, 0);
+        actor->state++;
         /* fallthrough */
     case 1:
-        func_80033A28((u8 *)r);
-        func_8003346C((u8 *)r);
+        func_80033A28((u8 *)actor);
+        func_8003346C((u8 *)actor);
         return;
     case 2:
-        func_80032488(r);
+        func_80032488(actor);
         return;
     }
 }

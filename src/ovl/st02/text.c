@@ -20,9 +20,9 @@
 void func_80105250(StgRec *);
 void func_80104F9C(StgRec *);
 
-void func_80104F1C(StgRec *);
+void StgFx_step_growing_fade(StgRec *);
 
-void func_801048C0(StgRec *);
+void StgFx_step_radial_fall(StgRec *);
 
 void func_80104264(StgRec *);
 void func_801042A0(StgRec *);
@@ -1836,8 +1836,8 @@ void func_80102F1C(StgRec *rec) {
 }
 
 /* When state is 0: func_800322A8(rec, 0x12, 0) and state += 1. */
-/* Proposed: Stg_scene_start_animation_12. */
-void func_80102F58(StgRec *rec) {
+/* The copy of st18 Stg_start_animation_12: animation 0x12 once at state 0. */
+void Stg_start_animation_12(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0x12, 0);
         rec->state++;
@@ -1845,8 +1845,8 @@ void func_80102F58(StgRec *rec) {
 }
 
 /* When state is 0: func_800322A8(rec, 0x13, 0) and state += 1. */
-/* Proposed: Stg_scene_start_animation_13. */
-void func_80102FA4(StgRec *rec) {
+/* The copy of st18 Stg_start_animation_13: animation 0x13 once at state 0. */
+void Stg_start_animation_13(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0x13, 0);
         rec->state++;
@@ -1854,8 +1854,8 @@ void func_80102FA4(StgRec *rec) {
 }
 
 /* When state is 0: func_800322A8(rec, 0x14, 0) and state += 1. */
-/* Proposed: Stg_scene_start_animation_14. */
-void func_80102FF0(StgRec *rec) {
+/* The copy of st18 Stg_start_animation_14: animation 0x14 once at state 0. */
+void Stg_start_animation_14(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0x14, 0);
         rec->state++;
@@ -1881,8 +1881,8 @@ void func_80103088(StgRec *rec) {
 }
 
 /* When state is 0: func_800322A8(rec, 0x17, 0) and state += 1. */
-/* Proposed: Stg_scene_start_animation_17. */
-void func_801030D4(StgRec *rec) {
+/* The copy of st18 Stg_start_animation_17: animation 0x17 once at state 0. */
+void Stg_start_animation_17(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0x17, 0);
         rec->state++;
@@ -1890,8 +1890,8 @@ void func_801030D4(StgRec *rec) {
 }
 
 /* When state is 0: func_800322A8(rec, 0x18, 0) and state += 1. */
-/* Proposed: Stg_scene_start_animation_18. */
-void func_80103120(StgRec *rec) {
+/* The copy of st18 Stg_start_animation_18: animation 0x18 once at state 0. */
+void Stg_start_animation_18(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0x18, 0);
         rec->state++;
@@ -1899,8 +1899,8 @@ void func_80103120(StgRec *rec) {
 }
 
 /* When state is 0: func_800322A8(rec, 0x19, 0) and state += 1. */
-/* Proposed: Stg_scene_start_animation_19. */
-void func_8010316C(StgRec *rec) {
+/* The copy of st18 Stg_start_animation_19: animation 0x19 once at state 0. */
+void Stg_start_animation_19(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0x19, 0);
         rec->state++;
@@ -2228,8 +2228,8 @@ void func_80103A7C(StgRec *rec) {
 }
 
 /* When state is 0: func_800322A8(rec, 5, 0) and state += 1. */
-/* Proposed: Stg_scene_start_animation_05. */
-void func_80103AB8(StgRec *rec) {
+/* The copy of st18 Stg_start_animation_5: animation 0x5 once at state 0. */
+void Stg_start_animation_5(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 5, 0);
         rec->state++;
@@ -2237,8 +2237,8 @@ void func_80103AB8(StgRec *rec) {
 }
 
 /* When state is 0: func_800322A8(rec, 6, 0) and state += 1. */
-/* Proposed: Stg_scene_start_animation_06. */
-void func_80103B04(StgRec *rec) {
+/* The copy of st18 Stg_start_animation_6: animation 0x6 once at state 0. */
+void Stg_start_animation_6(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 6, 0);
         rec->state++;
@@ -2255,8 +2255,8 @@ void func_80103B50(StgRec *rec) {
 }
 
 /* When state is 0: func_800322A8(rec, 8, 0) and state += 1. */
-/* Proposed: Stg_scene_start_animation_08. */
-void func_80103B9C(StgRec *rec) {
+/* The copy of st18 Stg_start_animation_8: animation 0x8 once at state 0. */
+void Stg_start_animation_8(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 8, 0);
         rec->state++;

@@ -1,6 +1,6 @@
-/* Equivalence test of the FUNCTIONAL `func_8004E750` (src/main/game_800485E4.c): the box clip for a slanted wall, the right-leaning kind (the mirror
+/* Equivalence test of the FUNCTIONAL `Map_clip_wall_left_top` (src/main/game_800485E4.c): the box clip for a slanted wall, the right-leaning kind (the mirror
  * image of `func_8004E490`), of a collision box against two points in scratchpad coordinates. Stage rung of `build/pc/fncov/default.json`.
- * The expectation comes from the original asm, read instruction by instruction (func_8004E750.s of the matching build's split):
+ * The expectation comes from the original asm, read instruction by instruction (Map_clip_wall_left_top.s of the matching build's split):
  *
  *   - the second argument is compared with 0x35 and only then; the box is four halfwords at arg0 ([0] and [1] the x range, [2] and [3] the y
  *     range, each loaded UNSIGNED) and the scratchpad halfwords 0x126, 0x124, 0x12A, 0x128 (unsigned) are combined with them in that order, in 32
@@ -33,7 +33,7 @@
 #include <stdio.h>
 #include <string.h>
 
-s32 func_8004E750(s16 *box, s32 arg1);
+s32 Map_clip_wall_left_top(s16 *box, s32 arg1);
 
 #define BOX_OFF 0x000C4100u
 #define BOX_AREA (BOX_OFF - 0x20u)
@@ -244,7 +244,7 @@ static void pin(In in, int want, int xl, int yt) {
     if (want != 0) {
         FT_CHECK(a.wrote && c.wrote);
         if (!((s16)a.out[0] == xl && (s16)c.out[0] == xl && (s16)a.out[1] == yt && (s16)c.out[1] == yt))
-            fprintf(stderr, "func_8004E750 pin: P (%d, %d) Q (%d, %d): asm model xl %d yt %d, construction xl %d yt %d, hand xl %d yt %d\n", in.px, in.py, in.qx,
+            fprintf(stderr, "Map_clip_wall_left_top pin: P (%d, %d) Q (%d, %d): asm model xl %d yt %d, construction xl %d yt %d, hand xl %d yt %d\n", in.px, in.py, in.qx,
                     in.qy, (s16)a.out[0], (s16)a.out[1], (s16)c.out[0], (s16)c.out[1], xl, yt);
         FT_CHECK((s16)a.out[0] == xl && (s16)c.out[0] == xl && (s16)a.out[1] == yt && (s16)c.out[1] == yt);
     } else {
@@ -297,7 +297,7 @@ static void run_case(const In *in) {
         put16(want_sp, SP_OUT_Y1 - SP_LO, w.out[3]);
     }
 
-    got = func_8004E750((s16 *)(ps1ram + BOX_OFF), in->mode);
+    got = Map_clip_wall_left_top((s16 *)(ps1ram + BOX_OFF), in->mode);
     ncalls++;
     nret[w.ret]++;
     npass += w.wrote;
@@ -305,7 +305,7 @@ static void run_case(const In *in) {
     ok = got == w.ret && memcmp(ps1ram + BOX_AREA, want_box, BOX_AREA_LEN) == 0 && memcmp(g_scratch + SP_LO, want_sp, SP_LEN) == 0;
     if (!ok)
         fprintf(stderr,
-                "func_8004E750: mode 0x%X box raw 0x%X 0x%X 0x%X 0x%X offsets 0x%X 0x%X 0x%X 0x%X P (%d, %d) Q (%d, %d): got %d want %d (box/scratch %s)\n",
+                "Map_clip_wall_left_top: mode 0x%X box raw 0x%X 0x%X 0x%X 0x%X offsets 0x%X 0x%X 0x%X 0x%X P (%d, %d) Q (%d, %d): got %d want %d (box/scratch %s)\n",
                 (unsigned)in->mode, in->bx0, in->bx1, in->by0, in->by1, in->sx0, in->sx1, in->sy0, in->sy1, in->px, in->py, in->qx, in->qy, got, w.ret,
                 memcmp(ps1ram + BOX_AREA, want_box, BOX_AREA_LEN) == 0 && memcmp(g_scratch + SP_LO, want_sp, SP_LEN) == 0 ? "same" : "differ");
     FT_CHECK(ok);
@@ -332,7 +332,7 @@ static In mk(s32 mode, s32 x0, s32 x1, s32 y0, s32 y1, u16 sx0, u16 sx1, u16 sy0
     return i;
 }
 
-void functest_func_8004E750(void) {
+void functest_Map_clip_wall_left_top(void) {
     static const u16 OFFS[] = {0, 1, 0x7FFF, 0x8000, 0xFFFF, 0x1234};
     static const s32 MODES[] = {0, FLIP, 0x34, 0x36, -1, 0x135};
     int a, b, c, d, e, f, g, h, m;

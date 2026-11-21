@@ -24,7 +24,7 @@
  * whose byte address (arg0 >> 3) leaves the 2 MiB of RAM (arg0 >= 0xA0E440): the function indexes Sce_flag directly (syms.ld binds it to
  * ps1ram + 0xBE378), no translation or bound check runs there, so such an argument is an unchecked (undefined) access in C, not a controlled stop.
  * Reachability, from the callers' asm: every immediate argument is <= 0x7E0; the register callers (func_8001E390 loop 0x2E0..0x2EB, func_8001E460
- * from an unsigned byte + 0x7C0/0x7E0, func_8003B8B0 flag constants 0x23E..0x240, byte + 0x500/0x243/0x54B/0x318 in the others, loops 0x621..0x63A)
+ * from an unsigned byte + 0x7C0/0x7E0, Stage_apply_record_level flag constants 0x23E..0x240, byte + 0x500/0x243/0x54B/0x318 in the others, loops 0x621..0x63A)
  * stay below 0x900, so they cannot leave RAM; Moji_cmd_9B_sce_flag_clear (script word, masked to 16 bits) and Start_choice_list_step (an unsigned halfword of a record)
  * are not bounded to 0..0x7FF, but a 16-bit argument is still < 0xA0E440 (an in-RAM store past the flag area, not covered by the test above 0xFFF). */
 #include "functest.h"

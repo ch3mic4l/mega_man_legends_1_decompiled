@@ -213,7 +213,7 @@ def case_idle():
 
 
 def status_steps(c, slot):
-    """The game's card check (func_80064A7C and its siblings), one library call per step, each followed by a wait."""
+    """The game's card check (Card_ready_check and its siblings), one library call per step, each followed by a wait."""
     ch = chan(slot)
     return [wait_step(c, "flush", rounds=1, quiet=0),
             step(c, "_card_info-1", "_card_info", ch), wait_step(c, "wait-info-1"),
@@ -398,7 +398,7 @@ def hwait(c, tag, **kw):
 
 
 def ready_steps(c, slot, p="", long_wait=True):
-    """The game's ready check (func_80064A7C, the card present and formatted): VSync(0); SW flush; _card_info; SW wait; SW flush;
+    """The game's ready check (Card_ready_check, the card present and formatted): VSync(0); SW flush; _card_info; SW wait; SW flush;
     _card_load; VSync(72); SW wait; then one more wait over all eight events (the HW IOE, the end of the load)."""
     ch = chan(slot)
     st = [step(c, f"{p}sync", "VSync", 0), sflush(c, f"{p}sw-flush-1"),
@@ -411,7 +411,7 @@ def ready_steps(c, slot, p="", long_wait=True):
 
 
 def new_branch_steps(c, slot, p=""):
-    """The NEW branch of func_80064A7C as 3.2 gives it, call for call: VSync(0); SW flush; _card_info; SW wait (the NEW trigger is not
+    """The NEW branch of Card_ready_check as 3.2 gives it, call for call: VSync(0); SW flush; _card_info; SW wait (the NEW trigger is not
     producible in Redux: it takes IOE); HW flush; _card_clear; HW wait; SW flush; _card_load; VSync(72); SW wait; the rest."""
     ch = chan(slot)
     return [step(c, f"{p}sync", "VSync", 0), sflush(c, f"{p}sw-flush-1"),

@@ -1265,8 +1265,9 @@ void Stg_near_mode1_run(StgRec *obj) {
 }
 
 
-/* Sets f35C = 0, f35E and f366 both to f0E * 8, f44 = Stg_near_move_speed(obj, 1), f46 = 0 and f48 = 0, then state++. */
-void func_80102714(StgRec *obj) {
+/* State 0 of near-actor mode 1 (the table of Stg_near_mode1_run): sets up the walk leg.
+ * Sets f35C = 0, f35E and f366 both to f0E * 8, f44 = Stg_near_move_speed(obj, 1), f46 = 0 and f48 = 0, then state++. */
+void Stg_near_mode1_begin(StgRec *obj) {
     obj->f35C = 0;
     obj->f35E = obj->f366 = obj->f0E * 8;
     obj->f44 = Stg_near_move_speed(obj, 1);
@@ -1279,12 +1280,13 @@ extern u8 D_8010C828[][16];
 extern u8 D_8010C7E8[];
 s32 Stg_near_walk_anim(u8);
 extern u8 D_8010C848[];
-/* Picks s = D_8010C7E8[(f0D & 0x30) + (rand() & 0xF)] and switches on it. Case 0: fAC = Stg_near_walk_anim(f02), f44 =
+/* State 1 of near-actor mode 1 (the table of Stg_near_mode1_run): picks the next step of the walk.
+ * Picks s = D_8010C7E8[(f0D & 0x30) + (rand() & 0xF)] and switches on it. Case 0: fAC = Stg_near_walk_anim(f02), f44 =
  * Stg_near_move_speed(obj, 1). Case 1: fAC = func_80104A24(f02) and selects the row D_8010C828[1]. Otherwise: if f35E
  * == (s16)f366 sets s = 0xFF; else fAC = Stg_near_walk_anim(f02), f64 = f352 if f35C != 0 else (f352 + 0x800) & 0xFFF,
  * and selects the row D_8010C848. Then always sets f350 to a random byte of the selected row (default
  * D_8010C828[0]); when s != 0xFF sets state = state + 1 + s. */
-void func_8010276C(StgRec *obj) {
+void Stg_near_mode1_pick(StgRec *obj) {
     StgSubTail *t;
     u8 *row = D_8010C828[0];
     u8 *idx = D_8010C7E8 + ((u8)obj->f0D & 0x30);
@@ -1321,10 +1323,11 @@ void func_8010276C(StgRec *obj) {
     }
 }
 
-/* Calls func_8002FEA4(obj, f44, 0, 0). Then if --f35E == 0: sets f64 to (f0F & 0xF if f35C != 0 else f0F >> 4) <<
+/* State 2 of near-actor mode 1 (the table of Stg_near_mode1_run): walks one frame of the leg.
+ * Calls func_8002FEA4(obj, f44, 0, 0). Then if --f35E == 0: sets f64 to (f0F & 0xF if f35C != 0 else f0F >> 4) <<
  * 8 and state = 5; else if --f350 == 0: state = 1; else if Stg_player_in_front_box(obj, 0x40, 0x64) != 0: fAC =
  * func_80104A24(f02), f350 = 0x3C and state = 9. */
-void func_801028D0(StgRec *obj) {
+void Stg_near_mode1_walk(StgRec *obj) {
     func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
     if (--obj->f35E == 0) {
         /* NEEDED (formlint): reread `obj->f0F` x2 cached in a new local of the field's own type: 12 differing
@@ -1352,9 +1355,10 @@ void Stg_near_mode1_wait(StgRec *hdr) {
 
 s32 func_80031D5C(s32, s32, s32);
 
-/* Gets delta = func_80031D5C(f64, f56, 0x40) (as s16). When delta == 0 sets state = 1, f35C = 1 - f35C and f35E =
+/* State 4 of near-actor mode 1 (the table of Stg_near_mode1_run): turns to walk the leg back.
+ * Gets delta = func_80031D5C(f64, f56, 0x40) (as s16). When delta == 0 sets state = 1, f35C = 1 - f35C and f35E =
  * f366 - f35E. Always then sets f56 = (f56 + delta) & 0xFFF. */
-void func_801029DC(StgRec *obj) {
+void Stg_near_mode1_turn_around(StgRec *obj) {
     /* NEEDED (formlint): local `delta`: s16 -> s32: 2 differing lines, size 124 -> 120 B. */
     s16 delta;
 
@@ -1367,9 +1371,10 @@ void func_801029DC(StgRec *obj) {
     obj->f56 = (obj->f56 + delta) & 0xFFF;
 }
 
-/* Gets delta = func_80031D5C(f64, f56, 0x40) (as s16). When delta == 0 sets f350 = 0x14, fAC = func_80104A24(f02)
+/* State 5 of near-actor mode 1 (the table of Stg_near_mode1_run): turns to the heading at the end of the leg.
+ * Gets delta = func_80031D5C(f64, f56, 0x40) (as s16). When delta == 0 sets f350 = 0x14, fAC = func_80104A24(f02)
  * and state++. Always then sets f56 = (f56 + delta) & 0xFFF. */
-void func_80102A58(StgRec *obj) {
+void Stg_near_mode1_leg_end_turn(StgRec *obj) {
     /* NEEDED (formlint): local `delta`: s16 -> s32: 3 differing lines, size 124 -> 120 B. */
     s16 delta = func_80031D5C(obj->f64, obj->f56, 0x40);
 
@@ -1382,8 +1387,9 @@ void func_80102A58(StgRec *obj) {
 }
 
 
-/* Decrements f350; when it reaches 0 sets fAC = Stg_near_action_anim(f02), f350 = 0x46 and state++. */
-void func_80102AD4(StgRec *obj) {
+/* State 6 of near-actor mode 1 (the table of Stg_near_mode1_run): starts the action at the end of the leg.
+ * Decrements f350; when it reaches 0 sets fAC = Stg_near_action_anim(f02), f350 = 0x46 and state++. */
+void Stg_near_mode1_action_start(StgRec *obj) {
     obj->f350--;
     if (obj->f350 == 0) {
         obj->fAC = Stg_near_action_anim(obj->f02);
@@ -1392,10 +1398,11 @@ void func_80102AD4(StgRec *obj) {
     }
 }
 
-/* When fA7 < 0 and f02 != 0x49 sets fAC = func_80104A24(f02). Then when --f350 == 0: if f02 == 0x49 sets fAC = 9
+/* State 7 of near-actor mode 1 (the table of Stg_near_mode1_run): waits out the action, then heads back along the leg.
+ * When fA7 < 0 and f02 != 0x49 sets fAC = func_80104A24(f02). Then when --f350 == 0: if f02 == 0x49 sets fAC = 9
  * and state = 10, else fAC = Stg_near_walk_anim(f02) and state++; in both cases also sets f64 = f352 if f35C != 0 else
  * (f352 + 0x800) & 0xFFF, and f35E = f366. */
-void func_80102B38(StgRec *obj) {
+void Stg_near_mode1_action_wait(StgRec *obj) {
     StgSubTail *t = (StgSubTail *)&obj->sub;
 
     if (obj->fA7 < 0 && obj->f02 != 0x49) {
@@ -1415,10 +1422,11 @@ void func_80102B38(StgRec *obj) {
     }
 }
 
-/* Gets delta = func_80031D5C(f64, f56, 0x40) (as s16) and sets f56 = (f56 + delta) & 0xFFF. When delta == 0: sets
+/* State 8 of near-actor mode 1 (the table of Stg_near_mode1_run): turns to the leg heading, back at the start when the leg is done.
+ * Gets delta = func_80031D5C(f64, f56, 0x40) (as s16) and sets f56 = (f56 + delta) & 0xFFF. When delta == 0: sets
  * state = 1; if f35C != 0 copies f354 into pos, sets fix.x/y/z to pos.x/y/z << 16 and f56 = f352; then sets f35C =
  * 1 - f35C. */
-void func_80102C20(StgRec *obj) {
+void Stg_near_mode1_turn_home(StgRec *obj) {
     StgMove *m = (StgMove *)obj;
     /* NEEDED (formlint): local `delta`: s16 -> s32: 1 differing line, size 188 -> 184 B. */
     s16 delta = func_80031D5C(obj->f64, obj->f56, 0x40);
@@ -1437,10 +1445,11 @@ void func_80102C20(StgRec *obj) {
     }
 }
 
-/* Decrements f350; when it reaches 0, a nonzero Stg_player_in_front_box(obj, 0x40, 0x64) either reloads f350 with 0x3C
+/* State 9 of near-actor mode 1 (the table of Stg_near_mode1_run): waits while the player blocks the way.
+ * Decrements f350; when it reaches 0, a nonzero Stg_player_in_front_box(obj, 0x40, 0x64) either reloads f350 with 0x3C
  * (when f35E >= f366 - 5) or sets fAC = Stg_near_walk_anim(f02), state 4 and f64 = (f56 + 0x800) & 0xFFF; a zero result
  * sets state 1. */
-void func_80102CDC(StgRec *obj) {
+void Stg_near_mode1_blocked_wait(StgRec *obj) {
     if (--obj->f350 == 0) {
         if (Stg_player_in_front_box(obj, 0x40, 0x64)) {
             if (obj->f35E >= obj->f366 - 5) {
@@ -1457,8 +1466,9 @@ void func_80102CDC(StgRec *obj) {
 }
 
 
-/* When the signed byte fA7 is negative, sets state to 8 and fAC to Stg_near_walk_anim(f02). */
-void func_80102D80(StgRec *obj) {
+/* State 10 of near-actor mode 1 (the table of Stg_near_mode1_run): waits for the animation to end.
+ * When the signed byte fA7 is negative, sets state to 8 and fAC to Stg_near_walk_anim(f02). */
+void Stg_near_mode1_anim_wait(StgRec *obj) {
     if (obj->fA7 < 0) {
         obj->state = 8;
         obj->fAC = Stg_near_walk_anim(obj->f02);
@@ -1473,11 +1483,12 @@ void Stg_near_mode2_run(StgRec *obj) {
     PS1_FN(StgFn, D_8010C858[obj->state])(obj);
 }
 
-/* Clears f35C, f35E, f362, f46 and f48, sets f366 and f360 to f0E << 3 (as an s16) and advances state by 1. */
-void func_80102E00(StgRec *obj) {
-    u8 state = obj->state;
-    u8 e = obj->f0E;
-    s16 v;
+/* State 0 of near-actor mode 2 (the table of Stg_near_mode2_run): sets up the to-and-fro walk.
+ * Clears f35C, f35E, f362, f46 and f48, sets f366 and f360 to f0E << 3 (as an s16) and advances state by 1. */
+void Stg_near_mode2_begin(StgRec *obj) {
+    u32 state = obj->state;
+    u32 e = obj->f0E;
+    s32 v;
     obj->f35C = 0;
     obj->f35E = 0;
     obj->f362 = 0;
@@ -1503,12 +1514,13 @@ typedef struct {
 } StgChoiceTail;
 PS1_LAYOUT(StgChoiceTail, 0x1E);
 
-/* Chooses a state action from D_8010C874, updating the actor's animation and turn target.
+/* State 1 of near-actor mode 2 (the table of Stg_near_mode2_run): picks the next step of the walk.
+ * Chooses a state action from D_8010C874, updating the actor's animation and turn target.
  * Case 0 uses f35E and mask 0x08 of f0D; case 2 stores the opposite heading.
  * A second random draw from the selected D_8010C884 row sets the countdown.
  * The actor and table meanings are unknown, so their address names remain. */
 /* FAKEMATCH(countdown-row): the countdowns row pointer is formed before rand() and read once after it (refused 2026-11-07) */
-void func_80102E34(StgRec *rec) {
+void Stg_near_mode2_pick(StgRec *rec) {
     StgChoiceTail *tail;
     u8 *countdowns = D_8010C884[0];
     s32 action = D_8010C874[rand() & 0xF];
@@ -1630,9 +1642,10 @@ void Stg_near_mode2_wait(StgRec *hdr) {
     }
 }
 
-/* delta = func_80031D5C(f364, f56, f350); when (s16)delta == 0 it toggles f35C (1 - f35C, only if f35E != 0) and
+/* State 5 of near-actor mode 2 (the table of Stg_near_mode2_run): turns to walk the leg back.
+ * delta = func_80031D5C(f364, f56, f350); when (s16)delta == 0 it toggles f35C (1 - f35C, only if f35E != 0) and
  * f362 (1 - f362), sets state 1 and f360 = f366 - f360 + 1. In every case f56 = (f56 + (s16)delta) & 0xFFF. */
-void func_801032CC(StgRec *obj) {
+void Stg_near_mode2_turn_around(StgRec *obj) {
     s32 delta = func_80031D5C(obj->f364, obj->f56, obj->f350);
 
     /* NEEDED (formlint): cast `(s16)` removed (expression): 2 differing lines, size 168 -> 164 B. */
@@ -1647,9 +1660,10 @@ void func_801032CC(StgRec *obj) {
     obj->f56 = (obj->f56 + (s16)delta) & 0xFFF;
 }
 
-/* Decrements f350; when it reaches 0, a nonzero Stg_player_in_front_box(obj, 0x40, 0x64) sets fAC = Stg_near_walk_anim(f02),
+/* State 6 of near-actor mode 2 (the table of Stg_near_mode2_run): waits while the player blocks the way.
+ * Decrements f350; when it reaches 0, a nonzero Stg_player_in_front_box(obj, 0x40, 0x64) sets fAC = Stg_near_walk_anim(f02),
  * f350 = 0x64, state 5 and f364 = (f56 + 0x800) & 0xFFF; a zero result sets state 1. */
-void func_80103374(StgRec *obj) {
+void Stg_near_mode2_blocked_wait(StgRec *obj) {
     if (--obj->f350 == 0) {
         if (Stg_player_in_front_box(obj, 0x40, 0x64)) {
             obj->fAC = Stg_near_walk_anim(obj->f02);
@@ -2204,11 +2218,12 @@ extern u8 D_800B51BA;
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
 extern s32 D_800A396C;
-/* Sets sub.f4 = f56, sub.f2 = fAC, D_800B51B9 = 0x10, D_800B51BA = 0 and clears mask 0x02 of the player's f00.
+/* State 0 of near-actor mode 7 (kind 0x11 when selected): player byte +9 = 0x10 and flag 2 off, the scene camera on the actor, the turn to face the player.
+ * Sets sub.f4 = f56, sub.f2 = fAC, D_800B51B9 = 0x10, D_800B51BA = 0 and clears mask 0x02 of the player's f00.
  * Calls Camera_move_start_scene_hold with a vector (pos.x, pos.y - 0x30, pos.z), 0x100, func_80031198(copy of pos,
  * player pos) and D_800A396C + 0x6C. Then sets fAC = func_80104A24(f02), sub.f6 = |(s16)func_80031BEC(&pos, player
  * pos, f56, 0x800)| >> 3 and increments sub.cnt. */
-void func_8010430C(StgRec *obj) {
+void Stg_near_mode7_camera_begin(StgRec *obj) {
     s32 v[4]; /* Camera_move_start_scene_hold passes it on to a copy of four words */
     SVECTOR from;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;

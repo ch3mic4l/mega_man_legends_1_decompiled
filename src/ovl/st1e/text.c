@@ -247,23 +247,26 @@ void Ending_cue_0B_advance_actor(StgRec *ctl) {
     }
 }
 
-/* Two independent tests on f10. At 0 the record at f2C gets f09 = 0, state = 0 and mask 0x02 set
- * in f00, and the record at f30 gets f09 = 2 and state = 0. At 0x8C the f2C record does state++. */
-void func_801005B0(StgRec *r) {
-    StgRec *temp;
+/* At frame zero of cue 0x0C, enables the actor linked at f2C and
+ * sets that actor and the f30 actor to their starting modes.
+ * Advances the f2C actor at frame 0x8C. */
+void Ending_cue_0C_set_modes_and_advance_actor(StgRec *controller) {
+    StgRec *actor;
 
-    if (r->f10 == 0) {
-        temp = PS1_P(StgRec, r->f2C);
-        temp->f09 = 0;
-        temp->state = 0;
-        temp->f00 = (u8)(temp->f00 | 2);
-        temp = PS1_P(StgRec, r->f30);
-        temp->f09 = 2;
-        temp->state = 0;
+    /* Reloading the tick preserves the cue schedule (5 differing lines, 108 to 104 bytes if cached). */
+    if (controller->f10 == 0) {
+        /* Reloading f2C preserves the match (7 differing lines, 108 to 92 bytes if cached). */
+        actor = PS1_P(StgRec, controller->f2C);
+        actor->f09 = 0;
+        actor->state = 0;
+        actor->f00 = actor->f00 | 2;
+        actor = PS1_P(StgRec, controller->f30);
+        actor->f09 = 2;
+        actor->state = 0;
     }
-    if (r->f10 == 0x8C) {
-        temp = PS1_P(StgRec, r->f2C);
-        temp->state = (u8)(temp->state + 1);
+    if (controller->f10 == 0x8C) {
+        actor = PS1_P(StgRec, controller->f2C);
+        actor->state = actor->state + 1;
     }
 }
 
@@ -281,28 +284,30 @@ void Ending_cue_0D_advance_actor(StgRec *ctl) {
     }
 }
 
-/* Two independent tests on f10. At 0 the record at f2C gets f09 = 1, state = 0 and mask 0x02 set
- * in f00, the record at f28 gets f09 = 1 and state = 0, and the record at f30 gets f09 = 2 and
- * state = 0. At 0xBE the f28 record does state++. */
-void func_80100664(StgRec *r) {
-    StgRec *obj;
-    StgRec *obj30;
+/* At frame zero of cue 0x0E, enables the actor linked at f2C and
+ * sets the starting modes of the actors linked at f2C, f28 and f30.
+ * Advances the f28 actor at frame 0xBE. */
+void Ending_cue_0E_set_modes_and_advance_actor(StgRec *controller) {
+    StgRec *actor;
+    StgRec *actor30;
 
-    if (r->f10 == 0) {
-        obj = PS1_P(StgRec, r->f2C);
-        obj->f09 = 1;
-        obj->state = 0;
-        obj->f00 = (u8)(obj->f00 | 2);
-        obj = PS1_P(StgRec, r->f28);
-        obj->f09 = 1;
-        obj->state = 0;
-        obj30 = PS1_P(StgRec, r->f30);
-        obj30->f09 = 2;
-        obj30->state = 0;
+    /* Reloading the tick preserves the cue schedule (6 differing lines at 124 bytes if cached). */
+    if (controller->f10 == 0) {
+        actor = PS1_P(StgRec, controller->f2C);
+        actor->f09 = 1;
+        actor->state = 0;
+        actor->f00 = actor->f00 | 2;
+        /* Reloading f28 preserves the match (6 differing lines, 124 to 112 bytes if cached). */
+        actor = PS1_P(StgRec, controller->f28);
+        actor->f09 = 1;
+        actor->state = 0;
+        actor30 = PS1_P(StgRec, controller->f30);
+        actor30->f09 = 2;
+        actor30->state = 0;
     }
-    if (r->f10 == 0xBE) {
-        obj = PS1_P(StgRec, r->f28);
-        obj->state = (u8)(obj->state + 1);
+    if (controller->f10 == 0xBE) {
+        actor = PS1_P(StgRec, controller->f28);
+        actor->state = actor->state + 1;
     }
 }
 
@@ -828,178 +833,173 @@ void Stg_step_scene_controller(TitleCtl *ctl) {
     }
 }
 
-/* Effect-object step. When f08 is 0 it runs func_8002F9C4(rec, 0), sets f158 = 0x02000200 and the
- * word over f15C and f15E = 0x42100200, calls func_800322A8(rec, 1, 0) and does f08++. Every call
- * then runs func_80030150 on the fixed-point position and pos and func_80032488, and calls
- * func_8002C8CC(rec, 0x32, 0x2AB, 0) when mask 0x02 of f00 is set. */
-void func_80101350(ObjHdr *h) {
-    if (((StgRec *)h)->f08 == 0) {
-        func_8002F9C4((u8 *)h, 0);
-        ((StgRec *)h)->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x200, 0x4210);
-        func_800322A8((u8 *)h, 1, 0);
-        ((StgRec *)h)->f08++;
+/* Initializes the ending's kind 0x09 effect and starts clip 1.
+ * Updates position and animation each tick and queues a draw record
+ * when mask 0x02 is set. */
+void Ending_step_kind_09_effect(ObjHdr *effect) {
+    if (((StgRec *)effect)->f08 == 0) {
+        func_8002F9C4((u8 *)effect, 0);
+        ((StgRec *)effect)->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR((StgRec *)effect, 0x200, 0x4210);
+        func_800322A8((u8 *)effect, 1, 0);
+        ((StgRec *)effect)->f08++;
     }
-    func_80030150(((StgMotionArr *)h)->fix.values, ((StgMotionArr *)h)->pos.values);
-    func_80032488((void *)h);
-    if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)h, 0x32, 0x2AB, 0);
-    }
-}
-
-/* Same body as func_80101350. When f08 is 0 it runs func_8002F9C4(rec, 0), sets f158 = 0x02000200
- * and the word over f15C and f15E = 0x42100200, calls func_800322A8(rec, 1, 0) and does f08++.
- * Every call then runs func_80030150 and func_80032488, and calls func_8002C8CC(rec, 0x32, 0x2AB,
- * 0) when mask 0x02 of f00 is set. */
-void func_801013FC(ObjHdr *h) {
-    if (((StgRec *)h)->f08 == 0) {
-        func_8002F9C4((u8 *)h, 0);
-        ((StgRec *)h)->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x200, 0x4210);
-        func_800322A8((u8 *)h, 1, 0);
-        ((StgRec *)h)->f08++;
-    }
-    func_80030150(((StgMotionArr *)h)->fix.values, ((StgMotionArr *)h)->pos.values);
-    func_80032488((void *)h);
-    if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)h, 0x32, 0x2AB, 0);
+    func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
+    func_80032488((void *)effect);
+    if (((StgRec *)effect)->f00 & 2) {
+        func_8002C8CC((u8 *)effect, 0x32, 0x2AB, 0);
     }
 }
 
-/* Same body as func_80101350. When f08 is 0 it runs func_8002F9C4(rec, 0), sets f158 = 0x02000200
- * and the word over f15C and f15E = 0x42100200, calls func_800322A8(rec, 1, 0) and does f08++.
- * Every call then runs func_80030150 and func_80032488, and calls func_8002C8CC(rec, 0x32, 0x2AB,
- * 0) when mask 0x02 of f00 is set. */
-void func_801014A8(ObjHdr *h) {
-    if (((StgRec *)h)->f08 == 0) {
-        func_8002F9C4((u8 *)h, 0);
-        ((StgRec *)h)->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x200, 0x4210);
-        func_800322A8((u8 *)h, 1, 0);
-        ((StgRec *)h)->f08++;
+/* Initializes the ending's kind 0x13 effect and starts clip 1.
+ * Updates position and animation each tick and queues a draw record
+ * when mask 0x02 is set. */
+void Ending_step_kind_13_effect(ObjHdr *effect) {
+    if (((StgRec *)effect)->f08 == 0) {
+        func_8002F9C4((u8 *)effect, 0);
+        ((StgRec *)effect)->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR((StgRec *)effect, 0x200, 0x4210);
+        func_800322A8((u8 *)effect, 1, 0);
+        ((StgRec *)effect)->f08++;
     }
-    func_80030150(((StgMotionArr *)h)->fix.values, ((StgMotionArr *)h)->pos.values);
-    func_80032488((void *)h);
-    if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)h, 0x32, 0x2AB, 0);
-    }
-}
-
-/* Same body as func_80101350. When f08 is 0 it runs func_8002F9C4(rec, 0), sets f158 = 0x02000200
- * and the word over f15C and f15E = 0x42100200, calls func_800322A8(rec, 1, 0) and does f08++.
- * Every call then runs func_80030150 and func_80032488, and calls func_8002C8CC(rec, 0x32, 0x2AB,
- * 0) when mask 0x02 of f00 is set. */
-void func_80101554(ObjHdr *h) {
-    if (((StgRec *)h)->f08 == 0) {
-        func_8002F9C4((u8 *)h, 0);
-        ((StgRec *)h)->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x200, 0x4210);
-        func_800322A8((u8 *)h, 1, 0);
-        ((StgRec *)h)->f08++;
-    }
-    func_80030150(((StgMotionArr *)h)->fix.values, ((StgMotionArr *)h)->pos.values);
-    func_80032488((void *)h);
-    if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)h, 0x32, 0x2AB, 0);
+    func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
+    func_80032488((void *)effect);
+    if (((StgRec *)effect)->f00 & 2) {
+        func_8002C8CC((u8 *)effect, 0x32, 0x2AB, 0);
     }
 }
 
-/* Effect-object step: on f08 == 0 takes its stage-bank entry and sets scale and colour; while
- * state is 0 starts animation 0 (f09 == 0) or 1 (func_800322A8). Then moves (func_80030150), runs
- * func_80032488 and calls func_8002C8CC(rec, 0x32, 0x2AB, 0) while mask 0x02 of f00 is set. */
-void func_80101600(ObjHdr *h) {
-    StgRec *rec = (StgRec *)h;
-
-
-    if (rec->f08 == 0) {
-        func_8002F9C4((u8 *)rec, (u8 *)0);
-        rec->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
-        rec->f08 += 1;
+/* Initializes the ending's kind 0x17 effect and starts clip 1.
+ * Updates position and animation each tick and queues a draw record
+ * when mask 0x02 is set. */
+void Ending_step_kind_17_effect(ObjHdr *effect) {
+    if (((StgRec *)effect)->f08 == 0) {
+        func_8002F9C4((u8 *)effect, 0);
+        ((StgRec *)effect)->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR((StgRec *)effect, 0x200, 0x4210);
+        func_800322A8((u8 *)effect, 1, 0);
+        ((StgRec *)effect)->f08++;
     }
-    if (rec->f09 == 0) { /* matching: the state test, call and increment are repeated in each arm (hoisting the test and using one call with rec->f09 != 0 changes 27 listing lines and shrinks the function from 236 to 208 bytes) */
-        if (rec->state == 0) {
-            func_800322A8((u8 *)rec, 0, 0);
-            rec->state += 1;
+    func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
+    func_80032488((void *)effect);
+    if (((StgRec *)effect)->f00 & 2) {
+        func_8002C8CC((u8 *)effect, 0x32, 0x2AB, 0);
+    }
+}
+
+/* Initializes the ending's kind 0x26 effect and starts clip 1.
+ * Updates position and animation each tick and queues a draw record
+ * when mask 0x02 is set. */
+void Ending_step_kind_26_effect(ObjHdr *effect) {
+    if (((StgRec *)effect)->f08 == 0) {
+        func_8002F9C4((u8 *)effect, 0);
+        ((StgRec *)effect)->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR((StgRec *)effect, 0x200, 0x4210);
+        func_800322A8((u8 *)effect, 1, 0);
+        ((StgRec *)effect)->f08++;
+    }
+    func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
+    func_80032488((void *)effect);
+    if (((StgRec *)effect)->f00 & 2) {
+        func_8002C8CC((u8 *)effect, 0x32, 0x2AB, 0);
+    }
+}
+
+/* Initializes the ending's kind 0x2D effect and selects clip 0 or 1 from f09.
+ * Updates position and animation each tick and queues a draw record
+ * when mask 0x02 is set. */
+void Ending_step_kind_2D_effect(ObjHdr *header) {
+    StgRec *effect = (StgRec *)header;
+
+
+    if (effect->f08 == 0) {
+        func_8002F9C4((u8 *)effect, (u8 *)0);
+        effect->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR(effect, 0x200, 0x4210);
+        effect->f08 += 1;
+    }
+    if (effect->f09 == 0) { /* matching: the state test, call and increment are repeated in each arm (hoisting the test and using one call with effect->f09 != 0 changes 27 listing lines and shrinks the function from 236 to 208 bytes) */
+        if (effect->state == 0) {
+            func_800322A8((u8 *)effect, 0, 0);
+            effect->state += 1;
         }
     } else {
-        if (rec->state == 0) {
-            func_800322A8((u8 *)rec, 1, 0);
-            rec->state += 1;
+        if (effect->state == 0) {
+            func_800322A8((u8 *)effect, 1, 0);
+            effect->state += 1;
         }
     }
-    func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-    func_80032488(rec);
-    if (rec->f00 & 2) {
-        func_8002C8CC((u8 *)rec, 0x32, 0x2AB, 0);
+    func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
+    func_80032488(effect);
+    if (effect->f00 & 2) {
+        func_8002C8CC((u8 *)effect, 0x32, 0x2AB, 0);
     }
 }
 
-/* Same body as func_80101350. When f08 is 0 it runs func_8002F9C4(rec, 0), sets f158 = 0x02000200
- * and the word over f15C and f15E = 0x42100200, calls func_800322A8(rec, 1, 0) and does f08++.
- * Every call then runs func_80030150 and func_80032488, and calls func_8002C8CC(rec, 0x32, 0x2AB,
- * 0) when mask 0x02 of f00 is set. */
-void func_801016EC(ObjHdr *h) {
-    if (((StgRec *)h)->f08 == 0) {
-        func_8002F9C4((u8 *)h, 0);
-        ((StgRec *)h)->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x200, 0x4210);
-        func_800322A8((u8 *)h, 1, 0);
-        ((StgRec *)h)->f08++;
+/* Initializes the ending's kind 0x34 effect and starts clip 1.
+ * Updates position and animation each tick and queues a draw record
+ * when mask 0x02 is set. */
+void Ending_step_kind_34_effect(ObjHdr *effect) {
+    if (((StgRec *)effect)->f08 == 0) {
+        func_8002F9C4((u8 *)effect, 0);
+        ((StgRec *)effect)->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR((StgRec *)effect, 0x200, 0x4210);
+        func_800322A8((u8 *)effect, 1, 0);
+        ((StgRec *)effect)->f08++;
     }
-    func_80030150(((StgMotionArr *)h)->fix.values, ((StgMotionArr *)h)->pos.values);
-    func_80032488((void *)h);
-    if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)h, 0x32, 0x2AB, 0);
-    }
-}
-
-/* Same body as func_80101350. When f08 is 0 it runs func_8002F9C4(rec, 0), sets f158 = 0x02000200
- * and the word over f15C and f15E = 0x42100200, calls func_800322A8(rec, 1, 0) and does f08++.
- * Every call then runs func_80030150 and func_80032488, and calls func_8002C8CC(rec, 0x32, 0x2AB,
- * 0) when mask 0x02 of f00 is set. */
-void func_80101798(ObjHdr *h) {
-    if (((StgRec *)h)->f08 == 0) {
-        func_8002F9C4((u8 *)h, 0);
-        ((StgRec *)h)->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x200, 0x4210);
-        func_800322A8((u8 *)h, 1, 0);
-        ((StgRec *)h)->f08++;
-    }
-    func_80030150(((StgMotionArr *)h)->fix.values, ((StgMotionArr *)h)->pos.values);
-    func_80032488((void *)h);
-    if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)h, 0x32, 0x2AB, 0);
+    func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
+    func_80032488((void *)effect);
+    if (((StgRec *)effect)->f00 & 2) {
+        func_8002C8CC((u8 *)effect, 0x32, 0x2AB, 0);
     }
 }
 
-/* Same body as func_80101600: first-call setup of scale and colour, animation 0 or 1 by f09, then
- * the move, func_80032488 and func_8002C8CC(rec, 0x32, 0x2AB, 0) under mask 0x02 of f00. */
-void func_80101844(ObjHdr *h) {
-    StgRec *rec = (StgRec *)h;
-
-
-    if (rec->f08 == 0) {
-        func_8002F9C4((u8 *)rec, (u8 *)0);
-        rec->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
-        rec->f08 += 1;
+/* Initializes the ending's kind 0x38 effect and starts clip 1.
+ * Updates position and animation each tick and queues a draw record
+ * when mask 0x02 is set. */
+void Ending_step_kind_38_effect(ObjHdr *effect) {
+    if (((StgRec *)effect)->f08 == 0) {
+        func_8002F9C4((u8 *)effect, 0);
+        ((StgRec *)effect)->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR((StgRec *)effect, 0x200, 0x4210);
+        func_800322A8((u8 *)effect, 1, 0);
+        ((StgRec *)effect)->f08++;
     }
-    if (rec->f09 == 0) {
-        if (rec->state == 0) {
-            func_800322A8((u8 *)rec, 0, 0);
-            rec->state += 1;
+    func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
+    func_80032488((void *)effect);
+    if (((StgRec *)effect)->f00 & 2) {
+        func_8002C8CC((u8 *)effect, 0x32, 0x2AB, 0);
+    }
+}
+
+/* Initializes the ending's kind 0x5C effect and selects clip 0 or 1 from f09.
+ * Updates position and animation each tick and queues a draw record
+ * when mask 0x02 is set. */
+void Ending_step_kind_5C_effect(ObjHdr *header) {
+    StgRec *effect = (StgRec *)header;
+
+
+    if (effect->f08 == 0) {
+        func_8002F9C4((u8 *)effect, (u8 *)0);
+        effect->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR(effect, 0x200, 0x4210);
+        effect->f08 += 1;
+    }
+    if (effect->f09 == 0) {
+        if (effect->state == 0) {
+            func_800322A8((u8 *)effect, 0, 0);
+            effect->state += 1;
         }
     } else {
-        if (rec->state == 0) {
-            func_800322A8((u8 *)rec, 1, 0);
-            rec->state += 1;
+        if (effect->state == 0) {
+            func_800322A8((u8 *)effect, 1, 0);
+            effect->state += 1;
         }
     }
-    func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-    func_80032488(rec);
-    if (rec->f00 & 2) {
-        func_8002C8CC((u8 *)rec, 0x32, 0x2AB, 0);
+    func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
+    func_80032488(effect);
+    if (effect->f00 & 2) {
+        func_8002C8CC((u8 *)effect, 0x32, 0x2AB, 0);
     }
 }
 
@@ -1124,7 +1124,7 @@ void func_80101C74(ObjHdr *h) {
     func_80101C0C((StgRec *)h);
 }
 
-void func_80101E3C(StgRec *arg0);
+void Ending_refresh_model_and_step_actor(StgRec *arg0);
 
 /* Sets the actor's scale and colour, advances its update state, and
  * runs the entry-mode driver for its first tick. */
@@ -1132,7 +1132,7 @@ void Ending_init_entry_mode_actor(StgRec *actor) {
     actor->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
     actor->f08 += 1;
-    func_80101E3C(actor);
+    Ending_refresh_model_and_step_actor(actor);
 }
 
 /* Starts animation 2 at entry 0x3B on the first update of mode 0,
@@ -1160,8 +1160,9 @@ void func_80101D90(StgRec *r) {
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 3, 0) and does state++. */
-void func_80101DDC(StgRec *r) {
+/* The copy of st18 Stg_start_animation_3: animation 0x3 once at state 0.
+ * When state is 0, calls func_800322A8(rec, 3, 0) and does state++. */
+void Stg_start_animation_3(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 3, 0);
         r->state++;
@@ -1175,14 +1176,14 @@ void func_80101E28(StgRec *r) {
 
 extern u32 D_80104A38[];
 
-/* When f0E and f0F differ as s8, runs func_8002F9C4(&f00, &f0E). Regardless, copies f0E to f0F,
- * then calls the handler at D_80104A38[f09] with the record. */
-void func_80101E3C(StgRec *r) {
-    if ((s8) r->f0E != (s8) r->f0F) {
-        func_8002F9C4(&r->f00, &r->f0E);
+/* Refreshes the actor's model when the model selector changes.
+ * Saves the selector and runs the f09 phase handler. */
+void Ending_refresh_model_and_step_actor(StgRec *actor) {
+    if ((s8) actor->f0E != (s8) actor->f0F) {
+        func_8002F9C4((u8 *)actor, &actor->f0E);
     }
-    r->f0F = r->f0E;
-    PS1_FN(StgFn, D_80104A38[r->f09])(r);
+    actor->f0F = actor->f0E;
+    PS1_FN(StgFn, D_80104A38[actor->f09])(actor);
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
@@ -1208,23 +1209,25 @@ void Ending_step_actor_pose(ObjHdr *hdr) {
     }
 }
 
-/* Clears the halfword D_801098EC, then calls func_8002D320(f88, 0x110010, func_8002D404(byte at
+/* The copy of st18 Stg_apply_slot5_vertex_pair_10.
+ * Clears the halfword D_801098EC, then calls func_8002D320(f88, 0x110010, func_8002D404(byte at
  * the address D_801098E8, 0x2A, 0x33, 6)). */
-void func_80101F54(StgRec *r) {
+void Stg_apply_slot5_vertex_pair_10(StgRec *r) {
     D_801098EC = 0;
     func_8002D320(r->f88, 0x110010, func_8002D404(*PS1_P(u8, D_801098E8), 0x2A, 0x33, 6));
 }
 
-/* Clears the halfword D_801098F4, then calls func_8002D320(f88, 0x130012, func_8002D404(byte at
+/* The copy of st18 Stg_apply_slot5_vertex_pair_12.
+ * Clears the halfword D_801098F4, then calls func_8002D320(f88, 0x130012, func_8002D404(byte at
  * the address D_801098F0, 0x2A, 0x33, 6)). */
-void func_80101FB0(StgRec *r) {
+void Stg_apply_slot5_vertex_pair_12(StgRec *r) {
     D_801098F4 = 0;
     func_8002D320(r->f88, 0x130012, func_8002D404(*PS1_P(u8, D_801098F0), 0x2A, 0x33, 6));
 }
 
 /* Two independent cursor updates. For each, dur is the halfword at +2 of the entry the cursor
  * (D_801098E8, then D_801098F0) points to, and nothing happens when dur is 0. A negative dur moves
- * the cursor by dur * 4 bytes and restarts it with func_80101F54 (then func_80101FB0). A positive
+ * the cursor by dur * 4 bytes and restarts it with Stg_apply_slot5_vertex_pair_10 (then Stg_apply_slot5_vertex_pair_12). A positive
  * dur counts D_801098EC (then D_801098F4) up by one and, when it equals dur, moves the cursor on
  * by 4 and restarts it the same way. */
 /* A cursor stays 0 until its schedule first matches, and the original reads through it anyway (low RAM: halfword 0 at address 2
@@ -1240,7 +1243,7 @@ void func_8010200C(StgRec *r) {
             u32 *pos = &D_801098E8; /* read-modify-write through the global's address, as the original does (plain `D_801098E8 += ...` is cached) */
 
             *pos += dur * 4;
-            func_80101F54(r); /* the call is written in each arm: cc1 cross-jumps the tails */
+            Stg_apply_slot5_vertex_pair_10(r); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
             s16 *ctr = &D_801098EC; /* through the counter's address, as the original */
 
@@ -1248,7 +1251,7 @@ void func_8010200C(StgRec *r) {
             *ctr = cnt;
             if (cnt == PS1_P_LOW(s16, D_801098E8)[1]) { /* PS1-layout: duration halfword */
                 D_801098E8 += 4;
-                func_80101F54(r);
+                Stg_apply_slot5_vertex_pair_10(r);
             }
         }
     }
@@ -1258,7 +1261,7 @@ void func_8010200C(StgRec *r) {
             u32 *pos = &D_801098F0; /* read-modify-write through the global's address, as the original does (plain `D_801098F0 += ...` is cached) */
 
             *pos += dur * 4;
-            func_80101FB0(r); /* the call is written in each arm: cc1 cross-jumps the tails */
+            Stg_apply_slot5_vertex_pair_12(r); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
             s16 *ctr = &D_801098F4; /* through the counter's address, as the original */
 
@@ -1266,7 +1269,7 @@ void func_8010200C(StgRec *r) {
             *ctr = cnt;
             if (cnt == PS1_P_LOW(s16, D_801098F0)[1]) { /* PS1-layout: duration halfword */
                 D_801098F0 += 4;
-                func_80101FB0(r);
+                Stg_apply_slot5_vertex_pair_12(r);
             }
         }
     }
@@ -1299,13 +1302,13 @@ void func_80102134(StgRec *rec) {
     entry = PS1_P(SceneEnt, D_801098F8);
     if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->f2 == D_800C4C64)) { /* PS1-layout: byte 0 of f0, the scene record's key halfword (+8, +9) */
         D_801098E8 = D_80104C54[entry->f4];
-        func_80101F54(rec);
+        Stg_apply_slot5_vertex_pair_10(rec);
         D_801098F8 += 6;
     }
     entry = PS1_P(SceneEnt, D_801098FC);
     if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)&scene_rec[8]) && ((s32)entry->f2 == *(s32 *)&scene_rec[0x1C])) { /* PS1-layout */
         D_801098F0 = D_80104CA8[entry->f4];
-        func_80101FB0(rec);
+        Stg_apply_slot5_vertex_pair_12(rec);
         D_801098FC += 6;
     }
     func_8010200C(rec);
@@ -1487,22 +1490,24 @@ void func_80102708(ObjHdr *h) {
     func_8002C8CC((u8 *)((StgRec *)h), 0x32, 0x2AB, 0);
 }
 
-/* Clears the halfword D_80109904, then calls func_8002D320(f88, 0x110010, func_8002D404(byte at
+/* The copy of st18 Stg_apply_slot6_vertex_pair_10.
+ * Clears the halfword D_80109904, then calls func_8002D320(f88, 0x110010, func_8002D404(byte at
  * the address D_80109900, 0x33, 0x37, 5)). */
-void func_80102760(StgRec *r) {
+void Stg_apply_slot6_vertex_pair_10(StgRec *r) {
     D_80109904 = 0;
     func_8002D320(r->f88, 0x110010, func_8002D404(*PS1_P(u8, D_80109900), 0x33, 0x37, 5));
 }
 
-/* Clears the halfword D_8010990C, then calls func_8002D320(f88, 0x130012, func_8002D404(byte at
+/* The copy of st18 Stg_apply_slot6_vertex_pair_12.
+ * Clears the halfword D_8010990C, then calls func_8002D320(f88, 0x130012, func_8002D404(byte at
  * the address D_80109908, 0x33, 0x37, 5)). */
-void func_801027BC(StgRec *r) {
+void Stg_apply_slot6_vertex_pair_12(StgRec *r) {
     D_8010990C = 0;
     func_8002D320(r->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80109908), 0x33, 0x37, 5));
 }
 
 /* Two independent cursor updates, as in func_8010200C but on D_80109900 with counter D_80109904
- * (restart func_80102760) and D_80109908 with counter D_8010990C (restart func_801027BC). A zero
+ * (restart Stg_apply_slot6_vertex_pair_10) and D_80109908 with counter D_8010990C (restart Stg_apply_slot6_vertex_pair_12). A zero
  * dur does nothing, a negative one moves the cursor by dur * 4 bytes and restarts it, and a
  * positive one counts up and, on reaching dur, moves the cursor on by 4 and restarts it. */
 /* A cursor stays 0 until its schedule first matches, and the original reads through it anyway (low RAM: halfword 0 at address 2
@@ -1518,7 +1523,7 @@ void func_80102818(StgRec *r) {
             u32 *pos = &D_80109900; /* read-modify-write through the global's address, as the original does (plain `D_80109900 += ...` is cached) */
 
             *pos += dur * 4;
-            func_80102760(r); /* the call is written in each arm: cc1 cross-jumps the tails */
+            Stg_apply_slot6_vertex_pair_10(r); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
             s16 *ctr = &D_80109904; /* through the counter's address, as the original */
 
@@ -1526,7 +1531,7 @@ void func_80102818(StgRec *r) {
             *ctr = cnt;
             if (cnt == PS1_P_LOW(s16, D_80109900)[1]) { /* PS1-layout: duration halfword */
                 D_80109900 += 4;
-                func_80102760(r);
+                Stg_apply_slot6_vertex_pair_10(r);
             }
         }
     }
@@ -1536,7 +1541,7 @@ void func_80102818(StgRec *r) {
             u32 *pos = &D_80109908; /* read-modify-write through the global's address, as the original does (plain `D_80109908 += ...` is cached) */
 
             *pos += dur * 4;
-            func_801027BC(r); /* the call is written in each arm: cc1 cross-jumps the tails */
+            Stg_apply_slot6_vertex_pair_12(r); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
             s16 *ctr = &D_8010990C; /* through the counter's address, as the original */
 
@@ -1544,7 +1549,7 @@ void func_80102818(StgRec *r) {
             *ctr = cnt;
             if (cnt == PS1_P_LOW(s16, D_80109908)[1]) { /* PS1-layout: duration halfword */
                 D_80109908 += 4;
-                func_801027BC(r);
+                Stg_apply_slot6_vertex_pair_12(r);
             }
         }
     }
@@ -1560,13 +1565,13 @@ void func_80102940(StgRec *rec) {
     entry = PS1_P(SceneEnt, D_80109910);
     if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->f2 == D_800C4C64)) { /* PS1-layout: byte 0 of f0, the scene record's key halfword (+8, +9) */
         D_80109900 = D_80105098[entry->f4];
-        func_80102760(rec);
+        Stg_apply_slot6_vertex_pair_10(rec);
         D_80109910 += 6;
     }
     entry = PS1_P(SceneEnt, D_80109914);
     if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)&scene_rec[8]) && ((s32)entry->f2 == *(s32 *)&scene_rec[0x1C])) { /* PS1-layout */
         D_80109908 = D_801050EC[entry->f4];
-        func_801027BC(rec);
+        Stg_apply_slot6_vertex_pair_12(rec);
         D_80109914 += 6;
     }
     func_80102818(rec);

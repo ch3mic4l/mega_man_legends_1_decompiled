@@ -6,16 +6,16 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st03__func_8010885C(StgRec *);
-void st04__func_80102E34(StgRec *);
-void st05__func_8010E0D8(StgRec *);
-void st08__func_8010386C(StgRec *);
-void st0b__func_80107F78(StgRec *);
-void st19__func_80101B4C(StgRec *);
-void st06__func_8010A020(StgRec *);
-void st0c__func_80103990(StgRec *);
-void st1a__func_8010A218(StgRec *);
-void st1b__func_801031BC(StgRec *);
+void st03__Stg_near_mode2_pick(StgRec *);
+void st04__Stg_near_mode2_pick(StgRec *);
+void st05__Stg_near_mode2_pick(StgRec *);
+void st08__Stg_near_mode2_pick(StgRec *);
+void st0b__Stg_near_mode2_pick(StgRec *);
+void st19__Stg_near_mode2_pick(StgRec *);
+void st06__Stg_near_mode2_pick(StgRec *);
+void st0c__Stg_near_mode2_pick(StgRec *);
+void st1a__Stg_near_mode2_pick(StgRec *);
+void st1b__Stg_near_mode2_pick(StgRec *);
 extern u8 D_80116F60[], D_80116F70[][16], D_80116DAC[];
 extern u8 D_8010C874[], D_8010C884[][16], D_8010C6C0[];
 extern u8 D_80131220[], D_80131230[][16], D_8013106C[];
@@ -127,33 +127,33 @@ static void run_kept(void (*fn)(StgRec *),u8 *sel_tab,u8 (*rows)[16],u8 *lookup,
     ft_gen_hook=old_gen; ft_hook_idle_choice=old_idle; ft_hook_st05_countdown=old_anim; ft_hook_st19_helper=old_helper;
 }
 /* One registry row per copy (the census credits a copy by its row: a function pointer passed through run_kept is no credit). */
-void functest_st03_func_8010885C(void) {
-    run_kept(st03__func_8010885C,D_80116F60,D_80116F70,D_80116DAC,0);
+void functest_st03_Stg_near_mode2_pick(void) {
+    run_kept(st03__Stg_near_mode2_pick,D_80116F60,D_80116F70,D_80116DAC,0);
 }
-void functest_st04_func_80102E34(void) {
-    run_kept(st04__func_80102E34,D_8010C874,D_8010C884,D_8010C6C0,0);
+void functest_st04_Stg_near_mode2_pick(void) {
+    run_kept(st04__Stg_near_mode2_pick,D_8010C874,D_8010C884,D_8010C6C0,0);
 }
-void functest_st05_func_8010E0D8(void) {
-    run_kept(st05__func_8010E0D8,D_80131220,D_80131230,D_8013106C,0);
+void functest_st05_Stg_near_mode2_pick(void) {
+    run_kept(st05__Stg_near_mode2_pick,D_80131220,D_80131230,D_8013106C,0);
 }
-void functest_st06_func_8010A020(void) {
-    run_kept(st06__func_8010A020,D_80125030,D_80125040,D_80124E7C,0);
+void functest_st06_Stg_near_mode2_pick(void) {
+    run_kept(st06__Stg_near_mode2_pick,D_80125030,D_80125040,D_80124E7C,0);
 }
-void functest_st0c_func_80103990(void) {
-    run_kept(st0c__func_80103990,D_8010D54C,D_8010D55C,D_8010D398,0);
+void functest_st0c_Stg_near_mode2_pick(void) {
+    run_kept(st0c__Stg_near_mode2_pick,D_8010D54C,D_8010D55C,D_8010D398,0);
 }
-void functest_st19_func_80101B4C(void) {
-    run_kept(st19__func_80101B4C,D_801178CC,D_801178DC,D_80117718,1);
+void functest_st19_Stg_near_mode2_pick(void) {
+    run_kept(st19__Stg_near_mode2_pick,D_801178CC,D_801178DC,D_80117718,1);
 }
-void functest_st1a_func_8010A218(void) {
-    run_kept(st1a__func_8010A218,D_80131CC8,D_80131CD8,D_80131B14,0);
+void functest_st1a_Stg_near_mode2_pick(void) {
+    run_kept(st1a__Stg_near_mode2_pick,D_80131CC8,D_80131CD8,D_80131B14,0);
 }
-void functest_st1b_func_801031BC(void) {
-    run_kept(st1b__func_801031BC,D_8010E5EC,D_8010E5FC,D_8010E438,0);
+void functest_st1b_Stg_near_mode2_pick(void) {
+    run_kept(st1b__Stg_near_mode2_pick,D_8010E5EC,D_8010E5FC,D_8010E438,0);
 }
-void functest_st08_func_8010386C(void) {
-    run_kept(st08__func_8010386C,D_801139AC,D_801139BC,D_801137F8,0);
+void functest_st08_Stg_near_mode2_pick(void) {
+    run_kept(st08__Stg_near_mode2_pick,D_801139AC,D_801139BC,D_801137F8,0);
 }
-void functest_st0b_func_80107F78(void) {
-    run_kept(st0b__func_80107F78,D_8011B2A8,D_8011B2B8,D_8011B0F4,0);
+void functest_st0b_Stg_near_mode2_pick(void) {
+    run_kept(st0b__Stg_near_mode2_pick,D_8011B2A8,D_8011B2B8,D_8011B0F4,0);
 }
