@@ -67,7 +67,7 @@ default: 64. Not pursued further (time).
 
 ### Permuter runs with nothing usable
 
-15 min each on the farm (`tools/permute_farm.py`, 8 cores): `func_80023C08` (35 differing lines, 244 vs 232 B; 124,789 iterations,
+15 min each on the farm (`tools/permute_farm.py`, 8 cores): `Map_draw_visible_models` (35 differing lines, 244 vs 232 B; 124,789 iterations,
 best 1340), `func_8004AC8C` (31 lines, 500 vs 508 B; 97,065 iterations, best 1080). Neither best is near a match; their changes were not taken further.
 
 ### Skipped in the pool

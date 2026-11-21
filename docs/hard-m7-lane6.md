@@ -107,7 +107,7 @@ do not converge), `func_8004441C` (claimed by the decomp lane), `func_8004BDC8` 
 ## m7-lane6big7 (r1)
 
 Range base `b60aafbd` (master merged, `make check` green); figures are `tools/diff.py FUNC --nonmatching` on a fully built tree. Picks: the largest scores among
-main's FUNCTIONALs that no lane claims. `game_800203A8.c` is no longer skipped: swfix's last change there (`func_80023C08`, MATCHING) is in master, and this
+main's FUNCTIONALs that no lane claims. `game_800203A8.c` is no longer skipped: swfix's last change there (`Map_draw_visible_models`, MATCHING) is in master, and this
 range merges cleanly with master's tip.
 
 | function | size | lines | state |

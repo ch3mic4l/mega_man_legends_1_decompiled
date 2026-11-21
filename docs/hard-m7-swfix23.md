@@ -6,7 +6,7 @@ Figures are in-place measurements unless marked otherwise. In place means the `#
 ## Done this task (each in its commit, the figure at its definition)
 
 MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
-- `func_80023C08` (`game_800203A8.c`): the `switch` with the default (and `case 0:`) first, as the asm lays it out. cc1 then cross-jumps
+- `Map_draw_visible_models` (`game_800203A8.c`): the `switch` with the default (and `case 0:`) first, as the asm lays it out. cc1 then cross-jumps
   the default's second call into mode 1's, and mode 2's last call into mode 3's. Without `case 0:` the dispatch tree pivots on 2
   (19 lines); with the cases in value order the tails are not shared (35 lines).
 - `func_8003D6DC` (`game_8003BE40.c`): one `Actor_anim_request` call per animation arm, so cc1 cross-jumps the shared tail (one `pick` local and
@@ -72,7 +72,7 @@ Improved, still FUNCTIONAL:
   8002CB18. A pointer local is right when the asm keeps the address in a saved register (func_8001F3C8's `w`).
 - **Declare a pointer in the scope where it is used.** A loop-invariant pointer declared at the top changes what cc1 hoists out of the
   loops (func_800179FC). Try the narrowest scope before scheduling devices.
-- **An if-chain on one byte may be a `switch`** (func_8001F828 next to func_8001FA94, func_80023C08 with its default first).
+- **An if-chain on one byte may be a `switch`** (func_8001F828 next to func_8001FA94, Map_draw_visible_models with its default first).
 - **The signedness of a byte load** (`lb` against `lbu`) shows in the asm. Write the signed read (`*(s8 *)&pl->f44E`, or an `s8` field)
   instead of a cast of the unsigned value.
 

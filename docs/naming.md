@@ -592,6 +592,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x80023C08` | `Map_draw_visible_models` (was `func_80023C08`) | func | func_800238B4 calls it at linked address 0x80023BC8 after preparing the view. Map_cell_cull sets the bits in the two 64-word maps. func_80024BAC and func_800267AC visit the set bits and dispatch the model draws by scaled depth. |
 | `0x80042A40` | `Weapon_step_special_recoil` (was `func_80042A40`) | func | Weapon_special_handlers slot 3 at linked entry 0x8008A098. Starts negative forward speed at the row attack frame and passes the decaying speed to Actor_move_local. Clears the weapon request when its animation ends. |
 | `0x80036D40` | `Chase_step_toward_object` (was `func_80036D40`) | func | Nearobj_pick_nearest steps four 0x14-byte records in D_8009A300. The routine resolves the stored object ID, steers the slot toward that object, checks collisions and signals arrival through the stored word. The native fixture checks the full step, half-step collision probe and arrival flag. |
 | `0x8005C868` | `Hud_weapon_charge_dispatch` (was `func_8005C868`) | func | The HUD frame handler passes record 1 every frame. D_8008D7C0 has one entry, the normal weapon charge updater. |

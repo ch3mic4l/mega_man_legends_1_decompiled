@@ -244,7 +244,7 @@ FUNCTEST_DOUBLES = [
     # mainretry5 fixture entries retained from lane4.
     ('src/main/game_800203A8.c', 'Map_window_draw', 'real'),
     ('src/main/game_800203A8.c', 'func_80020BB4', 'real'),
-    ('src/main/game_800203A8.c', 'func_80023C08', 'real'),
+    ('src/main/game_800203A8.c', 'Map_draw_visible_models', 'real'),
     ('src/main/game_800203A8.c', 'func_800272D0', 'real'),
     ('src/main/game_800485E4.c', 'Contact_move_target', 'real'),
     ('src/main/game_800485E4.c', 'func_80051F08', 'real'),

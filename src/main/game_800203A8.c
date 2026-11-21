@@ -1426,7 +1426,7 @@ extern u8 D_800C4C48[];
 void Map_window_draw(void);
 void func_80020BB4(void);
 void func_800272D0(s32 x, s32 y, s32 w, s32 h);
-void func_80023C08(void);
+void Map_draw_visible_models(void);
 
 #define SP_U8(o) (*(u8 *)MEMMAP_PTR(SCRATCHPAD(o)))
 #define SP_U32(o) (*(u32 *)MEMMAP_PTR(SCRATCHPAD(o)))
@@ -1437,7 +1437,7 @@ void func_80023C08(void);
  * projects the position at slot +0xAC of every live slot of the 32-slot pool D_8009CF88 (flag bit 0, byte +2 = 0x33, byte +3 = 0xFE) with RTPS and, when
  * its depth is positive, calls func_800272D0 with the screen x, y and the slot's bytes +0xA and +0xB doubled. Then it rotates the vector at
  * D_800B51C4 (translation included) into scratchpad 0x1B8..0x1C0, sets 0x1BC to 0x1C0's word + 0x172 and the word at 0x7C (0x02000000, or 0 while
- * the record D_800C4C48 is running), copies a block of D_800C0DC0 to scratchpad 0x100 and of D_80097C90 to 0x120 and runs func_80023C08, timing it
+ * the record D_800C4C48 is running), copies a block of D_800C0DC0 to scratchpad 0x100 and of D_80097C90 to 0x120 and runs Map_draw_visible_models, timing it
  * into D_800D9BEC. D_800D9BE4 holds the last reading. */
 void func_800238B4(void) {
     u32 *m;
@@ -1504,7 +1504,7 @@ void func_800238B4(void) {
     func_800176DC(D_800C0DC0, MEMMAP_PTR(SCRATCHPAD(0x100)), 1);
     func_800176DC(D_80097C90, MEMMAP_PTR(SCRATCHPAD(0x120)), 1);
     D_800D9BE4[0] = VSync(1);
-    func_80023C08();
+    Map_draw_visible_models();
     D_800D9BEC[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
 }
 
@@ -1517,12 +1517,12 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_800238B4);
 void func_80024BAC(void *block, s32 mode);
 void func_800267AC(void *block, s32 mode);
 
-/* Resets the scratchpad halfword at +4 (to 0x400 in the default mode, else 0) and runs the per-mode set-up on the two 0x100-byte blocks that
- * start at STAGE_CLEAR_LOW_FIRST (contents not identified), the mode being the scratchpad byte at 0x75: 1 and the default use
- * func_80024BAC (the default takes the second block as mode 1 too), 2 and 3 use func_800267AC. The default (mode 0 named with it) comes first, as
- * the asm lays it out: cc1 cross-jumps its second call into mode 1's and mode 2's last call into mode 3's. Without `case 0:` the dispatch tree
- * pivots on 2, not 1 (19 differing lines, 236 against 232 bytes); with the cases in value order the tails are not shared (35 lines, 244 B). */
-void func_80023C08(void) {
+/* Draws map models selected by the two visibility bitmaps set by Map_cell_cull.
+ * Uses the scratchpad mode at +0x75 to choose the two model walks and sets
+ * the near depth threshold at scratchpad +4 for mode 0.
+ * Keep case 0 with default (19 lines, 232 to 236 B without it) and the
+ * case order (35 lines, 232 to 244 B if sorted). */
+void Map_draw_visible_models(void) {
     s32 mode = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x75));
 
     switch (mode) {
