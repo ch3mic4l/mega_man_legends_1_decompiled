@@ -2049,35 +2049,32 @@ void func_80105F1C(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80105F1C);
 #endif
 
-/* Per frame: copies pos, fix and rot to pos2, fix2 and rot2, adds f44, f46 and f48 to pos x, y
- * and z and sets fix to pos << 16. When pos.y < -0x257: func_80031824(rec) and returns.
- * Otherwise f54 += 0x400 if f44 > 0 else f54 -= 0x400, calls func_80032538 and func_80033A28,
- * stores f54 into a scratchpad halfword, calls func_8003346C and func_8002C8CC(rec, 0x28, 0x200,
- * 0). */
-void func_801060C0(StgRec *r) {
-    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
-    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
-    ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
-    r->pos.x = r->pos.x + r->f44; /* pos.x is read back below: a cached local changes 24 lines and shrinks the function 344 -> 340 B */
-    r->pos.y = r->pos.y + r->f46; /* pos.y is read back below: a cached local changes 27 lines and shrinks the function 344 -> 340 B */
-    r->pos.z = r->pos.z + r->f48; /* pos.z is read back below: a cached local changes 18 lines and shrinks the function 344 -> 340 B */
-    ((StgMove *)r)->fix.x = (u32)(s32)r->pos.x << 16;
-    ((StgMove *)r)->fix.y = (u32)(s32)r->pos.y << 16;
-    ((StgMove *)r)->fix.z = (u32)(s32)r->pos.z << 16;
-    if (r->pos.y < -0x257) {
-        func_80031824((u8 *)r);
+/* Moves the departing object and frees it below Y = -599. Turns it about X in the
+ * direction selected by its horizontal velocity, then updates and draws it. */
+void Stg_step_spinning_scene_departure(StgRec *obj) {
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    obj->pos.x = obj->pos.x + obj->f44; /* pos.x is read back below: a cached local changes 24 lines and shrinks the function 344 -> 340 B */
+    obj->pos.y = obj->pos.y + obj->f46; /* pos.y is read back below: a cached local changes 27 lines and shrinks the function 344 -> 340 B */
+    obj->pos.z = obj->pos.z + obj->f48; /* pos.z is read back below: a cached local changes 18 lines and shrinks the function 344 -> 340 B */
+    ((StgMove *)obj)->fix.x = (u32)(s32)obj->pos.x << 16;
+    ((StgMove *)obj)->fix.y = (u32)(s32)obj->pos.y << 16;
+    ((StgMove *)obj)->fix.z = (u32)(s32)obj->pos.z << 16;
+    if (obj->pos.y < -0x257) {
+        func_80031824((u8 *)obj);
         return;
     }
-    if (r->f44 > 0) {
-        r->f54 = r->f54 + 0x400;
+    if (obj->f44 > 0) {
+        obj->f54 = obj->f54 + 0x400;
     } else {
-        r->f54 = r->f54 - 0x400;
+        obj->f54 = obj->f54 - 0x400;
     }
-    func_80032538(r);
-    func_80033A28((u8 *)r);
-    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128)) = r->f54;
-    func_8003346C((u8 *)r);
-    func_8002C8CC((u8 *)r, 0x28, 0x200, 0);
+    func_80032538(obj);
+    func_80033A28((u8 *)obj);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128)) = obj->f54;
+    func_8003346C((u8 *)obj);
+    func_8002C8CC((u8 *)obj, 0x28, 0x200, 0);
 }
 
 extern u32 D_80113AB4[];
