@@ -1503,7 +1503,7 @@ void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 void func_80106200(StgRec *rec) {
     u8 uv[8];
     s32 tile_info[4];
-    u8 tick;
+    u32 tick;
     s32 u_base;
 
     func_8002DC84(tile_info, rec->f1C, 0, 4);
@@ -1526,7 +1526,7 @@ extern u8 D_80107E4D[];
 void func_8010628C(StgRec *rec) {
     u8 uv[8];
     s32 tile_info[4];
-    u8 tick;
+    u32 tick;
     s32 u_base;
 
     func_8002DC84(tile_info, rec->f1C, 0, 4);
@@ -1555,7 +1555,7 @@ extern u8 D_80107E69[];
 void func_8010636C(StgRec *rec) {
     u8 uv[8];
     s32 tile_info[4];
-    u8 tick;
+    u32 tick;
     s32 u_base;
 
     func_8002DC84(tile_info, rec->f1C, 0, 5);
