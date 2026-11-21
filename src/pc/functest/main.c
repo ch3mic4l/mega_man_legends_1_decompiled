@@ -752,7 +752,7 @@ static const struct {
     {"st06_Stg_near_mode2_pick", functest_st06_Stg_near_mode2_pick},
     {"st0c_Stg_near_mode2_pick", functest_st0c_Stg_near_mode2_pick},
     {"st0c_Stg_hopper_chase_player", functest_st0c_Stg_hopper_chase_player},
-    {"st10_func_80101F5C", functest_st10_func_80101F5C},
+    {"st10_Stg_hopper_chase_player", functest_st10_Stg_hopper_chase_player},
     {"st19_Stg_near_mode2_pick", functest_st19_Stg_near_mode2_pick},
     {"st1a_Stg_near_mode2_pick", functest_st1a_Stg_near_mode2_pick},
     {"st1b_Stg_near_mode2_pick", functest_st1b_Stg_near_mode2_pick},

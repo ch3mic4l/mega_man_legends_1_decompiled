@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic actor images and collision/ground/turn results.
- * func_80101F5C.s (st10; the same asm as st05 Stg_hopper_chase_player.s, this test copied from st05_Stg_hopper_chase_player.c) calls turn, move, collision and ground in order.
+ * Stg_hopper_chase_player.s (st10; the same asm as st05 Stg_hopper_chase_player.s, this test copied from st05_Stg_hopper_chase_player.c) calls turn, move, collision and ground in order.
  * It loads the saved height/motion, heading and final sub flags after
  * those calls. Preserve the full numeric matrix and add four scripted
  * movement/collision/ground effect scenarios; compare all call images.
@@ -14,7 +14,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st10__func_80101F5C(StgRec *);
+void st10__Stg_hopper_chase_player(StgRec *);
 #define REC 0x140000u
 static u8 before[4][sizeof(StgRec)];
 static unsigned calls,effects;
@@ -43,7 +43,7 @@ static long long probe(int kind,long long a,long long b,long long c){
     unsigned stage=calls;FT_CHECK(stage==2 || stage==3);FT_CHECK(kind==(stage==2?FTG_B414:FTG_8E6C));
     FT_CHECK((u8 *)(uintptr_t)a==ps1ram+REC && b==0 && c==0);if(stage<4)observe(stage);return stage==2?collision:ground;
 }
-void functest_st10_func_80101F5C(void){
+void functest_st10_Stg_hopper_chase_player(void){
     static const u8 states[]={0,1,2,255};static const s16 heights[]={-32768,-1,0,1,32767};
     static const s32 grounds[]={-32769,-32768,-17,-16,-1,0,1,16,17,32767,32768},hits[]={0,0xff,0x100,0x800,0xf00,0x1000,-1,0x200,0x400},turns[]={0,1,-1,0x10000};
     static const u16 flags[]={0,1,0x100,0x1ff,0x200,0xfe00,0xffff,2,4,8,0x10,0x20,0x40,0x80};
@@ -68,7 +68,7 @@ void functest_st10_func_80101F5C(void){
             if((collision&0xf00) || diff>=17 || diff<=-17){memcpy(expected+0x14,expected+0x2C,8);memcpy(expected+0x1C,expected+0x34,16);put16(expected+0x56,(half(expected+0x56)+0x800)&0xfff);}
             if((half(expected+0x34A)&0x1ff)==0){expected[9]=1;put16(expected+0xA,0);}
         }
-        memcpy(ps1ram+REC,initial,sizeof(initial));calls=0;st10__func_80101F5C((StgRec *)(ps1ram+REC));
+        memcpy(ps1ram+REC,initial,sizeof(initial));calls=0;st10__Stg_hopper_chase_player((StgRec *)(ps1ram+REC));
         FT_CHECK(calls==(active?4:0));FT_CHECK(memcmp(ps1ram+REC,expected,sizeof(expected))==0);
     }
     ft_hook_func_80031BEC=NULL;ft_hook_func_8002FEA4=NULL;ft_gen_hook=NULL;memcpy(ps1ram+REC,saved,sizeof(saved));

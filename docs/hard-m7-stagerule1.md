@@ -253,7 +253,7 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 | F201 (472 x6) | st12 func_80105DA0 | text_80105994 | FUNCTIONAL | 50 | as st03 | as st03 | - | y | OUT: no new angle |
 | F201 (472 x6) | st13 func_80110E1C | text_80110A10 | FUNCTIONAL | 50 | as st03 | as st03 | - | y | OUT: no new angle |
 | F201 (472 x6) | st1b Stg_intro_step | text_801079C0 | FUNCTIONAL | 50 | as st03 | as st03 | - | y | OUT: no new angle |
-| F206 (388 x6) | st10 func_80101F5C | text | FUNCTIONAL | 55 | devsweep2, farmhits25 | D7 + shape | - | y | OUT: D7 |
+| F206 (388 x6) | st10 Stg_hopper_chase_player | text | FUNCTIONAL | 55 | devsweep2, farmhits25 | D7 + shape | - | y | OUT: D7 |
 | F667 (948 x2) | st05 func_80115430 | text_80113E6C | FUNCTIONAL | 57 | families9/10, stageasm33, sweep100, stagefam2 | route/state fallthrough | - | n | OUT: far |
 | F667 (948 x2) | st05 func_801157E4 | text_80113E6C | FUNCTIONAL | 57 | as 80115430 | as 80115430 | - | n | OUT: far |
 | F435 (720 x3) | st05 func_801214A0 | text_8011A194 | FUNCTIONAL | 59 | sweep100, stageasm | alloc/scheduling; siblings st06/st08 ASM | - | y | OUT: search done (permuter best 2295), no sibling or ruling |

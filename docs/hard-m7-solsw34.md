@@ -106,7 +106,7 @@ naming pass. Existing fixtures and their registrations remain unchanged.
 
 | Bytes | Pool members | Other members, untouched |
 |---|---|---|
-| 388 | st05:Stg_hopper_chase_player; st11:func_80101218 | st06:Stg_hopper_chase_player; st0a:Stg_hopper_chase_player; st0c:Stg_hopper_chase_player; st10:func_80101F5C |
+| 388 | st05:Stg_hopper_chase_player; st11:func_80101218 | st06:Stg_hopper_chase_player; st0a:Stg_hopper_chase_player; st0c:Stg_hopper_chase_player; st10:Stg_hopper_chase_player |
 | 252 | st14:func_8010E0B0 | st0e:func_80100BAC |
 | 244 | st14:func_801107AC | st00:func_80110070; st05:func_80122764; st06:func_8011DEA8; st09:func_80113878; st0a:func_80112638; st0b:func_80111558; st13:func_80102C7C; shl_05:func_800D935C |
 | 772 | st14:func_801115E0 | st03:func_801125F8; st05:func_8012478C; st0e:func_8010714C; st1a:func_80120950 |

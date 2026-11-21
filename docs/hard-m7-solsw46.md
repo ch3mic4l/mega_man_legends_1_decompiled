@@ -116,7 +116,7 @@ to port. These are the current tool's exact memberships, not a broader historica
 | 244 | st00:func_80110070 | st05:func_80122764, st06:func_8011DEA8, st09:func_80113878, st0a:func_80112638, st0b:func_80111558, st13:func_80102C7C, st14:func_801107AC, shl_05:func_800D935C |
 | 644 | st10:Stg_actor_shadow_step | st05:func_8010A9EC, st06:Stg_actor_shadow_step, st0a:Stg_actor_shadow_step, st0c:func_80101E90, st11:func_801007CC |
 | 552 | st06:Stg_wander_pick | st03:Stg_wander_pick, st04:Stg_wander_pick, st05:Stg_wander_pick, st08:Stg_wander_pick, st12:Stg_wander_pick |
-| 388 | st06:Stg_hopper_chase_player, st10:func_80101F5C | st05:Stg_hopper_chase_player, st0a:Stg_hopper_chase_player, st0c:Stg_hopper_chase_player, st11:func_80101218 |
+| 388 | st06:Stg_hopper_chase_player, st10:Stg_hopper_chase_player | st05:Stg_hopper_chase_player, st0a:Stg_hopper_chase_player, st0c:Stg_hopper_chase_player, st11:func_80101218 |
 | 280 | st06:func_8010C0F4 | st06:func_8010DD70, st06:func_8010E234, st06:func_80112F34 |
 | 360 | st00:func_8010C6B8 | st02:func_80102ADC |
 

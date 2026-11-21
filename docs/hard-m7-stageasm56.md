@@ -92,7 +92,7 @@ The new row-step pair shares an independent byte-offset assembly model, includin
 | st0d `func_8010B29C` | `src/pc/functest/st0d_func_8010B29C.c` |
 | st0d `func_8010B6E8` | `src/pc/functest/st0d_func_8010B6E8.c` |
 | st10 `Stg_actor_shadow_step` | `src/pc/functest/st0a_Stg_actor_shadow_step.c` |
-| st10 `func_80101F5C` | `src/pc/functest/st10_func_80101F5C.c` |
+| st10 `func_80101F5C` | `src/pc/functest/st10_Stg_hopper_chase_player.c` |
 | st10 `func_80103010` | `src/pc/functest/st10_func_80103010.c` |
 | st10 `func_80106680` | `src/pc/functest/st0a_func_801099DC.c` |
 | st10 `func_80106CD0` | `src/pc/functest/st0a_func_8010A02C.c` |
