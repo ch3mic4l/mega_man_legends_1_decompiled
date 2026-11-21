@@ -281,7 +281,7 @@ void func_8001F820(ObjHdr *h) {
 }
 
 extern s8 D_800C1B62[]; /* inside Game_work (+0x52); unsized so it is not addressed through $gp */
-extern s16 Stage_cardon_forest_bank_id, Stage_cardon_forest_entry_0_sound_id, Stage_cardon_forest_entry_1_sound_id, D_800981C2; /* the Cardon Forest bank and first three entry file IDs */
+extern s16 Stage_cardon_forest_bank_id, Stage_cardon_forest_entry_0_sound_id, Stage_cardon_forest_entry_1_sound_id, Stage_cardon_forest_entry_2_sound_id; /* the Cardon Forest bank and first three entry file IDs */
 /* Chooses the Cardon Forest bank and first three entry file IDs by the saved selector at Game_work +0x52: 0 stores 0x32 or, with scenario flag 0xC clear, 0x31 in the first halfword and
  * leaves the other three; 1 stores 0x32 and 0x36 in the three; 2..5 0x32 and 0x34; anything else (negative, 6 and up) 0x32 and 0x35.
  * A switch, as its sibling func_8001FA94 (an if-chain lays the arms out in another order: 18 differing lines). */
@@ -296,7 +296,7 @@ void Stage_set_cardon_forest_sound_ids(void) {
         break;
     case 1:
         Stage_cardon_forest_bank_id = 0x32;
-        D_800981C2 = 0x36;
+        Stage_cardon_forest_entry_2_sound_id = 0x36;
         Stage_cardon_forest_entry_1_sound_id = 0x36;
         Stage_cardon_forest_entry_0_sound_id = 0x36;
         break;
@@ -305,13 +305,13 @@ void Stage_set_cardon_forest_sound_ids(void) {
     case 4:
     case 5:
         Stage_cardon_forest_bank_id = 0x32;
-        D_800981C2 = 0x34;
+        Stage_cardon_forest_entry_2_sound_id = 0x34;
         Stage_cardon_forest_entry_1_sound_id = 0x34;
         Stage_cardon_forest_entry_0_sound_id = 0x34;
         break;
     default:
         Stage_cardon_forest_bank_id = 0x32;
-        D_800981C2 = 0x35;
+        Stage_cardon_forest_entry_2_sound_id = 0x35;
         Stage_cardon_forest_entry_1_sound_id = 0x35;
         Stage_cardon_forest_entry_0_sound_id = 0x35;
         break;

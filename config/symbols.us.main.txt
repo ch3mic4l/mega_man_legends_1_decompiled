@@ -671,6 +671,7 @@ StgFx_entry_lookup_kinds = 0x80097DE0;
 Stage_cardon_forest_bank_id = 0x800981BC;
 Stage_cardon_forest_entry_0_sound_id = 0x800981BE;
 Stage_cardon_forest_entry_1_sound_id = 0x800981C0;
+Stage_cardon_forest_entry_2_sound_id = 0x800981C2;
 Stage_apple_market_bank_id = 0x800981D0;
 Debug_memory_word_row_format = 0x800979AC;
 Debug_memory_halfword_row_format = 0x800979BC;
