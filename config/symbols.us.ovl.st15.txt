@@ -13,3 +13,4 @@ St15_vertex_schedule_11_12 = 0x80108508;
 St15_vertex_schedule_10_11 = 0x8010851C;
 St15_vertex_schedule_12_13 = 0x80108520;
 Stg_anim_run = 0x80102080; // type:func
+Stg_anim_update = 0x80102158; // type:func

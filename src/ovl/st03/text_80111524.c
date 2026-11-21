@@ -1299,8 +1299,9 @@ void Stg_anim_start(StgRec *rec) {
 }
 
 void Stg_anim_palette_step(StgAnim *);
-/* f0D++; once f0C is below f0D (signed bytes), calls func_801136E8(rec) and, when it returns non-zero, func_800319F4(rec). Then Stg_anim_palette_step(rec). */
-void func_8011348C(StgRec *rec) {
+/* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
+ * f0D++; once f0C is below f0D (signed bytes), calls func_801136E8(rec) and, when it returns non-zero, func_800319F4(rec). Then Stg_anim_palette_step(rec). */
+void Stg_anim_update(StgRec *rec) {
     rec->f0D++;
     if (rec->f0C < rec->f0D) {
         if (func_801136E8((StgAnim *)rec)) {

@@ -1210,10 +1210,11 @@ void Stg_anim_start(StgRec *obj) {
 void Stg_anim_palette_step(StgRec *);
 /* f0D += 1. When f0C < (s8)f0D: func_801030B4(rec) and, if that returns non-zero,
  * func_800319F4(rec). Then always Stg_anim_palette_step(rec). */
-/* Proposed Stg_anim_step: counts the displayed ticks, advances or ends the animation entry and runs
+/* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
+ * Proposed Stg_anim_step: counts the displayed ticks, advances or ends the animation entry and runs
  * palette interpolation. Other overlay copies defer the family rename.
  */
-void func_80102E58(StgRec *r) {
+void Stg_anim_update(StgRec *r) {
     r->f0D++;
     if (r->f0C < (s8)r->f0D) {
         if (func_801030B4((StgAnim *)r)) {

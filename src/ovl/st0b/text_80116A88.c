@@ -390,7 +390,7 @@ extern u32 D_8011C164[];
 void Stg_anim_run(ObjHdr *arg0);
 s32 func_80116638(StgAnim *a);
 void Stg_anim_palette_step(StgAnim *);
-void func_801163DC(StgRec *arg0);
+void Stg_anim_update(StgRec *arg0);
 extern u32 D_8011C16C[];
 void func_801166EC(ObjHdr *arg0);
 extern u32 D_8011C178[];

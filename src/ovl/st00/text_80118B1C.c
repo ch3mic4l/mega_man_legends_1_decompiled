@@ -1074,8 +1074,9 @@ void Stg_anim_start(StgAnim *a) {
     a->f08 = 1;
 }
 
-/* The sibling of func_80119518 on the D_8011D10C scripts: advance the tick, step the script when it is used up, then Stg_anim_palette_step. */
-void func_801198D8(StgAnim *a) {
+/* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
+ * The sibling of func_80119518 on the D_8011D10C scripts: advance the tick, step the script when it is used up, then Stg_anim_palette_step. */
+void Stg_anim_update(StgAnim *a) {
     a->ticks_shown++;
     if (a->entry_ticks < a->ticks_shown && func_80119B34(a) != 0) {
         func_800319F4((u8 *)a);

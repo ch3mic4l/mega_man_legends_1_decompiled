@@ -1931,9 +1931,10 @@ void Stg_anim_start(StgRec *record) {
     record->f08 = 1;
 }
 
-/* f0D++; when f0C < (s8)f0D: when func_8012B830(rec) returns nonzero: func_800319F4(rec). Always
+/* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
+ * f0D++; when f0C < (s8)f0D: when func_8012B830(rec) returns nonzero: func_800319F4(rec). Always
  * after that: Stg_anim_palette_step(rec). */
-void func_8012B5D4(StgRec *record) {
+void Stg_anim_update(StgRec *record) {
     record->f0D++;
     if (record->f0C < (s8)record->f0D) {
         if (func_8012B830((StgAnim *)record)) {

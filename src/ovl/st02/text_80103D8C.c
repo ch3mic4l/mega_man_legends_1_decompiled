@@ -1377,9 +1377,10 @@ void Stg_anim_start(StgRec *rec) {
 }
 
 void func_80105E60(StgRec *);
-/* Counts displayed ticks, advances an expired animation command and releases an ended
+/* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
+ * Counts displayed ticks, advances an expired animation command and releases an ended
  * record, then steps its palette. Proposed name: Stg_anim_update (copies outside pool). */
-void func_80105DF8(StgRec *rec) {
+void Stg_anim_update(StgRec *rec) {
     rec->f0D++;
     if (rec->f0C < (s8)rec->f0D) {
         if (func_80106054((StgAnim *)rec)) {

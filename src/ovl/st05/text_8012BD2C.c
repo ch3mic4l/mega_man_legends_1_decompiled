@@ -1589,7 +1589,7 @@ s32 func_8012D810(StgAnim *a);
 void func_800319F4(u8 *);
 
 /* State 0 of the animation slot (entry 0 of D_80137D98, which Stg_anim_run dispatches on f08): starts the script D_80137C88[script_id] (it is both the first and the current entry),
- * shows the first entry's frame for its ticks, steps once with func_8012D810 (the slot is released when the script is already over) and switches to state 1 (func_8012D5B4).
+ * shows the first entry's frame for its ticks, steps once with func_8012D810 (the slot is released when the script is already over) and switches to state 1 (Stg_anim_update).
  * MATCHING; the order below is the one cc1 reloads script in (a read of script placed before the cur_image store was folded into the register). */
 void Stg_anim_start(StgRec *obj) {
     StgAnim *a = (StgAnim *)obj;
@@ -1612,9 +1612,10 @@ void Stg_anim_start(StgRec *obj) {
 }
 
 void Stg_anim_palette_step(StgAnim *);
-/* Adds 1 to f0D; when f0C is below f0D (both as signed bytes) calls func_8012D810 on the record and, if it returns nonzero,
+/* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
+ * Adds 1 to f0D; when f0C is below f0D (both as signed bytes) calls func_8012D810 on the record and, if it returns nonzero,
  * func_800319F4(record). Stg_anim_palette_step(record) is called in every case. */
-void func_8012D5B4(StgRec *rec) {
+void Stg_anim_update(StgRec *rec) {
     rec->f0D++;
     if (rec->f0C < rec->f0D) {
         if (func_8012D810((StgAnim *)rec)) {
@@ -1628,7 +1629,7 @@ extern u16 D_80137CF4[];
 extern u16 D_80137CF6[];
 extern u16 D_80137CF8[];
 
-/* The palette step of an animation slot (called by func_8012D5B4 after the tick): the table entry D_80137CF4[script_id * 3] is three halfwords: the first word of the image-word table D_800AD168 to
+/* The palette step of an animation slot (called by Stg_anim_update after the tick): the table entry D_80137CF4[script_id * 3] is three halfwords: the first word of the image-word table D_800AD168 to
  * write, how many words, and the mode. Mode nonzero: each of the words is blended per 5-bit colour channel from the word at prev_image towards the word at cur_image by ticks_shown / entry_ticks (integer division towards
  * zero), with bit 15 set. Mode 0: on the first tick of the entry (ticks_shown is 0) the words at prev_image are copied there, count / 16 blocks of 32 bytes (func_800176DC). A zero entry_ticks traps (break 7) in the asm; the game never gives one. */
 void Stg_anim_palette_step(StgAnim *a) {

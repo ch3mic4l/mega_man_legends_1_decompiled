@@ -6287,9 +6287,10 @@ void Stg_anim_start(StgRec *obj) {
 }
 
 void Stg_anim_palette_step(StgAnim *);
-/* f0D++; when f0C < f0D (both signed bytes) and func_80116638(rec) is nonzero:
+/* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
+ * f0D++; when f0C < f0D (both signed bytes) and func_80116638(rec) is nonzero:
  * func_800319F4(rec). Always ends with Stg_anim_palette_step(rec). */
-void func_801163DC(StgRec *rec) {
+void Stg_anim_update(StgRec *rec) {
     rec->f0D++;
     if (rec->f0C < (s8)rec->f0D) {
         if (func_80116638((StgAnim *)rec)) {
@@ -6303,7 +6304,7 @@ extern u16 D_8011C0C0[];
 extern u16 D_8011C0C2[];
 extern u16 D_8011C0C4[];
 
-/* Per-frame step of an animation slot (called by func_801163DC): the script number (byte +3) selects a row of three halfwords in D_8011C0C0: the index of the first
+/* Per-frame step of an animation slot (called by Stg_anim_update): the script number (byte +3) selects a row of three halfwords in D_8011C0C0: the index of the first
  * halfword of the slot's area in main's image-word table D_800AD168, the number of halfwords, and a blend flag. With the flag set every halfword of the image at the address
  * in +0x14 is blended toward the one at the address in +0x18: each 5-bit channel moves by fD of fC ticks, and the result is stored with bit 15 set. With the flag clear
  * the halfwords at the address in +0x14 are copied into the area in blocks of 32 bytes (func_800176DC), only when the tick fD is 0. */

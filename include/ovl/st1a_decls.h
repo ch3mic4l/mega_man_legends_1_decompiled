@@ -1022,7 +1022,7 @@ StgFx *func_8012B320(u16 *arg0, s8 arg1, s8 arg2, s16 arg3, s32 arg4, u8 arg5, u
 StgFx *func_8012B440(s16 pos_x, s16 pos_y, s8 f0C_init, s16 vertical_step, s32 f2C_init, s32 f30_init);
 void func_8012B4FC(ObjHdr *arg0);
 void Stg_anim_start(StgRec *arg0);
-void func_8012B5D4(StgRec *arg0);
+void Stg_anim_update(StgRec *arg0);
 void Stg_anim_palette_step(StgRec *);
 s32 func_8012B830(StgAnim *a);
 void func_8012B8E4(ObjHdr *arg0);
