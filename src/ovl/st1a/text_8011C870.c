@@ -3253,7 +3253,7 @@ PS1_LAYOUT(StgBlockBC, 0x4C);
  * the top byte when the owner's f0F bit 1 and the colour's top bit are set; without it only x and z). Owner flags then pick the state f09: f0F bit 4 gives 1 (and drops the
  * part by 0x400 with a turn angle from the owner's entry 6), f0F bit 0x40 gives 2, and f0E bit 1 (parts below 7) or bit 0 (parts from 8 up) gives 3; each resets the state
  * counter. It runs the state handler D_8013317C[f09], with flag 0x40 copies two 16-byte entries of the owner's row (f0D << 5) + 0x240 to +0x8C and +0x9C, mirrors the position to
- * +0xAC, returns to state 0 when flag bit 0 is set and counts the block counter down. The object is unidentified, so it keeps its address name. */
+ * +0xAC, returns to state 0 when flag bit 0 is set and counts the block counter down. The object is unidentified. */
 /* The owner of the parts Stg_step_owner_driven_part steps: its +0x180 table has one 8-byte vector per part, and this owner kind has more parts
  * than StgRec's f180[11] declares (part 11 in Main Gate area 2, m7-sanstory1). The view reads those entries with no out-of-bounds
  * index (the same bytes; per-kind record types are post-1.0 work). */
@@ -3262,13 +3262,15 @@ typedef struct StgPartOwner {
     SVECTOR vec[0]; /* 0x180, one per part (f0D) */
 } StgPartOwner;
 PS1_LAYOUT(StgPartOwner, 0x180);
+/* Update the linked part from the owner's per-part pose and colour.
+ * Run its state handler and copy two per-part entries when enabled. */
 void Stg_step_owner_driven_part(StgRec *part) {
     StgBlockBC *part_state;
     StgRec *owner;
     u8 *owner_row;
-    u16 packed_color;
+    u16 packed_color; /* NEEDED: widening to u32 or s32 changes one line. */
     u32 rgb;
-    s16 joint_angle;
+    s16 joint_angle; /* NEEDED: widening to s32 changes 14 lines and shrinks 1052 to 1048 bytes. */
 
     ((StgMove *)part)->pos2 = ((StgMove *)part)->pos;
     ((StgMove *)part)->fix2 = ((StgMove *)part)->fix;
