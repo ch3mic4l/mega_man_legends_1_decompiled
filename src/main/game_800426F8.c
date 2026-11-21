@@ -724,6 +724,7 @@ void func_80043E00(u8 *projectile, s32 variant) {
     u8 *effect = func_80031618();
 
     if (effect != 0) {
+        /* PS1-layout: effect kind/type/phase +0/+2/+3, variant +0xC and position +0x1C..+0x20 from projectile +0x14..+0x18. */
         effect[0] = 9;
         effect[2] = 0x82;
         *(u16 *)(effect + 0x1C) = *(u16 *)(projectile + 0x14);
@@ -738,13 +739,15 @@ void func_80043E00(u8 *projectile, s32 variant) {
  * previous position. Uses the player's slot-1 hit value and selects
  * contact flags 0x4000 or 0x6000 from projectile byte +0x0C. */
 void func_80043E78(u8 *projectile) {
-    /* PS1-layout: projectile kind +1, variant +0xC, positions +0x14/+0x2C, radius +0x98 and hit result area +0xC4. */
+    /* PS1-layout: projectile radius at +0x98. */
     s32 radius = *(u16 *)(projectile + 0x98);
     s32 hit_value = func_800375D4(D_800B51B0, 1);
 
-    if (*(s8 *)(projectile + 0xC) != 0) {
+    if (*(s8 *)(projectile + 0xC) != 0) { /* PS1-layout: variant byte. */
+        /* PS1-layout: projectile kind +1, positions +0x14/+0x2C and hit result area +0xC4. */
         func_8003430C(projectile + 0x14, radius, projectile + 0x2C, radius, 0x200, 0x6000, projectile[1], projectile + 0xC4, hit_value | 0x08000000, 0, 0x80);
     } else {
+        /* PS1-layout: projectile kind +1, positions +0x14/+0x2C and hit result area +0xC4. */
         func_8003430C(projectile + 0x14, radius, projectile + 0x2C, radius, 0x200, 0x4000, projectile[1], projectile + 0xC4, hit_value | 0x08000000, 0, 0x80);
     }
 }
