@@ -236,41 +236,39 @@ void Stg_step_woods_actor_climb(StgRec *actor, u8 *unused, s16 *counters) {
 }
 
 
-/* State handler, switch on f09 (*counters counts the passes). Phases 0-1: fAC = 2, *counters = 0, then 0xC passes
- * of func_8002FEA4(rec, 0x80, 0, 0), else f09++. Phases 2-3: fAC = 1, *counters = 0, then 6 passes
- * of f56 = (u16)(f56 - 0x80) with func_8002FEA4(rec, 0x40, 0, 0); after them owner_bytes[7] = 1, *counters
- * = 0, f09 = 0 and f08++. */
-void func_80103384(StgRec *r, u8 *owner_bytes, s16 *counters) {
-    switch (r->f09) {
+/* Moves straight for twelve updates, then turns while advancing for six.
+ * Signals the owner and advances the actor state after the turn. */
+void Stg_step_woods_actor_approach_and_turn(StgRec *actor, u8 *owner_bytes, s16 *counters) {
+    switch (actor->f09) {
     case 0:
-        r->fAC = 2;
+        actor->fAC = 2;
         *counters = 0;
-        r->f09++;
+        actor->f09++;
         /* fallthrough */
     case 1:
         if (*counters < 0xC) {
-            func_8002FEA4((u8 *)r, 0x80, 0, 0);
+            func_8002FEA4((u8 *)actor, 0x80, 0, 0);
             *counters = (u16) *counters + 1;
             return;
         }
-        r->f09++;
+        actor->f09++;
         return;
     case 2:
-        r->fAC = 1;
+        actor->fAC = 1;
         *counters = 0;
-        r->f09++;
+        actor->f09++;
         /* fallthrough */
     case 3:
         if (*counters < 6) {
-            r->f56 = (u16) (r->f56 - 0x80);
-            func_8002FEA4((u8 *)r, 0x40, 0, 0);
+            actor->f56 = actor->f56 - 0x80;
+            func_8002FEA4((u8 *)actor, 0x40, 0, 0);
             *counters = (u16) *counters + 1;
             return;
         }
         owner_bytes[7] = 1; /* PS1-layout: owner byte block +7 */
         *counters = 0;
-        r->f09 = 0;
-        r->f08++;
+        actor->f09 = 0;
+        actor->f08++;
         return;
     }
 }
