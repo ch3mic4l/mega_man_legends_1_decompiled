@@ -1216,6 +1216,9 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle8 r1: st05 text_80110D38.c 80111CEC and text_8011A194.c 8011F720, and their references in the companion callbacks and route notes | in progress |
 | farmhits (lane1) | m7-stgsingle8 r1: st08 text_801077AC.c 80108180 and its declarations and route references | in progress |
 | farmhits (lane1) | m7-stgsingle8 r1: synchronize renamed-symbol references in record-kinds, ruling-candidates, pc-playthrough, segroute51, segroute57, 1-forest-cardon, 2-lake and PC fixture headers | in progress |
+| farmhits (lane1) | m7-stgsingle8 r1: st05 `text_80111F80.c` 80112B58 and references in `st05obj.h`, `st05_companion_low_link.c` and `st05_func_80111F80.c` | in progress |
+| farmhits (lane1) | m7-stgsingle8 r1: references to the st05 companion initializer in `st05obj.h`, `functest_descriptive.txt`, `pc-card-t9.md` and `4-maingate-ending.md` | in progress |
+| farmhits (lane1) | m7-stgsingle8 r1: st0d `text.c` 80102210 and 80102F88 Boat Shop scene steps and their references | in progress |
 
 ## Coordination point: `game_80037534.c`
 
