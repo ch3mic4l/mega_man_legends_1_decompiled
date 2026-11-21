@@ -1497,9 +1497,10 @@ void Stg_anim_start(StgRec *obj) {
 }
 
 void func_80113D98(StgAnim *);
-/* Increments f0D; when f0C < (s8)f0D, calls func_80113F8C(rec) and, if it is nonzero,
+/* Slot 1 of the animation-record table (Stg_anim_run): steps the commands and the palette.
+ * Increments f0D; when f0C < (s8)f0D, calls func_80113F8C(rec) and, if it is nonzero,
  * func_800319F4(rec). Always then calls func_80113D98(rec). */
-void func_80113D30(StgRec *rec) {
+void Stg_anim_update(StgRec *rec) {
     rec->f0D++;
     if (rec->f0C < (s8)rec->f0D) {
         if (func_80113F8C((StgAnim *)rec)) {

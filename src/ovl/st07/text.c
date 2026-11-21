@@ -2898,9 +2898,10 @@ void Stg_anim_start(StgRec *r) {
 
 void func_80105034(StgRec *);
 /* f0D += 1; once f0C < (s8)f0D, steps the animation with func_80105228 (nonzero: func_800319F4(r)); then calls func_80105034(r). */
-/* Proposed Stg_anim_update. Advances the palette animation when its frame counter passes the duration,
+/* Slot 1 of the animation-record table (Stg_anim_run): steps the commands and the palette.
+ * Proposed Stg_anim_update. Advances the palette animation when its frame counter passes the duration,
  * releases completed records and draws the palette step. */
-void func_80104FCC(StgRec *r) {
+void Stg_anim_update(StgRec *r) {
     r->f0D++;
     if (r->f0C < (s8)r->f0D) {
         if (func_80105228((StgAnim *)r)) {
