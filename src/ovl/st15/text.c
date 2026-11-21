@@ -869,35 +869,33 @@ void func_801017C8(StgRec *r) {
     }
 }
 
-/* Switch on state. 0: func_800322A8(rec, 8, 0), state++.
- * 1: if the byte at the pointer f98 == 4: func_800322A8(rec, 9, 0), state++. */
-void func_80101814(StgRec *r) {
-    switch (r->state) {
+/* Starts clip 8 and switches to clip 9 when the animation entry byte reaches 4. */
+void St15_chain_actor_clips_08_09(StgRec *actor) {
+    switch (actor->state) {
     case 0:
-        func_800322A8((u8 *)r, 8, 0);
-        r->state = r->state + 1;
+        func_800322A8((u8 *)actor, 8, 0);
+        actor->state = actor->state + 1;
         break;
     case 1:
-        if (*PS1_P(u8, r->f98) == 4) {
-            func_800322A8((u8 *)r, 9, 0);
-            r->state = r->state + 1;
+        if (*PS1_P(u8, actor->f98) == 4) {
+            func_800322A8((u8 *)actor, 9, 0);
+            actor->state = actor->state + 1;
         }
         break;
     }
 }
 
-/* Switch on state. 0: func_800322A8(rec, 0xA, 0), state++.
- * 1: if the byte at the pointer f98 == 0x1F: func_800322A8(rec, 0xB, 0), state++. */
-void func_80101898(StgRec *r) {
-    switch (r->state) {
+/* Starts clip 0xA and switches to clip 0xB when the animation entry byte reaches 0x1F. */
+void St15_chain_actor_clips_0A_0B(StgRec *actor) {
+    switch (actor->state) {
     case 0:
-        func_800322A8((u8 *)r, 0xA, 0);
-        r->state = r->state + 1;
+        func_800322A8((u8 *)actor, 0xA, 0);
+        actor->state = actor->state + 1;
         break;
     case 1:
-        if (*PS1_P(u8, r->f98) == 0x1F) {
-            func_800322A8((u8 *)r, 0xB, 0);
-            r->state = r->state + 1;
+        if (*PS1_P(u8, actor->f98) == 0x1F) {
+            func_800322A8((u8 *)actor, 0xB, 0);
+            actor->state = actor->state + 1;
         }
         break;
     }
@@ -1041,27 +1039,25 @@ void func_80101DB4(ObjHdr *h) {
     func_80101D4C((StgRec *)h);
 }
 
-/* Init step of the spinning object func_80101FA4 (run while f08 == 0): the model (func_8002F9C4), scale constants in f158/f15C,
- * func_800322A8(rec, 0, 0), the grey 0x4210 in the pad of the six f180 entries (mask 0x8000 on entry 3), clears the spin angle
- * f0E/f0F and advances f08. The object kind is unknown, so the name stays. */
-void func_80101DF8(StgRec *rec) {
-    s32 i;
+/* Initializes the spinning actor's model, clip, scale and six grey pads. Clears the yaw accumulator used by the per-frame step. */
+void St15_init_spinning_actor(StgRec *actor) {
+    s32 entry;
 
-    func_8002F9C4((u8 *)rec, (u8 *)0);
-    rec->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
-    func_800322A8((u8 *)rec, 0, 0);
+    func_8002F9C4((u8 *)actor, (u8 *)0);
+    actor->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
+    func_800322A8((u8 *)actor, 0, 0);
     {
         /* The fill brightness (0x4210: 16,16,16 in 5:5:5); the asm holds it in its own register ahead of the loop
          * (11-01 named-constant ruling, as st0b func_80105118). Not const: const folds it into the loop and breaks the match. */
         u32 bright = 0x4210;
-        for (i = 5; i >= 0; i--) {
-            rec->f180[i].pad = bright;
+        for (entry = 5; entry >= 0; entry--) {
+            actor->f180[entry].pad = bright;
         }
     }
-    STG_SET_BYTE_PAIR(rec->f0E, rec->f0F, 0, 0);
-    rec->f180[3].pad |= 0x8000;
-    rec->f08++;
+    STG_SET_BYTE_PAIR(actor->f0E, actor->f0F, 0, 0);
+    actor->f180[3].pad |= 0x8000;
+    actor->f08++;
 }
 
 /* Switch on state. Case 0: func_800322A8(rec, 0, 0) and state++. Case 1: nothing. Case 2: f24 +=
@@ -1097,7 +1093,7 @@ void func_80101F3C(StgRec *rec) {
     }
 }
 
-/* If f08 == 0: func_80101DF8(rec). Then func_80101F3C(rec); the halfword at +0xE += 4.
+/* If f08 == 0: St15_init_spinning_actor(rec). Then func_80101F3C(rec); the halfword at +0xE += 4.
  * Builds an identity-scale matrix m (diagonal 0x1000), RotMatrixY(halfword at +0xE, m), copies it to m2,
  * MulMatrix(matrix at +0x248, m2) and MulMatrix(matrix at +0x288, m). */
 void func_80101FA4(ObjHdr *h) {
@@ -1105,7 +1101,7 @@ void func_80101FA4(ObjHdr *h) {
     MATRIX m2;
 
     if (((StgRec *)h)->f08 == 0) {
-        func_80101DF8((StgRec *)h);
+        St15_init_spinning_actor((StgRec *)h);
     }
     func_80101F3C((StgRec *)h);
     *(u16 *)((u8 *)h + 0xE) += 4; /* PS1-layout: the halfword over f0E and f0F */

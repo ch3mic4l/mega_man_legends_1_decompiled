@@ -18,3 +18,6 @@ St15_cue_switch_actors_and_transition = 0x801007E0;
 St15_cue_switch_to_request_1 = 0x8010055C;
 St15_cue_reset_two_actor_phases = 0x801004A0;
 St15_cue_actor_phase_1_and_clear_timer_flag = 0x80100758;
+St15_init_spinning_actor = 0x80101DF8;
+St15_chain_actor_clips_08_09 = 0x80101814;
+St15_chain_actor_clips_0A_0B = 0x80101898;
