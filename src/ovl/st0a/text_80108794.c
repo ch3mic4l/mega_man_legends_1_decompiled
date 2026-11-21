@@ -149,7 +149,7 @@ void func_801019B0(StgRec *arg0);
 typedef void StgU8Fn(u8 *);
 extern u32 D_801158F4[];
 void func_80101DA8(ObjHdr *arg0);
-void func_80102204(u8 *arg0);
+void Stg_actor_shadow_release(u8 *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80102F58(StgRec *arg0, u8 *arg1, s16 *arg2);

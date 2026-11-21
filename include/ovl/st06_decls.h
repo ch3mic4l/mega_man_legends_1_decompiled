@@ -564,7 +564,7 @@ void func_80108074(u8 *);
 void func_801080D4(StgHdlRec *arg0);
 void func_80108170(StgHdlRec *arg0);
 void func_80108348(ObjHdr *h);
-void func_801087A4(StgRec *h);
+void Stg_actor_shadow_release(StgRec *h);
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_step(StgRec *);
 void Stg_near_actor_release(StgRec *arg0);
