@@ -1219,6 +1219,9 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle8 r1: st05 `text_80111F80.c` 80112B58 and references in `st05obj.h`, `st05_companion_low_link.c` and `st05_func_80111F80.c` | in progress |
 | farmhits (lane1) | m7-stgsingle8 r1: references to the st05 companion initializer in `st05obj.h`, `functest_descriptive.txt`, `pc-card-t9.md` and `4-maingate-ending.md` | in progress |
 | farmhits (lane1) | m7-stgsingle8 r1: st0d `text.c` 80102210 and 80102F88 Boat Shop scene steps and their references | in progress |
+| farmhits (lane1) | m7-stgsingle8 r1: st05 `text_8011A194.c` 8011DFD4 kind-9 animation step | in progress |
+| farmhits (lane1) | m7-stgsingle8 r1: st05 `text_80111F80.c` 80112444 companion throw, declaration and existing dispatcher-test references | in progress |
+| farmhits (lane1) | m7-stgsingle8 r1: st03 `text_8010EC54.c` 80110148 hop and bounce step | in progress |
 
 ## Coordination point: `game_80037534.c`
 
