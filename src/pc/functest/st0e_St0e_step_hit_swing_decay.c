@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_801081AC` of the st0e overlay (src/ovl/st0e/text_8010148C.c; the C symbol of the PC build is st0e__func_801081AC): steps a stage object's heading.
- * The asm (func_801081AC.s of the matching build's split, 300 bytes; no calls), on the record R (all halfword loads are lh, signed, unless noted):
+/* Equivalence test of the FUNCTIONAL `St0e_step_hit_swing_decay` of the st0e overlay (src/ovl/st0e/text_8010148C.c; the C symbol of the PC build is st0e__St0e_step_hit_swing_decay): steps a stage object's heading.
+ * The asm (St0e_step_hit_swing_decay.s of the matching build's split, 300 bytes; no calls), on the record R (all halfword loads are lh, signed, unless noted):
  *   - gate: if byte R+0x0A == 0 { if R+0x54 != 0 goto tail } else { if |R+0x5C - R+0x54| < 0x801 goto tail }
  *   - toggle: byte R+0xFA ^= 1; d = R+0x4C - R+0xF4 (halfwords); if |d| < 3 { R+0x54 = 0 (halfword); R+0x09 = 0 (byte); return } else R+0xF4 = R+0x4C (halfword);
  *   - tail: if byte (R+0xCC)+0x2E (the byte just toggled, R+0xFA) != 0 { R+0x4C = R+0x4C - 1 } else { R+0x4C = R+0x4C + 1 } (lhu, halfword store); R+0x5C = R+0x54 (halfword);
@@ -21,7 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st0e__func_801081AC(StgRec *arg0);
+void st0e__St0e_step_hit_swing_decay(StgRec *arg0);
 
 #define REC 0x001F2000u /* the record (a synthetic offset in ps1ram) */
 #define NFLAW 11
@@ -108,12 +108,12 @@ static int run_case(const char *what, const In *in, unsigned seen[NFLAW + 2]) {
     memcpy(img, keep_ram, PS1_RAM_SIZE);
     model(img, 0);
 
-    st0e__func_801081AC((StgRec *)(ps1ram + REC));
+    st0e__St0e_step_hit_swing_decay((StgRec *)(ps1ram + REC));
 
     if (memcmp(ps1ram, img, PS1_RAM_SIZE) != 0) {
         for (k = 0; k < PS1_RAM_SIZE; k++)
             if (ps1ram[k] != img[k]) {
-                fprintf(stderr, "st0e func_801081AC (%s): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, k, ps1ram[k], img[k]);
+                fprintf(stderr, "st0e St0e_step_hit_swing_decay (%s): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, k, ps1ram[k], img[k]);
                 break;
             }
         ok = 0;
@@ -151,7 +151,7 @@ static u32 rnd_next(u32 *s) {
     return *s >> 8;
 }
 
-void functest_st0e_func_801081AC(void) {
+void functest_st0e_St0e_step_hit_swing_decay(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     unsigned i, f, seen[NFLAW + 2] = {0};
     u32 k, s = 0x1B3F6A21u;
@@ -165,7 +165,7 @@ void functest_st0e_func_801081AC(void) {
 
         memcpy(ps1ram, pat_ram, PS1_RAM_SIZE);
         setup(ps1ram, &l->in);
-        st0e__func_801081AC((StgRec *)(ps1ram + REC));
+        st0e__St0e_step_hit_swing_decay((StgRec *)(ps1ram + REC));
         FT_CHECK(gs16(ps1ram, 0x4C) == l->f4c && gs16(ps1ram, 0x54) == l->f54 && gs16(ps1ram, 0x5C) == l->f5c && gs16(ps1ram, 0xF4) == l->ff4
                  && ps1ram[REC + 0x09] == l->f09 && ps1ram[REC + 0xFA] == l->fa);
     }
@@ -187,7 +187,7 @@ void functest_st0e_func_801081AC(void) {
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st0e func_801081AC: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st0e St0e_step_hit_swing_decay: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);

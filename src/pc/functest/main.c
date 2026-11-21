@@ -548,7 +548,7 @@ static const struct {
     {"st0e_Stg_fx_spawn_radial_burst", functest_st0e_Stg_fx_spawn_radial_burst},
     {"st0e_func_8010DC00", functest_st0e_func_8010DC00},
     {"st0e_Stg_fx_spark_line", functest_st0e_Stg_fx_spark_line},
-    {"st0e_func_801081AC", functest_st0e_func_801081AC},
+    {"st0e_St0e_step_hit_swing_decay", functest_st0e_St0e_step_hit_swing_decay},
     {"st0e_func_80104F10", functest_st0e_func_80104F10},
     {"st0e_func_8010714C", functest_st0e_func_8010714C},
     {"st0b_func_80115270", functest_st0b_func_80115270},

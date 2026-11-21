@@ -25,3 +25,4 @@ Stg_chase_player_timed = 0x80103710; // type:func
 St0e_step_zone_dialogue = 0x8010EA14; // type:func
 St0e_step_zone_notice = 0x8010EB78; // type:func
 Stg_reset_cardon_spinning_object = 0x801080AC; // type:func
+St0e_step_hit_swing_decay = 0x801081AC; // type:func
