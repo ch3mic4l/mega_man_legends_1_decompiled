@@ -1372,6 +1372,18 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle9 r1: st05 text_80116F7C.c 80118BD0, St05_step_paprika_turning_trail and direct references | in progress |
 | farmhits (lane1) | m7-stgsingle9 r1: st0b text_80101270.c 8010295C, St0b_init_variant_script_actor and direct references | in progress |
 | farmhits (lane1) | m7-stgsingle9 r1: st0a text.c 8010058C, St0a_step_woods_entry_flags and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st0b text_80116A88.c 80117938, St0b_spawn_kind_12_actor and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st06 text_8011146C.c 80111EE4, St06_init_offset_waypoint_actor and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st06 text_8010EE38.c 8010F35C, St06_init_timed_motion_actor and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st06 text_801142A8.c 801153B0, St06_step_actor_three_bounces and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st0d text.c 80100F00, St0d_step_scene_callback_until_input and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st00 text_80111718.c 80117094, St00_step_pulse_effect_emitter and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st00 text.c 80100D6C, St00_step_title_sprite_effects and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st09 text_801059D4.c 80106424, St09_step_actor_impact_lunge and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st09 text_80116C14.c 80117354, St09_step_three_tile_offsets and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st05 text_8012B314.c 8012B544, St05_spawn_kind_1F_rows and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st05 text_8012AB24.c 8012B15C, St05_step_object_fall_and_flatten and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st05 text.c 80102AA8, St05_step_scene_entry_player_setup and direct references | in progress |
 
 ## Coordination point: `game_80037534.c`
 
