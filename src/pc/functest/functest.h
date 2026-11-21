@@ -804,7 +804,7 @@ void functest_st1d_Stg_chase_player_timed(void);
 void functest_st09_Stg_chase_player_timed(void);
 void functest_st0e_Stg_chase_player_timed(void);
 
-void functest_st14_func_8010A02C(void);
+void functest_st14_Stg_chase_player_timed(void);
 void functest_st1d_func_8010965C(void);
 void functest_st14_Stg_title_controller_init(void);
 

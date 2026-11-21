@@ -820,7 +820,7 @@ static const struct {
     {"st1d_Stg_chase_player_timed", functest_st1d_Stg_chase_player_timed},
     {"st09_Stg_chase_player_timed", functest_st09_Stg_chase_player_timed},
     {"st0e_Stg_chase_player_timed", functest_st0e_Stg_chase_player_timed},
-    {"st14_func_8010A02C", functest_st14_func_8010A02C},
+    {"st14_Stg_chase_player_timed", functest_st14_Stg_chase_player_timed},
     {"st1d_func_8010965C", functest_st1d_func_8010965C},
     {"st14_Stg_title_controller_init", functest_st14_Stg_title_controller_init},
     {"st14_Stg_actor_variant_init", functest_st14_Stg_actor_variant_init},
