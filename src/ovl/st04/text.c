@@ -258,13 +258,12 @@ void func_80100594(StgRec *obj) {
     }
 }
 
-/* When f04 == 0: if Sce_flag_test(1): func_80101E68(7), func_8010207C(1) and (2); otherwise func_80101E68 of 7 if
- * Sce_flag_test(0x46), else 6 if Sce_flag_test(0xC), else 5. Then func_80101E68(0x36) if Sce_flag_test(0x22), and
- * f04 = 0xFF. */
-void func_80100890(StgRec *obj) {
+/* Spawn the Junk Shop's actors once, choosing the list by story flags.
+ * Flag 1 also dispatches slots 1 and 2. Flag 0x22 adds list 0x36. */
+void Stg_setup_junk_shop_area(StgRec *area) {
     s32 spawn_list;
 
-    if (obj->f04 == 0) {
+    if (area->f04 == 0) {
         if (Sce_flag_test(1) != 0) {
             func_80101E68(7);
             func_8010207C(1);
@@ -282,7 +281,7 @@ void func_80100890(StgRec *obj) {
         if (Sce_flag_test(0x22) != 0) {
             func_80101E68(0x36);
         }
-        obj->f04 = 0xFF;
+        area->f04 = 0xFF;
     }
 }
 
