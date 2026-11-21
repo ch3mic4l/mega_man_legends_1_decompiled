@@ -3132,3 +3132,12 @@ add rows of the table above here.
 | Address | Name | Kind | Source |
 | --- | --- | --- | --- |
 | `main 0x800414F0` | `Actor_probe_reach_box` (was `func_800414F0`) | func | Behaviour in `Actor_seek_target`: tests a pool object's rotated reach-box center against three probes along the actor's facing and returns the horizontal distance on a hit. |
+
+### Card operations and screen states (m7-mainname5 r1)
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `main 0x80064A7C` | `Card_ready_check` (was `func_80064A7C`) | func | `Card_file_write`, `Card_file_read` and `Card_format` check readiness here. The helper queries card events, clears a changed card and loads it. |
+| `main 0x80066664` | `Card_open_screen` (was `func_80066664`) | func | Linked `D_8008FD10[0]`. Activates the screen, initializes slots and dispatches the first save or load step based on the mode. |
+| `main 0x800666D8` | `Card_step_save_screen` (was `func_800666D8`) | func | Linked `D_8008FD10[1]`, selected when the save path in `func_800164B4` passes mode 1 to `func_800665FC`. Dispatches the current sub-state and returns zero. |
+| `main 0x80066714` | `Card_step_load_screen` (was `func_80066714`) | func | Linked `D_8008FD10[2]`, selected when the title's Continue path passes mode 0 to `func_800665FC`. Dispatches the current sub-state and returns zero. |
