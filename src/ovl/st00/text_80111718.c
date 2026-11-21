@@ -3029,8 +3029,8 @@ void func_801161D4(StgRec *obj) {
  * (kind 1, sub-kind 0x83) are spawned in a row along the heading, one step (sin/cos of the heading << 6) apart, 0x10 below the record's position. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with the unused `pad[8]`, which only shapes the frame (a D5 device, still in the body); kept as the PC body, the PS1 build is INCLUDE_ASM.
- * Its byte identity at commit 359cd9866 is the historical equivalence proof; the functest st00_Stg_breakable_tip_over (src/pc/functest/st00_Stg_breakable_tip_over.c) now models the asm. */
-void Stg_breakable_tip_over(StgRec *obj) {
+ * Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+void func_801164A8(StgRec *obj) {
     /* PS1-layout: the MATRIX at 0x18 of the record */
     MATRIX *mat;
     u32 *w;
@@ -3076,11 +3076,11 @@ void Stg_breakable_tip_over(StgRec *obj) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", Stg_breakable_tip_over);
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801164A8);
 #endif
 
 /* main's StgFx_countdown_next is the same code.
- * A wait state of the object Stg_breakable_tip_over tips over (the state after it, in its f08 order): the countdown f0B (8 after the tipping) runs down once a pass, and at 0 the
+ * A wait state of the object func_801164A8 tips over (the state after it, in its f08 order): the countdown f0B (8 after the tipping) runs down once a pass, and at 0 the
  * object goes on to the next state (f08 + 1). */
 void Stg_fx_countdown_next(StgRec *obj) {
     obj->f0B--;

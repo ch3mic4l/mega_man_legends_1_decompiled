@@ -2458,19 +2458,19 @@ MATRIX *__wrap_MulMatrix0(MATRIX *a, MATRIX *b, MATRIX *c) { if (ft_hook_st00_fu
 
 _Static_assert(FT_SAME_TYPE(__wrap_MulMatrix0, MulMatrix0), "MulMatrix0 wrapper type");
 
-FtGenHook *ft_hook_st00_Stg_breakable_tip_over;
+FtGenHook *ft_hook_st00_func_801164A8;
 
 s32 __real_SquareRoot0(s32);
 
-s32 __wrap_SquareRoot0(s32 a) { if (ft_hook_st00_Stg_breakable_tip_over) return (s32)ft_hook_st00_Stg_breakable_tip_over(FTG_ROOT0, a, 0, 0); if (ft_hook_solsw105) return (s32)ft_hook_solsw105(FTG_SQROOT0, FTG_ARG(a), 0, 0); return __real_SquareRoot0(a); }
+s32 __wrap_SquareRoot0(s32 a) { if (ft_hook_st00_func_801164A8) return (s32)ft_hook_st00_func_801164A8(FTG_ROOT0, a, 0, 0); if (ft_hook_solsw105) return (s32)ft_hook_solsw105(FTG_SQROOT0, FTG_ARG(a), 0, 0); return __real_SquareRoot0(a); }
 
 s32 __real_ratan2(s32, s32);
 
-s32 __wrap_ratan2(s32 a, s32 b) { if (ft_hook_st00_Stg_breakable_tip_over) return (s32)ft_hook_st00_Stg_breakable_tip_over(FTG_ATAN2, a, b, 0); if (ft_hook_solsw105) return (s32)ft_hook_solsw105(FTG_ATAN2, FTG_ARG(a), FTG_ARG(b), 0); return __real_ratan2(a, b); }
+s32 __wrap_ratan2(s32 a, s32 b) { if (ft_hook_st00_func_801164A8) return (s32)ft_hook_st00_func_801164A8(FTG_ATAN2, a, b, 0); if (ft_hook_solsw105) return (s32)ft_hook_solsw105(FTG_ATAN2, FTG_ARG(a), FTG_ARG(b), 0); return __real_ratan2(a, b); }
 
 MATRIX *__real_RotMatrixX(s32, MATRIX *);
 
-MATRIX *__wrap_RotMatrixX(s32 a, MATRIX *b) { if (ft_hook_st00_Stg_breakable_tip_over) { ft_hook_st00_Stg_breakable_tip_over(FTG_ROTX, a, FTG_ARG(b), 0); return b; } return __real_RotMatrixX(a, b); }
+MATRIX *__wrap_RotMatrixX(s32 a, MATRIX *b) { if (ft_hook_st00_func_801164A8) { ft_hook_st00_func_801164A8(FTG_ROTX, a, FTG_ARG(b), 0); return b; } return __real_RotMatrixX(a, b); }
 
 _Static_assert(FT_SAME_TYPE(__wrap_SquareRoot0, SquareRoot0), "SquareRoot0 wrapper type");
 
@@ -2721,8 +2721,8 @@ s32 st0e__func_80101D6C(StgRec *a) { return ft_stage_sixmode_wrap && ft_gen_hook
 
 int ft_st1a_damage_step_wrap;
 
-s32 __real_st1a__Stg_enemy_hit_step(StgRec *a);
-s32 st1a__Stg_enemy_hit_step(StgRec *a) { return ft_st1a_damage_step_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_ST1A_FB10, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)) : __real_st1a__Stg_enemy_hit_step(a); }
+s32 __real_st1a__func_8010FB10(StgRec *a);
+s32 st1a__func_8010FB10(StgRec *a) { return ft_st1a_damage_step_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_ST1A_FB10, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)) : __real_st1a__func_8010FB10(a); }
 
 int ft_st1a_motion_wrap;
 
