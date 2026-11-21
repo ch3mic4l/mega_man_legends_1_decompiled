@@ -280,50 +280,49 @@ void func_8003346C(u8 *rec);
 void func_801074B8(u8 *, StgTxtCur *);
 extern u8 D_800C4C48[];
 
-/* Per-frame step of an st17 object with its text cursors at +0x4E0: saves pos, fix and rot, then runs state f08 (start-up in 0, motion
- * in 1 to 4). While the scene byte f09 is 6, the scene counter restarts one of the two text scripts (func_80107478, func_80107498);
- * func_801074B8 then steps them. The object's role is not known. */
-void func_8010761C(ObjHdr *h) {
-    StgRec *obj = (StgRec *)h;
+/* Group 6 mode 3 saves the pose and updates the actor's movement.
+ * During scene phase 6, selected ticks reset one of two timed text cursors. */
+void St17_group_06_step_motion_and_timed_text(ObjHdr *header) {
+    StgRec *actor = (StgRec *)header;
     StgTxtCur *cursor;
     SceneRec *scene;
     s32 scene_counter;
 
-    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
-    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
-    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+    ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+    ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
     scene = (SceneRec *)D_800C4C48;
-    cursor = (StgTxtCur *)obj->f4E0;
-    switch (obj->f08) {
+    cursor = (StgTxtCur *)actor->f4E0;
+    switch (actor->f08) {
     case 0:
-        obj->f00 |= 2;
-        func_8002F9C4((u8 *)obj, 0);
-        obj->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
-        obj->f15E = 0x4210;
-        obj->f78 = 0;
-        obj->f44 = 0;
-        obj->f46 = 0;
-        obj->f48 = 0;
-        obj->f0C = 0;
-        obj->f0D = 0;
+        actor->f00 |= 2;
+        func_8002F9C4((u8 *)actor, 0);
+        actor->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
+        actor->f15E = 0x4210;
+        actor->f78 = 0;
+        actor->f44 = 0;
+        actor->f46 = 0;
+        actor->f48 = 0;
+        actor->f0C = 0;
+        actor->f0D = 0;
         func_80107478(cursor, 0);
         func_80107498(cursor, 0);
-        func_800322A8((u8 *)obj, 1, 0);
-        obj->f08 += 1;
+        func_800322A8((u8 *)actor, 1, 0);
+        actor->f08 += 1;
         break;
     case 2:
-        obj->f48 = 0x20;
-        obj->f08 += 1;
+        actor->f48 = 0x20;
+        actor->f08 += 1;
         /* fall through */
     case 3:
-        func_8002FEA4((u8 *)obj, obj->f48, 0, 0);
-        func_80032488(obj);
+        func_8002FEA4((u8 *)actor, actor->f48, 0, 0);
+        func_80032488(actor);
         break;
     case 1:
     case 4:
-        func_80033A28((u8 *)obj);
-        func_8003346C((u8 *)obj);
+        func_80033A28((u8 *)actor);
+        func_8003346C((u8 *)actor);
         break;
     }
     if (scene->f09 == 6) {
@@ -350,7 +349,7 @@ void func_8010761C(ObjHdr *h) {
         } else if (scene_counter == 0xE6) {
             func_80107498(cursor, 0);
         }
-        func_801074B8((u8 *)obj, cursor);
+        func_801074B8((u8 *)actor, cursor);
     }
 }
 
@@ -477,69 +476,67 @@ void func_80107ED0(void *arg0, StgInitB *arg1, s32 arg2);
 void func_80107EF8(u8 *rec, void *cur);
 extern u8 D_800C4C51;
 
-/* State handler of an st17 scripted actor: saves pos/fix/rot to pos2/fix2/rot2, then steps f08. Step 0 sets the record up and starts
- * both script cursors of the StgInit record at +0x4E0 (func_80107EA8 / func_80107ED0); steps 1 and 2 pick new scripts from the
- * scene bytes D_800C4C51 / D_800C4C58. Every call then steps the cursor record (func_80107EF8) and calls func_800322A8
- * (animation fAC) when fAC differs from fAD, else func_80032488. */
-void func_80107C38(ObjHdr *hdr) {
-    StgRec *obj = (StgRec *)hdr;
+/* Group 9 mode 1 saves the pose and starts the two byte-script cursors.
+ * Scene phase 3 starts the first timed script change before later tick-based resets. */
+void St17_group_09_step_early_scene_scripts(ObjHdr *header) {
+    StgRec *actor = (StgRec *)header;
     StgInit *cursor;
-    u8 anim; /* NEEDED (formlint): u32 or s32 gives 1 differing line */
+    u8 clip; /* NEEDED (formlint): u32 or s32 gives 1 differing line */
 
-    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
-    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
-    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    obj->fAD = obj->fAC;
-    cursor = (StgInit *)obj->f4E0;
-    switch (obj->f08) {
+    ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+    ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+    ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
+    actor->fAD = actor->fAC;
+    cursor = (StgInit *)actor->f4E0;
+    switch (actor->f08) {
     case 0:
-        obj->f00 |= 2;
-        func_8002F9C4((u8 *)obj, 0);
-        obj->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* f15E is stored again next, as in the original */
-        obj->f15E = 0x4210;
-        obj->fAC = 1;
-        obj->f78 = 0;
-        obj->fAD = 0xFF;
+        actor->f00 |= 2;
+        func_8002F9C4((u8 *)actor, 0);
+        actor->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR(actor, 0x200, 0); /* f15E is stored again next, as in the original */
+        actor->f15E = 0x4210;
+        actor->fAC = 1;
+        actor->f78 = 0;
+        actor->fAD = 0xFF;
         cursor->f02 = 0;
-        func_80107EA8(obj, cursor, 0);
-        func_80107ED0(obj, cursor, 0);
-        obj->f08 += 1;
+        func_80107EA8(actor, cursor, 0);
+        func_80107ED0(actor, cursor, 0);
+        actor->f08 += 1;
         break;
     case 1:
-        obj->fAD = 0xFF;
+        actor->fAD = 0xFF;
         if (D_800C4C51 == 3 && D_800C4C58 == 0xA) {
-            func_80107EA8(obj, cursor, 2);
-            obj->f08 += 1;
+            func_80107EA8(actor, cursor, 2);
+            actor->f08 += 1;
         }
         break;
     case 2:
         switch (D_800C4C58) { /* 0x1E and 0x46 have identical bodies, kept apart as in the original layout */
         case 0x1E:
-            func_80107ED0(obj, cursor, 2);
+            func_80107ED0(actor, cursor, 2);
             break;
         case 0x32:
-            func_80107EA8(obj, cursor, 2);
+            func_80107EA8(actor, cursor, 2);
             break;
         case 0x46:
-            func_80107ED0(obj, cursor, 2);
+            func_80107ED0(actor, cursor, 2);
             break;
         case 0x8C:
-            func_80107EA8(obj, cursor, 2);
+            func_80107EA8(actor, cursor, 2);
             /* fall through */
         case 0x3C:
-            func_80107ED0(obj, cursor, 1);
+            func_80107ED0(actor, cursor, 1);
             break;
         }
         break;
     }
-    func_80107EF8((u8 *)obj, cursor);
-    anim = obj->fAC;
-    if (anim != obj->fAD) {
-        func_800322A8((u8 *)obj, anim, cursor->f02);
+    func_80107EF8((u8 *)actor, cursor);
+    clip = actor->fAC;
+    if (clip != actor->fAD) {
+        func_800322A8((u8 *)actor, clip, cursor->f02);
         return;
     }
-    func_80032488(obj);
+    func_80032488(actor);
 }
 
 extern u32 D_8011B774[];
