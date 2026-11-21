@@ -61,13 +61,13 @@ void MainGate_step_actor_kind_02(StgRec *actor, StgRec *scene, s16 *state_out) {
         break;
     case 5:
         actor->fAD = 0xFF;
-        func_8010C8A0(actor);
+        MainGate_step_actor_idle_toggle(actor);
         if (scene->f09 == 0x10 && scene->f10 == 0x1E) {
             actor->f08 += 1;
         }
         break;
     case 6:
-        func_8010C8A0(actor);
+        MainGate_step_actor_idle_toggle(actor);
         if (scene->f09 == 0x11 && scene->f10 == 1) {
             actor->f08 += 1;
         }
@@ -75,35 +75,33 @@ void MainGate_step_actor_kind_02(StgRec *actor, StgRec *scene, s16 *state_out) {
     }
 }
 
-/* Switch on f08, tests on the other record's f09 and f10. Case 0 calls MainGate_init_kind_table_actor(rec, sub).
- * Case 1 sets fAD = 0xFF and f08++ when f09 == 6 and f10 == 5. Case 2, for f09 == 7 and f10 ==
- * 1, sets fAC = 0x14, fAD = 0xFF, *sub = 0 and steps f08. Case 3 sets fAD = 0xFF, and when f09
- * == 0x13 and f10 == 5 also fFC = 0xF and f08++. Case 4 does nothing. */
-void func_8010C688(StgRec *rec, StgRec *scene, s16 *sub) {
-    switch (rec->f08) {
+/* Drives actor kind 3 from scene cues 6, 7 and 0x13. Selects
+ * animation 0x14 at cue 7 and changes fFC at the last transition. */
+void MainGate_step_actor_kind_03(StgRec *actor, StgRec *scene, s16 *sub) {
+    switch (actor->f08) {
     case 0:
-        MainGate_init_kind_table_actor(rec, sub);
+        MainGate_init_kind_table_actor(actor, sub);
         break;
     case 1:
-        rec->fAD = 0xFF;
+        actor->fAD = 0xFF;
         /* Caching f09 changes five lines. Caching f10 changes 19 lines (252 to 232 B). */
         if (scene->f09 == 6 && scene->f10 == 5) {
-            rec->f08 = rec->f08 + 1;
+            actor->f08 = actor->f08 + 1;
         }
         break;
     case 2:
         if (scene->f09 == 7 && scene->f10 == 1) {
-            rec->fAC = 0x14;
-            rec->fAD = 0xFF;
+            actor->fAC = 0x14;
+            actor->fAD = 0xFF;
             *sub = 0;
-            rec->f08 = rec->f08 + 1;
+            actor->f08 = actor->f08 + 1;
         }
         break;
     case 3:
-        rec->fAD = 0xFF;
+        actor->fAD = 0xFF;
         if (scene->f09 == 0x13 && scene->f10 == 5) {
-            rec->fFC = 0xF;
-            rec->f08 = rec->f08 + 1;
+            actor->fFC = 0xF;
+            actor->f08 = actor->f08 + 1;
         }
         break;
     case 4:
@@ -153,39 +151,37 @@ void MainGate_step_actor_kind_04(StgRec *actor, StgRec *scene, s16 *sub) {
     }
 }
 
-/* If the signed byte f0D is above 0 it is decremented, and when it reaches 0 f0E = (rand() &
- * 0x1F) + 0x1E. Otherwise, if the signed byte f0E is above 0, then when f0F & 3 is 0 fFC toggles
- * between 0xB (set when fFC was not 0xB) and 1, and f0E is decremented and f0F incremented; if
- * f0E is not above 0, f0D = (rand() & 0xF) + 0xF. */
-void func_8010C8A0(StgRec *rec) {
+/* Alternates fFC between 1 and 0xB every fourth tick during the
+ * active window, with random lengths for the active and pause windows. */
+void MainGate_step_actor_idle_toggle(StgRec *actor) {
     /* Widening the first counter gives 10 differing lines (204 to 200 B). */
-    s8 countdown;
+    s8 pause_left;
     /* Widening the decremented counter gives 13 differing lines (204 to 192 B). */
-    s8 remaining;
+    s8 pause_next;
     /* Widening the toggle value gives 6 differing lines (204 B either way). */
     u8 next_mode;
 
-    countdown = rec->f0D;
-    if (countdown > 0) {
-        remaining = countdown - 1;
-        rec->f0D = remaining;
-        if (remaining == 0) {
-            rec->f0E = ((rand() & 0x1F) + 0x1E);
+    pause_left = actor->f0D;
+    if (pause_left > 0) {
+        pause_next = pause_left - 1;
+        actor->f0D = pause_next;
+        if (pause_next == 0) {
+            actor->f0E = ((rand() & 0x1F) + 0x1E);
         }
     } else {
-        if ((s8)rec->f0E > 0) {
-            if (!(rec->f0F & 3)) {
+        if ((s8)actor->f0E > 0) {
+            if (!(actor->f0F & 3)) {
                 next_mode = 0xB;
-                if (rec->fFC == 0xB) {
+                if (actor->fFC == 0xB) {
                     next_mode = 1;
                 }
-                rec->fFC = next_mode;
+                actor->fFC = next_mode;
             }
-            rec->f0E = (rec->f0E - 1);
-            rec->f0F = (rec->f0F + 1);
+            actor->f0E = (actor->f0E - 1);
+            actor->f0F = (actor->f0F + 1);
             return;
         }
-        rec->f0D = ((rand() & 0xF) + 0xF);
+        actor->f0D = ((rand() & 0xF) + 0xF);
     }
 }
 
@@ -3126,38 +3122,35 @@ PS1_LAYOUT(St1aKind5AMotion, 0x44);
 STATIC_ASSERT(STG_OFF(St1aKind5AMotion, fix) == 0x1C, st1a_kind5a_fix_off);
 STATIC_ASSERT(STG_OFF(St1aKind5AMotion, fix2) == 0x34, st1a_kind5a_fix2_off);
 
-/* Switch on f08. At 0 it sets mask 0x02 of f00, calls func_8002F9C4(rec, NULL), sets f158 and
- * the word at +0x15C, zeroes rot.x, the words at +0x44, +0x48, +0x64, +0x74 and f70, sets fix
- * and fix2 to pos << 16, calls func_800322A8(rec, 0, 0) and increments f08, then falls into 1.
- * At 1 it calls func_80033A28(rec), stores f58 in the scratchpad halfword at 0x12C and calls
- * func_8003346C(rec). */
-void func_80111E44(ObjHdr *header) {
-    StgRec *obj = (StgRec *)header;
+/* Initializes motion from the spawn position on entry. Each tick
+ * updates the object and places its f58 angle in scratchpad. */
+void MainGate_step_object_kind_5a(ObjHdr *header) {
+    StgRec *actor = (StgRec *)header;
 
-    switch (obj->f08) {
+    switch (actor->f08) {
     case 0:
-        obj->f00 |= 2;
-        func_8002F9C4((u8 *)obj, NULL);
-        obj->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
-        obj->f54 = 0;
-        STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
-        STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
-        STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
-        STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0); /* matching: the original stores f64/f66 twice */
-        STG_SET_BYTE_QUAD(obj->f70, obj->f71, obj->f72, obj->f73, 0, 0, 0, 0);
-        STG_SET_BYTE_QUAD(obj->f74, obj->f75, obj->f76, obj->f77, 0, 0, 0, 0);
-        ((St1aKind5AMotion *)header)->fix.x = ((St1aKind5AMotion *)header)->fix2.x = (u32)obj->pos.x << 16;
+        actor->f00 |= 2;
+        func_8002F9C4((u8 *)actor, NULL);
+        actor->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
+        actor->f54 = 0;
+        STG_SET_HALF_PAIR(actor->f64, actor->f66, 0, 0);
+        STG_SET_HALF_PAIR(actor->f44, actor->f46, 0, 0);
+        STG_SET_HALF_PAIR(actor->f48, actor->f4A, 0, 0);
+        STG_SET_HALF_PAIR(actor->f64, actor->f66, 0, 0); /* matching: the original stores f64/f66 twice */
+        STG_SET_BYTE_QUAD(actor->f70, actor->f71, actor->f72, actor->f73, 0, 0, 0, 0);
+        STG_SET_BYTE_QUAD(actor->f74, actor->f75, actor->f76, actor->f77, 0, 0, 0, 0);
+        ((St1aKind5AMotion *)header)->fix.x = ((St1aKind5AMotion *)header)->fix2.x = (u32)actor->pos.x << 16;
         /* matching: z is written before y (in source order y-before-z loads pos.z first and swaps the registers, 6 lines); each value is stored to fix2 then fix */
-        ((St1aKind5AMotion *)header)->fix.z = ((St1aKind5AMotion *)header)->fix2.z = (u32)obj->pos.z << 16;
-        ((St1aKind5AMotion *)header)->fix.y = ((St1aKind5AMotion *)header)->fix2.y = (u32)obj->pos.y << 16;
-        func_800322A8((u8 *)obj, 0, 0);
-        obj->f08++;
+        ((St1aKind5AMotion *)header)->fix.z = ((St1aKind5AMotion *)header)->fix2.z = (u32)actor->pos.z << 16;
+        ((St1aKind5AMotion *)header)->fix.y = ((St1aKind5AMotion *)header)->fix2.y = (u32)actor->pos.y << 16;
+        func_800322A8((u8 *)actor, 0, 0);
+        actor->f08++;
         /* fallthrough */
     case 1:
-        func_80033A28((u8 *)obj);
-        *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12C)) = obj->f58;
-        func_8003346C((u8 *)obj);
+        func_80033A28((u8 *)actor);
+        *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12C)) = actor->f58;
+        func_8003346C((u8 *)actor);
         return;
     }
 }
@@ -3235,10 +3228,10 @@ void func_801120E4(StgRec *rec) {
     rec->pos.y = (fixed_y >> 0x10);
 }
 
-void func_801124D0(StgRec *arg0, StgRec *arg1);
+void MainGate_dispatch_actor_track_cue(StgRec *arg0, StgRec *arg1);
 
 /* Sets mask 0x02 of f00, calls func_8002F9C4(obj, NULL), sets the scale (f158, f15C) to 0x200, the
- * colour f15E to 0x4210 and f78 = 0, increments f08 and calls func_801124D0(obj, tracks). */
+ * colour f15E to 0x4210 and f78 = 0, increments f08 and calls MainGate_dispatch_actor_track_cue(obj, tracks). */
 void func_80112134(StgRec *obj, StgRec *tracks) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, NULL);
@@ -3246,18 +3239,17 @@ void func_80112134(StgRec *obj, StgRec *tracks) {
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     obj->f78 = 0;
     obj->f08 = obj->f08 + 1;
-    func_801124D0(obj, tracks);
+    MainGate_dispatch_actor_track_cue(obj, tracks);
 }
 
-/* Calls func_801120E4, then func_800322A8(rec, 0, 0) if D_800C4C58 is 1, else
- * func_80032488(rec). On D_800C4C58 of 1 it calls func_80111F60(tracks, 0) and func_80111F40(tracks,
- * 0), on 0x3C func_80111F60(tracks, 4) and on 0xAA func_80111F60(tracks, 0). */
-void func_801121AC(StgRec *obj, StgRec *tracks) {
-    func_801120E4(obj);
+/* Starts both actor tracks at frame 1. Switches the second track
+ * to 4 at frame 0x3C and back to 0 at frame 0xAA. */
+void MainGate_cue_03_select_actor_tracks(StgRec *actor, StgRec *tracks) {
+    func_801120E4(actor);
     if (D_800C4C58 == 1) {
-        func_800322A8((u8 *)obj, 0, 0);
+        func_800322A8((u8 *)actor, 0, 0);
     } else {
-        func_80032488(obj);
+        func_80032488(actor);
     }
     switch (D_800C4C58) {
     case 0x1:
@@ -3331,17 +3323,17 @@ void func_80112494(StgRec *obj, StgRec *unused) {
     func_80032488(obj);
 }
 
-/* Reads the byte D_800C4C48[9] and, when the D_801321D0 entry it indexes is nonzero, copies pos,
- * fix and rot to pos2, fix2 and rot2 and calls that entry with (obj, tracks). */
-void func_801124D0(StgRec *obj, StgRec *tracks) {
-    u8 *p51 = &D_800C4C48[9]; /* D_800C4C51, the scene record's byte +9 */
-    u32 *tbl = D_801321D0;
+/* Saves the previous motion and runs the table entry for the
+ * current scene cue, when the table has a callback. */
+void MainGate_dispatch_actor_track_cue(StgRec *actor, StgRec *tracks) {
+    u8 *scene_cue = &D_800C4C48[9]; /* D_800C4C51, the scene record's byte +9 */
+    u32 *cue_table = D_801321D0;
 
-    if (tbl[*p51] != 0) {
-        ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
-        ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
-        ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-        PS1_FN(StgFnRec2, tbl[*p51])(obj, tracks);
+    if (cue_table[*scene_cue] != 0) {
+        ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+        ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+        ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
+        PS1_FN(StgFnRec2, cue_table[*scene_cue])(actor, tracks);
     }
 }
 

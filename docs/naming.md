@@ -592,6 +592,12 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1a:func_801115A0` (proposed) | `MainGate_init_dual_cursor_actor` | func | Behaviour (m7-stgsingle2 r1). `D_80131F80[0]` initializes the dual-cursor actor before the scene step at index 1. Halfword accesses and byte 0x12 need a common typed cursor layout. |
+| `st1a 0x8010C688` | `MainGate_step_actor_kind_03` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80131DC8[3]`; starts animation 0x14 at cue 7 frame 1, then sets `fFC = 0xF` at cue 0x13 frame 5. |
+| `st1a 0x80111E44` | `MainGate_step_object_kind_5a` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_8012D648[0x5A]` points to `D_8012D63C`; its handler initializes the typed 16.16 motion fields. |
+| `st1a 0x801121AC` | `MainGate_cue_03_select_actor_tracks` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_801321D0[3]`; sets track indices via `func_80111F40` and `func_80111F60` at the global scene frame. |
+| `st1a 0x8010C8A0` | `MainGate_step_actor_idle_toggle` | func | Behaviour (m7-stgsingle2 r1). `MainGate_step_actor_kind_02` calls this in states 5 and 6; `f0D` times the pause and `f0E` the toggling window. |
+| `st1a 0x801124D0` | `MainGate_dispatch_actor_track_cue` | func | Behaviour (m7-stgsingle2 r1). Both state callbacks `func_80112134` and `D_801321F8[1]` use this; it indexes `D_801321D0` by scene byte +9. |
 | `st1a:func_8010BF50` (proposed) | `MainGate_step_scene_14_timed_actor` | func | Behaviour (m7-stgsingle2 r1). `D_8012D618[0]` dispatches a scene-14 countdown and animation step. `func_8010C1C8` and `func_8010C254` dereference a `StgSub` as halfwords. The typed layout change belongs in a separate task. |
 | `st1a 0x8010C2B0` | `MainGate_step_scene_actor_kind_table` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_8012D620[0]`; selects `D_80131DC8` and the visible draw entry `D_80131DFC` by `f03`. |
 | `st1a 0x8010C3CC` | `MainGate_init_kind_table_actor` | func | Behaviour (m7-stgsingle2 r1). Kinds 0 through 4 call this in state 0; model and animation come from `D_80131DDC` and `D_80131DF0`. |

@@ -13,7 +13,7 @@ void functest_st17_func_80104F98(void);
 void functest_main_Moji_cmd_A5_aim_camera(void);
 void functest_main_func_80063BA8(void);
 void functest_main_func_80063BC8(void);
-void functest_st1a_func_80111E44(void);
+void functest_st1a_MainGate_step_object_kind_5a(void);
 void functest_st1b_func_80108AEC(void);
 void functest_st1b_Flutter_init_talk_actor(void);
 void functest_st1b_func_8010706C(void);
@@ -82,7 +82,7 @@ static const struct {
     {"st17_func_80104F98", functest_st17_func_80104F98},
 
 
-    {"st1a_func_80111E44", functest_st1a_func_80111E44},
+    {"st1a_MainGate_step_object_kind_5a", functest_st1a_MainGate_step_object_kind_5a},
 
     {"st1b_func_80108AEC", functest_st1b_func_80108AEC},
     {"st1b_Flutter_init_talk_actor", functest_st1b_Flutter_init_talk_actor},
