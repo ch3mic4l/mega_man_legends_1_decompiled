@@ -77,13 +77,11 @@ s32 Start_cancel_check(void);
 
 #define ST(i) (((u8 *)state_word)[i]) /* PS1-layout: the bytes of the state word's record (+1 the step, +4 the choice) */
 
-/* The START screen's third step (entry 2 of the step table D_8008DBB0; state word `state_word`, whose byte 1 is the sub-step and byte 4 the choice picked): a choice list shown with
- * the message window. Sub-step 0 prepares the screen (Moji_work_stop_all, func_80063F28(-1), Cd_enqueue_6) and 1 opens the list message once the CD queue is idle; 2 waits for an answer
- * (D_80098A58 bit 30): the low byte of the pad word D_80098B30 is the choice, 0xFF (cancel) only sounds the error cue, anything else sounds the accept cue and goes on; with no answer
- * waiting it asks Start_cancel_check (non-zero jumps to sub-step 7) or Start_choice_cycle. Sub-step 3 opens the message for the choice (0x40 to 0x43, anything else by its value; the 0x41 choice
- * looks the player's slot up in the table row D_8008D7EC first), 4 waits for that message's answer and starts the action of the choice (func_8005D9C4, Player_refill_selected_weapon, func_8005EBB4,
- * func_8005EBA4) when the answer is 0, 5 and 6 wait until the window closes (6 also plays the sound the choice stored at byte 0xC) and return to sub-step 2, 7 waits for the CD queue and
- * ends the screen by clearing the state word. Always returns 0. The specific menu choices remain unidentified. */
+/* Runs the START item list (entry 2 of D_8008DBB0). Steps 0–2 load the text
+ * and collect the choice in byte 4. Steps 3–4 gate and confirm shield repair,
+ * weapon recharge, camouflage or temporary invulnerability (0x40–0x43).
+ * Steps 5–6 wait for the window and return to the list, clearing the spent item
+ * flag in step 6. Step 7 waits for the CD and clears the menu state. */
 s32 Start_choice_list_step(u32 *state_word) {
     u8 *player = D_800B51B0;
 
@@ -107,7 +105,7 @@ s32 Start_choice_list_step(u32 *state_word) {
             u8 answer = D_80098B30;
 
             ST(4) = answer;
-            if ((answer & 0xFF) != 0xFF) {
+            if (answer != 0xFF) {
                 func_8001A008(0x82, 1, 0);
                 D_80098A58 |= 0x4000;
                 ST(1)++;
@@ -186,12 +184,12 @@ s32 Start_choice_list_step(u32 *state_word) {
                     break;
                 case 0x42:
                     func_8005382C(0, START_TEXT, 0x55);
-                    func_8005EBB4(0x708);
+                    Player_set_camouflage_timer(0x708);
                     *(u16 *)&ST(0xC) = 0x542; /* PS1-layout */
                     break;
                 case 0x43:
                     func_8005382C(0, START_TEXT, 0x57);
-                    func_8005EBA4(0x384);
+                    Player_set_invulnerability_timer(0x384);
                     *(u16 *)&ST(0xC) = 0x543; /* PS1-layout */
                     break;
                 }

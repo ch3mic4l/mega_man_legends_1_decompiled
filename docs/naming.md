@@ -599,6 +599,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x8005EBA4` | `Player_set_invulnerability_timer` | func | Behaviour (m7-mainname8 r1). START choice 0x43 calls at 0x8005F150 with 0x384 ticks. `STFF_FE.MSG` entry 0x57 identifies temporary invulnerability. `Hud_step` decrements the halfword at 0x800BBD94 when positive. |
+| `main 0x8005EBB4` | `Player_set_camouflage_timer` | func | Behaviour (m7-mainname8 r1). START choice 0x42 calls at 0x8005F130 with 0x708 ticks. `STFF_FE.MSG` entry 0x55 identifies the camouflage barrier. `Hud_step` decrements the halfword at 0x800BBD96 when positive. |
 | `main 0x8005D95C` | `Hud_get_life_gauge_close_inhibit` | func | Behaviour (m7-mainname8 r1): START choice-list call at 0x8005EF24 reads the close-inhibit byte also tested by `Hud_life_gauge_close` and `Hud_check_life_gauge_release`. |
 | `main 0x8001E83C` | `Math_heading_xz` | func | Linked main call at `0x8001A3FC` and the stage turn handlers pass signed XZ coordinates. Their differences select the quadrant base and the slope passed to `catan`. Earlier play-path notes use the same name. |
 | `0x800384A4` | `Camera_aim_scene_at_point` | func | Linked call at `0x8001E6A8`. The nonzero mode in `func_8001E550` supplies the scripted eye and world-space target. Saves the eye in `D_800A39A0` and aims via `func_80038370`. |

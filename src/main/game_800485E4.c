@@ -10289,14 +10289,16 @@ void Map_backdrop_draw(RectU16 *unused) {
 
 extern s16 D_800BBD96[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Sets the halfword D_800BBD94. */
-void func_8005EBA4(s16 value) {
-    D_800BBD94[0] = value;
+/* START installs this countdown when temporary invulnerability is accepted.
+ * Hud_step decrements it while positive. The hit gate uses the remaining time. */
+void Player_set_invulnerability_timer(s16 ticks) {
+    D_800BBD94[0] = ticks;
 }
 
-/* Sets the halfword D_800BBD96. */
-void func_8005EBB4(s16 value) {
-    D_800BBD96[0] = value;
+/* START installs this countdown when the camouflage barrier is accepted.
+ * Hud_step decrements it while positive. Rendering and the chase check read it. */
+void Player_set_camouflage_timer(s16 ticks) {
+    D_800BBD96[0] = ticks;
 }
 
 /* Returns the halfword D_800BBD94, sign-extended by lh. Its caller uses the full result directly. */
