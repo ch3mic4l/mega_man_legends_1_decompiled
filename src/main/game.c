@@ -199,7 +199,7 @@ void func_80019DE0(void);
 void Game_display_setup(void);
 void func_80012BC4(void);
 s32 Frame_vsync_cb(void);
-void func_8002037C(void);
+void Debug_clear_text_queue(void);
 
 /* The program's one-time start-up (Logo_system_init is its twin in the LOGO program): resets callbacks and starts the CD loader, resets the GPU and sets video mode 0 and the GTE offset (0xA0, 0x78) and screen distance 0x180, zeroes the three pad-sized blocks and starts the two pads (InitPAD, StartPAD), sets up the display buffers and the thread slots, installs the VSync callback and fills the 64-entry cosine and sine tables D_800BAEB0 / D_800BBCF8 (angle step 0x40 of 0x1000). */
 void Game_system_init(void) {
@@ -238,7 +238,7 @@ void Game_system_init(void) {
         D_800BBCF8[angle >> 6] = rsin(angle);
         angle += 0x40;
     } while (angle < 0x1000);
-    func_8002037C();
+    Debug_clear_text_queue();
 }
 
 void Game_buf_reset(GameDB *db);
