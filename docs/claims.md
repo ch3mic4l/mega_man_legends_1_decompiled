@@ -1206,6 +1206,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle7 r1: st1a `text_8012B97C.c` message boxes `8012BD4C/8012BEC4/8012C03C` and terminal effect `8012C228`, with its declaration | naming-only, in progress |
 | lane4 | m7-stgsingle7 r1: Flutter `src/ovl/st1b/text_801022D4.c` bobbing callbacks `80104FE4` and `80105078`, and their two declarations in `include/ovl/st1b_decls.h` | in progress |
 | lane4 | m7-stgsingle7 r1: st17 `text_8010C36C.c` twelve-tick effect `801130C4`, `text_80102D3C.c` actor initializer `801033E4`, and `text_8011552C.c` scene cue `80117830` | in progress |
+| lane4 | m7-stgsingle7 r1: st12 `text_801018E8.c` callback `func_801018E8`, st14 `text_8010CB98.c` callback `func_8010F110` and its fixture, st17 `text_8010C36C.c` linked effect allocator `func_8010F0D8` and declaration | in progress |
 
 ## Coordination point: `game_80037534.c`
 
