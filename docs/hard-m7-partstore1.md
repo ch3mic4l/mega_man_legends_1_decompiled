@@ -55,7 +55,7 @@ Both lanes use `include/ovl/stgrec.h`. The common layout splits at +0x2C, +0x38 
 | `st13:Stg_step_launched_object_blink_out` | 660 | [hard-m7-fakematch4.md:25](hard-m7-fakematch4.md#L25) | FAKEMATCH | Kind 6, 660 B sprite family (frame-pad) | linked MATCH |
 | `st14:Stg_actor_variant_init` | 408 | [hard-m7-union1.md:45](hard-m7-union1.md#L45) | FAKEMATCH | Kind 0x37 colour/latch and damage store (D7) | linked MATCH |
 | `st14:Stg_throwable_idle` | 628 | [hard-m7-fakematch4.md:20](hard-m7-fakematch4.md#L20) | FAKEMATCH | Kind 6, 628 B sprite family (frame-pad, D7) | linked MATCH |
-| `st14:func_80110130` | 660 | [hard-m7-fakematch4.md:26](hard-m7-fakematch4.md#L26) | FAKEMATCH | Kind 6, 660 B sprite family (frame-pad) | linked MATCH |
+| `st14:Stg_step_launched_object_blink_out` | 660 | [hard-m7-fakematch4.md:26](hard-m7-fakematch4.md#L26) | FAKEMATCH | Kind 6, 660 B sprite family (frame-pad) | linked MATCH |
 | `st17:func_80106B70` | 804 | [hard-m7-typefields2.md:52](hard-m7-typefields2.md#L52) | FUNCTIONAL | Question 5: overlapping byte and scene-state word at +0x07 | historical cast-store MATCH |
 | `st19:func_801039B8` | 388 | [hard-m7-union1.md:46](hard-m7-union1.md#L46) | excluded | branch-changed: farmhits `44af96fec` in `src/ovl/st19/text.c` | excluded |
 | `st1d:Stg_actor_variant_init` | 408 | [hard-m7-retry28b.md:37](hard-m7-retry28b.md#L37) | FAKEMATCH | Kind 0x37 colour/latch and damage store (D7) | linked MATCH |
