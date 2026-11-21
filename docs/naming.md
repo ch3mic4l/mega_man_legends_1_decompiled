@@ -592,6 +592,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1d 0x8010F7F0` | `Subcity_step_actor_turn` | func | Behaviour (m7-stgsingle2 r1). `st1d:D_80114ED0[4]`; `func_8010F738` chooses the target, and this step advances the 12-bit angle. |
+| `st1d 0x8010F6D0` | `Subcity_start_actor_anim_02` | func | Behaviour (m7-stgsingle2 r1). `st1d:D_80114ED0[2]`; animation call and state write in `text_8010F180.c`; state 3 moves using the halfword at 0x44. |
 | `${unit}:${old}` (proposed) | `${name}` | func | Behaviour (m7-stgsingle2 r1). ${reason} |
 | `${unit}:${old}` (proposed) | `${name}` | func | Behaviour (m7-stgsingle2 r1). ${reason} |
 | `${unit}:${old}` (proposed) | `${name}` | func | Behaviour (m7-stgsingle2 r1). ${reason} |

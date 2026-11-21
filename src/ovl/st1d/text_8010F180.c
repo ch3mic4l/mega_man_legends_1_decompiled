@@ -201,19 +201,20 @@ void func_8010F690(StgRec *h) {
     rec[0x66] = 0x10;
 }
 
-/* Sets the byte at +0xAC = 2; func_800322A8(rec, 2, 0); the byte at +0x0A = 3; the halfword at +0x44 = 0x2D0; the halfword at +0x382 = 0x10; the byte at +0x387 = 0xF; the bytes at +0x64, +0x65, +0x66 = 0x10. */
-void func_8010F6D0(StgRec *h) {
-    u8 *rec = (u8 *)h;
+/* Starts animation 2 and sets the actor's motion, colour and timing
+ * for mode 3. The next state uses the speed halfword at 0x44. */
+void Subcity_start_actor_anim_02(StgRec *actor) {
+    u8 *actor_bytes = (u8 *)actor;
     /* PS1-layout: bytes at +0x0A, +0xAC, +0x382, +0x387 and +0x64..0x66, a halfword at +0x44, of an unidentified record */
-    rec[0xAC] = 2;
-    func_800322A8(rec, 2, 0);
-    rec[0x0A] = 3;
-    *(s16 *)&rec[0x44] = 0x2D0;
-    *(s16 *)&rec[0x382] = 0x10;
-    rec[0x387] = 0xF;
-    rec[0x64] = 0x10;
-    rec[0x65] = 0x10;
-    rec[0x66] = 0x10;
+    actor_bytes[0xAC] = 2;
+    func_800322A8(actor_bytes, 2, 0);
+    actor_bytes[0x0A] = 3;
+    *(s16 *)&actor_bytes[0x44] = 0x2D0;
+    *(s16 *)&actor_bytes[0x382] = 0x10;
+    actor_bytes[0x387] = 0xF;
+    actor_bytes[0x64] = 0x10;
+    actor_bytes[0x65] = 0x10;
+    actor_bytes[0x66] = 0x10;
 }
 
 /* The same function as st0e's func_80104BDC (identical asm: tools/families.py), with this overlay's limit constant 0x480000. */
@@ -238,34 +239,33 @@ void func_8010F738(StgRec *rec) {
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
 }
 
-/* Turns the object toward a target heading (table caller not visible in C): compares
- * f56 (current angle) with f380 (goal); when equal resets f44, f09, state, f0F and the
- * byte at +0x384, sets animation 1 (fAC) and clears bit 0 of fCA, otherwise steps f56 by
- * 0x80 toward the goal. f56 is masked to 0xFFF (12-bit angle) on exit. */
-void func_8010F7F0(StgRec *rec) {
+/* Turns the actor toward the heading stored by the previous state.
+ * On arrival, resets the mode, starts animation 1 and clears mask 0x01
+ * of fCA. */
+void Subcity_step_actor_turn(StgRec *actor) {
     s16 heading;
-    s32 target;
+    s32 target_heading;
 
-    heading = rec->f56;
-    target = rec->f380;
+    heading = actor->f56;
+    target_heading = actor->f380;
 
-    if (heading == target) {
-        rec->f44 = 0x80;
-        rec->f09 = 0;
-        rec->state = 0;
-        rec->f0F = 0;
-        *((u8 *)rec + 0x384) = 0; /* PS1-layout */
-        rec->fAC = 1;
-        rec->fCA &= 0xFE;
-        func_800322A8((u8 *)rec, 1, 0);
+    if (heading == target_heading) {
+        actor->f44 = 0x80;
+        actor->f09 = 0;
+        actor->state = 0;
+        actor->f0F = 0;
+        *((u8 *)actor + 0x384) = 0; /* PS1-layout */
+        actor->fAC = 1;
+        actor->fCA &= 0xFE;
+        func_800322A8((u8 *)actor, 1, 0);
     } else {
-        if (target < heading) {
-            rec->f56 = heading - 0x80;
+        if (target_heading < heading) {
+            actor->f56 = heading - 0x80;
         } else {
-            rec->f56 = heading + 0x80;
+            actor->f56 = heading + 0x80;
         }
     }
-    rec->f56 &= 0xFFF;
+    actor->f56 &= 0xFFF;
 }
 
 /* func_80032488(rec); fC4 = func_8004B414(rec); y = func_80048E6C(rec). If y - pos2.y >= 0x10: f09 = 5, state = 0, fAC = 6, func_800322A8(rec, 6, 0). Otherwise pos.y = y and f20 = y << 16. */

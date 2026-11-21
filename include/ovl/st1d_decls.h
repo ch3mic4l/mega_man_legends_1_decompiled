@@ -373,7 +373,7 @@ void func_8010EAB4(StgRec *arg0);
 void func_8010F02C(StgRec *arg0);
 void func_8010F110(StgRec *arg0);
 void func_8010F690(StgRec *arg0);
-void func_8010F6D0(StgRec *arg0);
+void Subcity_start_actor_anim_02(StgRec *actor);
 void func_8010F918(ObjHdr *arg0);
 void func_8010FE4C(StgRec *arg0, StgFx *arg1);
 void func_8010FE8C(StgRec *arg0, StgFx *arg1);

@@ -25,3 +25,5 @@ Subcity_wait_key_door_transfer = 0x80111BA8; // type:func
 Subcity_restore_key_door_node = 0x80111BEC; // type:func
 Subcity_step_street_messages = 0x80112BB0; // type:func
 Subcity_step_street_sequence_fade = 0x80112ED0; // type:func
+Subcity_step_actor_turn = 0x8010F7F0; // type:func
+Subcity_start_actor_anim_02 = 0x8010F6D0; // type:func
