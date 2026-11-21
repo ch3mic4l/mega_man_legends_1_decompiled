@@ -501,15 +501,15 @@ void Weapon_kick_finish(u8 *kick) {
  * to the queue, then saves the current position. Class 0x4000 is used for target ID zero. */
 /* Codegen: keep the calls in both position branches so cc1 duplicates the ID test. */
 /* PS1-layout: effect positions +0x14/+0x2C, tag at +1 and contact words at +0xC4. */
-#define QUEUE_CALL(d) func_8003430C((u8 *)(effect + 0x14), 0x20, effect + 0x2C, 0x20, 0x200, d, effect[1], effect + 0xC4, 0x28000008, 0, 0x80)
-void Weapon_kick_queue_contact(u8 *effect) {
+#define QUEUE_CALL(d) func_8003430C((u8 *)(kick + 0x14), 0x20, kick + 0x2C, 0x20, 0x200, d, kick[1], kick + 0xC4, 0x28000008, 0, 0x80)
+void Weapon_kick_queue_contact(u8 *kick) {
     /* PS1-layout: effect ID +0xC, side +0xE and positions +0x14/+0x2C, target positions +0x400/+0x418. */
-    s32 target_id = *(s8 *)(effect + 0xC);
+    s32 target_id = *(s8 *)(kick + 0xC);
     u8 *target = func_80036294(target_id & 0xFF);
 
     /* PS1-layout: selected side +0xE and current contact position +0x14. */
-    if (*(s8 *)(effect + 0xE) != 0) {
-        *(StgPos *)(effect + 0x14) = *(StgPos *)(target + 0x400); /* PS1-layout */
+    if (*(s8 *)(kick + 0xE) != 0) {
+        *(StgPos *)(kick + 0x14) = *(StgPos *)(target + 0x400); /* PS1-layout */
         if (target_id != 0) {
             QUEUE_CALL(0x6000);
         } else {
@@ -517,7 +517,7 @@ void Weapon_kick_queue_contact(u8 *effect) {
         }
     } else {
         /* PS1-layout: current contact position +0x14, target's alternate position +0x418. */
-        *(StgPos *)(effect + 0x14) = *(StgPos *)(target + 0x418);
+        *(StgPos *)(kick + 0x14) = *(StgPos *)(target + 0x418);
         if (target_id != 0) {
             QUEUE_CALL(0x6000);
         } else {
@@ -525,7 +525,7 @@ void Weapon_kick_queue_contact(u8 *effect) {
         }
     }
     /* PS1-layout: retain the current contact position +0x14 at +0x2C. */
-    *(StgPos *)(effect + 0x2C) = *(StgPos *)(effect + 0x14);
+    *(StgPos *)(kick + 0x2C) = *(StgPos *)(kick + 0x14);
 }
 #undef QUEUE_CALL
 
