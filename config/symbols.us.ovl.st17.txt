@@ -14,3 +14,5 @@ St17_request_entry_2arg = 0x80117A40; // type:func
 St17_draw_screen_tint = 0x80119A78; // type:func
 St17_request_entry = 0x80119A14; // type:func
 St17_init_row_table = 0x80100BD0; // type:func
+St17_group_0B_step_scene_scripts = 0x80109334;
+St17_group_0B_step_timed_text = 0x80109A58;

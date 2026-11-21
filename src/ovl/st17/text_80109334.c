@@ -73,11 +73,10 @@ void func_800322A8(u8 *rec, s32 anim_id, s32 entry_idx);
 void func_80032488(void *rec);
 extern u8 D_800C4C48[];
 
-/* Save the object transform and step its f08 sequence using scene byte +9 and word +0x10.
- * Select and step the two script cursors at +0x4E0, then select or advance animation.
- * The object and script-table roles are not identified. */
+/* Group 0xB mode 2 saves the transform and updates two byte-script cursors.
+ * Scene phase and tick select scripts and clips before the animation update. */
 /* FAKEMATCH(addr-across-call): the scene record's address is set before the switch and held across the calls to its f09 and f10 reads (refused 2026-11-09, st19 func_80113548) */
-void func_80109334(ObjHdr *h) {
+void St17_group_0B_step_scene_scripts(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgInit *t;
     SceneRec *scene;
@@ -346,11 +345,10 @@ void func_801098F4(void *obj_bytes, void *cursor) {
 extern s32 D_800C4C58;
 extern u8 D_800C4C51;
 
-/* Saves the object's position and rotation, then follows the scene
- * word to restart the object and choose its two text strings.
- * Steps both text cursors during scene phase 2. */
+/* Group 0xB mode 3 starts clip 5 and two text cursors at phase 2 tick 1.
+ * Later phase 2 cues replace one or both text strings and advance both cursors. */
 /* FAKEMATCH(D7, addr-across-call): the raw +0x4E0 cursor is formed at entry and passed to calls after func_8002F9C4 and func_800322A8 (D7, refused 2026-10-26 / 11-02), and the scene record's address is held across those calls to the word read at +0x10 (addr-across-call, refused 2026-11-02 / 11-03) */
-void func_80109A58(ObjHdr *h) {
+void St17_group_0B_step_timed_text(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     u8 *cur = (u8 *)obj + 0x4E0; /* PS1-layout */
     u8 *scene; /* the scene record's address is loaded into a register before the tests, as in the original */
