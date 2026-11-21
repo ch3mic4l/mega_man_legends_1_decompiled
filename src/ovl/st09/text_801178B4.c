@@ -73,7 +73,7 @@ void func_80108098(StgRec *h);
 void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
 extern s32 D_80098A58;
 void func_80108384(StgRec *arg0);
-void func_80108C70(u8 *arg0);
+void Stg_kind_actor_release(u8 *arg0);
 extern u8 D_8011DFB8[];
 s32 Stg_react_pick_weighted(StgRec *arg0);
 extern u32 D_8011DFBC[];

@@ -1558,8 +1558,9 @@ void func_80108A8C(u8 *h) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
-void func_80108C70(u8 *rec) {
+/* State 2 of the kind actor's table (slot 0 Stg_kind_actor_init): the release.
+ * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+void Stg_kind_actor_release(u8 *rec) {
     func_80031824(rec);
 }
 
