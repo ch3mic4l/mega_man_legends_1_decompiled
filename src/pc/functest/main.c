@@ -870,7 +870,7 @@ static const struct {
     {"st0e_Stg_title_controller_init", functest_st0e_Stg_title_controller_init},
     {"st1a_func_8010E470", functest_st1a_func_8010E470},
     {"st1a_func_8010EB74", functest_st1a_func_8010EB74},
-    {"st1a_func_8010FB10", functest_st1a_func_8010FB10},
+    {"st1a_Stg_enemy_hit_step", functest_st1a_Stg_enemy_hit_step},
     {"st1a_func_8010D914", functest_st1a_func_8010D914},
     {"st0e_func_8010A2A4", functest_st0e_func_8010A2A4},
     {"st0e_Stg_init_entry_object", functest_st0e_Stg_init_entry_object},

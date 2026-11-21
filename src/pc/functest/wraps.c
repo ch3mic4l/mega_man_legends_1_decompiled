@@ -2721,8 +2721,8 @@ s32 st0e__func_80101D6C(StgRec *a) { return ft_stage_sixmode_wrap && ft_gen_hook
 
 int ft_st1a_damage_step_wrap;
 
-s32 __real_st1a__func_8010FB10(StgRec *a);
-s32 st1a__func_8010FB10(StgRec *a) { return ft_st1a_damage_step_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_ST1A_FB10, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)) : __real_st1a__func_8010FB10(a); }
+s32 __real_st1a__Stg_enemy_hit_step(StgRec *a);
+s32 st1a__Stg_enemy_hit_step(StgRec *a) { return ft_st1a_damage_step_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_ST1A_FB10, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)) : __real_st1a__Stg_enemy_hit_step(a); }
 
 int ft_st1a_motion_wrap;
 

@@ -10,7 +10,7 @@
 #include "ovl/stgrec.h"
 #include <string.h>
 extern u32 D_80098844;
-s32 st1a__func_8010FB10(StgRec *);
+s32 st1a__Stg_enemy_hit_step(StgRec *);
 #define REC 0x140000u
 #define TABLE 0x142000u
 #define DESC 0x144000u
@@ -32,7 +32,7 @@ static void sound(s16 id, void *pos) {
     /* The tail reloads the bearing word after the sound callee returns. */
     word(0x354,(u32)after_sound);memcpy(ps1ram+REC+0x354,expected+0x354,4);
 }
-void functest_st1a_func_8010FB10(void) {
+void functest_st1a_Stg_enemy_hit_step(void) {
     static const u32 base_flags[] = {0,1,0x08000000,0x08000001,0x10000002,0x200000FF,((1u << 31) | 1u),0x38FFFFFF};
     static const u16 accs[] = {0,1,254,255,65535};
     static const u16 lives[] = {0,1,2,32767,32768,65535};
@@ -63,7 +63,7 @@ void functest_st1a_func_8010FB10(void) {
         desc[9]=limits[lim]; memcpy(ps1ram+DESC,desc,64); memcpy(ps1ram+REC,expected,sizeof(expected));
         calls=0; bearing_result=turns[t]; after_sound=turns[(f+a+l+lim+t)%6]; terminal=acc>limits[lim] || life==0;
         if(active) { half(0x35A,acc); half(0xB2,lives[l]); half(0x6E,life); }
-        result=st1a__func_8010FB10((StgRec *)(ps1ram+REC));
+        result=st1a__Stg_enemy_hit_step((StgRec *)(ps1ram+REC));
         if(active) {
             memcpy(&subflags,expected+0x348,2);
             if(terminal) half(0x348,subflags|(((u32)after_sound&0xFFFF0000)?0x10:8));
