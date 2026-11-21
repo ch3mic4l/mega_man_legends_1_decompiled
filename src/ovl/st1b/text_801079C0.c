@@ -621,8 +621,9 @@ void func_80108BE8(StgRec *obj) {
     }
 }
 
-/* If state == 0: func_800322A8(rec, 0x12, 0), state++. */
-void func_80108C34(StgRec *obj) {
+/* The copy of st18 Stg_start_animation_12: animation 0x12 once at state 0.
+ * If state == 0: func_800322A8(rec, 0x12, 0), state++. */
+void Stg_start_animation_12(StgRec *obj) {
     if (obj->state == 0) {
         func_800322A8((u8 *)obj, 0x12, 0);
         obj->state++;

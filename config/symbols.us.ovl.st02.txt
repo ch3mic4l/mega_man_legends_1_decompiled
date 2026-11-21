@@ -41,3 +41,4 @@ Stg_start_animation_6 = 0x80103B04; // type:func
 Stg_start_animation_13 = 0x80102FA4; // type:func
 Stg_start_animation_17 = 0x801030D4; // type:func
 Stg_start_animation_19 = 0x8010316C; // type:func
+Stg_start_animation_12 = 0x80102F58; // type:func
