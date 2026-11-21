@@ -483,7 +483,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                         ("st16", ["func_801016B0", "func_80102190", "func_80101264", "func_801014A4", "func_801014CC",
                                   "func_801014F4", "func_80101CE8", "func_80101F34", "func_80101F5C", "func_80101F84",
                                   "func_80101FAC", "func_80101FD4", "func_80100270"]),
-                        # st1e_func_80101CB8.c: the init handler's next-step callee (C, same overlay)
+                        # Ending_init_entry_mode_actor's next-step callee (C, same overlay)
                         ("st1e", ["func_80101E3C"]),
                         ("st0f", ["func_80103C28", "func_80103CD8", "func_80103E08",
                                   "Stg_near_actor_step", "func_80100210"]),

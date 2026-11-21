@@ -592,6 +592,11 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1e 0x8010061C` | `Ending_cue_0D_advance_actor` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x0D]`; actor state and flag stores in `text.c`. |
+| `st1e 0x80101BAC` | `Ending_turn_and_move_actor` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_80104A24[3]`; motion offsets in `StgMove`, and `func_8002FEA4` in `src/main/game_8002D004.c`. |
+| `st1e 0x801006E0` | `Ending_cue_0F_place_actor` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x0F]`; actor position, heading and mode stores in `text.c`. |
+| `st1e 0x80101CB8` | `Ending_init_entry_mode_actor` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_80104A4C[0]`; scale and colour stores and call to `func_80101E3C`. |
+| `st1e 0x801004F8` | `Ending_cue_09_set_actor_modes` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x09]`; two actor mode stores in `text.c`. |
 | `st1e 0x80101AF0` | `Ending_init_forward_actor` | func | Behaviour (m7-stgsingle2 r1). Init call in `func_80101C74`; the actor's movement table is `st1e:D_80104A24`. |
 | `st1e 0x80100720` | `Ending_cue_10_set_actor_modes` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x10]`; initial mode stores and delayed state advance in `text.c`. |
 | `st1e 0x801002F0` | `Ending_start_scene` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010440C[11]` selects `D_801043D4`; transition 0x4C and the observed Roll-and-credits route in `docs/pc-ahead.md`. |

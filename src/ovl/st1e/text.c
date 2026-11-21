@@ -201,19 +201,19 @@ void Ending_cue_08_set_actor_modes(StgRec *ctl) {
     }
 }
 
-/* When f10 is 0, the record at f2C gets f09 = 1 and state = 0, and the record at f30 gets f09 = 2
- * and state = 0. */
-void func_801004F8(StgRec *r) {
-    StgRec *obj2C;
-    StgRec *obj30;
+/* At frame zero of ending cue 0x09, starts mode 1 on the actor linked
+ * at f2C and mode 2 on the actor linked at f30. */
+void Ending_cue_09_set_actor_modes(StgRec *ctl) {
+    StgRec *actor2c;
+    StgRec *actor30;
 
-    if (r->f10 == 0) {
-        obj2C = PS1_P(StgRec, r->f2C);
-        obj2C->f09 = 1;
-        obj2C->state = 0;
-        obj30 = PS1_P(StgRec, r->f30);
-        obj30->f09 = 2;
-        obj30->state = 0;
+    if (ctl->f10 == 0) {
+        actor2c = PS1_P(StgRec, ctl->f2C);
+        actor2c->f09 = 1;
+        actor2c->state = 0;
+        actor30 = PS1_P(StgRec, ctl->f30);
+        actor30->f09 = 2;
+        actor30->state = 0;
     }
 }
 
@@ -267,17 +267,17 @@ void func_801005B0(StgRec *r) {
     }
 }
 
-/* When f10 is 0, does state++ on the record at f28 and clears mask 0x02 of f00 of the record at
- * f2C. */
-void func_8010061C(StgRec *r) {
-    StgRec *obj28;
-    StgRec *obj2C;
+/* At frame zero of ending cue 0x0D, advances the actor linked at f28
+ * and clears mask 0x02 on the actor linked at f2C. */
+void Ending_cue_0D_advance_actor(StgRec *ctl) {
+    StgRec *actor28;
+    StgRec *actor2c;
 
-    if (r->f10 == 0) {
-        obj28 = PS1_P(StgRec, r->f28);
-        obj28->state += 1;
-        obj2C = PS1_P(StgRec, r->f2C);
-        obj2C->f00 &= 0xFD;
+    if (ctl->f10 == 0) {
+        actor28 = PS1_P(StgRec, ctl->f28);
+        actor28->state += 1;
+        actor2c = PS1_P(StgRec, ctl->f2C);
+        actor2c->f00 &= 0xFD;
     }
 }
 
@@ -306,18 +306,18 @@ void func_80100664(StgRec *r) {
     }
 }
 
-/* When f10 is 0, the record at f28 gets f09 = 2, f1C = 0xFF8D0000, f24 = 0xFEE50000, state = 0 and
- * f56 = 0xCE4. */
-void func_801006E0(StgRec *r) {
-    StgRec *obj28;
+/* At frame zero of ending cue 0x0F, places and turns the actor linked
+ * at f28 and starts its mode 2. */
+void Ending_cue_0F_place_actor(StgRec *ctl) {
+    StgRec *actor;
 
-    if (r->f10 == 0) {
-        obj28 = PS1_P(StgRec, r->f28);
-        obj28->f09 = 2;
-        obj28->f1C = 0xFF8D0000; /* PS1-layout: the word at 0x1C, not named in StgRec */
-        obj28->f24 = 0xFEE50000;
-        obj28->state = 0;
-        obj28->f56 = 0xCE4;
+    if (ctl->f10 == 0) {
+        actor = PS1_P(StgRec, ctl->f28);
+        actor->f09 = 2;
+        actor->f1C = 0xFF8D0000; /* Fixed-point X. */
+        actor->f24 = 0xFEE50000;
+        actor->state = 0;
+        actor->f56 = 0xCE4;
     }
 }
 
@@ -1089,12 +1089,12 @@ void func_80101B84(StgRec *r) {
     func_8002FEA4((u8 *)r, 0x100, 0, 0);
 }
 
-/* Adds 0xFFFD38E4 to the word f20, adds 0xA to the s16 f56, then calls func_8002FEA4(rec, 0x80, 0,
- * 0). */
-void func_80101BAC(StgRec *r) {
-    r->f20 += 0xFFFD38E4;
-    r->f56 += 0xA;
-    func_8002FEA4((u8 *)r, 0x80, 0, 0);
+/* Decreases the actor's fixed-point Y and advances its heading by 0xA
+ * before moving it forward at speed 0x80. */
+void Ending_turn_and_move_actor(StgRec *actor) {
+    actor->f20 += 0xFFFD38E4;
+    actor->f56 += 0xA;
+    func_8002FEA4((u8 *)actor, 0x80, 0, 0);
 }
 
 /* Adds 0xFFF36886 to the word f24. */
@@ -1124,13 +1124,13 @@ void func_80101C74(ObjHdr *h) {
 
 void func_80101E3C(StgRec *arg0);
 
-/* Init step: sets the scale (f158 and scale z 0x200) and the colour 0x4210, steps f08 and runs
- * func_80101E3C on the record. */
-void func_80101CB8(StgRec *r) {
-    r->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
-    r->f08 += 1;
-    func_80101E3C(r);
+/* Sets the actor's scale and colour, advances its update state, and
+ * runs the entry-mode driver for its first tick. */
+void Ending_init_entry_mode_actor(StgRec *actor) {
+    actor->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
+    actor->f08 += 1;
+    func_80101E3C(actor);
 }
 
 /* Starts animation 2 at entry 0x3B on the first update of mode 0,
