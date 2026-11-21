@@ -1249,7 +1249,7 @@ void Stg_dispatch_and_queue_contact(ObjHdr *obj) {
 extern u8 D_801148D4[];
 extern s8 D_800B56B8[];
 extern s8 D_800B56B7[];
-void func_8010B660(StgRec *rec, s32 mode);
+void Stg_shot_fx_spawn(StgRec *rec, s32 mode);
 void Stg_near_obj_register(StgRec *obj);
 typedef struct { s32 a, b, c, d; } St10P16; /* four words copied as one unit */
 PS1_LAYOUT(St10P16, 16);
@@ -1351,13 +1351,13 @@ void Stg_shot_init(StgRec *shot) {
     shot->f02 = 0x2E;
     shot->f0B = func_80037634(D_800B51B0, 2);
     shot->f08++;
-    func_8010B660(shot, 0);
+    Stg_shot_fx_spawn(shot, 0);
     Stg_near_obj_register(shot);
     func_8001A050(0x120, &shot->pos);
 }
 
 /* Per-frame step of an aimed shot (shl_02's Shl_update_aimed_shot is the same code).
- * When func_80037694(r, 0) is nonzero or f7C is nonzero: calls func_800318D8(r) if f03 has mask 0x40, otherwise func_80031930(r); then func_8010B660(r, 1) and returns. Otherwise f34, 0x38, 0x3C, f40 = f1C, f20, f24, f28 and the position at 0x2C = pos. Then f0B--: when it was nonzero, f1C += f44 << 8, f20 += f46 << 8, f24 += f48 << 8; pos.x, y, z and the halfwords at 0xAC, fAE, fB0 = the high halfwords of f1C, f20, f24; Stg_near_obj_register(r). When f0B was 0: func_800318D8(r) if f03 has mask 0x40, otherwise func_80031930(r). */
+ * When func_80037694(r, 0) is nonzero or f7C is nonzero: calls func_800318D8(r) if f03 has mask 0x40, otherwise func_80031930(r); then Stg_shot_fx_spawn(r, 1) and returns. Otherwise f34, 0x38, 0x3C, f40 = f1C, f20, f24, f28 and the position at 0x2C = pos. Then f0B--: when it was nonzero, f1C += f44 << 8, f20 += f46 << 8, f24 += f48 << 8; pos.x, y, z and the halfwords at 0xAC, fAE, fB0 = the high halfwords of f1C, f20, f24; Stg_near_obj_register(r). When f0B was 0: func_800318D8(r) if f03 has mask 0x40, otherwise func_80031930(r). */
 void Stg_update_aimed_shot(StgRec *r) {
     u32 x;
     u32 y;
@@ -1369,7 +1369,7 @@ void Stg_update_aimed_shot(StgRec *r) {
         } else {
             func_80031930((u8 *)r);
         }
-        func_8010B660(r, 1);
+        Stg_shot_fx_spawn(r, 1);
         return;
     }
     r->f34 = r->f1C;
@@ -1432,7 +1432,7 @@ void Stg_near_obj_register(StgRec *obj) {
  * velocity (+0x44, +0x46, +0x48) to +0x30. The shot kinds 0x40..0x42 (byte +3) give the new record's byte +3 as mode + 0x10, the others mode; its word +0x40 is the shot's
  * yaw (+0x64) turned a quarter turn (+0x400 for 0x40 and the others, -0x400 for 0x41; & 0xFFF), or 0xFFFF for the kind 0x42.
  * The same function as st05's Stg_shot_fx_spawn (identical asm: tools/families.py). */
-void func_8010B660(StgRec *rec, s32 mode) {
+void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
     u32 kind; /* the kind byte f03, read once */
     StgFx *fx;
 

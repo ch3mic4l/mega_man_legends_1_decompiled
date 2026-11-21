@@ -1879,7 +1879,7 @@ void Stg_dispatch_and_queue_contact(ObjHdr *obj) {
     func_80051BAC((u8 *)r);
 }
 
-void func_80107DBC(StgRec *rec, s32 mode);
+void Stg_shot_fx_spawn(StgRec *rec, s32 mode);
 void Stg_near_obj_register(StgRec *obj);
 extern s8 D_800B56B7;
 extern s8 D_800B56B8;
@@ -1890,7 +1890,7 @@ extern u8 D_8010A484[];
  * f03 is set, otherwise by D_800B56B8 (0: rand() & 3 less 2, 1: rand() & 7 less 4, else rand() & 0xF less 8, each doubled). RotMatrixYXZ and
  * ScaleMatrix(0x1000) build the matrix at +0x8C, and ApplyMatrix turns (0, 0, -0x1000) into f44/f46/f48 (times 15 / 2, or times 25 / 4 when bit 6
  * is set or D_800B56B7 < 3). When bit 6 is set, f1C/f20/f24 also advance by those words times 0x1C0. The position words >> 16 go to pos, fAC..fB0;
- * fix2/pos2 copy fix/pos; fB4 = 0x02808080. It then calls func_8002F9C4, sets f0B from func_80037634, adds 1 to f08, calls func_80107DBC,
+ * fix2/pos2 copy fix/pos; fB4 = 0x02808080. It then calls func_8002F9C4, sets f0B from func_80037634, adds 1 to f08, calls Stg_shot_fx_spawn,
  * Stg_near_obj_register, and plays sound 0x120 at the position. */
 void Stg_shot_init(StgRec *rec) {
     SVECTOR rot;
@@ -1978,14 +1978,14 @@ void Stg_shot_init(StgRec *rec) {
     rec->f02 = 0x2E;
     rec->f0B = func_80037634((u8 *)D_800B51B0, 2);
     rec->f08 += 1;
-    func_80107DBC(rec, 0);
+    Stg_shot_fx_spawn(rec, 0);
     Stg_near_obj_register(rec);
     func_8001A050(0x120, &rec->pos);
 }
 
 /* Per-frame step of an aimed shot (shl_02's Shl_update_aimed_shot is the same code).
  * If func_80037694(rec, 0) is nonzero or f7C is nonzero, frees the record (func_800318D8 when
- * f03 has mask 0x40, else func_80031930), calls func_80107DBC(rec, 1) and returns. Otherwise it
+ * f03 has mask 0x40, else func_80031930), calls Stg_shot_fx_spawn(rec, 1) and returns. Otherwise it
  * saves f1C to f34, f20 and f24 to the words at +0x38 and +0x3C, f28 to f40 and pos to +0x2C. If
  * f0B (post-decrement, so it drops even from 0) was nonzero, f1C, f20, f24 += (f44, f46, f48) <<
  * 8, and pos x, y, z and the halfwords at +0xAC, fAE, fB0 take the high halfwords of f1C, f20,
@@ -2001,7 +2001,7 @@ void Stg_update_aimed_shot(StgRec *r) {
         } else {
             func_80031930((u8 *)r);
         }
-        func_80107DBC(r, 1);
+        Stg_shot_fx_spawn(r, 1);
         return;
     }
     r->f34 = r->f1C;
@@ -2064,7 +2064,7 @@ void Stg_near_obj_register(StgRec *obj) {
  * velocity (+0x44, +0x46, +0x48) to +0x30. The shot kinds 0x40..0x42 (byte +3) give the new record's byte +3 as mode + 0x10, the others mode; its word +0x40 is the shot's
  * yaw (+0x64) turned a quarter turn (+0x400 for 0x40 and the others, -0x400 for 0x41; & 0xFFF), or 0xFFFF for the kind 0x42.
  * The same function as st05's Stg_shot_fx_spawn (identical asm: tools/families.py). */
-void func_80107DBC(StgRec *rec, s32 mode) {
+void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
     u32 kind; /* the kind byte f03, read once */
     StgFx *fx;
 

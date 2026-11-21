@@ -460,13 +460,13 @@ void Stg_shot_init(StgRec *r) {
     r->f02 = 0x2E;
     r->f0B = func_80037634(D_800B51B0, 2);
     r->f08++;
-    func_8010ACA4(r, 0);
+    Stg_shot_fx_spawn(r, 0);
     Stg_near_obj_register(r);
     func_8001A050(0x120, &r->pos);
 }
 
 /* Per-frame step of an aimed shot (shl_02's Shl_update_aimed_shot is the same code).
- * When func_80037694(r, 0) is non-zero or f7C is non-zero: func_800318D8(r) if mask 0x40 of f03 is set, else func_80031930(r); then func_8010ACA4(r, 1) and return.
+ * When func_80037694(r, 0) is non-zero or f7C is non-zero: func_800318D8(r) if mask 0x40 of f03 is set, else func_80031930(r); then Stg_shot_fx_spawn(r, 1) and return.
  * Otherwise f34 = f1C, the words at 0x38 and 0x3C = f20 and f24, f40 = f28, the position at 0x2C = pos. When f0B was non-zero (it is decremented either way): f1C += f44 << 8, f20 += f46 << 8, f24 += f48 << 8,
  * pos.x, pos.y and pos.z = the halfwords at 0x1E, 0x22 and 0x26 (the high halves of those words), copied to the halfwords at 0xAC, 0xAE and 0xB0, then Stg_near_obj_register(r).
  * When f0B was 0: func_800318D8(r) if mask 0x40 of f03 is set, else func_80031930(r), and return without registering. */
@@ -481,7 +481,7 @@ void Stg_update_aimed_shot(StgRec *r) {
         } else {
             func_80031930((u8 *)r);
         }
-        func_8010ACA4(r, 1);
+        Stg_shot_fx_spawn(r, 1);
         return;
     }
     r->f34 = r->f1C;
@@ -543,7 +543,7 @@ void Stg_near_obj_register(StgRec *obj) {
  * velocity (+0x44, +0x46, +0x48) to +0x30. The shot kinds 0x40..0x42 (byte +3) give the new record's byte +3 as mode + 0x10, the others mode; its word +0x40 is the shot's
  * yaw (+0x64) turned a quarter turn (+0x400 for 0x40 and the others, -0x400 for 0x41; & 0xFFF), or 0xFFFF for the kind 0x42.
  * The same function as st05's Stg_shot_fx_spawn (identical asm: tools/families.py). */
-void func_8010ACA4(StgRec *rec, s32 mode) {
+void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
     u32 kind; /* the kind byte f03, read once */
     StgFx *fx;
 

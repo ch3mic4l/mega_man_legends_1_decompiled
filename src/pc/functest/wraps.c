@@ -2413,10 +2413,10 @@ s32 st11__Stg_near_walk_anim(u8 kind) {
 }
 
 /* stagefix1 roll: same-overlay boundaries, forwarding unless fixture active. */
-void __real_st11__func_80107DBC(StgRec *, s32);
-void st11__func_80107DBC(StgRec *r, s32 mode) {
+void __real_st11__Stg_shot_fx_spawn(StgRec *, s32);
+void st11__Stg_shot_fx_spawn(StgRec *r, s32 mode) {
     if (ft_hook_stagefix1) ft_hook_stagefix1(FT_STAGEFIX_ROLL_STEP, FTG_ARG(r), mode, 0);
-    else __real_st11__func_80107DBC(r, mode);
+    else __real_st11__Stg_shot_fx_spawn(r, mode);
 }
 void __real_st11__Stg_near_obj_register(StgRec *);
 void st11__Stg_near_obj_register(StgRec *r) {

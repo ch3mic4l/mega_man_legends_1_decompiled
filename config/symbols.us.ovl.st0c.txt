@@ -61,3 +61,4 @@ Stg_wander_wait = 0x801043BC; // type:func
 Stg_idle_anim_wait = 0x80103218; // type:func
 Stg_dispatch_and_queue_contact = 0x8010A590; // type:func
 Stg_update_aimed_shot = 0x8010A9E8; // type:func
+Stg_shot_fx_spawn = 0x8010ACA4; // type:func

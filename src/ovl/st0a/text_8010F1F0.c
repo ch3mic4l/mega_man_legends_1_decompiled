@@ -2111,7 +2111,7 @@ void Stg_dispatch_and_queue_contact(ObjHdr *h) {
 }
 
 extern u8 D_80116560[];
-void func_80113888(StgRec *rec, s32 mode);
+void Stg_shot_fx_spawn(StgRec *rec, s32 mode);
 void Stg_near_obj_register(StgRec *obj);
 
 /* The set-up of a shot (the same function as st05's Stg_shot_init, with a different store order): aim from the player's heading or the shot's own, spread by a random amount, velocity from the unit vector. */
@@ -2201,13 +2201,13 @@ void Stg_shot_init(StgRec *r) {
     r->f02 = 0x2E;
     r->f0B = func_80037634(D_800B51B0, 2);
     r->f08++;
-    func_80113888(r, 0);
+    Stg_shot_fx_spawn(r, 0);
     Stg_near_obj_register(r);
     func_8001A050(0x120, &r->pos);
 }
 /* Per-frame step of an aimed shot (shl_02's Shl_update_aimed_shot is the same code).
  * If func_80037694(r, 0) != 0 or f7C != 0: func_800318D8(r) if f03 & 0x40 else func_80031930(r),
- * then func_80113888(r, 1) and return. Otherwise copies f1C, f20, f24, f28 to f34, +0x38, +0x3C,
+ * then Stg_shot_fx_spawn(r, 1) and return. Otherwise copies f1C, f20, f24, f28 to f34, +0x38, +0x3C,
  * f40 and the position to +0x2C. Then, if the old f0B (u8, decremented either way) is nonzero:
  * f1C, f20, f24 += f44, f46, f48 (sign-extended) << 8; the high halfwords of those three words
  * (+0x1E, +0x22, +0x26) go to pos x, y, z, and to the halfword at +0xAC, fAE and fB0; then
@@ -2224,7 +2224,7 @@ void Stg_update_aimed_shot(StgRec *r) {
         } else {
             func_80031930((u8 *)r);
         }
-        func_80113888(r, 1);
+        Stg_shot_fx_spawn(r, 1);
         return;
     }
     r->f34 = r->f1C;
@@ -2287,7 +2287,7 @@ void Stg_near_obj_register(StgRec *obj) {
  * velocity (+0x44, +0x46, +0x48) to +0x30. The shot kinds 0x40..0x42 (byte +3) give the new record's byte +3 as mode + 0x10, the others mode; its word +0x40 is the shot's
  * yaw (+0x64) turned a quarter turn (+0x400 for 0x40 and the others, -0x400 for 0x41; & 0xFFF), or 0xFFFF for the kind 0x42.
  * The same function as st05's Stg_shot_fx_spawn (identical asm: tools/families.py). */
-void func_80113888(StgRec *rec, s32 mode) {
+void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
     u32 kind; /* the kind byte f03, read once */
     StgFx *fx;
 
