@@ -699,12 +699,12 @@ void func_80103B34(s8 arg0, s16 arg1, s16 arg2, s16 arg3, u16 arg4);
 /* A tile (TILE, 0x10 bytes) and the draw-mode word (DR_MODE, 0xC bytes) after it, both linked into the display buffer's
  * ordering-table head (0x74) with addPrim. */
 void MainGate_draw_grey_screen_tile(s8 arg0);
-void func_80104238(StgRec *arg0);
+void MainGate_title_cue_02_start_player_tracks(StgRec *arg0);
 void MainGate_title_cue_03_step_effect_pair(StgRec *arg0);
 void func_80104370(StgRec *arg0);
 void func_80104378(StgRec *arg0);
 void func_80104740(StgRec *arg0);
-void func_801048F8(StgRec *arg0);
+void MainGate_title_cue_0A_set_actor_motion(StgRec *arg0);
 void func_80104A80(StgRec *arg0);
 void func_80105200(StgRec *arg0);
 void func_8010523C(StgRec *arg0);

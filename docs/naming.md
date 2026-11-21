@@ -592,6 +592,9 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1a:func_80104740` (proposed) | `MainGate_title_cue_08_place_actor` | func | Behaviour (m7-stgsingle2 r1). `D_80130498` cue 8 positions the actor and sets its velocity for 30 frames. Needs the child position and control fields represented by a single typed record instead of overlapping `StgMove` and `StgRec` views. |
+| `st1a 0x80104238` | `MainGate_title_cue_02_start_player_tracks` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80130498` cue 2; `func_80103A14` and `func_801039DC` select the tracks, and `func_80103A4C` copies their bytes to player fields `f168` and `f169`. |
+| `st1a 0x801048F8` | `MainGate_title_cue_0A_set_actor_motion` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80130498` cue 0x0A; writes `f44`, `f0C` and `f0D` of the actor linked at `f24`. |
 | `st1a:func_8011146C` (proposed) | `MainGate_step_actor_with_text_pair` | func | Behaviour (m7-stgsingle2 r1). `D_8012D638[0]` runs `D_80131F80` and the text cursor pair at +0x348. It reads a raw halfword at +0x34A for the new animation. Requires a proven typed tail layout. |
 | `st1a:func_80112284` (proposed) | `MainGate_step_scene_04_actor_tracks` | func | Behaviour (m7-stgsingle2 r1). `D_801321D0[4]` chooses script track 0 or 4 on the scene frames. Several distinct case labels have the same body to preserve assembler stubs. Clear the switch layout before naming. |
 | `st1a 0x80112F48` | `MainGate_step_actor_cue_06` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80132208[6]`; writes the cursor's start frame and advances to entry 7 at scene 0x22 frame 1. |

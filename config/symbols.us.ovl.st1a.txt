@@ -70,3 +70,5 @@ MainGate_step_actor_cue_01 = 0x80112954; // type:func
 MainGate_step_actor_kind_04 = 0x8010C784; // type:func
 MainGate_step_actor_cue_00 = 0x80112854; // type:func
 MainGate_step_actor_cue_03 = 0x80112C98; // type:func
+MainGate_title_cue_02_start_player_tracks = 0x80104238; // type:func
+MainGate_title_cue_0A_set_actor_motion = 0x801048F8; // type:func

@@ -185,12 +185,12 @@ void func_80103ECC(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", func_80103ECC);
 #endif
 
-/* On f10 == 0: f06 = 0, sets mask 0x01 of pl->f00, func_80103A14(4), func_801039DC(1). On f10 ==
- * 15, func_80103A14(1). Every call ends with func_80103A4C(). */
-void func_80104238(StgRec *record) {
-    switch (record->f10) {
+/* Starts both player script tracks on entry and changes one at
+ * frame 15. Advances the cursors and updates the player each tick. */
+void MainGate_title_cue_02_start_player_tracks(StgRec *scene) {
+    switch (scene->f10) {
     case 0:
-        record->f06 = 0;
+        scene->f06 = 0;
         ((PL_WORK *)D_800B51B0)->f00 |= 1;
         func_80103A14(4);
         func_801039DC(1);
@@ -402,19 +402,20 @@ void MainGate_title_cue_09_shift_tiles(StgRec *scene) {
     }
 }
 
-/* On f10 == 0: f06 = 0. On f10 == 0x96: on the record at f24, f44 = 0x50, f0C = 1, f0D = 0x15. */
-void func_801048F8(StgRec *record) {
-    s32 sel = record->f10;
-    StgRec *obj = PS1_P(StgRec, record->f24);
+/* Resets the scene step on entry. At frame 0x96, updates the
+ * linked actor's motion fields and sets its countdown. */
+void MainGate_title_cue_0A_set_actor_motion(StgRec *scene) {
+    s32 frame = scene->f10;
+    StgRec *actor = PS1_P(StgRec, scene->f24);
 
-    switch (sel) {
+    switch (frame) {
     case 0x0:
-        record->f06 = 0;
+        scene->f06 = 0;
         return;
     case 0x96:
-        obj->f44 = 0x50;
-        obj->f0C = 1;
-        obj->f0D = 0x15;
+        actor->f44 = 0x50;
+        actor->f0C = 1;
+        actor->f0D = 0x15;
         return;
     }
 }
