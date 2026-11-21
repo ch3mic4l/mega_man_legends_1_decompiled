@@ -7605,3 +7605,14 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `func_80012FC8` → `Thread_clear_slot_flag_40` (36 B). Thread routine table word 6 at 0x80080888 clears the same state mask as Thread_set_slot_flag_40, preserving the other bits.
 - `func_80013418` → `Boot_idle_task_state` (8 B). Boot_task_handlers row 2 at 0x8008089C returns without reading the task record or advancing its state. The boot task yields after the call.
 - `D_800988D8` → `Debug_exception_event_handle` (4 B, data). The word at 0x800988D8 receives the OpenEvent handle for exception event 0xF0000010 in func_80012938. The next call enables the same handle.
+
+### `game_8001DDE4.c`
+
+- `func_8001E83C` → `Math_heading_between_xz` (300 B, proposal). Computes the heading from two XZ pairs using the quadrant table and catan. Its signed shifts need a ruled form and a byte comparison before renaming.
+- `func_8001DF10` → `Scene_spawn_list` (220 B, proposal). Spawns the entire list, tracks each new slot and clears its actor's mask 0x20. The assignment in its loop test is a documented register-allocation device.
+- `func_8001EAE8` → `Scene_spawn_record` (176 B, comments/locals only). Spawns one record, with slot at byte 0 and kind at byte 1. Shared overlay callers keep the name proposed.
+- `func_8001E3F0` → `Scene_add_fade_step` (112 B, comments/locals only). Adds a table step to the fade level, clamps it and refreshes the darkened palette. The function has overlay callers and PC wraps.
+- `func_8001E460` → `Scene_update_paired_slot_flags` (100 B, proposal). Sets slot + 0x7E0 if set and slot + 0x7C0 if set and set_both, clearing the corresponding flags otherwise. A textual rename would reach FAKEMATCH func_8001E4C4.
+- `func_8001DE84` → `Scene_check_skip_request` (88 B, comments/locals only). Scene handlers test the pad press and the override or scene-specific flag before taking their skip path. Several stage overlays call this entry.
+- `func_8001DEE4` → `Scene_clear_spawn_tracking` (44 B, comments/locals only). Clears the tracked slot mask and the 32 saved actor words. Shared overlay callers keep the name proposed.
+- `D_800891B4` → `Scene_fade_level_steps` (60 B, data). func_8001E3F0 adds the selected halfword as a signed step, clamps to 0..255 and refreshes the palette. The linked label spans 30 halfwords.

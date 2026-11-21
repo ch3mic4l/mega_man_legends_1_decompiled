@@ -391,3 +391,4 @@ Thread_set_slot_flag_40 = 0x80012FA4; // type:func
 Thread_clear_slot_flag_40 = 0x80012FC8; // type:func
 Boot_idle_task_state = 0x80013418; // type:func
 Debug_exception_event_handle = 0x800988D8;
+Scene_fade_level_steps = 0x800891B4;

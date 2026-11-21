@@ -56,7 +56,8 @@ void func_8001DDE4(s32 mode) {
 extern s8 D_800C1B6A;
 extern u16 D_800C0C2A;
 
-/* Nonzero when the flag D_800C1B6A is set or the event D_800C4C49 + 0x380 is, and bit 3 of the pad word D_800C0C2A is held. */
+/* Checks for a scene skip on pad press mask 0x08.
+ * The press is accepted if the override byte is set or the current scene's event flag is set. */
 s32 func_8001DE84(void) {
     if (D_800C1B6A != 0 || Sce_flag_test(D_800C4C49 + 0x380) != 0) {
         if (D_800C0C2A & 8) {
@@ -76,20 +77,20 @@ void func_8001DEDC(TitleCtl *ctl) {
 extern s32 D_800988E8;
 extern s32 D_800ACDBC;
 
-/* Clears the 32-word block that ends at D_800ACDBC (its last word), last word first. D_800ACDBC is one s32 as far as C
- * knows, so the cursor is a PS1 address, translated per store (a pointer before the scalar would be out of its bounds on the PC). */
+/* Clears the scene's tracked-slot mask and 32 saved actor addresses.
+ * The cursor is a PS1 address translated per store, ending at the first word. */
 void func_8001DEE4(void) {
-    u32 p;
-    s32 i;
+    u32 slot_addr;
+    s32 slots_left;
 
     D_800988E8 = 0;
-    i = 0x1F;
-    p = PS1_A(&D_800ACDBC);
+    slots_left = 0x1F;
+    slot_addr = PS1_A(&D_800ACDBC);
     do {
-        *PS1_P(s32, p) = 0;
-        i--;
-        p -= 4;
-    } while (i >= 0);
+        *PS1_P(s32, slot_addr) = 0;
+        slots_left--;
+        slot_addr -= 4;
+    } while (slots_left >= 0);
 }
 
 extern u32 D_800C4C6C[]; /* extent unknown; incomplete array preserves absolute addressing */
@@ -223,18 +224,19 @@ void func_8001E390(u32 which) {
     }
 }
 
-extern u16 D_800891B4[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern u16 Scene_fade_level_steps[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern u16 D_800C1B70[]; /* the fade level; extent unknown, an incomplete array keeps absolute addressing */
 void func_800179FC(void);
 
-/* Adds the table step D_800891B4[which] to the fade level halfword D_800C1B70 (clamped to 0..0xFF) and redraws the darkened palette. */
-void func_8001E3F0(s32 which) {
-    s32 lvl = D_800C1B70[0] + D_800891B4[(s16)which];
+/* Adds the signed table step selected by step_index to the fade level.
+ * Clamps the new level to 0..255 and redraws the darkened palette. */
+void func_8001E3F0(s32 step_index) {
+    s32 level = D_800C1B70[0] + Scene_fade_level_steps[(s16)step_index];
 
-    D_800C1B70[0] = lvl;
-    if ((s16)lvl < 0) {
+    D_800C1B70[0] = level;
+    if ((s16)level < 0) {
         D_800C1B70[0] = 0;
-    } else if ((s16)lvl >= 0x100) {
+    } else if ((s16)level >= 0x100) {
         D_800C1B70[0] = 0xFF;
     }
     func_800179FC();
@@ -487,29 +489,30 @@ u8 *func_8001E968(s32 a, s32 b, s32 c, u8 *d) {
 
 u8 *func_8001E968(s32 a, s32 b, s32 c, u8 *d);
 
-/* Spawns an actor from a spawn record (kind +0, +1, class +3, extra block +0xC). For classes 0x20, 0x40, 0x60 and 0xE0 the new
- * actor also gets bytes +3 and +4 from the record's +4 and +2 and the word at +0xC from its +8. Returns the actor (0 if none). */
-u8 *func_8001EAE8(u8 *rec) {
-    u8 *act;
-    s32 cls;
+/* Spawns an actor from the record's slot, kind, class and extra data.
+ * For classes 0x20, 0x40, 0x60 and 0xE0 also fills actor bytes +3/+4 and word +0xC.
+ * Returns the new actor or zero if allocation failed. */
+u8 *func_8001EAE8(u8 *spawn_record) {
+    u8 *actor;
+    s32 actor_class;
 
     /* PS1-layout */
-    act = func_8001E968(rec[0], rec[1], rec[3], rec + 0xC); /* PS1-layout */
-    if (act == 0) {
+    actor = func_8001E968(spawn_record[0], spawn_record[1], spawn_record[3], spawn_record + 0xC); /* PS1-layout */
+    if (actor == 0) {
         return 0;
     }
-    cls = rec[3]; /* PS1-layout */
-    switch (cls) {
+    actor_class = spawn_record[3]; /* PS1-layout */
+    switch (actor_class) {
     case 0x20:
     case 0x40:
     case 0x60:
     case 0xE0:
-        act[3] = rec[4]; /* PS1-layout */
-        act[4] = rec[2]; /* PS1-layout */
-        *(s32 *)(act + 0xC) = *(s32 *)(rec + 8); /* PS1-layout */
+        actor[3] = spawn_record[4]; /* PS1-layout */
+        actor[4] = spawn_record[2]; /* PS1-layout */
+        *(s32 *)(actor + 0xC) = *(s32 *)(spawn_record + 8); /* PS1-layout */
         break;
     }
-    return act;
+    return actor;
 }
 
 /* Spawns the spawn record `rec` with func_8001EAE8, clears bit 5 of the new actor's byte 6 and restores the table slot of D_800C4C6C that the spawn overwrote (the slot is the record's byte 0).
