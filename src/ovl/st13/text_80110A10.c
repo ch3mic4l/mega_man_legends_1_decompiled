@@ -370,7 +370,7 @@ void func_80110D6C(StgRec *rec) {
 extern s8 Game_stage[];
 
 /* Advance the stage-intro state, coordinate the scene camera and update player control.
- * The PC form is checked against the family asm model in st12_func_80105DA0. */
+ * The PC form is checked against the family asm model in st12_Stg_intro_step. */
 /* FAKEMATCH(parked-const): the zero turn is parked in an s16 local that the switch adds to f56 and tests (a constant parked in a local, refused 2026-11-01) */
 void func_80110E1C(StgRec *rec) {
     PL_WORK *pl;

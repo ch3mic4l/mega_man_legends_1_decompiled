@@ -393,7 +393,7 @@ void functest_st06_func_8011C0CC(void);
 void functest_st06_Stg_linked_slot_create(void);
 void functest_st06_Stg_track_place_record(void);
 void functest_st06_Stg_route_turn_advance(void);
-void functest_st12_func_80105DA0(void);
+void functest_st12_Stg_intro_step(void);
 void functest_st13_func_80110E1C(void);
 void functest_st10_Stg_timed_retreat_step(void);
 void functest_st03_Stg_route_turn_advance(void);
