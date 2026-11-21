@@ -14,7 +14,7 @@
  *   - |dist| >= 0x41: return 0; both probes' heights -= 0x98 (halfwords), floor = func_80048EA4(b1, 0, 0, R+1), func_80048EA4(b2, 0, 0, R+1) must give the same
  *     answer, which must lie strictly between y - 0x98 and y - 0x68, else return 0;
  *   - the success: R+0x14 += step.x, R+0x16 = floor + 0x98, the word R+0x20 = (floor + 0x98) << 16, R+0x56 = turn << 10, R+0x116 = 0, R+0x112 = 0, R+0x18 += step.z,
- *     func_80039A38(D_80097D9C) (real: the ring D_80097D6C, D_80097D70, D_8009869C holds the record's address), R+9 = 0xD, R+0xA = turn << 8, return 1.
+ *     Camera_replace_queued_command(D_80097D9C) (real: the ring Camera_command_head, Camera_command_count, Camera_command_addresses holds the record's address), R+9 = 0xD, R+0xA = turn << 8, return 1.
  *
  * Two independent expectations: (1) the truth table `fixtures` (literal scenes whose answers are derived by hand from the callees' descriptions: the wall box
  * [-20, 20] x [-40, -10] behind the actor for dir 0 and the three turned walls, parts whose bottom lies 0x18 above the probes' height, the boundaries of every
@@ -50,7 +50,7 @@ s32 func_80048E6C(u8 *rec);
 s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 arg3);
 s32 func_8004976C(u8 *rec);
 s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
-void func_80039A38(s32 arg0);
+void Camera_replace_queued_command(s32 arg0);
 s32 func_8002FE74(u32 arg0);
 s32 func_8004E304(s16 *box, s32 arg1);
 s32 func_8004E490(s16 *box, s32 arg1);
@@ -62,8 +62,8 @@ s32 func_8004F150(s16 *box);
 
 #define REC 0x00124000u
 #define REC_LEN 0x180u
-#define RING_HEAD 0x00097D6Cu /* D_80097D6C, D_80097D70 follow */
-#define RING_BUF 0x0009869Cu  /* D_8009869C: 8 words */
+#define RING_HEAD 0x00097D6Cu /* Camera_command_head, Camera_command_count follow */
+#define RING_BUF 0x0009869Cu  /* Camera_command_addresses: 8 words */
 #define RING_ADDR (PS1_KSEG0_BASE + 0x97D9Cu) /* D_80097D9C, what the success queues */
 #define SP_LO 0x30u
 #define SP_LEN 0x110u
@@ -247,7 +247,7 @@ static s32 model(u8 *s1, Stat *st) {
         v1b = v1b + a1b;
         wr16(s1, 0x18, (u32)v1b);
     }
-    func_80039A38((s32)RING_ADDR);
+    Camera_replace_queued_command((s32)RING_ADDR);
     s1[9] = 0xD;
     wr16(s1, 0xA, (u32)s2 << 8);
     st->success++;
@@ -571,9 +571,9 @@ static void build_want(const Fx *fx, const ScLit *sl, const u8 *init, u8 *want) 
         wr16(r, 0x18, rd16u(init + 0x18) + (u32)fx->dz);
         r[9] = 0xD;
         wr16(r, 0xA, (u32)fx->turn << 8);
-        wr32(want + REC_LEN, 0, 0);     /* D_80097D6C */
-        wr32(want + REC_LEN, 4, 1);     /* D_80097D70 */
-        wr32(want + REC_LEN + 8, 0, RING_ADDR); /* D_8009869C[0] */
+        wr32(want + REC_LEN, 0, 0);     /* Camera_command_head */
+        wr32(want + REC_LEN, 4, 1);     /* Camera_command_count */
+        wr32(want + REC_LEN + 8, 0, RING_ADDR); /* Camera_command_addresses[0] */
     }
 }
 

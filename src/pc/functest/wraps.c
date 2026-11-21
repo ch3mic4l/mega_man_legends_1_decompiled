@@ -1002,7 +1002,7 @@ FTG_D(FTG_5D0FC, Hud_draw_stage_health_bar, (u8 * rec), (rec), rec, 0, 0)
 FTG_V(FTG_B5B4, Stage_choice_setup, (void), (), 0, 0, 0)
 /* Camera_scene_step.c: the camera steps it hands over to */
 FTG_V(FTG_1E550, func_8001E550, (void), (), 0, 0, 0)
-FTG_D(FTG_392CC, Camera_step_behind_player, (void), (), 0, 0, 0) /* C in Camera_scene_step's own unit: a FUNCTEST_DOUBLES entry */
+FTG_D(FTG_392CC, func_800392CC, (void), (), 0, 0, 0) /* C in Camera_scene_step's own unit: a FUNCTEST_DOUBLES entry */
 /* st08_func_80105F1C.c: the record step of main and the overlay's move step */
 FTG_V(FTG_33A28, func_80033A28, (u8 * a), (a), a, 0, 0)
 FTG_D(FTG_ST08_5B9C, st08__func_80105B9C, (StgRec * a, StgSubHit * b), (a, b), a, b, 0)

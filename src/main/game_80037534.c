@@ -513,13 +513,14 @@ extern CameraWork D_800A3958, D_8009A478;
 
 extern s32 D_80098668, D_8009866C, D_80098694;
 extern s32 D_80097D28, D_80097D2C, D_80097D48;
-void func_80039A38(s32 rec);
+void Camera_replace_queued_command(s32 command_address);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 /* m7-mainfix1: 86 differing lines, 628/588 B; independent assembly model
  * and mutant checks in src/pc/functest/func_80038648.c. */
 extern s32 D_80098670, D_80098674, D_8009867C, D_80098680, D_80098698;
-extern s32 D_80097D30, D_80097D34, D_80097D38, D_80097D3C, D_80097D40, D_80097D44, D_80097D4C, D_80097D50, D_80097D54;
+extern s32 D_80097D30, D_80097D34, D_80097D38, D_80097D3C, D_80097D40, D_80097D44;
+extern s32 Camera_distance_blend_active, Camera_distance_blend_frames, Camera_distance_blend_target;
 extern s32 D_8009A598[]; /* the word table (0x40 bytes) cleared below ends here */
 extern u8 D_80097D58[];
 void Camera_distances_reset(void);
@@ -529,7 +530,7 @@ void Camera_distances_reset(void);
 /* Resets the scene camera block to its start state: clears it, sets mode byte 1, the three rates (0x200, 0x30 and the 0x96 at +0x5C),
  * puts the player's position (D_800B51C4/C6/C8) in the four vector slots (+0x48, +0x68, +0x88, +0x98), zeroes the camera's globals,
  * sets their tuning words, clears the 16-word table ending at D_8009A598 and starts the aim (func_80037FB4 on the +0x48 vector), the
- * record queue (func_80039A38) and the mode (Camera_distances_reset). */
+ * record queue (Camera_replace_queued_command) and the mode (Camera_distances_reset). */
 void func_80038648(void) {
     u8 *b = (u8 *)&D_800A3958;
     s32 x = D_800B51C4[0];
@@ -596,14 +597,14 @@ void func_80038648(void) {
     D_80097D40 = 0x14;
     D_80097D44 = 3;
     D_80097D48 = 0x3C;
-    D_80097D4C = 1;
-    D_80097D50 = 1;
+    Camera_distance_blend_active = 1;
+    Camera_distance_blend_frames = 1;
     D_80098698 = 0;
     D_80097D2C = 0x200;
     D_80097D34 = 0x200;
-    D_80097D54 = 0x4B0;
+    Camera_distance_blend_target = 0x4B0;
     func_80037FB4((s32 *)(b + 0x48), CAMW(0xC), CAMW(0x10), CAMW(0x14));
-    func_80039A38(PS1_A(D_80097D58));
+    Camera_replace_queued_command(PS1_A(D_80097D58));
     Camera_distances_reset();
 }
 #undef CAMW
@@ -629,7 +630,7 @@ extern u8 D_80097D5C[], D_80097D60[];
 extern s16 D_80098660, D_80098662, D_80098664;
 void func_8001E550(void);
 void Camera_run_queued_command(void);
-void Camera_step_behind_player(void);
+void func_800392CC(void);
 s32 Camera_yaw_limit(s32 yaw, s32 margin, s32 step);
 s32 Camera_yaw_distance(s32 yaw, s32 cam_yaw);
 
@@ -645,13 +646,13 @@ s32 Camera_yaw_distance(s32 yaw, s32 cam_yaw);
     cam->home.w[2] = CAM_TARGET()->pos.z
 
 /* The scene camera's step (the block D_800A3958, PS1-layout; +4 mode, +5 state, +6 a hold flag): after Camera_run_queued_command it does nothing but
- * func_8001E550 unless the mode byte is 1, and Camera_step_behind_player while the hold flag is set. Else the state byte picks a follow behaviour: 0 blends
+ * func_8001E550 unless the mode byte is 1, and func_800392CC while the hold flag is set. Else the state byte picks a follow behaviour: 0 blends
  * the position / angle words (+0xC, +0x10, +0x14 and +0x48..+0x50 from the two goal sets at +0x24.. / +0x3C.. and +0x68.. / +0x88..) by the
  * blend byte +0xA toward the player (stepped by +9; -1 = settled) or, settled and not locked (+1), follows the player with a speed-dependent
  * turn (D_80097D28, from D_800B5264 and Camera_yaw_limit / Camera_yaw_distance) and a distance word D_80097D2C (0x200..0x300, grown by 10 while the
  * collision probe func_80049C54 on the +0x98 vector says clear, held 0x3C frames, shrunk otherwise); 1, 2, 3 and 5 wait for the button bit
  * 0x400 of D_800C0D92 to go to the next state (2 and 3 follow the object whose address is at +0xE0, 3 and 5 the player); 4 turns the angle
- * toward the player's by at most 0x60 a frame and then calls func_80039A38; 6 does nothing. Then the camera is aimed with func_80037FB4:
+ * toward the player's by at most 0x60 a frame and then calls Camera_replace_queued_command; 6 does nothing. Then the camera is aimed with func_80037FB4:
  * blended by the fade bytes +2 / +3 (0x100 - +3 steps, +2 of them) with the second goal set (+0x30, +0x34, +0x38, +0x78..+0x80), the angle
  * taking the short way round, or plain with the shake word +7 taken off the height and counted down by 10. */
 void Camera_scene_step(void) {
@@ -671,7 +672,7 @@ void Camera_scene_step(void) {
     }
     D_80098668++;
     if (D_800A3958.lock != 0) {
-        Camera_step_behind_player();
+        func_800392CC();
         D_8009866C = D_800A3958.lock;
         return;
     }
@@ -819,7 +820,7 @@ void Camera_scene_step(void) {
             }
         }
         cam->heading = goal;
-        func_80039A38(PS1_A(D_80097D5C));
+        Camera_replace_queued_command(PS1_A(D_80097D5C));
         goto turned;
     turn:
         cam->heading += step;
@@ -897,7 +898,7 @@ extern s32 D_800A3968[], D_800A39A4[], D_800A39A8[];
 extern u8 D_800A3960[];
 extern u16 D_800C0C2A[];
 extern s16 D_800B5206[];
-extern s32 D_80097D4C, D_80097D50, D_80097D54;
+extern s32 Camera_distance_blend_active, Camera_distance_blend_frames, Camera_distance_blend_target;
 
 /* PS1-layout: fields of the camera block at D_800A3958 by byte offset. These two read-modify-written fields must be
  * addressed from the block symbol (one lui per access, as the original); through `cam` the address is CSE'd into a register. */
@@ -905,33 +906,33 @@ extern s32 D_80097D4C, D_80097D50, D_80097D54;
 #define CAMB4(o) (*((u8 *)&D_800A3958 + (o))) /* PS1-layout: a byte of the camera block */
 /* Follow behind the player while the scene camera is held. Blend between two
  * distances on a pad press, then aim with the current shake offset. */
-void Camera_step_behind_player(void) {
+void func_800392CC(void) {
     u8 *camera = (u8 *)&D_800A3958; /* PS1-layout */
 
     D_800A39A0[0] = D_800B51C4[0];
     D_800A39A4[0] = D_800B51C6[0] - 0xD2;
     D_800A39A8[0] = D_800B51C8[0];
     D_800A3968[0] = D_800B5206[0] + 0x800;
-    if (D_80097D4C != 0) {
-        s32 remaining = --D_80097D50;
+    if (Camera_distance_blend_active != 0) {
+        s32 remaining = --Camera_distance_blend_frames;
         if (remaining == 0) {
-            D_80097D4C = 0;
+            Camera_distance_blend_active = 0;
         }
-        CAMW4(0xC) = (CAMW4(0xC) * remaining + D_80097D54 * (16 - remaining)) >> 4;
+        CAMW4(0xC) = (CAMW4(0xC) * remaining + Camera_distance_blend_target * (16 - remaining)) >> 4;
     } else if (D_800C0C2A[0] & 1) {
         if (++CAMB4(6) >= 3) {
             CAMB4(6) = 1;
         }
         switch (CAMB4(6) - 1) {
         case 0:
-            D_80097D54 = 0x4B0;
-            D_80097D50 = 0x10;
-            D_80097D4C = 1;
+            Camera_distance_blend_target = 0x4B0;
+            Camera_distance_blend_frames = 0x10;
+            Camera_distance_blend_active = 1;
             break;
         case 1:
-            D_80097D54 = 0x190;
-            D_80097D50 = 0x10;
-            D_80097D4C = 1;
+            Camera_distance_blend_target = 0x190;
+            Camera_distance_blend_frames = 0x10;
+            Camera_distance_blend_active = 1;
             break;
         }
     }
@@ -1136,38 +1137,42 @@ void func_800398F8(s32 power, u32 near, u32 far, s16 *pos) {
     }
 }
 
-extern s32 D_80097D6C;
-extern u32 D_80097D70;
-extern s32 D_8009869C[]; /* the ring of 8 words (head D_80097D6C, count D_80097D70); unsized because a 32-byte object would be addressed from gp */
+extern s32 Camera_command_head;
+extern u32 Camera_command_count;
+/* Eight PS1 command addresses. A 32-byte declaration would use gp-relative addressing. */
+extern s32 Camera_command_addresses[];
 
-/* Appends `value` to the 8-word ring (head D_80097D6C, count D_80097D70); returns 1, or 0 when the ring is full. */
-s32 func_800399EC(s32 value) {
-    u32 n = D_80097D70;
+/* Queues the address of a camera command at the slot after the pending
+ * entries. Returns 1 on success or 0 when all eight slots are occupied. */
+s32 Camera_queue_command(s32 command_address) {
+    u32 count = Camera_command_count;
 
-    if (n >= 8) {
+    if (count >= 8) {
         return 0;
     }
-    D_80097D70 = n + 1;
-    D_8009869C[(D_80097D6C + n) & 7] = value;
+    Camera_command_count = count + 1;
+    Camera_command_addresses[(Camera_command_head + count) & 7] = command_address;
     return 1;
 }
 
-/* Empties the ring and queues rec (the callers pass the address of a record). */
-void func_80039A38(s32 rec) {
-    D_80097D6C = 0;
-    D_80097D70 = 0;
-    func_800399EC(rec);
+/* Camera setup and actor action changes use this to discard pending
+ * commands and queue a single command record. */
+void Camera_replace_queued_command(s32 command_address) {
+    Camera_command_head = 0;
+    Camera_command_count = 0;
+    Camera_queue_command(command_address);
 }
 
-/* Run one pending command at the start of the scene camera step. Commands
- * can set the follow state, save the camera block, or restore it. The
- * explicit empty cases preserve the original jump-table bounds. */
+/* Run the pending command at the head at the start of the scene camera
+ * step. Decrement the count and keep the head index. Commands set the
+ * follow state or save and restore the camera block. Empty cases keep
+ * the original jump-table bounds. */
 void Camera_run_queued_command(void) {
-    if (D_80097D70 == 0) {
+    if (Camera_command_count == 0) {
         return;
     }
-    D_80097D70--;
-    switch (*(u32 *)PS1_P(u8, D_8009869C[D_80097D6C])) {
+    Camera_command_count--;
+    switch (*(u32 *)PS1_P(u8, Camera_command_addresses[Camera_command_head])) {
     case 0:
         break;
     case 1:

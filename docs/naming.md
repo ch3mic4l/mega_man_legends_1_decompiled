@@ -53,6 +53,12 @@ The SELECT screen of the play path (main state 7, `Map_view_state`) shows the st
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x80097D6C` | `Camera_command_head` (was `D_80097D6C`) | data | Camera_replace_queued_command clears it. The enqueue and dispatch functions use it as their base slot. |
+| `main 0x80097D70` | `Camera_command_count` (was `D_80097D70`) | data | The replacement function clears it, enqueue increments it and dispatch decrements it. |
+| `main 0x8009869C` | `Camera_command_addresses` (was `D_8009869C`) | data | Eight PS1 addresses written by Camera_queue_command. Camera_run_queued_command reads the head address and acts on its first word. |
+| `main 0x80097D4C` | `Camera_distance_blend_active` (was `D_80097D4C`) | data | `func_800392CC` tests this flag while interpolating the follow distance and clears it when the countdown ends. |
+| `main 0x80097D50` | `Camera_distance_blend_frames` (was `D_80097D50`) | data | `func_800392CC` sets this countdown to 16 on a distance change and uses the remaining frames as an interpolation weight. |
+| `main 0x80097D54` | `Camera_distance_blend_target` (was `D_80097D54`) | data | `func_800392CC` blends the follow distance toward this value, set to 0x190 or 0x4B0. |
 | `main 0x8003CB20` | `Actor_action_stand` | func | m7-namesmain1 r1: behaviour: the standing action of an actor record: on entry clears the speeds +0x44 / +0x48 and starts animation 0 (standing; the 0x40 / 0x60 picks when +0x174 & 0xC0 or +0x177 is set), afterwards clears the turn +0xB4. |
 | `main 0x80045038` | `StgFx_countdown_free` | func | m7-namesmain1 r1: behaviour: an effect-record state handler: counts +0xB down and at 0 clears the kind byte and frees the record (func_80031988). |
 | `main 0x80045918` | `StgFx_countdown_skip` | func | m7-namesmain1 r1: behaviour: an effect-record state handler: counts +0xB down and at 0 moves the state byte +8 on by 2. |
@@ -593,6 +599,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x80039A38` | `Camera_replace_queued_command` (was `func_80039A38`) | func | Camera setup and the actor action at 0x80040818 pass a PS1 command record address. Clears the queue indices and queues that address. |
+| `main 0x800399EC` | `Camera_queue_command` (was `func_800399EC`) | func | Called by Camera_replace_queued_command. Stores the record address in one of eight slots indexed by head plus count and returns whether it was accepted. |
 | `main 0x80043E00` | `Projectile_spawn_homing_end_effect` (was `func_80043E00`) | func | Called by `Projectile_step_homing` on a hit or stop flag. Allocates an effect record of kind 0x82 at the projectile position. |
 | `main 0x800433FC` | `Weapon_kick_init` (was `func_800433FC`) | func | Linked kick state 0 at `D_8008A0CC[0]`; initializes and queues the kick at the selected owner position. The ground-kick trace in `docs/playthrough/woods-hit-classes.md` reaches it for effect code 0x80. |
 | `main 0x8003DC5C` | `Actor_action_jump_land` (was `func_8003DC5C`) | func | Action 8 in the linked D_80089FA4 actor table. The jump edge in func_800406DC selects it. Its phases apply takeoff velocity, update airborne movement through Actor_stick_step, select landing animations and return to idle. |
@@ -603,7 +611,6 @@ What happens elsewhere (measured on the loader rename):
 | `main 0x80039A60` | `Camera_run_queued_command` (was `func_80039A60`) | func | Behaviour. `Camera_scene_step` reads the pending camera record through this function. Command words set the follow state or save and restore the camera block. |
 | `main 0x800394AC` | `Camera_reset_aim_view` (was `func_800394AC`) | func | Behaviour. Actor action exit paths call it to restore the default camera view, retaining heading and reversing the transition when a view change is active. |
 | `main 0x80039630` | `Camera_set_aim_pitch` (was `func_80039630`) | func | Behaviour. Actor aiming passes the signed pitch at actor +0x108. The camera stores it for its aim calculation or starts the transition into the aiming state. |
-| `main 0x800392CC` | `Camera_step_behind_player` (was `func_800392CC`) | func | Behaviour. `Camera_scene_step` dispatches here while the hold byte is set. It aims from behind the player, blending between two distances when the pad requests it. |
 | `main 0x8003BC44` | `Stage_prepare_downtown_city_hall` (was `func_8003BC44`) | func | Behaviour. Uses stage ID to select Downtown or City Hall tags, then resets counters and counts tagged IDX records for that stage. |
 | `main 0x8003B8B0` | `Stage_apply_record_level` (was `func_8003B8B0`) | func | `Stage_choice_setup` passes the Downtown counter and two City Hall counters with their respective tags. The routine computes each level and applies it to matching IDX records through `Stage_choice_set`. |
 | `main 0x80042770` | `Weapon_step_special_attack` (was `func_80042770`) | func | Linked `Weapon_special_handlers` rows 0 through 2 select this step. It advances animation phases using the equipped special weapon row and applies recoil for row 0. |

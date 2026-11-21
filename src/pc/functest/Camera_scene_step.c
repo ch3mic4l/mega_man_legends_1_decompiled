@@ -3,7 +3,7 @@
  * The camera block D_800A3958 is s0 throughout (its bytes +1..+0xA, its words +0xC..+0xA0, the target object's address +0xE0); in the asm's order:
  *
  *   - Camera_run_queued_command(); the mode byte +4 (lbu) not 1: func_8001E550(), the word D_80098668 = 0, return;
- *   - D_80098668 += 1; the hold byte +6 nonzero: Camera_step_behind_player(), then D_8009866C = +6 read again (lbu), return;
+ *   - D_80098668 += 1; the hold byte +6 nonzero: func_800392CC(), then D_8009866C = +6 read again (lbu), return;
  *   - the state byte +5 (lbu; 7 and above go where 5 goes) through the jump table:
  *     0: the blend byte +0xA (lb) negative: the follow below. Else, with the scene byte D_800C4C48 zero and the player's word D_800B51C4 unlike D_800B51DC or its halfword D_800B51C8 unlike
  *        D_800B51E0, the goal +0x88 / +0x8C / +0x90 = x, y - the word +0x5C, z (the player's halfwords, lh). Then +0xA (lb again) zero: settle: +0xA = 0xFF, +0xC = +0x3C, +0x14 = +0x44,
@@ -18,15 +18,15 @@
  *     1: the button bit 0x400 of D_800C0D92 (lhu) sets +5 = 2.   2: the bit sets +5 = 3; with +0xE0 nonzero, +0x48 / +0x4C / +0x50 = the object's halfwords +0x14, +0x16 - +0x5C, +0x18 and
  *        +0x10 = its +0x56 + 0x800.   3: the bit sets +5 = 5 and goes to the player follow of 5; else, with +0xE0 nonzero, the same three without +0x10.
  *     4: a = +0x10 & 0xFFF, t = (yaw + 0x800) & 0xFFF; t - a (a < t) or a - t (a > t) over 0x60: +0x10 += 0x60 or -0x60 by the short way round; else (and a == t) +0x10 = t and
- *        func_80039A38(D_80097D5C); then the player follow (no +0x10).   5 and above: the bit clears +5; +0x48 / +0x4C / +0x50 = the player, +0x10 = yaw + 0x800.   6: nothing.
+ *        Camera_replace_queued_command(D_80097D5C); then the player follow (no +0x10).   5 and above: the bit clears +5; +0x48 / +0x4C / +0x50 = the player, +0x10 = yaw + 0x800.   6: nothing.
  *   - the aim: t1 = 0x100 - the byte +3, t2 = the byte +2, t3 = t1 - t2. t2 nonzero: the yaw a2 = +0x10 moved by 0x1000 toward +0x34 when the other way round is shorter; then a stack vector
  *     ((+0x78 * t3 + +0x48 * t2) / t1, the same of +0x7C/+0x4C, of +0x80/+0x50; its fourth word never written) and func_80037FB4(vec, (+0x30, +0xC), (+0x34, a2), (+0x38, +0x14) blended
  *     the same way), return. t2 zero: +0x4C -= the shake byte +7; func_80037FB4(block + 0x48, +0xC, +0x10 + +0x1C, +0x14 + +0x20); then +7 (read again) counts down by 10 to 0.
  *
- * The callees: func_8001E550 and Camera_step_behind_player through the generic hook (FTG_1E550 by --wrap, FTG_392CC a FUNCTEST_DOUBLES double), func_80049C54 and func_80037FB4 through their own hooks (the second a FUNCTEST_DOUBLES
+ * The callees: func_8001E550 and func_800392CC through the generic hook (FTG_1E550 by --wrap, FTG_392CC a FUNCTEST_DOUBLES double), func_80049C54 and func_80037FB4 through their own hooks (the second a FUNCTEST_DOUBLES
  * double), all recorded in order with their arguments and the probe's halfwords at the call; the probe answers `r49`, the aim may store a byte into +7 (`fx7`: the asm reads +7 again after it).
- * Camera_run_queued_command runs for real with its count word D_80097D70 at 0 (it returns at once), Camera_yaw_distance and Camera_yaw_limit run for real (both MATCHING, tested on their own),
- * func_80039A38 is empty. The vector's fourth word is not compared (the C writes 0 there, the asm leaves the stack).
+ * Camera_run_queued_command runs for real with its count word Camera_command_count at 0 (it returns at once), Camera_yaw_distance and Camera_yaw_limit run for real (both MATCHING, tested on their own),
+ * Camera_replace_queued_command is empty. The vector's fourth word is not compared (the C writes 0 there, the asm leaves the stack).
  *
  * Expectations: (1) literal rows (hand-derived inputs, stores and calls): the complete image (whole RAM and scratchpad) equals the entry image plus exactly those stores, for the C and for `model()`
  * (the asm in its order of access, written from the listing), and both call logs equal the row's; (2) the model against the C (image and log) on seeded random cases; (3) the far-store controls;
@@ -42,9 +42,9 @@
 
 void Camera_scene_step(void);
 void Camera_run_queued_command(void);
-void func_80039A38(s32 arg0);
+void Camera_replace_queued_command(s32 arg0);
 void func_8001E550(void);
-void Camera_step_behind_player(void);
+void func_800392CC(void);
 s32 Camera_yaw_distance(s32 yaw, s32 cam_yaw);
 s32 Camera_yaw_limit(s32 yaw, s32 margin, s32 step);
 s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
@@ -208,7 +208,7 @@ static void model(void) {
     wr32(W668, rd32(W668) + (FL(F_NORESET) ? 0 : 1));
     if (CB(6) != 0) {
         cov[P_HOLD]++;
-        Camera_step_behind_player();
+        func_800392CC();
         wr32(W66C, CB(6));
         return;
     }
@@ -369,7 +369,7 @@ static void model(void) {
     s4near:
         cov[P_S4N]++;
         SETW(0x10, t);
-        func_80039A38(PS1_A(ps1ram + D5C));
+        Camera_replace_queued_command(PS1_A(ps1ram + D5C));
         follow_player();
         break;
     case 6:

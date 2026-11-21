@@ -1609,7 +1609,7 @@ void Actor_action_slide_from_hit(u8 *rec) {
 }
 
 extern u8 D_80097D9C[];
-void func_80039A38(s32 arg0);
+void Camera_replace_queued_command(s32 command_address);
 s32 Hud_check_or_open_life_gauge(s32 request_open);
 #include "distbyte.h"
 
@@ -1657,7 +1657,7 @@ void Actor_action_reel_from_hit(u8 *rec) {
                 rec[0x112] = 0;
                 *(u16 *)(rec + 0x56) -= *(u16 *)(rec + 0x116);
                 *(u16 *)(rec + 0x116) = 0;
-                func_80039A38(PS1_A(D_80097D9C));
+                Camera_replace_queued_command(PS1_A(D_80097D9C));
                 Hud_life_gauge_close();
                 rec[9] = 8;
                 rec[0xA] = 6;
@@ -1695,7 +1695,7 @@ void Actor_action_reel_from_hit(u8 *rec) {
                 rec[0x112] = 0;
                 *(u16 *)(rec + 0x56) -= *(u16 *)(rec + 0x116);
                 *(u16 *)(rec + 0x116) = 0;
-                func_80039A38(PS1_A(D_80097D9C));
+                Camera_replace_queued_command(PS1_A(D_80097D9C));
                 Hud_life_gauge_close();
                 rec[9] = 8;
                 rec[0xA] = 6;
@@ -2818,7 +2818,7 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
  * onto the wall by that distance (plus or minus one, by the direction's bit 1, and the block's offsets halfwords 0..3 at +0x78), the other axis by the
  * block's halfwords 2 / 3 (x) or 0 / 1 (z), both 0x98 below the height; func_80048EA4 must find the same floor for both, between 0x98 and 0x68 below the height.
  * Then the record steps: +0x14 / +0x18 move by the distance along the axis (0 on the other), the height +0x16 is that floor + 0x98 (+0x20 its 16.16 form),
- * +0x56 becomes the direction & 3 turns, +0x116 and +0x112 are cleared, func_80039A38 is called with the record D_80097D9C, the mode byte +9 becomes 0xD and
+ * +0x56 becomes the direction & 3 turns, +0x116 and +0x112 are cleared, Camera_replace_queued_command is called with the record D_80097D9C, the mode byte +9 becomes 0xD and
  * +0xA the direction & 3 as a high byte; returns 1. Any failed test returns 0 and leaves the record.
  * FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80040818.c (pc_functest: the truth table of every test and boundary, a model of the asm
  * over the real callee chain, random scenes; 61 mutations of this C all rejected but two equivalent ones: the logical shift of the direction (only its low two
@@ -2902,7 +2902,7 @@ s32 func_80040818(u8 *rec) {
     *(s16 *)(rec + 0x116) = 0;
     rec[0x112] = 0;
     *(s16 *)(rec + 0x18) += d.vz;
-    func_80039A38(PS1_A(D_80097D9C));
+    Camera_replace_queued_command(PS1_A(D_80097D9C));
     rec[9] = 0xD;
     *(s16 *)(rec + 0xA) = (u32)turn << 8; /* PS1-layout: actor mode angle */
     return 1;
