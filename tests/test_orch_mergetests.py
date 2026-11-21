@@ -1,6 +1,7 @@
-"""tools/orch/mergetests.py and its mergetip.sh step (m7-mergetests1): the pytest files a merge touches run after `make pc`; a failing one
-leaves the merge staged and uncommitted with its ids on the last line. Gate 155's two shapes on the real tests, the cap, tmp repos with
-fake build tools (configure.py, ninja and make are no-ops) and a real pytest on a tmp test file."""
+"""tools/orch/mergetests.py and its mergetip.sh step (m7-mergetests1, m7-mergetests1fix): the pytest files a merge touches run after
+`make pc`; a failing one aborts the merge (nothing committed, the tree back to master's HEAD) with its ids on the last line. Gate 155's two
+shapes on the real tests, the cap and its order, tmp repos with fake build tools (configure.py, ninja and make are no-ops), a fake pytest
+for the failure and a real pytest on a tmp test file for the rest."""
 import os
 import shutil
 import subprocess
@@ -44,16 +45,59 @@ def test_selection_rules():
     assert sorted(sel) == ["tests/test_a.py", "tests/test_b.py", "tests/test_c.py", "tests/test_e.py"]
     assert sel["tests/test_e.py"] == "changed" and sel["tests/test_c.py"] == "names include/foo.h"
     assert mt.select(["tools/README.md"], tests) == {"tests/test_d.py": "names tools/README.md"}
+    # a gate-excluded suite is never picked for naming a path, but always when it changed itself (m7-mergetests1fix)
+    assert mt.select(["tests/test_team_sh.py"], tests) == {"tests/test_team_sh.py": "changed"}
+
+
+def test_a_changed_pc_shutdown_test_is_selected():
+    """review m7-mergetests1 #3: tests/test_pc_shutdown.py, changed, is in the selection (run with the gate's -k 'not san')."""
+    assert mt.select(["tests/test_pc_shutdown.py"], real_tests()).get("tests/test_pc_shutdown.py") == "changed"
+    assert mt.FILTERS["tests/test_pc_shutdown.py"] == "not san"
 
 
 # --- the cap ---------------------------------------------------------------------------------------------------------------------
 def test_the_cap():
     sel = {f"tests/test_{c}.py": "x" for c in "abcd"}
     times = {"tests/test_a.py": 300.0, "tests/test_b.py": 5.0, "tests/test_c.py": 400.0}
-    assert mt.plan(sel, times, 800) == (sorted(sel), [])                      # 715 s fits
-    assert mt.plan(sel, times, 600) == (["tests/test_a.py", "tests/test_b.py", "tests/test_d.py"], ["tests/test_c.py"])
-    assert mt.plan(sel, None, 40) == (sorted(sel), [])                        # no times: 10 s each fits
+    # stored-time order (not filename order) whether it fits or not
+    assert mt.plan(sel, times, 800) == (["tests/test_b.py", "tests/test_d.py", "tests/test_a.py", "tests/test_c.py"], [])   # 715 s fits
+    assert mt.plan(sel, times, 600) == (["tests/test_b.py", "tests/test_d.py", "tests/test_a.py"], ["tests/test_c.py"])
+    assert mt.plan(sel, None, 40) == (sorted(sel), [])                        # no times: 10 s each fits, by name
     assert mt.plan(sel, None, 30) == ([], sorted(sel))                        # no times and over the cap: all skipped
+
+
+def test_changed_files_first_inside_the_cap():
+    """review m7-mergetests1 #3: a changed test file is taken first, before cheaper files that only name a path."""
+    sel = {"tests/test_a.py": "names x", "tests/test_b.py": "names x", "tests/test_z.py": "changed"}
+    times = {"tests/test_a.py": 5.0, "tests/test_b.py": 20.0, "tests/test_z.py": 50.0}
+    assert mt.plan(sel, times, 100) == (["tests/test_z.py", "tests/test_a.py", "tests/test_b.py"], [])
+    assert mt.plan(sel, times, 60) == (["tests/test_z.py", "tests/test_a.py"], ["tests/test_b.py"])
+    assert mt.plan(sel, None, 15) == (["tests/test_z.py"], ["tests/test_a.py", "tests/test_b.py"])   # no times: the changed ones only
+    # the long suites cost LONG_SECS without a stored time: test_team_sh.py does not fit a 300 s cap
+    assert mt.plan({"tests/test_team_sh.py": "changed"}, None, 300) == ([], ["tests/test_team_sh.py"])
+
+
+def test_the_hard_timeout_is_the_cap(monkeypatch, tmp_path):
+    """review m7-mergetests1 #2: the pytest call is killed at the cap (not twice it), the files in plan order, and a changed
+    test_pc_shutdown.py runs in a call of its own with -k 'not san'."""
+    monkeypatch.delenv("MERGETESTS_PYTEST", raising=False)
+    assert mt.pytest_cmd(600)[2:5] == ["run", "--timeout", "600"]
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "tests").mkdir()
+    names = ["tests/test_a.py", "tests/test_b.py", "tests/test_pc_shutdown.py"]
+    for f in names:
+        (tmp_path / f).write_text("x\n")
+    (tmp_path / "times.tsv").write_text("50\ttests/test_a.py\n5\ttests/test_b.py\n1\ttests/test_pc_shutdown.py\n")
+    monkeypatch.setattr(mt, "changed_paths", lambda base: names)
+    monkeypatch.setattr(mt, "git", lambda *a: "\0".join(names))
+    calls = []
+    monkeypatch.setattr(mt.subprocess, "run", lambda cmd, **kw: calls.append(cmd) or subprocess.CompletedProcess(cmd, 0, "", ""))
+    assert mt.main(["--base", "B", "--cap", "300", "--times", "times.tsv"]) == 0
+    assert len(calls) == 2
+    t = int(calls[0][calls[0].index("--timeout") + 1])
+    assert 299 <= t <= 300 and calls[0][-2:] == ["tests/test_b.py", "tests/test_a.py"]    # cheapest first, not by name
+    assert calls[1][-3:] == ["-k", "not san", "tests/test_pc_shutdown.py"]
+    assert int(calls[1][calls[1].index("--timeout") + 1]) <= 300
 
 
 def test_load_times(tmp_path):
@@ -108,22 +152,32 @@ def lane(r, path, text):
 
 
 def mergetip(r, fake, tmp, tip, **env):
-    e = dict(os.environ, PATH=f"{fake}:{os.environ['PATH']}",
-             MERGETESTS_PYTEST=f"{sys.executable} -m pytest --basetemp {tmp / 'bt'}", **env)
+    e = dict(os.environ, PATH=f"{fake}:{os.environ['PATH']}")
+    e.update({"MERGETESTS_PYTEST": f"{sys.executable} -m pytest --basetemp {tmp / 'bt'}", **env})
     return subprocess.run(["bash", "tools/orch/mergetip.sh", "lane", tip, "test"], cwd=r, env=e, text=True, capture_output=True,
                           stdin=subprocess.DEVNULL)
 
 
-def test_a_failing_selected_test_leaves_the_merge_uncommitted(repo):
+def test_a_failing_selected_test_aborts_the_merge(repo):
+    """review m7-mergetests1 #1 and #4: a fake pytest records its arguments and fails one id; the merge is aborted (HEAD, index and
+    tree as before), the id in the log and on the wake line."""
     r, fake, tmp = repo
+    args = tmp / "pytest.args"
+    fp = tmp / "fakepytest"
+    fp.write_text(f'#!/bin/sh\nprintf "%s\\n" "$@" > {args}\n'
+                  'echo "FAILED tests/test_value.py::test_value - assert 0"\necho "1 failed in 0.01s"\nexit 1\n')
+    fp.chmod(0o755)
     head = git(r, "rev-parse", "HEAD")
-    res = mergetip(r, fake, tmp, lane(r, "include/value.h", "#define VALUE 2\n"))
+    res = mergetip(r, fake, tmp, lane(r, "include/value.h", "#define VALUE 2\n"), MERGETESTS_PYTEST=str(fp))
     assert res.returncode == 1, res.stdout + res.stderr
     last = res.stdout.strip().splitlines()[-1]
-    assert last.startswith("CHECK FAILED (pytest: tests/test_value.py::test_value") and "merge staged, not committed" in last
-    assert git(r, "rev-parse", "HEAD") == head and (r / ".git/MERGE_HEAD").exists()
+    assert last.startswith("CHECK FAILED (pytest: tests/test_value.py::test_value ) in lane (merge aborted, nothing committed"), last
+    assert args.read_text().split()[-1] == "tests/test_value.py"
+    assert git(r, "rev-parse", "HEAD") == head and not (r / ".git/MERGE_HEAD").exists()
+    assert git(r, "status", "--porcelain") == "" and (r / "include/value.h").read_text() == "#define VALUE 1\n"
     log = (r / ".team/orch/mergetip.log").read_text()
-    assert "mergetests: selected tests/test_value.py (names include/value.h)" in log and "mergetests: FAILED tests/test_value.py" in log
+    assert "mergetests: selected tests/test_value.py (names include/value.h)" in log
+    assert "mergetests: FAILED tests/test_value.py::test_value" in log and last in log
 
 
 def test_a_passing_selected_test_commits(repo):

@@ -4,18 +4,22 @@ the merge, not at the next gate (gate 155: t171's `include/psyq/libgpu.h` broke 
 recipe broke tests/test_configure_pc.py; the automerge ran no pytest).
 
 Selection, from the paths the merge changes (merge base -> the staged merged tree, both sides, renames as delete + add):
-  (a) a changed tests/test_*.py file itself (when the merged tree still has it);
+  (a) a changed tests/test_*.py file itself (when the merged tree still has it), the gate's long suites too;
   (b) a test file that names a changed path: its repo path, or its basename (`libgpu.h`, `Makefile`, `configure.py`); a changed .py
       file also by its module (`import x`, `from x import`, `"x"` for tools/x.py, as tests do with sys.path.insert); a basename that
       every tree has many of (`README.md`, `__init__.py`, ...) counts by its full path only.
-The gate's own exclusions stay out (test_team_sh.py, test_session_cycle.py, test_pc_shutdown.py: the long orchestration suites and the
-pc-san cases). The run is capped (default 600 s, MERGETESTS_CAP overrides): each file costs its seconds in TIMES (.team/orch/
-pytest-times.tsv, `secs<TAB>file`, as the gate records) or 10 s; a selection over the cap runs the files cheapest first while they fit
-when TIMES exists, and none without it; every file left out is logged as `mergetests: skipped FILE (cap; the gate covers it)`.
+Rule (b) leaves out the gate's own exclusions (test_team_sh.py, test_session_cycle.py, test_pc_shutdown.py: the long orchestration
+suites and the pc-san cases); rule (a) takes them (m7-mergetests1fix), test_pc_shutdown.py with the gate's filter `-k 'not san'` in a
+pytest call of its own (FILTERS; its pc-san cases stay with the gate, logged). The run is capped (default 600 s, MERGETESTS_CAP overrides;
+the cap is also the hard timeout of the whole run): each file costs its seconds in TIMES (.team/orch/pytest-times.tsv, `secs<TAB>file`,
+as the gate records) or 10 s (LONG_SECS for the two long suites). The files run in order: the changed test files first, then the rest,
+each group in stored-time order (cheapest first, then by name). Over the cap, the files are taken in that order while they fit; without
+TIMES only the changed test files are (at 10 s each, or LONG_SECS), none of the rest; every file left out is logged as
+`mergetests: skipped FILE (cap N s; the gate covers it)`.
 
 usage: mergetests.py --base REV [--cap SECS] [--times TSV] [--failed FILE] [--dry-run]
 exit 0: no selection, or every selected test passed; 1: a test failed (the ids `tests/x.py::name` one per line in FILE and on the last
-stdout line), or the run hit its hard timeout (twice the cap); 2: usage or git error.
+stdout line), or the run hit its hard timeout (the cap); 2: usage or git error.
 MERGETESTS_PYTEST overrides the pytest command (default: tools/mml_temp.py run --timeout T pytest .venv/bin/python -m pytest).
 """
 import argparse
@@ -25,10 +29,13 @@ import re
 import shlex
 import subprocess
 import sys
+import time
 
 DEFAULT_CAP = 600.0
 DEFAULT_SECS = 10.0
 EXCLUDED = {"tests/test_team_sh.py", "tests/test_session_cycle.py", "tests/test_pc_shutdown.py"}
+FILTERS = {"tests/test_pc_shutdown.py": "not san"}      # a changed file run with the gate's -k filter (gate_pytest.sh)
+LONG_SECS = {"tests/test_team_sh.py": 600.0, "tests/test_session_cycle.py": 120.0}   # their cost without a stored time
 GENERIC = {"README.md", "__init__.py", "conftest.py", "Makefile.in", "CMakeLists.txt", "index.md", ".gitignore", "main.c", "main.py"}
 TEST = re.compile(r"tests/test_[^/]*\.py")
 
@@ -60,7 +67,7 @@ def select(paths, tests):
     """{test file: reason} for changed PATHS among TESTS ({repo path: text})."""
     out = {}
     for p in paths:
-        if TEST.fullmatch(p) and p in tests and p not in EXCLUDED:
+        if TEST.fullmatch(p) and p in tests:
             out.setdefault(p, "changed")
     for p in paths:
         pats = patterns(p)
@@ -85,18 +92,26 @@ def load_times(path):
 
 
 def plan(selected, times, cap):
-    """(run, skipped): everything when it fits the cap; else, with TIMES, the cheapest first while they fit; without, nothing."""
-    cost = {f: (times or {}).get(f, DEFAULT_SECS) for f in selected}
+    """(run, skipped) for SELECTED ({file: reason}): run in order, the changed files first, each group cheapest first by TIMES; all of
+    them when they fit the cap, else taken in that order while they fit (without TIMES, the changed files only)."""
+    cost = {f: (times or {}).get(f, LONG_SECS.get(f, DEFAULT_SECS)) for f in selected}
+    order = sorted(selected, key=lambda f: (selected[f] != "changed", cost[f], f))
     if sum(cost.values()) <= cap:
-        return sorted(selected), []
-    if times is None:
-        return [], sorted(selected)
+        return order, []
     run, total = [], 0.0
-    for f in sorted(selected, key=lambda f: (cost[f], f)):
-        if total + cost[f] <= cap:
+    for f in order:
+        if (times is not None or selected[f] == "changed") and total + cost[f] <= cap:
             run.append(f)
             total += cost[f]
-    return sorted(run), sorted(set(selected) - set(run))
+    return run, sorted(set(selected) - set(run))
+
+
+def pytest_cmd(timeout):
+    """The pytest command for one call, killed after TIMEOUT seconds (MERGETESTS_PYTEST overrides, without a timeout)."""
+    cmd = os.environ.get("MERGETESTS_PYTEST")
+    if cmd:
+        return shlex.split(cmd)
+    return [sys.executable, "tools/mml_temp.py", "run", "--timeout", str(timeout), "pytest", ".venv/bin/python", "-m", "pytest"]
 
 
 FAILED = re.compile(r"^(?:FAILED|ERROR) (tests/\S+?)(?: - .*)?$", re.M)
@@ -119,8 +134,8 @@ def main(argv=None):
     tests = {f: Path(f).read_text(errors="replace") for f in files if Path(f).is_file()}
     sel = select(paths, tests)
     run, skipped = plan(sel, load_times(a.times), a.cap)
-    for f in sorted(sel):
-        print(f"mergetests: {'selected' if f in run else 'skipped '} {f} ({sel[f]})")
+    for f in run:
+        print(f"mergetests: selected {f} ({sel[f]})" + (f" with -k '{FILTERS[f]}' (its other cases: the gate)" if f in FILTERS else ""))
     for f in skipped:
         print(f"mergetests: skipped {f} (cap {a.cap:g} s; the gate covers it)")
     if a.failed:
@@ -130,20 +145,25 @@ def main(argv=None):
         return 0
     if a.dry_run:
         return 0
-    hard = int(2 * a.cap)
-    cmd = os.environ.get("MERGETESTS_PYTEST")
-    cmd = shlex.split(cmd) if cmd else [sys.executable, "tools/mml_temp.py", "run", "--timeout", str(hard), "pytest",
-                                        ".venv/bin/python", "-m", "pytest"]
-    p = subprocess.run([*cmd, "-q", "-p", "no:cacheprovider", "-rfE", *run], text=True, capture_output=True, stdin=subprocess.DEVNULL)
-    sys.stdout.write(p.stdout[-20000:])
-    sys.stdout.write(p.stderr[-4000:])
-    if p.returncode == 0:
+    # one pytest call for the plain files (in plan order), one per filtered file; together within the cap (each call gets what is left)
+    calls = [[f for f in run if f not in FILTERS]] + [["-k", FILTERS[f], f] for f in run if f in FILTERS]
+    deadline = time.monotonic() + a.cap
+    ids = []
+    for files in (c for c in calls if c):
+        left = max(1, int(deadline - time.monotonic()))
+        p = subprocess.run([*pytest_cmd(left), "-q", "-p", "no:cacheprovider", "-rfE", *files], text=True, capture_output=True,
+                           stdin=subprocess.DEVNULL)
+        sys.stdout.write(p.stdout[-20000:])
+        sys.stdout.write(p.stderr[-4000:])
+        if p.returncode != 0:
+            found = list(dict.fromkeys(FAILED.findall(p.stdout)))
+            if p.returncode == 124:
+                found = found or [f"timeout after {left} s"]
+            ids += found or [f"pytest exit {p.returncode}"]
+            break
+    if not ids:
         print(f"mergetests: {len(run)} test files passed")
         return 0
-    ids = list(dict.fromkeys(FAILED.findall(p.stdout)))
-    if p.returncode == 124:
-        ids = ids or [f"timeout after {hard} s"]
-    ids = ids or [f"pytest exit {p.returncode}"]
     if a.failed:
         Path(a.failed).write_text("".join(i + "\n" for i in ids))
     print("mergetests: FAILED " + " ".join(ids))
