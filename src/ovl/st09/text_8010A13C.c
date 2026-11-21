@@ -3557,10 +3557,10 @@ void func_8011047C(StgRec *obj) {
 extern s16 D_8011E1B4[4];
 extern s16 D_8011E1C0[4];
 extern s16 D_8011E22C[4];
-/* Per-frame step of a stage record (owner not seen on screen): state 1 tests the player against three
- * rects (D_8011E1B4, D_8011E22C, D_8011E1C0) and picks the next f09/f0D, calls func_80031DCC for the
- * player's angle, else steps the record (func_8002FEA4, func_80048E6C) and resets it outside its rect. */
-void func_801106F0(StgRec *obj) {
+/* Entry 8 of the two-child actor's f09 table: walks forward on the ground (footstep 0xC8) inside its area; the player in
+ * the trigger box sends it to f09 0xA (then 9), the player out of the arena to 0, a near player to 0xD and a far one to 0xC
+ * (each through the turn, f09 3, when not in view); leaving its own area it steps back and goes to 0xB. Also in st00. */
+void Stg_walk_in_arena(StgRec *obj) {
     Stg4E0 *tail = (Stg4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout */
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 ground_y;

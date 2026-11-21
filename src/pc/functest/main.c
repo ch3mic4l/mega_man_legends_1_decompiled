@@ -413,7 +413,7 @@ static const struct {
     {"st00_Stg_timed_turn_to_player", functest_st00_Stg_timed_turn_to_player},
     {"st0b_St0b_step_turret_sweep_fire", functest_st0b_St0b_step_turret_sweep_fire},
     {"st0b_func_80116728", functest_st0b_func_80116728},
-    {"st00_func_80108220", functest_st00_func_80108220},
+    {"st00_Stg_walk_in_arena", functest_st00_Stg_walk_in_arena},
     {"st17_St17_draw_sphere_quads", functest_st17_St17_draw_sphere_quads},
     {"st17_St17_init_random_drift_motion", functest_st17_St17_init_random_drift_motion},
     {"st17_Stg_spawn_linked_records", functest_st17_Stg_spawn_linked_records},

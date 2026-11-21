@@ -1102,9 +1102,10 @@ extern s16 D_8011C0B4[4];
 extern s16 D_8011C0C0[4];
 extern s16 D_8011C12C[4];
 
-/* Update the patrol state, turning toward the player and probing the ground as it moves.
- * MATCHING since m7-stagerule1 (F687): the C of st09 func_801106F0 (identical asm). */
-void func_80108220(StgRec *rec) {
+/* Entry 8 of the two-child actor's f09 table: walks forward on the ground (footstep 0xC8) inside its area; the player in
+ * the trigger box sends it to f09 0xA (then 9), the player out of the arena to 0, a near player to 0xD and a far one to 0xC
+ * (each through the turn, f09 3, when not in view); leaving its own area it steps back and goes to 0xB. Also in st09. */
+void Stg_walk_in_arena(StgRec *rec) {
     St00Patrol *tail = (St00Patrol *)((u8 *)rec + 0x4E0); /* PS1-layout */
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 ground_y;

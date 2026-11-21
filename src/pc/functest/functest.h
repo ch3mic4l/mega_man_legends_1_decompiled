@@ -563,7 +563,7 @@ void functest_Hud_step(void);
 void functest_st00_Stg_timed_turn_to_player(void);
 void functest_st0b_St0b_step_turret_sweep_fire(void);
 void functest_st0b_func_80116728(void);
-void functest_st00_func_80108220(void);
+void functest_st00_Stg_walk_in_arena(void);
 void functest_st1a_St1a_init_carrier_attachment(void);
 void functest_st1a_func_80121418(void);
 void functest_st1a_Stg_draw_radial_bands(void);
