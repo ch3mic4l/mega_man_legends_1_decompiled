@@ -159,3 +159,5 @@ St19_init_part_record = 0x801039B8; // type:func
 St19_steer_actor_toward_waypoint = 0x801080C0; // type:func
 St19_step_actor_ground_countdown = 0x80108270; // type:func
 St19_group_09_step_clips_0A_and_0B = 0x801140E4; // type:func
+St19_phase_00_cue_01_slide_player = 0x801109C0; // type:func
+St19_phase_00_cue_03_set_player_script = 0x80110AC0; // type:func
