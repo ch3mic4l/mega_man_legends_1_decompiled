@@ -2060,10 +2060,10 @@ extern s16 D_8011C144[];
 extern s16 D_8011C146;
 extern s16 D_8011C148;
 extern s16 D_8011C14A;
-/* The same function as st09's func_801127A4 (identical asm: tools/families.py). */
-/* Tests the player against two boxes and selects the actor's facing and
- * the corresponding sequence record. */
-void func_8010A2D4(StgRec *rec) {
+/* Waits until the player stands in one of two rectangles of the stage's data; then starts f09 9 (animation 2,
+ * countdown 0x20) facing in from that side (heading 0, or 0x800 with pos.z + 0x200) with that side's path table in the
+ * +0x4E0 group (+0x3E, +0x40). Also in st09. */
+void Stg_wait_player_in_entry_box(StgRec *rec) {
     PL_WORK *pl;
     u32 st = rec->state; /* read before the player pointer is formed (matching: the plain switch (rec->state) loads it after) */
     s16 *r1; /* the rectangle's address is formed in each test (matching: it is also the base of the table address stored below) */

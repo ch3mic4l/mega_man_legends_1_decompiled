@@ -650,7 +650,7 @@ extern s16 D_8011E24A;
 extern u8 D_8011E1C8[];
 extern u8 D_8011E1F8[];
 
-/* The sub-record at 0x4E0 of the record as func_801127A4 sees it (PS1-layout: offsets from 0x4E0 in the comments, 0x44 bytes). */
+/* The sub-record at 0x4E0 of the record as Stg_wait_player_in_entry_box sees it (PS1-layout: offsets from 0x4E0 in the comments, 0x44 bytes). */
 typedef struct {
     u16 flags;      /* 0x00 */
     u8 pad2[0x2];
@@ -663,8 +663,10 @@ typedef struct {
 } Stg4E0View;
 PS1_LAYOUT(Stg4E0View, 0x44);
 
-/* States 0 and 1 only. State 0: state = 1, fAC = 0, sub f08 = 0. State 1: tests the player's pos.x/pos.z against two rectangles (x, z, width, height as u16 at D_8011E238 and D_8011E244, unsigned offset compares). On a hit in either: f09 = 9, state = 1, fAC = 2, sub f04 = 0x20, mask 4 cleared in sub flags. First rectangle: f56 = 0, sub f3E = 3, sub f40 = rectangle address - 0x70. Second: pos.z += 0x200 (f24 rebuilt from it), f56 = 0x800, sub f3E = 1, sub f40 = rectangle address - 0x4C. */
-void func_801127A4(StgRec *r) {
+/* Waits until the player stands in one of two rectangles of the stage's data; then starts f09 9 (animation 2,
+ * countdown 0x20) facing in from that side (heading 0, or 0x800 with pos.z + 0x200) with that side's path table in the
+ * +0x4E0 group (+0x3E, +0x40). Also in st00. */
+void Stg_wait_player_in_entry_box(StgRec *r) {
     PL_WORK *pl;
     u32 st = r->state; /* read before the player pointer is formed (matching: the plain switch (arg0->state) loads it after) */
     s16 *r1; /* the rectangle's address is formed in each test (matching: it is also the base of the table address stored below) */

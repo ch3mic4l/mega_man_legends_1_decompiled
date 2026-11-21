@@ -50,3 +50,4 @@ Stg_child_rise_and_detach = 0x80110BA0; // type:func
 Stg_child_stretch_y = 0x80110D24; // type:func
 Stg_child_take_hit = 0x80111634; // type:func
 Stg_defeat_bursts_sink_release = 0x80109180; // type:func
+Stg_wait_player_in_entry_box = 0x8010A2D4; // type:func
