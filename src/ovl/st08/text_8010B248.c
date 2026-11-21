@@ -94,7 +94,7 @@ typedef struct {
 } St08Obj;
 u8 *func_80031418(void);
 u8 *func_80031518(void);
-u8 *Pool_take_classE0_object(void);
+u8 *func_80031734(void);
 void func_80101478();
 void func_80101798(void);
 void func_80101F84(void *arg0);
@@ -1996,11 +1996,11 @@ void Stg_award_a_turn(StgRec *r) {
     }
 }
 
-/* Takes a record from Pool_take_classE0_object; when there is one it gets f03 = 2, f00 and f02 copied from this record, f38 copied with y lowered by 0x50, f09 = 0, f0B = 0 and the word at +0x44 = this record's PS1 address, then func_8002F9C4(new, new + 3). In that case this record also gets f03 = 1, func_8002F9C4(rec, rec + 3), the eight words at +0x18 set to the identity and RotMatrixY((s8)f0F * 64), f09 = 0. */
+/* Takes a record from func_80031734; when there is one it gets f03 = 2, f00 and f02 copied from this record, f38 copied with y lowered by 0x50, f09 = 0, f0B = 0 and the word at +0x44 = this record's PS1 address, then func_8002F9C4(new, new + 3). In that case this record also gets f03 = 1, func_8002F9C4(rec, rec + 3), the eight words at +0x18 set to the identity and RotMatrixY((s8)f0F * 64), f09 = 0. */
 void Stg_award_a_part_spawn(StgRec *r) {
     StgRec *child;
 
-    child = (StgRec *)Pool_take_classE0_object();
+    child = (StgRec *)func_80031734();
     if (child != NULL) {
         child->f00 = r->f00;
         child->f03 = 2;

@@ -573,7 +573,7 @@ u8 *func_80031418(void);
 u8 *func_80031498(void);
 u8 *func_80031518(void);
 u8 *func_80031618(void);
-u8 *Pool_take_classE0_object(void);
+u8 *func_80031734(void);
 u8 *func_800317AC(s32 arg0);
 void func_80031824(u8 *arg0);
 void func_8003187C(u8 *arg0);

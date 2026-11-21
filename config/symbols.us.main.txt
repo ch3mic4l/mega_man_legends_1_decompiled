@@ -717,4 +717,3 @@ Thread_init_slots = 0x80012BC4; // type:func
 Boot_start_title_task = 0x800133D8; // type:func
 Pool_take_classC0_object = 0x800316BC; // type:func
 Math_steer_direction = 0x80033F04; // type:func
-Pool_take_classE0_object = 0x80031734; // type:func

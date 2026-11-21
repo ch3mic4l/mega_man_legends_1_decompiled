@@ -425,8 +425,8 @@ PS1_LAYOUT(StgSpawnHdr, 12);
 u8 *func_80031418(void);
 u8 *func_80031498(void);
 u8 *func_80031518(void);
-u8 *Pool_take_classE0_object(void);
-/* Walks the entry list of the header whose pointer is the word at +0x18 (header list field) until an entry has id -1. Entries whose Sce_flag_test(flag) is 0 ask for a record from func_80031418 (cls 0x20), func_80031498 (0x40), func_80031518 (0x60) or Pool_take_classE0_object (0xE0) and, when they get one, fill it in; other cls values are skipped. Afterwards the byte pair D_8011E9E0/D_8011E9E1 = -1/0xFF, bytes +0x1C and +0x1D = the header's h2 and h0, and f08 = 1. */
+u8 *func_80031734(void);
+/* Walks the entry list of the header whose pointer is the word at +0x18 (header list field) until an entry has id -1. Entries whose Sce_flag_test(flag) is 0 ask for a record from func_80031418 (cls 0x20), func_80031498 (0x40), func_80031518 (0x60) or func_80031734 (0xE0) and, when they get one, fill it in; other cls values are skipped. Afterwards the byte pair D_8011E9E0/D_8011E9E1 = -1/0xFF, bytes +0x1C and +0x1D = the header's h2 and h0, and f08 = 1. */
 void func_80117E6C(StgRec *r) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
@@ -478,7 +478,7 @@ void func_80117E6C(StgRec *r) {
                     break;
                 }
                 case 0xE0: {
-                    u8 *o = Pool_take_classE0_object();
+                    u8 *o = func_80031734();
                     if (o != 0) {
                         u32 code;
                         /* u16 kept: widening `h` to u32/s32 gives 1 differing line (formlint) */
@@ -1239,7 +1239,7 @@ void Stg_spawn_pass_class21(void) {
                 do {
                     if (row->key == (u32)nodekey) {
                         for (k = 0; k < 2; k++) {
-                            o = (StgRec *)Pool_take_classE0_object();
+                            o = (StgRec *)func_80031734();
                             if (o == NULL)
                                 continue;
                             o->f00 = 5;
@@ -1533,7 +1533,7 @@ void Stg_spawn_pass(void) {
                     do {
                         if (row->key == key) {
                             for (i = 0; i < 2; i++) {
-                                rec = Pool_take_classE0_object();
+                                rec = func_80031734();
                                 if (rec != NULL) {
                                     o = (StgRec *)rec;
                                     o->f00 = 5;

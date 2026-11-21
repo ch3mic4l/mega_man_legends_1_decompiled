@@ -57,7 +57,7 @@ Round 3 added the four remaining pool allocators of `func_80031418`'s family and
 word D_80098B20: only the top 4 bits are looked at, the low 28 are kept in the stored word, the eight header fields incl. +0x74 / +0x78; 1,784 checks),
 `func_80031618` (two banks of 32 records of 0x48 bytes, in-use words D_80098838 / D_8009883C: bank 0 first, record = (i + 32 bank) * 0x48, the bank's own
 word updated, six fields, every pair of 12 edge words, bank 0 full, only record k free / used for all 64, random pairs; 3,616), `Pool_take_classC0_object` (16 slots of
-0x24 bytes, D_800987EC, six fields; 2,120), `Pool_take_classE0_object` (32 records of 0x50 bytes, D_800989CC, six fields, the whole word used; 2,568), `func_8001DCD0` (clear
+0x24 bytes, D_800987EC, six fields; 2,120), `func_80031734` (32 records of 0x50 bytes, D_800989CC, six fields, the whole word used; 2,568), `func_8001DCD0` (clear
 scenario flag n: byte n >> 3, bit 0x80 >> (n & 7), and for 0x500..0x51F the first entry n - 0x4FF of the 32-byte and of the 3-byte list, with duplicates, hits
 in either or both lists and values just outside each list's ends; every argument 0..0xFFF, random lists; 30,162) and `func_80039820` (the camera reset: the
 sign-extended player position into the three camera triples, yaw + 0x800 as a 32-bit word, the constants and byte stores; all 12^4 edge combinations of the

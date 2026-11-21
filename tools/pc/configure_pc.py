@@ -248,7 +248,7 @@ FUNCTEST_DOUBLES = [
     ('src/main/game_800203A8.c', 'Effect_draw_radial_mesh', 'real'),
     ('src/main/game_800485E4.c', 'Contact_move_target', 'real'),
     ('src/main/game_800485E4.c', 'Contact_test_object', 'real'),
-    ("src/main/game_80031618.c", "Pool_take_classE0_object", "real"),
+    ("src/main/game_80031618.c", "func_80031734", "real"),
     ("src/main/game_800203A8.c", "Model_draw_jointed_st17", "real"),
     ("src/main/game_800203A8.c", "Model_draw_jointed", "real"),
     ("src/main/game_80017618.c", "Cd_set_mix_volume", "real"),

@@ -35,7 +35,7 @@ void func_8002F9C4(u8 *, u8 *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
 void func_80031824(u8 *arg0);
-u8 *Pool_take_classE0_object(void);
+u8 *func_80031734(void);
 void func_8002EE90(s32 a, s32 b);
 
 extern s8 D_800B5320;
@@ -386,7 +386,7 @@ void Ending_cue_12_spawn_effects(StgRec *ctl) {
         *flags &= ~2;
         effect_index = 0;
         do {
-            effect = (StgRec *)Pool_take_classE0_object();
+            effect = (StgRec *)func_80031734();
             if (effect != NULL) {
                 effect->f00 = 1;
                 effect->f03 = effect_index;

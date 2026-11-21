@@ -180,7 +180,7 @@ static const struct {
     {"Sound_mixer_step", functest_Sound_mixer_step},
     {"func_8001B33C", functest_func_8001B33C},
     {"func_80031418", functest_func_80031418},
-    {"Pool_take_classE0_object", functest_Pool_take_classE0_object},
+    {"func_80031734", functest_func_80031734},
     {"Pool_take_classC0_object", functest_Pool_take_classC0_object},
     {"func_80031498", functest_func_80031498},
     {"func_80031618", functest_func_80031618},

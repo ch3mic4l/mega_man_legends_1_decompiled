@@ -888,7 +888,7 @@ u8 *func_80031498(void);
 u8 *func_80031518(void);
 u8 *func_80031618(void);
 u8 *Pool_take_classC0_object(void);
-u8 *Pool_take_classE0_object(void);
+u8 *func_80031734(void);
 
 /* One 0x14-byte entry of a stage's spawn list: the first byte (-1 ends the list), the kind (0x00 a player, 0x20..0xE0 an object pool), a
  * halfword whose low byte is the entry's selector and high byte the player index, a halfword, a byte, a word and a position (x, y, z, pad). */
@@ -1012,7 +1012,7 @@ void func_8002EA50(u8 *list, s32 place) {
             }
             break;
         case 0xE0:
-            s = Pool_take_classE0_object();
+            s = func_80031734();
             if (s != 0) {
                 Spawn_head(s, r);
                 /* PS1-layout: +0x38 the vector, +0x1C..+0x20 its halfwords */

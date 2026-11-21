@@ -270,9 +270,9 @@ void func_801008D8(StgRec *r) {
     }
 }
 
-u8 *Pool_take_classE0_object(void);
+u8 *func_80031734(void);
 
-/* Same entry walk as func_801008D8 over D_8011297C (first set scene flag -> func_8001DDE4(entry[2]), return). If none is set and byte 4 of the record is 0: Pool_take_classE0_object() returns a record; when it is not NULL its byte 0 = 1 and byte 2 = 0x33. The record's byte 4 = 0xFF in either case. */
+/* Same entry walk as func_801008D8 over D_8011297C (first set scene flag -> func_8001DDE4(entry[2]), return). If none is set and byte 4 of the record is 0: func_80031734() returns a record; when it is not NULL its byte 0 = 1 and byte 2 = 0x33. The record's byte 4 = 0xFF in either case. */
 void func_80100984(StgRec *r) {
     u8 *p = (u8 *)r;
     u8 *e;
@@ -292,7 +292,7 @@ void func_80100984(StgRec *r) {
         } while (id != 0xFFFF);
     }
     if (p[4] == 0) { /* PS1-layout: byte 4 of the caller's record */
-        obj = Pool_take_classE0_object();
+        obj = func_80031734();
         if (obj != NULL) {
             obj[0] = 1; /* PS1-layout: first free pool record */
             obj[2] = 0x33; /* PS1-layout */
@@ -781,7 +781,7 @@ void func_80101604(StgRec *rec) {
 u8 *func_80031518(void);
 void func_80101478(s32, s32, s32, s32);
 
-/* Spawns objects: two from func_80031418() (f0 = 1, f2 = 8, f3 = loop index 0 and 1), one from func_80031518() (f0 = 1, f2 = 0x21) and one from Pool_take_classE0_object() (f0 = 1, f2 = 0x1F, f3 = 1), each only when the call returns non-NULL. Ends with func_80101478(0, -1, -0xE0, 0x800). */
+/* Spawns objects: two from func_80031418() (f0 = 1, f2 = 8, f3 = loop index 0 and 1), one from func_80031518() (f0 = 1, f2 = 0x21) and one from func_80031734() (f0 = 1, f2 = 0x1F, f3 = 1), each only when the call returns non-NULL. Ends with func_80101478(0, -1, -0xE0, 0x800). */
 void func_80101798(void) {
     s32 i;
     St08Obj *obj;
@@ -801,7 +801,7 @@ void func_80101798(void) {
         obj2->f0 = 1;
         obj2->f2 = 0x21;
     }
-    obj3 = (St08Obj *)Pool_take_classE0_object();
+    obj3 = (St08Obj *)func_80031734();
     if (obj3 != NULL) {
         obj3->f0 = 1;
         obj3->f2 = 0x1F;

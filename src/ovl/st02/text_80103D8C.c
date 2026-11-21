@@ -1309,7 +1309,7 @@ void func_80105AB8(ObjHdr *fx) {
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_80105AB8);
 #endif
 
-u8 *Pool_take_classE0_object(void);
+u8 *func_80031734(void);
 
 /* Allocates a kind-0x0D record, rotates its local offset by the parent yaw and adds
  * the parent fixed-point position. Sets grey 0x808080; the rendered object identity is unknown. */
@@ -1319,7 +1319,7 @@ void func_80105C28(StgRec *rec, s32 offset_x, s32 offset_y, s32 offset_z) {
     StgPos local_offset;
     s32 yaw;
 
-    fx = (StgFx *)Pool_take_classE0_object();
+    fx = (StgFx *)func_80031734();
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = 0xD;

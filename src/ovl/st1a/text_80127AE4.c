@@ -261,14 +261,14 @@ void func_8012800C(StgRec *record) {
     record->f0B = 0;
 }
 
-/* fx = Pool_take_classE0_object(); when it is non-NULL: flag = 1, kind = 0x37, f03 = 1, f38 = (f38.x + 0x400
+/* fx = func_80031734(); when it is non-NULL: flag = 1, kind = 0x37, f03 = 1, f38 = (f38.x + 0x400
  * as s16, f38.y, f38.z) of rec; the word at +0x44 of the new record = the address of rec, and the
  * word at +0x44 of rec = the address of the new record. */
 void func_8012806C(StgRec *rec) {
     StgRec *new_rec;
     u16 z;
 
-    new_rec = (StgRec *)Pool_take_classE0_object();
+    new_rec = (StgRec *)func_80031734();
     if (new_rec != NULL) {
         ((ObjHdr *)new_rec)->flag = 1;
         ((ObjHdr *)new_rec)->kind = 0x37;
@@ -282,14 +282,14 @@ void func_8012806C(StgRec *rec) {
     }
 }
 
-/* fx = Pool_take_classE0_object(); when it is non-NULL: flag = 1, kind = 0x37, f03 = 3, f38 = (f38.x, f38.y,
+/* fx = func_80031734(); when it is non-NULL: flag = 1, kind = 0x37, f03 = 3, f38 = (f38.x, f38.y,
  * f38.z) of rec; the word at +0x44 of the new record = the address of rec, and the word at +0x44
  * of rec = the address of the new record. */
 void func_801280DC(StgRec *rec) {
     StgRec *new_rec;
     u16 z;
 
-    new_rec = (StgRec *)Pool_take_classE0_object();
+    new_rec = (StgRec *)func_80031734();
     if (new_rec != NULL) {
         ((ObjHdr *)new_rec)->flag = 1;
         ((ObjHdr *)new_rec)->kind = 0x37;
