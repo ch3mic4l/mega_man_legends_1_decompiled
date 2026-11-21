@@ -1326,6 +1326,11 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle9 r1: st05/text_8011A194.c 8011BCF4 and 8011C9B0 Downtown firing steps; declarations only in text_8012AB24.c, text_8012B314.c and text_8012BD2C.c | in progress |
 | farmhits (lane1) | m7-stgsingle9 r1: st06/text_80117290.c 8011AD8C and 8011ADD0 texture table callbacks | in progress |
 | farmhits (lane1) | m7-stgsingle9 r1: st05/text_8012BD2C.c 8012C4F4 and 8012C830 timed-trial follow-ups | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st05/text_80116F7C.c 80117DFC camera cue and 8011953C walk bounds, including its call and declaration lines in st05/text_8011A194.c, text_8012AB24.c, text_8012B314.c, text_8012BD2C.c | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st05/text_80113E6C.c 8011476C and 8011493C chase approach and retreat callbacks | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st06/text_8010EE38.c 8010F618 timed actor motion | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st05/text_8011A194.c 8011D830 near-object effect projection and its call/declaration | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st0b/text_8010A110.c 80114838, 80114A14, and 8010DC28 effect init, fade, and movement | in progress |
 
 ## Coordination point: `game_80037534.c`
 
