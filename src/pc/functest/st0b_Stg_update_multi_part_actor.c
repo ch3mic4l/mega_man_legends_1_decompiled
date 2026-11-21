@@ -12,7 +12,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-void __real_st0b__func_801048FC(StgRec *); /* the production function (a FUNCTEST_OVL_DOUBLES entry: st0b__func_801048FC is the hook double) */
+void __real_st0b__Stg_update_multi_part_actor(StgRec *); /* the production function (a FUNCTEST_OVL_DOUBLES entry: st0b__Stg_update_multi_part_actor is the hook double) */
 #define REC 0x1D0000u
 #define CHILD 0x1D1000u
 #define HBASE (PS1_KSEG0_BASE+0x12000u)
@@ -100,7 +100,7 @@ static void model(void){
     }
     EV(FTG_ST0B_6E4C,REC,0,0);
 }
-void functest_st0b_func_801048FC(void){
+void functest_st0b_Stg_update_multi_part_actor(void){
     u8 *save=malloc(PS1_RAM_SIZE),saved_scratch[PS1_SCRATCH_SIZE];u32 i,j,k;int want;
     FT_CHECK(save!=NULL);if(!save)return;memcpy(save,ps1ram,PS1_RAM_SIZE);memcpy(saved_scratch,g_scratch,sizeof saved_scratch);
     ft_gen_hook=hook;ft_hook_func_80031EF0=cone;ft_hook_func_8002FFC4=move;ft_hook_func_800341BC=fx;pc_r4_install(&table);
@@ -117,7 +117,7 @@ void functest_st0b_func_801048FC(void){
         mutate=(int)(i%3==0);cone_result=(int)(i&1);random_result=rnd();
         memcpy(expected,initial,PS1_RAM_SIZE);memset(logs,0,sizeof logs);memset(scratch_expected,0xA6,sizeof scratch_expected);ram=expected;scratch=scratch_expected;which=0;nlog=0;model();want=nlog;
         memcpy(ps1ram,initial,PS1_RAM_SIZE);memset(g_scratch,0xA6,PS1_SCRATCH_SIZE);ram=ps1ram;scratch=g_scratch;which=1;nlog=0;
-        __real_st0b__func_801048FC((StgRec *)(ps1ram+REC));
+        __real_st0b__Stg_update_multi_part_actor((StgRec *)(ps1ram+REC));
         FT_CHECK(nlog==want);FT_CHECK(memcmp(logs[0],logs[1],sizeof logs[0])==0);
         k=0;while(k<PS1_RAM_SIZE&&expected[k]==ps1ram[k])k++;FT_CHECK(k==PS1_RAM_SIZE);FT_CHECK(memcmp(scratch_expected,g_scratch,PS1_SCRATCH_SIZE)==0);
     }

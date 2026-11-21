@@ -10,7 +10,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-void st0b__func_801058E4(StgRec *);
+void st0b__Stg_waypoint_component_step(StgRec *);
 #define REC 0x1D0000u
 #define TARGET 0x1D1000u
 #define TURN 900
@@ -74,7 +74,7 @@ static void model(u16 scratch){
     }
     sw(REC+0x3E4,w(REC+0x3E4)+1);
 }
-void functest_st0b_func_801058E4(void){
+void functest_st0b_Stg_waypoint_component_step(void){
     static const s32 distances[]={-1,0,0x1FFFE,0x1FFFF,0x20000,0x7FFFFE,0x7FFFFF,0x800000,0x7FFFFFFF};
     static const u16 speeds[]={0,32,64,0x2FF,0x300,0x301,0x8000,0xFFFF};
     static const s16 borders[]={-513,-512,-511,0,511,512};
@@ -93,7 +93,7 @@ void functest_st0b_func_801058E4(void){
         sc=(u16)(i%32);mutate=i%4==0;distance_result=distances[(i/8)%9];turn_result=(s32)(rnd()%129)-64;
         memcpy(expected,initial,PS1_RAM_SIZE);memset(logs,0,sizeof logs);ram=expected;which=0;nlog=0;model(sc);want=nlog;
         memcpy(ps1ram,initial,PS1_RAM_SIZE);ram=ps1ram;which=1;nlog=0;memcpy(g_scratch+2,&sc,2);
-        st0b__func_801058E4((StgRec *)(ps1ram+REC));
+        st0b__Stg_waypoint_component_step((StgRec *)(ps1ram+REC));
         FT_CHECK(nlog==want);FT_CHECK(memcmp(logs[0],logs[1],sizeof logs[0])==0);FT_CHECK(memcmp(expected,ps1ram,PS1_RAM_SIZE)==0);
     }
     ft_gen_hook=NULL;ft_hook_func_80031BEC=NULL;ft_hook_func_8002FEA4=NULL;memcpy(ps1ram,save,PS1_RAM_SIZE);memcpy(g_scratch,saved_scratch,sizeof saved_scratch);free(save);

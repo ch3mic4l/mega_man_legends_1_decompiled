@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, row offsets and kinds derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80117B14` of the st0b overlay (src/ovl/st0b/text_80116A88.c; the C symbol of the PC build is st0b__func_80117B14): the
- * trigger-row test. The expectation comes from the original asm (func_80117B14.s of the matching build's split, 316 bytes), read instruction by instruction:
+/* Equivalence test of the FUNCTIONAL `Stg_lake_trigger_row_reached` of the st0b overlay (src/ovl/st0b/text_80116A88.c; the C symbol of the PC build is st0b__Stg_lake_trigger_row_reached): the
+ * trigger-row test. The expectation comes from the original asm (Stg_lake_trigger_row_reached.s of the matching build's split, 316 bytes), read instruction by instruction:
  *   - the row is 6 bytes at base + 6 * (signed byte 0xC of the record); base is D_8011C190 (mode 0), D_8011C1E4 (mode 1), D_8011C1F0 (any other mode);
  *   - row byte 0 == 0xFF: result 0. Kind 1: the z test (below). Kind 0: x test (halfword +2 < the player's x, D_800B51C4); any other kind: x test the other way
  *     round (the player's x < halfword +2); a failed x test gives 0, then row byte 1 == 3: z test (halfword +4 < D_800B51C8), == 5: the z test the other way round
@@ -20,7 +20,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-s32 st0b__func_80117B14(void *rec, s32 mode);
+s32 st0b__Stg_lake_trigger_row_reached(void *rec, s32 mode);
 
 #define TAB0_OFF 0x0011C190u /* D_8011C190 */
 #define TAB1_OFF 0x0011C1E4u /* D_8011C1E4 */
@@ -109,18 +109,18 @@ static int run_case(const char *what, u32 seed, s32 mode, u8 idx, u8 kind, u8 b1
     memcpy(keep_scr, g_scratch, PS1_SCRATCH_SIZE);
 
     want = sp_model(keep_ram, mode, 0);
-    got = st0b__func_80117B14(ps1ram + REC_OFF, mode);
+    got = st0b__Stg_lake_trigger_row_reached(ps1ram + REC_OFF, mode);
 
     if (got != want) {
-        fprintf(stderr, "st0b func_80117B14 (%s, seed %u, mode %d idx %02X kind %02X b1 %02X x %d z %d h2 %d h4 %d): got %d, want %d\n", what, seed, mode, idx, kind, b1, x, z, h2, h4, got, want);
+        fprintf(stderr, "st0b Stg_lake_trigger_row_reached (%s, seed %u, mode %d idx %02X kind %02X b1 %02X x %d z %d h2 %d h4 %d): got %d, want %d\n", what, seed, mode, idx, kind, b1, x, z, h2, h4, got, want);
         return 0;
     }
     if (memcmp(ps1ram, keep_ram, PS1_RAM_SIZE) != 0 || memcmp(g_scratch, keep_scr, PS1_SCRATCH_SIZE) != 0) {
-        fprintf(stderr, "st0b func_80117B14 (%s): a store\n", what);
+        fprintf(stderr, "st0b Stg_lake_trigger_row_reached (%s): a store\n", what);
         return 0;
     }
     if (got != 0 && got != 1) {
-        fprintf(stderr, "st0b func_80117B14 (%s): result %d\n", what, got);
+        fprintf(stderr, "st0b Stg_lake_trigger_row_reached (%s): result %d\n", what, got);
         return 0;
     }
     if (seen)
@@ -132,7 +132,7 @@ static int run_case(const char *what, u32 seed, s32 mode, u8 idx, u8 kind, u8 b1
     return 1;
 }
 
-void functest_st0b_func_80117B14(void) {
+void functest_st0b_Stg_lake_trigger_row_reached(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, seen[NFLAW + 1] = {0};
@@ -178,7 +178,7 @@ void functest_st0b_func_80117B14(void) {
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st0b func_80117B14: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st0b Stg_lake_trigger_row_reached: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);

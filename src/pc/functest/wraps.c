@@ -2500,10 +2500,10 @@ _Static_assert(FT_SAME_TYPE(st0b__func_8010CD90, func_8010CD90), "st0b step doub
 FTG_D(FTG_ST0B_B8D4, st0b__func_8010B8D4, (StgRec * a, s16 b), (a, b), a, b, 0)
 void func_8010B8D4(StgRec *, s16);
 _Static_assert(FT_SAME_TYPE(st0b__func_8010B8D4, func_8010B8D4), "st0b setup double type");
-/* st0b's func_801048FC (C, called by func_801045F8 in its own translation unit: FUNCTEST_OVL_DOUBLES) */
-FTG_D(FTG_ST0B_48FC, st0b__func_801048FC, (StgRec * a), (a), a, 0, 0)
+/* st0b's Stg_update_multi_part_actor (C, called by func_801045F8 in its own translation unit: FUNCTEST_OVL_DOUBLES) */
+FTG_D(FTG_ST0B_48FC, st0b__Stg_update_multi_part_actor, (StgRec * a), (a), a, 0, 0)
 void func_801048FC(StgRec *);
-_Static_assert(FT_SAME_TYPE(st0b__func_801048FC, func_801048FC), "st0b component step double type");
+_Static_assert(FT_SAME_TYPE(st0b__Stg_update_multi_part_actor, func_801048FC), "st0b component step double type");
 /* st19's func_80107DD4 (the step func_80107724 runs last, in its own translation unit: FUNCTEST_OVL_DOUBLES) */
 FTG_D(FTG_ST19_7DD4, st19__func_80107DD4, (StgRec * a), (a), a, 0, 0)
 void func_80107DD4(StgRec *);

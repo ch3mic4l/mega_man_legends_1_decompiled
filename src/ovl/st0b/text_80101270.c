@@ -1887,7 +1887,7 @@ void func_80104598(ObjHdr *h) {
 }
 
 void func_80036478(u8 *, u8, u32);
-void func_801048FC(StgRec *);
+void Stg_update_multi_part_actor(StgRec *);
 extern u32 D_8009884C;
 u8 *func_80031418(void);
 extern u8 D_8011AAF0[];
@@ -1959,7 +1959,7 @@ PS1_LAYOUT(StgSub380, 0xEC);
 /* Initialiser of the record with the +0x380 sub-block: sets the 0x4210 brightness of f180[0..8], clears the motion fields, fills the
  * sub-block and its two 0x14-byte parts with shades from the descriptor D_8009884C[f02] (bytes 0xA, 0xB, 8, each << 5), then by f03
  * starts animation 0 (f08 = 3) or fAC (f08 = 1). Gets a position record from func_80031418 (none: func_8003187C); ends with
- * func_801048FC. */
+ * Stg_update_multi_part_actor. */
 /* FAKEMATCH(ps1-split, edited body): the three word stores at +0xA4/+0xAC/+0xB4 of the sub-record through PS1_SET_WORD_SCALAR (a scalar-view store, R1); the +0x44/+0x48/+0x64 words and the +0xA halfword through the pair macros (no hand casts); functest st0b_func_801045F8 */
 void func_801045F8(StgRec *actor) {
     StgSub380 *sub;
@@ -2068,7 +2068,7 @@ void func_801045F8(StgRec *actor) {
     } else {
         func_8003187C((u8 *)actor);
     }
-    func_801048FC(actor);
+    Stg_update_multi_part_actor(actor);
 }
 
 void func_80032304(u8 *arg0, s32 arg1, s32 arg2);
@@ -2143,7 +2143,7 @@ typedef struct {
     StgMultipartTail tail;
 } StgMultipartActor;
 PS1_LAYOUT(StgMultipartActor, 0x464);
-void func_801048FC(StgRec *obj) {
+void Stg_update_multi_part_actor(StgRec *obj) {
     StgMultipartActor *actor = (StgMultipartActor *)obj;
     StgMultipartTail *tail = &actor->tail;
     StgMultipartActor *companion;
@@ -2265,7 +2265,7 @@ void func_801048FC(StgRec *obj) {
     func_80106E4C((StgRec *)actor);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801048FC);
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", Stg_update_multi_part_actor);
 #endif
 
 /* Per-tick update of the record with the +0x380 sub-block: keeps last frame's pos/fix/rot/fAC, refreshes the 0x4210 brightness,
@@ -2576,7 +2576,7 @@ typedef struct {
 } StgWalkerActor;
 /* PS1-layout: fields through +0x463 of the complete actor allocation. */
 PS1_LAYOUT(StgWalkerActor, 0x464);
-void func_801058E4(StgRec *obj) {
+void Stg_waypoint_component_step(StgRec *obj) {
     StgWalkerActor *actor = (StgWalkerActor *)obj;
     StgWalkerActorTail *tail = &actor->tail;
     StgPos *target;
@@ -2701,7 +2701,7 @@ store_speed2:
     tail->f3E4++;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801058E4);
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", Stg_waypoint_component_step);
 #endif
 
 /* Takes the 8-byte entry at +0x424 + (byte at +0x38E) * 8, clears its halfwords at +4 and +6 and

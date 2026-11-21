@@ -10,7 +10,7 @@
 #include "ovl/stgrec.h"
 #include <string.h>
 
-void st0b__func_80117F30(StgRec *obj);
+void st0b__Stg_scroll_vram_strips(StgRec *obj);
 #define REC 0x140000u
 #define DB 0x141000u
 #define BUF 0x142000u
@@ -50,7 +50,7 @@ static void model(u8 *rec, u8 *buf, u32 *head, int *count, int mutant) {
     *count = n;
 }
 
-void functest_st0b_func_80117F30(void) {
+void functest_st0b_Stg_scroll_vram_strips(void) {
     static const u8 edge[] = {0, 1, 2, 31, 32, 62, 63, 64, 127, 128, 254, 255};
     u8 saved_rec[0x500], saved_db[0x100], saved_buf[216], saved_ptr[4], saved_sp[4];
     u8 expected_rec[0x500], expected_buf[216], mutant_rec[0x500], mutant_buf[216];
@@ -79,7 +79,7 @@ void functest_st0b_func_80117F30(void) {
         model(expected_rec, expected_buf, &want, &n, 0);
         model(mutant_rec, mutant_buf, &mutated, &mn, 1);
         killed += memcmp(expected_buf, mutant_buf, sizeof(expected_buf)) != 0;
-        st0b__func_80117F30((StgRec *)(ps1ram + REC));
+        st0b__Stg_scroll_vram_strips((StgRec *)(ps1ram + REC));
         FT_CHECK(memcmp(ps1ram + REC, expected_rec, sizeof(expected_rec)) == 0);
         FT_CHECK(memcmp(ps1ram + BUF, expected_buf, sizeof(expected_buf)) == 0);
         FT_CHECK(get32(ps1ram + DB + 0x88) == want);
