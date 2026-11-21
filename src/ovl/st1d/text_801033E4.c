@@ -197,7 +197,7 @@ void func_801038B0(StgRec *rec) {
     }
 }
 
-/* The group at 0x328 of the record as func_80103920 sees it (PS1-layout, offsets from 0x328): the flags at the start, the countdown halfwords at +0x34 and
+/* The group at 0x328 of the record as Stg_walk_chase_player sees it (PS1-layout, offsets from 0x328): the flags at the start, the countdown halfwords at +0x34 and
  * +0x36, the heading at +0x3C, the addresses of three objects at +0x40, +0x44 and +0x48, of the made record at +0x54 and of the player at +0x58, and the
  * hit mask word at +0x5C. */
 typedef struct {
@@ -219,8 +219,11 @@ typedef struct {
 PS1_LAYOUT(Stg1dGrp328E, 0x60);
 
 s32 Stg_branch_pick_weighted(StgRec *arg0);
-/* The word at +0x380 = the address of Player_work; if f33C has the mask 0x02000000, f330 = 0. Switch on state. 0: state = 1; fAC = 1; f330 = 0; f35E = (f32A & 0x1F) + 0x10; if f03 == 0, f35C = 0x12C; falls into 1. 1: if fA6 == 2, func_8001A050(0xB6, &pos). f64 = func_80031BEC(&pos, the player pos, f56, 0x10); f56 = (f56 + f64) & 0xFFF; func_8002FEA4(rec, 0x100, 0, 0); the word at +0x384 = func_8004B414(rec); pos.y = func_80048E6C(rec); fix.y = pos.y << 16. If pos.y and pos2.y differ by 0x21 or more: f09 = 0xA, the halfword at +0x0A = 0, pos.y = pos2.y, fix.y = fix2.y, return. If the word at +0x384 has a bit in the mask 0xF00: pos = pos2, fix = fix2, f09 = 0xB, the halfword at +0x0A = 0, return. If f03 == 0 and the halfword at +0x35C is 0: f09 = 4, the halfword at +0x0A = 0, return. If f80 <= 0x1FFFF: f09 = 0xC, the halfword at +0x0A = 0; the halfword at +0x328 gets the mask 8 ORed in if fA4 < 0xF, else the mask 8 cleared; return. If f03 == 0 and the halfword at +0x35E is 0, and func_80031DCC(rec + 0x1C, f56, 0x100, the player fix, the player rot.y, 0x100) != 0: switch on Stg_branch_pick_weighted(rec); 0: the halfword at +0x328 |= 0x40, then falls into 1: f09 = 0xC, the halfword at +0x0A = 0, the halfword at +0x328 |= 0x200, and the mask 8 set or cleared as above. If f03 == 1 and the halfword at +0x35C is 0, and func_80031DCC(rec + 0x1C, (f56 + the halfword at +0x364) & 0xFFF, 0x18, the player fix, the player rot.y, 0x300) != 0: the word at +0x37C = func_80031518() (an address). If it is not 0, in that new record: byte 0 = 1; byte 2 = 9; byte 3 = 0; the pos at +0x14 = this pos; its fix = this fix; func_8002FFC4(its +0x14, its +0x1C, (f56 + the halfword at +0x364) & 0xFFF, 0x6E0, -0xD00, 0); its f64 = f56. Then the halfword at +0x35C = 0x3C; f0F |= 1 on the record at the word +0x368; f09 = 0 on the records at the words +0x36C and +0x370. */
-void func_80103920(StgRec *rec) {
+/* Walk state: turns toward the target player (group +0x58) and walks 0x100 a frame on the ground (func_80048E6C,
+ * footstep sound 0xB6), leaving it for f09 0xA on a height step over 0x20, 0xB on a wall hit, 0xC when close (f80) or
+ * on a weighted pick when the player is in view (variant f03 0), 4 at the end of the walk time; variant 1 fires a shot
+ * record (func_80031518) when the player is in its aim window. Also in st09. */
+void Stg_walk_chase_player(StgRec *rec) {
     Stg1dGrp328E *g = (Stg1dGrp328E *)((u8 *)rec + 0x328); /* PS1-layout */
 
     *(u32 *)((u8 *)rec + 0x380) = PS1_A(D_800B51B0); /* PS1-layout */

@@ -770,8 +770,11 @@ typedef struct {
 } Stg1dGrp328E;
 PS1_LAYOUT(Stg1dGrp328E, 0x60);
 s32 Stg_branch_pick_weighted(StgRec *arg0);
-/* The same function as st1d's func_80103920 (identical asm: tools/families.py). */
-void func_801017F0(StgRec *r) {
+/* Walk state: turns toward the target player (group +0x58) and walks 0x100 a frame on the ground (func_80048E6C,
+ * footstep sound 0xB6), leaving it for f09 0xA on a height step over 0x20, 0xB on a wall hit, 0xC when close (f80) or
+ * on a weighted pick when the player is in view (variant f03 0), 4 at the end of the walk time; variant 1 fires a shot
+ * record (func_80031518) when the player is in its aim window. Also in st1d. */
+void Stg_walk_chase_player(StgRec *r) {
     Stg1dGrp328E *g = (Stg1dGrp328E *)((u8 *)r + 0x328); /* PS1-layout */
 
     STG_SET_HALF_PAIR_WORD(r->f380, r->f382, PS1_A(D_800B51B0));

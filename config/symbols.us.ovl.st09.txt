@@ -48,3 +48,4 @@ Stg_wait_player_in_entry_box = 0x801127A4; // type:func
 Stg_timed_ground_walk = 0x80111508; // type:func
 Stg_timed_turn_to_player = 0x801110E8; // type:func
 Stg_timed_spin = 0x80111450; // type:func
+Stg_walk_chase_player = 0x801017F0; // type:func
