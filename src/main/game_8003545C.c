@@ -91,25 +91,27 @@ typedef struct {
     u32 w[8];
 } Words32; /* aligned 32-byte copy unit */
 
-/* Builds the view matrix of the player slot `slot` (records 0x5F4 bytes apart) for the heading `yaw`: the rotation is the transpose of the slot's turn (its own angle plus the base 0x800, and -yaw),
- * the translation is the slot's position (y raised by 0x96) negated and rotated by it. Writes the 32-byte matrix to `out` and returns it. */
-MATRIX *func_800355F0(MATRIX *out, s32 slot, s32 yaw) {
-    SVECTOR rot;
-    VECTOR pos;
-    MATRIX rotm;
-    MATRIX inv;
-    s32 off = slot * 0x5F4;
+/* Build the view transform for a player slot. The X rotation uses the
+ * negated pitch argument. The Y rotation adds the slot's halfwords at
+ * +0x56 and +0x116 and a half turn. Transpose the resulting rotation
+ * and use it to transform (-x, 0x96 - y, -z) for translation. */
+MATRIX *func_800355F0(MATRIX *out, s32 player_slot, s32 pitch) {
+    SVECTOR angles;
+    VECTOR eye_offset;
+    MATRIX rotation;
+    MATRIX view;
+    s32 player_offset = player_slot * 0x5F4;
 
-    rot.vx = -yaw & 0xFFF;
-    rot.vy = (*(u16 *)((u8 *)D_800B5206 + off) + *(u16 *)((u8 *)D_800B52C6 + off) + 0x800) & 0xFFF; /* PS1-layout */
-    rot.vz = 0;
-    RotMatrixYXZ(&rot, &rotm);
-    TransposeMatrix(&rotm, &inv);
-    pos.vx = -*(s16 *)((u8 *)D_800B51C4 + off);
-    pos.vy = 0x96 - *(s16 *)((u8 *)D_800B51C6 + off);
-    pos.vz = -*(s16 *)((u8 *)D_800B51C8 + off);
-    ApplyMatrixLV(&inv, &pos, (VECTOR *)&inv.t[0]);
-    *(Words32 *)out = *(Words32 *)&inv;
+    angles.vx = -pitch & 0xFFF;
+    angles.vy = (*(u16 *)((u8 *)D_800B5206 + player_offset) + *(u16 *)((u8 *)D_800B52C6 + player_offset) + 0x800) & 0xFFF; /* PS1-layout */
+    angles.vz = 0;
+    RotMatrixYXZ(&angles, &rotation);
+    TransposeMatrix(&rotation, &view);
+    eye_offset.vx = -*(s16 *)((u8 *)D_800B51C4 + player_offset);
+    eye_offset.vy = 0x96 - *(s16 *)((u8 *)D_800B51C6 + player_offset);
+    eye_offset.vz = -*(s16 *)((u8 *)D_800B51C8 + player_offset);
+    ApplyMatrixLV(&view, &eye_offset, (VECTOR *)&view.t[0]);
+    *(Words32 *)out = *(Words32 *)&view;
     return out;
 }
 
