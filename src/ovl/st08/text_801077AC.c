@@ -1599,7 +1599,7 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", Stg_route_check_entry)
 #endif
 
 /* Places the record at the point offset from its centre by a (cos, sin) step of its heading, then snaps it with func_80030150.
- * FUNCTIONAL; equivalence test: src/pc/functest/st05_func_80121314.c. The st05 copy's C, ported unchanged (same asm). */
+ * FUNCTIONAL; equivalence test: src/pc/functest/st05_Stg_track_place_record.c. The st05 copy's C, ported unchanged (same asm). */
 #ifdef NON_MATCHING
 void func_80109FBC(StgRec *rec) {
     s8 sign = 1;

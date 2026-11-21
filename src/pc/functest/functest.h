@@ -433,7 +433,7 @@ void functest_st17_func_801153D0(void);
 void functest_st17_func_801136C4(void);
 void functest_st17_func_8010B68C(void);
 void functest_st17_func_8010B7A4(void);
-void functest_st05_func_80121314(void);
+void functest_st05_Stg_track_place_record(void);
 void functest_st08_func_80109FBC(void);
 void functest_st05_Stg_route_check_entry(void);
 void functest_st06_Stg_route_check_entry(void);

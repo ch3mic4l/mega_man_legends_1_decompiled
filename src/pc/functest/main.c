@@ -421,7 +421,7 @@ static const struct {
     {"st17_func_801153D0", functest_st17_func_801153D0},
     {"st17_func_801136C4", functest_st17_func_801136C4},
     {"st05_func_8012B788", functest_st05_func_8012B788},
-    {"st05_func_80121314", functest_st05_func_80121314},
+    {"st05_Stg_track_place_record", functest_st05_Stg_track_place_record},
     {"st08_func_80109FBC", functest_st08_func_80109FBC},
     {"st05_Stg_route_check_entry", functest_st05_Stg_route_check_entry},
     {"st06_Stg_route_check_entry", functest_st06_Stg_route_check_entry},
