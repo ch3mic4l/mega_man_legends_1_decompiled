@@ -161,12 +161,12 @@ static void m_copy(const u8 *src) {
     if (flaw == F_SPLIT_COPY) {
         memcpy(&p0, src, 4);
         wr32(sc, 0xC0, p0);
-        memcpy(&p4, src + 4, 4);
+        memcpy(&p4, src + 4, 4); /* PS1-layout */
         wr32(sc, 0xC4, p4);
         return;
     }
     memcpy(&p0, src, 4); /* lwl/lwr of both words first, then the two stores (the source may lie on 0xBC..0xC3) */
-    memcpy(&p4, src + 4, 4);
+    memcpy(&p4, src + 4, 4); /* PS1-layout */
     wr32(sc, 0xC0, p0);
     wr32(sc, 0xC4, p4);
 }
@@ -192,7 +192,7 @@ static s32 model(const u8 *src, Stat *st) {
     }
     if (flaw != F_COPY_LATE)
         m_copy(src);
-    a1 = rd32(sc + 0x4C) + (u32)(a2 * 2 + a2) * 4u;
+    a1 = rd32(sc + 0x4C) + (u32)(a2 * 2 + a2) * 4u; /* PS1-layout */
     v1 = rd32(at(a1) + 8) & PSX_TAG_ADDR_MASK;
     if (((rd16u(at(a1) + 6) & 0xFFF) != 0) != (flaw == F_LIST_SLOT)) {
         s4 = rd32(at(v1) + 4);
@@ -244,7 +244,7 @@ static s32 model(const u8 *src, Stat *st) {
                 Map_part_slope_height(sp10, (u16)rd16u(at(s0)));
                 st->parts_run++;
                 a0 = sp10[4];
-                if ((flaw == F_UNSIGNED_BEST ? (u32)a0 < (u32)s5 : a0 < s5) && (s16)rd16s(sc + 0xC2) < (flaw == F_Y_VS_TOP ? sp10[4] : sp10[5])) {
+                if ((flaw == F_UNSIGNED_BEST ? (u32)a0 < (u32)s5 : a0 < s5) && (s16)rd16s(sc + 0xC2) < (flaw == F_Y_VS_TOP ? sp10[4] : sp10[5])) { /* PS1-layout */
                     s5 = a0;
                     st->lowered++;
                 }
