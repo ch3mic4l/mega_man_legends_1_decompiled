@@ -779,9 +779,21 @@ void Flutter_run_talk_actor_state(StgRec *actor) {
     PS1_FN(StgFn, D_8010E92C[actor->f4E0[3]])(actor);
 }
 
+/* Talk work at actor offset 0x4E0. D_8010E92C dispatches through
+ * the byte at 0x4E3. The first step saves the animation and heading,
+ * and steps 1 through 3 use the saved turn rate. */
+typedef struct {
+    u16 flags;
+    u8 saved_animation;
+    u8 step;
+    s16 saved_heading;
+    s16 turn_rate;
+} FlutterTalkWork;
+PS1_LAYOUT(FlutterTalkWork, 8);
+
 /* The byte at +0x4E2 = fAC; fAC = 0; the byte at +0x4E3++; the halfword at +0x4E4 = f56; the halfword at +0x4E6 = |func_80031BEC(rec pos, D_800B51C4, f56, 0x800)| >> 3; func_80063BC8(rec pos, 0, 0, f0C). */
 void func_8010915C(StgRec *obj) {
-    StgTabRec *t = (StgTabRec *)obj->f4E0;
+    FlutterTalkWork *t = (FlutterTalkWork *)obj->f4E0;
     s32 turn_magnitude;
     /* NEEDED (formlint plain variants): local saved_animation: u8 -> u32: 1 differing lines. local
      * saved_animation: u8 -> s32: 1 differing lines.
@@ -790,63 +802,66 @@ void func_8010915C(StgRec *obj) {
 
     saved_animation = obj->fAC;
     obj->fAC = 0U;
-    obj->f4E0[3] = (u8)(obj->f4E0[3] + 1);
-    t->f04 = (s16)(u16)obj->f56;
-    obj->f4E0[2] = saved_animation;
+    t->step = (u8)(t->step + 1);
+    t->saved_heading = obj->f56;
+    t->saved_animation = saved_animation;
     if (func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) < 0) {
         turn_magnitude = -func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800);
     } else {
         turn_magnitude = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800);
     }
     turn_magnitude = (s32)((u32)turn_magnitude >> 3);
-    t->f06 = (s16)turn_magnitude;
+    t->turn_rate = (s16)turn_magnitude;
     func_80063BC8((s32)PS1_A(&obj->pos), 0, 0, (u8)obj->f0C);
 }
 
 /* f56 = (f56 + func_80031BEC(rec pos, D_800B51C4, f56, the halfword at +0x4E6)) & 0xFFF. If D_80098A58 mask 0x200000 is set: fAC = 9, the byte at +0x4E3++. If D_800987B0[0] == 0: the byte at +0x4E3 = 3, fAC = 0, the halfword at +0x4E0 &= 0xFFFB. */
 void func_80109228(StgRec *obj) {
+    FlutterTalkWork *t = (FlutterTalkWork *)obj->f4E0;
     obj->f56 = (s16)(((u16)obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56,
-                                                     *(s16 *)&obj->f4E0[6] /* PS1-layout */)) & 0xFFF);
+                                                     t->turn_rate)) & 0xFFF);
     if (D_80098A58 & 0x200000) {
         obj->fAC = 9;
-        obj->f4E0[3] = (u8)(obj->f4E0[3] + 1);
+        t->step = (u8)(t->step + 1);
     }
     if (D_800987B0[0] == 0) {
-        obj->f4E0[3] = 3U;
+        t->step = 3U;
         obj->fAC = 0;
-        *(u16 *)&obj->f4E0[0] = (u16)(*(u16 *)&obj->f4E0[0] & 0xFFFB); /* PS1-layout */
+        t->flags = (u16)(t->flags & 0xFFFB);
     }
 }
 
 /* f56 = (f56 + func_80031BEC(rec pos, D_800B51C4, f56, the halfword at +0x4E6)) & 0xFFF. If fA7 < 0: fAC = 0, the byte at +0x4E3 -= 1. If D_800987B0[0] == 0: the byte at +0x4E3 = 3, fAC = 0, the halfword at +0x4E0 &= 0xFFFB. */
 void func_801092C8(StgRec *obj) {
-    obj->f56 = (s16)(((u16)obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, ((StgTabRec *)obj->f4E0)->f06)) & 0xFFF);
+    FlutterTalkWork *t = (FlutterTalkWork *)obj->f4E0;
+    obj->f56 = (s16)(((u16)obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, t->turn_rate)) & 0xFFF);
     if (obj->fA7 < 0) {
         obj->fAC = 0;
-        obj->f4E0[3] = (u8)(obj->f4E0[3] - 1);
+        t->step = (u8)(t->step - 1);
     }
     if (D_800987B0[0] == 0) {
-        obj->f4E0[3] = 3;
+        t->step = 3;
         obj->fAC = 0;
-        *(u16 *)obj->f4E0 = (u16)(*(u16 *)obj->f4E0 & 0xFFFB);
+        t->flags = (u16)(t->flags & 0xFFFB);
     }
 }
 
 /* d = func_80031D5C(the halfword at +0x4E4, f56, the halfword at +0x4E6). If (d << 16) == 0 or Sce_flag_test(0x4E) != 0: f09 = 1, fAC = the byte at +0x4E2, the halfword at +0x4E0 |= 2, return. Else f56 = (f56 + d) & 0xFFF. */
 void func_80109358(StgRec *obj) {
+    FlutterTalkWork *t = (FlutterTalkWork *)obj->f4E0;
     s32 turn;
     u32 saved_animation;
     u32 flags;
     /* u16 kept: widening `pos` to u32/s32 gives 1 differing line (formlint) */
     u16 pos;
 
-    turn = func_80031D5C(*(s16 *)&obj->f4E0[4] /* PS1-layout */, obj->f56, *(s16 *)&obj->f4E0[6] /* PS1-layout */);
+    turn = func_80031D5C(t->saved_heading, obj->f56, t->turn_rate);
     if ((((u32)turn << 0x10) == 0) || (Sce_flag_test(0x4EU) != 0)) {
-        saved_animation = obj->f4E0[2];
-        flags = *(u16 *)&obj->f4E0[0]; /* PS1-layout */
+        saved_animation = t->saved_animation;
+        flags = t->flags;
         obj->f09 = 1;
         obj->fAC = saved_animation;
-        *(u16 *)&obj->f4E0[0] = flags | 2; /* PS1-layout */
+        t->flags = flags | 2;
         return;
     }
     pos = obj->f56;
