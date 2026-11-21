@@ -3522,14 +3522,15 @@ void Stg_shot_init(StgRec *r) {
     func_8001A050(0x120, &r->pos);
 }
 
-/* When func_80037694(r, 0) is nonzero or f7C is nonzero: calls func_800318D8(r) if f03 has the mask
+/* Per-frame step of an aimed shot (shl_02's Shl_update_aimed_shot is the same code).
+ * When func_80037694(r, 0) is nonzero or f7C is nonzero: calls func_800318D8(r) if f03 has the mask
  * 0x40, else func_80031930(r), then func_80112F88(r, 1), and returns. Otherwise copies f1C to f34,
  * f20 and f24 to the words at +0x38 and +0x3C, f28 to f40 and pos to the StgPos at +0x2C, then
  * post-decrements f0B. When its old value was nonzero, adds f44, f46 and f48 (sign-extended,
  * shifted left by 8) to f1C, f20 and f24, copies their high halfwords to pos.x, pos.y and pos.z and
  * to fAC, fAE and fB0, and calls Stg_near_obj_register(r). When it was 0, calls func_800318D8(r) if
  * f03 has the mask 0x40, else func_80031930(r), and returns. */
-void func_80112CCC(StgRec *r) {
+void Stg_update_aimed_shot(StgRec *r) {
     u16 x;
     u16 y;
     u16 z;

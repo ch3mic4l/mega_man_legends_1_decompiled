@@ -1983,13 +1983,14 @@ void Stg_shot_init(StgRec *rec) {
     func_8001A050(0x120, &rec->pos);
 }
 
-/* If func_80037694(rec, 0) is nonzero or f7C is nonzero, frees the record (func_800318D8 when
+/* Per-frame step of an aimed shot (shl_02's Shl_update_aimed_shot is the same code).
+ * If func_80037694(rec, 0) is nonzero or f7C is nonzero, frees the record (func_800318D8 when
  * f03 has mask 0x40, else func_80031930), calls func_80107DBC(rec, 1) and returns. Otherwise it
  * saves f1C to f34, f20 and f24 to the words at +0x38 and +0x3C, f28 to f40 and pos to +0x2C. If
  * f0B (post-decrement, so it drops even from 0) was nonzero, f1C, f20, f24 += (f44, f46, f48) <<
  * 8, and pos x, y, z and the halfwords at +0xAC, fAE, fB0 take the high halfwords of f1C, f20,
  * f24; then Stg_near_obj_register(rec). If f0B was 0 it frees the record as above and returns. */
-void func_80107B00(StgRec *r) {
+void Stg_update_aimed_shot(StgRec *r) {
     u16 x;
     u16 y;
     u16 z;

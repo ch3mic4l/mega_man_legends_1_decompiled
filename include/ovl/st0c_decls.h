@@ -364,7 +364,7 @@ void func_8010A15C(StgFx *arg0);
 void func_8010A4B4(StgRec *arg0);
 void func_8010A570(StgRec *arg0);
 void Stg_dispatch_and_queue_contact(ObjHdr *h);
-void func_8010A9E8(StgRec *r);
+void Stg_update_aimed_shot(StgRec *r);
 void func_8010ACA4(StgRec *rec, s32 mode);
 void func_8010ADA4(ObjHdr *h);
 void func_8010AE10(StgRec *arg0);
