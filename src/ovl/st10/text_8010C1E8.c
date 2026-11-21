@@ -82,7 +82,7 @@ extern u8 D_80114510[][16];
 extern u8 D_801144D0[];
 s32 Stg_near_walk_anim(u8);
 extern u8 D_80114530[];
-void func_80102948(StgRec *arg0);
+void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_80102AAC(StgRec *arg0);
 void Stg_near_mode1_wait(StgRec *arg0);

@@ -1281,12 +1281,13 @@ extern u8 D_8010C828[][16];
 extern u8 D_8010C7E8[];
 s32 Stg_near_walk_anim(u8);
 extern u8 D_8010C848[];
-/* Picks s = D_8010C7E8[(f0D & 0x30) + (rand() & 0xF)] and switches on it. Case 0: fAC = Stg_near_walk_anim(f02), f44 =
+/* State 1 of near-actor mode 1 (the table of Stg_near_mode1_run): picks the next step of the walk.
+ * Picks s = D_8010C7E8[(f0D & 0x30) + (rand() & 0xF)] and switches on it. Case 0: fAC = Stg_near_walk_anim(f02), f44 =
  * Stg_near_move_speed(obj, 1). Case 1: fAC = func_80104A24(f02) and selects the row D_8010C828[1]. Otherwise: if f35E
  * == (s16)f366 sets s = 0xFF; else fAC = Stg_near_walk_anim(f02), f64 = f352 if f35C != 0 else (f352 + 0x800) & 0xFFF,
  * and selects the row D_8010C848. Then always sets f350 to a random byte of the selected row (default
  * D_8010C828[0]); when s != 0xFF sets state = state + 1 + s. */
-void func_8010276C(StgRec *obj) {
+void Stg_near_mode1_pick(StgRec *obj) {
     StgSubTail *t;
     u8 *row = D_8010C828[0];
     u8 *idx = D_8010C7E8 + ((u8)obj->f0D & 0x30);

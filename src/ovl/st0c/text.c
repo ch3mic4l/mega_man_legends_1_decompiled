@@ -1634,12 +1634,13 @@ void Stg_near_mode1_begin(StgRec *rec) {
     rec->state++;
 }
 
-/* Picks s = D_8010D4C0[(f0D & 0x30) + (rand() & 0xF)]. 0: fAC = Stg_near_walk_anim(f02), f44 =
+/* State 1 of near-actor mode 1 (the table of Stg_near_mode1_run): picks the next step of the walk.
+ * Picks s = D_8010D4C0[(f0D & 0x30) + (rand() & 0xF)]. 0: fAC = Stg_near_walk_anim(f02), f44 =
  * Stg_near_move_speed(rec, 1). 1: fAC = func_80105580(f02) and the row D_8010D500[1]. Otherwise: if sub
  * f16 equals (s16) sub f1E, s = 0xFF; else fAC = Stg_near_walk_anim(f02), f64 = sub fA (when sub f14 !=
  * 0) or (fA + 0x800) & 0xFFF, row D_8010D520. Always then sub f8 = row[rand() & 0xF] (row
  * D_8010D500[0] unless set above); unless s is 0xFF, state += s + 1. */
-void func_801032C8(StgRec *rec) {
+void Stg_near_mode1_pick(StgRec *rec) {
     StgSubTail *t;
     u8 *row = D_8010D500[0];
     u8 *idx = D_8010D4C0 + (rec->f0D & 0x30);

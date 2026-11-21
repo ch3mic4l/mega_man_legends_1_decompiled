@@ -1003,14 +1003,15 @@ extern u8 D_8010A2A8[][16];
 extern u8 D_8010A268[];
 s32 Stg_near_walk_anim(u8);
 extern u8 D_8010A2C8[];
-/* Picks s from the byte table D_8010A268 at index (f0D & 0x30) + (rand() & 0xF). Case 0 sets fAC
+/* State 1 of near-actor mode 1 (the table of Stg_near_mode1_run): picks the next step of the walk.
+ * Picks s from the byte table D_8010A268 at index (f0D & 0x30) + (rand() & 0xF). Case 0 sets fAC
  * to Stg_near_walk_anim(f02) and f44 to Stg_near_move_speed(rec, 1). Case 1 sets fAC to func_80103EBC(f02)
  * and selects row 1 of D_8010A2A8 (row 0 otherwise). Any other value sets s to 0xFF when the
  * sub-record halfword f16 equals its f1E, else it sets fAC to Stg_near_walk_anim(f02), f64 to the
  * sub-record halfword fA (plus 0x800, masked with 0xFFF, when its f14 is 0) and selects D_8010A2C8. After the switch it always stores a random byte (rand() & 0xF)
  * of the selected row into the sub-record halfword f8. Unless s is 0xFF it then sets the state
  * byte to state + 1 + s. */
-void func_80101C04(StgRec *rec) {
+void Stg_near_mode1_pick(StgRec *rec) {
     StgSubTail *t;
     u8 *row = D_8010A2A8[0];
     u8 *idx = D_8010A268 + ((u8)rec->f0D & 0x30);

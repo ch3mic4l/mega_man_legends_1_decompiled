@@ -313,7 +313,7 @@ extern u8 D_801311D4[][16];
 extern u8 D_80131194[];
 s32 Stg_near_walk_anim(u8);
 extern u8 D_801311F4[];
-void func_8010DA10(StgRec *arg0);
+void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_8010DB74(StgRec *arg0);
 void Stg_near_mode1_wait(StgRec *arg0);

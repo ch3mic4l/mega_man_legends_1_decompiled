@@ -187,3 +187,4 @@ Stg_step_scaled_fade_effect = 0x8012A374; // type:func
 Stg_ground_obj_mode5_run = 0x8010F248; // type:func
 MainGate_step_actor_cue_run = 0x80112818; // type:func
 Stg_near_mode1_begin = 0x80109AF8; // type:func
+Stg_near_mode1_pick = 0x80109B50; // type:func

@@ -60,3 +60,4 @@ Stg_shot_fx_spawn = 0x80107DBC; // type:func
 Stg_near_actor_run = 0x801015F4; // type:func
 Stg_near_actor_release = 0x801019AC; // type:func
 Stg_near_mode1_begin = 0x80101BAC; // type:func
+Stg_near_mode1_pick = 0x80101C04; // type:func

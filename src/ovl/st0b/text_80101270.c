@@ -3590,13 +3590,14 @@ extern u8 D_8011B25C[][16];
 extern u8 D_8011B21C[];
 s32 Stg_near_walk_anim(u8);
 extern u8 D_8011B27C[];
-/* Picks s from D_8011B21C, indexed by (f0D & 0x30) plus a random 0..15. Case 0 sets fAC from
+/* State 1 of near-actor mode 1 (the table of Stg_near_mode1_run): picks the next step of the walk.
+ * Picks s from D_8011B21C, indexed by (f0D & 0x30) plus a random 0..15. Case 0 sets fAC from
  * Stg_near_walk_anim(f02) and f44 from Stg_near_move_speed(rec, 1). Case 1 sets fAC from func_80109B68(f02)
  * and uses row 1 of D_8011B25C. Otherwise, if the tail's f16 equals (s16)f1E, s becomes 0xFF; else
  * sets fAC from Stg_near_walk_anim(f02), f64 from the tail's fA (plus 0x800, masked 0xFFF, when f14 is
  * 0) and uses D_8011B27C. Always stores a random entry of the row in the tail's f8; adds s + 1 to
  * state unless s is 0xFF. */
-void func_801078B0(StgRec *rec) {
+void Stg_near_mode1_pick(StgRec *rec) {
     StgSubTail *t;
     u8 *row = D_8011B25C[0];
     u8 *idx = D_8011B21C + ((u8)rec->f0D & 0x30);

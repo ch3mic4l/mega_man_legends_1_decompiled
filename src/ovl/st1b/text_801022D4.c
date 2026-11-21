@@ -310,14 +310,15 @@ void Stg_near_mode1_begin(StgRec *obj) {
     obj->state++;
 }
 
-/* Picks s = D_8010E560[(f0D & 0x30) + (rand() & 0xF)]. 0: fAC = Stg_near_walk_anim(f02), f44 =
+/* State 1 of near-actor mode 1 (the table of Stg_near_mode1_run): picks the next step of the walk.
+ * Picks s = D_8010E560[(f0D & 0x30) + (rand() & 0xF)]. 0: fAC = Stg_near_walk_anim(f02), f44 =
  * Stg_near_move_speed(record, 1), delay row D_8010E5A0[0]. 1: fAC = func_80104DAC(f02), delay row
  * D_8010E5A0[1]. Other values: when the tail halfword at +0x16 equals (s16) the one at +0x1E, s
  * becomes 0xFF and nothing else is set; otherwise fAC = Stg_near_walk_anim(f02), f64 = the tail value
  * at +0xA (plus 0x800, masked with 0xFFF, when the tail halfword at +0x14 is 0) and delay row
  * D_8010E5C0. Always sets the tail halfword at +0x8 (f350) from a random entry of the delay row;
  * unless s is 0xFF, then sets state = state + 1 + s. */
-void func_80102AF4(StgRec *obj) {
+void Stg_near_mode1_pick(StgRec *obj) {
     StgSubTail *t;
     u8 *row = D_8010E5A0[0];
     u8 *idx = D_8010E560 + ((u8)obj->f0D & 0x30);

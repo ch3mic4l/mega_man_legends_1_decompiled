@@ -1380,12 +1380,13 @@ extern u8 D_80114510[][16];
 extern u8 D_801144D0[];
 s32 Stg_near_walk_anim(u8);
 extern u8 D_80114530[];
-/* Picks s = D_801144D0[(f0D & 0x30) + (rand() & 0xF)]. 0: fAC = Stg_near_walk_anim(f02), f44 =
+/* State 1 of near-actor mode 1 (the table of Stg_near_mode1_run): picks the next step of the walk.
+ * Picks s = D_801144D0[(f0D & 0x30) + (rand() & 0xF)]. 0: fAC = Stg_near_walk_anim(f02), f44 =
  * Stg_near_move_speed(rec, 1). 1: fAC = func_80104C00(f02) and takes row D_80114510[1]. Other: when sub
  * f16 == f1E (as s16) s = 0xFF, else fAC = Stg_near_walk_anim(f02), f64 = fA (or (fA + 0x800) & 0xFFF
  * when f14 is 0), row D_80114530. Then sub f8 = a random byte of the row (D_80114510[0] by
  * default); unless s == 0xFF, state += s + 1. */
-void func_80102948(StgRec *rec) {
+void Stg_near_mode1_pick(StgRec *rec) {
     StgSubTail *t;
     u8 *row = D_80114510[0];
     u8 *idx = D_801144D0 + ((u8)rec->f0D & 0x30);

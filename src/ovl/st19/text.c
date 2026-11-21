@@ -605,12 +605,13 @@ extern u8 D_80117880[][16];
 extern u8 D_80117840[];
 s32 Stg_near_walk_anim(u8);
 extern u8 D_801178A0[];
-/* s = D_80117840[(f0D & 0x30) + (rand() & 0xF)]; switch s. Case 0: fAC = Stg_near_walk_anim(f02), f44 =
+/* State 1 of near-actor mode 1 (the table of Stg_near_mode1_run): picks the next step of the walk.
+ * s = D_80117840[(f0D & 0x30) + (rand() & 0xF)]; switch s. Case 0: fAC = Stg_near_walk_anim(f02), f44 =
  * Stg_near_move_speed(r, 1), row table D_80117880[0]. Case 1: fAC = func_8010373C(f02), row table
  * D_80117880[1]. Any other s: when f35E == (s16)f366 s = 0xFF; otherwise fAC = Stg_near_walk_anim(f02),
  * f64 = f352 when f35C is nonzero else (f352 + 0x800) & 0xFFF, row table D_801178A0. Then always
  * f350 = row[rand() & 0xF]; when s is not 0xFF state = state + 1 + s. */
-void func_80101484(StgRec *r) {
+void Stg_near_mode1_pick(StgRec *r) {
     StgSubTail *t;
     u8 *row = D_80117880[0];
     u8 *idx = D_80117840 + ((u8)r->f0D & 0x30);
