@@ -409,8 +409,9 @@ void func_801077D4(StgRec *actor) {
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 s32 func_80107F14(StgRec *);
 
-/* Per-frame update, state in f08. 0: func_80107700 (record), advance. 1: when func_80107F14 (record) is nonzero, advance. 2: the signed delta from func_80031BEC (pos, player pos, f56, f64) is added to f56 (& 0xFFF); when the delta's low 16 bits are 0 and func_8003A13C () is 0: func_80053A08 (0, 0x2A), func_800322A8 (record, 8, 0), f09 = 0, advance. 3: when mask 0x08000000 of D_80098A58 is clear: Camera_move_end_scene_restore (), advance. 4: when func_8003A13C () is 0: mask 0x40 cleared in the player's fBD, mask 2 set in the player's f00, f08 = 1. Every frame ends with func_80051B68 (record, 1, -1, 0). */
-void func_80107C14(StgRec *r) {
+/* Per-frame update, state in f08. 0: func_80107700 (record), advance. 1: when func_80107F14 (record) is nonzero, advance. 2: the signed delta from func_80031BEC (pos, player pos, f56, f64) is added to f56 (& 0xFFF); when the delta's low 16 bits are 0 and func_8003A13C () is 0: func_80053A08 (0, 0x2A), func_800322A8 (record, 8, 0), f09 = 0, advance. 3: when mask 0x08000000 of D_80098A58 is clear: Camera_move_end_scene_restore (), advance. 4: when func_8003A13C () is 0: mask 0x40 cleared in the player's fBD, mask 2 set in the player's f00, f08 = 1. Every frame ends with func_80051B68 (record, 1, -1, 0).
+ * Slot 1 of the two-entry actor handler table D_80116128. */
+void Stg_talk_npc_step(StgRec *r) {
     PL_WORK *pl;
     s32 delta;
 

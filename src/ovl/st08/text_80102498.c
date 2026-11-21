@@ -2536,8 +2536,9 @@ s32 func_80107050(StgRec *);
  * 0, calls func_80053A08(0, 0x2A) and func_800322A8(rec, 8, 0), sets f09 = 0 and f08++. Case 3
  * waits for mask 0x08000000 of D_80098A58 to clear, then Camera_move_end_scene_restore() and
  * f08++. Case 4 when func_8003A13C() is 0: clears mask 0x40 of the player's fBD, sets mask 0x02
- * of its f00 and f08 = 1. */
-void func_80106D50(StgRec *r, u32 unused) {
+ * of its f00 and f08 = 1.
+ * Slot 1 of the two-entry actor handler table D_80113AD8. */
+void Stg_talk_npc_step(StgRec *r, u32 unused) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
 

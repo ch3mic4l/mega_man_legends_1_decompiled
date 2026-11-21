@@ -570,8 +570,9 @@ s32 func_80111478(StgRec *);
  * (f56) toward the player and, once the step is 0 and func_8003A13C returns 0, calls func_80053A08(0, 0x2A) and func_800322A8(rec, 8, 0), phase 3 waits
  * for bit 27 of D_80098A58 to clear and calls Camera_move_end_scene_restore, and phase 4 waits for func_8003A13C to return 0, then clears bit 6 of the
  * player's fBD, sets bit 1 of its f00 and returns to phase 1. Every call ends with func_80051B68(rec, 1, -1, 0).
- * unused_context (the handler table D_80131364's second argument) is unused. */
-void func_80111178(StgRec *obj, s32 *unused_context) {
+ * unused_context (the handler table D_80131364's second argument) is unused.
+ * Slot 1 of the two-entry actor handler table D_80131364. */
+void Stg_talk_npc_step(StgRec *obj, s32 *unused_context) {
     PL_WORK *pl;
     s32 turn;
 

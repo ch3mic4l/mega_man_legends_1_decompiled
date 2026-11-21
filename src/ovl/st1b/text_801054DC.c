@@ -186,8 +186,9 @@ s32 func_80105C1C(StgRec *);
  2: turn = func_80031BEC(rec pos, player pos, f56, f64); f56 = (f56 + turn) & 0xFFF; if turn == 0 (as an s16) and func_8003A13C() == 0: func_80053A08(0, 0x2A), func_800322A8(rec, 8, 0), f09 = 0, f08++.
  3: if D_80098A58 mask 0x08000000 is clear: Camera_move_end_scene_restore(), f08++.
  4: if func_8003A13C() == 0: player fBD &= 0xBF, player f00 |= 2, f08 = 1.
- After the switch: func_80051B68(rec, 1, -1, 0). unused_sub is not used. */
-void func_8010591C(StgRec *obj, s32 *unused_sub) {
+ After the switch: func_80051B68(rec, 1, -1, 0). unused_sub is not used.
+ * Slot 1 of the two-entry actor handler table D_8010E700. */
+void Stg_talk_npc_step(StgRec *obj, s32 *unused_sub) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
 
