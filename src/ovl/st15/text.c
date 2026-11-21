@@ -198,22 +198,22 @@ void St15_cue_place_and_enable_actors(StgHdlRec *handler_record) {
     }
 }
 
-/* Two independent tests. When f10 == 0: the record whose address is in f28 gets f09 = 0 and state
- * = 0. When f10 == 0xD2: the record whose address is in f30 gets f09 = 0, state = 0 and f110 = 9. */
-void func_801004A0(StgRec *r) {
-    StgRec *rec28;
-    StgRec *rec30;
+/* At entry, resets the f28 actor's phase and state. At tick 0xD2, resets the f30 actor and sets its f110 to 9. */
+void St15_cue_reset_two_actor_phases(StgRec *scene) {
+    StgRec *linked_28;
+    StgRec *linked_30;
 
-    if (r->f10 == 0) {
-        rec28 = PS1_P(StgRec, r->f28);
-        rec28->f09 = 0;
-        rec28->state = 0;
+    /* Reread f10. Caching it changes four instructions and shrinks the body from 76 to 72 bytes. */
+    if (scene->f10 == 0) {
+        linked_28 = PS1_P(StgRec, scene->f28);
+        linked_28->f09 = 0;
+        linked_28->state = 0;
     }
-    if (r->f10 == 0xD2) {
-        rec30 = PS1_P(StgRec, r->f30);
-        rec30->f09 = 0;
-        rec30->state = 0;
-        rec30->f110 = 9;
+    if (scene->f10 == 0xD2) {
+        linked_30 = PS1_P(StgRec, scene->f30);
+        linked_30->f09 = 0;
+        linked_30->state = 0;
+        linked_30->f110 = 9;
     }
 }
 
@@ -244,86 +244,85 @@ void func_80100534(StgRec *r) {
     }
 }
 
-/* On f10 == 0: func_801002B8(1); the flag byte of the records at f24, f28, f30 &= ~2 (clears mask 0x02) and of f34, f2C |= 2. */
-void func_8010055C(StgRec *r) {
+/* At entry, selects request 1, disables three linked records and enables the f34 and f2C pair. */
+void St15_cue_switch_to_request_1(StgRec *scene) {
     /* signed byte view: the original keeps the mask -3 in a register (a u8 view folds it to andi 0xFD); one pointer local reloaded per flag byte (matching form) */
-    s8 *p;
+    s8 *linked_flags;
 
-    if (r->f10 == 0) {
+    if (scene->f10 == 0) {
         func_801002B8(1);
-        p = (s8 *)PS1_P(u8, r->f24);
-        *p &= ~2;
-        p = (s8 *)PS1_P(u8, r->f28);
-        *p &= ~2;
-        p = (s8 *)PS1_P(u8, r->f30);
-        *p &= ~2;
-        p = (s8 *)PS1_P(u8, r->f34);
-        *p |= 2;
-        p = (s8 *)PS1_P(u8, r->f2C);
-        *p |= 2;
+        linked_flags = (s8 *)PS1_P(u8, scene->f24);
+        *linked_flags &= ~2;
+        linked_flags = (s8 *)PS1_P(u8, scene->f28);
+        *linked_flags &= ~2;
+        linked_flags = (s8 *)PS1_P(u8, scene->f30);
+        *linked_flags &= ~2;
+        linked_flags = (s8 *)PS1_P(u8, scene->f34);
+        *linked_flags |= 2;
+        linked_flags = (s8 *)PS1_P(u8, scene->f2C);
+        *linked_flags |= 2;
     }
 }
 
-/* By f10, on the record at f24 (c) and others:
- * 0: func_801002B8(0); c f09 = 5, state = 0, f56 = 0xA28, flag byte |= 2; flag bytes of f28, f30 |= 2; of f34, f2C &= ~2.
- * 0x46: c f09 = 6, state = 0, flag byte |= 2. 0x73: f09 = 7, same. 0xAA: f09 = 8, same. */
-void func_80100610(StgRec *r) {
-    StgRec *c;
-    s8 *p; /* signed byte view: the original keeps the mask -3 in a register (a u8 view folds it to andi 0xFD) */
+/* Selects request 0 and starts actor phase 5 with yaw 0xA28. Ticks 0x46, 0x73 and 0xAA select phases 6, 7 and 8. */
+void St15_cue_actor_phases_5_to_8(StgRec *scene) {
+    StgRec *linked_actor;
+    s8 *linked_flags; /* signed byte view: the original keeps the mask -3 in a register (a u8 view folds it to andi 0xFD) */
 
-    if (r->f10 == 0) {
+    if (scene->f10 == 0) {
         func_801002B8(0);
-        c = PS1_P(StgRec, r->f24);
-        c->f09 = 5;
-        c->state = 0;
-        c->f56 = 0xA28;
-        *(u8 *)c |= 2;
-        c = PS1_P(StgRec, r->f28);
-        *(u8 *)c |= 2;
-        c = PS1_P(StgRec, r->f30);
-        *(u8 *)c |= 2;
-        p = (s8 *)PS1_P(u8, r->f34);
-        *p &= ~2;
-        p = (s8 *)PS1_P(u8, r->f2C);
-        *p &= ~2;
+        linked_actor = PS1_P(StgRec, scene->f24);
+        linked_actor->f09 = 5;
+        linked_actor->state = 0;
+        linked_actor->f56 = 0xA28;
+        *(u8 *)linked_actor |= 2;
+        linked_actor = PS1_P(StgRec, scene->f28);
+        *(u8 *)linked_actor |= 2;
+        linked_actor = PS1_P(StgRec, scene->f30);
+        *(u8 *)linked_actor |= 2;
+        linked_flags = (s8 *)PS1_P(u8, scene->f34);
+        *linked_flags &= ~2;
+        linked_flags = (s8 *)PS1_P(u8, scene->f2C);
+        *linked_flags &= ~2;
     }
-    if (r->f10 == 0x46) {
+    if (scene->f10 == 0x46) {
         /* f24 is read again in each block: caching it in a local changes 19 lines and shrinks the function from 328 to 324 bytes */
-        c = PS1_P(StgRec, r->f24);
-        c->f09 = 6;
-        c->state = 0;
-        *(u8 *)c |= 2;
+        linked_actor = PS1_P(StgRec, scene->f24);
+        linked_actor->f09 = 6;
+        linked_actor->state = 0;
+        *(u8 *)linked_actor |= 2;
     }
-    if (r->f10 == 0x73) {
-        c = PS1_P(StgRec, r->f24);
-        c->f09 = 7;
-        c->state = 0;
-        *(u8 *)c |= 2;
+    if (scene->f10 == 0x73) {
+        linked_actor = PS1_P(StgRec, scene->f24);
+        linked_actor->f09 = 7;
+        linked_actor->state = 0;
+        *(u8 *)linked_actor |= 2;
     }
-    if (r->f10 == 0xAA) {
-        c = PS1_P(StgRec, r->f24);
-        c->f09 = 8;
-        c->state = 0;
-        *(u8 *)c |= 2;
+    if (scene->f10 == 0xAA) {
+        linked_actor = PS1_P(StgRec, scene->f24);
+        linked_actor->f09 = 8;
+        linked_actor->state = 0;
+        *(u8 *)linked_actor |= 2;
     }
 }
 
-/* On f10 == 0: record at f28 gets f09 = 1, state = 0, f0D = 1, and the flag byte of the record at f30 &= 0xFD. On f10 == 0xA: record at f28 gets f0D = 0. */
-void func_80100758(StgRec *r) {
+/* Starts phase 1 on the f28 actor and clears bit 1 on the f30 actor. The f28 actor's f0D is set for the first ten ticks. */
+void St15_cue_actor_phase_1_and_clear_timer_flag(StgRec *scene) {
     u8 *flags30;
-    StgRec *rec28;
+    StgRec *linked_28;
 
-    if (r->f10 == 0) {
-        rec28 = PS1_P(StgRec, r->f28);
-        rec28->f09 = 1;
-        rec28->state = 0;
-        rec28->f0D = 1;
-        flags30 = PS1_P(u8, r->f30);
+    /* Reread f10 and f28. Caching them changes six and seven instructions and shrinks the body from 96 to 92 and 84 bytes, respectively. */
+    if (scene->f10 == 0) {
+        linked_28 = PS1_P(StgRec, scene->f28);
+        linked_28->f09 = 1;
+        linked_28->state = 0;
+        linked_28->f0D = 1;
+        flags30 = PS1_P(u8, scene->f30);
         *flags30 &= 0xFD;
     }
-    if (r->f10 == 0xA) {
-        rec28 = PS1_P(StgRec, r->f28);
-        rec28->f0D = 0;
+    if (scene->f10 == 0xA) {
+        linked_28 = PS1_P(StgRec, scene->f28);
+        linked_28->f0D = 0;
     }
 }
 
@@ -340,31 +339,31 @@ void func_801007B8(StgRec *r) {
 
 void func_80017C30(u32);
 
-/* On f10 == 0: func_801002B8(1); flag bytes of the records at f24, f28, f30 &= ~2; for the records at f34 and f2C: flag byte |= 2 and state += 1. On f10 == 0x352: func_80017C30(0xB). */
-void func_801007E0(StgRec *r) {
+/* Selects request 1 and enables the second actor group. At tick 0x352, sends transition request 0xB. */
+void St15_cue_switch_actors_and_transition(StgRec *scene) {
     /* signed byte view: the original keeps the mask -3 in a register (a u8 view folds it to andi 0xFD); one pointer local reloaded per flag byte (matching form) */
-    s8 *p;
-    StgRec *c;
-    s32 n; /* the original loads state before the flag byte and stores the flag first; `c->state += 1` in either order swaps those (8 and 12 differing lines) */
+    s8 *linked_flags;
+    StgRec *linked_actor;
+    s32 next_state; /* the original loads state before the flag byte and stores the flag first; `c->state += 1` in either order swaps those (8 and 12 differing lines) */
 
-    if (r->f10 == 0) {
+    if (scene->f10 == 0) {
         func_801002B8(1);
-        p = (s8 *)PS1_P(u8, r->f24);
-        *p &= ~2;
-        p = (s8 *)PS1_P(u8, r->f28);
-        *p &= ~2;
-        p = (s8 *)PS1_P(u8, r->f30);
-        *p &= ~2;
-        c = PS1_P(StgRec, r->f34);
-        n = c->state + 1;
-        *(u8 *)c |= 2;
-        c->state = n;
-        c = PS1_P(StgRec, r->f2C);
-        n = c->state + 1;
-        *(u8 *)c |= 2;
-        c->state = n;
+        linked_flags = (s8 *)PS1_P(u8, scene->f24);
+        *linked_flags &= ~2;
+        linked_flags = (s8 *)PS1_P(u8, scene->f28);
+        *linked_flags &= ~2;
+        linked_flags = (s8 *)PS1_P(u8, scene->f30);
+        *linked_flags &= ~2;
+        linked_actor = PS1_P(StgRec, scene->f34);
+        next_state = linked_actor->state + 1;
+        *(u8 *)linked_actor |= 2;
+        linked_actor->state = next_state;
+        linked_actor = PS1_P(StgRec, scene->f2C);
+        next_state = linked_actor->state + 1;
+        *(u8 *)linked_actor |= 2;
+        linked_actor->state = next_state;
     }
-    if (r->f10 == 0x352) {
+    if (scene->f10 == 0x352) {
         func_80017C30(0xB);
     }
 }
