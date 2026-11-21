@@ -592,6 +592,11 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st03 0x80102DBC` | `Stg_step_citizens_card_scene` | func | Behaviour. `D_80115370` row 4; tracks camera, dialogue and timed sound cues, sets flags 6 and 0xB. The officer's Citizen's Card scene is documented in `docs/pc-playthrough.md`. |
+| `st03 0x8010263C` | `Stg_step_city_gate_unlock_scene` | func | Behaviour. `D_80115370` row 2; times actor cues after the officer interaction and sets flag 0, opening the city gate on the next area setup (`docs/pc-playthrough.md`, story gate). |
+| `st03 0x80103578` | `Stg_step_officer_scene` | func | Behaviour. `D_80115370` row 3; the area 2 controller starts this officer scene before the follow-up interaction that triggers the card scene (`docs/pc-playthrough.md`). |
+| `st03 0x80101D54` | `Stg_step_forest_arrival_scene` | func | Behaviour. `D_80115370` row 0; selected by area 1's initial branch in `func_80100990`, it sets the player position, positions the actors and processes scene callbacks or a CD-driven skip. |
+| `st03 0x80102224` | `Stg_step_police_car_scene` | func | Behaviour. `D_80115370` row 1; `func_80100990` selects it in the police-car trigger cell, then the handler turns the player, runs the scene actor and sets flag 4 (`docs/pc-playthrough.md`). |
 | `st06 0x80106B98` | `Stg_city_hall_step_scene` | func | Behaviour. City Hall in `docs/stages.md`; `D_801245F0` row 1 moves the camera, starts dialogue, creates actors and sends the player walking off. |
 | `st06 0x80107908` | `Stg_city_hall_start_selected_scene` | func | Behaviour. `D_801247F4` selector pair 3/1; calls `func_80107DB0` to select the entry and installs its stage recipe, spawn position, heading and camera before entry cue `0x243 + selection`. |
 | `st06 0x801075A0` | `Stg_city_hall_load_scene_entry` | func | Behaviour. `D_801247E4` selector pair 1/0; loads the current entry's recipe, player position, heading and camera, and advances the scene script. |
