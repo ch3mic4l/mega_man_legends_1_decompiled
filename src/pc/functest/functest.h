@@ -309,7 +309,7 @@ void functest_st1d_func_8010CF78(void);
 void functest_st1d_func_80102B54(void);
 void functest_st1d_func_80102864(void);
 void functest_st1a_Stg_player_in_box(void);
-void functest_st1a_func_8011FFAC(void);
+void functest_st1a_Stg_enemy_shot_fly_aimed(void);
 void functest_st19_St19_fire_muzzle(void);
 void functest_st14_Stg_test_flag529_scene_zero(void);
 void functest_st1e_Stg_scroll_sprite_list(void);

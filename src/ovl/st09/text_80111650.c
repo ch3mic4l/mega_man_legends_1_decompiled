@@ -1353,8 +1353,9 @@ extern u8 D_8011E2D1[];
  * (func_800318D8); otherwise cycles the phase byte 0,2,4,6 (two lookup bytes at +0x96/+0x97, a counter at
  * +0x9A), moves by the velocity and runs func_80030150. Every second frame it drops a kind-1 effect at the
  * previous position. When func_80049C24 reports a hit or bit 25 of +0x9C is set it sets f08 = 4 and
- * +0x96/+0x97 = 0/0x40; otherwise, with bit 0 of f00, it adds a near-object entry (func_800341BC). */
-void func_80113D08(StgRec *rec) {
+ * +0x96/+0x97 = 0/0x40; otherwise, with bit 0 of f00, it adds a near-object entry (func_800341BC).
+ * Slot 1 of the enemy shot's state table (by f08) D_8011E2BC. */
+void Stg_enemy_shot_fly_aimed(StgRec *rec) {
     StgFx *trail; /* the trail effect (kind 1) dropped every second frame */
     s32 step; /* the next phase of the 0,2,4,6 cycle */
 

@@ -285,7 +285,7 @@ FUNCTEST_FIXED_WRAPS = ["func_8002FA10", "SsInit", "SsSetTableSize", "SsSetTickM
                         "func_800334C4",
                         # st05's func_8011B534: the player probe (src/pc/functest/st05_func_8011B534.c; ft_hook_func_80030418)
                         "func_80030418",
-                        # st1a func_8011FFAC's test: the actor record's hit probe (src/pc/functest/st1a_func_8011FFAC.c; ft_hook_func_80049C24)
+                        # st1a Stg_enemy_shot_fly_aimed's test: the actor record's hit probe (src/pc/functest/st1a_Stg_enemy_shot_fly_aimed.c; ft_hook_func_80049C24)
                         "func_80049C24",
                         # cone probe of st19 func_80104124
                         "func_80031DCC",

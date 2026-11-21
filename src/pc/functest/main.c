@@ -538,7 +538,7 @@ static const struct {
     {"st1d_func_80102B54", functest_st1d_func_80102B54},
     {"st1d_func_80102864", functest_st1d_func_80102864},
     {"st1a_Stg_player_in_box", functest_st1a_Stg_player_in_box},
-    {"st1a_func_8011FFAC", functest_st1a_func_8011FFAC},
+    {"st1a_Stg_enemy_shot_fly_aimed", functest_st1a_Stg_enemy_shot_fly_aimed},
     {"st19_St19_fire_muzzle", functest_st19_St19_fire_muzzle},
     {"st14_Stg_test_flag529_scene_zero", functest_st14_Stg_test_flag529_scene_zero},
     {"st1e_Stg_scroll_sprite_list", functest_st1e_Stg_scroll_sprite_list},

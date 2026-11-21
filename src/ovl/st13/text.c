@@ -1657,8 +1657,9 @@ extern u8 D_801175A5[7]; /* PS1-layout: the same 8-byte table as D_801175A4, fro
 /* Per-frame step of a moving stage record (rec) that leaves a trail: saves its previous position, then counts f0B down;
  * at 0 func_800318D8 ends it. Otherwise it cycles state through 0/2/4/6 (animation bytes from D_801175A4), moves by
  * f44/f46/f48 plus f4C/f50 (func_80030150) and every third frame spawns an StgFx (kind 1) at the last trail position.
- * func_80049C24 nonzero or f9C mask 0x02000000 sets f08 = 4; else, with f00 mask 0x01, it calls func_800341BC. Clears f9C. */
-void func_8010310C(StgRec *rec) {
+ * func_80049C24 nonzero or f9C mask 0x02000000 sets f08 = 4; else, with f00 mask 0x01, it calls func_800341BC. Clears f9C.
+ * Slot 1 of the enemy shot's state table (by f08) D_80117590. */
+void Stg_enemy_shot_fly_aimed(StgRec *rec) {
     StgFx *fx;
     s32 next;
 

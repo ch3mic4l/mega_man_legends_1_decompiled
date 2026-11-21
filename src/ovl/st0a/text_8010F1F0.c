@@ -1950,8 +1950,9 @@ extern u8 D_80116559[];
  * +0x9A), moves by the velocity and runs func_80030150. Every second frame it drops a kind-1 effect at the
  * previous position. When func_80049C24 reports a hit or bit 25 of +0x9C is set it sets f08 = 4 and
  * +0x96/+0x97 = 0/0x40; otherwise, with bit 0 of f00, it adds a near-object entry (func_800341BC).
- * The same function as st09's func_80113D08 (identical asm: tools/families.py). */
-void func_80112AC8(StgRec *rec) {
+ * The same function as st09's Stg_enemy_shot_fly_aimed (identical asm: tools/families.py).
+ * Slot 1 of the enemy shot's state table (by f08) D_80116544. */
+void Stg_enemy_shot_fly_aimed(StgRec *rec) {
     StgFx *trail; /* the trail effect (kind 1) dropped every second frame */
     s32 step; /* the next phase of the 0,2,4,6 cycle */
 
