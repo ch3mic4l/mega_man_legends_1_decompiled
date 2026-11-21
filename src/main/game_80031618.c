@@ -143,18 +143,18 @@ extern u32 D_8009880C;
  * address as the original does (unsigned 32-bit subtraction; PS1_A_LOW keeps 0 at 0), and the variable shift uses its low five bits.
  * Native test: src/pc/functest/func_80031824.c. */
 void func_80031824(u8 *rec) {
-    u32 idx = (PS1_A_LOW(rec) - PS1_A(D_8009F108)) / 960;
+    u32 slot_index = (PS1_A_LOW(rec) - PS1_A(D_8009F108)) / 960;
 
-    D_8009880C |= (1u << 31) >> PS1_SHIFT_COUNT(idx);
+    D_8009880C |= (1u << 31) >> PS1_SHIFT_COUNT(slot_index);
     D_8009880C &= D_800987E8;
     *rec = 0;
 }
 
 /* Returns the record `rec` of the 0x5A4-byte pool to the pool: its bit goes into the pending word, which is then masked by the in-use bits. */
 void func_8003187C(u8 *rec) {
-    u32 idx = (u32)(rec - D_800C3580) / 0x5A4;
+    u32 slot_index = (u32)(rec - D_800C3580) / 0x5A4;
 
-    D_80098B64 |= (1u << 31) >> idx;
+    D_80098B64 |= (1u << 31) >> slot_index;
     D_80098B64 &= D_80098B20;
     *rec = 0;
 }
@@ -163,9 +163,9 @@ void func_8003187C(u8 *rec) {
  * then masked by the in-use word D_800987CC, and the slot's first byte is cleared.
  * Native test: src/pc/functest/func_800318D8.c (every slot 0..31 at three byte offsets, the asm's magic-number division as the model). */
 void func_800318D8(u8 *rec) {
-    u32 idx = (u32)(rec - D_8009CF88) / 0x10C;
+    u32 slot_index = (u32)(rec - D_8009CF88) / 0x10C;
 
-    D_80098808 |= (1u << 31) >> PS1_SHIFT_COUNT(idx);
+    D_80098808 |= (1u << 31) >> PS1_SHIFT_COUNT(slot_index);
     D_80098808 &= D_800987CC;
     *rec = 0;
 }
@@ -173,9 +173,9 @@ void func_800318D8(u8 *rec) {
 /* The same for the 16-slot pool at D_800BFB20 (0x10C bytes each) with the pending word D_80098A60 and the in-use word D_800989F0.
  * Native test: src/pc/functest/func_80031930.c, as func_800318D8. */
 void func_80031930(u8 *rec) {
-    u32 idx = (u32)(rec - D_800BFB20) / 0x10C;
+    u32 slot_index = (u32)(rec - D_800BFB20) / 0x10C;
 
-    D_80098A60 |= (1u << 31) >> PS1_SHIFT_COUNT(idx);
+    D_80098A60 |= (1u << 31) >> PS1_SHIFT_COUNT(slot_index);
     D_80098A60 &= D_800989F0;
     *rec = 0;
 }
@@ -206,11 +206,11 @@ void func_80031988(u8 *rec) {
  * Native tests: src/pc/functest/func_800319F4.c and func_80031A4C.c. */
 void func_800319F4(u8 *rec) {
     extern u32 D_80098818, D_800987EC;
-    u32 bits;
+    u32 pending_bits;
 
-    bits = D_80098818 | ((1U << 31) >> ((u32)(rec - D_800A2D08) / 36));
-    D_80098818 = bits;
-    D_80098818 = bits & D_800987EC;
+    pending_bits = D_80098818 | ((1U << 31) >> ((u32)(rec - D_800A2D08) / 36));
+    D_80098818 = pending_bits;
+    D_80098818 = pending_bits & D_800987EC;
     *rec = 0;
 }
 
