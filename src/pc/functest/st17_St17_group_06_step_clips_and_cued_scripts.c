@@ -60,7 +60,7 @@ static void finish(void) {
     FT_CHECK(memcmp(D_800C4C48, scene_expected, sizeof scene_expected) == 0);
 }
 
-void st17__func_8010702C(StgRec *);
+void st17__St17_group_06_step_clips_and_cued_scripts(StgRec *);
 static void effects(u8 *p, u8 *sc, unsigned n, int kind) {
     if (!mode) return;
     p[8] /* PS1-layout */ = (n & 1) ? 0xFF : 0x7F;
@@ -99,9 +99,9 @@ static void run(unsigned state, s32 key, u16 timer, u8 flag, unsigned seed) {
     setup(state, key, 3, seed); half(initial + GUARD, SUB, timer); initial[GUARD + 0xA7] = flag;
     begin_model(); model();
     memcpy(ps1ram + BASE, initial, SIZE); memcpy(D_800C4C48, scene_initial, sizeof scene_initial);
-    st17__func_8010702C((StgRec *)(ps1ram + BASE + GUARD)); finish();
+    st17__St17_group_06_step_clips_and_cued_scripts((StgRec *)(ps1ram + BASE + GUARD)); finish();
 }
-void functest_st17_func_8010702C(void) {
+void functest_st17_St17_group_06_step_clips_and_cued_scripts(void) {
     static const s32 keys[] = {-1, 0, 0x1D, 0x1E, 0x1F, 0x2C, 0x2D, 0x2E, 0x36, 0x37, 0x38,
         0x86, 0x87, 0x88, 0x90, 0x91, 0x92, 0xAE, 0xAF, 0xB0, 0x1001E, 0x7FFFFFFF, -0x7FFFFFFF - 1};
     static const u8 states[] = {0, 1, 2, 3, 4, 5, 6, 0x7F, 0x80, 0xFF};

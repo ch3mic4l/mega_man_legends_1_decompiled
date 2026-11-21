@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and the primitive words read off the asm; the positions and seeds are made up. */
-/* Equivalence test of the FUNCTIONAL `func_80111AB8` of the st17 overlay (src/ovl/st17/text_8010C36C.c; the C symbol of the PC build is st17__func_80111AB8).
+/* Equivalence test of the FUNCTIONAL `St17_init_random_drift_motion` of the st17 overlay (src/ovl/st17/text_8010C36C.c; the C symbol of the PC build is st17__St17_init_random_drift_motion).
  * The model follows the asm: f00 |= 2; the 0x18 bytes at +0x14 copied to +0x2C (the first 8 unaligned, then 4 words); slot bytes 0 and 1 and halfwords 4 and 6
  * cleared; one draw r of the BIOS generator; switch on the byte f03: 0 and 1 (f0C signed byte == 0: slot+0xA = x - (0x1900 + (r & 15)), +0x44 = -0x50 - (r >> 2 & 3);
  * else x + 0x1900 + (r & 15), +0x50 + (r >> 2 & 3); +0x46 = +0x48 = 0; +0x88 = 0x3D08000E, +0x8C = 0x2C808080, bytes +0x96 +0x97 from D_8011C210 and D_8011C211), 2
@@ -19,7 +19,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void st17__func_80111AB8(void *rec, void *slot);
+void st17__St17_init_random_drift_motion(void *rec, void *slot);
 
 #define REC 0x00140000u  /* the effect record */
 #define SLOT 0x00141000u /* the effect slot */
@@ -111,7 +111,7 @@ static void model(u8 *img, u8 *slot, u32 r, const u8 *tbl) {
     p16(img, 0x94, g16(img, 0x18));
 }
 
-void functest_st17_func_80111AB8(void) {
+void functest_st17_St17_init_random_drift_motion(void) {
     static const u8 F03[] = {0, 1, 2, 3, 4, 0xFF};
     /* 8, 9, 0x80 and 0xFF are the walk arm's out-of-range path: +0x4C is kept, +0x4E and +0x50 still follow the low bit */
     static const u8 F0C[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0x80, 0xFF};
@@ -171,7 +171,7 @@ void functest_st17_func_80111AB8(void) {
                         }
 
                         psyq_srand(seed);
-                        st17__func_80111AB8(ps1ram + REC, ps1ram + SLOT);
+                        st17__St17_init_random_drift_motion(ps1ram + REC, ps1ram + SLOT);
                         for (k = 0; k < 3; k++)
                             tail_got[k] = psyq_rand();
                         FT_CHECK(memcmp(ps1ram + REC, exp_rec, RWIN) == 0);
@@ -180,7 +180,7 @@ void functest_st17_func_80111AB8(void) {
                         if (memcmp(ps1ram + REC, exp_rec, RWIN) != 0 && bad++ < 3) {
                             for (k = 0; k < RWIN; k++)
                                 if (ps1ram[REC + k] != exp_rec[k]) {
-                                    fprintf(stderr, "st17 func_80111AB8 (f03 %u f0C %u): first difference at +0x%X: got 0x%02X, want 0x%02X\n", F03[a], F0C[b], k, ps1ram[REC + k], exp_rec[k]);
+                                    fprintf(stderr, "st17 St17_init_random_drift_motion (f03 %u f0C %u): first difference at +0x%X: got 0x%02X, want 0x%02X\n", F03[a], F0C[b], k, ps1ram[REC + k], exp_rec[k]);
                                     break;
                                 }
                         }

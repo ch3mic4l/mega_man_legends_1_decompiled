@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and the primitive words read off the asm; the angles and positions are made up. */
-/* Equivalence test of the FUNCTIONAL `func_80114060` of the st17 overlay (src/ovl/st17/text_8010C36C.c; the C symbol of the PC build is st17__func_80114060). The expectation comes from the original
+/* Equivalence test of the FUNCTIONAL `St17_draw_sphere_quads` of the st17 overlay (src/ovl/st17/text_8010C36C.c; the C symbol of the PC build is st17__St17_draw_sphere_quads). The expectation comes from the original
  * asm, read instruction by instruction: c = (u8)(f0F * 6), radius = (s8)f0D * 2 + 0x64; for each of the 12 angle pairs (bytes at +0x28 + 2i, +0x29 + 2i): a = byte1 << 7, b = byte0 << 7,
  * sy = rsin(a) * radius >> 12, h = (s16)(rcos(a) * radius >> 12), x = f1C + (rcos(b) * h >> 12), z = f20 + (rsin(b) * h >> 12), y = f1E + sy (halfword adds). One primitive is taken from
  * func_8002D464 each time (here the real one, its cursor and queue in ps1ram): words +4 = c * 0x010101 | 0x2E000000, +8 = x | y << 16, +0xC = 0x3D480040, +0x10 = z (w = 0), +0x14 = 0x4E005F,
@@ -14,7 +14,7 @@
 
 #include <string.h>
 
-void st17__func_80114060(void *fx, s32 a1, s32 a2);
+void st17__St17_draw_sphere_quads(void *fx, s32 a1, s32 a2);
 
 #define REC 0x00140000u   /* the effect record */
 #define PRIMS 0x00150000u /* the primitive area the cursor starts at */
@@ -37,7 +37,7 @@ static void wr16(u32 off, u16 v) {
     memcpy(ps1ram + off, &v, 2);
 }
 
-void functest_st17_func_80114060(void) {
+void functest_st17_St17_draw_sphere_quads(void) {
     /* f0D: signed byte (negative too); f0F: colour multiplier (wraps past 42); scene byte: 7, 5 and others */
     static const u8 F0D[] = {0, 1, 0x7F, 0x80, 0xFF, 0x30, 0xE0};
     static const u8 F0F[] = {0, 1, 7, 0x2A, 0x2B, 0xFF};
@@ -80,7 +80,7 @@ void functest_st17_func_80114060(void) {
                     ps1ram[SCENE] = SC[si];
                     wr32(COUNT, 0);
                     *cursor = PS1_A(ps1ram + PRIMS);
-                    st17__func_80114060(ps1ram + REC, 0x1234, 0x5678);
+                    st17__St17_draw_sphere_quads(ps1ram + REC, 0x1234, 0x5678);
 
                     FT_CHECK(rd32(COUNT) == 12);
                     FT_CHECK(*cursor == PS1_A(ps1ram + PRIMS) + 12 * 0x28);
