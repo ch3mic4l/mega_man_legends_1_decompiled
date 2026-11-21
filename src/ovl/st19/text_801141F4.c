@@ -415,7 +415,7 @@ void func_80113350(StgRec *arg0);
 void func_801133E0(StgRec *arg0);
 void St19_step_actor_clip_06_script_cues(StgRec *arg0);
 void func_801134E4(StgRec *arg0);
-void St19_step_actor_clip_07_script_cues(StgRec *arg0);
+void func_80113548(StgRec *arg0);
 void St19_place_script_actor_at_z_300(StgRec *actor);
 void St19_step_actor_clip_09_script_cues(StgRec *actor);
 void St19_select_late_actor_script_cues(StgRec *arg0);

@@ -949,7 +949,7 @@ void functest_st0c_Stg_leash_obj_init(void);
 
 
 
-void functest_st19_St19_step_actor_clip_07_script_cues(void);
+void functest_st19_func_80113548(void);
 void functest_st19_St19_step_actor_clip_04_script_cues(void);
 void functest_st19_St19_init_early_script_actor(void);
 void functest_st08_func_80107AE4(void);

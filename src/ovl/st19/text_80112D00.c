@@ -695,7 +695,7 @@ void func_801134E4(StgRec *r) {
 
 /* If state == 0: func_800322A8(rec, 7, 0); func_801139E4(rec, rec + 0x4E0, 0x12); f0D = 0; state++. Then func_801139E4(rec, rec + 0x4E0, 0x13) when D_800C4C58 == 5, and (..., 0x12) when it == 0x3C. */
 /* FAKEMATCH(D7, addr-across-call): the raw +0x4E0 address is formed at the top and held across the calls (D7, refused 2026-11-02), and the D_800C4C58 address is held in a pointer local for two reads across a call (refused 2026-11-09) */
-void St19_step_actor_clip_07_script_cues(StgRec *r) {
+void func_80113548(StgRec *r) {
     /* device: early address held across calls (D7), refused */
     u8 *sub;
     s32 *pv;
