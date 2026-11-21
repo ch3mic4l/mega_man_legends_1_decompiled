@@ -118,7 +118,7 @@ extern u8 D_800C4C48[];
 extern u32 D_80089790[]; /* per stage: PS1 code address of the stage's step */
 void func_8002EE90(s32 a, s32 b);
 void func_80031AA4(void);
-void func_8002CFA4(void);
+void Stage_reset_low_work(void);
 void Hit_queues_reset(void);
 void Nearobj_state_clear(void);
 void func_800629E0(void);
@@ -167,7 +167,7 @@ s32 func_8001F3C8(void) {
             player->f171 = 0;
         }
     }
-    func_8002CFA4();
+    Stage_reset_low_work();
     Hit_queues_reset();
     Nearobj_state_clear();
     func_800629E0();

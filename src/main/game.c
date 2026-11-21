@@ -942,7 +942,7 @@ extern s32 D_80098864[]; /* the scene number */
 extern u8 D_800808A4[], D_800808A8[], D_800808D0[]; /* the first scene's data tables (extents unknown) */
 void func_8002E7A8(s32 arg0);
 void func_8003697C(void);
-void func_8002CFA4(void);
+void Stage_reset_low_work(void);
 void func_800371A0(u8 *a, u8 *b);
 void func_80015428(u8 *arg0);
 
@@ -959,7 +959,7 @@ void Title_start_scene(u8 *task) {
             D_80098864[0] = 0;
             func_8002E7A8(1);
             func_8003697C();
-            func_8002CFA4();
+            Stage_reset_low_work();
             func_800371A0(D_800808D0, D_800808A8);
             *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_800808A4);
             task[1]++; /* PS1-layout */

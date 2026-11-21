@@ -7532,3 +7532,9 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 ### `game_80031618.c`
 
 - `func_80031A4C` → `Pool_defer_classE0_free` (proposed). Records the slot's bit in the pending word for the class 0xE0 pool at D_800BF118, masks it by in-use bits and clears the active byte. func_8002EE90 and stage overlays share the entry. The existing native fixture covers every slot.
+
+## m7-mainname4 r1
+
+### `game_8002C794.c`
+
+- `func_8002CFA4` → `Stage_reset_low_work` (96 B). `Title_start_scene` and the alternate stage frame step call it to clear low stage work and the quad queue count, then restore scratchpad state.
