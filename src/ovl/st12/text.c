@@ -391,18 +391,19 @@ void func_80100BF8(StgHdlRec *obj) {
 
 /* When the word at 0x10 is 0xA: on the records pointed to by the words at 0x48, 0x4C and 0x50: f09 = 1 and the byte at 0xA = 0x14, 0x15 and 0x16 respectively. */
 void func_80100C7C(StgHdlRec *obj) {
-    u8 *p;
+    TitleCtl *scene = (TitleCtl *)obj;
+    StgRec *p;
 
-    if (*(u32 *)((u8 *)obj + 0x10) == 0xA) { /* PS1-layout */
-        p = PS1_P(u8, *(u32 *)((u8 *)obj + 0x48)); /* PS1-layout */
-        p[9] = 1;
-        p[10] = 0x14;
-        p = PS1_P(u8, *(u32 *)((u8 *)obj + 0x4C)); /* PS1-layout */
-        p[9] = 1;
-        p[10] = 0x15;
-        p = PS1_P(u8, *(u32 *)((u8 *)obj + 0x50)); /* PS1-layout */
-        p[9] = 1;
-        p[10] = 0x16;
+    if (scene->f10 == 0xA) {
+        p = PS1_P(StgRec, scene->f48);
+        p->f09 = 1;
+        p->state = 0x14;
+        p = PS1_P(StgRec, scene->f4C);
+        p->f09 = 1;
+        p->state = 0x15;
+        p = PS1_P(StgRec, scene->f50);
+        p->f09 = 1;
+        p->state = 0x16;
     }
 }
 
