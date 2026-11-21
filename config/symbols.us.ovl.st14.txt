@@ -24,3 +24,4 @@ St14_boss_step_combat = 0x8010EB70;
 St14_boss_step_charge = 0x8010F268;
 St14_boss_step_close_turn = 0x8010F110;
 St14_step_scenes_25_and_28 = 0x80100580;
+Stg_init_lake_group_actor = 0x8010C70C;
