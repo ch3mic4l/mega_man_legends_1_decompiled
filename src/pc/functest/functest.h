@@ -860,7 +860,7 @@ void functest_st1e_func_80101350(void);
 void functest_st1e_func_801016EC(void);
 void functest_st15_func_80101524(void);
 void functest_st15_func_801019D0(void);
-void functest_st15_func_80101B94(void);
+void functest_st15_Stg_step_kind_0a_epilogue_actor(void);
 void functest_st0b_St0b_init_oscillating_actor(void);
 void functest_st0b_func_8010B118(void);
 

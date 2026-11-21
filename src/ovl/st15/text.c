@@ -975,20 +975,20 @@ void func_80101B8C(StgRec *r) {}
 
 extern u32 D_80102EB4[];
 
-/* Object-loop handler of an st15 stage object (installed through the object table, called by main via ObjCall): on its first call (f08 == 0) sets the scale words
- * at +0x158/+0x15C, starts animation 0 and moves on (f08++). Every call then runs the phase handler D_80102EB4[f09], copies the three words at +0x1C to the halfwords at +0x14
- * (func_80030150) and ticks the animation (func_80032488). Argument: the object header, a StgRec. No return value. */
-void func_80101B94(ObjHdr *obj) {
-    if (((StgRec *)obj)->f08 == 0) {
-        func_8002F9C4((u8 *)obj, 0);
-        ((StgRec *)obj)->f158 = 0xC800C8;
-        STG_SET_SCALEZ_COLOUR((StgRec *)obj, 0xC8, 0x4210);
-        func_800322A8((u8 *)obj, 0, 0);
-        ((StgRec *)obj)->f08++;
+/* Initializes epilogue actor kind 0x0A with scale 0xC8 and clip 0.
+ * Runs its phase handler, copies fixed-point position into the visible
+ * position and ticks animation each frame. */
+void Stg_step_kind_0a_epilogue_actor(ObjHdr *header) {
+    if (((StgRec *)header)->f08 == 0) {
+        func_8002F9C4((u8 *)header, 0);
+        ((StgRec *)header)->f158 = 0xC800C8;
+        STG_SET_SCALEZ_COLOUR((StgRec *)header, 0xC8, 0x4210);
+        func_800322A8((u8 *)header, 0, 0);
+        ((StgRec *)header)->f08++;
     }
-    PS1_FN(StgFn, D_80102EB4[((StgRec *)obj)->f09])((StgRec *)obj);
-    func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
-    func_80032488(obj);
+    PS1_FN(StgFn, D_80102EB4[((StgRec *)header)->f09])((StgRec *)header);
+    func_80030150(((StgMotionArr *)header)->fix.values, ((StgMotionArr *)header)->pos.values);
+    func_80032488(header);
 }
 
 /* func_8002F9C4(rec, 0); f158 = 0x02000200, the word at f15C = 0x42100200, f08++. */
