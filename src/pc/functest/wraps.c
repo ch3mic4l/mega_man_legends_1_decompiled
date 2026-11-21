@@ -904,10 +904,10 @@ FTP_V(FTP_187C, func_8003187C, (u8 * rec), (rec), rec)
 FTP_V(FTP_1930, func_80031930, (u8 * rec), (rec), rec)
 FTP_V(FTP_18D8, func_800318D8, (u8 * rec), (rec), rec)
 FtFadeHook *ft_hook_fade;
-void __real_func_80036A88(s32 r, s32 g, s32 b, s32 near);
-void __wrap_func_80036A88(s32 r, s32 g, s32 b, s32 near) {
+void __real_Fog_set_far_color_and_near(s32 r, s32 g, s32 b, s32 near);
+void __wrap_Fog_set_far_color_and_near(s32 r, s32 g, s32 b, s32 near) {
     if (ft_hook_fade != NULL) ft_hook_fade(r, g, b, near);
-    else __real_func_80036A88(r, g, b, near);
+    else __real_Fog_set_far_color_and_near(r, g, b, near);
 }
 FTP_V(FTP_1988, func_80031988, (u8 * rec), (rec), rec)
 FTP_V(FTP_1A4C, func_80031A4C, (u8 * rec), (rec), rec)

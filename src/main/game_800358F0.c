@@ -508,8 +508,9 @@ void Fog_set_depth_limit(s16 limit) {
 extern u8 D_8009A370[], D_8009A371[], D_8009A372[]; /* not $gp in the asm: [] */
 extern u16 D_8009A374[];
 
-/* Sets the far colour (r, g, b) and the fog start `near` (projection distance 0x180) and keeps the four values in D_8009A370..74 (func_80036B00 copies them out). */
-void func_80036A88(s32 r, s32 g, s32 b, s32 near) {
+/* Apply the far colour and fog start to the GTE with projection distance 0x180.
+ * The st1a colour fade updates these values and saves them for the next fade. */
+void Fog_set_far_color_and_near(s32 r, s32 g, s32 b, s32 near) {
     SetFarColor(r, g, b);
     SetFogNear(near, 0x180);
     D_8009A370[0] = r;
@@ -527,8 +528,9 @@ typedef struct {
 } CopyRec;
 PS1_LAYOUT(CopyRec, 8);
 
-/* Copies the far colour bytes and the fog start that func_80036A88 kept into the four halfwords of out. */
-void func_80036B00(CopyRec *out) {
+/* Copy the cached far RGB and fog start into four halfwords.
+ * The st1a carrier setup for kind 0xFC uses them as a fade endpoint. */
+void Fog_get_far_color_and_near(CopyRec *out) {
     out->w0 = D_8009A370[0];
     out->w2 = D_8009A371[0];
     out->w4 = D_8009A372[0];
