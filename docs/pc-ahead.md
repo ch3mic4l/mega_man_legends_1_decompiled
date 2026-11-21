@@ -11,7 +11,7 @@ The offsets come from `Save_image_build` and `func_80065AA8` in `src/main/game_8
 | option | saved field | game fact |
 |---|---|---|
 | `--mark-forged` | image +0x04..+0x43 | visible forged-survey title; resealed with the selected save |
-| `--chapter N` | image +0x196/+0x197 | current/pending `Game_work +0x52/+0x53`, `D_800C1B62`; Continue copies pending to current (`func_80015734`); individual overlay tables determine which chapter values are valid |
+| `--chapter N` | image +0x196/+0x197 | current/pending `Game_work +0x52/+0x53`, `D_800C1B62`; Continue copies pending to current (`Game_entry_state`); individual overlay tables determine which chapter values are valid |
 | `--set-flag N`, `--clear-flag N` | image +0x380, 256 bytes | `Sce_flag`, numbered with mask `0x80 >> (N & 7)` |
 | `--player-byte OFFSET=VALUE` | selected saved bytes only | Player_work +0x16A..0x16C, +0x170..0x173, +0x44C, +0x44E, +0x44F; selector meanings are deliberately left unnamed |
 
@@ -45,7 +45,7 @@ proposals (Capcom style, `docs/naming.md`); `include/plwork.h` is not renamed he
 
 | Image | Player_work | Proposed name | Meaning | Evidence |
 | --- | --- | --- | --- | --- |
-| +0x1CE | +0xB0 | `life_max` | The life gauge maximum. New Game sets 0x50; a load sets both life (+0x6E) and the maximum from this byte pair, so a load starts at full life. Shop item 0x23 adds 0x10 and refills; the HUD draws one cell per 16 | `Actor_stage_reset`; `func_800572C8` (`game_800485E4.c:6568`); `Hud_draw_life_gauge` |
+| +0x1CE | +0xB0 | `life_max` | The life gauge maximum. New Game sets 0x50; a load sets both life (+0x6E) and the maximum from this byte pair, so a load starts at full life. Shop item 0x23 adds 0x10 and refills; the HUD draws one cell per 16 | `Actor_stage_reset`; `Moji_cmd_BD_apply_shop_price` (`game_800485E4.c:6568`); `Hud_draw_life_gauge` |
 | +0x1D4 | +0x16A | (unnamed) | START-screen setting 1 (owned with flag 0x520). In a hit, the action becomes 0xC (knock-down) once the hit counter +0x73 passes `(s8 +0x16A + 1) * 16` | `Start_choice_toggle_setting` (`game_8005ECE0.c:372`), `Start_choice_flag_offsets`; `Player_hit_react` (`game_8003BE40.c:3347`) |
 | +0x1D5 | +0x16B | `jump_on` (bit 0 only; bit 1 unnamed) | Bit 0 enables Jump Springs (owned with 0x521): initial jump velocity −0x320 instead of −0x1C0. Bit 1 belongs to setting 2 / flag 0x522; its complete effect remains untraced | `Start_choice_toggle_setting`, `Start_choice_flag_offsets`; `Actor_action_jump`, `func_8003DC5C` |
 | +0x1D6 | +0x16C | `damage_cut` | Setting 4, owned with flag 0x53A: 0 is off, on is the number of flags 0x53A..0x53C set (`func_8001DA8C` recounts while it is on). Each hit loses `damage * n >> 2`, at least 1 left | `Start_choice_toggle_setting`; `Player_hit_react` (line 3367) |
@@ -54,14 +54,14 @@ proposals (Capcom style, `docs/naming.md`); `include/plwork.h` is not renamed he
 | +0x1DE | +0x44E | `special_allowed` | Signed; above 0 allows the special weapon. Each stage's entry set-up writes it (st1a `Stg_entry_setup`: 1, or -1 in three scene entries) | `src/ovl/st1a/text.c:51` |
 | +0x1DF | +0x44F | `special_armed` | START-screen choice 1 toggles it (armed: +0x170 = +0x172) | `func_80060618` step 2 |
 | +0x1D9, +0x1DB | +0x171, +0x173 | (unnamed) | +0x171 is copied from +0x173 at each stage step; New Game sets +0x173 to 1 | `game_8001F23C.c:163`, `Actor_stage_reset` |
-| +0x208..0x20B | +0x450..0x453 | `buster_part[3]` | The equipped buster parts, each part flag − 0x4FF (0 empty): two slots, three with flag 0x526. The fourth byte is saved with them but not summed | `func_80061320` (`game_8005ECE0.c:1273`) |
+| +0x208..0x20B | +0x450..0x453 | `buster_part[3]` | The equipped buster parts, each part flag − 0x4FF (0 empty): two slots, three with flag 0x526. The fourth byte is saved with them but not summed | `Buster_levels_rebuild` (`game_8005ECE0.c:1273`) |
 | +0x20C | +0x454 | (`f454`, existing) | The owned parts list, part flag − 0x4FF in the first free byte | `func_8001DA8C`, `func_8001DCD0` |
 | +0x22C + 8k | +0x4F4 + 8k | `slot[k]` | 16 eight-byte slots: four levels (bytes 0..3) index halfwords 0..3 of the rows of `D_80089EAC[k]`; the s16 at +6 is the slot's energy, filled to halfword 1 (`func_80037534`); shl_0d counts it down unless it is 0x7FFF | `func_80037534`..`func_80037664` (`game_80037534.c`); shl_0d `text.c:112` |
 | +0x234 | +0x4FC | `buster_attack` | Slot 1 level 0: shot damage (halfword 0 of the buster rows), also the shot colour | shl_0a `text.c:230`; `func_800437F8` (`game_800426F8.c:574`) |
 | +0x236 | +0x4FE | `buster_speed` | Slot 1 level 2: the shot speed (`D_80097DD4[level]` scales the velocity) | `func_800437F8` |
-| +0x235, +0x237 | +0x4FD, +0x4FF | (unnamed) | Slot 1 levels 1 and 3, rebuilt with the other two | `func_80061320` |
+| +0x235, +0x237 | +0x4FD, +0x4FF | (unnamed) | Slot 1 levels 1 and 3, rebuilt with the other two | `Buster_levels_rebuild` |
 
-The four buster levels are rebuilt by `func_80061320` whenever the parts change: the sum of bytes +4..+7 of each equipped
+The four buster levels are rebuilt by `Buster_levels_rebuild` whenever the parts change: the sum of bytes +4..+7 of each equipped
 part's row of the 32-row table at 0x8008FE60 (row = part flag − 0x500), each capped at 7. Flags: 0x500..0x51F a part owned (and
 flag + 0x80), 0x523 the life item bought, 0x526 the third parts slot, 0x53A..0x53C the damage cut, 0x4C0 + k special weapon k
 owned (`func_80060618` step 3). On the pad, TRIANGLE fires the armed special weapon (measured: one press took 128, slot 13's
@@ -129,7 +129,7 @@ live route reaches the Main Gate with it. It reads the parts table and the slot 
 
 | Part | What is written |
 | --- | --- |
-| Buster | Parts 0x502, 0x505 and 0x514 owned and equipped in three slots (flag 0x526); the levels rebuilt as `func_80061320` does (attack 7, so 90 a shot against New Game's 24) |
+| Buster | Parts 0x502, 0x505 and 0x514 owned and equipped in three slots (flag 0x526); the levels rebuilt as `Buster_levels_rebuild` does (attack 7, so 90 a shot against New Game's 24) |
 | Life | Flag 0x523 and the maximum (and life) 80 + 16 = 96 |
 | Damage cut | Flags 0x53A..0x53C, +0x16C = 3: the arena boss's 48-point hit becomes 12 |
 | Special weapon | Flag 0x4CD; slot 13 (shl_0d, a beam) at levels 3/3/3/0 with its energy filled (0x7FFF, never counted down); +0x172 = +0x170 = 13, armed, allowed |
@@ -227,7 +227,7 @@ Equal final positions do not imply identical execution. Cardon has a first probe
 
 ### A1: pending chapter must be forged too (fixed)
 
-The first version edited image +0x196 only. A GDB watch showed Continue correctly unpacking that byte, then `func_80015734` replacing it with the unchanged pending byte at +0x197. The corrected tool sets both, and the synthetic regression checks both. Preliminary chapter-zero probes in the parent evidence directory are excluded from the results above. The correction is a one-line assignment plus comments/assertions, in its own tooling commit; game C and PS1 bytes are unchanged.
+The first version edited image +0x196 only. A GDB watch showed Continue correctly unpacking that byte, then `Game_entry_state` replacing it with the unchanged pending byte at +0x197. The corrected tool sets both, and the synthetic regression checks both. Preliminary chapter-zero probes in the parent evidence directory are excluded from the results above. The correction is a one-line assignment plus comments/assertions, in its own tooling commit; game C and PS1 bytes are unchanged.
 
 ### A2: early loop/CD phase differs (open)
 

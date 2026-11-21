@@ -15,7 +15,7 @@
 
 extern s32 D_800988E0[]; /* [] as the asm reaches it by lui (outside the gp window) */
 extern u8 D_80097D02, D_80097D03, D_8009A300[]; /* the masks are bytes of D_80097D00 the asm reads gp_rel, one scalar each */
-s32 func_80036D40(u8 *blk);
+s32 Chase_step_toward_object(u8 *blk);
 void Nearobj_list_add(u32 id, u32 addr);
 
 /* Refresh the four chase slots, then scan nearby objects that pass the actor mode's masks.
@@ -36,7 +36,7 @@ u32 Nearobj_pick_nearest(u8 *actor) {
     s32 dx, dy, dz;
 
     for (i = 0, p = D_8009A300; i < 4; i++, p += 0x14) {
-        func_80036D40(p);
+        Chase_step_toward_object(p);
     }
     /* PS1-layout: the record's raw byte offsets */
     nearest_d2 = 0x3D0900;
@@ -324,7 +324,7 @@ extern s32 D_80097D0C[3]; /* the three vector words func_80049C54 takes; the rea
 #define OBJ_POS(i) (*(s16 *)(obj + 0x14 + (i)))
 #define KIND_ROW(sym) (sym[chase[6] * 4])
 
-/* One 0x10-byte chase record of the family of func_80036D40 (PS1-layout: +0..+4 position, +6 kind, +7 state, +8..+0xC velocity, +0xE timer, +0xF a signed
+/* One 0x10-byte chase record of the family of Chase_step_toward_object (PS1-layout: +0..+4 position, +6 kind, +7 state, +8..+0xC velocity, +0xE timer, +0xF a signed
  * height step in 16ths) following the actor record (word +0x80 below the kind's limit, else the state is cleared and 0 returned). State 0: func_80030628
  * (actor, the player work D_800B51B0, a zero vector, the sign-extended actor_yaw) with bit 4 of its result set returns 0; otherwise the record starts at the actor's position
  * (y plus 16 times the signed +0xF) in state 1 with the velocity player position - record position and the first timer of the kind's row. State 1: the vector
@@ -498,9 +498,10 @@ void Fog_third_setup(void) {
     SetFogNear(start, 0x180);
 }
 
-/* Stores value in the scratchpad halfword 0x76 (the fog set-ups above store 0xE00, 0x680 or 0x300 there). */
-void func_80036A78(s16 value) {
-    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x76)) = value;
+/* Sets the scratchpad depth limit at 0x76. The three fog setup routines
+ * write their preset limits there. */
+void Fog_set_depth_limit(s16 limit) {
+    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x76)) = limit;
 }
 
 extern u8 D_8009A370[], D_8009A371[], D_8009A372[]; /* not $gp in the asm: [] */
@@ -540,9 +541,10 @@ typedef struct {
     u8 b[0x28];
 } Bytes40; /* byte-aligned: copied with a run-time alignment check */
 
-/* Sets the fog from the record at D_800BC818: the far colour (its first three bytes) and the near distance (its halfword +4, far 0x180), and copies the 0x28-byte record (starting 0x20 before D_800BC818)
- * to D_8009A350. */
-void func_80036B40(void) {
+/* Reapplies the saved stage fog's far colour and near distance to the GTE.
+ * Copies the 0x28-byte record from D_800BC7F8 into the active fog record.
+ * The stage environment setup populates both of those records. */
+void Fog_restore_stage(void) {
     SetFarColor(D_800BC818[0], D_800BC819[0], D_800BC81A[0]);
     SetFogNear(D_800BC81C[0], 0x180);
     *(Bytes40 *)D_8009A350 = *(Bytes40 *)(D_800BC818 - 0x20); /* PS1-layout: the record at D_800BC7F8, addressed from D_800BC818 (the symbol D_800BC7F8 gives 260 B against 272) */
@@ -599,17 +601,11 @@ extern s32 D_80097D18[3]; /* the same kind of vector as D_80097D0C, sized for th
 #define BX(i) (*(s16 *)(chase + (i)))
 #define OBJ_POS(i) (*(s16 *)(obj + 0x14 + (i)))
 
-/* One 0x14-byte chase record (PS1-layout: +0..+4 position, +6 object id, +7 state, +8..+0xC velocity, +0xE timer, +0xF flag, +0x10 the address
- * of a flagged word) of the near-object list at D_8009A300. Id 0 is an empty slot. An object func_80036294 names that is inactive (byte +0) frees
- * the slot; one whose word +0x80 is above 0x2EFFFFF frees it too, resetting the state. State 0: when func_8003081C reports bit 1 for the
- * object's position seen from the scratch camera vectors and the object is flagged (+6 bit 7) or has a +1 byte of 0x60 or more, the record starts
- * at the player's position (x, y - 0x64, z; the player record D_800B51B0 +0x14) in state 1 with a velocity toward the object (timer 0x32) or,
- * with the flag byte +0xF clear, straight up (timer 0xF). State 1: the vector to the object (an axis delta beyond +-0x687E frees the slot) is
- * normalised, func_80033F04 steers the velocity (0x424, 0xF746EA4), the position moves by 25/1024 of it, func_80049C54 checks the move (twice,
- * the second time at the half step); a failure or an exhausted timer frees the slot; when the position is within 100 of the object on all axes
- * the slot is freed and bit 0 of the word at +4 of the stored address is set. Returns 1 only in that last case. The caller (the near-object
- * picker above) runs it on four records each time. The name stays func_: what the record stands for and what the flag bit means are not known. */
-s32 func_80036D40(u8 *chase) {
+/* Steps one of four 0x14-byte slots in D_8009A300. Starts at the player's
+ * position once the target meets the view and kind tests. Steers toward the
+ * target, clearing the slot on timeout, collision or arrival. On arrival
+ * sets bit 0 at the saved flag address plus 4 and returns 1. */
+s32 Chase_step_toward_object(u8 *chase) {
     u8 *obj;
     PL_WORK *player;
     s32 object_id;

@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived record offsets, request fields, flag numbers and expected byte values of the truth
  * table (written from the asm's description, no bytes read from the disc or the EXE). */
 /* Equivalence test of the FUNCTIONAL `func_80050C2C` (src/main/game_800485E4.c): the actor record's trigger test. Its callees run for real: func_800514FC
- * (the trigger lookup, tested by func_800514FC.c), func_80051970 (the gate), func_800519E4, func_80051A78, func_80063BC8, Sce_flag_test/DA8C (the scene flags),
+ * (the trigger lookup, tested by func_800514FC.c), func_80051970 (the gate), func_800519E4, Stage_trigger_request_scene, func_80063BC8, Sce_flag_test/DA8C (the scene flags),
  * func_8001DDE4, func_8001F6C4 with Cd_enqueue_7_file/Cd_enqueue_7, func_8002EE90 (on live pools, with func_8002F3A8) and the libgte HLE. The expectation comes from the
  * original asm of func_80050C2C and its small callees (their .s files in the matching build's split), read instruction by instruction, record R:
  *
@@ -19,8 +19,8 @@
  *   - type 1, first matching entry: the request record D_800C3558 gets byte +0x14 = -1, halfwords dst x = entry dst x + (R+0x14, a halfword) - entry x, dst
  *     y = halfword R+0x16, dst z = entry dst z + halfword R+0x18 - entry z (16-bit), +0x12 = halfword R+0x56, bytes +0x16 = entry byte 6, +0x15 = 0,
  *     +0x17 = entry byte 7; the result is 1's type with no more calls;
- *   - types 2/4/5/6: the first matching entry; func_800519E4 nonzero ends, else func_80051A78 nonzero ends, else the "request" tail (below); type 8: the
- *     same without func_80051A78; the request tail: byte +0x14 = 2, halfwords +8..+0xE = the entry's dst x y z angle, +0x12 = the entry's dst angle, +0x16 =
+ *   - types 2/4/5/6: the first matching entry; func_800519E4 nonzero ends, else Stage_trigger_request_scene nonzero ends, else the "request" tail (below); type 8: the
+ *     same without Stage_trigger_request_scene; the request tail: byte +0x14 = 2, halfwords +8..+0xE = the entry's dst x y z angle, +0x12 = the entry's dst angle, +0x16 =
  *     entry byte 6, +0x15 = 0, +0x19 = 0x15, +0x18 = 2, +0x17 = entry byte 7, then func_8001F6C4;
  *   - type 3: entries are scanned in order: not matching in x/y/z or the angle test: next; then q = ((hit angle + 0x200) / 1024) & 3 (division toward
  *     zero): q 0 skips the entry when the halfword R+0x18 is below the hit's z, q 1 when R+0x14 is below the hit's x, q 2 when the hit's z is below R+0x18,
@@ -36,7 +36,7 @@
  *   - func_80063BC8 with the byte at Game_work (D_800C1B10) equal to 3 writes the record at 0x800987B0: byte 0 = 1, byte 1 = a1, halfword +2 = 2 when a1 & 2
  *     else 0, bytes +4 = a2, +5 = a3, halfword +6 = 0, word +8 = a0; flags: byte n >> 3, mask 0x80 >> (n & 7); func_800519E4(e): 0 when flag 0x7E0 and
  *     flag (e.flags & 0x1F | 0x7E0) are both clear, else 1 at once when flag 0x7C0 or (e.flags & 0x1F | 0x7C0) is set, else func_80063BC8(0, 0, 0, e.h4) and 1;
- *     func_80051A78(e): kind 1: byte D_800C1B62 zero and flag 0x2C set: scene 0x1B; kind 2: flag 0x28 clear: set it, scene 0x18; kind 3: flag 0x29 clear: set
+ *     Stage_trigger_request_scene(e): kind 1: byte D_800C1B62 zero and flag 0x2C set: scene 0x1B; kind 2: flag 0x28 clear: set it, scene 0x18; kind 3: flag 0x29 clear: set
  *     it, scene 0x27; (each returns 1 after func_8001DDE4(scene)); else 0; func_8001DDE4(s) (when the halfword D_800B521E is not negative) sets byte 0 of D_800C4C48 to
  *     1, byte +1 = s, bytes +8..+0xB = 0, words +4, +0xC, +0x10, +0x14, +0x18, +0x1C, +0xA4 = 0 and the words +0x24..+0x60 = 0;
  *     func_8001F6C4 (the sound file of the request): the table at D_800893BC[byte D_800C356E] (an s16 array), id = its first entry; when the halfword D_800C1B78
@@ -61,7 +61,7 @@
  * +0x10 (the entry's angle), +0x12 (record angle at +0x58), type 1's dst z (entry y for z); flag 0x7B1 as 0x7B2; 0x10's `+= 8` as `+= 9` and `+= 0x80000` as
  * `+= 0x8000`; the call group's `par & 0xF` as `& 0x7`, a1 0x10 as 0x11, the 0x2C table index, 0x60's table value + 1; 0x50's `par & 0xFF` as `par & 0xF`,
  * Game_stage 0xE as 0xF, flags 0x1E/0x27 neighbours and the flag it sets (0x608/0x605); 0x52's flags 0x44/0x49; 0x53's flag 0x56 and the |= 0x40; 0x54's `& 0x1F` as
- * `& 0xF`; 0x56's a3; `||` as `&&` between func_800519E4 and func_80051A78; the entry's flags bit 15 as bit 14; type 1's gate test removed; case 8's z compare
+ * `& 0xF`; 0x56's a3; `||` as `&&` between func_800519E4 and Stage_trigger_request_scene; the entry's flags bit 15 as bit 14; type 1's gate test removed; case 8's z compare
  * turned into `!=`; the +0xBD test as `> 0`; the high-nibble test as `& 0xE0`. 47 further mutations (the angle window, each `q` skip, request bytes, flag numbers, table masks and values, the gate tests, ...) were run against the final test: all fail, 45 of them
  * also a fixture row each (the other two by the random cases only before their rows were moved to a distinguishing nibble). The pool call's mask as 0x57, 0x5E, 0x16, 0x46, 0x36, 0x52, 0x100 and its flags as 4, 1, 7, 0xD, 0x85, and the call removed: all fail (the former survivor 0x57 included). */
 #include "functest.h"

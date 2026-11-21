@@ -5,11 +5,11 @@
 ## m7-swfix10 (swfix lane, r1): main's next easiest functions
 
 Converted (MATCHING, 12 functions): `Thread_close_slot` (`game.c`), `func_8001E390`, `func_8001E3F0`, `func_8001DFEC` (`game_8001DDE4.c`), `func_8006849C`, `Scene_start_takeoff_script` (`game_envelope.c`),
-`func_80019AA4`, `func_80019A70`, `func_80019AE0` (`game_80017618.c`), `func_8001FC50` (`game_8001F23C.c`), `func_80036A88` (`game_800358F0.c`), `StgFx_step_growing_model` (`game_80043F34.c`).
+`func_80019AA4`, `Music_set_stage13_sequence`, `Music_set_stage1B_sequence` (`game_80017618.c`), `func_8001FC50` (`game_8001F23C.c`), `func_80036A88` (`game_800358F0.c`), `StgFx_step_growing_model` (`game_80043F34.c`).
 
 What made the matches:
 
-- **The result variable takes the call's answer first** (`func_80019AA4`, `func_80019A70`, `func_80019AE0`, `func_8001FC50`): `s32 val = Sce_flag_test(0x35) == 0; if (val) { val = 0xFFFF; } else { val = 0x2D; }`.
+- **The result variable takes the call's answer first** (`func_80019AA4`, `Music_set_stage13_sequence`, `Music_set_stage1B_sequence`, `func_8001FC50`): `s32 val = Sce_flag_test(0x35) == 0; if (val) { val = 0xFFFF; } else { val = 0x2D; }`.
   The ternary, a plain `if`/`else` on the call and a separate temporary all give the value `v1` (or `s0` across the call) where the original keeps it in `v0`, the register of the call's result. The permuter found this
   form for both `func_80019AA4` and `func_8001FC50` (score 0 in a few minutes); it is the same blocker the swfix8 notes list for `func_8001997C` and the FUNCTIONAL `func_8001FB24`, but the cure there is not the same
   (see below).
@@ -40,7 +40,7 @@ The ones that stay `INCLUDE_ASM`:
 
 ## Lessons
 
-- **A function stored in a dispatch table gets the table's handler type, even when it ignores the argument.** `func_80019A70`/`AA4`/`AE0` sit in `D_800823A0`, called through `StageHook` (`void (s32)`), and `func_8001FC50` in
+- **A function stored in a dispatch table gets the table's handler type, even when it ignores the argument.** `Music_set_stage13_sequence`/`AA4`/`AE0` sit in `D_800823A0`, called through `StageHook` (`void (s32)`), and `func_8001FC50` in
   `D_80089820`, called through `ObjCall` (`void (ObjHdr *)`); the r1 conversions took `(void)` and were incompatible indirect calls on the PC build (r2: `s32 unused`, `ObjHdr *unused`, same bytes). Check
   `tools/tablecheck.py` (overlay tables), and for main's own tables the dispatcher's call type (`StageHook`, `ObjCall`, ...), before choosing a signature. tablecheck's normal scope does not cover main's own tables.
 - "projection distance", not "fog slope": the second argument of `SetFogNear(a, h)` is `h` (`include/psyq/libgte.h`); the depth-cue coefficient is computed from both.

@@ -1,16 +1,16 @@
 /* Equivalence test of `Actor_pose_build` (MATCHING since m7-lane6big1, FUNCTIONAL before) (src/main/actor_anim.c): poses an actor record's fifteen bones from the two frames
- * func_800329D4 unpacked into the scratchpad. The expectation comes from the original asm of the function and of its callees func_800331A0,
- * func_800333B4 and func_8003340C (their .s files in the matching build's split), read instruction by instruction:
+ * func_800329D4 unpacked into the scratchpad. The expectation comes from the original asm of the function and of its callees Actor_bone_pose_build,
+ * Actor_pose_stack_push and Actor_pose_stack_pop (their .s files in the matching build's split), read instruction by instruction:
  *
- *   - func_800333A0 sets the matrix stack's top word to the address of D_800BC728; the matrix at scratchpad 0xC0 gets its translation (+0x14,
+ *   - Actor_pose_stack_reset sets the matrix stack's top word to the address of D_800BC728; the matrix at scratchpad 0xC0 gets its translation (+0x14,
  *     +0x16, +0x18 of the record, halfwords, shifted left by the byte at scratchpad 0x74) and RotMatrix of {0, yaw, 0} with yaw = halfword +0x56
  *     minus halfword +0x116 (a 16-bit subtraction); the matrix is copied to the record's +0x1A8; the bone table's address is the word at
  *     0x800DD600;
- *   - a push (func_800333B4) stores the 32-byte matrix 0x20 below the top and lowers the top; a pop (func_8003340C) loads it back and raises it;
- *   - a bone (func_800331A0 record, n, rot, pos): the position (three halfwords, each shifted left by the shift byte and cut to 16 bits) goes
+ *   - a push (Actor_pose_stack_push) stores the 32-byte matrix 0x20 below the top and lowers the top; a pop (Actor_pose_stack_pop) loads it back and raises it;
+ *   - a bone (Actor_bone_pose_build record, n, rot, pos): the position (three halfwords, each shifted left by the shift byte and cut to 16 bits) goes
  *     through ApplyMatrix with the scratchpad matrix, RotMatrix(rot) is multiplied into the scratchpad matrix (MulMatrix) and the vector added to its
  *     translation; the record gets halfwords (matrix translation + 7 * (own position <<shift, +0x14.. of the record) + 4) >> 3 at +0x3A8 + 8n (the
- *     three coordinates), the scratchpad matrix at +0x1C8 + 0x20n, then ScaleMatrix of that copy by the word D_80097CFC << shift in all three;
+ *     three coordinates), the scratchpad matrix at +0x1C8 + 0x20n, then ScaleMatrix of that copy by the word Actor_pose_scale << shift in all three;
  *   - the call sequence: push; bone 0 (rot at 0x128, pos at 0x120); bone 8 (rot 0x168, table +0x40); push; bones 9, 10, 11 (rot 0x170, 0x178, 0x180,
  *     table +0x48, +0x50, +0x58); pop; bones 12, 13, 14 (rot 0x188, 0x190, 0x198, table +0x60, +0x68, +0x70); pop; then by the halfword +0x106
  *     (1: p0 = p3 = 0x1A0, p4 = 0x120; 2: p0 = p4 = 0x1A0, p3 = 0x120; 3: all three 0x1A0; anything else: all three 0x120): bone 0 (rot p0 + 8,
@@ -39,8 +39,8 @@
 void Actor_pose_build(void *rec);
 
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: RotMatrix reads it, and it is zero in the test's RAM until filled */
-extern s32 D_80097CFC;
-extern u32 D_80098A80;
+extern s32 Actor_pose_scale;
+extern u32 Actor_pose_stack_top;
 extern u8 D_800BC728[];
 
 #define REC_OFF 0x00144000u /* an arbitrary record, 0x430 bytes used */
@@ -258,8 +258,8 @@ static void pose_run_case(unsigned mode, unsigned shift, s32 scale) {
     u8 *word = (u8 *)MEMMAP_PTR(POSE_BONES_PTR);
     u8 *stk = (u8 *)MEMMAP_PTR(PS1_A(D_800BC728)) - STK; /* the stack's bytes below its base */
     u8 old_rec[REC_SZ], old_tab[TAB_SZ], old_sc[SC_HI - SC_LO], old_stk[STK];
-    u32 old_word = pose_get32(word), old_top = D_80098A80;
-    s32 old_scale = D_80097CFC;
+    u32 old_word = pose_get32(word), old_top = Actor_pose_stack_top;
+    s32 old_scale = Actor_pose_scale;
     u8 old_shift = g_scratch[0x74];
     Shadow *a = (Shadow *)malloc(sizeof(Shadow)), *b = (Shadow *)malloc(sizeof(Shadow));
     unsigned i;
@@ -288,8 +288,8 @@ static void pose_run_case(unsigned mode, unsigned shift, s32 scale) {
     pose_put16(rec + 0x106, mode); /* PS1-layout */
     pose_put32(word, PS1_KSEG0_BASE + TAB_OFF);
     g_scratch[0x74] = (u8)shift;
-    D_80097CFC = scale;
-    D_80098A80 = 0xDEADBEEFu; /* the function sets it */
+    Actor_pose_scale = scale;
+    Actor_pose_stack_top = 0xDEADBEEFu; /* the function sets it */
 
     memset(a, 0, sizeof(*a));
     memcpy(a->rec, rec, REC_SZ);
@@ -332,7 +332,7 @@ static void pose_run_case(unsigned mode, unsigned shift, s32 scale) {
                 break;
             }
     FT_CHECK(ok);
-    FT_CHECK(D_80098A80 == PS1_A(D_800BC728)); /* the top is back at the base, after two levels of pushes */
+    FT_CHECK(Actor_pose_stack_top == PS1_A(D_800BC728)); /* the top is back at the base, after two levels of pushes */
     FT_CHECK(a->depth == 0 && b->depth == 0);
     FT_CHECK(memcmp(a->rec, b->rec, REC_SZ) == 0 && memcmp(a->sc + SC_LO, b->sc + SC_LO, SC_HI - SC_LO) == 0 && memcmp(a->stack, b->stack, STK) == 0); /* the two models agree */
     FT_CHECK(memcmp(tab, a->tab, TAB_SZ) == 0 && pose_get32(word) == PS1_KSEG0_BASE + TAB_OFF); /* the table is only read */
@@ -343,8 +343,8 @@ static void pose_run_case(unsigned mode, unsigned shift, s32 scale) {
     memcpy(stk, old_stk, STK);
     pose_put32(word, old_word);
     g_scratch[0x74] = old_shift;
-    D_80097CFC = old_scale;
-    D_80098A80 = old_top;
+    Actor_pose_scale = old_scale;
+    Actor_pose_stack_top = old_top;
     free(a);
     free(b);
 }

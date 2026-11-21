@@ -221,7 +221,7 @@ main, unsigned char) and vary one axis.
     `%hi/%lo`), the same arrangement as the loader file.
   - Of the 9 functions tried, 8 match at `-G0` with plain scalar externs; none of the 7 that use zone globals matches at
     `-G32` (4 to 26 differing lines, with or without the incomplete-array form). The four object-loop siblings
-    (`func_80016FD4`, `func_80017094`, `func_80017154`, `func_80017478`) are the clearest case: the original reloads the
+    (`func_80016FD4`, `func_80017094`, `Actor_step_pool_10`, `Actor_step_pool_C0`) are the clearest case: the original reloads the
     global at every access, and the incomplete-array form builds the address once.
   - The file's two existing incomplete-array hacks (`D_80098A72[]` in `func_80016D0C`/`func_80016D38`) become plain
     scalar externs and still match.
@@ -291,22 +291,22 @@ main, unsigned char) and vary one axis.
     entries were split by `tools/absrefs.py --update` (bss 18 + 6 + 42 = the old 66, data 4 + 4 + 6 = 14, sdata 2 + 0 + 2 = 4).
   - Mechanism: `units.main.files: {src/main/game_8003545C.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed".
 
-- *D1 amendment, 2026-10-14 (seventh): `src/main/game_8005ECE0.c` (`func_8005ECE0`..`Player_resume_sounds`, 38 functions, 0x8005ECE0..0x8006259C) is compiled at `-G0`, the rest of main
+- *D1 amendment, 2026-10-14 (seventh): `src/main/game_8005ECE0.c` (`Start_select_main_step`..`Player_resume_sounds`, 38 functions, 0x8005ECE0..0x8006259C) is compiled at `-G0`, the rest of main
   stays `-G32` (provisional).* Approved by the user (put to them after m7-userpath33/34), adopted in m7-userpath34 r2. Evidence, measured on the binary and the C:
-  - `func_8005ECE0` (the START screen's second step) reads the message-window flags `D_80098A58` by `lui`/`lw` (14 lines of its asm differ at `-G32`, where a scalar `extern s32` is
+  - `Start_select_main_step` (the START screen's second step) reads the message-window flags `D_80098A58` by `lui`/`lw` (14 lines of its asm differ at `-G32`, where a scalar `extern s32` is
     `$gp`-relative), while the functions of the same file before it (`Map_stage_marker_draw`, 31 references, `func_8005E144`, 6) and `Island_map_reset` after it use `$gp` for the same kind
     of global: the original file was compiled as two units, and the split falls in the middle of ours.
   - The boundaries: `func_8005E144` (0x8005E144, the last function before with a `$gp` reference) and `Island_map_reset` (1 reference, with `Island_map_step` 2 and `func_80062CF0` 5 after
-    it) cannot join. The block is every function from `func_8005ECE0` to `Player_resume_sounds`: none of the 38 has a `$gp` reference (`objdump` of the expected object), so the cut costs them
-    nothing. `func_8005E9F8`, `func_8005EBA4`..`func_8005EC80` also have none and sit between `func_8005E144` and the block; they stay in the `-G32` file because nothing proves the
-    original unit boundary is before `func_8005ECE0` (they are neutral at either `-G`, and can join the block when one of them needs it). The block has seven C functions
-    (`func_80061E0C` and `func_80062028` FUNCTIONAL, `func_8005ECE0` (MATCHING since the cut: its 14 differing lines were this boundary), `func_80060DB8`, `Player_order_swap`, `func_80062368`, `Player_resume_sounds` MATCHING); the rest are asm.
+    it) cannot join. The block is every function from `Start_select_main_step` to `Player_resume_sounds`: none of the 38 has a `$gp` reference (`objdump` of the expected object), so the cut costs them
+    nothing. `Map_draw_marker_frame`, `func_8005EBA4`..`func_8005EC80` also have none and sit between `func_8005E144` and the block; they stay in the `-G32` file because nothing proves the
+    original unit boundary is before `Start_select_main_step` (they are neutral at either `-G`, and can join the block when one of them needs it). The block has seven C functions
+    (`func_80061E0C` and `func_80062028` FUNCTIONAL, `Start_select_main_step` (MATCHING since the cut: its 14 differing lines were this boundary), `func_80060DB8`, `Player_order_swap`, `func_80062368`, `Player_resume_sounds` MATCHING); the rest are asm.
   - The cut is three files: `game_800485E4.c` (0x800485E4..0x8005ECE0, `-G32`), `game_8005ECE0.c` (the block, `-G0`) and `game_8006259C.c` (0x8006259C..0x80064060, `-G32`), named by their
     first function. `config/splat.us.main.yaml` has the code starts 0x4f4e0 and 0x52d9c and the two `.rodata` starts 0x1a4c and 0x1b6c (the block owns the six jump tables
     `jtbl_8001124C`..`jtbl_8001134C`, 0x8001124C..0x8001136C; `jtbl_8001136C` goes with the tail), the shift-census entries were split by `tools/absrefs.py --update` (bss 269 + 68 + 76
     = 413, data 42 + 30 + 4 = 76, sdata 28 in the first; the old entry said 415 bss), and the three globals both halves read (`D_80098934`, `D_800B5600`, `D_800B5320`) moved to `include/startscr.h`.
   - Mechanism: `units.main.files: {src/main/game_8005ECE0.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed".
-  - Unblocked by the cut (not converted here): the START-screen group `Start_choice_list_step`, `func_80060C70`, `Start_buster_screen_step`, `func_80060618`.
+  - Unblocked by the cut (not converted here): the START-screen group `Start_choice_list_step`, `Start_confirm_return_to_title`, `Start_buster_screen_step`, `func_80060618`.
 - *D1 amendment, 2026-10-18 (ninth): `src/main/game_8002C794.c` (`func_8002C794`..`func_8002CFA4`, six functions, 0x8002C794..0x8002D004) is compiled at `-G0`, the rest of main
   stays `-G32` (provisional).* Approved by the user (the finding of m7-card-t9zl, put to them after it), adopted in m7-card-t9zm. Evidence, measured on the binary and the C:
   - The shadow-record queue (`func_8002C794`, `func_8002C8CC`, `func_8002CA10` append a 12-byte record, `func_8002CB18` drains it into `Shadow_draw_queued_quad`) reads and writes the queue length
@@ -331,7 +331,7 @@ main, unsigned char) and vary one axis.
 - *D1 amendment, 2026-10-18 (eighth): `src/main/game_8003B5B4.c` (`Stage_choice_setup` alone, 764 B, 0x8003B5B4..0x8003B8B0) is compiled at `-G0`, the rest of main stays `-G32` (provisional).* Approved by the user
   (2026-10-18), adopted in m7-userpath51. Evidence, measured on the binary and the C:
   - `Stage_choice_setup` (the stage 5 and 6 timers' set-up) reads the request bytes `D_800C1B74` / `D_800C1B75`, the stage tags `D_80089F64`.. and the record table `D_8015C008` by `lui`/`lw` per access
-    (the TARGET at `-G32` differs in 86 lines, at `-G0` in 82: the cut alone does not make it match, the C does the rest); the functions of the same file up to `func_8003A744` (3 `$gp` references) are the
+    (the TARGET at `-G32` differs in 86 lines, at `-G0` in 82: the cut alone does not make it match, the C does the rest); the functions of the same file up to `Light_fixed_models` (3 `$gp` references) are the
     `-G32` unit. The 19 functions from `func_8003A918` to the end of the file have no `$gp` reference (`objdump` of the expected object): they are neutral at either `-G`, and the one that was measured
     (`Stage_choice_set`, 8 lines at `-G32`, 10 at `-G0`) fits `-G32` better, so the block is **the one function**, the smallest contiguous range; the others join it only when one of them needs `-G0`.
   - The cut is three files: `game_80037534.c` (0x80037534..0x8003B5B4, `-G32`), `game_8003B5B4.c` (the block, `-G0`) and `game_8003B8B0.c` (0x8003B8B0..0x8003BE40, `-G32`; `func_8003B8B0` and `func_8003BA58`),
@@ -437,11 +437,11 @@ mechanism (below) and to enable the flag on no file; the loader file stays at th
 
 - *Observed.* At the unit's `-O2` cc1 keeps the address of a global that a function uses several times in a saved
   register across calls. The original rebuilds the address before each use (the loader's `func_8001C95C`,
-  `func_8001CC7C`, `func_8001CF98`, `func_8001B89C`). Compiling the whole file in a scratch object at `-O2
+  `func_8001CC7C`, `Cd_ring_read_start`, `func_8001B89C`). Compiling the whole file in a scratch object at `-O2
   -fno-expensive-optimizations` (the rest of the pipeline unchanged, `-G0`):
   - `func_8001C95C`: exact match (83 differing words and 8 bytes too large at `-O2`). The two variables it compares must be
     `u32`: a signed type gives a signed comparison. The C is in `docs/hard.md`.
-  - `func_8001CC7C`, `func_8001CF98`, `func_8001B89C`: nearer but not matching (7, 16 and 8 differing lines, against
+  - `func_8001CC7C`, `Cd_ring_read_start`, `func_8001B89C`: nearer but not matching (7, 16 and 8 differing lines, against
     56, 53 and 57 words at `-O2`).
   - `func_8001CD60` (now `Cd_ready_cb_buffer`; MATCHING at `-O2`): 64 differing words and 8 bytes too large. The original keeps the ring-buffer
     address in a saved register, the opposite of the four above.
@@ -671,7 +671,7 @@ reason there.
 - **Unsized `[]` externs reached by absolute address are MATCHING** (2026-10-23; section 4 prescribes them), and so is an extern given its real
   type, e.g. a record declared as the array it is (`D_800987B0`, m7-dwaudit2).
 - **A dead variable reused as a loop counter is MATCHING** (user, 2026-10-24): e.g. `for (hdr = 0; hdr < 2; hdr++)` after `hdr`'s last read
-  (`func_8002D0D0`), with a comment that the reuse is NEEDED, when the variable is really dead there and the function uses no other device.
+  (`Actor_texture_apply_uv_offset`), with a comment that the reuse is NEEDED, when the variable is really dead there and the function uses no other device.
 - **A narrow counter is MATCHING when the asm shows the original width** (user, 2026-10-24): e.g. `s16 slot` over four slots in st09
   `func_80107334`, where the asm sign-extends the counter with a shift pair after each step (only a halfword variable produces them) and no
   `s32` form matches; the comment cites that evidence, not the size difference.

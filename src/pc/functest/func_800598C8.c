@@ -8,7 +8,7 @@
  *   - else func_80063F28(0), func_80063F28(1), THEN the word +0xB8 is read:
  *       & 0x10080000 (the halfword +0xBA & 0x1008): func_8001A008(0x83, 1, 0) and the common tail;
  *       else if the halfword +0xBA & 0x4000: func_8001A008(0x82, 1, 0), THEN the signed byte +0x71 and D_8009899C are read: e = &L4[(s8)(+0x71) + D_8009899C]; old = *e;
- *       *e = L0[D_80098B2D]; L0[D_80098B2D] = old; func_80061320() (no argument), then the common tail;
+ *       *e = L0[D_80098B2D]; L0[D_80098B2D] = old; Buster_levels_rebuild() (no argument), then the common tail;
  *       else, x = D_8009899C, y = D_800989D4 (bytes, unsigned compares): x != 0 and x < y: Screen_fx_start(0, 0x20018), Screen_fx_start(1, 0x20019); x != 0 otherwise: Screen_fx_start(0, 0x20018);
  *       x == 0 and 0 < y: Screen_fx_start(0, 0x20019); the call returns 0;
  *   - the common tail: text = the word +0x44 (read after the sound), the byte +0x79 = the byte +0x71 (read now), the word +0 &= 0xFEFFFFFF, D_80098A58 &= 0xFFFD7FFF, p = the word +0x6C,

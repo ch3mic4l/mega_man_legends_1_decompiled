@@ -1,6 +1,6 @@
 # Hard functions of m7-maintwentieth1 (lane 4, r1, 2026-10-28)
 
-Six main `INCLUDE_ASM` functions tried smallest first. `func_80047DD8` became MATCHING (see `docs/naming.md`, "m7-maintwentieth1"). The five below stay `INCLUDE_ASM`. Sizes are the compiled object's symbol size against the expected one.
+Six main `INCLUDE_ASM` functions tried smallest first. `Effect_radial_init` became MATCHING (see `docs/naming.md`, "m7-maintwentieth1"). The five below stay `INCLUDE_ASM`. Sizes are the compiled object's symbol size against the expected one.
 
 - `func_80057A24` (`game_800485E4.c`, 112 B): best plain form **4 differing lines, 116 B against 112, score 170**. The target ends `lw v1,D_8008CBA4; li v0,1; sw v1,0x6c(s0)`; ours loads into v0 and stores before the `li`. One farm permuter run (30 min) reached score 0 only with an `if (1) { s32 new_var; ... return 1; }` wrapper and an `unsigned int` return type, both devices, so the function stays ASM.
 - `func_8005BFC0` (`game_800485E4.c`, 292 B): best form **40 differing lines, 296 B against 292**. Form: `sec = frames / 30; out[6] = tab[frames % 3 * 3]; out[5] = tab[frames % 30 / 3]; out[3] = tab[sec % 10]; out[2] = tab[sec % 60 / 10]; out[0] = tab[sec / 60 % 10]`. Differs: the `mfhi` of `sec / 60` lands in v0 in the target (a3 in ours), the 0xCCCCCCCD constant lives in a3 in the target (t0 in ours), and ours has one extra `addu`.

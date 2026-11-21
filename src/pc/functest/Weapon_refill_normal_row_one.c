@@ -1,6 +1,6 @@
-/* Equivalence test of `func_8005C8A4` (MATCHING since m7-swfix20) (src/main/game_800485E4.c): the menu's repeat step for an actor record (its byte +0xF counts
+/* Equivalence test of `Weapon_refill_normal_row_one` (MATCHING since m7-swfix20) (src/main/game_800485E4.c): the menu's repeat step for an actor record (its byte +0xF counts
  * frames). Title rung of `build/pc/fncov/default.json`.
- * The expectation comes from the original asm, read instruction by instruction (func_8005C8A4.s of the matching build's split):
+ * The expectation comes from the original asm, read instruction by instruction (Weapon_refill_normal_row_one.s of the matching build's split):
  *
  *   - the first thing is a call of func_80037604(Player_work, 1); its result (a signed halfword) is the step. That function reads the SIGNED byte at
  *     Player_work + 0x4FD (the one at +0x4F5 + (1 << 3)) as an index i and returns the signed halfword at index i * 4 + 1 of the array whose address is the
@@ -31,7 +31,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_8005C8A4(u8 *arg0);
+void Weapon_refill_normal_row_one(u8 *arg0);
 
 #define PW_OFF 0x000B51B0u   /* Player_work */
 #define PW_LO 0x80u          /* the window of Player_work the case may touch: +0x80 .. +0x980 */
@@ -201,12 +201,12 @@ static void run_case(const In *in) {
     put16(want_pw, O_H - PW_LO, (u16)w.h);
     want_rec[REC_LO + O_CNT] = w.counter;
 
-    func_8005C8A4(ps1ram + REC_OFF);
+    Weapon_refill_normal_row_one(ps1ram + REC_OFF);
 
     ok = memcmp(ps1ram + PW_OFF + PW_LO, want_pw, PW_LEN) == 0 && memcmp(ps1ram + REC_OFF - REC_LO, want_rec, REC_LEN) == 0 &&
          memcmp(ps1ram + ARR_OFF - ARR_LO, arr0, sizeof(arr0)) == 0;
     if (!ok)
-        fprintf(stderr, "func_8005C8A4: who %d idx 0x%02X H %d counter 0x%02X step %d: want counter 0x%02X H %d (%s)\n", in->who, in->idx, in->h,
+        fprintf(stderr, "Weapon_refill_normal_row_one: who %d idx 0x%02X H %d counter 0x%02X step %d: want counter 0x%02X H %d (%s)\n", in->who, in->idx, in->h,
                 in->counter, arr_at((s32)(s8)in->idx * 4 + 1), w.counter, w.h,
                 memcmp(ps1ram + PW_OFF + PW_LO, want_pw, PW_LEN) == 0 ? "window same" : "window differs");
     FT_CHECK(ok);
@@ -230,7 +230,7 @@ static void setup_array(u32 seed) {
     }
 }
 
-void functest_func_8005C8A4(void) {
+void functest_Weapon_refill_normal_row_one(void) {
     static const s16 HS[] = {0, 1, -1, 0x7FFF, (s16)0x8000, 0x100, 2, -2};
     static const u8 CS[] = {0, 1, 0x0F, 0x10, 0x11, 0x12, 0x7F, 0x80, 0xFE, 0xFF, 5, 0x30};
     static const u8 IDX[] = {0, 1, 7, 0x80, 0xFF, 0x7F, 8, 6};

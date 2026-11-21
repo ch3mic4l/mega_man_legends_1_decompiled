@@ -1,22 +1,22 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table placements and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8005A634` (src/main/game_800485E4.c, 548 bytes, a message window's answer command that marks an entry of the list D_800B5604 and swaps it with a second one,
- * a MojiCmdFn, the sibling of func_8005A634; m7-userpath59). The asm is func_8005A634.s of the matching build's split, in the order of its accesses (b = the slot, MojiSlot of include/mojislot.h):
+/* Equivalence test of the FUNCTIONAL `Moji_cmd_EC_swap_answers` (src/main/game_800485E4.c, 548 bytes, a message window's answer command that marks an entry of the list D_800B5604 and swaps it with a second one,
+ * Moji command 0xEC, the sibling of func_800598C8; m7-userpath59). The asm is Moji_cmd_EC_swap_answers.s of the matching build's split, in the order of its accesses (b = the slot, MojiSlot of include/mojislot.h):
  *
- *   - if the flag 0x1000000 of the word +0 is clear: the word +0 = (it | 0x1000000) & 0xFFFF7FFF, the halfword +4 = 5, the byte +0x71 = the byte +0x79, D_80098851 (the marked entry) = 0xFF;
+ *   - if the flag 0x1000000 of the word +0 is clear: the word +0 = (it | 0x1000000) & 0xFFFF7FFF, the halfword +4 = 5, the byte +0x71 = the byte +0x79, Moji_answer_marked_index (the marked entry) = 0xFF;
  *   - the word +0 &= 0xFFBFFFFF; the halfword +4 (signed): if > 0 it becomes itself - 1 and the call returns 0;
  *   - else func_80063F28(0), func_80063F28(1), THEN the word +0xB8 is read:
  *       & 0x10080000 (the halfword +0xBA & 0x1008): func_8001A008(0x83, 1, 0), then text = the word +0x44, the byte +0x79 = the byte +0x71 (read now), the word +0 &= 0xFEFFFFFF, p = the word +0x6C,
- *       func_8005382C(p[1], text, p[2]) (bytes), D_80098851 = 0xFF, returns 0;
- *       else if the halfword +0xBA & 0x4000: func_8001A008(0x82, 1, 0), THEN m = D_80098851 is read:
- *         m == 0xFF: D_80098851 = the byte +0x71 + D_8009899C (bytes, the low byte kept);
- *         else the signed byte +0x71 and D_8009899C are read: e = &L4[(s8)(+0x71) + D_8009899C] (L4 = D_800B5604); old = *e; *e = L4[m] (m unsigned); L4[D_80098851 read again] = old; func_80061320() (no
- *         argument); the byte +0x79 = the byte +0x71 (read now); D_80098851 = 0xFF; returns 0;
+ *       func_8005382C(p[1], text, p[2]) (bytes), Moji_answer_marked_index = 0xFF, returns 0;
+ *       else if the halfword +0xBA & 0x4000: func_8001A008(0x82, 1, 0), THEN m = Moji_answer_marked_index is read:
+ *         m == 0xFF: Moji_answer_marked_index = the byte +0x71 + D_8009899C (bytes, the low byte kept);
+ *         else the signed byte +0x71 and D_8009899C are read: e = &L4[(s8)(+0x71) + D_8009899C] (L4 = D_800B5604); old = *e; *e = L4[m] (m unsigned); L4[Moji_answer_marked_index read again] = old; Buster_levels_rebuild() (no
+ *         argument); the byte +0x79 = the byte +0x71 (read now); Moji_answer_marked_index = 0xFF; returns 0;
  *       else, x = D_8009899C, y = D_800989D4 (bytes, unsigned compares): x != 0 and x < y: Screen_fx_start(0, 0x20018), Screen_fx_start(1, 0x20019); x != 0 otherwise: Screen_fx_start(0, 0x20018);
  *       x == 0 and 0 < y: Screen_fx_start(0, 0x20019); the call returns 0.
  *
  * The calls are **recording doubles** (wraps.c: the generic hook ft_gen_hook with the kinds FTG_63F28, FTG_A008, FTG_61320, FTG_SCRFX, FTG_5382C): each logs (kind, a, b, c), takes a snapshot of the whole RAM and scratchpad
  * (model run) or compares with it (C run), so a store before a call or a different argument is seen, and **changes what the asm reads afterwards** when the case says so (`scr`): the slot's +0x44, +0x71, +0xB8, +0xBA,
- * D_80098851, D_8009899C, D_800989D4 and the command's bytes 1 and 2 get new values after every call (a C that read one of them too early, or again after a call the asm does not, differs).
+ * Moji_answer_marked_index, D_8009899C, D_800989D4 and the command's bytes 1 and 2 get new values after every call (a C that read one of them too early, or again after a call the asm does not, differs).
  *
  * Expectations: (1) the literal rows `rows`: the whole RAM and scratchpad after the call = the entry image plus the row's stores, the call log literal, the return value 0, and the far-store controls rejected;
  * (2) `model()` against the C on seeded random cases (every branch; the counter negative, zero and positive; the signed bytes; the unsigned limits above 0x7F; the mark 0xFF and not): images, call logs, return values and
@@ -29,12 +29,12 @@
 #include "wraps.h"
 
 /* the function is a handler of the message command table: the one handler type MojiCmdFn */
-_Static_assert(FT_SAME_TYPE(func_8005A634, MojiCmdFn), "func_8005A634 vs MojiCmdFn");
+_Static_assert(FT_SAME_TYPE(Moji_cmd_EC_swap_answers, MojiCmdFn), "Moji_cmd_EC_swap_answers vs MojiCmdFn");
 
 #define O_L4 0x000B5604u   /* D_800B5604 */
 #define O_X 0x0009899Cu    /* D_8009899C */
 #define O_Y 0x000989D4u    /* D_800989D4 */
-#define O_MARK 0x00098851u /* D_80098851 */
+#define O_MARK 0x00098851u /* Moji_answer_marked_index */
 #define ROW_SLOT 0x00130000u
 #define ROW_CMD 0x00140000u
 
@@ -115,7 +115,7 @@ typedef struct {
     u32 hb8, hba;   /* the pad halfwords */
     u32 cb[5];      /* the command bytes */
     u32 x, y;       /* D_8009899C, D_800989D4 */
-    u32 mark;       /* D_80098851 */
+    u32 mark;       /* Moji_answer_marked_index */
     u32 sw_e, sw_m; /* L4[x + (s8)b71] and L4[mark], the bytes the swap exchanges */
     int scr;        /* the hook changes what the asm reads afterwards */
     u32 sd;         /* the scramble's seed */
@@ -217,7 +217,7 @@ static long long hook(int kind, long long a, long long b, long long c) {
             n_entry_checks++;
             if (!fm_equal(&im_now, &im_at[n])) {
                 if (entry_bad == 0)
-                    (void)fm_cmp("func_8005A634", "the image at a call", &im_at[n], &im_now);
+                    (void)fm_cmp("Moji_cmd_EC_swap_answers", "the image at a call", &im_at[n], &im_now);
                 entry_bad++;
             }
         }
@@ -526,7 +526,7 @@ static int row_run(const Row *r, unsigned idx) {
     memset(&lg, 0, sizeof(lg));
     ft_gen_hook = hook;
     snapmode = 2;
-    ret_c = func_8005A634(PS1_P(MojiSlot, PS1(c.slot)));
+    ret_c = Moji_cmd_EC_swap_answers(PS1_P(MojiSlot, PS1(c.slot)));
     snapmode = 0;
     ft_gen_hook = NULL;
     lg.ret = ret_c;
@@ -538,7 +538,7 @@ static int row_run(const Row *r, unsigned idx) {
     ok = ok && same_log(&lg, &want) && same_log(&log_m, &want) && entry_bad == 0;
     if (!ok) {
         fx_fail++;
-        fprintf(stderr, "func_8005A634: row %u (%s) failed (calls %u, ret %d)\n", idx + 1, r->name, lg.n, lg.ret);
+        fprintf(stderr, "Moji_cmd_EC_swap_answers: row %u (%s) failed (calls %u, ret %d)\n", idx + 1, r->name, lg.n, lg.ret);
     }
     FT_CHECK(ok);
     n_far_ok += (unsigned)fm_far_controls(&im_want, &im_c, &im_m, &n_far);
@@ -646,14 +646,14 @@ static void run_case(void) {
     memset(&lg, 0, sizeof(lg));
     ft_gen_hook = hook;
     snapmode = 2;
-    ret_c = func_8005A634(PS1_P(MojiSlot, PS1(c.slot)));
+    ret_c = Moji_cmd_EC_swap_answers(PS1_P(MojiSlot, PS1(c.slot)));
     snapmode = 0;
     ft_gen_hook = NULL;
     lg.ret = ret_c;
     fm_save(&im_c);
     ok = fm_equal(&im_c, &im_m) && same_log(&lg, &log_m) && ret_c == 0;
     if (!ok) {
-        fprintf(stderr, "func_8005A634: random case %u (flags 0x%X cnt 0x%X hba 0x%X x %u y %u scr %d): the C and the model differ (calls %u/%u, ret %d/%d)\n", n_cases, c.flags, c.cnt, c.hba, c.x, c.y, c.scr,
+        fprintf(stderr, "Moji_cmd_EC_swap_answers: random case %u (flags 0x%X cnt 0x%X hba 0x%X x %u y %u scr %d): the C and the model differ (calls %u/%u, ret %d/%d)\n", n_cases, c.flags, c.cnt, c.hba, c.x, c.y, c.scr,
                 lg.n, log_m.n, ret_c, ret_m);
         (void)fm_cmp("random case", "the C", &im_m, &im_c);
         n_bad++;
@@ -688,7 +688,7 @@ static void run_case(void) {
     n_cases++;
 }
 
-void functest_func_8005A634(void) {
+void functest_Moji_cmd_EC_swap_answers(void) {
     unsigned i, nrows = (unsigned)(sizeof(rows) / sizeof(rows[0]));
     int f;
 
@@ -712,10 +712,10 @@ void functest_func_8005A634(void) {
     FT_CHECK(n_far > 100 && n_far_ok == n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++) {
         if (rej[f] < 3)
-            fprintf(stderr, "func_8005A634: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
+            fprintf(stderr, "Moji_cmd_EC_swap_answers: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
         FT_CHECK(rej[f] >= 3);
     }
-    printf("func_8005A634: %u rows + %u cases; %u far-store controls; flawed models rejected:", nrows, n_cases, n_far);
+    printf("Moji_cmd_EC_swap_answers: %u rows + %u cases; %u far-store controls; flawed models rejected:", nrows, n_cases, n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++)
         printf(" %u/%u", rej[f], flawruns[f]);
     printf("\n");

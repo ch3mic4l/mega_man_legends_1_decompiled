@@ -51,7 +51,7 @@ Census after the four fixes (before the sweep's own changes): 639 findings (646 
 | `func_80036C50` | main/game_800358F0 | D4 | c | plain form 2 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
 | `func_80039B80` | main/game_80037534 | D4 | c | plain form 3 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
 | `Camera_move_start_scene_hold` | main/game_80037534 | D4 | c | plain form 7 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
-| `func_800534E0` | main/game_800485E4 | D4 | c | plain form 11 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
+| `Contact_carry_position` | main/game_800485E4 | D4 | c | plain form 11 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
 | `func_8010CB1C` | st0a/text_80108794 | D4 | c | plain form 2 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
 | `func_80105118` | st0b/text_80101270 | D4 | c | the brightness-fill loop family: plain form 2 lines off (the constant is loaded after the counter); the farm permuter's score-0 form re-adds the local; m7-repromote1: do-while, `!= -1` and `--i >= 0` loop shapes also 2 lines off (11 lines for `!= -1`), the constant still loads after the counter; **MATCH in m7-stagesingle2 r4** (named constant local, user ruling 2026-11-01) |
 | `func_8010BECC` | st0a/text_80108794 | D4 | c | the brightness-fill loop family: plain form 4 lines off (the constant is loaded after the counter); same loop shape as func_80105118, whose permuter run applies; **MATCH in m7-stagesingle2 r4** (named constant local, user ruling 2026-11-01) |
@@ -82,7 +82,7 @@ Census after the four fixes (before the sweep's own changes): 639 findings (646 
 | `func_801DB43C` | support/text | D8 (file) | a | SupFlagRec.other of D_801DBE90 instead of D_801DBE94; matches |
 
 ## Findings of the permuter runs
-- Every score-0 hit for a parked constant (`Logo_movie_upload`, `func_800131FC`, `Cd_enqueue_7`, `func_80036C50`, `func_80039B80`, `Camera_move_start_scene_hold`, `func_800534E0`, `func_8010CB1C`, `func_80105118`) is the same device with a new name (`int new_var; new_var = <constant>;`): the permuter cannot find a form without it. The one exception is `func_8011277C`: its hit is a statement-order swap (the two stores in ascending offset order), no local.
+- Every score-0 hit for a parked constant (`Logo_movie_upload`, `func_800131FC`, `Cd_enqueue_7`, `func_80036C50`, `func_80039B80`, `Camera_move_start_scene_hold`, `Contact_carry_position`, `func_8010CB1C`, `func_80105118`) is the same device with a new name (`int new_var; new_var = <constant>;`): the permuter cannot find a form without it. The one exception is `func_8011277C`: its hit is a statement-order swap (the two stores in ascending offset order), no local.
 - `func_800D8928` (best score 180) and `func_800D935C` (605) have no hit; the nine-function pos family shares the second's asm.
 - To demote a function whose `.s` was removed when it became C, add the `INCLUDE_ASM` line and run `configure.py --unit U --force-splat` (splat writes the function's `nonmatchings` `.s` again); `make` alone does not.
 

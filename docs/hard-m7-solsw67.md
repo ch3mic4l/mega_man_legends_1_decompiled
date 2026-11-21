@@ -121,7 +121,7 @@ not alter any function. Screened-only rows took under one focused minute each.
 | Function / unit | Lines / score | C / expected bytes | Disposition and controlling history |
 | --- | ---: | ---: | --- |
 | `func_80011DA8` / logo | ASM MATCH | 480 / 480 | Fresh representation miss above; no C result. |
-| `func_800331A0` / main | MATCH | 512 / 512 | Untried: private eight-byte frame pad; no single qualifying sibling. mainsecond2, retry3a, prior solsw33/54. |
+| `Actor_bone_pose_build` / main | MATCH | 512 / 512 | Untried: private eight-byte frame pad; no single qualifying sibling. mainsecond2, retry3a, prior solsw33/54. |
 | `func_80114988` / st06 | MATCH | 352 / 352 | Untried: private sixteen-byte frame gap; prior original-sibling audit does not cover the full gap. stagesingle1, prior solsw5/29/49. |
 | `func_80105D20` / st06 | MATCH | 2296 / 2296 | Untried: unsupported frame gap and global address held across a call for one update. retry2a, prior solsw30/46. |
 | `func_80101218` / st11 | 3 / 15 | 388 / 388 | Untried: early sub pointer serves one random halfword; byte-split workaround explicitly refused 11-03. stagefam3, prior solsw34/44. |

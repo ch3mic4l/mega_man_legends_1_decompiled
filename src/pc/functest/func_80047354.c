@@ -111,7 +111,7 @@ static void oracle(void) {
 void functest_func_80047354(void) {
     unsigned mode,alloc,variant,j;PcGte before,after;
     ft_gen_hook=bank;ft_hook_debris=pool;ft_hook_terrain_probe=height;
-    ft_hook_func_8001A050=sound;ft_hook_StgFx_spray=spray;ft_hook_func_80047C84=init;
+    ft_hook_func_8001A050=sound;ft_hook_StgFx_spray=spray;ft_hook_Effect_scale_spray_init=init;
     for(mode=0;mode<256;mode++)for(alloc=0;alloc<4;alloc++)for(variant=0;variant<9;variant++) {
         u8*r;for(j=0;j<sizeof(initial);j++)((u8*)&initial)[j]=(u8)(j*37+mode+variant);
         /* PS1-layout: 48-byte effect; state +0..C, matrix +18..37, position +38..3D, scale +3E, color +40, velocity +44/+46. */
@@ -127,5 +127,5 @@ void functest_func_80047354(void) {
         FT_CHECK(at==count);FT_CHECK(equal(&model));
         FT_CHECK(memcmp(&pc_gte,&after,sizeof(after))==0);
     }
-    ft_gen_hook=0;ft_hook_debris=0;ft_hook_terrain_probe=0;ft_hook_func_8001A050=0;ft_hook_StgFx_spray=0;ft_hook_func_80047C84=0;
+    ft_gen_hook=0;ft_hook_debris=0;ft_hook_terrain_probe=0;ft_hook_func_8001A050=0;ft_hook_StgFx_spray=0;ft_hook_Effect_scale_spray_init=0;
 }

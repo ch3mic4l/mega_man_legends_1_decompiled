@@ -161,7 +161,7 @@ void Actor_stage_reset(void *actor, s32 restore_save) {
 }
 
 extern u16 D_800C0C26[], D_800C0F96[], D_800C0FE6[]; /* first pad input and two scripted input rows; [] keeps absolute addressing */
-void func_8003C418(void *rec);
+void Actor_mode_step(void *rec);
 
 /* Player record i of D_800B51B0, and its input halfwords +0x11C..+0x122 (not named in PL_WORK yet). */
 #define PL(i) (((PL_WORK *)D_800B51B0)[i])
@@ -200,7 +200,7 @@ void Player_step_input(void) {
                 RESTORE_SAVED();
             }
         }
-        func_8003C418(&PL(0));
+        Actor_mode_step(&PL(0));
     }
     if ((s8)PL(1).f00 & PL(1).f06 & 1) {
         if (!(PL(1).fBD & 0x40)) {
@@ -208,7 +208,7 @@ void Player_step_input(void) {
         } else {
             CLEAR_INPUT(1);
         }
-        func_8003C418(&PL(1));
+        Actor_mode_step(&PL(1));
     }
 }
 
@@ -236,7 +236,7 @@ void Player_records_update(void) {
 }
 #undef PL
 
-/* The part of an actor record (PS1-layout) that func_8003C418 reads and writes. */
+/* The part of an actor record (PS1-layout) that Actor_mode_step reads and writes. */
 typedef struct {
     u8 pad0[8];
     u8 mode;
@@ -258,27 +258,27 @@ void func_8003234C(u8 *, u8);
 void func_800323FC(void *, s32, s32);
 s32 func_8004324C(s8 *rec);
 
-/* Runs the record's mode handler, then the animation bookkeeping: with func_8004324C returning 0 the wanted animation (fAC) and phase
- * (fA4) replace the current ones (f104, f100); a changed f104 starts it (Actor_anim_select) and is remembered in f105, else the running one is
- * stepped (func_800323FC); likewise fAC against fAD (Actor_anim_start / func_8003234C). */
-void func_8003C418(void *rec) {
-    ActRec *r = rec;
+/* Player_step_input calls this once for each live player record.
+ * Dispatches the actor mode and updates both animation channels,
+ * starting a new animation if its key changed or stepping the current one. */
+void Actor_mode_step(void *rec) {
+    ActRec *actor = rec;
 
-    PS1_FN(ActFn, D_80089F94[r->mode])(r);
-    if (func_8004324C((s8 *)r) == 0) {
-        r->f104 = r->fAC;
-        r->f100 = r->fA4;
+    PS1_FN(ActFn, D_80089F94[actor->mode])(actor);
+    if (func_8004324C((s8 *)actor) == 0) {
+        actor->f104 = actor->fAC;
+        actor->f100 = actor->fA4;
     }
-    if (r->f104 != r->f105) {
-        Actor_anim_select(r, r->f174 & 3, r->f104, r->f100);
-        r->f105 = r->f104;
+    if (actor->f104 != actor->f105) {
+        Actor_anim_select(actor, actor->f174 & 3, actor->f104, actor->f100);
+        actor->f105 = actor->f104;
     } else {
-        func_800323FC(r, r->f174 & 3, r->f104);
+        func_800323FC(actor, actor->f174 & 3, actor->f104);
     }
-    if (r->fAC != r->fAD) {
-        Actor_anim_start(r, r->fAC, r->fA4);
+    if (actor->fAC != actor->fAD) {
+        Actor_anim_start(actor, actor->fAC, actor->fA4);
     } else {
-        func_8003234C((u8 *)r, r->fAC);
+        func_8003234C((u8 *)actor, actor->fAC);
     }
 }
 
@@ -289,7 +289,7 @@ u16 func_80050C2C(u8 *rec);
 void func_80053158(u8 *rec, u8 *o);
 void func_8005331C(u8 *rec, u8 *o);
 void func_8002C794(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_8002D004(s32 rec, u32 cell_a, u32 cell_b);
+void Actor_texture_select_cells(s32 rec, u32 cell_a, u32 cell_b);
 void func_800329D4(void *rec);
 void Actor_pose_build(void *rec);
 
@@ -357,7 +357,8 @@ void Actor_frame_update(u8 *rec) {
             *(s32 *)(rec + 0x20) = *(s32 *)(rec + 0x38);
         }
     }
-    func_8002D004((s32)PS1_A(rec), *(s8 *)(rec + 0x168), *(s8 *)(rec + 0x169));
+    /* PS1-layout: actor texture cells at +0x168 and +0x169. */
+    Actor_texture_select_cells((s32)PS1_A(rec), *(s8 *)(rec + 0x168), *(s8 *)(rec + 0x169));
     func_800329D4(rec);
     Actor_pose_build(rec);
     if (rec[0] & 2) {
@@ -365,7 +366,7 @@ void Actor_frame_update(u8 *rec) {
     }
 }
 
-/* The part of an actor record (PS1-layout) that func_8003C7B0 resets. */
+/* The part of an actor record (PS1-layout) that Actor_mode_init resets. */
 typedef struct {
     u8 pad0[6];
     u8 flags;
@@ -403,45 +404,46 @@ typedef struct {
 } ActReset;
 PS1_LAYOUT(ActReset, 0x44C);
 
-/* Puts an actor record into mode 1 with its motion, timers and animation state cleared (f175 = 7), sets the two low flag bits, selects
- * animation 0 through Actor_anim_request and starts animation 5 phase 0 (Actor_anim_select). */
-void func_8003C7B0(void *rec) {
-    ActReset *r = rec;
+/* Mode 0 in the actor mode table. Clears movement and animation state,
+ * enables the actor flags and puts the record in mode 1. Queues animation
+ * 0 and selects the initial animation 5. */
+void Actor_mode_init(void *rec) {
+    ActReset *actor = rec;
 
-    r->mode = 1;
-    r->f6C = 0x3C;
-    r->f44 = 0;
-    r->f46 = 0;
-    r->f48 = 0;
-    r->f114 = 0;
-    r->f116 = 0;
-    r->f118 = 0;
-    r->f112 = 0;
-    r->f113 = 0;
-    r->f110 = 0;
-    r->f71 = 0;
-    r->f73 = 0;
-    r->f188 = 0;
-    r->f18C = 0;
-    r->f190 = 0;
-    r->f194 = 0;
-    r->f168 = 0;
-    r->f169 = 0;
-    r->f104 = 0;
-    r->fAC = 0;
-    r->f105 = 0;
-    r->fAD = 0;
-    r->f174 = 0;
-    r->f177 = 0;
-    r->f175 = 7;
-    r->f108 = 0;
-    r->f10A = 0;
-    r->f44B = 0;
-    r->f44A = 0;
-    r->f184 = 0;
-    r->flags |= 3;
-    Actor_anim_request(r, 0, 0, 1);
-    Actor_anim_select(r, 0, 5, 0);
+    actor->mode = 1;
+    actor->f6C = 0x3C;
+    actor->f44 = 0;
+    actor->f46 = 0;
+    actor->f48 = 0;
+    actor->f114 = 0;
+    actor->f116 = 0;
+    actor->f118 = 0;
+    actor->f112 = 0;
+    actor->f113 = 0;
+    actor->f110 = 0;
+    actor->f71 = 0;
+    actor->f73 = 0;
+    actor->f188 = 0;
+    actor->f18C = 0;
+    actor->f190 = 0;
+    actor->f194 = 0;
+    actor->f168 = 0;
+    actor->f169 = 0;
+    actor->f104 = 0;
+    actor->fAC = 0;
+    actor->f105 = 0;
+    actor->fAD = 0;
+    actor->f174 = 0;
+    actor->f177 = 0;
+    actor->f175 = 7;
+    actor->f108 = 0;
+    actor->f10A = 0;
+    actor->f44B = 0;
+    actor->f44A = 0;
+    actor->f184 = 0;
+    actor->flags |= 3;
+    Actor_anim_request(actor, 0, 0, 1);
+    Actor_anim_select(actor, 0, 5, 0);
 }
 
 typedef void RecFn(u8 *rec);
@@ -563,13 +565,11 @@ void Actor_action_stand(u8 *rec) {
     }
 }
 
-/* Action 1 of an actor record (entry 1 of D_80089FA4, run by Actor_action_step before the collision update; the play path reaches it with the D-pad held in the first corridor, so
- * most likely the walk; PS1-layout). Phase 0 (+0xA clear): sets +0xA = 1, clears the halfword +0x48, sets the turn +0x44 to +0x50 (side byte +0xB clear) or -0x50, ORs 4 into +0x174 and,
- * with one of the bits 0xC0 of it or +0x177 set, starts animation 0x40 (bit 0x40) or 0x60 with the byte +0x100 and ends. Otherwise (and in later calls), with neither set: starts
- * animation 0xC or 0xD by the side byte, steps the turn +0xB4 by 0x20 or 0x40 (func_80042044), requests the sound 0x90 when bit 7 of +0xA6 is set and moves the record by the turn +0x44
- * (Actor_move_local). Which action it is is not known for sure, so the name stays. */
-void func_8003CBF8(u8 *rec) {
-    u32 v;
+/* Walks the actor forward or backward in action 1. The direction selects
+ * the movement speed, animation and turn rate. Moves along the actor's
+ * facing and requests a footstep sound on animation cue. */
+void Actor_action_walk(u8 *rec) {
+    u32 walk_flags;
 
     if (rec[0xA] == 0) {
         rec[0xA] = 1;
@@ -579,10 +579,10 @@ void func_8003CBF8(u8 *rec) {
         } else {
             *(s16 *)(rec + 0x44) = -0x50;
         }
-        v = rec[0x174] | 4;
-        rec[0x174] = v;
-        if ((v & 0xC0) || *(s8 *)(rec + 0x177) != 0) {
-            if (v & 0x40) {
+        walk_flags = rec[0x174] | 4; /* PS1-layout */
+        rec[0x174] = walk_flags; /* PS1-layout */
+        if ((walk_flags & 0xC0) || *(s8 *)(rec + 0x177) != 0) { /* PS1-layout */
+            if (walk_flags & 0x40) {
                 Actor_anim_request(rec, 0x40, rec[0x100], 0); /* PS1-layout */
             } else {
                 Actor_anim_request(rec, 0x60, rec[0x100], 0); /* PS1-layout */
@@ -1064,7 +1064,7 @@ void Actor_action_snap_turn(u8 *rec) {
     }
 }
 
-/* The side step of an actor record (an action of an actor record run by Actor_action_step, like func_8003CBF8; the play path reaches it by START presses and then RIGHT+CIRCLE held), PS1-layout.
+/* The side step of an actor record (an action of an actor record run by Actor_action_step, like Actor_action_walk; the play path reaches it by START presses and then RIGHT+CIRCLE held), PS1-layout.
  * The first call (phase byte +0xA is 0) sets the phase to 1, clears the halfword +0xB4 and sets bit 2 of +0x174. Then, with the pad word +0x11C: holding every button of the word pair
  * +0x130 / +0x132 does not move (+0x48 = 0); otherwise holding a button of the first word +0x130 sets +0x48 = +0x20 and starts animation 0xF, else +0x48 = -0x20 and animation 0xE.
  * The record is then moved by (0, 0, +0x48) turned by its angle (Actor_move_local), and sound 0x95 is requested while the animation byte +0xA4 is 8 (what the sound is for is not known). The name stays: which
@@ -1187,8 +1187,10 @@ void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
     *(s16 *)(rec + 0xA) = 2;              \
     Actor_anim_request(rec, 0x17, 0, 0)
 
-/* The sibling of Actor_action_jump: one step of a second scripted action of a player record by its phase byte +0xA (a jump table of eight entries). The mask is the halfword +0x11C
- * loaded at entry. Phase 0: +0x74 = +0x44D = 1, the phase + 2, +0xAD = +0xAC, +0x46 = -0x320 or -0x1C0 by bit 0 of +0x16B, +0x48 = 0 unless the mask meets the halfword at
+/* Steps action 8 from takeoff to landing and returns the actor to idle.
+ * func_800406DC starts it on the jump edge. Actor_stick_step updates movement,
+ * and the landing phases choose animations from the actor's facing. */
+/* The phase byte +0xA indexes an eight-entry table (held buttons at +0x11C). Phase 0: +0x74 = +0x44D = 1, the phase + 2, +0xAD = +0xAC, +0x46 = -0x320 or -0x1C0 by bit 0 of +0x16B, +0x48 = 0 unless the mask meets the halfword at
  * +0x148 + 8 * (the signed byte +0x112), func_800423C8, animation 0x14 (forced), one stick step (Actor_stick_step) and sound 0x92. Phases 1 and 2: stick step, then with the mask
  * meeting +0x138 add 0x30 to +0x46 and, when that is not negative, animation 0x15 (forced) and the phase + 3; with it clear the phase + 1. Phase 3: stick step, then +0x46 += 0x240
  * while -vertical_speed >= 0x241, else animation 0x15 (forced), +0x46 = 0 and the phase + 2. Phase 4: animation 0x12 (forced), +0x44 = 0x200, the phase + 1 and phase 5's code; phase 5: stick
@@ -2004,10 +2006,10 @@ s32 func_8003F224(u8 *rec, s32 unused) {
     return 1;
 }
 
-/* A three-state step on the byte +0xA of a record (PS1-layout). State 0 starts the animation 0x80 (Actor_anim_request) and goes on to state 1. State 1 saves three fields, the 8 bytes at +0x14, the 16 at +0x1C
- * and the 8 at +0x54, to +0x2C, +0x34 and +0x5C (and the byte +0xAC to +0xAD), then reloads those three from +0x438, +0x428 and +0x440; it stays in state 1, so it repeats each step. State 2 sets the
- * byte +9 to 0xC and the state to 0. What the fields are was not read. */
-void func_8003F288(u8 *rec) {
+/* Action 0xF starts animation 0x80 and holds the saved pose.
+ * Copies the current position and rotation to the previous-frame fields,
+ * reloads the saved pose, and resumes Actor_action_reel_from_hit in phase 2. */
+void Actor_action_hold_saved_pose(u8 *rec) {
     /* PS1-layout: the record's state +0xA, bytes +9, +0xAC, +0xAD and the fields at +0x14, +0x1C, +0x2C, +0x34, +0x54, +0x5C, +0x428, +0x438, +0x440 */
     switch (rec[0xA]) {
     case 0:
@@ -3767,10 +3769,10 @@ done:
     return 1;
 }
 
-/* Clears an actor record's work fields (its first argument is forwarded to func_8002D004 in a0). If the record is live (bit 0) it is
+/* Clears an actor record's work fields (its first argument is forwarded to Actor_texture_select_cells in a0). If the record is live (bit 0) it is
  * switched to state 3; a record that was not, or whose byte at +8 is not 3, gets 8 in +0xBD. Proposed name: Actor_work_clear (not renamed: a consumer in another lane's file). */
 void func_80042314(u8 *rec) {
-    func_8002D004((s32)PS1_A(rec), 0, 0);
+    Actor_texture_select_cells((s32)PS1_A(rec), 0, 0);
     rec[0x449] = 0; /* PS1-layout */
     rec[0x111] = 0; /* PS1-layout */
     rec[0x71] = 0; /* PS1-layout */

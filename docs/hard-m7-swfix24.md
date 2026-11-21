@@ -15,7 +15,7 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
   - The row as a cast of the symbol, `((HudRow *)D_800BBD78)[i + 2]`: 39 lines (cc1 holds the base in a register).
   - The word as `.row[i + 2].w10` (or `.row[2 + i]`): 25 lines, 184 against 200 B.
   - The rows through an asm-label alias of `D_800BBD78` (a probe only): the loop's registers matched, which pointed at the array type.
-- `func_8002D004` (`game_8002D004.c`, 204 B), 30 lines before. Each value's quotient and remainder in locals (`row = x / 6; col = x % 6;`),
+- `Actor_texture_select_cells` (`game_8002D004.c`, 204 B), 30 lines before. Each value's quotient and remainder in locals (`row = x / 6; col = x % 6;`),
   scaled in their own statements (`row *= 0x33; col *= 0x2A;`) and joined as `row << 8 | col`. The old FUNCTIONAL comment blamed the
   a2 / a3 temporaries on extra call arguments; they are plain temporaries of the remainder and the multiply-high word. Figures:
   - `(x / 6) * 0x3300 | (x % 6) * 0x2A` (the old form): 30 lines; the operands of `|` swapped: 33 (score 688).
@@ -24,7 +24,7 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
 
 ## Improved, still FUNCTIONAL
 
-- `func_8002D0D0` (`game_8002D004.c`, 348 B), 78 -> 3 lines (score 2,820 -> 15), committed (`d1b0eaf7`) (**RESOLVED, MATCHING since m7-swfix25**: the permuter's reuse of `hdr` below, under the user's ruling of 2026-10-24; docs/hard-m7-swfix25.md). Both loops as plain
+- `Actor_texture_apply_uv_offset` (`game_8002D004.c`, 348 B), 78 -> 3 lines (score 2,820 -> 15), committed (`d1b0eaf7`) (**RESOLVED, MATCHING since m7-swfix25**: the permuter's reuse of `hdr` below, under the user's ruling of 2026-10-24; docs/hard-m7-swfix25.md). Both loops as plain
   `for` loops over `i` and `j` with the word index written out at each access, `pa[i * 0x11 + j * 8 + 3] = sa[i * 0x11 + j * 8 + 3] + offset`
   (and `i * 0x15 + j * 0xA` for B), the copies' address computed before the loops, no `if (n != 0)` around them. cc1 then keeps the inner
   index in a register and shifts it per access, as the asm does. The committed form translates each array with `PS1_P` at the access
@@ -78,7 +78,7 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
 
 Not tried, with the reason:
 - `func_80039A60` (`game_80037534.c`): its jump table sits at 4 mod 8 of the file's `.rodata` (docs/rodata.md), so it can't match yet.
-- `func_8001B33C`, `func_80012BC4`, `func_8005A634`, `Moji_cmd_87_wait_color`, `func_8005B5D8`, `func_8001E4C4`, `Stage_choice_set`,
+- `func_8001B33C`, `func_80012BC4`, `Moji_cmd_EC_swap_answers`, `Moji_cmd_87_wait_color`, `func_8005B5D8`, `func_8001E4C4`, `Stage_choice_set`,
   `func_8001782C`, `func_80025874`: worked through in m7-swfix18..23 and farmperm3 / 4 (their hard docs); no new lead.
 - `game_80031618.c`'s functions: the file's `-G` question is a decision gate, not this lane's.
 
@@ -89,7 +89,7 @@ Not tried, with the reason:
   parked in a local, a temporary reused for a second value, a `char` truncation of `v & 0xFFF` (a different value), or the count's
   store moved into the loop (a different function). The honest part of those hits, `(v & 0xF000) >> 6` computed into a local before
   the +6 store: 12 lines, unchanged; `(v >> 6) & 0x3C0`: 15.
-- `func_8002D0D0`: farm job `my5io3zx` from the 3-line form (15 min, 8 cores, 29,705 iterations): **score 0**, and the same change in
+- `Actor_texture_apply_uv_offset`: farm job `my5io3zx` from the 3-line form (15 min, 8 cores, 29,705 iterations): **score 0**, and the same change in
   the committed body is a MATCH in place. The one change: `hdr`, dead once `n1` / `n2` are taken from it, is the inner loop counter of
   both loops in place of `j` (`for (hdr = 0; hdr < 2; hdr++)`, `pa[i * 0x11 + hdr * 8 + 3]`), so the header word and the counter share a
   register (the asm's a2). Not applied: a variable reused for a second value is not covered by the rulings, and this doc counts it as a
@@ -98,10 +98,10 @@ Not tried, with the reason:
 ## Lessons
 
 - **Scale in statements.** A quotient or a remainder scaled inside the call's argument expression (`q * 0x3300 | r * 0x2A`) schedules
-  differently from one scaled in its own statement (`q *= 0x33; r *= 0x2A;`). `func_8002D004` matched only with both scalings as
+  differently from one scaled in its own statement (`q *= 0x33; r *= 0x2A;`). `Actor_texture_select_cells` matched only with both scalings as
   statements.
 - **Index loops: write the index at each access.** `pa[i * 0x11 + j * 8 + 3]` keeps the word index the asm shifts per access, where a
-  stepped `w` local or a pointer is strength-reduced to pointer increments (`func_8002D0D0`, 78 -> 3; `func_8002D320` takes the asm's
+  stepped `w` local or a pointer is strength-reduced to pointer increments (`Actor_texture_apply_uv_offset`, 78 -> 3; `func_8002D320` takes the asm's
   `for` shape the same way).
 - **Re-read what the asm re-reads.** A byte the asm loads again after each byte store (it may alias them) is written as the expression
   at each use, not cached in a local (`func_80017B24`, 61 -> 21).

@@ -1,7 +1,7 @@
 # m7-solsw99 r1: bounded FUNCTIONAL-to-MATCHING retries
 
 Base: `897f4a11d801ea639da51f2c7fd929d30d2514c4`; branch `solsw99`.
-`func_800331A0` and `Dbg_menu_step_headgear` are promoted to plain C; other production bodies and all existing
+`Actor_bone_pose_build` and `Dbg_menu_step_headgear` are promoted to plain C; other production bodies and all existing
 fixtures are retained. No compiler setting, public prototype, shared type,
 symbol, claim row or foreign source file was changed.
 No permuter, farm test or local PC test ran.
@@ -109,7 +109,7 @@ resolved whole-unit NON_MATCHING lines / score / built:original bytes.
 | Entry | Initial measurement | Disposition / boundary and earlier evidence |
 | --- | --- | --- |
 | `Pose_slot` | No standalone function symbol | Untried helper. Static inline within `func_800329D4`'s FUNCTIONAL group, called twice by that non-pool function. No parent conversion or helper edit is authorized. |
-| `func_800331A0` | 0 / 0 / 512:512 | MATCHING: the resumed original-sibling audit below proves the whole sp+0x30..0x37 gap with func_800329D4. Earlier narrower pose audits missed that decoder; `hard-m7-mainsecond2.md`, `hard-m7-solsw33.md`, `hard-m7-retry12b.md`. |
+| `Actor_bone_pose_build` | 0 / 0 / 512:512 | MATCHING: the resumed original-sibling audit below proves the whole sp+0x30..0x37 gap with func_800329D4. Earlier narrower pose audits missed that decoder; `hard-m7-mainsecond2.md`, `hard-m7-solsw33.md`, `hard-m7-retry12b.md`. |
 | `func_80035508` | 0 / 0 / 232:232 | Untried: unused `sxy[1]` frame word; replacing it with a vector is the same padding device. `hard-m7-retry12b.md`, `hard-m7-solsw53.md`, `hard-m7-solsw59.md`. |
 | `Dbg_menu_step_headgear` | 4 / 275 / 720:720 | MATCHING in the resumed pass below: ascending independent row-colour stores retain the hold immediate naturally; no parked constant. |
 | `func_80063BC8` | 5 / 125 / 100:104 | Fresh miss above. No negative subscript or new extern alias. |
@@ -174,7 +174,7 @@ No source or fixture change is retained. Approximately 9 focused minutes for
 the resumed history, original assembly and eight measured alternatives.
 
 
-## Promotion: func_800331A0, newly proved original sibling
+## Promotion: Actor_bone_pose_build, newly proved original sibling
 
 The earlier exclusion is superseded by a broader, semantically relevant sibling
 audit. `func_800329D4` is the pose decoder immediately preceding this function
@@ -185,7 +185,7 @@ merely for a large frame. Its original assembly is unchanged and was read only.
 
 One original sibling alone covers the whole gap:
 
-- `func_800331A0`: original frame 0x78; the unused interval is sp+0x30..0x37,
+- `Actor_bone_pose_build`: original frame 0x78; the unused interval is sp+0x30..0x37,
   between the scale VECTOR at +0x20 and the position SVECTOR at +0x38.
 - `func_800329D4`: original frame 0xC8. All twenty instructions referencing sp
   are the allocation/deallocation and nine register saves/restores. Saves start
@@ -227,7 +227,7 @@ initialized arena storage, rather than an uninitialized local aggregate copy.
 The production form additionally uses an unsigned matrix-index shift and one
 real s32 uniform_scale value for all three scale components. That last change
 applies formlint's PLAIN MATCHES result without adding an early field read.
-Normal relinked `tools/diff.py func_800331A0`: MATCH, 512 B. The per-file PC
+Normal relinked `tools/diff.py Actor_bone_pose_build`: MATCH, 512 B. The per-file PC
 syntax/lint check passes. No standalone fixture exists to retire; the shared
 Actor_pose_build assembly-model fixture is retained. No local PC test ran.
 

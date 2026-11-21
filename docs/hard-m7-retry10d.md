@@ -43,12 +43,12 @@ m7-retry10d r1 (decomp lane) rechecked the main FUNCTIONALs that `docs/hard-m7-m
 - `func_800177CC` (2 lines): no new ruling applies. Goto was tried in swfix16; the post-increment copy is codegen.
 - `func_800316BC` (2 lines): no new ruling applies. Remaining lines: the in-branch `D_800987EC` reload and the slot-pointer copy.
 - `func_8003EEC0` (1 line): no new ruling applies. Remaining line: the delay-slot fill (a1/a0 order).
-- `func_80020A4C` (8 lines): no new ruling applies. The pad store is sunk and `move s2,v0` remains. Store order changes neither.
+- `Map_window_draw` (8 lines): no new ruling applies. The pad store is sunk and `move s2,v0` remains. Store order changes neither.
 - `func_80039E50` (8 lines): no new ruling applies. The `CAMW(0xC)` load is hoisted, and the early-load ruling needs an opaque call
   between, which this function lacks.
 - `func_8006227C`, `func_80062028`: no new ruling applies. cc1 hoists the loop constants (a set-once local changes nothing), and
   goto was already tried.
-- `func_8003A744` (25 lines): a mask local was tried, with no gain.
+- `Light_fixed_models` (25 lines): a mask local was tried, with no gain.
 - `func_800394AC`: no new ruling applies. What remains is layout work.
 - `func_800238B4`, `func_80027F78`, `func_80020BB4`: no new ruling applies. These are handwritten functions.
 - `func_80024F30`: a mask local was tried, with no gain. The rest is register allocation; the frame is 0x70 vs 0x68.

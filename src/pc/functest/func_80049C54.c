@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, tile bits, record offsets, scratchpad offsets and expected values of the truth table. */
 /* Equivalence test of the FUNCTIONAL `func_80049C54` (src/main/game_800485E4.c): the move probe, "is the step from the point `pos` to the point `pos2` blocked?" (the callee of
- * func_80036D40 and func_80037534). The asm is read from func_80049C54.s of the matching build's split (0x40C bytes). The callees are the production ones, nothing is replaced:
+ * Chase_step_toward_object and func_80037534). The asm is read from func_80049C54.s of the matching build's split (0x40C bytes). The callees are the production ones, nothing is replaced:
  * Map_cell_tile, Map_cells_around_point, func_8004B3C0, func_8002FE74, Map_tile_by_index, Map_cell_index, func_8004A060 and the box tests through the table D_8008AA24 (E304 at the indices 0 and 1,
  * E490, E750, EA10, ECD0, EF90, F150 at 2..7, all C). The indices 8..15 of the table (the 16-entry window the type byte can reach: (type & 0xF0) >> 4) hold three recording test
  * callbacks of this test (accept with 1, reject with 0, accept with -1; they are the table's data, not a replacement of a game function; they write nothing but their own
@@ -35,7 +35,7 @@
  * by at least one row. After every model and every C run all of `ps1ram` and the scratchpad outside the windows are compared with the machine's original state; a run that left a
  * byte changed gets the whole original restored. Everything the test installs (the scene area, the arguments, the table window, the scratchpad window) lies in the checked image and is installed again by every case.
  * The arguments' 8 bytes lie at ARGS (aligned), ARGS + 1 (odd), on S+0xBC (overlapping the copy's destination); pos2 at ARGS + 0x10, ARGS + 0x11, on S+0xC4 (overlapping the second
- * copy's destination and the first copy's second word), on S+0xC0 (reading the first copy), or is pos itself (the game's own call: func_80036D40 passes one pointer twice).
+ * copy's destination and the first copy's second word), on S+0xC0 (reading the first copy), or is pos itself (the game's own call: Chase_step_toward_object passes one pointer twice).
  * Random scenes (seeded): positions, pos2 near or far (the gates), grids of tiles (empty, floors, positive), records with a list in either slot, boxes around the point or away
  * from it, parts of the shapes 0x00..0x7F (the real box tests), 0x80..0xFF (the recording callbacks) and >= 0x100, the vector NULL or with small halfwords, arg3 in both classes,
  * record and part heights at the ends of the signed halfword. Named paths are counted and asserted (`FT_COUNTS=1` prints them).
