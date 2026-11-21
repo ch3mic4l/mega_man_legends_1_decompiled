@@ -23,13 +23,13 @@
  * rec[0x73], D_800BBD82/83 are rec[0x6E]/[0x6F] (the health halfword), D_800BBD90 and D_800BBD94 are rec[0x7C] and rec[0x80]): the callees' stores then change what the
  * function loads afterwards, which fixes the order of its loads against its calls (rec[0x73] and the health halfword loaded after the calls). Place B does not
  * fix the final rec[0x71] load: its alias D_800BBD85 is only changed from 0 to 2 by the helpers, and the angle block has made a zero byte nonzero before them.
- * Place C (REC_C = D_800BBD81 - 0x71: D_800BBD81 is rec[0x71], D_800BBD85 is rec[0x75]) does: func_8005D4F8 sets D_800BBD81 = 0x1C on a record whose byte was 1, so
+ * Place C (REC_C = D_800BBD81 - 0x71: D_800BBD81 is rec[0x71], D_800BBD85 is rec[0x75]) does: Hud_life_gauge_open sets D_800BBD81 = 0x1C on a record whose byte was 1, so
  * only a rec[0x71] load AFTER the state-helper calls gives the right rec[0xB]. REC_B and REC_C are word aligned like every record the game has.
  *
  * Expectations: (1) the literal rows `rows` (the initial fields, the callees' globals and the complete expected changes, derived by hand from the description
- * above and the callees' definitions (func_8005D4F8 sets D_800BBD85 = 2 and D_800BBD81 = 0x1C when D_800BBD85 is 0; Hud_check_or_open_life_gauge(a) returns 0 when
- * D_800BBD94 > 0, 1 when D_800BBD85 is neither 0 nor 3, else 0 for a == 0, else calls func_8005D4F8 and clears D_800BBD82, D_800BBD83 and D_800BBD90 and returns 1;
- * Hud_test_inhibit_after_cooldown returns D_800BBD87 unless D_800BBD94 > 0; Hud_hold_life_gauge_open sets D_800BBD87 = 1 and calls func_8005D4F8 unless D_800BBD94 > 0; Actor_hit_reaction_start(rec, f):
+ * above and the callees' definitions (Hud_life_gauge_open sets D_800BBD85 = 2 and D_800BBD81 = 0x1C when D_800BBD85 is 0; Hud_check_or_open_life_gauge(a) returns 0 when
+ * D_800BBD94 > 0, 1 when D_800BBD85 is neither 0 nor 3, else 0 for a == 0, else calls Hud_life_gauge_open and clears D_800BBD82, D_800BBD83 and D_800BBD90 and returns 1;
+ * Hud_test_inhibit_after_cooldown returns D_800BBD87 unless D_800BBD94 > 0; Hud_hold_life_gauge_open sets D_800BBD87 = 1 and calls Hud_life_gauge_open unless D_800BBD94 > 0; Actor_hit_reaction_start(rec, f):
  * rec[9] = 0xC and rec[0xA] = 0 when rec[0x74] != 0 or f & 0x41000000 or s16 rec[0x6E] <= 0, else nothing when rec[9] == 0xB and rec[0xA] < 2, else rec[9] = 0xB, rec[0xA] = 0;
  * func_80031198: dz = (b.vz - a.vz) << 4, dx = (b.vx - a.vx) << 16, dz == 0: 0xC00 for dx >= 0, else 0x400; dz > 0: catan(dx / dz) + 0x800; dz < 0:
  * (0x1000 - catan(-dx / dz)) & 0xFFF; the rows with dz != 0 use dx == 0 so that only catan(0) counts, whatever the table), every byte of the three windows not listed stays as it was:
@@ -682,7 +682,7 @@ static const Row rows[] = {
      {FL(0x40000005u), RF(0x71, 1, 5), RF(0x6E, 1, 100), RF(0x6F, 1, 0), RF(0x73, 1, 0x20)},
      {RF(0x174, 1, 0), RF(0x177, 1, 0), RF(0x6E, 2, 95), RF(0x73, 1, 6), RF(9, 1, 0xC), RF(0xA, 1, 0), RF(0x56, 2, 0xFF80), RF(0xB, 1, 0)}},
     /* place C (D81 = rec[0x71], D82 = rec[0x72], D83 = rec[0x73], D85 = rec[0x75], D90 = rec[0x80], D94 = rec[0x84]): v = 1 skips the angle block, so rec[0x71] is
-     * still 1 when the state helpers run; Hud_check_or_open_life_gauge(5) (D94 = 0, D85 = 0) calls func_8005D4F8, which sets D85 = 2 and D81 = rec[0x71] = 0x1C, and clears D82, D83, D90;
+     * still 1 when the state helpers run; Hud_check_or_open_life_gauge(5) (D94 = 0, D85 = 0) calls Hud_life_gauge_open, which sets D85 = 2 and D81 = rec[0x71] = 0x1C, and clears D82, D83, D90;
      * the yes arm then reads rec[0x73] = 0 (t = 5), 41A44 takes the 0xC arm by flag 24, and the last decision loads rec[0x71] = 0x1C: rec[0xB] = 0 (a byte read before the calls gives 1) */
     {"C: the callee rewrites rec[0x71] (1 -> 0x1C) after the angle block: rec[0xB] = 0", 2, 0,
      {FL(0x01000005u), RF(0x71, 1, 1), RF(0x6E, 2, 100), RF(0x72, 1, 9), RF(0x73, 1, 7), RF(0x80, 2, 0x1234)},

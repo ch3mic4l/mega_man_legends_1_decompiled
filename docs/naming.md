@@ -599,6 +599,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x8005D4F8` | `Hud_life_gauge_open` (was `func_8005D4F8`) | func | behaviour: starts opening a closed gauge with 28 steps. Called by the HUD hit-reaction request and hold helpers. |
 | `main 0x80052644` | `Contact_clear_carry_link` (was `func_80052644`) | func | The pool pass supplies a freed object address. Clears the +0x76 flag and matching +0xC0 address that the actor frame step reads before applying carry transforms. |
 | `main 0x8005DA1C` | `Hud_check_life_gauge_release` (was `func_8005DA1C`) | func | Moji B4 requests release and B5 polls. A release clears the flag tested by `Hud_life_gauge_close` and sets the gauge and step bytes to the same values as the close helper. |
 | `main 0x8005D98C` | `Hud_hold_life_gauge_open` (was `func_8005D98C`) | func | `Player_hit_react` calls this on life depletion or a forced hit reaction. Opens via `func_8005D4F8` and raises the flag checked by `Hud_life_gauge_close` after cooldown. |

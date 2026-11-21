@@ -4294,7 +4294,7 @@ void func_80052528(s32 object_addr) {
  * the object being freed. The actor frame step uses both fields to carry pose. */
 void Contact_clear_carry_link(s32 object_addr, s8 *actor) {
     if (actor[0x76] != 0 && object_addr == *(s32 *)(actor + 0xC0)) { /* PS1-layout */
-        actor[0x76] = 0;
+        actor[0x76] = 0; /* PS1-layout */
         *(s32 *)(actor + 0xC0) = 0; /* PS1-layout */
     }
 }
@@ -9436,8 +9436,9 @@ void func_8005D4E8(void) {
 
 extern u8 D_800BBD81[], D_800BBD85[]; /* extents unknown; incomplete arrays preserve absolute addressing */
 
-/* If D_800BBD85 is 0, sets it to 2 and D_800BBD81 to 0x1C. */
-void func_8005D4F8(void) {
+/* Starts the opening animation for a closed life gauge.
+ * The hit-reaction HUD helpers call this when they need to show the gauge. */
+void Hud_life_gauge_open(void) {
     if (D_800BBD85[0] == 0) {
         D_800BBD85[0] = 2;
         D_800BBD81[0] = 0x1C;
@@ -9599,7 +9600,7 @@ s32 Hud_check_or_open_life_gauge(s32 request_open) {
     gauge_state = D_800BBD85[0];
     if (gauge_state == 0 || gauge_state == 3) {
         if (request_open != 0) {
-            func_8005D4F8();
+            Hud_life_gauge_open();
             D_800BBD82[0] = 0;
             D_800BBD83[0] = 0;
             D_800BBD90[0] = 0;
@@ -9644,7 +9645,7 @@ void func_8005D97C(void) {
 void Hud_hold_life_gauge_open(void) {
     if (D_800BBD94[0] <= 0) {
         D_800BBD87[0] = 1;
-        func_8005D4F8();
+        Hud_life_gauge_open();
     }
 }
 
