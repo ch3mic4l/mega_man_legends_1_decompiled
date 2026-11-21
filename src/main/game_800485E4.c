@@ -9588,7 +9588,7 @@ void func_8005D87C(void) {
     D_800BBE48[0] = 0;
 }
 
-extern s16 D_800BBD94[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s16 Player_invulnerability_timer[]; /* one halfword; [] preserves absolute addressing */
 extern u8 D_800BBD82[], D_800BBD83[]; /* extents unknown; incomplete arrays preserve absolute addressing */
 extern s16 D_800BBD90[];
 
@@ -9598,7 +9598,7 @@ extern s16 D_800BBD90[];
 s32 Hud_check_or_open_life_gauge(s32 request_open) {
     u32 gauge_state;
 
-    if (D_800BBD94[0] > 0) {
+    if (Player_invulnerability_timer[0] > 0) {
         return 0;
     }
     gauge_state = D_800BBD85[0];
@@ -9618,7 +9618,7 @@ s32 Hud_check_or_open_life_gauge(s32 request_open) {
 /* Returns the life gauge close inhibit once the cooldown has elapsed.
  * Player_hit_react uses it as a second check before applying damage. */
 s32 Hud_test_inhibit_after_cooldown(void) {
-    if (D_800BBD94[0] > 0) {
+    if (Player_invulnerability_timer[0] > 0) {
         return 0;
     }
     return D_800BBD87[0];
@@ -9648,7 +9648,7 @@ void func_8005D97C(void) {
 /* Opens the life gauge and sets its close inhibit once cooldown expires.
  * Player_hit_react uses this for a depleted gauge or a forced reaction. */
 void Hud_hold_life_gauge_open(void) {
-    if (D_800BBD94[0] <= 0) {
+    if (Player_invulnerability_timer[0] <= 0) {
         D_800BBD87[0] = 1;
         Hud_life_gauge_open();
     }
@@ -10289,30 +10289,30 @@ void Map_backdrop_draw(RectU16 *unused) {
     }
 }
 
-extern s16 D_800BBD96[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s16 Player_camouflage_timer[]; /* one halfword; [] preserves absolute addressing */
 
 /* START installs this countdown when temporary invulnerability is accepted.
  * Hud_step decrements it while positive. The hit gate uses the remaining time. */
 void Player_set_invulnerability_timer(s16 ticks) {
-    D_800BBD94[0] = ticks;
+    Player_invulnerability_timer[0] = ticks;
 }
 
 /* START installs this countdown when the camouflage barrier is accepted.
  * Hud_step decrements it while positive. Rendering and the chase check read it. */
 void Player_set_camouflage_timer(s16 ticks) {
-    D_800BBD96[0] = ticks;
+    Player_camouflage_timer[0] = ticks;
 }
 
 /* Read the signed invulnerability countdown set by START and decremented by
  * Hud_step. Player_draw_prepare uses it to time the flashing tint. */
 s32 Player_get_invulnerability_timer(void) {
-    return D_800BBD94[0];
+    return Player_invulnerability_timer[0];
 }
 
 /* Read the signed camouflage countdown set by START and decremented by
  * Hud_step. Drawing uses the remaining time and chase uses its sign. */
 s32 Player_get_camouflage_timer(void) {
-    return D_800BBD96[0];
+    return Player_camouflage_timer[0];
 }
 
 extern u8 D_800A38F8[];

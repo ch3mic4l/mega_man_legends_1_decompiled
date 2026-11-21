@@ -50,7 +50,7 @@ s32 Player_draw_prepare(u8 *pl, u32 *ot);
 #define TAB_SIN_LEN 0x80u
 #define TAB_FOG 0x000C0DC0u /* D_800C0DC0 */
 #define TAB_FOG_LEN 0x20u
-#define R_BD94 0x000BBD94u /* D_800BBD94, D_800BBD96 */
+#define R_BD94 0x000BBD94u /* Player_invulnerability_timer, Player_camouflage_timer */
 #define FLAG 0x000C4C48u   /* D_800C4C48 */
 #define SP_LEN 0x130u
 #define END24 PSX_OT_END
