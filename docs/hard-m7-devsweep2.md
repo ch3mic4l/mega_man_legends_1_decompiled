@@ -647,7 +647,7 @@ the `shl_*` shells or the `st*` stages. The formlint findings of the restored fu
 - st06: func_80113DE4, func_801141EC, func_80119210, func_801193A4, func_8011B5F0, func_8011D2B4, func_8011D4AC, func_8011D720, func_8011DAC0
 - st07: func_80105034
 - st08: Stg_anim_palette_step, func_8010CED8, func_8010D06C, func_8010D260, func_8010E064, func_8010EC30, func_80110C28
-- st09: func_80112E7C, func_801130F0, func_801131FC, func_80113490, func_80119390, func_80119D6C
+- st09: Stg_throwable_idle, func_801130F0, func_801131FC, func_80113490, func_80119390, func_80119D6C
 - st0a: Stg_throwable_break, func_80112250
 - st0b: Stg_anim_palette_step, func_8010E8DC, func_80110B5C, func_80110DD0, func_80111170, func_80113120, func_80116228, func_801185D4
 - st0c: func_8010B6D8
