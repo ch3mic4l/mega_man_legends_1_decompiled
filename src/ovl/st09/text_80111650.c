@@ -112,7 +112,7 @@ void func_80033A28(u8 *arg0);
 extern u32 D_8011E154[];
 void func_8010FBB8(ObjHdr *h);
 void func_8005D6E8(u8 *);
-s32 func_80112918(StgRec *);
+s32 Stg_take_hit_mark_children(StgRec *);
 void func_8001DA8C(u32 n);
 extern u32 D_8011E168[];
 extern s8 Game_stage;
@@ -724,11 +724,11 @@ s32 func_80042208(void);
 
 #define HIT_TAB_BYTE9(rec) (PS1_P(u8, *PS1_P(u32, D_8009884C + (rec)->f02 * 4))[(rec)->f03 * 0x10 + 9]) /* PS1-layout: byte +9 of the 16-byte entry (f03) of the table (f02) */
 
-/* Hit step on the sub-record at +0x4E0; dmg is the low 24 bits of its f14. With a bit of mask 0x18000000: fB2 = f6E,
- * f6E -= dmg; at f6E <= 0, f09 = 4 when Game_stage != STAGE_OPENING_RUIN, else f6E stays 0 or 1 by func_80042208. func_8001A050 (0xA0 or
- * 0xA2) on pos, by dmg and f0A against 4 * byte 9 of the hit table entry; f15E = 0x7FFF and byte 0xE of the objects at
- * f34 and f38 gets mask 0x20. Without those bits: func_8001A050 (0xA3). Returns 1. */
-s32 func_80112918(StgRec *r) {
+/* Hit test of the two-child actor (its +0x4E0 group): a hit word whose low 24 bits are the damage and with mask
+ * 0x18000000 takes it from f6E (f09 4 at 0, except in the opening ruin where func_80042208 keeps it alive), flashes it
+ * (f15E 0x7FFF), marks both linked children (f0E mask 0x20) and plays 0xA0 or 0xA2; other hits play 0xA3. Returns 1.
+ * Also in st00. */
+s32 Stg_take_hit_mark_children(StgRec *r) {
     StgSeq4E0 *t = (StgSeq4E0 *)((u8 *)r + 0x4E0); /* PS1-layout: sub-record behind the record */
     u32 w;
     s32 dmg;

@@ -3315,7 +3315,7 @@ void func_8010FD88(StgRec *obj) {
 }
 
 void func_8005D6E8(u8 *);
-s32 func_80112918(StgRec *);
+s32 Stg_take_hit_mark_children(StgRec *);
 
 void func_8001DA8C(u32 n);
 extern u32 D_8011E168[];
@@ -3335,7 +3335,7 @@ typedef struct {
 } StgFlagTab;
 PS1_LAYOUT(StgFlagTab, 0x40);
 
-/* Per-frame update. Sets or clears mask 0x20 of the flags at +0x4E0 from func_8003648C, calls func_80112918
+/* Per-frame update. Sets or clears mask 0x20 of the flags at +0x4E0 from func_8003648C, calls Stg_take_hit_mark_children
  * when mask 0x02 is set and runs the state handler D_8011E168[f09]. Mask 0x01 means a hit this frame: it picks
  * the next state (dying when f6E <= 0, with one death sound on stage 0) and clears the state halfword and the
  * mask. Last, the countdown f0A steps. */
@@ -3349,7 +3349,7 @@ void func_80110018(StgRec *r) {
         flags_tab->f00 &= 0xFFDF;
     }
     if (flags_tab->f00 & 2) {
-        func_80112918(r);
+        Stg_take_hit_mark_children(r);
     }
     PS1_FN(StgFn, D_8011E168[r->f09])(r);
     if (flags_tab->f00 & 1) {
@@ -3394,7 +3394,7 @@ void func_80110018(StgRec *r) {
     }
 }
 
-/* Per-frame update. func_8003648C (+0x504, record) nonzero sets mask 0x20 in the flags at +0x4E0, else clears it. Mask 2 there calls func_80112918 (record). Runs the handler D_8011E168[f09]. With mask 1 in the flags: f09 becomes f0D (from 3 or 10), 5 when f6E <= 0 else 8 (from 4), or 8; then the halfword at +0xA = 0 and mask 1 is cleared. f0A and f3C of the block count down when nonzero. With mask 2 in f00: func_8002C8CC (record, 0x100, 0x200, 0). With mask 1 in f00 and mask 8 in the flags: the 8 bytes at +0x180 are copied to the position block and func_800341BC (position block, 0xD0, 0, 0x8000, f01, the block at +0x14, f08 of the block | 0x04880000, 0x800000, 0) is called. Last, the word of the block at +0x14 = 0. */
+/* Per-frame update. func_8003648C (+0x504, record) nonzero sets mask 0x20 in the flags at +0x4E0, else clears it. Mask 2 there calls Stg_take_hit_mark_children (record). Runs the handler D_8011E168[f09]. With mask 1 in the flags: f09 becomes f0D (from 3 or 10), 5 when f6E <= 0 else 8 (from 4), or 8; then the halfword at +0xA = 0 and mask 1 is cleared. f0A and f3C of the block count down when nonzero. With mask 2 in f00: func_8002C8CC (record, 0x100, 0x200, 0). With mask 1 in f00 and mask 8 in the flags: the 8 bytes at +0x180 are copied to the position block and func_800341BC (position block, 0xD0, 0, 0x8000, f01, the block at +0x14, f08 of the block | 0x04880000, 0x800000, 0) is called. Last, the word of the block at +0x14 = 0. */
 void func_801101D4(StgRec *r) {
     StgFlagTab *t = (StgFlagTab *)((u8 *)r + 0x4E0); /* PS1-layout: sub-record behind the record */
 
@@ -3404,7 +3404,7 @@ void func_801101D4(StgRec *r) {
         t->f00 &= 0xFFDF;
     }
     if (t->f00 & 2) {
-        func_80112918(r);
+        Stg_take_hit_mark_children(r);
     }
     PS1_FN(StgFn, D_8011E168[r->f09])(r); /* f09 is reread here, not cached in a local: a local changes 36 lines */
     if (t->f00 & 1) {

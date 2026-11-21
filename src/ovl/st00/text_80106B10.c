@@ -857,7 +857,7 @@ void func_801078B8(StgRec *obj) {
     obj->f15E = 0x4210;
 }
 
-s32 func_8010A448(StgRec *);
+s32 Stg_take_hit_mark_children(StgRec *);
 extern u32 D_8011C068[];
 void func_8005D6E8(u8 *);
 /* The same function as st09's func_80110018 (identical asm: tools/families.py). */
@@ -874,7 +874,7 @@ void func_80107B48(StgRec *rec) {
         fl[0] &= 0xFFDF;
     }
     if (fl[0] & 2) {
-        func_8010A448(rec);
+        Stg_take_hit_mark_children(rec);
     }
     PS1_FN(StgFn, D_8011C068[rec->f09])(rec);
     if (fl[0] & 1) {
@@ -944,7 +944,7 @@ void func_80107D04(StgRec *rec) {
         t->f00 &= 0xFFDF;
     }
     if (t->f00 & 2) {
-        func_8010A448(rec);
+        Stg_take_hit_mark_children(rec);
     }
     PS1_FN(StgFn, D_8011C068[rec->f09])(rec); /* f09 is reread here, not cached in a local: a local changes 36 lines */
     if (t->f00 & 1) {
@@ -2196,10 +2196,11 @@ extern u32 D_8011E168[];
 void func_80110018(StgRec *arg0);
 #define HIT_TAB_BYTE9(rec) (PS1_P(u8, *PS1_P(u32, D_8009884C + (rec)->f02 * 4))[(rec)->f03 * 0x10 + 9]) /* PS1-layout: byte +9 of the 16-byte entry (f03) of the table (f02) */
 s32 func_80042208(void);
-/* The same function as st09's func_80112918 (identical asm: tools/families.py). */
-/* Reads the hit word and updates health, colour and reaction flags.
- * Requests a hit sound and updates the linked flags. */
-s32 func_8010A448(StgRec *rec) {
+/* Hit test of the two-child actor (its +0x4E0 group): a hit word whose low 24 bits are the damage and with mask
+ * 0x18000000 takes it from f6E (f09 4 at 0, except in the opening ruin where func_80042208 keeps it alive), flashes it
+ * (f15E 0x7FFF), marks both linked children (f0E mask 0x20) and plays 0xA0 or 0xA2; other hits play 0xA3. Returns 1.
+ * Also in st09. */
+s32 Stg_take_hit_mark_children(StgRec *rec) {
     StgSeq4E0 *t = (StgSeq4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout: sub-record behind the record */
     u32 w;
     s32 dmg;
