@@ -200,3 +200,5 @@ St05_step_message_36 = 0x8012C4F4; // type:func
 St05_step_message_4D = 0x8012C830; // type:func
 St05_append_attack_near_objects = 0x8011D830; // type:func
 St05_step_message_0B_camera = 0x80117DFC; // type:func
+St05_step_chase_approach = 0x8011476C; // type:func
+St05_step_chase_retreat = 0x8011493C; // type:func

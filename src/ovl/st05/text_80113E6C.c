@@ -660,7 +660,7 @@ typedef struct {
 } St05Box;
 PS1_LAYOUT(St05Box, 0xC);
 
-/* The sub-record at +0x308 of the record as func_8011493C uses it. */
+/* The sub-record at +0x308 of the record as St05_step_chase_retreat uses it. */
 typedef struct {
     u16 flags;      /* 0x00 */
     u8 pad02[6];
@@ -675,54 +675,54 @@ PS1_LAYOUT(St05Chase308, 0x48);
 
 extern u16 D_8013179C[];
 
-/* Switch on state, with sub = the record at +0x308 and its box (x, z, w, h) from sub box. 0: state = 1, sub f08 = 0, f308 &= 0xFEFF; falls into case 1. 1: when pos is inside the box (x - w / 2, z - h / 2, w, h): state = 2 and
- * on to case 2 at once; else (only when D_8013179C[0] / 2 < f44) f44 -= f4C, then always func_8002FEA4(rec, f44, 0, 0) and return. 2: state = 3 when f56 is within 0x200 of the bearing func_80031198(pos, sub target) (mod 0x1000, with
- * a 0x400 window); runs on into case 3 whether or not state became 3. 3: f56 += func_80031BEC(pos, sub target, f56, f66), func_8002FEA4(rec, f44, 0, 0); when the turn is 0: f308 |= 1 and mask 0x04 of byte 0xE of the sub comp cleared. */
-void func_8011476C(StgRec *r) {
+/* Moves forward into the approach box, reducing speed when outside it.
+ * Inside the box, turns toward the chase target while moving.
+ * Sets the completion flag when the turn reaches the target. */
+void St05_step_chase_approach(StgRec *actor) {
     St05Chase308 *sub;
     St05Box *box;
-    s32 w;
-    s32 h;
+    s32 box_width;
+    s32 box_height;
     s32 dx;
     s32 dz;
     s32 turn;
-    s16 vy; /* vy stays s16: widening it changes the code (as in func_8011493C) */
+    s16 speed; /* speed stays s16: widening it changes the code (as in St05_step_chase_retreat) */
 
-    sub = (St05Chase308 *)((u8 *)r + 0x308); /* PS1-layout */
-    switch (r->state) {
+    sub = (St05Chase308 *)((u8 *)actor + 0x308); /* PS1-layout */
+    switch (actor->state) {
     case 0:
-        r->state = 1;
+        actor->state = 1;
         sub->f08 = 0;
         sub->flags &= 0xFEFF;
         /* fallthrough */
     case 1:
         box = PS1_P(St05Box, sub->box);
-        w = box->w;
-        h = box->h;
+        box_width = box->w;
+        box_height = box->h;
         /* dx and dz are both computed before the tests: written inside the && they are formed after the first test */
-        dx = r->pos.x - (box->x - ((s16)w >> 1));
-        dz = r->pos.z - (box->z - ((s16)h >> 1));
-        if ((u32)dx < (u32)(s16)w && (u32)dz < (u32)(s16)h) {
-            r->state = 2;
+        dx = actor->pos.x - (box->x - ((s16)box_width >> 1));
+        dz = actor->pos.z - (box->z - ((s16)box_height >> 1));
+        if ((u32)dx < (u32)(s16)box_width && (u32)dz < (u32)(s16)box_height) {
+            actor->state = 2;
             goto face; /* the box hit enters the facing case at once, in the same call */
         }
-        vy = r->f44;
-        if (((s16)D_8013179C[0] >> 1) < vy) {
-            r->f44 = vy - r->f4C;
+        speed = actor->f44;
+        if (((s16)D_8013179C[0] >> 1) < speed) {
+            actor->f44 = speed - actor->f4C;
         }
-        func_8002FEA4((u8 *)r, r->f44, 0, 0);
+        func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
         return;
     case 2:
 face:
         /* the bearing is narrowed to s16 as the asm does (sll/sra 16): without the cast 5 lines differ and the function shrinks from 464 to 460 bytes */
-        if ((((r->f56 - (s16)func_80031198((SVECTOR *)&r->pos, &sub->target)) + 0x200) & 0xFFF) < 0x400) {
-            r->state = 3;
+        if ((((actor->f56 - (s16)func_80031198((SVECTOR *)&actor->pos, &sub->target)) + 0x200) & 0xFFF) < 0x400) {
+            actor->state = 3;
         }
         /* fallthrough */
     case 3:
-        turn = func_80031BEC((SVECTOR *)&r->pos, &sub->target, r->f56, r->f66);
-        r->f56 = (r->f56 + turn) & 0xFFF;
-        func_8002FEA4((u8 *)r, r->f44, 0, 0);
+        turn = func_80031BEC((SVECTOR *)&actor->pos, &sub->target, actor->f56, actor->f66);
+        actor->f56 = (actor->f56 + turn) & 0xFFF;
+        func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
         if ((s16)turn == 0) {
             sub->flags |= 1;
             PS1_P(u8, sub->comp)[0xE] &= 0xFB;
@@ -731,49 +731,49 @@ face:
     }
 }
 
-/* As func_8011476C but: state 0 sets f308 |= 0x100; state 1 calls func_8002FEA4(rec, -f44, 0, 0); state 2 turns f56 toward sub target with the bearing (f56 + 0x800) & 0xFFF and f66, calls
- * func_8002FEA4(rec, -f44, 0, 0), and sets f308 |= 1 with mask 0x04 of byte 0xE of the sub comp cleared when the turn is 0. */
-void func_8011493C(StgRec *r) {
+/* Backs into the retreat box and turns toward the target with a half-turn yaw offset.
+ * Sets the retreat flag on entry and marks completion when the turn reaches its target. */
+void St05_step_chase_retreat(StgRec *actor) {
     St05Chase308 *sub;
     St05Box *box;
-    s32 w;
-    s32 h;
+    s32 box_width;
+    s32 box_height;
     s32 dx;
     s32 dz;
     s32 ang;
     s32 turn;
-    s16 vy; /* vy stays s16: widening it changes 16 listing lines and shrinks the function from 420 to 416 bytes */
+    s16 speed; /* speed stays s16: widening it changes 16 listing lines and shrinks the function from 420 to 416 bytes */
 
-    sub = (St05Chase308 *)((u8 *)r + 0x308); /* PS1-layout */
-    switch (r->state) {
+    sub = (St05Chase308 *)((u8 *)actor + 0x308); /* PS1-layout */
+    switch (actor->state) {
     case 0:
-        r->state = 1;
+        actor->state = 1;
         sub->f08 = 0;
         sub->flags |= 0x100;
         /* fallthrough */
     case 1:
         box = PS1_P(St05Box, sub->box);
-        w = box->w;
-        h = box->h;
+        box_width = box->w;
+        box_height = box->h;
         /* dx and dz are both computed before the tests: written inside the && they are formed after the first test */
-        dx = r->pos.x - (box->x - ((s16)w >> 1));
-        dz = r->pos.z - (box->z - ((s16)h >> 1));
-        if ((u32)dx < (u32)(s16)w && (u32)dz < (u32)(s16)h) {
-            r->state = 2;
+        dx = actor->pos.x - (box->x - ((s16)box_width >> 1));
+        dz = actor->pos.z - (box->z - ((s16)box_height >> 1));
+        if ((u32)dx < (u32)(s16)box_width && (u32)dz < (u32)(s16)box_height) {
+            actor->state = 2;
             goto chase; /* the box hit enters the chase case at once, in the same call */
         }
-        vy = r->f44;
-        if (((s16)D_8013179C[0] >> 1) < vy) {
-            r->f44 = vy - r->f4C;
+        speed = actor->f44;
+        if (((s16)D_8013179C[0] >> 1) < speed) {
+            actor->f44 = speed - actor->f4C;
         }
-        func_8002FEA4((u8 *)r, -r->f44, 0, 0);
+        func_8002FEA4((u8 *)actor, -actor->f44, 0, 0);
         return;
     case 2:
 chase:
-        ang = r->f56;
-        turn = func_80031BEC((SVECTOR *)&r->pos, &sub->target, (ang + 0x800) & 0xFFF, r->f66);
-        r->f56 = (r->f56 + turn) & 0xFFF;
-        func_8002FEA4((u8 *)r, -r->f44, 0, 0);
+        ang = actor->f56;
+        turn = func_80031BEC((SVECTOR *)&actor->pos, &sub->target, (ang + 0x800) & 0xFFF, actor->f66);
+        actor->f56 = (actor->f56 + turn) & 0xFFF;
+        func_8002FEA4((u8 *)actor, -actor->f44, 0, 0);
         if ((s16)turn == 0) {
             sub->flags |= 1;
             PS1_P(u8, sub->comp)[0xE] &= 0xFB;
