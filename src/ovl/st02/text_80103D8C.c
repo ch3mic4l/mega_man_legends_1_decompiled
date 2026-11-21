@@ -186,16 +186,16 @@ void func_80103CDC(StgRec *arg0);
 void func_80032488(void *rec);
 void func_801035F4(StgRec *a);
 void func_80103704(StgRec *h);
-void Stg_sync_linked_roll_to_anim(StgRec *);
+void func_80103D8C(StgRec *);
 void func_80103D18(ObjHdr *h);
 extern u32 D_800C4C7C; /* the address of a stage-object record (PS1_P) */
 extern s16 D_801079E4[];
 extern s16 D_80107A26[];
 extern s16 D_80107A6C[];
 
-/* Drive the linked record's roll and enable byte from the source
- * actor's animation and frame. Samples come from three angle tables. */
-void Stg_sync_linked_roll_to_anim(StgRec *actor) {
+/* Updates the record at D_800C4C7C from the source animation byte fAC and frame at f98.
+ * Writes f58 and the f0C enable byte; the target subsystem is unknown. */
+void func_80103D8C(StgRec *rec) {
     StgRec *target = PS1_P(StgRec, D_800C4C7C);
     u32 frame;
     s16 *samples; /* shared by case 3 and case 7: taking case 3's address through it keeps case 7's index and table in the original registers (plain form differs by 6 listing lines) */
@@ -203,24 +203,24 @@ void Stg_sync_linked_roll_to_anim(StgRec *actor) {
 
     target->f0C = 1;
     /* NEEDED: caching the f98 address changes 58 lines (380 -> 340 B); each arm reads the source frame. */
-    switch ((u8)actor->fAC) { /* NEEDED: cast (u8) removed (expression); 1 differing line (formlint). */
+    switch ((u8)rec->fAC) { /* NEEDED: cast (u8) removed (expression); 1 differing line (formlint). */
     case 0:
         return;
     case 1:
-        sample = D_801079E4[*PS1_P(u8, actor->f98)]; /* NEEDED: reread actor->f98 x6 cached in a new local of the field's own type; 58 differing lines, size 380 -> 340 B (formlint). */
+        sample = D_801079E4[*PS1_P(u8, rec->f98)]; /* NEEDED: reread rec->f98 x6 cached in a new local of the field's own type; 58 differing lines, size 380 -> 340 B (formlint). */
         target->f58 = -sample;
         return;
     case 2: /* the same body as case 1, kept as its own arm: merging the labels changes 56 listing lines */
-        sample = D_801079E4[*PS1_P(u8, actor->f98)];
+        sample = D_801079E4[*PS1_P(u8, rec->f98)];
         target->f58 = -sample;
         return;
     case 3: /* as case 1 and 2, through the shared samples pointer */
-        samples = &D_801079E4[*PS1_P(u8, actor->f98)];
+        samples = &D_801079E4[*PS1_P(u8, rec->f98)];
         sample = *samples;
         target->f58 = -sample;
         return;
     case 4:
-        sample = D_80107A26[*PS1_P(u8, actor->f98)];
+        sample = D_80107A26[*PS1_P(u8, rec->f98)];
         target->f58 = -sample;
         return;
     case 5:
@@ -230,7 +230,7 @@ void Stg_sync_linked_roll_to_anim(StgRec *actor) {
         target->f58 = -0x3F;
         return;
     case 7:
-        frame = *PS1_P(u8, actor->f98);
+        frame = *PS1_P(u8, rec->f98);
         samples = D_80107A6C;
         if (frame < 0x1F) {
             sample = samples[frame];
@@ -245,7 +245,7 @@ void Stg_sync_linked_roll_to_anim(StgRec *actor) {
         return;
     case 9:
         target->f58 = -0x13E;
-        if (*PS1_P(u8, actor->f98) >= 0x12) {
+        if (*PS1_P(u8, rec->f98) >= 0x12) {
             target->f0C = 0;
         }
         return;
