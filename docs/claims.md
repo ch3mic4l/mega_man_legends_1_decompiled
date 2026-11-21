@@ -1134,6 +1134,8 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle6 r1: st03/text.c 80100F54 Forest scene trigger | in progress |
 | farmhits (lane1) | m7-stgsingle6 r1: st0b/text_80101270.c 80106E4C timed effect emitter with its declaration and two calls | in progress |
 | farmhits (lane1) | m7-stgsingle6 r1: st04/text.c 80100890 Junk Shop area setup and its four st04 declarations | in progress |
+| farmhits (lane1) | m7-stgsingle6 r1: st05/text.c 80104000, 801044F4, 80104BD0 raid deployment and dialogue callbacks; st03/text_8010B444.c 8010B858 Forest actor step and its declaration lines | in progress |
+
 
 ## Coordination point: `game_80037534.c`
 
