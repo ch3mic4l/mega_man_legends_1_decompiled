@@ -38,24 +38,24 @@ Both lanes use `include/ovl/stgrec.h`. The common layout splits at +0x2C, +0x38 
 
 | Function | Target bytes | Census source | Disposition | Form or hold | Comparison |
 |---|---:|---|---|---|---|
-| `st00:Stg_throwable_idle` | 628 | [hard-m7-fakematch3.md:15](hard-m7-fakematch3.md#L15) | FAKEMATCH | Kind 6, 628 B sprite family (frame-pad) | linked MATCH |
-| `st05:Stg_throwable_idle` | 628 | [hard-m7-union1.md:77](hard-m7-union1.md#L77) | FAKEMATCH | Kind 6, 628 B sprite family (frame-pad, D7) | linked MATCH |
-| `st05:Stg_step_launched_object_blink_out` | 660 | [hard-m7-union1.md:122](hard-m7-union1.md#L122) | FAKEMATCH | Kind 6, 660 B sprite family (frame-pad) | linked MATCH |
-| `st06:Stg_throwable_idle` | 628 | [hard-m7-fakematch3.md:25](hard-m7-fakematch3.md#L25) | FAKEMATCH | Kind 6, 628 B sprite family (frame-pad, D12) | linked MATCH |
-| `st06:Stg_step_launched_object_blink_out` | 660 | [hard-m7-fakematch4.md:22](hard-m7-fakematch4.md#L22) | FAKEMATCH | Kind 6, 660 B sprite family (frame-pad) | linked MATCH |
-| `st09:Stg_throwable_idle` | 628 | [hard-m7-matchsweep1.md:32](hard-m7-matchsweep1.md#L32) | excluded | branch-changed: farmhits `c070e1a72` in `src/ovl/st09/text_80111650.c` | excluded |
+| `st00:func_8010F674` | 628 | [hard-m7-fakematch3.md:15](hard-m7-fakematch3.md#L15) | FAKEMATCH | Kind 6, 628 B sprite family (frame-pad) | linked MATCH |
+| `st05:func_80121D68` | 628 | [hard-m7-union1.md:77](hard-m7-union1.md#L77) | FAKEMATCH | Kind 6, 628 B sprite family (frame-pad, D7) | linked MATCH |
+| `st05:func_801220E8` | 660 | [hard-m7-union1.md:122](hard-m7-union1.md#L122) | FAKEMATCH | Kind 6, 660 B sprite family (frame-pad) | linked MATCH |
+| `st06:func_8011D4AC` | 628 | [hard-m7-fakematch3.md:25](hard-m7-fakematch3.md#L25) | FAKEMATCH | Kind 6, 628 B sprite family (frame-pad, D12) | linked MATCH |
+| `st06:func_8011D82C` | 660 | [hard-m7-fakematch4.md:22](hard-m7-fakematch4.md#L22) | FAKEMATCH | Kind 6, 660 B sprite family (frame-pad) | linked MATCH |
+| `st09:func_80112E7C` | 628 | [hard-m7-matchsweep1.md:32](hard-m7-matchsweep1.md#L32) | excluded | branch-changed: farmhits `c070e1a72` in `src/ovl/st09/text_80111650.c` | excluded |
 | `st09:func_80116104` | 220 | [hard-m7-retry28b.md:39](hard-m7-retry28b.md#L39) | FAKEMATCH | Kind 0x13 hit countdown and bearing (D7) | linked MATCH |
 | `st09:func_801161E0` | 268 | [hard-m7-retry28b.md:39](hard-m7-retry28b.md#L39) | FAKEMATCH | Kind 0x13 ground flags (D7); typed member address retained | linked MATCH. Direct form: 11 differing lines (score 453), 260/268 B |
-| `st0a:Stg_throwable_idle` | 628 | [hard-m7-cgenpat1.md:100](hard-m7-cgenpat1.md#L100) | FAKEMATCH | Kind 6, 628 B sprite family (frame-pad) | linked MATCH |
-| `st0a:Stg_step_launched_object_blink_out` | 660 | [hard-m7-fakematch4.md:23](hard-m7-fakematch4.md#L23) | FAKEMATCH | Kind 6, 660 B sprite family (frame-pad) | linked MATCH |
-| `st0b:Stg_throwable_idle` | 628 | [hard-m7-fakematch4.md:19](hard-m7-fakematch4.md#L19) | FAKEMATCH | Kind 6, 628 B sprite family (frame-pad, D7) | linked MATCH |
-| `st0b:Stg_step_launched_object_blink_out` | 660 | [hard-m7-fakematch4.md:24](hard-m7-fakematch4.md#L24) | FAKEMATCH | Kind 6, 660 B sprite family (frame-pad) | linked MATCH |
+| `st0a:func_80111C3C` | 628 | [hard-m7-cgenpat1.md:100](hard-m7-cgenpat1.md#L100) | FAKEMATCH | Kind 6, 628 B sprite family (frame-pad) | linked MATCH |
+| `st0a:func_80111FBC` | 660 | [hard-m7-fakematch4.md:23](hard-m7-fakematch4.md#L23) | FAKEMATCH | Kind 6, 660 B sprite family (frame-pad) | linked MATCH |
+| `st0b:func_80110B5C` | 628 | [hard-m7-fakematch4.md:19](hard-m7-fakematch4.md#L19) | FAKEMATCH | Kind 6, 628 B sprite family (frame-pad, D7) | linked MATCH |
+| `st0b:func_80110EDC` | 660 | [hard-m7-fakematch4.md:24](hard-m7-fakematch4.md#L24) | FAKEMATCH | Kind 6, 660 B sprite family (frame-pad) | linked MATCH |
 | `st0d:func_80109944` | 244 | [hard-m7-matchsweep2.md:40](hard-m7-matchsweep2.md#L40) | MATCHING | Kind 0x55 selector; renamed `St0d_animation_preview_init` | linked MATCH |
 | `st0e:func_80106380` | 220 | [hard-m7-union1.md:42](hard-m7-union1.md#L42) | FAKEMATCH | Kind 0x13 hit countdown and bearing (D7) | linked MATCH |
-| `st13:Stg_step_launched_object_blink_out` | 660 | [hard-m7-fakematch4.md:25](hard-m7-fakematch4.md#L25) | FAKEMATCH | Kind 6, 660 B sprite family (frame-pad) | linked MATCH |
+| `st13:func_80102600` | 660 | [hard-m7-fakematch4.md:25](hard-m7-fakematch4.md#L25) | FAKEMATCH | Kind 6, 660 B sprite family (frame-pad) | linked MATCH |
 | `st14:Stg_actor_variant_init` | 408 | [hard-m7-union1.md:45](hard-m7-union1.md#L45) | FAKEMATCH | Kind 0x37 colour/latch and damage store (D7) | linked MATCH |
-| `st14:Stg_throwable_idle` | 628 | [hard-m7-fakematch4.md:20](hard-m7-fakematch4.md#L20) | FAKEMATCH | Kind 6, 628 B sprite family (frame-pad, D7) | linked MATCH |
-| `st14:Stg_step_launched_object_blink_out` | 660 | [hard-m7-fakematch4.md:26](hard-m7-fakematch4.md#L26) | FAKEMATCH | Kind 6, 660 B sprite family (frame-pad) | linked MATCH |
+| `st14:func_8010FDB0` | 628 | [hard-m7-fakematch4.md:20](hard-m7-fakematch4.md#L20) | FAKEMATCH | Kind 6, 628 B sprite family (frame-pad, D7) | linked MATCH |
+| `st14:func_80110130` | 660 | [hard-m7-fakematch4.md:26](hard-m7-fakematch4.md#L26) | FAKEMATCH | Kind 6, 660 B sprite family (frame-pad) | linked MATCH |
 | `st17:func_80106B70` | 804 | [hard-m7-typefields2.md:52](hard-m7-typefields2.md#L52) | FUNCTIONAL | Question 5: overlapping byte and scene-state word at +0x07 | historical cast-store MATCH |
 | `st19:func_801039B8` | 388 | [hard-m7-union1.md:46](hard-m7-union1.md#L46) | excluded | branch-changed: farmhits `44af96fec` in `src/ovl/st19/text.c` | excluded |
 | `st1d:Stg_actor_variant_init` | 408 | [hard-m7-retry28b.md:37](hard-m7-retry28b.md#L37) | FAKEMATCH | Kind 0x37 colour/latch and damage store (D7) | linked MATCH |
