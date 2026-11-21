@@ -490,7 +490,7 @@ void func_801097F8(StgRec *arg0);
 void Flutter_step_actor_walk_anim_02(StgRec *arg0);
 void func_801098A4(StgRec *arg0);
 void func_801098F0(StgRec *arg0);
-void func_8010993C(StgRec *arg0);
+void Stg_start_animation_5(StgRec *arg0);
 void func_80109AC8(StgRec *arg0);
 void func_80109B14(StgRec *arg0);
 void func_80109BF0(ObjHdr *arg0);

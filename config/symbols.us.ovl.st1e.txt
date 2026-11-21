@@ -54,3 +54,4 @@ Stg_apply_slot5_vertex_pair_10 = 0x80101F54; // type:func
 Stg_apply_slot5_vertex_pair_12 = 0x80101FB0; // type:func
 Stg_apply_slot6_vertex_pair_10 = 0x80102760; // type:func
 Stg_apply_slot6_vertex_pair_12 = 0x801027BC; // type:func
+Stg_start_animation_5 = 0x80102C8C; // type:func

@@ -171,7 +171,7 @@ void func_801039CC(StgRec *arg0);
 void func_80103A74(StgRec *arg0);
 extern u32 D_801079A0[];
 void func_80103A7C(StgRec *arg0);
-void func_80103AB8(StgRec *arg0);
+void Stg_start_animation_5(StgRec *arg0);
 void func_80103B04(StgRec *arg0);
 void func_80103B50(StgRec *arg0);
 void func_80103B9C(StgRec *arg0);

@@ -145,8 +145,9 @@ void Ending_step_actor_anim_04(StgRec *rec) {
     }
 }
 
-/* If state == 0: func_800322A8(rec, 5, 0); state++. */
-void func_80102C8C(StgRec *r) {
+/* The copy of st18 Stg_start_animation_5: animation 0x5 once at state 0.
+ * If state == 0: func_800322A8(rec, 5, 0); state++. */
+void Stg_start_animation_5(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 5, 0);
         r->state++;

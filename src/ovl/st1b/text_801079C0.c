@@ -995,8 +995,9 @@ void func_801098F0(StgRec *obj) {
     }
 }
 
-/* If state == 0: func_800322A8(rec, 5, 0), state++. */
-void func_8010993C(StgRec *obj) {
+/* The copy of st18 Stg_start_animation_5: animation 0x5 once at state 0.
+ * If state == 0: func_800322A8(rec, 5, 0), state++. */
+void Stg_start_animation_5(StgRec *obj) {
     if (obj->state == 0) {
         func_800322A8((u8 *)obj, 5, 0);
         obj->state++;
