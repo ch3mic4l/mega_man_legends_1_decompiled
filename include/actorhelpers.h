@@ -99,7 +99,7 @@ void Actor_aim_pitch_step(u8 *rec, s32 accel_step, s32 speed_limit, u32 sel); /*
 s32 func_80042094(u8 *rec, s32 turn_step, s32 turn_limit, s32 force); /* the R2 turn step: Actor_turn_accel or +0xB4 = 0, with the animation when `force` */
 s32 Actor_turn_accel(u8 *rec, s32 a1, s32 a2, s32 a3); /* steps the turn +0xB4 by a1 up to a2 (returns 1 or 2) */
 s32 func_80041044(u8 *rec);
-s32 func_80041158(u8 *actor);
+s32 Actor_weapon_blocks_turn_movement(u8 *actor);
 
 /* Three helpers of main that the actor handlers, the stage-object handlers and the functests share (the one declaration is included by the definitions, the callers and the test
  * wrappers): Actor_action_flags_reset and func_800423C8 (src/main/game_8003BE40.c) reset and set the animation flags of an actor record (+0x174, +0x175, +0x177 and the copies +0x100 / +0x104;

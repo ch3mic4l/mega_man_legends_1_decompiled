@@ -53,6 +53,7 @@ The SELECT screen of the play path (main state 7, `Map_view_state`) shows the st
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x80041158` | `Actor_weapon_blocks_turn_movement` (was `func_80041158`) | func | Linked calls at 0x8003EF88, 0x8003F7B4 and 0x8003FE34 gate movement and turns on byte +6 of the active weapon row. |
 | `main 0x80097D6C` | `Camera_command_head` (was `D_80097D6C`) | data | `Camera_replace_queued_command` clears it. The enqueue and dispatch functions use it as their base slot. |
 | `main 0x80097D70` | `Camera_command_count` (was `D_80097D70`) | data | The replacement function clears it, enqueue increments it and dispatch decrements it. |
 | `main 0x8009869C` | `Camera_command_addresses` (was `D_8009869C`) | data | Eight PS1 addresses written by `Camera_queue_command`. `Camera_run_queued_command` reads the head address and acts on its first word. |

@@ -10,8 +10,8 @@
  *     +0x10E = a + 4 (a halfword store) and the stored value >= 0x41 -> 0x40; then (cur, step) = (+0x108, +0x10E) read again: step < s1 - cur -> +0x108 = cur + step, else s1; +0x108 >= 0x1C1 ->
  *     0x1C0. s1 - v1 < 0 is the mirror image (a > 0 -> 0, else a - 4 and < -0x40 -> -0x40; s1 - cur < step -> cur + step, else s1; +0x108 < -0x1C0 -> -0x1C0). Last: Camera_set_aim_pitch(+0x108, 0x15E);
  *   - TAIL: Actor_aim_pitch_from_input(rec, 2, 0x40); Camera_set_aim_pitch((s16)+0x108, 0x15E); +0x10E = 0 (the branch's delay slot: before the next call); lock-on byte & 0xC0 zero -> func_80042094(rec, 4, 0x48, 1);
- *     else func_80041158(rec) == 0 -> func_80042094(rec, 4, 0x48, 0); else the halfword +0xB4 = 0.
- * func_80041044 and func_80041158 (MATCHING, same unit) run for real on the tables D_80089A88 / D_80089A8A (12-byte rows, the byte at +0 and +2 of the row picked by the signed bytes
+ *     else Actor_weapon_blocks_turn_movement(rec) == 0 -> func_80042094(rec, 4, 0x48, 0); else the halfword +0xB4 = 0.
+ * func_80041044 and Actor_weapon_blocks_turn_movement (MATCHING, same unit) run for real on the tables D_80089A88 / D_80089A8A (12-byte rows, the byte at +0 and +2 of the row picked by the signed bytes
  * +0x170 / +0x171) and the halfwords +0x11C, +0x13C, +0x13A; the seven asm callees are recording doubles (wraps.h, ft_hook_func_8003EEC0): each logs its arguments, a copy of the record's
  * 0x200 bytes and the first eight bytes at each position argument as the callee would see them, and may change the record (a scribble: Actor_turn_heading sets +0x108 / +0x10E, Math_bearing_between_positions
  * +0x56, func_8003129C +0x108) so that a read taken before the call instead of after it is a difference. The doubles return scripted results. The target record is synthetic data in `ps1ram`.
@@ -142,7 +142,7 @@ enum {
     F_CUR_EARLY,  /* +0x108 read before func_8003129C */
     F_HEAD_EARLY, /* +0x56 read before Math_bearing_between_positions */
     F_NOINIT_10A, /* the first-call clear skips +0x10A */
-    F_TAIL_SEL,   /* the tail asks func_80041044 where the asm asks func_80041158 */
+    F_TAIL_SEL,   /* the tail asks func_80041044 where the asm asks Actor_weapon_blocks_turn_movement */
     F_NOMASK,     /* the bearing is not masked with 0xFFF */
     F_ELEV_SIGN,  /* the elevation + 0xC00 */
     F_NFLAW
@@ -380,13 +380,13 @@ static const Row rows[] = {
      0, 0, 0,
      {{FTE_41EF4, {RECP, 2, 0x40, 0}}, {FTE_39630, {0, 0x15E, 0, 0}}, {FTE_42094, {RECP, 4, 0x48, 1}}},
      {P1(0xA, 1), P2(0x44, 0), P2(0x46, 0), P2(0x48, 0), P2(0x108, 0), P2(0x10A, 0), P2(0x10E, 0)}},
-    /* 2: no target, lock-on 0x40, row 0 of D_80089A8A is 0: func_80041158 = 1: only +0xB4 = 0 and +0x10E = 0 */
+    /* 2: no target, lock-on 0x40, row 0 of D_80089A8A is 0: Actor_weapon_blocks_turn_movement = 1: only +0xB4 = 0 and +0x10E = 0 */
     {"tail, lock 0x40, rowbyte 0",
      {P1(0xA, 1), PR4(W_TGT, 0), P1(0x174, 0x40), P1(0x170, 0), PR1(TAB3, 0), P2(0x108, 0x123), P2(0x10E, 7), P2(0xB4, 0x1234)},
      0, 0, 0,
      {{FTE_41EF4, {RECP, 2, 0x40, 0}}, {FTE_39630, {0x123, 0x15E, 0, 0}}},
      {P2(0x10E, 0), P2(0xB4, 0)}},
-    /* 3: lock-on 0x80 (the signed byte -128) selects +0x171: row 1, byte 5: func_80041158 = 0 -> func_80042094(.., 0) */
+    /* 3: lock-on 0x80 (the signed byte -128) selects +0x171: row 1, byte 5: Actor_weapon_blocks_turn_movement = 0 -> func_80042094(.., 0) */
     {"tail, lock 0x80, row 1",
      {P1(0xA, 1), PR4(W_TGT, 0), P1(0x174, 0x80), P1(0x171, 1), PR1(TAB3 + 12, 5), P2(0x108, -5), P2(0x10E, 9)},
      0, 0, 0,
