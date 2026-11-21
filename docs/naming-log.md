@@ -7906,3 +7906,15 @@ Lane1's m7-mainname4 r1 identified takeoff rows 0x04, 0x0D, 0x0F and 0x11 by the
   "turn to face the player" families that m7-names4 kept as `func_` (two identical copies per overlay); each copy takes the name of the
   table that holds it (`Stg_near_mode4_face_*`, `Stg_near_mode5_face_*`), found per overlay from the table each dispatcher reads.
   Existing comments kept, one purpose line added, the "which object it drives is not read" wording replaced.
+- Modes 6, 7 and 8 and the shared waits: each state of `Stg_near_mode6_run` / `_mode7_run` / `_mode8_run` named by its slot in the
+  table (`Stg_near_mode6_begin`, `_behind_wait`, `_behind_end`; `Stg_near_mode7_request_post`, `_face_track`, `_play_wait`,
+  `_face_end`; `Stg_near_mode8_face_*`), and the 40-byte countdowns by the table slot each copy fills (`Stg_near_mode1_wait`,
+  `Stg_near_mode2_wait`, `Stg_wander_wait`, `Stg_idle_anim_wait`). Mode 7's state 0 (`func_8010757C` in st0d and its copies) stays
+  `func_`: its functest file clashes with farmhits (reverted, see the r1 report).
+- Mixed-scope families: the stage copies take the name their shell copy already carries (`Stg_dispatch_and_queue_contact`,
+  `Stg_fill_position_effect_19`, `Stg_update_aimed_shot`, `Stg_shot_fx_spawn`, ...); the main copies are left to their owner.
+- Dispatchers (the 60-byte "run the handler at f08" family): only the copies whose table head is named get a name, `<table>_run`
+  (`Stg_anim_run`, `Stg_near_actor_run`, `Stg_award_a_run`, ...); the others stay `func_` until their table is read.
+- The animation-record module: `Stg_anim_run` (dispatcher), `Stg_anim_update` (slot 1) and `Stg_anim_advance` (its list step), the
+  names m7-solsw88/solsw91 proposed for st02 and st1e. st1a's dispatcher and st1a's `Stg_effect_rows_init` / `_step` stay `func_`:
+  lane4 rewrites that file's section (branchclash; the effect-rows commit reverted).
