@@ -333,7 +333,7 @@ extern s32 D_8011856C[0x14]; /* a camera script */
 extern s32 D_801185BC[0x1F7]; /* a camera script */
 extern u32 D_80118D98[];
 extern u32 D_80118DA8[];
-void func_801103DC(StgRec *arg0);
+void St19_step_intro_camera_sequence(StgRec *arg0);
 void func_8001A008(u16, s32, s32);
 void func_8003697C(void);
 void func_80039820(void);
