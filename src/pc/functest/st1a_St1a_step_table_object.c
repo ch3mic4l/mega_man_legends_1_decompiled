@@ -3,7 +3,7 @@
  * decrement and ordered init/move/animation/collision calls. Callback pokes
  * cover both +C arms and the +8 reload before the state increment. */
 #include "ftcov1k_model.h"
-void st1a__func_8010FDE0(void *);
+void st1a__St1a_step_table_object(void *);
 enum { KMOVE = 8101 };
 static void move(u8 *r, s32 a, s32 b, s32 c) {
     FT_CHECK(c == 0); khook(KMOVE, (intptr_t)r, a, b);
@@ -15,7 +15,7 @@ static void fixed(void) {
         kw(0x1C + j * 4, value); kw(0x34 + j * 4, value);
     }
 }
-void functest_st1a_func_8010FDE0(void) {
+void functest_st1a_St1a_step_table_object(void) {
     static const u8 states[] = {0,1,2,3,0x80,0xFF};
     static const u8 timers[] = {0,1,2,0x7F,0x80,0xFF};
     static const s8 indices[] = {-2,-1,0,3,4,5};
@@ -52,7 +52,7 @@ void functest_st1a_func_8010FDE0(void) {
             ix = (s8)ke[0xC];
             kevent(FTG_C8CC, kp(0), ps1ram[0x131EFE + ix * 3], 0x200);
         }
-        st1a__func_8010FDE0(ps1ram + KBASE); kfinish();
+        st1a__St1a_step_table_object(ps1ram + KBASE); kfinish();
     }
     ft_hook_func_8002FEA4 = oldmove; kend();
 }

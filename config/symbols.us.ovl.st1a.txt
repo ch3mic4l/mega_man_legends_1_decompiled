@@ -241,3 +241,5 @@ Stg_init_actor_record = 0x80110090; // type:func
 Stg_ground_obj_mode5_run = 0x8010F248; // type:func
 MainGate_step_actor_cue_run = 0x80112818; // type:func
 Stg_enemy_hit_step = 0x8010FB10; // type:func
+St1a_step_table_object = 0x8010FDE0; // type:func
+St1a_draw_packet_row = 0x80129714; // type:func

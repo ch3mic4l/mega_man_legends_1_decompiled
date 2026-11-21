@@ -8,7 +8,7 @@
 #include "memmap.h"
 #include "ovl/stgrec.h"
 #include <string.h>
-void st1a__func_80129714(void *);
+void st1a__St1a_draw_packet_row(void *);
 #define REC 0x1e0000u
 #define SIZE 0x3000u
 #define PACKET (REC+0x2000u)
@@ -28,7 +28,7 @@ static void panel(u8 *p,u16 y,unsigned i) {
     /* PS1-layout: packet color/texture/XY/depth fields. */
     put(p+8,(u16)((int)i*50-200)|((u32)y<<16),4); put(p+16,512,2);
 }
-void functest_st1a_func_80129714(void) {
+void functest_st1a_St1a_draw_packet_row(void) {
     static const u32 counts[]={0,247,248,249,250,251,252,253,254,255,256,0xffffffffu};
     static const u16 ys[]={0,1,0x7fff,0x8000,0xffff,0x7ff0,0x8010,0x1234};
     u8 saved[SIZE],saved_low[40],saved_queue[1024],saved_count[4];
@@ -51,7 +51,7 @@ void functest_st1a_func_80129714(void) {
             panel(p,y,i);
         }
         memcpy(ps1ram+REC,initial,SIZE); memset(ps1ram,0xa7,40); memset(ps1ram+QUEUE,0xc5,1024); put(ps1ram+COUNT,count,4); *cursor=address;
-        st1a__func_80129714(ps1ram+obj);
+        st1a__St1a_draw_packet_row(ps1ram+obj);
         /* Only the original unassigned high halfword of z is unspecified. */
         for(j=0;j<allocated;j++) memcpy(expected+PACKET-REC+j*40+18,ps1ram+PACKET+j*40+18,2);
         if(used_low) memcpy(low+18,ps1ram+18,2);

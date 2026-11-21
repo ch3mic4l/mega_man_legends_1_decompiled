@@ -3,7 +3,7 @@ void functest_st17_St17_group_0B_step_scene_scripts(void);
 void functest_st17_St17_group_0B_step_timed_text(void);
 void functest_st17_func_80109D18(void);
 void functest_st17_St17_group_06_step_scene_scripts(void);
-void functest_st1a_func_8010FDE0(void);
+void functest_st1a_St1a_step_table_object(void);
 void functest_st17_func_80101534(void);
 void functest_st17_func_80100978(void);
 void functest_st17_func_80103014(void);
@@ -641,7 +641,7 @@ static const struct {
     {"st1a_Stg_transition_step", functest_st1a_Stg_transition_step},
     {"st1a_MainGate_step_camera_entry", functest_st1a_MainGate_step_camera_entry},
     {"st1a_Stg_place_owner_orbit_sprite", functest_st1a_Stg_place_owner_orbit_sprite},
-    {"st1a_func_80129714", functest_st1a_func_80129714},
+    {"st1a_St1a_draw_packet_row", functest_st1a_St1a_draw_packet_row},
     {"st1a_St1a_step_spinning_fade", functest_st1a_St1a_step_spinning_fade},
     {"st1a_func_80129BD8", functest_st1a_func_80129BD8},
     {"st1a_St1a_init_carrier_attachment", functest_st1a_St1a_init_carrier_attachment},
@@ -941,7 +941,7 @@ static const struct {
     {"st10_Stg_leash_obj_init", functest_st10_Stg_leash_obj_init},
     {"st10_func_8010619C", functest_st10_func_8010619C},
     {"st1a_Stg_init_actor_record", functest_st1a_Stg_init_actor_record},
-    {"st1a_func_8010FDE0", functest_st1a_func_8010FDE0},
+    {"st1a_St1a_step_table_object", functest_st1a_St1a_step_table_object},
     {"st14_St14_boss_update_near_slots", functest_st14_St14_boss_update_near_slots},
     {"st14_St14_boss_apply_hits", functest_st14_St14_boss_apply_hits},
     {"st14_func_8010F110", functest_st14_func_8010F110},

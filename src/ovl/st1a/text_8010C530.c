@@ -2048,7 +2048,7 @@ s8 func_8010FC90(StgRec *rec) {
  * func_8002FEA4(rec, 0x20, 0, 0), sets f08 = 1 when f0D reaches 0, then makes the same
  * func_80032488 and func_8002C8CC calls. */
 #ifdef NON_MATCHING
-void func_8010FDE0(ObjHdr *h) {
+void St1a_step_table_object(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgMove *m = (StgMove *)obj;
 
@@ -2101,7 +2101,7 @@ void func_8010FDE0(ObjHdr *h) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010FDE0);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", St1a_step_table_object);
 #endif
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2, sets f15E = 0x4210 and f3B2 = rand(), calls
