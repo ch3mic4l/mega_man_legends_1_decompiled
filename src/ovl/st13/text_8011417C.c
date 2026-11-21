@@ -108,7 +108,7 @@ void func_80107114(StgRec *arg0);
 void func_80107134(StgFx *arg0);
 void func_80107318(StgRec *);
 void func_80107338(StgRec *);
-void func_801078B4(u8 *arg0);
+void Stg_obj_child_release(u8 *arg0);
 extern u32 D_80117838[];
 void func_80107DA0(ObjHdr *arg0);
 void func_80108824(StgRec *arg0);
