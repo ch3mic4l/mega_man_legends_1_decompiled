@@ -85,3 +85,4 @@ St17_cue_05_01_copy_title_and_release_link = 0x80117420; // type:func
 St17_step_tint_scene_cue_01 = 0x80119BDC; // type:func
 St17_step_tint_scene_cue_02 = 0x80119D28; // type:func
 St17_step_tint_scene_cue_03 = 0x80119DE8; // type:func
+St17_init_actor_at_entry_position = 0x8010F7DC; // type:func

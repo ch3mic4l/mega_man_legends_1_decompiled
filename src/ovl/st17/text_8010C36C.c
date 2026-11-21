@@ -2011,41 +2011,39 @@ PS1_LAYOUT(StgPos3, 0x18);
 extern StgPos3 D_801003C0;
 extern u8 D_800C4C50;
 
-/* ORs f00 with 2 and switches on D_800C4C50 to pick mode 0, 1 or 2 (0 also sets f56 = -0x30, f58 =
- * 0x40, f0C = 0; 9 gives mode 1; 0xA gives mode 2 and f58 = 0x30). Sets pos from the mode's entry
- * of the three StgPos copied from D_801003C0 and f09 = mode + 1, calls func_8002F9EC(rec, rec + 3),
- * sets f158 = 0x0C000C00, the word at +0x15C = 0xC00 and then f15E = 0x4210, and calls
- * func_800322A8(rec, 0, 0). */
-void func_8010F7DC(StgRec *obj) {
-    StgPos3 tbl;
-    s32 mode;
+/* Selects the initial position and next phase from the entry number.
+ * Loads the alternate table entry using f03 and starts animation 0
+ * with scale 0xC00. */
+void St17_init_actor_at_entry_position(StgRec *actor) {
+    StgPos3 positions;
+    s32 position_index;
 
-    tbl = D_801003C0;
-    obj->f00 |= 2;
-    mode = 0;
+    positions = D_801003C0;
+    actor->f00 |= 2;
+    position_index = 0;
     switch (D_800C4C50) {
     case 0:
-        obj->f56 = -0x30;
-        obj->f58 = 0x40;
-        obj->f0C = 0;
+        actor->f56 = -0x30;
+        actor->f58 = 0x40;
+        actor->f0C = 0;
         break;
     case 9:
-        mode = 1;
+        position_index = 1;
         break;
     case 0xA:
-        mode = 2;
-        obj->f58 = 0x30;
+        position_index = 2;
+        actor->f58 = 0x30;
         break;
     }
-    obj->pos.x = tbl.p[mode].x;
-    obj->pos.y = tbl.p[mode].y;
-    obj->pos.z = tbl.p[mode].z;
-    obj->f09 = mode + 1;
-    func_8002F9EC((u8 *)obj, (u8 *)obj + 3); /* PS1-layout */
-    obj->f158 = 0x0C000C00;
-    STG_SET_SCALEZ_COLOUR(obj, 0xC00, 0); /* then f15E is stored on top: one final 0x42100C00 word changes ten lines */
-    obj->f15E = 0x4210;
-    func_800322A8((u8 *)obj, 0, 0);
+    actor->pos.x = positions.p[position_index].x;
+    actor->pos.y = positions.p[position_index].y;
+    actor->pos.z = positions.p[position_index].z;
+    actor->f09 = position_index + 1;
+    func_8002F9EC((u8 *)actor, &actor->f03);
+    actor->f158 = 0x0C000C00;
+    STG_SET_SCALEZ_COLOUR(actor, 0xC00, 0); /* then f15E is stored on top: one final 0x42100C00 word changes ten lines */
+    actor->f15E = 0x4210;
+    func_800322A8((u8 *)actor, 0, 0);
 }
 
 extern s32 D_800C4C58;
