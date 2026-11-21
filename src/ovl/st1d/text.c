@@ -438,7 +438,7 @@ void func_80100FE0(StgRec *rec) {
 
 extern u8 D_80114AB8[];
 
-/* PS1-layout: per-frame step of the same kind of stage object as func_80101904, walking the table rows by position (+0x14/+0x18 against the row's halfwords
+/* PS1-layout: per-frame step of the same kind of stage object as Stg_path_step_by_angle, walking the table rows by position (+0x14/+0x18 against the row's halfwords
  * at D_80114AB0 and D_80114AB2) instead of by angle. It moves the object by func_8002FEA4 (offset +0x44 times 16), restarts animation 0 when the frame counter at
  * +0x42C reaches 0x140 (counting from 0x100 to 0x140 otherwise), and, by the direction halfword at +0x64, takes the row's kind (byte 0, mode 0 or 1): once the
  * position has reached the row's, func_80102D5C loads the next row and the row index (+0x438), the byte at +9, the angle at +0x428 and the animation (1 or 4)

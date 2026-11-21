@@ -1203,7 +1203,7 @@ void Camera_move_start(s32 *, s32, s32, s32);
 void func_80039820(void);
 extern s32 D_800A396C;
 
-/* A title controller's second scene handler (the same record as func_80102224; f06 is the state 0..12, f0C a counter, cb the callback record): state 0 aims the
+/* A title controller's second scene handler (the same record as Stg_step_police_car_scene; f06 is the state 0..12, f0C a counter, cb the callback record): state 0 aims the
  * camera helper Camera_move_start at the first actor D_8011CB34, 1 waits for func_8003A13C, 2 sets the player and the draw vector up and starts the three actors
  * D_8011CB3C, D_8011CB40 and D_8011CB34 (byte 4 = 1, byte 8 = 0), 3 to 7 step each actor's mode (bytes 9, 0xA, 0xC, 0xD) as the sound cues 0x2F..0x33 and the
  * script flag 0x606 allow, 8 counts f0C down from 200 and starts the second and the third actor at 0x8C and 0x50, 9 and 10 place the player and the fifth actor
