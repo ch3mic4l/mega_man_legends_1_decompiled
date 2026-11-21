@@ -592,6 +592,11 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st06 0x80101470` | `Stg_city_hall_step_sprite_dialogue` | func | Behaviour. Called by `func_801012CC` after setup. Runs the two sprite participants, switches speaker and cue, and handles scene exit or skip. |
+| `st06 0x8010130C` | `Stg_city_hall_setup_sprite_dialogue` | func | Behaviour. Called by `func_801012CC` on entry. Installs the opening dialogue records and sprite references, then places the player for the scene. |
+| `st06 0x80101AF4` | `Stg_city_hall_step_three_actor_scene` | func | Behaviour. `D_801228A8` row 0; starts scene cues, creates and releases slots 0 through 2, and restores the player at completion or skip. |
+| `st06 0x801009AC` | `Stg_city_hall_step_raid_scenes` | func | Behaviour. `D_80122508` row 2; queues 0xF, 0x10, 0x11 and 0x13 as the raid flags advance. `docs/pc-playthrough.md` identifies scene 0x13 as the attack aftermath. |
+| `st06 0x80100804` | `Stg_city_hall_step_opening_scene_trigger` | func | Behaviour. `D_80122508` row 0; selects the scene actors by story flags, prepares their stage records, and starts scene 0 on event 0x605. |
 | `st1d 0x8010AF10` | `Stg_step_linked_part_damage` | func | Behaviour. `D_80114D50` row 1; copies hit damage to the linked owner, updates the joint-attached pose and impact effects, and selects the detached mode below zero HP. |
 | `st1d 0x8010E5AC` | `Stg_step_distance_gated_approach` | func | Behaviour. `D_80114E94` row 2; tests player facing and the approach countdown, then chooses movement, a close-range fade transition, or an exit state. |
 | `st1d 0x8010E838` | `Stg_step_actor_fade_in` | func | Behaviour. `D_80114E54` row 2; increments the packed colour channels for variant 2 and leaves the fade state at the animation end. |
