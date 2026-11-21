@@ -1216,6 +1216,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle7 r1: st17 text_80102D3C.c model actor dispatcher 80103108 and chase callback 801036EC | in progress |
 | lane4 | m7-stgsingle7 r1: st1a text_80127AE4.c timed panel phases 801295FC, 80129648 and 80129670 and their declarations, outside farmhits sections | in progress |
 | lane4 | m7-stgsingle7 r1: st17 text_8010C36C.c scoped 8010D04C and 8010EA58 and its direct call | in progress |
+| lane4 | m7-stgsingle7 r1: st17 text_801039E0.c scoped 80105830 keyed transform | in progress |
 
 ## Coordination point: `game_80037534.c`
 
