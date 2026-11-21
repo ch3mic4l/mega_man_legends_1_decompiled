@@ -955,17 +955,16 @@ void func_80117830(StgRec *h) {
 u8 *func_80031518(void);
 extern u32 D_80120364;
 
-/* Takes a record from func_80031518(); when it is not NULL: byte 0 = 1, byte 2 = 0x12. When arg0's f03 is 0: byte 3 = 1, pos.x = 0x3200, pos.z = 0x400, rot.y = 0x400; otherwise byte 3 = 2,
- * pos.x = 0xA00, pos.z = -0x2000, rot.y = 0x600, mask 0x20 of byte 6 set. Then pos.y = -1, rot.x = rot.z = 0, the halfwords at 0x44, 0x46 and 0x48 = 0, fix = pos << 16 per axis,
- * pos2, fix2 and rot2 copy pos, fix and rot, and D_80120364 = the record's address. */
-void func_80117938(StgRec *arg0) {
+/* Allocates the kind 0x12 actor and places it at the start pose for
+ * the caller variant. Publishes the initialized record in D_80120364. */
+void St0b_spawn_kind_12_actor(StgRec *parent) {
     u8 *temp_v0;
 
     temp_v0 = func_80031518();
     if (temp_v0 != NULL) {
         temp_v0[0] = 1;
         temp_v0[2] = 0x12;
-        if (arg0->f03 == 0) {
+        if (parent->f03 == 0) {
             ((StgMove *)temp_v0)->pos.x = 0x3200;
             temp_v0[3] = 1;
             ((StgMove *)temp_v0)->pos.z = 0x400;

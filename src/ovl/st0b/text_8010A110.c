@@ -6344,7 +6344,7 @@ void func_801166EC(ObjHdr *hdr) {
 }
 
 void func_8005D844(s16, s16, u8);
-void func_80117938(StgRec *arg0);
+void St0b_spawn_kind_12_actor(StgRec *arg0);
 void func_80117A74(StgRec *);
 /* Setup flags and health used by the encounter initializer. */
 extern u8 D_800A395E[];
@@ -6382,7 +6382,7 @@ void func_80116728(StgRec *rec) {
         }
         func_8001A008(0x100, 0, 0);
         func_8005D844(0, 0, PS1_P(StgRec, *PS1_P(u32, D_80098928 + 0x48))->state);
-        func_80117938(rec);
+        St0b_spawn_kind_12_actor(rec);
         if (rec->f03 != 0) {
             func_80117A74(rec);
         }
