@@ -162,8 +162,9 @@ void Stg_obj_links_step_spin(StgRec *rec) {
     }
 }
 
-/* func_80031824(rec); then func_80031988 on the record at the word +0x36C and on the record at the word +0x370. */
-void func_80103870(StgRec *rec) {
+/* Entry 2 of the mode table of the linked-object actor (init Stg_obj_init_links): frees the record (func_80031824) and its two linked records at +0x36C
+ * and +0x370 (func_80031988). Also in st09. */
+void Stg_obj_links_release(StgRec *rec) {
     func_80031824((u8 *)rec);
     func_80031988(PS1_P(u8, *(u32 *)((u8 *)rec + 0x36C) /* PS1-layout */));
     func_80031988(PS1_P(u8, rec->f370));

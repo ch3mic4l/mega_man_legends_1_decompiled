@@ -721,8 +721,9 @@ void Stg_obj_links_step_spin(StgRec *r) {
     }
 }
 
-/* Frees the record itself (func_80031824) and the records whose addresses are at +0x36C and +0x370 (func_80031988). */
-void func_80101740(StgRec *h) {
+/* Entry 2 of the mode table of the linked-object actor (init Stg_obj_init_links): frees the record (func_80031824) and its two linked records at +0x36C
+ * and +0x370 (func_80031988). Also in st1d. */
+void Stg_obj_links_release(StgRec *h) {
     u8 *base = (u8 *)h;
 
     func_80031824(base);
