@@ -631,7 +631,7 @@ static const struct {
     {"st1a_func_80118270", functest_st1a_func_80118270},
     {"st1a_MainGate_step_scene_raising_objects", functest_st1a_MainGate_step_scene_raising_objects},
     {"st1a_func_80121418", functest_st1a_func_80121418},
-    {"st1a_func_80102DD8", functest_st1a_func_80102DD8},
+    {"st1a_MainGate_arena_cue_07_draw_red_fan", functest_st1a_MainGate_arena_cue_07_draw_red_fan},
     {"st1a_func_8011BDD8", functest_st1a_func_8011BDD8},
     {"st1a_func_801066A0", functest_st1a_func_801066A0},
     {"st1a_func_80121968", functest_st1a_func_80121968},

@@ -162,29 +162,27 @@ void func_80100A80(StgRec *rec) {
     }
 }
 
-/* When Sce_flag_test(0x7B0) != 0, calls func_8001DDE4(0) and returns. Otherwise switches on
- * f04. Case 0, when Sce_flag_test(0x57) == 0, calls func_8001DF10(&D_8012E944) and sets f04 =
- * 1, else sets f04 = 0xFF. Case 1, when Sce_flag_test(0x57) != 0, calls func_8001DA8C(0x57)
- * and func_8001DDE4(0x44) and sets f04 = 0xFF. */
-void func_80100B70(StgRec *rec) {
+/* Sets up the wall encounter on entry. After the player reaches
+ * the wall and flag 0x57 is set, starts scene 0x44. */
+void MainGate_step_area_02_intro(StgRec *area) {
     if (Sce_flag_test(0x7B0U) != 0) {
         func_8001DDE4(0);
         return;
     }
-    switch (rec->f04) {
+    switch (area->f04) {
     case 0:
         if (Sce_flag_test(0x57U) == 0) {
             func_8001DF10(&D_8012E944);
-            rec->f04 = 1;
+            area->f04 = 1;
         } else {
-            rec->f04 = 0xFF;
+            area->f04 = 0xFF;
         }
         return;
     case 1:
         if (Sce_flag_test(0x57U) != 0) {
             func_8001DA8C(0x57U);
             func_8001DDE4(0x44);
-            rec->f04 = 0xFF;
+            area->f04 = 0xFF;
         }
         break;
     }
@@ -449,27 +447,26 @@ void MainGate_step_area_1_player_setup(StgRec *scene) {
     }
 }
 
-/* Switches on f06. Case 0, when Cd_is_busy() == 0, does f06 += 1. Case 1, when f10 >= 0x96,
- * calls Cd_enqueue_4_id(0x20000017) and does f06 += 1. Case 2, when func_8001D878() != 0, sets
- * f05 = 1 and f06 = 0, clears mask 0x80 of state and calls func_8001F158(). */
-void func_80101304(StgRec *rec) {
-    switch (rec->f06) {
+/* Waits for the CD to become idle, then queues request 0x20000017
+ * at frame 0x96. Advances the scene when func_8001D878 is ready. */
+void MainGate_cue_00_start_cd_sequence(StgRec *scene) {
+    switch (scene->f06) {
     case 0:
         if (Cd_is_busy() == 0) {
-            rec->f06 = rec->f06 + 1;
+            scene->f06 = scene->f06 + 1;
         }
         return;
     case 1:
-        if (rec->f10 >= 0x96) {
+        if (scene->f10 >= 0x96) {
             Cd_enqueue_4_id(0x20000017);
-            rec->f06 = rec->f06 + 1;
+            scene->f06 = scene->f06 + 1;
         }
         return;
     case 2:
         if (func_8001D878() != 0) {
-            rec->f05 = 1;
-            rec->f06 = 0;
-            rec->state = rec->state & 0x7F;
+            scene->f05 = 1;
+            scene->f06 = 0;
+            scene->state = scene->state & 0x7F;
             func_8001F158();
         }
         break;
@@ -1521,14 +1518,14 @@ void MainGate_arena_cue_06_advance_display_value(StgRec *scene) {
 /* Initializes the linked object at frame zero, then draws the circular fade.
  * Releases fA0, starts mode 1 and clears the first title-record flag on entry;
  * frames 1..31 brighten, 32..63 hold, 64..95 dim, and later frames are black. */
-void func_80102DD8(StgRec *rec) {
+void MainGate_arena_cue_07_draw_red_fan(StgRec *scene) {
     s16 brightness; /* NEEDED: s32 is 4 differing lines, 176 B versus the 180 B original. */
-    s32 frame = rec->f10;
+    s32 frame = scene->f10;
 
     if (frame == 0) {
-        func_80031988(PS1_P(u8, rec->fA0));
-        func_8010282C(rec, 1);
-        PS1_P(StgRec, rec->f28)->f56 = 0x80;
+        func_80031988(PS1_P(u8, scene->fA0));
+        func_8010282C(scene, 1);
+        PS1_P(StgRec, scene->f28)->f56 = 0x80;
         D_800BBA90[0] = 0;
         brightness = 0;
     } else {
@@ -1547,24 +1544,23 @@ void func_80102DD8(StgRec *rec) {
     MainGate_draw_red_fan(0xAA, 0x6C, 0x1E, brightness);
 }
 
-/* When f10 == 0, calls func_80031988(the object at fA0) and func_8010282C(rec, 2), sets rot.y
- * = 0x800 on the StgMove at f28, calls func_8001EAE8(D_8012F7CC) and sets its ang.y = 0 and
- * f0C = byte f01 of the object at f28. Otherwise adds 0x10 to ang.y of the StgMove at f2C. */
-void func_80102E8C(StgRec *rec) {
+/* Starts effect mode 2 and spawns a record linked to the actor
+ * at f28 on entry. Later frames rotate the object at f2C. */
+void MainGate_arena_cue_08_place_rotating_record(StgRec *scene) {
     StgRec *spawned_record;
     StgRec *linked_record;
-    u32 linked_byte;
+    u32 linked_id;
 
-    if (rec->f10 == 0) {
-        func_80031988(PS1_P(u8, rec->fA0));
-        func_8010282C(rec, 2);
-        PS1_P(StgMove, rec->f28)->rot.y = 0x800;
+    if (scene->f10 == 0) {
+        func_80031988(PS1_P(u8, scene->fA0));
+        func_8010282C(scene, 2);
+        PS1_P(StgMove, scene->f28)->rot.y = 0x800;
         spawned_record = (StgRec *)func_8001EAE8(D_8012F7CC);
-        linked_byte = PS1_P(StgRec, rec->f28)->f01;
+        linked_id = PS1_P(StgRec, scene->f28)->f01;
         ((StgMove *)spawned_record)->ang.y = 0;
-        spawned_record->f0C = linked_byte;
+        spawned_record->f0C = linked_id;
     } else {
-        linked_record = PS1_P(StgRec, rec->f2C);
+        linked_record = PS1_P(StgRec, scene->f2C);
         ((StgMove *)linked_record)->ang.y += 0x10;
     }
 }
@@ -1705,19 +1701,17 @@ void func_801031C8(StgRec *rec) {
     }
 }
 
-/* Switches on f10. Case 0 ORs the player's f00 with 2, calls func_80102470(2) and
- * func_80102438(2) and sets f09 = 0 on the object at f24. Case 0x78 calls func_80102438(5).
- * Case 0xF0 calls func_80102470(3). Case 0x127 calls func_80102438(5) and func_80102470(2).
- * After the switch it always calls func_801024A8(). */
-void func_80103330(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Selects player tracks on frames 0, 0x78, 0xF0 and 0x127.
+ * Steps the cursors that fill the player's f168 and f169 each tick. */
+void MainGate_arena_cue_0F_select_player_tracks(StgRec *scene) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    switch (rec->f10) {
+    switch (scene->f10) {
     case 0:
-        pl->f00 |= 2;
+        player->f00 |= 2;
         func_80102470(2);
         func_80102438(2);
-        PS1_P(StgRec, rec->f24)->f09 = 0;
+        PS1_P(StgRec, scene->f24)->f09 = 0;
         break;
     case 0x78:
         func_80102438(5);

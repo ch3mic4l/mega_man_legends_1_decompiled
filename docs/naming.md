@@ -592,6 +592,14 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1a:func_801020C4` (proposed) | `MainGate_position_linked_scene_actors` | func | Behaviour (m7-stgsingle2 r1). The loop indexes raw words at `0x24 + 4*i` into several record members. A typed linked-record list needs separate layout work. |
+| `st1a:func_80102F20` (proposed) | `MainGate_arena_cue_09_step_linked_effect` | func | Behaviour (m7-stgsingle2 r1). Late frames read and write a word over the declared `f48` and `f4A` halfwords. Keep the address name pending a typed layout. |
+| `st1a:func_80102FEC` (proposed) | `MainGate_arena_cue_0A_step_linked_effect` | func | Behaviour (m7-stgsingle2 r1). Late frames read and write a word over the declared `f48` and `f4A` halfwords. Keep the address name pending a typed layout. |
+| `st1a 0x80100B70` | `MainGate_step_area_02_intro` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_8012E854[2]`; the Main Gate `.press` route associates the wall with flag 0x57 and scene 0x44. |
+| `st1a 0x80101304` | `MainGate_cue_00_start_cd_sequence` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_8012F580` cue 0; calls `Cd_is_busy`, `Cd_enqueue_4_id` and `func_8001F158` in separate states. |
+| `st1a 0x80102DD8` | `MainGate_arena_cue_07_draw_red_fan` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_8012FE48` cue 7; calls `MainGate_draw_red_fan(0xAA, 0x6C, 0x1E, brightness)` across the fade envelope. |
+| `st1a 0x80102E8C` | `MainGate_arena_cue_08_place_rotating_record` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_8012FE48` cue 8; spawns `D_8012F7CC`, copies the linked actor ID and increments the other record's `ang.y`. |
+| `st1a 0x80103330` | `MainGate_arena_cue_0F_select_player_tracks` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_8012FE48` cue 0x0F; selects scripts with `func_80102470` and `func_80102438`, then steps via `func_801024A8`. |
 | `st1a 0x80105818` | `MainGate_cue_04_spawn_fade_actors` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80131270` cue 0x04; spawns the linked table entries and selects the two fade modes by frame. |
 | `st1a 0x801056D4` | `MainGate_cue_00_start_intro_actors` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80131270` cue 0x00; waits on `D_80098A72`, selects track 0x0D and passes `D_80130520` to `func_8001EAE8`. |
 | `st1a 0x801064D8` | `MainGate_cue_18_select_player_sequences` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80131270` cue 0x18; selects slots via the two `Stg_sequence_pair_select_*` helpers. |
