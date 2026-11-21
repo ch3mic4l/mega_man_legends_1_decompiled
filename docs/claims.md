@@ -1336,6 +1336,9 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle10 r1: st1b `include/ovl/st1b_decls.h` declarations for five Flutter names 80108AEC/8010915C/80109228/801092C8/80109358 | in progress |
 | lane4 | m7-stgsingle10 r1: st19 `text_80112D00.c` script-actor callbacks 80113134/8011327C/80113460/80113548/80113930, their declarations in `text_801141F4.c` and five matching fixtures | in progress |
 | lane4 | m7-stgsingle10 r1: st12 `text.c` South Gate linked actor requests and timed cues 80100910/80100A84/80100BF8/80100C7C only | in progress |
+| lane4 | m7-stgsingle10 r1: st1a `text.c` opening cue group 0 slot 0x29 (801020C4) | in progress |
+| lane4 | m7-stgsingle10 r1: st19 `text_801106C4.c` phase 04 request (80111634), `text.c` render and dispatch wrappers at 80103884 and 80105474 | in progress |
+| lane4 | m7-stgsingle10 r1: st16 `text_80100F68.c` flight actor height ramp 80100F68 | in progress |
 
 ## Coordination point: `game_80037534.c`
 
