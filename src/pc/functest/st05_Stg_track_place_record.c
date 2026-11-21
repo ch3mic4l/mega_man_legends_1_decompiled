@@ -177,5 +177,5 @@ static void run(void (*fn)(StgRec *)) {
 
 void functest_st05_Stg_track_place_record(void) { run(st05__Stg_track_place_record); }
 
-/* the st08 copy (func_80109FBC, the same asm): the same model and cases */
+/* the st08 copy (Stg_track_place_record, the same asm): the same model and cases */
 void functest_st08_Stg_track_place_record(void) { run(st08__Stg_track_place_record); }
