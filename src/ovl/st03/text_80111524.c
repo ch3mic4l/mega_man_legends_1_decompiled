@@ -440,8 +440,9 @@ void func_80111A50(StgMove *mv);
 extern u8 D_80117390[];
 /* When f44 differs from 0x140 it grows by f4C; f56 shrinks by 10 down to 0x800. func_8002FFC4(pos, the fixed-point words at +0x1C, f56 + 0x800, f44, 0, 0), func_80111A50(rec).
  * The word at +0xDC = func_800302E4(pos, D_80117390 + byte(+0xEC) * 8); when it is below 0x25D: the distance from pos to the previous 8-byte entry is stored at +0xDC and +0xE0,
- * f09 = 3, the byte at +0xED = 0x3C, the halfword at +0xEA = 0x400, f44 = 0. */
-void func_80111930(StgRec *r) {
+ * f09 = 3, the byte at +0xED = 0x3C, the halfword at +0xEA = 0x400, f44 = 0.
+ * Slot 4 of the route actor's mode table D_80117364 (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_curve_to_point(StgRec *r) {
     u8 *sub;
     s32 v;
 

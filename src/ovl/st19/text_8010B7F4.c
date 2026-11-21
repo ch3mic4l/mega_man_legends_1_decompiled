@@ -438,8 +438,9 @@ extern u8 D_801181A8[];
  * Calls func_8002FFC4(&pos, rec+0x1C, f56 + 0x800, f44, 0, 0) and func_8010BD20(rec), then
  * func_800302E4(&pos, D_801181A8 + byte[0xEC] * 8) -> word at 0xDC. If that result is below 0x25D: the
  * same call with the table entry one slot (8 bytes) earlier, stored at 0xDC and 0xE0; f09 = 3,
- * byte[0xED] = 0x3C, s16 at 0xEA = 0x400, f44 = 0. */
-void func_8010BC00(StgRec *r) {
+ * byte[0xED] = 0x3C, s16 at 0xEA = 0x400, f44 = 0.
+ * Slot 4 of the route actor's mode table D_8011817C (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_curve_to_point(StgRec *r) {
     u8 *sub;
     s32 v;
 

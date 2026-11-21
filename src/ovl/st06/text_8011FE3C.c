@@ -163,8 +163,9 @@ settle:
     }
 }
 
-/* f44 rises by f4C until it reaches 0x140; f56 falls by 10 toward 0x800 (clamped there); func_8002FFC4(pos, the three words at +0x1C, f56 + 0x800, f44, 0, 0), func_80120368(r). Then the word at +0xDC = func_800302E4(pos, D_8012B88C + fEC * 8); when it is below 0x25D, the words at +0xDC and +0xE0 = func_800302E4 on the previous row (-8), f09 = 3, +0xED = 0x3C, the halfword at +0xEA = 0x400, f44 = 0. */
-void func_80120248(StgRec *r) {
+/* f44 rises by f4C until it reaches 0x140; f56 falls by 10 toward 0x800 (clamped there); func_8002FFC4(pos, the three words at +0x1C, f56 + 0x800, f44, 0, 0), func_80120368(r). Then the word at +0xDC = func_800302E4(pos, D_8012B88C + fEC * 8); when it is below 0x25D, the words at +0xDC and +0xE0 = func_800302E4 on the previous row (-8), f09 = 3, +0xED = 0x3C, the halfword at +0xEA = 0x400, f44 = 0.
+ * Slot 4 of the route actor's mode table D_8012B860 (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_curve_to_point(StgRec *r) {
     u8 *sub;
     s32 v;
 

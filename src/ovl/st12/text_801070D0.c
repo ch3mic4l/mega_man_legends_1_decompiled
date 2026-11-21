@@ -298,8 +298,9 @@ void Stg_route_point_event(StgRec *obj) {
 
 void func_801075FC(StgMove *arg0);
 extern u8 D_80109438[];
-/* When f44 is not 0x140: f44 += f4C (unsigned halfword). When f56 is not 0x800: f56 -= 10, clamped to at least 0x800. Then func_8002FFC4(&pos, rec + 0x1C, f56 + 0x800, f44, 0, 0) and func_801075FC(rec); the word at 0xDC = func_800302E4(&pos, D_80109438 + byte 0xEC * 8). When that is below 0x25D: the words at 0xDC and 0xE0 = func_800302E4(&pos, D_80109438 + byte 0xEC * 8 - 8); f09 = 3; byte 0xED = 0x3C; the halfword at 0xEA = 0x400; f44 = 0. */
-void func_801074DC(StgRec *r) {
+/* When f44 is not 0x140: f44 += f4C (unsigned halfword). When f56 is not 0x800: f56 -= 10, clamped to at least 0x800. Then func_8002FFC4(&pos, rec + 0x1C, f56 + 0x800, f44, 0, 0) and func_801075FC(rec); the word at 0xDC = func_800302E4(&pos, D_80109438 + byte 0xEC * 8). When that is below 0x25D: the words at 0xDC and 0xE0 = func_800302E4(&pos, D_80109438 + byte 0xEC * 8 - 8); f09 = 3; byte 0xED = 0x3C; the halfword at 0xEA = 0x400; f44 = 0.
+ * Slot 4 of the route actor's mode table D_8010940C (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_curve_to_point(StgRec *r) {
     u8 *sub;
     s32 v;
 
