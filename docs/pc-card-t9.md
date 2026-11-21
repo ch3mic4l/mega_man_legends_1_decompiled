@@ -667,6 +667,12 @@ Evidence tags as in T9p. The recipe is T9u's (`--support-at pass:7000` after the
 
 **Left / the next stops.** Leave: `st05:func_80111898` (1,108 B, asm; FUNCTIONAL-first with a test). Item Development "OK" and Enhance Weapon: none in 120,000 and 70,000 frames; the Enhance run waits at the weapon list, so a next task scripts more presses (choose a weapon, then the enhance steps). Change Weapon and Support Car: none in 150,000 and 200,000 frames (T9y).
 
+T9za and the later traces use the names from their measured revisions. In the current tree,
+st05 `func_80111CEC` is `St05_init_near_object_with_companion`,
+`func_80112444` is `Stg_step_companion_throw`, and `func_80112B58` is
+`Stg_step_tracking_fire`. From T9c, st05 `func_80106E38` is
+`Stg_step_uptown_attack`. The title disc loader, `func_801017C4` in those traces, is now `Title_step_disc_loader`.
+
 ### T9za: Leave's second stage object and Enhance Weapon's weapon choice (m7-card-t9za: `st05:func_80111898`, `func_80111CEC`, `func_8011214C`, `func_801134E0`, `main:func_80031CA4`, `main:func_80053AA4`; six of the six allowed, plus the T9z review fixes)
 
 Evidence tags as in T9p. The recipe is T9u's (`--support-at pass:7000` after the six Continue presses on the reference card, the presses of each choice after them, each run with its own `--log`). Every stop was measured at the commit that cleared the one before it.

@@ -472,17 +472,19 @@ void func_8010FCB4(StgRec *r) {
     r->f32C |= 0x41;
 }
 
-/* Two-state step of a stage object with the flag group at +0x328, run through the table that holds it (f0B is 0 on the first frame of a state and 1 after; state is 0 or 1). First frame of state 0: animation 4, the countdown f330 = 0x8D, f332 = 0; of state 1: animation 5 or 6 by bit 0 of f332. State 0 then counts f330 down,
- * and while fA6 == 1 counts f332 up, steps the object by 0x100 (0x200 when f03 is set) and probes the hit word func_80049C24 returns: with the scene byte D_800C4C48 clear
- * it notes the hit (func_80037738) and, by main's func_80037BB4 result (tile_row, 0 = none), spawns the effect at the position at +0x190 or +0x1A0 (bit 0 of the flag
- * halfword at +0x328+0xA picks) and sets bit 0x400 of f32C for kind 9 or finishes; the position is then restored from pos2/fix2. When it finishes (a miss, a hit
- * of tile_row below 6, or the countdown out) the state advances. State 1 waits for fA7 == -1 and resets to state 0 with flags 0x801 set in f32C. */
-void func_8010FD0C(StgRec *obj) {
+/* Uses an animation cue to step the actor forward and probe the terrain. Reports a hit and spawns
+ * a contact spark, restores the actor's position, and switches to the recovery animation after a
+ * miss or timeout. */
+void Stg_step_city_hall_terrain_probe(StgRec *obj) {
+    /* NEEDED (formlint): local `finished`: u8 -> u32: 9 differing lines, size 644 -> 640 B. */
+    /* NEEDED (formlint): local `finished`: u8 -> s32: 9 differing lines, size 644 -> 640 B. */
     u8 finished = 0;
-    St06Hit328 *grp = (St06Hit328 *)((u8 *)obj + 0x328); /* PS1-layout */
+    St06Hit328 *hit_state = (St06Hit328 *)((u8 *)obj + 0x328); /* PS1-layout */
     s32 hit_word;
     s32 tile_row;
     StgPos *spark_pos;
+    /* NEEDED (formlint): local `countdown`: u16 -> u32: 1 differing line. */
+    /* NEEDED (formlint): local `countdown`: u16 -> s32: 1 differing line. */
     u16 countdown;
 
     if (obj->f0B == 0) {
@@ -522,13 +524,13 @@ void func_8010FD0C(StgRec *obj) {
                             func_80037738(hit_word, 5);
                             if (tile_row != 0) {
                                 spark_pos = (StgPos *)&obj->f180[2];
-                                if (!(grp->f0A & 1)) {
+                                if (!(hit_state->f0A & 1)) {
                                     spark_pos = (StgPos *)&obj->f180[4];
                                 }
                                 func_80110734(spark_pos);
                                 if (tile_row >= 6) {
-                                    if ((s16)grp->f0A == 9) {
-                                        grp->f04 |= 0x400;
+                                    if ((s16)hit_state->f0A == 9) {
+                                        hit_state->f04 |= 0x400;
                                     }
                                 } else {
                                     finished = 1;

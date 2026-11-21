@@ -947,11 +947,10 @@ void func_80110128(StgRec *rec) {
 
 extern u8 D_80117200[];
 
-/* D_801171F0 entry (state 0): state 0 starts the hop (counter 0x40, vertical speed -0x40, acceleration 1, bounce index 0); state 1
- * flies until the speed is 0, then starts the bounce; state 2 counts the bounce down and, every 0x20 frames, takes the next
- * acceleration of D_80117200 (1, 1, -1, -1). Every state adds the speed to the 16.16 height and moves the object. */
-void func_80110148(StgRec *rec) {
-    u16 *p = (u16 *)((u8 *)rec + 0xBC); /* PS1-layout: p[2] is the counter halfword at +0xC0, p[3] the bounce index at +0xC2 */
+/* Starts the actor's hop, applies the vertical acceleration until the apex, then cycles the four
+ * bounce accelerations. Updates the actor's fixed-point height and position each tick. */
+void Stg_step_forest_actor_bounce(StgRec *rec) {
+    u16 *hop_fields = (u16 *)((u8 *)rec + 0xBC); /* PS1-layout: hop_fields[2] is the counter halfword at +0xC0, hop_fields[3] the bounce index at +0xC2 */
     s16 speed; /* codegen: the halfword sum kept narrow for the << 12 (an s32 local changes 26 lines, 308 -> 292 bytes) */
 
     switch (rec->state) {
@@ -970,13 +969,13 @@ void func_80110148(StgRec *rec) {
             break;
         }
         rec->state++;
-        p[2] = 0;
+        hop_fields[2] = 0;
     case 2:
-        p[2]--;
-        if ((s16)p[2] < 0) {
-            p[3] = (p[3] + 1) & 3;
-            rec->f4E = (s8)D_80117200[p[3]]; /* the table holds signed bytes (1, 1, -1, -1): the sign extension is the original's (without the cast 5 lines change, 308 -> 300 bytes) */
-            p[2] = 0x1F;
+        hop_fields[2]--;
+        if ((s16)hop_fields[2] < 0) {
+            hop_fields[3] = (hop_fields[3] + 1) & 3;
+            rec->f4E = (s8)D_80117200[hop_fields[3]]; /* the table holds signed bytes (1, 1, -1, -1): the sign extension is the original's (without the cast 5 lines change, 308 -> 300 bytes) */
+            hop_fields[2] = 0x1F;
         }
         speed = rec->f46 + rec->f4E;
         rec->f46 = speed;

@@ -160,3 +160,6 @@ Stg_facing_actor_run = 0x8010B888; // type:func
 Stg_actor_slot_run = 0x80106770; // type:func
 Stg_talk_npc_setup = 0x8010683C; // type:func
 Stg_npc_pick_mode_by_distance = 0x80106F40; // type:func
+Stg_step_trial_thrown_object = 0x8010C784; // type:func
+Stg_step_parent_ground_effect = 0x8010FE78; // type:func
+Stg_step_painter_talk = 0x80108180; // type:func

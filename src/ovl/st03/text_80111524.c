@@ -959,10 +959,10 @@ void func_801128FC(StgRec *r) {
     func_8004B414((u8 *)r);
 }
 
-s32 func_8001E83C(s32, s32, s32, s32);
+s32 Math_heading_xz(s32, s32, s32, s32);
 extern u32 D_80117448[];
 
-/* When fE8 is non-zero: with mask 0x20000000, f0C = 1, f09 = 2, f66 = func_8001E83C(0, 0, fF0, fF4); with mask 0x02000000, f09 = 2; with mask 0x08000000 and any of the
+/* When fE8 is non-zero: with mask 0x20000000, f0C = 1, f09 = 2, f66 = Math_heading_xz(0, 0, fF0, fF4); with mask 0x02000000, f09 = 2; with mask 0x08000000 and any of the
  * low 24 bits, f09 = 2. Then calls the handler D_80117448[f09], func_800341BC(pos, 0x20, 0, 0x8000, f01, rec + 0xE8, 0x04080000, 0x800000, 0) and clears the word at +0xE8. */
 void func_801129E8(StgRec *rec) {
     u8 *sub;
@@ -974,7 +974,7 @@ void func_801129E8(StgRec *rec) {
         if (flags & 0x20000000) {
             rec->f0C = 1;
             rec->f09 = 2;
-            rec->f66 = func_8001E83C(0, 0, (s16)rec->fF0, (s16)rec->fF4);
+            rec->f66 = Math_heading_xz(0, 0, (s16)rec->fF0, (s16)rec->fF4);
         }
         if (rec->fE8 & 0x02000000) {
             rec->f09 = 2;

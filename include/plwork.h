@@ -94,8 +94,8 @@ typedef struct {
     u8 pad16C[0x4];
     s8 f170;        /* 0x170 */
     s8 f171;        /* 0x171 */
-    u8 f172;        /* 0x172, copied to f170 by func_8001F3C8 */
-    u8 f173;        /* 0x173, copied to f171 by func_8001F3C8 */
+    u8 f172;        /* 0x172, copied to f170 by Stage_enter_selected_area */
+    u8 f173;        /* 0x173, copied to f171 by Stage_enter_selected_area */
     s8 f174;        /* 0x174, signed: bits 0xC0 tested */
     u8 pad175[0x3];
     s8 f178;        /* 0x178 */

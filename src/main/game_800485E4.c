@@ -3455,10 +3455,10 @@ extern u8 D_8008AA44[], D_8008AA50[], D_8008AA58[], D_8008AA60[], D_8008AA68[], 
 extern u32 D_800C1C84[];
 extern u16 D_800C1C8A[];
 s32 Map_trigger_lookup(u8 *rec, u32 vec, Stg_hit *out);
-s32 func_80051970(u8 *rec);
-s32 func_800519E4(Stg_ent *ent);
+s32 Stage_trigger_actor_can_use(u8 *actor);
+s32 Stage_trigger_check_locked(Stg_ent *entry);
 s32 Stage_trigger_request_scene(Stg_ent *ent);
-void func_8001F6C4(void);
+void Stage_queue_sound_file(void);
 void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
 
 typedef struct {
@@ -3469,7 +3469,7 @@ typedef struct {
  * its last two halfwords); then by type: 1 and 8 and 2/4/5/6 and 3 search the scratchpad list (0x50) for the entry at the hit's position and fill
  * the request record at D_800C3558 (modes -1 and 2, or the transfer of case 3 with its sound and file request), 0x10 nudges the record, and the
  * rest call func_80063BC8 with a byte from the type's table or set a flag. Records whose high nibble of +1 is clear are checked for +0xBD (zero
- * here) and passed to func_80051970 (the gate), the others are not. Returns the type, or 0 when nothing was found. The raw record offsets (+0x14.. +0xBD)
+ * here) and passed to Stage_trigger_actor_can_use (the gate), the others are not. Returns the type, or 0 when nothing was found. The raw record offsets (+0x14.. +0xBD)
  * are the actor record's PS1 layout. */
 u16 Stage_trigger_test(u8 *rec) {
     Stg_hit h;
@@ -3506,13 +3506,13 @@ u16 Stage_trigger_test(u8 *rec) {
     case 4:
     case 5:
     case 6:
-        if (func_80051970(gate) == 0) {
+        if (Stage_trigger_actor_can_use(gate) == 0) {
             break;
         }
         for (ent = PS1_P(Stg_ent, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50))); ent->flags != -1; ent++) {
             if (h.pos[0] == ent->pos[0] && h.pos[1] == ent->pos[1] && h.pos[2] == ent->pos[2] &&
                 (((h.pos[3] - ent->pos[3]) + 0x200) & 0xFFF) < 0x401) {
-                if (func_800519E4(ent) != 0) {
+                if (Stage_trigger_check_locked(ent) != 0) {
                     break;
                 }
                 if (Stage_trigger_request_scene(ent) != 0) {
@@ -3526,14 +3526,14 @@ u16 Stage_trigger_test(u8 *rec) {
                 D_800C3558[0].b15 = 0;
                 D_800C3558[0].b19 = 0x15;
                 D_800C3558[0].b18 = 2;
-                func_8001F6C4();
+                Stage_queue_sound_file();
                 break;
             }
         }
         break;
     case 3: {
         s32 hit_x, hit_z;
-        if (func_80051970(gate) == 0) {
+        if (Stage_trigger_actor_can_use(gate) == 0) {
             break;
         }
         hit_x = h.pos[0];
@@ -3560,7 +3560,7 @@ u16 Stage_trigger_test(u8 *rec) {
             if (q == 3 && hit_x < *(s16 *)(rec + 0x14)) { /* PS1-layout */
                 continue;
             }
-            if (func_800519E4(ent) != 0) {
+            if (Stage_trigger_check_locked(ent) != 0) {
                 break;
             }
             if (ent->flags & 0x8000) {
@@ -3572,12 +3572,12 @@ u16 Stage_trigger_test(u8 *rec) {
         break;
     }
     case 8:
-        if (func_80051970(gate) == 0) {
+        if (Stage_trigger_actor_can_use(gate) == 0) {
             break;
         }
         for (ent = PS1_P(Stg_ent, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50))); ent->flags != -1; ent++) {
             if (h.pos[0] == ent->pos[0] && h.pos[1] == ent->pos[1] && h.pos[2] == ent->pos[2]) {
-                if (func_800519E4(ent) != 0) {
+                if (Stage_trigger_check_locked(ent) != 0) {
                     break;
                 }
                 D_800C3558[0].mode = 2;
@@ -3588,7 +3588,7 @@ u16 Stage_trigger_test(u8 *rec) {
                 D_800C3558[0].b15 = 0;
                 D_800C3558[0].b19 = 0x15;
                 D_800C3558[0].b18 = 2;
-                func_8001F6C4();
+                Stage_queue_sound_file();
                 break;
             }
         }
@@ -3603,43 +3603,43 @@ u16 Stage_trigger_test(u8 *rec) {
     case 0x30: case 0x31: case 0x32: case 0x33: case 0x34: case 0x35: case 0x36: case 0x37: case 0x39: case 0x3A:
     case 0x3C: case 0x3D: case 0x3E: case 0x3F: case 0x40: case 0x41: case 0x42: case 0x43: case 0x45: case 0x46:
     case 0x47: case 0x48: case 0x49: case 0x55:
-        if (func_80051970(gate) != 0) {
+        if (Stage_trigger_actor_can_use(gate) != 0) {
             func_80063BC8(0, 0, 0, D_8008AA58[type] + (par & 0xF));
         }
         break;
     case 0x61: case 0x62: case 0x63: case 0x64:
-        if (func_80051970(gate) != 0) {
+        if (Stage_trigger_actor_can_use(gate) != 0) {
             func_80063BC8(0, 0x10, 0, D_8008AA58[type] + (par & 0xF));
         }
         break;
     case 0x2C:
     case 0x2D:
-        if (func_80051970(gate) != 0) {
+        if (Stage_trigger_actor_can_use(gate) != 0) {
             func_80063BC8(0, 0, 0, D_8008AA6C[par & 0xF]);
         }
         break;
     case 0x2F:
-        if (func_80051970(gate) != 0) {
+        if (Stage_trigger_actor_can_use(gate) != 0) {
             func_80063BC8(0, 0, 0, D_8008AA44[par & 0xF]);
         }
         break;
     case 0x38:
-        if (func_80051970(gate) != 0) {
+        if (Stage_trigger_actor_can_use(gate) != 0) {
             func_80063BC8(0, 0, 0, D_8008AA60[par & 0xF]);
         }
         break;
     case 0x3B:
-        if (func_80051970(gate) != 0) {
+        if (Stage_trigger_actor_can_use(gate) != 0) {
             func_80063BC8(0, 0, 0, D_8008AA68[par & 0xF]);
         }
         break;
     case 0x44:
-        if (func_80051970(gate) != 0) {
+        if (Stage_trigger_actor_can_use(gate) != 0) {
             func_80063BC8(0, 0, 0, D_8008AA50[par & 0xF]);
         }
         break;
     case 0x50:
-        if (func_80051970(gate) != 0) {
+        if (Stage_trigger_actor_can_use(gate) != 0) {
             if ((par & 0xFF) == 0) {
                 func_80063BC8(0, 0, 0, 6);
             } else if (Game_stage[0] == STAGE_CARDON_RUINS) {
@@ -3652,7 +3652,7 @@ u16 Stage_trigger_test(u8 *rec) {
         }
         break;
     case 0x52:
-        if (func_80051970(gate) != 0) {
+        if (Stage_trigger_actor_can_use(gate) != 0) {
             if ((par & 0xFF) == 0) {
                 if (Sce_flag_test(0x44) == 0) {
                     func_80063BC8(0, 0, 0, 0xC);
@@ -3663,7 +3663,7 @@ u16 Stage_trigger_test(u8 *rec) {
         }
         break;
     case 0x53:
-        if (func_80051970(gate) != 0 && (par & 0xFF) == 0) {
+        if (Stage_trigger_actor_can_use(gate) != 0 && (par & 0xFF) == 0) {
             if (Sce_flag_test(0x56) == 0) {
                 D_800C1C8A[0] |= 0x40;
             } else {
@@ -3672,12 +3672,12 @@ u16 Stage_trigger_test(u8 *rec) {
         }
         break;
     case 0x54:
-        if (func_80051970(gate) != 0) {
+        if (Stage_trigger_actor_can_use(gate) != 0) {
             D_800C1C84[0] |= 1 << PS1_SHIFT_COUNT(par);
         }
         break;
     case 0x56:
-        if (func_80051970(gate) != 0 && (par & 0xFF) == 0) {
+        if (Stage_trigger_actor_can_use(gate) != 0 && (par & 0xFF) == 0) {
             func_80063BC8(0, 0, 0, 0x1C);
         }
         break;
@@ -3704,10 +3704,10 @@ u16 Stage_trigger_test(u8 *rec) {
         D_800C3558[0].b18 = 2;
         func_8002EE90(0x56, 5);
         func_8001DA8C(0x7B0);
-        func_8001F6C4();
+        Stage_queue_sound_file();
         break;
     case 0x60:
-        if (func_80051970(gate) != 0) {
+        if (Stage_trigger_actor_can_use(gate) != 0) {
             func_80063BC8(0, 0x10, 0, D_8008AA70[par & 0xF]);
         }
         break;
@@ -3848,17 +3848,18 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_trigger_lookup);
 
 s32 func_8004324C(s8 *arg0);
 
-/* The gate of an actor record's trigger: 1 when the record exists, its word at +0x184 is clear, its state byte at +9 is 0, 1 or 4, its halfword at
- * +0x11E shares a bit with the one at +0x136 and func_8004324C (the busy test) says no; else 0 (PS1-layout offsets). */
-s32 func_80051970(u8 *rec) {
-    if (rec != NULL) {
-        u32 state = rec[9];
-        u16 mask = *(u16 *)(rec + 0x11E);
+/* Allow a trigger when the actor is unbound, in action 0, 1 or 4, and
+ * has newly pressed its interaction button while free to act. */
+s32 Stage_trigger_actor_can_use(u8 *actor) {
+    if (actor != NULL) {
+        u32 action = actor[9]; /* PS1-layout */
+        /* Widening pressed to u32 or s32 changes one instruction at the same 116 B. */
+        u16 pressed = *(u16 *)(actor + 0x11E); /* PS1-layout */
 
-        if (*(s32 *)(rec + 0x184) == 0) {
-            if (state < 2 || state == 4) {
-                if ((*(u16 *)(rec + 0x136) & mask) != 0) {
-                    if (func_8004324C((s8 *)rec) == 0) {
+        if (*(s32 *)(actor + 0x184) == 0) { /* PS1-layout */
+            if (action < 2 || action == 4) {
+                if ((*(u16 *)(actor + 0x136) & pressed) != 0) { /* PS1-layout */
+                    if (func_8004324C((s8 *)actor) == 0) {
                         return 1;
                     }
                 }
@@ -3873,7 +3874,7 @@ void func_80063BC8(s32 a0, s32 a1, s32 a2, s32 a3);
 /* A global or entry-specific scene flag can block the transfer.
  * On a lock, use the second flag group to decide whether to post the
  * entry's message. Return 1 to tell Stage_trigger_test to stop. */
-s32 func_800519E4(Stg_ent *entry) {
+s32 Stage_trigger_check_locked(Stg_ent *entry) {
     if (Sce_flag_test(0x7E0) == 0) {
         if (Sce_flag_test((entry->flags & 0x1F) | 0x7E0) == 0) {
             return 0;
@@ -4246,16 +4247,16 @@ s32 Contact_test_object(u32 obj, u32 target, u32 obj2, s32 part_index, u32 val, 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Contact_test_object);
 #endif
 
-void func_80052644(s32 arg0, s8 *arg1);
+void Contact_clear_carry_link(s32 object_addr, s8 *actor);
 extern u8 D_8009F108[], D_800C3580[], D_8009CF88[]; /* the pools (slots of 0x3C0, 0x5A4, and the one at D_8009CF88 below), as bytes */
 extern u32 D_8009888C[], D_800987E8[], D_80098B20[], D_800987CC[]; /* each pool's in-use bits (bit 31 - n: slot n); outside the gp window: [] */
 
 /* MATCHING (m7-swfix18; was FUNCTIONAL): the C was already byte for byte the asm with the in-use words declared [] (scalars outside the gp
  * window), a MATCHING form since the m7-swfix17 ruling (docs/compiler.md "Extern redeclaration"). Native test src/pc/functest/func_80052528.c
  * (all four pools, every in-use bit, the callee on records that match and records off by one bit). */
-/* Calls func_80052644(arg0, slot) for every slot in use of the four pools: Player_work (2 slots of 0x5F4), D_8009F108 (16 of 0x3C0),
- * D_800C3580 (4 of 0x5A4) and D_8009CF88 (32 of 0x10C). */
-void func_80052528(s32 arg0) {
+/* Clears the freed object's carry links in active slots of the four actor pools.
+ * Each pool's bit 31 - slot selects the active records to inspect. */
+void func_80052528(s32 object_addr) {
     s32 i;
     u8 *slot;
     u32 bits;
@@ -4264,37 +4265,38 @@ void func_80052528(s32 arg0) {
     bits = D_8009888C[0];
     for (i = 0; i < 2; i++, slot += 0x5F4) { /* PS1-layout */
         if ((bits << i) >> 31) {
-            func_80052644(arg0, (s8 *)slot);
+            Contact_clear_carry_link(object_addr, (s8 *)slot);
         }
     }
     slot = D_8009F108;
     bits = D_800987E8[0];
     for (i = 0; i < 0x10; i++, slot += 0x3C0) {
         if ((bits << i) >> 31) {
-            func_80052644(arg0, (s8 *)slot);
+            Contact_clear_carry_link(object_addr, (s8 *)slot);
         }
     }
     slot = D_800C3580;
     bits = D_80098B20[0];
     for (i = 0; i < 4; i++, slot += 0x5A4) {
         if ((bits << i) >> 31) {
-            func_80052644(arg0, (s8 *)slot);
+            Contact_clear_carry_link(object_addr, (s8 *)slot);
         }
     }
     slot = D_8009CF88;
     bits = D_800987CC[0];
     for (i = 0; i < 0x20; i++, slot += 0x10C) {
         if ((bits << i) >> 31) {
-            func_80052644(arg0, (s8 *)slot);
+            Contact_clear_carry_link(object_addr, (s8 *)slot);
         }
     }
 }
 
-/* If the record rec has its flag byte (+0x76) set and the word at +0xC0 equals key, clears both. */
-void func_80052644(s32 key, s8 *rec) {
-    if (rec[0x76] != 0 && key == *(s32 *)(rec + 0xC0)) { /* PS1-layout */
-        rec[0x76] = 0;
-        *(s32 *)(rec + 0xC0) = 0; /* PS1-layout */
+/* Clears the actor's carry flag and object address when it is linked to
+ * the object being freed. The actor frame step uses both fields to carry pose. */
+void Contact_clear_carry_link(s32 object_addr, s8 *actor) {
+    if (actor[0x76] != 0 && object_addr == *(s32 *)(actor + 0xC0)) { /* PS1-layout */
+        actor[0x76] = 0; /* PS1-layout */
+        *(s32 *)(actor + 0xC0) = 0; /* PS1-layout */
     }
 }
 
@@ -6059,12 +6061,13 @@ s32 Moji_cmd_B3_wait_weapon_charge(MojiSlot *slot) {
     return 0;
 }
 
-s32 func_8005DA1C(s32 arg);
+s32 Hud_check_life_gauge_release(s32 release);
 
-/* The twin of Moji_cmd_B3_wait_weapon_charge waiting on func_8005DA1C(1) (the cursor state of Hud_life_gauge_close) instead: returns 0 (the parse position stays) until that says done, then steps the parse position by 1 and
- * returns 1. */
-s32 func_80056234(MojiSlot *slot) {
-    if (func_8005DA1C(1) != 0) {
+/* Moji opcode B4 requests release of the life gauge's close inhibit.
+ * The parser stays at B4 while the request clears the inhibit and
+ * selects the closing state. Once the inhibit is clear it advances one byte. */
+s32 Moji_cmd_B4_release_gauge(MojiSlot *slot) {
+    if (Hud_check_life_gauge_release(1) != 0) {
         slot->w6C = slot->w6C + 1;
         return 1;
     }
@@ -6075,7 +6078,7 @@ s32 func_80056234(MojiSlot *slot) {
  * of the charge menu and full-charge predicates. A selection of 0xFF skips
  * the opcode, otherwise it jumps to a text entry and resets its colours. */
 s32 Moji_cmd_B5_jump_2cond(MojiSlot *slot) {
-    s32 first = func_8005DA1C(0);
+    s32 first = Hud_check_life_gauge_release(0);
     s32 second = Weapon_charge_selected_special(0);
     u8 entry; /* Keep the byte width (19 differing lines, 296 to 292 B if widened). */
     s32 text_base, text_pos;
@@ -6966,14 +6969,17 @@ typedef struct {
 } Rec16Halves;
 PS1_LAYOUT(Rec16Halves, 0x10);
 
-/* A MojiCmdFn: copies three halfwords (the low bytes are kept) of the record D_800C1B94[D_800989D4], from +4, to the three bytes after the command, and steps the parse position by 1. Returns 1. */
+/* Moji opcode CC copies the low bytes of three stored name glyphs into
+ * the stream immediately after the opcode. The parse cursor moves one byte
+ * so subsequent steps can read the copied glyphs.
+ * Proposed name: Moji_cmd_CC_copy_name_glyphs. */
 s32 func_80057DF4(MojiSlot *slot) {
-    Rec16Halves *rows;
-    u32 i;
+    Rec16Halves *name_rows;
+    u32 glyph_index;
 
-    for (i = 0; i < 3; i++) {
-        rows = (Rec16Halves *)D_800C1B94; /* codegen: the base pointer is set inside the loop (found by the permuter); without it the +4 folds into the symbol (3 differing lines) */
-        PS1_P(u8, slot->w6C)[i + 1] = rows[D_800989D4].h[i];
+    for (glyph_index = 0; glyph_index < 3; glyph_index++) {
+        name_rows = (Rec16Halves *)D_800C1B94; /* codegen: the base pointer is set inside the loop (found by the permuter); without it the +4 folds into the symbol (3 differing lines) */
+        PS1_P(u8, slot->w6C)[glyph_index + 1] = name_rows[D_800989D4].h[glyph_index];
     }
     slot->w6C += 1;
     return 1;
@@ -8570,9 +8576,10 @@ void Moji_sub_08_frame_unfold(MojiSlot *m) {
 
 extern u16 D_80098912[]; /* the card screens' mode word (func_800665FC's argument); [] for absolute addressing */
 
-/* Draws the stretch of text of a slot (Moji_draw_window_background) with the end index (+0x7C) set to 0 when the card screens' mode is 1 and to 4 otherwise, and
- * leaves it at 7. */
-void func_8005BC90(MojiSlot *slot) {
+/* Draw slot 7 selects the background for the current card screen mode.
+ * It calls Moji_draw_window_background with end index 0 for mode 1
+ * or 4 otherwise, then restores the slot's end index to 7. */
+void Moji_draw_card_mode_background(MojiSlot *slot) {
     if (D_80098912[0] == 1) {
         slot->endIdx = 0;
     } else {
@@ -8800,9 +8807,10 @@ extern Hud D_800BBD78[]; /* one block; an incomplete array keeps the absolute ad
 extern u8 D_800BBD9C[]; /* extent unknown; an incomplete array preserves absolute addressing */
 extern s32 D_80098AF0, D_8009800C, D_80098008, D_8009801C;
 
-/* Resets a state block: clears the range D_800BBD78 .. +0xD4 (func_800177CC), sets the bytes D_800BBD78[0] and D_800BBD9C[0] to 3 and D_8009800C to 5, and
- * zeroes D_80098AF0, the first byte of Scene_work, D_80098008 and D_8009801C. */
-void func_8005C258(void) {
+/* Resets the six HUD records when the title task starts and enables its first
+ * two records. Sets the HUD step to 5 and clears the other counters and the
+ * first byte of Scene_work. */
+void Hud_reset_work(void) {
     func_800177CC((u8 *)D_800BBD78, (u8 *)D_800BBD78 + 0xD4); /* PS1-layout: a 0xD8-byte state block */
     D_800BBD78[0].rec[0].flags = 3;
     D_800BBD9C[0] = 3;
@@ -9430,8 +9438,9 @@ void func_8005D4E8(void) {
 
 extern u8 D_800BBD81[], D_800BBD85[]; /* extents unknown; incomplete arrays preserve absolute addressing */
 
-/* If D_800BBD85 is 0, sets it to 2 and D_800BBD81 to 0x1C. */
-void func_8005D4F8(void) {
+/* Starts the opening animation for a closed life gauge.
+ * The hit-reaction HUD helpers call this when they need to show the gauge. */
+void Hud_life_gauge_open(void) {
     if (D_800BBD85[0] == 0) {
         D_800BBD85[0] = 2;
         D_800BBD81[0] = 0x1C;
@@ -9529,7 +9538,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D6E8);
 #endif
 
 /* Clears D_80098AF0 and the first eight words of each of the three 0x24-byte rows of the table at D_800BBDC0 (what the rows are was not read; Hud_step reads the
- * table). Called by st05's func_801038C4 (state 1), which a poke of the object family func_80122C54 belongs to reaches (f09 := 4, T9zk).
+ * table). Called by st05's Stg_step_attack_item_scene (state 1), which a poke of the object family func_80122C54 belongs to reaches (f09 := 4, T9zk).
  * codegen: the stride is written as the index i * 9 over an s32 array; a struct array leaves the loop unreduced (one lui/addu per store). */
 extern s32 D_800BBDC0[];
 
@@ -9593,7 +9602,7 @@ s32 Hud_check_or_open_life_gauge(s32 request_open) {
     gauge_state = D_800BBD85[0];
     if (gauge_state == 0 || gauge_state == 3) {
         if (request_open != 0) {
-            func_8005D4F8();
+            Hud_life_gauge_open();
             D_800BBD82[0] = 0;
             D_800BBD83[0] = 0;
             D_800BBD90[0] = 0;
@@ -9613,8 +9622,9 @@ s32 Hud_test_inhibit_after_cooldown(void) {
     return D_800BBD87[0];
 }
 
-/* Returns the byte D_800BBD87 (declared s32: the START screen's third step tests the result without the zero extension a u8 return would add at its call). */
-s32 func_8005D95C(void) {
+/* Reads the life gauge close inhibit independently of the hit cooldown.
+ * The START choice list tests this byte before allowing the action. */
+s32 Hud_get_life_gauge_close_inhibit(void) {
     return D_800BBD87[0];
 }
 
@@ -9633,11 +9643,12 @@ void func_8005D97C(void) {
     D_800BBDAB[0] = 0;
 }
 
-/* Unless the halfword D_800BBD94 is positive, sets D_800BBD87 to 1 and runs func_8005D4F8. */
-void func_8005D98C(void) {
+/* Opens the life gauge and sets its close inhibit once cooldown expires.
+ * Player_hit_react uses this for a depleted gauge or a forced reaction. */
+void Hud_hold_life_gauge_open(void) {
     if (D_800BBD94[0] <= 0) {
         D_800BBD87[0] = 1;
-        func_8005D4F8();
+        Hud_life_gauge_open();
     }
 }
 
@@ -9655,10 +9666,11 @@ void func_8005D9EC(void) {
     func_8005D9C4();
 }
 
-/* The first condition of Moji_cmd_B5_jump_2cond. With `reset` nonzero and D_800BBD87 set: clears D_800BBD87, sets D_800BBD85 to 3 and D_800BBD81 to 6 (the cursor state of Hud_life_gauge_close) and returns 0;
- * otherwise returns 1 when D_800BBD87 is clear, else 0. What D_800BBD87 stands for is not settled, so the function keeps its address name. */
-s32 func_8005DA1C(s32 reset) {
-    if (reset != 0 && D_800BBD87[0] != 0) {
+/* Reports whether the life gauge close inhibit is clear. Moji B5 polls it.
+ * Moji B4 requests release, which clears the inhibit and starts closing
+ * on the first call. The following call can advance the message script. */
+s32 Hud_check_life_gauge_release(s32 release) {
+    if (release != 0 && D_800BBD87[0] != 0) {
         D_800BBD87[0] = 0;
         D_800BBD85[0] = 3;
         D_800BBD81[0] = 6;
@@ -10277,14 +10289,16 @@ void Map_backdrop_draw(RectU16 *unused) {
 
 extern s16 D_800BBD96[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Sets the halfword D_800BBD94. */
-void func_8005EBA4(s16 value) {
-    D_800BBD94[0] = value;
+/* START installs this countdown when temporary invulnerability is accepted.
+ * Hud_step decrements it while positive. The hit gate uses the remaining time. */
+void Player_set_invulnerability_timer(s16 ticks) {
+    D_800BBD94[0] = ticks;
 }
 
-/* Sets the halfword D_800BBD96. */
-void func_8005EBB4(s16 value) {
-    D_800BBD96[0] = value;
+/* START installs this countdown when the camouflage barrier is accepted.
+ * Hud_step decrements it while positive. Rendering and the chase check read it. */
+void Player_set_camouflage_timer(s16 ticks) {
+    D_800BBD96[0] = ticks;
 }
 
 /* Returns the halfword D_800BBD94, sign-extended by lh. Its caller uses the full result directly. */
@@ -10301,10 +10315,9 @@ s32 func_8005EBD4(void) {
 extern u8 D_800A38F8[];
 extern u32 D_800A38F0[];
 
-/* Step 1 of main state 4 (Start_menu_state) runs this: it clears the state word D_800A38F0 (func_8005EC34 dispatches on its first byte) and copies four bytes
- * into D_800A38F8..D_800A38FB: the three scenario-flag list bytes D_800B5600..D_800B5602 and the mode byte D_800B5320. What the copy is for is not known (a snapshot of the world
- * the screen reads), so the name stays. */
-void func_8005EBE4(void) {
+/* Called as the START menu opens. Reset the menu's step and snapshot
+ * the three scenario-list bytes and the mode byte in its work area. */
+void Start_init_menu_state(void) {
     D_800A38F0[0] = 0;
     D_800A38F8[0] = D_800B5600[0];
     D_800A38F8[1] = D_800B5600[1];
@@ -10314,10 +10327,10 @@ void func_8005EBE4(void) {
 
 extern u32 D_8008DBB0[]; /* per step number: PS1 code address of the step routine (no bounds check) */
 
-/* The step of main state 4's step 2 (Start_menu_state adds its answer to the step number): runs func_80062368 (the frame's display work) and then the routine D_8008DBB0 gives for the signed first
+/* The step of main state 4's step 2 (Start_menu_state adds its answer to the step number): runs Menu_draw_backdrop (the frame's display work) and then the routine D_8008DBB0 gives for the signed first
  * byte of the state word D_800A38F0 (the routine gets the word's address), returning its answer. Which routines the table holds is not known (the screen is not identified), so the name stays. */
 s32 func_8005EC34(void) {
-    func_80062368();
+    Menu_draw_backdrop();
     return PS1_FN(StateStepFn, D_8008DBB0[*(s8 *)D_800A38F0])(D_800A38F0); /* PS1-layout: the first byte of the word */
 }
 

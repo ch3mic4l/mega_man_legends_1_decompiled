@@ -149,24 +149,24 @@ void func_80100290(StgRec *r) {}
 
 void func_801004C8(StgRec *);
 
-/* Init. Clears f0E and f0D, sets mask 0x22 in f00, stores rand() & 3 in f0F, writes the words
- * 0x3CC00028 over pos.x and 0x2C808080 over pos.z, stores the halfwords 0x20 at +0x24 and 0 at
- * +0x26, clears f38.z, adds 1 to f08 and calls func_801004C8. */
-void func_80100298(StgRec *r) {
-    s32 rnd;
+/* Seeds the type 0x0E child effect's packet fields and random frame variant,
+ * then runs its first frame update. */
+void St18_init_type_0E_child_effect(StgRec *record) {
+    StgFx *effect = (StgFx *)record;
+    s32 variant;
 
-    r->f0E = 0;
-    r->f0D = 0;
-    r->f00 |= 0x22;
-    rnd = rand();
-    *(u32 *)&r->pos.x = 0x3CC00028; /* PS1-layout */
-    r->f0F = rnd & 3;
-    *(u32 *)&r->pos.z = 0x2C808080; /* PS1-layout */
-    *(u16 *)((u8 *)r + 0x24) = 0x20; /* PS1-layout */
-    *(u16 *)((u8 *)r + 0x26) = 0; /* PS1-layout */
-    r->f38.z = 0;
-    r->f08 += 1;
-    func_801004C8(r);
+    effect->f0E = 0;
+    effect->f0D = 0;
+    effect->kind |= 0x22;
+    variant = rand();
+    effect->f14 = 0x3CC00028;
+    effect->f0F = variant & 3;
+    effect->f18 = 0x2C808080;
+    effect->f24 = 0x20;
+    effect->f26 = 0;
+    effect->f38.z = 0;
+    effect->f08 += 1;
+    func_801004C8(record);
 }
 
 /* Step of a rising stage object: in state 0 counts f0D up (state 1 at 0x10), turns f38.z by 128 and places f2C/f34 at the

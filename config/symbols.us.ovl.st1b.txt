@@ -150,3 +150,5 @@ Stg_facing_actor_run = 0x8010AB68; // type:func
 Stg_actor_slot_run = 0x8010533C; // type:func
 Stg_talk_npc_setup = 0x80105408; // type:func
 Stg_npc_pick_mode_by_distance = 0x80105B0C; // type:func
+Flutter_init_bobbing_actor = 0x80104FE4; // type:func
+Flutter_step_bobbing_actor = 0x80105078; // type:func

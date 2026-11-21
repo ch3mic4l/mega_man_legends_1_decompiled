@@ -1259,50 +1259,66 @@ PS1_LAYOUT(StgKey24, 0x24);
 
 extern StgKey24 D_8011B3B8[];
 
-/* Reads the entry key = D_8011B3B8[f0C]. When f08 is 0: sets the mask 0x06 in f00, f03 = key f20,
- * calls func_8002F9C4(obj, &f03), f40 = 0x808080, zeroes the halfword at +0xE and f0D, increments
- * f08 and falls into case 1. In case 1 (f08 is 0 or 1; other values do nothing): the halfword at
- * +0xE is incremented to t; f38.x, f38.y and f38.z = (key pos0 + key posd * t) >> 4 per axis, with
- * 0x1B1C subtracted from y; rot = key rot0 + ((key rotd * t) << 7) per axis; RotMatrixYXZ(&rot,
- * matrix at +0x18); m = (key scl0 + key scld * t) >> 4 as an s16, set to 0 when negative;
- * ScaleMatrix(matrix at +0x18, (m, m, m)). */
-void func_80105830(ObjHdr *h) {
-    StgRec *obj = (StgRec *)h;
-    SVECTOR rot;
-    VECTOR scl;
-    StgKey24 *key;
-    u16 t;
-    s16 m; /* signed halfword scale: widening it to s32 changes seven lines */
+/* Transform record used by the keyed slot at 0x8011AB30. */
+typedef struct {
+    u8 f00;
+    u8 pad01[2];
+    u8 f03;
+    u8 pad04[4];
+    u8 f08;
+    u8 pad09[3];
+    s8 f0C;
+    u8 f0D;
+    u8 f0E;
+    u8 f0F;
+    u8 pad10[8];
+    MATRIX matrix;
+    StgPos f38;
+    u32 f40;
+} St17KeyedActor;
+PS1_LAYOUT(St17KeyedActor, 0x44);
+STATIC_ASSERT(STG_OFF(St17KeyedActor, matrix) == 0x18, st17_keyed_actor_matrix_off);
+STATIC_ASSERT(STG_OFF(St17KeyedActor, f40) == 0x40, st17_keyed_actor_f40_off);
 
-    key = &D_8011B3B8[obj->f0C];
-    switch (obj->f08) {
+/* Registers the keyed model, then updates its position, rotation and
+ * uniform scale from the selected table entry and elapsed ticks. */
+void St17_step_keyed_transform(ObjHdr *header) {
+    St17KeyedActor *actor = (St17KeyedActor *)header;
+    SVECTOR rotation;
+    VECTOR scale;
+    StgKey24 *key;
+    u16 tick;
+    s16 uniform_scale; /* signed halfword scale: widening it to s32 changes seven lines */
+
+    key = &D_8011B3B8[actor->f0C];
+    switch (actor->f08) {
     case 0:
-        obj->f00 |= 6;
-        obj->f03 = key->f20;
-        func_8002F9C4((u8 *)obj, (u8 *)obj + 3 /* PS1-layout */);
-        obj->f40 = 0x808080;
-        STG_SET_BYTE_PAIR(obj->f0E, obj->f0F, 0, 0);
-        obj->f0D = 0;
-        obj->f08++;
+        actor->f00 |= 6;
+        actor->f03 = key->f20;
+        func_8002F9C4((u8 *)actor, &actor->f03);
+        actor->f40 = 0x808080;
+        STG_SET_BYTE_PAIR(actor->f0E, actor->f0F, 0, 0);
+        actor->f0D = 0;
+        actor->f08++;
         /* fallthrough */
     case 1:
-        t = *(u16 *)((u8 *)obj + 0xE) /* PS1-layout */ + 1;
-        *(u16 *)((u8 *)obj + 0xE) /* PS1-layout */ = t;
-        obj->f38.x = (key->pos0[0] + key->posd[0] * t) >> 4;
-        obj->f38.y = ((key->pos0[1] + key->posd[1] * t) >> 4) - 0x1B1C;
-        obj->f38.z = (key->pos0[2] + key->posd[2] * t) >> 4;
-        rot.vx = key->rot0[0] + ((u32)(key->rotd[0] * t) << 7);
-        rot.vy = key->rot0[1] + ((u32)(key->rotd[1] * t) << 7);
-        rot.vz = key->rot0[2] + ((u32)(key->rotd[2] * t) << 7);
-        RotMatrixYXZ(&rot, (MATRIX *)((u8 *)obj + 0x18) /* PS1-layout */);
-        m = (key->scl0 + key->scld * t) >> 4;
-        if (m < 0) {
-            m = 0;
+        tick = STG_GET_BYTE_PAIR_HALF(actor->f0E, actor->f0F) + 1;
+        STG_SET_BYTE_PAIR_HALF(actor->f0E, actor->f0F, tick);
+        actor->f38.x = (key->pos0[0] + key->posd[0] * tick) >> 4;
+        actor->f38.y = ((key->pos0[1] + key->posd[1] * tick) >> 4) - 0x1B1C;
+        actor->f38.z = (key->pos0[2] + key->posd[2] * tick) >> 4;
+        rotation.vx = key->rot0[0] + ((u32)(key->rotd[0] * tick) << 7);
+        rotation.vy = key->rot0[1] + ((u32)(key->rotd[1] * tick) << 7);
+        rotation.vz = key->rot0[2] + ((u32)(key->rotd[2] * tick) << 7);
+        RotMatrixYXZ(&rotation, &actor->matrix);
+        uniform_scale = (key->scl0 + key->scld * tick) >> 4;
+        if (uniform_scale < 0) {
+            uniform_scale = 0;
         }
-        scl.vx = m;
-        scl.vy = m;
-        scl.vz = m;
-        ScaleMatrix((MATRIX *)((u8 *)obj + 0x18) /* PS1-layout */, &scl);
+        scale.vx = uniform_scale;
+        scale.vy = uniform_scale;
+        scale.vz = uniform_scale;
+        ScaleMatrix(&actor->matrix, &scale);
         return;
     }
 }

@@ -49,6 +49,7 @@ Stg_throwable_hit_bounce = 0x801135DC; // type:func
 Stg_step_actor_hop = 0x801067E4; // type:func
 Stg_init_actor_with_children = 0x80107334; // type:func
 Stg_jump_toward_player_step = 0x80114A18; // type:func
+Stg_step_pacing_object = 0x80115BF0; // type:func
 Stg_tile_trigger_wait = 0x80118704; // type:func
 St09_init_ground_offset_actor = 0x80105870; // type:func
 Stg_throwable_run = 0x80112B5C; // type:func

@@ -216,7 +216,7 @@ void func_80039820(void);
 /* Lock the Downtown scene while the camera follows behind the player.
  * Queue the three messages and submit the closing camera request.
  * Clear the scene lock and release the player once the request advances. */
-void func_801060D4(StgRec *scene) {
+void Stg_step_downtown_camera_scene(StgRec *scene) {
     u8 *camera = D_800BC730; /* PS1-layout */
     u16 camera_yaw; /* stays u16: widening it to s32 or u32 changes 61 lines and grows the function from 1088 to 1096 bytes (formlint) */
     s32 cos_yaw;
@@ -642,76 +642,75 @@ extern s16 D_80130A3C[];
 void func_80107CEC(void);
 u8 *func_80031418(void);
 
-/* A title controller handler, a state machine on c->state: 0 starts the scene (flag 0x59 set: straight to 5, flag 9 set: to 3), 1 and 2 wait for the
- * flags 0x611 and 0x620, 3 applies a flag row, 4 waits for 0x660, 5 ends it (state 0xFF). The original has no jump table (cc1 makes
- * one for a six-way switch), only the balanced compare tree 3, 1, <2, 0, 5, <5, so the dispatch is written out with gotos. */
-void func_80106E38(TitleCtl *c) {
-    s32 st = c->state;
-    if (st == 3) {
+/* Advances the Uptown attack scene as its event flags arrive, applies the completion flags and
+ * marks the controller finished. The explicit comparison tree preserves the linked dispatch. */
+void Stg_step_uptown_attack(TitleCtl *ctl) {
+    s32 step = ctl->state;
+    if (step == 3) {
         goto s3;
     }
-    if (st < 4) {
-        if (st == 1) {
+    if (step < 4) {
+        if (step == 1) {
             goto s1;
         }
-        if (st < 2) {
-            if (st == 0) {
+        if (step < 2) {
+            if (step == 0) {
                 goto s0;
             }
             return;
         }
         goto s2;
     }
-    if (st == 5) {
+    if (step == 5) {
         goto s5;
     }
-    if (st < 5) {
+    if (step < 5) {
         goto s4;
     }
     return;
 s0:
     func_8003AC9C(Map_cell_tile(D_80130A3C), 0xB0E00);
     if (Sce_flag_test(0x59) != 0) {
-        c->state = 5;
+        ctl->state = 5;
     } else if (Sce_flag_test(9) != 0) {
-        c->state = 3;
+        ctl->state = 3;
     } else {
         func_8001DDE4(0xE);
         func_8001E4C4((u8 *)&D_801309B4, (u8 *)&D_80130A2C);
         SCENE_STATE_BYTE = 1;
         func_80107CEC();
-        c->state++;
+        ctl->state++;
     }
     return;
 s1:
     if (Sce_flag_test(0x611) != 0) {
         func_8001DDE4(0xE);
         SCENE_STATE_BYTE = 2;
-        c->state++;
+        ctl->state++;
     }
     return;
 s2:
     if (Sce_flag_test(0x620) != 0) {
         func_8001DA8C(0x621);
         func_8001DDE4(6);
-        c->state++;
+        ctl->state++;
     }
     return;
 s3:
     func_8001E4C4((u8 *)&D_801309B4, (u8 *)&D_80130A2C);
-    c->state++;
+    ctl->state++;
     return;
 s4:
     if (Sce_flag_test(0x660) != 0) {
         func_8001DA8C(0x59);
         func_8001DDE4(7);
-        c->state++;
+        ctl->state++;
     }
     return;
 s5:
     func_80105C18(6);
     func_8001E4C4((u8 *)&D_801309B4, (u8 *)&D_80130A34);
-    c->state = 0xFF;
+    ctl->state = 0xFF;
 }
 
 /* When f04 == 0: func_80105C18(7), f04 = 0xFF. */
@@ -1043,17 +1042,13 @@ void func_8001E390(u32);
 extern u8 D_8013776C[], D_80137780[], D_801377D0[], D_8013232C[], D_8013098C[];
 extern s8 D_800C1B88;
 
-/* A title controller handler (stage table D_80130970; the state byte c->state is at +4). State 0 reads the pad flags: 0x204 (without 0x206) loads the
- * three tables D_8013776C, D_80137780 and D_801377D0 (the last two chosen by bits of the scratchpad halfword at +2), starts scene 0x16 and goes to state 0xFE;
- * 0x212 (without 0x213) loads D_8013232C and its second record, starts scene 0x17 and goes to state 0xA; 0x209 (without 0x211) loads D_8013098C (and its
- * second record with 0x20D) and goes to 0xFF; 0x246 (without 0x200, stage byte below 0xB) calls func_8001DDE4(0x58). State 0xA waits for flag 0x679 and the pad
- * word D_80098A58 (bit 0x08000000 holds it; a clear low byte ends the sequence: flags cleared and set, D_800C1B88 = 1, state 0xFE), else for flag 0x213.
- * State 0xFE does nothing; 0xFF and every other state (and an unfinished state 0) fall to the tail that clears the state and sets flag 0x1FF. Returns 1 while
- * the sequence is under way and 0 after the reset. */
-s32 func_801079D0(TitleCtl *c) {
-    u8 *r;
+/* The D_80130970[0] controller checks story flags to load records and start scenes 0x16 or 0x17.
+ * It waits for the cue or exit flag in scene 0x17, then clears the scene locks.
+ * Returning 0 resets the controller and sets flag 0x1FF. */
+s32 Stg_step_downtown_title_scenarios(TitleCtl *title) {
+    u8 *scene_record;
 
-    switch (c->state) {
+    switch (title->state) {
     case 0:
         if (Sce_flag_test(0x200) != 0) {
             break;
@@ -1064,16 +1059,16 @@ s32 func_801079D0(TitleCtl *c) {
             func_8001EB98(D_801377D0 + ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x30) >> 4) * 0x14);
             func_80105C18(0x16);
             func_8001DA8C(0x7E0);
-            c->state = 0xFE;
+            title->state = 0xFE;
             return 1;
         }
         if (Sce_flag_test(0x212) != 0 && Sce_flag_test(0x213) == 0) {
-            r = func_8001EB98(D_8013232C);
-            *(u32 *)(r + 0xB8) = PS1_A(func_8001EB98(D_8013232C + 0x14)); /* PS1-layout: a 4-byte PS1 address */
+            scene_record = func_8001EB98(D_8013232C);
+            *(u32 *)(scene_record + 0xB8) = PS1_A(func_8001EB98(D_8013232C + 0x14)); /* PS1-layout: a 4-byte PS1 address */
             func_80105C18(0x17);
             func_8001DA8C(0x235);
             func_8001DA8C(0x7E0);
-            c->state = 0xA;
+            title->state = 0xA;
             return 1;
         }
         if (Sce_flag_test(0x209) != 0 && Sce_flag_test(0x211) == 0) {
@@ -1081,7 +1076,7 @@ s32 func_801079D0(TitleCtl *c) {
             if (Sce_flag_test(0x20D) != 0) {
                 func_8001EB98(D_8013098C + 0x14);
             }
-            c->state = 0xFF;
+            title->state = 0xFF;
             break;
         }
         if (Sce_flag_test(0x246) != 0 && Sce_flag_test(0x200) == 0 && D_800C1B62[0] < 0xB) {
@@ -1106,7 +1101,7 @@ s32 func_801079D0(TitleCtl *c) {
                 func_8001E390(0x2E4);
                 func_8001E3F0(6);
                 D_800C1B88 = 1;
-                c->state = 0xFE;
+                title->state = 0xFE;
                 goto done; /* Matching form: the shared return of case 0xFE (a second `return 1` hoists the constant 1 into another register) */
             }
             func_8001DCD0(0x679);
@@ -1114,7 +1109,7 @@ s32 func_801079D0(TitleCtl *c) {
         }
         if (Sce_flag_test(0x213) != 0) {
             func_8001DDE4(0x52);
-            c->state = 0xFE;
+            title->state = 0xFE;
         }
         return 1;
     case 0xFF:
@@ -1123,7 +1118,7 @@ s32 func_801079D0(TitleCtl *c) {
     default:
         break;
     }
-    c->state = 0;
+    title->state = 0;
     func_8001DA8C(0x1FF);
     return 0;
 }

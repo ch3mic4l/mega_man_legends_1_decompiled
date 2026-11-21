@@ -45,49 +45,46 @@ void func_801012B8(ObjHdr *arg0);
 void func_801018D0(StgRec *arg0);
 void func_801018D8(StgRec *arg0);
 void func_801018E0(StgRec *arg0);
-/* Switch on state. Case 0 sets the halfword at +0x0C to 0 and increments state. Case 1 subtracts 2
- * from that halfword and, when the new value as an s16 is below -0x383, increments state. Case 10
- * adds 2 to f38.y and sets state to 2 when it is >= 0x370. Case 20 subtracts 2 from f38.y and sets
- * state to 2 when it is >= 0x96. Case 21 subtracts 2 from f38.x and sets state to 2 when it is
- * below -0x95. Case 22 adds 2 to f38.x and sets state to 2 when it is >= 0x96. Other states do
- * nothing. */
-void func_801018E8(StgRec *obj) {
-    u32 t;
+/* Drives the model pitch consumed by St12_step_actor_model_matrix.
+ * States 10 and 20 move Y, and 21 and 22 move X. Each returns
+ * to state 2 at its own threshold. */
+void St12_step_model_axes(StgRec *actor) {
+    u32 pitch;
 
-    switch (obj->state) {
+    switch (actor->state) {
     case 0:
-        STG_SET_BYTE_PAIR(obj->f0C, obj->f0D, 0, 0);
-        obj->state++;
+        STG_SET_BYTE_PAIR(actor->f0C, actor->f0D, 0, 0);
+        actor->state++;
         break;
     case 1:
-        t = *(u16 *)((u8 *)obj + 0x0C) /* PS1-layout */ - 2;
-        *(u16 *)((u8 *)obj + 0x0C) /* PS1-layout */ = t;
-        if ((s16)t < -0x383) {
-            obj->state++;
+        pitch = STG_GET_BYTE_PAIR_HALF(actor->f0C, actor->f0D) - 2;
+        STG_SET_BYTE_PAIR_HALF(actor->f0C, actor->f0D, pitch);
+        if ((s16)pitch < -0x383) {
+            actor->state++;
         }
         break;
     case 10:
-        obj->f38.y += 2;
-        if (obj->f38.y >= 0x370) {
-            obj->state = 2;
+        actor->f38.y += 2;
+        if (actor->f38.y >= 0x370) {
+            actor->state = 2;
         }
         break;
     case 20:
-        obj->f38.y -= 2;
-        if (obj->f38.y >= 0x96) {
-            obj->state = 2;
+        actor->f38.y -= 2;
+        if (actor->f38.y >= 0x96) {
+            actor->state = 2;
         }
         break;
     case 21:
-        obj->f38.x -= 2;
-        if (obj->f38.x < -0x95) {
-            obj->state = 2;
+        actor->f38.x -= 2;
+        if (actor->f38.x < -0x95) {
+            actor->state = 2;
         }
         break;
     case 22:
-        obj->f38.x += 2;
-        if (obj->f38.x >= 0x96) {
-            obj->state = 2;
+        actor->f38.x += 2;
+        if (actor->f38.x >= 0x96) {
+            actor->state = 2;
         }
         break;
     }
