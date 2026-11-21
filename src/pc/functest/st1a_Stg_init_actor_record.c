@@ -7,7 +7,7 @@
 #include "ps1ptr.h"
 #include <stdint.h>
 #include <string.h>
-void st1a__func_80110090(u8 *);
+void st1a__Stg_init_actor_record(u8 *);
 extern u8 D_80131F74[];
 #define BASE 0x140000u
 #define SIZE 0x400u
@@ -48,7 +48,7 @@ static long long hook(int id, long long a, long long b, long long c) {
     step++;
     return collision;
 }
-void functest_st1a_func_80110090(void) {
+void functest_st1a_Stg_init_actor_record(void) {
     static const s32 hits[] = {0, 1, -1, 0x12345678};
     u8 saved[SIZE], tables[0x1400], globals[4]; FtGenHook *old = ft_gen_hook;
     unsigned k, h, i, j;
@@ -63,7 +63,7 @@ void functest_st1a_func_80110090(void) {
         expected[3] = (u8)k; expected[2] = (u8)(index_after ^ 0xFF);
         memcpy(ps1ram + BASE, expected, SIZE);
         put16(0x54, 0); put16(0x58, 0); expected[0] |= 2; expected[0xF] = (u8)(k & 15); step = 0;
-        st1a__func_80110090(ps1ram + BASE);
+        st1a__Stg_init_actor_record(ps1ram + BASE);
         FT_CHECK(step == 4 && memcmp(ps1ram + BASE, expected, SIZE) == 0);
     }
     ft_gen_hook = old; memcpy(ps1ram + BASE, saved, SIZE); memcpy(ps1ram + PT, tables, 0x400); memcpy(ps1ram + DB, tables + 0x400, 0x1000);

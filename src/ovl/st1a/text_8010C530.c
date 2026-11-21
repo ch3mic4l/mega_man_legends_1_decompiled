@@ -721,7 +721,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_actor_init);
 /* Per-frame step of a stage object (its kind is not known; the mode handlers are the table D_80131E5C, indexed by f09): saves the position, fixed-point position and rotation
  * (pos2, fix2, rot2), sets the colour halfword f15E to 0x4210 and copies the animation number fAC to fAD (the previous one), then runs func_8010DA60. Unless f08 is 2 it
  * steps the chase record at +0x348 (StgChase348: func_8003648C, result stored in hit at +0x358), calls the mode handler, restarts the animation when fAC changed (func_800322A8; the plain tick
- * func_80032488 otherwise), runs func_8010DDAC and func_8010DD24 and, with f00 bit 1 set, draws the object (func_8002C8CC).
+ * func_80032488 otherwise), runs Stg_ground_check_flags and func_8010DD24 and, with f00 bit 1 set, draws the object (func_8002C8CC).
  * The same function as st14's func_8010B840 (identical asm: tools/families.py). */
 void func_8010D914(StgRec *rec) {
     StgMove *mv = (StgMove *)rec; /* PS1-layout */
@@ -742,7 +742,7 @@ void func_8010D914(StgRec *rec) {
         } else {
             func_80032488(rec);
         }
-        func_8010DDAC(rec);
+        Stg_ground_check_flags(rec);
         func_8010DD24(rec);
         if (rec->f00 & 2) {
             func_8002C8CC((u8 *)rec, 0x78, 0x200, 0);
@@ -866,7 +866,7 @@ void func_8010DD24(StgRec *r) {
  * restores pos/fix from pos2/fix2 and sets bit 2 of the flag word. Then (still only when f74 is 0) sets bit 1 of the flag word. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_8010DDAC(StgRec *r) {
+void Stg_ground_check_flags(StgRec *r) {
     u8 *s1;
     s32 v;
 
@@ -891,7 +891,7 @@ void func_8010DDAC(StgRec *r) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010DDAC);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_ground_check_flags);
 #endif
 
 /* When the word at +0x358 is nonzero: fAC = 1, f44 = 0x20, f46 = 0, f4E = 0, f09 = 3, state = 0. */
@@ -1368,12 +1368,12 @@ void Stg_ground_obj_init(StgRec *rec) {
 }
 
 s32 func_800302E4(u8 *, u8 *);
-/* When f03 is nonzero and func_800302E4 between pos and the point saved at +0x398 is 0xB or more: f08 = 6, f09 = 0. Otherwise func_8010FB10
+/* When f03 is nonzero and func_800302E4 between pos and the point saved at +0x398 is 0xB or more: f08 = 6, f09 = 0. Otherwise Stg_enemy_hit_step
  * decides: a negative result gives f08 = 5, a positive one f08 = 2 and fAC = 0, both with f09 = 0. With a zero result and sub-record flag
  * 0x20 set, it adds func_80031BEC(own pos, player pos, f56, 0x34) to f56 (mod 0x1000) and, when fA7 is negative, clears fAC and increments
  * f08. */
 /* D7 R2 (user 2026-11-11): the asm forms &rec->sub at entry (addiu s1, s0, 0x348) and keeps it in s1 across func_800302E4 /
- * func_8010FB10 for its one read (the flags test); sub is a real member's own type, set at its declaration. */
+ * Stg_enemy_hit_step for its one read (the flags test); sub is a real member's own type, set at its declaration. */
 /* FAKEMATCH(D7): the real member &rec->sub is formed before func_800302E4 and read once (flags) after two calls; D7 R2 covers exactly one call (D7, refused 2026-11-02; R2 scope 2026-11-11 11:25) */
 void func_8010EB74(StgRec *rec) {
     StgSub *sub = &rec->sub;
@@ -1384,7 +1384,7 @@ void func_8010EB74(StgRec *rec) {
         rec->f09 = 0;
         return;
     }
-    verdict = func_8010FB10(rec);
+    verdict = Stg_enemy_hit_step(rec);
     if (verdict != 0) {
         if (verdict < 0) {
             rec->f08 = 5;
@@ -1407,11 +1407,11 @@ void func_8010EB74(StgRec *rec) {
     }
 }
 
-/* Calls func_8010FB10(obj) (read as an s8): when negative, sets f08 = 5, f09 = 0 and returns.
+/* Calls Stg_enemy_hit_step(obj) (read as an s8): when negative, sets f08 = 5, f09 = 0 and returns.
  * Otherwise calls D_80131EB8[f09](obj), then decrements sub.f4 and f350, each only when
  * nonzero. */
 void func_8010EC5C(StgRec *obj) {
-    if ((s8)func_8010FB10(obj) < 0) {
+    if ((s8)Stg_enemy_hit_step(obj) < 0) {
         obj->f08 = 5;
         obj->f09 = 0;
         return;
@@ -1541,7 +1541,7 @@ void func_8010EFB8(StgRec *obj) {
 
 /* Calls func_8010FC90(rec) (an s8). When the result is negative it sets f08 = 4, f09 = 0, fAC =
  * 9, sub.f4 = 0, clears mask 0x02 of sub.flags and returns. When the result is 0 and
- * func_8010FB10(rec) (an s8) is negative it sets f08 = 5, f09 = 0 and returns. In every other
+ * Stg_enemy_hit_step(rec) (an s8) is negative it sets f08 = 5, f09 = 0 and returns. In every other
  * case it calls D_80131ED0[f09](rec). */
 void func_8010EFFC(StgRec *rec) {
     s32 step_result;
@@ -1556,7 +1556,7 @@ void func_8010EFFC(StgRec *rec) {
             rec->sub.flags = rec->sub.flags & 0xFFFD;
             return;
         }
-    } else if ((s8)func_8010FB10(rec) < 0) { /* Removing the signed-byte conversion gives 7 differing lines (168 to 164 B). */
+    } else if ((s8)Stg_enemy_hit_step(rec) < 0) { /* Removing the signed-byte conversion gives 7 differing lines (168 to 164 B). */
         rec->f08 = 5;
         rec->f09 = 0;
         return;
@@ -1610,7 +1610,7 @@ void func_8010F148(StgRec *r) {
     s16 sp; /* s16: as s32 22 lines differ */
     s16 n; /* s16: as s32 10 lines differ, 256 vs 248 B */
 
-    if (!((s32)((u32)func_8010FB10(r) << 0x18) < 0)) {
+    if (!((s32)((u32)Stg_enemy_hit_step(r) << 0x18) < 0)) {
         n = r->sub.f4 + 1;
         sp = -(n < 0x1B) & 3;
         r->sub.f4 = n;
@@ -1774,7 +1774,7 @@ void Stg_push_step(StgRec *obj) {
 /* When f03 is nonzero: calls func_8001A050(0xA3, &pos) once for each of the words at +0x368 and
  * +0x378 that has any of mask 0x38000000 set. When f03 is 0: func_8010FC90 (an s8) negative sets
  * f08 = 4, f09 = 0, fAC = 9, sub.f4 = 0, clears mask 0x02 of sub.flags and returns;
- * func_8010FC90 equal to 0 with func_8010FB10 (an s8) negative sets f08 = 5, f09 = 0 and
+ * func_8010FC90 equal to 0 with Stg_enemy_hit_step (an s8) negative sets f08 = 5, f09 = 0 and
  * returns. Every other path ends by calling D_80131EEC[f09](rec). */
 void func_8010F5C8(StgRec *rec) {
     s32 step_result;
@@ -1797,7 +1797,7 @@ void func_8010F5C8(StgRec *rec) {
                 rec->sub.flags = rec->sub.flags & 0xFFFD;
                 return;
             }
-        } else if ((s8)func_8010FB10(rec) < 0) { /* Removing the signed-byte conversion gives 8 differing lines (260 to 256 B). */
+        } else if ((s8)Stg_enemy_hit_step(rec) < 0) { /* Removing the signed-byte conversion gives 8 differing lines (260 to 256 B). */
             rec->f08 = 5;
             rec->f09 = 0;
             return;
@@ -1938,7 +1938,7 @@ void func_8010FADC(StgRec *obj) {
 extern u32 D_80098844;
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-s32 func_8010FB10(StgRec *rec) {
+s32 Stg_enemy_hit_step(StgRec *rec) {
     u8 *ext;
     u32 flags;
     u32 step;
@@ -1988,7 +1988,7 @@ s32 func_8010FB10(StgRec *rec) {
     return ret;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010FB10);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_enemy_hit_step);
 #endif
 
 /* Returns an s8, 0 by default. Takes the word at +0x378, its low 24 bits as step and the byte at
@@ -2127,7 +2127,7 @@ PS1_LAYOUT(StgTmr, 8);
 /* The same function as st1d's func_8010B988 (identical asm under masking of the relocations): the set-up of an actor record: clears the
  * counters at +0x54 / +0x58 and the motion words +0x350 / +0x354, sets flag 2, registers the record (func_8002F9C4) and starts the animation. */
 #ifdef NON_MATCHING
-void func_80110090(u8 *p) {
+void Stg_init_actor_record(u8 *p) {
     StgRec *actor = (StgRec *)p; /* the table D_80131F14 calls it with a byte pointer */
     StgTmr *tmr;
     u8 *group;
@@ -2171,7 +2171,7 @@ void func_80110090(u8 *p) {
     *(s16 *)(group + 0x64) = (actor->f56 + 0x800) & 0xFFF; /* PS1-layout */
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_80110090);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_init_actor_record);
 #endif
 
 /* Per frame: sets or clears mask 0x10 of the byte at +0x3B4 from func_8003648C(rec + 0x360, rec)
