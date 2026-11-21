@@ -408,12 +408,12 @@ extern s32 D_800C1B5C[]; /* inside Game_work (+0x4C) */
  * at that player's maximum. The HUD reads slot 0's life at the same offset.
  * A negative amount in slot 0 also increases the running loss total. */
 void func_80043340(s32 amount, s32 player_slot) {
-    u8 *player = D_800B51B0 + player_slot * 0x5F4; /* PS1-layout: the player records are 0x5F4 apart */
-    u32 life = *(u16 *)(player + 0x6E) + amount; /* PS1-layout: PL_WORK.life at +0x6E, read unsigned */
+    PL_WORK *player = (PL_WORK *)(D_800B51B0 + player_slot * 0x5F4); /* PS1-layout: the player records are 0x5F4 apart */
+    u32 life = (u16)player->life + amount;
 
-    *(u16 *)(player + 0x6E) = life; /* PS1-layout: write PL_WORK.life at +0x6E */
-    if ((s16)life > ((PL_WORK *)player)->fB0) {
-        *(u16 *)(player + 0x6E) = ((PL_WORK *)player)->fB0; /* PS1-layout: the same halfword */
+    player->life = life;
+    if ((s16)life > player->fB0) {
+        player->life = player->fB0;
     }
     if (amount < 0 && player_slot == 0) {
         D_800C1B5C[0] -= amount;
