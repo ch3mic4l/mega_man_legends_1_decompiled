@@ -2994,137 +2994,140 @@ void func_80106048(StgRec *arg0);
  * 20 to 23 wait on flags 0x612 and 0x614 or D_800987B0[0] == 0 and set flags 0x613 and 0x615; case 24 (flag 0x20)
  * turns f56 toward the point at +0xC4 and, once the turn is 0,
  * sets state 0x28 and f44 = 0x140, case 25 counts state down while stepping the animation, and case 26 calls
- * func_80031824(obj). */
-void func_80105C08(StgRec *obj) {
-    SVECTOR from;
-    s32 v[4];
-    s32 turn;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+ * func_80031824(actor). */
+/* Run the north-gate actor's scripted camera and dialogue beats.
+ * Respond to scene flags, then turn toward the stored point and walk away
+ * when story flag 0x20 is set. */
+void Stg_step_north_gate_actor(StgRec *actor) {
+    SVECTOR target;
+    s32 camera_target[4];
+    s32 turn_delta;
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
     if (Sce_flag_test(0x618U) != 0) {
-        obj->f08 = 0x1A;
+        actor->f08 = 0x1A;
     }
-    switch (obj->f08) {
+    switch (actor->f08) {
     case 0:
-        func_80106048(obj);
-        obj->f08++;
+        func_80106048(actor);
+        actor->f08++;
         break;
     case 1:
         if (Sce_flag_test(0x610U) != 0) {
-            v[0] = obj->f180[0].vx;
-            v[1] = obj->f180[0].vy - 0x20;
-            v[2] = obj->f180[0].vz;
-            from.vx = -0xE10;
-            from.vy = -1;
-            from.vz = 0xE10;
-            PS1_RESIDUE(v[3]); /* Camera_move_start_scene_hold's helper copies four words; the fourth is stack residue on the PS1 */
-            Camera_move_start_scene_hold(v, 0x100, func_80031198(&from, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
-            pl->f00 &= 0xFD;
-            obj->f08 = 0xA;
+            camera_target[0] = actor->f180[0].vx;
+            camera_target[1] = actor->f180[0].vy - 0x20;
+            camera_target[2] = actor->f180[0].vz;
+            target.vx = -0xE10;
+            target.vy = -1;
+            target.vz = 0xE10;
+            PS1_RESIDUE(camera_target[3]); /* Camera_move_start_scene_hold's helper copies four words; the fourth is stack residue on the PS1 */
+            Camera_move_start_scene_hold(camera_target, 0x100, func_80031198(&target, (SVECTOR *)&actor->pos) + 0x800, D_800A396C);
+            player->f00 &= 0xFD;
+            actor->f08 = 0xA;
         } else if (Sce_flag_test(0x60FU) != 0) {
             /* PS1-layout: three halfwords of the target position at 0xC4 (StgRec has a word fC4 here) */
-            *(s16 *)((u8 *)obj + 0xC4) = -0xE80; /* PS1-layout */
-            *(s16 *)((u8 *)obj + 0xC6) = -1; /* PS1-layout */
-            *(s16 *)((u8 *)obj + 0xC8) = 0x111D; /* PS1-layout */
-            obj->f08 = 0x14;
+            *(s16 *)((u8 *)actor + 0xC4) = -0xE80; /* PS1-layout */
+            *(s16 *)((u8 *)actor + 0xC6) = -1; /* PS1-layout */
+            *(s16 *)((u8 *)actor + 0xC8) = 0x111D; /* PS1-layout */
+            actor->f08 = 0x14;
         }
         break;
     case 10:
-        from.vx = -0xE10;
-        from.vy = -1;
-        from.vz = 0x10CC;
-        turn = func_80031BEC((SVECTOR *)&obj->pos, &from, obj->f56, obj->f64);
-        obj->f56 = ((u16)obj->f56 + turn) & 0xFFF;
+        target.vx = -0xE10;
+        target.vy = -1;
+        target.vz = 0x10CC;
+        turn_delta = func_80031BEC((SVECTOR *)&actor->pos, &target, actor->f56, actor->f64);
+        actor->f56 = ((u16)actor->f56 + turn_delta) & 0xFFF;
         /* NEEDED (formlint): cast `(s16)` removed (expression): 42 differing lines, size 1088 -> 1084 B. */
-        if ((s16)turn == 0 && func_8003A13C() == 0) {
+        if ((s16)turn_delta == 0 && func_8003A13C() == 0) {
             func_80053A08(0, 0x4E);
-            func_800322A8((u8 *)obj, 8, 0);
-            pl->savedPos.x = -0xE10;
-            pl->savedPos.y = -1;
-            pl->savedPos.z = 0xE10;
-            pl->f184 = 0;
-            pl->savedFix.x = (u32)(s32)pl->savedPos.x << 0x10;
-            pl->savedFix.y = (u32)(s32)pl->savedPos.y << 0x10;
-            pl->savedFix.z = (u32)(s32)pl->savedPos.z << 0x10;
-            obj->f09 = 1;
-            obj->f08++;
+            func_800322A8((u8 *)actor, 8, 0);
+            player->savedPos.x = -0xE10;
+            player->savedPos.y = -1;
+            player->savedPos.z = 0xE10;
+            player->f184 = 0;
+            player->savedFix.x = (u32)(s32)player->savedPos.x << 0x10;
+            player->savedFix.y = (u32)(s32)player->savedPos.y << 0x10;
+            player->savedFix.z = (u32)(s32)player->savedPos.z << 0x10;
+            actor->f09 = 1;
+            actor->f08++;
         }
         break;
     case 11:
         if (!(D_80098A58 & 0x08000000)) {
             Camera_move_end_scene_restore();
-            pl->f00 |= 2;
-            obj->f08++;
+            player->f00 |= 2;
+            actor->f08++;
         }
         break;
     case 12:
-        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)((u8 *)obj + 0xC4) /* PS1-layout */, obj->f56, obj->f64);
-        obj->f56 = ((u16)obj->f56 + turn) & 0xFFF;
+        turn_delta = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)((u8 *)actor + 0xC4) /* PS1-layout */, actor->f56, actor->f64);
+        actor->f56 = ((u16)actor->f56 + turn_delta) & 0xFFF;
         /* NEEDED (formlint): cast `(s16)` removed (expression): 39 differing lines, size 1088 -> 1084 B. */
-        if ((s16)turn == 0 && func_8003A13C() == 0) {
-            func_80042314((u8 *)pl);
+        if ((s16)turn_delta == 0 && func_8003A13C() == 0) {
+            func_80042314((u8 *)player);
             func_8001DCD0(0x610U);
             func_8001DA8C(0x60EU);
-            obj->f08 = 1;
+            actor->f08 = 1;
         }
         break;
     case 20:
         if (Sce_flag_test(0x612U) != 0) {
-            func_80063BC8((s32)PS1_A(&obj->pos), 2, 0, 0x4A);
-            func_800322A8((u8 *)obj, 8, 0);
-            obj->f09 = 1;
-            obj->f08++;
+            func_80063BC8((s32)PS1_A(&actor->pos), 2, 0, 0x4A);
+            func_800322A8((u8 *)actor, 8, 0);
+            actor->f09 = 1;
+            actor->f08++;
         }
         break;
     case 21:
         if (D_800987B0[0] == 0) {
             func_8001DA8C(0x613U);
-            obj->f08++;
+            actor->f08++;
         }
         break;
     case 22:
         if (Sce_flag_test(0x614U) != 0) {
-            func_80063BC8((s32)PS1_A(&obj->pos), 2, 0, 0x4C);
-            func_800322A8((u8 *)obj, 8, 0);
-            obj->f09 = 1;
-            obj->f08++;
+            func_80063BC8((s32)PS1_A(&actor->pos), 2, 0, 0x4C);
+            func_800322A8((u8 *)actor, 8, 0);
+            actor->f09 = 1;
+            actor->f08++;
         }
         break;
     case 23:
         if (D_800987B0[0] == 0) {
             func_8001DA8C(0x615U);
-            obj->f08++;
+            actor->f08++;
         }
         break;
     case 24:
         if (Sce_flag_test(0x20U) != 0) {
-            turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)((u8 *)obj + 0xC4) /* PS1-layout */, obj->f56, obj->f64);
-            obj->f56 = ((u16)obj->f56 + turn) & 0xFFF;
+            turn_delta = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)((u8 *)actor + 0xC4) /* PS1-layout */, actor->f56, actor->f64);
+            actor->f56 = ((u16)actor->f56 + turn_delta) & 0xFFF;
             /* NEEDED (formlint): cast `(s16)` removed (expression): 32 differing lines, size 1088 -> 1084 B. */
-            if ((s16)turn == 0) {
-                func_800322A8((u8 *)obj, 2, 0);
-                obj->f44 = 0x140;
-                obj->f09 = 1;
-                obj->state = 0x28;
-                obj->f08++;
+            if ((s16)turn_delta == 0) {
+                func_800322A8((u8 *)actor, 2, 0);
+                actor->f44 = 0x140;
+                actor->f09 = 1;
+                actor->state = 0x28;
+                actor->f08++;
             }
         }
         break;
     case 25:
-        if (--obj->state == 0) {
-            obj->f08++;
+        if (--actor->state == 0) {
+            actor->f08++;
         } else {
-            s32 a4; /* fA4, read once (the plain form matches) */
+            s32 animation_frame; /* fA4, read once (the plain form matches) */
 
-            func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
-            a4 = obj->fA4;
-            if (a4 == 3 || a4 == 0xA) {
-                func_8001A050(0x10C, &obj->pos);
+            func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
+            animation_frame = actor->fA4;
+            if (animation_frame == 3 || animation_frame == 0xA) {
+                func_8001A050(0x10C, &actor->pos);
             }
         }
         break;
     case 26:
-        func_80031824((u8 *)obj);
+        func_80031824((u8 *)actor);
         break;
     }
 }

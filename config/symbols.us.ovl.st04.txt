@@ -24,3 +24,4 @@ Stg_award_b_end = 0x80109EB8; // type:func
 Stg_award_b_ready = 0x80109F34; // type:func
 Stg_area_handler_run = 0x801004F4; // type:func
 Stg_flag_1FF_set = 0x80101B24; // type:func
+Stg_step_north_gate_actor = 0x80105C08; // type:func
