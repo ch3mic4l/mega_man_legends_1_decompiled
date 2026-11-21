@@ -4328,6 +4328,7 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st19 0x801140E4` | `St19_group_09_step_clips_0A_and_0B` | func | Behaviour (m7-stgsingle7 r1). D_80119D20[11] selects the group 9 actor callback. Entry positions the actor and selects clip 0x0A; the alternate path selects clip 0x0B. |
 | `st1a 0x80124B18` | `MainGate_init_quad_actor_transform` | func | Behaviour (m7-stgsingle7 r1). D_80133234[0] via func_80124AB4. The following func_80125438 reads halfwords 1, 2 and 3 as the Y scale and the rotation angles about Y and Z. D_80133264 supplies the latter angle by actor variant. |
 | `st1a 0x80123C00` | `MainGate_move_and_reattach_foe_part` | func | Behaviour (m7-stgsingle7 r1). D_8013317C[3] in Stg_step_owner_driven_part. Stg_foe_init_combat_actor assigns part indices 5, 10, 6 and 11. Foe_set_tint covers all 16 entries of the pose table at +0x180. The part moves and hides, then returns to its indexed pose on the owner signal. |
+| `st17 0x8011606C` | `St17_spawn_air_battle_formation` | func | Behaviour (m7-stgsingle7 r1). Case 0 of St17_step_air_battle_605. The class 0x20 allocator supplies 0x3C0-byte slots; each target links back at +0x308 and is placed by its slot. St17_update_air_battle_remaining_targets uses D_80122B54 to reorganize the survivors. |
 
 ## Per-task naming notes
 

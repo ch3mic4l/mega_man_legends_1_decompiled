@@ -129,7 +129,7 @@ extern s16 D_80098A72;
 extern u8 D_80098788;
 extern u32 D_80122B50;
 void func_8001D854(u8 arg0);
-void func_8011606C(StgRec *arg0);
+void St17_spawn_air_battle_formation(StgRec *battle);
 void St17_step_air_battle_lead_in(StgRec *);
 s32 St17_update_air_battle_remaining_targets(StgRec *arg0);
 
@@ -144,7 +144,7 @@ void St17_step_air_battle_605(StgFx *header) {
     case 0:
         func_80017C30(1);
         func_8001A008(0x181, 0, 0);
-        func_8011606C(battle);
+        St17_spawn_air_battle_formation(battle);
         battle->f0D = 0;
         battle->f0C = 0;
         battle->f09 += 1;
@@ -497,60 +497,66 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", Stg_spawn_linked_recor
 
 extern u32 D_80122B54[];
 
-/* Loops i over 0 to 4 (s8 counter). Each non-NULL result of func_80031418() is initialised (f00 =
- * 1, f02 = 0x32, f04 = 3, f0E = 5, f0C = f0D = i), given pos.x and pos.z from a five-entry switch
- * on i and pos.y = -0x880, linked back to obj through the word at +0x308, has f1C, f20, f24 set
- * to pos.x, pos.y, pos.z shifted left 16, and is stored in D_80122B54[i]. */
-void func_8011606C(StgRec *obj) {
-    StgRec *r;
-    s8 i; /* asm: `sll v0,s0,24; sra v1,v0,24` narrows the counter (s0/v1) that an addiu steps */
+/* Controller link in the class 0x20 target slot (0x3C0 bytes). */
+typedef struct {
+    u8 prefix[0x308];
+    u32 battle;
+} St17AirBattleTargetLink;
+PS1_LAYOUT(St17AirBattleTargetLink, 0x30C);
+STATIC_ASSERT(STG_OFF(St17AirBattleTargetLink, battle) == 0x308, st17_battle_target_link);
 
-    i = 0;
+/* Allocates the five air-battle targets, links them to the controller
+ * and places the available slots in the opening formation. */
+void St17_spawn_air_battle_formation(StgRec *battle) {
+    StgRec *target;
+    s8 slot; /* The original sign-extends slot with sll/sra by 24. Widening it changes 43 linked lines (348 to 328 B). */
+
+    slot = 0;
     do {
-        r = (StgRec *)func_80031418();
-        if (r != NULL) {
-            r->f00 = 1;
-            r->f02 = 0x32;
-            r->f04 = 3;
-            r->f0E = 5;
-            r->f03 = 0;
-            r->f0C = i;
-            r->f0D = i;
-            r->f0F = 0;
-            switch (i) {
+        target = (StgRec *)func_80031418();
+        if (target != NULL) {
+            target->f00 = 1;
+            target->f02 = 0x32;
+            target->f04 = 3;
+            target->f0E = 5;
+            target->f03 = 0;
+            target->f0C = slot;
+            target->f0D = slot;
+            target->f0F = 0;
+            switch (slot) {
             case 3:
-                r->pos.x = -0x400;
-                r->pos.z = 0x2600;
+                target->pos.x = -0x400;
+                target->pos.z = 0x2600;
                 break;
             case 1:
-                r->pos.x = -0x200;
-                r->pos.z = 0x2300;
+                target->pos.x = -0x200;
+                target->pos.z = 0x2300;
                 break;
             case 0:
-                r->pos.x = 0;
-                r->pos.z = 0x2000;
+                target->pos.x = 0;
+                target->pos.z = 0x2000;
                 break;
             case 2:
-                r->pos.x = 0x200;
-                r->pos.z = 0x2300;
+                target->pos.x = 0x200;
+                target->pos.z = 0x2300;
                 break;
             case 4:
-                r->pos.x = 0x400;
-                r->pos.z = 0x2600;
+                target->pos.x = 0x400;
+                target->pos.z = 0x2600;
                 break;
             }
-            r->pos.y = -0x880;
-            r->f58 = 0;
-            r->f56 = 0;
-            r->f54 = 0;
-            *(u32 *)((u8 *)r + 0x308) = PS1_A(obj); /* PS1-layout */
-            r->f1C = (u32)(s32)r->pos.x << 16;
-            r->f20 = (u32)(s32)r->pos.y << 16;
-            r->f24 = (u32)(s32)r->pos.z << 16;
-            D_80122B54[i] = PS1_A(r);
+            target->pos.y = -0x880;
+            target->f58 = 0;
+            target->f56 = 0;
+            target->f54 = 0;
+            ((St17AirBattleTargetLink *)target)->battle = PS1_A(battle);
+            target->f1C = (u32)(s32)target->pos.x << 16;
+            target->f20 = (u32)(s32)target->pos.y << 16;
+            target->f24 = (u32)(s32)target->pos.z << 16;
+            D_80122B54[slot] = PS1_A(target);
         }
-        i += 1;
-    } while (i < 5);
+        slot += 1;
+    } while (slot < 5);
 }
 
 void func_8001B2F0(s16 arg0);
