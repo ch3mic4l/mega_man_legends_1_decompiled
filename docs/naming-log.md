@@ -8180,8 +8180,9 @@ The placeholders m7-fnname1fix left (its review's findings 1-5), renamed (identi
 
 ## m7-fnname3 r1
 
-Naming pass on main FUNCTIONAL functions still `func_` (identifiers and comments only, PS1 bytes unchanged; each name has its own
-`docs/naming.md` row with its source). 27 named, 14,748 B:
+Naming pass on main FUNCTIONAL functions still `func_` (identifiers and comments only, PS1 bytes unchanged, except one PC-body
+shift cast in `Shadow_queue_actor_unclamped`, see the correction below; each name has its own `docs/naming.md` row with its
+source). 27 named, 14,748 B:
 - `game_800203A8.c`: `Mesh_draw_gouraud_tris`, `Mesh_draw_gouraud_quads`, `Player_draw_prepare`, `Actor_draw_all`, `Model_draw_jointed_pools`,
   `Map_walk_models_mode01`, `Map_walk_models_mode23`, `Map_draw_queued_tiles`, `Tile_draw_by_depth`, `Model_draw_billboard`,
   `Backdrop_draw_layers`, `Model_split_quad_copy` (unreferenced: the name says only what it does; `Model_emit_grid` not applied).
