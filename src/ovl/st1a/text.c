@@ -136,7 +136,9 @@ void MainGate_step_area_00_raise_pending_chapter(StgRec *area) {
  * 0x31500) and sets f04 = 0xFF, else sets f04 = 1. Case 1, when Sce_flag_test(0x604) != 0,
  * calls func_8001DA8C(0x35) and func_8001DDE4(0x43) and sets f04 = 0xFF. */
 void func_80100A80(StgRec *rec) {
-    StgPos pt = D_80100004;
+    StgPosArr pt;
+
+    pt.point = D_80100004;
 
     if (Sce_flag_test(0x7B0U) != 0) {
         func_8001DDE4(0);
@@ -145,7 +147,7 @@ void func_80100A80(StgRec *rec) {
     switch (rec->f04) {
     case 0:
         if (Sce_flag_test(0x35U) != 0) {
-            func_8003AC9C(Map_cell_tile((s16 *)&pt), 0x31500);
+            func_8003AC9C(Map_cell_tile(pt.values), 0x31500);
             rec->f04 = 0xFF;
         } else {
             rec->f04 = 1;
