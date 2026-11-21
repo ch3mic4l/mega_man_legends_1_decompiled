@@ -592,6 +592,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x8003C418` | `Actor_mode_step` (was `func_8003C418`) | func | Player_step_input calls it after assigning input to each live record. D_80089F94 selects the mode, followed by animation request and advancement for both channels. |
+| `0x8003C7B0` | `Actor_mode_init` (was `func_8003C7B0`) | func | Linked D_80089F94[0]. Clears the actor’s state, sets mode 1, then calls Actor_anim_request and Actor_anim_select. |
 | `0x80061840` | `Start_load_bar_targets` (was `func_80061840`) | func | The START-DOWN handler func_80060618 loads widths before Start_buster_bars_blend draws mode 1. The five picks in Player_work +0x4F4..0x4F8 select columns in D_8008D7E8, with 0xFF marking an empty bar. |
 | `0x800485E4` | `Scene_door_dispatch` (was `func_800485E4`) | func | Door transition in the second-door trace recorded in docs/naming.md. The linked D_80089024 points here, then scene byte +4 selects a phase from D_8008A778. |
 | `0x80048620` | `Scene_door_phase0` (was `func_80048620`) | func | Linked D_8008A778[0]. Sets player flags, waits for readiness, selects the transfer camera script and advances to Scene_door_phase1. |

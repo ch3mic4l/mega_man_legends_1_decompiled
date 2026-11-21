@@ -433,3 +433,5 @@ Music_stage1D_sequences = 0x80082314;
 Scene_door_dispatch = 0x800485E4; // type:func
 Scene_door_phase0 = 0x80048620; // type:func
 Start_load_bar_targets = 0x80061840; // type:func
+Actor_mode_step = 0x8003C418; // type:func
+Actor_mode_init = 0x8003C7B0; // type:func
