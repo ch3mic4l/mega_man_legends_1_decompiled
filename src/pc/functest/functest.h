@@ -385,7 +385,7 @@ void functest_st1a_func_80100DFC(void);
 void functest_st1a_St1a_step_spinning_fade(void);
 void functest_st1a_MainGate_arena_cue_07_draw_red_fan(void);
 void functest_st1a_St1a_draw_packet_row(void);
-void functest_st1a_func_80129BD8(void);
+void functest_st1a_MainGate_place_camera_offset_sprite(void);
 void functest_st1a_St1a_draw_screen_flash(void);
 void functest_st1a_Stg_colour_fade_step(void);
 void functest_st06_func_801067CC(void);

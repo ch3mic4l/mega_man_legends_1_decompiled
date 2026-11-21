@@ -1131,7 +1131,7 @@ void func_80129A24(StgFx *hdr) {
 }
 
 /* func_80036294((s8)f0C) is called and its result unused; f08 = 1; f09 and f0A = 0; f0B = 0x10;
- * f0E = 0; kind |= 2; f0F = rand() & 7; f14 = 0x3DC00029; f24 = 0x40; calls func_80129BD8(rec). */
+ * f0E = 0; kind |= 2; f0F = rand() & 7; f14 = 0x3DC00029; f24 = 0x40; calls MainGate_place_camera_offset_sprite(rec). */
 void func_80129A60(StgRec *h) {
     StgFx *fx = (StgFx *)h;
 
@@ -1145,17 +1145,17 @@ void func_80129A60(StgRec *h) {
     fx->f0F = rand() & 7;
     fx->f14 = 0x3DC00029;
     fx->f24 = 0x40;
-    func_80129BD8(fx);
+    MainGate_place_camera_offset_sprite(fx);
 }
 
-/* obj = func_80036294(f0C); calls func_80129BD8(rec); f0F++ and when it is >= 8: f0F = 0.
+/* obj = func_80036294(f0C); calls MainGate_place_camera_offset_sprite(rec); f0F++ and when it is >= 8: f0F = 0.
  * Then, separately: when mask 0x01 of obj's f00 is clear: func_80031988(rec); and when obj's f38.y
  * != 0: f08 = 2. */
 void func_80129AE0(StgRec *h) {
     StgRec *obj;
 
     obj = (StgRec *)func_80036294(h->f0C);
-    func_80129BD8(h);
+    MainGate_place_camera_offset_sprite(h);
     ((StgFx *)h)->f0F++;
     if (((StgFx *)h)->f0F >= 8) {
         ((StgFx *)h)->f0F = 0;
@@ -1168,11 +1168,11 @@ void func_80129AE0(StgRec *h) {
     }
 }
 
-/* func_80036294((s8)f0C) is called and its result unused; calls func_80129BD8(rec); f0B -= 2; when
+/* func_80036294((s8)f0C) is called and its result unused; calls MainGate_place_camera_offset_sprite(rec); f0B -= 2; when
  * f0B == 0: func_80031988(rec). */
 void func_80129B7C(StgRec *record) {
     func_80036294(*(s8 *)&record->f0C);
-    func_80129BD8(record);
+    MainGate_place_camera_offset_sprite(record);
     record->f0B -= 2;
     if (record->f0B == 0) {
         func_80031988((u8 *)record);
@@ -1180,34 +1180,33 @@ void func_80129B7C(StgRec *record) {
 }
 
 extern s32 D_800A39F0[];
-/* Copies its owner position and faces the captured camera x/z point.
- * Applies sine/cosine offsets and a vertical drop, reads both texture bytes
- * for the signed frame f0F, then packs the gray shade f0B into the code word. */
-void func_80129BD8(void *record) {
-    StgFx *rec = record;
-    StgRec *owner = (StgRec *)func_80036294((s8)rec->f0C);
-    StgPos eye;
+/* Places the sprite near its owner with a camera-facing offset and a fixed
+ * drop. Selects its texture frame and packs its current grayscale shade. */
+void MainGate_place_camera_offset_sprite(void *record) {
+    StgFx *sprite = record;
+    StgRec *owner = (StgRec *)func_80036294((s8)sprite->f0C);
+    StgPos camera;
     s32 angle;
-    s32 offset;
+    s32 axis_offset;
     u32 color;
 
-    rec->f1C = owner->f38.x;
-    rec->f1E = owner->f38.y;
-    rec->f20 = owner->f38.z;
-    eye.x = D_800A39F0[0];
-    eye.y = D_800A39F0[1]; /* Defined unused read: the original captures all three eye words before ratan2. */
-    eye.z = D_800A39F0[2];
-    angle = ratan2(eye.x - rec->f1C, eye.z - rec->f20) & 0xFFF;
-    offset = rsin(angle);
-    rec->f1C += (s32)((u32)offset * 60) >> 12;
-    rec->f1E -= 230;
-    offset = rcos(angle);
-    rec->f20 += (s32)((u32)offset * 60) >> 12;
+    sprite->f1C = owner->f38.x;
+    sprite->f1E = owner->f38.y;
+    sprite->f20 = owner->f38.z;
+    camera.x = D_800A39F0[0];
+    camera.y = D_800A39F0[1]; /* Defined unused read: the original captures all three camera words before ratan2. */
+    camera.z = D_800A39F0[2];
+    angle = ratan2(camera.x - sprite->f1C, camera.z - sprite->f20) & 0xFFF;
+    axis_offset = rsin(angle);
+    sprite->f1C += (s32)((u32)axis_offset * 60) >> 12;
+    sprite->f1E -= 230;
+    axis_offset = rcos(angle);
+    sprite->f20 += (s32)((u32)axis_offset * 60) >> 12;
     /* f0F is read once per table byte: the original loads it twice (two lb). */
-    rec->f22 = *PS1_P(u8, PS1_A(D_80138D5C) + rec->f0F * 2);
-    rec->f23 = *PS1_P(u8, PS1_A(D_80138D5D) + rec->f0F * 2);
-    color = rec->f0B << 3;
-    rec->f18 = 0x2E000000 | (color << 16) | (color << 8) | color;
+    sprite->f22 = *PS1_P(u8, PS1_A(D_80138D5C) + sprite->f0F * 2);
+    sprite->f23 = *PS1_P(u8, PS1_A(D_80138D5D) + sprite->f0F * 2);
+    color = sprite->f0B << 3;
+    sprite->f18 = 0x2E000000 | (color << 16) | (color << 8) | color;
 }
 
 /* Runs the state handler of a stage record: calls the function that the table D_80138DBC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */

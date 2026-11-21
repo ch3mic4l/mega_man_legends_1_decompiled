@@ -643,7 +643,7 @@ static const struct {
     {"st1a_Stg_place_owner_orbit_sprite", functest_st1a_Stg_place_owner_orbit_sprite},
     {"st1a_St1a_draw_packet_row", functest_st1a_St1a_draw_packet_row},
     {"st1a_St1a_step_spinning_fade", functest_st1a_St1a_step_spinning_fade},
-    {"st1a_func_80129BD8", functest_st1a_func_80129BD8},
+    {"st1a_MainGate_place_camera_offset_sprite", functest_st1a_MainGate_place_camera_offset_sprite},
     {"st1a_St1a_init_carrier_attachment", functest_st1a_St1a_init_carrier_attachment},
     {"st1a_func_80116874", functest_st1a_func_80116874},
     {"st13_func_80100CA0", functest_st13_func_80100CA0},

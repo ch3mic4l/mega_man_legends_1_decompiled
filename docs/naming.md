@@ -5097,3 +5097,4 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st1a 0x8012AD08` | `MainGate_step_particle_emitter` | func | Behaviour (m7-stgsingle10 r1). Variant 0 of the kind-0x21 dispatcher at D_8012D8FC[0x21]; also called during MainGate_spawn_warmed_particle_emitter. |
 | `st1a 0x8012ABE0` | `MainGate_step_fading_particle` | func | Behaviour (m7-stgsingle10 r1). Variant 1 of the kind-0x21 dispatcher; the emitter initializes the owner and warmup count. |
 | `st1a 0x8012B284` | `MainGate_dispatch_particle_variant` | func | Behaviour (m7-stgsingle10 r1). D_8012D8FC[0x21] dispatches variants 0, 1 and 2 through the f3 field of StgFx. |
+| `st1a 0x80129BD8` | `MainGate_place_camera_offset_sprite` | func | Behaviour (m7-stgsingle10 r1). Called in all three states of D_80138DB0. The camera X and Z define the bearing from the owner, with a fixed drop of 230. |
