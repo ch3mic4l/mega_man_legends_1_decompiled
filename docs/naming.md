@@ -1740,7 +1740,7 @@ What happens elsewhere (measured on the loader rename):
 | `st02 0x8010652C` | `Stg_texture_animate_tile7` | func | proposed; m7-solsw88 r1: Uses D_80107E88 indices and D_80107E89 durations to cycle 12 frames in both tile-7 slots. |
 | `st02 StgBurst +8/+10` | `height` / `width` | fields | proposed; m7-solsw88 r1: Stg_burst_draw uses w for y extent and h for x extent; w/h stay unchanged. |
 | `st02 0x80105724` | `Stg_fx7_spawn` | func | proposed; m7-solsw88 r1: Allocates kind 7 at absolute coordinates or a yaw-rotated random parent offset. |
-| `st02 0x80105884` | `Stg_fx_follow_spawn` | func | proposed; m7-solsw88 r1: Allocates a parent-following kind-7 sprite with offsets and mask 0x20. |
+| `st02 0x80105884` | `Stg_fx_follow_spawn` | func | Behaviour (m7-solsw88 r1 proposal, confirmed m7-stgsingle6 r1). `Stg_step_scene_start_fx7` and `Stg_scene_link_flags_init` spawn kind 7, subtype 2. `Stg_fx_follow_parent` applies the stored offsets to the parent position. |
 | `st02 0x8010592C` | `Stg_burst_draw` | func | m7-solsw88 r1: Draws a textured quad: w sets y extent, h sets x extent and tag selects texture. |
 | `st02 0x80105A48` | `Stg_burst_spawn` | func | m7-solsw88 r1: Allocates a kind-7 subtype-3 burst at x/y and stores aux_value in f26. |
 | `st02 0x80105DF8` | `Stg_anim_update` | func | proposed; m7-solsw88 r1: Advances expired commands, frees ended records and steps the palette. |

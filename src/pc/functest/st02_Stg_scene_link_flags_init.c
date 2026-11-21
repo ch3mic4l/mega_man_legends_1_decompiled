@@ -4,7 +4,7 @@
  * written as `model()` over an image of ps1ram, independent of the C:
  *   byte D_8010A5E4 := 0; the byte at +0x0D of the record whose address is the word D_8010A5D4 := 0; halfwords D_800BBC3A := 0x80 and D_800BBCE2 := 0x100;
  *   bytes D_800BBAC8 := 0, D_800BBA90 := 0, D_800BBC18 := 3, D_800BBCC0 := 3, D_800BBCF0 := 1;
- *   then func_80105884(the word at record +0x30, 0x3E8, 0, -0x1F4): it takes the first free record of the 0x48-byte pool at D_800A3B40 (two banks of 32; in-use words
+ *   then Stg_fx_follow_spawn(the word at record +0x30, 0x3E8, 0, -0x1F4): it takes the first free record of the 0x48-byte pool at D_800A3B40 (two banks of 32; in-use words
  *   D_80098838 and D_8009883C; func_80031618: the record's bit is set, +2 halfword, +4, +8, +0xC and +0x10 words zeroed, byte +6 := 3), and when there is one sets byte +0 := 1,
  *   +2 := 7, +3 := 2, +6 |= 0x20, +0xC := 7, the words +0x28 := arg0, +0x2C := 0x3E8, +0x30 := 0, +0x34 := the sign-extended -0x1F4.
  * Both callees run for real (the allocator has its own test); the whole of ps1ram and the scratchpad are compared after each call. NOT covered: a record at D_8010A5D4 that overlaps
@@ -79,7 +79,7 @@ static void wr32(u8 *ram, u32 a, u32 v) {
     memcpy(ram + (a & PSMASK), &v, 4); /* PS1-layout */
 }
 
-/* func_80031618 + func_80105884's tail, from the asm; returns nothing, writes the effect record when a slot is free */
+/* func_80031618 + Stg_fx_follow_spawn's tail, from the asm; returns nothing, writes the effect record when a slot is free */
 static void alloc_fx(u8 *ram, int flaw, u32 a0, u32 a1, u32 a2, u32 a3) {
     unsigned bank, i;
 

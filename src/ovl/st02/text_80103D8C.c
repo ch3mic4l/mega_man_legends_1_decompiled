@@ -1183,8 +1183,9 @@ StgFx *func_80105724(u32 parent_address, s32 offset_x, s32 offset_y, s32 offset_
 }
 
 /* Allocates a kind-7 subtype-2 parent-following sprite, stores its offset and sets
- * mask 0x20. Returns NULL when full; proposed name: Stg_fx_follow_spawn (callers outside pool). */
-StgFx *func_80105884(s32 parent_address, s16 offset_x, s16 offset_y, s16 offset_z) {
+ * mask 0x20. Stg_fx_follow_parent consumes the parent and offsets.
+ * Return NULL when the pool is full. */
+StgFx *Stg_fx_follow_spawn(s32 parent_address, s16 offset_x, s16 offset_y, s16 offset_z) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
