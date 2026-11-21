@@ -8186,6 +8186,9 @@ Naming pass on main FUNCTIONAL functions still `func_` (identifiers and comments
   `Map_walk_models_mode01`, `Map_walk_models_mode23`, `Map_draw_queued_tiles`, `Tile_draw_by_depth`, `Model_draw_billboard`,
   `Backdrop_draw_layers`, `Model_split_quad_copy` (unreferenced: the name says only what it does; `Model_emit_grid` not applied).
 - `game_8002C794.c` `Shadow_queue_actor_unclamped`; `game_80043F34.c` `StgFx_step_effect`; `game_800358F0.c` `Actor_test_pool_room`.
+  Correction (m7-fnname3fix r1): the rename commit `17864bcf0d` also cast `top2` to `u32` before the shift in
+  `Shadow_queue_actor_unclamped`'s PC body, which is a behaviour change, not an identifier change. The fix round took the cast out
+  of the rename and landed it as its own `[main]` correctness commit.
 - `game_8005ECE0.c`: `Start_bar_draw`, `Start_status_strip_draw`, `Start_strip_digits_draw`, `Start_pair_digits_draw` (the m7-callmap1
   START-screen names; they supersede `Status_strip_draw`, `Number_draw` and `Number_draw_narrow`).
 - `game_800485E4.c`: `Moji_sub_0A_frame_flash`, `Moji_frame_step`, `Moji_cmd_call_selected`; `game_80017618.c`: `Load_screen_spin_step`,

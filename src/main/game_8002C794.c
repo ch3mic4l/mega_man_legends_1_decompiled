@@ -69,7 +69,7 @@ void Shadow_queue_actor_unclamped(u8 *actor, s32 flags8, s32 div64, s32 top2) {
          * of +8, the count read before the store of +6, +0x16 read after it and before the count's store */
         w56 = *(u16 *)(actor + 0x56); /* PS1-layout */
         w116 = *(u16 *)(actor + 0x116); /* PS1-layout */
-        D_800ACE08[n * 6] = flags8 | ((u32)top2 << 14);
+        D_800ACE08[n * 6] = flags8 | (top2 << 14);
         cnt = D_800987D8_view[0];
         D_800ACE06[n * 6] = ((w56 - w116) & 0xFFF) | ((div64 >> 6) << 12);
         w16 = *(u16 *)(actor + 0x16); /* PS1-layout */
