@@ -592,6 +592,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st06 0x8010FF90` | `Stg_step_charge_attack` | func | Behaviour. `D_80125218` row 4 through `func_8010F490`'s mode path; moves back, charges, applies a hit, recoils and marks completion. The cue sounds, position rollback and damage are in the handler. City Hall overlay in `docs/stages.md`. |
 | `st06 0x801216D8` | `Stg_step_jittered_quad_effect` | func | Behaviour. `D_8012B950` handler reached from `func_80121560`; jitters and draws 16 quads from `D_8012BB88` and resets a wrapping point every 32 frames. City Hall and the adjacent buildings are documented in `docs/stages.md`. |
 | `st05 0x80111898` | `Stg_update_actor_and_companion` | func | Behaviour. `D_8012D95C` entry calls `D_80131380` for the +0x328 actor mode, then applies animation, companion position and optional shadow. `docs/pc-card-t9.md` T9za records the handler on Leave. |
 | `st05 0x80104774` | `Stg_step_raid_intro_player` | func | Behaviour. `D_80130638` row 4 (also used by the title controller) positions the player and sequences poses and dialogue. `docs/pc-playthrough.md`, pcplay30 flag-writer census, observes this handler in the attack opening. |
