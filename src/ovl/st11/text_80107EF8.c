@@ -416,8 +416,9 @@ extern u8 D_8010E168[13];
 extern u8 D_8010E169[13];
 extern u8 D_8010E16A[13];
 extern u8 D_8010E16B[13];
-/* The same function as st04's func_80108D18 (identical asm: tools/families.py). */
-void func_801086F4(StgRec *obj) {
+/* The same function as st04's Stg_tile_cube_flatten (identical asm: tools/families.py).
+ * Slot 2 of the tile cube's handler table D_8010E14C: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
+void Stg_tile_cube_flatten(StgRec *obj) {
     s32 i;
     s32 tab;
     s32 ent;

@@ -503,8 +503,9 @@ void Stg_tile_cube_wait_event_set(StgRec *obj) {
     }
 }
 
-/* Fades the colour bytes of four 0xC-byte vertex records back up by the table and spins the matrix; steps the counter down. */
-void func_8010B5D8(StgRec *obj) {
+/* Fades the colour bytes of four 0xC-byte vertex records back up by the table and spins the matrix; steps the counter down.
+ * Slot 2 of the tile cube's handler table D_8010EB24: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
+void Stg_tile_cube_flatten(StgRec *obj) {
     s32 i;
     s32 k;
     s32 off;
@@ -561,7 +562,7 @@ void func_8010B76C(StgRec *obj) {
     s32 off;
     u8 *q;
     MATRIX *mat;
-    /* unused frame slot shared with the sibling functions func_8010B5D8 (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
+    /* unused frame slot shared with the sibling functions Stg_tile_cube_flatten (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused frame local: the original frame is 0x10 larger */
 
     if (((St1bFade *)obj)->f0B < 0x18U) {

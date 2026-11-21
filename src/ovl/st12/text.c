@@ -739,8 +739,9 @@ extern u8 D_80108B85[];
 extern u8 D_80108B86[];
 extern u8 D_80108B87[];
 
-/* When f0B is non-zero: f0B--; the matrix at 0x18 is set by word stores (0x1C, 0x24 = 0; 0x18, 0x20, 0x28 = 0x1000), f20 = (f0B << 0xC) / 24, then RotMatrixY(signed byte at 0xC << 0xA, matrix at 0x18); then for i in 0..3, with prim = the word at 0x44 as a pointer + 0xC * i: prim[1], prim[3], prim[5] and prim[7] += D_80108B84[4i], D_80108B85[4i], D_80108B86[4i] and D_80108B87[4i]. When f0B is 0: f08++. */
-void func_80101618(StgRec *obj) {
+/* When f0B is non-zero: f0B--; the matrix at 0x18 is set by word stores (0x1C, 0x24 = 0; 0x18, 0x20, 0x28 = 0x1000), f20 = (f0B << 0xC) / 24, then RotMatrixY(signed byte at 0xC << 0xA, matrix at 0x18); then for i in 0..3, with prim = the word at 0x44 as a pointer + 0xC * i: prim[1], prim[3], prim[5] and prim[7] += D_80108B84[4i], D_80108B85[4i], D_80108B86[4i] and D_80108B87[4i]. When f0B is 0: f08++.
+ * Slot 2 of the tile cube's handler table D_80108B68: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
+void Stg_tile_cube_flatten(StgRec *obj) {
     StgFx *fx = (StgFx *)obj;
     s32 i;
     s32 tbl_off;
@@ -796,7 +797,7 @@ void func_801017AC(StgRec *obj) {
     s32 tbl_off;
     s32 prim_off;
     u8 *prim;
-    /* unused frame slot shared with the sibling functions func_80101618 (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
+    /* unused frame slot shared with the sibling functions Stg_tile_cube_flatten (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger */
 
     if (fx->f0B < 0x18U) {

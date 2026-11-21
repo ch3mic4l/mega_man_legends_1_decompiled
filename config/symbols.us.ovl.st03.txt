@@ -124,3 +124,4 @@ Stg_step_forest_actor_footsteps = 0x8010B858; // type:func
 St03_step_area_2_scene_select = 0x80100BF8; // type:func
 Stg_tile_cube_init = 0x80112CD0; // type:func
 Stg_tile_cube_wait_event_set = 0x80112F88; // type:func
+Stg_tile_cube_flatten = 0x80112FF4; // type:func

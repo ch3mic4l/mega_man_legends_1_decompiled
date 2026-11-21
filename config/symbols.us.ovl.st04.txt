@@ -98,3 +98,4 @@ Stg_near_mode7_camera_begin = 0x8010430C; // type:func
 St04_step_face_player_message = 0x80107264; // type:func
 Stg_tile_cube_init = 0x801089F4; // type:func
 Stg_tile_cube_wait_event_set = 0x80108CAC; // type:func
+Stg_tile_cube_flatten = 0x80108D18; // type:func

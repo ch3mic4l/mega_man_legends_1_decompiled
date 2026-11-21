@@ -1104,7 +1104,7 @@ void Stg_tile_cube_wait_event_set(StgRec *r) {
     }
 }
 
-/* The record func_8010CED8 and func_8010D06C fade (PS1-layout): +0x18 is a MATRIX whose rotation part is five words, +0x44 the PS1 address of four 12-byte entries. */
+/* The record Stg_tile_cube_flatten and func_8010D06C fade (PS1-layout): +0x18 is a MATRIX whose rotation part is five words, +0x44 the PS1 address of four 12-byte entries. */
 typedef struct {
     u8 pad00[8];
     u8 f08;
@@ -1131,8 +1131,9 @@ extern u8 D_8011411B[13];
  * m4 = 0x1000; low halfword of m2 = (f0B << 12) / 24), calls RotMatrixY(f0C << 10, matrix), then
  * adds the column bytes D_80114118, D_80114119, D_8011411A and D_8011411B (stride 4) to bytes 1,
  * 3, 5, 7 of each of the four 12-byte entries that f44 points to, and returns. When f0B is 0 it
- * does f08++. */
-void func_8010CED8(StgRec *rec) {
+ * does f08++.
+ * Slot 2 of the tile cube's handler table D_801140FC: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
+void Stg_tile_cube_flatten(StgRec *rec) {
     /* unused frame slot shared with the sibling functions func_8010D06C (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original keeps 16 bytes of locals here (frame 0x30) */
     s32 i;
@@ -1183,7 +1184,7 @@ void func_8010D000(StgRec *r) {
 
 /* While f0B is below 0x18: f0B++, the five matrix words at +0x18 are set to 0x1000, 0, 0x1000, 0, 0x1000, the halfword at +0x20 to (f0B << 12) / 24, and RotMatrixY(f0C << 10) rotates it. Then for the four 12-byte entries of the table at f44 the bytes +1, +3, +5 and +7 each drop by the matching byte of D_80114118/9/A/B (stride 4). When f0B has reached 0x18, f08 = 1. */
 void func_8010D06C(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions func_8010CED8 (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
+    /* unused frame slot shared with the sibling functions Stg_tile_cube_flatten (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original keeps 16 bytes of locals here (frame 0x30) */
     s32 i;
     s32 j;

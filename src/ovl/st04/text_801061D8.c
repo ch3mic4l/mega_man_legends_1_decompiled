@@ -1731,8 +1731,9 @@ extern u8 D_8010CBD6[13];
 extern u8 D_8010CBD7[13];
 
 /* While f0B != 0: f0B--, rebuild the matrix at +0x18 (scale (f0B << 12) / 24, RotMatrixY(f0C << 10)) and add the column bytes D_8010CBD4..7 to the 4 colour entries behind +0x44 (stride 0xC);
- * otherwise f08++. */
-void func_80108D18(StgRec *obj) {
+ * otherwise f08++.
+ * Slot 2 of the tile cube's handler table D_8010CBB8: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
+void Stg_tile_cube_flatten(StgRec *obj) {
     s32 i;
     s32 tab;
     s32 ent;
@@ -1779,18 +1780,18 @@ void func_80108E40(StgRec *obj) {
     }
 }
 
-/* The fade-in twin of func_80108D18: for 24 passes it steps f0B up, rebuilds the scaled Y rotation matrix at +0x18 and darkens the four
+/* The fade-in twin of Stg_tile_cube_flatten: for 24 passes it steps f0B up, rebuilds the scaled Y rotation matrix at +0x18 and darkens the four
  * 12-byte colour entries behind +0x44 by the table's column bytes; once f0B reaches 24 it moves on to state 1. */
 void func_80108EAC(StgRec *obj) {
     s32 i;
     s32 tab;
     s32 ent;
-    /* unused frame slot shared with the sibling functions func_80108D18 (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
+    /* unused frame slot shared with the sibling functions Stg_tile_cube_flatten (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger */
 
     if (obj->f0B < 0x18) {
         obj->f0B++;
-        /* raw word stores for the matrix, as in the original (func_80108D18 has the same form) */
+        /* raw word stores for the matrix, as in the original (Stg_tile_cube_flatten has the same form) */
         *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout: the matrix words at +0x18 */
         *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout */
         STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);

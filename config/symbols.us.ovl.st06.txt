@@ -132,3 +132,4 @@ Stg_select_actor_mode = 0x801107A0; // type:func
 St06_step_damage_and_death_fx = 0x8011EEBC; // type:func
 Stg_tile_cube_init = 0x80118EEC; // type:func
 Stg_tile_cube_wait_event_set = 0x801191A4; // type:func
+Stg_tile_cube_flatten = 0x80119210; // type:func

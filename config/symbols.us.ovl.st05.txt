@@ -186,3 +186,4 @@ St05_set_message_value_by_count = 0x8012B948; // type:func
 St05_step_message_35 = 0x8012C344; // type:func
 Stg_tile_cube_init = 0x801272EC; // type:func
 Stg_tile_cube_wait_event_set = 0x801275A4; // type:func
+Stg_tile_cube_flatten = 0x80127610; // type:func

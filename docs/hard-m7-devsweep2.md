@@ -653,8 +653,8 @@ the `shl_*` shells or the `st*` stages. The formlint findings of the restored fu
 - st0c: func_8010B6D8
 - st0d: Stg_anim_palette_step, func_8010A010, func_8010ABDC
 - st0e: func_80106E9C, func_80109DEC, func_8010D118
-- st10: func_8010BAC0, func_8010BC54, func_8010BE48, func_8010CC4C, func_8010D818
-- st12: func_80101618, func_801017AC
+- st10: Stg_tile_cube_flatten, func_8010BC54, func_8010BE48, func_8010CC4C, func_8010D818
+- st12: Stg_tile_cube_flatten, func_801017AC
 - st13: func_801024F4, func_80102894, func_80105A5C, func_80108840, func_8010BB8C
 - st14: Stg_anim_palette_step, func_80101F2C, func_80104808, func_8010FDB0, func_80110024, func_801103C4, func_80111330
 - st15: Stg_anim_palette_step
@@ -662,7 +662,7 @@ the `shl_*` shells or the `st*` stages. The formlint findings of the restored fu
 - st17: Stg_anim_palette_step, func_80108BD4
 - st19: func_80108F5C, func_8010C950, func_8010D754, func_8010E320
 - st1a: Stg_anim_palette_step, func_8011DCD8, func_801206A0, func_80125B50
-- st1b: func_8010B5D8, func_8010B76C
+- st1b: Stg_tile_cube_flatten, func_8010B76C
 - st1d: Stg_anim_palette_step
 
 ### Kept FUNCTIONAL

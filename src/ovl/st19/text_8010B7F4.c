@@ -763,8 +763,9 @@ extern u8 D_8011824A[13];
 extern u8 D_8011824B[13];
 /* A countdown on f0B that turns the record's +0x18 matrix (RotMatrixY) and offsets 4 entries by the
  * D_80118248 table; at 0 it advances the state.
- * The same function as st04's func_80108D18 (identical asm: tools/families.py). */
-void func_8010C5C8(StgRec *r) {
+ * The same function as st04's Stg_tile_cube_flatten (identical asm: tools/families.py).
+ * Slot 2 of the tile cube's handler table D_8011822C: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
+void Stg_tile_cube_flatten(StgRec *r) {
     s32 i;
     s32 tab;
     s32 ent;
