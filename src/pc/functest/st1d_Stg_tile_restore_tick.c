@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and values derived by hand from the asm. */
 /* Equivalence test of `Stg_tile_restore_tick` of the st1d overlay (src/ovl/st1d/text_801108AC.c; the C symbol of the PC build is st1d__Stg_tile_restore_tick): the tick of an object that
- * func_80111D78 made (class 0x35). The asm (Stg_tile_restore_tick.s of the matching build's split, 184 bytes), step by step, R the record (a0):
+ * Stg_spawn_pass_nodes made (class 0x35). The asm (Stg_tile_restore_tick.s of the matching build's split, 184 bytes), step by step, R the record (a0):
  *   - the words at R + 0x18, + 0x20, + 0x28 = 0x1000 and the words at + 0x1C, + 0x24 = 0 (a 3x3 matrix of halfwords: the identity with the first halfword and its neighbour);
  *   - a0 = lb R[0xC] << 10; the halfword at R + 0x18 = lbu R[0xB] << 8 (stored in the delay slot of the call, so before it); RotMatrixY(a0, R + 0x18) (a real library routine: it multiplies the
  *     matrix by the turn, so the halfword written above is the m00 it turns);

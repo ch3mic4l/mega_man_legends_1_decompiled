@@ -447,9 +447,9 @@ void Stg_spawn_pass(void) {
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", Stg_spawn_pass);
 #endif
 
-void func_80111D78(void);
+void Stg_spawn_pass_nodes(void);
 
-/* A stage object's per-frame step (the dispatch type StgFn). Script number f03 = 1: func_80111D78 runs and the object is handed to func_80031A4C (freed).
+/* A stage object's per-frame step (the dispatch type StgFn). Script number f03 = 1: Stg_spawn_pass_nodes runs and the object is handed to func_80031A4C (freed).
  * Otherwise the handler D_80115000[f08] runs, then the colour word f40 is set: 0x2404040 when the player's heading D_800B5206 (12 bits) is within 0x3AC of f0C quarter
  * turns (f0C << 10; for f0C = 0 the test is the same window about 0 as func_80111300's), else 0x808080. */
 void func_8011174C(ObjHdr *obj) {
@@ -457,7 +457,7 @@ void func_8011174C(ObjHdr *obj) {
     s32 turn;
 
     if (((StgRec *)obj)->f03 == 1) {
-        func_80111D78();
+        Stg_spawn_pass_nodes();
         func_80031A4C((u8 *)obj);
     } else {
         PS1_FN(StgFn, D_80115000[((StgRec *)obj)->f08])((StgRec *)obj);
@@ -668,7 +668,7 @@ void func_80111D6C(StgRec *rec) {
 extern StgSpawnMap D_80115220[];
 extern u32 D_8011A758;
 
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1d_func_80111D78.c); not matched (docs/hard-m7-cgen1h.md): this form (two written-out
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1d_Stg_spawn_pass_nodes.c); not matched (docs/hard-m7-cgen1h.md): this form (two written-out
  * groups, numeric STAGE_IDX tile reads, s8 done flags) is 32 differing lines, 1252 B against 1248, all but one only relocation names: group 1's `li` of match is not in the
  * branch delay slot. The word store over f44/f46 (tile index, 0) needs the computed-pair macro (2026-11-10, not written yet), so it cannot be MATCHING before that.
  * The spawn pass of the stage-object step func_8011174C (a variant of Stg_spawn_pass's tile walk): when the table D_80115220 has an entry for the stage and entry point
@@ -678,7 +678,7 @@ extern u32 D_8011A758;
  * the tile: D_8011A758 = the row's head word and the tile's node = func_8003AC24(the row's key). Group 1 compares with D_8011A758 as group 0 left it. Each object has
  * its turn f0C and f0D from the row's two kind bytes, a position from the tile plus the row's dx, dz (the y is the tile's), the matrix turned about Y by the turn, the tile index in f44, the tile's
  * node in f2C and func_8003AC24(head) in f30. A group is done once one of its allocations succeeded. */
-void func_80111D78(void) {
+void Stg_spawn_pass_nodes(void) {
     StgSpawnRow *list = NULL;
     StgSpawnRow *row;
     StgRec *o;
@@ -790,7 +790,7 @@ void func_80111D78(void) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", func_80111D78);
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", Stg_spawn_pass_nodes);
 #endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_801152A0 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */

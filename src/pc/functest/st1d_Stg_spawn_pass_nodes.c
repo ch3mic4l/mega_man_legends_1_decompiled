@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80111D78` of the st1d overlay (src/ovl/st1d/text_801108AC.c; the C symbol of the PC build is st1d__func_80111D78): the spawn pass of the stage
- * object func_8011174C (a variant of Stg_spawn_pass's, which stg_spawn_pass.c tests). The asm (func_80111D78.s of the matching build's split), step by step:
+/* Equivalence test of the FUNCTIONAL `Stg_spawn_pass_nodes` of the st1d overlay (src/ovl/st1d/text_801108AC.c; the C symbol of the PC build is st1d__Stg_spawn_pass_nodes): the spawn pass of the stage
+ * object func_8011174C (a variant of Stg_spawn_pass's, which stg_spawn_pass.c tests). The asm (Stg_spawn_pass_nodes.s of the matching build's split), step by step:
  *   - sp38 = sp40 = 0 (the done flags of the two groups), s5 = 0 and the found flag a2 = 0; the table T = D_80115220 has 8-byte entries (stage byte, entry byte, a word at +4), ended by a first byte of
  *     0xFF: when lb Game_stage[0] == lbu entry[0] and lb Game_stage[1] == lbu entry[1], s5 = the word at +4 (the list of spawn rows) and a2 = 1; the first hit stops the walk;
  *   - a2 == 0: return. Else the window of the scratchpad is read (x0 = lbu 0x1F800040, y0 = 0x41, x1 = 0x42, y1 = 0x43), then func_8001DCD0(0x5F) is called (a real function of main: it clears a scenario
@@ -35,7 +35,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st1d__func_80111D78(void);
+void st1d__Stg_spawn_pass_nodes(void);
 u8 *func_80031734(void);
 s32 func_8003AC24(s32 key);
 void func_8002F9C4(u8 *, u8 *);
@@ -312,7 +312,7 @@ static int d78_same_run(const char *what, unsigned seen[NFLAW + 1], int census) 
     memcpy(snap, ps1ram, PS1_RAM_SIZE);
     memcpy(snap_scr, g_scratch, PS1_SCRATCH_SIZE);
     lk_n = 0;
-    st1d__func_80111D78();
+    st1d__Stg_spawn_pass_nodes();
     memcpy(img_c, ps1ram, PS1_RAM_SIZE);
     memcpy(scr_c, g_scratch, PS1_SCRATCH_SIZE);
     n_c = lk_n;
@@ -331,7 +331,7 @@ static int d78_same_run(const char *what, unsigned seen[NFLAW + 1], int census) 
         for (k = 0; k < PS1_RAM_SIZE; k++)
             if (img_c[k] != img_m[k])
                 break;
-        fprintf(stderr, "st1d func_80111D78 (%s): the C and the asm model differ (first image byte 0x%X, %d vs %d calls of the lookup)\n", what, (unsigned)k, n_c, n_m);
+        fprintf(stderr, "st1d Stg_spawn_pass_nodes (%s): the C and the asm model differ (first image byte 0x%X, %d vs %d calls of the lookup)\n", what, (unsigned)k, n_c, n_m);
         ok = 0;
     }
     if (census) {
@@ -409,7 +409,7 @@ static int lits(void) {
     d78_wr32(O_USED, 0);
     memcpy(snap, ps1ram, PS1_RAM_SIZE);
     lk_n = 0;
-    st1d__func_80111D78();
+    st1d__Stg_spawn_pass_nodes();
     /* the double's results, by its formula: call n with key kk returns node (kk + n) % 4 */
     want_nodes[0] = (s32)A(O_NODE + 0x10u * ((heads[0] + 0) % NODES));
     want_nodes[1] = (s32)A(O_NODE + 0x10u * ((heads[2] + 1) % NODES));
@@ -431,21 +431,21 @@ static int lits(void) {
         for (i = 0; i < 4; i++) {
             rec = O_POOL + 0x50u * i;
             if (!(d78_rd8(rec) == 5 && d78_rd8(rec + 1) == 0x10 && d78_rd8(rec + 2) == 0x35 && d78_rd8(rec + 3) == f03_of[i] && d78_rd8(rec + 0xC) == k0[i] && d78_rd8(rec + 0xD) == k1[i])) {
-                fprintf(stderr, "st1d func_80111D78: literal object %d: header bytes %02X %02X %02X %02X +C %02X +D %02X\n", i, d78_rd8(rec), d78_rd8(rec + 1), d78_rd8(rec + 2), d78_rd8(rec + 3), d78_rd8(rec + 0xC), d78_rd8(rec + 0xD));
+                fprintf(stderr, "st1d Stg_spawn_pass_nodes: literal object %d: header bytes %02X %02X %02X %02X +C %02X +D %02X\n", i, d78_rd8(rec), d78_rd8(rec + 1), d78_rd8(rec + 2), d78_rd8(rec + 3), d78_rd8(rec + 0xC), d78_rd8(rec + 0xD));
                 ok = 0;
             }
             if (d78_rd16(rec + 0x38) != ((0x100u + dx[i]) & 0xFFFFu) || d78_rd16(rec + 0x3A) != 0x200u || d78_rd16(rec + 0x3C) != ((0x300u + dz[i]) & 0xFFFFu)) {
-                fprintf(stderr, "st1d func_80111D78: literal object %d: position %04X %04X %04X\n", i, d78_rd16(rec + 0x38), d78_rd16(rec + 0x3A), d78_rd16(rec + 0x3C));
+                fprintf(stderr, "st1d Stg_spawn_pass_nodes: literal object %d: position %04X %04X %04X\n", i, d78_rd16(rec + 0x38), d78_rd16(rec + 0x3A), d78_rd16(rec + 0x3C));
                 ok = 0;
             }
             if (d78_rd32(rec + 0x44) != 2 || d78_rd32(rec + 0x2C) != node_at[i] || d78_rd32(rec + 0x30) != (u32)want_nodes[i < 2 ? i : (i == 2 ? 3 : 5)]) {
-                fprintf(stderr, "st1d func_80111D78: literal object %d: cell %u node %08X lookup %08X\n", i, d78_rd32(rec + 0x44), d78_rd32(rec + 0x2C), d78_rd32(rec + 0x30));
+                fprintf(stderr, "st1d Stg_spawn_pass_nodes: literal object %d: cell %u node %08X lookup %08X\n", i, d78_rd32(rec + 0x44), d78_rd32(rec + 0x2C), d78_rd32(rec + 0x30));
                 ok = 0;
             }
             /* the entry hit: the word at +0x88 is the entry for the byte at +0xD (f0D = k1), its f03 not looked at; +0x88 lies past the 0x50-byte record, in the next one (whose position the next object
              * then writes): only the last object's word is intact */
             if (i == 3 && d78_rd32(rec + 0x88) != A(0x00100010u + 0x10u * k1[i])) {
-                fprintf(stderr, "st1d func_80111D78: literal object %d: the entry word at +0x88 is %08X\n", i, d78_rd32(rec + 0x88));
+                fprintf(stderr, "st1d Stg_spawn_pass_nodes: literal object %d: the entry word at +0x88 is %08X\n", i, d78_rd32(rec + 0x88));
                 ok = 0;
             }
             {
@@ -458,7 +458,7 @@ static int lits(void) {
                 rw[8] = 0x1000;
                 RotMatrixY((s32)((u32)(s32)(s8)k0[i] << 10), &ref);
                 if (memcmp(&ref, ps1ram + rec + 0x18, 18) != 0) {
-                    fprintf(stderr, "st1d func_80111D78: literal object %d: the matrix is not the identity turned by the kind byte * 0x400\n", i);
+                    fprintf(stderr, "st1d Stg_spawn_pass_nodes: literal object %d: the matrix is not the identity turned by the kind byte * 0x400\n", i);
                     ok = 0;
                 }
             }
@@ -466,11 +466,11 @@ static int lits(void) {
     }
     /* the tile record 2's node word at the end: the retarget of R3 (lookup 4), and D_8011A758 = R3.head, then tile (3,2) set it to its node's key (KEYS[2]) */
     if (d78_rd32(O_IDX + 32) != node_after || d78_rd32(O_KEY) != KEYS[2] || lk_n != 6) {
-        fprintf(stderr, "st1d func_80111D78: literal: node word %08X (want %08X), D_8011A758 %08X, %d lookups (want 6)\n", d78_rd32(O_IDX + 32), node_after, d78_rd32(O_KEY), lk_n);
+        fprintf(stderr, "st1d Stg_spawn_pass_nodes: literal: node word %08X (want %08X), D_8011A758 %08X, %d lookups (want 6)\n", d78_rd32(O_IDX + 32), node_after, d78_rd32(O_KEY), lk_n);
         ok = 0;
     }
     if (d78_rd32(O_USED) != 0xF0000000u) {
-        fprintf(stderr, "st1d func_80111D78: literal: in-use word %08X (want F0000000)\n", d78_rd32(O_USED));
+        fprintf(stderr, "st1d Stg_spawn_pass_nodes: literal: in-use word %08X (want F0000000)\n", d78_rd32(O_USED));
         ok = 0;
     }
     /* func_8001DCD0(0x5F) cleared one scenario bit, and nothing else outside the pool, the in-use word, the key word, the tile record 2's node word and the scenario flags changed */
@@ -481,7 +481,7 @@ static int lits(void) {
             if (ps1ram[O_SCE + k] != 0xFF)
                 cleared++;
         if (cleared != 1) {
-            fprintf(stderr, "st1d func_80111D78: literal: %d scenario bytes changed (want 1)\n", cleared);
+            fprintf(stderr, "st1d Stg_spawn_pass_nodes: literal: %d scenario bytes changed (want 1)\n", cleared);
             ok = 0;
         }
     }
@@ -489,7 +489,7 @@ static int lits(void) {
         if ((k >= O_POOL && k < O_POOL + 4 * 0x50 + 0x90) || (k >= O_USED && k < O_USED + 4) || (k >= O_KEY && k < O_KEY + 4) || (k >= O_IDX + 32 && k < O_IDX + 36) || (k >= O_SCE && k < O_SCE + 64))
             continue;
         if (ps1ram[k] != snap[k]) {
-            fprintf(stderr, "st1d func_80111D78: literal: a store outside the pool at 0x%X\n", k);
+            fprintf(stderr, "st1d Stg_spawn_pass_nodes: literal: a store outside the pool at 0x%X\n", k);
             ok = 0;
             break;
         }
@@ -500,7 +500,7 @@ static int lits(void) {
 
 #define NCASE 400
 
-void functest_st1d_func_80111D78(void) {
+void functest_st1d_Stg_spawn_pass_nodes(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, seen[NFLAW + 1] = {0};
@@ -526,7 +526,7 @@ void functest_st1d_func_80111D78(void) {
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st1d_func_80111D78: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st1d_Stg_spawn_pass_nodes: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     ft_hook_func_8003AC24 = NULL;

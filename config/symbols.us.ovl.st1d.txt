@@ -21,3 +21,4 @@ Stg_branch_pick_weighted = 0x801052A0; // type:func
 Stg_approach_player = 0x80104974; // type:func
 Stg_watch_update = 0x801109A4; // type:func
 Stg_spawn_pass = 0x801113A4; // type:func
+Stg_spawn_pass_nodes = 0x80111D78; // type:func

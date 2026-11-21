@@ -592,6 +592,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1d 0x80111D78` | `Stg_spawn_pass_nodes` (was `func_80111D78`) | func (FUNCTIONAL) | m7-fnname1 r1: behaviour: the spawn pass of the stage-object step `func_8011174C` (script number 1), a variant of `Stg_spawn_pass`'s tile walk: when `D_80115220` has an entry for the stage and entry point it walks the scratchpad window's tiles and publishes each tile's node key in `D_8011A758` while spawning its groups. |
 | `0x80029608` | `Model_draw_jointed_block` (was `func_80029608`) | func (FUNCTIONAL) | m7-fnname1 r1: behaviour: the model block draw of `Model_draw_jointed` (its only caller): projects the block's vertices and links each front-facing textured triangle and quad at its average depth. |
 | `0x800238B4` | `Scene_draw_step` (was `func_800238B4`) | func (FUNCTIONAL) | m7-fnname1 r1: behaviour: the frame's scene draw step (called once a frame by `game_800155A4.c`, unless `D_80098824` is set): loads the camera into the GTE, runs `Map_window_draw` or `Map_draw_tiles`, then projects and draws the live pool records and the effects, timing each. |
 | `0x800272D0` | `Effect_draw_radial_mesh` (was `func_800272D0`) | func (FUNCTIONAL) | m7-fnname1 r1: the proposal of the row for `func_800272D0`, applied: behaviour: eleven rings of sixteen textured quads projected through the sine/direction tables; its only caller is `Scene_draw_step`. |
