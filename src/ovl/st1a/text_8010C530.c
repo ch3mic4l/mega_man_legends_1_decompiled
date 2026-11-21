@@ -2349,9 +2349,9 @@ void Stg_gunner_wander(StgRec *rec) {
     }
 }
 
-/* When f56 equals the halfword at +0x3AC: sets f09 = 0 and f1D8 = 0 and returns. Otherwise turns
- * f56 by +0x20 (f0C is 0) or -0x20 (f0C nonzero), mod 0x1000. */
-void func_8011072C(StgRec *obj) {
+/* Entry 1 of the gunner's f09 table: turns f56 by 0x20 a frame (direction by f0C) until it equals the home heading at
+ * +0x3AC, then goes idle (f09 0, f1D8 0). Also in st1d. */
+void Stg_gunner_turn_home(StgRec *obj) {
     s16 heading; /* NEEDED: `heading` stays s16: as s32 it changes 6 differing lines, size 76 -> 68 B */
 
     heading = obj->f56;

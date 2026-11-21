@@ -61,3 +61,4 @@ Stg_gunner_defeat_bursts = 0x8010C84C; // type:func
 Stg_gunner_recover_to_attack = 0x8010C7B0; // type:func
 Stg_gunner_face_player = 0x8010C718; // type:func
 Stg_gunner_pick_attack = 0x8010C55C; // type:func
+Stg_gunner_turn_home = 0x8010C024; // type:func
