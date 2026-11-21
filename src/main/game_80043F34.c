@@ -1521,7 +1521,7 @@ extern s8 D_800C1B6B[];  /* the row of the two tables above (outside the gp wind
  * mode byte D_800C1B6B (signed) times 8 leaves Pickup_amounts (four halfwords; mode 1 reads 0x8008A688) and the fixture's mode -2 reads
  * before D_8008A680; the entry f0A is not bounded (kind 1 entry 4 reads 0x80097EFC, inside the angle-step table D_80097EFA). No linked
  * object covers those reads, so the flat tables are not an honest extent (m7-retry41m r1 review, finding 1).
- * The assembly-derived fixture is src/pc/functest/func_80046A0C.c. */
+ * The assembly-derived fixture is src/pc/functest/Stage_effect_pickup_test.c. */
 /* The pick-up test of a stage effect record (296 bytes): with the reach r = the halfword of Pickup_reach for the kind f03 and the entry f0A, the player (D_800B51C4/C6/C8) is
  * inside the record's box (+0x38 StgPos) when, as unsigned words, (x - rec.x) + r + 0x32 and (z - rec.z) + r + 0x32 do not exceed 2r + 0x64 and (y - rec.y) + r does not exceed 2r + 0x96.
  * Then the state byte f08 is 5 and the kind 0 takes the amount Pickup_amounts[row D_800C1B6B * 8 + f0A] with Game_zenny_add (mode 0, selector 0), any other kind the amount of D_8008A680

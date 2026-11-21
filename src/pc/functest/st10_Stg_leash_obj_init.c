@@ -43,7 +43,7 @@ static long long hook(int id, long long a, long long b, long long c) {
     step++;
     return height;
 }
-void functest_st10_func_801085DC(void) {
+void functest_st10_Stg_leash_obj_init(void) {
     static const s32 heights[] = {-65536, -32769, -32768, -1, 0, 99, 100, 101, 32767, 32868, 65535, 65536, 0x12345678};
     u8 saved[SIZE]; FtGenHook *old = ft_gen_hook;
     unsigned r, h, i;

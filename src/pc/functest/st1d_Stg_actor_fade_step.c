@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the `Stg_actor_fade_step_alt` of the st1d overlay (src/ovl/st1d/text_8010A570.c; the C symbol of the PC build is st1d__Stg_actor_fade_step_alt): starts the fade of the record's colour bytes.
+/* Equivalence test of the `Stg_actor_fade_step` of the st1d overlay (src/ovl/st1d/text_80105FB0.c; the C symbol of the PC build is st1d__Stg_actor_fade_step): starts the fade of the record's colour bytes.
  * The asm (200 bytes), in order; a0 = the record `o`:
  *   - o[0xAC] = 5; func_800322A8(o, 5, 0) (the generic hook, FTG_22A8: the C must call it exactly once, with o[0xAC] already 5 and o[0xA] not yet changed); o[0xA] = 6;
  *   - r = o[0x64], g = o[0x65], b = o[0x66] (b is read twice, once for the pack and once for the increment); o[0x15E] (halfword) = (r & 0x1F) | ((g & 0x1F) << 5) | ((b & 0x1F) << 10);
@@ -23,7 +23,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st1d__Stg_actor_fade_step_alt(u8 *obj);
+void st1d__Stg_actor_fade_step(u8 *obj);
 
 #define OBJ0 0x001F2000u /* the first record: a synthetic offset in ps1ram */
 #define NFLAW 14
@@ -109,20 +109,20 @@ static int run_case(const char *what, const In *in, unsigned seen[NFLAW + 2]) {
     extra = 0;
     obj_host = o;
     ft_gen_hook = gen;
-    st1d__Stg_actor_fade_step_alt(o);
+    st1d__Stg_actor_fade_step(o);
     ft_gen_hook = NULL;
 
     if (ncalls != 1 || extra != 0) {
-        fprintf(stderr, "st1d Stg_actor_fade_step_alt (%s): func_800322A8 called %d times (want 1), %d unexpected hook calls\n", what, ncalls, extra);
+        fprintf(stderr, "st1d Stg_actor_fade_step (%s): func_800322A8 called %d times (want 1), %d unexpected hook calls\n", what, ncalls, extra);
         ok = 0;
     } else if (call_a != (long long)(intptr_t)o || call_b != cb || call_c != 0 || call_fac != 5 || call_state != orig_state) {
-        fprintf(stderr, "st1d Stg_actor_fade_step_alt (%s): the call's arguments or the record at the call differ (b %lld, c %lld, fAC %u, state %u)\n", what, call_b, call_c, call_fac, call_state);
+        fprintf(stderr, "st1d Stg_actor_fade_step (%s): the call's arguments or the record at the call differ (b %lld, c %lld, fAC %u, state %u)\n", what, call_b, call_c, call_fac, call_state);
         ok = 0;
     }
     if (memcmp(ps1ram, img, PS1_RAM_SIZE) != 0) {
         for (k = 0; k < PS1_RAM_SIZE; k++)
             if (ps1ram[k] != img[k]) {
-                fprintf(stderr, "st1d Stg_actor_fade_step_alt (%s): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, k, ps1ram[k], img[k]);
+                fprintf(stderr, "st1d Stg_actor_fade_step (%s): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, k, ps1ram[k], img[k]);
                 break;
             }
         ok = 0;
@@ -162,10 +162,10 @@ static u32 rnd_next(u32 *s) {
     return *s >> 8;
 }
 
-void functest_st1d_func_8010EB88(void) {
+void functest_st1d_Stg_actor_fade_step(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     unsigned i, f, seen[NFLAW + 2] = {0};
-    u32 k, s = 0x1D80EB88u;
+    u32 k, s = 0x1D80F785u;
     static const u8 bs[] = {0x0E, 0x0F, 0x10, 0x11, 0x1F, 0x7E, 0x7F, 0x80, 0xFE, 0xFF, 0x00, 0x01};
 
     FT_CHECK(old_ram != NULL);
@@ -181,7 +181,7 @@ void functest_st1d_func_8010EB88(void) {
         FT_CHECK(run_case(name, &lits[i].in, NULL));
         h = (u16)(o[0x15E] | ((u32)o[0x15F] << 8)); /* PS1-layout */
         if (h != lits[i].f15e || o[0x64] != lits[i].r || o[0x65] != lits[i].g || o[0x66] != lits[i].b || o[0xAC] != 5 || o[0xA] != 6) { /* PS1-layout */
-            fprintf(stderr, "st1d Stg_actor_fade_step_alt (%s): by construction: f15E %04X want %04X, bytes %02X %02X %02X want %02X %02X %02X\n", name, h, lits[i].f15e, o[0x64] /* PS1-layout */, o[0x65] /* PS1-layout */, o[0x66] /* PS1-layout */, lits[i].r, lits[i].g, lits[i].b);
+            fprintf(stderr, "st1d Stg_actor_fade_step (%s): by construction: f15E %04X want %04X, bytes %02X %02X %02X want %02X %02X %02X\n", name, h, lits[i].f15e, o[0x64] /* PS1-layout */, o[0x65] /* PS1-layout */, o[0x66] /* PS1-layout */, lits[i].r, lits[i].g, lits[i].b);
             FT_CHECK(0);
         }
     }
@@ -200,7 +200,7 @@ void functest_st1d_func_8010EB88(void) {
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st1d Stg_actor_fade_step_alt: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st1d Stg_actor_fade_step: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);

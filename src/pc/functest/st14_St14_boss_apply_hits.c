@@ -46,7 +46,7 @@ static void model(u16 tick) {
     if (s16at(0x572) == 0 && (s16at(0xB0) / 4) * 3 >= s16at(0x6E)) { logcall(-1); p16(0x572, 1); }
     if (s16at(0xB2) >= ps1ram[DB + expected[2] * 16 + 9] * 16) p16(0x56E, 1);
 }
-void functest_st14_func_8010ED0C(void) {
+void functest_st14_St14_boss_apply_hits(void) {
     static const u16 halves[] = {0, 1, 2, 3, 4, 12, 0x7FFF, 0x8000, 0xFFFF};
     static const u32 damages[] = {0, 1, 3, 0x8000, 0xFFFF, 0x10000, (1u << 24) - 1, (0xFFu << 24)};
     u8 saved[SIZE], tables[0x1400], global[4], scratch[2];

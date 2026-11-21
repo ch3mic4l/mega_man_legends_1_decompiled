@@ -28,7 +28,7 @@ static long long call(int kind, long long a, long long b, long long c) {
     expected[3] = post03; ps1ram[REC + 3] = post03;
     return 0;
 }
-void functest_st0b_func_8010AE94(void) {
+void functest_st0b_St0b_init_oscillating_actor(void) {
     /* {byte +3 before the call, byte +3 after the call} */
     static const u8 f03s[][2] = {{0, 0}, {1, 1}, {0x80, 0xFF}, {1, 0}, {0, 0x80}};
     const u32 w158 = 0x01000100u, w78 = 0;

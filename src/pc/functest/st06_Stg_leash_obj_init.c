@@ -49,7 +49,7 @@ static void model(void) {
     plan(FTG_RAND, random_b); put16(0x34C, (random_b & 127) | 1);
     plan(FTG_22A8, 0); expected[8] = 1; expected[0xB] = 0;
 }
-void functest_st06_func_80115BAC(void) {
+void functest_st06_Stg_leash_obj_init(void) {
     static const s32 heights[] = {-32768, -32669, -1, 0, 99, 100, 101, 32767, 32867, 65535, 65536};
     u8 saved[sizeof expected];
     FtGenHook *old_hook = ft_gen_hook;

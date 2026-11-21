@@ -35,7 +35,7 @@ static long long hook(int kind, long long a, long long b, long long c) {
     else { expected[8] = 1; expected[0xB] = 0; }
     return 0;
 }
-void functest_st05_func_80116668(void) {
+void functest_st05_Stg_leash_obj_init(void) {
     static const s32 heights[] = {0, 99, 100, 101, -32768, 0x7FFF, 0x10001, -65537, 0x12345678};
     static const s32 draws[] = {0, 1, 7, 8, 15, 16, 0x7E, 0x7F, 0x80, 0x12345678, -1};
     u8 saved[SIZE]; unsigned h, d, e, i;
