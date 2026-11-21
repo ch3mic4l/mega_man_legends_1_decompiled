@@ -77,11 +77,11 @@ static u32 asm_model(u8 *lo, u8 *hi) {
             v |= (1u << 31) >> a1;
             put32(s, 0x10, 0);
             put32(lo, INUSE_OFF - AREA_LO, v);
-            memset(s + 2, 0, 2);
+            memset(s + 2, 0, 2); /* PS1-layout */
             put32(s, 4, 0);
             put32(s, 0xC, 0);
             put32(s, 8, 0);
-            s[6] = 3;
+            s[6] = 3; /* PS1-layout */
             return slot;
         }
     }
