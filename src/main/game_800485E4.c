@@ -10323,10 +10323,10 @@ void func_8005EBE4(void) {
 
 extern u32 D_8008DBB0[]; /* per step number: PS1 code address of the step routine (no bounds check) */
 
-/* The step of main state 4's step 2 (Start_menu_state adds its answer to the step number): runs func_80062368 (the frame's display work) and then the routine D_8008DBB0 gives for the signed first
+/* The step of main state 4's step 2 (Start_menu_state adds its answer to the step number): runs Menu_draw_backdrop (the frame's display work) and then the routine D_8008DBB0 gives for the signed first
  * byte of the state word D_800A38F0 (the routine gets the word's address), returning its answer. Which routines the table holds is not known (the screen is not identified), so the name stays. */
 s32 func_8005EC34(void) {
-    func_80062368();
+    Menu_draw_backdrop();
     return PS1_FN(StateStepFn, D_8008DBB0[*(s8 *)D_800A38F0])(D_800A38F0); /* PS1-layout: the first byte of the word */
 }
 

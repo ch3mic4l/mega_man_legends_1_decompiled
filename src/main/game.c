@@ -1196,7 +1196,7 @@ void Title_menu_step(u8 *obj) {
  * and state words, opens the card screens (func_800665FC(0), the load screen's state machine), runs the shared update Title_update_scene_frame and steps
  * on once the fade is done (Title_advance_step_after_fade); step 3 steps the card screens until they are done (the step byte moves by what func_800665FC
  * returns); step 4 calls func_80017C30(0x16) and leaves for func_800155A4 when D_800C1B92 is 1, otherwise starts fade 9 and goes back to kind 4
- * step 0. Every call ends in func_80062368. */
+ * step 0. Every call ends in Menu_draw_backdrop. */
 s32 func_800665FC(s32 arg0);
 
 void Title_continue_step(u8 *task) {
@@ -1229,7 +1229,7 @@ void Title_continue_step(u8 *task) {
     case 4:
         if (D_800C1B92[0] == 1) {
             func_80017C30(0x16);
-            func_80062368();
+            Menu_draw_backdrop();
             func_80012F78(func_800155A4);
         } else {
             func_80017C30(9);
@@ -1239,7 +1239,7 @@ void Title_continue_step(u8 *task) {
         }
         break;
     }
-    func_80062368();
+    Menu_draw_backdrop();
 }
 
 extern s32 D_80098A58[]; /* the debug/option flag word (bit 0x40000000 ends the wait of step 2) */
@@ -1278,7 +1278,7 @@ void Title_message_step(u8 *task) {
         Title_update_scene_frame();
         break;
     }
-    func_80062368();
+    Menu_draw_backdrop();
 }
 
 /* When the fade countdown reaches zero, advances the title task's step byte at +1. */

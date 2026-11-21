@@ -109,7 +109,7 @@ u32 func_80062028(u32 prim, u32 xy, s32 value, s32 flags);
 u32 func_8006227C(u32 prim, u32 xy, s32 value, s32 flags);
 
 /* The frame's display work (src/main/game_800485E4.c): draws the 7 x 5 sprite grid into the display buffer's ordering table; Title_continue_step and func_8005EC34 call it */
-void func_80062368(void);
+void Menu_draw_backdrop(void);
 
 /* The type of the START screen's step routines (the table D_8008DBB0, called by func_8005EC34 through PS1_FN with the address of the state word D_800A38F0; the answer is added to the step number) */
 typedef s32 StateStepFn(u32 *state_word);

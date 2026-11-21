@@ -865,3 +865,5 @@ Stage_trigger_actor_can_use = 0x80051970; // type:func
 Stage_trigger_check_locked = 0x800519E4; // type:func
 
 Stage_queue_sound_file = 0x8001F6C4; // type:func
+
+Menu_draw_backdrop = 0x80062368; // type:func
