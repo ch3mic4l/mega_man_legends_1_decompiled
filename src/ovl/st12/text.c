@@ -165,44 +165,47 @@ extern u8 D_801087A8[];
 extern s16 D_801087C0[];
 extern s32 D_801087E0[];
 
-/* When f04 is 0: for i in 0..3: func_8003AC9C(Map_cell_tile(&D_801087C0[i * 4]), D_801087E0[i]); then func_8001DF10(D_801087A8); f04++. */
-void func_801005BC(StgRec *obj) {
-    s32 i;
+/* Applies the four entry tile values on the first step.
+ * Starts the corresponding scene data and advances the entry state. */
+void Stg_apply_entry_tiles_A(StgRec *controller) {
+    s32 tile_index;
 
-    if (obj->f04 == 0) {
-        for (i = 0; i < 4; i++) {
-            func_8003AC9C(Map_cell_tile(&D_801087C0[i * 4]), D_801087E0[i]);
+    if (controller->f04 == 0) {
+        for (tile_index = 0; tile_index < 4; tile_index++) {
+            func_8003AC9C(Map_cell_tile(&D_801087C0[tile_index * 4]), D_801087E0[tile_index]);
         }
         func_8001DF10(D_801087A8);
-        obj->f04++;
+        controller->f04++;
     }
 }
 
 extern u8 D_801087B0[];
-/* When f04 is 0: for i in 0..3: func_8003AC9C(Map_cell_tile(&D_801087C0[i * 4]), D_801087E0[i]); then func_8001DF10(D_801087B0); f04++. */
-void func_80100664(StgRec *obj) {
-    s32 i;
+/* Applies the four entry tile values on the first step.
+ * Starts the corresponding scene data and advances the entry state. */
+void Stg_apply_entry_tiles_B(StgRec *controller) {
+    s32 tile_index;
 
-    if (obj->f04 == 0) {
-        for (i = 0; i < 4; i++) {
-            func_8003AC9C(Map_cell_tile(&D_801087C0[i * 4]), D_801087E0[i]);
+    if (controller->f04 == 0) {
+        for (tile_index = 0; tile_index < 4; tile_index++) {
+            func_8003AC9C(Map_cell_tile(&D_801087C0[tile_index * 4]), D_801087E0[tile_index]);
         }
         func_8001DF10(D_801087B0);
-        obj->f04++;
+        controller->f04++;
     }
 }
 
 extern u8 D_801087B8[];
-/* When f04 is 0: for i in 0..3: func_8003AC9C(Map_cell_tile(&D_801087C0[i * 4]), D_801087E0[i]); then func_8001DF10(D_801087B8); f04++. */
-void func_8010070C(StgRec *obj) {
-    s32 i;
+/* Applies the four entry tile values on the first step.
+ * Starts the corresponding scene data and advances the entry state. */
+void Stg_apply_entry_tiles_C(StgRec *controller) {
+    s32 tile_index;
 
-    if (obj->f04 == 0) {
-        for (i = 0; i < 4; i++) {
-            func_8003AC9C(Map_cell_tile(&D_801087C0[i * 4]), D_801087E0[i]);
+    if (controller->f04 == 0) {
+        for (tile_index = 0; tile_index < 4; tile_index++) {
+            func_8003AC9C(Map_cell_tile(&D_801087C0[tile_index * 4]), D_801087E0[tile_index]);
         }
         func_8001DF10(D_801087B8);
-        obj->f04++;
+        controller->f04++;
     }
 }
 
