@@ -36,3 +36,4 @@ Stg_step_forest_landing_area = 0x80100990; // type:func
 Stg_spawn_forest_landing_effects = 0x80101918; // type:func
 Stg_step_forest_dialog_lead = 0x8010CD68; // type:func
 Stg_step_landing_flutter_dialog = 0x8010D7C4; // type:func
+Stg_step_forest_dialog_partner = 0x8010B444; // type:func

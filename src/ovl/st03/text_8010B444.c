@@ -223,13 +223,12 @@ extern u8 D_800C4C51;
 extern u32 D_800C4C6C[]; /* main's table of actor addresses */
 void func_8010B63C(StgRec *rec);
 
-/* The step of the scene actor's cutscene script, by f08: 0 sets the record up (func_8010B63C) and turns it toward the first actor of D_800C4C6C;
- * 1, 4 and 6 (1 and 6 once the scene byte D_800C4C51 reaches 3 / 7) start animation 8 and print message 0xB5 / 0xB7 / 0xB9; 3 (at D_800C4C51 == 5) turns
- * it toward the player; 2, 5 and 7 wait for the message window flag 0x08000000 of D_80098A58 to clear and advance the script (func_8001F158); 8 resets
- * the record (f0C = 0x5C) once the scene byte D_800C4C48 is 0. func_80051B68 runs in every step. */
-void func_8010B444(u8 *rec) {
+/* Run the second forest actor's side of the dialogue. Face the
+ * lead actor and the player at their cues, reply, then reset the
+ * actor after the scene clears. */
+void Stg_step_forest_dialog_partner(u8 *rec) {
     StgRec *obj = (StgRec *)rec;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
     /* unused frame slot shared with the sibling functions Stg_step_forest_dialog_lead (text_8010CD68.c): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger than the locals need */
 
@@ -252,7 +251,7 @@ void func_8010B444(u8 *rec) {
         if (D_800C4C51 != 5) {
             break;
         }
-        obj->f56 = (u16)obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, 0x800);
+        obj->f56 = (u16)obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
         obj->f08++; /* `++`, not `+= 1`: the latter loads f08 after f56 (3 lines) */
         break;
     case 4:

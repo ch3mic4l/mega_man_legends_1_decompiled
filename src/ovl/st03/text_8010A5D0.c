@@ -708,8 +708,8 @@ void func_8010B2CC(StgRec *rec) {
     rec->state = 0;
 }
 
-void func_8010B444(u8 *);
-/* Per-frame update like func_8010AEEC, but it calls func_8010B444(rec) between the copies and the f00 test: copies 8 bytes from +0x14 to +0x2C, 16 bytes from
+void Stg_step_forest_dialog_partner(u8 *);
+/* Per-frame update like func_8010AEEC, but it calls Stg_step_forest_dialog_partner(rec) between the copies and the f00 test: copies 8 bytes from +0x14 to +0x2C, 16 bytes from
  * +0x1C to +0x34 and 8 bytes from +0x54 to +0x5C, with f00 mask 0x02 set func_8002C8CC(rec, 0x30, 0x200, 0); on the first pass (f09 == 0) it only does f09++,
  * afterwards it calls func_80032488(rec). */
 void func_8010B370(ObjHdr *obj) {
@@ -718,7 +718,7 @@ void func_8010B370(ObjHdr *obj) {
     *(Bytes8 *)(r + 0x2C) = *(Bytes8 *)(r + 0x14); /* PS1-layout */
     *(Quad4 *)(r + 0x34) = *(Quad4 *)(r + 0x1C); /* PS1-layout */
     *(Bytes8 *)(r + 0x5C) = *(Bytes8 *)(r + 0x54); /* PS1-layout */
-    func_8010B444(r);
+    Stg_step_forest_dialog_partner(r);
     if (((StgRec *)obj)->f00 & 2) {
         func_8002C8CC(r, 0x30, 0x200, 0);
     }
