@@ -1082,8 +1082,9 @@ void func_80102134(StgRec *obj) {
  * func_8004B414 when it is 0 or 1; once negative: f4 = 7, fAC = 0x22, state += 1. 2: f4 -= 1, f46
  * = (4 - f4) * 8, func_8002FEA4, func_8004B414; if the hit result has mask 0xF00 then f44 = 0;
  * with mask 0x1000 and f4 <= 0: f4 = 0x12, fAC = 0x23, state += 1. 3: f4 -= 1; when it is < 0:
- * f110 = 6 and mask 0x109 set in the sub flags. */
-void func_801021A0(StgRec *obj) {
+ * f110 = 6 and mask 0x109 set in the sub flags.
+ * Mode 1 of the hopping actor's five-entry mode table St0c_shadow_handlers: a short, flat hop forward, landing on a hit (mask 0x1000). */
+void Stg_hopper_hop_short(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     u16 countdown; /* matching: countdown stays u16 (widening it turns the two countdown loads from lhu into lh) */
     s32 next_countdown;

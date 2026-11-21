@@ -973,7 +973,7 @@ The segmentation faults are host crashes on a state the game never builds (the p
 | 2 | `st05:func_8010AECC` | 504 B | MATCHING | none | entry 2 of `D_80130AB8`, `StgFn` | kept |
 | 3 | `st05:func_8010A9EC` | 644 B | FUNCTIONAL (6 differing lines, 640 vs 644 B, score 280; `docs/hard-ptrorder.md`) | `src/pc/functest/st05_func_8010A9EC.c`: 6,007 cases, 7 literal rows, 63 stray-byte controls, 27 flawed models all rejected; PASS 30,154 checks; 17 hand mutations of the C all fail it | entry 1 of `D_80130AAC`, `StgFn` | kept |
 | 4 | `st05:func_8010B5BC` | 600 B | MATCHING | none (the test of 3 treats it as a recording double) | called by 3, `s32 (StgRec *)` | kept |
-| 5 | `st05:func_8010ACFC` | 464 B | MATCHING (first try; a twin of 2) | none | entry 1 of `D_80130AB8`, `StgFn` | kept |
+| 5 | `st05:Stg_hopper_hop_short` | 464 B | MATCHING (first try; a twin of 2) | none | entry 1 of `D_80130AB8`, `StgFn` | kept |
 | 6 | `st05:func_80122FE4` | 176 B | MATCHING (first try) | none | entry of `D_80132190`, `StgFn` | kept |
 
 `func_8010A9EC`'s test needed two doubles in `wraps.c`: main's effect starter `func_8002C8CC` (a `--wrap` double, the fourth argument in the upper half of the hook's third) and the overlay's `func_8010B5BC` (a recording double of the overlay, the `FUNCTEST_OVL_DOUBLES` entry, once it became C). The `== 4` half of the mode test (`mode == 4`) is not observable (it stores 4 over 4); the model says so.

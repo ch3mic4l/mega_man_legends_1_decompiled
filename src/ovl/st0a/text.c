@@ -1228,8 +1228,9 @@ void func_80102224(StgRec *obj) {
 /* Steps on state with the halfword counter f4 of the sub-record (+0x348). State 0 sets fAC 0x21, f44 0xD, f46 -0x18, f110 7, f4 4, f8 0, clears flags mask 8 and falls into 1.
  * State 1 counts f4 down; while it is 0 or more it calls func_8002FEA4 and func_8004B414 once it is below 2 and returns; when negative it sets f4 7, fAC 0x22, adds 1 to state
  * and falls into 2. State 2 counts f4 down, sets f46 to 8 * (4 - f4) and moves with func_8002FEA4 (f44 * 0x10, the rise); on a hit from func_8004B414 mask 0xF00 clears f44 and mask 0x1000 with f4 at most 0 sets
- * f4 0x12, fAC 0x23 and advances. State 3 counts f4 down and, once negative, sets f110 6 and flags mask 0x109. */
-void func_80102290(StgRec *obj) {
+ * f4 0x12, fAC 0x23 and advances. State 3 counts f4 down and, once negative, sets f110 6 and flags mask 0x109.
+ * Mode 1 of the hopping actor's five-entry mode table St0a_shadow_handlers: a short, flat hop forward, landing on a hit (mask 0x1000). */
+void Stg_hopper_hop_short(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     u16 countdown; /* matching: countdown stays u16 (widening it turns the two countdown loads from lhu into lh) */
     s32 next_countdown;
@@ -1290,7 +1291,7 @@ void func_80102290(StgRec *obj) {
 
 s32 func_8004B414(u8 *);
 
-/* Steps on state with the halfword counter f4 of the sub-record (+0x348), as func_80102290 does. State 0 sets fAC 0x25, f44 -0xB, f46 -0x18, f110 7, f4 4, f8 0, clears
+/* Steps on state with the halfword counter f4 of the sub-record (+0x348), as Stg_hopper_hop_short does. State 0 sets fAC 0x25, f44 -0xB, f46 -0x18, f110 7, f4 4, f8 0, clears
  * flags mask 8 and falls into 1. State 1 counts f4 down, calls func_8002FEA4 and func_8004B414 while it is 0 or 1, and once negative sets f4 0xB, fAC 0x26, advances
  * and falls into 2. State 2 counts f4 down, sets f46 to 8 * (8 - f4), moves with func_8002FEA4 and on a hit with mask 0xF00 clears f44; a hit with mask 0x1000 and f4 at most 0 sets
  * f4 0x26, fAC 0x27 and advances. State 3 counts f4 down and, once negative, sets f4 0x11, fAC 0x28, advances and falls into 4, which counts f4 down and, once negative,

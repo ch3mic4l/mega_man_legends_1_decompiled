@@ -147,3 +147,4 @@ Stg_turning_actor_recoil = 0x8010A424; // type:func
 Stg_turning_actor_check_attack = 0x8010A6C0; // type:func
 Stg_turning_actor_throw_fragments = 0x8010A8B8; // type:func
 Stg_hopper_init = 0x80101DF4; // type:func
+Stg_hopper_hop_short = 0x80102290; // type:func

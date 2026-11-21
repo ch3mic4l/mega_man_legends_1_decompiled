@@ -758,8 +758,9 @@ void func_801017B4(StgRec *obj) {
  * into 1: f4 counts down, returns while >= 0 (func_8002FEA4 and func_8004B414 run only at 0 and
  * 1), at < 0 sets f4 = 7, fAC = 0x22 and falls into 2: f46 = (4 - f4) * 8, func_8002FEA4, then
  * func_8004B414; hit mask 0xF00 zeroes f44, mask 0x1000 with f4 <= 0 sets f4 = 0x12, fAC = 0x23,
- * state 3. 3 counts f4 down and at < 0 sets f110 = 6 and flags |= 0x109. */
-void func_80101820(StgRec *obj) {
+ * state 3. 3 counts f4 down and at < 0 sets f110 = 6 and flags |= 0x109.
+ * Mode 1 of the hopping actor's five-entry mode table St10_shadow_handlers: a short, flat hop forward, landing on a hit (mask 0x1000). */
+void Stg_hopper_hop_short(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     u16 countdown; /* matching: countdown stays u16 (widening it turns the two countdown loads from lhu into lh) */
     s32 next_countdown;
@@ -818,7 +819,7 @@ void func_80101820(StgRec *obj) {
     }
 }
 
-/* Same shape as func_80101820 with states 0-4: 0 sets fAC = 0x25, f44 = -0xB, f110 = 7, f4 = 4; 1
+/* Same shape as Stg_hopper_hop_short with states 0-4: 0 sets fAC = 0x25, f44 = -0xB, f110 = 7, f4 = 4; 1
  * waits on f4 (func_8002FEA4/func_8004B414 only at 0 and 1), then f4 = 0xB, fAC = 0x26; 2 sets f46
  * = (8 - f4) * 8, steps and tests (mask 0xF00 zeroes f44; mask 0x1000 with f4 <= 0 sets f4 = 0x26,
  * fAC = 0x27); 3 waits on f4, then f4 = 0x11, fAC = 0x28; 4 waits on f4, then flags |= 0x109, f110
