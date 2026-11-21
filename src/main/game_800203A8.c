@@ -336,7 +336,7 @@ void func_800221E0(void);
  * the skip window's rows and columns goes to Map_cell_cull with its screen position, the work area STAGE_CLEAR_LOW_FIRST gets its bits
  * cleared (func_8001782C) and func_800221E0 runs. */
 void Map_draw_tiles(void) {
-    s32 s, c, a, k, yaw, left, right, top, bottom, x, y;
+    s32 yaw_sin, yaw_cos, term, k, yaw, left, right, top, bottom, x, y; /* term: the pitch scale, then the half-width, then a skip window base */
     s32 w0, w1, r0, r1, q0, q1;
     SVECTOR pos;
 
@@ -348,54 +348,54 @@ void Map_draw_tiles(void) {
         k = D_80097C78[SP_U8(0x74)];
     }
     SP_S16(0x76) = k;
-    s = rsin(D_800A3A12[0]);
-    c = rcos(D_800A3A12[0]);
-    if (s == 0x1000) {
-        s = 0xFFF;
-    } else if (s == -0x1000) {
-        s = -0xFFF;
+    yaw_sin = rsin(D_800A3A12[0]);
+    yaw_cos = rcos(D_800A3A12[0]);
+    if (yaw_sin == 0x1000) {
+        yaw_sin = 0xFFF;
+    } else if (yaw_sin == -0x1000) {
+        yaw_sin = -0xFFF;
     }
-    if (c == 0x1000) {
-        c = 0xFFF;
-    } else if (c == -0x1000) {
-        c = -0xFFF;
+    if (yaw_cos == 0x1000) {
+        yaw_cos = 0xFFF;
+    } else if (yaw_cos == -0x1000) {
+        yaw_cos = -0xFFF;
     }
-    a = ABS(rcos(D_800A3A10[0])) * 2;
-    left = (SP_S16(0x28) + (s * a) / 4096) / 512 + 0x40;
-    top = (SP_S16(0x2C) + (c * a) / 4096) / 512 + 0x40;
-    a = ABS(rcos(D_800A3A10[0])) / 256;
-    w0 = left - a;
+    term = ABS(rcos(D_800A3A10[0])) * 2;
+    left = (SP_S16(0x28) + (yaw_sin * term) / 4096) / 512 + 0x40;
+    top = (SP_S16(0x2C) + (yaw_cos * term) / 4096) / 512 + 0x40;
+    term = ABS(rcos(D_800A3A10[0])) / 256;
+    w0 = left - term;
     if (w0 < SP_U8(0x40)) {
         w0 = SP_U8(0x40);
     }
-    w1 = left + a;
+    w1 = left + term;
     if (SP_U8(0x42) < w1) {
         w1 = SP_U8(0x42);
     }
-    r0 = top - a;
+    r0 = top - term;
     if (r0 < SP_U8(0x41)) {
         r0 = SP_U8(0x41);
     }
-    r1 = top + a;
+    r1 = top + term;
     if (SP_U8(0x43) < r1) {
         r1 = SP_U8(0x43);
     }
     k = ABS(rsin(D_800A3A10[0]) / 352);
-    a = (D_800A39A0[0] + 0x100) / 512;
-    SP_S16(0x100) = a - k + 0x3D;
+    term = (D_800A39A0[0] + 0x100) / 512;
+    SP_S16(0x100) = term - k + 0x3D;
     if (SP_S16(0x100) < SP_U8(0x40)) {
         SP_S16(0x100) = SP_U8(0x40);
     }
-    SP_S16(0x104) = a + k + 0x43;
+    SP_S16(0x104) = term + k + 0x43;
     if (SP_U8(0x42) < SP_S16(0x104)) {
         SP_S16(0x104) = SP_U8(0x42);
     }
-    a = (D_800A39A8[0] + 0x100) / 512;
-    SP_S16(0x102) = a - k + 0x3D;
+    term = (D_800A39A8[0] + 0x100) / 512;
+    SP_S16(0x102) = term - k + 0x3D;
     if (SP_S16(0x102) < SP_U8(0x41)) {
         SP_S16(0x102) = SP_U8(0x41);
     }
-    SP_S16(0x106) = a + k + 0x43;
+    SP_S16(0x106) = term + k + 0x43;
     if (SP_U8(0x43) < SP_S16(0x106)) {
         SP_S16(0x106) = SP_U8(0x43);
     }
@@ -1889,7 +1889,7 @@ u32 Model_split_quad(void) {
     s32 ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz;
     s32 mx, my, mz, nx, ny, nz;
     s32 u0, v0, u1, v1, u2, v2, u3, v3;
-    u32 clut, a, lastq, last;
+    u32 clut, prim, lastq, last;
     u8 *list;
     s32 k;
     u32 j, i0, i1, i2;
@@ -1973,9 +1973,9 @@ u32 Model_split_quad(void) {
         i0 = list[k + 1];
         i1 = list[k + 2];
         i2 = list[k + 3];
-        a = *(u32 *)SPAD(0x70);
-        *(u32 *)SPAD(0x70) = a + 0x28;
-        lastq = a;
+        prim = *(u32 *)SPAD(0x70);
+        *(u32 *)SPAD(0x70) = prim + 0x28;
+        lastq = prim;
         p = PS1_P(u32, lastq);
         catPrimLen(p, PS1_P(u32, *(u32 *)SPAD(0x70)), 9);
         p[2] = w->sxy[j];
@@ -2000,8 +2000,8 @@ u32 Model_split_quad(void) {
         gte_nclip();
         gte_swc2(24, &mac0, 0);
         if (mac0 > 0) {
-            a = *(u32 *)SPAD(0x70);
-            last = a;
+            prim = *(u32 *)SPAD(0x70);
+            last = prim;
             *(u32 *)SPAD(0x70) = last + 0x20;
             p = PS1_P(u32, last);
             catPrimLen(p, PS1_P(u32, *(u32 *)SPAD(0x70)), 7);
@@ -4158,11 +4158,11 @@ void Model_draw_jointed_block(ModelHead *head) {
     rec = PS1_P(u8, head->tri);
     for (n = head->ntri; n != 0; n--, rec += 0xC) {
         u32 idx = *(u32 *)(rec + 8); /* PS1-layout */
-        u32 a = idx & 0xFF, b = (idx >> 8) & 0xFF, c = (idx >> 16) & 0xFF;
+        u32 va = idx & 0xFF, vb = (idx >> 8) & 0xFF, vc = (idx >> 16) & 0xFF;
         s32 mac0, otz;
         POLY_FT3 *p;
 
-        gte_mtc2_sxy3(sxy[a], sxy[b], sxy[c]);
+        gte_mtc2_sxy3(sxy[va], sxy[vb], sxy[vc]);
         gte_ld_wait();
         gte_nclip();
         gte_swc2(24, &mac0, 0);
@@ -4172,7 +4172,7 @@ void Model_draw_jointed_block(ModelHead *head) {
             gte_swc2(12, p, 8);
             gte_swc2(13, p, 0x10);
             gte_swc2(14, p, 0x18);
-            gte_mtc2_sz3(sz[a], sz[b], sz[c]);
+            gte_mtc2_sz3(sz[va], sz[vb], sz[vc]);
             gte_ld_wait();
             gte_avsz3();
             gte_swc2(7, &otz, 0);
@@ -4188,11 +4188,11 @@ void Model_draw_jointed_block(ModelHead *head) {
     rec = PS1_P(u8, head->quad);
     for (n = head->nquad; n != 0; n--, rec += 0xC) {
         u32 idx = *(u32 *)(rec + 8);
-        u32 a = idx & 0xFF, b = (idx >> 8) & 0xFF, c = (idx >> 16) & 0xFF, d = idx >> 24;
+        u32 va = idx & 0xFF, vb = (idx >> 8) & 0xFF, vc = (idx >> 16) & 0xFF, vd = idx >> 24;
         s32 mac0, otz;
         POLY_FT4 *p;
 
-        gte_mtc2_sxy3(sxy[a], sxy[b], sxy[c]);
+        gte_mtc2_sxy3(sxy[va], sxy[vb], sxy[vc]);
         gte_ld_wait();
         gte_nclip();
         gte_swc2(24, &mac0, 0);
@@ -4202,8 +4202,8 @@ void Model_draw_jointed_block(ModelHead *head) {
             gte_swc2(12, p, 8);
             gte_swc2(13, p, 0x10);
             gte_swc2(14, p, 0x18);
-            *(u32 *)&p->x3 = sxy[d];
-            gte_mtc2_sz4(sz[a], sz[b], sz[c], sz[d]);
+            *(u32 *)&p->x3 = sxy[vd];
+            gte_mtc2_sz4(sz[va], sz[vb], sz[vc], sz[vd]);
             gte_ld_wait();
             gte_avsz4();
             gte_swc2(7, &otz, 0);
@@ -4719,7 +4719,7 @@ void func_8002AB68(void) {
 }
 
 /* The list drawer of Stg_model_draw_colour_attributes (asm): the list and the colour table only. */
-void Mesh_draw_colour_attributes(u32 list, s32 w30);
+void Mesh_draw_colour_attributes(u32 list, s32 attr_table);
 
 /* Model draw table slot 4. Select a mesh by depth and load the camera-relative model matrix.
  * Mesh_draw_colour_attributes draws the resulting mesh with its supplied colour attributes. */
@@ -4790,9 +4790,9 @@ void Stg_model_draw_colour_attributes(StgModelRec *rec, s32 flags) {
 #include "psyq/libc.h"
 /* FUNCTIONAL: 151 differing lines, 996 / 996 B (the original keeps the header in t6 and the tag and link mask words in t7/t8 across the
  * loops; addPrimLen (C6) builds them in place, and register allocation follows); equivalence test: src/pc/functest/Mesh_draw_colour_attributes.c. */
-void Mesh_draw_colour_attributes(u32 list, s32 w30) {
+void Mesh_draw_colour_attributes(u32 list, s32 attr_table) {
     u8 *head = PS1_P(u8, list);
-    u32 *attr = PS1_P(u32, (u32)w30);
+    u32 *attr = PS1_P(u32, (u32)attr_table);
     /* the scratchpad addresses are named locals, not const (cc1 folds a const local back into its use): the asm holds each in its own
      * register before the loops */
     u8 *vtx = MEMMAP_PTR(SCRATCHPAD(0x100));
@@ -4984,22 +4984,22 @@ void Stg_model_draw_indexed_colours(StgModelRec *rec, s32 flags) {
  * lists, +0xC word, vertex table), called by Stg_model_draw_indexed_colours with the list pointer, the colour table (w30) and the shade word (w2C). */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 /* The Gouraud-shaded sibling of Mesh_draw_textured: draws a mesh into the ordering table at scratchpad 0x3C from the write pointer at scratchpad 0x70, one POLY_GT3 (0x28 bytes, tag length 9, code 0x34) per triangle
- * record and one POLY_GT4 (0x34 bytes, length 12, code 0x3C) per quad record; no face is culled (NCLIP runs, its result is not read). Each vertex's colour is the word w30[vertex index], each channel scaled
- * by a byte of w2C (bits 0..7, 8..15, 16..23) and shifted right by 7; the code byte of the first colour word is the top byte of w2C | 0x34, and of the quads the top byte of the last triangle's third
- * colour (0 when a triangle was drawn, as the colour has no top byte) or else of w2C, | 0x3C. The halfwords of the record go to +0xC (with the high half of the head's +0xC word, bits 5 and 6 cleared,
+ * record and one POLY_GT4 (0x34 bytes, length 12, code 0x3C) per quad record; no face is culled (NCLIP runs, its result is not read). Each vertex's colour is the word colour_table[vertex index], each channel scaled
+ * by a byte of shade (bits 0..7, 8..15, 16..23) and shifted right by 7; the code byte of the first colour word is the top byte of shade | 0x34, and of the quads the top byte of the last triangle's third
+ * colour (0 when a triangle was drawn, as the colour has no top byte) or else of shade, | 0x3C. The halfwords of the record go to +0xC (with the high half of the head's +0xC word, bits 5 and 6 cleared,
  * and the fog word at scratchpad 0xE0), +0x18 (with that word's low half in the top), +0x24 and, for a quad, +0x30. */
-void Mesh_draw_indexed_colours(u32 list, s32 w30, s32 w2C, s32 flags) {
+void Mesh_draw_indexed_colours(u32 list, s32 colour_table, s32 shade, s32 flags) {
     u8 *head = PS1_P(u8, list);
-    u32 *ctab = PS1_P(u32, w30);
+    u32 *ctab = PS1_P(u32, colour_table);
     u8 *vtab = PS1_P(u8, *(u32 *)(head + 0x10)); /* PS1-layout: 8-byte vertex records (SVECTOR), indexed by byte in the loops below */
     u32 w = *(u32 *)(head + 0xC) & ~0x60u;
-    u32 rs = (u32)w2C & 0xFF;
-    u32 gs = ((u32)w2C >> 8) & 0xFF;
-    u32 bs = ((u32)w2C >> 16) & 0xFF;
+    u32 rs = (u32)shade & 0xFF;
+    u32 gs = ((u32)shade >> 8) & 0xFF;
+    u32 bs = ((u32)shade >> 16) & 0xFF;
     u32 n = head[0];
     u16 *rec = PS1_P(u16, *(u32 *)(head + 4));
-    u32 last = (u32)w2C;
-    u32 code = ((u32)w2C & (0xFFu << 24)) | 0x34000000u;
+    u32 last = (u32)shade;
+    u32 code = ((u32)shade & (0xFFu << 24)) | 0x34000000u;
     SVECTOR *sv = SPAD(0x100);
     u32 *slot;
     u32 *p;
@@ -5168,17 +5168,17 @@ void Stg_model_draw_sequential_colours(StgModelRec *rec, s32 flags) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by a test (src/pc/functest/Mesh_draw_sequential_colours.c); the build keeps the asm. The sibling of Mesh_draw_indexed_colours for Stg_model_draw_sequential_colours (the same head, vertex copies and GTE
- * sequence), flat in what it takes: the colour table w30 is read in order, three words per triangle record and four per quad record (not by vertex index), shaded by the same three scale bytes of w2C; the
+ * sequence), flat in what it takes: the colour table `colour_table` is read in order, three words per triangle record and four per quad record (not by vertex index), shaded by the same three scale bytes of `shade` (the shade word); the
  * codes are the constants 0x36000000 (triangles) and 0x3E000000 (quads); the head word at +0xC is not masked, and the word at +0x18 carries 0x200000; no face is culled. The fourth argument is never read. */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
-void Mesh_draw_sequential_colours(u32 list, s32 w30, s32 w2C, s32 flags) {
+void Mesh_draw_sequential_colours(u32 list, s32 colour_table, s32 shade, s32 flags) {
     u8 *head = PS1_P(u8, list);
-    u32 *ctab = PS1_P(u32, w30);
+    u32 *ctab = PS1_P(u32, colour_table);
     u8 *vtab = PS1_P(u8, *(u32 *)(head + 0x10)); /* PS1-layout: 8-byte vertex records, indexed by byte in the loops below */
     u32 w = *(u32 *)(head + 0xC); /* PS1-layout: the list header: counts at +0 (triangles) and +1 (quads), record pointers at +4 (triangles) and +8 (quads), the head word at +0xC, the vertex pointer at +0x10 */
-    u32 rs = (u32)w2C & 0xFF;
-    u32 gs = ((u32)w2C >> 8) & 0xFF;
-    u32 bs = ((u32)w2C >> 16) & 0xFF;
+    u32 rs = (u32)shade & 0xFF;
+    u32 gs = ((u32)shade >> 8) & 0xFF;
+    u32 bs = ((u32)shade >> 16) & 0xFF;
     u32 n = head[0]; /* PS1-layout: the list header's triangle count (+0) */
     u16 *rec = PS1_P(u16, *(u32 *)(head + 4)); /* PS1-layout: the list header's triangle record pointer (+4) */
     SVECTOR *sv = SPAD(0x100);

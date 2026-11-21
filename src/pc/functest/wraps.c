@@ -407,20 +407,20 @@ void __wrap_func_80031824(u8 *rec) {
 }
 
 FtDrawList *ft_hook_Mesh_draw_indexed_colours;
-void __real_Mesh_draw_indexed_colours(u32 list, s32 w30, s32 w2C, s32 flags);
+void __real_Mesh_draw_indexed_colours(u32 list, s32 colour_table, s32 shade, s32 flags);
 
 /* Mesh_draw_indexed_colours is C in its caller Stg_model_draw_indexed_colours's unit now (a FUNCTEST_DOUBLES entry, no --wrap reaches it): this strong definition is what every caller reaches, the recording hook of
  * Stg_model_draw_indexed_colours's test when it is set, else the production function (the equivalence test of src/pc/functest/Mesh_draw_indexed_colours.c) */
-void Mesh_draw_indexed_colours(u32 list, s32 w30, s32 w2C, s32 flags) {
+void Mesh_draw_indexed_colours(u32 list, s32 colour_table, s32 shade, s32 flags) {
     if (ft_hook_Mesh_draw_indexed_colours != NULL) {
-        ft_hook_Mesh_draw_indexed_colours(list, w30, w2C, flags);
+        ft_hook_Mesh_draw_indexed_colours(list, colour_table, shade, flags);
     } else {
-        __real_Mesh_draw_indexed_colours(list, w30, w2C, flags);
+        __real_Mesh_draw_indexed_colours(list, colour_table, shade, flags);
     }
 }
 
 FtDrawList *ft_hook_Mesh_draw_sequential_colours;
-void __real_Mesh_draw_sequential_colours(u32 list, s32 w30, s32 w2C, s32 flags);
+void __real_Mesh_draw_sequential_colours(u32 list, s32 colour_table, s32 shade, s32 flags);
 
 FtModelBlock *ft_hook_Model_draw_jointed_block;
 void __real_Model_draw_jointed_block(void *head);
@@ -464,11 +464,11 @@ void Model_draw_jointed_unflagged(u8 *obj) {
 
 /* Mesh_draw_sequential_colours is C in its caller Stg_model_draw_sequential_colours's unit now (a FUNCTEST_DOUBLES entry, as Mesh_draw_indexed_colours above): this strong definition is what every caller reaches, the recording hook of
  * Stg_model_draw_sequential_colours's test when it is set, else the production function (the equivalence test of src/pc/functest/Mesh_draw_sequential_colours.c) */
-void Mesh_draw_sequential_colours(u32 list, s32 w30, s32 w2C, s32 flags) {
+void Mesh_draw_sequential_colours(u32 list, s32 colour_table, s32 shade, s32 flags) {
     if (ft_hook_Mesh_draw_sequential_colours != NULL) {
-        ft_hook_Mesh_draw_sequential_colours(list, w30, w2C, flags);
+        ft_hook_Mesh_draw_sequential_colours(list, colour_table, shade, flags);
     } else {
-        __real_Mesh_draw_sequential_colours(list, w30, w2C, flags);
+        __real_Mesh_draw_sequential_colours(list, colour_table, shade, flags);
     }
 }
 

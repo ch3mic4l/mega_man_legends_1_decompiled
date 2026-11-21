@@ -8822,14 +8822,14 @@ extern s8 D_800B5321[];
 
 /* Sets the six records' x positions during a slide: record 1 at 0x118 + a, 2..4 at 0x120 + a, record 0 at 8 - a, record 5 at -a (a = the
  * step), D_80098014 follows record 0. */
-#define HUD_SLIDE(a)              \
-    H_X(1) = (a) + 0x118;         \
-    H_X(2) = (a) + 0x120;         \
-    H_X(3) = (a) + 0x120;         \
-    H_X(4) = (a) + 0x120;         \
-    H_X(0) = 8 - (a);             \
-    H_X(5) = -(a);                \
-    D_80098014 = 8 - (a)
+#define HUD_SLIDE(off)            \
+    H_X(1) = (off) + 0x118;       \
+    H_X(2) = (off) + 0x120;       \
+    H_X(3) = (off) + 0x120;       \
+    H_X(4) = (off) + 0x120;       \
+    H_X(0) = 8 - (off);           \
+    H_X(5) = -(off);              \
+    D_80098014 = 8 - (off)
 
 /* The HUD's slide-out / slide-in state machine (D_8009800C). 0 (and 6 and beyond) gives the six records their own positions (+0xE set) at their
  * resting places and starts the slide out; 1 moves them off the screen, 8 pixels a step for 10 steps (records 0 and 5 to the left, 1..4 to the
@@ -8839,7 +8839,7 @@ extern s8 D_800B5321[];
  * clears D_80098B18, then (not in state 2) runs the update / draw routines of the records that ask for them (record 1's draw only while
  * D_800B5321 is nonzero). */
 void Hud_step(void) {
-    s32 a;
+    s32 offset;
     u32 i;
 
     Hud_weapon_charge_dispatch(D_800BBD9C);
@@ -8887,8 +8887,8 @@ void Hud_step(void) {
         break;
     case 1:
         if (D_80098010-- != 0) {
-            a = (10 - D_80098010) * 8;
-            HUD_SLIDE(a);
+            offset = (10 - D_80098010) * 8;
+            HUD_SLIDE(offset);
         } else {
             D_8009800C = 2;
         }
@@ -8920,8 +8920,8 @@ void Hud_step(void) {
         break;
     case 4:
         if (D_80098010-- != 0) {
-            a = D_80098010 * 8;
-            HUD_SLIDE(a);
+            offset = D_80098010 * 8;
+            HUD_SLIDE(offset);
         } else {
             D_8009800C = 5;
         }
@@ -9821,7 +9821,7 @@ void Map_clear_near_bits(void) {
 
 extern s32 D_80098014, D_80098018, D_80098034;
 extern s8 D_800C1B69[]; /* Game_work byte (outside the gp window: [] keeps lui addressing) */
-void Map_view_draw_cells(RectU16 *a, RectU16 *b, RectU16 *c, RectU16 *d);
+void Map_view_draw_cells(RectU16 *pos, RectU16 *size, RectU16 *first_cell, RectU16 *frame);
 void Map_draw_marker_frame(RectU16 *arg0);
 
 /* Draws the stage marker on the map overlay while D_80098004 has bit 1 set and D_800C1B69 is 0: the cursor position D_80098014/D_80098018
@@ -9933,15 +9933,15 @@ extern RECT D_80098050[]; /* the two draw-area rectangles (8 bytes each), picked
  * Not matched (docs/hard-m7-lane6.md): 141 differing lines, 2224 vs 2228 bytes, score 1,020 (m7-lane6big2; 270, 2240 B, 6,087 before), all of it register
  * choice: the prologue's temporaries, the cell loop's primitive pointer (the asm loads it into v1 and copies it to t0: the 4 bytes) and the tail's s0.
  * D_800B51C4/C8 and the stage table's halfwords are lui-addressed through [] externs, a MATCHING form (the m7-swfix17 ruling). */
-/* Draws the map overlay: `a` is the cursor's screen position, `b` the size in cells of the window of the map (x wide, y high), `c` its first cell
- * (the stage's map is the row D_8008D19C[D_80098794] of the stage table: width at +2, height at +3), `d` the frame's draw area (x, y, w, h;
+/* Draws the map overlay: `pos` is the cursor's screen position, `size` the size in cells of the window of the map (x wide, y high), `first_cell` its first cell
+ * (the stage's map is the row D_8008D19C[D_80098794] of the stage table: width at +2, height at +3), `frame` the frame's draw area (x, y, w, h;
  * nothing is drawn when x + w is negative). It links these into the display buffer's ordering table (D_80098934's head at +0x78), in this
  * order: a gouraud quad (0x24 bytes, code 0x38) at the player's position in the map, turned by the angle -D_800B5206 about the cursor
  * (corners at the angles -0x40, +0x40, +0x600, -0x600 with radius 6, 6, 4, 4); a draw-area packet from D_80098050[scratchpad byte 0]; one
  * textured quad (0x28 bytes, code 0x2E) of D_80098034 pixels for every cell of the window that lies in the map and whose visited bit in the
  * bitmap D_8009882C is clear (bitmap and tile map D_8009878C: `width` cells per row, the tile 0..19 picks the texture cell, any other is 0);
- * last the draw area `d` with its y moved down by 0x100 times the scratchpad byte 0. */
-void Map_view_draw_cells(RectU16 *a, RectU16 *b, RectU16 *c, RectU16 *d) {
+ * last the draw area `frame` with its y moved down by 0x100 times the scratchpad byte 0. */
+void Map_view_draw_cells(RectU16 *pos, RectU16 *size, RectU16 *first_cell, RectU16 *frame) {
     u32 mapw, maph;
     POLY_G4 *g;
     DR_AREA *area;
@@ -9950,13 +9950,13 @@ void Map_view_draw_cells(RectU16 *a, RectU16 *b, RectU16 *c, RectU16 *d) {
     P_TAG *ot;
     u32 *disp = D_80098934; /* the display-buffer index word */
 
-    /* Every load below is made where the asm makes it, relative to the stores to the primitives (Map_view_draw_cells.s: 8005E17C d, 8005E1A0..1C8 the table row
+    /* Every load below is made where the asm makes it, relative to the stores to the primitives (Map_view_draw_cells.s: 8005E17C frame, 8005E1A0..1C8 the table row
      * and the pointer, the first stores, 8005E1E4 the row index again, 8005E204..284 the ten loads after the gouraud quad's five words, 8005E3A8..3B8 the
-     * display buffer and the byte 0 before the last corner is stored, 8005E3F8 the pointer, 8005E448 b.y, per cell 8005E46C..4D8, 8005E4F4, 8005E510
-     * the scale after the tag, 8005E540 a, 8005E58C..5B8 the cell's coordinates after the four coordinate words, 8005E8C0 the display buffer, 8005E930
-     * the pointer, 8005E940..96C d and the byte 0). PS1_ORDER keeps the host compiler from moving a load of a named global across a store through a
-     * PS1_P pointer (a pointer-based load, of a, b, c, d, cannot move: the PC build has no strict aliasing); on the PS1 it is nothing. */
-    if ((s16)d->x + (s16)d->w < 0) {
+     * display buffer and the byte 0 before the last corner is stored, 8005E3F8 the pointer, 8005E448 size.y, per cell 8005E46C..4D8, 8005E4F4, 8005E510
+     * the scale after the tag, 8005E540 pos, 8005E58C..5B8 the cell's coordinates after the four coordinate words, 8005E8C0 the display buffer, 8005E930
+     * the pointer, 8005E940..96C frame and the byte 0). PS1_ORDER keeps the host compiler from moving a load of a named global across a store through a
+     * PS1_P pointer (a pointer-based load, of pos, size, first_cell, frame, cannot move: the PC build has no strict aliasing); on the PS1 it is nothing. */
+    if ((s16)frame->x + (s16)frame->w < 0) {
         return;
     }
     mapw = D_8008D19E[D_80098794 * 12];
@@ -9973,8 +9973,8 @@ void Map_view_draw_cells(RectU16 *a, RectU16 *b, RectU16 *c, RectU16 *d) {
     *(u32 *)&g->r3 = 0xFF;
     PS1_ORDER();
     scale = D_80098034;
-    ox = (s16)a->x + (((D_800B51C4[0] - D_8008D1A4[idx * 6]) >> 9) - (s16)c->x) * scale + ((u32)scale >> 1);
-    oy = (s16)a->y - (((D_800B51C8[0] - D_8008D1A6[idx * 6]) >> 9) - (s16)c->y) * scale - ((u32)scale >> 1);
+    ox = (s16)pos->x + (((D_800B51C4[0] - D_8008D1A4[idx * 6]) >> 9) - (s16)first_cell->x) * scale + ((u32)scale >> 1);
+    oy = (s16)pos->y - (((D_800B51C8[0] - D_8008D1A6[idx * 6]) >> 9) - (s16)first_cell->y) * scale - ((u32)scale >> 1);
     ang = -D_800B5206[0];
     idx = rsin(ang - 0x40); /* the map index is dead from here; its variable takes the sine (a local of its own: 159 lines, this: 141) */
     g->x0 = ((idx * 6 + 0x800) >> 12) + ox;
@@ -10001,22 +10001,22 @@ void Map_view_draw_cells(RectU16 *a, RectU16 *b, RectU16 *c, RectU16 *d) {
     addPrim(ot, area);
 
     PS1_ORDER();
-    for (j = 0; j < (s16)b->y; j++) {
-        if ((u32)((s16)c->y + j) >= maph) {
+    for (j = 0; j < (s16)size->y; j++) {
+        if ((u32)((s16)first_cell->y + j) >= maph) {
             continue;
         }
-        for (i = 0; i < (s16)b->x; i++) {
+        for (i = 0; i < (s16)size->x; i++) {
             u32 cx;
             s32 cell, tile;
             u32 x0, x1, y0, y1;
             POLY_FT4 *q;
 
             PS1_ORDER();
-            cx = (s16)c->x + i;
+            cx = (s16)first_cell->x + i;
             if (cx >= mapw) {
                 continue;
             }
-            cell = (s32)mapw * ((s16)c->y + j) + (s32)cx;
+            cell = (s32)mapw * ((s16)first_cell->y + j) + (s32)cx;
             if ((s8)(PS1_P(u8, D_8009882C)[cell >> 3] << (cx & 7)) < 0) {
                 continue;
             }
@@ -10029,16 +10029,16 @@ void Map_view_draw_cells(RectU16 *a, RectU16 *b, RectU16 *c, RectU16 *d) {
             PS1_ORDER();
             scale = D_80098034;
             *(u32 *)&q->r0 = 0x2EC0C0C0;
-            x0 = (u32)(s16)a->x + (u32)i * (u32)scale;
+            x0 = (u32)(s16)pos->x + (u32)i * (u32)scale;
             x1 = x0 + (u32)scale;
-            y1 = (u32)(s16)a->y - (u32)j * (u32)scale;
+            y1 = (u32)(s16)pos->y - (u32)j * (u32)scale;
             y0 = y1 - (u32)scale;
             *(u32 *)&q->x0 = (y0 << 16) | (x0 & 0xFFFF);
             *(u32 *)&q->x1 = (y0 << 16) | (x1 & 0xFFFF);
             *(u32 *)&q->x2 = (y1 << 16) | (x0 & 0xFFFF);
             *(u32 *)&q->x3 = (y1 << 16) | (x1 & 0xFFFF);
             PS1_ORDER();
-            tile = *(PS1_P(u8, D_8009878C) + ((s16)c->y + j) * (s32)mapw + ((s16)c->x + i));
+            tile = *(PS1_P(u8, D_8009878C) + ((s16)first_cell->y + j) * (s32)mapw + ((s16)first_cell->x + i));
             switch (tile) {
             case 0:
             default:
@@ -10172,10 +10172,10 @@ void Map_view_draw_cells(RectU16 *a, RectU16 *b, RectU16 *c, RectU16 *d) {
     area = PS1_P(DR_AREA, *MOJI_PRIM_PTR);
     *MOJI_PRIM_PTR = PS1_A(area + 1);
     PS1_ORDER();
-    r.x = d->x;
-    r.y = d->y + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 8);
-    r.w = d->w;
-    r.h = d->h;
+    r.x = frame->x;
+    r.y = frame->y + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 8);
+    r.w = frame->w;
+    r.h = frame->h;
     SetDrawArea(area, &r);
     PS1_ORDER();
     ot = &PS1_P(DispBuf, *disp)->ot;
