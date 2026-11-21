@@ -277,7 +277,7 @@ FUNCTEST_FIXED_WRAPS = ["func_8002FA10", "SsInit", "SsSetTableSize", "SsSetTickM
                         "func_80048EA4",
                         # Moji_cmd_97_choice_select's test: Buster_sort_parts_by_stat4 (C since m7-userpath58) and Buster_sort_parts_by_stat1, Buster_sort_parts_by_stat2, Buster_sort_parts_by_stat3 (C since m7-userpath59), all in game_8005ECE0.c (cross-object), were asm stubs; the stand-ins print the stub's line (ft_hook_Buster_sort_parts_by_stat4 ..)
                         "Buster_sort_parts_by_stat4", "Buster_sort_parts_by_stat1", "Buster_sort_parts_by_stat2", "Buster_sort_parts_by_stat3",
-                        # st05's func_80116A2C: the position rounding (src/pc/functest/st05_func_80116A2C.c; ft_hook_func_8002FFC4)
+                        # st05's Stg_init_support_choice_actor: the position rounding (src/pc/functest/st05_Stg_init_support_choice_actor.c; ft_hook_func_8002FFC4)
                         "func_8002FFC4",
                         # st00 func_80119580's image copy (st00 calls game_80017618.c: cross-object; src/pc/functest/st00_func_80119580.c; ft_hook_func_800176DC)
                         "func_800176DC",

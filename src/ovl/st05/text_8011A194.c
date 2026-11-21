@@ -1610,7 +1610,7 @@ void func_8011BF0C(StgRec *obj) {
     func_8011D0E8(obj, 2, step_size);
 }
 
-void func_8011CE1C(StgRec *);
+void Stg_spawn_player_orbit_shot(StgRec *);
 
 /* Advances an actor through its animation gate and periodic child-spawn phase.
  * A signed timer threshold sets mask 0x01, while mask 0x400 selects the final
@@ -1644,7 +1644,7 @@ void Stg_run_periodic_spawn(StgRec *rec) {
             timer = cycle->timer + 1;
             cycle->timer = timer;
             if (!(timer & 3)) {
-                func_8011CE1C(rec);
+                Stg_spawn_player_orbit_shot(rec);
             }
             /* NEEDED: signed halfword threshold; removing the cast differs by 2 lines. */
             if ((s16)cycle->timer >= 0x3D) {
@@ -2089,7 +2089,7 @@ extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own sy
 /* FUNCTIONAL: raw stores followed by shifted readbacks remain a device.
  * Fresh typed motion view is 24 lines / score 1240 / 340 B versus 5 lines /
  * 368 B. Independent fixture passes 31,201 checks, including failed allocation. */
-void func_8011CE1C(StgRec *rec) {
+void Stg_spawn_player_orbit_shot(StgRec *rec) {
     StgRec *child;
     StgPos *target;
     u16 heading;
@@ -2126,7 +2126,7 @@ void func_8011CE1C(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011CE1C);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_spawn_player_orbit_shot);
 #endif
 
 /* Tries to allocate four kind-3 effects with func_80031618; a full pool skips that effect.

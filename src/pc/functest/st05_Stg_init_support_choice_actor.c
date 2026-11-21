@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of `func_80116A2C` of the st05 overlay (src/ovl/st05/text_80113E6C.c, MATCHING since m7-swfix14; the C symbol of the PC build is st05__func_80116A2C): the second init of a stage
- * object (the Leave / Item Development choices of the SUPPORT screen's scene). The expectation comes from the original asm (func_80116A2C.s of the matching build), read instruction by instruction:
+/* Equivalence test of `Stg_init_support_choice_actor` of the st05 overlay (src/ovl/st05/text_80113E6C.c, MATCHING since m7-swfix14; the C symbol of the PC build is st05__Stg_init_support_choice_actor): the second init of a stage
+ * object (the Leave / Item Development choices of the SUPPORT screen's scene). The expectation comes from the original asm (Stg_init_support_choice_actor.s of the matching build), read instruction by instruction:
  *
  *   - sets bit 1 of the first byte (before the first call), calls the bank wrapper func_8002F9C4 on the record with its byte +3 (the address, when the byte is not 0, else 0);
  *   - stores the words 0x158 (0x021A021A) and 0x15C (0x21A), the halfword 0x15E (0x4210); the sub-record at +0x348: halfword +0 and word +4 cleared;
@@ -30,10 +30,10 @@
 #include <stdio.h>
 #include <string.h>
 
-void st05__func_80116A2C(StgRec *obj);
+void st05__Stg_init_support_choice_actor(StgRec *obj);
 /* the target has the production type (include/ovl/st05obj.h) and the dispatch type of the state tables */
-_Static_assert(FT_SAME_TYPE(st05__func_80116A2C, func_80116A2C), "st05__func_80116A2C vs func_80116A2C");
-_Static_assert(FT_SAME_TYPE(st05__func_80116A2C, StgFn), "st05__func_80116A2C vs StgFn");
+_Static_assert(FT_SAME_TYPE(st05__Stg_init_support_choice_actor, Stg_init_support_choice_actor), "st05__Stg_init_support_choice_actor vs Stg_init_support_choice_actor");
+_Static_assert(FT_SAME_TYPE(st05__Stg_init_support_choice_actor, StgFn), "st05__Stg_init_support_choice_actor vs StgFn");
 
 #define SZ_R 0x380u
 #define MAXCALL 6
@@ -224,7 +224,7 @@ static void second_part(u32 o, u32 s) {
     wr32(s + 4, 0);
 }
 
-/* func_80116A2C.s: the asm in its order */
+/* Stg_init_support_choice_actor.s: the asm in its order */
 static void model(u32 o) {
     u32 s = o + 0x348, f03, a1, w[4], p0 = 0, p1 = 0;
     long long ang = 0;
@@ -365,7 +365,7 @@ static void report_diff(const char *what, const char *which, const u8 *a, const 
 
     for (i = 0; i < PS1_RAM_SIZE; i++) {
         if (a[i] != b[i]) {
-            fprintf(stderr, "func_80116A2C: %s: %s: ram differs at 0x%X: 0x%02X vs 0x%02X\n", what, which, i, a[i], b[i]);
+            fprintf(stderr, "Stg_init_support_choice_actor: %s: %s: ram differs at 0x%X: 0x%02X vs 0x%02X\n", what, which, i, a[i], b[i]);
             return;
         }
     }
@@ -399,7 +399,7 @@ static void run_c(const Case *cs) {
     memset(&c_log, 0, sizeof(c_log));
     memset(nth_of, 0, sizeof(nth_of));
     install();
-    st05__func_80116A2C((StgRec *)(ps1ram + cs->rec)); /* the synthetic RAM record: cast at the call boundary */
+    st05__Stg_init_support_choice_actor((StgRec *)(ps1ram + cs->rec)); /* the synthetic RAM record: cast at the call boundary */
     uninstall();
     memcpy(c_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(c_scr, g_scratch, PS1_SCRATCH_SIZE);
@@ -452,7 +452,7 @@ static void check_case(const Case *cs, const Lit *lit) {
             }
         }
         if (!ok) {
-            fprintf(stderr, "func_80116A2C: literal row \"%s\": the call list differs\n", cs->name);
+            fprintf(stderr, "Stg_init_support_choice_actor: literal row \"%s\": the call list differs\n", cs->name);
             dump_log("C", &c_log);
         }
         FT_CHECK(ok);
@@ -494,7 +494,7 @@ static void check_case(const Case *cs, const Lit *lit) {
             int eq = logs_equal(&c_log, &m_log) && memcmp(c_ram, m_ram, PS1_RAM_SIZE) == 0 && memcmp(c_scr, m_scr, PS1_SCRATCH_SIZE) == 0;
 
             if (!eq) {
-                fprintf(stderr, "func_80116A2C: %s (rec 0x%X): the C and the asm model differ\n", cs->name, cs->rec);
+                fprintf(stderr, "Stg_init_support_choice_actor: %s (rec 0x%X): the C and the asm model differ\n", cs->name, cs->rec);
                 dump_log("C", &c_log);
                 dump_log("model", &m_log);
                 report_diff(cs->name, "model vs C", m_ram, c_ram);
@@ -688,7 +688,7 @@ static void overlap_sweep(void) {
     }
 }
 
-void functest_st05_func_80116A2C(void) {
+void functest_st05_Stg_init_support_choice_actor(void) {
     u32 i;
 
     memcpy(keep_ram, ps1ram, PS1_RAM_SIZE);
@@ -707,14 +707,14 @@ void functest_st05_func_80116A2C(void) {
     sweep(1500);
     overlap_sweep();
     FT_CHECK(ft_gen_hook == NULL && ft_hook_func_8002FFC4 == NULL);
-    printf("func_80116A2C: %d cases (%d literal rows, %d overlapping placements); %d stray-byte controls; flawed models rejected:", ncases, nlit, novl, ncontrols);
+    printf("Stg_init_support_choice_actor: %d cases (%d literal rows, %d overlapping placements); %d stray-byte controls; flawed models rejected:", ncases, nlit, novl, ncontrols);
     for (i = F_F00_AFTER; i < F_NFLAW; i++) {
         printf(" %d", rejected[i]);
     }
     printf("\n");
     for (i = F_F00_AFTER; i < F_NFLAW; i++) {
         if (rejected[i] == 0) {
-            fprintf(stderr, "func_80116A2C: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
+            fprintf(stderr, "Stg_init_support_choice_actor: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
         }
         FT_CHECK(rejected[i] > 0);
     }

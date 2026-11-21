@@ -81,7 +81,7 @@ extern FtNone *ft_hook_st05__func_80107DB4;
 
 /* the callees of st00's func_80102FC0 (st00_func_80102FC0.c): recording doubles, NULL outside that test */
 typedef void FtMove(u8 *rec, s32 a, s32 b, s32 c);  /* func_8002FEA4 */
-typedef void FtPosMove(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c); /* func_8002FFC4 (st05_func_80116A2C.c) */
+typedef void FtPosMove(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c); /* func_8002FFC4 (st05_Stg_init_support_choice_actor.c) */
 typedef s32 FtProbeRec(u8 *rec);                   /* func_8004B414, func_80048E6C */
 typedef void FtSound(s16 id, void *pos);           /* func_8001A050 */
 typedef s32 FtHeight(u8 *pos, s32 *vec, s32 arg2, u32 arg3); /* func_80048EA4, the height probe (func_8002CA10.c) */
@@ -259,7 +259,7 @@ enum {
     FTG_SUP_A7DC, FTG_2A160,
     /* func_80060618.c (the START-DOWN step): the callees that no test replaced before; Start_buster_bars_begin_blend is C in its own unit (FTG_D) */
     FTG_63F28, FTG_ENQ7, FTG_SCRFX, FTG_5C218, FTG_602A4, FTG_60EC0, FTG_61840, FTG_60248,
-    /* st05_func_80116A2C.c (a stage object's second init): the object's per-frame step func_80116B70, C in its own overlay (FTG_D) */
+    /* st05_Stg_init_support_choice_actor.c (a stage object's second init): the object's per-frame step func_80116B70, C in its own overlay (FTG_D) */
     FTG_ST05_6B70,
     /* st09_func_8010E248.c (a stage object's setup step): its two callees func_8010E33C and func_8010E360, C in its own overlay (FTG_D) */
     FTG_ST09_E33C, FTG_ST09_E360,

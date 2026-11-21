@@ -1744,7 +1744,7 @@ _Static_assert(FT_SAME_TYPE(func_80122C34, StgFn), "func_80122C34 (include/ovl/s
 _Static_assert(FT_SAME_TYPE(st05__func_8010FF58, func_8010FF58), "st05__func_8010FF58 (the FTG_D double) vs func_8010FF58");
 _Static_assert(FT_SAME_TYPE(__real_st05__func_8010FF58, func_8010FF58), "__real_st05__func_8010FF58 vs func_8010FF58");
 _Static_assert(FT_SAME_TYPE(st05__func_8010FF58, StgFn), "st05__func_8010FF58 vs the StgFn of the state tables");
-/* st05_func_80116A2C.c: the second init's step */
+/* st05_Stg_init_support_choice_actor.c: the second init's step */
 _Static_assert(FT_SAME_TYPE(st05__func_80116B70, func_80116B70), "st05__func_80116B70 (the FTG_D double) vs func_80116B70");
 _Static_assert(FT_SAME_TYPE(__real_st05__func_80116B70, func_80116B70), "__real_st05__func_80116B70 vs func_80116B70");
 _Static_assert(FT_SAME_TYPE(st05__func_80116B70, StgFn), "st05__func_80116B70 vs the StgFn of the state tables");

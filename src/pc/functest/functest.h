@@ -420,7 +420,7 @@ void functest_st05_func_80122C54(void);
 void functest_st05_func_80118FF8(void);
 void functest_st05_func_80115430(void);
 void functest_st05_func_801157E4(void);
-void functest_st05_func_80116A2C(void);
+void functest_st05_Stg_init_support_choice_actor(void);
 void functest_st05_func_8011B0B4(void);
 void functest_st17_St17_apply_first_hit(void);
 void functest_st17_func_8010A884(void);
@@ -668,7 +668,7 @@ void functest_st14_func_80112868(void);
 void functest_st09_Stg_turn_toward_player(void);
 void functest_st04_Stg_pick_weighted_branch(void);
 void functest_st05_Title_intro_camera_request(void);
-void functest_st05_func_80110214(void);
+void functest_st05_Stg_run_turn_countdown(void);
 
 void functest_st0a_func_801099DC(void);
 

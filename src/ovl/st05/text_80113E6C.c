@@ -1804,7 +1804,7 @@ void func_801169F0(ObjHdr *hdr) {
 extern StgPos32 D_80137F58[];
 extern u32 D_80131814[];
 
-/* The area at 0x348 of the record as func_80116A2C addresses it, through one pointer (PS1-layout: the same bytes as StgRec's sub, f350, f352
+/* The area at 0x348 of the record as Stg_init_support_choice_actor addresses it, through one pointer (PS1-layout: the same bytes as StgRec's sub, f350, f352
  * and f354). */
 typedef struct {
     StgSub sub;     /* 0x00 (StgRec 0x348) */
@@ -1821,7 +1821,7 @@ PS1_LAYOUT(St05SupportArea, 0x14);
 /* FUNCTIONAL: the fixed-point position is copied to D_80137F58 through a snapshot, since the two overlap partly when the record sits just
  * below D_80137F58 (a partly overlapping struct assignment is undefined). The PS1 compiler keeps the StgPos32 snapshot on the stack:
  * 25 differing lines, 356 B against 324 B; four s32 locals: 17 lines, 336 B (stores through absolute addresses). */
-void func_80116A2C(StgRec *rec) {
+void Stg_init_support_choice_actor(StgRec *rec) {
     St05SupportArea *support = (St05SupportArea *)((u8 *)rec + 0x348); /* PS1-layout */
     StgPos32 fix;
 
@@ -1857,7 +1857,7 @@ void func_80116A2C(StgRec *rec) {
     func_80116B70(rec);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80116A2C);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", Stg_init_support_choice_actor);
 #endif
 
 extern u32 D_80131808[];
@@ -1939,7 +1939,7 @@ void func_80116D10(StgRec *r) {
     }
 }
 
-/* A step handler of the stage object that the Item Development / Leave choices start (the state machine of func_80116A2C's object, one of the handlers D_80131808 picks by +9): step 0 (state byte +0xA = 0) moves to step 1,
+/* A step handler of the stage object that the Item Development / Leave choices start (the state machine of Stg_init_support_choice_actor's object, one of the handlers D_80131808 picks by +9): step 0 (state byte +0xA = 0) moves to step 1,
  * clears the animation byte +0xAC and copies the halfword at +0xC into the turn limit +0x64; steps 0 and 1 then turn the wander angle (the halfword at +0x352, the sub-record's +0xA) toward the player: func_80031BEC
  * turns from the object's position (+0x14) to the player's (Player_work +0x14), starting from the heading +0x56 plus the wander angle, limited to +0x64, and the result is added to the wander angle (mod 0x1000).
  * Then, while bit 2 of +0xF is set, +0xAC becomes 8 when bit 0x200000 of D_80098A58 (the text state) is set, otherwise 0 when the signed byte +0xA7 is negative. No result. Which object this is was not seen on screen (the

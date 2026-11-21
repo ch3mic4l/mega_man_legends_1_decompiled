@@ -27,7 +27,7 @@ void functest_st05_Stg_award_a_turn(void);
 void functest_st13_func_80102280(void);
 void functest_st08_Stg_react_with_periodic_effect(void);
 void functest_st08_Stg_react_or_slide_actor(void);
-void functest_st05_func_8011CE1C(void);
+void functest_st05_Stg_spawn_player_orbit_shot(void);
 void functest_shl_09_Shl09_spawn_forward_effect(void);
 void functest_shl_09_Shl09_update_attachment_matrix(void);
 void functest_st17_func_801069BC(void);
@@ -111,7 +111,7 @@ static const struct {
     {"st13_func_80102280", functest_st13_func_80102280},
     {"st08_Stg_react_with_periodic_effect", functest_st08_Stg_react_with_periodic_effect},
     {"st08_Stg_react_or_slide_actor", functest_st08_Stg_react_or_slide_actor},
-    {"st05_func_8011CE1C", functest_st05_func_8011CE1C},
+    {"st05_Stg_spawn_player_orbit_shot", functest_st05_Stg_spawn_player_orbit_shot},
     {"st09_func_8010F780", functest_st09_func_8010F780},
     {"st13_func_801102D4", functest_st13_func_801102D4},
     {"st1a_func_8010F9A8", functest_st1a_func_8010F9A8},
@@ -589,7 +589,7 @@ static const struct {
     {"st05_Stg_init_animation_block", functest_st05_Stg_init_animation_block},
     {"st05_func_8011CC64", functest_st05_func_8011CC64},
     {"st05_Title_intro_camera_request", functest_st05_Title_intro_camera_request},
-    {"st05_func_80110214", functest_st05_func_80110214},
+    {"st05_Stg_run_turn_countdown", functest_st05_Stg_run_turn_countdown},
     {"st09_Stg_actor_init", functest_st09_Stg_actor_init},
     {"st09_func_801110E8", functest_st09_func_801110E8},
     {"st09_func_8010E248", functest_st09_func_8010E248},
@@ -685,7 +685,7 @@ static const struct {
     {"st05_func_80118FF8", functest_st05_func_80118FF8},
     {"st05_func_80115430", functest_st05_func_80115430},
     {"st05_func_801157E4", functest_st05_func_801157E4},
-    {"st05_func_80116A2C", functest_st05_func_80116A2C},
+    {"st05_Stg_init_support_choice_actor", functest_st05_Stg_init_support_choice_actor},
     {"st05_orb_shift", functest_st05_orb_shift},
     {"st05_Stg_near_obj_register", functest_st05_Stg_near_obj_register},
     {"st08_func_801018CC", functest_st08_func_801018CC},

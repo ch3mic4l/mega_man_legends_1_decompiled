@@ -5,7 +5,7 @@
 #include "ovl/stgrec.h"
 #include <stdlib.h>
 #include <string.h>
-void st05__func_8011CE1C(StgRec *);
+void st05__Stg_spawn_player_orbit_shot(StgRec *);
 void func_80030934(u8 *,u8 *,s32,s32);
 s32 rcos(s32);s32 rsin(s32);
 #define REC 0x1a0000u
@@ -27,7 +27,7 @@ static void sound(s16 id,void *pos){
  * player's radial target from the packed heading/radius, shift the three
  * signed source halfwords to 16.16, then aim and request sound. The real pure
  * trig and aim helpers run in both executions; no target C is used as oracle. */
-void functest_st05_func_8011CE1C(void){
+void functest_st05_Stg_spawn_player_orbit_shot(void){
     static const s16 positions[][3]={{0,0,0},{-1000,-999,-998},{1000,999,998},{-1,0,1},{257,-260,-511}};
     u8 *saved=malloc(PS1_RAM_SIZE),*initial=malloc(PS1_RAM_SIZE);
     FtAlloc *old_alloc=ft_hook_func_80031518;FtSound *old_sound=ft_hook_func_8001A050;
@@ -54,7 +54,7 @@ void functest_st05_func_8011CE1C(void){
         }
         memcpy(want_rec,r,sizeof want_rec);memcpy(want_child,e,sizeof want_child);memcpy(want_player,pl,sizeof want_player);
         memcpy(ps1ram,initial,PS1_RAM_SIZE);allocations=sounds=0;
-        st05__func_8011CE1C((StgRec *)r);
+        st05__Stg_spawn_player_orbit_shot((StgRec *)r);
         FT_CHECK(allocations==1&&sounds==available);
         FT_CHECK(memcmp(r,want_rec,sizeof want_rec)==0);FT_CHECK(memcmp(e,want_child,sizeof want_child)==0);
         FT_CHECK(memcmp(pl,want_player,sizeof want_player)==0);

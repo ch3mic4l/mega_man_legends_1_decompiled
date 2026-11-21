@@ -95,3 +95,6 @@ Stg_hit_spin_step = 0x80125880; // type:func
 Stg_route_update_speed = 0x801214A0; // type:func
 Stg_route_check_separation = 0x8012A16C; // type:func
 Stg_route_check_entry = 0x8012114C; // type:func
+Stg_spawn_player_orbit_shot = 0x8011CE1C; // type:func
+Stg_init_support_choice_actor = 0x80116A2C; // type:func
+Stg_run_turn_countdown = 0x80110214; // type:func

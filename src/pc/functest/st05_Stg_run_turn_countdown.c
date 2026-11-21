@@ -5,7 +5,7 @@
 #include "ovl/stgrec.h"
 #include <string.h>
 
-void st05__func_80110214(StgRec *);
+void st05__Stg_run_turn_countdown(StgRec *);
 #define REC 0x1a0000u
 static u8 at_call[sizeof(StgRec)];
 static s32 result;
@@ -27,7 +27,7 @@ static s32 turn(SVECTOR *a, SVECTOR *b, s16 angle, s32 limit) {
 /* The real turn helper reads its vectors and returns a delta; it does not
  * mutate the actor. Model the asm stores with unsigned arithmetic and compare
  * the whole record, including countdown wrap and state increments. */
-void functest_st05_func_80110214(void) {
+void functest_st05_Stg_run_turn_countdown(void) {
     static const u16 timers[] = {0, 1, 2, 32767, 32768, 65535};
     static const s32 returns[] = {-33, -1, 0, 1, 33, 0x1234001f};
     u8 saved[sizeof(StgRec)], expected[sizeof(StgRec)];
@@ -70,7 +70,7 @@ void functest_st05_func_80110214(void) {
             put16(expected, 0x36c, 20);
         }
         calls = 0;
-        st05__func_80110214((StgRec *)r);
+        st05__Stg_run_turn_countdown((StgRec *)r);
         FT_CHECK(calls == active);
         FT_CHECK(memcmp(r, expected, sizeof expected) == 0);
     }
