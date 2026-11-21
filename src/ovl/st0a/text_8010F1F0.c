@@ -103,7 +103,7 @@ extern s16 D_800B55F4;
 extern u8 D_800B51B9;
 extern s8 D_800B55F8;
 extern u32 D_80098A58;
-void func_80100B98(StgRec *arg0);
+void Stg_finish_woods_entry_scene(StgRec *arg0);
 void func_80100DD0(StgRec *arg0);
 void func_80100DD8(StgRec *arg0);
 void func_80100DE0(StgRec *arg0);

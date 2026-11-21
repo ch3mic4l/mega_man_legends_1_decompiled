@@ -3549,6 +3549,10 @@ add rows of the table above here.
 | `st0d 0x80108468` | `Stg_rowtab_create` | func | kept (m7-frc2, MATCHING now; the name and the long comment stand). Locals already readable. |
 
 | `st0a 0x80108334`, `st17 0x80101A14` | `Stg_rowtab_create` | func | kept (m7-rul111a r1, Carry Q1 MATCHING family); behaviour and existing long comments stand; `row_entries` names the current row's group of eight entries. See [naming audit](naming-log.md#m7-rul111a-r1). |
+| `st0a 0x80100EF0` | `Stg_step_woods_scene_player_cues` | func | st0a D_80115470 cue 8 (0x801154B4), installed by func_80100A7C; saved pose and linked actors |
+| `st0a 0x80100B98` | `Stg_finish_woods_entry_scene` | func | st0a D_80114F50[2] via func_80100824, camera and player restore followed by message 0xA |
+| `st0a 0x8010162C` | `Stg_step_woods_fade_scene_cue` | func | st0a D_801158BC cue 1 (0x801158C8), installed by func_80101394; three placement records and scene-height updates |
+| `st0a 0x80101BB4` | `Stg_draw_woods_scene_fade` | func | st0a callers func_8010162C and func_801018B0; full-screen semitransparent tile and draw-mode packet |
 | `main 0x800123FC` | `Frame_vsync_cb` | func (proposed) | behaviour (m7-rul111b r1, MATCHING): the VSync callback (`VSyncCallback` in `func_80011F04` and `func_80012C80`): adds 1 to `Frame_vsync_count` and returns it; the main-EXE twin of `Logo_vsync_cb`. Kept `func_`: the rename needs `config/symbols.us.main.txt`, which master changed after this branch's base. |
 | `main 0x8002D464` | `Effect_take_prim28` | func (proposed) | behaviour (m7-rul111b r1, MATCHING): takes the next 0x28-byte primitive from the cursor at scratchpad 0x70, queues its address in `D_800BE6D8` (count `D_800988FC`, drawn by `func_8002D50C`) and returns it; 0 with 0x100 queued. Local `n` to `count`. Kept `func_`: the overlays' callers are in other lanes' files and `config/symbols.us.main.txt` changed on master. |
 | `main 0x8002D4B8` | `Effect_take_prim20` | func (proposed) | behaviour (m7-rul111b r1, MATCHING): `func_8002D464` for 0x20-byte primitives. Local `n` to `count`. Kept `func_` for the same reasons. |
