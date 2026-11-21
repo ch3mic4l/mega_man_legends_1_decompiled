@@ -1111,6 +1111,8 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | orchestrator | m7-names2's LOGO and main claim (row "names cleanup, task names2") released: the match lane is retired | released 2026-11-21 (orchestrator, task m7-shlname2fix) |
 | swfix | m7-fnname1 r1: naming pass on the FUNCTIONAL functions still `func_`, largest first, in main files no open lane branch changes (`game_800485E4.c`, `game_800203A8.c`, `game_80017618.c`, `game_8002D004.c`, `game_8005ECE0.c`, `game_80037534.c`, ...); first the functest label `st05_Stg_near_obj_register` | in review: 58 FUNCTIONAL functions named (92,672 B), 11 proposals and 9 kept on address names in docs/naming-log.md; farm test: lane tip (orchestrator) |
 | lane4 | m7-stgsingle5 r1: st1a/text.c, scene cues 80101B38, 80101B58, 80101DC0, 80102030 and 801021FC | in progress |
+| lane4 | m7-stgsingle5 r1: st1a/text_8010C530.c track cues 801123AC and 80112420, outside farmhits' 80111658 section | in progress |
+| lane4 | m7-stgsingle5 r1: st19/text_801141F4.c clip handlers 80114920, 801153DC, 80115480, 8011551C and 80115634 | in progress |
 
 ## Coordination point: `game_80037534.c`
 
