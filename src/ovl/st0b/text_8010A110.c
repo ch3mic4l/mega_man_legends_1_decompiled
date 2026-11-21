@@ -5923,7 +5923,7 @@ void func_80115570(StgRec *rec) {
     Stg115570Slot *base;
     s32 k;
     u32 i;
-    s8 f0F;
+    s8 f0F; /* NEEDED: s8; as s32, 23 differing lines, 496 -> 492 B. */
     s32 d;
 
     t = (StgMove *)func_80036294(rec->f0C);
