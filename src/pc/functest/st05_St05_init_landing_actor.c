@@ -11,7 +11,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st05__func_8011ADB4(StgRec *);
+void st05__St05_init_landing_actor(StgRec *);
 #define R 0x180000u
 #define WIN 0x620u
 #define MAXEV 24
@@ -70,12 +70,12 @@ static void exercise(unsigned arg3,unsigned f0c,unsigned kind,unsigned hp,unsign
     for(i=0;i<256;i++) initial[TYP+16*i+8]=(u8)(hp+i-kind);
     memcpy(expected,initial,sizeof expected); memcpy(ps1ram,initial,sizeof initial); memset(logs,0,sizeof logs); mode=m;
     ram=expected; which=0; count=0; model(); model_count=count;
-    ram=ps1ram; which=1; count=0; st05__func_8011ADB4((StgRec *)(ps1ram+R));
+    ram=ps1ram; which=1; count=0; st05__St05_init_landing_actor((StgRec *)(ps1ram+R));
     FT_CHECK(count==3 && count==model_count);
     FT_CHECK(memcmp(logs[0],logs[1],sizeof logs[0])==0);
     FT_CHECK(memcmp(expected,ps1ram,sizeof expected)==0);
 }
-void functest_st05_func_8011ADB4(void) {
+void functest_st05_St05_init_landing_actor(void) {
     static const u8 kinds[]={0,1,2,3,128,255};
     unsigned i,j,m; FtGenHook *oldhook=ft_gen_hook, *oldreg=ft_hook_st06_func_8010C408;
     memcpy(saved,ps1ram,sizeof saved); memcpy(initial,saved,sizeof initial); ram=initial;

@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-void st05__func_8011CC64(StgRec *);
+void st05__St05_step_ground_wave(StgRec *);
 s32 SquareRoot0(s32);
 #define REC 0x1a0000u
 #define FX 0x1b0000u
@@ -38,7 +38,7 @@ static s32 floor_height(u8 *p,s32 *v,s32 zero,u32 byte){
 /* The real distance and hit classification helpers run. Axis-aligned vectors
  * use the same real square-root helper; hit masks avoid unrelated damage.
  * The only ignored bytes are the two original stack-residue bytes in fx+3E. */
-void functest_st05_func_8011CC64(void){
+void functest_st05_St05_step_ground_wave(void){
     u8 *saved=malloc(PS1_RAM_SIZE);unsigned threshold,hit_case,h,i;u32 limit,distance,displacement;
     static const s32 hits[]={0,1,-1,0x8001};static const s32 heights[]={-129,-128,-127};
     FtGenHook *old_debris=ft_hook_debris;FtMoveProbe *old_probe=ft_hook_func_80049C54;FtHeight *old_height=ft_hook_func_80048EA4;
@@ -59,7 +59,7 @@ void functest_st05_func_8011CC64(void){
         if(allocated){effect[0]=7;effect[2]=0x80;effect[3]=0xfe;put16(effect,0x38,100+(sign_case?-(s32)displacement:(s32)displacement));put16(effect,0x3a,0xffff);put16(effect,0x3c,200);} /* PS1-layout */
         if(distance>limit+512u&&state>=61)put16(wanted,0x440,0xffbf);
         hit=hits[hit_case];height=heights[h];probe_calls=height_calls=trig_calls=0;
-        st05__func_8011CC64((StgRec *)(ps1ram+REC));
+        st05__St05_step_ground_wave((StgRec *)(ps1ram+REC));
         if(hit_case>=2||(hit_case==1&&height < -128))put16(wanted,0x440,get16(wanted,0x440)&0xffbf);
         FT_CHECK(probe_calls==1&&height_calls==(hit_case==1)&&trig_calls==(allocated?2:0));
         FT_CHECK(memcmp(ps1ram+REC,wanted,sizeof wanted)==0);

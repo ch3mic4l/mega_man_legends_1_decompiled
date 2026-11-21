@@ -8,7 +8,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st05__func_801188C0(StgRec *);
+void st05__St05_step_tossed_bounce(StgRec *);
 #define REC 0x1f0000u
 #define FX 0x1f1000u
 #define PLAYER 0x0b51b0u
@@ -84,7 +84,7 @@ static void model(u8 *r, u8 *fx, u8 *player, u8 *scratch, u8 *fade, int music) {
     /* PS1-layout: record +0x0E/+0x0F and player +0xBD. */
     if ((s8)r[14]>=3 && (s8)r[15]>=2) { E(FTG_DA8C,0x642,0,0); player[0xbd]&=0xdf; }
 }
-void functest_st05_func_801188C0(void) {
+void functest_st05_St05_step_tossed_bounce(void) {
     u8 saved_r[0x180], saved_fx[0x48], saved_pl[0x100], saved_table[0x200], saved_fade[2], saved_music, saved_scratch[2];
     u8 r[0x180], fx[0x48], pl[0x100], fade[2], scratch[2];
     u8 *sp=(u8 *)MEMMAP_PTR(SCRATCHPAD(0x128));
@@ -102,7 +102,7 @@ void functest_st05_func_801188C0(void) {
         fade[0]=11; fade[1]=12; scratch[0]=13; scratch[1]=14;
         memcpy(ps1ram+REC,r,sizeof r); memcpy(ps1ram+FX,fx,sizeof fx); memcpy(ps1ram+PLAYER,pl,sizeof pl);
         memcpy(ps1ram+FADE,fade,2); memcpy(sp,scratch,2); ps1ram[MUSIC]=d;
-        ne=na=0; model(r,fx,pl,scratch,fade,d); st05__func_801188C0((StgRec *)(ps1ram+REC));
+        ne=na=0; model(r,fx,pl,scratch,fade,d); st05__St05_step_tossed_bounce((StgRec *)(ps1ram+REC));
         FT_CHECK(ne==na); for(i=0;i<(unsigned)ne && i<32 && i<(unsigned)na;i++) FT_CHECK(expected[i].kind==actual[i].kind && expected[i].a==actual[i].a && expected[i].b==actual[i].b && expected[i].c==actual[i].c);
         FT_CHECK(memcmp(r,ps1ram+REC,sizeof r)==0); FT_CHECK(memcmp(fx,ps1ram+FX,sizeof fx)==0);
         FT_CHECK(memcmp(pl,ps1ram+PLAYER,sizeof pl)==0); FT_CHECK(memcmp(fade,ps1ram+FADE,2)==0); FT_CHECK(memcmp(scratch,sp,2)==0);

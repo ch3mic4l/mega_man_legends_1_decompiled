@@ -619,7 +619,7 @@ void func_8011B8F0(StgRec *arg0);
 void func_8011C9B0(StgRec *);
 s32 func_8011D0E8(StgRec *, s32, s32);
 void func_8011BCF4(StgRec *arg0);
-void func_8011CC64(StgRec *);
+void St05_step_ground_wave(StgRec *);
 void func_8011BF0C(StgRec *arg0);
 extern u32 D_80131A5C[];
 void func_8011DDF8(ObjHdr *h);
@@ -998,7 +998,7 @@ void func_8012B680(StgRec *obj) {
  * the player and which lies between pl->pos2 and r->pos is the hit. Returns 0 for no hit, 1 when it is not the next gate f0C, else
  * f0C++ and 3 (more gates follow) or 2 (the last). func_8012BF74 switches on the result. */
 #ifdef NON_MATCHING
-u8 func_8012B788(StgRec *r) {
+u8 St05_test_gate_crossed(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     Ent6 *e = PS1_P(Ent6, D_801379E4[(s8)r->f0F].list);
     StgPos *pos = &r->pos;
@@ -1034,7 +1034,7 @@ u8 func_8012B788(StgRec *r) {
     return e[1].x != 0 ? 3 : 2;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", func_8012B788);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", St05_test_gate_crossed);
 #endif
 
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);

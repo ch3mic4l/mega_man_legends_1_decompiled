@@ -961,7 +961,7 @@ void func_8002F9EC(u8 *, u8 *);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the sub-record at +0x440 is a raw (u8 *) view held across calls (D7; it needs a typed sub-record first, with +4 written
  * as a word and later as a halfword); the cast stores at +0x64 and +0xA are the pair macros (m7-matchsweep2). */
-void func_8011ADB4(StgRec *obj) {
+void St05_init_landing_actor(StgRec *obj) {
     u8 *sub;
     s16 i; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
     s32 hp;
@@ -1028,7 +1028,7 @@ void func_8011ADB4(StgRec *obj) {
     *(u16 *)(sub + 4) = 0xF; /* PS1-layout */
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011ADB4);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", St05_init_landing_actor);
 #endif
 
 extern u32 D_80131998[];
@@ -1253,7 +1253,7 @@ void func_8011B52C(StgRec *obj) {}
  * 956 / 956 B; the case-1 load/store schedule differs. */
 extern StgPos D_800B5274;
 
-void func_8011B534(StgRec *obj) {
+void St05_step_dash_to_point_face_player(StgRec *obj) {
     u8 *cycle_block = (u8 *)obj + 0x440; /* PS1-layout: the block at +0x440: flags +0, blend_step counter +4, table indices +0xED/+0xEE, direction +0xEF */
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 contact;
@@ -1340,7 +1340,7 @@ void func_8011B534(StgRec *obj) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011B534);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", St05_step_dash_to_point_face_player);
 #endif
 
 /* Empty stage handler; returns without reading or changing state. */
@@ -1537,12 +1537,12 @@ void func_8011BCF4(StgRec *obj) {
     func_8011D0E8(obj, 2, step_size);
 }
 
-void func_8011CC64(StgRec *);
+void St05_step_ground_wave(StgRec *);
 s32 func_8011D0E8(StgRec *, s32, s32);
 
 /* A state handler of a stage object (PS1-layout: flags in the halfword at +0x440, a halfword counter at +0x444). The first call of a state sets the animation fAC to 8 for state 0, 0xA for
  * state 0xFF, else 9 (state 1 also plays sound 0xCF at the position). In state 0, once fA7 is -1, it moves on, clears the counter and sets the flag 0x40. In state 0xFF it sets the flag 1 when fA7
- * is -1. In other states it moves the state up by 1 and counts the counter up; when the count is even it calls func_8011CC64(rec) and, if the flag 0x40 is clear, sets the state to 0xFF and f0B to 0.
+ * is -1. In other states it moves the state up by 1 and counts the counter up; when the count is even it calls St05_step_ground_wave(rec) and, if the flag 0x40 is clear, sets the state to 0xFF and f0B to 0.
  * Last it calls func_8011D0E8(rec, 2, 6), or 2 when the flag 0x400 is clear. */
 void func_8011BF0C(StgRec *obj) {
     u16 *sub_words;
@@ -1594,7 +1594,7 @@ void func_8011BF0C(StgRec *obj) {
             counter = sub_words[2] + 1;
             sub_words[2] = counter;
             if (!(counter & 1)) {
-                func_8011CC64(obj);
+                St05_step_ground_wave(obj);
                 if (!(sub_words[0] & 0x40)) {
                     obj->state = 0xFFU;
                     obj->f0B = 0U;
@@ -2039,7 +2039,7 @@ void func_80037738(s32 a, s32 b);
  * 440 B, so the closer-only task rule retains this early flag pointer and reused
  * address/cosine local. The new fixture checks successful allocation and kills
  * the state-boundary mutant; allocation failure is a separately recorded abort. */
-void func_8011CC64(StgRec *rec) {
+void St05_step_ground_wave(StgRec *rec) {
     StgFx *effect;
     s32 pos; /* PS1 address of the new effect's position (+0x14), 0 while there is no effect; it also holds the rcos result meanwhile (one variable for both, as the original's register allocation has it) */
     StgPos position;
@@ -2077,7 +2077,7 @@ void func_8011CC64(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011CC64);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", St05_step_ground_wave);
 #endif
 
 extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */

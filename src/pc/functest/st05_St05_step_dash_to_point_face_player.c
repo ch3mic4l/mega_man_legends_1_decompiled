@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table offsets and the constants of the truth table (written from the asm's description, no bytes read from the disc or the EXE). */
-/* Equivalence test of the FUNCTIONAL `func_8011B534` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__func_8011B534; m7-card-t9zs): a state handler of a
- * stage object (the record R; `st` is the byte +0xA, f0B the byte +0xB, `cnt` the halfword +0x444, `dir` the byte +0x52F). The expectation comes from the original asm (func_8011B534.s of the
+/* Equivalence test of the FUNCTIONAL `St05_step_dash_to_point_face_player` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__St05_step_dash_to_point_face_player; m7-card-t9zs): a state handler of a
+ * stage object (the record R; `st` is the byte +0xA, f0B the byte +0xB, `cnt` the halfword +0x444, `dir` the byte +0x52F). The expectation comes from the original asm (St05_step_dash_to_point_face_player.s of the
  * matching build's split), read instruction by instruction:
  *
  *   f0B == 0 (first call of a state): f0B = 1; st 0: fAC (+0xAC) = 2; st 1: fAC = 3 and func_8001A050(0xCB, R + 0x14); st 3: fAC = 4; other states: nothing more.
@@ -34,7 +34,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void st05__func_8011B534(StgRec *obj);
+void st05__St05_step_dash_to_point_face_player(StgRec *obj);
 
 #define R 0x00180000u    /* the record's place in RAM */
 #define PLR 0x000B51B0u   /* the player record (D_800B51B0); its position at +0x14, D_800B5274 = +0xC4 */
@@ -128,7 +128,7 @@ static int ev_equal(const Evs *x, const Evs *y) {
 static void ev_report(const char *what, const Evs *g, const Evs *w) {
     int k;
 
-    fprintf(stderr, "func_8011B534(%s): %d calls, want %d\n", what, g->n, w->n);
+    fprintf(stderr, "St05_step_dash_to_point_face_player(%s): %d calls, want %d\n", what, g->n, w->n);
     for (k = 0; k < g->n && k < w->n && k < MAXEV; k++) {
         if (memcmp(&g->e[k], &w->e[k], sizeof(Ev)) != 0) {
             fprintf(stderr, "  call %d: kind %d args %d %d %d %d f44 0x%X cnt 0x%X h508 %u h50A %u h50C %u pos 0x%llX, want kind %d args %d %d %d %d f44 0x%X cnt 0x%X h508 %u h50A %u h50C %u pos 0x%llX\n",
@@ -344,7 +344,7 @@ static int cmp_all(const char *what, const char *which, const u8 *want, const u8
 
     for (k = 0; k < PS1_RAM_SIZE; k++) {
         if (want[k] != got[k]) {
-            fprintf(stderr, "func_8011B534(%s): %s differs at RAM 0x%X: 0x%02X, want 0x%02X\n", what, which, k, got[k], want[k]);
+            fprintf(stderr, "St05_step_dash_to_point_face_player(%s): %s differs at RAM 0x%X: 0x%02X, want 0x%02X\n", what, which, k, got[k], want[k]);
             return 1;
         }
     }
@@ -362,7 +362,7 @@ static void run_case(const char *what, const Evs *lit_ev, const St *post, int np
 
     windows(ps1ram, base_ram);
     c_ev.n = 0;
-    st05__func_8011B534((StgRec *)(ps1ram + R));
+    st05__St05_step_dash_to_point_face_player((StgRec *)(ps1ram + R));
     memcpy(c_ram, ps1ram, PS1_RAM_SIZE);
     windows(ps1ram, keep_ram);
 
@@ -456,7 +456,7 @@ static void evs(Evs *l, int n, const Ev *e) {
     memcpy(l->e, e, sizeof(Ev) * (size_t)n);
 }
 
-void functest_st05_func_8011B534(void) {
+void functest_st05_St05_step_dash_to_point_face_player(void) {
     St post[40];
     Ev evl[8];
     Evs w_ev;
@@ -687,7 +687,7 @@ void functest_st05_func_8011B534(void) {
 
     for (i = F_NONE + 1; i < F_NFLAW; i++) {
         if (rej[i] == 0) {
-            fprintf(stderr, "func_8011B534: flawed model %d (%s) was never rejected\n", i, FLAW_NAME[i]);
+            fprintf(stderr, "St05_step_dash_to_point_face_player: flawed model %d (%s) was never rejected\n", i, FLAW_NAME[i]);
         }
         FT_CHECK(rej[i] > 0);
     }

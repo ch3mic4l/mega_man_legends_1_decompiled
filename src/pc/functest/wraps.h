@@ -182,7 +182,7 @@ extern FtGenHook *ft_gen_hook;
 extern FtGenHook *ft_hook_st17_init; /* st17 init helpers; forwards when NULL */
 
 extern FtGenHook *ft_hook_solsw118; /* scoped overlay doubles for initializer fixtures */
-extern int ft_st05_collision_wrap; /* st05_func_801188C0 opts into its three main-function doubles */
+extern int ft_st05_collision_wrap; /* st05_St05_step_tossed_bounce opts into its three main-function doubles */
 extern int ft_st1a_tone_wrap; /* st1a_func_8011BA74 opts into the shared tone double */
 extern int ft_st08_wrap; /* st08_Stg_update_score_scene opts into FTG_D854 and FTG_E3F0 */
 extern int ft_st05_fade_wrap; /* st05_Stg_hit_spin_step opts into FTG_E3F0 */
@@ -305,7 +305,7 @@ enum {
     FTG_1E550, FTG_392CC,
     /* st08_Stg_update_bouncing_actor.c (a stage record's move step): main's func_80033A28 (--wrap) and the overlay's func_80105B9C (C, FTG_D) */
     FTG_33A28, FTG_ST08_5B9C,
-    /* st05_func_801188C0.c: hand wrappers gated on ft_st05_collision_wrap */
+    /* st05_St05_step_tossed_bounce.c: hand wrappers gated on ft_st05_collision_wrap */
     FTG_1D854, FTG_1E3F0, FTG_4AC8C,
     /* st1a_func_80116874.c (an actor record's per-frame step): the overlay's three routines (C, FTG_D) and main's block routine func_8003648C (--wrap) */
     FTG_ST1A_69B0, FTG_ST1A_6B78, FTG_ST1A_6C10, FTG_3648C,
@@ -570,7 +570,7 @@ enum { FTA_D320 = 1, FTA_D404 };
 typedef void FtObjCall(u8 *obj);
 extern FtObjCall *ft_hook_st05_8011CF8C;
 
-/* func_80030418 (main, C: the probe of the player against a stage record's box, src/main/game_8002D004.c) as st05's func_8011B534 calls it (st05_func_8011B534.c): a recording hook that also gives the result;
+/* func_80030418 (main, C: the probe of the player against a stage record's box, src/main/game_8002D004.c) as st05's St05_step_dash_to_point_face_player calls it (st05_St05_step_dash_to_point_face_player.c): a recording hook that also gives the result;
  * NULL (every other test) calls the production function. */
 typedef s32 FtPlProbe(u8 *obj, u8 *pl, s16 *a, s32 *b);
 extern FtPlProbe *ft_hook_func_80030418;

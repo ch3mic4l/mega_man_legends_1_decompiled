@@ -1012,7 +1012,7 @@ Re-running the set-up (`f08` := 0 at calls 100 and 600) and `f08` := 2 (`func_80
 | 2 | `main:func_8005D7C0` | 132 B | MATCHING (`D_800BBDC0[i * 9 + k]`; a struct-array form left the loop unreduced) | none | called by `func_801038C4`, `void (void)` | kept |
 | 3 | `st05:func_80122C54` | 524 B | FUNCTIONAL (16 differing lines, score 325, the load order of the touch test; permuter 20 / 25 / 30 min; `docs/hard-ptrorder.md`) | `src/pc/functest/st05_func_80122C54.c`: 6,010 cases, 10 literal rows, 20 flawed models rejected, 6,065 checks; 12 of 12 hand mutations fail it | entry of `D_80132190`, `StgFn` (through `func_80122BA4`) | kept |
 | 4 | `st05:func_8011A9EC` | 968 B | MATCHING (the last line was the operand order of the 14-halfword loop: `(u8 *)obj + (i << 3) + 0x186`) | none | called by `func_80017094` (the `D_800C3580` slots), `void (ObjHdr *)` (an ObjCall handler; the record is viewed as `StgRec` inside) | kept |
-| 5 | `st05:func_8011ADB4` | 492 B | MATCHING (second try: the switch needs one case per mode value) | none | entry 0 of `D_80131988`, `StgFn` | kept |
+| 5 | `st05:St05_init_landing_actor` | 492 B | MATCHING (second try: the switch needs one case per mode value) | none | entry 0 of `D_80131988`, `StgFn` | kept |
 | 6 | `main:func_8002F9EC` | 36 B | MATCHING | none | wrapper of `func_8002FA38` over `ENTRY_TABLE_ALT` (0x80190000, `memmap.h`) | kept |
 
 `main:func_8002F9EC` was taken because neither `~/MML1-decomp` (`decomp`) nor `~/MML1-match` (`match`) had touched its file `game_8001F23C.c` since `530df150`; so was `func_8005D7C0` (`game_800485E4.c`). `config/pc_lint_acknowledged.yaml` has a new `0xFFFFFF` site (`func_8010AC90`: the damage word's low 24 bits, not an OT link). `func_8011A9EC` and `func_8011ADB4` index the record by byte displacement (tagged PS1-layout); `St05Win` is the row type of `D_801319D4`. `func_8011B094` (entry 2 of `D_80131988`, C already) now takes `StgRec *` as the table calls it (its three declarations changed with it; it was not seen by `tablecheck.py` while `func_8011A9EC` was asm). `tools/tablecheck.py` by identity against `bd168671`: 615 findings of 6,338 C functions (6,334 at the base), the multiset of `(unit, func, table, definition, calltype, caller, by_handler)` equal. `extentlint.py --range bd168671 HEAD`: no finding after the tags, the unsigned shifts and the single declarations of `func_8002CA10` and `D_8009884C` in `text_8011A194.c`.
@@ -1129,7 +1129,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed
 | `func_8011DA0C` | `st05:func_8011B3CC` (48 B, entry 0 of the handler table `D_80131998`) | 10,320 |
 | `func_8011B3CC` | `st05:func_8011D6F8` (312 B, reached by `func_8011B3FC` state 2) | 10,410 |
 | `func_8011D6F8` | `main:func_80030418` (492 B, `game_8002D004.c`, called by `func_8011D0E8`; neither `decomp` nor `swfix` had a commit on the file since the fork points, checked) | 10,410 |
-| `func_80030418` | `main:func_800302E4` (144 B, `game_8002D004.c`, called by `st05:func_8011CC64` from `func_8011BF0C`) | 10,550 |
+| `func_80030418` | `main:func_800302E4` (144 B, `game_8002D004.c`, called by `st05:St05_step_ground_wave` from `func_8011BF0C`) | 10,550 |
 
 | # | Function | Size | Tier | Test | Table / type | Name |
 |---|---|---|---|---|---|---|
@@ -1235,7 +1235,7 @@ Entries in the 60,000-frame run `build/t9zo/q7` (`cnt6.gdb`): `Stage_idx_damage`
 
 **Next stop.** None on this route: the poke trio runs 200,000 frames with every function it calls converted. `Stage_idx_debris` with `bits1 != 0` (a burst of the first kind, type 5) and the negative-node branch of `Stage_idx_damage` (`func_80037818` called directly) are not taken by this run; both are covered by the tests only. The next measured stops need another route (the user's door route, or a poke of a record whose node word is negative).
 
-### T9zs: new routes for the card lane, the aim chain, the stage object's state handler and the hit word's tile (m7-card-t9zs: `main:func_80030934`, `func_80030968`, `func_800309E0`, `st05:func_8011B534`, `main:func_80037BB4`; five of the six allowed, plus the T9zr review fixes)
+### T9zs: new routes for the card lane, the aim chain, the stage object's state handler and the hit word's tile (m7-card-t9zs: `main:func_80030934`, `func_80030968`, `func_800309E0`, `st05:St05_step_dash_to_point_face_player`, `main:func_80037BB4`; five of the six allowed, plus the T9zr review fixes)
 
 Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed): `run4.sh NAME GDBFILE FRAMES "set $seed=N"` (the T9zo recipe with the T9zk pokes; `s.gdb` and `cnt.gdb` are the poke script and the same with per-function entry counters), `cases.sh`, `door2.sh`.
 
@@ -1255,7 +1255,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed
 | Seed (hex) | Stop at the start |
 |---|---|
 | 0x1234570, 0x2468AD7, 0x369D03E, 0xFEDCBD3, 0x123456A1, 0x1B4E81D9, 0x1D950CA7, 0x1FDB9775, 0x22222243 (9) | `st05:func_8011C198` (already C on the swarm branch: a stop the swarm merge clears) |
-| 0x91A2B69, 0x1907F70B (2) | `st05:func_8011B534` |
+| 0x91A2B69, 0x1907F70B (2) | `st05:St05_step_dash_to_point_face_player` |
 | 0xB60B637, 0xDA74105, 0x147AE16F, 0x16C16C3D (4) | `main:func_80030934` (then `func_80030968`, `func_800309E0`) |
 
 **The chain of stops [M].**
@@ -1265,7 +1265,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed
 | none (start) | `main:func_80030934` (52 B, asm; seeds 0xB60B637, 0xDA74105, 0x147AE16F, 0x16C16C3D) | the aim of a record at a target record (the shot's launch) |
 | `func_80030934` | `main:func_80030968` (120 B) | |
 | `func_80030968` | `main:func_800309E0` (728 B, called by it) | |
-| `func_800309E0` | `st05:func_8011B534` (956 B, with the two seeds that stopped there at the start; entry 2 of `D_80131998`) | not on the swarm branch (still asm there; `st05.tried` has it) |
+| `func_800309E0` | `st05:St05_step_dash_to_point_face_player` (956 B, with the two seeds that stopped there at the start; entry 2 of `D_80131998`) | not on the swarm branch (still asm there; `st05.tried` has it) |
 | `func_8011B534` | `st05:func_8011C198` (every seed so far) | **already C on the swarm branch** (`d48e5653`, wave 23): recorded, not redone |
 | (swarm's `func_8011C198`, scratch) | `st05:func_8011B8F8` (1,020 B, six seeds) | **also C on the swarm branch** (`swarm:src/ovl/st05/text_8011A194.c` line 1067) |
 | (swarm's `func_8011B8F8`, scratch) | `main:func_80037BB4` (96 B, seed 0xB60B637 only) | |
@@ -1289,7 +1289,7 @@ Entries in the 60,000-frame runs with the scratch swap (`cnt.gdb`):
 | 1 | `main:func_80030934` | 52 B | MATCHING (`s32` parameters narrowed to `s16` locals inside: the original narrows in the callee's prologue (`sll`/`sra`), and `s32` is what the overlay declarations say, `xdeclcheck`) | none | `void (u8 *obj, u8 *tgt, s32, s32)` | kept |
 | 2 | `main:func_80030968` | 120 B | MATCHING (the same) | none | `void (u8 *obj, PL_WORK *tgt, s32, s32, s32)` | kept |
 | 3 | `main:func_800309E0` | 728 B | MATCHING (`SquareRoot0` twice, the horizontal distance `flat` and the distance `dist`; the vertical part less `lead * (flat >> 1) / speed`) | none | `void (s16 *from, s16 *to, s16 *vel, s16 *steps, s32 speed, s32 cap, s32 lead)` | kept |
-| 4 | `st05:func_8011B534` | 956 B | FUNCTIONAL (14 differing lines, the order of the true branch of case 1: `docs/hard.md`; about 40 min by hand and two permuter runs) | `src/pc/functest/st05_func_8011B534.c`: 6,054 checks, 28 flawed models rejected, 14 of 14 hand mutations of the production C rejected | `void (StgRec *)` (entry 2 of `D_80131998`) | kept |
+| 4 | `st05:St05_step_dash_to_point_face_player` | 956 B | FUNCTIONAL (14 differing lines, the order of the true branch of case 1: `docs/hard.md`; about 40 min by hand and two permuter runs) | `src/pc/functest/st05_St05_step_dash_to_point_face_player.c`: 6,054 checks, 28 flawed models rejected, 14 of 14 hand mutations of the production C rejected | `void (StgRec *)` (entry 2 of `D_80131998`) | kept |
 | 5 | `main:func_80037BB4` | 96 B | MATCHING (the IDX address through `MEMMAP_PTR(STAGE_IDX + 6)`: the original's symbol `D_8015C006` is the same address after the link, only `tools/diff.py` on the unlinked objects shows the relocation; a permuter run of 6 min found nothing better) | none | `s32 (s32 hit)` (`include/movecheck.h`) | kept |
 
 **Plumbing.** The test of `func_8011B534` needs the player probe `func_80030418` (main, C since T9zo) as a recording double: `--wrap` in `FUNCTEST_FIXED_WRAPS` (`tools/pc/configure_pc.py`), `ft_hook_func_80030418` in `wraps.h` / `wraps.c` (`FtPlProbe`; NULL in every other test calls the production function). Its other four callees reuse hooks that exist (`ft_hook_func_8001A050`, `ft_hook_func_8002FEA4`, `ft_hook_st05_8011CF8C`, `ft_hook_func_80031198`). The test's model is the asm's control flow over a shadow of the RAM windows the case writes (the record, the player record, the position table); every call is logged with the record's state at the call (f44, the counter, the halfwords +0x508..+0x50C, the 8 bytes at +0x14), so the order of the stores against the calls is pinned. The sign of the direction byte and the `+ 0x1000` on the bearing are invisible in the result (every term is taken mod 4096), so no flawed model is made of them.

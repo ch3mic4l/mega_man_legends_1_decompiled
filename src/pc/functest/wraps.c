@@ -547,7 +547,7 @@ u8 *__wrap_func_80031518(void) {
         return ft_gen_hook != NULL ? (s32)ft_gen_hook(K, FTG_ARG(A), FTG_ARG(B), FTG_ARG(C)) : __real_##NAME CALL; \
     }
 
-/* st05_func_801188C0 opts into collision IDs; st1a_func_8011BA74 opts
+/* st05_St05_step_tossed_bounce opts into collision IDs; st1a_func_8011BA74 opts
  * into FTG_D854. st08_func_801018CC opts into FTG_D854 / FTG_E3F0;
  * st05_func_80125880 and st06_St06_step_intro / 8011EEBC opt into
  * FTG_E3F0 only. Other generic-hook fixtures keep the real functions
@@ -597,9 +597,9 @@ void st05__func_8012B948(StgRec *p) {
 }
 FTG_DR(FTG_ST05_BA14, st05__func_8012BA14, (StgRec *p), (p), p, 0, 0)
 /* func_8012B788 returns a byte: the double truncates the scripted result as the callee's own return would */
-u8 __real_st05__func_8012B788(StgRec *p);
-u8 st05__func_8012B788(StgRec *p) {
-    return ft_gen_hook != NULL ? (u8)ft_gen_hook(FTG_ST05_B788, FTG_ARG(p), 0, 0) : __real_st05__func_8012B788(p);
+u8 __real_st05__St05_test_gate_crossed(StgRec *p);
+u8 st05__St05_test_gate_crossed(StgRec *p) {
+    return ft_gen_hook != NULL ? (u8)ft_gen_hook(FTG_ST05_B788, FTG_ARG(p), 0, 0) : __real_st05__St05_test_gate_crossed(p);
 }
 FTG_V(FTG_5D7C0, func_8005D7C0, (void), (), 0, 0, 0)
 FTG_D(FTG_SHL02_8F08, shl_02__Stg_shot_fx_spawn, (StgRec *p, s32 mode), (p, mode), p, mode, 0)
@@ -851,7 +851,7 @@ s32 __wrap_func_80031CA4(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
     return ft_gen_hook != NULL ? (s32)ft_gen_hook(FTG_CA4, FTG_ARG(a), FTG_ARG(b), (long long)(u16)base | ((long long)(u16)lim << 16)) : __real_func_80031CA4(a, b, base, lim);
 }
 FTG_V(FTG_36470, func_80036470, (u8 * block), (block), block, 0, 0)
-/* func_80030418 as st05's func_8011B534 calls it (st05_func_8011B534.c): the hook records the call and returns the test's result, NULL runs the production function */
+/* func_80030418 as st05's St05_step_dash_to_point_face_player calls it (st05_St05_step_dash_to_point_face_player.c): the hook records the call and returns the test's result, NULL runs the production function */
 FtPlProbe *ft_hook_func_80030418;
 s32 __real_func_80030418(u8 *obj, u8 *pl, s16 *a, s32 *b);
 s32 __wrap_func_80030418(u8 *obj, u8 *pl, s16 *a, s32 *b) {

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8012B788` of the st05 overlay (src/ovl/st05/text_8012B314.c; the C symbol of the PC build is st05__func_8012B788): the asm (372 bytes), step by step:
+/* Equivalence test of the FUNCTIONAL `St05_test_gate_crossed` of the st05 overlay (src/ovl/st05/text_8012B314.c; the C symbol of the PC build is st05__St05_test_gate_crossed): the asm (372 bytes), step by step:
  *   - i = 0; e = the pointer in the word at 0x801379E4 + (s8)(byte 0xF of the record) * 0x34; the entries are 6 bytes {s16 x; s16 z; u8 sub; u8 flat}; an entry with x == 0 ends the list (the result is 0).
  *   - n = sub + 1. flat == 0: mid = (player.pos.z + player.pos2.z) >> 1 (arithmetic, the player at 0x800B51B0, pos at +0x14, pos2 at +0x2C, the halfwords x, y, z); the band is z - n * 64 <= mid <= z + n * 64;
  *     the two differences are a = x - (u16)pos2.x and b = x - (u16)rec.pos.x (the record's pos at +0x14). flat != 0: the same with the axes swapped (mid from x, band on x, a = z - (u16)pos2.z, b = z - (u16)rec.pos.z).
@@ -22,7 +22,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-u8 st05__func_8012B788(StgRec *r);
+u8 st05__St05_test_gate_crossed(StgRec *r);
 
 #define O_REC 0x001F0000u /* the record passed in */
 #define O_PL 0x000B51B0u  /* the player */
@@ -127,15 +127,15 @@ static int sf_run(const char *what, unsigned seen[NFLAW + 1]) {
     if (st >= 0)
         exp_ram[O_REC + 0xC] = (u8)st;
     {
-        u8 got = st05__func_8012B788((StgRec *)(ps1ram + O_REC));
+        u8 got = st05__St05_test_gate_crossed((StgRec *)(ps1ram + O_REC));
 
         if (got != (u8)want) {
-            fprintf(stderr, "st05 func_8012B788(%s): value %u, model %u\n", what, (unsigned)got, (unsigned)(u8)want);
+            fprintf(stderr, "st05 St05_test_gate_crossed(%s): value %u, model %u\n", what, (unsigned)got, (unsigned)(u8)want);
             ok = 0;
         }
     }
     if (memcmp(exp_ram, ps1ram, PS1_RAM_SIZE) != 0 || memcmp(keep_scr, g_scratch, PS1_SCRATCH_SIZE) != 0) {
-        fprintf(stderr, "st05 func_8012B788(%s): the store differs from the model\n", what);
+        fprintf(stderr, "st05 St05_test_gate_crossed(%s): the store differs from the model\n", what);
         ok = 0;
     }
     if (seen)
@@ -171,7 +171,7 @@ static void set_case(u8 *ram, int idx, int f0c, const s16 *ent, int n_ent, const
     w16(ram, O_REC + 0x18, (u32)rp[1]);
 }
 
-void functest_st05_func_8012B788(void) {
+void functest_st05_St05_test_gate_crossed(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, seen[NFLAW + 1] = {0};
@@ -255,7 +255,7 @@ void functest_st05_func_8012B788(void) {
 #undef NEXT
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st05 func_8012B788: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st05 St05_test_gate_crossed: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);

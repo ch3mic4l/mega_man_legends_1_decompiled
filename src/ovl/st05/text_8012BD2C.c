@@ -619,7 +619,7 @@ void func_8011B8F0(StgRec *arg0);
 void func_8011C9B0(StgRec *);
 s32 func_8011D0E8(StgRec *, s32, s32);
 void func_8011BCF4(StgRec *arg0);
-void func_8011CC64(StgRec *);
+void St05_step_ground_wave(StgRec *);
 void func_8011BF0C(StgRec *arg0);
 extern u32 D_80131A5C[];
 void func_8011DDF8(ObjHdr *h);
@@ -962,10 +962,10 @@ void func_8012BD2C(StgRec *obj) {
 
 extern u8 D_80138018;
 void func_80053AA4(s32 slot);
-u8 func_8012B788(StgRec *r);
+u8 St05_test_gate_crossed(StgRec *r);
 s32 func_8012BA14(StgRec *r);
 /* When f0D (signed byte) is 0 adds 1 to the word at +0x48; otherwise subtracts 1 from f0D itself (first, when f0D is a multiple of 7:
- * func_8001A050(0x169, player pos)). Then switches on func_8012B788(record). Result 1: state = 0, f09 += 1. Result 2: func_8001A050(0x16A, player pos),
+ * func_8001A050(0x169, player pos)). Then switches on St05_test_gate_crossed(record). Result 1: state = 0, f09 += 1. Result 2: func_8001A050(0x16A, player pos),
  * D_80138018 = func_8012BA14(record), f09 += 1, and state = 3 if D_80138018 is nonzero and the count of entry f0F is 3 and
  * Sce_flag_test(f0F + 0x201) is 0 (else 2); with D_80138018 0 the same test gives 5 (else 4). Result 3: func_8001A050(0x167, ...), then as 0.
  * Result 0: when the word at +0x48 is at least D_801379E4[f0F].limit[count], state = 1 and f09 += 1. Last, when f09 is 2:
@@ -985,7 +985,7 @@ void func_8012BF74(StgRec *obj) {
         }
         obj->f0D -= 1;
     }
-    switch (func_8012B788(obj)) {
+    switch (St05_test_gate_crossed(obj)) {
     case 1:
         obj->state = 0;
         obj->f09 += 1;
