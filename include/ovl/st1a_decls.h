@@ -1028,7 +1028,7 @@ s32 Stg_anim_advance(StgAnim *a);
 void func_8012B8E4(ObjHdr *arg0);
 void func_8012B920(StgRec *arg0);
 void func_8012B95C(StgRec *arg0);
-s32 func_8012C228(StgRec *rec);
+s32 MainGate_step_terminal_screen_effect(StgRec *terminal);
 extern u8 D_80131D34[];
 extern u8 D_80131D54[];
 extern u8 D_80131D24[];

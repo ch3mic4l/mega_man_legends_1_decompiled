@@ -254,3 +254,7 @@ Stg_fx_sparks_update = 0x80128F2C; // type:func
 Stg_ground_check_flags = 0x8010DDAC; // type:func
 Stg_init_actor_record = 0x80110090; // type:func
 MainGate_step_kind_3B_initial_vertical_motion = 0x801283CC; // type:func
+MainGate_step_box_message_06 = 0x8012BD4C; // type:func
+MainGate_step_box_message_08 = 0x8012BEC4; // type:func
+MainGate_step_box_message_07 = 0x8012C03C; // type:func
+MainGate_step_terminal_screen_effect = 0x8012C228; // type:func

@@ -4280,6 +4280,10 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st14 0x801131A4` | `St14_test_message_cell_set_flag_5D` | func | Behaviour (m7-stgsingle7 r1). Linked callback at `0x80116214`; sets flag 0x5D on cell-box success. |
 | `st14 0x801131F0` | `St14_test_message_cell_set_flag_6E` | func | Behaviour (m7-stgsingle7 r1). Linked callback at `0x80116210`; sets flag 0x6E on cell-box success. |
 | `st17 0x80108040` | `St17_group_09_step_scene_scripts` | func | Behaviour (m7-stgsingle7 r1). Linked group `D_8011A9CC[9]` selects `D_8011A7E4[2]`. Saves the pose, advances two script cursors on scene cues and starts a new clip when the clip byte changes. |
+| `st1a 0x8012BD4C` | `MainGate_step_box_message_06` | func | Behaviour (m7-stgsingle7 r1). Linked callback at `0x801396E0`. Tests the player against `D_801006EC`, requests stage message entry 0x06 through `func_80053A08(4, 6)`, and sets handled bit 0x08. |
+| `st1a 0x8012BEC4` | `MainGate_step_box_message_08` | func | Behaviour (m7-stgsingle7 r1). Linked callback at `0x801396E4`. Tests the player against `D_801006F0`, requests stage message entry 0x08 through `func_80053A08(4, 8)`, and sets handled bit 0x10. |
+| `st1a 0x8012C03C` | `MainGate_step_box_message_07` | func | Behaviour (m7-stgsingle7 r1). Linked callback at `0x801396F0`. Tests the player against `D_801006F4`, requests stage message entry 0x07 through `func_80053A08(4, 7)`, and sets handled bit 0x20. |
+| `st1a 0x8012C228` | `MainGate_step_terminal_screen_effect` | func | Behaviour (m7-stgsingle7 r1). `MainGate_step_south_terminal` phase 4. Starts the effect through `func_800398F8` and waits for its idle byte and a 0x5A-tick minimum before the shutter sequence proceeds. |
 
 ## Per-task naming notes
 
