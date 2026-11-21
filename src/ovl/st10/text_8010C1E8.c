@@ -159,7 +159,7 @@ void func_80105F44(ObjHdr *arg0);
 void func_801065FC(u8 *arg0);
 void func_80107B88(u8 *arg0);
 void func_801086DC(StgRec *arg0);
-void func_80108814(StgRec *arg0);
+void Stg_leash_obj_release(StgRec *arg0);
 void func_80108910(StgRec *arg0);
 void func_80108C48(StgRec *arg0);
 void func_8010924C(StgRec *arg0);

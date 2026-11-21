@@ -139,7 +139,7 @@ void func_80104DD0(u8 *arg0, u8 arg1);
 extern u32 D_80109380[];
 void func_80105070(StgRec *arg0);
 void func_80105408(StgRec *arg0);
-void func_80105540(StgRec *arg0);
+void Stg_leash_obj_release(StgRec *arg0);
 void func_8010563C(StgRec *arg0);
 void func_80105974(StgRec *arg0);
 s32 func_80106474(StgRec *arg0);

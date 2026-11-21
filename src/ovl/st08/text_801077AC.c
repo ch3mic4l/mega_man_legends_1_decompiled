@@ -494,8 +494,9 @@ reset_state:
     func_80107EC8(r);
 }
 
-/* One-call wrapper: func_80031824(rec). */
-void func_80107EA8(StgRec *h, u32 unused) {
+/* State 2 of the leashed object's table (slot 0 Stg_leash_obj_init): the release.
+ * One-call wrapper: func_80031824(rec). */
+void Stg_leash_obj_release(StgRec *h, u32 unused) {
     u8 *p = (u8 *)h;
     func_80031824(p);
 }
