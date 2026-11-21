@@ -20,7 +20,7 @@ s32 func_8003B360(s32 rec);
 s32 Stage_choice_set(s32 stage, s32 rec, s32 state);
 s32 Stage_choice_get_packed(s32 record_index);
 extern s8 Game_stage[], D_80089F04[];
-extern u8 D_80097D74[][7]; /* seven states for each of the four levels, used by Stage_apply_city_hall_level; the rows are seven bytes wide (`[level][i]`) because that is the form the permuter found at score 0 for the last loop */
+extern u8 Stage_city_hall_level_choices[][7]; /* Choice states indexed by level and IDX slot. */
 extern s32 D_800BD3B8[]; /* per group, 0x80 words of 2-bit choices for the 16 records of a block (0x200 bytes a group) */
 
 /* Derive a level from the counter and limit, then apply it to matching IDX records.
@@ -95,7 +95,7 @@ void Stage_apply_record_level(u32 *counter, u32 limit, u32 tag, s32 stage, s32 l
 }
 
 /* Derive the City Hall level from the counter and the tagged control record's choice.
- * The stage IDX supplies all seven slot IDs. Apply the chosen row of D_80097D74
+ * The stage IDX supplies all seven slot IDs. Apply the chosen row of Stage_city_hall_level_choices
  * to those records, set flag 0x243 when spending the counter, and keep flag
  * 0x23D set below level 3. */
 void Stage_apply_city_hall_level(u32 *counter, u32 limit, u32 tag, s32 stage) {
@@ -162,7 +162,7 @@ void Stage_apply_city_hall_level(u32 *counter, u32 limit, u32 tag, s32 stage) {
         }
     }
     for (index = 0; index < 7; index++) {
-        Stage_choice_set(6, record_ids[index], D_80097D74[level][index]);
+        Stage_choice_set(6, record_ids[index], Stage_city_hall_level_choices[level][index]);
     }
     if (level < 3) {
         func_8001DA8C(0x23D);
