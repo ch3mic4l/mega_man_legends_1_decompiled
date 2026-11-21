@@ -149,6 +149,7 @@ tests/test_stage_collision.py	farm	passes in a game-free git-archive copy, no sk
 tests/test_stage_spawns.py	farm	passes in a game-free git-archive copy, no skips	0.2
 tests/test_story_card.py	farm	passes in a game-free git-archive copy, no skips	0.4
 tests/test_symfile.py	farm	passes in a game-free git-archive copy, no skips	0.5
+tests/test_symmerge.py	farm	passes in a game-free git-archive copy, no skips	1.0
 tests/test_tablecheck.py	farm	passes in a game-free git-archive copy, no skips	3.2
 tests/test_trace_report.py	farm	passes in a game-free git-archive copy, no skips	0.3
 tests/test_untested_functional.py	farm	passes in a game-free git-archive copy, no skips	3.2
