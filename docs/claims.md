@@ -1197,6 +1197,10 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle4 r1: st12/text.c 80100510 actor scene transition 0x33 | in progress |
 | farmhits (lane1) | m7-stgsingle4 r1: include/ovl/st05obj.h and st06_decls.h, st0c_decls.h, st0e_decls.h, declarations only for the four already named functions | in progress |
 | mml-coder4 (lane4) | m7-stgsingle7 r1: st1e/text.c ending cue tick reload comments at 80100910 and 80100B34 | in progress |
+| mml-coder4 (lane4) | m7-stgsingle7 r1: st17/text_8010C36C.c timed path handler 8010CE88 only | in progress |
+| mml-coder4 (lane4) | m7-stgsingle7 r1: st14/text_8010CB98.c cell box predicate 80113084 and its message call sites only | in progress |
+| mml-coder4 (lane4) | m7-stgsingle7 r1: st1a/text_80127AE4.c kind 0x3B phase entry 801283CC and its declaration only | in progress |
+| mml-coder4 (lane4) | m7-stgsingle7 r1: st1e/text.c address clarification for the two ending cue tick comments above: 801005B0 and 80100664 | in progress |
 
 ## Coordination point: `game_80037534.c`
 
