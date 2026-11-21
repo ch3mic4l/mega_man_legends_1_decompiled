@@ -593,6 +593,10 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x80031DCC` | `Bearing_in_opposed_windows_vec` (proposed) | func | behaviour: shot and contact overlay callers test a VECTOR bearing against two windows, rotating the second by half a turn. Shared callers cross lanes. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
+| `main 0x80031E60` | `Bearing_in_windows_vec` (proposed) | func | behaviour: the stage 9 contact tests use two VECTOR bearing windows without an opposed center. Shared callers cross lanes. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
+| `main 0x80031EF0` | `Bearing_in_opposed_windows_svec` (proposed) | func | behaviour: short-vector counterpart of func_80031DCC, with the same half-turn adjustment of the second window. Shared callers cross lanes. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
+| `main 0x80031D5C` | `Bearing_step_toward_angle` (proposed) | func | behaviour: returns the signed halfword step toward the target angle along the selected arc, using the supplied limit when the residual reaches it. FUNCTIONAL with fixture coverage. Shared callers cross lanes. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
 | `main 0x80068290` | `Scene_prepare_takeoff_entry_1` | func | behaviour: row 1 of Scene_takeoff_handler_rows selects Flutter takeoff entry 1 in its first frame. Sets initial actor phase and flags for that entry. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
 | `main 0x80068344` | kept | func | Script row 2 puts actor slot 2 into phase 1 at frame zero and seeds its position word and halfword at +0x56. The effect of the phase is still unverified. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
 | `main 0x80068728` | kept | func | Script row 6 also sets slot 2 to phase 1, clears the scene word at +0x64 and sets slot 3's byte at +0x0E. The purpose of that byte is unverified. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |

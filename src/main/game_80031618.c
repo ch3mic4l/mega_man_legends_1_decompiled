@@ -297,82 +297,78 @@ s32 func_80031CA4(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (the permuter reached score 25: the result sits in a3 instead of v1, nothing else differs). The signed step from the angle
- * arg1 to the angle arg0 (4096 = a full turn), limited by arg2: d = (arg0 - arg1) modulo 0x1000 as a signed halfword, then d itself when it is under
- * the limit (d under 0x800, the short way forwards), d - 0x1000 when the way back (0x1000 - d) is under the limit, else the limit with the sign of the
- * way (arg2 forwards, -arg2 backwards). The result is a sign-extended halfword in v0 (the asm ends in sll/sra), declared s32 as the callers use it
- * (some store the raw v0 without a second sll/sra). */
-s32 func_80031D5C(s32 arg0, s32 arg1, s32 arg2) {
-    s32 r = arg2;
+/* FUNCTIONAL: the best measured form scored 25 with the result in a3 instead of v1.
+ * Returns the signed step from current to target on a 0x1000-unit turn, clamped to limit.
+ * Reuses the angle arguments to compute the wrapped delta. The s32 result is sign-extended
+ * from a halfword, which callers can store directly. */
+s32 func_80031D5C(s32 target, s32 current, s32 limit) {
+    s32 step = limit;
 
-    arg0 -= arg1;
-    arg1 = arg0;
-    if ((s16)arg0 < 0) {
-        arg1 = arg0 + 0x1000;
+    target -= current;
+    current = target;
+    if ((s16)target < 0) {
+        current = target + 0x1000;
     }
-    arg0 = (s16)arg1;
-    if (arg0 < 0x800) {
-        if (arg0 < (s16)arg2) {
-            r = arg1;
+    target = (s16)current;
+    if (target < 0x800) {
+        if (target < (s16)limit) {
+            step = current;
         }
     } else {
-        s32 lim = (s16)arg2;
+        s32 signed_limit = (s16)limit;
 
-        r = arg1 - 0x1000;
-        if (0x1000 - arg0 >= lim) {
-            r = -arg2;
+        step = current - 0x1000;
+        if (0x1000 - target >= signed_limit) {
+            step = -limit;
         }
     }
-    return (s16)r;
+    return (s16)step;
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", func_80031D5C);
 #endif
 
-/* Is the bearing from a to b (func_800310CC, 0..0xFFF) inside two windows modulo 0x1000?
- * ((w1 + ang - base1) & 0xFFF) <= 2 * (s16)w1, and the same with base2 - 0x800 and w2 (bearing.h).
- * Sums on unsigned words (the original wraps). Called by the shot / contact tests of many stages. */
-s32 func_80031DCC(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2) {
-    u32 ang = func_800310CC(a, b);
-    u32 b2 = (u32)base2 - 0x800;
-    u32 d2 = ((u32)w2 + (ang - b2)) & 0xFFF;
-    u32 d1 = ((u32)w1 + (ang - (u32)base1)) & 0xFFF;
+/* Tests the bearing from the first VECTOR to the second against two angular windows, with the second centered half a turn back.
+ * The unsigned differences wrap modulo 0x1000. Stage shot and contact tests call this helper. */
+s32 func_80031DCC(VECTOR *from, s32 first_center, s32 first_half_width, VECTOR *to, s32 second_center, s32 second_half_width) {
+    u32 bearing = func_800310CC(from, to);
+    u32 opposed_center = (u32)second_center - 0x800;
+    u32 second_delta = ((u32)second_half_width + (bearing - opposed_center)) & 0xFFF;
+    u32 first_delta = ((u32)first_half_width + (bearing - (u32)first_center)) & 0xFFF;
 
-    if ((s32)d1 <= (s32)((u32)w1 << 0x10) >> 0xF) {
-        if ((s32)d2 <= (s32)((u32)w2 << 0x10) >> 0xF) {
+    if ((s32)first_delta <= (s32)((u32)first_half_width << 0x10) >> 0xF) {
+        if ((s32)second_delta <= (s32)((u32)second_half_width << 0x10) >> 0xF) {
             return 1;
         }
     }
     return 0;
 }
 
-/* func_80031DCC's twin without the 0x800 in the second window: is the bearing from a to b
- * (func_800310CC) inside two windows modulo 0x1000? Called by the stage 9 effects' contact code.
- * Sums on unsigned words (the original wraps). Proposed name: Bearing_in_windows_vec. */
-s32 func_80031E60(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2) {
-    u32 ang = func_800310CC(a, b);
-    u32 d2 = ((u32)w2 + (ang - (u32)base2)) & 0xFFF;
-    u32 d1 = ((u32)w1 + (ang - (u32)base1)) & 0xFFF;
+/* Tests the VECTOR bearing against both windows around their supplied centers. Stage 9 effects call this for contact.
+ * Each unsigned difference wraps modulo 0x1000. Proposed name: Bearing_in_windows_vec. */
+s32 func_80031E60(VECTOR *from, s32 first_center, s32 first_half_width, VECTOR *to, s32 second_center, s32 second_half_width) {
+    u32 bearing = func_800310CC(from, to);
+    u32 second_delta = ((u32)second_half_width + (bearing - (u32)second_center)) & 0xFFF;
+    u32 first_delta = ((u32)first_half_width + (bearing - (u32)first_center)) & 0xFFF;
 
-    if ((s32)d1 <= (s32)((u32)w1 << 0x10) >> 0xF) {
-        if ((s32)d2 <= (s32)((u32)w2 << 0x10) >> 0xF) {
+    if ((s32)first_delta <= (s32)((u32)first_half_width << 0x10) >> 0xF) {
+        if ((s32)second_delta <= (s32)((u32)second_half_width << 0x10) >> 0xF) {
             return 1;
         }
     }
     return 0;
 }
 
-/* func_80031DCC on SVECTORs: is the bearing from a to b (func_80031198, 0..0xFFF) inside two
- * windows modulo 0x1000? The windows start at base1 - w1 and base2 - 0x800 - w2 (bearing.h).
- * Sums and shifts on unsigned words (the original wraps). */
-s32 func_80031EF0(SVECTOR *a, s32 base1, s32 w1, SVECTOR *b, s32 base2, s32 w2) {
-    u32 ang = func_80031198(a, b);
-    u32 b2 = (u32)base2 - 0x800;
-    u32 d2 = ((u32)w2 + (ang - b2)) & 0xFFF;
-    u32 d1 = ((u32)w1 + (ang - (u32)base1)) & 0xFFF;
+/* The SVECTOR form of func_80031DCC. The first window uses the supplied center, and the second center rotates back by half a turn.
+ * Each unsigned difference wraps modulo 0x1000. */
+s32 func_80031EF0(SVECTOR *from, s32 first_center, s32 first_half_width, SVECTOR *to, s32 second_center, s32 second_half_width) {
+    u32 bearing = func_80031198(from, to);
+    u32 opposed_center = (u32)second_center - 0x800;
+    u32 second_delta = ((u32)second_half_width + (bearing - opposed_center)) & 0xFFF;
+    u32 first_delta = ((u32)first_half_width + (bearing - (u32)first_center)) & 0xFFF;
 
-    if ((s32)d1 <= (s32)((u32)w1 << 0x10) >> 0xF) {
-        if ((s32)d2 <= (s32)((u32)w2 << 0x10) >> 0xF) {
+    if ((s32)first_delta <= (s32)((u32)first_half_width << 0x10) >> 0xF) {
+        if ((s32)second_delta <= (s32)((u32)second_half_width << 0x10) >> 0xF) {
             return 1;
         }
     }

@@ -7470,3 +7470,10 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `func_80068728` → kept. Script row 6 also sets slot 2 to phase 1, clears the scene word at +0x64 and sets slot 3's byte at +0x0E. The purpose of that byte is unverified.
 - `func_8006849C` → `Scene_prepare_takeoff_entry_2` (proposed). behaviour: row 4 selects Flutter takeoff entry 2 when word0C is zero and clears flag mask 0x02 on actors 1 and 2. The inherited signed temporary used to share a clear mask needs a named ruling or reformulation before rename.
 - `func_80068244` → `Scene_prepare_takeoff_entry_0`. behaviour: row 0 of Scene_takeoff_handler_rows resets the first actor's phase and selects Flutter takeoff entry 0 in its first frame.
+
+### `game_80031618.c`
+
+- `func_80031DCC` → `Bearing_in_opposed_windows_vec` (proposed). behaviour: shot and contact overlay callers test a VECTOR bearing against two windows, rotating the second by half a turn. Shared callers cross lanes.
+- `func_80031E60` → `Bearing_in_windows_vec` (proposed). behaviour: the stage 9 contact tests use two VECTOR bearing windows without an opposed center. Shared callers cross lanes.
+- `func_80031EF0` → `Bearing_in_opposed_windows_svec` (proposed). behaviour: short-vector counterpart of func_80031DCC, with the same half-turn adjustment of the second window. Shared callers cross lanes.
+- `func_80031D5C` → `Bearing_step_toward_angle` (proposed). behaviour: returns the signed halfword step toward the target angle along the selected arc, using the supplied limit when the residual reaches it. FUNCTIONAL with fixture coverage. Shared callers cross lanes.
