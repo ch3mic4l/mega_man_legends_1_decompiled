@@ -1208,7 +1208,7 @@ void Flutter_cue_03_switch_scene_49_actor_group(StgRec *scene) {
     }
     if (scene->f10 == 0x4B) {
         actor_to_advance = PS1_P(StgRec, scene->f24);
-        actor_to_advance->state = (u8)(actor_to_advance->state + 1);
+        actor_to_advance->state = (actor_to_advance->state + 1);
     }
 }
 

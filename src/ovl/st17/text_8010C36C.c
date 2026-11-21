@@ -830,10 +830,8 @@ void St17_step_mirrored_actor_path(StgRec *actor, StgSubTail *motion) {
 /* Integrates the selected acceleration schedule and updates the fixed-point position.
  * On the reset flag, returns the actor to the starting mark for its path. */
 void St17_step_paired_motion_path(StgRec *actor, StgSubTail *motion) {
-    u8 path;
-    /* NEEDED (formlint plain variants): local reset_path: u8 -> u32: 1 differing lines.
-     */
-    u8 reset_path;
+    u32 path;
+    s32 reset_path;
 
     if (actor->state == 0) {
         motion->f18 = 0;
@@ -1525,7 +1523,7 @@ void func_8010E7F8(StgRec *obj, s32 *sub_words) {
 /* Changes acceleration at the scheduled ticks for the outer motion paths.
  * Clears the acceleration and requests a position reset at tick 0x1BC. */
 void St17_step_outer_path_acceleration(StgRec *actor, StgSubTail *motion) {
-    s16 tick = motion->f18;
+    s32 tick = motion->f18;
 
     if (tick < 0x1BC) {
         switch (tick) {
@@ -1667,7 +1665,7 @@ void func_8010EBC0(StgRec *obj, u8 *sub_bytes, s32 kind_value, s32 brightness) {
  * the counters of the other two modes and the selection bits. */
 void St17_choose_effect_cycle_flags(StgRec *actor, StgCounters *counters) {
     /* the counter comparisons are written as "a <= b" (the not-less arm first): that is the load and branch order of the original */
-    u8 mode = actor->f09;
+    s32 mode = actor->f09;
     s32 selection_bits = (counters->f16 >> 5) & 7;
 
     switch (mode) {

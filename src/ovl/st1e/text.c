@@ -1171,7 +1171,7 @@ void Stg_start_animation_3(StgRec *r) {
 
 /* Advances the epilogue actor's Z rotation by 0x11C per tick. */
 void Ending_step_actor_z_rotation(StgRec *actor) {
-    actor->f58 = (u16) (actor->f58 + 0x11C);
+    actor->f58 =  (actor->f58 + 0x11C);
 }
 
 extern u32 D_80104A38[];

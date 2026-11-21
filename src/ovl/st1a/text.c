@@ -837,6 +837,8 @@ void MainGate_cue_20_spawn_flash_effect(StgRec *rec) {
  * Updates both the integer and fixed-point position. */
 void MainGate_opening_cue_21_step_linked_actor_z(StgRec *scene) {
     TitleCtl *controller = (TitleCtl *)scene;
+    /* NEEDED (formlint plain variants): local next_z u16 -> u32 or s32,
+     * 1 differing line each. */
     u16 next_z;
     StgMove *linked_motion;
 

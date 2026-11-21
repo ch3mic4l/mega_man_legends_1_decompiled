@@ -198,7 +198,7 @@ extern u16 D_8011AF0C[];
 /* Bobs the flyby actor using the scratchpad phase. At scene cue counts, enables or
  * clears a roll adjustment from the four-entry D_8011AF0C table. */
 void St17_step_flyby_bob_and_rock(StgRec *actor) {
-    u16 scratch_phase;
+    u32 scratch_phase;
 
     switch (D_800C4C58) {
     case 0x28:

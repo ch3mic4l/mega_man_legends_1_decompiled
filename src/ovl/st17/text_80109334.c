@@ -842,7 +842,7 @@ void func_8010BE04(StgRec *arg0);
  * schedule an effect cue and occasional transitions out of the orbit. */
 void St17_step_actor_orbit_with_effects(StgRec *actor) {
     StgSpawnCur *cursor = (StgSpawnCur *)((u8 *)actor + 0x4E0); /* PS1-layout */
-    s16 orbit_angle;
+    s32 orbit_angle;
     /* NEEDED (formlint plain variants): local heading: u16 -> u32: 1 differing lines. local
      * heading: u16 -> s32: 1 differing lines.
      */
@@ -852,9 +852,9 @@ void St17_step_actor_orbit_with_effects(StgRec *actor) {
     orbit_angle = (heading - 0x400) & 0xFFF;
     actor->f56 = heading;
     cursor->f00 = orbit_angle;
-    actor->pos.x = (s16) ((u32) (rsin((s32) orbit_angle) * 7) >> 3);
+    actor->pos.x =  ((u32) (rsin((s32) orbit_angle) * 7) >> 3);
     actor->pos.y = cursor->pos.y - 0x800;
-    actor->pos.z = (s16) ((u32) (rcos((s32) cursor->f00) * 7) >> 3);
+    actor->pos.z =  ((u32) (rcos((s32) cursor->f00) * 7) >> 3);
     actor->f1C = (u32)(s32)actor->pos.x << 0x10;
     actor->f20 = (u32)(s32)actor->pos.y << 0x10;
     actor->f24 = (u32)(s32)actor->pos.z << 0x10;
