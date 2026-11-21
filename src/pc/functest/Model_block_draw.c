@@ -1,9 +1,9 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived layout offsets, screen words, depths, slot numbers, colour/texture words and tag lengths of the rows. */
-/* Equivalence test of the FUNCTIONAL `func_8002E3D0` (src/main/game_8002D004.c): draws one model block as flat-shaded textured triangles (7-word POLY_FT3-like, code 0x24)
+/* Equivalence test of the FUNCTIONAL `Model_block_draw` (src/main/game_8002D004.c): draws one model block as flat-shaded textured triangles (7-word POLY_FT3-like, code 0x24)
  * and quads (9 words, code 0x2C) from the write pointer at scratchpad 0x70, linked into the ordering table at scratchpad 0x3C at OTZ / 2 of their corners.
  * Stage21 fixture rule (rendtest.h): complete images, literal rows, the asm model, random sweeps, controls.
  *
- * The asm (func_8002E3D0.s), transcribed as `model()`: the head is {u8 ntri, nquad, nvert, pad; u32 tri, quad, rgb, vtx}. With nvert == 0 nothing happens (the face lists are skipped
+ * The asm (Model_block_draw.s), transcribed as `model()`: the head is {u8 ntri, nquad, nvert, pad; u32 tri, quad, rgb, vtx}. With nvert == 0 nothing happens (the face lists are skipped
  * too). Else the first vertex group (three 8-byte vertices, six words) goes into GTE registers 0..5 and a do-while runs in steps of three vertices while the counter is below nvert:
  * RTPT, the vertex pointer moves on by 0x18, the next six words are loaded (the last group reads past the vertex array), SXY0..2 go to three words of the scratchpad table at 0x100
  * (swc2 12 / 13 / 14), the depths SZ1..SZ3 (mfc2 17..19) to three halfwords at 0x300, the six words go into registers 0..5, both tables move on (12 / 6 bytes).
@@ -22,7 +22,7 @@
  * model against C, memory and all 64 GTE registers. NOT covered: scenes whose slot or primitive leaves the window (the model drops them); the vertex and index values the game never builds. */
 #include "rendtest.h"
 
-void func_8002E3D0(void *head);
+void Model_block_draw(void *head);
 
 #define DATA 0x00152000u
 #define DATA_LEN 0x200u
@@ -175,7 +175,7 @@ static void model(void) {
             return;
 }
 static void run_c(void) {
-    func_8002E3D0(ps1ram + DATA);
+    Model_block_draw(ps1ram + DATA);
 }
 static const RtTest test = {model, run_c, M_NMUT - 1};
 
@@ -358,7 +358,7 @@ static void sweep_scene(Row *r) {
     mt_gte_start();
 }
 
-void functest_func_8002E3D0(void) {
+void functest_Model_block_draw(void) {
     static Row r;
     static char what[40];
     unsigned i, cases = 0, dirty = 0;

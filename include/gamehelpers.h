@@ -99,7 +99,7 @@ PS1_LAYOUT(FxItemEntry, 16);
 /* The screen-effect handler of the START screen's strip effect (src/main/game_80064060.c, FUNCTIONAL): func_80064060 calls it through D_8008DD64[kind]; draws the sprite table `rec->word` points at. */
 void Fx_strip_draw(EffectRec *rec);
 /* The screen-effect handler of the item grid (kind 1 of D_8008DD64; src/main/game_80064060.c, FUNCTIONAL): draws the item table `rec->word` points at. */
-void func_8006430C(EffectRec *rec);
+void Fx_grid_draw(EffectRec *rec);
 void func_80061E0C(void);
 /* The number drawer func_80061E0C calls (src/main/game_8005ECE0.c, asm): writes up to `flags & 0xFF` digit sprites of `value` (a 5-word primitive each: the digit i from the left at
  * `xy` + 7 * i, y in the high halfword) into the primitive chain at the PS1 address `prim` and returns the PS1 address after the last one; flag bit 0x100 skips leading zeros, 0x200

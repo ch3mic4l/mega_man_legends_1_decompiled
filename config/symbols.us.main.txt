@@ -575,3 +575,7 @@ Map_edge_move = 0x8004F44C; // type:func
 Map_edge_move_nearer = 0x80050400; // type:func
 Map_wall_probe = 0x800497CC; // type:func
 Hud_step = 0x8005C2B8; // type:func
+Effect_draw_queued = 0x8002D50C; // type:func
+Model_block_draw = 0x8002E3D0; // type:func
+Effect_scale_step_fade = 0x800477A0; // type:func
+Fx_grid_draw = 0x8006430C; // type:func
