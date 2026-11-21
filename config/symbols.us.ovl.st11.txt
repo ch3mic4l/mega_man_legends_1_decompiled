@@ -101,3 +101,4 @@ Stg_turning_actor_approach = 0x801057C8; // type:func
 Stg_turning_actor_fire_burst = 0x801058E8; // type:func
 Stg_turning_actor_recoil = 0x80105CE0; // type:func
 Stg_turning_actor_check_attack = 0x80105F7C; // type:func
+Stg_turning_actor_throw_fragments = 0x80106174; // type:func

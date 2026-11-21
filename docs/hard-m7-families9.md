@@ -23,7 +23,7 @@ The 820 B source carried two `formlint` PLAIN MATCHES (`(u16)` casts of the chil
 `sub->u38.link`: a local copy gives 752 B against 820 B, 47 differing lines); both were fixed in the source and the copy. The extentlint shift
 casts in that function came with the touch.
 
-### 2. The 544 B family (`st0a:func_8010A8B8`, copies in `st0c`, `st10`, `st11`)
+### 2. The 544 B family (`st0a:Stg_turning_actor_throw_fragments`, copies in `st0c`, `st10`, `st11`)
 
 An actor step that throws two fragments. m2c's goto form is the clue: `func_8002FFC4` is called from **four** sites (two arms of the height, each with
 its two side offsets), the compiler cross-jumps their tail. Written with one call and a computed offset it is 512 B; with the offset as a ternary
