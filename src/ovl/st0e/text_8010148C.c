@@ -176,7 +176,7 @@ void func_8010148C(StgRec *obj, s32 unused) /* the state table D_80110294 passes
 /* Per-frame handler: fAD = fAC; f15E = 0x4210. When f08 is non-zero, the u16 at 0x308 gets mask 1 set or cleared by func_8003648C(rec + 0x328, rec).
  * Calls D_8011029C[f08](rec). Then when f08 is 0: func_80051B68(rec, 1, -1, 0x01000000); otherwise func_800341BC(rec + 0x310, the s16 at 0x31E, 0, 0x8000, f01, rec + 0x320, the word at 0x30C, 0, 0).
  * When fAD still equals fAC: func_80032488(rec). Finally the word at 0x320 = 0.
- * Slot 1 of the interactive object's two-entry table D_80110294 (slot 0 Stg_interactive_object_state): its per-frame run through the five-entry f08 table. */
+ * Slot 1 of the interactive object's two-entry table D_80110294 (its slot 0 is this overlay's own handler, not st00's Stg_interactive_object_state): its per-frame run through the five-entry f08 table. */
 void Stg_interactive_object_run(StgRec *rec, s32 unused) {
     u8 *blk;
     u32 bits;

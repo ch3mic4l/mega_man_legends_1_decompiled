@@ -8500,3 +8500,26 @@ it is); locals and parameters were already readable. 41 rows in the names table 
 - Deferred `Title_finish_player_handoff` (st05 `80101420`, FAKEMATCH audit cannot track the rename past the st02 homonym); `Stg_step_tracking_fire` (st05 `80112B58`, lane6 declaration overlap); and `Stg_request_lake_entry` (st0b `80101070`, other lanes' overlapping scene hunk). The Uptown initializer at `8010BDC0` was also reverted after confirming its st1c family peer in `docs/hard-m7-sweep65.md`. All four were byte-identical before their reverts. Master took the Cardon departure controller under `Stg_step_cardon_entry_3_gate` while this pass was open.
 - Raid proposals for st05 `80104250`, `80104E08` and `80104FFC`: `Stg_step_raid_deploy_actor_2`, `Stg_step_raid_dialogue_actor_2` and `Stg_step_raid_dialogue_actor_3`. Their record accesses need layout work before the names land. Retained the st07 title-confirmation proposal (`80100598`), where a local replacing the reread matched. Other deferred proposals are `Title_step_glyph_cues` (st05 `80100E08`, interleaved scalar externs) and `Stg_scene_step_actor_ascent` (st02 `80102538`, incompatible argument to an unprototyped callee).
 - Family leads for lane6 include the st07 `801046A0` effect variant dispatcher and the st00 `801172FC` sprite dispatcher. The st04 `801053BC` and st0f `80103E08` dialogue selectors have equivalent roles under closely related player-turn dispatchers. The report lists their peers and the larger masked-body families.
+## m7-stgname6 r1
+Scope: shared stage families with four or more copies after m7-stgname5, MATCHING first, then FAKEMATCH copies (identifier renames
+only, one unit per commit; 2026-11-21). Each copy keeps its comment, with one purpose line added (the table slot that holds it); a
+clause saying the function keeps its address name was dropped where it was named. 57 rows in the names table (`m7-stgname6 r1:`):
+42 names, 302 copies, 98,816 B (MATCHING 39 names, 284 copies; FAKEMATCH 3 names, 18 copies).
+- Modules named slot by slot from the table that dispatches them (checked per overlay): the tile cube (`Stg_tile_cube_init`,
+  `_wait_event_set`, `_flatten`, `_wait_event_clear`, `_restore`), the route actor (`Stg_route_actor_init`, `_step`, `_run`) and
+  `Stg_facing_actor_run`, the homing orb (`Stg_homing_orb_init`, `_grow`, `_fly`, `_fade`), the throwable object
+  (`Stg_throwable_run`, `_break`, `_draw_still`), the leashed object (`Stg_leash_obj_run`, `_wander`, `_return_home`, `_hover`,
+  `_pick_wander`), the turning actor (`Stg_turning_actor_wait`, `_approach`, `_fire_burst`, `_recoil`, `_check_attack`,
+  `_throw_fragments`), the hopping actor (`Stg_hopper_init`, `_hop_short`, `_bounce_drop`, `_wait_hit`), the interactive object
+  (`Stg_interactive_object_run`, `_talk`, `_countdown`, `_setup`), the talking NPC's helpers (`Stg_talk_npc_setup`,
+  `Stg_npc_pick_mode_by_distance`), the 17-overlay kind-table wrapper `Stg_actor_slot_run` and `Stg_vram_strip_scroll`.
+- FAKEMATCH copies, rename only, one unit per commit: `Stg_throwable_fly` (st00, st05, st06, st0a, st0b, st14; first named
+  `Stg_throwable_idle` in this task and renamed when the body turned out to be the flight state),
+  `Stg_step_launched_object_blink_out` (st05, st06, st0a, st0b, st13, st14) and `Stg_hopper_chase_player` (st05, st06, st0a, st0c,
+  st10, st11).
+- Left out: st09's FAKEMATCH copies of `Stg_throwable_fly` and `Stg_step_launched_object_blink_out` (lane3 edits
+  st09/text_80111650.c; the commits were reverted), st05 func_8010C664 (same asm as `Stg_hopper_wait_hit` but slot 0 of a different
+  table, D_80130B48), the 1,088-byte family and its sibling whose comments record that the actor stays unnamed, and families whose
+  object is not known yet (the kind-47 object, the tint-mode enemy, the walker's slots 6 and 7).
+- 299e3433fb is a `git revert` with git's default subject; d86537df9f puts back the historical rows of docs/claims.md and
+  docs/hard*.md that tools/rename.py rewrote.
