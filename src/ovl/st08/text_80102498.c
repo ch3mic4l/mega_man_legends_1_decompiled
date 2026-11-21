@@ -560,8 +560,9 @@ void Stg_idle_action_end(StgRec *r) {
     }
 }
 
-/* When fA7 is negative, sets state = 0. */
-void func_801030F4(StgRec *r) {
+/* When fA7 is negative, sets state = 0.
+ * State 3 of the idle mode (st08's table D_801138A4): the copy of Stg_idle_anim_wait. */
+void Stg_idle_anim_wait(StgRec *r) {
     if (r->fA7 < 0) {
         r->state = 0;
     }
