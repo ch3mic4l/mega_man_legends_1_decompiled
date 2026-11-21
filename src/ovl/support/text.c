@@ -727,12 +727,10 @@ extern s8 D_800B55FE;
 extern u8 D_800B55FF;
 extern u8 D_800B5320;
 
-/* The cursor step of the weapon list of Roll's "Change Weapon" / "Enhance Weapon" screens (the Support_step_fn that Support_roll_change_weapon's step 4 runs when the CD is idle and Support_list_answer is neither 1 nor 2). Only while the
- * scroll counter D_801DC212 is 0: the pad halfword D_800C0C26 (bit 0x10 up, 0x40 down) sets the direction Support_weapon_list_dir to -1 or +1, which moves the list position Support_menu_selection (wrapping 0..12). If the weapon at the new position
- * (D_801DC0C8[position]) is not owned (scene flag 0x4C0 + it clear) the scroll counter is just set to 16 * direction; otherwise, on a move, the counter is set the same way, the direction is cleared, the sound
- * func_80053AA4(0) plays, the line's text starts (slot 0, entry D_801DC088[position] low byte) and the view angles D_801DC290..294 are cleared. Then the pad halfword D_800C0C2A: bit 0x1000 sets Support_list_answer = 2 (sound
- * 0); bits 0x4008 take the weapon: sound 0, text entry 0x65, sound 0x88, Support_model_b_anim_request = 8, Support_list_answer = 1, the player's weapon byte D_800B5322 = the entry, func_80037594, and, when D_800B55FE is positive, func_8002EE90(8, 0x80),
- * D_800B5320 = the weapon byte and D_800B55FF = 1 if that byte is positive, else 0, then func_8001F5E4. No result. Name: behaviour (the list cursor of Support_roll_change_weapon's step 4). */
+/* The weapon list's cursor for "Change Weapon": Support_roll_change_weapon's step 4 runs it while the CD is idle and Support_list_answer is
+ * 0 (or any value but 1 and 2). Pad D_800C0C26 up/down moves Support_menu_selection (wrapping 0..12) through Support_weapon_list_dir and the
+ * scroll counter D_801DC212; on an owned weapon a move restarts its text line, pad D_800C0C2A mask 0x1000 answers 2 (back), mask 0x4008
+ * takes the weapon (answer 1, the player's weapon byte D_800B5322, func_80037594 and the equip calls). Name: behaviour. */
 void Support_roll_change_weapon_cursor(void) {
     u16 *weapon_ptr; /* the locals' types and order are the ones that match (permuter) */
     int pad;
@@ -797,14 +795,11 @@ void Support_roll_change_weapon_cursor(void) {
 extern u16 D_8008D8EC[];
 extern u8 D_800B56A4[];
 
-/* The cursor step of the weapon list of Roll's "Enhance Weapon" screen (step 4's helper of Support_roll_enhance_weapon; the twin of Support_roll_change_weapon_cursor, which serves "Change Weapon"). Only while the scroll counter D_801DC212 is
- * 0: the pad halfword D_800C0C26 (bit 0x10 up, 0x40 down) sets the direction Support_weapon_list_dir to -1 or +1 and moves the list position Support_menu_selection (wrapping 0..12). If the weapon at the new position (scene flag
- * 0x4C0 + D_801DC0C8[position]) is not owned the scroll counter is just set to 16 * direction. Otherwise, on a move, the counter is set the same way, the direction cleared, sound 0 played, the position
- * given to func_8005C24C and the text entry 0x83 started in slot 0 (Support_roll_change_weapon_cursor starts a per-weapon entry instead), and the view angles D_801DC290..294 cleared. Then the pad halfword D_800C0C2A: bit 0x1000
- * sets Support_list_answer = 2, steps Support_sub_step_2 and plays sounds 0 and 1; bits 0x4008 take the weapon: sound 0, ten times a halfword (picked from the table D_8008D8EC by the position
- * and the weapon's byte in D_800B56A4; what func_8005C224 does with it was not read) is passed to func_8005C224, the text entry 0x99 starts, Support_model_b_anim_request = 8 and Support_list_answer = 1. No result; the name stays `func_` (the screen's other steps have none).
- * The position is reached from the state block's address (as the original does: the first half through +0x56 of D_801DC212, the rest through the global) and func_8005C24C is called without its s8 prototype
- * (the original passes the whole word). */
+/* The weapon list's cursor for "Enhance Weapon": Support_roll_enhance_weapon's step 4 runs it every frame (the twin of
+ * Support_roll_change_weapon_cursor). The same up/down move of Support_menu_selection; on an owned weapon a move calls
+ * func_8005C24C with the position (the whole word, as the original) and text 0x83; mask 0x1000 answers 2 and steps Support_sub_step_2,
+ * mask 0x4008 passes one halfword of D_8008D8EC (row by position, column by the weapon's byte in D_800B56A4) times ten to func_8005C224, starts
+ * text 0x99 and answers 1. The first half reaches the position through the state block's address (+0x56 of D_801DC212), as the original. */
 void Support_roll_enhance_weapon_cursor(void) {
     int pad;
     u32 position;
@@ -1365,7 +1360,9 @@ INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D9C74);
 /* Draws one weapon-menu gauge at the requested row offset, with a highlighted texture when selected.
  * Reads panel position and scroll, scales the gauge width, and emits a box for the full-length entry.
  * Allocates and links the gauge quads in assembly order, including when primitive and state memory overlap.
- * Called by func_801D9C74 (twice: the gauge rows and the highlighted row). Proposed Support_draw_weapon_gauge (FUNCTIONAL). */
+ * Called by func_801D9C74: five ordinary gauges (highlighted 0, rows 0..4) when the selected weapon is owned, and one highlighted gauge
+ * (highlighted 1, row D_801DC29E) when Support_sub_step is 3, Support_sub_step_2 is 5..7 and its value is not 0.
+ * Proposed Support_draw_weapon_gauge (FUNCTIONAL). */
 #ifdef NON_MATCHING
 /* the same accessors as inline functions, a barrier on each side: this function comes out closer to the original with them than with the macro forms above */
 #undef sup_ld8
