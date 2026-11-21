@@ -217,19 +217,19 @@ void Ending_cue_09_set_actor_modes(StgRec *ctl) {
     }
 }
 
-/* When f10 is 0, the record at f2C gets f09 = 2 and state = 0, and the record at f30 gets f09 = 0
- * and state = 0. */
-void func_80100530(StgRec *r) {
-    StgRec *obj2C;
-    StgRec *obj30;
+/* At frame zero of ending cue 0x0A, starts mode 2 on the actor linked
+ * at f2C and mode 0 on the actor linked at f30. */
+void Ending_cue_0A_set_actor_modes(StgRec *ctl) {
+    StgRec *actor2c;
+    StgRec *actor30;
 
-    if (r->f10 == 0) {
-        obj2C = PS1_P(StgRec, r->f2C);
-        obj2C->f09 = 2;
-        obj2C->state = 0;
-        obj30 = PS1_P(StgRec, r->f30);
-        obj30->f09 = 0;
-        obj30->state = 0;
+    if (ctl->f10 == 0) {
+        actor2c = PS1_P(StgRec, ctl->f2C);
+        actor2c->f09 = 2;
+        actor2c->state = 0;
+        actor30 = PS1_P(StgRec, ctl->f30);
+        actor30->f09 = 0;
+        actor30->state = 0;
     }
 }
 
@@ -343,19 +343,19 @@ void Ending_cue_10_set_actor_modes(StgRec *ctl) {
     }
 }
 
-/* When f10 is 0, the record at f2C gets f09 = 3 and state = 0, and the record at f30 gets f09 = 1
- * and state = 0. */
-void func_80100780(StgRec *r) {
-    StgRec *obj2C;
-    StgRec *obj30;
+/* At frame zero of ending cue 0x11, starts mode 3 on the actor linked
+ * at f2C and mode 1 on the actor linked at f30. */
+void Ending_cue_11_set_actor_modes(StgRec *ctl) {
+    StgRec *actor2c;
+    StgRec *actor30;
 
-    if (r->f10 == 0) {
-        obj2C = PS1_P(StgRec, r->f2C);
-        obj2C->f09 = 3;
-        obj2C->state = 0;
-        obj30 = PS1_P(StgRec, r->f30);
-        obj30->f09 = 1;
-        obj30->state = 0;
+    if (ctl->f10 == 0) {
+        actor2c = PS1_P(StgRec, ctl->f2C);
+        actor2c->f09 = 3;
+        actor2c->state = 0;
+        actor30 = PS1_P(StgRec, ctl->f30);
+        actor30->f09 = 1;
+        actor30->state = 0;
     }
 }
 
@@ -508,32 +508,33 @@ void Ending_cue_16_set_actor_modes(TitleCtl *ctl) {
     }
 }
 
-/* When f10 is 0, the record at f2C gets f09 = 4 and state = 0, and the record at f30 gets f09 = 2
- * and state = 0. */
-void func_80100C2C(StgRec *r) {
-    StgRec *obj2C;
-    StgRec *obj30;
+/* At frame zero of ending cue 0x17, starts mode 4 on the actor linked
+ * at f2C and mode 2 on the actor linked at f30. */
+void Ending_cue_17_set_actor_modes(StgRec *ctl) {
+    StgRec *actor2c;
+    StgRec *actor30;
 
-    if (r->f10 == 0) {
-        obj2C = PS1_P(StgRec, r->f2C);
-        obj2C->f09 = 4;
-        obj2C->state = 0;
-        obj30 = PS1_P(StgRec, r->f30);
-        obj30->f09 = 2;
-        obj30->state = 0;
+    if (ctl->f10 == 0) {
+        actor2c = PS1_P(StgRec, ctl->f2C);
+        actor2c->f09 = 4;
+        actor2c->state = 0;
+        actor30 = PS1_P(StgRec, ctl->f30);
+        actor30->f09 = 2;
+        actor30->state = 0;
     }
 }
 
-/* When f10 is 0, the record at f28 gets f09 = 4, f1C = 0xFFB90000, state = 0 and f20 = 0xFF9F0000. */
-void func_80100C64(StgRec *r) {
-    StgRec *obj28;
+/* At frame zero of ending cue 0x18, sets the fixed-point X and Y of
+ * the actor linked at f28 and starts its mode 4. */
+void Ending_cue_18_place_actor(StgRec *ctl) {
+    StgRec *actor;
 
-    if (r->f10 == 0) {
-        obj28 = PS1_P(StgRec, r->f28);
-        obj28->f09 = 4;
-        obj28->f1C = 0xFFB90000; /* PS1-layout: the word at 0x1C, not named in StgRec */
-        obj28->state = 0;
-        obj28->f20 = 0xFF9F0000;
+    if (ctl->f10 == 0) {
+        actor = PS1_P(StgRec, ctl->f28);
+        actor->f09 = 4;
+        actor->f1C = 0xFFB90000; /* Fixed-point X. */
+        actor->state = 0;
+        actor->f20 = 0xFF9F0000;
     }
 }
 
@@ -1077,10 +1078,11 @@ void Ending_init_forward_actor(StgRec *actor) {
 void func_80101B54(StgRec *r) {}
 
 
-/* Calls func_8002FEA4(rec, 0x80, 0, 0). */
-void func_80101B5C(StgRec *h) {
-    u8 *p = (u8 *)h;
-    func_8002FEA4(p, 0x80, 0, 0);
+/* Moves the actor forward at speed 0x80. The next handler in the same
+ * mode table moves it forward at 0x100. */
+void Ending_move_actor_forward_slow(StgRec *actor) {
+    u8 *motion_rec = (u8 *)actor;
+    func_8002FEA4(motion_rec, 0x80, 0, 0);
 }
 
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);

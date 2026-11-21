@@ -592,6 +592,11 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1e 0x80100530` | `Ending_cue_0A_set_actor_modes` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x0A]`; two actor mode stores in `text.c`. |
+| `st1e 0x80100780` | `Ending_cue_11_set_actor_modes` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x11]`; two actor mode stores in `text.c`. |
+| `st1e 0x80100C2C` | `Ending_cue_17_set_actor_modes` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x17]`; two actor mode stores in `text.c`. |
+| `st1e 0x80100C64` | `Ending_cue_18_place_actor` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x18]`; actor coordinate and mode stores in `text.c`. |
+| `st1e 0x80101B5C` | `Ending_move_actor_forward_slow` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_80104A24[1]`; speed argument to `func_8002FEA4` in `text.c`. |
 | `st1e 0x8010061C` | `Ending_cue_0D_advance_actor` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x0D]`; actor state and flag stores in `text.c`. |
 | `st1e 0x80101BAC` | `Ending_turn_and_move_actor` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_80104A24[3]`; motion offsets in `StgMove`, and `func_8002FEA4` in `src/main/game_8002D004.c`. |
 | `st1e 0x801006E0` | `Ending_cue_0F_place_actor` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x0F]`; actor position, heading and mode stores in `text.c`. |
