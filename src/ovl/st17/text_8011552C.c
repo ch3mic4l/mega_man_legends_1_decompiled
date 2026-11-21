@@ -133,60 +133,55 @@ void func_8011606C(StgRec *arg0);
 void St17_step_air_battle_lead_in(StgRec *);
 s32 func_801166C8(StgRec *arg0);
 
-/* Switch on f09. Case 0 calls func_80017C30(1), func_8001A008(0x181, 0, 0) and func_8011606C(rec),
- * clears f0C and f0D. Case 1 waits for D_80098A72 == 0, then resets f0E, f0F (5), f1C, state and
- * f0B. Case 2 calls St17_step_air_battle_lead_in. Case 3 calls func_80116510 and, when f0C != f0D, func_801166C8;
- * if that returns nonzero, func_80116900 decides between advancing f09 and returning to f08 = 2,
- * f09 = 0, state = 0; f0D = f0C runs regardless. Case 4 counts f1C to 0x78, then sets mask 0x40 in
- * Player_work fBD. Cases 5 to 7 run the exit sequence (func_80053AA4 and Cd_enqueue_2 when mask
- * 0x800000 of D_80098A58 is set, player kind = 3 once func_80042238 reports ready,
- * func_8001DA8C(0x605), f08 = 3). */
-void func_8011552C(StgFx *h) {
-    StgRec *obj = (StgRec *)h;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Starts the air battle and runs its lead-in and active phases.
+ * On the exit path, restores the player's kind and clears the controller
+ * state after setting scene event 0x605. */
+void St17_step_air_battle_605(StgFx *header) {
+    StgRec *battle = (StgRec *)header;
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    switch (obj->f09) {
+    switch (battle->f09) {
     case 0:
         func_80017C30(1);
         func_8001A008(0x181, 0, 0);
-        func_8011606C(obj);
-        obj->f0D = 0;
-        obj->f0C = 0;
-        obj->f09 += 1;
+        func_8011606C(battle);
+        battle->f0D = 0;
+        battle->f0C = 0;
+        battle->f09 += 1;
         break;
     case 1:
         if (D_80098A72 == 0) {
-            obj->f0E = 0;
-            obj->f0F = 5;
-            obj->f1C = 0;
-            obj->state = 0;
-            obj->f0B = 0;
-            obj->f09 += 1;
+            battle->f0E = 0;
+            battle->f0F = 5;
+            battle->f1C = 0;
+            battle->state = 0;
+            battle->f0B = 0;
+            battle->f09 += 1;
         }
         break;
     case 2:
-        St17_step_air_battle_lead_in(obj);
+        St17_step_air_battle_lead_in(battle);
         break;
     case 3:
-        func_80116510(obj);
-        if (obj->f0C != obj->f0D) {
-            if (func_801166C8(obj) != 0) {
+        func_80116510(battle);
+        if (battle->f0C != battle->f0D) {
+            if (func_801166C8(battle) != 0) {
                 if (func_80116900() != 0) {
-                    obj->f09 += 1;
+                    battle->f09 += 1;
                 } else {
-                    obj->f08 = 2;
-                    obj->f09 = 0;
-                    obj->state = 0;
+                    battle->f08 = 2;
+                    battle->f09 = 0;
+                    battle->state = 0;
                 }
             }
         }
-        obj->f0D = obj->f0C;
+        battle->f0D = battle->f0C;
         break;
     case 4:
-        obj->f1C += 1;
-        if (obj->f1C == 0x78) {
-            pl->fBD |= 0x40;
-            obj->f09 += 1;
+        battle->f1C += 1;
+        if (battle->f1C == 0x78) {
+            player->fBD |= 0x40;
+            battle->f09 += 1;
         }
         break;
     case 5:
@@ -194,13 +189,13 @@ void func_8011552C(StgFx *h) {
         func_80017C30(9);
         func_8001A008(0x182, 0, 0);
         func_8001A008(0x184, 0, 0);
-        obj->f09 += 1;
+        battle->f09 += 1;
         break;
     case 6:
-        if ((D_80098A72 == 0) && (D_80098788 == 0) && (func_80042238((u8 *)pl) != 0)) {
-            pl->kind = 3;
-            pl->f09 = 0;
-            obj->f09 += 1;
+        if ((D_80098A72 == 0) && (D_80098788 == 0) && (func_80042238((u8 *)player) != 0)) {
+            player->kind = 3;
+            player->f09 = 0;
+            battle->f09 += 1;
         }
         break;
     case 7:
@@ -209,13 +204,13 @@ void func_8011552C(StgFx *h) {
             Cd_enqueue_2(0, 1, 0);
         }
         func_8005D87C();
-        pl->f76 = 0;
-        pl->f00 &= 0xFE;
+        player->f76 = 0;
+        player->f00 &= 0xFE;
         func_8001DA8C(0x605);
-        obj->f08 = 3;
-        obj->f09 = 0;
-        obj->state = 0;
-        obj->f0B = 0;
+        battle->f08 = 3;
+        battle->f09 = 0;
+        battle->state = 0;
+        battle->f0B = 0;
         break;
     }
 }
