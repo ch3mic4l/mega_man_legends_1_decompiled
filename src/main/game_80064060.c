@@ -21,23 +21,24 @@ extern u8 D_800C356E[], D_800C356F[]; /* the request bytes (include/stgreq_ids.h
 
 extern s32 D_80098824[]; /* one word; incomplete array keeps absolute addressing */
 extern EffectRec Screen_fx_slot[];
-extern u32 D_8008DD64[]; /* per kind: PS1 code address of the handler */
+extern u32 Screen_fx_handlers[]; /* per kind: PS1 code address of the handler */
 
-/* Unless D_80098824 is set, runs the handler D_8008DD64[kind] on each of the four records at Screen_fx_slot whose active byte is nonzero. */
+/* Visit the four screen effect slots once per frame while effects are enabled.
+ * Each active slot selects the strip or grid renderer by its kind. */
 void func_80064060(void) {
     EffectRec *rec;
-    s32 i;
+    s32 slot;
 
     if (D_80098824[0] == 0) {
         rec = Screen_fx_slot;
-        i = 0;
+        slot = 0;
         do {
             if (rec->active != 0) {
-                PS1_FN(KindFn, D_8008DD64[rec->kind])(rec);
+                PS1_FN(KindFn, Screen_fx_handlers[rec->kind])(rec);
             }
-            i++;
+            slot++;
             rec++;
-        } while (i < 4);
+        } while (slot < 4);
     }
 }
 
@@ -51,7 +52,7 @@ extern u32 D_80098934[];
 
 extern u32 D_800C1B1C[]; /* the frame counter (30 per second) */
 
-/* START screen strip effect (kind 0 of D_8008DD64): draws one grey sprite (0x64) per kept 16-byte FxStripEntry behind a draw-mode packet (0xE1000000 | rec->param),
+/* START screen strip effect (kind 0 of Screen_fx_handlers): draws one grey sprite (0x64) per kept 16-byte FxStripEntry behind a draw-mode packet (0xE1000000 | rec->param),
  * built at the scratchpad primitive pointer and linked into ot[rec->mode]. Entry mode 1 is skipped while pad bit 0x10 is set, 2 on odd quarter seconds, 3 shifts the sprite by the
  * gauge value above 0x41 (5 per 16); a skipped sprite is overwritten by the next. The record's slot byte is read twice at the end (addPrims names the slot in both accesses). */
 void Fx_strip_draw(EffectRec *rec) {
@@ -118,7 +119,7 @@ extern s8 D_800B531A[]; /* mode 9's byte */
 extern u8 D_800B531B[]; /* modes 10 (bit 2) and 11 (bit 1) */
 extern s8 D_800B531C[]; /* mode 12's byte */
 
-/* The screen-effect handler for the item grid (kind 1 of D_8008DD64, the sibling of Fx_strip_draw; the record's word is a table of 16-byte FxItemEntry, a negative mode ends the table): draws one
+/* The screen-effect handler for the item grid (kind 1 of Screen_fx_handlers, the sibling of Fx_strip_draw; the record's word is a table of 16-byte FxItemEntry, a negative mode ends the table): draws one
  * sprite packet (code 0x64, grey) per kept entry behind a draw-mode packet 0xE100000C, from the scratchpad's primitive pointer (the packets are 0x28 bytes apart), and links the chain into the ordering
  * table slot (the record's mode byte) of the display buffer. The entry's cell number puts the sprite on a grid of 6 columns (0x2C apart, from x 0x22) and rows (0x28 apart, from y 0x3C) plus the entry's
  * offsets (the position word is not masked, so a negative x fills the high half). The entry's scene flag f and the two after it (Sce_flag_test, three queries per entry) and the entry's mode choose

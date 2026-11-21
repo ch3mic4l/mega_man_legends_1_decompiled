@@ -57,7 +57,7 @@ void Buster_sort_parts_by_stat3(u8 *unused);
 void Buster_sort_parts_by_stat4(u8 *unused); /* sorts the player's 32 list bytes at +0x454 by a key byte of the rows at 0x8008FE60 (game_8005ECE0.c; the argument is not used) */
 void Buster_levels_rebuild(void); /* called by the message-window answer command func_800598C8 after its list swap; takes no argument (the asm overwrites a0 at once); C in game_8005ECE0.c */
 
-/* One of the four 12-byte records at Screen_fx_slot (the screen-effect slots that func_80064060 steps by the handler D_8008DD64[kind]): the active byte, the started byte, the handler kind, a parameter, a mode byte and a word */
+/* One of the four 12-byte records at Screen_fx_slot (the screen-effect slots that func_80064060 steps by the handler Screen_fx_handlers[kind]): the active byte, the started byte, the handler kind, a parameter, a mode byte and a word */
 typedef struct {
     s8 active;
     s8 started;
@@ -70,7 +70,7 @@ typedef struct {
 } EffectRec;
 PS1_LAYOUT(EffectRec, 12);
 
-/* The type of the screen-effect handlers (the table D_8008DD64, indexed by an EffectRec's kind; func_80064060 calls them through PS1_FN) */
+/* The type of the screen-effect handlers (the table Screen_fx_handlers, indexed by an EffectRec's kind; func_80064060 calls them through PS1_FN) */
 typedef void KindFn(EffectRec *r);
 
 /* One 16-byte entry of the sprite table the strip effect's record points at (`rec->word`; PS1-layout): byte +0 is free, byte +1 is the mode (negative ends the table; the original reads the two as
@@ -96,9 +96,9 @@ typedef struct {
 } FxItemEntry;
 PS1_LAYOUT(FxItemEntry, 16);
 
-/* The screen-effect handler of the START screen's strip effect (src/main/game_80064060.c, FUNCTIONAL): func_80064060 calls it through D_8008DD64[kind]; draws the sprite table `rec->word` points at. */
+/* The screen-effect handler of the START screen's strip effect (src/main/game_80064060.c, FUNCTIONAL): func_80064060 calls it through Screen_fx_handlers[kind]; draws the sprite table `rec->word` points at. */
 void Fx_strip_draw(EffectRec *rec);
-/* The screen-effect handler of the item grid (kind 1 of D_8008DD64; src/main/game_80064060.c, FUNCTIONAL): draws the item table `rec->word` points at. */
+/* The screen-effect handler of the item grid (kind 1 of Screen_fx_handlers; src/main/game_80064060.c, FUNCTIONAL): draws the item table `rec->word` points at. */
 void Fx_grid_draw(EffectRec *rec);
 void Start_status_strip_draw(void);
 /* The number drawer Start_status_strip_draw calls (src/main/game_8005ECE0.c, asm): writes up to `flags & 0xFF` digit sprites of `value` (a 5-word primitive each: the digit i from the left at
