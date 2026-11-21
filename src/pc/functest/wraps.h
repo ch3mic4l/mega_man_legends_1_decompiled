@@ -21,7 +21,7 @@ typedef StgFx *FtSt1aSpawn(u16 *, s8, s8, s16, s32, u8, u8);
 typedef StgFx *FtSt1aBurst(s16, s16, s8, s16, s32, s32);
 extern FtSt1aSpawn *ft_hook_st1a_B320;
 extern FtSt1aBurst *ft_hook_st1a_B440;
-/* st19 speed/flag helpers func_8010373C / func_8010374C / func_8010378C (st03_func_8010885C.c): one hook gets the
+/* st19 speed/flag helpers func_8010373C / func_8010374C / func_8010378C (st03_Stg_near_mode2_pick.c): one hook gets the
  * helper's low address halfword (0x373C, 0x374C, 0x378C), the record (378C only, else NULL) and the int argument. */
 typedef s32 FtSt19Helper(s32 which, StgRec *rec, s32 arg);
 extern FtSt19Helper *ft_hook_st19_helper;
@@ -192,10 +192,10 @@ extern int ft_st1a_wrap; /* gates shared main wrappers for st1a, st0e and st13 t
 extern u8 *ft_eae8_ret; /* st06_func_801067CC.c: what func_8001EAE8 returns while ft_st1a_wrap is set (NULL elsewhere) */
 /* st08_Stg_react_with_periodic_effect: private hook, inactive for every other fixture. */
 extern FtGenHook *ft_hook_st08_hit;
-/* st05_func_8010E244: private call boundaries, inactive outside its fixture. */
+/* st05_Stg_near_mode2_walk: private call boundaries, inactive outside its fixture. */
 extern FtGenHook *ft_hook_st05_countdown;
 enum { FTG_ST05_FRONT = 5301, FTG_ST05_ANIM };
-/* st03_func_8010885C families: private recording hook for the idle-choice helpers (c = real result). */
+/* st03_Stg_near_mode2_pick families: private recording hook for the idle-choice helpers (c = real result). */
 extern FtGenHook *ft_hook_idle_choice;
 enum { FTG_IDLE_SPEED = 108201, FTG_IDLE_WALK, FTG_IDLE_IDLE };
 /* st13_func_80102280: private typed call boundaries. */

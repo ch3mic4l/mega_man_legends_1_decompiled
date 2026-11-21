@@ -142,32 +142,32 @@ void Stg_idle_action_end(StgRec *arg0);
 void func_801030F4(StgRec *arg0);
 extern u32 D_801138F4[];
 void Stg_near_mode1_run(StgRec *arg0);
-void func_8010314C(StgRec *arg0);
+void Stg_near_mode1_begin(StgRec *arg0);
 extern u8 D_80113960[][16];
 extern u8 D_80113920[];
 s32 Stg_near_walk_anim(u8);
 extern u8 D_80113980[];
-void func_801031A4(StgRec *arg0);
+void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
-void func_80103308(StgRec *arg0);
+void Stg_near_mode1_walk(StgRec *arg0);
 void Stg_near_mode1_wait(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
-void func_80103414(StgRec *arg0);
-void func_80103490(StgRec *arg0);
-void func_8010350C(StgRec *arg0);
-void func_80103570(StgRec *arg0);
-void func_80103658(StgRec *arg0);
-void func_80103714(StgRec *arg0);
-void func_801037B8(StgRec *arg0);
+void Stg_near_mode1_turn_around(StgRec *arg0);
+void Stg_near_mode1_leg_end_turn(StgRec *arg0);
+void Stg_near_mode1_action_start(StgRec *arg0);
+void Stg_near_mode1_action_wait(StgRec *arg0);
+void Stg_near_mode1_turn_home(StgRec *arg0);
+void Stg_near_mode1_blocked_wait(StgRec *arg0);
+void Stg_near_mode1_anim_wait(StgRec *arg0);
 extern u32 D_80113990[];
 void Stg_near_mode2_run(StgRec *arg0);
-void func_80103838(StgRec *arg0);
+void Stg_near_mode2_begin(StgRec *arg0);
 extern u8 D_801139BC[][16];
 extern u8 D_801139AC[];
-void func_8010386C(StgRec *arg0);
+void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
-void func_80103D04(StgRec *arg0);
-void func_80103DAC(StgRec *arg0);
+void Stg_near_mode2_turn_around(StgRec *arg0);
+void Stg_near_mode2_blocked_wait(StgRec *arg0);
 extern u32 D_801139EC[];
 void Stg_wander_run(StgRec *arg0);
 void Stg_wander_init(StgRec *arg0);
@@ -494,8 +494,9 @@ reset_state:
     func_80107EC8(r);
 }
 
-/* One-call wrapper: func_80031824(rec). */
-void func_80107EA8(StgRec *h, u32 unused) {
+/* State 2 of the leashed object's table (slot 0 Stg_leash_obj_init): the release.
+ * One-call wrapper: func_80031824(rec). */
+void Stg_leash_obj_release(StgRec *h, u32 unused) {
     u8 *p = (u8 *)h;
     func_80031824(p);
 }

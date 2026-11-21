@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_801056F0(rec)` of the st0a overlay (src/ovl/st0a/text_80103168.c; the C symbol of the PC build is st0a__func_801056F0): a stage record's random
+/* Equivalence test of the FUNCTIONAL `Stg_near_mode2_pick(rec)` of the st0a overlay (src/ovl/st0a/text_80103168.c; the C symbol of the PC build is st0a__Stg_near_mode2_pick): a stage record's random
  * behaviour picker. The asm, in its order, on the record r (r+N = the byte offset N), S = the 16 bytes D_80116028, R = the rows D_80116038 (3 rows of 16 bytes):
  *   - sel := S[rand() & 0xF] (one lbu); the three callees below are C in the same overlay file and run for real in the test (they have no side effects):
  *   - sel == 0: r[0xA] += (halfword r+0x35E == 0) ? 1 : 2; if (r[0xD] & 8) { halfword r+0x44 := Stg_near_move_speed(r, 2), r[0xAC] := 2 }
@@ -26,7 +26,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st0a__func_801056F0(StgRec *rec);
+void st0a__Stg_near_mode2_pick(StgRec *rec);
 
 #define REC 0x001F0000u
 #define SZ_WIN 0x400u
@@ -156,7 +156,7 @@ static u32 rnd(u32 *s) {
     return *s >> 8;
 }
 
-void functest_st0a_func_801056F0(void) {
+void functest_st0a_Stg_near_mode2_pick(void) {
     u8 *saved = malloc(PS1_RAM_SIZE);
     u8 *exp = malloc(SZ_WIN), *tmp = malloc(SZ_WIN);
     Case *cs = malloc(sizeof(Case));
@@ -218,7 +218,7 @@ void functest_st0a_func_801056F0(void) {
         qi = 0;
         rand_bad = 0;
         ft_gen_hook = gen;
-        st0a__func_801056F0((StgRec *)(ps1ram + REC));
+        st0a__Stg_near_mode2_pick((StgRec *)(ps1ram + REC));
         ft_gen_hook = NULL;
         FT_CHECK(qi == 2 && rand_bad == 0);
         FT_CHECK(memcmp(ps1ram + REC, exp, SZ_WIN) == 0);

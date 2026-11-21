@@ -1608,9 +1608,10 @@ void func_80102940(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 7, 0), state += 1. */
-/* Proposed Stg_start_anim_7. State zero starts animation 7 through func_800322A8 and advances state; later
+/* The copy of st18 Stg_start_animation_7: animation 0x7 once at state 0.
+ * State zero starts animation 7 through func_800322A8 and advances state; later
  * calls do nothing. */
-void func_8010298C(StgRec *r) {
+void Stg_start_animation_7(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 7, 0);
         r->state++;
@@ -1618,9 +1619,10 @@ void func_8010298C(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 8, 0), state += 1. */
-/* Proposed Stg_start_anim_8. State zero starts animation 8 through func_800322A8 and advances state; later
+/* The copy of st18 Stg_start_animation_8: animation 0x8 once at state 0.
+ * State zero starts animation 8 through func_800322A8 and advances state; later
  * calls do nothing. */
-void func_801029D8(StgRec *r) {
+void Stg_start_animation_8(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 8, 0);
         r->state++;
@@ -2863,21 +2865,23 @@ StgFx *Stg_spawn_effect_0D(s16 *position) {
 extern u32 D_80106F04[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80106F04 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-/* Proposed Stg_dispatch_actor_state. Dispatches D_80106F04 by f08 on a main object-loop callback. */
-void func_80104EF4(ObjHdr *hdr) {
+/* The animation-record dispatcher (the stage's Stg_anim_run copy): runs the handler by f08.
+ * Dispatches D_80106F04 by f08 on a main object-loop callback. */
+void Stg_anim_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80106F04[obj->f08])(obj);
 }
 
 extern u32 D_80106DF4[];
 extern u8 D_800AD168[]; /* main's image-word table */
-s32 func_80105228(StgAnim *a);
+s32 Stg_anim_advance(StgAnim *a);
 void func_800319F4(u8 *);
 
-/* Starts a palette animation: entry = D_80106DF4[script_id]; script = entry; entry_ticks = the entry's dur; ticks_shown = 0; cur_image = D_800AD168 + (lo + (hi << 8)) * 2 of the first command; when func_80105228 returns nonzero calls func_800319F4(r); f08 = 1. */
-/* Proposed Stg_anim_start. Selects the palette script and initial image, steps its command and marks the
+/* Starts a palette animation: entry = D_80106DF4[script_id]; script = entry; entry_ticks = the entry's dur; ticks_shown = 0; cur_image = D_800AD168 + (lo + (hi << 8)) * 2 of the first command; when Stg_anim_advance returns nonzero calls func_800319F4(r); f08 = 1. */
+/* Slot 0 of the animation-record table (Stg_anim_run): loads the script and enters state 1.
+ * Selects the palette script and initial image, steps its command and marks the
  * record initialized. */
-void func_80104F30(StgRec *r) {
+void Stg_anim_start(StgRec *r) {
     StgAnimCmd *c;
 
     ((StgAnim *)r)->entry = D_80106DF4[((StgAnim *)r)->script_id];
@@ -2886,24 +2890,25 @@ void func_80104F30(StgRec *r) {
     ((StgAnim *)r)->ticks_shown = 0;
     c = PS1_P(StgAnimCmd, ((StgAnim *)r)->script);
     ((StgAnim *)r)->cur_image = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
-    if (func_80105228((StgAnim *)r) != 0) {
+    if (Stg_anim_advance((StgAnim *)r) != 0) {
         func_800319F4((u8 *)r);
     }
     ((StgAnim *)r)->f08 = 1;
 }
 
-void func_80105034(StgRec *);
-/* f0D += 1; once f0C < (s8)f0D, steps the animation with func_80105228 (nonzero: func_800319F4(r)); then calls func_80105034(r). */
-/* Proposed Stg_anim_update. Advances the palette animation when its frame counter passes the duration,
+void Stg_anim_palette_step(StgRec *);
+/* f0D += 1; once f0C < (s8)f0D, steps the animation with Stg_anim_advance (nonzero: func_800319F4(r)); then calls Stg_anim_palette_step(r). */
+/* Slot 1 of the animation-record table (Stg_anim_run): steps the commands and the palette.
+ * Advances the palette animation when its frame counter passes the duration,
  * releases completed records and draws the palette step. */
-void func_80104FCC(StgRec *r) {
+void Stg_anim_update(StgRec *r) {
     r->f0D++;
     if (r->f0C < (s8)r->f0D) {
-        if (func_80105228((StgAnim *)r)) {
+        if (Stg_anim_advance((StgAnim *)r)) {
             func_800319F4((u8 *)r);
         }
     }
-    func_80105034(r);
+    Stg_anim_palette_step(r);
 }
 
 extern u16 D_80106E60[];
@@ -2912,13 +2917,14 @@ extern u16 D_80106E64[];
 void func_800176DC(void *, void *, s32);
 
 /* With k = f03 * 3 selecting base D_80106E60[k], count D_80106E62[k] and mode D_80106E64[k]: when the mode is nonzero, writes count colours into D_800AD168[base + i], each channel (5-bit R, G, B of a 16-bit colour) linearly interpolated from prev_image to cur_image by f0D / f0C, with the top bit set; when the mode is 0 and f0D == 0, copies count / 16 units from prev_image to D_800AD168 + base via func_800176DC. */
-/* Proposed Stg_anim_palette_step. Interpolates five-bit colour channels between palette images, or copies
+/* The palette step of the animation record (called by Stg_anim_update).
+ * Interpolates five-bit colour channels between palette images, or copies
  * the prior palette in copy mode. */
-void func_80105034(StgRec *actor) {
+void Stg_anim_palette_step(StgRec *actor) {
     s32 k = actor->f03 * 3;
     s32 base = D_80106E60[k];
     s32 count = D_80106E62[k];
-    /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st02:func_80105E60, st03:Stg_anim_palette_step (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
+    /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st02:Stg_anim_palette_step, st03:Stg_anim_palette_step (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
     s32 pad[6]; /* matching form: unused frame filler, the original frame is larger */
     s32 i;
     s32 c0, c1;
@@ -2949,9 +2955,10 @@ void func_80105034(StgRec *actor) {
 }
 
 /* Advances the animation entry. prev_image = cur_image; the command's ctl byte: -1 returns -1 when entry_ticks == ticks_shown (otherwise the entry is kept), other negative values set entry = script + (ctl & 0x7F) * 4, non-negative moves entry on by 4. Then entry_ticks = the entry's dur, ticks_shown = 0, cur_image = D_800AD168 + (lo + (hi << 8)) * 2; returns 0. */
-/* Proposed Stg_anim_advance_entry. Advances, jumps or stops the palette script command and updates the
+/* The command step of the animation record (called by Stg_anim_update).
+ * Advances, jumps or stops the palette script command and updates the
  * current and previous image addresses. */
-s32 func_80105228(StgAnim *a) {
+s32 Stg_anim_advance(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
     c = PS1_P(StgAnimCmd, a->entry);
@@ -2971,6 +2978,6 @@ s32 func_80105228(StgAnim *a) {
     c = PS1_P(StgAnimCmd, a->entry);
     a->entry_ticks = c->dur;
     a->ticks_shown = 0;
-    a->cur_image = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
+    a->cur_image = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
     return 0;
 }

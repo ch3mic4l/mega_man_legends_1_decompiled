@@ -332,7 +332,7 @@ void func_8010738C(StgRec *arg0);
 s32 func_801074C4(StgRec *arg0);
 void func_80107EB8(StgRec *arg0);
 s32 Stg_actor_damage_take(StgRec *arg0);
-void func_8010911C(StgRec *arg0);
+void Stg_actor_variant_release(StgRec *arg0);
 void func_8010944C(StgRec *arg0);
 void func_80109590(StgRec *arg0);
 void func_801095C0(StgRec *arg0);

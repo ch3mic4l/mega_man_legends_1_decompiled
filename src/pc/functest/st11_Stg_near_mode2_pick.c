@@ -6,7 +6,7 @@
 #include "ovl/stgrec.h"
 #include "runtime.h"
 #include <string.h>
-void st11__func_801022CC(StgRec *);
+void st11__Stg_near_mode2_pick(StgRec *);
 extern u8 D_8010A2F4[], D_8010A304[][16];
 #define REC 0x140000u
 #define SIZE 0x400u
@@ -35,7 +35,7 @@ static long long rng(int kind, long long a, long long b, long long c) {
     FT_CHECK(random_calls < 2);
     return random_calls++ == 0 ? 0x120 + index_in : 0x230 + index_out;
 }
-void functest_st11_func_801022CC(void) {
+void functest_st11_Stg_near_mode2_pick(void) {
     static const u8 selectors[] = {0, 1, 2, 3, 255};
     u8 saved[SIZE], expected[SIZE], saved_sel[16], saved_rows[48];
     unsigned s, nz, edge, st, i, row, want_calls;
@@ -66,7 +66,7 @@ void functest_st11_func_801022CC(void) {
             if (selection == 2) w16(expected + 0x364, edge ? 0x7ff : 0xfff);
         }
         w16(expected + 0x350, 0x80 + 16 * row + index_out);
-        st11__func_801022CC(r);
+        st11__Stg_near_mode2_pick(r);
         FT_CHECK(random_calls == 2 && helper_calls == want_calls);
         if (want_calls) {
             FT_CHECK(events[0] == (selection == 0 ? FT_STAGEFIX_SPEED :

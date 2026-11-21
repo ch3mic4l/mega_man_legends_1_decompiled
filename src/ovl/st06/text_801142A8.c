@@ -870,8 +870,9 @@ reset_state:
     func_80115E04(r);
 }
 
-/* spare is unused. Calls func_80031824(r). */
-void func_80115DE4(StgRec *r, s32 spare) {
+/* State 2 of the leashed object's table (slot 0 Stg_leash_obj_init): the release.
+ * spare is unused. Calls func_80031824(r). */
+void Stg_leash_obj_release(StgRec *r, s32 spare) {
     func_80031824((u8 *)r);
 }
 

@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic selector/row tables, actor records and random results.
- * Model: st13/text_80104F90/func_80109BEC.s. All selector arms/default,
+ * Model: st13/text_80104F90/Stg_near_mode2_pick.s. All selector arms/default,
  * both halfword/flag gates, random-index masking, state wrap, halfword stores,
  * and complete call-time/final guarded record images. */
 #include "functest.h"
@@ -8,7 +8,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st13__func_80109BEC(StgRec *);
+void st13__Stg_near_mode2_pick(StgRec *);
 #define BASE 0x140000u
 #define SIZE 0x620u
 #define TABLE 0x118340u
@@ -25,7 +25,7 @@ static long long hook(int k,long long a,long long b,long long c){
     FT_CHECK(k==e->kind && a==e->a && b==e->b && c==0);
     FT_CHECK(memcmp(ps1ram+BASE,e->image,SIZE)==0);return e->ret;
 }
-void functest_st13_func_80109BEC(void){
+void functest_st13_Stg_near_mode2_pick(void){
     static const u8 sels[]={0,1,2,3,0x80,0xFF},bits[]={0,8,0x80,0xFF};
     static const u8 states[]={0,1,0x7F,0x80,0xFE,0xFF};
     static const s16 extra[]={0,-1,1},angles[]={-32768,-1,0,4095,32767};
@@ -50,7 +50,7 @@ void functest_st13_func_80109BEC(void){
         }else if(sels[s]==1){row=1;event(FTG_ST13_B7DC,0xFF,0,choice);expected[16+0xAC]=(u8)choice;expected[16+0xA]=(u8)(states[p]+3);}
         else if(sels[s]==2){row=2;event(FTG_ST13_B7EC,0xFF,0,choice);expected[16+0xAC]=(u8)choice;half(0x364,((u32)(u16)angles[h]+0x800)&0xFFF);expected[16+0xA]=(u8)(states[p]+4);}
         event(FTG_RAND,0,0,0x7FF0+last);half(0x350,ps1ram[TABLE+16+16*row+last]);
-        memcpy(ps1ram+BASE,initial,SIZE);st13__func_80109BEC((StgRec *)(ps1ram+BASE+16));
+        memcpy(ps1ram+BASE,initial,SIZE);st13__Stg_near_mode2_pick((StgRec *)(ps1ram+BASE+16));
         FT_CHECK(cursor==count);FT_CHECK(memcmp(ps1ram+BASE,expected,SIZE)==0);
     }
     ft_gen_hook=NULL;ft_hook_solsw105=NULL;memcpy(ps1ram+TABLE,table_saved,64);memcpy(ps1ram+BASE,saved,SIZE);

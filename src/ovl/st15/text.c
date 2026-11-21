@@ -665,8 +665,9 @@ void func_801010B0(StgRec *r) {
     }
 }
 
-/* If state == 0: func_800322A8(rec, 3, 0), state++. */
-void func_801010FC(StgRec *rec) {
+/* The copy of st18 Stg_start_animation_3: animation 0x3 once at state 0.
+ * If state == 0: func_800322A8(rec, 3, 0), state++. */
+void Stg_start_animation_3(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 3, 0);
         rec->state++;
@@ -837,32 +838,36 @@ void St15_step_clip_03_for_24_ticks(StgRec *actor) {
     }
 }
 
-/* If state == 0: func_800322A8(rec, 4, 0), state++. */
-void func_801016E4(StgRec *r) {
+/* The copy of st18 Stg_start_animation_4: animation 0x4 once at state 0.
+ * If state == 0: func_800322A8(rec, 4, 0), state++. */
+void Stg_start_animation_4(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 4, 0);
         r->state++;
     }
 }
 
-/* If state == 0: func_800322A8(rec, 5, 0), state++. */
-void func_80101730(StgRec *r) {
+/* The copy of st18 Stg_start_animation_5: animation 0x5 once at state 0.
+ * If state == 0: func_800322A8(rec, 5, 0), state++. */
+void Stg_start_animation_5(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 5, 0);
         r->state++;
     }
 }
 
-/* If state == 0: func_800322A8(rec, 6, 0), state++. */
-void func_8010177C(StgRec *r) {
+/* The copy of st18 Stg_start_animation_6: animation 0x6 once at state 0.
+ * If state == 0: func_800322A8(rec, 6, 0), state++. */
+void Stg_start_animation_6(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 6, 0);
         r->state++;
     }
 }
 
-/* If state == 0: func_800322A8(rec, 7, 0), state++. */
-void func_801017C8(StgRec *r) {
+/* The copy of st18 Stg_start_animation_7: animation 0x7 once at state 0.
+ * If state == 0: func_800322A8(rec, 7, 0), state++. */
+void Stg_start_animation_7(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 7, 0);
         r->state++;
@@ -930,8 +935,9 @@ void func_801019D0(StgRec *r) {
     r->f08 = r->f08 + 1;
 }
 
-/* If state == 0: func_800322A8(rec, 0x10, 0), state++. */
-void func_80101A20(StgRec *r) {
+/* The copy of st18 Stg_start_animation_10: animation 0x10 once at state 0.
+ * If state == 0: func_800322A8(rec, 0x10, 0), state++. */
+void Stg_start_animation_10(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 0x10, 0);
         r->state++;

@@ -76,21 +76,21 @@ void Ending_init_entry_mode_actor(StgRec *arg0);
 void Ending_start_actor_anim_02_at_3B(StgRec *arg0);
 void func_80101D44(StgRec *arg0);
 void func_80101D90(StgRec *arg0);
-void func_80101DDC(StgRec *arg0);
+void Stg_start_animation_3(StgRec *arg0);
 void func_80101E28(StgRec *arg0);
 extern u32 D_80104A38[];
 void func_80101EA4(StgRec *h);
 void func_800334C4(StgRec *);
 extern u32 D_80104A4C[];
 void Ending_step_actor_pose(ObjHdr *h);
-void func_80101F54(StgRec *arg0);
-void func_80101FB0(StgRec *arg0);
+void Stg_apply_slot5_vertex_pair_10(StgRec *arg0);
+void Stg_apply_slot5_vertex_pair_12(StgRec *arg0);
 void func_8010264C(StgRec *arg0);
 void func_80102134(StgRec *);
 extern u32 D_80104E1C[];
 void func_80102698(StgRec *arg0);
-void func_80102760(StgRec *arg0);
-void func_801027BC(StgRec *arg0);
+void Stg_apply_slot6_vertex_pair_10(StgRec *arg0);
+void Stg_apply_slot6_vertex_pair_12(StgRec *arg0);
 /* Starts animation 1, then switches to 2 at frame byte 0 and to 3 at byte
  * 0x22, entering it at 0x23. D_801052D4 selects this sequence at index 0. */
 void Ending_chain_actor_anim_01(StgRec *rec) {
@@ -145,24 +145,27 @@ void Ending_step_actor_anim_04(StgRec *rec) {
     }
 }
 
-/* If state == 0: func_800322A8(rec, 5, 0); state++. */
-void func_80102C8C(StgRec *r) {
+/* The copy of st18 Stg_start_animation_5: animation 0x5 once at state 0.
+ * If state == 0: func_800322A8(rec, 5, 0); state++. */
+void Stg_start_animation_5(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 5, 0);
         r->state++;
     }
 }
 
-/* If state == 0: func_800322A8(rec, 6, 0); state++. */
-void func_80102CD8(StgRec *r) {
+/* The copy of st18 Stg_start_animation_6: animation 0x6 once at state 0.
+ * If state == 0: func_800322A8(rec, 6, 0); state++. */
+void Stg_start_animation_6(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 6, 0);
         r->state++;
     }
 }
 
-/* If state == 0: func_800322A8(rec, 7, 0); state++. */
-void func_80102D24(StgRec *r) {
+/* The copy of st18 Stg_start_animation_7: animation 0x7 once at state 0.
+ * If state == 0: func_800322A8(rec, 7, 0); state++. */
+void Stg_start_animation_7(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 7, 0);
         r->state++;
@@ -439,22 +442,23 @@ void Stg_draw_scroll_sprite(u8 mode, u8 sprite_index, s16 y) {
 
 extern u32 D_80105BB0[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80105BB0 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80103378(ObjHdr *hdr) {
+/* The animation-record dispatcher (the stage's Stg_anim_run copy): runs the handler by f08.
+ * Runs the state handler of a stage record: calls the function that the table D_80105BB0 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void Stg_anim_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80105BB0[obj->f08])(obj);
 }
 
-s32 func_801036AC(StgAnim *a);
+s32 Stg_anim_advance(StgAnim *a);
 void func_800319F4(u8 *);
 extern u32 D_80105AA0[];
 extern u8 D_800AD168[]; /* main's image-word table */
 
-/* Proposed Stg_anim_start: state 0 of D_80105BB0 loads the script and first image
+/* Slot 0 of the animation-record table (Stg_anim_run): loads the script and enters state 1.
+ * State 0 of D_80105BB0 loads the script and first image
  * selected by script_id from D_80105AA0, resets shown ticks and enters state 1.
- * Calls func_801036AC for control handling and releases a completed record.
- * This family already uses Stg_anim_start in other overlays; the rename waits for them. */
-void func_801033B4(StgRec *obj) {
+ * Calls Stg_anim_advance for control handling and releases a completed record. */
+void Stg_anim_start(StgRec *obj) {
     StgAnimCmd *cur, *first;
     ((StgAnim *)obj)->script = ((StgAnim *)obj)->entry = D_80105AA0[((StgAnim *)obj)->script_id];
     cur = PS1_P(StgAnimCmd, ((StgAnim *)obj)->entry);
@@ -462,33 +466,35 @@ void func_801033B4(StgRec *obj) {
     first = PS1_P(StgAnimCmd, ((StgAnim *)obj)->script);
     ((StgAnim *)obj)->ticks_shown = 0;
     ((StgAnim *)obj)->cur_image = PS1_A(D_800AD168) + (first->lo + ((u32)first->hi << 8)) * 2;
-    if (func_801036AC((StgAnim *)obj)) {
+    if (Stg_anim_advance((StgAnim *)obj)) {
         func_800319F4((u8 *)obj);
     }
     ((StgAnim *)obj)->f08 = 1;
 }
-void func_801034B8(StgAnim *);
-/* Proposed Stg_anim_update: state 1 of D_80105BB0 counts shown ticks, advances an
- * expired entry through func_801036AC and requests release when it reports completion.
- * Always runs the palette update func_801034B8. The family has copies outside this pool. */
-void func_80103450(StgRec *rec) {
+void Stg_anim_palette_step(StgAnim *);
+/* Slot 1 of the animation-record table (Stg_anim_run): steps the commands and the palette.
+ * State 1 of D_80105BB0 counts shown ticks, advances an
+ * expired entry through Stg_anim_advance and requests release when it reports completion.
+ * Always runs the palette update Stg_anim_palette_step. */
+void Stg_anim_update(StgRec *rec) {
     rec->f0D++;
     if (rec->f0C < (s8)rec->f0D) {
-        if (func_801036AC((StgAnim *)rec)) {
+        if (Stg_anim_advance((StgAnim *)rec)) {
             func_800319F4((u8 *)rec);
         }
     }
-    func_801034B8((StgAnim *)rec);
+    Stg_anim_palette_step((StgAnim *)rec);
 }
 
 extern u16 D_80105B0C[];
 extern u16 D_80105B10[];
 extern u16 D_80105B0E[];
-/* Proposed Stg_anim_palette_step: the script's row in D_80105B0C/0E/10 selects
+/* The palette step of the animation record (called by Stg_anim_update).
+ * The script's row in D_80105B0C/0E/10 selects
  * palette base, colour count and fade mode. Updates D_800AD168 by blending previous/current
  * RGB15 colours by the tick fraction, or copying the previous colours once at tick zero.
- * Called by func_80103450; other overlays already use this family name. */
-void func_801034B8(StgAnim *anim) {
+ * Called by Stg_anim_update. */
+void Stg_anim_palette_step(StgAnim *anim) {
     /* unused frame slot shared with the sibling Stg_anim_palette_step functions in st08, st0b (text_8010A110.c), st0d, st14, st15, st16, st17, st1a and st1d:
      * the same 48 B frame in the built objects, ra saved at sp+40 and nothing else live in it (no register saves, no spills), so the original frame
      * is 0x10 bytes larger than the live locals need (kept for the match) */
@@ -519,11 +525,12 @@ void func_801034B8(StgAnim *anim) {
     }
 }
 
-/* Proposed Stg_anim_advance: saves the current image, advances/jumps the command
+/* The command step of the animation record (called by Stg_anim_update).
+ * Saves the current image, advances/jumps the command
  * cursor and reloads duration, shown ticks and image address from the four-byte entry.
  * Returns -1 when control is -1 and the shown ticks equal the duration.
- * Used by the start/update handlers; the family has copies outside this pool. */
-s32 func_801036AC(StgAnim *a) {
+ * Used by the start/update handlers. */
+s32 Stg_anim_advance(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
     c = PS1_P(StgAnimCmd, a->entry);
@@ -543,7 +550,7 @@ s32 func_801036AC(StgAnim *a) {
     c = PS1_P(StgAnimCmd, a->entry);
     a->entry_ticks = c->dur;
     a->ticks_shown = 0;
-    a->cur_image = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
+    a->cur_image = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
     return 0;
 }
 
