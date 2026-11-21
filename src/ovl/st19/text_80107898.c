@@ -414,7 +414,7 @@ extern u8 D_8011F494;
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 u8 func_80108DB4(StgRec *);
-void func_8010896C(StgRec *arg0);
+void Stg_select_proximity_actor_cues(StgRec *arg0);
 
 /* Per-frame update of a stage record, run only while it is within 0x1F40 of the player: snapshot its position, run the state handler picked by
  * f09, advance the animation (restart it when the wanted clip fAC changed), then update the effect and store the status word at +0x360 (func_8004B414's result, OR'd with func_80108DB4's when D_8011F494 is set). */
@@ -429,7 +429,7 @@ void func_80107DD4(StgRec *actor) {
         ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
         actor->f15E = 0x4210;
         PS1_FN(StgFn, D_80117ECC[actor->f09])(actor);
-        func_8010896C(actor);
+        Stg_select_proximity_actor_cues(actor);
         if (actor->fAD != (u8)actor->fAC) {
             func_800322A8((u8 *)actor, (u8)actor->fAC, 0);
         } else {
@@ -733,42 +733,45 @@ extern u8 D_80117CCA[];
  * sets that mask, points +0x358 and +0x354 at D_80117C54 and the D_80117CA4 row, and sets f08 to 1 (the last three only when the byte +0x35D
  * is not 0), if the player is inside the func_80108CAC box around the StgPos at +0x348 and around pos and (fAC is not 0, or the player's f09 is
  * at least 7 or is 2 or 3). With the mask set, it clears it and repoints +0x354 at the D_80117C94 row when the player has left the +0x348 box. */
-void func_8010896C(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    StgSubTail *sub = (StgSubTail *)((u8 *)r + 0x348); /* PS1-layout */
-    u8 kind;
+/* Select the forced cue set when the override flag is active.
+ * Otherwise update the actor's cue rows as the player enters or leaves
+ * the configured bounds, subject to the actor mode and player state. */
+void Stg_select_proximity_actor_cues(StgRec *actor) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    StgSubTail *cue_state = (StgSubTail *)((u8 *)actor + 0x348); /* PS1-layout */
+    u8 mode;
 
-    if (*(u32 *)((u8 *)r + 0x388) & 0x08000000) { /* PS1-layout */
-        *(u32 *)((u8 *)r + 0x358) = PS1_A(D_80117C74); /* PS1-layout */
-        if (*(u8 *)((u8 *)r + 0x35D) < 2) { /* PS1-layout */
-            *(u32 *)((u8 *)r + 0x354) = PS1_A(D_80117CB4 + r->f03 * 0x38); /* PS1-layout */
+    if (*(u32 *)((u8 *)actor + 0x388) & 0x08000000) { /* PS1-layout */
+        *(u32 *)((u8 *)actor + 0x358) = PS1_A(D_80117C74); /* PS1-layout */
+        if (*(u8 *)((u8 *)actor + 0x35D) < 2) { /* PS1-layout */
+            *(u32 *)((u8 *)actor + 0x354) = PS1_A(D_80117CB4 + actor->f03 * 0x38); /* PS1-layout */
         }
-        r->f08 = 1;
+        actor->f08 = 1;
         return;
     }
-    kind = r->f09;
-    /* two separate returns: `kind != 5 && kind != 6` folds into one (kind - 5) < 2 compare */
-    if (kind == 5) {
+    mode = actor->f09;
+    /* two separate returns: `mode != 5 && mode != 6` folds into one (kind - 5) < 2 compare */
+    if (mode == 5) {
         return;
     }
-    if (kind == 6) {
+    if (mode == 6) {
         return;
     }
-    if (!(*(u8 *)((u8 *)r + 0x35C) & 1)) { /* PS1-layout */
-        if ((func_80108CAC(pl->pos, *(StgPos *)((u8 *)r + 0x348), *(s16 *)(D_80117CC4 + r->f03 * 0x38), *(s16 *)(D_80117CC6 + r->f03 * 0x38)) & 0xFF) /* PS1-layout */
-            && (func_80108CAC(pl->pos, r->pos, *(s16 *)(D_80117CC8 + r->f03 * 0x38), *(s16 *)(D_80117CCA + r->f03 * 0x38)) & 0xFF)
-            && (((u8)r->fAC != 0) || (pl->f09 >= 7) || ((u32)(pl->f09 - 2) < 2))) {
-            *(u8 *)((u8 *)sub + 0x14) |= 1; /* PS1-layout */
-            if (*(u8 *)((u8 *)sub + 0x15) != 0) { /* PS1-layout */
-                u32 tab = PS1_A(D_80117CA4 + r->f03 * 0x38); /* computed before the 0x10 store, as the original orders the f03 load */
-                *(u32 *)((u8 *)sub + 0x10) = PS1_A(D_80117C54); /* PS1-layout */
-                *(u32 *)((u8 *)sub + 0xC) = tab; /* PS1-layout */
-                r->f08 = 1;
+    if (!(*(u8 *)((u8 *)actor + 0x35C) & 1)) { /* PS1-layout */
+        if ((func_80108CAC(player->pos, *(StgPos *)((u8 *)actor + 0x348), *(s16 *)(D_80117CC4 + actor->f03 * 0x38), *(s16 *)(D_80117CC6 + actor->f03 * 0x38)) & 0xFF) /* PS1-layout */
+            && (func_80108CAC(player->pos, actor->pos, *(s16 *)(D_80117CC8 + actor->f03 * 0x38), *(s16 *)(D_80117CCA + actor->f03 * 0x38)) & 0xFF)
+            && (((u8)actor->fAC != 0) || (player->f09 >= 7) || ((u32)(player->f09 - 2) < 2))) {
+            *(u8 *)((u8 *)cue_state + 0x14) |= 1; /* PS1-layout */
+            if (*(u8 *)((u8 *)cue_state + 0x15) != 0) { /* PS1-layout */
+                u32 cue_row = PS1_A(D_80117CA4 + actor->f03 * 0x38); /* computed before the 0x10 store, as the original orders the f03 load */
+                *(u32 *)((u8 *)cue_state + 0x10) = PS1_A(D_80117C54); /* PS1-layout */
+                *(u32 *)((u8 *)cue_state + 0xC) = cue_row; /* PS1-layout */
+                actor->f08 = 1;
             }
         }
-    } else if (!(func_80108CAC(pl->pos, *(StgPos *)((u8 *)r + 0x348), *(s16 *)(D_80117CC4 + r->f03 * 0x38), *(s16 *)(D_80117CC6 + r->f03 * 0x38)) & 0xFF)) { /* PS1-layout */
-        *(u8 *)((u8 *)r + 0x35C) &= 0xFE; /* PS1-layout */
-        *(u32 *)((u8 *)r + 0x354) = PS1_A(D_80117C94 + r->f03 * 0x38); /* PS1-layout */
+    } else if (!(func_80108CAC(player->pos, *(StgPos *)((u8 *)actor + 0x348), *(s16 *)(D_80117CC4 + actor->f03 * 0x38), *(s16 *)(D_80117CC6 + actor->f03 * 0x38)) & 0xFF)) { /* PS1-layout */
+        *(u8 *)((u8 *)actor + 0x35C) &= 0xFE; /* PS1-layout */
+        *(u32 *)((u8 *)actor + 0x354) = PS1_A(D_80117C94 + actor->f03 * 0x38); /* PS1-layout */
     }
 }
 
