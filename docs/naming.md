@@ -592,6 +592,14 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `${unit}:${old}` (proposed) | `${name}` | func | Behaviour (m7-stgsingle2 r1). ${reason} |
+| `${unit}:${old}` (proposed) | `${name}` | func | Behaviour (m7-stgsingle2 r1). ${reason} |
+| `${unit}:${old}` (proposed) | `${name}` | func | Behaviour (m7-stgsingle2 r1). ${reason} |
+| `${unit}:${old}` (proposed) | `${name}` | func | Behaviour (m7-stgsingle2 r1). ${reason} |
+| `${unit}:${old}` (proposed) | `${name}` | func | Behaviour (m7-stgsingle2 r1). ${reason} |
+| `${unit}:${old}` (proposed) | `${name}` | func | Behaviour (m7-stgsingle2 r1). ${reason} |
+| `st1b 0x80108EDC` | `Flutter_step_talk_actor` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010E8FC[1]`; samples the interaction latch, dispatches `D_8010E908`, refreshes animation and queues a hit test through `func_80051B68` when allowed. |
+| `st1b 0x80109844` | `Flutter_step_actor_walk_anim_02` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010EA40[1]`; moves along the actor's heading via `func_8002FEA4`. |
 | `st1b 0x80102148` | `Flutter_cue_04_set_scene_49_actor_bytes` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010DF28` cue 4, actor link 0x30. |
 | `st1b 0x801018AC` | `Flutter_cue_04_place_scene_48_actor_4` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010DD68` cue 4, actor link 0x34. |
 | `st1b 0x801017B0` | `Flutter_cue_02_place_scene_48_actor_2` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010DD68` cue 2, actor link 0x2C. |

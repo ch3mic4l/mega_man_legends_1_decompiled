@@ -995,7 +995,7 @@ static const struct {
 
     {"st15_func_80101C40", functest_st15_func_80101C40},
     {"st0d_St0d_animation_preview_init", functest_st0d_St0d_animation_preview_init},
-    {"st1b_func_80108EDC", functest_st1b_func_80108EDC},
+    {"st1b_Flutter_step_talk_actor", functest_st1b_Flutter_step_talk_actor},
     {"st05_func_8012BD2C", functest_st05_func_8012BD2C},
     {"st1d_func_80107AF0", functest_st1d_func_80107AF0},
     {"st09_func_80107334", functest_st09_func_80107334},

@@ -686,9 +686,11 @@ void Flutter_init_talk_actor(StgRec *actor) {
     actor->f08 = actor->f08 + 1;
 }
 
-/* fAD = the byte at +0xAC. Copies pos, fix and rot to pos2, fix2 and rot2. If the halfword at +0x4E0 has mask 0x02: func_801093EC(rec). Calls D_8010E908[f09](rec). Then if fAD != the byte at +0xAC: func_800322A8(rec, the byte at +0xAC, 0); else func_80032488(rec). If f00 mask 0x02 is set: func_8002C8CC(rec, 0x32, 0x2AB, 0). If the halfword at +0x4E0 has mask 0x04 clear: func_80051B68(rec, 1, -1, 0). */
-/* FAKEMATCH(ps1-split, D7, edited body): the 8-byte pos/rot copies through PS1_COPY_BYTES8 (an incompatible Bytes8 view, R1) and the f4E0 flag halfword through PS1_GET_BYTES_HALF (a cast read over the byte area, R1; user 2026-11-19); t, the f4E0 address, is formed before the calls and read after them (D7, refused 2026-11-02); functest st1b_func_80108EDC */
-void func_80108EDC(StgRec *obj) {
+/* Samples the interaction latch, runs the current talk mode and
+ * refreshes animation. Updates collision and queues a hit test
+ * when the actor flags allow them. */
+/* FAKEMATCH(ps1-split, D7, edited body): the 8-byte pos/rot copies through PS1_COPY_BYTES8 (an incompatible Bytes8 view, R1) and the f4E0 flag halfword through PS1_GET_BYTES_HALF (a cast read over the byte area, R1; user 2026-11-19); tab, the f4E0 address, is formed before the calls and read after them (D7, refused 2026-11-02); functest st1b_Flutter_step_talk_actor */
+void Flutter_step_talk_actor(StgRec *obj) {
     StgMove *move;
     /* NEEDED (formlint plain variants): local animation: u8 -> u32: 2 differing lines. local
      * animation: u8 -> s32: 2 differing lines.
@@ -964,13 +966,13 @@ void func_801097F8(StgRec *obj) {
     }
 }
 
-/* If state == 0: func_800322A8(rec, 2, 0), state++. Then func_8002FEA4(rec, 0x3D, 0, 0). */
-void func_80109844(StgRec *obj) {
-    if (obj->state == 0) {
-        func_800322A8((u8 *)obj, 2, 0);
-        obj->state++;
+/* Starts animation 2 once and steps the actor forward each frame. */
+void Flutter_step_actor_walk_anim_02(StgRec *actor) {
+    if (actor->state == 0) {
+        func_800322A8((u8 *)actor, 2, 0);
+        actor->state++;
     }
-    func_8002FEA4((u8 *)obj, 0x3D, 0, 0);
+    func_8002FEA4((u8 *)actor, 0x3D, 0, 0);
 }
 
 /* If state == 0: func_800322A8(rec, 3, 0), state++. */
