@@ -949,9 +949,9 @@ void func_80109304(StgRec *proj) {
     s32 speed_max;
     s32 turn_a;
     s32 turn_b;
-    u16 hx;
-    u16 hy;
-    u16 hz;
+    u32 hx;
+    u32 hy;
+    u32 hz;
 
     hit = func_80037694((u8 *)proj, D_80117F1A[proj->f03 * 0x2C]);
     if (hit != 0) {
@@ -970,7 +970,7 @@ void func_80109304(StgRec *proj) {
     *(StgPos *)((u8 *)proj + 0xDC) = *(StgPos *)((u8 *)proj + 0xD4); /* PS1-layout */
     *(StgPos *)((u8 *)proj + 0xD4) = proj->pos; /* PS1-layout */
     if (proj->f0B-- != 0) {
-        to_target[0] = PS1_P(StgPos, proj->fB8)->x - proj->pos.x;
+        to_target[0] = PS1_P(StgPos, proj->fB8)->x - proj->pos.x; /* fB8 read 3 times: one cached local gives 31 differing lines, 1144 -> 1128 B (formlint) */
         to_target[1] = PS1_P(StgPos, proj->fB8)->y - proj->pos.y;
         to_target[2] = PS1_P(StgPos, proj->fB8)->z - proj->pos.z;
         if ((u32)(to_target[0] + 0x687E) > 0xD0FC || (u32)(to_target[1] + 0x687E) > 0xD0FC || (u32)(to_target[2] + 0x687E) > 0xD0FC) {
@@ -984,7 +984,7 @@ void func_80109304(StgRec *proj) {
         turn_b = *(s32 *)(D_80117F04 + proj->f03 * 0x2C);
         Math_steer_direction(&heading, &dir, (SVECTOR *)((u8 *)proj + 0xCC), turn_a, turn_b); /* PS1-layout */
         *(SVECTOR *)((u8 *)proj + 0xCC) = heading; /* PS1-layout */
-        speed = proj->f6E;
+        speed = proj->f6E; /* f6E read again below: one cached local gives 18 differing lines, 1144 -> 1140 B (formlint) */
         proj->f44 = (heading.vx * speed) >> 4;
         proj->f46 = (heading.vy * speed) >> 4;
         proj->f48 = (heading.vz * speed) >> 4;
