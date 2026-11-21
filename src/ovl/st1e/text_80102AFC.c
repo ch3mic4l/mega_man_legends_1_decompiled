@@ -446,7 +446,7 @@ void Stg_anim_run(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80105BB0[obj->f08])(obj);
 }
 
-s32 func_801036AC(StgAnim *a);
+s32 Stg_anim_advance(StgAnim *a);
 void func_800319F4(u8 *);
 extern u32 D_80105AA0[];
 extern u8 D_800AD168[]; /* main's image-word table */
@@ -454,7 +454,7 @@ extern u8 D_800AD168[]; /* main's image-word table */
 /* Slot 0 of the animation-record table (Stg_anim_run): loads the script and enters state 1.
  * Proposed Stg_anim_start: state 0 of D_80105BB0 loads the script and first image
  * selected by script_id from D_80105AA0, resets shown ticks and enters state 1.
- * Calls func_801036AC for control handling and releases a completed record.
+ * Calls Stg_anim_advance for control handling and releases a completed record.
  * This family already uses Stg_anim_start in other overlays; the rename waits for them. */
 void Stg_anim_start(StgRec *obj) {
     StgAnimCmd *cur, *first;
@@ -464,7 +464,7 @@ void Stg_anim_start(StgRec *obj) {
     first = PS1_P(StgAnimCmd, ((StgAnim *)obj)->script);
     ((StgAnim *)obj)->ticks_shown = 0;
     ((StgAnim *)obj)->cur_image = PS1_A(D_800AD168) + (first->lo + ((u32)first->hi << 8)) * 2;
-    if (func_801036AC((StgAnim *)obj)) {
+    if (Stg_anim_advance((StgAnim *)obj)) {
         func_800319F4((u8 *)obj);
     }
     ((StgAnim *)obj)->f08 = 1;
@@ -472,12 +472,12 @@ void Stg_anim_start(StgRec *obj) {
 void func_801034B8(StgAnim *);
 /* Slot 1 of the animation-record table (Stg_anim_run): steps the commands and the palette.
  * Proposed Stg_anim_update: state 1 of D_80105BB0 counts shown ticks, advances an
- * expired entry through func_801036AC and requests release when it reports completion.
+ * expired entry through Stg_anim_advance and requests release when it reports completion.
  * Always runs the palette update func_801034B8. The family has copies outside this pool. */
 void Stg_anim_update(StgRec *rec) {
     rec->f0D++;
     if (rec->f0C < (s8)rec->f0D) {
-        if (func_801036AC((StgAnim *)rec)) {
+        if (Stg_anim_advance((StgAnim *)rec)) {
             func_800319F4((u8 *)rec);
         }
     }
@@ -522,11 +522,12 @@ void func_801034B8(StgAnim *anim) {
     }
 }
 
-/* Proposed Stg_anim_advance: saves the current image, advances/jumps the command
+/* The command step of the animation record (called by Stg_anim_update).
+ * Proposed Stg_anim_advance: saves the current image, advances/jumps the command
  * cursor and reloads duration, shown ticks and image address from the four-byte entry.
  * Returns -1 when control is -1 and the shown ticks equal the duration.
  * Used by the start/update handlers; the family has copies outside this pool. */
-s32 func_801036AC(StgAnim *a) {
+s32 Stg_anim_advance(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
     c = PS1_P(StgAnimCmd, a->entry);

@@ -48,3 +48,4 @@ Title_enable_scene_7_uniform_actors = 0x801016DC; // type:func
 Stg_anim_run = 0x80104EF4; // type:func
 Stg_anim_start = 0x80104F30; // type:func
 Stg_anim_update = 0x80104FCC; // type:func
+Stg_anim_advance = 0x80105228; // type:func

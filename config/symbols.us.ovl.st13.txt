@@ -91,3 +91,4 @@ Stg_player_contact_release = 0x80107114; // type:func
 Stg_anim_run = 0x80113C58; // type:func
 Stg_anim_start = 0x80113C94; // type:func
 Stg_anim_update = 0x80113D30; // type:func
+Stg_anim_advance = 0x80113F8C; // type:func

@@ -1476,11 +1476,11 @@ void Stg_anim_run(ObjHdr *hdr) {
 
 extern u32 D_801188C4[];
 extern u8 D_800AD168[]; /* main's image-word table */
-s32 func_80113F8C(StgAnim *a);
+s32 Stg_anim_advance(StgAnim *a);
 
 /* Slot 0 of the animation-record table (Stg_anim_run): loads the script and enters state 1.
  * Starts the animation script of an st13 object: script and entry are loaded from D_801188C4[script_id], the tick counters are reset, the current image address
- * comes from the first command and the image table D_800AD168; if func_80113F8C says the script is already over, the object is freed (func_800319F4). Sets f08 to 1.
+ * comes from the first command and the image table D_800AD168; if Stg_anim_advance says the script is already over, the object is freed (func_800319F4). Sets f08 to 1.
  * Argument: the object record. No return value. */
 void Stg_anim_start(StgRec *obj) {
     StgAnimCmd *cur, *first;
@@ -1490,7 +1490,7 @@ void Stg_anim_start(StgRec *obj) {
     first = PS1_P(StgAnimCmd, ((StgAnim *)obj)->script);
     ((StgAnim *)obj)->ticks_shown = 0;
     ((StgAnim *)obj)->cur_image = PS1_A(D_800AD168) + (first->lo + ((u32)first->hi << 8)) * 2;
-    if (func_80113F8C((StgAnim *)obj)) {
+    if (Stg_anim_advance((StgAnim *)obj)) {
         func_800319F4((u8 *)obj);
     }
     ((StgAnim *)obj)->f08 = 1;
@@ -1498,12 +1498,12 @@ void Stg_anim_start(StgRec *obj) {
 
 void func_80113D98(StgAnim *);
 /* Slot 1 of the animation-record table (Stg_anim_run): steps the commands and the palette.
- * Increments f0D; when f0C < (s8)f0D, calls func_80113F8C(rec) and, if it is nonzero,
+ * Increments f0D; when f0C < (s8)f0D, calls Stg_anim_advance(rec) and, if it is nonzero,
  * func_800319F4(rec). Always then calls func_80113D98(rec). */
 void Stg_anim_update(StgRec *rec) {
     rec->f0D++;
     if (rec->f0C < (s8)rec->f0D) {
-        if (func_80113F8C((StgAnim *)rec)) {
+        if (Stg_anim_advance((StgAnim *)rec)) {
             func_800319F4((u8 *)rec);
         }
     }
@@ -1548,12 +1548,13 @@ void func_80113D98(StgAnim *a) {
     }
 }
 
-/* Anim step. prev_image = cur_image. With the current command's ctl byte (s8) negative: -1
+/* The command step of the animation record (called by Stg_anim_update).
+ * Anim step. prev_image = cur_image. With the current command's ctl byte (s8) negative: -1
  * returns -1 when entry_ticks == ticks_shown (else the entry is kept); any other negative value
  * sets entry = script + (ctl & 0x7F) * 4. Non-negative ctl advances entry by 4. Then, unless it
  * returned, reloads from the entry: entry_ticks = dur, ticks_shown = 0, cur_image = D_800AD168 +
  * (lo + (hi << 8)) * 2, and returns 0. */
-s32 func_80113F8C(StgAnim *a) {
+s32 Stg_anim_advance(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
     c = PS1_P(StgAnimCmd, a->entry);
