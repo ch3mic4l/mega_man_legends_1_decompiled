@@ -1525,7 +1525,7 @@ s32 func_80108794(StgRec *arg0);
 void func_801085EC(StgRec *obj) {
     MATRIX *m;
     VECTOR scale;
-    /* unused frame slot shared with the sibling functions st06:func_8010F8B0 (in other stage overlays): the same 64 B frame, registers saved at sp+40/44/48/52/56, unused local area sp+28..39, sp+60..63 */
+    /* unused frame slot shared with the sibling functions st06:Stg_step_bounded_turning_move (in other stage overlays): the same 64 B frame, registers saved at sp+40/44/48/52/56, unused local area sp+28..39, sp+60..63 */
     s32 pad[2]; /* unused frame local: without it the frame is 8 bytes smaller than the original (0x38 instead of 0x40) */
 
     *(St04Quad *)((u8 *)obj + 0x34) = *(St04Quad *)((u8 *)obj + 0x1C); /* PS1-layout: the four words +0x1C..+0x28 to +0x34..+0x40 */
