@@ -5082,3 +5082,8 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st1b 0x801092C8` | `Flutter_step_talk_actor_anim_09` | func | Behaviour (m7-stgsingle10 r1). D_8010E92C[2]; entered by step 1 after selecting clip 9. |
 | `st1b 0x80109358` | `Flutter_restore_talk_actor_heading` | func | Behaviour (m7-stgsingle10 r1). D_8010E92C[3]; restores the heading and clip captured by Flutter_begin_actor_talk_turn. |
 | `st1b 0x80108AEC` | `Flutter_init_actor_vertex_cues` | func | Behaviour (m7-stgsingle10 r1). Called by func_80108D3C, the callback at 0x8010C5FC. Its table cursors feed Stg_apply_slot5_vertex_pair_10 and _12 through func_801089A4. |
+| `st17 0x80101534` | `St17_init_flyby_actor` | func | Behaviour (m7-stgsingle10 r1). The first callback in the linked flyby table D_8011AEF0, dispatched by f09. |
+| `st17 0x801016B4` | `St17_step_flyby_bob_and_rock` | func | Behaviour (m7-stgsingle10 r1). D_8011AEF0[2] rocks the actor during three intervals set by D_800C4C58. |
+| `st17 0x801018BC` | `St17_step_flyby_left_exit` | func | Behaviour (m7-stgsingle10 r1). D_8011AEF0[6] tests scene counts 0x6E, 0x86 and 0xA6 for the successive motions. |
+| `st17 0x8010147C` | `St17_step_flyby_actor` | func | Behaviour (m7-stgsingle10 r1). D_8011A778[7] calls the linked D_8011AEF0 movement table by f09 before model updates. |
+| `st17 0x80101630` | `St17_step_flyby_bob_and_roll` | func | Behaviour (m7-stgsingle10 r1). D_8011AEF0[1] reads separate scratchpad and scene indices from the shared waveform table. |
