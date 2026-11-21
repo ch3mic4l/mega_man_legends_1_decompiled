@@ -1296,41 +1296,39 @@ void func_8010EFF8(StgRec *);
 extern u32 D_80115DC8[];
 extern u32 D_80115DE4[];
 
-/* Per frame. Copies pos, fix and rot to their previous-frame slots, counts how many of D_80115DE4's six
- * thresholds f80 reached and stores the distance from pos to the target, then runs the state handler
- * D_80115DC8[f09]. Unless f08 == 2: changes or steps the animation, runs func_8010EFF8 and St14_boss_update_near_slots,
- * and when mask 0x02 of f00 is set calls func_8002C8CC(rec, 0x138, 0x200, 0). */
-void func_8010EB70(StgRec *rec) {
-    St14Area4E0 *body = &((St14BossRec *)rec)->work;
-    u32 i;
-    u8 anim; /* NEEDED (formlint): the field is an unsigned byte (lbu); s32 or u32 gives 1 differing line. */
+/* Updates hit reactions and the distance to the boss's target before stepping its combat state.
+ * When the state still permits it, advances the animation and refreshes the near-object slots. */
+void St14_boss_step_combat(StgRec *boss) {
+    St14Area4E0 *work = &((St14BossRec *)boss)->work;
+    u32 threshold;
+    u8 clip; /* NEEDED (formlint): the field is an unsigned byte (lbu); s32 or u32 gives 1 differing line. */
 
-    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
-    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
-    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    rec->f15E = 0x4210;
-    rec->fAD = rec->fAC;
-    rec->f75 = rec->f74;
-    St14_boss_apply_hits(rec);
-    body->threshold_hits = 0;
-    for (i = 0; i < 6; i++) {
-        if ((u32)rec->f80 >= D_80115DE4[i]) {
-            body->threshold_hits = body->threshold_hits + 1;
+    ((StgMove *)boss)->pos2 = ((StgMove *)boss)->pos;
+    ((StgMove *)boss)->fix2 = ((StgMove *)boss)->fix;
+    ((StgMove *)boss)->rot2 = ((StgMove *)boss)->rot;
+    boss->f15E = 0x4210;
+    boss->fAD = boss->fAC;
+    boss->f75 = boss->f74;
+    St14_boss_apply_hits(boss);
+    work->threshold_hits = 0;
+    for (threshold = 0; threshold < 6; threshold++) {
+        if ((u32)boss->f80 >= D_80115DE4[threshold]) {
+            work->threshold_hits = work->threshold_hits + 1;
         }
     }
-    body->distance = func_800302E4((u8 *)&rec->pos, (u8 *)&body->target_pos);
-    PS1_FN(StgFn, D_80115DC8[rec->f09])(rec);
-    if (rec->f08 != 2) {
-        anim = rec->fAC;
-        if (anim != rec->fAD) {
-            func_800322A8((u8 *)rec, anim, 0);
+    work->distance = func_800302E4((u8 *)&boss->pos, (u8 *)&work->target_pos);
+    PS1_FN(StgFn, D_80115DC8[boss->f09])(boss);
+    if (boss->f08 != 2) {
+        clip = boss->fAC;
+        if (clip != boss->fAD) {
+            func_800322A8((u8 *)boss, clip, 0);
         } else {
-            func_80032488(rec);
+            func_80032488(boss);
         }
-        func_8010EFF8(rec);
-        St14_boss_update_near_slots(rec);
-        if (rec->f00 & 2) {
-            func_8002C8CC((u8 *)rec, 0x138, 0x200, 0);
+        func_8010EFF8(boss);
+        St14_boss_update_near_slots(boss);
+        if (boss->f00 & 2) {
+            func_8002C8CC((u8 *)boss, 0x138, 0x200, 0);
         }
     }
 }
