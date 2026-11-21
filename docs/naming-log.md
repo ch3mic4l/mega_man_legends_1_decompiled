@@ -7642,3 +7642,11 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `func_800137D4` → `Title_update_scene_frame` (188 B, proposal). The title menu, continue states and Title_draw_backdrop call this per-frame helper. It steps the active title objects and camera, then links the large ordering table behind slot 4 of the active display buffer. The live master comment update from 27fd50557 conflicts with renaming the adjacent definition in game.c.
 - `D_800979DC` → `Title_scene_camera_eye` (16 B, data). func_800137D4 passes this linked four-word vector (0, -224, 512, 0) as the eye. func_80038370 copies all 16 bytes to the camera state and uses the first three words in the view calculation.
 - `D_800979EC` → `Title_scene_camera_target` (16 B, data). func_800137D4 passes this linked four-word vector (0, -448, -512, 0) as the target. func_80038370 uses the first three words to compute the view direction from Title_scene_camera_eye.
+
+### `game_8002037C.c`
+
+- `func_8002037C` → `Debug_clear_text_queue` (44 B, proposal). `Game_system_init` calls this after the display and trigonometry setup. It resets the queue end to the start of the text buffer, clears its first byte and clears the two debug state bytes. Renaming the adjacent definition conflicts with the two comment updates in master 0905f5a89.
+
+### `game.c`
+
+- `func_80012424` → `Debug_toggle_trap_flag` (72 B). When pad 1 holds mask 0x0F00 and pad 2 holds mask 0x2000, it toggles the low bit of D_80097864. The frame loop checks that flag before entering the debug break 1,0 path. The caller is unverified.

@@ -425,7 +425,7 @@ match), a definition of the word in this file. Needs a compiler-flag insight, no
 
 d1trial result (2026-10-02, `d1trial-r2`): the function **matches at `-G0` with `extern volatile s32 Frame_vsync_count;`** (2 differing lines
 without `volatile`, 32 against 40 bytes), against 6 lines at `-G32` plain. So a matching C form exists at `-G0`; what is unresolved is the file
-boundary: the function sits in the G/Z alternation of the first half of `game.c`, between neutral `Pad_double_tap_button` and gp `func_80012424`, so a `-G0`
+boundary: the function sits in the G/Z alternation of the first half of `game.c`, between neutral `Pad_double_tap_button` and gp `Debug_toggle_trap_flag`, so a `-G0`
 adoption would need a finer cut of `game.c` (not adopted, `docs/compiler.md`).
 
 ### func_800177E0 (`src/main/game_80017618.c`, 0x18 bytes)
