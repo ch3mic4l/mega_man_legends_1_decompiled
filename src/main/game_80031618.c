@@ -62,16 +62,16 @@ extern u32 D_800987EC; /* the pool's in-use bits (bit 31 - n: slot n) */
 /* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_800316BC.c (pc_functest: the 16-slot pool: first-free slot of every word, the low 16 bits ignored and kept, the six fields); the title-rung RAM compare (M7) is pending.
  * m7-retry41m: the in-use word read once before the loop and the slot indexed in the found arm: 3 differing lines in place (was 26), 120 / 120 B;
  * only the +0x10 clear is scheduled ahead of the in-use word's reload (farm permuter naep11np, 1500 s: no gain). */
-/* Takes the first free slot of the pool: marks it used, clears its header fields and returns it (0 when all 16 are used). */
+/* Reserves the first free class 0xC0 slot, clears its header and returns it. A full 16-slot pool returns NULL. */
 u8 *func_800316BC(void) {
-    s32 i;
-    u32 used = D_800987EC;
+    s32 slot_index;
+    u32 in_use = D_800987EC;
 
-    for (i = 0; i < 16; i++) {
-        if ((s32)(used << i) >= 0) {
-            u8 *slot = D_800A2D08 + i * 0x24;
+    for (slot_index = 0; slot_index < 16; slot_index++) {
+        if ((s32)(in_use << slot_index) >= 0) {
+            u8 *slot = D_800A2D08 + slot_index * 0x24;
             *(u32 *)(slot + 0x10) = 0; /* PS1-layout */
-            D_800987EC |= (1u << 31) >> i;
+            D_800987EC |= (1u << 31) >> slot_index;
             *(s16 *)(slot + 2) = 0;
             *(u32 *)(slot + 4) = 0;
             *(u32 *)(slot + 0xC) = 0;
@@ -89,17 +89,16 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", func_800316BC);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_80031734.c (pc_functest: the 32-record pool: first-free record of every word, the whole word used, the six fields); the title-rung RAM compare (M7) is pending. Same
  * shape as func_800316BC: 3 differing lines in place, 120 / 120 B with the same form and the same leftover (m7-retry41m). */
-/* Takes the first free record of the pool D_800BF118 (32 records of 0x50 bytes, in-use bits D_800989CC): marks it used, clears its header
- * fields and returns it (0 when all 32 are used). */
+/* Reserves the first free class 0xE0 object slot in D_800BF118, clears its header and returns it. A full 32-slot pool returns NULL. */
 u8 *func_80031734(void) {
-    s32 i;
-    u32 used = D_800989CC;
+    s32 slot_index;
+    u32 in_use = D_800989CC;
 
-    for (i = 0; i < 0x20; i++) {
-        if ((s32)(used << i) >= 0) {
-            u8 *slot = D_800BF118 + i * 0x50;
+    for (slot_index = 0; slot_index < 0x20; slot_index++) {
+        if ((s32)(in_use << slot_index) >= 0) {
+            u8 *slot = D_800BF118 + slot_index * 0x50;
             *(u32 *)(slot + 0x10) = 0; /* PS1-layout */
-            D_800989CC |= (1u << 31) >> i;
+            D_800989CC |= (1u << 31) >> slot_index;
             *(s16 *)(slot + 2) = 0;
             *(u32 *)(slot + 4) = 0;
             *(u32 *)(slot + 0xC) = 0;
@@ -114,16 +113,16 @@ u8 *func_80031734(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", func_80031734);
 #endif
 
-/* The slot `no` (0..0x1F) of the 0x50-byte pool at D_800BF118 if its in-use bit (D_800989CC, counted from the top) is free: marks it used, clears its header fields and returns it (0 when `no` is 0x20 or more, or the slot is in use).
- * The sibling of func_80031734 (which takes the first free slot) for one given slot. Native test: src/pc/functest/func_800317AC.c. */
-u8 *func_800317AC(s32 no) {
+/* Reserves slot_index in the class 0xE0 pool and clears its header. Callers supply indices 0 through 31.
+ * An occupied slot or index of 32 or above returns NULL. Native test: src/pc/functest/func_800317AC.c. */
+u8 *func_800317AC(s32 slot_index) {
     extern u32 D_800989CC;
     u8 *rec;
 
-    if (no < 0x20) {
-        if ((s32)(D_800989CC << no) >= 0) {
-            rec = D_800BF118 + no * 0x50;
-            D_800989CC |= (1u << 31) >> no;
+    if (slot_index < 0x20) {
+        if ((s32)(D_800989CC << slot_index) >= 0) {
+            rec = D_800BF118 + slot_index * 0x50;
+            D_800989CC |= (1u << 31) >> slot_index;
             *(s16 *)(rec + 2) = 0;
             *(u32 *)(rec + 4) = 0;
             *(u32 *)(rec + 0xC) = 0;
@@ -185,21 +184,20 @@ extern u8 D_800A3B40[]; /* extent unknown; incomplete array preserves absolute a
 extern s32 D_800988C8[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_80098838[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Returns record `rec` of the 0x48-byte record pool at D_800A3B40 (the one func_80031618 hands out; two banks of 32): its bit goes into the
- * pending word of its bank (D_800988C8 + 4 * bank), which is then masked by the bank's in-use word (D_80098838 + 4 * bank), and the record's
- * first byte is cleared. */
+/* Schedules a 0x48-byte effect slot to be freed and clears its first byte. Sets the slot's pending bit,
+ * masks the pending word with the bank's in-use bits and leaves the final release to func_80031AA4. */
 void func_80031988(u8 *rec) {
-    s32 bank_off;
+    s32 bank_offset;
     s32 *pending;
-    s32 bits;
-    u32 index;
+    s32 pending_bits;
+    u32 slot_index;
 
-    index = (u32)(rec - D_800A3B40) / 72;
-    bank_off = ((u32)(rec - D_800A3B40) / 2304) * 4;
-    pending = (s32 *)((u8 *)D_800988C8 + bank_off);
-    bits = *pending | (0x80000000U >> (index & 0x1F));
-    *pending = bits;
-    *pending = bits & *(s32 *)((u8 *)D_80098838 + bank_off);
+    slot_index = (u32)(rec - D_800A3B40) / 72;
+    bank_offset = ((u32)(rec - D_800A3B40) / 2304) * 4;
+    pending = (s32 *)((u8 *)D_800988C8 + bank_offset);
+    pending_bits = *pending | (0x80000000U >> (slot_index & 0x1F));
+    *pending = pending_bits;
+    *pending = pending_bits & *(s32 *)((u8 *)D_80098838 + bank_offset);
     *rec = 0;
 }
 

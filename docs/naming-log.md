@@ -7484,3 +7484,10 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `func_80031498` → `Pool_take_class40_actor` (proposed). behaviour: `func_8001E968` and the spawn decoder in `game_8002D004.c` use this allocator for class 0x40. It takes the first free 0x5A4-byte slot; both callers are in decomp files.
 - `func_80031518` → `Pool_take_class60_actor` (proposed). behaviour: `func_8001E968` and the spawn decoder in `game_8002D004.c` use this allocator for class 0x60. It takes the first free 0x10C-byte slot of the 32-slot bank; both callers are in decomp files.
 - `func_80031598` → `Pool_take_child_effect` (proposed). behaviour: `func_80035724` and the SHL06/SHL09 effect spawners use the 16-slot 0x10C-byte bank. The rename would reach those overlays.
+
+### `game_80031618.c`
+
+- `func_800316BC` → `Pool_take_classC0_object` (proposed). behaviour: func_8002EA50 takes class 0xC0 objects from this 16-slot pool with a 0x24-byte stride. FUNCTIONAL with a registered first-free fixture.
+- `func_80031734` → `Pool_take_classE0_object` (proposed). behaviour: func_8002EA50 and the scene-spawn path in func_8001E968 use this first-free allocator for class 0xE0. FUNCTIONAL with a registered fixture.
+- `func_800317AC` → `Pool_take_classE0_slot` (proposed). behaviour: reserves the requested index of the 0x50-byte class 0xE0 pool, unlike the first-free allocator. Overlay callers cross lanes and pass indices 0 through 31. The code guards only the upper bound.
+- `func_80031988` → `Pool_release_small_effect` (proposed). behaviour: StgFx and overlay effect handlers release a 0x48-byte record by setting the pending-free bit in its bank and clearing its first byte. func_80031AA4 removes the bit from the in-use word. Shared callers cross lanes.
