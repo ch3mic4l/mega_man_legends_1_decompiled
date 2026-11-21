@@ -7302,3 +7302,6 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - Mode 3 of the near actor (the wander mode, all 18 overlays): `Stg_wander_run` (its dispatcher, found per overlay through the table it
   reads), `Stg_wander_init`, `Stg_wander_pick` (comment replaced: the old one had the home-box test the wrong way round and called the
   actor "the st05 enemy"), `Stg_wander_walk`, `Stg_wander_circle`.
+- Mode 3, the rest: `Stg_wander_turn`, `Stg_wander_turn_away` (18 copies each). Mode 0 (stand and idle action): `Stg_idle_run` (dispatcher,
+  17 overlays), `Stg_idle_wait_start` (17), `Stg_idle_wait` (18). The stand-animation helper (`func_801072E0` in st0a) is under the
+  families tool's 4-word floor, so it keeps `func_` in every overlay.

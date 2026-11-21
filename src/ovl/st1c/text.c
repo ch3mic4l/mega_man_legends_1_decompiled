@@ -319,16 +319,18 @@ void func_801007A0(StgRec *rec) {
 
 extern u32 D_80104258[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80104258 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_801007C0(StgRec *obj) {
+/* Mode 0 of a near actor (the mode table of Stg_near_actor_step): stands, waits and plays its kind's idle action.
+ * Runs the state handler of a stage record: calls the function that the table D_80104258 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+void Stg_idle_run(StgRec *obj) {
     PS1_FN(StgFn, D_80104258[obj->state])(obj);
 }
 
 extern u8 D_80104268[][16];
 s32 func_80102CB0(s32);
-/* Sets fAC to func_80102CB0(f02) and f350 to D_80104268[f0E & 3][rand() & 0xF], then increments
+/* State 0 of the idle mode: the stand animation and a random wait f350 from the row f0E & 3, then state 1.
+ * Sets fAC to func_80102CB0(f02) and f350 to D_80104268[f0E & 3][rand() & 0xF], then increments
  * state. */
-void func_801007FC(StgRec *r) {
+void Stg_idle_wait_start(StgRec *r) {
     u8 *row = D_80104268[r->f0E & 3];
 
     r->fAC = func_80102CB0(r->f02);
@@ -338,9 +340,10 @@ void func_801007FC(StgRec *r) {
 
 s32 func_80102C10(s32);
 
-/* Decrements f350. At 0: sets f350 to 0x78 when f02 is 0x49, else 1, sets fAC to
+/* State 1 of the idle mode: counts the wait f350 down, then starts the kind's idle action animation (state 2; f350 = 0x78 for kind 0x49, else 1).
+ * Decrements f350. At 0: sets f350 to 0x78 when f02 is 0x49, else 1, sets fAC to
  * func_80102C10(f02) and increments state. */
-void func_8010086C(StgRec *r) {
+void Stg_idle_wait(StgRec *r) {
     r->f350--;
     if (r->f350 == 0) {
         if (r->f02 == 0x49) {
@@ -984,9 +987,10 @@ void Stg_wander_circle(StgRec *r) {
 
 s32 func_80031D5C(s32, s32, s32);
 
-/* Turn f56 toward f64 by func_80031D5C(f64, f56, 0x40), masked 0xFFF; state = f366 when that
+/* State 5 of the wander mode: turns the heading toward f64 by the step func_80031D5C(f64, f56, 0x40) returns; once there, the state f366 (1, or 2 back to the walk).
+ * Turn f56 toward f64 by func_80031D5C(f64, f56, 0x40), masked 0xFFF; state = f366 when that
  * step is 0. */
-void func_80101BBC(StgRec *r) {
+void Stg_wander_turn(StgRec *r) {
     s16 delta;
 
     delta = func_80031D5C(r->f64, r->f56, 0x40);
@@ -996,8 +1000,9 @@ void func_80101BBC(StgRec *r) {
     r->f56 = (r->f56 + delta) & 0xFFF;
 }
 
-/* Set f64 = (f56 + 0x800) & 0xFFF, fAC = Stg_near_walk_anim(f02), f366 = 1 and state 5. */
-void func_80101C20(StgRec *r) {
+/* State 6 of the wander mode (the player stood in front): f64 = the heading + 0x800, the walk animation, then the turn (state 5) and back to state 1.
+ * Set f64 = (f56 + 0x800) & 0xFFF, fAC = Stg_near_walk_anim(f02), f366 = 1 and state 5. */
+void Stg_wander_turn_away(StgRec *r) {
     r->f64 = (r->f56 + 0x800) & 0xFFF;
     r->fAC = Stg_near_walk_anim(r->f02);
     r->f366 = 1;

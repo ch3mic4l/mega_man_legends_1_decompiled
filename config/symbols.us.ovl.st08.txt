@@ -50,3 +50,6 @@ Stg_wander_init = 0x80103E74; // type:func
 Stg_wander_pick = 0x80103ED0; // type:func
 Stg_wander_walk = 0x801040F8; // type:func
 Stg_wander_circle = 0x801042C0; // type:func
+Stg_wander_turn = 0x80104368; // type:func
+Stg_wander_turn_away = 0x801043CC; // type:func
+Stg_idle_wait = 0x80103018; // type:func
