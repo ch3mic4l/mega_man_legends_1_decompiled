@@ -22,7 +22,7 @@ Each new functest models the asm (call order, the re-reads after each call, ever
 | st06 | `func_8011D82C` | 660 | MATCHING | FUNCTIONAL | as st05's | copy (callees through `ft_hook_st06_d4`); same mutant |
 | st0a | `func_80111FBC` | 660 | MATCHING | FUNCTIONAL | as st05's | copy; same mutant |
 | st0b | `func_80110EDC` | 660 | MATCHING | FUNCTIONAL | as st05's | copy; same mutant |
-| st13 | `func_80102600` | 660 | MATCHING | FUNCTIONAL | as st05's | its own test kept (`st13_func_80102600`) |
+| st13 | `func_80102600` | 660 | MATCHING | FUNCTIONAL | as st05's | its own test kept (`st13_Stg_step_launched_object_blink_out`) |
 | st14 | `func_80110130` | 660 | MATCHING | FUNCTIONAL | as st05's | copy; same mutant |
 | st00 | `func_80102600` | 612 | MATCHING | MATCHING | the cast halfword store over `state`/`f0B` (D16) is now `STG_SET_BYTE_PAIR` (as its st14 copy); byte-identical | existing `st00_func_80102600` (see found work) |
 

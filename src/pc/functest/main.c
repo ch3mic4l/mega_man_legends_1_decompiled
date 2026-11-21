@@ -21,7 +21,7 @@ void functest_st1b_Stg_leash_obj_init(void);
 void functest_st1b_Flutter_init_facing_dialogue_actor(void);
 void functest_st1b_func_80105108(void);
 void functest_st1b_func_80106228(void);
-void functest_st13_func_80102600(void);
+void functest_st13_Stg_step_launched_object_blink_out(void);
 void functest_st05_Stg_near_mode2_walk(void);
 void functest_st05_Stg_award_a_turn(void);
 void functest_st13_func_80102280(void);
@@ -104,7 +104,7 @@ static const struct {
     {"Weapon_kick_init", functest_Weapon_kick_init},
 
     {"Nearobj_collide_pairs", functest_Nearobj_collide_pairs},
-    {"st13_func_80102600", functest_st13_func_80102600},
+    {"st13_Stg_step_launched_object_blink_out", functest_st13_Stg_step_launched_object_blink_out},
     {"st05_Stg_near_mode2_walk", functest_st05_Stg_near_mode2_walk},
     {"st05_Stg_award_a_turn", functest_st05_Stg_award_a_turn},
     {"st08_func_8010F32C", functest_st08_func_8010F32C},

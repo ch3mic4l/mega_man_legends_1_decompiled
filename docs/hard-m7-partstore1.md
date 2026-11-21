@@ -52,7 +52,7 @@ Both lanes use `include/ovl/stgrec.h`. The common layout splits at +0x2C, +0x38 
 | `st0b:Stg_step_launched_object_blink_out` | 660 | [hard-m7-fakematch4.md:24](hard-m7-fakematch4.md#L24) | FAKEMATCH | Kind 6, 660 B sprite family (frame-pad) | linked MATCH |
 | `st0d:func_80109944` | 244 | [hard-m7-matchsweep2.md:40](hard-m7-matchsweep2.md#L40) | MATCHING | Kind 0x55 selector; renamed `St0d_animation_preview_init` | linked MATCH |
 | `st0e:func_80106380` | 220 | [hard-m7-union1.md:42](hard-m7-union1.md#L42) | FAKEMATCH | Kind 0x13 hit countdown and bearing (D7) | linked MATCH |
-| `st13:func_80102600` | 660 | [hard-m7-fakematch4.md:25](hard-m7-fakematch4.md#L25) | FAKEMATCH | Kind 6, 660 B sprite family (frame-pad) | linked MATCH |
+| `st13:Stg_step_launched_object_blink_out` | 660 | [hard-m7-fakematch4.md:25](hard-m7-fakematch4.md#L25) | FAKEMATCH | Kind 6, 660 B sprite family (frame-pad) | linked MATCH |
 | `st14:Stg_actor_variant_init` | 408 | [hard-m7-union1.md:45](hard-m7-union1.md#L45) | FAKEMATCH | Kind 0x37 colour/latch and damage store (D7) | linked MATCH |
 | `st14:Stg_throwable_idle` | 628 | [hard-m7-fakematch4.md:20](hard-m7-fakematch4.md#L20) | FAKEMATCH | Kind 6, 628 B sprite family (frame-pad, D7) | linked MATCH |
 | `st14:func_80110130` | 660 | [hard-m7-fakematch4.md:26](hard-m7-fakematch4.md#L26) | FAKEMATCH | Kind 6, 660 B sprite family (frame-pad) | linked MATCH |

@@ -1307,9 +1307,10 @@ void Stg_throwable_break(StgRec *rec) {
 /* Handles throw/hit flags, motion history and a signed lifetime counter.
  * Reads player yaw and shape tables; updates motion, colour and position copies.
  * Calls movement and collision helpers, then allocates a hit effect and releases
- * the record on a hit or timeout. The actor's game identity is unknown. */
+ * the record on a hit or timeout. The actor's game identity is unknown.
+ * Slot 3 of the throwable's handler row D_8011757C (st00's Stg_step_launched_object_blink_out). */
 /* FAKEMATCH(frame-pad, edited body): unused local sizes the original frame (2026-11-07). */
-void func_80102600(StgRec *rec) {
+void Stg_step_launched_object_blink_out(StgRec *rec) {
     s32 shared_frame_slot[4]; /* unused: the original's frame has these 16 bytes */
     StgFx *fx;
     s16 blink_mask; /* asm: sll v0,v1,16; sra v0,v0,16 before the lifetime AND; NEEDED: s32 is 10 lines off, 660 -> 652 B. */
