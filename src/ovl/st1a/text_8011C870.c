@@ -1929,11 +1929,12 @@ void Stg_enemy_shot_fly_aimed(StgRec *record) {
     record->f9C = 0;
 }
 
-/* The same function as st09's func_80113F64 (identical asm: tools/families.py). */
+/* The same function as st09's Stg_enemy_shot_fly_kind1 (identical asm: tools/families.py). */
 /* Saves position and fixed position, counts down f0B and updates movement,
  * texture fields and periodic effects. Collision selects f08 = 4; the expiry
- * path calls func_800318D8. The object identity is unknown. */
-void func_80120208(StgRec *rec) {
+ * path calls func_800318D8. The object identity is unknown.
+ * Slot 2 of the enemy shot's state table (by f08) D_80133090. */
+void Stg_enemy_shot_fly_kind1(StgRec *rec) {
     StgFx *effect;
     u32 current_state;
     s32 next_state;
@@ -1984,7 +1985,7 @@ void func_80120208(StgRec *rec) {
     rec->f9C = 0;
 }
 
-/* The same function as st09's func_80113F64 (identical asm: tools/families.py). */
+/* The same function as st09's Stg_enemy_shot_fly_kind1 (identical asm: tools/families.py). */
 /* Saves position and fixed position, counts down f0B and updates movement,
  * texture fields and periodic effects. Collision selects f08 = 4; the expiry
  * path calls func_800318D8. The object identity is unknown. */

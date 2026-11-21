@@ -604,8 +604,9 @@ void Stg_enemy_shot_fly_aimed(StgRec *rec) {
     rec->f9C = 0;
 }
 
-/* pos2 = pos; fix2 = fix; f0B--. If f0B == 0: func_800318D8(rec). Otherwise: state = 0 if it was 6, else state + 2; f96 = D_80114F1C[state], f97 = D_80114F1D[state]; f9A = (f9A + 8) & 0x3F; func_8002FEA4(rec, f44, f46, f48); then if f0E is 0, or becomes 0 after being decremented: fx = func_80031618(); if not NULL: fx kind = 1, f2 = 0xF, f3 = 4, f0C = 0, f1C, f1E, f20 = f90, f92, f94; f0E = 2. Then f90, f92, f94 = pos.x, y, z. After that, whether or not f0B was 0: if func_80049C24(rec) != 0 or f9C has the mask 0x02000000: f08 = 4, f96 = 0, f97 = 0x40; else if f00 has the mask 1: func_800341BC(&pos, the halfword at f98 + 0x10, 0, 0xA000, f01, the address rec + 0x9C, f0D | 0x08000000, 0, 0x80). f9C = 0 at the end. */
-void func_80110420(StgRec *rec) {
+/* pos2 = pos; fix2 = fix; f0B--. If f0B == 0: func_800318D8(rec). Otherwise: state = 0 if it was 6, else state + 2; f96 = D_80114F1C[state], f97 = D_80114F1D[state]; f9A = (f9A + 8) & 0x3F; func_8002FEA4(rec, f44, f46, f48); then if f0E is 0, or becomes 0 after being decremented: fx = func_80031618(); if not NULL: fx kind = 1, f2 = 0xF, f3 = 4, f0C = 0, f1C, f1E, f20 = f90, f92, f94; f0E = 2. Then f90, f92, f94 = pos.x, y, z. After that, whether or not f0B was 0: if func_80049C24(rec) != 0 or f9C has the mask 0x02000000: f08 = 4, f96 = 0, f97 = 0x40; else if f00 has the mask 1: func_800341BC(&pos, the halfword at f98 + 0x10, 0, 0xA000, f01, the address rec + 0x9C, f0D | 0x08000000, 0, 0x80). f9C = 0 at the end.
+ * Slot 2 of the enemy shot's state table (by f08) D_80114F08. */
+void Stg_enemy_shot_fly_kind1(StgRec *rec) {
     StgFx *fx;
     s32 nx;
 

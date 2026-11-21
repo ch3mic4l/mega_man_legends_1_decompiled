@@ -59,3 +59,4 @@ Stg_sprite_drop_step = 0x8010FB78; // type:func
 Stg_sprite_drop_end = 0x8010FDE0; // type:func
 Stg_enemy_shot_init = 0x8010FEF8; // type:func
 Stg_enemy_shot_fly_aimed = 0x801101C4; // type:func
+Stg_enemy_shot_fly_kind1 = 0x80110420; // type:func

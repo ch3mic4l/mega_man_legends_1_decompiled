@@ -41,3 +41,4 @@ Stg_sprite_fx_fade_spread = 0x80117040; // type:func
 Stg_state_tint_step = 0x8010BFE4; // type:func
 Stg_enemy_shot_init = 0x80113A3C; // type:func
 Stg_enemy_shot_fly_aimed = 0x80113D08; // type:func
+Stg_enemy_shot_fly_kind1 = 0x80113F64; // type:func

@@ -2454,8 +2454,9 @@ void Stg_enemy_shot_fly_aimed(StgRec *rec) {
  * f0E = 2. Still in that else: the halfwords at +0x90, +0x92, +0x94 = pos.x, pos.y, pos.z. Then,
  * in both cases: when func_80049C24(rec) != 0 or f9C has mask 0x02000000: f08 = 4, the byte at
  * +0x96 = 0, +0x97 = 0x40; else when f00 has mask 0x01: func_800341BC(&pos, halfword at +0x98 +
- * 0x10, 0, 0xA000, f01, rec + 0x9C, f0D | 0x08000000, 0, 0x80). Last, f9C = 0. */
-void func_80110E98(StgRec *rec) {
+ * 0x10, 0, 0xA000, f01, rec + 0x9C, f0D | 0x08000000, 0, 0x80). Last, f9C = 0.
+ * Slot 2 of the enemy shot's state table (by f08) D_80115E74. */
+void Stg_enemy_shot_fly_kind1(StgRec *rec) {
     StgFx *fx;
     u32 v;
     s32 n;

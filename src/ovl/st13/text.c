@@ -1721,8 +1721,9 @@ void Stg_enemy_shot_fly_aimed(StgRec *rec) {
  * non-NULL, sets f0E = 2; then copies pos.x/y/z into +0x90/+0x92/+0x94. Whichever branch ran: when
  * func_80049C24(rec) is nonzero or f9C has mask 0x02000000, f08 = 4 with +0x96 = 0 and +0x97 = 0x40; else when
  * mask 0x01 of f00 is set, calls func_800341BC(&pos, (+0x98 halfword) + 0x10, 0, 0xA000, f01, rec+0x9C, f0D |
- * 0x08000000, 0, 0x80). Always f9C = 0. */
-void func_80103368(StgRec *rec) {
+ * 0x08000000, 0, 0x80). Always f9C = 0.
+ * Slot 2 of the enemy shot's state table (by f08) D_80117590. */
+void Stg_enemy_shot_fly_kind1(StgRec *rec) {
     StgFx *fx;
     s32 next;
 
@@ -1770,7 +1771,7 @@ void func_80103368(StgRec *rec) {
     rec->f9C = 0;
 }
 
-/* Same body as func_80103368: sets fix2 = fix, pos2 = pos and f0B -= 1. When f0B is then 0, calls
+/* Same body as Stg_enemy_shot_fly_kind1: sets fix2 = fix, pos2 = pos and f0B -= 1. When f0B is then 0, calls
  * func_800318D8(rec); otherwise: state = 0 if it was 6 else state + 2, the bytes at +0x96/+0x97 =
  * D_801175A4/D_801175A5[state], the +0x9A halfword = (+0x9A + 8) & 0x3F, func_8002FEA4(rec, f44, f46, f48); when
  * (s8)f0E is 0, or becomes 0 after f0E -= 1, allocates an StgFx (kind 1, f2 0xF, f3 4, f0C = 0, f1C/f1E/f20 from
