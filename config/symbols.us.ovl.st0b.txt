@@ -84,3 +84,5 @@ Stg_aim_state_start = 0x80111E90; // type:func
 Stg_emit_lake_scene_effect_pair = 0x80100D74; // type:func
 Stg_emit_lake_actor_effect = 0x80106E4C; // type:func
 Stg_step_lake_child_spawn = 0x80106278; // type:func
+Stg_step_lake_actor_rise_fade = 0x8010C8C0; // type:func
+Stg_step_lake_actor_rise = 0x8010C69C; // type:func

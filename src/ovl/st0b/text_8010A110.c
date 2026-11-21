@@ -1525,125 +1525,118 @@ set_heading:
 
 extern s16 D_8011B424[4];
 
-/* State machine on state; grp is the group at +0x308. State 0: f44 = f46 = 0; the halfword at
- * grp+0x28 counts down while positive, then state++. State 1: when (u32)f80 > 0x240000: grp
- * flags (halfword +0x14) set mask 0x400 and clear mask 0x02, f46 = 0x12, state++. State 2:
- * func_80031618() record is stored (as an address) in grp[1]; when non-NULL its kind = 5, f2 =
- * 0x10, f3 = 5 and f38 = (pos.x, 0, pos.z); state++ and falls into state 3: when pos.y >= 0x259,
- * flags |= 1. After the switch, when state != 0: f15E = 0; for i = 0..3, f180[i].pad = 0x4210,
- * or a colour built from g = 0x1F - (d >> 4), at least 0, with d = vy - 0x6A (vy - 0x5B when
- * that is negative), when D_8011B424[i] < f180[i].vy; then pos.y += f46 (as s16) and f20 = pos.y
- * << 16. */
-void func_8010C69C(StgRec *rec, s32 *grp) {
-    StgFx *fx;
+/* Holds the actor until the subrecord countdown and player distance permit it to rise. Spawns
+ * kind-5 effect 5 at ground height, shades four model vertices, and sets the arrival flag at
+ * height 0x259. */
+void Stg_step_lake_actor_rise(StgRec *rec, s32 *rise) {
+    StgFx *effect;
     s32 i;
-    s32 vy;
-    s32 g;
-    s32 half;
-    s32 d;
-    s16 y;
+    s32 height;
+    s32 shade;
+    s32 half_shade;
+    s32 depth;
+    s16 next_y; /* NEEDED (formlint): local `next_y`: s16 -> s32: 1 differing line. */
 
     switch (rec->state) {
     case 0:
         rec->f44 = 0;
         rec->f46 = 0;
-        if (*(s16 *)((u8 *)grp + 0x28) > 0) { /* PS1-layout */
-            *(s16 *)((u8 *)grp + 0x28) -= 1; /* PS1-layout */
+        if (*(s16 *)((u8 *)rise + 0x28) > 0) { /* PS1-layout */
+            *(s16 *)((u8 *)rise + 0x28) -= 1; /* PS1-layout */
         } else {
             rec->state += 1;
         }
         break;
     case 1:
         if ((u32)rec->f80 > 0x240000) {
-            *(u16 *)((u8 *)grp + 0x14) = (*(u16 *)((u8 *)grp + 0x14) | 0x400) & 0xFFFD; /* PS1-layout */
+            *(u16 *)((u8 *)rise + 0x14) = (*(u16 *)((u8 *)rise + 0x14) | 0x400) & 0xFFFD; /* PS1-layout */
             rec->f46 = 0x12;
             rec->state += 1;
         }
         break;
     case 2:
-        fx = (StgFx *)func_80031618();
-        grp[1] = (s32)PS1_A(fx);
-        if (fx != 0) {
-            /* the original reloads the effect's address from grp[1] before every store (written out to match) */
-            PS1_P(StgFx, grp[1])->kind = 5;
-            PS1_P(StgFx, grp[1])->f2 = 0x10;
-            PS1_P(StgFx, grp[1])->f3 = 5;
-            PS1_P(StgFx, grp[1])->f38.x = rec->pos.x;
-            PS1_P(StgFx, grp[1])->f38.y = 0;
-            PS1_P(StgFx, grp[1])->f38.z = rec->pos.z;
+        effect = (StgFx *)func_80031618();
+        rise[1] = (s32)PS1_A(effect);
+        if (effect != 0) {
+            /* the original reloads the effect's address from rise[1] before every store (written out to match) */
+            PS1_P(StgFx, rise[1])->kind = 5;
+            PS1_P(StgFx, rise[1])->f2 = 0x10;
+            PS1_P(StgFx, rise[1])->f3 = 5;
+            PS1_P(StgFx, rise[1])->f38.x = rec->pos.x;
+            PS1_P(StgFx, rise[1])->f38.y = 0;
+            PS1_P(StgFx, rise[1])->f38.z = rec->pos.z;
         }
         rec->state += 1;
         /* fallthrough */
     case 3:
         if (rec->pos.y >= 0x259) {
-            *(u16 *)((u8 *)grp + 0x14) |= 1; /* PS1-layout */
+            *(u16 *)((u8 *)rise + 0x14) |= 1; /* PS1-layout */
         }
         break;
     }
     if (rec->state != 0) {
         rec->f15E = 0;
         for (i = 0; i < 4; i++) {
-            vy = rec->f180[i].vy;
+            height = rec->f180[i].vy;
             rec->f180[i].pad = 0x4210;
-            if (D_8011B424[i] < vy) {
-                d = vy - 0x6A;
-                if (d < 0) {
-                    d = vy - 0x5B;
+            if (D_8011B424[i] < height) {
+                depth = height - 0x6A;
+                if (depth < 0) {
+                    depth = height - 0x5B;
                 }
-                g = 0x1F - (d >> 4);
-                if (g < 0) {
-                    g = 0;
+                shade = 0x1F - (depth >> 4);
+                if (shade < 0) {
+                    shade = 0;
                 }
-                half = g >> 1;
-                rec->f180[i].pad = (s32)((u32)g << 10) | ((s32)((u32)half << 5) | ~0x7FFF) | half;
+                half_shade = shade >> 1;
+                rec->f180[i].pad = (s32)((u32)shade << 10) | ((s32)((u32)half_shade << 5) | ~0x7FFF) | half_shade;
             }
         }
-        y = (u16)rec->pos.y + rec->f46;
-        rec->pos.y = y;
-        rec->f20 = (u32)(s32)y << 16;
+        next_y = (u16)rec->pos.y + rec->f46;
+        rec->pos.y = next_y;
+        rec->f20 = (u32)(s32)next_y << 16;
     }
 }
 
-/* A handler of the same family as func_8010C69C (grp is the sub-record at record + 0x308, an entry of D_8011B410: grp[1..3] at record 0x30C-0x314 hold three kind-5 effects, a flag halfword at grp + 0x14 = record + 0x31C).
- * State 0 spawns the three effects at the record's position (sound 0x14D), 1 waits until fA7 == -1 and f80 is past 0x240000 (sound 0x14E, speed 8), 2 climbs
- * (speed 0x10 once f80 drops back) and fades the effects by height between pos.y 0x12D and 0x258, moving to state 3 at 0x259, 3 dims them and sets bit 0 of the
- * flag halfword. Every state ends by shading the four f180 vertices by their height and moving pos.y by f46. */
-void func_8010C8C0(StgRec *rec, s32 *grp) {
-    StgFx *fx; /* a new kind-5 effect (grp[1..3] keep the three) */
+/* Spawns three effects, waits for the distance and animation cues, then raises the actor while
+ * fading the effects by height. Shades four model vertices and signals completion through the
+ * subrecord at +0x308. */
+void Stg_step_lake_actor_rise_fade(StgRec *rec, s32 *rise) {
+    StgFx *effect; /* a new kind-5 effect (rise[1..3] keep the three) */
     s32 i;
     s32 height;
     s32 shade;
-    s32 mid;
+    s32 half_shade;
     s32 steps;
-    s16 ny;
+    s16 next_y; /* NEEDED (formlint): local `next_y`: s16 -> s32: 1 differing line. */
 
     switch (rec->state) {
     case 0:
         rec->f44 = 0;
         rec->f46 = 0;
-        fx = (StgFx *)func_80031618();
-        grp[1] = (s32)PS1_A(fx);
-        if (fx != 0) {
-            fx->kind = 5;
-            PS1_P(StgFx, grp[1])->f2 = 0x10;
-            PS1_P(StgFx, grp[1])->f3 = 2;
-            PS1_P(StgFx, grp[1])->f38 = rec->pos;
+        effect = (StgFx *)func_80031618();
+        rise[1] = (s32)PS1_A(effect);
+        if (effect != 0) {
+            effect->kind = 5;
+            PS1_P(StgFx, rise[1])->f2 = 0x10;
+            PS1_P(StgFx, rise[1])->f3 = 2;
+            PS1_P(StgFx, rise[1])->f38 = rec->pos;
         }
-        fx = (StgFx *)func_80031618();
-        grp[2] = (s32)PS1_A(fx);
-        if (fx != 0) {
-            fx->kind = 5;
-            PS1_P(StgFx, grp[2])->f2 = 0x10;
-            PS1_P(StgFx, grp[2])->f3 = 3;
-            PS1_P(StgFx, grp[2])->f38 = rec->pos;
+        effect = (StgFx *)func_80031618();
+        rise[2] = (s32)PS1_A(effect);
+        if (effect != 0) {
+            effect->kind = 5;
+            PS1_P(StgFx, rise[2])->f2 = 0x10;
+            PS1_P(StgFx, rise[2])->f3 = 3;
+            PS1_P(StgFx, rise[2])->f38 = rec->pos;
         }
-        fx = (StgFx *)func_80031618();
-        grp[3] = (s32)PS1_A(fx);
-        if (fx != 0) {
-            fx->kind = 5;
-            PS1_P(StgFx, grp[3])->f2 = 0x10;
-            PS1_P(StgFx, grp[3])->f3 = 4;
-            PS1_P(StgFx, grp[3])->f38 = rec->pos;
+        effect = (StgFx *)func_80031618();
+        rise[3] = (s32)PS1_A(effect);
+        if (effect != 0) {
+            effect->kind = 5;
+            PS1_P(StgFx, rise[3])->f2 = 0x10;
+            PS1_P(StgFx, rise[3])->f3 = 4;
+            PS1_P(StgFx, rise[3])->f38 = rec->pos;
         }
         func_8001A050(0x14D, &rec->pos);
         rec->state += 1;
@@ -1659,26 +1652,27 @@ void func_8010C8C0(StgRec *rec, s32 *grp) {
         if ((u32)rec->f80 <= 0x240000) {
             rec->f46 = 0x10;
         }
+        /* NEEDED (formlint): reread `rec->pos.y` x4 cached in a local changes 45 lines and grows 888 -> 896 B. */
         if (rec->pos.y >= 0x259) {
             rec->state += 1;
         } else if (rec->pos.y >= 0x12D) {
             for (i = 0; i < 3; i++) {
-                if (grp[i + 1] != 0) {
-                    PS1_P(StgFx, grp[i + 1])->f08 = 4;
-                    PS1_P(StgFx, grp[i + 1])->f0A = ((0x258 - rec->pos.y) << 7) / 300;
+                if (rise[i + 1] != 0) {
+                    PS1_P(StgFx, rise[i + 1])->f08 = 4;
+                    PS1_P(StgFx, rise[i + 1])->f0A = ((0x258 - rec->pos.y) << 7) / 300;
                 }
             }
         }
         break;
     case 3:
         for (i = 0; i < 3; i++) {
-            if (grp[i + 1] != 0) {
-                PS1_P(StgFx, grp[i + 1])->f08 = 5;
-                PS1_P(StgFx, grp[i + 1])->f09 = 0;
-                PS1_P(StgFx, grp[i + 1])->f0A = 0x10;
+            if (rise[i + 1] != 0) {
+                PS1_P(StgFx, rise[i + 1])->f08 = 5;
+                PS1_P(StgFx, rise[i + 1])->f09 = 0;
+                PS1_P(StgFx, rise[i + 1])->f0A = 0x10;
             }
         }
-        *(u16 *)((u8 *)grp + 0x14) |= 1; /* PS1-layout */
+        *(u16 *)((u8 *)rise + 0x14) |= 1; /* PS1-layout */
         break;
     }
     rec->f15E = 0;
@@ -1694,13 +1688,13 @@ void func_8010C8C0(StgRec *rec, s32 *grp) {
             if (shade < 0) {
                 shade = 0;
             }
-            mid = shade >> 1;
-            rec->f180[i].pad = (s32)((u32)shade << 10) | ((s32)((u32)mid << 5) | ~0x7FFF) | mid;
+            half_shade = shade >> 1;
+            rec->f180[i].pad = (s32)((u32)shade << 10) | ((s32)((u32)half_shade << 5) | ~0x7FFF) | half_shade;
         }
     }
-    ny = (u16)rec->pos.y + rec->f46;
-    rec->pos.y = ny;
-    rec->f20 = (u32)(s32)ny << 16;
+    next_y = (u16)rec->pos.y + rec->f46;
+    rec->pos.y = next_y;
+    rec->f20 = (u32)(s32)next_y << 16;
 }
 
 /* Calls func_80031824(rec); the second argument is unused. */
