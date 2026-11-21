@@ -17,7 +17,7 @@
 
 /* One kernel-thread slot (PS1-layout, 0x80 bytes, four at THREAD_SLOTS); D_801F8300 holds the address of the running
  * one. state: 0 free, 1 waiting val frames, 2 and 4 ready to run, 0x7F running. The first two fields are also how
- * func_80012E98 hands a value to the scheduler. */
+ * Thread_yield_with_value hands a value to the scheduler. */
 typedef struct {
     u16 state;      /* 0x00 */
     u16 val;        /* 0x02 */
@@ -107,7 +107,7 @@ extern u32 D_800806EC[];                 /* per-scene word table, rows of 8 byte
 extern u32 D_800A4D40[], D_8009BF88[], D_8009AE48[]; /* ordering tables, ClearOTagR'd (two buffers each) */
 void __main(void);
 void Debug_install_crash_handler(void);
-void func_80012E10(s32 idx, void (*fn)(void));
+void Thread_open_slot(s32 slot_index, void (*entry)(void));
 void Boot_run_task(void);
 void Thread_slots_run(void);
 void func_80017734(void);
@@ -123,7 +123,8 @@ void Pads_update(void);
 
 /* Starts the boot thread, then runs one frame per configured VSync interval.
  * Submits the previous ordering table, samples the pads, clears the next buffer
- * and runs the thread scheduler and per-frame draw and update callbacks. */
+ * and runs the thread tasks, sound, CD, text and screen effects in that order.
+ * Then waits for the GPU and runs the fade and image updates. */
 /* FAKEMATCH(volatile): D_80098A90 is declared volatile only to order its DrawSync(1) store after the move of a0 (it is written only here and never read; refused 2026-11-11 11:25 Q-F3) */
 void func_80011C90(void) {
     GameDB *db;
@@ -138,7 +139,7 @@ void func_80011C90(void) {
         Debug_install_crash_handler();
     }
     Game_system_init();
-    func_80012E10(0, Boot_run_task);
+    Thread_open_slot(0, Boot_run_task);
     vsync_lim = (u8 *)MEMMAP_PTR(SCRATCHPAD(1));
     cur_buf = (u8 *)MEMMAP_PTR(SCRATCHPAD(0));
     for (;;) {
@@ -640,23 +641,24 @@ void Thread_slots_run(void) {
 }
 #undef SLOT_NOW
 
-/* Open the thread of slot idx on routine fn (a critical section around the kernel call) and mark the slot ready.
+/* Open the entry routine with the selected slot’s stack and GP, then mark the slot ready.
  * MATCHING (m7-farmperm3, a farm permuter best of score 30): the slot address is computed again at each of the four uses (a local holding it is 13 differing lines). */
 #define SLOT_AT(i) ((ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS) + (i))
-void func_80012E10(s32 idx, void (*fn)(void)) {
+void Thread_open_slot(s32 slot_index, void (*entry)(void)) {
     EnterCriticalSection();
-    SLOT_AT(idx)->handle = OpenTh(fn, SLOT_AT(idx)->sp, SLOT_AT(idx)->gp);
+    SLOT_AT(slot_index)->handle = OpenTh(entry, SLOT_AT(slot_index)->sp, SLOT_AT(slot_index)->gp);
     ExitCriticalSection();
-    SLOT_AT(idx)->state = 2;
+    SLOT_AT(slot_index)->state = 2;
 }
 #undef SLOT_AT
 
-/* Hands `val` to the thread scheduler through the running thread's slot (val and state 1) and switches to the main thread. */
-void func_80012E98(s16 val) {
-    ThreadSlot *msg = PS1_P(ThreadSlot, D_801F8300[0]);
+/* Passes a value back to the main thread through the running slot.
+ * Marks the slot as yielded and switches to the main thread. */
+void Thread_yield_with_value(s16 value) {
+    ThreadSlot *slot = PS1_P(ThreadSlot, D_801F8300[0]);
 
-    msg->val = val;
-    msg->state = 1;
+    slot->val = value;
+    slot->state = 1;
     ChangeTh(TH_HANDLE(0));
 }
 
@@ -721,7 +723,7 @@ void Thread_load_slot_program(s32 slot_index, char *filename) {
     }
     PCclose(file);
     FlushCache();
-    func_80012E10(slot_index, PS1_FN(LoadedFn, ((ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS) + slot_index)->entry));
+    Thread_open_slot(slot_index, PS1_FN(LoadedFn, ((ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS) + slot_index)->entry));
 }
 
 /* Reads a development program into the running thread. Copies 0x3C bytes of metadata to slot +0x14.
@@ -774,7 +776,7 @@ void func_8001319C(void) {
 /* The body of task 0, installed by func_80011C90 before its frame loop: clears the two-byte record
  * D_80098B1C (TaskStateRec, include/taskrec.h: state +0, sub-step +1), then each frame calls the handler
  * that the state byte selects from Boot_task_handlers (Boot_init_task, Boot_start_title_task (title), Boot_idle_task_state),
- * passing it the record, and yields (func_80012E98(1)). It never returns; the handlers step `state` and `sub` themselves. */
+ * passing it the record, and yields (Thread_yield_with_value(1)). It never returns; the handlers step `state` and `sub` themselves. */
 typedef void TaskStateFn(TaskStateRec *rec);
 extern TaskStateRec D_80098B1C[1]; /* addressed by lui/%lo, not $gp: `absolute_externs` in config/compilers.yaml (D1) */
 extern u32 Boot_task_handlers[]; /* per state: PS1 code address of its handler */
@@ -784,7 +786,7 @@ void Boot_run_task(void) {
     D_80098B1C[0].sub = 0;
     for (;;) {
         PS1_FN(TaskStateFn, Boot_task_handlers[D_80098B1C[0].state])(D_80098B1C);
-        func_80012E98(1);
+        Thread_yield_with_value(1);
     }
 }
 /* MATCHING (m7-swfix19; was FUNCTIONAL): the length byte is stored through the indexed element before `black_tile` takes its address (reduced by hand
@@ -917,7 +919,7 @@ void func_80013420(void) {
         }
         PS1_FN(TaskFn, Title_state_handlers[task->b.state])((u8 *)task);
         func_80031AA4();
-        func_80012E98(1);
+        Thread_yield_with_value(1);
     }
 }
 

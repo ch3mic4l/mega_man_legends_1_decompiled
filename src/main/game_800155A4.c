@@ -94,7 +94,7 @@ extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
 extern s8 D_800C356C[];
 extern s8 D_800C356D[];
 extern u8 D_800C3570;
-void func_80012E98();
+void Thread_yield_with_value();
 s32 func_800665FC(s32);
 void Game_step_frame(void);
 void func_8001B314(void);
@@ -114,7 +114,7 @@ void Game_run_main_task(void) {
         func_80031AA4();
         Game_update_play_time();
         Game_check_soft_reset();
-        func_80012E98(1);
+        Thread_yield_with_value(1);
     }
 }
 
@@ -951,10 +951,10 @@ void func_80016D38(u8 *rec) {
     }
 }
 
-/* Calls func_80012E98(1) in a loop while D_80098788 is nonzero, then calls func_8001B314(). */
+/* Calls Thread_yield_with_value(1) in a loop while D_80098788 is nonzero, then calls func_8001B314(). */
 void func_80016D64(void) {
     while (D_80098788 != 0) {
-        func_80012E98(1);
+        Thread_yield_with_value(1);
     }
     func_8001B314();
 }

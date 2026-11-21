@@ -401,7 +401,7 @@ extern s16 D_80097A44[]; /* the fade time for each group of eight requests */
 extern u16 D_80097A48[]; /* the rate for each of the four requests of a group */
 extern TILE D_80098A28[];
 extern DR_MODE D_80098A10[];
-void func_80012E10(s32 idx, void (*fn)(void));
+void Thread_open_slot(s32 idx, void (*fn)(void));
 void Fade_dispatch_task(void);
 
 /* Start task 2 when the fade timer is zero. Requests 0..3 and 8..11 select
@@ -493,7 +493,7 @@ void func_80017C30(u32 req) {
         tile->h = 0xF0;
         SetDrawMode(&D_80098A10[buf], 0, 0, GetTPage(2, 2 - (D_80098A68.kind & 1), 0, 0), NULL);
     }
-    func_80012E10(2, Fade_dispatch_task);
+    Thread_open_slot(2, Fade_dispatch_task);
 }
 
 extern u32 Fade_task_handlers[]; /* code addresses of the routines the mode D_80098A68 selects */
@@ -505,7 +505,7 @@ void Fade_dispatch_task(void) {
 }
 
 extern u8 D_80098A69;
-void func_80012E98(s16 arg0);
+void Thread_yield_with_value(s16 arg0);
 
 /* MATCHING (m7-swfix19; was FUNCTIONAL): the C was already byte for byte the asm (`tools/diff.py Fade_task` with the #ifdef dropped:
  * MATCH). */
@@ -556,7 +556,7 @@ void Fade_task(void) {
             }
             break;
         }
-        func_80012E98(1);
+        Thread_yield_with_value(1);
     }
 }
 
@@ -574,7 +574,7 @@ void Load_screen_task(void) {
 
     for (;;) {
         PS1_FN(ModeFn, D_800821BC[(steps + (s8)D_80098A69 * 4)[D_80098A6A]])();
-        func_80012E98(1);
+        Thread_yield_with_value(1);
     }
 }
 
@@ -3400,12 +3400,12 @@ void Cd_enqueue_7_file(s32 file) {
     Cd_enqueue_7(Cd_file_table[file].lba);
 }
 
-void func_80012E98(s16 arg0);
+void Thread_yield_with_value(s16 arg0);
 
 /* Waits, handing control to the main thread each frame, until the request queue is empty. */
 void Cd_wait_idle(void) {
     while (CD_TAIL() != Cd_request_queue) {
-        func_80012E98(1);
+        Thread_yield_with_value(1);
     }
 }
 
@@ -3434,7 +3434,7 @@ s32 func_8001D878(void) {
  * 0 and 1 take the same path. */
 void Cd_yield_until_idle(s32 unused_mode) {
     while (Cd_is_busy() != 0) {
-        func_80012E98(1);
+        Thread_yield_with_value(1);
     }
 }
 

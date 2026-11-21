@@ -2665,8 +2665,8 @@ void __real_func_80053B40(void);
 void func_80053B40(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP53B40,0,0,0);else __real_func_80053B40(); }
 void __real_func_80064060(void);
 void func_80064060(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP64060,0,0,0);else __real_func_80064060(); }
-void __real_func_80012E10(s32 a,void (*b)(void));
-void func_80012E10(s32 a,void (*b)(void)) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_THREAD,a,(long long)(intptr_t)b,0);else __real_func_80012E10(a,b); }
+void __real_Thread_open_slot(s32 a,void (*b)(void));
+void Thread_open_slot(s32 a,void (*b)(void)) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_THREAD,a,(long long)(intptr_t)b,0);else __real_Thread_open_slot(a,b); }
 void __real___main(void);
 void __wrap___main(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_BOOT,0,0,0);else __real___main(); }
 s32 __real_DrawSync(s32 a);

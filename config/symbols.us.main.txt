@@ -943,3 +943,5 @@ Weapon_select_special_attack_animation = 0x80042458; // type:func
 Weapon_apply_attack_selection = 0x80040E9C; // type:func
 Actor_action_first_handlers = 0x80089FF8;
 Actor_action_second_handlers = 0x80089FA4;
+Thread_open_slot = 0x80012E10; // type:func
+Thread_yield_with_value = 0x80012E98; // type:func

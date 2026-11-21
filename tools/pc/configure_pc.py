@@ -256,7 +256,7 @@ FUNCTEST_DOUBLES = [
     ("src/main/game.c", "Pads_update", "real"),
     ("src/main/game.c", "Debug_install_crash_handler", "real"),
     ("src/main/game.c", "Thread_slots_run", "real"),
-    ("src/main/game.c", "func_80012E10", "real"),
+    ("src/main/game.c", "Thread_open_slot", "real"),
     ("src/main/game_80017618.c", "func_80017734", "real"),
     ("src/main/game_80017618.c", "func_800178FC", "real"),
     ("src/main/game_80017618.c", "func_80017B24", "real"),
