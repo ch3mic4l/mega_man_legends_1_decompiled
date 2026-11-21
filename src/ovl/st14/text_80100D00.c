@@ -149,25 +149,24 @@ void func_8003187C(u8 *);
 void func_8003697C(void);
 void func_80039820(void);
 void func_80042314(u8 *);
-void func_801010F4(void);
+void St14_spawn_scene_hud_actor(void);
 extern u8 D_800A395C;
 
-/* Calls Cd_enqueue_2(0, 1, 0), func_8002EE90(0x56, 0xA), func_8003187C(the object at f24),
- * func_801010F4() and func_80042314(D_800B51B0); sets mask 0x03 of the player's f00; calls
- * func_8003697C(); sets D_800A395C to 1; calls func_80039820() and func_8001A008(0x28, 0, 0); sets
- * f00 to 0. */
-void func_80100F7C(StgRec *rec) {
+/* Finishes the Lake Ruins scene, returns the linked actor to its pool,
+ * and sets the player flags. Spawns the HUD actor, plays sound 0x28,
+ * and clears the scene controller's state. */
+void St14_finish_lake_scene_and_restore_player(StgRec *controller) {
     Cd_enqueue_2(0, 1, 0);
     func_8002EE90(0x56, 0xA);
-    func_8003187C(PS1_P(u8, rec->f24));
-    func_801010F4();
+    func_8003187C(PS1_P(u8, controller->f24));
+    St14_spawn_scene_hud_actor();
     func_80042314(D_800B51B0);
     ((PL_WORK *)D_800B51B0)->f00 |= 3;
     func_8003697C();
     D_800A395C = 1;
     func_80039820();
     func_8001A008((s16)0x28, 0, 0);
-    rec->f00 = 0;
+    controller->f00 = 0;
 }
 
 /* Switch on f10, acting on the object at f24. 0xEB: sets its f09 to 1 and f0D and f0E to 0. 0x14F:
@@ -221,32 +220,33 @@ void func_801010A8(StgHdlRec *h) {
 u8 *func_80031498(void);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 
-/* Takes a slot from func_80031498(); when it is not NULL: sets byte 0 to 1 and byte 2 to 0x17, pos
- * to (-0x104, 0, -0x15E0), bytes 3, 4, 8 and 0xC to 0xF to 0, the three fix words to the pos words
- * << 16, then calls Hud_row_take(slot, 0, 0, 0x51, 0x7080). */
-void func_801010F4(void) {
-    u8 *r;
-    StgMove *m;
+/* Takes a scene slot for kind 0x17 and sets its fixed placement.
+ * Binds HUD row 0x51 after initializing the integer and 16.16 positions. */
+void St14_spawn_scene_hud_actor(void) {
+    u8 *slot;
+    StgMove *actor;
 
-    r = func_80031498();
-    if (r != NULL) {
-        m = (StgMove *)r;
-        r[0] = 1;
-        r[2] = 0x17;
-        m->pos.x = -0x104;
-        m->pos.y = 0;
-        m->pos.z = -0x15E0;
-        r[4] = 0;
-        r[3] = 0;
-        r[0xC] = 0;
-        r[0xD] = 0;
-        r[0xE] = 0;
-        r[0xF] = 0;
-        r[8] = 0;
-        m->fix.x = (u32)m->pos.x << 0x10;
-        m->fix.y = (u32)m->pos.y << 0x10;
-        m->fix.z = (u32)m->pos.z << 0x10;
-        Hud_row_take(r, 0, 0, 0x51, 0x7080);
+    slot = func_80031498();
+    if (slot != NULL) {
+        actor = (StgMove *)slot;
+        /* PS1-layout: slot bytes +0x00, +0x02, +0x03, +0x04, +0x08, and +0x0C
+         * through +0x0F hold the stage record header and state. */
+        slot[0] = 1;
+        slot[2] = 0x17;
+        actor->pos.x = -0x104;
+        actor->pos.y = 0;
+        actor->pos.z = -0x15E0;
+        slot[4] = 0;
+        slot[3] = 0;
+        slot[0xC] = 0;
+        slot[0xD] = 0;
+        slot[0xE] = 0;
+        slot[0xF] = 0;
+        slot[8] = 0;
+        actor->fix.x = (u32)actor->pos.x << 0x10;
+        actor->fix.y = (u32)actor->pos.y << 0x10;
+        actor->fix.z = (u32)actor->pos.z << 0x10;
+        Hud_row_take(slot, 0, 0, 0x51, 0x7080);
     }
 }
 

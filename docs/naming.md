@@ -593,6 +593,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st14 0x80100F7C` | `St14_finish_lake_scene_and_restore_player` | func | Behaviour (m7-stgsingle5 r1). Linked `D_80115244[2]`; `func_8003187C` releases the linked slot and the handler sets the low two player bits. |
+| `st14 0x801010F4` | `St14_spawn_scene_hud_actor` | func | Behaviour (m7-stgsingle5 r1). Called during `St14_finish_lake_scene_and_restore_player`; the slot setup ends with `Hud_row_take` for row 0x51. |
 | `st13 0x801138C0` | `St13_cue_save_player_state_bytes` | func | Behaviour (m7-stgsingle5 r1). Linked `D_801186F4[1]`; `D_80118D48` and `D_80118D4C` keep the saved player bytes. |
 | `st13 0x80113910` | `St13_cue_82_advance_script_cursors` | func | Behaviour (m7-stgsingle5 r1). Linked `D_801186F4[3]` and the call to `Stg_script_cursors_advance`. |
 | `st13 0x80113958` | `St13_install_scene_38_script` | func | Behaviour (m7-stgsingle5 r1). The scene 0x38 exit controller `St13_step_scene_38_exit` calls this in step 4; `func_801139A8` dispatches the installed table. |

@@ -28,3 +28,5 @@ St14_step_scenes_25_and_28 = 0x80100580;
 Stg_init_lake_group_actor = 0x8010C70C;
 Stg_step_boss_turn_and_sound_cue = 0x8010F424;
 Stg_check_lake_message_bypass = 0x80113290;
+St14_finish_lake_scene_and_restore_player = 0x80100F7C; // type:func
+St14_spawn_scene_hud_actor = 0x801010F4; // type:func
