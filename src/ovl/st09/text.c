@@ -232,62 +232,65 @@ typedef struct {
 PS1_LAYOUT(Stg09HdlEnt, 8);
 
 /* Cutscene state machine on f06 (record argument; PL_WORK at D_800B51B0 and the record D_8011EA60[0] are also used). 0: once func_80042238(player) is nonzero, sets the player's kind = 3, f09 = 1, saved fixed position (0x58620000, 0xFDBF0000, 0x1D8B0000), saved rotation y = 0xDD4 and f448 = 0x30, sets a counter fC = 0x1E, calls func_8002EE90(0x3FE, 5) and ORs 3 into f00 and f06 of the scene record. 1: counts fC down and, when it reaches 0, sets fC = 0x24, f06 + 1, scene f09 = 1 and the halfword at +0xA = 0. 2: once Sce_flag_test(0x60D) is set, turns the player (f448 = 0xD on the first tick, then savedRot.y steps toward the scene record with func_80031BEC, step limit 0x20, until fC runs out, then f448 = 0x30 and f06 + 1); state 2 then always falls into 3: once Sce_flag_test(0xC) is set, func_80042314(player), f00 = 0, D_800A395C = 1, func_8002EE90(0x3FE, 0xA) and ORs 3 into f00 and f06 of the scene record. After the switch, while f06 is 1 or 2 it calls the handler named by the entry at fA4 unless its code is 0xFF; if func_8001DE84() is then nonzero it stops sounds and Moji (func_80100BF0, Moji_work_stop_all, func_80063BA8, Cd_enqueue_2(0, 1, 0), func_8001B314), sets f06 = 3, func_8001DA8C(0xC) and puts the player back at the fixed position with rotation y = 0x961. */
-void func_80100788(StgRec *h) {
-    Stg09Cut *cut = (Stg09Cut *)h; /* PS1-layout */
+/* Stage the player's encounter with the junk shop husband in the Sub-Gate.
+ * Advance the camera and dialogue on the scene timers and flags.
+ * Release the player on story flag 0xC, which cancel also sets. */
+void Stg_step_junk_shop_husband_scene(StgRec *record) {
+    Stg09Cut *cutscene = (Stg09Cut *)record; /* PS1-layout */
     StgRec *scene = PS1_P(StgRec, D_8011EA60[0]);
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    switch (cut->f06) {
+    switch (cutscene->f06) {
     case 0:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (func_80042238((u8 *)player) != 0) {
             func_8001F1DC();
             func_8001E6C0(0, 0, 0);
             D_800BC7F0 = PS1_A(D_8011DD8C);
-            cut->fA4 = PS1_A(D_8011DD7C);
-            pl->kind = 3;
-            pl->f09 = 1;
-            pl->savedFix.x = 0x58620000;
-            pl->savedFix.y = 0xFDBF0000;
-            pl->savedFix.z = 0x1D8B0000;
-            pl->fBD |= 0x10;
-            func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values); /* PS1-layout */
-            pl->savedRot.y = 0xDD4;
-            pl->savedRot.x = 0;
-            pl->savedRot.z = 0;
-            pl->f448 = 0x30;
-            cut->fC = 0x1E;
-            cut->f06++;
+            cutscene->fA4 = PS1_A(D_8011DD7C);
+            player->kind = 3;
+            player->f09 = 1;
+            player->savedFix.x = 0x58620000;
+            player->savedFix.y = 0xFDBF0000;
+            player->savedFix.z = 0x1D8B0000;
+            player->fBD |= 0x10;
+            func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values); /* PS1-layout */
+            player->savedRot.y = 0xDD4;
+            player->savedRot.x = 0;
+            player->savedRot.z = 0;
+            player->f448 = 0x30;
+            cutscene->fC = 0x1E;
+            cutscene->f06++;
             func_8002EE90(0x3FE, 5);
             scene->f00 |= 3;
             scene->f06 |= 3;
         }
         break;
     case 1:
-        cut->fC--;
-        if (cut->fC == 0) {
-            cut->fC = 0x24;
-            cut->f06++;
+        cutscene->fC--;
+        if (cutscene->fC == 0) {
+            cutscene->fC = 0x24;
+            cutscene->f06++;
             scene->f09 = 1;
             *(u16 *)((u8 *)scene + 0xA) = 0; /* PS1-layout */
         }
         break;
     case 2:
         if (Sce_flag_test(0x60D) != 0) {
-            if (cut->fC == 0x24) {
-                pl->f448 = 0xD;
+            if (cutscene->fC == 0x24) {
+                player->f448 = 0xD;
             }
-            if (cut->fC != 0 && --cut->fC != 0) {
-                pl->savedRot.y = (pl->savedRot.y + func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&scene->pos, pl->savedRot.y, 0x20)) & 0xFFF;
+            if (cutscene->fC != 0 && --cutscene->fC != 0) {
+                player->savedRot.y = (player->savedRot.y + func_80031BEC((SVECTOR *)&player->pos, (SVECTOR *)&scene->pos, player->savedRot.y, 0x20)) & 0xFFF;
             } else {
-                pl->f448 = 0x30;
-                cut->f06++;
+                player->f448 = 0x30;
+                cutscene->f06++;
             }
         }
         /* fallthrough */
     case 3:
         if (Sce_flag_test(0xC) != 0) {
-            func_80042314((u8 *)pl);
-            cut->f00 = 0;
+            func_80042314((u8 *)player);
+            cutscene->f00 = 0;
             D_800A395C = 1;
             func_8002EE90(0x3FE, 0xA);
             scene->f00 |= 3;
@@ -295,30 +298,30 @@ void func_80100788(StgRec *h) {
         }
         break;
     }
-    if (cut->f06 != 0) {
-        if (cut->f06 < 3) {
-            Stg09HdlEnt *ent = PS1_P(Stg09HdlEnt, cut->fA4);
+    if (cutscene->f06 != 0) {
+        if (cutscene->f06 < 3) {
+            Stg09HdlEnt *handler = PS1_P(Stg09HdlEnt, cutscene->fA4);
 
-            if (ent->code != 0xFF) {
-                PS1_FN(StgHdlFn, ent->fn)((StgHdlRec *)cut);
+            if (handler->code != 0xFF) {
+                PS1_FN(StgHdlFn, handler->fn)((StgHdlRec *)cutscene);
             }
         }
-        if (cut->f06 != 0 && cut->f06 < 3 && func_8001DE84() != 0) {
+        if (cutscene->f06 != 0 && cutscene->f06 < 3 && func_8001DE84() != 0) {
             func_80100BF0();
             Moji_work_stop_all();
             func_80063BA8();
             Cd_enqueue_2(0, 1, 0);
             func_8001B314();
-            cut->f06 = 3;
+            cutscene->f06 = 3;
             func_8001DA8C(0xC);
-            pl->savedFix.x = 0x58620000;
-            pl->savedFix.y = 0xFDBF0000;
-            pl->savedFix.z = 0x1D8B0000;
-            func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values); /* PS1-layout */
-            pl->savedRot.y = 0x961;
-            pl->savedRot.x = 0;
-            pl->savedRot.z = 0;
-            pl->f448 = 0x30;
+            player->savedFix.x = 0x58620000;
+            player->savedFix.y = 0xFDBF0000;
+            player->savedFix.z = 0x1D8B0000;
+            func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values); /* PS1-layout */
+            player->savedRot.y = 0x961;
+            player->savedRot.x = 0;
+            player->savedRot.z = 0;
+            player->f448 = 0x30;
         }
     }
 }
