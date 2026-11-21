@@ -1452,21 +1452,18 @@ void Stg_step_targeted_jump(StgRec *actor) {
 void func_8011C9B0(StgRec *);
 s32 func_8011D0E8(StgRec *, s32, s32);
 
-/* A state handler of a stage object (PS1-layout: a sub-block at +0x440, flags in the halfword +0). The first call of a state sets the animation fAC to 0x40 for state 0, 0x42 for state 0xFF,
- * else 0x41. In state 0, once fA7 is -1, it moves on and picks a pair of bytes by the mask 1 of the halfword +0x442 (the byte pad502[0x26] and [0x27] set to 0 and 8 or to 1 and 4, or, when the
- * byte [0x28] / [0x29] is 3 or the flag 0x400 is set, the bytes +0xE8 and +0xE9 set to 2 and 0x20 or to 3 and 8), and increments the byte +0xEA or +0xEB (mod 4). In state 0xFF it sets the flag 1 of
- * f440 when fA7 is -1. In other states, when the byte +0xE8 is 2 or fA7 is -1, it clears the halfword +0xE6, calls func_8011C9B0(rec), moves the state up by 1 (to 0xFF once it reaches the byte +0xE9),
- * clears f0B and sets fAD to 0xFF. Last it calls func_8011D0E8(rec, 2, 0x18), or 8 when the flag 0x400 is clear. */
-void func_8011BCF4(StgRec *obj) {
-    u8 *s1;
-    /* NEEDED (formlint): local `st`: u8 -> u32: 14 differing lines, size 536 -> 532 B. */
-    /* NEEDED (formlint): local `st`: u8 -> s32: 14 differing lines, size 536 -> 532 B. */
-    u8 st;
-    u32 post;
+/* Starts the firing animation and selects the burst length and shot spacing. Fires on the active
+ * phases, then signals the final animation's completion in the actor's attack block at +0x440. */
+void Stg_step_downtown_burst_fire(StgRec *obj) {
+    u8 *attack;
+    /* NEEDED (formlint): local `phase`: u8 -> u32: 14 differing lines, size 536 -> 532 B. */
+    /* NEEDED (formlint): local `phase`: u8 -> s32: 14 differing lines, size 536 -> 532 B. */
+    u8 phase;
+    u32 shot_count;
     s32 mode;
     s32 step_size;
 
-    s1 = (u8 *)obj + 0x440; /* PS1-layout */
+    attack = (u8 *)obj + 0x440; /* PS1-layout */
     if (obj->f0B == 0) {
         mode = obj->state;
         obj->f0B = 1;
@@ -1482,32 +1479,32 @@ void func_8011BCF4(StgRec *obj) {
             break;
         }
     } else {
-        st = obj->state;
-        switch (st) {
+        phase = obj->state;
+        switch (phase) {
         case 0x0:
             /* NEEDED (formlint): reread `obj->fA7` x3 cached in a new local of the field's own type: 8 differing
              * lines. */
             if (obj->fA7 == -1) {
-                obj->state = st + 1;
+                obj->state = phase + 1;
                 obj->f0B = 0;
-                if (*(u16 *)(s1 + 2) & 1) { /* PS1-layout */
-                    if ((obj->pad502[0x28] != 3) && !(*(u16 *)s1 & 0x400)) {
+                if (*(u16 *)(attack + 2) & 1) { /* PS1-layout */
+                    if ((obj->pad502[0x28] != 3) && !(*(u16 *)attack & 0x400)) {
                         obj->pad502[0x26] = 0;
                         obj->pad502[0x27] = 8;
                     } else {
-                        s1[0xE8] = 2;
-                        s1[0xE9] = 0x20;
+                        attack[0xE8] = 2; /* PS1-layout */
+                        attack[0xE9] = 0x20; /* PS1-layout */
                     }
-                    s1[0xEA] = (s1[0xEA] + 1) & 3;
+                    attack[0xEA] = (attack[0xEA] + 1) & 3; /* PS1-layout */
                 } else {
-                    if ((obj->pad502[0x29] != 3) && !(*(u16 *)s1 & 0x400)) {
+                    if ((obj->pad502[0x29] != 3) && !(*(u16 *)attack & 0x400)) {
                         obj->pad502[0x26] = 1;
                         obj->pad502[0x27] = 4;
                     } else {
-                        s1[0xE8] = 3;
-                        s1[0xE9] = 8;
+                        attack[0xE8] = 3; /* PS1-layout */
+                        attack[0xE9] = 8; /* PS1-layout */
                     }
-                    s1[0xEB] = (s1[0xEB] + 1) & 3;
+                    attack[0xEB] = (attack[0xEB] + 1) & 3; /* PS1-layout */
                 }
             }
             break;
@@ -1518,12 +1515,12 @@ void func_8011BCF4(StgRec *obj) {
             break;
         default:
             /* PS1-layout: record views use the explicit byte offsets below. */
-            if ((s1[0xE8] == 2) || (obj->fA7 == -1)) {
-                *(u16 *)(s1 + 0xE6) = 0; /* PS1-layout */
+            if ((attack[0xE8] == 2) || (obj->fA7 == -1)) {
+                *(u16 *)(attack + 0xE6) = 0; /* PS1-layout */
                 func_8011C9B0(obj);
-                post = obj->state;
+                shot_count = obj->state;
                 /* PS1-layout: record views use the explicit byte offsets below. */
-                obj->state = (post < s1[0xE9]) ? post + 1 : 0xFF;
+                obj->state = (shot_count < attack[0xE9]) ? shot_count + 1 : 0xFF;
                 obj->f0B = 0;
                 obj->fAD = 0xFF;
             }
@@ -1531,7 +1528,7 @@ void func_8011BCF4(StgRec *obj) {
         }
     }
     step_size = 0x18;
-    if (!(*(u16 *)s1 & 0x400)) {
+    if (!(*(u16 *)attack & 0x400)) {
         step_size = 8;
     }
     func_8011D0E8(obj, 2, step_size);
@@ -1883,20 +1880,20 @@ void func_8001B33C(void);
 extern StgPos D_80131A1C;
 extern u8 D_80131A4C[12];
 
-/* Step of an effect object (stage 05): on a non-negative life it sets scene flag 0x660 and calls func_8001B33C. State 0 loads the position from D_80131A1C and its 16.16 copy; state 1 (0x30
- * frames) marks the sparks: every fourth frame it spawns an effect (kind 7) at one of the vectors f180[D_80131A4C[f0B >> 2]] and sets the byte at 0xF9 + 4 * that index; state 2 turns f46 by 0x80 per frame
- * and moves until f180[0].vy reaches -0x64; state 3 spawns the final effect (kind 7, id 0x24) at the position with y = -1 and hands the object over (f08 = 2, state 0). */
-void func_8011C720(StgRec *obj) {
-    StgFx *fx;
-    StgPos p;
-    u32 idx;
-    /* NEEDED (formlint): local `t`: u16 -> u32: 1 differing line. */
-    /* NEEDED (formlint): local `t`: u16 -> s32: 1 differing line. */
-    u16 t; /* f46 + 0x80 as an unsigned halfword: the stored value and the s16 argument come from one register (matching form) */
-    s32 off; /* idx * 4 kept in its own variable: written inline, the base and the offset are added in the other order (matching form) */
-    /* NEEDED (formlint): local `next`: u8 -> u32: 9 differing lines. */
-    /* NEEDED (formlint): local `next`: u8 -> s32: 9 differing lines. */
-    u8 next; /* state + 1 read before the position copy is used: stored last, but a direct state++ there is scheduled after the loads (matching form) */
+/* Sets scene flag 0x660 while the player is alive. Emits sparks from the model's vectors every
+ * fourth frame, turns through the descent, then emits the final ground effect and advances the
+ * mode. */
+void Stg_step_downtown_spark_sequence(StgRec *obj) {
+    StgFx *effect;
+    StgPos effect_pos;
+    u32 vertex_index;
+    /* NEEDED (formlint): local `turn_angle`: u16 -> u32: 1 differing line. */
+    /* NEEDED (formlint): local `turn_angle`: u16 -> s32: 1 differing line. */
+    u16 turn_angle; /* f46 + 0x80 as an unsigned halfword: the stored value and the s16 argument come from one register (matching form) */
+    s32 vertex_offset; /* vertex_index * 4 kept in its own variable: written inline, the base and the offset are added in the other order (matching form) */
+    /* NEEDED (formlint): local `next_state`: u8 -> u32: 9 differing lines. */
+    /* NEEDED (formlint): local `next_state`: u8 -> s32: 9 differing lines. */
+    u8 next_state; /* state + 1 read before the position copy is used: stored last, but a direct state++ there is scheduled after the loads (matching form) */
 
     if (((PL_WORK *)D_800B51B0)->life >= 0) {
         func_8001DA8C(0x660);
@@ -1905,25 +1902,25 @@ void func_8011C720(StgRec *obj) {
     switch (obj->state) {
     case 0:
         obj->pos = D_80131A1C;
-        next = obj->state + 1;
+        next_state = obj->state + 1;
         obj->f1C = (u32)obj->pos.x << 0x10;
         obj->f20 = (u32)obj->pos.y << 0x10;
         obj->f24 = (u32)obj->pos.z << 0x10;
-        obj->state = next;
+        obj->state = next_state;
         break;
     case 1:
         obj->fAC = 0x20;
         if (!(obj->f0B & 3)) {
-            fx = (StgFx *)func_80031618();
-            if (fx != NULL) {
-                fx->kind = 7;
-                fx->f2 = 0x80;
-                fx->f3 = 2;
-                idx = D_80131A4C[obj->f0B >> 2];
-                off = idx * 4;
-                p = *(StgPos *)&obj->f180[idx];
-                fx->f38 = p;
-                *((s8 *)obj + off + 0xF9) = -1; /* PS1-layout */
+            effect = (StgFx *)func_80031618();
+            if (effect != NULL) {
+                effect->kind = 7;
+                effect->f2 = 0x80;
+                effect->f3 = 2;
+                vertex_index = D_80131A4C[obj->f0B >> 2];
+                vertex_offset = vertex_index * 4;
+                effect_pos = *(StgPos *)&obj->f180[vertex_index];
+                effect->f38 = effect_pos;
+                *((s8 *)obj + vertex_offset + 0xF9) = -1; /* PS1-layout */
             }
         }
         obj->f0B = obj->f0B + 1;
@@ -1934,23 +1931,23 @@ void func_8011C720(StgRec *obj) {
         }
         break;
     case 2:
-        t = obj->f46 + 0x80;
-        obj->f46 = t;
+        turn_angle = obj->f46 + 0x80;
+        obj->f46 = turn_angle;
         /* NEEDED (formlint): cast `(s16)` removed (expression): 7 differing lines, size 656 -> 652 B. */
-        func_8002FEA4((u8 *)obj, 0, (s16)t, 0);
+        func_8002FEA4((u8 *)obj, 0, (s16)turn_angle, 0);
         if (obj->f180[0].vy >= -0x64) {
             obj->state = obj->state + 1;
         }
         break;
     case 3:
-        p = obj->pos;
-        p.y = -1;
-        fx = (StgFx *)func_80031618();
-        if (fx != NULL) {
-            fx->kind = 7;
-            fx->f2 = 0x80;
-            fx->f3 = 0x24;
-            fx->f38 = p;
+        effect_pos = obj->pos;
+        effect_pos.y = -1;
+        effect = (StgFx *)func_80031618();
+        if (effect != NULL) {
+            effect->kind = 7;
+            effect->f2 = 0x80;
+            effect->f3 = 0x24;
+            effect->f38 = effect_pos;
         }
         obj->f08 = 2;
         obj->f09 = 0;
@@ -1964,7 +1961,7 @@ void func_80030934(u8 *, u8 *, s32, s32);
 void func_80030EE8(u8 *, StgPos *, s32);
 void func_8011D044(StgRec *arg0, s32 arg1);
 
-/* Spawns the shot effect of the object func_8011BCF4 steps: a kind-3 record (byte +2 = 1, +4 = 0, +0xF = bit 0 of the byte +0x528) from the pool of func_80031518. The shot flies along
+/* Spawns the shot effect of the object Stg_step_downtown_burst_fire steps: a kind-3 record (byte +2 = 1, +4 = 0, +0xF = bit 0 of the byte +0x528) from the pool of func_80031518. The shot flies along
  * the object's heading f56 plus 0x800 plus a spread taken from the low bits of f442 (none when +0x528 has bit 0; 5 bits, or 7 bits when it has bit 1 too); its start (halfwords +0xC4..+0xC8, also copied to the
  * player record's fC4) lies f520 (word at +0x520) units along that direction from the object, at the player's height f3AA (+0x50 when +0xF is 1), and its fixed-point position (+0x1C..+0x24, then rounded by
  * func_80030150) is the object's f180[0] plus a small step in that direction. +0xF is 1: func_80030934 aims it at the player (the turn is the halfword +0x526 << 9) and the sound is 0xCE; else func_80030EE8 does and

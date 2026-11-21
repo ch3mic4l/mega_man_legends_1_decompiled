@@ -148,3 +148,5 @@ Title_step_display_actor_turn = 0x8010105C; // type:func
 Stg_step_downtown_camera_scene = 0x801060D4; // type:func
 Stg_step_downtown_title_scenarios = 0x801079D0; // type:func
 Stg_step_downtown_object_burst = 0x80126160; // type:func
+Stg_step_downtown_burst_fire = 0x8011BCF4; // type:func
+Stg_step_downtown_spark_sequence = 0x8011C720; // type:func
