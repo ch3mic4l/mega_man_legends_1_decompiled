@@ -2385,7 +2385,7 @@ void Stg_talk_npc_setup(StgRec *rec) {
     rec->f0C = 0;
 }
 
-void func_80106F40(StgRec *arg0);
+void Stg_npc_pick_mode_by_distance(StgRec *arg0);
 void func_80107180(StgRec *arg0, s32 arg1);
 s32 func_801071F4(StgRec *arg0, u32 *arg1);
 void func_80106EB8(StgRec *arg0, s32 arg1);
@@ -2426,7 +2426,7 @@ void func_80106910(StgRec *actor, u32 unused) {
         if (probe != 0) {
             func_80106EB8(actor, probe);
         }
-        func_80106F40(actor);
+        Stg_npc_pick_mode_by_distance(actor);
         func_80032488(actor);
         if (actor->f09 == 0) {
             actor->f08 = 2;
@@ -2440,7 +2440,7 @@ void func_80106910(StgRec *actor, u32 unused) {
             actor->f08 = 1;
             actor->f09 = rand() & 0x3F;
         }
-        func_80106F40(actor);
+        Stg_npc_pick_mode_by_distance(actor);
         actor->f09 = actor->f09 + 1;
         break;
     case 3:
@@ -2456,7 +2456,7 @@ void func_80106910(StgRec *actor, u32 unused) {
         if (probe != 0) {
             func_80106EB8(actor, probe);
         }
-        func_80106F40(actor);
+        Stg_npc_pick_mode_by_distance(actor);
         goto animate;
     case 4:
         if (actor->fA4 == 0 || actor->fA4 == 8) {
@@ -2616,8 +2616,9 @@ s32 func_80030254(u8 *, StgRec *);
 /* dist = func_80030254(player, rec). When dist < 0x258 and dist < 0x190: f08 = 4. When dist <
  * 0x258 and not < 0x190, and f08 is not 3: f08 = 3, then func_800322A8(rec, 2, 0),
  * func_80107028(rec, 0), func_80107008(rec, 1). When dist >= 0x258 and f08 is not 1 or 2: f08 =
- * 1 and the same three calls with 1 in place of 2 in the first. */
-void func_80106F40(StgRec *r) {
+ * 1 and the same three calls with 1 in place of 2 in the first.
+ * Called by the NPC state machine at slot 0 of the talking NPC's table: picks f08 (1, 3 or 4) by the player's distance, starting the matching animation. */
+void Stg_npc_pick_mode_by_distance(StgRec *r) {
     u32 dist;
 
     dist = func_80030254(D_800B51B0, r);

@@ -266,7 +266,7 @@ void func_80107EEC(u8 *arg0, u8 arg1);
 void func_80107ECC(u8 *arg0, u8 arg1);
 s32 func_801080B8(StgRec *arg0, u32 *arg1);
 void func_80107D7C(StgRec *arg0, s32 arg1);
-void func_80107E04(StgRec *arg0);
+void Stg_npc_pick_mode_by_distance(StgRec *arg0);
 void func_80108044(StgRec *arg0, s32 arg1);
 
 /* The same body as st1b func_801054DC (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 add func_80031BEC(player pos, own pos, f56, f64) to f56, 4 and 5 play
@@ -303,7 +303,7 @@ void func_801077D4(StgRec *actor) {
         if (probe != 0) {
             func_80107D7C(actor, probe);
         }
-        func_80107E04(actor);
+        Stg_npc_pick_mode_by_distance(actor);
         func_80032488(actor);
         if (actor->f09 == 0) {
             actor->f08 = 2;
@@ -317,7 +317,7 @@ void func_801077D4(StgRec *actor) {
             actor->f08 = 1;
             actor->f09 = rand() & 0x3F;
         }
-        func_80107E04(actor);
+        Stg_npc_pick_mode_by_distance(actor);
         actor->f09 = actor->f09 + 1;
         break;
     case 3:
@@ -333,7 +333,7 @@ void func_801077D4(StgRec *actor) {
         if (probe != 0) {
             func_80107D7C(actor, probe);
         }
-        func_80107E04(actor);
+        Stg_npc_pick_mode_by_distance(actor);
         goto animate;
     case 4:
         if (actor->fA4 == 0 || actor->fA4 == 8) {
@@ -482,8 +482,9 @@ void func_80107D7C(StgRec *r, s32 sel) {
 }
 
 s32 func_80030254(u8 *, StgRec *);
-/* Picks a state from func_80030254 (player, record), the distance. Below 0x190: f08 = 4. From 0x190 to 0x257: when f08 is not 3, f08 = 3, func_800322A8 (record, 2, 0), func_80107EEC (record, 0), func_80107ECC (record, 1). From 0x258: when f08 is not 1 or 2, f08 = 1, func_800322A8 (record, 1, 0), func_80107EEC (record, 0), func_80107ECC (record, 1). */
-void func_80107E04(StgRec *r) {
+/* Picks a state from func_80030254 (player, record), the distance. Below 0x190: f08 = 4. From 0x190 to 0x257: when f08 is not 3, f08 = 3, func_800322A8 (record, 2, 0), func_80107EEC (record, 0), func_80107ECC (record, 1). From 0x258: when f08 is not 1 or 2, f08 = 1, func_800322A8 (record, 1, 0), func_80107EEC (record, 0), func_80107ECC (record, 1).
+ * Called by the NPC state machine at slot 0 of the talking NPC's table: picks f08 (1, 3 or 4) by the player's distance, starting the matching animation. */
+void Stg_npc_pick_mode_by_distance(StgRec *r) {
     u32 dist;
 
     dist = func_80030254(D_800B51B0, r);

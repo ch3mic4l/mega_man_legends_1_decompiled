@@ -230,7 +230,7 @@ void func_8010C224(u8 *rec, u8 on);
 void func_8010C204(u8 *rec, u8 on);
 s32 func_8010C3F0(StgRec *rec, u32 *hit);
 void func_8010C0B4(StgRec *rec, s32 turn_flags);
-void func_8010C13C(StgRec *rec);
+void Stg_npc_pick_mode_by_distance(StgRec *rec);
 void func_8010C37C(StgRec *rec, s32 advance);
 
 /* The same body as st1b func_801054DC (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 add func_80031BEC(player pos, own pos, f56, f64) to f56, 4 and 5 play
@@ -269,7 +269,7 @@ void func_8010BB0C(StgRec *actor, s32 unused) {
         if (probe != 0) {
             func_8010C0B4(actor, probe);
         }
-        func_8010C13C(actor);
+        Stg_npc_pick_mode_by_distance(actor);
         func_80032488(actor);
         if (actor->f09 == 0) {
             actor->f08 = 2;
@@ -283,7 +283,7 @@ void func_8010BB0C(StgRec *actor, s32 unused) {
             actor->f08 = 1;
             actor->f09 = rand() & 0x3F;
         }
-        func_8010C13C(actor);
+        Stg_npc_pick_mode_by_distance(actor);
         actor->f09 = actor->f09 + 1;
         break;
     case 3:
@@ -299,7 +299,7 @@ void func_8010BB0C(StgRec *actor, s32 unused) {
         if (probe != 0) {
             func_8010C0B4(actor, probe);
         }
-        func_8010C13C(actor);
+        Stg_npc_pick_mode_by_distance(actor);
         goto animate;
     case 4:
         a4 = actor->fA4;
@@ -455,8 +455,9 @@ void func_8010C0B4(StgRec *rec, s32 turn_flags) {
 s32 func_80030254(u8 *, StgRec *);
 /* Picks f08 by the distance dist = func_80030254(player, rec). Below 0x190: f08 = 4. 0x190 to 0x257: f08 = 3, and on entering it func_800322A8(rec, 2, 0),
  * func_8010C224(rec, 0), func_8010C204(rec, 1). From 0x258 on, unless f08 is already 1 or 2: f08 = 1 with func_800322A8(rec, 1, 0), func_8010C224(rec, 0),
- * func_8010C204(rec, 1). */
-void func_8010C13C(StgRec *rec) {
+ * func_8010C204(rec, 1).
+ * Called by the NPC state machine at slot 0 of the talking NPC's table: picks f08 (1, 3 or 4) by the player's distance, starting the matching animation. */
+void Stg_npc_pick_mode_by_distance(StgRec *rec) {
     u32 dist;
 
     dist = func_80030254(D_800B51B0, rec);

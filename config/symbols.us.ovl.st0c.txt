@@ -123,3 +123,4 @@ Stg_hopper_hop_short = 0x801021A0; // type:func
 Stg_hopper_bounce_drop = 0x80102568; // type:func
 Stg_actor_slot_run = 0x801056C8; // type:func
 Stg_talk_npc_setup = 0x80105794; // type:func
+Stg_npc_pick_mode_by_distance = 0x80105E98; // type:func

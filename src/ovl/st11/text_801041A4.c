@@ -140,7 +140,7 @@ void func_801048BC(u8 *arg0, u8 arg1);
 void func_8010489C(u8 *arg0, u8 arg1);
 s32 func_80104A88(StgRec *arg0, u32 *arg1);
 void func_8010474C(StgRec *, s32);
-void func_801047D4(StgRec *arg0);
+void Stg_npc_pick_mode_by_distance(StgRec *arg0);
 void func_80104A14(StgRec *, s32);
 /* The same function as st05's func_80110D38 (identical asm: tools/families.py). */
 void func_801041A4(StgRec *obj, s32 unused) {
@@ -175,7 +175,7 @@ void func_801041A4(StgRec *obj, s32 unused) {
         if (record != 0) {
             func_8010474C(obj, record);
         }
-        func_801047D4(obj);
+        Stg_npc_pick_mode_by_distance(obj);
         func_80032488(obj);
         if (obj->f09 == 0) {
             obj->f08 = 2;
@@ -189,7 +189,7 @@ void func_801041A4(StgRec *obj, s32 unused) {
             obj->f08 = 1;
             obj->f09 = rand() & 0x3F;
         }
-        func_801047D4(obj);
+        Stg_npc_pick_mode_by_distance(obj);
         obj->f09++;
         break;
     case 3:
@@ -205,7 +205,7 @@ void func_801041A4(StgRec *obj, s32 unused) {
         if (record != 0) {
             func_8010474C(obj, record);
         }
-        func_801047D4(obj);
+        Stg_npc_pick_mode_by_distance(obj);
         goto animate; /* the shared animation step: separate calls compile to a different delay-slot layout */
     case 4:
         fa4 = obj->fA4;
@@ -358,8 +358,9 @@ void func_8010474C(StgRec *obj, s32 hit_flags) {
 }
 
 s32 func_80030254(u8 *, StgRec *);
-/* dist = func_80030254(D_800B51B0, obj). dist < 0x258: when dist < 0x190, f08 = 4; otherwise, when f08 is not 3: f08 = 3, func_800322A8(obj, 2, 0), func_801048BC(obj, 0), func_8010489C(obj, 1). dist >= 0x258: when f08 is not 1 or 2: f08 = 1, func_800322A8(obj, 1, 0), func_801048BC(obj, 0), func_8010489C(obj, 1). */
-void func_801047D4(StgRec *obj) {
+/* dist = func_80030254(D_800B51B0, obj). dist < 0x258: when dist < 0x190, f08 = 4; otherwise, when f08 is not 3: f08 = 3, func_800322A8(obj, 2, 0), func_801048BC(obj, 0), func_8010489C(obj, 1). dist >= 0x258: when f08 is not 1 or 2: f08 = 1, func_800322A8(obj, 1, 0), func_801048BC(obj, 0), func_8010489C(obj, 1).
+ * Called by the NPC state machine at slot 0 of the talking NPC's table: picks f08 (1, 3 or 4) by the player's distance, starting the matching animation. */
+void Stg_npc_pick_mode_by_distance(StgRec *obj) {
     u32 dist;
 
     dist = func_80030254(D_800B51B0, obj);

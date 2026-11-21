@@ -104,3 +104,4 @@ Stg_route_actor_run = 0x801067D4; // type:func
 Stg_facing_actor_run = 0x80107710; // type:func
 Stg_actor_slot_run = 0x80104518; // type:func
 Stg_talk_npc_setup = 0x801045E4; // type:func
+Stg_npc_pick_mode_by_distance = 0x80104CE8; // type:func

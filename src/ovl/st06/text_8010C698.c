@@ -14,7 +14,7 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "ovl/st06_decls.h"
-void func_8010CCC8(StgRec *arg0);
+void Stg_npc_pick_mode_by_distance(StgRec *arg0);
 void func_8010CF08(StgRec *arg0, s32 arg1);
 void func_8010CC40(StgRec *arg0, s32 arg1);
 
@@ -55,7 +55,7 @@ void func_8010C698(StgRec *actor, s32 param) {
         if (probe != 0) {
             func_8010CC40(actor, probe);
         }
-        func_8010CCC8(actor);
+        Stg_npc_pick_mode_by_distance(actor);
         func_80032488(actor);
         if (actor->f09 == 0) {
             actor->f08 = 2;
@@ -69,7 +69,7 @@ void func_8010C698(StgRec *actor, s32 param) {
             actor->f08 = 1;
             actor->f09 = rand() & 0x3F;
         }
-        func_8010CCC8(actor);
+        Stg_npc_pick_mode_by_distance(actor);
         actor->f09 = actor->f09 + 1;
         break;
     case 3:
@@ -87,7 +87,7 @@ void func_8010C698(StgRec *actor, s32 param) {
         if (probe != 0) {
             func_8010CC40(actor, probe);
         }
-        func_8010CCC8(actor);
+        Stg_npc_pick_mode_by_distance(actor);
         goto animate;
     case 4:
         anim_frame = actor->fA4;
@@ -251,8 +251,9 @@ void func_8010CC40(StgRec *r, s32 turn_flags) {
 s32 func_80030254(u8 *, StgRec *);
 /* Picks the mode f08 (+0x08) from the distance func_80030254(Player_work, record). Under 0x190: mode 4. From 0x190 to
  * under 0x258: mode 3, entered once with func_800322A8(record, 2, 0), func_8010CDB0(record, 0) and func_8010CD90(record, 1).
- * 0x258 or more: mode 1 unless already 1 or 2, entered once with func_800322A8(record, 1, 0) and the same two calls. */
-void func_8010CCC8(StgRec *r) {
+ * 0x258 or more: mode 1 unless already 1 or 2, entered once with func_800322A8(record, 1, 0) and the same two calls.
+ * Called by the NPC state machine at slot 0 of the talking NPC's table: picks f08 (1, 3 or 4) by the player's distance, starting the matching animation. */
+void Stg_npc_pick_mode_by_distance(StgRec *r) {
     u32 dist;
 
     dist = func_80030254(D_800B51B0, r);

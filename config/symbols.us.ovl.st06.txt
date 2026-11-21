@@ -154,3 +154,4 @@ Stg_throwable_fly = 0x8011D4AC; // type:func
 Stg_step_launched_object_blink_out = 0x8011D82C; // type:func
 Stg_actor_slot_run = 0x8010C4F8; // type:func
 Stg_talk_npc_setup = 0x8010C5C4; // type:func
+Stg_npc_pick_mode_by_distance = 0x8010CCC8; // type:func
