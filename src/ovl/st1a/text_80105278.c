@@ -90,12 +90,10 @@ void MainGate_setup_finale_scene(StgRec *record) {
     }
 }
 
-/* A step of the title controller (called as StgRec * from the table D_80130514; the TitleCtl view): sub 1 runs the callback
- * (second word of the cb record); sub 0 and 2 run it too, and sub 2 with f08 0xFF goes straight to state 2. Once the flag byte
- * f0A has mask 0x01 set and mask 0x80 clear after a callback, func_80017C30 plays 8 and state becomes 2 (sub 0). Sets f0A mask 0x01
- * when func_8001DE84 reports an input; ends with Stg_sequence_pair_step, func_8001EC0C and func_8001F070. */
-void func_80105488(StgRec *h) {
-    TitleCtl *ctl = (TitleCtl *)h; /* PS1-layout: the title controller record */
+/* Advances the finale callback and reads the skip button.
+ * Steps the shared sequence pair and services the display each tick. */
+void MainGate_step_finale_input(StgRec *record) {
+    TitleCtl *ctl = (TitleCtl *)record; /* PS1-layout: the title controller record */
     u8 flags; /* a u8 local: as a u32 or an s32, 10 differing lines, size 272 -> 264 B (formlint) */
 
     switch (ctl->sub) {
@@ -359,10 +357,9 @@ void func_80105BE0(StgRec *rec) {
     }
 }
 
-/* At selected ages, changes the player field f448 and selects one
- * or both shared sequences. The owning event is unknown. */
-void func_80105C10(StgRec *rec) {
-    switch (rec->f10) {
+/* Selects one or both player sequences on the cue's timed frames. */
+void MainGate_cue_0C_select_player_sequences(StgRec *scene) {
+    switch (scene->f10) {
     case 0x0:
         Stg_sequence_pair_select_first(0);
         Stg_sequence_pair_select_second(0);
@@ -581,17 +578,15 @@ void func_80106018(StgRec *rec) {
 
 extern u8 D_80130638[0x14]; /* a 0x14-byte spawn record */
 
-/* Event handler on f10: at 1, clears mask 0x80 of state, passes f24 to func_80031A4C,
- * sets the player's kind, saved position/rotation and flag masks, selects sequence pair 4
- * and calls func_8001EAE8 and func_80106F38(0xF). Cases 0x2D, 0x37 and 0x78 each make
- * one Stg_sequence_pair_select_first/second call. */
-void func_80106278(StgRec *rec) {
+/* At entry, resets the saved player pose and starts sequence pair 4.
+ * Later frames select the first or second sequence independently. */
+void MainGate_cue_15_reset_player_sequence(StgRec *scene) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    switch (rec->f10) {
+    switch (scene->f10) {
     case 1:
-        rec->state &= 0x7F;
-        func_80031A4C(PS1_P(u8, rec->f24));
+        scene->state &= 0x7F;
+        func_80031A4C(PS1_P(u8, scene->f24));
         pl->kind = 3;
         pl->f09 = 1;
         pl->savedPos.x = 0x80;
@@ -830,23 +825,22 @@ void func_8010693C(StgRec *rec) {
     }
 }
 
-/* A stage-event step keyed on the timer f10: at 0 it frees the two records at f28 and f2C (clearing both), sets bit 1 of the player's
- * flag byte, starts 6/8 through Stg_sequence_pair_select_first/Stg_sequence_pair_select_second, sets the player's f448 to 0x80, sets bit 1 of the byte at f24 and calls
- * func_80106F38(2); at 0x2D/0x4B and 0x3C/0x5F it starts 0x11 or 8 through Stg_sequence_pair_select_second, at 0x69 0x13 through Stg_sequence_pair_select_first. */
-void func_801069CC(StgRec *rec) {
+/* Releases two linked actors and starts the player sequence pair.
+ * Later cue frames change the two sequence slots. */
+void MainGate_cue_1E_release_linked_actors(StgRec *scene) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    switch (rec->f10) {
+    switch (scene->f10) {
     case 0:
-        func_8003187C(PS1_P(u8, rec->f28));
-        func_80031824(PS1_P(u8, rec->f2C));
-        rec->f28 = 0;
-        rec->f2C = 0;
+        func_8003187C(PS1_P(u8, scene->f28));
+        func_80031824(PS1_P(u8, scene->f2C));
+        scene->f28 = 0;
+        scene->f2C = 0;
         pl->f00 |= 2;
         Stg_sequence_pair_select_first(6);
         Stg_sequence_pair_select_second(8);
         pl->f448 = 0x80;
-        *PS1_P(u8, rec->f24) |= 2;
+        *PS1_P(u8, scene->f24) |= 2;
         func_80106F38(2);
         break;
     case 0x2D:
@@ -967,21 +961,20 @@ void MainGate_cue_21_move_player_and_actor(StgRec *scene) {
 
 extern u16 D_801315A0[];
 
-/* Moves the saved player and linked record along negative Z; a table
- * supplies the linked Y position. From age 0x5A, reduces D_800AD144[0]
- * toward zero; the owning event is unknown. */
-void func_80106E1C(StgRec *rec) {
+/* Moves the player and linked actor along -Z, with a table for the
+ * actor's height. Reduces D_800AD144[0] to zero after frame 0x5A. */
+void MainGate_cue_22_advance_player_and_actor(StgRec *scene) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    StgRec *obj = PS1_P(StgRec, rec->f24);
+    StgRec *obj = PS1_P(StgRec, scene->f24);
 
-    if (rec->f10 == 2) {
+    if (scene->f10 == 2) {
         D_800B55F8 = 1;
     }
-    if (rec->f10 == 0x5A) {
+    if (scene->f10 == 0x5A) {
         func_80017C30(0xA);
-        rec->state |= 0x80;
+        scene->state |= 0x80;
     }
-    if (rec->f10 >= 0x5A) {
+    if (scene->f10 >= 0x5A) {
         s16 *p = D_800AD144; /* the original keeps the global's address in a register: read, store and clear all go through it; plain D_800AD144 reloads the address with lui at before each store */
         s16 v = *p; /* s16: an s32 local changes 19 lines and shrinks the function from 284 to 272 bytes */
         if (v > 0) {
@@ -994,7 +987,7 @@ void func_80106E1C(StgRec *rec) {
     }
     pl->savedPos.z -= 0x10;
     pl->savedFix.z = (u32)pl->savedPos.z << 16;
-    obj->pos.y = D_801315A0[(rec->f10 - 2) & 0xF] - 0xC1;
+    obj->pos.y = D_801315A0[(scene->f10 - 2) & 0xF] - 0xC1;
     obj->f20 = (u32)obj->pos.y << 16;
     obj->pos.z -= 0x10;
     obj->f24 = (u32)obj->pos.z << 16;

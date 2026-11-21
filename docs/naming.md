@@ -592,6 +592,11 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1a 0x80106278` | `MainGate_cue_15_reset_player_sequence` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80131270` row 0x15 at 0x8013131C; sets the saved pose and selects pair 4 before sending successive sequence cues. |
+| `st1a 0x801069CC` | `MainGate_cue_1E_release_linked_actors` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80131270` row 0x1E at 0x80131364; clears `f28` and `f2C` after freeing the records, then starts sequences 6 and 8. |
+| `st1a 0x80105C10` | `MainGate_cue_0C_select_player_sequences` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80131270` row 0x0C at 0x801312D4; updates the player cue byte and calls the two `Stg_sequence_pair_select_*` helpers. |
+| `st1a 0x80106E1C` | `MainGate_cue_22_advance_player_and_actor` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80131270` row 0x22 at 0x80131384; the actor and player Z updates use the saved pose and the actor's Y table. |
+| `st1a 0x80105488` | `MainGate_step_finale_input` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80130514[1]`; uses the callback's `f08` terminator and the input flag to advance the finale controller. |
 | `st1a:func_8012751C` (proposed) | `MainGate_shade_tile_companion` | func | Behaviour (m7-stgsingle2 r1). `func_8012748C` sets up kind 0x36; the GTE front/behind test writes one of two shades. The rotation is populated through word casts across matrix lanes. This also reprises the three-point projection in `func_80125840`. |
 | `st1a 0x80126EA8` | `MainGate_step_proximity_tile_pair` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_801335FC[3]`; updates the pair at `D_80133634` and `D_80133634 + 0x28`, then closes once the player leaves the Z range around 0x500. |
 | `st1a 0x801270D4` | `MainGate_step_south_shutter` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_801335FC[4]` is area 0's south shutter (`docs/playthrough/4-maingate-ending.md`). The type-0x54 trigger offers message 0x13; `D_800C1C8C[0]` selects the tile swap. |
