@@ -1761,8 +1761,9 @@ void func_8011FCA4(ObjHdr *hdr) {
  * and f46 from the player's f3EA (case 3 first changes the halfword at 0x98, f8C and f0D); case
  * 1 sets f08 to 2, f0B to 0x3C and f56 from f64; case 2 sets f08 to 3, f0B to 0x3C, f44 from f0C
  * and f56 from f64. Ends with func_80049C24 (nonzero calls func_800318D8), f9C = 0 and
- * func_8001A050(0x1AF, &pos). */
-void func_8011FCE0(StgRec *rec) {
+ * func_8001A050(0x1AF, &pos).
+ * Slot 0 of the enemy shot's state table (by f08) D_80133090. */
+void Stg_enemy_shot_init(StgRec *rec) {
     u16 x, y, z;
     s32 mode;
     PL_WORK *pl = (PL_WORK *)D_800B51B0; /* held in a register across the calls (matching form) */

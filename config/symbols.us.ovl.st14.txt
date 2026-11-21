@@ -57,3 +57,4 @@ Stg_sprite_fx_fade_shrink = 0x801052F0; // type:func
 Stg_sprite_fx_fade_spread = 0x80105344; // type:func
 Stg_chase_player_timed = 0x8010A02C; // type:func
 Stg_ground_check_flags = 0x8010BCD8; // type:func
+Stg_enemy_shot_init = 0x80110970; // type:func

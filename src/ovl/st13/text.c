@@ -1562,8 +1562,9 @@ s32 func_80049C24(u8 *);
  * Case 2: f08 = 3, f0B = 0x3C, f44 = (s32)((u32)(u8)f0C << 24) >> 20 (the signed low byte of f0C times 16), the others
  * zeroed as in case 1, f56 = (u16)f64. After
  * the switch: func_800318D8(rec) when func_80049C24(rec) is nonzero; always f9C = 0 and func_8001A050(0x1AF,
- * &pos). */
-void func_80102E40(StgRec *rec) {
+ * &pos).
+ * Slot 0 of the enemy shot's state table (by f08) D_80117590. */
+void Stg_enemy_shot_init(StgRec *rec) {
     u32 x, y, z;
     s32 mode;
     PL_WORK *pl = (PL_WORK *)D_800B51B0; /* held in a register across the calls (matching form) */

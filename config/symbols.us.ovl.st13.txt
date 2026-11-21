@@ -123,3 +123,4 @@ Stg_sprite_fx_brighten = 0x80104948; // type:func
 Stg_sprite_fx_fade_shrink = 0x80104A2C; // type:func
 Stg_sprite_fx_fade_spread = 0x80104A80; // type:func
 Stg_intro_step = 0x80110E1C; // type:func
+Stg_enemy_shot_init = 0x80102E40; // type:func
