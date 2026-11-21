@@ -51,53 +51,51 @@ typedef struct {
 PS1_LAYOUT(St16FlightHeight, 0x1C);
 STATIC_ASSERT(STG_OFF(St16FlightHeight, height) == 0xE, st16_flight_height);
 
-/* Step machine of a stage object (state in f0A): it drives the halfword over f0E / f0F (PS1-layout, read and written as a halfword) through a sequence of ramps.
- * 0 sinks it to -0x31F, 1 raises it back to -0x30C, 2 sets it to -0x44C, 3 sinks it to -0x12BF and calls func_80017C30(0xB), 4 sinks it to -0x176F and
- * ends in state 7, 5 resets it to -0x4E2 and the position to x 0x3E8, z 0xAF0, 6 moves z down to -0x12B. State 7 is an explicit empty case in the original
- * (its jump table entry is the end of the function, not the default). The negative constants stored in it are s16 stores (a u16 store folds to the positive constant). */
-void func_80100F68(StgRec *record) {
-    St16FlightHeight *obj = (St16FlightHeight *)record;
+/* Steps the flight actor through its hovering and descending heights.
+ * Signals cue 0xB at the descent threshold and finishes with a Z traverse. */
+void St16_step_flight_actor_height_ramps(StgRec *record) {
+    St16FlightHeight *flight = (St16FlightHeight *)record;
 
-    switch (obj->state) {
+    switch (flight->state) {
     case 0:
-        obj->height -= 1;
-        if (obj->height < -0x31F) {
-            obj->state += 1;
+        flight->height -= 1;
+        if (flight->height < -0x31F) {
+            flight->state += 1;
         }
         break;
     case 1:
-        obj->height += 1;
-        if (obj->height >= -0x30C) {
-            obj->state -= 1;
+        flight->height += 1;
+        if (flight->height >= -0x30C) {
+            flight->state -= 1;
         }
         break;
     case 2:
-        obj->height = -0x44C;
-        obj->state += 1;
+        flight->height = -0x44C;
+        flight->state += 1;
         break;
     case 3:
-        obj->height -= 6;
-        if (obj->height < -0x12BF) {
+        flight->height -= 6;
+        if (flight->height < -0x12BF) {
             func_80017C30(0xB);
-            obj->state += 1;
+            flight->state += 1;
         }
         break;
     case 4:
-        obj->height -= 6;
-        if (obj->height < -0x176F) {
-            obj->state = 7;
+        flight->height -= 6;
+        if (flight->height < -0x176F) {
+            flight->state = 7;
         }
         break;
     case 5:
-        obj->height = -0x4E2;
-        obj->pos.x = 0x3E8;
-        obj->pos.z = 0xAF0;
-        obj->state += 1;
+        flight->height = -0x4E2;
+        flight->pos.x = 0x3E8;
+        flight->pos.z = 0xAF0;
+        flight->state += 1;
         break;
     case 6:
-        obj->pos.z -= 8;
-        if (obj->pos.z < -0x12B) {
-            obj->state += 1;
+        flight->pos.z -= 8;
+        if (flight->pos.z < -0x12B) {
+            flight->state += 1;
         }
         break;
     case 7:

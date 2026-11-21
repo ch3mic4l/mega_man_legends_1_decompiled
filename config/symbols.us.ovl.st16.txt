@@ -32,3 +32,4 @@ Stg_select_flight_model_A_clip = 0x801016B0; // type:func
 Stg_select_flight_model_B_clip = 0x80102190; // type:func
 Stg_step_flight_variant_animation = 0x80101C4C; // type:func
 Stg_step_flight_actor_rise = 0x80101B20; // type:func
+St16_step_flight_actor_height_ramps = 0x80100F68; // type:func

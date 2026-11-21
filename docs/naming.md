@@ -5105,3 +5105,4 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st19 0x80113930` | `St19_step_actor_clip_01_backwards` | func | Behaviour (m7-stgsingle10 r1). D_80119858[0xD]. Sets the start transform, clip 1 and script 0x1F, then subtracts 8 from Z while f0E is set. |
 | `st19 0x80113460` | `St19_step_actor_clip_06_script_cues` | func | Behaviour (m7-stgsingle10 r1). D_80119858[5]. Starts clip 6 and selects script 0xF at counts 0xA and 0x1E of the actor driver. |
 | `st1a 0x801020C4` | `MainGate_opening_cue_29_position_linked_actors` | func | Behaviour (m7-stgsingle10 r1). Opening cue 0x29 word at 0x8012F6CC in D_8012F580. The scene links are the slots published by func_8001E968. |
+| `st16 0x80100F68` | `St16_step_flight_actor_height_ramps` | func | Behaviour (m7-stgsingle10 r1). D_80103B04[1] is called by Stg_step_height_and_flight_phase, which copies the stored height into Y before dispatch. |
