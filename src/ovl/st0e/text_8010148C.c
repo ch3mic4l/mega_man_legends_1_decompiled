@@ -3735,9 +3735,9 @@ void Stg_step_cardon_burst_actor(StgRec *rec) {
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->fB4 = 0x808080;
-    func_80108820(rec);
+    St0e_apply_burst_actor_damage(rec);
     if (rec->f08 != 2) {
-        func_80108980(rec);
+        St0e_step_cardon_proximity_bursts(rec);
         rec->fE8 = 0;
         *(StgPos *)((u8 *)rec + 0xE0) = ((StgMove *)rec)->pos; /* PS1-layout */
         rec->fE2 = rec->fE2 - 0x80;
@@ -3755,16 +3755,16 @@ void Stg_step_cardon_burst_actor(StgRec *rec) {
     }
 }
 
-/* v = fE8 & 0x00FFFFFF. When v is non-zero: f6E += v; func_8001A050(0xA0, &pos); fB4 = 0x00FFFFFF.
- * When f6E reaches (the f08 of the record at D_80098928[f02]) * 0x10: a record from func_80031618() (if any) gets kind = 5, f2 = 0x80, f3 = 0 and the 8 bytes at f38 = pos; func_80047148(rec, &pos);
- * while D_80110504 is below 8: func_80108A44(rec) and D_80110504 += 1; Stg_spawn_cardon_scattered_bursts(rec) twice; func_8001A050(0x157, &pos); f08 = 2; f09 = 0; state = 0. */
-void func_80108820(StgRec *rec) {
-    u32 v;
+/* Accumulates damage and flashes the Cardon actor when hit. It
+ * completes the remaining bursts and advances to removal when the
+ * accumulated damage reaches the actor’s limit. */
+void St0e_apply_burst_actor_damage(StgRec *rec) {
+    u32 damage;
     StgFx *fx;
 
-    v = rec->fE8 & PSX_TAG_ADDR_MASK; /* the low 24 bits of the word at 0xE8 */
-    if (v != 0) {
-        rec->f6E += v;
+    damage = rec->fE8 & PSX_TAG_ADDR_MASK; /* the low 24 bits of the word at 0xE8 */
+    if (damage != 0) {
+        rec->f6E += damage;
         func_8001A050(0xA0, &rec->pos);
         rec->fB4 = 0x00FFFFFF; /* white */
         if (rec->f6E >= PS1_P(StgRec, PS1_P(u32, D_80098928)[rec->f02])->f08 * 0x10) {
@@ -3792,14 +3792,15 @@ void func_80108820(StgRec *rec) {
     }
 }
 
-/* When f80, compared unsigned, is at most 0x22550F and D_80110504 is below 8: if the halfword at fF0 is 0, it becomes D_80110514[rand() & 7], then func_8001A050(0x157, &pos), func_80108A44(rec), Stg_spawn_cardon_scattered_bursts(rec) and D_80110504 += 1;
- * otherwise that halfword decrements. */
-void func_80108980(StgRec *rec) {
-    u32 remaining;
+/* Emits repeated Cardon bursts while the actor is close enough.
+ * Each burst plays a cue, picks the next delay and counts toward the
+ * eight-burst limit. */
+void St0e_step_cardon_proximity_bursts(StgRec *rec) {
+    u32 delay;
 
     if (((u32)rec->f80 <= 0x22550FU) && (D_80110504 < 8U)) {
-        remaining = *(u16 *)&rec->fF0;
-        if (remaining == 0) {
+        delay = *(u16 *)&rec->fF0;
+        if (delay == 0) {
             *(u16 *)&rec->fF0 = D_80110514[rand() & 7];
             func_8001A050(0x157, &((StgMove *)rec)->pos);
             func_80108A44(rec);
@@ -3807,7 +3808,7 @@ void func_80108980(StgRec *rec) {
             D_80110504 += 1;
             return;
         }
-        *(u16 *)&rec->fF0 = remaining - 1;
+        *(u16 *)&rec->fF0 = delay - 1;
     }
 }
 
