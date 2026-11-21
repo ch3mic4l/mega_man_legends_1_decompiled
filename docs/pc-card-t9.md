@@ -500,7 +500,7 @@ Evidence tags as in T9p. The recipe is T9q's (`--support-at pass:7000` after the
 
 **Left / the next stops.** "Leave": `main:func_80022A94` (1,344 B, the stage's tile draw). Special Weapons: `support:Support_roll_change_weapon` (1,056 B) and `support:Support_roll_enhance_weapon` (1,640 B). Item Development, "OK": `support:Support_develop_items` (380 B). Support Car: `main:func_80057D00` (96 B). (All done in T9v, which has the stops behind them.)
 
-### T9v: "Leave", the two weapon choices, Item Development's "OK" and the Support Car (m7-card-t9v: `main:func_80022A94`, `support:Support_roll_change_weapon`, `func_801DAB58`, `func_801DB43C`, `func_801D9388`, `main:Moji_cmd_C9_call_by_answer`; six of the six allowed)
+### T9v: "Leave", the two weapon choices, Item Development's "OK" and the Support Car (m7-card-t9v: `main:func_80022A94`, `support:Support_roll_change_weapon`, `func_801DAB58`, `func_801DB43C`, `Support_build_weapon_list`, `main:Moji_cmd_C9_call_by_answer`; six of the six allowed)
 
 Evidence tags as in T9p; the recipe is T9u's (`--support-at pass:7000` after the six Continue presses on the reference card, the presses of each choice after them, `--timeout` raised, each parallel run with its own `--log`). Every stop below was measured at the commit that cleared the one before it.
 
@@ -509,8 +509,8 @@ Evidence tags as in T9p; the recipe is T9u's (`--support-at pass:7000` after the
 | Choice (recipe of T9u) | Stops cleared in this task, in order | Next stop now |
 |---|---|---|
 | **Leave** (`pass:9000 DOWN`, `pass:9200 DOWN`, `pass:9400 CROSS`, 30,000 frames) | `main:func_80022A94` (1,344 B: the stage tile draw's 3 x 3 grid, called by the map draw once the screen has returned) | **`st05:func_80104774`** (1,116 B, asm; overlay st05, swarm file not converted as of this task; FUNCTIONAL-first, over 1,000 B) |
-| **Special Weapons / Change Weapon** (`pass:9000 CROSS`, `pass:9300 CROSS,12000`, `pass:22000 DOWN`, `pass:22400 CROSS`, `pass:27500 CROSS`, 70,000 frames) | `support:Support_roll_change_weapon` (1,056 B, its steps 0..2), then `support:func_801D9388` (380 B, step 2's set-up) | **`main:func_8002FA10`** (40 B, asm, `game_8001F23C.c`, not in lane 2's diff): the first call of `func_801D9388`'s loop |
-| ... **Enhance Weapon** (the same, then `pass:27500 DOWN`, `pass:27900 CROSS`) | `support:Support_roll_enhance_weapon` (1,640 B, steps 0..2), then `func_801D9388` | **`main:func_8002FA10`** (the same stop) |
+| **Special Weapons / Change Weapon** (`pass:9000 CROSS`, `pass:9300 CROSS,12000`, `pass:22000 DOWN`, `pass:22400 CROSS`, `pass:27500 CROSS`, 70,000 frames) | `support:Support_roll_change_weapon` (1,056 B, its steps 0..2), then `support:Support_build_weapon_list` (380 B, step 2's set-up) | **`main:func_8002FA10`** (40 B, asm, `game_8001F23C.c`, not in lane 2's diff): the first call of `Support_build_weapon_list`'s loop |
+| ... **Enhance Weapon** (the same, then `pass:27500 DOWN`, `pass:27900 CROSS`) | `support:Support_roll_enhance_weapon` (1,640 B, steps 0..2), then `Support_build_weapon_list` | **`main:func_8002FA10`** (the same stop) |
 | **Item Development / OK** (`pass:22000 DOWN`, `pass:22300 DOWN`, `pass:22700 CROSS`, `pass:27000 CROSS`) | `support:Support_develop_items` (380 B, step 3's flag scan) | none in 70,000 frames (the run reaches the frame limit; the screenshot is not read, only that no stop came) |
 | **Support Car** (`pass:22000 DOWN`, `pass:22300 DOWN`, `pass:22600 DOWN`, `pass:23000 CROSS`) | `main:Moji_cmd_C9_call_by_answer` (96 B, was `func_80057D00`) | **`main:func_80057D60`** (88 B, asm, `game_800485E4.c`) |
 | "Never Mind" choices (T9u) | not on the path of any function converted here; not rerun | none (T9u) |
@@ -526,9 +526,9 @@ The weapon steps go further than before (each now runs its steps up to the weapo
 | 3 | `support:Support_roll_enhance_weapon` | 1,640 B | FUNCTIONAL-first | `support_Support_roll_enhance_weapon.c`: 21,344 cases, two expectations, 50 model controls, 5 C mutants all caught; 69 checks | `Support_step_fn` | proposed `Support_roll_enhance_weapon` |
 | 4 | `support:Support_develop_items` | 380 B | MATCHING (`goto`/`continue` into the shared tail; the flag word through a `u8[4]` local written as a word; the two table labels as two arrays) | none needed | `s32 (void)`, called by `func_801DB2AC` | keeps its name |
 | 5 | `main:func_80057D00` | 96 B | MATCHING (first try) | none needed | `MojiCmdFn` (opcode 0xC9) | `Moji_cmd_C9_call_by_answer` |
-| 6 | `support:func_801D9388` | 380 B | MATCHING (permuter 8 min of 30: the 0x200 held in a variable; the records indexed, not walked by a pointer) | none needed; now a `FUNCTEST_OVL_DOUBLES` entry of the weapon steps' tests | `Support_step_fn` | keeps its name |
+| 6 | `support:Support_build_weapon_list` | 380 B | MATCHING (permuter 8 min of 30: the 0x200 held in a variable; the records indexed, not walked by a pointer) | none needed; now a `FUNCTEST_OVL_DOUBLES` entry of the weapon steps' tests | `Support_step_fn` | keeps its name |
 
-**Test infrastructure.** The two weapon steps call `func_801D9504` and `func_801DB1C0`, two C functions of the overlay with the same body (`func_801D9C74();`). The doubles' objects were compiled with `-fipa-icf` on: the linker saw one function and a call of the one reached the other's double (the first run of the second test failed from its fourth step on, and only there). `DOUBLE_NOINLINE` in `tools/pc/configure_pc.py` now has `-fno-ipa-icf`. `func_801D9388` became C in the same overlay as the steps that call it, so its wrapper changed from `--wrap` (`FTG_V`) to a double (`FTG_D`, `FUNCTEST_OVL_DOUBLES`); `configure_pc.py` rejects a wrap of a function of the caller's own translation unit, which is what found it.
+**Test infrastructure.** The two weapon steps call `func_801D9504` and `func_801DB1C0`, two C functions of the overlay with the same body (`func_801D9C74();`). The doubles' objects were compiled with `-fipa-icf` on: the linker saw one function and a call of the one reached the other's double (the first run of the second test failed from its fourth step on, and only there). `DOUBLE_NOINLINE` in `tools/pc/configure_pc.py` now has `-fno-ipa-icf`. `Support_build_weapon_list` became C in the same overlay as the steps that call it, so its wrapper changed from `--wrap` (`FTG_V`) to a double (`FTG_D`, `FUNCTEST_OVL_DOUBLES`); `configure_pc.py` rejects a wrap of a function of the caller's own translation unit, which is what found it.
 
 **`tools/tablecheck.py`: 673 mismatches on `master` and on `lane3`** (the 617 of earlier reports was an older count); none names a function of this task.
 
@@ -555,7 +555,7 @@ Evidence tags as in T9p. The recipe is T9u's (`--support-at pass:7000` after the
 | # | Function | Size | Tier | Test | Table type | Name |
 |---|---|---|---|---|---|---|
 | 1 | `main:func_80057D60` | 88 B | MATCHING | none needed | `MojiDrawFn`, opcode 0xC9 | `Moji_draw_C9_call_by_answer` |
-| 2 | `main:func_8002FA10` | 40 B | MATCHING (`ENTRY_TABLE_SUPPORT` = 0x801F2000 in `memmap.h`; the declaration shared in `gamehelpers.h`) | none needed | `void (void *, void *)`, called by `func_801D9388` | keeps its name |
+| 2 | `main:func_8002FA10` | 40 B | MATCHING (`ENTRY_TABLE_SUPPORT` = 0x801F2000 in `memmap.h`; the declaration shared in `gamehelpers.h`) | none needed | `void (void *, void *)`, called by `Support_build_weapon_list` | keeps its name |
 | 3 | `st05:func_80104774` | 1,116 B | MATCHING (`func_8002FF34`'s declaration moved to `plwork.h`) | none needed | handler 4 of `D_80130638` | keeps its name |
 | 4 | `st05:func_8010FE4C` | 268 B | FUNCTIONAL (`#ifdef NON_MATCHING`; the asm copies 16 bytes of the callee's stack arguments, the C passes three: permuter best score 1635, about 50 lines) | `st05_func_8010FE4C.c`: 3,004 cases, 4 literal rows, 16 stray-byte controls, 9 flawed models rejected; 12,059 checks | entry 0 of the step table `D_80131320` | keeps its name; `func_8010FF58` an overlay double (`FTG_ST05_FF58`) |
 | 5 | `support:func_801D9C74` | 2,920 B | FUNCTIONAL (the C builds 3,028 B and a frame of 0x80 against 0x40: the original keeps the primitive pointer in `s0` throughout and reloads the state block's words between the stores; reading them as members of one struct (`SupScreen`) reproduced that but not the register allocation) | `support_func_801D9C74.c`: 2 literal rows, a model of the asm over 2,875 scenes, 18 model controls; 2 C mutants (an unsigned `sel`, the flag byte stored after `RotMatrix`) caught; 26 checks | `Support_step_fn` (called by `func_801D9504` and `func_801DB1C0`) | keeps its name |
@@ -593,7 +593,7 @@ Evidence tags as in T9p. The recipe is T9u's (`--support-at pass:7000` after the
 | 3 | `main:func_8005851C` | 256 B | MATCHING | none needed | `MojiCmdFn`, opcode 0xD1 | keeps its name |
 | 4 | `st05:func_80116DA4` | 232 B | MATCHING (permuter: `char st`, `int base`) | none needed | step handler of the object of #1 | keeps its name |
 | 5 | `main:func_8002FF34` | 144 B | MATCHING | none needed | called by the stage objects' cut-scene handlers | keeps its name |
-| 6 | `support:Support_roll_change_weapon_cursor` | 616 B | MATCHING (`D_801DC212` made an array: the original reaches `D_801DC29A` from its address; `func_801D9388` loads its position first) | none needed (its test double is `FTG_D` now) | `Support_step_fn` | keeps its name |
+| 6 | `support:Support_roll_change_weapon_cursor` | 616 B | MATCHING (`D_801DC212` made an array: the original reaches `D_801DC29A` from its address; `Support_build_weapon_list` loads its position first) | none needed (its test double is `FTG_D` now) | `Support_step_fn` | keeps its name |
 
 Test plumbing: `func_801D952C` is C in its own overlay, so `support__Support_roll_change_weapon_cursor` left `FUNCTEST_GEN_WRAPS` and joined the support `FUNCTEST_OVL_DOUBLES`, its wrapper in `wraps.c` is an `FTG_D` with `FT_SAME_TYPE` assertions against the declaration.
 

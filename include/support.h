@@ -40,7 +40,7 @@ Support_step_fn Support_roll_change_weapon; /* steps 2 and 3 of Support_roll_wea
 Support_step_fn Support_roll_enhance_weapon;
 Support_step_fn func_801D9C74; /* the weapon list's draw and update, called by Support_weapon_list_frame and Support_weapon_list_frame_2 (FUNCTIONAL) */
 /* The three C helpers under Support_roll_change_weapon ("Change Weapon"): the weapon list's set-up (step 2), the per-frame draw wrapper (one call of func_801D9C74) and the cursor step 4 runs while the CD is idle and the answer is 0 or any value but 1 and 2 */
-Support_step_fn func_801D9388;
+Support_step_fn Support_build_weapon_list;
 Support_step_fn Support_weapon_list_frame;
 Support_step_fn Support_roll_change_weapon_cursor;
 /* The three more under Support_roll_enhance_weapon ("Enhance Weapon"): the cursor step 4 runs every frame, the choice step (step 5: which part to enhance, and the price) and the draw wrapper Support_weapon_list_frame_2 (one call of func_801D9C74) its later steps run */

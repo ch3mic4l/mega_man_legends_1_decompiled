@@ -803,9 +803,9 @@ FTG_D(FTG_SUP_8E84, support__Support_roll_weapons_menu, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_B1E0, support__Support_roll_item_menu, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_B5B8, support__Support_roll_car_menu, (void), (), 0, 0, 0)
 
-/* Support_roll_change_weapon's callees (support_Support_roll_change_weapon.c): Support_roll_change_weapon_cursor, func_801D9388 and Support_weapon_list_frame (C, in the same overlay: FTG_D,
+/* Support_roll_change_weapon's callees (support_Support_roll_change_weapon.c): Support_roll_change_weapon_cursor, Support_build_weapon_list and Support_weapon_list_frame (C, in the same overlay: FTG_D,
  * FUNCTEST_OVL_DOUBLES) and main's CD query (a cross-object call from the overlay: FTG_R, the hook's return value is the answer) */
-FTG_D(FTG_SUP_9388, support__func_801D9388, (void), (), 0, 0, 0)
+FTG_D(FTG_SUP_9388, support__Support_build_weapon_list, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_952C, support__Support_roll_change_weapon_cursor, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_9504, support__Support_weapon_list_frame, (void), (), 0, 0, 0)
 FTG_R(FTG_CDBUSY, Cd_is_busy, (void), (), 0, 0, 0)
@@ -1454,8 +1454,8 @@ _Static_assert(FT_SAME_TYPE(__real_Hud_draw_stage_health_bar, Hud_draw_stage_hea
 
 /* the doubles, wrappers and real aliases of the weapon tests (support_Support_roll_change_weapon.c, support_Support_roll_enhance_weapon.c): the SUPPORT routines have support.h's Support_step_fn type (the doubles of the
  * overlay's C functions and the --wrap functions of its asm ones), the main routines and the CD query the type of their shared declaration (gamehelpers.h, cdqueue.h) */
-_Static_assert(FT_SAME_TYPE(support__func_801D9388, Support_step_fn), "support__func_801D9388 vs Support_step_fn");
-_Static_assert(FT_SAME_TYPE(__real_support__func_801D9388, Support_step_fn), "__real_support__func_801D9388 vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(support__Support_build_weapon_list, Support_step_fn), "support__Support_build_weapon_list vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(__real_support__Support_build_weapon_list, Support_step_fn), "__real_support__Support_build_weapon_list vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(support__Support_weapon_list_frame, Support_step_fn), "support__Support_weapon_list_frame vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(__real_support__Support_weapon_list_frame, Support_step_fn), "__real_support__Support_weapon_list_frame vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(support__Support_weapon_list_frame_2, Support_step_fn), "support__Support_weapon_list_frame_2 vs Support_step_fn");

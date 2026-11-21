@@ -469,7 +469,7 @@ static const struct {
     {"st1e_Stg_entry_setup", functest_st1e_Stg_entry_setup},
     {"st0a_func_80111680", functest_st0a_func_80111680},
     {"support_Support_draw_frame", functest_support_Support_draw_frame},
-    {"support_func_801D9388", functest_support_func_801D9388},
+    {"support_Support_build_weapon_list", functest_support_Support_build_weapon_list},
     {"st00_func_80112568", functest_st00_func_80112568},
     {"st09_func_80118704", functest_st09_func_80118704},
     {"st09_func_80114A18", functest_st09_func_80114A18},

@@ -9,7 +9,7 @@
  *   - 1 and 11: the halfword D_801DC212 is loaded unsigned, 1 is subtracted, it is stored back (halfword); when the stored halfword is 0 the byte Support_sub_step_2 (read AFTER the store) counts up; then
  *     Support_interpolate_view is called; then the halfword at 0x801EE856 (read AFTER the call) gets +0x24 (1) or -0x24 (11), stored as a halfword.
  *   - 2: D_801DC26C (halfword) = -0xD0, D_801DC26E (halfword) = 8, D_801DC274 = 0x1000, D_801DC270 = 0, D_801DC278 = 0, D_801DC280 = D_801DC284 = D_801DC288 = 0x100, the halfwords D_801DC294,
- *     D_801DC292, D_801DC290 = 0; func_801D9388(); D_801DC212 = 0x10; Support_sub_step_2 (read AFTER the call) counts up.
+ *     D_801DC292, D_801DC290 = 0; Support_build_weapon_list(); D_801DC212 = 0x10; Support_sub_step_2 (read AFTER the call) counts up.
  *   - 3: D_801DC270 += 0x100 (word); D_801DC278 += 0x100 (word); the halfword D_801DC26C += 0xD (stored as a halfword); when the stored halfword is not negative: Support_sub_step_2 counts up, then
  *     func_8005C24C(Support_menu_selection as a word), func_8005382C(0, 0x801E4000, 0x83), func_8005382C(1, 0x801E4000, 0x82), Support_model_b_anim_request (halfword) = 8, Support_list_answer (halfword) = 0; then, in both cases, Support_weapon_list_frame().
  *   - 4: func_8005382C(3, 0x801E4000, 2), Support_roll_enhance_weapon_cursor(), Support_weapon_list_frame_2(); then the halfword Support_list_answer (read AFTER the calls): 1: func_8005382C(1, 0x801E4000, 0x84), Support_sub_step_2 = 5, Support_list_answer = 0,
