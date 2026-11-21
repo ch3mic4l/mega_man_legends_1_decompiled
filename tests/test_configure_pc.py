@@ -658,6 +658,12 @@ def test_sdl3_edge_runs_alone_and_only_from_the_pc_graph(tmp_path):
         m = re.search(rf"^{target}:(.*)$", mk, re.M)
         assert m and not re.search(r"\bpc", m[1]), target
         body = re.search(rf"^{target}:.*\n((?:\t.*\n)*)", mk, re.M)[1]
+        if target == "check":
+            # the one named exception (m7-renamelint1fix, m7-gatefix155): `make check` runs the functest name lint, which
+            # reads tools/pc/configure_pc.py and src/pc/functest/ as text and builds or runs nothing of the PC side
+            lint = "$(PYTHON) tools/pc/functest_names.py || rc=1;"
+            assert body.count(lint) == 1, "make check: the functest name lint line changed"
+            body = body.replace(lint, "")
         assert "pc/" not in body and "pc_" not in body, target
 
 
