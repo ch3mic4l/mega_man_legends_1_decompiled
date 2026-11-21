@@ -7454,3 +7454,11 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `func_8004495C` → `StgFx_dispatch_growing_model` (proposed). behaviour: the kind 0x81 entry at 0x80089A5C indexes `StgFx_growing_model_handlers` by byte 8. The outer dispatcher uses `ObjCall(ObjHdr *)` and this function takes `u8 *`.
 - `func_80044A80` → `StgFx_finish_growing_model`. behaviour: state 2 in `StgFx_growing_model_handlers`; clears the effect's flag byte and calls `func_80031988` to release its pool slot.
 - `D_8008A220` → `StgFx_growing_model_handlers`. behaviour: table followed by `func_8004495C` for kind 0x81, with initialization, growth and fade, release, and two empty handlers.
+
+### `game.c`
+
+- `func_80012BC4` → `Thread_init_slots` (proposed). Initializes the thread slots and each slot's BIOS TCB status, copies nine routine addresses to THREAD_ROUTINES and selects slot 0. FUNCTIONAL with src/pc/functest/func_80012BC4.c.
+- `func_8001319C` → `Thread_clear_slot_tail` (proposed). Uses the running slot address for two zeroing loops. The last byte store reaches +0x80, one byte beyond a ThreadSlot, through the inherited ThreadSlotClear view. Call path unconfirmed and the name remains proposed pending a layout review.
+- `func_80012F24` → `Thread_close_slot`. The linked word at 0x8008087C is copied into THREAD_ROUTINES by func_80012BC4. The handler clears the selected slot's state and calls CloseTh on its handle inside a critical section.
+- `func_80012FA4` → `Thread_set_slot_flag_40` (proposed). The word at 0x80080884 is copied into the thread jump table. Sets mask 0x40 on the selected slot. With this mask set, scheduler inputs 1, 2 and 4 no longer match an eligible state. The callers and treatment of state 0x7F are unconfirmed.
+- `func_80012FC8` → `Thread_clear_slot_flag_40` (proposed). The word at 0x80080888 is copied into the thread jump table. Clears mask 0x40 on the selected slot, paired with func_80012FA4. The callers and treatment of state 0x7F are unconfirmed.

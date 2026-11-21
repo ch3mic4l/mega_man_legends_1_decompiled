@@ -542,34 +542,34 @@ void Debug_mem_view_draw(u32 addr, u32 mode) {
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_80012BC4.c (pc_functest: the four slots' fields, the TCBs' status words, the nine routine words and the running-slot word, every other byte kept, TCB table in KSEG0 or KSEG1 form). */
 extern u32 D_80080870[]; /* the nine thread routine words (code addresses), copied verbatim into THREAD_ROUTINES */
 
-/* Initialise the four thread slots (state free, sp from the stack area, gp from the BIOS thread block, the TCB of each
- * slot with the status register set), copy the routine table and make slot 0 the running one. */
+/* Initializes all four thread slots and their BIOS TCB status words. Each gets its own stack and the BIOS gp.
+ * Copies nine routine addresses to THREAD_ROUTINES and makes slot 0 current. */
 void func_80012BC4(void) {
     ThreadSlot *slot = (ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS);
-    u32 *dst;
-    s32 i;
-    u32 stack = THREAD_STACKS;
-    u32 off = sizeof(Tcb);
+    u32 *routine_dst;
+    s32 index;
+    u32 stack_addr = THREAD_STACKS;
+    u32 tcb_offset = sizeof(Tcb);
     /* The kernel variable at 0x110 holds the base of the TCB table; the game reads it as `lw 0x110($zero)` (KUSEG), as PS1_KUSEG_P
      * does on the PS1 (the KSEG0 alias of the same word on the PC). Entry 0's gp is every slot's gp. m7-retry41mfix: 22 differing
      * lines (diff.py --nonmatching), 188 / 188 B, score 995 (was 27, 192 B); left: the asm's 0x100 base register for the loop's read. */
-    u32 tcbs = *PS1_KUSEG_P(u32, PS1_KVAR_TCB);
-    u32 gp = PS1_P(Tcb, tcbs)->gp;
+    u32 tcb_table = *PS1_KUSEG_P(u32, PS1_KVAR_TCB);
+    u32 gp = PS1_P(Tcb, tcb_table)->gp;
 
-    for (i = 0; i < 4; i++) {
+    for (index = 0; index < 4; index++) {
         slot->state = 0;
-        slot->tcb = *PS1_KUSEG_P(u32, PS1_KVAR_TCB) + off; /* before sp/gp: the order the asm's register use needs (an order device, refused for MATCHING 11-04/11-09) */
-        slot->sp = stack;
-        stack += 0x400;
+        slot->tcb = *PS1_KUSEG_P(u32, PS1_KVAR_TCB) + tcb_offset; /* before sp/gp: the order the asm's register use needs (an order device, refused for MATCHING 11-04/11-09) */
+        slot->sp = stack_addr;
+        stack_addr += 0x400;
         slot->gp = gp;
-        off += sizeof(Tcb);
+        tcb_offset += sizeof(Tcb);
         PS1_P(Tcb, slot->tcb)->sr = 0x40000404;
         slot->restore = 0;
         slot++;
     }
-    dst = (u32 *)MEMMAP_PTR(THREAD_ROUTINES);
-    for (i = 0; i < 9; i++) {
-        *dst++ = D_80080870[i];
+    routine_dst = (u32 *)MEMMAP_PTR(THREAD_ROUTINES);
+    for (index = 0; index < 9; index++) {
+        *routine_dst++ = D_80080870[index];
     }
     D_801F8300[0] = THREAD_SLOTS;
 }
@@ -669,9 +669,9 @@ void func_80012ECC(void) {
     ChangeTh(TH_HANDLE(0));
 }
 
-/* Frees thread slot `idx` (state 0) and closes its thread (critical section around the kernel call). */
-void func_80012F24(s32 idx) {
-    ThreadSlot *slot = (ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS) + idx;
+/* Closes the thread in the selected slot. Marks the slot free before calling the BIOS in a critical section. */
+void Thread_close_slot(s32 slot_index) {
+    ThreadSlot *slot = (ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS) + slot_index;
 
     slot->state = 0;
     EnterCriticalSection();
@@ -686,14 +686,15 @@ void func_80012F78(void (*fn)(void)) {
     ChangeTh(TH_HANDLE(0));
 }
 
-/* Sets bit 0x40 of the state halfword of thread slot `slot` (the meaning of the bit is not known; func_80012FC8 clears it). */
-void func_80012FA4(s32 slot) {
-    ((ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS))[slot].state |= 0x40;
+/* Sets mask 0x40 on the selected slot state. States 1, 2 and 4 then fall through to the skip path in func_80012C80.
+ * The client using this thread jump table entry is unknown. Proposed name: Thread_set_slot_flag_40. */
+void func_80012FA4(s32 slot_index) {
+    ((ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS))[slot_index].state |= 0x40;
 }
 
-/* Clears bit 0x40 of the state halfword of thread slot `slot` (the undo of func_80012FA4). */
-void func_80012FC8(s32 slot) {
-    ((ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS))[slot].state &= 0xFFBF;
+/* Clears the slot-state mask set by func_80012FA4. Proposed name: Thread_clear_slot_flag_40. */
+void func_80012FC8(s32 slot_index) {
+    ((ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS))[slot_index].state &= 0xFFBF;
 }
 
 typedef void LoadedFn(void);
