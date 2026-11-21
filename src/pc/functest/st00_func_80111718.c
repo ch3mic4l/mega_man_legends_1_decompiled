@@ -9,10 +9,10 @@
  *     from the .word list and the target blocks, a throw-away script, not from the C): slot 0 -> event 0x630, 9 and 14 -> 0x610, 19 -> 0x620, 20 -> 0x609,
  *     26 -> 0x605, 29 -> 0x604, every other slot (so also 25 and 28) and every other value (30 and above, negative) none; an event goes to func_8001DCD0
  *     (clears the bit 0x80 >> (event & 7) of the byte Sce_flag[event >> 3]; the events here are below 0x640, so the lists it also keeps are not touched);
- *   - byte +8 = 1, then func_80111810(record), the real C callee (its own test: st00_func_80111810.c). With the record just reset (R's key +0x1C = 0xFF, D_801224ED = 0xFF) the
+ *   - byte +8 = 1, then Stg_watch_update(record), the real C callee (its own test: st00_Stg_watch_update.c). With the record just reset (R's key +0x1C = 0xFF, D_801224ED = 0xFF) the
  *     callee does only this to the image: each entry of the list the word +0x14 addresses whose key is not -1 and whose box holds the player's cell sets R's word +0x18 =
  *     the entry's address (the last such entry wins) and R's byte +8 = 2; at the end the four pad words are copied to D_801224E0 / DC / E4 / E8. An entry with the key -1
- *     is the callee's branch A, which the byte D_801224ED = 0xFF turns into nothing. (Until func_80111810 was C this test defined a recording double of it, with a snapshot of the
+ *     is the callee's branch A, which the byte D_801224ED = 0xFF turns into nothing. (Until Stg_watch_update was C this test defined a recording double of it, with a snapshot of the
  *     image at its entry and three changes of byte +0, byte +8 and the word +0x14 so that a store after the call showed in the final image. The real callee changes none of
  *     those three bytes in the same way: a store after the call is now seen through what the callee reads, below.)
  *
@@ -43,7 +43,7 @@
 #include <unistd.h>
 
 void st00__func_80111718(void *rec);
-void st00__func_80111810(StgRec *rec);
+void st00__Stg_watch_update(StgRec *rec);
 
 #define REC_OFF 0x001F0000u
 #define REC_LEN 0x40u
@@ -276,7 +276,7 @@ static void model(const Case *c) {
     if (ev != 0)
         ps1ram[FLG_OFF + (ev >> 3)] &= (u8)~(0x80u >> (ev & 7));
     r[8] = (u8)(g_wrong == 8 ? 0 : 1);
-    st00__func_80111810((StgRec *)r);
+    st00__Stg_watch_update((StgRec *)r);
     /* 9, 10: the stores the asm makes before the call, made after it */
     if (g_wrong == 9)
         ps1ram[FB_OFF + 0x1D] = 0xFF;

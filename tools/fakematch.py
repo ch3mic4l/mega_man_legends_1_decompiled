@@ -29,6 +29,9 @@ found by name, else by its place among the file's definitions (a rename in the s
 move to another file is followed. The edited-body modifier must be present at promotion and retained. Later revisions are
 checked against the promoted body in either path. A later `[sym]` commit's consistent one-to-one rename of default names (`func_`/`D_`/`var_`/`temp_`/`spNN`/
 `argN`/`unkNN`/`fNN`) into names that are neither default names nor symbols the file already has is applied before the comparison.
+Ruling 18 (user 2026-11-21 02:20, #18; rulings 8/9 extended): such a rename may also re-rename an already-named global or function
+when config/symbols shows the same address under both names (the old name before the commit, the new name after it, the old row
+gone); PS1 bytes are unchanged and the function stays FAKEMATCH. A non-default name without that symbol proof stays a change.
 A changed declaration or statement, a promotion straight from INCLUDE_ASM and a lineage
 that cannot be traced through a parent are findings. A post-promotion swap of PC-side macros is allowed when the PS1
 preprocessor emits identical function tokens before and after the swap (user 2026-11-19). A shared-header rename may also account
@@ -735,9 +738,10 @@ def pick_definition(defs, name):
     return cands[0] if cands else None
 
 
-def rename_map(old, new):
+def rename_map(old, new, renamable=None):
     """{old id: new id} when the two token lists differ only by a consistent one-to-one rename of default names (the naming pass),
-    else None. Equal lists give {}."""
+    else None. Equal lists give {}. `renamable(old, new)`, when given, may also admit a pair whose old name is no default name
+    (ruling 18: a re-rename of an already-named global or function that config/symbols proves, see `symbol_rename`)."""
     if len(old) != len(new):
         return None
     fwd, back = {}, {}
@@ -747,7 +751,9 @@ def rename_map(old, new):
                 return None
             fwd[to] = back[tn] = to
             continue
-        if ko != "id" or kn != "id" or to in FIXED_IDS or tn in FIXED_IDS or not DEFAULT_NAME_RE.match(to):
+        if ko != "id" or kn != "id" or to in FIXED_IDS or tn in FIXED_IDS:
+            return None
+        if not DEFAULT_NAME_RE.match(to) and not (renamable and renamable(to, tn)):
             return None
         if fwd.setdefault(to, tn) != tn or back.setdefault(tn, to) != to:
             return None
@@ -855,6 +861,32 @@ def declared_at(rev, path, text, name):
     return False
 
 
+SYMBOL_LINE_RE = re.compile(r"^\s*(\w+)\s*=\s*(0x[0-9A-Fa-f]+)\s*;", re.M)
+
+
+@functools.lru_cache(maxsize=256)
+def symbol_addresses(rev):
+    """{name: {address, ...}} of the game symbol files (config/symbols.us.*.txt, not the psyq ones) at `rev`."""
+    out = {}
+    for path in git_lines("ls-tree", "--name-only", rev, "config/"):
+        if re.fullmatch(r"config/symbols\.us\.[\w.]+\.txt", path) and not path.endswith(".psyq.txt"):
+            for name, addr in SYMBOL_LINE_RE.findall(git_show(rev, path) or ""):
+                out.setdefault(name, set()).add(int(addr, 16))
+    return out
+
+
+def symbol_rename(parent, commit):
+    """The ruling 18 test (user 2026-11-21 02:20, #18; extends rulings 8/9): `renamable(old, new)` for an identifier-only re-rename
+    of an already-named global or function. config/symbols must show the same address under both names: `old` at `parent` (the
+    revision the walk compares from, the promoted body or a later one) and `new` at `commit`, `old` gone from `commit`'s symbols
+    and `new` absent from `parent`'s. Anything else (a name without a symbol row, a moved address, a name kept) stays a change."""
+    def renamable(old, new):
+        before, after = symbol_addresses(parent), symbol_addresses(commit)
+        a, b = before.get(old), after.get(new)
+        return bool(a) and a == b and old not in after and new not in before
+    return renamable
+
+
 def sym_renames(subject, old_def, new_def, old_text, new_text, old_path, new_path, parent, commit):
     """The renames a later commit made in a marked function: {old: new} when the commit is a `[sym]` commit and the change is a
     consistent one-to-one rename of default names into names that are no default names, each the rename that commit recorded
@@ -863,7 +895,7 @@ def sym_renames(subject, old_def, new_def, old_text, new_text, old_path, new_pat
     comparison)."""
     if old_def == new_def or not subject.startswith("[sym]"):
         return {}
-    m = rename_map(old_def, new_def)
+    m = rename_map(old_def, new_def, symbol_rename(parent, commit))
     if m is None or any(DEFAULT_NAME_RE.match(v) for v in m.values()):
         return {}
     for a, b in m.items():

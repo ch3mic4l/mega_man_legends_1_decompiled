@@ -1,25 +1,25 @@
 /* Equivalence test of `Support_roll_talk_step` of the SUPPORT overlay (src/ovl/support/text.c, MATCHING since m7-swfix15; the C symbol of the PC build is support__Support_roll_talk_step): the screen's third step, a
- * state machine on the step byte S = D_801DC209 (unsigned). The expectation comes from the original asm, read instruction by instruction (Support_roll_talk_step.s of the matching build's split,
+ * state machine on the step byte S = Support_step (unsigned). The expectation comes from the original asm, read instruction by instruction (Support_roll_talk_step.s of the matching build's split,
  * the jump table jtbl_801D8000 and the code after it):
  *
- *   - S >= 12: the default, S + 1 is stored in D_801DC209. Otherwise the table: 8 = the default, 0, 1 = 10, 2, 3, 4, 5, 6, 7, 9, 11 below.
+ *   - S >= 12: the default, S + 1 is stored in Support_step. Otherwise the table: 8 = the default, 0, 1 = 10, 2, 3, 4, 5, 6, 7, 9, 11 below.
  *   - 0: the four words at D_801DC214 go to D_801DC230 (word by word, ascending); D_801DC25C = 0x100; D_801DC212 (halfword) = 0x10; then the reads A = the halfword D_801EE814,
- *     B = the word D_801DC224, C = D_801DC228, D = D_801DC22C, S' = the byte D_801DC209; D_801DC24C = A; the halfword D_801EE816 -> E, the word D_801DC240 = B, the halfword D_801EE818 -> F;
- *     D_801DC244 = C, D_801DC248 = D, D_801DC260 = C, D_801DC264 = D, D_801DC209 = S' + 1, D_801DC250 = E - 0x76, D_801DC254 = F (the halfwords sign-extended).
- *   - 1 and 10: the halfword D_801DC212 is loaded unsigned, 1 is subtracted, it is stored back (halfword); if the stored halfword is 0 the byte D_801DC209 (read AFTER the store) counts up;
+ *     B = the word D_801DC224, C = D_801DC228, D = D_801DC22C, S' = the byte Support_step; D_801DC24C = A; the halfword D_801EE816 -> E, the word D_801DC240 = B, the halfword D_801EE818 -> F;
+ *     D_801DC244 = C, D_801DC248 = D, D_801DC260 = C, D_801DC264 = D, Support_step = S' + 1, D_801DC250 = E - 0x76, D_801DC254 = F (the halfwords sign-extended).
+ *   - 1 and 10: the halfword D_801DC212 is loaded unsigned, 1 is subtracted, it is stored back (halfword); if the stored halfword is 0 the byte Support_step (read AFTER the store) counts up;
  *     then Support_interpolate_view is called.
- *   - 2: func_8005382C(0, 0x801E4000, 5); then Support_model_b_anim_request (halfword) = 8 and the byte D_801DC209 (read AFTER the call) counts up.
- *   - 3: when the word D_80098A58 is not negative, D_801DC209 = its low byte + 4.
+ *   - 2: func_8005382C(0, 0x801E4000, 5); then Support_model_b_anim_request (halfword) = 8 and the byte Support_step (read AFTER the call) counts up.
+ *   - 3: when the word D_80098A58 is not negative, Support_step = its low byte + 4.
  *   - 4: Support_roll_menu_talk(). 5: Support_roll_weapons_menu(). 6: Support_roll_item_menu().
- *   - 7: when the unsigned halfword Game_stage is 0xB13, D_801DC209 += 2, else Support_roll_car_menu().
- *   - 9: the quad copy as in step 0; the reads B = D_801DC224, C = D_801DC228, S' = D_801DC209, D = D_801DC22C; D_801DC24C = 0x40, D_801DC250 = -0x96, D_801DC25C = 0x180, D_801DC264 = 0x80,
- *     D_801DC212 = 0x10, D_801DC254 = 0, D_801DC260 = 0, D_801DC240 = B, D_801DC244 = C, D_801DC248 = D, D_801DC209 = S' + 1.
- *   - 11: the WORD D_801DC208 = 1.
- *   - then, for every step: when the halfword D_801DC210 (read AFTER the callee) is not negative, Support_draw_frame().
+ *   - 7: when the unsigned halfword Game_stage is 0xB13, Support_step += 2, else Support_roll_car_menu().
+ *   - 9: the quad copy as in step 0; the reads B = D_801DC224, C = D_801DC228, S' = Support_step, D = D_801DC22C; D_801DC24C = 0x40, D_801DC250 = -0x96, D_801DC25C = 0x180, D_801DC264 = 0x80,
+ *     D_801DC212 = 0x10, D_801DC254 = 0, D_801DC260 = 0, D_801DC240 = B, D_801DC244 = C, D_801DC248 = D, Support_step = S' + 1.
+ *   - 11: the WORD Support_state_block = 1.
+ *   - then, for every step: when the halfword Support_screen_result (read AFTER the callee) is not negative, Support_draw_frame().
  *
  * Two independent expectations per case: (1) `construct()`, step by step from the description (final image and call kinds); (2) `asm_model()`, the asm's loads and stores in order on a shadow image
- * (the same, and the memory at each call). Neither calls the C. The seven callees are doubles that record their call (kind, arguments, the windows at the call) and then WRITE: the step byte D_801DC209 and the
- * halfword D_801DC210 with values of their own (random per case and call, both signs), so that an early read of either is seen. Synthetic data in `ps1ram` at the data symbols' offsets, every byte of the windows a
+ * (the same, and the memory at each call). Neither calls the C. The seven callees are doubles that record their call (kind, arguments, the windows at the call) and then WRITE: the step byte Support_step and the
+ * halfword Support_screen_result with values of their own (random per case and call, both signs), so that an early read of either is seen. Synthetic data in `ps1ram` at the data symbols' offsets, every byte of the windows a
  * sentinel from a seeded generator. Model-only controls (a wrong bound or constant, a wrong width or sign, an early read, a wrong callee) are each rejected by the cases. */
 #include "functest.h"
 
@@ -38,9 +38,9 @@ void support__Support_roll_talk_step(void);
 _Static_assert(FT_SAME_TYPE(support__Support_roll_talk_step, Support_roll_talk_step), "the step: Support_step_fn");
 _Static_assert(FT_SAME_TYPE(support__Support_roll_talk_step, Support_step_fn), "Support_step_fn");
 
-#define O_IDX 0x001DC208u  /* D_801DC208: the state block's first word (index byte, step byte) */
-#define O_STEP 0x001DC209u /* D_801DC209: u8 */
-#define O_GATE 0x001DC210u /* D_801DC210: s16 */
+#define O_IDX 0x001DC208u  /* Support_state_block: the state block's first word (index byte, step byte) */
+#define O_STEP 0x001DC209u /* Support_step: u8 */
+#define O_GATE 0x001DC210u /* Support_screen_result: s16 */
 #define O_CNT 0x001DC212u  /* D_801DC212: u16 */
 #define O_V214 0x001DC214u
 #define O_V224 0x001DC224u
@@ -139,7 +139,7 @@ static Event got[MAXEV], mod[MAXEV];
 static int ngot, nmod;
 static int snapshot_on;
 
-/* what a callee does to the memory after it has recorded its call: new values for the step byte and for D_801DC210, from the case, the kind and the call's number */
+/* what a callee does to the memory after it has recorded its call: new values for the step byte and for Support_screen_result, from the case, the kind and the call's number */
 static void effect(u8 *img, int kind, int idx) {
     u32 h = (cur->tag * 2654435761u) ^ ((u32)kind * 0x9E3779B9u) ^ ((u32)(idx + 1) * 0x85EBCA6Bu);
 

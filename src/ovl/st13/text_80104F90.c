@@ -104,7 +104,7 @@ extern u32 D_80117664[];
 void func_80104B2C(StgFx *arg0);
 extern u32 D_80117670[];
 void func_80104F54(ObjHdr *arg0);
-void func_80105088(StgRec *);
+void Stg_watch_update(StgRec *);
 extern s8 D_800C1B61[];
 extern u32 D_8011767C[];
 extern s8 Game_stage[];
@@ -114,7 +114,7 @@ extern u8 D_80118C9D;
 /* Sets f00 = 1, the bytes at +0x1C and +0x1D = -1, the word at +0x14 = an entry of
  * D_8011767C[Game_stage[0]] indexed by D_800C1B61[0], the word at +0x18 = 0, the pair D_80118C9C =
  * -1 and D_80118C9D = 0xFF. Then by Game_stage[0] (0, 9, 14, 19, 20, 26, 29) calls func_8001DCD0
- * with a different code each, sets f08 = 1 and calls func_80105088(record). */
+ * with a different code each, sets f08 = 1 and calls Stg_watch_update(record). */
 void func_80104F90(StgRec *rec) {
     u32 first;
 
@@ -152,17 +152,17 @@ void func_80104F90(StgRec *rec) {
         break;
     }
     rec->f08 = 1;
-    func_80105088(rec);
+    Stg_watch_update(rec);
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_80111810.c, its second unit). */
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_Stg_watch_update.c, its second unit). */
 extern u32 D_800987E8, D_800987CC, D_800989CC;
 extern u32 D_80098B20[]; /* declared again below */
 extern u32 D_80118C8C, D_80118C90, D_80118C94, D_80118C98;
 void func_8001DA8C(u32);
 
-/* The same function as st00's func_80111810 (identical asm under masking of the relocations; include/ovl/stgwatch.h). Walks the record's watch list (the word +0x14, entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes D_80118C9C
+/* The same function as st00's Stg_watch_update (identical asm under masking of the relocations; include/ovl/stgwatch.h). Walks the record's watch list (the word +0x14, entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes D_80118C9C
  * (a slot number of the entry's targets, a code; the list ends at a code of 0xFF, the first code is D_80118C9D, which is 0xFF for an empty list):
  *   - an entry whose key is the record's signed byte +0x1C: for each pair whose code names one of the four pad classes and whose bit changed
  *     (STG_EDGE), the flag number at +0x14 of the entry's target record `slot` is set (func_8001DA8C);
@@ -171,12 +171,12 @@ void func_8001DA8C(u32);
  *     set to state 2 and its handler called, or, when the bit changed, the flag set as above. The handler is picked from the scratchpad tables
  *     0x58 / 0x5C (by the object's bytes +2 and +4), 0x60 and 0x6C (by +2) for the classes 0x20, 0x40, 0x60 and 0xE0.
  * At the end the four pad words are copied to their copies. */
-void func_80105088(StgRec *rec) {
+void Stg_watch_update(StgRec *rec) {
     /* PS1-layout: the words at 0x14 and 0x18 and the byte 0x1C of the record */
     u32 *w = (u32 *)((u8 *)rec + 0x14);
-    u32 e = w[0]; /* the entry's address as stored (KSEG0 or KSEG1): w[1] gets the same form */
-    StgWatch *ent = PS1_P(StgWatch, e);
-    u8 *s0, *s1;
+    u32 entry_addr = w[0]; /* the entry's address as stored (KSEG0 or KSEG1): w[1] gets the same form */
+    StgWatch *ent = PS1_P(StgWatch, entry_addr);
+    u8 *code, *slot;
 
     if (ent->end != -1) {
         do {
@@ -185,67 +185,67 @@ void func_80105088(StgRec *rec) {
                 u32 dz = (D_800B51C8[0] >> 9) - ent->z;
 
                 if (dx < ent->w && dz < ent->h) {
-                    if ((s8)((u8 *)w)[8] != -1 && (s1 = D_80118C9C, D_80118C9D != 0xFF)) { /* PS1-layout */
-                        s0 = s1 + 1;
+                    if ((s8)((u8 *)w)[8] != -1 && (slot = D_80118C9C, D_80118C9D != 0xFF)) { /* PS1-layout */
+                        code = slot + 1;
                         do {
                             ObjHdr *o;
 
-                            switch (func_8002FE74(s0[0])) {
+                            switch (func_8002FE74(code[0])) {
                             case 0x20:
-                                o = (ObjHdr *)func_80036294(s0[0]);
-                                if (STG_EDGE(D_800987E8, D_80118C90, s0[0]) != 0) {
+                                o = (ObjHdr *)func_80036294(code[0]);
+                                if (STG_EDGE(D_800987E8, D_80118C90, code[0]) != 0) {
                                     goto notify;
                                 }
                                 ((u8 *)o)[8] = 2; /* PS1-layout: the state byte of the object */
                                 PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[o->kind])[o->sub])(o);
-                                s0 += 2;
+                                code += 2;
                                 break;
                             case 0x40:
-                                o = (ObjHdr *)func_80036294(s0[0]);
-                                if (STG_EDGE(D_80098B20[0], D_80118C8C, s0[0]) != 0) {
+                                o = (ObjHdr *)func_80036294(code[0]);
+                                if (STG_EDGE(D_80098B20[0], D_80118C8C, code[0]) != 0) {
                                     goto notify;
                                 }
                                 ((u8 *)o)[8] = 2; /* PS1-layout */
                                 PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)))[o->kind])[o->sub])(o);
-                                s0 += 2;
+                                code += 2;
                                 break;
                             case 0x60:
-                                o = (ObjHdr *)func_80036294(s0[0]);
-                                if (STG_EDGE(D_800987CC, D_80118C94, s0[0]) != 0) {
+                                o = (ObjHdr *)func_80036294(code[0]);
+                                if (STG_EDGE(D_800987CC, D_80118C94, code[0]) != 0) {
                                     goto notify;
                                 }
                                 ((u8 *)o)[8] = 2; /* PS1-layout */
                                 PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[o->kind])(o);
-                                s0 += 2;
+                                code += 2;
                                 break;
                             case 0xE0:
-                                o = (ObjHdr *)func_80036294(s0[0]);
-                                if (STG_EDGE(D_800989CC, D_80118C98, s0[0]) != 0) {
+                                o = (ObjHdr *)func_80036294(code[0]);
+                                if (STG_EDGE(D_800989CC, D_80118C98, code[0]) != 0) {
                                 notify:
-                                    s0 += 2;
-                                    func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)s1[0] * 24 + 0x14));
+                                    code += 2;
+                                    func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)slot[0] * 24 + 0x14));
                                     break;
                                 }
                                 ((u8 *)o)[8] = 2; /* PS1-layout */
                                 PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)))[o->kind])(o);
-                                s0 += 2;
+                                code += 2;
                                 break;
                             default:
-                                s0 += 2;
+                                code += 2;
                                 break;
                             }
-                            s1 += 2;
-                        } while (s0[0] != 0xFF);
+                            slot += 2;
+                        } while (code[0] != 0xFF);
                     }
-                    w[1] = e;
+                    w[1] = entry_addr;
                     rec->f08 = 2;
                 }
-            } else if (s1 = D_80118C9C, D_80118C9D != 0xFF) {
-                s0 = s1 + 1;
+            } else if (slot = D_80118C9C, D_80118C9D != 0xFF) {
+                code = slot + 1;
                 do {
                     u32 cur, prev;
 
-                    switch (func_8002FE74(s0[0])) {
+                    switch (func_8002FE74(code[0])) {
                     case 0x20:
                         cur = D_800987E8;
                         prev = D_80118C90;
@@ -263,32 +263,32 @@ void func_80105088(StgRec *rec) {
                         prev = D_80118C98;
                         break;
                     default:
-                        s0 += 2;
+                        code += 2;
                         goto next;
                     }
-                    if (STG_EDGE(cur, prev, s0[0]) != 0) {
-                        func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)s1[0] * 24 + 0x14));
+                    if (STG_EDGE(cur, prev, code[0]) != 0) {
+                        func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)slot[0] * 24 + 0x14));
                     }
-                    s0 += 2;
+                    code += 2;
                 next:
-                    s1 += 2;
-                } while (s0[0] != 0xFF);
+                    slot += 2;
+                } while (code[0] != 0xFF);
             }
-            e += 0xC;
-            ent = PS1_P(StgWatch, e);
+            entry_addr += 0xC;
+            ent = PS1_P(StgWatch, entry_addr);
         } while (ent->end != -1);
     }
     {
-        u32 v0 = D_800987E8, v1 = D_80098B20[0], v2 = D_800987CC, v3 = D_800989CC;
+        u32 pad_word_20 = D_800987E8, pad_word_40 = D_80098B20[0], pad_word_60 = D_800987CC, pad_word_e0 = D_800989CC;
 
-        D_80118C90 = v0;
-        D_80118C8C = v1;
-        D_80118C94 = v2;
-        D_80118C98 = v3;
+        D_80118C90 = pad_word_20;
+        D_80118C8C = pad_word_40;
+        D_80118C94 = pad_word_60;
+        D_80118C98 = pad_word_e0;
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80105088);
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_watch_update);
 #endif
 
 /* A 0x18-byte entry of the stage's spawn list (PS1-layout); the list ends at a first byte of -1. */
@@ -1974,12 +1974,12 @@ void func_8010834C(StgRec *rec, u32 rows) {
     }
 }
 
-void func_80108B70(void);
+void Stg_spawn_pass(void);
 extern u32 D_80117C94[];
 
 /*
  * Per-frame step of a stage object (st13; the same code as st14 func_801044F8) with a state table D_80117C94 (indexed by the byte at +0x08). When the byte at +0x03
- * is 0xFF it calls func_80108B70 and func_80031A4C(obj) and returns. Otherwise it runs the state handler and, unless scene flag
+ * is 0xFF it calls Stg_spawn_pass and func_80031A4C(obj) and returns. Otherwise it runs the state handler and, unless scene flag
  * 0x7B0 is set, sets the colour word at +0x40: it projects three points (the player's D_800B51C4, an edge point at (-0x200, 0, 0)
  * turned by the angle at +0x0C and moved by the position at +0x38, and that position itself), tests where the player's projection
  * lies against the other two (by depth, then by screen x) and stores 0x2404040 when the test says "behind", else 0x808080.
@@ -1998,7 +1998,7 @@ void func_80108530(ObjHdr *h) {
     s32 den;
 
     if (obj->f03 == 0xFF) {
-        func_80108B70();
+        Stg_spawn_pass();
         func_80031A4C((u8 *)obj);
         return;
     }
@@ -2203,12 +2203,12 @@ extern u8 D_800C1B8E[];
 
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/stg_spawn_pass.c). The best hand form is 152 differing lines against 932 B
  * (docs/hard-m7-sweep71.md, docs/hard-m7-stagebig1.md). The asm has a dead 8-byte copy of the tile's position to the stack (not written here).
- * The stage spawn pass (the shape of st0e func_8010D448 and st1a func_80125E80, include/ovl/stgspawnpass.h): when the table D_80117B44 has an entry for the stage
+ * The stage spawn pass (the shape of st0e Stg_spawn_pass and st1a Stg_spawn_pass, include/ovl/stgspawnpass.h): when the table D_80117B44 has an entry for the stage
  * and entry point (Game_stage, D_800C1B61), it walks the tiles of the scratchpad window (x from TILEWIN_X0 to X1, y from Y0 to Y1) and, for each tile index > 0, the entry's list of spawn
  * rows (ended by a row whose head word is 0). Each row whose key word equals the first word of the tile's node makes two objects (class 0x2F, state 5; the high nibble of
  * kind[k] is f03, the low nibble the turn f0C in quarters), placed at the tile's position plus the row's offsets and the turn's offset pair, with the matrix at +0x18 turned about Y. The counter
  * D_800C1B8E is bumped once per row, and the running count goes into each object's f0D. */
-void func_80108B70(void) {
+void Stg_spawn_pass(void) {
     s32 x0, x1, y0, y1;
     s32 y;
     s32 count;
@@ -2283,7 +2283,7 @@ void func_80108B70(void) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80108B70);
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_spawn_pass);
 #endif
 
 extern u32 D_80118208[];

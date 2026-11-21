@@ -76,6 +76,7 @@ Stg_city_hall_step_raid_scenes = 0x801009AC; // type:func
 Stg_city_hall_step_opening_scene_trigger = 0x80100804; // type:func
 Stg_city_hall_step_contribution_dialogue = 0x8010E4C4; // type:func
 Stg_city_hall_flag_contribution_options = 0x8010EB68; // type:func
+Stg_path_mover_step = 0x8011146C; // type:func
 Stg_update_flyer = 0x80117290; // type:func
 Stg_step_flyer_attack = 0x801177D0; // type:func
 Stg_step_flyer_pursuit = 0x8011837C; // type:func

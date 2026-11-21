@@ -99,7 +99,7 @@ PS1_LAYOUT(FxItemEntry, 16);
 /* The screen-effect handler of the START screen's strip effect (src/main/game_80064060.c, FUNCTIONAL): func_80064060 calls it through D_8008DD64[kind]; draws the sprite table `rec->word` points at. */
 void Fx_strip_draw(EffectRec *rec);
 /* The screen-effect handler of the item grid (kind 1 of D_8008DD64; src/main/game_80064060.c, FUNCTIONAL): draws the item table `rec->word` points at. */
-void func_8006430C(EffectRec *rec);
+void Fx_grid_draw(EffectRec *rec);
 void func_80061E0C(void);
 /* The number drawer func_80061E0C calls (src/main/game_8005ECE0.c, asm): writes up to `flags & 0xFF` digit sprites of `value` (a 5-word primitive each: the digit i from the left at
  * `xy` + 7 * i, y in the high halfword) into the primitive chain at the PS1 address `prim` and returns the PS1 address after the last one; flag bit 0x100 skips leading zeros, 0x200
@@ -122,8 +122,8 @@ StateStepFn func_80060618; /* the START-DOWN step (src/main/game_8005ECE0.c, FUN
 /* The type of the stage-load step routines (the tables D_80082140 and D_800821BC, called through PS1_FN) */
 typedef void ModeFn(void);
 
-/* Three loading-screen steps (entries 4, 5 and 8 of D_800821BC; src/main/game_80017618.c; func_80018BB8 FUNCTIONAL, Load_screen_bands_close FAKEMATCH, Load_screen_end_step MATCHING; their tests include this header and compare the types) */
-ModeFn func_80018BB8;
+/* Three loading-screen steps (entries 4, 5 and 8 of D_800821BC; src/main/game_80017618.c; Load_screen_close_ring FUNCTIONAL, Load_screen_bands_close FAKEMATCH, Load_screen_end_step MATCHING; their tests include this header and compare the types) */
+ModeFn Load_screen_close_ring;
 ModeFn Load_screen_bands_close;
 ModeFn Load_screen_end_step;
 
@@ -131,9 +131,9 @@ ModeFn Load_screen_end_step;
  * the camera focus (a pointer to four words, D_801DC214 there), the distance (D_801DC224), the yaw (D_801DC228) and the pitch (D_801DC22C); no result */
 void Scene_view_draw(s32 *focus, s32 dist, s32 yaw, s32 pitch);
 
-/* The subdividing tile draw's second half (src/main/game_8001F23C.c, FUNCTIONAL, handwritten original; its test is src/pc/functest/func_80022A94.c): draws the quad that func_8002235C left in
+/* The subdividing tile draw's second half (src/main/game_8001F23C.c, FUNCTIONAL, handwritten original; its test is src/pc/functest/Tile_split_quad.c): draws the quad that Tile_draw_subdivided left in
  * scratchpad as a 3 x 3 grid (four quads, up to four triangles) and returns the fourth quad's address (a PS1 address, as the write pointer held it) */
-u32 func_80022A94(void);
+u32 Tile_split_quad(void);
 
 /* Aims the scene camera at the vector vec (four words) from the distance a1 with the angles a2 (yaw) and a3 (pitch) (src/main/game_80037534.c; Scene_view_draw hands it its four arguments on) */
 void func_80037FB4(s32 *vec, s32 a1, s32 a2, s32 a3);

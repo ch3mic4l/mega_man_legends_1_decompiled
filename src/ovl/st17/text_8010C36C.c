@@ -4688,11 +4688,11 @@ void func_80115014(StgRec *rec) {
 }
 
 s32 func_80042238(u8 *);
-void func_80115C24(StgRec *);
+void Stg_spawn_linked_records(StgRec *);
 extern u32 D_80122B48;
 extern u16 D_800C0F96[];
 
-/* Switch on state, acting on the player D_800B51B0. Case 0: calls func_80115C24(obj), sets the
+/* Switch on state, acting on the player D_800B51B0. Case 0: calls Stg_spawn_linked_records(obj), sets the
  * player's pos, fix and rot to fixed values (pos.y -0x5C1, pos.z -0x100, rot.y 0x800, the rest 0
  * except fix.y 0xFA3F0000 and fix.z -0x1000000), ORs f00 with 3 and fBD with 0x40, copies pos, fix
  * and rot to pos2, fix2 and rot2, sets f76 = 1, f74 = 0, fC0 = D_80122B48 and state++. Case 1: when
@@ -4704,7 +4704,7 @@ void func_80115034(StgRec *obj) {
 
     switch (obj->state) {
     case 0:
-        func_80115C24(obj);
+        Stg_spawn_linked_records(obj);
         pl->pos.y = -0x5C1;
         pl->pos.z = -0x100;
         pl->fix.y = 0xFA3F0000;
@@ -4746,13 +4746,13 @@ void func_80115034(StgRec *obj) {
     }
 }
 
-/* Puts the player at a fixed spot: calls func_80115C24, sets the player's pos, fixed pos and rot (rot.y 0x800) and bits 0-1 of f00, copies
+/* Puts the player at a fixed spot: calls Stg_spawn_linked_records, sets the player's pos, fixed pos and rot (rot.y 0x800) and bits 0-1 of f00, copies
  * them to pos2/fix2/rot2, sets f76 = 1, f74 = 0 and fC0 = D_80122B48. Resets the record to f08 = 1 with f09, state and f0B cleared.
  * Keeps func_: no C caller (reached through data) and its twin func_801153D0 shares the body, so which entry it serves is unknown. */
 void func_80115274(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    func_80115C24(rec);
+    Stg_spawn_linked_records(rec);
     pl->pos.x = 0;
     pl->pos.y = -0x5C1;
     pl->pos.z = -0x100;
@@ -4774,13 +4774,13 @@ void func_80115274(StgRec *rec) {
     rec->f0B = 0;
 }
 
-/* Puts the player at a fixed spot: calls func_80115C24, sets the player's pos, fixed pos and rot (rot.y 0x800) and bits 0-1 of f00, copies
+/* Puts the player at a fixed spot: calls Stg_spawn_linked_records, sets the player's pos, fixed pos and rot (rot.y 0x800) and bits 0-1 of f00, copies
  * them to pos2/fix2/rot2, sets f76 = 1, f74 = 0 and fC0 = D_80122B48. Resets the record to f08 = 1 with f09, state and f0B cleared.
  * Keeps func_ for the same reason as its twin func_80115274. */
 void func_801153D0(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    func_80115C24(rec);
+    Stg_spawn_linked_records(rec);
     pl->pos.x = 0;
     pl->pos.y = -0x5C1;
     pl->pos.z = -0x100;

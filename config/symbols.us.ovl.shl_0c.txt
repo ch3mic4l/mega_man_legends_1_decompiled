@@ -7,3 +7,4 @@ Shl_update_player_bound_effect = 0x800D8A88; // type:func
 Shl_update_player_effect_contact = 0x800D8D74; // type:func
 Shl_test_nearby_record_bearing = 0x800D8E8C; // type:func
 Shl_test_player_effect_end = 0x800D8D28; // type:func
+Shl0c_variant_scales = 0x800D908C;

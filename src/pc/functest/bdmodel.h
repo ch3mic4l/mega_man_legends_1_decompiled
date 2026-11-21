@@ -1,9 +1,9 @@
 /* DATA-OK: test model, not game data (scratchpad offsets and synthetic values only). */
-/* The asm model of func_8004BDC8 (src/pc/functest/func_8004BDC8.c): a register-level reading of the asm in goto form, written from the asm listing label by label (the labels
+/* The asm model of Map_part_collide (src/pc/functest/Map_part_collide.c): a register-level reading of the asm in goto form, written from the asm listing label by label (the labels
  * in the comments are the asm's), not from the C in src/main/game_800485E4.c. The registers keep the asm's names (t0..t9, s0..s3, a0..a3, v0, v1); the delay slots are
  * written where they matter (a slot that changes a register the target reads); every `div` is a guard: a zero divisor or INT_MIN / -1 is a trap (`break`), the sweeps skip
  * those cases; a `mult` is the low 32 bits. The five callees run for real (the production C: the model puts its image into the scratchpad and `ps1ram`, calls the callee,
- * reads the memory back; the callees have their own tests: func_8004F44C.c, Map_wall_resolve_yz.c, Map_wall_resolve_xy.c, func_8004FF14.c, func_800501E8.c). The memory the model
+ * reads the memory back; the callees have their own tests: Map_edge_move.c, Map_wall_resolve_yz.c, Map_wall_resolve_xy.c, func_8004FF14.c, func_800501E8.c). The memory the model
  * reads and writes is the test's image (BD_LEN bytes: the box area in `ps1ram`, the scratchpad window), through the accessors below. */
 #ifndef BDMODEL_H
 #define BDMODEL_H
@@ -94,7 +94,7 @@ static void bd_read(u8 *img) {
     memcpy(img + BD_AREA_LEN, g_scratch + BD_SP_LO, BD_SP_LEN);
 }
 
-s32 func_8004F44C(s16 *arg0, s16 *arg1, s32 arg2);
+s32 Map_edge_move(s16 *arg0, s16 *arg1, s32 arg2);
 s32 Map_wall_resolve_yz(s16 *arg0, s16 *arg1, s32 arg2);
 s32 Map_wall_resolve_xy(s16 *arg0, s16 *arg1, s32 arg2);
 s32 func_8004FF14(s16 *arg0, s32 arg1);
@@ -109,7 +109,7 @@ static s32 bd_callee(u8 *img, int fn, s32 a2) {
     bd_load(img);
     switch (fn) {
     case BF_F44C:
-        r = func_8004F44C((s16 *)(g_scratch + 0xC0), (s16 *)(g_scratch + 0xC8), a2);
+        r = Map_edge_move((s16 *)(g_scratch + 0xC0), (s16 *)(g_scratch + 0xC8), a2);
         break;
     case BF_F8BC:
         r = Map_wall_resolve_yz((s16 *)(g_scratch + 0xC0), (s16 *)(g_scratch + 0xC8), a2);

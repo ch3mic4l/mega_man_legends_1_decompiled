@@ -688,7 +688,7 @@ Jev call.
 | `win` | word at `0x80100000` | the stage overlay's id (0x13 first stage, 0x14 title/menu), `redux/boot_smoke.lua` |
 | `x`, `z`, `y` | `Player_work+0x14/0x18/0x16` (`include/playerpos.h`) | measured: UP changes z, LEFT/RIGHT change x, y is -1 on the ground; (x, z) is the ground plane |
 | `yaw` | halfword `D_800B5206` | `src/pc/functest/func_80039820.c` (camera yaw = yaw + 0x800), 4096 units a turn |
-| `hp` | halfword `D_800B521E` (`Player_work+0x6E`) | func_80050C2C's alive test ("not negative"); measured 70, 60, 40, 20, 0, -10 at the death, one step per hit |
+| `hp` | halfword `D_800B521E` (`Player_work+0x6E`) | Stage_trigger_test's alive test ("not negative"); measured 70, 60, 40, 20, 0, -10 at the death, one step per hit |
 | `gmode` | byte `Game_work+0` | **guess**: 3 until the death, 9 from the pass the death starts (the game-over countdown); used only as a second "dead" signal |
 | `mode` | signed byte `D_800B5320` | **guess**: a player mode, meaning unknown; stayed 0 on the play path; logged, not sent |
 | `msg` | bit i set when bit 31 of `MojiSlot[i].flags` (`Moji_work + 0xC4*i`, `include/mojislot.h`) is set | measured: slot 0's flags are `0xAC000000..0x87xxxxxx` while a text window is open and `0x00508000`/`0x28100000`/0 once gone, so bit 31 = shown (**guess** beyond that) |
@@ -999,7 +999,7 @@ none`), the known text lag.
 **Why the PC finishes request 14 a pass late (m7-cdlag1 r1, 2026-11-11; not fixed: the fix charges game CPU time, a user decision).** The script was made
 again with `play --backend pc --dry-run --end-pass 12000 --check-replay 0` (the same 1,227 presses) and replayed with `--step 1` on both backends, Redux with
 `--watch` and a scratch Lua probe (cycle counter at `Cd_supervise`, `Cd_ready_cb_ring`, `LoadImage`, the libcd calls and the loader's copy routines), the PC with a
-scratch tracer (nothing kept). Request 14 is a `func_8001BB4C` chunk load (ReadN, then state 3 empties the 10-slot sector ring every pass, `while (Cd_ring_flags[slot] == 1)`,
+scratch tracer (nothing kept). Request 14 is a `Cd_state_read_chunks` chunk load (ReadN, then state 3 empties the 10-slot sector ring every pass, `while (Cd_ring_flags[slot] == 1)`,
 until a record of type -1). The drive agrees: on both the sectors come every 60 ticks with the same counts, ReadN to the first sector 122.9 ticks on Redux and 122 on
 the PC. The end-marker sector arrives early in a pass, just after `Cd_supervise` has started: at vblank + 16.1 ticks on Redux (`Cd_supervise` at + 8.8) and at vblank
 + 4 on the PC (`Cd_supervise` at + 1). In that pass (4480) the loader copies the last 1,515 bytes (0x5EB) of a type-0 record with its byte loop (`*dst++ = *src++`),
@@ -1016,7 +1016,7 @@ changes nothing more on this run. The replay against a Redux log of passes 4400-
 <=4848, <=4950; PC 4551, 4614, 4714, 4778, 4853, 4955). Finish 15 was probed (passes 4520-4556): a `func_8001B89C` XA read whose Setmode, Setfilter, Setloc,
 ReadS and finish all fall in Redux's pass 4549 (status 0x20 at once), where the PC's first ReadS response carries the Seek bit and the finish comes a pass later:
 the kept psx-spx deviation of `docs/pc-port.md`, "Same-moment frames". Finishes 16-20: the m7-cdlag2 paragraph below. **What the fix needs:** the CPU time of the game code itself, which no `src/pc/` code sees: the byte loop is plain C with no
-library call in or after it before the ring flag is read again. So the charge needs a `PC_HOOK` in `func_8001BB4C`'s PC body (FUNCTIONAL, so PS1 codegen is untouched),
+library call in or after it before the ring flag is read again. So the charge needs a `PC_HOOK` in `Cd_state_read_chunks`'s PC body (FUNCTIONAL, so PS1 codegen is untouched),
 which this task's brief (`src/pc/` only) did not allow, and a per-routine CPU cost is a new timing-model choice (the user's: `docs/pc-port.md`, "Boot-rung RAM
 comparison", Timing).
 
@@ -1048,7 +1048,7 @@ Redux and 31,802 on the PC. No class (c) case was found. One small class (d) dif
 the Seek bit dropped too. It does not carry on (clip 16 is enqueued in Redux's pass 4611 all the same), and it was not traced further. The `txt` difference from 4550 and `ask` from 5096 come from the same chain.
 
 **Scratch proofs** (reverted; the PC from pass 0 to 4560, step 1, against a Redux log of the same span, step 1, ~3 min): (1) the byte charge of all three
-byte-copy loops of `func_8001BB4C` (the same 8-instruction body, the count reloaded each byte; ~17.9 cycles a byte at every call, so finishes 2-12 move too,
+byte-copy loops of `Cd_state_read_chunks` (the same 8-instruction body, the count reloaded each byte; ~17.9 cycles a byte at every call, so finishes 2-12 move too,
 unlike m7-cdlag1's scratch); (2) the Seek bit dropped from the status (Read shown from the first response, as on Redux); (3) the thread time Redux spends in
 `func_80012C80` (the thread scheduler, i.e. the game's threads) in passes 4119 (28 ticks) and 4120 (12.4 ticks), charged after it. Finish passes 1-15:
 Redux 14, 42, 131, 174, 185, 194, 202, 3328, 3417, 4228, 4252, 4257, 4420, 4481, 4549. The PC unpatched: 14, 43, 132, 175, 186, 195, 204, 3330, 3419, 4230, 4254,
@@ -1064,7 +1064,7 @@ bit kept: the player fields agree to 6480 and first differ at 6482 (the game-ove
 fields is at 6482, the jingle, field by field: cd/x/y/z/yaw/hp/stun 6482, gmode 6556, rand_calls 6750, msg/txt 9844, ask 10698, sel 11216,
 lock/fire 11452. So on this script the PC's remaining CD-timing differences are the game's own CPU time (a) and the kept Seek-bit deviation (b).
 
-**What a timing model would need** (Redux cycles; a tick is 3,763.2 cycles, a vblank 150 ticks): the byte-copy loops of `func_8001BB4C` (three sites,
+**What a timing model would need** (Redux cycles; a tick is 3,763.2 cycles, a vblank 150 ticks): the byte-copy loops of `Cd_state_read_chunks` (three sites,
 ~17.9 cycles a byte; this script copies 248 to 10,884 bytes a load); the game threads run by `func_80012C80` (0.7 ticks in a quiet pass, 12.4 and 28
 in passes 4120 and 4119; `Cd_supervise` itself, which follows it, runs at vblank + 40 to 50 ticks in ~3,100 of the first 4,559 passes, the title and menu, and
 at + 5 to 15 in play), so a per-routine charge cannot cover it alone: it needs the CPU time of game code in general, or a per-pass measure from Redux; the
@@ -1333,8 +1333,8 @@ op 3 box, once the message was closed. Area 2's list, ops 9-16, `func_80114E98`.
 `INCLUDE_ASM`.) The second system, `func_80111810`, is pad-edge driven: its lists of 12-byte entries (a cell box, a key flag and a target record) set 0x631-0x643
 (key 0: boxes x 2560..3071 / z -5632..-4609 and x -512..-1 / z -9728..-9217; key 1: x -1536..1023 / z -8192..-7169 and z -6656..-5633), the 0x63x flags above.
 
-*Where an exit is, and the local doors (r3 corrects r2).* It is not the request byte. `func_80050C2C` (called every frame for the player from `Actor_frame_update` while flag 0x200 is
-clear) asks `func_800514FC` for the trigger box found a short step ahead of the player (the player's point plus the vector (0, 0, -0x40) turned by the player's angle `+0x56`)
+*Where an exit is, and the local doors (r3 corrects r2).* It is not the request byte. `Stage_trigger_test` (called every frame for the player from `Actor_frame_update` while flag 0x200 is
+clear) asks `Map_trigger_lookup` for the trigger box found a short step ahead of the player (the player's point plus the vector (0, 0, -0x40) turned by the player's angle `+0x56`)
 and, by the hit's type, searches the stage's door list `Stg_ent` (scratchpad 0x50, loaded by `func_8010038C` from `D_8011AC40[D_800C1B61[0]]`: the **area byte** indexes it, entries
 1 and 2 are the first and the second area of stage 0) for the entry with the hit's position. **Type 3 is the door.** In order: `rec+0xBD` must be 0 (else the function returns at once);
 the gate `func_80051970` (player state byte `+9` 0, 1 or 4, `+0x184` zero, `+0x11E & +0x136` non-zero, `func_8004324C()` zero); the entry's position equal to the hit's; the player's
@@ -1349,7 +1349,7 @@ spawn->b16` sends the machine to state 1 / substate 1, the same stage to state 2
 Area 1's door list (stage 0, area byte 1): `(-256, 0, -9472, ang 0)` and `(-256, 0, -8448, 0)` (flags 0, so `0x8000` clear: **local doors**, not refusals) and **`(-256, 0, -5376,
 ang 2048)` -> `(-256, -1, 6272, 2048)`** (flags 0x8000, `b7` = 2: the transfer to area 2, which keeps stage 0 and changes the area byte to 2; area 2's own doors lead to `(-256, -1, -5248)` and
 `(-256, -385, -1920)`). The decoded rectangles and coordinates are the data's; that the hit boxes are these entries' 512-unit cells is **not measured** (the position test compares the
-hit's computed position with the entry's, which `func_800514FC` derives from the trigger data).
+hit's computed position with the entry's, which `Map_trigger_lookup` derives from the trigger data).
 
 *What consumes 0x7B1: the door object (st00, `D_8011C928`, per object from `func_8011216C`, state byte `+8`).* Event 0x7B1 starts a local door opening, and the lock and the tile are the conditions:
  - state 0 `func_801124B0`: set-up (identity matrix, the tile `Map_cell_tile` of the object's point `+0x38` into `+0x44`, `+0x2C` = the IDX node word of that tile, `+0x30` = the HED node of that
@@ -1369,7 +1369,7 @@ The r2 walks (a) `exit-r2-sA.txt`, (b) `exit-r2-sB.txt` met a wall at z = -9761 
 at yaw 2400: a move pointing into a wall blocks the whole move, `docs/emulator.md` above). **r3 (press scripts `exit-r3-C1.txt`..`C5.txt`, not committed: sB's presses to 6143, then `LEFT,6` repeated to 6270):** the pure strafe
 `LEFT` from (58, -9761, yaw 2400) moved the player at once to **(-106, -9712)**, a place no UP+LEFT walk reached, 49 units south of the wall line, inside x -512..-1, z >= -9728: the door column of the first door (cell x -512..-1, z -9728..-9217) and the box
 of op 7 (`func_80114C88`, message `b1` = 9, flag 0x616). At pass 6150 `msg` = 1 (a message window), the player record's `+0xBD` = 0x40 and `+9` 2 then 0, and the player then **stood still for the rest of every run** (to pass 7200). While a window is
-open `+0xBD` is non-zero, so `func_80050C2C` returns at its first test and no door hit can happen: 0x7B1 never set (no store to 0x800BE46E, by `wwatch`), no flag, record or request write after pass 6000. The window did not close: `UP` presses
+open `+0xBD` is non-zero, so `Stage_trigger_test` returns at its first test and no door hit can happen: 0x7B1 never set (no store to 0x800BE46E, by `wwatch`), no flag, record or request write after pass 6000. The window did not close: `UP` presses
 (C2, from 6276) did nothing, and `CROSS,4` every 12 passes from 6210 to 7200 (C5; three presses in C4) left `msg` = 1 for the whole run while the text pointer `txt` moved back and forth between 1389835 and 1389967 (typing, pages and restarts); a
 screenshot at pass 6300 (C6, picture only) shows the player facing a grey door-like wall with the window open and empty. **Why the window does not close, and whether it is op 7's, is not established** (the box test fits the position; the text and the
 button that closes it were not found). Every run of C1-C6 ends in the same state (x -106, z -9712, hp 46; the C6 run took a screenshot, which can change a run, and agrees). So the nearer door is **reached, not refused**; whether it opens, and whether a
@@ -1381,4 +1381,4 @@ subtracts it from 0x800C1B30/34 for k = 0: a Zenny-style counter, not a progress
 
 *Remains.* (a) Why the window at (-106, -9712) does not close with `CROSS` (which text it is, what closes it; a screenshot with the text drawn, or the window state words, would say); (b) whether, once it is closed, a hit
 (`UP` at yaw 2400 faces the door) sets 0x7B1 and the first door opens, and what a walk through it reaches (the second door at z = -8448 is the same kind; the transfer door at z = -5376 is the one that leaves the area); (c) an Exec trace of the return of
-`func_80050C2C`'s call in `Actor_frame_update` (the hit type and parameter per pass), which would say which cells are doors without walking; (d) the `INCLUDE_ASM` handlers of area 2. A keyed run still cannot be justified by this evidence.
+`Stage_trigger_test`'s call in `Actor_frame_update` (the hit type and parameter per pass), which would say which cells are doors without walking; (d) the `INCLUDE_ASM` handlers of area 2. A keyed run still cannot be justified by this evidence.

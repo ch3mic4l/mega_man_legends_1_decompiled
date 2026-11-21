@@ -391,7 +391,7 @@ extern u32 D_80122B4C;
  * D_800C1B6C stock raised or reset), then a camera record (owner f03 0) or a pod record with a HUD row (Hud_row_take), each
  * kept in D_80122B4C / D_80122B50. */
 #ifdef NON_MATCHING
-void func_80115C24(StgRec *owner) {
+void Stg_spawn_linked_records(StgRec *owner) {
     StgRec *pool_rec;
     u16 *level;
     StgRec *cam;
@@ -507,7 +507,7 @@ void func_80115C24(StgRec *owner) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80115C24);
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", Stg_spawn_linked_records);
 #endif
 
 extern u32 D_80122B54[];
