@@ -339,7 +339,7 @@ void functest_st0b_func_80113324(void);
 void functest_st1a_Stg_actor_init(void);
 void functest_st14_Stg_actor_init(void);
 void functest_st09_Stg_actor_init(void);
-void functest_st09_func_801110E8(void);
+void functest_st09_Stg_timed_turn_to_player(void);
 void functest_st09_func_8010E248(void);
 void functest_st1a_func_8010E470(void);
 void functest_st13_Stg_actor_fade_step(void);
@@ -560,7 +560,7 @@ void functest_Island_map_marker_draw(void);
 void functest_func_80060618(void);
 void functest_Hud_step(void);
 
-void functest_st00_func_80108C18(void);
+void functest_st00_Stg_timed_turn_to_player(void);
 void functest_st0b_St0b_step_turret_sweep_fire(void);
 void functest_st0b_func_80116728(void);
 void functest_st00_func_80108220(void);

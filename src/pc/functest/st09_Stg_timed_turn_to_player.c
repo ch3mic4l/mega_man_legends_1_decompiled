@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_801110E8` of the st09 overlay (src/ovl/st09/text_8010A13C.c; the C symbol of the PC build is st09__func_801110E8): a two-state turn of an actor record towards the player.
- * The asm (func_801110E8.s of the matching build's split, 304 bytes), in order, s0 = the record, s1 = the sub-record at +0x4E0:
+/* Equivalence test of the FUNCTIONAL `Stg_timed_turn_to_player` of the st09 overlay (src/ovl/st09/text_8010A13C.c; the C symbol of the PC build is st09__Stg_timed_turn_to_player): a two-state turn of an actor record towards the player.
+ * The asm (Stg_timed_turn_to_player.s of the matching build's split, 304 bytes), in order, s0 = the record, s1 = the sub-record at +0x4E0:
  *   - state (byte +0xA): 0 runs the first block and falls into the second, 1 runs the second block, any other value returns at once;
  *   - first block: byte +0xA = 1, byte +0xAC = 3; r = func_80031BEC(rec + 0x14, D_800B51C4, lh +0x56, 0x800); halfword +0x4E4 = 0xC, halfword +0x4E8 = 0;
  *     t = (s16)(r / 12) (the multiply by 0x2AAAAAAB, rounded towards zero); halfword +0x66 = |t| (negu on the sign-extended value);
@@ -28,7 +28,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st09__func_801110E8(StgRec *rec);
+void st09__Stg_timed_turn_to_player(StgRec *rec);
 
 #define REC 0x001F0000u /* the record */
 #define SZ_R 0x600u
@@ -174,24 +174,24 @@ static int run_case(const char *what, u32 seed, const In *in, unsigned seen[NFLA
     turn_calls = 0;
     ft_hook_func_80031BEC = h_turn;
     ft_hook_func_8001A050 = h_sound;
-    st09__func_801110E8((StgRec *)(ps1ram + REC));
+    st09__Stg_timed_turn_to_player((StgRec *)(ps1ram + REC));
     ft_hook_func_80031BEC = NULL;
     ft_hook_func_8001A050 = NULL;
 
     if (clog.n != mlog.n || memcmp(clog.c, mlog.c, sizeof(Call) * (size_t)(mlog.n < MAXCALL ? mlog.n : MAXCALL)) != 0) {
-        fprintf(stderr, "st09 func_801110E8 (%s): the call log differs (%d calls, model %d)\n", what, clog.n, mlog.n);
+        fprintf(stderr, "st09 Stg_timed_turn_to_player (%s): the call log differs (%d calls, model %d)\n", what, clog.n, mlog.n);
         ok = 0;
     }
     if (memcmp(ps1ram, img, PS1_RAM_SIZE) != 0) {
         for (k = 0; k < PS1_RAM_SIZE; k++)
             if (ps1ram[k] != img[k]) {
-                fprintf(stderr, "st09 func_801110E8 (%s): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, k, ps1ram[k], img[k]);
+                fprintf(stderr, "st09 Stg_timed_turn_to_player (%s): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, k, ps1ram[k], img[k]);
                 break;
             }
         ok = 0;
     }
     if (memcmp(keep_scr, g_scratch, PS1_SCRATCH_SIZE) != 0) {
-        fprintf(stderr, "st09 func_801110E8 (%s): a scratchpad store\n", what);
+        fprintf(stderr, "st09 Stg_timed_turn_to_player (%s): a scratchpad store\n", what);
         ok = 0;
     }
 
@@ -240,7 +240,7 @@ static u32 rnd_next(u32 *s) {
     return *s >> 8;
 }
 
-void functest_st09_func_801110E8(void) {
+void functest_st09_Stg_timed_turn_to_player(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, seen[NFLAW + 2] = {0};
@@ -258,7 +258,7 @@ void functest_st09_func_801110E8(void) {
         snprintf(name, sizeof name, "row %u", i);
         FT_CHECK(run_case(name, 0x40u + i, &lits[i].in, NULL));
         if (r[0xA] != lits[i].ost || rd16(r + 0x4E4) != lits[i].ocount || rd16(r + 0x4E0) != lits[i].oflags || rd16(r + 0x56) != lits[i].o56 || (s16)rd16(r + 0x66) != lits[i].of66 || mlog.n != lits[i].ncalls) { /* PS1-layout */
-            fprintf(stderr, "st09 func_801110E8 (%s): by construction: state %u want %u, count %04X want %04X, flags %04X want %04X, f56 %04X want %04X, f66 %d want %d, calls %d want %d\n", name, /* PS1-layout */
+            fprintf(stderr, "st09 Stg_timed_turn_to_player (%s): by construction: state %u want %u, count %04X want %04X, flags %04X want %04X, f56 %04X want %04X, f66 %d want %d, calls %d want %d\n", name, /* PS1-layout */
                     /* PS1-layout: r +0xA, 0x4E4, 0x4E0, 0x56, 0x66 */
                     r[0xA], lits[i].ost, rd16(r + 0x4E4), lits[i].ocount, rd16(r + 0x4E0), lits[i].oflags, rd16(r + 0x56), lits[i].o56, (s16)rd16(r + 0x66), lits[i].of66, mlog.n, lits[i].ncalls); /* PS1-layout */
             FT_CHECK(0);
@@ -302,7 +302,7 @@ void functest_st09_func_801110E8(void) {
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st09 func_801110E8: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st09 Stg_timed_turn_to_player: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);

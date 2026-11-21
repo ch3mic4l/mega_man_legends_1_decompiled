@@ -1401,9 +1401,9 @@ typedef struct {
 } St00TurnState;
 PS1_LAYOUT(St00TurnState, 10);
 
-/* Turns toward the player over twelve steps, sets the turn flag at expiry,
- * and plays sound 0xC8 on alternating frames. */
-void func_80108C18(StgRec *rec) {
+/* Turns toward the player over 12 frames (a step of one twelfth of the first bearing, func_80031BEC) with animation 3
+ * and sound 0xC8 on frames with fA4 mask 1; sets group flag 1 when the count runs out. Also in st09. */
+void Stg_timed_turn_to_player(StgRec *rec) {
     St00TurnState *turnState = (St00TurnState *)rec->f4E0;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s16 turn; /* NEEDED: s32 is 8 lines off, 296 vs 304 bytes; asm sign-extends the quotient with sll/sra. */
