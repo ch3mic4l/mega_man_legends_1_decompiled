@@ -599,6 +599,12 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x800981D2` | `Stage_apple_market_entry_0_sound_id` | data | Linked layout (m7-mainname8 r1). `D_800893BC[0x04]` points to the Apple Market list. `Stage_set_apple_market_sound_ids` writes this halfword at +2, which `Stage_main_step` reads for entry 0. |
+| `main 0x800981E2` | `Stage_downtown_entry_0_sound_id` | data | Linked layout (m7-mainname8 r1). `D_800893BC[0x05]` points to the Downtown list. `func_8001F9AC` writes this halfword at +2, which `Stage_main_step` reads for entry 0. |
+| `main 0x800981EE` | `Stage_city_hall_entry_0_sound_id` | data | Linked layout (m7-mainname8 r1). `D_800893BC[0x06]` points to the City Hall list. `func_8001FA94` writes this halfword at +2, which `Stage_main_step` reads for entry 0. |
+| `main 0x800981F2` | `Stage_city_hall_entry_2_sound_id` | data | Linked layout (m7-mainname8 r1). `D_800893BC[0x06]` points to the City Hall list. `func_8001FA94` writes this halfword at +6, which `Stage_main_step` reads for entry 2. |
+| `main 0x80098212` | `Stage_uptown_entry_0_sound_id` | data | Linked layout (m7-mainname8 r1). `D_800893BC[0x08]` points to the Uptown list. `func_8001FB54` writes this halfword at +2, which `Stage_main_step` reads for entry 0. |
+| `main 0x800982FE` | `Stage_cardon_forest_flutter_entry_2_sound_id` | data | Linked layout (m7-mainname8 r1). `D_800893BC[0x1B]` points to the Cardon Forest (Flutter) list. `func_8001FDE4` writes this halfword at +6, which `Stage_main_step` reads for entry 2. |
 | `main 0x8009823A` | `Stage_lake_jyun_entry_0_sound_id` | data | Linked layout (m7-mainname8 r1). Lake Jyun list +2 (entry 0x0B), the first entry file ID in the stage sound pointer table `D_800893BC`; `Stage_main_step` reads this list. |
 | `main 0x80098240` | `Stage_lake_jyun_entry_3_sound_id` | data | Linked layout (m7-mainname8 r1). Lake Jyun list +8 (entry 0x0B), the fourth entry file ID in the stage sound pointer table `D_800893BC`; `Stage_main_step` reads this list. |
 | `main 0x8009824C` | `Stage_south_cardon_bank_id` | data | Linked layout (m7-mainname8 r1). South Cardon list base (entry 0x0C), the bank halfword in the stage sound pointer table `D_800893BC`; `Stage_main_step` reads this list. |
