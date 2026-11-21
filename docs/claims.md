@@ -1028,6 +1028,9 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle3 r1: st18 `text.c` turn and descent callbacks `func_80100EFC`, `func_80101014` and `func_80101A40` | in progress |
 | lane4 | m7-stgsingle3 r1: st17 `text_80109334.c`, `text_80106B70.c` and `text_8010702C.c` group 0B, 06 and 09 singles at `func_80109334`, `func_80109A58`, `func_80106B70`, `func_80108040` and `func_80108668` with their PC fixtures | in progress |
 | lane4 | m7-stgsingle3 r1: st17 `text_8011552C.c` battle-exit singles `func_80115780` and `func_80115A24`, and CD-sequence singles `func_801180B4`, `func_80119068`, `func_80116E28`, `func_80117CEC` and `func_80118CD0`; excludes farmhits and swfix sections | in progress |
+| lane4 | m7-stgsingle3 r1: st17 `text_8010702C.c` group 06 and 09 scene callbacks `func_8010761C` and `func_80107C38` | in progress |
+| lane4 | m7-stgsingle3 r1: st17 actor motion at `func_80100F10` (`text_80100F10.c`), `func_80101130` (`text_80101130.c`), `func_80102B28` (`text_80101E74.c`) and `func_80102D3C` (`text_80102D3C.c`), with their PC fixtures | in progress |
+| lane4 | m7-stgsingle3 r1: st17 `text_80119474.c` phase 5 startup `func_8011A030`, outside lane6's declarations | in progress |
 
 ## Coordination point: `game_80037534.c`
 
