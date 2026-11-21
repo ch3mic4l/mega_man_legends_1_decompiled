@@ -14,5 +14,3 @@ St0b_init_oscillating_actor = 0x8010AE94; // type:func
 Stg_lake_step_spawn_waves = 0x80116A88; // type:func
 Stg_lake_step_hud_encounter = 0x8011754C; // type:func
 Stg_lake_step_encounter_branch = 0x80117300; // type:func
-Stg_lake_finish_spawn_waves = 0x801170A8; // type:func
-Stg_lake_wait_encounter_cue = 0x80117220; // type:func

@@ -411,7 +411,9 @@ extern u8 D_8011C204[0xD0];
 extern u8 D_8011C2D4[0x40];
 extern u32 D_801203D4[8];
 
-/* Progress through the spawn tables when the encounter is ready for another wave. * Play the timed cues and hand off to the scene exit after the last group. */
+/* A 16-state sequence: from state 1 on each step waits for func_80117B14, then hands a run of 8-byte table entries (D_8011C204: kind 0x2C; D_8011C2D4: kind 0x32) to func_80117C50 and moves on. Every step ends with the same tail (clear f1C, count f0C, next state), written out in each case because the compiler merges them. */
+/* Progress through the spawn tables when the encounter is ready for another wave.
+ * Play the timed cues and hand off to the scene exit after the last group. */
 void Stg_lake_step_spawn_waves(StgRec *owner) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 ready;
@@ -622,59 +624,62 @@ void func_8001D854(u8);
 void func_8001DA8C(u32);
 extern u8 D_80098788;
 
-/* Play the exit cues after the last spawn wave and wait for the player to settle. * Reset the player's motion and set scene flag 0x1B before leaving the encounter. */
-void Stg_lake_finish_spawn_waves(StgRec *controller) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
-    switch (controller->state) {
+/* Steps by state (pl is the player). 0: when func_80117DFC() is not 0: mask 0x40 of fBD set, func_80053A08(0, 2), f1C = 0, state++; otherwise f09 = 5 and state = 0.
+ * 1: when mask 0x08000000 of D_80098A58 is clear: func_8001A008(0x101, 0, 0), state++. 2: func_8001D854(0x10), func_80017C30(0xA), state++.
+ * 3: when D_80098A72 and D_80098788 are both 0: func_8005D87C(), state++. 4: when func_80042238(pl) is not 0: kind = 3, f09 = 0 of the player, state++.
+ * 5: f76, f449 and the halfwords at 0x44, 0x46 and 0x48 of the player = 0, mask 0x03 of its f00 cleared, func_8001DA8C(0x1B), f08 = 2, f09 = 0, state = 0. */
+void func_801170A8(StgRec *rec) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    switch (rec->state) {
     case 0:
         if (func_80117DFC() != 0) {
-            player->fBD = (u8)(player->fBD | 0x40);
+            pl->fBD = (u8)(pl->fBD | 0x40);
             func_80053A08(0, 2);
-            controller->f1C = 0;
-            controller->state = (u8)(controller->state + 1);
+            rec->f1C = 0;
+            rec->state = (u8)(rec->state + 1);
             return;
         }
-        controller->f09 = 5;
-        controller->state = 0;
+        rec->f09 = 5;
+        rec->state = 0;
         return;
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
             func_8001A008(0x101, 0, 0);
-            controller->state = (u8)(controller->state + 1);
+            rec->state = (u8)(rec->state + 1);
             return;
         }
         break;
     case 2:
         func_8001D854(0x10U);
         func_80017C30(0xAU);
-        controller->state = (u8)(controller->state + 1);
+        rec->state = (u8)(rec->state + 1);
         return;
     case 3:
         if ((D_80098A72 == 0) && (D_80098788 == 0)) {
             func_8005D87C();
-            controller->state = (u8)(controller->state + 1);
+            rec->state = (u8)(rec->state + 1);
             return;
         }
         break;
     case 4:
-        if (func_80042238((u8 *)player) != 0) {
-            player->kind = 3;
-            player->f09 = 0;
-            controller->state = (u8)(controller->state + 1);
+        if (func_80042238((u8 *)pl) != 0) {
+            pl->kind = 3;
+            pl->f09 = 0;
+            rec->state = (u8)(rec->state + 1);
             return;
         }
         break;
     case 5:
-        player->f76 = 0;
-        player->f449 = 0;
-        *(u16 *)((u8 *)player + 0x44) = 0; /* PS1-layout */
-        *(u16 *)((u8 *)player + 0x46) = 0; /* PS1-layout */
-        *(u16 *)((u8 *)player + 0x48) = 0; /* PS1-layout */
-        player->f00 &= 0xFC;
+        pl->f76 = 0;
+        pl->f449 = 0;
+        *(u16 *)((u8 *)pl + 0x44) = 0; /* PS1-layout */
+        *(u16 *)((u8 *)pl + 0x46) = 0; /* PS1-layout */
+        *(u16 *)((u8 *)pl + 0x48) = 0; /* PS1-layout */
+        pl->f00 &= 0xFC;
         func_8001DA8C(0x1BU);
-        controller->f08 = 2;
-        controller->f09 = 0;
-        controller->state = 0;
+        rec->f08 = 2;
+        rec->f09 = 0;
+        rec->state = 0;
         return;
     default:
         break;
@@ -683,42 +688,51 @@ void Stg_lake_finish_spawn_waves(StgRec *controller) {
 
 extern u8 D_800B526D[];
 
-/* Wait for the encounter cue timer, then signal event (4, 3). * Advance to the encounter branch when its actors are ready. */
-void Stg_lake_wait_encounter_cue(StgRec *controller) {
-    s32 ticks;
-    u8 phase;
+/* Steps by state. 0: f1C counts up while it is below 0x168; then func_80053A08(4, 3), f1C = 0, state++. 1: when func_80117B14(rec, 1) is not 0: mask 0x40 of D_800B526D[0] set,
+ * f1C = 0, f09 = 3, state = 0, f0C++. While state is below 2 it ends with func_80117DD8(rec). */
+void func_80117220(StgRec *rec) {
+    s32 count;
+    u8 step;
 
-    phase = controller->state;
-    switch (phase) {                              /* irregular */
+    step = rec->state;
+    switch (step) {                              /* irregular */
     case 0:
-        ticks = controller->f1C;
-        if ((u32) ticks < 0x168U) {
-            controller->f1C = ticks + 1;
+        count = rec->f1C;
+        if ((u32) count < 0x168U) {
+            rec->f1C = count + 1;
         } else {
             func_80053A08(4, 3);
-            controller->f1C = 0;
-            controller->state += 1;
+            rec->f1C = 0;
+            rec->state += 1;
         }
         break;
     case 1:
-        if (func_80117B14(controller, 1) != 0) {
+        if (func_80117B14(rec, 1) != 0) {
             D_800B526D[0] |= 0x40;
-            controller->f1C = 0;
-            controller->f09 = 3;
-            controller->state = 0;
-            controller->f0C = (u8) controller->f0C + 1;
+            rec->f1C = 0;
+            rec->f09 = 3;
+            rec->state = 0;
+            rec->f0C = (u8) rec->f0C + 1;
         }
         break;
     }
-    if ((u8) controller->state < 2U) {
-        func_80117DD8(controller);
+    if ((u8) rec->state < 2U) {
+        func_80117DD8(rec);
     }
 }
 
 void Cd_enqueue_2(s32, s32, s32);
 extern u32 D_800C1C84[];
 
-/* Stop the active audio when needed and play the next cue. * Flag 0x604 selects the scene exit or the next encounter. */
+/* Steps by state (pl is the player). 0: when func_80117DFC() is not 0: mask 0x40 of fBD set, state++; otherwise f09 = 5, state = 0.
+ * 1: when func_8004324C(pl) is 0: func_8002EE90(0x7F, 1); when mask 0x08000000 of D_80098A58 is set, func_80053AA4(0) and Cd_enqueue_2(0, 1, 0); then func_80053A08(0, 4),
+ * func_8001A008(0x101, 0, 0), f1C = 0, state++. 2: when that mask is clear: func_8002EE90(0x7F, 2); when Sce_flag_test(0x604) is not 0: func_80053A08(4, 5), state = 4;
+ * otherwise func_80053A08(4, 6), func_8001A008(0x100, 0, 0), state = 3. 3: the halfword at D_800C1C84 = 0, mask 0x40 of fBD cleared, f09 = 4, state = 0.
+ * 4: when mask 0x800000 of D_80098A58 is clear: func_8001D854(0x10), func_80017C30(0xA), state++. 5: when D_80098A72 and D_80098788 are both 0: func_8005D87C(), state++.
+ * 6: when func_80042238(pl) is not 0: kind = 3, f09 = 0 of the player, state++. 7: f76, f449 and the halfwords at 0x44, 0x46 and 0x48 of the player = 0, mask 0x03 of its f00
+ * cleared, func_8001DA8C(0x1F), f08 = 2, f09 = 0, state = 0. */
+/* Stop the active audio when needed and play the next cue.
+ * Flag 0x604 selects the scene exit or the next encounter. */
 void Stg_lake_step_encounter_branch(StgRec *controller) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     switch (controller->state) {
@@ -810,7 +824,15 @@ void func_8005D6E8(u8 *);
 void func_80117E2C(StgRec *);
 extern u32 D_80120368;
 
-/* Register the encounter's HUD row and wait for the tracked actor to lose its HP. * Run the exit cues and set scene flag 0x1D when the player is ready. */
+/* Steps by state (pl is the player; R is the record at D_80120368). 0: when D_800C1B61[0] is 3: f0C = 0, state++. 1: when func_80117B14(rec, 2) is not 0: func_80053A08(4, 7),
+ * f0C++, state++. 2: when func_80117B14(rec, 2) is not 0: when mask 0x800000 of D_80098A58 is set, func_80053AA4(4) and Cd_enqueue_2(0, 1, 0); func_80053A08(4, 9),
+ * Hud_row_take(R, 0, 0, 0x50, 0x2C400040), R f0E = 1, f1C = 0, f0B = 0, f0C++, state++. 3: func_80117E2C(rec); once R f6E is 0 or below: when func_80117DFC() is not 0
+ * (with the same mask test and calls as in step 2), f0B = 0 and state++; otherwise f09 = 5 and state = 0. 4: when func_80042238(pl) is not 0: func_80053A08(0, 0x1F), state++.
+ * 5: when mask 0x08000000 of D_80098A58 is clear: func_8001D854(0x10), func_8001A008(0x101, 0, 0), func_80017C30(0xA), state++. 6: when D_80098A72 and D_80098788 are both 0:
+ * R f08 = 2, func_8005D87C(), func_8005D6E8(R), state++. 7: when func_80042238(pl) is not 0: kind = 3, f09 = 0 of the player, state++. 8: func_8001DA8C(0x1D), f08 = 2, f09 = 0,
+ * state = 0. While state is below 4 it ends with func_80117DD8(rec). */
+/* Register the encounter's HUD row and wait for the tracked actor to lose its HP.
+ * Run the exit cues and set scene flag 0x1D when the player is ready. */
 void Stg_lake_step_hud_encounter(StgRec *controller) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     switch (controller->state) {
