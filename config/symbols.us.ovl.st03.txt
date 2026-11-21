@@ -117,3 +117,4 @@ St03_step_area_2_scene_select = 0x80100BF8; // type:func
 Stg_step_forest_actor_bounce = 0x80110148; // type:func
 St03_step_fast_walk_to_near_object = 0x8010D5EC; // type:func
 St03_step_face_player_and_wait_cue = 0x8010D4C0; // type:func
+St03_step_slow_walk_to_near_object = 0x8010C974; // type:func
