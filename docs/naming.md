@@ -592,6 +592,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st08 0x801105AC` | `Stg_step_timed_trial` | func | Behaviour. `D_80114394` row 1; count frames while `func_80110434` runs, compare the count with the round limit at `D_80114230`, and advance or branch on the result. Matching form in `docs/hard.md` (m7-swfix4). |
 | `st17 0x801039E0` | `St17_step_part_entry` | func | Behaviour. `D_8011B044` row 0 via `func_801036EC`; follow the linked phase, place each part by index and start its approach in the air battle (`docs/stages.md`). |
 | `st17 0x80103E6C` | `St17_step_part_swing` | func | Behaviour. `D_8011B044` row 1; integrates depth and swing radius, obtains x/y from sine and cosine, and cues sound at the distance threshold. |
 | `st17 0x8010421C` | `St17_step_part_sync` | func | Behaviour. `D_8011B044` row 2; run timed changes to movement, decrement the linked record's count and wait for the other parts before resuming. |
