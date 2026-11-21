@@ -104,31 +104,29 @@ void func_80032488(void *rec);
 
 extern u32 D_80103B04[];
 
-/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): state 0 sets f00 bit 2, calls func_8002F9C4,
- * sets f158 to 0x02000200, the f15C word to 0x200, f78 and f10 to 0 and f15E to 0x4210 and goes to state 1; state 1 waits;
- * state 2 copies f0E/f0F (one halfword read) to pos.y and runs D_80103B04[f09]. Every frame ends with func_800322A8 (0, 0). */
-void func_801010D4(ObjHdr *obj) {
-    switch (((StgRec *)obj)->f08) {
+/* Initializes the actor scale and waits for state 2. During state 2, copies the stored height bytes into Y and runs the flight phase at f09. */
+void Stg_step_height_and_flight_phase(ObjHdr *header) {
+    switch (((StgRec *)header)->f08) {
     case 0:
-        ((StgRec *)obj)->f00 |= 2;
-        func_8002F9C4((u8 *)obj, NULL);
-        ((StgRec *)obj)->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR((StgRec *)obj, 0x200, 0);
-        ((StgRec *)obj)->f78 = 0;
-        ((StgRec *)obj)->f10 = 0;
-        ((StgRec *)obj)->f15E = 0x4210;
-        ((StgRec *)obj)->f08 = ((StgRec *)obj)->f08 + 1;
+        ((StgRec *)header)->f00 |= 2;
+        func_8002F9C4((u8 *)header, NULL);
+        ((StgRec *)header)->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR((StgRec *)header, 0x200, 0);
+        ((StgRec *)header)->f78 = 0;
+        ((StgRec *)header)->f10 = 0;
+        ((StgRec *)header)->f15E = 0x4210;
+        ((StgRec *)header)->f08 = ((StgRec *)header)->f08 + 1;
         break;
     case 1:
         break;
     case 2:
-        ((StgRec *)obj)->pos.y = STG_GET_BYTE_PAIR_HALF(((StgRec *)obj)->f0E, ((StgRec *)obj)->f0F);
-        PS1_FN(StgFn, D_80103B04[((StgRec *)obj)->f09])((StgRec *)obj);
+        ((StgRec *)header)->pos.y = STG_GET_BYTE_PAIR_HALF(((StgRec *)header)->f0E, ((StgRec *)header)->f0F);
+        PS1_FN(StgFn, D_80103B04[((StgRec *)header)->f09])((StgRec *)header);
         break;
     default:
         break;
     }
-    func_800322A8((u8 *)obj, 0, 0);
+    func_800322A8((u8 *)header, 0, 0);
 }
 
 void func_8003346C(u8 *arg0);
@@ -482,27 +480,25 @@ void func_80101B20(StgRec *r) {
 
 extern u32 D_80103BC4[];
 
-/* Object-loop handler of an st16 stage object (installed through the object table, called by main via ObjCall): on the first call (f08 == 0) sets the scale words
- * at +0x158/+0x15C, clears f54/f56/f58/f78/f10, sets f15E, flag bit 2 of f00 and the angle f56 to 0x800, starts animation 0 and moves on (f08++). Every call then runs the phase
- * handler D_80103BC4[f09] and ticks the animation (func_80032488). Argument: the object header, a StgRec. No return value. */
-void func_80101B88(ObjHdr *obj) {
-    if (((StgRec *)obj)->f08 == 0) {
-        ((StgRec *)obj)->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR((StgRec *)obj, 0x200, 0);
-        ((StgRec *)obj)->f58 = 0;
-        ((StgRec *)obj)->f54 = 0;
-        ((StgRec *)obj)->f56 = 0;
-        ((StgRec *)obj)->f78 = 0;
-        ((StgRec *)obj)->f10 = 0;
-        ((StgRec *)obj)->f15E = 0x4210;
-        ((StgRec *)obj)->f00 |= 2;
-        func_8002F9C4((u8 *)obj, 0);
-        func_800322A8((u8 *)obj, 0, 0);
-        ((StgRec *)obj)->f56 = 0x800;
-        ((StgRec *)obj)->f08++;
+/* Starts clip 0 and sets yaw to 0x800 on entry. Runs the flight phase callback and advances the animation each frame. */
+void Stg_step_reverse_facing_flight_actor(ObjHdr *header) {
+    if (((StgRec *)header)->f08 == 0) {
+        ((StgRec *)header)->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR((StgRec *)header, 0x200, 0);
+        ((StgRec *)header)->f58 = 0;
+        ((StgRec *)header)->f54 = 0;
+        ((StgRec *)header)->f56 = 0;
+        ((StgRec *)header)->f78 = 0;
+        ((StgRec *)header)->f10 = 0;
+        ((StgRec *)header)->f15E = 0x4210;
+        ((StgRec *)header)->f00 |= 2;
+        func_8002F9C4((u8 *)header, 0);
+        func_800322A8((u8 *)header, 0, 0);
+        ((StgRec *)header)->f56 = 0x800;
+        ((StgRec *)header)->f08++;
     }
-    PS1_FN(StgFn, D_80103BC4[((StgRec *)obj)->f09])((StgRec *)obj);
-    func_80032488(obj);
+    PS1_FN(StgFn, D_80103BC4[((StgRec *)header)->f09])((StgRec *)header);
+    func_80032488(header);
 }
 
 /* When state is 0: func_800322A8(rec, 1, 0) and state += 1. Then only when D_800C4C50 == 1: if

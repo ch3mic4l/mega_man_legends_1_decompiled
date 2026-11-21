@@ -12,3 +12,5 @@ StgFx_step_growing_fade = 0x8010291C; // type:func
 StgFx_spawn_sprite_pair = 0x801029F8; // type:func
 Stg_step_vertex_A_actor = 0x801012A0;
 Stg_step_vertex_B_actor = 0x80101D24;
+Stg_step_height_and_flight_phase = 0x801010D4;
+Stg_step_reverse_facing_flight_actor = 0x80101B88;

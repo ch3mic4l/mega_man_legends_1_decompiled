@@ -164,7 +164,7 @@ static const struct {
     {"st18_func_801019CC", functest_st18_func_801019CC},
     {"st16_func_80100A7C", functest_st16_func_80100A7C},
     {"st16_func_8010163C", functest_st16_func_8010163C},
-    {"st16_func_80101B88", functest_st16_func_80101B88},
+    {"st16_Stg_step_reverse_facing_flight_actor", functest_st16_Stg_step_reverse_facing_flight_actor},
     {"st16_Stg_step_vertex_A_actor", functest_st16_Stg_step_vertex_A_actor},
     {"st16_Stg_step_vertex_B_actor", functest_st16_Stg_step_vertex_B_actor},
     {"st16_func_801006A8", functest_st16_func_801006A8},
