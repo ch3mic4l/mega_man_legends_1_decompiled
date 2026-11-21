@@ -1323,6 +1323,9 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle10 r1: st19/text_801106C4.c 801109C0 and 80110AC0, Old City player cue records | in progress |
 | lane4 | m7-stgsingle10 r1: st1a/text_80127AE4.c 80129670, timed panel motion step | in progress |
 | lane4 | m7-stgsingle10 r1: st17/text_801039E0.c 80104F38 and 80104F98, type 0x1A effect group and dispatcher, with its existing PC fixture | in progress |
+| lane4 | m7-stgsingle10 r1: st17/text_8010C36C.c 80115274 and 801153D0, player entry placement and existing PC fixture entries | in progress |
+| lane4 | m7-stgsingle10 r1: st17/text.c 80100978, axis motion step and its existing PC fixture | in progress |
+| lane4 | m7-stgsingle10 r1: st17/text_8011552C.c 80118310 and 801184CC, timeline cues 00 and 02 | in progress |
 
 ## Coordination point: `game_80037534.c`
 
