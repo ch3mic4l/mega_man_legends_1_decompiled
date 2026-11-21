@@ -593,6 +593,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1a 0x801123AC` | `MainGate_cue_05_step_track_actor_height` | func | Behaviour (m7-stgsingle5 r1). At `D_801321D0[5]`, selects tracks for scene 1 and passes only the vertical motion component to `func_8002FEA4`. |
+| `st1a 0x80112420` | `MainGate_cue_07_step_track_actor_motion` | func | Behaviour (m7-stgsingle5 r1). At `D_801321D0[7]`, selects tracks for scene 1 before the motion and animation updates. |
 | `st1a 0x80101DC0` | `MainGate_cue_group1_02_place_linked_actors` | func | Behaviour (m7-stgsingle5 r1). In `D_8012F580`, group 1 cue 0x02 uses the callback word at 0x8012F6AC. On cue entry, sets both linked actors' positions and fixed-point origins, with yaw 0x9C8 for the first and zero for the second. |
 | `st1a 0x80102030` | `MainGate_cue_group1_05_place_linked_actors` | func | Behaviour (m7-stgsingle5 r1). In `D_8012F580`, group 1 cue 0x05 uses the callback word at 0x8012F6C4. On cue entry, places both linked actors at negative Z and sets their fixed-point origins and yaws (0x300 and 0x500). |
 | `st1a 0x801021FC` | `MainGate_cue_group1_0A_place_linked_actors` | func | Behaviour (m7-stgsingle5 r1). In `D_8012F580`, group 1 cue 0x0A uses the callback word at 0x8012F6EC. On cue entry, places the linked actors on opposite sides of X = 0 at the same depth, with yaw 0x800 on both. |

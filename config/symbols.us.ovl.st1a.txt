@@ -195,3 +195,5 @@ MainGate_cue_1F_draw_flash_mode_2 = 0x80101B58; // type:func
 MainGate_cue_group1_02_place_linked_actors = 0x80101DC0; // type:func
 MainGate_cue_group1_05_place_linked_actors = 0x80102030; // type:func
 MainGate_cue_group1_0A_place_linked_actors = 0x801021FC; // type:func
+MainGate_cue_05_step_track_actor_height = 0x801123AC; // type:func
+MainGate_cue_07_step_track_actor_motion = 0x80112420; // type:func

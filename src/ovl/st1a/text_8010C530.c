@@ -3298,26 +3298,26 @@ void func_80112284(StgRec *obj, StgRec *tracks) {
     }
 }
 
-/* When D_800C4C58 is 1, calls func_80111F60(tracks, 5) and func_80111F40(tracks, 1). It then always
- * calls func_8002FEA4(rec, 0, f46, 0) and func_80032488(rec). */
-void func_801123AC(StgRec *obj, StgRec *tracks) {
+/* During scene 1, selects track 5 and resets the second track to 1.
+ * Applies vertical motion and ticks the animation on every update. */
+void MainGate_cue_05_step_track_actor_height(StgRec *actor, StgRec *tracks) {
     if (D_800C4C58 == 1) {
         func_80111F60(tracks, 5);
         func_80111F40(tracks, 1);
     }
-    func_8002FEA4((u8 *) obj, 0, obj->f46, 0);
-    func_80032488(obj);
+    func_8002FEA4((u8 *) actor, 0, actor->f46, 0);
+    func_80032488(actor);
 }
 
-/* When D_800C4C58 is 1, calls func_80111F60(tracks, 1) and func_80111F40(tracks, 1). It then always
- * calls func_8002FEA4(rec, f44, f46, 0) and func_80032488(rec). */
-void func_80112420(StgRec *obj, StgRec *tracks) {
+/* During scene 1, selects track 1 on both tracks. Applies relative
+ * forward and vertical motion and ticks the animation every update. */
+void MainGate_cue_07_step_track_actor_motion(StgRec *actor, StgRec *tracks) {
     if (D_800C4C58 == 1) {
         func_80111F60(tracks, 1);
         func_80111F40(tracks, 1);
     }
-    func_8002FEA4((u8 *) obj, obj->f44, obj->f46, 0);
-    func_80032488(obj);
+    func_8002FEA4((u8 *) actor, actor->f44, actor->f46, 0);
+    func_80032488(actor);
 }
 
 /* Applies the actor's relative forward and vertical motion
