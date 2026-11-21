@@ -90,7 +90,7 @@ void func_8003697C(void);
 void func_80039820(void);
 void func_80042314(u8 *);
 extern s8 D_800A395C;
-void func_80101034(StgRec *arg0);
+void Stg_finish_boat_shop_repair(StgRec *scene);
 void func_80101110(StgRec *arg0);
 void func_80101548(s32, s32);
 void func_80101118(StgRec *arg0);
