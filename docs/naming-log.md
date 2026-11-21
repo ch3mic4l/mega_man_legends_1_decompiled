@@ -7572,3 +7572,11 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `func_800687D8` → `Scene_step_takeoff_row_08` (132 B). Takeoff handler row 0x08 at 0x800903DC starts slot 1 in phase 6 and switches slot 2 to phase 3 at tick 0x66.
 - `func_80068760` → `Scene_step_takeoff_row_07` (120 B). Takeoff handler row 0x07 at 0x800903D4 initializes actor slots 2 and 1, then returns slot 2 to phase 0 at tick 0x11.
 - `func_8006849C` → `Scene_prepare_takeoff_entry_2` (108 B, proposal). Takeoff handler row 0x04 at 0x800903BC selects request 2 when the scene word at +0xC is zero and clears the visibility mask on actor slots 1 and 2. The inherited signed mask staging needs a ruling or a separate body change.
+
+### `game_envelope.c`
+
+- `func_80068344` → `Scene_step_takeoff_row_02` (68 B). Takeoff handler row 0x02 at 0x800903AC puts actor slot 2 in phase 1 on its first tick.
+- `func_80068728` → `Scene_step_takeoff_row_06` (56 B). Takeoff handler row 0x06 at 0x800903CC starts actor slot 2 in phase 1, clears +0x64 and sets slot 3's byte +0xE.
+- `func_8006888C` → `Scene_make_takeoff_pool_slot` (48 B). Takeoff handler row 0x0A at 0x800903EC calls st18's func_80101D94 at tick 0x0A to allocate and initialize a kind-1 pool slot. The PC build calls the st18_pool_slot_make hook.
+- `func_8006885C` → `Scene_step_takeoff_row_09` (48 B). Takeoff handler row 0x09 at 0x800903E4 starts actor slot 2 in phase 4 on its first tick.
+- `func_800688BC` → `Scene_step_takeoff_row_0B` (40 B). Takeoff handler row 0x0B at 0x800903F4 starts actor slot 2 in phase 5 on its first tick.

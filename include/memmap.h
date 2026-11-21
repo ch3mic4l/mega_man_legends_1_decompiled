@@ -58,7 +58,7 @@
 #define ST19_MARKER_MAKE_FN 0x8010E99C
 /* func_80118708 of the stage-6 overlay (src/ovl/st06/text_80117290.c): the PC hook st06_ray_hit calls it through this address (src/pc/runtime/hooks.c). */
 #define ST06_RAY_HIT_FN 0x80118708
-/* func_80101D94 of the stage-18 overlay (src/ovl/st18/text.c): main's func_8006888C calls it when its record's state word is 0xA; the PC hook st18_pool_slot_make calls it through this address. */
+/* func_80101D94 of the stage-18 overlay (src/ovl/st18/text.c): main's Scene_make_takeoff_pool_slot calls it when its record's state word is 0xA; the PC hook st18_pool_slot_make calls it through this address. */
 #define ST18_POOL_SLOT_MAKE_FN 0x80101D94
 /* The SUPPORT overlay's 4 KB work area at the top of its window: its start-up (Support_init) zeroes the words from SUPPORT_WORK_FIRST to SUPPORT_WORK_LAST inclusive; who uses it is not traced. */
 #define SUPPORT_WORK_FIRST 0x801EF000

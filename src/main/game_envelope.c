@@ -174,7 +174,7 @@ void Scene_prepare_takeoff_entry_1(StateRec *rec) {
 
 /* In the first frame of script row 2, puts actor slot 2 in phase 1 and starts its next step at zero.
  * Sets flag mask 0x02 and seeds its word at +0x1C and halfword at +0x56. */
-void func_80068344(StateRec *rec) {
+void Scene_step_takeoff_row_02(StateRec *rec) {
     StateSub *actor;
 
     if (rec->busy == 0) {
@@ -329,9 +329,9 @@ void Scene_step_color_ramp(StateRec *rec) {
     }
 }
 
-/* In the first frame of script row 6, sets actor slot 2 to phase 1 and clears the scene word at +0x64.
- * Sets actor slot 3's byte at +0xE to -0x80. */
-void func_80068728(StateRec *rec) {
+/* At the first tick of takeoff row 6, starts actor slot 2 in phase 1 and clears the scene word at +0x64.
+ * Writes -0x80 to actor slot 3's byte at +0xE. */
+void Scene_step_takeoff_row_06(StateRec *rec) {
     StateSub *actor;
 
     if (rec->busy == 0) {
@@ -339,7 +339,7 @@ void func_80068728(StateRec *rec) {
         actor->b9 = 1;
         actor->bA = 0;
         rec->word64 = 0;
-        *(s8 *)(PS1_P(u8, rec->sub30) + 0xE) = -0x80;
+        *(s8 *)(PS1_P(u8, rec->sub30) + 0xE) = -0x80; /* PS1-layout: slot 3's control byte at +0xE */
     }
 }
 
@@ -396,22 +396,23 @@ void Scene_step_takeoff_row_08(StateRec *rec) {
     }
 }
 
-/* Sets the sub-record at +0x2C to state 4 with its halfword at +0x56 = 0x800, while the record is idle. */
-void func_8006885C(StateRec *rec) {
-    StateSub *sub;
+/* At the first tick of takeoff row 9, starts actor slot 2 in phase 4.
+ * Resets its step byte and sets its halfword at +0x56 to 0x800. */
+void Scene_step_takeoff_row_09(StateRec *rec) {
+    StateSub *actor;
 
     if (rec->busy == 0) {
-        sub = PS1_P(StateSub, rec->sub2C);
-        sub->b9 = 4;
-        sub->bA = 0;
-        sub->h56 = 0x800;
+        actor = PS1_P(StateSub, rec->sub2C);
+        actor->b9 = 4;
+        actor->bA = 0;
+        actor->h56 = 0x800;
     }
 }
 
 extern void func_80101D94(void); /* stage-18 overlay (src/ovl/st18/text.c) */
 
 /* When the record's state word (+0x10, `busy`) is 0xA, calls the stage-18 overlay's func_80101D94, which takes a pool slot and sets it up as kind 1. The PC build reaches the overlay through a hook. */
-void func_8006888C(StateRec *rec) {
+void Scene_make_takeoff_pool_slot(StateRec *rec) {
     if (rec->busy == 0xA) {
 #ifdef VERSION_PC
         PC_HOOK(st18_pool_slot_make);
@@ -421,14 +422,14 @@ void func_8006888C(StateRec *rec) {
     }
 }
 
-/* Sets the sub-record at +0x2C to state 5, while the record is idle. */
-void func_800688BC(StateRec *rec) {
-    StateSub *sub;
+/* At the first tick of takeoff row 0x0B, starts actor slot 2 in phase 5 at step zero. */
+void Scene_step_takeoff_row_0B(StateRec *rec) {
+    StateSub *actor;
 
     if (rec->busy == 0) {
-        sub = PS1_P(StateSub, rec->sub2C);
-        sub->b9 = 5;
-        sub->bA = 0;
+        actor = PS1_P(StateSub, rec->sub2C);
+        actor->b9 = 5;
+        actor->bA = 0;
     }
 }
 
