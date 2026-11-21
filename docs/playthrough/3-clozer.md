@@ -1489,7 +1489,7 @@ the leg its own file, `config/pc_play_seg_lake_earned_mb_clozer_area9.press` (th
   near (-665, 975)), then to the door spot (256, 832) and CIRCLE at yaw 0.
 - Area 9 at 8271 (old 8257); the door's own walk-in follows, 14 passes later than the old one: the end check moves 8276 → 8290 and
   the save 8279 → 8293. Same end place (-4352, -1153, -672) at the check, yaw 0, zenny 103, life 80.
-- Evidence: build/pc/p72/ev/area9/probe.log passes 1-8294: hits=0 hp@8293=80 zenny_raw@8293=103 area@8293=9
+- Evidence: /home/chris/MML1-lane6/build/pc/p72/ev/area9/probe.log passes 1-8294: hits=0 hp@8293=80 zenny_raw@8293=103 area@8293=9
 - The state line at the save against the old one (`build/pc/p71/a9-base/probe.log`, pass 8279, against 8293): only life
   (40 → 80) and `rand_calls` (10050 → 9534) differ; `recs`, `shots`, place, flags and every other field match.
 - **Same-parent comparison (m7-pcplay72fix, the review's P2).** The card pair above came from two different area 5 parents:
