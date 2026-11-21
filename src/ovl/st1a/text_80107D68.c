@@ -1958,10 +1958,11 @@ void Stg_near_mode8_face_track(StgRec *record) {
     }
 }
 
-/* delta = func_80031D5C(sub.f4, f56, sub.f6). When fA7 < 0 and delta is 0: fAC is set from
+/* State 2 of near-actor mode 8: turns back to the saved heading; with the animation ended, restores it and hands the actor back to its mode f0D & 7.
+ * delta = func_80031D5C(sub.f4, f56, sub.f6). When fA7 < 0 and delta is 0: fAC is set from
  * func_8010BE08(f02) and then overwritten with sub.f2; sub.flags |= 2; f09 = f0D & 7. Regardless,
  * f56 = (f56 + delta) & 0xFFF. */
-void func_8010BC60(StgRec *record) {
+void Stg_near_mode8_face_end(StgRec *record) {
     s32 delta = func_80031D5C(record->sub.f4, record->f56, record->sub.f6);
 
     if (record->fA7 < 0 && (s16)delta == 0) {

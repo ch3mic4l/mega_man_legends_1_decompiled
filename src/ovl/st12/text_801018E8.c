@@ -1471,10 +1471,11 @@ void Stg_near_mode8_face_track(StgRec *obj) {
     }
 }
 
-/* With delta = func_80031D5C(sub.f4, f56, sub.f6): when fA7 < 0 (signed) and (s16)delta is 0: fAC =
+/* State 2 of near-actor mode 8: turns back to the saved heading; with the animation ended, restores it and hands the actor back to its mode f0D & 7.
+ * With delta = func_80031D5C(sub.f4, f56, sub.f6): when fA7 < 0 (signed) and (s16)delta is 0: fAC =
  * func_801043D0(f02), then fAC = sub.f2 (overwriting it), sets mask 0x0002 of sub.flags and f09 =
  * f0D & 7. Always then f56 = (f56 + (s16)delta) & 0xFFF. */
-void func_80104228(StgRec *obj) {
+void Stg_near_mode8_face_end(StgRec *obj) {
     s32 delta = func_80031D5C(obj->sub.f4, obj->f56, obj->sub.f6);
 
     if (obj->fA7 < 0 && (s16)delta == 0) {

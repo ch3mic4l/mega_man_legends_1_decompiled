@@ -1456,10 +1456,11 @@ void Stg_near_mode8_face_track(StgRec *r) {
     }
 }
 
-/* Step f56 toward sub.f4 by func_80031D5C (limit sub.f6). When fA7 is negative and the step is
+/* State 2 of near-actor mode 8: turns back to the saved heading; with the animation ended, restores it and hands the actor back to its mode f0D & 7.
+ * Step f56 toward sub.f4 by func_80031D5C (limit sub.f6). When fA7 is negative and the step is
  * 0, set fAC = func_80102CB0(f02), then overwrite it with sub.f2, set mask 0x02 of sub.flags and
  * f09 = f0D & 7. Always add the step to f56, masked 0xFFF. */
-void func_80102B08(StgRec *r) {
+void Stg_near_mode8_face_end(StgRec *r) {
     s32 delta = func_80031D5C(r->sub.f4, r->f56, r->sub.f6);
 
     if (r->fA7 < 0 && (s16)delta == 0) {

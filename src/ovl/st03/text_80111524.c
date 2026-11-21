@@ -196,7 +196,7 @@ extern u32 D_80117054[];
 void Stg_near_mode8_run(StgRec *obj);
 void Stg_near_mode8_face_begin(StgRec *rec);
 void Stg_near_mode8_face_track(StgRec *rec);
-void func_8010A2A4(StgRec *rec);
+void Stg_near_mode8_face_end(StgRec *rec);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *rec);
 s32 func_8010A44C(s32 kind);
