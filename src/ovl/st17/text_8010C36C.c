@@ -1408,7 +1408,7 @@ void func_8010E514(StgRec *obj, StgPoints *points) {
     s16 i; /* narrow: the asm re-extends the counter with an sll/sra pair by 0x10 on each use */
 
     for (i = 0; i < 0x10; i++) {
-        StgPos *pt = (StgPos *)((u8 *)points + (i * 8 + 0x20)); /* PS1-layout */
+        StgPos *pt = &points->pts[i];
 
         pt->x = D_8011BE40[i].x + obj->pos.x;
         pt->y = D_8011BE40[i].y + obj->pos.y;
