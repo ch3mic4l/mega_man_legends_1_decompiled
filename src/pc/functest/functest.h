@@ -158,7 +158,7 @@ void functest_func_80027F78(void);
 void functest_func_80019C20(void);
 void functest_fntwins(void);
 void functest_Actor_stage_reset(void);
-void functest_func_80036D40(void);
+void functest_Chase_step_toward_object(void);
 void functest_func_80034EB8(void);
 void functest_func_8002C8CC(void);
 void functest_Pool_free_below_entry_area(void);

@@ -592,6 +592,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x80036D40` | `Chase_step_toward_object` (was `func_80036D40`) | func | Nearobj_pick_nearest steps four 0x14-byte records in D_8009A300. The routine resolves the stored object ID, steers the slot toward that object, checks collisions and signals arrival through the stored word. The native fixture checks the full step, half-step collision probe and arrival flag. |
 | `0x8005C868` | `Hud_weapon_charge_dispatch` (was `func_8005C868`) | func | The HUD frame handler passes record 1 every frame. D_8008D7C0 has one entry, the normal weapon charge updater. |
 | `0x8005C8A4` | `Weapon_refill_normal_row_one` (was `func_8005C8A4`) | func | D_8008D7C0 slot 0. While normal weapon row 1 is selected, restores its +0x4FA halfword to its configured maximum on the HUD timer. func_80040B68 gates firing on that halfword; func_80035724 spends it on weapon effects. |
 | `0x8005DAEC` | `Weapon_charge_selected_special` (was `func_8005DAEC`) | func | The B3 parser opcode increases the menu-selected special weapon charge by 16; the B5 predicate probes the same value. Player_work +0x172 indexes the row copied into the equipped special slot by func_8001F3C8. The table caps +0x4FA, which func_8005CCF4 draws and func_80040B68 checks before firing. |

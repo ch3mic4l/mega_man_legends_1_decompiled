@@ -10,13 +10,13 @@ because of a global the asm addresses by `lui` while the C reaches it otherwise.
 
 | function | global | before | (a) `-G0` | (b) `-G32` real size | neighbours |
 |---|---|---|---|---|---|
-| `func_80036D40` | `D_80097D18` (3 words) | 22 lines | 21 lines | **MATCH** with `s32 [3]` | none (the extern has no other user in the file) |
+| `Chase_step_toward_object` | `D_80097D18` (3 words) | 22 lines | 21 lines | **MATCH** with `s32 [3]` | none (the extern has no other user in the file) |
 | `func_800364B0` | `D_80097D0C` (3 words) | 29 lines | 14 lines | **MATCH** with `s32 [3]` | none |
 | `Title_draw_backdrop` | `D_80098934` (one word) | 36 lines (984 / 988 B) | 3 lines, score 15: only the relocation names differ, so a match once cut | 13 lines as a scalar (`gp_rel`, the asm is absolute); `[9]` or a struct over it: 36 lines (cc1 keeps the address in a register); a size over 32 B would be false (`D_80098938` is a symbol of its own) | `D_80098934` has 37 users in main, every access absolute |
 | `func_8005ACA8` | `D_80098934` | 78 lines | 64 lines | 64 lines (`gp_rel` scalar) | as above |
 | `func_8002EE90` | `D_8009888C` (one word) | 151 lines (153 at `-G0` as before) | 120 lines | 126 lines (`gp_rel` scalar) | `func_8002EA50` in the same file: 90 lines at `-G32`, 86 at `-G0` |
 
-**Why (b) works for two and not for the others.** `func_80036D40` and `func_800364B0` pass the vector's *address*. With an unsized
+**Why (b) works for two and not for the others.** `Chase_step_toward_object` and `func_800364B0` pass the vector's *address*. With an unsized
 `[]` cc1 CSEs the address into a saved register (`s2`); an extern of known size makes it emit `lui`/`addiu` at each use, which is the
 asm. The other three *load* a one-word global at each use: cc1 at `-G32` makes that `gp_rel` because the word is 4 bytes, and the asm
 uses `lui`/`lw`. No honest declaration of a 4-byte word is absolute at `-G32`, so (b) cannot close them.

@@ -249,7 +249,7 @@ static const struct {
     {"func_80019C20", functest_func_80019C20},
     {"fntwins", functest_fntwins},
     {"Actor_stage_reset", functest_Actor_stage_reset},
-    {"func_80036D40", functest_func_80036D40},
+    {"Chase_step_toward_object", functest_Chase_step_toward_object},
     {"func_80034EB8", functest_func_80034EB8},
     {"func_8002C8CC", functest_func_8002C8CC},
     {"Pool_free_below_entry_area", functest_Pool_free_below_entry_area},
