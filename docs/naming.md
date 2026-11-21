@@ -592,6 +592,12 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1a:func_80100A80` (proposed) | `MainGate_step_area_01_scene` | func | Behaviour (m7-stgsingle2 r1). `D_8012E854[1]` drives the Area 1 story and tile state. `Map_cell_tile((s16 *)&pt)` indexes halfword 2 of a `StgPos`; this needs an array or a typed parameter. |
+| `st1a 0x80100FC4` | `MainGate_step_area_1_intro_input` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_8012E94C[1]`; runs the saved callback table, and checks the skip latch and terminator before advancing. |
+| `st1a 0x80103B9C` | `MainGate_draw_grey_screen_tile` | func | Behaviour (m7-stgsingle2 r1). Called with shade 0x50 by `MainGate_cue_0B_place_player_and_camera`. Writes a 320×240 `TILE` and a `DR_MODE` at the cursor stored in scratchpad +0x70. |
+| `st1a 0x80102CC8` | `MainGate_arena_cue_06_advance_display_value` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_8012FE48` cue 6; sets `D_800BBA90[0]` to 3 and seeds `D_800BBA98` with 0xE00000 before the per-frame decrement. |
+| `st1a 0x80100CD4` | `MainGate_step_area_15_boss_progress` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_8012E854[15]`; the flag 0x58 and 0x6C transitions are traced in `docs/playthrough/4-maingate-ending.md`. |
+| `st1a 0x801014A4` | `MainGate_cue_06_spawn_indexed_effects` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_8012F580` cue 6. Makes up to 0x20 effect records (index in `f0D`) and requests actor table rows 0xB–0xD. |
 | `st1a:func_80104A80` (proposed) | `MainGate_title_cue_0C_place_actor_and_shift_tiles` | func | Behaviour (m7-stgsingle2 r1). `D_80130498` cue 0x0C places the actor and changes the two tile heights by +3 and -3. The same `StgMove` pointer is cast to `StgRec` to access motion controls; use a single typed record view. |
 | `st1a:func_80104630` (proposed) | `MainGate_title_cue_07_step_actor_motion` | func | Behaviour (m7-stgsingle2 r1). `D_80130498` cue 7 places the actor, then changes its two motion fields at frames 0x50 and 0x6E. Writes through overlapping `StgMove` and `StgRec` views. |
 | `st1a:func_80104378` (proposed) | `MainGate_title_cue_05_start_actor_motion` | func | Behaviour (m7-stgsingle2 r1). `D_80130498` cue 5 places the actor and starts `D_8012FF8C`. Writes motion fields through incompatible views of the same record. |

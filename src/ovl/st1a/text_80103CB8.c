@@ -452,7 +452,7 @@ void MainGate_cue_0B_place_player_and_camera(StgRec *scene) {
         break;
     }
     func_80103A4C();
-    func_80103B9C(0x50);
+    MainGate_draw_grey_screen_tile(0x50);
 }
 
 /* On f10 == 0: func_80103B34(0xB, 0, 0, 0, 0); on the record at f24 sets pos = (0, -1, -0x15E),
