@@ -7564,3 +7564,11 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `func_8006890C` → `Scene_step_takeoff_row_0D` (140 B, proposal). Row 0x0D of `Scene_takeoff_handler_rows` selects request 0 and resets actor slot 0 to phase 1 on entry. The table has a separate handler with the same body in row 0x0F. The inherited signed temporaries hold the clear mask in a register and need a ruling.
 - `func_80068A24` → `Scene_step_takeoff_row_0F` (140 B, proposal). Row 0x0F of `Scene_takeoff_handler_rows` repeats row 0x0D’s request 0 and actor visibility changes via a distinct handler address. The inherited signed temporaries hold the clear mask in a register and need a ruling.
 - `func_80068AB0` → `Scene_step_takeoff_row_10` (140 B). Row 0x10 of `Scene_takeoff_handler_rows` selects request 1, clears slot 0’s low flags, starts slot 1 in phase 8 and enables slots 1 and 2.
+
+### `game_envelope.c`
+
+- `func_80068998` → `Scene_step_takeoff_row_0E` (140 B). Takeoff handler row 0x0E at 0x8009040C selects request 1 and starts actor slot 2 in phase 6.
+- `func_80068B3C` → `Scene_step_takeoff_row_11` (132 B, proposal). Takeoff handler row 0x11 at 0x80090424 selects request 0 and moves the visibility mask to actor slot 0. The inherited signed mask staging needs a ruling or a separate body change.
+- `func_800687D8` → `Scene_step_takeoff_row_08` (132 B). Takeoff handler row 0x08 at 0x800903DC starts slot 1 in phase 6 and switches slot 2 to phase 3 at tick 0x66.
+- `func_80068760` → `Scene_step_takeoff_row_07` (120 B). Takeoff handler row 0x07 at 0x800903D4 initializes actor slots 2 and 1, then returns slot 2 to phase 0 at tick 0x11.
+- `func_8006849C` → `Scene_prepare_takeoff_entry_2` (108 B, proposal). Takeoff handler row 0x04 at 0x800903BC selects request 2 when the scene word at +0xC is zero and clears the visibility mask on actor slots 1 and 2. The inherited signed mask staging needs a ruling or a separate body change.

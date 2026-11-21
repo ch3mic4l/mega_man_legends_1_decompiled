@@ -370,3 +370,6 @@ Scene_spawn_list_entry = 0x8001DFEC; // type:func
 Scene_step_takeoff_row_03 = 0x80068388; // type:func
 Scene_step_takeoff_row_13 = 0x80068BE4; // type:func
 Scene_step_takeoff_row_10 = 0x80068AB0; // type:func
+Scene_step_takeoff_row_0E = 0x80068998; // type:func
+Scene_step_takeoff_row_08 = 0x800687D8; // type:func
+Scene_step_takeoff_row_07 = 0x80068760; // type:func

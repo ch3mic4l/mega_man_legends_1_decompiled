@@ -345,7 +345,7 @@ void func_80068728(StateRec *rec) {
 
 /* Takeoff row 7 initializes slots 2 and 1 to phases 2 and 0xC and sets their positions.
  * At tick 0x11 it returns slot 2 to phase 0 and clears its step and halfword +0x56. */
-void func_80068760(StateRec *rec) {
+void Scene_step_takeoff_row_07(StateRec *rec) {
     StateSub *actor;
 
     /* Keep both rereads. Caching busy changes 6 lines (120 to 116 B), and caching sub2C changes 7 (120 to 108 B). */
@@ -371,7 +371,7 @@ void func_80068760(StateRec *rec) {
 
 /* Takeoff row 8 starts actor slot 1 in phase 6 at the stored position.
  * At tick 0x3C it clears that actor's byte +0xD, and at 0x66 it switches slot 2 to phase 3 with halfword +0x56 set to 0x800. */
-void func_800687D8(StateRec *rec) {
+void Scene_step_takeoff_row_08(StateRec *rec) {
     StateSub *actor;
 
     /* Keep both rereads. Caching busy changes 9 lines, and caching sub28 changes 7 (132 to 120 B in either case). */
@@ -465,7 +465,7 @@ void func_8006890C(StateRec *rec) {
 
 /* On entry to takeoff row 0xE, selects request entry 1 and enables drawing for actor slots 1 and 2 only.
  * Starts slot 2 at phase 6, step 0. Slot 0 has its own register, so its mask update uses the address directly. */
-void func_80068998(StateRec *rec) {
+void Scene_step_takeoff_row_0E(StateRec *rec) {
     StateSub *actor;
 
     if (rec->busy == 0) {
