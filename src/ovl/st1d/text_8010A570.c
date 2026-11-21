@@ -1179,12 +1179,9 @@ void func_8010C7B0(StgRec *r) {
     }
 }
 
-/* When f1D8 == 0, allocates an effect with func_80031618 (kind 5, f2 0x80, f3 0x40, f0D, f38 from
- * a f180 point) and sets f1D8 = 4 and increments the byte at +0x1DD; otherwise f1D8 -= 1. For f1DD
- * == 8 the point is f180[0] with f0D = 3, and func_80047148(r, f180) and f08 = 2 follow even if
- * the allocation failed; otherwise the f180 index and f0D come from D_80114DF0 and D_80114DF1 at
- * f1DD * 2. */
-void func_8010C84C(StgRec *r) {
+/* The gunner's defeat state (entry 5 of its f09 table): every 4 frames a kind 5 effect at one of its f180 points (from
+ * a small point table by the count f1DD); the eighth calls func_80047148 at f180[0] and sets f08 2. Also in st1a. */
+void Stg_gunner_defeat_bursts(StgRec *r) {
     StgFx *fx;
     u32 point_index;
     u32 animation_marker;

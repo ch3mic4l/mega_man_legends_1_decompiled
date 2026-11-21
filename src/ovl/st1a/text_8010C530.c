@@ -2666,12 +2666,9 @@ void func_80110EB8(StgRec *r) {
     }
 }
 
-/* When f1D8 is 0, it takes a record from func_80031618 and, if one is returned, fills it (kind
- * 5, f2 0x80, f3 0x40, f0D, f38 from an entry of f180: entry 0 and f0D 3 when f1DD is 8, else
- * entry D_80131F44[f1DD * 2] and f0D D_80131F45[f1DD * 2]). When f1DD is 8 it also calls
- * func_80047148(rec, &f180[0]) and sets f08 = 2. It then sets f1D8 = 4 and increments f1DD. A
- * nonzero f1D8 is decremented instead. */
-void func_80110F54(StgRec *rec) {
+/* The gunner's defeat state (entry 5 of its f09 table): every 4 frames a kind 5 effect at one of its f180 points (from
+ * a small point table by the count f1DD); the eighth calls func_80047148 at f180[0] and sets f08 2. Also in st1d. */
+void Stg_gunner_defeat_bursts(StgRec *rec) {
     StgFx *fx;
     u8 idx;
     u8 *sub = (u8 *)rec + 0x1D8; /* PS1-layout: the sub-record at 0x1D8 (halfword timer, byte at +5 is f1DD) */
