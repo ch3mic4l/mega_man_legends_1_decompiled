@@ -730,7 +730,7 @@ STATIC_ASSERT(STG_OFF(StgChildLinkRec, child) == 0x48, stgchildlinkrec_off_child
 #endif
 
 /* The turning-gate kind (st0e kind 0 of D_80110604; st13 and st14 copies), an 0x50-byte actor (D_800BF118 pool): its state 0
- * (st0e func_80109DEC) stores 0 at +0x30 and +0x34 and the heading f0F << 24 >> 20 at +0x32, passes +0x30 to RotMatrixYXZ as an
+ * (st0e Stg_init_entry_object) stores 0 at +0x30 and +0x34 and the heading f0F << 24 >> 20 at +0x32, passes +0x30 to RotMatrixYXZ as an
  * SVECTOR, and later stores a ground height word at +0x2C; the f09 handlers (D_80110630) read the heading at +0x32 back. */
 typedef struct StgTurnGate2C {
     u32 ground_y;   /* +0x0 (0x2C) */

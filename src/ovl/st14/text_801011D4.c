@@ -529,7 +529,7 @@ extern u8 D_801154C8[];
 extern u8 D_801154D4[];
 void func_80102368(StgRec *arg0);
 
-/* Setup of a stage entry object (the same body as st0e func_80109DEC and the twins in st13 and st14): sets the matrix at +0x18 to a scale of 0x1000, turns it by the
+/* Setup of a stage entry object (the same body as st0e Stg_init_entry_object and the twins in st13 and st14): sets the matrix at +0x18 to a scale of 0x1000, turns it by the
  * heading f0F (RotMatrixYXZ) and registers the object (func_8002F9C4). In the stages 0xE, 0x14 and 0x13 it either marks the object as used (f05 low nibble set, or the saved
  * flag D_800C1CA4 set: state 0, f38.y set to -0x181 or -1, f0E = 8) or, when the player stands on the object's x and z, puts the player at the object (position, saved
  * position, heading + 0x800), starts the effect func_80048EA4 with sound 0x176, sets f0E = 8, f09 = 2 and D_800C1CA4 = 1 (not when the player kind is already 3). In the other

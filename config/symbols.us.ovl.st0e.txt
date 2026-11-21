@@ -13,3 +13,4 @@ Stg_row_spawn_walk = 0x8010C968; // type:func
 Stg_watch_update = 0x8010918C; // type:func
 Stg_step_flagged_model_effect = 0x8010C1C0; // type:func
 Stg_spawn_pass = 0x8010D448; // type:func
+Stg_init_entry_object = 0x80109DEC; // type:func
