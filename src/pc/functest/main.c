@@ -404,7 +404,7 @@ static const struct {
     {"st05_Stg_turn_shoot_substate", functest_st05_Stg_turn_shoot_substate},
     {"st05_func_80111F80", functest_st05_func_80111F80},
     {"st05_Stg_landing_sequence_step", functest_st05_Stg_landing_sequence_step},
-    {"st05_func_8012B948", functest_st05_func_8012B948},
+    {"st05_St05_set_message_value_by_count", functest_st05_St05_set_message_value_by_count},
     {"st17_St17_apply_first_hit", functest_st17_St17_apply_first_hit},
     {"st17_func_8010A884", functest_st17_func_8010A884},
     {"st17_St17_cursor_effect_start", functest_st17_St17_cursor_effect_start},
@@ -1014,7 +1014,7 @@ static const struct {
     {"st06_func_8010DAE0", functest_st06_func_8010DAE0},
     {"st05_St05_init_offset_actor", functest_st05_St05_init_offset_actor},
     {"st05_func_8012C6A0", functest_st05_func_8012C6A0},
-    {"st05_func_8012C344", functest_st05_func_8012C344},
+    {"st05_St05_step_message_35", functest_st05_St05_step_message_35},
     {"st05_func_8012BF74", functest_st05_func_8012BF74},
 
     {"st0a_func_80102F58", functest_st0a_func_80102F58},

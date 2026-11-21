@@ -316,7 +316,7 @@ void functest_st1e_Stg_scroll_sprite_list(void);
 void functest_st04_func_80106C5C(void);
 void functest_st04_St04_step_face_player_message(void);
 void functest_st05_Stg_route_point_reached(void);
-void functest_st05_func_8012B948(void);
+void functest_st05_St05_set_message_value_by_count(void);
 void functest_st05_St05_test_gate_crossed(void);
 void functest_st0e_Stg_fx_spawn_radial_burst(void);
 void functest_st0e_func_8010DC00(void);
@@ -1062,7 +1062,7 @@ void functest_st06_func_8010D7E8(void);
 void functest_st06_func_8010DAE0(void);
 void functest_st05_St05_init_offset_actor(void);
 void functest_st05_func_8012C6A0(void);
-void functest_st05_func_8012C344(void);
+void functest_st05_St05_step_message_35(void);
 void functest_st05_func_8012BF74(void);
 
 void functest_st0a_func_80102F58(void);

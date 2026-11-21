@@ -1075,21 +1075,21 @@ void func_8001E3F0(s32 which);
 void func_8005C218(s32 value);
 void func_8005C24C(s32 value);
 
-void func_8012B948(StgRec *);
+void St05_set_message_value_by_count(StgRec *);
 
 /* Sequence step of the st05 record like func_8012C6A0 (state f0B, entry index f0F as a signed byte), with message 0x35: state 0 waits for func_80042238, sets the
- * record up (func_8012B948), starts sound 7 and counts D_800C1BA0[index].count up to 3; state 1 jumps to state 3 when D_80138018 is 3 or more, otherwise (and once
+ * record up (St05_set_message_value_by_count), starts sound 7 and counts D_800C1BA0[index].count up to 3; state 1 jumps to state 3 when D_80138018 is 3 or more, otherwise (and once
  * the message window D_80098A58 bit 0x08000000 is free) requests message 2 after func_8005C24C(index * 3 + D_80138018); state 2 requests message index + 3;
  * state 3 waits for the window and sound slot 0, then func_8012B8FC resets the record.
  * FUNCTIONAL: reads D_800C1BA0, a view that starts 8 bytes into a Row16 element (D8, refused); the PS1 build is INCLUDE_ASM. */
 #ifdef NON_MATCHING
-void func_8012C344(StgRec *rec) {
+void St05_step_message_35(StgRec *rec) {
     u32 count;
 
     switch (rec->f0B) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
-            func_8012B948(rec);
+            St05_set_message_value_by_count(rec);
             func_8001E3F0(7);
             func_80053A08(0, 0x35);
             /* device: mid-record extern view (D8), refused */
@@ -1126,7 +1126,7 @@ void func_8012C344(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012C344);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", St05_step_message_35);
 #endif
 
 /* Switch on f0B (index = f0F as a signed byte). 0: when func_80042238(player) is nonzero, calls func_8001DA8C(index + 0x201),
@@ -1177,7 +1177,7 @@ void func_8012C4F4(StgRec *obj) {
 }
 
 /* Sequence step of the st05 record like func_8012C830 (state f0B, entry index f0F as a signed byte): state 0 waits for func_80042238, sets the record up
- * (func_8012B948), starts sound 7 and message 0x37 and counts D_800C1BA0[index].count up to 3; states 1 and 2 request message 2 (after func_8005C24C(index * 3 + D_80138018))
+ * (St05_set_message_value_by_count), starts sound 7 and message 0x37 and counts D_800C1BA0[index].count up to 3; states 1 and 2 request message 2 (after func_8005C24C(index * 3 + D_80138018))
  * and message index + 3 once the window (D_80098A58 bit 0x08000000) is free; state 3 waits for the window and sound slot 0, then func_8012B8FC resets the record.
  * The request and the advance of f0B are written in every arm (cc1 merges the tails).
  * The count is the zero word of record f0F * 3 of D_800C1B94 (three Rec16 records per entry; f0F is 0..2, the entries of D_801378BD's rows). */
@@ -1187,7 +1187,7 @@ void func_8012C6A0(StgRec *obj) {
     switch (obj->f0B) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
-            func_8012B948(obj);
+            St05_set_message_value_by_count(obj);
             func_8001E3F0(7);
             func_80053A08(0, 0x37);
             /* NEEDED (formlint): cast `(s8)` removed (expression): 23 differing lines, size 400 -> 420 B. */

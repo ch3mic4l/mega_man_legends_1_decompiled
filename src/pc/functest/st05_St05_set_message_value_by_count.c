@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, derived by hand from the asm. */
-/* Equivalence test of the MATCHING `func_8012B948` of the st05 overlay (src/ovl/st05/text_8012B314.c; the C symbol of the PC build is st05__func_8012B948): the asm (204 bytes), step by step:
+/* Equivalence test of the MATCHING `St05_set_message_value_by_count` of the st05 overlay (src/ovl/st05/text_8012B314.c; the C symbol of the PC build is st05__St05_set_message_value_by_count): the asm (204 bytes), step by step:
  *   - i = (s8)the byte at 0xF of the record; n = the word at 0x800C1BA0 + i * 0x30; row = 0x801379F8 + i * 0x34.
  *   - n == 3: q = (row.w0 - (the record's word at 0x48 & ~3)) / 15, unsigned (multu 0x88888889, srl 3); func_8005C224(row.w10 + q * q).
  *   - otherwise: func_8005C224(the word at row + 4 + n * 4). Nothing is stored; n is 0..3 (the game's count stops at 3).
@@ -21,7 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st05__func_8012B948(StgRec *obj);
+void st05__St05_set_message_value_by_count(StgRec *obj);
 
 #define O_REC 0x001F0000u /* the record passed in */
 #define O_CNT 0x000C1BA0u /* the count table, 0x30-byte records */
@@ -96,14 +96,14 @@ static int sf_run(const char *what, unsigned seen[NFLAW + 1]) {
     n_calls = 0;
     got_value = 0;
     ft_gen_hook = hook;
-    st05__func_8012B948((StgRec *)(ps1ram + O_REC));
+    st05__St05_set_message_value_by_count((StgRec *)(ps1ram + O_REC));
     ft_gen_hook = NULL;
     if (n_calls != 1 || (u32)got_value != want) {
-        fprintf(stderr, "st05 func_8012B948(%s): %d calls, value 0x%X, model 0x%X\n", what, n_calls, (unsigned)got_value, (unsigned)want);
+        fprintf(stderr, "st05 St05_set_message_value_by_count(%s): %d calls, value 0x%X, model 0x%X\n", what, n_calls, (unsigned)got_value, (unsigned)want);
         ok = 0;
     }
     if (memcmp(keep_ram, ps1ram, PS1_RAM_SIZE) != 0 || memcmp(keep_scr, g_scratch, PS1_SCRATCH_SIZE) != 0) {
-        fprintf(stderr, "st05 func_8012B948(%s): a store\n", what);
+        fprintf(stderr, "st05 St05_set_message_value_by_count(%s): a store\n", what);
         ok = 0;
     }
     if (seen)
@@ -142,7 +142,7 @@ static const u32 lits[][5] = {
     {0x81, 1, 0, 0, 0},         /* index -127, n == 1 */
 };
 
-void functest_st05_func_8012B948(void) {
+void functest_st05_St05_set_message_value_by_count(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, seen[NFLAW + 1] = {0};
@@ -191,7 +191,7 @@ void functest_st05_func_8012B948(void) {
 #undef NEXT
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st05 func_8012B948: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st05 St05_set_message_value_by_count: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);

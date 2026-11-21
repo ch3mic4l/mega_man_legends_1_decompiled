@@ -145,3 +145,5 @@ St05_step_tossed_bounce = 0x801188C0; // type:func
 St05_init_landing_actor = 0x8011ADB4; // type:func
 St05_step_ground_wave = 0x8011CC64; // type:func
 St05_test_gate_crossed = 0x8012B788; // type:func
+St05_set_message_value_by_count = 0x8012B948; // type:func
+St05_step_message_35 = 0x8012C344; // type:func

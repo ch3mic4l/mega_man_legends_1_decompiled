@@ -1067,9 +1067,9 @@ void func_8005C224(s32 value);
  * (St05_step_message_35 and its siblings) before they start their message.
  * FUNCTIONAL: this C was MATCHING through the extern D_800C1BA0, which starts 8 bytes into a Row16 element of D_800C1B98 (D8, refused);
  * the honest read D_800C1B94[index * 3].zero matched but indexes past Rec16[15] for the bytes the asm accepts (UBSan, functest indices
- * -128..127). Kept as the PC body, the PS1 build is INCLUDE_ASM; the functest st05_func_8012B948 is the equivalence proof. */
+ * -128..127). Kept as the PC body, the PS1 build is INCLUDE_ASM; the functest st05_St05_set_message_value_by_count is the equivalence proof. */
 #ifdef NON_MATCHING
-void func_8012B948(StgRec *rec) {
+void St05_set_message_value_by_count(StgRec *rec) {
     /* NEEDED: original unused sp+0x10..0x17, shared in the original asm of
      * sibling st03 func_80110148 (0x20 frame, ra at 0x18). Without it: four frame
      * instructions differ (204/204 B, score 26 before relocation display noise). */
@@ -1086,7 +1086,7 @@ void func_8012B948(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", func_8012B948);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", St05_set_message_value_by_count);
 #endif
 
 /* The same 15 sixteen-byte records as Rec16 (D_800C1B94), seen from the halfwords at +4 (D_800C1B98 = D_800C1B94 + 4): the original keeps this second symbol in a register. */

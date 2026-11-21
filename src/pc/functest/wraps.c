@@ -590,10 +590,10 @@ void st05__St05_actor_shadow_step(StgRec *p) {
     else __real_st05__St05_actor_shadow_step(p);
 }
 FTG_D(FTG_ST05_B8FC, st05__func_8012B8FC, (StgRec *p), (p), p, 0, 0)
-void __real_st05__func_8012B948(StgRec *p);
-void st05__func_8012B948(StgRec *p) {
+void __real_st05__St05_set_message_value_by_count(StgRec *p);
+void st05__St05_set_message_value_by_count(StgRec *p) {
     if (ft_st05_callee_dbl && ft_gen_hook != NULL) ft_gen_hook(FTG_ST05_B948, FTG_ARG(p), 0, 0);
-    else __real_st05__func_8012B948(p);
+    else __real_st05__St05_set_message_value_by_count(p);
 }
 FTG_DR(FTG_ST05_BA14, st05__func_8012BA14, (StgRec *p), (p), p, 0, 0)
 /* func_8012B788 returns a byte: the double truncates the scripted result as the callee's own return would */
