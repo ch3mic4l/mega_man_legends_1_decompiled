@@ -245,12 +245,13 @@ extern u32 D_8008DD34[][4];
 extern u8 D_8008DD38[][16];
 extern u8 D_800B531B; /* read signed (lb) */
 
-/* Handles the two size rows in D_8008DD38 from slot 4 of D_8008DBE0.
- * Draws and moves the cursor and syncs the checked row with Player_work f16B.
- * Returns 0. The object whose size this option controls is unverified. */
+/* Slot 4 of the debug menu dispatches the SMALL and BIG rows.
+ * The cursor moves independently of the checked row until confirm.
+ * On exit, a changed choice updates the player setting and queues sound
+ * files before waiting for the CD drive. */
 s32 func_800638D8(DbgMenuRec *rec) {
     s32 row;
-    s8 selection; /* the field's type; s32 gives 33 differing lines, 720 -> 716 B */
+    s8 selected_row; /* the field's type; s32 gives 33 differing lines, 720 -> 716 B */
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     DbgMenuSub *cursor = &rec->sub[3];
 
@@ -262,11 +263,11 @@ s32 func_800638D8(DbgMenuRec *rec) {
         cursor->prev = (s8)player->f16B; /* NEEDED: the (s8) narrowing: without it 31 differing lines, 720 -> 708 B */
         D_8008DD34[cursor->prev][0] |= 0x40000;
     case 2:
-        selection = rec->sel;
-        if (selection >= 2) {
+        selected_row = rec->sel;
+        if (selected_row >= 2) {
             cursor->cur = 1;
         } else {
-            cursor->cur = selection;
+            cursor->cur = selected_row;
         }
         cursor->state = 1;
     case 1:
