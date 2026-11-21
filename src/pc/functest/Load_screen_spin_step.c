@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic points, corner indices, colour and page words, quads and ordering-table words.
- * Model: main/game_80017618/func_80018534.s (796 bytes). b = scratchpad byte 0, step = (s8)D_80098A6C, pic = (s8)D_80098A6B; D_80098810 = 0 (word);
+ * Model: main/game_80017618/Load_screen_spin_step.s (796 bytes). b = scratchpad byte 0, step = (s8)D_80098A6C, pic = (s8)D_80098A6B; D_80098810 = 0 (word);
  * colour = word D_80097A60[pic * 2 + ((step & 3) != 0)], page = word D_80097A78[pic]; Load_screen_transform_points(0xA0, 0x78, pic == 1 ? 0 : step << 5,
  * (s16)(step * 200 + 0x100)); then ten 40-byte quads from D_80098E70 + b * 400: tag word 0x09000000, word +4 = the colour, +0x16 = (+0x16 & 0x7F) | page,
  * +0xE = GetClut(0, 0x1F0), the corners (+8/+A, +0x10/+0x12, +0x18/+0x1A, +0x20/+0x22) = the x and y halfwords of D_80099190[idx] for the quad's four
@@ -19,7 +19,7 @@
 #include "psyq/libgpu.h"
 #include <math.h>
 #include <string.h>
-void func_80018534(void);
+void Load_screen_spin_step(void);
 void Load_screen_transform_points(s16 cx, s16 cy, s16 angle, s16 scale);
 void __real_Load_screen_transform_points(s16 cx, s16 cy, s16 angle, s16 scale);
 u16 __real_GetClut(s32 x, s32 y);
@@ -139,7 +139,7 @@ static void reset(void) {
 static int same(void) {
     return memcmp(ps1ram, expected, PS1_RAM_SIZE) == 0 && memcmp(g_scratch, expected_s, PS1_SCRATCH_SIZE) == 0;
 }
-void functest_func_80018534(void) {
+void functest_Load_screen_spin_step(void) {
     static const s8 steps[] = {0, 1, 2, 3, 4, 7, 0x3E, 0x3F, 0x40, 0x7F, -1, -100};
     static const s8 pics[] = {0, 1, 2, 3};
     unsigned st, pc, b, r, i, flaw, seen[NFLAW + 1] = {0};
@@ -183,7 +183,7 @@ void functest_func_80018534(void) {
         }
         reset();
         log_start(&got_log);
-        func_80018534();
+        Load_screen_spin_step();
         g_log = NULL;
         FT_CHECK(same());
         FT_CHECK(want_log.n == 11 && want_log.c[0].kind == 1); /* one transform, then ten GetClut */

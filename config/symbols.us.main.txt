@@ -737,3 +737,7 @@ Start_status_strip_draw = 0x80061E0C; // type:func
 Start_strip_digits_draw = 0x80062028; // type:func
 Moji_sub_0A_frame_flash = 0x8005B5D8; // type:func
 Moji_frame_step = 0x8005B85C; // type:func
+Load_screen_spin_step = 0x80018534; // type:func
+Screen_curtain_draw = 0x80016E90; // type:func
+Cd_read_buffer_start = 0x8001CC7C; // type:func
+Start_pair_digits_draw = 0x8006227C; // type:func

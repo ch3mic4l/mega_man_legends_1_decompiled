@@ -965,9 +965,9 @@ FTG_V(FTG_SCRFX, Screen_fx_start, (s32 slot, s32 preset_mode), (slot, preset_mod
 FTG_V(FTG_61320, Buster_levels_rebuild, (void), (), 0, 0, 0) /* func_800598C8.c: the routine after the list swap */
 FTG_V(FTG_5D6E8, func_8005D6E8, (u8 * h), (h), h, 0, 0) /* st1d_func_80102B54.c: the effect-set starter of state 1 */
 /* func_80062118's callees (its test, src/pc/functest/func_80062118.c): the digit drawer (asm, u32 result; value and flags share the third argument) and the sprite-table value */
-u32 __real_func_8006227C(u32 prim, u32 xy, s32 value, s32 flags);
-u32 func_8006227C(u32 prim, u32 xy, s32 value, s32 flags) {
-    return ft_gen_hook != NULL ? (u32)ft_gen_hook(FTG_6227C, FTG_ARG(prim), FTG_ARG(xy), ((unsigned long long)(u32)value << 32) | (u32)flags) : __real_func_8006227C(prim, xy, value, flags);
+u32 __real_Start_pair_digits_draw(u32 prim, u32 xy, s32 value, s32 flags);
+u32 Start_pair_digits_draw(u32 prim, u32 xy, s32 value, s32 flags) {
+    return ft_gen_hook != NULL ? (u32)ft_gen_hook(FTG_6227C, FTG_ARG(prim), FTG_ARG(xy), ((unsigned long long)(u32)value << 32) | (u32)flags) : __real_Start_pair_digits_draw(prim, xy, value, flags);
 }
 FTG_R(FTG_37604, func_80037604, (u8 * arg0, s32 arg1), (arg0, arg1), arg0, arg1, 0)
 FTG_V(FTG_5C218, func_8005C218, (s32 value), (value), value, 0, 0)
@@ -1417,7 +1417,7 @@ _Static_assert(FT_SAME_TYPE(__real_Screen_fx_start, Screen_fx_start), "__real_Sc
 _Static_assert(FT_SAME_TYPE(__wrap_Screen_fx_start, Screen_fx_start), "__wrap_Screen_fx_start vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Buster_levels_rebuild, Buster_levels_rebuild), "__real_Buster_levels_rebuild vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Buster_levels_rebuild, Buster_levels_rebuild), "__wrap_Buster_levels_rebuild vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_8006227C, func_8006227C), "__real_func_8006227C vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Start_pair_digits_draw, Start_pair_digits_draw), "__real_Start_pair_digits_draw vs its declaration");
 
 _Static_assert(FT_SAME_TYPE(__real_func_80037604, func_80037604), "__real_func_80037604 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80037604, func_80037604), "__wrap_func_80037604 vs its declaration");

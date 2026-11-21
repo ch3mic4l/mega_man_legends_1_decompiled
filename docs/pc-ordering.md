@@ -63,7 +63,7 @@ function, stored back at the end). The OT entry (`a0`) is a literal-based addres
 | `Title_draw_lower_quads` | 2 | `D_80098934` + `0x78` | small OT entry 2 |
 | `Title_menu_tabs_draw` | 5 | `D_80098934` + `0x78` | small OT entry 2 |
 | `Game_over_draw` | 1 | `D_80098934` + `0x78` | small OT entry 2 |
-| `func_80016E90` | 2 | `D_80098934` + `0x74` | small OT entry 1 |
+| `Screen_curtain_draw` | 2 | `D_80098934` + `0x74` | small OT entry 1 |
 | `func_800627D8`, `Island_map_marker_draw` | 1 + 1 | `D_80098934` + `0x78` | small OT entry 2 |
 
 (Small-OT entry *i* is at display state + `0x70` + 4*i*.) Measured: the library `AddPrim` was met only in the MENU and STAGE phases
@@ -248,7 +248,7 @@ site). Functions with the `0x00FFFFFF` and `0xFF000000` masks together: main 39 
 the rest library). Of main's 33 game functions 32 are `INCLUDE_ASM`; `Map_draw_marker_frame` is C (already `addPrim`).
 
 - **Main, linking into the small OT through `D_80098934`:** `Title_update_scene_frame`, `func_80015DB4` (the big OT's head into entry 4),
-  `func_80017B24`, `func_80018534`, `Load_screen_expand_ring`, `Load_screen_close_ring`, `Debug_draw_text`, `Backdrop_draw_layers`, `Effect_draw_radial_mesh`,
+  `func_80017B24`, `Load_screen_spin_step`, `Load_screen_expand_ring`, `Load_screen_close_ring`, `Debug_draw_text`, `Backdrop_draw_layers`, `Effect_draw_radial_mesh`,
   `func_80053B40`, `Moji_draw_window_background`, `Moji_sub_0A_frame_flash`, `func_8005D298`, `func_8005D39C`, `Map_view_draw_cells`, `Map_backdrop_draw`,
   `Start_bar_draw`, `func_80061C50`, `Start_status_strip_draw`, `func_80062118`, `func_80062368`, `func_800640F0`, `Fx_grid_draw`, `Scene_draw_color_overlay`.
 - **Main, 512-entry-OT path:** `Player_draw_prepare` (the splice into the big OT: GTE with the scratch matrix, no `0x3C`/`0x70`),

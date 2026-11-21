@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic file entries, destinations, positions and result bytes.
- * Model: main/game_80017618/func_8001CC7C.s (228 bytes, no branch). With e = Cd_file_table[file]: D_800988C0 = 1, D_80098B42 = 7, Cd_error_flags = 0,
+ * Model: main/game_80017618/Cd_read_buffer_start.s (228 bytes, no branch). With e = Cd_file_table[file]: D_800988C0 = 1, D_80098B42 = 7, Cd_error_flags = 0,
  * D_80098828 = 0 (word), D_80098964 = 0, D_80098A7C = e.lba; CdIntToPos(e.lba, D_80098814); D_800987A4 = the PS1 address of dest, D_8009881C = e.size
  * (read after that call); CdReadyCallback(Cd_ready_cb_buffer); Cd_control_b_retry(2, D_80098814, D_80098A98); Cd_control_b_retry(6, NULL, D_80098A98).
  * Each call's kind and arguments are checked in order, with the whole RAM at that moment; the callees' writes (the position, the result bytes) are
@@ -13,7 +13,7 @@
 #include "ps1ptr.h"
 #include <stdint.h>
 #include <string.h>
-void func_8001CC7C(s32 file, u8 *dest);
+void Cd_read_buffer_start(s32 file, u8 *dest);
 void Cd_ready_cb_buffer(u8 intr, u8 *result);
 #define TABLE 0x82CD0u
 #define POS 0x98814u
@@ -94,7 +94,7 @@ static int same_log(const Log *x, const Log *y) {
             return 0;
     return 1;
 }
-void functest_func_8001CC7C(void) {
+void functest_Cd_read_buffer_start(void) {
     static const u32 files[] = {0, 1, 2, 77, 246, 247};
     static const u32 lbas[] = {0, 150, 0x12345, 0xFFFFFFFFu, 0x7FFFFFFFu};
     static const u32 dests[] = {0x10000, 0x150000, 0x1FF800, 0x1};
@@ -124,7 +124,7 @@ void functest_func_8001CC7C(void) {
         }
         memcpy(ps1ram, start_img, PS1_RAM_SIZE);
         cursor = 0;
-        func_8001CC7C((s32)files[f], ps1ram + dests[d]);
+        Cd_read_buffer_start((s32)files[f], ps1ram + dests[d]);
         FT_CHECK(cursor == want.n && want.n == 4);
         FT_CHECK(memcmp(ps1ram, expected, PS1_RAM_SIZE) == 0);
     }

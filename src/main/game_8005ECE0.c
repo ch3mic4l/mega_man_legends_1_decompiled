@@ -1764,20 +1764,20 @@ void func_80062118(s32 n) {
         p[2] = 0x8C00D1;
         p[4] = 0x80006;
         p[3] = 0x3E82F040;
-        p = PS1_P(u32, func_8006227C(func_8006227C(PS1_A(digits), 0x8C00B4, first, 4), 0x8C00D8, second, 4));
+        p = PS1_P(u32, Start_pair_digits_draw(Start_pair_digits_draw(PS1_A(digits), 0x8C00B4, first, 4), 0x8C00D8, second, 4));
         disp_slot = D_80098934;
         addPrims(&PS1_P(DispBuf, disp_slot[0])->ot, head, p - 5);
         *prim_slot = PS1_A(p);
     }
 }
 
-/* Number_draw_narrow (proposed). Appends narrow decimal digit sprites to the supplied packet cursor.
+/* Appends narrow decimal digit sprites to the supplied packet cursor (the START screen pair func_80062118 calls it twice).
  * The low flag byte limits width; upper flags select zero handling.
  * Returns the advanced cursor, retaining its PS1 address segment. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: emits the narrow decimal digit sprites, rightmost first.
- * Equivalence test: src/pc/functest/func_8006227C.c. */
-u32 func_8006227C(u32 prim, u32 xy, s32 value, s32 flags) {
+ * Equivalence test: src/pc/functest/Start_pair_digits_draw.c. */
+u32 Start_pair_digits_draw(u32 prim, u32 xy, s32 value, s32 flags) {
     s32 rightmost = (flags & 0xFF) - 1;
     s32 i;
     u32 position = xy + (u32)rightmost * 7;
@@ -1799,7 +1799,7 @@ u32 func_8006227C(u32 prim, u32 xy, s32 value, s32 flags) {
     return prim;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_8006227C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", Start_pair_digits_draw);
 #endif
 
 /* the display buffer D_80098934 points to, as func_80062368 links into it: its ordering table slot at +0x8C */

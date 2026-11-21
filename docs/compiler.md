@@ -437,11 +437,11 @@ mechanism (below) and to enable the flag on no file; the loader file stays at th
 
 - *Observed.* At the unit's `-O2` cc1 keeps the address of a global that a function uses several times in a saved
   register across calls. The original rebuilds the address before each use (the loader's `func_8001C95C`,
-  `func_8001CC7C`, `Cd_ring_read_start`, `func_8001B89C`). Compiling the whole file in a scratch object at `-O2
+  `Cd_read_buffer_start`, `Cd_ring_read_start`, `func_8001B89C`). Compiling the whole file in a scratch object at `-O2
   -fno-expensive-optimizations` (the rest of the pipeline unchanged, `-G0`):
   - `func_8001C95C`: exact match (83 differing words and 8 bytes too large at `-O2`). The two variables it compares must be
     `u32`: a signed type gives a signed comparison. The C is in `docs/hard.md`.
-  - `func_8001CC7C`, `Cd_ring_read_start`, `func_8001B89C`: nearer but not matching (7, 16 and 8 differing lines, against
+  - `Cd_read_buffer_start`, `Cd_ring_read_start`, `func_8001B89C`: nearer but not matching (7, 16 and 8 differing lines, against
     56, 53 and 57 words at `-O2`).
   - `func_8001CD60` (now `Cd_ready_cb_buffer`; MATCHING at `-O2`): 64 differing words and 8 bytes too large. The original keeps the ring-buffer
     address in a saved register, the opposite of the four above.

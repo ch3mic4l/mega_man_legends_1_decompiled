@@ -164,7 +164,7 @@ defines union punning, so this is milder than the casts, but it is still a layou
 - **Q2**: main `func_8002E7A8`, 680 B (116 lines as written here). The swfix23 probe matches with the seven pools typed as record
   arrays and the eight counters declared `[]`. The counters are scalars in `game_80031618.c`, so the probe needs an `xdecl_exceptions`
   entry and about 8 files of struct work. It is one function, and the probe is not on master.
-- **Q3**: main `func_80016E90` (324 B) and `Start_status_strip_draw` (540 B) reload a global before each use. Only `volatile` reproduces the
+- **Q3**: main `Screen_curtain_draw` (324 B) and `Start_status_strip_draw` (540 B) reload a global before each use. Only `volatile` reproduces the
   reload, and `volatile` is already an allowed FAKEMATCH class, yet the best is 47 and 89 lines. No ruling makes either match today,
   so the honest answer is to close the class until a form appears.
 - **Q4/Q5**: st00 `func_80112568` (scalar extern, 26 lines) and st02 `func_80103704` (unprototyped args, 2 lines as written). Both

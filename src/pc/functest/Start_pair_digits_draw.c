@@ -14,7 +14,7 @@
 #define PACKETS 0x124000u
 #define SIZE (255*20+32)
 static void wr(u8 *p,u32 w){memcpy(p,&w,4);}
-void functest_func_8006227C(void) {
+void functest_Start_pair_digits_draw(void) {
     static const s32 values[]={0,1,9,10,100,101,1000,1000000000,INT_MAX,-1,-9,-10,-101,INT_MIN};
     static const u32 segments[]={PS1_KSEG0_BASE,PS1_KSEG1_BASE};
     u8 before[SIZE],want[SIZE];
@@ -41,10 +41,10 @@ void functest_func_8006227C(void) {
             value=q;
         }
         memcpy(ps1ram+PACKETS-16,before,SIZE);
-        FT_CHECK(func_8006227C(prim,xy,values[v],opts)==cursor);
+        FT_CHECK(Start_pair_digits_draw(prim,xy,values[v],opts)==cursor);
         FT_CHECK(memcmp(ps1ram+PACKETS-16,want,SIZE)==0);
     }
     /* No-digit and suppressed-zero calls never touch the supplied address. */
-    FT_CHECK(func_8006227C(0xDEADBEEFu,0,INT_MIN,0)==0xDEADBEEFu);
-    FT_CHECK(func_8006227C(0xDEADBEEFu,0,0,0x301)==0xDEADBEEFu);
+    FT_CHECK(Start_pair_digits_draw(0xDEADBEEFu,0,INT_MIN,0)==0xDEADBEEFu);
+    FT_CHECK(Start_pair_digits_draw(0xDEADBEEFu,0,0,0x301)==0xDEADBEEFu);
 }

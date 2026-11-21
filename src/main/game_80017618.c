@@ -743,7 +743,7 @@ typedef struct {
     s16 x, y;
 } Pt16;
 #ifdef NON_MATCHING
-/* FUNCTIONAL; equivalence test: src/pc/functest/func_80018534.c. Matching stopped at 8 differing lines (docs/hard-m7-lane4h.md: the masks
+/* FUNCTIONAL; equivalence test: src/pc/functest/Load_screen_spin_step.c. Matching stopped at 8 differing lines (docs/hard-m7-lane4h.md: the masks
  * 0xFFFFFF / 0xFF000000 are hoisted before the four index pointers); this C is the honest form of docs/hard-m7-maineleventh1.md's defined
  * candidate and docs/hard-m7-solsw55.md's record reading: the points through their real base, the quads as [set][i]; the corner table has no symbol of its own (the asm addresses it as
  * D_80082197 - 3), so it is read as the bytes after D_8008214C's 18 points. */
@@ -757,7 +757,7 @@ void Load_screen_transform_points(s16 cx, s16 cy, s16 angle, s16 scale);
 /* One step of the spinning picture: rotates and scales the 18 points about (0xA0, 0x78) by the step counter (no turn for picture 1),
  * fills the buffer's ten quads with the picture's colour, page and the points' corners and links them into the buffer's table; after
  * 0x40 steps turns the fade overlay on at 0xFF and goes to the next stage-load step. */
-void func_80018534(void) {
+void Load_screen_spin_step(void) {
     POLY_FT4 *p;
     s32 step;
     s32 pic;
@@ -810,7 +810,7 @@ void func_80018534(void) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018534);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Load_screen_spin_step);
 #endif
 
 extern POLY_G4 D_800991D8[][32]; /* per display buffer, the 32 quads of the ring */
@@ -2242,7 +2242,7 @@ extern u8 Cd_ring_flags[10]; /* 1 = slot filled, indexed like Cd_sector_ring */
 void Cd_request_finish(void);
 void Cd_pause_drive(void);
 void Cd_sync_cb(u8 intr, u8 *result);
-void func_8001CC7C(s32 arg0, u8 *arg1);
+void Cd_read_buffer_start(s32 arg0, u8 *arg1);
 void Cd_control_retry(u8 cmd, u8 *param, u8 *result);
 void Cd_control_b_retry(u8 cmd, u8 *param, u8 *result);
 void Cd_set_mode(u8 arg0);
@@ -2281,7 +2281,7 @@ void func_8001B4C4(void) {
 
 
 
-/* State handler of a read-into-buffer request (kind 1: file `file` to the buffer `arg8`): 0 pauses the drive unless it is idle, 1 sets mode 0xA0, 2 waits out D_80098828 ticks, then starts the read (func_8001CC7C), 3 counts polls and ends the request once the ready callback has finished (0x96 polls raise error flag 2). The states fall through into the next one. */
+/* State handler of a read-into-buffer request (kind 1: file `file` to the buffer `arg8`): 0 pauses the drive unless it is idle, 1 sets mode 0xA0, 2 waits out D_80098828 ticks, then starts the read (Cd_read_buffer_start), 3 counts polls and ends the request once the ready callback has finished (0x96 polls raise error flag 2). The states fall through into the next one. */
 void Cd_state_read_buffer(void) {
     s32 state = Cd_state;
 
@@ -2314,7 +2314,7 @@ c2:
         D_80098828 -= 1;
         return;
     }
-    func_8001CC7C(CD_CUR()->file, PS1_P(u8, CD_CUR()->arg8));
+    Cd_read_buffer_start(CD_CUR()->file, PS1_P(u8, CD_CUR()->arg8));
     D_800988D0 = 0;
     D_80098828 = 0;
     Cd_state += 1;
@@ -3021,11 +3021,11 @@ extern u8 D_80098814[]; /* the read position (CdlLOC) */
 #ifdef NON_MATCHING
 /* Starts the sector-by-sector read of file `file` into `dest`: resets the state bytes, sets the read position from the file's LBA, the destination
  * and the remaining size, installs Cd_ready_cb_buffer and issues the seek (2) and read (6) commands.
- * FUNCTIONAL; equivalence test: src/pc/functest/func_8001CC7C.c. The original rebuilds the addresses of D_80098814 and D_80098A98 before each call
- * where cc1 keeps them in saved registers (docs/hard.md, "func_8001CC7C"), the only difference. */
+ * FUNCTIONAL; equivalence test: src/pc/functest/Cd_read_buffer_start.c. The original rebuilds the addresses of D_80098814 and D_80098A98 before each call
+ * where cc1 keeps them in saved registers (docs/hard.md, "Cd_read_buffer_start"), the only difference. */
 void Cd_ready_cb_buffer(u8 intr, u8 *result);
 
-void func_8001CC7C(s32 file, u8 *dest) {
+void Cd_read_buffer_start(s32 file, u8 *dest) {
     s32 lba;
 
     lba = Cd_file_table[file].lba;
@@ -3043,7 +3043,7 @@ void func_8001CC7C(s32 file, u8 *dest) {
     Cd_control_b_retry(6, NULL, D_80098A98);
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001CC7C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Cd_read_buffer_start);
 #endif
 
 
