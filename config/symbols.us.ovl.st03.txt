@@ -38,3 +38,5 @@ Stg_step_forest_dialog_lead = 0x8010CD68; // type:func
 Stg_step_landing_flutter_dialog = 0x8010D7C4; // type:func
 Stg_step_forest_dialog_partner = 0x8010B444; // type:func
 Stg_turn_then_walk_to_actor = 0x8010DE18; // type:func
+Stg_step_forest_dialog_player = 0x80104D04; // type:func
+Stg_step_forest_approach_player = 0x801048E0; // type:func

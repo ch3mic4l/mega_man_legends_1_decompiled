@@ -3586,6 +3586,8 @@ add rows of the table above here.
 | `st03 0x8010D7C4` | `Stg_step_landing_flutter_dialog` | func | D_80117110[5]. The Cardon Forest story-gate trace in docs/pc-playthrough.md identifies the kind-0x25 actor beside the Flutter whose interaction sets scene flag 0x604. |
 | `st03 0x8010B444` | `Stg_step_forest_dialog_partner` | func | func_8010B370 calls this script. Its replies 0xB5, 0xB7 and 0xB9 use the same shared D_800C4C51 dialogue as Stg_step_forest_dialog_lead. |
 | `st03 0x8010DE18` | `Stg_turn_then_walk_to_actor` | func | D_8011714C[2]. Resolves the f0C and f0D actor IDs and signals scene flag 0x606 on the first turn and after the second approach. |
+| `st03 0x80104D04` | `Stg_step_forest_dialog_player` | func | D_80116860[0] in the forest player handler table. Turns toward both actors and plays the player's lines 0xB3 and 0xB8 in response to scene byte 9. |
+| `st03 0x801048E0` | `Stg_step_forest_approach_player` | func | D_80116790[0] in the forest player handler table. Sets a fixed starting pose, waits for scene byte 9 to reach 3, then turns toward D_80100108 and starts walking. |
 | `st0b 0x8010AE94` | `St0b_init_oscillating_actor` | func | behaviour (m7-rulings2 r1, MATCHING): initializes the oscillation and signed yaw step for kind 0x1D. |
 | `st04 0x801067A8` | `St04_init_kind_13` | func | Kind 0x13 initializer. [Evidence](hard-m7-foundwork1.md) |
 | `st17` record kind of `func_8010B7A4` / `func_8010B68C` | `St17CursorRec` (`points` 0x180, `cursor` 0x4E0) | type | layout (m7-matchsweep5 r1): fifteen 8-byte effect points read by index 0..14 and the cursor block whose words 0x24..0x30 hold the four effect records; offsets asserted. |

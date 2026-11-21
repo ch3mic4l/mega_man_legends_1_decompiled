@@ -88,59 +88,54 @@ void func_801048D8(StgHdlRec *arg0);
 extern u8 D_800C4C48[];
 extern SVECTOR D_80100108;
 
-/* Per frame on the player work record: a switch on f0D read as a signed byte. Case 0 sets the
- * saved position and rotation to fixed values (with 16.16 copies of the position), adds 1 to f0D
- * and falls into case 1, which sets f448 = 0x30 and f184 = 0 and adds 1 to f0D. Case 2 adds 1 to
- * f0D when scene byte +9 is 3. Case 3 turns the saved yaw toward D_80100108 with func_80031BEC
- * (limit 0x40) and, when the turn is 0 as an s16, sets f448 = 0xC, the byte at +0x0E to 0xA and
- * adds 1 to f0D. Case 4 counts the byte at +0x0E down and adds 1 to f0D when it reaches 0. Case
- * 5 calls func_8002FF34(pl, 0x50, 0, 0). */
-void func_801048E0(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)rec; /* the handler table D_80116790 passes the record; this one is the player's work */
+/* Set the player's starting pose, wait for the scene cue, then
+ * turn toward the target and start the scripted walk. */
+void Stg_step_forest_approach_player(StgRec *rec) {
+    PL_WORK *player = (PL_WORK *)rec; /* the handler table D_80116790 passes the record; this one is the player's work */
     u8 *scene = D_800C4C48;
     SVECTOR target;
     s32 turn;
 
-    switch (*(s8 *)&pl->f0D) { /* lb: the original reads the state byte signed */
+    switch (*(s8 *)&player->f0D) { /* lb: the original reads the state byte signed */
     case 0:
-        pl->savedPos.x = 0x174B;
-        pl->savedPos.y = -1;
-        pl->savedPos.z = 0x4DA0;
-        pl->savedRot.y = 0x524;
-        pl->savedRot.x = 0;
-        pl->savedRot.z = 0;
-        pl->savedFix.x = (u32)(s32)pl->savedPos.x << 16;
-        pl->savedFix.y = (u32)(s32)pl->savedPos.y << 16;
-        pl->savedFix.z = (u32)(s32)pl->savedPos.z << 16;
-        pl->f0D++;
+        player->savedPos.x = 0x174B;
+        player->savedPos.y = -1;
+        player->savedPos.z = 0x4DA0;
+        player->savedRot.y = 0x524;
+        player->savedRot.x = 0;
+        player->savedRot.z = 0;
+        player->savedFix.x = (u32)(s32)player->savedPos.x << 16;
+        player->savedFix.y = (u32)(s32)player->savedPos.y << 16;
+        player->savedFix.z = (u32)(s32)player->savedPos.z << 16;
+        player->f0D++;
         /* fallthrough */
     case 1:
-        pl->f448 = 0x30;
-        pl->f184 = 0;
-        pl->f0D++;
+        player->f448 = 0x30;
+        player->f184 = 0;
+        player->f0D++;
         break;
     case 2:
         if (scene[9] == 3) { /* PS1-layout: scene byte +9 */
-            pl->f0D++;
+            player->f0D++;
         }
         break;
     case 3:
         target = D_80100108;
-        turn = func_80031BEC((SVECTOR *)&pl->pos, &target, pl->rot.y, 0x40);
-        pl->savedRot.y = (pl->savedRot.y + turn) & 0xFFF;
+        turn = func_80031BEC((SVECTOR *)&player->pos, &target, player->rot.y, 0x40);
+        player->savedRot.y = (player->savedRot.y + turn) & 0xFFF;
         if ((s16)turn == 0) {
-            pl->f448 = 0xC;
-            pl->f0E = 0xA;
-            pl->f0D++;
+            player->f448 = 0xC;
+            player->f0E = 0xA;
+            player->f0D++;
         }
         break;
     case 4:
-        if (--pl->f0E == 0) {
-            pl->f0D++;
+        if (--player->f0E == 0) {
+            player->f0D++;
         }
         break;
     case 5:
-        func_8002FF34(pl, 0x50, 0, 0);
+        func_8002FF34(player, 0x50, 0, 0);
         break;
     }
 }
@@ -252,58 +247,53 @@ extern u32 D_800C4C6C[];
 extern u32 D_800C4C70;
 extern u32 D_80098A58;
 
-/* Per frame on the player work record: a switch on f0D read as an s8. Case 0 sets fixed saved
- * position and rotation values (with 16.16 copies), f448 = 0x30 and f184 = 0, and adds 1 to f0D.
- * Case 1 turns the saved yaw toward the pos of the record at D_800C4C70 with func_80031BEC
- * (limit 0x800), adds 1 to f0D and falls into case 2. Cases 2, 4 and 5 wait for scene byte +9 to
- * equal 1, 5 and 6 respectively and then add 1 to f0D (case 2 and 5 first call func_80053A08(0,
- * 0xB3 / 0xB8), case 4 turns toward the record at D_800C4C6C[0]). Cases 3 and 6 add 1 to f0D and
- * call func_8001F158() once D_80098A58 mask 0x08000000 is clear. */
-void func_80104D04(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)rec;
+/* Position the player for the forest dialogue and face each actor
+ * at its cue. Advance after each of the player's two lines finishes. */
+void Stg_step_forest_dialog_player(StgRec *rec) {
+    PL_WORK *player = (PL_WORK *)rec;
     u8 *scene = D_800C4C48;
 
-    switch ((s8)pl->f0D) {
+    switch ((s8)player->f0D) {
     case 0:
-        pl->savedPos.x = 0x16F7;
-        pl->savedPos.y = -1;
-        pl->savedPos.z = 0x4E9A;
-        pl->savedRot.y = 0xC1C;
-        pl->f448 = 0x30;
-        pl->savedRot.x = 0;
-        pl->savedRot.z = 0;
-        pl->f184 = 0;
-        pl->savedFix.x = (u32)pl->savedPos.x << 16;
-        pl->savedFix.y = (u32)pl->savedPos.y << 16;
-        pl->savedFix.z = (u32)pl->savedPos.z << 16;
-        pl->f0D++;
+        player->savedPos.x = 0x16F7;
+        player->savedPos.y = -1;
+        player->savedPos.z = 0x4E9A;
+        player->savedRot.y = 0xC1C;
+        player->f448 = 0x30;
+        player->savedRot.x = 0;
+        player->savedRot.z = 0;
+        player->f184 = 0;
+        player->savedFix.x = (u32)player->savedPos.x << 16;
+        player->savedFix.y = (u32)player->savedPos.y << 16;
+        player->savedFix.z = (u32)player->savedPos.z << 16;
+        player->f0D++;
         break;
     case 1:
-        pl->savedRot.y = (pl->savedRot.y + func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&PS1_P(StgMove, D_800C4C70)->pos, pl->rot.y, 0x800)) & 0xFFF;
-        pl->f0D++;
+        player->savedRot.y = (player->savedRot.y + func_80031BEC((SVECTOR *)&player->pos, (SVECTOR *)&PS1_P(StgMove, D_800C4C70)->pos, player->rot.y, 0x800)) & 0xFFF;
+        player->f0D++;
         /* fallthrough */
     case 2:
         if (scene[9] == 1) {
             func_80053A08(0, 0xB3);
-            pl->f0D++;
+            player->f0D++;
         }
         break;
     case 4:
         if (scene[9] == 5) {
-            pl->savedRot.y = (pl->savedRot.y + func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&PS1_P(StgMove, D_800C4C6C[0])->pos, pl->rot.y, 0x800)) & 0xFFF;
-            pl->f0D++;
+            player->savedRot.y = (player->savedRot.y + func_80031BEC((SVECTOR *)&player->pos, (SVECTOR *)&PS1_P(StgMove, D_800C4C6C[0])->pos, player->rot.y, 0x800)) & 0xFFF;
+            player->f0D++;
         }
         break;
     case 5:
         if (scene[9] == 6) {
             func_80053A08(0, 0xB8);
-            pl->f0D++;
+            player->f0D++;
         }
         break;
     case 3:
     case 6:
         if (!(D_80098A58 & 0x08000000)) {
-            pl->f0D++;
+            player->f0D++;
             func_8001F158();
         }
         break;
