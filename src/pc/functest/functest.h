@@ -617,7 +617,7 @@ void functest_st0e_func_8010E8A0(void);
 void functest_shl_02_Shl_initialize_aimed_shot(void);
 void functest_shl_0b_Shl_update_timed_effect(void);
 void functest_shl_06_Shl06_update_shot(void);
-void functest_shl_06_func_800D8854(void);
+void functest_shl_06_Shl06_initialize_spread_shots(void);
 void functest_shl_03_Shl03_update_shot(void);
 void functest_st12_func_801019EC(void);
 void functest_shl_05_Shl05_initialize_shot(void);

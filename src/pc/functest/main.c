@@ -766,7 +766,7 @@ static const struct {
     {"st0f_func_80101C4C", functest_st0f_func_80101C4C},
     {"shl_03_Shl03_update_shot", functest_shl_03_Shl03_update_shot},
     {"shl_06_Shl06_update_shot", functest_shl_06_Shl06_update_shot},
-    {"shl_06_func_800D8854", functest_shl_06_func_800D8854},
+    {"shl_06_Shl06_initialize_spread_shots", functest_shl_06_Shl06_initialize_spread_shots},
     {"st11_func_80101218", functest_st11_func_80101218},
     {"st0a_func_801029CC", functest_st0a_func_801029CC},
     {"st11_func_801022CC", functest_st11_func_801022CC},
