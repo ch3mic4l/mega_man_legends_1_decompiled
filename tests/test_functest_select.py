@@ -13,7 +13,7 @@ fs = importlib.util.module_from_spec(spec)
 sys.modules["functest_select"] = fs
 spec.loader.exec_module(fs)
 
-TESTS = ["func_8001F798", "func_80031418", "st05_func_80103B10", "st00_func_80103B10", "support_Support_open_step", "func_800364B0", "fntwins"]
+TESTS = ["func_8001F798", "func_80031418", "st05_Stg_step_title_continue", "st00_func_80103B10", "support_Support_open_step", "func_800364B0", "fntwins"]
 OBJ = "build/pc/obj/"
 
 
@@ -27,7 +27,7 @@ def write(root, rel, text):
 UNITS = {
     "src/pc/functest/func_8001F798.c": ["include/common.h", "src/pc/functest/functest.h", "src/pc/functest/fullmem.h"],
     "src/pc/functest/func_80031418.c": ["include/common.h", "src/pc/functest/functest.h"],
-    "src/pc/functest/st05_func_80103B10.c": ["include/common.h", "src/pc/functest/functest.h"],
+    "src/pc/functest/st05_Stg_step_title_continue.c": ["include/common.h", "src/pc/functest/functest.h"],
     "src/pc/functest/st00_func_80103B10.c": ["include/common.h", "src/pc/functest/functest.h"],
     "src/pc/functest/support_Support_open_step.c": ["include/common.h", "src/pc/functest/functest.h"],
     "src/pc/functest/func_800364B0.c": ["include/common.h", "src/pc/functest/functest.h", "include/gamehelpers.h"],
@@ -133,7 +133,7 @@ def test_a_shared_harness_or_runtime_file_runs_everything(tree):
 
 def test_a_changed_production_file_selects_the_tests_named_for_what_it_defines(tree):
     assert sel(tree, "src/main/game_8001F000.c")[0] == {"func_8001F798", "fntwins"}      # fntwins names no function: it depends on every non-test file
-    assert sel(tree, "src/ovl/st05/text_80103B10.c")[0] == {"st05_func_80103B10", "fntwins"}      # not st00's, the same address
+    assert sel(tree, "src/ovl/st05/text_80103B10.c")[0] == {"st05_Stg_step_title_continue", "fntwins"}      # not st00's, the same address
     assert sel(tree, "src/ovl/st00/text_80103B10.c")[0] == {"st00_func_80103B10", "fntwins"}
     assert sel(tree, "src/ovl/support/text.c")[0] == {"support_Support_open_step", "fntwins"}
 

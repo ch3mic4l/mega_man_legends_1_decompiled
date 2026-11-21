@@ -279,7 +279,7 @@ s32 func_8003AC24(s32 key) {
     return ft_hook_func_8003AC24 != NULL ? ft_hook_func_8003AC24(key) : ft_real_func_8003AC24(key);
 }
 
-/* the callees of func_80103B10 (st05_func_80103B10.c): one generic hook, a NULL hook calls the production function */
+/* the callees of func_80103B10 (st05_Stg_step_title_continue.c): one generic hook, a NULL hook calls the production function */
 FtGenHook *ft_gen_hook;
 
 #define FTG_ARG(x) ((long long)(intptr_t)(x))
