@@ -234,7 +234,7 @@ extern u8 D_800C0C24, D_800C4C48;
 void func_8001D990(void);
 void func_80063C30(void);
 void func_80019C20(void);
-void func_80019D18(void);
+void Music_start_area_sequence(void);
 void Camera_translate(s16 *v);
 void Pool_free_or_shift(s32 pools, s16 *offset);
 void func_8003B140(void);
@@ -268,7 +268,7 @@ void Game_play_state(GameRec *rec) {
         }
         Game_step_frame();
         D_800A3A00 = D_800A39F0;
-        func_80019D18();
+        Music_start_area_sequence();
         break;
     case 1:
         Game_step_frame();
@@ -624,7 +624,7 @@ void Support_screen_state(GameRec *rec) {
                 func_80017C30(1);
                 rec->state = 3;
                 rec->sub = 1;
-                func_80019D18();
+                Music_start_area_sequence();
             } else {
                 rec->state = 3;
                 rec->sub = 6;

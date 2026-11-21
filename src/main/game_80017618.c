@@ -1170,7 +1170,7 @@ void Load_screen_transform_points(s16 cx, s16 cy, s16 angle, s16 scale) {
 
 extern s16 D_8008222A[]; /* the halfwords D_8008222A[0] down to [-5]: not $gp in the asm: [] */
 
-/* Stage hook, entry 4 of the table D_800823A0 (func_80019C20, func_80019D18 and func_80019FB4 call the table through StageHook with 1 or 0; the argument is unused here). Fills six
+/* Stage hook, entry 4 of the table D_800823A0 (func_80019C20, Music_start_area_sequence and func_80019FB4 call the table through StageHook with 1 or 0; the argument is unused here). Fills six
  * halfwords, from D_8008222A down to [-5], with one value: 2 while scene flag 6 is set and flag 0x2C is clear, else 7. What the halfwords and the values 2 and 7 mean is not known (they may
  * belong to the per-stage u16 tables of D_80082320, indexed by the entry point), so the name stays func_.
  * PS1-layout: the cursor is a PS1 address stepped back by 2 per store, translated at each store (as func_800199F8). */
@@ -1409,24 +1409,23 @@ void func_80019C20(void) {
 }
 
 
-/* Per-frame stage music hook: runs the stage's hook (D_800823A0) with 0, then starts the sequence the stage's table names for the entry
- * point (func_8001A008) or, without one, steps the running sequences (func_8001B33C); finally clears the 0x800 request bit.
- * The stage table holds halfwords: the entry for the current sub-stage is the sequence id, 0xFFFF means none. A stage without a table
- * (D_80082320 entry 0) has none either; `found` is that test as a value, and the callee takes the id as a u16. */
-void func_80019D18(void) {
-    u32 hook = D_800823A0[Game_stage];
-    u32 table;
-    s32 id;
-    s32 found;
+/* At stage entry or on return from START, runs the current stage's music
+ * hook with 0. Starts the entry point's sequence if the stage table supplies
+ * one, otherwise steps the existing sequences. Clears the change request. */
+void Music_start_area_sequence(void) {
+    u32 stage_hook = D_800823A0[Game_stage];
+    u32 sequence_table;
+    s32 sequence_id;
+    s32 has_sequence;
 
-    if (hook != 0) {
-        PS1_FN(StageHook, hook)(0);
+    if (stage_hook != 0) {
+        PS1_FN(StageHook, stage_hook)(0);
     }
-    id = 0;
-    table = D_80082320[Game_stage];
-    found = table != 0 && (id = PS1_P(u16, table)[D_800C1B61[0]]) != 0xFFFF;
-    if (found) {
-        func_8001A008(id, 0, 0);
+    sequence_id = 0;
+    sequence_table = D_80082320[Game_stage];
+    has_sequence = sequence_table != 0 && (sequence_id = PS1_P(u16, sequence_table)[D_800C1B61[0]]) != 0xFFFF;
+    if (has_sequence) {
+        func_8001A008(sequence_id, 0, 0);
     } else {
         func_8001B33C();
     }

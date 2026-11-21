@@ -308,7 +308,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_80012C80 | main | c FUNCTIONAL | kept at r2, the code holds a device: a goto-shaped slot loop with a narrowing `(s16)` cast on a counter that only reproduces the original flow | c6fc53547 |
 | Cd_enqueue_4_id | main | c FUNCTIONAL | kept at r2, the code holds a device: word accesses to the request node instead of its fields, with the index, selector and flag computed into locals ahead of the stores; m7-repromote2 r2: field form (CdRequest kind/file/arg8/argC, values inline, no locals) 38 differing lines, 180 vs 188 B (score 1765); m7-mainsecond3 r1: five more field forms (typed CdRequest tail, with and without sel/idx/flag locals, Cd_request_tail stored before or after D_800989C0) all 37 differing lines, 184 vs 188 B (scores 1980-2175): cc1 schedules the field stores differently from the target (a2 loaded early, D_800989B8 stored before kind), so only the word form matches | 9c82f0984 |
 | Load_screen_expand_ring | main | c FUNCTIONAL | kept at r2, the code holds a device: a narrow `s8` counter and extra pointer locals (`init`, `db2`) that only steer the allocation | 9c82f0984 |
-| func_80019D18 | main | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 9c82f0984 |
+| Music_start_area_sequence | main | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 9c82f0984 |
 | func_8001E6C0 | main | c FUNCTIONAL | kept at r2, the code holds a device: three values read into locals (`x`, `y`, `a`) ahead of a run of stores they are used after; m7-repromote2: plain form 23 differing lines, 2 with two moves | 226662797 |
 | func_8002DD1C | main | c FUNCTIONAL | kept at r2, the code holds a device: a copy through a local pair and a local struct (`t0`, `t1`, `t`) before the store; m7-repromote1: `Row8 t; t = tbl[i];` 2 lines off (score 60), direct stores to the struct 5 lines (265), an initialiser 9 lines and 96 vs 76 bytes | 962584ce5 |
 | func_80043F70 | main | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register); m7-repromote2 r2: plain form (one store per matrix word, f0D read twice, no copy local, reads at their uses) is 37 differing lines, 592 vs 604 B; with the original matrix stores and the reads moved, 32 differing lines | 72bbaa67a |
@@ -586,7 +586,7 @@ Range base `053e4573`. The review (`.team/m7-devsweep2-review.md`) sampled 8 D10
 2 D5 demotions the sibling frame-slot ruling keeps. A demotion for nothing loses a MATCHING function, so the whole D10 and D5 sets got a second look.
 
 **Review findings 1-4.** `Logo_scene_wait` / `Logo_scene_movie` back to MATCHING with sibling comments (each names the other: both allocate a 32 B frame and save only `ra` at sp+24);
-`Moji_cmd_A9_clear_bit16` and `func_80019D18` back to MATCHING with reworded comments; `Save_image_build`'s three extentlint sites tagged `/* PS1-layout */`;
+`Moji_cmd_A9_clear_bit16` and `Music_start_area_sequence` back to MATCHING with reworded comments; `Save_image_build`'s three extentlint sites tagged `/* PS1-layout */`;
 `devicelint` D5 now accepts a Capcom-style sibling name (`[tools]`, with a test).
 
 **Counts (after r2; before: D10 156 FUNCTIONAL, D5 141 FUNCTIONAL).**
@@ -608,7 +608,7 @@ the `shl_*` shells or the `st*` stages. The formlint findings of the restored fu
 
 ### Restored from D10 (64)
 
-- main: Moji_cmd_A9_clear_bit16, Moji_draw_E3_scenario_text_request, func_80019D18, func_8005C8A4, func_80063EF0, func_80065AA8
+- main: Moji_cmd_A9_clear_bit16, Moji_draw_E3_scenario_text_request, Music_start_area_sequence, func_8005C8A4, func_80063EF0, func_80065AA8
 - st02: func_80101500
 - st03: func_80104B80, func_801089C8, func_8010E4D8
 - st04: func_8010528C
