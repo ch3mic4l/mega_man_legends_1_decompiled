@@ -119,7 +119,7 @@ extern u16 D_800B55F2;
 extern s16 D_800B55F4;
 extern s8 D_80118514;
 s32 func_80042238(u8 *);
-void func_801023A4(StgRec *arg0);
+void Stg_setup_painter_scene(StgRec *arg0);
 void func_8001E6C0(s32, s32, s32);
 void Camera_start_player(void);
 void Camera_move_start(s32 *, s32, s32, s32);

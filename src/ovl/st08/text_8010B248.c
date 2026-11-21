@@ -124,7 +124,7 @@ extern u16 D_800B55F2;
 extern s16 D_800B55F4;
 extern s8 D_80118514;
 s32 func_80042238(u8 *);
-void func_801023A4(StgRec *arg0);
+void Stg_setup_painter_scene(StgRec *arg0);
 extern u32 D_8011330C[];
 void func_80102B58(StgRec *arg0);
 extern u32 D_80113874[];

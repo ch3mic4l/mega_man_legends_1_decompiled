@@ -43,3 +43,4 @@ Stg_fx_matrix_build = 0x8010BCBC; // type:func
 Stg_flag_1FF_set = 0x80101404; // type:func
 Stg_step_painter_scene = 0x80102498; // type:func
 Stg_step_looping_scene_actor = 0x80105718; // type:func
+Stg_setup_painter_scene = 0x801023A4; // type:func
