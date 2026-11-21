@@ -1060,6 +1060,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle3 r1: st11 `text.c` Clozer Woods entry callback `func_801003C4` | in progress |
 | lane4 | m7-stgsingle3 r1: st10 `text.c` Yass Plateau entry handler `func_8010079C` | in progress |
 | lane4 | m7-stgsingle3 r1: st10 `text_80108C68.c` motion snapshot dispatcher `func_8010AC08` | in progress |
+| lane4 | m7-stgsingle3 r1: st0e `text.c` Cardon entry-3 gate and phase-5 actor cue. `text_8010148C.c` and `text_80109094.c` proposals only | in progress |
 
 ## Coordination point: `game_80037534.c`
 
