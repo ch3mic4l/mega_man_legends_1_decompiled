@@ -599,6 +599,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x800392CC` | `Camera_step_behind_player` (was `func_800392CC`) | func | Behaviour: `Camera_scene_step` calls at `0x800388F0` while hold is set. Aims behind the player, interpolating the button-selected distance and applying the current shake. |
 | `main 0x80037C50` | `Stage_idx_push_break_cell` (was `func_80037C50`) | func | Linked call 0x800377F0 from `Stage_idx_damage`. The routine packs the record's relative cell coordinates into the stack read by the per-frame drain. |
 | `main 0x80037F60` | `Stage_idx_drain_break_cells` (was `func_80037F60`) | func | Linked call 0x80015E44 in `Game_step_frame`. Dispatches the top break cell until the pending depth reaches zero. |
 | `main 0x8001F6C4` | `Stage_queue_sound_file` (was `func_8001F6C4`) | func | Linked calls 0x8005103C and 0x80051494 in `Stage_trigger_test`. Queues the requested stage bank first, then queues a new file for the requested entry when the bank is already loaded. |

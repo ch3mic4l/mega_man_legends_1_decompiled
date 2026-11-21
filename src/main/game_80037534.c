@@ -637,7 +637,7 @@ extern u8 D_80097D5C[], D_80097D60[];
 extern s16 D_80098660, D_80098662, D_80098664;
 void func_8001E550(void);
 void Camera_run_queued_command(void);
-void func_800392CC(void);
+void Camera_step_behind_player(void);
 s32 Camera_yaw_limit(s32 yaw, s32 margin, s32 step);
 s32 Camera_yaw_distance(s32 yaw, s32 cam_yaw);
 
@@ -653,7 +653,7 @@ s32 Camera_yaw_distance(s32 yaw, s32 cam_yaw);
     cam->home.w[2] = CAM_TARGET()->pos.z
 
 /* The scene camera's step (the block D_800A3958, PS1-layout; +4 mode, +5 state, +6 a hold flag): after Camera_run_queued_command it does nothing but
- * func_8001E550 unless the mode byte is 1, and func_800392CC while the hold flag is set. Else the state byte picks a follow behaviour: 0 blends
+ * func_8001E550 unless the mode byte is 1, and Camera_step_behind_player while the hold flag is set. Else the state byte picks a follow behaviour: 0 blends
  * the position / angle words (+0xC, +0x10, +0x14 and +0x48..+0x50 from the two goal sets at +0x24.. / +0x3C.. and +0x68.. / +0x88..) by the
  * blend byte +0xA toward the player (stepped by +9; -1 = settled) or, settled and not locked (+1), follows the player with a speed-dependent
  * turn (D_80097D28, from D_800B5264 and Camera_yaw_limit / Camera_yaw_distance) and a distance word D_80097D2C (0x200..0x300, grown by 10 while the
@@ -679,7 +679,7 @@ void Camera_scene_step(void) {
     }
     D_80098668++;
     if (D_800A3958.lock != 0) {
-        func_800392CC();
+        Camera_step_behind_player();
         D_8009866C = D_800A3958.lock;
         return;
     }
@@ -913,7 +913,7 @@ extern s32 Camera_distance_blend_active, Camera_distance_blend_frames, Camera_di
 #define CAMB4(o) (*((u8 *)&D_800A3958 + (o))) /* PS1-layout: a byte of the camera block */
 /* Follow behind the player while the scene camera is held. Blend between two
  * distances on a pad press, then aim with the current shake offset. */
-void func_800392CC(void) {
+void Camera_step_behind_player(void) {
     u8 *camera = (u8 *)&D_800A3958; /* PS1-layout */
 
     D_800A39A0[0] = D_800B51C4[0];
