@@ -747,43 +747,40 @@ void func_801176C0(StgRec *r) {
 extern SVECTOR D_80131860[1];
 extern s16 D_80131864;
 
-/* Switch on state. Case 0: state++, fAC = 0x12, f36C = 0x10. Case 1: f36C--; when (s16)f36C < 0:
- * fAC = 1, f44 = 0x38, f64 = 0x20, state++. Case 2: when fA6 is nonzero func_8001A008(0x111, 0,
- * 0); f56 = (f56 + func_80031BEC(&pos, D_80131860, f56, f64)) & 0xFFF; func_8002FEA4(rec, f44,
- * f46, f48); when the squared x/z distance from D_80131860[0].vx and D_80131864 is below 0x800:
- * fAC = 0, f44 = 0, state++. */
-void func_8011777C(StgRec *r) {
+/* Waits for the opening animation, then walks to D_80131860.
+ * The walking cue follows fA6 and the actor stops on arrival. */
+void St05_step_delayed_waypoint_walk(StgRec *actor) {
     s32 dx;
     s32 dz;
 
-    switch (r->state) {
+    switch (actor->state) {
     case 0:
-        r->state++;
-        r->fAC = 0x12;
-        r->f36C = 0x10;
+        actor->state++;
+        actor->fAC = 0x12;
+        actor->f36C = 0x10;
         break;
     case 1:
-        r->f36C = r->f36C - 1;
+        actor->f36C = actor->f36C - 1;
         /* f36C is reread for the test, not cached in a local: the local changes 3 lines */
-        if ((s16)r->f36C < 0) {
-            r->fAC = 1;
-            r->f44 = 0x38;
-            r->f64 = 0x20;
-            r->state++;
+        if ((s16)actor->f36C < 0) {
+            actor->fAC = 1;
+            actor->f44 = 0x38;
+            actor->f64 = 0x20;
+            actor->state++;
         }
         break;
     case 2:
-        if (r->fA6 != 0) {
+        if (actor->fA6 != 0) {
             func_8001A008(0x111, 0, 0);
         }
-        r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, D_80131860, r->f56, r->f64)) & 0xFFF;
-        func_8002FEA4((u8 *)r, r->f44, r->f46, r->f48);
-        dx = r->pos.x - D_80131860[0].vx;
-        dz = r->pos.z - D_80131864;
+        actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, D_80131860, actor->f56, actor->f64)) & 0xFFF;
+        func_8002FEA4((u8 *)actor, actor->f44, actor->f46, actor->f48);
+        dx = actor->pos.x - D_80131860[0].vx;
+        dz = actor->pos.z - D_80131864;
         if (dx * dx + dz * dz < 0x800) {
-            r->fAC = 0;
-            r->f44 = 0;
-            r->state++;
+            actor->fAC = 0;
+            actor->f44 = 0;
+            actor->state++;
         }
         break;
     }
