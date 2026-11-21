@@ -1144,16 +1144,15 @@ extern s32 D_80097D6C;
 extern u32 D_80097D70;
 extern s32 D_8009869C[]; /* the ring of 8 words (head D_80097D6C, count D_80097D70); unsized because a 32-byte object would be addressed from gp */
 
-/* Adds a PS1 address to the scene camera's eight-entry command ring.
- * Returns 1 after enqueueing it and 0 when the ring is full. */
-s32 Camera_queue_command(s32 command_addr) {
-    u32 count = D_80097D70;
+/* Appends `value` to the 8-word ring (head D_80097D6C, count D_80097D70); returns 1, or 0 when the ring is full. */
+s32 func_800399EC(s32 value) {
+    u32 n = D_80097D70;
 
-    if (count >= 8) {
+    if (n >= 8) {
         return 0;
     }
-    D_80097D70 = count + 1;
-    D_8009869C[(D_80097D6C + count) & 7] = command_addr;
+    D_80097D70 = n + 1;
+    D_8009869C[(D_80097D6C + n) & 7] = value;
     return 1;
 }
 
@@ -1161,10 +1160,10 @@ s32 Camera_queue_command(s32 command_addr) {
 void func_80039A38(s32 rec) {
     D_80097D6C = 0;
     D_80097D70 = 0;
-    Camera_queue_command(rec);
+    func_800399EC(rec);
 }
 
-/* Runs the oldest command queued by Camera_queue_command, at the start of the camera step func_80038894: 1 sets the camera's follow state to 0, 2 to 4;
+/* Runs the oldest command queued by func_800399EC, at the start of the camera step func_80038894: 1 sets the camera's follow state to 0, 2 to 4;
  * 3 saves the whole camera block to D_8009A478 and sets the state 6; 4 restores the block and sets the state 4; others do nothing
  * (cases 0 and 6 are written out: the jump table spans 0..6). */
 void func_80039A60(void) {
