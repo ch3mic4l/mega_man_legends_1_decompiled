@@ -231,7 +231,7 @@ extern s32 D_800A39F4, D_800A39F8; /* words 1 and 2 of D_800A39F0, written by th
 extern s32 D_80098004;
 extern s32 D_80098A58[];
 extern u8 D_800C0C24, D_800C4C48;
-void func_8001D990(void);
+void Scene_step_transition(void);
 void func_80063C30(void);
 void func_80019C20(void);
 void Music_start_area_sequence(void);
@@ -253,7 +253,7 @@ void Game_play_state(GameRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s16 vec[3];
 
-    func_8001D990();
+    Scene_step_transition();
     func_80063C30();
     switch (rec->sub) {
     case 0:

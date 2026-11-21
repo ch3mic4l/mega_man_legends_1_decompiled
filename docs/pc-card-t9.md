@@ -1031,7 +1031,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zl/` (not committed
 |---|---|---|
 | (T9zk state) | `main:func_8002CA10` (264 B) | `func_8002CA10` 0 |
 | `func_8002CA10`, `Pool_free_below_entry_area` | `st05:func_8011B0B4` (index 812) | `Pool_free_below_entry_area` 1, `func_8002CA10` 5 |
-| `func_8011B0B4` | `st05:func_80101A70` (372 B; `func_801017C4` text.c <- `func_8001D990` <- `Game_play_state`) | `Pool_free_below_entry_area` 1, `func_8002CA10` 1,075, `func_8011B0B4` 214 |
+| `func_8011B0B4` | `st05:func_80101A70` (372 B; `func_801017C4` text.c <- `Scene_step_transition` <- `Game_play_state`) | `Pool_free_below_entry_area` 1, `func_8002CA10` 1,075, `func_8011B0B4` 214 |
 | `func_80101A70` | `st05:func_8011E92C` (488 B; entry 6 of the ObjCall table `D_8012D9A4`, called by the slot loop `func_80017094` of `D_800C3580` <- `func_80015DB4` <- `Game_play_state`) | 1 / 1,080 / 214 |
 | `func_8011E92C` | `st05:func_8011EC1C` (988 B; entry 0 of `D_80131B1C`, reached as `func_8011E92C` -> `D_80131B10[f08]` = `func_8011EB14` -> `func_8011EBAC`) | `Pool_free_below_entry_area` 1, `func_8002CA10` 1,080, `func_8011B0B4` 214, `func_80101A70` 1, `func_8011E92C` 1 |
 
@@ -1093,7 +1093,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zn/` (not committed
 |---|---|---|---|---|---|---|---|---|---|
 | `func_800384A4` | `st05:func_8011EFF8` (1,448 B) | 1 | 10,315 | 2,202 | 1 | 1,989 | 61 | 1,988 | 1,548 |
 | `func_8011EFF8` | `st05:func_80101C24` (684 B) | 1 | 10,315 | 3,984 | 1 | 3,605 | 61 | 1,988 | 1,548 |
-| `func_80101C24` | `main:Hud_row_take` (200 B, `game_800485E4.c`; called from `func_80101C24` through `func_8001D990`) | 1 | 10,315 | 3,984 | 1 | 3,605 | 61 | 1,988 | 1,548 |
+| `func_80101C24` | `main:Hud_row_take` (200 B, `game_800485E4.c`; called from `func_80101C24` through `Scene_step_transition`) | 1 | 10,315 | 3,984 | 1 | 3,605 | 61 | 1,988 | 1,548 |
 | `Hud_row_take` | `main:func_8005C978` (60 B, `game_800485E4.c`) | 1 | 10,315 | 3,984 | 1 | 3,605 | 61 | 1,988 | 1,548 |
 | `func_8005C978` | `main:Hud_draw_object_bar` (512 B, index 206, reached from `func_8005C2B8`) | 1 | 10,315 | 3,984 | 1 | 3,605 | 61 | 1,988 | 1,548 |
 | `Hud_draw_object_bar` | `main:func_8005D39C` (292 B, index 207, the sprite call with an extra word) | 1 | 10,320 | 3,984 | 1 | 3,605 | 61 | 1,988 | 1,548 |

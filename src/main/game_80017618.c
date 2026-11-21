@@ -3447,24 +3447,25 @@ extern s8 D_800C356C[];   /* nonzero: skip the stage hook below */
 extern u32 D_80088FA8[]; /* per stage: PS1 code address of a routine run while the record D_800C4C48 is idle */
 extern u32 D_80089024[]; /* per record mode (byte +1 of D_800C4C48): PS1 code address of its handler */
 
-/* Per-frame step of the record at D_800C4C48 (byte 0: nonzero while a transition is running, byte 1: its mode, 0xFF = none). While idle
- * it runs the stage's routine; then the mode's handler gets the record; when the transition has ended it clears the mode's flag 0x380 + mode. */
-void func_8001D990(void) {
-    u8 *rec = D_800C4C48;
+/* Game_play_state calls this before advancing play. An idle scene may
+ * start a transition through its stage hook. Active scenes dispatch by
+ * mode; a completed scene updates the flag at 0x380 plus its mode. */
+void Scene_step_transition(void) {
+    u8 *scene = D_800C4C48;
 
-    if (rec[0] == 0) {
+    if (scene[0] == 0) {
         if (D_800C356C[0] == 0) {
             PS1_FN(ModeFn, D_80088FA8[Game_stage])();
         }
-        if (rec[0] == 0) {
+        if (scene[0] == 0) {
             return;
         }
     }
-    if (rec[1] != 0xFF) {
-        PS1_FN(RecFn, D_80089024[rec[1]])(rec);
+    if (scene[1] != 0xFF) {
+        PS1_FN(RecFn, D_80089024[scene[1]])(scene);
     }
-    if (rec[0] == 0) {
-        func_8001DA8C(rec[1] + 0x380);
+    if (scene[0] == 0) {
+        func_8001DA8C(scene[1] + 0x380);
     }
 }
 
