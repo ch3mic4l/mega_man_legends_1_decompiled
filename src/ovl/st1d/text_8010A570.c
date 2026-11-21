@@ -664,7 +664,7 @@ void Stg_init_actor_record(StgRec *actor) {
     actor->f00 |= 2;
     actor->f0F = actor->f03 & 0xF;
     group = (u8 *)actor + 0x348; /* PS1-layout: the group at +0x348 */
-    tmr = (StgTmr *)((u8 *)actor + 0x1D8); /* PS1-layout: the state timer record at +0x1D8, taken up front like the group, as the sibling steps do (func_8010BAEC, func_8010C070) */
+    tmr = (StgTmr *)((u8 *)actor + 0x1D8); /* PS1-layout: the state timer record at +0x1D8, taken up front like the group, as the sibling steps do (func_8010BAEC, Stg_gunner_attack_step) */
     func_8002F9C4((u8 *)actor, (u8 *)actor + 0xF); /* PS1-layout: the address of f0F as a byte pointer */
     actor->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0); /* f15E is set again below */
@@ -887,14 +887,11 @@ void func_8010C024(StgRec *rec) {
 extern u32 D_80114DE4[];
 void func_8010C9AC(StgRec *rec, s32 mode);
 
-/* Runs while mask 0x10 of the byte at +0x3B4 is set or f0B != 0 (otherwise f09 = 0, state = 0,
- * f1D8 = 0). With f0B < 2 turns f56 toward the player pos with func_80031BEC (limit 0x20); with
- * f0B == 0 calls func_8002FEA4. Counts f1D8 down; at 0 calls D_80114DE4[f03 & 0xF](rec), then
- * tests f0B == 1, 2 and 3 in turn. Each phase picks fAC/fAD animations through func_800322A8 and
- * fires bursts with func_8010C9AC (modes 0, 1, 2; mode 2 four times per step), phase 3 plays a
- * sound from masks 0x08/0x10/0x20 of fA6, and each phase later returns to animation 1 with f0B = 0
- * on fA7 == -1. */
-void func_8010C070(StgRec *rec) {
+/* The gunner's attack state (entry 2 of its f09 table): turns to the player and walks (f0B 0), runs the pattern pick
+ * (Stg_gunner_pick_attack by f03), then fires by f0B: 1 single shots while the animation runs, 2 a timed burst,
+ * 3 volleys of four (sounds 0x1BF..0x1C2), each through Stg_gunner_fire_shot; when the animation ends it returns to
+ * f0B 0 with a 0x2D-frame wait. Without mask 0x10 of f3B4 and with f0B 0 it clears f09, state and f1D8. Also in st1a. */
+void Stg_gunner_attack_step(StgRec *rec) {
     StgTmr *e = (StgTmr *)((u8 *)rec + 0x1D8); /* PS1-layout */
     /* one local per use: cc1 gives a reused local one register and the original uses others */
     /* matching forms, the widths too: word locals for tm and k1 give 1256 bytes, for nx and t3 1252 (the original is 1260); k2 and k3 keep the signed byte loads, f keeps the unsigned load of the signed fA6 (a word local changes the byte-load instruction) */

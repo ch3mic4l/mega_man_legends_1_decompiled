@@ -2386,13 +2386,11 @@ typedef struct {
 } Stg1D8;
 PS1_LAYOUT(Stg1D8, 8);
 
-/* Per frame. When mask 0x10 of the byte at +0x3B4 is set or f0B is nonzero, it adds
- * func_80031BEC(pos, D_800B51B0 pos, f56 & 0xFFF, 0x20) to f56 (masked 0xFFF) when f0B < 2,
- * calls func_8002FEA4 when f0B is 0, and while f1D8 is 0 calls D_80131F38[f03 & 0xF] and steps
- * the f0B 1, 2 and 3 sequences (f0E, fA7 == -1, the counters at +0x1DA..+0x1DE, func_801110B4,
- * func_8001A050); a nonzero f1D8 is decremented instead. When neither holds it clears f09, state
- * and f1D8. */
-void func_80110778(StgRec *rec) {
+/* The gunner's attack state (entry 2 of its f09 table): turns to the player and walks (f0B 0), runs the pattern pick
+ * (Stg_gunner_pick_attack by f03), then fires by f0B: 1 single shots while the animation runs, 2 a timed burst,
+ * 3 volleys of four (sounds 0x1BF..0x1C2), each through Stg_gunner_fire_shot; when the animation ends it returns to
+ * f0B 0 with a 0x2D-frame wait. Without mask 0x10 of f3B4 and with f0B 0 it clears f09, state and f1D8. Also in st1d. */
+void Stg_gunner_attack_step(StgRec *rec) {
     Stg1D8 *t = (Stg1D8 *)((u8 *)rec + 0x1D8); /* PS1-layout */
 
     if ((rec->f3B4 & 0x10) || (rec->f0B != 0)) {
