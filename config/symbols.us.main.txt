@@ -567,3 +567,6 @@ Model_draw_block_bounded = 0x800289A0; // type:func
 Nearobj_pair_collide = 0x800346AC; // type:func
 Nearobj_pick_screen_centre = 0x80034EB8; // type:func
 Actor_anim_decode_frames = 0x800329D4; // type:func
+Contact_test_object = 0x80051F08; // type:func
+Contact_push_out = 0x80052B04; // type:func
+Model_draw_jointed_unflagged = 0x8002DEEC; // type:func

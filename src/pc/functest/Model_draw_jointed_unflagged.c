@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, scratchpad offsets, depth thresholds and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8002DEEC` (src/main/game_8002D004.c, 1,252 bytes, a handwritten GTE function: the jointed model drawer of the 0x560-byte records
- * func_8002DE5C walks, m7-lane6big12). The asm is func_8002DEEC.s of the matching build's split, transcribed access by access as `model()` below (o = the record, sp(n) = the
+/* Equivalence test of the FUNCTIONAL `Model_draw_jointed_unflagged` (src/main/game_8002D004.c, 1,252 bytes, a handwritten GTE function: the jointed model drawer of the 0x560-byte records
+ * func_8002DE5C walks, m7-lane6big12). The asm is Model_draw_jointed_unflagged.s of the matching build's split, transcribed access by access as `model()` below (o = the record, sp(n) = the
  * scratchpad byte, halfword or word at n); it is Model_draw_jointed's (that test, Model_draw_jointed.c, is the template) without the record's flag byte and with its own offsets:
  *
  *   - control 0..4 = the words sp(8..0x18), control 5..7 = sp(0x30), sp(0x34), sp(0x38); V0 = the words at o+0x0C, o+0x10 (lwc2 0, 1); RTPS; sp(0xEC) = IR0 (swc2 8); the screen
@@ -34,7 +34,7 @@
 #include "memmap.h"
 #include "wraps.h"
 
-void func_8002DEEC(u8 *obj);
+void Model_draw_jointed_unflagged(u8 *obj);
 void func_8002DE5C(void);
 
 #define OFF_REC 0x00130000u /* the record in ps1ram (0x560 bytes) */
@@ -265,7 +265,7 @@ static void model(Log *l) {
 static void run_c(void) {
     log_c.n = 0;
     ft_hook_func_8002E3D0 = block_hook;
-    func_8002DEEC(ps1ram + OFF_REC);
+    Model_draw_jointed_unflagged(ps1ram + OFF_REC);
     ft_hook_func_8002E3D0 = NULL;
 }
 
@@ -533,7 +533,7 @@ static void row_run(const Row *r, unsigned idx) {
     ok = ok && fm_equal(&im_m, &im_c) && same_log(&log_m, &log_c);
     if (!ok) {
         n_rowfail++;
-        fprintf(stderr, "func_8002DEEC: row %u (%s) failed (calls %u, arg0 0x%08X, E8 0x%08X)\n", idx + 1, r->name, log_c.n, log_c.arg[0],
+        fprintf(stderr, "Model_draw_jointed_unflagged: row %u (%s) failed (calls %u, arg0 0x%08X, E8 0x%08X)\n", idx + 1, r->name, log_c.n, log_c.arg[0],
                 (u32)im_c.scr[0xE8] | ((u32)im_c.scr[0xE9] << 8) | ((u32)im_c.scr[0xEA] << 16) | ((u32)im_c.scr[0xEB] << 24));
     }
     FT_CHECK(ok);
@@ -651,8 +651,8 @@ static void run_case(unsigned kind) {
     ok = fm_equal(&im_m, &im_c) && memcmp(g_m, g_c, sizeof(g_m)) == 0 && same_log(&log_m, &log_c);
     if (!ok) {
         n_bad++;
-        fprintf(stderr, "func_8002DEEC: random case %u (kind %u) differs (calls %u, model %u)\n", n_cases, kind % 4, log_c.n, log_m.n);
-        fm_cmp("func_8002DEEC", "the C", &im_m, &im_c);
+        fprintf(stderr, "Model_draw_jointed_unflagged: random case %u (kind %u) differs (calls %u, model %u)\n", n_cases, kind % 4, log_c.n, log_m.n);
+        fm_cmp("Model_draw_jointed_unflagged", "the C", &im_m, &im_c);
     }
     FT_CHECK(ok);
     {
@@ -691,7 +691,7 @@ static void run_case(unsigned kind) {
     n_cases++;
 }
 
-void functest_func_8002DEEC(void) {
+void functest_Model_draw_jointed_unflagged(void) {
     unsigned i, nrows = (unsigned)(sizeof(rows) / sizeof(rows[0]));
     int f;
     u32 keep_g[64];
@@ -716,10 +716,10 @@ void functest_func_8002DEEC(void) {
     FT_CHECK(st_drawn > 300 && st_drawn < n_cases - 300 && st_list[0] > 50 && st_list[1] > 50 && st_list[2] > 50 && st_color0 > 50 && st_neg_count > 50 && st_calls > 1000);
     for (f = F_NONE + 1; f < F_NFLAW; f++) {
         if (rej[f] < 3)
-            fprintf(stderr, "func_8002DEEC: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
+            fprintf(stderr, "Model_draw_jointed_unflagged: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
         FT_CHECK(rej[f] >= 3);
     }
-    printf("func_8002DEEC: %u rows + %u cases (%u calls); %u far-store controls; flawed models rejected:", nrows, n_cases, st_calls, n_far);
+    printf("Model_draw_jointed_unflagged: %u rows + %u cases (%u calls); %u far-store controls; flawed models rejected:", nrows, n_cases, st_calls, n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++)
         printf(" %u/%u", rej[f], flawruns[f]);
     printf("\n");
@@ -729,7 +729,7 @@ void functest_func_8002DEEC(void) {
 
 /* Equivalence test of the FUNCTIONAL `func_8002DE5C` (the same unit, 144 bytes; the asm is func_8002DE5C.s of the matching build's split): two backward sweeps over 0x560-byte
  * records, n = 4 from rec = 0x800C4B00 - 0x560, then n = 16 from rec = 0x800A4708 - 0x560; each step tests the byte rec[0] & 2 (lbu, andi, beqz), then n-- (the delay slot),
- * calls func_8002DEEC(rec) when set, and loops on n != 0 with rec -= 0x560 in the delay slot. The callee is reached through its FUNCTEST_DOUBLES double: the hook logs each record
+ * calls Model_draw_jointed_unflagged(rec) when set, and loops on n != 0 with rec -= 0x560 in the delay slot. The callee is reached through its FUNCTEST_DOUBLES double: the hook logs each record
  * address and writes nothing. Expectations: (1) the call log equals the model's (the records with bit 1 set, sweep A then sweep B, highest first) on literal rows (no flags,
  * every flag, only bit 1, every bit but bit 1, alternating) and 400 seeded random flag patterns, the bytes at the stride 0x5A4 and one record past each sweep's ends
  * randomised too; (2) the whole RAM and scratchpad unchanged; (3) the model-only controls (bit 0 tested, 3 or 5 records in sweep A, 15 records in sweep B, lowest first,
@@ -776,7 +776,7 @@ void functest_func_8002DE5C(void) {
     fm_save(&saved);
     fm_pattern();
     fm_save(&im_base);
-    ft_hook_func_8002DEEC = de5c_hook;
+    ft_hook_Model_draw_jointed_unflagged = de5c_hook;
     for (i = 0; i < 5 + 400; i++) {
         fm_load(&im_base);
         for (k = 0; k <= 17; k++) { /* one record past each end and the stride 0x5A4 too */
@@ -822,7 +822,7 @@ void functest_func_8002DE5C(void) {
                 rej[f]++;
         }
     }
-    ft_hook_func_8002DEEC = NULL;
+    ft_hook_Model_draw_jointed_unflagged = NULL;
     for (f = G_NONE + 1; f < G_NFLAW; f++) {
         if (rej[f] < 3)
             fprintf(stderr, "func_8002DE5C: the model-only control %u differs on %u cases only\n", f, rej[f]);

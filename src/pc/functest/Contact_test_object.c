@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, flag masks, halfword values and expected stores derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80051F08` (src/main/game_800485E4.c, include/actorhit.h): the contact test of the target actor record against an object. The
- * expectation comes from the original asm, read instruction by instruction (func_80051F08.s of the matching build's split):
+/* Equivalence test of the FUNCTIONAL `Contact_test_object` (src/main/game_800485E4.c, include/actorhit.h): the contact test of the target actor record against an object. The
+ * expectation comes from the original asm, read instruction by instruction (Contact_test_object.s of the matching build's split):
  *
  *   - fp = (s8)t[0x74] is kept for the end; func_800536B0(obj, v1, v2, arg) (the production C, run for real) sets the two vectors from the object record; func_8004B3C0 (+0x78 word of the target, a vector address or 0) writes the three
  *     scratchpad words 0x124..0x12C; the flip is (func_8002FE74(t[1]) == 0) << 15; the probe Contact_probe_floor(t, o, v1, flag, flip) decides the branch;
@@ -8,13 +8,13 @@
  *     RotMatrixYXZ of the relative angles (flag 0: o+0x54.. minus t+0x54.., plus t+0x114.. for a class-zero target (t[1] == 0); flag 1: only for t[1] == 0, the angles t+0x114..) and
  *     func_800301A8 (matrix, the displacement, a zero vector), added into t+0x44, t+0x48 and t+0x46 (less 0x200 when the mode byte +0x74 is 0), +0x76 and +0xC0 cleared, result 0x4000;
  *   - probe nonzero: cur = words t+0x1C..0x28, sav = t+0x34..0x40, gaps d = cur - sav (three words), e = v1 - v2 (three words); scratchpad bytes 0xF6/0xF7 = t[0x74]/t[0x76];
- *     Contact_carry_position(o, t, v1, v2, cur, sav); r = func_80052B04(o, v1, cur, sav, flag, flip); r > 0: when one axis passes (d == 0 or d and e differ in sign, and |d| < |e - d| - 0x80000),
+ *     Contact_carry_position(o, t, v1, v2, cur, sav); r = Contact_push_out(o, v1, cur, sav, flag, flip); r > 0: when one axis passes (d == 0 or d and e differ in sign, and |d| < |e - d| - 0x80000),
  *     a class-zero target (t[1] == 0) whose scratchpad byte 0xF7 is 0 gets +0x188 += val & 0xFF | val & ~0xFF and +0x71 = 0x80 | ((((o.ang - t.ang + t+0x116) & 0xFFF) + 0x200 >> 10 & 3) + 1);
  *     then a scratchpad byte 0xF6 of 0 with 0xF7 nonzero sets t[0x74] = 0, +0xC0 = obj2, t[0x76] = scratchpad 0xF7; r < 0 returns 0; then +0x1C and +0x24 take cur[0] and cur[2], and the
  *     probe runs again: nonzero: if D_80098AC4 - 0x40000 < t+0x20 < D_80098AC4 + 0x200000 and t[0x74] == 0: +0x20 = D_80098AC4, +0x76 = 1, +0xC0 = obj2, else +0x20 = cur[1];
  *     zero: +0x20 = cur[1] and, with +0x76 nonzero, +0x74 = fp, +0x76 = 0, +0xC0 = 0; func_80030150(t+0x1C, t+0x14); returns r.
  *
- * Every callee that is asm or in another unit is a **recording double** (wraps.h: own hooks for Contact_probe_floor, Contact_carry_position, func_80052B04, RotMatrixYXZ and
+ * Every callee that is asm or in another unit is a **recording double** (wraps.h: own hooks for Contact_probe_floor, Contact_carry_position, Contact_push_out, RotMatrixYXZ and
  * func_800301A8, the generic hook for func_80030150; test doubles of pc_functest only). func_8004B3C0 and func_8002FE74 run for real: the first one's effect is read on the
  * scratchpad (the doubles' snapshots see the words, so its position in the order is observed), the second is a pure function. A double logs one record at entry: its arguments (a
  * PS1 address as the word, a stack array as a role number: the array the first helper that defines it received, so a call with the wrong array shows), a snapshot of the target
@@ -94,14 +94,14 @@ typedef struct {
     s32 v1[4], v2[4];  /* the object's current / previous position when arg < 0 (what func_800536B0 then returns) */
     s32 cur1[4];       /* Contact_carry_position's new cur (cur1_w) */
     int cur1_w;
-    s32 cur2[4];       /* func_80052B04's new cur (cur2_w) */
+    s32 cur2[4];       /* Contact_push_out's new cur (cur2_w) */
     int cur2_w;
     s32 mvret;
-    int f67_w;         /* func_80052B04 overwrites the scratchpad bytes 0xF6 / 0xF7 */
+    int f67_w;         /* Contact_push_out overwrites the scratchpad bytes 0xF6 / 0xF7 */
     u8 f6, f7;
     int pre_w;         /* Contact_carry_position does it */
     u8 pf6, pf7;
-    int vw;            /* 1: Contact_carry_position overwrites v1, 2: it overwrites v2, 4: func_80052B04 overwrites v1 */
+    int vw;            /* 1: Contact_carry_position overwrites v1, 2: it overwrites v2, 4: Contact_push_out overwrites v1 */
     s32 vwv[4];
     s32 out[3];        /* func_800301A8's moved vector */
     s32 g;             /* D_80098AC4 */
@@ -145,7 +145,7 @@ static const char *const FLAW_NAME[F_NFLAW] = {
     "+0x46 without the 0x200", "result 0x4001", "sign test > 0", "threshold 0x8000", "Z axis skipped", "<= for <", "+0x188 not added", "+0x71 without 0x80", "val without the mask",
     "F6 test != 0", "+0x74 not cleared", "height window narrowed", "mode byte not tested", "second probe skipped", "saved mode from the current byte", "+0x1C not written",
     "+0x24 from cur[3]", "negative result continues", "func_80030150 skipped", "result of the second probe", "+0x48 from vy", "stray RAM store", "gap taken after the callees",
-    "relative vector taken after the callees", "func_80052B04 gets v2", "zero vector not cleared", "class bit 0x10 only"};
+    "relative vector taken after the callees", "Contact_push_out gets v2", "zero vector not cleared", "class bit 0x10 only"};
 
 static u8 base_ram[PS1_RAM_SIZE], init_ram[PS1_RAM_SIZE], c_ram[PS1_RAM_SIZE], m_ram[PS1_RAM_SIZE], exp_ram[PS1_RAM_SIZE], tmp_ram[PS1_RAM_SIZE], tmp2_ram[PS1_RAM_SIZE],
     keep_ram[PS1_RAM_SIZE];
@@ -468,7 +468,7 @@ static long long gen(int kind, long long a, long long b, long long c) {
 static void install(void) {
     ft_hook_Contact_probe_floor = d_probe;
     ft_hook_Contact_carry_position = d_pre;
-    ft_hook_func_80052B04 = d_move;
+    ft_hook_Contact_push_out = d_move;
     ft_hook_RotMatrixYXZ = d_rot;
     ft_hook_func_800301A8 = d_apply;
     ft_gen_hook = gen;
@@ -476,7 +476,7 @@ static void install(void) {
 static void uninstall(void) {
     ft_hook_Contact_probe_floor = NULL;
     ft_hook_Contact_carry_position = NULL;
-    ft_hook_func_80052B04 = NULL;
+    ft_hook_Contact_push_out = NULL;
     ft_hook_RotMatrixYXZ = NULL;
     ft_hook_func_800301A8 = NULL;
     ft_gen_hook = NULL;
@@ -786,7 +786,7 @@ static void report_diff(const char *what, const char *which, const u8 *a, const 
 
     for (i = 0; i < PS1_RAM_SIZE; i++) {
         if (a[i] != b[i]) {
-            fprintf(stderr, "func_80051F08: %s: %s: ram differs at 0x%X: 0x%02X vs 0x%02X\n", what, which, i, a[i], b[i]);
+            fprintf(stderr, "Contact_test_object: %s: %s: ram differs at 0x%X: 0x%02X vs 0x%02X\n", what, which, i, a[i], b[i]);
             return;
         }
     }
@@ -868,7 +868,7 @@ static void run_c(const Case *cs) {
     memcpy(init_scr, g_scratch, PS1_SCRATCH_SIZE);
     reset_run(cs, &c_log);
     install();
-    c_ret = func_80051F08(A_(cs->o), A_(cs->t), cs->obj2, cs->arg, cs->val, cs->flag);
+    c_ret = Contact_test_object(A_(cs->o), A_(cs->t), cs->obj2, cs->arg, cs->val, cs->flag);
     uninstall();
     memcpy(c_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(c_scr, g_scratch, PS1_SCRATCH_SIZE);
@@ -914,14 +914,14 @@ static void input_controls(const Lit *lit) {
                 setup(lit);
                 reset_run(cs, &p_log);
                 install();
-                (void)func_80051F08(A_(cs->o), A_(cs->t), cs->obj2, cs->arg, cs->val, cs->flag);
+                (void)Contact_test_object(A_(cs->o), A_(cs->t), cs->obj2, cs->arg, cs->val, cs->flag);
                 uninstall();
                 n = (u32)pt.hits;
                 memset(&pt, 0, sizeof(pt));
                 FT_CHECK(n == 1);
                 nctl++;
                 if (logs_equal(&c_log, &p_log)) {
-                    fprintf(stderr, "func_80051F08: row \"%s\": a changed-and-restored input (call %u of kind %d, region %d, byte 0x%X) was not seen by the entry log\n", cs->name, (unsigned)i, kind,
+                    fprintf(stderr, "Contact_test_object: row \"%s\": a changed-and-restored input (call %u of kind %d, region %d, byte 0x%X) was not seen by the entry log\n", cs->name, (unsigned)i, kind,
                             region, region == 2 ? 0x88 + k : k);
                 }
                 FT_CHECK(!logs_equal(&c_log, &p_log));
@@ -959,7 +959,7 @@ static void check_case(const Lit *lit, int with_flaws) {
             }
         }
         if (!ok) {
-            fprintf(stderr, "func_80051F08: literal row \"%s\": the call list or the result (%d, want %d) differs\n", cs->name, (int)c_ret, (int)lit->ret);
+            fprintf(stderr, "Contact_test_object: literal row \"%s\": the call list or the result (%d, want %d) differs\n", cs->name, (int)c_ret, (int)lit->ret);
             dump_log("C", &c_log);
         }
         FT_CHECK(ok);
@@ -973,7 +973,7 @@ static void check_case(const Lit *lit, int with_flaws) {
         }
         FT_CHECK(memcmp(c_ram, exp_ram, PS1_RAM_SIZE) == 0);
         if (memcmp(c_scr, exp_scr, PS1_SCRATCH_SIZE) != 0) {
-            fprintf(stderr, "func_80051F08: literal row \"%s\": the scratchpad differs\n", cs->name);
+            fprintf(stderr, "Contact_test_object: literal row \"%s\": the scratchpad differs\n", cs->name);
         }
         FT_CHECK(memcmp(c_scr, exp_scr, PS1_SCRATCH_SIZE) == 0);
         stray_controls(c_ram, exp_ram, cs, 1);
@@ -995,7 +995,7 @@ static void check_case(const Lit *lit, int with_flaws) {
             int eq = logs_equal(&c_log, &m_log) && c_ret == m_ret && memcmp(c_ram, m_ram, PS1_RAM_SIZE) == 0 && memcmp(c_scr, m_scr, PS1_SCRATCH_SIZE) == 0;
 
             if (!eq) {
-                fprintf(stderr, "func_80051F08: %s (t 0x%X, o 0x%X, flag %d): the C and the asm model differ (result %d vs %d)\n", cs->name, cs->t, cs->o, cs->flag, (int)c_ret, (int)m_ret);
+                fprintf(stderr, "Contact_test_object: %s (t 0x%X, o 0x%X, flag %d): the C and the asm model differ (result %d vs %d)\n", cs->name, cs->t, cs->o, cs->flag, (int)c_ret, (int)m_ret);
                 dump_log("C", &c_log);
                 dump_log("model", &m_log);
                 report_diff(cs->name, "model vs C", m_ram, c_ram);
@@ -1260,7 +1260,7 @@ static void literal_rows(void) {
     l.ret = 0;
     check_case(&l, 1);
 
-    /* H: the move returns 0 (no axis test, no hold); the second probe is 0 and +0x76 is nonzero: the saved mode byte 3 (the callee changed +0x74 to 9 after func_80052B04's call) is restored,
+    /* H: the move returns 0 (no axis test, no hold); the second probe is 0 and +0x76 is nonzero: the saved mode byte 3 (the callee changed +0x74 to 9 after Contact_push_out's call) is restored,
      * +0x76 and +0xC0 cleared; +0x1C/+0x24 = cur[0]/cur[2] (cur unchanged by the doubles: the words 0x1000, 0x3000), +0x20 = cur[1] = 0x2000 */
     lit_start(&l, "H zero move, release", 0);
     l.cs.pr[0] = 7;
@@ -1434,7 +1434,7 @@ static void sweep(u32 n) {
     }
 }
 
-void functest_func_80051F08(void) {
+void functest_Contact_test_object(void) {
     u32 i;
 
     memcpy(keep_ram, ps1ram, PS1_RAM_SIZE);
@@ -1451,16 +1451,16 @@ void functest_func_80051F08(void) {
         memcpy(base_ram + i, &w, 4);
     }
     sweep(6000);
-    FT_CHECK(ft_gen_hook == NULL && ft_hook_Contact_probe_floor == NULL && ft_hook_Contact_carry_position == NULL && ft_hook_func_80052B04 == NULL &&
+    FT_CHECK(ft_gen_hook == NULL && ft_hook_Contact_probe_floor == NULL && ft_hook_Contact_carry_position == NULL && ft_hook_Contact_push_out == NULL &&
              ft_hook_RotMatrixYXZ == NULL && ft_hook_func_800301A8 == NULL);
-    printf("func_80051F08: %d cases (%d literal rows); %d stray-byte controls; %d input-restore controls (%d rows); flawed models rejected:", ncases, nlit, ncontrols, nctl, nctl_rows);
+    printf("Contact_test_object: %d cases (%d literal rows); %d stray-byte controls; %d input-restore controls (%d rows); flawed models rejected:", ncases, nlit, ncontrols, nctl, nctl_rows);
     for (i = F_NO_3C0; i < F_NFLAW; i++) {
         printf(" %d", rejected[i]);
     }
     printf("\n");
     for (i = F_NO_3C0; i < F_NFLAW; i++) {
         if (rejected[i] == 0) {
-            fprintf(stderr, "func_80051F08: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
+            fprintf(stderr, "Contact_test_object: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
         }
         FT_CHECK(rejected[i] > 0);
     }

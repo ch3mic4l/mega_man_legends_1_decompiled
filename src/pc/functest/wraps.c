@@ -436,8 +436,8 @@ void func_80029608(void *head) {
     }
 }
 
-/* func_8002E3D0 is C (FUNCTIONAL) in its caller func_8002DEEC's unit (a FUNCTEST_DOUBLES entry, as func_80029608 above): this strong definition is what the caller reaches, the recording
- * hook of func_8002DEEC's test when it is set, else the production function (the equivalence test of src/pc/functest/func_8002E3D0.c) */
+/* func_8002E3D0 is C (FUNCTIONAL) in its caller Model_draw_jointed_unflagged's unit (a FUNCTEST_DOUBLES entry, as func_80029608 above): this strong definition is what the caller reaches, the recording
+ * hook of Model_draw_jointed_unflagged's test when it is set, else the production function (the equivalence test of src/pc/functest/func_8002E3D0.c) */
 FtModelBlock *ft_hook_func_8002E3D0;
 void __real_func_8002E3D0(void *head);
 void func_8002E3D0(void *head);
@@ -449,16 +449,16 @@ void func_8002E3D0(void *head) {
     }
 }
 
-/* func_8002DEEC is C (FUNCTIONAL) in its caller func_8002DE5C's unit (a FUNCTEST_DOUBLES entry, as func_8002E3D0 above): this strong definition is what the caller reaches, the recording
- * hook of func_8002DE5C's test when it is set, else the production function (the equivalence test of the same file, src/pc/functest/func_8002DEEC.c) */
-FtModelBlock *ft_hook_func_8002DEEC;
-void __real_func_8002DEEC(u8 *obj);
-void func_8002DEEC(u8 *obj);
-void func_8002DEEC(u8 *obj) {
-    if (ft_hook_func_8002DEEC != NULL) {
-        ft_hook_func_8002DEEC(obj);
+/* Model_draw_jointed_unflagged is C (FUNCTIONAL) in its caller func_8002DE5C's unit (a FUNCTEST_DOUBLES entry, as func_8002E3D0 above): this strong definition is what the caller reaches, the recording
+ * hook of func_8002DE5C's test when it is set, else the production function (the equivalence test of the same file, src/pc/functest/Model_draw_jointed_unflagged.c) */
+FtModelBlock *ft_hook_Model_draw_jointed_unflagged;
+void __real_Model_draw_jointed_unflagged(u8 *obj);
+void Model_draw_jointed_unflagged(u8 *obj);
+void Model_draw_jointed_unflagged(u8 *obj) {
+    if (ft_hook_Model_draw_jointed_unflagged != NULL) {
+        ft_hook_Model_draw_jointed_unflagged(obj);
     } else {
-        __real_func_8002DEEC(obj);
+        __real_Model_draw_jointed_unflagged(obj);
     }
 }
 
@@ -1186,10 +1186,10 @@ s32 __wrap_func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h,
     return ft_hook_func_800341BC != NULL ? ft_hook_func_800341BC(a, b, c, d, e, f, g, h, i) : __real_func_800341BC(a, b, c, d, e, f, g, h, i);
 }
 
-/* the callees of func_80051F08 (func_80051F08.c): own hooks, a NULL hook calls the production function (the three helpers are asm: their `__real_` is the stub) */
+/* the callees of Contact_test_object (Contact_test_object.c): own hooks, a NULL hook calls the production function (the three helpers are asm: their `__real_` is the stub) */
 FtHitProbe *ft_hook_Contact_probe_floor;
 FtHitPre *ft_hook_Contact_carry_position;
-FtHitMove *ft_hook_func_80052B04;
+FtHitMove *ft_hook_Contact_push_out;
 FtRotYXZ *ft_hook_RotMatrixYXZ;
 FtApplyRot *ft_hook_func_800301A8;
 FtCut *ft_hook_Map_part_slope_height;
@@ -1217,15 +1217,15 @@ void __real_RotMatrixYXZ(SVECTOR *r, MATRIX *m);
 void __real_func_800301A8(MATRIX *m, VECTOR *a, VECTOR *b);
 s32 __real_Contact_probe_floor(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode);
 void __real_Contact_carry_position(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cur, s32 *sav);
-s32 __real_func_80052B04(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode);
+s32 __real_Contact_push_out(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode);
 
-/* Contact_probe_floor is C in func_80051F08's translation unit (a FUNCTEST_DOUBLES entry, like func_80033F04): this strong definition is what every caller reaches, the hook when a
+/* Contact_probe_floor is C in Contact_test_object's translation unit (a FUNCTEST_DOUBLES entry, like func_80033F04): this strong definition is what every caller reaches, the hook when a
  * test sets one, else the production function (kept as __real_Contact_probe_floor) */
 s32 Contact_probe_floor(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode) {
     return ft_hook_Contact_probe_floor != NULL ? ft_hook_Contact_probe_floor(target, obj, vec, flag, mode) : __real_Contact_probe_floor(target, obj, vec, flag, mode);
 }
 
-/* Contact_carry_position is C in func_80051F08's translation unit since m7-card-t9n (a FUNCTEST_DOUBLES entry like Contact_probe_floor): a strong definition, the hook when a test sets one, else the production function */
+/* Contact_carry_position is C in Contact_test_object's translation unit since m7-card-t9n (a FUNCTEST_DOUBLES entry like Contact_probe_floor): a strong definition, the hook when a test sets one, else the production function */
 void Contact_carry_position(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cur, s32 *sav) {
     if (ft_hook_Contact_carry_position != NULL) {
         ft_hook_Contact_carry_position(obj, target, v1, v2, cur, sav);
@@ -1234,14 +1234,14 @@ void Contact_carry_position(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cur, s32
     }
 }
 
-/* func_80052B04 is C in func_80051F08's translation unit since m7-card-t9o (a FUNCTEST_DOUBLES entry like Contact_carry_position): a strong definition, the hook when a test sets one, else the production
+/* Contact_push_out is C in Contact_test_object's translation unit since m7-card-t9o (a FUNCTEST_DOUBLES entry like Contact_carry_position): a strong definition, the hook when a test sets one, else the production
  * function */
-s32 func_80052B04(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode) {
-    return ft_hook_func_80052B04 != NULL ? ft_hook_func_80052B04(obj, v1, cur, sav, flag, mode) : __real_func_80052B04(obj, v1, cur, sav, flag, mode);
+s32 Contact_push_out(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode) {
+    return ft_hook_Contact_push_out != NULL ? ft_hook_Contact_push_out(obj, v1, cur, sav, flag, mode) : __real_Contact_push_out(obj, v1, cur, sav, flag, mode);
 }
 
-/* Map_part_collide (the collision of the working position with one box part) is C in the same translation unit as its callers func_80052B04 and Map_collide_move (a FUNCTEST_DOUBLES entry): the strong
- * definition here forwards to the production body unless func_80052B04's test sets a recording hook */
+/* Map_part_collide (the collision of the working position with one box part) is C in the same translation unit as its callers Contact_push_out and Map_collide_move (a FUNCTEST_DOUBLES entry): the strong
+ * definition here forwards to the production body unless Contact_push_out's test sets a recording hook */
 FtBdc8 *ft_hook_Map_part_collide;
 s32 __real_Map_part_collide(s16 *box, u32 type, s32 res);
 s32 Map_part_collide(s16 *box, u32 type, s32 res) {
@@ -1370,7 +1370,7 @@ _Static_assert(FT_SAME_TYPE(__wrap_Weapon_dispatch_special, Weapon_dispatch_spec
 _Static_assert(FT_SAME_TYPE(ft_real_func_8003AC24, func_8003AC24), "ft_real_func_8003AC24 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Contact_probe_floor, Contact_probe_floor), "__real_Contact_probe_floor vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Contact_carry_position, Contact_carry_position), "__real_Contact_carry_position vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_80052B04, func_80052B04), "__real_func_80052B04 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Contact_push_out, Contact_push_out), "__real_Contact_push_out vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Map_part_collide, Map_part_collide), "__real_Map_part_collide vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Map_part_slope_height, Map_part_slope_height), "__real_Map_part_slope_height vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_RotMatrix, RotMatrix), "__real_RotMatrix vs its declaration");

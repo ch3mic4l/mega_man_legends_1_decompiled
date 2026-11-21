@@ -18,7 +18,7 @@ the boss's 1536. Seen live: interrupts at 11614 and about 12550 (1536 -> 1408); 
 ## Where it can be hit from
 
 - **Ground, front or side:** shots die on the hull parts. The table at boss +0x88 has three parts (bottoms 205; tops -769, -529
-  and -425); a shot inside a part's span (y at or below top - 0x20) is marked by `func_80051F08`/`Contact_probe_floor` and
+  and -425); a shot inside a part's span (y at or below top - 0x20) is marked by `Contact_test_object`/`Contact_probe_floor` and
   killed by `func_80043A8C` a frame later. The hatch Servbot sits on the -769 part, so no rising line from the ground reaches it.
 - **Ground, behind:** at 1250..1500 behind the boss the R2 lock takes the hatch Servbot and pulls the pitch to -290..-330. The
   locked shot then stops on a rear part at y about -640 (shot +0x7C = 0x804). At 1900 there is no lock.

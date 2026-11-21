@@ -527,10 +527,10 @@ void func_8002DE34(s32 (*table)[4], s32 row, s32 *src) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL; equivalence test: src/pc/functest/func_8002DEEC.c. Hands every 0x560-byte record whose flag byte has bit 1 set to the jointed model drawer
- * func_8002DEEC: 4 records below JOINTREC_A_END, then 16 below JOINTREC_B_END, each sweep highest first. No caller in the PS1 image. The original builds
+/* FUNCTIONAL; equivalence test: src/pc/functest/Model_draw_jointed_unflagged.c. Hands every 0x560-byte record whose flag byte has bit 1 set to the jointed model drawer
+ * Model_draw_jointed_unflagged: 4 records below JOINTREC_A_END, then 16 below JOINTREC_B_END, each sweep highest first. No caller in the PS1 image. The original builds
  * both end addresses as lui/ori pairs that cc1 folds into lui/addiu (docs/hard-m7-lane4d.md), the only difference. */
-void func_8002DEEC(u8 *obj);
+void Model_draw_jointed_unflagged(u8 *obj);
 void func_8002DE5C(void) {
     u8 *rec;
     s32 n;
@@ -540,7 +540,7 @@ void func_8002DE5C(void) {
     do {
         n--;
         if (rec[0] & 2) /* PS1-layout: the record's flag byte */
-            func_8002DEEC(rec);
+            Model_draw_jointed_unflagged(rec);
         rec -= 0x560; /* PS1-layout */
     } while (n != 0);
     rec = (u8 *)MEMMAP_PTR(JOINTREC_B_END) - 0x560; /* PS1-layout */
@@ -548,7 +548,7 @@ void func_8002DE5C(void) {
     do {
         n--;
         if (rec[0] & 2) /* PS1-layout: the record's flag byte */
-            func_8002DEEC(rec);
+            Model_draw_jointed_unflagged(rec);
         rec -= 0x560; /* PS1-layout */
     } while (n != 0);
 }
@@ -557,7 +557,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002DE5C);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL; equivalence test: src/pc/functest/func_8002DEEC.c. 6 differing lines, score 125, 1,248 B against 1,252 B (tools/diff.py --nonmatching;
+/* FUNCTIONAL; equivalence test: src/pc/functest/Model_draw_jointed_unflagged.c. 6 differing lines, score 125, 1,248 B against 1,252 B (tools/diff.py --nonmatching;
  * 29 lines, 645 before gte_swc2_mac and the call's add order). Left: one instruction of the fog-table load. The original reads D_800C0DC0[idx]
  * as `lui $at; ori $at, 0xDC0; addu $at, $at, idx; lbu 0($at)`, an assembler expansion through $at with the low half by ori, which cc1 2.7.2 and
  * maspsx (any --aspsx-version) never emit: the symbol form gives `lui $at, %hi; addu; lbu %lo($at)` (one instruction short), an absolute address
@@ -566,7 +566,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002DE5C);
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 extern u8 D_800C0DC0[]; /* a 32-entry byte table (the fog factor by depth) */
 void func_8002E3D0(ModelHead *arg0);
-/* The joint offsets of the records func_8002DEEC draws (PS1-layout; the view's extent up to the end of the offsets): one SVECTOR per joint, its
+/* The joint offsets of the records Model_draw_jointed_unflagged draws (PS1-layout; the view's extent up to the end of the offsets): one SVECTOR per joint, its
  * pad halfword the joint's colour. */
 typedef struct {
     u8 head[0x438];
@@ -582,7 +582,7 @@ PS1_LAYOUT(JointOfsB, 0x4A0);
  * window, picks the block by depth, then turns each joint through the world matrix into the scratchpad matrix 0xC0 and hands its block to
  * func_8002E3D0. A joint's own colour (when the base colour is 0) is mixed with IR0 set to the scratchpad address 0x1F8000EC, as in
  * Model_draw_jointed_st17. */
-void func_8002DEEC(u8 *obj) {
+void Model_draw_jointed_unflagged(u8 *obj) {
     s32 tv[6];   /* the joint offset turned by the world rotation (MAC1..3); tv[3..5] unused, as in Model_draw_jointed */
     u16 sxy[2];  /* the screen xy of the position */
     s32 z;       /* its depth, then the joint count */
@@ -652,10 +652,10 @@ void func_8002DEEC(u8 *obj) {
 
 #undef SPAD
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002DEEC);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", Model_draw_jointed_unflagged);
 #endif
 
-/* Proposed name Model_block_draw. Draws one model block (a ModelHead) for func_8002DEEC: projects its vertices through the GTE into the
+/* Proposed name Model_block_draw. Draws one model block (a ModelHead) for Model_draw_jointed_unflagged: projects its vertices through the GTE into the
  * scratchpad (screen xy at 0x100, depth at 0x300), then adds each front-facing triangle (code 0x24) and quad (code 0x2C) to the ordering table
  * as a textured polygon in the primitive buffer. The polygon colour is the word at scratchpad 0xE4; the head's word w only carries texture state
  * (its high half is or-ed into the CLUT field, its low half into the texture-page field). Nothing is drawn when the block has no vertices. */

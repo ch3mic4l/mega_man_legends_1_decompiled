@@ -127,10 +127,10 @@ extern FtDrawList *ft_hook_Mesh_draw_sequential_colours;
 /* the model block drawer func_80029608, called by Model_draw_jointed in its own unit (Model_draw_jointed.c); NULL outside that test */
 typedef void FtModelBlock(void *head);
 extern FtModelBlock *ft_hook_func_80029608;
-/* the model block drawer func_8002E3D0, called by func_8002DEEC in its own unit (func_8002DEEC.c; a FUNCTEST_DOUBLES entry); NULL outside that test */
+/* the model block drawer func_8002E3D0, called by Model_draw_jointed_unflagged in its own unit (Model_draw_jointed_unflagged.c; a FUNCTEST_DOUBLES entry); NULL outside that test */
 extern FtModelBlock *ft_hook_func_8002E3D0;
-/* the jointed model drawer func_8002DEEC, called by func_8002DE5C in its own unit (func_8002DEEC.c; a FUNCTEST_DOUBLES entry); NULL outside that test */
-extern FtModelBlock *ft_hook_func_8002DEEC;
+/* the jointed model drawer Model_draw_jointed_unflagged, called by func_8002DE5C in its own unit (Model_draw_jointed_unflagged.c; a FUNCTEST_DOUBLES entry); NULL outside that test */
+extern FtModelBlock *ft_hook_Model_draw_jointed_unflagged;
 
 /* func_8003AC24 (the HED lookup) is defined in the object of its caller func_8003AC9C: pc_functest links a -fno-inline, weakened copy of that object (FUNCTEST_DOUBLES) and wraps.c defines
  * the strong func_8003AC24, which calls the hook when set and else ft_real_func_8003AC24, the copy's own body under a second name. Not in pc_game. */
@@ -610,12 +610,12 @@ extern FtSt19SubStep *ft_hook_st19_func_801139E4;
 typedef void FtSt0eAngleTarget(StgRec *rec);
 extern FtSt0eAngleTarget *ft_hook_st0e_func_80106288;
 
-/* func_80051F08 (src/main/game_800485E4.c, include/actorhit.h): its callees that pc_functest replaces by recording doubles (src/pc/functest/func_80051F08.c; each hook is NULL in every
+/* Contact_test_object (src/main/game_800485E4.c, include/actorhit.h): its callees that pc_functest replaces by recording doubles (src/pc/functest/Contact_test_object.c; each hook is NULL in every
  * other test, so the wrapper calls the production function): the three asm helpers, func_800301A8 (game_8002D004.c) and the library's RotMatrixYXZ. func_80030150 goes through the
  * generic hook (FTG_30150); func_800536B0 (C now), func_8004B3C0 and func_8002FE74 run for real (the test reads the scratchpad words the first one writes). */
 typedef s32 FtHitProbe(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode);            /* Contact_probe_floor */
 typedef void FtHitPre(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cur, s32 *sav);     /* Contact_carry_position */
-typedef s32 FtHitMove(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode);      /* func_80052B04 */
+typedef s32 FtHitMove(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode);      /* Contact_push_out */
 typedef void FtRotYXZ(SVECTOR *r, MATRIX *m);                                         /* RotMatrixYXZ */
 typedef void FtApplyRot(MATRIX *m, VECTOR *a, VECTOR *b);                             /* func_800301A8 */
 typedef void FtCut(s16 *box, u16 type);                                               /* Map_part_slope_height (Contact_probe_floor.c's test too) */
@@ -636,8 +636,8 @@ extern FtRotY *ft_hook_RotMatrixY;
 extern FtRotY *ft_hook_RotMatrixZ;
 extern FtHitProbe *ft_hook_Contact_probe_floor;
 extern FtHitPre *ft_hook_Contact_carry_position;
-extern FtHitMove *ft_hook_func_80052B04;
-/* Map_part_collide as func_80052B04 calls it (src/pc/functest/func_80052B04.c; NULL in every other test: the production function) */
+extern FtHitMove *ft_hook_Contact_push_out;
+/* Map_part_collide as Contact_push_out calls it (src/pc/functest/Contact_push_out.c; NULL in every other test: the production function) */
 typedef s32 FtBdc8(s16 *box, u32 type, s32 res);
 extern FtBdc8 *ft_hook_Map_part_collide;
 extern FtRotYXZ *ft_hook_RotMatrixYXZ;

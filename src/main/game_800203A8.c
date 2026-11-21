@@ -4032,7 +4032,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80028DE0);
  * 0xD4..0xDC) and hands the block to func_80029608. The depth-fade word 0xE0 comes from D_800C0DC0. */
 void Model_draw_jointed(u8 *obj) {
     s32 tv[6];   /* the joint offset turned by the world rotation (MAC1..3); tv[3..5] are never used: the frame's empty slot between tv and sxy,
-                  * which the sibling drawers Model_draw_jointed_st17 and func_8002DEEC have too (a dead local of the original source, docs/compiler.md
+                  * which the sibling drawers Model_draw_jointed_st17 and Model_draw_jointed_unflagged have too (a dead local of the original source, docs/compiler.md
                   * section 7) */
     u16 sxy[2];  /* the screen xy of the position */
     s32 z;       /* its depth, then the joint count */

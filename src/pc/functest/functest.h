@@ -133,9 +133,9 @@ void functest_func_800323FC(void);
 void functest_Actor_anim_select(void);
 void functest_Actor_anim_start(void);
 void functest_func_80031F84(void);
-void functest_func_80051F08(void);
+void functest_Contact_test_object(void);
 void functest_Contact_probe_floor(void);
-void functest_func_80052B04(void);
+void functest_Contact_push_out(void);
 void functest_Stage_set_cardon_forest_sound_ids(void);
 void functest_func_8001DA8C(void);
 void functest_func_8005851C(void);
@@ -246,8 +246,8 @@ void functest_Moji_cmd_E9_number_entry(void);
 void functest_Moji_cmd_EC_swap_answers(void);
 void functest_Stage_effect_pickup_test(void);
 void functest_Model_draw_jointed(void);
-void functest_func_8002DEEC(void);
-void functest_func_8002DE5C(void); /* func_8002DEEC.c */
+void functest_Model_draw_jointed_unflagged(void);
+void functest_func_8002DE5C(void); /* Model_draw_jointed_unflagged.c */
 void functest_func_8002E3D0(void);
 void functest_Stg_model_draw_indexed_colours(void);
 void functest_Mesh_draw_indexed_colours(void);

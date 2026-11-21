@@ -3988,10 +3988,10 @@ extern u8 D_8009A784[]; /* a work block (PS1-layout); the helpers get its addres
 s32 Contact_move_target(u32 obj, u32 target, s32 arg, s32 mode);
 
 /* Runs the queued tests (the 12-byte records from D_800BC058 to D_80098894) against every queued target (the words from D_800BC360 to D_80098898):
- * a record about the target itself is skipped; kinds 0 and 2 call Contact_move_target (mode 0 / 1) and 1 and 3 func_80051F08 (flag 0 / 1) on the record,
+ * a record about the target itself is skipped; kinds 0 and 2 call Contact_move_target (mode 0 / 1) and 1 and 3 Contact_test_object (flag 0 / 1) on the record,
  * kinds 4..7 first copy the object's three halfwords (+0x38..+0x3C) and two words (+0x14, +0x44) into the work block D_8009A784 (each halfword
  * twice, and shifted up 16 as a word twice) and call the same pair on the block (kinds 4, 6 Contact_move_target with -1 and mode 1; kinds 5, 7
- * func_80051F08 with -1 and flag 1); anything else tests nothing. The first nonzero result is stored in the target's halfword +0x7C and the
+ * Contact_test_object with -1 and flag 1); anything else tests nothing. The first nonzero result is stored in the target's halfword +0x7C and the
  * same target is tested again, up to nine times, then the next one. Last empties both queues. */
 /* Complete contact work block, including the two coordinate copies and vectors. */
 typedef struct {
@@ -4026,13 +4026,13 @@ void func_80051BE4(void) {
                             hit = Contact_move_target(rec->obj, *tgt, rec->arg, 0);
                             break;
                         case 1:
-                            hit = func_80051F08(rec->obj, *tgt, rec->obj, rec->arg, rec->val, 0);
+                            hit = Contact_test_object(rec->obj, *tgt, rec->obj, rec->arg, rec->val, 0);
                             break;
                         case 2:
                             hit = Contact_move_target(rec->obj, *tgt, rec->arg, 1);
                             break;
                         case 3:
-                            hit = func_80051F08(rec->obj, *tgt, rec->obj, rec->arg, rec->val, 1);
+                            hit = Contact_test_object(rec->obj, *tgt, rec->obj, rec->arg, rec->val, 1);
                             break;
                         case 4:
                         case 5:
@@ -4067,7 +4067,7 @@ void func_80051BE4(void) {
                             if ((rec->kind & 1) == 0) {
                                 hit = Contact_move_target(PS1_A(w) - 0x14, *tgt, -1, 1);
                             } else {
-                                hit = func_80051F08(PS1_A(w) - 0x14, *tgt, rec->obj, -1, rec->val, 1);
+                                hit = Contact_test_object(PS1_A(w) - 0x14, *tgt, rec->obj, -1, rec->val, 1);
                             }
                             break;
                         }
@@ -4097,7 +4097,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80051BE4);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_80051F08.c (pc_functest: recording doubles for the six callees that are asm or in another
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/Contact_test_object.c (pc_functest: recording doubles for the six callees that are asm or in another
  * unit, a model of the asm in its order, literal rows, boundary and random calls, flawed models and mutants). Not matched: 64 differing lines, 1568 B as the original (score 929; it was
  * 222 lines, 1328 B, score 15349, with the axis test a called helper). Measured in place: the three axis tests written out (HIT_AXIS: the limit computed before |a|, its `?:` on
  * >= 0, the abs on < 0), the two position vectors copied as VECTOR blocks, the locals declared in the original's stack order (m, cur, sav, gaps, v1, v2, rel, move, zero, rot), the
@@ -4106,7 +4106,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80051BE4);
 /* The contact test of the target actor record against the object (both PS1 addresses; the records are accessed at raw byte offsets, PS1-layout). The probe Contact_probe_floor first says
  * whether the target (at its 16.16 position +0x1C..) touches the object. Without a contact (0): a target that is held (+0x76 set by this object, +0xC0 = obj2) is released by moving it
  * along the object's displacement (+0x44..+0x48), turned by the relative angles (the target's own +0x114.. when it is class zero) through func_800301A8; the result is 0x4000. With a
- * contact: both position vectors and the working vectors (func_800536B0) are set up, Contact_carry_position and func_80052B04 move the position (cur, written back to +0x1C/+0x24); a positive
+ * contact: both position vectors and the working vectors (func_800536B0) are set up, Contact_carry_position and Contact_push_out move the position (cur, written back to +0x1C/+0x24); a positive
  * result tests the three axis gaps (the saved-to-current distance against the probe's gap less 0x80000), and when one passes, a class-zero target (+1) with no hold byte (scratchpad
  * +0xF7) adds val into +0x188 and takes the direction of the object from it (+0x71 = 0x80 | (((obj.ang - target.ang + ceiling) & 0xFFF) + 0x200 >> 10 & 3) + 1); a scratchpad mode
  * byte (+0xF6) of 0 with a hold byte (+0xF7) sets the hold (+0x74 = 0, +0xC0 = obj2, +0x76). A negative result returns 0 with nothing else written. Then the probe runs again: with a
@@ -4122,7 +4122,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80051BE4);
      (s32)(((s32)((u32)(b) - (u32)(a)) >= 0 ? (u32)(b) - (u32)(a) : (u32)(a) - (u32)(b)) - 0x80000u) >                       \
          ((a) < 0 ? (s32)(0u - (u32)(a)) : (a)))
 
-s32 func_80051F08(u32 obj, u32 target, u32 obj2, s32 arg, u32 val, s32 flag) {
+s32 Contact_test_object(u32 obj, u32 target, u32 obj2, s32 arg, u32 val, s32 flag) {
     u8 *o = PS1_P(u8, obj);
     u8 *t = PS1_P(u8, target);
     MATRIX m;
@@ -4194,7 +4194,7 @@ s32 func_80051F08(u32 obj, u32 target, u32 obj2, s32 arg, u32 val, s32 flag) {
     SPAD8(0xF6) = t[0x74];
     SPAD8(0xF7) = t[0x76];
     Contact_carry_position(PS1_A(o), PS1_A(t), v1, v2, &cur.vx, &sav.vx);
-    r = func_80052B04(PS1_A(o), v1, &cur.vx, &sav.vx, flag, flip);
+    r = Contact_push_out(PS1_A(o), v1, &cur.vx, &sav.vx, flag, flip);
     if (r > 0) {
         if (HIT_AXIS(gap[0], rel[0]) || HIT_AXIS(gap[1], rel[1]) || HIT_AXIS(gap[2], rel[2])) {
             if (t[1] == 0 && *(s8 *)MEMMAP_PTR(SCRATCHPAD(0xF7)) == 0) {
@@ -4237,7 +4237,7 @@ s32 func_80051F08(u32 obj, u32 target, u32 obj2, s32 arg, u32 val, s32 flag) {
 #undef HIT_AXIS
 #undef SPAD8
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80051F08);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Contact_test_object);
 #endif
 
 void func_80052644(s32 arg0, s8 *arg1);
@@ -4292,7 +4292,7 @@ void func_80052644(s32 key, s8 *rec) {
     }
 }
 
-/* The ground probe of the contact test (func_80051F08): for the target's position (flag 0: the position +0x1C..0x24 moved into the object's frame, by the matrix of the
+/* The ground probe of the contact test (Contact_test_object): for the target's position (flag 0: the position +0x1C..0x24 moved into the object's frame, by the matrix of the
  * negated object angles, and the vector vec; flag 1: the halfword position +0x14..0x1A) the boxes of the object's list (the table whose address is stored at +0x88 of
  * the object) are cut to the part of the box under the probe, as func_80048EA4 does; returns 1 and, for flag 0, the height moved back to the world frame in D_80098AC4,
  * when a floor lies at most 0x20 below the probe height, else 0. The fifth argument (the flip) is not used. */
@@ -4377,7 +4377,7 @@ typedef struct {
 
 /* Moves a target actor with an object's selected part, then resolves box collisions.
  * Reads both PS1-addressed records; updates the target position and rounded halfwords.
- * Called by func_80051F08 for each part. Returns collision flags, or zero without ground. */
+ * Called by Contact_test_object for each part. Returns collision flags, or zero without ground. */
 s32 Contact_move_target(u32 object, u32 target, s32 part_index, s32 probe_mode) {
     u8 *target_rec = PS1_P(u8, target);
     s32 pad0[8]; /* Original sibling: Map_part_collide leaves sp+0x10..0xAF unused,
@@ -4398,7 +4398,7 @@ s32 Contact_move_target(u32 object, u32 target, s32 part_index, s32 probe_mode) 
         *(Words4 *)current_pos = *(Words4 *)(target_rec + 0x1C); /* PS1-layout */
         *(Words4 *)previous_pos = *(Words4 *)(target_rec + 0x34); /* PS1-layout */
         Contact_carry_position(object, target, object_pos, object_prev, current_pos, previous_pos);
-        result = func_80052B04(object, object_pos, current_pos, previous_pos, probe_mode, flip);
+        result = Contact_push_out(object, object_pos, current_pos, previous_pos, probe_mode, flip);
         if (result != 0) {
             s32 *p = ((StgMotionArr *)target_rec)->fix.values; /* PS1-layout */
 
@@ -4418,13 +4418,13 @@ s32 Contact_move_target(u32 object, u32 target, s32 part_index, s32 probe_mode) 
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_80052B04.c (pc_functest: recording doubles for the callees, a model of the asm in its order, literal rows,
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/Contact_push_out.c (pc_functest: recording doubles for the callees, a model of the asm in its order, literal rows,
  * boundary and random scenes, flawed models and mutants). m7-lane6big6 brought it from 277 differing lines, 1,588 of 1,620 bytes, score 14,073 to 79 lines, 1,620 bytes, score 1,126
  * (tools/diff.py --nonmatching): the retry written as a goto, the motion before the boxes, the part fields read off `part`, |d| written out at each comparison, the adjustment as plain
  * sequential updates. The residue: cc1 keeps the addresses of 0xC4 and 0xC2 in registers in the adjustment too (the asm only 0xC0, 0x100..0x10A and 0x10C..0x110), and hit / mode ^ 0x8000
  * and the entry / part pointers swap registers. Measured and no better: 0xC4/0xC2 read signed, the sums held in locals, mode ^ 0x8000 in a local, hit declared after pass, the part
  * record walked as halfwords (3,021). */
-/* The push-out of the contact test (func_80051F08): moves the target's current position `cur` (a 16.16 position vector) out of the object's boxes, the way Map_collide_move does for the floor
+/* The push-out of the contact test (Contact_test_object): moves the target's current position `cur` (a 16.16 position vector) out of the object's boxes, the way Map_collide_move does for the floor
  * and the cell boxes, and says in which direction it moved. `v1` is the vector the probe uses (the object's frame offset), `sav` the target's previous position; flag 0 turns both by the
  * matrix of the negated object angles (+0x54..+0x58) about v1 first, and `cur` back at the end. The three vectors go to the scratchpad as halfwords: v1 to 0xE0.., sav to 0xC8, cur to 0xC0
  * (also kept in a local, the starting point). A pass walks the boxes of the object's list (the table whose address is stored at +0x88, as Contact_probe_floor does) with the working position at 0xC0..:
@@ -4439,7 +4439,7 @@ s32 Contact_move_target(u32 object, u32 target, s32 part_index, s32 probe_mode) 
 #define SPAD8(off) (*(u8 *)MEMMAP_PTR(SCRATCHPAD(off)))
 #define ABS(x) ((x) < 0 ? -(x) : (x)) /* written out at each comparison, as the asm has it */
 
-s32 func_80052B04(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode) {
+s32 Contact_push_out(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode) {
     MATRIX m;
     SVECTOR rot;
     s16 org[4];
@@ -4584,7 +4584,7 @@ retry: /* a pass over the boxes; after a hit the corrections move on and the nex
 #undef SPAD16S
 #undef SPAD8
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80052B04);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Contact_push_out);
 #endif
 
 /* Carries the actor with the contacted object's translation and change of turn.
@@ -4660,7 +4660,7 @@ void func_8005331C(u8 *actor, u8 *carrier) {
 
 /* Carries previous_pos with the object's translation, then with its change of rotation.
  * Reads the PS1 object record; rotation helpers turn current_pos about object_pos.
- * Used by func_80051F08 and Contact_move_target. The target argument is unused. */
+ * Used by Contact_test_object and Contact_move_target. The target argument is unused. */
 void Contact_carry_position(u32 object, u32 target, s32 *object_pos, s32 *object_prev, s32 *current_pos, s32 *previous_pos) {
     MATRIX rotation;
     VECTOR turned_pos;
@@ -4695,7 +4695,7 @@ void Contact_carry_position(u32 object, u32 target, s32 *object_pos, s32 *object
     }
 }
 
-/* The two position vectors of the contact test (func_80051F08): arg < 0 copies the record's current position (+0x1C..0x28) to a and its previous one (+0x34..0x40)
+/* The two position vectors of the contact test (Contact_test_object): arg < 0 copies the record's current position (+0x1C..0x28) to a and its previous one (+0x34..0x40)
  * to b (four words each); otherwise a is the position in the record's table of 8-byte entries at +0x180 (three halfwords, shifted up into the high half), and b
  * is the previous position moved by the same offset (b = prev + (a - current)); the fourth words are left alone. */
 void func_800536B0(u32 obj, s32 *a, s32 *b, s32 arg) {
