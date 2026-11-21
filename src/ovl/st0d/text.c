@@ -1570,7 +1570,7 @@ void func_80103690(void *arg0, StgInitA *arg1, s32 arg2);
 void func_801036B8(void *arg0, StgInitA *arg1, s32 arg2);
 
 /* The kind of func_80102B14 (state table D_8010D5E0): its record from 0x180 holds 20 eight-byte vertices, whose pad halfword is a
- * brightness (func_80102B14 sets slots 0..19). No handler of the kind (func_80102C00, St0d_step_boat_shop_actor_walk_cues) touches 0x180..0x2C7, so
+ * brightness (func_80102B14 sets slots 0..19). No handler of the kind (St0d_step_boat_shop_timed_actor_cues, St0d_step_boat_shop_actor_walk_cues) touches 0x180..0x2C7, so
  * 0x220..0x2C7 stays opaque here; the generic StgRec keeps f180[11] and pad1E0. */
 typedef struct St0dVertexRec {
     STG_REC_HEAD_PREFIX
@@ -1617,40 +1617,22 @@ void func_80102B14(StgRec *rec, s32 *scene, StgInitA *init) {
     rec->f08 = rec->f08 + 1;
 }
 
-/* Switch on f09 of the record, with sc the record at scene and init the init record (StgInitA). Case 0
- * sets fAD = 0xFF and, when the halfword at sc+4 is 0x101, does f09 += 1. Case 1 sets fAD = 0xFF;
- * when sc->f09 == 1 it switches on sc->f10, where 1 calls func_80103690(rec, init, 4), 10 calls
- * func_801036B8(rec, init, 7), 0x28 calls func_801036B8(rec, init, 0), and 0x32 calls func_801036B8(rec,
- * init, 7) and does f09 += 1. Case 2, when sc->f09 == 1, switches on sc->f10, where 0x6E calls
- * func_801036B8(rec, init, 0), 0x78 calls func_80103690(rec, init, 1) and func_801036B8(rec, init, 2), and
- * 0x96 sets fAC = 2 and init->f02 = 0 and does f09 += 1. Case 3, when fA7 == -1, sets f44 = 0, f48 =
- * 0, fAC = 3 and init->f02 = 0 and does f09 += 1. Case 4, when fA4 == 4, calls func_80103690(rec, init,
- * 0) and func_801036B8(rec, init, 7), sets fAC = 3, fAD = 0xFF and init->f02 = 4 and does f09 += 1. Case
- * 5 sets fAD = 0xFF and init->f02 = 4; then if sc->f09 == 1 and sc->f10 == 0xAF it calls
- * func_801036B8(rec, init, 0), else if sc->f09 == 3 it calls func_801036B8(rec, init, 0) for sc->f10 ==
- * 1 and, for sc->f10 == 10, calls func_80103690(rec, init, 5) and does f09 += 1. Case 6 tests fA4 in
- * order; 5 sets f44 = 0x56 and f48 = -0x6B, 0x14 sets both to 0, 0x34 sets f44 = 0 and f48 =
- * -0x80, and otherwise when fA7 == -1 it stores -1 in the bytes at +0x143 and +0x147, clears mask
- * 0x02 in f00 and does f09 += 1; after that chain it always calls func_8002FEA4(rec, f44, 0, f48).
- * Case 7, when the halfword at sc+8 is 1, sets fAC = 5, sets mask 0x02 in f00, sets init->f02 = 0,
- * calls func_80103690(rec, init, 2) and func_801036B8(rec, init, 3), then sets f09 = 0 and does f08 +=
- * 1. */
-/* Move and animate the actor as the first timed scene handler advances.
- * Keep the address name until the actor's role in the scene is established. */
-void func_80102C00(StgRec *rec, s32 *scene, StgInitA *init) {
-    StgRec *sc = (StgRec *)scene;
+/* Applies the Boat Shop scene animation, model and movement cues.
+ * Advances to the walk handler after the scene releases this phase. */
+void St0d_step_boat_shop_timed_actor_cues(StgRec *rec, s32 *scene, StgInitA *init) {
+    StgRec *scene_cue = (StgRec *)scene;
 
     switch (rec->f09) {
     case 0:
         rec->fAD = 0xFF;
-        if (*(u16 *)((u8 *)sc + 4) == 0x101) { /* PS1-layout */
+        if (*(u16 *)((u8 *)scene_cue + 4) == 0x101) { /* PS1-layout */
             rec->f09++;
         }
         break;
     case 1:
         rec->fAD = 0xFF;
-        if (sc->f09 == 1) {
-            switch (sc->f10) {
+        if (scene_cue->f09 == 1) {
+            switch (scene_cue->f10) {
             case 1:
                 func_80103690(rec, init, 4);
                 break;
@@ -1668,8 +1650,8 @@ void func_80102C00(StgRec *rec, s32 *scene, StgInitA *init) {
         }
         break;
     case 2:
-        if (sc->f09 == 1) {
-            switch (sc->f10) {
+        if (scene_cue->f09 == 1) {
+            switch (scene_cue->f10) {
             case 0x6E:
                 func_801036B8(rec, init, 0);
                 break;
@@ -1707,14 +1689,14 @@ void func_80102C00(StgRec *rec, s32 *scene, StgInitA *init) {
     case 5:
         rec->fAD = 0xFF;
         init->f02 = 4;
-        if (sc->f09 == 1) {
-            if (sc->f10 == 0xAF) {
+        if (scene_cue->f09 == 1) {
+            if (scene_cue->f10 == 0xAF) {
                 func_801036B8(rec, init, 0);
             }
-        } else if (sc->f09 == 3) {
-            if (sc->f10 == 1) {
+        } else if (scene_cue->f09 == 3) {
+            if (scene_cue->f10 == 1) {
                 func_801036B8(rec, init, 0);
-            } else if (sc->f10 == 10) {
+            } else if (scene_cue->f10 == 10) {
                 func_80103690(rec, init, 5);
                 rec->f09++;
             }
@@ -1739,7 +1721,7 @@ void func_80102C00(StgRec *rec, s32 *scene, StgInitA *init) {
         func_8002FEA4((u8 *)rec, rec->f44, 0, rec->f48);
         break;
     case 7:
-        if (*(u16 *)((u8 *)sc + 8) == 1) { /* PS1-layout */
+        if (*(u16 *)((u8 *)scene_cue + 8) == 1) { /* PS1-layout */
             rec->fAC = 5;
             rec->f00 |= 2;
             init->f02 = 0;
