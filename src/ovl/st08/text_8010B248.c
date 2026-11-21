@@ -666,35 +666,33 @@ void func_8010BD3C(StgRec *r) {
     STG_SET_HALF_PAIR(r->fBC, r->fBE, 0, 0);
 }
 
-/* First step of the Uptown object that slides, reacts to hits and launches.
- * Set its starting pose and both fixed-point position copies, build its
- * matrix and register the object before advancing the handler. */
-void Stg_init_uptown_scene_object(StgRec *obj) {
-    StgMove *motion = (StgMove *)obj;
+/* Init: pos = (0x1F4, -0x10, -0xA0), f03 = 0, clears the words at +0x64 and +0x74 and the rot.x/rot.z words, ang.x, ang.y and f70; ORs mask 6 into f00; fix and fix2 = pos << 16 per axis; pos2 = pos, rot2 = rot; fB4 = 0x808080; Stg_fx_matrix_build(rec, 0x200), func_8002F9C4(rec, NULL), clears the word at +0xBC and f08++. */
+void func_8010BDC0(StgRec *r) {
+    StgMove *m = (StgMove *)r;
 
-    motion->pos.x = 0x1F4;
-    motion->pos.y = -0x10;
-    motion->pos.z = -0xA0;
-    obj->f03 = 0;
-    STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
-    STG_SET_HALF_PAIR(motion->rot.x, motion->rot.y, 0, 0);
-    STG_SET_HALF_PAIR(motion->rot.z, motion->rot.w, 0, 0);
-    motion->ang.x = 0;
-    motion->ang.y = 0;
-    STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0); /* the repeated zero store stays for the match, removing the second one changes three lines */
-    STG_SET_BYTE_QUAD(obj->f70, obj->f71, obj->f72, obj->f73, 0, 0, 0, 0);
-    STG_SET_BYTE_QUAD(obj->f74, obj->f75, obj->f76, obj->f77, 0, 0, 0, 0);
-    obj->f00 |= 6;
-    motion->fix.x = motion->fix2.x = (u32)(s32)motion->pos.x << 0x10; /* the copy is stored first; the x, z, y component order is the original's, any other order changes six lines */
-    motion->fix.z = motion->fix2.z = (u32)(s32)motion->pos.z << 0x10;
-    motion->fix.y = motion->fix2.y = (u32)(s32)motion->pos.y << 0x10;
-    motion->pos2 = motion->pos;
-    motion->rot2 = motion->rot;
-    obj->fB4 = 0x808080;
-    Stg_fx_matrix_build((StgFx *)obj, 0x200);
-    func_8002F9C4((u8 *)obj, NULL);
-    STG_SET_HALF_PAIR(obj->fBC, obj->fBE, 0, 0);
-    obj->f08 += 1;
+    m->pos.x = 0x1F4;
+    m->pos.y = -0x10;
+    m->pos.z = -0xA0;
+    r->f03 = 0;
+    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
+    STG_SET_HALF_PAIR(m->rot.x, m->rot.y, 0, 0);
+    STG_SET_HALF_PAIR(m->rot.z, m->rot.w, 0, 0);
+    m->ang.x = 0;
+    m->ang.y = 0;
+    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0); /* the repeated zero store stays for the match, removing the second one changes three lines */
+    STG_SET_BYTE_QUAD(r->f70, r->f71, r->f72, r->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(r->f74, r->f75, r->f76, r->f77, 0, 0, 0, 0);
+    r->f00 |= 6;
+    m->fix.x = m->fix2.x = (u32)(s32)m->pos.x << 0x10; /* the copy is stored first; the x, z, y component order is the original's, any other order changes six lines */
+    m->fix.z = m->fix2.z = (u32)(s32)m->pos.z << 0x10;
+    m->fix.y = m->fix2.y = (u32)(s32)m->pos.y << 0x10;
+    m->pos2 = m->pos;
+    m->rot2 = m->rot;
+    r->fB4 = 0x808080;
+    Stg_fx_matrix_build((StgFx *)r, 0x200);
+    func_8002F9C4((u8 *)r, NULL);
+    STG_SET_HALF_PAIR(r->fBC, r->fBE, 0, 0);
+    r->f08 += 1;
 }
 
 extern u8 D_800C4C53;
