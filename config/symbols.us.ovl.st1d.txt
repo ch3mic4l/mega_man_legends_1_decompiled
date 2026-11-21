@@ -69,3 +69,4 @@ Stg_obj_links_release = 0x80103870; // type:func
 Stg_obj_links_idle_wait = 0x801038B0; // type:func
 Stg_obj_links_idle_hold = 0x80103FB4; // type:func
 Stg_timed_turn_to_target = 0x80103FD8; // type:func
+Stg_obj_links_spin_16_frames = 0x801040F8; // type:func

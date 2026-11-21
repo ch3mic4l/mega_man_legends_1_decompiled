@@ -407,8 +407,9 @@ void Stg_timed_turn_to_target(StgRec *actor) {
     }
 }
 
-/* Switch on state. 0: state = 1; fAC = 5; f32C = 0x10; f330 = 0; falls into 1. 1: f56 = (f56 + 0x80) & 0xFFF; the halfword at +0x32C is decremented; if it is then 0 or negative, the halfword at +0x328 gets the mask 1 ORed in. */
-void func_801040F8(StgRec *rec) {
+/* Entry 5 of the f09 table of the linked-object actor (init Stg_obj_init_links): animation 5, spins (f56 + 0x80 a frame) for 0x10 frames, then the
+ * done flag. Also in st09. */
+void Stg_obj_links_spin_16_frames(StgRec *rec) {
     u16 t;
     StgGrp328 *a1 = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
 

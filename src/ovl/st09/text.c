@@ -968,8 +968,9 @@ void Stg_timed_turn_to_target(StgRec *actor) {
     }
 }
 
-/* State machine on state. 0: state = 1, fAC = 5, f32C = 0x10, f330 = 0, falls into 1: adds 0x80 to f56 (mod 0x1000), counts the halfword at +0x32C down and sets mask 1 of the halfword at +0x328 once it is 0 or below. */
-void func_80101FC8(StgRec *r) {
+/* Entry 5 of the f09 table of the linked-object actor (init Stg_obj_init_links): animation 5, spins (f56 + 0x80 a frame) for 0x10 frames, then the
+ * done flag. Also in st1d. */
+void Stg_obj_links_spin_16_frames(StgRec *r) {
     u32 t;
     u8 *p328 = (u8 *)r + 0x328; /* PS1-layout */
 
