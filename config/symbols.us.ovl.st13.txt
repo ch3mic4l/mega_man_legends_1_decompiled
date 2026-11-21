@@ -25,3 +25,7 @@ St13_spawn_boss_actor_trio = 0x80114BC8;
 St13_activate_boss_actor_trio = 0x80114E98;
 St13_cue_boss_completion_sound = 0x80115060;
 St13_finish_boss_controller = 0x801150B0;
+St13_run_area_message_0B_once = 0x80107B1C;
+St13_find_player_area_trigger = 0x801078D4;
+St13_request_message_10_after_actor_pool_clears = 0x80107C48;
+St13_request_message_09_after_player_transition = 0x80107A38;

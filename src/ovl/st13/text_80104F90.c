@@ -1517,41 +1517,41 @@ void func_801078B4(u8 *rec) {
 
 extern u32 D_801177FC[];
 
-/* Walks a table of 10-byte entries (x, z, half-width, half-height, ..., next mode at +9; -1 ends it) and takes the first one the player stands in.
-   PS1-layout: the entry's halfwords sit at +0, +2, +4, +6 and its mode byte at +9. */
-void func_801078D4(StgRec *rec) {
-    u8 *e;
-    s32 i;
+/* Scans the stage's 10-byte area trigger records for the first rectangle containing the player.
+ * Stores the matching row index and handler mode for the area dispatcher. */
+void St13_find_player_area_trigger(StgRec *area) {
+    u8 *row;
+    s32 row_index;
     /* matching form: s16 `dx` (as s32: 35 differing lines, 264 -> 260 B); s16 `dz` (as s32: 5 differing lines, same size) */
     s16 dx;
     s16 dz;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    e = PS1_P(u8, D_801177FC[D_800C1B61[0]]);
-    switch (rec->f09) {
+    row = PS1_P(u8, D_801177FC[D_800C1B61[0]]);
+    switch (area->f09) {
     case 0:
-        if (e == NULL) {
-            func_80031A4C((u8 *)rec);
+        if (row == NULL) {
+            func_80031A4C((u8 *)area);
             return;
         }
-        rec->f09 = rec->f09 + 1;
+        area->f09 = area->f09 + 1;
     case 1:
-        if ((s8)e[9] == -1) { /* PS1-layout */
+        if ((s8)row[9] == -1) { /* PS1-layout */
             return;
         }
-        i = 0;
+        row_index = 0;
         do {
-            dx = pl->pos.x - *(u16 *)e;
-            dz = pl->pos.z - *(u16 *)(e + 2); /* PS1-layout */
-            if ((u32)dx < *(u16 *)(e + 4) && (u32)dz < *(u16 *)(e + 6)) { /* PS1-layout */
-                rec->f0C = i;
-                rec->f08 = rec->f08 + 1;
-                rec->f09 = e[9]; /* PS1-layout */
+            dx = player->pos.x - *(u16 *)row;
+            dz = player->pos.z - *(u16 *)(row + 2); /* PS1-layout */
+            if ((u32)dx < *(u16 *)(row + 4) && (u32)dz < *(u16 *)(row + 6)) { /* PS1-layout */
+                area->f0C = row_index;
+                area->f08 = area->f08 + 1;
+                area->f09 = row[9]; /* PS1-layout */
                 return;
             }
-            e += 10;
-            i++;
-        } while ((s8)e[9] != -1); /* PS1-layout */
+            row += 10;
+            row_index++;
+        } while ((s8)row[9] != -1); /* PS1-layout */
         break;
     }
 }
@@ -1568,10 +1568,8 @@ void St13_request_area_message_once(StgRec *area, u32 entry, s32 mode_offset) {
 
 extern s8 D_800B5224[];
 
-/* State 0: if flag 0x4C or 0x645 is set, or D_800B5224[0] is 0, clears f08 and f09 and returns;
- * otherwise state++. State 1: when D_800B5224[0] is 0: if the s16 D_800B51C6[0] >= -0x22,
- * func_8001DA8C(0x645) and func_80053A08(4, 9); then clears f08, f09 and state. */
-void func_80107A38(StgRec *area, u32 entry, s32 mode_offset) {
+/* Waits for the player transition byte to clear and requests message 9 if the player is high enough. */
+void St13_request_message_09_after_player_transition(StgRec *area, u32 entry, s32 mode_offset) {
     switch (area->state) {
     case 0:
         if ((Sce_flag_test(0x4C) != 0) || (Sce_flag_test(0x645) != 0) || (D_800B5224[0] == 0)) {
@@ -1597,11 +1595,9 @@ void func_80107A38(StgRec *area, u32 entry, s32 mode_offset) {
 
 extern u8 D_800C4C48[]; /* main's scene record */
 
-/* Handler 2 of D_80117828 (called by func_80107D40; entry and mode_offset are not read): a one-shot area event. It ends at
- * once (f08 = f09 = 0) when scene flag 0x4C or 0x647 is set; else it waits for D_800C4C48[0] to clear and for
- * func_80042238(Player_work), then sets scene flag 0x647 and starts message 0xB (func_80053A08). It ends after
- * func_80042314(Player_work) once D_80098A58 mask 0x08000000 is clear. */
-void func_80107B1C(StgRec *area, u32 entry, s32 mode_offset) {
+/* After any running scene, takes player control and starts message 0x0B once.
+ * Releases player control and clears the area state after the message ends. */
+void St13_run_area_message_0B_once(StgRec *area, u32 entry, s32 mode_offset) {
     switch (area->state) {
     case 0:
         if (Sce_flag_test(0x4C) != 0 || Sce_flag_test(0x647) != 0) {
@@ -1636,10 +1632,8 @@ void func_80107B1C(StgRec *area, u32 entry, s32 mode_offset) {
 
 extern u32 D_80098B20[];
 
-/* State 0: if flag 0x53 or 0x64A is set, clears f08 and f09 and returns; otherwise state++ and
- * falls through to state 1. State 1: state++ once D_80098B20[0] is nonzero. State 2: when
- * D_80098B20[0] is 0: func_8001DA8C(0x64A), func_80053A08(0, 0x10), clears f08, f09 and state. */
-void func_80107C48(StgRec *area, u32 entry, s32 mode_offset) {
+/* Waits for the actor pool to become active and then clear before requesting message 0x10 once. */
+void St13_request_message_10_after_actor_pool_clears(StgRec *area, u32 entry, s32 mode_offset) {
     switch (area->state) {
     case 0:
         if ((Sce_flag_test(0x53U) != 0) || (Sce_flag_test(0x64AU) != 0)) {
@@ -1669,7 +1663,7 @@ void func_80107C48(StgRec *area, u32 entry, s32 mode_offset) {
 extern u32 D_80117828[];
 typedef void StgEntryFn(StgRec *, u32, s32);
 
-/* The step of an area record after func_801078D4 has found the entry the player stands in (f0C = the entry's index, f09 = its mode byte): calls the mode's handler
+/* The step of an area record after St13_find_player_area_trigger has found the entry the player stands in (f0C = the entry's index, f09 = its mode byte): calls the mode's handler
  * D_80117828[f09] with the record, the address of that entry in the stage's table (D_801177FC[D_800C1B61[0]] + f0C * 10) and the byte offset of the mode in the handler
  * table (f09 * 4). What the handlers do is not read. Proposed name: Stg_area_dispatch. Equivalence test kept: src/pc/functest/st13_func_80107D40.c.
  * The two arms are the same call: cc1 merges them into one call whose argument set-up is scheduled as the original's (the plain single call: 6 differing lines,
