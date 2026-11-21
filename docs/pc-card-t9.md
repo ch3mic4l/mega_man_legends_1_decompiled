@@ -1407,10 +1407,10 @@ Evidence tags as in T9p. Scripts and logs are in `build/t9zw/` (not committed): 
 | none | `t9a_s3`, seeds 301..304 | `st03:func_80102224` (1,048 B) | T9zv's stage-3 stop: the title controller's intro scene handler (7 states). Converted MATCHING |
 | `func_80102224` | seeds 301..304 | `st03:func_8010D7C4` (420 B) | 37..129 presses in; a three-state actor handler that turns toward the player |
 | `func_8010D7C4` | seeds 301..304, then jump 311..313 and mix 314 | `main:Camera_translate` (176 B), by `Game_play_state` (the scene record's step, `game_800155A4.c:274`) | adds the displacement to both camera triples; all seven walks stop here. `game_80037534.c` is unclaimed, so converted (the `CamPos` struct, `docs/hard-m7-card-t9zw.md`) |
-| `Camera_translate` | seeds 321..324 | `st03:Stg_wander_pick` (552 B) in three walks, `st03:func_80100BF8` (724 B) in one | `func_80108EC0` is the idle-choice step of an actor (called from `func_80107D80`'s mode table `D_80116E34`); smaller, so converted |
+| `Camera_translate` | seeds 321..324 | `st03:Stg_wander_pick` (552 B) in three walks, `st03:St03_step_area_2_scene_select` (724 B) in one | `func_80108EC0` is the idle-choice step of an actor (called from `func_80107D80`'s mode table `D_80116E34`); smaller, so converted |
 | `func_80108EC0` | jump 331..333 (90,000 frames) | none | 0 missing [M] |
-| | jump 334 | `st03:func_80100BF8` (724 B) | not converted (limit of four): recorded |
-| | mix 341..344, 200 legs, 120,000 frames | `st03:func_80100BF8` (724 B) in three (163, 583 and 216 presses in), none in one | not converted: recorded; no walk reached `main:func_8003F3E8` or `main:func_80057DB8` |
+| | jump 334 | `st03:St03_step_area_2_scene_select` (724 B) | not converted (limit of four): recorded |
+| | mix 341..344, 200 legs, 120,000 frames | `st03:St03_step_area_2_scene_select` (724 B) in three (163, 583 and 216 presses in), none in one | not converted: recorded; no walk reached `main:func_8003F3E8` or `main:func_80057DB8` |
 
 | # | Function | Size | Tier | Test | Type | Name |
 |---|---|---|---|---|---|---|
@@ -1421,9 +1421,9 @@ Evidence tags as in T9p. Scripts and logs are in `build/t9zw/` (not committed): 
 
 No function is FUNCTIONAL, so there is no functest or mutant batch. `make pc-test-quick` passed after the camera struct (260 of 260). `docs/hard-m7-card-t9zw.md` lists the forms.
 
-**Next stops.** `st03:func_80100BF8` (724 B, reached by one walk of the jump batch and three of the 341..344 batch) and the two main stops of T9zv, `main:func_8003F3E8` and `main:func_80057DB8` (not reached from stage 3). Stage 3 is clean for 90,000 frames on three of four jump-profile walks and for 120,000 on one of four mix walks.
+**Next stops.** `st03:St03_step_area_2_scene_select` (724 B, reached by one walk of the jump batch and three of the 341..344 batch) and the two main stops of T9zv, `main:func_8003F3E8` and `main:func_80057DB8` (not reached from stage 3). Stage 3 is clean for 90,000 frames on three of four jump-profile walks and for 120,000 on one of four mix walks.
 
-### T9zx: stage 3's next stops (m7-card-t9zx: `st03:func_80100BF8`, `func_80111F98`, `func_80112098`, `func_80112240`, `func_8010FE24`, `func_8010FF4C`; six of the six allowed)
+### T9zx: stage 3's next stops (m7-card-t9zx: `st03:St03_step_area_2_scene_select`, `func_80111F98`, `func_80112098`, `func_80112240`, `func_8010FE24`, `func_8010FF4C`; six of the six allowed)
 
 Evidence tags as in T9p. Scripts and logs are in `build/t9zw/` (not committed; `walk.sh` / `batch.sh` as in T9zw): the stage-3 card `build/pc/cards/t9a_s3.mcd`, `gen.py` walks of 200 legs, 120,000 frames.
 
@@ -1431,7 +1431,7 @@ Evidence tags as in T9p. Scripts and logs are in `build/t9zw/` (not committed; `
 
 | After converting | Route | Stop | Notes |
 |---|---|---|---|
-| T9zw's four | T9zw's walks (321, 334, 341..344) | `st03:func_80100BF8` (724 B) | the title controller's state handler (stage 3 enters it first). FUNCTIONAL with a functest |
+| T9zw's four | T9zw's walks (321, 334, 341..344) | `st03:St03_step_area_2_scene_select` (724 B) | the title controller's state handler (stage 3 enters it first). FUNCTIONAL with a functest |
 | `func_80100BF8` | jump 351, 352; mix 364 (200 legs, 120,000 frames) | none | **0 missing [M] to 120,000 frames** (three walks) |
 | | mix 361, 362 (and jump 355: see below) | `st03:func_80111F98` (256 B, 208 and 91 presses in) | a stage object's spawn setup (`Bytes8` / `Quad4` copies, `RotMatrixYXZ`, a first handler through `D_80117414`). MATCHING |
 | | mix 363 | `st03:func_8010263C` (1,920 B, 120 presses in) | a 13-case switch (`jtbl_80100054`) of a scripted scene: **not converted** (over 1,000 B: FUNCTIONAL-first, the next task's) |
@@ -1444,7 +1444,7 @@ Evidence tags as in T9p. Scripts and logs are in `build/t9zw/` (not committed; `
 
 | # | Function | Size | Tier | Test | Type | Name |
 |---|---|---|---|---|---|---|
-| 1 | `st03:func_80100BF8` | 724 B | FUNCTIONAL (696 B: cc1 cross-jumps the three identical tails of state 0's last branch) | `src/pc/functest/st03_func_80100BF8.c` (25 flawed models rejected, 44 mutants killed) | `void (TitleCtl *)` | kept |
+| 1 | `st03:St03_step_area_2_scene_select` | 724 B | FUNCTIONAL (696 B: cc1 cross-jumps the three identical tails of state 0's last branch) | `src/pc/functest/st03_St03_step_area_2_scene_select.c` (25 flawed models rejected, 44 mutants killed) | `void (TitleCtl *)` | kept |
 | 2 | `st03:func_80111F98` | 256 B | MATCHING (the call to `func_80051B68` through an unprototyped type: no fourth argument) | none | `void (ObjHdr *)` | kept |
 | 3 | `st03:func_80112098` | 248 B | MATCHING | none | `void (StgRec *)` | kept |
 | 4 | `st03:func_80112240` | 192 B | MATCHING | none | `void (StgRec *)` | kept |
@@ -1522,7 +1522,7 @@ Evidence tags as in T9p. Walks as in T9zz (`build/t9zw/walk.sh`, card `t9a_s3`, 
 
 **Walks [M]: 152 walks, every one reached 120,000 frames with 0 missing and no stop.** `menu` 483..514, `shoot` 483..514, `mix` 483..538, `jump` 483..514 (seeds 483..498 of each profile and `mix` 483..514 on the tree of the st0d commit `bdb3f6f6`, the rest on the final tree `4e296e31`). With the t9zz walks (mix 351..482, jump 364 and 381..482) the stage-3 card route has no stop left in 400+ seeds of four profiles; further walks need a new input idea (other starts: the stage 1/2 cards) rather than more seeds of these profiles.
 
-**Done:** `st0d` `func_8010757C`'s look buffer is four words with `PS1_RESIDUE` (`bdb3f6f6`); `func_80103AB0` / `func_80103BA0` are `FUNCTEST_OVL_DOUBLES` entries (`tools/pc/configure_pc.py`; `FTG_ST03_AB0` / `FTG_ST03_BA0` in `src/pc/functest/wraps.c`) and `st03_func_80100BF8`'s functest logs their calls instead of running them (`4700c505`; 23,532 checks, 25 flawed models rejected, 44 of 44 hand mutants of the C killed: `.team/m7-card-t9zz2-mutants/results80100BF8.txt`; the two functions' own bodies are MATCHING C and lose this test's coverage of their effects). The t9zz review round: the `Camera_move_start` functest gains the st0d caller (`5ed2807d`: passes plain and under ASan with four words, fails with `s32 v[3]`: the `camw(0x94) == 0` check, and ASan `stack-buffer-overflow, READ of size 16`), and the three renames are applied (`Stg_player_in_front_box` in st0c, `Camera_move_start_scene_hold`, `Camera_move_end_scene_restore`) with their callers' formlint findings resolved (`2b72b7a9`, `6715f643`, `565888a9`, `4e296e31`; the proposed name `Stg_face_near_obj_step` for `st03:Stg_face_near_obj_step`, `5f70e5be`).
+**Done:** `st0d` `func_8010757C`'s look buffer is four words with `PS1_RESIDUE` (`bdb3f6f6`); `func_80103AB0` / `func_80103BA0` are `FUNCTEST_OVL_DOUBLES` entries (`tools/pc/configure_pc.py`; `FTG_ST03_AB0` / `FTG_ST03_BA0` in `src/pc/functest/wraps.c`) and `st03_St03_step_area_2_scene_select`'s functest logs their calls instead of running them (`4700c505`; 23,532 checks, 25 flawed models rejected, 44 of 44 hand mutants of the C killed: `.team/m7-card-t9zz2-mutants/results80100BF8.txt`; the two functions' own bodies are MATCHING C and lose this test's coverage of their effects). The t9zz review round: the `Camera_move_start` functest gains the st0d caller (`5ed2807d`: passes plain and under ASan with four words, fails with `s32 v[3]`: the `camw(0x94) == 0` check, and ASan `stack-buffer-overflow, READ of size 16`), and the three renames are applied (`Stg_player_in_front_box` in st0c, `Camera_move_start_scene_hold`, `Camera_move_end_scene_restore`) with their callers' formlint findings resolved (`2b72b7a9`, `6715f643`, `565888a9`, `4e296e31`; the proposed name `Stg_face_near_obj_step` for `st03:Stg_face_near_obj_step`, `5f70e5be`).
 
 ### T9zz3: new starts, the stage-2 start scene and the `SquareRoot0` stop (m7-card-t9zz3: `st02:Stg_scene_step_start`; one function, and the `SquareRoot0` stop recorded)
 

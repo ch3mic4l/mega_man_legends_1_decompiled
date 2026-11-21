@@ -289,12 +289,12 @@ extern u32 D_800C4C6C[];
 /* FUNCTIONAL: title-controller state handler. Direct literal tail calls and a typed
  * actor used for its flag and free call reduce the strict diff from 68 to 37 lines.
  * The C is 728 B against 724 B: register allocation, the actor-slot base reload and
- * delay-slot scheduling still differ. Equivalence: src/pc/functest/st03_func_80100BF8.c. */
+ * delay-slot scheduling still differ. Equivalence: src/pc/functest/st03_St03_step_area_2_scene_select.c. */
 void func_80103CC4(s8);
 void func_8001DA8C(u32 arg0);
 extern u8 D_80116754[];
 
-void func_80100BF8(TitleCtl *ctl) {
+void St03_step_area_2_scene_select(TitleCtl *ctl) {
     u8 *spawned; /* the object func_8001EAE8 returns for the table at D_80116754 */
     ObjHdr *actor;
     u32 val; /* the first actor slot saved across the scene change in state 4 */
@@ -383,7 +383,7 @@ void func_80100BF8(TitleCtl *ctl) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80100BF8);
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", St03_step_area_2_scene_select);
 #endif
 
 /* When f04 is 0: calls func_80103AB0(0x16), then sets f04 = 0xFF. */

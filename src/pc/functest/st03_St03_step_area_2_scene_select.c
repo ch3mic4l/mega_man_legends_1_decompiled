@@ -1,12 +1,12 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, flag numbers, state numbers and masks derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80100BF8` of the st03 overlay (src/ovl/st03/text.c; the C symbol of the PC build is st03__func_80100BF8; m7-card-t9zx): the state
+/* Equivalence test of the FUNCTIONAL `St03_step_area_2_scene_select` of the st03 overlay (src/ovl/st03/text.c; the C symbol of the PC build is st03__St03_step_area_2_scene_select; m7-card-t9zx): the state
  * handler of stage 3's title-style controller (a switch on the state byte at +4: 0 picks the next screen from the scene-flag queries, 2 and 3 wait for a flag, 4 saves the
  * first slot of the actor table D_800C4C6C across a scene change and 5 frees the record the slot names).
  *
  * **Callees.** The scene-flag query Sce_flag_test (ft_hook_Sce_flag_test), func_80053A08, func_8001DA8C and func_8001DCD0 (the generic hook ft_gen_hook), func_80031824 (its own
  * hook) and the asm routine func_80103CC4 of the overlay (a strong definition here: the stub is weak) are **recording doubles** (test doubles of pc_functest, not the production
  * functions; the hooks are NULL outside this test), and so are the overlay's C functions func_80103AB0 (queues and spawns the entry's objects) and func_80103BA0 (runs the queued
- * objects' handlers): both are in the same translation unit as func_80100BF8, so tools/pc/configure_pc.py FUNCTEST_OVL_DOUBLES weakens them and wraps.c defines the strong
+ * objects' handlers): both are in the same translation unit as St03_step_area_2_scene_select, so tools/pc/configure_pc.py FUNCTEST_OVL_DOUBLES weakens them and wraps.c defines the strong
  * st03__func_80103AB0 / st03__func_80103BA0 (the generic hook, FTG_ST03_AB0 / FTG_ST03_BA0). A double logs one record at entry: the kind, both arguments (a pointer as the RAM
  * offset it points to) and a snapshot of the state the function's stores depend on (the scene record D_800C4C48 up to +0x2F, which holds the slot D_800C4C6C, the controller's state
  * byte and the player's life). The flag query answers a case's scripted value (any nonzero pattern is true). **Everything else runs for real, in the C run and in the model**:
@@ -19,7 +19,7 @@
  * byte on the first byte of the scene record (placement 1) or on D_800C4C4C (placement 2): the stores of the scene change and the controller's own state store then overlap, which
  * tells their order.
  *
- * **Expectation.** `model()` is the asm of func_80100BF8 step by step in its order (func_80100BF8.s of the matching build's split) on a copy of the start image, with its
+ * **Expectation.** `model()` is the asm of St03_step_area_2_scene_select step by step in its order (St03_step_area_2_scene_select.s of the matching build's split) on a copy of the start image, with its
  * registers: the state byte is loaded once for the dispatch; **the state store sits in the delay slot of the call in the branch of flags 1 and 2 (before func_8001DDE4)**; the
  * slot D_800C4C6C is loaded before the scene change of state 4 and stored back after it, and loaded for the test and the argument of the free in state 5. It calls the doubles through
  * the same record function and the real callees directly, so the call log (count, order, arguments, snapshots) and the final 2 MiB image and scratchpad must equal the C run's.
@@ -43,7 +43,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st03__func_80100BF8(TitleCtl *c);
+void st03__St03_step_area_2_scene_select(TitleCtl *c);
 void func_8001DDE4(s32 mode);
 
 #define O_CTL 0x001A8000u    /* placement 0 of the controller */
@@ -198,7 +198,7 @@ static void uninstall(void) {
     ft_gen_hook = NULL;
 }
 
-/* func_80100BF8.s: the asm in its order, registers named as the asm names them; the callees that run for real are called directly */
+/* St03_step_area_2_scene_select.s: the asm in its order, registers named as the asm names them; the callees that run for real are called directly */
 static int q(u32 n) {
     s32 v = call(K_Q, n, 0);
 
@@ -376,7 +376,7 @@ static void run_c(const Case *k) {
     memset(&c_log, 0, sizeof(c_log));
     curlog = &c_log;
     install();
-    st03__func_80100BF8((TitleCtl *)(ps1ram + cur_ctl));
+    st03__St03_step_area_2_scene_select((TitleCtl *)(ps1ram + cur_ctl));
     uninstall();
     memcpy(c_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(c_scr, g_scratch, PS1_SCRATCH_SIZE);
@@ -419,7 +419,7 @@ static void run_case(const Case *k, int with_flaws) {
         ok_scr = memcmp(c_scr, g_scratch, PS1_SCRATCH_SIZE) == 0;
         if (f == F_NONE) {
             if (!ok_log) {
-                fprintf(stderr, "st03 func_80100BF8: %s: call log differs at call %u (C %u calls, model %u): C kind %u a 0x%X b 0x%X, model kind %u a 0x%X b 0x%X\n", k->name, first, c_log.n,
+                fprintf(stderr, "st03 St03_step_area_2_scene_select: %s: call log differs at call %u (C %u calls, model %u): C kind %u a 0x%X b 0x%X, model kind %u a 0x%X b 0x%X\n", k->name, first, c_log.n,
                         m_log.n, first < MAXCALL ? c_log.c[first].kind : 0, first < MAXCALL ? c_log.c[first].a : 0, first < MAXCALL ? c_log.c[first].b : 0,
                         first < MAXCALL ? m_log.c[first].kind : 0, first < MAXCALL ? m_log.c[first].a : 0, first < MAXCALL ? m_log.c[first].b : 0);
             }
@@ -428,7 +428,7 @@ static void run_case(const Case *k, int with_flaws) {
 
                 for (i = 0; i < PS1_RAM_SIZE; i++) {
                     if (c_ram[i] != ps1ram[i]) {
-                        fprintf(stderr, "st03 func_80100BF8: %s: ps1ram differs at 0x%X: C 0x%02X, model 0x%02X\n", k->name, i, c_ram[i], ps1ram[i]);
+                        fprintf(stderr, "st03 St03_step_area_2_scene_select: %s: ps1ram differs at 0x%X: C 0x%02X, model 0x%02X\n", k->name, i, c_ram[i], ps1ram[i]);
                         break;
                     }
                 }
@@ -502,18 +502,18 @@ static void run_literal(const Row *r) {
     ncases++;
     scn0 = init_ram[O_SCN];
     if (c_log.n != r->n) {
-        fprintf(stderr, "st03 func_80100BF8: row %s: %u calls, expected %u\n", k->name, c_log.n, r->n);
+        fprintf(stderr, "st03 St03_step_area_2_scene_select: row %s: %u calls, expected %u\n", k->name, c_log.n, r->n);
     }
     FT_CHECK(c_log.n == r->n);
     for (i = 0; i < r->n && i < c_log.n; i++) {
         if (c_log.c[i].kind != r->e[i].kind || c_log.c[i].a != r->e[i].a || c_log.c[i].b != r->e[i].b) {
-            fprintf(stderr, "st03 func_80100BF8: row %s: call %u is kind %u a 0x%X b 0x%X, expected kind %u a 0x%X b 0x%X\n", k->name, i, c_log.c[i].kind, c_log.c[i].a, c_log.c[i].b,
+            fprintf(stderr, "st03 St03_step_area_2_scene_select: row %s: call %u is kind %u a 0x%X b 0x%X, expected kind %u a 0x%X b 0x%X\n", k->name, i, c_log.c[i].kind, c_log.c[i].a, c_log.c[i].b,
                     r->e[i].kind, r->e[i].a, r->e[i].b);
         }
         FT_CHECK(c_log.c[i].kind == r->e[i].kind && c_log.c[i].a == r->e[i].a && c_log.c[i].b == r->e[i].b);
     }
     if (c_ram[ctl + 4] != r->st) {
-        fprintf(stderr, "st03 func_80100BF8: row %s: state byte 0x%02X, expected 0x%02X\n", k->name, c_ram[ctl + 4], r->st);
+        fprintf(stderr, "st03 St03_step_area_2_scene_select: row %s: state byte 0x%02X, expected 0x%02X\n", k->name, c_ram[ctl + 4], r->st);
     }
     FT_CHECK(c_ram[ctl + 4] == r->st);
     if (r->scn) {
@@ -537,7 +537,7 @@ static void run_literal(const Row *r) {
                 continue;
             }
             if (c_ram[i] != init_ram[i]) {
-                fprintf(stderr, "st03 func_80100BF8: row %s: byte 0x%X changed (0x%02X to 0x%02X)\n", k->name, i, init_ram[i], c_ram[i]);
+                fprintf(stderr, "st03 St03_step_area_2_scene_select: row %s: byte 0x%X changed (0x%02X to 0x%02X)\n", k->name, i, init_ram[i], c_ram[i]);
                 FT_CHECK(0);
                 break;
             }
@@ -565,7 +565,7 @@ static void random_case(Case *k, u32 i) {
     k->seed = 0x9E3779B9u * (i + 1u);
 }
 
-void functest_st03_func_80100BF8(void) {
+void functest_st03_St03_step_area_2_scene_select(void) {
     u32 i, fl, sti, pl;
     int f;
     static Case g;
@@ -618,12 +618,12 @@ void functest_st03_func_80100BF8(void) {
     FT_CHECK(nfree > 50);
     FT_CHECK(nplace[0] > 0 && nplace[1] > 0 && nplace[2] > 0);
     if (getenv("FT_VERBOSE")) {
-        fprintf(stderr, "st03 func_80100BF8: %d cases (states 0/2/3/4/5: %d/%d/%d/%d/%d; %d func_80103AB0, %d func_80103BA0 calls, %d frees)\n", ncases, nstate[0], nstate[2], nstate[3], nstate[4], nstate[5],
+        fprintf(stderr, "st03 St03_step_area_2_scene_select: %d cases (states 0/2/3/4/5: %d/%d/%d/%d/%d; %d func_80103AB0, %d func_80103BA0 calls, %d frees)\n", ncases, nstate[0], nstate[2], nstate[3], nstate[4], nstate[5],
                 nab0, nba0, nfree);
     }
     for (f = F_AB0_A_B; f < F_NFLAW; f++) {
         if (!rejected[f]) {
-            fprintf(stderr, "st03 func_80100BF8: the flawed model \"%s\" was never rejected\n", FLAW_NAME[f]);
+            fprintf(stderr, "st03 St03_step_area_2_scene_select: the flawed model \"%s\" was never rejected\n", FLAW_NAME[f]);
         }
         FT_CHECK(rejected[f] > 0);
     }
