@@ -3905,34 +3905,34 @@ void func_80113894(StgRec *rec)
     fx->f28 = (s8)fx->f0D * 10 + 0xA0;
 }
 
-/* Decrements f28; when it reaches 0, sets f08 = 2 and f28 = 4. */
-void func_80113A70(StgRec *obj) {
+/* Counts down the delay, then starts the four-tick screen flash. */
+void St17_wait_for_screen_flash(StgRec *effect) {
     u32 timer;
 
-    timer = obj->f28 - 1;
-    obj->f28 = timer;
+    timer = effect->f28 - 1;
+    effect->f28 = timer;
     if (timer == 0) {
-        obj->f08 = 2;
-        obj->f28 = 4;
+        effect->f08 = 2;
+        effect->f28 = 4;
     }
 }
 
 void func_80114250(u8);
 
-/* Calls func_80114250 with the byte f28, decrements f28, and when it reaches 0 sets f08 = 3 and ORs
- * f00 with 2. */
-void func_80113A9C(StgRec *obj) {
-    s32 timer;
+/* Draws a full-screen tile whose brightness falls with the countdown,
+ * then advances to the next effect state. */
+void St17_step_screen_flash(StgRec *effect) {
+    u32 timer;
 
-    /* NEEDED (formlint plain variants): reread obj->f28 x2 cached in a new local of the field's own
+    /* NEEDED (formlint plain variants): reread effect->f28 x2 cached in a new local of the field's own
      * type: 18 differing lines.
      */
-    func_80114250((u8)obj->f28);
-    timer = (s32)obj->f28 - 1;
-    obj->f28 = timer;
+    func_80114250((u8)effect->f28);
+    timer = effect->f28 - 1;
+    effect->f28 = timer;
     if (timer == 0) {
-        obj->f08 = 3;
-        obj->f00 = (u8)(obj->f00 | 2);
+        effect->f08 = 3;
+        effect->f00 |= 2;
     }
 }
 
@@ -3982,22 +3982,22 @@ void func_80113BE0(StgFx *hdr) {
     PS1_FN(StgFn, D_8011C2B0[obj->f08])(obj);
 }
 
-/* Sets f08 = 1, f18 = 0x2EC0C0C0, f14 = 0x3D08002E, f0E = 0x10, f22 = 0xE0, f09, f0A and f0F = 0,
- * f23 = 0x60, f0B = f0D, then f0D = (s8)f0D * 6 + 8. */
-void func_80113C1C(StgRec *rec) {
-    StgFx *fx = (StgFx *)rec;
+/* Seeds packet fields and the initial timer for the twelve-quad
+ * sphere effect. Keeps the original variant and derives its delay. */
+void St17_init_timed_sphere_effect(StgRec *record) {
+    StgFx *effect = (StgFx *)record;
 
-    fx->f08 = 1;
-    fx->f18 = 0x2EC0C0C0;
-    fx->f14 = 0x3D08002E;
-    fx->f0E = 0x10;
-    fx->f22 = 0xE0;
-    fx->f09 = 0;
-    fx->f0A = 0;
-    fx->f0F = 0;
-    fx->f23 = 0x60;
-    fx->f0B = fx->f0D;
-    fx->f0D = (s8)fx->f0D * 6 + 8;
+    effect->f08 = 1;
+    effect->f18 = 0x2EC0C0C0;
+    effect->f14 = 0x3D08002E;
+    effect->f0E = 0x10;
+    effect->f22 = 0xE0;
+    effect->f09 = 0;
+    effect->f0A = 0;
+    effect->f0F = 0;
+    effect->f23 = 0x60;
+    effect->f0B = effect->f0D;
+    effect->f0D = (s8)effect->f0D * 6 + 8;
 }
 
 /* A 2-byte entry of the table at 0x28 of the record (PS1-layout, 12 entries). */
