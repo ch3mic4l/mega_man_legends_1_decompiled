@@ -592,6 +592,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x8002D004` | `Actor_texture_select_cells` (was `func_8002D004`) | func | m7-mainname3 r1. Actor_frame_update supplies the signed cell bytes at actor offsets +0x168 and +0x169. The six-column grid supplies the U/V offsets for the two texture blocks. |
+| `0x8002D0D0` | `Actor_texture_apply_uv_offset` (was `func_8002D0D0`) | func | m7-mainname3 r1. Actor_texture_select_cells passes each packed U/V offset. The 0x20- and 0x28-byte packet halves use the POLY_FT3 and POLY_FT4 texture-word offsets, with reads from the base copies of each list. |
 | `0x80019A70` | `Music_set_stage13_sequence` (was `func_80019A70`) | func | Linked D_800823A0[0x13]. Updates entry 11 in the linked stage 0x13 table at 0x800822C0 based on scene flag 0x1E1. |
 | `0x80019AE0` | `Music_set_stage1B_sequence` (was `func_80019AE0`) | func | Linked D_800823A0[0x1B]. Updates entry 6 in D_8008220C, the sequence table also used by stage 0x1B. |
 | `0x80019B14` | `Music_set_stage1D_sequence` (was `func_80019B14`) | func | Linked D_800823A0[0x1D]. Updates one entry in Music_stage1D_sequences before func_80019C20 or the current-stage hook looks up the requested or current sequence. |
