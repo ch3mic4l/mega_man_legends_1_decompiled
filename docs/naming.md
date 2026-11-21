@@ -3583,6 +3583,8 @@ add rows of the table above here.
 | `st03 0x80104364` | `Stg_setup_forest_north_scene` | func | D_801166B4[0] in text.c finds the live kind-9 scene actor and saves the player pose. The chapter transition table in docs/pc-playthrough.md ties this dispatcher to Cardon Forest scene 0x1F. |
 | `st03 0x801044A4` | `Stg_step_forest_north_scene` | func | D_801166B4[1] in text.c plays message 0x70 and drives the actor while the player faces it. See the chapter 2 to 3 transition in docs/pc-playthrough.md. |
 | `st03 0x80104778` | `Stg_finish_forest_north_scene` | func | D_801166B4[2] in text.c resets the player and advances the chapter for scene 0x1F, as recorded in docs/pc-playthrough.md. |
+| `st03 0x80100990` | `Stg_step_forest_landing_area` | func | D_80114F34[1]. The playthrough's story-gate evidence follows the police-car trigger and flag 0x604 through to scene 2. |
+| `st03 0x80101918` | `Stg_spawn_forest_landing_effects` | func | The landing area controller calls this for D_80115148 or D_80115188. Each row goes to func_8010FD1C and the four effect handles go to D_8011CA70. |
 | `st0b 0x8010AE94` | `St0b_init_oscillating_actor` | func | behaviour (m7-rulings2 r1, MATCHING): initializes the oscillation and signed yaw step for kind 0x1D. |
 | `st04 0x801067A8` | `St04_init_kind_13` | func | Kind 0x13 initializer. [Evidence](hard-m7-foundwork1.md) |
 | `st17` record kind of `func_8010B7A4` / `func_8010B68C` | `St17CursorRec` (`points` 0x180, `cursor` 0x4E0) | type | layout (m7-matchsweep5 r1): fifteen 8-byte effect points read by index 0..14 and the cursor block whose words 0x24..0x30 hold the four effect records; offsets asserted. |

@@ -204,46 +204,43 @@ void func_8010093C(TitleCtl *h) {
 void func_8001DCD0(u32 arg0);
 extern s8 D_80114F2C, D_80114F2D;
 extern u8 D_80114F2E, D_80114F2F;
-void func_80101918(s32);
+void Stg_spawn_forest_landing_effects(s32);
 
-/* Switch on c->state. State 0 picks by the first set flag of Sce_flag_test: 0xC -> func_80103AB0(5), state 0xFF; 0xE -> func_80103AB0(4), state 0xFF, func_80101918(1);
- * 0xD -> func_80103AB0(3), state 0xFF, func_80101918(1); 0 -> func_80103AB0(2), state 0xFF, func_80101918(0); 4 -> func_80103AB0(1), state 2, func_80101918(0);
- * 3 -> func_80103AB0(0), state 1, func_80101918(0); none -> func_80103AB0(0), func_8001DDE4(8), SCENE_STATE_BYTE = 0, state 1, func_80101918(0).
- * State 1: when flag 3 is set: flag 4 set -> state++; else when flag 0x605 is clear and the player cell ((half at D_800B51C4 >> 9) - D_80114F2C, (half at D_800B51C8 >> 9) -
- * D_80114F2D) is below (D_80114F2E, D_80114F2F) unsigned: func_8001DDE4(8), SCENE_STATE_BYTE = 1, func_8001DA8C(0x605).
- * State 2: flag 0 set -> state++; else when flag 0x604 is set: func_8001DCD0(0x604), func_8001DDE4(8), SCENE_STATE_BYTE = 2. */
-void func_80100990(TitleCtl *c) {
-    switch (c->state) {
+/* Set up the landing area from story flags. The police-car scene
+ * starts when the player enters its trigger cell. Flag 0x604 then
+ * starts the scene by the Flutter. */
+void Stg_step_forest_landing_area(TitleCtl *ctl) {
+    switch (ctl->state) {
     case 0:
         if (Sce_flag_test(0xC) != 0) {
             func_80103AB0(5);
-            c->state = 0xFF;
+            ctl->state = 0xFF;
         } else if (Sce_flag_test(0xE) != 0) {
             func_80103AB0(4);
-            c->state = 0xFF;
-            func_80101918(1);
+            ctl->state = 0xFF;
+            Stg_spawn_forest_landing_effects(1);
         } else if (Sce_flag_test(0xD) != 0) {
             func_80103AB0(3);
-            c->state = 0xFF;
-            func_80101918(1);
+            ctl->state = 0xFF;
+            Stg_spawn_forest_landing_effects(1);
         } else if (Sce_flag_test(0) != 0) {
             func_80103AB0(2);
-            c->state = 0xFF;
-            func_80101918(0);
+            ctl->state = 0xFF;
+            Stg_spawn_forest_landing_effects(0);
         } else if (Sce_flag_test(4) != 0) {
             func_80103AB0(1);
-            c->state = 2;
-            func_80101918(0);
+            ctl->state = 2;
+            Stg_spawn_forest_landing_effects(0);
         } else if (Sce_flag_test(3) != 0) {
             func_80103AB0(0);
-            c->state = 1;
-            func_80101918(0);
+            ctl->state = 1;
+            Stg_spawn_forest_landing_effects(0);
         } else {
             func_80103AB0(0);
             func_8001DDE4(8);
             SCENE_STATE_BYTE = 0;
-            c->state = 1;
-            func_80101918(0);
+            ctl->state = 1;
+            Stg_spawn_forest_landing_effects(0);
         }
         break;
     case 1:
@@ -252,9 +249,9 @@ void func_80100990(TitleCtl *c) {
                 goto adv;
             }
             if (Sce_flag_test(0x605) == 0) {
-                s32 x = ((s16) * (u16 *)D_800B51C4 >> 9) - D_80114F2C;
-                s32 y = ((s16) * (u16 *)D_800B51C8 >> 9) - D_80114F2D;
-                if ((u32)x < D_80114F2E && (u32)y < D_80114F2F) {
+                s32 cell_x = ((s16) * (u16 *)D_800B51C4 >> 9) - D_80114F2C;
+                s32 cell_z = ((s16) * (u16 *)D_800B51C8 >> 9) - D_80114F2D;
+                if ((u32)cell_x < D_80114F2E && (u32)cell_z < D_80114F2F) {
                     func_8001DDE4(8);
                     SCENE_STATE_BYTE = 1;
                     func_8001DA8C(0x605);
@@ -275,7 +272,7 @@ void func_80100990(TitleCtl *c) {
     }
     return;
 adv:
-    c->state++;
+    ctl->state++;
 }
 
 extern u32 D_800C4C6C[];
@@ -784,32 +781,31 @@ extern s16 D_801151C2;
 extern u32 D_801151C4;
 u8 *func_8010FD1C(u16 *, u8, u8, s16, u32, u8);
 
-/* D_801152E0 = 1. Case 0 (arg0): four records are made by func_8010FD1C(p, byte, byte, half, word, 0) with p = D_80115148, then +8 halfwords each time, and the byte/half/word
- * fields read from D_80115150, D_80115160, D_80115170, D_80115180 (16 bytes apart); their PS1 addresses go to D_8011CA70[0..3]. Case 1: the same with p = D_80115188 and the
- * fields at D_80115190, D_801151A0, D_801151B0, D_801151C0. */
-void func_80101918(s32 variant) {
-    u16 *p;
+/* Spawn four effects from the landing area's selected layout.
+ * Keep the handles in D_8011CA70 for the later state change. */
+void Stg_spawn_forest_landing_effects(s32 variant) {
+    u16 *spawn_entry;
     D_801152E0 = 1;
     switch (variant) {
     case 0:
-        p = D_80115148;
-        D_8011CA70[0] = PS1_A(func_8010FD1C(p, D_80115150, D_80115151, D_80115152, D_80115154, 0));
-        p += 8;
-        D_8011CA70[1] = PS1_A(func_8010FD1C(p, D_80115160, D_80115161, D_80115162, D_80115164, 0));
-        p += 8;
-        D_8011CA70[2] = PS1_A(func_8010FD1C(p, D_80115170, D_80115171, D_80115172, D_80115174, 0));
-        p += 8;
-        D_8011CA70[3] = PS1_A(func_8010FD1C(p, D_80115180, D_80115181, D_80115182, D_80115184, 0));
+        spawn_entry = D_80115148;
+        D_8011CA70[0] = PS1_A(func_8010FD1C(spawn_entry, D_80115150, D_80115151, D_80115152, D_80115154, 0));
+        spawn_entry += 8;
+        D_8011CA70[1] = PS1_A(func_8010FD1C(spawn_entry, D_80115160, D_80115161, D_80115162, D_80115164, 0));
+        spawn_entry += 8;
+        D_8011CA70[2] = PS1_A(func_8010FD1C(spawn_entry, D_80115170, D_80115171, D_80115172, D_80115174, 0));
+        spawn_entry += 8;
+        D_8011CA70[3] = PS1_A(func_8010FD1C(spawn_entry, D_80115180, D_80115181, D_80115182, D_80115184, 0));
         break;
     case 1:
-        p = D_80115188;
-        D_8011CA70[0] = PS1_A(func_8010FD1C(p, D_80115190, D_80115191, D_80115192, D_80115194, 0));
-        p += 8;
-        D_8011CA70[1] = PS1_A(func_8010FD1C(p, D_801151A0, D_801151A1, D_801151A2, D_801151A4, 0));
-        p += 8;
-        D_8011CA70[2] = PS1_A(func_8010FD1C(p, D_801151B0, D_801151B1, D_801151B2, D_801151B4, 0));
-        p += 8;
-        D_8011CA70[3] = PS1_A(func_8010FD1C(p, D_801151C0, D_801151C1, D_801151C2, D_801151C4, 0));
+        spawn_entry = D_80115188;
+        D_8011CA70[0] = PS1_A(func_8010FD1C(spawn_entry, D_80115190, D_80115191, D_80115192, D_80115194, 0));
+        spawn_entry += 8;
+        D_8011CA70[1] = PS1_A(func_8010FD1C(spawn_entry, D_801151A0, D_801151A1, D_801151A2, D_801151A4, 0));
+        spawn_entry += 8;
+        D_8011CA70[2] = PS1_A(func_8010FD1C(spawn_entry, D_801151B0, D_801151B1, D_801151B2, D_801151B4, 0));
+        spawn_entry += 8;
+        D_8011CA70[3] = PS1_A(func_8010FD1C(spawn_entry, D_801151C0, D_801151C1, D_801151C2, D_801151C4, 0));
     }
 }
 

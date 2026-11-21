@@ -32,3 +32,5 @@ Stg_finish_forest_turn_scene = 0x801041C8; // type:func
 Stg_setup_forest_north_scene = 0x80104364; // type:func
 Stg_step_forest_north_scene = 0x801044A4; // type:func
 Stg_finish_forest_north_scene = 0x80104778; // type:func
+Stg_step_forest_landing_area = 0x80100990; // type:func
+Stg_spawn_forest_landing_effects = 0x80101918; // type:func
