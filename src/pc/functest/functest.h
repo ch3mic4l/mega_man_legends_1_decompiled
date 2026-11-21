@@ -446,7 +446,7 @@ void functest_st05_func_8012A16C(void);
 void functest_st06_func_8011A59C(void);
 void functest_st08_func_8010F6C4(void);
 void functest_st05_func_8011B534(void);
-void functest_st05_func_8011DA0C(void);
+void functest_st05_Stg_actor_apply_hit_damage(void);
 void functest_st05_func_8011D1E0(void);
 void functest_st05_func_8011E92C(void);
 void functest_st05_Stg_step_animation_state(void);

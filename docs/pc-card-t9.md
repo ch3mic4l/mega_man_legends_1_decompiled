@@ -1033,7 +1033,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zl/` (not committed
 | `func_8002CA10`, `Pool_free_below_entry_area` | `st05:func_8011B0B4` (index 812) | `Pool_free_below_entry_area` 1, `func_8002CA10` 5 |
 | `func_8011B0B4` | `st05:func_80101A70` (372 B; `func_801017C4` text.c <- `Scene_step_transition` <- `Game_play_state`) | `Pool_free_below_entry_area` 1, `func_8002CA10` 1,075, `func_8011B0B4` 214 |
 | `func_80101A70` | `st05:func_8011E92C` (488 B; entry 6 of the ObjCall table `D_8012D9A4`, called by the slot loop `func_80017094` of `D_800C3580` <- `func_80015DB4` <- `Game_play_state`) | 1 / 1,080 / 214 |
-| `func_8011E92C` | `st05:func_8011EC1C` (988 B; entry 0 of `D_80131B1C`, reached as `func_8011E92C` -> `D_80131B10[f08]` = `func_8011EB14` -> `func_8011EBAC`) | `Pool_free_below_entry_area` 1, `func_8002CA10` 1,080, `func_8011B0B4` 214, `func_80101A70` 1, `func_8011E92C` 1 |
+| `func_8011E92C` | `st05:Stg_step_actor_anim_timeline` (988 B; entry 0 of `D_80131B1C`, reached as `func_8011E92C` -> `D_80131B10[f08]` = `func_8011EB14` -> `func_8011EBAC`) | `Pool_free_below_entry_area` 1, `func_8002CA10` 1,080, `func_8011B0B4` 214, `func_80101A70` 1, `func_8011E92C` 1 |
 
 The 1,075 `func_8002CA10` calls are the shadow draw of `func_8011A9EC`'s object (T9zk). Moving the second poke to `func_801228EC` call 600 gives the same stop, `func_8011EC1C`.
 
@@ -1050,9 +1050,9 @@ New pokes of the same family (the D_80131988 object `func_8011B0B4` drives, `f09
 
 **Review standards (T9zk) [M].** Every functest has literal rows, a model in the asm's order and flawed-model rejection, and hand mutations. The new callee doubles are `ft_hook_pool` (the pool release functions of `Pool_free_below_entry_area`) and `ft_hook_anim` (`func_8002D320`, `func_8002D404`: `__wrap_`s with their own hook, falling back to `__real_`, because other tests run these for real: a generic hook would hand them the wrong values). `ENTRY_AREA_BELOW` (`0x8018FFFF`) is in `memmap.h`; the five in-use-word externs of `Pool_free_below_entry_area` are scalar `u32` as committed (an experiment with `u32 []` is in `docs/hard.md`). `func_8011E92C` calls the state handler as `StgFn` with the record only, the way the three handlers (`func_8011EB14`, `func_8011EBAC`, `func_8011EBFC`, whose declarations in three overlays are `StgRec *` now) are defined; the first version passed the two words `D_80137F80` / `D_80137F84` as the asm leaves them in `$a1` / `$a2`, which made `tools/tablecheck.py` report three findings and was an incompatible call type; the fix round removed `StgStateFn`. The test snapshots `D_80137F80..D_80137F8C` at every call and asserts them literally at the handler's entry (old copies `0xDEAD0001`/`0xDEAD0002`, distinct from the words copied); the review's reordering mutant (both copies after the handler call) now fails 4,009 of its 20,097 checks and is also a 24th flawed model. `make check`: 251 files byte-identical; `make pc-check`: 213 files, 10 sites acknowledged; full `make pc-test` green (240 functions, 36,082,019 checks); the two card pytest files (85 tests) green; `extentlint.py --range 46d7d492 HEAD`: 0 hits after the fixes of the last two commits; the seven T9p cases print the same logs as the T9zk ones; `make pc-san-test` PASS on the final tree (22 programs, 12 negative controls; its first run found `func_8002CA10`'s test passing odd positions to the production C's `u16` load, UBSan: misaligned load; the positions are halfword-aligned now, as the PS1 requires).
 
-**Next stop.** `st05:func_8011EC1C` (988 B; entry 0 of `D_80131B1C`, on the T9zk pair of pokes), then `func_8011EFF8` (1,448 B, the next entry of the table), both asm in `src/ovl/st05/text_8011A194.c`; the over-1,000 B ones go FUNCTIONAL-first with a functest. The V = 2, 5, 6 pokes of `func_8011B0B4`'s object crash in `func_800322A8` on their own state.
+**Next stop.** `st05:Stg_step_actor_anim_timeline` (988 B; entry 0 of `D_80131B1C`, on the T9zk pair of pokes), then `func_8011EFF8` (1,448 B, the next entry of the table), both asm in `src/ovl/st05/text_8011A194.c`; the over-1,000 B ones go FUNCTIONAL-first with a functest. The V = 2, 5, 6 pokes of `func_8011B0B4`'s object crash in `func_800322A8` on their own state.
 
-### T9zm: the animation-block step, the title controller's handlers and the stops behind them (m7-card-t9zm: `st05:func_8011EC1C`, `func_80110850`, `Stg_anim_start`, `func_8012D61C`, `func_801021D4`, `func_801024FC`; six of the six allowed; the `-G0` cut of `game_8001F23C.c`)
+### T9zm: the animation-block step, the title controller's handlers and the stops behind them (m7-card-t9zm: `st05:Stg_step_actor_anim_timeline`, `func_80110850`, `Stg_anim_start`, `func_8012D61C`, `func_801021D4`, `func_801024FC`; six of the six allowed; the `-G0` cut of `game_8001F23C.c`)
 
 Evidence tags as in T9p. Scripts and logs are under `build/t9zm/` (not committed): `run.sh NAME GDBFILE` (the T9zl recipe) and `cnt4.gdb` (the T9zk poke pair plus entry counters).
 
@@ -1072,7 +1072,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zm/` (not committed
 
 | # | Function | Size | Tier | Test | Table / type | Name |
 |---|---|---|---|---|---|---|
-| 1 | `st05:func_8011EC1C` | 988 B | MATCHING | none | entry 0 of `D_80131B1C`, `StgRec *` (via `D_80131B10[f08]`) | kept |
+| 1 | `st05:Stg_step_actor_anim_timeline` | 988 B | MATCHING | none | entry 0 of `D_80131B1C`, `StgRec *` (via `D_80131B10[f08]`) | kept |
 | 2 | `st05:func_80110850` | 288 B | MATCHING | none | the per-frame step of the `D_80131358` object; `func_80110B78` (its callee through that table) now takes `StgRec *` in all 9 st05 declarations (tablecheck finding) | kept |
 | 3 | `st05:Stg_anim_start` | 156 B | MATCHING (the key spelling: `ticks = PS1_P(StgAnimCmd, a->f20)->dur; a->fD = 0; a->fC = ticks;` after both stores of the script pointer) | none | entry of `D_80137D98`, `StgAnim *` | kept |
 | 4 | `st05:Stg_anim_palette_step` | 500 B | FUNCTIONAL (`--nonmatching`: 20 differing lines, score 125, same size: an `a1`/`a2` register swap, `from` against `len`; permuter 30 + 25 min; `docs/hard.md`) | `src/pc/functest/st05_Stg_anim_palette_step.c`: 876 checks, 17 flawed models all rejected, 18 hand mutations of the production C all rejected (16 by failed checks, 2 by the address trap of `ps1_to_host`) | called by `func_8012D5B4`, `StgAnim *` | kept |
@@ -1115,7 +1115,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zn/` (not committed
 
 **Next stop.** `main:func_8005D39C` (292 B, `game_800485E4.c`, the sprite draw of the HUD with a fifth word; reached after `Hud_draw_object_bar`). Beyond it the run goes on through the HUD records' draw calls of `func_8005C2B8`.
 
-### T9zo: the HUD sprite with a colour word, the door transition's second phase, the damage step and the handler chain of the stage object (m7-card-t9zo: `main:func_8005D39C`, `func_80048A40`, `st05:func_8011DA0C`, `func_8011B3CC`, `func_8011D6F8`, `main:func_80030418`; six of the six allowed, plus the T9zn review fixes)
+### T9zo: the HUD sprite with a colour word, the door transition's second phase, the damage step and the handler chain of the stage object (m7-card-t9zo: `main:func_8005D39C`, `func_80048A40`, `st05:Stg_actor_apply_hit_damage`, `func_8011B3CC`, `func_8011D6F8`, `main:func_80030418`; six of the six allowed, plus the T9zn review fixes)
 
 Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed): `run.sh NAME build/t9zo/cnt4.gdb` (the T9zn recipe with the same counters).
 
@@ -1125,7 +1125,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed
 
 | After converting | Stop | ca10 |
 |---|---|---|
-| `func_8005D39C`, `func_80048A40` | `st05:func_8011DA0C` (1,004 B, the damage step; called by `func_8011AFA0` while bit 1 of `f440` is set) | 10,320 |
+| `func_8005D39C`, `func_80048A40` | `st05:Stg_actor_apply_hit_damage` (1,004 B, the damage step; called by `func_8011AFA0` while bit 1 of `f440` is set) | 10,320 |
 | `func_8011DA0C` | `st05:func_8011B3CC` (48 B, entry 0 of the handler table `D_80131998`) | 10,320 |
 | `func_8011B3CC` | `st05:func_8011D6F8` (312 B, reached by `func_8011B3FC` state 2) | 10,410 |
 | `func_8011D6F8` | `main:func_80030418` (492 B, `game_8002D004.c`, called by `func_8011D0E8`; neither `decomp` nor `swfix` had a commit on the file since the fork points, checked) | 10,410 |
@@ -1135,7 +1135,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed
 |---|---|---|---|---|---|---|
 | 1 | `main:func_8005D39C` | 292 B | MATCHING (statement order by hand: the texture-page read before the `x0` sum, `disp = D_80098934`, `p->tpage` and the buffer pointer late; the permuter at 25 min only found junk) | none | a `POLY_FT4` sibling of `func_8005D298`; the fifth argument is the colour word `(extra & 0xFFFFFF) \| 0x2C000000` | kept; comment and readable locals in the same commit |
 | 2 | `main:func_80048A40` | 92 B | FUNCTIONAL (`--nonmatching`: 9 differing lines, 112 B against 92: the scalar `u8 D_800A395C` is `$gp`-relative at `-G32`, and the original clears the four bytes of the player record with one `sw zero`; `docs/hard.md`) | `src/pc/functest/func_80048A40.c`: 3,227 checks, 13 flawed models and 12 hand mutations all rejected (it pins the callees' order and the state of the three written places at each call, also with `rec` aliasing one of them) | phase 2 of the door transition, `D_8008A778[rec[4]]` | kept |
-| 3 | `st05:func_8011DA0C` | 1,004 B | FUNCTIONAL-first (170 differing lines, 744 B against 1,004: the original has two copies of the row loop; `docs/hard.md`) | `src/pc/functest/st05_func_8011DA0C.c`: 4,043 checks, 29 flawed models and 24 hand mutations of the production C all rejected (the sweep is biased to the tie cases) | the damage step of a stage object | kept |
+| 3 | `st05:Stg_actor_apply_hit_damage` | 1,004 B | FUNCTIONAL-first (170 differing lines, 744 B against 1,004: the original has two copies of the row loop; `docs/hard.md`) | `src/pc/functest/st05_Stg_actor_apply_hit_damage.c`: 4,043 checks, 29 flawed models and 24 hand mutations of the production C all rejected (the sweep is biased to the tie cases) | the damage step of a stage object | kept |
 | 4 | `st05:func_8011B3CC` | 48 B | MATCHING | none | entry 0 of `D_80131998` | kept |
 | 5 | `st05:func_8011D6F8` | 312 B | MATCHING (permuter, 15 min, score 30: the temporaries `tbl` and `self`, the table store before the `+0xA` clear, `(u8 *)obj` in all but one place) | none | the object turns to the player and takes its next state; the tables `D_80131A34` (6 x 4 bytes) and `D_80131A14` (8-byte entries) | kept |
 | 6 | `main:func_80030418` | 492 B | MATCHING (first try; the twin of `func_80030628`, the same spelling with the record at +0xC4 and the heading read from +0x56; the `((s32 *)&m)[0] = 0x1000` store after `d.vz` fixed the one scheduling difference) | none | `s32 (u8 *, u8 *, s16 *, s32 *)`, as the six overlays declare it | kept |

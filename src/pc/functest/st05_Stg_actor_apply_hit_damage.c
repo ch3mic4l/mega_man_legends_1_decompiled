@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, the constants and the expected stores of the truth table (written from the asm's description, no bytes read from the disc or the EXE). */
-/* Equivalence test of `func_8011DA0C` of the st05 overlay (src/ovl/st05/text_8011A194.c, MATCHING since m7-swfix16; the C symbol of the PC build is st05__func_8011DA0C; m7-card-t9zo): the damage step
- * of the stage object that func_8011AFA0 steps. The expectation comes from the original asm (func_8011DA0C.s of the matching build's split), read instruction by instruction:
+/* Equivalence test of `Stg_actor_apply_hit_damage` of the st05 overlay (src/ovl/st05/text_8011A194.c, MATCHING since m7-swfix16; the C symbol of the PC build is st05__Stg_actor_apply_hit_damage; m7-card-t9zo): the damage step
+ * of the stage object that func_8011AFA0 steps. The expectation comes from the original asm (Stg_actor_apply_hit_damage.s of the matching build's split), read instruction by instruction:
  *
  *   fB2 (+0xB2) = f6E (+0x6E, the hit points, signed halfword). The nine rows are the words at +0x450 + 0x10 * i; a row hits when its low 24 bits (the damage) are not 0 and one of the bits
  *   0x08000000 / 0x10000000 is set. The type record is the word table D_8009884C -> [f02] -> record (bytes +9, +0xB, +0xC are read).
@@ -29,8 +29,8 @@
 #include <stdio.h>
 #include <string.h>
 
-s32 st05__func_8011DA0C(StgRec *obj);
-_Static_assert(FT_SAME_TYPE(st05__func_8011DA0C, func_8011DA0C), "st05__func_8011DA0C vs func_8011DA0C");
+s32 st05__Stg_actor_apply_hit_damage(StgRec *obj);
+_Static_assert(FT_SAME_TYPE(st05__Stg_actor_apply_hit_damage, Stg_actor_apply_hit_damage), "st05__Stg_actor_apply_hit_damage vs Stg_actor_apply_hit_damage");
 
 #define R 0x000C9000u   /* the record's place in RAM */
 #define TBL 0x000CA000u /* the table D_8009884C points to: 256 words */
@@ -109,7 +109,7 @@ static int ev_equal(const Evs *x, const Evs *y) {
 static void ev_report(const char *what, const Evs *g, const Evs *w) {
     int k;
 
-    fprintf(stderr, "func_8011DA0C(%s): %d calls, want %d\n", what, g->n, w->n);
+    fprintf(stderr, "Stg_actor_apply_hit_damage(%s): %d calls, want %d\n", what, g->n, w->n);
     for (k = 0; k < g->n && k < w->n && k < MAXEV; k++) {
         if (memcmp(&g->e[k], &w->e[k], sizeof(Ev)) != 0) {
             fprintf(stderr, "  call %d: id 0x%X pos 0x%X hp %d h186 0x%X h18e 0x%X, want id 0x%X pos 0x%X hp %d h186 0x%X h18e 0x%X\n", k, g->e[k].id, g->e[k].pos, g->e[k].hp, g->e[k].h186,
@@ -280,7 +280,7 @@ static int cmp_all(const char *what, const char *which, const u8 *want, const u8
 
     for (k = 0; k < PS1_RAM_SIZE; k++) {
         if (want[k] != got[k]) {
-            fprintf(stderr, "func_8011DA0C(%s): %s differs at RAM 0x%X: 0x%02X, want 0x%02X\n", what, which, k, got[k], want[k]);
+            fprintf(stderr, "Stg_actor_apply_hit_damage(%s): %s differs at RAM 0x%X: 0x%02X, want 0x%02X\n", what, which, k, got[k], want[k]);
             return 1;
         }
     }
@@ -295,7 +295,7 @@ static void run_case(const char *what, const Evs *lit_ev, const St *post, int np
     load_window(ps1ram, base_ram);
     c_ev.n = 0;
     pos_ok = 1;
-    cr = st05__func_8011DA0C((StgRec *)(ps1ram + R));
+    cr = st05__Stg_actor_apply_hit_damage((StgRec *)(ps1ram + R));
     memcpy(c_ram, ps1ram, PS1_RAM_SIZE);
     load_window(ps1ram, keep_ram);
 
@@ -303,7 +303,7 @@ static void run_case(const char *what, const Evs *lit_ev, const St *post, int np
     load_window(m_ram, base_ram);
     mr = model(m_ram, F_NONE, &m_ev);
     if (cr != 1 || mr != 1 || !pos_ok) {
-        fprintf(stderr, "func_8011DA0C(%s): return %d (model %d), position argument ok %d\n", what, cr, mr, pos_ok);
+        fprintf(stderr, "Stg_actor_apply_hit_damage(%s): return %d (model %d), position argument ok %d\n", what, cr, mr, pos_ok);
         ok = 0;
     }
     if (!ev_equal(&c_ev, &m_ev)) {
@@ -394,7 +394,7 @@ static void evs(Evs *e, int n, const Ev *list) {
     }
 }
 
-void functest_st05_func_8011DA0C(void) {
+void functest_st05_Stg_actor_apply_hit_damage(void) {
     St post[40];
     Ev evl[12];
     int np, i, k;
@@ -661,7 +661,7 @@ void functest_st05_func_8011DA0C(void) {
 
     for (i = F_NONE + 1; i < F_NFLAW; i++) {
         if (rej[i] == 0) {
-            fprintf(stderr, "func_8011DA0C: flawed model %d was never rejected\n", i);
+            fprintf(stderr, "Stg_actor_apply_hit_damage: flawed model %d was never rejected\n", i);
         }
         FT_CHECK(rej[i] > 0);
     }
