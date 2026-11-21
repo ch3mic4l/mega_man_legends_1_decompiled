@@ -1129,6 +1129,11 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle5 r1: st16 text_80100C84.c 80100C84 and text_80100F68.c 801016B0, 80102190 flight callbacks | in progress |
 | lane4 | m7-stgsingle5 r1: st1b text_801022D4.c 80104EF4, 801051F4 group actor steps | in progress |
 | lane4 | m7-stgsingle5 r1: st17 text_8011552C.c 80116510 air-battle HP messages | in progress |
+| lane4 | m7-stgsingle5 r1: st16 text_80100F68.c 80101B20 and 80101C4C flight actor phase callbacks | in progress |
+| lane4 | m7-stgsingle5 r1: st18 text.c 80100EFC and 80101014 turn cues | in progress |
+| lane4 | m7-stgsingle5 r1: st14 text_8010CB98.c 8010F5E8, 8010F660 and 8010F6C8 boss jump callbacks | in progress |
+| lane4 | m7-stgsingle5 r1: st17 text_8010C36C.c 8010E660 point message queue | in progress |
+| lane4 | m7-stgsingle5 r1: st1d text_8010A570.c 8010B5D4 clip selector, outside the linked-part and fade sections | in progress |
 
 ## Coordination point: `game_80037534.c`
 
