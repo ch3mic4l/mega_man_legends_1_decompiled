@@ -333,8 +333,10 @@ void Stg_ground_slam_with_children(StgRec *r) {
 
 extern s16 D_8011E270[3];
 
-/* Same sequence as Stg_ground_slam_with_children with three differences: the effect records also get f0D = 2, they use the table D_8011E270, and in state 5 the end action differs. When the count runs out there: f80 (as unsigned) <= 0xC7FFF gives f09 = 3, f0D = 0xD; otherwise f09 = 0xA, f0D = 8. Either way the state halfword is cleared and fAC is rewritten with the value read from fAD. */
-void func_80111DC0(StgRec *r) {
+/* Entry 13 of the two-child actor's f09 table: the slam of Stg_ground_slam_with_children (effects with f0D 2, its own
+ * offset table); at the end a close player gets another slam (f09 3, then 0xD), otherwise it goes to
+ * Stg_turn_to_box_midpoint (f09 0xA, f0D 8). Also in st00. */
+void Stg_ground_slam_then_midpoint(StgRec *r) {
     StgSeq4E0 *t;
     StgFx *fx;
     s32 i;

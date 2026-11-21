@@ -1756,10 +1756,10 @@ void Stg_ground_slam_with_children(StgRec *rec) {
 }
 
 extern s16 D_8011C170[3];
-/* The same function as st09's func_80111DC0 (identical asm: tools/families.py). */
-/* Runs the timed animation sequence, updating the linked records and
- * requesting sounds and effects. Selects the next substate at the end. */
-void func_801098F0(StgRec *rec) {
+/* Entry 13 of the two-child actor's f09 table: the slam of Stg_ground_slam_with_children (effects with f0D 2, its own
+ * offset table); at the end a close player gets another slam (f09 3, then 0xD), otherwise it goes to
+ * Stg_turn_to_box_midpoint (f09 0xA, f0D 8). Also in st09. */
+void Stg_ground_slam_then_midpoint(StgRec *rec) {
     StgSeq4E0 *t;
     StgFx *fx;
     s32 i;
