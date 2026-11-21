@@ -2248,11 +2248,12 @@ void Stg_near_mode1_action_start(StgRec *rec) {
     }
 }
 
-/* When fA7 is negative and f02 != 0x49 sets fAC = func_8010A44C(f02). Counts tail f8 down; at 0:
+/* State 7 of near-actor mode 1 (the table of Stg_near_mode1_run): waits out the action, then heads back along the leg.
+ * When fA7 is negative and f02 != 0x49 sets fAC = func_8010A44C(f02). Counts tail f8 down; at 0:
  * if f02 == 0x49 sets fAC = 9 and state = 10, else fAC = Stg_near_walk_anim(f02) and increments
  * state; then in both cases f64 = tail fA (plus 0x800, mod 0x1000, when tail f14 is 0) and tail
  * f16 = tail f1E. */
-void func_80108560(StgRec *rec) {
+void Stg_near_mode1_action_wait(StgRec *rec) {
     StgSubTail *t = (StgSubTail *)&rec->sub;
 
     if (rec->fA7 < 0 && rec->f02 != 0x49) {

@@ -520,11 +520,12 @@ void Stg_near_mode1_action_start(StgRec *r) {
     }
 }
 
-/* When the s8 fA7 is negative and f02 is not 0x49, sets fAC to func_80102CB0(f02). Then, if
+/* State 7 of near-actor mode 1 (the table of Stg_near_mode1_run): waits out the action, then heads back along the leg.
+ * When the s8 fA7 is negative and f02 is not 0x49, sets fAC to func_80102CB0(f02). Then, if
  * --f350 is 0: with f02 == 0x49 it sets fAC to 9 and state to 10, else fAC = Stg_near_walk_anim(f02)
  * and state++; in both cases then f64 = f352 when f35C is nonzero else (f352 + 0x800) & 0xFFF,
  * and f35E = f366. */
-void func_80100DC4(StgRec *r) {
+void Stg_near_mode1_action_wait(StgRec *r) {
     StgSubTail *t = (StgSubTail *)&r->sub;
 
     if (r->fA7 < 0 && r->f02 != 0x49) {

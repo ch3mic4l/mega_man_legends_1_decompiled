@@ -1125,12 +1125,13 @@ void Stg_near_mode1_action_start(StgRec *obj) {
     }
 }
 
-/* When the signed byte fA7 is negative and f02 is not 0x49, sets fAC to func_80103EBC(f02). Then
+/* State 7 of near-actor mode 1 (the table of Stg_near_mode1_run): waits out the action, then heads back along the leg.
+ * When the signed byte fA7 is negative and f02 is not 0x49, sets fAC to func_80103EBC(f02). Then
  * decrements the sub-record halfword f8; when it reaches 0, if f02 is 0x49 sets fAC to 9 and the
  * state byte to 10, otherwise sets fAC to Stg_near_walk_anim(f02) and increments the state byte. Still
  * inside that test it sets f64 to the sub-record halfword fA (plus 0x800, masked with 0xFFF, when
  * its f14 is 0) and copies the sub-record f1E into its f16. */
-void func_80101FD0(StgRec *rec) {
+void Stg_near_mode1_action_wait(StgRec *rec) {
     StgSubTail *t = (StgSubTail *)&rec->sub;
 
     if (rec->fA7 < 0 && rec->f02 != 0x49) {

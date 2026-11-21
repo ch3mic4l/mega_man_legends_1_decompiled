@@ -431,12 +431,13 @@ void Stg_near_mode1_action_start(StgRec *obj) {
     }
 }
 
-/* When (s8)fA7 is negative and f02 is not 0x49, sets fAC = func_80104DAC(f02). Then counts the
+/* State 7 of near-actor mode 1 (the table of Stg_near_mode1_run): waits out the action, then heads back along the leg.
+ * When (s8)fA7 is negative and f02 is not 0x49, sets fAC = func_80104DAC(f02). Then counts the
  * tail halfword at +0x8 down; at 0: f02 == 0x49 sets fAC = 9 and state = 10, any other f02 sets
  * fAC = Stg_near_walk_anim(f02) and adds 1 to state; then f64 = the tail value at +0xA (plus 0x800,
  * masked with 0xFFF, when the tail halfword at +0x14 is 0) and the tail halfword at +0x16 = the
  * one at +0x1E. */
-void func_80102EC0(StgRec *obj) {
+void Stg_near_mode1_action_wait(StgRec *obj) {
     StgSubTail *t = (StgSubTail *)((u8 *)obj + 0x348); /* PS1-layout: the tail of the record from +0x348 */
 
     if (obj->fA7 < 0 && obj->f02 != 0x49) {
