@@ -28,7 +28,7 @@ void __real_Effect_step_main_pool(void);
 void __real_Camera_scene_step(void);
 void __real_func_8003450C(void);
 void __real_func_80037F60(void);
-void __real_func_8005DCB4(void);
+void __real_Map_step_stage_marker(void);
 void __real_Scene_draw_step(void);
 void __real_func_80023144(void);
 void __real_func_80027678(void);
@@ -113,8 +113,8 @@ void __wrap_func_8003450C(void) {
 void __wrap_func_80037F60(void) {
     if (!ft_game_frame_call(17)) __real_func_80037F60();
 }
-void __wrap_func_8005DCB4(void) {
-    if (!ft_game_frame_call(18)) __real_func_8005DCB4();
+void __wrap_Map_step_stage_marker(void) {
+    if (!ft_game_frame_call(18)) __real_Map_step_stage_marker();
 }
 void __wrap_Scene_draw_step(void) {
     if (!ft_game_frame_call(19)) __real_Scene_draw_step();

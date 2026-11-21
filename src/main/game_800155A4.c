@@ -397,7 +397,7 @@ void Effect_step_main_pool(void);
 void Camera_scene_step(void);
 void func_8003450C(void);
 void func_80037F60(void);
-void func_8005DCB4(void);
+void Map_step_stage_marker(void);
 void Scene_draw_step(void);
 void func_80023144(void);
 void func_80027678(void);
@@ -431,7 +431,7 @@ void Game_step_frame(void) {
     Camera_scene_step();
     func_8003450C();
     func_80037F60();
-    func_8005DCB4();
+    Map_step_stage_marker();
     Scene_draw_step();
     func_80023144();
     func_80027678();

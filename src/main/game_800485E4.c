@@ -1542,29 +1542,30 @@ s32 func_8004B414(u8 *rec) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004B414);
 #endif
 
-/* The collision move of a stage effect record's position (224 bytes): sets the box-test vector from `tab` (func_8004B3C0), then Map_collide_move moves `dst` against the stage from `src`. A positive answer takes the corrected
- * x (0x300 bits), z (0xC00) and y (0x3000) from the working position in the scratchpad (0xC0, 0xC4, 0xC2) into `dst`; a negative answer puts `src` back. The result is the answer. */
-s32 func_8004B5CC(StgPos *dst, StgPos *src, s32 mode, void *tab) {
-    s32 r;
+/* Load the effect's collision bounds and test its move against the stage.
+ * Copy the corrected axes from scratchpad on a hit. A negative result
+ * restores the previous position. */
+s32 func_8004B5CC(StgPos *position, StgPos *previous_pos, s32 mode, void *bounds) {
+    s32 hit;
 
-    func_8004B3C0((Vec3i *)tab);
-    r = Map_collide_move((SVECTOR *)dst, (SVECTOR *)src, mode, 0);
-    if (r != 0) {
-        if (r > 0) {
-            if (r & 0x300) {
-                dst->x = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
+    func_8004B3C0((Vec3i *)bounds);
+    hit = Map_collide_move((SVECTOR *)position, (SVECTOR *)previous_pos, mode, 0);
+    if (hit != 0) {
+        if (hit > 0) {
+            if (hit & 0x300) {
+                position->x = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
             }
-            if (r & 0xC00) {
-                dst->z = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
+            if (hit & 0xC00) {
+                position->z = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
             }
-            if (r & 0x3000) {
-                dst->y = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
+            if (hit & 0x3000) {
+                position->y = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
             }
         } else {
-            *dst = *src;
+            *position = *previous_pos;
         }
     }
-    return r;
+    return hit;
 }
 
 #ifdef NON_MATCHING
@@ -4851,20 +4852,20 @@ void Moji_work_stop_all(void) {
     D_80098A58 = 0;
 }
 
-/* Stops one text window (the number in the low byte of `slot`): the single-window twin of Moji_work_stop_all. If the window's flags have bit 0x40000 (a text still running on the CD side)
- * the CD side is stopped with Cd_enqueue_2(0, 1, 0); the flags are cleared, the halfword +0xC2 set to 0xFF, and the window's bit 0x08000000 >> slot and the bits 17..22 and 30
- * (the mask 0xBFC1FFFF) of D_80098A58 are cleared. */
-void func_80053AA4(s32 slot) {
-    MojiSlot *win = &Moji_work[(u8)slot];
-    u32 v;
+/* Stop the window addressed by the low byte of window_index. Stop its CD
+ * operation if active, reset its flags and 0xC2 state, then clear the
+ * window's bit and the shared window flags. */
+void func_80053AA4(s32 window_index) {
+    MojiSlot *window = &Moji_work[(u8)window_index];
+    u32 shared_flags;
 
-    if (win->flags & 0x40000) {
+    if (window->flags & 0x40000) {
         Cd_enqueue_2(0, 1, 0);
     }
-    win->sC2 = 0xFF;
-    v = D_80098A58 & 0xBFC1FFFF;
-    win->flags = 0;
-    D_80098A58 = v & ~(0x08000000 >> (u8)slot);
+    window->sC2 = 0xFF;
+    shared_flags = D_80098A58 & 0xBFC1FFFF;
+    window->flags = 0;
+    D_80098A58 = shared_flags & ~(0x08000000 >> (u8)window_index);
 }
 
 extern u16 D_800C0C26[]; /* inside Game_work; [] keeps lui addressing (outside the gp window) */
@@ -9779,8 +9780,8 @@ typedef struct {
 void Map_clear_near_bits(void);
 void Map_stage_marker_draw(void);
 
-/* Runs Map_clear_near_bits and then Map_stage_marker_draw. */
-void func_8005DCB4(void) {
+/* Clear the nearby map cells' visited bits before drawing the stage marker. */
+void Map_step_stage_marker(void) {
     Map_clear_near_bits();
     Map_stage_marker_draw();
 }
