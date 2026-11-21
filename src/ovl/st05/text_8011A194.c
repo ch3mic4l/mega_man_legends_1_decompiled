@@ -2647,7 +2647,7 @@ void func_8011DE74(StgRec *obj) {
 extern s8 D_80131B00[];
 extern s8 D_80131B01[];
 extern s32 D_80131A88[];
-void func_8011E750(StgRec *);
+void St05_step_kind9_camera(StgRec *);
 
 /* Ticks the kind-9 animation and sound cues, advancing or looping the selected row. Redirects the
  * animation when the linked slot changes kind and starts the next camera step when the player
@@ -2720,7 +2720,7 @@ void St05_step_kind9_animation(StgRec *rec) {
         pl->f00 ^= 2;
     }
     if (rec->f09 == 1) {
-        func_8011E750(rec);
+        St05_step_kind9_camera(rec);
     }
 }
 
@@ -2884,27 +2884,22 @@ void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
 extern u32 D_8013808C;
 
-/* A camera sequence driven by the state byte, for the record whose f180[0] is the focus. State 0 sets D_800C4C49 to 0xFF and
- * the byte D_800C4C48 to 1, clears the mask 2 of the player's f00, starts a camera hold (Camera_move_start_scene_hold) on f180[0]
- * with y + 0x10, clears f0F and moves on. States 1 and 3 wait for func_8003A13C() to return 0 and call func_80053A08(0, 1) or
- * (0, 0xB). State 2 waits for the mask 0x08000000 of D_80098A58 to clear, then starts a second hold at f180[0] of the record
- * whose address is in D_8013808C. State 4 waits for the same mask, then calls Camera_move_end_scene_restore. State 5 waits for
- * func_8003A13C() to return 0, then clears the mask 0x20 of the player's fBD, sets the mask 2 of its f00, clears f09, D_800C4C49
- * and the byte D_800C4C48. Every state but 5 and the waits moves the state up by 1. */
-void func_8011E750(StgRec *obj) {
-    s32 v[4]; /* Camera_move_start_scene_hold passes the pointer on to a copy of four words; the fourth is stack residue in the original */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Holds the scene camera on the kind-9 actor and then on its linked actor. Waits for each cue
+ * before restoring the camera and giving the player control again. */
+void St05_step_kind9_camera(StgRec *obj) {
+    s32 focus[4]; /* Camera_move_start_scene_hold passes the pointer on to a copy of four words; the fourth is stack residue in the original */
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    PS1_RESIDUE(v[3]);
+    PS1_RESIDUE(focus[3]);
     switch (obj->state) {
     case 0:
         D_800C4C48[1] = 0xFF; /* PS1-layout: the byte after D_800C4C48 (D_800C4C49); written as the scalar the store is scheduled after the call setup */
         *D_800C4C48 = 1;
-        pl->f00 &= 0xFD;
-        v[0] = obj->f180[0].vx;
-        v[1] = obj->f180[0].vy + 0x10;
-        v[2] = obj->f180[0].vz;
-        Camera_move_start_scene_hold(v, 0x100, 0xC00, D_800A396C);
+        player->f00 &= 0xFD;
+        focus[0] = obj->f180[0].vx;
+        focus[1] = obj->f180[0].vy + 0x10;
+        focus[2] = obj->f180[0].vz;
+        Camera_move_start_scene_hold(focus, 0x100, 0xC00, D_800A396C);
         obj->f0F = 0;
         obj->state = obj->state + 1;
         return;
@@ -2918,10 +2913,10 @@ void func_8011E750(StgRec *obj) {
         if (!(D_80098A58 & 0x08000000)) {
             obj->f0F = 0;
             obj->state = obj->state + 1;
-            v[0] = PS1_P(StgRec, D_8013808C)->f180[0].vx;
-            v[1] = PS1_P(StgRec, D_8013808C)->f180[0].vy;
-            v[2] = PS1_P(StgRec, D_8013808C)->f180[0].vz;
-            Camera_move_start_scene_hold(v, 0x100, 0x400, 0x100);
+            focus[0] = PS1_P(StgRec, D_8013808C)->f180[0].vx;
+            focus[1] = PS1_P(StgRec, D_8013808C)->f180[0].vy;
+            focus[2] = PS1_P(StgRec, D_8013808C)->f180[0].vz;
+            Camera_move_start_scene_hold(focus, 0x100, 0x400, 0x100);
         }
         return;
     case 3:
@@ -2938,8 +2933,8 @@ void func_8011E750(StgRec *obj) {
         return;
     case 5:
         if (func_8003A13C() == 0) {
-            pl->fBD &= 0xDF;
-            pl->f00 |= 2;
+            player->fBD &= 0xDF;
+            player->f00 |= 2;
             obj->f09 = 0;
             D_800C4C49 = 0;
             *D_800C4C48 = 0;

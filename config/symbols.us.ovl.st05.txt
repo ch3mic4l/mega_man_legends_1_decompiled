@@ -155,3 +155,4 @@ Stg_step_tracking_fire = 0x80112B58; // type:func
 St05_step_kind9_animation = 0x8011DFD4; // type:func
 Stg_step_companion_throw = 0x80112444; // type:func
 St05_step_paprika_hop = 0x80118460; // type:func
+St05_step_kind9_camera = 0x8011E750; // type:func
