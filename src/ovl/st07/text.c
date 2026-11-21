@@ -1621,9 +1621,10 @@ void Stg_start_animation_7(StgRec *r) {
 }
 
 /* When state == 0: func_800322A8(r, 8, 0), state += 1. */
-/* Proposed Stg_start_anim_8. State zero starts animation 8 through func_800322A8 and advances state; later
+/* The copy of st18 Stg_start_animation_8: animation 0x8 once at state 0.
+ * Proposed Stg_start_anim_8. State zero starts animation 8 through func_800322A8 and advances state; later
  * calls do nothing. */
-void func_801029D8(StgRec *r) {
+void Stg_start_animation_8(StgRec *r) {
     if (r->state == 0) {
         func_800322A8((u8 *)r, 8, 0);
         r->state++;
