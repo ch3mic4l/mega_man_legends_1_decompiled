@@ -7682,3 +7682,11 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 
 - `D_800979AC` → `Debug_memory_word_row_format` (16 B, data). Debug_mem_view_draw passes the linked %08x %08x %08x format to the text formatter with one memory row address and two words. The linked string and its padding occupy 16 bytes, and the PC fixture injects distinct formats at the symbols and checks the resulting text.
 - `D_800979BC` → `Debug_memory_halfword_row_format` (28 B, data). Debug_mem_view_draw passes the linked %08x %04x %04x %04x %04x format with one memory row address and four halfwords. The linked string and its padding occupy 28 bytes, and the PC fixture injects distinct formats at the symbols and checks the resulting text.
+
+### `game_8001DDE4.c`
+
+- `func_8001F070` → `Scene_step_script_record` (232 B, comments/locals only). The scene step in game_envelope.c and the st19 script handler call it once per frame. It advances at the duration halfword and tracks the two selector bytes. The rename reaches decomp's game_800485E4.c and overlay callers.
+- `func_8001DDE4` → `Scene_start_transition` (160 B, comments/locals only). The st00 flag dispatcher and st18 transition routine pass a mode to publish in the active transition record. The rename reaches decomp's game_800485E4.c and many overlays.
+- `func_8001F158` → `Scene_advance_script_record` (132 B, comments/locals only). The st17 and st19 scene handlers call it to advance the active eight-byte record immediately. A rename reaches overlay declarations, calls and the PC wrapper.
+- `func_8001EB98` → `Scene_spawn_preserving_slot` (116 B, comments/locals only). The st0f caller uses the returned actor while st13 uses the spawn side effect. The helper restores the overwritten PS1 address for the specified slot. The rename reaches those and other overlays.
+- `func_8001E390` → `Scene_select_flag` (96 B, comments/locals only). The st0d caller selects flag 0x2EA and the takeoff path selects 0x2EB. The branch within the loop sets the chosen flag and clears every other flag in the group. The rename reaches multiple overlay callers.

@@ -22,17 +22,19 @@ extern u8 D_800C4C48[]; /* the record func_8001DDE4 sets up, 0x60+ bytes (PS1-la
 extern u8 D_800C4C49, D_800C4C51, D_800C4C52, D_800C4C53;
 extern s32 D_800C4C54, D_800C4C58, D_800C4C5C, D_800C4C60, D_800C4C64, D_800C4CEC;
 
-/* Unless the player's life (the halfword D_800B521E, Player_work + 0x6E; read through the record in place, this unit is -G0) is negative: starts a transition of mode `mode` on the record D_800C4C48 (byte 0 = 1, byte 1 = mode, the other fields cleared, a 16-word block cleared). */
+/* Starts the requested transition while Player_work.life is nonnegative.
+ * Sets the active byte and mode in D_800C4C48, clears its state and counters,
+ * and clears 16 words starting at +0x24, including the saved actor slots. */
 void func_8001DDE4(s32 mode) {
-    u8 *rec;
+    u8 *transition;
     s32 *clear_word;
-    s32 i;
+    s32 word_index;
 
     if (((PL_WORK *)D_800B51B0)->life >= 0) {
-        i = 15;
-        rec = D_800C4C48;
-        clear_word = (s32 *)(rec + 0x3C);
-        *rec = 1;
+        word_index = 15;
+        transition = D_800C4C48;
+        clear_word = (s32 *)(transition + 0x3C);
+        *transition = 1;
         D_800C4C51 = 0;
         D_800C4C50 = 0;
         D_800C4C49 = mode;
@@ -47,9 +49,9 @@ void func_8001DDE4(s32 mode) {
         D_800C4CEC = 0;
         do {
             clear_word[9] = 0;
-            i--;
+            word_index--;
             clear_word--;
-        } while (i >= 0);
+        } while (word_index >= 0);
     }
 }
 
@@ -211,15 +213,16 @@ void func_8001E20C(s32 slot_index) {
     }
 }
 
-/* Sets scene flag `which` and clears the other flags 0x2E0..0x2EB. */
-void func_8001E390(u32 which) {
-    u32 n;
+/* Sets the selected flag in the 0x2E0..0x2EB scene group and clears its peers.
+ * An argument outside the group clears all twelve flags. */
+void func_8001E390(u32 selected_flag) {
+    u32 flag;
 
-    for (n = 0x2E0; n < 0x2EC; n++) {
-        if (which == n) {
-            func_8001DA8C(n);
+    for (flag = 0x2E0; flag < 0x2EC; flag++) {
+        if (selected_flag == flag) {
+            func_8001DA8C(flag);
         } else {
-            func_8001DCD0(n);
+            func_8001DCD0(flag);
         }
     }
 }
@@ -515,14 +518,15 @@ u8 *func_8001EAE8(u8 *spawn_record) {
     return actor;
 }
 
-/* Spawns the spawn record `rec` with func_8001EAE8, clears bit 5 of the new actor's byte 6 and restores the table slot of D_800C4C6C that the spawn overwrote (the slot is the record's byte 0).
- * Returns the actor. The overlays declare it void. */
-u8 *func_8001EB98(u8 *rec) {
-    u32 saved = D_800C4C6C[*rec];
-    u8 *actor = func_8001EAE8(rec);
+/* Spawns the supplied record and clears bit 5 of the new actor's byte 6.
+ * Restores the previous saved actor address for the slot in the record's
+ * first byte and returns the new actor. */
+u8 *func_8001EB98(u8 *spawn_record) {
+    u32 saved_actor_addr = D_800C4C6C[*spawn_record];
+    u8 *actor = func_8001EAE8(spawn_record);
 
     actor[6] &= 0xDF; /* PS1-layout */
-    D_800C4C6C[*rec] = saved;
+    D_800C4C6C[*spawn_record] = saved_actor_addr;
     return actor;
 }
 
@@ -658,47 +662,49 @@ void func_8001EC0C(void) {
 #undef LOAD_VEC
 #undef SCRIPT
 
-/* One step of the scene script player: bumps the four frame counters, and when the current record's frame (the halfword at +2, -1 ends the
- * script) is reached steps to the next 8-byte record, resetting the counters for a new first byte (+8) or second byte (+9) of it. D_800C4CEC
- * holds the address of the current record. */
+/* Advances the four scene counters for one frame. The signed halfword at +2
+ * holds the current record's duration, with -1 marking the end. On the frame
+ * that reaches the duration, advances by eight bytes and resets the frame
+ * counter and any counters tied to the changed selector bytes. */
 void func_8001F070(void) {
-    u8 *cur = PS1_P(u8, D_800C4CEC);
+    u8 *record = PS1_P(u8, D_800C4CEC);
     s32 frame;
 
     D_800C4C5C++;
     D_800C4C60++;
     D_800C4C64++;
     frame = ++D_800C4C58;
-    if (*(s16 *)(cur + 2) != -1 && *(s16 *)(cur + 2) == frame) { /* PS1-layout */
-        D_800C4CEC = PS1_A(cur + 8);
-        if (D_800C4C50 != cur[8]) {
+    if (*(s16 *)(record + 2) != -1 && *(s16 *)(record + 2) == frame) { /* PS1-layout */
+        D_800C4CEC = PS1_A(record + 8); /* PS1-layout */
+        if (D_800C4C50 != record[8]) { /* PS1-layout */
             D_800C4C60 = 0;
             D_800C4C64 = 0;
         }
-        D_800C4C50 = cur[8];
-        if (D_800C4C51 != cur[9]) {
+        D_800C4C50 = record[8]; /* PS1-layout */
+        if (D_800C4C51 != record[9]) { /* PS1-layout */
             D_800C4C64 = 0;
         }
-        D_800C4C51 = cur[9]; /* PS1-layout */
+        D_800C4C51 = record[9]; /* PS1-layout */
         D_800C4C58 = 0;
     }
 }
 
-/* The record advance of func_8001F070 without its frame test: steps D_800C4CEC to the next 8-byte record, resets D_800C4C60/D_800C4C64 when its
- * first byte (+0x08, kept in D_800C4C50) changes and D_800C4C64 when its second (+0x09, D_800C4C51) changes, and clears the frame counter D_800C4C58. */
+/* Forces the next eight-byte scene script record and clears its frame count.
+ * If the first selector changes, both selector counters reset. If only the
+ * second selector changes, only D_800C4C64 resets. */
 void func_8001F158(void) {
-    u8 *cur = PS1_P(u8, D_800C4CEC);
+    u8 *record = PS1_P(u8, D_800C4CEC);
 
-    D_800C4CEC = PS1_A(cur + 8); /* PS1-layout: the 8-byte script records, the bytes at +0x08/+0x09 of the next one */
-    if (D_800C4C50 != cur[8]) {
+    D_800C4CEC = PS1_A(record + 8); /* PS1-layout: the 8-byte script records, the bytes at +0x08/+0x09 of the next one */
+    if (D_800C4C50 != record[8]) { /* PS1-layout */
         D_800C4C60 = 0;
         D_800C4C64 = 0;
     }
-    D_800C4C50 = cur[8];
-    if (D_800C4C51 != cur[9]) {
+    D_800C4C50 = record[8]; /* PS1-layout */
+    if (D_800C4C51 != record[9]) { /* PS1-layout */
         D_800C4C64 = 0;
     }
-    D_800C4C51 = cur[9]; /* PS1-layout */
+    D_800C4C51 = record[9]; /* PS1-layout */
     D_800C4C58 = 0;
 }
 
