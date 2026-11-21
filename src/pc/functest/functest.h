@@ -1084,7 +1084,7 @@ void functest_st17_St17_step_actor_positive_z_and_roll(void);
 void functest_st17_St17_step_actor_negative_x(void);
 void functest_st17_St17_step_table_roll_actor(void);
 void functest_st17_St17_step_actor_depth_braking(void);
-void functest_st0a_func_8010DD20(void);
+void functest_st0a_Stg_woods_boss_step_circle(void);
 void functest_st0d_func_8010BB48(void);
 void functest_st13_func_8010EFD4(void);
 void functest_stepper_low_cursor(void);

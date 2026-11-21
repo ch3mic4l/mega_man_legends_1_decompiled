@@ -1046,7 +1046,7 @@ static const struct {
     {"st19_Stg_select_script_pair", functest_st19_Stg_select_script_pair},
     {"st17_Stg_select_script_pair", functest_st17_Stg_select_script_pair},
     {"st1e_Stg_spawn_radial_effect_38", functest_st1e_Stg_spawn_radial_effect_38},
-    {"st0a_func_8010DD20", functest_st0a_func_8010DD20},
+    {"st0a_Stg_woods_boss_step_circle", functest_st0a_Stg_woods_boss_step_circle},
     {"st0d_func_8010BB48", functest_st0d_func_8010BB48},
     {"st13_func_8010EFD4", functest_st13_func_8010EFD4},
     {"stepper_low_cursor", functest_stepper_low_cursor},

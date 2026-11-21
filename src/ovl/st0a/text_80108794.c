@@ -2568,7 +2568,7 @@ void func_8010CE0C(StgRec *rec) {
     }
 }
 
-/* The record's block from 0x440 as func_8010DD20 uses it (PS1-layout): the flag word, the counter, the working copy of the position (0x4A8) and of the
+/* The record's block from 0x440 as Stg_woods_boss_step_circle uses it (PS1-layout): the flag word, the counter, the working copy of the position (0x4A8) and of the
  * fixed-point position (0x4B0), and the flag halfword at 0x532. */
 typedef struct {
     u16 f0;         /* 0x440 */
@@ -2985,7 +2985,7 @@ void func_8010DC08(StgRec *r) {
  * direction: height difference under 0x200 and turn to the player under 0x80 gives f0D = 2 (f80 as unsigned <= 0x1FFFFF) or 0xB (f80 as unsigned <= 0x11FFFFF); a larger height difference and a turn
  * under 0x600 (step 0x600) gives f0D = 1. When one is picked, f44 = (f56 + f42) & 0xFFF and mask 1 of r->f0 is set. Last, when fA6 is not 0: sound 0xF6. */
 #ifdef NON_MATCHING
-void func_8010DD20(StgRec *rec) {
+void Stg_woods_boss_step_circle(StgRec *rec) {
     StgRecC440 *r = (StgRecC440 *)((u8 *)rec + 0x440); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
@@ -3079,7 +3079,7 @@ void func_8010DD20(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010DD20);
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", Stg_woods_boss_step_circle);
 #endif
 
 extern s16 D_800B5206[];

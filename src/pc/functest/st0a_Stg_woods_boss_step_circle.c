@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic record bytes and values, no game data.
- * st0a func_8010DD20 (FUNCTIONAL), modelled on its asm. r = record + 0x440, pl = Player_work.
+ * st0a Stg_woods_boss_step_circle (FUNCTIONAL), modelled on its asm. r = record + 0x440, pl = Player_work.
  * State (+0xA) 0: state 1, fAC = 1, f64/f66 negated when r->f0 & 0x80, r->f4 = 0x78, then state 1's
  * body; any other state: only the tail. State 1: pos -> +0x4A8, +0x1C..0x2B -> +0x4B0; FFC4(+0x4A8,
  * +0x4B0, ((s16)f56 + f42) & 0xFFF, 0x800, 0, 0); turn = BEC(pos, +0x4A8, (s16)f56, 0x20); f56 += turn,
@@ -17,7 +17,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st0a__func_8010DD20(StgRec *);
+void st0a__Stg_woods_boss_step_circle(StgRec *);
 #define REC 0x140000u
 #define WIN 0x600u
 #define PL 0xB51B0u
@@ -167,12 +167,12 @@ static void exercise(unsigned seed) {
     }
     if (st <= 1) { memcpy(expected + 0x4A8, expected + 0x14, 8); memcpy(expected + 0x4B0, expected + 0x1C, 16); }
     else hits[10]++;
-    st0a__func_8010DD20((StgRec *)(ps1ram + REC));
+    st0a__Stg_woods_boss_step_circle((StgRec *)(ps1ram + REC));
     FT_CHECK(phase == 6);
     FT_CHECK(sounds == ((s8)expected[0xA6] != 0 ? 1u : 0u));
     image();
 }
-void functest_st0a_func_8010DD20(void) {
+void functest_st0a_Stg_woods_boss_step_circle(void) {
     u8 saved[WIN], savedpl[PLWIN], savedvec[24];
     FtPosMove *oldmove = ft_hook_func_8002FFC4;
     FtTurn *oldturn = ft_hook_func_80031BEC;
