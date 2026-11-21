@@ -299,21 +299,22 @@ u8 *func_80036294(s32 object_id) {
     return 0;
 }
 
-/* Clears the state byte +7 of a chase record (the 0x10-byte record of func_800364B0). */
-void func_80036470(u8 *rec) {
-    rec[7] = 0; /* PS1-layout */
+/* Resets the chase record so the next update starts from the actor's position. */
+void func_80036470(u8 *chase) {
+    chase[7] = 0; /* PS1-layout */
 }
 
-/* PS1-layout: sets up a chase record (func_800364B0): the kind +6, the height step +0xF (height >> 4, in 16ths) and the state +7 = 0. */
-void func_80036478(u8 *rec, u8 kind, u32 height) {
-    rec[6] = kind; /* PS1-layout */
-    rec[0xF] = height >> 4; /* PS1-layout */
-    rec[7] = 0; /* PS1-layout */
+/* Sets the chase kind and stores the height offset in units of 16.
+ * Clearing the state lets the first update initialize the chase position. */
+void func_80036478(u8 *chase, u8 kind, u32 height_offset) {
+    chase[6] = kind; /* PS1-layout */
+    chase[0xF] = height_offset >> 4; /* PS1-layout */
+    chase[7] = 0; /* PS1-layout */
 }
 
-/* PS1-layout: func_800364B0 on the chase record blk and the actor record obj, with obj's yaw at +0x56. */
-s32 func_8003648C(void *blk, u8 *obj) {
-    return func_800364B0(blk, obj, *(s16 *)(obj + 0x56) /* PS1-layout */);
+/* Steps the chase record using the actor's current yaw. */
+s32 func_8003648C(void *chase, u8 *actor) {
+    return func_800364B0(chase, actor, *(s16 *)(actor + 0x56) /* PS1-layout */);
 }
 
 /* The shape is the asm's: the out-of-range clear first (the state-1 failures jump back to it), the states as a switch with case 0 sharing the
@@ -325,14 +326,16 @@ extern s32 D_80097D0C[3]; /* the three vector words func_80049C54 takes; the rea
 #define OBJ_POS(i) (*(s16 *)(obj + 0x14 + (i)))
 #define KIND_ROW(sym) (sym[chase[6] * 4])
 
-/* Steps the stage actor's 0x10-byte chase record. Starts at the actor,
- * steers toward the player through full- and half-step map probes, then
- * reports contact. The START camouflage timer suppresses the contact
- * result and clears the chase on the next contact-state step. */
+/* Starts the chase at the actor if the player is in range and the heading probe allows it.
+ * Steers toward the player and drops the chase if a map probe rejects the move or the timer expires.
+ * Returns 1 on contact and while the contact state holds. The camouflage timer suppresses that
+ * result and clears the chase when the contact state next runs. */
 /* PS1-layout: position +0, kind +6, state +7, velocity +8, timer +0xE,
  * and signed height step in units of 16 at +0xF. */
 s32 func_800364B0(u8 *chase, u8 *actor, s32 actor_yaw) {
-    SVECTOR step, dir, player_pos; /* step: the steered velocity, then the move (also the offset vector func_80030628 takes); dir: the normalised direction, then the half-step point */
+    /* The steering result is scaled to a displacement. The direction vector
+     * is reused for the starting position and then the half-step probe. */
+    SVECTOR velocity_or_step, direction_or_midpoint, player_position;
     VECTOR delta;
     s32 state;
 
@@ -344,10 +347,10 @@ s32 func_800364B0(u8 *chase, u8 *actor, s32 actor_yaw) {
         switch (state) {
         case 0:
         default:
-            step.vz = 0;
-            step.vy = 0;
-            step.vx = 0;
-            if (func_80030628(actor, D_800B51B0, &step, &delta, (s16)actor_yaw) & 0x10) {
+            velocity_or_step.vz = 0;
+            velocity_or_step.vy = 0;
+            velocity_or_step.vx = 0;
+            if (func_80030628(actor, D_800B51B0, &velocity_or_step, &delta, (s16)actor_yaw) & 0x10) {
                 return 0;
             }
             chase[7] = 1; /* PS1-layout */
@@ -360,54 +363,54 @@ s32 func_800364B0(u8 *chase, u8 *actor, s32 actor_yaw) {
             chase[0xE] = KIND_ROW(D_800899AC); /* PS1-layout */
             break;
         case 1:
-            player_pos = *(SVECTOR *)D_800B51C4; /* PS1-layout: the player's x, y, z and the pad halfword, copied as two words */
-            delta.vx = player_pos.vx - BX(0);
+            player_position = *(SVECTOR *)D_800B51C4; /* PS1-layout: the player's x, y, z and the pad halfword, copied as two words */
+            delta.vx = player_position.vx - BX(0);
             if ((u32)(delta.vx + 0x687E) > 0xD0FC) {
                 goto clear;
             }
-            delta.vy = player_pos.vy - BX(2);
+            delta.vy = player_position.vy - BX(2);
             if ((u32)(delta.vy + 0x687E) > 0xD0FC) {
                 goto clear;
             }
-            delta.vz = player_pos.vz - BX(4);
+            delta.vz = player_position.vz - BX(4);
             if ((u32)(delta.vz + 0x687E) > 0xD0FC) {
                 goto clear;
             }
             /* PS1-layout: the record's raw byte offsets */
-            VectorNormalS(&delta, &dir);
-            Math_steer_direction(&step, &dir, (SVECTOR *)(chase + 8), 0x165, 0xFF069DA);
-            BX(8) = step.vx;
-            BX(0xA) = step.vy;
-            BX(0xC) = step.vz;
-            dir.vx = BX(0);
-            dir.vy = BX(2);
-            dir.vz = BX(4);
-            step.vx = step.vx * 25 >> 10;
-            step.vy = step.vy * 25 >> 10;
-            step.vz = step.vz * 25 >> 10;
-            BX(0) = (u16)dir.vx + step.vx;
-            BX(2) = (u16)dir.vy + step.vy;
-            BX(4) = (u16)dir.vz + step.vz;
+            VectorNormalS(&delta, &direction_or_midpoint);
+            Math_steer_direction(&velocity_or_step, &direction_or_midpoint, (SVECTOR *)(chase + 8), 0x165, 0xFF069DA);
+            BX(8) = velocity_or_step.vx;
+            BX(0xA) = velocity_or_step.vy;
+            BX(0xC) = velocity_or_step.vz;
+            direction_or_midpoint.vx = BX(0);
+            direction_or_midpoint.vy = BX(2);
+            direction_or_midpoint.vz = BX(4);
+            velocity_or_step.vx = velocity_or_step.vx * 25 >> 10;
+            velocity_or_step.vy = velocity_or_step.vy * 25 >> 10;
+            velocity_or_step.vz = velocity_or_step.vz * 25 >> 10;
+            BX(0) = (u16)direction_or_midpoint.vx + velocity_or_step.vx;
+            BX(2) = (u16)direction_or_midpoint.vy + velocity_or_step.vy;
+            BX(4) = (u16)direction_or_midpoint.vz + velocity_or_step.vz;
             if (func_80049C54((u8 *)chase, (u8 *)chase, D_80097D0C, 0xFFFF) != 0) {
                 goto clear;
             }
-            dir.vx = (u16)dir.vx + (step.vx >> 1);
-            dir.vy = (u16)dir.vy + (step.vy >> 1);
-            dir.vz = (u16)dir.vz + (step.vz >> 1);
-            if (func_80049C54((u8 *)&dir, (u8 *)&dir, D_80097D0C, 0xFFFF) != 0) {
+            direction_or_midpoint.vx = (u16)direction_or_midpoint.vx + (velocity_or_step.vx >> 1);
+            direction_or_midpoint.vy = (u16)direction_or_midpoint.vy + (velocity_or_step.vy >> 1);
+            direction_or_midpoint.vz = (u16)direction_or_midpoint.vz + (velocity_or_step.vz >> 1);
+            if (func_80049C54((u8 *)&direction_or_midpoint, (u8 *)&direction_or_midpoint, D_80097D0C, 0xFFFF) != 0) {
                 goto clear;
             }
             chase[0xE]--; /* PS1-layout */
             if (chase[0xE] == 0) { /* PS1-layout */
                 goto clear;
             }
-            if ((u16)(BX(0) - player_pos.vx + 0x64) >= 0xC8) {
+            if ((u16)(BX(0) - player_position.vx + 0x64) >= 0xC8) {
                 return 0;
             }
-            if ((u16)(BX(2) - player_pos.vy + 0x64) >= 0xC8) {
+            if ((u16)(BX(2) - player_position.vy + 0x64) >= 0xC8) {
                 return 0;
             }
-            if ((u16)(BX(4) - player_pos.vz + 0x64) >= 0xC8) {
+            if ((u16)(BX(4) - player_position.vz + 0x64) >= 0xC8) {
                 return 0;
             }
             if (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0x75)) == 2) {
@@ -423,10 +426,10 @@ s32 func_800364B0(u8 *chase, u8 *actor, s32 actor_yaw) {
                 return 0;
             }
             func_8005D4C0();
-            step.vz = 9;
-            step.vy = 9;
-            step.vx = 9;
-            if (func_80030628(actor, D_800B51B0, &step, &delta, (s16)actor_yaw) & 0x10) {
+            velocity_or_step.vz = 9;
+            velocity_or_step.vy = 9;
+            velocity_or_step.vx = 9;
+            if (func_80030628(actor, D_800B51B0, &velocity_or_step, &delta, (s16)actor_yaw) & 0x10) {
                 chase[0xE]--; /* PS1-layout */
                 if (chase[0xE] == 0) { /* PS1-layout */
                     goto clear;
@@ -446,8 +449,9 @@ s32 func_800364B0(u8 *chase, u8 *actor, s32 actor_yaw) {
 
 extern u16 D_800BC81C[]; /* the fog start distance; [] keeps lui addressing (outside the gp window) */
 
-/* The first fog set-up: the shift byte at scratchpad 0x74 (the pose code's) 0, the two depth limits at scratchpad 0x06 and 0x76 0xE00, and
- * the fog starting at the stored distance D_800BC81C (SetFogNear with the screen distance 0x180).
+/* Selects the first fog setup for the title scene and camera script.
+ * Sets the scratchpad shift byte to 0 and both depth limits to 0xE00.
+ * Fog starts at the stored distance, with a screen distance of 0x180.
  * MATCHING (m7-swfix17; was FUNCTIONAL): the C was already byte for byte the asm with the []-declared extern, the form docs/compiler.md
  * ("Extern redeclaration") prescribes for objects reached by absolute address; it was kept FUNCTIONAL only for that declaration. */
 void func_8003697C(void) {
