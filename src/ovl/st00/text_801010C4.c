@@ -572,10 +572,10 @@ void func_8010194C(TitleCtl *ctl) {
         }
         return;
     case 1: {
-        PL_WORK *player = (PL_WORK *)D_800B51B0;
+        PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
         if (func_80042238(D_800B51B0) != 0) {
-            player->f00 &= 0xFC;
+            pl->f00 &= 0xFC;
             ctl->state++;
         }
         return;
