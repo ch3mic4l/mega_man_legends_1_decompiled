@@ -3883,6 +3883,7 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st1b 0x80108820`, `st1e 0x80101FB0` | `Stg_apply_slot5_vertex_pair_12` (was `func_`) | func | m7-stgname4 r1: behaviour: the copies of st18 `Stg_apply_slot5_vertex_pair_12` (same code, the overlay's own vertex-script words) |
 | `st1b 0x80109420`, `st1e 0x80102760` | `Stg_apply_slot6_vertex_pair_10` (was `func_`) | func | m7-stgname4 r1: behaviour: the copies of st18 `Stg_apply_slot6_vertex_pair_10` (same code, the overlay's own vertex-script words) |
 | `st1b 0x8010947C`, `st1e 0x801027BC` | `Stg_apply_slot6_vertex_pair_12` (was `func_`) | func | m7-stgname4 r1: behaviour: the copies of st18 `Stg_apply_slot6_vertex_pair_12` (same code, the overlay's own vertex-script words) |
+| `st14 0x8010A138` | `Stg_state_tint_step` (was `func_`) | func | m7-stgname4 r1: behaviour: the copies of st0e / st13 `Stg_state_tint_step` (same code; st1d has it twice, `_alt`): runs the record's state handler and advances the packed tint or counts down its hold |
 
 | `main 0x800331A0` | `Actor_bone_pose_build` (was `func_800331A0`) | func | Behaviour in `actor_anim.c`. `Actor_pose_build` passes a bone index, rotation, and position. This routine composes the scratchpad transform and writes the bone matrix and point. |
 | `main 0x80097CFC` | `Actor_pose_scale` (was `D_80097CFC`) | data | `Actor_bone_pose_build` applies the shifted value to all three axes of each stored bone matrix. `Actor_anim_select` and `Actor_pose_build` fixtures seed the same scalar. |

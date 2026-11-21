@@ -1096,12 +1096,13 @@ void func_8010A02C(StgRec *rec) {
 }
 
 extern u32 D_80115B84[];
-/* An object-loop step: runs the record's per-state handler D_80115B84[state], then, for a record with f03 == 2, steps its tint: while the countdown f387 is
+/* The copy of st0e/st13 Stg_state_tint_step.
+ * An object-loop step: runs the record's per-state handler D_80115B84[state], then, for a record with f03 == 2, steps its tint: while the countdown f387 is
  * zero it packs the three 5-bit channels in the bytes +0x64, +0x65, +0x66 into the halfword f15E with the top bit set, raises the +0x66 channel by one and,
  * once that reaches 0x10, clears the top bit, pins it at 0x10 and raises the other two by four (until the +0x64 one is 0x10); while f387 is non-zero it
  * counts it down and resets the tint to the bare top bit with the three channels cleared. What f15E colours is not read.
  * The same function as st13's Stg_state_tint_step (identical asm: tools/families.py). */
-void func_8010A138(StgRec *obj) {
+void Stg_state_tint_step(StgRec *obj) {
     u8 *ramp;
     s8 hold; /* s32: 10 differing lines, 272 -> 268 B */
     s32 tint;

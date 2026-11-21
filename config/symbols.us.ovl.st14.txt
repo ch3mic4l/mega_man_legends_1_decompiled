@@ -31,3 +31,4 @@ Stg_spawn_pass = 0x80104B38; // type:func
 Stg_actor_release = 0x8010C5B4; // type:func
 Stg_obj_child_release = 0x80103D84; // type:func
 Stg_player_contact_release = 0x801035E4; // type:func
+Stg_state_tint_step = 0x8010A138; // type:func
