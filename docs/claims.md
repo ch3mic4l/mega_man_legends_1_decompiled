@@ -1210,6 +1210,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle7 r1: st1a kind 31 `80126328` in `text_80124060.c` and scene 14 actor `8010BF50/8010C1C8/8010C254` in `text_80107D68.c`; st17 scene-table callbacks `8010C0C0/8010C1C4` in `text_80109334.c` and `80117264/801172C0/80117370/801173C4/80117420` in `text_8011552C.c`, including declarations | in progress |
 | lane4 | m7-stgsingle7 r1: st17 text_80119474.c 80119BDC, 80119D28, 80119DE8 tint scene cues and text_8010C36C.c 8010F7DC entry actor setup; st14 text_8010CB98.c 8010D1E4 forward leap; st16 text_80100F68.c 80100F68 flight heights | in progress |
 | lane4 | m7-stgsingle7 r1: st19 text_801106C4.c 801109C0, 80110AC0, 80111634 saved player cues; st17 text_80119474.c tint emitter data declarations D_80122A04 and D_80122A2C; st1b text_80106810.c 80106810 Flutter interaction | in progress |
+| lane4 | m7-stgsingle7 r1: st18 `text.c` `80100298`, the type 0x0E child effect initializer | in progress |
 
 ## Coordination point: `game_80037534.c`
 
