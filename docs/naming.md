@@ -599,6 +599,12 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x8009823A` | `Stage_lake_jyun_entry_0_sound_id` | data | Linked layout (m7-mainname8 r1). Lake Jyun list +2 (entry 0x0B), the first entry file ID in the stage sound pointer table `D_800893BC`; `Stage_main_step` reads this list. |
+| `main 0x80098240` | `Stage_lake_jyun_entry_3_sound_id` | data | Linked layout (m7-mainname8 r1). Lake Jyun list +8 (entry 0x0B), the fourth entry file ID in the stage sound pointer table `D_800893BC`; `Stage_main_step` reads this list. |
+| `main 0x8009824C` | `Stage_south_cardon_bank_id` | data | Linked layout (m7-mainname8 r1). South Cardon list base (entry 0x0C), the bank halfword in the stage sound pointer table `D_800893BC`; `Stage_main_step` reads this list. |
+| `main 0x8009825A` | `Stage_boat_shop_entry_0_sound_id` | data | Linked layout (m7-mainname8 r1). Boat Shop list +2 (entry 0x0D), the first entry file ID in the stage sound pointer table `D_800893BC`; `Stage_main_step` reads this list. |
+| `main 0x80098276` | `Stage_city_hall_return_entry_2_sound_id` | data | Linked layout (m7-mainname8 r1). City Hall return list +6 (entry 0x0F), the third entry file ID in the stage sound pointer table `D_800893BC`; `Stage_main_step` reads this list. |
+| `main 0x8009827E` | `Stage_yass_plateau_entry_0_sound_id` | data | Linked layout (m7-mainname8 r1). Yass Plateau list +2 (entry 0x10), the first entry file ID in the stage sound pointer table `D_800893BC`; `Stage_main_step` reads this list. |
 | `main 0x8005EBA4` | `Player_set_invulnerability_timer` | func | Behaviour (m7-mainname8 r1). START choice 0x43 calls at 0x8005F150 with 0x384 ticks. `STFF_FE.MSG` entry 0x57 identifies temporary invulnerability. `Hud_step` decrements the halfword at 0x800BBD94 when positive. |
 | `main 0x8005EBB4` | `Player_set_camouflage_timer` | func | Behaviour (m7-mainname8 r1). START choice 0x42 calls at 0x8005F130 with 0x708 ticks. `STFF_FE.MSG` entry 0x55 identifies the camouflage barrier. `Hud_step` decrements the halfword at 0x800BBD96 when positive. |
 | `main 0x8005D95C` | `Hud_get_life_gauge_close_inhibit` | func | Behaviour (m7-mainname8 r1): START choice-list call at 0x8005EF24 reads the close-inhibit byte also tested by `Hud_life_gauge_close` and `Hud_check_life_gauge_release`. |

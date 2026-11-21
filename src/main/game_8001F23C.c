@@ -501,7 +501,7 @@ void func_8001FB8C(ObjHdr *unused) {
     Stage_clozer_woods_sub_gate_entry_0_sound_id = sound_id;
 }
 
-extern s16 D_8009823A, Stage_lake_jyun_entry_2_sound_id, D_80098240; /* the first, third and fourth Lake Jyun entry file IDs */
+extern s16 Stage_lake_jyun_entry_0_sound_id, Stage_lake_jyun_entry_2_sound_id, Stage_lake_jyun_entry_3_sound_id; /* the first, third and fourth Lake Jyun entry file IDs */
 /* Chooses three Lake Jyun entry file IDs by the saved selector at Game_work +0x52 and the scenario flags 0x1C and 0x1B. With the byte 5: flag 0x1C stores 0x7A, 0x7C and -1 in the
  * three; else flag 0x1B stores -1 in all three; else the last two get 0x7A. Any other byte stores 0x7B in the last two and leaves the first. */
 void func_8001FBC4(void) {
@@ -509,26 +509,26 @@ void func_8001FBC4(void) {
 
     if (D_800C1B62[0] == 5) {
         if (Sce_flag_test(0x1C) != 0) {
-            D_8009823A = 0x7A;
+            Stage_lake_jyun_entry_0_sound_id = 0x7A;
             Stage_lake_jyun_entry_2_sound_id = 0x7C;
-            D_80098240 = -1;
+            Stage_lake_jyun_entry_3_sound_id = -1;
             return;
         }
         if (Sce_flag_test(0x1B) != 0) {
-            D_80098240 = -1;
+            Stage_lake_jyun_entry_3_sound_id = -1;
             Stage_lake_jyun_entry_2_sound_id = -1;
-            D_8009823A = -1;
+            Stage_lake_jyun_entry_0_sound_id = -1;
             return;
         }
         sound_id = 0x7A;
     } else {
         sound_id = 0x7B;
     }
-    D_80098240 = sound_id;
+    Stage_lake_jyun_entry_3_sound_id = sound_id;
     Stage_lake_jyun_entry_2_sound_id = sound_id;
 }
 
-extern s16 D_8009824C;
+extern s16 Stage_south_cardon_bank_id;
 /* Chooses the South Cardon sound bank by the saved selector at Game_work +0x52: 1..3 give 0x82 while scene flag 0x30 is clear and 0x81
  * once it is set, anything else 0x81. The flag's answer goes into `sound_id` first, as in func_80019AA4: with a separate temporary it takes another register. */
 void func_8001FC50(ObjHdr *unused) {
@@ -550,10 +550,10 @@ void func_8001FC50(ObjHdr *unused) {
     } else {
         sound_id = 0x81;
     }
-    D_8009824C = sound_id;
+    Stage_south_cardon_bank_id = sound_id;
 }
 
-extern s16 D_8009825A;
+extern s16 Stage_boat_shop_entry_0_sound_id;
 /* Chooses the Boat Shop's first entry file ID from the saved selector at Game_work +0x52: 0..4 give 0x85, 5 gives 0x86, anything else 0x87. */
 void func_8001FCA4(ObjHdr *unused) {
     s32 sound_id;
@@ -573,10 +573,10 @@ void func_8001FCA4(ObjHdr *unused) {
         sound_id = 0x87;
         break;
     }
-    D_8009825A = sound_id;
+    Stage_boat_shop_entry_0_sound_id = sound_id;
 }
 
-extern s16 D_80098276;
+extern s16 Stage_city_hall_return_entry_2_sound_id;
 extern s8 D_800C1B62[]; /* inside Game_work (+0x52); unsized so it is not addressed through $gp */
 /* Chooses the third City Hall return entry file ID by the saved selector at Game_work +0x52: 0x8E for 0, 0x8F for 1 to 5, 0x90 for 6 and 7, 0x91 for any other
  * value. The argument is not read. */
@@ -602,10 +602,10 @@ void func_8001FCE4(ObjHdr *unused) {
         sound_id = 0x91;
         break;
     }
-    D_80098276 = sound_id;
+    Stage_city_hall_return_entry_2_sound_id = sound_id;
 }
 
-extern s16 Stage_yass_plateau_bank_id, D_8009827E;
+extern s16 Stage_yass_plateau_bank_id, Stage_yass_plateau_entry_0_sound_id;
 /* Chooses the Yass Plateau bank and first entry file IDs by the saved selector at Game_work +0x52: the first is 0x93 for 1 and 0x94 otherwise; the second is 0x95 for 0 and 1, 0x96 for 2..4, 0x97 otherwise. */
 void func_8001FD3C(ObjHdr *unused) {
     s32 entry_sound_id;
@@ -629,7 +629,7 @@ void func_8001FD3C(ObjHdr *unused) {
         entry_sound_id = 0x97;
         break;
     }
-    D_8009827E = entry_sound_id;
+    Stage_yass_plateau_entry_0_sound_id = entry_sound_id;
 }
 
 extern s16 Stage_clozer_woods_bank_id, Stage_clozer_woods_entry_0_sound_id;
