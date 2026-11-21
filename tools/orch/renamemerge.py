@@ -6,11 +6,24 @@ an address renames that address's base name, or its default func_/D_ name). The 
 maps to the base, and `git merge-file` merges the three normalised texts.
 
 Names are matched per unit: main names unprefixed (an identifier not after a word character or ':') or after `main:`; overlay names
-only prefixed (`st1d:old`, `st1d_old`). The `.psyq` symbol files (generated library names) are not read.
+only prefixed (`st1d:old`, `st1d_old`), or bare and quoted inside a per-unit list `("st1a", ["old", ...])` (m7-renamemerge2: the
+`tools/pc/configure_pc.py` lists; only that unit's map applies there, main's does not). The `.psyq` symbol files are not read.
+
+Token pass (m7-renamemerge2): a hunk the normalised merge still conflicts on is merged line by line when its two sides have the
+same line count, each line pair the same token count, and every differing token pair is a default name (`func_/D_/jtbl_XXXXXXXX`)
+against a real name that a symbols file of the base or either side gives that same address (prose names a bare overlay
+function the map pass cannot see); the real name is kept. Any other difference leaves the conflict.
+
+Several merge bases (criss-cross; m7-renamemerge2): the file is resolved against each real base (its text at that commit, the
+maps from that base), and accepted only when every base gives the same clean result; BASEFILE is then not read.
+
+`--symbols FILE...` (m7-renamemerge2): after a symbols file was resolved by a union, drop exact duplicate entry lines (the two
+sides held one row at different places: t202, 85 duplicates splat refused) in place; refused (file unchanged) when a name or an
+address is left on two different lines.
 
 Refused (exit 1, the reason on stdout; mergetip.sh leaves the conflict open):
 - a path another resolver owns (claims, naming history rows, symbols, registries, release lists, the playthrough hub);
-- more than one merge base (the index base is then a virtual one the symbol maps cannot describe);
+- several merge bases whose resolutions differ, or one of which refuses (the reason names the base and the file);
 - the two maps rename one old name to different new names, or two old names to one new name (always, whether or not the file
   holds them: m7-renamemerge1fix);
 - a new name of one side occurs in the other side's text (or the base's) and names another address there (the other side's or the
@@ -19,7 +32,8 @@ Refused (exit 1, the reason on stdout; mergetip.sh leaves the conflict open):
 - the normalised merge still conflicts.
 
 usage: renamemerge.py --ours REV --theirs REV --path PATH BASEFILE OURSFILE THEIRSFILE OUTFILE
-exit 0: OUTFILE holds the merged text; 1: refused; 2: usage or a git failure."""
+       renamemerge.py --symbols FILE...
+exit 0: OUTFILE holds the merged text (or the symbols files are deduplicated); 1: refused; 2: usage or a git failure."""
 import argparse
 import os
 import re
@@ -84,11 +98,30 @@ def pattern(unit, names):
     return re.compile(rf"(?<=(?<![\w:]){re.escape(unit)}[:_])({alt})\b")
 
 
-def apply(text, maps):
+LIST = re.compile(r"""\(\s*(["'])(\w+)\1\s*,\s*\[([^\]]*)\]""")
+QUOTED = re.compile(r"""(?<=(["']))(\w+)(?=\1)""")
+
+
+def list_spans(text, units):
+    """[(start, end, unit)] of the bodies of per-unit lists `("unit", [...])` whose unit is an overlay in UNITS."""
+    return [(m.start(3), m.end(3), m.group(2)) for m in LIST.finditer(text) if m.group(2) in units and m.group(2) != "main"]
+
+
+def apply_plain(text, maps):
     for unit, mp in maps.items():
         if mp:
             text = pattern(unit, mp).sub(lambda m: mp[m.group(1)], text)
     return text
+
+
+def apply(text, maps):
+    """TEXT with MAPS applied: the name forms outside per-unit lists, the list unit's map to quoted bare names inside one."""
+    out, at = [], 0
+    for a, b, unit in list_spans(text, maps):
+        mp = maps[unit]
+        out += [apply_plain(text[at:a], maps), QUOTED.sub(lambda m: mp.get(m.group(2), m.group(2)), text[a:b])]
+        at = b
+    return "".join(out) + apply_plain(text[at:], maps)
 
 
 def occurs(text, unit, name):
@@ -113,20 +146,85 @@ TOK = re.compile(r"\w+|\W")
 
 
 def sane(before, after, maps):
-    """True when AFTER is BEFORE with whole-identifier map renames only (checked apart from the regex that made it)."""
-    bl, al = before.split("\n"), after.split("\n")
-    if len(bl) != len(al):
+    """True when AFTER is BEFORE with whole-identifier map renames only (checked apart from the regex that made it): outside a
+    per-unit list in the name forms of token_ok, inside one (spans found in BEFORE) a quoted bare name by the list unit's map."""
+    bm, am = list(TOK.finditer(before)), list(TOK.finditer(after))
+    if len(bm) != len(am):
         return False
-    for b, a in zip(bl, al):
-        if b == a:
+    spans = list_spans(before, maps)
+    bt = [m.group() for m in bm]
+    for i, (x, y) in enumerate(zip(bt, (m.group() for m in am))):
+        if x == y:
             continue
-        bt, at = TOK.findall(b), TOK.findall(a)
-        if len(bt) != len(at):
+        if x == "\n" or y == "\n":
             return False
-        for i, (x, y) in enumerate(zip(bt, at)):
-            if x != y and not token_ok(([""] * 2 + bt[:i])[-2:], x, y, maps):
+        unit = next((u for a, b, u in spans if a <= bm[i].start() < b), None)
+        if unit is not None:
+            q = bt[i - 1] if i else ""
+            if not (q in "\"'" and q and i + 1 < len(bt) and bt[i + 1] == q and y == maps[unit].get(x)):
                 return False
+        elif not token_ok(([""] * 2 + bt[:i])[-2:], x, y, maps):
+            return False
     return True
+
+
+DEFAULT = re.compile(r"^(?:func|D|jtbl)_([0-9A-Fa-f]{8})$")
+MARK = 31  # conflict marker size of the normalised merge (longer than any marker-like line a document holds)
+
+
+def addresses(*tabs):
+    """{name: {address, ...}} over every unit's base and side names of the tables() TABS."""
+    at = {}
+    for t in tabs:
+        for bn, sn, _mp in t.values():
+            for names in (bn, sn):
+                for a, n in names.items():
+                    at.setdefault(n, set()).add(a)
+    return at
+
+
+def token_line(x, y, at):
+    """The token merge of the two lines X and Y (see the docstring's token pass), or None when they differ otherwise."""
+    tx, ty = TOK.findall(x), TOK.findall(y)
+    if len(tx) != len(ty):
+        return None
+    out = []
+    for a, b in zip(tx, ty):
+        if a != b:
+            da, db = DEFAULT.match(a), DEFAULT.match(b)
+            if bool(da) == bool(db):
+                return None
+            d, real = (da, b) if da else (db, a)
+            if int(d.group(1), 16) not in at.get(real, ()):
+                return None
+            a = real
+        out.append(a)
+    return "".join(out)
+
+
+def token_pass(merged, at):
+    """MERGED (git merge-file output with MARK-size markers, no base section) with every hunk token-merged, or None."""
+    lines, out, i = merged.split("\n"), [], 0
+    while i < len(lines):
+        if not lines[i].startswith("<" * MARK + " "):
+            out.append(lines[i])
+            i += 1
+            continue
+        try:
+            j = lines.index("=" * MARK, i + 1)
+            k = next(n for n in range(j + 1, len(lines)) if lines[n].startswith(">" * MARK + " "))
+        except (ValueError, StopIteration):
+            return None
+        o, t = lines[i + 1:j], lines[j + 1:k]
+        if len(o) != len(t):
+            return None
+        for x, y in zip(o, t):
+            m = token_line(x, y, at)
+            if m is None:
+                return None
+            out.append(m)
+        i = k + 1
+    return "\n".join(out)
 
 
 def resolve(path, base, ours, theirs, t_ours, t_theirs):
@@ -170,14 +268,87 @@ def resolve(path, base, ours, theirs, t_ours, t_theirs):
         for nm, s in (("o", no), ("b", nb), ("t", nt)):
             with open(os.path.join(d, nm), "w") as fh:
                 fh.write(s)
-        r = subprocess.run(["git", "merge-file", "-p", "-L", "ours", "-L", "base", "-L", "theirs",
+        r = subprocess.run(["git", "merge-file", "-p", f"--marker-size={MARK}", "-L", "ours", "-L", "base", "-L", "theirs",
                             os.path.join(d, "o"), os.path.join(d, "b"), os.path.join(d, "t")], capture_output=True, text=True)
+    if r.returncode < 0 or r.returncode > 127:
+        raise Refused(f"git merge-file failed: {r.stderr.strip()}")
     if r.returncode:
-        raise Refused(f"{path}: the normalised merge still conflicts" if r.returncode > 0 else f"git merge-file failed: {r.stderr.strip()}")
+        out = token_pass(r.stdout, addresses(t_ours, t_theirs))
+        if out is None:
+            raise Refused(f"{path}: the normalised merge still conflicts")
+        return out
     return r.stdout
 
 
+def resolve_bases(path, mbs, ours_rev, theirs_rev, ours, theirs, base=None):
+    """resolve() against each merge base in MBS (BASE: the base text when there is one base); one result, or Refused."""
+    if len(mbs) == 1 and base is not None:
+        return resolve(path, base, ours, theirs, tables(mbs[0], ours_rev), tables(mbs[0], theirs_rev))
+    results = {}
+    for mb in mbs:
+        text = git("show", f"{mb}:{path}", ok=True)
+        if text is None:
+            raise Refused(f"{path} is absent in merge base {mb[:10]}")
+        try:
+            results[mb] = resolve(path, text, ours, theirs, tables(mb, ours_rev), tables(mb, theirs_rev))
+        except Refused as e:
+            raise Refused(f"merge base {mb[:10]} of {len(mbs)}: {e}")
+    if len(set(results.values())) > 1:
+        raise Refused(f"{path}: the {len(mbs)} merge bases give different results")
+    return next(iter(results.values()))
+
+
+def symbols_dedup(text):
+    """TEXT of a symbols file without exact duplicate entry lines (the first kept), or Refused when a name or an address is
+    left on two different lines."""
+    seen, names, addrs, out = set(), {}, {}, []
+    for line in text.splitlines(True):
+        m = ENT.match(line)
+        if not m:
+            out.append(line)
+            continue
+        key = line.rstrip()
+        if key in seen:
+            continue
+        seen.add(key)
+        name, addr = m.group(1), int(m.group(2), 16)
+        if name in names:
+            raise Refused(f"{name} on two lines ({names[name]!r}, {key!r})")
+        if addr in addrs:
+            raise Refused(f"0x{addr:08X} named twice ({addrs[addr]!r}, {key!r})")
+        names[name] = addrs[addr] = key
+        out.append(line)
+    return "".join(out)
+
+
+def main_symbols(paths):
+    texts = {}
+    try:
+        for p in paths:
+            with open(p, encoding="utf-8") as fh:
+                texts[p] = symbols_dedup(fh.read())
+    except Refused as e:
+        print(f"renamemerge: refused: {p}: {e}")
+        return 1
+    except (OSError, UnicodeDecodeError) as e:
+        print(f"renamemerge: {e}")
+        return 2
+    for p, s in texts.items():
+        with open(p, encoding="utf-8") as fh:
+            n = len(fh.read().splitlines()) - len(s.splitlines())
+        with open(p, "w", encoding="utf-8") as fh:
+            fh.write(s)
+        print(f"renamemerge: {p}: {n} duplicate row(s) dropped")
+    return 0
+
+
 def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["--symbols"]:
+        if len(argv) < 2:
+            print("usage: renamemerge.py --symbols FILE...")
+            return 2
+        return main_symbols(argv[1:])
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--ours", required=True)
     ap.add_argument("--theirs", required=True)
@@ -188,13 +359,15 @@ def main(argv=None):
         if OWNED.match(a.path):
             raise Refused(f"{a.path} belongs to another resolver")
         mbs = git("merge-base", "--all", a.ours, a.theirs).split()
-        if len(mbs) != 1:
-            raise Refused(f"{len(mbs)} merge bases")
+        if not mbs:
+            raise Refused("no merge base")
         try:
-            base, ours, theirs = (open(f, encoding="utf-8").read() for f in a.files[:3])
+            ours, theirs = (open(f, encoding="utf-8").read() for f in a.files[1:3])
+            # several bases: the index base (stage 1) is Git's virtual one; each real base's text is read instead
+            base = open(a.files[0], encoding="utf-8").read() if len(mbs) == 1 else None
+            out = resolve_bases(a.path, mbs, a.ours, a.theirs, ours, theirs, base)
         except UnicodeDecodeError:
             raise Refused(f"{a.path} is not UTF-8 text")
-        out = resolve(a.path, base, ours, theirs, tables(mbs[0], a.ours), tables(mbs[0], a.theirs))
     except Refused as e:
         print(f"renamemerge: refused: {e}")
         return 1
