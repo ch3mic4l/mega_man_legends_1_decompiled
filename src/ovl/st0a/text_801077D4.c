@@ -222,7 +222,7 @@ void Stg_near_mode4_run(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
 extern s8 D_800987B0[];
-void func_801063C8(StgRec *arg0);
+void Stg_near_mode4_face_track(StgRec *arg0);
 void func_8010649C(StgRec *arg0);
 u8 func_80106540(StgRec *);
 void func_801065C4(StgRec *arg0);

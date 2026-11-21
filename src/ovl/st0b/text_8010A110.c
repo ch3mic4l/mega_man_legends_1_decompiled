@@ -235,7 +235,7 @@ void func_80063BC8(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
 extern u32 D_80098A58;
 extern s8 D_800987B0[];
-void func_80108C50(StgRec *arg0);
+void Stg_near_mode4_face_track(StgRec *arg0);
 void func_80108D24(StgRec *arg0);
 u8 func_80108DC8(StgRec *);
 void func_80108E4C(StgRec *arg0);
