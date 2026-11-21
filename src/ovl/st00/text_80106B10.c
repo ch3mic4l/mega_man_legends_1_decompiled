@@ -2311,11 +2311,10 @@ typedef struct {
     s16 f3E;        /* 0x3E, the height */
 } StgSlot4E0;
 PS1_LAYOUT(StgSlot4E0, 0x40);
-/* Sets an actor slot up: mask 0x02 of f00, the scale and colour, its group at +0x4E0 (flags 0x2E, counters cleared, func_80036478 on
- * f24), life from the descriptor D_8009884C[f02] row f0D (byte 8 * 16) into f6E, fB0 and fB2, and the handler row D_8011C1B4. With the
- * low bits of f03 clear the height comes from func_80049448 and f09 = 1, else the ground height (func_80048E6C) and f09 = 0.
- * The same function as st13's func_801119CC (identical asm: tools/families.py). */
-void func_8010A844(StgRec *obj) {
+/* Mode 0 (init) of the +0x4E0 actor: scale, colour, the group at +0x4E0 (flags 0x2E), life from the
+ * descriptor row into f6E/fB0/fB2 and the f09 handler row; starts in the air (f09 1) or on the ground (f09 0).
+ * Also in st13. */
+void Stg_actor4e0_init(StgRec *obj) {
     StgSlot4E0 *grp;
     s32 life;
     s16 height; /* codegen: s16 (s32: 21 differing lines) */
