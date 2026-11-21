@@ -2179,25 +2179,21 @@ void func_80114838(StgRec *rec, u8 *ent) {
 
 extern s16 D_800B5206[];
 
-/* When flags 0x622 and 0x614 are both clear, switches on the signed byte ent[8]. Case 0, when
- * func_801159F8(rec, ent) != 0 sets ent[8] = 1, calls func_80053A08(0, (s8)ent[1]) when
- * ((D_800B5206[0] - 0x200) & 0xFFF) < 0x400 and with (s8)ent[1] + 1 otherwise, then sets mask
- * 0x40 of the player's fBD, calls func_8002EE90(0x27E, 1) and sets mask 0x01 of f00. Case 1,
- * when mask 0x08000000 of D_80098A58 is clear calls func_8001DA8C(0x614), clears mask 0x40 of
- * D_800B526D, calls func_8002EE90(0x27E, 2) and sets mask 0x01 of f00. */
-void func_801148F4(StgRec *rec, u8 *ent) {
+/* Opens one of two messages at the script entry according to the
+ * player's facing. Releases the hold and sets flag 0x614 on close. */
+void St00_step_scene_flag_614_prompt(StgRec *rec, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x614) == 0) {
-        PL_WORK *pl = (PL_WORK *)D_800B51B0;
-        switch ((s8)ent[8]) { /* PS1-layout */
+        PL_WORK *player = (PL_WORK *)D_800B51B0;
+        switch ((s8)entry[8]) { /* PS1-layout */
         case 0:
-            if (func_801159F8(rec, ent) != 0) {
-                ent[8] = 1; /* PS1-layout */
+            if (func_801159F8(rec, entry) != 0) {
+                entry[8] = 1; /* PS1-layout */
                 if (((D_800B5206[0] - 0x200) & 0xFFF) < 0x400) {
-                    func_80053A08(0, (s8)ent[1]); /* PS1-layout */
+                    func_80053A08(0, (s8)entry[1]); /* PS1-layout */
                 } else {
-                    func_80053A08(0, (s8)ent[1] + 1); /* PS1-layout */
+                    func_80053A08(0, (s8)entry[1] + 1); /* PS1-layout */
                 }
-                pl->fBD |= 0x40;
+                player->fBD |= 0x40;
                 func_8002EE90(0x27E, 1);
                 rec->f00 |= 1;
             }
@@ -2421,18 +2417,14 @@ void func_80114FE0(StgRec *rec, u8 *ent) {
 
 s32 func_80048E6C(u8 *);
 
-/* When flags 0x622 and 0x61A are both clear, switches on the signed byte ent[8]. Case 0, when
- * func_801159F8(rec, ent) != 0 sets ent[8] = 1, sets mask 0x40 of D_800B526D, calls
- * func_8002EE90(0x256, 1) and sets mask 0x01 of f00. Case 1, when D_800B51C6[0] ==
- * func_80048E6C(D_800B51B0) sets ent[8] = 2 and calls func_80053A08(0, (s8)ent[1]). Case 2,
- * when mask 0x08000000 of D_80098A58 is clear calls func_8001DA8C(0x61A), clears mask 0x40 of
- * D_800B526D, calls func_8002EE90(0x256, 2) and sets mask 0x01 of f00. */
-void func_801150CC(StgRec *rec, u8 *ent) {
+/* Waits for the player to reach the entry and touch the ground before
+ * opening its message. Releases the hold and sets flag 0x61A on close. */
+void St00_step_scene_flag_61A_prompt(StgRec *rec, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x61A) == 0) {
-        switch ((s8)ent[8]) { /* PS1-layout */
+        switch ((s8)entry[8]) { /* PS1-layout */
         case 0:
-            if (func_801159F8(rec, ent) != 0) {
-                ent[8] = 1; /* PS1-layout */
+            if (func_801159F8(rec, entry) != 0) {
+                entry[8] = 1; /* PS1-layout */
                 D_800B526D |= 0x40;
                 func_8002EE90(0x256, 1);
                 rec->f00 |= 1;
@@ -2440,8 +2432,8 @@ void func_801150CC(StgRec *rec, u8 *ent) {
             break;
         case 1:
             if (D_800B51C6[0] == func_80048E6C(D_800B51B0)) {
-                ent[8] = 2; /* PS1-layout */
-                func_80053A08(0, (s8)ent[1]); /* PS1-layout */
+                entry[8] = 2; /* PS1-layout */
+                func_80053A08(0, (s8)entry[1]); /* PS1-layout */
                 return;
             }
             break;
@@ -2487,25 +2479,21 @@ void func_80115210(StgRec *rec, u8 *ent) {
     }
 }
 
-/* When flags 0x622 and 0x61C are both clear, switches on the signed byte ent[8]. Case 0, when
- * func_801159F8(rec, ent) != 0 and flag 0x608 or 0x609 is clear sets ent[8] = 1, calls
- * func_80053A08(0, (s8)ent[1]) when flag 0x61B is set and with (s8)ent[1] + 1 otherwise,
- * sets mask 0x40 of the player's fBD, calls func_8002EE90(0x27E, 1) and sets mask 0x01 of f00.
- * Case 1, when mask 0x08000000 of D_80098A58 is clear calls func_8001DA8C(0x61C), clears mask
- * 0x40 of D_800B526D, calls func_8002EE90(0x27E, 2) and sets mask 0x01 of f00. */
-void func_80115330(StgRec *rec, u8 *ent) {
+/* Opens the prompt at the script entry and chooses its message using
+ * flag 0x61B. Releases the hold and sets 0x61C when the message closes. */
+void St00_step_scene_flag_61C_prompt(StgRec *rec, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x61C) == 0) {
-        PL_WORK *pl = (PL_WORK *)D_800B51B0;
-        switch ((s8)ent[8]) { /* PS1-layout */
+        PL_WORK *player = (PL_WORK *)D_800B51B0;
+        switch ((s8)entry[8]) { /* PS1-layout */
         case 0:
-            if (func_801159F8(rec, ent) != 0 && (Sce_flag_test(0x608) == 0 || Sce_flag_test(0x609) == 0)) {
-                ent[8] = 1; /* PS1-layout */
+            if (func_801159F8(rec, entry) != 0 && (Sce_flag_test(0x608) == 0 || Sce_flag_test(0x609) == 0)) {
+                entry[8] = 1; /* PS1-layout */
                 if (Sce_flag_test(0x61B) != 0) {
-                    func_80053A08(0, (s8)ent[1]); /* PS1-layout */
+                    func_80053A08(0, (s8)entry[1]); /* PS1-layout */
                 } else {
-                    func_80053A08(0, (s8)ent[1] + 1); /* PS1-layout */
+                    func_80053A08(0, (s8)entry[1] + 1); /* PS1-layout */
                 }
-                pl->fBD |= 0x40;
+                player->fBD |= 0x40;
                 func_8002EE90(0x27E, 1);
                 rec->f00 |= 1;
             }
