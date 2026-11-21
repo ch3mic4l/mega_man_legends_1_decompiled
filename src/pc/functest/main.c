@@ -860,7 +860,7 @@ static const struct {
     {"st1e_Ending_init_forward_actor", functest_st1e_Ending_init_forward_actor},
     {"st1e_func_80101350", functest_st1e_func_80101350},
     {"st1e_func_801016EC", functest_st1e_func_801016EC},
-    {"st15_func_80101524", functest_st15_func_80101524},
+    {"st15_St15_init_vertex_tracks_10_13", functest_st15_St15_init_vertex_tracks_10_13},
     {"st15_func_801019D0", functest_st15_func_801019D0},
     {"st15_Stg_step_kind_0a_epilogue_actor", functest_st15_Stg_step_kind_0a_epilogue_actor},
     {"st0b_St0b_init_oscillating_actor", functest_st0b_St0b_init_oscillating_actor},

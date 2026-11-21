@@ -30,7 +30,7 @@ void func_80101D4C(StgRec *);
 void func_801019D0(StgRec *arg0);
 void func_80101AB8(StgRec *);
 
-void func_80101524(StgRec *r);
+void St15_init_vertex_tracks_10_13(StgRec *r);
 void func_8010191C(StgRec *);
 
 void func_80100FF0(StgRec *);
@@ -784,15 +784,16 @@ void St15_trigger_vertex_scripts_10_13(StgRec *rec) {
 
 extern u8 D_80102E04[];
 
-/* func_8002F9C4(rec, 0); f158 = 0x02000200, the word at f15C = 0x42100200; St15_vertex_schedule_10_11 = St15_vertex_schedule_12_13 = the address of D_80102E04; func_800322A8(rec, 0, 0); f08++. */
-void func_80101524(StgRec *r) {
-    func_8002F9C4((u8 *)r, (u8 *)0);
-    r->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
+/* Initializes the actor's scale, colour and clip 0, and starts
+ * both vertex schedules from the same data rows. */
+void St15_init_vertex_tracks_10_13(StgRec *actor) {
+    func_8002F9C4((u8 *)actor, (u8 *)0);
+    actor->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
     St15_vertex_schedule_10_11 = PS1_A(D_80102E04);
     St15_vertex_schedule_12_13 = PS1_A(D_80102E04);
-    func_800322A8((u8 *)r, 0, 0);
-    r->f08 += 1;
+    func_800322A8((u8 *)actor, 0, 0);
+    actor->f08 += 1;
 }
 
 /* If state == 0: func_800322A8(rec, 1, 0), state++. */
@@ -813,26 +814,26 @@ void func_801015EC(StgRec *r) {
 
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 
-/* Switch on state. 0: f0C = 0, func_800322A8(rec, 3, 0), state++.
- * 1: f0C++ and, when it reaches 0x18, state++; func_8002FEA4(rec, 0x1A, 0, 0) on every call. */
-void func_80101638(StgRec *r) {
-    u8 count;
-    u8 st;
+/* Starts clip 3 on entry and steps the actor forward.
+ * Advances to the next phase after 24 movement ticks. */
+void St15_step_clip_03_for_24_ticks(StgRec *actor) {
+    u32 elapsed;
+    u32 phase;
 
-    st = r->state;
-    switch (st) {
+    phase = actor->state;
+    switch (phase) {
     case 0:
-        r->f0C = 0;
-        func_800322A8((u8 *)r, 3, 0);
-        r->state = (u8)(r->state + 1);
+        actor->f0C = 0;
+        func_800322A8((u8 *)actor, 3, 0);
+        actor->state++;
         break;
     case 1:
-        count = *(u8 *)&r->f0C + 1;
-        r->f0C = count;
-        if ((s8)count == 0x18) {
-            r->state = (u8)(r->state + 1);
+        elapsed = *(u8 *)&actor->f0C + 1;
+        actor->f0C = elapsed;
+        if ((s8)elapsed == 0x18) {
+            actor->state++;
         }
-        func_8002FEA4((u8 *)r, 0x1A, 0, 0);
+        func_8002FEA4((u8 *)actor, 0x1A, 0, 0);
         break;
     }
 }
@@ -917,7 +918,7 @@ void func_8010191C(StgRec *rec) {
 /* An object-loop handler (D_80102604[11][0], slot 0x5C): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_8010198C(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
-        func_80101524((StgRec *)h);
+        St15_init_vertex_tracks_10_13((StgRec *)h);
     }
     func_8010191C((StgRec *)h);
 }

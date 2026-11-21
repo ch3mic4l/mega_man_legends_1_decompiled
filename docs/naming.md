@@ -593,6 +593,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st15 0x80101524` | `St15_init_vertex_tracks_10_13` | func | Behaviour (m7-stgsingle5 r1). First-update call from `func_8010198C` before the actor uses `St15_trigger_vertex_scripts_10_13`; `D_80102E04` seeds both cursors. |
+| `st15 0x80101638` | `St15_step_clip_03_for_24_ticks` | func | Behaviour (m7-stgsingle5 r1). Linked `D_80102E88[2]` in the epilogue actor phase table. |
 | `st1a 0x80112284` | `MainGate_cue_04_switch_track_actor_pose` | func | Behaviour (m7-stgsingle5 r1). Linked `D_801321D0[4]`; `MainGate_bob_track_actor_height` and the two track selectors. |
 | `st1a 0x80112AA0` | `MainGate_step_actor_cue_02` | func | Behaviour (m7-stgsingle5 r1). Linked `D_80132208[2]` in the same table as the named cue 0, 1, 3 and 4 handlers. |
 | `st1b 0x80109748` | `Flutter_init_scene_animation_tracks` | func | Behaviour (m7-stgsingle5 r1). First-update call in `func_80109B84`; sets the `D_80113EBC` and `D_80113EC0` track bases used by `func_80109600`. |
