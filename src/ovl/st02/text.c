@@ -1852,8 +1852,9 @@ void func_80102F58(StgRec *rec) {
 }
 
 /* When state is 0: func_800322A8(rec, 0x13, 0) and state += 1. */
-/* Proposed: Stg_scene_start_animation_13. */
-void func_80102FA4(StgRec *rec) {
+/* The copy of st18 Stg_start_animation_13: animation 0x13 once at state 0.
+ * Proposed: Stg_scene_start_animation_13. */
+void Stg_start_animation_13(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0x13, 0);
         rec->state++;

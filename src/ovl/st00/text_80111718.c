@@ -347,7 +347,7 @@ void func_8010D768(StgRec *obj);
 void func_8010D7A4(StgRec *rec);
 void func_8010D824(ObjHdr *h);
 void func_8010ED88(StgRec *rec);
-void func_8010EFB8(StgRec *rec);
+void Stg_start_animation_13(StgRec *rec);
 void func_8010F260(StgRec *rec);
 extern u32 D_8011C84C[];
 void func_80051BAC(u8 *);

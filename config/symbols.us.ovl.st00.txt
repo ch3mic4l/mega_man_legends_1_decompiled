@@ -23,3 +23,4 @@ StgFx_step_attached_sprite = 0x80118050; // type:func
 StgFx_step_growing_fade = 0x801181E4; // type:func
 StgFx_init_particle_emitter = 0x80117D14; // type:func
 StgFx_init_attached_sprite = 0x80117FF8; // type:func
+Stg_start_animation_13 = 0x8010EFB8; // type:func

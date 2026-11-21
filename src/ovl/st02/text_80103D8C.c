@@ -138,7 +138,7 @@ void func_80102F14(StgRec *arg0);
 extern u32 D_801076FC[];
 void func_80102F1C(StgRec *arg0);
 void func_80102F58(StgRec *arg0);
-void func_80102FA4(StgRec *arg0);
+void Stg_start_animation_13(StgRec *arg0);
 void func_80102FF0(StgRec *arg0);
 void func_8010303C(StgRec *arg0);
 void func_80103088(StgRec *arg0);

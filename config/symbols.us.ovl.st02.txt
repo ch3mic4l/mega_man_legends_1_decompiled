@@ -38,3 +38,4 @@ StgFx_init_particle_emitter = 0x80104A4C; // type:func
 StgFx_init_attached_sprite = 0x80104D30; // type:func
 Stg_start_animation_5 = 0x80103AB8; // type:func
 Stg_start_animation_6 = 0x80103B04; // type:func
+Stg_start_animation_13 = 0x80102FA4; // type:func

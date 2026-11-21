@@ -2414,8 +2414,9 @@ void func_8010EF7C(StgRec *obj) {
     PS1_FN(StgFn, D_8011C7F0[obj->state])(obj);
 }
 
-/* When state is 0: func_800322A8(rec, 0x13, 0) and state += 1. */
-void func_8010EFB8(StgRec *rec) {
+/* The copy of st18 Stg_start_animation_13: animation 0x13 once at state 0.
+ * When state is 0: func_800322A8(rec, 0x13, 0) and state += 1. */
+void Stg_start_animation_13(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0x13, 0);
         rec->state++;
