@@ -445,122 +445,121 @@ extern u8 D_800C4C50;
 void func_80114668(void *arg0, St19ScriptCur *arg1, s32 arg2);
 void func_80114690(void *arg0, St19ScriptCur *arg1, s32 arg2);
 
-/* Saves the actor's transform and initializes its script cursor on entry.
- * Selects script indices from the scene keys and advances the cursor
- * with func_801146B8. */
+/* Saves the actor transform and initializes its cursors on entry.
+ * Selects scripts from the group 9 scene cue and frame, then advances the cursors. */
 /* FAKEMATCH(addr-across-call, edited body): `scene`, the address of the scene record, is taken once and kept across the calls for its one field f10 (refused 2026-11-09, st19 func_80113548). */
-void func_801141F4(ObjHdr *h) {
+void St19_step_group_09_actor_cues(ObjHdr *actor) {
     SceneRec *scene;
-    St19ScriptCur *sub;
+    St19ScriptCur *cursor;
 
-    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
-    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
-    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
-    sub = &((St19ScriptRec *)h)->cur;
+    ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+    ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+    ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
+    ((StgRec *)actor)->fAD = ((StgRec *)actor)->fAC;
+    cursor = &((St19ScriptRec *)actor)->cur;
     scene = (SceneRec *)D_800C4C48;
-    if (((StgRec *)h)->f08 == 0) {
-        func_8002F9C4((u8 *)h, NULL);
-        ((StgRec *)h)->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x200, 0);
-        ((StgRec *)h)->f15E = 0x4210;
-        ((StgRec *)h)->f78 = 0;
-        ((StgRec *)h)->fAC = 0;
-        ((StgRec *)h)->fAD = 0xFF;
-        sub->f02 = 0;
-        sub->f00 = 0;
-        func_80114668(h, sub, 0);
-        func_80114690(h, sub, 0);
-        ((StgRec *)h)->f08 += 1;
+    if (((StgRec *)actor)->f08 == 0) {
+        func_8002F9C4((u8 *)actor, NULL);
+        ((StgRec *)actor)->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR((StgRec *)actor, 0x200, 0);
+        ((StgRec *)actor)->f15E = 0x4210;
+        ((StgRec *)actor)->f78 = 0;
+        ((StgRec *)actor)->fAC = 0;
+        ((StgRec *)actor)->fAD = 0xFF;
+        cursor->f02 = 0;
+        cursor->f00 = 0;
+        func_80114668(actor, cursor, 0);
+        func_80114690(actor, cursor, 0);
+        ((StgRec *)actor)->f08 += 1;
     }
-    func_801141B8((StgRec *)h);
+    func_801141B8((StgRec *)actor);
     switch (D_800C4C50) {
     case 0:
         if (scene->f10 == 1) {
-            func_80114690(h, sub, 0);
-            func_80114668(h, sub, 0);
+            func_80114690(actor, cursor, 0);
+            func_80114668(actor, cursor, 0);
         }
         break;
     case 7:
         if (scene->f10 == 1) {
-            func_80114668(h, sub, 1);
+            func_80114668(actor, cursor, 1);
         }
         if (scene->f10 == 0x14) {
-            func_80114690(h, sub, 1);
-            func_80114668(h, sub, 2);
+            func_80114690(actor, cursor, 1);
+            func_80114668(actor, cursor, 2);
         }
         break;
     case 9:
         if (scene->f10 == 1) {
-            func_80114668(h, sub, 3);
+            func_80114668(actor, cursor, 3);
         }
         if (scene->f10 == 0x18) {
-            func_80114668(h, sub, 4);
+            func_80114668(actor, cursor, 4);
         }
         if (scene->f10 == 0x20) {
-            func_80114668(h, sub, 0xC);
+            func_80114668(actor, cursor, 0xC);
         }
         break;
     case 11:
         if (scene->f10 == 1) {
-            func_80114690(h, sub, 3);
-            func_80114668(h, sub, 5);
+            func_80114690(actor, cursor, 3);
+            func_80114668(actor, cursor, 5);
         }
         if (scene->f10 == 0x14) {
-            func_80114668(h, sub, 5);
+            func_80114668(actor, cursor, 5);
         }
         if (scene->f10 == 0x32) {
-            func_80114668(h, sub, 5);
+            func_80114668(actor, cursor, 5);
         }
         break;
     case 12:
         if (scene->f10 == 1) {
-            func_80114668(h, sub, 5);
-            func_80114690(h, sub, 3);
+            func_80114668(actor, cursor, 5);
+            func_80114690(actor, cursor, 3);
         }
         if (scene->f10 == 0x32) {
-            func_80114668(h, sub, 5);
+            func_80114668(actor, cursor, 5);
         }
         if (scene->f10 == 0x8C) {
-            func_80114668(h, sub, 7);
+            func_80114668(actor, cursor, 7);
         }
         break;
     case 14:
         if (scene->f10 == 1) {
-            func_80114668(h, sub, 8);
-            func_80114690(h, sub, 4);
+            func_80114668(actor, cursor, 8);
+            func_80114690(actor, cursor, 4);
         }
         if (scene->f10 == 0xA) {
-            func_80114668(h, sub, 9);
-            func_80114690(h, sub, 5);
+            func_80114668(actor, cursor, 9);
+            func_80114690(actor, cursor, 5);
         }
         break;
     case 16:
         if (scene->f10 == 0xA) {
-            func_80114668(h, sub, 0xA);
-            func_80114690(h, sub, 2);
+            func_80114668(actor, cursor, 0xA);
+            func_80114690(actor, cursor, 2);
         }
         if (scene->f10 == 0x29) {
-            func_80114668(h, sub, 0xA);
-            func_80114690(h, sub, 2);
+            func_80114668(actor, cursor, 0xA);
+            func_80114690(actor, cursor, 2);
         }
         if (scene->f10 == 0x32) {
-            func_80114668(h, sub, 0xA);
+            func_80114668(actor, cursor, 0xA);
         }
         if (scene->f10 == 0x46) {
-            func_80114668(h, sub, 0xA);
-            func_80114690(h, sub, 7);
+            func_80114668(actor, cursor, 0xA);
+            func_80114690(actor, cursor, 7);
         }
         break;
     case 17:
         if (scene->f10 == 1) {
-            func_80114668(h, sub, 0xB);
-            func_80114690(h, sub, 6);
+            func_80114668(actor, cursor, 0xB);
+            func_80114690(actor, cursor, 6);
         }
         break;
     }
-    func_801146B8((StgRec *)h, sub);
-    sub->f00 += 1;
+    func_801146B8((StgRec *)actor, cursor);
+    cursor->f00 += 1;
 }
 
 extern u32 D_80119CCC[];
@@ -1168,204 +1167,203 @@ void func_80116088(StgRec *, St19ScriptCur *);
 void func_80116038(void *arg0, St19ScriptCur *arg1, s32 arg2);
 void func_80116060(void *arg0, St19ScriptCur *arg1, s32 arg2);
 
-/* Saves the actor's transform and initializes its script cursor on entry.
- * Selects script indices from the scene keys and advances the cursor
- * with func_80116088. */
+/* Saves the actor transform and initializes its cursors on entry.
+ * Selects scripts from the group 0x0B scene cue and frame, then advances the cursors. */
 /* FAKEMATCH(addr-across-call, edited body): `scene`, the address of the scene record, is taken once and kept across the calls for its one field f10 (refused 2026-11-09, st19 func_80113548). */
-void func_801158C4(ObjHdr *h) {
+void St19_step_group_0B_actor_cues(ObjHdr *actor) {
     SceneRec *scene;
-    St19ScriptCur *sub;
+    St19ScriptCur *cursor;
 
-    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
-    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
-    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
-    sub = &((St19ScriptRec *)h)->cur;
+    ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+    ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+    ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
+    ((StgRec *)actor)->fAD = ((StgRec *)actor)->fAC;
+    cursor = &((St19ScriptRec *)actor)->cur;
     scene = (SceneRec *)D_800C4C48;
-    if (((StgRec *)h)->f08 == 0) {
-        func_8002F9C4((u8 *)h, NULL);
-        ((StgRec *)h)->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x200, 0);
-        ((StgRec *)h)->f15E = 0x4210;
-        ((StgRec *)h)->f78 = 0;
-        ((StgRec *)h)->fAC = 0;
-        ((StgRec *)h)->fAD = 0xFF;
-        sub->f02 = 0;
-        sub->f00 = 0;
-        func_80116060(h, sub, 0);
-        func_80116038(h, sub, 0x1B);
-        ((StgRec *)h)->f08 += 1;
+    if (((StgRec *)actor)->f08 == 0) {
+        func_8002F9C4((u8 *)actor, NULL);
+        ((StgRec *)actor)->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR((StgRec *)actor, 0x200, 0);
+        ((StgRec *)actor)->f15E = 0x4210;
+        ((StgRec *)actor)->f78 = 0;
+        ((StgRec *)actor)->fAC = 0;
+        ((StgRec *)actor)->fAD = 0xFF;
+        cursor->f02 = 0;
+        cursor->f00 = 0;
+        func_80116060(actor, cursor, 0);
+        func_80116038(actor, cursor, 0x1B);
+        ((StgRec *)actor)->f08 += 1;
     }
-    func_80115888((StgRec *)h);
+    func_80115888((StgRec *)actor);
     switch (D_800C4C50) {
     case 0:
         if (scene->f10 == 1) {
-            func_80116060(h, sub, 0);
+            func_80116060(actor, cursor, 0);
         }
         if (scene->f10 == 0x32) {
-            func_80116038(h, sub, 0);
+            func_80116038(actor, cursor, 0);
         }
         if (scene->f10 == 0x46) {
-            func_80116038(h, sub, 0);
+            func_80116038(actor, cursor, 0);
         }
         if (scene->f10 == 0x5A) {
-            func_80116038(h, sub, 0);
+            func_80116038(actor, cursor, 0);
         }
         if (scene->f10 == 0x6E) {
-            func_80116038(h, sub, 0);
+            func_80116038(actor, cursor, 0);
         }
         if (scene->f10 == 0x82) {
-            func_80116038(h, sub, 0);
+            func_80116038(actor, cursor, 0);
         }
         if (scene->f10 == 0x96) {
-            func_80116038(h, sub, 0);
+            func_80116038(actor, cursor, 0);
         }
         if (scene->f10 == 0xD2) {
-            func_80116038(h, sub, 0);
+            func_80116038(actor, cursor, 0);
         }
         if (scene->f10 == 0xE6) {
-            func_80116038(h, sub, 0);
+            func_80116038(actor, cursor, 0);
         }
         if (scene->f10 == 0xFA) {
-            func_80116038(h, sub, 0);
+            func_80116038(actor, cursor, 0);
         }
         break;
     case 1:
         if (scene->f10 == 1) {
-            func_80116038(h, sub, 0);
+            func_80116038(actor, cursor, 0);
         }
         if (scene->f10 == 0xA) {
-            func_80116038(h, sub, 0);
+            func_80116038(actor, cursor, 0);
         }
         if (scene->f10 == 0x1E) {
-            func_80116038(h, sub, 1);
-            func_80116060(h, sub, 2);
+            func_80116038(actor, cursor, 1);
+            func_80116060(actor, cursor, 2);
         }
         break;
     case 3:
         if (scene->f10 == 1) {
-            func_80116060(h, sub, 3);
-            func_80116038(h, sub, 2);
+            func_80116060(actor, cursor, 3);
+            func_80116038(actor, cursor, 2);
         }
         break;
     case 4:
         if (scene->f10 == 1) {
-            func_80116038(h, sub, 2);
-            func_80116060(h, sub, 3);
+            func_80116038(actor, cursor, 2);
+            func_80116060(actor, cursor, 3);
         }
         if (scene->f10 == 0xA) {
-            func_80116038(h, sub, 3);
+            func_80116038(actor, cursor, 3);
         }
         if (scene->f10 == 0x14) {
-            func_80116038(h, sub, 4);
-            func_80116060(h, sub, 4);
+            func_80116038(actor, cursor, 4);
+            func_80116060(actor, cursor, 4);
         }
         break;
     case 6:
         if (scene->f10 == 1) {
-            func_80116060(h, sub, 5);
+            func_80116060(actor, cursor, 5);
         }
         if (scene->f10 == 0x14) {
-            func_80116038(h, sub, 6);
+            func_80116038(actor, cursor, 6);
         }
         if (scene->f10 == 0x3C) {
-            func_80116038(h, sub, 0x11);
+            func_80116038(actor, cursor, 0x11);
         }
         if (scene->f10 == 0x5A) {
-            func_80116038(h, sub, 0x11);
+            func_80116038(actor, cursor, 0x11);
         }
         if (scene->f10 == 0xC8) {
-            func_80116038(h, sub, 0x12);
+            func_80116038(actor, cursor, 0x12);
         }
         if (scene->f10 == 0x118) {
-            func_80116038(h, sub, 0x12);
+            func_80116038(actor, cursor, 0x12);
         }
         if (scene->f10 == 0x145) {
-            func_80116038(h, sub, 0x13);
+            func_80116038(actor, cursor, 0x13);
         }
         if (scene->f10 == 0x186) {
-            func_80116038(h, sub, 0x14);
+            func_80116038(actor, cursor, 0x14);
         }
         break;
     case 7:
         if (scene->f10 == 1) {
-            func_80116060(h, sub, 3);
+            func_80116060(actor, cursor, 3);
         }
         if (scene->f10 == 5) {
-            func_80116038(h, sub, 2);
+            func_80116038(actor, cursor, 2);
         }
         break;
     case 8:
         if (scene->f10 == 1) {
-            func_80116060(h, sub, 6);
+            func_80116060(actor, cursor, 6);
         }
         if (scene->f10 == 5) {
-            func_80116038(h, sub, 7);
+            func_80116038(actor, cursor, 7);
         }
         if (scene->f10 == 0x14) {
-            func_80116038(h, sub, 8);
+            func_80116038(actor, cursor, 8);
         }
         if (scene->f10 == 0x46) {
-            func_80116038(h, sub, 0x15);
+            func_80116038(actor, cursor, 0x15);
         }
         if (scene->f10 == 0xAA) {
-            func_80116038(h, sub, 0x16);
+            func_80116038(actor, cursor, 0x16);
         }
         if (scene->f10 == 0xFA) {
-            func_80116038(h, sub, 0x17);
+            func_80116038(actor, cursor, 0x17);
         }
         if (scene->f10 == 0x12C) {
-            func_80116038(h, sub, 0x17);
+            func_80116038(actor, cursor, 0x17);
         }
         if (scene->f10 == 0x17C) {
-            func_80116038(h, sub, 0x18);
+            func_80116038(actor, cursor, 0x18);
         }
         break;
     case 9:
         if (scene->f10 == 1) {
-            func_80116038(h, sub, 9);
-            func_80116060(h, sub, 7);
+            func_80116038(actor, cursor, 9);
+            func_80116060(actor, cursor, 7);
         }
         if (scene->f10 == 0xA) {
-            func_80116038(h, sub, 0xA);
+            func_80116038(actor, cursor, 0xA);
         }
         if (scene->f10 == 0x20) {
-            func_80116038(h, sub, 0xC);
-            func_80116060(h, sub, 8);
+            func_80116038(actor, cursor, 0xC);
+            func_80116060(actor, cursor, 8);
         }
         if (scene->f10 == 0x32) {
-            func_80116038(h, sub, 0xD);
-            func_80116060(h, sub, 9);
+            func_80116038(actor, cursor, 0xD);
+            func_80116060(actor, cursor, 9);
         }
         break;
     case 15:
         if (scene->f10 == 1) {
-            func_80116038(h, sub, 0xC);
-            func_80116060(h, sub, 7);
+            func_80116038(actor, cursor, 0xC);
+            func_80116060(actor, cursor, 7);
         }
         if (scene->f10 == 0x28) {
-            func_80116038(h, sub, 0xE);
-            func_80116060(h, sub, 0xA);
+            func_80116038(actor, cursor, 0xE);
+            func_80116060(actor, cursor, 0xA);
         }
         if (scene->f10 == 0x46) {
-            func_80116038(h, sub, 0xE);
+            func_80116038(actor, cursor, 0xE);
         }
         if (scene->f10 == 0x6E) {
-            func_80116038(h, sub, 0x1A);
+            func_80116038(actor, cursor, 0x1A);
         }
         break;
     case 17:
         if (scene->f10 == 1) {
-            func_80116038(h, sub, 0xF);
-            func_80116060(h, sub, 0xB);
+            func_80116038(actor, cursor, 0xF);
+            func_80116060(actor, cursor, 0xB);
         }
         if (scene->f10 == 0xE6) {
-            func_80116038(h, sub, 5);
+            func_80116038(actor, cursor, 5);
         }
         break;
     }
-    func_80116088((StgRec *)h, sub);
-    sub->f00 += 1;
+    func_80116088((StgRec *)actor, cursor);
+    cursor->f00 += 1;
 }
 
 extern u32 D_8011A308[];
