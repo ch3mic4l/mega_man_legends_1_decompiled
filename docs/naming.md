@@ -138,7 +138,6 @@ Five MATCHING functions and one FUNCTIONAL (`st00:func_8010324C`) got comments f
 
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
-| `0x80060C70` | same | func | kept: a two-question step of the START screen that ends in the change of mode; which screen it is (the questions' texts are in the table words `D_8008CE78`, `D_8008CE84`) is not read |
 | `0x800600CC` | same | func | kept: a message step of the START screen (message 0x1D of `START_TEXT`, the effect 0x20007), answer 2 leaves |
 | `0x8005ED9C` | same | func | kept: the START screen's choice list (choices 0x40 to 0x43 by the low byte of `D_80098B30`); the items they stand for are not read (`func_8005D9C4`, `func_80037594`, `func_8005EBB4`, `func_8005EBA4` are the actions) |
 | `0x8003FFB0` | same | func | kept: the idle check of an actor record whose kind is not seen |
@@ -593,6 +592,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x80060C70` | `Start_confirm_return_to_title` (was `func_80060C70`) | func | m7-mainname3 r1. D_8008DBB0[7]. The second affirmative answer hands control to the title task func_80013420 through func_80012F78, the same task installed by the title restart path. |
+| `0x8005FFBC` | `Start_choice_show_if_unlocked` (was `func_8005FFBC`) | func | m7-mainname3 r1. Start_step_choice_menu choices 14 through 17. Tests three flags per choice, opens message 0x47 when any is set and returns to the choice list. |
 | `0x80061320` | `Buster_levels_rebuild` (was `func_80061320`) | func | Moji shop and inventory swap commands call it after changes to equipped parts. Reads the same part rows as Start_buster_bars_sum and writes the four capped sums in Player_work. |
 | `0x8002694C` | `Model_draw_sections_mode3` (was `func_8002694C`) | func | Handler 2 of mode 3 in D_80089890, at slot 14. Uses the scratchpad coordinate comparisons to select side sections, gates section 6 at the depth limit and calls func_80026B04 for each selected entry. |
 | `0x80025748` | `Model_draw_sections_mode2` (was `func_80025748`) | func | Handler 2 of mode 2 in D_80089890, at slot 10. Uses the scratchpad coordinate comparisons to select side sections, gates section 6 at the depth limit and calls func_80025900 for each selected entry. |
@@ -1203,7 +1204,6 @@ Six functions got their comments and readable locals; one is renamed by its opco
 | `0x8005F3D0` | `Start_choice_refill_life` | func | Behaviour (m7-mainname1 r1). func_8005F210 selects this handler for choice 0. The confirmation path consumes START_COUNT and adds life up to PLAYER_LIFE_MAX. |
 | `0x8005F608` | `Start_choice_toggle_setting` | func | Behaviour (m7-mainname1 r1). START choices 1 to 4 in `func_8005F210`: queries the scene flag for the chosen player setting, displays its state, then changes it after a confirmed reply and waits for the window to close. |
 | `0x8008DAF4` | `Start_choice_flag_offsets` | data | Behaviour (m7-mainname1 r1). Indexed by the START choice byte in `game_8005ECE0.c`. The handlers add each entry to 0x520 for `Sce_flag_test`; choices 14 to 17 test the next two flags as well. |
-| `0x8005FFBC` | same | func | kept: the handler for the choices 14 to 17 (three scene flags, message 0x47) |
 | `0x8005FBB4` | `Start_choice_open_support` | func | Behaviour (m7-mainname1 r1). Start_step_choice_menu choice 12 copies the selected stage and area into Game_work +0x50 and +0x51 and enters Support_screen_state (mode 5) at sub-step 2. |
 | `0x8005B98C` | `Moji_sub_08_frame_open_close` (proposed; the name `func_8005B98C` kept: it calls `func_8005A874`) | func (proposed) | behaviour: FUNCTIONAL; entry 8 of `D_8008AAC0` (`0x8008AAE0 - 0x8008AAC0 = 0x20`), the same asm as entry 0 (`func_8005A874`, proposed `Moji_sub_00_frame_open_close`): the window frame's open / close animation step; rename both when `func_8005A874` matches |
 

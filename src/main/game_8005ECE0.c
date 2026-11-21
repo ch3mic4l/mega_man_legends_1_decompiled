@@ -225,7 +225,7 @@ void Start_choice_refill_life(u32 *state_word);
 void Start_choice_toggle_setting(u32 *state_word);
 void func_8005FAE4(u32 *state_word);
 void Start_choice_open_support(u32 *state_word);
-void func_8005FFBC(u32 *state_word);
+void Start_choice_show_if_unlocked(u32 *state_word);
 
 /* Runs the START choice menu entered with L2 and CROSS. Queues the menu, waits for a text answer
  * while allowing cancel, then sends the selected entry to its handler. Byte 1 is the menu step
@@ -297,7 +297,7 @@ code_set:
         case 15:
         case 16:
         case 17:
-            func_8005FFBC(state_word);
+            Start_choice_show_if_unlocked(state_word);
             break;
         }
         break;
@@ -669,10 +669,10 @@ s32 Start_choice_find_support_destination(u8 *game) {
     }
 }
 
-/* The choice handler of Start_step_choice_menu for the choices 14 to 17 (its own step in byte 2): 0 asks the three scene flags 0x520 + Start_choice_flag_offsets[choice] and the two after it (Sce_flag_test): any set sounds the
- * accept cue 0x82 and opens the START_TEXT message 0x47, none sounds the error cue 0x83; goes on by 1. Step 1 waits until the window's answer bit 27 of D_80098A58 is gone and sends the screen
- * back to its sub-step 2. Returns nothing. */
-void func_8005FFBC(u32 *state_word) {
+/* Choices 14 through 17 can open START message 0x47 if any of their
+ * three scene flags is set. Plays a cue for either result and returns
+ * to the list once the window closes. */
+void Start_choice_show_if_unlocked(u32 *state_word) {
     switch ((s8)ST(2)) {
     case 0:
         if (Sce_flag_test(Start_choice_flag_offsets[ST(4)] + 0x520) != 0 || Sce_flag_test(Start_choice_flag_offsets[ST(4)] + 0x521) != 0 || Sce_flag_test(Start_choice_flag_offsets[ST(4)] + 0x522) != 0) {
@@ -1048,13 +1048,12 @@ void func_80012F78(void (*fn)(void));
 void func_800665E8(void);
 void Cd_enqueue_2(s32 file, s32 routine, s32 extra);
 
-/* A two-question step of the START screen (a step routine through D_8008DBB0, state word `state_word`, sub-step in byte 1; the status strip is drawn each frame): sub-step 0 opens
- * the first message (D_8008CE78); 1 waits for its answer (D_80098A58 bit 30): answer 0 opens the second message (D_8008CE84), any other answer ends the screen (state word = 0);
- * 2 waits for the second answer: any answer but 0 ends the screen, 0 runs Moji_work_stop_all, func_80063BA8, func_80063EF0, func_800665E8, func_8001B314 and
- * func_8001B33C, queues Cd_enqueue_2(0, 1, 0), plays sound 0x1FE, sets D_80098AA8 = 1 and hands func_80013420 to func_80012F78 (the leave of the screen). Always returns 0. The screen is not identified, so the name stays. */
-s32 func_80060C70(u32 *state_word) {
+/* Offers two confirmations before returning from START to the title.
+ * A declined answer closes the prompt. On confirmation, resets scene,
+ * window and sound state, then schedules the title task. */
+s32 Start_confirm_return_to_title(u32 *state_word) {
     u8 *state = (u8 *)state_word;
-    s32 flags;
+    s32 window_flags;
 
     func_80061E0C();
     switch ((s8)state[1]) {
@@ -1063,9 +1062,9 @@ s32 func_80060C70(u32 *state_word) {
         state[1]++;
         break;
     case 1:
-        flags = D_80098A58;
-        if (flags & 0x40000000) {
-            if ((flags & 0xFF) == 0) {
+        window_flags = D_80098A58;
+        if (window_flags & 0x40000000) {
+            if ((window_flags & 0xFF) == 0) {
                 func_8005382C(0, D_8008CE84, -1);
                 state[1]++;
             } else {
@@ -1074,9 +1073,9 @@ s32 func_80060C70(u32 *state_word) {
         }
         break;
     case 2:
-        flags = D_80098A58;
-        if (flags & 0x40000000) {
-            if ((flags & 0xFF) != 0) {
+        window_flags = D_80098A58;
+        if (window_flags & 0x40000000) {
+            if ((window_flags & 0xFF) != 0) {
                 *state_word = 0;
             } else {
                 Moji_work_stop_all();
