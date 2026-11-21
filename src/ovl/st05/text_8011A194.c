@@ -6232,11 +6232,9 @@ void func_80124E28(u8 *record_bytes, s16 scale) {
     ScaleMatrix((MATRIX *)(record_bytes + 0x8C), &sc); /* PS1-layout */
 }
 
-/* Set-up of a stage record. It sets the mask 6 in f00, sets the fixed-point x and z words (fix and fix2) from pos.x and pos.z shifted left
- * by 16, takes pos.y from func_80048E6C and sets the fixed-point y words likewise, copies pos to pos2 and to +0xAC, clears rot.x, the word
- * at rot.z, ang.x, ang.y, the words +0x64 and +0x74, f70 and the word fBC, copies rot to rot2, calls func_80124E28(rec, 0x200) and
- * func_8002F9C4, sets fB4 to 0x808080 and adds 1 to f08. */
-void func_80124E88(StgRec *rec) {
+/* Snaps the actor to the floor and stores the starting pose.
+ * Resets motion, registers the actor, and enters the next state. */
+void St05_init_actor_at_floor(StgRec *rec) {
     s32 fixed_x;
     s32 fixed_z;
     s32 floor_y;
@@ -6385,37 +6383,36 @@ void func_801253EC(StgRec *h) {
     record_bytes[8]++;
 }
 
-/* Set-up of a stage record at the player. It clears the mask 2 of the player's f00, copies the player's position to pos and to +0xAC, sets the
- * mask 6 in f00, clears rot.x, the words +0x58, +0x64, +0x74 and +0xBC, ang.x, ang.y and f70, sets both fixed-point positions from pos shifted
- * left by 16, calls func_80124E28(rec, 0x100), func_8002F9C4 with f02 temporarily 4 (then 0x1F), sets fB4 to 0x808080 and adds 1 to f08. */
-void func_80125400(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    StgMove *m = (StgMove *)obj;
+/* Clears the player flag and starts this actor at the player pose.
+ * Registers the temporary class before assigning its running class. */
+void St05_init_actor_at_player_position(StgRec *actor) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    StgMove *movement = (StgMove *)actor;
 
-    pl->f00 &= 0xFD;
-    m->pos = pl->pos;
-    obj->f00 |= 6;
-    *(StgPos *)((u8 *)obj + 0xAC) = m->pos; /* PS1-layout: fAC..fB2 as one position */
-    m->rot.x = 0;
-    STG_SET_HALF_PAIR(obj->f58, obj->f5A, 0, 0);
-    m->ang.x = 0;
-    m->ang.y = 0;
-    STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
-    STG_SET_BYTE_QUAD(obj->f70, obj->f71, obj->f72, obj->f73, 0, 0, 0, 0);
-    STG_SET_BYTE_QUAD(obj->f74, obj->f75, obj->f76, obj->f77, 0, 0, 0, 0);
-    STG_SET_HALF_PAIR(obj->fBC, obj->fBE, 0, 0);
-    m->fix2.x = (u32)(s32)m->pos.x << 16;
-    m->fix.x = m->fix2.x;
-    m->fix2.y = (u32)(s32)m->pos.y << 16;
-    m->fix.y = m->fix2.y;
-    m->fix2.z = (u32)(s32)m->pos.z << 16;
-    m->fix.z = m->fix2.z;
-    func_80124E28((u8 *)obj, 0x100);
-    obj->f02 = 4;
-    func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout */
-    obj->f02 = 0x1F;
-    obj->fB4 = 0x808080;
-    obj->f08 += 1;
+    player->f00 &= 0xFD;
+    movement->pos = player->pos;
+    actor->f00 |= 6;
+    *(StgPos *)((u8 *)actor + 0xAC) = movement->pos; /* PS1-layout: fAC..fB2 as one position */
+    movement->rot.x = 0;
+    STG_SET_HALF_PAIR(actor->f58, actor->f5A, 0, 0);
+    movement->ang.x = 0;
+    movement->ang.y = 0;
+    STG_SET_HALF_PAIR(actor->f64, actor->f66, 0, 0);
+    STG_SET_BYTE_QUAD(actor->f70, actor->f71, actor->f72, actor->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(actor->f74, actor->f75, actor->f76, actor->f77, 0, 0, 0, 0);
+    STG_SET_HALF_PAIR(actor->fBC, actor->fBE, 0, 0);
+    movement->fix2.x = (u32)(s32)movement->pos.x << 16;
+    movement->fix.x = movement->fix2.x;
+    movement->fix2.y = (u32)(s32)movement->pos.y << 16;
+    movement->fix.y = movement->fix2.y;
+    movement->fix2.z = (u32)(s32)movement->pos.z << 16;
+    movement->fix.z = movement->fix2.z;
+    func_80124E28((u8 *)actor, 0x100);
+    actor->f02 = 4;
+    func_8002F9C4((u8 *)actor, (u8 *)actor + 3); /* PS1-layout */
+    actor->f02 = 0x1F;
+    actor->fB4 = 0x808080;
+    actor->f08 += 1;
 }
 
 /* Copies the player's rotation and position to the record, calls func_80124E28(rec, 0x100), sets both fixed-point positions from pos shifted

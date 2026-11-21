@@ -668,7 +668,7 @@ extern u32 D_80132288[];
 void func_80124B7C(StgRec *arg0);
 void func_80124C8C(StgRec *arg0);
 void func_80124E28(u8 *arg0, s16 arg1);
-void func_80124E88(StgRec *arg0);
+void St05_init_actor_at_floor(StgRec *arg0);
 void St05_step_slot_actor_tumble(StgRec *arg0);
 extern u32 D_801322A0[];
 void func_80125354(StgRec *arg0);
