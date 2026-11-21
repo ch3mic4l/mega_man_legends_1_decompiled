@@ -7632,7 +7632,7 @@ Named `Load_screen_bands_close` at 0x80019210 from entry 5 of D_800821BC and the
 
 ## m7-restorename1 r1
 
-Named 12 main functions (3,268 B), including the save restore routine with its
+Named 13 main functions (4,144 B), including the save restore routine with its
 documented adjacent-byte store. Matched plain local forms in actor dispatch,
-door fade and message commands, a typed matrix copy and typed HUD position reads.
+door fade and message commands, a typed matrix copy, typed HUD position reads and a typed homing vector copy with wrapping position updates.
 `Status_pair_draw` remains a proposal under the same-file frame sibling rule.

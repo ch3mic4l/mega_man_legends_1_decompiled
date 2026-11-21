@@ -640,7 +640,7 @@ void func_80043E00(u8 *rec, s32 flag);
 /* Step 1 of D_8008A0D8. Retires on collision or when the frame limit expires.
  * Steers toward the tracked target with func_80033F04, integrates the velocity into the
  * fixed-point position and refreshes the collision probes. Proposed: Projectile_step_homing. */
-void func_80043A8C(u8 *rec) {
+void Projectile_step_homing(u8 *rec) {
     SVECTOR a;
     SVECTOR b;
     VECTOR d;
