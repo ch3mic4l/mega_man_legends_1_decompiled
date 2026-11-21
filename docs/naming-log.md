@@ -7961,3 +7961,6 @@ Fix round of m7-stgname3 r1 (review finding 1, 2026-11-21): the families its bri
 - st0b's copy over the lake sequence's step table (`Stg_lake_step_*`): `Stg_lake_step_run`.
 - st1a's copy over the scripted text actor's cue table: `MainGate_step_actor_cue_run` (the unit's `MainGate_` prefix).
 - st1c's copy over the receptionist's step table: `Museum_step_receptionist_run`.
+- Kept `func_` (blocker in the naming table): the family's other 30 copies, whose f09 tables and holding tables have no named entry.
+  No main, shell or SUPPORT copy exists (`tools/families.py`), so no proposal for those owners; the "main/shl/sup members" that
+  m7-stgname1 r1 noted belong to the f08 family, whose main proposals are in m7-stgname3 r1's report.
