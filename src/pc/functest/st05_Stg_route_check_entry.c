@@ -12,7 +12,7 @@
  *   - r+0xD9 = (dir + 3) & 3 when bit, else (dir + 1) & 3; the result is 1.
  *
  * Paths counted: the call path, a miss on x, a miss on z, and the full path for each of the dirs 0..3 with each bit.
- * The st06 copy func_8011C890 and the st08 copy func_80109DF4 (same asm, FUNCTIONAL since m7-lastasm3) run the same cases; their Stg_cell_select_next doubles
+ * The st06 copy Stg_route_check_entry and the st08 copy Stg_route_check_entry (same asm, FUNCTIONAL since m7-lastasm3) run the same cases; their Stg_cell_select_next doubles
  * record only while this test runs and call the production function otherwise. */
 #include "functest.h"
 

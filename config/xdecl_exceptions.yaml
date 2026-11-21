@@ -92,7 +92,7 @@ exceptions:
       - src/ovl/st0b/text_80101270.c
       - src/ovl/st0b/text_80116A88.c
     reason: >-
-      the display-buffer pointer: st0b's text.c and text_80101270.c keep `u32 D_80098934[]`; func_80117F30 in text_80116A88.c (FUNCTIONAL) needs the
+      the display-buffer pointer: st0b's text.c and text_80101270.c keep `u32 D_80098934[]`; Stg_scroll_vram_strips in text_80116A88.c (FUNCTIONAL) needs the
       scalar, as in the -G0 main files above (every read its own lui/lw; the [] form keeps the address in a saved register: 120 lines differ, the scalar 87)
   - globals: [D_800B531A, D_800B531B, D_800B5321]
     files:

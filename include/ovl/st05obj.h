@@ -10,7 +10,7 @@
 void func_8010FE4C(StgRec *obj);
 void func_8010FF58(StgRec *obj);
 /* The init of the stage object that the Item Development / Leave choices of the SUPPORT screen start (src/ovl/st05/text_80113E6C.c) and the step it ends with. */
-void func_80113E6C(StgRec *obj);
+void Stg_update_paired_actor(StgRec *obj);
 void func_80116528(StgRec *obj);
 void func_80115430(StgRec *obj);
 void func_801157E4(StgRec *obj);
@@ -18,7 +18,7 @@ void func_801157E4(StgRec *obj);
  * and keep the unextended copy, which only a word return builds; the definition's returns are sign-extended halfwords either way (make check). */
 s32 func_80115E98(StgRec *obj);
 s16 func_801160F8(StgRec *obj);
-void func_80116A2C(StgRec *obj);
+void Stg_init_support_choice_actor(StgRec *obj);
 void func_80116B70(StgRec *obj);
 /* The hit reaction of the stage objects with the sub-record at +0x308 (src/ovl/st05/text_80113E6C.c, called by func_801143D8): it returns 1 and the callers ignore it. */
 s32 func_80116254(StgRec *obj);
