@@ -819,8 +819,10 @@ void Stg_approach_player(StgRec *rec) {
     }
 }
 
-/* Switch on state. 0: state = 1; fAC = 0x13; f32C = 0xD; f330 = 0; falls into 1. 1: the halfword at +0x32C is decremented. If it is then negative: state = 2, fAC = 0, the halfword at +0x32C = 6, and it falls into 2. Otherwise: func_8002FEA4(rec, -0xF0, 0, 0); func_8004B414(rec) (result unused); pos.y = func_80048E6C(rec); fix.y = pos.y << 16; if pos.y and pos2.y differ by 0x21 or more: f09 = 0xA, the state and f0B bytes = 0, pos.y = pos2.y, fix.y = fix2.y; then, whether or not that ran, returns. 2: the halfword at +0x32C is decremented; if it is then negative, the halfword at +0x328 gets the mask 1 ORed in. */
-void func_80104B20(StgRec *rec) {
+/* Entry 11 of the f09 table of the linked-object actor (init Stg_obj_init_links) (after a wall hit in Stg_walk_chase_player): animation 0x13, steps
+ * back (-0xF0 a frame) on the ground for 0xD frames (a height step over 0x20 sends it to f09 0xA), waits 6 more, then
+ * the done flag. Also in st09. */
+void Stg_step_back_on_ground(StgRec *rec) {
     u16 *g = (u16 *)((u8 *)rec + 0x328); /* PS1-layout: the group at 0x328 as halfwords */
     s32 dy;
 

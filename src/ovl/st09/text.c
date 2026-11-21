@@ -1394,8 +1394,10 @@ void Stg_approach_player(StgRec *rec) {
     }
 }
 
-/* State machine on state. 0: state = 1, fAC = 0x13, f32C = 0xD, f330 = 0, falls into 1 in the same call. 1: counts the halfword at +0x32C down; while not below 0 follows the ground (func_8002FEA4(-0xF0), func_8004B414, func_80048E6C into pos.y and fix.y) and, if pos.y differs from pos2.y by more than 0x20, sets f09 = 0xA, clears the halfword at +0xA and restores pos.y and fix.y; when below 0: state = 2, fAC = 0, counter = 6 and falls into 2 in the same call. 2: counts the counter down and sets mask 1 of the halfword at +0x328 when below 0. */
-void func_801029F0(StgRec *r) {
+/* Entry 11 of the f09 table of the linked-object actor (init Stg_obj_init_links) (after a wall hit in Stg_walk_chase_player): animation 0x13, steps
+ * back (-0xF0 a frame) on the ground for 0xD frames (a height step over 0x20 sends it to f09 0xA), waits 6 more, then
+ * the done flag. Also in st1d. */
+void Stg_step_back_on_ground(StgRec *r) {
     u16 *g = (u16 *)((u8 *)r + 0x328); /* PS1-layout: the group at 0x328 as halfwords */
     s32 dy;
 
