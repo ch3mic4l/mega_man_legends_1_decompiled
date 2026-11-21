@@ -593,6 +593,11 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1a 0x80101DC0` | `MainGate_cue_group1_02_place_linked_actors` | func | Behaviour (m7-stgsingle5 r1). In `D_8012F580`, group 1 cue 0x02 uses the callback word at 0x8012F6AC. On cue entry, sets both linked actors' positions and fixed-point origins, with yaw 0x9C8 for the first and zero for the second. |
+| `st1a 0x80102030` | `MainGate_cue_group1_05_place_linked_actors` | func | Behaviour (m7-stgsingle5 r1). In `D_8012F580`, group 1 cue 0x05 uses the callback word at 0x8012F6C4. On cue entry, places both linked actors at negative Z and sets their fixed-point origins and yaws (0x300 and 0x500). |
+| `st1a 0x801021FC` | `MainGate_cue_group1_0A_place_linked_actors` | func | Behaviour (m7-stgsingle5 r1). In `D_8012F580`, group 1 cue 0x0A uses the callback word at 0x8012F6EC. On cue entry, places the linked actors on opposite sides of X = 0 at the same depth, with yaw 0x800 on both. |
+| `st1a 0x80101B38` | `MainGate_cue_1E_draw_flash_mode_1` | func | Behaviour (m7-stgsingle5 r1). In `D_8012F580`, group 0 cue 0x1E uses the callback word at 0x8012F674. Draws screen flash mode one on every cue update. |
+| `st1a 0x80101B58` | `MainGate_cue_1F_draw_flash_mode_2` | func | Behaviour (m7-stgsingle5 r1). In `D_8012F580`, group 0 cue 0x1F uses the callback word at 0x8012F67C. Draws screen flash mode two on every cue update. |
 | `st1a 0x801279E8` | `MainGate_init_kind_37_variant_3` | func | Behaviour (m7-stgsingle3 r1). `D_80133678[3]` registers the kind-0x16 entry with `func_8002F9C4`, restores kind 0x37 and starts state one. |
 | `st1a 0x801264AC` | `MainGate_step_kind_36_tile_pair` | func | Behaviour (m7-stgsingle3 r1). `D_8012DA0C[0x36]` runs `D_801335D0`, scales the matrix through `func_801273A0` and applies the projection-based shade through `func_8012751C`. |
 | `st1a 0x80126890` | `MainGate_init_kind_36_variants_6_7` | func | Behaviour (m7-stgsingle3 r1). `D_801335DC[6..7]` clears the companion at +0x44 and selects the orientation byte that `func_801273A0` uses to rotate the tile matrix. |
