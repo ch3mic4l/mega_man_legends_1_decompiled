@@ -543,7 +543,7 @@ static const struct {
     {"st14_Stg_test_flag529_scene_zero", functest_st14_Stg_test_flag529_scene_zero},
     {"st1e_Stg_scroll_sprite_list", functest_st1e_Stg_scroll_sprite_list},
     {"st04_func_80106C5C", functest_st04_func_80106C5C},
-    {"st04_func_80107264", functest_st04_func_80107264},
+    {"st04_St04_step_face_player_message", functest_st04_St04_step_face_player_message},
     {"st05_Stg_route_point_reached", functest_st05_Stg_route_point_reached},
     {"st0e_Stg_fx_spawn_radial_burst", functest_st0e_Stg_fx_spawn_radial_burst},
     {"st0e_func_8010DC00", functest_st0e_func_8010DC00},

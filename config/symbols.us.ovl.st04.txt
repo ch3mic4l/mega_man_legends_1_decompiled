@@ -79,3 +79,4 @@ Stg_step_thrown_object = 0x801085EC; // type:func
 Stg_collide_thrown_object = 0x80108794; // type:func
 Stg_integrate_thrown_object = 0x801088BC; // type:func
 Stg_award_a_state_run = 0x80109218; // type:func
+St04_step_face_player_message = 0x80107264; // type:func

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80107264` of the st04 overlay (src/ovl/st04/text_801061D8.c; the C symbol of the PC build is st04__func_80107264): the asm (744 bytes), step by step.
+/* Equivalence test of the FUNCTIONAL `St04_step_face_player_message` of the st04 overlay (src/ovl/st04/text_801061D8.c; the C symbol of the PC build is st04__St04_step_face_player_message): the asm (744 bytes), step by step.
  * R = the record, pl = the player record (0xB51B0), P = byte D_800A395A (a counter), Q = byte D_800A395B. state = byte R+0xA; any state above 3: nothing happens.
  *   - 0: R+0xA = 1, byte R+0xAC = 1; v = func_80031BEC(R+0x14, pl+0x14, (s16)R+0x56, 0x800), called twice: the second call's result is used, negated when the first was negative;
  *     halfword R+0x64 = v >> 3 (logical); halfword R+0x386 = 0; a = P, P = 0x10, b = Q, Q = 0xF0; pl.byte0 &= 0xFD; D_800A39D0 = (s16)R+0x180; D_80111D60 = a; D_80111D64 = b;
@@ -29,7 +29,7 @@
 #include <string.h>
 
 #include "ovl/stgrec.h"
-void st04__func_80107264(StgRec *arg0);
+void st04__St04_step_face_player_message(StgRec *arg0);
 
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_80031BEC, func_80031BEC), "turn hook type");
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_80031198, func_80031198), "bearing hook type");
@@ -281,23 +281,23 @@ static int sf_run(const char *what, const Case *c, unsigned seen[NFLAW + 1]) {
     cur_log = &mlog;
     model(model_ram, 0);
     cur_log = &clog;
-    st04__func_80107264((StgRec *)(ps1ram + O_ARG));
+    st04__St04_step_face_player_message((StgRec *)(ps1ram + O_ARG));
     if (memcmp(model_ram, ps1ram, PS1_RAM_SIZE) != 0) {
         u32 k;
 
         for (k = 0; k < PS1_RAM_SIZE; k++)
             if (model_ram[k] != ps1ram[k]) {
-                fprintf(stderr, "st04 func_80107264(%s): ram[%06X] got %02X, model %02X\n", what, k, ps1ram[k], model_ram[k]);
+                fprintf(stderr, "st04 St04_step_face_player_message(%s): ram[%06X] got %02X, model %02X\n", what, k, ps1ram[k], model_ram[k]);
                 break;
             }
         ok = 0;
     }
     if (memcmp(&mlog, &clog, sizeof mlog) != 0) {
-        fprintf(stderr, "st04 func_80107264(%s): the callee log differs (calls %u, model %u)\n", what, clog.n, mlog.n);
+        fprintf(stderr, "st04 St04_step_face_player_message(%s): the callee log differs (calls %u, model %u)\n", what, clog.n, mlog.n);
         ok = 0;
     }
     if (memcmp(keep_scr, g_scratch, PS1_SCRATCH_SIZE) != 0) {
-        fprintf(stderr, "st04 func_80107264(%s): a scratchpad store\n", what);
+        fprintf(stderr, "st04 St04_step_face_player_message(%s): a scratchpad store\n", what);
         ok = 0;
     }
     if (seen)
@@ -401,7 +401,7 @@ static void gen_case(Case *c, const Lit *lit) {
     c->turn2 = pick_turn();
 }
 
-void functest_st04_func_80107264(void) {
+void functest_st04_St04_step_face_player_message(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, seen[NFLAW + 1] = {0};
@@ -438,7 +438,7 @@ void functest_st04_func_80107264(void) {
     ft_gen_hook = NULL;
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st04 func_80107264: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st04 St04_step_face_player_message: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);

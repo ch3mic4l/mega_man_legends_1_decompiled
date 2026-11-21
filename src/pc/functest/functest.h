@@ -314,7 +314,7 @@ void functest_st19_St19_fire_muzzle(void);
 void functest_st14_Stg_test_flag529_scene_zero(void);
 void functest_st1e_Stg_scroll_sprite_list(void);
 void functest_st04_func_80106C5C(void);
-void functest_st04_func_80107264(void);
+void functest_st04_St04_step_face_player_message(void);
 void functest_st05_Stg_route_point_reached(void);
 void functest_st05_func_8012B948(void);
 void functest_st05_func_8012B788(void);
