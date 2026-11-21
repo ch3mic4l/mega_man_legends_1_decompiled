@@ -16,8 +16,8 @@ extern u32 Shl03_state_handlers[];
 /* Calls Shl03_state_handlers[rec[8]](rec), then func_80051BAC(rec). */
 /* Runs the shell state selected by f08, then queues its contact target and clears f7C.
  * Called by the shell overlay entry table; the state table is local to this shell.
- * Proposed Stg_dispatch_and_queue_contact; family copies outside this pool. */
-void func_800D8804(u8 *rec) {
+ * Family name; the main and stage copies keep their address names (other lanes). */
+void Stg_dispatch_and_queue_contact(u8 *rec) {
     PS1_FN(ShlFn, Shl03_state_handlers[rec[8]])(rec); /* PS1-layout: state byte at +0x08. */
     func_80051BAC(rec);
 }

@@ -1,12 +1,12 @@
-/* Equivalence test of `func_801D81B0` of the SUPPORT overlay (src/ovl/support/text.c, MATCHING since m7-swfix15; the C symbol of the PC build is support__func_801D81B0): one step of the
- * SUPPORT screen's state block. The expectation comes from the original asm, read instruction by instruction (func_801D81B0.s of the matching build's split, and
- * func_801DBC5C.s for the callee that runs for real, since it lives in the same object and cannot be doubled):
+/* Equivalence test of `Support_open_step` of the SUPPORT overlay (src/ovl/support/text.c, MATCHING since m7-swfix15; the C symbol of the PC build is support__Support_open_step): one step of the
+ * SUPPORT screen's state block. The expectation comes from the original asm, read instruction by instruction (Support_open_step.s of the matching build's split, and
+ * Support_set_player_start.s for the callee that runs for real, since it lives in the same object and cannot be doubled):
  *
  *   - the step byte S = D_801DC209 (unsigned). S == 1: if the byte D_80098788 is 0 the step byte is cleared, the byte D_801DC208 gets +1, and func_8001A008(0x2B, 1, 0) is
  *     called; if it is not 0 nothing at all happens. Any other S (0, and also 2 and more): S+1 is stored in D_801DC209, then the words D_801EE000 = 0x112003,
  *     D_801DC224 = 0x180, D_801DC22C = 0x80, D_801DC214 = 0x40, D_801DC218 = -0x96, D_801DC228 = 0, D_801DC21C = 0, D_801EE008 = 0, D_801EE004 = 0x30000, D_801EE808 = 0,
- *     D_801EE800 = 0x52003, D_801EE804 = 0x30000 in that order, then func_801DBC5C(the signed byte D_801DC138[the signed byte at Game_stage]) and then func_8001B314();
- *   - func_801DBC5C(a): g = the halfword at Game_stage; a = 9 when g is 0xB13; a = 9 when g is 0x61B; o = a * 8 (32-bit); with v1..v4 the halfwords at D_801DC0E8 + o,
+ *     D_801EE800 = 0x52003, D_801EE804 = 0x30000 in that order, then Support_set_player_start(the signed byte D_801DC138[the signed byte at Game_stage]) and then func_8001B314();
+ *   - Support_set_player_start(a): g = the halfword at Game_stage; a = 9 when g is 0xB13; a = 9 when g is 0x61B; o = a * 8 (32-bit); with v1..v4 the halfwords at D_801DC0E8 + o,
  *     D_801DC0EA + o, D_801DC0EC + o, D_801DC0EE + o: D_800B51DC, D_800B51C4 = v1 (halfwords), D_800B51E4, D_800B51CC = v1 << 16 (words); D_800B51DE, D_800B51C6 = v2, D_800B51E8,
  *     D_800B51D0 = v2 << 16; D_800B520C, D_800B5204 = 0 (halfwords); D_800B51E0, D_800B51C8 = v3, D_800B51EC, D_800B51D4 = v3 << 16; D_800B5210, D_800B5208 = 0 (halfwords);
  *     D_800B5225, D_800B5224, D_800B5227, D_800B5226 = 0 (bytes); D_800B520E, D_800B5206 = v4 (halfwords). The v-reads come after the earlier stores of the function (the table
@@ -29,7 +29,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void support__func_801D81B0(void);
+void support__Support_open_step(void);
 
 #define OFF_STEP 0x001DC209u  /* D_801DC209: u8 */
 #define OFF_INDEX 0x001DC208u /* D_801DC208: u8 */
@@ -118,7 +118,7 @@ static long long hook(int kind, long long a, long long b, long long c) {
     return 0;
 }
 
-/* func_801DBC5C on the shadow image, from its asm */
+/* Support_set_player_start on the shadow image, from its asm */
 static void callee_model(u8 *img, s32 a0) {
     u32 g = rd16(img, OFF_STAGE);
     s32 o;
@@ -149,6 +149,7 @@ static void callee_model(u8 *img, s32 a0) {
     v = rd16(img, OFF_C0E8 + 6u + (u32)o);
     wr16(img, 0xB5210, 0);
     wr16(img, 0xB5208, 0);
+    /* PS1-layout: the four player bytes at 0x800B5224..0x800B5227 */
     img[0xB5225] = 0;
     img[0xB5224] = 0;
     img[0xB5227] = 0;
@@ -276,14 +277,14 @@ static int run_case(const Case *c, int controls) {
     if (!controls) {
         construct(want);
         if (diff_win(shadow, want) != 0) {
-            fprintf(stderr, "support func_801D81B0: case %u: construct() and asm_model() differ at 0x%X\n", c->tag, diff_win(shadow, want));
+            fprintf(stderr, "support Support_open_step: case %u: construct() and asm_model() differ at 0x%X\n", c->tag, diff_win(shadow, want));
             FT_CHECK(0);
         }
     }
 
     memset(&got, 0, sizeof(got));
     ft_gen_hook = hook;
-    support__func_801D81B0();
+    support__Support_open_step();
     ft_gen_hook = NULL;
 
     want_sounds = model_calls.sounds;
@@ -295,7 +296,7 @@ static int run_case(const Case *c, int controls) {
     if (ok && model_calls.sounds && diff_win(snap_got_a, snap_model_a) != 0) /* the memory at the sound request: the writes before it are done */
         ok = 0;
     if (!ok && !controls) {
-        fprintf(stderr, "support func_801D81B0: case %u (step %u music %u stage %u hi %u tab %u): 0x%X: got 0x%02X want 0x%02X, sounds %d want %d, B314 %d want %d\n", c->tag, c->step,
+        fprintf(stderr, "support Support_open_step: case %u (step %u music %u stage %u hi %u tab %u): 0x%X: got 0x%02X want 0x%02X, sounds %d want %d, B314 %d want %d\n", c->tag, c->step,
                 c->music, c->stage, c->stagehi, c->tab, bad, ps1ram[bad], shadow[bad], got.sounds, want_sounds, got.b314, model_calls.b314);
     }
     return ok;
@@ -335,7 +336,7 @@ static void count(const Case *c) {
         cnt.neg_arg++;
 }
 
-void functest_support_func_801D81B0(void) {
+void functest_support_Support_open_step(void) {
     static const u8 STEPS[] = {0, 1, 2, 3, 0x7F, 0x80, 0xFF};
     static const u8 MUSICS[] = {0, 1, 0xFF};
     static const u8 HIS[] = {0, 0x06, 0x0B, 0x0C, 0xFF};
@@ -375,7 +376,7 @@ void functest_support_func_801D81B0(void) {
         copy_win(shadow, ps1ram);
         snapshot_on = 0;
         asm_model(shadow);
-        support__func_801D81B0();
+        support__Support_open_step();
         FT_CHECK(diff_win(ps1ram, shadow) == 0);
         ps1ram[0xB5200] ^= 0x10;
         FT_CHECK(diff_win(ps1ram, shadow) != 0);
@@ -390,7 +391,7 @@ void functest_support_func_801D81B0(void) {
                 g_wrong = 0;
             }
             if (rejected == 0)
-                fprintf(stderr, "support func_801D81B0: the wrong model %u is not rejected\n", w);
+                fprintf(stderr, "support Support_open_step: the wrong model %u is not rejected\n", w);
             FT_CHECK(rejected > 0);
         }
 
@@ -404,7 +405,7 @@ void functest_support_func_801D81B0(void) {
         copy_win(ps1ram, keep);
     }
     if (getenv("FT_COUNTS") != NULL)
-        fprintf(stderr, "support func_801D81B0: %u cases: init %u wait_go %u wait_block %u b13 %u 61b %u tab_overlap %u neg_arg %u\n", ncase, cnt.init, cnt.wait_go, cnt.wait_block,
+        fprintf(stderr, "support Support_open_step: %u cases: init %u wait_go %u wait_block %u b13 %u 61b %u tab_overlap %u neg_arg %u\n", ncase, cnt.init, cnt.wait_go, cnt.wait_block,
                 cnt.special_b13, cnt.special_61b, cnt.tab_overlap, cnt.neg_arg);
     FT_CHECK(cnt.init > 10000 && cnt.wait_go > 1000 && cnt.wait_block > 1000 && cnt.special_b13 > 40 && cnt.special_61b > 40 && cnt.tab_overlap > 100 && cnt.neg_arg > 1000);
 }

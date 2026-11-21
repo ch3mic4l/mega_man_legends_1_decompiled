@@ -602,9 +602,9 @@ u8 st05__func_8012B788(StgRec *p) {
     return ft_gen_hook != NULL ? (u8)ft_gen_hook(FTG_ST05_B788, FTG_ARG(p), 0, 0) : __real_st05__func_8012B788(p);
 }
 FTG_V(FTG_5D7C0, func_8005D7C0, (void), (), 0, 0, 0)
-FTG_D(FTG_SHL02_8F08, shl_02__func_800D8F08, (StgRec *p, s32 mode), (p, mode), p, mode, 0)
+FTG_D(FTG_SHL02_8F08, shl_02__Stg_shot_fx_spawn, (StgRec *p, s32 mode), (p, mode), p, mode, 0)
 FTG_D(FTG_SHL02_REGISTER, shl_02__Stg_near_obj_register, (StgRec *p), (p), p, 0, 0)
-_Static_assert(FT_SAME_TYPE(shl_02__func_800D8F08, __real_shl_02__func_800D8F08), "projectile setup signature");
+_Static_assert(FT_SAME_TYPE(shl_02__Stg_shot_fx_spawn, __real_shl_02__Stg_shot_fx_spawn), "projectile setup signature");
 _Static_assert(FT_SAME_TYPE(shl_02__Stg_near_obj_register, __real_shl_02__Stg_near_obj_register), "projectile register signature");
 FTG_D(FTG_SHL03_8C6C, shl_03__Shl03_spawn_impact, (u8 *p), (p), p, 0, 0)
 FTG_D(FTG_SHL03_8CF4, shl_03__Shl_spawn_trail_effect, (ShlSrc *p), (p), p, 0, 0)
@@ -792,11 +792,11 @@ s32 __real_func_8005382C(s32 slot, u32 text, s32 entry);
 s32 func_8005382C(s32 slot, u32 text, s32 entry) {
     return ft_gen_hook != NULL ? (s32)ft_gen_hook(FTG_5382C, FTG_ARG(slot), FTG_ARG(text), FTG_ARG(entry)) : __real_func_8005382C(slot, text, entry);
 }
-FTG_D(FTG_SUP_8490, support__func_801D8490, (void), (), 0, 0, 0)
-FTG_D(FTG_SUP_8B68, support__func_801D8B68, (void), (), 0, 0, 0)
+FTG_D(FTG_SUP_8490, support__Support_draw_frame, (void), (), 0, 0, 0)
+FTG_D(FTG_SUP_8B68, support__Support_interpolate_view, (void), (), 0, 0, 0)
 /* Support_data_talk_step's fourth callee (support_Support_data_talk_step.c; C, the card screen's step, in the same overlay): FUNCTEST_OVL_DOUBLES again */
 FTG_D(FTG_SUP_BBE0, support__func_801DBBE0, (void), (), 0, 0, 0)
-/* Support_roll_menu_talk (step 4) is C since m7-card-t9t: a FUNCTEST_OVL_DOUBLES entry like func_801D8B68 */
+/* Support_roll_menu_talk (step 4) is C since m7-card-t9t: a FUNCTEST_OVL_DOUBLES entry like Support_interpolate_view */
 FTG_D(FTG_SUP_8DC0, support__Support_roll_menu_talk, (void), (), 0, 0, 0)
 /* Support_roll_weapons_menu, Support_roll_item_menu, Support_roll_car_menu (steps 5, 6, 7) are C since m7-card-t9u: FUNCTEST_OVL_DOUBLES entries as well */
 FTG_D(FTG_SUP_8E84, support__Support_roll_weapons_menu, (void), (), 0, 0, 0)
@@ -1070,10 +1070,10 @@ void __wrap_Weapon_dispatch_normal(u8 *arg0) {
         __real_Weapon_dispatch_normal(arg0);
 }
 
-FTG_DR(FTG_SHL_8A6C, shl_0d__func_800D8A6C, (StgRec *a), (a), a, 0, 0)
+FTG_DR(FTG_SHL_8A6C, shl_0d__Shl_test_player_effect_end, (StgRec *a), (a), a, 0, 0)
 FTG_DR(FTG_SHL_9010, shl_0d__Shl_probe_beam_path, (StgRec *a), (a), a, 0, 0)
 FTG_DR(FTG_SHL_91FC, shl_0d__Shl_test_beam_contact, (StgRec *a), (a), a, 0, 0)
-FTG_D(FTG_SHL_8AB8, shl_0d__func_800D8AB8, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_SHL_8AB8, shl_0d__Shl_update_beam_transform, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_SHL_8D08, shl_0d__func_800D8D08, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_SHL04_8ADC, shl_04__func_800D8ADC, (StgRec *a, s32 b), (a, b), a, b, 0)
 FTG_D(FTG_SHL04_8AE4, shl_04__func_800D8AE4, (u8 *a, SVECTOR *b), (a, b), a, b, 0)
@@ -1089,10 +1089,10 @@ s32 Shl_probe_beam_path(StgRec *);
 s32 Shl_test_beam_contact(StgRec *);
 void func_800D8AB8(StgRec *);
 void func_800D8D08(StgRec *);
-_Static_assert(FT_SAME_TYPE(shl_0d__func_800D8A6C, func_800D8A6C), "shl_0d completion double type");
+_Static_assert(FT_SAME_TYPE(shl_0d__Shl_test_player_effect_end, func_800D8A6C), "shl_0d completion double type");
 _Static_assert(FT_SAME_TYPE(shl_0d__Shl_probe_beam_path, Shl_probe_beam_path), "shl_0d level double type");
 _Static_assert(FT_SAME_TYPE(shl_0d__Shl_test_beam_contact, Shl_test_beam_contact), "shl_0d light double type");
-_Static_assert(FT_SAME_TYPE(shl_0d__func_800D8AB8, func_800D8AB8), "shl_0d draw double type");
+_Static_assert(FT_SAME_TYPE(shl_0d__Shl_update_beam_transform, func_800D8AB8), "shl_0d draw double type");
 _Static_assert(FT_SAME_TYPE(shl_0d__func_800D8D08, func_800D8D08), "shl_0d step double type");
 FTG_D(FTG_ST15_02B8, st15__func_801002B8, (s8 a), (a), a, 0, 0)
 void func_801002B8(s8);
@@ -1351,10 +1351,10 @@ _Static_assert(FT_SAME_TYPE(__real_func_80053A08, func_80053A08), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_80053A08, func_80053A08), "__wrap_func_80053A08 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8005382C, func_8005382C), "__real_func_8005382C vs its declaration");
 /* the SUPPORT doubles and stand-ins of the step tests (support.h's types); __real_ is the production body of an overlay double */
-_Static_assert(FT_SAME_TYPE(support__func_801D8490, Support_draw_fn), "support__func_801D8490 vs Support_draw_fn");
-_Static_assert(FT_SAME_TYPE(__real_support__func_801D8490, Support_draw_fn), "__real_support__func_801D8490 vs Support_draw_fn");
-_Static_assert(FT_SAME_TYPE(support__func_801D8B68, Support_step_fn), "support__func_801D8B68 vs Support_step_fn");
-_Static_assert(FT_SAME_TYPE(__real_support__func_801D8B68, Support_step_fn), "__real_support__func_801D8B68 vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(support__Support_draw_frame, Support_draw_fn), "support__Support_draw_frame vs Support_draw_fn");
+_Static_assert(FT_SAME_TYPE(__real_support__Support_draw_frame, Support_draw_fn), "__real_support__Support_draw_frame vs Support_draw_fn");
+_Static_assert(FT_SAME_TYPE(support__Support_interpolate_view, Support_step_fn), "support__Support_interpolate_view vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(__real_support__Support_interpolate_view, Support_step_fn), "__real_support__Support_interpolate_view vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(support__func_801DBBE0, Support_step_fn), "support__func_801DBBE0 vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(__real_support__func_801DBBE0, Support_step_fn), "__real_support__func_801DBBE0 vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(support__Support_roll_menu_talk, Support_step_fn), "support__Support_roll_menu_talk vs Support_step_fn");
@@ -2780,11 +2780,11 @@ int ft_solsw109_wrap;
 void __real_st1a__func_80119114(StgRec *a, void *b);
 void st1a__func_80119114(StgRec *a, void *b) { if (ft_solsw109_wrap && ft_gen_hook) ft_gen_hook(FTG_SOLSW109_ST1A_9114, FTG_ARG(a), FTG_ARG(b), FTG_ARG(0)); else __real_st1a__func_80119114(a, b); }
 
-void __real_shl_0a__func_800D8BE8(StgRec *a);
-void shl_0a__func_800D8BE8(StgRec *a) { if (ft_solsw109_wrap && ft_gen_hook) ft_gen_hook(FTG_SOLSW109_SHL_BURST, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_shl_0a__func_800D8BE8(a); }
+void __real_shl_0a__Shl_spawn_shell_burst(StgRec *a);
+void shl_0a__Shl_spawn_shell_burst(StgRec *a) { if (ft_solsw109_wrap && ft_gen_hook) ft_gen_hook(FTG_SOLSW109_SHL_BURST, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_shl_0a__Shl_spawn_shell_burst(a); }
 
-void __real_shl_0a__func_800D8E48(StgRec *a);
-void shl_0a__func_800D8E48(StgRec *a) { if (ft_solsw109_wrap && ft_gen_hook) ft_gen_hook(FTG_SOLSW109_SHL_REGISTER, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_shl_0a__func_800D8E48(a); }
+void __real_shl_0a__Shl_update_shell_contact(StgRec *a);
+void shl_0a__Shl_update_shell_contact(StgRec *a) { if (ft_solsw109_wrap && ft_gen_hook) ft_gen_hook(FTG_SOLSW109_SHL_REGISTER, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_shl_0a__Shl_update_shell_contact(a); }
 
 
 void __real_st19__Stg_near_actor_step(StgRec *a);

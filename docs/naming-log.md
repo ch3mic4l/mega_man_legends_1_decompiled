@@ -7335,3 +7335,23 @@ Named `Load_screen_bands_close` at 0x80019210 from entry 5 of D_800821BC and the
 - `Stg_step_sine_height` (2 copies; the name st18's comment proposed, that note now replaced by a short comment), `Stg_branch_pick_weighted` (2).
 - `Stg_move_arc_timed`, `Stg_move_straight_timed`, `Stg_approach_player`, `Stg_script_cursors_advance` (2 copies each): behaviour names from the
   existing comments; locals already had role names.
+## m7-nearperm1 r1
+- st1d `func_8010CF78` (MATCHING): locals were already role names (`owner`, `links[2]` the two linked records, `rec_bytes` the
+  record); the comment says what it reads, writes and calls. It keeps its `func_` name: which st1d object kind owns state 1 of
+  `D_80114E2C` is not established.
+- main `func_800137D4` (MATCHING): locals `buffer_index` (the scratchpad byte 0 buffer select) and `db` (the display buffer). It
+  keeps its `func_` name: it runs on the title and on the card screens (game.c callers), so a title-only name would be wrong and the
+  shared role is not settled.
+## m7-shlname1 r1
+- Shell overlays: the dispatcher families take one name each (`Stg_dispatch_and_queue_contact`: shl_02/03/06/08/0a/0b;
+  `Stg_dispatch_state`: shl_04/07/0c/0d; `Shl_test_player_effect_end`: shl_0c/0d), and the singles of shl_02, 05, 07, 08, 09,
+  0a, 0c and 0d are named from their bodies (rows in `docs/naming.md`). The stage overlays' copies of the families keep their
+  address names: they are lane6's files (proposals in the task report).
+- The earlier proposals that the lints had blocked are applied: formlint plain forms (shl_07, shl_09, shl_0c), NEEDED comments
+  on the two shl_0c masks, the extentlint field form in shl_0d, `PS1_SET_HALF_PAIR` in shl_09.
+- SUPPORT: the screen handlers, the two model records' handlers, the view move and the player start are named from the
+  tables `D_801DC174`, `D_801DC19C` and `D_801DC1A8` read in the split's data. `func_801D816C` stays a proposal
+  (`Support_step_screen`): main calls it by name.
+- Kept: shl_07 `func_800D8840` (its frame-gap device question), the FAKEMATCH shl_04 `func_800D8AE4` and shl_0d `func_800D8988`,
+  the 8 B empty handlers, and the SUPPORT steps whose earlier "name kept" notes still hold (`func_801D952C`, `func_801D9794`,
+  `func_801DB2AC`, `func_801DB43C`, `func_801DB800`, `func_801DBD78`, `func_801DBBE0`, `func_801D9388`). logo had no candidate.

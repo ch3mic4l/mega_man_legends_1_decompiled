@@ -13,7 +13,7 @@ fs = importlib.util.module_from_spec(spec)
 sys.modules["functest_select"] = fs
 spec.loader.exec_module(fs)
 
-TESTS = ["func_8001F798", "func_80031418", "st05_func_80103B10", "st00_func_80103B10", "support_func_801D81B0", "func_800364B0", "fntwins"]
+TESTS = ["func_8001F798", "func_80031418", "st05_func_80103B10", "st00_func_80103B10", "support_Support_open_step", "func_800364B0", "fntwins"]
 OBJ = "build/pc/obj/"
 
 
@@ -29,7 +29,7 @@ UNITS = {
     "src/pc/functest/func_80031418.c": ["include/common.h", "src/pc/functest/functest.h"],
     "src/pc/functest/st05_func_80103B10.c": ["include/common.h", "src/pc/functest/functest.h"],
     "src/pc/functest/st00_func_80103B10.c": ["include/common.h", "src/pc/functest/functest.h"],
-    "src/pc/functest/support_func_801D81B0.c": ["include/common.h", "src/pc/functest/functest.h"],
+    "src/pc/functest/support_Support_open_step.c": ["include/common.h", "src/pc/functest/functest.h"],
     "src/pc/functest/func_800364B0.c": ["include/common.h", "src/pc/functest/functest.h", "include/gamehelpers.h"],
     "src/pc/functest/fntwins.c": ["include/common.h", "src/pc/functest/functest.h"],
     "src/pc/functest/wraps.c": ["include/common.h", "src/pc/functest/functest.h", "include/gamehelpers.h"],           # the shared harness
@@ -49,7 +49,7 @@ SOURCES = {
     "src/main/untested.c": "void func_8009ABCD(void) {\n}\n",
     "src/ovl/st05/text_80103B10.c": "s32 func_80103B10(void) {\n}\n",
     "src/ovl/st00/text_80103B10.c": "s32 func_80103B10(void) {\n}\n",
-    "src/ovl/support/text.c": "void func_801D81B0(void) {\n}\n",
+    "src/ovl/support/text.c": "void Support_open_step(void) {\n}\n",
 }
 
 
@@ -135,7 +135,74 @@ def test_a_changed_production_file_selects_the_tests_named_for_what_it_defines(t
     assert sel(tree, "src/main/game_8001F000.c")[0] == {"func_8001F798", "fntwins"}      # fntwins names no function: it depends on every non-test file
     assert sel(tree, "src/ovl/st05/text_80103B10.c")[0] == {"st05_func_80103B10", "fntwins"}      # not st00's, the same address
     assert sel(tree, "src/ovl/st00/text_80103B10.c")[0] == {"st00_func_80103B10", "fntwins"}
-    assert sel(tree, "src/ovl/support/text.c")[0] == {"support_func_801D81B0", "fntwins"}
+    assert sel(tree, "src/ovl/support/text.c")[0] == {"support_Support_open_step", "fntwins"}
+
+
+def test_descriptive_and_renamed_test_names_map_to_their_c_definitions(tmp_path):
+    """m7-shlname1 review: a test named for a function's descriptive C name (any identifier), in a stage directory with an underscore
+    (`shl_02`), with the `_dbl` suffix, or keeping the address name of a function renamed since (through the symbol list), maps to the
+    file that defines it; a name nothing defines (`st05_orb_shift`) maps to none, and a prefix never leaks into another stage."""
+    srcs = {
+        "src/ovl/support/text.c": "void Support_open_step(StgRec *rec) {\n}\nstatic s32 Support_draw_frame(void) {\n}\n",
+        "src/ovl/shl_02/text.c": "void Shl_initialize_aimed_shot(StgRec *rec) {\n}\n",
+        "src/ovl/st05/text_8010A000.c": "void St05_actor_shadow_step(StgRec *rec) {\n}\nvoid Stg_entry_setup(void) {\n}\n",
+        "src/ovl/st06/text.c": "void Stg_entry_setup(void) {\n}\nvoid orb_shift_helper(void) {\n}\n",
+        "src/main/game_80015000.c": "s32 Camera_reset_behind_player(void) {\n}\nvoid Moji_cmd_A5_aim_camera(void) {\n}\n",
+    }
+    for src, text in srcs.items():
+        write(tmp_path, src, text)
+    write(tmp_path, "config/symbols.us.ovl.st05.txt", "// st05\nSt05_actor_shadow_step = 0x8010A9EC; // type:func\n")
+    graph = type("G", (), {"tus": {s: {s} for s in srcs}})()
+    tests = ["support_Support_open_step", "support_Support_draw_frame", "shl_02_Shl_initialize_aimed_shot", "st05_func_8010A9EC",
+             "st05_Stg_entry_setup_dbl", "st06_Stg_entry_setup", "Camera_reset_behind_player", "main_Moji_cmd_A5_aim_camera",
+             "st05_orb_shift", "fntwins", "st06_func_8010A9EC"]
+    got = fs.BuildGraph.production_units(graph, tmp_path, tests)
+    assert got == {
+        "support_Support_open_step": {"src/ovl/support/text.c"},
+        "support_Support_draw_frame": {"src/ovl/support/text.c"},
+        "shl_02_Shl_initialize_aimed_shot": {"src/ovl/shl_02/text.c"},
+        "st05_func_8010A9EC": {"src/ovl/st05/text_8010A000.c"},          # renamed since: the st05 symbol list names it
+        "st05_Stg_entry_setup_dbl": {"src/ovl/st05/text_8010A000.c"},    # not st06's copy of the same name
+        "st06_Stg_entry_setup": {"src/ovl/st06/text.c"},
+        "Camera_reset_behind_player": {"src/main/game_80015000.c"},
+        "main_Moji_cmd_A5_aim_camera": {"src/main/game_80015000.c"},
+        "st05_orb_shift": set(), "fntwins": set(),
+        "st06_func_8010A9EC": set(),                                     # the st05 rename does not leak into st06
+    }
+
+
+def test_a_prototype_in_another_linked_unit_is_not_a_definition(tmp_path):
+    """m7-shlname1fix review: only a definition (a body follows the parameter list) claims a source. st05 `Stg_entry_setup` is defined in
+    one unit and only declared in another linked unit; a renamed address name resolves to the defining unit only, too. A parameter list
+    over several lines and a comment before the body still define."""
+    srcs = {
+        "src/ovl/st05/text.c": "void Stg_entry_setup(StgRec *rec,\n                     s32 mode) /* entry */\n{\n}\n",
+        "src/ovl/st05/text_801060D4.c": "void Stg_entry_setup(StgRec *rec, s32 mode);\nvoid St05_shadow_step(StgRec *rec);\n"
+                                        "s32 (*hook)(void) = 0;\nvoid caller(void) {\n    Stg_entry_setup(0, 1);\n}\n",
+        "src/ovl/st05/text_8010A000.c": "void St05_shadow_step(StgRec *rec)\n{\n}\n",
+    }
+    for src, text in srcs.items():
+        write(tmp_path, src, text)
+    write(tmp_path, "config/symbols.us.ovl.st05.txt", "St05_shadow_step = 0x8010A9EC; // type:func\n")
+    graph = type("G", (), {"tus": {s: {s} for s in srcs}})()
+    got = fs.BuildGraph.production_units(graph, tmp_path, ["st05_Stg_entry_setup", "st05_func_8010A9EC", "st05_caller", "st05_hook"])
+    assert got == {
+        "st05_Stg_entry_setup": {"src/ovl/st05/text.c"},                 # not the unit that only declares it
+        "st05_func_8010A9EC": {"src/ovl/st05/text_8010A000.c"},          # the renamed target's definition, not its prototype
+        "st05_caller": {"src/ovl/st05/text_801060D4.c"},
+        "st05_hook": set(),                                              # a function-pointer object is no definition
+    }
+    assert fs.defined_names("int f(void);\nint g(int (*cb)(int)) {\n}\nint h(void) // c\n{\n}\n") == {"g", "h"}
+
+
+def test_the_census_uses_the_registered_names(tmp_path):
+    """m7-shlname1fix review: `--unmapped` counts the registered names (`pc_functest --list`), not the test units' file stems."""
+    write(tmp_path, "src/logo/logo.c", "void func_80011DA8(void) {\n}\n")
+    graph = fs.BuildGraph.__new__(fs.BuildGraph)
+    graph.tus = {"src/logo/logo.c": {"src/logo/logo.c"}, "src/pc/functest/func_80011DA8.c": set()}
+    tests, bad = fs.unmapped_tests(tmp_path, graph, names=["logo_func_80011DA8", "fntwins", "logo_func_80011DA8"])
+    assert tests == ["fntwins", "logo_func_80011DA8"] and bad == ["fntwins"]
+    assert fs.unmapped_tests(tmp_path, graph) == (["func_80011DA8"], [])     # without names: the test units' stems
 
 
 def test_a_call_or_a_helper_of_a_similar_name_is_not_a_definition(tree):

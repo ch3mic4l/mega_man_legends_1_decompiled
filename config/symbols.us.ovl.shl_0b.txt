@@ -6,3 +6,5 @@ Shl_update_grounded_effect = 0x800D8C1C; // type:func
 Shl_update_effect_contact = 0x800D8E64; // type:func
 Shl_spawn_ending_effect = 0x800D8EF4; // type:func
 Shl_ending_effect_variants = 0x800D8F98;
+Stg_dispatch_and_queue_contact = 0x800D8804; // type:func
+Shl0b_state_handlers = 0x800D8F88;
