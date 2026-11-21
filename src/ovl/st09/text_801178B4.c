@@ -426,17 +426,14 @@ u8 *func_80031418(void);
 u8 *func_80031498(void);
 u8 *func_80031518(void);
 u8 *func_80031734(void);
-/* Slot 2 of the watch record's state table D_8011E424 (slot 1 Stg_watch_update). Walks the StgSpawnEnt list of the header
- * at the record's word +0x18 up to id -1; each entry whose scene flag is clear takes an object from its class's pool (0x20, 0x40,
- * 0x60, 0xE0), fills it from the entry and appends (index, code) to D_8011E9E0. Then ends that list with -1/0xFF, copies the
- * header's h2 and h0 to bytes +0x1C and +0x1D and sets f08 = 1. Named like st00/st0e/st13/st1a/st1d Stg_watch_spawn_list. */
-void Stg_watch_spawn_list(StgRec *rec) {
+/* Walks the entry list of the header whose pointer is the word at +0x18 (header list field) until an entry has id -1. Entries whose Sce_flag_test(flag) is 0 ask for a record from func_80031418 (cls 0x20), func_80031498 (0x40), func_80031518 (0x60) or func_80031734 (0xE0) and, when they get one, fill it in; other cls values are skipped. Afterwards the byte pair D_8011E9E0/D_8011E9E1 = -1/0xFF, bytes +0x1C and +0x1D = the header's h2 and h0, and f08 = 1. */
+void func_80117E6C(StgRec *r) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
-    StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, *(u32 *)((u8 *)rec + 0x18)); /* PS1-layout */
+    StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, *(u32 *)((u8 *)r + 0x18)); /* PS1-layout */
     StgSpawnEnt *e = PS1_P(StgSpawnEnt, hdr->list);
     u8 *pair = D_8011E9E0;
-    u8 *w = (u8 *)rec + 0x14;
+    u8 *w = (u8 *)r + 0x14;
 
     if (e->id != -1) {
         do {
@@ -517,7 +514,7 @@ void Stg_watch_spawn_list(StgRec *rec) {
     w[8] = hdr->h2;
     PS1_ORDER();
     w[9] = hdr->h0;
-    rec->f08 = 1;
+    r->f08 = 1;
 }
 
 extern u32 D_8011E4C0[];
