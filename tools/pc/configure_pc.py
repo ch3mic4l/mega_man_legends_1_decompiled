@@ -294,8 +294,8 @@ FUNCTEST_FIXED_WRAPS = ["func_8002FA10", "SsInit", "SsSetTableSize", "SsSetTickM
                         # the bearing turn of st13's func_80103B44 (src/pc/functest/st13_func_80103B44.c; ft_hook_func_80031F84)
                         "func_80031F84",
                         # the five asm callees of func_8003EEC0 (src/pc/functest/func_8003EEC0.c; one hook, ft_hook_func_8003EEC0; func_8003F224 and Actor_turn_heading are C in its own unit: FUNCTEST_DOUBLES entries): two are asm in its own unit (the stubs are undefined there),
-                        # func_80031268 and func_8003129C are in game_8002D004.c, Camera_set_aim_pitch in game_80037534.c
-                        "Camera_set_aim_pitch", "func_80031268", "func_8003129C",
+                        # Math_bearing_between_positions and func_8003129C are in game_8002D004.c, Camera_set_aim_pitch in game_80037534.c
+                        "Camera_set_aim_pitch", "Math_bearing_between_positions", "func_8003129C",
                         # Scene_view_draw itself (its own test calls it; the SUPPORT draw's test replaces it by a stand-in: src/pc/functest/support_Support_draw_frame.c)
                         "Scene_view_draw",
                         # the thirteen library calls of the sound mixer Sound_mixer_step (stubs of src/pc/psyq/libsnd.c and libcd.c: other objects; src/pc/functest/Sound_mixer_step.c, ft_hook_sndmix)

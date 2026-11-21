@@ -599,6 +599,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x80031268` | `Math_bearing_between_positions` (was `func_80031268`) | func | The actor lock-on update at 0x8003EEC0 uses its XZ bearing plus a half turn as the target heading. |
 | `main 0x80039A38` | `Camera_replace_queued_command` (was `func_80039A38`) | func | Camera setup and the actor action at 0x80040818 pass a PS1 command record address. Clears the queue indices and queues that address. |
 | `main 0x800399EC` | `Camera_queue_command` (was `func_800399EC`) | func | Called by Camera_replace_queued_command. Stores the record address in one of eight slots indexed by head plus count and returns whether it was accepted. |
 | `main 0x80043E00` | `Projectile_spawn_homing_end_effect` (was `func_80043E00`) | func | Called by `Projectile_step_homing` on a hit or stop flag. Allocates an effect record of kind 0x82 at the projectile position. |

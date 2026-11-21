@@ -771,3 +771,4 @@ Camera_command_addresses = 0x8009869C;
 Camera_distance_blend_active = 0x80097D4C;
 Camera_distance_blend_frames = 0x80097D50;
 Camera_distance_blend_target = 0x80097D54;
+Math_bearing_between_positions = 0x80031268; // type:func

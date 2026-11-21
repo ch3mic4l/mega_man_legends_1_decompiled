@@ -1900,7 +1900,8 @@ void Math_compute_launch_velocity(s16 *origin, s16 *target_pos, s16 *velocity_ou
  * record's +0x4C and +0x50 halfwords and copy lead to +0x4E. */
 void func_80030968(u8 *obj, PL_WORK *tgt, s32 speed_, s32 cap_, s32 lead_) {
     s16 speed = speed_;
-    /* speed, cap and lead stay s16: the prototypes say s32 for the overlay callers, and these halfword copies keep the original's prologue narrowing (a wider local drops its instructions). */
+    /* Keep the halfword copies of the word arguments. Widening speed, cap
+     * or lead alone changes 5, 3 or 7 linked lines and 120 B to 112 B each. */
     s16 cap = cap_;
     s16 lead = lead_;
     Math_compute_launch_velocity((s16 *)(obj + 0x14) /* PS1-layout */, (s16 *)((u8 *)tgt + 0xC4) /* PS1-layout */, (s16 *)(obj + 0x44) /* PS1-layout */, (s16 *)((u8 *)tgt + 0xCA) /* PS1-layout */, speed, cap, lead);
@@ -1914,6 +1915,8 @@ void func_80030968(u8 *obj, PL_WORK *tgt, s32 speed_, s32 cap_, s32 lead_) {
  * velocity in proportion to flight time. A zero distance or speed clears both outputs. The
  * original narrows the three word arguments to halfwords in the prologue. */
 void Math_compute_launch_velocity(s16 *origin, s16 *target_pos, s16 *velocity_out, s16 *steps_out, s32 speed_, s32 cap_, s32 lead_) {
+    /* Widening speed, cap or lead changes 36, 25 or 25 linked lines,
+     * and reduces the 728 B body to 720, 720 or 724 B respectively. */
     s16 speed = speed_;
     s16 cap = cap_;
     s16 lead = lead_;
@@ -2059,10 +2062,11 @@ s32 func_80031198(SVECTOR *a, SVECTOR *b) {
     return result;
 }
 
-/* The bearing from the position `a` to `b` (an SVECTOR each: x +0, z +4), +0x800: ratan2(dx, dz) + 0x800 (0x1000 = a turn). */
-s32 func_80031268(void *a, void *b) {
-    SVECTOR *from = a;
-    SVECTOR *to = b;
+/* Returns the XZ bearing from origin to target plus half a turn.
+ * The actor lock-on update masks the result to its 12-bit heading. */
+s32 Math_bearing_between_positions(void *origin, void *target) {
+    SVECTOR *from = origin;
+    SVECTOR *to = target;
 
     return ratan2(to->vx - from->vx, to->vz - from->vz) + 0x800;
 }
@@ -2076,7 +2080,7 @@ s32 func_8003129C(void *a, void *b) {
     return (0x1000 - ratan2(dist, to->vy - from->vy)) & 0xFFF;
 }
 
-/* The part of the record func_80031324 fills (`dst`): a position (x, y, z halfwords at +0x14, doubled at +0xAC and as 16.16 words at +0x1C), two 16-byte table rows, a word from the owner's
+/* The part of the record func_80031324 fills (`dst`): a position (x, y, z halfwords at +0x14, copied at +0xAC and as 16.16 words at +0x1C), two 16-byte table rows, a word from the owner's
  * +0x88 record, a colour word and the owner pointer. */
 typedef struct {
     u8 pad0[0xB];
