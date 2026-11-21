@@ -29,7 +29,7 @@ void functest_st08_Stg_react_with_periodic_effect(void);
 void functest_st08_Stg_react_or_slide_actor(void);
 void functest_st05_func_8011CE1C(void);
 void functest_shl_09_Shl09_spawn_forward_effect(void);
-void functest_shl_09_func_800D8F50(void);
+void functest_shl_09_Shl09_update_attachment_matrix(void);
 void functest_st17_func_801069BC(void);
 void functest_st1d_func_80111C1C(void);
 void functest_st17_func_80102974(void);
@@ -736,7 +736,7 @@ static const struct {
     {"st12_func_801019EC", functest_st12_func_801019EC},
     {"shl_02_Shl_initialize_aimed_shot", functest_shl_02_Shl_initialize_aimed_shot},
     {"shl_05_Shl05_initialize_shot", functest_shl_05_Shl05_initialize_shot},
-    {"shl_09_func_800D8F50", functest_shl_09_func_800D8F50},
+    {"shl_09_Shl09_update_attachment_matrix", functest_shl_09_Shl09_update_attachment_matrix},
     {"shl_09_Shl09_spawn_forward_effect", functest_shl_09_Shl09_spawn_forward_effect},
     {"st17_func_801069BC", functest_st17_func_801069BC},
     {"shl_0d_Shl_append_beam_segments", functest_shl_0d_Shl_append_beam_segments},
