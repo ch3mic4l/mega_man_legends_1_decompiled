@@ -45,3 +45,6 @@ Support_step = 0x801DC209;
 Support_sub_step = 0x801DC20A;
 Support_sub_step_2 = 0x801DC20B;
 Support_screen_result = 0x801DC210;
+Support_build_weapon_list = 0x801D9388; // type:func
+Support_data_save_step = 0x801DBBE0; // type:func
+Support_state_block = 0x801DC208;

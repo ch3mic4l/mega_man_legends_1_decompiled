@@ -37,7 +37,7 @@ void Shl04_initialize_follow(StgRec *rec) {
 
 extern u8 D_80089AB6;
 void func_800D8ADC(StgRec *rec, s32 unused);
-void func_800D8AE4(u8 *obj, SVECTOR *rot);
+void Shl04_update_follow_matrix(u8 *obj, SVECTOR *rot);
 
 typedef struct {
     u8 pad00[0x100];
@@ -105,7 +105,7 @@ void Shl04_update_follow(StgRec *rec) {
     rot.vx = 0;
     rot.vy = (rec->f0B & 7) << 9;
     rot.vz = 0;
-    func_800D8AE4((u8 *)obj, &rot);
+    Shl04_update_follow_matrix((u8 *)obj, &rot);
     rec->f0B = rec->f0B - 1;
     Shl04_register_follow_collision(rec);
 }
@@ -144,8 +144,7 @@ extern u32 D_800DD600; /* Places the near-object's matrix +0x248 (PS1-layout): a
 /* the address of a record whose vector +0x20 is the offset applied (PS1_P) */
 
 /* Transforms D_800DD600's offset through the followed object's base matrix.
- * Writes its rotated display matrix and translated position for the follow state.
- * Proposed Shl04_update_follow_matrix; FUNCTIONAL. */
+ * Writes its rotated display matrix and translated position for the follow state. */
 typedef struct {
     u8 pad00[0x20];
     s16 x, y, z;
@@ -162,7 +161,7 @@ PS1_LAYOUT(Shl04Object, 0x3D0);
 
 /* Original-note local names: `rot` is now `rotation`. */
 /* FAKEMATCH(frame-pad): the unused pad[24] gives the original's frame, 0x18 bytes larger, between the two vectors; no same-file sibling (refused 2026-11-07, hard-m7-stageasm46 row 13) */
-void func_800D8AE4(u8 *record, SVECTOR *rotation) {
+void Shl04_update_follow_matrix(u8 *record, SVECTOR *rotation) {
     VECTOR offset_world;
     u8 pad[24]; /* unused: the original's frame is 0x18 bytes larger */
     SVECTOR offset;
