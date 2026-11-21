@@ -1031,6 +1031,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle3 r1: st17 `text_8010702C.c` group 06 and 09 scene callbacks `func_8010761C` and `func_80107C38` | in progress |
 | lane4 | m7-stgsingle3 r1: st17 actor motion at `func_80100F10` (`text_80100F10.c`), `func_80101130` (`text_80101130.c`), `func_80102B28` (`text_80101E74.c`) and `func_80102D3C` (`text_80102D3C.c`), with their PC fixtures | in progress |
 | lane4 | m7-stgsingle3 r1: st17 `text_80119474.c` phase 5 startup `func_8011A030`, outside lane6's declarations | in progress |
+| lane4 | m7-stgsingle3 r1: st17 `text_8010C36C.c` movement callbacks `func_8010D2CC`, `func_8010D6EC`, `func_8010DA94` and their fixture references, outside the farmhits and swfix sections | in progress |
 
 ## Coordination point: `game_80037534.c`
 
