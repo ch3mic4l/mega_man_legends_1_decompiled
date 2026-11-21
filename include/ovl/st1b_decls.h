@@ -329,7 +329,7 @@ void func_80102294(StgHdlRec *arg0);
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_init(StgRec *arg0);
 void Stg_near_actor_step(StgRec *arg0);
-void func_8010289C(StgRec *arg0);
+void Stg_near_actor_release(StgRec *arg0);
 void Stg_idle_run(StgRec *arg0);
 void Stg_idle_wait_start(StgRec *arg0);
 void Stg_idle_wait(StgRec *arg0);

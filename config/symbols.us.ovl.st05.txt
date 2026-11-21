@@ -113,3 +113,4 @@ Stg_anim_run = 0x8012D4DC; // type:func
 Stg_anim_update = 0x8012D5B4; // type:func
 Stg_anim_advance = 0x8012D810; // type:func
 Stg_near_actor_run = 0x8010D400; // type:func
+Stg_near_actor_release = 0x8010D7B8; // type:func

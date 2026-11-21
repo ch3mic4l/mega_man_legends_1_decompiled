@@ -87,3 +87,4 @@ Stg_anim_run = 0x80111608; // type:func
 Stg_anim_update = 0x801116E0; // type:func
 Stg_anim_advance = 0x8011193C; // type:func
 Stg_near_actor_run = 0x80102B94; // type:func
+Stg_near_actor_release = 0x80102F4C; // type:func

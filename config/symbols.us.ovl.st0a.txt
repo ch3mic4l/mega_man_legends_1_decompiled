@@ -65,3 +65,4 @@ Stg_fill_position_effect_19 = 0x80112784; // type:func
 Stg_update_aimed_shot = 0x801135CC; // type:func
 Stg_shot_fx_spawn = 0x80113888; // type:func
 Stg_near_actor_run = 0x80104A18; // type:func
+Stg_near_actor_release = 0x80104DD0; // type:func

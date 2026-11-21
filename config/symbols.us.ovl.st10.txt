@@ -83,3 +83,4 @@ Stg_dispatch_and_queue_contact = 0x8010AF4C; // type:func
 Stg_update_aimed_shot = 0x8010B3A4; // type:func
 Stg_shot_fx_spawn = 0x8010B660; // type:func
 Stg_near_actor_run = 0x80102338; // type:func
+Stg_near_actor_release = 0x801026F0; // type:func

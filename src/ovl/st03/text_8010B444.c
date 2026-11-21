@@ -113,7 +113,7 @@ void func_80105178(StgRec *rec);
 void func_801071E0(StgRec *rec);
 extern u32 D_80116E28[];
 void Stg_near_actor_run(ObjHdr *h);
-void func_80107F3C(StgRec *rec);
+void Stg_near_actor_release(StgRec *rec);
 extern u32 D_80116E58[];
 void Stg_idle_run(StgRec *obj);
 extern u8 D_80116E68[][16];

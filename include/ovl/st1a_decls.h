@@ -739,7 +739,7 @@ s32 Stg_turn_pick_weighted(StgRec *);
 s32 func_8010927C(StgRec *);
 void Stg_near_actor_run(ObjHdr *arg0);
 void Stg_near_actor_step(StgRec *);
-void func_801098F8(StgRec *arg0);
+void Stg_near_actor_release(StgRec *arg0);
 void Stg_idle_run(StgRec *arg0);
 void Stg_idle_wait_start(StgRec *arg0);
 void Stg_idle_wait(StgRec *arg0);
