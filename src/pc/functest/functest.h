@@ -373,7 +373,7 @@ void functest_st0b_func_80110EDC(void);
 void functest_st14_func_80110130(void);
 void functest_st14_Stg_countdown_gate_step(void);
 void functest_st14_Stg_fx_spark_line(void);
-void functest_st1a_func_80117B0C(void);
+void functest_st1a_St1a_actor_init_with_owner(void);
 void functest_st1a_St1a_choose_next_state(void);
 void functest_st1a_func_80117658(void);
 void functest_st1a_func_80118270(void);

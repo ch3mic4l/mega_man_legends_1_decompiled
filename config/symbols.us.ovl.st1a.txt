@@ -172,3 +172,4 @@ Stg_colour_fade_step_alt = 0x80122FA0; // type:func
 St1a_step_spinning_fade = 0x80121ED4; // type:func
 Stg_fx_spark_line = 0x801292AC; // type:func
 Stg_player_in_box = 0x8012C1C0; // type:func
+St1a_actor_init_with_owner = 0x80117B0C; // type:func
