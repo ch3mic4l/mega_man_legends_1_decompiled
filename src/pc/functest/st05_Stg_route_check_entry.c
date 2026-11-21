@@ -27,7 +27,7 @@
 #include <string.h>
 
 s32 st05__Stg_route_check_entry(u8 *);
-s32 st06__func_8011C890(u8 *);
+s32 st06__Stg_route_check_entry(u8 *);
 s32 st08__func_80109DF4(u8 *);
 void st05__Stg_cell_select_next(StgRec *);
 void st06__Stg_cell_select_next(StgRec *);
@@ -231,9 +231,9 @@ static void run(s32 (*fn)(u8 *)) {
 }
 
 void functest_st05_Stg_route_check_entry(void) { run(st05__Stg_route_check_entry); }
-void functest_st06_func_8011C890(void) {
+void functest_st06_Stg_route_check_entry(void) {
     g_active = 1;
-    run(st06__func_8011C890);
+    run(st06__Stg_route_check_entry);
     g_active = 0;
 }
 void functest_st08_func_80109DF4(void) {

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets read off the asm and ps1ram offsets of scratch buffers; every value is generated. */
-/* Equivalence test of the FUNCTIONAL `Stg_route_check_separation` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__Stg_route_check_separation), and of its copies st06 func_8011A59C (text_80117290.c) and st08 func_8010F6C4 (text_8010B248.c), the same asm: functest_st06_func_8011A59C / functest_st08_func_8010F6C4 run the same cases. The expectation is a model written
+/* Equivalence test of the FUNCTIONAL `Stg_route_check_separation` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__Stg_route_check_separation), and of its copies st06 Stg_route_check_separation (text_80117290.c) and st08 func_8010F6C4 (text_8010B248.c), the same asm: functest_st06_Stg_route_check_separation / functest_st08_func_8010F6C4 run the same cases. The expectation is a model written
  * from the original asm, instruction by instruction. a and b are two stage records (a at REC, b at REC + 0x200), sub = record + 0xCC:
  *
  *   - m = a[0xD9] | a[0xD8] << 2 | b[0xD9] << 4 | b[0xD8] << 6 (whole bytes, no masking);
@@ -24,7 +24,7 @@
 #include <string.h>
 
 void st05__Stg_route_check_separation(StgRec *, StgRec *);
-void st06__func_8011A59C(StgRec *, StgRec *);
+void st06__Stg_route_check_separation(StgRec *, StgRec *);
 void st08__func_8010F6C4(StgRec *, StgRec *);
 
 #define REC 0x001F0000u
@@ -224,5 +224,5 @@ static void run(void (*fn)(StgRec *, StgRec *)) {
 }
 
 void functest_st05_Stg_route_check_separation(void) { run(st05__Stg_route_check_separation); }
-void functest_st06_func_8011A59C(void) { run(st06__func_8011A59C); }
+void functest_st06_Stg_route_check_separation(void) { run(st06__Stg_route_check_separation); }
 void functest_st08_func_8010F6C4(void) { run(st08__func_8010F6C4); }

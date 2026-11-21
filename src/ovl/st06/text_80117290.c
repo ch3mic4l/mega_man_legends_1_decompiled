@@ -1471,7 +1471,7 @@ void func_8011A204(StgRec *r) {
     }
 }
 
-void func_8011A59C(StgRec *, StgRec *);
+void Stg_route_check_separation(StgRec *, StgRec *);
 s16 func_8011A7D8(StgRec *, StgRec *);
 
 /* The flag byte and the timer halfword of the sub-record at 0xCC (PS1-layout: StgRec 0xDB and 0xE8). */
@@ -1483,7 +1483,7 @@ typedef struct {
 } StgSubCCTimer;
 PS1_LAYOUT(StgSubCCTimer, 0x1E);
 
-/* For each i below D_80125A04[f03].count, r = the 0x10C-byte slot D_8009CF88 + D_8012BB08[i] * 0x10C, sub = r + 0xCC: r fDB &= 0xF9, and func_8011A59C(r, slot j) for every j other than i. When sub f0F has mask 0x20: if (f0F & 0x50) is 0x50, a positive f1C counts down and moves on to the next i, else f0F &= 0xEF and f1C = 0xF. Then hit = func_8011A7D8(r, slot j) over the j other than i, stopping at the first 0. When hit is nonzero: f1C += 1, and at 0x10 f1C = 0, f0F |= 1 unless it has mask 0x40, f0F &= 0xCF; when hit is 0, f1C = 0. */
+/* For each i below D_80125A04[f03].count, r = the 0x10C-byte slot D_8009CF88 + D_8012BB08[i] * 0x10C, sub = r + 0xCC: r fDB &= 0xF9, and Stg_route_check_separation(r, slot j) for every j other than i. When sub f0F has mask 0x20: if (f0F & 0x50) is 0x50, a positive f1C counts down and moves on to the next i, else f0F &= 0xEF and f1C = 0xF. Then hit = func_8011A7D8(r, slot j) over the j other than i, stopping at the first 0. When hit is nonzero: f1C += 1, and at 0x10 f1C = 0, f0F |= 1 unless it has mask 0x40, f0F &= 0xCF; when hit is 0, f1C = 0. */
 void func_8011A2B4(StgRec *rec) {
     StgRec *r;
     StgSubCCTimer *sub;
@@ -1498,7 +1498,7 @@ void func_8011A2B4(StgRec *rec) {
         sub = (StgSubCCTimer *)((u8 *)r + 0xCC); /* PS1-layout */
         for (j = 0; j < D_80125A04[rec->f03].count; j++) {
             if (i != j) {
-                func_8011A59C(r, (StgRec *)(D_8009CF88 + D_8012BB08[j] * 0x10C)); /* PS1-layout */
+                Stg_route_check_separation(r, (StgRec *)(D_8009CF88 + D_8012BB08[j] * 0x10C)); /* PS1-layout */
             }
         }
         if (sub->f0F & 0x20) {
@@ -1537,7 +1537,7 @@ void func_8011A2B4(StgRec *rec) {
 /* Compares two route actors on the same axis cell; a nearer one can lower the target speed (mask 0x02), one closer than 0x3C0 stops it (mask 0x04).
  * FUNCTIONAL; equivalence test: src/pc/functest/st05_Stg_route_check_separation.c. The st05 copy's C (func_8012A16C), ported unchanged (same asm). */
 #ifdef NON_MATCHING
-void func_8011A59C(StgRec *obj, StgRec *other) {
+void Stg_route_check_separation(StgRec *obj, StgRec *other) {
     StgSubCC *cell = (StgSubCC *)((u8 *)obj + 0xCC); /* PS1-layout */
     StgSubCC *other_cell = (StgSubCC *)((u8 *)other + 0xCC); /* PS1-layout */
     u16 directions; /* four flag bytes combine to at most 0x3FFF */
@@ -1597,7 +1597,7 @@ void func_8011A59C(StgRec *obj, StgRec *other) {
     cell->f14 = signed_distance;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011A59C);
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", Stg_route_check_separation);
 #endif
 
 /* Four halfwords of a box (PS1-layout, 8 bytes). */
@@ -2377,10 +2377,10 @@ void func_8011C5E0(StgRec *rec, u32 dispatch_arg) {
     rec->f09 = rec->f09 + 1;
 }
 
-/* func_8011CBE4(r). When func_8011C890(r) is 0 (low halfword): func_8002FEA4(r, f44, 0, 0). Otherwise f09 = 2, fDE += f44 * 3 >> 5 and func_8011CA58(r). */
+/* Stg_route_update_speed(r). When Stg_route_check_entry(r) is 0 (low halfword): func_8002FEA4(r, f44, 0, 0). Otherwise f09 = 2, fDE += f44 * 3 >> 5 and func_8011CA58(r). */
 void func_8011C618(StgRec *r, u32 extra) {
-    func_8011CBE4((u8 *)r);
-    if (((u32)func_8011C890((u8 *)r) << 0x10) == 0) {
+    Stg_route_update_speed((u8 *)r);
+    if (((u32)Stg_route_check_entry((u8 *)r) << 0x10) == 0) {
         /* NEEDED: Caching f44 changes 24 lines (124 -> 144 B). */
         func_8002FEA4((u8 *)r, r->f44, 0, 0);
         return;
@@ -2414,7 +2414,7 @@ void func_8011C694(StgRec *rec, u32 dispatch_arg) {
     u32 direction;
     StgSubCCCell *cell = (StgSubCCCell *)((u8 *)rec + 0xCC); /* PS1-layout */
 
-    func_8011CBE4((u8 *)rec);
+    Stg_route_update_speed((u8 *)rec);
     rec->fE0 = 0x7FFF;
     rec->fDE = rec->fDE + ((rec->f44 * 3) >> 5);
     if (rec->fDE > 0x400) {
@@ -2460,7 +2460,7 @@ void func_8011C694(StgRec *rec, u32 dispatch_arg) {
  * FUNCTIONAL; equivalence test: src/pc/functest/st05_Stg_route_check_entry.c. The st05 copy's C, ported unchanged: 6 differing lines
  * (score 80): the asm reloads sub->dir into v1, this C into a0 (docs/hard-m7-regperm2.md). */
 #ifdef NON_MATCHING
-s32 func_8011C890(u8 *record_bytes) {
+s32 Stg_route_check_entry(u8 *record_bytes) {
     StgRec *obj = (StgRec *)record_bytes;
     StgSubCCCell *sub = (StgSubCCCell *)(record_bytes + 0xCC); /* PS1-layout */
     u8 direction;
@@ -2513,7 +2513,7 @@ s32 func_8011C890(u8 *record_bytes) {
     return at_corner;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011C890);
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", Stg_route_check_entry);
 #endif
 
 /* With track = rec + 0xCC: sign = -1 when byte 2 of entry byte +0xDA of the table at +0xCC has mask 0x10, else 1. x and z are the halfwords at
@@ -2560,7 +2560,7 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011CA58);
 /* Updates route speed and acceleration toward the target halfword at fDC; the route entry and distance select braking thresholds and masks 0x01/0x10.
  * FUNCTIONAL; equivalence test: src/pc/functest/st05_Stg_route_update_speed.c. The st05 copy's C (func_801214A0), ported unchanged (same asm). */
 #ifdef NON_MATCHING
-void func_8011CBE4(u8 *record_bytes) {
+void Stg_route_update_speed(u8 *record_bytes) {
     StgRec *obj = (StgRec *)record_bytes;
     StgSubCC *sub = (StgSubCC *)((u8 *)obj + 0xCC); /* PS1-layout */
     u8 flags = obj->fDB;
@@ -2653,7 +2653,7 @@ void func_8011CBE4(u8 *record_bytes) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011CBE4);
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", Stg_route_update_speed);
 #endif
 
 /* Samples ground heights on the axis selected by the actor's heading. Uses their

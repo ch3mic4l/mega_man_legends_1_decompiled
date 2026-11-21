@@ -20,9 +20,9 @@ void func_8005D7C0(void);
 
 /* Advances the stage intro state, coordinating player setup, effects, CD requests and the next stage.
  * The active state is f04; gates and callees decide when it advances. */
-/* FUNCTIONAL: assembly-derived test in src/pc/functest/st06_func_80103438.c. */
+/* FUNCTIONAL: assembly-derived test in src/pc/functest/st06_St06_step_intro.c. */
 #ifdef NON_MATCHING
-void func_80103438(StgRec *rec) {
+void St06_step_intro(StgRec *rec) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     switch (rec->f04) {
     case 0:
@@ -96,7 +96,7 @@ void func_80103438(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80103438", func_80103438);
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80103438", St06_step_intro);
 #endif
 
 /* Runs the handler of a stage record: calls the function that the table D_801239E8 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
@@ -580,7 +580,7 @@ void func_801041FC(StgHdlRec *h) {
 
 /* Moves the player's saved position 5 units along z each frame (16.16 copy and integer copy); sets f44 of the
  * linked record on frame 1 and on frame 0x96 requests stage 6, entry 1 and resets the handler. The request stores
- * follow the order func_80103438 and func_80103ED0 use (func_80106A44 orders them differently); the unsigned addition
+ * follow the order St06_step_intro and func_80103ED0 use (func_80106A44 orders them differently); the unsigned addition
  * keeps the wrapping position update defined. */
 void Stg_advance_player_entry1(StgHdlRec *hdr) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
