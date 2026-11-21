@@ -113,7 +113,7 @@ void Fx_strip_draw(EffectRec *rec) {
     }
 }
 
-#ifdef NON_MATCHING /* FUNCTIONAL (1,040 B asm; m7-lane6big5 structured it, 1,056 B, docs/hard-m7-lane6.md); equiv: src/pc/functest/func_8006430C.c */
+#ifdef NON_MATCHING /* FUNCTIONAL (1,040 B asm; m7-lane6big5 structured it, 1,056 B, docs/hard-m7-lane6.md); equiv: src/pc/functest/Fx_grid_draw.c */
 extern s8 D_800B531A[]; /* mode 9's byte */
 extern u8 D_800B531B[]; /* modes 10 (bit 2) and 11 (bit 1) */
 extern s8 D_800B531C[]; /* mode 12's byte */
@@ -127,9 +127,8 @@ extern s8 D_800B531C[]; /* mode 12's byte */
  * the tens of the count D_800C1B8C / D_800C1B8D (with flag f, from 10 up); 6 and 8 the units of that count (with flag f); 9 to 12 the entry's word when flag f and the byte D_800B531A, bit 2 or bit 1 of
  * D_800B531B, or D_800B531C is set; any other mode is dropped. The record's slot byte is read twice at the end (as in Fx_strip_draw). The original reads the cell and the mode as one halfword
  * (the mode its signed high byte, so the end test is the halfword's sign) and keeps the count n from one entry to the next (a mode 9..12 that sets none would
- * test the one before; none does).
- * Proposed name: Fx_grid_draw. */
-void func_8006430C(EffectRec *rec) {
+ * test the one before; none does). */
+void Fx_grid_draw(EffectRec *rec) {
     FxItemEntry *ent = PS1_P(FxItemEntry, rec->word);
     u32 *prim;
     u32 *start;
@@ -254,7 +253,7 @@ void func_8006430C(EffectRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_8006430C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", Fx_grid_draw);
 #endif
 
 /* Four pointers (PS1 addresses, kept as words) to one of two sets of data tables, chosen by the mode byte. */

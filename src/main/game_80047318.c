@@ -180,7 +180,7 @@ void Effect_scale_draw_step(u8 *effect) {
 
 /* Steps the effect record dispatched by Effect_scale_draw_step through D_8008A718.
  * Updates scale/velocity, grey colour and state bytes, rebuilds its matrix
- * and calls RotMatrixY. Effect kind unknown. Proposed: Effect_step_scale_fade. */
+ * and calls RotMatrixY. Effect kind unknown. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: 88 differing lines, 1064/1064 bytes (score 3270).
  * Per-case motion/colour stores and the typed effect fields follow the asm;
@@ -201,7 +201,7 @@ typedef struct {
     ScaleMotion motion;
 } ScaleFadeRecord;
 PS1_LAYOUT(ScaleFadeRecord, 0x48);
-void func_800477A0(u8 *rec) {
+void Effect_scale_step_fade(u8 *rec) {
     ScaleFadeRecord *fx = (ScaleFadeRecord *)rec;
     ScaleMotion *motion = &fx->motion;
     s32 mode = fx->mode & 0xF;
@@ -314,7 +314,7 @@ void func_800477A0(u8 *rec) {
     RotMatrixY((s32)fx->angle * 128, &fx->mat);
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_800477A0);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", Effect_scale_step_fade);
 #endif
 
 /* Does nothing (an empty handler slot). */

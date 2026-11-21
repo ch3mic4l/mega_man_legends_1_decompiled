@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic record values and offsets transcribed from func_800477A0.s.
+/* DATA-OK: synthetic record values and offsets transcribed from Effect_scale_step_fade.s.
  * The register model follows the original branch targets, including delay-slot
  * defaults, signed halfword reloads and byte wrapping. The RotMatrixY double
  * records its exact arguments and the complete pre-call matrix, then writes a
@@ -15,7 +15,7 @@
 #include <string.h>
 #include <stdio.h>
 
-void func_800477A0(u8 *rec);
+void Effect_scale_step_fade(u8 *rec);
 #define REC 0x190000u
 static u8 initial[PS1_RAM_SIZE], expected[PS1_RAM_SIZE], flawed[PS1_RAM_SIZE];
 static u32 random_state = 0x477A0u;
@@ -124,7 +124,7 @@ static void run_case(u32 mode, u32 size, u32 speed, u32 accel, u32 timer, u32 an
     }
     memcpy(ps1ram, initial, sizeof(initial)); memcpy(scratch, g_scratch, sizeof(scratch));
     pc_gte_get_regs(gte_before);
-    memset(&got, 0, sizeof(got)); func_800477A0(ps1ram + REC);
+    memset(&got, 0, sizeof(got)); Effect_scale_step_fade(ps1ram + REC);
     FT_CHECK(memcmp(ps1ram, expected, sizeof(expected)) == 0);
     FT_CHECK(memcmp(&got, &want, sizeof(want)) == 0);
     FT_CHECK(memcmp(scratch, g_scratch, sizeof(scratch)) == 0);
@@ -136,7 +136,7 @@ static void run_case(u32 mode, u32 size, u32 speed, u32 accel, u32 timer, u32 an
     }
     cases++;
 }
-void functest_func_800477A0(void) {
+void functest_Effect_scale_step_fade(void) {
     static const u32 scales[] = {0, 99, 100, 255, 256, 270, 271, 1024, 1025, 2048, 2049, 32767, 32768, 65535};
     static const u32 velocities[] = {0, 1, 129, 130, 32767, 32768, 65535};
     memset(initial, 0x39, sizeof(initial)); memset(killed, 0, sizeof(killed)); cases = 0;
@@ -158,5 +158,5 @@ void functest_func_800477A0(void) {
     for (u32 i = 0; i < 4096; i++) run_case(rnd(), rnd(), rnd(), rnd(), rnd(), rnd(), rnd(), 0, 0, 0, 0, 0);
     ft_hook_RotMatrixY = NULL;
     for (int m = 1; m < 5; m++) FT_CHECK(killed[m]);
-    printf("func_800477A0: %u cases, six fade rules, four mutants killed\n", cases);
+    printf("Effect_scale_step_fade: %u cases, six fade rules, four mutants killed\n", cases);
 }
