@@ -1005,7 +1005,7 @@ void Stg_near_mode4_face_track(StgRec *obj) {
  * negative, fAC = func_80104DAC(f02) and sub.cnt is decremented. Independently, when D_800987B0[0]
  * is 0, sub.cnt = 3, clears mask 0x0004 of sub.flags and fAC = func_80104DAC(f02). */
 void Stg_near_mode4_face_anim_wait(StgRec *obj) {
-    obj->f56 = (obj->f56 + (s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, obj->sub.f6)) & 0xFFF;
+    obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, obj->sub.f6)) & 0xFFF;
     if (obj->fA7 < 0) {
         obj->fAC = func_80104DAC(obj->f02);
         obj->sub.cnt--;
@@ -1282,7 +1282,7 @@ void Stg_near_mode7_request_post(StgRec *obj) {
         func_80063BC8((s32)PS1_A(&obj->pos), 0xD, 0, (u8)obj->f0C);
         obj->sub.cnt++;
     }
-    obj->f56 = (obj->f56 + (s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, obj->sub.f6)) & 0xFFF;
+    obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, obj->sub.f6)) & 0xFFF;
 }
 
 /* State 2 of near-actor mode 7: faces the player; request done: camera back and state 4; main state 6 entered: state 3.

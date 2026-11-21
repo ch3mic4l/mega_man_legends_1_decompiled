@@ -1087,7 +1087,7 @@ extern s8 D_800987B0[];
  * When fA7 is negative set fAC = func_80102CB0(f02) and decrement sub.cnt. When D_800987B0[0] is
  * 0, set sub.cnt = 3, clear mask 0x04 of sub.flags and set fAC = func_80102CB0(f02). */
 void Stg_near_mode4_face_anim_wait(StgRec *r) {
-    r->f56 = (r->f56 + (s16)func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, r->sub.f6)) & 0xFFF;
+    r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, r->sub.f6)) & 0xFFF;
     if (r->fA7 < 0) {
         r->fAC = func_80102CB0(r->f02);
         r->sub.cnt--;
@@ -1254,7 +1254,7 @@ void Stg_near_mode6_run(StgRec *obj) {
  * index. */
 void Stg_near_mode6_begin(StgRec *rec) {
     StgSub *sub;
-    u8 r;
+    u32 r;
     PL_WORK *pl = (PL_WORK *)D_800B51B0; /* Player_work */
     s32 k;
 
@@ -1369,7 +1369,7 @@ void Stg_near_mode7_request_post(StgRec *r) {
         func_80063BC8((s32)PS1_A(&r->pos), 0xD, 0, (u8)r->f0C);
         r->sub.cnt++;
     }
-    r->f56 = (r->f56 + (s16)func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->sub.f6)) & 0xFFF;
+    r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->sub.f6)) & 0xFFF;
 }
 
 s32 Camera_move_end_scene_restore(void);

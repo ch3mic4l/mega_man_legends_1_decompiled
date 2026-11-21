@@ -1091,7 +1091,7 @@ extern s8 D_800987B0[];
  * sets fAC = func_801043D0(f02) and does sub.cnt--. Then, independently, when D_800987B0[0] is 0:
  * sub.cnt = 3, clears mask 0x0004 of sub.flags and sets fAC = func_801043D0(f02). */
 void Stg_near_mode4_face_anim_wait(StgRec *obj) {
-    obj->f56 = (obj->f56 + (s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, obj->sub.f6)) & 0xFFF;
+    obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, obj->sub.f6)) & 0xFFF;
     if (obj->fA7 < 0) {
         obj->fAC = func_801043D0(obj->f02);
         obj->sub.cnt--;
@@ -1375,7 +1375,7 @@ void Stg_near_mode7_request_post(StgRec *rec) {
         func_80063BC8((s32)PS1_A(&rec->pos), 0xD, 0, (u8)rec->f0C);
         rec->sub.cnt++;
     }
-    rec->f56 = (rec->f56 + (s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, rec->sub.f6)) & 0xFFF;
+    rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, rec->sub.f6)) & 0xFFF;
 }
 
 s32 Camera_move_end_scene_restore(void);

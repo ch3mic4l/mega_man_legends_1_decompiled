@@ -1981,7 +1981,7 @@ extern s8 D_800987B0[];
  * func_801072E0(f02) and sub.cnt--. When the s8 D_800987B0[0] == 0: sub.cnt = 3, sub.flags &=
  * 0xFFFB and fAC = func_801072E0(f02). */
 void Stg_near_mode4_face_anim_wait(StgRec *r) {
-    r->f56 = (r->f56 + (s16)func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, r->sub.f6)) & 0xFFF;
+    r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, r->sub.f6)) & 0xFFF;
     if (r->fA7 < 0) {
         r->fAC = func_801072E0(r->f02);
         r->sub.cnt--;

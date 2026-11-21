@@ -1991,9 +1991,9 @@ void Stg_shot_init(StgRec *rec) {
  * 8, and pos x, y, z and the halfwords at +0xAC, fAE, fB0 take the high halfwords of f1C, f20,
  * f24; then Stg_near_obj_register(rec). If f0B was 0 it frees the record as above and returns. */
 void Stg_update_aimed_shot(StgRec *r) {
-    u16 x;
-    u16 y;
-    u16 z;
+    u32 x;
+    u32 y;
+    u32 z;
 
     if ((func_80037694((u8 *)r, 0) != 0) || (r->f7C != 0)) {
         if (r->f03 & 0x40) {

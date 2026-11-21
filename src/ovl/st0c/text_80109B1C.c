@@ -471,9 +471,9 @@ void Stg_shot_init(StgRec *r) {
  * pos.x, pos.y and pos.z = the halfwords at 0x1E, 0x22 and 0x26 (the high halves of those words), copied to the halfwords at 0xAC, 0xAE and 0xB0, then Stg_near_obj_register(r).
  * When f0B was 0: func_800318D8(r) if mask 0x40 of f03 is set, else func_80031930(r), and return without registering. */
 void Stg_update_aimed_shot(StgRec *r) {
-    u16 x;
-    u16 y;
-    u16 z;
+    u32 x;
+    u32 y;
+    u32 z;
 
     if ((func_80037694((u8 *)r, 0) != 0) || (r->f7C != 0)) {
         if (r->f03 & 0x40) {

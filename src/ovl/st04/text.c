@@ -1964,7 +1964,7 @@ extern s8 D_800987B0[];
  * fA7 is negative, sets fAC = func_80104A24(f02) and decrements sub.cnt. Then, when D_800987B0[0] == 0, sets
  * sub.cnt = 3, clears mask 0x0004 of sub.flags and sets fAC = func_80104A24(f02). */
 void Stg_near_mode4_face_anim_wait(StgRec *obj) {
-    obj->f56 = (obj->f56 + (s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, obj->sub.f6)) & 0xFFF;
+    obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, obj->sub.f6)) & 0xFFF;
     if (obj->fA7 < 0) {
         obj->fAC = func_80104A24(obj->f02);
         obj->sub.cnt--;

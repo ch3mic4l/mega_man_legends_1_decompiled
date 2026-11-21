@@ -1562,7 +1562,7 @@ extern s8 D_800987B0[];
  * and sub.cnt -= 1. When D_800987B0[0] == 0: sub.cnt = 3, clears mask 0x0004 of sub.flags, fAC =
  * func_8010FCC8(f02). */
 void Stg_near_mode4_face_anim_wait(StgRec *obj) {
-    obj->f56 = (obj->f56 + (s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, obj->sub.f6)) & 0xFFF;
+    obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, obj->sub.f6)) & 0xFFF;
     if (obj->fA7 < 0) {
         obj->fAC = func_8010FCC8(obj->f02);
         obj->sub.cnt--;
@@ -1729,7 +1729,7 @@ void Stg_near_mode6_run(StgRec *obj) {
  * 4, sub.cnt = 4, k = (u8)f0C + 1. Then func_80063BC8(&pos, 0, 0, (u8)k) in both cases. */
 void Stg_near_mode6_begin(StgRec *obj) {
     StgSub *sub;
-    u8 r;
+    u32 r;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 k;
 

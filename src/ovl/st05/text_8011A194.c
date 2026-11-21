@@ -7236,9 +7236,9 @@ void Stg_shot_init(StgRec *shot) {
  * counter f0B (post-decremented) was not 0, adds the velocity f44/f46/f48 shifted left by 8 to the words f1C/f20/f24, copies their high halves into pos and
  * fAC/fAE/fB0 and re-registers the record (Stg_near_obj_register). When the counter was 0 it frees the record as above. */
 void Stg_update_aimed_shot(StgRec *r) {
-    u16 x;
-    u16 y;
-    u16 z;
+    u32 x;
+    u32 y;
+    u32 z;
 
     if ((func_80037694((u8 *)r, 0) != 0) || (r->f7C != 0)) {
         if (r->f03 & 0x40) {

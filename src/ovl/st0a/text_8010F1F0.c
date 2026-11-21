@@ -2214,9 +2214,9 @@ void Stg_shot_init(StgRec *r) {
  * Stg_near_obj_register(r). If it was 0: func_800318D8(r) if f03 & 0x40 else func_80031930(r),
  * with no register call. */
 void Stg_update_aimed_shot(StgRec *r) {
-    u16 x;
-    u16 y;
-    u16 z;
+    u32 x;
+    u32 y;
+    u32 z;
 
     if ((func_80037694((u8 *)r, 0) != 0) || (r->f7C != 0)) {
         if (r->f03 & 0x40) {

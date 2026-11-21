@@ -1290,7 +1290,7 @@ extern s8 D_800987B0[];
  * byte): fAC = func_8010373C(f02) and sub.cnt -= 1. When D_800987B0[0] is 0: sub.cnt = 3, clears
  * mask 0x04 of sub.flags, fAC = func_8010373C(f02). */
 void Stg_near_mode4_face_anim_wait(StgRec *r) {
-    r->f56 = (r->f56 + (s16)func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, r->sub.f6)) & 0xFFF;
+    r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, r->sub.f6)) & 0xFFF;
     if (r->fA7 < 0) {
         r->fAC = func_8010373C(r->f02);
         r->sub.cnt--;
