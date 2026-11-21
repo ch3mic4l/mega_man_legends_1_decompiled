@@ -421,13 +421,13 @@ void func_80100D10(StgHdlRec *h) {
     }
 }
 
-/* When f10 is 0x1E: two calls of func_80031618(); each result, when not NULL, gets kind = 1, f2 = 5, f0C = 5, f0E = 2, f1C = -0x1068, f1E = -0x1CF, f0D = 0 and f20 = -0x15EF
- * (first) or -0x1630 (second). */
-void func_80100D74(StgHdlRec *h) {
-    StgRec *rec = (StgRec *)h;
+/* Lake Jyun scene slot 3 emits a pair of kind 1, subtype 5 effects at
+ * tick 0x1E. They share X and Y and have separate Z positions. */
+void Stg_emit_lake_scene_effect_pair(StgHdlRec *handler) {
+    StgRec *scene = (StgRec *)handler;
     StgFx *fx;
 
-    if (rec->f10 == 0x1E) {
+    if (scene->f10 == 0x1E) {
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
             fx->kind = 1;
