@@ -190,7 +190,7 @@ is only honest when every handler of that kind uses the bytes that way: read the
   (`func_8010B9D0` and copies, FAKEMATCH(D7)) reads `child` and sets the child's f08.
 - `StgTurnGateRec` (0x38, shared: st0e, st13, st14): kind 0 of st0e `D_80110604` (`func_80109DB0` runs `D_80110624[f08]`; state 1
   `func_8010A228` runs `D_80110630[f09]`), an actor of the 0x50-byte `D_800BF118` pool. `StgTurnGate2C gate` at 0x2C: `u32 ground_y`,
-  then `SVECTOR rot` at 0x30 (state 0 `func_80109DEC` stores 0 / the heading / 0 and hands it to `RotMatrixYXZ`); `func_8010A2A4`
-  and copies (FAKEMATCH(D7)) read `gate.rot.vy`. `func_80109DEC` itself stays FUNCTIONAL (a narrow copy).
+  then `SVECTOR rot` at 0x30 (state 0 `Stg_init_entry_object` stores 0 / the heading / 0 and hands it to `RotMatrixYXZ`); `func_8010A2A4`
+  and copies (FAKEMATCH(D7)) read `gate.rot.vy`. `Stg_init_entry_object` itself stays FUNCTIONAL (a narrow copy).
 - Both are built on swfix's region macros (`STG_REC_010_B`, `STG_REC_02C_GENERIC`, `STG_REC_038`, `STG_REC_048_GENERIC`), taken verbatim
   so the branches merge cleanly.

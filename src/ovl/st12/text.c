@@ -138,25 +138,26 @@ s32 Sce_flag_test(u32 arg0);
 void func_8001DDE4(s32 arg0);
 void func_8001E20C(s32);
 
-/* Switch on f04. 0: func_8001DF10(D_801087A0); f04++. 1: when Sce_flag_test(0x21) is non-zero and Sce_flag_test(0x6A) is 0: func_8001E20C(0), func_8001DDE4(0x33), f04++, func_8001DA8C(0x6A). 2 and above: nothing. */
-void func_80100510(StgRec *obj) {
-    s32 state = obj->f04;
+/* Spawns the scene actors on entry. When flag 0x21 is set and 0x6A is clear,
+ * releases actor slot 0, starts transition 0x33 and sets flag 0x6A. */
+void St12_step_transition_33(StgRec *scene) {
+    s32 step = scene->f04;
 
-    if (state != 1) {
-        if (state >= 2) {
+    if (step != 1) {
+        if (step >= 2) {
             return;
         }
-        if (state != 0) {
+        if (step != 0) {
             return;
         }
         func_8001DF10(D_801087A0);
-        obj->f04++;
+        scene->f04++;
         return;
     }
     if (Sce_flag_test(0x21) != 0 && Sce_flag_test(0x6A) == 0) {
         func_8001E20C(0);
         func_8001DDE4(0x33);
-        obj->f04++;
+        scene->f04++;
         func_8001DA8C(0x6A);
     }
 }
@@ -165,44 +166,47 @@ extern u8 D_801087A8[];
 extern s16 D_801087C0[];
 extern s32 D_801087E0[];
 
-/* When f04 is 0: for i in 0..3: func_8003AC9C(Map_cell_tile(&D_801087C0[i * 4]), D_801087E0[i]); then func_8001DF10(D_801087A8); f04++. */
-void func_801005BC(StgRec *obj) {
-    s32 i;
+/* Applies the four entry tile values on the first step.
+ * Starts the corresponding scene data and advances the entry state. */
+void Stg_apply_entry_tiles_A(StgRec *controller) {
+    s32 tile_index;
 
-    if (obj->f04 == 0) {
-        for (i = 0; i < 4; i++) {
-            func_8003AC9C(Map_cell_tile(&D_801087C0[i * 4]), D_801087E0[i]);
+    if (controller->f04 == 0) {
+        for (tile_index = 0; tile_index < 4; tile_index++) {
+            func_8003AC9C(Map_cell_tile(&D_801087C0[tile_index * 4]), D_801087E0[tile_index]);
         }
         func_8001DF10(D_801087A8);
-        obj->f04++;
+        controller->f04++;
     }
 }
 
 extern u8 D_801087B0[];
-/* When f04 is 0: for i in 0..3: func_8003AC9C(Map_cell_tile(&D_801087C0[i * 4]), D_801087E0[i]); then func_8001DF10(D_801087B0); f04++. */
-void func_80100664(StgRec *obj) {
-    s32 i;
+/* Applies the four entry tile values on the first step.
+ * Starts the corresponding scene data and advances the entry state. */
+void Stg_apply_entry_tiles_B(StgRec *controller) {
+    s32 tile_index;
 
-    if (obj->f04 == 0) {
-        for (i = 0; i < 4; i++) {
-            func_8003AC9C(Map_cell_tile(&D_801087C0[i * 4]), D_801087E0[i]);
+    if (controller->f04 == 0) {
+        for (tile_index = 0; tile_index < 4; tile_index++) {
+            func_8003AC9C(Map_cell_tile(&D_801087C0[tile_index * 4]), D_801087E0[tile_index]);
         }
         func_8001DF10(D_801087B0);
-        obj->f04++;
+        controller->f04++;
     }
 }
 
 extern u8 D_801087B8[];
-/* When f04 is 0: for i in 0..3: func_8003AC9C(Map_cell_tile(&D_801087C0[i * 4]), D_801087E0[i]); then func_8001DF10(D_801087B8); f04++. */
-void func_8010070C(StgRec *obj) {
-    s32 i;
+/* Applies the four entry tile values on the first step.
+ * Starts the corresponding scene data and advances the entry state. */
+void Stg_apply_entry_tiles_C(StgRec *controller) {
+    s32 tile_index;
 
-    if (obj->f04 == 0) {
-        for (i = 0; i < 4; i++) {
-            func_8003AC9C(Map_cell_tile(&D_801087C0[i * 4]), D_801087E0[i]);
+    if (controller->f04 == 0) {
+        for (tile_index = 0; tile_index < 4; tile_index++) {
+            func_8003AC9C(Map_cell_tile(&D_801087C0[tile_index * 4]), D_801087E0[tile_index]);
         }
         func_8001DF10(D_801087B8);
-        obj->f04++;
+        controller->f04++;
     }
 }
 
@@ -240,14 +244,15 @@ void func_80100828(s8 mode) {
 /* Empty handler; the argument is unused. */
 void func_80100878(StgHdlRec *unused) {}
 
-/* When f10 is 0: func_80100828(1). When f10 is 0xB: p = func_80031618(); when non-NULL: kind = 1, f2 = 5, f0C = 5, f0E = 2, f1E = -0x14D, f0D = 0, f1C = 0, f20 = -0x370. */
-void func_80100880(StgHdlRec *obj) {
+/* Queues entry request 1 at the start of the cue.
+ * Allocates a kind 1 effect at tick 0xB. */
+void Stg_request_1_and_spawn_kind_1_effect(StgHdlRec *controller) {
     StgFx *fx;
 
-    if (((StgRec *)obj)->f10 == 0) {
+    if (((StgRec *)controller)->f10 == 0) {
         func_80100828(1);
     }
-    if (((StgRec *)obj)->f10 == 0xB) {
+    if (((StgRec *)controller)->f10 == 0xB) {
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
             fx->kind = 1;
@@ -351,15 +356,16 @@ s32 func_80048D08(s32, s16 *);
 extern s16 D_80108AC0[];
 extern s32 D_80108AE0[];
 
-/* When f10 is 0: the bytes at the pointers f24 and f28 = 0; for i in 0..3: func_8003AC9C(func_80048D08(0, D_80108AC0 + i * 4), D_80108AE0[i]); then func_80100828(0). */
-void func_80100B60(StgRec *obj) {
-    u32 i;
+/* Clears the first byte of each linked record and applies four tile values.
+ * Queues entry request 0 on the first tick. */
+void Stg_reset_linked_pair_and_request_0(StgRec *controller) {
+    u32 tile_index;
 
-    if (obj->f10 == 0) {
-        *PS1_P(u8, obj->f24) = 0;
-        *PS1_P(u8, obj->f28) = 0;
-        for (i = 0; i < 4; i++) {
-            func_8003AC9C(func_80048D08(0, D_80108AC0 + i * 4), D_80108AE0[i]);
+    if (controller->f10 == 0) {
+        *PS1_P(u8, controller->f24) = 0;
+        *PS1_P(u8, controller->f28) = 0;
+        for (tile_index = 0; tile_index < 4; tile_index++) {
+            func_8003AC9C(func_80048D08(0, D_80108AC0 + tile_index * 4), D_80108AE0[tile_index]);
         }
         func_80100828(0);
     }

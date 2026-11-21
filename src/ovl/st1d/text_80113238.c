@@ -28,7 +28,7 @@ s32 func_80113B18(StgRec *);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the matching form needs the state 7 multiply followed by division (it only recreates scheduling) and the carry
  * temporary `next` holding the state byte across the f00 and f06 stores (carry-temp, refused 2026-11-02). */
-void func_80113238(StgRec *rec) {
+void Stg_interactive_object_state(StgRec *rec) {
     PL_WORK *pl;
     u8 next;
     StgEffect308 *grp = (StgEffect308 *)((u8 *)rec + 0x308); /* PS1-layout: group flags and effect vector */
@@ -147,7 +147,7 @@ void func_80113238(StgRec *rec) {
     STG_SET_HALF_PAIR(grp->f320.vx, grp->f320.vy, 0, 0);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", func_80113238);
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", Stg_interactive_object_state);
 #endif
 
 /* PS1-layout: the sub-record at +0x308 supplies the halfword at +0x16 and the word at +0x4 to a call and takes a zero word at

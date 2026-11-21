@@ -122,60 +122,60 @@ extern u32 D_80116250, D_80116254, D_80116258, D_8011625C;
  * At the end the four pad words are copied to their copies. */
 void Stg_watch_update(StgRec *rec) {
     /* PS1-layout: the words at 0x14 and 0x18 and the byte 0x1C of the record */
-    u32 *w = (u32 *)((u8 *)rec + 0x14);
-    u32 entry_addr = w[0]; /* the entry's address as stored (KSEG0 or KSEG1): w[1] gets the same form */
+    u32 *watch_fields = (u32 *)((u8 *)rec + 0x14);
+    u32 entry_addr = watch_fields[0]; /* the entry's address as stored (KSEG0 or KSEG1): watch_fields[1] gets the same form */
     u8 *code, *slot;
 
     if (PS1_P(StgWatch, entry_addr)->end != -1) {
         do {
-            if (PS1_P(StgWatch, entry_addr)->key != (s8)((u8 *)w)[8]) { /* PS1-layout */
+            if (PS1_P(StgWatch, entry_addr)->key != (s8)((u8 *)watch_fields)[8]) { /* PS1-layout */
                 u32 dx = (D_800B51C4[0] >> 9) - PS1_P(StgWatch, entry_addr)->x;
                 u32 dz = (D_800B51C8[0] >> 9) - PS1_P(StgWatch, entry_addr)->z;
 
                 if (dx < PS1_P(StgWatch, entry_addr)->w && dz < PS1_P(StgWatch, entry_addr)->h) {
-                    if ((s8)((u8 *)w)[8] != -1 && (slot = D_80116260, D_80116261 != 0xFF)) { /* PS1-layout */
+                    if ((s8)((u8 *)watch_fields)[8] != -1 && (slot = D_80116260, D_80116261 != 0xFF)) { /* PS1-layout */
                         code = slot + 1;
                         do {
-                            ObjHdr *o;
+                            ObjHdr *object;
 
                             switch (func_8002FE74(code[0])) {
                             case 0x20:
-                                o = (ObjHdr *)func_80036294(code[0]);
+                                object = (ObjHdr *)func_80036294(code[0]);
                                 if (STG_EDGE(D_800987E8, D_80116254, code[0]) != 0) {
                                     goto notify;
                                 }
-                                ((u8 *)o)[8] = 2; /* PS1-layout: the state byte of the object */
-                                PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[o->kind])[o->sub])(o);
+                                ((u8 *)object)[8] = 2; /* PS1-layout: the state byte of the object */
+                                PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[object->kind])[object->sub])(object);
                                 code += 2;
                                 break;
                             case 0x40:
-                                o = (ObjHdr *)func_80036294(code[0]);
+                                object = (ObjHdr *)func_80036294(code[0]);
                                 if (STG_EDGE(D_80098B20[0], D_80116250, code[0]) != 0) {
                                     goto notify;
                                 }
-                                ((u8 *)o)[8] = 2; /* PS1-layout */
-                                PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)))[o->kind])[o->sub])(o);
+                                ((u8 *)object)[8] = 2; /* PS1-layout */
+                                PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)))[object->kind])[object->sub])(object);
                                 code += 2;
                                 break;
                             case 0x60:
-                                o = (ObjHdr *)func_80036294(code[0]);
+                                object = (ObjHdr *)func_80036294(code[0]);
                                 if (STG_EDGE(D_800987CC, D_80116258, code[0]) != 0) {
                                     goto notify;
                                 }
-                                ((u8 *)o)[8] = 2; /* PS1-layout */
-                                PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[o->kind])(o);
+                                ((u8 *)object)[8] = 2; /* PS1-layout */
+                                PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[object->kind])(object);
                                 code += 2;
                                 break;
                             case 0xE0:
-                                o = (ObjHdr *)func_80036294(code[0]);
+                                object = (ObjHdr *)func_80036294(code[0]);
                                 if (STG_EDGE(D_800989CC, D_8011625C, code[0]) != 0) {
                                 notify:
                                     code += 2;
                                     func_8001DA8C(*(u32 *)(PS1_P(u8, PS1_P(StgWatch, entry_addr)->targets) + (s8)slot[0] * 24 + 0x14)); /* PS1-layout */
                                     break;
                                 }
-                                ((u8 *)o)[8] = 2; /* PS1-layout */
-                                PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)))[o->kind])(o);
+                                ((u8 *)object)[8] = 2; /* PS1-layout */
+                                PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)))[object->kind])(object);
                                 code += 2;
                                 break;
                             default:
@@ -185,7 +185,7 @@ void Stg_watch_update(StgRec *rec) {
                             slot += 2;
                         } while (code[0] != 0xFF);
                     }
-                    w[1] = entry_addr;
+                    watch_fields[1] = entry_addr;
                     rec->f08 = 2;
                 }
             } else if (slot = D_80116260, D_80116261 != 0xFF) {
@@ -529,14 +529,14 @@ extern u8 D_801154C8[];
 extern u8 D_801154D4[];
 void func_80102368(StgRec *arg0);
 
-/* Setup of a stage entry object (the same body as st0e func_80109DEC and the twins in st13 and st14): sets the matrix at +0x18 to a scale of 0x1000, turns it by the
+/* Setup of a stage entry object (the same body as st0e Stg_init_entry_object and the twins in st13 and st14): sets the matrix at +0x18 to a scale of 0x1000, turns it by the
  * heading f0F (RotMatrixYXZ) and registers the object (func_8002F9C4). In the stages 0xE, 0x14 and 0x13 it either marks the object as used (f05 low nibble set, or the saved
  * flag D_800C1CA4 set: state 0, f38.y set to -0x181 or -1, f0E = 8) or, when the player stands on the object's x and z, puts the player at the object (position, saved
  * position, heading + 0x800), starts the effect func_80048EA4 with sound 0x176, sets f0E = 8, f09 = 2 and D_800C1CA4 = 1 (not when the player kind is already 3). In the other
  * stages it picks the table by the sign of f0F and applies the saved offsets D_800C1CAA, CA6 and CA8 to f38.y. The object is unidentified, so it keeps its address name. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C builds byte-identical (at commit 372abf016) only through devices: the unused pad[4] that sizes the frame (frame-pad), D_800C1CA4's address held in `flag` across func_80042238, func_80048EA4 and func_8001A050 for the store at the end of the standing arm (addr-across-call), the raw `(u8 *)obj + 0x2C` pointer held across the calls (D7) and the narrow copy w2 of v for the halfword store (a narrow copy, refused 2026-11-01; outside the 2026-11-16 style-device classes). Kept as the PC body, the PS1 build is INCLUDE_ASM; functest st14_func_80101F2C (src/pc/functest/st14_func_80101F2C.c, model entryinit.h) is registered. */
-void func_80101F2C(StgRec *obj) {
+/* FUNCTIONAL: this C builds byte-identical (at commit 372abf016) only through devices: the unused pad[4] that sizes the frame (frame-pad), D_800C1CA4's address held in `flag` across func_80042238, func_80048EA4 and func_8001A050 for the store at the end of the standing arm (addr-across-call), the raw `(u8 *)obj + 0x2C` pointer held across the calls (D7) and the narrow copy w2 of v for the halfword store (a narrow copy, refused 2026-11-01; outside the 2026-11-16 style-device classes). Kept as the PC body, the PS1 build is INCLUDE_ASM; functest st14_Stg_init_entry_object (src/pc/functest/st14_Stg_init_entry_object.c, model entryinit.h) is registered. */
+void Stg_init_entry_object(StgRec *obj) {
     PL_WORK *pl;
     u8 *p2c;
     s16 w; /* narrow copy of D_800C1CAA: loaded once and stored from the same register */
@@ -679,7 +679,7 @@ void func_80101F2C(StgRec *obj) {
     func_80102368(obj);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80101F2C);
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", Stg_init_entry_object);
 #endif
 
 void func_80051B68(u8 *, s32, s32, u32);
@@ -1202,8 +1202,9 @@ void func_8010335C(StgFx *h) {
 
 extern u32 D_80115544[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80115544 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_8010343C(StgFx *hdr) {
+/* Slot 1 of the contact object's state table (run by f08): runs the sub-state by f09, starting with Stg_player_contact (0), which sets f09 to 1 on a hit.
+ * Runs the state handler of a stage record: calls the function that the table D_80115544 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+void Stg_player_contact_state_run(StgFx *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80115544[obj->f09])(obj);
 }
@@ -2484,11 +2485,11 @@ void func_80105898(StgRec *rec) {
     } while ((u32)(i & 0xFF) < 4U);
 }
 
-void func_80105D28(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright);
+void Stg_fx_spark_line(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright);
 #ifdef NON_MATCHING
 /* Updates four sparks relative to their owner, emits their line packets,
  * and reseeds expired sparks from the stage configuration and RNG. */
-void func_801059A8(StgRec *effect) {
+void Stg_fx_sparks_update(StgRec *effect) {
     Stg5898Ent *ents = (Stg5898Ent *)((u8 *)effect + 0x28); /* PS1-layout */
     StgRec *owner = (StgRec *)func_80036294((s8)effect->f0C);
     u8 i;
@@ -2514,7 +2515,7 @@ void func_801059A8(StgRec *effect) {
             brightness = ents[i].f6 >= 24 ? 16 : ents[i].f6 - 8;
             /* The target passes the unwritten pads as the z words' upper halves; the
              * callee consumes only each low half. */
-            func_80105D28((u16)p0.vx | ((u32)(u16)p0.vy << 16), p0.vz,
+            Stg_fx_spark_line((u16)p0.vx | ((u32)(u16)p0.vy << 16), p0.vz,
                           (u16)p1.vx | ((u32)(u16)p1.vy << 16), p1.vz, brightness);
             if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) && ents[i].f4 != 2)
                 ents[i].f4--;
@@ -2533,7 +2534,7 @@ void func_801059A8(StgRec *effect) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_801059A8);
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", Stg_fx_sparks_update);
 #endif
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
@@ -2558,8 +2559,8 @@ PS1_LAYOUT(St14SparkLine, 0x20);
 u32 *func_8002D4B8(void);
 
 /* Spark-line effect: queues one shaded 3D line in a slot of func_8002D4B8's buffer, from start_xy (depth start_z) to end_xy (depth end_z),
- * each colour channel a random 6..13 times `bright`. Proposed name Stg_fx_spark_line. */
-void func_80105D28(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright) {
+ * each colour channel a random 6..13 times `bright`. */
+void Stg_fx_spark_line(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright) {
     St14SparkLine *line;
     u32 red, green, blue;
 
@@ -2578,7 +2579,7 @@ void func_80105D28(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright) 
     line->z = ((u32)(s32)start_z << 16) + end_z;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80105D28);
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", Stg_fx_spark_line);
 #endif
 
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);

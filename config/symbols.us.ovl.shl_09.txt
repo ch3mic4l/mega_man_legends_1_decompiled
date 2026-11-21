@@ -27,3 +27,4 @@ Shl09_initialize_attached_effect = 0x800D8884; // type:func
 Shl09_copy_attachment_position = 0x800D9570; // type:func
 Shl09_calculate_forward_step = 0x800D9608; // type:func
 Shl09_mode_handlers = 0x800D9730;
+Shl09_update_attachment_matrix = 0x800D8F50; // type:func

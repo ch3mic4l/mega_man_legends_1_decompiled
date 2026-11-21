@@ -21,7 +21,7 @@ void Stg_dispatch_state(StgRec *obj) {
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 s32 Shl_test_player_effect_end(StgRec *rec);
 void Shl_update_beam_transform(StgRec *rec);
-void func_800D8D08(StgRec *rec);
+void Shl_append_beam_segments(StgRec *rec);
 s32 Shl_probe_beam_path(StgRec *rec);
 s32 Shl_test_beam_contact(StgRec *rec);
 void func_8002F9C4(u8 *rec, u8 *arg1);
@@ -34,7 +34,7 @@ extern u8 D_800D92A8[12];
 /* Init: Nearobj_mask_clear(f0D), then f08 = 1 and f09, state, f0B, f0C, f0D, f0E, f0F = 0, f00 |= 6, f06 |= 0x20. With
  * variant = byte 2 of the player's row 0xD: byte +0xBD = 8, +0xBE = D_800D9260[variant], +0xBF = D_800D9258[variant],
  * fC0 = D_800D9268[variant], fC4 = func_800375D4(D_800B51B0, 0xD), word +0xC8 = D_800D9288[variant]. Then Shl_update_beam_transform(rec),
- * fB4 = 0x02808080, func_8002F9C4(rec, 0), clears the 16 words from +0xCC, f78 = D_800D92A8, func_800D8D08(rec) and
+ * fB4 = 0x02808080, func_8002F9C4(rec, 0), clears the 16 words from +0xCC, f78 = D_800D92A8, Shl_append_beam_segments(rec) and
  * func_8001A050(0x136, &pos). */
 /* State 0: seeds the beam from the variant in the player's slot-0xD row (widths,
  * lengths, contact value), builds its transform and contact segments, registers the
@@ -74,24 +74,18 @@ void Shl_initialize_segmented_beam(StgRec *rec) {
         *(s32 *)((u8 *)rec + 0xCC + i * 4) = 0; /* PS1-layout */
     }
     rec->f78 = PS1_A(D_800D92A8);
-    func_800D8D08(rec);
+    Shl_append_beam_segments(rec);
     func_8001A050(0x136, &rec->pos);
 }
 
 
-/* Per-frame step: sets the byte at +0xBD to n + 8 when n < 0x40, else to 0x40. When Shl_test_player_effect_end returns nonzero (low byte) it plays sound
- * 0x137 at pos and releases the record (func_80031930). Otherwise it replaces the byte +0xBD with a nonzero Shl_probe_beam_path result, stores
- * 0x02808080 in fB4 when Shl_test_beam_contact is nonzero, and tests the halfword at PL_WORK+0x562: when it is 0 it plays sound 0x137 and releases
- * the record; else it decrements it (unless it is 0x7FFF) and calls Shl_update_beam_transform and func_800D8D08. */
-/* Proposed Shl_update_segmented_beam: grow the beam level and probe its path.
- * The player gate or timer ends it with sound 0x137; otherwise refresh the
- * transform and contact segments. FUNCTIONAL with an assembly-derived test. */
-/* Per-frame step of a lit effect: the level byte +0xBD grows by 8 up to 0x40, and Shl_test_player_effect_end (nonzero low byte) ends the effect at once with
- * sound 0x137. Otherwise Shl_probe_beam_path may replace the level, Shl_test_beam_contact lights the colour +0xB4 (0x02808080), and the player's timer +0x562
- * decides: at 0 the record is freed with sound 0x137, else it is counted down (unless 0x7FFF) and the record is redrawn (Shl_update_beam_transform) and stepped
- * (func_800D8D08). */
+/* The segmented beam's per-frame step: the level byte +0xBD gets 8 added while it is below 0x40 (so 0x3F becomes 0x47) and is set to 0x40
+ * otherwise; Shl_test_player_effect_end (nonzero low byte) ends the beam at once with sound 0x137. Otherwise Shl_probe_beam_path may replace
+ * the level, Shl_test_beam_contact lights the colour +0xB4 (0x02808080), and the player's timer +0x562 decides: at 0 the record is freed with
+ * sound 0x137, else it counts down (unless 0x7FFF) and the beam is redrawn (Shl_update_beam_transform) and its segments rebuilt
+ * (Shl_append_beam_segments). */
 /* FAKEMATCH(D7): the byte pair +0xBC is reached through a pointer taken at entry and used again after Shl_test_player_effect_end (one distinct field, refused 2026-10-26 / 11-02) */
-void func_800D8988(StgRec *rec) {
+void Shl_update_segmented_beam(StgRec *rec) {
     u8 *pair;
     s16 *timer;
     u32 level;
@@ -120,13 +114,13 @@ void func_800D8988(StgRec *rec) {
                 *timer -= 1;
             }
             Shl_update_beam_transform(rec);
-            func_800D8D08(rec);
+            Shl_append_beam_segments(rec);
         }
     }
 }
 
 /* The copy of shl_0c's Shl_test_player_effect_end (identical code): 0 when the flags share a bit and func_8004324C returns nonzero, else 1.
- * The record parameter is unused: func_800D8988 passes it (the a0 move in the call's delay slot), which shl_0c's copy does not. */
+ * The record parameter is unused: Shl_update_segmented_beam passes it (the a0 move in the call's delay slot), which shl_0c's copy does not. */
 s32 Shl_test_player_effect_end(StgRec *rec) {
     if (D_800B52CC & D_800B52EC) {
         if (func_8004324C((s8 *)D_800B51B0) != 0) {
@@ -215,11 +209,12 @@ typedef struct {
 PS1_LAYOUT(Shl0dBeam, 0x0C);
 
 /* Rebuild the beam segments from the level, direction and position. Each full
- * segment and any short tail is sent to func_8003430C, then its two words are cleared. */
+ * segment and any short tail is sent to func_8003430C, then its two words are cleared.
+ * Called by Shl_initialize_segmented_beam and each frame of Shl_update_segmented_beam while the player timer +0x562 runs. */
 /* FUNCTIONAL: 4 lines off, 768 / 776 B (the tail's own offset local closed the saved-register
  * rotation and the clears take segment * 8 directly, m7-codegen3fix). The rest is two hi/lo-hazard
  * nops (the 8 B) and one v0/v1 choice for start_step. The PS1 build retains the assembly. */
-void func_800D8D08(StgRec *rec) {
+void Shl_append_beam_segments(StgRec *rec) {
     VECTOR step;
     SVECTOR end_pos;
     SVECTOR start_pos;
@@ -268,7 +263,7 @@ void func_800D8D08(StgRec *rec) {
 }
 
 #else
-INCLUDE_ASM("asm/us/ovl/shl_0d/nonmatchings/text", func_800D8D08);
+INCLUDE_ASM("asm/us/ovl/shl_0d/nonmatchings/text", Shl_append_beam_segments);
 #endif
 
 s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);

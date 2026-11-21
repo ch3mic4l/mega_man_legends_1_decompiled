@@ -2564,7 +2564,7 @@ extern s16 D_801330F0[], D_801330F4[], D_801330F8[];
  * Sets up the normal asset or its alternate launch velocity and scale.
  * Randomizes rotation, then builds the matrix for the initial frame.
  * Runs when the scaled-motion state begins. */
-void func_80121968(StgRec *record) {
+void Stg_init_scaled_motion(StgRec *record) {
     StgMove *motion=(StgMove *)record;
     VECTOR scale;
     if (record->f03 < 2) {
@@ -2610,7 +2610,7 @@ void func_80121968(StgRec *record) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121968);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", Stg_init_scaled_motion);
 #endif
 
 #ifdef NON_MATCHING
@@ -2619,7 +2619,7 @@ extern s16 D_80133100[];
  * Changes state at the height boundary and may allocate an impact effect.
  * Clamps velocity and scale, follows the player during the opening frames,
  * then rotates and scales the matrix before the common motion update. */
-void func_80121C14(StgRec *record) {
+void Stg_step_scaled_motion(StgRec *record) {
     StgPos *position = &((StgMove *)record)->pos; /* PS1-layout: real position sub-record, used for x/y/z. */
     StgFx *effect;
     VECTOR scale;
@@ -2665,14 +2665,14 @@ void func_80121C14(StgRec *record) {
     func_80122000(record);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121C14);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", Stg_step_scaled_motion);
 #endif
 
 #ifdef NON_MATCHING
 /* Releases the effect when its countdown expires, then rotates its matrix.
  * Shrinks and clamps the signed size, updates depth for mode zero, and scales.
  * Packs the size reloaded after the matrix calls into the draw color. */
-void func_80121ED4(StgRec *rec) {
+void St1a_step_spinning_fade(StgRec *rec) {
     St1aSpinDraw *draw = (St1aSpinDraw *)((u8 *)rec + 0x88); /* PS1-layout */
     VECTOR scale;
     u32 shade;
@@ -2698,7 +2698,7 @@ void func_80121ED4(StgRec *rec) {
     draw->color = 0x02000000 | shade | (shade << 8) | (shade << 16);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121ED4);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", St1a_step_spinning_fade);
 #endif
 
 /* Calls func_800341BC(&pos, 0x40, 0, 0xA000, f01, the address 0xC4 in the record, 0x04000040, 0,
@@ -2794,7 +2794,7 @@ void func_80122CC8(StgRec *arg0);
 /* Handles four special entry kinds or attaches an actor to its carrier.
  * The normal path saves direction and position, initializes fixed coordinates,
  * advances phase/count, steps the actor, then emits sound 0x1F4. */
-void func_80122268(StgRec *rec) {
+void St1a_init_carrier_attachment(StgRec *rec) {
     StgMove *motion;
 
     if (rec->f03 == 0xFF) {
@@ -2843,7 +2843,7 @@ void func_80122268(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122268);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", St1a_init_carrier_attachment);
 #endif
 
 extern u16 D_80133128;
@@ -2924,12 +2924,12 @@ void func_801226D0(StgRec *h) {
 extern s16 D_80133130;
 void func_80122BC8(StgRec *arg0);
 
-/* Proposed Stg_homing_trail_step: handles a hit and saves motion history,
+/* Handles a hit and saves motion history,
  * periodically spawning a trail record. It steers toward the linked target
  * during the first ten ticks, integrates fixed-point motion until tick 60,
  * then advances the actor state and calls the two trailing update helpers. */
 #ifdef NON_MATCHING
-void func_801226E4(StgRec *obj) {
+void Stg_homing_trail_step(StgRec *obj) {
     VECTOR delta;
     /* Vector helpers may leave the pad halfword untouched. */
     SVECTOR normal = {0};
@@ -2975,7 +2975,7 @@ void func_801226E4(StgRec *obj) {
             delta.vz >>= 2;
         }
         VectorNormalS(&delta, &normal);
-        func_80033F04(&turned, &normal, (SVECTOR *)((u8 *)obj + 0xCC), 0x165, 0x0FF069DA); /* PS1-layout: current direction */
+        Math_steer_direction(&turned, &normal, (SVECTOR *)((u8 *)obj + 0xCC), 0x165, 0x0FF069DA); /* PS1-layout: current direction */
         *(SVECTOR *)((u8 *)obj + 0xCC) = turned; /* PS1-layout */
         speed = obj->f6E;
         obj->f44 = (turned.vx * speed) >> 4;
@@ -3005,7 +3005,7 @@ void func_801226E4(StgRec *obj) {
     func_80122BC8(obj);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_801226E4);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", Stg_homing_trail_step);
 #endif
 
 extern s16 D_80133160[5];
@@ -3015,7 +3015,7 @@ extern s16 D_80133160[5];
  * actor at zero; the countdown also supplies the packed color channels.
  * The stage object kind is unknown. */
 void func_80122A24(StgRec *rec) {
-    /* Unused frame slot: the original's frame leaves sp+0x10..0x27 untouched, and the same-file sibling func_80122268 (frame 0x40,
+    /* Unused frame slot: the original's frame leaves sp+0x10..0x27 untouched, and the same-file sibling St1a_init_carrier_attachment (frame 0x40,
      * nothing read, written or address-taken at sp+0x10..0x37) covers it at the same offsets (11-07 rule). */
     s32 unused[4];
     s32 heading;
@@ -3128,7 +3128,7 @@ void func_80122DA4(StgRec *rec) {
     }
 }
 
-/* The record func_80122DEC steps: a step counter and its end (0x0A, 0x0B), a start colour at 0x14 and an end colour at 0x2C, four halfwords each (PS1-layout: offsets in the comments). */
+/* The record Stg_colour_fade_step steps: a step counter and its end (0x0A, 0x0B), a start colour at 0x14 and an end colour at 0x2C, four halfwords each (PS1-layout: offsets in the comments). */
 typedef struct {
     u8 pad00[0x0A];
     u8 step;         /* 0x0A */
@@ -3144,7 +3144,7 @@ void func_80036A88(s32 r, s32 g, s32 b, s32 near);
 
 #ifdef NON_MATCHING
 /* Blends the colour at 0x14 towards the one at 0x2C over f0B steps and hands it to func_80036A88; frees the record after the last step. */
-void func_80122DEC(StgRec *rec) {
+void Stg_colour_fade_step(StgRec *rec) {
     StgFade *fade = (StgFade *)rec; /* PS1-layout: the fade view of the record */
     s32 step = fade->step;
     s32 left;
@@ -3164,12 +3164,12 @@ void func_80122DEC(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122DEC);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", Stg_colour_fade_step);
 #endif
 
 #ifdef NON_MATCHING
-/* Identical to func_80122DEC (family of two). Blends the colour at 0x14 towards the one at 0x2C over f0B steps and hands it to func_80036A88; frees the record after the last step. */
-void func_80122FA0(StgRec *rec) {
+/* Identical to Stg_colour_fade_step (family of two). Blends the colour at 0x14 towards the one at 0x2C over f0B steps and hands it to func_80036A88; frees the record after the last step. */
+void Stg_colour_fade_step_alt(StgRec *rec) {
     StgFade *fade = (StgFade *)rec; /* PS1-layout: the fade view of the record */
     s32 step = fade->step;
     s32 left;
@@ -3189,7 +3189,7 @@ void func_80122FA0(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122FA0);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", Stg_colour_fade_step_alt);
 #endif
 
 extern u32 D_80133170[];

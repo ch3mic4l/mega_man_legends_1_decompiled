@@ -36,7 +36,7 @@ STATIC_ASSERT((long)&((StgPos32Arr *)0)->values == 0, stgpos32arr_values);
 #define STG_REWRITE_HALF(field) ((field) = (field))
 
 /* The original loads the flags byte at +0 (StgRec f00) and stores it back unchanged (lbu/sb of one field). Allowed by the user's 2026-11-10
- * ruling (question 25) for shl_05 Shl05_initialize_shot (0x800D8928), st05 func_80110214 and st17 func_8010B7A4 only: use it in no other function. */
+ * ruling (question 25) for shl_05 Shl05_initialize_shot (0x800D8928), st05 Stg_run_turn_countdown and st17 func_8010B7A4 only: use it in no other function. */
 #define STG_REWRITE_FLAGS(field) ((field) = (field))
 
 #endif

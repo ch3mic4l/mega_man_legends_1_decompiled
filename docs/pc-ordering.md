@@ -69,9 +69,9 @@ function, stored back at the end). The OT entry (`a0`) is a literal-based addres
 (Small-OT entry *i* is at display state + `0x70` + 4*i*.) Measured: the library `AddPrim` was met only in the MENU and STAGE phases
 (48 + 10 and 170 calls), none in LIVE: the stage code links with open-coded math. **`ClearOTagR`, all 7 sites:** `func_80011C90`
 (the frame loop) clears the small OT (`D_80098934` + `0x70`, n = 8), the big OT (`0x800A4D40` + (scratch byte << 14), n = 4096) and both
-512-entry tables (`0x8009BF88` and `0x8009AE48` + (scratch byte << 11), n = 512); `func_8001246C` (the alternate loop) the small and
-big OT; `Game_buf_reset` a small OT passed in `a0` (+ `0x70`, n = 8). **`DrawOTag`:** `func_80011C90` and `func_8001246C`, both
-`D_80098934` + `0x8C`. Alternate loop `func_8001246C` has no direct `jal` caller and was never entered in the measured run.
+512-entry tables (`0x8009BF88` and `0x8009AE48` + (scratch byte << 11), n = 512); `Debug_draw_crash_screen` (the alternate loop) the small and
+big OT; `Game_buf_reset` a small OT passed in `a0` (+ `0x70`, n = 8). **`DrawOTag`:** `func_80011C90` and `Debug_draw_crash_screen`, both
+`D_80098934` + `0x8C`. Alternate loop `Debug_draw_crash_screen` has no direct `jal` caller and was never entered in the measured run.
 
 **The 44 overlays never call the library**: they link primitives into the display state's small OT by open-coded link math (mask
 `0x00FFFFFF` / `0xFF000000`), taking the primitive pointer from scratchpad `0x70` and the display state from `D_80098934`.
@@ -136,7 +136,7 @@ intended capacities).
 | Mode 1, index 0 | `0x801B8000` (row 1) | `0x801C5000` / `0xD000` (= the next base) | pointer never moved: 0 bytes in the 64 mode-1 frames (57 LIVE, 7 STAGE) |
 | Mode 1, index 1 | `0x801C5000` (row 1) | `0x801D8000` / `0x13000` (the assumption: the buffer ends where the SUPPORT code is loaded, which is also where the table's first row puts index 1) | 0 bytes in the same frames |
 | Mode 2 (row 2) | `0x801B8000`, `0x801C8000` | `0x801C8000` / `0x10000` for index 0 (the next base) | unreachable: all 7 static stores to `Buf_mode` write 0 or 1 [S] |
-| Debug loop `func_8001246C` | `0x801B8000` + idx x `0x20000` (as mode 0) | | not entered |
+| Debug loop `Debug_draw_crash_screen` | `0x801B8000` + idx x `0x20000` (as mode 0) | | not entered |
 
 Use is about 22% of a `0x20000` buffer at most (28 KB); no frame came near an assumed end.
 
@@ -205,7 +205,7 @@ neither reading is decided.
 (`a1`) to the sound/sequence starter `func_8005382C` by the `Start_choice_list_step` family and to `func_8002FA38` by `func_8002FA10`;
 no primitive of any chain walk lay there [M]. `0x8015BC00` and `0x8015BD00` are flag bitmaps just below the IDX chunk at
 `0x8015C000` (`func_800177CC` zero-fills `0x8015BC00`..`0x8015BFFC`; `func_8001782C` clears bits in `0x8015BD00`), not OT or primitive
-buffers [S]. A cluster of constants `0x801F8000`..`0x801FFF80` in main (`func_80012BC4`, `Thread_slots_run`, `func_80012E10` and
+buffers [S]. A cluster of constants `0x801F8000`..`0x801FFF80` in main (`Thread_init_slots`, `Thread_slots_run`, `func_80012E10` and
 `func_80012E98` to `func_8001319C`) is another work area at the top of RAM; no chain touched it [M]; its identity is open.
 `0x801FFF00` in LOGO is the stack hint passed to `LoadExec` (`docs/boot-flow.md`).
 
@@ -279,5 +279,5 @@ the rest library). Of main's 33 game functions 32 are `INCLUDE_ASM`; `Map_draw_m
    measured frames, but nothing sampled the guard or these functions, so whether it ran is unknown.
 3. Which subsystem owns which small-OT slot; why slot 0 always links to the library terminator and slots 1/2 sometimes to the prim buffer.
 4. The `0x801F8000`..`0x801FFF80` work area at the top of RAM.
-5. `func_8001246C` (alternate loop; nothing calls it): debug only, or a mode the smoke does not reach.
+5. `Debug_draw_crash_screen` (alternate loop; nothing calls it): debug only, or a mode the smoke does not reach.
 6. The real capacity of the frame buffers (no bounds check; the endpoints are [A]) and the size of the model primitive blocks.

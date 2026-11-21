@@ -64,7 +64,7 @@ void func_80101D1C(StgRec *arg0);
 extern u32 D_80117540[];
 void func_80101D3C(ObjHdr *arg0);
 void func_80102D70(StgRec *arg0, StgFx *arg1);
-void func_80102DC8(StgRec *arg0, StgFx *arg1);
+void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
 extern u32 D_80117590[];
 void func_80102E04(ObjHdr *arg0);
 void func_80103798(StgRec *arg0);
@@ -102,7 +102,7 @@ void func_801069F4(StgRec *arg0);
 void func_80106DD4(StgFx *arg0);
 void func_80106E10(StgFx *arg0);
 extern u32 D_80117784[];
-void func_80106F6C(StgRec *arg0);
+void Stg_player_contact_state_run(StgRec *arg0);
 void func_8010710C(StgRec *arg0);
 void func_80107114(StgRec *arg0);
 void func_80107134(StgFx *arg0);
@@ -113,8 +113,8 @@ extern u32 D_80117838[];
 void func_80107DA0(ObjHdr *arg0);
 void func_80108824(StgRec *arg0);
 extern u32 D_80118208[];
-void func_80108F14(ObjHdr *arg0);
-void func_801092CC(StgRec *arg0);
+void Stg_near_actor_run(ObjHdr *arg0);
+void Stg_near_actor_release(StgRec *arg0);
 extern u32 D_80118238[];
 void Stg_idle_run(StgRec *arg0);
 extern u8 D_80118248[][16];
@@ -123,7 +123,7 @@ void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
 void Stg_idle_action_end(StgRec *arg0);
-void func_80109474(StgRec *arg0);
+void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 D_80118288[];
 void Stg_near_mode1_run(StgRec *arg0);
 void func_801094CC(StgRec *arg0);
@@ -134,7 +134,7 @@ extern u8 D_80118314[];
 void func_80109524(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_80109688(StgRec *arg0);
-void func_8010976C(StgRec *arg0);
+void Stg_near_mode1_wait(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_80109794(StgRec *arg0);
 void func_80109810(StgRec *arg0);
@@ -149,51 +149,51 @@ void func_80109BB8(StgRec *arg0);
 extern u8 D_80118350[][16];
 extern u8 D_80118340[];
 void func_80109BEC(StgRec *arg0);
-void func_8010A05C(StgRec *arg0);
+void Stg_near_mode2_wait(StgRec *arg0);
 void func_8010A084(StgRec *arg0);
 void func_8010A12C(StgRec *arg0);
 extern u32 D_80118380[];
 void Stg_wander_run(StgRec *arg0);
 void Stg_wander_init(StgRec *arg0);
-void func_8010A618(StgRec *arg0);
+void Stg_wander_wait(StgRec *arg0);
 void Stg_wander_circle(StgRec *arg0);
 void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 D_801183EC[];
 void Stg_near_mode4_run(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
-void func_8010A7D8(StgRec *arg0);
+void Stg_near_mode4_face_begin(StgRec *arg0);
 extern u32 D_80098A58;
 extern s8 D_800987B0[];
-void func_8010A8C4(StgRec *arg0);
-void func_8010A998(StgRec *arg0);
-u8 func_8010AA3C(StgRec *);
-void func_8010AAC0(StgRec *arg0);
+void Stg_near_mode4_face_track(StgRec *arg0);
+void Stg_near_mode4_face_anim_wait(StgRec *arg0);
+u8 Stg_near_face_skip_turn_back(StgRec *);
+void Stg_near_mode4_face_end(StgRec *arg0);
 extern u32 D_801183FC[];
 void Stg_near_mode5_run(StgRec *arg0);
-void func_8010ABC0(StgRec *arg0);
-void func_8010ACAC(StgRec *arg0);
-void func_8010AD80(StgRec *arg0);
+void Stg_near_mode5_face_begin(StgRec *arg0);
+void Stg_near_mode5_face_track(StgRec *arg0);
+void Stg_near_mode5_face_end(StgRec *arg0);
 extern u32 D_80118408[];
 void Stg_near_mode6_run(StgRec *arg0);
-void func_8010AE80(StgRec *arg0);
-void func_8010AFD4(StgRec *arg0);
-void func_8010B024(StgRec *arg0);
+void Stg_near_mode6_begin(StgRec *arg0);
+void Stg_near_mode6_behind_wait(StgRec *arg0);
+void Stg_near_mode6_behind_end(StgRec *arg0);
 extern u32 D_80118420[];
 void Stg_near_mode7_run(StgRec *arg0);
 u32 func_8003A13C(void);
-void func_8010B224(StgRec *arg0);
+void Stg_near_mode7_request_post(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
-void func_8010B2AC(StgRec *arg0);
-void func_8010B364(StgRec *arg0);
+void Stg_near_mode7_face_track(StgRec *arg0);
+void Stg_near_mode7_play_wait(StgRec *arg0);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
-void func_8010B3BC(StgRec *arg0);
+void Stg_near_mode7_face_end(StgRec *arg0);
 extern u32 D_80118434[];
 void Stg_near_mode8_run(StgRec *arg0);
-void func_8010B4CC(StgRec *arg0);
-void func_8010B5B4(StgRec *arg0);
-void func_8010B634(StgRec *arg0);
+void Stg_near_mode8_face_begin(StgRec *arg0);
+void Stg_near_mode8_face_track(StgRec *arg0);
+void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_8010B7DC(s32 arg0);
@@ -210,7 +210,7 @@ void func_8010E170(StgRec *arg0);
 void func_8010E6E8(StgRec *arg0);
 void func_8010ED4C(StgRec *arg0);
 extern u32 D_80118570[];
-void func_8010FB74(StgRec *arg0);
+void Stg_ground_obj_mode5_run(StgRec *arg0);
 void func_801109F0(StgRec *arg0);
 void func_80110FF4(StgRec *arg0);
 void func_80111E70(StgRec *arg0);
@@ -590,10 +590,9 @@ extern u32 D_80118D54;
 extern u32 D_80118D58;
 void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
 
-/* Init step: unless flag 0x53 is set, spawns three type-0x11 objects (slot 0..2) at the
- * (x, z) pairs of D_80118C54 with y = -1, keeps their PS1 addresses in D_80118D50..58, calls
- * func_8001E460(0xC, 1, 3) and moves on to state 1; with the flag set it goes to state 2. */
-void func_80114BC8(StgRec *stage) {
+/* Spawns and places three kind-0x11 boss actors while flag 0x53 is clear.
+ * Keeps their addresses in D_80118D50 through D_80118D58 for the battle controller. */
+void St13_spawn_boss_actor_trio(StgRec *stage) {
     u32 slot;
 
     if (Sce_flag_test(0x53) != 0) {
@@ -604,24 +603,24 @@ void func_80114BC8(StgRec *stage) {
     D_80118D54 = 0;
     D_80118D58 = 0;
     for (slot = 0; slot < 3; slot++) {
-        StgRec *obj = (StgRec *)func_80031498();
+        StgRec *actor = (StgRec *)func_80031498();
 
-        if (obj != 0) {
-            obj->f00 = 1;
-            obj->f02 = 0x11;
-            obj->f03 = slot;
-            obj->f0C = 0;
-            obj->f0D = 0;
-            obj->pos.x = D_80118C54[slot].x;
-            obj->pos.y = -1;
-            obj->pos.z = D_80118C54[slot].z;
-            obj->f1C = obj->pos.x * 65536;
-            obj->f20 = obj->pos.y * 65536;
-            obj->f24 = obj->pos.z * 65536;
-            obj->f54 = 0;
-            obj->f56 = 0;
-            obj->f58 = 0;
-            D_80118D50[slot] = PS1_A(obj);
+        if (actor != 0) {
+            actor->f00 = 1;
+            actor->f02 = 0x11;
+            actor->f03 = slot;
+            actor->f0C = 0;
+            actor->f0D = 0;
+            actor->pos.x = D_80118C54[slot].x;
+            actor->pos.y = -1;
+            actor->pos.z = D_80118C54[slot].z;
+            actor->f1C = actor->pos.x * 65536;
+            actor->f20 = actor->pos.y * 65536;
+            actor->f24 = actor->pos.z * 65536;
+            actor->f54 = 0;
+            actor->f56 = 0;
+            actor->f58 = 0;
+            D_80118D50[slot] = PS1_A(actor);
         }
     }
     func_8001E460(0xC, 1, 3);
@@ -639,38 +638,36 @@ void func_8005D4D4(void);
 
 extern u8 D_80098788;
 
-/* When the player's (u16)pos.y > 0xFFD7, player f06 mask 0x40 is clear, D_80098788 == 0 and
- * func_80042238(player) != 0: func_8001A008(0x32, 0, 0), func_8001DA8C(0x64B), func_8005D4D4();
- * player kind = 3, f09 = 1, fBD |= 0x10; savedPos = pos, savedFix = the unsigned halfwords of pos
- * << 16, f448 = 0, savedRot = rot; func_80053A08(0, 0x14); f09++ of the record. */
-void func_80114D2C(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Waits for the player's upper approach and control handoff before starting the boss introduction.
+ * Saves the player's pose and requests message 0x14. */
+void St13_start_boss_intro_at_upper_height(StgRec *controller) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
     /* NEEDED: widening `px` from s16 to s32 gives 1 differing line (formlint). */
-    s16 px;
+    s16 player_x;
     /* NEEDED: widening `pz` from s16 to s32 gives 1 differing line (formlint). */
-    s16 pz;
+    s16 player_z;
 
-    if (((u16)pl->pos.y > 0xFFD7U) && !(pl->f06 & 0x40) && (D_80098788 == 0) && (func_80042238((u8 *)pl) != 0)) {
+    if (((u16)player->pos.y > 0xFFD7U) && !(player->f06 & 0x40) && (D_80098788 == 0) && (func_80042238((u8 *)player) != 0)) {
         func_8001A008(0x32, 0, 0);
         func_8001DA8C(0x64BU);
         func_8005D4D4();
-        pl->kind = 3;
-        pl->f09 = 1;
-        pl->fBD |= 0x10;
-        px = pl->pos.x;
-        pl->savedPos.x = px;
-        pl->savedPos.y = pl->pos.y;
-        pz = pl->pos.z;
-        pl->savedPos.z = pz;
-        pl->savedFix.x = (u32)(u16)px << 0x10;
-        pl->savedFix.y = (u32)(u16)pl->pos.y << 0x10;
-        pl->savedFix.z = (u32)(u16)pz << 0x10;
-        pl->f448 = 0;
-        pl->savedRot.x = pl->rot.x;
-        pl->savedRot.y = pl->rot.y;
-        pl->savedRot.z = pl->rot.z;
+        player->kind = 3;
+        player->f09 = 1;
+        player->fBD |= 0x10;
+        player_x = player->pos.x;
+        player->savedPos.x = player_x;
+        player->savedPos.y = player->pos.y;
+        player_z = player->pos.z;
+        player->savedPos.z = player_z;
+        player->savedFix.x = (u32)(u16)player_x << 0x10;
+        player->savedFix.y = (u32)(u16)player->pos.y << 0x10;
+        player->savedFix.z = (u32)(u16)player_z << 0x10;
+        player->f448 = 0;
+        player->savedRot.x = player->rot.x;
+        player->savedRot.y = player->rot.y;
+        player->savedRot.z = player->rot.z;
         func_80053A08(0, 0x14);
-        rec->f09++;
+        controller->f09++;
     }
 }
 
@@ -679,10 +676,9 @@ extern s32 D_80118C74;
 extern s32 D_80118C78;
 extern s32 D_80118C7C;
 
-/* If D_80098A58 mask 0x08000000 is clear: func_80042314(player), player fBD &= 0xBF, f0D = 1 on
- * the three records at D_80118D50[0], D_80118D54 and D_80118D58, then Hud_row_take(rec, 0, y,
- * 0x51, v) for them with (y, v) = (0, D_80118C74), (0x14, D_80118C78), (0x28, D_80118C7C); f09++. */
-void func_80114E98(StgRec *rec) {
+/* Releases player control after the intro and activates the three boss actors.
+ * Assigns their HUD rows at Y positions 0, 0x14 and 0x28. */
+void St13_activate_boss_actor_trio(StgRec *controller) {
     if (!(D_80098A58 & 0x08000000)) {
         func_80042314(D_800B51B0);
         ((PL_WORK *)D_800B51B0)->fBD &= 0xBF;
@@ -692,7 +688,7 @@ void func_80114E98(StgRec *rec) {
         Hud_row_take(PS1_P(u8, D_80118D50[0]), 0, 0, 0x51, D_80118C74);
         Hud_row_take(PS1_P(u8, D_80118D54), 0, 0x14, 0x51, D_80118C78);
         Hud_row_take(PS1_P(u8, D_80118D58), 0, 0x28, 0x51, D_80118C7C);
-        rec->f09++;
+        controller->f09++;
     }
 }
 void func_8001D854(u8 arg0);
@@ -731,19 +727,19 @@ void func_80114F98(StgRec *rec) {
     }
 }
 
-/* If D_80098788 == 0: func_8001A008(0x31, 0, 0), f09++. */
-void func_80115060(StgRec *rec) {
+/* Waits for D_80098788 to clear, plays sound 0x31 and advances the boss sequence. */
+void St13_cue_boss_completion_sound(StgRec *controller) {
     if (D_80098788 == 0) {
         func_8001A008(0x31, 0, 0);
-        rec->f09++;
+        controller->f09++;
     }
 }
 
 
-/* If D_80098A58 mask 0x08000000 is clear: f08 = 2. */
-void func_801150B0(StgRec *rec) {
+/* Moves the boss controller to state 2 after the message flag clears. */
+void St13_finish_boss_controller(StgRec *controller) {
     if (!(D_80098A58 & 0x08000000)) {
-        rec->f08 = 2;
+        controller->f08 = 2;
     }
 }
 

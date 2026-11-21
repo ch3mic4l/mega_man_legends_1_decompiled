@@ -12,7 +12,7 @@ typedef struct {
     u32 link;
 } NearRec;
 PS1_LAYOUT(NearRec, 12);
-extern NearRec D_800A2F48[]; /* the table func_8003450C pairs up (D_800A2F4E is its first flags halfword) */
+extern NearRec D_800A2F48[]; /* the table Nearobj_collide_pairs pairs up (D_800A2F4E is its first flags halfword) */
 extern u32 D_800A32E0[];     /* per record: the word the caller passes as its seventh argument */
 extern u32 D_800BE478[];     /* 24 stored addresses of objects (C1) */
 extern s32 D_80098560, Nearobj_selected_id, Nearobj_switch_cooldown; /* three words that Nearobj_state_clear clears with the near-object state */

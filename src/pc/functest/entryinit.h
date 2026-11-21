@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic stage-object, player and save-flag states and callee results.
- * The shared model of the stage entry-object initialiser, three copies with identical asm: st0e func_80109DEC, st13 func_80105A5C,
- * st14 func_80101F2C (model: asm/us/ovl/st0e/nonmatchings/text_80109094/func_80109DEC.s; the copies differ only in their data
+ * The shared model of the stage entry-object initialiser, three copies with identical asm: st0e Stg_init_entry_object, st13 Stg_init_entry_object,
+ * st14 Stg_init_entry_object (model: asm/us/ovl/st0e/nonmatchings/text_80109094/Stg_init_entry_object.s; the copies differ only in their data
  * addresses). Built from the asm, not from the C: the matrix words and the repeated halfword clears, the heading (s8)f0F * 16 at +0x32,
  * RotMatrixYXZ(+0x30, +0x18), func_8002F9C4(rec, 0 in stage 0xE else rec + 0xC), f0B = f0D read after that call; the ruins test (lb stage
  * 0xE or 0x14, or lhu stage/area halfword 0x13); its used arm (f05 low nibble or lh D_800C1CA4), its standing arm (lh x and z against the

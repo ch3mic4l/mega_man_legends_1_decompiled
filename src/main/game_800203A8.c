@@ -337,7 +337,7 @@ void func_800221E0(void);
  * cleared (func_8001782C) and func_800221E0 runs. */
 void Map_draw_tiles(void) {
     s32 yaw_sin, yaw_cos, term, k, yaw, left, right, top, bottom, x, y; /* term: the pitch scale, then the half-width, then a skip window base */
-    s32 x_lo, x_hi, z_lo, z_hi, q0, q1;
+    s32 x_lo, x_hi, z_lo, z_hi, yaw_minus, yaw_plus;
     SVECTOR pos;
 
     D_8009886C[0] = 0;
@@ -400,18 +400,18 @@ void Map_draw_tiles(void) {
         SP_S16(0x106) = SP_U8(0x43);
     }
     yaw = D_800A3A12[0];
-    q0 = (yaw - 0x100) & 0xFFF;
-    q1 = (yaw + 0x100) & 0xFFF;
+    yaw_minus = (yaw - 0x100) & 0xFFF;
+    yaw_plus = (yaw + 0x100) & 0xFFF;
     {
-        s32 sa = rsin(q0) + 1, sb = rsin(q1) + 1, ca = rcos(q0) + 1, cb = rcos(q1) + 1;
+        s32 sin_minus = rsin(yaw_minus) + 1, sin_plus = rsin(yaw_plus) + 1, cos_minus = rcos(yaw_minus) + 1, cos_plus = rcos(yaw_plus) + 1;
 
         if (!((D_800A3A12[0] - 0x200) & 0x400)) {
-            SP_S16(0x108) = (ca * 0x1000) / -sa;
-            SP_S16(0x10A) = (cb * 0x1000) / -sb;
+            SP_S16(0x108) = (cos_minus * 0x1000) / -sin_minus;
+            SP_S16(0x10A) = (cos_plus * 0x1000) / -sin_plus;
             Map_scan_columns(x_lo, x_hi, z_lo, z_hi);
         } else {
-            SP_S16(0x108) = (sa * 0x1000) / -ca;
-            SP_S16(0x10A) = (sb * 0x1000) / -cb;
+            SP_S16(0x108) = (sin_minus * 0x1000) / -cos_minus;
+            SP_S16(0x10A) = (sin_plus * 0x1000) / -cos_plus;
             Map_scan_rows(x_lo, x_hi, z_lo, z_hi);
         }
     }

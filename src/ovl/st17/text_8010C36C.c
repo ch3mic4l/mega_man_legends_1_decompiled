@@ -206,44 +206,45 @@ void func_8010C6A0(ObjHdr *h) {
 
 void func_8002F9EC(u8 *, u8 *);
 
-/* Object handler: copies the motion block to its previous values, initialises on the first call, eases the vertical offset f48 towards 0 (or sets it to a lead depending on the height) and adds it to pos.z. */
-void func_8010C6DC(StgRec *obj, s32 *unused_1) {
-    s32 level;
+/* Initializes the actor and saves its prior transform.
+ * Applies negative Z velocity above a variant-dependent Z threshold and eases it toward zero below that threshold. */
+void St17_step_actor_z_velocity_limit(StgRec *actor, s32 *unused_subrecord) {
+    s32 variant;
 
-    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
-    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
-    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    obj->fAD = *(u8 *)&obj->fAC;
-    if (obj->f08 == 0) {
-        obj->f00 |= 0x42;
-        func_8002F9EC((u8 *)obj, (u8 *)0);
-        obj->f158 = 0x0C000C00;
-        STG_SET_SCALEZ_COLOUR(obj, 0xC00, 0); /* then f15E is stored on top: one final 0x42100C00 word changes the code */
-        obj->f15E = 0x4210;
-        obj->f78 = 0;
-        obj->fAC = 0;
-        obj->fAD = 0xFF;
-        obj->f48 = 0;
-        obj->f09 = 0;
-        obj->f08 = obj->f08 + 1;
+    ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+    ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+    ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
+    actor->fAD = *(u8 *)&actor->fAC;
+    if (actor->f08 == 0) {
+        actor->f00 |= 0x42;
+        func_8002F9EC((u8 *)actor, (u8 *)0);
+        actor->f158 = 0x0C000C00;
+        STG_SET_SCALEZ_COLOUR(actor, 0xC00, 0); /* then f15E is stored on top: one final 0x42100C00 word changes the code */
+        actor->f15E = 0x4210;
+        actor->f78 = 0;
+        actor->fAC = 0;
+        actor->fAD = 0xFF;
+        actor->f48 = 0;
+        actor->f09 = 0;
+        actor->f08 = actor->f08 + 1;
     }
-    level = obj->f0C;
-    if (level < 5) {
-        if (((StgMove *)obj)->pos.z > level * 0x540 + 0x1E00) {
-            obj->f48 = -((5 - level) * 4);
-        } else if (obj->f48 < 0) {
-            obj->f48 = obj->f48 + 8;
-            if (obj->f48 > 0) {
-                obj->f48 = 0;
+    variant = actor->f0C;
+    if (variant < 5) {
+        if (((StgMove *)actor)->pos.z > variant * 0x540 + 0x1E00) {
+            actor->f48 = -((5 - variant) * 4);
+        } else if (actor->f48 < 0) {
+            actor->f48 = actor->f48 + 8;
+            if (actor->f48 > 0) {
+                actor->f48 = 0;
             }
         }
     }
-    ((StgMove *)obj)->pos.z = ((StgMove *)obj)->pos.z + obj->f48;
-    ((StgMove *)obj)->fix.z = (s32)((u32)(s32)((StgMove *)obj)->pos.z << 0x10);
-    if (*(u8 *)&obj->fAC != obj->fAD) {
-        func_800322A8((u8 *)obj, *(u8 *)&obj->fAC, 0);
+    ((StgMove *)actor)->pos.z = ((StgMove *)actor)->pos.z + actor->f48;
+    ((StgMove *)actor)->fix.z = (s32)((u32)(s32)((StgMove *)actor)->pos.z << 0x10);
+    if (*(u8 *)&actor->fAC != actor->fAD) {
+        func_800322A8((u8 *)actor, *(u8 *)&actor->fAC, 0);
     } else {
-        func_80032488(obj);
+        func_80032488(actor);
     }
 }
 
@@ -913,119 +914,112 @@ void func_8010EFC8(StgRec *arg0, StgRec *arg1, s32 arg2);
 
 extern s16 D_800BBCF8[];
 
-/* Works on the counter buffer at sub. When state is 0, clears the word at +0x144, increments the
- * byte at +0x13C if f09 is 7, else the byte at +0x13D, saves pos.y in +0x1C and clears +0x18; with
- * mask 0x40 set in the halfword at +0x14 it ORs that with 1 and returns, else state++. While the
- * halfword at +0x18 is below 0xC0 it picks sel from it (0x14 and 0x74 give 0, 0x28 and 0x88 give 1,
- * 0x3C and 0x9C give 2) and increments it; otherwise it zeroes it and calls func_8010ECD4(obj,
- * sub). Calls func_8010EE0C(obj, sub, sel) when sel was set. When +0x18 equals 0xC0, sets mask
- * 0x04 in the byte at +0x140 if it is clear and the word at +0x144 is nonzero. With mask 0x40 set
- * in +0x14 and (+0x18 & 0x3F) zero, zeroes +0x18 and sets mask 0x01 in +0x14. Last pos.y = (+0x1C)
- * + (D_800BBCF8[+0x18 & 0x3F] * 0x400 >> 16) and f20 = pos.y << 16. */
-void func_8010D6EC(StgRec *obj, StgSubTail *sub) {
-    StgCounters *ctr = (StgCounters *)sub; /* PS1-layout: the table passes the record as StgSubTail; this function views it as the counter record */
-    s32 sel = -1;
-    s32 y;
+/* Bobs the actor over a 0xC0-tick cycle and advances its counters.
+ * Selects one of three effects at six fixed ticks within each cycle. */
+void St17_step_timed_effect_bob(StgRec *actor, StgSubTail *sub) {
+    StgCounters *ramp = (StgCounters *)sub; /* PS1-layout: the table passes the record as StgSubTail; this function views it as the counter record */
+    s32 effect_index = -1;
+    s32 height;
     s32 flags;
 
-    if (obj->state == 0) {
-        ctr->f144 = 0;
-        if (obj->f09 == 7) {
-            ctr->f13C += 1;
+    if (actor->state == 0) {
+        ramp->f144 = 0;
+        if (actor->f09 == 7) {
+            ramp->f13C += 1;
         } else {
-            ctr->f13D += 1;
+            ramp->f13D += 1;
         }
-        ctr->f1C = obj->pos.y;
-        ctr->f18 = 0;
-        flags = ctr->f14;
+        ramp->f1C = actor->pos.y;
+        ramp->f18 = 0;
+        flags = ramp->f14;
         if (flags & 0x40) {
-            ctr->f14 = flags | 1;
+            ramp->f14 = flags | 1;
             return;
         }
-        obj->state += 1;
+        actor->state += 1;
     }
-    if (ctr->f18 < 0xC0) {
-        switch (ctr->f18) {
+    if (ramp->f18 < 0xC0) {
+        switch (ramp->f18) {
         case 0x74:
         case 0x14:
-            sel = 0;
+            effect_index = 0;
             break;
         case 0x88:
         case 0x28:
-            sel = 1;
+            effect_index = 1;
             break;
         case 0x3C:
         case 0x9C:
-            sel = 2;
+            effect_index = 2;
             break;
         }
-        ctr->f18 = ctr->f18 + 1;
+        ramp->f18 = ramp->f18 + 1;
     } else {
-        ctr->f18 = 0;
-        func_8010ECD4(obj, ctr);
+        ramp->f18 = 0;
+        func_8010ECD4(actor, ramp);
     }
-    if (sel != -1) {
-        func_8010EE0C(obj, (StgRec *)ctr, sel);
+    if (effect_index != -1) {
+        func_8010EE0C(actor, (StgRec *)ramp, effect_index);
     }
-    if (ctr->f18 == 0xC0) {
-        if (!(ctr->f140 & 4) && (ctr->f144 != 0)) {
-            ctr->f140 |= 4;
+    if (ramp->f18 == 0xC0) {
+        if (!(ramp->f140 & 4) && (ramp->f144 != 0)) {
+            ramp->f140 |= 4;
         }
     }
-    if ((ctr->f14 & 0x40) && !(ctr->f18 & 0x3F)) {
-        ctr->f18 = 0;
-        ctr->f14 |= 1;
+    if ((ramp->f14 & 0x40) && !(ramp->f18 & 0x3F)) {
+        ramp->f18 = 0;
+        ramp->f14 |= 1;
     }
-    y = ctr->f1C + (D_800BBCF8[ctr->f18 & 0x3F] * 0x400 >> 16); /* matching form: a plain >> 6 of the table entry compiles to lhu, sll 16, sra 22; the original loads it with lh, sra 6 */
-    obj->pos.y = y;
-    obj->f20 = (u32)y << 0x10;
+    height = ramp->f1C + (D_800BBCF8[ramp->f18 & 0x3F] * 0x400 >> 16); /* matching form: a plain >> 6 of the table entry compiles to lhu, sll 16, sra 22; the original loads it with lh, sra 6 */
+    actor->pos.y = height;
+    actor->f20 = (u32)height << 0x10;
 }
 
-/* Sibling of func_8010D6EC on the same counter record, a 0xC0-step ramp: at state 0 saves pos.y in +0x1C, clears +0x18 and bumps
+/* Sibling of St17_step_timed_effect_bob on the same counter record, a 0xC0-step ramp: at state 0 saves pos.y in +0x1C, clears +0x18 and bumps
  * the byte +0x13E (mask 0x40 of +0x14 set: ORs 1 into it and returns). Then +0x18 counts up; below 0xC0 each multiple of 24
  * calls func_8010EFC8 with its index, at 0x100 it restarts and calls func_8010ECD4. pos.y = +0x1C + a table wave. */
-/* Advances the 0x100-step counter ramp, dispatches its 24-step selections and updates pos.y.
- * The owning object and the wave table remain unidentified, so the offset names stay. */
-void func_8010D908(StgRec *obj, StgSubTail *sub) {
-    StgCounters *ctr = (StgCounters *)sub; /* PS1-layout: the table passes the record as StgSubTail; this function views it as the counter record */
+/* Bobs the actor through a 0x100-tick cycle and selects effects every 24 ticks below 0xC0.
+ * Resets the cycle and calls the counter-update helper at 0x100. */
+void St17_step_effect_bob_in_24_tick_intervals(StgRec *actor, StgSubTail *sub) {
+    StgCounters *counters = (StgCounters *)sub; /* PS1-layout: the table passes the record as StgSubTail; this function views it as the counter record */
     s32 selection = -1;
-    s32 y;
+    s32 height;
     s32 flags;
     u16 base_y; /* narrow: the stores to +0x18 and +0x1C come after the loads of +0x16 and +0x14; widening it to u32 or s32 changes 1 line */
 
-    if (obj->state == 0) {
+    if (actor->state == 0) {
         /* Carry Q2 (2026-11-11): obj and ctr may alias; read obj->pos.y before
          * ctr->f13E changes. No temp-free store order matches (ctstudy1 S2). */
-        base_y = obj->pos.y;
-        ctr->f13E += 1;
-        flags = ctr->f14;
-        ctr->f18 = 0;
-        ctr->f1C = base_y;
+        base_y = actor->pos.y;
+        counters->f13E += 1;
+        flags = counters->f14;
+        counters->f18 = 0;
+        counters->f1C = base_y;
         if (flags & 0x40) {
-            ctr->f14 = flags | 1;
+            counters->f14 = flags | 1;
             return;
         }
-        obj->state += 1;
+        actor->state += 1;
     }
-    if (ctr->f18 < 0x100) {
-        if (ctr->f18 < 0xC0 && ctr->f18 % 24 == 0) {
-            selection = ctr->f18 / 24;
+    if (counters->f18 < 0x100) {
+        if (counters->f18 < 0xC0 && counters->f18 % 24 == 0) {
+            selection = counters->f18 / 24;
         }
-        ctr->f18 = ctr->f18 + 1;
+        counters->f18 = counters->f18 + 1;
     } else {
-        ctr->f18 = 0;
-        func_8010ECD4(obj, ctr);
+        counters->f18 = 0;
+        func_8010ECD4(actor, counters);
     }
     if (selection != -1) {
-        func_8010EFC8(obj, (StgRec *)ctr, selection);
+        func_8010EFC8(actor, (StgRec *)counters, selection);
     }
-    if ((ctr->f14 & 0x40) && !(ctr->f18 & 0x3F)) {
-        ctr->f18 = 0;
-        ctr->f14 |= 1;
+    if ((counters->f14 & 0x40) && !(counters->f18 & 0x3F)) {
+        counters->f18 = 0;
+        counters->f14 |= 1;
     }
-    y = ctr->f1C + (D_800BBCF8[ctr->f18 & 0x3F] * 0x400 >> 16); /* matching form: as in func_8010D6EC (lh, sra 6) */
-    obj->pos.y = y;
-    obj->f20 = (u32)y << 0x10;
+    height = counters->f1C + (D_800BBCF8[counters->f18 & 0x3F] * 0x400 >> 16); /* matching form: as in St17_step_timed_effect_bob (lh, sra 6) */
+    actor->pos.y = height;
+    actor->f20 = (u32)height << 0x10;
 }
 
 /* The effect-owner record: the two effect records it spawned (by address, at +4 and +8) and the sway counters (PS1-layout, 0x144 bytes viewed). */
@@ -1057,90 +1051,83 @@ void func_8010F0D8(StgRec *arg0, StgFxPair *arg1);
 
 void func_800318D8(u8 *);
 
-/* Switch on state. Case 0 zeroes the halfwords f18 and f1A and f4E and f50 of the record, state++
- * and falls into case 1, which calls func_8010EA58. Case 2 ORs the byte f140 with 0x40, calls
- * func_8010F0D8 and does state++. Case 3 waits until the record held at the word f04 or the one at
- * f08 is non-NULL with f0C nonzero, then sets f18 = 0 and state++. Case 4 counts f18 up to 0x5A (at
- * f18 == 0 it ORs 0x80 into f0C of each non-NULL held record and zeroes the words f04 and f08),
- * then sets state = 2. When state >= 2 afterwards, pos.y = f1C + (D_800BBCF8[f1A & 0x3F] * 0x400 >>
- * 16) and f20 = pos.y << 16; each non-NULL held record gets pos.y = pos.y + D_8011BEC8[1]; f1A++
- * and, when (f14 & 0x100) is set and (f1A & 0x3F) == 0, func_800318D8 is called on each non-NULL
- * held record and f14 is ORed with 1. */
-void func_8010DA94(StgRec *obj, StgSubTail *sub) {
-    StgFxHold *fx = (StgFxHold *)sub; /* PS1-layout: the table passes the record as StgSubTail; this function views it as the effect owner */
-    StgRec *e;
-    StgRec *e1;
-    StgRec *e2;
-    StgRec *e3;
-    StgRec *e4;
-    s32 y;
+/* Waits for either linked effect to start, then releases the pair and waits 0x5A ticks.
+ * Bobs the actor and any live links together using D_800BBCF8. */
+void St17_step_bobbing_linked_effects(StgRec *actor, StgSubTail *sub) {
+    StgFxHold *owner = (StgFxHold *)sub; /* PS1-layout: the table passes the record as StgSubTail; this function views it as the effect owner */
+    StgRec *effect;
+    StgRec *first_active;
+    StgRec *second_active;
+    StgRec *first_effect;
+    StgRec *second_effect;
+    s32 height;
 
-    switch (obj->state) {
+    switch (actor->state) {
     case 0:
-        fx->f18 = 0;
-        fx->f1A = 0;
-        obj->f4E = 0;
-        obj->f50 = 0;
-        obj->state += 1;
+        owner->f18 = 0;
+        owner->f1A = 0;
+        actor->f4E = 0;
+        actor->f50 = 0;
+        actor->state += 1;
         /* fallthrough */
     case 1:
-        func_8010EA58(obj, (s32 *)fx);
+        func_8010EA58(actor, (s32 *)owner);
         break;
     case 2:
-        fx->f140 |= 0x40;
-        func_8010F0D8(obj, (StgFxPair *)fx);
-        obj->state = obj->state + 1;
+        owner->f140 |= 0x40;
+        func_8010F0D8(actor, (StgFxPair *)owner);
+        actor->state = actor->state + 1;
         break;
     case 3:
-        e1 = PS1_P(StgRec, fx->f04);
-        if ((e1 != NULL && e1->f0C != 0) || ((e2 = PS1_P(StgRec, fx->f08)) != NULL && e2->f0C != 0)) {
-            fx->f18 = 0;
-            obj->state = obj->state + 1;
+        first_active = PS1_P(StgRec, owner->f04);
+        if ((first_active != NULL && first_active->f0C != 0) || ((second_active = PS1_P(StgRec, owner->f08)) != NULL && second_active->f0C != 0)) {
+            owner->f18 = 0;
+            actor->state = actor->state + 1;
         }
         break;
     case 4:
-        if (fx->f18 < 0x5A) {
-            if (fx->f18 == 0) {
-                e3 = PS1_P(StgRec, fx->f04);
-                if (e3 != NULL) {
-                    e3->f0C = e3->f0C | 0x80;
-                    fx->f04 = 0;
+        if (owner->f18 < 0x5A) {
+            if (owner->f18 == 0) {
+                first_effect = PS1_P(StgRec, owner->f04);
+                if (first_effect != NULL) {
+                    first_effect->f0C = first_effect->f0C | 0x80;
+                    owner->f04 = 0;
                 }
-                e4 = PS1_P(StgRec, fx->f08);
-                if (e4 != NULL) {
-                    e4->f0C = e4->f0C | 0x80;
-                    fx->f08 = 0;
+                second_effect = PS1_P(StgRec, owner->f08);
+                if (second_effect != NULL) {
+                    second_effect->f0C = second_effect->f0C | 0x80;
+                    owner->f08 = 0;
                 }
             }
-            fx->f18 = fx->f18 + 1;
+            owner->f18 = owner->f18 + 1;
         } else {
-            obj->state = 2;
+            actor->state = 2;
         }
         break;
     }
-    if (obj->state >= 2) {
-        y = fx->f1C + (D_800BBCF8[fx->f1A & 0x3F] * 0x400 >> 16); /* matching form: a plain >> 6 of the table entry compiles to lhu, sll 16, sra 22; the original loads it with lh, sra 6 */
-        obj->pos.y = y;
-        obj->f20 = (u32)y << 16;
-        e = PS1_P(StgRec, fx->f04);
-        if (e != NULL) {
-            e->pos.y = obj->pos.y + D_8011BEC8[1]; /* pos.y is reread, not cached in a local: caching it changes 11 lines and shrinks the function from 636 to 628 bytes */
+    if (actor->state >= 2) {
+        height = owner->f1C + (D_800BBCF8[owner->f1A & 0x3F] * 0x400 >> 16); /* matching form: a plain >> 6 of the table entry compiles to lhu, sll 16, sra 22; the original loads it with lh, sra 6 */
+        actor->pos.y = height;
+        actor->f20 = (u32)height << 16;
+        effect = PS1_P(StgRec, owner->f04);
+        if (effect != NULL) {
+            effect->pos.y = actor->pos.y + D_8011BEC8[1]; /* pos.y is reread, not cached in a local: caching it changes 11 lines and shrinks the function from 636 to 628 bytes */
         }
-        e = PS1_P(StgRec, fx->f08);
-        if (e != NULL) {
-            e->pos.y = obj->pos.y + D_8011BEC8[1]; /* pos.y is reread, as above */
+        effect = PS1_P(StgRec, owner->f08);
+        if (effect != NULL) {
+            effect->pos.y = actor->pos.y + D_8011BEC8[1]; /* pos.y is reread, as above */
         }
-        fx->f1A = fx->f1A + 1;
-        if ((fx->f14 & 0x100) && (fx->f1A & 0x3F) == 0) {
-            e = PS1_P(StgRec, fx->f04);
-            if (e != NULL) {
-                func_800318D8((u8 *)e);
+        owner->f1A = owner->f1A + 1;
+        if ((owner->f14 & 0x100) && (owner->f1A & 0x3F) == 0) {
+            effect = PS1_P(StgRec, owner->f04);
+            if (effect != NULL) {
+                func_800318D8((u8 *)effect);
             }
-            e = PS1_P(StgRec, fx->f08);
-            if (e != NULL) {
-                func_800318D8((u8 *)e);
+            effect = PS1_P(StgRec, owner->f08);
+            if (effect != NULL) {
+                func_800318D8((u8 *)effect);
             }
-            fx->f14 = fx->f14 | 1;
+            owner->f14 = owner->f14 | 1;
         }
     }
 }
@@ -2236,9 +2223,9 @@ void func_8010FEC4(StgRec *proj) {
     s32 speed_max;
     s32 turn_a;
     s32 turn_b;
-    u16 hx;
-    u16 hy;
-    u16 hz;
+    u32 hx;
+    u32 hy;
+    u32 hz;
 
     hit = func_80037694((u8 *)proj, D_8011BFAE[proj->f03 * 0x2C]);
     if (hit != 0) {
@@ -2257,7 +2244,7 @@ void func_8010FEC4(StgRec *proj) {
     *(StgPos *)((u8 *)proj + 0xDC) = *(StgPos *)((u8 *)proj + 0xD4); /* PS1-layout */
     *(StgPos *)((u8 *)proj + 0xD4) = proj->pos; /* PS1-layout */
     if (proj->f0B-- != 0) {
-        to_target[0] = PS1_P(StgPos, proj->fB8)->x - proj->pos.x;
+        to_target[0] = PS1_P(StgPos, proj->fB8)->x - proj->pos.x; /* fB8 read 3 times: one cached local gives 31 differing lines, 1144 -> 1128 B (formlint) */
         to_target[1] = PS1_P(StgPos, proj->fB8)->y - proj->pos.y;
         to_target[2] = PS1_P(StgPos, proj->fB8)->z - proj->pos.z;
         if ((u32)(to_target[0] + 0x687E) > 0xD0FC || (u32)(to_target[1] + 0x687E) > 0xD0FC || (u32)(to_target[2] + 0x687E) > 0xD0FC) {
@@ -2265,13 +2252,13 @@ void func_8010FEC4(StgRec *proj) {
             to_target[1] >>= 2;
             to_target[2] >>= 2;
         }
-        PS1_RESIDUE(dir.pad); /* VectorNormalS writes vx/vy/vz only; func_80033F04 may copy the whole vector */
+        PS1_RESIDUE(dir.pad); /* VectorNormalS writes vx/vy/vz only; Math_steer_direction may copy the whole vector */
         VectorNormalS((VECTOR *)to_target, &dir);
         turn_a = *(s32 *)(D_8011BF94 + proj->f03 * 0x2C);
         turn_b = *(s32 *)(D_8011BF98 + proj->f03 * 0x2C);
-        func_80033F04(&heading, &dir, (SVECTOR *)((u8 *)proj + 0xCC), turn_a, turn_b); /* PS1-layout */
+        Math_steer_direction(&heading, &dir, (SVECTOR *)((u8 *)proj + 0xCC), turn_a, turn_b); /* PS1-layout */
         *(SVECTOR *)((u8 *)proj + 0xCC) = heading; /* PS1-layout */
-        speed = proj->f6E;
+        speed = proj->f6E; /* f6E read again below: one cached local gives 18 differing lines, 1144 -> 1140 B (formlint) */
         proj->f44 = (heading.vx * speed) >> 4;
         proj->f46 = (heading.vy * speed) >> 4;
         proj->f48 = (heading.vz * speed) >> 4;
@@ -2656,10 +2643,10 @@ void func_80110CB8(StgRec *obj) {
 }
 
 StgPos *func_8011134C(StgPos *arg0, StgRec *arg1);
-void func_801114E4(StgRec *, u16, u8);
+void Stg_ring_rows_emit_expand(StgRec *, u16, u8);
 /* Increments fCC and copies pos x, y, z to the halfwords at +0x90, +0x92, +0x94. When f0B is 0:
  * sets f0C = 1, does f08++, stores the StgPos from func_8011134C(rec) at +0xA4, calls
- * func_8001A050(0xF1, &pos) and returns; otherwise calls func_801114E4(rec, pos.z, f0B). */
+ * func_8001A050(0xF1, &pos) and returns; otherwise calls Stg_ring_rows_emit_expand(rec, pos.z, f0B). */
 void func_80110DAC(StgRec *obj) {
     StgPos out;
     /* NEEDED (formlint plain variants): local pos_z: u16 -> u32: 7 differing lines, size 172 -> 176
@@ -2674,13 +2661,13 @@ void func_80110DAC(StgRec *obj) {
     ((StgPos *)((u8 *)obj + 0x90))->z = pos_z; /* PS1-layout */
     if (obj->f0B == 0) {
         obj->f0C = 1;
-        obj->f08 = (u8)(obj->f08 + 1);
+        obj->f08 = obj->f08 + 1;
         func_8011134C(&out, obj);
         *(StgPos *)((u8 *)obj + 0xA4) = out; /* PS1-layout */
         func_8001A050(0xF1, &obj->pos);
         return;
     }
-    func_801114E4(obj, pos_z, obj->f0B);
+    Stg_ring_rows_emit_expand(obj, pos_z, obj->f0B);
 }
 
 extern s32 D_8011C110[];
@@ -2699,7 +2686,7 @@ PS1_LAYOUT(StgTrail, 0x104);
  * func_8001A050(0xF2, &pos) and return. Otherwise saves fix and pos to fix2 and pos2. When the
  * signed byte f0C is >= 0, copies pos to the halfwords at +0x90..+0x94 and fills all six trail
  * entries at 0xD4 with pos, then returns. Else decrements f0B: at 0 calls func_800318D8; else calls
- * func_80033F04(&dir, func_8011134C's result, the vector at +0xA4, 0x32, 0x0FFFB10B), stores dir at
+ * Math_steer_direction(&dir, func_8011134C's result, the vector at +0xA4, 0x32, 0x0FFFB10B), stores dir at
  * +0xA4, sets f44, f46, f48 to (dir.vx * 0x19) >> 2, (dir.vy * 0x19) >> 2, (dir.vz * 0x19) >> 2,
  * adds those << 8 to f1C, f20, f24, calls func_80030150(&f1C, &pos) and Stg_row_prims_emit, shifts
  * the trail down one entry with pos in the first and copies pos to +0x90..+0x94. After that (also
@@ -2744,7 +2731,7 @@ void func_80110E58(StgRec *r) {
         func_800318D8((u8 *)r);
     } else {
         func_8011134C(&from, r);
-        func_80033F04(&dir, (SVECTOR *)&from, (SVECTOR *)((u8 *)r + 0xA4) /* PS1-layout */, 0x32, 0x0FFFB10B);
+        Math_steer_direction(&dir, (SVECTOR *)&from, (SVECTOR *)((u8 *)r + 0xA4) /* PS1-layout */, 0x32, 0x0FFFB10B);
         *(SVECTOR *)((u8 *)r + 0xA4) = dir; /* PS1-layout */
         r->f44 = (dir.vx * 0x19) >> 2;
         r->f46 = (dir.vy * 0x19) >> 2;
@@ -2771,7 +2758,7 @@ void func_80110E58(StgRec *r) {
 }
 
 
-void func_80111780(u8 *);
+void Stg_ring_rows_emit_fade(u8 *);
 /* A fade-out step of an actor's colour word (the 0x2E polygon code over three bytes): while the counter fCC is below 4 the colour fades by 0x10
  * (red and blue) and 0x38 (green) per step; then the colour is reset and bit 1 of the flags cleared. The byte at 0x0B then picks func_800318D8
  * (0) or the next handler.
@@ -2792,7 +2779,7 @@ void func_80111298(StgRec *obj) {
     if (obj->f0B == 0) {
         func_800318D8((u8 *)obj);
     } else {
-        func_80111780((u8 *)obj);
+        Stg_ring_rows_emit_fade((u8 *)obj);
     }
 }
 
@@ -2863,7 +2850,7 @@ extern StgRingRow D_8011C138[];
 
 #ifdef NON_MATCHING
 /* Emit packets for the active rows of the expanding ring. */
-void func_801114E4(StgRec *r, u16 unused_z, u8 unused_count) {
+void Stg_ring_rows_emit_expand(StgRec *r, u16 unused_z, u8 unused_count) {
     u32 *packet;
     u8 i;
     s16 t;
@@ -2918,13 +2905,13 @@ void func_801114E4(StgRec *r, u16 unused_z, u8 unused_count) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_801114E4);
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", Stg_ring_rows_emit_expand);
 #endif
 
 
 #ifdef NON_MATCHING
 /* Emit and fade the active rows of the packet ring. */
-void func_80111780(u8 *obj) {
+void Stg_ring_rows_emit_fade(u8 *obj) {
     StgRec *r = (StgRec *)obj;
     u8 i;
     for (i = 0; i < 24; i++) {
@@ -2975,7 +2962,7 @@ void func_80111780(u8 *obj) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80111780);
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", Stg_ring_rows_emit_fade);
 #endif
 
 
@@ -3420,15 +3407,16 @@ void func_80112748(StgRec *obj, u8 *sub_bytes) {
 void func_80051BAC(u8 *rec);
 extern u32 D_8011C248[];
 
-/* Calls the handler D_8011C248[f08] with the record, then func_80051BAC on it. */
-void func_80112874(ObjHdr *h) {
+/* Per-frame step of a stage record: runs its state handler by f08, then func_80051BAC queues it (flag byte mask 3) and clears +0x7C.
+ * Calls the handler D_8011C248[f08] with the record, then func_80051BAC on it. */
+void Stg_dispatch_and_queue_contact(ObjHdr *h) {
     PS1_FN(StgFn, D_8011C248[((StgRec *)h)->f08])((StgRec *)h);
     func_80051BAC((u8 *)h);
 }
 
 extern s8 D_800B56B7[], D_800B56B8[];
 extern u8 D_8011C23C[];
-void func_80112F88(StgRec *rec, s32 mode);
+void Stg_shot_fx_spawn(StgRec *rec, s32 mode);
 void Stg_near_obj_register(StgRec *obj);
 
 typedef struct { s32 a, b, c, d; } St17P16; /* four words copied as one unit */
@@ -3525,22 +3513,23 @@ void Stg_shot_init(StgRec *r) {
     r->f02 = 0x2E;
     r->f0B = func_80037634(D_800B51B0, 2);
     r->f08++;
-    func_80112F88(r, 0);
+    Stg_shot_fx_spawn(r, 0);
     Stg_near_obj_register(r);
     func_8001A050(0x120, &r->pos);
 }
 
-/* When func_80037694(r, 0) is nonzero or f7C is nonzero: calls func_800318D8(r) if f03 has the mask
- * 0x40, else func_80031930(r), then func_80112F88(r, 1), and returns. Otherwise copies f1C to f34,
+/* Per-frame step of an aimed shot (shl_02's Shl_update_aimed_shot is the same code).
+ * When func_80037694(r, 0) is nonzero or f7C is nonzero: calls func_800318D8(r) if f03 has the mask
+ * 0x40, else func_80031930(r), then Stg_shot_fx_spawn(r, 1), and returns. Otherwise copies f1C to f34,
  * f20 and f24 to the words at +0x38 and +0x3C, f28 to f40 and pos to the StgPos at +0x2C, then
  * post-decrements f0B. When its old value was nonzero, adds f44, f46 and f48 (sign-extended,
  * shifted left by 8) to f1C, f20 and f24, copies their high halfwords to pos.x, pos.y and pos.z and
  * to fAC, fAE and fB0, and calls Stg_near_obj_register(r). When it was 0, calls func_800318D8(r) if
  * f03 has the mask 0x40, else func_80031930(r), and returns. */
-void func_80112CCC(StgRec *r) {
-    u16 x;
-    u16 y;
-    u16 z;
+void Stg_update_aimed_shot(StgRec *r) {
+    u32 x;
+    u32 y;
+    u32 z;
 
     if ((func_80037694((u8 *)r, 0) != 0) || (r->f7C != 0)) {
         if (r->f03 & 0x40) {
@@ -3548,7 +3537,7 @@ void func_80112CCC(StgRec *r) {
         } else {
             func_80031930((u8 *)r);
         }
-        func_80112F88(r, 1);
+        Stg_shot_fx_spawn(r, 1);
         return;
     }
     r->f34 = r->f1C;
@@ -3611,7 +3600,7 @@ void Stg_near_obj_register(StgRec *obj) {
  * velocity (+0x44, +0x46, +0x48) to +0x30. The shot kinds 0x40..0x42 (byte +3) give the new record's byte +3 as mode + 0x10, the others mode; its word +0x40 is the shot's
  * yaw (+0x64) turned a quarter turn (+0x400 for 0x40 and the others, -0x400 for 0x41; & 0xFFF), or 0xFFFF for the kind 0x42.
  * The same function as st05's Stg_shot_fx_spawn (identical asm: tools/families.py). */
-void func_80112F88(StgRec *rec, s32 mode) {
+void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
     u32 kind; /* the kind byte f03, read once */
     StgFx *fx;
 
@@ -4259,38 +4248,40 @@ void func_80114250(u8 shade) {
 
 extern u32 D_8011C588[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011C588 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80114374(ObjHdr *hdr) {
+/* The animation record's per-frame step: its state table holds Stg_anim_start (0) and Stg_anim_update (1).
+ * Runs the state handler of a stage record: calls the function that the table D_8011C588 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void Stg_anim_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8011C588[obj->f08])(obj);
 }
 
 extern u32 D_8011C478[]; /* the animation script addresses */
 extern u8 D_800AD168[]; /* main's image-word table */
-s32 func_801146A8(StgAnim *a);
+s32 Stg_anim_advance(StgAnim *a);
 
 /* Sets script and entry to D_8011C478[script_id] (byte +3), entry_ticks to the byte at +2 of that
  * entry, ticks_shown to 0 and cur_image to the address D_800AD168 + 2 * (byte +0 + (byte +1 << 8))
- * of the script's first entry. Calls func_800319F4(h) when func_801146A8 returns nonzero; always
+ * of the script's first entry. Calls func_800319F4(h) when Stg_anim_advance returns nonzero; always
  * sets f08 = 1. */
 void Stg_anim_start(StgRec *h) {
     ((StgAnim *)h)->script = ((StgAnim *)h)->entry = D_8011C478[((StgAnim *)h)->script_id];
     ((StgAnim *)h)->entry_ticks = PS1_P(StgAnimCmd, ((StgAnim *)h)->entry)->dur;
     ((StgAnim *)h)->ticks_shown = 0;
     ((StgAnim *)h)->cur_image = PS1_A(D_800AD168) + (PS1_P(StgAnimCmd, ((StgAnim *)h)->script)->lo + ((u32)PS1_P(StgAnimCmd, ((StgAnim *)h)->script)->hi << 8)) * 2;
-    if (func_801146A8((StgAnim *)h) != 0) {
+    if (Stg_anim_advance((StgAnim *)h) != 0) {
         func_800319F4((u8 *)h);
     }
     ((StgAnim *)h)->f08 = 1;
 }
 
 void Stg_anim_palette_step(StgAnim *);
-/* Increments f0D; when f0C < f0D (both signed), calls func_801146A8 and, when it returns nonzero,
+/* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
+ * Increments f0D; when f0C < f0D (both signed), calls Stg_anim_advance and, when it returns nonzero,
  * func_800319F4. Always then calls Stg_anim_palette_step. */
-void func_8011444C(StgRec *obj) {
+void Stg_anim_update(StgRec *obj) {
     obj->f0D++;
     if (obj->f0C < obj->f0D) {
-        if (func_801146A8((StgAnim *)obj)) {
+        if (Stg_anim_advance((StgAnim *)obj)) {
             func_800319F4((u8 *)obj);
         }
     }
@@ -4301,7 +4292,7 @@ extern u16 D_8011C4E4[];
 extern u16 D_8011C4E6[];
 extern u16 D_8011C4E8[];
 
-/* Per-frame step of an animation slot (called by func_8011444C): the script number (byte +3) selects a row of three halfwords in D_8011C4E4: the index of the first
+/* Per-frame step of an animation slot (called by Stg_anim_update): the script number (byte +3) selects a row of three halfwords in D_8011C4E4: the index of the first
  * halfword of the slot's area in main's image-word table D_800AD168, the number of halfwords, and a blend flag. With the flag set every halfword of the image at the address
  * in +0x14 is blended toward the one at the address in +0x18: each 5-bit channel moves by ticks_shown of entry_ticks, and the result is stored with bit 15 set. With the flag clear
  * the halfwords at the address in +0x14 are copied into the area in blocks of 32 bytes (func_800176DC), only when the tick ticks_shown is 0. */
@@ -4335,12 +4326,13 @@ void Stg_anim_palette_step(StgAnim *a) {
     }
 }
 
-/* Saves cur_image to prev_image and reads the signed control byte at +3 of the entry. When it is -1
+/* Moves the animation record to its next command (called by Stg_anim_update); -1 when the list has ended.
+ * Saves cur_image to prev_image and reads the signed control byte at +3 of the entry. When it is -1
  * and entry_ticks equals ticks_shown, returns -1 at once; when it is below -1, sets entry to script
  * + (ctl & 0x7F) * 4; when it is >= 0, advances entry by 4; when it is -1 with the ticks unequal,
  * entry is left as is. Then reloads from entry: entry_ticks = byte +2, ticks_shown = 0, cur_image =
  * D_800AD168 + 2 * (byte +0 + (byte +1 << 8)); returns 0. */
-s32 func_801146A8(StgAnim *a) {
+s32 Stg_anim_advance(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
     c = PS1_P(StgAnimCmd, a->entry);
@@ -4360,13 +4352,13 @@ s32 func_801146A8(StgAnim *a) {
     c = PS1_P(StgAnimCmd, a->entry);
     a->entry_ticks = c->dur;
     a->ticks_shown = 0;
-    a->cur_image = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
+    a->cur_image = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
     return 0;
 }
 
 extern s8 Game_stage;
 extern u32 D_8011C590[];
-/* With base = 5 when Game_stage is not 2, else 0: five times (i = 0..4) calls func_800316BC(); when
+/* With base = 5 when Game_stage is not 2, else 0: five times (i = 0..4) calls Pool_take_classC0_object(); when
  * it returns non-NULL sets f2 = 6, kind = 1, f3 = i, f0D = 0, f0C = 0, f0F = 1 and f1C =
  * func_8003AC24(D_8011C590[i + base]), and copies the mask 0x20 of f06 from obj into the new
  * record's f06 only when obj's f06 has it. After the loop calls func_800319F4(obj). */
@@ -4378,7 +4370,7 @@ void func_8011475C(StgRec *obj) {
 
     base = -(Game_stage != STAGE_OPENING_FLIGHT) & 5;
     for (i = 0; i < 5; i++) {
-        fx = (StgFxNode *)func_800316BC();
+        fx = (StgFxNode *)Pool_take_classC0_object();
         if (fx != NULL) {
             fx->f2 = 6;
             fx->kind = 1;

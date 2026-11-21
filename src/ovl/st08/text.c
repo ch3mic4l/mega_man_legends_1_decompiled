@@ -38,7 +38,7 @@ s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10[];
 
 
-void func_801018CC(void *arg0);
+void Stg_update_score_scene(void *arg0);
 
 void func_800318D8(u8 *arg0);
 
@@ -212,14 +212,16 @@ extern s8 D_800C1B88;
 extern u8 D_80112F78[];
 void func_8001DF10(void *);
 
-/* State byte f04. 0: func_8001DF10(D_80112F78), f04 = 1. 1: while mask 0x08000000 of D_80098A58 is clear, scene flag 0x604 -> func_80100724(8, 3, 0, 0, 0), else 0x605 -> func_80100724(8, 4, 0, 0, 0), else 0x606 -> D_800C1B88 = 0, func_8001DA8C(0x200), func_80100724(5, 0, 0x426, -1, 0x239F); then clears scene flags 0x604 and 0x605. Scene flag 0x607 is set when player f16B has mask 2 set, cleared otherwise. */
-void func_80100788(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Spawns the area's actor list on entry. Then routes the three scene flags into
+ * stage-entry requests while the message gate is clear, and mirrors the player's
+ * mask 2 at f16B into scene flag 0x607. */
+void Stg_step_area_entry_requests(StgRec *controller) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    switch (r->f04) {
+    switch (controller->f04) {
     case 0:
         func_8001DF10(D_80112F78);
-        r->f04 = r->f04 + 1;
+        controller->f04 = controller->f04 + 1;
         break;
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
@@ -235,7 +237,7 @@ void func_80100788(StgRec *r) {
             func_8001DCD0(0x604);
             func_8001DCD0(0x605);
         }
-        if (pl->f16B & 2) {
+        if (player->f16B & 2) {
             func_8001DA8C(0x607);
         } else {
             func_8001DCD0(0x607);
@@ -744,17 +746,17 @@ extern PadState D_800C0C00; /* the first pad record (game.c declares it as an in
 
 u8 *func_80031418(void);
 
-/* Advances the stage frame counter; 900 ends this step, and each 300th frame
- * spawns a pool object. Narrows both pad masks to player actions and stick limits. */
-void func_80101604(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Runs the score round until frame 900, spawning a type-8 object on frames 300 and 600.
+ * Applies the round's pad mask and disables movement beyond the horizontal limits. */
+void Stg_step_score_round(StgRec *controller) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
     u8 *slot;
     s32 frames;
 
     frames = (s32)((u32)D_800C4C54[0] + 1u);
     D_800C4C54[0] = frames;
     if (frames >= 0x384) {
-        rec->f04 = 6;
+        controller->f04 = 6;
         return;
     }
     if (frames == (frames / 300) * 300) {
@@ -766,46 +768,47 @@ void func_80101604(StgRec *rec) {
         }
     }
     /* the four player masks are reread per use, as the asm loads them: a cached local is 384 B, not 404 */
-    D_800C0C00.edge.e.pressed &= pl->f12C | pl->f12E | (pl->f13A | pl->f13C) | 9;
-    D_800C0C00.now &= pl->f134 | (pl->f12C | pl->f12E | (pl->f13A | pl->f13C)) | 9;
+    D_800C0C00.edge.e.pressed &= player->f12C | player->f12E | (player->f13A | player->f13C) | 9;
+    D_800C0C00.now &= player->f134 | (player->f12C | player->f12E | (player->f13A | player->f13C)) | 9;
     if (D_800B51C4[0] < -0xC8) {
-        D_800C0C00.now &= ~pl->f12C;
-        D_800C0C00.edge.e.pressed &= ~pl->f12C;
+        D_800C0C00.now &= ~player->f12C;
+        D_800C0C00.edge.e.pressed &= ~player->f12C;
     }
     if (D_800B51C4[0] >= 0xC9) {
-        D_800C0C00.now &= ~pl->f12E;
-        D_800C0C00.edge.e.pressed &= ~pl->f12E;
+        D_800C0C00.now &= ~player->f12E;
+        D_800C0C00.edge.e.pressed &= ~player->f12E;
     }
 }
 
 u8 *func_80031518(void);
 void func_80101478(s32, s32, s32, s32);
 
-/* Spawns objects: two from func_80031418() (f0 = 1, f2 = 8, f3 = loop index 0 and 1), one from func_80031518() (f0 = 1, f2 = 0x21) and one from func_80031734() (f0 = 1, f2 = 0x1F, f3 = 1), each only when the call returns non-NULL. Ends with func_80101478(0, -1, -0xE0, 0x800). */
-void func_80101798(void) {
-    s32 i;
-    St08Obj *obj;
-    St08Obj *obj2;
-    St08Obj *obj3;
+/* Sets up the scene objects on entry and restart: two indexed type-8 objects and
+ * one each of types 0x21 and 0x1F. Finishes with the same scene setup call on either path. */
+void Stg_spawn_score_scene_objects(void) {
+    s32 index;
+    St08Obj *round_object;
+    St08Obj *scene_object;
+    St08Obj *aux_object;
 
-    for (i = 0; i < 2; i++) {
-        obj = (St08Obj *)func_80031418();
-        if (obj != NULL) {
-            obj->f0 = 1;
-            obj->f2 = 8;
-            obj->f3 = i;
+    for (index = 0; index < 2; index++) {
+        round_object = (St08Obj *)func_80031418();
+        if (round_object != NULL) {
+            round_object->f0 = 1;
+            round_object->f2 = 8;
+            round_object->f3 = index;
         }
     }
-    obj2 = (St08Obj *)func_80031518();
-    if (obj2 != NULL) {
-        obj2->f0 = 1;
-        obj2->f2 = 0x21;
+    scene_object = (St08Obj *)func_80031518();
+    if (scene_object != NULL) {
+        scene_object->f0 = 1;
+        scene_object->f2 = 0x21;
     }
-    obj3 = (St08Obj *)func_80031734();
-    if (obj3 != NULL) {
-        obj3->f0 = 1;
-        obj3->f2 = 0x1F;
-        obj3->f3 = 1;
+    aux_object = (St08Obj *)func_80031734();
+    if (aux_object != NULL) {
+        aux_object->f0 = 1;
+        aux_object->f2 = 0x1F;
+        aux_object->f3 = 1;
     }
     func_80101478(0, -1, -0xE0, 0x800);
 }
@@ -857,7 +860,7 @@ PS1_LAYOUT(St08SceneMotion, 0x4C);
 /* Run the score scene through motion, messages, ranking and reward states.
  * Read the player and scene gates, update motion and stage state, and call
  * the score display helpers every frame, including while waiting. */
-void func_801018CC(void *record) {
+void Stg_update_score_scene(void *record) {
     StgRec *controller = (StgRec *)record;
     St08SceneMotion *motion = (St08SceneMotion *)D_800BC730;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
@@ -865,7 +868,7 @@ void func_801018CC(void *record) {
     switch (controller->f04) {
     case 0:
         if (func_80042238(D_800B51B0)) {
-            func_8001D854(0x10); func_80101798();
+            func_8001D854(0x10); Stg_spawn_score_scene_objects();
             D_800C1B93 = 2; Actor_pad_masks_load((CornerRec *)player, 0);
             D_800B55FB = 1; func_8001E6C0(0, 0, 0);
             motion->f14 = (u32)-0x01000000; motion->f18 = 0x04900000;
@@ -908,7 +911,7 @@ void func_801018CC(void *record) {
             func_80053A08(3, (u32)D_800C1C30 + 0x2D); controller->f04 = 5;
         }
         break;
-    case 5: func_80101604(controller); break;
+    case 5: Stg_step_score_round(controller); break;
     case 6:
         if (func_80042238(D_800B51B0)) {
             func_8001A050(0x163, &player->pos); func_8001D854(0x40);
@@ -954,7 +957,7 @@ void func_801018CC(void *record) {
         }
         break;
     case 10: if (D_80098A72 == 0) controller->f04 = 11; break;
-    case 11: func_80101798(); func_80017C30(1); controller->f04 = 12; break;
+    case 11: Stg_spawn_score_scene_objects(); func_80017C30(1); controller->f04 = 12; break;
     case 12: if (D_80098A72 == 0) controller->f04 = 3; break;
     case 13:
         if (!(D_80098A58 & 0x08000000)) {
@@ -973,13 +976,13 @@ void func_801018CC(void *record) {
     func_8005C230(D_800C4C54[0]); func_8005C23C(D_800C4C52[0]);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_801018CC);
+INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", Stg_update_score_scene);
 #endif
 
 
-/* One-call wrapper: func_801018CC(record). */
+/* One-call wrapper: Stg_update_score_scene(record). */
 void func_80101F84(void *record) {
-    func_801018CC(record);
+    Stg_update_score_scene(record);
 }
 
 extern u32 D_80113228[];

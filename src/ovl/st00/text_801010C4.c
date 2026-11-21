@@ -56,7 +56,7 @@ extern u8 D_8011CA94[], D_8011CA95[]; /* byte pairs: the u/v base of the six rou
 u8 *Model_table_entry(u32, u32);
 extern u32 D_8011D10C[]; /* the second animation script table (Stg_anim_start) */
 void func_800319F4(u8 *arg0);
-s32 func_80119B34(StgAnim *);
+s32 Stg_anim_advance(StgAnim *);
 void Stg_anim_palette_step(StgAnim *);
 extern u16 D_8011D178[], D_8011D17A[], D_8011D17C[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
 extern u8 D_800AD168[]; /* main's image-word table */
@@ -69,10 +69,10 @@ PS1_LAYOUT(StgTrig, 6);
 extern u8 D_800C4C48[]; /* main's scene record */
 extern s32 D_800C4C64;
 void func_8010C5D0(StgRec *, s32);
-void func_8010C6B8(StgRec *);
+void Stg_step_sequences_ab(StgRec *);
 extern s32 D_8011CD74[]; /* a table of s32 steps */
 extern u8 D_80122424;
-u8 *func_800316BC(void); /* main: the next free slot of the 16-slot pool of 0x24 bytes */
+u8 *Pool_take_classC0_object(void); /* main: the next free slot of the 16-slot pool of 0x24 bytes */
 typedef struct { u8 kind; u8 pad1; u8 f2; u8 f3; u8 f4; u8 f5; } StgPoolSlot; /* PS1-layout, partial: the pool slot's first bytes */
 PS1_LAYOUT(StgPoolSlot, 6); /* the view's extent, not the allocator's 0x24-byte stride */
 extern u8 D_80122428, D_8012242C, D_80122430, D_80122434, D_80122438;
@@ -135,7 +135,7 @@ void Stg_entry_setup(void);
 void St00_start_transition_from_event(void);
 /* A semi-transparent full-screen tile (320 x 240 at 0,0, colour r, g, b) and a draw-mode packet (texture page t), both taken from
  * the primitive buffer (the pointer in scratchpad 0x70, 0x28 bytes for each) and put at the head of the display buffer's ordering table. */
-void func_80100614(u8 r, u8 g, u8 b, u16 t);
+void Stg_draw_color_overlay(u8 r, u8 g, u8 b, u16 t);
 void func_80100738(TitleCtl *c);
 void func_801007F0(TitleCtl *c);
 void func_8010086C(TitleCtl *c);
@@ -161,7 +161,7 @@ void func_80100EFC(TitleCtl *c);
 void func_8010102C(TitleCtl *c);
 /* The title controller's state machine, states 0..7 (the stage-0 title: the same shape as the title overlay's func_8010049C).
  * State 7 hands the game over: it sets the work bytes of main's D_800C3560 block, starts sound 0x604 and queues a CD request. In
- * states 6 and 7 the full-screen tile func_80100614 is drawn while D_80122428 is set. */
+ * states 6 and 7 the full-screen tile Stg_draw_color_overlay is drawn while D_80122428 is set. */
 void func_801010C4(TitleCtl *ctl) {
     switch (ctl->state) {
     case 0:
@@ -233,7 +233,7 @@ void func_801010C4(TitleCtl *ctl) {
         return;
     }
     if (D_80122428 != 0) {
-        func_80100614(D_8012242C, D_80122430, D_80122434, D_80122438);
+        Stg_draw_color_overlay(D_8012242C, D_80122430, D_80122434, D_80122438);
     }
 }
 
@@ -649,10 +649,10 @@ extern u32 D_80122444; /* address of an object (a StgRec) */
 extern u32 D_80122448; /* address of an object (a StgRec) */
 extern u32 D_8012244C; /* address of an object (a StgRec) */
 
-/* A step of the title scene controller (frame counter f10). On frame 0 it resets the object whose address is in f28 (f09 = 3, state 0). On frames 0xE6, 0xF0, 0xF5 and
- * 0x104 it spawns an effect (func_80116D60, no owner, word -2) at a point offset from that object's position and keeps its address in D_8012243C..D_8012244C; frame 0xE6 spawns a
- * second one at a fixed point. */
-void func_80101B9C(TitleCtl *ctl) {
+/* Resets the target's scene state at frame 0, then spawns five effects at frames
+ * 0xE6, 0xF0, 0xF5 and 0x104. Four follow offsets from the target's position and
+ * one uses a fixed position. Stg_ruin_scene_replace_effects uses the saved handles. */
+void Stg_ruin_scene_spawn_effects(TitleCtl *ctl) {
     StgMove *target = PS1_P(StgMove, ctl->f28);
     /* kept as written: `base_x/y/z` as u32 or s32 changes 1 line each (the halfword zero-extension) */
     u16 base_x = target->pos.x;
@@ -660,39 +660,39 @@ void func_80101B9C(TitleCtl *ctl) {
     u16 base_y = target->pos.y;
     /* kept as written: as base_x */
     u16 base_z = target->pos.z;
-    s16 at[3];
+    s16 spawn_pos[3];
 
     if (ctl->f10 == 0) {
         PS1_P(StgRec, ctl->f28)->f09 = 3;
         PS1_P(StgRec, ctl->f28)->state = 0;
     }
     if (ctl->f10 == 0xE6) {
-        at[0] = base_x - 0x40;
-        at[1] = base_y - 0x174;
-        at[2] = base_z + 0x58;
-        D_8012243C = PS1_A(func_80116D60((u16 *)at, 1, 1, 0, -2, 0));
-        at[0] = -0x15E;
-        at[1] = -0x226;
-        at[2] = -0x384;
-        D_8012244C = PS1_A(func_80116D60((u16 *)at, 1, 1, 0, -2, 0));
+        spawn_pos[0] = base_x - 0x40;
+        spawn_pos[1] = base_y - 0x174;
+        spawn_pos[2] = base_z + 0x58;
+        D_8012243C = PS1_A(func_80116D60((u16 *)spawn_pos, 1, 1, 0, -2, 0));
+        spawn_pos[0] = -0x15E;
+        spawn_pos[1] = -0x226;
+        spawn_pos[2] = -0x384;
+        D_8012244C = PS1_A(func_80116D60((u16 *)spawn_pos, 1, 1, 0, -2, 0));
     }
     if (ctl->f10 == 0xF0) {
-        at[0] = base_x + 0x7E;
-        at[1] = base_y - 0x180;
-        at[2] = base_z + 0x28;
-        D_80122440 = PS1_A(func_80116D60((u16 *)at, 1, 1, 0, -2, 0));
+        spawn_pos[0] = base_x + 0x7E;
+        spawn_pos[1] = base_y - 0x180;
+        spawn_pos[2] = base_z + 0x28;
+        D_80122440 = PS1_A(func_80116D60((u16 *)spawn_pos, 1, 1, 0, -2, 0));
     }
     if (ctl->f10 == 0xF5) {
-        at[0] = base_x + 0x38;
-        at[1] = base_y - 0xE8;
-        at[2] = base_z + 0x78;
-        D_80122444 = PS1_A(func_80116D60((u16 *)at, 1, 1, 0, -2, 0));
+        spawn_pos[0] = base_x + 0x38;
+        spawn_pos[1] = base_y - 0xE8;
+        spawn_pos[2] = base_z + 0x78;
+        D_80122444 = PS1_A(func_80116D60((u16 *)spawn_pos, 1, 1, 0, -2, 0));
     }
     if (ctl->f10 == 0x104) {
-        at[0] = base_x - 0x28;
-        at[1] = base_y - 0x128;
-        at[2] = base_z + 0xC4;
-        D_80122448 = PS1_A(func_80116D60((u16 *)at, 1, 1, 0, -2, 0));
+        spawn_pos[0] = base_x - 0x28;
+        spawn_pos[1] = base_y - 0x128;
+        spawn_pos[2] = base_z + 0xC4;
+        D_80122448 = PS1_A(func_80116D60((u16 *)spawn_pos, 1, 1, 0, -2, 0));
     }
 }
 
@@ -723,25 +723,25 @@ void func_80101DDC(TitleCtl *c) {
 
 }
 
-/* Title controller: at its counter 0 the records f28 and obj take f09 = 0 and state 0, and func_80031988 is called with each of the five
- * addresses D_8012243C..D_8012244C; at 0x3C it calls func_80031618() and, if the result is not 0, stores kind = 1, f2 = 5, f0C = 5, f0E = 2,
- * f1C = -0x100, f1E = -0x2D8, f0D = 0 and f20 = -0x370 into it. */
-void func_80101DE4(TitleCtl *c) {
+/* Resets both actors and schedules the five earlier effects for release at frame 0.
+ * At frame 0x3C, allocates a replacement effect at a fixed position. */
+void Stg_ruin_scene_replace_effects(TitleCtl *ctl) {
     StgFx *fx;
 
-    if (c->f10 == 0) {
-        /* c->f28 and c->obj are re-read for every store, as in the original; caching either pointer shrinks the function (268 -> 260 / 252 bytes) */
-        PS1_P(StgRec, c->f28)->f09 = 0;
-        PS1_P(StgRec, c->f28)->state = 0;
-        PS1_P(StgRec, c->obj)->f09 = 0;
-        PS1_P(StgRec, c->obj)->state = 0;
+    if (ctl->f10 == 0) {
+        /* NEEDED: the original reloads ctl->f28 for both stores. Caching the field shrinks 268 -> 260 B (formlint). */
+        PS1_P(StgRec, ctl->f28)->f09 = 0;
+        PS1_P(StgRec, ctl->f28)->state = 0;
+        /* NEEDED: the original also reloads ctl->obj. Caching the field shrinks 268 -> 260 B (formlint). */
+        PS1_P(StgRec, ctl->obj)->f09 = 0;
+        PS1_P(StgRec, ctl->obj)->state = 0;
         func_80031988(PS1_P(u8, D_8012243C));
         func_80031988(PS1_P(u8, D_80122440));
         func_80031988(PS1_P(u8, D_80122444));
         func_80031988(PS1_P(u8, D_80122448));
         func_80031988(PS1_P(u8, D_8012244C));
     }
-    if (c->f10 == 0x3C) {
+    if (ctl->f10 == 0x3C) {
         fx = (StgFx *)func_80031618();
         if (fx != 0) {
             fx->kind = 1;

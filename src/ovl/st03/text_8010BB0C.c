@@ -105,14 +105,14 @@ void func_80104FB4(StgHdlRec *scene);
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_8010D400(StgRec *);
+void Stg_face_near_obj_step(StgRec *);
 extern u32 D_80116864[];
 extern u16 Game_stage;
 void func_80105178(StgRec *rec);
 void func_801071E0(StgRec *rec);
 extern u32 D_80116E28[];
-void func_80107B84(ObjHdr *h);
-void func_80107F3C(StgRec *rec);
+void Stg_near_actor_run(ObjHdr *h);
+void Stg_near_actor_release(StgRec *rec);
 extern u32 D_80116E58[];
 void Stg_idle_run(StgRec *obj);
 extern u8 D_80116E68[][16];
@@ -121,7 +121,7 @@ void Stg_idle_wait_start(StgRec *rec);
 s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *rec);
 void Stg_idle_action_end(StgRec *rec);
-void func_801080E4(StgRec *rec);
+void Stg_idle_anim_wait(StgRec *rec);
 extern u32 D_80116EA8[];
 void Stg_near_mode1_run(StgRec *obj);
 void func_8010813C(StgRec *rec);
@@ -132,7 +132,7 @@ extern u8 D_80116F34[];
 void func_80108194(StgRec *rec);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_801082F8(StgRec *rec);
-void func_801083DC(StgRec *hdr);
+void Stg_near_mode1_wait(StgRec *hdr);
 s32 func_80031D5C(s32, s32, s32);
 void func_80108404(StgRec *rec);
 void func_80108480(StgRec *rec);
@@ -147,50 +147,50 @@ void func_80108828(StgRec *rec);
 extern u8 D_80116F70[][16];
 extern u8 D_80116F60[];
 void func_8010885C(StgRec *rec);
-void func_80108CCC(StgRec *hdr);
+void Stg_near_mode2_wait(StgRec *hdr);
 void func_80108CF4(StgRec *rec);
 void func_80108D9C(StgRec *rec);
 extern u32 D_80116FA0[];
 void Stg_wander_run(StgRec *obj);
 void Stg_wander_init(StgRec *rec);
-void func_80109288(StgRec *hdr);
+void Stg_wander_wait(StgRec *hdr);
 void Stg_wander_circle(StgRec *rec);
 void Stg_wander_turn(StgRec *rec);
 void Stg_wander_turn_away(StgRec *rec);
 extern u32 D_8011700C[];
 void Stg_near_mode4_run(StgRec *obj);
 void func_80063BC8(s32, s32, s32, s32);
-void func_80109448(StgRec *obj);
+void Stg_near_mode4_face_begin(StgRec *obj);
 extern u32 D_80098A58;
 extern s8 D_800987B0[];
-void func_80109534(StgRec *obj);
-void func_80109608(StgRec *rec);
-u8 func_801096AC(StgRec *);
-void func_80109730(StgRec *obj);
+void Stg_near_mode4_face_track(StgRec *obj);
+void Stg_near_mode4_face_anim_wait(StgRec *rec);
+u8 Stg_near_face_skip_turn_back(StgRec *);
+void Stg_near_mode4_face_end(StgRec *obj);
 extern u32 D_8011701C[];
 void Stg_near_mode5_run(StgRec *obj);
-void func_80109830(StgRec *obj);
-void func_8010991C(StgRec *obj);
-void func_801099F0(StgRec *obj);
+void Stg_near_mode5_face_begin(StgRec *obj);
+void Stg_near_mode5_face_track(StgRec *obj);
+void Stg_near_mode5_face_end(StgRec *obj);
 extern u32 D_80117028[];
 void Stg_near_mode6_run(StgRec *obj);
-void func_80109AF0(StgRec *rec);
-void func_80109C44(StgRec *rec);
-void func_80109C94(StgRec *rec);
+void Stg_near_mode6_begin(StgRec *rec);
+void Stg_near_mode6_behind_wait(StgRec *rec);
+void Stg_near_mode6_behind_end(StgRec *rec);
 extern u32 D_80117040[];
 void Stg_near_mode7_run(StgRec *obj);
 u32 func_8003A13C(void);
-void func_80109E94(StgRec *rec);
+void Stg_near_mode7_request_post(StgRec *rec);
 s32 Camera_move_end_scene_restore(void);
-void func_80109F1C(StgRec *rec);
-void func_80109FD4(StgRec *rec);
+void Stg_near_mode7_face_track(StgRec *rec);
+void Stg_near_mode7_play_wait(StgRec *rec);
 extern u8 D_800B51BA;
-void func_8010A02C(StgRec *rec);
+void Stg_near_mode7_face_end(StgRec *rec);
 extern u32 D_80117054[];
 void Stg_near_mode8_run(StgRec *obj);
-void func_8010A13C(StgRec *rec);
-void func_8010A224(StgRec *rec);
-void func_8010A2A4(StgRec *rec);
+void Stg_near_mode8_face_begin(StgRec *rec);
+void Stg_near_mode8_face_track(StgRec *rec);
+void Stg_near_mode8_face_end(StgRec *rec);
 void Stg_near_selected_mode_set(StgRec *rec);
 s32 func_8010A44C(s32 kind);
 extern u8 D_80116DAC[];
@@ -206,7 +206,7 @@ void func_8001DCD0(u32 arg0);
 s32 func_8004B414(u8 *rec);
 extern SVECTOR D_801170A4;
 extern s16 D_801170A8;
-void func_8010AB8C(StgRec *rec);
+void Stg_forest_script_walk_on_cue(StgRec *rec);
 extern s32 D_801170AC;
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
@@ -804,10 +804,9 @@ void func_8010CAB8(StgRec *r) {
 
 s32 func_8001A050(s32 id, StgPos *pos);
 
-/* Switch on f08. 0: f00 |= 2, func_8002F9C4(rec, NULL), f158 = 0x021A021A, the word at f15C = 0x21A, f15E = 0x4210; f78, f10, f44, f46, f48, f4C, f4E, f50 = 0;
- * func_800322A8(rec, (s8)f0E, 0); f0D = 0; f08++. 1: when f44 != 0: func_8001A050(0x10B, &pos) only when mask 0x7 of the scratchpad halfword at +0x2 is clear, and func_8002FEA4(rec, f44, 0, 0) each time;
- * then with f0D == 0 func_80032488(rec), otherwise func_800322A8(rec, (s8)f0E, 0) and f0D = 0; then always func_8002C8CC(rec, 0x30, 0x200, 0). */
-void func_8010CB4C(ObjHdr *rec) {
+/* Load the forest actor and start its scripted animation. Move and
+ * update its animation each frame, restarting it on the cue in f0D. */
+void Stg_step_forest_cued_actor(ObjHdr *rec) {
     switch (((StgRec *)rec)->f08) {
     case 0:
         ((StgRec *)rec)->f00 |= 2;
@@ -845,16 +844,16 @@ void func_8010CB4C(ObjHdr *rec) {
     }
 }
 
-void func_8010CD68(u8 *);
-/* Per-frame update like func_8010AEEC with func_8010CD68(rec) as the step: copies 8 bytes from +0x14 to +0x2C, 16 bytes from +0x1C to +0x34 and 8 bytes from +0x54 to +0x5C,
- * calls func_8010CD68(rec), with f00 mask 0x02 set func_8002C8CC(rec, 0x30, 0x200, 0); on the first pass (f09 == 0) it only does f09++, afterwards func_80032488(rec). */
+void Stg_step_forest_dialog_lead(u8 *);
+/* Per-frame update like func_8010AEEC with Stg_step_forest_dialog_lead(rec) as the step: copies 8 bytes from +0x14 to +0x2C, 16 bytes from +0x1C to +0x34 and 8 bytes from +0x54 to +0x5C,
+ * calls Stg_step_forest_dialog_lead(rec), with f00 mask 0x02 set func_8002C8CC(rec, 0x30, 0x200, 0); on the first pass (f09 == 0) it only does f09++, afterwards func_80032488(rec). */
 void func_8010CC94(ObjHdr *obj) {
     u8 *r = (u8 *)obj;
 
     *(Bytes8 *)(r + 0x2C) = *(Bytes8 *)(r + 0x14); /* PS1-layout */
     *(Quad4 *)(r + 0x34) = *(Quad4 *)(r + 0x1C); /* PS1-layout */
     *(Bytes8 *)(r + 0x5C) = *(Bytes8 *)(r + 0x54); /* PS1-layout */
-    func_8010CD68(r);
+    Stg_step_forest_dialog_lead(r);
     if (((StgRec *)obj)->f00 & 2) {
         func_8002C8CC(r, 0x30, 0x200, 0);
     }

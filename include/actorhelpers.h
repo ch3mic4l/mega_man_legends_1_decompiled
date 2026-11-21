@@ -8,7 +8,7 @@
 /* Main's helpers that pc_functest wraps (src/pc/functest/wraps.c): one declaration, included by the definitions and by wraps.c, whose _Static_asserts compare the
  * `__real_` and `__wrap_` entry points with it. func_80047228 is C now (game_80043F34.c); its type is the one of its caller (st00). */
 s32 func_80030628(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s32 c);
-SVECTOR *func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
+SVECTOR *Math_steer_direction(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
 void func_80047228(void *rec, void *pos, s32 arg);
 void func_80022FD4(u32 *tab);
 s32 Map_cell_tile(s16 *p);
@@ -31,7 +31,7 @@ s32 func_8004AC8C(SVECTOR *spd, s32 mask);
  * (0 or 1). `vec` and `found` are not used. */
 u8 *func_80031598(void);
 s32 Nearobj_slot_take(u8 *fx, s32 addr);
-void func_80035724(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side);
+void Player_start_hit_effect(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side);
 /* A halfword of a table row chosen by the byte +0x4F7 of the slot arg1 of the record (the sibling of func_800375D4, func_80037604, func_80037634): declared as
  * returning the int the caller Weapon_step_normal_attack adds with (an s16 return would add a sign extension at its call; the definition's code is the same). */
 s32 func_80037664(u8 *arg0, s32 arg1);

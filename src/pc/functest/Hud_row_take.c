@@ -261,7 +261,7 @@ void functest_Hud_row_take(void) {
         }
         cases++;
     }
-    /* 4. the caller conventions of the overlays (review P2 of m7-card-t9zn): st13's func_80114E98 keeps the objects as stored PS1 words (D_80118D50..58, KSEG0) and passes them through
+    /* 4. the caller conventions of the overlays (review P2 of m7-card-t9zn): st13's St13_activate_boss_actor_trio keeps the objects as stored PS1 words (D_80118D50..58, KSEG0) and passes them through
      * PS1_P(u8, word); st14's func_801010F4 passes the host pointer it got. The callee stores the object's PS1 address (KSEG0) whichever way the pointer was made. */
     for (k = 0; k < 6; k++) {
         static const u32 STORED[] = {PS1_KSEG0_BASE + OBJ, PS1_KSEG0_BASE + 0x1234u, PS1_KSEG0_BASE + 0x1FFFF0u};

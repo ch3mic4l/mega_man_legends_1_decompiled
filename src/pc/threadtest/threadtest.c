@@ -3,7 +3,7 @@
  * study (.team/m7-design-r1-report.md, A.1, A.5, B.1; measured once on the BIOS Redux loaded (probably SCPH-7001, not recorded)): the handle values 0xFF000000/1/2, ChangeTh
  * returning 1 on both sides, the TCB status word 0x40000404 the game's slot set-up writes at TCB+0x94 through the table at KUSEG 0x110,
  * the scheduler / task / helper interleaving, the restart pattern (CloseTh + OpenTh on the same slot), the memory card's 8 events;
- * no Redux log is read (`redux_kernel.py` is a later task). One game function runs here, the FUNCTIONAL `func_80012BC4` (the slot
+ * no Redux log is read (`redux_kernel.py` is a later task). One game function runs here, the FUNCTIONAL `Thread_init_slots` (the slot
  * set-up), against the HLE's block: the program links `libgame.a` and `syms.ld` under --gc-sections (only what that function names is
  * kept), the thread slots and the routine table live in `ps1ram` at their PS1 addresses. Prints one summary line; exit 0 if every
  * check passed, 1 otherwise.
@@ -265,7 +265,7 @@ static void ctx_b(void) {
     }
 }
 
-/* The game's slot set-up, as func_80012BC4 does it: SR at TCB base + 0xC0 * k + 0x94 for k = 1..4 (the main thread's is not written;
+/* The game's slot set-up, as Thread_init_slots does it: SR at TCB base + 0xC0 * k + 0x94 for k = 1..4 (the main thread's is not written;
  * the fourth write lands one TCB past the 4-entry table, in the slot the HLE block reserves). */
 static void scheduler_setup(void) {
     u32 k;
@@ -275,10 +275,10 @@ static void scheduler_setup(void) {
     }
 }
 
-/* The game's slot set-up (func_80012BC4, FUNCTIONAL): it reads the TCB table base from the kernel variable at KUSEG 0x110 (through its KSEG0
+/* The game's slot set-up (Thread_init_slots, FUNCTIONAL): it reads the TCB table base from the kernel variable at KUSEG 0x110 (through its KSEG0
  * alias, the one ps1_to_host takes) and the gp of TCB 0, then fills four 0x80-byte slots, writes SR into TCBs 1..4 (the fourth one is the
  * reserved slot behind the 4-entry table), copies the nine routine words and makes slot 0 the running one. */
-extern void func_80012BC4(void);
+extern void Thread_init_slots(void);
 
 /* main's nine-word routine table (Thread_routine_defaults) and a distinct value per word */
 #define ROUTINE_SRC (PS1_KSEG0_BASE + 0x80870u)
@@ -309,7 +309,7 @@ static void test_game_slot_setup(void) {
     }
     *(u32 *)ps1_to_host(THREAD_CURRENT) = 0;
 
-    func_80012BC4();
+    Thread_init_slots();
 
     slots = ps1_to_host(THREAD_SLOTS);
     for (i = 0; i < 4; i++) {
