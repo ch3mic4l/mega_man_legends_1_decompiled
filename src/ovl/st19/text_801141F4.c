@@ -336,7 +336,7 @@ extern s32 D_8011856C[0x14]; /* a camera script */
 extern s32 D_801185BC[0x1F7]; /* a camera script */
 extern u32 D_80118D98[];
 extern u32 D_80118DA8[];
-void St19_step_intro_camera_sequence(StgRec *arg0);
+void func_801103DC(StgRec *arg0);
 void func_80110AB8(StgHdlRec *arg0);
 u8 *func_8001EAE8(u8 *arg0);
 extern s32 D_8011851C;
@@ -741,26 +741,25 @@ void func_80114BA0(StgRec *obj) {
 
 void func_8002F9C4(u8 *a, u8 *b);
 
-/* Saves the previous pose and clip before each update. On the first
- * update registers the model, sets scale and tint, and initializes
- * clip tracking before running the actor's mode handler.
- * The original writes tint at f15E after the f15C scale pair. */
-void St19_step_actor_with_init(ObjHdr *header) {
-    ((StgMove *)header)->pos2 = ((StgMove *)header)->pos;
-    ((StgMove *)header)->fix2 = ((StgMove *)header)->fix;
-    ((StgMove *)header)->rot2 = ((StgMove *)header)->rot;
-    ((StgRec *)header)->fAD = ((StgRec *)header)->fAC;
-    if (((StgRec *)header)->f08 == 0) {
-        func_8002F9C4((u8 *)header, (u8 *)0);
-        ((StgRec *)header)->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR((StgRec *)header, 0x200, 0);
-        ((StgRec *)header)->f15E = 0x4210;
-        ((StgRec *)header)->f78 = 0;
-        ((StgRec *)header)->fAC = 0;
-        ((StgRec *)header)->fAD = 0xFF;
-        ((StgRec *)header)->f08++;
+/* Saves the previous position, fixed-point position and rotation (pos2, fix2, rot2) and fAC in fAD. When f08 is 0:
+ * func_8002F9C4, the scale (f158 x/y 0x200, f15C z 0x200 via STG_SET_SCALEZ_COLOUR, then the colour f15E 0x4210, its
+ * own halfword store in the asm), f78 = 0, fAC = 0, fAD = 0xFF, f08++. Then the state handler (func_80114BA0). */
+void func_80114BDC(ObjHdr *h) {
+    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
+    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
+    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
+    ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
+    if (((StgRec *)h)->f08 == 0) {
+        func_8002F9C4((u8 *)h, (u8 *)0);
+        ((StgRec *)h)->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x200, 0);
+        ((StgRec *)h)->f15E = 0x4210;
+        ((StgRec *)h)->f78 = 0;
+        ((StgRec *)h)->fAC = 0;
+        ((StgRec *)h)->fAD = 0xFF;
+        ((StgRec *)h)->f08++;
     }
-    func_80114BA0((StgRec *)header);
+    func_80114BA0((StgRec *)h);
 }
 
 extern u32 D_80119D68[];

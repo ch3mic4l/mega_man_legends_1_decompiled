@@ -793,25 +793,29 @@ extern s32 D_801185BC[0x1F7]; /* a camera script */
 extern u32 D_80118D98[];
 extern u32 D_80118DA8[];
 
-/* Steps the Old City intro through camera setup, player pose setup,
- * CD request 0x20000019, and handoff to the next camera script.
- * Services the scene command and updates the camera each tick. */
-void St19_step_intro_camera_sequence(StgRec *scene) {
+/* Switch on f05. 0: func_8002EE90(0x7E, 0x80), func_8001B314(), func_8001E6C0(0, 0, 0), state = 0x80, clears the word at +0x0C and f0B, sets
+ * D_800BC7F0 and fA4 to the addresses of D_8011856C and D_80118D98, calls func_8001EAE8 on D_80118544[0] and [0x14], f05 += 1. 1: when
+ * func_80042238(player) is nonzero, sets D_800B51B8 = 3, D_800B51B9 = 1, D_800B55F8 = 0x30, clears D_800B5224/D_800B5226/D_800B55D8..E0/
+ * D_800B55E8..EC/D_800B55F0..F4, ORs 0x10 into D_800B526D, clears mask 0x02 of the player's first byte, func_80111C08(0), f05 += 1. 2: when
+ * D_80098A72 is 0, Cd_enqueue_4_id(0x20000019), f05 += 1. 3: when func_8001D878() is nonzero: func_8001F1DC(), D_800BC7F0 and fA4 set to the
+ * addresses of D_801185BC and D_80118DA8, f05, f06, f07 cleared, state &= 3, f04 += 1. After the switch in every case: state |= 1 when
+ * func_8001DE84() is nonzero, then func_8001EC0C() and func_8001F070(). */
+void func_801103DC(StgRec *r) {
     u8 *player = D_800B51B0;
 
-    switch (scene->f05) {
+    switch (r->f05) {
     case 0:
         func_8002EE90(0x7E, 0x80);
         func_8001B314();
         func_8001E6C0(0, 0, 0);
-        scene->state = 0x80;
-        STG_SET_BYTE_QUAD(scene->f0C, scene->f0D, scene->f0E, scene->f0F, 0, 0, 0, 0);
-        scene->f0B = 0;
+        r->state = 0x80;
+        STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
+        r->f0B = 0;
         D_800BC7F0 = PS1_A(&D_8011856C);
-        ((StgHdlRec *)scene)->fA4 = PS1_A(&D_80118D98);
+        ((StgHdlRec *)r)->fA4 = PS1_A(&D_80118D98);
         func_8001EAE8(&D_80118544[0]);
         func_8001EAE8(&D_80118544[0x14]);
-        scene->f05++;
+        r->f05++;
         break;
     case 1:
         if (func_80042238(player) != 0) {
@@ -832,30 +836,30 @@ void St19_step_intro_camera_sequence(StgRec *scene) {
             D_800B526D |= 0x10;
             ((PL_WORK *)player)->f00 &= 0xFD;
             func_80111C08(0);
-            scene->f05++;
+            r->f05++;
         }
         break;
     case 2:
         if (D_80098A72 == 0) {
             Cd_enqueue_4_id(0x20000019);
-            scene->f05++;
+            r->f05++;
         }
         break;
     case 3:
         if (func_8001D878() != 0) {
             func_8001F1DC();
             D_800BC7F0 = PS1_A(&D_801185BC);
-            ((StgHdlRec *)scene)->fA4 = PS1_A(&D_80118DA8);
-            scene->f05 = 0;
-            scene->f06 = 0;
-            scene->f07 = 0;
-            scene->state &= 3;
-            scene->f04++;
+            ((StgHdlRec *)r)->fA4 = PS1_A(&D_80118DA8);
+            r->f05 = 0;
+            r->f06 = 0;
+            r->f07 = 0;
+            r->state &= 3;
+            r->f04++;
         }
         break;
     }
     if (func_8001DE84() != 0) {
-        scene->state |= 1;
+        r->state |= 1;
     }
     func_8001EC0C();
     func_8001F070();
