@@ -107,26 +107,25 @@ void func_8010098C(void) {
     PS1_FN(StgFn, PS1_P(u32, D_8012E8DC[*(s8 *)&D_800C1B62])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
-/* When Sce_flag_test(0x7B0) != 0, calls func_8001DDE4(0) and returns. Otherwise switches on
- * f04. Case 0 sets f04 = 1 when D_800C1B62[0] == 8, else f04 = 0xFF. Case 1, when
- * Sce_flag_test(0x56) != 0, calls func_8001D974() and sets f04 = 0xFF. */
-void func_801009E0(StgRec *rec) {
+/* In chapter 8, waits for the terminal's flag 0x56 before raising
+ * the pending chapter. Flag 0x7B0 takes the scene path first. */
+void MainGate_step_area_00_raise_pending_chapter(StgRec *area) {
     if (Sce_flag_test(0x7B0U) != 0) {
         func_8001DDE4(0);
         return;
     }
-    switch (rec->f04) {
+    switch (area->f04) {
     case 0:
         if (D_800C1B62[0] == 8) {
-            rec->f04 = 1;
+            area->f04 = 1;
         } else {
-            rec->f04 = 0xFF;
+            area->f04 = 0xFF;
         }
         break;
     case 1:
         if (Sce_flag_test(0x56U) != 0) {
             func_8001D974();
-            rec->f04 = 0xFF;
+            area->f04 = 0xFF;
         }
         break;
     }
@@ -162,29 +161,27 @@ void func_80100A80(StgRec *rec) {
     }
 }
 
-/* When Sce_flag_test(0x7B0) != 0, calls func_8001DDE4(0) and returns. Otherwise switches on
- * f04. Case 0, when Sce_flag_test(0x57) == 0, calls func_8001DF10(&D_8012E944) and sets f04 =
- * 1, else sets f04 = 0xFF. Case 1, when Sce_flag_test(0x57) != 0, calls func_8001DA8C(0x57)
- * and func_8001DDE4(0x44) and sets f04 = 0xFF. */
-void func_80100B70(StgRec *rec) {
+/* Sets up the wall encounter on entry. After the player reaches
+ * the wall and flag 0x57 is set, starts scene 0x44. */
+void MainGate_step_area_02_intro(StgRec *area) {
     if (Sce_flag_test(0x7B0U) != 0) {
         func_8001DDE4(0);
         return;
     }
-    switch (rec->f04) {
+    switch (area->f04) {
     case 0:
         if (Sce_flag_test(0x57U) == 0) {
             func_8001DF10(&D_8012E944);
-            rec->f04 = 1;
+            area->f04 = 1;
         } else {
-            rec->f04 = 0xFF;
+            area->f04 = 0xFF;
         }
         return;
     case 1:
         if (Sce_flag_test(0x57U) != 0) {
             func_8001DA8C(0x57U);
             func_8001DDE4(0x44);
-            rec->f04 = 0xFF;
+            area->f04 = 0xFF;
         }
         break;
     }
@@ -244,29 +241,26 @@ void func_80100CC4(StgRec *unused) {}
  * The owning object is unidentified. */
 void func_80100CCC(StgRec *unused) {}
 
-/* Switches on f04. Case 0, when Sce_flag_test(0x58) != 0, sets f04 = 2 if Sce_flag_test(0x6C)
- * == 0, else f04 = 0xFF; when Sce_flag_test(0x58) == 0 it sets f04 = 1. Case 1, when
- * Sce_flag_test(0x58) != 0, calls func_8001DA8C(0x58) and func_8001DDE4(0x45) and sets f04 =
- * 0xFF. Case 2, when Sce_flag_test(0x6C) != 0, calls func_8001DA8C(0x6C), func_8001D854(0x10),
- * func_80017C30(0xE) and func_8001DDE4(0x46) and sets f04 = 0xFF. */
-void func_80100CD4(StgRec *rec) {
-    switch (rec->f04) {
+/* Selects the Area 15 boss phase from the saved flags on entry.
+ * Starts scene 0x45 or 0x46 when the corresponding boss flag is set. */
+void MainGate_step_area_15_boss_progress(StgRec *area) {
+    switch (area->f04) {
     case 0:
         if (Sce_flag_test(0x58U) != 0) {
             if (Sce_flag_test(0x6CU) == 0) {
-                rec->f04 = 2;
+                area->f04 = 2;
             } else {
-                rec->f04 = 0xFF;
+                area->f04 = 0xFF;
             }
         } else {
-            rec->f04 = 1;
+            area->f04 = 1;
         }
         return;
     case 1:
         if (Sce_flag_test(0x58U) != 0) {
             func_8001DA8C(0x58U);
             func_8001DDE4(0x45);
-            rec->f04 = 0xFF;
+            area->f04 = 0xFF;
         }
         break;
     case 2:
@@ -275,7 +269,7 @@ void func_80100CD4(StgRec *rec) {
             func_8001D854(0x10);
             func_80017C30(0xEU);
             func_8001DDE4(0x46);
-            rec->f04 = 0xFF;
+            area->f04 = 0xFF;
         }
         break;
     }
@@ -357,91 +351,82 @@ void func_80100DFC(StgRec *rec) {
     }
 }
 
-/* The step of an object driven by its handler table (the address at +0xA4, handler 1): states 0 and 2 run the handler; state 1 runs it
- * and, when bit 0 of the state byte is set without bit 7, starts fade request 8 and moves to mode 2, state 0; state 3 runs it as state 1
- * does until byte +8 reads 0xFF, then goes to state 0 of the next mode. Bit 0 of the state byte is set when func_8001DE84 reports the
- * skip button. */
-void func_80100FC4(StgRec *rec) {
-    switch (rec->f05) {
+/* Steps the Area 1 intro callbacks and watches the skip button.
+ * A latched skip queues fade 8 before the next controller mode. */
+void MainGate_step_area_1_intro_input(StgRec *scene) {
+    switch (scene->f05) {
     case 0:
     case 2:
-        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)rec)->fA4)[1])(rec);
+        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->fA4)[1])(scene);
         func_8001EC0C();
         break;
     case 1:
-        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)rec)->fA4)[1])(rec);
-        if (!(rec->state & 0x80) && (rec->state & 1)) {
+        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->fA4)[1])(scene);
+        if (!(scene->state & 0x80) && (scene->state & 1)) {
             func_80017C30(8);
-            rec->f04 = 2;
-            rec->f05 = 0;
+            scene->f04 = 2;
+            scene->f05 = 0;
         }
         func_8001EC0C();
         break;
     case 3:
         /* case 1's body written out again: cc1 cross-jumps this copy into case 1's code (the asm branches back to it); with the
          * arms swapped (== 0xFF first) the function is 20 lines off */
-        if (rec->f08 != 0xFF) {
-            PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)rec)->fA4)[1])(rec);
-            if (!(rec->state & 0x80) && (rec->state & 1)) {
+        if (scene->f08 != 0xFF) {
+            PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->fA4)[1])(scene);
+            if (!(scene->state & 0x80) && (scene->state & 1)) {
                 func_80017C30(8);
-                rec->f04 = 2;
-                rec->f05 = 0;
+                scene->f04 = 2;
+                scene->f05 = 0;
             }
         } else {
-            rec->f05 = 0;
-            rec->f04++;
+            scene->f05 = 0;
+            scene->f04++;
         }
         func_8001EC0C();
         break;
     }
     if (func_8001DE84() != 0) {
-        rec->state |= 1;
+        scene->state |= 1;
     }
     func_8001F070();
 }
 
-/* Switches on f05. Case 0, when D_80098A72 == 0, calls func_8002EE90(0x156, 0x80), sets the
- * player's kind = 3, f09 = 1, saved position, fix and rotation fields, f448 = 0 and f168 and
- * f169 = 0, ORs f00 with 2 and fBD with 0x10, calls func_8003697C(), sets D_800A395C = 1,
- * calls func_80039820() and Cd_enqueue_2(0, 1, 0); when mask 0x01 of state is set it also sets
- * IdxRecord[D_801396F4].b = D_801396F8 and calls func_8003AC9C(D_801396F4, 0x31500); then
- * calls func_80042314(player) and does f05 += 1. Case 1 sets the D_800C356C.. camera block
- * (D_800C356C = 2, D_800C356E = 0x1A, D_800C356F = 1, D_800C3562 = -1, D_800C3564 and
- * D_800C356A = 0x800, D_800C3560 and D_800C356D = 0, D_800C3571 = 0xFF, D_800C3570 = 1), calls
- * func_8001A008(0x2D, 0, 0) and sets f00 = 0. */
-void func_801010E8(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Initializes the player after the load flag clears, then
+ * writes the area 1 camera settings and finishes the record. */
+void MainGate_step_area_1_player_setup(StgRec *scene) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    switch (rec->f05) {
+    switch (scene->f05) {
     case 0:
         if (D_80098A72 == 0) {
             func_8002EE90(0x156, 0x80);
-            pl->kind = 3;
-            pl->f09 = 1; /* stores kept in this source order (not the asm's): it makes cc1 load the 1 and 0x800 constants ahead of the first stores */
-            pl->savedPos.y = -1;
-            pl->savedPos.x = 0;
-            pl->savedPos.z = 0x800;
-            pl->savedFix.y = 0xFFFF0000;
-            pl->savedFix.x = 0;
-            pl->savedFix.z = 0x08000000;
-            pl->savedRot.z = 0;
-            pl->savedRot.x = 0;
-            pl->savedRot.y = 0x800;
-            pl->f448 = 0;
-            pl->f168 = 0;
-            pl->f169 = 0;
-            pl->f00 |= 2;
-            pl->fBD |= 0x10;
+            player->kind = 3;
+            player->f09 = 1; /* stores kept in this source order (not the asm's): it makes cc1 load the 1 and 0x800 constants ahead of the first stores */
+            player->savedPos.y = -1;
+            player->savedPos.x = 0;
+            player->savedPos.z = 0x800;
+            player->savedFix.y = 0xFFFF0000;
+            player->savedFix.x = 0;
+            player->savedFix.z = 0x08000000;
+            player->savedRot.z = 0;
+            player->savedRot.x = 0;
+            player->savedRot.y = 0x800;
+            player->f448 = 0;
+            player->f168 = 0;
+            player->f169 = 0;
+            player->f00 |= 2;
+            player->fBD |= 0x10;
             func_8003697C();
             D_800A395C = 1;
             func_80039820();
             Cd_enqueue_2(0, 1, 0);
-            if (rec->state & 1) {
+            if (scene->state & 1) {
                 PS1_P(IdxRecord, STAGE_IDX)[(s32)D_801396F4].b = D_801396F8; /* PS1-layout */
                 func_8003AC9C(D_801396F4, 0x31500);
             }
-            func_80042314((u8 *)pl);
-            rec->f05++;
+            func_80042314((u8 *)player);
+            scene->f05++;
         }
         break;
     case 1:
@@ -456,32 +441,31 @@ void func_801010E8(StgRec *rec) {
         D_800C3571 = 0xFF;
         D_800C3570 = 1;
         func_8001A008(0x2D, 0, 0);
-        rec->f00 = 0;
+        scene->f00 = 0;
         break;
     }
 }
 
-/* Switches on f06. Case 0, when Cd_is_busy() == 0, does f06 += 1. Case 1, when f10 >= 0x96,
- * calls Cd_enqueue_4_id(0x20000017) and does f06 += 1. Case 2, when func_8001D878() != 0, sets
- * f05 = 1 and f06 = 0, clears mask 0x80 of state and calls func_8001F158(). */
-void func_80101304(StgRec *rec) {
-    switch (rec->f06) {
+/* Waits for the CD to become idle, then queues request 0x20000017
+ * at frame 0x96. Advances the scene when func_8001D878 is ready. */
+void MainGate_cue_00_start_cd_sequence(StgRec *scene) {
+    switch (scene->f06) {
     case 0:
         if (Cd_is_busy() == 0) {
-            rec->f06 = rec->f06 + 1;
+            scene->f06 = scene->f06 + 1;
         }
         return;
     case 1:
-        if (rec->f10 >= 0x96) {
+        if (scene->f10 >= 0x96) {
             Cd_enqueue_4_id(0x20000017);
-            rec->f06 = rec->f06 + 1;
+            scene->f06 = scene->f06 + 1;
         }
         return;
     case 2:
         if (func_8001D878() != 0) {
-            rec->f05 = 1;
-            rec->f06 = 0;
-            rec->state = rec->state & 0x7F;
+            scene->f05 = 1;
+            scene->f06 = 0;
+            scene->state = scene->state & 0x7F;
             func_8001F158();
         }
         break;
@@ -492,14 +476,14 @@ void func_80101304(StgRec *rec) {
  * The owning object is unidentified. */
 void func_801013D4(StgRec *unused) {}
 
-/* When f10 == 0, calls func_8003AC9C(D_801396F4, 0x70000), then func_8001EAE8(D_8012E958 + n *
- * 0x14) for n = 1 to 0xA. */
-void func_801013DC(StgRec *rec) {
+/* At entry, updates the tile at D_801396F4 and spawns
+ * ten actors from the D_8012E958 descriptor table. */
+void MainGate_cue_02_set_tile_and_spawn_actors(StgRec *scene) {
     s8 next_index;
     s8 entry_index; /* NEEDED (formlint): local entry_index: s8 -> s32: 9 differing lines, size 136 -> 124 B. */
 
     entry_index = 1;
-    if (rec->f10 == 0) {
+    if (scene->f10 == 0) {
         func_8003AC9C(D_801396F4, 0x70000);
         do {
             func_8001EAE8(D_8012E958 + entry_index * 0x14);
@@ -524,33 +508,32 @@ void func_80101494(StgRec *unused) {}
  * The owning object is unidentified. */
 void func_8010149C(StgRec *unused) {}
 
-/* When f10 == 0, calls func_80031618() 0x20 times and, for each non-NULL result, sets f00 = 1,
- * f02 = 0x1C, f03 = 1, f0C = 0 and f0D = the loop index; then clears mask 0x02 of the byte of
- * the object at f30, then calls func_8001EAE8(D_8012E958 + j * 0x14) for j = 0xB to 0xD. */
-void func_801014A4(StgRec *owner) {
-    s8 i; /* asm: `sll v0,v0,24; sra v0,v0,24` narrows the counter (v0/v0) that an addiu steps */
-    s8 j; /* asm: `sll v0,v0,24; sra v0,v0,24` narrows the counter (v0/v0) that an addiu steps */
-    StgRec *rec;
+/* On entry, spawns the indexed kind-0x1C effects and three scene
+ * actors. Clears mask 0x02 on the linked record at f30. */
+void MainGate_cue_06_spawn_indexed_effects(StgRec *owner) {
+    s8 effect_index; /* asm: `sll v0,v0,24; sra v0,v0,24` narrows the counter (v0/v0) that an addiu steps */
+    s8 actor_index; /* asm: `sll v0,v0,24; sra v0,v0,24` narrows the counter (v0/v0) that an addiu steps */
+    StgRec *effect;
 
-    i = 0;
+    effect_index = 0;
     if (owner->f10 == 0) {
         do {
-            rec = (StgRec *)func_80031618();
-            if (rec != NULL) {
-                rec->f00 = 1;
-                rec->f02 = 0x1C;
-                rec->f03 = 1;
-                rec->f0C = 0;
-                rec->f0D = i;
+            effect = (StgRec *)func_80031618();
+            if (effect != NULL) {
+                effect->f00 = 1;
+                effect->f02 = 0x1C;
+                effect->f03 = 1;
+                effect->f0C = 0;
+                effect->f0D = effect_index;
             }
-            i++;
-        } while (i < 0x20);
+            effect_index++;
+        } while (effect_index < 0x20);
         PS1_P(StgRec, owner->f30)->f00 &= 0xFD;
-        j = 0xB;
+        actor_index = 0xB;
         do {
-            func_8001EAE8(D_8012E958 + j * 0x14);
-            j++;
-        } while (j < 0xE);
+            func_8001EAE8(D_8012E958 + actor_index * 0x14);
+            actor_index++;
+        } while (actor_index < 0xE);
     }
 }
 
@@ -596,7 +579,7 @@ void func_80101604(StgRec *unused) {}
  * their tile through timed phases. Phase 2 clears mask 0x02 and restores the tile.
  * The captured dispatch value is also that phase's mask (488/488 B, 0 lines;
  * spelling the mask ~2 instead changes five instructions). */
-void func_8010160C(StgRec *record) {
+void MainGate_step_scene_raising_objects(StgRec *record) {
     TitleCtl *ctl = (TitleCtl *)record;
     StgMove *object;
     s32 phase;
@@ -787,29 +770,27 @@ void func_80101A8C(StgRec *rec) {
     }
 }
 
-/* When f10 == 0, makes a func_80031618() object and, when non-NULL, sets flag = 1, kind =
- * 0x1C, f3 = 2, f0C = byte f01 of the object at f24 and f0D = 0. Always calls
- * St1a_draw_screen_flash(rec, 0). */
-/* The owning stage object is unidentified, so the function keeps its address name. */
-void func_80101AC0(StgRec *rec) {
+/* Spawns a kind-0x1C effect linked to the actor at f24 on entry.
+ * Draws screen flash mode 0 every tick. */
+void MainGate_cue_1D_spawn_flash_actor(StgRec *scene) {
     StgFx *effect;
-    StgRec *linked_record;
+    StgRec *actor;
 
-    if (rec->f10 == 0) {
+    if (scene->f10 == 0) {
         effect = (StgFx *)func_80031618();
         if (effect != NULL) {
-            /* Carry Q2 (2026-11-11): rec and effect (the call result) may alias.
+            /* Carry Q2 (2026-11-11): scene and effect (the call result) may alias.
              * Keep the f24 value before effect stores; the study's pointer-free forms differ by 8 / 12 lines. */
-            linked_record = PS1_P(StgRec, rec->f24);
+            actor = PS1_P(StgRec, scene->f24);
             ((ObjHdr *)effect)->flag = 1;
             ((ObjHdr *)effect)->kind = 0x1C;
             effect->f3 = 2;
-            /* Carry Q1: linked_record and effect may alias; store at the read. */
-            effect->f0C = linked_record->f01;
+            /* Carry Q1: actor and effect may alias; store at the read. */
+            effect->f0C = actor->f01;
             effect->f0D = 0;
         }
     }
-    St1a_draw_screen_flash((s32)PS1_A(rec), 0);
+    St1a_draw_screen_flash((s32)PS1_A(scene), 0);
 }
 
 /* Calls St1a_draw_screen_flash(rec, 1). */
@@ -855,48 +836,44 @@ void func_80101BF0(StgRec *rec) {
     linked_motion->fix.z = (s32)((u32)next_z << 0x10);
 }
 
-/* When f10 == 0, sets f06 = 0. Then switches on f06. Case 0 calls func_8002EE90(0x156, 0x80)
- * and Cd_enqueue_2(0, 1, 0), ORs state with 0x80 and does f06 += 1. Case 1 calls
- * func_8001F580(0xBD, 1, 1), sets f05 = 2 and does f06 += 1. Case 2, when Cd_is_busy() == 0,
- * does f06 += 1. Case 3, when f10 >= 0x78, calls Cd_enqueue_4_id(0x20000018) and does f06 +=
- * 1. Case 4, when func_8001D878() != 0, sets f05 = 3 and f06 = 0, clears mask 0x80 of state
- * and calls func_8001F158(). */
-void func_80101C14(StgRec *rec) {
+/* Schedules the end of the scene's CD sequence and waits for it.
+ * Once ready, clears the input lock and ends the scene's CD operation. */
+void MainGate_cue_22_end_opening_load(StgRec *scene) {
     u8 next;
 
-    if (rec->f10 == 0) {
-        rec->f06 = 0;
+    if (scene->f10 == 0) {
+        scene->f06 = 0;
     }
-    switch (rec->f06) {
+    switch (scene->f06) {
     case 0:
         func_8002EE90(0x156, 0x80);
         Cd_enqueue_2(0, 1, 0);
-        next = rec->f06 + 1;
-        rec->state = rec->state | 0x80;
-        rec->f06 = next;
+        next = scene->f06 + 1;
+        scene->state = scene->state | 0x80;
+        scene->f06 = next;
         return;
     case 1:
         func_8001F580(0xBD, 1, 1);
-        rec->f05 = 2;
-        rec->f06 = rec->f06 + 1;
+        scene->f05 = 2;
+        scene->f06 = scene->f06 + 1;
         return;
     case 2:
         if (Cd_is_busy() != 0) {
             return;
         }
-        rec->f06 = rec->f06 + 1;
+        scene->f06 = scene->f06 + 1;
         return;
     case 3:
-        if (rec->f10 >= 0x78) {
+        if (scene->f10 >= 0x78) {
             Cd_enqueue_4_id(0x20000018);
-            rec->f06 = rec->f06 + 1;
+            scene->f06 = scene->f06 + 1;
         }
         return;
     case 4:
         if (func_8001D878() != 0) {
-            rec->f05 = 3;
-            rec->f06 = 0;
-            rec->state = rec->state & 0x7F;
+            scene->f05 = 3;
+            scene->f06 = 0;
+            scene->state = scene->state & 0x7F;
             func_8001F158();
         }
         break;
@@ -1305,52 +1282,52 @@ void func_80102590(s32 event_index) {
     D_800C3570 = 0xFF;
 }
 
-/* A 24-segment fan of semi-transparent flat-shaded triangles (centre x, y; radius; red) taken from the primitive buffer (scratchpad 0x70,
- * 0x1C bytes each) and put at the head of the display buffer's ordering table, then a draw-mode packet. */
-void func_801025F4(s16 x, s16 y, s16 radius, s16 red) {
-    s32 i = 0;
-    s32 ang;
-    s32 ang2;
-    POLY_G3 *p;
-    DR_MODE *dm;
+/* Queues a 24-triangle translucent red fan and its draw mode.
+ * The centre is red and the rim is black. */
+void MainGate_draw_red_fan(s16 x, s16 y, s16 radius, s16 red) {
+    s32 segment = 0;
+    s32 angle;
+    s32 next_angle;
+    POLY_G3 *triangle;
+    DR_MODE *draw_mode;
     u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     u32 *prim_ptr2; /* a second pointer to the same scratchpad word: one shared pointer takes another register and reload order */
     StgDB *db;
-    u32 *ot; /* the loop's own local for the table head: sharing db with the tail changes the register and load order */
+    u32 *ordering_table; /* the loop's own local for the table head: sharing db with the tail changes the register and load order */
 
     do {
-        p = PS1_P(POLY_G3, *prim_ptr);
-        setlen(p, 6);
-        setcode(p, 0x30);
-        SetSemiTrans(p, 1);
-        ang = i * 0xAA;
-        p->x0 = x;
-        p->y0 = y;
-        p->x1 = x + ((radius * rcos(ang)) >> 0xC);
-        p->y1 = y + ((radius * rsin(ang)) >> 0xC);
-        ang2 = (i + 1) * 0xAA;
-        p->x2 = x + ((radius * rcos(ang2)) >> 0xC);
-        p->y2 = y + ((radius * rsin(ang2)) >> 0xC);
-        p->r0 = red;
-        p->r1 = 0;
-        p->r2 = 0;
-        p->g0 = 0;
-        p->g1 = 0;
-        p->g2 = 0;
-        p->b0 = 0;
-        p->b1 = 0;
-        p->b2 = 0;
+        triangle = PS1_P(POLY_G3, *prim_ptr);
+        setlen(triangle, 6);
+        setcode(triangle, 0x30);
+        SetSemiTrans(triangle, 1);
+        angle = segment * 0xAA;
+        triangle->x0 = x;
+        triangle->y0 = y;
+        triangle->x1 = x + ((radius * rcos(angle)) >> 0xC);
+        triangle->y1 = y + ((radius * rsin(angle)) >> 0xC);
+        next_angle = (segment + 1) * 0xAA;
+        triangle->x2 = x + ((radius * rcos(next_angle)) >> 0xC);
+        triangle->y2 = y + ((radius * rsin(next_angle)) >> 0xC);
+        triangle->r0 = red;
+        triangle->r1 = 0;
+        triangle->r2 = 0;
+        triangle->g0 = 0;
+        triangle->g1 = 0;
+        triangle->g2 = 0;
+        triangle->b0 = 0;
+        triangle->b1 = 0;
+        triangle->b2 = 0;
         *prim_ptr += 0x1C;
-        ot = &PS1_P(StgDB, D_80098934[0])->ot;
-        addPrim(ot, p);
-        i += 1;
-    } while (i < 0x18);
+        ordering_table = &PS1_P(StgDB, D_80098934[0])->ot;
+        addPrim(ordering_table, triangle);
+        segment += 1;
+    } while (segment < 0x18);
     prim_ptr2 = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
-    dm = PS1_P(DR_MODE, *prim_ptr2);
-    SetDrawMode(dm, 0, 0, 0x2F, NULL);
+    draw_mode = PS1_P(DR_MODE, *prim_ptr2);
+    SetDrawMode(draw_mode, 0, 0, 0x2F, NULL);
     *prim_ptr2 += 0xC;
     db = PS1_P(StgDB, D_80098934[0]);
-    addPrim(&db->ot, dm);
+    addPrim(&db->ot, draw_mode);
 }
 
 /* Makes a func_80031618() object and, when non-NULL, sets flag = 1, kind = 0x20, f3 = (s8)effect_variant
@@ -1368,39 +1345,36 @@ void func_8010282C(StgRec *rec, s32 effect_variant) {
     }
 }
 
-/* Switches on f06. Case 0 calls Cd_enqueue_6(0x13), ORs D_801396FC with 0x80 and does f05 += 1
- * and f06 += 1. Case 1, when Cd_is_busy() == 0, clears mask 0x80 of D_801396FC and does f05 +=
- * 1 and f06 += 1. Case 2, when f10 >= 0xB4, calls Cd_enqueue_4_id(0x2001001F), ORs D_801396FC
- * with 0x80 and does f05 -= 1 and f06 += 1. Case 3, when func_8001D878() != 0, clears mask
- * 0x80 of D_801396FC, sets f06 = 0, does f05 += 1 and calls func_8001F158(). */
-void func_8010288C(StgRec *rec) {
-    switch (rec->f06) {
+/* Schedules the opening CD requests and tracks the load flag.
+ * At frame 0xB4, queues resource 0x2001001F and waits for completion. */
+void MainGate_arena_cue_00_load_scene_data(StgRec *scene) {
+    switch (scene->f06) {
     case 0:
         Cd_enqueue_6(0x13);
         D_801396FC |= 0x80;
-        rec->f05 = rec->f05 + 1;
-        rec->f06 = rec->f06 + 1;
+        scene->f05 = scene->f05 + 1;
+        scene->f06 = scene->f06 + 1;
         return;
     case 1:
         if (Cd_is_busy() == 0) {
             D_801396FC &= ~0x80;
-            rec->f05 = rec->f05 + 1;
-            rec->f06 = rec->f06 + 1;
+            scene->f05 = scene->f05 + 1;
+            scene->f06 = scene->f06 + 1;
         }
         return;
     case 2:
-        if (rec->f10 >= 0xB4) {
+        if (scene->f10 >= 0xB4) {
             Cd_enqueue_4_id(0x2001001F);
             D_801396FC |= 0x80;
-            rec->f05 = rec->f05 - 1;
-            rec->f06 = rec->f06 + 1;
+            scene->f05 = scene->f05 - 1;
+            scene->f06 = scene->f06 + 1;
         }
         break;
     case 3:
         if (func_8001D878() != 0) {
             D_801396FC &= ~0x80;
-            rec->f06 = 0;
-            rec->f05 = rec->f05 + 1;
+            scene->f06 = 0;
+            scene->f05 = scene->f05 + 1;
             func_8001F158();
         }
         break;
@@ -1434,77 +1408,72 @@ void func_80102A50(StgRec *rec) {
     }
 }
 
-/* Switches on f10. Case 0 makes two func_80031734() objects (each when non-NULL, with f02 =
- * 0x37, f03 = i + 4, f38 = (i * 0x400 - 0x200, -0xC0, -0x300), f00 ORed with 1), sets the
- * player's kind = 3, f09 = 1, saved position (0, -0xC1, 0x898), rotation (0, 0x800, 0) and fix
- * (position << 16 per axis), f448 = 0x84, f76 and f74 = 0, ORs f00 with 3 and fBD with 0x10,
- * then calls func_80102470(0) and func_80102438(0). Case 0x50 calls func_80102438(3) and sets
- * f448 = 0x85. After the switch it always calls func_801024A8(). */
-void func_80102A9C(StgRec *rec) {
-    PL_WORK *pl;
-    s32 i;
-    StgRec *o;
+/* Places the player and two kind-0x37 effects for the arena intro.
+ * Switches the player's cue and sequence at frame 0x50. */
+void MainGate_arena_cue_03_place_player_and_effects(StgRec *scene) {
+    PL_WORK *player;
+    s32 slot;
+    StgRec *effect;
 
-    pl = (PL_WORK *)D_800B51B0;
-    switch (rec->f10) {
+    player = (PL_WORK *)D_800B51B0;
+    switch (scene->f10) {
     case 0x0:
-        i = 0;
+        slot = 0;
         do {
-            o = (StgRec *)func_80031734();
-            if (o != NULL) {
-                o->f02 = 0x37;
-                o->f03 = i + 4;
-                o->f38.x = i * 0x400 - 0x200;
-                o->f38.y = -0xC0;
-                o->f38.z = -0x300;
-                o->f00 |= 1;
+            effect = (StgRec *)func_80031734();
+            if (effect != NULL) {
+                effect->f02 = 0x37;
+                effect->f03 = slot + 4;
+                effect->f38.x = slot * 0x400 - 0x200;
+                effect->f38.y = -0xC0;
+                effect->f38.z = -0x300;
+                effect->f00 |= 1;
             }
-            i += 1;
-        } while (i < 2);
-        pl->kind = 3;
-        pl->f09 = 1;
-        pl->savedPos.y = -0xC1;
-        pl->savedPos.z = 0x898;
-        pl->savedRot.y = 0x800;
-        pl->f448 = 0x84;
-        pl->savedPos.x = 0;
-        pl->savedRot.x = 0;
-        pl->savedRot.z = 0;
-        pl->f76 = 0;
-        pl->f74 = 0;
-        pl->f00 |= 3;
-        pl->fBD |= 0x10;
-        pl->savedFix.x = (s32)((u32)pl->savedPos.x << 0x10);
-        pl->savedFix.y = (s32)((u32)pl->savedPos.y << 0x10);
-        pl->savedFix.z = (s32)((u32)pl->savedPos.z << 0x10);
+            slot += 1;
+        } while (slot < 2);
+        player->kind = 3;
+        player->f09 = 1;
+        player->savedPos.y = -0xC1;
+        player->savedPos.z = 0x898;
+        player->savedRot.y = 0x800;
+        player->f448 = 0x84;
+        player->savedPos.x = 0;
+        player->savedRot.x = 0;
+        player->savedRot.z = 0;
+        player->f76 = 0;
+        player->f74 = 0;
+        player->f00 |= 3;
+        player->fBD |= 0x10;
+        player->savedFix.x = (s32)((u32)player->savedPos.x << 0x10);
+        player->savedFix.y = (s32)((u32)player->savedPos.y << 0x10);
+        player->savedFix.z = (s32)((u32)player->savedPos.z << 0x10);
         func_80102470(0);
         func_80102438(0);
         break;
     case 0x50:
         func_80102438(3);
-        pl->f448 = 0x85;
+        player->f448 = 0x85;
         break;
     }
     func_801024A8();
 }
 
-/* Switches on f10. Case 0 sets f09 = 0 on the object at f24 and calls func_80102470(1) and
- * func_80102438(1). Case 0x3C increments that object's f09. Case 0x64 calls func_80102438(4).
- * After the switch it always calls func_801024A8(). */
-void func_80102C14(StgRec *rec) {
-    s32 age;
-    StgRec *linked_record;
+/* Resets the linked actor's cue and selects the two tracks at entry.
+ * Later frames advance the actor's cue and replace its second track. */
+void MainGate_arena_cue_04_step_actor_and_tracks(StgRec *scene) {
+    s32 frame;
+    StgRec *actor;
 
-    age = rec->f10;
-    switch (age) {
+    frame = scene->f10;
+    switch (frame) {
     case 0x0:
-        PS1_P(StgRec, rec->f24)->f09 = 0;
+        PS1_P(StgRec, scene->f24)->f09 = 0;
         func_80102470(1);
         func_80102438(1);
         break;
     case 0x3C:
-        linked_record = PS1_P(StgRec, rec->f24);
-        linked_record->f09 = linked_record->f09 + 1;
+        actor = PS1_P(StgRec, scene->f24);
+        actor->f09 = actor->f09 + 1;
         break;
     case 0x64:
         func_80102438(4);
@@ -1520,27 +1489,24 @@ void func_80102CA4(StgRec *rec) {
     }
 }
 
-/* When f10 == 0, calls func_80102590(0xE), sets D_800BBA90[0] = 3, D_800BBA9E = 0xE0, D_800BBA9C
- * and D_800BBA94 = 0 and D_800BBA98 = 0xE00000, calls func_8010282C(rec, 0), sets f58 = 0x140
- * on func_8001EAE8(D_8012F7B8)'s object, clears mask 0x02 of the byte of the object at f24 and
- * of the player's f00, and returns. Otherwise, when f10 < 0x168, adds the constant
- * -43690.88512 to D_800BBA98 (a floating-point add stored back into the s32). */
-void func_80102CC8(StgRec *rec) {
-    if (rec->f10 == 0) {
+/* Sets the intro's display controls and releases the scene objects.
+ * After setup, decreases D_800BBA98 on each frame below 0x168. */
+void MainGate_arena_cue_06_advance_display_value(StgRec *scene) {
+    if (scene->f10 == 0) {
         func_80102590(0xE);
         D_800BBA90[0] = 3;
         D_800BBA9E = 0xE0;
         D_800BBA9C = 0;
         D_800BBA94 = 0;
         D_800BBA98 = 0xE00000;
-        func_8010282C(rec, 0);
+        func_8010282C(scene, 0);
         ((StgRec *)func_8001EAE8(D_8012F7B8))->f58 = 0x140;
         /* signed byte views: the original keeps the mask -3 in a register (matching form) */
-        *(s8 *)PS1_P(u8, rec->f24) &= ~2;
+        *(s8 *)PS1_P(u8, scene->f24) &= ~2;
         *(s8 *)&((PL_WORK *)D_800B51B0)->f00 &= ~2;
         return;
     }
-    if (rec->f10 < 0x168) {
+    if (scene->f10 < 0x168) {
         D_800BBA98 = D_800BBA98 + -43690.88512;
     }
 }
@@ -1548,14 +1514,14 @@ void func_80102CC8(StgRec *rec) {
 /* Initializes the linked object at frame zero, then draws the circular fade.
  * Releases fA0, starts mode 1 and clears the first title-record flag on entry;
  * frames 1..31 brighten, 32..63 hold, 64..95 dim, and later frames are black. */
-void func_80102DD8(StgRec *rec) {
+void MainGate_arena_cue_07_draw_red_fan(StgRec *scene) {
     s16 brightness; /* NEEDED: s32 is 4 differing lines, 176 B versus the 180 B original. */
-    s32 frame = rec->f10;
+    s32 frame = scene->f10;
 
     if (frame == 0) {
-        func_80031988(PS1_P(u8, rec->fA0));
-        func_8010282C(rec, 1);
-        PS1_P(StgRec, rec->f28)->f56 = 0x80;
+        func_80031988(PS1_P(u8, scene->fA0));
+        func_8010282C(scene, 1);
+        PS1_P(StgRec, scene->f28)->f56 = 0x80;
         D_800BBA90[0] = 0;
         brightness = 0;
     } else {
@@ -1571,27 +1537,26 @@ void func_80102DD8(StgRec *rec) {
             }
         }
     }
-    func_801025F4(0xAA, 0x6C, 0x1E, brightness);
+    MainGate_draw_red_fan(0xAA, 0x6C, 0x1E, brightness);
 }
 
-/* When f10 == 0, calls func_80031988(the object at fA0) and func_8010282C(rec, 2), sets rot.y
- * = 0x800 on the StgMove at f28, calls func_8001EAE8(D_8012F7CC) and sets its ang.y = 0 and
- * f0C = byte f01 of the object at f28. Otherwise adds 0x10 to ang.y of the StgMove at f2C. */
-void func_80102E8C(StgRec *rec) {
+/* Starts effect mode 2 and spawns a record linked to the actor
+ * at f28 on entry. Later frames rotate the object at f2C. */
+void MainGate_arena_cue_08_place_rotating_record(StgRec *scene) {
     StgRec *spawned_record;
     StgRec *linked_record;
-    u32 linked_byte;
+    u32 linked_id;
 
-    if (rec->f10 == 0) {
-        func_80031988(PS1_P(u8, rec->fA0));
-        func_8010282C(rec, 2);
-        PS1_P(StgMove, rec->f28)->rot.y = 0x800;
+    if (scene->f10 == 0) {
+        func_80031988(PS1_P(u8, scene->fA0));
+        func_8010282C(scene, 2);
+        PS1_P(StgMove, scene->f28)->rot.y = 0x800;
         spawned_record = (StgRec *)func_8001EAE8(D_8012F7CC);
-        linked_byte = PS1_P(StgRec, rec->f28)->f01;
+        linked_id = PS1_P(StgRec, scene->f28)->f01;
         ((StgMove *)spawned_record)->ang.y = 0;
-        spawned_record->f0C = linked_byte;
+        spawned_record->f0C = linked_id;
     } else {
-        linked_record = PS1_P(StgRec, rec->f2C);
+        linked_record = PS1_P(StgRec, scene->f2C);
         ((StgMove *)linked_record)->ang.y += 0x10;
     }
 }
@@ -1660,11 +1625,10 @@ void func_801030A8(StgRec *rec) {
     }
 }
 
-/* When f10 == 0, calls func_80102590(0xD), sets D_800BBB38 = 3, calls func_8001EAE8 on the six
- * D_8012F808 table entries at offsets 0x00 to 0x64 (step 0x14) and a seventh at 0x78 whose
- * returned object gets byte 9 = 3. */
-void func_801030EC(StgRec *rec) {
-    if (rec->f10 == 0) {
+/* Starts event 0x0D and spawns seven actors at entry.
+ * Sets the last spawn's cue byte to 3. */
+void MainGate_arena_cue_0C_spawn_seven_actors(StgRec *scene) {
+    if (scene->f10 == 0) {
         func_80102590(0xD);
         D_800BBB38 = 3;
         func_8001EAE8(&D_8012F808[0x00]);
@@ -1732,19 +1696,17 @@ void func_801031C8(StgRec *rec) {
     }
 }
 
-/* Switches on f10. Case 0 ORs the player's f00 with 2, calls func_80102470(2) and
- * func_80102438(2) and sets f09 = 0 on the object at f24. Case 0x78 calls func_80102438(5).
- * Case 0xF0 calls func_80102470(3). Case 0x127 calls func_80102438(5) and func_80102470(2).
- * After the switch it always calls func_801024A8(). */
-void func_80103330(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Selects player tracks on frames 0, 0x78, 0xF0 and 0x127.
+ * Steps the cursors that fill the player's f168 and f169 each tick. */
+void MainGate_arena_cue_0F_select_player_tracks(StgRec *scene) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    switch (rec->f10) {
+    switch (scene->f10) {
     case 0:
-        pl->f00 |= 2;
+        player->f00 |= 2;
         func_80102470(2);
         func_80102438(2);
-        PS1_P(StgRec, rec->f24)->f09 = 0;
+        PS1_P(StgRec, scene->f24)->f09 = 0;
         break;
     case 0x78:
         func_80102438(5);
@@ -1773,21 +1735,16 @@ void func_801033FC(StgRec *rec) {
     }
 }
 
-/* Switches on the TitleCtl sub. Case 0 calls func_8001A008(0x2E, 1, 0), clears mask 0x02 of
- * the player's f00, calls func_8002EE90(0x17E, 0x80), func_8001E6C0(0, 0, 0), func_80102590(2)
- * and func_8001F1DC(), sets D_800BC7F0 to the address of D_8012F894, cb to the address of
- * D_8012FE48 and f0C = 0, calls func_8001EAE8(D_8012F7A4) and
- * does sub += 1. Case 1, when func_80042238(player) != 0, calls func_8002EE90(0x100, 0x80) and
- * does sub += 1. Case 2 sets D_801396FC = 0, sub = 0, f06 = 0 and the byte after f06 = 0, and
- * does state += 1. After the switch it always calls func_8001EC0C() and func_8001F070(). */
-void func_80103448(StgRec *h) {
-    TitleCtl *controller = (TitleCtl *)h; /* PS1-layout: the title controller record */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Installs the arena intro callbacks and waits for player readiness.
+ * Clears the controller timers and advances to its input handler. */
+void MainGate_setup_arena_intro(StgRec *record) {
+    TitleCtl *controller = (TitleCtl *)record; /* PS1-layout: the title controller record */
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
     switch (controller->sub) {
     case 0:
         func_8001A008(0x2E, 1, 0);
-        pl->f00 &= 0xFD;
+        player->f00 &= 0xFD;
         func_8002EE90(0x17E, 0x80);
         func_8001E6C0(0, 0, 0);
         func_80102590(2);
@@ -1799,7 +1756,7 @@ void func_80103448(StgRec *h) {
         controller->sub++;
         break;
     case 1:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (func_80042238((u8 *)player) != 0) {
             func_8002EE90(0x100, 0x80);
             controller->sub++;
         }
@@ -1816,39 +1773,39 @@ void func_80103448(StgRec *h) {
     func_8001F070();
 }
 
-/* The step of an object driven by its handler table (the address at +0xA4, handler 1), like func_80100FC4 but using the word at D_801396FC.
+/* The step of an object driven by its handler table (the address at +0xA4, handler 1), like MainGate_step_area_1_intro_input but using the word at D_801396FC.
  * State 0 runs the handler; when mask 0x80 of that word is clear and mask 0x01 is set, it sets mask 0x02, calls func_80017C30(8) and goes to
  * state 0 of the next mode (f04 + 1); func_8001EC0C runs either way. State 1 only runs the handler, then func_8001EC0C. State 2: while f08 is
  * not 0xFF it runs the handler and makes the same test and mode change (without setting mask 0x02); once f08 is 0xFF it goes to the next mode
  * at once; func_8001EC0C runs either way. After the switch a nonzero func_8001DE84() sets mask 0x01 of the word, then func_8001F070 runs. */
-void func_8010358C(StgRec *rec) {
-    switch (rec->f05) {
+void MainGate_step_arena_intro_input(StgRec *scene) {
+    switch (scene->f05) {
     case 0:
-        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)rec)->fA4)[1])(rec);
+        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->fA4)[1])(scene);
         if (!(D_801396FC & 0x80) && (D_801396FC & 1)) {
             D_801396FC |= 2;
             func_80017C30(8);
-            rec->f05 = 0;
-            rec->f04++;
+            scene->f05 = 0;
+            scene->f04++;
         }
         func_8001EC0C();
         break;
     case 1:
-        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)rec)->fA4)[1])(rec);
+        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->fA4)[1])(scene);
         func_8001EC0C();
         break;
     case 2:
         /* the fade and mode step written out in each arm: cc1 cross-jumps the copies into one tail (the asm branches into it) */
-        if (rec->f08 != 0xFF) {
-            PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)rec)->fA4)[1])(rec);
+        if (scene->f08 != 0xFF) {
+            PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->fA4)[1])(scene);
             if (!(D_801396FC & 0x80) && (D_801396FC & 1)) {
                 func_80017C30(8);
-                rec->f05 = 0;
-                rec->f04++;
+                scene->f05 = 0;
+                scene->f04++;
             }
         } else {
-            rec->f05 = 0;
-            rec->f04++;
+            scene->f05 = 0;
+            scene->f04++;
         }
         func_8001EC0C();
         break;
@@ -1859,54 +1816,56 @@ void func_8010358C(StgRec *rec) {
     func_8001F070();
 }
 
-/* The scene start object: step 0 resets the player's saved position and angles and starts the CD, steps 1-2 wait, step 3 sets up the screen fade and ends the object. */
-void func_801036F4(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Resets the player's saved pose, starts the CD operation and waits
+ * when needed. Sets up the fade and area 0x0F request, initializes
+ * the arena actor, then clears the scene record. */
+void MainGate_step_arena_start(StgRec *scene) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    switch (rec->f05) {
+    switch (scene->f05) {
     case 0:
         if (D_80098A72 == 0) {
-            pl->kind = 3;
-            pl->f09 = 1;
-            pl->savedPos.y = -1;
-            pl->savedFix.y = 0xFFFF0000;
+            player->kind = 3;
+            player->f09 = 1;
+            player->savedPos.y = -1;
+            player->savedFix.y = 0xFFFF0000;
             D_800BBA90[0] = 0;
             D_800BBAC8 = 0;
             D_800BBB00 = 0;
             D_800BBB38 = 0;
-            pl->savedPos.x = 0;
-            pl->savedPos.z = 0;
-            pl->savedFix.x = 0;
-            pl->savedFix.z = 0;
-            pl->savedRot.z = 0;
-            pl->savedRot.x = 0;
-            pl->savedRot.y = 0x800;
-            pl->f448 = 0;
-            pl->f168 = 0;
-            pl->f169 = 0;
-            pl->fBD |= 0x10;
+            player->savedPos.x = 0;
+            player->savedPos.z = 0;
+            player->savedFix.x = 0;
+            player->savedFix.z = 0;
+            player->savedRot.z = 0;
+            player->savedRot.x = 0;
+            player->savedRot.y = 0x800;
+            player->f448 = 0;
+            player->f168 = 0;
+            player->f169 = 0;
+            player->fBD |= 0x10;
             Cd_enqueue_2(0, 1, 0);
             if (D_801396FC & 2) {
                 func_8002EE90(0x17E, 0x80);
                 Cd_enqueue_6(0x13);
             }
-            rec->f05 = rec->f05 + 1;
+            scene->f05 = scene->f05 + 1;
         }
         return;
     case 1:
         if (D_801396FC & 2) {
-            rec->f05 = 2;
+            scene->f05 = 2;
             return;
         }
-        rec->f05 = 3;
+        scene->f05 = 3;
         return;
     case 2:
         if (Cd_is_busy() == 0) {
-            rec->f05 = rec->f05 + 1;
+            scene->f05 = scene->f05 + 1;
         }
         break;
     case 3:
-        pl->f00 |= 3;
+        player->f00 |= 3;
         if (!(D_801396FC & 2)) {
             func_8002EE90(0x17E, 0x80);
         }
@@ -1927,8 +1886,8 @@ void func_801036F4(StgRec *rec) {
         D_800C356D = 0;
         D_800C3571 = 0xFF;
         func_8011BC80();
-        func_80042314((u8 *)pl);
-        rec->f00 = 0;
+        func_80042314((u8 *)player);
+        scene->f00 = 0;
         break;
     }
 }
@@ -2011,15 +1970,15 @@ void func_80103B34(s8 event_index, s16 field_3560, s16 field_3562, s16 field_356
     D_800C356A = field_356a;
 }
 
-/* A tile (TILE, 0x10 bytes) and the draw-mode word (DR_MODE, 0xC bytes) after it, both linked into the display buffer's
- * ordering-table head (0x74) with addPrim. */
-void func_80103B9C(s8 shade) {
-    u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+/* Adds a grey, semi-transparent fullscreen tile and its draw mode
+ * to the active ordering table. The caller supplies the shade. */
+void MainGate_draw_grey_screen_tile(s8 shade) {
+    u32 *packet_cursor = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     TILE *tile;
-    DR_MODE *dm;
-    StgDB *db;
+    DR_MODE *draw_mode;
+    StgDB *draw_buffer;
 
-    tile = PS1_P(TILE, *prim_ptr);
+    tile = PS1_P(TILE, *packet_cursor);
     setlen(tile, 3);
     tile->code = 0x60;
     tile->w = 0x140;
@@ -2030,11 +1989,11 @@ void func_80103B9C(s8 shade) {
     tile->g0 = shade;
     tile->b0 = shade;
     tile->code |= 2;
-    dm = PS1_P(DR_MODE, *prim_ptr + 0x10);
-    *prim_ptr = PS1_A(dm);
-    SetDrawMode(dm, 0, 0, 0x4F, 0);
-    *prim_ptr += 0xC;
-    db = PS1_P(StgDB, D_80098934[0]);
-    addPrim(&db->ot, tile);
-    addPrim(&db->ot, dm);
+    draw_mode = PS1_P(DR_MODE, *packet_cursor + 0x10);
+    *packet_cursor = PS1_A(draw_mode);
+    SetDrawMode(draw_mode, 0, 0, 0x4F, 0);
+    *packet_cursor += 0xC;
+    draw_buffer = PS1_P(StgDB, D_80098934[0]);
+    addPrim(&draw_buffer->ot, tile);
+    addPrim(&draw_buffer->ot, draw_mode);
 }

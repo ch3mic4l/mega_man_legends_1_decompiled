@@ -947,7 +947,7 @@ static void gen_scene(TsScene *s, s16 *pos, u8 *b1, int *flag8000) {
         for (b = 0; b < l->nbox; b++) {
             TsBox *x = &l->box[b];
 
-            /* an extent of at least 6 around the point (the tests divide by it); flag 0x8000: 0x400 to the right (the update would call func_8004BDC8 for a nonzero
+            /* an extent of at least 6 around the point (the tests divide by it); flag 0x8000: 0x400 to the right (the update would call Map_part_collide for a nonzero
              * answer), else the parts carry bit 15 (the update skips them) */
             x->x0 = (u16)(px - (s16)q->org[0] + rnd(-8, -3) + (*flag8000 ? 0x400 : 0));
             x->x1 = (u16)(px - (s16)q->org[0] + rnd(3, 8) + (*flag8000 ? 0x400 : 0));

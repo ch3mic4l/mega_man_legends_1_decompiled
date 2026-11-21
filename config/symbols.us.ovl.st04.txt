@@ -47,3 +47,5 @@ Stg_near_mode7_run = 0x801042D0; // type:func
 Stg_near_mode8_run = 0x801046D8; // type:func
 Stg_near_mode4_run = 0x801039E4; // type:func
 Stg_near_mode5_run = 0x80103DCC; // type:func
+Stg_step_north_gate_actor = 0x80105C08; // type:func
+Stg_step_north_gate_camera = 0x801061D8; // type:func

@@ -70,7 +70,7 @@ void __wrap_Scene_view_draw(s32 *vec, s32 a1, s32 a2, s32 a3) {
     }
 }
 
-/* a FUNCTEST_DOUBLES double (its callers Scene_view_draw and func_80038894 are in another object and in its own) */
+/* a FUNCTEST_DOUBLES double (its callers Scene_view_draw and Camera_scene_step are in another object and in its own) */
 void func_80037FB4(s32 *vec, s32 a1, s32 a2, s32 a3) {
     if (ft_hook_func_80037FB4 != NULL) {
         ft_hook_func_80037FB4(vec, a1, a2, a3);
@@ -140,7 +140,7 @@ SVECTOR *func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b) {
     return __real_func_80033F04(out, dir, cur, a, b);
 }
 
-/* func_80035724 is also in its caller func_80034EB8's translation unit (a FUNCTEST_DOUBLES entry): the recording stand-in of that test when it sets the hook, else the production function
+/* func_80035724 is also in its caller Nearobj_pick_screen_centre's translation unit (a FUNCTEST_DOUBLES entry): the recording stand-in of that test when it sets the hook, else the production function
  * (the equivalence test of src/pc/functest/func_80035724.c) */
 void func_80035724(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side) {
     if (ft_hook_func_80035724 != NULL) {
@@ -279,7 +279,7 @@ s32 func_8003AC24(s32 key) {
     return ft_hook_func_8003AC24 != NULL ? ft_hook_func_8003AC24(key) : ft_real_func_8003AC24(key);
 }
 
-/* the callees of func_80103B10 (st05_func_80103B10.c): one generic hook, a NULL hook calls the production function */
+/* the callees of Stg_step_title_continue (st05_Stg_step_title_continue.c): one generic hook, a NULL hook calls the production function */
 FtGenHook *ft_gen_hook;
 
 #define FTG_ARG(x) ((long long)(intptr_t)(x))
@@ -406,69 +406,69 @@ void __wrap_func_80031824(u8 *rec) {
     }
 }
 
-FtDrawList *ft_hook_func_8002B644;
-void __real_func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags);
+FtDrawList *ft_hook_Mesh_draw_indexed_colours;
+void __real_Mesh_draw_indexed_colours(u32 list, s32 colour_table, s32 shade, s32 flags);
 
-/* func_8002B644 is C in its caller Stg_model_draw_indexed_colours's unit now (a FUNCTEST_DOUBLES entry, no --wrap reaches it): this strong definition is what every caller reaches, the recording hook of
- * Stg_model_draw_indexed_colours's test when it is set, else the production function (the equivalence test of src/pc/functest/func_8002B644.c) */
-void func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags) {
-    if (ft_hook_func_8002B644 != NULL) {
-        ft_hook_func_8002B644(list, w30, w2C, flags);
+/* Mesh_draw_indexed_colours is C in its caller Stg_model_draw_indexed_colours's unit now (a FUNCTEST_DOUBLES entry, no --wrap reaches it): this strong definition is what every caller reaches, the recording hook of
+ * Stg_model_draw_indexed_colours's test when it is set, else the production function (the equivalence test of src/pc/functest/Mesh_draw_indexed_colours.c) */
+void Mesh_draw_indexed_colours(u32 list, s32 colour_table, s32 shade, s32 flags) {
+    if (ft_hook_Mesh_draw_indexed_colours != NULL) {
+        ft_hook_Mesh_draw_indexed_colours(list, colour_table, shade, flags);
     } else {
-        __real_func_8002B644(list, w30, w2C, flags);
+        __real_Mesh_draw_indexed_colours(list, colour_table, shade, flags);
     }
 }
 
-FtDrawList *ft_hook_func_8002C0C4;
-void __real_func_8002C0C4(u32 list, s32 w30, s32 w2C, s32 flags);
+FtDrawList *ft_hook_Mesh_draw_sequential_colours;
+void __real_Mesh_draw_sequential_colours(u32 list, s32 colour_table, s32 shade, s32 flags);
 
-FtModelBlock *ft_hook_func_80029608;
-void __real_func_80029608(void *head);
-void func_80029608(void *head);
+FtModelBlock *ft_hook_Model_draw_jointed_block;
+void __real_Model_draw_jointed_block(void *head);
+void Model_draw_jointed_block(void *head);
 
-/* func_80029608 is C in its caller Model_draw_jointed's unit (a FUNCTEST_DOUBLES entry, as func_8002B644 above): this strong definition is what every caller reaches, the recording hook of
- * Model_draw_jointed's test when it is set, else the production function (the equivalence test of src/pc/functest/func_80029608.c) */
-void func_80029608(void *head) {
-    if (ft_hook_func_80029608 != NULL) {
-        ft_hook_func_80029608(head);
+/* Model_draw_jointed_block is C in its caller Model_draw_jointed's unit (a FUNCTEST_DOUBLES entry, as Mesh_draw_indexed_colours above): this strong definition is what every caller reaches, the recording hook of
+ * Model_draw_jointed's test when it is set, else the production function (the equivalence test of src/pc/functest/Model_draw_jointed_block.c) */
+void Model_draw_jointed_block(void *head) {
+    if (ft_hook_Model_draw_jointed_block != NULL) {
+        ft_hook_Model_draw_jointed_block(head);
     } else {
-        __real_func_80029608(head);
+        __real_Model_draw_jointed_block(head);
     }
 }
 
-/* func_8002E3D0 is C (FUNCTIONAL) in its caller func_8002DEEC's unit (a FUNCTEST_DOUBLES entry, as func_80029608 above): this strong definition is what the caller reaches, the recording
- * hook of func_8002DEEC's test when it is set, else the production function (the equivalence test of src/pc/functest/func_8002E3D0.c) */
-FtModelBlock *ft_hook_func_8002E3D0;
-void __real_func_8002E3D0(void *head);
-void func_8002E3D0(void *head);
-void func_8002E3D0(void *head) {
-    if (ft_hook_func_8002E3D0 != NULL) {
-        ft_hook_func_8002E3D0(head);
+/* Model_block_draw is C (FUNCTIONAL) in its caller Model_draw_jointed_unflagged's unit (a FUNCTEST_DOUBLES entry, as Model_draw_jointed_block above): this strong definition is what the caller reaches, the recording
+ * hook of Model_draw_jointed_unflagged's test when it is set, else the production function (the equivalence test of src/pc/functest/Model_block_draw.c) */
+FtModelBlock *ft_hook_Model_block_draw;
+void __real_Model_block_draw(void *head);
+void Model_block_draw(void *head);
+void Model_block_draw(void *head) {
+    if (ft_hook_Model_block_draw != NULL) {
+        ft_hook_Model_block_draw(head);
     } else {
-        __real_func_8002E3D0(head);
+        __real_Model_block_draw(head);
     }
 }
 
-/* func_8002DEEC is C (FUNCTIONAL) in its caller func_8002DE5C's unit (a FUNCTEST_DOUBLES entry, as func_8002E3D0 above): this strong definition is what the caller reaches, the recording
- * hook of func_8002DE5C's test when it is set, else the production function (the equivalence test of the same file, src/pc/functest/func_8002DEEC.c) */
-FtModelBlock *ft_hook_func_8002DEEC;
-void __real_func_8002DEEC(u8 *obj);
-void func_8002DEEC(u8 *obj);
-void func_8002DEEC(u8 *obj) {
-    if (ft_hook_func_8002DEEC != NULL) {
-        ft_hook_func_8002DEEC(obj);
+/* Model_draw_jointed_unflagged is C (FUNCTIONAL) in its caller func_8002DE5C's unit (a FUNCTEST_DOUBLES entry, as Model_block_draw above): this strong definition is what the caller reaches, the recording
+ * hook of func_8002DE5C's test when it is set, else the production function (the equivalence test of the same file, src/pc/functest/Model_draw_jointed_unflagged.c) */
+FtModelBlock *ft_hook_Model_draw_jointed_unflagged;
+void __real_Model_draw_jointed_unflagged(u8 *obj);
+void Model_draw_jointed_unflagged(u8 *obj);
+void Model_draw_jointed_unflagged(u8 *obj) {
+    if (ft_hook_Model_draw_jointed_unflagged != NULL) {
+        ft_hook_Model_draw_jointed_unflagged(obj);
     } else {
-        __real_func_8002DEEC(obj);
+        __real_Model_draw_jointed_unflagged(obj);
     }
 }
 
-/* func_8002C0C4 is C in its caller Stg_model_draw_sequential_colours's unit now (a FUNCTEST_DOUBLES entry, as func_8002B644 above): this strong definition is what every caller reaches, the recording hook of
- * Stg_model_draw_sequential_colours's test when it is set, else the production function (the equivalence test of src/pc/functest/func_8002C0C4.c) */
-void func_8002C0C4(u32 list, s32 w30, s32 w2C, s32 flags) {
-    if (ft_hook_func_8002C0C4 != NULL) {
-        ft_hook_func_8002C0C4(list, w30, w2C, flags);
+/* Mesh_draw_sequential_colours is C in its caller Stg_model_draw_sequential_colours's unit now (a FUNCTEST_DOUBLES entry, as Mesh_draw_indexed_colours above): this strong definition is what every caller reaches, the recording hook of
+ * Stg_model_draw_sequential_colours's test when it is set, else the production function (the equivalence test of src/pc/functest/Mesh_draw_sequential_colours.c) */
+void Mesh_draw_sequential_colours(u32 list, s32 colour_table, s32 shade, s32 flags) {
+    if (ft_hook_Mesh_draw_sequential_colours != NULL) {
+        ft_hook_Mesh_draw_sequential_colours(list, colour_table, shade, flags);
     } else {
-        __real_func_8002C0C4(list, w30, w2C, flags);
+        __real_Mesh_draw_sequential_colours(list, colour_table, shade, flags);
     }
 }
 
@@ -577,7 +577,7 @@ FTG_DR(FTG_ST0E_ECB0, st0e__func_8010ECB0, (void *a, void *b), (a, b), a, b, 0)
 FTG_D(FTG_ST06_338C, st06__func_8010338C, (StgRec *p), (p), p, 0, 0)
 FTG_D(FTG_ST06_33F8, st06__func_801033F8, (StgHdlRec *p), (p), p, 0, 0)
 FTG_D(FTG_ST06_201C, st06__func_8011201C, (StgRec *p), (p), p, 0, 0)
-FTG_D(FTG_ST06_7290, st06__func_80117290, (u8 *p), (p), p, 0, 0)
+FTG_D(FTG_ST06_7290, st06__Stg_update_flyer, (u8 *p), (p), p, 0, 0)
 FTG_D(FTG_ST05_7490, st05__func_80117490, (StgRec *p), (p), p, 0, 0)
 FTG_D(FTG_ST05_BD0C, st05__func_8010BD0C, (StgRec *p), (p), p, 0, 0)
 FTG_D(FTG_ST05_C37C, st05__func_8010C37C, (StgRec *p), (p), p, 0, 0)
@@ -665,9 +665,9 @@ _Static_assert(FT_SAME_TYPE(st0f__func_80103CD8, __real_st0f__func_80103CD8), "s
 _Static_assert(FT_SAME_TYPE(st0f__func_80103E08, __real_st0f__func_80103E08), "scene query signature");
 
 FTG_R(FTG_42238, func_80042238, (u8 * p), (p), p, 0, 0)
-u16 __real_func_80050C2C(u8 *p);
-u16 __wrap_func_80050C2C(u8 *p) {
-    return ft_gen_hook != NULL ? (u16)ft_gen_hook(FTG_50C2C, FTG_ARG(p), 0, 0) : __real_func_80050C2C(p);
+u16 __real_Stage_trigger_test(u8 *p);
+u16 __wrap_Stage_trigger_test(u8 *p) {
+    return ft_gen_hook != NULL ? (u16)ft_gen_hook(FTG_50C2C, FTG_ARG(p), 0, 0) : __real_Stage_trigger_test(p);
 }
 typedef struct ShlFxRec ShlFxRec;
 FTG_D(FTG_SHL0B_8E64, shl_0b__Shl_update_effect_contact, (ShlFxRec *p, s32 v), (p, v), p, v, 0)
@@ -989,7 +989,7 @@ FTG_V(FTG_51B68, func_80051B68, (u8 * a, s32 b, s32 c, u32 d), (a, b, c, d), a, 
 FTG_D(FTG_62880, Island_map_marker_draw, (void), (), 0, 0, 0)
 FTG_D(FTG_627D8, Island_map_draw, (void), (), 0, 0, 0)
 
-/* func_8005C2B8's callees (func_8005C2B8.c): the update and draw routines of the HUD records, C in its own unit (include/hud.h: doubles) */
+/* Hud_step's callees (Hud_step.c): the update and draw routines of the HUD records, C in its own unit (include/hud.h: doubles) */
 FTG_D(FTG_5C868, Hud_weapon_charge_dispatch, (u8 * rec), (rec), rec, 0, 0)
 FTG_D(FTG_5C720, Hud_life_gauge_dispatch, (u8 * rec), (rec), rec, 0, 0)
 FTG_D(FTG_5C9BC, Hud_draw_life_gauge, (u8 * rec), (rec), rec, 0, 0)
@@ -1000,9 +1000,9 @@ FTG_D(FTG_5D0FC, Hud_draw_stage_health_bar, (u8 * rec), (rec), rec, 0, 0)
 
 /* func_8003AD14's first callee (func_8003AD14.c): the stage 5 and 6 timers' set-up, C in game_8003B5B4.c (--wrap; its own test calls it with the hook NULL) */
 FTG_V(FTG_B5B4, Stage_choice_setup, (void), (), 0, 0, 0)
-/* func_80038894.c: the camera steps it hands over to */
+/* Camera_scene_step.c: the camera steps it hands over to */
 FTG_V(FTG_1E550, func_8001E550, (void), (), 0, 0, 0)
-FTG_D(FTG_392CC, func_800392CC, (void), (), 0, 0, 0) /* C in func_80038894's own unit: a FUNCTEST_DOUBLES entry */
+FTG_D(FTG_392CC, func_800392CC, (void), (), 0, 0, 0) /* C in Camera_scene_step's own unit: a FUNCTEST_DOUBLES entry */
 /* st08_func_80105F1C.c: the record step of main and the overlay's move step */
 FTG_V(FTG_33A28, func_80033A28, (u8 * a), (a), a, 0, 0)
 FTG_D(FTG_ST08_5B9C, st08__func_80105B9C, (StgRec * a, StgSubHit * b), (a, b), a, b, 0)
@@ -1186,13 +1186,13 @@ s32 __wrap_func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h,
     return ft_hook_func_800341BC != NULL ? ft_hook_func_800341BC(a, b, c, d, e, f, g, h, i) : __real_func_800341BC(a, b, c, d, e, f, g, h, i);
 }
 
-/* the callees of func_80051F08 (func_80051F08.c): own hooks, a NULL hook calls the production function (the three helpers are asm: their `__real_` is the stub) */
+/* the callees of Contact_test_object (Contact_test_object.c): own hooks, a NULL hook calls the production function (the three helpers are asm: their `__real_` is the stub) */
 FtHitProbe *ft_hook_Contact_probe_floor;
 FtHitPre *ft_hook_Contact_carry_position;
-FtHitMove *ft_hook_func_80052B04;
+FtHitMove *ft_hook_Contact_push_out;
 FtRotYXZ *ft_hook_RotMatrixYXZ;
 FtApplyRot *ft_hook_func_800301A8;
-FtCut *ft_hook_func_8004A060;
+FtCut *ft_hook_Map_part_slope_height;
 FtRot *ft_hook_RotMatrix;
 FtApplyMatrix *ft_hook_ApplyMatrix;
 VECTOR *__real_ApplyMatrix(MATRIX *m, SVECTOR *v, VECTOR *out);
@@ -1211,21 +1211,21 @@ MATRIX *__wrap_MulMatrix(MATRIX *a, MATRIX *b) {
 }
 
 MATRIX *__real_RotMatrix(SVECTOR *r, MATRIX *m);
-void __real_func_8004A060(s16 *box, u16 arg1);
+void __real_Map_part_slope_height(s16 *box, u16 arg1);
 
 void __real_RotMatrixYXZ(SVECTOR *r, MATRIX *m);
 void __real_func_800301A8(MATRIX *m, VECTOR *a, VECTOR *b);
 s32 __real_Contact_probe_floor(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode);
 void __real_Contact_carry_position(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cur, s32 *sav);
-s32 __real_func_80052B04(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode);
+s32 __real_Contact_push_out(u32 obj, s32 *object_pos, s32 *cur, s32 *sav, s32 flag, u32 mode);
 
-/* Contact_probe_floor is C in func_80051F08's translation unit (a FUNCTEST_DOUBLES entry, like func_80033F04): this strong definition is what every caller reaches, the hook when a
+/* Contact_probe_floor is C in Contact_test_object's translation unit (a FUNCTEST_DOUBLES entry, like func_80033F04): this strong definition is what every caller reaches, the hook when a
  * test sets one, else the production function (kept as __real_Contact_probe_floor) */
 s32 Contact_probe_floor(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode) {
     return ft_hook_Contact_probe_floor != NULL ? ft_hook_Contact_probe_floor(target, obj, vec, flag, mode) : __real_Contact_probe_floor(target, obj, vec, flag, mode);
 }
 
-/* Contact_carry_position is C in func_80051F08's translation unit since m7-card-t9n (a FUNCTEST_DOUBLES entry like Contact_probe_floor): a strong definition, the hook when a test sets one, else the production function */
+/* Contact_carry_position is C in Contact_test_object's translation unit since m7-card-t9n (a FUNCTEST_DOUBLES entry like Contact_probe_floor): a strong definition, the hook when a test sets one, else the production function */
 void Contact_carry_position(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cur, s32 *sav) {
     if (ft_hook_Contact_carry_position != NULL) {
         ft_hook_Contact_carry_position(obj, target, v1, v2, cur, sav);
@@ -1234,26 +1234,26 @@ void Contact_carry_position(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cur, s32
     }
 }
 
-/* func_80052B04 is C in func_80051F08's translation unit since m7-card-t9o (a FUNCTEST_DOUBLES entry like Contact_carry_position): a strong definition, the hook when a test sets one, else the production
+/* Contact_push_out is C in Contact_test_object's translation unit since m7-card-t9o (a FUNCTEST_DOUBLES entry like Contact_carry_position): a strong definition, the hook when a test sets one, else the production
  * function */
-s32 func_80052B04(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode) {
-    return ft_hook_func_80052B04 != NULL ? ft_hook_func_80052B04(obj, v1, cur, sav, flag, mode) : __real_func_80052B04(obj, v1, cur, sav, flag, mode);
+s32 Contact_push_out(u32 obj, s32 *object_pos, s32 *cur, s32 *sav, s32 flag, u32 mode) {
+    return ft_hook_Contact_push_out != NULL ? ft_hook_Contact_push_out(obj, object_pos, cur, sav, flag, mode) : __real_Contact_push_out(obj, object_pos, cur, sav, flag, mode);
 }
 
-/* func_8004BDC8 (the collision of the working position with one box part) is C in the same translation unit as its callers func_80052B04 and func_8004B6AC (a FUNCTEST_DOUBLES entry): the strong
- * definition here forwards to the production body unless func_80052B04's test sets a recording hook */
-FtBdc8 *ft_hook_func_8004BDC8;
-s32 __real_func_8004BDC8(s16 *box, u32 type, s32 res);
-s32 func_8004BDC8(s16 *box, u32 type, s32 res) {
-    return ft_hook_func_8004BDC8 != NULL ? ft_hook_func_8004BDC8(box, type, res) : __real_func_8004BDC8(box, type, res);
+/* Map_part_collide (the collision of the working position with one box part) is C in the same translation unit as its callers Contact_push_out and Map_collide_move (a FUNCTEST_DOUBLES entry): the strong
+ * definition here forwards to the production body unless Contact_push_out's test sets a recording hook */
+FtBdc8 *ft_hook_Map_part_collide;
+s32 __real_Map_part_collide(s16 *box, u32 type, s32 res);
+s32 Map_part_collide(s16 *box, u32 type, s32 res) {
+    return ft_hook_Map_part_collide != NULL ? ft_hook_Map_part_collide(box, type, res) : __real_Map_part_collide(box, type, res);
 }
 
-/* func_8004A060 is C in the same translation unit as its callers Contact_probe_floor and the box walks (a FUNCTEST_DOUBLES entry): the strong definition here forwards to the production body */
-void func_8004A060(s16 *box, u16 arg1) {
-    if (ft_hook_func_8004A060 != NULL) {
-        ft_hook_func_8004A060(box, arg1);
+/* Map_part_slope_height is C in the same translation unit as its callers Contact_probe_floor and the box walks (a FUNCTEST_DOUBLES entry): the strong definition here forwards to the production body */
+void Map_part_slope_height(s16 *box, u16 arg1) {
+    if (ft_hook_Map_part_slope_height != NULL) {
+        ft_hook_Map_part_slope_height(box, arg1);
     } else {
-        __real_func_8004A060(box, arg1);
+        __real_Map_part_slope_height(box, arg1);
     }
 }
 
@@ -1331,12 +1331,12 @@ _Static_assert(FT_SAME_TYPE(__real_func_8001A050, func_8001A050), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_8001A050, func_8001A050), "__wrap_func_8001A050 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80031BEC, func_80031BEC), "__real_func_80031BEC vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031BEC, func_80031BEC), "__wrap_func_80031BEC vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_8002B644, func_8002B644), "__real_func_8002B644 vs its declaration");
-_Static_assert(FT_SAME_TYPE(*ft_hook_func_8002B644, func_8002B644), "the list drawer's hook vs the declaration of func_8002B644");
-_Static_assert(FT_SAME_TYPE(__real_func_80029608, func_80029608), "__real_func_80029608 vs its declaration");
-_Static_assert(FT_SAME_TYPE(*ft_hook_func_80029608, func_80029608), "the block drawer's hook vs the declaration of func_80029608");
-_Static_assert(FT_SAME_TYPE(__real_func_8002C0C4, func_8002C0C4), "__real_func_8002C0C4 vs its declaration");
-_Static_assert(FT_SAME_TYPE(*ft_hook_func_8002C0C4, func_8002C0C4), "the second list drawer's hook vs the declaration of func_8002C0C4");
+_Static_assert(FT_SAME_TYPE(__real_Mesh_draw_indexed_colours, Mesh_draw_indexed_colours), "__real_Mesh_draw_indexed_colours vs its declaration");
+_Static_assert(FT_SAME_TYPE(*ft_hook_Mesh_draw_indexed_colours, Mesh_draw_indexed_colours), "the list drawer's hook vs the declaration of Mesh_draw_indexed_colours");
+_Static_assert(FT_SAME_TYPE(__real_Model_draw_jointed_block, Model_draw_jointed_block), "__real_Model_draw_jointed_block vs its declaration");
+_Static_assert(FT_SAME_TYPE(*ft_hook_Model_draw_jointed_block, Model_draw_jointed_block), "the block drawer's hook vs the declaration of Model_draw_jointed_block");
+_Static_assert(FT_SAME_TYPE(__real_Mesh_draw_sequential_colours, Mesh_draw_sequential_colours), "__real_Mesh_draw_sequential_colours vs its declaration");
+_Static_assert(FT_SAME_TYPE(*ft_hook_Mesh_draw_sequential_colours, Mesh_draw_sequential_colours), "the second list drawer's hook vs the declaration of Mesh_draw_sequential_colours");
 void func_800319F4(u8 *rec);
 _Static_assert(FT_SAME_TYPE(__real_func_800319F4, func_800319F4), "__real_func_800319F4 type");
 _Static_assert(FT_SAME_TYPE(__wrap_func_800319F4, func_800319F4), "__wrap_func_800319F4 type");
@@ -1370,9 +1370,9 @@ _Static_assert(FT_SAME_TYPE(__wrap_Weapon_dispatch_special, Weapon_dispatch_spec
 _Static_assert(FT_SAME_TYPE(ft_real_func_8003AC24, func_8003AC24), "ft_real_func_8003AC24 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Contact_probe_floor, Contact_probe_floor), "__real_Contact_probe_floor vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Contact_carry_position, Contact_carry_position), "__real_Contact_carry_position vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_80052B04, func_80052B04), "__real_func_80052B04 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_8004BDC8, func_8004BDC8), "__real_func_8004BDC8 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_8004A060, func_8004A060), "__real_func_8004A060 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Contact_push_out, Contact_push_out), "__real_Contact_push_out vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Map_part_collide, Map_part_collide), "__real_Map_part_collide vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Map_part_slope_height, Map_part_slope_height), "__real_Map_part_slope_height vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_RotMatrix, RotMatrix), "__real_RotMatrix vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_ApplyMatrix, ApplyMatrix), "__real_ApplyMatrix vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_ApplyMatrix, ApplyMatrix), "__wrap_ApplyMatrix vs its declaration");
@@ -1591,19 +1591,19 @@ void Actor_stick_step(u8 *rec, s16 idx) {
     }
 }
 
-/* func_8002466C in its callers' translation unit (FUNCTEST_DOUBLES): this strong definition is what every call reaches, the observers around the production body (wraps.h) */
-FtSplitObs *ft_obs_pre_func_8002466C;
-FtSplitObs *ft_obs_post_func_8002466C;
+/* Model_split_quad in its callers' translation unit (FUNCTEST_DOUBLES): this strong definition is what every call reaches, the observers around the production body (wraps.h) */
+FtSplitObs *ft_obs_pre_Model_split_quad;
+FtSplitObs *ft_obs_post_Model_split_quad;
 
-u32 func_8002466C(void) {
+u32 Model_split_quad(void) {
     u32 ret;
 
-    if (ft_obs_pre_func_8002466C != NULL) {
-        ft_obs_pre_func_8002466C();
+    if (ft_obs_pre_Model_split_quad != NULL) {
+        ft_obs_pre_Model_split_quad();
     }
-    ret = __real_func_8002466C();
-    if (ft_obs_post_func_8002466C != NULL) {
-        ft_obs_post_func_8002466C();
+    ret = __real_Model_split_quad();
+    if (ft_obs_post_Model_split_quad != NULL) {
+        ft_obs_post_Model_split_quad();
     }
     return ret;
 }
@@ -1738,7 +1738,7 @@ _Static_assert(FT_SAME_TYPE(st05__func_80105D08, func_80105D08), "st05__func_801
 _Static_assert(FT_SAME_TYPE(__real_st05__func_80105D08, func_80105D08), "__real_st05__func_80105D08 vs func_80105D08");
 _Static_assert(FT_SAME_TYPE(func_80107E08, ObjCall), "func_80107E08 (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012D8C4");
 _Static_assert(FT_SAME_TYPE(func_801137AC, ObjCall), "func_801137AC (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012D960");
-_Static_assert(FT_SAME_TYPE(func_80111898, ObjCall), "func_80111898 (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012D95C");
+_Static_assert(FT_SAME_TYPE(Stg_update_actor_and_companion, ObjCall), "Stg_update_actor_and_companion (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012D95C");
 _Static_assert(FT_SAME_TYPE(func_801228EC, ObjCall), "func_801228EC (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012DB2C");
 _Static_assert(FT_SAME_TYPE(func_80122C34, StgFn), "func_80122C34 (include/ovl/st05obj.h, as defined) vs the StgFn of the sub-handler table D_80132184");
 _Static_assert(FT_SAME_TYPE(st05__func_8010FF58, func_8010FF58), "st05__func_8010FF58 (the FTG_D double) vs func_8010FF58");
@@ -1749,7 +1749,7 @@ _Static_assert(FT_SAME_TYPE(st05__func_80116B70, func_80116B70), "st05__func_801
 _Static_assert(FT_SAME_TYPE(__real_st05__func_80116B70, func_80116B70), "__real_st05__func_80116B70 vs func_80116B70");
 _Static_assert(FT_SAME_TYPE(st05__func_80116B70, StgFn), "st05__func_80116B70 vs the StgFn of the state tables");
 
-/* func_8001AEF0's library calls (wraps.h, FtSndMix): the hook records each call in place of the stub; without it the stub runs */
+/* Sound_mixer_step's library calls (wraps.h, FtSndMix): the hook records each call in place of the stub; without it the stub runs */
 FtSndMix *ft_hook_sndmix;
 u32 ft_sndmix_atv;
 #define FTS_V(K, NAME, PARAMS, CALL, A, B, C, D)                             \
@@ -1819,7 +1819,7 @@ FTS_TYPES(func_80070114)
 FTS_TYPES(_SsSndPlay_8007013c)
 #undef FTS_TYPES
 
-/* func_8001BB4C, the loader's chunk dispatcher (src/pc/functest/func_8001BB4C.c): its four CD routines and func_8001B33C are C in its own unit (FUNCTEST_DOUBLES
+/* Cd_state_read_chunks, the loader's chunk dispatcher (src/pc/functest/Cd_state_read_chunks.c): its four CD routines and func_8001B33C are C in its own unit (FUNCTEST_DOUBLES
  * entries), so these strong definitions are what every call reaches: the test's recording hook when it is set, else the production function (func_8001B33C: the
  * generic hook of func_80016798's test first). Its library calls are `ld --wrap`s (FUNCTEST_FIXED_WRAPS) with the same hook. */
 FtGenHook *ft_hook_ldr;
@@ -2047,7 +2047,7 @@ FTG_D(FTG_ST1A_7930, st1a__func_80117930, (void *a, s32 b), (a, b), a, b, 0)
 
 FTG_D(FTG_ST1A_2CC8, st1a__func_80122CC8, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST1A_282C, st1a__func_8010282C, (StgRec *a, s32 b), (a, b), a, b, 0)
-FTG_D(FTG_ST1A_25F4, st1a__func_801025F4, (s16 a, s16 b, s16 c, s16 d), (a, b, c, d), a, b, ((u32)(u16)c << 16) | (u16)d)
+FTG_D(FTG_ST1A_25F4, st1a__MainGate_draw_red_fan, (s16 a, s16 b, s16 c, s16 d), (a, b, c, d), a, b, ((u32)(u16)c << 16) | (u16)d)
 
 /* Stage camera calls made inside st1a; pack three 16-bit setup arguments losslessly. */
 FTG_D(FTG_ST1A_3B34, st1a__func_80103B34, (s8 a, s16 b, s16 c, s16 d, u16 e), (a,b,c,d,e), a,b, ((uint64_t)(u16)c << 32) | ((u32)(u16)d << 16) | e)
@@ -2142,13 +2142,13 @@ s16 st19__Stg_near_move_speed(StgRec *r,s32 a) {
 /* st1a intro effects: exact production signatures, restored hooks per test. */
 FtSt1aSpawn *ft_hook_st1a_B320;
 FtSt1aBurst *ft_hook_st1a_B440;
-StgFx *__real_st1a__func_8012B320(u16 *,s8,s8,s16,s32,u8,u8);
-StgFx *st1a__func_8012B320(u16 *a,s8 b,s8 c,s16 d,s32 e,u8 f,u8 g) {
-    return ft_hook_st1a_B320 ? ft_hook_st1a_B320(a,b,c,d,e,f,g) : __real_st1a__func_8012B320(a,b,c,d,e,f,g);
+StgFx *__real_st1a__MainGate_spawn_warmed_particle_emitter(u16 *,s8,s8,s16,s32,u8,u8);
+StgFx *st1a__MainGate_spawn_warmed_particle_emitter(u16 *a,s8 b,s8 c,s16 d,s32 e,u8 f,u8 g) {
+    return ft_hook_st1a_B320 ? ft_hook_st1a_B320(a,b,c,d,e,f,g) : __real_st1a__MainGate_spawn_warmed_particle_emitter(a,b,c,d,e,f,g);
 }
-StgFx *__real_st1a__func_8012B440(s16,s16,s8,s16,s32,s32);
-StgFx *st1a__func_8012B440(s16 a,s16 b,s8 c,s16 d,s32 e,s32 f) {
-    return ft_hook_st1a_B440 ? ft_hook_st1a_B440(a,b,c,d,e,f) : __real_st1a__func_8012B440(a,b,c,d,e,f);
+StgFx *__real_st1a__MainGate_spawn_spinning_particle(s16,s16,s8,s16,s32,s32);
+StgFx *st1a__MainGate_spawn_spinning_particle(s16 a,s16 b,s8 c,s16 d,s32 e,s32 f) {
+    return ft_hook_st1a_B440 ? ft_hook_st1a_B440(a,b,c,d,e,f) : __real_st1a__MainGate_spawn_spinning_particle(a,b,c,d,e,f);
 }
 
 /* st1a homing trail: hit/normalization and the two tail helpers. */
@@ -2688,8 +2688,8 @@ FtSoundWord *ft_hook_func_8001A050_word;
 
 int ft_stage_event_wrap;
 
-s32 __real_st1a__func_80107110(s32 a);
-s32 st1a__func_80107110(s32 a) { return ft_stage_event_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_ST1A_7110, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)) : __real_st1a__func_80107110(a); }
+s32 __real_st1a__MainGate_draw_screen_fade(s32 a);
+s32 st1a__MainGate_draw_screen_fade(s32 a) { return ft_stage_event_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_ST1A_7110, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)) : __real_st1a__MainGate_draw_screen_fade(a); }
 
 int ft_st0e_init_wrap;
 
@@ -2822,8 +2822,8 @@ FTG_D(FTG_ST1A_4B70, st1a__func_80114B70, (void *a, void *b), (a,b), a,b,0)
 
 /* The initializer is also tested directly: only its state-handler fixture replaces it. */
 FtGenHook *ft_hook_solsw111_146D8;
-void __real_st1a__func_80114A7C(StgRec *a, void *b);
-void st1a__func_80114A7C(StgRec *a, void *b) { if (ft_hook_solsw111_146D8) ft_hook_solsw111_146D8(FTG_ST1A_4A7C, FTG_ARG(a), FTG_ARG(b), 0); else __real_st1a__func_80114A7C(a,b); }
+void __real_st1a__MainGate_init_timed_actor(StgRec *a, void *b);
+void st1a__MainGate_init_timed_actor(StgRec *a, void *b) { if (ft_hook_solsw111_146D8) ft_hook_solsw111_146D8(FTG_ST1A_4A7C, FTG_ARG(a), FTG_ARG(b), 0); else __real_st1a__MainGate_init_timed_actor(a,b); }
 
 FTG_D(FTG_ST1A_5828, st1a__func_80115828, (void *a, void *b), (a,b), a,b,0)
 
@@ -3002,7 +3002,7 @@ int ft_st1a_ftcov1d2_wrap;
     }
 FC2_DOUBLE(FTG_ST1A_11BF0, st1a__func_80111BF0, (void *a, StgInitA *b, s32 c), (a,b,c), a,b,c)
 FC2_DOUBLE(FTG_ST1A_11C18, st1a__func_80111C18, (void *a, StgInitB *b, s32 c), (a,b,c), a,b,c)
-FC2_DOUBLE(FTG_ST1A_124D0, st1a__func_801124D0, (StgRec *a, StgRec *b), (a,b), a,b,0)
+FC2_DOUBLE(FTG_ST1A_124D0, st1a__MainGate_dispatch_actor_track_cue, (StgRec *a, StgRec *b), (a,b), a,b,0)
 FC2_DOUBLE(FTG_ST1A_130A8, st1a__func_801130A8, (void *a, StgRec *b, s32 c), (a,b,c), a,b,c)
 FC2_DOUBLE(FTG_ST1A_190C4, st1a__func_801190C4, (void *a, StgInitA *b, s32 c), (a,b,c), a,b,c)
 FC2_DOUBLE(FTG_ST1A_190EC, st1a__func_801190EC, (void *a, StgInitB *b, s32 c), (a,b,c), a,b,c)
@@ -3079,15 +3079,15 @@ u8 *st17__Stg_row_table_alloc(StgRec *a, s8 b, u8 *c) {
 #undef FTG_N
 /* m7-ftcov1k: intra-overlay calls use weakened definitions, main calls --wrap. */
 int ft_st1a_ftcov1k_wrap;
-void __real_st1a__func_80114610(u8 *a, void *b);
-void st1a__func_80114610(u8 *a, void *b) {
+void __real_st1a__MainGate_step_player_script_cursors(u8 *a, void *b);
+void st1a__MainGate_step_player_script_cursors(u8 *a, void *b) {
     if (ft_st1a_ftcov1k_wrap && ft_gen_hook) ft_gen_hook(FTG_K_14610, FTG_ARG(a), FTG_ARG(b), 0);
-    else __real_st1a__func_80114610(a, b);
+    else __real_st1a__MainGate_step_player_script_cursors(a, b);
 }
-void __real_st1a__func_80119714(StgRec *a);
-void st1a__func_80119714(StgRec *a) {
+void __real_st1a__Stg_foe_step_combat_actor(StgRec *a);
+void st1a__Stg_foe_step_combat_actor(StgRec *a) {
     if (ft_st1a_ftcov1k_wrap && ft_gen_hook) ft_gen_hook(FTG_K_19714, FTG_ARG(a), 0, 0);
-    else __real_st1a__func_80119714(a);
+    else __real_st1a__Stg_foe_step_combat_actor(a);
 }
 typedef struct ActAnimColor ActAnimColor;
 void __real_func_80033500(ActAnimColor *a);

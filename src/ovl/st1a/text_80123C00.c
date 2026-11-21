@@ -76,7 +76,7 @@ void func_80123C00(StgRec *record) {
             record->f00 |= 2;
             record->state++;
             par = PS1_P(StgRec, s1->f34); /* reloaded: the test above uses the loaded address once and the copy loads it again */
-            record->pos = *(StgPos *)((u8 *)par + 0x180 + record->f0D * 8); /* PS1-layout: f0D is 5, 10, 6 or 11 (func_80119320), and 11 is past f180[10] */
+            record->pos = *(StgPos *)((u8 *)par + 0x180 + record->f0D * 8); /* PS1-layout: f0D is 5, 10, 6 or 11 (Stg_foe_init_combat_actor), and 11 is past f180[10] */
             record->f1C = (u32)record->f1C << 16;
             record->f20 = record->f20 << 16;
             record->f24 = record->f24 << 16;

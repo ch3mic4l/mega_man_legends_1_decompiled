@@ -899,7 +899,11 @@ def byte_pointer_info(func_text, file_arrays=()):
         add(prm)
     for chunk in re.split(r"[;{}]", body):
         add(chunk)
-    for m in re.finditer(r"(?<![\w.>])(\w+)\s*=\s*([^;=][^;]*);", body):
+    for m in re.finditer(r"(?<![\w.>])(\w+)\s*=\s*([^;={}][^;{}]*);", body):    # a value never runs past a brace
+        inits[m.group(1)] = (inits[m.group(1)] + " | " if m.group(1) in inits else "") + m.group(2).strip()
+    # An assignment as the first operand of a parenthesized comma expression (`if (x && (p = D_x, D_y[0] != 0xFF))`, st00 Stg_watch_update):
+    # the statement regex above stops at the block's `{`, so it never reads one.
+    for m in re.finditer(r"\(\s*(\w+)\s*=\s*([^;=,()][^;=,()]*),", body):
         inits[m.group(1)] = (inits[m.group(1)] + " | " if m.group(1) in inits else "") + m.group(2).strip()
 
     def is_alias(n):

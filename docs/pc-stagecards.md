@@ -24,7 +24,7 @@ So the fix is on the card side only, and it changes no game code:
 - **`tools/pc/stage_spawns.py`** finds the points. It reads the matching build's overlays (`build/us/ovl/stNN.bin` and `.elf`,
   identical to the disc's; read at run time only) and the two per-area tables that each stage's `Stg_entry_setup` names in its
   C. The **door lists** are the tables put in scratchpad 0x50: 0x18-byte `Stg_ent` records, where byte `+6` is the destination
-  stage, `+7` the destination area and `+0x10..+0x16` the destination point and angle, which `func_80050C2C` copies into the
+  stage, `+7` the destination area and `+0x10..+0x16` the destination point and angle, which `Stage_trigger_test` copies into the
   spawn record. The **spawn lists** are the tables passed to `func_8002EA50`: 0x14-byte records, and a kind-0x00 record for
   player 0 is where a scripted entry puts the player (angle = byte `+7` × 16). Each table ends at the next symbol of the ELF.
   The candidates of stage N are its own spawn-list player entries, then every door entry of all 31 overlays that leads into

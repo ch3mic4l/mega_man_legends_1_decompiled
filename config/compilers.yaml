@@ -88,9 +88,9 @@ units:
       src/main/pool_alloc.c: {g: 0}
       # func_800341BC and func_8003430C reach the near-object count D_800988E0 and the mask D_80098798 by lui/lw per access: D1 amendment 2026-10-11 (fifth), docs/compiler.md.
       src/main/nearobj_table.c: {g: 0}
-      # Nearobj_mask_clear reaches the near-object mask D_80098798 by lui/lw per access, and the functions around it (Nearobj_slot_take..func_800358E8) have no $gp reference; func_80034EB8 and Nearobj_pick_nearest, its neighbours, do: D1 amendment 2026-10-12 (sixth), docs/compiler.md.
+      # Nearobj_mask_clear reaches the near-object mask D_80098798 by lui/lw per access, and the functions around it (Nearobj_slot_take..func_800358E8) have no $gp reference; Nearobj_pick_screen_centre and Nearobj_pick_nearest, its neighbours, do: D1 amendment 2026-10-12 (sixth), docs/compiler.md.
       src/main/game_8003545C.c: {g: 0}
-      # Start_select_main_step..Player_resume_sounds reach D_80098A58 (and the globals around it) by lui/lw per access, while func_8005E144 before and Island_map_reset after use $gp: D1 amendment 2026-10-14 (seventh), docs/compiler.md.
+      # Start_select_main_step..Player_resume_sounds reach D_80098A58 (and the globals around it) by lui/lw per access, while Map_view_draw_cells before and Island_map_reset after use $gp: D1 amendment 2026-10-14 (seventh), docs/compiler.md.
       src/main/game_8005ECE0.c: {g: 0}
       # Stage_choice_setup reads D_800C1B74/5, D_80089F64.. and D_8015C008 by lui/lw per access, while the functions around it (Stage_choice_set before, func_8003B8B0 after) are neutral and Light_fixed_models and earlier use $gp: D1 amendment 2026-10-18 (eighth), docs/compiler.md.
       src/main/game_8003B5B4.c: {g: 0}

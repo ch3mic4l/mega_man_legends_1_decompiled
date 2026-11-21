@@ -12,7 +12,7 @@
 # 16 variants tried (L1/R1, delays 0..7), this one ends phase 1 with 32 (96 84 72 56 44 32). Phase 2 (walk live from pass 47790, the
 # return to area 15): KITE near 1500, turn 700, TRIANGLE held; 17 variants tried, the others die. The boss's HUD life goes to 0, the
 # player to 0 (not a death), then scene 0x46's areas 13, 12, 15, 13, 12, 14, 15, 16, 2, 16, 2 and stage 27 area 1 at pass 57514
-# (func_80105598: pending chapter 11, the transfer). Stage 27: walk live from pass 61820 (segroute9's legs: CIRCLE facing 2303 at
+# (MainGate_finish_finale_scene: pending chapter 11, the transfer). Stage 27: walk live from pass 61820 (segroute9's legs: CIRCLE facing 2303 at
 # (-3400, 466), Roll, first choice), stage 30 at 62932, stage 21 at 76996, the title (stage 1) at 82090.
 # Made live (pc_game --cd-timing cpu), each pass moment then rewritten as its cd:N+K from the run's press lines; the rewrite replays
 # the same state lines from pass 40000 to 83000. End: pass 82100, stage 1 (the title).

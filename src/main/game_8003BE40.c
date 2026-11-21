@@ -285,12 +285,12 @@ void Actor_mode_step(void *rec) {
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 s32 func_80048E6C(u8 *arg0);
 s32 func_8004B414(u8 *rec);
-u16 func_80050C2C(u8 *rec);
+u16 Stage_trigger_test(u8 *rec);
 void func_80053158(u8 *rec, u8 *o);
 void func_8005331C(u8 *rec, u8 *o);
 void func_8002C794(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Actor_texture_select_cells(s32 rec, u32 cell_a, u32 cell_b);
-void func_800329D4(void *rec);
+void Actor_anim_decode_frames(void *rec);
 void Actor_pose_build(void *rec);
 
 /* Player_records_update calls this for each live actor. Applies attachment and floor
@@ -314,7 +314,7 @@ void Actor_frame_update(u8 *rec) {
         func_8005331C(rec, PS1_P(u8, *(u32 *)(rec + 0xC0))); /* PS1-layout */
     }
     if (Sce_flag_test(0x200) == 0) {
-        func_80050C2C(rec);
+        Stage_trigger_test(rec);
     }
     if ((u8)(rec[8] - 1) < 2 && (*(u32 *)(rec + 0x74) & 0xFF00FF) == 0) {
         actor_height = *(s16 *)(rec + 0x16); /* PS1-layout */
@@ -359,7 +359,7 @@ void Actor_frame_update(u8 *rec) {
     }
     /* PS1-layout: actor texture cells at +0x168 and +0x169. */
     Actor_texture_select_cells((s32)PS1_A(rec), *(s8 *)(rec + 0x168), *(s8 *)(rec + 0x169));
-    func_800329D4(rec);
+    Actor_anim_decode_frames(rec);
     Actor_pose_build(rec);
     if (rec[0] & 2) {
         func_8002C794(rec, 0x32, 0x2AB, 0);

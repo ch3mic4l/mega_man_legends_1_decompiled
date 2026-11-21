@@ -228,3 +228,13 @@ def test_empty_function_with_a_trailing_comment_does_not_swallow_the_next_declar
     # the BODY regex took `{} /* ... */` for an unclosed brace and ran on to the next `^}`, so the `[1]` declaration below counted as an access in f
     assert lint(EMPTY_BODY_COMMENT) == []
     assert lint(EMPTY_BODY_COMMENT.replace("/* called", "// called").replace(" */", "")) == []
+
+
+def test_comma_expression_assignment_makes_a_table_alias():
+    """8b: a byte pointer set as the first operand of a parenthesized comma expression to a table `D_x` is a table alias (st00 Stg_watch_update's
+    `slot = D_801224EC` cursor); one set that way to a record is still a byte view of the record."""
+    table = ("extern u8 D_80100000[], D_80100001[];\nvoid f(StgRec *rec) {\n    u8 *code, *slot;\n\n"
+             "    if (g() && (slot = D_80100000, D_80100001[0] != 0xFF)) {\n        code = slot + 1;\n        h(code[0], slot[0]);\n    }\n}\n")
+    assert not [h for h in lint(table) if "byte view of a record" in h]
+    record = table.replace("(slot = D_80100000,", "(slot = (u8 *)rec,")
+    assert [h for h in lint(record) if "byte view of a record" in h]

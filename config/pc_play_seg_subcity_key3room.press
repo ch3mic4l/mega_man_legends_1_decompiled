@@ -3,7 +3,7 @@
 # chapter, live) and back out to the street. Follows config/pc_play_seg_subcity_street3.press on the same run (release entry
 # seg_key3room: the seg_street3_card card, then both files); starts at that file's end (pass 10900, both pools empty, flags
 # 0x68/0x618 set, HP 31).
-# The door: two outer door objects (st1d func_801118E0, pool D_800BF118, f03 0) at (5120, -640) and (5120, -384) open by themselves
+# The door: two outer door objects (st1d Subcity_step_key_door, pool D_800BF118, f03 0) at (5120, -640) and (5120, -384) open by themselves
 # once both enemy pools are empty (state 3, effect 0x105, flag 0x68; then Stg_tile_restore_tick); the inner pair at x 5390 (f03 2)
 # takes CIRCLE: the player bound to it sets flag 0x5F and state 6 (func_80111C1C) moves the player to area 5. Walked: turn east,
 # north along x ~400 to z -512, east at z -350..-540 to (5343, -536), facing yaw 3012, CIRCLE: area 5 at (-819, -1, 0) (pass 11224).

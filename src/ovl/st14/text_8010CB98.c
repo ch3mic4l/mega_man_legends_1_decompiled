@@ -403,6 +403,17 @@ s32 func_80031198(SVECTOR *, SVECTOR *);
  * f330 (pos.x between (s16)f368 and (s16)f370, f56 between f360 and f362, divided by f332); when
  * f330 == 0: pos = the copy at +0x370, fAC = 0x13, f0B = 3, f1C, f20 and f24 = pos x, y, z << 16,
  * f56 = (u16)f362 & 0xFFF. Case 3: when fA7 == -1: mask 0x0001 set in f32C. */
+/* Switch on f0B, with the player work (D_800B51B0). Case 0: pos is copied to +0x370 and from there
+ * to +0x368; f360 = f56 (as u16); when mask 0x80 of f32C is set and f366 < 3, f362 =
+ * func_80031198(the copy at +0x370, &player pos); else f362 = 0xC00 (0x400 when mask 0x0001 of the
+ * halfword at +0x32E is set) and the halfword at +0x370 = -0x200. Then if f362 - f360 >= 0x800,
+ * f360 += 0x1000, else if f360 - f362 >= 0x800, f362 += 0x1000. Then f330 = f332 = 0x1E, fAC =
+ * 0x10, f0B = 1. Case 1: when fA7 == -1: fAC = 0x11, f46 = -0x400, f0B = 2, func_8001A050(0x194,
+ * &pos). Case 2: when f46 >= 0 (s16), fAC = 0x12; always f330 -= 1, f46 += 0x40,
+ * func_8002FEA4(rec, 0, f46, 0), then pos.x and f56 are interpolated with weights f330 and f332 -
+ * f330 (pos.x between (s16)f368 and (s16)f370, f56 between f360 and f362, divided by f332); when
+ * f330 == 0: pos = the copy at +0x370, fAC = 0x13, f0B = 3, f1C, f20 and f24 = pos x, y, z << 16,
+ * f56 = (u16)f362 & 0xFFF. Case 3: when fA7 == -1: mask 0x0001 set in f32C. */
 void func_8010D374(StgRec *rec) {
     u8 *g = (u8 *)rec + 0x328; /* PS1-layout: the group at 0x328 */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;

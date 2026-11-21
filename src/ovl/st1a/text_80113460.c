@@ -23,6 +23,10 @@
  * (func_80114478 / func_801144A0), sometimes set fAC and cursor's f02 = 0, and advance f09.
  * Afterwards, always: func_801144C8, then func_800322A8(rec, fAC, f02) if fAC != fAD, else
  * func_80032488, then func_8002C8CC(rec, 0x32, 0x200, 0) when byte +0x12 of cursor is nonzero. */
+/* First script branch of the kind selected by func_8011318C.
+ * Snapshot the transform, synchronize animation and cursor cues with the scene's
+ * phase and tick, and apply the requested effect after updating the model.
+ * Keep the address name until the actor's identity is established. */
 void func_80113460(StgRec *record, void *scene, void *cursor_data) {
     StgInitA *cursor = (StgInitA *)cursor_data;
     u8 anim; /* unsigned copy of fAC: the original loads it with lbu (the field is s8); widening it to u32 or s32 changes 1 line */
@@ -332,6 +336,10 @@ void func_80113E04(StgRec *record, void *unused, void *cursor_data) {
  * scripts). Cases 14, 15 and 16 call func_8002FEA4(rec, 0x200, 0, 0) every tick. Afterwards,
  * always func_801144C8, the animation call as in func_80113460, and func_8002C8CC(rec, 0x32,
  * 0x200, 0) when cursor's f12 is nonzero. */
+/* Second script branch of the kind selected by func_8011318C.
+ * Snapshot the transform and step its animations and cursor cues off the scene
+ * phase, then update the model and apply the requested effect.
+ * Keep the address name until the actor's identity is established. */
 void func_80113EE8(StgRec *record, void *scene, void *cursor_data) {
     StgMsgCur *cursor = (StgMsgCur *)cursor_data;
     u8 anim; /* unsigned copy of fAC: the original loads it with lbu (the field is s8) */
@@ -585,172 +593,169 @@ void func_801144C8(u8 *rec, void *cur) {
 /* Steps the same two script cursors as func_801144C8 (stop at 0x7E, wrap to index 0 at 0x7F), but
  * instead of calling func_8002D320 it copies each new byte to fC and fD (first cursor) or fF and
  * f10 (second), and to the player record's f168 (first) or f169 (second), through D_800B51B0. */
-void func_80114610(u8 *unused, void *cursor_data) {
-    StgScriptCur *cur = (StgScriptCur *)cursor_data;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s8 idx; /* narrow s8 as the original's lb: an s32 index changes 11 lines and shrinks the function from 200 to 196 bytes */
-    s8 idx2; /* narrow s8 as the original's lb: an s32 index changes 6 lines */
-    u32 b;
-    u32 b2; /* a second local for the second cursor: reusing b swaps v0/v1 in its index load (4 lines) */
+void MainGate_step_player_script_cursors(u8 *unused, void *cursor_data) {
+    StgScriptCur *cursors = (StgScriptCur *)cursor_data;
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    s8 first_index; /* narrow s8 as the original's lb: an s32 index changes 11 lines and shrinks the function from 200 to 196 bytes */
+    s8 second_index; /* narrow s8 as the original's lb: an s32 index changes 6 lines */
+    u32 first_byte;
+    u32 second_byte; /* a second local for the second cursor: reusing first_byte swaps v0/v1 in its index load (4 lines) */
 
-    /* cur->f04 and cur->f08 are re-read at each use: caching either in a local changes 9-10 lines and shrinks the function from 200 to 196 bytes */
-    idx = cur->fE;
-    if (PS1_P(s8, cur->f04)[idx + 1] != 0x7E) {
-        if (PS1_P(s8, cur->f04)[idx + 1] == 0x7F) {
-            cur->fE = 0;
+    /* cursors->f04 and cursors->f08 are re-read at each use: caching either in a local changes 9-10 lines and shrinks the function from 200 to 196 bytes */
+    first_index = cursors->fE;
+    if (PS1_P(s8, cursors->f04)[first_index + 1] != 0x7E) {
+        if (PS1_P(s8, cursors->f04)[first_index + 1] == 0x7F) {
+            cursors->fE = 0;
         } else {
-            cur->fE = idx + 1;
+            cursors->fE = first_index + 1;
         }
     }
-    b = PS1_P(u8, cur->f04)[cur->fE];
-    cur->fC = b;
-    cur->fD = b;
-    pl->f168 = b;
-    /* cur->f08 is re-read at each use too: caching it in a local changes 9 lines and shrinks the function from 200 to 196 bytes */
-    idx2 = cur->f11;
-    if (PS1_P(s8, cur->f08)[idx2 + 1] != 0x7E) {
-        if (PS1_P(s8, cur->f08)[idx2 + 1] == 0x7F) {
-            cur->f11 = 0;
+    first_byte = PS1_P(u8, cursors->f04)[cursors->fE];
+    cursors->fC = first_byte;
+    cursors->fD = first_byte;
+    player->f168 = first_byte;
+    /* cursors->f08 is re-read at each use too: caching it in a local changes 9 lines and shrinks the function from 200 to 196 bytes */
+    second_index = cursors->f11;
+    if (PS1_P(s8, cursors->f08)[second_index + 1] != 0x7E) {
+        if (PS1_P(s8, cursors->f08)[second_index + 1] == 0x7F) {
+            cursors->f11 = 0;
         } else {
-            cur->f11 = idx2 + 1;
+            cursors->f11 = second_index + 1;
         }
     }
-    b2 = PS1_P(u8, cur->f08)[cur->f11];
-    cur->fF = b2;
-    cur->f10 = b2;
-    pl->f169 = b2;
+    second_byte = PS1_P(u8, cursors->f08)[cursors->f11];
+    cursors->fF = second_byte;
+    cursors->f10 = second_byte;
+    player->f169 = second_byte;
 }
 
-/* Per-tick script of an actor driven by the scene record: saves pos/fix/rot and fAC, then steps state f08 (0..7), mostly on the scene
- * counter word (and in states 1 and 2 its byte +9), starting animations through func_80114B20 / func_80114B48. Ends with func_80114B70 and
- * func_800322A8 when the animation changed, else func_80032488.
- */
-void func_801146D8(ObjHdr *header) {
-    StgRec *rec = (StgRec *)header;
-    u8 anim; /* NEEDED: unsigned animation byte; u32 and s32 each differ by 1 line. */
+/* Saves the actor's previous pose, then uses the scene number and frame
+ * to select its movement script and animation. Restarts the animation
+ * when its cue byte changes and advances the current animation otherwise. */
+void MainGate_step_scene_timed_actor(ObjHdr *header) {
+    StgRec *actor = (StgRec *)header;
+    u8 animation; /* NEEDED: unsigned animation byte; u32 and s32 each differ by 1 line. */
     /* D7 (2026-11-02): f02 access plus typed passes to func_80114B20. */
-    StgInitA *sub_rec;
+    StgInitA *script;
     SceneRec *scene = (SceneRec *)D_800C4C48;
 
-    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
-    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
-    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    rec->fAD = rec->fAC;
-    sub_rec = (StgInitA *)rec->f4E0;
-    switch (rec->f08) {
+    ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+    ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+    ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
+    actor->fAD = actor->fAC;
+    script = (StgInitA *)actor->f4E0;
+    switch (actor->f08) {
     case 0:
-        func_80114A7C(rec, sub_rec);
+        MainGate_init_timed_actor(actor, script);
         break;
     case 1:
-        rec->fAD = 0xFF;
+        actor->fAD = 0xFF;
         if (scene->f09 == 0x1B && scene->f10 == 5) {
-            func_80114B48(rec, (StgInitB *)sub_rec, 2);
-            rec->f08++;
+            func_80114B48(actor, (StgInitB *)script, 2);
+            actor->f08++;
         }
         break;
     case 2:
         if (scene->f09 == 0x1B) {
             switch (scene->f10) {
             case 0x64:
-                func_80114B20(rec, sub_rec, 1);
+                func_80114B20(actor, script, 1);
                 /* fallthrough */
             case 0x1E:
-                func_80114B48(rec, (StgInitB *)sub_rec, 2);
+                func_80114B48(actor, (StgInitB *)script, 2);
                 break;
             case 0xD7:
-                func_80114B20(rec, sub_rec, 0);
+                func_80114B20(actor, script, 0);
                 /* fallthrough */
             case 0x32:
             case 0x14:
-                func_80114B48(rec, (StgInitB *)sub_rec, 0);
+                func_80114B48(actor, (StgInitB *)script, 0);
                 break;
             case 0x3C:
             case 0xFA:
-                func_80114B20(rec, sub_rec, 3);
+                func_80114B20(actor, script, 3);
                 break;
             }
         }
         if (scene->f09 == 0x1D && scene->f10 == 1) {
-            func_80114B20(rec, sub_rec, 2);
-            func_80114B48(rec, (StgInitB *)sub_rec, 1);
-            rec->f08++;
+            func_80114B20(actor, script, 2);
+            func_80114B48(actor, (StgInitB *)script, 1);
+            actor->f08++;
         }
         break;
     case 3:
         if (scene->f10 == 0x19) {
-            rec->fAC = 2;
-            sub_rec->f02 = 0;
-            func_80114B48(rec, (StgInitB *)sub_rec, 3);
-            rec->f08++;
+            actor->fAC = 2;
+            script->f02 = 0;
+            func_80114B48(actor, (StgInitB *)script, 3);
+            actor->f08++;
         }
         break;
     case 4:
-        if (rec->fA4 == 0xF) {
-            sub_rec->f02 = 0xF;
-            rec->f08++;
+        if (actor->fA4 == 0xF) {
+            script->f02 = 0xF;
+            actor->f08++;
         }
         break;
     case 5:
-        rec->fAD = 0xFF;
+        actor->fAD = 0xFF;
         switch (scene->f10) {
         case 0x82:
-            func_80114B48(rec, (StgInitB *)sub_rec, 3);
-            rec->f08++;
+            func_80114B48(actor, (StgInitB *)script, 3);
+            actor->f08++;
             break;
         case 0x5F:
-            func_80114B48(rec, (StgInitB *)sub_rec, 1);
+            func_80114B48(actor, (StgInitB *)script, 1);
             break;
         case 0x6E:
-            func_80114B20(rec, sub_rec, 4);
+            func_80114B20(actor, script, 4);
             break;
         }
         break;
     case 6:
         switch (scene->f10) {
         case 0x91:
-            func_80114B48(rec, (StgInitB *)sub_rec, 1);
+            func_80114B48(actor, (StgInitB *)script, 1);
             break;
         case 0xA0:
-            func_80114B48(rec, (StgInitB *)sub_rec, 3);
+            func_80114B48(actor, (StgInitB *)script, 3);
             break;
         case 0xC6:
-            func_80114B48(rec, (StgInitB *)sub_rec, 1);
-            rec->f08++;
+            func_80114B48(actor, (StgInitB *)script, 1);
+            actor->f08++;
             break;
         case 0xF0:
-            func_80114B20(rec, sub_rec, 4);
+            func_80114B20(actor, script, 4);
             break;
         }
         break;
     case 7:
         break;
     }
-    func_80114B70(rec, sub_rec);
-    anim = rec->fAC;
-    if (anim != rec->fAD) {
-        func_800322A8((u8 *)rec, (s32)anim, (s32)sub_rec->f02);
+    func_80114B70(actor, script);
+    animation = actor->fAC;
+    if (animation != actor->fAD) {
+        func_800322A8((u8 *)actor, (s32)animation, (s32)script->f02);
     } else {
-        func_80032488(rec);
+        func_80032488(actor);
     }
 }
 
-/* Init step of a stage object, called from func_801146D8 in its f08 == 0 case: sets
- * mask 0x2 of f00, the scale (f158, f15C) to 0x200, the colour f15E to 0x4210, fAC = 1, fAD = 0xFF, f78 = 0; clears
- * sub->f02 and primes the two message cursors in sub (the +0x4E0 sub-record) with
- * func_80114B20 / func_80114B48 entry 0; clears f09 and advances f08. */
-void func_80114A7C(StgRec *rec, void *sub) {
-    rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, 0);
-    rec->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
-    rec->fAC = 1;
-    rec->f78 = 0;
-    rec->fAD = 0xFF;
-    ((StgInitA *)sub)->f02 = 0;
-    func_80114B20(rec, (StgInitA *)sub, 0);
-    func_80114B48(rec, (StgInitB *)sub, 0);
-    rec->f09 = 0;
-    rec->f08++;
+/* Sets the actor model, scale, colour and initial animation. Starts
+ * both tracks at script 0 before advancing the actor's state. */
+void MainGate_init_timed_actor(StgRec *actor, void *cursor_data) {
+    actor->f00 |= 2;
+    func_8002F9C4((u8 *)actor, 0);
+    actor->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
+    actor->fAC = 1;
+    actor->f78 = 0;
+    actor->fAD = 0xFF;
+    ((StgInitA *)cursor_data)->f02 = 0;
+    func_80114B20(actor, (StgInitA *)cursor_data, 0);
+    func_80114B48(actor, (StgInitB *)cursor_data, 0);
+    actor->f09 = 0;
+    actor->f08++;
 }
 
 /* Restarts the first script cursor of cursor: fE = 0, fC = 0, fD = -1 and f04 = D_801326B4[script_index].
@@ -886,6 +891,10 @@ PS1_LAYOUT(StgMsgIn, 0x14);
  * cursor (func_801157D8 / func_80115800), set fAC and cursor's f02 = 0 and advance f09; some set fAD =
  * 0xFF first. Cases 7 to 9 add 0xA to pos.x (f1C = pos.x << 16); case 13 calls func_8002FEA4(rec,
  * 0xA4, 0, 0) when its test fails. */
+/* Scene update for the actor set up by func_80114CB8.
+ * Advance animation and cursor cues on the scene tick, then slide the actor
+ * along x in the later phases.
+ * Keep the address name until the actor's identity is established. */
 void func_80114E90(StgRec *record, void *scene_data, void *cursor_data) {
     StgMsgIn *scene = (StgMsgIn *)scene_data;
     StgMsgCur *cursor = (StgMsgCur *)cursor_data;
@@ -1282,6 +1291,10 @@ void func_80115A90(StgRec *record, void *unused, void *cursor_data) {
  * cursor (func_801165AC / func_801165D4), set fAC and cursor's f02 = 0, and advance f09. Case 10 (fA4
  * >= 0x25) moves pos.x/z and f1C/f24 by an Offset_rotate_y(0xC00, 0xA4, 0, 0) offset. Cases 11 and
  * 12 add 0xA to pos.x; func_8002FEA4 runs in cases 13, 14, 15 and 18. */
+/* Scene update for the actor set up by func_80115970.
+ * Advance animation and cursor cues on the scene tick. Reposition the actor
+ * with a rotated offset before its last scripted movement.
+ * Keep the address name until the actor's identity is established. */
 void func_80115B48(StgRec *record, void *scene_data, void *cursor_data) {
     StgMsgIn *scene = (StgMsgIn *)scene_data;
     StgMsgCur *cursor = (StgMsgCur *)cursor_data;
@@ -2401,13 +2414,13 @@ void func_80117B0C(void *record, void *owner) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80117B0C);
 #endif
 
-/* When record's f09 == 0: func_80117910(owner, 0), func_80117930(owner, 0), func_800322A8(record, 0x11,
- * 0) and record's f09++. */
-void func_80117B58(StgRec *record, StgRec *owner) {
-    if (record->f09 == 0) {
-        func_80117910(owner, 0);
-        func_80117930(owner, 0);
-        func_800322A8((u8 *)record, 0x11, 0);
-        record->f09++;
+/* Starts both script tracks and animation 0x11 on entry.
+ * Advances the actor to its next cue. */
+void MainGate_begin_actor_anim_11_tracks(StgRec *actor, StgRec *tracks) {
+    if (actor->f09 == 0) {
+        func_80117910(tracks, 0);
+        func_80117930(tracks, 0);
+        func_800322A8((u8 *)actor, 0x11, 0);
+        actor->f09++;
     }
 }

@@ -10,3 +10,6 @@ Stg_actor_face_player_fade = 0x801040F4; // type:func
 Stg_actor_update_fade = 0x80103CDC; // type:func
 Stg_state_tint_step = 0x8010381C; // type:func
 Stg_row_spawn_walk = 0x8010C968; // type:func
+Stg_watch_update = 0x8010918C; // type:func
+Stg_step_flagged_model_effect = 0x8010C1C0; // type:func
+Stg_spawn_pass = 0x8010D448; // type:func

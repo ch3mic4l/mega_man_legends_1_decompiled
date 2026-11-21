@@ -402,9 +402,9 @@ void Camera_set_motion_angles(s32 x, s32 y, s32 z) {
 
 extern s32 Math_heading_quadrant_bases[]; /* the four base angles, 0x800 = half a turn */
 
-/* Computes the 12-bit heading between two XZ points using the quadrant base
- * and catan. The original subtracts signed halfword coordinates. Removing a
- * coordinate cast changes 6 or 8 linked lines (300 to 292 B). */
+/* Computes the 12-bit XZ heading from signed halfword coordinates. The signs
+ * of dx and dz select the quadrant and whether to add or subtract catan of the
+ * scaled absolute slope. With dx == 0, returns 0x800 for dz >= 0, else 0. */
 s32 func_8001E83C(s32 x0, s32 z0, s32 x1, s32 z1) {
     s32 dx = (s16)x1 - (s16)x0;
     s32 dz = (s16)z1 - (s16)z0;

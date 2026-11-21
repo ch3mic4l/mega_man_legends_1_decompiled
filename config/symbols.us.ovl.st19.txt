@@ -56,3 +56,6 @@ Stg_near_mode7_run = 0x80102FE8; // type:func
 Stg_near_mode8_run = 0x801033F0; // type:func
 Stg_near_mode4_run = 0x801026FC; // type:func
 Stg_near_mode5_run = 0x80102AE4; // type:func
+St19_update_eight_point_actor = 0x80105818; // type:func
+St19_read_actor_script_commands = 0x80107898; // type:func
+St19_step_cd_cued_scene = 0x80112D00; // type:func

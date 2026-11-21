@@ -34,3 +34,6 @@ Stg_near_mode7_run = 0x80109414; // type:func
 Stg_near_mode8_run = 0x8010981C; // type:func
 Stg_near_mode4_run = 0x80108B28; // type:func
 Stg_near_mode5_run = 0x80108F10; // type:func
+Stg_lake_step_spawn_waves = 0x80116A88; // type:func
+Stg_lake_step_hud_encounter = 0x8011754C; // type:func
+Stg_lake_step_encounter_branch = 0x80117300; // type:func

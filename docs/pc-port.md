@@ -79,7 +79,7 @@ build/pc/pc_padinput --interactive [--timeout SECONDS]                          
 - **The CD fidelity rule.** The CD layer applies the same hybrid rule as the GPU and GTE (psx-spx first, Redux only where psx-spx is silent, seven differences kept and listed) by default and by no recorded ruling of its own; the user may want to confirm it ("CD layer", "Assumptions [A] that are left, and psx-spx rules kept against Redux").
 - **GTE unnamed commands** are no-ops (Redux raises an exception); the game uses none of the 42 numbers, so this matters only if a future caller does ("GTE", `config/pc_gte_acknowledged.yaml`).
 - **GPU R14 and R8.** R14 (vertex plus drawing offset wrapped to 11 bits) is copied from Redux where psx-spx is silent, R8 (a slanted line's last pixel at the area's right/bottom) keeps psx-spx against Redux; neither is confirmed on hardware (`docs/pc-redux.md`, "What Redux does", R8/R14), and R9's inexact fit is the same kind of open item.
-- **D9, sound.** In the boot smoke the game calls 16 distinct libsnd/libspu entry points during boot, 21 by the title screen and the New Game menu and 23 by the first stage's opening (an Exec-breakpoint run on the rebuilt disc, 1,200 live frames); none has an HLE. Silent stubs are an unvalidated assumption, not a finding: some calls are result-bearing (`SsVabOpenHeadSticky`'s result is stored by `func_8001BB4C`, `SpuGetKeyStatus`'s is branched on by `func_8001A834`), so each consumer's contract must be read or probed first. Decided after the title boots (`docs/PLAN.md`).
+- **D9, sound.** In the boot smoke the game calls 16 distinct libsnd/libspu entry points during boot, 21 by the title screen and the New Game menu and 23 by the first stage's opening (an Exec-breakpoint run on the rebuilt disc, 1,200 live frames); none has an HLE. Silent stubs are an unvalidated assumption, not a finding: some calls are result-bearing (`SsVabOpenHeadSticky`'s result is stored by `Cd_state_read_chunks`, `SpuGetKeyStatus`'s is branched on by `func_8001A834`), so each consumer's contract must be read or probed first. Decided after the title boots (`docs/PLAN.md`).
 - **R4, callbacks in disc data.** No typed field names a function entry; the other representations are not scanned and no consumer was read (`docs/pc-data-model.md`, "Callbacks and resident targets"). Callbacks that runtime code stores into main objects are open too.
 - The 7 pointer-bearing `extern`s above, the `PC_HOOK(idle)` that ends the main loop's spin on `Frame_vsync_count` ("Clock and pad"), and the kernel threads the game uses (`OpenTh`, `ChangeTh`, `CloseTh`; no HLE yet).
 
@@ -312,8 +312,8 @@ set by `san_test.py`; an existing value wins). Choices, each measured:
    `--only F`, longest first, process groups, timeouts, `PC_JOBS` cap, nice 19; one program in the count, the summary line is unchanged). What differs from the
    normal run: (a) the children inherit the environment, so `ASAN_OPTIONS`/`UBSAN_OPTIONS` are exactly the ones `san_test.py` sets; (b) **no `RLIMIT_AS`**:
    ASan reserves ~14 TiB of address space for its shadow (`ulimit -v` of 4, 16 or 32 GiB each end in `ReserveShadowMemoryRange failed`), so the normal run's 4 GiB
-   cap cannot apply; measured instead, a sanitized child peaks at 40-65 MB resident (`func_8003430C` 65 MB, `Card_slot_save_load` 57 MB, `func_80051F08` 54 MB,
-   `st05_func_80103B10` 50 MB, `func_80054E54` (now `Moji_cmd_97_choice_select`) 40 MB: the five longest-running or largest), so 12 at once is under 1 GB and the CPU, not memory, is the limit
+   cap cannot apply; measured instead, a sanitized child peaks at 40-65 MB resident (`func_8003430C` 65 MB, `Card_slot_save_load` 57 MB, `Contact_test_object` 54 MB,
+   `st05_Stg_step_title_continue` 50 MB, `func_80054E54` (now `Moji_cmd_97_choice_select`) 40 MB: the five longest-running or largest), so 12 at once is under 1 GB and the CPU, not memory, is the limit
    (`--functest-jobs N` lowers it); (c) a child **fails on any sanitizer report in its output** (`functest_par.py --fail-on`, the pattern `SANITIZER_REPORT`; stderr is
    merged into the child's output) on top of functest_par's rules (exit 0, exactly one PASS line for one function with checks, no FAIL line); (d) the sanitized
    timings live in `build/pc-san/functest-times.json`, never in the normal build's file. A UBSan report halts one child, not the run, so the FAIL line is
@@ -1587,17 +1587,17 @@ M7 task `m7-sound` (study `.team/m7-design-r1-report.md` C.4, C.5 items 1 and 4,
 | stage (the load) | `SsSetMVol` 26, `SsSetStereo` 26, `SsUtSetReverbType` 1, `SsUtReverbOn` 1, `SpuGetKeyStatus` 2, `SpuSetKeyOnWithAttr` 2, `SsUtGetVagAddr` 2 |
 | live (450 frames) | `SsSetSerialVol` 89, `SsSetMVol` 219, `SsSetStereo` 219; `SsVabOpenHeadSticky` 3, `SsVabTransBodyPartly` 162, `SsVabTransCompleted` 162, `SsVabClose` 1; `SsUtKeyOffV` 2, `SsSetRVol` 1, `SsUtSetReverbDepth` 1 |
 
-Two corrections to the study: `SsSetReservedVoice` is called **once** (`0xF`, returns 15) and the game ignores the result (a statement in `func_8001AEF0`; the study had it compared, and "later calls return 1" was not reproduced); and the 900 `SpuSetKey` calls per 450 live frames are the library's own (it calls the SPU library itself), not the game's `func_8001B314`, which made no call in these phases.
+Two corrections to the study: `SsSetReservedVoice` is called **once** (`0xF`, returns 15) and the game ignores the result (a statement in `Sound_mixer_step`; the study had it compared, and "later calls return 1" was not reproduced); and the 900 `SpuSetKey` calls per 450 live frames are the library's own (it calls the SPU library itself), not the game's `func_8001B314`, which made no call in these phases.
 
 **Contract table.** Source: [M] recorded in Redux by the probe, [R] the game's own call site, [P] the public VAB layout, [A] an assumption. A call is recorded (count and scalar arguments) and answered; `tools/pc/libsnd_check.py` (`make pc-libsnd`) replays the recorded calls through the stubs and compares each return with Redux's.
 
 | call | current behavior | source | assumption and what retires it |
 |---|---|---|---|
-| `SsInit`, `SsSetTableSize`, `SsSetTickMode`, `SsSetSerialAttr`, `SpuSetEnv`, `SsStart`, `SsSetStereo`, `SsUtSetReverbDepth` | void, record, nothing happens (`SpuSetEnv`: [R] its record's one field is no register the software SPU has) | [R] statements in `func_80019DE0`, `func_8001AEF0`; [M] the original's `v0` after them was a leftover register (60, 5, a stack address, 0, 1), not a result | none: no result exists; retired by the SPU model (D9, real sound) only as far as the effect |
-| `SsSetMVol(l, r)` | the SPU's main volume, direct mode: `(level * 81h) & 7FFFh` per side (= `level * 3FFFh / 7Fh`, no clamp; 40h -> register 2040h, level 16512 after the register's x2) | [R] `func_8001AEF0`; [P] psx-spx Main Volume (bit 15 clear = direct, level = register x 2); [M] S19, R2 `r2_vol` (0..7Fh, 80h -> 4080h, FFh -> 7Fh, -1 -> 7F7Fh) | none ([A] before S19: `(level * 7FFFh / 7Fh) >> 1`, clamped) |
+| `SsInit`, `SsSetTableSize`, `SsSetTickMode`, `SsSetSerialAttr`, `SpuSetEnv`, `SsStart`, `SsSetStereo`, `SsUtSetReverbDepth` | void, record, nothing happens (`SpuSetEnv`: [R] its record's one field is no register the software SPU has) | [R] statements in `func_80019DE0`, `Sound_mixer_step`; [M] the original's `v0` after them was a leftover register (60, 5, a stack address, 0, 1), not a result | none: no result exists; retired by the SPU model (D9, real sound) only as far as the effect |
+| `SsSetMVol(l, r)` | the SPU's main volume, direct mode: `(level * 81h) & 7FFFh` per side (= `level * 3FFFh / 7Fh`, no clamp; 40h -> register 2040h, level 16512 after the register's x2) | [R] `Sound_mixer_step`; [P] psx-spx Main Volume (bit 15 clear = direct, level = register x 2); [M] S19, R2 `r2_vol` (0..7Fh, 80h -> 4080h, FFh -> 7Fh, -1 -> 7F7Fh) | none ([A] before S19: `(level * 7FFFh / 7Fh) >> 1`, clamped) |
 | `SsSetSerialVol(s, l, r)` | `s` 0: the SPU's CD input volume `min(level, 7Fh) * 102h` (= `* 7FFEh / 7Fh`: 7Fh -> 7FFEh; none below 0: -1 -> FEFEh), through `pc_spu_cd_input` with no frames (the audio sink reads it back with `pc_spu_cd_volume`); other `s` recorded only | [R] `func_80019DE0` `(0, 0x7F, 0x7F)`, the game's fades; [P] psx-spx CD Audio Input Volume (signed 16-bit); [M] S19, R2 `r2_vol`; [M] `s` 1 writes the external input volume with the same law (40h/7Fh -> 4080h/7FFEh) | serial 1 (external) has nothing on it, so native records it only |
-| `SsUtSetReverbType`, `SsUtReverbOn`, `SsSetRVol` | the SPU's reverb settings (`pc_spu_reverb_set`: type, the master enable, the output volume `level * 7FFFh / 7Fh` in 16 bits, no clamp (80h -> 8101h, 7FFFh -> 0, -1 -> FEFEh); since S14 a voice's EON bit comes from the keyed tone's mode byte, `docs/sound-d9-reverb.md`) | [R] `func_8001AEF0`, the stage start; [P] psx-spx EVOLL/EVOLR; [M] the scale, S19 R2 `r2_vol` | [A] `SsUtReverbOn` marks every voice (EON); S14. `SsUtSetReverbDepth` writes the same pair with the same scale [M] (R1, R2): S20's (`docs/sound-d9-reverb.md`, "S19 and S20") |
-| `func_80070974(0)` | void, record, no effect | [R] statement in `func_8001AEF0` before `SsSetReservedVoice`; name kept (the library's own reset of the voice table, named by its address) | [A] nothing in game code reads the tables it writes ([R] no reference to them); the SPU model |
+| `SsUtSetReverbType`, `SsUtReverbOn`, `SsSetRVol` | the SPU's reverb settings (`pc_spu_reverb_set`: type, the master enable, the output volume `level * 7FFFh / 7Fh` in 16 bits, no clamp (80h -> 8101h, 7FFFh -> 0, -1 -> FEFEh); since S14 a voice's EON bit comes from the keyed tone's mode byte, `docs/sound-d9-reverb.md`) | [R] `Sound_mixer_step`, the stage start; [P] psx-spx EVOLL/EVOLR; [M] the scale, S19 R2 `r2_vol` | [A] `SsUtReverbOn` marks every voice (EON); S14. `SsUtSetReverbDepth` writes the same pair with the same scale [M] (R1, R2): S20's (`docs/sound-d9-reverb.md`, "S19 and S20") |
+| `func_80070974(0)` | void, record, no effect | [R] statement in `Sound_mixer_step` before `SsSetReservedVoice`; name kept (the library's own reset of the voice table, named by its address) | [A] nothing in game code reads the tables it writes ([R] no reference to them); the SPU model |
 | `SpuSetKey(on_off, mask)` | 1 keys the voices on, 0 off, written at once (`pc_snd_spu_write_keys`), the key shadow follows; other `on_off` ignored; libsnd's queued `SsUtKeyOnV`/`SsUtKeyOffV` requests stay queued | [R] one caller, `func_8001B314` (asm): `(0, 0xFF8000)`; [M] no game call in the recorded runs (the library's own 2,598 calls); [P] psx-spx KON/KOFF; [M] S19, R2 `r2_ks` (`SpuSetKey(2, m)`: no key write, the status unchanged) and `r2_pair` (a queued on or off of the voice is still written at the next tick) | none |
 | `SsSetReservedVoice(n)` | records `n`, returns `n` | [M] `(15)` returned 15, the only call; [R] ignored | [A] any other argument: the original probably refuses a count above the 24 voices (`-1`); no game call passes more than 15. A probe with other arguments |
 | `SsUtSetReverbType(t)` | returns `t` | [M] `(0)` returned 0 at boot, `(2)` returned 2 at the first stage; [R] ignored | [A] an unknown type probably returns `-1` |
@@ -2342,7 +2342,7 @@ library call, so without the hook the wait reads the same word forever (`make pc
   the boot rung are library calls and the kernel yield: `CdSync` and `VSync` move the clock (the CD layer's waits), but `DrawSync` returns synchronously without moving time (the
   software GPU is not asynchronous), and `ChangeTh` switches coroutines without advancing the clock itself; a task that yields returns control to the frame loop, whose idle hook
   then spends the time. `make pc-game` currently stops earlier, at an address-translation abort from `D_800AD15C` (`s32 *D_800AD15C[]` in `src/main/game_80017618.c` holds a
-  host pointer that `func_8001AEF0` reads back as a PS1 address; a decomp-lane fix, not an idle-hook matter).
+  host pointer that `Sound_mixer_step` reads back as a PS1 address; a decomp-lane fix, not an idle-hook matter).
 - **Test**: `pc_padtest` (it owns the clock): one idle call is one vblank at six offsets in a span, the callback runs once per call and sees the raised counter, a due boundary,
   vblank handling off, the game's wait with `lim` 1..3 ends after exactly `lim` calls, a wait already satisfied (count equal to or above `lim`, `lim` 0, three offsets in a span) spends no time and runs no callback, the frame bound (the call, once; the count; a bound of 1; no bound), `--frames` parsing.
 
@@ -2367,7 +2367,7 @@ says `PASS (K of N checkpoints compared, all match)` and the line before it how 
 PC run failed (not a stub: another abort, a signal, a hang past the timeout), or it wrote no checkpoint. **2**: setup (no program, no image, no `redux.json`:
 the message names `tools/pc/redux_ramhash.py`; a bad output path; the program's own setup error). An early `pc_missing_*` stop is not a failure by itself.
 
-**Checkpoint 0 against Redux** [M] (the run now ends at `ps1: ps1_to_host: address 0x005c91f8 is not in PS1 RAM` in `func_8001AEF0`, in pass 0 of the frame loop, before any `Cd_request_finish`: `D_800AD15C` holds a truncated host pointer (pointer-bearing extern, task 7); the PC reaches 1 of 6 checkpoints). 296 of 512 pages are compared (excluded:
+**Checkpoint 0 against Redux** [M] (the run now ends at `ps1: ps1_to_host: address 0x005c91f8 is not in PS1 RAM` in `Sound_mixer_step`, in pass 0 of the frame loop, before any `Cd_request_finish`: `D_800AD15C` holds a truncated host pointer (pointer-bearing extern, task 7); the PC reaches 1 of 6 checkpoints). 296 of 512 pages are compared (excluded:
 kernel 16, stack 16, window leftovers 184: the window rule). **Two pages differ**, both understood, neither a bug of the PC:
 - `0x80098000-0x80098FFF`: exactly **one word**, `0x80098730`, Redux holds `0xBFC03D60` (a BIOS address), the PC holds zero. It is the `ra` that crt0's startup
   stores for its later return (`sw ra, ...` into `D_...8730` before `InitHeap`, in `psyq_crt0.s`); the PC does not run crt0 and the value is the BIOS's.
@@ -2459,7 +2459,7 @@ The match line adds `words masked: class count, ...` and `leftover words a load 
 **Result** [M] (`make pc-ramhash`, 6 of 6 checkpoints on both sides): differing lines before the masks 33/131/135/140/5332/5332 (unchanged since r1), after 0/0/0/0/0/0; every checkpoint MATCH (checkpoints 0-3: 296 pages compared, 216 excluded;
 4-5: 480 compared, 32 excluded); guard violations 0; the two Redux runs identical. Words masked at checkpoints 4 and 5: loader-leftover 108,186, hle-state 11,380 (r1 11,381: the word `0x800C0F94`), sound-staging 524,
 documented-deviation 8, kernel 7, timing 5, host-value 2 (checkpoints 0-3: loader-leftover 512, hle-state 11,380, documented-deviation 8, kernel 7, timing 5, host-value 2). **Owned words: 0 at every checkpoint.** The probe's Write
-breakpoints saw two CPU writes (PC `0x8001C314`, in `func_8001BB4C`'s range) to the two kept bytes of the word `0x8016734C` (the MDT chunk's last two bytes, the kept half of that entry): the masked half is still
+breakpoints saw two CPU writes (PC `0x8001C314`, in `Cd_state_read_chunks`'s range) to the two kept bytes of the word `0x8016734C` (the MDT chunk's last two bytes, the kept half of that entry): the masked half is still
 residue, so the word stays masked and guarded (r1's value-based guard happened to pass for the same reason). No difference remains outside the masks; the `timing` entries do hide the one-pass difference of "Attribution".
 
 Tests: `tests/test_ramhash_mask.py` (schema and field types, resolution, overlaps, symbols, the generator rule and its regressions, the mask text, the reference application, the guard, the ownership record), the Lua side in `tests/test_redux_ramhash.py`, the comparer in
@@ -2548,7 +2548,7 @@ definition; the JSON carries it as text and the comparer refuses a file with ano
 pages at all six checkpoints, and the same frames. `redux_ramhash.py` runs the boot twice by default and fails (`ramhash: FAIL (run 1
 and run 2 differ at checkpoint N ...)`, naming the pages) if they do not: the comparison's premise. Cost ~1 min per run.
 
-**A known word-level difference: `D_80098678[3]`** (4 bytes at `0x80098684`). The scene camera step `func_80038894` (`src/main/game_80037534.c`)
+**A known word-level difference: `D_80098678[3]`** (4 bytes at `0x80098684`). The scene camera step `Camera_scene_step` (`src/main/game_80037534.c`)
 aims the camera through `func_80037FB4`, which copies four words of its vector argument into `D_80098678[0..3]`. On the fade path the caller
 builds the vector on its stack and writes three words; the PS1 leaves the fourth unwritten, so `D_80098678[3]` receives whatever that stack word
 held, while the PC's C writes 0 there (`vec[3] = 0`, a four-word local: an out-of-bounds read is not an option). If the comparison shows this
@@ -2664,7 +2664,7 @@ checkpoints 0 and 1 are all explained by these causes (counts are lines, 64 byte
   PC_CD_READ_FIRST_PERIODS * PC_CD_SECTOR_TICKS_2X` (the first response, then 2 sector periods, for the Setloc + ReadN call), the reposition 1800 ticks = `PC_CD_REPOSITION_PERIODS` 30
   periods, a sector 60 ticks, sector counts and Setloc LBAs identical for all six requests. The finish is a different matter and does **not** agree: request 2's ReadN-to-finish is
   8098.6 ticks on Redux (`8099.5 - 0.9`) against 8400 on the PC, 301.4 ticks (two vblanks) apart. That interval is the game's own finish scheduling (the frame-driven loader's
-  state machine, `func_8001BB4C` state 3 then 4), not the drive's response, and it is the difference under investigation. The 0-1 frame gap (35 against 183) is Redux's
+  state machine, `Cd_state_read_chunks` state 3 then 4), not the drive's response, and it is the difference under investigation. The 0-1 frame gap (35 against 183) is Redux's
   BIOS memory-card wait (Redux's BIOS, probably SCPH-7001) before pass 1 (`pc = 0xBFC09xxx`, about 148 vblanks), BIOS time the PC does not have. The first pass-label divergence is request 2's sector callbacks
   (Redux pass 22, PC 23). **Supported explanation: the game's per-pass CPU time and the placement of callbacks relative to it are not modelled.** On Redux a vblank wakes the loop,
   the zero store of `Frame_vsync_count` comes about 5.4 ticks later, the pass's work takes 3.7-5.2 ticks (up to 60) and `ReadN` is issued 8.5-9.4 ticks after a vblank; on the PC
@@ -2693,13 +2693,13 @@ of Redux's pass timing, comparing at state-based moments) are possible experimen
 has bit 8 or `func_8001A0A8(0)` (`SsIsEos` of the jingle) answers 0; Redux steps on at pass 6481 (the script has no START there, so the jingle's end), the PC's sequence "never reaches its end by itself" (`SsIsEos` stays 1, "libsnd/libspu stubs", retired by the sequencer D9), so the PC
 waits at step 4 for START. Both are one-pass or sound-model limits, not game-code bugs.
 
-**Cause of request 14's lag (m7-cdlag1 r1, 2026-11-11):** the CPU time of the chunk loader's own work, not the drive. Request 14 is a `func_8001BB4C` load whose
+**Cause of request 14's lag (m7-cdlag1 r1, 2026-11-11):** the CPU time of the chunk loader's own work, not the drive. Request 14 is a `Cd_state_read_chunks` load whose
 state 3 empties the sector ring each pass (`while (Cd_ring_flags[slot] == 1)`). The sectors arrive at the same intervals and in the same counts on both backends.
 In pass 4480 Redux spends about 7 ticks on the byte-wise copy of a type-0 record's last 1,515 bytes, and the end-marker sector's interrupt (vblank + 16.1 ticks,
 7.3 after `Cd_supervise` began) lands during it, so the loop takes the marker in that pass. On the PC the copy takes no model time and the marker (vblank + 4,
 3 ticks after `Cd_supervise`) waits a pass. A scratch charge of 17.9 cycles a byte for that loop (reverted) moves finish 14 alone to Redux's pass and makes the
 player fields agree to the death (pass ~6480) with nothing else of the jevdiv replay or `make pc-ramhash` (6 of 6) getting worse. The charge needs a `PC_HOOK` in
-`func_8001BB4C`'s PC body: game code, outside `src/pc/`. Figures and the four differences left are in `docs/emulator.md`, "Why the PC finishes request 14 a pass late".
+`Cd_state_read_chunks`'s PC body: game code, outside `src/pc/`. Figures and the four differences left are in `docs/emulator.md`, "Why the PC finishes request 14 a pass late".
 Finish 15 (pass 4549 on Redux, 4550 on the PC) is late for a different, known reason: it is a `func_8001B89C` XA read (Setmode, Setfilter, Setloc,
 ReadS and the finish in one Redux pass), and the PC's first ReadS response carries the Seek bit, the kept psx-spx deviation of "Same-moment frames" (the door
 scene). Finishes 16-20 (m7-cdlag2 r1): XA reads 16-19 are late by the same Seek bit, and the lag grows by one a clip (the text command
@@ -2714,9 +2714,9 @@ Next (user's call, with the timing paragraph's options as possible experiments):
 (default `cpu` since 2026-11-11; `off`, the behaviour above, was the default until then and stays for comparisons; `jev_play.py --cd-timing`, `frame_run.py --cd-timing`, `ramhash_run.py --cd-timing` pass it on), the PC clock charges
 game CPU time as m7-cdlag1/cdlag2/cdlag4 measured it on Redux (`-interpreter`, one constant each in `src/pc/runtime/cpu_time.h`, in tenths of a cycle, carried to whole
 model ticks of 3,763.2 cycles): `PC_HOOK(cpu_threads)` after `func_80012C80` in the main loop, 0.7 ticks a pass (the quiet-pass thread time),
-`PC_HOOK(cpu_copy_byte)` in `func_8001BB4C`'s three byte-copy loops, 17.9 cycles a byte, and (cdlag4) `PC_HOOK(cpu_clear_word)` in `func_800177CC`'s word
+`PC_HOOK(cpu_copy_byte)` in `Cd_state_read_chunks`'s three byte-copy loops, 17.9 cycles a byte, and (cdlag4) `PC_HOOK(cpu_clear_word)` in `func_800177CC`'s word
 clear, 7 cycles a word, and (m7-inphase2) at `PC_HOOK(cpu_threads)` 684 cycles for each GTE RTPT run since the previous pass (`pc_gte_rtpt_count`,
-below), and (m7-inphase4) in `func_8001BB4C`'s ring loop `PC_HOOK(cpu_sector_copy)` after each whole sector `func_800176DC` copies (3,725
+below), and (m7-inphase4) in `Cd_state_read_chunks`'s ring loop `PC_HOOK(cpu_sector_copy)` after each whole sector `func_800176DC` copies (3,725
 cycles) and `PC_HOOK(cpu_vab_body)` after each sector of a sound bank's body sent to the SPU (6,638 cycles; "Main Gate's pass 5088, closed"
 below), and (m7-inphase6) `VSync(1)` 65 cycles instead of its whole tick, with the loop head's library calls at their Redux cost (`DrawSync`,
 `ResetGraph(1)`, `PutDispEnv`, `PutDrawEnv`, `DrawOTag`, `ClearOTagR`; "VSync(1) and the loop head's library calls" below); the same switch hides the drive's Seek bit (`pc_cd_set_seek_bit(0)`,
@@ -2877,7 +2877,7 @@ scratch build (reverted) with Redux's 149.978-tick vblank under the switch, noth
   interrupt's cost (about 5.5 ticks a vblank inside the work) charged at the vblank; the oracle left this edge too, so the interrupt part is needed.
 - **Clozer's `rand_calls`** (first difference 5354): the vblank period. With the scratch vblank all 662 A4 lines are equal in every field,
   `rand_calls` included (inphase1, without the RTPT charge: 8312).
-- **Main Gate's pass 5088** (A2, `Game_work` +0x1D8..+0x1DE): a CD copy a pass apart, partly. On the PC `func_8001BB4C` (the CD loader's
+- **Main Gate's pass 5088** (A2, `Game_work` +0x1D8..+0x1DE): a CD copy a pass apart, partly. On the PC `Cd_state_read_chunks` (the CD loader's
   byte copy) writes +0x1D8..+0x1DF at the end of pass 5088; on Redux +0x1DA..+0x1DE already hold their values at the top of 5088 and +0x1D8
   follows by 5089. The vblank period does not move it (scratch: still 5088 only). **Closed by m7-inphase4** (the ring loop's per-sector CPU
   time; "Main Gate's pass 5088, closed" below).
@@ -2939,17 +2939,17 @@ until enabled, so the function tests, `pc_cdtest` and `pc_gtetest` are unchanged
 | `config/pc_play_savepoint*.press` (`cd:N+K` moments) | three saves, `savesum_check` 3 ok | on the documented card (made with `off`): all presses go down, 3 saves ok, the same end state (`rand_calls` 5,826 against 5,827); the card's generator (`pc_play_citygate.press --save-at pass:26560`) needs `--cd-timing off` |
 
 **Main Gate's pass 5088, closed** (m7-inphase4 r1). A Redux trace of Main Gate's card over 5030-5100 (`-interpreter`, Exec breakpoints on
-`CdControlB`, the ring callback, `func_8001BB4C`'s entry and the slot release at its `next:` label, `Cd_supervise` and the loop's wake, each with
+`CdControlB`, the ring callback, `Cd_state_read_chunks`'s entry and the slot release at its `next:` label, `Cd_supervise` and the loop's wake, each with
 `PCSX.getCPUCycles()`) against the PC's (gdb on `pc_game`, the drive model's clock) gives the cause. Redux takes the sound slot's record header
 (ring slot 9, type 5: `D_800C1CC8[4].id`/`.w4`, +0x1DA..+0x1DF) in pass 5087 and the bank's head (`SsVabOpenHeadSticky`, `.v` at +0x1D8) in
-5088; the PC took both in 5088. The PC ran one sector behind from the stream's start at 5044: Redux enters `func_8001BB4C` 3.3 ticks after the
+5088; the PC took both in 5088. The PC ran one sector behind from the stream's start at 5044: Redux enters `Cd_state_read_chunks` 3.3 ticks after the
 loop's wake and its ring loop spends real time on each sector (the copy of a whole sector by `func_800176DC` is 3,725 cycles, a sector of a
 bank's body sent to the SPU 6,638), so a sector that the drive delivers while the loop works is taken in the same pass; on the PC the loop cost
 nothing, and the sector that arrived 2-3 ticks after the loop's entry waited a pass. Redux's per-sector costs (cycles, the loop's turn
 included): sector copy 3,725 (41 of 55 turns; 14 at 3,784), bank body 6,638 (82 of 110; 26 at 6,697), a
 `LoadImage` block about 969, record headers 300-900, the bank's head open about 16,689; a ring interrupt inside the loop adds 1,900-4,000.
 
-The fix charges the two that dominate, at `PC_HOOK` sites in the FUNCTIONAL `func_8001BB4C`'s ring loop, behind the CPU-time model
+The fix charges the two that dominate, at `PC_HOOK` sites in the FUNCTIONAL `Cd_state_read_chunks`'s ring loop, behind the CPU-time model
 (`PC_CPU_SECTOR_COPY_DECICYCLES` 37250 and `PC_CPU_VAB_BODY_DECICYCLES` 66380 in `src/pc/runtime/cpu_time.h`; `pc_cpu_time_charge` advances
 whole ticks, so a sector that arrives during the charge is in the ring when the loop looks again, as on the PS1). PS1 code is unchanged
 (`make check`). Over 5030-5100 the passes whose consumed ring slots differ from Redux's fall from 46 of 65 to 5 of 65: 5069/5070 and
