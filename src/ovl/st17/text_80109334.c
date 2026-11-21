@@ -758,27 +758,25 @@ void St17_apply_first_hit(StgRec *);
 void func_8010A884(StgRec *);
 extern u32 D_8011BCE0[];
 
-/* Per-frame update: saves the transform as the previous-frame copy, applies a pending hit
- * (St17_apply_first_hit) and runs the D_8011BCE0 handler for state f09. Then calls
- * func_800322A8 when the handler changed the byte fAC, else func_80032488, and
- * func_8010A884 unless f08 is 2 or f09 is 3. */
-void func_8010A6D0(StgRec *obj) {
-    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
-    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
-    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    obj->f15E = 0x4210;
-    obj->fAD = obj->fAC;
-    St17_apply_first_hit(obj);
-    PS1_FN(StgFn, D_8011BCE0[obj->f09])(obj);
+/* Saves the previous pose, applies pending damage and runs the active
+ * orbit mode. Updates the animation and refreshes the actor’s near-object points. */
+void St17_step_orbit_actor(StgRec *actor) {
+    ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+    ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+    ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
+    actor->f15E = 0x4210;
+    actor->fAD = actor->fAC;
+    St17_apply_first_hit(actor);
+    PS1_FN(StgFn, D_8011BCE0[actor->f09])(actor);
     /* NEEDED: no first cast: 14 lines, 284 vs 276 B; no call-argument cast:
      * 5 lines, 284 vs 276 B (the fAC view is signed, the asm reads it with lbu). */
-    if ((u8)obj->fAC != obj->fAD) {
-        func_800322A8((u8 *)obj, (u8)obj->fAC, 0);
+    if ((u8)actor->fAC != actor->fAD) {
+        func_800322A8((u8 *)actor, (u8)actor->fAC, 0);
     } else {
-        func_80032488(obj);
+        func_80032488(actor);
     }
-    if ((obj->f08 != 2) && (obj->f09 != 3)) {
-        func_8010A884(obj);
+    if ((actor->f08 != 2) && (actor->f09 != 3)) {
+        func_8010A884(actor);
     }
 }
 void St17_cursor_effect_start(StgRec *);
@@ -788,7 +786,7 @@ void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 /* Outside state 3, applies the first nonzero low-24-bit hit from the eight
  * near-object entries to the actor's life, plays hit sound 0xA0 and sets
  * f15E to 0x7FFF. Exhausted life starts the cursor effect group.
- * Called by func_8010A6D0. */
+ * Called by St17_step_orbit_actor. */
 void St17_apply_first_hit(StgRec *actor) {
     s32 entry_offset;
     u32 hit;
@@ -840,50 +838,49 @@ void func_8010B58C(StgRec *arg0);
 void func_8010B5DC(StgRec *arg0);
 void func_8010BE04(StgRec *arg0);
 
-/* Move the object around its stored angle and height, decrement its two timers,
- * and trigger func_8010BE04 or a random transition through func_8010B58C/func_8010B5DC.
- * The object kind is not identified. */
-void func_8010A9CC(StgRec *obj) {
-    StgSpawnCur *t = (StgSpawnCur *)((u8 *)obj + 0x4E0); /* PS1-layout */
+/* Updates the actor’s orbit angle and position. Uses two timers to
+ * schedule an effect cue and occasional transitions out of the orbit. */
+void St17_step_actor_orbit_with_effects(StgRec *actor) {
+    StgSpawnCur *cursor = (StgSpawnCur *)((u8 *)actor + 0x4E0); /* PS1-layout */
     s16 orbit_angle;
     /* NEEDED (formlint plain variants): local heading: u16 -> u32: 1 differing lines. local
      * heading: u16 -> s32: 1 differing lines.
      */
     u16 heading;
 
-    heading = (obj->f56 - 0xC) & 0xFFF;
+    heading = (actor->f56 - 0xC) & 0xFFF;
     orbit_angle = (heading - 0x400) & 0xFFF;
-    obj->f56 = heading;
-    t->f00 = orbit_angle;
-    obj->pos.x = (s16) ((u32) (rsin((s32) orbit_angle) * 7) >> 3);
-    obj->pos.y = t->pos.y - 0x800;
-    obj->pos.z = (s16) ((u32) (rcos((s32) t->f00) * 7) >> 3);
-    obj->f1C = (u32)(s32)obj->pos.x << 0x10;
-    obj->f20 = (u32)(s32)obj->pos.y << 0x10;
-    obj->f24 = (u32)(s32)obj->pos.z << 0x10;
-    if (t->f04 == 0) {
-        if (t->f06 == 2) {
-            t->f04 = 0xC8;
-            t->f06 = 0;
+    actor->f56 = heading;
+    cursor->f00 = orbit_angle;
+    actor->pos.x = (s16) ((u32) (rsin((s32) orbit_angle) * 7) >> 3);
+    actor->pos.y = cursor->pos.y - 0x800;
+    actor->pos.z = (s16) ((u32) (rcos((s32) cursor->f00) * 7) >> 3);
+    actor->f1C = (u32)(s32)actor->pos.x << 0x10;
+    actor->f20 = (u32)(s32)actor->pos.y << 0x10;
+    actor->f24 = (u32)(s32)actor->pos.z << 0x10;
+    if (cursor->f04 == 0) {
+        if (cursor->f06 == 2) {
+            cursor->f04 = 0xC8;
+            cursor->f06 = 0;
         } else {
-            t->f04 = 0xF;
-            t->f06 = (u16) t->f06 + 1;
+            cursor->f04 = 0xF;
+            cursor->f06 = (u16) cursor->f06 + 1;
         }
-        func_8010BE04(obj);
+        func_8010BE04(actor);
         func_8001A008(0x1A3, 0, 0);
     } else {
-        t->f04 = t->f04 - 1;
+        cursor->f04 = cursor->f04 - 1;
     }
-    if (t->f02 == 0) {
+    if (cursor->f02 == 0) {
         if (!(rand() & 0x3F)) {
             if (rand() & 1) {
-                func_8010B5DC(obj);
+                func_8010B5DC(actor);
                 return;
             }
-            func_8010B58C(obj);
+            func_8010B58C(actor);
         }
     } else {
-        t->f02 = t->f02 - 1;
+        cursor->f02 = cursor->f02 - 1;
     }
 }
 

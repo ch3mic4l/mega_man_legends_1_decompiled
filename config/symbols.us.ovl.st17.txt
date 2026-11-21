@@ -126,3 +126,5 @@ St17_step_paired_motion_path = 0x8010D534; // type:func
 St17_step_outer_path_acceleration = 0x8010E924; // type:func
 St17_choose_effect_cycle_flags = 0x8010ECD4; // type:func
 St17_step_gated_clip_01_actor = 0x80108864; // type:func
+St17_step_actor_orbit_with_effects = 0x8010A9CC; // type:func
+St17_step_orbit_actor = 0x8010A6D0; // type:func
