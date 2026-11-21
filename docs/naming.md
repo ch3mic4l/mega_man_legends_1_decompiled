@@ -592,6 +592,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st17 0x801161C8` | `St17_step_air_battle_lead_in` | func | Behaviour. Case 2 of the air battle controller `func_8011552C`, in slot `D_8011C63C[0]`. It advances timed sound cues, waits for CD status and advances the controller to case 3. The controller’s later ship-life gate is traced in `docs/pc-playthrough-segroute56.md`. |
 | `st05 0x8011EFF8` | `Stg_step_animation_state` | func | Behaviour. `D_80131B1C[1]`, reached by `func_8011EBAC` and observed in T9zn in `docs/pc-card-t9.md`. It restarts in the requested mode, sets animation and frame tables, then changes flags at script cues. The actor and mode identities remain open. |
 | `st19 0x8010896C` | `Stg_select_proximity_actor_cues` | func | Behaviour. `func_80107DD4` calls this after the Old City actor's selected handler each frame. The flag at +0x388 forces a cue set. The normal branch switches cue rows upon entry to and exit from two proximity boxes, using bounds in `D_80117CC4` through `D_80117CCA`. `docs/stages.md` identifies st19 as Old City. |
 | `st06 0x80116DD4` | `Stg_step_scene_actor_flight` | func | Behaviour. `D_8012587C[1]` at 0x80125880, dispatched by the scene actor in `text_801142A8.c`. The shared scene timer gates bob, rise, forward flight and settling at Y -0x4B0. `docs/stages.md` identifies st06 as City Hall. |
