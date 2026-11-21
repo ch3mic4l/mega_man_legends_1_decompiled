@@ -28,3 +28,4 @@ St17_queue_scene_data_03 = 0x80117CEC;
 St17_queue_scene_data_06 = 0x80118CD0;
 St17_step_actor_positive_x_and_roll = 0x80100F10;
 St17_step_actor_positive_z_and_roll = 0x80101130;
+St17_step_table_roll_actor = 0x80102D3C;

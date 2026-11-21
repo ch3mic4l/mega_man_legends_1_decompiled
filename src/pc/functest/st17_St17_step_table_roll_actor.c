@@ -4,7 +4,7 @@
  * E is restricted to the asm's 104-entry table domain; every index runs. */
 #include "st17_ftcov1o.h"
 #include "objhdr.h"
-void st17__func_80102D3C(ObjHdr *);
+void st17__St17_step_table_roll_actor(ObjHdr *);
 #define TABLE 0x11AF58u
 static u8 table[208], saved_table[208];
 static void run(unsigned state,unsigned index,int lap,int direction,int parameter,unsigned anim,unsigned a4,int effects) {
@@ -41,10 +41,10 @@ static void run(unsigned state,unsigned index,int lap,int direction,int paramete
         o_call(moving?FTG_2304:FTG_22A8,o_expected[0xAC],(s8)o_expected[0xC]);
     else o_call(moving?FTG_2538:FTG_2488,0,0);
     if(moving) o_call(O_POSE,0,0);
-    st17__func_80102D3C((ObjHdr *)o_rec()); o_finish();
+    st17__St17_step_table_roll_actor((ObjHdr *)o_rec()); o_finish();
     FT_CHECK(memcmp(ps1ram+TABLE,table,sizeof table)==0);
 }
-void functest_st17_func_80102D3C(void) {
+void functest_st17_St17_step_table_roll_actor(void) {
     static const int laps[]={-128,-1,0,1,2,127};
     static const int directions[]={-128,0,1,127};
     static const int parameters[]={-128,-1,0,127};
