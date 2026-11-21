@@ -1391,26 +1391,18 @@ void func_80102210(StgRec *rec, s32 scene, StgInitA *init) {
     }
 }
 
-/* Switch on f09 of the record, with sc the record at the address scene (its f09 and the word f10
- * are read) and init the init record. Case 0 does f09 += 1 and returns. Case 1, when sc->f09 == 2
- * and sc->f10 == 1, calls func_8010283C(rec, init, 5) and func_80102864(rec, init, 5), sets fAC =
- * 0x17 and does f09 += 1. Case 2, when sc->f09 == 3 and sc->f10 == 0x14, calls func_80102864(rec,
- * init, 0xB), sets fAC = 0x18 and does f09 += 1. Case 3, when fA4 == 0xB, sets fAC = 0x18, fAD =
- * 0xFF and init->f02 = 0xB and does f09 += 1. Case 4 always sets fAD = 0xFF and init->f02 = 0xB;
- * then when sc->f09 == 3, sc->f10 == 0x50 calls func_80102864(rec, init, 5) and otherwise sc->f10
- * == 0x64 calls func_8010283C(rec, init, 0xD) and does f09 += 1. Case 5, when sc->f09 == 3 and
- * sc->f10 == 0xA0, sets fAC = 0x1A and init->f02 = 0, calls func_8010283C(rec, init, 0xD) and does
- * f09 += 1. Case 6, when sc->f09 == 4 and sc->f10 == 1, calls func_8010283C(rec, init, 7) and
- * func_80102864(rec, init, 4), sets fAC = 0x19 and does f09 += 1. Case 7 does nothing. */
-void func_80102628(StgRec *rec, s32 scene, StgInitA *init) {
-    StgRec *sc = PS1_P(StgRec, scene); /* PS1-layout: the scene record */
+/* Changes the actor's animation and starts either script cursor at selected scene phases and
+ * ticks. Holds the middle pose until its animation cue and keeps the pose selected until the
+ * later scene cues. */
+void St0d_step_boat_shop_actor_scene_cues(StgRec *rec, s32 scene, StgInitA *init) {
+    StgRec *scene_state = PS1_P(StgRec, scene); /* PS1-layout: the scene record */
 
     switch (rec->f09) {
     case 0:
         rec->f09 = rec->f09 + 1;
         return;
     case 1:
-        if ((sc->f09 == 2) && (sc->f10 == 1)) {
+        if ((scene_state->f09 == 2) && (scene_state->f10 == 1)) {
             func_8010283C(rec, init, 5);
             func_80102864(rec, (StgInitB *)init, 5);
             rec->fAC = 0x17;
@@ -1418,7 +1410,7 @@ void func_80102628(StgRec *rec, s32 scene, StgInitA *init) {
         }
         break;
     case 2:
-        if ((sc->f09 == 3) && (sc->f10 == 0x14)) {
+        if ((scene_state->f09 == 3) && (scene_state->f10 == 0x14)) {
             func_80102864(rec, (StgInitB *)init, 0xB);
             rec->fAC = 0x18;
             rec->f09 = rec->f09 + 1;
@@ -1435,17 +1427,17 @@ void func_80102628(StgRec *rec, s32 scene, StgInitA *init) {
     case 4:
         rec->fAD = 0xFF;
         init->f02 = 0xB;
-        if (sc->f09 == 3) {
-            if (sc->f10 == 0x50) {
+        if (scene_state->f09 == 3) {
+            if (scene_state->f10 == 0x50) {
                 func_80102864(rec, (StgInitB *)init, 5);
-            } else if (sc->f10 == 0x64) {
+            } else if (scene_state->f10 == 0x64) {
                 func_8010283C(rec, init, 0xD);
                 rec->f09 = rec->f09 + 1;
             }
         }
         break;
     case 5:
-        if ((sc->f09 == 3) && (sc->f10 == 0xA0)) {
+        if ((scene_state->f09 == 3) && (scene_state->f10 == 0xA0)) {
             rec->fAC = 0x1A;
             init->f02 = 0;
             func_8010283C(rec, init, 0xD);
@@ -1453,7 +1445,7 @@ void func_80102628(StgRec *rec, s32 scene, StgInitA *init) {
         }
         break;
     case 6:
-        if ((sc->f09 == 4) && (sc->f10 == 1)) {
+        if ((scene_state->f09 == 4) && (scene_state->f10 == 1)) {
             func_8010283C(rec, init, 7);
             func_80102864(rec, (StgInitB *)init, 4);
             rec->fAC = 0x19;
@@ -1941,15 +1933,9 @@ void func_80102F88(StgRec *rec, s32 *scene, StgInitA *init) {
     }
 }
 
-/* Switch on f08 of the record, with arg1 the record at that address and init the init record
- * (StgInitA). Case 0 sets mask 0x02 in f00, calls func_8002F9C4(rec, 0), sets f158 to 0x02000200,
- * the word over f15C and f15E to 0x200, then f15E to 0x4210, fAC = 1, f78 = 0, init->f02 = 0 and fAD
- * = 0xFF, calls func_80103690(rec, init, 9) and func_801036B8(rec, init, 0xB) and does f08 += 1. Case 1,
- * when fA7 == -1, does f08 += 1. Case 2 sets fAC = 2 and init->f02 = 0 and does f08 += 1. After that
- * switch, on every call, a second switch on the word arg1->f10 calls func_801036B8 with 0xE for
- * 0x14 and 0x32, with 0xB for 0x23 and 0x4B, with 0xD for 0x82, func_80103690 with 0xB for 0x4D,
- * and for 0x78 func_80103690 with 0xC and func_801036B8 with 0xF. */
-void func_80103474(StgRec *rec, s32 *scene, StgInitA *init) {
+/* Initializes the actor's animation and two script cursors. Switches animation once the intro
+ * finishes and starts script entries when the scene counter reaches their cues. */
+void St0d_step_boat_shop_timed_actor(StgRec *rec, s32 *scene, StgInitA *init) {
     switch (rec->f08) {
     case 0:
         rec->f00 = rec->f00 | 2;

@@ -981,7 +981,7 @@ void functest_st1a_func_80116C10(void);
 void functest_st0f_Stg_near_actor_init(void);
 void functest_st0d_func_80102068(void);
 void functest_st0d_func_80103828(void);
-void functest_st0d_func_80103474(void);
+void functest_st0d_St0d_step_boat_shop_timed_actor(void);
 
 void functest_st1e_func_801013FC(void);
 void functest_st1e_func_801014A8(void);
