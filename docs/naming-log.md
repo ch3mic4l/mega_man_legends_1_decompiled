@@ -7712,3 +7712,7 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `D_80089F88` → `Stage_city_hall_reset_tag_1` (4 B, data). The linked word is 0x00020000. In City Hall, func_8003BC44 passes it as the object tag to func_8003BD0C for the counter at Game_stage -0x24.
 - `D_80089F8C` → `Stage_city_hall_reset_tag_2` (4 B, data). The linked word is 0x00030000. In City Hall, func_8003BC44 passes it as the object tag to func_8003BD0C for the counter at Game_stage -0x20.
 - `D_80089F90` → `Stage_city_hall_count_tag` (4 B, data). The linked word is 0x81000000. In City Hall, func_8003BC44 passes it as the first object tag to func_8003BDC0 for the count byte at Game_stage +0x17.
+
+### `game_8001F23C.c`
+
+- `D_8009828E` → `Stage_clozer_woods_entry_0_sound_id` (2 B, data). The linked stage 0x11 sound row at 0x80089400 points to the halfword list at 0x8009828C. func_8001FD90 selects 0x9F, 0xA0 or 0xA1 for index 1, which Stage_main_step reads as entry 0’s sound ID.

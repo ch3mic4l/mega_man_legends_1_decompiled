@@ -631,7 +631,7 @@ void func_8001FD3C(ObjHdr *unused) {
     D_8009827E = entry_sound_id;
 }
 
-extern s16 Stage_clozer_woods_bank_id, D_8009828E;
+extern s16 Stage_clozer_woods_bank_id, Stage_clozer_woods_entry_0_sound_id;
 /* Chooses the Clozer Woods bank and first entry file IDs by the saved selector at Game_work +0x52: the first is 0x9D for 1 and 0x9E otherwise; the second is 0x9F for 0 and 1, 0xA0 for 2..4, 0xA1 otherwise. */
 void func_8001FD90(ObjHdr *unused) {
     s32 entry_sound_id;
@@ -655,7 +655,7 @@ void func_8001FD90(ObjHdr *unused) {
         entry_sound_id = 0xA1;
         break;
     }
-    D_8009828E = entry_sound_id;
+    Stage_clozer_woods_entry_0_sound_id = entry_sound_id;
 }
 
 extern s16 Stage_cardon_forest_flutter_entry_0_sound_id, Stage_cardon_forest_flutter_entry_1_sound_id, D_800982FE;
