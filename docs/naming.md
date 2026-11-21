@@ -599,6 +599,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x8005D95C` | `Hud_get_life_gauge_close_inhibit` | func | Behaviour (m7-mainname8 r1): START choice-list call at 0x8005EF24 reads the close-inhibit byte also tested by `Hud_life_gauge_close` and `Hud_check_life_gauge_release`. |
 | `main 0x8001E83C` | `Math_heading_xz` | func | Linked main call at `0x8001A3FC` and the stage turn handlers pass signed XZ coordinates. Their differences select the quadrant base and the slope passed to `catan`. Earlier play-path notes use the same name. |
 | `0x800384A4` | `Camera_aim_scene_at_point` | func | Linked call at `0x8001E6A8`. The nonzero mode in `func_8001E550` supplies the scripted eye and world-space target. Saves the eye in `D_800A39A0` and aims via `func_80038370`. |
 | `PlayerSlot+1/+6` | `charge_level`, `charge` | fields | Linked `Player_reset_weapon_slots` and `Player_refill_selected_weapon` use byte 1 to index halfword 1 of the weapon table and copy that limit to halfword +6. The equip menu compares the same halfword with the limit returned by `func_80037604`. |

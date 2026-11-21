@@ -9621,8 +9621,9 @@ s32 Hud_test_inhibit_after_cooldown(void) {
     return D_800BBD87[0];
 }
 
-/* Returns the byte D_800BBD87 (declared s32: the START screen's third step tests the result without the zero extension a u8 return would add at its call). */
-s32 func_8005D95C(void) {
+/* Reads the life gauge close inhibit independently of the hit cooldown.
+ * The START choice list tests this byte before allowing the action. */
+s32 Hud_get_life_gauge_close_inhibit(void) {
     return D_800BBD87[0];
 }
 

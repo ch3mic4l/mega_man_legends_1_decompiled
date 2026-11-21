@@ -16,9 +16,9 @@ void func_800177CC(void *first, void *last);
 /* Clears the four 12-byte records at Screen_fx_slot (src/main/game_800485E4.c) */
 void func_80063EF0(void);
 void func_80063BA8(void);
-/* The START screen's third step uses these (src/main/game_800485E4.c): func_8005D95C returns the byte D_800BBD87 (nonzero: the choice is allowed), func_8005D9C4 is asm,
+/* The START screen's third step uses these (src/main/game_800485E4.c): Hud_get_life_gauge_close_inhibit returns the byte D_800BBD87 (nonzero: the choice is allowed), func_8005D9C4 is asm,
  * func_8005EBA4 / func_8005EBB4 set the halfwords D_800BBD94 / D_800BBD96 */
-s32 func_8005D95C(void);
+s32 Hud_get_life_gauge_close_inhibit(void);
 void func_8005D9C4(void);
 void func_8005EBA4(s16 value);
 void func_8005EBB4(s16 value);

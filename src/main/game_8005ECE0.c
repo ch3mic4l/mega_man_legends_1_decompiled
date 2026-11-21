@@ -123,7 +123,7 @@ s32 Start_choice_list_step(u32 *state_word) {
     case 3:
         switch (ST(4)) {
         case 0x40:
-            if (func_8005D95C() == 0) {
+            if (Hud_get_life_gauge_close_inhibit() == 0) {
                 func_8005382C(0, START_TEXT, 0x58);
                 ST(1) += 2;
             } else {
