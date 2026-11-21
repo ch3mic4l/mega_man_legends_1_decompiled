@@ -118,3 +118,4 @@ St13_clear_scene_flags_621_to_63A = 0x80100988; // type:func
 Stg_actor_variant_step = 0x8010CAD4; // type:func
 Stg_watch_spawn_list = 0x80105548; // type:func
 Stg_watch_init = 0x80104F90; // type:func
+Stg_sprite_fx_fade_grow = 0x801048E4; // type:func

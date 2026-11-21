@@ -376,8 +376,9 @@ void Stg_sprite_fx_init(StgRec *h) {
 }
 
 /* Subtracts 1 from f0B; at 0 calls func_80031988(record) and returns. Otherwise subtracts 0x202020 from the word at +0x18 and adds 8
- * to the halfword at +0x24. */
-void func_8010F8B8(StgRec *r) {
+ * to the halfword at +0x24.
+ * Slot 1 of the sprite effect's state table (by f08) D_80118348. */
+void Stg_sprite_fx_fade_grow(StgRec *r) {
     r->f0B--;
     if (r->f0B == 0) {
         func_80031988((u8 *)r);

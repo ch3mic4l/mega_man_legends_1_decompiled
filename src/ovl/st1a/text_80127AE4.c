@@ -539,8 +539,9 @@ void Stg_sprite_fx_init(StgRec *rec) {
 }
 
 /* f0B--; when f0B == 0: func_80031988(rec) and return. Otherwise: the word at +0x18 += 0xFFDFDFE0
- * and the halfword at +0x24 += 8. */
-void func_80128770(StgRec *record) {
+ * and the halfword at +0x24 += 8.
+ * Slot 1 of the sprite effect's state table (by f08) D_80138CC8. */
+void Stg_sprite_fx_fade_grow(StgRec *record) {
     record->f0B--;
     if (record->f0B == 0) {
         func_80031988((u8 *)record);

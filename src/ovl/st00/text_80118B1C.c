@@ -730,10 +730,11 @@ void Stg_sprite_fx_init(StgRec *h) {
     }
 }
 
-/* The same function as st09's func_80116EA4 (identical asm: tools/families.py). */
+/* The same function as st09's Stg_sprite_fx_fade_grow (identical asm: tools/families.py). */
 /* Ticks the effect countdown and adjusts colour and f24 while active.
- * Releases the effect through func_80031988 when the countdown expires. */
-void func_80118DAC(StgRec *rec) {
+ * Releases the effect through func_80031988 when the countdown expires.
+ * Slot 1 of the sprite effect's state table (by f08) D_8011CE60. */
+void Stg_sprite_fx_fade_grow(StgRec *rec) {
     rec->f0B--;
     if (rec->f0B == 0) {
         func_80031988((u8 *)rec);

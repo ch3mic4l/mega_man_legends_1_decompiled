@@ -79,3 +79,4 @@ Stg_near_mode2_pick = 0x801022CC; // type:func
 Stg_near_mode7_camera_begin = 0x801037A4; // type:func
 Stg_spawn_clozer_entry_flag_records = 0x80100578; // type:func
 Stg_sprite_fx_init = 0x80107EF8; // type:func
+Stg_sprite_fx_fade_grow = 0x80108188; // type:func

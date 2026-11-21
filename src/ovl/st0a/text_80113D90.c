@@ -412,8 +412,9 @@ void Stg_sprite_fx_init(StgRec *h) {
     }
 }
 
-/* Effect update. f0B counts down; at 0 the record is released with func_80031988. Otherwise the word at +0x18 += 0xFFDFDFE0 and the halfword at +0x24 += 8. */
-void func_80114020(StgRec *r) {
+/* Effect update. f0B counts down; at 0 the record is released with func_80031988. Otherwise the word at +0x18 += 0xFFDFDFE0 and the halfword at +0x24 += 8.
+ * Slot 1 of the sprite effect's state table (by f08) D_80116580. */
+void Stg_sprite_fx_fade_grow(StgRec *r) {
     r->f0B--;
     if (r->f0B == 0) {
         func_80031988((u8 *)r);

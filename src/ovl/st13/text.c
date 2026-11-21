@@ -2465,8 +2465,9 @@ void func_80104654(StgRec *rec) {
 }
 
 /* Decrements f0B; at 0 calls func_80031988(rec), else adds 0xFFDFDFE0 to the word at +0x18 and 8 to the halfword
- * at +0x24. */
-void func_801048E4(StgRec *rec) {
+ * at +0x24.
+ * Slot 1 of the sprite effect's state table (by f08) D_80117630. */
+void Stg_sprite_fx_fade_grow(StgRec *rec) {
     rec->f0B--;
     if (rec->f0B == 0) {
         func_80031988((u8 *)rec);

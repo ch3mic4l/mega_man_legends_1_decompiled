@@ -50,3 +50,4 @@ Subcity_select_actor_clip_from_flags = 0x8010B5D4; // type:func
 Stg_actor_variant_step = 0x80108808; // type:func
 Stg_watch_spawn_list = 0x80110E64; // type:func
 Stg_sprite_fx_init = 0x80112294; // type:func
+Stg_sprite_fx_fade_grow = 0x80112524; // type:func

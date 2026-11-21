@@ -107,3 +107,4 @@ Stg_ring_rows_emit_fade = 0x80110D60; // type:func
 Stg_ring_rows_emit_expand = 0x80110AC4; // type:func
 Stg_track_player_pitch = 0x8010B548; // type:func
 Stg_sprite_fx_init = 0x80113D90; // type:func
+Stg_sprite_fx_fade_grow = 0x80114020; // type:func
