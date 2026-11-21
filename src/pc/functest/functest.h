@@ -406,7 +406,7 @@ void functest_st0d_Stg_row_table_alloc(void);
 void functest_st12_Stg_route_turn_advance(void);
 void functest_st0c_Stg_route_turn_advance(void);
 void functest_st0d_Stg_camera_scene_step(void);
-void functest_st1b_func_8010A380(void);
+void functest_st1b_Stg_route_turn_advance(void);
 void functest_st05_Stg_route_turn_advance(void);
 void functest_st08_Stg_route_turn_advance(void);
 void functest_st19_func_80111458(void);
