@@ -157,7 +157,7 @@ def walks(env):
 
 def test_reach_and_stop_are_data_and_the_table_is_ranked(env, capsys):
     env.give_cards([1, 9])
-    env.cfg(walks={"s09x1": "stop:st09:func_80105870:356", "s09x2": "stop:st09:func_80105870:356", "s09x3": "stop:st09:func_801088B0:476", "s01x1": "stop:main:func_80046438:400"})
+    env.cfg(walks={"s09x1": "stop:st09:St09_init_ground_offset_actor:356", "s09x2": "stop:st09:St09_init_ground_offset_actor:356", "s09x3": "stop:st09:func_801088B0:476", "s01x1": "stop:main:func_80046438:400"})
     assert env.go() == 0
     line = last(capsys)
     assert re.match(r"^walk-farm: DONE \(6 walks: 2 reached 60000 frames, 4 stopped, 0 failed; 6 job\(s\), \d+ s wall\)$", line), line
@@ -169,7 +169,7 @@ def test_reach_and_stop_are_data_and_the_table_is_ranked(env, capsys):
     rows = [l for l in doc.splitlines() if l.startswith("| ") and "`func_" in l]
     assert [r.split("|")[3].strip() for r in rows][:3] == ["`func_80105870`", "`func_80046438`", "`func_801088B0`"]      # 2 walks first, then by size
     assert rows[0].split("|")[2].strip() == "2" and "9: 1-2" in rows[0]
-    assert "pc_missing_func: st09:func_80105870 (0x80100000, 356 bytes asm)" in doc
+    assert "pc_missing_func: st09:St09_init_ground_offset_actor (0x80100000, 356 bytes asm)" in doc
     assert left(env) == []                                                                  # the run folder is gone
     assert len(list((env.data / "walk").glob("pc_game-*"))) == 1 and len(list((env.data / "walk").glob("MML-*.bin"))) == 1
     assert not list((env.data / "walk").glob("*.up-*"))
@@ -182,7 +182,7 @@ def test_reach_and_stop_are_data_and_the_table_is_ranked(env, capsys):
 
 def test_same_walk_twice_gives_the_same_result(env):
     env.give_cards([9])
-    env.cfg(walks={"s09x2": "stop:st09:func_80105870:356"})
+    env.cfg(walks={"s09x2": "stop:st09:St09_init_ground_offset_actor:356"})
     assert env.go("9", "1-3") == 0
     a = walks(env)
     assert env.go("9", "1-3") == 0
@@ -431,8 +431,8 @@ def test_too_many_walks_and_bad_arguments(env, capsys):
 
 
 def test_parse_stop_forms():
-    assert wf.parse_stop("x\npc_missing_func: st09:func_80105870 (0x80105870, 356 bytes asm)\n  thread: 1\n") == \
-        ("func", "st09", "func_80105870", 356, "pc_missing_func: st09:func_80105870 (0x80105870, 356 bytes asm)")
+    assert wf.parse_stop("x\npc_missing_func: st09:St09_init_ground_offset_actor (0x80105870, 356 bytes asm)\n  thread: 1\n") == \
+        ("func", "st09", "func_80105870", 356, "pc_missing_func: st09:St09_init_ground_offset_actor (0x80105870, 356 bytes asm)")
     assert wf.parse_stop("pc_missing_func: func_80046438 (0x80046438, 400 bytes asm)")[1:4] == ("main", "func_80046438", 400)
     assert wf.parse_stop("pc_missing_lib: SomeCall (no HLE)")[:4] == ("lib", "main", "SomeCall", None)
     assert wf.parse_stop("pc_game: frames 5 reached") is None
@@ -449,7 +449,7 @@ def test_judge_walk():
     assert v["kind"] == "reached" and v["last_pass"] == 100 and v["last_stage"] == 3 and v["presses_down"] == 4 and v["peak_kb"] == 2048 and v["secs"] == 1.5
     assert j(entry(0, "pc_game: frames 59999 reached\n"), 20, 60000)["kind"] == "fail"
     assert j(entry(0, ""), 20, 60000)["kind"] == "fail"
-    v = j(entry(134, "pc_missing_func: st09:func_80105870 (0x80105870, 356 bytes asm)\n  thread: 0xFF000001\n"), 20, 60000)
+    v = j(entry(134, "pc_missing_func: st09:St09_init_ground_offset_actor (0x80105870, 356 bytes asm)\n  thread: 0xFF000001\n"), 20, 60000)
     assert v["kind"] == "stop" and v["function"] == "func_80105870" and v["size"] == 356
     assert j(entry(134, "pc_missing_func: st09:f (0x1, 4 bytes asm)\nps1: oops\n"), 20, 60000)["kind"] == "fail"
     assert "hang" in j(entry(124, ""), 20, 60000)["msg"]

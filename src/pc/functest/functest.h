@@ -293,7 +293,7 @@ void functest_stg_spawn_pass(void);
 void functest_st13_Stg_row_spawn_walk(void);
 void functest_st1d_Stg_spawn_pass_nodes(void);
 void functest_st1d_Stg_tile_restore_tick(void);
-void functest_st09_func_80105870(void);
+void functest_st09_St09_init_ground_offset_actor(void);
 void functest_st09_func_80116C14(void);
 void functest_st1d_Stg_state_tint_step(void);
 void functest_st1d_func_8010D27C(void);

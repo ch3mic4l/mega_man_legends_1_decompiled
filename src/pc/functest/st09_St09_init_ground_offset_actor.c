@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80105870` of the st09 overlay (src/ovl/st09/text_80103E80.c; the C symbol of the PC build is st09__func_80105870): the set-up of a stage 9
- * actor (a 0x390-byte record). The asm (func_80105870.s of the matching build's split, 356 bytes), in its order, R the record (a0):
+/* Equivalence test of the FUNCTIONAL `St09_init_ground_offset_actor` of the st09 overlay (src/ovl/st09/text_80103E80.c; the C symbol of the PC build is st09__St09_init_ground_offset_actor): the set-up of a stage 9
+ * actor (a 0x390-byte record). The asm (St09_init_ground_offset_actor.s of the matching build's split, 356 bytes), in its order, R the record (a0):
  *   - f00 is read, then the halfwords +0x54, +0x58 and the word +0x64 are cleared, then f00 | 2 is stored; s = (s8)R[0xD]; the scratchpad byte at 0x1F800000 is stored at D_8011E948 + 2 * s;
  *     R[0xD] is read AGAIN (lb) and the byte 0 stored at D_8011E949 + 2 * (that value);
  *   - func_8002F9C4(R, 0); the words +0x158 = 0x02000200, +0x15C = 0x200, +0x380 = 1, the halfword +0x348 = 0xEE; R[2] is read, +0x37C and +0x384 = 0x1000, +0x34C, +0x350 = 0, D_80098844 is read
@@ -29,7 +29,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void st09__func_80105870(StgRec *arg0);
+void st09__St09_init_ground_offset_actor(StgRec *arg0);
 
 #define TAB1 0x00098844u /* D_80098844: the PS1 address of the pointer table */
 #define PT 0x001A0000u   /* the pointer table: one PS1 address per object type (256 entries) */
@@ -202,7 +202,7 @@ static u32 type_rec(u32 tp, u32 t) {
     return rd32((tp & 0x1FFFFFu) + t * 4) & 0x1FFFFFu;
 }
 
-/* func_80105870.s: the asm in its order */
+/* St09_init_ground_offset_actor.s: the asm in its order */
 static void model(u32 o) {
     u32 s = o + 0x348, f00, t, t1, tab1, hf, h = 0, d, d2, yy;
     s32 y;
@@ -332,7 +332,7 @@ static void report_diff(const char *what, const char *which, const u8 *a, const 
 
     for (i = 0; i < PS1_RAM_SIZE; i++) {
         if (a[i] != b[i]) {
-            fprintf(stderr, "func_80105870: %s: %s: ram differs at 0x%X: 0x%02X vs 0x%02X\n", what, which, i, a[i], b[i]);
+            fprintf(stderr, "St09_init_ground_offset_actor: %s: %s: ram differs at 0x%X: 0x%02X vs 0x%02X\n", what, which, i, a[i], b[i]);
             return;
         }
     }
@@ -358,7 +358,7 @@ static int outside_unchanged(const u8 *res, const u8 *init, const Case *cs) {
     }
     for (i = 0; i < PS1_RAM_SIZE; i++) {
         if (tmp2_ram[i] != init[i]) {
-            fprintf(stderr, "func_80105870: byte 0x%X outside the written ranges changed (record 0x%X)\n", i, o);
+            fprintf(stderr, "St09_init_ground_offset_actor: byte 0x%X outside the written ranges changed (record 0x%X)\n", i, o);
             return 0;
         }
     }
@@ -384,7 +384,7 @@ static void run_c(const Case *cs) {
     memset(&c_log, 0, sizeof(c_log));
     memset(nth_of, 0, sizeof(nth_of));
     install();
-    st09__func_80105870((StgRec *)(ps1ram + cs->rec)); /* the synthetic RAM record: cast at the call boundary */
+    st09__St09_init_ground_offset_actor((StgRec *)(ps1ram + cs->rec)); /* the synthetic RAM record: cast at the call boundary */
     uninstall();
     memcpy(c_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(c_scr, g_scratch, PS1_SCRATCH_SIZE);
@@ -430,7 +430,7 @@ static void check_case(const Case *cs, const Lit *lit) {
             }
         }
         if (!ok) {
-            fprintf(stderr, "func_80105870: literal row \"%s\": the call list differs\n", cs->name);
+            fprintf(stderr, "St09_init_ground_offset_actor: literal row \"%s\": the call list differs\n", cs->name);
             dump_log("C", &c_log);
         }
         FT_CHECK(ok);
@@ -463,7 +463,7 @@ static void check_case(const Case *cs, const Lit *lit) {
             int eq = logs_equal(&c_log, &m_log) && memcmp(c_ram, m_ram, PS1_RAM_SIZE) == 0;
 
             if (!eq) {
-                fprintf(stderr, "func_80105870: %s (rec 0x%X): the C and the asm model differ\n", cs->name, cs->rec);
+                fprintf(stderr, "St09_init_ground_offset_actor: %s (rec 0x%X): the C and the asm model differ\n", cs->name, cs->rec);
                 dump_log("C", &c_log);
                 dump_log("model", &m_log);
                 report_diff(cs->name, "model vs C", m_ram, c_ram);
@@ -625,7 +625,7 @@ static void sweep(u32 n) {
     }
 }
 
-void functest_st09_func_80105870(void) {
+void functest_st09_St09_init_ground_offset_actor(void) {
     u32 i;
 
     memcpy(keep_ram, ps1ram, PS1_RAM_SIZE);
@@ -643,7 +643,7 @@ void functest_st09_func_80105870(void) {
     }
     sweep(3000);
     FT_CHECK(ft_gen_hook == NULL);
-    printf("func_80105870: %d cases (%d literal rows); %d stray-byte controls; flawed models rejected:", ncases, nlit, ncontrols);
+    printf("St09_init_ground_offset_actor: %d cases (%d literal rows); %d stray-byte controls; flawed models rejected:", ncases, nlit, ncontrols);
     for (i = F_D_UNSIGNED; i < F_NFLAW; i++) {
         printf(" %d", rejected[i]);
     }
@@ -653,7 +653,7 @@ void functest_st09_func_80105870(void) {
             continue; /* only the odd placement (the first table store on R[0xD]) rejects it; `make pc-test` runs it */
         }
         if (rejected[i] == 0) {
-            fprintf(stderr, "func_80105870: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
+            fprintf(stderr, "St09_init_ground_offset_actor: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
         }
         FT_CHECK(rejected[i] > 0);
     }
