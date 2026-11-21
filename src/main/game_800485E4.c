@@ -8225,7 +8225,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005AB78);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: tested by src/pc/functest/func_8005ACA8.c. The original adds a signed layer offset to the PS1
+/* FUNCTIONAL: tested by src/pc/functest/Moji_draw_window_background.c. The original adds a signed layer offset to the PS1
  * address of the ordering table at +0x70. Layer -1 reaches the word at +0x6C. Resolve the word's address
  * in PS1 RAM before linking so the signed offset does not index outside a C array. */
 #define MOJI_LAYER_WORD(base, layer) PS1_P(u32, (base) + (u32)(0x70 + (layer) * 4))
@@ -8237,7 +8237,7 @@ extern u8 D_8008AF18[]; /* the background's colour entry (func_8005BCE4's argume
  * quads (the frame's edges, prim[2..5], one pixel around the corners), the two flat quads (prim[0], prim[1]: the window's area at the origin
  * plus the corners) are placed and linked into the layer's ordering table; each of the flat quads is followed by a DR_MODE that sets the draw mode
  * (the texture page at 0x3C0, 0x100; the second one with the semi-transparency mode 2, as the asm passes a1 = 2 to its GetTPage). */
-void func_8005ACA8(MojiSlot *r) {
+void Moji_draw_window_background(MojiSlot *r) {
     DR_MODE *mode;
     u32 db_addr;
     u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
@@ -8320,7 +8320,7 @@ void func_8005ACA8(MojiSlot *r) {
 }
 #undef MOJI_LAYER_WORD
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005ACA8);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_draw_window_background);
 #endif
 
 /* A MojiDrawFn (the draw handler at 0x8008AAC4: D_8008AAC0[1]), the open/close animation of a window frame (b7D = the phase 0..2): phase 0 sets the frame to the whole 320 x 240 screen with the
@@ -8561,7 +8561,7 @@ void Moji_sub_08_frame_unfold(MojiSlot *m) {
 
 extern u16 D_80098912[]; /* the card screens' mode word (func_800665FC's argument); [] for absolute addressing */
 
-/* Draws the stretch of text of a slot (func_8005ACA8) with the end index (+0x7C) set to 0 when the card screens' mode is 1 and to 4 otherwise, and
+/* Draws the stretch of text of a slot (Moji_draw_window_background) with the end index (+0x7C) set to 0 when the card screens' mode is 1 and to 4 otherwise, and
  * leaves it at 7. */
 void func_8005BC90(MojiSlot *slot) {
     if (D_80098912[0] == 1) {
@@ -8569,7 +8569,7 @@ void func_8005BC90(MojiSlot *slot) {
     } else {
         slot->endIdx = 4;
     }
-    func_8005ACA8(slot);
+    Moji_draw_window_background(slot);
     slot->endIdx = 7;
 }
 

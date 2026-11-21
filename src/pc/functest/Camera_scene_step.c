@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, the camera block's field offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80038894` (src/main/game_80037534.c, 2,616 bytes): the scene camera's step. The asm is func_80038894.s of the matching build's split; no argument.
+/* Equivalence test of the FUNCTIONAL `Camera_scene_step` (src/main/game_80037534.c, 2,616 bytes): the scene camera's step. The asm is Camera_scene_step.s of the matching build's split; no argument.
  * The camera block D_800A3958 is s0 throughout (its bytes +1..+0xA, its words +0xC..+0xA0, the target object's address +0xE0); in the asm's order:
  *
  *   - func_80039A60(); the mode byte +4 (lbu) not 1: func_8001E550(), the word D_80098668 = 0, return;
@@ -40,7 +40,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-void func_80038894(void);
+void Camera_scene_step(void);
 void func_80039A60(void);
 void func_80039A38(s32 arg0);
 void func_8001E550(void);
@@ -471,7 +471,7 @@ static void run_both(void) {
     fm_save(&im_m);
     fm_load(&im_entry);
     set_hooks(&lg_c);
-    func_80038894();
+    Camera_scene_step();
     clear_hooks();
     fm_save(&im_c);
     fm_load(&im_entry);
@@ -614,7 +614,7 @@ static int row_run(const Row *r, unsigned idx) {
     }
     if (!ok) {
         fx_fail++;
-        fprintf(stderr, "func_80038894: row %u (%s) failed\n", idx + 1, r->name);
+        fprintf(stderr, "Camera_scene_step: row %u (%s) failed\n", idx + 1, r->name);
     }
     FT_CHECK(ok);
     count_far();
@@ -689,7 +689,7 @@ static void run_case(void) {
     run_both();
     ok = fm_equal(&im_c, &im_m) && log_equal(&lg_c, &lg_m);
     if (!ok) {
-        fprintf(stderr, "func_80038894: random case %u: the C and the model differ\n", n_cases);
+        fprintf(stderr, "Camera_scene_step: random case %u: the C and the model differ\n", n_cases);
         (void)fm_cmp("random case", "the C", &im_m, &im_c);
         log_print("the C", &lg_c);
         log_print("the model", &lg_m);
@@ -705,7 +705,7 @@ static void run_case(void) {
     n_cases++;
 }
 
-void functest_func_80038894(void) {
+void functest_Camera_scene_step(void) {
     static FmImg saved;
     unsigned i, nrows = (unsigned)(sizeof(rows) / sizeof(rows[0]));
     int f;
@@ -730,16 +730,16 @@ void functest_func_80038894(void) {
     FT_CHECK(n_bad == 0);
     for (i = 0; i < P_N; i++) {
         if (cov[i] < 40)
-            fprintf(stderr, "func_80038894: path %s ran only %u times\n", cov_name[i], cov[i]);
+            fprintf(stderr, "Camera_scene_step: path %s ran only %u times\n", cov_name[i], cov[i]);
         FT_CHECK(cov[i] >= 40);
     }
     FT_CHECK(n_far > 2000 && n_far_ok == n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++) {
         if (rej[f] < 3)
-            fprintf(stderr, "func_80038894: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
+            fprintf(stderr, "Camera_scene_step: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
         FT_CHECK(rej[f] >= 3);
     }
-    printf("func_80038894: %u rows + %u cases; %u far-store controls (all rejected); flawed models rejected:", nrows, n_cases, n_far);
+    printf("Camera_scene_step: %u rows + %u cases; %u far-store controls (all rejected); flawed models rejected:", nrows, n_cases, n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++)
         printf(" %u/%u", rej[f], flawruns[f]);
     printf("\n");

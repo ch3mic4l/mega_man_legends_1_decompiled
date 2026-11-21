@@ -25,7 +25,7 @@ void __real_func_80051BE4(void);
 void __real_Player_records_update(void);
 void __real_Actor_step_pool_10(void);
 void __real_Effect_step_main_pool(void);
-void __real_func_80038894(void);
+void __real_Camera_scene_step(void);
 void __real_func_8003450C(void);
 void __real_func_80037F60(void);
 void __real_func_8005DCB4(void);
@@ -104,8 +104,8 @@ void Actor_step_pool_10(void) {
 void Effect_step_main_pool(void) {
     if (!ft_game_frame_call(14)) __real_Effect_step_main_pool();
 }
-void __wrap_func_80038894(void) {
-    if (!ft_game_frame_call(15)) __real_func_80038894();
+void __wrap_Camera_scene_step(void) {
+    if (!ft_game_frame_call(15)) __real_Camera_scene_step();
 }
 void __wrap_func_8003450C(void) {
     if (!ft_game_frame_call(16)) __real_func_8003450C();

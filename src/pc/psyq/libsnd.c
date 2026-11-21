@@ -238,7 +238,7 @@ s16 SsVabTransBodyPartly(u8 *addr, s32 size, s16 vab_id) {
     return vab_id;
 }
 
-/* [M] 1 on all 398 calls (the game calls it after every SsVabTransBodyPartly, ignores the result: [R] a statement in func_8001BB4C;
+/* [M] 1 on all 398 calls (the game calls it after every SsVabTransBodyPartly, ignores the result: [R] a statement in Cd_state_read_chunks;
  * the synchronous native transfer is complete before returning). */
 s16 SsVabTransCompleted(s32 mode) {
     pc_snd_note(PC_SND_SsVabTransCompleted, mode, 0, 0);

@@ -230,7 +230,7 @@ not used here as a scene-state or timer diagnosis.
 This is the known cdlag2 timing family, not a new message-body bug.
 The cdlag2 report (`m7-cdlag2-r1`, swfix, docs commit
 `354a22e314f4d1ccf93140345182b125b412ab05`) measured approximately **17.9
-cycles/byte** in all three `func_8001BB4C` copy loops and ReadS status
+cycles/byte** in all three `Cd_state_read_chunks` copy loops and ReadS status
 **0x42 (Seek)** on PC versus **0x22 (Read)** on Redux. On its different route,
 XA finishes 15–19 accumulate lags 1,2,3,4,5 passes; finish 20 inherits five.
 It also measured scheduler work of 28 and 12.4 CD ticks in passes 4119/4120,

@@ -153,7 +153,7 @@ extern FtSteer *ft_hook_func_80033F04;
 extern FtHitFx *ft_hook_func_80035724;
 extern FtFx47228 *ft_hook_func_80047228;
 
-/* func_80037FB4 (the camera aim, game_80037534.c, FUNCTIONAL; it takes four arguments, one more than the generic hook) as func_80038894's test replaces it (src/pc/functest/func_80038894.c):
+/* func_80037FB4 (the camera aim, game_80037534.c, FUNCTIONAL; it takes four arguments, one more than the generic hook) as Camera_scene_step's test replaces it (src/pc/functest/Camera_scene_step.c):
  * its own recording hook; NULL (every other test) calls the production function. */
 extern void (*ft_hook_Effect_scale_spray_init)(u8 *rec);
 typedef void FtCamAim(s32 *vec, s32 a1, s32 a2, s32 a3);
@@ -301,7 +301,7 @@ enum {
     FTG_B5B4,
     /* st1d_func_80102B54.c (an effect-timer step): the effect-set starter its state 1 calls (main, asm in game_800485E4.c, --wrap) */
     FTG_5D6E8,
-    /* func_80038894.c (the scene camera's step): the two steps it hands over to, func_8001E550 (main, C in game_8001DDE4.c) and func_800392CC (C in its own unit: FTG_D, a FUNCTEST_DOUBLES double) */
+    /* Camera_scene_step.c (the scene camera's step): the two steps it hands over to, func_8001E550 (main, C in game_8001DDE4.c) and func_800392CC (C in its own unit: FTG_D, a FUNCTEST_DOUBLES double) */
     FTG_1E550, FTG_392CC,
     /* st08_func_80105F1C.c (a stage record's move step): main's func_80033A28 (--wrap) and the overlay's func_80105B9C (C, FTG_D) */
     FTG_33A28, FTG_ST08_5B9C,
@@ -703,7 +703,7 @@ enum {
 extern FtSndMix *ft_hook_sndmix;
 extern u32 ft_sndmix_atv;
 
-/* func_8001BB4C.c (the loader's chunk dispatcher): its own recording hook, NULL in every other test, for the four CD routines and func_8001B33C (C in its unit:
+/* Cd_state_read_chunks.c (the loader's chunk dispatcher): its own recording hook, NULL in every other test, for the four CD routines and func_8001B33C (C in its unit:
  * FUNCTEST_DOUBLES entries, strong definitions in wraps.c) and the five library calls (FUNCTEST_FIXED_WRAPS); `kind` is an FTL_ number, pointers come as host
  * addresses (FTG_ARG) */
 enum { FTL_PAUSE = 1, FTL_MODE, FTL_OPEN, FTL_FINISH, FTL_B33C, FTL_LOADIMAGE, FTL_VABCLOSE, FTL_VABOPEN, FTL_VABTRANS, FTL_VABDONE };

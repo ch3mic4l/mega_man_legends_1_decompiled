@@ -555,3 +555,7 @@ Map_part_slope_height = 0x8004A060; // type:func
 Map_collide_move = 0x8004B6AC; // type:func
 Stage_trigger_test = 0x80050C2C; // type:func
 Map_view_draw_cells = 0x8005E144; // type:func
+Cd_state_read_chunks = 0x8001BB4C; // type:func
+Load_screen_close_ring = 0x80018BB8; // type:func
+Camera_scene_step = 0x80038894; // type:func
+Moji_draw_window_background = 0x8005ACA8; // type:func

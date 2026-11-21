@@ -1749,7 +1749,7 @@ void func_80062118(s32 n) {
     s32 second = func_80037604(D_800B51B0, n);
     u32 *digits;
     u32 *disp_slot;
-    /* unused frame slot shared with the sibling functions func_8005CCF4 and func_8001BB4C (their asm): the same 56 B frame, unused local area sp+16..23 */
+    /* unused frame slot shared with the sibling functions func_8005CCF4 and Cd_state_read_chunks (their asm): the same 56 B frame, unused local area sp+16..23 */
     u8 pad[8];
 
     if (second < 0x7FFF) {

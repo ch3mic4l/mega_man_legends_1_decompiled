@@ -160,7 +160,7 @@
 #define SHIFT_BLOCK_A 0x800F7820
 #define SHIFT_BLOCK_B 0x800F7830
 
-/* The chunk loader (func_8001BB4C): sound banks (VAB) are kept in slots of 0x1820 bytes from VAB_AREA; sequence data
+/* The chunk loader (Cd_state_read_chunks): sound banks (VAB) are kept in slots of 0x1820 bytes from VAB_AREA; sequence data
  * (record types 7 and 8) goes to addresses relative to SEQ_AREA. Names tentative. */
 #define VAB_AREA 0x8014B000
 #define SEQ_AREA 0x8013B000

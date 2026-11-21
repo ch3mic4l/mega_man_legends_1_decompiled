@@ -1,5 +1,5 @@
 /* DATA-OK: test fixture, not game data (offsets and synthetic values only). */
-/* Shared by the tests of func_8005BCE4 and func_8005ACA8 (src/main/game_800485E4.c, the message-window background; m7-card-t8g): the model of
+/* Shared by the tests of func_8005BCE4 and Moji_draw_window_background (src/main/game_800485E4.c, the message-window background; m7-card-t8g): the model of
  * func_8005BCE4 written from its asm (asm/us/main/nonmatchings/game_800485E4/func_8005BCE4.s of the matching build's split), in the asm's load/store order, on an
  * `SfImg` of ps1ram windows plus the primitive write pointer (the word at scratchpad 0x70, kept in a variable and compared through the scratchpad's shadow).
  * What the asm does, instruction by instruction:

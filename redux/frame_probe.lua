@@ -380,7 +380,7 @@ if TRACE_FILE and not route_state then
     local TRACE_CALLS = { { "VSync", "V", true }, { "DrawSync", "D", true }, { "PutDispEnv", "P", false }, { "DrawOTag", "O", false },
                           { "CdControl", "CdControl", true }, { "CdControlB", "CdControlB", true },
                           { "Cd_ready_cb_ring", "Cd_ready_cb_ring", true }, { "Cd_ready_cb_buffer", "Cd_ready_cb_buffer", true },
-                          { "Cd_sync_cb", "Cd_sync_cb", true }, { "func_8001BB4C", "func_8001BB4C", false } }
+                          { "Cd_sync_cb", "Cd_sync_cb", true }, { "Cd_state_read_chunks", "Cd_state_read_chunks", false } }
     for _, c in ipairs(TRACE_CALLS) do
         BREAKPOINTS[#BREAKPOINTS + 1] = { assert(SYMS[c[1]], "MML_FRAME_SYMS has no " .. c[1] .. " (MML_FRAME_TRACE is on)"),
                                            on_call(c[2], c[3]), "Exec" }

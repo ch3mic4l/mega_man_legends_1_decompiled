@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (offsets and synthetic values only). */
-/* Equivalence test of the FUNCTIONAL `func_8005ACA8` (src/main/game_800485E4.c; asm: asm/us/main/nonmatchings/game_800485E4/func_8005ACA8.s of the matching build's
+/* Equivalence test of the FUNCTIONAL `Moji_draw_window_background` (src/main/game_800485E4.c; asm: asm/us/main/nonmatchings/game_800485E4/Moji_draw_window_background.s of the matching build's
  * split): the MojiDrawFn that draws a message window's background (m7-card-t8g): the right corners of the window's corner array are rebuilt from the margin and
  * the width in cells, func_8005BCE4 (production C, run for real) builds the six primitives for the colour entry of the end index, 48 vertex halfwords are
  * stored (slot x/y + the corner array +/- one pixel), the six primitives are linked into the layer's ordering-table entry of the display buffer, and two DR_MODE
@@ -118,10 +118,10 @@ static void add_windows(SfImg *m) {
 }
 
 static void report(const char *what, u32 d) {
-    fprintf(stderr, "func_8005ACA8: %s: %s differs at 0x%X\n", what, d > PS1_RAM_SIZE ? "the scratchpad" : "ps1ram", d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
+    fprintf(stderr, "Moji_draw_window_background: %s: %s differs at 0x%X\n", what, d > PS1_RAM_SIZE ? "the scratchpad" : "ps1ram", d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
 }
 
-/* The asm's accesses, in order (func_8005ACA8.s of the matching build's split). Notes of what it keeps and reloads:
+/* The asm's accesses, in order (Moji_draw_window_background.s of the matching build's split). Notes of what it keeps and reloads:
  *   - the display buffer pointer D_80098934 (t0) is loaded at the LAST gradient vertex, between its second halfword load and its slot-pointer load; it is kept
  *     through the four gradient links and the first flat quad's link and RELOADED after each SetDrawMode (into t0, then a0): a store that changes the variable
  *     in between is not seen by the links that keep it;
@@ -304,7 +304,7 @@ static void expect_sp(u32 sp) {
 }
 
 static void call(u32 r) {
-    func_8005ACA8((MojiSlot *)(ps1ram + r));
+    Moji_draw_window_background((MojiSlot *)(ps1ram + r));
 }
 
 /* the pin audit (m7-card-t8g r4): while audit_fl is set, run_case does not call the C; it runs the asm's model and the flawed model audit_fl on the case and counts the
@@ -1142,12 +1142,12 @@ static void pin_audit_21(void) {
     }
     ov_self_sweep(0);
     audit_fl = 0;
-    fprintf(stderr, "func_8005ACA8: pin audit of flawed 21: %u valid runs, %u separations\n", audit_valid, audit_sep);
+    fprintf(stderr, "Moji_draw_window_background: pin audit of flawed 21: %u valid runs, %u separations\n", audit_valid, audit_sep);
     FT_CHECK(audit_valid > 5000);
     FT_CHECK(audit_sep == 0);
 }
 
-void functest_func_8005ACA8(void) {
+void functest_Moji_draw_window_background(void) {
     u32 fl, bad;
 
     memset(lit_detect, 0, sizeof(lit_detect));
@@ -1156,7 +1156,7 @@ void functest_func_8005ACA8(void) {
     sf_snapshot();
     for (fl = 1; fl <= FLAW_N + 12; fl++) {
         if (lit_detect[fl] == 0) {
-            fprintf(stderr, "func_8005ACA8: flawed model %u is not rejected by any literal row\n", fl);
+            fprintf(stderr, "Moji_draw_window_background: flawed model %u is not rejected by any literal row\n", fl);
             FT_CHECK(0);
         }
     }
@@ -1183,10 +1183,10 @@ void functest_func_8005ACA8(void) {
     memset(c_s2_ok, 0, sizeof c_s2_ok);
     c_s2_try = 0;
     FT_CHECK(ov_self2_sweep(0) == 0);
-    fprintf(stderr, "func_8005ACA8: self-pointer family S2 valid runs per link t: %u %u %u %u %u %u of %u\n", c_s2_ok[0], c_s2_ok[1], c_s2_ok[2], c_s2_ok[3], c_s2_ok[4], c_s2_ok[5],
+    fprintf(stderr, "Moji_draw_window_background: self-pointer family S2 valid runs per link t: %u %u %u %u %u %u of %u\n", c_s2_ok[0], c_s2_ok[1], c_s2_ok[2], c_s2_ok[3], c_s2_ok[4], c_s2_ok[5],
             c_s2_try);
     FT_CHECK(c_s2_ok[0] > 20);
-    fprintf(stderr, "func_8005ACA8: overlay sweeps R %u/%u V %u/%u (self-pointer %u/%u) D2 %u/%u, S %u/%u valid/tried\n", c_ov_ok[0], c_ov_try[0], c_ov_ok[1], c_ov_try[1],
+    fprintf(stderr, "Moji_draw_window_background: overlay sweeps R %u/%u V %u/%u (self-pointer %u/%u) D2 %u/%u, S %u/%u valid/tried\n", c_ov_ok[0], c_ov_try[0], c_ov_ok[1], c_ov_try[1],
             c_self_ok, c_self_try, c_ov_ok[2], c_ov_try[2], c_s_ok, c_s_try);
     FT_CHECK(c_ov_ok[0] > 100 && c_ov_ok[1] > 100 && c_ov_ok[2] > 100 && c_self_ok > 20 && c_s_ok > 20);
     for (fl = FLAW_ALIAS_LO; fl <= FLAW_ALIAS_HI; fl++) {
@@ -1202,7 +1202,7 @@ void functest_func_8005ACA8(void) {
         }
         sf_quiet = 0;
         if (bad == 0) {
-            fprintf(stderr, "func_8005ACA8: flawed order %u not detected by the alias sweep %c\n", fl, mode ? 'D' : 'B');
+            fprintf(stderr, "Moji_draw_window_background: flawed order %u not detected by the alias sweep %c\n", fl, mode ? 'D' : 'B');
         }
         FT_CHECK(bad > 0);
     }
@@ -1217,7 +1217,7 @@ void functest_func_8005ACA8(void) {
             bad += bf;
             /* 17 and 18 are told by the vertex family V, 19 by the layer family D2 (not by the random one) */
             if (((fl == 17 || fl == 18) && fam == 1 && bf == 0) || (fl == 19 && fam == 2 && bf == 0)) {
-                fprintf(stderr, "func_8005ACA8: flawed lifetime %u not detected by its directed overlay family %u\n", fl, fam);
+                fprintf(stderr, "Moji_draw_window_background: flawed lifetime %u not detected by its directed overlay family %u\n", fl, fam);
                 FT_CHECK(0);
             }
         }
@@ -1225,7 +1225,7 @@ void functest_func_8005ACA8(void) {
             u32 bs = ov_self_sweep(18) + ov_self2_sweep(18);
 
             if (bs == 0) {
-                fprintf(stderr, "func_8005ACA8: flawed lifetime 18 not detected by the self-pointer family S\n");
+                fprintf(stderr, "Moji_draw_window_background: flawed lifetime 18 not detected by the self-pointer family S\n");
                 FT_CHECK(0);
             }
             bad += bs;
@@ -1235,7 +1235,7 @@ void functest_func_8005ACA8(void) {
         }
         sf_quiet = 0;
         if (bad == 0) {
-            fprintf(stderr, "func_8005ACA8: flawed lifetime %u not detected by the overlay sweeps\n", fl);
+            fprintf(stderr, "Moji_draw_window_background: flawed lifetime %u not detected by the overlay sweeps\n", fl);
         }
         FT_CHECK(bad > 0);
     }
@@ -1247,7 +1247,7 @@ void functest_func_8005ACA8(void) {
         bad = sweep(300, f);
         sf_quiet = 0;
         if (bad == 0) {
-            fprintf(stderr, "func_8005ACA8: flaw %d not detected by the sweep\n", f);
+            fprintf(stderr, "Moji_draw_window_background: flaw %d not detected by the sweep\n", f);
         }
         FT_CHECK(bad > 0);
     }
@@ -1256,7 +1256,7 @@ void functest_func_8005ACA8(void) {
     bad = sweep(300, 24);
     sf_quiet = 0;
     if (bad == 0) {
-        fprintf(stderr, "func_8005ACA8: flaw 24 not detected by the sweep\n");
+        fprintf(stderr, "Moji_draw_window_background: flaw 24 not detected by the sweep\n");
     }
     FT_CHECK(bad > 0);
 }

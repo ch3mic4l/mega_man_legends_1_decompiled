@@ -887,7 +887,7 @@ void Load_screen_expand_ring(void) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_80018BB8.c (pc_functest). Not matched: 162
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/Load_screen_close_ring.c (pc_functest). Not matched: 162
  * differing lines (score 2,410), register choice and, in sub-state 1, the counter's load, which cc1 schedules above the last link's
  * ordering-table store (the asm keeps it after; docs/hard-m7-lane6.md). */
 
@@ -898,7 +898,7 @@ void Load_screen_expand_ring(void) {
  * counter pixels and the outer at 210, links the quads and counts the counter down; at 0 it sets it to 5 and advances the sub-state.
  * Sub-state 2 counts it down again, inner radius four times the counter, outer sixteen times it plus 16; at 0 it also sets the fade overlay
  * (D_80098A70 = 1, D_80098A76 = 0xFF), clears the mode D_80098A68 and the sub-state and advances the step D_80098A6A. */
-void func_80018BB8(void) {
+void Load_screen_close_ring(void) {
     s32 i;
     s32 j;
     s32 buf;
@@ -989,7 +989,7 @@ void func_80018BB8(void) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018BB8);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Load_screen_close_ring);
 #endif
 
 /* Loading task step 5 (D_800821BC). Sets up two Gouraud bands and a draw mode per display buffer,
@@ -2483,7 +2483,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001B89C);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by pc_functest (src/pc/functest/func_8001BB4C.c: an asm model, literal rows, random scenes from every state).
+/* FUNCTIONAL: equivalence checked against the asm by pc_functest (src/pc/functest/Cd_state_read_chunks.c: an asm model, literal rows, random scenes from every state).
  * Matching attempts: docs/hard.md (88 differing lines at best, in a byte-offset form kept outside the repository). m7-lane6big14 put that form's
  * order on the typed names: 470 differing lines, score 21,803, 2,840 B to 252 lines, 3,640, 3,232 B against 3,236 (tools/diff.py --nonmatching):
  * the work block through pointers made at the top of the loop body (w, its parameters q = w + 2, the bank words r = w + 7) and, where the asm uses
@@ -2501,7 +2501,7 @@ extern s32 D_800987A8; /* the ring slot being consumed */
 extern u32 D_80098A54; /* the current record's type */
 void Cd_ring_read_start(s32 file);
 
-void func_8001BB4C(void) {
+void Cd_state_read_chunks(void) {
     RECT *rect;
     s32 *cnt;
     s32 *w;
@@ -2836,7 +2836,7 @@ void func_8001BB4C(void) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001BB4C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Cd_state_read_chunks);
 #endif
 
 

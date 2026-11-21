@@ -1,5 +1,5 @@
-/* Equivalence test of the FUNCTIONAL `func_80018BB8` (src/main/game_80017618.c): stage-load step 4, a ring of 32 quads round the screen centre that closes and opens.
- * Calls rcos, rsin and SetDrawMode (the PC build's libgte and HLE). The expectation comes from the original asm, read instruction by instruction (func_80018BB8.s of the
+/* Equivalence test of the FUNCTIONAL `Load_screen_close_ring` (src/main/game_80017618.c): stage-load step 4, a ring of 32 quads round the screen centre that closes and opens.
+ * Calls rcos, rsin and SetDrawMode (the PC build's libgte and HLE). The expectation comes from the original asm, read instruction by instruction (Load_screen_close_ring.s of the
  * matching build's split):
  *
  *   - the sub-state is the signed byte at D_80098A6B (`lb`): 0 runs the set-up, 1 and 2 a frame, anything else (3..0x7F and the negative bytes) returns with nothing written;
@@ -35,7 +35,7 @@
 #include <stdio.h>
 #include <string.h>
 
-_Static_assert(FT_SAME_TYPE(func_80018BB8, ModeFn), "func_80018BB8 is a step of the table D_800821BC (ModeFn)");
+_Static_assert(FT_SAME_TYPE(Load_screen_close_ring, ModeFn), "Load_screen_close_ring is a step of the table D_800821BC (ModeFn)");
 
 #define OFF_KIND 0x00098A68u  /* D_80098A68: u8 (the first byte of the fade control) */
 #define OFF_A6A 0x00098A6Au   /* D_80098A6A: u8 */
@@ -232,11 +232,11 @@ static void run_case(u8 sub, u8 cnt, u8 buf, u32 ptr_word, u32 ot_old, u32 tag) 
     memcpy(shadow + DB_WIN, ps1ram + DB_WIN, DB_WIN_LEN);
     asm_model(shadow, buf);
 
-    func_80018BB8();
+    Load_screen_close_ring();
 
     ok = windows_equal(ps1ram, shadow, &bad);
     if (!ok)
-        fprintf(stderr, "func_80018BB8: case %u (sub %u cnt %u buf %u): 0x%X: got 0x%02X want 0x%02X\n", tag, sub, cnt, buf, bad, ps1ram[bad], shadow[bad]);
+        fprintf(stderr, "Load_screen_close_ring: case %u (sub %u cnt %u buf %u): 0x%X: got 0x%02X want 0x%02X\n", tag, sub, cnt, buf, bad, ps1ram[bad], shadow[bad]);
     FT_CHECK(ok);
 }
 
@@ -291,7 +291,7 @@ static void model_rows(void) {
     FT_CHECK(rd16s(shadow, OFF_RING + 0x08) == -512 + 0xA0 && rd16s(shadow, OFF_RING + 0x18) == -2032 + 0xA0 && shadow[OFF_CNT] == 0x80);
 
     /* set-up: entry 8 is (rcos(0x400), rsin(0x400)), entry 0 (rcos(0), rsin(0)) (with
-     * the synthetic table of functest_func_80018BB8: rsin(0x400) = 4096, rcos(0x400) = rsin(0x800) = 0, rcos(0) = 4096, rsin(0) = 0); quad 5 of row 1 */
+     * the synthetic table of functest_Load_screen_close_ring: rsin(0x400) = 4096, rcos(0x400) = rsin(0x800) = 0, rcos(0) = 4096, rsin(0) = 0); quad 5 of row 1 */
     setup(0, 0, 0, PS1_KSEG0_BASE + DB, 0, 5);
     memcpy(shadow + WIN_LO, ps1ram + WIN_LO, WIN_LEN);
     asm_model(shadow, 0);
@@ -309,7 +309,7 @@ static void model_rows(void) {
     FT_CHECK(memcmp(shadow + WIN_LO, ps1ram + WIN_LO, WIN_LEN) == 0);
 }
 
-void functest_func_80018BB8(void) {
+void functest_Load_screen_close_ring(void) {
     static const u8 SUBS[] = {0, 1, 2, 3, 0x7F, 0x80, 0xFF};
     static const u8 CNTS[] = {0, 1, 2, 3, 5, 0x3B, 0x3C, 0x3D, 0x40, 0x7F, 0x80, 0x81, 0xFF};
     static const u32 OTS[] = {0x00000000u, 0x01000001u, 0x5A00FFFFu, (1u << 31) | 0x800000u, 0xFFu << PSX_TAG_LEN_SHIFT, 0x00AAAAAAu};

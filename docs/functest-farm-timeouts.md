@@ -43,7 +43,7 @@ one-core `mml-ft` jobs at once during it (`farm ls -a --json`, 44 overlapping jo
 listing. The CI logs on this host (`~/.cache/mml-ci/*.logs`, 2026-11-03..10) hold 14 more of these timeouts: 5 of 328 plain runs and 9 of 299
 sanitized runs (the sanitized cap is 1800 s too: `--cap-times` gives max(1800, 8 x 58 s)). One plain run (group 1ivsojne, 11-03) used no Xeon:
 the crowded chris-box alone is enough. The farm-times files record this function at 58 s to 807 s from run to run, depending on where it landed.
-`func_80038894` timed out in 8 plain and 9 sanitized runs, alongside st05 or alone: a different test (no whole-RAM copies), about 400-920 s on the
+`Camera_scene_step` timed out in 8 plain and 9 sanitized runs, alongside st05 or alone: a different test (no whole-RAM copies), about 400-920 s on the
 farm, the same crowded-node effect on a longer base time.
 
 ## What changed

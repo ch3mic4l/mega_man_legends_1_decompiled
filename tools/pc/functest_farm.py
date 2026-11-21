@@ -94,7 +94,7 @@ MAX_ACTIVE_JOBS = 24                # per run, even if all land on one node; lea
 MIN_JOB = 30.0                      # seconds of estimated work per job, at least (the farm guide: about 30 s: a job costs ~1 s to start)
 SCALE = 0.03                        # first run: the local (load-inflated) seconds times this (measured 2026-10-23: 0.0125 plain, 0.027 sanitized)
 MEM_PLAIN, MEM_SAN, MEM_CAP = "256M", "512M", "6G"      # peaks measured on big-box: 22 MB plain, 63 MB sanitized for the longest function
-TIMEOUT = 3600.0                    # a function's farm cap (m7-fttimeout4, user 2026-11-19: 1800 -> 3600; newfarm under load ran func_80038894 sanitized
+TIMEOUT = 3600.0                    # a function's farm cap (m7-fttimeout4, user 2026-11-19: 1800 -> 3600; newfarm under load ran Camera_scene_step sanitized
                                     # for over 3600 s that big-box ran in 33-74 s; local functest_par keeps its own 1800)
 LEGACY_TIMES_CAP = 1800             # historical default; bare numbers carry no outcome or cap
 CAP_FACTOR = 8.0                    # --cap-times: a function's cap = this times its plain farm seconds, at least --timeout (measured 2026-11-07: sanitized/plain up to
@@ -539,7 +539,7 @@ def plan(names, est, min_job=MIN_JOB, max_jobs=MAX_ACTIVE_JOBS):
 def caps_for(names, plain_times, timeout, factor, deadline):
     """--cap-times: each function's own timeout in whole seconds, `factor` times its plain farm seconds, at least `timeout`, at most `deadline`
     (a function with no plain time gets `timeout`). The sanitized build runs a function several times slower than the plain one, so one fixed cap
-    ended the slowest sanitized functions with 0 checks (st05_func_8010301C, func_80038894: about 1000 s plain, 1800 s sanitized)."""
+    ended the slowest sanitized functions with 0 checks (st05_func_8010301C, Camera_scene_step: about 1000 s plain, 1800 s sanitized)."""
     return {n: int(math.ceil(min(deadline, max(timeout, factor * plain_times.get(n, 0.0))))) for n in names}
 
 

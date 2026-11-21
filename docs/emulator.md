@@ -999,7 +999,7 @@ none`), the known text lag.
 **Why the PC finishes request 14 a pass late (m7-cdlag1 r1, 2026-11-11; not fixed: the fix charges game CPU time, a user decision).** The script was made
 again with `play --backend pc --dry-run --end-pass 12000 --check-replay 0` (the same 1,227 presses) and replayed with `--step 1` on both backends, Redux with
 `--watch` and a scratch Lua probe (cycle counter at `Cd_supervise`, `Cd_ready_cb_ring`, `LoadImage`, the libcd calls and the loader's copy routines), the PC with a
-scratch tracer (nothing kept). Request 14 is a `func_8001BB4C` chunk load (ReadN, then state 3 empties the 10-slot sector ring every pass, `while (Cd_ring_flags[slot] == 1)`,
+scratch tracer (nothing kept). Request 14 is a `Cd_state_read_chunks` chunk load (ReadN, then state 3 empties the 10-slot sector ring every pass, `while (Cd_ring_flags[slot] == 1)`,
 until a record of type -1). The drive agrees: on both the sectors come every 60 ticks with the same counts, ReadN to the first sector 122.9 ticks on Redux and 122 on
 the PC. The end-marker sector arrives early in a pass, just after `Cd_supervise` has started: at vblank + 16.1 ticks on Redux (`Cd_supervise` at + 8.8) and at vblank
 + 4 on the PC (`Cd_supervise` at + 1). In that pass (4480) the loader copies the last 1,515 bytes (0x5EB) of a type-0 record with its byte loop (`*dst++ = *src++`),
@@ -1016,7 +1016,7 @@ changes nothing more on this run. The replay against a Redux log of passes 4400-
 <=4848, <=4950; PC 4551, 4614, 4714, 4778, 4853, 4955). Finish 15 was probed (passes 4520-4556): a `func_8001B89C` XA read whose Setmode, Setfilter, Setloc,
 ReadS and finish all fall in Redux's pass 4549 (status 0x20 at once), where the PC's first ReadS response carries the Seek bit and the finish comes a pass later:
 the kept psx-spx deviation of `docs/pc-port.md`, "Same-moment frames". Finishes 16-20: the m7-cdlag2 paragraph below. **What the fix needs:** the CPU time of the game code itself, which no `src/pc/` code sees: the byte loop is plain C with no
-library call in or after it before the ring flag is read again. So the charge needs a `PC_HOOK` in `func_8001BB4C`'s PC body (FUNCTIONAL, so PS1 codegen is untouched),
+library call in or after it before the ring flag is read again. So the charge needs a `PC_HOOK` in `Cd_state_read_chunks`'s PC body (FUNCTIONAL, so PS1 codegen is untouched),
 which this task's brief (`src/pc/` only) did not allow, and a per-routine CPU cost is a new timing-model choice (the user's: `docs/pc-port.md`, "Boot-rung RAM
 comparison", Timing).
 
@@ -1048,7 +1048,7 @@ Redux and 31,802 on the PC. No class (c) case was found. One small class (d) dif
 the Seek bit dropped too. It does not carry on (clip 16 is enqueued in Redux's pass 4611 all the same), and it was not traced further. The `txt` difference from 4550 and `ask` from 5096 come from the same chain.
 
 **Scratch proofs** (reverted; the PC from pass 0 to 4560, step 1, against a Redux log of the same span, step 1, ~3 min): (1) the byte charge of all three
-byte-copy loops of `func_8001BB4C` (the same 8-instruction body, the count reloaded each byte; ~17.9 cycles a byte at every call, so finishes 2-12 move too,
+byte-copy loops of `Cd_state_read_chunks` (the same 8-instruction body, the count reloaded each byte; ~17.9 cycles a byte at every call, so finishes 2-12 move too,
 unlike m7-cdlag1's scratch); (2) the Seek bit dropped from the status (Read shown from the first response, as on Redux); (3) the thread time Redux spends in
 `func_80012C80` (the thread scheduler, i.e. the game's threads) in passes 4119 (28 ticks) and 4120 (12.4 ticks), charged after it. Finish passes 1-15:
 Redux 14, 42, 131, 174, 185, 194, 202, 3328, 3417, 4228, 4252, 4257, 4420, 4481, 4549. The PC unpatched: 14, 43, 132, 175, 186, 195, 204, 3330, 3419, 4230, 4254,
@@ -1064,7 +1064,7 @@ bit kept: the player fields agree to 6480 and first differ at 6482 (the game-ove
 fields is at 6482, the jingle, field by field: cd/x/y/z/yaw/hp/stun 6482, gmode 6556, rand_calls 6750, msg/txt 9844, ask 10698, sel 11216,
 lock/fire 11452. So on this script the PC's remaining CD-timing differences are the game's own CPU time (a) and the kept Seek-bit deviation (b).
 
-**What a timing model would need** (Redux cycles; a tick is 3,763.2 cycles, a vblank 150 ticks): the byte-copy loops of `func_8001BB4C` (three sites,
+**What a timing model would need** (Redux cycles; a tick is 3,763.2 cycles, a vblank 150 ticks): the byte-copy loops of `Cd_state_read_chunks` (three sites,
 ~17.9 cycles a byte; this script copies 248 to 10,884 bytes a load); the game threads run by `func_80012C80` (0.7 ticks in a quiet pass, 12.4 and 28
 in passes 4120 and 4119; `Cd_supervise` itself, which follows it, runs at vblank + 40 to 50 ticks in ~3,100 of the first 4,559 passes, the title and menu, and
 at + 5 to 15 in play), so a per-routine charge cannot cover it alone: it needs the CPU time of game code in general, or a per-pass measure from Redux; the

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets, record fields and sizes derived by hand from the asm. */
-/* Test of the FUNCTIONAL `func_8001BB4C` (src/main/game_80017618.c), the loader's chunk dispatcher, against a model of its asm (func_8001BB4C.s of the matching
+/* Test of the FUNCTIONAL `Cd_state_read_chunks` (src/main/game_80017618.c), the loader's chunk dispatcher, against a model of its asm (Cd_state_read_chunks.s of the matching
  * build's split, transcribed below in its own order, not taken from the C):
  *
  *   - Cd_state (`sltiu 5`: 5 and above do nothing) 0..2 fall through: 0 pauses the drive when D_80098964 is 0 and counts on; 1 returns while it is 0, else
@@ -27,7 +27,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void func_8001BB4C(void);
+void Cd_state_read_chunks(void);
 void func_80017684(s32 *src, s32 *dst, s32 count);
 void func_800176A4(void *src, void *dst, s32 count);
 void func_800176DC(void *src, void *dst, s32 blocks);
@@ -449,7 +449,7 @@ static int run_both(const char *what) {
     memcpy(ps1ram, keep, PS1_RAM_SIZE);
     nev = 0;
     ntrans = 0;
-    func_8001BB4C();
+    Cd_state_read_chunks();
     same = nev == nev_model && memcmp(ps1ram, img_model, PS1_RAM_SIZE) == 0;
     for (k = 0; same && k < nev && k < NEV; k++) {
         same = memcmp(&ev[k], &ev_model[k], sizeof(Ev)) == 0;
@@ -611,7 +611,7 @@ static void random_sub(void) {
 
 static const u32 types[] = {0xFFFFFFFFu, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0x12345678};
 
-void functest_func_8001BB4C(void) {
+void functest_Cd_state_read_chunks(void) {
     static u32 cnt_state[6], cnt_sub[12], cnt_type[14], cnt_calls;
     u32 i, j, k, s, n;
 

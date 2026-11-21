@@ -494,7 +494,7 @@ typedef struct {
     s32 w[4];
 } Vec16; /* the camera block's 16-byte vectors */
 PS1_LAYOUT(Vec16, 16);
-/* The scene camera block at D_800A3958; named fields are used by its startup paths. follow_state (+5): the state byte func_80038894 switches
+/* The scene camera block at D_800A3958; named fields are used by its startup paths. follow_state (+5): the state byte Camera_scene_step switches
  * on (0..6), set to 0, 4 or 6 by the queued commands of func_80039A60. */
 typedef struct {
     u8 f00; s8 mode; u8 f02, f03, f04, follow_state, lock, f07, state; s8 transition, ticks; u8 pad0B;
@@ -610,7 +610,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80038648);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by its functest (src/pc/functest/func_80038894.c); the body compiles in the PS1
+/* FUNCTIONAL: equivalence checked against the asm by hand and by its functest (src/pc/functest/Camera_scene_step.c); the body compiles in the PS1
  * build (the linked diff below), but make nonmatching-check stops at the link on another unit, so it gives no verdict for it.
  * Has a jump table (the switch on the camera's state byte). m7-bigcodegen1 (docs/hard-m7-bigcodegen1.md; the linked diff, 160 lines at the
  * start): the block as typed CameraWork fields (the asm's scheduler keeps the follow stores apart from the scalar D_80098668, which only a
@@ -652,7 +652,7 @@ s32 Camera_yaw_distance(s32 yaw, s32 cam_yaw);
  * toward the player's by at most 0x60 a frame and then calls func_80039A38; 6 does nothing. Then the camera is aimed with func_80037FB4:
  * blended by the fade bytes +2 / +3 (0x100 - +3 steps, +2 of them) with the second goal set (+0x30, +0x34, +0x38, +0x78..+0x80), the angle
  * taking the short way round, or plain with the shake word +7 taken off the height and counted down by 10. */
-void func_80038894(void) {
+void Camera_scene_step(void) {
     /* reused across the states (the asm's registers): the blend weights `fade` / `other` (case 0, and the aim's fade with the far
      * yaw), the speed `speed`, case 4's goal yaw `goal`, distance `gap` and step `step`; the aim's weights `total` / `fade` / `rest`, the
      * yaw `gap` and the far yaw `wrap` */
@@ -888,7 +888,7 @@ void func_80038894(void) {
 #undef CAM_TARGET
 #undef CAM_FOLLOW_TARGET
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80038894);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", Camera_scene_step);
 #endif
 
 extern s32 D_800A3968[], D_800A39A4[], D_800A39A8[];
@@ -901,7 +901,7 @@ extern s32 D_80097D4C, D_80097D50, D_80097D54;
  * addressed from the block symbol (one lui per access, as the original); through `cam` the address is CSE'd into a register. */
 #define CAMW4(o) (*(s32 *)((u8 *)&D_800A3958 + (o))) /* PS1-layout: a word of the 0xE4-byte camera block */
 #define CAMB4(o) (*((u8 *)&D_800A3958 + (o))) /* PS1-layout: a byte of the camera block */
-/* The scene camera's step while the hold byte +6 is set (func_80038894 calls it): the camera sits behind the player (+0x48 vector from
+/* The scene camera's step while the hold byte +6 is set (Camera_scene_step calls it): the camera sits behind the player (+0x48 vector from
  * Player_work's position, 0xD2 up; yaw +0x10 = the player's + 0x800). Pad bit 1 of D_800C0C2A cycles +6 between 1 and 2, which blends the
  * distance word +0xC over 16 frames to 0x4B0 or 0x190 (counter D_80097D50, goal D_80097D54, busy flag D_80097D4C). Then it aims with
  * func_80037FB4, the shake byte +7 taken off the height and counted down by 10, as the caller's plain aim does. */
@@ -1065,7 +1065,7 @@ extern s32 D_800A396C[], D_800A3964[]; /* single words of the camera block; [] k
 extern s8 D_800A3962[], D_800B55FD[];
 
 /* Puts the camera's distances back to their defaults: D_800A396C 0x30, the follow distance D_80097D2C and D_800A3964 0x200, the byte
- * D_800A3962 -1, and clears the player's byte D_800B55FD (the one func_80038894 tests for 1 while it follows the player).
+ * D_800A3962 -1, and clears the player's byte D_800B55FD (the one Camera_scene_step tests for 1 while it follows the player).
  * MATCHING (m7-swfix17; was FUNCTIONAL): the C was already byte for byte the asm with the []-declared externs, the form docs/compiler.md
  * ("Extern redeclaration") prescribes for objects reached by absolute address; it was kept FUNCTIONAL only for that declaration. */
 void Camera_distances_reset(void) {
@@ -1157,7 +1157,7 @@ void func_80039A38(s32 rec) {
     func_800399EC(rec);
 }
 
-/* Runs the oldest command queued by func_800399EC, at the start of the camera step func_80038894: 1 sets the camera's follow state to 0, 2 to 4;
+/* Runs the oldest command queued by func_800399EC, at the start of the camera step Camera_scene_step: 1 sets the camera's follow state to 0, 2 to 4;
  * 3 saves the whole camera block to D_8009A478 and sets the state 6; 4 restores the block and sets the state 4; others do nothing
  * (cases 0 and 6 are written out: the jump table spans 0..6). */
 void func_80039A60(void) {
@@ -1416,7 +1416,7 @@ u32 func_8003A13C(void) {
 
 /* Limits the yaw `yaw` (12-bit angle, on a circle of 0x1000) to the camera's own yaw D_800A3968: the way round that is shorter picks the side;
  * `step` is the largest step allowed from the current yaw, `margin` the margin kept beyond it when the target is on the far side. Returns the
- * angle to use. Called by the scene camera's step func_80038894 with the player's yaw turned round (+0x800).
+ * angle to use. Called by the scene camera's step Camera_scene_step with the player's yaw turned round (+0x800).
  * MATCHING (m7-swfix17; was FUNCTIONAL): the camera yaw word is read through the []-declared extern, which the old comment called not a
  * MATCHING form; it is the form docs/compiler.md ("Extern redeclaration") prescribes for an object reached by absolute address. The FUNCTIONAL
  * C (a flag and a shared tail) was 45 lines off; this one returns from each case (gcc merges the three `return want; ... return out;` tails into the asm's
@@ -1476,7 +1476,7 @@ s32 Camera_yaw_limit(s32 yaw, s32 margin, s32 step) {
 }
 
 /* The shorter angular distance (on a circle of 0x1000) between the yaw `yaw` and the camera's own yaw D_800A3968. Called by the scene camera's
- * step func_80038894 with the player's yaw turned round (+0x800).
+ * step Camera_scene_step with the player's yaw turned round (+0x800).
  * MATCHING (m7-swfix17; was FUNCTIONAL): the camera yaw word is read through the []-declared extern, which the old comment called not a
  * MATCHING form; it is the form docs/compiler.md ("Extern redeclaration") prescribes for an object reached by absolute address. The far way
  * round is two statements (as one expression, `want - (cam - 0x1000)`, gcc folds it to `(want + 0x1000) - cam`) and the smaller distance is returned

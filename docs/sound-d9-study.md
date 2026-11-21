@@ -269,7 +269,7 @@ branches can share one machine call, as with `SsSeqPlay`. File references abbrev
 | Start and tick | `SsInit` 1; `SsSetTableSize` 1; `SsSetTickMode` 1; `SsStart` 1 | `func_80019DE0`, S:1411–1449; A`func_80019DE0.s:6`, `:11`, `:13`, `:103` |
 | CD input setup | `SsSetSerialAttr` 1; `SsSetSerialVol` 2 | `func_80019DE0`, S:1432; serial volume also `func_8001AEF0`, S:2030 |
 | SPU environment | `SpuSetEnv` 1 | `func_80019DE0`, S:1446–1448, two-word mask/value record |
-| VAB loading | `SsVabClose` 1; `SsVabOpenHeadSticky` 1; `SsVabTransBodyPartly` 1; `SsVabTransCompleted` 1 | `func_8001BB4C`, S:2607, :2697–2702; A`func_8001BB4C.s:468`, `:736`, `:755`, `:769` |
+| VAB loading | `SsVabClose` 1; `SsVabOpenHeadSticky` 1; `SsVabTransBodyPartly` 1; `SsVabTransCompleted` 1 | `Cd_state_read_chunks`, S:2607, :2697–2702; A`Cd_state_read_chunks.s:468`, `:736`, `:755`, `:769` |
 | SEQ player | `SsSeqOpen` 1; `SsSeqPlay` 1; `SsSeqClose` 2 | `func_8001AA8C`, S:1851–1864; close also `Sound_command_start_sep`, S:1923 |
 | SEP player | `SsSepOpen` 1; `SsSepPlay` 1; `SsSepClose` 2 | `Sound_command_start_sep`, S:1926–1938; close also `func_8001AA8C`, S:1854 |
 | Player control (assumed stop) | `func_80070114` 3; `_SsSndPlay_8007013c` 3 | SEQ/SEP replacement in `func_8001AA8C`, S:1850–1853, and `Sound_command_start_sep`, S:1922–1925; all-slot operation `func_8001B33C`, S:2118–2120 |
@@ -310,7 +310,7 @@ two bits of `D_8008241C[id * 4]`, and empties the queue (S:1536–1554). Its pat
 SEP `Sound_command_start_sep`. The SE path walks 0x20-byte tone records and caps voice indices at 24 (S:1793–1814).
 
 System initialization calls `func_80019DE0` (`src/main/game.c:231`). The CD supervisor/loader reaches
-`func_8001BB4C` for archive payloads (S:2440); it also invokes `func_8001B33C` when replacing the music
+`Cd_state_read_chunks` for archive payloads (S:2440); it also invokes `func_8001B33C` when replacing the music
 bank under its reload flag (S:2594–2600). Game-over setup calls the all-player operation and keys off
 voices 15–23 before loading file 0x19 (`src/main/game_800155A4.c:802–805`). LOGO's separate
 `Logo_system_init` only initializes sound and enables CD serial input; it has no SEQ/SEP player
@@ -623,7 +623,7 @@ completion calls returned 1 but took **156–9,151 CPU cycles, median 5,468** (a
 `5468 / 33868800 * 1000`, using the CPU clock in `docs/emulator.md:348`). These are
 call-entry-to-return durations, not isolated hardware DMA latencies.
 The instrumented baseline's stock JSON is unchanged. Logs: `build/pc/d9-cadence/emulator.log`;
-the completion return site is the game call +8 (`asm/us/main/nonmatchings/game_80017618/func_8001BB4C.s:769`).
+the completion return site is the game call +8 (`asm/us/main/nonmatchings/game_80017618/Cd_state_read_chunks.s:769`).
 If waits change a visible boundary, schedule completion in virtual time; equal return counts alone do
 not establish timing equivalence for an instantaneous copy.
 
