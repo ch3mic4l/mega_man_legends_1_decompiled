@@ -1862,9 +1862,10 @@ void Stg_near_mode7_camera_begin(StgRec *record) {
     sub->cnt++;
 }
 
-/* When func_8003A13C() is 0: func_80063BC8(&pos, 0xD, 0, f0C) and sub.cnt++. Regardless, f56 turns
+/* State 1 of near-actor mode 7: once func_8003A13C is 0, posts request 0xD (f0C) and goes on; faces the player meanwhile.
+ * When func_8003A13C() is 0: func_80063BC8(&pos, 0xD, 0, f0C) and sub.cnt++. Regardless, f56 turns
  * toward the player by at most sub.f6. */
-void func_8010B850(StgRec *rec) {
+void Stg_near_mode7_request_post(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (func_8003A13C() == 0) {

@@ -1939,9 +1939,10 @@ void Stg_near_mode7_camera_begin(StgRec *r) {
     sub->cnt++;
 }
 
-/* When func_8003A13C() is 0: calls func_80063BC8(&pos, 0xD, 0, f0C) and increments sub cnt. In
+/* State 1 of near-actor mode 7: once func_8003A13C is 0, posts request 0xD (f0C) and goes on; faces the player meanwhile.
+ * When func_8003A13C() is 0: calls func_80063BC8(&pos, 0xD, 0, f0C) and increments sub cnt. In
  * either case f56 = (f56 + (s16)func_80031BEC(&pos, player pos, f56, sub f6)) & 0xFFF. */
-void func_8010B658(StgRec *r) {
+void Stg_near_mode7_request_post(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (func_8003A13C() == 0) {

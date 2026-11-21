@@ -190,7 +190,7 @@ void Stg_near_mode6_behind_end(StgRec *arg0);
 extern u32 D_8010C954[];
 void Stg_near_mode7_run(StgRec *arg0);
 u32 func_8003A13C(void);
-void func_8010446C(StgRec *arg0);
+void Stg_near_mode7_request_post(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
 void func_801044F4(StgRec *arg0);
 void func_801045AC(StgRec *arg0);

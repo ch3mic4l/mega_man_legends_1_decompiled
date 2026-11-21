@@ -784,7 +784,7 @@ void Stg_near_mode6_begin(StgRec *arg0);
 void Stg_near_mode6_behind_wait(StgRec *arg0);
 void Stg_near_mode6_behind_end(StgRec *arg0);
 void Stg_near_mode7_run(StgRec *arg0);
-void func_8010B850(StgRec *arg0);
+void Stg_near_mode7_request_post(StgRec *arg0);
 void func_8010B8D8(StgRec *arg0);
 void func_8010B990(StgRec *arg0);
 void func_8010B9E8(StgRec *arg0);

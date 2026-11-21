@@ -1353,10 +1353,11 @@ void Stg_near_mode7_camera_begin(StgRec *r) {
 
 u32 func_8003A13C(void);
 void func_80063BC8(s32, s32, s32, s32);
-/* When func_8003A13C() is 0, call func_80063BC8 with the position, 0xD, 0 and f0C and increment
+/* State 1 of near-actor mode 7: once func_8003A13C is 0, posts request 0xD (f0C) and goes on; faces the player meanwhile.
+ * When func_8003A13C() is 0, call func_80063BC8 with the position, 0xD, 0 and f0C and increment
  * sub.cnt. Always turn f56 by func_80031BEC toward the player position (limit sub.f6), masked
  * 0xFFF. */
-void func_801026F8(StgRec *r) {
+void Stg_near_mode7_request_post(StgRec *r) {
     u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
 
     if (func_8003A13C() == 0) {

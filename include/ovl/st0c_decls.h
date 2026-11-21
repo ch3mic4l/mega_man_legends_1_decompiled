@@ -308,7 +308,7 @@ void Stg_near_mode6_behind_wait(StgRec *arg0);
 void Stg_near_mode6_behind_end(StgRec *arg0);
 void Stg_near_mode7_run(StgRec *arg0);
 void Stg_near_mode7_camera_begin(StgRec *arg0);
-void func_80104FC8(StgRec *arg0);
+void Stg_near_mode7_request_post(StgRec *arg0);
 void func_80105050(StgRec *arg0);
 void func_80105108(StgRec *arg0);
 void func_80105160(StgRec *arg0);

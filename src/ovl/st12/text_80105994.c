@@ -120,7 +120,7 @@ void Stg_near_mode6_behind_wait(StgRec *arg0);
 void Stg_near_mode6_behind_end(StgRec *arg0);
 extern u32 D_80109358[];
 void Stg_near_mode7_run(StgRec *arg0);
-void func_80103E18(StgRec *arg0);
+void Stg_near_mode7_request_post(StgRec *arg0);
 void func_80103EA0(StgRec *arg0);
 void func_80103F58(StgRec *arg0);
 extern u8 D_800B51B9;
