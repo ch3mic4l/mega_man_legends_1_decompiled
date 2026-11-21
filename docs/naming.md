@@ -592,6 +592,11 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1b 0x80108EDC` | `Flutter_step_talk_actor` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010E8FC[1]`; tests the interaction latch through `func_801093EC`, dispatches `D_8010E908`, updates the animation and queues a hit test when allowed via `func_80051B68`. |
+| `st1b:func_8010915C` (proposed) | `Flutter_begin_actor_talk_turn` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010E92C[0]`, reached after the interaction check in `func_801093EC`. `func_80031BEC` measures heading change toward the player. Entry 0 in `D_8010E92C` saves the heading and animation before the actor turns. Formlint found three byte-identical cast removals; a naming pass cannot change those expressions. |
+| `st1b 0x80108E2C` | `Flutter_init_talk_actor` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010E8FC[0]`; clears motion fields and saves the heading before starting animation 0. |
+| `st1b 0x80108D94` | `Flutter_update_talk_actor` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010C600[1]` dispatches `D_8010E8FC`; both calls to `func_8002D320` pass zero delta for record pairs 0x10/0x11 and 0x12/0x13. |
+| `st1b 0x80109120` | `Flutter_run_talk_actor_state` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010E908[1]` dispatches the turn, facing and return states in `D_8010E92C` through `f4E0[3]`. |
 | `st1b 0x80101400` | `Flutter_check_entry_7_story` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010D950[7]`; flags 0x238/0x239 and 0x2A/0x249 select `D_8010D988` and `D_8010DA8C` respectively. |
 | `st1b 0x80100E64` | `Flutter_setup_area_6_scene` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010D12C`, `D_8010D150`, `D_8010D174` and `D_8010D198` slot 6, selected by `func_80100A6C` via `D_8010D204[7..10]`. |
 | `st1b 0x80100C68` | `Flutter_setup_story_area_2` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010D1BC[2]` in the chapter 4 and 11 table; list `D_8010D948` and tracked actor release `func_8001E20C` in `src/main/game_8001DDE4.c`. |

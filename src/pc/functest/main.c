@@ -15,7 +15,7 @@ void functest_main_func_80063BA8(void);
 void functest_main_func_80063BC8(void);
 void functest_st1a_func_80111E44(void);
 void functest_st1b_func_80108AEC(void);
-void functest_st1b_func_80108E2C(void);
+void functest_st1b_Flutter_init_talk_actor(void);
 void functest_st1b_func_8010706C(void);
 void functest_st1b_Stg_leash_obj_init(void);
 void functest_st1b_func_801066F4(void);
@@ -85,7 +85,7 @@ static const struct {
     {"st1a_func_80111E44", functest_st1a_func_80111E44},
 
     {"st1b_func_80108AEC", functest_st1b_func_80108AEC},
-    {"st1b_func_80108E2C", functest_st1b_func_80108E2C},
+    {"st1b_Flutter_init_talk_actor", functest_st1b_Flutter_init_talk_actor},
     {"st1b_func_8010706C", functest_st1b_func_8010706C},
     {"st1b_Stg_leash_obj_init", functest_st1b_Stg_leash_obj_init},
     {"st1b_func_801066F4", functest_st1b_func_801066F4},
@@ -995,7 +995,7 @@ static const struct {
 
     {"st15_func_80101C40", functest_st15_func_80101C40},
     {"st0d_St0d_animation_preview_init", functest_st0d_St0d_animation_preview_init},
-    {"st1b_func_80108EDC", functest_st1b_func_80108EDC},
+    {"st1b_Flutter_step_talk_actor", functest_st1b_Flutter_step_talk_actor},
     {"st05_func_8012BD2C", functest_st05_func_8012BD2C},
     {"st1d_func_80107AF0", functest_st1d_func_80107AF0},
     {"st09_func_80107334", functest_st09_func_80107334},

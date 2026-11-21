@@ -22,3 +22,7 @@ Flutter_setup_area_6_scene = 0x80100E64; // type:func
 Flutter_setup_story_area_2 = 0x80100C68; // type:func
 Flutter_check_entry_8_story = 0x801014E4; // type:func
 Flutter_check_story_area_6_scene = 0x80100CFC; // type:func
+Flutter_step_talk_actor = 0x80108EDC; // type:func
+Flutter_init_talk_actor = 0x80108E2C; // type:func
+Flutter_update_talk_actor = 0x80108D94; // type:func
+Flutter_run_talk_actor_state = 0x80109120; // type:func
