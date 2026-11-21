@@ -3759,7 +3759,7 @@ s32 func_8010C46C(StgRec *);
  * f08 = 1. After the switch it always calls func_80051B68(obj, 1, 0, 0) and
  * func_800341BC(&pos, 0x28, 0, 0x8000, f01, ...) and clears the word at +0x320. */
 void func_8010BB8C(StgRec *obj) {
-    /* unused frame slot shared with the sibling functions st00:Stg_interactive_object_state, st09:func_8010A13C, st0e:func_8010148C (in other stage overlays): the same 72 B frame, registers saved at sp+56/60/64/68, unused local area sp+36..55 */
+    /* unused frame slot shared with the sibling functions st00:Stg_interactive_object_state, st09:Stg_interactive_object_state, st0e:func_8010148C (in other stage overlays): the same 72 B frame, registers saved at sp+56/60/64/68, unused local area sp+36..55 */
     s32 pad[2]; /* unused: the original frame is 8 bytes larger */
     u8 next; /* the new state, read before the case 3 flag stores to match the load order; a byte local too: an s32 changes 11 listing lines (which flag loads/stores surround the increment, which register carries the delayed state store) */
     u16 *flags = (u16 *)((u8 *)obj + 0x308); /* PS1-layout; declared before pl to match the prologue order */

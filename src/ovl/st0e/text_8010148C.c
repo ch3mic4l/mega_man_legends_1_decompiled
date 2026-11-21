@@ -44,7 +44,7 @@ STATIC_ASSERT(STG_OFF(St0eMotionBlock, timer) == 0x30, motion_timer_offset);
 /* DATA-OK: code, not data. The hex literals are field offsets, masks, matrix and GTE constants and the state-handler arithmetic of the stage objects; the unit passed the
  * hygiene check's 1024-literal limit as more of its functions became C. */
 
-/* The state handler of an interactive stage object (the same machine as st00 Stg_interactive_object_state, st09 func_8010A13C, st13 func_8010BB8C and st14 func_80108290: identical asm).
+/* The state handler of an interactive stage object (the same machine as st00 Stg_interactive_object_state, st09 Stg_interactive_object_state, st13 func_8010BB8C and st14 func_80108290: identical asm).
  * State byte +8: 0 runs the set-up func_801012F0 and goes on; 1 starts animation 0 when func_80101D20 answers nonzero, else animation 2 (speed 0x10) and sets group
  * flag 2; 2 waits until the player is bound to the record (PL_WORK f184) and lets func_80101D6C end the wait (nonzero: next state; zero: the player is released);
  * 3 waits for func_80042238 on the player, then puts the player in state 3 with the animation 0x30, clears his word +0xC, calls func_8002EE90(0x3FE, 1) and marks the

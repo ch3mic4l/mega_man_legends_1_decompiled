@@ -22,3 +22,4 @@ Stg_approach_player = 0x80102844; // type:func
 Stg_watch_update = 0x801179AC; // type:func
 Stg_spawn_pass = 0x8011A09C; // type:func
 Stg_spawn_pass_class21 = 0x801196C0; // type:func
+Stg_interactive_object_state = 0x8010A13C; // type:func

@@ -1,4 +1,4 @@
-/* st09/func_8010A13C.s has the same asm as st1d func_80113238 (the 1080 B F270 family): a copy of that one's test with the st09 callees
+/* st09/Stg_interactive_object_state.s has the same asm as st1d func_80113238 (the 1080 B F270 family): a copy of that one's test with the st09 callees
  * (the same three, by position). */
 /* DATA-OK: synthetic actor and player. Asm's eleven states and default,
  * fallthroughs, low-byte replies, signed byte branches and group/message
@@ -16,7 +16,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st09__func_8010A13C(StgRec *);
+void st09__Stg_interactive_object_state(StgRec *);
 #define BASE 0x140000u
 #define SIZE (sizeof(StgRec)+32)
 #define SOUND -1
@@ -131,11 +131,11 @@ static void run(unsigned mode,u16 group,unsigned binding,s32 first,s32 second,s3
     release_flags=(u8)(player[0]^0x80u); memcpy(&D_80098A58,&message,4);
     memcpy(ps1ram+BASE,expected,SIZE); memcpy(D_800B51B0,player,sizeof(player));
     planned=seen=0; model(mode,group,binding,first,second,probe,message);
-    st09__func_8010A13C((StgRec *)(ps1ram+BASE+16));
+    st09__Stg_interactive_object_state((StgRec *)(ps1ram+BASE+16));
     FT_CHECK(seen==planned); FT_CHECK(memcmp(ps1ram+BASE,expected,SIZE)==0 && memcmp(D_800B51B0,player,sizeof(player))==0);
     FT_CHECK((u32)D_80098A58==message);
 }
-void functest_st09_func_8010A13C(void) {
+void functest_st09_Stg_interactive_object_state(void) {
     static const s32 answers[]={0,1,2,4,8,16,32,64,128,0x100,-1,0xFF00,0x10080};
     static const s32 probes[]={0,1,-1,0x100,(-2147483647-1)};
     static const u16 groups[]={0,2,0xFFFD,0xFFFF};
