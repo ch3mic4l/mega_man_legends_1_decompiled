@@ -3009,11 +3009,11 @@ FC2_DOUBLE(FTG_ST1A_190EC, st1a__func_801190EC, (void *a, StgInitB *b, s32 c), (
 #undef FC2_DOUBLE
 
 FtCamOrbit *ft_hook_Camera_set_orbit_view;
-FtCamLook *ft_hook_func_800384A4;
+FtCamLook *ft_hook_Camera_aim_scene_at_point;
 void Camera_set_orbit_view(s32 *vec, s32 dist, s32 yaw, s32 pitch);
-void func_800384A4(s32 *eye, s32 *target, s32 unused_c, void *unused_obj);
+void Camera_aim_scene_at_point(s32 *eye, s32 *target, s32 unused_c, void *unused_obj);
 void __real_Camera_set_orbit_view(s32 *vec, s32 dist, s32 yaw, s32 pitch);
-void __real_func_800384A4(s32 *eye, s32 *target, s32 unused_c, void *unused_obj);
+void __real_Camera_aim_scene_at_point(s32 *eye, s32 *target, s32 unused_c, void *unused_obj);
 void __wrap_Camera_set_orbit_view(s32 *vec, s32 dist, s32 yaw, s32 pitch) {
     if (ft_hook_Camera_set_orbit_view != NULL) {
         ft_hook_Camera_set_orbit_view(vec, dist, yaw, pitch);
@@ -3021,19 +3021,19 @@ void __wrap_Camera_set_orbit_view(s32 *vec, s32 dist, s32 yaw, s32 pitch) {
         __real_Camera_set_orbit_view(vec, dist, yaw, pitch);
     }
 }
-void __wrap_func_800384A4(s32 *eye, s32 *target, s32 unused_c, void *unused_obj) {
-    if (ft_hook_func_800384A4 != NULL) {
-        ft_hook_func_800384A4(eye, target, unused_c, unused_obj);
+void __wrap_Camera_aim_scene_at_point(s32 *eye, s32 *target, s32 unused_c, void *unused_obj) {
+    if (ft_hook_Camera_aim_scene_at_point != NULL) {
+        ft_hook_Camera_aim_scene_at_point(eye, target, unused_c, unused_obj);
     } else {
-        __real_func_800384A4(eye, target, unused_c, unused_obj);
+        __real_Camera_aim_scene_at_point(eye, target, unused_c, unused_obj);
     }
 }
 _Static_assert(FT_SAME_TYPE(__real_Camera_set_orbit_view, Camera_set_orbit_view), "__real_Camera_set_orbit_view vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Camera_set_orbit_view, Camera_set_orbit_view), "__wrap_Camera_set_orbit_view vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_Camera_set_orbit_view, Camera_set_orbit_view), "FtCamOrbit vs Camera_set_orbit_view");
-_Static_assert(FT_SAME_TYPE(__real_func_800384A4, func_800384A4), "__real_func_800384A4 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_800384A4, func_800384A4), "__wrap_func_800384A4 vs its declaration");
-_Static_assert(FT_SAME_TYPE(*ft_hook_func_800384A4, func_800384A4), "FtCamLook vs func_800384A4");
+_Static_assert(FT_SAME_TYPE(__real_Camera_aim_scene_at_point, Camera_aim_scene_at_point), "__real_Camera_aim_scene_at_point vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Camera_aim_scene_at_point, Camera_aim_scene_at_point), "__wrap_Camera_aim_scene_at_point vs its declaration");
+_Static_assert(FT_SAME_TYPE(*ft_hook_Camera_aim_scene_at_point, Camera_aim_scene_at_point), "FtCamLook vs Camera_aim_scene_at_point");
 
 #include "ovl/stganim.h"
 FtGenHook *ft_hook_st17_ftcov1n;

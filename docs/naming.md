@@ -599,6 +599,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x800384A4` | `Camera_aim_scene_at_point` | func | Linked call at `0x8001E6A8`. The nonzero mode in `func_8001E550` supplies the scripted eye and world-space target. Saves the eye in `D_800A39A0` and aims via `func_80038370`. |
 | `PlayerSlot+1/+6` | `charge_level`, `charge` | fields | Linked `Player_reset_weapon_slots` and `Player_refill_selected_weapon` use byte 1 to index halfword 1 of the weapon table and copy that limit to halfword +6. The equip menu compares the same halfword with the limit returned by `func_80037604`. |
 | `main 0x80037594` | `Player_refill_selected_weapon` | func | Behaviour and layout (m7-mainname8 r1). START and SUPPORT equip or enhance the player's weapon then call this routine. It reloads the charge halfword at +6 of the selected weapon slot, using the same table and level byte as `Player_reset_weapon_slots`. |
 | `main 0x8001F3C8` | `Stage_enter_selected_area` | func | Behaviour. Linked calls at `0x800158C0`, `0x80015AD4` and `0x8005FDAC` enter the selected area. The function dispatches the stage overlay entry, queues the area sound file and resets transient stage work. |

@@ -466,9 +466,10 @@ void func_80038370(s32 *eye, s32 *target) {
     func_80037FB4(eye, dist, yaw, -ratan2(target[1] - eye[1], dist));
 }
 
-/* The camera's aim for an object (the second route of func_8001E550): copies the 16-byte camera position eye to D_800A39A0, then
- * aims it at target (func_80038370 copies it again). unused_c and unused_obj are not read (func_8001E550 passes the third sum and the object). */
-void func_800384A4(s32 *eye, s32 *target, s32 unused_c, void *unused_obj) {
+/* Save the scripted eye vector and aim the scene camera at its target.
+ * The caller also passes the object's Z offset and pointer, which this
+ * helper leaves unused. The eye and target each occupy four words. */
+void Camera_aim_scene_at_point(s32 *eye, s32 *target, s32 unused_c, void *unused_obj) {
     memcpy(D_800A39A0, eye, 16);
     func_80038370(eye, target);
 }

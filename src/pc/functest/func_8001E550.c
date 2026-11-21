@@ -6,7 +6,7 @@
  *     a0 / a1 are the stored +0x10 / +0x14 shifted down;
  *   - a2 = z >> 16 (all shifts arithmetic);
  *   - byte +8 == 0: Camera_set_orbit_view(a, (s16)h+0x4A, (s16)h+0x42, (s16)h+0x46);
- *   - else: b = ((w+0x70 + w+0xA0) >> 16, (w+0x74 + w+0xA4) >> 16, (w+0x78 + w+0xA8) >> 16); func_800384A4(a, b, w+0xA8, obj).
+ *   - else: b = ((w+0x70 + w+0xA0) >> 16, (w+0x74 + w+0xA4) >> 16, (w+0x78 + w+0xA8) >> 16); Camera_aim_scene_at_point(a, b, w+0xA8, obj).
  *
  * The fourth word a[3] is uninitialised in the asm (the C writes 0, an acknowledged deviation) and is not checked. The model runs on a
  * copy of the whole PS1 RAM image and the two images must be byte-identical after every case (the else branch's three stores, nothing
@@ -32,7 +32,7 @@ void __real_func_8001E550(void);
 
 typedef struct {
     int calls;
-    int which; /* 1: Camera_set_orbit_view, 2: func_800384A4 */
+    int which; /* 1: Camera_set_orbit_view, 2: Camera_aim_scene_at_point */
     s32 a[3], b[3];
     s32 s0, s1, s2;
     u8 *obj;
@@ -156,7 +156,7 @@ void functest_func_8001E550(void) {
 
     memcpy(saved, ps1ram, sizeof(saved));
     ft_hook_Camera_set_orbit_view = hook_orbit;
-    ft_hook_func_800384A4 = hook_look;
+    ft_hook_Camera_aim_scene_at_point = hook_look;
     for (i = 0; i < 256; i++) /* every table slot leads to its own random target record */
         wr(ps1ram, A_TAB + i * 4, PS1_KSEG0_BASE | (A_TGT + i * 0x40u));
     for (i = 0; i < 256 * 0x40u; i += 4)
@@ -192,6 +192,6 @@ void functest_func_8001E550(void) {
     __real_func_8001E550();
     FT_CHECK(!same_call(&want, &got));
     ft_hook_Camera_set_orbit_view = NULL;
-    ft_hook_func_800384A4 = NULL;
+    ft_hook_Camera_aim_scene_at_point = NULL;
     memcpy(ps1ram, saved, sizeof(saved));
 }

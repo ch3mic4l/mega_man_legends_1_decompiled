@@ -880,3 +880,4 @@ Fade_build_darkened_palettes = 0x800179FC; // type:func
 
 Game_run_main_task = 0x800155A4; // type:func
 Stage_enter_selected_area = 0x8001F3C8; // type:func
+Camera_aim_scene_at_point = 0x800384A4; // type:func

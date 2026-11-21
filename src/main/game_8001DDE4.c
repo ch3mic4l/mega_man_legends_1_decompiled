@@ -300,7 +300,7 @@ extern u8 D_800BC730[], D_800BC733, D_800BC739; /* D_800BC730: an object record 
 extern u32 D_800C4C6C[];
 extern s32 D_800BC740, D_800BC748, D_800BC7D0, D_800BC7D4, D_800BC7D8, D_800BC7E0, D_800BC7E4, D_800BC7E8;
 void Camera_set_orbit_view(s32 *origin, s32 distance, s32 yaw, s32 pitch);
-void func_800384A4(s32 *arg0, s32 *arg1, s32 arg2, void *arg3);
+void Camera_aim_scene_at_point(s32 *arg0, s32 *arg1, s32 arg2, void *arg3);
 
 void func_8001E550(void) {
     s32 eye[4]; /* VECTOR: the callees copy/read four words (Camera_set_orbit_view, func_80037FB4's vec[3]) */
@@ -338,7 +338,7 @@ void func_8001E550(void) {
     target[1] = (*(s32 *)(obj + 0x74) + *(s32 *)(obj + 0xA4)) >> 16;
     target_z_offset = *(s32 *)(obj + 0xA8);
     target[2] = (*(s32 *)(obj + 0x78) + target_z_offset) >> 16;
-    func_800384A4(eye, target, target_z_offset, obj);
+    Camera_aim_scene_at_point(eye, target, target_z_offset, obj);
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001E550);

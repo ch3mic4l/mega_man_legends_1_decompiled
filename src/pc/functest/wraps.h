@@ -910,4 +910,4 @@ extern FtHudTake *ft_hook_Hud_row_take;
 typedef void FtCamOrbit(s32 *vec, s32 dist, s32 yaw, s32 pitch);
 typedef void FtCamLook(s32 *eye, s32 *target, s32 unused_c, void *unused_obj);
 extern FtCamOrbit *ft_hook_Camera_set_orbit_view;
-extern FtCamLook *ft_hook_func_800384A4;
+extern FtCamLook *ft_hook_Camera_aim_scene_at_point;
