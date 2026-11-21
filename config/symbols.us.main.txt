@@ -511,4 +511,3 @@ Stage_choice_init = 0x8003B278; // type:func
 Map_visit_init = 0x8005DBB4; // type:func
 Hud_check_or_open_life_gauge = 0x8005D8C4; // type:func
 Hud_test_inhibit_after_cooldown = 0x8005D938; // type:func
-Moji_draw_card_mode_text = 0x8005BC90; // type:func

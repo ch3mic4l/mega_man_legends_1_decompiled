@@ -3276,9 +3276,3 @@ add rows of the table above here.
 | --- | --- | --- | --- |
 | `main 0x8005D8C4` | `Hud_check_or_open_life_gauge` (was `func_8005D8C4`) | func | `Player_hit_react` queries with zero or requests opening with a damage value. `Actor_action_reel_from_hit` passes 8 before subtracting life. The handlers reached through `Hud_life_gauge_dispatch` use the state at record 0 +0xD and `func_8005D4F8` starts the opening transition from state 0. The hit reaction fixture covers closed, opening, closing and cooldown paths. |
 | `main 0x8005D938` | `Hud_test_inhibit_after_cooldown` (was `func_8005D938`) | func | `Player_hit_react` checks this second after the zero-argument gauge query. Returns the close inhibit at record 0 +0xF unless +0x1C is positive. |
-
-### Card screen text (m7-mainname5 r1)
-
-| Address | Name | Kind | Source |
-| --- | --- | --- | --- |
-| `main 0x8005BC90` | `Moji_draw_card_mode_text` (was `func_8005BC90`) | func | Linked `MojiDrawFn` slot 7 at `0x8008AB00`. `Card_step_save_screen` and `Card_step_load_screen` pass 1 or 2 to `func_800665FC`, which sets the mode word read here before `func_8005ACA8` draws. |
