@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8010720C(rec)` of the st19 overlay (src/ovl/st19/text.c; the C symbol of the PC build is st19__func_8010720C): the idle step of a record
+/* Equivalence test of the FUNCTIONAL `St19_step_point_fx_then_flag(rec)` of the st19 overlay (src/ovl/st19/text.c; the C symbol of the PC build is st19__St19_step_point_fx_then_flag): the idle step of a record
  * with fA7 (the signed byte 0xA7) == -1. The asm (440 bytes), s0 = the record:
  *   - fA7 != -1: nothing. Else if the byte 0x36A is 0: func_8001A050(0x1B5, rec + 0x14) and the byte = 1.
  *   - the halfword f35E != 0: when (f35E & 3) == 0 (the sign-extended halfword): i = (byte 0x360 & 7) * 10, slot = byte D_80117B84[i], the 8 bytes D_80117B86[i..i+7] are copied (unaligned) to
@@ -29,7 +29,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st19__func_8010720C(StgRec *arg0);
+void st19__St19_step_point_fx_then_flag(StgRec *arg0);
 
 #define REC 0x001F0000u
 #define RECLEN 0xA00u
@@ -231,7 +231,7 @@ static int same_ranges(const u8 *a, const u8 *b) {
     return 1;
 }
 
-void functest_st19_func_8010720C(void) {
+void functest_st19_St19_step_point_fx_then_flag(void) {
     static const s32 f35es[] = {0, 4, 8, 1, 2, 3, 0x100, 0x104, 0x78, -4, -1, 0x7FFC, -32768, 12, 0, 0x200, 0x10, 5};
     static const s32 gauges[] = {0, -1, 1, 0x7FFF, -32768, 0x1234, -0x1234};
     static const u32 fa7s[] = {0xFF, 0xFF, 0xFF, 0x01, 0x7F, 0x00, 0xFE, 0x80};
@@ -322,7 +322,7 @@ void functest_st19_func_8010720C(void) {
 
         cl.n = 0;
         curlog = &cl;
-        st19__func_8010720C((StgRec *)(ps1ram + REC));
+        st19__St19_step_point_fx_then_flag((StgRec *)(ps1ram + REC));
         FT_CHECK(same_log(&lg, &cl));
         FT_CHECK(same_ranges(ps1ram, exp));
         memcpy(ps1ram, saved, PS1_RAM_SIZE);

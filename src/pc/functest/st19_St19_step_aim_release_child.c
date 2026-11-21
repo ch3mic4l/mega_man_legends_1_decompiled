@@ -7,10 +7,10 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st19__func_80104124(u8 *);
+void st19__St19_step_aim_release_child(u8 *);
 /* func_80103B3C dispatches D_801179E8 through this type in st19/text.c. */
 typedef void StgRawFn(u8 *);
-_Static_assert(FT_SAME_TYPE(st19__func_80104124, StgRawFn), "st19 body-part dispatch signature");
+_Static_assert(FT_SAME_TYPE(st19__St19_step_aim_release_child, StgRawFn), "st19 body-part dispatch signature");
 #define REC 0x1e0000u
 #define CHILD 0x1e1000u
 static StgRec *parent, *child, *redirect, *bearing_child;
@@ -46,7 +46,7 @@ static long long pitch_hook(int k, long long a, long long b, long long c) {
     FT_CHECK(k == FTG_CA4 && (void *)(intptr_t)a == &parent->f180[side] && (void *)(intptr_t)b == &player->pos);
     FT_CHECK(((uint64_t)c >> 16) == 32); np++; return -7;
 }
-void functest_st19_func_80104124(void) {
+void functest_st19_St19_step_aim_release_child(void) {
     u8 sp[sizeof(StgRec)], sc[sizeof(StgRec)], wp[sizeof(StgRec)], wc[sizeof(StgRec)];
     FtTurn *ot = ft_hook_func_80031BEC; FtBearing *ob = ft_hook_func_80031198;
     FtCone *oc = ft_hook_func_80031DCC; FtAlloc *oa = ft_hook_func_80031518;
@@ -89,7 +89,7 @@ void functest_st19_func_80104124(void) {
                 }
             }
         }
-        st19__func_80104124((u8 *)parent);
+        st19__St19_step_aim_release_child((u8 *)parent);
         FT_CHECK(memcmp(parent,wp,sizeof wp)==0); FT_CHECK(memcmp(child,wc,sizeof wc)==0);
         FT_CHECK(nc==(!timer && !active && !s)); FT_CHECK(na==attempted);
         FT_CHECK(nm==(!timer && exists)); FT_CHECK(nt==(!timer && !active && !s)+(!timer && exists && active));
@@ -98,7 +98,7 @@ void functest_st19_func_80104124(void) {
     /* The first turn callback may change yaw; the assembly reloads it. */
     memset(parent, 0, sizeof *parent); parent->f56 = 0x345;
     side = 2; cone = 0; mutate_yaw = 1;
-    st19__func_80104124((u8 *)parent);
+    st19__St19_step_aim_release_child((u8 *)parent);
     FT_CHECK(parent->f56 == 0x10d);
     mutate_yaw = 0;
     /* ApplyMatrix may change the child address: subsequent loads must use the new one. */
@@ -111,7 +111,7 @@ void functest_st19_func_80104124(void) {
         put32((u8 *)parent, 0x310, PS1_A(child)); side = 4; allocation = 0; redirect = other;
         other->f1C = 11; other->f20 = 22; other->f24 = 33;
         parent->f180[4].vx = 100; parent->f180[4].vy = 200; parent->f180[4].vz = 300;
-        st19__func_80104124((u8 *)parent);
+        st19__St19_step_aim_release_child((u8 *)parent);
         FT_CHECK(other->pos.x == 111 && other->pos.y == 222 && other->pos.z == 333);
         FT_CHECK(other->f1C == 111 * 65536 && other->f20 == 222u * 65536 && other->f24 == 333u * 65536);
         FT_CHECK(child->pos.x == 0x400 && child->f1C == -31 && child->f20 == 70000 && child->f24 == 24);
@@ -128,7 +128,7 @@ void functest_st19_func_80104124(void) {
         put32((u8 *)parent, 0x310, PS1_A(child));
         parent->f180[4].vz = 0x7d14;
         side = 4; ps1ram[12] = 0; overlap = 1; bearing_child = (StgRec *)ps1ram;
-        st19__func_80104124((u8 *)parent);
+        st19__St19_step_aim_release_child((u8 *)parent);
         FT_CHECK(memcmp((u8 *)parent + 0x310 /* PS1-layout */, "\0\0\0\200", 4) == 0);
         overlap = 0; bearing_child = NULL; child = ordinary; ps1ram[12] = saved_zero;
     }

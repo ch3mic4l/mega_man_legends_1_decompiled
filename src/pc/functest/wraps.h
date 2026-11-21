@@ -38,7 +38,7 @@ extern FtOuterProduct *ft_hook_OuterProduct0;
 extern FtVectorNormal *ft_hook_VectorNormal;
 extern FtNormalColour *ft_hook_NormalColorCol;
 
-/* Cone probe for st19_func_80104124. */
+/* Cone probe for st19_St19_step_aim_release_child. */
 typedef s32 FtCone(VECTOR *, s32, s32, VECTOR *, s32, s32);
 extern FtCone *ft_hook_func_80031DCC;
 typedef s32 FtShortCone(SVECTOR *, s32, s32, SVECTOR *, s32, s32);

@@ -1831,7 +1831,7 @@ typedef struct {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the st19 sub-record at +0x2C8 is a raw (u8 *) view held across func_800322A8 (D7; it needs a typed st19 sub-record first) and
  * sub.f4's high byte is cleared through a narrow cast; the cast word stores are the pair macros (m7-matchsweep2). */
-void func_801039B8(u8 *obj) {
+void St19_init_part_record(u8 *obj) {
     StgRec *rec = (StgRec *)obj;
     u8 i; /* unsigned byte counter (D9): the asm zero-extends it (`andi v0,a0,0xFF` for the entry offset and before `sltiu v0,v0,5`); an int counter drops the andi and is 36 B short (352 vs 388 B, 24 differing lines) */
     u8 *sub;
@@ -1877,7 +1877,7 @@ void func_801039B8(u8 *obj) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801039B8);
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", St19_init_part_record);
 #endif
 
 s32 func_8003648C(void *, u8 *);
@@ -2044,7 +2044,7 @@ PS1_LAYOUT(St19BodyWork, 0x88);
 
 /* FUNCTIONAL: aims a body part at the player, maintains its spawned child and releases it. */
 #ifdef NON_MATCHING
-void func_80104124(u8 *raw) {
+void St19_step_aim_release_child(u8 *raw) {
     StgRec *rec = (StgRec *)raw; /* D_801179E8 is dispatched through StgRawFn. */
     St19BodyWork *work = (St19BodyWork *)((u8 *)rec + 0x2C8 /* PS1-layout */);
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -2132,7 +2132,7 @@ void func_80104124(u8 *raw) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80104124);
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", St19_step_aim_release_child);
 #endif
 
 /* The halfword at +0x330: when > 0x800 it becomes (v + 0x20) & 0xFFF, else it is cleared and mask
@@ -2698,7 +2698,7 @@ extern u8 D_80117ACC[];
  * (position from f180[0], f56 copied, f0C of this record = its f01, read even when NULL), sets the
  * sub fields at +0x2E8 and calls Hud_row_take(rec, 0, 0, 0x60, 0x2C786060). */
 #ifdef NON_MATCHING
-void func_8010556C(u8 *h) {
+void St19_init_eight_point_actor(u8 *h) {
     StgRec *r = (StgRec *)h;
     u8 *sub;
     StgRec *child;
@@ -2785,7 +2785,7 @@ void func_8010556C(u8 *h) {
     Hud_row_take((u8 *)r, 0, 0, 0x60, 0x2C786060);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_8010556C);
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", St19_init_eight_point_actor);
 #endif
 
 extern u8 D_800A395F;
@@ -2959,7 +2959,7 @@ void func_80030EE8(u8 *, StgPos *, s32);
 s32 func_800302E4(u8 *, u8 *);
 
 /* Kind 0x41 in st19's scratchpad +0x58 dispatch table uses the 0x3C0-byte
- * pool. Its init and update (func_8010556C and St19_update_eight_point_actor) use this work
+ * pool. Its init and update (St19_init_eight_point_actor and St19_update_eight_point_actor) use this work
  * area at +0x2E8. D_80117B48 dispatches the two firing steps. */
 typedef struct {
     u32 state_words[3];
@@ -3631,7 +3631,7 @@ s32 func_80042208(void);
 /* Runs only when fA7 is -1: plays sound 0x1B5 once (f36A), then while the f35E countdown runs spawns kind 5 effects
  * (func_80031618) at f180 points picked and offset by the 10-byte rows of D_80117B84. When it ends, func_80042208 decides: either
  * func_8001DA8C(0x52), sound 0xA4 and f09 advances, or the countdown restarts. */
-void func_8010720C(StgRec *r) {
+void St19_step_point_fx_then_flag(StgRec *r) {
     StgFx *fx;
     u8 slot;
 
@@ -3666,7 +3666,7 @@ void func_8010720C(StgRec *r) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_8010720C);
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", St19_step_point_fx_then_flag);
 #endif
 
 /* Empty: the body does nothing. */

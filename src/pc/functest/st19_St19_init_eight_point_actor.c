@@ -16,7 +16,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-void st19__func_8010556C(u8 *);
+void st19__St19_init_eight_point_actor(u8 *);
 #define REC 0x140000u
 #define CHILD 0x144000u
 #define TB 0x149000u      /* the table D_80098844 points at: 256 descriptor addresses */
@@ -94,7 +94,7 @@ static long long hit(int kind, long long a, long long b, long long c) {
     expected_child[1] = ps1ram[CHILD + 1] = child_01;
     return (long long)(uintptr_t)(ps1ram + CHILD);
 }
-void functest_st19_func_8010556C(void) {
+void functest_st19_St19_init_eight_point_actor(void) {
     static const u8 vals[] = {0, 1, 0x7F, 0x80, 0xFF};
     static const u16 halves[] = {0, 1, 0x7FFF, 0x8000, 0xFFFF};
     static const u8 low1[] = {0x5A, 0xA5, 0x80, 0xFF, 0x01}; /* PS1 RAM byte 1 for a NULL child */
@@ -140,7 +140,7 @@ void functest_st19_func_8010556C(void) {
         /* the stores before the first call */
         put16(expected, 0x54, 0); put16(expected, 0x58, 0); expected[0] |= 0x42;
         calls = 0;
-        st19__func_8010556C(ps1ram + REC);
+        st19__St19_init_eight_point_actor(ps1ram + REC);
         FT_CHECK(calls == 5);
         /* the child (a NULL child is not written) */
         if (!null_child) {

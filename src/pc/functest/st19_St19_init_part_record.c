@@ -15,7 +15,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st19__func_801039B8(u8 *);
+void st19__St19_init_part_record(u8 *);
 #define REC 0x140000u
 #define TB 0x149000u   /* the table D_80098844 points at */
 #define DESC 0x14A000u /* the descriptor */
@@ -55,7 +55,7 @@ static long long call(int kind, long long a, long long b, long long c) {
     calls++;
     return 0;
 }
-void functest_st19_func_801039B8(void) {
+void functest_st19_St19_init_part_record(void) {
     static const u8 vals[] = {0, 1, 0x0F, 0x10, 0x80, 0xFF};
     static u8 saved[sizeof(expected)], saved_tb[0x108], saved_desc[0x10];
     u32 saved_dw;
@@ -76,7 +76,7 @@ void functest_st19_func_801039B8(void) {
         memset(ps1ram + TB, 0, sizeof(saved_tb));
         put16(0x54, 0); put16(0x58, 0); expected[0] |= 0x42;
         calls = 0;
-        st19__func_801039B8(ps1ram + REC);
+        st19__St19_init_part_record(ps1ram + REC);
         FT_CHECK(calls == 3);
         put16(0x334, 0x960); put16(0x344, 0xB4); expected[0x349] = expected[0x34A] = 0;
         put16(0x336, 0); put16(0x338, 0); put16(0x33A, 0); expected[0x34D] = 0;
