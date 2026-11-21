@@ -8396,8 +8396,8 @@ void Moji_sub_0A_frame_flash(MojiSlot *slot) {
     PS1_P(u8, slot->prim[0])[7] = 0x28;
     PS1_P(u8, slot->prim[0])[7] |= 2;
     PS1_P(u8, slot->prim[0])[4] = ((u8 *)slot->prim)[0x18]; /* PS1-layout: the byte at +0xB0 */
-    PS1_P(u8, slot->prim[0])[5] = ((u8 *)slot->prim)[0x19];
-    PS1_P(u8, slot->prim[0])[6] = ((u8 *)slot->prim)[0x1A];
+    PS1_P(u8, slot->prim[0])[5] = ((u8 *)slot->prim)[0x19]; /* PS1-layout */
+    PS1_P(u8, slot->prim[0])[6] = ((u8 *)slot->prim)[0x1A]; /* PS1-layout */
     mode = PS1_P(DR_MODE, *prim_ptr);
     *prim_ptr = PS1_A(mode + 1);
     SetDrawMode(mode, 0, 0, GetTPage(0, 0, 0x3C0, 0x100), NULL);
