@@ -4299,6 +4299,9 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st17 0x80117370` | `St17_cue_04_request_entry_2` | func | Behaviour (m7-stgsingle7 r1). Cue 4 step 0 in linked `D_801218E0` at 0x8012190C. Clears the linked actor flag and requests entry 2. |
 | `st17 0x801173C4` | `St17_cue_05_00_release_link_and_request_entry_3` | func | Behaviour (m7-stgsingle7 r1). Cue 5 step 0 in linked `D_801218E0` at 0x80121914. Returns the f24 actor to its pool, sets the flag on f28 and requests entry 3. |
 | `st17 0x80117420` | `St17_cue_05_01_copy_title_and_release_link` | func | Behaviour (m7-stgsingle7 r1). Cue 5 step 1 in linked `D_801218E0` at 0x8012191C. Copies title record 2 row 1, marks status 3, returns the f28 actor to its pool and spawns from D_8012123C. |
+| `st17 0x80119BDC` | `St17_step_tint_scene_cue_01` | func | Behaviour (m7-stgsingle7 r1). Linked `D_80122A34` cue 0 step 1 at 0x80122A40. Requests entry 0, starts the linked actor, spawns the cue actor and effect emitters, then advances the other linked actor on ticks 21 and 31. |
+| `st17 0x80119D28` | `St17_step_tint_scene_cue_02` | func | Behaviour (m7-stgsingle7 r1). Linked `D_80122A34` cue 0 step 2 at 0x80122A48. Returns the linked actor to its pool, spawns from D_80122704 and sets up two effect emitters. |
+| `st17 0x80119DE8` | `St17_step_tint_scene_cue_03` | func | Behaviour (m7-stgsingle7 r1). Linked `D_80122A34` cue 0 step 3 at 0x80122A50. Releases f2C, spawns from D_80122718 and advances f30 at tick 20. |
 
 ## Per-task naming notes
 

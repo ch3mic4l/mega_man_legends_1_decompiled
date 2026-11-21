@@ -480,19 +480,19 @@ extern u8 D_80122A04[0x18];
 u8 * func_80105530(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 void St17_draw_screen_tint(void);
 
-/* At selected f10 values, reset the controller, start a table, spawn records or
- * advance linked object state; always draw through St17_draw_screen_tint.
- * The scene sequence and spawned record kinds are not identified. */
-void func_80119BDC(StgRec *record) {
-    u8 *obj;
+/* Requests entry 0 and starts the linked actor on tick zero. Sets up
+ * three effect emitters on tick 1 and advances the other actor on ticks
+ * 21 and 31. Draws the screen tint on every call. */
+void St17_step_tint_scene_cue_01(StgRec *controller) {
+    StgRec *linked_actor;
 
-    switch (record->f10) {
+    switch (controller->f10) {
     case 0:
         St17_request_entry(0);
-        obj = PS1_P(u8, record->f24);
-        obj[0] &= 0xFD; /* PS1-layout */
-        obj = PS1_P(u8, record->f24); /* matching form: f24 read twice (a cached local changes 22 lines and shrinks the function from 332 to 316 B) */
-        obj[8] += 1; /* PS1-layout */
+        linked_actor = PS1_P(StgRec, controller->f24);
+        linked_actor->f00 &= 0xFD;
+        linked_actor = PS1_P(StgRec, controller->f24); /* matching form: f24 read twice (a cached local changes 22 lines and shrinks the function from 332 to 316 B) */
+        linked_actor->f08 += 1;
         func_8001EAE8(D_801226F0);
         func_8002EE90(0x60, 0x80);
         break;
@@ -503,8 +503,8 @@ void func_80119BDC(StgRec *record) {
         break;
     case 21:
     case 31:
-        obj = PS1_P(u8, record->f28);
-        obj[8] += 1; /* PS1-layout */
+        linked_actor = PS1_P(StgRec, controller->f28);
+        linked_actor->f08 += 1;
         break;
     }
     St17_draw_screen_tint();
@@ -512,13 +512,13 @@ void func_80119BDC(StgRec *record) {
 extern u8 D_80122704[];
 extern u16 D_80122A1C[];
 
-/* A scripted-scene handler of an st17 object (caller unknown, installed through a table), stepped by the counter f10: at 0 it frees the object at f28 (func_8003187C), starts the object
- * table D_80122704 (func_8001EAE8) and calls func_8002EE90(0x60, 0x80) (meaning unknown); at 1 it makes two func_80105530 records from D_80122A1C; other values do nothing. Always ends with St17_draw_screen_tint.
- * Argument: the object record. No return value. */
-void func_80119D28(StgRec *obj) {
-    switch (obj->f10) {
+/* Returns the linked actor to its pool and spawns the next actor on
+ * tick zero. Sets up two effect emitters on tick 1 and draws the
+ * screen tint on every call. */
+void St17_step_tint_scene_cue_02(StgRec *controller) {
+    switch (controller->f10) {
     case 0:
-        func_8003187C(PS1_P(u8, obj->f28));
+        func_8003187C(PS1_P(u8, controller->f28));
         func_8001EAE8(D_80122704);
         func_8002EE90(0x60, 0x80);
         break;
@@ -535,14 +535,15 @@ void func_80119D28(StgRec *obj) {
 extern u8 D_80122718[];
 extern s32 D_80122A2C[];
 
-/* Use f10 to release a linked object, start D_80122718, spawn a record or
- * advance the f30 object; always draw through St17_draw_screen_tint. The scene sequence is unknown. */
-void func_80119DE8(StgRec *obj) {
-    u8 *temp;
+/* Returns the f2C actor to its pool and spawns the next actor on
+ * tick zero. Sets up an effect emitter on tick 1 and advances the f30
+ * actor on tick 20. Draws the screen tint on every call. */
+void St17_step_tint_scene_cue_03(StgRec *controller) {
+    StgRec *linked_actor;
 
-    switch (obj->f10) {
+    switch (controller->f10) {
     case 0:
-        func_8003187C(PS1_P(u8, obj->f2C));
+        func_8003187C(PS1_P(u8, controller->f2C));
         func_8001EAE8(D_80122718);
         func_8002EE90(0x60, 0x80);
         break;
@@ -550,8 +551,8 @@ void func_80119DE8(StgRec *obj) {
         func_80105530((u16 *)D_80122A2C, 0xA, 3, 0x14, -5, 0);
         break;
     case 20:
-        temp = PS1_P(u8, obj->f30);
-        temp[8] += 1; /* PS1-layout */
+        linked_actor = PS1_P(StgRec, controller->f30);
+        linked_actor->f08 += 1;
         break;
     }
     St17_draw_screen_tint();
