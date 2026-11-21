@@ -141,7 +141,7 @@ void func_80107638(StgRec *arg0, StgFx *arg1);
 void func_80107678(StgRec *arg0, StgFx *arg1);
 extern u32 D_8010E138[];
 void func_80107EBC(ObjHdr *arg0);
-void func_801082D0(StgRec *arg0);
+void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_8010E14C[];
 void func_80108394(ObjHdr *arg0);
 void func_801089AC(StgRec *arg0);

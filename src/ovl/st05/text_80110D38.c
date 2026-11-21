@@ -564,14 +564,15 @@ animate:
     *(u32 *)sub = 0; /* PS1-layout: the word over flags, f2 and cnt of the StgSub tail */
 }
 
-s32 func_80111478(StgRec *);
+s32 Stg_talk_npc_wait_select(StgRec *);
 
-/* A five-phase greeting: phase 0 sets the object up (func_80110C64), phase 1 waits for func_80111478, phase 2 turns the object
+/* A five-phase greeting: phase 0 sets the object up (func_80110C64), phase 1 waits for Stg_talk_npc_wait_select, phase 2 turns the object
  * (f56) toward the player and, once the step is 0 and func_8003A13C returns 0, calls func_80053A08(0, 0x2A) and func_800322A8(rec, 8, 0), phase 3 waits
  * for bit 27 of D_80098A58 to clear and calls Camera_move_end_scene_restore, and phase 4 waits for func_8003A13C to return 0, then clears bit 6 of the
  * player's fBD, sets bit 1 of its f00 and returns to phase 1. Every call ends with func_80051B68(rec, 1, -1, 0).
- * unused_context (the handler table D_80131364's second argument) is unused. */
-void func_80111178(StgRec *obj, s32 *unused_context) {
+ * unused_context (the handler table D_80131364's second argument) is unused.
+ * Slot 1 of the two-entry actor handler table D_80131364. */
+void Stg_talk_npc_step(StgRec *obj, s32 *unused_context) {
     PL_WORK *pl;
     s32 turn;
 
@@ -582,7 +583,7 @@ void func_80111178(StgRec *obj, s32 *unused_context) {
         obj->f08++;
         break;
     case 1:
-        if (func_80111478(obj) != 0) {
+        if (Stg_talk_npc_wait_select(obj) != 0) {
             obj->f08++;
         }
         break;
@@ -707,8 +708,9 @@ extern s32 D_80137E80[4];
 
 /* When this object is the one the player selected (D_800B5334): sets f64 to an eighth of the bearing from the object to the player (func_80031BEC, measured from f56 within
  * 0x800), unbinds the player from it (f184 = 0, flag bit 1 cleared, fBD bit 0x40 set), copies the object's point f180[0] (lowered by 0x20) to D_80137E80 and starts a camera
- * move to it (Camera_move_start_scene_hold) facing the object from the player; returns 1, else 0. The st06 twin is func_8010F024. */
-s32 func_80111478(StgRec *obj) {
+ * move to it (Camera_move_start_scene_hold) facing the object from the player; returns 1, else 0. The st06 twin is func_8010F024.
+ * State 1 of Stg_talk_npc_step: waits for the player to pick this record. */
+s32 Stg_talk_npc_wait_select(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
 

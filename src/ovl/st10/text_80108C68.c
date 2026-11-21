@@ -183,8 +183,9 @@ s32 func_8004B414(u8 *);
  * moves the record and reads the hit mask; when the target point sub->target is farther than the byte f0D times 128 it takes sub-state 0xA with a countdown of
  * f0D * 4, else it steers by the heading step f66 and counts the countdown down, at 0 it draws a short new one (1..32) and goes to 2; 2 waits for the animation to
  * end (fA7 < 0), stops it and goes to 3, which counts the countdown down to 0 and returns to 0; 10 turns toward sub->target and goes to 11 when the turn is done; 11 and 15
- * keep walking while the countdown runs; 20 turns toward the heading sub->heading and goes to 1. */
-void func_80108C68(StgRec *obj) {
+ * keep walking while the countdown runs; 20 turns toward the heading sub->heading and goes to 1.
+ * Slot 1 of the walking object's two-entry handler table D_80114708. */
+void Stg_walker_step(StgRec *obj) {
     StgSteerSub *sub = (StgSteerSub *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 turn;
     u32 hit;
@@ -678,14 +679,15 @@ extern u32 D_8011487C[];
 /* Init: initializes the record's motion from its descriptor row (D_80114748) and the transformed direction
  * of its +0x8C matrix, registers it in the stage bank (func_8002F9C4), seeds its trail, and runs
  * func_8010A3C0 and the row's handler (D_8011487C).
- * The same function as st06's func_8011B5F0 (identical asm: tools/families.py). */
-void func_80109AA8(StgRec *obj) {
+ * The same function as st06's Stg_homing_shot_init (identical asm: tools/families.py).
+ * Slot 0 of the homing projectile's state table (by f08) D_8011489C. */
+void Stg_homing_shot_init(StgRec *obj) {
     SVECTOR sv;
     VECTOR dir;
     VECTOR out;
     s32 tv;
     s32 m; /* the sign-extended copy of tv, a separate s32 local: an s16 local gets another register */
-    /* unused frame slot shared with the sibling functions st0b:func_8010E8DC, st10:func_80109AA8, st17:func_8010FB1C (in other stage overlays): the same 104 B frame, registers saved at sp+88/92/96/100, unused local area sp+36..39 */
+    /* unused frame slot shared with the sibling functions st0b:Stg_homing_shot_init, st10:Stg_homing_shot_init, st17:Stg_homing_shot_init (in other stage overlays): the same 104 B frame, registers saved at sp+88/92/96/100, unused local area sp+36..39 */
     s32 pad[8]; /* unused: the original frame is 0x20 bytes larger */
 
     STG_SET_HALF_PAIR(obj->fBC, obj->fBE, 0, 0);
@@ -748,8 +750,9 @@ extern u8 D_8011476C[];
 extern u32 D_80114884[];
 extern u32 D_8011488C[];
 
-/* The same body as st19 func_80109304 (a homing projectile's per-frame step; see there). */
-void func_80109E50(StgRec *proj) {
+/* The same body as st19 Stg_homing_shot_step (a homing projectile's per-frame step; see there).
+ * Slot 1 of the homing projectile's state table (by f08) D_8011489C, after Stg_homing_shot_init. */
+void Stg_homing_shot_step(StgRec *proj) {
     SVECTOR heading;
     SVECTOR dir;
     s32 to_target[3];
@@ -959,8 +962,9 @@ extern u8 D_801148B5[11];
 /* Sets up the effect record that st05's func_801204C4 steps from its table st05's D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
  * texture bytes: 0x40 / 0x80, or the first pair of D_801148A8 (flag 8 clear) / D_801148B4 with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
  * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when func_80049C24 returns nonzero, else to the next one.
- * The same function as st05's func_80120560 (identical asm: tools/families.py). */
-void func_8010A700(StgRec *obj) {
+ * The same function as st05's Stg_sprite_drop_init (identical asm: tools/families.py).
+ * Slot 0 of the sprite drop's state table (by f08) D_801148C0. */
+void Stg_sprite_drop_init(StgRec *obj) {
     u32 flags;
 
     obj->f00 |= 0x22;
@@ -1028,8 +1032,9 @@ extern u8 D_801148B5[11]; /* element 1 of D_801148B4, same bound */
  * D_801148A8 / D_801148B4 tables plus func_8002CA10, or a step of the u16 at 0x9A. While f0B runs and pos.y < 0
  * it moves (velocity f44..f48, accelerated by f4C..f50, func_80030150); otherwise it frees itself (f00 = 0, func_800318D8).
  * f08 advances when word 0xBC has mask 0x02000000 (cleared, return); else after func_800341BC when
- * func_80049C24 is non-zero, whose result goes to func_80037738 unless f0F has mask 4. */
-void func_8010A8C4(StgRec *rec) {
+ * func_80049C24 is non-zero, whose result goes to func_80037738 unless f0F has mask 4.
+ * Slot 1 of the sprite drop's state table (by f08) D_801148C0. */
+void Stg_sprite_drop_step(StgRec *rec) {
     u32 flags = rec->f0F;
     s32 k;
     s32 ret;
@@ -1082,8 +1087,9 @@ void func_8010A8C4(StgRec *rec) {
 
 void func_8010AB98(StgRec *arg0, StgFx *arg1);
 void func_8010ABD8(StgRec *arg0, StgFx *arg1);
-/* fx = func_80031618(). When it is non-null: func_8010AB98(obj, fx) if f0F has mask 1, otherwise func_8010ABD8(obj, fx). f00 = 0 in every case; then func_800318D8(obj). */
-void func_8010AB2C(StgRec *obj) {
+/* fx = func_80031618(). When it is non-null: func_8010AB98(obj, fx) if f0F has mask 1, otherwise func_8010ABD8(obj, fx). f00 = 0 in every case; then func_800318D8(obj).
+ * Slot 2 of the sprite drop's state table (by f08) D_801148C0. */
+void Stg_sprite_drop_end(StgRec *obj) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();

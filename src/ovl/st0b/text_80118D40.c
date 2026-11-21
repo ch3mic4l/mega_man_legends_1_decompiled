@@ -370,7 +370,7 @@ extern u32 D_8011BCAC[];
 void func_80113A60(ObjHdr *h);
 extern u32 D_8011BCBC[];
 void func_80114324(ObjHdr *arg0);
-void func_80114738(StgRec *arg0);
+void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_8011BD50[];
 void func_801147FC(ObjHdr *arg0);
 void func_80114B24(StgRec *arg0);

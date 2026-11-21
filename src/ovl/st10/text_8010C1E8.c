@@ -345,8 +345,9 @@ extern s16 D_8011493C[4][2];
  * 31: when the f00 of the record at the word 0x44 is 0: state = 0x28.
  * 40: when func_8003A13C() is 0: when f0C has no mask 8: pl->f09 = 0x10, pl byte 0xA = 2, pl->f184 = 0, pl->fBD &= 0xBF; then, whether or not f0C had mask 8: state++.
  * 41: f08 = 1, f09 = 0, state = 0; when f0C has mask 4: func_80031A4C(o).
- * After the switch, when pl->f09 is 0xB or 0xC: Moji_work_stop_all(), pl->f184 = 0, pl->fBD &= 0xBF, f08 = 1, f09 = 0, state = 0; when f0C has mask 4: func_80031A4C(o). */
-void func_8010C4F0(StgRec *obj) {
+ * After the switch, when pl->f09 is 0xB or 0xC: Moji_work_stop_all(), pl->f184 = 0, pl->fBD &= 0xBF, f08 = 1, f09 = 0, state = 0; when f0C has mask 4: func_80031A4C(o).
+ * Slot 3 of the event object's four-entry handler table D_80114920. */
+void Stg_chance_event_step(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *p;
     u32 *m;

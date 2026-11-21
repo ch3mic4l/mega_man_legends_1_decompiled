@@ -459,7 +459,7 @@ PS1_LAYOUT(StgSpawnHdr, 12);
  * and, for the classes 0x20, 0x40, 0x60, the halfwords +0x54, +0x58, +0x5C and +0x60 cleared and +0x56 and +0x5E = (entry byte 7) << 4. The pair
  * (the entry's index in the list, the record's byte 1) is appended to D_801224EC, which ends with 0xFF, 0xFF. Then the record's bytes 0x1C and 0x1D get
  * the low bytes of the header's halfwords +2 and +0 and its byte +8 = 1. */
-void func_80111CD0(StgRec *rec);
+void Stg_watch_spawn_list(StgRec *rec);
 void func_8011216C(ObjHdr *h);
 s32 func_8003AC24(s32);
 s32 Map_cell_tile(s16 *);
@@ -640,16 +640,17 @@ void func_80118AA0(ObjHdr *h);
  * byte; kinds above 4 do no more. It stores the three words of the picture (+0x14, +0x18 and the halfwords +0x24 / +0x26), the size bytes +0x22 / +0x23 and the state bytes
  * +8 / +9 (+0xA / +0xB) of each kind: kind 0 and kind 2 are the plain ones, kind 1 picks the colour word and the halfword +0x26 by the signed byte +0xC (0, 1, 2),
  * kind 4 is kind 2's twin with the flag 0x20. Kind 3 copies the two three-byte tables D_8010029C and D_801002A0 to the stack and sets the halfword +0x24 from the first by
- * the index in +0xC and replaces +0xC by the entry of the second, with flag 0x20. What the kinds stand for is not decoded. Proposed name: Stg09_fx_init (docs/naming.md); its equivalence test, src/pc/functest/st09_func_80116C14.c, stays. */
+ * the index in +0xC and replaces +0xC by the entry of the second, with flag 0x20. What the kinds stand for is not decoded. Its equivalence test, src/pc/functest/st09_Stg_sprite_fx_init.c, stays. */
 typedef struct {
     s8 b[3];
 } Bytes3;
 extern Bytes3 D_80100308;
 extern Bytes3 D_8010030C;
-/* The same function as st09's func_80116C14 (identical asm: tools/families.py). */
+/* The same function as st09's Stg_sprite_fx_init (identical asm: tools/families.py). */
 /* Sets mask 0x02 of kind and initializes the sprite and state from f3.
- * Some variants use f0C to select colour or table entries. */
-void func_80118B1C(StgRec *h) {
+ * Some variants use f0C to select colour or table entries.
+ * Slot 0 of the sprite effect's state table (by f08) D_8011CE60. */
+void Stg_sprite_fx_init(StgRec *h) {
     StgFx *obj = (StgFx *)h;
     Bytes3 tab_f24;
     Bytes3 tab_f0C;
@@ -729,10 +730,11 @@ void func_80118B1C(StgRec *h) {
     }
 }
 
-/* The same function as st09's func_80116EA4 (identical asm: tools/families.py). */
+/* The same function as st09's Stg_sprite_fx_fade_grow (identical asm: tools/families.py). */
 /* Ticks the effect countdown and adjusts colour and f24 while active.
- * Releases the effect through func_80031988 when the countdown expires. */
-void func_80118DAC(StgRec *rec) {
+ * Releases the effect through func_80031988 when the countdown expires.
+ * Slot 1 of the sprite effect's state table (by f08) D_8011CE60. */
+void Stg_sprite_fx_fade_grow(StgRec *rec) {
     rec->f0B--;
     if (rec->f0B == 0) {
         func_80031988((u8 *)rec);
@@ -742,10 +744,11 @@ void func_80118DAC(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0x24) += 8; /* PS1-layout */
 }
 
-/* The same function as st09's func_80116F08 (identical asm: tools/families.py). */
+/* The same function as st09's Stg_sprite_fx_brighten (identical asm: tools/families.py). */
 /* Initializes the effect colour and colour step from f0C. Updates
- * colour as f24 grows, then clears f24 and advances f09 at the limit. */
-void func_80118E10(StgRec *rec) {
+ * colour as f24 grows, then clears f24 and advances f09 at the limit.
+ * Slot 2 of the sprite effect's state table (by f08) D_8011CE60. */
+void Stg_sprite_fx_brighten(StgRec *rec) {
     StgFx *fx = (StgFx *)rec;
     s16 old_f24; /* matching: old_f24 stays an s16 (an s32 local removes the eight-byte frame, changes twelve listing lines and shrinks the function by twelve bytes) */
     s32 mode;
@@ -784,8 +787,9 @@ void func_80118E10(StgRec *rec) {
     fx->f18 += fx->f26;
 }
 
-/* When f24 is <= 0 it calls func_80031988(slot); otherwise f24 -= 8 and f18 -= f26. */
-void func_80118EF4(StgRec *rec) { /* a D_8011CE60 handler, called through StgFn; the slot is an effect (StgFx) */
+/* When f24 is <= 0 it calls func_80031988(slot); otherwise f24 -= 8 and f18 -= f26.
+ * Slot 3 of the sprite effect's state table (by f08) D_8011CE60. */
+void Stg_sprite_fx_fade_shrink(StgRec *rec) { /* a D_8011CE60 handler, called through StgFn; the slot is an effect (StgFx) */
     if (((StgFx *)rec)->f24 <= 0) {
         func_80031988((u8 *)rec);
         return;
@@ -794,10 +798,11 @@ void func_80118EF4(StgRec *rec) { /* a D_8011CE60 handler, called through StgFn;
     ((StgFx *)rec)->f18 -= ((StgFx *)rec)->f26;
 }
 
-/* The same function as st09's func_80117040 (identical asm: tools/families.py). */
+/* The same function as st09's Stg_sprite_fx_fade_spread (identical asm: tools/families.py). */
 /* Adjusts the effect's colour and f24 and ticks f09. Releases the
- * effect through func_80031988 when f09 has reached zero. */
-void func_80118F48(StgRec *rec) {
+ * effect through func_80031988 when f09 has reached zero.
+ * Slot 4 of the sprite effect's state table (by f08) D_8011CE60. */
+void Stg_sprite_fx_fade_spread(StgRec *rec) {
     if (rec->f09 == 0) {
         func_80031988((u8 *)rec);
         return;
@@ -996,7 +1001,7 @@ void func_80119518(StgAnim *a) {
  * Stg_anim_palette16_step (the 16-colour twin of Stg_anim_palette_step). D_8011CF38 / D_8011CF3A: the palette slot and the fade
  * flag of each script (pairs indexed by script_id * 2). */
 void func_80119580(StgAnim *anim) {
-    /* Unused frame slot sp+0x10..0x17 shared with the same-file sibling func_80118EF4 (11-07 rule): its original frame is also 0x20,
+    /* Unused frame slot sp+0x10..0x17 shared with the same-file sibling Stg_sprite_fx_fade_shrink (11-07 rule): its original frame is also 0x20,
      * ra at 0x18, and nothing reads, writes or takes the address of sp+0x10..0x17. */
     s32 unused[2];
     s32 palette_slot = D_8011CF38[anim->script_id * 2];

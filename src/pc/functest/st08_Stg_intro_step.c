@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic actor/player records, stage bytes and message flags.
- * func_80108D18.s dispatches on the entry mode, then reloads actor and
+ * Stg_intro_step.s dispatches on the entry mode, then reloads actor and
  * player fields after calls. Preserve all 256 modes and add four call-
  * effect scenarios for active states, with full call-time/final images. */
 #include "functest.h"
@@ -11,7 +11,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st08__func_80108D18(StgRec *);
+void st08__Stg_intro_step(StgRec *);
 extern u8 Game_stage[];
 extern u32 D_80098A58;
 #define REC 0x140000u
@@ -49,7 +49,7 @@ static void release(u8 *r){event(KFREE);FT_CHECK(r==ps1ram+REC);}
 static void expect(int kind,StgRec *r,PL_WORK *p){
     kinds[needed]=kind;memcpy(recs[needed],r,sizeof(*r));memcpy(players[needed++],p,sizeof(*p));call_effects(kind,r,p);
 }
-void functest_st08_func_80108D18(void){
+void functest_st08_Stg_intro_step(void){
     static const u8 anims[]={0,3,255},counts[]={0,1,128,255},stages[]={0x11,0x12,0x92};
     static const u32 masks[]={0,1,0x08000000,0x08000001,(1u<<31),2,4,8,0x10,0x20,0x40,0x80,0xff,0x100},busy_values[]={0,1,(1u<<31)};
     u8 saved[sizeof(StgRec)],ps[sizeof(PL_WORK)],initial[sizeof(StgRec)],pi[sizeof(PL_WORK)];StgRec expected;PL_WORK pe;
@@ -72,7 +72,7 @@ void functest_st08_func_80108D18(void){
         case 20:expected.f00&=0xfd;expected.f09++;break;
         case 22:expect(KBUSY,&expected,&pe);if(!busy_result){pe.fBD&=0xbf;expect(FTG_DA8C,&expected,&pe);pe.f00|=2;expect(KFREE,&expected,&pe);}break;
         }
-        memcpy(ps1ram+REC,initial,sizeof(initial));memcpy(D_800B51B0,pi,sizeof(pi));calls=0;st08__func_80108D18((StgRec *)(ps1ram+REC));
+        memcpy(ps1ram+REC,initial,sizeof(initial));memcpy(D_800B51B0,pi,sizeof(pi));calls=0;st08__Stg_intro_step((StgRec *)(ps1ram+REC));
         FT_CHECK(calls==needed);FT_CHECK(memcmp(ps1ram+REC,&expected,sizeof(expected))==0);FT_CHECK(memcmp(D_800B51B0,&pe,sizeof(pe))==0);
     }
     ft_gen_hook=NULL;ft_hook_func_8003A13C=NULL;ft_hook_camera_end_restore=NULL;ft_hook_func_80031824=NULL;memcpy(Game_stage,&old_stage,2);D_80098A58=old_flags;memcpy(ps1ram+REC,saved,sizeof(saved));memcpy(D_800B51B0,ps,sizeof(ps));

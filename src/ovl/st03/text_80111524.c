@@ -275,22 +275,23 @@ extern u32 D_8011734C[];
 void func_80110BEC(ObjHdr *h);
 void func_80111050(u8 *rec);
 void func_8001D648(u32);
-void func_801111A4(StgRec *);
+void Stg_route_aim_point(StgRec *);
 extern u8 D_80117380[];
 s32 func_800302E4(u8 *, u8 *);
 
 /* Switch on the byte at +0xEC (sub[0x20] of the sub-record at +0xCC); the other sub bytes are +0xED (sub[0x21]), +0xEE (sub[0x22], flag masks) and +0xEF (sub[0x23]).
  * Case 2: state 0, once D_80098A58 has no 0x08000000: func_80053A08(0, 0x17), f44 = 0, state++. State 1, when mask 0x01 of the +0xEE byte is clear and mask 0x08000000 of D_80098A58 is clear:
  * state = 2, func_8001D648(0x140006). State 2: func_80053A08(0, 0x16), state++. State 3, once mask 0x08000000 of D_80098A58 is clear: f09 = 0, func_8001A050(0x17C, pos), f44 = 0,
- * func_801111A4(rec), state = 0.
+ * Stg_route_aim_point(rec), state = 0.
  * Cases 5, 7 and 10 test masks 0x02, 0x04 and 0x08 of the +0xEE byte: clear -> state++; set -> func_8001A050(0x17D, pos) once (the +0xEF byte becomes 1) and f44 = 0.
- * When state is then non-zero: f09 = 0, func_8001A050(0x17C, pos) if f44 is 0, the +0xEF byte = 0, func_801111A4(rec), state = 0; case 10 also calls func_8001D648(0x140009).
+ * When state is then non-zero: f09 = 0, func_8001A050(0x17C, pos) if f44 is 0, the +0xEF byte = 0, Stg_route_aim_point(rec), state = 0; case 10 also calls func_8001D648(0x140009).
  * Case 12: state 0: func_8001A050(0x17D, pos) once, then once mask 0x08000000 of D_80098A58 is clear state++, func_80053A08(0, 0x18), the words at +0xDC and +0xE0 = func_800302E4 of two
  * entries of D_80117380 (index byte +0xEC, 8 bytes each, the second 0x10 further), f44 = 0. State 1: once that mask is clear f09 = 4, func_8001A050(0x17B, pos), state++.
  * In other states the +0xED byte counts down; at 0: f09 = 1, f4C = 0xF, func_8001A050(0x17E, pos), state = 0.
  * Case 13: while f44 is positive func_8002FEA4(rec, f44, 0, 0) and f44 -= f4C; else f03 = 1, f44 = 0, f08 = 0, f09 = 0, state = 0, D_800C1B89 = 0xC, D_800C1B8A = 0.
- * Other values: f09 = 0, func_801111A4(rec). */
-void func_80111524(StgRec *obj) {
+ * Other values: f09 = 0, Stg_route_aim_point(rec).
+ * Slot 3 of the route actor's mode table D_80117364 (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_point_event(StgRec *obj) {
     u8 *sub = (u8 *)obj + 0xCC; /* PS1-layout */
     u8 st; /* matching form: u8 like the original's byte state; an s32 local changes 35 listing lines and shrinks the function from 1036 to 1032 bytes */
 
@@ -316,7 +317,7 @@ void func_80111524(StgRec *obj) {
                 obj->f09 = 0;
                 func_8001A050(0x17C, &obj->pos);
                 obj->f44 = 0;
-                func_801111A4(obj);
+                Stg_route_aim_point(obj);
                 obj->state = 0;
             }
         }
@@ -337,7 +338,7 @@ void func_80111524(StgRec *obj) {
                 func_8001A050(0x17C, &obj->pos);
             }
             sub[0x23] = 0; /* PS1-layout */
-            func_801111A4(obj);
+            Stg_route_aim_point(obj);
             obj->state = 0;
         }
         break;
@@ -357,7 +358,7 @@ void func_80111524(StgRec *obj) {
                 func_8001A050(0x17C, &obj->pos);
             }
             sub[0x23] = 0; /* PS1-layout */
-            func_801111A4(obj);
+            Stg_route_aim_point(obj);
             obj->state = 0;
         }
         break;
@@ -377,7 +378,7 @@ void func_80111524(StgRec *obj) {
                 func_8001A050(0x17C, &obj->pos);
             }
             sub[0x23] = 0; /* PS1-layout */
-            func_801111A4(obj);
+            Stg_route_aim_point(obj);
             obj->state = 0;
             func_8001D648(0x140009);
         }
@@ -430,7 +431,7 @@ void func_80111524(StgRec *obj) {
         break;
     default:
         obj->f09 = 0;
-        func_801111A4(obj);
+        Stg_route_aim_point(obj);
         break;
     }
 }
@@ -439,8 +440,9 @@ void func_80111A50(StgMove *mv);
 extern u8 D_80117390[];
 /* When f44 differs from 0x140 it grows by f4C; f56 shrinks by 10 down to 0x800. func_8002FFC4(pos, the fixed-point words at +0x1C, f56 + 0x800, f44, 0, 0), func_80111A50(rec).
  * The word at +0xDC = func_800302E4(pos, D_80117390 + byte(+0xEC) * 8); when it is below 0x25D: the distance from pos to the previous 8-byte entry is stored at +0xDC and +0xE0,
- * f09 = 3, the byte at +0xED = 0x3C, the halfword at +0xEA = 0x400, f44 = 0. */
-void func_80111930(StgRec *r) {
+ * f09 = 3, the byte at +0xED = 0x3C, the halfword at +0xEA = 0x400, f44 = 0.
+ * Slot 4 of the route actor's mode table D_80117364 (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_curve_to_point(StgRec *r) {
     u8 *sub;
     s32 v;
 

@@ -159,8 +159,9 @@ s32 func_8004B414(u8 *);
  * moves the record and reads the hit mask; when the target point sub->target is farther than the byte f0D times 128 it takes sub-state 0xA with a countdown of
  * f0D * 4, else it steers by the heading step f66 and counts the countdown down, at 0 it draws a short new one (1..32) and goes to 2; 2 waits for the animation to
  * end (fA7 < 0), stops it and goes to 3, which counts the countdown down to 0 and returns to 0; 10 turns toward sub->target and goes to 11 when the turn is done; 11 and 15
- * keep walking while the countdown runs; 20 turns toward the heading sub->heading and goes to 1. */
-void func_80105994(StgRec *obj) {
+ * keep walking while the countdown runs; 20 turns toward the heading sub->heading and goes to 1.
+ * Slot 1 of the walking object's two-entry handler table D_801093B4. */
+void Stg_walker_step(StgRec *obj) {
     StgSteerSub *sub = (StgSteerSub *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 turn;
     u32 hit;
@@ -301,9 +302,10 @@ s32 Camera_move_end_scene_restore(void); /* Matches the main definition. This ca
 
 /* A stage-intro step on the record's state byte f09: state 0 (unless fAC is 3) calls func_800322A8 on the record, clears f0B and steps the state; states 0 and 1 then mask f56 to 12 bits and, once func_8003A13C is 0, call func_80053A08(0, f0C) and step; 2 waits for the
  * flag 0x08000000 and, in stage 0x12 with f0C and the low byte of D_80098A58 clear, jumps to state 20, else steps; 4 and 22 wait for func_8003A13C and give the player back (fBD bit 0x40 cleared, f00 bit 2 set; 22
- * also plays sound 0x238 and frees the record); 20 clears f00 bit 2; 3 and 21 run Camera_move_end_scene_restore; the other states do nothing. */
+ * also plays sound 0x238 and frees the record); 20 clears f00 bit 2; 3 and 21 run Camera_move_end_scene_restore; the other states do nothing.
+ * Slot 2 of st12's intro table (as st10's Stg_intro_step): the copy of Stg_intro_step. */
 /* FAKEMATCH(parked-const, edited body): the zero turn is parked in an s16 local that is added to f56 and tested (2026-11-18 ruling). */
-void func_80105DA0(StgRec *rec) {
+void Stg_intro_step(StgRec *rec) {
     PL_WORK *pl;
     s16 turn = 0; /* Widening to s32 changes 35 lines and shrinks 472 B to 460 B. */
     s32 mode = rec->f09;
@@ -822,8 +824,9 @@ s32 func_80031198(SVECTOR *a, SVECTOR *b);
 extern u8 D_80109430[];
 /* Sets f56 to func_80031198(pos at +0x14, D_80109430 + 8 * k) & 0xFFF, where k is the byte at
  * +0xEC; sets f09 to 1; stores func_800302E4(D_80109430 + 8 * k - 8, D_80109430 + 8 * k) into both
- * words at +0xDC and +0xE0. */
-void func_80106D50(StgRec *obj) {
+ * words at +0xDC and +0xE0.
+ * Slot 0 of the route actor's mode table D_8010940C (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_aim_point(StgRec *obj) {
     s32 point_offset;
     s32 distance;
 
@@ -844,8 +847,9 @@ s32 func_8001A050(s32 id, StgPos *pos);
  * func_8001A050(0x180, pos) and returns. Otherwise sets f09 to 2, stores a = func_80031198(pos,
  * D_80109430 + 8 * k) & 0xFFF into the halfword +0xE4, stores |f56 - a| & 0xFFF into the halfword
  * +0xE6 (replaced by 0x1000 minus it when it is >= 0x800), and stores half of the halfword +0xE6
- * into +0xE8. */
-void func_80106DC8(StgRec *obj) {
+ * into +0xE8.
+ * Slot 1 of the route actor's mode table D_8010940C (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_walk_to_point(StgRec *obj) {
     s32 heading;
     /* NEEDED (formlint plain variants): local speed: s16 -> s32: 12 differing lines.
      */
@@ -903,10 +907,10 @@ typedef struct {
 } St12Route;
 PS1_LAYOUT(St12Route, 0x22);
 
-void func_801070D0(StgRec *obj);
+void Stg_route_point_event(StgRec *obj);
 
 /* Turns f56 by 0x14 per call toward the route heading (the shorter way round: a gap of 0x800 or more flips the direction); once it
- * passes or reaches the heading it snaps to it, sets f09 = 3 and calls func_801070D0. Then f44 -= f4C or += f4C (by f1A vs f1C),
+ * passes or reaches the heading it snaps to it, sets f09 = 3 and calls Stg_route_point_event. Then f44 -= f4C or += f4C (by f1A vs f1C),
  * func_8002FEA4, func_801075FC and the new heading from func_80031198 against route point D_80109430[point]. */
 void Stg_route_turn_advance(StgRec *rec) {
     St12Route *route = (St12Route *)((u8 *)rec + 0xCC); /* PS1-layout */
@@ -940,7 +944,7 @@ void Stg_route_turn_advance(StgRec *rec) {
     }
     rec->f56 = heading;
     rec->f09 = 3;
-    func_801070D0(rec);
+    Stg_route_point_event(rec);
 move:
     if (route->f1A > route->f1C) {
         rec->f44 = rec->f44 - rec->f4C;

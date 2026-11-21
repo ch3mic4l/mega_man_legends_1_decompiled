@@ -169,7 +169,7 @@ store:
 
 s32 func_8010D8A4(StgRec *);
 
-/* Same mode switch as func_8010CAD8 (f08 at +0x08): 0: func_8010D7E8 and next mode. 1: next mode once func_8010D8A4 is
+/* Same mode switch as Stg_talk_npc_step (f08 at +0x08): 0: func_8010D7E8 and next mode. 1: next mode once func_8010D8A4 is
  * non-zero. 2: turns f56 (+0x56) towards Player_work's pos with func_80031BEC(..., f56, f64) and, when the turn is 0 and
  * func_8003A13C() is 0, plays func_80053A08(0, 0x48), func_800322A8(record, 8, 0), clears f09 and goes to the next mode. 3:
  * once mask 0x08000000 of D_80098A58 is clear, Camera_move_end_scene_restore() and next mode. 4: when func_8003A13C() is 0

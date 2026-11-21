@@ -9,7 +9,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st14__func_8010BCD8(StgRec *);
+void st14__Stg_ground_check_flags(StgRec *);
 #define BASE 0x140000u
 #define SIZE (sizeof(StgRec) + 32)
 static u8 expected[SIZE];
@@ -30,7 +30,7 @@ static long long record_call(int kind, long long a, long long b, long long c) {
     }
     return ground;
 }
-void functest_st14_func_8010BCD8(void) {
+void functest_st14_Stg_ground_check_flags(void) {
     static const s32 heights[] = {-32768, -1, 0, 32767, 65535};
     static const u16 halves[]={0,0x7FFF,0x8000,0xFFFF};
     static const u32 words[]={0,0x7FFFFFFF,(1u<<31),0xFFFFFFFF};
@@ -54,7 +54,7 @@ void functest_st14_func_8010BCD8(void) {
         ground = eq==1 ? (s16)(u16)heights[h] : eq==2 ? (s16)(u16)heights[h]+0x10000 : heights[h]+1;
         memcpy(ps1ram + BASE, expected, SIZE); put32(0x35C, 0);
         injected = injections[change]; calls = 0;
-        st14__func_8010BCD8((StgRec *)(ps1ram + BASE + 16));
+        st14__Stg_ground_check_flags((StgRec *)(ps1ram + BASE + 16));
         if (collision & 0xF00) injected |= 1;
         if (!flags[f]) {
             if (ground == (s16)(u16)heights[h]) {

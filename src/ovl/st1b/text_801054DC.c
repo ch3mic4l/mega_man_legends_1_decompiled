@@ -180,14 +180,15 @@ void func_801054DC(StgRec *actor, s32 *unused_sub) {
     *(u32 *)sub = 0;
 }
 
-s32 func_80105C1C(StgRec *);
+s32 Stg_talk_npc_wait_select(StgRec *);
 
-/* Switch on f08. 0: func_80105408(rec), f08++. 1: if func_80105C1C(rec) != 0: f08++.
+/* Switch on f08. 0: func_80105408(rec), f08++. 1: if Stg_talk_npc_wait_select(rec) != 0: f08++.
  2: turn = func_80031BEC(rec pos, player pos, f56, f64); f56 = (f56 + turn) & 0xFFF; if turn == 0 (as an s16) and func_8003A13C() == 0: func_80053A08(0, 0x2A), func_800322A8(rec, 8, 0), f09 = 0, f08++.
  3: if D_80098A58 mask 0x08000000 is clear: Camera_move_end_scene_restore(), f08++.
  4: if func_8003A13C() == 0: player fBD &= 0xBF, player f00 |= 2, f08 = 1.
- After the switch: func_80051B68(rec, 1, -1, 0). unused_sub is not used. */
-void func_8010591C(StgRec *obj, s32 *unused_sub) {
+ After the switch: func_80051B68(rec, 1, -1, 0). unused_sub is not used.
+ * Slot 1 of the two-entry actor handler table D_8010E700. */
+void Stg_talk_npc_step(StgRec *obj, s32 *unused_sub) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
 
@@ -197,7 +198,7 @@ void func_8010591C(StgRec *obj, s32 *unused_sub) {
         obj->f08++;
         break;
     case 1:
-        if (func_80105C1C(obj) != 0) {
+        if (Stg_talk_npc_wait_select(obj) != 0) {
             obj->f08++;
         }
         break;
@@ -306,8 +307,9 @@ void func_80105BF4(u8 *obj_bytes, u8 enabled) {
     }
 }
 
-/* The same function as st04's func_8010528C (identical asm: tools/families.py). */
-s32 func_80105C1C(StgRec *obj) {
+/* The same function as st04's func_8010528C (identical asm: tools/families.py).
+ * State 1 of Stg_talk_npc_step: waits for the player to pick this record. */
+s32 Stg_talk_npc_wait_select(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     SVECTOR *pos;
     SVECTOR *ppos;
