@@ -746,7 +746,7 @@ void Stg_idle_wait(StgRec *arg0);
 void Stg_idle_action_end(StgRec *arg0);
 void Stg_idle_anim_wait(StgRec *arg0);
 void Stg_near_mode1_run(StgRec *arg0);
-void func_80109AF8(StgRec *arg0);
+void Stg_near_mode1_begin(StgRec *arg0);
 void Stg_near_mode1_pick(StgRec *arg0);
 void Stg_near_mode1_walk(StgRec *arg0);
 void Stg_near_mode1_wait(StgRec *arg0);
