@@ -1235,6 +1235,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle8 r1: st05 text_80116F7C.c Paprika steps 801179D4, 80117AD8, 80117FC4, 8011822C, 801183FC, 80118640, 80118684 and 801186FC, plus exact declaration and route references | in progress |
 | farmhits (lane1) | m7-stgsingle8 r1: st0b text.c 80100844 and text_8010A110.c 8010DEF4 Lake Jyun entry and descent steps and references | in progress |
 | farmhits (lane1) | m7-stgsingle8 r1: st06 text_8011FE3C.c 80120AAC City Hall path callback and st05 text.c 801017C4 title loader step and reference comments | in progress |
+| farmhits (lane1) | m7-stgsingle8 r1: current stage 05 symbol references in config/pc_play_attack_item.press and config/pc_play_flutter2.press comments | in progress |
 
 ## Coordination point: `game_80037534.c`
 
