@@ -314,7 +314,7 @@ s32 func_8004B414(u8 *rec);
 void func_8010CEE0(ObjHdr *h);
 void func_8010DC28(StgRec *arg0, u8 *arg1);
 void func_8010E34C(StgRec *arg0, s32 *arg1);
-void func_8010E574(StgRec *arg0);
+void Stg_init_lake_scene_sway(StgRec *arg0);
 extern u8 D_800C4C48[];
 void func_8010E5F0(StgRec *arg0);
 void func_8010E698(StgRec *arg0);

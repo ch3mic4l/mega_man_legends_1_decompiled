@@ -14,3 +14,6 @@ St0b_init_oscillating_actor = 0x8010AE94; // type:func
 Stg_lake_step_spawn_waves = 0x80116A88; // type:func
 Stg_lake_step_hud_encounter = 0x8011754C; // type:func
 Stg_lake_step_encounter_branch = 0x80117300; // type:func
+Stg_step_lake_actor_dash = 0x8010BBA0; // type:func
+Stg_step_lake_scene_sway = 0x8010E36C; // type:func
+Stg_init_lake_scene_sway = 0x8010E574; // type:func

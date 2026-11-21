@@ -3634,6 +3634,9 @@ add rows of the table above here.
 | `st03 0x801048E0` | `Stg_step_forest_approach_player` | func | D_80116790[0] in the forest player handler table. Sets a fixed starting pose, waits for scene byte 9 to reach 3, then turns toward D_80100108 and starts walking. |
 | `st03 0x8010CB4C` | `Stg_step_forest_cued_actor` | func | D_80114318[4] at 0x80114328. Starts the animation from f0E, then moves the forest actor at its scripted speed and restarts the animation on the f0D cue; the 0x10B movement sound runs every eighth frame. |
 | `st0b 0x8010AE94` | `St0b_init_oscillating_actor` | func | behaviour (m7-rulings2 r1, MATCHING): initializes the oscillation and signed yaw step for kind 0x1D. |
+| `st0b 0x8010BBA0` | `Stg_step_lake_actor_dash` | func | st0b D_80119070[0] kind 0x2C via func_8010B4BC, D_8011B404[1] and func_8010B914; dash distance, turn and braking states |
+| `st0b 0x8010E36C` | `Stg_step_lake_scene_sway` | func | st0b D_801190DC kind 0x32 via D_80119078[4]; D_8011B4A8 cues select five base heights |
+| `st0b 0x8010E574` | `Stg_init_lake_scene_sway` | func | st0b first-step callee of Stg_step_lake_scene_sway; initializes animation, phase and sway timer |
 | `st04 0x801067A8` | `St04_init_kind_13` | func | Kind 0x13 initializer. [Evidence](hard-m7-foundwork1.md) |
 | `st04 0x80107990` | `Stg_step_north_gate_tutorial_actor` | func | D_8010CAA8[0]. Flags 0x60F and 0x611–0x614 drive the paired north gate tutorial lines 0x49 and 0x4B. Flag 0x20 starts the actor's exit walk. |
 | `st04 0x801085EC` | `Stg_step_thrown_object` | func | D_8010CBB0[1] (slot 0x8010CBB4). Snapshots and integrates motion, spins while airborne, runs the impact step and launches away from the player's heading on hit bit 0x20000000. |
