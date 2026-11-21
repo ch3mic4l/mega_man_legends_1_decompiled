@@ -1051,6 +1051,10 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle3 r1: st14 `text.c` story cue `func_80100580` | in progress |
 | lane4 | m7-stgsingle3 r1: st14 `text_80108290.c` group actor initializer `func_8010C70C` | in progress |
 | lane4 | m7-stgsingle3 r1: st14 `text_8010CB98.c` boss cue `func_8010F424` and message bypass `func_80113290` | in progress |
+| lane4 | m7-stgsingle3 r1: st13 `text_80111B50.c` scene 0x38 exit step `func_801139E8` | in progress |
+| lane4 | m7-stgsingle3 r1: st13 `text_8011417C.c` boss initialization and phase callbacks `func_80114BC8`, `func_80114D2C`, `func_80114E98`, `func_80115060`, `func_801150B0` and related fixture comment | in progress |
+| lane4 | m7-stgsingle3 r1: st13 `text_80104F90.c` area-trigger callbacks `func_80107B1C`, `func_80107C48`, `func_80107A38`, `func_801078D4` and related fixture comment | in progress |
+| lane4 | m7-stgsingle3 r1: st13 `text.c` early area handlers `func_801005BC`, `func_80100664`, `func_801006DC` | in progress |
 
 ## Coordination point: `game_80037534.c`
 
