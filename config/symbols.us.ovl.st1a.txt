@@ -262,3 +262,4 @@ MainGate_lower_kind_31_effect_on_cue_19 = 0x80126328; // type:func
 MainGate_init_timed_panel_effect = 0x801295FC; // type:func
 MainGate_wait_for_panel_motion = 0x80129648; // type:func
 MainGate_init_quad_actor_transform = 0x80124B18; // type:func
+MainGate_move_and_reattach_foe_part = 0x80123C00; // type:func
