@@ -3177,10 +3177,3 @@ add rows of the table above here.
 | `main 0x8002F884` | `Pool_shift_dual_positions` (was `func_8002F884`) | func | `Pool_free_or_shift` dispatches here for masks 0x02–0x10. Updates two short X/Z pairs and both corresponding 16.16 pairs by the camera offset. |
 | `main 0x8002F928` | `Pool_shift_selected_position` (was `func_8002F928`) | func | `Pool_free_or_shift` dispatches here for masks 0x20, 0x40 and 0x100. The first-byte flag 0x04 selects which short X/Z pair to move. |
 | `main 0x8002F998` | `Pool_shift_short_position` (was `func_8002F998`) | func | `Pool_free_or_shift` mask 0x80 retains 0x24-byte slots through this helper. Moves the single short X/Z position at +0x14/+0x18. |
-
-### Model face lists (m7-mainname5 r1)
-
-| Address | Name | Kind | Source |
-| --- | --- | --- | --- |
-| `main 0x80023E1C` | `Model_draw_pairs_mode0` (was `func_80023E1C`) | func | Linked `D_80089890[0,1,3]`. Loads the scratchpad header and calls `func_80023EA8` for every pair. `Model_draw_sections_mode0` in slot 2 uses the same worker with a section selection. |
-| `main 0x80025874` | `Model_draw_pairs_mode2` (was `func_80025874`) | func | Linked `D_80089890[8,9,11]`. Loads the scratchpad header and calls `func_80025900` for every pair. `Model_draw_sections_mode2` in slot 10 uses the same worker with a section selection. |

@@ -487,5 +487,3 @@ Moji_cmd_A8_wait_on_draw_handler = 0x80055BB0; // type:func
 Pool_shift_dual_positions = 0x8002F884; // type:func
 Pool_shift_selected_position = 0x8002F928; // type:func
 Pool_shift_short_position = 0x8002F998; // type:func
-Model_draw_pairs_mode0 = 0x80023E1C; // type:func
-Model_draw_pairs_mode2 = 0x80025874; // type:func
