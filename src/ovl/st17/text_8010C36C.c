@@ -599,112 +599,107 @@ typedef struct {
 } StgSub308;
 PS1_LAYOUT(StgSub308, 0x144);
 
-/* Switch on state. Case 0 zeroes sub f18, f4C, f4E and f50 and does state++. Case 1 counts sub f18
- * up to 0xD0 (f50 = -1 at 0, 0 at 0x10, 1 at 0xC0), then zeroes it, sets mask 0x04 in sub f14 and
- * zeroes f4C, f4E and f50. Case 2 counts it up to 0x1F0 (f50 = 1 at 0, 0 at 0x10; f4E = 1 at 0x100,
- * 0 at 0x110; f4E = f50 = -1 at 0x1E0), then zeroes it, ORs sub f14 with 5, zeroes f4C, f4E and f50
- * and sets mask 0x01 in the byte at sub + 0x140. Always then adds f4C, f4E, f50 to f44, f46, f48
- * and those to pos. When sub f14 has mask 0x04 set, pos is set to (0, -0x1A00, -0x600) with state++
- * if state is 1, else to (0, -0xC00, 0x1800), and the mask is cleared. Last f1C, f20 and f24 get
- * pos.x, pos.y and pos.z << 16. */
-void func_8010D04C(StgRec *obj, StgSubTail *h) {
-    StgSub308 *sub = (StgSub308 *)h;
-    s16 counter;
+/* Changes depth and height acceleration at fixed ticks in two path
+ * phases. Snaps to each phase endpoint and marks the path complete
+ * at the second endpoint. */
+void St17_step_timed_depth_and_height_path(StgRec *actor, StgSubTail *sub) {
+    StgSub308 *motion = (StgSub308 *)sub;
+    s32 tick;
 
-    switch (obj->state) {
+    switch (actor->state) {
     case 0:
-        sub->f18 = 0;
-        obj->f4C = 0;
-        obj->f4E = 0;
-        obj->f50 = 0;
-        obj->state += 1;
+        motion->f18 = 0;
+        actor->f4C = 0;
+        actor->f4E = 0;
+        actor->f50 = 0;
+        actor->state += 1;
         break;
     case 1:
-        counter = sub->f18;
-        if (counter < 0xD0) {
-            switch (counter) {
+        tick = motion->f18;
+        if (tick < 0xD0) {
+            switch (tick) {
             case 0x0:
-                obj->f50 = -1;
+                actor->f50 = -1;
                 break;
             case 0x10:
-                obj->f50 = 0;
+                actor->f50 = 0;
                 break;
             case 0xC0:
-                obj->f50 = 1;
+                actor->f50 = 1;
                 break;
             }
-            sub->f18 = (u16) sub->f18 + 1;
+            motion->f18 = motion->f18 + 1;
         } else {
-            sub->f18 = 0;
-            sub->f14 = (u16) sub->f14 | 4;
-            obj->f4C = 0;
-            obj->f4E = 0;
-            obj->f50 = 0;
+            motion->f18 = 0;
+            motion->f14 = motion->f14 | 4;
+            actor->f4C = 0;
+            actor->f4E = 0;
+            actor->f50 = 0;
         }
         break;
     case 2:
-        counter = sub->f18;
-        if (counter < 0x1F0) {
-            switch (counter) {
+        tick = motion->f18;
+        if (tick < 0x1F0) {
+            switch (tick) {
             case 0x0:
-                obj->f50 = 1;
+                actor->f50 = 1;
                 break;
             case 0x10:
-                obj->f50 = 0;
+                actor->f50 = 0;
                 break;
             case 0x100:
-                obj->f4E = 1;
+                actor->f4E = 1;
                 break;
             case 0x110:
-                obj->f4E = 0;
+                actor->f4E = 0;
                 break;
             case 0x1E0:
-                obj->f4E = -1;
-                obj->f50 = -1;
+                actor->f4E = -1;
+                actor->f50 = -1;
                 break;
             }
-            sub->f18 = (u16) sub->f18 + 1;
+            motion->f18 = motion->f18 + 1;
         } else {
-            sub->f18 = 0;
-            sub->f14 = (u16) sub->f14 | 5;
-            obj->f4C = 0;
-            obj->f4E = 0;
-            obj->f50 = 0;
-            sub->f140 |= 1;
+            motion->f18 = 0;
+            motion->f14 = motion->f14 | 5;
+            actor->f4C = 0;
+            actor->f4E = 0;
+            actor->f50 = 0;
+            motion->f140 |= 1;
         }
         break;
     }
-    /* NEEDED (formlint plain variants): reread obj->f44 x2 cached in a new local of the field's own
+    /* NEEDED (formlint plain variants): reread actor->f44 x2 cached in a new local of the field's own
      * type: 9 differing lines, size 640 -> 636 B.
      */
-    obj->f44 = (u16) obj->f44 + (u16) obj->f4C;
-    /* NEEDED (formlint plain variants): reread obj->f46 x2 cached in a new local of the field's own
+    actor->f44 = actor->f44 + actor->f4C;
+    /* NEEDED (formlint plain variants): reread actor->f46 x2 cached in a new local of the field's own
      * type: 15 differing lines, size 640 -> 636 B.
      */
-    obj->f46 = (u16) obj->f46 + (u16) obj->f4E;
-    /* NEEDED (formlint plain variants): reread obj->f48 x2 cached in a new local of the field's own
+    actor->f46 = actor->f46 + actor->f4E;
+    /* NEEDED (formlint plain variants): reread actor->f48 x2 cached in a new local of the field's own
      * type: 16 differing lines, size 640 -> 636 B.
      */
-    obj->f48 = (u16) obj->f48 + (u16) obj->f50;
-    obj->pos.x = (u16) obj->pos.x + (u16) obj->f44;
-    obj->pos.y = (u16) obj->pos.y + (u16) obj->f46;
-    obj->pos.z = (u16) obj->pos.z + (u16) obj->f48;
-    if ((u16) sub->f14 & 4) {
-        if (obj->state == 1) {
-            obj->pos.y = -0x1A00;
-            obj->pos.x = 0;
-            obj->pos.z = -0x600;
-            obj->state += 1;
+    actor->f48 = actor->f48 + actor->f50;
+    actor->pos.x = actor->pos.x + actor->f44;
+    actor->pos.y = actor->pos.y + actor->f46;
+    actor->pos.z = actor->pos.z + actor->f48;
+    if (motion->f14 & 4) {
+        if (actor->state == 1) {
+            actor->pos.y = -0x1A00;
+            actor->pos.x = 0;
+            actor->pos.z = -0x600;
+            actor->state += 1;
         } else {
-            obj->pos.y = -0xC00;
-            obj->pos.x = 0;
-            obj->pos.z = 0x1800;
+            actor->pos.y = -0xC00;
+            actor->pos.x = 0;
+            actor->pos.z = 0x1800;
         }
-        sub->f14 = (u16) sub->f14 & 0xFFFB;
+        motion->f14 = motion->f14 & 0xFFFB;
     }
-    obj->f1C = (u32)obj->pos.x << 0x10;
-    obj->f20 = (u32)obj->pos.y << 0x10;
-    obj->f24 = (u32)obj->pos.z << 0x10;
+    actor->f1C = (u32)actor->pos.x << 0x10;
+    actor->f20 = (u32)actor->pos.y << 0x10;
+    actor->f24 = (u32)actor->pos.z << 0x10;
 }
 
 /* Steps the actor's movement along the timed path. Variant 1 mirrors
@@ -1016,12 +1011,12 @@ typedef struct {
     u8 pad16[0x2];
     s16 f18;        /* 0x18 */
     u16 f1A;        /* 0x1A */
-    u16 f1C;        /* 0x1C */
+    s16 f1C;        /* 0x1C */
     u8 pad1E[0x122];
     u8 f140;        /* 0x140 */
     u8 pad141[0x3];
 } StgFxHold;
-void func_8010EA58(StgRec *arg0, s32 *arg1);
+void St17_step_linked_effect_approach(StgRec *actor, StgFxHold *owner);
 
 extern u16 D_8011BEC8[3]; /* the three offsets 0x8011BEC8/CA/CC as one table: three scalar externs let cc1 hoist the loads above the pos stores (12 lines differ, 8 bytes shorter) */
 
@@ -1055,7 +1050,7 @@ void St17_step_bobbing_linked_effects(StgRec *actor, StgSubTail *sub) {
         actor->state += 1;
         /* fallthrough */
     case 1:
-        func_8010EA58(actor, (s32 *)owner);
+        St17_step_linked_effect_approach(actor, owner);
         break;
     case 2:
         owner->f140 |= 0x40;
@@ -1090,7 +1085,8 @@ void St17_step_bobbing_linked_effects(StgRec *actor, StgSubTail *sub) {
         break;
     }
     if (actor->state >= 2) {
-        height = owner->f1C + (D_800BBCF8[owner->f1A & 0x3F] * 0x400 >> 16); /* matching form: a plain >> 6 of the table entry compiles to lhu, sll 16, sra 22; the original loads it with lh, sra 6 */
+        /* This callback reads the stored height as unsigned (lhu). */
+        height = (u16)owner->f1C + (D_800BBCF8[owner->f1A & 0x3F] * 0x400 >> 16); /* matching form: a plain >> 6 of the table entry compiles to lhu, sll 16, sra 22; the original loads it with lh, sra 6 */
         actor->pos.y = height;
         actor->f20 = (u32)height << 16;
         effect = PS1_P(StgRec, owner->f04);
@@ -1553,64 +1549,59 @@ void func_8010E924(StgRec *obj, StgSubTail *sub) {
     obj->f50 = 0;
 }
 
-/* Steps the halfword at +0x18 of sub_words. While it is below 0xB0 (signed), a switch on it sets f4E and
- * f50 (0 ORs the byte at +0x140 with 0x20 and sets both to 1; 0x10 zeroes both; 0x30 zeroes f50;
- * 0x20 sets f50 = -1; 0xA0 sets f4E = -1) and the counter is incremented; otherwise it is set to 0,
- * the halfword at +0x14 is ORed with 0x84, f4E and f50 are zeroed and state++. In both cases f46 +=
- * f4E, f48 += f50, pos.y += f46, pos.z += f48; when the halfword at +0x14 has mask 4 it sets pos.x
- * = 0, the halfword at +0x1C = -0x200, pos.y = -0x200, pos.z = 0x1A00 and clears that mask. Finally
- * f20 = pos.y << 16 and f24 = pos.z << 16. */
-void func_8010EA58(StgRec *obj, s32 *sub_words) {
-    s16 t = *(s16 *)((u8 *)sub_words + 0x18); /* PS1-layout */
+/* Steps the actor's Y and Z accelerations at fixed ticks. At tick 0xB0
+ * snaps to the bobbing position, clears the accelerations and advances. */
+void St17_step_linked_effect_approach(StgRec *actor, StgFxHold *owner) {
+    s32 tick = owner->f18;
 
-    if (t < 0xB0) {
-        switch (t) {
+    if (tick < 0xB0) {
+        switch (tick) {
         case 0x0:
-            *(u8 *)((u8 *)sub_words + 0x140) = *(u8 *)((u8 *)sub_words + 0x140) | 0x20; /* PS1-layout */
-            obj->f4E = 1;
-            obj->f50 = 1;
+            owner->f140 |= 0x20;
+            actor->f4E = 1;
+            actor->f50 = 1;
             break;
         case 0x10:
-            obj->f4E = 0;
-            obj->f50 = 0;
+            actor->f4E = 0;
+            actor->f50 = 0;
             break;
         case 0x30:
-            obj->f50 = 0;
+            actor->f50 = 0;
             break;
         case 0x20:
-            obj->f50 = -1;
+            actor->f50 = -1;
             break;
         case 0xA0:
-            obj->f4E = -1;
+            actor->f4E = -1;
             break;
         }
-        *(s16 *)((u8 *)sub_words + 0x18) = (u16)*(s16 *)((u8 *)sub_words + 0x18) + 1; /* PS1-layout */
+        owner->f18 = owner->f18 + 1;
     } else {
-        *(s16 *)((u8 *)sub_words + 0x18) = 0; /* PS1-layout */
-        *(u16 *)((u8 *)sub_words + 0x14) = *(u16 *)((u8 *)sub_words + 0x14) | 0x84; /* PS1-layout */
-        obj->f4E = 0;
-        obj->f50 = 0;
-        obj->state = obj->state + 1;
+        owner->f18 = 0;
+        owner->f14 |= 0x84;
+        actor->f4E = 0;
+        actor->f50 = 0;
+        actor->state = actor->state + 1;
     }
-    /* NEEDED (formlint plain variants): reread obj->f46 x2 cached in a new local of the field's own
+    /* NEEDED (formlint plain variants): reread actor->f46 x2 cached in a new local of the field's own
      * type: 9 differing lines, size 360 -> 356 B.
      */
-    obj->f46 = (u16)obj->f46 + (u16)obj->f4E;
-    /* NEEDED (formlint plain variants): reread obj->f48 x2 cached in a new local of the field's own
+    actor->f46 = actor->f46 + actor->f4E;
+    /* NEEDED (formlint plain variants): reread actor->f48 x2 cached in a new local of the field's own
      * type: 15 differing lines, size 360 -> 356 B.
      */
-    obj->f48 = (u16)obj->f48 + (u16)obj->f50;
-    obj->pos.y = (u16)obj->pos.y + (u16)obj->f46;
-    obj->pos.z = (u16)obj->pos.z + (u16)obj->f48;
-    if (*(u16 *)((u8 *)sub_words + 0x14) & 4) { /* PS1-layout */
-        obj->pos.x = 0;
-        *(s16 *)((u8 *)sub_words + 0x1C) = -0x200; /* PS1-layout */
-        obj->pos.y = -0x200;
-        obj->pos.z = 0x1A00;
-        *(u16 *)((u8 *)sub_words + 0x14) = *(u16 *)((u8 *)sub_words + 0x14) & 0xFFFB; /* PS1-layout */
+    actor->f48 = actor->f48 + actor->f50;
+    actor->pos.y = actor->pos.y + actor->f46;
+    actor->pos.z = actor->pos.z + actor->f48;
+    if (owner->f14 & 4) {
+        actor->pos.x = 0;
+        owner->f1C = -0x200;
+        actor->pos.y = -0x200;
+        actor->pos.z = 0x1A00;
+        owner->f14 &= ~4;
     }
-    obj->f20 = (u32)(s32)obj->pos.y << 0x10;
-    obj->f24 = (u32)(s32)obj->pos.z << 0x10;
+    actor->f20 = (u32)actor->pos.y << 0x10;
+    actor->f24 = (u32)actor->pos.z << 0x10;
 }
 
 /* With kind = (s16)kind_value, sets the pad halfword of the 12 vectors at record offset 0x180. Kind 0xC

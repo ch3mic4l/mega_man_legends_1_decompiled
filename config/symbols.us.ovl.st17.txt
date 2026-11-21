@@ -92,3 +92,5 @@ St17_step_model_actor_and_register_near = 0x80103108; // type:func
 St17_wait_for_screen_flash = 0x80113A70; // type:func
 St17_step_screen_flash = 0x80113A9C; // type:func
 St17_init_timed_sphere_effect = 0x80113C1C; // type:func
+St17_step_timed_depth_and_height_path = 0x8010D04C; // type:func
+St17_step_linked_effect_approach = 0x8010EA58; // type:func
