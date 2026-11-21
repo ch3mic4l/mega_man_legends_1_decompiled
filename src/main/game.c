@@ -1034,7 +1034,7 @@ void func_80028DE0(void);
 /* Per-frame set-up of the title scene: runs the shared update calls, then links the big ordering table of the current buffer (the one
  * the scratchpad byte 0 selects; 0x1000 words each) behind slot 4 of the buffer's small table, so the small table's chain continues
  * through it. The tail is support Support_draw_frame's (and Game_step_frame's): first and last word of the buffer's table. */
-void func_800137D4(void) {
+void Title_update_scene_frame(void) {
     u32 buffer_index;
     GameDB *db;
 
@@ -1190,7 +1190,7 @@ void Title_menu_step(u8 *obj) {
 /* The title's Continue object (kind 5; the object is the byte record `task`: kind at +0, step at +1, hold timer u16 at +4, the cursor = the signed
  * byte at +0xC). Step 0 waits for the fade-in countdown D_80098A72 (meanwhile it runs Title_draw_backdrop and Title_menu_tabs_draw with the cursor), then
  * starts fade 1 (func_80017C30) and steps on; step 1 runs Moji_work_stop_all, sets the hold timer to 0x384 and steps on; step 2 clears the pad edge
- * and state words, opens the card screens (func_800665FC(0), the load screen's state machine), runs the shared update func_800137D4 and steps
+ * and state words, opens the card screens (func_800665FC(0), the load screen's state machine), runs the shared update Title_update_scene_frame and steps
  * on once the fade is done (Title_advance_step_after_fade); step 3 steps the card screens until they are done (the step byte moves by what func_800665FC
  * returns); step 4 calls func_80017C30(0x16) and leaves for func_800155A4 when D_800C1B92 is 1, otherwise starts fade 9 and goes back to kind 4
  * step 0. Every call ends in func_80062368. */
@@ -1216,12 +1216,12 @@ void Title_continue_step(u8 *task) {
         D_800C0C2A[0] = 0;
         D_800C0C26[0] = 0;
         func_800665FC(0);
-        func_800137D4();
+        Title_update_scene_frame();
         Title_advance_step_after_fade(task);
         break;
     case 3:
         task[1] = task[1] + func_800665FC(0); /* PS1-layout: step at +1 */
-        func_800137D4();
+        Title_update_scene_frame();
         break;
     case 4:
         if (D_800C1B92[0] == 1) {
@@ -1230,7 +1230,7 @@ void Title_continue_step(u8 *task) {
             func_80012F78(func_800155A4);
         } else {
             func_80017C30(9);
-            func_800137D4();
+            Title_update_scene_frame();
             task[0] = 4; /* PS1-layout: kind at +0 */
             task[1] = 0; /* PS1-layout: step at +1 */
         }
@@ -1261,7 +1261,7 @@ void Title_message_step(u8 *task) {
         func_8005382C(0, D_8008CB64[0], -1);
         *(u16 *)(task + 4) = 0x384; /* PS1-layout */
         task[1]++; /* PS1-layout */
-        func_800137D4();
+        Title_update_scene_frame();
         break;
     case 2:
         if ((D_80098A58[0] & 0x40000000) || (D_800C0C2A[0] & 8)) {
@@ -1272,7 +1272,7 @@ void Title_message_step(u8 *task) {
             task[0] = 4; /* PS1-layout */
             task[1] = 0; /* PS1-layout */
         }
-        func_800137D4();
+        Title_update_scene_frame();
         break;
     }
     func_80062368();

@@ -508,3 +508,4 @@ Stage_player_headwear_sound_ids = 0x80089200;
 Stage_player_mode_sound_ids = 0x80089204;
 Stage_player_slot_sound_ids = 0x80089208;
 Motion_step_object = 0x800150E0; // type:func
+Title_update_scene_frame = 0x800137D4; // type:func
