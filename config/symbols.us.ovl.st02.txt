@@ -35,3 +35,4 @@ Stg_step_opening_actor_cues = 0x80100450; // type:func
 Stg_setup_flight_scene_3 = 0x80100728; // type:func
 Stg_scene_step_actor_drift = 0x801020B0; // type:func
 Stg_scene_step_actor_departure = 0x8010262C; // type:func
+Stg_scene_link_flags_init = 0x80100694; // type:func

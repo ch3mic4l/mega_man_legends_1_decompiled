@@ -1,6 +1,6 @@
 /* DATA-OK: test file, not game data (record offsets and synthetic values only). */
-/* Equivalence test of the FUNCTIONAL `func_80100694` of the st02 overlay (src/ovl/st02/text.c; the C symbol of the PC build is st02__func_80100694): when the word at record +0x10
- * is 0 it sets up a state and starts an effect. The expectation comes from the original asm (func_80100694.s of the matching build's split), read instruction by instruction and
+/* Equivalence test of the FAKEMATCH(D7) `Stg_scene_link_flags_init` of the st02 overlay (src/ovl/st02/text.c; the C symbol of the PC build is st02__Stg_scene_link_flags_init): when the word at record +0x10
+ * is 0 it sets up a state and starts an effect. The expectation comes from the original asm (the st02 split function at 0x80100694), read instruction by instruction and
  * written as `model()` over an image of ps1ram, independent of the C:
  *   byte D_8010A5E4 := 0; the byte at +0x0D of the record whose address is the word D_8010A5D4 := 0; halfwords D_800BBC3A := 0x80 and D_800BBCE2 := 0x100;
  *   bytes D_800BBAC8 := 0, D_800BBA90 := 0, D_800BBC18 := 3, D_800BBCC0 := 3, D_800BBCF0 := 1;
@@ -21,7 +21,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void st02__func_80100694(StgHdlRec *h);
+void st02__Stg_scene_link_flags_init(StgHdlRec *h);
 
 #define REC 0x00170000u
 #define R2 0x00172000u /* the record at D_8010A5D4 */
@@ -170,7 +170,7 @@ static void run_case(void) {
 
     memcpy(init_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(init_scr, g_scratch, PS1_SCRATCH_SIZE);
-    st02__func_80100694((StgHdlRec *)(ps1ram + REC));
+    st02__Stg_scene_link_flags_init((StgHdlRec *)(ps1ram + REC));
     memcpy(c_ram, ps1ram, PS1_RAM_SIZE);
     FT_CHECK(memcmp(g_scratch, init_scr, PS1_SCRATCH_SIZE) == 0);
 
@@ -230,7 +230,7 @@ static void sweep(unsigned count) {
     }
 }
 
-void functest_st02_func_80100694(void) {
+void functest_st02_Stg_scene_link_flags_init(void) {
     u32 i;
 
     memcpy(keep_ram, ps1ram, PS1_RAM_SIZE);
@@ -242,7 +242,7 @@ void functest_st02_func_80100694(void) {
     }
     literal_rows();
     sweep(500);
-    printf("func_80100694: %d cases (%d literal rows, %d run, %d with the pool full); flawed models rejected:", ncases, nlit, nrun, nfull);
+    printf("Stg_scene_link_flags_init: %d cases (%d literal rows, %d run, %d with the pool full); flawed models rejected:", ncases, nlit, nrun, nfull);
     for (i = 0; i < F_NFLAW; i++) {
         printf(" %u", rejected[i]);
     }
@@ -250,7 +250,7 @@ void functest_st02_func_80100694(void) {
     FT_CHECK(nrun > 0 && nfull > 0);
     for (i = 0; i < F_NFLAW; i++) {
         if (rejected[i] == 0) {
-            fprintf(stderr, "func_80100694: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
+            fprintf(stderr, "Stg_scene_link_flags_init: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
         }
         FT_CHECK(rejected[i] > 0);
     }
