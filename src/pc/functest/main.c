@@ -238,7 +238,7 @@ static const struct {
     {"main_Moji_cmd_A5_aim_camera", functest_main_Moji_cmd_A5_aim_camera},
     {"main_func_80063BC8", functest_main_func_80063BC8},
     {"func_80050C2C", functest_func_80050C2C},
-    {"func_80051A78", functest_func_80051A78},
+    {"Stage_trigger_request_scene", functest_Stage_trigger_request_scene},
     {"func_8004B6AC", functest_func_8004B6AC},
     {"func_8004B414", functest_func_8004B414},
     {"func_8002C794", functest_func_8002C794},

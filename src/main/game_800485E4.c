@@ -3431,7 +3431,7 @@ extern u16 D_800C1C8A[];
 s32 func_800514FC(u8 *rec, u32 vec, Stg_hit *out);
 s32 func_80051970(u8 *rec);
 s32 func_800519E4(Stg_ent *ent);
-s32 func_80051A78(Stg_ent *ent);
+s32 Stage_trigger_request_scene(Stg_ent *ent);
 void func_8001F6C4(void);
 void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
 
@@ -3488,7 +3488,7 @@ u16 func_80050C2C(u8 *rec) {
                 if (func_800519E4(ent) != 0) {
                     break;
                 }
-                if (func_80051A78(ent) != 0) {
+                if (Stage_trigger_request_scene(ent) != 0) {
                     break;
                 }
                 D_800C3558[0].mode = 2;
@@ -3859,12 +3859,13 @@ s32 func_800519E4(Stg_ent *ent) {
 
 extern s8 D_800C1B62[];
 
-/* The pickup of a trigger entry by its kind (halfword at +2): kind 1 (while the byte D_800C1B62 is 0, and flag 0x2C is set) and kinds 2 and 3
- * (flag 0x28 / 0x29 clear, which sets it) start the scene 0x1B / 0x18 / 0x27 through func_8001DDE4 and return 1; anything else returns 0. */
+/* Uses the matched stage trigger's kind to request a scripted scene.
+ * Kind 1 requires flag 0x2C and the stage gate to be clear. Kinds 2 and 3
+ * consume their one-shot flags. Return 1 after issuing a request. */
 /* MATCHING (m7-swfix21; was FUNCTIONAL, 17 differing lines): kind 0 shares the default's return (the case tree tests 1 first, then < 2), and each
- * case makes its own func_8001DDE4 call and return 1, which cc1 merges into one tail. Native test src/pc/functest/func_80051A78.c (kept). */
-s32 func_80051A78(Stg_ent *ent) {
-    switch (ent->kind) {
+ * case makes its own func_8001DDE4 call and return 1, which cc1 merges into one tail. Native test src/pc/functest/Stage_trigger_request_scene.c (kept). */
+s32 Stage_trigger_request_scene(Stg_ent *trigger) {
+    switch (trigger->kind) {
     case 0:
     default:
         return 0;
@@ -9622,7 +9623,7 @@ s32 func_8005DA1C(s32 reset) {
     return D_800BBD87[0] == 0;
 }
 
-/* The player's life: the halfword D_800B521E (Player_work + 0x6E; negative in func_80051A78 when the player is out, so it is the life) against its maximum PL_WORK.fB0 (Player_work + 0xB0).
+/* The player's life: the halfword D_800B521E (Player_work + 0x6E; checked for nonnegative life by func_8001DDE4 before starting a scene, so it is the life) against its maximum PL_WORK.fB0 (Player_work + 0xB0).
  * With `charge` nonzero it adds 2 to the life (set to the maximum instead when 2 would reach it) and returns 1 once the life is at the maximum, else 0; with `charge` zero it only returns 1 when the life
  * equals the maximum. Called by Moji_cmd_B2_wait_life_charge once per frame during Data's "Energy Charge". */
 s32 Player_life_charge(s32 charge) {

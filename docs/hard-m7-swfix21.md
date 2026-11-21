@@ -2,7 +2,7 @@
 
 Figures are in-place measurements unless marked otherwise: a temporary edit of the source (the `#ifdef NON_MATCHING` guard dropped, the
 body swapped), `ninja`, `tools/diff.py FUNC`, then the source restored. Matched this task (each in its commit and at its definition):
-`func_80051A78` (kind 0 as a case of its own beside the default; each case's own call and `return 1`, merged by cc1's cross-jumping),
+`Stage_trigger_request_scene` (kind 0 as a case of its own beside the default; each case's own call and `return 1`, merged by cc1's cross-jumping),
 `Actor_turn_heading` (was `func_8003F188`; the abs as `turn < 0 ? -turn : turn` in the test), `Load_screen_end_step` (was `func_8001840C`),
 `Moji_cmd_D7_choice` and `Moji_cmd_DD_list_choice` (a step written `x++`, not `x += 1`: cc1 2.7 expands the two differently, and `++` gave the original's
 early load; `Moji_cmd_DD_list_choice` also needed one order of its five stores), and `func_8001DCD0` (the flag byte's address formed base first:

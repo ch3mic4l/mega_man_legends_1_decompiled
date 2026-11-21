@@ -103,7 +103,7 @@ asm-style walk over the raw `ps1ram` bytes as the second model; 14 C mutations c
 not reached: table indices 2..7, type bytes other than 0..7 and 0x14..0x17, sub-part count 0, cells beyond RAM; 27,006 checks), `func_80050C2C` (the
 trigger's scene, request and pool effects: 131 literal fixture rows by construction, each also run through the asm model on the same input (model ==
 row == C, the whole image: request, sound record, flags, actor record, CD queue, scene record and all 45,444 bytes of the actor pools), 20,000 random
-triggers; the file carries `DATA-OK` for its 2,784 synthetic hex literals; 80,919 checks) and `func_80051A78` (the pickup: 27 literal rows, each also
+triggers; the file carries `DATA-OK` for its 2,784 synthetic hex literals; 80,919 checks) and `Stage_trigger_request_scene` (the pickup: 27 literal rows, each also
 through the asm model, 4,000 random cases; 16,271 checks). A model-only mutation fails each fixture runner (m7-stage19 r3).
 
 The stage rung's ninth to thirteenth (m7-stage20; each with literal fixture rows also run through the asm model on the same input, random sweeps, C

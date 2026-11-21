@@ -147,7 +147,7 @@ void functest_func_800329D4(void);
 void functest_Actor_pose_build(void);
 void functest_func_800514FC(void);
 void functest_func_80050C2C(void);
-void functest_func_80051A78(void);
+void functest_Stage_trigger_request_scene(void);
 void functest_func_8004B6AC(void);
 void functest_func_8004B414(void);
 void functest_func_8002C794(void);
