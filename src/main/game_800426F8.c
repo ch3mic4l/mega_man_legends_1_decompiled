@@ -510,7 +510,7 @@ void Weapon_kick_queue_contact(u8 *effect) {
 
     /* PS1-layout: selected side +0xE and current contact position +0x14. */
     if (*(s8 *)(effect + 0xE) != 0) {
-        *(StgPos *)(effect + 0x14) = *(StgPos *)(target + 0x400);
+        *(StgPos *)(effect + 0x14) = *(StgPos *)(target + 0x400); /* PS1-layout */
         if (target_id != 0) {
             QUEUE_CALL(0x6000);
         } else {
