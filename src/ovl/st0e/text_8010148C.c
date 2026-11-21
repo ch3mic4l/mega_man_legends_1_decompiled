@@ -3291,13 +3291,12 @@ void func_801077E8(ObjHdr *obj) {
     PS1_FN(StgFn, D_801104A4[((StgRec *)obj)->f08])((StgRec *)obj);
 }
 
-/* Init: the position at 0xAC = pos; f54, f58, the words at 0x44, 0x48, 0x64 and 0x74 and f70 = 0; f00 |= 6; func_8002F9C4(rec, 0);
- * RotMatrixYXZ(the rotation at 0x54, the matrix at 0x8C); ScaleMatrix(matrix, (0x1000, 0x1000, 0x1000)); f08 = 1; fB4 = 0x808080; f78 = 0;
- * the byte at 0x73 = the state of the record at D_80098928[f02]; fD4 = 0; f6E = the f08 of that record. */
-void func_801078A8(StgRec *rec) {
+/* Sets the starting pose and draw matrix for the stacked billboards.
+ * Copies the model state and mode before enabling the draw callback. */
+void St0e_init_stacked_billboards(StgRec *rec) {
     s32 matrix_scale[4];
-    MATRIX *m;
-    u32 t;
+    MATRIX *matrix;
+    u32 model_mode;
 
     *(StgPos *)((u8 *)rec + 0xAC) = rec->pos; /* PS1-layout */
     rec->f54 = 0;
@@ -3309,19 +3308,19 @@ void func_801078A8(StgRec *rec) {
     STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
     rec->f00 |= 6;
     func_8002F9C4((u8 *)rec, NULL);
-    m = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)&((StgMove *)rec)->rot, m);
+    matrix = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)&((StgMove *)rec)->rot, matrix);
     matrix_scale[0] = 0x1000;
     matrix_scale[1] = 0x1000;
     matrix_scale[2] = 0x1000;
-    ScaleMatrix(m, (VECTOR *)matrix_scale);
+    ScaleMatrix(matrix, (VECTOR *)matrix_scale);
     rec->f08 = 1;
     rec->fB4 = 0x808080;
     rec->f78 = 0;
     *((u8 *)rec + 0x73) = PS1_P(StgRec, PS1_P(u32, D_80098928)[rec->f02])->state; /* PS1-layout */
-    t = PS1_P(StgRec, PS1_P(u32, D_80098928)[rec->f02])->f08; /* read before the fD4 store: kept for the match */
+    model_mode = PS1_P(StgRec, PS1_P(u32, D_80098928)[rec->f02])->f08; /* read before the fD4 store: kept for the match */
     rec->fD4 = 0;
-    rec->f6E = t;
+    rec->f6E = model_mode;
 }
 
 /* Submits three Cardon billboards at the object's height and at offsets of 0xB4. Scene flag 0x60F
