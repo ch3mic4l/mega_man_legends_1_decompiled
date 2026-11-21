@@ -1475,9 +1475,9 @@ void func_8010D0A4(ObjHdr *h) {
     *(u32 *)(tail_bytes + 8) = 0; /* PS1-layout */
 }
 
-/* Initializes actor type and descriptor-based life, hit flags and motion.
- * Selects the variant speed and animation, clears damage and starts its tick;
- * the actor kind is unknown, so the function keeps its address name. */
+/* Entry 0 of the mode table D_80114E44: the same set-up as st1d's Stg_actor_variant_init (bank 0x37, draw words 0x180, f78 =
+ * D_80114E38, hit bytes and hit points from the D_80098844 descriptor, byte 8 << 4); f03 0 gives mode 1, speed 0x80, animation 1,
+ * else mode 3, speed 0x2D0, animation 0. Clears the damage word +0x350 and runs the mode 1 step func_8010D424 once. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Equivalence: functest st1d_func_8010D27C (an asm model, recorded callee calls). */
 void func_8010D27C(u8 *actor_bytes) {

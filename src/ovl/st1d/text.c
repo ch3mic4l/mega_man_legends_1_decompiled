@@ -1368,9 +1368,9 @@ typedef struct {
 PS1_LAYOUT(St1dFxRow, 0x0A);
 extern St1dFxRow D_80114B50[8];
 
-/* Counts down the group timer and periodically emits effects at
- * table-selected actor points. Then advances through sound and readiness
- * checks to f08 = 2; the actor identity is unknown. */
+/* State 0 counts the +0x42C timer down and every 4th frame spawns fx kind 5 at point f180[D_80114B50[+0x432 & 7].idx] plus the row
+ * offset. Then func_8005D6E8, a screen-fade request func_80017C30(0xE), a wait for the fade timer D_80098A72 and mask 0x02 of f00
+ * cleared, fade request 6, a second wait and f08 = 2. Entry 2 of D_80114A74. */
 #ifdef NON_MATCHING
 void func_80102B54(StgRec *rec) {
     St1dFxGrp *sub = (St1dFxGrp *)((u8 *)rec + 0x3E0); /* PS1-layout */
