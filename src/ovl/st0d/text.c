@@ -2464,13 +2464,14 @@ extern u16 D_800C1C84;
 void func_800398F8(s32 power, u32 near, u32 far, s16 *pos);
 extern s16 D_800C1B6C;
 extern u16 D_800C1B6E;
-/* One step of an aim record: the countdown f04 runs out and the record takes the next table entry (its target position and angle: func_80104800 sets
+/* State 1 of the aim object (table D_8010DBE8; state 0 Stg_aim_state_start): follows its path table and carries the player.
+ * One step of an aim record: the countdown f04 runs out and the record takes the next table entry (its target position and angle: func_80104800 sets
  * the per-step deltas); an entry whose first halfword is set also moves the record and the player by the difference to the entry's position. The
  * deltas then advance the aim position and the record's position and heading, which func_8002FEA4 applies. The record's first step from its start
  * (f09 == 0) near D_8010DC00 starts the table. A hit on either damage word (a 24-bit amount with a hit flag in 0x1C000000) takes the larger from the
  * health D_800C1B6C, outside the pause (D_800C1C84), and sets bit 0 of byte +0xC of the record at f28 once health is down to half the maximum.
- * The same function as st0b's func_80112004 (identical asm: tools/families.py). */
-void func_80104444(StgRec *rec, s32 *sub) {
+ * The same function as st0b's Stg_aim_state_follow_path (identical asm: tools/families.py). */
+void Stg_aim_state_follow_path(StgRec *rec, s32 *sub) {
     StgAimRec *aim = (StgAimRec *)sub; /* the table calls it with an s32 * */
     StgAimSrc *entry;
     StgAimSrc *first;
