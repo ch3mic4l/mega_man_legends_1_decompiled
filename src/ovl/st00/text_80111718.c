@@ -84,8 +84,8 @@ extern s8 D_80122428, D_8012242C, D_80122430, D_80122434, D_80122438;
 extern u32 D_8011C338[], D_8011C3A4[];
 extern u32 D_80122470, D_80122474; /* stored addresses (u32 slots) */
 void func_8010C820(StgRec *);
-void func_80118960(StgRec *);
-void func_80118814(StgRec *);
+void St00_step_effect_piece_emitter(StgRec *);
+void St00_step_drifting_effect_piece(StgRec *);
 void func_80118518(StgRec *);
 void func_80118264(StgRec *);
 void StgFx_step_growing_fade(StgFx *);
@@ -4142,7 +4142,7 @@ void func_80118648(s16 *position, s16 pos38_x, s16 pos38_y, s32 word3C, u8 subty
 }
 
 /* Spawns an effect record of kind 1 / type 9 (func_80031618; does nothing when the pool is full): its position f28/f2C/f30 is the position src
- * as 16.16 fixed point, f0C = 9, f0D = f0E = 0, and the two angle halfwords f38.x and f38.y (read by the stepper func_80118814) are ang_x and ang_y.
+ * as 16.16 fixed point, f0C = 9, f0D = f0E = 0, and the two angle halfwords f38.x and f38.y (read by the stepper St00_step_drifting_effect_piece) are ang_x and ang_y.
  * Arguments: src position, two angles. No return value. */
 void func_8011877C(StgPos *src, s16 ang_x, s16 ang_y) {
     StgFx *fx;
@@ -4162,22 +4162,21 @@ void func_8011877C(StgPos *src, s16 ang_x, s16 ang_y) {
     }
 }
 
-/* Step of a drifting stage object (kind not shown): sets f00 bit 2 in state 0, counts the byte f0E down and frees the object
- * (func_80031988) when it reaches 0; adds 0xFFFEFEFF to the word at +0x18 and 1 to the halfword at +0x24; when f03 is not 0 it
- * moves f28/f2C/f30 by a vector (0, 0, reach) turned by the angles f38.x and f38.y, where reach is the word at +0x34 of the
- * object the address at +0x3C points to; copies the halfwords at +0x2A, +0x2E and +0x32 to +0x1C, +0x1E and +0x20. */
-void func_80118814(StgRec *obj) {
+/* Updates the effect piece and frees it when its lifetime expires.
+ * Moving pieces use the emitter's reach and their saved angles. Copies
+ * the resulting position into the display coordinates. */
+void St00_step_drifting_effect_piece(StgRec *obj) {
     s32 rot[8]; /* a MATRIX written as words: identity, translation 0 */
     VECTOR step;
-    VECTOR out;
+    VECTOR motion;
     s32 life;
     u16 age; /* a u16 local: as a u32 or an s32, 14 differing lines (formlint) */
-    s32 w;
+    s32 colour;
     s32 reach;
     s32 x;
     s32 y;
     s32 z;
-    u32 rx; /* the pitch angle, read before the matrix is set up (RotMatrixX takes an unsigned) */
+    u32 pitch; /* the pitch angle, read before the matrix is set up (RotMatrixX takes an unsigned) */
 
     if (obj->f08 == 0) {
         obj->f00 |= 2;
@@ -4189,8 +4188,8 @@ void func_80118814(StgRec *obj) {
         return;
     }
     age = *(u16 *)((u8 *)obj + 0x24) + 1; /* PS1-layout */
-    w = *(s32 *)((u8 *)obj + 0x18) + 0xFFFEFEFF; /* PS1-layout */
-    *(s32 *)((u8 *)obj + 0x18) = w; /* PS1-layout */
+    colour = *(s32 *)((u8 *)obj + 0x18) + 0xFFFEFEFF; /* PS1-layout */
+    *(s32 *)((u8 *)obj + 0x18) = colour; /* PS1-layout */
     *(u16 *)((u8 *)obj + 0x24) = age; /* PS1-layout */
     if (obj->f03 != 0) {
         step.vx = 0;
@@ -4204,14 +4203,14 @@ void func_80118814(StgRec *obj) {
         rot[6] = 0;
         rot[7] = 0;
         step.vz = reach;
-        rx = obj->f38.x;
+        pitch = obj->f38.x;
         rot[0] = 0x1000;
-        RotMatrixX(rx, (MATRIX *)rot);
+        RotMatrixX(pitch, (MATRIX *)rot);
         RotMatrixY(obj->f38.y, (MATRIX *)rot);
-        ApplyMatrixLV((MATRIX *)rot, &step, &out);
-        obj->f28 += out.vx;
-        obj->f2C += out.vy;
-        obj->f30 += out.vz;
+        ApplyMatrixLV((MATRIX *)rot, &step, &motion);
+        obj->f28 += motion.vx;
+        obj->f2C += motion.vy;
+        obj->f30 += motion.vz;
     }
     x = *(s16 *)((u8 *)obj + 0x2A); /* PS1-layout */
     y = *(s16 *)((u8 *)obj + 0x2E); /* PS1-layout */
@@ -4221,42 +4220,41 @@ void func_80118814(StgRec *obj) {
     *(s16 *)((u8 *)obj + 0x20) = z; /* PS1-layout */
 }
 
-/* When f08 == 0: f34 = 0x10000 and f08++. Copies the halfwords at 0x2A, 0x2E, 0x32 to pos[],
- * then switches on f09. Case 0, f0E++, when (s8)f0E == 0xF f09++, and always
- * func_80118648(pos, f38.x, f38.y, e, 0). Case 1, calls func_80118648(pos, f38.x, f38.y, e, 1)
- * twice, f0E++, f34 += 0x10000, and func_80031988(e) when (s8)f0E == 0x1E. */
-void func_80118960(StgRec *rec) {
-    StgFx *e = (StgFx *)rec;
+/* Emits one piece per frame until its timer advances the mode.
+ * The second mode emits twice and increases the travel distance until
+ * the emitter expires. */
+void St00_step_effect_piece_emitter(StgRec *rec) {
+    StgFx *emitter = (StgFx *)rec;
     s16 pos[3];
     s32 mode;
-    s32 fx, fy, fz; /* word temporaries: copying the halfwords straight narrows the loads from lh to lhu (3 lines differ) */
+    s32 x, y, z; /* word temporaries: copying the halfwords straight narrows the loads from lh to lhu (3 lines differ) */
 
-    if (e->f08 == 0) {
-        e->f34 = 0x10000;
-        e->f08++;
+    if (emitter->f08 == 0) {
+        emitter->f34 = 0x10000;
+        emitter->f08++;
     }
-    fx = *(s16 *)((u8 *)e + 0x2A); /* PS1-layout */
-    pos[0] = fx;
-    fy = *(s16 *)((u8 *)e + 0x2E); /* PS1-layout */
-    pos[1] = fy;
-    fz = *(s16 *)((u8 *)e + 0x32); /* PS1-layout */
-    pos[2] = fz;
-    mode = e->f09;
+    x = *(s16 *)((u8 *)emitter + 0x2A); /* PS1-layout */
+    pos[0] = x;
+    y = *(s16 *)((u8 *)emitter + 0x2E); /* PS1-layout */
+    pos[1] = y;
+    z = *(s16 *)((u8 *)emitter + 0x32); /* PS1-layout */
+    pos[2] = z;
+    mode = emitter->f09;
     switch (mode) {
     case 0:
-        e->f0E++;
-        if ((s8)e->f0E == 0xF) {
-            e->f09++;
+        emitter->f0E++;
+        if ((s8)emitter->f0E == 0xF) {
+            emitter->f09++;
         }
-        func_80118648(pos, e->f38.x, e->f38.y, (s32)PS1_A(e), 0);
+        func_80118648(pos, emitter->f38.x, emitter->f38.y, (s32)PS1_A(emitter), 0);
         break;
     case 1:
-        func_80118648(pos, e->f38.x, e->f38.y, (s32)PS1_A(e), mode);
-        func_80118648(pos, e->f38.x, e->f38.y, (s32)PS1_A(e), mode);
-        e->f0E++;
-        e->f34 += 0x10000;
-        if ((s8)e->f0E == 0x1E) {
-            func_80031988((u8 *)e);
+        func_80118648(pos, emitter->f38.x, emitter->f38.y, (s32)PS1_A(emitter), mode);
+        func_80118648(pos, emitter->f38.x, emitter->f38.y, (s32)PS1_A(emitter), mode);
+        emitter->f0E++;
+        emitter->f34 += 0x10000;
+        if ((s8)emitter->f0E == 0x1E) {
+            func_80031988((u8 *)emitter);
         }
         break;
     }
@@ -4265,10 +4263,10 @@ void func_80118960(StgRec *rec) {
 /* An object-loop handler (D_8011A604[9], slot 0x64): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_80118AA0(ObjHdr *h) {
     if (((StgRec *)h)->f0D == 0) {
-        func_80118960((StgRec *)h);
+        St00_step_effect_piece_emitter((StgRec *)h);
         return;
     }
-    func_80118814((StgRec *)h);
+    St00_step_drifting_effect_piece((StgRec *)h);
 }
 
 extern u32 D_8011CE60[];
