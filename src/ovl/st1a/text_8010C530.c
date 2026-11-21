@@ -2814,22 +2814,22 @@ void func_801110B4(StgRec *obj, s32 value) {
  * 0x200, 0). */
 void func_8011146C(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
-    u8 *s1;
+    StgInit *s1;
     StgMove *m = (StgMove *)obj;
 
     m->pos2 = m->pos;
     m->fix2 = m->fix;
     m->rot2 = m->rot;
     obj->fAD = obj->fAC;
-    s1 = (u8 *)obj + 0x348; /* PS1-layout */
+    s1 = (StgInit *)&obj->sub;
     PS1_FN(StgFnArgs, D_80131F80[obj->f08])(obj, D_800C4C48, s1);
-    func_80111C40(obj, s1);
+    func_80111C40(obj, (u8 *)s1);
     if ((u8)obj->fAC != obj->fAD) {
-        func_800322A8((u8 *)obj, (u8)obj->fAC, *(s16 *)((u8 *)obj + 0x34A) /* PS1-layout */);
+        func_800322A8((u8 *)obj, (u8)obj->fAC, ((StgInit *)&obj->sub)->f02);
     } else {
         func_80032488(obj);
     }
-    if ((s1[0x12] /* PS1-layout */ != 0) && (obj->f00 & 2)) {
+    if ((s1->f12 != 0) && (obj->f00 & 2)) {
         func_8002C8CC((u8 *)obj, 0x26, 0x200, 0);
     }
 }
@@ -2838,6 +2838,8 @@ void func_8011146C(ObjHdr *h) {
  * record (halfwords +0 and +2, byte +0x12 = 1), calls func_80111BF0 and func_80111C18 with index 1, then f08 = 1 and the other
  * step bytes 0. The object kind is not known, so the name stays. */
 void func_801115A0(StgRec *obj, void *unused_scene, void *cursors) {
+    StgInit *work = cursors;
+
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, NULL);
     obj->f158 = 0x02000200;
@@ -2846,9 +2848,9 @@ void func_801115A0(StgRec *obj, void *unused_scene, void *cursors) {
     obj->fAC = 0;
     obj->fAD = 0xFF;
     /* Matching form: offset 2 is cleared before offset 0 (the reverse order changes two listing lines). */
-    *(s16 *)((u8 *)cursors + 0x2) = 0; /* PS1-layout */
-    *(s16 *)((u8 *)cursors + 0x0) = 0; /* PS1-layout */
-    *((u8 *)cursors + 0x12) = 1; /* PS1-layout */
+    work->f02 = 0;
+    work->f00 = 0;
+    work->f12 = 1;
     func_80111BF0(obj, cursors, 1);
     func_80111C18(obj, (StgInitB *)cursors, 1);
     obj->f0C = 0;
