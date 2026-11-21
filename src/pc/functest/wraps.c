@@ -904,10 +904,10 @@ FTP_V(FTP_187C, func_8003187C, (u8 * rec), (rec), rec)
 FTP_V(FTP_1930, func_80031930, (u8 * rec), (rec), rec)
 FTP_V(FTP_18D8, func_800318D8, (u8 * rec), (rec), rec)
 FtFadeHook *ft_hook_fade;
-void __real_func_80036A88(s32 r, s32 g, s32 b, s32 near);
-void __wrap_func_80036A88(s32 r, s32 g, s32 b, s32 near) {
+void __real_Fog_set_far_color_and_near(s32 r, s32 g, s32 b, s32 near);
+void __wrap_Fog_set_far_color_and_near(s32 r, s32 g, s32 b, s32 near) {
     if (ft_hook_fade != NULL) ft_hook_fade(r, g, b, near);
-    else __real_func_80036A88(r, g, b, near);
+    else __real_Fog_set_far_color_and_near(r, g, b, near);
 }
 FTP_V(FTP_1988, func_80031988, (u8 * rec), (rec), rec)
 FTP_V(FTP_1A4C, func_80031A4C, (u8 * rec), (rec), rec)
@@ -922,11 +922,11 @@ s32 __wrap_Game_zenny_add(s32 amount, s32 mode, s32 which) {
     return 0;
 }
 FTG_V(FTG_43340, func_80043340, (s32 amount, s32 mode), (amount, mode), amount, mode, 0)
-FTG_V(FTG_37594, func_80037594, (void), (), 0, 0, 0)
+FTG_V(FTG_37594, Player_refill_selected_weapon, (void), (), 0, 0, 0)
 FTG_V(FTG_39820, func_80039820, (void), (), 0, 0, 0)
-/* Stage_idx_damage.c: the two routines it hands a record number to: Stage_idx_break_record and func_80037C50 (C in their own unit since m7-card-t9zr: FTG_D; the production function is __real_) */
+/* Stage_idx_damage.c: the two routines it hands a record number to: Stage_idx_break_record and Stage_idx_push_break_cell (C in their own unit since m7-card-t9zr: FTG_D; the production function is __real_) */
 FTG_D(FTG_37818, Stage_idx_break_record, (s32 rec), (rec), rec, 0, 0)
-FTG_D(FTG_37C50, func_80037C50, (u16 rec), (rec), rec, 0, 0)
+FTG_D(FTG_37C50, Stage_idx_push_break_cell, (u16 rec), (rec), rec, 0, 0)
 /* Stage_idx_break_record.c: the routine it hands the shift to (C in its own unit since m7-card-t9zr: FTG_D) */
 FTG_D(FTG_37890, Stage_idx_debris, (s32 arg0, s32 arg1, s32 rec), (arg0, arg1, rec), arg0, arg1, rec)
 /* Stage_idx_debris.c: the callees of the debris spawner, a hook of their own (ft_hook_debris, not the generic one: the tests of Stage_pickup_spray and the st05 handlers set that one and run the real
@@ -1002,7 +1002,7 @@ FTG_D(FTG_5D0FC, Hud_draw_stage_health_bar, (u8 * rec), (rec), rec, 0, 0)
 FTG_V(FTG_B5B4, Stage_choice_setup, (void), (), 0, 0, 0)
 /* Camera_scene_step.c: the camera steps it hands over to */
 FTG_V(FTG_1E550, func_8001E550, (void), (), 0, 0, 0)
-FTG_D(FTG_392CC, func_800392CC, (void), (), 0, 0, 0) /* C in Camera_scene_step's own unit: a FUNCTEST_DOUBLES entry */
+FTG_D(FTG_392CC, Camera_step_behind_player, (void), (), 0, 0, 0) /* C in Camera_scene_step's own unit: a FUNCTEST_DOUBLES entry */
 /* st08_Stg_update_bouncing_actor.c: the record step of main and the overlay's move step */
 FTG_V(FTG_33A28, func_80033A28, (u8 * a), (a), a, 0, 0)
 FTG_D(FTG_ST08_5B9C, st08__func_80105B9C, (StgRec * a, StgSubHit * b), (a, b), a, b, 0)
@@ -1490,8 +1490,8 @@ _Static_assert(FT_SAME_TYPE(__real_func_8004327C, func_8004327C), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_8004327C, func_8004327C), "__wrap_func_8004327C vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Game_zenny_add, Game_zenny_add), "__real_Game_zenny_add vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Game_zenny_add, Game_zenny_add), "__wrap_Game_zenny_add vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_80037594, func_80037594), "__real_func_80037594 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_80037594, func_80037594), "__wrap_func_80037594 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Player_refill_selected_weapon, Player_refill_selected_weapon), "__real_Player_refill_selected_weapon vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Player_refill_selected_weapon, Player_refill_selected_weapon), "__wrap_Player_refill_selected_weapon vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_800364B0, func_800364B0), "__real_func_800364B0 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_800364B0, func_800364B0), "__wrap_func_800364B0 vs its declaration");
 
@@ -3008,32 +3008,32 @@ FC2_DOUBLE(FTG_ST1A_190C4, st1a__func_801190C4, (void *a, StgInitA *b, s32 c), (
 FC2_DOUBLE(FTG_ST1A_190EC, st1a__func_801190EC, (void *a, StgInitB *b, s32 c), (a,b,c), a,b,c)
 #undef FC2_DOUBLE
 
-FtCamOrbit *ft_hook_func_80038324;
-FtCamLook *ft_hook_func_800384A4;
-void func_80038324(s32 *vec, s32 dist, s32 yaw, s32 pitch);
-void func_800384A4(s32 *eye, s32 *target, s32 unused_c, void *unused_obj);
-void __real_func_80038324(s32 *vec, s32 dist, s32 yaw, s32 pitch);
-void __real_func_800384A4(s32 *eye, s32 *target, s32 unused_c, void *unused_obj);
-void __wrap_func_80038324(s32 *vec, s32 dist, s32 yaw, s32 pitch) {
-    if (ft_hook_func_80038324 != NULL) {
-        ft_hook_func_80038324(vec, dist, yaw, pitch);
+FtCamOrbit *ft_hook_Camera_set_orbit_view;
+FtCamLook *ft_hook_Camera_aim_scene_at_point;
+void Camera_set_orbit_view(s32 *vec, s32 dist, s32 yaw, s32 pitch);
+void Camera_aim_scene_at_point(s32 *eye, s32 *target, s32 unused_c, void *unused_obj);
+void __real_Camera_set_orbit_view(s32 *vec, s32 dist, s32 yaw, s32 pitch);
+void __real_Camera_aim_scene_at_point(s32 *eye, s32 *target, s32 unused_c, void *unused_obj);
+void __wrap_Camera_set_orbit_view(s32 *vec, s32 dist, s32 yaw, s32 pitch) {
+    if (ft_hook_Camera_set_orbit_view != NULL) {
+        ft_hook_Camera_set_orbit_view(vec, dist, yaw, pitch);
     } else {
-        __real_func_80038324(vec, dist, yaw, pitch);
+        __real_Camera_set_orbit_view(vec, dist, yaw, pitch);
     }
 }
-void __wrap_func_800384A4(s32 *eye, s32 *target, s32 unused_c, void *unused_obj) {
-    if (ft_hook_func_800384A4 != NULL) {
-        ft_hook_func_800384A4(eye, target, unused_c, unused_obj);
+void __wrap_Camera_aim_scene_at_point(s32 *eye, s32 *target, s32 unused_c, void *unused_obj) {
+    if (ft_hook_Camera_aim_scene_at_point != NULL) {
+        ft_hook_Camera_aim_scene_at_point(eye, target, unused_c, unused_obj);
     } else {
-        __real_func_800384A4(eye, target, unused_c, unused_obj);
+        __real_Camera_aim_scene_at_point(eye, target, unused_c, unused_obj);
     }
 }
-_Static_assert(FT_SAME_TYPE(__real_func_80038324, func_80038324), "__real_func_80038324 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_80038324, func_80038324), "__wrap_func_80038324 vs its declaration");
-_Static_assert(FT_SAME_TYPE(*ft_hook_func_80038324, func_80038324), "FtCamOrbit vs func_80038324");
-_Static_assert(FT_SAME_TYPE(__real_func_800384A4, func_800384A4), "__real_func_800384A4 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_800384A4, func_800384A4), "__wrap_func_800384A4 vs its declaration");
-_Static_assert(FT_SAME_TYPE(*ft_hook_func_800384A4, func_800384A4), "FtCamLook vs func_800384A4");
+_Static_assert(FT_SAME_TYPE(__real_Camera_set_orbit_view, Camera_set_orbit_view), "__real_Camera_set_orbit_view vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Camera_set_orbit_view, Camera_set_orbit_view), "__wrap_Camera_set_orbit_view vs its declaration");
+_Static_assert(FT_SAME_TYPE(*ft_hook_Camera_set_orbit_view, Camera_set_orbit_view), "FtCamOrbit vs Camera_set_orbit_view");
+_Static_assert(FT_SAME_TYPE(__real_Camera_aim_scene_at_point, Camera_aim_scene_at_point), "__real_Camera_aim_scene_at_point vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Camera_aim_scene_at_point, Camera_aim_scene_at_point), "__wrap_Camera_aim_scene_at_point vs its declaration");
+_Static_assert(FT_SAME_TYPE(*ft_hook_Camera_aim_scene_at_point, Camera_aim_scene_at_point), "FtCamLook vs Camera_aim_scene_at_point");
 
 #include "ovl/stganim.h"
 FtGenHook *ft_hook_st17_ftcov1n;

@@ -2761,10 +2761,10 @@ void func_801118E4(StgRec *r) {
     func_8004B414((u8 *)r);
 }
 
-s32 func_8001E83C(s32 x0, s32 z0, s32 x1, s32 z1);
+s32 Math_heading_xz(s32 x0, s32 z0, s32 x1, s32 z1);
 extern u32 D_80115E9C[];
 
-/* When fE8 != 0: with mask 0x20000000 in fE8: f0C = 1, f09 = 2, f66 = func_8001E83C(0, 0,
+/* When fE8 != 0: with mask 0x20000000 in fE8: f0C = 1, f09 = 2, f66 = Math_heading_xz(0, 0,
  * (s16)fF0, (s16)fF4); when fE8 has mask 0x02000000: f09 = 2; when fE8 has mask 0x08000000 and any
  * of mask 0x00FFFFFF: f09 = 2. Then, always: D_80115E9C[f09](rec), func_800341BC(rec + 0x14, 0x20,
  * 0, 0x8000, f01, rec + 0xCC + 0x1C, 0x04080000, 0x800000, 0), and the word at rec + 0xCC + 0x1C =
@@ -2778,7 +2778,7 @@ void func_801119D0(StgRec *rec) {
         if (flags & 0x20000000) {
             rec->f0C = 1;
             rec->f09 = 2;
-            rec->f66 = func_8001E83C(0, 0, *(s16 *)&rec->fF0, *(s16 *)&rec->fF4);
+            rec->f66 = Math_heading_xz(0, 0, *(s16 *)&rec->fF0, *(s16 *)&rec->fF4);
         }
         if (rec->fE8 & 0x02000000) {
             rec->f09 = 2;

@@ -8,7 +8,7 @@
 void Boot_start_title_task(TaskStateRec *);
 void Title_toggle_stage(u8 *);
 void func_80013420(void);
-void func_800155A4(void);
+void Game_run_main_task(void);
 void __real_func_80012F78(void (*)(void));
 static FmImg saved,want,got,control;
 static int active,calls;
@@ -37,7 +37,7 @@ void functest_Boot_start_title_task(void) {
 }
 void functest_Title_toggle_stage(void) {
     static const u32 addr[]={0x150003,0xC1B60,0xC1B61,0xC1B92};
-    unsigned a,v,killed=0;fm_save(&saved);fm_pattern();entry=func_800155A4;
+    unsigned a,v,killed=0;fm_save(&saved);fm_pattern();entry=Game_run_main_task;
     for(a=0;a<4;++a)for(v=0;v<256;++v) {
         u8 toggled=(u8)(v^1);ps1ram[addr[a]]=(u8)v;fm_save(&want);
         want.ram[addr[a]]=toggled;want.ram[0xC1B60]=toggled?1:7;want.ram[0xC1B61]=0;want.ram[0xC1B92]=0x80;

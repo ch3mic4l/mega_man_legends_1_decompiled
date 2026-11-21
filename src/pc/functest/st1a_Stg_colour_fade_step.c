@@ -2,7 +2,7 @@
 /* Equivalence test of the FUNCTIONAL `Stg_colour_fade_step(rec)` and its identical twin `Stg_colour_fade_step_alt(rec)` of the st1a overlay (src/ovl/st1a/text_8011C870.c; the C symbols of the PC build are
  * st1a__Stg_colour_fade_step and st1a__Stg_colour_fade_step_alt), the colour fade of a record. With steps = byte +0x0B and step = byte +0x0A: when steps is 0 the record is freed by the real `func_800318D8`;
  * otherwise each of the four halfword channels c is (to[c] * (steps - step) + from[c] * step) / steps (signed, truncating), from at +0x14..+0x1A and to at +0x2C..+0x32, the four values go
- * to the real `func_80036A88` (which also writes the ps1ram copy of the colour and of the fog), then step = (u8)(step + 1) and the record is freed when steps < step (unsigned bytes). The
+ * to the real `Fog_set_far_color_and_near` (which also writes the ps1ram copy of the colour and of the fog), then step = (u8)(step + 1) and the record is freed when steps < step (unsigned bytes). The
  * record is a free-standing fixture or a pool slot (its in-use bit set); the pool bits and contents and the whole of ps1ram and the scratchpad are compared. Model-only controls (each must
  * differ from the asm model on at least three cases): weights swapped, step + 2, steps <= step, floor division, the first two channels swapped, the third and fourth swapped, step not stored,
  * the free skipped, the step compared unwrapped, zero steps not freeing, the to weight steps - step - 1, the from halfword read unsigned. */
@@ -21,7 +21,7 @@
 
 void st1a__Stg_colour_fade_step(StgRec *rec);
 void st1a__Stg_colour_fade_step_alt(StgRec *rec);
-void func_80036A88(s32 r, s32 g, s32 b, s32 near);
+void Fog_set_far_color_and_near(s32 r, s32 g, s32 b, s32 near);
 void func_800318D8(u8 *rec);
 
 #define REC 0x001F0000u   /* a free-standing record */
@@ -78,7 +78,7 @@ static void model(u8 *ram, u32 rec, int flaw) {
             v[2] = v[3];
             v[3] = t;
         }
-        func_80036A88(v[0], v[1], v[2], v[3]);
+        Fog_set_far_color_and_near(v[0], v[1], v[2], v[3]);
         if (flaw != 7) {
             r[0x0A] = (u8)(step + (flaw == 2 ? 2 : 1)); /* PS1-layout */
         }

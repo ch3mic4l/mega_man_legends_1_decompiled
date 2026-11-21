@@ -46,7 +46,7 @@ m7-pcplay44), and with "aim": E it holds B alone once
 L1 / R1 have turned the player to within E yaw units of the foe; {"act": "THROUGH", "to": [X, Z],
 "arrive": [X, Z], "n": N} walks on toward a point past a walk-in door (a trigger cell that transfers without CIRCLE) until the
 arrival. FIGHT and KITE end early, as an arrival, when the player is moved more than 1,500 units in one step; the hit burst is off
-during them. A door whose lock flag 0x7E0 + (flags & 0x1F) is set does not open (`func_800519E4`; CIRCLE then shows the door's
+during them. A door whose lock flag 0x7E0 + (flags & 0x1F) is set does not open (`Stage_trigger_check_locked`; CIRCLE then shows the door's
 own message, h4): `decode` prints the flags, and the lock flags are scene flags of the save.
 
 m7-pcplay11 (P18, st05 area 1's robots: pool records with no HUD life bar, which no lock-on turns the player to): `walk --foe-sel

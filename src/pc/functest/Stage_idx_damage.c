@@ -5,7 +5,7 @@
  *   - a0 is masked to 16 bits (andi), the record is 12 * a0 bytes after 0x8015C006 (sll 1, addu a0, sll 2: 32-bit), h = the halfword (lhu) at the record's +6 (0x8015C006 + 12 * a0);
  *   - left = (h & 0xFFF) - (a1 >> (h >> 12)), the shift **logical** (srlv, the amount 0..15), the subtraction in 32 bits;
  *   - left > 0 (bgtz, signed): the halfword is stored back as (h & 0xF000) | left (sh: the low 16 bits; the or is on the 32-bit sum), nothing is called;
- *   - else the word at 0x8015C008 + 12 * a0 is a PS1 address, the word w it points to is loaded (lw): w >= 0 (bgez) calls func_80037C50, w < 0 calls Stage_idx_break_record, both with a0 (the masked
+ *   - else the word at 0x8015C008 + 12 * a0 is a PS1 address, the word w it points to is loaded (lw): w >= 0 (bgez) calls Stage_idx_push_break_cell, w < 0 calls Stage_idx_break_record, both with a0 (the masked
  *     record number) and nothing is stored. Nothing is returned.
  *
  * Two independent expectations: (1) literal cases (numbers worked out by hand); (2) `model()`, the asm's steps in 32-bit unsigned/signed arithmetic over a copy of the **whole** RAM, so
@@ -265,7 +265,7 @@ void functest_Stage_idx_damage(void) {
     memcpy(ps1ram, base, PS1_RAM_SIZE);
     got.n = 0;
     ft_gen_hook = hook;
-    Stage_idx_damage(2, 1000); /* well over: the word is positive: func_80037C50(2) */
+    Stage_idx_damage(2, 1000); /* well over: the word is positive: Stage_idx_push_break_cell(2) */
     ft_gen_hook = NULL;
     FT_CHECK(got.n == 1 && got.c[0].kind == FTG_37C50 && got.c[0].a == 2 && got.c[0].half == 0x3008);
     FT_CHECK(memcmp(ps1ram, base, PS1_RAM_SIZE) == 0);
@@ -320,5 +320,5 @@ void functest_Stage_idx_damage(void) {
     }
     FT_CHECK(ncall[0] > 100 && ncall[1] > 100 && nstore > 100);
     memcpy(ps1ram, saved, PS1_RAM_SIZE);
-    fprintf(stderr, "Stage_idx_damage: %d cases (stored %d, func_80037C50 %d, Stage_idx_break_record %d)\n", ncases, nstore, ncall[0], ncall[1]);
+    fprintf(stderr, "Stage_idx_damage: %d cases (stored %d, Stage_idx_push_break_cell %d, Stage_idx_break_record %d)\n", ncases, nstore, ncall[0], ncall[1]);
 }
