@@ -330,61 +330,56 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010CDB0);
 #endif
 
 
-/* Switch on f0B (other values return). Case 0: fAC = 0xC, f0B = 1. Case 1: when fA7 == -1: f44 =
- * 0x200, f46 = -0x400, the halfword at +0x330 = 0x10, fAC = 0xD, f0B = 2, func_8001A050(0x194,
- * &pos). Case 2: the halfword at +0x330 -= 1, func_8002FEA4(rec, f44, f46, 0), f46 = (u16)f46 +
- * 0x40; when the halfword at +0x330 (as s16) == 0: fAC = 0xE, f0B = 3. Case 3: f46 = 0,
- * func_8002FEA4(rec, f44, 0, 0); when fA7 == -1: f44 = 0x180, fAC = 0xF, f46 = 0, f0B = 4. Case 4:
- * func_8002FEA4(rec, f44, 0, 0); when fA7 == -1: func_80036470 on the record at +0x350, fAC = 1,
- * mask 0x0001 set in f32C. */
-void func_8010D1E4(StgRec *rec) {
-    /* PS1-layout: sub is the record at +0x328; +4 is the flags f32C, +8 the timer f330, +0x28 the record at 0x350 */
-    u8 *sub = (u8 *)rec + 0x328;
+/* Starts a sixteen-tick forward leap after clip 0xC completes.
+ * Applies gravity each tick, then plays the landing and recovery
+ * clips before resetting the chase state and setting group flag 1. */
+void St14_step_forward_leap(StgRec *actor) {
+    StgGrp14 *group = (StgGrp14 *)((u8 *)actor + 0x328); /* PS1-layout: group at 0x328 */
 
-    switch (rec->f0B) {
+    switch (actor->f0B) {
     case 0:
-        rec->fAC = 0xC;
-        rec->f0B = 1;
+        actor->fAC = 0xC;
+        actor->f0B = 1;
         return;
     case 1:
-        if (rec->fA7 == -1) {
-            rec->f44 = 0x200;
-            rec->f46 = -0x400;
-            *(u16 *)(sub + 8) = 0x10; /* PS1-layout */
-            rec->fAC = 0xD;
-            rec->f0B = 2;
-            func_8001A050(0x194, &rec->pos);
+        if (actor->fA7 == -1) {
+            actor->f44 = 0x200;
+            actor->f46 = -0x400;
+            group->f8 = 0x10;
+            actor->fAC = 0xD;
+            actor->f0B = 2;
+            func_8001A050(0x194, &actor->pos);
             return;
         }
     default:
         return;
     case 2:
-        *(u16 *)(sub + 8) = *(u16 *)(sub + 8) - 1; /* PS1-layout */
-        func_8002FEA4((u8 *)rec, rec->f44, rec->f46, 0);
-        rec->f46 = (u16)rec->f46 + 0x40;
-        if (*(s16 *)(sub + 8) == 0) { /* PS1-layout */
-            rec->fAC = 0xE;
-            rec->f0B = 3;
+        group->f8 = group->f8 - 1;
+        func_8002FEA4((u8 *)actor, actor->f44, actor->f46, 0);
+        actor->f46 = (u16)actor->f46 + 0x40;
+        if ((s16)group->f8 == 0) {
+            actor->fAC = 0xE;
+            actor->f0B = 3;
             return;
         }
         break;
     case 3:
-        rec->f46 = 0;
-        func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
-        if (rec->fA7 == -1) {
-            rec->f44 = 0x180;
-            rec->fAC = 0xF;
-            rec->f46 = 0;
-            rec->f0B = 4;
+        actor->f46 = 0;
+        func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
+        if (actor->fA7 == -1) {
+            actor->f44 = 0x180;
+            actor->fAC = 0xF;
+            actor->f46 = 0;
+            actor->f0B = 4;
             return;
         }
         break;
     case 4:
-        func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
-        if (rec->fA7 == -1) {
-            func_80036470(sub + 0x28); /* PS1-layout */
-            rec->fAC = 1;
-            *(u16 *)(sub + 4) = *(u16 *)(sub + 4) | 1; /* PS1-layout */
+        func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
+        if (actor->fA7 == -1) {
+            func_80036470((u8 *)group + 0x28); /* PS1-layout: chase state begins at actor +0x350 */
+            actor->fAC = 1;
+            group->f4 = group->f4 | 1;
         }
         break;
     }

@@ -4303,6 +4303,7 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st17 0x80119D28` | `St17_step_tint_scene_cue_02` | func | Behaviour (m7-stgsingle7 r1). Linked `D_80122A34` cue 0 step 2 at 0x80122A48. Returns the linked actor to its pool, spawns from D_80122704 and sets up two effect emitters. |
 | `st17 0x80119DE8` | `St17_step_tint_scene_cue_03` | func | Behaviour (m7-stgsingle7 r1). Linked `D_80122A34` cue 0 step 3 at 0x80122A50. Releases f2C, spawns from D_80122718 and advances f30 at tick 20. |
 | `st17 0x8010F7DC` | `St17_init_actor_at_entry_position` | func | Behaviour (m7-stgsingle7 r1). Linked `D_8011BF78[0]`. Uses entry numbers 0, 9 and 0xA to select one of three positions and actor phases, then applies the alternate entry-table setup, scale and animation. |
+| `st14 0x8010D1E4` | `St14_step_forward_leap` | func | Behaviour (m7-stgsingle7 r1). Linked `D_80115C2C[3]`. Animation clips 0xC through 0xF bracket a 16-tick forward leap, recovery and chase-state reset before the group completion flag. |
 
 ## Per-task naming notes
 
