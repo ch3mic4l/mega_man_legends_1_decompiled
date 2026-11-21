@@ -1070,6 +1070,9 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle4 r1: st06 text_8010246C.c func_801026CC func_80102908, naming only | in progress |
 | farmhits (lane1) | m7-stgsingle4 r1: st07 text.c func_8010384C func_80104D34 func_80104E7C, naming only | in progress |
 | farmhits (lane1) | m7-stgsingle4 r1: st02 text.c func_80100450 func_80100728 func_801020B0 func_8010262C, naming only | in progress |
+| farmhits (lane1) | m7-stgsingle4 r1: st08 text.c func_80101604 func_80101798 func_80100788, naming only | in progress |
+| farmhits (lane1) | m7-stgsingle4 r1: st08 text_8010B248.c func_80110150 func_8010C268 func_8010C544 func_801104C8, naming only | in progress |
+| farmhits (lane1) | m7-stgsingle4 r1: st08 text_80102498.c func_801060C0, naming only | in progress |
 
 ## Coordination point: `game_80037534.c`
 
