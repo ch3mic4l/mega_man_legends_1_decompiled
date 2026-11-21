@@ -1374,11 +1374,10 @@ void func_801177F0(StgRec *obj) {
     }
 }
 
-/* When f10 == 0: St17_copy_title_record_entry(0xB, 0), D_800BBA90 = 3, D_800BBABF = 2, St17_copy_title_record_entry(0xA, 1),
- * D_800BBAC8[0] = 3, D_800BBAF7 = 6, func_8001EAE8(D_80121250), and the record at f24 gets f09 = 6
- * and state = 0. Separately, when f10 == 0x7A, D_800BBABF = 6. */
-void func_80117830(StgRec *obj) {
-    if (obj->f10 == 0) {
+/* Loads title entries 0xB and 0xA and starts phase 6 of the linked actor.
+ * At tick 0x7A sets the first title record byte D_800BBABF to 6. */
+void St17_cue_0A_02_start_linked_actor(StgRec *scene) {
+    if (scene->f10 == 0) {
         St17_copy_title_record_entry(0xB, 0);
         D_800BBA90 = 3;
         D_800BBABF = 2;
@@ -1386,13 +1385,13 @@ void func_80117830(StgRec *obj) {
         D_800BBAC8[0] = 3;
         D_800BBAF7 = 6;
         func_8001EAE8(D_80121250);
-        /* NEEDED (formlint plain variants): reread obj->f24 x2 cached in a new local of the field's
+        /* NEEDED (formlint plain variants): reread scene->f24 x2 cached in a new local of the field's
          * own type: 6 differing lines, size 188 -> 180 B.
          */
-        PS1_P(StgRec, obj->f24)->f09 = 6;
-        PS1_P(StgRec, obj->f24)->state = 0;
+        PS1_P(StgRec, scene->f24)->f09 = 6;
+        PS1_P(StgRec, scene->f24)->state = 0;
     }
-    if (obj->f10 == 0x7A) {
+    if (scene->f10 == 0x7A) {
         D_800BBABF = 6;
     }
 }
