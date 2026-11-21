@@ -652,9 +652,9 @@ extern u16 D_8010CA7E[];
 extern u16 D_8010CA80[];
 extern u16 D_8010CA82[];
 
-/* Walks the sentinel around four gate waypoints. Turns back on collision or a height
+/* Walks toward the centers of four waypoint boxes. Turns back on collision or a height
  * discontinuity and signals the dispatcher when a waypoint box is reached. */
-void Stg_step_sentinel_gate_tour(StgRec *actor) {
+void Stg_step_waypoint_box_tour(StgRec *actor) {
     StgTail348 *tour = (StgTail348 *)((u8 *)actor + 0x348); /* PS1-layout */
     u16 *waypoint_index;
     s32 collision;
@@ -944,9 +944,9 @@ INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80107264);
 #endif
 
 
-/* Faces the selected sentinel gate waypoint over eight ticks and sets the completion bit. The
- * alternate path turns toward a point just ahead of the actor. */
-void Stg_step_sentinel_gate_face_waypoint(StgRec *obj) {
+/* Faces the selected waypoint over eight ticks and sets the completion bit. The alternate
+ * path turns toward a point just ahead of the actor. */
+void Stg_step_face_tour_waypoint(StgRec *obj) {
     StgTail348 *tail = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     SVECTOR *pos;
     SVECTOR *target;

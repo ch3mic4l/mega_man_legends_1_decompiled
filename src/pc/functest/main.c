@@ -542,7 +542,7 @@ static const struct {
     {"st19_St19_fire_muzzle", functest_st19_St19_fire_muzzle},
     {"st14_Stg_test_flag529_scene_zero", functest_st14_Stg_test_flag529_scene_zero},
     {"st1e_Stg_scroll_sprite_list", functest_st1e_Stg_scroll_sprite_list},
-    {"st04_Stg_step_sentinel_gate_tour", functest_st04_Stg_step_sentinel_gate_tour},
+    {"st04_Stg_step_waypoint_box_tour", functest_st04_Stg_step_waypoint_box_tour},
     {"st04_func_80107264", functest_st04_func_80107264},
     {"st05_Stg_route_point_reached", functest_st05_Stg_route_point_reached},
     {"st0e_Stg_fx_spawn_radial_burst", functest_st0e_Stg_fx_spawn_radial_burst},
