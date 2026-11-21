@@ -1499,13 +1499,14 @@ void func_8011272C(StgRec *arg0, StgFx *arg1);
  * func_80030150 for both positions), ends after 0x96 frames or on a hit (state 3) and saves its rounded position at 0x90..0x94 (y raised by 0x10). The matching form keeps
  * the gotos (the spawn block sits before the step body), an unused 0x18-byte frame local and the permuter's empty loop. */
 #define FX(o) ((StgFxView *)((u8 *)(o) + 0x8C)) /* PS1-layout */
-void func_80111C3C(StgRec *obj);
+void Stg_throwable_idle(StgRec *obj);
 /* Updates an object that a hit can launch along the player's heading.
  * On release, spawns its effect and frees the record. Otherwise saves
  * the position, integrates velocity and updates the effect position.
- * Same body as st00's Stg_throwable_idle (tools/families.py). */
+ * Same body as st00's Stg_throwable_idle (tools/families.py).
+ * Slot 1 of the throwable's handler row D_80116530: rests until a hit launches it along the player's heading. */
 /* FAKEMATCH(frame-pad, edited body): unused local sizes the original frame (2026-11-07). */
-void func_80111C3C(StgRec *r) {
+void Stg_throwable_idle(StgRec *r) {
     s32 pad[6]; /* unused: the original's frame has these 24 bytes */
     u32 f = r->f9C;
     StgFx *fx;
