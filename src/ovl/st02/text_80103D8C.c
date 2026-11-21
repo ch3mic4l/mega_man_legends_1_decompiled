@@ -664,9 +664,10 @@ void func_80104A04(StgRec *rec) {
 
 extern s8 Game_stage;
 
-/* Initializes the kind-6 trail source: stage-selected texture, grey colour, frame and
+/* The stage copy of st16 StgFx_init_particle_emitter: sets up the emitter sprite.
+ * Initializes the kind-6 trail source: stage-selected texture, grey colour, frame and
  * motion accumulators. Called by func_80104CCC; proposed name: Stg_fx_trail_init (copies outside pool). */
-void func_80104A4C(StgFx *fx) {
+void StgFx_init_particle_emitter(StgFx *fx) {
     fx->f0E = 0;
     fx->kind |= 2;
     if (Game_stage == STAGE_FLUTTER_FLIGHT) {
@@ -755,7 +756,7 @@ void func_80104AB8(StgFx *fx) {
 void func_80104CCC(StgRec *rec) {
     if (rec->f0D == 0) {
         if (rec->f08 == 0) {
-            func_80104A4C((StgFx *)rec);
+            StgFx_init_particle_emitter((StgFx *)rec);
         }
         func_80104AB8((StgFx *)rec);
         return;

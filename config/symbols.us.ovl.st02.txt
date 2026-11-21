@@ -34,3 +34,4 @@ StgFx_spawn_sprite_pair = 0x80104FF8; // type:func
 StgFx_step_radial_fall = 0x801048C0; // type:func
 StgFx_step_attached_sprite = 0x80104D88; // type:func
 StgFx_step_growing_fade = 0x80104F1C; // type:func
+StgFx_init_particle_emitter = 0x80104A4C; // type:func

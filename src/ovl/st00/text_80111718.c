@@ -3793,10 +3793,11 @@ void func_80117CCC(StgRec *rec) {
     StgFx_step_radial_fall(rec);
 }
 
-/* The same function as st02's func_80104A4C (identical asm: tools/families.py). */
-/* Initializes the effect's sprite with the texture selected by Game_stage
+/* The same function as st02's StgFx_init_particle_emitter (identical asm: tools/families.py). */
+/* The stage copy of st16 StgFx_init_particle_emitter: sets up the emitter sprite.
+ * Initializes the effect's sprite with the texture selected by Game_stage
  * and advances f08. */
-void func_80117D14(StgFx *fx) {
+void StgFx_init_particle_emitter(StgFx *fx) {
     fx->f0E = 0;
     fx->kind |= 2;
     if (Game_stage[0] == STAGE_FLUTTER_FLIGHT) {
@@ -3884,14 +3885,14 @@ void func_80117D80(StgFx *fx) {
     }
 }
 
-void func_80117D14(StgFx *);
+void StgFx_init_particle_emitter(StgFx *);
 /* The same function as st02's func_80104CCC (identical asm: tools/families.py). */
 /* Uses f0D to select between the func_80117D80 update, with initialization
  * on entry, and the movement update through func_80117CCC. */
 void func_80117F94(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn */
     if (((StgRec *)fx)->f0D == 0) { /* StgRec's f0D is s8: lb */
         if (fx->f08 == 0) {
-            func_80117D14(fx);
+            StgFx_init_particle_emitter(fx);
         }
         func_80117D80(fx);
         return;
