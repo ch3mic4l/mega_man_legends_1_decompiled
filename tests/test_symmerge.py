@@ -93,7 +93,7 @@ def test_one_address_named_differently_is_refused(repo):
     assert res.returncode == 1
     assert f"MERGE CONFLICT in lane: {SYM} (symmerge refused" in res.stdout
     assert (r / ".git/MERGE_HEAD").exists() and git(r, "ls-files", "-u", SYM)
-    assert "changed differently on both sides" in (r / ".team/orch/mergetip.log").read_text()
+    assert "removed on both sides" in (r / ".team/orch/mergetip.log").read_text()  # m7-symunion1fix3: new reason
 
 
 def test_duplicate_name_is_refused(repo):
@@ -127,11 +127,15 @@ def test_one_line_replaced_differently_is_refused():
     merge = _merge()
     h, a, b = "// h", "A = 0x10;", "B = 0x20;"
     result, why = merge([h, a, b], [h, "C = 0x30;", b], [h, "D = 0x40;", b])
-    assert result is None and "'A = 0x10;' changed differently on both sides" in why
+    assert result is None and "'A = 0x10;' removed on both sides" in why  # m7-symunion1fix3: new reason
     result, why = merge([h, a, b], [h, "C = 0x30;", b], [h, b])  # replaced on one side, removed on the other
-    assert result is None and "changed differently on both sides" in why
-    result, why = merge([h, a, b], [h, "C = 0x30;", b], [h, "C = 0x30;", b, "E = 0x50;"])  # the same rename: kept once
-    assert why is None and result == [h, "C = 0x30;", b, "E = 0x50;"]
+    assert result is None and "removed on both sides" in why
+    # The same replacement at another address beside an addition: refused since m7-symunion1fix3 (only the same line at
+    # the removed entry's own address counts as the same rename; was merged as C, B, E).
+    result, why = merge([h, a, b], [h, "C = 0x30;", b], [h, "C = 0x30;", b, "E = 0x50;"])
+    assert result is None and "'A = 0x10;' removed on both sides" in why
+    result, why = merge([h, a, b], [h, "C = 0x30;", b], [h, "C = 0x30;", b])  # the same replacement alone: kept once
+    assert why is None and result == [h, "C = 0x30;", b]
 
 
 def test_every_clash_in_the_result_is_refused():
@@ -189,4 +193,28 @@ def test_identical_rename_beside_an_addition_is_resolved():
     result, why = merge([a, b], [c, d, b], [c, b])
     assert why is None and result == [c, d, b]
     result, why = merge([a, b], ["E = 0x10;", b], [c, d, b])  # renamed differently at the address: still refused
-    assert result is None and "changed differently on both sides" in why
+    assert result is None and "removed on both sides" in why
+
+
+def test_comment_edits_do_not_hide_two_replacements():
+    """m7-symunion1fix2 review #1: a comment next to the edit never pairs with a removed entry (m7-symunion1fix3)."""
+    merge = _merge()
+    a, b, c, d = "A = 0x10;", "B = 0x20;", "C = 0x30;", "D = 0x40;"
+    result, why = merge([a, b], ["// note", b, c], ["// note", b, d])
+    assert result is None and "'A = 0x10;' removed on both sides" in why
+    result, why = merge([a, b, "// old"], [b, "// updated", c], [b, "// updated", d])
+    assert result is None and "'A = 0x10;' removed on both sides" in why
+
+
+def test_comment_changes_come_from_the_side_that_made_them():
+    """m7-symunion1fix3: comments changed on one side are taken from it; changed differently on both, refused."""
+    merge = _merge()
+    h, a, b = "// h", "A = 0x10;", "B = 0x20;"
+    result, why = merge([h, a, b], [h, "Name_a = 0x10;", b], ["// new h", a, b, "C = 0x30;"])
+    assert why is None and result == ["// new h", "Name_a = 0x10;", b, "C = 0x30;"]
+    result, why = merge([h, a, b], ["// new h", a, b, "C = 0x30;"], [h, "Name_a = 0x10;", b])
+    assert why is None and result == ["// new h", "Name_a = 0x10;", b, "C = 0x30;"]
+    result, why = merge([h, a, b], ["// new h", a, b], ["// new h", a, "B2 = 0x20;"])  # the same comment change
+    assert why is None and result == ["// new h", a, "B2 = 0x20;"]
+    result, why = merge([h, a, b], ["// ours", a, b], ["// theirs", a, b])
+    assert result is None and "comment or blank lines changed differently on both sides" in why

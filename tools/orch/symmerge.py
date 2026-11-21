@@ -3,21 +3,22 @@
 
     symmerge.py BASE OURS THEIRS OUT
 
-Each `name = 0xADDR; // ...` line is an entry; comment and blank lines are structure. The result is OURS with the lines
-THEIRS removed from BASE taken out (a rename removes the old line), and the lines THEIRS added inserted after the nearest
-preceding THEIRS line that is in the result (the start of the file if none), placed by address among the result's entries
-up to the next THEIRS line that is in the result (two lanes naming neighbouring functions). A line both sides added is
-kept once. Exit 0 and write OUT; exit 1 (nothing written), for the orchestrator to resolve by hand, when a side repeats an
-entry line; when both sides changed one BASE entry line differently (each side's edits are taken against BASE line by
-line, a replacement paired first with the hunk's line at the entry's address: two different replacements, or one side's
-replacement and the other's removal; m7-symunion1fix); when both sides removed one BASE entry line and either side added an
-entry line paired with no BASE line (maybe two different replacements; m7-symunion1fix2); or when the result
-names one symbol on two lines or gives one address two names, whichever side brought the lines (both from one side too).
+Each `name = 0xADDR; // ...` line is an entry, compared as the whole line; comment and blank lines are not entries
+(m7-symunion1fix3: no line pairing). Per side, REMOVED = the BASE entries the side lacks and ADDED = the side's entries
+BASE lacks (a rename is one of each). The result is OURS minus THEIRS's removed entries plus THEIRS's added entries not
+already in OURS, each inserted after the nearest preceding THEIRS line that is in the result (without one, just before
+the next THEIRS line in the result, or at the end), placed by address among the result's entries up to the next THEIRS
+line that is in the result (two lanes naming neighbouring functions). The comment and blank lines come from the side
+that changed them (from THEIRS, with OURS's entry changes applied the same way, when only THEIRS did). Exit 0 and write
+OUT; exit 1 (nothing written), for the orchestrator to resolve by hand, when a side repeats an entry line; when both
+sides changed the comment/blank lines differently; when both sides removed one BASE entry and the sides' added entries
+differ, unless both sides added the same line at that entry's address (the same rename; anything else may be two
+different replacements); or when the result names one symbol on two lines or gives one address two names, whichever side
+brought the lines (both from one side too).
 """
 import re
 import sys
 from collections import Counter, defaultdict
-from difflib import SequenceMatcher
 
 ENTRY = re.compile(r"^\s*([A-Za-z_]\w*)\s*=\s*0x([0-9A-Fa-f]+)\s*;")
 
@@ -40,34 +41,51 @@ def clashes(lines):
     return out
 
 
-def changes(base, side):
-    """Return (map, added) for SIDE against BASE. The map takes each BASE line index SIDE replaced or removed to what
-    SIDE has there (a tuple, empty for a removal). In a replace hunk a BASE entry is first paired with the hunk's entry
-    line at its address (a rename; m7-symunion1fix2 #2); the rest pair line by line when equal in number, else every
-    unpaired BASE line gets the rest of the hunk. ADDED lists the entry lines SIDE added that no BASE line was paired
-    with (insertions, and a replace hunk's lines left over once every BASE line is paired by address)."""
-    out, added = {}, []
-    for op, i1, i2, j1, j2 in SequenceMatcher(None, base, side, autojunk=False).get_opcodes():
-        if op == "insert":
-            added += [x for x in side[j1:j2] if entry(x)]
-        elif op == "delete":
-            out.update((k, ()) for k in range(i1, i2))
-        elif op == "replace":
-            rest_b, rest_s = list(range(i1, i2)), list(side[j1:j2])
-            for k in range(i1, i2):
-                e = entry(base[k])
-                same = [x for x in rest_s if e and entry(x) and entry(x)[1] == e[1]]
-                if len(same) == 1:
-                    out[k] = (same[0],)
-                    rest_b.remove(k)
-                    rest_s.remove(same[0])
-            if not rest_b:
-                added += [x for x in rest_s if entry(x)]
-            elif len(rest_b) == len(rest_s):
-                out.update((k, (x,)) for k, x in zip(rest_b, rest_s))
-            else:
-                out.update((k, tuple(rest_s)) for k in rest_b)
-    return out, added
+def entries(lines):
+    return {line for line in lines if entry(line)}
+
+
+def structure(lines):
+    return [line for line in lines if not entry(line)]
+
+
+def apply(primary, other, base):
+    """PRIMARY's lines minus OTHER's removed entries, plus OTHER's added entries placed by OTHER's neighbours."""
+    bset = entries(base)
+    removed = bset - entries(other)
+    result = [line for line in primary if line not in removed]
+    present = set(result)
+
+    def anchor(line):  # a line that marks one place in the result: an entry, or a non-blank line found there once
+        return line in present and bool(entry(line) or (line.strip() and result.count(line) == 1))
+
+    for i, line in enumerate(other):
+        if not entry(line) or line in bset or line in present:
+            continue
+        lo = None  # insert after the anchor
+        for j in range(i - 1, -1, -1):
+            if anchor(other[j]):
+                lo = len(result) - result[::-1].index(other[j])
+                break
+        hi = len(result)  # up to the next OTHER line that is in the result
+        for later in other[i + 1:]:
+            if anchor(later):
+                k = result.index(later)
+                if k >= (lo or 0):
+                    hi = k
+                break
+        k = hi if lo is None else lo  # without an anchor before it: just before the next one (the end without one)
+        lo = lo or 0
+        addr = entry(line)[1]
+        gap = [x for x in range(lo, hi) if entry(result[x])]
+        higher = [x for x in gap if entry(result[x])[1] > addr]
+        if higher:
+            k = higher[0]
+        elif gap:
+            k = gap[-1] + 1
+        result.insert(k, line)
+        present.add(line)
+    return result
 
 
 def merge(base, ours, theirs):
@@ -76,50 +94,24 @@ def merge(base, ours, theirs):
         dup = [line for line, n in Counter(lines).items() if n > 1 and entry(line)]
         if dup:
             return None, f"entry repeated in {name}: {dup[0]!r}"
-    (ch_ours, add_ours), (ch_theirs, add_theirs) = changes(base, ours), changes(base, theirs)
-    for k in sorted(ch_ours.keys() & ch_theirs.keys()):
-        if entry(base[k]) and ch_ours[k] != ch_theirs[k]:
-            return None, (f"line {base[k]!r} changed differently on both sides: OURS {list(ch_ours[k])!r}, "
-                          f"THEIRS {list(ch_theirs[k])!r}")
-    # Both sides removed one BASE entry and a side added a line not paired with it: the additions may be two different
-    # replacements that moved past an unchanged line (m7-symunion1fix2 #1). Refused; the orchestrator resolves it.
-    for k in sorted(ch_ours.keys() & ch_theirs.keys()):
-        if entry(base[k]) and ch_ours[k] == () and (add_ours or add_theirs):
-            return None, (f"line {base[k]!r} removed on both sides while lines were added "
-                          f"(OURS {add_ours!r}, THEIRS {add_theirs!r}): possibly two different replacements")
-    # Structural lines that repeat (blank, a repeated comment) are never anchors and never removed.
-    counts = Counter(base) + Counter(ours) + Counter(theirs)
-    repeated = {line for line, n in counts.items() if not line.strip() or (n > 3 and not entry(line))}
-    bset, tset = set(base), set(theirs)
-    removed_by_theirs = {line for line in bset - tset if line not in repeated}
-    result = [line for line in ours if line not in removed_by_theirs]
-    present = set(result)
-    for i, line in enumerate(theirs):
-        if line in bset or line in present or line in repeated:
-            continue
-        lo = 0  # insert after the anchor (the start of the file without one)
-        for j in range(i - 1, -1, -1):
-            if theirs[j] in present and theirs[j] not in repeated:
-                lo = len(result) - result[::-1].index(theirs[j])
-                break
-        hi = len(result)  # up to the next THEIRS line that is in the result
-        for later in theirs[i + 1:]:
-            if later in present and later not in repeated:
-                k = result.index(later)
-                if k >= lo:
-                    hi = k
-                break
-        k = lo
-        e = entry(line)
-        if e:
-            gap = [x for x in range(lo, hi) if entry(result[x])]
-            higher = [x for x in gap if entry(result[x])[1] > e[1]]
-            if higher:
-                k = higher[0]
-            elif gap:
-                k = gap[-1] + 1
-        result.insert(k, line)
-        present.add(line)
+    bset = entries(base)
+    add_ours, add_theirs = entries(ours) - bset, entries(theirs) - bset
+    # A BASE entry both sides removed while a side added entries may be two different replacements (moved anywhere,
+    # beside comments or not; m7-symunion1fix2 #1, fix2 review #1). Only the same line added on both sides at the
+    # entry's address (the same rename), or the same additions on both sides (nothing to choose), is merged.
+    same_rename = {entry(x)[1] for x in add_ours & add_theirs}
+    for line in sorted(bset - entries(ours) - entries(theirs), key=lambda x: entry(x)[1]):
+        if add_ours != add_theirs and entry(line)[1] not in same_rename:
+            return None, (f"entry {line!r} removed on both sides while entries were added "
+                          f"(OURS {sorted(add_ours)!r}, THEIRS {sorted(add_theirs)!r}): possibly two different "
+                          f"replacements")
+    s_base, s_ours, s_theirs = structure(base), structure(ours), structure(theirs)
+    if s_ours != s_base and s_theirs not in (s_base, s_ours):
+        return None, "comment or blank lines changed differently on both sides"
+    if s_ours == s_base and s_theirs != s_base:
+        result = apply(theirs, ours, base)  # only THEIRS changed the comments: its lines are the skeleton
+    else:
+        result = apply(ours, theirs, base)
     for kind, key, lines in clashes(result):  # every clash refused, also one a single side brought (m7-symunion1fix)
         return None, f"{kind} {key} on two lines after the merge: {lines!r}"
     return result, None
