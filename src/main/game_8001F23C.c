@@ -225,9 +225,10 @@ extern s16 D_800C1B78[]; /* the loaded sound-bank id */
 extern s16 D_800C1B7A[]; /* the second id */
 extern u32 D_800893BC[]; /* per stage: PS1 address of an s16 array (bank id, then one id per entry point) */
 
-/* Queues the request's sound file: the bank id of the table D_800893BC[D_800C356E] when it is not the loaded one (D_800C1B78), else the entry's
- * id (+1 + D_800C356F) when it is not negative and not the second id loaded (D_800C1B7A). */
-void func_8001F6C4(void) {
+/* The requested stage selects a bank and one file ID per entry point.
+ * Queue the bank first if it differs from the loaded bank. Once the bank
+ * is loaded, skip absent entry files and the already loaded entry file. */
+void Stage_queue_sound_file(void) {
     s16 *stage_sound_ids = PS1_P(s16, D_800893BC[D_800C356E[0]]);
     s32 id = stage_sound_ids[0];
     s32 entry = D_800C356F[0];

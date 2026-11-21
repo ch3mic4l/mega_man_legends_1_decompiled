@@ -3458,7 +3458,7 @@ s32 Map_trigger_lookup(u8 *rec, u32 vec, Stg_hit *out);
 s32 Stage_trigger_actor_can_use(u8 *actor);
 s32 Stage_trigger_check_locked(Stg_ent *entry);
 s32 Stage_trigger_request_scene(Stg_ent *ent);
-void func_8001F6C4(void);
+void Stage_queue_sound_file(void);
 void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
 
 typedef struct {
@@ -3526,7 +3526,7 @@ u16 Stage_trigger_test(u8 *rec) {
                 D_800C3558[0].b15 = 0;
                 D_800C3558[0].b19 = 0x15;
                 D_800C3558[0].b18 = 2;
-                func_8001F6C4();
+                Stage_queue_sound_file();
                 break;
             }
         }
@@ -3588,7 +3588,7 @@ u16 Stage_trigger_test(u8 *rec) {
                 D_800C3558[0].b15 = 0;
                 D_800C3558[0].b19 = 0x15;
                 D_800C3558[0].b18 = 2;
-                func_8001F6C4();
+                Stage_queue_sound_file();
                 break;
             }
         }
@@ -3704,7 +3704,7 @@ u16 Stage_trigger_test(u8 *rec) {
         D_800C3558[0].b18 = 2;
         func_8002EE90(0x56, 5);
         func_8001DA8C(0x7B0);
-        func_8001F6C4();
+        Stage_queue_sound_file();
         break;
     case 0x60:
         if (Stage_trigger_actor_can_use(gate) != 0) {

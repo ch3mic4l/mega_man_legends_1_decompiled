@@ -2,7 +2,7 @@
  * table (written from the asm's description, no bytes read from the disc or the EXE). */
 /* Equivalence test of the FUNCTIONAL `Stage_trigger_test` (src/main/game_800485E4.c): the actor record's trigger test. Its callees run for real: Map_trigger_lookup
  * (the trigger lookup, tested by Map_trigger_lookup.c), Stage_trigger_actor_can_use (the gate), Stage_trigger_check_locked, Stage_trigger_request_scene, func_80063BC8, Sce_flag_test/DA8C (the scene flags),
- * func_8001DDE4, func_8001F6C4 with Cd_enqueue_7_file/Cd_enqueue_7, func_8002EE90 (on live pools, with Pool_apply_hold_flags) and the libgte HLE. The expectation comes from the
+ * func_8001DDE4, Stage_queue_sound_file with Cd_enqueue_7_file/Cd_enqueue_7, func_8002EE90 (on live pools, with Pool_apply_hold_flags) and the libgte HLE. The expectation comes from the
  * original asm of Stage_trigger_test and its small callees (their .s files in the matching build's split), read instruction by instruction, record R:
  *
  *   - Map_trigger_lookup(R, word R+0x78, &hit) returns 0: the result is 0. Else, when the high nibble of byte R+1 is clear the gate argument is R and a nonzero
@@ -21,12 +21,12 @@
  *     +0x17 = entry byte 7; the result is 1's type with no more calls;
  *   - types 2/4/5/6: the first matching entry; Stage_trigger_check_locked nonzero ends, else Stage_trigger_request_scene nonzero ends, else the "request" tail (below); type 8: the
  *     same without Stage_trigger_request_scene; the request tail: byte +0x14 = 2, halfwords +8..+0xE = the entry's dst x y z angle, +0x12 = the entry's dst angle, +0x16 =
- *     entry byte 6, +0x15 = 0, +0x19 = 0x15, +0x18 = 2, +0x17 = entry byte 7, then func_8001F6C4;
+ *     entry byte 6, +0x15 = 0, +0x19 = 0x15, +0x18 = 2, +0x17 = entry byte 7, then Stage_queue_sound_file;
  *   - type 3: entries are scanned in order: not matching in x/y/z or the angle test: next; then q = ((hit angle + 0x200) / 1024) & 3 (division toward
  *     zero): q 0 skips the entry when the halfword R+0x18 is below the hit's z, q 1 when R+0x14 is below the hit's x, q 2 when the hit's z is below R+0x18,
  *     q 3 when the hit's x is below R+0x14; then Stage_trigger_check_locked nonzero ends; the entry's flags bit 15 clear: flag 0x7B1 is set and it ends; else the
  *     request record gets the hit x y z angle at +0, the entry's dst x y z angle at +8, +0x10 = the entry's angle, +0x12 = the entry's dst angle, +0x16 and +0x17
- *     the entry's bytes 6 and 7, +0x19 = 0xA, +0x15 = 0, +0x18 = 2, then func_8002EE90(0x56, 5) (the pool table below), flag 0x7B0, func_8001F6C4;
+ *     the entry's bytes 6 and 7, +0x19 = 0xA, +0x15 = 0, +0x18 = 2, then func_8002EE90(0x56, 5) (the pool table below), flag 0x7B0, Stage_queue_sound_file;
  *   - 0x10: when byte R+0x74 is 0 and flag 0x60F is set: halfword R+0x14 += 8 and word R+0x1C += 0x80000;
  *   - the call group: func_80063BC8(0, a1, 0, a3), a1 = 0 (0x10 for 0x60..0x64), a3 = byte table[type] + (param & 0xF) for the group and 0x61..0x64
  *     (the table at 0x8008AA58), the table at 0x8008AA6C / AA44 / AA60 / AA68 / AA50 / AA70 indexed by param & 0xF for 0x2C-D / 0x2F / 0x38 / 0x3B / 0x44 / 0x60;
@@ -39,7 +39,7 @@
  *     Stage_trigger_request_scene(e): kind 1: byte D_800C1B62 zero and flag 0x2C set: scene 0x1B; kind 2: flag 0x28 clear: set it, scene 0x18; kind 3: flag 0x29 clear: set
  *     it, scene 0x27; (each returns 1 after func_8001DDE4(scene)); else 0; func_8001DDE4(s) (when the halfword D_800B521E is not negative) sets byte 0 of D_800C4C48 to
  *     1, byte +1 = s, bytes +8..+0xB = 0, words +4, +0xC, +0x10, +0x14, +0x18, +0x1C, +0xA4 = 0 and the words +0x24..+0x60 = 0;
- *     func_8001F6C4 (the sound file of the request): the table at D_800893BC[byte D_800C356E] (an s16 array), id = its first entry; when the halfword D_800C1B78
+ *     Stage_queue_sound_file (the sound file of the request): the table at D_800893BC[byte D_800C356E] (an s16 array), id = its first entry; when the halfword D_800C1B78
  *     equals id the id becomes entry [byte D_800C356F + 1] and nothing is queued when it is negative or equals the halfword D_800C1B7A; else (or after that) the
  *     request queue gets a kind 7 request with the file's LBA at +8 (the queue is empty: the tail advances one 16-byte record).
  *
@@ -408,7 +408,7 @@ static int m_a78(Img *m, const In *in, const u8 *e) {
     return 1;
 }
 
-/* func_8001F6C4: the request's sound file */
+/* Stage_queue_sound_file: the request's sound file */
 static void m_f6c4(Img *m, const In *in) {
     u8 entry = m->req[0x17];
     s32 id = g16s(in->idtab, 0);
