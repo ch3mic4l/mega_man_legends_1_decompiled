@@ -1464,7 +1464,7 @@ void func_8010F900(StgRec *arg0);
 /* Turns the boss toward the player after the hit check.
  * Distance and cooldowns select another action. Two animation frames cue the effect and sound. */
 /* FAKEMATCH(D7, edited body): the player address is formed before the hit check for the later turn (2026-11-18 F3 ruling). */
-void St14_boss_step_close_turn(StgRec *rec) {
+void func_8010F110(StgRec *rec) {
     St14Area4E0 *sub = &((St14BossRec *)rec)->work;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u16 n; /* Widening changes the zero-extended counter load at 0x8010F180 (1 differing line). */

@@ -7,7 +7,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st14__St14_boss_step_close_turn(StgRec *);
+void st14__func_8010F110(StgRec *);
 #define BASE 0x140000u
 #define SIZE 0x600u
 #define TURN (-1)
@@ -52,7 +52,7 @@ static void model(void) {
     }
     logcall(MOVE,ptr(0),(s16)u16at(0x44),(s16)u16at(0x46),(s16)u16at(0x48));
 }
-void functest_st14_St14_boss_step_close_turn(void) {
+void functest_st14_func_8010F110(void) {
     static const s32 hits[]={0,1,-1}, deltas[]={0,1,-1,0x12345678};
     static const u32 distances[]={0,0x15F90,0x15F91,0xFFFFFFFFu}, counters[]={0,0x5FF,0x600,0x601,0xFFFFFFFFu};
     static const u16 timers[]={0,1,0xFFFF}; static const u8 frames[]={0,11,12,13,41,42,43,255};
@@ -64,7 +64,7 @@ void functest_st14_St14_boss_step_close_turn(void) {
         unsigned seed=h+c+n+d+m+p+k;
         for(i=0;i<SIZE;i++) expected[i]=(u8)(i*43+seed*31+(i>>3));
         hit=hits[h]; delta=deltas[seed&3]; p32(0x564,counters[c]); p32(0x80,distances[d]); p16(0x56A,timers[n]); p16(0x568,timers[m]); p16(0x6E,timers[p]); expected[0xA4]=frames[k];
-        memcpy(ps1ram+BASE,expected,SIZE); count=seen=0; model(); st14__St14_boss_step_close_turn((StgRec *)(ps1ram + BASE));
+        memcpy(ps1ram+BASE,expected,SIZE); count=seen=0; model(); st14__func_8010F110((StgRec *)(ps1ram + BASE));
         FT_CHECK(seen==count && memcmp(ps1ram+BASE,expected,SIZE)==0);
     }
     ft_gen_hook=old; ft_hook_debris=oldfx; ft_hook_func_80031BEC=oldturn; ft_hook_func_8002FEA4=oldmove; ft_hook_func_8001A050=oldsound; memcpy(ps1ram+BASE,saved,SIZE);
