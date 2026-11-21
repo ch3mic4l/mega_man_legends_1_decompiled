@@ -1249,9 +1249,10 @@ void Stg_kind_actor_release(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-/* State 0: sets state = 1, fAC = 0, sub.f4 = 0x3C, f350 = 0 and clears mask 0x20 of sub.flags, then continues as state 1: decrements sub.f4 and
- * sets mask 0x01 of sub.flags once it is negative. */
-void func_80104DE8(StgRec *rec) {
+/* State 0 of the kind actor's f09 table (st00 D_8011BF38; the update calls it each frame). Waits: sets animation 0, the group
+ * counter +0x4 = 0x3C and f350 = 0, clears group flag 0x20, then counts +0x4 down and sets group flag 1 (state done; the update
+ * picks the next state) once it is below 0. */
+void Stg_kind_actor_wait(StgRec *rec) {
     StgSub *sub = &rec->sub;
 
     switch (rec->state) {

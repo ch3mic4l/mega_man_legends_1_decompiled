@@ -1566,17 +1566,19 @@ void func_80108C70(u8 *rec) {
     func_80031824(rec);
 }
 
-/* State 0: state 1, fAC = 0, sub f4 = 0x3C, f350 = 0, sub flags &= 0xFFDF; falls through. State 1: sub f4 counts down; when negative, sub flags |= 1. */
-void func_80108C90(StgRec *r) {
+/* State 0 of the kind actor's f09 table (st09 D_8011DF94; the update calls it each frame). Waits: sets animation 0, the group
+ * counter +0x4 = 0x3C and f350 = 0, clears group flag 0x20, then counts +0x4 down and sets group flag 1 (state done; the update
+ * picks the next state) once it is below 0. */
+void Stg_kind_actor_wait(StgRec *rec) {
     StgSub *sub;
 
-    sub = &r->sub;
-    switch (r->state) {
+    sub = &rec->sub;
+    switch (rec->state) {
     case 0:
-        r->state = 1;
-        r->fAC = 0;
+        rec->state = 1;
+        rec->fAC = 0;
         sub->f4 = 0x3C;
-        r->f350 = 0;
+        rec->f350 = 0;
         sub->flags = sub->flags & 0xFFDF;
         /* fall through */
     case 1:
