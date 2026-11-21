@@ -31,7 +31,7 @@ void functest_st05_Stg_spawn_player_orbit_shot(void);
 void functest_shl_09_Shl09_spawn_forward_effect(void);
 void functest_shl_09_Shl09_update_attachment_matrix(void);
 void functest_st17_func_801069BC(void);
-void functest_st1d_func_80111C1C(void);
+void functest_st1d_Subcity_request_area_reentry(void);
 void functest_st17_func_80102974(void);
 void functest_st17_func_801068EC(void);
 void functest_st17_func_80106AA0(void);
@@ -1033,7 +1033,7 @@ static const struct {
     {"st17_St17_step_actor_negative_x", functest_st17_St17_step_actor_negative_x},
     {"st17_St17_step_table_roll_actor", functest_st17_St17_step_table_roll_actor},
     {"st17_St17_step_actor_depth_braking", functest_st17_St17_step_actor_depth_braking},
-    {"st1d_func_80111C1C", functest_st1d_func_80111C1C},
+    {"st1d_Subcity_request_area_reentry", functest_st1d_Subcity_request_area_reentry},
     {"st17_func_80102974", functest_st17_func_80102974},
     {"st17_func_801068EC", functest_st17_func_801068EC},
     {"st17_func_80106AA0", functest_st17_func_80106AA0},

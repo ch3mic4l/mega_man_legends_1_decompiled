@@ -49,3 +49,4 @@ St1d_init_actor_and_child = 0x80100720; // type:func
 St1d_step_burst_then_fade = 0x80102B54; // type:func
 Stg_actor_variant_init_alt = 0x8010D27C; // type:func
 St1d_step_countdown_point_fx = 0x8010B77C; // type:func
+Subcity_request_area_reentry = 0x80111C1C; // type:func

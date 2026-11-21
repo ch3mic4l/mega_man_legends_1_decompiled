@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets and values read by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80111C1C(rec)` of the st1d overlay (src/ovl/st1d/text_801108AC.c; the C symbol of the PC build is st1d__func_80111C1C). The asm:
+/* Equivalence test of the FUNCTIONAL `Subcity_request_area_reentry(rec)` of the st1d overlay (src/ovl/st1d/text_801108AC.c; the C symbol of the PC build is st1d__Subcity_request_area_reentry). The asm:
  *   byte +9 == 0: D_800C356C = 1, D_800C356E = 0x1D; t = (s8)D_800C1B61 * 10; halfwords D_800C3560 = D_80115258[t], D_800C3562 = D_8011525A[t], D_800C3564 = D_8011525C[t],
  *     D_800C356A = D_8011525E[t] (byte offsets); v = the byte D_80115260[t]; D_800C3571 = 0xFF, D_800C356D = 0, D_800C3570 = 2, D_800C356F = v; byte +9 += 1; return;
  *   otherwise, when (s8)D_800C356C == 2: D_800C356C = 3 (stored before the call), func_80042314(&D_800B51B0), byte +8 = 2 (after the call).
@@ -22,7 +22,7 @@
 #include <string.h>
 
 #include "ovl/stgrec.h"
-void st1d__func_80111C1C(StgRec *rec);
+void st1d__Subcity_request_area_reentry(StgRec *rec);
 
 #define REC 0x001F0000u
 #define TAB 0x00115258u /* D_80115258..D_80115260: rows of 10 bytes */
@@ -108,7 +108,7 @@ static int same(const Log *x, const Log *y) {
     return x->n == y->n && x->a == y->a && x->b == y->b && x->c == y->c;
 }
 
-void functest_st1d_func_80111C1C(void) {
+void functest_st1d_Subcity_request_area_reentry(void) {
     u8 *saved = malloc(PS1_RAM_SIZE), *exp = malloc(PS1_RAM_SIZE), *fl = malloc(PS1_RAM_SIZE);
     u32 s = 0x111C1Cu;
     int diff[NFLAW] = {0};
@@ -156,7 +156,7 @@ void functest_st1d_func_80111C1C(void) {
 
         memset(&got, 0, sizeof got);
         ft_gen_hook = gen;
-        st1d__func_80111C1C((StgRec *)(ps1ram + REC));
+        st1d__Subcity_request_area_reentry((StgRec *)(ps1ram + REC));
         ft_gen_hook = NULL;
         FT_CHECK(same(&got, &ml));
         FT_CHECK(memcmp(ps1ram, exp, PS1_RAM_SIZE) == 0);
