@@ -35,7 +35,7 @@ void Shl09_dispatch_attached_state(StgFx *header) {
 void Shl09_copy_attachment_position(StgRec *rec);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
-void func_800D8F50(StgRec *);
+void Shl09_update_attachment_matrix(StgRec *);
 void Shl09_register_flying_collision(StgRec *rec);
 void Shl09_calculate_forward_step(s16 *out, s32 length);
 extern u8 D_800D96F8[];
@@ -43,7 +43,7 @@ extern u8 D_800B5578[];
 
 /* Sets the word f78 to the address of D_800D96F8, clears the words at +0xBC, fC0, fC4 and +0xC8, ORs 6 into f00 and 0x20 into f06,
  * calls Nearobj_mask_clear(f0D) and Shl09_copy_attachment_position, copies fix to fix2 and pos to pos2, sets fB4 = 0x02808080, calls func_8002F9C4
- * (record, record + 3), func_800D8F50 and func_8001A050(0x12E, &pos), then sets f0F = 0xD, f0E = 0 and f08 = 1. */
+ * (record, record + 3), Shl09_update_attachment_matrix and func_8001A050(0x12E, &pos), then sets f0F = 0xD, f0E = 0 and f08 = 1. */
 /* Initializes an effect at the player attachment position and copies its motion history.
  * Builds its player-relative matrix and collision entry, queues the sound and starts a 13-frame timer.
  * Runs as state 0 of the first effect mode.
@@ -62,7 +62,7 @@ void Shl09_initialize_attached_effect(StgRec *rec) {
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     rec->fB4 = 0x02808080;
     func_8002F9C4((u8 *)rec, (u8 *)rec + 0x3);
-    func_800D8F50(rec);
+    Shl09_update_attachment_matrix(rec);
     func_8001A050(0x12E, &((StgMove *)rec)->pos);
     rec->f0F = 0xD;
     rec->f0E = 0;
@@ -76,7 +76,7 @@ extern s8 D_800B56EE;
 
 /* Per frame: subtracts 1 from the byte f0F. At 0 it calls func_80031930(record) and returns. At 9 it calls Shl09_spawn_flying_child when the
  * byte D_800B56EE is nonzero, then Shl09_spawn_forward_effect. Otherwise (and after the 9 case) it copies fix to fix2 and pos to pos2, calls
- * Shl09_copy_attachment_position and func_800D8F50, and calls Shl09_register_forward_span when f0F is 8, 9 or 10. */
+ * Shl09_copy_attachment_position and Shl09_update_attachment_matrix, and calls Shl09_register_forward_span when f0F is 8, 9 or 10. */
 /* Follows the player attachment position and refreshes matrix and collision until the timer expires.
  * At timer 9 spawns the forward effect and optionally a flying child; timer 8..10 adds a second contact span.
  * Runs as state 1 of the first effect mode. */
@@ -98,7 +98,7 @@ void Shl09_update_attached_effect(StgRec *rec) {
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     Shl09_copy_attachment_position(rec);
-    func_800D8F50(rec);
+    Shl09_update_attachment_matrix(rec);
     if ((u32)(rec->f0F - 8) < 3U) {
         Shl09_register_forward_span((ShlSrc *)rec);
     }
@@ -303,13 +303,13 @@ extern ShlScaleRow Shl09_attachment_scales[8];
  * +0xBC/+0xC0 are cleared. sel is the player's signed byte +0x53C. */
 /* Builds the effect matrix from the player matrix and registers its offset collision span.
  * Player byte +0x53C selects offset, radius and scale tables; clears the contact-result words.
- * Called at initialization and each attached-effect frame. Proposed Shl09_update_attachment_matrix (FUNCTIONAL). */
+ * Called at initialization and each attached-effect frame. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL (m7-ps1split2fix2 r1, review finding 1): the identity words go over a MATRIX view at record +0x8C, which overlaps the declared fields
  * f8C..fA8 (include/ovl/stgrec.h; the matrix padding at +0x9E lies inside f9C); an overlapping view stays FUNCTIONAL (R3) until this kind has a real
  * record layout with a declared matrix at +0x8C. The body built byte-identical with the ps1-split devices marked at 91bcde7ce; the PS1 build is
- * INCLUDE_ASM. functest shl_09_func_800D8F50 */
-void func_800D8F50(StgRec *rec) {
+ * INCLUDE_ASM. functest shl_09_Shl09_update_attachment_matrix */
+void Shl09_update_attachment_matrix(StgRec *rec) {
     MATRIX player_matrix;
     SVECTOR offset;
     StgPos attachment_pos;
@@ -364,7 +364,7 @@ void func_800D8F50(StgRec *rec) {
     rec->fC0 = 0;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/shl_09/nonmatchings/text", func_800D8F50);
+INCLUDE_ASM("asm/us/ovl/shl_09/nonmatchings/text", Shl09_update_attachment_matrix);
 #endif
 
 extern s32 Shl09_flying_contact_values[];

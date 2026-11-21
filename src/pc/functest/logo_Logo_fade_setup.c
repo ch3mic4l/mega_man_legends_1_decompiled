@@ -1,8 +1,8 @@
-/* Equivalence test of the logo program's `func_80011DA8` (FUNCTIONAL since m7-retry16e; src/logo/main_80011A64.c), the logo fade's setup.
+/* Equivalence test of the logo program's `Logo_fade_setup` (FUNCTIONAL since m7-retry16e; src/logo/main_80011A64.c), the logo fade's setup.
  * LOGO is not in the PC game build (tools/pc/configure_pc.py `pc_sources` skips src/logo), so this file compiles the production file itself,
  * test-only: before the #include every global and the two libgpu calls the function uses are renamed to this test's own storage and
  * recording doubles (DATA-OK: synthetic data, no game bytes). The expectation comes from the original asm, read instruction by instruction
- * (asm/us/logo/nonmatchings/main_80011A64/func_80011DA8.s):
+ * (asm/us/logo/nonmatchings/main_80011A64/Logo_fade_setup.s):
  *
  *   - state: a word store of 2 at Logo_scene (bytes Logo_scene, Logo_scene_step, +2, +3) and of 0 at Logo_fade_level (Logo_fade_level,
  *     Logo_fade_hold, +6, +7). The C stores the four named bytes only; the +2/+3/+6/+7 bytes nothing reads are the acknowledged difference
@@ -28,7 +28,7 @@
 #include <string.h>
 
 /* the production file, its globals and calls renamed to this test's */
-#define func_80011DA8 ft_logo_func_80011DA8
+#define Logo_fade_setup ft_logo_Logo_fade_setup
 #define Logo_scene ft_logo_scene
 #define Logo_scene_step ft_logo_scene_step
 #define Logo_fade_level ft_logo_fade_level
@@ -165,7 +165,7 @@ static void run_once(const char *what) {
     memcpy(images_before, ft_logo_images, sizeof images_before);
     ncall = 0;
 
-    ft_logo_func_80011DA8();
+    ft_logo_Logo_fade_setup();
 
     /* the four state bytes of the two word stores */
     FT_CHECK(ft_logo_scene == 2);
@@ -177,7 +177,7 @@ static void run_once(const char *what) {
         for (i = 0; i < (int)sizeof want; i++) {
             if (want[i] != ((u8 *)ft_logo_polys)[i]) {
                 if (bad++ < 4) {
-                    fprintf(stderr, "func_80011DA8 (%s): record %u +0x%X is 0x%02X, asm 0x%02X\n", what, (unsigned)(i / REC_SIZE),
+                    fprintf(stderr, "Logo_fade_setup (%s): record %u +0x%X is 0x%02X, asm 0x%02X\n", what, (unsigned)(i / REC_SIZE),
                             (unsigned)(i % REC_SIZE), ((u8 *)ft_logo_polys)[i], want[i]);
                 }
             }
@@ -230,7 +230,7 @@ static void fill_all(int how) {
     fill(ft_logo_images, sizeof ft_logo_images, how);
 }
 
-void functest_logo_func_80011DA8(void) {
+void functest_logo_Logo_fade_setup(void) {
     int k;
 
     for (k = 0; k < 4; k++) {

@@ -7935,6 +7935,18 @@ Lane1's m7-mainname4 r1 identified the camera position and angle setters from th
 Lane1's m7-mainname6 r1 identified the 16-byte quadrant base angle table at 0x800891F0. The linked heading calculation selects a 32-bit base angle from the signs of the X and Z deltas, then adjusts it by the calculated angle. The table's consumer matches after defining its signed fixed-point arithmetic. The heading function name remains a proposal because its st1a caller is under a lane1 claim.
 
 Lane1's m7-mainname4 r1 identified takeoff rows 0x04, 0x0D, 0x0F and 0x11 by the linked handler table and actor flag stores. Row 0x04 requests entry 2, and the other three request entry 0. The distinct handler addresses, including the equal bodies in rows 0x0D and 0x0F, match with a word mask shared by the two visibility-flag stores.
+## m7-shlname4 r1
+- Tier: shl_07 `func_800D8840` MATCHING -> FAKEMATCH(frame-pad): its unused `shared_frame_slot[6]` (48 B frame, sp+16..39) has
+  only an other-overlay witness (shl_04 `Shl04_initialize_follow`). `Stg_dispatch_state` also has a frame, 24 bytes with `ra` at
+  sp+16, too small for the gap; `Shl07_attract_effects` (112 B) is the other function with a local area large enough to examine,
+  and it uses the candidate gap (its locals start at sp+16). New functest `shl_07_func_800D8840`. Its proposed name `Shl07_initialize_attraction` stays a proposal.
+- Named (FUNCTIONAL, proposals applied): support `func_801D9C74` -> `Support_draw_weapon_list`, `func_801DA7DC` ->
+  `Support_draw_weapon_gauge` (m7-shlname2); shl_0d `func_800D8D08` -> `Shl_append_beam_segments` (new; it appends each beam
+  segment as a near-object pair through `func_8003430C`); shl_09 `func_800D8F50` -> `Shl09_update_attachment_matrix` (m7-shlname2;
+  the solsw92 `Shl09_register_attached_effect` row marked superseded); logo `func_80011DA8` -> `Logo_fade_setup` (m7-shlname2).
+  Functest files, labels and symbols follow; ruling records (`docs/lane-rules-functions.md`, `docs/ruling-candidates.md`) and the
+  `docs/hard*.md` logs keep the address names.
+- Left: shl_06 `func_800D8854` and shl_0a `func_800D8A88`, which swfix's m7-fnname2 claims and names.
 ## m7-stgsingle2 r1
 
 Named 177 single-copy stage functions covering 42,188 PS1 bytes: st1e 34 (4,876 B),

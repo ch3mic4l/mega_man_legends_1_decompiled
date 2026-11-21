@@ -33,7 +33,7 @@ void Logo_cd_control(u8 cmd, u8 *param, u8 *result);
 void Logo_cd_control_b(u8 cmd, u8 *param, u8 *result);
 void Logo_display_setup(s32 idx);
 void Logo_movie_read_start(s32 file);
-void func_80011DA8(void);
+void Logo_fade_setup(void);
 void Logo_scene_run(void);
 
 typedef struct {
@@ -168,8 +168,7 @@ extern u8 D_8005A8F8[];
 
 extern u8 D_8001DFA4[];
 
-/* Called once by Logo_main after the system set-up, before its frame loop. Proposed Logo_fade_setup (FUNCTIONAL, renamed
- * when it matches). */
+/* Called once by Logo_main after the system set-up, before its frame loop (FUNCTIONAL). */
 #ifdef NON_MATCHING
 /* Sets up the logo fade: scene 2 at step 0 with level and hold 0, loads two images from D_8001DFA4 into VRAM, then builds
  * both buffers' 80 sprites (5 rows of 4x4 cells of 32x64) and 5 draw-mode packets each (D_8005A8F8, tpages 10..14).
@@ -177,7 +176,7 @@ extern u8 D_8001DFA4[];
  * Logo_fade_level..+3, whose other bytes nothing reads); these are four byte stores (docs/hard.md, func_80011DA8): 7 differing
  * lines, 496 vs 480 B (m7-ubfree1; the same body with the two word stores is a MATCH). The counters are unsigned (sltiu), each
  * chained store sets the back sprite first, and row is reused as the mode loop's counter (the asm keeps both in s2). */
-void func_80011DA8(void) {
+void Logo_fade_setup(void) {
     RECT rect;
     u8 *tim = D_8001DFA4;
     LogoPoly *front;
@@ -237,7 +236,7 @@ void func_80011DA8(void) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/logo/nonmatchings/main_80011A64", func_80011DA8);
+INCLUDE_ASM("asm/us/logo/nonmatchings/main_80011A64", Logo_fade_setup);
 #endif
 
 /* Draws the logo with every polygon at grey level `val`: for the current buffer's set of 5 rows, adds 16 polygons (D_80059C78, 80 per

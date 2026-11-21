@@ -29,7 +29,7 @@ void functest_st08_Stg_react_with_periodic_effect(void);
 void functest_st08_Stg_react_or_slide_actor(void);
 void functest_st05_func_8011CE1C(void);
 void functest_shl_09_Shl09_spawn_forward_effect(void);
-void functest_shl_09_func_800D8F50(void);
+void functest_shl_09_Shl09_update_attachment_matrix(void);
 void functest_st17_func_801069BC(void);
 void functest_st1d_func_80111C1C(void);
 void functest_st17_func_80102974(void);
@@ -397,8 +397,8 @@ static const struct {
     {"support_Support_roll_talk_step", functest_support_Support_roll_talk_step},
     {"support_Support_roll_change_weapon", functest_support_Support_roll_change_weapon},
     {"support_Support_roll_enhance_weapon", functest_support_Support_roll_enhance_weapon},
-    {"support_func_801D9C74", functest_support_func_801D9C74},
-    {"support_func_801DA7DC", functest_support_func_801DA7DC},
+    {"support_Support_draw_weapon_list", functest_support_Support_draw_weapon_list},
+    {"support_Support_draw_weapon_gauge", functest_support_Support_draw_weapon_gauge},
     {"support_Support_data_talk_step", functest_support_Support_data_talk_step},
     {"support_Support_roll_enhance_choice", functest_support_Support_roll_enhance_choice},
     {"st05_Stg_turn_shoot_substate", functest_st05_Stg_turn_shoot_substate},
@@ -736,14 +736,15 @@ static const struct {
     {"st12_func_801019EC", functest_st12_func_801019EC},
     {"shl_02_Shl_initialize_aimed_shot", functest_shl_02_Shl_initialize_aimed_shot},
     {"shl_05_Shl05_initialize_shot", functest_shl_05_Shl05_initialize_shot},
-    {"shl_09_func_800D8F50", functest_shl_09_func_800D8F50},
+    {"shl_09_Shl09_update_attachment_matrix", functest_shl_09_Shl09_update_attachment_matrix},
     {"shl_09_Shl09_spawn_forward_effect", functest_shl_09_Shl09_spawn_forward_effect},
     {"st17_func_801069BC", functest_st17_func_801069BC},
-    {"shl_0d_func_800D8D08", functest_shl_0d_func_800D8D08},
+    {"shl_0d_Shl_append_beam_segments", functest_shl_0d_Shl_append_beam_segments},
     {"shl_0d_Shl_update_segmented_beam", functest_shl_0d_Shl_update_segmented_beam},
     {"shl_0d_Shl_initialize_segmented_beam", functest_shl_0d_Shl_initialize_segmented_beam},
     {"shl_04_Shl04_update_follow_matrix", functest_shl_04_Shl04_update_follow_matrix},
     {"shl_04_Shl04_update_follow", functest_shl_04_Shl04_update_follow},
+    {"shl_07_func_800D8840", functest_shl_07_func_800D8840},
     {"st15_func_801003A0", functest_st15_func_801003A0},
     {"st03_func_8010885C", functest_st03_func_8010885C},
     {"st04_func_80102E34", functest_st04_func_80102E34},
@@ -851,7 +852,7 @@ static const struct {
     {"func_8001246C", functest_func_8001246C},
     {"func_80018534", functest_func_80018534},
     {"func_80011C90", functest_func_80011C90},
-    {"logo_func_80011DA8", functest_logo_func_80011DA8},
+    {"logo_Logo_fade_setup", functest_logo_Logo_fade_setup},
 
     {"st0e_Stg_actor_reaction_begin", functest_st0e_Stg_actor_reaction_begin},
     {"st0e_func_8010645C", functest_st0e_func_8010645C},
