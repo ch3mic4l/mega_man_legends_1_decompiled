@@ -6846,48 +6846,42 @@ void func_801260D0(StgRec *rec) {
 extern u8 D_80132354[];
 u8 *func_8001EB98(u8 *);
 
-/*
- * Per-frame step of a stage object that bursts when its energy (f44) is used up or func_8004B414 reports a hit: until then it only
- * turns (f56 += 0x40) and drains f44 by 0x20. On the burst it spawns two copies of the pattern at D_80132354 (position, the 0x1C
- * and 0x54 blocks copied from the object, f56 moved by +- the scratchpad word & 0x1FF, f46 = -0xC0), a marker (+0x14 pattern, taking
- * the object's position and f56 >> 6 as f0F), and a third copy at the position of the record it points to (fB8), which it
- * hands to func_8002FEA4. Then it asks for one more record (func_80031618), types it (f00 = 5, f03 = 0x41), puts it 0x64 above the
- * object, links it as fB8 and moves itself to the next step (f0B + 1). Always ends with func_801267B0(obj, 1). What it is was not seen.
- */
-void func_80126160(StgRec *obj) {
-    StgRec *spawn;
-    StgRec *mark;
-    StgRec *fx;
+/* Handles the Downtown object's burst phase. Turns and drains f44 until a hit or the cutoff, then
+ * spawns fragments and a marker, links the effect and advances. */
+void Stg_step_downtown_object_burst(StgRec *obj) {
+    StgRec *fragment;
+    StgRec *marker;
+    StgRec *effect;
 
     if (obj->f44 < 0x20 || func_8004B414((u8 *)obj) != 0) {
-        spawn = (StgRec *)func_8001EB98(D_80132354);
-        spawn->pos = obj->pos;
-        *(StgPos32 *)&spawn->f1C = *(StgPos32 *)&obj->f1C; /* PS1-layout */
-        *(StgPos *)((u8 *)spawn + 0x54) = *(StgPos *)((u8 *)obj + 0x54); /* PS1-layout */
-        spawn->f56 = spawn->f56 + (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x1FF);
-        spawn->f46 = -0xC0;
-        spawn = (StgRec *)func_8001EB98(D_80132354);
-        spawn->pos = obj->pos;
-        *(StgPos32 *)&spawn->f1C = *(StgPos32 *)&obj->f1C; /* PS1-layout */
-        *(StgPos *)((u8 *)spawn + 0x54) = *(StgPos *)((u8 *)obj + 0x54); /* PS1-layout */
-        spawn->f56 = spawn->f56 - (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x1FF);
-        spawn->f46 = -0xC0;
-        mark = (StgRec *)func_8001EB98(D_80132354 + 0x14);
-        mark->f38 = obj->pos;
-        mark->f0F = (u8)obj->f56 >> 6;
-        spawn = (StgRec *)func_8001EB98(D_80132354 + 0x28);
-        spawn->pos = PS1_P(StgRec, obj->fB8)->pos; /* obj->fB8 is read three times: a local for it differs in 57 lines (728 B vs 736 B) */
-        *(StgPos32 *)&spawn->f1C = *(StgPos32 *)&PS1_P(StgRec, obj->fB8)->f1C; /* PS1-layout */
-        *(StgPos *)((u8 *)spawn + 0x54) = *(StgPos *)((u8 *)PS1_P(StgRec, obj->fB8) + 0x54); /* PS1-layout */
-        func_8002FEA4((u8 *)spawn, 0, 0, -0xC80);
-        fx = (StgRec *)func_80031618();
-        if (fx != NULL) {
-            fx->f00 = 5;
-            fx->f02 = 0x80;
-            fx->f03 = 0x41;
-            fx->f38 = obj->pos;
-            fx->f38.y = obj->pos.y - 0x64;
-            obj->fB8 = PS1_A(fx);
+        fragment = (StgRec *)func_8001EB98(D_80132354);
+        fragment->pos = obj->pos;
+        *(StgPos32 *)&fragment->f1C = *(StgPos32 *)&obj->f1C; /* PS1-layout */
+        *(StgPos *)((u8 *)fragment + 0x54) = *(StgPos *)((u8 *)obj + 0x54); /* PS1-layout */
+        fragment->f56 = fragment->f56 + (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x1FF);
+        fragment->f46 = -0xC0;
+        fragment = (StgRec *)func_8001EB98(D_80132354);
+        fragment->pos = obj->pos;
+        *(StgPos32 *)&fragment->f1C = *(StgPos32 *)&obj->f1C; /* PS1-layout */
+        *(StgPos *)((u8 *)fragment + 0x54) = *(StgPos *)((u8 *)obj + 0x54); /* PS1-layout */
+        fragment->f56 = fragment->f56 - (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x1FF);
+        fragment->f46 = -0xC0;
+        marker = (StgRec *)func_8001EB98(D_80132354 + 0x14);
+        marker->f38 = obj->pos;
+        marker->f0F = (u8)obj->f56 >> 6;
+        fragment = (StgRec *)func_8001EB98(D_80132354 + 0x28);
+        fragment->pos = PS1_P(StgRec, obj->fB8)->pos; /* obj->fB8 is read three times: a local for it differs in 57 lines (728 B vs 736 B) */
+        *(StgPos32 *)&fragment->f1C = *(StgPos32 *)&PS1_P(StgRec, obj->fB8)->f1C; /* PS1-layout */
+        *(StgPos *)((u8 *)fragment + 0x54) = *(StgPos *)((u8 *)PS1_P(StgRec, obj->fB8) + 0x54); /* PS1-layout */
+        func_8002FEA4((u8 *)fragment, 0, 0, -0xC80);
+        effect = (StgRec *)func_80031618();
+        if (effect != NULL) {
+            effect->f00 = 5;
+            effect->f02 = 0x80;
+            effect->f03 = 0x41;
+            effect->f38 = obj->pos;
+            effect->f38.y = obj->pos.y - 0x64;
+            obj->fB8 = PS1_A(effect);
             obj->f44 = 0;
             obj->f00 &= 0xFD;
             obj->f0B++;
