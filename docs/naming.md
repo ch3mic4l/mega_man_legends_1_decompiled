@@ -4307,6 +4307,7 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st18 0x80100298` | `St18_init_type_0E_child_effect` | func | Behaviour (m7-stgsingle7 r1). Linked D_80102184[0] initializes the child type 0x0E record selected by f0C == 1 in func_801006C0. Seeds packet words and a random frame variant before calling the phase-1 updater. |
 | `st17 0x80103520` | `St17_step_model_actor_flags_and_phase` | func | Behaviour (m7-stgsingle7 r1). D_8011B030[1] reads the work flags to set the clip, dispatches the motion at D_8011B03C[f09], and advances or clears the phase when work flag 1 is set. |
 | `st17 0x801037B4` | `St17_step_model_actor_flight` | func | Behaviour (m7-stgsingle7 r1). D_8011B03C[1] spawns kind 5/type 0x80 when starting or changing the flight motion, steers by position and timer, and sets the completion flag at the Y threshold. |
+| `st17 0x80103108` | `St17_step_model_actor_and_register_near` | func | Behaviour (m7-stgsingle7 r1). Linked D_8011A7B0 at 0x8011A7BC dispatches D_8011B030 by f08 after saving the actor pose. Updates the animation and registers the first f180 anchor through the near-object table helper func_800341BC. |
 
 ## Per-task naming notes
 

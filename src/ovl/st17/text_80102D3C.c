@@ -159,99 +159,13 @@ void func_80103084(StgRec *obj) {
 extern u32 D_8011B030[];
 extern u16 D_8011B060[36];
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2, fAD = fAC, f15E = 0x4210, f30E = rand(), then calls D_8011B030[f08](rec,
- * sub) with sub = rec + 0x308. When (u8)fAC == 0: with f44 == 0 and the halfword f314 == -1, f58 is moved 8 toward 0
- * (when nonzero) and, if it is then 0 (or was), the halfword sub+0xC is set to ((sub halfword +6 >> 4) & 3) when mask 0x01
- * of f0D is clear, else ((sub halfword +6 >> 6) & 3) + 0x12; with f314 other than -1, f58 = D_8011B060[f314 % 36] and f314
- * = (f314 + 1) & 0x7FFF. With f44 nonzero, f58 steps by -8 (f44 < 0, while f58 >= -0x5F) or +8 (f44 > 0, while
- * f58 < 0x60) and the halfword sub+0xC = -1. Then func_80032304(rec, fAC, 0) if fAD != fAC, else func_80032538(rec), and
- * func_800334C4(rec). When fAC is nonzero: func_800322A8(rec, fAC, 0) if fAD != fAC, else func_80032488(rec). At the end,
- * always, func_800341BC(rec + 0x180, 0xDC, 0, 0x8000, f01, sub + 0x28, (sub halfword +8) | 0x05880000, 0x800000,
- * ((sub halfword +4) * 8) & 0x80) and the word at sub + 0x28 = 0. */
-void func_80103108(ObjHdr *h) {
-    StgRec *obj = (StgRec *)h;
-    s32 *sub;
-    s32 flags;
-    /* NEEDED (formlint plain variants): local idx: s16 -> s32: 16 differing lines, size 732 -> 716
-     * B.
-     */
-    s16 idx;
-    s32 v;
-    s16 mode;
-
-    obj->fAD = obj->fAC;
-    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
-    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
-    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    obj->f15E = 0x4210;
-    obj->f30E = rand();
-    sub = (s32 *)((u8 *)obj + 0x308); /* PS1-layout */
-    PS1_FN(StgFn2, D_8011B030[obj->f08])(obj, sub);
-    if ((u8)obj->fAC == 0) {
-        if (obj->f44 == 0) {
-            idx = *(u16 *)&obj->f314;
-            if (idx == -1) {
-                v = obj->f58;
-                if (v != 0) {
-                    /* the arithmetic re-reads f58 (v only picks the arm): with v in the arithmetic cc1 loads f58 twice and drops the reload after the store */
-                    obj->f58 = v > 0 ? obj->f58 - 8 : obj->f58 + 8;
-                    if (obj->f58 != 0) {
-                        goto anim_done;
-                    }
-                }
-                if (!(obj->f0D & 1)) {
-                    mode = (*(u16 *)((u8 *)sub + 0x6) >> 4) & 3; /* PS1-layout */
-                } else {
-                    mode = ((*(u16 *)((u8 *)sub + 0x6) >> 6) & 3) + 0x12; /* PS1-layout */
-                }
-                *(s16 *)((u8 *)sub + 0xC) = mode; /* PS1-layout */
-            } else {
-                obj->f58 = D_8011B060[idx % 36];
-                *(u16 *)&obj->f314 = (*(u16 *)&obj->f314 + 1) & 0x7FFF;
-            }
-        } else {
-            /* f58 is read from memory each time, no local: a local copy costs an extra move in each arm */
-            if (obj->f44 < 0) {
-                if (obj->f58 >= -0x5F) {
-                    obj->f58 = obj->f58 - 8;
-                }
-            } else {
-                if (obj->f58 < 0x60) {
-                    obj->f58 = obj->f58 + 8;
-                }
-            }
-            *(s16 *)((u8 *)sub + 0xC) = -1; /* PS1-layout */
-        }
-anim_done:
-        if (obj->fAD != (u8)obj->fAC) {
-            func_80032304((u8 *)obj, (u8)obj->fAC, 0);
-        } else {
-            func_80032538(obj);
-        }
-        func_800334C4((u8 *)obj);
-    } else if (obj->fAD != (u8)obj->fAC) {
-        func_800322A8((u8 *)obj, (u8)obj->fAC, 0);
-    } else {
-        func_80032488(obj);
-    }
-    /* flags loaded into a local first: inline, the load of the flags halfword comes after the other arguments */
-    flags = *(u16 *)((u8 *)sub + 0x4); /* PS1-layout */
-    func_800341BC((u8 *)obj + 0x180 /* PS1-layout */, 0xDC, 0, 0x8000, obj->f01, (u8 *)sub + 0x28 /* PS1-layout */,
-                  *(u16 *)((u8 *)sub + 0x8) | 0x05880000, 0x800000, (flags * 8) & 0x80); /* PS1-layout */
-    sub[0xA] = 0;
-}
-
-void func_80036478(u8 *, u8, u32);
-extern u32 D_80098844;
-extern u8 D_8011B054[];
-
 /* The sub-record at 0x308 of the stage record. The chase helper uses
  * all 16 bytes at offsets 0x30 through 0x3F. */
 typedef struct {
     u8 pad00[0x4];
     u16 f04;
-    u8 pad06[0x2];
-    s16 f08;
+    u16 f06;
+    u16 f08;
     s16 f0A;
     s16 f0C;
     s16 f0E;
@@ -267,12 +181,93 @@ typedef struct {
     s16 f22;
     s16 f24;
     u8 pad26[0x2];
-    s32 f28;
-    s32 f2C;
+    u32 near_owner[2];
     u8 chase[0x10];
 } Stg17Sub308;
 PS1_LAYOUT(Stg17Sub308, 0x40);
 STATIC_ASSERT(STG_OFF(Stg17Sub308, chase) == 0x30, stg17_sub308_chase_off);
+
+/* Saves the actor pose and runs its work-block phase. Uses the resulting
+ * clip and motion to update the model, then registers the first transformed
+ * anchor in the near-object table. */
+void St17_step_model_actor_and_register_near(ObjHdr *header) {
+    StgRec *actor = (StgRec *)header;
+    Stg17Sub308 *work;
+    s32 flags;
+    /* NEEDED (formlint): widening motion_index changes 11 lines and shrinks the function by 4 B. */
+    s16 motion_index;
+    s32 tilt;
+    s32 mode;
+
+    actor->fAD = actor->fAC;
+    ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+    ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+    ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
+    actor->f15E = 0x4210;
+    actor->f30E = rand();
+    work = (Stg17Sub308 *)((u8 *)actor + 0x308); /* PS1-layout */
+    PS1_FN(StgFn2, D_8011B030[actor->f08])(actor, (s32 *)work);
+    if ((u8)actor->fAC == 0) {
+        s32 lateral_step = actor->f44;
+
+        if (lateral_step == 0) {
+            motion_index = work->f0C;
+            if (motion_index == -1) {
+                tilt = actor->f58;
+                if (tilt != 0) {
+                    /* the arithmetic re-reads f58 (tilt only picks the arm): with tilt in the arithmetic cc1 loads f58 twice and drops the reload after the store */
+                    actor->f58 = tilt > 0 ? actor->f58 - 8 : actor->f58 + 8;
+                    if (actor->f58 != 0) {
+                        goto anim_done;
+                    }
+                }
+                /* NEEDED (formlint): keep the flags read in each arm. Caching
+                 * work->f06 changes 16 lines and shrinks the function by 16 B. */
+                if (!(actor->f0D & 1)) {
+                    mode = (work->f06 >> 4) & 3;
+                } else {
+                    mode = ((work->f06 >> 6) & 3) + 0x12;
+                }
+                work->f0C = mode;
+            } else {
+                actor->f58 = D_8011B060[motion_index % 36];
+                work->f0C = (work->f0C + 1) & 0x7FFF;
+            }
+        } else {
+            /* f58 is read from memory each time, no local: a local copy costs an extra move in each arm */
+            if (lateral_step < 0) {
+                if (actor->f58 >= -0x5F) {
+                    actor->f58 = actor->f58 - 8;
+                }
+            } else {
+                if (actor->f58 < 0x60) {
+                    actor->f58 = actor->f58 + 8;
+                }
+            }
+            work->f0C = -1;
+        }
+anim_done:
+        if (actor->fAD != (u8)actor->fAC) {
+            func_80032304((u8 *)actor, (u8)actor->fAC, 0);
+        } else {
+            func_80032538(actor);
+        }
+        func_800334C4((u8 *)actor);
+    } else if (actor->fAD != (u8)actor->fAC) {
+        func_800322A8((u8 *)actor, (u8)actor->fAC, 0);
+    } else {
+        func_80032488(actor);
+    }
+    /* flags loaded into a local first: inline, the load of the flags halfword comes after the other arguments */
+    flags = work->f04;
+    func_800341BC((u8 *)&actor->f180[0], 0xDC, 0, 0x8000, actor->f01, (u8 *)work->near_owner,
+                  work->f08 | 0x05880000, 0x800000, (flags * 8) & 0x80);
+    work->near_owner[0] = 0;
+}
+
+void func_80036478(u8 *, u8, u32);
+extern u32 D_80098844;
+extern u8 D_8011B054[];
 
 /* Initializes the actor and its work block for the f08 dispatcher.
  * Loads the model and the initial values for f6E, fB0 and fB2 from the
@@ -297,8 +292,8 @@ void St17_init_model_actor_work(StgRec *actor, s32 *state_words) {
     work->f24 = 0;
     work->f22 = 0;
     work->f20 = 0;
-    work->f28 = 0;
-    work->f2C = 0;
+    work->near_owner[0] = 0;
+    work->near_owner[1] = 0;
     func_80036478(work->chase, 0, 0);
     actor->f00 |= 2;
     func_8002F9C4((u8 *)actor, 0);
