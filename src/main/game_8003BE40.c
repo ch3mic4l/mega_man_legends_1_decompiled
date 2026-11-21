@@ -254,7 +254,7 @@ typedef struct {
 PS1_LAYOUT(ActRec, 0x175);
 typedef void ActFn(ActRec *r);
 extern u32 D_80089F94[]; /* per mode: PS1 code address of the handler; unsized, so not gp-relative */
-void func_8003234C(u8 *, u8);
+void Actor_anim_step_primary(u8 *actor, u8 unused);
 void Actor_anim_step_secondary(void *, s32, s32);
 s32 func_8004324C(s8 *rec);
 
@@ -278,7 +278,7 @@ void Actor_mode_step(void *rec) {
     if (actor->fAC != actor->fAD) {
         Actor_anim_start(actor, actor->fAC, actor->fA4);
     } else {
-        func_8003234C((u8 *)actor, actor->fAC);
+        Actor_anim_step_primary((u8 *)actor, actor->fAC);
     }
 }
 

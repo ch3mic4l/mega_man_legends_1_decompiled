@@ -176,44 +176,43 @@ void func_80032304(u8 *rec, s32 anim_id, s32 entry_idx) {
     func_80033A28(rec);
 }
 
-/* Animation tick of an actor record (PS1-layout; the twin of func_80032488): counts the delay byte +0xA5 down; at 0 reads the control byte (+3) of the entry at +0x98:
- * -1 restarts the delay from the entry's byte +1, another negative value jumps to entry (b & 0x7F) of the animation at +0x94, otherwise the entry 8 bytes on; the
- * entry's first word becomes +0xA4. Then reloads the pose (Actor_anim_decode_frames) and builds its bone matrices (Actor_pose_build). Its caller passes a second argument (`unused`), which is not read; it is declared so the definition and the caller's prototype are one type.
- * The shape of the locals (`scratch = delay; scratch = scratch == 0`, `word_ptr`, `int entry`, the unused pad; named from the permuter's n, op, new_var) is the permuter's result (a second run found the zero-score form). */
-void func_8003234C(u8 *rec, u8 unused) {
-    s32 entry = *(u32 *)(rec + 0x98);
+/* Step the primary animation when its key stays the same. When the hold
+ * expires, the entry control byte selects repeat, jump, or advance.
+ * Decode the resulting pose and rebuild the bone matrices. */
+void Actor_anim_step_primary(u8 *actor, u8 unused) {
+    s32 entry_address = *(u32 *)(actor + 0x98); /* PS1-layout */
     s8 delay; /* a signed byte (as s32: 12 differing lines, 168 B against 176) */
     s32 control;
-    s32 scratch;
-    u32 next;
-    u8 *word_ptr;
-    /* unused frame slot shared with the sibling functions func_80032488, Moji_cmd_84_wait_stop, Moji_cmd_87_wait_color (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
+    s32 entry_test;
+    u32 previous_entry;
+    u8 *pose_word;
+    /* Unused frame slot shared by sibling func_80032488. Both leave sp+16..23 untouched in their 32-byte frames. */
     u8 pad[8];
 
-    delay = rec[0xA5] - 1;
-    rec[0xA5] = delay;
-    scratch = delay;
-    scratch = scratch == 0;
-    if (scratch) {
-        control = *(s8 *)PS1_P(u8, entry + 3);
-        scratch = control;
-        word_ptr = rec + 0xA4;
+    delay = actor[0xA5] - 1; /* PS1-layout */
+    actor[0xA5] = delay; /* PS1-layout */
+    entry_test = delay;
+    entry_test = entry_test == 0;
+    if (entry_test) {
+        control = *(s8 *)PS1_P(u8, entry_address + 3);
+        entry_test = control;
+        pose_word = actor + 0xA4; /* PS1-layout */
         if (control < 0) {
             if (control == -1) {
-                rec[0xA5] = *PS1_P(u8, entry + 1);
+                actor[0xA5] = *PS1_P(u8, entry_address + 1); /* PS1-layout */
             } else {
-                entry = *(u32 *)(rec + 0x94) + (scratch & 0x7F) * 8;
-                *(u32 *)(rec + 0x98) = entry;
-                *(u32 *)word_ptr = *PS1_P(u32, entry);
+                entry_address = *(u32 *)(actor + 0x94) + (entry_test & 0x7F) * 8; /* PS1-layout */
+                *(u32 *)(actor + 0x98) = entry_address; /* PS1-layout */
+                *(u32 *)pose_word = *PS1_P(u32, entry_address);
             }
         } else {
-            next = *(u32 *)(rec + 0x98);
-            *(u32 *)(rec + 0x98) = next + 8;
-            *(u32 *)(rec + 0xA4) = *PS1_P(u32, next + 8);
+            previous_entry = *(u32 *)(actor + 0x98); /* PS1-layout */
+            *(u32 *)(actor + 0x98) = previous_entry + 8; /* PS1-layout */
+            *(u32 *)(actor + 0xA4) = *PS1_P(u32, previous_entry + 8); /* PS1-layout */
         }
     }
-    Actor_anim_decode_frames(rec);
-    Actor_pose_build(rec);
+    Actor_anim_decode_frames(actor);
+    Actor_pose_build(actor);
 }
 
 /* One 8-byte entry of an animation's table (PS1-layout): the word that is copied to the record's +0x100 (its byte 1 is the frames to hold,
@@ -285,7 +284,7 @@ void Actor_anim_step_secondary(void *record, s32 mode_or_control, s32 control) {
     }
 }
 
-/* Animation tick of an actor record (PS1-layout; twin of func_8003234C): counts the delay byte (+0xA5) down; at 0 reads the
+/* Animation tick of an actor record (PS1-layout; twin of Actor_anim_step_primary): counts the delay byte (+0xA5) down; at 0 reads the
  * control byte (+3) of the entry at +0x98: -1 restarts the delay from entry byte +1, another negative value jumps to entry
  * (b & 0x7F) of the animation at +0x94, otherwise the next entry. The entry's first word becomes +0xA4. Then calls
  * func_80033A28 (pose reload) and func_8003346C. Called every frame by the stage overlays. */
@@ -298,7 +297,7 @@ void func_80032488(void *arg) {
     s32 flag;
     u32 next_entry;
     u8 *pose_word;
-    /* unused frame slot shared with the sibling functions func_8003234C, Moji_cmd_84_wait_stop, Moji_cmd_87_wait_color (in this unit): the same 32 B frame, registers saved at sp+24/28 */
+    /* unused frame slot shared with the sibling functions Actor_anim_step_primary, Moji_cmd_84_wait_stop, Moji_cmd_87_wait_color (in this unit): the same 32 B frame, registers saved at sp+24/28 */
     u8 pad[8];
 
     /* PS1-layout: rec +0x94 animation, +0x98 entry, +0xA4 pose word, +0xA5 delay */
@@ -332,7 +331,7 @@ void func_80032488(void *arg) {
     func_8003346C(rec);
 }
 
-/* The twin of func_8003234C and func_80032488 that reloads only the pose (func_80033A28): counts the delay byte +0xA5 down; at 0 reads the control byte (+3)
+/* The twin of Actor_anim_step_primary and func_80032488 that reloads only the pose (func_80033A28): counts the delay byte +0xA5 down; at 0 reads the control byte (+3)
  * of the entry at +0x98: -1 restarts the delay from the entry's byte +1, another negative value jumps to entry (b & 0x7F) of the animation at +0x94, otherwise
  * the entry 8 bytes on; the entry's first word becomes +0xA4. */
 void func_80032538(void *rec) {
@@ -389,7 +388,7 @@ void Actor_bone_pose_build(u8 *rec, s32 bone, SVECTOR *rot, SVECTOR *pos);
  * at scratchpad 0x120 and 0x1A0, their offsets from the bone-vector table whose address is the word D_800DD600; Actor_bone_pose_build chains them bone by
  * bone with the matrix stack (Actor_pose_stack_push pushes the matrix at scratchpad 0xC0, Actor_pose_stack_pop pops it). Bones 8..14 always take the first frame;
  * the mode halfword +0x106 (0..3) picks the frame for bones 0..1, 2..4 and 5..7 (0 all first, 3 all second). Bone 1 also turns by five times the
- * halfword +0xB4, and the point -0x96 up from bone 1 is stored at +0x420. Callers: Actor_anim_start, the tick func_8003234C and Actor_frame_update; which
+ * halfword +0xB4, and the point -0x96 up from bone 1 is stored at +0x420. Callers: Actor_anim_start, the tick Actor_anim_step_primary and Actor_frame_update; which
  * bone is which body part is not read here. */
 
 #define POSE_BONE(off) PS1_P(SVECTOR, bone_table + (off))

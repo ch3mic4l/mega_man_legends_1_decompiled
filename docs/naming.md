@@ -599,6 +599,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x8003234C` | `Actor_anim_step_primary` (was `func_8003234C`) | func | `Actor_mode_step` calls it when the primary animation key at +0xAC agrees with +0xAD, alongside `Actor_anim_step_secondary` for the other channel. It advances or repeats the current entry, decodes the frames and rebuilds the bone matrices. |
 | `main 0x8003F3E8` | `Actor_action_hold_for_scene` (was `func_8003F3E8`) | func | Linked `D_80089FA4` slot 0x10. Scene request `func_80063C30` starts it before a message and advances the waiting actor phase when the request completes. The handler plays the exit animation before going idle. |
 | `main 0x8008A04C` | `Actor_pad_mask_rows` (was `D_8008A04C`) | data | `Actor_stage_reset` selects the controller configuration row and `Actor_pad_masks_load` copies its sixteen halfwords into the actor input masks used by the action choosers. |
 | `main 0x80040B34` | `Actor_try_snap_turn` (was `func_80040B34`) | func | Checks the held +0x13E mask and enters action 5, which `D_80089FA4` maps to `Actor_action_snap_turn`. |
