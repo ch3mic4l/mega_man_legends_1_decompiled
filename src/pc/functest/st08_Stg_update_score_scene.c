@@ -10,7 +10,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-void st08__func_801018CC(void *);
+void st08__Stg_update_score_scene(void *);
 #define REC 0x1D0000u
 #define KSOUND 1200
 #define KFLAG 1201
@@ -93,7 +93,7 @@ static void model(void){
     }
     E(FTG_C230,w(0xC4C54),0);E(FTG_C23C,ram[0xC4C52],0);
 }
-void functest_st08_func_801018CC(void){
+void functest_st08_Stg_update_score_scene(void){
     static const u32 motion_edges[]={0,1,0x2D0000,0x2CFFFF,0x2D0001,0x7FFFFFFF,1u<<31,0xFE040000,0xFE040001,0xFE03FFFF};
     u8 *save=malloc(PS1_RAM_SIZE);u32 i,j,k;int want;
     FtGenHook *old_gen=ft_gen_hook;int old_wrap=ft_st08_wrap;
@@ -119,7 +119,7 @@ void functest_st08_func_801018CC(void){
             rank=0;flag=0;mutate=0;
         }
         memcpy(expected,initial,PS1_RAM_SIZE);memset(logs,0,sizeof logs);ram=expected;which=0;nlog=0;model();want=nlog;
-        memcpy(ps1ram,initial,PS1_RAM_SIZE);ram=ps1ram;which=1;nlog=0;st08__func_801018CC(ps1ram+REC);
+        memcpy(ps1ram,initial,PS1_RAM_SIZE);ram=ps1ram;which=1;nlog=0;st08__Stg_update_score_scene(ps1ram+REC);
         FT_CHECK(nlog==want);FT_CHECK(memcmp(logs[0],logs[1],sizeof logs[0])==0);
         k=0;while(k<PS1_RAM_SIZE&&expected[k]==ps1ram[k])k++;FT_CHECK(k==PS1_RAM_SIZE);
     }

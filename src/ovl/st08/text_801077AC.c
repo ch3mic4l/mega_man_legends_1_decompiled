@@ -31,7 +31,7 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10[];
-void func_801018CC(void *arg0);
+void Stg_update_score_scene(void *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern u8 D_8011206C[];
@@ -1460,14 +1460,14 @@ void func_80109B44(StgRec *r, u32 unused) {
     r->f09 = r->f09 + 1;
 }
 
-void func_8010A148(u8 *);
+void Stg_route_update_speed(u8 *);
 void func_80109FBC(StgRec *);
-s32 func_80109DF4(u8 *);
-/* Calls func_8010A148(rec). When the halfword result of func_80109DF4(rec) is 0 it moves the record with func_8002FEA4(rec, f44, 0, 0); otherwise f09 = 2, the halfword at +0xDE += (f44 * 3) >> 5 and func_80109FBC(rec) is called. */
+s32 Stg_route_check_entry(u8 *);
+/* Calls Stg_route_update_speed(rec). When the halfword result of Stg_route_check_entry(rec) is 0 it moves the record with func_8002FEA4(rec, f44, 0, 0); otherwise f09 = 2, the halfword at +0xDE += (f44 * 3) >> 5 and func_80109FBC(rec) is called. */
 void func_80109B7C(StgRec *r, u32 unused) {
-    func_8010A148((u8 *)r);
+    Stg_route_update_speed((u8 *)r);
     /* arg0->f44 stays two rereads: a local for it costs 24 differing lines (124 -> 144 B). */
-    if (((u32)func_80109DF4((u8 *)r) << 0x10) == 0) {
+    if (((u32)Stg_route_check_entry((u8 *)r) << 0x10) == 0) {
         func_8002FEA4((u8 *)r, r->f44, 0, 0);
         return;
     }
@@ -1499,7 +1499,7 @@ void func_80109BF8(StgRec *rec, u32 unused) {
     u32 cdir;
     StgSubCCCell *cell = (StgSubCCCell *)((u8 *)rec + 0xCC); /* PS1-layout */
 
-    func_8010A148((u8 *)rec);
+    Stg_route_update_speed((u8 *)rec);
     rec->fE0 = 0x7FFF;
     rec->fDE = rec->fDE + ((rec->f44 * 3) >> 5);
     if (rec->fDE > 0x400) {
@@ -1542,7 +1542,7 @@ void func_80109BF8(StgRec *rec, u32 unused) {
  * FUNCTIONAL; equivalence test: src/pc/functest/st05_Stg_route_check_entry.c. The st05 copy's C, ported unchanged: 6 differing lines
  * (score 80): the asm reloads sub->dir into v1, this C into a0 (docs/hard-m7-regperm2.md). */
 #ifdef NON_MATCHING
-s32 func_80109DF4(u8 *record_bytes) {
+s32 Stg_route_check_entry(u8 *record_bytes) {
     StgRec *obj = (StgRec *)record_bytes;
     StgSubCCCell *sub = (StgSubCCCell *)(record_bytes + 0xCC); /* PS1-layout */
     u8 direction;
@@ -1595,7 +1595,7 @@ s32 func_80109DF4(u8 *record_bytes) {
     return at_corner;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_80109DF4);
+INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", Stg_route_check_entry);
 #endif
 
 /* Places the record at the point offset from its centre by a (cos, sin) step of its heading, then snaps it with func_80030150.
@@ -1637,7 +1637,7 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_80109FBC);
 /* Updates route speed and acceleration toward the target halfword at fDC; the route entry and distance select braking thresholds and masks 0x01/0x10.
  * FUNCTIONAL; equivalence test: src/pc/functest/st05_Stg_route_update_speed.c. The st05 copy's C (func_801214A0), ported unchanged (same asm). */
 #ifdef NON_MATCHING
-void func_8010A148(u8 *record_bytes) {
+void Stg_route_update_speed(u8 *record_bytes) {
     StgRec *obj = (StgRec *)record_bytes;
     StgSubCC *sub = (StgSubCC *)((u8 *)obj + 0xCC); /* PS1-layout */
     u8 flags = obj->fDB;
@@ -1730,7 +1730,7 @@ void func_8010A148(u8 *record_bytes) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010A148);
+INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", Stg_route_update_speed);
 #endif
 
 /* Tilts the record to the ground slope: samples func_8004920C at two points step apart (x if f56 bit 10, else z), adds 3x the height

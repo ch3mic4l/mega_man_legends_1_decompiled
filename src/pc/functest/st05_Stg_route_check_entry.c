@@ -28,7 +28,7 @@
 
 s32 st05__Stg_route_check_entry(u8 *);
 s32 st06__Stg_route_check_entry(u8 *);
-s32 st08__func_80109DF4(u8 *);
+s32 st08__Stg_route_check_entry(u8 *);
 void st05__Stg_cell_select_next(StgRec *);
 void st06__Stg_cell_select_next(StgRec *);
 void st08__Stg_cell_select_next(StgRec *);
@@ -236,8 +236,8 @@ void functest_st06_Stg_route_check_entry(void) {
     run(st06__Stg_route_check_entry);
     g_active = 0;
 }
-void functest_st08_func_80109DF4(void) {
+void functest_st08_Stg_route_check_entry(void) {
     g_active = 1;
-    run(st08__func_80109DF4);
+    run(st08__Stg_route_check_entry);
     g_active = 0;
 }

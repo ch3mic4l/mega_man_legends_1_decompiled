@@ -184,7 +184,7 @@ extern FtGenHook *ft_hook_st17_init; /* st17 init helpers; forwards when NULL */
 extern FtGenHook *ft_hook_solsw118; /* scoped overlay doubles for initializer fixtures */
 extern int ft_st05_collision_wrap; /* st05_func_801188C0 opts into its three main-function doubles */
 extern int ft_st1a_tone_wrap; /* st1a_func_8011BA74 opts into the shared tone double */
-extern int ft_st08_wrap; /* st08_func_801018CC opts into FTG_D854 and FTG_E3F0 */
+extern int ft_st08_wrap; /* st08_Stg_update_score_scene opts into FTG_D854 and FTG_E3F0 */
 extern int ft_st05_fade_wrap; /* st05_Stg_hit_spin_step opts into FTG_E3F0 */
 extern int ft_st05_callee_dbl; /* st05_func_8010A860 / 8012C6A0 opt into the St05_actor_shadow_step / func_8012B948 doubles */
 extern int ft_st06_event_wrap; /* st06_St06_step_intro / 8011EEBC opt into FTG_E3F0 */
@@ -303,7 +303,7 @@ enum {
     FTG_5D6E8,
     /* Camera_scene_step.c (the scene camera's step): the two steps it hands over to, func_8001E550 (main, C in game_8001DDE4.c) and func_800392CC (C in its own unit: FTG_D, a FUNCTEST_DOUBLES double) */
     FTG_1E550, FTG_392CC,
-    /* st08_func_80105F1C.c (a stage record's move step): main's func_80033A28 (--wrap) and the overlay's func_80105B9C (C, FTG_D) */
+    /* st08_Stg_update_bouncing_actor.c (a stage record's move step): main's func_80033A28 (--wrap) and the overlay's func_80105B9C (C, FTG_D) */
     FTG_33A28, FTG_ST08_5B9C,
     /* st05_func_801188C0.c: hand wrappers gated on ft_st05_collision_wrap */
     FTG_1D854, FTG_1E3F0, FTG_4AC8C,

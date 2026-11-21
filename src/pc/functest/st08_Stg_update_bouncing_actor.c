@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, flag masks and halfword values derived by hand from the asm. */
-/* Equivalence test of `func_80105F1C` of the st08 overlay (src/ovl/st08/text_80102498.c, FUNCTIONAL; the C symbol of the PC build is st08__func_80105F1C): the move step of a stage record.
+/* Equivalence test of `Stg_update_bouncing_actor` of the st08 overlay (src/ovl/st08/text_80102498.c, FUNCTIONAL; the C symbol of the PC build is st08__Stg_update_bouncing_actor): the move step of a stage record.
  * It copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), adds the speeds +0x44/+0x46/+0x48 to the halfword position +0x14/+0x16/+0x18, rebuilds the 16.16 position +0x1C/+0x20/+0x24,
  * and then either (the height +0x18 is at least 0x400 as a signed halfword, or the flag 0x04000000 of the word +0x350 is set) plays the sound 0x161 (0x162 when the flag is set) at the position
  * and bounces (+0x44 = +-0x50 by the sign of +0x44, +0x46 = -0x3C, +0x48 = 0, byte +9 += 1), or calls the overlay's func_80105B9C on the record and its block +0x348. The join adds 0x400
@@ -25,7 +25,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void st08__func_80105F1C(StgRec *arg0);
+void st08__Stg_update_bouncing_actor(StgRec *arg0);
 
 #define PRE 0x40u
 #define SZ_R 0x358u
@@ -342,7 +342,7 @@ static void run_c(const Case *cs) {
     curlog = &c_log;
     c_log.n = 0;
     install();
-    st08__func_80105F1C((StgRec *)(ps1ram + cs->rec));
+    st08__Stg_update_bouncing_actor((StgRec *)(ps1ram + cs->rec));
     uninstall();
     memcpy(c_reg, ps1ram + cs->rec - PRE, SZ_REG);
     memcpy(c_scr, g_scratch, PS1_SCRATCH_SIZE);
@@ -489,7 +489,7 @@ static void sweep(int n) {
     }
 }
 
-void functest_st08_func_80105F1C(void) {
+void functest_st08_Stg_update_bouncing_actor(void) {
     int q, n_before = ft_gen_hook != NULL;
 
     FT_CHECK(!n_before && ft_hook_func_8001A050 == NULL);

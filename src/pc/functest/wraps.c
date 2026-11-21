@@ -548,7 +548,7 @@ u8 *__wrap_func_80031518(void) {
     }
 
 /* st05_func_801188C0 opts into collision IDs; st1a_func_8011BA74 opts
- * into FTG_D854. st08_func_801018CC opts into FTG_D854 / FTG_E3F0;
+ * into FTG_D854. st08_Stg_update_score_scene opts into FTG_D854 / FTG_E3F0;
  * st05_Stg_hit_spin_step and st06_St06_step_intro / 8011EEBC opt into
  * FTG_E3F0 only. Other generic-hook fixtures keep the real functions
  * (including func_80016798). */
@@ -1003,7 +1003,7 @@ FTG_V(FTG_B5B4, Stage_choice_setup, (void), (), 0, 0, 0)
 /* Camera_scene_step.c: the camera steps it hands over to */
 FTG_V(FTG_1E550, func_8001E550, (void), (), 0, 0, 0)
 FTG_D(FTG_392CC, func_800392CC, (void), (), 0, 0, 0) /* C in Camera_scene_step's own unit: a FUNCTEST_DOUBLES entry */
-/* st08_func_80105F1C.c: the record step of main and the overlay's move step */
+/* st08_Stg_update_bouncing_actor.c: the record step of main and the overlay's move step */
 FTG_V(FTG_33A28, func_80033A28, (u8 * a), (a), a, 0, 0)
 FTG_D(FTG_ST08_5B9C, st08__func_80105B9C, (StgRec * a, StgSubHit * b), (a, b), a, b, 0)
 
