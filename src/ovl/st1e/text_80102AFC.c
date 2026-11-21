@@ -76,7 +76,7 @@ void Ending_init_entry_mode_actor(StgRec *arg0);
 void Ending_start_actor_anim_02_at_3B(StgRec *arg0);
 void func_80101D44(StgRec *arg0);
 void func_80101D90(StgRec *arg0);
-void func_80101DDC(StgRec *arg0);
+void Stg_start_animation_3(StgRec *arg0);
 void func_80101E28(StgRec *arg0);
 extern u32 D_80104A38[];
 void func_80101EA4(StgRec *h);

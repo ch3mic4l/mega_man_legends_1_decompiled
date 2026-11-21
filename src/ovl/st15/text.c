@@ -669,8 +669,9 @@ void func_801010B0(StgRec *r) {
     }
 }
 
-/* If state == 0: func_800322A8(rec, 3, 0), state++. */
-void func_801010FC(StgRec *rec) {
+/* The copy of st18 Stg_start_animation_3: animation 0x3 once at state 0.
+ * If state == 0: func_800322A8(rec, 3, 0), state++. */
+void Stg_start_animation_3(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 3, 0);
         rec->state++;
