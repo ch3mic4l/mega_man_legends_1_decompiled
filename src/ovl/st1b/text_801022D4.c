@@ -1646,8 +1646,9 @@ void func_801052F8(ObjHdr *h) {
 
 /* Copies pos, fix and rot of the motion block to pos2, fix2 and rot2 and calls
  * D_8010E700[f03](record, the fourth word of fix). Then when mask 0x02 of f00 is set, calls
- * func_8002C8CC(record, 0xC, 0x200, 0). */
-void func_8010533C(ObjHdr *h) {
+ * func_8002C8CC(record, 0xC, 0x200, 0).
+ * Entry of the kind table D_8010C5A8: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
+void Stg_actor_slot_run(ObjHdr *h) {
     u32 sub_addr;
 
     s32 fx;

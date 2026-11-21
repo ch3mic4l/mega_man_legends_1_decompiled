@@ -20,7 +20,7 @@ Range base `b7842c9d` (m7-sweep75's merge), then master merged in (`e1e7ce89`, t
 | `st12:func_80105690` | 356 | MATCHING (an `ObjCall` outer handler: the motion copies, a table call by f08, the shadow flag, the `StgSubTail` clears) |
 | `st12:func_801057F4` | 384 | MATCHING (the st1b `func_80107820` body with st12's tables) |
 | `st12:func_80104470` | 168 | MATCHING (the player-in-a-box test, the body of st03 `func_8010A4EC`) |
-| `st12:func_80104518` | 204 | MATCHING (a stage object's tick, retyped to `ObjHdr *` for its table) |
+| `st12:Stg_actor_slot_run` | 204 | MATCHING (a stage object's tick, retyped to `ObjHdr *` for its table) |
 | `st12:func_80105218` | 240 | MATCHING (the same shape with the f0B countdown; a local `StgRec *` copy of the `ObjHdr *` costs a saved register: 252 against 240 B, so the casts stay at each use) |
 | `st12:Stg_wander_pick` | 552 | MATCHING: the body of st03 `func_80108EC0` (the idle-choice step, a family of 18 copies; st03 and st05 were already C) with st12's tables. My own first drafts were 48 to 26 differing lines (the `t` / `veto` register swap, the case-2 box test); two farm permuter runs (20 min, 12 and 14 cores) reached score 615 and 450, never 0. Reusing the family's matched body gave MATCH at once |
 | `main:func_80052970` | 404 | MATCHING (the contact move of one target record against an object; the frame holds 0x20 bytes below and 0x10 above the four vectors that nothing uses, so two unused arrays stand in `pad0` / `pad1` with a `codegen:` comment; the stack copies are `Words4` records, the tail through one `s32 *` at +0x1C) |

@@ -152,3 +152,4 @@ Stg_hopper_hop_short = 0x80108830; // type:func
 Stg_hopper_bounce_drop = 0x80108BF8; // type:func
 Stg_throwable_fly = 0x8011D4AC; // type:func
 Stg_step_launched_object_blink_out = 0x8011D82C; // type:func
+Stg_actor_slot_run = 0x8010C4F8; // type:func

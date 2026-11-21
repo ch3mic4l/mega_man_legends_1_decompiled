@@ -409,7 +409,7 @@ void func_80110A00(StgRec *arg0);
 void func_80110B78(StgRec *arg0);
 extern u32 D_80131364[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_80110B98(ObjHdr *h);
+void Stg_actor_slot_run(ObjHdr *h);
 void func_80111430(u8 *arg0, u8 arg1);
 void func_80111450(u8 *arg0, u8 arg1);
 extern u32 D_8013136C[];

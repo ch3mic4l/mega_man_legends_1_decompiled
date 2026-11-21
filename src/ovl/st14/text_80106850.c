@@ -801,8 +801,9 @@ call_a0:
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 D_80115AF4[];
 
-/* pos2 = pos; words 0x34, 0x38, 0x3C, 0x40 = words 0x1C, 0x20, 0x24, 0x28; rot2 = rot; calls D_80115AF4[f03](h, word 0x28); when f00 has mask 0x02: func_8002C8CC(h, 0xC, 0x200, 0). */
-void func_80108028(ObjHdr *h) {
+/* pos2 = pos; words 0x34, 0x38, 0x3C, 0x40 = words 0x1C, 0x20, 0x24, 0x28; rot2 = rot; calls D_80115AF4[f03](h, word 0x28); when f00 has mask 0x02: func_8002C8CC(h, 0xC, 0x200, 0).
+ * Entry of the kind table D_801144BC: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
+void Stg_actor_slot_run(ObjHdr *h) {
     u32 saved_word28;
 
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;

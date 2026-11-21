@@ -2326,8 +2326,9 @@ extern u32 D_80113AD8[];
 
 /* Copies the eight bytes at +0x14 to +0x2C, the words f1C, f20 and f24 to +0x34, +0x38 and
  * +0x3C, f28 to f40 and the eight bytes at +0x54 to +0x5C. Calls D_80113AD8[f03](rec, f28), then
- * when mask 0x02 of f00 is set func_8002C8CC(rec, 0xC, 0x200, 0). */
-void func_80106770(ObjHdr *h) {
+ * when mask 0x02 of f00 is set func_8002C8CC(rec, 0xC, 0x200, 0).
+ * Entry of the kind table D_80112068: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
+void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
 
     u32 w28;

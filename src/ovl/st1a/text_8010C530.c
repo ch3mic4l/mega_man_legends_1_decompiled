@@ -186,8 +186,9 @@ void MainGate_step_actor_idle_toggle(StgRec *actor) {
 }
 
 /* Per-frame step: copies pos, fix and rot to pos2, fix2 and rot2, calls the handler
- * D_80131E10[f03](rec), then with mask 0x2 of f00 set calls func_8002C8CC(rec, 0xC, 0x200, 0). */
-void func_8010C96C(ObjHdr *h) {
+ * D_80131E10[f03](rec), then with mask 0x2 of f00 set calls func_8002C8CC(rec, 0xC, 0x200, 0).
+ * Entry of the kind table D_8012D624: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
+void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;

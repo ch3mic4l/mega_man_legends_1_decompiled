@@ -2823,8 +2823,9 @@ s32 func_80105360(StgRec *record) {
 extern u32 D_8011467C[];
 
 /* pos2/fix2/rot2 = pos/fix/rot, calls D_8011467C[f03](obj), and when f00 has mask 0x02 calls
- * func_8002C8CC(obj, 0xC, 0x200, 0). */
-void func_801053EC(ObjHdr *h) {
+ * func_8002C8CC(obj, 0xC, 0x200, 0).
+ * Entry of the kind table D_8010F024: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
+void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgMove *m = (StgMove *)obj;
 

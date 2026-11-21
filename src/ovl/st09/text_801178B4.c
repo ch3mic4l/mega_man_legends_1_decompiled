@@ -78,7 +78,7 @@ extern u8 D_8011DFB8[];
 s32 Stg_react_pick_weighted(StgRec *arg0);
 extern u32 D_8011DFBC[];
 typedef void StgFnV1(StgRec *, s32);
-void func_80109ED4(ObjHdr *h);
+void Stg_actor_slot_run(ObjHdr *h);
 s32 func_8003648C(void *arg0, u8 *arg1);
 extern u32 D_8011DFC4[];
 typedef void StgU8Fn(u8 *);

@@ -611,8 +611,9 @@ void func_801010D8(void *obj, void *blk) {
     r->f8 = r->f6;
 }
 
-/* Copies pos to pos2, f1C to f34, f20 to fix2.y, f24 to fix2.z, f28 to f40 and rot to rot2; calls D_80110294[f03](rec, f28); when the byte at 0 has mask 2: func_8002C8CC(rec, 0xC, 0x200, 0). */
-void func_80101224(ObjHdr *h) {
+/* Copies pos to pos2, f1C to f34, f20 to fix2.y, f24 to fix2.z, f28 to f40 and rot to rot2; calls D_80110294[f03](rec, f28); when the byte at 0 has mask 2: func_8002C8CC(rec, 0xC, 0x200, 0).
+ * Entry of the kind table D_8010F4D8: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
+void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     s32 w1C;
     s32 w20;

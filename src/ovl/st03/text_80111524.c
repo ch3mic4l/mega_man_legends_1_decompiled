@@ -231,7 +231,7 @@ typedef struct {
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 typedef void StgFnV1(StgRec *, s32);
 extern u32 D_801170C4[];
-void func_8010B96C(ObjHdr *h);
+void Stg_actor_slot_run(ObjHdr *h);
 void func_8010C204(u8 *rec, u8 on);
 void func_8010C224(u8 *rec, u8 on);
 extern u32 D_801170CC[];

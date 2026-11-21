@@ -2543,8 +2543,9 @@ void Stg_step_woods_rising_actor(ObjHdr *header) {
 extern u32 D_80116128[];
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2, calls the function D_80116128[f03] holds with
- * the record, then, when mask 0x02 of f00 is set, func_8002C8CC(rec, 0xC, 0x200, 0). */
-void func_80107634(ObjHdr *h) {
+ * the record, then, when mask 0x02 of f00 is set, func_8002C8CC(rec, 0xC, 0x200, 0).
+ * Entry of the kind table D_8011468C: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
+void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
 
 

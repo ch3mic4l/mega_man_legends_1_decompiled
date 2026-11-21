@@ -735,8 +735,9 @@ void func_80110B78(StgRec *rec) {
 extern u32 D_80131364[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
-/* Saves pos2, fix2 and rot2; calls D_80131364[f03](rec, f28); if f00 & 2, func_8002C8CC(rec, 0xC, 0x200, 0). */
-void func_80110B98(ObjHdr *h) {
+/* Saves pos2, fix2 and rot2; calls D_80131364[f03](rec, f28); if f00 & 2, func_8002C8CC(rec, 0xC, 0x200, 0).
+ * Entry of the kind table D_8012D944: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
+void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     s32 context_address;
 

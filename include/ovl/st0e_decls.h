@@ -224,7 +224,7 @@ void Stg_cue_cardon_actor_phase_5(StgRec *arg0);
 void func_80100B38(ObjHdr *h);
 void func_80101090(s32 rec_addr, StgTabRec *tab, s32 index);
 void func_801010D8(void *, void *);
-void func_80101224(ObjHdr *h);
+void Stg_actor_slot_run(ObjHdr *h);
 void Stg_interactive_object_setup(StgRec *rec);
 void func_80101D00(StgRec *);
 s32 func_80101D20(StgRec *obj);

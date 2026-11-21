@@ -2426,8 +2426,9 @@ void func_8010C408(StgFx *h) {
 
 /* Copies pos to pos2 (8 bytes), fix x, y and z to fix2 and the word f28 to fix2.w, and rot to rot2
  * (8 bytes). Calls the handler D_80125168[f03] with (r, f28), then, when the mask 0x02 of f00 is
- * set, func_8002C8CC(r, 0xC, 0x200, 0). */
-void func_8010C4F8(ObjHdr *h) {
+ * set, func_8002C8CC(r, 0xC, 0x200, 0).
+ * Entry of the kind table D_80121AF8: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
+void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     StgMove *m;
     s32 t;

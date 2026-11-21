@@ -2267,8 +2267,9 @@ typedef void StgFnV1(StgRec *, s32);
 
 /* Copies pos, the four fix words and rot into the pos2, fix2 and rot2 copies, then calls the
  * function that D_8010A3F4 holds at index f03 with the record and fix.w. When mask 0x02 of f00 is
- * set, it then calls func_8002C8CC(record, 0xC, 0x200, 0). */
-void func_80104004(ObjHdr *h) {
+ * set, it then calls func_8002C8CC(record, 0xC, 0x200, 0).
+ * Entry of the kind table D_8010944C: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
+void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgMove *m = (StgMove *)obj;
     s32 fixed_w;

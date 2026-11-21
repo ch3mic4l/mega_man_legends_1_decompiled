@@ -152,8 +152,9 @@ extern u32 D_801155C4[];
 
 /* Per-frame step of a stage object (an outer ObjCall handler; the kind of object is not shown by the code): saves the previous
  * position, fixed-point position and rotation (pos2, fix2, rot2), runs the state handler D_801155C4[f03] and calls
- * func_8002C8CC with 0xC and 0x200 when f00 bit 1 is set. */
-void func_80112FD0(ObjHdr *h) {
+ * func_8002C8CC with 0xC and 0x200 when f00 bit 1 is set.
+ * Entry of the kind table D_8011408C: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
+void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;

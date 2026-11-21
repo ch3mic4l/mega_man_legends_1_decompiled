@@ -400,7 +400,7 @@ void Stg_step_sine_height(StgRec *arg0);
 void Flutter_step_group_actor_vertical_drop(StgRec *arg0);
 void func_80105290(StgRec *arg0);
 void func_801052F8(ObjHdr *h);
-void func_8010533C(ObjHdr *h);
+void Stg_actor_slot_run(ObjHdr *h);
 void func_80105408(StgRec *arg0);
 void func_80105A84(StgRec *arg0, s32 arg1);
 void func_80105BD4(u8 *arg0, u8 arg1);

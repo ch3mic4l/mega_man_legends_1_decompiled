@@ -629,7 +629,7 @@ u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_8010BDEC(StgRec *arg0);
 void func_8010BE28(StgRec *arg0);
 void func_8010C3CC(ObjHdr *arg0);
-void func_8010C4F8(ObjHdr *h);
+void Stg_actor_slot_run(ObjHdr *h);
 void func_8010C5C4(StgRec *arg0);
 void func_8010CD90(StgRec *arg0, u8 arg1);
 void func_8010CDB0(StgRec *arg0, u8 arg1);

@@ -3713,8 +3713,9 @@ u8 Stg_player_in_front_box(StgRec *obj, s32 ahead, s32 margin) {
 extern u32 D_80118440[];
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2, calls the handler D_80118440[f03](r), then when
- * mask 0x02 of f00 is set calls func_8002C8CC(r, 0xC, 0x200, 0). */
-void func_8010B924(ObjHdr *h) {
+ * mask 0x02 of f00 is set calls func_8002C8CC(r, 0xC, 0x200, 0).
+ * Entry of the kind table D_80116060: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
+void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h; /* table handler type */
     StgMove *m = (StgMove *)rec;
 

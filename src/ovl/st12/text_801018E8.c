@@ -1622,9 +1622,9 @@ extern u32 D_80109378[];
 
 /* The per-frame step of a stage object of this overlay (`obj` is its record; run through the object table by the stage's object loop, caller not traced):
  * it keeps the previous motion block (pos2 = pos, fix2 = fix, rot2 = rot), runs the state handler D_80109378[byte +3] on it and, when the record's flag 2
- * is set, calls func_8002C8CC with 0xC and 0x200. Its caller is not traced and what the states are has not been decoded, so the function keeps its
- * address name. */
-void func_80104518(ObjHdr *obj) {
+ * is set, calls func_8002C8CC with 0xC and 0x200.
+ * Entry of the kind table D_80107E20: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
+void Stg_actor_slot_run(ObjHdr *obj) {
     StgRec *rec = (StgRec *)obj;
 
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;

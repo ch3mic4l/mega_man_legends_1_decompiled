@@ -2074,8 +2074,9 @@ const SVECTOR D_80100180 = {0, 0, 0, 0};
 extern u32 D_8011DFBC[];
 typedef void StgFnV1(StgRec *, s32);
 
-/* Per-frame update: pos2, fix2 and rot2 take pos, fix and rot; calls the handler D_8011DFBC[f03] with the record and fix.w; with f00 mask 2, func_8002C8CC (0xC, 0x200, 0). */
-void func_80109ED4(ObjHdr *h) {
+/* Per-frame update: pos2, fix2 and rot2 take pos, fix and rot; calls the handler D_8011DFBC[f03] with the record and fix.w; with f00 mask 2, func_8002C8CC (0xC, 0x200, 0).
+ * Entry of the kind table D_8011CCA8: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
+void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     StgMove *m = (StgMove *)rec;
     s32 fixw;
