@@ -737,9 +737,10 @@ typedef struct {
 } Blk28; /* 0x28 bytes, copied whole; byte-aligned, so cc1 tests the alignment at run time */
 PS1_LAYOUT(Blk28, 0x28);
 
-/* Apply a scene environment when entering a stage. Copy the tile texture
- * parameters and the fog record, then set GTE far colour and near distance.
- * The fog record supplies depth factors to the tile and model drawers. */
+/* Applies the tile texture parameters and fog settings on scene entry.
+ * Copies eight 32-byte texture blocks and installs three copies of the fog
+ * record for the tile and model drawers. Also sets the GTE far colour and
+ * near distance and copies the scene's flag byte to scratchpad +0x78. */
 void func_800371A0(u8 *tile_texture_rows, u8 *fog_record) {
     /* PS1-layout: the record's raw byte offsets */
     func_800176DC(tile_texture_rows, D_800BADB0, 8);
