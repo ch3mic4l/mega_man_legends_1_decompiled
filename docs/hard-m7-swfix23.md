@@ -13,7 +13,7 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
   one call: 25 lines, 216 against 248 B).
 - `Island_map_reset` (was `func_8006259C`) and `Island_map_step` (was `func_800625DC`, both `game_8006259C.c`): named in their `[sym]`
   commits, with the names proposed since m7-userpath49.
-- `Player_records_update` and `func_8003C07C` (`game_8003BE40.c`): the two player records written out, each field reached as
+- `Player_records_update` and `Player_step_input` (`game_8003BE40.c`): the two player records written out, each field reached as
   `((PL_WORK *)D_800B51B0)[i]`, which cc1 addresses absolutely, as the asm does. Through one record pointer, unrolled: 4 lines.
 - `func_80048A40` (`game_800485E4.c`): the player's +8..+0xB cleared as one word (a PS1-layout view), and `D_800A395C` declared as an `[]`
   extern so its store is lui-addressed (the scalar is `$gp`-relative at -G32). Four PL_WORK byte stores: 112 against 92 B.
@@ -38,7 +38,7 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
   - `w` declared after `pl`: 19 lines.
 
   New fields: `StepWork.b7E` and `PL_WORK.f172` / `f173` / `f44F` (`[sym]` commits).
-- `func_8001F828` (`game_8001F23C.c`): a `switch` on the Game_work byte +0x52 (case 0, 1, 2..5, default), as its sibling `func_8001FA94`.
+- `Stage_set_cardon_forest_sound_ids` (`game_8001F23C.c`): a `switch` on the Game_work byte +0x52 (case 0, 1, 2..5, default), as its sibling `func_8001FA94`.
   The if-chain laid the arms out in another order: 18 lines, 172 of 180 B. Both forms match: each arm writing its four stores, or one value
   local stored after the switch. The first, the sibling's form, is applied.
 - `func_800179FC` (`game_80017618.c`), 53 lines before. The run table `D_80097A38` is typed as `PalRun {u16 x, y}` and read per field, so
@@ -72,7 +72,7 @@ Improved, still FUNCTIONAL:
   8002CB18. A pointer local is right when the asm keeps the address in a saved register (func_8001F3C8's `w`).
 - **Declare a pointer in the scope where it is used.** A loop-invariant pointer declared at the top changes what cc1 hoists out of the
   loops (func_800179FC). Try the narrowest scope before scheduling devices.
-- **An if-chain on one byte may be a `switch`** (func_8001F828 next to func_8001FA94, func_80023C08 with its default first).
+- **An if-chain on one byte may be a `switch`** (Stage_set_cardon_forest_sound_ids next to func_8001FA94, func_80023C08 with its default first).
 - **The signedness of a byte load** (`lb` against `lbu`) shows in the asm. Write the signed read (`*(s8 *)&pl->f44E`, or an `s8` field)
   instead of a cast of the unsigned value.
 
@@ -98,7 +98,7 @@ The honest version needs two things:
   matches only when held in a local (m7-swfix22). Every literal form stays at 14 lines.
 - `func_8003EEC0`: 1 line in place (score 200). A 20-min farm permuter run (job `mqogmbfi`, 115k iterations) reached best 175, and that
   only moves the call result into a temporary (`tgt = func_80041044(rec); if (tgt == 0) ...`), which still doesn't match.
-- `func_8005C9BC` (824 B): base 114 lines (score 4966). Variants tried:
+- `Hud_draw_life_gauge` (824 B): base 114 lines (score 4966). Variants tried:
   - `(s16)x` casts: 112 (score 4315).
   - The `--*(s8 *)(obj + 9) == 0` decrement with a switch default: 108.
   - `case 0: default:`: 102 (score 3315).
@@ -111,8 +111,8 @@ The honest version needs two things:
 - `func_8001E550`: reads an uninitialised stack word (`a[3]`). By the 2026-10-23 ruling that form stays FUNCTIONAL.
 - `func_8001E4C4`: a `for` loop with the steps in the comma list (8 lines), indexed (13), pointer copies (11). The swfix21 form stays the
   best: 6 lines, register numbering.
-- `func_8001A968`, `func_8001782C`, `func_80013578`, `func_8005A634`, `Moji_cmd_87_wait_color`, `func_8005B5D8`: worked through by
-  swfix19-22 (figures there). `func_80013578`'s gap is the scheduler; the only form that matches uses a `do { } while (0)` device.
+- `func_8001A968`, `func_8001782C`, `Title_toggle_stage`, `func_8005A634`, `Moji_cmd_87_wait_color`, `func_8005B5D8`: worked through by
+  swfix19-22 (figures there). `Title_toggle_stage`'s gap is the scheduler; the only form that matches uses a `do { } while (0)` device.
 - `func_8002196C`: GTE. Its externs are declared only in guarded blocks further down the file; not attempted.
 - `func_80017734`: 38 lines in place (120 against 152 B). The asm is not cc1 output: absolute addresses as `lui`/`ori` pairs, only `t`
   registers, an inlined 32-byte block copy, and `ra` saved in a 0x10 frame without a call. Probably hand-written asm (as its callee

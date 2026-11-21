@@ -61,7 +61,7 @@ before the exact m7-swfix4 paragraph was read. They are logged repeats, not fres
 An initial scratch-only rename also touched the phase member declaration and failed to
 compile; it was corrected to target only the local before the reported reuse measurements.
 
-## Fresh miss: main func_80063334
+## Fresh miss: main Dbg_menu_step_headgear
 
 Prior: `docs/hard-m7-statefam1.md`, `docs/hard-m7-retry11a.md`,
 `docs/hard-m7-solsw4.md`, `docs/hard-m7-solsw30.md` and prior solsw22.
@@ -102,7 +102,7 @@ took under one focused minute, apart from the separately documented logo investi
 | st00/text_8010A9C8 | func_80110070 | MATCH, 244 B | untried; three position self-stores are D2, not independent useful stores; stagefam4, prior solsw4 |
 | st10/text | Stg_actor_shadow_step | 7 / 285; 640 / 644 B | untried; dependent shadow copy/y update and call setup; typed shadow/snapshot/copy forms already tried; solsw2, solsw32 |
 | st10/text | func_80101F5C | 55 / 4819; 408 / 388 B | untried; direct/copy body still misses; one masked halfword cannot justify early subrecord pointer; solsw32, solsw34 ruling |
-| main/game_80063058 | func_80063334 | 4 / 275 | fresh miss above; hold constant placement remains |
+| main/game_80063058 | Dbg_menu_step_headgear | 4 / 275 | fresh miss above; hold constant placement remains |
 | st06/text_80105D20 | func_80105D20 | MATCH, 2296 B | untried; unsupported frame gap plus global mode address across call; unrelated frame donor explicitly rejected; solsw4 review, solsw30 |
 
 ## Current exact family census

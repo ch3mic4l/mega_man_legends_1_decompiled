@@ -9,14 +9,14 @@ back to `INCLUDE_ASM`; each now matches as plain C. No FUNCTIONAL conversion was
 
 | function | size | commit | what the device stood for |
 |---|---|---|---|
-| `main:func_8003EB08` | 864 B | `c93ccdf0` | the `do { } while (0)` around the pad test (9 differing lines without it) |
+| `main:Actor_action_step_ledge` | 864 B | `c93ccdf0` | the `do { } while (0)` around the pad test (9 differing lines without it) |
 | `main:func_80046438`, `func_800465C8` | 400 / 388 B | `d95c0d97` | the same wrapper around the tail of the falling-height step (12 / 13 lines without it) |
 | `st19:Stg_entry_setup` | 436 B | `5fca609f` | an empty `do { } while (0)` after case 0's `break;` (15 lines, 440 B without it) |
 | `st07:func_8010036C` | 556 B | `d7cab9c9` | the wrapper around the halfword copy in the title records' copy loop (20 lines without it) |
 
 What each wrapper was imitating, and the plain form that does it (the farm permuter had only ever offered the wrapper itself; the plain forms below came from reading what the target keeps in order):
 
-- **`func_8003EB08`: a basic-block boundary between two stores and a load.** cc1's first scheduling pass works one basic block at a time and
+- **`Actor_action_step_ledge`: a basic-block boundary between two stores and a load.** cc1's first scheduling pass works one basic block at a time and
   hoists a load above independent stores. In the target the `lhu` of the pad word at `+0x124` stays *after* the stores to `+0x16` and `+0x20`, and `sll v0,v1,16` sits in the
   delay slot of both legs of the `abs(gap) < 0x20` test. That is the shape of the stores being written **in both arms** of the sign test (`if (gap >= 0) { if (gap < 0x20) { stores } else { Actor_fall_start; break; } } else { if (floor - height < 0x20) { stores } else { Actor_fall_start; break; } }`
   and the pad test after the join): at scheduling time the stores are in the arms and the load in the block after the join; cross-jumping and jump threading
@@ -46,8 +46,8 @@ The twelve walks sweep80 logged as stopped, at the new tip:
 
 | stage | seed | stopped at (sweep80) | now |
 |---|---|---|---|
-| 19 | 10 | `main:func_8003EB08` | 60,000 frames reached |
-| 29 | 6, 10 | `main:func_8003EB08` | 60,000 frames reached |
+| 19 | 10 | `main:Actor_action_step_ledge` | 60,000 frames reached |
+| 29 | 6, 10 | `main:Actor_action_step_ledge` | 60,000 frames reached |
 | 29 | 5, 11, 12 | `st07:func_8010036C` | 60,000 frames reached |
 | 29 | 7, 8 | `main:func_80046438` | 60,000 frames reached |
 | 25 | 9, 10, 11, 12 | `st19:Stg_entry_setup` | 60,000 frames reached |
@@ -57,5 +57,5 @@ The twelve walks sweep80 logged as stopped, at the new tip:
 ## Checks
 
 `make check`: byte-identical (the five conversions and the merge). `make pc-check`: 221 files compile clean, lint: 22 sites acknowledged. `make hygiene`: clean.
-`tools/formlint.py --range 4f672347`: clean (NEEDED sites commented: `func_8003EB08` `pad` / the position halfwords, `func_800465C8` `count`). `tools/extentlint.py --range 4f672347 HEAD`: 0 hits.
+`tools/formlint.py --range 4f672347`: clean (NEEDED sites commented: `Actor_action_step_ledge` `pad` / the position halfwords, `func_800465C8` `count`). `tools/extentlint.py --range 4f672347 HEAD`: 0 hits.
 `tools/xdeclcheck.py --range 4f672347 HEAD`: no finding. `git diff --check`: clean.

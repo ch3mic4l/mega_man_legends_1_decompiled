@@ -80,7 +80,7 @@ arbitrary music file sounding plausible: transfer completion, parsing, voices an
 must agree. The recorded title phase makes no sound calls (`docs/pc-port.md:1219`), so “title music”
 is not a demonstrated sequencer workload. Menu cursor SEs are the accompanying raw-voice smoke test.
 Reading the command metadata at `D_8008241C[0x41 * 4]` confirms kind 1, dispatch target
-`func_8001AC58`, player 0 and subsequence 0; its clear repeat flag makes the caller pass repeat count 1
+`Sound_command_start_sep`, player 0 and subsequence 0; its clear repeat flag makes the caller pass repeat count 1
 (`src/main/game_80017618.c:1549`, `:1934–1938`). The expected convention is 1 = one pass, 0 = indefinite
 repeat; natural end and the precise repeat behavior still need original-library measurement.
 The command selects bank asset ID 0x24 and SEP asset ID 0x29. In `GAMEOVER.BIN`, these load into bank
@@ -270,9 +270,9 @@ branches can share one machine call, as with `SsSeqPlay`. File references abbrev
 | CD input setup | `SsSetSerialAttr` 1; `SsSetSerialVol` 2 | `func_80019DE0`, S:1432; serial volume also `func_8001AEF0`, S:2030 |
 | SPU environment | `SpuSetEnv` 1 | `func_80019DE0`, S:1446–1448, two-word mask/value record |
 | VAB loading | `SsVabClose` 1; `SsVabOpenHeadSticky` 1; `SsVabTransBodyPartly` 1; `SsVabTransCompleted` 1 | `func_8001BB4C`, S:2607, :2697–2702; A`func_8001BB4C.s:468`, `:736`, `:755`, `:769` |
-| SEQ player | `SsSeqOpen` 1; `SsSeqPlay` 1; `SsSeqClose` 2 | `func_8001AA8C`, S:1851–1864; close also `func_8001AC58`, S:1923 |
-| SEP player | `SsSepOpen` 1; `SsSepPlay` 1; `SsSepClose` 2 | `func_8001AC58`, S:1926–1938; close also `func_8001AA8C`, S:1854 |
-| Player control (assumed stop) | `func_80070114` 3; `_SsSndPlay_8007013c` 3 | SEQ/SEP replacement in `func_8001AA8C`, S:1850–1853, and `func_8001AC58`, S:1922–1925; all-slot operation `func_8001B33C`, S:2118–2120 |
+| SEQ player | `SsSeqOpen` 1; `SsSeqPlay` 1; `SsSeqClose` 2 | `func_8001AA8C`, S:1851–1864; close also `Sound_command_start_sep`, S:1923 |
+| SEP player | `SsSepOpen` 1; `SsSepPlay` 1; `SsSepClose` 2 | `Sound_command_start_sep`, S:1926–1938; close also `func_8001AA8C`, S:1854 |
+| Player control (assumed stop) | `func_80070114` 3; `_SsSndPlay_8007013c` 3 | SEQ/SEP replacement in `func_8001AA8C`, S:1850–1853, and `Sound_command_start_sep`, S:1922–1925; all-slot operation `func_8001B33C`, S:2118–2120 |
 | Playback status | `SsIsEos` 1 | `func_8001A0A8`, S:1518–1526 |
 | Direct SE voice start | `SsUtGetVagAddr` 1; `SpuSetKeyOnWithAttr` 1 | `func_8001A744`, S:1733–1746 |
 | Direct SE voice status/off | `SpuGetKeyStatus` 1; `SsUtKeyOffV` 1; `SpuSetKey` 1 | `func_8001A834`, S:1759; `func_8001B2F0`, S:2095; `func_8001B314`, S:2102 |
@@ -307,7 +307,7 @@ The main loop `func_80011C90` calls `func_8001A110` after running the thread slo
 step updates settings/fades, polls four players, dispatches requests through `D_80082C64` using the top
 two bits of `D_8008241C[id * 4]`, and empties the queue (S:1536–1554). Its paths are direct SE
 `func_8001A968` → priority/distance check `func_8001A834` → `func_8001A744`, SEQ `func_8001AA8C`, and
-SEP `func_8001AC58`. The SE path walks 0x20-byte tone records and caps voice indices at 24 (S:1793–1814).
+SEP `Sound_command_start_sep`. The SE path walks 0x20-byte tone records and caps voice indices at 24 (S:1793–1814).
 
 System initialization calls `func_80019DE0` (`src/main/game.c:231`). The CD supervisor/loader reaches
 `func_8001BB4C` for archive payloads (S:2440); it also invokes `func_8001B33C` when replacing the music
@@ -681,7 +681,7 @@ with one vblank every 150 ticks and CD delivery before game vsync callbacks
 (`src/pc/runtime/clock.h:8–20`, `:46–65`). The game can request two vsyncs per frame, e.g. game-over
 (`src/main/game_800155A4.c:796`); tying the sequencer to frames would then halve its speed. Probe how the original
 tick behaves across `StopCallback`, critical sections and coroutine waits; add a sound scheduler hook
-without replacing `VSyncCallback(func_800123FC)` (`src/main/game.c:239`). Decide explicitly whether a
+without replacing `VSyncCallback(Frame_vsync_cb)` (`src/main/game.c:239`). Decide explicitly whether a
 suppressed interrupt coalesces sequence ticks while sample rendering continues; the clock's current
 game-callback rule is not proof of libsnd's rule.
 In particular, the existing vblank observer is skipped when callback handling is disabled

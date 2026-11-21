@@ -36,7 +36,7 @@ static void check_eq(uint32_t got, uint32_t want, const char *what, int line) {
 #define SETC(n, v) pc_gte_ctc2((n), (uint32_t)(v))
 
 /* data / control register numbers used below */
-enum { RGBC = 6, OTZ = 7, IR0 = 8, IR1 = 9, IR2 = 10, IR3 = 11, SXY0 = 12, SXY1 = 13, SXY2 = 14, SXYP = 15, SZ0 = 16,
+enum { VZ0 = 1, VZ1 = 3, VZ2 = 5, RGBC = 6, OTZ = 7, IR0 = 8, IR1 = 9, IR2 = 10, IR3 = 11, SXY0 = 12, SXY1 = 13, SXY2 = 14, SXYP = 15, SZ0 = 16,
        SZ1 = 17, SZ2 = 18, SZ3 = 19, RGB0 = 20, RGB1 = 21, RGB2 = 22, RES1 = 23, MAC0 = 24, MAC1 = 25, MAC2 = 26,
        MAC3 = 27, IRGB = 28, ORGB = 29, LZCS = 30, LZCR = 31 };
 enum { RT = 0, TRX = 5, TRY = 6, TRZ = 7, LLM = 8, RBK = 13, GBK = 14, BBK = 15, LCM = 16, RFC = 21, GFC = 22, BFC = 23,
@@ -306,15 +306,32 @@ static void test_flag_register(void) {
 static void test_memory_forms(void) {
     pc_gte_reset();
     /* the source words sit in ps1ram, where the game's data lives (this also makes the link pull in the arena) */
-    static const uint8_t src[12] = {0x00, 0x89, 0x00, 0x12, 0x78, 0x56, 0x34, 0x12, 0xFF, 0xFF, 0xFF, 0xFF};
+    static const uint8_t src[8] = {0x78, 0x56, 0x34, 0x12, 0xFF, 0xFF, 0xFF, 0xFF};
     uint8_t *buf = ps1ram + 0x1000;
     memcpy(buf, src, sizeof src);
-    /* LWC2: the little-endian word at the address through MTC2 (VZ0 takes the 16-bit sign-extension rule) */
-    gte_lwc2(1, buf, 0);                        /* bytes 00 89 00 12 = 12008900h -> VZ0 = FFFF8900h */
-    EQ(D(1), 0xFFFF8900);
-    gte_lwc2(RGBC, buf, 4);                     /* 12345678h */
+    static const struct {
+        unsigned reg;
+        uint32_t expected;
+    } halfword_regs[] = {
+        {VZ0, 0xFFFF8900}, {VZ1, 0xFFFF8900}, {VZ2, 0xFFFF8900},
+        {IR0, 0xFFFF8900}, {IR1, 0xFFFF8900}, {IR2, 0xFFFF8900}, {IR3, 0xFFFF8900},
+        {OTZ, 0x8900}, {SZ0, 0x8900}, {SZ1, 0x8900}, {SZ2, 0x8900}, {SZ3, 0x8900},
+    };
+    const uint8_t with_pad[] = {0x00, 0x89, 0xA5, 0x5A};
+    const uint8_t without_pad[] = {0x00, 0x89};
+    for (unsigned i = 0; i < sizeof halfword_regs / sizeof *halfword_regs; ++i) {
+        unsigned reg = halfword_regs[i].reg;
+
+        gte_lwc2(reg, with_pad, 0);
+        EQ(D(reg), halfword_regs[i].expected);
+        SETD(reg, 0);
+        /* A four-byte read here crosses into an ASan stack redzone. */
+        gte_lwc2(reg, without_pad, 0);
+        EQ(D(reg), halfword_regs[i].expected);
+    }
+    gte_lwc2(RGBC, buf, 0);                     /* 12345678h */
     EQ(D(RGBC), 0x12345678);
-    gte_lwc2(SXYP, buf, 8);                     /* LWC2 of SXYP pushes like MTC2 [A] */
+    gte_lwc2(SXYP, buf, 4);                     /* LWC2 of SXYP pushes like MTC2 [A] */
     EQ(D(SXY2), 0xFFFFFFFF);
     EQ(D(SXY1), 0);
     /* SWC2: MFC2's value, little-endian */

@@ -28,7 +28,7 @@ All figures below are fresh `tools/diff.py FUNC --nonmatching` results. Expected
 | `func_80031AA4` | `game_80031618` | 53 | 328 / 328 | Array/typed structure layouts; scalar-as-array global match rejected as UB. Sources: `hard-m7-mainretry1.md`, `hard-m7-mainretry3.md`, `hard-m7-swfix19.md` |
 | `func_80062028` | `game_8005ECE0` | 60 | 252 / 240 | For/do/while/goto loops and constant hoisting; goto form was device, prior searches recorded. Sources: `hard-m7-lane4j.md`, `hard-m7-mainfourteenth1.md`, `hard-m7-mainretry2.md`, `hard-m7-mainretry3.md`, `hard-m7-swfix24.md` |
 | `func_80016E90` | `game_800155A4` | 74 | 328 / 324 | Array base lifetime and scalar/G0 experiments; per-function flag cut is a D1 decision, unavailable here. Sources: `hard-m7-mainleast1.md`, `hard-m7-mainretry3.md`, `hard-m7-mainsecond1.md` |
-| `func_800679B8` | `game_80064060` | 103 | 448 / 452 | Digit locals/loops and scheduling; quotient/glyph stores differ, prior digit-local trials. Sources: `hard-m7-mainleast1.md`, `hard-m7-mainretry3.md`, `hard-m7-mainuntried1.md` |
+| `Game_format_play_time` | `game_80064060` | 103 | 448 / 452 | Digit locals/loops and scheduling; quotient/glyph stores differ, prior digit-local trials. Sources: `hard-m7-mainleast1.md`, `hard-m7-mainretry3.md`, `hard-m7-mainuntried1.md` |
 
 ## This round: retained result and final figures
 
@@ -60,7 +60,7 @@ No permuter was repeated: both initially within-eight-line functions had earlier
 | `func_80031AA4` | 53 | 53 | FUNCTIONAL | 328 / 328 | History review only; array ownership/register order; scalar-for-array form remains rejected as UB. |
 | `func_80062028` | 60 | 60 | FUNCTIONAL | 252 / 240 | History review only; digit primitive loop constant/frame scheduling; prior loop/goto variants exhausted. |
 | `func_80016E90` | 74 | 74 | FUNCTIONAL | 328 / 324 | History review only; D1 whole-file/G settings remain unavailable; scalar/global lifetime differences. |
-| `func_800679B8` | 103 | 103 | FUNCTIONAL | 448 / 452 | Fresh six simultaneously live u32 digits: current-ELF normal NON_MATCHING 106 lines / 452 B, versus 103 / 448 B initially; rejected and original restored. Isolated 100 versus 103 was insufficient. Narrow digits, factored quotients, normalized clock fields and alternate digit order were also farther. Quotient/register/store ordering remains. |
+| `Game_format_play_time` | 103 | 103 | FUNCTIONAL | 448 / 452 | Fresh six simultaneously live u32 digits: current-ELF normal NON_MATCHING 106 lines / 452 B, versus 103 / 448 B initially; rejected and original restored. Isolated 100 versus 103 was insufficient. Narrow digits, factored quotients, normalized clock fields and alternate digit order were also farther. Quotient/register/store ordering remains. |
 
 Final FUNCTIONAL figures are the repeated normal `--nonmatching` measurements of the unchanged bodies. The MATCHING row uses the normal linked diff, which is authoritative: full-file `--nonmatching` changes its neighbours and creates relocation-offset differences. For the clock, the initially promising 96-line result used stale relocation normalization; a repeat with a current ELF gave 106 lines and score 4800 versus the original 103 and 4720, so it was discarded. Both the candidate and original passed the existing independent fixture (48,336 checks); the candidate's hour-tens `% 100` to `% 10` mutant was rejected (36,279 failures). No clock body change is retained.
 

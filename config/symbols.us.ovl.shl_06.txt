@@ -8,3 +8,4 @@ Shl06_copy_shot = 0x800D8DD8; // type:func
 Shl06_launch_shot = 0x800D8E44; // type:func
 Shl06_state_handlers = 0x800D90CC;
 Shl_spawn_trail_effect = 0x800D8CC0; // type:func
+Stg_dispatch_and_queue_contact = 0x800D8804; // type:func

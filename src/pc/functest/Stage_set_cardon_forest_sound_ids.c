@@ -1,5 +1,5 @@
-/* Equivalence test of `func_8001F828` (MATCHING since m7-swfix23) (src/main/game_8001F23C.c): picks the table values of a stage's object by the signed
- * Game_work byte at +0x52 (`D_800C1B62`). The expectation comes from the original asm, read instruction by instruction (func_8001F828.s of the
+/* Equivalence test of `Stage_set_cardon_forest_sound_ids` (MATCHING since m7-swfix23) (src/main/game_8001F23C.c): chooses the Cardon Forest bank and entry sound file IDs by the signed
+ * Game_work byte at +0x52 (`D_800C1B62`). The expectation comes from the original asm, read instruction by instruction (Stage_set_cardon_forest_sound_ids.s of the
  * matching build's split):
  *
  *   - `lb` the byte (signed); equal to 1: `D_800981BC` = 0x32, `D_800981C2`, `D_800981C0` and `D_800981BE` = 0x36 (the three stores in that order);
@@ -18,7 +18,7 @@
 
 #include "ps1ptr.h"
 
-void func_8001F828(void);
+void Stage_set_cardon_forest_sound_ids(void);
 
 #define X_OFF 0x000C1B62u    /* D_800C1B62 */
 #define BC_OFF 0x000981BCu   /* D_800981BC, BE, C0, C2: consecutive halfwords */
@@ -79,7 +79,7 @@ static void model(u8 *ram, int flaw) {
         wr16(ram, BC_OFF, 0x32);
         v = flaw == F_NEG_34 ? 0x34 : 0x35;
     } else if (x < (flaw == F_LIMIT5 ? 5 : flaw == F_LIMIT7 ? 7 : 6)) {
-        wr16(ram, BC_OFF, flaw == F_NO_BC_HIGH ? ram[BC_OFF] | (ram[BC_OFF + 1] << 8) : 0x32);
+        wr16(ram, BC_OFF, flaw == F_NO_BC_HIGH ? rd16(ram, BC_OFF) : 0x32);
         v = x == 2 && flaw == F_TWO_35 ? 0x35 : 0x34;
         if (x == 5 && flaw == F_FIVE_35) {
             v = 0x35;
@@ -154,7 +154,7 @@ static void run_case(const char *what) {
     fm_copy(&want, &entry);
     model(want.ram, F_NONE);
     fm_load(&entry);
-    func_8001F828();
+    Stage_set_cardon_forest_sound_ids();
     fm_save(&got);
     FT_CHECK(fm_cmp(what, "the C", &want, &got) == 0);
     fm_copy(&model_img, &want);
@@ -162,7 +162,7 @@ static void run_case(const char *what) {
     fm_load(&entry);
 }
 
-void functest_func_8001F828(void) {
+void functest_Stage_set_cardon_forest_sound_ids(void) {
     FmImg *saved = &orig; /* its own image: tmp is scratch below and would leave the last change in the RAM for the next test */
     int r, flaw, f, v;
     int rejected[F_COUNT] = {0};
@@ -179,7 +179,7 @@ void functest_func_8001F828(void) {
         model(want.ram, F_NONE);
         FT_CHECK(fm_cmp("row vs model", "the model", &lit, &want) == 0);
         fm_load(&entry);
-        func_8001F828();
+        Stage_set_cardon_forest_sound_ids();
         fm_save(&got);
         FT_CHECK(fm_cmp("row", "the C", &lit, &got) == 0);
         /* each flawed model must differ from the literal image of at least one row */
@@ -193,7 +193,7 @@ void functest_func_8001F828(void) {
     }
     for (flaw = 1; flaw < F_COUNT; flaw++) {
         if (!rejected[flaw]) {
-            fprintf(stderr, "func_8001F828: flawed model %d is not rejected by the rows\n", flaw);
+            fprintf(stderr, "Stage_set_cardon_forest_sound_ids: flawed model %d is not rejected by the rows\n", flaw);
         }
         FT_CHECK(rejected[flaw]);
     }
@@ -221,13 +221,13 @@ void functest_func_8001F828(void) {
 
         make_entry(0, 0x00, 0x00, 0x00);
         fm_load(&entry);
-        func_8001F828();
+        Stage_set_cardon_forest_sound_ids();
         fm_save(&a);
         make_entry(0, 0x00, 0x00, 0x00);
         ps1ram[FLAGS_OFF + (f >> 3)] ^= (u8)(0x80 >> (f & 7));
         fm_save(&tmp);
         fm_load(&tmp);
-        func_8001F828();
+        Stage_set_cardon_forest_sound_ids();
         fm_save(&b);
         /* the stored value in BC differs exactly when the bit is flag 0xC (byte 1, bit 4 from the top) */
         FT_CHECK((rd16(a.ram, BC_OFF) != rd16(b.ram, BC_OFF)) == (f == 12));

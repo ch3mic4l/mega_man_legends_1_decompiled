@@ -49,7 +49,7 @@ segments:
       - [0xab0, .rodata, game_8001F23C]
       - [0x1140, .rodata, game_8001FE38]   # jtbl_80010940 and jtbl_80010988, ending at 0x80010A0C
       - [0x120c, rodata, debug_format_rodata_pad] # Four trailing bytes before the next unit's jump table
-      - [0x1210, .rodata, game_800203A8]   # jtbl_80010A10 (func_800203A8's table) up to 0x80010A94
+      - [0x1210, .rodata, game_800203A8]   # jtbl_80010A10 (Debug_draw_text's table) up to 0x80010A94
       - [0x1294, .rodata, actor_anim]
       - [0x1330, .rodata, game_80037534]
       - [0x136c, .rodata, game_8003BE40]
@@ -81,10 +81,10 @@ segments:
       - [0x228b8, c, actor_anim]
       - [0x249bc, c, nearobj_table]       # func_800341BC and func_8003430C (0x800341BC..0x8003450C): -G0 (D1 amendment 2026-10-11, fifth)
       - [0x24d0c, c, game_8003450C]       # the rest of the original game_800320B8 unit up to 0x8003545C, -G32
-      - [0x25c5c, c, game_8003545C]       # func_8003545C..func_800358E8 (0x8003545C..0x800358F0): -G0 (D1 amendment 2026-10-12, sixth)
+      - [0x25c5c, c, game_8003545C]       # Nearobj_slot_take..func_800358E8 (0x8003545C..0x800358F0): -G0 (D1 amendment 2026-10-12, sixth)
       - [0x260f0, c, game_800358F0]       # the rest of the original game_800320B8 unit up to 0x80037534, -G32
-      - [0x27d34, c, game_80037534]       # up to func_8003B5B4, -G32
-      - [0x2bdb4, c, game_8003B5B4]       # func_8003B5B4 alone (0x8003B5B4..0x8003B8B0): -G0 (D1 amendment 2026-10-18, eighth)
+      - [0x27d34, c, game_80037534]       # up to Stage_choice_setup, -G32
+      - [0x2bdb4, c, game_8003B5B4]       # Stage_choice_setup alone (0x8003B5B4..0x8003B8B0): -G0 (D1 amendment 2026-10-18, eighth)
       - [0x2c0b0, c, game_8003B8B0]       # the rest of the original game_80037534 unit up to 0x8003BE40, -G32
       - [0x2c640, c, game_8003BE40]
       - [0x32ef8, c, game_800426F8]
@@ -93,7 +93,7 @@ segments:
       - [0x38de4, c, game_800485E4]
       - [0x4f4e0, c, game_8005ECE0]       # func_8005ECE0..Player_resume_sounds (0x8005ECE0..0x8006259C): -G0 (D1 amendment 2026-10-14, seventh)
       - [0x52d9c, c, game_8006259C]       # the rest of the original game_800485E4 unit up to 0x80064060, -G32
-      - [0x53858, c, game_80063058]       # the four cursor-menu steps of the debug menu (func_80063058..func_800638D8): -G0 (D1 amendment 2026-10-28, fifteenth)
+      - [0x53858, c, game_80063058]       # the four cursor-menu steps of the debug menu (Dbg_menu_step_normal_weapon..func_800638D8): -G0 (D1 amendment 2026-10-28, fifteenth)
       - [0x543a8, c, game_80063BA8]       # the rest up to 0x80064060, -G32
       - [0x54860, c, game_80064060]
       - [0x587f8, asm, psyq_crt0]

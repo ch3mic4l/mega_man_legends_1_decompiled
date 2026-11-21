@@ -26,8 +26,7 @@
  * / meshtest.h, the fog word, the links, the write pointer, all 64 GTE registers: the matrix registers end as the identity, whatever the camera was). (2) `model()`: model, C and
  * the image must agree on dirty and clean rows, on the depth-cued and the plain colour, the rotated corners (a table of our own) and the scaled path. Controls: the collateral store,
  * the old `setlen` / `addPrim` form, and one deleted store or command per field (17 mutations, each caught by a row). (3) 3,000 random scenes: model against C, memory and
- * all 64 GTE registers. Assumption stated: the upper half of the depth's stack word (offset 0x36, 0x3E) is stack junk in the asm and the C, ignored by the GTE (VZ is its
- * low half); the model keeps junk there. NOT covered: scenes whose slot leaves the table. */
+ * all 64 GTE registers. VZ loads ignore the upper halfwords at 0x36, 0x3E and 0x46. The model poisons them and C leaves them unwritten. NOT covered: scenes whose slot leaves the table. */
 #include "rendtest.h"
 
 void func_80029C18(u8 *rec, s32 flags);
@@ -229,15 +228,15 @@ static int model_one(u32 rec, u32 flags) {
     if (MUT(M_C10))
         m_swc2(13, a3 + 0x10);
     if (MUT(M_C18))
-        mw32(a3 + 0x18, ((u32)((ldh(0x52) << 1) - ldh(0x4E)) << 16) | (((u32)(ldh(0x50) << 1) - ldhu(0x4C)) & 0xFFFFu));
+        mw32(a3 + 0x18, ((u32)(ldh(0x52) * 2 - ldh(0x4E)) << 16) | (((u32)(ldh(0x50) * 2) - ldhu(0x4C)) & 0xFFFFu));
     if (MUT(M_C20))
-        mw32(a3 + 0x20, ((u32)((ldh(0x52) << 1) - ldh(0x4A)) << 16) | (((u32)(ldh(0x50) << 1) - ldhu(0x48)) & 0xFFFFu));
+        mw32(a3 + 0x20, ((u32)(ldh(0x52) * 2 - ldh(0x4A)) << 16) | (((u32)(ldh(0x50) * 2) - ldhu(0x48)) & 0xFFFFu));
     return 1;
 }
 static void model(void) {
     u32 i;
 
-    memset(stk, 0xCC, sizeof(stk));
+    memset(stk, 0xA5, sizeof(stk)); /* poison the model's unwritten stack halfwords */
     for (i = 0; i < g_nrec; i++)
         if (!model_one(PS1_KSEG0_BASE + REC + i * RECSZ, g_flags[i]) && rt_oob)
             return;

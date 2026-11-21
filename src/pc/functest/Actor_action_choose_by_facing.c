@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, button-mask bits and expected byte values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8003F97C` (src/main/game_8003BE40.c): the walk/stand step of an actor record, word 2 of the action table D_80089FF8. The asm is read
- * from func_8003F97C.s of the matching build's split (0x42C bytes). s1 = the halfword +0x11C (held), v1 = the signed byte +0x112 (d), a2 = the halfword +0x11E (edge), all three
+/* Equivalence test of the FUNCTIONAL `Actor_action_choose_by_facing` (src/main/game_8003BE40.c): the walk/stand step of an actor record, word 2 of the action table D_80089FF8. The asm is read
+ * from Actor_action_choose_by_facing.s of the matching build's split (0x42C bytes). s1 = the halfword +0x11C (held), v1 = the signed byte +0x112 (d), a2 = the halfword +0x11E (edge), all three
  * loaded at entry, in this order:
  *
  *   - d = 0: mask = the halfwords +0x124 | +0x126 | +0x12C | +0x12E | +0x138 | +0x13A | +0x13C; held & mask zero: +9 = 0, the halfword +0xA = 0 and Actor_action_flags_reset(rec) (stores in this
@@ -35,7 +35,7 @@
 extern u8 D_80089A88[], D_800BFB20[], D_8009856C[], D_800899E0[], D_800B56A7[], D_800C1B93[], D_800C4C48[];
 extern s8 D_800B5320[], D_800B56D8[];
 
-void func_8003F97C(u8 *rec);
+void Actor_action_choose_by_facing(u8 *rec);
 s32 func_80040B68(u8 *rec, s32 arg1);
 s32 func_80041044(u8 *rec);
 s32 func_80040380(u8 *rec);
@@ -174,9 +174,9 @@ typedef struct {
 static void model(u8 *r, Stat *st) {
     s32 s1, v0, v1, a0, a1, a2;
 
-    s1 = rd16u(r + 0x11C);
-    v1 = (s8)r[0x112];
-    a2 = rd16u(r + 0x11E);
+    s1 = rd16u(r + 0x11C); /* PS1-layout */
+    v1 = (s8)r[0x112]; /* PS1-layout */
+    a2 = rd16u(r + 0x11E); /* PS1-layout */
     if (model_wrong == 14)
         v1 = (u8)v1 & 3;
     if (model_wrong == 13 && v1 == 1)
@@ -198,16 +198,16 @@ static void model(u8 *r, Stat *st) {
 
 L_9DC:
     st->arm[0]++;
-    a0 = rd16u(r + 0x124);
-    a1 = rd16u(r + 0x126);
-    v0 = rd16u(r + 0x12C);
-    v1 = rd16u(r + 0x12E);
+    a0 = rd16u(r + 0x124); /* PS1-layout */
+    a1 = rd16u(r + 0x126); /* PS1-layout */
+    v0 = rd16u(r + 0x12C); /* PS1-layout */
+    v1 = rd16u(r + 0x12E); /* PS1-layout */
     a0 |= a1;
     v0 |= v1;
     a0 |= v0;
-    v0 = rd16u(r + 0x138);
-    v1 = rd16u(r + 0x13A);
-    a1 = rd16u(r + 0x13C);
+    v0 = rd16u(r + 0x138); /* PS1-layout */
+    v1 = rd16u(r + 0x13A); /* PS1-layout */
+    a1 = rd16u(r + 0x13C); /* PS1-layout */
     v0 |= a0;
     v1 |= a1;
     v0 |= v1;
@@ -237,13 +237,13 @@ L_9DC:
         st->h4fc[0]++;
         goto L_D90;
     }
-    v0 = rd16u(r + 0x124);
+    v0 = rd16u(r + 0x124); /* PS1-layout */
     v0 &= s1;
     if (v0 == 0) {
         st->tail0_124miss++;
         goto L_A88;
     }
-    v0 = rd16u(r + 0x134);
+    v0 = rd16u(r + 0x134); /* PS1-layout */
     v0 &= s1;
     if (model_wrong == 2)
         v0 = 1;
@@ -252,28 +252,28 @@ L_9DC:
         goto L_D90;
     }
     st->tail0_set++;
-    r[9] = 1;
+    r[9] = 1; /* PS1-layout */
     wr16(r, 0xA, 0);
     goto L_D90;
 L_A88:
     st->tail0_none++;
-    r[9] = 0;
+    r[9] = 0; /* PS1-layout */
     goto L_D24;
 
 L_A90:
     st->arm[1]++;
-    a0 = rd16u(r + 0x124);
-    v1 = rd16u(r + 0x126);
-    a1 = rd16u(r + 0x12C);
-    v0 = rd16u(r + 0x12E);
+    a0 = rd16u(r + 0x124); /* PS1-layout */
+    v1 = rd16u(r + 0x126); /* PS1-layout */
+    a1 = rd16u(r + 0x12C); /* PS1-layout */
+    v0 = rd16u(r + 0x12E); /* PS1-layout */
     a0 |= v1;
     a2 = a1 | v0;
     if (model_wrong == 4)
         a2 = a1;
     a0 |= a2;
-    v0 = rd16u(r + 0x138);
-    v1 = rd16u(r + 0x13A);
-    a1 = rd16u(r + 0x13C);
+    v0 = rd16u(r + 0x138); /* PS1-layout */
+    v1 = rd16u(r + 0x13A); /* PS1-layout */
+    a1 = rd16u(r + 0x13C); /* PS1-layout */
     v0 |= a0;
     v1 |= a1;
     v0 |= v1;
@@ -301,7 +301,7 @@ L_A90:
         st->h6dc[1]++;
         goto L_D90;
     }
-    v0 = rd16u(r + 0x134);
+    v0 = rd16u(r + 0x134); /* PS1-layout */
     v0 &= s1;
     if (v0 != 0)
         goto L_B50;
@@ -320,7 +320,7 @@ L_A90:
         st->h468[0]++;
         goto L_D90;
     }
-    v0 = rd16u(r + 0x12C);
+    v0 = rd16u(r + 0x12C); /* PS1-layout */
     v0 &= s1;
     st->x_zero[0] += v0 == 0;
     st->x_end[0] += v0 != 0;
@@ -340,16 +340,16 @@ L_B50:
 
 L_B70:
     st->arm[2]++;
-    v1 = rd16u(r + 0x124);
-    a1 = rd16u(r + 0x126);
-    v0 = rd16u(r + 0x12C);
-    a0 = rd16u(r + 0x12E);
+    v1 = rd16u(r + 0x124); /* PS1-layout */
+    a1 = rd16u(r + 0x126); /* PS1-layout */
+    v0 = rd16u(r + 0x12C); /* PS1-layout */
+    a0 = rd16u(r + 0x12E); /* PS1-layout */
     v1 |= a1;
     v0 |= a0;
     v1 |= v0;
-    v0 = rd16u(r + 0x138);
-    a1 = rd16u(r + 0x13A);
-    a0 = rd16u(r + 0x13C);
+    v0 = rd16u(r + 0x138); /* PS1-layout */
+    a1 = rd16u(r + 0x13A); /* PS1-layout */
+    a0 = rd16u(r + 0x13C); /* PS1-layout */
     v0 |= v1;
     v1 = a1 | a0;
     v0 |= v1;
@@ -365,11 +365,11 @@ L_B70:
     if (v0 == 0)
         goto L_BC8;
     st->e176_2++;
-    r[0x176] = model_wrong == 9 ? 1 : 2;
+    r[0x176] = model_wrong == 9 ? 1 : 2; /* PS1-layout */
     goto L_D78;
 L_BC8:
     st->e176_1++;
-    r[0x176] = model_wrong == 9 ? 2 : 1;
+    r[0x176] = model_wrong == 9 ? 2 : 1; /* PS1-layout */
     goto L_D78;
 L_BD4:
     v0 = func_800406DC(r);
@@ -377,11 +377,11 @@ L_BD4:
         st->h6dc[2]++;
         goto L_D90;
     }
-    v0 = rd16u(r + 0x134);
+    v0 = rd16u(r + 0x134); /* PS1-layout */
     v0 &= s1;
     if (v0 != 0)
         goto L_C3C;
-    v0 = rd16u(r + 0x126);
+    v0 = rd16u(r + 0x126); /* PS1-layout */
     v0 &= s1;
     if (v0 != 0) {
         st->h4fc[2]++; /* counted as its own exit: "126 held" */
@@ -407,22 +407,22 @@ L_C3C:
         st->c1b93_hit[1]++;
         goto L_D78;
     }
-    v0 = rd16u(r + 0x126);
+    v0 = rd16u(r + 0x126); /* PS1-layout */
     v0 &= s1;
     goto L_D00;
 
 L_C5C:
     st->arm[3]++;
-    a0 = rd16u(r + 0x124);
-    v1 = rd16u(r + 0x126);
-    a1 = rd16u(r + 0x12C);
-    v0 = rd16u(r + 0x12E);
+    a0 = rd16u(r + 0x124); /* PS1-layout */
+    v1 = rd16u(r + 0x126); /* PS1-layout */
+    a1 = rd16u(r + 0x12C); /* PS1-layout */
+    v0 = rd16u(r + 0x12E); /* PS1-layout */
     a0 |= v1;
     a2 = a1 | v0;
     a0 |= a2;
-    v0 = rd16u(r + 0x138);
-    v1 = rd16u(r + 0x13A);
-    a1 = rd16u(r + 0x13C);
+    v0 = rd16u(r + 0x138); /* PS1-layout */
+    v1 = rd16u(r + 0x13A); /* PS1-layout */
+    a1 = rd16u(r + 0x13C); /* PS1-layout */
     v0 |= a0;
     v1 |= a1;
     v0 |= v1;
@@ -448,7 +448,7 @@ L_C5C:
         st->h6dc[3]++;
         goto L_D90;
     }
-    v0 = rd16u(r + 0x134);
+    v0 = rd16u(r + 0x134); /* PS1-layout */
     v0 &= s1;
     if (v0 == 0)
         goto L_D34;
@@ -458,23 +458,23 @@ L_C5C:
         st->c1b93_hit[2]++;
         goto L_D78;
     }
-    v0 = rd16u(r + 0x12E);
+    v0 = rd16u(r + 0x12E); /* PS1-layout */
     v0 &= s1;
     goto L_D00;
 L_D00:
     if (v0 == 0) {
-        st->x_zero[1 + (r[0x112] == 3)]++;
+        st->x_zero[1 + (r[0x112] == 3)]++; /* PS1-layout */
         goto L_D78;
     }
-    st->x_end[1 + (r[0x112] == 3)]++;
-    v0 = r[0xA];
+    st->x_end[1 + (r[0x112] == 3)]++; /* PS1-layout */
+    v0 = r[0xA]; /* PS1-layout */
     v0 = model_wrong == 10 ? v0 <= 5 : model_wrong == 11 ? (s8)v0 < 5 : v0 < 5;
     if (v0 == 0) {
         st->fd00_skip++;
         goto L_D90;
     }
     st->fd00_run++;
-    r[9] = 5;
+    r[9] = 5; /* PS1-layout */
     goto L_D24;
 L_D24:
     wr16(r, 0xA, 0);
@@ -509,7 +509,7 @@ L_D34:
             goto L_D90;
         }
     }
-    v0 = rd16u(r + 0x12E);
+    v0 = rd16u(r + 0x12E); /* PS1-layout */
     v0 &= s1;
     st->x_zero[2] += v0 == 0;
     st->x_end[2] += v0 != 0;
@@ -518,7 +518,7 @@ L_D70:
         goto L_D90;
 L_D78:
     st->dflt++;
-    v0 = r[0xA];
+    v0 = r[0xA]; /* PS1-layout */
     v0 = v0 < 5;
     if (v0 == 0)
         goto L_D90;
@@ -526,7 +526,7 @@ L_D78:
     if (model_wrong == 15)
         wr16(r, 0xA, 5);
     else
-        r[0xA] = 5;
+        r[0xA] = 5; /* PS1-layout */
 L_D90:
     return;
 }
@@ -726,17 +726,17 @@ static void base_setup(void) {
     wr16(r, 0x138, 0x20);
     wr16(r, 0x13A, 0x40);
     wr16(r, 0x13C, 0x80);
-    r[0x174] = 0xC0;
-    r[0x175] = 0x07;
-    r[0x176] = 0x5C;
-    r[0x177] = 9;
-    r[0xAC] = 0x21;
-    r[0xA4] = 0x14;
-    r[9] = 0x33;
-    r[0xA] = 2;
-    r[0x113] = 0x66;
-    r[0x170] = 0;
-    r[0x171] = 0;
+    r[0x174] = 0xC0; /* PS1-layout */
+    r[0x175] = 0x07; /* PS1-layout */
+    r[0x176] = 0x5C; /* PS1-layout */
+    r[0x177] = 9; /* PS1-layout */
+    r[0xAC] = 0x21; /* PS1-layout */
+    r[0xA4] = 0x14; /* PS1-layout */
+    r[9] = 0x33; /* PS1-layout */
+    r[0xA] = 2; /* PS1-layout */
+    r[0x113] = 0x66; /* PS1-layout */
+    r[0x170] = 0; /* PS1-layout */
+    r[0x171] = 0; /* PS1-layout */
 }
 
 typedef struct {
@@ -797,7 +797,7 @@ static void run_one(const Fx *x, const char *what) {
         g_dirty = 0;
     }
     img_put(&init);
-    func_8003F97C(rec_at(0));
+    Actor_action_choose_by_facing(rec_at(0));
     stray_store();
     check_outside(what, "the C");
     img_get(&img_c);
@@ -857,7 +857,7 @@ static void fx_run(const Fx *x) {
     r = rec_at(0);
     wr16(r, 0x11C, x->held);
     wr16(r, 0x11E, x->edge);
-    r[0x112] = (u8)x->d;
+    r[0x112] = (u8)x->d; /* PS1-layout */
     for (k = 0; k < sizeof(x->in) / sizeof(x->in[0]) && x->in[k].n; k++)
         put_st(r, &x->in[k]);
     P_TAB[x->i170 * 12] = x->t170;
@@ -899,25 +899,25 @@ static void run_case(void) {
     wr16(r, 0x11C, pick16());
     wr16(r, 0x11E, rng() % 3 ? pick16() : 0);
     t = rng() % 16;
-    r[0x112] = (u8)(t < 12 ? (s32)(t & 3) : t == 12 ? (s32)(s8)rng() : t == 13 ? 4 : t == 14 ? -1 : (s32)rnd(-128, 127));
+    r[0x112] = (u8)(t < 12 ? (s32)(t & 3) : t == 12 ? (s32)(s8)rng() : t == 13 ? 4 : t == 14 ? -1 : (s32)rnd(-128, 127)); /* PS1-layout */
     i170 = edge_idx();
     i171 = rng() % 8 ? edge_idx() : i170;
-    r[0x170] = (u8)i170;
-    r[0x171] = (u8)i171;
-    r[0x174] = rng() % 2 ? 0xC0 : (rng() % 2 ? (u8)(rng() & 0x3F) : (u8)rng());
-    r[0x175] = rng() % 3 ? (u8)(rng() % 2 ? 0xFF : (rng() | 3)) : (u8)rng();
-    r[0x176] = rng() % 3 ? (u8)rng() : (u8)(rng() & 3);
-    r[0x177] = (u8)(rng() % 4 == 0 ? rng() : rng() % 4);
+    r[0x170] = (u8)i170; /* PS1-layout */
+    r[0x171] = (u8)i171; /* PS1-layout */
+    r[0x174] = rng() % 2 ? 0xC0 : (rng() % 2 ? (u8)(rng() & 0x3F) : (u8)rng()); /* PS1-layout */
+    r[0x175] = rng() % 3 ? (u8)(rng() % 2 ? 0xFF : (rng() | 3)) : (u8)rng(); /* PS1-layout */
+    r[0x176] = rng() % 3 ? (u8)rng() : (u8)(rng() & 3); /* PS1-layout */
+    r[0x177] = (u8)(rng() % 4 == 0 ? rng() : rng() % 4); /* PS1-layout */
     wr16(r, 0x4FA + i170 * 8, rng() % 3 ? (u16)rnd(-2, 3) : (u16)rng());
     wr16(r, 0x4FA + i171 * 8, rng() % 3 ? (u16)rnd(-2, 3) : (u16)rng());
     P_TAB[i170 * 12] = rng() % 3 ? (u8)rnd(0, 3) : (u8)rng();
     P_TAB[i171 * 12] = rng() % 3 ? (u8)rnd(0, 3) : (u8)rng();
-    r[9] = (u8)rnd(0, 12);
-    r[0xA] = (u8)(rng() % 3 ? (s32)rnd(0, 8) : (s32)(u8)rng());
-    r[0x113] = (u8)rng();
-    r[0xAC] = (u8)rng();
-    r[0xA4] = (u8)rng();
-    r[0xAD] = rng() % 2 ? r[0xAC] : (u8)rng();
+    r[9] = (u8)rnd(0, 12); /* PS1-layout */
+    r[0xA] = (u8)(rng() % 3 ? (s32)rnd(0, 8) : (s32)(u8)rng()); /* PS1-layout */
+    r[0x113] = (u8)rng(); /* PS1-layout */
+    r[0xAC] = (u8)rng(); /* PS1-layout */
+    r[0xA4] = (u8)rng(); /* PS1-layout */
+    r[0xAD] = rng() % 2 ? r[0xAC] : (u8)rng(); /* PS1-layout */
     P_T37[0] = rng() % 4 ? 1 : 0;
     P_C1B93[0] = rng() % 3 == 0 ? (u8)(rng() % 3 ? 1 : rng()) : 0;
     P_C4C48[0] = (u8)(rng() % 2 ? rng() : 0);
@@ -989,7 +989,7 @@ static void stray_controls(void) {
     }
 }
 
-void functest_func_8003F97C(void) {
+void functest_Actor_action_choose_by_facing(void) {
     int i;
     static Img saved;
 

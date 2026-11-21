@@ -7,16 +7,16 @@
 #include "nearobj.h"
 
 void func_80051BAC(u8 *rec);
-extern u32 D_800D8F50[];
+extern u32 Shl0a_state_handlers[];
 
-/* Calls D_800D8F50[f08](rec), then func_80051BAC(rec). */
-void func_800D8804(StgHdlRec *rec) {
-    PS1_FN(StgHdlFn, D_800D8F50[rec->f08])(rec);
+/* Calls Shl0a_state_handlers[f08](rec), then func_80051BAC(rec). */
+void Stg_dispatch_and_queue_contact(StgHdlRec *rec) {
+    PS1_FN(StgHdlFn, Shl0a_state_handlers[rec->f08])(rec);
     func_80051BAC((u8 *)rec);
 }
 
 s32 func_8001A050(s32 id, StgPos *pos);
-void func_800D8E48(StgRec *obj);
+void Shl_update_shell_contact(StgRec *shell);
 extern u8 D_800D8F04[0xC];
 extern u16 Shl_shell_widths[8];
 extern s32 D_800D8F20[8];
@@ -82,17 +82,17 @@ void Shl_initialize_ballistic_shell(StgHdlRec *handler) {
     shell->f0B = 0;
     shell->f09 = 0;
     shell->f08++;
-    func_800D8E48(shell);
+    Shl_update_shell_contact(shell);
     func_8001A050(0x12F, &shell->pos);
 }
 
-void func_800D8BE8(StgRec *obj);
+void Shl_spawn_shell_burst(StgRec *shell);
 extern u8 D_800D8F40[16]; /* 8 byte pairs, indexed by (f0B & 7) * 2 */
 
-/* Per-frame step of the shell: a hit (func_80037694 with flag 0x40) or a run-out timer (f7C) ends it (the burst of func_800D8BE8, the sound 0x130 at its
+/* Per-frame step of the shell: a hit (func_80037694 with flag 0x40) or a run-out timer (f7C) ends it (the burst of Shl_spawn_shell_burst, the sound 0x130 at its
  * position, release by func_80031930); else the previous fixed-point position and the position are saved at +0x34 and +0x2C, the vertical speed f46 gains
  * f4E, the 16.16 position advances by the speed (f44, f46, f48) << 8, its high halfwords become the position (and its copy at +0x90), and the frame
- * counter f0B picks the byte pair at +0x96/+0x97 from D_800D8F40 before the near-object registration of func_800D8E48.
+ * counter f0B picks the byte pair at +0x96/+0x97 from D_800D8F40 before the near-object registration of Shl_update_shell_contact.
  * FUNCTIONAL: this C was MATCHING with an if/else whose two arms are the same statements (D12, refused);
  * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c0523594d is the equivalence proof. */
 /* Proposed Shl_update_ballistic_shell: advance shell motion and size animation.
@@ -108,7 +108,7 @@ void func_800D8A88(StgHdlRec *h) {
     s32 idx;
     s32 hit;
     /* unused frame slot shared with the sibling functions shl_06:func_800D8A6C (in other stage overlays): the same 56 B frame, registers saved at sp+48/52, unused local area sp+16..47 */
-    VECTOR v;    /* matching: the original's frame holds the 32 bytes of the three vectors of the shell template's homing step (shl_08 func_800D8AE0), which this shell does not use (without them the frame is 0x18 instead of 0x38) */
+    VECTOR v;    /* matching: the original's frame holds the 32 bytes of the three vectors of the shell template's homing step (shl_08 Shl08_update_homing_shot), which this shell does not use (without them the frame is 0x18 instead of 0x38) */
     /* unused frame slot shared with the sibling functions shl_06:func_800D8A6C (in other stage overlays): the same 56 B frame, registers saved at sp+48/52, unused local area sp+16..47 */
     SVECTOR dir;
     /* unused frame slot shared with the sibling functions shl_06:func_800D8A6C (in other stage overlays): the same 56 B frame, registers saved at sp+48/52, unused local area sp+16..47 */
@@ -118,11 +118,11 @@ void func_800D8A88(StgHdlRec *h) {
     if ((hit != 0) || (r->f7C != 0)) {
         /* device: identical if/else arms (D12), refused 2026-11-02 */
         if (hit == 0x7FFF) { /* matching: the shell template tells a 0x7FFF hit (the record's byte +0xC7 set) from a mask hit, as main's func_80043A8C does; here both arms do the same, and the identical arms are kept apart because merging them into their single common body changes 9 lines and shrinks the function from 352 to 348 bytes */
-            func_800D8BE8(r);
+            Shl_spawn_shell_burst(r);
             func_8001A050(0x130, &r->pos);
             func_80031930((u8 *)r);
         } else {
-            func_800D8BE8(r);
+            Shl_spawn_shell_burst(r);
             func_8001A050(0x130, &r->pos);
             func_80031930((u8 *)r);
         }
@@ -150,7 +150,7 @@ void func_800D8A88(StgHdlRec *h) {
     idx = (r->f0B & 7) * 2;
     *(u8 *)((u8 *)r + 0x96) = D_800D8F40[idx]; /* PS1-layout */
     *(u8 *)((u8 *)r + 0x97) = D_800D8F40[idx + 1]; /* PS1-layout */
-    func_800D8E48(r);
+    Shl_update_shell_contact(r);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/shl_0a/nonmatchings/text", func_800D8A88);
@@ -160,60 +160,60 @@ extern s8 D_800B56F4;
 
 /* Spawns effect records with func_80031618(), each filled only when the allocation is not NULL
  * (kind = 5, f2 = 0x80, f3 = 2, f0E = 1, f38 as below). When D_800B56F4 == 0: one with f0D = 1 and
- * f38 = obj->pos, then four (i = 0 to 3) with f0D = 0 and f38 = obj->pos offset in x by (rcos(i <<
+ * f38 = shell->pos, then four (i = 0 to 3) with f0D = 0 and f38 = shell->pos offset in x by (rcos(i <<
  * 10) * 0x96) >> 12 and in z by (rsin(i << 10) * 0x96) >> 12. Otherwise: one with f0D = 2 and f38
  * = obj->pos, then eight (i = 0 to 7) with f0D = 1 and the offsets from i << 9 with radius 0xFA. */
-/* Proposed Shl_spawn_shell_burst: allocate the shell termination effects.
- * D_800B56F4 selects four or eight radial effects plus a central effect at obj.
- * Its flight-state caller needs a separate body-change task before renaming. */
-void func_800D8BE8(StgRec *obj) {
-    StgFx *fx;
+/* Allocates the shell's termination effects at its position: D_800B56F4 selects
+ * a central effect plus four (radius 0x96) or eight (radius 0xFA) radial ones.
+ * Called by the flight state when the shell ends. */
+void Shl_spawn_shell_burst(StgRec *shell) {
+    StgFx *effect;
     s32 i;
 
     if (D_800B56F4 == 0) {
-        fx = (StgFx *)func_80031618();
-        if (fx != NULL) {
-            fx->kind = 5;
-            fx->f2 = 0x80;
-            fx->f3 = 2;
-            fx->f0D = 1;
-            fx->f0E = 1;
-            fx->f38 = obj->pos;
+        effect = (StgFx *)func_80031618();
+        if (effect != NULL) {
+            effect->kind = 5;
+            effect->f2 = 0x80;
+            effect->f3 = 2;
+            effect->f0D = 1;
+            effect->f0E = 1;
+            effect->f38 = shell->pos;
         }
         for (i = 0; i < 4; i++) {
-            fx = (StgFx *)func_80031618();
-            if (fx != NULL) {
-                fx->kind = 5;
-                fx->f2 = 0x80;
-                fx->f3 = 2;
-                fx->f0D = 0;
-                fx->f0E = 1;
-                fx->f38.x = obj->pos.x + ((rcos((u32)i << 10) * 0x96) >> 12);
-                fx->f38.z = obj->pos.z + ((rsin((u32)i << 10) * 0x96) >> 12);
-                fx->f38.y = obj->pos.y;
+            effect = (StgFx *)func_80031618();
+            if (effect != NULL) {
+                effect->kind = 5;
+                effect->f2 = 0x80;
+                effect->f3 = 2;
+                effect->f0D = 0;
+                effect->f0E = 1;
+                effect->f38.x = shell->pos.x + ((rcos((u32)i << 10) * 0x96) >> 12);
+                effect->f38.z = shell->pos.z + ((rsin((u32)i << 10) * 0x96) >> 12);
+                effect->f38.y = shell->pos.y;
             }
         }
     } else {
-        fx = (StgFx *)func_80031618();
-        if (fx != NULL) {
-            fx->kind = 5;
-            fx->f2 = 0x80;
-            fx->f3 = 2;
-            fx->f0D = 2;
-            fx->f0E = 1;
-            fx->f38 = obj->pos;
+        effect = (StgFx *)func_80031618();
+        if (effect != NULL) {
+            effect->kind = 5;
+            effect->f2 = 0x80;
+            effect->f3 = 2;
+            effect->f0D = 2;
+            effect->f0E = 1;
+            effect->f38 = shell->pos;
         }
         for (i = 0; i < 8; i++) {
-            fx = (StgFx *)func_80031618();
-            if (fx != NULL) {
-                fx->kind = 5;
-                fx->f2 = 0x80;
-                fx->f3 = 2;
-                fx->f0D = 1;
-                fx->f0E = 1;
-                fx->f38.x = obj->pos.x + ((rcos((u32)i << 9) * 0xFA) >> 12);
-                fx->f38.z = obj->pos.z + ((rsin((u32)i << 9) * 0xFA) >> 12);
-                fx->f38.y = obj->pos.y;
+            effect = (StgFx *)func_80031618();
+            if (effect != NULL) {
+                effect->kind = 5;
+                effect->f2 = 0x80;
+                effect->f3 = 2;
+                effect->f0D = 1;
+                effect->f0E = 1;
+                effect->f38.x = shell->pos.x + ((rcos((u32)i << 9) * 0xFA) >> 12);
+                effect->f38.z = shell->pos.z + ((rsin((u32)i << 9) * 0xFA) >> 12);
+                effect->f38.y = shell->pos.y;
             }
         }
     }
@@ -222,16 +222,16 @@ void func_800D8BE8(StgRec *obj) {
 /* width = the halfword at +0x98; damage = func_800375D4(D_800B51B0, 1); calls func_8003430C with the
  * position at +0x14, width, the position at +0x2C, width, 0x200, 0x6000 when f0C != 0 (0x4000 otherwise),
  * f01, the area at +0xC4, damage | 0x88000000, 0 and 0x80. */
-/* Proposed Shl_update_shell_contact: register contact between the current and
- * saved shell positions, using its width and the player damage value.
- * f0C selects mask 0x6000 or 0x4000; the flight caller blocks a rename here. */
-void func_800D8E48(StgRec *obj) {
-    s32 width = *(u16 *)&obj->f98;
+/* Registers contact between the current and saved shell positions, using its
+ * width (+0x98) and the player's slot-1 damage value; f0C selects mask 0x6000 or 0x4000.
+ * Called at initialization and by the flight state. */
+void Shl_update_shell_contact(StgRec *shell) {
+    s32 width = *(u16 *)&shell->f98;
     s32 damage = func_800375D4(D_800B51B0, 1);
 
-    if (obj->f0C != 0) { /* matching: the large func_8003430C call is written in both arms (one call with a conditional flag argument changes 20 listing lines and shrinks the function from 188 to 164 bytes) */
-        func_8003430C((u8 *)obj + 0x14 /* PS1-layout */, width, (u8 *)obj + 0x2C /* PS1-layout */, width, 0x200, 0x6000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, damage | 0x88000000, 0, 0x80);
+    if (shell->f0C != 0) { /* matching: the large func_8003430C call is written in both arms (one call with a conditional flag argument changes 20 listing lines and shrinks the function from 188 to 164 bytes) */
+        func_8003430C((u8 *)shell + 0x14 /* PS1-layout */, width, (u8 *)shell + 0x2C /* PS1-layout */, width, 0x200, 0x6000, shell->f01, (u8 *)shell + 0xC4 /* PS1-layout */, damage | 0x88000000, 0, 0x80);
     } else {
-        func_8003430C((u8 *)obj + 0x14 /* PS1-layout */, width, (u8 *)obj + 0x2C /* PS1-layout */, width, 0x200, 0x4000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, damage | 0x88000000, 0, 0x80);
+        func_8003430C((u8 *)shell + 0x14 /* PS1-layout */, width, (u8 *)shell + 0x2C /* PS1-layout */, width, 0x200, 0x4000, shell->f01, (u8 *)shell + 0xC4 /* PS1-layout */, damage | 0x88000000, 0, 0x80);
     }
 }

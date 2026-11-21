@@ -2,7 +2,7 @@
 /* Equivalence test of the FUNCTIONAL `func_8003AD14` (src/main/game_80037534.c): the stage's walk that gives each of the 0x800 twelve-byte IDX records at D_8015C006/D_8015C008
  * its weight and table entry from the stage's 2-bit choices. The asm is func_8003AD14.s of the matching build's split. In words:
  *
- *   - the halfword D_800C1B74 (the two request bytes D_800C1B74 / D_800C1B75) not 0: func_8003B5B4() first;
+ *   - the halfword D_800C1B74 (the two request bytes D_800C1B74 / D_800C1B75) not 0: Stage_choice_setup() first;
  *   - stage = the signed byte Game_stage (read after that call), grp = the signed byte D_80089F04[stage]; negative: nothing more happens (the first record's word is not written);
  *   - the first record's address word D_8015C008 = 1, then the 16 table entries tbl[i] = func_8003AC24(D_80089F24[i]), i = 0..15 in order (the asm's three nested loops, 2 x 2 x 4);
  *   - Game_stage read again equal to 6: func_8003B2D4(6, 0x1C7) - 1 below 2 (unsigned: the answer 1 or 2) sets the halfwords D_8015D554/56/58 (record 0x1C7's +0/+2/+4) to -0x1200, -0x300,
@@ -14,13 +14,13 @@
  *   - after the last block the first word is 0.
  *
  * The callees: func_8003AC24 (the HED lookup, C) is replaced by the test's lookup (wraps.c, ft_hook_func_8003AC24), which records each key with the first record's word at the time of the
- * call and answers a hash of the key; func_8003B5B4 (C, cross-object) by the generic hook (--wrap, FTG_B5B4), which records the call with the request halfword and the first word, and in
+ * call and answers a hash of the key; Stage_choice_setup (C, cross-object) by the generic hook (--wrap, FTG_B5B4), which records the call with the request halfword and the first word, and in
  * some scenes changes the stage's group byte or the stage byte (the asm reads both after the call); func_8003B2D4 (MATCHING, C in the same unit) runs for real and the model has its own
  * copy of it. Expectations: (1) literal rows, whose wanted RAM is the pre-image plus the stores written out by hand (a negative group with and without a request, every choice for
  * untagged and tagged objects, the tag test at its edges, every table quarter, both answers of both stage 6 probes, each early stop, a null first word before the call, the last record,
  * a hook that makes the group negative); (2) `model()`, the asm in its own order on the same RAM: the C must leave the whole 2 MB RAM byte-identical to the model and make the same calls
  * in the same order, on seeded random scenes (the counters assert that every path is reached). Five flawed models (record 0 not skipped, the tag test in every stage, the two table halves
- * of sel 1 and 2 swapped, the first word left 1, koff from bits 13..12) must each make the literal rows fail. What no scene can show: the real func_8003B5B4 (its own test covers it) and a
+ * of sel 1 and 2 swapped, the first word left 1, koff from bits 13..12) must each make the literal rows fail. What no scene can show: the real Stage_choice_setup (its own test covers it) and a
  * stored address outside the RAM. */
 #include "functest.h"
 
@@ -85,7 +85,7 @@ typedef struct {
     u32 e[40][3]; /* kind, argument, the first record's word at the call */
 } Log;
 static Log log_c, log_m, *cur;
-static int fx;  /* what func_8003B5B4's double does: 0 nothing, 1 the stage's group byte := fxv, 2 the stage byte := fxv */
+static int fx;  /* what Stage_choice_setup's double does: 0 nothing, 1 the stage's group byte := fxv, 2 the stage byte := fxv */
 static u8 fxv;
 
 static void note(u32 kind, u32 arg) {

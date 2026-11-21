@@ -20,6 +20,16 @@ The line goes to stdout and, with the merge command's last lines, to `.team/orch
 A gate that takes its lock between the probe and the merge makes mergetip.sh refuse with exit 3 (nothing touched): that is the same
 "not now" (the waiting line, the tip stays ready, the next poll retries it), never `merge FAILED`. One instance at a time (`.team/orch/automerge.lock`; a second exits 4). --once looks once
 (exit 3 when no tip is ready); --dry-run says what it would merge and merges nothing. Tests: tests/test_orch_automerge.py.
+
+No verdict (m7-tiptest1, 2026-11-20): a tip whose test ended `failed` with a result that says `NO VERDICT` (tools/servbot_ci_local_check.sh:
+the farm left it queued past its deadline, or could not be reached) was not tested, so it is not lost: on each poll, before the merge, its
+test is launched again with the same job type and arguments (`servbot job launch --kind command --type farmtest --arg ...`) and the tip
+points at the new job (`servbot tip edit ID --job jN`). That is said on stdout only (`orch_automerge: retest ...`, no am log, nobody wakes),
+and counted in `.team/orch/retests.json`; after RETESTS of them the next NO VERDICT is an event, said once:
+
+  AUTOMERGE tip ID (LANE REV) test jN: NO VERDICT RETESTS+1 times, not tested again: ...
+
+tools/orch_wake.py does not wake for a NO VERDICT tip test while a retest is still due here (`retest_due`) and an automerge runs.
 """
 import argparse
 import fcntl
@@ -36,6 +46,36 @@ from orch_gatelock import gate_running
 
 ROOT = Path(__file__).resolve().parents[1]
 GATE_REFUSED = 3                                            # mergetip.sh's exit when a gate holds .team/orch/gate.lock (nothing touched)
+RETESTS = 3                                                 # NO VERDICT tip tests launched again per tip before the orchestrator is woken
+RETESTS_FILE = ".team/orch/retests.json"                    # {tip id: {"jobs": [attached retests' job ids], "said": bool,
+#                                                              "pending": a launched retest whose `tip edit` failed (not yet counted)}}
+NO_VERDICT_RE = re.compile(r"(?:^|: )NO VERDICT\b")
+
+
+def no_verdict(tip):
+    """The tip's test ended without a verdict (it failed, and its result says NO VERDICT)."""
+    return tip.get("test") == "failed" and bool(NO_VERDICT_RE.search(tip.get("test_result") or ""))
+
+
+def load_retests(root=ROOT):
+    try:
+        d = json.loads((Path(root) / RETESTS_FILE).read_text())
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_retests(d, root=ROOT):
+    p = Path(root) / RETESTS_FILE
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_name(p.name + f".{os.getpid()}")
+    tmp.write_text(json.dumps(d, indent=1, sort_keys=True) + "\n")
+    tmp.replace(p)
+
+
+def retest_due(tip, retests):
+    """tools/orch_wake.py: a NO VERDICT test this automerge will launch again (fewer than RETESTS so far)."""
+    return no_verdict(tip) and len((retests.get(tip.get("id")) or {}).get("jobs") or []) < RETESTS
 
 
 class Shell:
@@ -50,6 +90,39 @@ class Shell:
             return json.loads(r.stdout) if r.returncode == 0 else None
         except (OSError, subprocess.SubprocessError, ValueError):
             return None
+
+    def failed_tips(self, queue):
+        try:
+            r = subprocess.run(["servbot", "tip", "ls", "--queue", queue, "--status", "failed", "--json"], capture_output=True, text=True, timeout=60)
+            return json.loads(r.stdout) if r.returncode == 0 else None
+        except (OSError, subprocess.SubprocessError, ValueError):
+            return None
+
+    def job(self, job):
+        try:
+            r = subprocess.run(["servbot", "job", "show", job, "--json"], capture_output=True, text=True, timeout=60)
+            return json.loads(r.stdout) if r.returncode == 0 else None
+        except (OSError, subprocess.SubprocessError, ValueError):
+            return None
+
+    def relaunch(self, queue, jtype, args):
+        """`servbot job launch` of the same command job again -> (new job id or None, message)."""
+        argv = ["servbot", "job", "launch", "--queue", queue, "--kind", "command", "--type", jtype]
+        for k, v in sorted(args.items()):
+            argv += ["--arg", f"{k}={v}"]
+        r = subprocess.run(argv, capture_output=True, text=True, timeout=120)
+        out = r.stdout.strip().split()
+        return (out[0] if r.returncode == 0 and out and re.fullmatch(r"j\d+", out[0]) else None), (r.stderr or r.stdout).strip()
+
+    def set_job(self, tip, job):
+        r = subprocess.run(["servbot", "tip", "edit", tip, "--job", job], capture_output=True, text=True, timeout=60)
+        return r.returncode == 0, (r.stderr or r.stdout).strip()
+
+    def load_retests(self):
+        return load_retests(self.root)
+
+    def save_retests(self, d):
+        save_retests(d, self.root)
 
     def mark_merged(self, tip, sha):
         r = subprocess.run(["servbot", "tip", "merged", tip, "--as", sha], capture_output=True, text=True, timeout=60)
@@ -67,6 +140,69 @@ class Shell:
 
     def gate_running(self):
         return gate_running(self.root)
+
+
+def retest(sh, queue, dry_run=False, say=print):
+    """NO VERDICT tip tests -> launched again (said with `say`, no event), or the event of the first tip past RETESTS (said once). -> event or
+    None. A Servbot error is a quiet None (the next poll tries again)."""
+    tips = sh.failed_tips(queue)
+    if not tips:
+        return None
+    state = sh.load_retests()
+    event = None
+    for t in sorted(tips, key=lambda x: x.get("created") or 0):
+        if not no_verdict(t):
+            continue
+        rec = state.setdefault(t["id"], {"jobs": [], "said": False})
+        head = f"tip {t['id']} ({t['lane']} {t['rev'][:9]}) test {t['job']}"
+        why = " ".join((t.get("test_result") or "").split())[:240]
+        pend = rec.get("pending")
+        if pend:                                             # a launched retest not yet attached: attach it before launching another
+            if t.get("job") == pend:                         # attached meanwhile (and ended): count it, then judge this result
+                rec["jobs"].append(pend)
+                rec.pop("pending")
+            elif dry_run:
+                say(f"orch_automerge: dry run: would attach the pending retest {pend} to {head}")
+                continue
+            else:
+                ok, msg = sh.set_job(t["id"], pend)
+                if not ok:
+                    say(f"orch_automerge: {head}: `servbot tip edit {t['id']} --job {pend}` failed again: {msg[:160]};"
+                        " the next poll tries again (no new launch)")
+                    continue
+                rec["jobs"].append(pend)
+                rec.pop("pending")
+                say(f"orch_automerge: retest {head}: attached the pending retest {pend} ({len(rec['jobs'])}/{RETESTS})")
+                continue
+        if len(rec["jobs"]) >= RETESTS:
+            if not rec["said"] and event is None:
+                rec["said"] = True
+                event = f"AUTOMERGE {head}: NO VERDICT {RETESTS + 1} times, not tested again: {why}"
+            continue
+        j = sh.job(t["job"]) or {}
+        h = j.get("handle") or {}
+        jtype, args = h.get("type"), dict(h.get("args") or {})
+        if not jtype or args.get("rev") != t["rev"]:
+            say(f"orch_automerge: {head}: NO VERDICT, but its job names no type or another revision ({jtype}, {args.get('rev', '?')[:9]}): not retested")
+            continue
+        if dry_run:
+            say(f"orch_automerge: dry run: would retest {head} ({why})")
+            continue
+        new, msg = sh.relaunch(queue, jtype, args)
+        if not new:
+            say(f"orch_automerge: {head}: NO VERDICT; the retest launch failed ({msg[:160]}); the next poll tries again")
+            continue
+        ok, msg = sh.set_job(t["id"], new)
+        if not ok:                                           # counted only once attached; the next poll attaches it, launching nothing
+            rec["pending"] = new
+            say(f"orch_automerge: retest {head}: NO VERDICT ({why}); launched {new}, but `servbot tip edit {t['id']} --job {new}`"
+                f" failed: {msg[:160]}; kept as pending, the next poll attaches it")
+            continue
+        rec["jobs"].append(new)
+        say(f"orch_automerge: retest {head}: NO VERDICT ({why}); launched {new} ({len(rec['jobs'])}/{RETESTS})")
+    if not dry_run:
+        sh.save_retests(state)
+    return event
 
 
 def step(sh, queue, merge_cmd, dry_run=False, say=None):
@@ -129,7 +265,8 @@ def main(argv=None):
             print(f"orch_automerge: waiting for gate {gate} (.team/orch/gate.lock is held); no merge until it ends", flush=True)
 
     while True:
-        got = step(sh, a.queue, a.merge, a.dry_run, say)
+        ev = retest(sh, a.queue, a.dry_run, say=lambda m: print(m, flush=True))
+        got = (ev, []) if ev else step(sh, a.queue, a.merge, a.dry_run, say)
         if got:
             event, tail = got
             print(event)

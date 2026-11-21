@@ -71,7 +71,7 @@ Distances are initial `tools/diff.py FUNC --unit UNIT --nonmatching` results, no
 | `src/ovl/st1a/text_8011C870.c` | `func_80121C14` | 56 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
 | `src/ovl/st1e/text_80102AFC.c` | `func_80102FD8` | 62 | unchanged; untried | `a945233aa` | 0 | Inner-array negative index remains undefined |
 | `src/ovl/st1a/text_8011C870.c` | `func_80120950` | 75 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
-| `src/main/game_80047318.c` | `func_80047EC8` | 79 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
+| `src/main/game_80047318.c` | `Effect_draw_radial_lines` | 79 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
 | `src/main/game_80047318.c` | `func_800477A0` | 88 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
 | `src/ovl/st1a/text_8011C870.c` | `func_801226E4` | 91 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
 | `src/main/game_8003BE40.c` | `func_80040818` | 125 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |

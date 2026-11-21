@@ -147,11 +147,48 @@ static inline void ps1_set_half_byte_byte_word_(u16 *h0, u8 *b2, u8 *b3, u32 wor
  * D7 device the marker names). PC: word |= mask on the declared field (base unused). A real u32/s32 field only; the functest
  * proves base + off is that field.
  *
+ * PS1_SET_MATRIX_PAD_WORD(mat, word): the word store the original makes (one `sw`) over MATRIX m[2][2] and the two bytes of tail
+ * padding after it at +0x12 (the "matrix-padding" form, R1), given the whole MATRIX object `mat` (an lvalue, not a pointer):
+ * PS1: one `sw` through mat.m[2][2]. PC: mat.m[2][2] = the word's low half, and the two padding bytes
+ * after it get its high half, written through a byte view of the whole MATRIX object (m7-ps1split2fix r1, review finding 3: a
+ * byte pointer from m[2][2] alone does not cover the padding). The PC branch takes the padding's offset from the declared MATRIX
+ * layout at compile time (offsetof, static assertions: m[2][2] at +0x10, t at +0x14) and passes the object and the word once to a
+ * typed helper that saves the word and writes both halves from it (m7-ps1split2fix2 r1, review finding 2).
+ *
+ * PS1_SET_WORD_HALF(word, n, v) and PS1_SET_WORD_BYTE(word, n, v): the halfword (one `sh`) or byte (one `sb`) store the original
+ * makes into half n (0 low, 1 high) or byte n (0..3) of a declared 32-bit field that this record kind uses at narrower widths (the
+ * "partial-field-store" form, R1). PC: the word with only that lane replaced (the PS1's little-endian order). A real u32/s32 field
+ * only; n a constant.
+ *
+ * PS1_COPY_BYTES8(dst, src): the 8-byte copy the original makes through an unaligned-capable byte-array view (lwl/lwr, swl/swr:
+ * the overlays' `*(Bytes8 *)&dst = *(Bytes8 *)&src`, the "incompatible-view" form, R1). PC: dst = src (two 8-byte objects of one
+ * type, e.g. StgPos).
+ *
+ * PS1_GET_BYTES_HALF(p): the halfword the original loads (one `lhu`) at a byte pointer into a declared byte area (u8 f4E0[]:
+ * the "cast-read" form, R1). PC: p[0] | p[1] << 8 (the PS1's little-endian order). p a `u8 *` into a byte array of the record.
+ *
+ * PS1_SET_WORD_SCALAR(word, v): the word store the original makes through a scalar view of a declared 32-bit field (`*(s32 *)((u8 *)sub
+ * + 0xA4) = v`, the "cast-read" form's store, R1): cc1 2.x schedules a non-struct memory reference differently from a field one, so the
+ * field store `sub->fA4 = v` moves the store sequence (st0b func_801045F8). PC: word = v. A real u32/s32 field only.
+ *
+ * PS1_GET_S8_SCALAR(field): the signed byte the original loads (one `lb`) through a scalar view of a declared s8 field (`*(s8 *)(base
+ * + 0x53C)`, the "cast-read" form, R1): cc1 2.x treats a non-struct memory reference differently from a field one (shl_09
+ * func_800D8F50: the field read reloads the record address for the next call). PC: the field. A real 1-byte field only.
+ *
+ * PS1_COPY_BYTES8_VIEW(dst, src): PS1_COPY_BYTES8 between two 8-byte objects of different types with one layout (four s16: an
+ * SVECTOR into a StgPos; the overlays' `*(P8 *)&dst = *(P8 *)&src`, the "incompatible-view" form, R1). PC: the 8 bytes copied in
+ * order. Both objects exactly 8 bytes.
+ *
+ * PS1_SET_BYTE_QUAD_WORD(b0, b1, b2, b3, word): the word store the original makes (one `sw`) over four adjacent byte fields (a
+ * word copied from another record's four bytes, read with PS1_GET_BYTE_QUAD_WORD: the "wide-store" form, R1). PC: each byte gets
+ * its lane of word (the PS1's little-endian order). Four 1-byte fields b0..b3 at consecutive offsets, b0 word-aligned.
+ *
  * An unset local (R2) uses PS1_RESIDUE(lv) (include/ps1ptr.h): nothing on the PS1, where the original leaves the slot
  * unwritten; 0 on the PC, the value the FUNCTIONAL bodies and functests use.
  *
  * ps1-split macros: PS1_GET_HALF_PAIR_WORD, PS1_GET_BYTE_QUAD_WORD, PS1_OR_HALF_PAIR_WORD, PS1_GET_WORD_HI_S16, PS1_GET_WORD_HI_U16,
- * PS1_AND_WORD_LO_U16, PS1_OR_WORD_VIA, PS1_RESIDUE (include/ps1ptr.h) (user 2026-11-19, R1/R2) */
+ * PS1_AND_WORD_LO_U16, PS1_OR_WORD_VIA, PS1_SET_MATRIX_PAD_WORD, PS1_SET_WORD_HALF, PS1_SET_WORD_BYTE,
+ * PS1_COPY_BYTES8, PS1_GET_BYTES_HALF, PS1_SET_WORD_SCALAR, PS1_COPY_BYTES8_VIEW, PS1_SET_BYTE_QUAD_WORD, PS1_GET_S8_SCALAR, PS1_RESIDUE (include/ps1ptr.h) (user 2026-11-19, R1/R2) */
 #ifdef VERSION_PC
 #define PS1_GET_HALF_PAIR_WORD(lo, hi) ((u32)*PS1_HALF_FIELD_(lo) | (u32)*PS1_HALF_FIELD_(hi) << 16)
 #define PS1_GET_BYTE_QUAD_WORD(b0, b1, b2, b3) \
@@ -162,6 +199,28 @@ static inline void ps1_or_half_pair_word_(u16 *lo, u16 *hi, u32 mask) { *lo |= (
 #define PS1_GET_WORD_HI_U16(word) ((u16)((u32)(word) >> 16 + 0 * sizeof(char[1 - 2 * (sizeof(word) != 4)])))
 #define PS1_AND_WORD_LO_U16(word, mask) ((word) &= (u32)(u16)(mask) | 0xFFFF0000u + 0 * sizeof(char[1 - 2 * (sizeof(word) != 4)]))
 #define PS1_OR_WORD_VIA(base, off, word, mask) ((void)(base), (word) |= (u32)(mask) + 0 * sizeof(char[1 - 2 * (sizeof(word) != 4)]))
+#define PS1_COPY_BYTES8(dst, src) ((dst) = (src), (void)sizeof(char[1 - 2 * (sizeof(dst) != 8)]))
+#define PS1_GET_BYTES_HALF(p) ((u16)((u32)((const u8 *)(p))[0] | (u32)((const u8 *)(p))[1] << 8))
+#define PS1_SET_WORD_SCALAR(word, v) ((word) = (v) + 0 * sizeof(char[1 - 2 * (sizeof(word) != 4)]))
+#define PS1_GET_S8_SCALAR(field) ((s8)(field) + 0 * sizeof(char[1 - 2 * (sizeof(field) != 1)]))
+static inline void ps1_copy_bytes8_(void *dst, const void *src) {
+    u32 i_;
+    for (i_ = 0; i_ < 8; i_++) {
+        ((u8 *)dst)[i_] = ((const u8 *)src)[i_];
+    }
+}
+#define PS1_COPY_BYTES8_VIEW(dst, src) \
+    (ps1_copy_bytes8_(&(dst), &(src)), (void)sizeof(char[1 - 2 * (sizeof(dst) != 8 || sizeof(src) != 8)]))
+#define PS1_SET_BYTE_QUAD_WORD(b0, b1, b2, b3, word) \
+    ((b0) = (u8)((u32)(word) + 0 * sizeof(char[1 - 2 * (sizeof(b0) != 1 || sizeof(b1) != 1 || sizeof(b2) != 1 || sizeof(b3) != 1)])), \
+     (b1) = (u8)((u32)(word) >> 8), (b2) = (u8)((u32)(word) >> 16), (b3) = (u8)((u32)(word) >> 24))
+static inline u32 ps1_word_put_(u32 w, u32 shift, u32 mask, u32 v) { return (w & ~(mask << shift)) | ((v & mask) << shift); }
+#define PS1_SET_WORD_HALF(word, n, v) \
+    ((word) = ps1_word_put_((u32)(word), 16u * (n), 0xFFFFu, (u32)(v)) + 0 * sizeof(char[1 - 2 * (sizeof(word) != 4 || (n) > 1)]))
+#define PS1_SET_WORD_BYTE(word, n, v) \
+    ((word) = ps1_word_put_((u32)(word), 8u * (n), 0xFFu, (u32)(v)) + 0 * sizeof(char[1 - 2 * (sizeof(word) != 4 || (n) > 3)]))
+/* the typed helper ps1_set_matrix_pad_word_ is in include/psyq/libgte.h, beside the MATRIX layout it asserts */
+#define PS1_SET_MATRIX_PAD_WORD(mat, word) ps1_set_matrix_pad_word_(&(mat), (u32)(word))
 #else
 #define PS1_GET_HALF_PAIR_WORD(lo, hi) (*(u32 *)&(lo))
 #define PS1_GET_BYTE_QUAD_WORD(b0, b1, b2, b3) (*(u32 *)&(b0))
@@ -170,6 +229,16 @@ static inline void ps1_or_half_pair_word_(u16 *lo, u16 *hi, u32 mask) { *lo |= (
 #define PS1_GET_WORD_HI_U16(word) (((u16 *)&(word))[1])
 #define PS1_AND_WORD_LO_U16(word, mask) (*(u16 *)&(word) &= (mask))
 #define PS1_OR_WORD_VIA(base, off, word, mask) (*(u32 *)((u8 *)(base) + (off)) |= (u32)(mask))
+#define PS1_SET_MATRIX_PAD_WORD(mat, word) (*(u32 *)&(mat).m[2][2] = (u32)(word))
+#define PS1_SET_WORD_HALF(word, n, v) (((u16 *)&(word))[n] = (v))
+typedef struct { u8 b[8]; } Ps1Bytes8_;
+#define PS1_COPY_BYTES8(dst, src) (*(Ps1Bytes8_ *)&(dst) = *(Ps1Bytes8_ *)&(src))
+#define PS1_GET_BYTES_HALF(p) (*(u16 *)(p))
+#define PS1_SET_WORD_SCALAR(word, v) (*(u32 *)&(word) = (u32)(v))
+#define PS1_GET_S8_SCALAR(field) (*(s8 *)&(field))
+#define PS1_COPY_BYTES8_VIEW(dst, src) (*(Ps1Bytes8_ *)&(dst) = *(Ps1Bytes8_ *)&(src))
+#define PS1_SET_BYTE_QUAD_WORD(b0, b1, b2, b3, word) (*(u32 *)&(b0) = (u32)(word))
+#define PS1_SET_WORD_BYTE(word, n, v) (((u8 *)&(word))[n] = (v))
 #endif
 
 #if !defined(VERSION_PC) && !defined(PERMUTER) && !defined(M2CTX)

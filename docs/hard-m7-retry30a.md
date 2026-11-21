@@ -4,7 +4,7 @@ The rows of m7-retry29a's ranked list (`.team/codegen1.tsv`, 128 codegen-class F
 `tools/diff.py FUNC --unit U --nonmatching --full` and counted by **real** differing lines (markers `r`, `|`, `<`, `>`; the `i` lines
 are address offsets only). Skipped without a try: rows whose file swfix's branch changes (its FAKEMATCH work), rows that build the asm as
 written apart from offsets (swfix's FAKEMATCH set: st06 `func_80108F6C`, st11 `func_80106D00`'s family has the `a0`/`s0` line below,
-main `func_80047EC8`, `func_80030D30`), rows whose note names a refused form (st00 `func_80112F70` MATRIX padding, st02
+main `Effect_draw_radial_lines`, `func_80030D30`), rows whose note names a refused form (st00 `func_80112F70` MATRIX padding, st02
 `func_80103704` third argument, st05 `func_801188C0` read moved above stores), the never-touch rows, and rows already studied to a
 wall by earlier tasks (the 456 B family's 17 per-function flags, m7-retry16c; the 260 B family's `a0`/`s0`, m7-families2; main
 `func_80060618`, m7-regperm2; main `func_80015DB4` / `func_800137D4`, the `D_800A4D40` ordering-table order of support

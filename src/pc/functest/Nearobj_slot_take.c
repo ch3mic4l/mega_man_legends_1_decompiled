@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM placements, masks and expected values derived by hand from the asm. */
-/* Equivalence test of the `func_8003545C` (MATCHING since m7-farmperm4) (src/main/game_8003545C.c, 132 bytes, the play path's stop after Actor_aim_pitch_step on the UP-TRIANGLE variant, m7-userpath35): takes one slot
- * of the near-object table. The asm is func_8003545C.s of the matching build's split. With fx (a0, kept in a3) and addr (a1):
+/* Equivalence test of the `Nearobj_slot_take` (MATCHING since m7-farmperm4) (src/main/game_8003545C.c, 132 bytes, the play path's stop after Actor_aim_pitch_step on the UP-TRIANGLE variant, m7-userpath35): takes one slot
+ * of the near-object table. The asm is Nearobj_slot_take.s of the matching build's split. With fx (a0, kept in a3) and addr (a1):
  *
  *   - a0 = the word D_80098798 (read once); when it is >= 0xFFFFFF00 (unsigned) the function returns -1 at once, nothing written;
  *   - v1 = 0, a2 = 0x80000000; while (a0 & a2): v1 = v1 + 1, ending with -1 (nothing written) when v1 reaches 0x18, else a2 >>= 1;
@@ -24,7 +24,7 @@
 
 #include <stdlib.h>
 
-_Static_assert(FT_SAME_TYPE(FtFxLookup, func_8003545C), "the lookup hook type of wraps.h is the declaration of func_8003545C (include/actorhelpers.h)");
+_Static_assert(FT_SAME_TYPE(FtFxLookup, Nearobj_slot_take), "the lookup hook type of wraps.h is the declaration of Nearobj_slot_take (include/actorhelpers.h)");
 
 #define HI (1u << 31) /* the top bit: slot 0, and the KSEG0 base of a PS1 address */
 #define MASK_OFF 0x00098798u /* D_80098798 */
@@ -159,12 +159,12 @@ static void row_run(const Row *r) {
         wr(&want, r->w[k].off, r->w[k].val);
 
     fm_load(&entry);
-    rc = (s8)func_8003545C(ps1ram + r->fxoff, (s32)(r->rowoff - 4));
+    rc = (s8)Nearobj_slot_take(ps1ram + r->fxoff, (s32)(r->rowoff - 4));
     fm_save(&got_c);
     fm_copy(&got_m, &entry);
     rm = model(&got_m, r->fxoff, r->rowoff - 4, F_NONE);
-    if (rc != r->ret || rm != r->ret || fm_cmp("func_8003545C", "the C", &want, &got_c) || fm_cmp("func_8003545C", "the model", &want, &got_m)) {
-        fprintf(stderr, "func_8003545C row mask 0x%08X: ret C %d model %d want %d\n", r->mask, (int)rc, (int)rm, (int)r->ret);
+    if (rc != r->ret || rm != r->ret || fm_cmp("Nearobj_slot_take", "the C", &want, &got_c) || fm_cmp("Nearobj_slot_take", "the model", &want, &got_m)) {
+        fprintf(stderr, "Nearobj_slot_take row mask 0x%08X: ret C %d model %d want %d\n", r->mask, (int)rc, (int)rm, (int)r->ret);
         nrow_fail++;
     }
     nfar_ok += (unsigned)fm_far_controls(&want, &got_c, &got_m, &nfar_run);
@@ -254,12 +254,12 @@ static void run_case(void) {
     fm_save(&base);
     entry_image(&entry, &base, mask, rowoff, rowval);
     fm_load(&entry);
-    rc = (s8)func_8003545C(ps1ram + fxoff, (s32)(rowoff - 4));
+    rc = (s8)Nearobj_slot_take(ps1ram + fxoff, (s32)(rowoff - 4));
     fm_save(&got_c);
     fm_copy(&got_m, &entry);
     rm = model(&got_m, fxoff, rowoff - 4, F_NONE);
     if (rc != rm || !fm_equal(&got_c, &got_m)) {
-        fprintf(stderr, "func_8003545C case mask 0x%08X row 0x%X fx 0x%X: C %d model %d\n", mask, rowoff, fxoff, (int)rc, (int)rm);
+        fprintf(stderr, "Nearobj_slot_take case mask 0x%08X row 0x%X fx 0x%X: C %d model %d\n", mask, rowoff, fxoff, (int)rc, (int)rm);
         FT_CHECK(0);
     }
     FT_CHECK(rc == rm);
@@ -275,7 +275,7 @@ static void run_case(void) {
     fm_load(&base);
 }
 
-void functest_func_8003545C(void) {
+void functest_Nearobj_slot_take(void) {
     static FmImg saved;
     unsigned i;
     int f;
@@ -302,10 +302,10 @@ void functest_func_8003545C(void) {
         FT_CHECK(ct.slot[i] > 40);
     for (f = F_NONE + 1; f < F_NFLAW; f++) {
         if (rej[f] < 3)
-            fprintf(stderr, "func_8003545C: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
+            fprintf(stderr, "Nearobj_slot_take: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
         FT_CHECK(rej[f] >= 3);
     }
-    printf("func_8003545C: %u rows + %u cases; %u far-store controls (all rejected); flawed models rejected:", nrows, ct.cases, nfar_run);
+    printf("Nearobj_slot_take: %u rows + %u cases; %u far-store controls (all rejected); flawed models rejected:", nrows, ct.cases, nfar_run);
     for (f = F_NONE + 1; f < F_NFLAW; f++)
         printf(" %u/%u", rej[f], flawruns[f]);
     printf("\n");

@@ -1,9 +1,9 @@
 /* DATA-OK: test fixture, not game data (formula and seeded bytes, offsets only). */
-/* Equivalence test of the FUNCTIONAL `func_80065384` (src/main/game_80064060.c): the checksums of the save image. The image is the 0x1F00 bytes of Cd_sector_ring
+/* Equivalence test of `Save_image_seal` (MATCHING) (src/main/game_80064060.c): the checksums of the save image. The image is the 0x1F00 bytes of Cd_sector_ring
  * (Save_image_build packs it); this function puts a random word at each of six seed positions of the ring (offsets 0x170, 0x1B0, 0x1F0, 0x370, 0x1D30, 0x1EE0: two
  * BIOS `rand` calls each, the first the high half, `rand() << 16 | rand()`, in that order), folds six ranges of the ring's words into three sums each and
  * stores the three results after each seed word, then combines the results into the four words at 0x1EF0..0x1EFC. Read from the asm
- * (func_80065384.s of the matching build's split), instruction by instruction:
+ * (Save_image_seal.s of the matching build's split), instruction by instruction:
  *   - a block [first, end) (word indices) with the seed S = the word at 4 * end: s10 += rotate-left-16(w), and by the parity of the word index i: odd
  *     s14 += w ^ (S + i), even s18 += w ^ (S + i); the three sums start at 0; the stores: word 4*end+4 = (S ^ m0) + s10 (m0 = 0 or 0xFFFFFFFF, ~S being the
  *     second), 4*end+8 = (S ^ m1) + s14, 4*end+0xC = (S ^ m2) + s18;
@@ -16,7 +16,7 @@
  *     (w1EFC ^ 0x55555555).
  * Three independent expectations (savesum.h, its head says how each was made):
  *   (1) LITERAL IMAGES: for 18 nonzero payloads (kinds 'F', 'G', 'S': every word distinct with differing halves; only the gap words nonzero; one word nonzero at the
- *       first and last word of each block) the 28 words the pack stores and the next `rand` value, produced by running the original asm (func_80065384.s) on a small
+ *       first and last word of each block) the 28 words the pack stores and the next `rand` value, produced by running the original asm (Save_image_seal.s) on a small
  *       R3000 interpreter, not by any C. Both the C and the model must leave the pre-image plus exactly those 28 words in ALL of ps1ram (the 2 MiB), and the rand
  *       generator at the literal state. A rotation by 8 instead of 16, a block one word too long or too short, swapped parity or a masks swap each changes a literal;
  *   (2) the model `ss_pack`: the six blocks written out one by one with literal bounds, in the asm's load/store order, sharing nothing with the production C's
@@ -38,7 +38,7 @@
 #include "runtime.h"
 #include "savesum.h"
 
-void func_80065384(void);
+void Save_image_seal(void);
 
 #define RING SS_RING
 #define RW(o) SS_W(o)
@@ -121,12 +121,12 @@ static void by_construction_zero(u32 seed) {
     w[0x7BC] = ~w[0x7BD] + (w[0x7BE] ^ 0xAAAAAAAAu) + (w[0x7BF] ^ 0x55555555u);
     world(1, 1);
     psyq_srand(seed);
-    func_80065384();
+    Save_image_seal();
     for (k = 0; k < 0x7C0; k++) {
         if (w[k] != RW(4 * k) && (k == 0x5C || k == 0x6C || k == 0x7C || k == 0xDC || k == 0x74C || k == 0x7B8 || (k >= 0x5D && k < 0x60) ||
                                   (k >= 0x6D && k < 0x70) || (k >= 0x7D && k < 0x80) || (k >= 0xDD && k < 0xE0) || (k >= 0x74D && k < 0x750) ||
                                   (k >= 0x7B9 && k < 0x7C0))) {
-            fprintf(stderr, "func_80065384: closed form differs at word 0x%X\n", k);
+            fprintf(stderr, "Save_image_seal: closed form differs at word 0x%X\n", k);
             FT_CHECK(0);
         }
     }
@@ -145,7 +145,7 @@ static int one(u32 kind, u32 seed) {
     memcpy(after_m, ps1ram, PS1_RAM_SIZE);
     memcpy(ps1ram, pre, PS1_RAM_SIZE);
     psyq_srand(seed * 7u + 1u);
-    func_80065384();
+    Save_image_seal();
     rc = (u32)psyq_rand();
     ncase++;
     if (memcmp(ps1ram, after_m, PS1_RAM_SIZE) != 0 || rc != rm) {
@@ -153,7 +153,7 @@ static int one(u32 kind, u32 seed) {
     }
     if (ss_flaw == 0) {
         if (bad) {
-            fprintf(stderr, "func_80065384: kind %u seed %u differs\n", kind, seed);
+            fprintf(stderr, "Save_image_seal: kind %u seed %u differs\n", kind, seed);
         }
         FT_CHECK(!bad);
     }
@@ -185,11 +185,11 @@ static int lit_row(const SsLit *l, int run_c) {
     ss_lit_expect(l, want);
     if (run_c) {
         psyq_srand(l->srand_seed);
-        func_80065384();
+        Save_image_seal();
         rc = (u32)psyq_rand();
         d = first_diff(ps1ram, want);
         if (d != 0) {
-            fprintf(stderr, "func_80065384: literal %c/%u: C differs from the literal image at ps1ram offset 0x%X\n", l->kind, (u32)l->param, d - 1);
+            fprintf(stderr, "Save_image_seal: literal %c/%u: C differs from the literal image at ps1ram offset 0x%X\n", l->kind, (u32)l->param, d - 1);
         }
         FT_CHECK(d == 0);
         FT_CHECK(rc == l->next_rand);
@@ -225,7 +225,7 @@ static void literal_rows(void) {
     }
 }
 
-void functest_func_80065384(void) {
+void functest_Save_image_seal(void) {
     u32 i;
     int bad;
 
@@ -250,7 +250,7 @@ void functest_func_80065384(void) {
             }
         }
         if (bad == 0) {
-            fprintf(stderr, "func_80065384: flaw %u not detected\n", i);
+            fprintf(stderr, "Save_image_seal: flaw %u not detected\n", i);
         }
         FT_CHECK(bad > 0);
         /* and against the literal images (the model alone: the C is not the flawed one) */
@@ -263,7 +263,7 @@ void functest_func_80065384(void) {
             }
             lit_flawed_fail[i] = (unsigned)bad;
             if (bad == 0) {
-                fprintf(stderr, "func_80065384: flaw %u not detected by the literal images\n", i);
+                fprintf(stderr, "Save_image_seal: flaw %u not detected by the literal images\n", i);
             }
             FT_CHECK(bad > 0);
         }

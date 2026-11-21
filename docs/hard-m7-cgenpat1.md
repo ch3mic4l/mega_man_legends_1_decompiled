@@ -95,7 +95,7 @@ The other 31 rows of the tally are dropped as evidence for this mechanism:
   (`new_var` copies + block); st13 `func_8010D928` (the cited row is its caller `func_8010DEF4`, block + statement
   expression);
 - the cited `do` belongs to another function (4): main `func_800176DC` (`hard.md:726`: the enclosing palette function's
-  block; `func_800176DC` is its callee), `func_80015DB4` (`hard.md:780`: `func_8003EB08`'s block), `func_80048EA4`
+  block; `func_800176DC` is its callee), `func_80015DB4` (`hard.md:780`: `Actor_action_step_ledge`'s block), `func_80048EA4`
   (`hard-m7-stops9.md:57`: the tail block of `func_80046438`, `hard-dwaudit.md:94`); st19 `func_80104124`
   (`hard-ptrorder.md:865`: st0a `func_80111C3C`);
 - no block boundary in the cited form (13): main `func_800177CC` (the recorded best assigns an indeterminate pointer,

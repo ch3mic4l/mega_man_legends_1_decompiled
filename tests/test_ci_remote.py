@@ -6,6 +6,7 @@ No real host is touched: `CI_REMOTE_SSH` names a fake ssh that runs the remote c
 one prints). ci_local.sh itself runs in a scratch repo with a stub `make` that only records its targets.
 """
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -233,7 +234,7 @@ def test_ci_local_steps_rejected(local_repo, args):
 # and no make for the disc checks may run here: each check runs its script --no-build on the fetched programs.
 PY_STUB = """#!/usr/bin/env bash
 echo "$*" >>"$PY_LOG"
-case "$1" in tools/pc/pc_farm_build.py) echo "$FARM_LINE"; [[ $FARM_LINE != *FAIL* ]] ;; esac
+case "$1" in tools/pc/pc_farm_build.py) echo "$FARM_LINE"; [[ $FARM_LINE != *"NO VERDICT"* ]] || exit 2; [[ $FARM_LINE != *FAIL* ]] ;; esac
 """
 DISC = ["pc-cd", "pc-xa", "pc-data", "pc-gtelib"]
 
@@ -295,6 +296,59 @@ def test_ci_local_farm_fail_stops(local_repo):
     r, targets = ci_local(local_repo, "--steps", "pc-farm-build,pc-cd")
     assert r.returncode == 1, r.stdout + r.stderr
     assert targets == BASE and logged(tmp / "py.log") == ["tools/pc/pc_farm_build.py --local-in-window"]
+
+
+def test_ci_local_farm_no_verdict_is_exit_3_and_its_own_line(local_repo):
+    # m7-tiptest1: a farm build queued past its deadline is no verdict, not a failure: exit 3 and `ci_local: <sha>: NO VERDICT (...)`
+    repo, env, tmp = farm_repo(local_repo)
+    env["FARM_LINE"] = ("pc-farm-build: NO VERDICT: queued 14400 s (job x never started before the 14400 s deadline, --where any; it is cancelled) "
+                        "(nothing was built here; retry the farm)")
+    r, targets = ci_local(local_repo, "--steps", "pc-farm-build,pc-test-farm")
+    assert r.returncode == 3, r.stdout + r.stderr
+    assert targets == BASE                                   # nothing after the step without a verdict
+    assert re.search(r"^ci_local: [0-9a-f]+: NO VERDICT \(pc-farm-build: queued 14400 s \(job x never started", r.stdout, re.M), r.stdout
+    assert not re.search(r"^ci_local: [0-9a-f]+: (PASS|FAIL)", r.stdout, re.M)
+
+
+def test_ci_local_functest_no_verdict_through_make_is_exit_3(local_repo):
+    # make exits 2 for any failed recipe: the step's log decides (functest_farm's `pc-functest FARM: NO VERDICT:` line)
+    repo, env, tmp = farm_repo(local_repo)
+    env["FARM_LINE"] = "pc-farm-build: PASS (abc: job 1 on n, 38 programs, build 1 s wall, peak 1 MB, fetched 1.0 MB)"
+    make = Path(env["PATH"].split(":")[0]) / "make"
+    make.write_text(make.read_text() + '[[ "$*" != *pc-test-farm* ]] || { echo "pc-functest FARM: NO VERDICT: deadline: 3 of 24 job(s) still queued"; exit 2; }\n')
+    r, targets = ci_local(local_repo, "--steps", "pc-farm-build,pc-test-farm")
+    assert r.returncode == 3, r.stdout + r.stderr
+    assert "NO VERDICT (pc-test-farm: deadline: 3 of 24 job(s) still queued)" in r.stdout
+
+
+def test_ci_local_a_real_failure_with_no_verdict_text_elsewhere_stays_a_failure(local_repo):
+    repo, env, tmp = farm_repo(local_repo)
+    env["FARM_LINE"] = "pc-farm-build: FAIL (ninja build/pc: NO VERDICT: is not at the line start)"
+    r, _ = ci_local(local_repo, "--steps", "pc-farm-build")
+    assert r.returncode == 1 and re.search(r"^ci_local: [0-9a-f]+: FAIL \(pc-farm-build", r.stdout, re.M), r.stdout[-600:]
+
+
+# --- tools/servbot_ci_local_check.sh (Servbot's farmtest check): PASS, FAIL, NO VERDICT, still running ---------------------------------
+
+def check(tmp_path, out, rc):
+    o, e = tmp_path / "out", tmp_path / "exit"
+    o.write_text(out)
+    if rc is not None:
+        e.write_text(f"{rc}\n")
+    r = run([str(ROOT / "tools/servbot_ci_local_check.sh"), "abc123", str(e), str(o)])
+    return r.returncode, r.stdout.splitlines()[0] if r.stdout else ""
+
+
+def test_farmtest_check_reads_each_verdict(tmp_path):
+    head = "ci_local: testing abc in /w (logs: /w.logs)\n"
+    assert check(tmp_path, head, None) == (2, "")                                                  # still running
+    assert check(tmp_path, head + "ci_local: abc: PASS (setup, clean tree) in 2s, worktree removed\n", 0) == (0, "farmtest abc123: PASS (logs: /w.logs)")
+    rc, line = check(tmp_path, head + "ci_local: abc: FAIL (pc-test-farm, exit 2), log: x, worktree kept: /w\n", 1)
+    assert rc == 1 and line.startswith("farmtest abc123 exit 1: FAIL (pc-test-farm") and "NO VERDICT" not in line
+    rc, line = check(tmp_path, head + "ci_local: pc-farm-build ... NO VERDICT (exit 2), log: l\n"
+                     "ci_local: abc: NO VERDICT (pc-farm-build: queued 14400 s (job x never started)), log: l, worktree kept: /w\n", 3)
+    assert (rc, line) == (1, "farmtest abc123: NO VERDICT: pc-farm-build: queued 14400 s (job x never started) (exit 3) (logs: /w.logs)")
+    assert check(tmp_path, head, 3)[0] == 1                                                         # exit 3 with no line: a failure
 
 
 # --- ci_remote.sh against the fake host --------------------------------------------------------------------------------

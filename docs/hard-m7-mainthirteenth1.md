@@ -1,6 +1,6 @@
 # Hard functions of m7-mainthirteenth1 (lane 3, r1, 2026-10-28)
 
-Five least-tried main functions, smallest first, MATCHING only, no devices. Matched: `func_80068388`, `func_8003E4A8` (see `docs/naming.md`, "m7-mainthirteenth1"). The rest below.
+Five least-tried main functions, smallest first, MATCHING only, no devices. Matched: `func_80068388`, `Actor_action_clear_obstruction` (see `docs/naming.md`, "m7-mainthirteenth1"). The rest below.
 
 ## func_80062CF0 (`game_8006259C.c`, ASM, 872 B)
 

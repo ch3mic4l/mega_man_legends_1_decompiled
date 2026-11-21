@@ -11,16 +11,16 @@ extern u16 D_800B52CC;
 extern u16 D_800B52EC;
 s32 func_8004324C(s8 *arg0);
 
-extern u32 D_800D92B4[];
+extern u32 Shl0d_state_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_800D92B4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_800D8804(StgRec *obj) {
-    PS1_FN(StgFn, D_800D92B4[obj->f08])(obj);
+/* Runs the state handler of a stage record: calls the function that the table Shl0d_state_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void Stg_dispatch_state(StgRec *obj) {
+    PS1_FN(StgFn, Shl0d_state_handlers[obj->f08])(obj);
 }
 
 s32 func_8001A050(s32 arg0, StgPos *arg1);
-s32 func_800D8A6C(StgRec *rec);
-void func_800D8AB8(StgRec *rec);
+s32 Shl_test_player_effect_end(StgRec *rec);
+void Shl_update_beam_transform(StgRec *rec);
 void func_800D8D08(StgRec *rec);
 s32 Shl_probe_beam_path(StgRec *rec);
 s32 Shl_test_beam_contact(StgRec *rec);
@@ -32,18 +32,24 @@ extern s32 D_800D9288[8];
 extern u8 D_800D92A8[12];
 
 /* Init: Nearobj_mask_clear(f0D), then f08 = 1 and f09, state, f0B, f0C, f0D, f0E, f0F = 0, f00 |= 6, f06 |= 0x20. With
- * idx = byte 2 of the player's row 0xD: byte +0xBD = 8, +0xBE = D_800D9260[idx], +0xBF = D_800D9258[idx],
- * fC0 = D_800D9268[idx], fC4 = func_800375D4(D_800B51B0, 0xD), word +0xC8 = D_800D9288[idx]. Then func_800D8AB8(rec),
+ * variant = byte 2 of the player's row 0xD: byte +0xBD = 8, +0xBE = D_800D9260[variant], +0xBF = D_800D9258[variant],
+ * fC0 = D_800D9268[variant], fC4 = func_800375D4(D_800B51B0, 0xD), word +0xC8 = D_800D9288[variant]. Then Shl_update_beam_transform(rec),
  * fB4 = 0x02808080, func_8002F9C4(rec, 0), clears the 16 words from +0xCC, f78 = D_800D92A8, func_800D8D08(rec) and
  * func_8001A050(0x136, &pos). */
-/* Proposed Shl_initialize_segmented_beam: seed player-slot 0xD beam variants,
- * transform and contact segments, register the record, and play sound 0x136.
- * Its named-player-row extent finding needs a separate body-change task. */
-void func_800D8840(StgRec *rec) {
-    u8 idx; /* narrow, as the original (lbu then andi 0xFF): a u32/s32 index changes 12 lines and shrinks the function from 328 to 324 bytes */
+/* State 0: seeds the beam from the variant in the player's slot-0xD row (widths,
+ * lengths, contact value), builds its transform and contact segments, registers the
+ * record and plays sound 0x136. */
+void Shl_initialize_segmented_beam(StgRec *rec) {
+    u8 variant; /* narrow, as the original (lbu then andi 0xFF): a u32/s32 index changes 12 lines and shrinks the function from 328 to 324 bytes */
     u8 i; /* narrow loop count, as the original (andi 0xFF, sltiu 0x10): a u32 changes 13 lines and shrinks the function from 328 to 316 bytes */
+    u8 *row_byte;
 
     Nearobj_mask_clear(rec->f0D);
+    /* Byte 2 of the player's slot-0xD row (+0x55E; the per-slot rows of Player_work, actorhelpers.h), its declared field. The original forms
+     * this address right after Nearobj_mask_clear (lui/addiu 0x800B570E at +0x70, in a0) and holds it across the record stores to the load at
+     * +0xA4, then derives func_800375D4's argument from it (addiu -0x55E): the one-use pointer of D7 R1 (11-02/11-11), set once after the call
+     * with no call before its use. Set at the read instead it also matches, but not early; a direct field read is 8 lines off (score 675). */
+    row_byte = &((PL_WORK *)D_800B51B0)->f4F4.pad53D[0x21];
     rec->f08 = 1;
     rec->f09 = 0;
     rec->state = 0;
@@ -54,17 +60,14 @@ void func_800D8840(StgRec *rec) {
     rec->f0F = 0;
     rec->f00 |= 6;
     rec->f06 |= 0x20;
-    /* Byte 2 of the player's slot-0xD row: the per-slot rows of Player_work, 32 of 8 bytes from +0x4F4 to the record's end (actorhelpers.h, Player_row_offset).
-     * The two-level view on the symbol itself is kept for the match: the original forms this byte's address in a register and derives the record's
-     * address for func_800375D4 from it (addiu -0x55E); a `(u8 *)pl + 0x55E` read or a call with `(u8 *)pl` folds both into direct symbol references (8 lines off). */
-    idx = (*(u8 (*)[32][8])((u8 *)(PL_WORK *)D_800B51B0 + 0x4F4))[0xD][2]; /* PS1-layout */
+    variant = *row_byte;
     *((u8 *)rec + 0xBD) = 8; /* PS1-layout */
-    *((u8 *)rec + 0xBE) = D_800D9260[idx]; /* PS1-layout */
-    *((u8 *)rec + 0xBF) = D_800D9258[idx]; /* PS1-layout */
-    rec->fC0 = D_800D9268[idx];
+    *((u8 *)rec + 0xBE) = D_800D9260[variant]; /* PS1-layout */
+    *((u8 *)rec + 0xBF) = D_800D9258[variant]; /* PS1-layout */
+    rec->fC0 = D_800D9268[variant];
     rec->fC4 = func_800375D4(D_800B51B0, 0xD);
-    *(s32 *)((u8 *)rec + 0xC8) = D_800D9288[idx]; /* PS1-layout */
-    func_800D8AB8(rec);
+    *(s32 *)((u8 *)rec + 0xC8) = D_800D9288[variant]; /* PS1-layout */
+    Shl_update_beam_transform(rec);
     rec->fB4 = 0x02808080;
     func_8002F9C4((u8 *)rec, 0);
     for (i = 0; i < 16; i++) {
@@ -76,18 +79,18 @@ void func_800D8840(StgRec *rec) {
 }
 
 
-/* Per-frame step: sets the byte at +0xBD to n + 8 when n < 0x40, else to 0x40. When func_800D8A6C returns nonzero (low byte) it plays sound
+/* Per-frame step: sets the byte at +0xBD to n + 8 when n < 0x40, else to 0x40. When Shl_test_player_effect_end returns nonzero (low byte) it plays sound
  * 0x137 at pos and releases the record (func_80031930). Otherwise it replaces the byte +0xBD with a nonzero Shl_probe_beam_path result, stores
  * 0x02808080 in fB4 when Shl_test_beam_contact is nonzero, and tests the halfword at PL_WORK+0x562: when it is 0 it plays sound 0x137 and releases
- * the record; else it decrements it (unless it is 0x7FFF) and calls func_800D8AB8 and func_800D8D08. */
+ * the record; else it decrements it (unless it is 0x7FFF) and calls Shl_update_beam_transform and func_800D8D08. */
 /* Proposed Shl_update_segmented_beam: grow the beam level and probe its path.
  * The player gate or timer ends it with sound 0x137; otherwise refresh the
  * transform and contact segments. FUNCTIONAL with an assembly-derived test. */
-/* Per-frame step of a lit effect: the level byte +0xBD grows by 8 up to 0x40, and func_800D8A6C (nonzero low byte) ends the effect at once with
+/* Per-frame step of a lit effect: the level byte +0xBD grows by 8 up to 0x40, and Shl_test_player_effect_end (nonzero low byte) ends the effect at once with
  * sound 0x137. Otherwise Shl_probe_beam_path may replace the level, Shl_test_beam_contact lights the colour +0xB4 (0x02808080), and the player's timer +0x562
- * decides: at 0 the record is freed with sound 0x137, else it is counted down (unless 0x7FFF) and the record is redrawn (func_800D8AB8) and stepped
+ * decides: at 0 the record is freed with sound 0x137, else it is counted down (unless 0x7FFF) and the record is redrawn (Shl_update_beam_transform) and stepped
  * (func_800D8D08). */
-/* FAKEMATCH(D7): the byte pair +0xBC is reached through a pointer taken at entry and used again after func_800D8A6C (one distinct field, refused 2026-10-26 / 11-02) */
+/* FAKEMATCH(D7): the byte pair +0xBC is reached through a pointer taken at entry and used again after Shl_test_player_effect_end (one distinct field, refused 2026-10-26 / 11-02) */
 void func_800D8988(StgRec *rec) {
     u8 *pair;
     s16 *timer;
@@ -97,7 +100,7 @@ void func_800D8988(StgRec *rec) {
     pair = (u8 *)rec + 0xBC; /* PS1-layout */
     level = pair[1]; /* PS1-layout */
     pair[1] = (level < 0x40) ? level + 8 : 0x40; /* PS1-layout */
-    if ((func_800D8A6C(rec) & 0xFF) != 0) { /* the result is tested as a byte: without the mask 8 lines differ and the function shrinks from 228 to 224 bytes */
+    if ((Shl_test_player_effect_end(rec) & 0xFF) != 0) { /* the result is tested as a byte: without the mask 8 lines differ and the function shrinks from 228 to 224 bytes */
         func_8001A050(0x137, &rec->pos);
         func_80031930((u8 *)rec);
     } else {
@@ -116,18 +119,15 @@ void func_800D8988(StgRec *rec) {
             if (*timer != 0x7FFF) {
                 *timer -= 1;
             }
-            func_800D8AB8(rec);
+            Shl_update_beam_transform(rec);
             func_800D8D08(rec);
         }
     }
 }
 
-/* The copy of shl_0c's func_800D8D28 (identical code): 0 when the flags share a bit and func_8004324C returns nonzero, else 1.
+/* The copy of shl_0c's Shl_test_player_effect_end (identical code): 0 when the flags share a bit and func_8004324C returns nonzero, else 1.
  * The record parameter is unused: func_800D8988 passes it (the a0 move in the call's delay slot), which shl_0c's copy does not. */
-/* Proposed Shl_test_player_effect_end: the same player termination gate as
- * shl_0c:func_800D8D28; the record parameter is unused. The family rename
- * waits for the shl_0c caller plain-form fixes. */
-s32 func_800D8A6C(StgRec *rec) {
+s32 Shl_test_player_effect_end(StgRec *rec) {
     if (D_800B52CC & D_800B52EC) {
         if (func_8004324C((s8 *)D_800B51B0) != 0) {
             return 0;
@@ -144,11 +144,10 @@ extern u8 D_800B5578[];
  * at D_800B5578 << 16 plus (f44/f46/f48 << 8); the upper halves of fix go to pos and to fAC/fAE/fB0, fix2 = fix,
  * pos2 = pos. Then f44/f46/f48 = vector * (s8 at +0xBF) >> 4, and the matrix is scaled by (word at +0xC8,
  * word at +0xC8, (s8 at +0xBE) * (u8 at +0xBD)). */
-/* Proposed Shl_update_beam_transform: build the player-aimed beam matrix
- * and current/saved positions from D_800B5578; derive its path step and scale
- * width and level-dependent length. Its initializer caller has an extent
- * finding, so the symbol rename remains proposed. */
-void func_800D8AB8(StgRec *rec) {
+/* Builds the player-aimed beam matrix and the current/saved positions from
+ * D_800B5578, then derives its path step and scales width and the level-dependent
+ * length. Called by the initializer and each live update. */
+void Shl_update_beam_transform(StgRec *rec) {
     MATRIX *matrix;
     VECTOR vector;
     SVECTOR angles;

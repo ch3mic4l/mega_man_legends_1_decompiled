@@ -706,3 +706,24 @@ def test_a_derived_identifier_that_the_rename_would_duplicate_refuses_before_any
     rc, out = go(tree, "func", "func_80010400", "Zz_scene", "--unit", "main")
     assert rc == 2 and "__wrap_Zz_scene" in out, out
     assert {p: p.read_text() for p in tree.rglob("*") if p.is_file()} == before
+
+
+def test_an_overlay_rename_reaches_the_unit_name_lists_of_configure_pc(tree):
+    """configure_pc.py's FUNCTEST_OVL_DOUBLES `("st05", ["func_X", ...])` names the overlay's own functions (m7-renamelint1: m7-shlname1's
+    renames left old names there and only the farm's link found them): a st05 rename rewrites its own list, on one line or several, and
+    leaves another overlay's list, a pair whose second item is a plain string and the `st06__` form alone."""
+    text = ('OVL = [("st06", ["func_80100010"]), ("st05", ["func_80100030",\n'
+            '                                      "func_80100010"]), ("st05", ("func_80100010",))]\n'
+            'PAIR = [("st05", "func_80100010")]\n'
+            'GEN = ["st06__func_80100010", "st05__func_80100010"]\n')
+    (tree / "tools/pc/configure_pc.py").write_text(text)
+    rc, out = go(tree, "func", "func_80100010", "St05_first", "--unit", "st05")
+    assert rc in (0, 3), out
+    got = read(tree, "tools/pc/configure_pc.py")
+    assert got == ('OVL = [("st06", ["func_80100010"]), ("st05", ["func_80100030",\n'
+                   '                                      "St05_first"]), ("st05", ("St05_first",))]\n'
+                   'PAIR = [("st05", "func_80100010")]\n'
+                   'GEN = ["st06__func_80100010", "st05__St05_first"]\n'), got
+    # the test file named after the function moves, and wraps.c's overlay-qualified declaration follows
+    assert (tree / "src/pc/functest/st05_St05_first.c").exists()
+    assert "st05__St05_first" in read(tree, "src/pc/functest/wraps.c") and "st06__func_80100010" in read(tree, "src/pc/functest/wraps.c")

@@ -20,7 +20,7 @@ needed: each miss below is a form question or a known regalloc residual, not a n
   forms measured: a `SepSlot *` with `(u8 *)slot + 4` (also `&slot->seq`, `(u8 *)D_80098AF8 + 4`) 164 B, 13 lines
   (gcc derives the second pointer from the first, `addiu s0,s1,4`); per-field indexed externs 33 lines. A matching
   form needs a ruling on a cursor past its object or a real table symbol.
-- **`func_80063334`** (question, not committed): the only match reuses the loop counter as the constant 2
+- **`Dbg_menu_step_headgear`** (question, not committed): the only match reuses the loop counter as the constant 2
   (`i = 2; if (rec->hold == i)`) and a later loop reassigns `i`. That needs both the 11-02 reuse ruling (first value
   fully used) and the named-constant rule for a value the loop later overwrites; neither ruling covers the
   combination, so it stays FUNCTIONAL until the orchestrator rules.
@@ -35,9 +35,9 @@ needed: each miss below is a form question or a known regalloc residual, not a n
   changes nothing (permuter best 90 earlier, `docs/hard-m7-mainninth2.md`, `docs/hard-ptrorder.md`). Miss.
 - **`func_80019DE0`**: **39 lines, score 955**. `0x7F` sits in `v1` early but no loop follows, so the named-constant
   rule does not apply; a named `vol` local (`s32`, `const`, `s16`) changes nothing. Miss.
-- **`func_80013578`**: **10 lines** as committed; every variant gives 14 (92 B vs 100 B). The scheduler lifts
+- **`Title_toggle_stage`**: **10 lines** as committed; every variant gives 14 (92 B vs 100 B). The scheduler lifts
   `li -0x80` and the function address; the only match is a `do {} while (0)` device. Miss.
-- **`func_800131FC`**: named `u32 *const handlers = D_80080894` **21 lines** (120 B vs 112 B), without `const` 22,
+- **`func_800131FC`**: named `u32 *const handlers = Boot_task_handlers` **21 lines** (120 B vs 112 B), without `const` 22,
   a `goto` loop 18 (100 B), a `while` with a state local 21. The old zero-index local is a device (the asm does not
   hold the zero in a register). Miss.
 - **`Cd_enqueue_4_id`**: field forms over `typedef struct CdRange { u32 start; u32 end; } CdRange;`: best **30

@@ -10,7 +10,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void support__func_801D8704(void *);
+void support__Support_model_b_init(void *);
 extern u8 D_801DC208[0xA4];
 static u8 *timer_window, timer_expected[6];
 #define WIN 0x600
@@ -40,7 +40,7 @@ static long long call(int kind, long long a, long long b, long long c) {
     effects(active, cursor++); if (mode) timer_window[2] ^= (u8)(cursor * 17);
     return kind == FTG_8E6C ? height : 0;
 }
-void functest_support_func_801D8704(void) {
+void functest_support_Support_model_b_init(void) {
     static const s32 heights[] = {0, 1, -1, 32767, -32768, 65535, 65536, 0x12348001, (s32)(1u << 31)};
     u8 saved[WIN];
     FtGenHook *oldhook = ft_gen_hook;
@@ -66,7 +66,7 @@ void functest_support_func_801D8704(void) {
         put32(expected + 0x158, 0x02000200); put32(expected + 0x15C, 0x42100200);
         emit(FTG_22A8, (long long)(intptr_t)active, 0, 0);
         expected[8]++; put16(timer_expected + 2, 0);
-        support__func_801D8704(active);
+        support__Support_model_b_init(active);
         FT_CHECK(cursor == count && memcmp(active, expected, WIN) == 0); FT_CHECK(memcmp(timer_window, timer_expected, 6) == 0);
     }
     ft_gen_hook = oldhook;

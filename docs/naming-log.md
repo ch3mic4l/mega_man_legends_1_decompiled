@@ -7229,6 +7229,13 @@ The C tokens and FAKEMATCH markers compare equal to the scanned master tip.
   the row; was `k`), `entry` (the row entry that becomes f0F, and in func_8012BF74 the signed entry index; were `e` / `idx`) and
   `count` (the entry's count of the D_800C1B94 group; was `n`). New type `St05TrialRec` (the timed-trial kind: `u32 timer` at +0x48).
   The functions keep their `func_` names: the trial (which minigame, what the count measures) is not established.
+## m7-nearperm1 r1
+- st1d `func_8010CF78` (MATCHING): locals were already role names (`owner`, `links[2]` the two linked records, `rec_bytes` the
+  record); the comment says what it reads, writes and calls. It keeps its `func_` name: which st1d object kind owns state 1 of
+  `D_80114E2C` is not established.
+- main `func_800137D4` (MATCHING): locals `buffer_index` (the scratchpad byte 0 buffer select) and `db` (the display buffer). It
+  keeps its `func_` name: it runs on the title and on the card screens (game.c callers), so a title-only name would be wrong and the
+  shared role is not settled.
 ## m7-structural1 r1
 
 - Main `Debug_mem_view_draw` (was `func_80012A5C`): applied the proposed name and named the row index and its three typed views. See the row in [naming.md](naming.md).
@@ -7257,13 +7264,6 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
   the row; was `k`), `entry` (the row entry that becomes f0F, and in func_8012BF74 the signed entry index; were `e` / `idx`) and
   `count` (the entry's count of the D_800C1B94 group; was `n`). New type `St05TrialRec` (the timed-trial kind: `u32 timer` at +0x48).
   The functions keep their `func_` names: the trial (which minigame, what the count measures) is not established.
-
-## m7-cgenfam2 r1
-- st13 `func_80108090`, st0e `func_8010C968`, st14 `func_80104058` → `Stg_row_spawn_walk` (MATCHING family, 700 B each): the spawn-row
-  walker. The name was the inline helper of `include/ovl/stgrowspawn.h` that the three FUNCTIONAL copies called; the helper is gone, the
-  copies are now the plain C. Local `r` (the kind-0xE0 record) → `slot`. The comment above each copy names its callees, the flags and
-  the stage it runs on; the record types (`StgSpawnRow14`, `StgRowObj`, `StgRowRec`, `StgSpawnFlags2C`) keep their offset field names
-  (the fields are copied, their meaning is not established). Functest renamed with the function: `src/pc/functest/st13_Stg_row_spawn_walk.c`.
 ## m7-nearperm1 r1
 - st1d `func_8010CF78` (MATCHING): locals were already role names (`owner`, `links[2]` the two linked records, `rec_bytes` the
   record); the comment says what it reads, writes and calls. It keeps its `func_` name: which st1d object kind owns state 1 of
@@ -7272,6 +7272,49 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
   keeps its `func_` name: it runs on the title and on the card screens (game.c callers), so a title-only name would be wrong and the
   shared role is not settled.
 
+## m7-bigcodegen3 r1
+
+- Main `func_80065384` → `Save_image_seal`. The card writer calls it after the image is packed and before it writes the file. Named the current word index, payload word, and the sixth seed’s two random halves.
+
+## m7-gtevz1fix r1
+
+| Scope | Name | Kind | Evidence |
+| --- | --- | --- | --- |
+| main `0x8002CBDC` | `Shadow_draw_queued_quad` (was `Effect_draw_queued_billboard`) | func, MATCHING | The drain `func_8002CB18` passes records from the shadow queue documented in `docs/compiler.md`. All four projected vertices share the record's height, with offsets only in X and Z. The semi-transparent textured packet links at OTZ / 2 after AVSZ4. |
+
+## m7-maincg2 r1
+
+| Scope | Name | Kind | Evidence |
+| --- | --- | --- | --- |
+| main `0x800203A8` | `Debug_draw_text` (was `func_800203A8`) | func, MATCHING | Walks the queued positioned strings, emits 8x8 glyphs plus their draw mode, then rewinds the queue. Processes pad repeat and text control bytes. |
+| main `0x80097C40` | `Debug_text_repeat_delay` | data | Counts held frames before stepping the debug cursor. A fresh directional press clears it. |
+| main `0x80098340` | `Debug_text_colour_cycle` | data | Control byte 7 toggles this flag. The record terminator clears it. |
+| main `0x80098344` | `Debug_text_glyph_colour_index` | data | Starts at the frame palette phase and advances through five entries per cycling glyph. |
+| main `0x80098348` | `Debug_text_palette_ticks` | data | Counts ten nonempty draw calls per palette phase. |
+| main `0x8009834C` | `Debug_text_palette_phase` | data | The starting colour index advances every ten nonempty draw calls and wraps at five. |
+| main `0x80089888` | `Debug_text_cycle_colours` | data | Five colour indices read when per-glyph cycling is active. |
+| main `0x80097C44` | `Debug_text_cluts` | data | Halfword CLUT values indexed by the glyph palette number. |
+
+## m7-cgenfam2 r1
+- st13 `func_80108090`, st0e `func_8010C968`, st14 `func_80104058` → `Stg_row_spawn_walk` (MATCHING family, 700 B each): the spawn-row
+  walker. The name was the inline helper of `include/ovl/stgrowspawn.h` that the three FUNCTIONAL copies called; the helper is gone, the
+  copies are now the plain C. Local `r` (the kind-0xE0 record) → `slot`. The comment above each copy names its callees, the flags and
+  the stage it runs on; the record types (`StgSpawnRow14`, `StgRowObj`, `StgRowRec`, `StgSpawnFlags2C`) keep their offset field names
+  (the fields are copied, their meaning is not established). Functest renamed with the function: `src/pc/functest/st13_Stg_row_spawn_walk.c`.
+
+## m7-mainfresh2 r1
+
+Named `Load_screen_bands_close` at 0x80019210 from entry 5 of D_800821BC and the screen band coordinates. The existing ModeFn signature and the equivalence fixture follow the new name. The shared ring, draw-mode, display-buffer and loading-state globals keep their address names across the other steps.
+## m7-ps1split2 r1
+- The naming pass of the nine FAKEMATCH(ps1-split / D7) promotions. Locals renamed while each body was FUNCTIONAL for one commit
+  (`fakematch.py --check` freezes a promoted body except for default-name renames): st17 `func_8010F600` (`m` → `matrix`, `v` → `vec`,
+  `off` → `offset`), st00 `func_80112F70` (`m` → `matrix`, `sc` → `scale`, `ang` → `angle`, `res` → `result`), st05 `func_8010B438`
+  (`s2` → `sub`, `d` → `ground`, `st` → `state`, `pl` → `player`, `v` → `player_pos`), st09 `func_80112E7C` (`r` → `rec`, `f` → `flags`),
+  st1b `func_80108EDC` (`m` → `move`, `t` → `tab`), st17 `func_80108668` and `func_80106B70` (`t` → `tab`, `sc` → `scene`, `v` →
+  `counter`, `a` → `anim`). st0b `func_801045F8`, st05 `Stg_init_actor_companion` and shl_09 `func_800D8F50` already had role names. New fields: `PL_WORK`
+  `f248` (the player's MATRIX) and `PlTail` `f53C` (shl_09's signed attachment level).
+- No function, global or field is renamed: each is a state step or set-up of a stage object whose kind the code does not establish
+  (the comments above each definition say what it does).
 ## m7-stgname1 r1
 - The award objects of st04, st05, st08, st0d, st10 and st19 (17 families, 102 MATCHING copies): `Stg_award_a_*` (object A, with a part
   record of kinds 1 and 2 that turns and rises; the kind row `Stg_award_a_init` / `_update` / `_end`, the state table `_wait`, `_give`,
@@ -7310,3 +7353,287 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - The dispatchers of modes 1, 2, 6, 7 and 8 (18 copies each): `Stg_near_mode1_run` .. `Stg_near_mode8_run`, names that spell the mode
   number while the modes' meanings are open (modes 6, 7, 8 are the ones `Stg_near_selected_mode_set` picks for kinds 0x34, 0x11, 0x49).
   Modes 4 and 5 (`Stg_near_mode4_run`, `Stg_near_mode5_run`) were found as entries 4 and 5 of each overlay's mode table (their state tables start with one family, two copies per unit).
+## m7-nearperm1 r1
+- st1d `func_8010CF78` (MATCHING): locals were already role names (`owner`, `links[2]` the two linked records, `rec_bytes` the
+  record); the comment says what it reads, writes and calls. It keeps its `func_` name: which st1d object kind owns state 1 of
+  `D_80114E2C` is not established.
+- main `func_800137D4` (MATCHING): locals `buffer_index` (the scratchpad byte 0 buffer select) and `db` (the display buffer). It
+  keeps its `func_` name: it runs on the title and on the card screens (game.c callers), so a title-only name would be wrong and the
+  shared role is not settled.
+## m7-shlname1 r1
+- Shell overlays: the dispatcher families take one name each (`Stg_dispatch_and_queue_contact`: shl_02/03/06/08/0a/0b;
+  `Stg_dispatch_state`: shl_04/07/0c/0d; `Shl_test_player_effect_end`: shl_0c/0d), and the singles of shl_02, 05, 07, 08, 09,
+  0a, 0c and 0d are named from their bodies (rows in `docs/naming.md`). The stage overlays' copies of the families keep their
+  address names: they are lane6's files (proposals in the task report).
+- The earlier proposals that the lints had blocked are applied: formlint plain forms (shl_07, shl_09, shl_0c), NEEDED comments
+  on the two shl_0c masks, the extentlint field form in shl_0d, `PS1_SET_HALF_PAIR` in shl_09.
+- SUPPORT: the screen handlers, the two model records' handlers, the view move and the player start are named from the
+  tables `D_801DC174`, `D_801DC19C` and `D_801DC1A8` read in the split's data. `func_801D816C` stays a proposal
+  (`Support_step_screen`): main calls it by name.
+- Kept: shl_07 `func_800D8840` (its frame-gap device question), the FAKEMATCH shl_04 `func_800D8AE4` and shl_0d `func_800D8988`,
+  the 8 B empty handlers, and the SUPPORT steps whose earlier "name kept" notes still hold (`func_801D952C`, `func_801D9794`,
+  `func_801DB2AC`, `func_801DB43C`, `func_801DB800`, `func_801DBD78`, `func_801DBBE0`, `func_801D9388`). logo had no candidate.
+## m7-mainname2 r1
+
+### `game_envelope.c`
+
+- `func_80068DAC` → `Scene_step_flutter_takeoff`. Scene start object runs this handler from its table at 0x800890E4. It queues the opening read, starts and drives the scene script, then sets flags 0x2EB and 0x55 for the transfer. The stage-18 chapter-6 route identifies scene 30 as Flutter takeoff (docs/pc-playthrough.md).
+- `func_8006854C` → `Scene_step_color_ramp`. The scene script table D_8009039C selects this frame handler. It sets up the sub-records, steps ten entries and raises the three overlay colour channels to 0xFF.
+- `func_80068120` → `Scene_draw_color_overlay`. The takeoff step passes the script RGB channels and draw mode. This helper queues a full-screen semitransparent tile and its draw mode in the active ordering table.
+- `func_80068388` keeps its address name. The scene table selects this sub-record state sequence, including its final palette writes. The specific actor or event remains unverified.
+- `func_80068BE4` keeps its address name. The scene table selects this two-step sub-record handler. The actor and purpose of its states 9 and 0xA remain unverified.
+
+### `game_80043F34.c`
+
+- `func_8004441C` → `Stage_fade_step` (proposed). behaviour: the effect-step table drives the record's fade counter, grey colour and rotated scale, advancing the state on completion. Existing FUNCTIONAL proposal retained.
+- `func_80043F70` → `StgFx_init_effect`. behaviour: handler 0 in the stage-effect dispatcher `func_80043F34` initializes the fade rates and matrix, selects the starting mode and advances the 0x48-byte record to step 1.
+- `func_800441CC` → `StgFx_step_effect` (proposed). behaviour: handler 1 in `func_80043F34` runs the record's effect callback and either appends a near-object effect or updates the proximity counter. FUNCTIONAL, with a registered equivalence fixture.
+
+### `game_80063BA8.c`
+
+- `func_80063C30` → `Player_step_request` (proposed). behaviour: starts each half of the posted request on the first player, waits on the message flags and applies the completion flags. FUNCTIONAL, with a registered equivalence fixture and caller in decomp's `game_800155A4.c`. Lane6's `34da81314` owns the current change to the request handler, so the local names stay as they are.
+- `func_80063F28` → `Screen_fx_stop` (proposed). behaviour: stops one screen effect or clears all four slots and notifies the sound/effect handler when a slot had started; callers include decomp's `game_8005ECE0.c`.
+- `func_80063EF0` → `Screen_fx_clear_slots` (proposed). behaviour: clears all three words in each screen effect slot; callers include decomp's `game_800155A4.c`.
+
+### `nearobj_table.c`
+
+- `func_8003430C` → `Nearobj_append_pair` (proposed). behaviour: appends two linked near-object entries and copies the midpoint to selected objects. `game_800426F8.c` and overlay callers cross lane boundaries.
+- `func_800341BC` → `Nearobj_append_single` (proposed). behaviour: appends one linked near-object entry and copies its source to selected objects. `game_8003BE40.c`, `game_80047318.c` and overlay callers cross lane boundaries.
+
+### `game_80014394.c`
+
+- `func_80014394` → `Title_draw_lower_quads`. behaviour: after `Title_draw_backdrop`, step 3 of the title hold object in `game.c` queues this pair of opaque quads at y 176 and 208. The name describes their screen placement.
+
+### `game_80043F34.c`
+
+- `func_80045750` → `StgFx_spray_move`. behaviour: step 1 of the kind 0x86 effect spawned by `StgFx_spray` (`D_80089858[0x86]` dispatches through `StgFx_spray_handlers` at 0x8008A358). Integrates the effect's movement, resolves stage collisions and advances the state once the bounce slows.
+- `func_80045BC8` → `StgFx_spray_test_reach`. behaviour: called by steps 0 and 1 of kind 0x86. Tests the two target positions against the effect's box and selects the hop state 5 on contact.
+- `func_80045AB4` → `StgFx_spray_tumble`. behaviour: kind 0x86's start and move steps call this to add two randomized turns, rebuild the rotation matrix and scale it uniformly. The rotation and scale operations match `Stage_pickup_tumble`.
+- `D_8008A358` → `StgFx_spray_handlers`. behaviour: the dispatcher for effect kind 0x86 indexes this table with the state byte at +8. Slots 0 and 1 start and move the spray record.
+- `D_80097E64` → `StgFx_spray_scales`. behaviour: `StgFx_spray` uses this halfword table to initialize the scale for each effect type. The hop update uses one eighth of the same scale for its per-frame decrease.
+- `D_80097E70` → `StgFx_spray_reaches`. behaviour: the contact check reads one halfword per effect type to set the extent of the test box for both target positions.
+
+### `game_8003B8B0.c`
+
+- `func_8003BA58` → `Stage_apply_city_hall_level` (proposed). behaviour: in the City Hall stage, applies the seven choices for the counter-derived level, with scene flags 0x243 and 0x23D. Its callers reach main files in the decomp pass. The seven record IDs depend on all slots being supplied by the stage records.
+- `func_8003B8B0` → `Stage_apply_record_level` (proposed). behaviour: applies the counter-derived level to records with the requested tag, updates the counter and sets or clears the supplied scene flags. Its callers reach main files in the decomp pass.
+- `func_8003BC44` → `Stage_prepare_downtown_city_hall` (proposed). behaviour: initializes counts and tagged records only in Downtown and City Hall, from `game_80037534.c` in the decomp pass.
+- `func_8003BD0C` → `Stage_reset_tagged_counter` (proposed). behaviour: the Downtown and City Hall setup resets the supplied counter when an active stage record passes the tag and choice checks. The inherited cursor walks between struct members and needs a layout ruling before rename.
+- `func_8003BDC0` → `Stage_count_tagged_records` (proposed). behaviour: the Downtown and City Hall setup counts records with a zero status halfword and either of the two supplied object tags. The inherited cursor walks between struct members and needs a layout ruling before rename.
+
+### `game.c`
+
+- `func_80012C80` → `Thread_slots_run` (proposed). behaviour: the main frame loop calls this scheduler pass for the four thread slots, including callback restoration and pending reopen requests. Earlier `Thread_slots_run` proposal retained because the caller is FAKEMATCH and the PC harness and instrumentation use the address name.
+- `func_8001326C` → `Boot_init_task`. behaviour: entry 0 in the boot task table `Boot_task_handlers` initializes two black cover tiles and draw modes, resets screen-effect, message and stage work, queues CD file 0x1D and advances to the title entry.
+- `func_80013CA0` → `Title_continue_step`. behaviour: kind 5 in the title table `Title_state_handlers` opens and steps the memory-card load screen, then starts the main task on success or returns to the title menu. `Title_menu_step` selects kind 5 on Continue.
+- `func_80013420` → `Title_task` (proposed). behaviour: establishes the title mode and dispatches the object handlers in `Title_state_handlers` until another task replaces it. Earlier proposal retained because the task is also published to overlays st01, st07 and st15.
+- `func_80013E0C` → `Title_message_step`. behaviour: kind 6 in `Title_state_handlers` opens the text from `D_8008CB64` and returns to the menu on pad bit 0x08 or the option flag 0x40000000.
+- `D_80080894` → `Boot_task_handlers`. behaviour: `func_800131FC` selects the boot handler with the state byte of `TaskStateRec`.
+- `D_80080950` → `Title_state_handlers`. behaviour: `func_80013420` selects the current title handler with the state byte of `TaskRec`, including kind 4 `Title_menu_step`.
+
+### `game_8001F23C.c`
+
+- `func_8001F3C8` → `Stage_step_without_counters` (proposed). behaviour: alternate of `Stage_main_step` without its frame counters; runs the stage step and sound, pool and player housekeeping. Dispatcher references reach decomp's `game_800155A4.c`. `PS1_SET_BYTE_QUAD` clears the four bytes at `PL_WORK+8` in a linked word store.
+- `func_8001F9AC` → kept. behaviour: selector in `D_80089820`, reached on Continue (`docs/pc-card-t9.md`); writes a halfword selected by scene flags and the saved selector at `Game_work+0x52`. The destination is the first Downtown entry in the stage sound-file table, read by `Stage_main_step` before `Cd_enqueue_7_file`.
+- `func_8001F5E4` → `Stage_sync_player_sounds` (proposed). behaviour: queues one of three sound IDs when the corresponding player setting selects a different ID. Its callers include `Stage_main_step` and decomp's `game_800155A4.c`.
+- `func_8001F6C4` → `Stage_queue_sound_file` (proposed). behaviour: chooses the requested stage's bank or the entry-specific ID and queues its file if the chosen sound is new; also called from decomp's `game_800485E4.c`.
+- `func_8001F740` → `Stage_refresh_entry_tables`. behaviour: both main step variants refresh stage halfword lists via `Stage_copy_halfwords` and then call the active stage's setup entry in `D_8008980C`.
+
+### `game_8001F23C.c`
+
+- `func_8001F9AC` → `Stage_set_downtown_entry_sound_id`. behaviour: writes the first entry-specific file ID in `D_800893BC[STAGE_DOWNTOWN]` (base `0x800981E0`, field `+2`) using scene flags and the saved selector at `Game_work+0x52`. `Stage_main_step` and the stage request path consume that table. `docs/pc-card-t9.md` records the Continue path to this setter.
+- `func_8001F8DC` → `Stage_set_apple_market_sound_ids`. behaviour: writes the bank and first entry file IDs at `D_800893BC[STAGE_APPLE_MARKET]` (base `0x800981D0`).
+- `func_8001F828` → `Stage_set_cardon_forest_sound_ids`. behaviour: writes the bank and first three entry file IDs at `D_800893BC[STAGE_CARDON_FOREST]` (base `0x800981BC`). Existing RAM equivalence fixture retained under the new name.
+- `func_8001FA94` → `Stage_set_city_hall_sound_ids`. behaviour: writes the first and third entry file IDs at `D_800893BC[STAGE_CITY_HALL]` (base `0x800981EC`, fields `+2` and `+6`).
+- `func_8001FBC4` → `Stage_set_lake_jyun_sound_ids`. behaviour: writes three entry file IDs at `D_800893BC[STAGE_LAKE_JYUN]` (base `0x80098238`, fields `+2`, `+6` and `+8`).
+
+### `game_8001F23C.c`
+
+- `func_8001FCE4` → `Stage_set_city_hall_return_entry_sound_id` (proposed). behaviour: writes one entry file ID in `D_800893BC[STAGE_CITY_HALL_RETURN]` (base `0x80098270`, field `+6`) from saved selector +0x52. The stage dispatcher calls the linked entry as void(void), while the body takes ObjHdr *; the name is proposed pending a typed dispatch review.
+- `func_8001FC50` → `Stage_set_south_cardon_sound_bank` (proposed). behaviour: writes the bank ID in `D_800893BC[STAGE_SOUTH_CARDON]` (base `0x8009824C`) from saved selector +0x52 and scene flag 0x30. The stage dispatcher calls the linked entry as void(void), while the body takes ObjHdr *; the name is proposed pending a typed dispatch review.
+- `func_8001FD3C` → `Stage_set_yass_plateau_sound_ids` (proposed). behaviour: writes the bank and first entry file IDs at `D_800893BC[STAGE_YASS_PLATEAU]` (base `0x8009827C`). The stage dispatcher calls the linked entry as void(void), while the body takes ObjHdr *; the name is proposed pending a typed dispatch review.
+- `func_8001FD90` → `Stage_set_clozer_woods_sound_ids` (proposed). behaviour: writes the bank and first entry file IDs at `D_800893BC[STAGE_CLOZER_WOODS]` (base `0x8009828C`). The stage dispatcher calls the linked entry as void(void), while the body takes ObjHdr *; the name is proposed pending a typed dispatch review.
+- `func_8001FDE4` → `Stage_set_cardon_flutter_sound_ids` (proposed). behaviour: writes the first three entry file IDs at `D_800893BC[STAGE_CARDON_FOREST_FLUTTER]` (base `0x800982F8`), leaving them alone for saved selectors outside 0..4 and 11. The stage dispatcher calls the linked entry as void(void), while the body takes ObjHdr *; the name is proposed pending a typed dispatch review.
+
+### `game_8001F23C.c`
+
+- `func_8001F580` → `Stage_queue_sound_entry` (proposed). behaviour: queues a stage entry with `Cd_enqueue_6`, optionally frees the pools below the entry area and stores the ID in `Game_work.sound_entry`. Shared stage-overlay callers and PC wrap registrations keep the symbol proposed.
+- `func_8001FCA4` → `Stage_set_boat_shop_entry_sound_id` (proposed). behaviour: chooses the first entry file ID in `D_800893BC[STAGE_BOAT_SHOP]` at `0x80098258 + 2`, using the saved selector. The stage dispatcher calls the linked entry as void(void), while the body takes ObjHdr *; the name is proposed pending a typed dispatch review.
+- `func_8001FB54` → `Stage_set_uptown_entry_sound_id` (proposed). behaviour: chooses the first entry file ID in `D_800893BC[STAGE_UPTOWN]` at `0x80098210 + 2`, using the saved selector. The stage dispatcher calls the linked entry as void(void), while the body takes ObjHdr *; the name is proposed pending a typed dispatch review.
+- `func_8001FB8C` → `Stage_set_clozer_sub_gate_entry_sound_id` (proposed). behaviour: chooses the first entry file ID in `D_800893BC[STAGE_CLOZER_WOODS_SUB_GATE]` at `0x80098234 + 2`, using the saved selector. The stage dispatcher calls the linked entry as void(void), while the body takes ObjHdr *; the name is proposed pending a typed dispatch review.
+- `func_8001FB24` → `Stage_set_attract_demo_sound_ids` (proposed). behaviour: sets entry file IDs for entry indices 5 through 8 in `D_800893BC[STAGE_ATTRACT_DEMO]`. The table base is `0x800981FC`; the handler writes +0xC through +0x12. The stage dispatcher calls the linked entry as void(void), while the body takes ObjHdr *; the name is proposed pending a typed dispatch review.
+
+### `game_80043F34.c`
+
+- `func_80044D5C` → `StgFx_step_sprite_phase_1` (proposed). behaviour: handler 1 for kind `0x83`; `func_80029B10` passes slot +0x14 to `func_80029C18`, which reads the position, color, texture origin and radius. Updates vertical position, radius and color per variant until phase 2. The timer lookup indexes beyond the one-byte linked symbol D_80097DE5 for variants 1 and 2, so the name is proposed pending a bounded table view.
+- `func_80044E50` → `StgFx_step_sprite_phase_2` (proposed). behaviour: handler 2 for kind `0x83` in `D_8008A258`; applies a packed-color decrement to all variants and variant 2 shrinks until phase 3. The timer lookup indexes beyond the one-byte linked symbol D_80097DE6 for variants 1 and 2, so the name is proposed pending a bounded table view.
+- `func_80044F44` → `StgFx_step_sprite_phase_3` (proposed). behaviour: handler 3 for kind `0x83` in `D_8008A258`; lowers variant 0's Y by two per frame, then advances to `StgFx_countdown_free`. The timer lookup indexes beyond the one-byte linked symbol D_80097DE7 for variants 1 and 2, so the name is proposed pending a bounded table view.
+- `func_80044C94` → `StgFx_init_sprite`. behaviour: handler 0 of `StgFx_sprite_handlers`; sets the sprite primitive defaults, radius and initial timer. The renderer at `D_800898D0[0]` consumes the record starting at +0x14. Registered equivalence test retained.
+- `func_80044C58` → `StgFx_dispatch_sprite` (proposed). behaviour: linked `D_80089858[0x83]` dispatches via `StgFx_sprite_handlers`; spawners for kind `0x83` include `src/ovl/st03/text_8010EC54.c` and `src/ovl/st04/text_801061D8.c`. The outer main dispatch at `func_800173B4` calls this entry as `ObjCall(ObjHdr *)`; the C body is `void(u8 *)`. The name stays proposed pending typed dispatch review.
+- `D_8008A258` → `StgFx_sprite_handlers`. linked table of the kind `0x83` sprite initializer, three timed phases and `StgFx_countdown_free`.
+
+### `game_80043F34.c`
+
+- `func_8004548C` → `StgFx_move_shot_effect`. behaviour: kind 0x85 state 3 probes the path, integrates acceleration and velocity, updates packed RGB from the countdown, and advances to the free handler on expiry or collision.
+- `func_80045338` → `StgFx_prepare_shot_effect`. behaviour: kind 0x85 state 1 releases a record with the 0xFFFF angle sentinel. Otherwise prepares the next movement state and backs the position up by the inherited shot velocity when the billboard radius at +0x24 is at least 0x40. It then halves the radius.
+- `func_80045274` → `StgFx_init_shot_effect` (proposed). behaviour: kind 0x85 state 0 loads the variant defaults and next state, with a billboard radius override for variants 0x10 and up. Its typed 12-byte rows span the separately linked words and bytes at 0x80097DF0 through 0x80097E07. Keep the initializer name proposed pending a bounded two-row declaration.
+- `func_80045400` → `StgFx_launch_shot_effect`. behaviour: kind 0x85 state 2 sets 16 steps of motion, sets velocity from the stored angle and a random Y component, and supplies vertical acceleration.
+- `func_80045238` → `StgFx_dispatch_shot_effect` (proposed). behaviour: object dispatch kind 0x85 routes here; `Stg_shot_fx_spawn` in `st05/text_8011A194.c` and its peer in `shl_02/text.c` set that kind. The outer main dispatch at `func_800173B4` calls this entry as `ObjCall(ObjHdr *)`; the C body is `void(u8 *)`. The name stays proposed pending typed dispatch review.
+- `D_8008A290` → `StgFx_shot_effect_handlers`. behaviour: `func_80045238` indexes the kind 0x85 handlers with the byte at +8.
+
+### `game_80043F34.c`
+
+- `func_800459C0` → `StgFx_spray_hop`. behaviour: state 6 in `StgFx_spray_handlers` advances only the vertical component, shrinks the effect and advances to state 7 at nonnegative vertical speed.
+- `func_800456D8` → `StgFx_spray_start`. behaviour: state 0 registers the kind 0x86 record with the stage bank, plays sound 0x9B, advances the state and prepares the tumble and contact test.
+- `func_8004569C` → `StgFx_spray_dispatch` (proposed). behaviour: main object table `D_80089858[0x86]` selects this function, which dispatches `StgFx_spray_handlers` by the object's byte at +8. The outer main dispatch at `func_800173B4` calls this entry as `ObjCall(ObjHdr *)`; the C body is `void(u8 *)`. The name stays proposed pending typed dispatch review.
+- `func_80045A7C` → `StgFx_spray_finish`. behaviour: state 7 of the kind 0x86 spray plays positional sound 0xCF and then releases the effect record.
+- `func_800459A0` → `StgFx_spray_start_hop`. behaviour: contact sends the spray record to state 5, which sets initial vertical velocity and acceleration for `StgFx_spray_hop` and advances to it.
+
+### `game_envelope.c`
+
+- `func_80068290` → kept. behaviour: takeoff script row 1 selects request entry 1, phases 0x0B and 0 for actor slots 1 and 2, and mask 0x02 for all four spawn records. The class 0x20 and 0x40 actor slots reach `func_80028DE0`, where mask 0x02 gates model drawing. The on-screen identities of the actors remain unverified.
+- `func_80068CE0` → `Scene_start_takeoff_script`. behaviour: `Scene_step_flutter_takeoff` calls this at scene step 3 to initialize the camera, install its command stream and the scene handler rows, spawn four records, and clear the word controlling the color overlay.
+- `func_80068508` → `Scene_step_joint_color`. behaviour: `Scene_step_color_ramp` calls this on the first ten joints. The halfword at 0x186 plus eight bytes per joint is the color read by the joint projector in `game_800203A8.c`; the RGB555 increment raises each channel by one.
+- `func_80068D64` → `Scene_run_takeoff_handler`. behaviour: `Scene_step_flutter_takeoff` calls the code address in the current script row via the word at +0xA4, while the state byte has a value other than 0xFF.
+- `func_800680BC` → `Scene_set_takeoff_request`. behaviour: the takeoff script's rows call this with entries 0, 1 and 2. It writes STAGE_FLUTTER_TAKEOFF and the entry byte to the request block read by `func_80019C20` and the stage entry code in `game_8001F23C.c`.
+- `D_8009039C` → `Scene_takeoff_handler_rows`. behaviour: script address installed by the Flutter takeoff initializer. Its rows supply the per-state handlers and end conditions tested by the scene step.
+- `D_8008FF88` → `Scene_takeoff_spawn_records`. behaviour: the Flutter takeoff initializer passes four consecutive 0x14-byte entries from here to `func_8001EAE8` to spawn its scene objects. The linked slot words are 0, 1, 2 and 3. `func_8001E968` publishes the resulting addresses at D_800C4C6C, which is `StateRec.sub24` through `sub30`.
+- `D_8008FFD8` → `Scene_takeoff_camera_commands`. behaviour: the Flutter takeoff initializer assigns this to the camera object's command cursor at D_800BC730 + 0xC0. `func_8001EC0C` advances the cursor by opcode and stops at -1. The linked stream begins at 0x8008FFD8 and ends at 0x80090398.
+
+### `game_8003545C.c`
+
+- `func_80035724` → `Player_start_hit_effect` (proposed). behaviour: The player hit pass in `game_8003450C.c` passes the `PL_WORK` record and side to allocate an effect, copy the side's position and decrement its eligible hit counter. FUNCTIONAL, with a registered equivalence fixture.
+- `func_800355F0` → `Player_build_view_matrix` (proposed). behaviour: Produces the inverse view transform. The argument supplies the negated X rotation, two player-record angle halfwords supply Y rotation, and the slot's position supplies translation. The inherited copy uses `Words32` over a `MATRIX`; a ruling on the copy form is needed before a rename.
+- `func_8003545C` → `Nearobj_slot_take`. behaviour: `func_80035724` passes an effect record and a row of `D_800A2F50` to take the first free near-object slot, set the slot bit in the global and row masks, and store the record's PS1 address. It is the allocation counterpart of `Nearobj_mask_clear`. `src/pc/functest/Nearobj_slot_take.c` exercises the real function.
+
+### `game_80043F34.c`
+
+- `func_80046B34` → `Stage_pickup_spray` (proposed). The drop selectors func_80047148 and func_80047228 pass the first word of a row, which packs two (count, type row) pairs. The function allocates pickup records of object kind 0x87. Their handler path reaches Stage_effect_pickup_test and its zenny or refill award. FUNCTIONAL with a registered equivalence fixture.
+- `func_80047148` → `Stage_pickup_drop_first` (proposed). Selects a drop list by the caller's animation class and entry byte, then passes the first row's packed burst descriptor to func_80046B34. Shared overlay callers from the m7-callmap1 call map extend beyond this lane.
+- `func_80047228` → `Stage_pickup_drop_row` (proposed). Like func_80047148, but selects the caller's supplied row index from the 16-byte drop descriptors. Shared overlay callers from the m7-callmap1 call map extend beyond this lane.
+
+### `game_80031618.c`
+
+- `func_80031AA4` → `Pool_flush_pending_frees` (proposed). behaviour: the stage frame steps flush each pending-free word into its paired in-use word. `src/pc/functest/func_80031AA4.c` covers all eight pairs and checks neighboring state.
+- `func_80031F84` → `Bearing_turn_quadrant` (proposed). behaviour: picks a rotated bearing and window code; callers include overlay actor turn handlers. FUNCTIONAL; the callers' interpretation of the upper bits is unverified.
+- `func_80031BEC` → `Bearing_step_yaw` (proposed). behaviour: uses `func_80031198` for the yaw toward the second position and returns a signed turn step. Overlay callers cross lanes.
+- `func_80031CA4` → `Bearing_step_pitch` (proposed). behaviour: uses `func_8003129C` for elevation and returns a signed turn step, the pitch twin of `func_80031BEC`. Overlay callers cross lanes. The inherited signed shift of the step limit also needs a ruling or approved form.
+- `func_80031618` → `Pool_take_small_effect` (proposed). behaviour: takes the first free 0x48-byte record of the two effect banks and clears its header. `StgFx_spray` and the effect-spawn paths in `game_8002D004.c` and `game_800426F8.c` initialize these slots. Active callers cross lanes.
+
+### `game.c`
+
+- `func_800136B8` → `Title_step_scene_hold`. behaviour: `Title_state_handlers[2]`; runs the backdrop and fade-in, draws `Title_draw_lower_quads` during the 0x384-frame hold, then starts and runs fade-out.
+- `func_80012FEC` → `Thread_load_slot_program`. behaviour: opens a program over the development link, loads the named thread slot and its image, flushes the cache, and starts that thread via `func_80012E10`. Its linked word at 0x8008088C is copied to the RAM thread jump table by func_80012BC4.
+- `func_800135DC` → `Title_start_scene`. behaviour: `Title_state_handlers[1]`; clears the pools and ordering scratch, installs the title tables, then starts kind 2 (`Title_step_scene_hold`).
+- `func_80012988` → `Debug_move_memory_cursor` (proposed). behaviour: called by the 0xF0000010 crash viewer to move the current memory page by a pad-selected stride within its original RAM or scratchpad region. `actor_anim.c` and `game_80017618.c` cite the shared frame and are active in decomp.
+- `func_800130D0` → `Thread_reload_current_program`. behaviour: reads the program into the running slot over the development link, flushes the cache, and requests a reopen via `func_80012F78`. Its linked word at 0x80080890 is copied to the RAM thread jump table by func_80012BC4.
+
+### `game_80043F34.c`
+
+- `func_80045170` → `StgFx_step_scaled_sprite` (proposed). behaviour: kind 0x84 state 1 refreshes its texture frame and scaled radius at countdown expiry and releases the record after six texture frames. The U/V reads step through alias labels D_8008A26C and D_8008A26D and need a row declaration before the rename. The linked D_8008A278 holds are six ones, so elapsed radius reads run through indices 1–5 of the eight-byte radius table.
+- `func_800450B0` → `StgFx_init_scaled_sprite`. behaviour: kind 0x84 state 0 scales the initial billboard radius by signed f0C / 16, chooses the initial texture coordinates and hold, and advances to state 1. The kind 0x84 producer at st05 `func_8011D044` supplies f0C = 0x20 in `text_8011A194.c`.
+- `func_80044BA0` → `StgFx_step_animated_sprite` (proposed). behaviour: kind 0x82 state 1 advances a six-entry texture sequence and reads the radius at the elapsed count. The U/V reads index beyond the linked byte at D_8008A234 and need a bounded row view before changing the symbol. The first six entries in D_8008A240 each hold for one tick, so the eight-byte radius table covers the elapsed reads.
+- `func_80044AEC` → `StgFx_init_animated_sprite`. behaviour: kind 0x82 state 0 installs the initial billboard texture and radius, randomizes the angle and sets the first hold. With a nonzero byte at +0xC it plays positional sound 0x9B.
+- `func_80044AB0` → `StgFx_dispatch_animated_sprite` (proposed). behaviour: main's kind 0x82 reaches this dispatcher at 0x80089A60. It selects the animated sprite's setup and frame handlers by byte +8. The outer `ObjCall(ObjHdr *)` expects a different parameter type from this function's `u8 *`.
+- `D_8008A250` → `StgFx_animated_sprite_handlers`. behaviour: two addresses for kind 0x82, indexed by `func_80044AB0` using byte +8, with setup at state 0 and the animation loop at state 1.
+- `D_8008A288` → `StgFx_scaled_sprite_handlers`. behaviour: two addresses for kind 0x84, indexed by `func_80045074` using byte +8, with setup at state 0 and the scaled animation loop at state 1.
+
+### `game.c`
+
+- `func_800137D4` → `Title_update_scene_frame` (proposed). behaviour: per-frame helper called by the title menu and continue handlers and `Title_draw_backdrop`. Runs the title scene update and links its large ordering table behind slot 4 in the current display buffer. Lane3's 27fd50557 updates this function's source comment with Support_draw_frame, so the name stays a proposal.
+- `func_80013578` → `Title_toggle_stage`. behaviour: `Title_state_handlers[0]`; toggles between the title and attract-demo stage, clears the entry index, sets the transition byte and restarts the main task. `main_task_controls.c` exercises both selectors.
+- `func_80013F8C` → `Title_advance_kind_after_fade`. behaviour: called after drawing the title backdrop during the title hold. Once the fade countdown is zero, advances the task kind and clears its step.
+- `func_80013F60` → `Title_advance_step_after_fade`. behaviour: title fade waits call this to advance the task step once `D_80098A72` reaches zero.
+- `func_80013890` → `Title_reset_task_state`. behaviour: `Title_state_handlers[3]` resets the title task kind and step, which sends it back to kind 0 on the next scheduler iteration.
+
+### `game_80043F34.c`
+
+- `func_80043F34` → `StgFx_dispatch_effect` (proposed). behaviour: kind 0x80 reaches the first word of the stage effect dispatch row at 0x80089A58. This handler selects its setup, update and release callbacks by byte +8. The outer ObjCall accepts ObjHdr *, while this handler has a u8 * parameter.
+- `func_8004493C` → `StgFx_finish_effect`. behaviour: state 2 in the kind 0x80 table. Returns the effect record to its 0x48-byte pool as the release counterpart to StgFx_init_effect.
+- `D_8008A208` → `StgFx_effect_handlers`. behaviour: three PS1 addresses at 0x8008A208, selected by the kind 0x80 dispatcher. StgFx_init_effect, func_800441CC and StgFx_finish_effect take u8 * as the ObjFn call expects.
+
+### `game_80043F34.c`
+
+- `func_80044A00` → `StgFx_step_growing_model`. behaviour: the state 1 row of `StgFx_growing_model_handlers` grows the record matrix by 0x1115 per axis, reduces its packed color, and advances to the release state when its timer expires.
+- `func_80044998` → `StgFx_init_growing_model`. behaviour: the state 0 row of `StgFx_growing_model_handlers` initializes the effect's model binding from its owner, sets the packed color to 0x02808080 and arms a 16-frame countdown.
+- `func_8004495C` → `StgFx_dispatch_growing_model` (proposed). behaviour: the kind 0x81 entry at 0x80089A5C indexes `StgFx_growing_model_handlers` by byte 8. The outer dispatcher uses `ObjCall(ObjHdr *)` and this function takes `u8 *`.
+- `func_80044A80` → `StgFx_finish_growing_model`. behaviour: state 2 in `StgFx_growing_model_handlers`; clears the effect's flag byte and calls `func_80031988` to release its pool slot.
+- `D_8008A220` → `StgFx_growing_model_handlers`. behaviour: table followed by `func_8004495C` for kind 0x81, with initialization, growth and fade, release, and two empty handlers.
+
+### `game.c`
+
+- `func_80012BC4` → `Thread_init_slots` (proposed). Initializes the thread slots and each slot's BIOS TCB status, copies nine routine addresses to THREAD_ROUTINES and selects slot 0. FUNCTIONAL with src/pc/functest/func_80012BC4.c.
+- `func_8001319C` → `Thread_clear_slot_tail` (proposed). Uses the running slot address for two zeroing loops. The last byte store reaches +0x80, one byte beyond a ThreadSlot, through the inherited ThreadSlotClear view. Call path unconfirmed and the name remains proposed pending a layout review.
+- `func_80012F24` → `Thread_close_slot`. The linked word at 0x8008087C is copied into THREAD_ROUTINES by func_80012BC4. The handler clears the selected slot's state and calls CloseTh on its handle inside a critical section.
+- `func_80012FA4` → `Thread_set_slot_flag_40` (proposed). The word at 0x80080884 is copied into the thread jump table. Sets mask 0x40 on the selected slot. With this mask set, scheduler inputs 1, 2 and 4 no longer match an eligible state. The callers and treatment of state 0x7F are unconfirmed.
+- `func_80012FC8` → `Thread_clear_slot_flag_40` (proposed). The word at 0x80080888 is copied into the thread jump table. Clears mask 0x40 on the selected slot, paired with func_80012FA4. The callers and treatment of state 0x7F are unconfirmed.
+
+### `game_envelope.c`
+
+- `func_80068290` → `Scene_prepare_takeoff_entry_1`. behaviour: row 1 of Scene_takeoff_handler_rows selects Flutter takeoff entry 1 in its first frame. Sets initial actor phase and flags for that entry.
+- `func_80068344` → kept. Script row 2 puts actor slot 2 into phase 1 at frame zero and seeds its position word and halfword at +0x56. The effect of the phase is still unverified.
+- `func_80068728` → kept. Script row 6 also sets slot 2 to phase 1, clears the scene word at +0x64 and sets slot 3's byte at +0x0E. The purpose of that byte is unverified.
+- `func_8006849C` → `Scene_prepare_takeoff_entry_2` (proposed). behaviour: row 4 selects Flutter takeoff entry 2 when word0C is zero and clears flag mask 0x02 on actors 1 and 2. The inherited signed temporary used to share a clear mask needs a named ruling or reformulation before rename.
+- `func_80068244` → `Scene_prepare_takeoff_entry_0`. behaviour: row 0 of Scene_takeoff_handler_rows resets the first actor's phase and selects Flutter takeoff entry 0 in its first frame.
+
+### `game_80031618.c`
+
+- `func_80031DCC` → `Bearing_in_opposed_windows_vec` (proposed). behaviour: shot and contact overlay callers test a VECTOR bearing against two windows, rotating the second by half a turn. Shared callers cross lanes.
+- `func_80031E60` → `Bearing_in_windows_vec` (proposed). behaviour: the stage 9 contact tests use two VECTOR bearing windows without an opposed center. Shared callers cross lanes.
+- `func_80031EF0` → `Bearing_in_opposed_windows_svec` (proposed). behaviour: short-vector counterpart of func_80031DCC, with the same half-turn adjustment of the second window. Shared callers cross lanes.
+- `func_80031D5C` → `Bearing_step_toward_angle` (proposed). behaviour: returns the signed halfword step toward the target angle along the selected arc, using the supplied limit when the residual reaches it. FUNCTIONAL with fixture coverage. Shared callers cross lanes.
+
+### `pool_alloc.c`
+
+- `func_80031418` → `Pool_take_class20_actor` (proposed). behaviour: `func_8001E968` and the spawn decoder in `game_8002D004.c` use this allocator for class 0x20. It takes the first free 0x3C0-byte slot; both callers are in decomp files.
+- `func_80031498` → `Pool_take_class40_actor` (proposed). behaviour: `func_8001E968` and the spawn decoder in `game_8002D004.c` use this allocator for class 0x40. It takes the first free 0x5A4-byte slot; both callers are in decomp files.
+- `func_80031518` → `Pool_take_class60_actor` (proposed). behaviour: `func_8001E968` and the spawn decoder in `game_8002D004.c` use this allocator for class 0x60. It takes the first free 0x10C-byte slot of the 32-slot bank; both callers are in decomp files.
+- `func_80031598` → `Pool_take_child_effect` (proposed). behaviour: `func_80035724` and the SHL06/SHL09 effect spawners use the 16-slot 0x10C-byte bank. The rename would reach those overlays.
+
+### `game_80031618.c`
+
+- `func_800316BC` → `Pool_take_classC0_object` (proposed). behaviour: func_8002EA50 takes class 0xC0 objects from this 16-slot pool with a 0x24-byte stride. FUNCTIONAL with a registered first-free fixture.
+- `func_80031734` → `Pool_take_classE0_object` (proposed). behaviour: func_8002EA50 and the scene-spawn path in func_8001E968 use this first-free allocator for class 0xE0. FUNCTIONAL with a registered fixture.
+- `func_800317AC` → `Pool_take_classE0_slot` (proposed). behaviour: reserves the requested index of the 0x50-byte class 0xE0 pool, unlike the first-free allocator. Overlay callers cross lanes and pass indices 0 through 31. The code guards only the upper bound.
+- `func_80031988` → `Pool_release_small_effect` (proposed). behaviour: StgFx and overlay effect handlers release a 0x48-byte record by setting the pending-free bit in its bank and clearing its first byte. func_80031AA4 removes the bit from the in-use word. Shared callers cross lanes.
+
+### `game_80043F34.c`
+
+- `func_8004559C` → `StgFx_begin_shot_sprite` (proposed). behaviour: state 5 of `StgFx_shot_effect_handlers` sets the first sprite origin, advances the state and plays positional sound 0x121. The origin tables are separate halfword labels within the same six-halfword span. A bounded declaration and index are needed before changing this function.
+- `func_80045608` → `StgFx_advance_shot_sprite` (proposed). behaviour: state 6 sets the second sprite origin and advances to state 7. Shares the split halfword table and signed shift in `func_8004559C`.
+- `func_80045650` → `StgFx_finish_shot_sprite` (proposed). behaviour: state 7 sets the final sprite origin and selects state 4, which releases the record. Shares the split halfword table and signed shift in `func_8004559C`.
+- `func_8004557C` → `StgFx_free_shot_effect`. behaviour: state 4 of `StgFx_shot_effect_handlers` is selected by the moving and sprite sequences. It releases the effect record through `func_80031988`.
+- `func_80045980` → `StgFx_spray_release`. behaviour: state 4 of `StgFx_spray_handlers` releases its record through `func_80031988` after the non-contact countdown.
+
+### `game_envelope.c`
+
+- `func_800687D8` → kept. Takeoff row 8 starts actor slot 1, then changes its byte at +0xD at tick 0x3C and advances actor slot 2 at tick 0x66.
+- `func_80068760` → kept. Takeoff row 7 drives two actor slots and restores slot 2 at tick 0x11.
+- `func_80068998` → kept. Takeoff row 0xE sets request entry 1 and visibility for the first three actor records, and starts slot 2 phase 6.
+- `func_80068AB0` → kept. Takeoff row 0x10 selects entry 1 and starts actor slot 1 phase 8 with visibility set for slots 1 and 2.
+- `func_80068B3C` → kept. Takeoff row 0x11 selects entry 0 and leaves only the first of three actor slots eligible for model drawing.
+
+### `game.c`
+
+- `func_800123FC` → `Frame_vsync_cb`. Behavioural name, the main counterpart of Logo_vsync_cb. Game_system_init installs it through VSyncCallback, and func_80012C80 reinstalls it after restoring callbacks. It increments Frame_vsync_count and returns the volatile value.
+- `func_80012938` → `Debug_install_crash_handler` (proposed). The main frame entry calls this when the debug flag is zero. Registers the exception event 0xF0000010 with func_8001246C, stores the event handle and enables it. Its caller is FAKEMATCH, and the frame fixture wraps the function.
+- `func_80012424` → kept. Toggles D_80097864 when pad 1 has mask 0x0F00 and pad 2 has mask 0x2000. Its registration or caller is unverified.
+
+### `game_8001F23C.c`
+
+- `func_8001F740` → `Stage_refresh_entry_tables` (proposed). Refreshes the stage halfword lists, then dispatches the active stage's setup callback. Entries 5 through 17 in the StageFn table overlap the ObjCall table at D_80089820. The dispatcher's proposed name awaits a review of the shared callback types.
+- `func_8001F9AC` → `Stage_set_downtown_entry_sound_id` (proposed). Updates the Downtown entry sound ID from scene flags and saved selector +0x52. D_80089820 also reaches this void(void) callback as ObjCall(ObjHdr *). Keep the numeric symbol pending callback type review.
+- `func_8001FA94` → `Stage_set_city_hall_sound_ids` (proposed). Updates the first and third City Hall entry sound IDs. D_80089820 also reaches this void(void) callback as ObjCall(ObjHdr *). Keep the numeric symbol pending callback type review.
+- `func_8001FBC4` → `Stage_set_lake_jyun_sound_ids` (proposed). Updates three Lake Jyun entry sound IDs. D_80089820 also reaches this void(void) callback as ObjCall(ObjHdr *). Keep the numeric symbol pending callback type review.
+
+### `game_80031618.c`
+
+- `func_80031824` → `Pool_defer_class20_free` (proposed). Adds the slot from D_8009F108 (stride 0x3C0) to the pending-free bits, masked by the occupied slots, and clears the first byte. The main object release step and stage actor callers hand it class 0x20 records. The existing fixture covers the address-zero sentinel and the PS1 shift count. The callers span main and stage lanes.
+- `func_8003187C` → `Pool_defer_class40_free` (proposed). Adds the slot from D_800C3580 (stride 0x5A4) to the pending-free bits, masked by the occupied slots, and clears the first byte. The main object release step hands it class 0x40 records, and stage overlay callers use the same pool. The callers span main and stage lanes.
+- `func_800318D8` → `Pool_defer_class60_free` (proposed). Adds the slot from D_8009CF88 (stride 0x10C) to the pending-free bits, masked by the occupied slots, and clears the first byte. The main object release step and overlay callers use the 32-slot class 0x60 pool. Its existing fixture enumerates all 32 slots. The callers span main and stage lanes.
+- `func_80031930` → `Pool_defer_child_effect_free` (proposed). Adds the slot from D_800BFB20 (stride 0x10C) to the pending-free bits, masked by the occupied slots, and clears the first byte. The main object release step and effect callers release slots from the 16-slot child-effect pool. Its existing fixture checks the pending word and record byte. The callers span main and stage lanes.
+- `func_800319F4` → `Pool_defer_classC0_free` (proposed). Adds the slot from D_800A2D08 (stride 0x24) to the pending-free bits, masked by the occupied slots, and clears the first byte. The main object release step releases class 0xC0 records. Its existing fixture checks the pending word and the active byte. The callers span main and stage lanes.
+
+### `game_80031618.c`
+
+- `func_80031A4C` → `Pool_defer_classE0_free` (proposed). Records the slot's bit in the pending word for the class 0xE0 pool at D_800BF118, masks it by in-use bits and clears the active byte. func_8002EE90 and stage overlays share the entry. The existing native fixture covers every slot.

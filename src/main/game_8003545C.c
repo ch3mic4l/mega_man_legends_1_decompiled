@@ -14,34 +14,34 @@
 
 extern s32 D_80098798; /* -G0 file: reached by lui/lw per access, not $gp-relative */
 
-/* MATCHING (farm permuter form); its pc_functest test src/pc/functest/func_8003545C.c stays as the equivalence test. codegen: the mask word is read again per slot, through an
+/* MATCHING (farm permuter form); its pc_functest test src/pc/functest/Nearobj_slot_take.c stays as the equivalence test. codegen: the mask word is read again per slot, through an
  * s32 local, and the result is an s32 (an s8 result adds a sign extension at the return).
  *
- * Takes one slot of the near-object table for the record `fx` (func_80035724 passes the effect record it just made): finds the first clear bit among the top 24 of D_80098798 (bit 31 is
- * slot 0), sets it there, sets the same bit in the word at row address + 4 (`addr`, a KUSEG address with its top bits masked: the row of D_800A2F50, whose word +4 is a mask of the slots
+ * Takes one slot of the near-object table for the record `effect` (func_80035724 passes the effect record it just made): finds the first clear bit among the top 24 of D_80098798 (bit 31 is
+ * slot 0), sets it there, sets the same bit in the word at row address + 4 (`row_addr`, a KUSEG address with its top bits masked: the row of D_800A2F50, whose word +4 is a mask of the slots
  * its objects use), stores the record's PS1 address in D_800BE478[slot] and returns the slot. When the top 24 bits are all set it returns -1 without a store. The row word is read
  * before the mask store and written after it, the table entry last (a row over the entry loses its mask bit to the record address).
- * Proposed name: Nearobj_slot_take (the twin of Nearobj_mask_clear, which gives a slot back). */
-s32 func_8003545C(u8 *fx, s32 addr) {
-    s32 raw;
+ * Counterpart of Nearobj_mask_clear, which releases a slot. */
+s32 Nearobj_slot_take(u8 *effect, s32 row_addr) {
+    s32 signed_mask;
     u32 bit;
-    s32 i = 0;
-    u32 bits;
+    s32 slot_index = 0;
+    u32 in_use;
 
     if (D_80098798 >= (u32) -0x100) {
         return -1;
     }
-    for (bit = 1u << 31; i < 0x18; i++, bit >>= 1) {
-        raw = D_80098798; /* codegen: the mask is read again per slot, through an s32 local */
-        bits = raw;
-        if (!(bits & bit)) {
-            u32 row = *PS1_KUSEG_P(u32, addr + 4);
+    for (bit = 1u << 31; slot_index < 0x18; slot_index++, bit >>= 1) {
+        signed_mask = D_80098798; /* codegen: the mask is read again per slot, through an s32 local */
+        in_use = signed_mask;
+        if (!(in_use & bit)) {
+            u32 row_mask = *PS1_KUSEG_P(u32, row_addr + 4);
 
-            bits |= bit;
-            D_80098798 = bits;
-            *PS1_KUSEG_P(u32, addr + 4) = row | bit;
-            D_800BE478[i] = PS1_A(fx);
-            return i;
+            in_use |= bit;
+            D_80098798 = in_use;
+            *PS1_KUSEG_P(u32, row_addr + 4) = row_mask | bit;
+            D_800BE478[slot_index] = PS1_A(effect);
+            return slot_index;
         }
     }
     return -1;
@@ -118,51 +118,49 @@ MATRIX *func_800355F0(MATRIX *out, s32 slot, s32 yaw) {
  * `side` arms (the lhu/sh copies of the position and the hit-slot address), the original keeps both arms whole and shares only the hit-slot test; a 32 minute permuter run found
  * nothing nearer. Test `src/pc/functest/func_80035724.c`.
  *
- * Starts the effect record of one hit of the actor `rec` (the caller func_80035508 passes the two sides, 0 and 1, of the hit found for `index`, -1 for none): the record comes from
- * func_80031598 (0 when the pool is full: nothing is done). Its byte +3 is cleared; for `index` >= 0 the animation lookup func_8003545C(fx, row address) gives the signed byte +0xD,
- * and +3 becomes 0x80 when that is not negative. Byte +0 is 1. By the side (the signed index idx is the byte +0x170 of the actor for side 1, +0x171 for side 0): byte +2 is the byte
- * D_80089A8B[idx * 12], the three halfwords +0x14/+0x16/+0x18 the actor's position halfwords (+0x3C8.. for side 1, +0x3E0.. for side 0) and the hit counter, the halfword at
- * actor + idx * 8 + 0x4FA, goes down by one unless it is 0x7FFF or idx is 4, 7, 0xC or 0xD. Last the side into the halfword +0x1A, the actor's byte +1 into +0xC, the three position
- * halfwords as the high halves of the words +0x1C/+0x20/+0x24 and the actor's halfword +0x56 into +0x64. The records are reached by byte offsets (PS1-layout). */
-extern u32 D_800A2F50[]; /* 12-byte rows: the first word's low 23 bits are an address argument of func_8003545C */
+ * Starts a hit effect for one side of the player record passed by func_8003450C. A nonnegative row index selects a near-object slot from D_800A2F50.
+ * The side selects the hit slot and position. The hit slot selects the effect type and the counter to decrement, except for the sentinel value 0x7FFF and slots 4, 7, 0xC and 0xD.
+ * Stores the side, owner byte, position in halfwords and 16.16 words, and the player halfword at +0x56 (PS1-layout).
+ * Proposed name: Player_start_hit_effect. */
+extern u32 D_800A2F50[]; /* 12-byte rows: the first word's low 23 bits are an address argument of Nearobj_slot_take */
 extern u8 D_80089A8B[]; /* the 12-byte rows of D_80089A84, byte +7 */
 
 void func_80035724(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side) {
     u8 *fx = func_80031598();
-    s32 idx;
-    s32 hp;
-    s8 r;
-    u8 *slot;
+    s32 hit_slot;
+    s32 hit_count;
+    s8 nearobj_slot;
+    u8 *slot_base;
     s32 pad[4]; /* unused: the original's frame has these 16 bytes */
 
     if (fx != NULL) {
         fx[3] = 0;
         if (index >= 0) {
-            r = func_8003545C(fx, D_800A2F50[index * 3] & 0x7FFFFF);
-            fx[0xD] = r;
-            if (r >= 0) {
+            nearobj_slot = Nearobj_slot_take(fx, D_800A2F50[index * 3] & 0x7FFFFF);
+            fx[0xD] = nearobj_slot; /* PS1-layout: signed near-object slot byte */
+            if (nearobj_slot >= 0) {
                 fx[3] = 0x80;
             }
         }
         fx[0] = 1;
         if (side != 0) {
-            idx = *(s8 *)(rec + 0x170);
-            fx[2] = D_80089A8B[idx * 12];
+            hit_slot = *(s8 *)(rec + 0x170); /* PS1-layout: side 1 hit slot */
+            fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
             *(u16 *)(fx + 0x14) = *(u16 *)(rec + 0x3C8);
             *(u16 *)(fx + 0x16) = *(u16 *)(rec + 0x3CA);
             *(u16 *)(fx + 0x18) = *(u16 *)(rec + 0x3CC);
-            slot = rec + idx * 8;
+            slot_base = rec + hit_slot * 8;
         } else {
-            idx = *(s8 *)(rec + 0x171);
-            fx[2] = D_80089A8B[idx * 12];
+            hit_slot = *(s8 *)(rec + 0x171); /* PS1-layout: side 0 hit slot */
+            fx[2] = D_80089A8B[hit_slot * 12]; /* PS1-layout: effect type */
             *(u16 *)(fx + 0x14) = *(u16 *)(rec + 0x3E0);
             *(u16 *)(fx + 0x16) = *(u16 *)(rec + 0x3E2);
             *(u16 *)(fx + 0x18) = *(u16 *)(rec + 0x3E4);
-            slot = rec + idx * 8;
+            slot_base = rec + hit_slot * 8;
         }
-        hp = *(s16 *)(slot + 0x4FA);
-        if (hp != 0x7FFF && idx != 4 && idx != 7 && (u32)(idx - 0xC) >= 2) {
-            *(s16 *)(slot + 0x4FA) = hp - 1;
+        hit_count = *(s16 *)(slot_base + 0x4FA); /* PS1-layout: hit counter */
+        if (hit_count != 0x7FFF && hit_slot != 4 && hit_slot != 7 && (u32)(hit_slot - 0xC) >= 2) {
+            *(s16 *)(slot_base + 0x4FA) = hit_count - 1; /* PS1-layout: hit counter */
         }
         *(s16 *)(fx + 0x1A) = side;
         fx[0xC] = rec[1];

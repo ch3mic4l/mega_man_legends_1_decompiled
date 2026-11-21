@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, expected byte values, matrix words and queue addresses derived by hand from the asm; the sine
  * table is a formula of ours written to the symbol's address in `ps1ram`. */
-/* Equivalence test of the MATCHING `func_8003DA34` (src/main/game_8003BE40.c): one step of an actor record's scripted action by its phase byte +0xA. The asm is read from
- * func_8003DA34.s of the matching build's split (a jump table of seven entries behind an unsigned compare of the byte against 7; the halfword +0x11C is loaded into a saved
+/* Equivalence test of the MATCHING `Actor_action_jump` (src/main/game_8003BE40.c): one step of an actor record's scripted action by its phase byte +0xA. The asm is read from
+ * Actor_action_jump.s of the matching build's split (a jump table of seven entries behind an unsigned compare of the byte against 7; the halfword +0x11C is loaded into a saved
  * register at entry and kept; `E068` is Actor_stick_step, `41DDC` Actor_anim_request):
  *
  *   - phase 0: the byte +0x112 and the halfwords +0x116, +0xB4 = 0, the phase +1, then +0x48 = 0 when (+0x148 AND the mask) is zero; Actor_action_flags_reset (the byte +0x174 and +0x177 = 0,
@@ -36,7 +36,7 @@
 #define M_PI 3.14159265358979323846
 #endif
 
-void func_8003DA34(u8 *rec);
+void Actor_action_jump(u8 *rec);
 void Actor_stick_step(u8 *rec, s16 idx);
 void Actor_anim_request(void *rec, u8 anim, s16 phase, u8 force);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
@@ -82,10 +82,12 @@ typedef struct {
 
 /* the asm, instruction by instruction: s1 = the mask halfword loaded at entry */
 static void model(u8 *r, Stat *st) {
+    /* PS1-layout: Actor work record at +0x11C. */
     u32 s1 = rd16u(r + 0x11C);
     u32 v0, v1;
     s32 a1;
 
+    /* PS1-layout: Actor work record at +0xA. */
     v1 = r[0xA];
     if (!(v1 < 7)) {
         st->st[7]++;
@@ -94,6 +96,7 @@ static void model(u8 *r, Stat *st) {
     st->st[v1]++;
     switch (v1) {
     case 0:
+        /* PS1-layout: Actor work record at +0xA, +0x148, +0x112. */
         v0 = r[0xA];
         v1 = rd16u(r + 0x148);
         r[0x112] = 0;
@@ -101,6 +104,7 @@ static void model(u8 *r, Stat *st) {
         wr16(r, 0xB4, 0);
         v0 += 1;
         v1 &= model_wrong == 6 ? 0xFFFFu : s1;
+        /* PS1-layout: Actor work record at +0xA. */
         r[0xA] = (u8)v0;
         if (v1 == 0 || model_wrong == 9) {
             wr16(r, 0x48, 0);
@@ -112,17 +116,20 @@ static void model(u8 *r, Stat *st) {
         Actor_anim_request(r, 0x10, 0, 1);
         return;
     case 1:
+        /* PS1-layout: Actor work record at +0xA7. */
         v1 = (u32)(s32)(s8)r[0xA7];
         if (v1 != (model_wrong == 3 ? 1u : 0xFFFFFFFFu)) {
             st->c1_miss++;
             return;
         }
+        /* PS1-layout: Actor work record at +0x74, +0xA, +0xAC, +0x16B. */
         r[0x74] = 1;
         v0 = r[0xA];
         a1 = r[0xAC];
         v1 = r[0x16B];
         v0 += 1;
         v1 &= model_wrong == 4 ? 2u : 1u;
+        /* PS1-layout: Actor work record at +0xA, +0xAD. */
         r[0xA] = (u8)v0;
         r[0xAD] = (u8)a1;
         if (v1 != 0) {
@@ -138,18 +145,23 @@ static void model(u8 *r, Stat *st) {
         func_8001A008(0x92, 0, 0);
         return;
     case 2:
+        /* PS1-layout: Actor work record at +0x112, +0x74. */
         a1 = model_wrong == 5 ? (s32)r[0x112] : (s32)(s8)r[0x112];
         st->e068 += (s8)r[0x74] == 0;
         Actor_stick_step(r, (s16)a1);
+        /* PS1-layout: Actor work record at +0x138. */
         v0 = rd16u(r + 0x138);
         v0 &= s1;
         if (v0 == 0) {
+            /* PS1-layout: Actor work record at +0xA. */
             v0 = r[0xA];
             v0 += 1;
+            /* PS1-layout: Actor work record at +0xA. */
             r[0xA] = (u8)v0;
             st->c2_nomask++;
             return;
         }
+        /* PS1-layout: Actor work record at +0x46. */
         v0 = rd16u(r + 0x46);
         v0 += model_wrong == 7 ? 0x20 : 0x30;
         wr16(r, 0x46, v0);
@@ -159,23 +171,29 @@ static void model(u8 *r, Stat *st) {
             return;
         }
         Actor_anim_request(r, 0x12, 0, 1);
+        /* PS1-layout: Actor work record at +0xA. */
         v0 = r[0xA];
         v0 += 2;
+        /* PS1-layout: Actor work record at +0xA. */
         r[0xA] = (u8)v0;
         st->c2_up++;
         return;
     case 3:
+        /* PS1-layout: Actor work record at +0x112, +0x74. */
         a1 = model_wrong == 5 ? (s32)r[0x112] : (s32)(s8)r[0x112];
         st->e068 += (s8)r[0x74] == 0;
         Actor_stick_step(r, (s16)a1);
+        /* PS1-layout: Actor work record at +0x46. */
         v0 = (u32)(s32)(model_wrong == 10 ? (s32)rd16u(r + 0x46) : rd16s(r + 0x46));
         v1 = v0;
         v0 = 0u - v0;
         if ((s32)v0 < (model_wrong == 1 ? 0x240 : 0x241)) {
             Actor_anim_request(r, 0x12, 0, 1);
+            /* PS1-layout: Actor work record at +0xA. */
             v0 = r[0xA];
             wr16(r, 0x46, 0);
             v0 += 2;
+            /* PS1-layout: Actor work record at +0xA. */
             r[0xA] = (u8)v0;
             st->c3_else++;
             return;
@@ -185,14 +203,18 @@ static void model(u8 *r, Stat *st) {
         return;
     case 4:
         Actor_anim_request(r, 0x12, 0, 1);
+        /* PS1-layout: Actor work record at +0xA. */
         v0 = r[0xA];
         v0 += model_wrong == 2 ? 0 : 1;
+        /* PS1-layout: Actor work record at +0xA. */
         r[0xA] = (u8)v0;
         /* fall through */
     default:
+        /* PS1-layout: Actor work record at +0x112, +0x74. */
         a1 = (s32)(s8)r[0x112];
         st->e068 += (s8)r[0x74] == 0;
         Actor_stick_step(r, (s16)a1);
+        /* PS1-layout: Actor work record at +0x46. */
         v0 = rd16u(r + 0x46);
         v0 += 0x30;
         wr16(r, 0x46, v0);
@@ -242,10 +264,12 @@ static void base_setup(void) {
         r[k] = 0;
     for (k = 0x128; k < 0x12C; k++)
         r[k] = 0;
+    /* PS1-layout: Actor work record at +9, +0x74, +0x112. */
     r[9] = 5;
     r[0x74] = 1;
     r[0x112] = 0;
     wr16(r, 0x116, 0);
+    /* PS1-layout: Actor work record at +0xA7, +0x16B. */
     r[0xA7] = 0;
     r[0x16B] = 0;
     wr16(r, 0x44, 0);
@@ -504,6 +528,7 @@ static void build_want(const Fx *x, const Img *init, Img *want) {
     if (x->nq) {
         u8 *slot = want->q + 0x14 * (u32)x->qslot;
 
+        /* PS1-layout: Actor work record at +0, +2, +3, +4. */
         slot[0] = 0;
         slot[2] = (u8)x->qid;
         slot[3] = (u8)(x->qid >> 8);
@@ -562,7 +587,7 @@ static void run_one(const Fx *x, const char *what) {
     model(rec_at(0), &st);
     img_get(&img_m);
     img_put(&init);
-    func_8003DA34(rec_at(0));
+    Actor_action_jump(rec_at(0));
     img_get(&img_c);
     RK(memcmp(&img_m, &img_c, sizeof(Img)) == 0);
     if (x != NULL) {
@@ -635,6 +660,7 @@ static void run_case(void) {
     base_setup();
     r = rec_at(0);
     t = rng() % 16;
+    /* PS1-layout: Actor work record at +0xA. */
     r[0xA] = t < 14 ? (u8)(rng() % 7) : (u8)(rng() % 2 ? 7 + rng() % 4 : 0x80 + rng() % 128);
     wr16(r, 0x11C, pick16());
     for (k = 0x130; k < 0x160; k += 2)
@@ -642,6 +668,7 @@ static void run_case(void) {
     wr16(r, 0x138, pick16());
     wr16(r, 0x128, pick16());
     wr16(r, 0x12A, pick16());
+    /* PS1-layout: Actor work record at +0x112, +0x74, +9, +0xA7, +0x16B. */
     r[0x112] = rng() % 5 ? (u8)(rnd(-2, 2)) : (u8)rng();
     r[0x74] = rng() % 3 == 0 ? 0 : rng() % 6 == 0 ? (u8)rng() : 1;
     r[9] = rng() % 3 == 0 ? 7 : rng() % 2 ? 5 : (u8)rng();
@@ -656,8 +683,10 @@ static void run_case(void) {
     for (k = 0; k < 3; k++) {
         s32 p = (s32)rng() >> 3;
 
+        /* PS1-layout: Actor work record at +0x1C. */
         memcpy(r + 0x1C + 4 * k, &p, 4);
     }
+    /* PS1-layout: Actor work record at +0xAC, +0xAD. */
     r[0xAC] = (u8)rng();
     r[0xAD] = (u8)rng();
     gte_pattern();
@@ -692,7 +721,7 @@ static void model_controls(void) {
     }
 }
 
-void functest_func_8003DA34(void) {
+void functest_Actor_action_jump(void) {
     int i;
     static u8 saved_rec[CH_LEN];
     static Img saved;

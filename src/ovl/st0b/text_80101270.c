@@ -1960,7 +1960,7 @@ PS1_LAYOUT(StgSub380, 0xEC);
  * sub-block and its two 0x14-byte parts with shades from the descriptor D_8009884C[f02] (bytes 0xA, 0xB, 8, each << 5), then by f03
  * starts animation 0 (f08 = 3) or fAC (f08 = 1). Gets a position record from func_80031418 (none: func_8003187C); ends with
  * func_801048FC. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(ps1-split, edited body): the three word stores at +0xA4/+0xAC/+0xB4 of the sub-record through PS1_SET_WORD_SCALAR (a scalar-view store, R1); the +0x44/+0x48/+0x64 words and the +0xA halfword through the pair macros (no hand casts); functest st0b_func_801045F8 */
 void func_801045F8(StgRec *actor) {
     StgSub380 *sub;
     StgSub380 *part;
@@ -1986,9 +1986,9 @@ void func_801045F8(StgRec *actor) {
     }
     actor->f54 = 0;
     actor->f58 = 0;
-    *(u32 *)((u8 *)actor + 0x64) = 0; /* PS1-layout: a word over two halfwords, f64 and f66; it stays one word store for the match (f64 = 0; f66 = 0; changes the code and the size) */
-    *(u32 *)((u8 *)actor + 0x44) = 0; /* PS1-layout: a word over two halfwords */
-    *(u32 *)((u8 *)actor + 0x48) = 0; /* PS1-layout: a word over two halfwords */
+    STG_SET_HALF_PAIR(actor->f64, actor->f66, 0, 0); /* one word store over f64 and f66, for the match (two halfword stores change the code and the size) */
+    STG_SET_HALF_PAIR(actor->f44, actor->f46, 0, 0);
+    STG_SET_HALF_PAIR(actor->f48, actor->f4A, 0, 0);
     actor->f0D = 0;
     sub->f00 = 0x467C;
     sub->fD8 = 0;
@@ -1998,10 +1998,10 @@ void func_801045F8(StgRec *actor) {
     sub->f0C = 0;
     found = func_80036294(actor->f0C);
     sub->f0E = 0;
-    *(s32 *)((u8 *)sub + 0xA4) = 0; /* PS1-layout: a plain word store, so the descriptor table load below is not scheduled above it */
-    *(s32 *)((u8 *)sub + 0xAC) = 0; /* PS1-layout: a plain word store, so the descriptor table load below is not scheduled above it */
+    PS1_SET_WORD_SCALAR(sub->fA4, 0); /* a scalar-view store, as the original: a field store is scheduled differently */
+    PS1_SET_WORD_SCALAR(sub->fAC, 0); /* a scalar-view store, as the original: a field store is scheduled differently */
     sub->f0F = 0;
-    *(s32 *)((u8 *)sub + 0xB4) = 0; /* PS1-layout: a plain word store, so the descriptor table load below is not scheduled above it */
+    PS1_SET_WORD_SCALAR(sub->fB4, 0); /* a scalar-view store, as the original: a field store is scheduled differently */
     sub->f60 = PS1_A(found);
     sub->f64 = 0;
     sub->fCC = 0;
@@ -2040,7 +2040,7 @@ void func_801045F8(StgRec *actor) {
     case 0:
         actor->f08 = 3;
         actor->f09 = 1;
-        *(u16 *)((u8 *)actor + 0xA) = 0; /* PS1-layout: state and f0B */
+        STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
         func_800322A8((u8 *)actor, 0, 0);
         actor->f0E = 0;
         sub->fDA = -1;
@@ -2048,7 +2048,7 @@ void func_801045F8(StgRec *actor) {
     case 1:
         actor->f08 = 1;
         actor->f09 = 0;
-        *(u16 *)((u8 *)actor + 0xA) = 0; /* PS1-layout: state and f0B */
+        STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
         func_800322A8((u8 *)actor, (u8)actor->fAC, actor->fA4);
         sub->fDA = -1;
         sub->f00 |= 0x2000; /* PS1-layout */
@@ -2070,9 +2070,6 @@ void func_801045F8(StgRec *actor) {
     }
     func_801048FC(actor);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801045F8);
-#endif
 
 void func_80032304(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032538(void *rec);

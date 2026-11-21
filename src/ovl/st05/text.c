@@ -404,15 +404,12 @@ void func_80101330(StgRec *);
 void func_8001D854(u8);
 void func_80053AA4(s32);
 s32 Camera_move_end_scene_restore(void);
-void func_80039C54(s32 *, s32, s32, s32);
+void func_80039C54(VECTOR *, s32, s32, s32);
 
 /* Advance title setup through player creation, CD completion and scene gates.
  * The final state places the player, restores the camera and frees owned
  * children. Proposed name: Title_finish_player_handoff. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: interior f09 pointer and PS1 stack residue remain. Defined plain
- * full-player/direct-base forms differ by 44 lines (716 / 712 B). Independent
- * st05_func_80101420 fixture compares defined outputs and post-call reloads. */
+/* FAKEMATCH(ps1-split, edited body): the record base for func_80042314 through PL_BASE_FROM_F09 (PS1 the interior f09 pointer, held across the calls, minus 9; PC the record; user 2026-11-20 09:35, this function only); camera_position.pad through PS1_RESIDUE (R2); functest st05_func_80101420 */
 void func_80101420(StgRec *rec) {
     u8 *player_mode;
     VECTOR camera_position;
@@ -473,7 +470,7 @@ void func_80101420(StgRec *rec) {
         PS1_P(PL_WORK, D_80137DA0)->rot.y = 0x64;
         func_80030150(((PlSavedMotionArr *)PS1_P(PL_WORK, D_80137DA0))->savedFix.values, ((PlSavedMotionArr *)PS1_P(PL_WORK, D_80137DA0))->savedPos.values);
         func_80030150(((StgMotionArr *)PS1_P(PL_WORK, D_80137DA0))->fix.values, ((StgMotionArr *)PS1_P(PL_WORK, D_80137DA0))->pos.values);
-        player_mode = &((PL_WORK *)D_800B51B0)->f09; /* kept as an interior pointer of the record; p - 9 below is the record's base (PS1-layout) */
+        player_mode = &((PL_WORK *)D_800B51B0)->f09; /* the original holds this interior pointer across the calls below; PL_BASE_FROM_F09 steps back to the base */
         *player_mode += 1;
         PS1_P(PL_WORK, D_80137DA0)->f00 |= 2;
         camera_position.vx = D_800B51C4[0];
@@ -481,7 +478,7 @@ void func_80101420(StgRec *rec) {
         camera_position.vz = D_800B51C8[0];
         PS1_RESIDUE(camera_position.pad); /* the fourth word is PS1 stack residue (func_80039C54 copies all 16 bytes) */
         Camera_move_end_scene_restore();
-        func_80039C54((s32 *)&camera_position, 0x258, ((s16)(u16)D_800B5206[0] - 0x824) & 0xFFF, 0);
+        func_80039C54(&camera_position, 0x258, ((s16)(u16)D_800B5206[0] - 0x824) & 0xFFF, 0);
         rec->f00 = 0;
         if (!(rec->state & 0x10)) {
             func_8003187C(PS1_P(u8, rec->f24));
@@ -490,13 +487,10 @@ void func_80101420(StgRec *rec) {
             func_80031824(PS1_P(u8, rec->f28));
         }
         D_800AD146 = 0x7F;
-        func_80042314(player_mode - 9);
+        func_80042314(PL_BASE_FROM_F09((PL_WORK *)D_800B51B0, player_mode));
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80101420);
-#endif
 
 /* Empty title-controller handler; returns without reading or changing state. */
 void func_801016E8(TitleCtl *ctl) {}

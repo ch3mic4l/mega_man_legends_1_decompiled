@@ -7,15 +7,15 @@
  *     B = the word D_801DC224, C = D_801DC228, D = D_801DC22C, S' = the byte D_801DC209; D_801DC24C = A; the halfword D_801EE816 -> E, the word D_801DC240 = B, the halfword D_801EE818 -> F;
  *     D_801DC244 = C, D_801DC248 = D, D_801DC260 = C, D_801DC264 = D, D_801DC209 = S' + 1, D_801DC250 = E - 0x76, D_801DC254 = F (the halfwords sign-extended).
  *   - 1 and 10: the halfword D_801DC212 is loaded unsigned, 1 is subtracted, it is stored back (halfword); if the stored halfword is 0 the byte D_801DC209 (read AFTER the store) counts up;
- *     then func_801D8B68 is called.
- *   - 2: func_8005382C(0, 0x801E4000, 5); then D_801DC29C (halfword) = 8 and the byte D_801DC209 (read AFTER the call) counts up.
+ *     then Support_interpolate_view is called.
+ *   - 2: func_8005382C(0, 0x801E4000, 5); then Support_model_b_anim_request (halfword) = 8 and the byte D_801DC209 (read AFTER the call) counts up.
  *   - 3: when the word D_80098A58 is not negative, D_801DC209 = its low byte + 4.
  *   - 4: Support_roll_menu_talk(). 5: Support_roll_weapons_menu(). 6: Support_roll_item_menu().
  *   - 7: when the unsigned halfword Game_stage is 0xB13, D_801DC209 += 2, else Support_roll_car_menu().
  *   - 9: the quad copy as in step 0; the reads B = D_801DC224, C = D_801DC228, S' = D_801DC209, D = D_801DC22C; D_801DC24C = 0x40, D_801DC250 = -0x96, D_801DC25C = 0x180, D_801DC264 = 0x80,
  *     D_801DC212 = 0x10, D_801DC254 = 0, D_801DC260 = 0, D_801DC240 = B, D_801DC244 = C, D_801DC248 = D, D_801DC209 = S' + 1.
  *   - 11: the WORD D_801DC208 = 1.
- *   - then, for every step: when the halfword D_801DC210 (read AFTER the callee) is not negative, func_801D8490().
+ *   - then, for every step: when the halfword D_801DC210 (read AFTER the callee) is not negative, Support_draw_frame().
  *
  * Two independent expectations per case: (1) `construct()`, step by step from the description (final image and call kinds); (2) `asm_model()`, the asm's loads and stores in order on a shadow image
  * (the same, and the memory at each call). Neither calls the C. The seven callees are doubles that record their call (kind, arguments, the windows at the call) and then WRITE: the step byte D_801DC209 and the

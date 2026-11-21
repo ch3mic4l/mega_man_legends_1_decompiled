@@ -6,7 +6,7 @@ m7-retry10a r1 (decomp lane) retried the FUNCTIONALs of the free pool files: mai
 `game_8006259C.c` (1). None of them has a family copy (`tools/families.py`: the pool names appear only as call targets).
 Figures are `tools/diff.py FUNC --nonmatching`.
 
-## func_8003B5B4 (`game_8003B5B4.c`, -G0, FUNCTIONAL, closer: 43 → 13 lines)
+## Stage_choice_setup (`game_8003B5B4.c`, -G0, FUNCTIONAL, closer: 43 → 13 lines)
 
 - Committed form: the answer dispatch of `func_8003B360` as the `goto` form of `func_8003B8B0`
   (`if (ans == 1) goto two; if (ans < 2) goto dflt; if (ans < 4) goto three; dflt: ...`), `i = 1` set ahead of the
@@ -25,7 +25,7 @@ Figures are `tools/diff.py FUNC --nonmatching`.
   keeps the byte's address in `v1` for both. Scalar `extern u8` bytes (with the `scene.h` declaration
   replaced locally) **match in full**, but they are scalar externs for an array object, which the 2026-10-28 ruling refuses.
   This goes to the report as a question.
-- Functest `src/pc/functest/func_8003B5B4.c` PASS (2,075 checks).
+- Functest `src/pc/functest/Stage_choice_setup.c` PASS (2,075 checks).
 
 ## Unchanged FUNCTIONAL (retried, no allowed form closer)
 
