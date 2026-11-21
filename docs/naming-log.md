@@ -7867,3 +7867,11 @@ signed shift. The pickup scale proposal stays open because type 4 in
 `func_80046B34` reads past the four-halfword linked extent into the
 sprite radii. The pickup horizontal speed lookup likewise reads type 4
 from its neighboring vertical speed table.
+
+## m7-restorename1 r1
+
+Named 14 main functions (4,452 B) and one data symbol, including the save restore routine with its
+documented adjacent-byte store. Matched plain local forms in actor dispatch,
+door fade and message commands, typed matrix and homing vector copies, and typed HUD and sound position reads.
+Used unsigned word arithmetic for the homing position updates and squared sound distance.
+`Status_pair_draw` remains a proposal under the same-file frame sibling rule.

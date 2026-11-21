@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (addresses, widths and seeded synthetic bytes only). */
-/* Equivalence test of `func_80065AA8` (MATCHING since m7-swfix23) (src/main/game_80064060.c; asm: asm/us/main/nonmatchings/game_80064060/func_80065AA8.s, 864 bytes): the load's
+/* Equivalence test of `Game_restore_saved_work` (MATCHING since m7-swfix23) (src/main/game_80064060.c; asm: asm/us/main/nonmatchings/game_80064060/Game_restore_saved_work.s, 864 bytes): the load's
  * unpacker, which copies fields of the loaded save image (the areas 0x000B5ED8..0x000B5FB7 and 0x000B7AB0..0x000B7AD2) into Game_work (0x000C1B1C..0x000C1B8D, the
  * stage Game_stage 0x000C1B60 among them) and the bytes at 0x000C356A..0x000C3570 (m7-card-t9a). The expectation is the asm's every data load and store, in the asm's
  * order, on an image of ps1ram (`model`: the helpers ld8/ld16/ld32 and st8/st16/st32 and one temporary per register the asm uses, no memmove and no table):
@@ -27,7 +27,7 @@
 #include "memmap.h"
 #include "runtime.h"
 
-void func_80065AA8(void);
+void Game_restore_saved_work(void);
 
 #define A(x) ((x) & 0x1FFFFFu)
 
@@ -218,12 +218,12 @@ static void run_world(void) {
     memcpy(ps1ram, world, PS1_RAM_SIZE);
     memcpy(want, world, PS1_RAM_SIZE);
     model(want, 0);
-    func_80065AA8();
+    Game_restore_saved_work();
     if (memcmp(ps1ram, want, PS1_RAM_SIZE) != 0) {
         size_t i;
         for (i = 0; i < PS1_RAM_SIZE; i++) {
             if (ps1ram[i] != want[i]) {
-                fprintf(stderr, "func_80065AA8: first difference at 0x%06lX: C 0x%02X model 0x%02X\n", (unsigned long)i, ps1ram[i], want[i]);
+                fprintf(stderr, "Game_restore_saved_work: first difference at 0x%06lX: C 0x%02X model 0x%02X\n", (unsigned long)i, ps1ram[i], want[i]);
                 break;
             }
         }
@@ -241,7 +241,7 @@ static void run_world(void) {
     }
 }
 
-void functest_func_80065AA8(void) {
+void functest_Game_restore_saved_work(void) {
     u32 seed, v, w;
     unsigned f;
 
@@ -276,9 +276,9 @@ void functest_func_80065AA8(void) {
     FT_CHECK(c_thr == 512);
     for (f = 1; f <= FLAW_N; f++) {
         if (differ[f] == 0) {
-            fprintf(stderr, "func_80065AA8: flawed model %u was not rejected\n", f);
+            fprintf(stderr, "Game_restore_saved_work: flawed model %u was not rejected\n", f);
         }
         FT_CHECK(differ[f] > 0);
     }
-    printf("func_80065AA8: %u worlds, %u threshold cases, flawed models rejected\n", c_world, c_thr);
+    printf("Game_restore_saved_work: %u worlds, %u threshold cases, flawed models rejected\n", c_world, c_thr);
 }
