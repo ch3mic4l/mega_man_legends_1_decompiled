@@ -1315,8 +1315,8 @@ extern u8 D_800C4C48[];
 void Camera_restore_scene_state(void) {
     D_80097D2C = 0x200;
     D_800B55FD[0] = 0;
-    D_800C4C49[0] = (s8)D_80098674;
-    D_800C4C48[0] = (u8)D_80098670;
+    D_800C4C49[0] = D_80098674;
+    D_800C4C48[0] = D_80098670;
 }
 
 void Camera_start_player(void);
@@ -1955,40 +1955,39 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003AD14);
  * the KSEG0 alias on the PC, so the PS1 code has no extra `or`; the IDX records are indexed by number at their literal address (IdxRecord from STAGE_IDX),
  * which gives the asm's `addu at,offset,at`. The old C (PS1_KSEG0_BASE ored in, byte offsets over the [] symbols D_8015C008/6) was 31 differing lines,
  * 320 vs 312 B (in place, a temporary edit, `tools/diff.py func_8003B140`). Native test src/pc/functest/func_8003B140.c.
- * The twin of func_8003AD14's walk over the 0x800 records of D_8015C008 (it stops at the first record whose address word is 0), for the stage's
- * group of 2-bit words D_800BD3B8: for each record but the first, the object's flag word (the word at the address stored at the object's +0x18) with a bit in its
- * top nibble leaves the record's 2-bit choice alone unless the record's halfword d (+6) has no bit in 0xFFF, which clears it; a flag word with an empty top nibble sets
- * the choice to 3. The first record's word is 1 during the walk and 0 after a complete one (an early stop leaves the 1). Runs Stage_prepare_downtown_city_hall first; nothing
- * else runs when the stage's group byte D_80089F04 is negative. */
+ * Refresh the current stage's packed choices after preparing the Downtown and
+ * City Hall records. A record with no top-nibble object flags gets choice 3.
+ * Otherwise a zero 12-bit record ID clears the choice. The walk commits a word
+ * after all 16 choices and leaves record 0 marked if it stops at a null address. */
 void Stage_prepare_downtown_city_hall(void);
 void func_8003B140(void) {
-    s32 grp, g, s, n;
-    u32 bits;
-    u32 *base;
+    s32 stage_group, block_start, entry, record_index;
+    u32 packed_choices;
+    u32 *group_words;
 
     Stage_prepare_downtown_city_hall();
-    grp = D_80089F04[Game_stage[0]];
-    if (grp < 0) {
+    stage_group = D_80089F04[Game_stage[0]];
+    if (stage_group < 0) {
         return;
     }
     ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 1;
-    base = (u32 *)&D_800BD3B8[grp * 0x80];
-    for (g = 0; g < 0x800; g += 16) {
-        bits = base[g >> 4];
-        for (s = 0; s < 16; s++) {
-            n = g + s;
-            if (((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[n].node == 0) {
+    group_words = (u32 *)&D_800BD3B8[stage_group * 0x80];
+    for (block_start = 0; block_start < 0x800; block_start += 16) {
+        packed_choices = group_words[block_start >> 4];
+        for (entry = 0; entry < 16; entry++) {
+            record_index = block_start + entry;
+            if (((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_index].node == 0) {
                 return;
             }
-            if (n != 0) {
-                if ((*PS1_KUSEG_P(u32, PS1_P(StgNode, ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[n].node)->sub[0] & PSX_TAG_ADDR_MASK) & 0xF0000000) == 0) {
-                    bits |= 3 << (s * 2);
-                } else if ((((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[n].d & 0xFFF) == 0) {
-                    bits &= ~(3 << (s * 2));
+            if (record_index != 0) {
+                if ((*PS1_KUSEG_P(u32, PS1_P(StgNode, ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_index].node)->sub[0] & PSX_TAG_ADDR_MASK) & 0xF0000000) == 0) {
+                    packed_choices |= 3 << (entry * 2);
+                } else if ((((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_index].d & 0xFFF) == 0) {
+                    packed_choices &= ~(3 << (entry * 2));
                 }
             }
         }
-        base[g >> 4] = bits;
+        group_words[block_start >> 4] = packed_choices;
     }
     ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 0;
 }
