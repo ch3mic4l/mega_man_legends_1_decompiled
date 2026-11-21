@@ -418,14 +418,14 @@ FUNCTEST_GEN_WRAPS = ["func_80033500", "func_800177CC", "func_8005D7C0", "Stage_
 # the callees of Contact_test_object that its test replaces by recording doubles (src/pc/functest/Contact_test_object.c; own hooks in wraps.c, NULL in every other test): the asm helpers of
 # game_800485E4.c except Contact_carry_position and Contact_push_out, which are C in Contact_test_object's own translation unit (since m7-card-t9n and m7-card-t9o: FUNCTEST_DOUBLES entries above; the others are cross-object references: the stubs are defined elsewhere), func_800301A8 (game_8001F23C.c) and the library's RotMatrixYXZ
 FUNCTEST_HIT_WRAPS = ["MulMatrix2", "MulMatrix", "ApplyMatrix",
-                      # st1a_func_8011BDD8.c: radial packet allocator.
+                      # st1a_Stg_draw_radial_bands.c: radial packet allocator.
                       "func_8002D464",
                       # st1a_func_80129EC4.c: anchor lookup; ApplyMatrixSV's hook has no user since
                       # st1a func_80125628 matched (kept as a pass-through).
                       "ApplyMatrixSV", "func_80036294",
                       # Contact_test_object.c: hit and rotation; st05_Stg_hit_spin_step.c: rotation (RotMatrix).
                       "func_800301A8", "RotMatrixYXZ", "RotMatrix",
-                      # st1a_func_801226E4.c: hit and normalization, with production fallback when unset.
+                      # st1a_Stg_homing_trail_step.c: hit and normalization, with production fallback when unset.
                       "func_80037694", "VectorNormalS", "OuterProduct0", "VectorNormal", "NormalColorCol", "TransposeMatrix", "ApplyMatrixLV"]
 # the two asm helpers of func_80035724 (the effect record's allocation and the animation lookup), replaced by recording doubles in src/pc/functest/func_80035724.c (own hooks in wraps.c,
 # NULL in every other test): the two effect helpers are asm in another object than their caller's (undefined there) and Weapon_dispatch_normal and Weapon_dispatch_special (Actor_action_step's stand-ins) are in another unit than its caller, so `ld --wrap` reaches them
@@ -504,11 +504,11 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                         ("st19", ["func_801139E4", "func_8010B7F4", "func_8010BD20", "func_80114FC4", "func_80111C08", "func_80111C6C", "St19_load_stage_request", "func_80113A2C", "func_80115008",
                                     "Stg_near_actor_step", "func_80107DD4", "func_80114668", "func_80114690", "func_801141B8", "func_801146B8", "func_80116060", "func_80116038", "func_80115888", "func_80116088",
                                   "func_8010373C", "Stg_near_walk_anim", "Stg_near_move_speed"]),
-                        # st1a_func_80103ECC.c: intro bursts; st1a_func_801226E4.c: homing tail;
+                        # st1a_Stg_intro_effect_step.c: intro bursts; st1a_Stg_homing_trail_step.c: homing tail;
                         # st1a_func_80116874.c: actor steps; st1a_actor_init.c and st1a_func_80118270.c: entry;
                         # st1a_func_80122268.c: attachment; st1a_MainGate_arena_cue_07_draw_red_fan.c: fade;
                         # st1a_MainGate_step_camera_entry.c: camera; st1a_func_801066A0.c: track;
-                        # st1a_func_80121968.c and st1a_func_80121C14.c: scaled motion.
+                        # st1a_Stg_init_scaled_motion.c and st1a_Stg_step_scaled_motion.c: scaled motion.
                         ("st1a", ["func_8010D468", "func_8010E564", "func_8010E588", "Stg_near_move_speed", "Stg_near_walk_anim", "func_8010BE08", "func_8010D5B4", "MainGate_step_player_script_cursors", "Stg_foe_step_combat_actor", "func_801169B0", "func_80116B78", "func_80116C10", "func_8012067C", "func_80117AB4", "func_80118138", "func_80117910", "func_80117930", "func_80122CC8", "func_8010282C", "MainGate_draw_red_fan", "func_80103B34", "func_80103A14", "func_801039DC", "func_80103A4C", "Stg_sequence_pair_select_first", "Stg_sequence_pair_select_second", "func_80106F38", "func_80122000", "func_80122BC8", "MainGate_spawn_warmed_particle_emitter", "MainGate_spawn_spinning_particle", "MainGate_draw_screen_fade", "func_8010CA38", "func_8010D4B4", "func_8010FB10", "func_8010DA60", "func_8010DDAC", "func_8010DD24",
                                     "func_80119114",
                                     "func_80114B20",

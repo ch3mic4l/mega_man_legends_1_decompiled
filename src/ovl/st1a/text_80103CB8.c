@@ -106,7 +106,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", func_80103CB8);
  * emit bursts, advance a linked effect and release it at frame 90. Calls the
  * intro helpers; the scene and effect identities remain unconfirmed. */
 #ifdef NON_MATCHING
-void func_80103ECC(StgRec *obj) {
+void Stg_intro_effect_step(StgRec *obj) {
     PL_WORK *player;
     u16 effectPos[3];
     u32 frame;
@@ -182,7 +182,7 @@ void func_80103ECC(StgRec *obj) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", func_80103ECC);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", Stg_intro_effect_step);
 #endif
 
 /* Starts both player script tracks on entry and changes one at

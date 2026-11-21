@@ -2564,7 +2564,7 @@ extern s16 D_801330F0[], D_801330F4[], D_801330F8[];
  * Sets up the normal asset or its alternate launch velocity and scale.
  * Randomizes rotation, then builds the matrix for the initial frame.
  * Runs when the scaled-motion state begins. */
-void func_80121968(StgRec *record) {
+void Stg_init_scaled_motion(StgRec *record) {
     StgMove *motion=(StgMove *)record;
     VECTOR scale;
     if (record->f03 < 2) {
@@ -2610,7 +2610,7 @@ void func_80121968(StgRec *record) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121968);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", Stg_init_scaled_motion);
 #endif
 
 #ifdef NON_MATCHING
@@ -2619,7 +2619,7 @@ extern s16 D_80133100[];
  * Changes state at the height boundary and may allocate an impact effect.
  * Clamps velocity and scale, follows the player during the opening frames,
  * then rotates and scales the matrix before the common motion update. */
-void func_80121C14(StgRec *record) {
+void Stg_step_scaled_motion(StgRec *record) {
     StgPos *position = &((StgMove *)record)->pos; /* PS1-layout: real position sub-record, used for x/y/z. */
     StgFx *effect;
     VECTOR scale;
@@ -2665,7 +2665,7 @@ void func_80121C14(StgRec *record) {
     func_80122000(record);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121C14);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", Stg_step_scaled_motion);
 #endif
 
 #ifdef NON_MATCHING
@@ -2929,7 +2929,7 @@ void func_80122BC8(StgRec *arg0);
  * during the first ten ticks, integrates fixed-point motion until tick 60,
  * then advances the actor state and calls the two trailing update helpers. */
 #ifdef NON_MATCHING
-void func_801226E4(StgRec *obj) {
+void Stg_homing_trail_step(StgRec *obj) {
     VECTOR delta;
     /* Vector helpers may leave the pad halfword untouched. */
     SVECTOR normal = {0};
@@ -3005,7 +3005,7 @@ void func_801226E4(StgRec *obj) {
     func_80122BC8(obj);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_801226E4);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", Stg_homing_trail_step);
 #endif
 
 extern s16 D_80133160[5];

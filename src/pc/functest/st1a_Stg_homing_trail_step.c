@@ -10,7 +10,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-void st1a__func_801226E4(StgRec *);
+void st1a__Stg_homing_trail_step(StgRec *);
 #define REC 0x1D0000u
 #define CHILD 0x1D1000u
 #define TARGET 0x1D2000u
@@ -73,7 +73,7 @@ static void model(void){
     }else{ram[REC+9]=ram[REC+10]=ram[REC+11]=0;ram[REC+8]++;}
     ram[REC+11]++;E(FTG_ST1A_2CC8,REC,0);E(FTG_ST1A_22BC8,REC,0);
 }
-void functest_st1a_func_801226E4(void){
+void functest_st1a_Stg_homing_trail_step(void){
     static const u8 ages[]={0,1,7,8,9,10,58,59,60,127,254,255};
     static const s16 edges[]={-32768,-26751,-26750,-1,0,1,26750,26751,32767};
     static const s32 hits[]={0,1,-1,0x7FFE,0x7FFF,0x8000};
@@ -88,7 +88,7 @@ void functest_st1a_func_801226E4(void){
         unit.vx=(s16)rnd();unit.vy=(s16)rnd();unit.vz=(s16)rnd();unit.pad=(s16)rnd();turned.vx=edges[(i/7)%9];turned.vy=(s16)rnd();turned.vz=(s16)rnd();turned.pad=(s16)rnd();
         hit_result=hits[(i/12)%6];allocation=i%3==0?0:i%3==1?CHILD:REC;mutate=(i/432)%2;partial_vectors=(i/216)%2;
         memcpy(expected,initial,PS1_RAM_SIZE);memset(logs,0,sizeof logs);ram=expected;which=0;nlog=0;model();want=nlog;
-        memcpy(ps1ram,initial,PS1_RAM_SIZE);ram=ps1ram;which=1;nlog=0;st1a__func_801226E4((StgRec *)(ps1ram+REC));
+        memcpy(ps1ram,initial,PS1_RAM_SIZE);ram=ps1ram;which=1;nlog=0;st1a__Stg_homing_trail_step((StgRec *)(ps1ram+REC));
         FT_CHECK(nlog==want);FT_CHECK(memcmp(logs[0],logs[1],sizeof logs[0])==0);FT_CHECK(memcmp(expected,ps1ram,PS1_RAM_SIZE)==0);
     }
     ft_gen_hook=NULL;ft_hook_hit37694=NULL;ft_hook_func_80031518=NULL;ft_hook_VectorNormalS=NULL;ft_hook_func_80033F04=NULL;memcpy(ps1ram,save,PS1_RAM_SIZE);free(save);

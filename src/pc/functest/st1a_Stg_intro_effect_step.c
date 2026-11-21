@@ -10,7 +10,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-void st1a__func_80103ECC(StgRec *);
+void st1a__Stg_intro_effect_step(StgRec *);
 #define REC 0x1D0000u
 #define CHILD 0x1D1000u
 #define PLAYER 0xB51B0u
@@ -69,7 +69,7 @@ static void model(void){
     t=w(REC+0x10);p=w(REC+0xA0)&(PS1_RAM_SIZE-1);
     if(t-31u<59)ram[p+13]++;else if(t==90)E(FREE,p);
 }
-void functest_st1a_func_80103ECC(void){
+void functest_st1a_Stg_intro_effect_step(void){
     static const u32 frames[]={0,29,30,31,39,40,44,45,64,65,89,90,91,0x7FFFFFFF,(1u<<31),0xFFFFFFFF};
     static const u8 states[]={0,1,2,3,127,255};
     u8 *save=malloc(PS1_RAM_SIZE);u32 i,j;int want;
@@ -80,7 +80,7 @@ void functest_st1a_func_80103ECC(void){
         ram[REC+6]=states[(i/16)%6];ram[REC+5]=(u8)rnd();sw(REC+0x10,frames[i%16]);sw(REC+0xA0,PS1_KSEG0_BASE+CHILD);sw(0x139710,rnd());sh(0x98A72,(i/96)%3==0?0:(i&1?0x8000:1));
         ram[CHILD+13]=(u8)(i%3?rnd():255);ram[CHILD+0x300+13]=(u8)(i%3?rnd():255);alias_child=i%7==0;mutate=(i/288)%2;replacement_frame=frames[(i/3)%16];
         memcpy(expected,initial,PS1_RAM_SIZE);memset(logs,0,sizeof logs);ram=expected;which=0;nlog=0;spawns=0;model();want=nlog;
-        memcpy(ps1ram,initial,PS1_RAM_SIZE);ram=ps1ram;which=1;nlog=0;spawns=0;st1a__func_80103ECC((StgRec *)(ps1ram+REC));
+        memcpy(ps1ram,initial,PS1_RAM_SIZE);ram=ps1ram;which=1;nlog=0;spawns=0;st1a__Stg_intro_effect_step((StgRec *)(ps1ram+REC));
         FT_CHECK(nlog==want);FT_CHECK(memcmp(logs[0],logs[1],sizeof logs[0])==0);FT_CHECK(memcmp(expected,ps1ram,PS1_RAM_SIZE)==0);
     }
     ft_gen_hook=NULL;ft_hook_pool=NULL;ft_hook_st1a_B320=NULL;ft_hook_st1a_B440=NULL;memcpy(ps1ram,save,PS1_RAM_SIZE);free(save);

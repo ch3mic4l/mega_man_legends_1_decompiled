@@ -6,8 +6,8 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st1a__func_80121C14(StgRec *);
-_Static_assert(__builtin_types_compatible_p(__typeof__(st1a__func_80121C14),StgFn),"handler type");
+void st1a__Stg_step_scaled_motion(StgRec *);
+_Static_assert(__builtin_types_compatible_p(__typeof__(st1a__Stg_step_scaled_motion),StgFn),"handler type");
 #define BASE 0x1a0000u
 #define SIZE 0x600u
 #define REC 0x100u
@@ -105,7 +105,7 @@ static void model(void) {
     boundary(ROTATE,p[9]*256,0,0); sum=half(p+0x6e);
     boundary(SCALE,signed16(sum),signed16(sum),signed16(sum)); boundary(END,BASE+REC,0,0);
 }
-void functest_st1a_func_80121C14(void) {
+void functest_st1a_Stg_step_scaled_motion(void) {
     static const unsigned edges[]={0,1,2047,2048,2304,4096,32767,32768,65535};
     static const unsigned heights[]={32768,63535,63536,65535,0,1,32767,63534};
     u8 saved[SIZE],saved_table[TSIZE],saved_player[0x600]; s8 saved_difficulty=D_800C1B6B; unsigned i;
@@ -125,7 +125,7 @@ void functest_st1a_func_80121C14(void) {
         memcpy(ps1ram+BASE,initial,SIZE); memcpy(ps1ram+TABLE,tables,TSIZE); memcpy(D_800B51B0,initial_player,0x600); D_800C1B6B=(s8)mode(); memset(&actual,0,sizeof actual);
         actor=ps1ram+BASE; table=ps1ram+TABLE; player=D_800B51B0; logp=&actual;
         ft_gen_hook=hook; ft_hook_debris=hook; ft_hook_func_8001A050=sound; ft_hook_RotMatrixY=rotate; ft_hook_ScaleMatrix=scale;
-        st1a__func_80121C14((StgRec *)(actor+REC));
+        st1a__Stg_step_scaled_motion((StgRec *)(actor+REC));
         ft_gen_hook=old; ft_hook_debris=old_debris; ft_hook_func_8001A050=old_sound; ft_hook_RotMatrixY=old_rotate; ft_hook_ScaleMatrix=old_scale;
         FT_CHECK(memcmp(expect,ps1ram+BASE,SIZE)==0); FT_CHECK(memcmp(expect_tables,ps1ram+TABLE,TSIZE)==0);
         FT_CHECK(memcmp(expect_player,D_800B51B0,0x600)==0); FT_CHECK(expect_difficulty==D_800C1B6B); FT_CHECK(memcmp(&wanted,&actual,sizeof wanted)==0);

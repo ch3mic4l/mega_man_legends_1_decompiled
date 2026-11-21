@@ -7,7 +7,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st1a__func_8011BDD8(StgRec *,s32);
+void st1a__Stg_draw_radial_bands(StgRec *,s32);
 #define BASE 0x180000u
 #define SIZE 0x13000u
 #define REC 0x100u
@@ -82,7 +82,7 @@ static void model(void) {
         put(image+p+20,0x2e205f,4); put(image+p+24,narrow+8,4); put(image+p+32,0,4); put(image+p+16,z,4);
     }
 }
-void functest_st1a_func_8011BDD8(void) {
+void functest_st1a_Stg_draw_radial_bands(void) {
     u8 saved[SIZE],saved_table[192]; unsigned i,band; s32 age,start,index;
     FtGenHook *old_general=ft_gen_hook,*old_trig=ft_hook_debris;
     memcpy(saved,ps1ram+BASE,SIZE); memcpy(saved_table,ps1ram+TABLE,192);
@@ -101,7 +101,7 @@ void functest_st1a_func_8011BDD8(void) {
         image=expected; table=expected_table; logp=&wanted; emitted=0; model();
         memcpy(ps1ram+BASE,initial,SIZE); memcpy(ps1ram+TABLE,initial_table,192); memset(&actual,0,sizeof actual);
         image=ps1ram+BASE; table=ps1ram+TABLE; logp=&actual; emitted=0; ft_gen_hook=allocator; ft_hook_debris=trig;
-        st1a__func_8011BDD8((StgRec *)(ps1ram+BASE+REC),index); ft_gen_hook=old_general; ft_hook_debris=old_trig;
+        st1a__Stg_draw_radial_bands((StgRec *)(ps1ram+BASE+REC),index); ft_gen_hook=old_general; ft_hook_debris=old_trig;
         FT_CHECK(memcmp(expected,ps1ram+BASE,SIZE)==0); FT_CHECK(memcmp(expected_table,ps1ram+TABLE,192)==0);
         FT_CHECK(memcmp(&wanted,&actual,sizeof wanted)==0);
     }

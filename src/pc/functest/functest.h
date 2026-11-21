@@ -566,10 +566,10 @@ void functest_st0b_func_80116728(void);
 void functest_st00_func_80108220(void);
 void functest_st1a_func_80122268(void);
 void functest_st1a_func_80121418(void);
-void functest_st1a_func_8011BDD8(void);
+void functest_st1a_Stg_draw_radial_bands(void);
 void functest_st1a_func_801066A0(void);
-void functest_st1a_func_80121968(void);
-void functest_st1a_func_80121C14(void);
+void functest_st1a_Stg_init_scaled_motion(void);
+void functest_st1a_Stg_step_scaled_motion(void);
 void functest_st1a_func_8011CB80(void);
 void functest_st1a_func_8011BA74(void);
 void functest_st1a_func_80103CB8(void);
@@ -584,8 +584,8 @@ void functest_st19_func_801141F4(void);
 void functest_st19_func_801158C4(void);
 void functest_st08_Stg_update_score_scene(void);
 
-void functest_st1a_func_801226E4(void);
-void functest_st1a_func_80103ECC(void);
+void functest_st1a_Stg_homing_trail_step(void);
+void functest_st1a_Stg_intro_effect_step(void);
 void functest_st05_Stg_hit_spin_step(void);
 void functest_st0b_Stg_waypoint_component_step(void);
 

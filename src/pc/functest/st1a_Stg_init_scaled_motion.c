@@ -8,8 +8,8 @@
 #include <stdint.h>
 #include <string.h>
 extern u8 D_801330E4[];
-void st1a__func_80121968(StgRec *);
-_Static_assert(__builtin_types_compatible_p(__typeof__(st1a__func_80121968),StgFn),"handler type");
+void st1a__Stg_init_scaled_motion(StgRec *);
+_Static_assert(__builtin_types_compatible_p(__typeof__(st1a__Stg_init_scaled_motion),StgFn),"handler type");
 #define BASE 0x1a0000u
 #define SIZE 0x600u
 #define REC 0x100u
@@ -93,7 +93,7 @@ static void model(void) {
     /* PS1-layout: the alternate branch sets the state byte +8. */
     } else p[8]=3;
 }
-void functest_st1a_func_80121968(void) {
+void functest_st1a_Stg_init_scaled_motion(void) {
     static const unsigned edges[]={0,1,127,255,256,32767,32768,65535};
     u8 saved[SIZE],saved_table[TSIZE]; unsigned i;
     FtGenHook *old=ft_gen_hook; FtRotY *old_rotate=ft_hook_RotMatrixY; FtScaleMat *old_scale=ft_hook_ScaleMatrix;
@@ -108,7 +108,7 @@ void functest_st1a_func_80121968(void) {
         actor=expect; table=expect_tables; logp=&wanted; model();
         memcpy(ps1ram+BASE,initial,SIZE); memcpy(ps1ram+TABLE,tables,TSIZE); memset(&actual,0,sizeof actual);
         actor=ps1ram+BASE; table=ps1ram+TABLE; logp=&actual; ft_gen_hook=hook; ft_hook_RotMatrixY=rotate; ft_hook_ScaleMatrix=scale;
-        st1a__func_80121968((StgRec *)(actor+REC));
+        st1a__Stg_init_scaled_motion((StgRec *)(actor+REC));
         ft_gen_hook=old; ft_hook_RotMatrixY=old_rotate; ft_hook_ScaleMatrix=old_scale;
         FT_CHECK(memcmp(expect,ps1ram+BASE,SIZE)==0); FT_CHECK(memcmp(expect_tables,ps1ram+TABLE,TSIZE)==0); FT_CHECK(memcmp(&wanted,&actual,sizeof wanted)==0);
     }

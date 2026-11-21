@@ -1391,7 +1391,7 @@ void Stg_foe_step_fade_reappear(StgRec *foe) {
 }
 
 s32 func_8011BD08(StgRec *arg0, s32 arg1);
-void func_8011BDD8(StgRec *arg0, s32 arg1);
+void Stg_draw_radial_bands(StgRec *arg0, s32 arg1);
 
 /* The record's tail from the flags at 0x440 as this handler sees it (PS1-layout: offsets from 0x440 in the comments). */
 typedef struct {
@@ -1434,8 +1434,8 @@ STATIC_ASSERT(STG_OFF(StgTail440CMotionArr, fix) == 0x40, stgtail440cmotionarr_f
  * the D_8009884C entry, f72 = f73 = 0, plays func_8001A050(0x1D7), and when f7A <= 0 sets
  * f7A/f78 and plays 0x1E3. 1 aims f56 at the player and bobs (f04 += 2 mod 0x40); on fA7 < 0 it
  * sets fAC = 7, sets masks 0x80/0x100 of f00 by func_8011BD08(rec, 0/1), f64 = +-2 by f02 & 1
- * and f0F mask 0x40; every pass of state 1 calls func_8011BDD8(rec, 0/1) and increments f72 and
- * f73. 2 spins f56, runs func_8011BDD8 while the signed f72/f73 are nonzero (counting them
+ * and f0F mask 0x40; every pass of state 1 calls Stg_draw_radial_bands(rec, 0/1) and increments f72 and
+ * f73. 2 spins f56, runs Stg_draw_radial_bands while the signed f72/f73 are nonzero (counting them
  * down); on fA7 < 0 sets byte +0xE of the objects at f68/f6C to 1 for the masks set, and f0F =
  * (f0F & 0xEF) | 0x80. 3 waits for f0F mask 0x10, then fAC = 8, f04 = 0x10, f50 = -0x180. 4 bobs
  * down with D_800BBD38; on f04 < 0 sets mask 0x01 in f00. */
@@ -1490,8 +1490,8 @@ void Stg_foe_step_spinning_rings(StgRec *record) {
             record->f64 = yaw_step;
             record->f0F |= 0x40;
         }
-        func_8011BDD8(record, 0);
-        func_8011BDD8(record, 1);
+        Stg_draw_radial_bands(record, 0);
+        Stg_draw_radial_bands(record, 1);
         work->f72 += 1;
         work->f73 += 1;
         break;
@@ -1499,11 +1499,11 @@ void Stg_foe_step_spinning_rings(StgRec *record) {
         record->f56 = (record->f56 + record->f66) & 0xFFF;
         record->f66 = record->f66 + record->f64;
         if ((s8)work->f72 != 0) {
-            func_8011BDD8(record, 0);
+            Stg_draw_radial_bands(record, 0);
             work->f72 -= 1;
         }
         if ((s8)work->f73 != 0) {
-            func_8011BDD8(record, 1);
+            Stg_draw_radial_bands(record, 1);
             work->f73 -= 1;
         }
         if (record->fA7 < 0) {
@@ -1838,9 +1838,9 @@ void Stg_foe_step_drop_to_ground(StgRec *obj) {
 /* State switch with the sub-record at +0x440. 0 sets fAC = 0, f50 = -0x180, f04 = 0, f06 = 0x10,
  * f08 from byte +0xD of the D_8009884C entry, f0C = 0, and plays 0x1E2 when f7A <= 0. 1 bobs
  * (f04 += 2 mod 0x40) and counts f06 down; at < 0 sets fAC = 9, f04 = 0x15, f06 = 7, plays
- * 0x1D9. 2 and 3 turn f56 toward the player (f66 ramps up to 0x80), run func_8011BDD8(rec, 0)
+ * 0x1D9. 2 and 3 turn f56 toward the player (f66 ramps up to 0x80), run Stg_draw_radial_bands(rec, 0)
  * with f72 counters; 3 on f04 < 0 sets f0E mask 0x02 and mask 0x80 of f00 by func_8011BD08(rec,
- * 0). 4 waits for f0C == 2. 5 to 7 repeat that for slot 1 (func_8011BDD8(rec, 1), f73, f0E mask
+ * 0). 4 waits for f0C == 2. 5 to 7 repeat that for slot 1 (Stg_draw_radial_bands(rec, 1), f73, f0E mask
  * 0x01, mask 0x100 of f00, waits for f0C == 4, then fAC = 0, f0E mask 0x04). 8 counts f04 down;
  * on < 0 clears f0F mask 0x10 and sets mask 0x01 in f00. */
 void Stg_foe_step_sequential_rings(StgRec *record) {
@@ -1890,7 +1890,7 @@ void Stg_foe_step_sequential_rings(StgRec *record) {
         }
         record->f56 = (record->f56 + func_80031BEC((SVECTOR *)((u8 *)record + 0x1A8), (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, record->f66)) & 0xFFF; /* PS1-layout */
         if (work->f06 == 0) {
-            func_8011BDD8(record, 0);
+            Stg_draw_radial_bands(record, 0);
             work->f72 += 1;
             if (work->f04 == 0) {
                 record->state += 1;
@@ -1909,7 +1909,7 @@ void Stg_foe_step_sequential_rings(StgRec *record) {
         }
         record->f56 = (record->f56 + func_80031BEC((SVECTOR *)((u8 *)record + 0x1A8), (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, record->f66)) & 0xFFF; /* PS1-layout */
         if ((s8)work->f72 < 0) {
-            func_8011BDD8(record, 0);
+            Stg_draw_radial_bands(record, 0);
             work->f72 -= 4;
         }
         work->f04 -= 1;
@@ -1941,7 +1941,7 @@ void Stg_foe_step_sequential_rings(StgRec *record) {
             record->f66 += 0x10;
         }
         record->f56 = (record->f56 + func_80031BEC((SVECTOR *)((u8 *)record + 0x1D0), (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, record->f66)) & 0xFFF; /* PS1-layout */
-        func_8011BDD8(record, 1);
+        Stg_draw_radial_bands(record, 1);
         work->f73 += 1;
         if (work->f04 == 0) {
             record->fAC = 0xA;
@@ -1958,7 +1958,7 @@ void Stg_foe_step_sequential_rings(StgRec *record) {
         }
         record->f56 = (record->f56 + func_80031BEC((SVECTOR *)((u8 *)record + 0x1D0), (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, record->f66)) & 0xFFF; /* PS1-layout */
         if ((s8)work->f73 < 0) {
-            func_8011BDD8(record, 1);
+            Stg_draw_radial_bands(record, 1);
             work->f73 -= 4;
         }
         work->f04 -= 1;
@@ -2175,7 +2175,7 @@ u32 *func_8002D464(void);
  * Reads the band table and age again after allocating each packet.
  * Computes wrapped trig offsets, captures source coordinates, then fills the packet.
  * The allocator is required to return the packet the original code dereferences. */
-void func_8011BDD8(StgRec *record, s32 index) {
+void Stg_draw_radial_bands(StgRec *record, s32 index) {
     u32 slot = (u8)index;
     /* ASM 0x8011C03C/0x8011C044 masks the counter to a byte.
      * Wide counter: 120 lines, 624/680 B; byte counter: 112 lines, 632/680 B. */
@@ -2215,7 +2215,7 @@ void func_8011BDD8(StgRec *record, s32 index) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011BDD8);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", Stg_draw_radial_bands);
 #endif
 
 #ifdef NON_MATCHING
