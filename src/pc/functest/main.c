@@ -658,7 +658,7 @@ static const struct {
     {"st1b_Stg_intro_step", functest_st12_Stg_intro_step},
     {"st10_Stg_intro_step", functest_st12_Stg_intro_step},
     {"st03_Stg_intro_step", functest_st12_Stg_intro_step},
-    {"st13_func_80110E1C", functest_st13_func_80110E1C},
+    {"st13_Stg_intro_step", functest_st13_Stg_intro_step},
     {"st10_Stg_timed_retreat_step", functest_st10_Stg_timed_retreat_step},
     {"st03_Stg_route_turn_advance", functest_st03_Stg_route_turn_advance},
     {"st03_func_801125F8", functest_st03_func_801125F8},
