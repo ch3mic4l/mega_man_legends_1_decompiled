@@ -27,3 +27,6 @@ Stg_anim_handlers = 0x80107E1C;
 Stg_texture_handlers = 0x80107EA0;
 Stg_glow_draw = 0x8010469C; // type:func
 Stg_glow_update = 0x80104870; // type:func
+Stg_scene_start_actor_with_fill = 0x801019DC; // type:func
+Stg_scene_effect_step = 0x80100F88; // type:func
+Stg_scene_enable_actor_with_fill = 0x801012E8; // type:func

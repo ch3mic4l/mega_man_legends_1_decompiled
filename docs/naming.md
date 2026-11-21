@@ -1278,6 +1278,9 @@ What happens elsewhere (measured on the loader rename):
 | `st02 0x80104F9C` | `Stg_fx_child_update` | func | proposed; m7-solsw88 r1: Sets mask 0x02 once, then calls the expanding-child step. |
 | `st02 0x80104FF8` | `Stg_fx_expand_spawn_pair` | func | proposed; m7-solsw88 r1: Spawns two differently sized children at a yaw-rotated parent offset. |
 | `st02 0x80104550` | `Stg_glow_init` | func | m7-solsw88 r1: Seeds ten glow entries and advances f08. |
+| `st02 0x80100F88` | `Stg_scene_effect_step` | func | D_8010738C script slot at 0x80107438 and st02_Stg_scene_effect_step fixture. Resets linked records on entry, lowers the effect position and spawns an effect every eighth tick. |
+| `st02 0x801012E8` | `Stg_scene_enable_actor_with_fill` | func | D_8010738C script slot at 0x80107458. Enables the linked actor and spawns three effects on entry, then updates the fill parameters consumed by func_80101CC0. |
+| `st02 0x801019DC` | `Stg_scene_start_actor_with_fill` | func | D_8010738C script slot at 0x801074A8. Starts movement and animation on the linked actor and spawns three effects, then updates the fill parameters consumed by func_80101CC0. |
 | `st02 0x8010469C` | `Stg_glow_draw` | func | m7-solsw88 r1 proposal confirmed by the st02_Stg_glow_draw fixture and caller Stg_glow_update. Draws scaled textured glow entries into the ordering table. |
 | `st02 0x80104870` | `Stg_glow_update` | func | m7-solsw88 r1 proposal confirmed by the object-loop slot at 0x8010686C. Dispatches to Stg_glow_init on the first enabled step and Stg_glow_draw on later steps. |
 | `st02 0x801048C0` | `Stg_fx_orbit_step` | func | proposed; m7-solsw88 r1: Steps radius/angle, rotates by yaw and adds the parent position. |

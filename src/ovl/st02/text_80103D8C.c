@@ -82,7 +82,7 @@ void func_80101240(StgHdlRec *h);
 void func_801012A0(StgHdlRec *h);
 void func_8002EE90(s32 a, s32 b);
 u8 * func_80104448(u16 *pos, u8 initial_size, u8 size_step, s16 warmup_ticks, u32 vertical_step, u8 draw_flag);
-void func_801012E8(StgHdlRec *h);
+void Stg_scene_enable_actor_with_fill(StgHdlRec *h);
 void func_801014BC(StgHdlRec *h);
 extern s8 D_800BBC50;
 extern s8 D_800BBC88;
@@ -90,7 +90,7 @@ void func_80101588(StgHdlRec *h);
 extern s8 D_8010A5E0;
 void func_80101800(StgHdlRec *h);
 void func_8010189C(StgHdlRec *h);
-void func_801019DC(StgHdlRec *h);
+void Stg_scene_start_actor_with_fill(StgHdlRec *h);
 void func_80101C80(StgHdlRec *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 typedef void RegisterFn3(u8 *, u8 *, s32); /* func_8002F9C4 as func_80103F08 calls it, with a third argument */

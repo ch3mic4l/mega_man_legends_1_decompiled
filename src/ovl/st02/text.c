@@ -699,10 +699,10 @@ extern s32 D_800BBBE4;
 extern s32 D_800BBBE8;
 extern s16 D_800BBC02;
 
-/* Proposed: Stg_scene_effect_step. Frame zero resets linked actors and effect
+/* Frame zero resets linked actors and effect
  * controls; each tick lowers D_800BBC02 and conditionally spawns an effect. */
 /* FAKEMATCH(F1, parked-const, edited body): schedule the record clear and scene field load with one-statement loops and hold the effect state in a local (2026-11-18 ruling). */
-void func_80100F88(StgHdlRec *scene) {
+void Stg_scene_effect_step(StgHdlRec *scene) {
     StgRec *rec;
     s32 effect_state;
     s16 *effect_offset;
@@ -822,7 +822,9 @@ void func_801012A0(StgHdlRec *scene) {
 /* When f10 == 0: calls func_801002C8(1); mask 0x02 of the first byte of the record at f2C is set; func_8002EE90(0x40, 0x80); then three calls
  * func_80104448(pos, 0x18, 0, 0x1E, -3, 1) with pos = (-0x7DA, -0x17, 0x82A), (-0x7BC, -0x64, 0x88E) and (-0x794, -0x14, 0x834).
  * Every frame: D_8010A5E4 = 1, D_8010A5E8/EC/F0 = 0x20, D_8010A5F4 = 2. */
-void func_801012E8(StgHdlRec *scene) {
+/* Enables the linked actor and spawns three effects on entry.
+ * Updates the scene fill color and blend on every frame. */
+void Stg_scene_enable_actor_with_fill(StgHdlRec *scene) {
     s16 pos[3];
     u8 *link2c_flags;
 
@@ -1094,7 +1096,9 @@ u8 * func_80104448(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 /* When f10 == 0: calls func_801002C8(1); the record at f2C gets f09 = 2, f1C = 0xF8680000, f24 = 0x08000000, state = 0, f20 = 0, f56 = 0x130 and
  * mask 0x02 of f00 set; func_80104448(pos, 0x10, 0, 0x1E, -2, 1) is called three times, with pos (-0x7EE, -0x17, 0x802), (-0x76C, -0xA, 0x7EE) and
  * (-0x7C6, 0, 0x866). Always (also when f10 != 0): D_8010A5E4 = 1, D_8010A5F0, D_8010A5EC and D_8010A5E8 = 0x20, D_8010A5F4 = 2. */
-void func_801019DC(StgHdlRec *scene) {
+/* Starts linked actor movement and animation and spawns three effects.
+ * Updates the scene fill color and blend on every frame. */
+void Stg_scene_start_actor_with_fill(StgHdlRec *scene) {
     StgRec *rec = (StgRec *)scene;
     s16 pos[3];
     StgRec *linked_actor;
