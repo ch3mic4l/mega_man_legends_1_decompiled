@@ -592,6 +592,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st06 0x8010D2E8` | `Stg_step_city_hall_conversation` | func | Behaviour. `D_80125184` entry 0, called through `text_8010C698.c`; turns toward the player, queues messages 0x2A–0x36 and 0x59, and waits for dialogue and scene markers before switching the actor to kind 0x14. `docs/stages.md` verifies st06 is City Hall. |
 | `st05 0x80103B10` | `Stg_step_title_continue` | func | Behaviour. `D_8012F458` state 1; installs callbacks for Continue, waits for the CD and callback, then restores the player at the scripted entry position. See `docs/pc-card-t9.md` T9c–T9d. |
 | `st05 0x8011C198` | `Stg_step_spinning_attack` | func | Behaviour. `D_80131998` row 9; plays the wind-up, ramps the spin while moving and stops on animation completion. Its route evidence is in `docs/pc-card-t9.md` T9zs. |
 | `st05 0x8011B8F8` | `Stg_step_targeted_jump` | func | Behaviour. `D_80131998` row 5; interpolates position and heading toward the stored target, then triggers landing effects and marks completion. `docs/pc-card-t9.md` T9zs traces it after the spinning attack. |

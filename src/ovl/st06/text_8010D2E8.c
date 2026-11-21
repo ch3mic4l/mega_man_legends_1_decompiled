@@ -25,31 +25,34 @@
  * the player's f00, advance. 11: once it is clear, with t = the scene word +0x1C: t >= 0x103 advances, calls
  * func_8001F158 and sets mask 0x02 of the player's f00; t < 0x100 stores 0x100 there. 14: advance when scene byte 9 == 6.
  * 27: f02 = 0x14, f04 = 2, f03 = 0x80 and zeroes the words at +0x8 and +0xC. */
-void func_8010D2E8(StgRec *r, s32 spare) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s32 n;
-    u32 nx; /* the advanced step, stored once at the shared tail (a plain r->f08++ in each arm is not cross-jumped like the original) */
+/* Advance the City Hall conversation with the scripted scene markers.
+ * Turn the actor toward the player and wait for each message to clear.
+ * On completion select the actor's next kind and clear its step bytes. */
+void Stg_step_city_hall_conversation(StgRec *actor, s32 unused_arg) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    s32 turn_delta;
+    u32 next_step; /* the advanced step, stored once at the shared tail (a plain actor->f08++ in each arm is not cross-jumped like the original) */
     u8 *scene = D_800C4C48;
 
     if (scene[0] == 0) {
-        r->f08 = 0x1B;
+        actor->f08 = 0x1B;
     }
-    switch (r->f08) {
+    switch (actor->f08) {
     case 0:
-        func_8010D7E8(r);
-        nx = r->f08 + 1;
+        func_8010D7E8(actor);
+        next_step = actor->f08 + 1;
         goto store;
     case 1:
         if (scene[9] /* PS1-layout: byte 9 of the scene record */ == 2) {
-            pl->f00 &= 0xFD;
-            nx = r->f08 + 1;
+            player->f00 &= 0xFD;
+            next_step = actor->f08 + 1;
             goto store;
         }
         break;
     case 2:
-        n = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
-        r->f56 = (r->f56 + n) & 0xFFF;
-        if ((s16)n == 0 && func_8003A13C() == 0) {
+        turn_delta = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
+        actor->f56 = (actor->f56 + turn_delta) & 0xFFF;
+        if ((s16)turn_delta == 0 && func_8003A13C() == 0) {
             func_80053A08(0, 0x2A);
             goto settle;
         }
@@ -63,7 +66,7 @@ void func_8010D2E8(StgRec *r, s32 spare) {
     case 22:
     case 24:
         if (!(D_80098A58 & 0x08000000)) {
-            nx = r->f08 + 1;
+            next_step = actor->f08 + 1;
             goto store;
         }
         break;
@@ -78,15 +81,15 @@ void func_8010D2E8(StgRec *r, s32 spare) {
     case 26:
         if (!(D_80098A58 & 0x08000000)) {
             func_8001F158();
-            pl->f00 |= 2;
-            nx = r->f08 + 1;
+            player->f00 |= 2;
+            next_step = actor->f08 + 1;
             goto store;
         }
         break;
     case 8:
-        n = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
-        r->f56 = (r->f56 + n) & 0xFFF;
-        if ((s16)n == 0 && func_8003A13C() == 0) {
+        turn_delta = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
+        actor->f56 = (actor->f56 + turn_delta) & 0xFFF;
+        if ((s16)turn_delta == 0 && func_8003A13C() == 0) {
             func_80053A08(0, 0x2D);
             goto settle;
         }
@@ -96,44 +99,44 @@ void func_8010D2E8(StgRec *r, s32 spare) {
         goto settle;
     case 11:
         if (!(D_80098A58 & 0x08000000)) {
-            s32 t = *(s32 *)(scene + 0x1C); /* PS1-layout: word at +0x1C of the scene record */
-            if (t >= 0x103) {
-                r->f08++;
+            s32 scene_tick = *(s32 *)(scene + 0x1C); /* PS1-layout: word at +0x1C of the scene record */
+            if (scene_tick >= 0x103) {
+                actor->f08++;
                 func_8001F158();
-                pl->f00 |= 2;
-            } else if (t < 0x100) {
+                player->f00 |= 2;
+            } else if (scene_tick < 0x100) {
                 *(s32 *)(scene + 0x1C) = 0x100; /* PS1-layout */
             }
         }
         break;
     case 12:
-        n = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
-        r->f56 = (r->f56 + n) & 0xFFF;
-        if ((s16)n == 0 && func_8003A13C() == 0) {
-            pl->f00 &= 0xFD;
+        turn_delta = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
+        actor->f56 = (actor->f56 + turn_delta) & 0xFFF;
+        if ((s16)turn_delta == 0 && func_8003A13C() == 0) {
+            player->f00 &= 0xFD;
             func_80053A08(0, 0x2F);
             goto settle;
         }
         break;
     case 14:
         if (scene[9] /* PS1-layout: byte 9 of the scene record */ == 6) {
-            nx = r->f08 + 1;
+            next_step = actor->f08 + 1;
             goto store;
         }
         break;
     case 15:
-        n = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
-        r->f56 = (r->f56 + n) & 0xFFF;
-        if ((s16)n == 0 && func_8003A13C() == 0) {
+        turn_delta = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
+        actor->f56 = (actor->f56 + turn_delta) & 0xFFF;
+        if ((s16)turn_delta == 0 && func_8003A13C() == 0) {
             func_80053A08(0, 0x32);
-            pl->f00 &= 0xFD;
-            func_800322A8((u8 *)r, 8, 0); /* a second copy of the call: the shared one below sits behind its own argument setup */
+            player->f00 &= 0xFD;
+            func_800322A8((u8 *)actor, 8, 0); /* a second copy of the call: the shared one below sits behind its own argument setup */
             goto tail;
         }
         break;
     case 17:
         func_80053A08(0, 0x59);
-        nx = r->f08 + 1;
+        next_step = actor->f08 + 1;
         goto store;
     case 19:
         func_80053A08(0, 0x33);
@@ -147,19 +150,19 @@ void func_8010D2E8(StgRec *r, s32 spare) {
     case 25:
         func_80053A08(0, 0x36);
 settle:
-        func_800322A8((u8 *)r, 8, 0);
+        func_800322A8((u8 *)actor, 8, 0);
 tail:
-        r->f09 = 0;
-        nx = r->f08 + 1;
+        actor->f09 = 0;
+        next_step = actor->f08 + 1;
 store:
-        r->f08 = nx;
+        actor->f08 = next_step;
         break;
     case 27:
-        r->f02 = 0x14;
-        r->f04 = 2;
-        r->f03 = 0x80;
-        STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
-        STG_SET_BYTE_QUAD(r->f08, r->f09, r->state, r->f0B, 0, 0, 0, 0);
+        actor->f02 = 0x14;
+        actor->f04 = 2;
+        actor->f03 = 0x80;
+        STG_SET_BYTE_QUAD(actor->f0C, actor->f0D, actor->f0E, actor->f0F, 0, 0, 0, 0);
+        STG_SET_BYTE_QUAD(actor->f08, actor->f09, actor->state, actor->f0B, 0, 0, 0, 0);
         break;
     }
 }

@@ -31,3 +31,4 @@ Stg_step_flyer_attack = 0x801177D0; // type:func
 Stg_step_flyer_pursuit = 0x8011837C; // type:func
 Stg_step_jittered_quad_effect = 0x801216D8; // type:func
 Stg_step_charge_attack = 0x8010FF90; // type:func
+Stg_step_city_hall_conversation = 0x8010D2E8; // type:func
