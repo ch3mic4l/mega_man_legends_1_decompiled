@@ -768,10 +768,9 @@ void Stg_actor4e0_hit_stagger(StgRec *rec) {
     }
 }
 
-/* The same function as st13's func_80112B64 (identical asm: tools/families.py). */
-/* Runs the actor's vertical movement and landing sequence. Reads ground
- * height and collision results, and updates position, animation and lift flags. */
-void func_8010B9DC(StgRec *rec) {
+/* Entry 7 of the f09 table of the +0x4E0 actor (init Stg_actor4e0_init) (a hit state): knocked 0xC8 up, falls back to the ground; when its
+ * life is out it ends there (sound 0xD3), else two timed animations; then flags 5. Also in st13. */
+void Stg_actor4e0_hit_knock_up(StgRec *rec) {
     StgLiftSub *sub;
     s32 y; /* a word local: with s16 the compare reloads the halfword zero-extended and sign-extends it again */
     s32 hit;

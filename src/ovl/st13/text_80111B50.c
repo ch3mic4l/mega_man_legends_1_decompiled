@@ -746,18 +746,9 @@ s32 func_80048E6C(u8 *);
 s32 func_8004B414(u8 *);
 
 
-/* State 0 sets state 1, fAC = 0xF, f46 = f4E = 0x100, timer = 3, f08 = 0, clears mask 0x04 of
- * the flags, ground = func_80048E6C(rec) and continues into state 1. State 1 decrements the
- * timer and returns while it is >= 0; then state 2, fAC = 0x11, adds 0xC8 to pos.y and
- * f180[0].vy, f20 = pos.y << 16. State 2 calls func_8002FEA4(rec, 0, f46, 0), sets pos.y =
- * f180[0].vy + (f46 >> 4), f20 = pos.y << 16, f46 += f4E; when func_8004B414(rec) & 0x1000 or
- * the old pos.y >= ground it sets pos.y = ground and f20 to match, and with f6E <= 0 sets mask
- * 0x05 of the flags, func_8001A050(0xD3, &pos) and returns; otherwise state 3, fAC = 0x10, timer
- * = 0x11. When neither the hit nor the ground test holds it restores the old pos.y and f20 and returns. State 3 counts
- * the
- * timer down (return while >= 0) into state 4, fAC = 0x13, timer = 0x13; state 4 counts down and
- * sets mask 0x05 of the flags. */
-void func_80112B64(StgRec *rec) {
+/* Entry 7 of the f09 table of the +0x4E0 actor (init Stg_actor4e0_init) (a hit state): knocked 0xC8 up, falls back to the ground; when its
+ * life is out it ends there (sound 0xD3), else two timed animations; then flags 5. Also in st00. */
+void Stg_actor4e0_hit_knock_up(StgRec *rec) {
     StgLiftSub *sub;
     s32 y; /* a word local: with s16 the compare reloads the halfword zero-extended and sign-extends it again */
     s32 hit;
