@@ -137,3 +137,4 @@ Stg_tile_cube_wait_event_clear = 0x80119338; // type:func
 Stg_tile_cube_restore = 0x801193A4; // type:func
 Stg_route_actor_init = 0x8011F688; // type:func
 Stg_route_actor_step = 0x8011F7A0; // type:func
+Stg_throwable_run = 0x8011D18C; // type:func

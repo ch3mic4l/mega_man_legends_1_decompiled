@@ -1089,8 +1089,9 @@ extern u32 D_8011757C[];
 /* Calls D_8011757C[f08](rec) through a PS1_FN table. When mask 0x01 of f03 is clear: f0F += 1, and f0F = 0 once
  * (s8)f0F is 6. Copies the halfwords at +0x90/+0x92/+0x94 into a local vector; when mask 0x01 of f03 is clear,
  * calls func_800341BC(vec, 0x20, 0, 0x4000 if state != 0 else 0x8000, f01, rec+0x9C, 0x08000000, 0, 0x80) and
- * func_80051BAC(rec). Always calls func_8002C8CC(rec, 0x3C, 0x200, 0). */
-void func_80101F60(ObjHdr *h) {
+ * func_80051BAC(rec). Always calls func_8002C8CC(rec, 0x3C, 0x200, 0).
+ * The throwable object's per-frame wrapper: runs its five-entry handler row D_80116264 (slot 0 Stg_throwable_launch). */
+void Stg_throwable_run(ObjHdr *h) {
     u16 sp[4]; /* 8 bytes read by func_800341BC; the 4th halfword is never written */
 
     PS1_FN(StgFn, D_8011757C[((StgRec *)h)->f08])((StgRec *)h);

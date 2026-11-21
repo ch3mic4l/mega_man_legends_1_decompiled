@@ -3427,8 +3427,9 @@ extern u32 D_8011B758[];
 /* Calls D_8011B758[f08](rec). When f03 mask 0x01 is clear, f0F++; when (s8)f0F == 6, f0F = 0.
  * With f03 mask 0x01 clear: func_800341BC(the halfwords at +0x90, +0x92, +0x94, 0x20, 0, 0x4000
  * if state != 0 else 0x8000, f01, rec + 0x9C, 0x08000000, 0, 0x80), then func_80051BAC(rec).
- * Always ends with func_8002C8CC(rec, 0x3C, 0x200, 0). */
-void func_8011083C(ObjHdr *h) {
+ * Always ends with func_8002C8CC(rec, 0x3C, 0x200, 0).
+ * The throwable object's per-frame wrapper: runs its five-entry handler row D_801191DC (slot 0 Stg_throwable_launch). */
+void Stg_throwable_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u16 pos[4];
 

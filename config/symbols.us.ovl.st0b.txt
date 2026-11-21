@@ -119,3 +119,4 @@ Stg_homing_orb_init = 0x8010FA78; // type:func
 Stg_homing_orb_grow = 0x8010FB6C; // type:func
 Stg_homing_orb_fly = 0x8010FC18; // type:func
 Stg_homing_orb_fade = 0x80110058; // type:func
+Stg_throwable_run = 0x8011083C; // type:func
