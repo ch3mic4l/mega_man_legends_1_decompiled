@@ -1799,7 +1799,7 @@ typedef struct {
 void SpuSetKeyOnWithAttr(VoiceAttr *attr);
 s32 SsUtGetVagAddr(s16 vab, s16 tone);
 void Sound_calc_volume(u8 *src, u16 vol, s16 *left, s16 *right, s16 dist);
-extern s16 D_800C1CF0[];
+extern s16 Sound_voice_distance[];
 extern u8 Sound_voice_priority[];
 
 /* Keys on the voice selected by the command. Sets volume, pitch, sample
@@ -1808,7 +1808,7 @@ void Sound_voice_start(u16 vab, u8 *cmd, u8 *tone, u8 *request) {
     VoiceAttr attributes;
     s32 voice = cmd[3] & 0x1F; /* PS1-layout */
 
-    Sound_calc_volume(request, tone[2], &attributes.left, &attributes.right, D_800C1CF0[voice]); /* PS1-layout */
+    Sound_calc_volume(request, tone[2], &attributes.left, &attributes.right, Sound_voice_distance[voice]); /* PS1-layout */
     attributes.voice = 1 << voice;
     attributes.mask = 0x60093;
     attributes.addr = SsUtGetVagAddr((s16)vab, *(s16 *)(tone + 0x16)); /* PS1-layout */
@@ -1827,8 +1827,8 @@ extern u32 D_80098A50; /* the address of Player_work */
 /* Decides whether the voice of command record `cmd` (byte 3 low 5 bits) may start for the sound source sreq: a voice that is already keyed on
  * is only taken over by a command of at least its priority (low nibble of byte 2 against Sound_voice_priority). A positional source
  * (sreq[0] == 1) is heard only within 5000 units of the player (positions: halfwords at +4 and +8 against the player's +0x14 and
- * +0x18); the distance is kept in D_800C1CF0[voice] and a keyed-on voice of equal or higher priority needs it under 3001. */
-s32 func_8001A834(u8 *cmd, u8 *sreq) {
+ * +0x18); the distance is kept in Sound_voice_distance[voice] and a keyed-on voice of equal or higher priority needs it under 3001. */
+s32 Sound_voice_can_start(u8 *cmd, u8 *sreq) {
     s32 voice = cmd[3] & 0x1F; /* PS1-layout: voice index in the four-byte command record */
     s32 st = SpuGetKeyStatus((u32)1 << voice);
     PL_WORK *pl;
@@ -1856,15 +1856,15 @@ s32 func_8001A834(u8 *cmd, u8 *sreq) {
     if (d >= 0x1388 || (st == 1 && !(Sound_voice_priority[voice] < (cmd[2] & 0xF)) && !(d < 0xBB9))) {
         return 0;
     }
-    D_800C1CF0[voice] = d;
+    Sound_voice_distance[voice] = d;
     return 1;
 }
 
-s32 func_8001A834(u8 *cmd, u8 *arg0);
+s32 Sound_voice_can_start(u8 *cmd, u8 *arg0);
 
 /* Sound_command_start_voices: the handler of queued sound commands of kind 2 (entry 2 of D_80082C64, run by the per-frame sound step).
  * Reads the command's table record (D_8008241C[halfword at +2]): bank slot (func_8001A1FC of byte 0, mask 0x3F), tone block (bytes 1..2),
- * first voice (byte 3, mask 0x1F) and further voices (mask 0x60). Each voice below 24 that func_8001A834 accepts is started by
+ * first voice (byte 3, mask 0x1F) and further voices (mask 0x60). Each voice below 24 that Sound_voice_can_start accepts is started by
  * Sound_voice_start on the next 0x20-byte tone record of the bank. */
 void Sound_command_start_voices(u8 *sreq) {
     u8 *cmd = D_8008241C + *(s16 *)(sreq + 2) * 4; /* PS1-layout */
@@ -1885,7 +1885,7 @@ void Sound_command_start_voices(u8 *sreq) {
         if (voice >= 0x18) {
             break;
         }
-        if (func_8001A834(cmd, sreq) != 0) {
+        if (Sound_voice_can_start(cmd, sreq) != 0) {
             Sound_voice_start(vab, cmd, tone, sreq);
         }
     }

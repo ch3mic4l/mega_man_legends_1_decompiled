@@ -178,7 +178,7 @@ FUNCTEST_DOUBLES = [
     ("src/main/game_800203A8.c", "func_80022A94", "real"),
                     ("src/main/game_8002D004.c", "func_8002F884", "real"), ("src/main/game_8002D004.c", "func_8002F928", "real"), ("src/main/game_8002D004.c", "func_8002F998", "real"),
                     # Sound-command fixture: observe both same-object callees, forward when inactive.
-                    ("src/main/game_80017618.c", "func_8001A834", "real"),
+                    ("src/main/game_80017618.c", "Sound_voice_can_start", "real"),
                     ("src/main/game_80017618.c", "Sound_voice_start", "real"),
                     # Game-frame sequence: same-object calls need real-forwarding doubles.
                     ("src/main/game_800155A4.c", "func_800175D8", "real"),

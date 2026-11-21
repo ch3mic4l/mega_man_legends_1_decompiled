@@ -168,7 +168,7 @@ void SpuSetKeyOnWithAttr(const SpuVoiceAttrRecord *attr) {
     }
 }
 
-/* [R] func_8001A834 compares the result with 1 (keyed on): a keyed-on voice is only taken over by a command of at least its priority.
+/* [R] Sound_voice_can_start compares the result with 1 (keyed on): a keyed-on voice is only taken over by a command of at least its priority.
  * D9 S19 [M] (R2 r2_ks: 17 status reads beside the voice's ENVX): the lowest voice of the mask answers, from its key (the shadow)
  * and its envelope: keyed on with ENVX above 0 -> 1 (SPU_ON), keyed on with ENVX 0 -> 3 (the frame of the key on, or an envelope
  * decayed to 0 with the key held), keyed off with ENVX above 0 -> 2 (the release), keyed off with ENVX 0 -> 0; an empty mask -> -1.

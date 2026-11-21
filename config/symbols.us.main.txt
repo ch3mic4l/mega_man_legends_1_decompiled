@@ -554,3 +554,5 @@ Moji_draw_D4_call_by_weapon_row = 0x80058740; // type:func
 Hud_life_gauge_check_idle = 0x8005C75C; // type:func
 Hud_life_gauge_close = 0x8005D528; // type:func
 Projectile_step_homing = 0x80043A8C; // type:func
+Sound_voice_can_start = 0x8001A834; // type:func
+Sound_voice_distance = 0x800C1CF0; // size:0x30 // one signed distance halfword per SPU voice
