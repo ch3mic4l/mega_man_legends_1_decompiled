@@ -248,7 +248,7 @@ static const struct {
     {"func_80027D94", functest_func_80027D94},
     {"func_8002786C", functest_func_8002786C},
     {"func_80027F78", functest_func_80027F78},
-    {"func_80019C20", functest_func_80019C20},
+    {"Music_request_area_sequence_change", functest_Music_request_area_sequence_change},
     {"fntwins", functest_fntwins},
     {"Actor_stage_reset", functest_Actor_stage_reset},
     {"Chase_step_toward_object", functest_Chase_step_toward_object},

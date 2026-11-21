@@ -1387,7 +1387,7 @@ extern u32 D_80082320[]; /* per stage: PS1 address of a u16 table indexed by the
  * with the current stage's entry sequence. A missing or different sequence
  * requests a music change. PS1_P_LOW preserves the original low-RAM read
  * when the current stage has no sequence table. */
-void func_80019C20(void) {
+void Music_request_area_sequence_change(void) {
     u32 stage_hook = D_800823A0[D_800C356E];
     u32 sequence_table;
     s32 change_needed;
@@ -1615,23 +1615,25 @@ extern u32 D_80082C64[]; /* per kind: PS1 code address of its handler */
 typedef void CmdFn(u8 *rec);
 void Sound_mixer_step(void);
 
-/* Per-frame sound step: when D_80098958 is nonzero, runs Sound_mixer_step, stores each of the four slots' func_8001A0A8 result in its state byte (D_80098AFD), runs the handler D_80082C64[kind] on every queued command record (kind = top two bits of its table byte D_8008241C[id * 4]) and empties the queue. */
+/* When audio is enabled, step the mixer and refresh the four sequence
+ * status bytes. Dispatch each queued record by the top two bits of its
+ * command table entry, then reset the queue tail to the start. */
 void func_8001A110(void) {
-    s32 i;
-    s32 off;
-    u8 *rec;
+    s32 slot;
+    s32 slot_offset;
+    u8 *command;
 
     if (D_80098958 != 0) {
         Sound_mixer_step();
-        for (i = 0, off = 0; i < 4; i++, off += 8) {
-            D_80098AFD[off] = func_8001A0A8(i);
+        for (slot = 0, slot_offset = 0; slot < 4; slot++, slot_offset += 8) {
+            D_80098AFD[slot_offset] = func_8001A0A8(slot);
         }
-        rec = D_800BE4F8;
+        command = D_800BE4F8;
         if (PS1_P(u8, D_80098938) != D_800BE4F8) {
             do {
-                PS1_FN(CmdFn, D_80082C64[D_8008241C[*(s16 *)(rec + 2) * 4] >> 6])(rec);
-                rec += 0x14;
-            } while (rec != PS1_P(u8, D_80098938));
+                PS1_FN(CmdFn, D_80082C64[D_8008241C[*(s16 *)(command + 2) * 4] >> 6])(command);
+                command += 0x14;
+            } while (command != PS1_P(u8, D_80098938));
         }
         D_80098938 = PS1_A(D_800BE4F8);
     }
@@ -1656,14 +1658,16 @@ s32 func_8001A1FC(s32 bank_id) {
 
 extern u8 D_80098AD0[]; /* PS1-layout: 5 records of 8 bytes, id byte first (the SEP table; func_8001A1FC's twin for the bank slots) */
 
-/* Index (0..4) of the 8-byte record at D_80098AD0 whose first byte is `id`, or -1. */
-s32 func_8001A238(s32 id) {
-    s32 i;
-    s32 off;
+/* Find the loaded sequence resource for this command's sequence ID.
+ * The open handlers use its slot to fetch the SEQ or SEP data address.
+ * Returns -1 if the resource is absent. */
+s32 func_8001A238(s32 sequence_id) {
+    s32 slot;
+    s32 slot_offset;
 
-    for (i = 0, off = 0; i < 5; i++, off += 8) {
-        if (D_80098AD0[off] == id) {
-            return i;
+    for (slot = 0, slot_offset = 0; slot < 5; slot++, slot_offset += 8) {
+        if (D_80098AD0[slot_offset] == sequence_id) {
+            return slot;
         }
     }
     return -1;
@@ -2342,8 +2346,10 @@ c3:
 void func_8001B63C(void) {
 }
 
-/* State handler: fades the CD audio out (mix volume 0x7F down to 1), sets bit 15 of D_800AD142[0], pauses the drive, and once it reports paused sets D_80098B42 to 1 and ends the request. Its twin Cd_fade_pause_without_reseek stores 2. */
-void func_8001B644(void) {
+/* CD dispatch routine 1 fades the mix and pauses the drive. When the
+ * pause completes, records status 1. The next ranged read then sets its
+ * filter and position and issues ReadS. */
+void Cd_fade_pause_for_reseek(void) {
     s32 volume;
 
     switch (Cd_state) {

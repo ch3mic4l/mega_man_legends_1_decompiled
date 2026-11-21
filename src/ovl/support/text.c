@@ -1935,12 +1935,12 @@ void Support_roll_car_menu(void) {
 }
 
 void func_80016D64(void);
-void func_80019C20(void);
+void Music_request_area_sequence_change(void);
 extern u32 D_80098958;
 
 /* The hand-over from the SUPPORT screen to the stage the Support Car menu picked (Support_roll_car_menu sub-step 2, after it
  * wrote D_800C1B89 / D_800C1B8A). Step 0 calls func_80017C30(0x17) and func_8001D854(0x10); step 1 runs the stage start
- * (func_80016D64, func_80019C20, Stage_main_step, ...), writes the stage and entry request bytes, sets the player start
+ * (func_80016D64, Music_request_area_sequence_change, Stage_main_step, ...), writes the stage and entry request bytes, sets the player start
  * (Support_set_player_start, table D_801DC138) and the screen result Support_screen_result = -1. Name: behaviour (leaves for the stage). */
 void Support_roll_car_leave(void) {
     u8 *step = &Support_sub_step_2;
@@ -1958,7 +1958,7 @@ void Support_roll_car_leave(void) {
         D_80098958 |= 0x800;
         D_800C356E = *(u8 *)&Game_stage; /* PS1-layout */
         D_800C356F = *(u8 *)D_800C1B61;
-        func_80019C20();
+        Music_request_area_sequence_change();
         Stage_main_step();
         func_8001F3C8();
         Support_set_player_start(D_801DC138[*(s8 *)&Game_stage]); /* PS1-layout */

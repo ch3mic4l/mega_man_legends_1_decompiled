@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived symbol offsets, table entries, indices and the expected values of the truth table. */
-/* Equivalence test of `func_80019C20` (MATCHING since m7-swfix27) (src/main/game_80017618.c): the per-frame music hook of the area D_800C356E. Stage rung of
+/* Equivalence test of `Music_request_area_sequence_change` (MATCHING since m7-swfix27) (src/main/game_80017618.c): the per-frame music hook of the area D_800C356E. Stage rung of
  * `build/pc/fncov/default.json` (the stop after func_80027F78). The callee `func_8001D854` runs for real (C); it is also what the hook entries point at.
- * The expectation comes from the original asm, read instruction by instruction (func_80019C20.s of the matching build's split). A = the byte D_800C356E,
+ * The expectation comes from the original asm, read instruction by instruction (Music_request_area_sequence_change.s of the matching build's split). A = the byte D_800C356E,
  * E = the byte D_800C356F (both unsigned), S = the signed byte Game_stage, P = the signed byte D_800C1B61 (= Game_stage + 1), H = D_800823A0[A] (a word), T = D_80082320[A],
  * U = D_80082320[S] (words, each a PS1 address of a halfword table, 0 = none):
  *
@@ -28,7 +28,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_80019C20(void);
+void Music_request_area_sequence_change(void);
 void func_8001D854(u8 arg0);
 
 #define WIN_LO 0x00082100u /* the tables D_80082320 (index S, signed bytes) and D_800823A0 (index A, 0..255) and their margins */
@@ -243,7 +243,7 @@ static void run_checked(const Fx *x, const char *what, int fixture) {
     model(&pth);
     grab(&via_model);
     put(&before);
-    func_80019C20();
+    Music_request_area_sequence_change();
     grab(&via_c);
     ok = memcmp(&via_c, &via_model, sizeof(Img)) == 0;
     if (!ok) {
@@ -252,7 +252,7 @@ static void run_checked(const Fx *x, const char *what, int fixture) {
                 d = "differs";
                 break;
             }
-        fprintf(stderr, "func_80019C20 %s: the C and the model differ at image byte %u (b788 C 0x%X model 0x%X, w958 C 0x%X model 0x%X)\n", what, k, via_c.b788, via_model.b788, via_c.w958,
+        fprintf(stderr, "Music_request_area_sequence_change %s: the C and the model differ at image byte %u (b788 C 0x%X model 0x%X, w958 C 0x%X model 0x%X)\n", what, k, via_c.b788, via_model.b788, via_c.w958,
                 via_model.w958);
     }
     FT_CHECK(ok);
@@ -261,7 +261,7 @@ static void run_checked(const Fx *x, const char *what, int fixture) {
         int r = via_model.b788 == x->b788_after && via_model.w958 == x->w958_after && via_c.b788 == x->b788_after && via_c.w958 == x->w958_after;
 
         if (!r) {
-            fprintf(stderr, "func_80019C20 fixture \"%s\": model b788 0x%X w958 0x%X, C b788 0x%X w958 0x%X, want 0x%X 0x%X\n", x->name, via_model.b788, via_model.w958, via_c.b788,
+            fprintf(stderr, "Music_request_area_sequence_change fixture \"%s\": model b788 0x%X w958 0x%X, C b788 0x%X w958 0x%X, want 0x%X 0x%X\n", x->name, via_model.b788, via_model.w958, via_c.b788,
                     via_c.w958, x->b788_after, x->w958_after);
             fx_fail++;
         }
@@ -314,7 +314,7 @@ static void run_case(void) {
     run_checked(&x, what, 0);
 }
 
-void functest_func_80019C20(void) {
+void functest_Music_request_area_sequence_change(void) {
     int i;
     static Img saved;
 
