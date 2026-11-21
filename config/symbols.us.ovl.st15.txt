@@ -12,3 +12,4 @@ St15_vertex_schedule_0F_10 = 0x80108504;
 St15_vertex_schedule_11_12 = 0x80108508;
 St15_vertex_schedule_10_11 = 0x8010851C;
 St15_vertex_schedule_12_13 = 0x80108520;
+St15_cue_place_and_enable_actors = 0x801003A0;

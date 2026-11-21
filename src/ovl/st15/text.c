@@ -161,11 +161,8 @@ void func_8010031C(StgRec *r) {
     }
 }
 
-/* Per-frame epilogue callback for the scene record at D_800C4C48. Its child slots at f24..f38 hold the addresses
- * filled by func_80100A84. When f10 is 0 it calls func_801002B8(0), clears bit 1 of f00
- * on the f34, f2C and f38 children (f09 = 1 on f38), sets f1C/f24 and clears f09 and the state on the f24 child and sets bit 1 of
- * f00 on the f24, f28 and f30 children. When f10 is 0x96 it sets f09 = 1 and the state to 0 on the f24 child. */
-void func_801003A0(StgHdlRec *handler_record) {
+/* At entry, selects request 0, places the first linked actor and switches the enabled actor group. At tick 0x96, starts phase 1 on the placed actor. */
+void St15_cue_place_and_enable_actors(StgHdlRec *handler_record) {
     /* child (the f34/f2C/f38/obj2 children) and linked_obj (obj, f28) name the sub-objects the asm addresses through their own
      * registers (user 2026-11-03, retry10b); clear_lock is the 11-03 non-const mask local */
     StgRec *linked_obj;

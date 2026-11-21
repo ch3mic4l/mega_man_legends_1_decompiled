@@ -6,7 +6,7 @@
 #include "runtime.h"
 #include <string.h>
 
-void st15__func_801003A0(StgHdlRec *rec);
+void st15__St15_cue_place_and_enable_actors(StgHdlRec *rec);
 #define PARENT 0x140000u
 #define CHILD 0x150000u
 #define SIZE 0x400u
@@ -19,7 +19,7 @@ static long long hook(int kind, long long a, long long b, long long c) {
     if (alter) w32(ps1ram + PARENT + 0x10, 0x96);
     return 0;
 }
-void functest_st15_func_801003A0(void) {
+void functest_st15_St15_cue_place_and_enable_actors(void) {
     u8 saved_parent[SIZE], saved_child[6 * SIZE], parent[SIZE], children[6 * SIZE];
     unsigned state, alias, mutate, j, i, idx[6];
     StgHdlRec *rec = (StgHdlRec *)(ps1ram + PARENT);
@@ -43,7 +43,7 @@ void functest_st15_func_801003A0(void) {
             if (mutate) w32(parent + 0x10, 0x96);
         }
         if (state == 1 || (state == 0 && mutate)) { children[idx[0] * SIZE + 9] = 1; children[idx[0] * SIZE + 10] = 0; }
-        st15__func_801003A0(rec);
+        st15__St15_cue_place_and_enable_actors(rec);
         FT_CHECK(calls == (state == 0));
         if (state == 0) { u8 before[SIZE]; memcpy(before, parent, SIZE); w32(before + 0x10, 0); FT_CHECK(memcmp(atcall, before, SIZE) == 0); }
         FT_CHECK(memcmp(rec, parent, SIZE) == 0);
