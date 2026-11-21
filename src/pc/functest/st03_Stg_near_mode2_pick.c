@@ -13,7 +13,7 @@ void st08__Stg_near_mode2_pick(StgRec *);
 void st0b__Stg_near_mode2_pick(StgRec *);
 void st19__func_80101B4C(StgRec *);
 void st06__Stg_near_mode2_pick(StgRec *);
-void st0c__func_80103990(StgRec *);
+void st0c__Stg_near_mode2_pick(StgRec *);
 void st1a__func_8010A218(StgRec *);
 void st1b__func_801031BC(StgRec *);
 extern u8 D_80116F60[], D_80116F70[][16], D_80116DAC[];
@@ -139,8 +139,8 @@ void functest_st05_Stg_near_mode2_pick(void) {
 void functest_st06_Stg_near_mode2_pick(void) {
     run_kept(st06__Stg_near_mode2_pick,D_80125030,D_80125040,D_80124E7C,0);
 }
-void functest_st0c_func_80103990(void) {
-    run_kept(st0c__func_80103990,D_8010D54C,D_8010D55C,D_8010D398,0);
+void functest_st0c_Stg_near_mode2_pick(void) {
+    run_kept(st0c__Stg_near_mode2_pick,D_8010D54C,D_8010D55C,D_8010D398,0);
 }
 void functest_st19_func_80101B4C(void) {
     run_kept(st19__func_80101B4C,D_801178CC,D_801178DC,D_80117718,1);
