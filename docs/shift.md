@@ -555,7 +555,7 @@ one summary line: the count assertion (`shift.py check`, with the size assertion
 `volatile` reads: +4 bytes (one instruction) moved everything after it by 4 (the rest of the file, the next inputs, data, bss, the tail symbol),
 `place` checked 22 symbols of the changed input, fixups patched the 810 words / 9 lui / 1 jump of the plain tree, the census equalled the list, the EXE
 stayed 825,344 bytes and the smoke passed; a rewritten body 0x18 bytes smaller moved it back by 0x18 and passed too; with `SEED=1` pads on top, the same.
-An address inside a changed function (a jump-table word into `func_800410D4`, with a throwaway body) is the refusal shown above.
+An address inside a changed function (a jump-table word into `Actor_weapon_blocks_idle_starters`, with a throwaway body) is the refusal shown above.
 
 ## Reading a failure
 

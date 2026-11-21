@@ -366,7 +366,7 @@ branch and access order, 18 flawed models, 13 stray-store controls over all of `
 last byte among them; the table is in the initialised baseline and in the checked image), 30,000 seeded cases with path counters (18,926 rotated through the
 table); the selected mutation set of 86, 82 rejected, 4 argued equivalent. Its callee `main:Actor_turn_by_buttons` (188 bytes) FUNCTIONAL, 60,166 checks: 26 literal
 rows, 9 flawed models, 15 stray-store controls, 30,000 seeded cases (all rotating), the selected set of 42 mutants, 40 rejected, 2 equivalent.
-`func_80040FA8`, `func_80041044`, `func_800410D4` and `func_80040380` matched (no test). The play path now stops at `main:Actor_action_choose_by_facing` (1,068 bytes, word 2
+`func_80040FA8`, `func_80041044`, `Actor_weapon_blocks_idle_starters` and `func_80040380` matched (no test). The play path now stops at `main:Actor_action_choose_by_facing` (1,068 bytes, word 2
 of the action table `D_80089FF8`, the walk/stand step); the user and scripted paths still reach 40,000 passes. Any asm stop over 1,000 bytes now goes
 FUNCTIONAL-first (user, 2026-10-08).
 

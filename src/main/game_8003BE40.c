@@ -2083,7 +2083,7 @@ void func_8003F588(u8 *rec) {
 s32 Actor_try_enter_aim(u8 *actor);
 s32 Actor_try_weapon_request(u8 *rec, s32 request);
 s32 Actor_seek_target(u8 *rec);
-s32 func_800410D4(u8 *actor);
+s32 Actor_weapon_blocks_idle_starters(u8 *actor);
 s32 Actor_try_jump(u8 *actor);
 s32 Actor_test_weapon_start_frame(u8 *rec);
 s32 Actor_try_turn_forward(u8 *actor);
@@ -2114,7 +2114,7 @@ void Actor_action_choose_idle(u8 *rec) {
                  (*(u16 *)(rec + 0x13A) | *(u16 *)(rec + 0x13C)) | (*(u16 *)(rec + 0x128) | *(u16 *)(rec + 0x12A)))) ||
         (rec[0x176] & 3) != 0) {
         rec[0x44A] = 0;
-        if (func_800410D4(rec) == 0) {
+        if (Actor_weapon_blocks_idle_starters(rec) == 0) {
             Actor_try_weapon_request(rec, 0);
             if (Actor_try_jump(rec) != 0) {
                 return;
@@ -3107,7 +3107,7 @@ s32 func_80041044(u8 *rec) {
 
 /* The idle chooser skips its weapon and movement starter block when
  * the active weapon's row has zero at byte +5. */
-s32 func_800410D4(u8 *actor) {
+s32 Actor_weapon_blocks_idle_starters(u8 *actor) {
     s32 active_weapon = *(s8 *)(actor + 0x174) & 0xC0; /* PS1-layout */
 
     if ((active_weapon == 0x40 && D_80089A89[*(s8 *)(actor + 0x170) * 12] == 0) || (active_weapon == 0x80 && D_80089A89[*(s8 *)(actor + 0x171) * 12] == 0)) { /* PS1-layout */

@@ -599,6 +599,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x800410D4` | `Actor_weapon_blocks_idle_starters` (was `func_800410D4`) | func | `Actor_action_choose_idle` skips the weapon, jump, turn and walk starter block when this check returns 1. The active normal or special weapon row supplies the permission byte at +5. |
 | `main 0x8001A1FC` | `Sound_find_bank_slot` (was `func_8001A1FC`) | func | Sound key-on handlers find the slot from the command bank ID and then use its VAB handle. The five slots are initialized by `func_80019DE0` and populated by the VAB load path. |
 | `main 0x80082140` | `Fade_task_handlers` (was `D_80082140`) | data | Linked three-word table used by `Fade_dispatch_task`. Kinds 0 and 1 run `Fade_task`, and kind 2 runs `Load_screen_task`. |
 | `main 0x80017E94` | `Fade_dispatch_task` (was `func_80017E94`) | func | `func_80017C30` installs this as task 2. Linked `D_80082140` maps kind 0 and 1 to `Fade_task` and kind 2 to `Load_screen_task`. |
