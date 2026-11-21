@@ -389,7 +389,7 @@ static const struct {
     {"st02_func_8010469C", functest_st02_func_8010469C},
     {"st02_func_80103F08", functest_st02_func_80103F08},
     {"st02_func_80101FD8", functest_st02_func_80101FD8},
-    {"st02_Stg_scene_dispatch_sequence_actor_cd", functest_st02_Stg_scene_dispatch_sequence_actor_cd},
+    {"st02_Stg_init_sequence_actor_cd", functest_st02_Stg_init_sequence_actor_cd},
     {"st00_St00_palette_anim_step", functest_st00_St00_palette_anim_step},
     {"st00_func_8011085C", functest_st00_func_8011085C},
     {"st00_func_8010E6E0", functest_st00_func_8010E6E0},

@@ -893,7 +893,7 @@ PS1_LAYOUT(St1aSparkLine, 0x20);
 u32 *func_8002D4B8(void);
 
 /* Spark-line effect: queues one shaded 3D line in a slot of func_8002D4B8's buffer, from start_xy (depth start_z) to end_xy (depth end_z),
- * each colour channel a random 6..13 times `bright`. Proposed name Stg_fx_spark_line. */
+ * each colour channel a random 6..13 times `bright`. */
 void Stg_fx_spark_line(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright) {
     St1aSparkLine *line;
     u32 red, green, blue;

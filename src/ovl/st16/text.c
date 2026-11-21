@@ -437,7 +437,6 @@ void func_80100A74(StgStepHdl *unused) {}
 
 /* Gate on f10 == 0: the records at f24/f28/f2C: f24 gets f09 = 2, state 0 and flags 3, f28/f2C lose flag 2; then the player's flag 1 is cleared.
  * Native fixture: src/pc/functest/st16_Stg_switch_linked_records.c. */
-/* Proposed name: Stg_switch_linked_records. */
 #ifdef NON_MATCHING
 void Stg_switch_linked_records(StgStepHdl *h) {
     StgRec *rec = (StgRec *)h;

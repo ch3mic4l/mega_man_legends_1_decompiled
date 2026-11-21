@@ -483,7 +483,7 @@ void func_8010D3E4(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", func_8010D3E4);
 #endif
 
-/* Proposed name Stg_face_near_obj_step (docs/naming.md; the symbol stays Stg_face_near_obj_step until it matches). A two-state approach handler (the same turn as func_8010D5EC):
+/* A two-state approach handler (the same turn as func_8010D5EC):
  * state 0 clears +0xAC, sets the turn limit +0x64 = 0x20 and steps to state 1; states 0 and 1 copy the position of the near-object +0x0C names (func_80036294) to +0x354 and turn
  * +0x56 toward it by func_80031BEC's angle; any other state does nothing. */
 #ifdef NON_MATCHING

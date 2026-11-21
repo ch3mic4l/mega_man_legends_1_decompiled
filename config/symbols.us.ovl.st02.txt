@@ -29,4 +29,4 @@ Stg_scene_step_start = 0x80101CC0; // type:func
 Stg_scene_phase_step = 0x80100524; // type:func
 Stg_step_sequences_ab = 0x80102ADC; // type:func
 Stg_step_sequences_cd = 0x8010348C; // type:func
-Stg_scene_dispatch_sequence_actor_cd = 0x80103704; // type:func
+Stg_init_sequence_actor_cd = 0x80103704; // type:func

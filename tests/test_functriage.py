@@ -128,7 +128,7 @@ void func_80100040(StgRec *rec) {
 
 
 def test_strip_one_nested_conditional():
-    """The st02 Stg_scene_dispatch_sequence_actor_cd case: the wrapper's #else is found at its own depth, not the nested VERSION_PC one's."""
+    """The st02 Stg_init_sequence_actor_cd case: the wrapper's #else is found at its own depth, not the nested VERSION_PC one's."""
     out = functriage.strip_one(NESTED, "func_80100010")
     assert "func_80100010);" not in out and not functriage.wrapper_left(out, "func_80100010")
     assert "PC_HOOK(stage_entry_register, rec);" in out and "func_8002F9C4(rec, 0, 0);" in out and "rec->f08++;" in out

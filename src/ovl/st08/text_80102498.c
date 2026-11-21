@@ -1203,8 +1203,7 @@ void Stg_near_mode4_run(StgRec *obj) {
 }
 
 void func_80063BC8(s32, s32, s32, s32);
-/*
- * Sub-state 0 of a stage object's "turn to face the player" routine: a handler picked by the object's sub-state counter
+/* Sub-state 0 of a stage object's "turn to face the player" routine: a handler picked by the object's sub-state counter
  * obj->sub.cnt (an entry of an overlay's handler table; which object it drives is not read). Every stage overlay that has
  * the routine carries two identical copies, differing only in the stage-local animation helper they call.
  *   - steps sub.cnt on, keeps the current heading f56 in sub.f4 and the animation byte fAC in sub.f2 (the last state puts
@@ -1230,8 +1229,7 @@ void func_80104458(StgRec *obj) {
 }
 
 extern s8 D_800987B0[];
-/*
- * Sub-state 1 of a stage object's "turn to face the player" routine (see the sub-state 0 handler before it; two identical
+/* Sub-state 1 of a stage object's "turn to face the player" routine (see the sub-state 0 handler before it; two identical
  * copies per stage overlay). Every frame, unless bit 6 of f0D is set, it turns the heading f56 toward the player's position
  * by at most the turn limit sub.f6 (func_80031BEC, result added modulo 0x1000). When bit 21 of the message window flags D_80098A58
  * is set it switches fAC to the stage helper's second animation pick for the object's kind (f02) and steps sub.cnt on.
@@ -1308,8 +1306,7 @@ u8 func_801046BC(StgRec *r) {
 }
 
 u8 func_801046BC(StgRec *arg0);
-/*
- * Last sub-state (sub.cnt 3) of a stage object's "turn to face the player" routine (two identical copies per stage
+/* Last sub-state (sub.cnt 3) of a stage object's "turn to face the player" routine (two identical copies per stage
  * overlay): turns the heading f56 back toward the heading saved in sub.f4 by at most sub.f6 per call (func_80031D5C gives
  * the limited signed turn). When that turn is 0, or bit 7 of f0D is set, or the stage's own predicate on the object (it
  * looks at sub.f2 and the state byte) says so, the routine ends: fAC gets the animation byte saved in sub.f2, bit 1 of
@@ -1337,8 +1334,7 @@ void Stg_near_mode5_run(StgRec *obj) {
     PS1_FN(StgFn, D_80113A68[obj->sub.cnt])(obj);
 }
 
-/*
- * Sub-state 0 of a stage object's "turn to face the player" routine: a handler picked by the object's sub-state counter
+/* Sub-state 0 of a stage object's "turn to face the player" routine: a handler picked by the object's sub-state counter
  * obj->sub.cnt (an entry of an overlay's handler table; which object it drives is not read). Every stage overlay that has
  * the routine carries two identical copies, differing only in the stage-local animation helper they call.
  *   - steps sub.cnt on, keeps the current heading f56 in sub.f4 and the animation byte fAC in sub.f2 (the last state puts
@@ -1363,8 +1359,7 @@ void func_80104840(StgRec *obj) {
     func_80063BC8((s32)PS1_A(&obj->pos), 0, 0, (u8)obj->f0C);
 }
 
-/*
- * Sub-state 1 of a stage object's "turn to face the player" routine (see the sub-state 0 handler before it; two identical
+/* Sub-state 1 of a stage object's "turn to face the player" routine (see the sub-state 0 handler before it; two identical
  * copies per stage overlay). Every frame, unless bit 6 of f0D is set, it turns the heading f56 toward the player's position
  * by at most the turn limit sub.f6 (func_80031BEC, result added modulo 0x1000). When bit 21 of the message window flags D_80098A58
  * is set it switches fAC to the stage helper's second animation pick for the object's kind (f02) and steps sub.cnt on.
@@ -1389,8 +1384,7 @@ void func_8010492C(StgRec *obj) {
     }
 }
 
-/*
- * Last sub-state (sub.cnt 3) of a stage object's "turn to face the player" routine (two identical copies per stage
+/* Last sub-state (sub.cnt 3) of a stage object's "turn to face the player" routine (two identical copies per stage
  * overlay): turns the heading f56 back toward the heading saved in sub.f4 by at most sub.f6 per call (func_80031D5C gives
  * the limited signed turn). When that turn is 0, or bit 7 of f0D is set, or the stage's own predicate on the object (it
  * looks at sub.f2 and the state byte) says so, the routine ends: fAC gets the animation byte saved in sub.f2, bit 1 of
@@ -2037,8 +2031,7 @@ void func_8003346C(u8 *);
 void func_80033A28(u8 *);
 
 /* Copy the motion history, move, and bounce at the depth or collision limit.
- * Advance rotation, animation and draw state after either branch.
- * Proposed name: Stg_update_bouncing_actor. */
+ * Advance rotation, animation and draw state after either branch. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: two lines differ, 416 B versus 420 B; an early single-field
  * tail address would restore the omitted instruction but is a D7 device.
@@ -2204,8 +2197,7 @@ void Stg_init_inward_slide(StgRec *object) {
 extern u8 D_800C4C52[]; /* the scene record's byte counter at +0x52 (the addend is D_800C4C53) */
 extern s32 D_800C4C54[];
 
-/*
- * Per-frame step of a stage object that slides along X in scene state 5 and is held still (angles copied from the flag record)
+/* Per-frame step of a stage object that slides along X in scene state 5 and is held still (angles copied from the flag record)
  * in any other state. Each frame it saves the previous position, fix-point position and angles; in state 5 it picks the colour
  * halfword (f15E) from bit 2 of the scene flags (D_800C4C54), moves the object by its speed (f44) and frees it
  * (func_80031824) once it passes +-0x2BC, rebuilds the fixed-point position from the 16-bit position, takes the angles from the

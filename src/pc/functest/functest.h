@@ -477,7 +477,7 @@ void functest_st00_func_80112F70(void);
 void functest_st02_func_8010469C(void);
 void functest_st02_func_80103F08(void);
 void functest_st02_func_80101FD8(void);
-void functest_st02_Stg_scene_dispatch_sequence_actor_cd(void);
+void functest_st02_Stg_init_sequence_actor_cd(void);
 void functest_st00_St00_palette_anim_step(void);
 void functest_st00_func_8011085C(void);
 void functest_st00_func_8010E6E0(void);

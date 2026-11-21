@@ -245,7 +245,6 @@ extern u32 D_8010A5DC;
  * then interpolates their positions and shared phase during the first 180 frames.
  * The D_8010A5xx controls retain offset names because their scene-wide roles are unknown.
  * FUNCTIONAL: 10 lines, 360 / 360 B; the D_8010A5DC load schedules two slots late. */
-/* Proposed: Stg_scene_phase_step. */
 #ifdef NON_MATCHING
 void Stg_scene_phase_step(StgHdlRec *scene) {
     StgRec *rec;
@@ -1212,7 +1211,6 @@ extern s16 D_801074BC[2];
  * Waits for player/CD readiness, runs the script and optional fade, and applies
  * scratchpad-selected camera offsets. On completion it resets the camera,
  * queues the CD pause/fade routine, and releases the player. */
-/* Proposed: Stg_scene_step_start. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: independent assembly model and call-order checks in
  * src/pc/functest/st02_Stg_scene_step_start.c; residual-a2 decision in docs/hard-m7-stageasm54.md. */
@@ -1687,8 +1685,7 @@ void func_80102A68(StgRec *rec, s32 sequence_index) {
     func_8002D320(rec->f88, 0x130012, func_8002D404(*PS1_P(u8, D_8010A600), 0x2A, 0x33, 6));
 }
 
-/* Proposed: Stg_step_sequences_ab.
- * Scene trigger tick advances two effect sequences, following nonpositive tick backsteps and
+/* Scene trigger tick advances two effect sequences, following nonpositive tick backsteps and
  * starting the next effect at each duration.
  */
 #ifdef NON_MATCHING
@@ -2012,8 +2009,7 @@ void Stg_start_sequence_d(StgRec *rec, s32 sequence_index) {
     func_8002D320(rec->f88, 0x130012, func_8002D404(*PS1_P(u8, D_8010A618), 0x33, 0x37, 5));
 }
 
-/* Proposed: Stg_step_sequences_cd.
- * Scene trigger tick advances the C/D effect sequences with duration backsteps and starts each
+/* Scene trigger tick advances the C/D effect sequences with duration backsteps and starts each
  * next effect.
  */
 #ifdef NON_MATCHING
@@ -2085,8 +2081,8 @@ void func_801035F4(StgRec *rec) {
 
 extern StgTrig D_80107868[]; /* the two scene-trigger tables func_801035F4 walks (6-byte entries, 0xFF-terminated) */
 extern StgTrig D_801078D0[];
-typedef void RegisterFn3(u8 *, u8 *, s32); /* func_8002F9C4 as Stg_scene_dispatch_sequence_actor_cd calls it, with a third argument */
-/* Two bytes inside StgRec's pad115 that Stg_scene_dispatch_sequence_actor_cd sets to -1 at init (PS1-layout: the view starts at record +0x140). */
+typedef void RegisterFn3(u8 *, u8 *, s32); /* func_8002F9C4 as Stg_init_sequence_actor_cd calls it, with a third argument */
+/* Two bytes inside StgRec's pad115 that Stg_init_sequence_actor_cd sets to -1 at init (PS1-layout: the view starts at record +0x140). */
 typedef struct {
     u8 pad0[3];
     s8 f143; /* 0x143 */
@@ -2098,7 +2094,7 @@ PS1_LAYOUT(St02Bytes140, 0x8);
 /* Init step of the record (func_80103D18 runs it while the state byte +8 is 0): takes its stage-bank entry (func_8002F9C4, no key), sets the
  * words +0x158 and +0x15C, the bytes +0x143 and +0x147 to -1, rewinds both trigger cursors of func_801035F4 and steps the state. */
 #ifdef NON_MATCHING
-void Stg_scene_dispatch_sequence_actor_cd(StgRec *h) {
+void Stg_init_sequence_actor_cd(StgRec *h) {
     StgScale *scale = (StgScale *)((u8 *)h + 0x158); /* PS1-layout */
     St02Bytes140 *bytes = (St02Bytes140 *)((u8 *)h + 0x140); /* PS1-layout */
 
@@ -2121,7 +2117,7 @@ void Stg_scene_dispatch_sequence_actor_cd(StgRec *h) {
     h->f08 += 1;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", Stg_scene_dispatch_sequence_actor_cd);
+INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", Stg_init_sequence_actor_cd);
 #endif
 
 /* When state is 0: func_800322A8(rec, 1, 0) and state += 1. */
@@ -2323,15 +2319,15 @@ void func_80103CDC(StgRec *rec) {
 
 void func_80032488(void *rec);
 void func_801035F4(StgRec *a);
-void Stg_scene_dispatch_sequence_actor_cd(StgRec *h);
+void Stg_init_sequence_actor_cd(StgRec *h);
 void func_80103D8C(StgRec *);
 
-/* When f08 == 0: Stg_scene_dispatch_sequence_actor_cd(obj). Then func_80103CDC(obj). When f0C == 0: func_80030150(obj + 0x1C, obj + 0x14) and func_80032488(obj).
+/* When f08 == 0: Stg_init_sequence_actor_cd(obj). Then func_80103CDC(obj). When f0C == 0: func_80030150(obj + 0x1C, obj + 0x14) and func_80032488(obj).
  * Finally func_801035F4(obj) and func_80103D8C(obj). */
 /* Proposed: Stg_scene_step_sequence_actor_cd. */
 void func_80103D18(ObjHdr *obj) {
     if (((StgRec *)obj)->f08 == 0) {
-        Stg_scene_dispatch_sequence_actor_cd((StgRec *)obj);
+        Stg_init_sequence_actor_cd((StgRec *)obj);
     }
     func_80103CDC((StgRec *)obj);
     if (((StgRec *)obj)->f0C == 0) {

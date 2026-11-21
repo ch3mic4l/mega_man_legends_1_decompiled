@@ -296,7 +296,7 @@ STATIC_ASSERT(STG_OFF(St1eScroll, row) == 4, st1escroll_row);
 STATIC_ASSERT(STG_OFF(St1eScroll, h) == 6, st1escroll_h);
 #endif
 
-/* Proposed Stg_scroll_sprite_list (FUNCTIONAL): state 1 of D_801058DC draws three
+/* State 1 of D_801058DC draws three
  * sprites per row of Stg_scroll_sprite_data, advances a line every 18 frames and ends at row 0xA5.
  * PC guards the asm's dead list[row - 1][3] read at row zero; the unguarded C is UB.
  * The existing st1e_Stg_scroll_sprite_list fixture covers this scrolling body and its sprite stores. */

@@ -386,7 +386,7 @@ void func_801100BC(StgRec *arg0);
 void func_801100DC(StgRec *arg0);
 void func_801100FC(StgRec *arg0);
 /* Turn toward the player during two timed animation phases, advancing the
- * state when each countdown expires. Proposed name: Stg_run_turn_countdown. */
+ * state when each countdown expires. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: cancelling pointer steps remain; plain decrement form is 12
  * lines / 300 B versus 304 B. Independent fixture covers all states and timer

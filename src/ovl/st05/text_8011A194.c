@@ -2083,8 +2083,7 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011CC64);
 extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
 
 /* Allocate a child and launch it toward a radius/heading-selected point
- * around the player, copying the source vector to its fixed position.
- * Proposed name: Stg_spawn_player_orbit_shot. */
+ * around the player, copying the source vector to its fixed position. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: raw stores followed by shifted readbacks remain a device.
  * Fresh typed motion view is 24 lines / score 1240 / 340 B versus 5 lines /
@@ -4303,8 +4302,7 @@ void func_80120F50(StgRec *rec) {
     }
 }
 
-/* Proposed name: Stg_route_check_entry.
- * Checks whether the actor has reached its route entry and prepares the next turn.
+/* Checks whether the actor has reached its route entry and prepares the next turn.
  * The cell sub-record receives the corner position, direction and turn distance.
  * Mask 0xE0 equal to 0x40 selects the next entry and returns 0; a reached entry returns 1.
  * FUNCTIONAL: 10 differing lines (score 100): the asm reloads sub->dir into v1, this C into a0 (docs/hard-m7-regperm2.md). */
@@ -4400,8 +4398,7 @@ void Stg_track_place_record(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_track_place_record);
 #endif
 
-/* Proposed name: Stg_route_update_speed.
- * Updates route speed and acceleration toward the target halfword at fDC.
+/* Updates route speed and acceleration toward the target halfword at fDC.
  * The route entry and distance select braking thresholds and masks 0x01/0x10
  * in the cell flags; mask 0x04 of fDB raises the acceleration limit. */
 #ifdef NON_MATCHING
@@ -6027,8 +6024,7 @@ void func_801244DC(StgRec *rec) {
 }
 
 s32 func_80124494(u8 *arg0);
-/*
- * A stage object's per-frame step (st0e; the same code as the copies in the other stages): the phase fDC advances by 0x22 and, with the sine of it, sets f20 (the y
+/* A stage object's per-frame step (st0e; the same code as the copies in the other stages): the phase fDC advances by 0x22 and, with the sine of it, sets f20 (the y
  * word, from fDE + fE0); f44 counts down by 5 to 0; func_8002FFC4 moves the object and, while func_8004B414 reports no hit, the height func_80048E6C returns pulls
  * the sub-record's halfword +0x12 toward it by at most 0xA per frame, and func_80030150 rounds the position.
  * The same function as st0e's func_80106F9C (identical asm: tools/families.py). */
@@ -6557,7 +6553,7 @@ void func_80125724(StgRec *obj) {
 
 
 void func_8001E3F0(s32);
-/* Proposed Stg_hit_spin_step: dispatches the actor's mode, consumes hit status
+/* Dispatches the actor's mode, consumes hit status
  * and updates its life, cooldown and spin. It moves the actor, rebuilds its
  * matrix and emits a collision effect after drawing. The actor identity and
  * the wider meanings of its mode and sound tables remain unknown. */
@@ -6854,8 +6850,7 @@ void func_801260D0(StgRec *rec) {
 extern u8 D_80132354[];
 u8 *func_8001EB98(u8 *);
 
-/*
- * Per-frame step of a stage object that bursts when its energy (f44) is used up or func_8004B414 reports a hit: until then it only
+/* Per-frame step of a stage object that bursts when its energy (f44) is used up or func_8004B414 reports a hit: until then it only
  * turns (f56 += 0x40) and drains f44 by 0x20. On the burst it spawns two copies of the pattern at D_80132354 (position, the 0x1C
  * and 0x54 blocks copied from the object, f56 moved by +- the scratchpad word & 0x1FF, f46 = -0xC0), a marker (+0x14 pattern, taking
  * the object's position and f56 >> 6 as f0F), and a third copy at the position of the record it points to (fB8), which it
@@ -9076,8 +9071,7 @@ void func_80129E84(StgRec *obj) {
     }
 }
 
-/* Proposed name: Stg_route_check_separation.
- * Compares route actors on the same axis cell using signed separation.
+/* Compares route actors on the same axis cell using signed separation.
  * A nearer accepted actor can lower the target speed and sets mask 0x02;
  * separation below 0x3C0 sets mask 0x04 and a zero target speed. Saves the accepted distance. */
 #ifdef NON_MATCHING
