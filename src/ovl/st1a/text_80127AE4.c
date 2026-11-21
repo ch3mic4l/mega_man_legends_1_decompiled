@@ -275,7 +275,7 @@ void func_8012806C(StgRec *rec) {
         new_rec->f03 = 1;
         new_rec->f38.x = (u16)rec->f38.x + 0x400;
         new_rec->f38.y = rec->f38.y;
-        z = (u16)rec->f38.z;
+        z = (u16)rec->f38.z; /* NEEDED: cast (u16) removed: 1 differing line (formlint). */
         *(u32 *)((u8 *)new_rec + 0x44) = PS1_A(rec); /* PS1-layout: a word over f44 and f46 */
         new_rec->f38.z = z;
         *(u32 *)((u8 *)rec + 0x44) = PS1_A(new_rec); /* PS1-layout: a word over f44 and f46 */
@@ -296,7 +296,7 @@ void func_801280DC(StgRec *rec) {
         new_rec->f03 = 3;
         new_rec->f38.x = rec->f38.x;
         new_rec->f38.y = rec->f38.y;
-        z = (u16)rec->f38.z;
+        z = (u16)rec->f38.z; /* NEEDED: cast (u16) removed: 1 differing line (formlint). */
         *(u32 *)((u8 *)new_rec + 0x44) = PS1_A(rec); /* PS1-layout: a word over f44 and f46 */
         new_rec->f38.z = z;
         *(u32 *)((u8 *)rec + 0x44) = PS1_A(new_rec); /* PS1-layout: a word over f44 and f46 */
