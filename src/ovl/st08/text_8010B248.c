@@ -2731,12 +2731,13 @@ typedef struct {
     StgPos rot;
 } St08Parent;
 PS1_LAYOUT(St08Parent, 0x5C);
-/* The record at the PS1 address in the word at +0x44 is the parent. When the parent's f00 is 0, this record is freed with func_80031A4C and nothing else happens. f08 0: f00 |= 6, func_8002F9C4(rec, &f03), f40 = 0x808080, f08++ (falls into 1). f08 1: RotMatrixYXZ into +0x18 with the parent's rot, vx and vz zeroed; ScaleMatrix by (0x600, 0x200 if the parent's f03 is 0 else 0x400, 0x600); f38 = the parent's pos with y = -1. */
-void func_8010FE78(StgFx *fx) {
+/* Places the ground effect at the parent's X and Z and follows its yaw. Chooses its vertical
+ * scale from the parent's f03 and frees it when the parent is inactive. */
+void Stg_step_parent_ground_effect(StgFx *fx) {
     StgRec *rec = (StgRec *)fx;
     VECTOR scale;
     SVECTOR rot;
-    St08Parent *p;
+    St08Parent *parent;
 
     if (PS1_P(St08Parent, *(u32 *)((u8 *)rec + 0x44))->f00 == 0) { /* PS1-layout */
         func_80031A4C((u8 *)rec);
@@ -2750,20 +2751,20 @@ void func_8010FE78(StgFx *fx) {
         rec->f08 = rec->f08 + 1;
         /* fallthrough */
     case 1:
-        p = PS1_P(St08Parent, *(u32 *)((u8 *)rec + 0x44)); /* PS1-layout */
-        rot = *(SVECTOR *)&p->rot;
+        parent = PS1_P(St08Parent, *(u32 *)((u8 *)rec + 0x44)); /* PS1-layout */
+        rot = *(SVECTOR *)&parent->rot;
         rot.vx = 0;
         rot.vz = 0;
         RotMatrixYXZ(&rot, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout */
         scale.vx = 0x600;
-        if (p->f03 == 0) { /* the store in each arm: a default store then an override changes the register of the 0x600 constants */
+        if (parent->f03 == 0) { /* the store in each arm: a default store then an override changes the register of the 0x600 constants */
             scale.vy = 0x200;
         } else {
             scale.vy = 0x400;
         }
         scale.vz = 0x600;
         ScaleMatrix((MATRIX *)((u8 *)rec + 0x18), &scale); /* PS1-layout */
-        rec->f38 = p->pos;
+        rec->f38 = parent->pos;
         rec->f38.y = -1;
         return;
     }
