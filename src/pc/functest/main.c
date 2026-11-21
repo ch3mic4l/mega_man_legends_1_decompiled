@@ -992,7 +992,7 @@ static const struct {
 
     {"st1b_func_80106A54", functest_st1b_func_80106A54},
     {"st08_func_80107620", functest_st08_func_80107620},
-    {"st13_func_80111E90", functest_st13_func_80111E90},
+    {"st13_Stg_actor4e0_wait_for_flag", functest_st13_Stg_actor4e0_wait_for_flag},
 
     {"st15_func_80101C40", functest_st15_func_80101C40},
     {"st0d_St0d_animation_preview_init", functest_st0d_St0d_animation_preview_init},

@@ -358,14 +358,9 @@ typedef struct {
 } StgLiftSub;
 PS1_LAYOUT(StgLiftSub, 0x40);
 
-/* A waiting state handler of the +0x4E0 actor slot (PS1-layout; byte +0xA is the phase, 0 falls into 1): phase 0 sets the animation 0, +0x4E8 = 0 and the counter +0x4E4 = 0xF.
- * Phase 1 does nothing until the scene flag (record bit 7 of +3, or the flag in +0x51C) is set; then a damage word (low 24 bits of +0x4F4), or a counter below 0 with the mark
- * distance +0x80 at most 0x3BD07, sends the record to state 0xA, phase 0; otherwise a counter at or above 0 counts down, and group flag 0x10 raises group flag 1.
- * The same function as st00's func_8010AD08 (identical asm: tools/families.py).
- * The typed sub-record pointer accesses its flags, countdown, setup halfword, damage word and scene flag (D7, 2026-10-26). */
-/* Initializes or ticks the waiting state, then enters state 0xA on damage
- * or after the countdown expires within range. The actor kind is unknown. */
-void func_80111E90(StgRec *obj) {
+/* Entry 0 of the f09 table of the +0x4E0 actor (init Stg_actor4e0_init): waits until its scene flag is set, then a hit or the player close
+ * by sends it to f09 0xA; the group's contact flag ends the wait. Also in st00. */
+void Stg_actor4e0_wait_for_flag(StgRec *obj) {
     StgLiftSub *sub = (StgLiftSub *)((u8 *)obj + 0x4E0); /* PS1-layout */
     s16 countdown; /* needed narrow: s32 changes 13 lines of the asm and shrinks the function from 248 to 244 B (formlint) */
 

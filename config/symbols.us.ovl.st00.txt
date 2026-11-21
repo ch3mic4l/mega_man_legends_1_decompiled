@@ -71,3 +71,4 @@ Stg_ground_slam_with_children = 0x80109638; // type:func
 Stg_ground_slam_then_midpoint = 0x801098F0; // type:func
 Stg_actor4e0_init = 0x8010A844; // type:func
 Stg_actor4e0_step = 0x8010A9C8; // type:func
+Stg_actor4e0_wait_for_flag = 0x8010AD08; // type:func
