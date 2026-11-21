@@ -603,7 +603,7 @@ void functest_stagefam8_236(void);
 void functest_stagefam8_340(void);
 void functest_st19_func_80104124(void);
 void functest_st19_func_80106238(void);
-void functest_st06_func_80103438(void);
+void functest_st06_St06_step_intro(void);
 void functest_st06_func_80114F48(void);
 void functest_st19_func_80104E94(void);
 void functest_st06_func_80115F34(void);

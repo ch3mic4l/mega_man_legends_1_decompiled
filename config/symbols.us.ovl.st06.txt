@@ -18,3 +18,4 @@ Stg_area_handler_run = 0x80100764; // type:func
 Stg_fx_matrix_build = 0x80120A2C; // type:func
 Stg_flag_1FF_set = 0x801010C4; // type:func
 Stg_path_mover_step = 0x8011146C; // type:func
+St06_step_intro = 0x80103438; // type:func
