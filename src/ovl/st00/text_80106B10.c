@@ -1177,13 +1177,10 @@ void Stg_walk_in_arena(StgRec *rec) {
 s32 func_80031E60(VECTOR *, s32, s32, VECTOR *, s32, s32);
 extern s16 D_8011C14C[3];
 
-/* A patrol step of a stage object (PS1-layout: the group at +0x4E0, its counter at +0x4E4, pause at +0x4E6, word at +0x4F4), phase byte +0xA. Phase 0 sets animation +0xAC = 2, +0x4E8 = 0
- * and reloads the counter from the pause, and falls into phase 1. Phase 1 counts the counter down; negative, bit 0x02000000 of the group word +0x4F4 or a distance word +0x80 of at
- * most 0x47FFF set group flag bit 0 and return. Otherwise the object moves (func_8002FEA4 with 0x200), takes func_8004B414's hit mask and drops to the ground (func_80048E6C): a
- * height more than 0x20 from +0x2E (the motion block is restored from its second copy) or a hit in the mask 0xF00 gives mode +9 = 3, +0xD = 2, the phase cleared and the pause
- * +0x4E6 = the counter; func_80031E60's answer (the player's bearing) gives +0xD = 1 the same way. With +0xA6 = 1 it throws three effects (func_80031618: type 5, byte +2 = 0x80,
- * +3 = 0x42, offset D_8011C14C[i] from the object) at the positions it moves through, then func_800398F8 and sound 0xC2. */
-void func_801084D4(StgRec *obj) {
+/* Entry 2 of the two-child actor's f09 table: with animation 2 it runs forward (0x200 a frame) on the ground until its
+ * count runs out, a hit or the player is close (done flag); a height step or wall stops it (f09 3, f0D 2), the player in its
+ * bearing window gives f0D 1; animation cue 1 throws three effects with sound 0xC2. Also in st09. */
+void Stg_charge_forward(StgRec *obj) {
     Stg4E0 *t = (Stg4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgFx *fx;

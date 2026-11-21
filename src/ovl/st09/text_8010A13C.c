@@ -3637,8 +3637,10 @@ void Stg_walk_in_arena(StgRec *obj) {
 s32 func_80031E60(VECTOR *, s32, s32, VECTOR *, s32, s32);
 extern s16 D_8011E24C[3];
 
-/* The same function as st00's func_801084D4 (identical asm: tools/families.py). */
-void func_801109A4(StgRec *obj) {
+/* Entry 2 of the two-child actor's f09 table: with animation 2 it runs forward (0x200 a frame) on the ground until its
+ * count runs out, a hit or the player is close (done flag); a height step or wall stops it (f09 3, f0D 2), the player in its
+ * bearing window gives f0D 1; animation cue 1 throws three effects with sound 0xC2. Also in st00. */
+void Stg_charge_forward(StgRec *obj) {
     Stg4E0 *t = (Stg4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgFx *fx;
