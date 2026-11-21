@@ -823,8 +823,7 @@ void func_80102018(TitleCtl *c) {
 void func_8005D7C0(void);
 void func_8005D9EC(void);
 
-/* Drives the first ruin scene and queues the area-4 handoff after restoring life.
- * State machine on the state byte, states 0..6 (an unknown state returns). 0 calls func_8005D7C0
+/* State machine on the state byte, states 0..6 (an unknown state returns). 0 calls func_8005D7C0
  * and steps once func_80042238 on the player record returns nonzero; 1 calls func_8001B33C and
  * Cd_enqueue_4_id(0x20000001) and steps; 2 steps and sets f0C to 0x1E once func_8001D878 returns
  * nonzero; 3 counts f0C down and steps at 0; 4 calls func_80101F7C, steps and falls into 5. State
@@ -833,7 +832,7 @@ void func_8005D9EC(void);
  * func_8001F070; if the state is 6 by then and D_80098A72 == 0 it calls func_8005D9EC, sets the
  * D_800C3560 work block, calls func_8001DCD0(0x606), clears f00, queues Cd_enqueue_2(0, 1, 0),
  * sets mask 0x01 of the player's byte f00 and calls func_80042314 on the player record. */
-void Stg_ruin_scene_handoff(TitleCtl *ctl) {
+void func_80102058(TitleCtl *ctl) {
     switch (ctl->state) {
     case 0:
         func_8005D7C0();
