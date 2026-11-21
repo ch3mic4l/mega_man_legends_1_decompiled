@@ -51,7 +51,7 @@ void Weapon_step_special_attack(u8 *actor) {
         if (!(actor[0x174] & 4)) { /* PS1-layout */
             Actor_anim_start(actor, actor[0xAC] /* PS1-layout */, D_80089A84[weapon_row * 12]);
         }
-        animation = func_80042458(actor);
+        animation = Weapon_select_special_attack_animation(actor);
         actor[0x104] = animation; /* PS1-layout */
         Actor_anim_select(actor, actor[0x174] & 3, (u8)animation, D_80089A84[weapon_row * 12]); /* PS1-layout */
         actor[0x178] += 1; /* PS1-layout */
@@ -304,7 +304,7 @@ void Weapon_step_normal_attack(u8 *actor) {
         if (!(actor[0x174] & 4)) { /* PS1-layout */
             Actor_anim_start(actor, actor[0xAC] /* PS1-layout */, D_80089A84[weapon_row * 12]);
         }
-        animation = func_800423DC(actor);
+        animation = Weapon_select_normal_attack_animation(actor);
         actor[0x104] = animation; /* PS1-layout */
         Actor_anim_select(actor, actor[0x174] & 3, (u8)animation, D_80089A84[weapon_row * 12]); /* PS1-layout */
         actor[0x178] += 1; /* PS1-layout */

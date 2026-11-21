@@ -18,7 +18,7 @@
  *   PRODUCTION (the rows and random cases marked `prod`, and half of the random cases): the 42 words hold the game's own addresses; the production C handlers run for real,
  *     Actor_action_choose_jump_followup (entries 7 and 8) included; each asm handler's address is bound to a labelled stand-in (`st_N`, the table `st_addr`) that only logs "x<index>" (before
  *     table) or "y<index>" (after table), with no effect on the record: THE EFFECTS OF THE 30 ASM HANDLERS ARE NOT COVERED, only which entry the table read selected.
- *     The three helpers Actor_action_choose_jump_followup calls (func_80040818, Actor_try_steered_leap, Actor_try_weapon_request, and behind the last func_80040E00, func_80040E9C, func_800423DC, func_80042458,
+ *     The three helpers Actor_action_choose_jump_followup calls (func_80040818, Actor_try_steered_leap, Actor_try_weapon_request, and behind the last func_80040E00, func_80040E9C, Weapon_select_normal_attack_animation, Weapon_select_special_attack_animation,
  *     Actor_test_pool_room, Actor_anim_request) are production C, run for real: the PRODUCTION rows of action 7 and 8 pin their effects through Actor_action_choose_jump_followup with complete literal
  *     images (Actor_try_steered_leap's two answers 1 and its 0; Actor_try_weapon_request's four accepts and refusals, the +0x174 / +0x178 / +0x104 stores of func_80040E9C behind them, the gate of
  *     Actor_test_pool_room through D_800899E0[0] and the zero row of D_80089A88; each helper's reach shown by a byte it alone changes), and the random cases of these two actions

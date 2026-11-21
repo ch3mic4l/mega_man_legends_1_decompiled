@@ -10,7 +10,7 @@
  *    (d) else (+0x13C & s1 or (rec[0x176] & 3) == 1), the halfword at rec + (s8)rec[0x170] * 8 + 0x4FA above 0, (rec[0x175] & 3) == 3 and Actor_test_pool_room() != 0:
  *        rec[0x176] = 0, answer func_80040E00(rec, 6, (s16)arg1, s4);
  *   otherwise rec[0x176] = 0 and answer 0.
- * The chain below it is the real one: func_80040E00 -> func_80040E9C -> func_800423DC / func_80042458 / Actor_anim_request, and Actor_test_pool_room over the pool D_800BFB20 (all slots dead
+ * The chain below it is the real one: func_80040E00 -> func_80040E9C -> Weapon_select_normal_attack_animation / Weapon_select_special_attack_animation / Actor_anim_request, and Actor_test_pool_room over the pool D_800BFB20 (all slots dead
  * here, so every counter is 0 and the answer is whether the table byte D_800899E0[0] (mode 0, selector 0) is nonzero).
  *
  * Two independent expectations: (1) the literal rows `fixtures`: the complete image (the record's 0x900 bytes, the 0xC00 table bytes around D_80089A88, the pool, the counter bytes,

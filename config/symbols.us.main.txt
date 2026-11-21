@@ -938,3 +938,5 @@ Debug_text_format_number = 0x800207F8; // type:func
 Sound_find_bank_slot = 0x8001A1FC; // type:func
 Sound_find_sequence_slot = 0x8001A238; // type:func
 Screen_fx_handlers = 0x8008DD64;
+Weapon_select_normal_attack_animation = 0x800423DC; // type:func
+Weapon_select_special_attack_animation = 0x80042458; // type:func

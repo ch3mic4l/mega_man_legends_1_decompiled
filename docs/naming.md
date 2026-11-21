@@ -599,6 +599,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x800423DC` | `Weapon_select_normal_attack_animation` (was `func_800423DC`) | func | Linked `Weapon_step_normal_attack` call at `0x80043034`. Actions 2 and 8 select a directional animation in 0x60–0x63. The forward and strafe starters establish the direction byte at +0x112. |
+| `main 0x80042458` | `Weapon_select_special_attack_animation` (was `func_80042458`) | func | Linked `Weapon_step_special_attack` call at `0x8004282C` uses the same mode and directions with animation IDs 0x40–0x43. |
 | `main 0x8001A1FC` | `Sound_find_bank_slot` (was `func_8001A1FC`) | func | Behaviour: voice, SEQ and SEP handlers call at `0x8001A9A4`, `0x8001AAC4` and `0x8001AC94`. Scan five loaded VAB records for the command's bank ID and return its slot or -1. |
 | `main 0x8001A238` | `Sound_find_sequence_slot` (was `func_8001A238`) | func | Behaviour: SEQ and SEP handlers call at `0x8001AAE0` and `0x8001ACB8`. Find the command's sequence resource ID in the five loaded records, or return -1. |
 | `main 0x8008DD64` | `Screen_fx_handlers` | data | The two linked addresses are `Fx_strip_draw` and `Fx_grid_draw`. The frame dispatcher picks one by the active record’s kind and passes it that record. |
