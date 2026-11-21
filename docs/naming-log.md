@@ -7355,3 +7355,18 @@ Named `Load_screen_bands_close` at 0x80019210 from entry 5 of D_800821BC and the
 - Kept: shl_07 `func_800D8840` (its frame-gap device question), the FAKEMATCH shl_04 `func_800D8AE4` and shl_0d `func_800D8988`,
   the 8 B empty handlers, and the SUPPORT steps whose earlier "name kept" notes still hold (`func_801D952C`, `func_801D9794`,
   `func_801DB2AC`, `func_801DB43C`, `func_801DB800`, `func_801DBD78`, `func_801DBBE0`, `func_801D9388`). logo had no candidate.
+
+## m7-shlname2 r1
+- SUPPORT: the weapon screens' cursors and list frame calls (`Support_roll_change_weapon_cursor`,
+  `Support_roll_enhance_weapon_cursor`, `Support_weapon_list_frame` / `_2`), Item Development's "OK" and its scan
+  (`Support_roll_item_ok`, `Support_develop_items`, table `Support_develop_recipes`, from `docs/pc-playthrough.md`'s
+  "Roll's development") and the Support Car hand-over (`Support_roll_car_leave`) are named from their now-named callers;
+  the m7-shlname1 "name kept" notes on them no longer held. The state block's bytes and the list globals are named
+  (`Support_step`, `Support_sub_step`, `Support_sub_step_2`, `Support_screen_result`, `Support_weapon_list_dir`,
+  `Support_weapon_list_pos`, `Support_list_answer`).
+- Proposals only (FUNCTIONAL / FAKEMATCH): support `func_801D9C74` (`Support_draw_weapon_list`), `func_801DA7DC`
+  (`Support_draw_weapon_gauge`), `func_801D9388` (`Support_build_weapon_list`), shl_09 `func_800D8F50`
+  (`Shl09_update_attachment_matrix`), logo `func_80011DA8` (`Logo_fade_setup`).
+- Kept: support `func_801DBBE0` and `func_801DBD78` (callers in their comments; what `func_800665FC` returns and which
+  event handler 5 plays are not read), `func_801D816C` (proposal `Support_step_screen` stands: main calls it), the empty
+  hooks, and the earlier proposals in shl_04/06/07/0a/0d.
