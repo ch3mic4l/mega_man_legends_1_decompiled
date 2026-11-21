@@ -1,4 +1,4 @@
-/* Independent model of func_801D9388.s: forty 0x50-byte weapon records,
+/* Independent model of Support_build_weapon_list.s: forty 0x50-byte weapon records,
  * flag queries only for indices 13..25, table reload after a successful query,
  * lookup(record, record+3), then a reloaded byte increment. Synthetic tables
  * overlap exactly as the symbol addresses do. Calls snapshot the complete record;
@@ -10,7 +10,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void __real_support__func_801D9388(void);
+void __real_support__Support_build_weapon_list(void);
 #define WORK 0x1EF000u
 #define ROWS 0x1DBF48u
 #define FLAGS 0x1DC0AEu
@@ -85,7 +85,7 @@ static void asm_model(void) {
     model[0x1DC29A] = model[0x1DC29B] = 0;
     word(model+0x1DC268, key);
 }
-void functest_support_func_801D9388(void) {
+void functest_support_Support_build_weapon_list(void) {
     unsigned i;
     ft_hook_Sce_flag_test = flag_hook;
     ft_hook_func_8002FA10 = lookup_hook;
@@ -100,7 +100,7 @@ void functest_support_func_801D9388(void) {
         memcpy(scratch, g_scratch, sizeof(scratch));
         asm_model();
         cursor = flags_seen = lookups_seen = 0; calls_ok = 1;
-        __real_support__func_801D9388();
+        __real_support__Support_build_weapon_list();
         FT_CHECK(calls_ok && cursor == 53 && flags_seen == 13 && lookups_seen == 40);
         FT_CHECK(memcmp(ps1ram, model, sizeof(model)) == 0);
         FT_CHECK(memcmp(g_scratch, scratch, sizeof(scratch)) == 0);

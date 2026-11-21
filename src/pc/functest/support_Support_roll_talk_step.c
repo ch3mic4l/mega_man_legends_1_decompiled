@@ -14,7 +14,7 @@
  *   - 7: when the unsigned halfword Game_stage is 0xB13, Support_step += 2, else Support_roll_car_menu().
  *   - 9: the quad copy as in step 0; the reads B = D_801DC224, C = D_801DC228, S' = Support_step, D = D_801DC22C; D_801DC24C = 0x40, D_801DC250 = -0x96, D_801DC25C = 0x180, D_801DC264 = 0x80,
  *     D_801DC212 = 0x10, D_801DC254 = 0, D_801DC260 = 0, D_801DC240 = B, D_801DC244 = C, D_801DC248 = D, Support_step = S' + 1.
- *   - 11: the WORD D_801DC208 = 1.
+ *   - 11: the WORD Support_state_block = 1.
  *   - then, for every step: when the halfword Support_screen_result (read AFTER the callee) is not negative, Support_draw_frame().
  *
  * Two independent expectations per case: (1) `construct()`, step by step from the description (final image and call kinds); (2) `asm_model()`, the asm's loads and stores in order on a shadow image
@@ -38,7 +38,7 @@ void support__Support_roll_talk_step(void);
 _Static_assert(FT_SAME_TYPE(support__Support_roll_talk_step, Support_roll_talk_step), "the step: Support_step_fn");
 _Static_assert(FT_SAME_TYPE(support__Support_roll_talk_step, Support_step_fn), "Support_step_fn");
 
-#define O_IDX 0x001DC208u  /* D_801DC208: the state block's first word (index byte, step byte) */
+#define O_IDX 0x001DC208u  /* Support_state_block: the state block's first word (index byte, step byte) */
 #define O_STEP 0x001DC209u /* Support_step: u8 */
 #define O_GATE 0x001DC210u /* Support_screen_result: s16 */
 #define O_CNT 0x001DC212u  /* D_801DC212: u16 */

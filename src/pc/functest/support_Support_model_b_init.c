@@ -11,7 +11,7 @@
 #include <string.h>
 
 void support__Support_model_b_init(void *);
-extern u8 D_801DC208[0xA4];
+extern u8 Support_state_block[0xA4];
 static u8 *timer_window, timer_expected[6];
 #define WIN 0x600
 static u8 *active, expected[WIN];
@@ -46,7 +46,7 @@ void functest_support_Support_model_b_init(void) {
     FtGenHook *oldhook = ft_gen_hook;
     unsigned a, h, i;
     u8 saved_timer[6];
-    timer_window = D_801DC208 + 0x92; /* PS1-layout: timer at state +0x94, guards at +0x92..0x97 */
+    timer_window = Support_state_block + 0x92; /* PS1-layout: timer at state +0x94, guards at +0x92..0x97 */
     memcpy(saved_timer, timer_window, 6);
     active = ps1ram + 0x140000;
     memcpy(saved, active, WIN); ft_gen_hook = call;
