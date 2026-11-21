@@ -1893,16 +1893,17 @@ void func_80030934(u8 *obj, u8 *tgt, s32 speed_, s32 cap_) {
     func_80030968(obj, (PL_WORK *)tgt, speed, cap, 0x100);
 }
 
-void func_800309E0(s16 *from, s16 *to, s16 *vel, s16 *steps, s32 speed, s32 cap, s32 lead);
+void Math_compute_launch_velocity(s16 *origin, s16 *target_pos, s16 *velocity_out, s16 *steps_out, s32 speed, s32 cap, s32 lead);
 
-/* The aim step: func_800309E0 from the record's position (+0x14) to the target's position copy (+0xC4), the velocity halfwords into the record at +0x44..+0x48 and the step
- * count into the target's halfword +0xCA; then the record's +0x4C and +0x50 are cleared and +0x4E takes the lead. */
+/* Aim from the record position at +0x14 to the target position copy at +0xC4.
+ * Store velocity at record +0x44 and step count at target +0xCA. Clear the
+ * record's +0x4C and +0x50 halfwords and copy lead to +0x4E. */
 void func_80030968(u8 *obj, PL_WORK *tgt, s32 speed_, s32 cap_, s32 lead_) {
     s16 speed = speed_;
     /* speed, cap and lead stay s16: the prototypes say s32 for the overlay callers, and these halfword copies keep the original's prologue narrowing (a wider local drops its instructions). */
     s16 cap = cap_;
     s16 lead = lead_;
-    func_800309E0((s16 *)(obj + 0x14) /* PS1-layout */, (s16 *)((u8 *)tgt + 0xC4) /* PS1-layout */, (s16 *)(obj + 0x44) /* PS1-layout */, (s16 *)((u8 *)tgt + 0xCA) /* PS1-layout */, speed, cap, lead);
+    Math_compute_launch_velocity((s16 *)(obj + 0x14) /* PS1-layout */, (s16 *)((u8 *)tgt + 0xC4) /* PS1-layout */, (s16 *)(obj + 0x44) /* PS1-layout */, (s16 *)((u8 *)tgt + 0xCA) /* PS1-layout */, speed, cap, lead);
     *(s16 *)(obj + 0x50) = 0; /* PS1-layout */
     *(s16 *)(obj + 0x4C) = 0; /* PS1-layout */
     *(s16 *)(obj + 0x4E) = lead; /* PS1-layout */
@@ -1912,18 +1913,18 @@ void func_80030968(u8 *obj, PL_WORK *tgt, s32 speed_, s32 cap_, s32 lead_) {
  * cap limits the horizontal distance in the vertical calculation, and lead reduces vertical
  * velocity in proportion to flight time. A zero distance or speed clears both outputs. The
  * original narrows the three word arguments to halfwords in the prologue. */
-void func_800309E0(s16 *from, s16 *to, s16 *vel, s16 *steps, s32 speed_, s32 cap_, s32 lead_) {
+void Math_compute_launch_velocity(s16 *origin, s16 *target_pos, s16 *velocity_out, s16 *steps_out, s32 speed_, s32 cap_, s32 lead_) {
     s16 speed = speed_;
     s16 cap = cap_;
     s16 lead = lead_;
-    VECTOR delta;    /* to - from */
+    VECTOR delta;    /* target position minus origin */
     VECTOR velocity;    /* the velocity, 8.8 fixed point */
     s32 distance;    /* 3D distance */
     s32 horizontal_distance;    /* horizontal distance, limited to cap */
 
-    delta.vx = to[0] - from[0];
-    delta.vy = to[1] - from[1];
-    delta.vz = to[2] - from[2];
+    delta.vx = target_pos[0] - origin[0];
+    delta.vy = target_pos[1] - origin[1];
+    delta.vz = target_pos[2] - origin[2];
     distance = SquareRoot0(delta.vx * delta.vx + delta.vy * delta.vy + delta.vz * delta.vz);
     horizontal_distance = SquareRoot0(delta.vx * delta.vx + delta.vz * delta.vz);
     if (cap != 0 && !(horizontal_distance < cap)) {
@@ -1937,15 +1938,15 @@ void func_800309E0(s16 *from, s16 *to, s16 *vel, s16 *steps, s32 speed_, s32 cap
             velocity.vy = speed * (s32)((u32)delta.vy << 8);
         }
         velocity.vz = (s32)((u32)(speed * delta.vz) << 8) / distance;
-        vel[0] = velocity.vx;
-        vel[1] = velocity.vy;
-        vel[2] = velocity.vz;
-        *steps = distance / speed;
+        velocity_out[0] = velocity.vx;
+        velocity_out[1] = velocity.vy;
+        velocity_out[2] = velocity.vz;
+        *steps_out = distance / speed;
     } else {
-        vel[0] = 0;
-        vel[1] = 0;
-        vel[2] = 0;
-        *steps = 0;
+        velocity_out[0] = 0;
+        velocity_out[1] = 0;
+        velocity_out[2] = 0;
+        *steps_out = 0;
     }
 }
 
