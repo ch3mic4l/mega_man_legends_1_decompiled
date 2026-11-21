@@ -89,7 +89,7 @@ void func_80118814(StgRec *);
 void func_80118518(StgRec *);
 void func_80118264(StgRec *);
 void func_801181E4(StgFx *);
-void func_80117B88(StgRec *);
+void StgFx_step_radial_fall(StgRec *);
 void func_80116B7C(StgRec *);
 void func_80116BB8(StgRec *);
 void func_80116A9C(StgRec *);
@@ -3737,11 +3737,12 @@ void func_80117B68(u8 *rec) {
     func_80031988(rec);
 }
 
-/* The same function as st02's func_801048C0 (identical asm: tools/families.py). */
-/* Updates the effect's radial movement and rotates its offset into
+/* The same function as st02's StgFx_step_radial_fall (identical asm: tools/families.py). */
+/* The stage copy of st16 StgFx_step_radial_fall: radial motion under acceleration.
+ * Updates the effect's radial movement and rotates its offset into
  * world position relative to its parent. Releases it through func_80031988
  * when the radius becomes negative. */
-void func_80117B88(StgRec *rec) {
+void StgFx_step_radial_fall(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
     StgFx *fx = (StgFx *)rec;
     s32 mtx[8]; /* the MATRIX, built by word stores like func_80104FF8's */
@@ -3783,13 +3784,13 @@ void func_80117B88(StgRec *rec) {
     fx->f20 = PS1_P(StgFx, rec->f28)->f20 + out.vz;
 }
 
-/* When f08 == 0: sets mask 0x02 of f00 and f08++. Then always calls func_80117B88(arg0). */
+/* When f08 == 0: sets mask 0x02 of f00 and f08++. Then always calls StgFx_step_radial_fall(arg0). */
 void func_80117CCC(StgRec *rec) {
     if (rec->f08 == 0) {
         rec->f00 |= 2;
         rec->f08++;
     }
-    func_80117B88(rec);
+    StgFx_step_radial_fall(rec);
 }
 
 /* The same function as st02's func_80104A4C (identical asm: tools/families.py). */

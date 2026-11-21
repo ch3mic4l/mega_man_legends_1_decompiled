@@ -16,7 +16,7 @@
 void func_80105250(StgRec *);
 void func_80104F9C(StgRec *);
 void func_80104F1C(StgRec *);
-void func_801048C0(StgRec *);
+void StgFx_step_radial_fall(StgRec *);
 void func_80104264(StgRec *);
 void func_801042A0(StgRec *emitter);
 void func_80104184(StgRec *);
@@ -608,8 +608,9 @@ void func_80104870(ObjHdr *h) {
  * (rcos(pos2.x) * pos2.y >> 12, rsin(pos2.x) * pos2.y >> 12, 0), rotates it by RotMatrixY(pos2.z)
  * / ApplyMatrixSV, and sets the halfwords f1C, f1E, f20 to the same fields of the record whose
  * address is in f28 plus the rotated x, y, z. */
-/* Proposed name: Stg_fx_orbit_step (copies outside pool). */
-void func_801048C0(StgRec *rec) {
+/* The stage copy of st16 StgFx_step_radial_fall: radial motion under acceleration.
+ * Proposed name: Stg_fx_orbit_step (copies outside pool). */
+void StgFx_step_radial_fall(StgRec *rec) {
     StgMove *motion = (StgMove *)rec;
     StgFx *fx = (StgFx *)rec;
     s32 yaw_matrix[8]; /* the MATRIX, built by word stores like StgFx_spawn_sprite_pair's */
@@ -658,7 +659,7 @@ void func_80104A04(StgRec *rec) {
         rec->f00 |= 2;
         rec->f08++;
     }
-    func_801048C0(rec);
+    StgFx_step_radial_fall(rec);
 }
 
 extern s8 Game_stage;

@@ -87,7 +87,7 @@ void func_80118814(StgRec *);
 void func_80118518(StgRec *);
 void func_80118264(StgRec *);
 void func_801181E4(StgFx *);
-void func_80117B88(StgRec *);
+void StgFx_step_radial_fall(StgRec *);
 void func_80116B7C(StgRec *);
 void func_80116BB8(StgRec *);
 void func_80116A9C(StgRec *);

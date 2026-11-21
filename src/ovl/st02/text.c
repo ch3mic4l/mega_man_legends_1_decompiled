@@ -22,7 +22,7 @@ void func_80104F9C(StgRec *);
 
 void func_80104F1C(StgRec *);
 
-void func_801048C0(StgRec *);
+void StgFx_step_radial_fall(StgRec *);
 
 void func_80104264(StgRec *);
 void func_801042A0(StgRec *);

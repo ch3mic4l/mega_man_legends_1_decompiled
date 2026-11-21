@@ -760,7 +760,7 @@ void func_8010225C(ObjHdr *h) {
 }
 
 void func_80031988(u8 *arg0);
-/* The same function as st02's func_801048C0 (identical asm: tools/families.py). */
+/* The same function as st02's StgFx_step_radial_fall (identical asm: tools/families.py). */
 /* Integrates radial speed with acceleration -0x147A, frees a
  * negative-radius effect, or rotates its radial position about the parent. Other overlay copies defer
  * the family rename. */
