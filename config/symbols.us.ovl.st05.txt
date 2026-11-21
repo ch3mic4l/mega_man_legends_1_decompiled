@@ -99,3 +99,4 @@ Stg_step_attack_item_scene = 0x801038C4; // type:func
 Stg_step_raid_deploy_actor_1 = 0x80104000; // type:func
 Stg_step_raid_deploy_actor_3 = 0x801044F4; // type:func
 Stg_step_raid_dialogue_actor_1 = 0x80104BD0; // type:func
+Stg_step_raid_player_approach = 0x80103E68; // type:func

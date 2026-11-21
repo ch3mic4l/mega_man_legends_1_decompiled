@@ -2085,24 +2085,21 @@ typedef struct {
 } StepTimer;
 PS1_LAYOUT(StepTimer, 0xA);
 
-/* Per-frame function, switch on the state (timer counts down). 0: Player_work saved fix = (0x03F80000, 0xFFFF0000,
-   0x17EA0000), func_80030150 converts it into the saved pos, saved rot.y = 0x800, f448 = 1, timer = 0xA0. 1: timer 0xA0 frames,
-   then state 2 with the timer reloaded to 0xA0. 2: func_8002FF34(Player_work, 0x200, 0, 0) on every frame except the one where
-   the timer reaches 0x7C: there state 3, f448 = 0x30 and it falls into 3 (the timer counts down once more). 3: at timer 0x64
-   state 4, f448 = 0xC and it falls into 4. 4: func_8002FF34(Player_work, 0x50, 0, 0) on every frame except the one at timer
-   0x1E: there state 5, f448 = 0x30 and func_8010602C(1, 9). 5: nothing. */
-void func_80103E68(StgHdlRec *h) {
-    StepTimer *sequence = (StepTimer *)h; /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Place the player for the raid approach and wait for the opening cue.
+ * The timer sets the movement rate and pose. The last step starts
+ * the first actor's deployment (raid handler 9). */
+void Stg_step_raid_player_approach(StgHdlRec *handler) {
+    StepTimer *sequence = (StepTimer *)handler; /* PS1-layout */
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
     switch (sequence->state) {
     case 0:
-        pl->savedFix.x = 0x03F80000;
-        pl->savedFix.y = 0xFFFF0000;
-        pl->savedFix.z = 0x17EA0000;
-        func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
-        pl->savedRot.y = 0x800;
-        pl->f448 = 1;
+        player->savedFix.x = 0x03F80000;
+        player->savedFix.y = 0xFFFF0000;
+        player->savedFix.z = 0x17EA0000;
+        func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
+        player->savedRot.y = 0x800;
+        player->f448 = 1;
         sequence->timer = 0xA0;
         sequence->state += 1;
         return;
@@ -2117,25 +2114,25 @@ void func_80103E68(StgHdlRec *h) {
     case 2:
         sequence->timer -= 1;
         if (sequence->timer != 0x7C) {
-            func_8002FF34(pl, 0x200, 0, 0);
+            func_8002FF34(player, 0x200, 0, 0);
             return;
         }
         sequence->state += 1;
-        pl->f448 = 0x30;
+        player->f448 = 0x30;
     case 3:
         sequence->timer -= 1;
         if (sequence->timer == 0x64) {
             sequence->state += 1;
-            pl->f448 = 0xC;
+            player->f448 = 0xC;
         case 4:
             sequence->timer -= 1;
             if (sequence->timer == 0x1E) {
                 sequence->state += 1;
-                pl->f448 = 0x30;
+                player->f448 = 0x30;
                 func_8010602C(1, 9);
                 return;
             }
-            func_8002FF34(pl, 0x50, 0, 0);
+            func_8002FF34(player, 0x50, 0, 0);
         }
         break;
     case 5:
