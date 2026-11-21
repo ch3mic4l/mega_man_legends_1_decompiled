@@ -3455,8 +3455,8 @@ extern u8 D_8008AA44[], D_8008AA50[], D_8008AA58[], D_8008AA60[], D_8008AA68[], 
 extern u32 D_800C1C84[];
 extern u16 D_800C1C8A[];
 s32 Map_trigger_lookup(u8 *rec, u32 vec, Stg_hit *out);
-s32 func_80051970(u8 *rec);
-s32 func_800519E4(Stg_ent *ent);
+s32 Stage_trigger_actor_can_use(u8 *actor);
+s32 Stage_trigger_check_locked(Stg_ent *entry);
 s32 Stage_trigger_request_scene(Stg_ent *ent);
 void func_8001F6C4(void);
 void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
@@ -3469,7 +3469,7 @@ typedef struct {
  * its last two halfwords); then by type: 1 and 8 and 2/4/5/6 and 3 search the scratchpad list (0x50) for the entry at the hit's position and fill
  * the request record at D_800C3558 (modes -1 and 2, or the transfer of case 3 with its sound and file request), 0x10 nudges the record, and the
  * rest call func_80063BC8 with a byte from the type's table or set a flag. Records whose high nibble of +1 is clear are checked for +0xBD (zero
- * here) and passed to func_80051970 (the gate), the others are not. Returns the type, or 0 when nothing was found. The raw record offsets (+0x14.. +0xBD)
+ * here) and passed to Stage_trigger_actor_can_use (the gate), the others are not. Returns the type, or 0 when nothing was found. The raw record offsets (+0x14.. +0xBD)
  * are the actor record's PS1 layout. */
 u16 Stage_trigger_test(u8 *rec) {
     Stg_hit h;
@@ -3506,13 +3506,13 @@ u16 Stage_trigger_test(u8 *rec) {
     case 4:
     case 5:
     case 6:
-        if (func_80051970(gate) == 0) {
+        if (Stage_trigger_actor_can_use(gate) == 0) {
             break;
         }
         for (ent = PS1_P(Stg_ent, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50))); ent->flags != -1; ent++) {
             if (h.pos[0] == ent->pos[0] && h.pos[1] == ent->pos[1] && h.pos[2] == ent->pos[2] &&
                 (((h.pos[3] - ent->pos[3]) + 0x200) & 0xFFF) < 0x401) {
-                if (func_800519E4(ent) != 0) {
+                if (Stage_trigger_check_locked(ent) != 0) {
                     break;
                 }
                 if (Stage_trigger_request_scene(ent) != 0) {
@@ -3533,7 +3533,7 @@ u16 Stage_trigger_test(u8 *rec) {
         break;
     case 3: {
         s32 hit_x, hit_z;
-        if (func_80051970(gate) == 0) {
+        if (Stage_trigger_actor_can_use(gate) == 0) {
             break;
         }
         hit_x = h.pos[0];
@@ -3560,7 +3560,7 @@ u16 Stage_trigger_test(u8 *rec) {
             if (q == 3 && hit_x < *(s16 *)(rec + 0x14)) { /* PS1-layout */
                 continue;
             }
-            if (func_800519E4(ent) != 0) {
+            if (Stage_trigger_check_locked(ent) != 0) {
                 break;
             }
             if (ent->flags & 0x8000) {
@@ -3572,12 +3572,12 @@ u16 Stage_trigger_test(u8 *rec) {
         break;
     }
     case 8:
-        if (func_80051970(gate) == 0) {
+        if (Stage_trigger_actor_can_use(gate) == 0) {
             break;
         }
         for (ent = PS1_P(Stg_ent, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50))); ent->flags != -1; ent++) {
             if (h.pos[0] == ent->pos[0] && h.pos[1] == ent->pos[1] && h.pos[2] == ent->pos[2]) {
-                if (func_800519E4(ent) != 0) {
+                if (Stage_trigger_check_locked(ent) != 0) {
                     break;
                 }
                 D_800C3558[0].mode = 2;
@@ -3603,43 +3603,43 @@ u16 Stage_trigger_test(u8 *rec) {
     case 0x30: case 0x31: case 0x32: case 0x33: case 0x34: case 0x35: case 0x36: case 0x37: case 0x39: case 0x3A:
     case 0x3C: case 0x3D: case 0x3E: case 0x3F: case 0x40: case 0x41: case 0x42: case 0x43: case 0x45: case 0x46:
     case 0x47: case 0x48: case 0x49: case 0x55:
-        if (func_80051970(gate) != 0) {
+        if (Stage_trigger_actor_can_use(gate) != 0) {
             func_80063BC8(0, 0, 0, D_8008AA58[type] + (par & 0xF));
         }
         break;
     case 0x61: case 0x62: case 0x63: case 0x64:
-        if (func_80051970(gate) != 0) {
+        if (Stage_trigger_actor_can_use(gate) != 0) {
             func_80063BC8(0, 0x10, 0, D_8008AA58[type] + (par & 0xF));
         }
         break;
     case 0x2C:
     case 0x2D:
-        if (func_80051970(gate) != 0) {
+        if (Stage_trigger_actor_can_use(gate) != 0) {
             func_80063BC8(0, 0, 0, D_8008AA6C[par & 0xF]);
         }
         break;
     case 0x2F:
-        if (func_80051970(gate) != 0) {
+        if (Stage_trigger_actor_can_use(gate) != 0) {
             func_80063BC8(0, 0, 0, D_8008AA44[par & 0xF]);
         }
         break;
     case 0x38:
-        if (func_80051970(gate) != 0) {
+        if (Stage_trigger_actor_can_use(gate) != 0) {
             func_80063BC8(0, 0, 0, D_8008AA60[par & 0xF]);
         }
         break;
     case 0x3B:
-        if (func_80051970(gate) != 0) {
+        if (Stage_trigger_actor_can_use(gate) != 0) {
             func_80063BC8(0, 0, 0, D_8008AA68[par & 0xF]);
         }
         break;
     case 0x44:
-        if (func_80051970(gate) != 0) {
+        if (Stage_trigger_actor_can_use(gate) != 0) {
             func_80063BC8(0, 0, 0, D_8008AA50[par & 0xF]);
         }
         break;
     case 0x50:
-        if (func_80051970(gate) != 0) {
+        if (Stage_trigger_actor_can_use(gate) != 0) {
             if ((par & 0xFF) == 0) {
                 func_80063BC8(0, 0, 0, 6);
             } else if (Game_stage[0] == STAGE_CARDON_RUINS) {
@@ -3652,7 +3652,7 @@ u16 Stage_trigger_test(u8 *rec) {
         }
         break;
     case 0x52:
-        if (func_80051970(gate) != 0) {
+        if (Stage_trigger_actor_can_use(gate) != 0) {
             if ((par & 0xFF) == 0) {
                 if (Sce_flag_test(0x44) == 0) {
                     func_80063BC8(0, 0, 0, 0xC);
@@ -3663,7 +3663,7 @@ u16 Stage_trigger_test(u8 *rec) {
         }
         break;
     case 0x53:
-        if (func_80051970(gate) != 0 && (par & 0xFF) == 0) {
+        if (Stage_trigger_actor_can_use(gate) != 0 && (par & 0xFF) == 0) {
             if (Sce_flag_test(0x56) == 0) {
                 D_800C1C8A[0] |= 0x40;
             } else {
@@ -3672,12 +3672,12 @@ u16 Stage_trigger_test(u8 *rec) {
         }
         break;
     case 0x54:
-        if (func_80051970(gate) != 0) {
+        if (Stage_trigger_actor_can_use(gate) != 0) {
             D_800C1C84[0] |= 1 << PS1_SHIFT_COUNT(par);
         }
         break;
     case 0x56:
-        if (func_80051970(gate) != 0 && (par & 0xFF) == 0) {
+        if (Stage_trigger_actor_can_use(gate) != 0 && (par & 0xFF) == 0) {
             func_80063BC8(0, 0, 0, 0x1C);
         }
         break;
@@ -3707,7 +3707,7 @@ u16 Stage_trigger_test(u8 *rec) {
         func_8001F6C4();
         break;
     case 0x60:
-        if (func_80051970(gate) != 0) {
+        if (Stage_trigger_actor_can_use(gate) != 0) {
             func_80063BC8(0, 0x10, 0, D_8008AA70[par & 0xF]);
         }
         break;
@@ -3848,17 +3848,18 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_trigger_lookup);
 
 s32 func_8004324C(s8 *arg0);
 
-/* The gate of an actor record's trigger: 1 when the record exists, its word at +0x184 is clear, its state byte at +9 is 0, 1 or 4, its halfword at
- * +0x11E shares a bit with the one at +0x136 and func_8004324C (the busy test) says no; else 0 (PS1-layout offsets). */
-s32 func_80051970(u8 *rec) {
-    if (rec != NULL) {
-        u32 state = rec[9];
-        u16 mask = *(u16 *)(rec + 0x11E);
+/* Allow a trigger when the actor is unbound, in action 0, 1 or 4, and
+ * has newly pressed its interaction button while free to act.
+ * PS1-layout: check the action and fields at +0x11E, +0x136 and +0x184. */
+s32 Stage_trigger_actor_can_use(u8 *actor) {
+    if (actor != NULL) {
+        u32 action = actor[9];
+        u16 pressed = *(u16 *)(actor + 0x11E);
 
-        if (*(s32 *)(rec + 0x184) == 0) {
-            if (state < 2 || state == 4) {
-                if ((*(u16 *)(rec + 0x136) & mask) != 0) {
-                    if (func_8004324C((s8 *)rec) == 0) {
+        if (*(s32 *)(actor + 0x184) == 0) {
+            if (action < 2 || action == 4) {
+                if ((*(u16 *)(actor + 0x136) & pressed) != 0) {
+                    if (func_8004324C((s8 *)actor) == 0) {
                         return 1;
                     }
                 }
@@ -3873,7 +3874,7 @@ void func_80063BC8(s32 a0, s32 a1, s32 a2, s32 a3);
 /* A global or entry-specific scene flag can block the transfer.
  * On a lock, use the second flag group to decide whether to post the
  * entry's message. Return 1 to tell Stage_trigger_test to stop. */
-s32 func_800519E4(Stg_ent *entry) {
+s32 Stage_trigger_check_locked(Stg_ent *entry) {
     if (Sce_flag_test(0x7E0) == 0) {
         if (Sce_flag_test((entry->flags & 0x1F) | 0x7E0) == 0) {
             return 0;

@@ -857,3 +857,5 @@ Camera_set_move_start = 0x80039C54; // type:func
 Actor_weapon_blocks_turn_movement = 0x80041158; // type:func
 Card_write_sector_zero = 0x80064FF0; // type:func
 Cd_fade_pause_for_reseek = 0x8001B644; // type:func
+Stage_trigger_actor_can_use = 0x80051970; // type:func
+Stage_trigger_check_locked = 0x800519E4; // type:func
