@@ -101,3 +101,6 @@ Stg_route_turn_advance = 0x8011FC94; // type:func
 Stg_track_place_record = 0x8011CA58; // type:func
 Stg_step_scene_actor_reposition = 0x801142A8; // type:func
 Stg_select_actor_mode = 0x801107A0; // type:func
+Stg_step_city_hall_linked_slots = 0x801197D0; // type:func
+Stg_select_city_hall_linked_slots = 0x80119C8C; // type:func
+Stg_step_city_hall_bobbing_path = 0x8011EA08; // type:func
