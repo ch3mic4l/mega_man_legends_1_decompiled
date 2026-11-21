@@ -247,23 +247,26 @@ void Ending_cue_0B_advance_actor(StgRec *ctl) {
     }
 }
 
-/* Two independent tests on f10. At 0 the record at f2C gets f09 = 0, state = 0 and mask 0x02 set
- * in f00, and the record at f30 gets f09 = 2 and state = 0. At 0x8C the f2C record does state++. */
-void func_801005B0(StgRec *r) {
-    StgRec *temp;
+/* At frame zero of cue 0x0C, enables the actor linked at f2C and
+ * sets that actor and the f30 actor to their starting modes.
+ * Advances the f2C actor at frame 0x8C. */
+void Ending_cue_0C_set_modes_and_advance_actor(StgRec *controller) {
+    StgRec *actor;
 
-    if (r->f10 == 0) {
-        temp = PS1_P(StgRec, r->f2C);
-        temp->f09 = 0;
-        temp->state = 0;
-        temp->f00 = (u8)(temp->f00 | 2);
-        temp = PS1_P(StgRec, r->f30);
-        temp->f09 = 2;
-        temp->state = 0;
+    /* Reloading the tick preserves the cue schedule (5 differing lines, 108 to 104 bytes if cached). */
+    if (controller->f10 == 0) {
+        /* Reloading f2C preserves the match (7 differing lines, 108 to 92 bytes if cached). */
+        actor = PS1_P(StgRec, controller->f2C);
+        actor->f09 = 0;
+        actor->state = 0;
+        actor->f00 = actor->f00 | 2;
+        actor = PS1_P(StgRec, controller->f30);
+        actor->f09 = 2;
+        actor->state = 0;
     }
-    if (r->f10 == 0x8C) {
-        temp = PS1_P(StgRec, r->f2C);
-        temp->state = (u8)(temp->state + 1);
+    if (controller->f10 == 0x8C) {
+        actor = PS1_P(StgRec, controller->f2C);
+        actor->state = actor->state + 1;
     }
 }
 
@@ -281,28 +284,30 @@ void Ending_cue_0D_advance_actor(StgRec *ctl) {
     }
 }
 
-/* Two independent tests on f10. At 0 the record at f2C gets f09 = 1, state = 0 and mask 0x02 set
- * in f00, the record at f28 gets f09 = 1 and state = 0, and the record at f30 gets f09 = 2 and
- * state = 0. At 0xBE the f28 record does state++. */
-void func_80100664(StgRec *r) {
-    StgRec *obj;
-    StgRec *obj30;
+/* At frame zero of cue 0x0E, enables the actor linked at f2C and
+ * sets the starting modes of the actors linked at f2C, f28 and f30.
+ * Advances the f28 actor at frame 0xBE. */
+void Ending_cue_0E_set_modes_and_advance_actor(StgRec *controller) {
+    StgRec *actor;
+    StgRec *actor30;
 
-    if (r->f10 == 0) {
-        obj = PS1_P(StgRec, r->f2C);
-        obj->f09 = 1;
-        obj->state = 0;
-        obj->f00 = (u8)(obj->f00 | 2);
-        obj = PS1_P(StgRec, r->f28);
-        obj->f09 = 1;
-        obj->state = 0;
-        obj30 = PS1_P(StgRec, r->f30);
-        obj30->f09 = 2;
-        obj30->state = 0;
+    /* Reloading the tick preserves the cue schedule (6 differing lines at 124 bytes if cached). */
+    if (controller->f10 == 0) {
+        actor = PS1_P(StgRec, controller->f2C);
+        actor->f09 = 1;
+        actor->state = 0;
+        actor->f00 = actor->f00 | 2;
+        /* Reloading f28 preserves the match (6 differing lines, 124 to 112 bytes if cached). */
+        actor = PS1_P(StgRec, controller->f28);
+        actor->f09 = 1;
+        actor->state = 0;
+        actor30 = PS1_P(StgRec, controller->f30);
+        actor30->f09 = 2;
+        actor30->state = 0;
     }
-    if (r->f10 == 0xBE) {
-        obj = PS1_P(StgRec, r->f28);
-        obj->state = (u8)(obj->state + 1);
+    if (controller->f10 == 0xBE) {
+        actor = PS1_P(StgRec, controller->f28);
+        actor->state = actor->state + 1;
     }
 }
 
@@ -828,178 +833,173 @@ void Stg_step_scene_controller(TitleCtl *ctl) {
     }
 }
 
-/* Effect-object step. When f08 is 0 it runs func_8002F9C4(rec, 0), sets f158 = 0x02000200 and the
- * word over f15C and f15E = 0x42100200, calls func_800322A8(rec, 1, 0) and does f08++. Every call
- * then runs func_80030150 on the fixed-point position and pos and func_80032488, and calls
- * func_8002C8CC(rec, 0x32, 0x2AB, 0) when mask 0x02 of f00 is set. */
-void func_80101350(ObjHdr *h) {
-    if (((StgRec *)h)->f08 == 0) {
-        func_8002F9C4((u8 *)h, 0);
-        ((StgRec *)h)->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x200, 0x4210);
-        func_800322A8((u8 *)h, 1, 0);
-        ((StgRec *)h)->f08++;
+/* Initializes the ending's kind 0x09 effect and starts clip 1.
+ * Updates position and animation each tick and queues a draw record
+ * when mask 0x02 is set. */
+void Ending_step_kind_09_effect(ObjHdr *effect) {
+    if (((StgRec *)effect)->f08 == 0) {
+        func_8002F9C4((u8 *)effect, 0);
+        ((StgRec *)effect)->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR((StgRec *)effect, 0x200, 0x4210);
+        func_800322A8((u8 *)effect, 1, 0);
+        ((StgRec *)effect)->f08++;
     }
-    func_80030150(((StgMotionArr *)h)->fix.values, ((StgMotionArr *)h)->pos.values);
-    func_80032488((void *)h);
-    if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)h, 0x32, 0x2AB, 0);
-    }
-}
-
-/* Same body as func_80101350. When f08 is 0 it runs func_8002F9C4(rec, 0), sets f158 = 0x02000200
- * and the word over f15C and f15E = 0x42100200, calls func_800322A8(rec, 1, 0) and does f08++.
- * Every call then runs func_80030150 and func_80032488, and calls func_8002C8CC(rec, 0x32, 0x2AB,
- * 0) when mask 0x02 of f00 is set. */
-void func_801013FC(ObjHdr *h) {
-    if (((StgRec *)h)->f08 == 0) {
-        func_8002F9C4((u8 *)h, 0);
-        ((StgRec *)h)->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x200, 0x4210);
-        func_800322A8((u8 *)h, 1, 0);
-        ((StgRec *)h)->f08++;
-    }
-    func_80030150(((StgMotionArr *)h)->fix.values, ((StgMotionArr *)h)->pos.values);
-    func_80032488((void *)h);
-    if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)h, 0x32, 0x2AB, 0);
+    func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
+    func_80032488((void *)effect);
+    if (((StgRec *)effect)->f00 & 2) {
+        func_8002C8CC((u8 *)effect, 0x32, 0x2AB, 0);
     }
 }
 
-/* Same body as func_80101350. When f08 is 0 it runs func_8002F9C4(rec, 0), sets f158 = 0x02000200
- * and the word over f15C and f15E = 0x42100200, calls func_800322A8(rec, 1, 0) and does f08++.
- * Every call then runs func_80030150 and func_80032488, and calls func_8002C8CC(rec, 0x32, 0x2AB,
- * 0) when mask 0x02 of f00 is set. */
-void func_801014A8(ObjHdr *h) {
-    if (((StgRec *)h)->f08 == 0) {
-        func_8002F9C4((u8 *)h, 0);
-        ((StgRec *)h)->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x200, 0x4210);
-        func_800322A8((u8 *)h, 1, 0);
-        ((StgRec *)h)->f08++;
+/* Initializes the ending's kind 0x13 effect and starts clip 1.
+ * Updates position and animation each tick and queues a draw record
+ * when mask 0x02 is set. */
+void Ending_step_kind_13_effect(ObjHdr *effect) {
+    if (((StgRec *)effect)->f08 == 0) {
+        func_8002F9C4((u8 *)effect, 0);
+        ((StgRec *)effect)->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR((StgRec *)effect, 0x200, 0x4210);
+        func_800322A8((u8 *)effect, 1, 0);
+        ((StgRec *)effect)->f08++;
     }
-    func_80030150(((StgMotionArr *)h)->fix.values, ((StgMotionArr *)h)->pos.values);
-    func_80032488((void *)h);
-    if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)h, 0x32, 0x2AB, 0);
-    }
-}
-
-/* Same body as func_80101350. When f08 is 0 it runs func_8002F9C4(rec, 0), sets f158 = 0x02000200
- * and the word over f15C and f15E = 0x42100200, calls func_800322A8(rec, 1, 0) and does f08++.
- * Every call then runs func_80030150 and func_80032488, and calls func_8002C8CC(rec, 0x32, 0x2AB,
- * 0) when mask 0x02 of f00 is set. */
-void func_80101554(ObjHdr *h) {
-    if (((StgRec *)h)->f08 == 0) {
-        func_8002F9C4((u8 *)h, 0);
-        ((StgRec *)h)->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x200, 0x4210);
-        func_800322A8((u8 *)h, 1, 0);
-        ((StgRec *)h)->f08++;
-    }
-    func_80030150(((StgMotionArr *)h)->fix.values, ((StgMotionArr *)h)->pos.values);
-    func_80032488((void *)h);
-    if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)h, 0x32, 0x2AB, 0);
+    func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
+    func_80032488((void *)effect);
+    if (((StgRec *)effect)->f00 & 2) {
+        func_8002C8CC((u8 *)effect, 0x32, 0x2AB, 0);
     }
 }
 
-/* Effect-object step: on f08 == 0 takes its stage-bank entry and sets scale and colour; while
- * state is 0 starts animation 0 (f09 == 0) or 1 (func_800322A8). Then moves (func_80030150), runs
- * func_80032488 and calls func_8002C8CC(rec, 0x32, 0x2AB, 0) while mask 0x02 of f00 is set. */
-void func_80101600(ObjHdr *h) {
-    StgRec *rec = (StgRec *)h;
-
-
-    if (rec->f08 == 0) {
-        func_8002F9C4((u8 *)rec, (u8 *)0);
-        rec->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
-        rec->f08 += 1;
+/* Initializes the ending's kind 0x17 effect and starts clip 1.
+ * Updates position and animation each tick and queues a draw record
+ * when mask 0x02 is set. */
+void Ending_step_kind_17_effect(ObjHdr *effect) {
+    if (((StgRec *)effect)->f08 == 0) {
+        func_8002F9C4((u8 *)effect, 0);
+        ((StgRec *)effect)->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR((StgRec *)effect, 0x200, 0x4210);
+        func_800322A8((u8 *)effect, 1, 0);
+        ((StgRec *)effect)->f08++;
     }
-    if (rec->f09 == 0) { /* matching: the state test, call and increment are repeated in each arm (hoisting the test and using one call with rec->f09 != 0 changes 27 listing lines and shrinks the function from 236 to 208 bytes) */
-        if (rec->state == 0) {
-            func_800322A8((u8 *)rec, 0, 0);
-            rec->state += 1;
+    func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
+    func_80032488((void *)effect);
+    if (((StgRec *)effect)->f00 & 2) {
+        func_8002C8CC((u8 *)effect, 0x32, 0x2AB, 0);
+    }
+}
+
+/* Initializes the ending's kind 0x26 effect and starts clip 1.
+ * Updates position and animation each tick and queues a draw record
+ * when mask 0x02 is set. */
+void Ending_step_kind_26_effect(ObjHdr *effect) {
+    if (((StgRec *)effect)->f08 == 0) {
+        func_8002F9C4((u8 *)effect, 0);
+        ((StgRec *)effect)->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR((StgRec *)effect, 0x200, 0x4210);
+        func_800322A8((u8 *)effect, 1, 0);
+        ((StgRec *)effect)->f08++;
+    }
+    func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
+    func_80032488((void *)effect);
+    if (((StgRec *)effect)->f00 & 2) {
+        func_8002C8CC((u8 *)effect, 0x32, 0x2AB, 0);
+    }
+}
+
+/* Initializes the ending's kind 0x2D effect and selects clip 0 or 1 from f09.
+ * Updates position and animation each tick and queues a draw record
+ * when mask 0x02 is set. */
+void Ending_step_kind_2D_effect(ObjHdr *header) {
+    StgRec *effect = (StgRec *)header;
+
+
+    if (effect->f08 == 0) {
+        func_8002F9C4((u8 *)effect, (u8 *)0);
+        effect->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR(effect, 0x200, 0x4210);
+        effect->f08 += 1;
+    }
+    if (effect->f09 == 0) { /* matching: the state test, call and increment are repeated in each arm (hoisting the test and using one call with effect->f09 != 0 changes 27 listing lines and shrinks the function from 236 to 208 bytes) */
+        if (effect->state == 0) {
+            func_800322A8((u8 *)effect, 0, 0);
+            effect->state += 1;
         }
     } else {
-        if (rec->state == 0) {
-            func_800322A8((u8 *)rec, 1, 0);
-            rec->state += 1;
+        if (effect->state == 0) {
+            func_800322A8((u8 *)effect, 1, 0);
+            effect->state += 1;
         }
     }
-    func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-    func_80032488(rec);
-    if (rec->f00 & 2) {
-        func_8002C8CC((u8 *)rec, 0x32, 0x2AB, 0);
+    func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
+    func_80032488(effect);
+    if (effect->f00 & 2) {
+        func_8002C8CC((u8 *)effect, 0x32, 0x2AB, 0);
     }
 }
 
-/* Same body as func_80101350. When f08 is 0 it runs func_8002F9C4(rec, 0), sets f158 = 0x02000200
- * and the word over f15C and f15E = 0x42100200, calls func_800322A8(rec, 1, 0) and does f08++.
- * Every call then runs func_80030150 and func_80032488, and calls func_8002C8CC(rec, 0x32, 0x2AB,
- * 0) when mask 0x02 of f00 is set. */
-void func_801016EC(ObjHdr *h) {
-    if (((StgRec *)h)->f08 == 0) {
-        func_8002F9C4((u8 *)h, 0);
-        ((StgRec *)h)->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x200, 0x4210);
-        func_800322A8((u8 *)h, 1, 0);
-        ((StgRec *)h)->f08++;
+/* Initializes the ending's kind 0x34 effect and starts clip 1.
+ * Updates position and animation each tick and queues a draw record
+ * when mask 0x02 is set. */
+void Ending_step_kind_34_effect(ObjHdr *effect) {
+    if (((StgRec *)effect)->f08 == 0) {
+        func_8002F9C4((u8 *)effect, 0);
+        ((StgRec *)effect)->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR((StgRec *)effect, 0x200, 0x4210);
+        func_800322A8((u8 *)effect, 1, 0);
+        ((StgRec *)effect)->f08++;
     }
-    func_80030150(((StgMotionArr *)h)->fix.values, ((StgMotionArr *)h)->pos.values);
-    func_80032488((void *)h);
-    if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)h, 0x32, 0x2AB, 0);
-    }
-}
-
-/* Same body as func_80101350. When f08 is 0 it runs func_8002F9C4(rec, 0), sets f158 = 0x02000200
- * and the word over f15C and f15E = 0x42100200, calls func_800322A8(rec, 1, 0) and does f08++.
- * Every call then runs func_80030150 and func_80032488, and calls func_8002C8CC(rec, 0x32, 0x2AB,
- * 0) when mask 0x02 of f00 is set. */
-void func_80101798(ObjHdr *h) {
-    if (((StgRec *)h)->f08 == 0) {
-        func_8002F9C4((u8 *)h, 0);
-        ((StgRec *)h)->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x200, 0x4210);
-        func_800322A8((u8 *)h, 1, 0);
-        ((StgRec *)h)->f08++;
-    }
-    func_80030150(((StgMotionArr *)h)->fix.values, ((StgMotionArr *)h)->pos.values);
-    func_80032488((void *)h);
-    if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)h, 0x32, 0x2AB, 0);
+    func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
+    func_80032488((void *)effect);
+    if (((StgRec *)effect)->f00 & 2) {
+        func_8002C8CC((u8 *)effect, 0x32, 0x2AB, 0);
     }
 }
 
-/* Same body as func_80101600: first-call setup of scale and colour, animation 0 or 1 by f09, then
- * the move, func_80032488 and func_8002C8CC(rec, 0x32, 0x2AB, 0) under mask 0x02 of f00. */
-void func_80101844(ObjHdr *h) {
-    StgRec *rec = (StgRec *)h;
-
-
-    if (rec->f08 == 0) {
-        func_8002F9C4((u8 *)rec, (u8 *)0);
-        rec->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
-        rec->f08 += 1;
+/* Initializes the ending's kind 0x38 effect and starts clip 1.
+ * Updates position and animation each tick and queues a draw record
+ * when mask 0x02 is set. */
+void Ending_step_kind_38_effect(ObjHdr *effect) {
+    if (((StgRec *)effect)->f08 == 0) {
+        func_8002F9C4((u8 *)effect, 0);
+        ((StgRec *)effect)->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR((StgRec *)effect, 0x200, 0x4210);
+        func_800322A8((u8 *)effect, 1, 0);
+        ((StgRec *)effect)->f08++;
     }
-    if (rec->f09 == 0) {
-        if (rec->state == 0) {
-            func_800322A8((u8 *)rec, 0, 0);
-            rec->state += 1;
+    func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
+    func_80032488((void *)effect);
+    if (((StgRec *)effect)->f00 & 2) {
+        func_8002C8CC((u8 *)effect, 0x32, 0x2AB, 0);
+    }
+}
+
+/* Initializes the ending's kind 0x5C effect and selects clip 0 or 1 from f09.
+ * Updates position and animation each tick and queues a draw record
+ * when mask 0x02 is set. */
+void Ending_step_kind_5C_effect(ObjHdr *header) {
+    StgRec *effect = (StgRec *)header;
+
+
+    if (effect->f08 == 0) {
+        func_8002F9C4((u8 *)effect, (u8 *)0);
+        effect->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR(effect, 0x200, 0x4210);
+        effect->f08 += 1;
+    }
+    if (effect->f09 == 0) {
+        if (effect->state == 0) {
+            func_800322A8((u8 *)effect, 0, 0);
+            effect->state += 1;
         }
     } else {
-        if (rec->state == 0) {
-            func_800322A8((u8 *)rec, 1, 0);
-            rec->state += 1;
+        if (effect->state == 0) {
+            func_800322A8((u8 *)effect, 1, 0);
+            effect->state += 1;
         }
     }
-    func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-    func_80032488(rec);
-    if (rec->f00 & 2) {
-        func_8002C8CC((u8 *)rec, 0x32, 0x2AB, 0);
+    func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
+    func_80032488(effect);
+    if (effect->f00 & 2) {
+        func_8002C8CC((u8 *)effect, 0x32, 0x2AB, 0);
     }
 }
 
@@ -1124,7 +1124,7 @@ void func_80101C74(ObjHdr *h) {
     func_80101C0C((StgRec *)h);
 }
 
-void func_80101E3C(StgRec *arg0);
+void Ending_refresh_model_and_step_actor(StgRec *arg0);
 
 /* Sets the actor's scale and colour, advances its update state, and
  * runs the entry-mode driver for its first tick. */
@@ -1132,7 +1132,7 @@ void Ending_init_entry_mode_actor(StgRec *actor) {
     actor->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
     actor->f08 += 1;
-    func_80101E3C(actor);
+    Ending_refresh_model_and_step_actor(actor);
 }
 
 /* Starts animation 2 at entry 0x3B on the first update of mode 0,
@@ -1176,14 +1176,14 @@ void func_80101E28(StgRec *r) {
 
 extern u32 D_80104A38[];
 
-/* When f0E and f0F differ as s8, runs func_8002F9C4(&f00, &f0E). Regardless, copies f0E to f0F,
- * then calls the handler at D_80104A38[f09] with the record. */
-void func_80101E3C(StgRec *r) {
-    if ((s8) r->f0E != (s8) r->f0F) {
-        func_8002F9C4(&r->f00, &r->f0E);
+/* Refreshes the actor's model when the model selector changes.
+ * Saves the selector and runs the f09 phase handler. */
+void Ending_refresh_model_and_step_actor(StgRec *actor) {
+    if ((s8) actor->f0E != (s8) actor->f0F) {
+        func_8002F9C4((u8 *)actor, &actor->f0E);
     }
-    r->f0F = r->f0E;
-    PS1_FN(StgFn, D_80104A38[r->f09])(r);
+    actor->f0F = actor->f0E;
+    PS1_FN(StgFn, D_80104A38[actor->f09])(actor);
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */

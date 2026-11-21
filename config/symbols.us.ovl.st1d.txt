@@ -44,3 +44,6 @@ Stg_interactive_object_state = 0x80113238; // type:func
 Stg_chase_player_timed = 0x8010E278; // type:func
 Stg_init_actor_record = 0x8010B988; // type:func
 Stg_init_object_with_children = 0x8010CDE4; // type:func
+Subcity_step_spawn_nodes_or_facing_tint = 0x8011174C; // type:func
+Subcity_step_spawn_rows_or_facing_tint = 0x80111300; // type:func
+Subcity_select_actor_clip_from_flags = 0x8010B5D4; // type:func

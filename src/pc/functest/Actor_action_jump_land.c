@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, expected byte values, matrix words and queue addresses derived by hand from the asm; the sine
  * table is a formula of ours written to the symbol's address in `ps1ram`. */
-/* Equivalence test of the FUNCTIONAL `func_8003DC5C` (src/main/game_8003BE40.c, 1,036 bytes, the play path's stop after Hud_life_gauge_close, m7-userpath22): the sibling of Actor_action_jump, one step of
- * a second scripted action of a player record by its phase byte +0xA. The asm is func_8003DC5C.s of the matching build's split (a jump table of eight entries behind an unsigned compare of
+/* Equivalence test of the FUNCTIONAL `Actor_action_jump_land` (src/main/game_8003BE40.c, 1,036 bytes, the play path's stop after Hud_life_gauge_close, m7-userpath22): the sibling of Actor_action_jump, one step of
+ * a second scripted action of a player record by its phase byte +0xA. The asm is Actor_action_jump_land.s of the matching build's split (a jump table of eight entries behind an unsigned compare of
  * the byte against 8; the halfword +0x11C is loaded into a saved register at entry and kept; `E068` is Actor_stick_step, `41DDC` Actor_anim_request, `423A0`/`423C8` the two flag helpers):
  *
  *   - phase 0: +0x74 = +0x44D = 1, the phase + 2, +0xAD = +0xAC, +0x46 = -0x320 when bit 0 of +0x16B is set else -0x1C0, then +0x48 = 0 when (the halfword at +0x148 + 8 * the signed byte +0x112)
@@ -45,7 +45,7 @@
 #define M_PI 3.14159265358979323846
 #endif
 
-void func_8003DC5C(u8 *rec);
+void Actor_action_jump_land(u8 *rec);
 void Actor_stick_step(u8 *rec, s16 idx);
 void Actor_anim_request(void *rec, u8 anim, s16 phase, u8 force);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
@@ -134,6 +134,7 @@ static void m_anim(u8 *r, u32 anim, Stat *st) {
     u32 v0;
 
     Actor_anim_request(r, (u8)anim, 0, FL(F_P6_FORCE) ? 1 : 0);
+    /* PS1-layout: fixture actor record at +0xA. */
     v0 = r[0xA];
     v0 += 1;
     r[0xA] = (u8)v0;
@@ -142,6 +143,7 @@ static void m_anim(u8 *r, u32 anim, Stat *st) {
 /* phase 6, the turn arm */
 static void m_turn(u8 *r, Stat *st) {
     wr16(r, 0x44, 0x200);
+    /* PS1-layout: fixture actor record at +0x9, +0xA. */
     r[9] = 2;
     if (!FL(F_P6_TURN_46))
         wr16(r, 0x46, 0);
@@ -153,6 +155,7 @@ static void m_turn(u8 *r, Stat *st) {
     st->c6_turn++;
 }
 static void m_special(u8 *r, Stat *st) {
+    /* PS1-layout: fixture actor record at +0x9. */
     r[9] = 3;
     wr16(r, 0xA, 1);
     wr16(r, 0x44, 0x300);
@@ -163,10 +166,12 @@ static void m_special(u8 *r, Stat *st) {
 
 /* the asm, instruction by instruction: s1 = the mask halfword loaded at entry */
 static void model(u8 *r, Stat *st) {
+    /* PS1-layout: fixture actor record at +0x11C. */
     u32 s1 = rd16u(r + 0x11C);
     u32 v0, v1, a0, stale;
     s32 d;
 
+    /* PS1-layout: fixture actor record at +0xA. */
     v1 = r[0xA];
     if (!(v1 < 8)) {
         st->st[8]++;
@@ -175,6 +180,7 @@ static void model(u8 *r, Stat *st) {
     st->st[v1]++;
     switch (v1) {
     case 0:
+        /* PS1-layout: fixture actor record at +0xA, +0x74, +0xAC, +0xAD, +0x16B, +0x44D. */
         r[0x74] = 1;
         r[0x44D] = 1;
         v0 = r[0xA];
@@ -191,6 +197,7 @@ static void model(u8 *r, Stat *st) {
             wr16(r, 0x46, (u32)-0x1C0);
             st->c0_even++;
         }
+        /* PS1-layout: fixture actor record at +0x112. */
         d = (s32)(s8)r[0x112];
         v0 = (u32)d << 3;
         if (FL(F_P0_IDX))
@@ -211,17 +218,20 @@ static void model(u8 *r, Stat *st) {
         return;
     case 1:
     case 2:
+        /* PS1-layout: fixture actor record at +0xA, +0x138. */
         stale = r[0xA];
         Actor_stick_step(r, (s16)(s32)(s8)r[0x112]); /* PS1-layout */
         v0 = rd16u(r + 0x138);
         v0 &= s1;
         if (v0 == 0) {
+            /* PS1-layout: fixture actor record at +0xA. */
             v0 = FL(F_P12_STALE) ? stale : r[0xA];
             v0 += 1;
             r[0xA] = (u8)v0;
             st->c12_clear++;
             return;
         }
+        /* PS1-layout: fixture actor record at +0x46. */
         v0 = rd16u(r + 0x46);
         v0 += 0x30;
         wr16(r, 0x46, v0);
@@ -231,6 +241,7 @@ static void model(u8 *r, Stat *st) {
             return;
         }
         Actor_anim_request(r, 0x15, 0, 1);
+        /* PS1-layout: fixture actor record at +0xA, +0x46. */
         v0 = FL(F_P12_STALE) ? stale : r[0xA];
         v0 += 3;
         r[0xA] = (u8)v0;
@@ -243,6 +254,7 @@ static void model(u8 *r, Stat *st) {
         v0 = 0u - v0;
         if ((s32)v0 < (FL(F_P3_240) ? 0x240 : 0x241)) {
             Actor_anim_request(r, 0x15, 0, FL(F_P3_NOFORCE) ? 0 : 1);
+            /* PS1-layout: fixture actor record at +0xA. */
             v0 = r[0xA];
             wr16(r, 0x46, 0);
             v0 += 2;
@@ -255,6 +267,7 @@ static void model(u8 *r, Stat *st) {
         return;
     case 4:
         Actor_anim_request(r, 0x12, 0, 1);
+        /* PS1-layout: fixture actor record at +0xA, +0x46, +0xA7. */
         v0 = r[0xA];
         if (!FL(F_P4_NO44))
             wr16(r, 0x44, 0x200);
@@ -275,6 +288,7 @@ static void model(u8 *r, Stat *st) {
         }
         if (!FL(F_P6_NO423A0))
             Actor_action_flags_reset(r);
+        /* PS1-layout: fixture actor record at +0x112. */
         d = (s32)(s8)r[0x112];
         if (d < 0 || d > 3) {
             if (FL(F_P6_DEFAULT0))
@@ -286,10 +300,12 @@ static void model(u8 *r, Stat *st) {
             }
         }
         st->c6_d[d]++;
+        /* PS1-layout: fixture actor record at +0x44A. */
         if (d == 0 && FL(F_P6_SPECIAL_EARLY) && r[0x44A] >= 0x11) {
             m_special(r, st);
             return;
         }
+        /* PS1-layout: fixture actor record at +0x134. */
         v0 = rd16u(r + 0x134);
         v0 &= s1;
         if (v0 == 0) {
@@ -302,6 +318,7 @@ static void model(u8 *r, Stat *st) {
                 return;
             }
         } else if (d == 0) {
+            /* PS1-layout: fixture actor record at +0x44A. */
             v0 = r[0x44A];
             if (FL(F_P6_SIGNED) ? ((s32)(s8)v0 >= 0x11) : FL(F_P6_GT) ? (v0 > 0x11) : (v0 >= 0x11)) {
                 m_special(r, st);
@@ -311,6 +328,7 @@ static void model(u8 *r, Stat *st) {
         m_anim(r, d == 0 ? 0x2Au : d == 1 ? 0x2Bu : d == 2 ? 0x2Du : 0x2Cu, st);
         return;
     case 7:
+        /* PS1-layout: fixture actor record at +0x9, +0xA7, +0x112, +0x44A. */
         v1 = (u32)(s32)(s8)r[0xA7];
         if (v1 != 0xFFFFFFFFu)
             return;
@@ -379,6 +397,7 @@ static void base_setup(void) {
 
     for (k = 0x124; k < 0x154; k++)
         r[k] = 0;
+    /* PS1-layout: fixture actor record at +0x9, +0x74, +0xA4, +0xA7, +0xAC, +0xAD, +0x100, +0x104, +0x112, +0x16B, +0x174, +0x175, +0x177, +0x44A, +0x44D. */
     r[9] = 5;
     r[0x74] = 1;
     r[0x112] = 0;
@@ -853,6 +872,7 @@ static void build_want(const Fx *x, const Full *init, Full *want) {
     if (x->nq) {
         u8 *slot = want->m.ram + QBASE + 0x14u * (u32)x->qslot;
 
+        /* PS1-layout: fixture queue slot at +0x0, +0x2, +0x3, +0x4. */
         slot[0] = 0;
         slot[2] = (u8)x->qid;
         slot[3] = (u8)(x->qid >> 8);
@@ -1220,7 +1240,7 @@ static void run_both(Stat *st) {
     evdepth = 0;
     ctl_seen = 0;
     ctl_pending = 0;
-    func_8003DC5C(rp(0));
+    Actor_action_jump_land(rp(0));
     ft_obs_pre = NULL;
     ft_obs_post = NULL;
     full_save(&im_c);
@@ -1357,7 +1377,7 @@ static u32 pickw(u32 mask) {
         return mask | pick16();
     if (r == 2)
         return mask & rng();
-    return pick16();
+    return (pick16());
 }
 
 static s32 pickv(void) {
@@ -1386,6 +1406,7 @@ static void run_case(void) {
     base_setup();
     r = rp(0);
     t = rng() % 20;
+    /* PS1-layout: fixture actor record at +0x9, +0xA, +0x74, +0xA4, +0xA7, +0xAC, +0xAD, +0x112, +0x16B, +0x174, +0x175, +0x177, +0x44A, +0x44D. */
     r[0xA] = t < 4 ? (u8)(rng() % 3) : t < 7 ? 3 : t < 8 ? (u8)(4 + rng() % 2) : t < 15 ? 6 : t < 17 ? 7 : t < 19 ? (u8)(8 + rng() % 3) : (u8)(0x80 + rng() % 128);
     mask = pick16();
     wr16(r, 0x11C, mask);
@@ -1414,18 +1435,23 @@ static void run_case(void) {
     for (k = 0; k < 3; k++) {
         s32 p = (s32)rng() >> 3;
 
+        /* PS1-layout: fixture actor record at +0x1C. */
         memcpy(r + 0x1C + 4 * k, &p, 4);
     }
     /* the thresholds: the sign of +0x46 + 0x30 at zero, the phase 3 comparison at 0x240 / 0x241, the unsigned byte +0x44A at 0x11 with +0x134 meeting the mask or not */
     t = rng() % 8;
+    /* PS1-layout: fixture actor record at +0xA. */
     if (t < 3 && r[0xA] >= 1 && r[0xA] <= 3) {
         mask |= 0x10;
         wr16(r, 0x11C, mask);
         wr16(r, 0x138, mask);
+        /* PS1-layout: fixture actor record at +0xA. */
         wr16(r, 0x46, r[0xA] == 3 ? (t == 0 ? 0xFDBFu : t == 1 ? 0xFDC0u : 0xFDC1u) : (t == 0 ? 0xFFD0u : t == 1 ? 0xFFCFu : 0xFFD1u));
+    /* PS1-layout: fixture actor record at +0xA. */
     } else if (t < 6 && r[0xA] == 6) {
         u32 d = t < 3 ? 0 : 1 + rng() % 3;
 
+        /* PS1-layout: fixture actor record at +0xA7, +0x112, +0x44A. */
         r[0xA7] = 0xFF;
         r[0x112] = (u8)d;
         r[0x44A] = (u8)(t == 2 ? 0x10 : t < 3 ? 0x11 : rng());
@@ -1485,7 +1511,7 @@ static void run_case(void) {
     ct.n_cases++;
 }
 
-void functest_func_8003DC5C(void) {
+void functest_Actor_action_jump_land(void) {
     int i, f;
     static Full saved;
     unsigned nrows = (unsigned)(sizeof(fixtures) / sizeof(fixtures[0])), row_far;
@@ -1521,16 +1547,16 @@ void functest_func_8003DC5C(void) {
         FT_CHECK(ct.nev[i] > 100);
     for (i = CT_BIT175; i < CT_N; i++) {
         if (ct.n_ctl_ok[i] != ct.n_ctl[i])
-            fprintf(stderr, "func_8003DC5C: the control kind %d was rejected %u times in %u runs\n", i, ct.n_ctl_ok[i], ct.n_ctl[i]);
+            fprintf(stderr, "Actor_action_jump_land: the control kind %d was rejected %u times in %u runs\n", i, ct.n_ctl_ok[i], ct.n_ctl[i]);
         FT_CHECK(ct.n_ctl[i] >= (i == CT_QPTR ? 5u : 40u) && ct.n_ctl_ok[i] == ct.n_ctl[i]);
     }
     FT_CHECK(ct.inv_b175_423a0 >= 1 && ct.inv_force >= 1);
     for (f = F_NONE + 1; f < F_NFLAW; f++) {
         if (rej[f] < 3)
-            fprintf(stderr, "func_8003DC5C: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
+            fprintf(stderr, "Actor_action_jump_land: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
         FT_CHECK(rej[f] >= 3);
     }
-    printf("func_8003DC5C: %u rows + %u cases; helper calls observed %u %u %u %u %u (423A0 423C8 41DDC E068 A008); %u input controls (bit 0 of +0x175 %u, an argument %u, the queue pointer %u, far RAM %u, far scratchpad %u, a GTE register %u, a window byte %u: all rejected; %u+%u invisible to the final images); %u far-store controls (all rejected); flawed models rejected:",
+    printf("Actor_action_jump_land: %u rows + %u cases; helper calls observed %u %u %u %u %u (423A0 423C8 41DDC E068 A008); %u input controls (bit 0 of +0x175 %u, an argument %u, the queue pointer %u, far RAM %u, far scratchpad %u, a GTE register %u, a window byte %u: all rejected; %u+%u invisible to the final images); %u far-store controls (all rejected); flawed models rejected:",
            nrows, ct.n_cases, ct.nev[1], ct.nev[2], ct.nev[3], ct.nev[4], ct.nev[5],
            ct.n_ctl[1] + ct.n_ctl[2] + ct.n_ctl[3] + ct.n_ctl[4] + ct.n_ctl[5] + ct.n_ctl[6] + ct.n_ctl[7], ct.n_ctl[1], ct.n_ctl[2], ct.n_ctl[3], ct.n_ctl[4], ct.n_ctl[5], ct.n_ctl[6], ct.n_ctl[7],
            ct.inv_b175_423a0, ct.inv_force, ct.n_far);

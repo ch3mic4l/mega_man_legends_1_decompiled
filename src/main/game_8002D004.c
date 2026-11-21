@@ -130,39 +130,40 @@ u8 *func_8002D2DC(u32 model, u32 index) {
 void func_8002D318(void) {
 }
 
-/* Offsets one vertex record of a model by another: in the table of 0x14-byte records at model+0x70, keys picks the target
- * (low half) and the source (high half). The target's word +0x14 holds two entry counts (bytes 0 and 1) for its lists at
- * +0x18 and +0x1C (12-byte entries); words 0 and 1 of each target entry become the source's plus delta. */
+/* The low and high halves of keys select the target and source model rows.
+ * Take both list lengths from the target row. For each 12-byte entry,
+ * add delta to the first two source words and write the target words. */
 void func_8002D320(u32 model_addr, u32 keys, s32 delta) {
-    u32 *tab = PS1_P(u32, *(u32 *)(PS1_P(u8, model_addr) + 0x70)); /* PS1-layout */
-    u32 dst = keys & 0xFFFF; /* the target record: the low half alone (unmasked, the source index in the high half would add in) */
-    u32 src = keys >> 16;
-    u32 i = tab[dst * 5 + 5]; /* the count word; its variable then counts the loops (dead-variable reuse, 10-23) */
-    u32 n_a = (i & 0xFF) * 3;
-    u32 n_b = ((i >> 8) & 0xFF) * 3;
-    u32 dst_a = tab[dst * 5 + 6]; /* the list addresses stay words (C1): a zero count only loads them, so each is translated only where the loop follows it */
-    u32 src_a = tab[src * 5 + 6];
-    u32 dst_b = tab[dst * 5 + 7];
-    u32 src_b = tab[src * 5 + 7];
+    u32 *rows = PS1_P(u32, *(u32 *)(PS1_P(u8, model_addr) + 0x70)); /* PS1-layout */
+    u32 target_row = keys & 0xFFFF; /* the target record: the low half alone (unmasked, the source index in the high half would add in) */
+    u32 source_row = keys >> 16;
+    u32 word_index = rows[target_row * 5 + 5]; /* the count word; its variable then counts the loops (dead-variable reuse, 10-23) */
+    u32 words_a = (word_index & 0xFF) * 3;
+    u32 words_b = ((word_index >> 8) & 0xFF) * 3;
+    u32 target_a = rows[target_row * 5 + 6]; /* Keep the addresses as words (C1). Translate them only when a list is read. */
+    u32 source_a = rows[source_row * 5 + 6];
+    u32 target_b = rows[target_row * 5 + 7];
+    u32 source_b = rows[source_row * 5 + 7];
 
-    for (i = 0; i < n_a; i += 3) {
-        PS1_P(s32, dst_a)[i] = PS1_P(s32, src_a)[i] + delta;
-        PS1_P(s32, dst_a)[i + 1] = PS1_P(s32, src_a)[i + 1] + delta;
+    for (word_index = 0; word_index < words_a; word_index += 3) {
+        PS1_P(s32, target_a)[word_index] = PS1_P(s32, source_a)[word_index] + delta;
+        PS1_P(s32, target_a)[word_index + 1] = PS1_P(s32, source_a)[word_index + 1] + delta;
     }
-    for (i = 0; i < n_b; i += 3) {
-        PS1_P(s32, dst_b)[i] = PS1_P(s32, src_b)[i] + delta;
-        PS1_P(s32, dst_b)[i + 1] = PS1_P(s32, src_b)[i + 1] + delta;
+    for (word_index = 0; word_index < words_b; word_index += 3) {
+        PS1_P(s32, target_b)[word_index] = PS1_P(s32, source_b)[word_index] + delta;
+        PS1_P(s32, target_b)[word_index + 1] = PS1_P(s32, source_b)[word_index + 1] + delta;
     }
 }
 
-/* Packs a mixed-radix split of arg0 (value) by arg3 (divisor) into a colour-like word: q = arg0 / arg3 scaled by arg2 (qscale) goes to bytes 3 and 1,
- * r = arg0 % arg3 scaled by arg1 (rscale) to bytes 2 and 0. */
-s32 func_8002D404(u32 arg0, s32 arg1, s32 arg2, u32 arg3) {
-    u32 d = arg0 / arg3;
-    s32 q = d * arg2;
-    s32 r = (arg0 - d * arg3) * arg1;
+/* Split value into a quotient and remainder using divisor, then scale
+ * each independently. The stage scripts use the alternating quotient
+ * and remainder bytes as a delta for func_8002D320. */
+s32 func_8002D404(u32 value, s32 remainder_scale, s32 quotient_scale, u32 divisor) {
+    u32 quotient = value / divisor;
+    u32 scaled_quotient = quotient * quotient_scale;
+    u32 scaled_remainder = (value - quotient * divisor) * remainder_scale;
 
-    return (q << 24) | (r << 16) | (q << 8) | r;
+    return (scaled_quotient << 24) | (scaled_remainder << 16) | (scaled_quotient << 8) | scaled_remainder;
 }
 
 extern u32 D_800BE6D8[]; /* the queued effect records (addresses; 256 entries) */
@@ -1571,16 +1572,16 @@ void func_8002FF34(PL_WORK *pl, s32 forward, s32 up, s32 side) {
     func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
 }
 
-/* Moves the fixed-point position (three words at fix) by the offset (a, b, c) turned by the angle ang (Offset_rotate_y) and refreshes the
- * 16-bit position at pos. */
-void func_8002FFC4(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c) {
-    s32 off[4]; /* a VECTOR: Offset_rotate_y writes all four words */
+/* Rotate a local offset by heading and add it to the fixed-point
+ * position. Refresh the 16-bit position from the updated coordinates. */
+void func_8002FFC4(s16 *pos, s32 *fixed_pos, s32 heading, s32 forward, s32 up, s32 side) {
+    s32 offset[4]; /* A VECTOR: Offset_rotate_y writes all four words */
 
-    Offset_rotate_y(off, ang, (s16)a, (s16)b, (s16)c);
-    fix[0] += off[0];
-    fix[1] += off[1];
-    fix[2] += off[2];
-    func_80030150(fix, pos);
+    Offset_rotate_y(offset, heading, (s16)forward, (s16)up, (s16)side);
+    fixed_pos[0] += offset[0];
+    fixed_pos[1] += offset[1];
+    fixed_pos[2] += offset[2];
+    func_80030150(fixed_pos, pos);
 }
 
 /* MATCHING (m7-swfix20) */
@@ -1893,16 +1894,18 @@ void func_80030934(u8 *obj, u8 *tgt, s32 speed_, s32 cap_) {
     func_80030968(obj, (PL_WORK *)tgt, speed, cap, 0x100);
 }
 
-void func_800309E0(s16 *from, s16 *to, s16 *vel, s16 *steps, s32 speed, s32 cap, s32 lead);
+void Math_compute_launch_velocity(s16 *origin, s16 *target_pos, s16 *velocity_out, s16 *steps_out, s32 speed, s32 cap, s32 lead);
 
-/* The aim step: func_800309E0 from the record's position (+0x14) to the target's position copy (+0xC4), the velocity halfwords into the record at +0x44..+0x48 and the step
- * count into the target's halfword +0xCA; then the record's +0x4C and +0x50 are cleared and +0x4E takes the lead. */
+/* Aim from the record position at +0x14 to the target position copy at +0xC4.
+ * Store velocity at record +0x44 and step count at target +0xCA. Clear the
+ * record's +0x4C and +0x50 halfwords and copy lead to +0x4E. */
 void func_80030968(u8 *obj, PL_WORK *tgt, s32 speed_, s32 cap_, s32 lead_) {
     s16 speed = speed_;
-    /* speed, cap and lead stay s16: the prototypes say s32 for the overlay callers, and these halfword copies keep the original's prologue narrowing (a wider local drops its instructions). */
+    /* Keep the halfword copies of the word arguments. Widening speed, cap
+     * or lead alone changes 5, 3 or 7 linked lines and 120 B to 112 B each. */
     s16 cap = cap_;
     s16 lead = lead_;
-    func_800309E0((s16 *)(obj + 0x14) /* PS1-layout */, (s16 *)((u8 *)tgt + 0xC4) /* PS1-layout */, (s16 *)(obj + 0x44) /* PS1-layout */, (s16 *)((u8 *)tgt + 0xCA) /* PS1-layout */, speed, cap, lead);
+    Math_compute_launch_velocity((s16 *)(obj + 0x14) /* PS1-layout */, (s16 *)((u8 *)tgt + 0xC4) /* PS1-layout */, (s16 *)(obj + 0x44) /* PS1-layout */, (s16 *)((u8 *)tgt + 0xCA) /* PS1-layout */, speed, cap, lead);
     *(s16 *)(obj + 0x50) = 0; /* PS1-layout */
     *(s16 *)(obj + 0x4C) = 0; /* PS1-layout */
     *(s16 *)(obj + 0x4E) = lead; /* PS1-layout */
@@ -1912,18 +1915,20 @@ void func_80030968(u8 *obj, PL_WORK *tgt, s32 speed_, s32 cap_, s32 lead_) {
  * cap limits the horizontal distance in the vertical calculation, and lead reduces vertical
  * velocity in proportion to flight time. A zero distance or speed clears both outputs. The
  * original narrows the three word arguments to halfwords in the prologue. */
-void func_800309E0(s16 *from, s16 *to, s16 *vel, s16 *steps, s32 speed_, s32 cap_, s32 lead_) {
+void Math_compute_launch_velocity(s16 *origin, s16 *target_pos, s16 *velocity_out, s16 *steps_out, s32 speed_, s32 cap_, s32 lead_) {
+    /* Widening speed, cap or lead changes 36, 25 or 25 linked lines,
+     * and reduces the 728 B body to 720, 720 or 724 B respectively. */
     s16 speed = speed_;
     s16 cap = cap_;
     s16 lead = lead_;
-    VECTOR delta;    /* to - from */
+    VECTOR delta;    /* target position minus origin */
     VECTOR velocity;    /* the velocity, 8.8 fixed point */
     s32 distance;    /* 3D distance */
     s32 horizontal_distance;    /* horizontal distance, limited to cap */
 
-    delta.vx = to[0] - from[0];
-    delta.vy = to[1] - from[1];
-    delta.vz = to[2] - from[2];
+    delta.vx = target_pos[0] - origin[0];
+    delta.vy = target_pos[1] - origin[1];
+    delta.vz = target_pos[2] - origin[2];
     distance = SquareRoot0(delta.vx * delta.vx + delta.vy * delta.vy + delta.vz * delta.vz);
     horizontal_distance = SquareRoot0(delta.vx * delta.vx + delta.vz * delta.vz);
     if (cap != 0 && !(horizontal_distance < cap)) {
@@ -1937,35 +1942,36 @@ void func_800309E0(s16 *from, s16 *to, s16 *vel, s16 *steps, s32 speed_, s32 cap
             velocity.vy = speed * (s32)((u32)delta.vy << 8);
         }
         velocity.vz = (s32)((u32)(speed * delta.vz) << 8) / distance;
-        vel[0] = velocity.vx;
-        vel[1] = velocity.vy;
-        vel[2] = velocity.vz;
-        *steps = distance / speed;
+        velocity_out[0] = velocity.vx;
+        velocity_out[1] = velocity.vy;
+        velocity_out[2] = velocity.vz;
+        *steps_out = distance / speed;
     } else {
-        vel[0] = 0;
-        vel[1] = 0;
-        vel[2] = 0;
-        *steps = 0;
+        velocity_out[0] = 0;
+        velocity_out[1] = 0;
+        velocity_out[2] = 0;
+        *steps_out = 0;
     }
 }
 
-s16 func_80030CF0(u8 *obj, u8 *pl, s16 a, s16 b, s16 c);
+s16 Math_compute_target_launch_pitch(u8 *source, u8 *target, s16 speed, s16 cap, s16 gravity);
 s16 func_80030D30(s16 *from, s16 *to, s16 c, s16 d, s16 e); /* pitch between position triples `from` and `to` (halfwords x, y, z); inputs are read only */
 
-/* The step of func_80030CF0 with the last argument fixed at 0x100. */
-s16 func_80030CB8(u8 *obj, u8 *pl, s16 a, s16 b) {
-    return func_80030CF0(obj, pl, a, b, 0x100);
+/* Use gravity 0x100 for the launch pitch between two records. */
+s16 Math_compute_target_launch_pitch_default(u8 *source, u8 *target, s16 speed, s16 cap) {
+    return Math_compute_target_launch_pitch(source, target, speed, cap, 0x100);
 }
 
-/* Returns the launch pitch from obj position +0x14 to pl position +0xC4 through func_80030D30; both positions are read only. */
-s16 func_80030CF0(u8 *obj, u8 *pl, s16 a, s16 b, s16 c) {
-    return func_80030D30((s16 *)(obj + 0x14) /* PS1-layout */, (s16 *)(pl + 0xC4) /* PS1-layout */, a, b, c);
+/* Solve the launch pitch using the source position and the target's
+ * aim position. The signed halfword triples start at +0x14 and +0xC4. */
+s16 Math_compute_target_launch_pitch(u8 *source, u8 *target, s16 speed, s16 cap, s16 gravity) {
+    return func_80030D30((s16 *)(source + 0x14) /* PS1-layout */, (s16 *)(target + 0xC4) /* PS1-layout */, speed, cap, gravity);
 }
 
 /* Equivalence test: src/pc/functest/func_80030D30.c (kept). */
 /* Computes launch pitch between two signed-halfword positions with speed, gravity
  * and a horizontal distance cap. Calls SquareRoot0 and ratan2; leaves both inputs unchanged.
- * Used by func_80030CF0 and stage aiming code. */
+ * Used by Math_compute_target_launch_pitch and stage aiming code. */
 /* FAKEMATCH(frame-pad, edited body): frame_gap[2] pads sp+0x1C..0x27, covered only by the sibling func_8003EEC0 in another file, game_8003BE40.c (refused 2026-11-07) */
 s16 func_80030D30(s16 *from, s16 *to, s16 speed, s16 cap, s16 gravity) {
     s32 work[3];
@@ -2058,10 +2064,11 @@ s32 func_80031198(SVECTOR *a, SVECTOR *b) {
     return result;
 }
 
-/* The bearing from the position `a` to `b` (an SVECTOR each: x +0, z +4), +0x800: ratan2(dx, dz) + 0x800 (0x1000 = a turn). */
-s32 func_80031268(void *a, void *b) {
-    SVECTOR *from = a;
-    SVECTOR *to = b;
+/* Returns the XZ bearing from origin to target plus half a turn.
+ * The actor lock-on update masks the result to its 12-bit heading. */
+s32 Math_bearing_between_positions(void *origin, void *target) {
+    SVECTOR *from = origin;
+    SVECTOR *to = target;
 
     return ratan2(to->vx - from->vx, to->vz - from->vz) + 0x800;
 }
@@ -2075,7 +2082,7 @@ s32 func_8003129C(void *a, void *b) {
     return (0x1000 - ratan2(dist, to->vy - from->vy)) & 0xFFF;
 }
 
-/* The part of the record func_80031324 fills (`dst`): a position (x, y, z halfwords at +0x14, doubled at +0xAC and as 16.16 words at +0x1C), two 16-byte table rows, a word from the owner's
+/* The part of the record func_80031324 fills (`dst`): a position (x, y, z halfwords at +0x14, copied at +0xAC and as 16.16 words at +0x1C), two 16-byte table rows, a word from the owner's
  * +0x88 record, a colour word and the owner pointer. */
 typedef struct {
     u8 pad0[0xB];

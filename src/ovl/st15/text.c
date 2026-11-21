@@ -814,26 +814,26 @@ void func_801015EC(StgRec *r) {
 
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 
-/* Switch on state. 0: f0C = 0, func_800322A8(rec, 3, 0), state++.
- * 1: f0C++ and, when it reaches 0x18, state++; func_8002FEA4(rec, 0x1A, 0, 0) on every call. */
-void func_80101638(StgRec *r) {
-    u8 count;
-    u8 st;
+/* Starts clip 3 on entry and steps the actor forward.
+ * Advances to the next phase after 24 movement ticks. */
+void St15_step_clip_03_for_24_ticks(StgRec *actor) {
+    u32 elapsed;
+    u32 phase;
 
-    st = r->state;
-    switch (st) {
+    phase = actor->state;
+    switch (phase) {
     case 0:
-        r->f0C = 0;
-        func_800322A8((u8 *)r, 3, 0);
-        r->state = (u8)(r->state + 1);
+        actor->f0C = 0;
+        func_800322A8((u8 *)actor, 3, 0);
+        actor->state++;
         break;
     case 1:
-        count = *(u8 *)&r->f0C + 1;
-        r->f0C = count;
-        if ((s8)count == 0x18) {
-            r->state = (u8)(r->state + 1);
+        elapsed = *(u8 *)&actor->f0C + 1;
+        actor->f0C = elapsed;
+        if ((s8)elapsed == 0x18) {
+            actor->state++;
         }
-        func_8002FEA4((u8 *)r, 0x1A, 0, 0);
+        func_8002FEA4((u8 *)actor, 0x1A, 0, 0);
         break;
     }
 }
@@ -981,20 +981,20 @@ void func_80101B8C(StgRec *r) {}
 
 extern u32 D_80102EB4[];
 
-/* Object-loop handler of an st15 stage object (installed through the object table, called by main via ObjCall): on its first call (f08 == 0) sets the scale words
- * at +0x158/+0x15C, starts animation 0 and moves on (f08++). Every call then runs the phase handler D_80102EB4[f09], copies the three words at +0x1C to the halfwords at +0x14
- * (func_80030150) and ticks the animation (func_80032488). Argument: the object header, a StgRec. No return value. */
-void func_80101B94(ObjHdr *obj) {
-    if (((StgRec *)obj)->f08 == 0) {
-        func_8002F9C4((u8 *)obj, 0);
-        ((StgRec *)obj)->f158 = 0xC800C8;
-        STG_SET_SCALEZ_COLOUR((StgRec *)obj, 0xC8, 0x4210);
-        func_800322A8((u8 *)obj, 0, 0);
-        ((StgRec *)obj)->f08++;
+/* Initializes epilogue actor kind 0x0A with scale 0xC8 and clip 0.
+ * Runs its phase handler, copies fixed-point position into the visible
+ * position and ticks animation each frame. */
+void Stg_step_kind_0a_epilogue_actor(ObjHdr *header) {
+    if (((StgRec *)header)->f08 == 0) {
+        func_8002F9C4((u8 *)header, 0);
+        ((StgRec *)header)->f158 = 0xC800C8;
+        STG_SET_SCALEZ_COLOUR((StgRec *)header, 0xC8, 0x4210);
+        func_800322A8((u8 *)header, 0, 0);
+        ((StgRec *)header)->f08++;
     }
-    PS1_FN(StgFn, D_80102EB4[((StgRec *)obj)->f09])((StgRec *)obj);
-    func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
-    func_80032488(obj);
+    PS1_FN(StgFn, D_80102EB4[((StgRec *)header)->f09])((StgRec *)header);
+    func_80030150(((StgMotionArr *)header)->fix.values, ((StgMotionArr *)header)->pos.values);
+    func_80032488(header);
 }
 
 /* func_8002F9C4(rec, 0); f158 = 0x02000200, the word at f15C = 0x42100200, f08++. */
@@ -1005,25 +1005,25 @@ void func_80101C40(StgRec *r) {
     r->f08 = r->f08 + 1;
 }
 
-/* Switch on state. 0: func_800322A8(rec, 1, 0), state++. 1: nothing. 2: f24 += 0xFFFF0000.
- * Then f0C++ (a byte) and f20 = rsin((s32)(f0C << 24) >> 19) * 0xA0. */
-void func_80101C90(StgRec *r) {
-    u8 t;
+/* Starts clip 1 on entry, adds sine-driven height motion each
+ * tick and moves the actor back in phase 2. */
+void St15_step_clip_01_bobbing_actor(StgRec *actor) {
+    u8 angle_tick; /* The byte-to-angle step needs this width: widening it changes one disassembly line. */
 
-    switch (r->state) {
+    switch (actor->state) {
     case 0:
-        func_800322A8((u8 *)r, 1, 0);
-        r->state++;
+        func_800322A8((u8 *)actor, 1, 0);
+        actor->state++;
         break;
     case 1:
         break;
     case 2:
-        r->f24 += 0xFFFF0000;
+        actor->f24 += 0xFFFF0000;
         break;
     }
-    t = r->f0C + 1;
-    r->f0C = t;
-    r->f20 = rsin((s32)((u32)t << 0x18) >> 0x13) * 0xA0;
+    angle_tick = actor->f0C + 1;
+    actor->f0C = angle_tick;
+    actor->f20 = rsin((s32)((u32)angle_tick << 0x18) >> 0x13) * 0xA0;
 }
 
 extern u32 D_80102EBC[];
@@ -1066,26 +1066,25 @@ void St15_init_spinning_actor(StgRec *actor) {
     actor->f08++;
 }
 
-/* Switch on state. Case 0: func_800322A8(rec, 0, 0) and state++. Case 1: nothing. Case 2: f24 +=
- * 0xFFFF0000 (u32 arithmetic). After the switch, always: f0C = (u8)(f0C + 1) and f20 =
- * rsin((s8)f0C * 32) * 0xA0. */
-void func_80101E80(StgRec *r) {
-    u8 t;
+/* Starts clip 0 and applies a sine-driven height offset each tick.
+ * Phase 2 also subtracts one unit from the actor's fixed-point Z. */
+void St15_step_clip_00_bobbing_actor(StgRec *actor) {
+    u32 angle_tick;
 
-    switch (r->state) {
+    switch (actor->state) {
     case 0:
-        func_800322A8((u8 *)r, 0, 0);
-        r->state++;
+        func_800322A8((u8 *)actor, 0, 0);
+        actor->state++;
         break;
     case 1:
         break;
     case 2:
-        r->f24 += 0xFFFF0000;
+        actor->f24 += 0xFFFF0000;
         break;
     }
-    t = *(u8 *)&r->f0C + 1;
-    r->f0C = t;
-    r->f20 = rsin((s8)t * 32) * 0xA0;
+    angle_tick = *(u8 *)&actor->f0C + 1;
+    actor->f0C = angle_tick;
+    actor->f20 = rsin((s8)angle_tick * 32) * 0xA0;
 }
 
 extern u32 D_80102EC0[];

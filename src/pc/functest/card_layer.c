@@ -1,5 +1,5 @@
 /* The interim end-to-end check of the card layer in C (docs/pc-card.md, "T7: card layer in C"; design note 5 item 4): the game's own call sequences on
- * the real HLE, once through the production C of src/main/game_80064060.c (Card_init the boot, Group A: func_80064A7C ready, Card_probe
+ * the real HLE, once through the production C of src/main/game_80064060.c (Card_init the boot, Group A: Card_ready_check ready, Card_probe
  * present?, Card_free_blocks free blocks, Card_file_write save, Card_file_read load, Card_format format, Save_header_build the save header frame) and once
  * through the model (cardfix.c: the same functions written from the asm as a client of the BIOS calls; the counterpart of the test-only client of
  * pc_cardtest part 2, `src/pc/cardtest/model_test.c`, which stays the independent reference of the HLE's rows). It lives in pc_functest and not in

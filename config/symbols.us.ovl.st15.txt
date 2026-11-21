@@ -30,3 +30,7 @@ Stg_start_animation_4 = 0x801016E4; // type:func
 Stg_start_animation_3 = 0x801010FC; // type:func
 Stg_start_animation_7 = 0x801017C8; // type:func
 Stg_start_animation_10 = 0x80101A20; // type:func
+Stg_step_kind_0a_epilogue_actor = 0x80101B94; // type:func
+St15_step_clip_03_for_24_ticks = 0x80101638; // type:func
+St15_step_clip_01_bobbing_actor = 0x80101C90; // type:func
+St15_step_clip_00_bobbing_actor = 0x80101E80; // type:func

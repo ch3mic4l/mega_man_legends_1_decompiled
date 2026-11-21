@@ -1164,17 +1164,17 @@ void MainGate_step_kind_31_vertical_effect(ObjHdr *header) {
     func_8012642C(record, sub);
 }
 
-/* f00 |= 6; func_8002F9C4(rec, NULL); f40 = 0x808080; when f03 == 0: f38.y = 0x100; f09 = 0; f08 =
- * (u8)(f08 + 1). */
-void func_80126288(StgRec *rec, void *scene, void *block) {
-    rec->f00 |= 6;
-    func_8002F9C4((u8 *)rec, NULL);
-    rec->f40 = 0x808080;
-    if (rec->f03 == 0) {
-        rec->f38.y = 0x100;
+/* Initializes the kind 0x31 effect's graphics, colour and phase.
+ * Variant zero starts with a vertical offset of 0x100. */
+void MainGate_init_kind_31_vertical_effect(StgRec *actor, void *unused_scene, void *unused_subrecord) {
+    actor->f00 |= 6;
+    func_8002F9C4((u8 *)actor, NULL);
+    actor->f40 = 0x808080;
+    if (actor->f03 == 0) {
+        actor->f38.y = 0x100;
     }
-    rec->f09 = 0;
-    rec->f08 = (u8) (rec->f08 + 1);
+    actor->f09 = 0;
+    actor->f08 = actor->f08 + 1;
 }
 
 /* Calls D_801335C8[f3](fx, scene_data, sub_data). */
@@ -1384,24 +1384,20 @@ void func_801268D8(StgRec *h) {
     PS1_FN(StgFxFn, D_801335FC[fx->f3])(fx);
 }
 
-/* Switch on f09. Case 0: when the word D_800C1C84[0] has mask 0x1: f09++. Case 1: when D_80098A58
- * has no mask 0x08000000: func_80053A08(0, 0xB), clear mask 0x1 in D_800C1C84[0], set mask 0x40 in
- * D_800B526D[0], f09++. Case 2: when D_80098A58 has no mask 0x08000000: if Sce_flag_test(0x5A) !=
- * 0, f09++; otherwise clear mask 0x40 in D_800B526D[0] and f09 = 0. Case 3: when (s8)f0E == 0x20:
- * func_8001A008(0x105, 0, 0); then f0E -= 1 (stored as s8), and when it is 0: func_8001A008(0x185,
- * 0, 0), func_8003AC9C(Map_cell_tile(D_8013361C), 0x10060200), the same with D_8013361C + 0x28 and
- * 0x10060300, clear mask 0x40 in D_800B526D[0], f08 = 2. */
-void func_80126914(StgFx *fx) {
+/* Waits for the key question, then checks scene flag 0x5A.
+ * If the key was accepted, counts down, plays the shutter sounds
+ * and updates both map cells before advancing the shutter mode. */
+void MainGate_step_key_shutter_0(StgFx *shutter) {
     s32 phase;
     s32 countdown;
     u32 phase_byte;
 
-    phase_byte = ((StgRec *)fx)->f09;
+    phase_byte = ((StgRec *)shutter)->f09;
     phase = phase_byte & 0xFF; /* mask 0xFF kept: without it 19 differing lines, size 476 -> 472 B (formlint) */
     switch (phase) {
     case 0:
         if (D_800C1C84[0] & 1) {
-            ((StgRec *)fx)->f09 = (phase_byte + 1);
+            ((StgRec *)shutter)->f09 = (phase_byte + 1);
             return;
         }
         return;
@@ -1410,56 +1406,52 @@ void func_80126914(StgFx *fx) {
             func_80053A08(0, 0xB);
             D_800C1C84[0] &= ~1;
             D_800B526D[0] |= 0x40;
-            ((StgRec *)fx)->f09 = (((StgRec *)fx)->f09 + 1);
+            ((StgRec *)shutter)->f09 = (((StgRec *)shutter)->f09 + 1);
             return;
         }
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
             if (Sce_flag_test(0x5AU) != 0) {
-                ((StgRec *)fx)->f09 = (((StgRec *)fx)->f09 + 1);
+                ((StgRec *)shutter)->f09 = (((StgRec *)shutter)->f09 + 1);
                 return;
             }
             D_800B526D[0] &= 0xBF;
-            ((StgRec *)fx)->f09 = 0U;
+            ((StgRec *)shutter)->f09 = 0U;
             return;
         }
         break;
     case 3:
-        if ((s8)((StgRec *)fx)->f0E == 0x20) {
+        if ((s8)((StgRec *)shutter)->f0E == 0x20) {
             func_8001A008(0x105, 0, 0);
         }
-        countdown = (u8)((StgRec *)fx)->f0E - 1;
-        ((StgRec *)fx)->f0E = countdown;
+        countdown = (u8)((StgRec *)shutter)->f0E - 1;
+        ((StgRec *)shutter)->f0E = countdown;
         if (((u32)countdown << 0x18) == 0) {
             func_8001A008(0x185, 0, 0);
             func_8003AC9C(Map_cell_tile((s16 *)D_8013361C), 0x10060200);
             func_8003AC9C(Map_cell_tile((s16 *)(D_8013361C + 0x28)), 0x10060300);
             D_800B526D[0] &= 0xBF;
-            ((StgRec *)fx)->f08 = 2;
+            ((StgRec *)shutter)->f08 = 2;
         }
         break;
     }
 }
 
-/* Switch on f09. Case 0: when the word D_800C1C84[0] has mask 0x2: f09++. Case 1: when D_80098A58
- * has no mask 0x08000000: func_80053A08(0, 0xF), clear mask 0x2 in D_800C1C84[0], set mask 0x40 in
- * D_800B526D[0], f09++. Case 2: when D_80098A58 has no mask 0x08000000: if Sce_flag_test(0x5B) !=
- * 0, f09++; otherwise clear mask 0x40 in D_800B526D[0] and f09 = 0. Case 3: when (s8)f0E == 0x20:
- * func_8001A008(0x105, 0, 0); then f0E -= 1 (stored as s8), and when it is 0: func_8001A008(0x185,
- * 0, 0), func_8003AC9C(Map_cell_tile(D_80133624), 0x10060200), the same with D_80133624 + 0x28 and
- * 0x10060300, clear mask 0x40 in D_800B526D[0], f08 = 2. */
-void func_80126AF0(StgFx *fx) {
+/* Waits for the key question, then checks scene flag 0x5B.
+ * If the key was accepted, counts down, plays the shutter sounds
+ * and updates both map cells before advancing the shutter mode. */
+void MainGate_step_key_shutter_1(StgFx *shutter) {
     s32 phase;
     s32 countdown;
     u32 phase_byte;
 
-    phase_byte = ((StgRec *)fx)->f09;
+    phase_byte = ((StgRec *)shutter)->f09;
     phase = phase_byte & 0xFF; /* mask 0xFF kept: without it 19 differing lines, size 476 -> 472 B (formlint) */
     switch (phase) {
     case 0:
         if (D_800C1C84[0] & 2) {
-            ((StgRec *)fx)->f09 = (phase_byte + 1);
+            ((StgRec *)shutter)->f09 = (phase_byte + 1);
             return;
         }
         return;
@@ -1468,56 +1460,52 @@ void func_80126AF0(StgFx *fx) {
             func_80053A08(0, 0xF);
             D_800C1C84[0] &= ~2;
             D_800B526D[0] |= 0x40;
-            ((StgRec *)fx)->f09 = (((StgRec *)fx)->f09 + 1);
+            ((StgRec *)shutter)->f09 = (((StgRec *)shutter)->f09 + 1);
             return;
         }
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
             if (Sce_flag_test(0x5BU) != 0) {
-                ((StgRec *)fx)->f09 = (((StgRec *)fx)->f09 + 1);
+                ((StgRec *)shutter)->f09 = (((StgRec *)shutter)->f09 + 1);
                 return;
             }
             D_800B526D[0] &= 0xBF;
-            ((StgRec *)fx)->f09 = 0U;
+            ((StgRec *)shutter)->f09 = 0U;
             return;
         }
         break;
     case 3:
-        if ((s8)((StgRec *)fx)->f0E == 0x20) {
+        if ((s8)((StgRec *)shutter)->f0E == 0x20) {
             func_8001A008(0x105, 0, 0);
         }
-        countdown = (u8)((StgRec *)fx)->f0E - 1;
-        ((StgRec *)fx)->f0E = countdown;
+        countdown = (u8)((StgRec *)shutter)->f0E - 1;
+        ((StgRec *)shutter)->f0E = countdown;
         if (((u32)countdown << 0x18) == 0) {
             func_8001A008(0x185, 0, 0);
             func_8003AC9C(Map_cell_tile((s16 *)D_80133624), 0x10060200);
             func_8003AC9C(Map_cell_tile((s16 *)(D_80133624 + 0x28)), 0x10060300);
             D_800B526D[0] &= 0xBF;
-            ((StgRec *)fx)->f08 = 2;
+            ((StgRec *)shutter)->f08 = 2;
         }
         break;
     }
 }
 
-/* Switch on f09. Case 0: when the word D_800C1C84[0] has mask 0x4: f09++. Case 1: when
- * D_80098A58 has no mask 0x08000000: func_80053A08(0, 0x11), clear mask 0x4 in D_800C1C84[0],
- * set mask 0x40 in D_800B526D[0], f09++. Case 2: when D_80098A58 has no mask 0x08000000: if
- * Sce_flag_test(0x5C) != 0, f09++; otherwise clear mask 0x40 in D_800B526D[0] and f09 = 0.
- * Case 3: when (s8)f0E == 0x20: func_8001A008(0x105, 0, 0); then f0E -= 1 (stored as s8), and when it
- * is 0: func_8001A008(0x185, 0, 0), func_8003AC9C(Map_cell_tile(D_8013362C), 0x10060200), the
- * same with D_8013362C + 0x28 and 0x10060300, clear mask 0x40 in D_800B526D[0], f08 = 2. */
-void func_80126CCC(StgFx *fx) {
+/* Waits for the key question, then checks scene flag 0x5C.
+ * If the key was accepted, counts down, plays the shutter sounds
+ * and updates both map cells before advancing the shutter mode. */
+void MainGate_step_key_shutter_2(StgFx *shutter) {
     s32 phase;
     s32 countdown;
     u32 phase_byte;
 
-    phase_byte = ((StgRec *)fx)->f09;
+    phase_byte = ((StgRec *)shutter)->f09;
     phase = phase_byte & 0xFF; /* mask 0xFF kept: without it 19 differing lines, size 476 -> 472 B (formlint) */
     switch (phase) {
     case 0:
         if (D_800C1C84[0] & 4) {
-            ((StgRec *)fx)->f09 = (phase_byte + 1);
+            ((StgRec *)shutter)->f09 = (phase_byte + 1);
             return;
         }
         return;
@@ -1526,33 +1514,33 @@ void func_80126CCC(StgFx *fx) {
             func_80053A08(0, 0x11);
             D_800C1C84[0] &= ~4;
             D_800B526D[0] |= 0x40;
-            ((StgRec *)fx)->f09 = (((StgRec *)fx)->f09 + 1);
+            ((StgRec *)shutter)->f09 = (((StgRec *)shutter)->f09 + 1);
             return;
         }
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
             if (Sce_flag_test(0x5CU) != 0) {
-                ((StgRec *)fx)->f09 = (((StgRec *)fx)->f09 + 1);
+                ((StgRec *)shutter)->f09 = (((StgRec *)shutter)->f09 + 1);
                 return;
             }
             D_800B526D[0] &= 0xBF;
-            ((StgRec *)fx)->f09 = 0U;
+            ((StgRec *)shutter)->f09 = 0U;
             return;
         }
         break;
     case 3:
-        if ((s8)((StgRec *)fx)->f0E == 0x20) {
+        if ((s8)((StgRec *)shutter)->f0E == 0x20) {
             func_8001A008(0x105, 0, 0);
         }
-        countdown = (u8)((StgRec *)fx)->f0E - 1;
-        ((StgRec *)fx)->f0E = countdown;
+        countdown = (u8)((StgRec *)shutter)->f0E - 1;
+        ((StgRec *)shutter)->f0E = countdown;
         if (((u32)countdown << 0x18) == 0) {
             func_8001A008(0x185, 0, 0);
             func_8003AC9C(Map_cell_tile((s16 *)D_8013362C), 0x10060200);
             func_8003AC9C(Map_cell_tile((s16 *)(D_8013362C + 0x28)), 0x10060300);
             D_800B526D[0] &= 0xBF;
-            ((StgRec *)fx)->f08 = 2;
+            ((StgRec *)shutter)->f08 = 2;
         }
         break;
     }

@@ -33,7 +33,7 @@ u8 *func_80031598(void);
 s32 Nearobj_slot_take(u8 *fx, s32 addr);
 void Player_start_hit_effect(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side);
 /* A halfword of a table row chosen by the byte +0x4F7 of the slot arg1 of the record (the sibling of func_800375D4, func_80037604, func_80037634): declared as
- * returning the int the caller func_80042F78 adds with (an s16 return would add a sign extension at its call; the definition's code is the same). */
+ * returning the int the caller Weapon_step_normal_attack adds with (an s16 return would add a sign extension at its call; the definition's code is the same). */
 s32 func_80037664(u8 *arg0, s32 arg1);
 /* The class of an animation-set number (0x40 picks the second joint layout of func_8002FE74's callers in actor_anim.c and game_800358F0.c). */
 s32 func_8002FE74(u32 arg0);
@@ -50,11 +50,11 @@ static inline s32 Player_row_offset(s8 slot) {
 /* The slot arg1 of the record's table halfword by the byte +0x4F4 (func_80043E78 ORs it with 0x08000000): an int return for the same reason. */
 s32 func_800375D4(u8 *arg0, s32 arg1);
 /* The actor record handlers of src/main/game_8003BE40.c and game_800426F8.c that call each other and the functests: the record is a byte pointer.
- * Actor_move_local moves the record by the three turn halfwords, func_800423DC gives the animation byte +0x104, func_80040764 and Weapon_dispatch_normal are record handlers
+ * Actor_move_local moves the record by the three turn halfwords, func_800423DC gives the animation byte +0x104, Actor_try_sideways_leap and Weapon_dispatch_normal are record handlers
  * (the latter dispatches Weapon_normal_handlers by the byte +0x171). */
 void Actor_move_local(u8 *rec, s16 forward, s16 up, s16 side);
 s32 func_800423DC(u8 *arg0);
-s32 func_80040764(u8 *arg0);
+s32 Actor_try_sideways_leap(u8 *actor);
 void Weapon_dispatch_normal(u8 *arg0);
 s32 func_80042458(u8 *arg0);
 void Weapon_dispatch_special(u8 *rec); /* the same dispatch by the byte +0x170 through Weapon_special_handlers */
@@ -80,10 +80,10 @@ void func_8005D4C0(void);
 s32 func_8003081C(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 d);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 void func_800176DC(void *src, void *dst, s32 blocks);
-s32 func_80031268(void *from, void *to); /* the bearing (0x1000 = a turn) of the position at `from` (halfwords x +0, z +4) to the one at `to`, +0x800 (game_8002D004.c) */
+s32 Math_bearing_between_positions(void *from, void *to); /* the bearing (0x1000 = a turn) of the position at `from` (halfwords x +0, z +4) to the one at `to`, +0x800 (game_8002D004.c) */
 s32 func_8003129C(void *from, void *to); /* the elevation (0x1000 - ratan2(horizontal distance, dy), & 0xFFF; halfwords x +0, y +2, z +4) of the same two positions (game_8002D004.c) */
-void func_80039630(s32 arg0, s32 arg1); /* game_80037534.c, asm */
-void func_800394AC(void); /* the camera's turn-around (game_80037534.c) */
+void Camera_set_aim_pitch(s32 pitch, s32 unused);
+void Camera_reset_aim_view(void);
 void Camera_start_player(void); /* the camera's start on the player (game_80037534.c) */
 
 /* The actor-record handlers and helpers of game_8003BE40.c that its FUNCTIONAL functions call and that the pc_functest tests and doubles (src/pc/functest/wraps.c) consume: one declaration each,
@@ -91,15 +91,15 @@ void Camera_start_player(void); /* the camera's start on the player (game_800375
 void func_8003EEC0(u8 *rec); /* one step of the player record's aim at a target record */
 void func_8003D6DC(u8 *rec); /* an action handler's animation pick and turn step */
 void Actor_turn_heading(u8 *rec, s32 turn, s32 flag); /* turns the heading +0x56 towards the bearing +0x10A */
-s32 func_8003F224(u8 *rec, s32 arg1);
+s32 Actor_manual_aim_requested(u8 *actor, s32 unused);
 void Actor_anim_request(void *rec, u8 anim, s16 phase, u8 force); /* starts animation `anim` of the record */
 s32 func_80042044(u8 *rec, s32 a1, s32 a2); /* steps the turn +0xB4 */
-void func_80041EF4(u8 *rec, s32 accel_step, s32 speed_limit);
-void Actor_aim_pitch_step(u8 *rec, s32 accel_step, s32 speed_limit, u32 sel); /* the button step func_80041EF4 calls: the selector is one of the two pad halfwords */
+void Actor_aim_pitch_from_input(u8 *actor, s32 accel_step, s32 speed_limit);
+void Actor_aim_pitch_step(u8 *rec, s32 accel_step, s32 speed_limit, u32 sel); /* the button step Actor_aim_pitch_from_input calls: the selector is one of the two pad halfwords */
 s32 func_80042094(u8 *rec, s32 turn_step, s32 turn_limit, s32 force); /* the R2 turn step: Actor_turn_accel or +0xB4 = 0, with the animation when `force` */
 s32 Actor_turn_accel(u8 *rec, s32 a1, s32 a2, s32 a3); /* steps the turn +0xB4 by a1 up to a2 (returns 1 or 2) */
 s32 func_80041044(u8 *rec);
-s32 func_80041158(u8 *rec);
+s32 func_80041158(u8 *actor);
 
 /* Three helpers of main that the actor handlers, the stage-object handlers and the functests share (the one declaration is included by the definitions, the callers and the test
  * wrappers): Actor_action_flags_reset and func_800423C8 (src/main/game_8003BE40.c) reset and set the animation flags of an actor record (+0x174, +0x175, +0x177 and the copies +0x100 / +0x104;
