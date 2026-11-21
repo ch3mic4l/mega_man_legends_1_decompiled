@@ -323,7 +323,7 @@ void Flutter_cue_01_step_scene_49_actor_3(StgRec *arg0);
 void func_80101FBC(StgRec *arg0);
 void func_8010208C(StgRec *arg0);
 void Flutter_cue_04_set_scene_49_actor_bytes(StgRec *arg0);
-void func_8010218C(StgRec *arg0);
+void Flutter_cue_05_advance_scene_49_actor_0(StgRec *arg0);
 void func_801021BC(StgRec *arg0);
 void func_80102294(StgHdlRec *arg0);
 void func_801024E4(ObjHdr *arg0);

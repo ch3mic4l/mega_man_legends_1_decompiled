@@ -592,6 +592,10 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1b:func_80101FBC` (proposed) | `Flutter_cue_02_step_scene_49_actors` | func | Behaviour (m7-stgsingle2 r1). `D_8010DF28` cue 2 changes actors' modes and starts the fade. The scene slot 5 pointer is loaded by casting across the declared `StgPos` halfwords at +0x38. |
+| `st1b:func_8010208C` (proposed) | `Flutter_cue_03_step_scene_49_actors` | func | Behaviour (m7-stgsingle2 r1). `D_8010DF28` cue 3 releases earlier actors and starts new modes. It also reads the slot 5 pointer through a cast across the `StgPos` halfwords at +0x38. |
+| `st1b:func_80101724` (proposed) | `Flutter_cue_01_step_scene_48_actor_2` | func | Behaviour (m7-stgsingle2 r1). `D_8010DD68` cue 1 advances and resets actor slot 2. Its `PS1_P_LOW` access to slot 5 still reads the address by casting across `StgPos` at +0x38. The low-RAM write is documented in `docs/playthrough/4-maingate-ending.md`. |
+| `st1b 0x8010218C` | `Flutter_cue_05_advance_scene_49_actor_0` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010DF28` cue 5; increments the state of the actor linked at 0x24. |
 | `st1b:func_801051F4` (proposed) | `Flutter_step_actor_rise` | func | Behaviour (m7-stgsingle2 r1). `D_8010E6F8[1]` updates Y and vertical velocity. Formlint matched widening the state local to s32 and removing a u8 cast. The naming pass keeps both forms. |
 | `st1b 0x80106C2C` | `Flutter_step_actor_retreat` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010E794[5]` via `func_80106D54`; `func_8002FEA4` applies -0x40 along the actor's facing. |
 | `st1b 0x801066F4` | `Flutter_init_facing_dialogue_actor` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010E788[0]`; computes heading delta via `func_80031BEC` for the interaction logic in `func_80106810`. |

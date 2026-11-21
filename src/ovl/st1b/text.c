@@ -1230,13 +1230,13 @@ void Flutter_cue_04_set_scene_49_actor_bytes(StgRec *scene) {
     }
 }
 
-/* On f10 == 0: the record at f24 state += 1. */
-void func_8010218C(StgRec *linked_objarg0) {
-    StgRec *linked_obj;
+/* Advances actor slot 0 on the first frame of cue 5. */
+void Flutter_cue_05_advance_scene_49_actor_0(StgRec *scene) {
+    StgRec *actor;
 
-    if (linked_objarg0->f10 == 0) {
-        linked_obj = PS1_P(StgRec, linked_objarg0->f24);
-        linked_obj->state += 1;
+    if (scene->f10 == 0) {
+        actor = PS1_P(StgRec, scene->f24);
+        actor->state += 1;
     }
 }
 
