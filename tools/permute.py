@@ -364,7 +364,7 @@ def identities(relocs, rodata, own, text_at=None):
         ("sym", name, addend)       a symbol (external or not) by name, or ("sec", section, addend) for a section symbol
         ("data", offset)            a `.rodata` place the function owns, as an offset in target.o's `.rodata`
     A `.rodata` reference is named through the labels: by symbol, or (a section symbol) the object's label at or before
-    the address. Any other label is a symbol like every external one (`D_80010000` is defined in `.rodata` of the
+    the address. Any other label is a symbol like every external one (`Debug_exception_name_table` is defined in `.rodata` of the
     expected object of main, and undefined in target.o: the same symbol, by name). In target.o the function's own labels are local, so a reference is `.rodata + offset`; in the expected
     object it is the label's name (defined there in main, undefined in an overlay). Both become the offset of that
     label in target.o (`own`: name -> offset) plus the addend, which keeps distinct labels distinct.

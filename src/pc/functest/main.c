@@ -118,7 +118,7 @@ static const struct {
     {"st05_Stg_run_periodic_spawn", functest_st05_Stg_run_periodic_spawn},
     {"Hud_life_gauge_close", functest_Hud_life_gauge_close},
     {"st0a_func_801099DC", functest_st0a_func_801099DC},
-    {"func_800137D4", functest_func_800137D4},
+    {"Title_update_scene_frame", functest_Title_update_scene_frame},
     {"Game_step_frame", functest_Game_step_frame},
     {"func_800238B4", functest_func_800238B4},
     {"func_80051BE4", functest_func_80051BE4},

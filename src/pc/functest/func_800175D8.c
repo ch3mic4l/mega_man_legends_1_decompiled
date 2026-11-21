@@ -9,7 +9,7 @@
  * game_800155A4.c, an acknowledged deviation): what is left to prove is that both calls return, keep the caller's frame (a canary in the
  * caller's locals, also across a nested pair) and leave every byte of ps1ram and of the scratchpad as it was (no stray store, in
  * particular none into D_80098B44 or the scratchpad stack area, which the native caller does not use). Both are called through their
- * `__real_` aliases (FUNCTEST_DOUBLES: func_800137D4.c replaces them). Negative control: a perturbed snapshot must compare different. */
+ * `__real_` aliases (FUNCTEST_DOUBLES: Title_update_scene_frame.c replaces them). Negative control: a perturbed snapshot must compare different. */
 #include "functest.h"
 
 #include "common.h"

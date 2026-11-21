@@ -1411,15 +1411,15 @@ def _group_end(toks, j):
 def _may_end_in_callee(name, macros):
     """Whether an invocation `name(...)` may expand to text ending in a function-like macro's name, which would then take a following
     parenthesized group as its arguments (m7-checkhard2fix r1 P2). False only when every definition it reaches ends provably in no
-    macro name: an identifier that is no macro and no parameter, a call `f(...)` of such an identifier, a parenthesized group, or a token
-    that is no identifier."""
+    macro name: an identifier that is no macro and no parameter and is not the right operand of `##` (a pasted name may form a macro's
+    name), a call `f(...)` of such an identifier, a parenthesized group, or a token that is no identifier."""
     for target in _macro_targets(name, macros):
         if isinstance(target, str):
             return True
         params, body = target
         if not body:
             continue
-        last = body[-1]
+        last, at = body[-1], len(body) - 1
         if last == ")":
             k, depth = len(body) - 1, 0
             while k >= 0:
@@ -1432,7 +1432,9 @@ def _may_end_in_callee(name, macros):
                 return True
             if k == 0 or not re.fullmatch(r"[A-Za-z_]\w*", body[k - 1]):
                 continue
-            last = body[k - 1]
+            last, at = body[k - 1], k - 1
+        if (at > 0 and body[at - 1] == "##") or (at > 1 and body[at - 2:at] == ("#", "#")):   # `##` (pp_tokens) or `#` `#` (flat_tokens)
+            return True                 # a pasted name (`DR ## OP`): the token it forms is unknown here (m7-lintharden1, checkhard3 r1 P3)
         if re.fullmatch(r"[A-Za-z_]\w*", last) and (last in macros or last in params or last == "__VA_ARGS__"):
             return True
     return False

@@ -143,7 +143,7 @@ covered:** byte offsets 1 and 3, a split across windows, any address computed by
 | form | result |
 |---|---|
 | aligned, function entries | IDX, HED, HD2, STG, PBD, MSG 0 words. MDT 13 words (5 values: 0x80108008 x6, 0x8012800C x3, 0x8010010C x2, 0x8010025C x1; decoy 51 words, 9 values); EBD 15 (4 values: 0x80111170 x7, 0x8012800C x4, 0x80080000 `ChangeClearPAD` x3, 0x80116F08 x1; decoy 9, 8 values). All in cell data runs or `leaf` nodes, repeated; at decoy level |
-| aligned, main data symbols | IDX, HED, HD2, STG, PBD 0; MDT 4 words (D_80098008, D_8009800C x2, D_80098020), EBD 8 (D_800813F0 x8), MSG 1 (D_80010000); decoy 0, 3, 0 words |
+| aligned, main data symbols | IDX, HED, HD2, STG, PBD 0; MDT 4 words (D_80098008, D_8009800C x2, D_80098020), EBD 8 (D_800813F0 x8), MSG 1 (Debug_exception_name_table); decoy 0, 3, 0 words |
 | the other forms | not interpretable: e.g. function entries tagged form STG 7,621 words (414 values) against a decoy of 1,464 (201), EBD 3,176 (260) against 2,589 (203), kuseg STG 1,929 (114) against 323 (38); split MDT 370 (54) against 1,347 (42); unaligned at or below decoy except STG (2 words, 1 value, against 0); the data-symbol counts show the same pattern (MDT split 386 words, 8 values, against 41, 2). Byte-pattern constants repeat (the most frequent STG tagged hits are repeated values such as 0x1010xxxx words), the function set is dense in the overlay window, and the decoy has another density: the counts neither show nor exclude a reference |
 
 So: **no typed field and no 4-aligned 0x80xxxxxx word names a function entry in a pointer field; the data scans do not
@@ -183,7 +183,7 @@ By rule B.1 stage 3 (the target of an address stored in disc data stays ps1ram-b
 resident image** (0 of 56,408), and candidates are in-chunk by construction. **8,169 unresolved words (5,233 in distinct
 payloads) land in the resident image by value**, so the list is *not established empty*: it is "none confirmed, unresolved by
 representation". Conservative until the consumer evidence settles it: the words that equal a main object **exactly** are
-MDT D_80098008, D_8009800C, D_80098020, EBD D_800813F0 (8 words) and MSG D_80010000 (five data symbols); all sit in runs of
+MDT D_80098008, D_8009800C, D_80098020, EBD D_800813F0 (8 words) and MSG Debug_exception_name_table (five data symbols); all sit in runs of
 constants by appearance, none in a decoded pointer field. Keep those five objects ps1ram-backed (they are not candidates for a
 native C definition under B.1 stage 3) until a consumer or trace shows they are constants. What would settle the whole row: the
 consumer decode of MDT cell data and EBD leaves, or the Redux trace above.

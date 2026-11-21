@@ -12,7 +12,7 @@
 #include <stdint.h>
 #include <string.h>
 void func_80011C90(void);
-void func_800131FC(void);
+void Boot_run_task(void);
 extern s32 (*ft_scene_vsync)(s32);
 #define DB 0xC0C48u
 #define FLAGS 0x98800u
@@ -66,7 +66,7 @@ static int run_bounded(void){int result=setjmp(done);if(result==0)func_80011C90(
 static void model(void){
     unsigned pass,lim,buf,db;u32 value;
     event(FTG_FRAME_BOOT,0,0);if(readword(expected,0x97864)==0)event(FTG_FRAME_STARTUP,0,0);
-    event(FTG_FRAME_INIT,0,0);event(FTG_FRAME_THREAD,0,(long long)(intptr_t)func_800131FC);
+    event(FTG_FRAME_INIT,0,0);event(FTG_FRAME_THREAD,0,(long long)(intptr_t)Boot_run_task);
     for(pass=0;pass<2;pass++){
         lim=sp[1];
         if(readword(expected,0x98888)<lim){event(FTG_FRAME_IDLE,1,0);event(FTG_FRAME_IDLE,1,0);}

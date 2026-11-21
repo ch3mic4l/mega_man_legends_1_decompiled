@@ -7826,3 +7826,59 @@ Lane1's m7-mainname4 r1 identified the camera position and angle setters from th
 Lane1's m7-mainname6 r1 identified the 16-byte quadrant base angle table at 0x800891F0. The linked heading calculation selects a 32-bit base angle from the signs of the X and Z deltas, then adjusts it by the calculated angle. The table's consumer matches after defining its signed fixed-point arithmetic. The heading function name remains a proposal because its st1a caller is under a lane1 claim.
 
 Lane1's m7-mainname4 r1 identified takeoff rows 0x04, 0x0D, 0x0F and 0x11 by the linked handler table and actor flag stores. Row 0x04 requests entry 2, and the other three request entry 0. The distinct handler addresses, including the equal bodies in rows 0x0D and 0x0F, match with a word mask shared by the two visibility-flag stores.
+## m7-mainname6 r1
+
+The three deferred merge-preflight retries and three boot and scheduler names
+cover six MATCHING functions (1,572 B). The names follow the linked dispatch
+tables and the code that calls or is called by each function.
+
+- `game_80014AC0.c`: `func_800150E0` → `Motion_step_object` (748 B).
+  State 1 in `D_80082104` advances the motion script on countdown expiry
+  and updates position, sound and animation. The parameter spellings
+  `rec` and `sub` preserve the inherited layout annotations.
+- `game.c`: `func_80012C80` → `Thread_slots_run` (400 B).
+  The frame loop invokes a pass over four slots. The pass checks
+  each slot's state and countdown and handles pending reopens.
+- `game.c`: `func_800137D4` → `Title_update_scene_frame` (188 B).
+  The title screen states call the helper to step objects, update
+  the camera and link the large ordering table to display slot 4.
+  The PC equivalence fixture and its registrations use the new name.
+- `game.c`: `func_800131FC` → `Boot_run_task` (112 B).
+  The frame entry starts it in slot 0. It clears the two-byte task
+  state, dispatches `Boot_task_handlers` and yields between steps.
+- `game.c`: `func_80012938` → `Debug_install_crash_handler` (80 B).
+  The boot system initialization registers and enables the BIOS
+  exception event with `func_8001246C` as handler.
+- `game_8002037C.c`: `func_8002037C` → `Debug_clear_text_queue` (44 B).
+  System initialization invokes it to reset the queue end to the
+  text buffer and to clear the first byte and two debug state bytes.
+
+The data names and their recorded extents come from the same linked layout.
+
+- `game.c`: `Debug_crash_header_rows` contains three eight-byte crash
+  header records. `Debug_crash_hex_format` is the eight-byte linked
+  extent containing the `%08x` format. `Debug_exception_name_table`
+  contains sixteen PS1 string addresses. `Thread_routine_defaults`
+  contains nine routine addresses that scheduler setup copies to RAM.
+- `game_8001DDE4.c`: `Scene_script_record_address`, `Scene_script_total_frames`
+  and `Scene_script_first_selector_frames` are three separate four-byte
+  state words. `func_8001F20C` stores the record address. The step and advance
+  helpers maintain the total and first-selector durations.
+- `game_80043F34.c`: `StgFx_spray_angle_steps` contains seventeen halfwords
+  indexed by the capped count. `StgFx_spray_type_rows` contains six rows of
+  sixteen type bytes, ranging from zero through five. Those types index the
+  six halfwords of `StgFx_spray_horizontal_speeds`. Both bursts in
+  `func_80046B34` choose from seven linked rows in `Stage_pickup_spray_type_rows`.
+- `game_8001F23C.c`: seven two-byte stage bank IDs name the first halfword
+  at their respective linked stage sound pointers. The corresponding
+  `Stage_main_step` bank lookup reads that halfword. The following entry
+  IDs and adjoining extents keep their current declarations.
+
+Comment and local-name work covers the FAKEMATCH frame loop and actor
+allocator, and the FUNCTIONAL crash screen, scene camera and boot title
+starter. Their proposed names stay in the registry. The heading table
+name is a proposal because its use in `func_8001E83C` exposes an inherited
+signed shift. The pickup scale proposal stays open because type 4 in
+`func_80046B34` reads past the four-halfword linked extent into the
+sprite radii. The pickup horizontal speed lookup likewise reads type 4
+from its neighboring vertical speed table.

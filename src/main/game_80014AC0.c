@@ -7,7 +7,7 @@
 
 extern u32 Motion_script_rows[]; /* per-kind tables (rows of addresses, indexed by the record's byte at +3) */
 extern u8 Motion_object_collision_bounds[];  /* six signed halfwords with the object collision bounds */
-void func_800150E0(u8 *rec, u8 *sub);
+void Motion_step_object(u8 *rec, u8 *sub);
 void func_8002F9C4(u8 *rec, u8 *arg1);
 
 /* Marks the stage object live, looks up its stage entry and clears the motion fields.
@@ -53,7 +53,7 @@ void Motion_init_object(u8 *obj, u8 *motion) {
         *(s16 *)(motion + 0xC) = 0;
         *(s16 *)(motion + 0xE) = 0;
         obj[8]++;
-        func_800150E0(obj, motion);
+        Motion_step_object(obj, motion);
     }
 }
 
@@ -64,7 +64,7 @@ void Motion_init_object(u8 *obj, u8 *motion) {
  * at +0x158, a jump (26) and a stop that puts the record in state 2 (27). Opcode 0 ends the step: the countdown becomes the operand - 1.
  * An opcode outside 0..27 loops on the same word. The script address and the index are read again at every use, as the asm does, and case 27 comes
  * before case 26 as the asm lays them out (case 26's index store is the one the other cases' stores cross-jump into). */
-/* The start of the object's motion state (sub, at +0x348 of the record; it goes on: +0x14 keeps the previous +0x13, see func_800150E0): the script address,
+/* The start of the object's motion state (sub, at +0x348 of the record; it goes on: +0x14 keeps the previous +0x13, see Motion_step_object): the script address,
  * the read index in halfwords, the countdown, the deltas, the move-by-angle flag. */
 typedef struct {
     u32 code;       /* the script (a PS1 address) */
@@ -220,7 +220,7 @@ void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 /* Updates an active stage object in slot 1 of D_80082104. Takes a snapshot, advances Motion_script_run
  * when the countdown expires, and applies velocity and motion deltas. Services sound requests and
  * refreshes animation when the motion state or facing changes. sub is the object's motion state. */
-void func_800150E0(u8 *rec, u8 *sub) {
+void Motion_step_object(u8 *rec, u8 *sub) {
     s32 x, y, z;
 
     rec[0xAD] = rec[0xAC];

@@ -176,7 +176,7 @@ def main(argv=None):
                 # the cap ran out with no failure seen: inconclusive, not a failure (t193/t194 2026-11-20 aborted on bare timeouts);
                 # the merge goes on and the gate runs the full suite
                 print(f"mergetests: INCONCLUSIVE timeout after {left} s with no failure; the gate covers the rest")
-                break
+                return 0
             ids += found or [f"pytest exit {p.returncode}"]
             break
     if not ids:
