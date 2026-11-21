@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. Synthetic scripts and table words.
- * Shared by st19_St19_step_group_09_actor_cues.c and st19_St19_step_group_0B_actor_cues.c (m7-incview1fix2): the real-callee mode of the two scene-script
+ * Shared by st19_func_801141F4.c and st19_func_801158C4.c (m7-incview1fix2): the real-callee mode of the two scene-script
  * step tests. There the generic hook forwards the two cursor initialisers and the stepper to their production bodies
  * (__real_st19__..., not the FTG_D doubles' side effects) and this file models them independently from the asm, on the
  * St19ScriptCur at +0x4E0 by PS1-layout offsets: an initialiser clears the index and the shown byte, sets the byte shown

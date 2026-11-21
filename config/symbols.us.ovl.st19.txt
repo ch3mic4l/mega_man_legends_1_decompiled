@@ -33,5 +33,3 @@ Stg_flags_220_advance = 0x8010D62C; // type:func
 Stg_player_in_reach = 0x8010D578; // type:func
 Stg_flag_681_set = 0x8010D6D8; // type:func
 Stg_script_cursors_advance = 0x80111EFC; // type:func
-St19_step_group_09_actor_cues = 0x801141F4;
-St19_step_group_0B_actor_cues = 0x801158C4;

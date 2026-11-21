@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. Synthetic RAM, record and scene words.
- * Independent asm model of st19 St19_step_group_0B_actor_cues (a scene-script step, the twin of St19_step_group_09_actor_cues): the three
+ * Independent asm model of st19 func_801158C4 (a scene-script step, the twin of func_801141F4): the three
  * position copies and the fAC byte copy, the f08 == 0 set-up (stores in asm order,
  * func_8002F9C4 first, the two sub-record inits, f08 reloaded after them), the
  * dispatch call, the switch on D_800C4C50 read after it (jtbl_80100514: every case
@@ -19,7 +19,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-void st19__St19_step_group_0B_actor_cues(ObjHdr *);
+void st19__func_801158C4(ObjHdr *);
 void __real_st19__func_80116060(void *, St19ScriptCur *, s32);
 void __real_st19__func_80116038(void *, St19ScriptCur *, s32);
 void __real_st19__func_80116088(StgRec *, St19ScriptCur *);
@@ -178,7 +178,7 @@ static void real_frame(int w) {
     which = w; rc_which = w; nlog = 0;
     if (w == 1) {
         ram = ps1ram; ft_gen_hook = hook; ft_hook_anim = rc_anim;
-        st19__St19_step_group_0B_actor_cues((ObjHdr *)(ps1ram + ACT));
+        st19__func_801158C4((ObjHdr *)(ps1ram + ACT));
         ft_gen_hook = NULL; ft_hook_anim = NULL;
     } else model(0);
 }
@@ -240,7 +240,7 @@ static void real_explicit(void) {
     FT_CHECK(rc_alog[1][4].kind == FTA_D404 && rc_alog[1][4].a == 5); FT_CHECK(rc_alog[1][6].kind == FTA_D404 && rc_alog[1][6].a == 6);
     real = 0;
 }
-void functest_st19_St19_step_group_0B_actor_cues(void) {
+void functest_st19_func_801158C4(void) {
     u8 *save = malloc(PS1_RAM_SIZE), saved_scratch[PS1_SCRATCH_SIZE];
     u32 i, k; int want, f, seen[NFLAW + 1] = {0};
     FT_CHECK(save != NULL); if (!save) return;
@@ -253,7 +253,7 @@ void functest_st19_St19_step_group_0B_actor_cues(void) {
         memcpy(ps1ram, initial, PS1_RAM_SIZE); memset(g_scratch, 0x6B, PS1_SCRATCH_SIZE); memset(scratch_expected, 0x6B, PS1_SCRATCH_SIZE);
         ram = ps1ram; which = 1; nlog = 0; wpos = 0;
         ft_gen_hook = hook;
-        st19__St19_step_group_0B_actor_cues((ObjHdr *)(ps1ram + ACT));
+        st19__func_801158C4((ObjHdr *)(ps1ram + ACT));
         ft_gen_hook = NULL;
         FT_CHECK(nlog == want); FT_CHECK(memcmp(logs[0], logs[1], sizeof logs[0]) == 0);
         k = 0; while (k < PS1_RAM_SIZE && expected[k] == ps1ram[k]) k++;
