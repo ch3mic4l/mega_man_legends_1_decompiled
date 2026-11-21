@@ -2928,7 +2928,7 @@ void func_80111E7C(StgRec *rec) {
         if (func_80042238((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
-            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: word over bytes 0x0C..0x0F */
+            STG_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
             func_80063BC8((s32)PS1_A(&rec->pos), 2, 0, 0xA);
             D_800B5334 = 0;
             rec->f09 = rec->f09 + 1;
