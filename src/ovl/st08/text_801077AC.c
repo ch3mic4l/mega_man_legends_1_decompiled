@@ -2085,8 +2085,9 @@ void Stg_route_aim_point(StgRec *r) {
 
 void func_8010B774(StgMove *arg0);
 s32 func_8001A050(s32 id, StgPos *pos);
-/* Per-frame: f44 steps by f4C until it equals the halfword at +0xEA; func_8002FEA4(rec, f44, 0, 0), func_8010B774(rec). +0xE0 takes the old +0xDC and +0xDC the new func_800302E4 distance from pos to waypoint D_80114034[byte +0xEC] (8-byte entries). When the distance has grown (+0xE0 < +0xDC) the waypoint index advances: at 0xD it sets f09 = 3, f4C = 0x200, calls func_8001A050(0x180, &pos) and returns; otherwise f09 = 2, +0xE4 = bearing to the new waypoint (& 0xFFF), +0xE6 = |f56 - +0xE4| & 0xFFF folded to 0x1000 - x when it is 0x800 or more, and +0xE8 = +0xE6 / 2. */
-void func_8010AF40(StgRec *r) {
+/* Per-frame: f44 steps by f4C until it equals the halfword at +0xEA; func_8002FEA4(rec, f44, 0, 0), func_8010B774(rec). +0xE0 takes the old +0xDC and +0xDC the new func_800302E4 distance from pos to waypoint D_80114034[byte +0xEC] (8-byte entries). When the distance has grown (+0xE0 < +0xDC) the waypoint index advances: at 0xD it sets f09 = 3, f4C = 0x200, calls func_8001A050(0x180, &pos) and returns; otherwise f09 = 2, +0xE4 = bearing to the new waypoint (& 0xFFF), +0xE6 = |f56 - +0xE4| & 0xFFF folded to 0x1000 - x when it is 0x800 or more, and +0xE8 = +0xE6 / 2.
+ * Slot 1 of the route actor's mode table D_80114010 (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_walk_to_point(StgRec *r) {
     s32 new_bearing;
     s16 move;
     s16 turn;

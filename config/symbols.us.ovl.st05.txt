@@ -157,3 +157,4 @@ Stg_run_turn_countdown = 0x80110214; // type:func
 Stg_route_turn_advance = 0x80123878; // type:func
 Stg_track_place_record = 0x80121314; // type:func
 Stg_route_aim_point = 0x801236A0; // type:func
+Stg_route_walk_to_point = 0x80123718; // type:func

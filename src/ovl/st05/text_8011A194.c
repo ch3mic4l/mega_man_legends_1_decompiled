@@ -5505,8 +5505,9 @@ void func_80123F4C(StgMove *arg0);
  * sets +0xDC to func_800302E4 from the position to the D_801321F0 entry at the byte +0xEC. When the new value is greater than the old,
  * +0xEC goes up by 1. At 0xD the record goes to f09 3 with f4C 0x200 and sound 0x180 (func_8001A050), returns. Otherwise f09 is 2,
  * +0xE4 is the func_80031198 angle to the next entry (mask 0xFFF), +0xE6 is |f56 - +0xE4| masked by 0xFFF (reduced to 0x1000 minus
- * that when it is 0x800 or more) and +0xE8 is half of it. */
-void func_80123718(StgRec *obj) {
+ * that when it is 0x800 or more) and +0xE8 is half of it.
+ * Slot 1 of the route actor's mode table D_801321CC (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_walk_to_point(StgRec *obj) {
     s32 target_heading;
     /* NEEDED (formlint): local `speed`: s16 -> s32: 12 differing lines. */
     s16 speed;

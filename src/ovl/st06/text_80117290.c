@@ -3896,8 +3896,9 @@ void Stg_route_aim_point(StgRec *r) {
 /* f09 handler: f44 steps by f4C until it equals the s16 at +0xEA; func_8002FEA4(r, f44, 0, 0), func_80120368(r); +0xE0 = old +0xDC,
    +0xDC = func_800302E4(+0x14, D_8012B884 + byte[+0xEC] * 8). When +0xE0 < +0xDC: byte[+0xEC]++. At 0xD: f09 = 3, f4C = 0x200,
    func_8001A050(0x180, +0x14). Else f09 = 2, +0xE4 = func_80031198(+0x14, D_8012B884 + n*8) & 0xFFF, +0xE6 = |f56 - +0xE4| & 0xFFF
-   (0x1000 - it when >= 0x800), +0xE8 = +0xE6 / 2. */
-void func_8011FB34(StgRec *r) {
+   (0x1000 - it when >= 0x800), +0xE8 = +0xE6 / 2.
+ * Slot 1 of the route actor's mode table D_8012B860 (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_walk_to_point(StgRec *r) {
     s32 ang12;
     /* NEEDED: Widening the current heading to s32 changes 12 lines (352 -> 352 B). */
     s16 cur_f44;

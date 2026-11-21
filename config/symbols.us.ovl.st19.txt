@@ -152,3 +152,4 @@ St19_step_actor_clip_05 = 0x80114AEC; // type:func
 St19_group_09_step_clip_02 = 0x80113C30; // type:func
 St19_step_actor_clip_10 = 0x80115764; // type:func
 Stg_route_aim_point = 0x8010B474; // type:func
+Stg_route_walk_to_point = 0x8010B4EC; // type:func

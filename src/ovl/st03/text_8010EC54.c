@@ -1489,8 +1489,9 @@ void func_80111A50(StgMove *mv);
 /* When f44 differs from the halfword at +0xEA it grows by f4C (once per call). Calls func_8002FEA4(rec, f44, 0, 0) and func_80111A50(rec), moves the word at +0xDC to +0xE0 and stores
  * func_800302E4(pos, D_80117388 + i * 8) at +0xDC (i = the byte at +0xEC). When the old value is below the new one, i++: when i is then 0xD, f09 = 3, f4C = 0x200 and func_8001A050(0x180, pos);
  * otherwise (i not 0xD) f09 = 2, the halfword at +0xE4 = func_80031198(pos, D_80117388 + i * 8) & 0xFFF, the halfword at +0xE6 = |f56 - that| & 0xFFF (0x1000 minus it from 0x800 up)
- * and the halfword at +0xE8 = half of the one at +0xE6. */
-void func_8011121C(StgRec *rec) {
+ * and the halfword at +0xE8 = half of the one at +0xE6.
+ * Slot 1 of the route actor's mode table D_80117364 (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_walk_to_point(StgRec *rec) {
     s32 ang;
     s16 f44v;
     s16 adiff;

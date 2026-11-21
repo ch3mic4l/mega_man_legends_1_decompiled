@@ -118,3 +118,4 @@ St06_cutscene_stage_step = 0x80105D20; // type:func
 Stg_route_turn_advance = 0x8011FC94; // type:func
 Stg_track_place_record = 0x8011CA58; // type:func
 Stg_route_aim_point = 0x8011FABC; // type:func
+Stg_route_walk_to_point = 0x8011FB34; // type:func

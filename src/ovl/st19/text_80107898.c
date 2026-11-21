@@ -1878,8 +1878,9 @@ void func_8010BD20(StgMove *arg0);
  * sound 0x180 and returns. Otherwise it sets the byte at +9 to 2, the halfword at +0xE4 to the
  * func_80031198 angle to the next point (& 0xFFF), the halfword at +0xE6 to the absolute
  * difference from f56 (& 0xFFF, replaced by 0x1000 minus it when 0x800 or more) and the halfword
- * at +0xE8 to half of that. */
-void func_8010B4EC(StgRec *r) {
+ * at +0xE8 to half of that.
+ * Slot 1 of the route actor's mode table D_8011817C (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_walk_to_point(StgRec *r) {
     s32 ang;
     s16 spd;
     s16 adiff;
