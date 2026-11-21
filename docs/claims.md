@@ -1280,7 +1280,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle6 r1: st05/text.c 80104000, 801044F4, 80104BD0 raid deployment and dialogue callbacks; st03/text_8010B444.c 8010B858 Forest actor step and its declaration lines | in review: rename and source evidence in docs/naming.md |
 | farmhits (lane1) | m7-stgsingle6 r1: st05/text.c 80103E68 raid player approach, st08/text_8010B248.c 8010BDC0 scene object initializer, st0b/text.c 80101070 entry request and its st0b declarations and calls | in review: raid approach; Uptown and Lake Jyun entry sections released |
 | farmhits (lane1) | m7-stgsingle6 r1: st05/text.c 8010105C title display actor turn | in review: rename and source evidence in docs/naming.md |
-| lane3 | m7-stgpair1 r1 (from 61727f0519): naming pass on stage families of 2 or 3 copies (`src/ovl/st*`, MATCHING first, largest first); each family named is listed in `docs/naming.md` section "m7-stgpair1 r1"; sections other lanes hold are skipped | r1 done 2026-11-21: 66 families named (141 functions), MATCHING only; the list is in `docs/naming.md` |
+| lane3 | m7-stgpair1 r1 (from 61727f0519): naming pass on stage families of 2 or 3 copies (`src/ovl/st*`, MATCHING first, largest first); each family named is listed in `docs/naming.md` section "m7-stgpair1 r1"; sections other lanes hold are skipped | r1 done 2026-11-21: 66 families named (139 functions), MATCHING only; the list is in `docs/naming.md` |
 
 ## Coordination point: `game_80037534.c`
 

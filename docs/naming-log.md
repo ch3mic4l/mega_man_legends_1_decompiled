@@ -8482,7 +8482,7 @@ Scope: the naming pass on the stage overlays' FUNCTIONAL functions still called 
 - Family leads for lane6 include the st07 `801046A0` effect variant dispatcher and the st00 `801172FC` sprite dispatcher. The st04 `801053BC` and st0f `80103E08` dialogue selectors have equivalent roles under closely related player-turn dispatchers. The report lists their peers and the larger masked-body families.
 ## m7-stgpair1 r1
 
-- Named 66 stage families of 2 or 3 identical copies: 59 of 2 copies and 7 of 3, which is 141 functions and 80,232 linked bytes (37,796 B counting one copy per family). All are MATCHING. Each family has a short comment above every copy and a `docs/naming.md` row (section "m7-stgpair1 r1") that cites the table entry or the behaviour behind the name.
+- Named 66 stage families of 2 or 3 identical copies: 59 of 2 copies and 7 of 3, which is 139 functions and 75,464 linked bytes (35,412 B counting one copy per family). All are MATCHING. Each family has a short comment above every copy and a `docs/naming.md` row (section "m7-stgpair1 r1") that cites the table entry or the behaviour behind the name.
 - Kinds named through their tables:
   - The st00/st09 child actor and the st00/st09 two-child actor with its states.
   - The st1a/st1d gunner.
