@@ -38,7 +38,7 @@ s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10[];
 
 
-void func_801018CC(void *arg0);
+void Stg_update_score_scene(void *arg0);
 
 void func_800318D8(u8 *arg0);
 
@@ -860,7 +860,7 @@ PS1_LAYOUT(St08SceneMotion, 0x4C);
 /* Run the score scene through motion, messages, ranking and reward states.
  * Read the player and scene gates, update motion and stage state, and call
  * the score display helpers every frame, including while waiting. */
-void func_801018CC(void *record) {
+void Stg_update_score_scene(void *record) {
     StgRec *controller = (StgRec *)record;
     St08SceneMotion *motion = (St08SceneMotion *)D_800BC730;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
@@ -976,13 +976,13 @@ void func_801018CC(void *record) {
     func_8005C230(D_800C4C54[0]); func_8005C23C(D_800C4C52[0]);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_801018CC);
+INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", Stg_update_score_scene);
 #endif
 
 
-/* One-call wrapper: func_801018CC(record). */
+/* One-call wrapper: Stg_update_score_scene(record). */
 void func_80101F84(void *record) {
-    func_801018CC(record);
+    Stg_update_score_scene(record);
 }
 
 extern u32 D_80113228[];

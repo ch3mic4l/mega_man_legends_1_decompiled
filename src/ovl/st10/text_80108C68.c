@@ -60,8 +60,8 @@ extern u8 D_80110074[];
 void func_80100A44(TitleCtl *h);
 extern u8 D_8011007C[];
 void func_80100A90(TitleCtl *h);
-s32 func_80100B94(TitleCtl *h);
-s32 func_80100BB4(TitleCtl *h);
+s32 Stg_flag_1FF_set_areas_2_3(TitleCtl *h);
+s32 Stg_flag_1FF_set_areas_4_5(TitleCtl *h);
 extern u32 D_80110138[];
 void func_80100BD4(StgRec *arg0);
 void func_80100E38(StgHdlRec *arg0);
@@ -69,8 +69,8 @@ void func_80100E60(StgHdlRec *arg0);
 void func_80101178(StgHdlRec *arg0);
 void func_80101794(u8 *arg0);
 extern u32 D_80114424[];
-void func_80102338(ObjHdr *arg0);
-void func_801026F0(StgRec *arg0);
+void Stg_near_actor_run(ObjHdr *arg0);
+void Stg_near_actor_release(StgRec *arg0);
 extern u32 D_80114454[];
 void Stg_idle_run(StgRec *arg0);
 extern u8 D_80114464[][16];
@@ -79,7 +79,7 @@ void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
 void Stg_idle_action_end(StgRec *arg0);
-void func_80102898(StgRec *arg0);
+void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 D_801144A4[];
 void Stg_near_mode1_run(StgRec *arg0);
 void func_801028F0(StgRec *arg0);
@@ -90,7 +90,7 @@ extern u8 D_80114530[];
 void func_80102948(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_80102AAC(StgRec *arg0);
-void func_80102B90(StgRec *arg0);
+void Stg_near_mode1_wait(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_80102BB8(StgRec *arg0);
 void func_80102C34(StgRec *arg0);
@@ -105,51 +105,51 @@ void func_80102FDC(StgRec *arg0);
 extern u8 D_8011456C[][16];
 extern u8 D_8011455C[];
 void func_80103010(StgRec *arg0);
-void func_80103480(StgRec *arg0);
+void Stg_near_mode2_wait(StgRec *arg0);
 void func_801034A8(StgRec *arg0);
 void func_80103550(StgRec *arg0);
 extern u32 D_8011459C[];
 void Stg_wander_run(StgRec *arg0);
 void Stg_wander_init(StgRec *arg0);
-void func_80103A3C(StgRec *arg0);
+void Stg_wander_wait(StgRec *arg0);
 void Stg_wander_circle(StgRec *arg0);
 void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 D_80114608[];
 void Stg_near_mode4_run(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
-void func_80103BFC(StgRec *arg0);
+void Stg_near_mode4_face_begin(StgRec *arg0);
 extern u32 D_80098A58;
 extern s8 D_800987B0[];
-void func_80103CE8(StgRec *arg0);
-void func_80103DBC(StgRec *arg0);
-u8 func_80103E60(StgRec *);
-void func_80103EE4(StgRec *arg0);
+void Stg_near_mode4_face_track(StgRec *arg0);
+void Stg_near_mode4_face_anim_wait(StgRec *arg0);
+u8 Stg_near_face_skip_turn_back(StgRec *);
+void Stg_near_mode4_face_end(StgRec *arg0);
 extern u32 D_80114618[];
 void Stg_near_mode5_run(StgRec *arg0);
-void func_80103FE4(StgRec *arg0);
-void func_801040D0(StgRec *arg0);
-void func_801041A4(StgRec *arg0);
+void Stg_near_mode5_face_begin(StgRec *arg0);
+void Stg_near_mode5_face_track(StgRec *arg0);
+void Stg_near_mode5_face_end(StgRec *arg0);
 extern u32 D_80114624[];
 void Stg_near_mode6_run(StgRec *arg0);
-void func_801042A4(StgRec *arg0);
-void func_801043F8(StgRec *arg0);
-void func_80104448(StgRec *arg0);
+void Stg_near_mode6_begin(StgRec *arg0);
+void Stg_near_mode6_behind_wait(StgRec *arg0);
+void Stg_near_mode6_behind_end(StgRec *arg0);
 extern u32 D_8011463C[];
 void Stg_near_mode7_run(StgRec *arg0);
 u32 func_8003A13C(void);
-void func_80104648(StgRec *arg0);
+void Stg_near_mode7_request_post(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
-void func_801046D0(StgRec *arg0);
-void func_80104788(StgRec *arg0);
+void Stg_near_mode7_face_track(StgRec *arg0);
+void Stg_near_mode7_play_wait(StgRec *arg0);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
-void func_801047E0(StgRec *arg0);
+void Stg_near_mode7_face_end(StgRec *arg0);
 extern u32 D_80114650[];
 void Stg_near_mode8_run(StgRec *arg0);
-void func_801048F0(StgRec *arg0);
-void func_801049D8(StgRec *arg0);
-void func_80104A58(StgRec *arg0);
+void Stg_near_mode8_face_begin(StgRec *arg0);
+void Stg_near_mode8_face_track(StgRec *arg0);
+void Stg_near_mode8_face_end(StgRec *arg0);
 void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_80104C00(s32 arg0);
 extern u8 D_801143A8[];
@@ -787,11 +787,11 @@ void func_80109E50(StgRec *proj) {
             to_target[1] >>= 2;
             to_target[2] >>= 2;
         }
-        PS1_RESIDUE(dir.pad); /* VectorNormalS writes vx/vy/vz only; func_80033F04 may copy the whole vector */
+        PS1_RESIDUE(dir.pad); /* VectorNormalS writes vx/vy/vz only; Math_steer_direction may copy the whole vector */
         VectorNormalS((VECTOR *)to_target, &dir);
         turn_a = *(s32 *)(D_80114750 + proj->f03 * 0x2C);
         turn_b = *(s32 *)(D_80114754 + proj->f03 * 0x2C);
-        func_80033F04(&heading, &dir, (SVECTOR *)((u8 *)proj + 0xCC), turn_a, turn_b); /* PS1-layout */
+        Math_steer_direction(&heading, &dir, (SVECTOR *)((u8 *)proj + 0xCC), turn_a, turn_b); /* PS1-layout */
         *(SVECTOR *)((u8 *)proj + 0xCC) = heading; /* PS1-layout */
         speed = proj->f6E; /* f6E read again below: one cached local gives 18 differing lines, 1144 -> 1140 B (formlint) */
         proj->f44 = (heading.vx * speed) >> 4;
@@ -1123,25 +1123,26 @@ void func_8010ABD8(StgRec *obj, StgFx *fx) {
 typedef void StgFnArgs3(StgRec *, u32, u32);
 extern u32 D_801148CC[];
 
-/* Copies f1C, f20, f24, f28 into f34, f38, f3C, f40; pos2 = pos; rot2 = rot; calls D_801148CC[f08](r, f24, f28). */
-void func_8010AC08(ObjHdr *hdr) {
-    StgRec *r = (StgRec *)hdr;
+/* Copies the current fixed position, position and rotation to the actor's saved fields.
+ * Dispatches through the actor state table with the saved Z and f28 word. */
+void Stg_snapshot_yass_actor_motion(ObjHdr *header) {
+    StgRec *actor = (StgRec *)header;
     s32 fixed_x;
     u32 fixed_y;
     u32 fixed_z;
     u32 saved_f28;
 
-    fixed_x = r->f1C;
-    fixed_y = r->f20;
-    fixed_z = r->f24;
-    saved_f28 = r->f28;
-    r->f34 = fixed_x;
-    STG_SET_HALF_PAIR_WORD(r->f38.x, r->f38.y, fixed_y);
-    STG_SET_HALF_PAIR_WORD(r->f38.z, r->f38.w, fixed_z);
-    r->f40 = saved_f28;
-    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
-    ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
-    PS1_FN(StgFnArgs3, D_801148CC[r->f08])(r, fixed_z, saved_f28);
+    fixed_x = actor->f1C;
+    fixed_y = actor->f20;
+    fixed_z = actor->f24;
+    saved_f28 = actor->f28;
+    actor->f34 = fixed_x;
+    STG_SET_HALF_PAIR_WORD(actor->f38.x, actor->f38.y, fixed_y);
+    STG_SET_HALF_PAIR_WORD(actor->f38.z, actor->f38.w, fixed_z);
+    actor->f40 = saved_f28;
+    ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+    ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
+    PS1_FN(StgFnArgs3, D_801148CC[actor->f08])(actor, fixed_z, saved_f28);
 }
 
 
@@ -1238,8 +1239,9 @@ extern u32 D_801148E0[];
 
 void func_80051BAC(u8 *rec);
 
-/* Calls D_801148E0[f08](r), then func_80051BAC(r). */
-void func_8010AF4C(ObjHdr *obj) {
+/* Per-frame step of a stage record: runs its state handler by f08, then func_80051BAC queues it (flag byte mask 3) and clears +0x7C.
+ * Calls D_801148E0[f08](r), then func_80051BAC(r). */
+void Stg_dispatch_and_queue_contact(ObjHdr *obj) {
     StgRec *r = (StgRec *)obj;
 
     PS1_FN(StgFn, D_801148E0[r->f08])(r);
@@ -1249,7 +1251,7 @@ void func_8010AF4C(ObjHdr *obj) {
 extern u8 D_801148D4[];
 extern s8 D_800B56B8[];
 extern s8 D_800B56B7[];
-void func_8010B660(StgRec *rec, s32 mode);
+void Stg_shot_fx_spawn(StgRec *rec, s32 mode);
 void Stg_near_obj_register(StgRec *obj);
 typedef struct { s32 a, b, c, d; } St10P16; /* four words copied as one unit */
 PS1_LAYOUT(St10P16, 16);
@@ -1351,13 +1353,14 @@ void Stg_shot_init(StgRec *shot) {
     shot->f02 = 0x2E;
     shot->f0B = func_80037634(D_800B51B0, 2);
     shot->f08++;
-    func_8010B660(shot, 0);
+    Stg_shot_fx_spawn(shot, 0);
     Stg_near_obj_register(shot);
     func_8001A050(0x120, &shot->pos);
 }
 
-/* When func_80037694(r, 0) is nonzero or f7C is nonzero: calls func_800318D8(r) if f03 has mask 0x40, otherwise func_80031930(r); then func_8010B660(r, 1) and returns. Otherwise f34, 0x38, 0x3C, f40 = f1C, f20, f24, f28 and the position at 0x2C = pos. Then f0B--: when it was nonzero, f1C += f44 << 8, f20 += f46 << 8, f24 += f48 << 8; pos.x, y, z and the halfwords at 0xAC, fAE, fB0 = the high halfwords of f1C, f20, f24; Stg_near_obj_register(r). When f0B was 0: func_800318D8(r) if f03 has mask 0x40, otherwise func_80031930(r). */
-void func_8010B3A4(StgRec *r) {
+/* Per-frame step of an aimed shot (shl_02's Shl_update_aimed_shot is the same code).
+ * When func_80037694(r, 0) is nonzero or f7C is nonzero: calls func_800318D8(r) if f03 has mask 0x40, otherwise func_80031930(r); then Stg_shot_fx_spawn(r, 1) and returns. Otherwise f34, 0x38, 0x3C, f40 = f1C, f20, f24, f28 and the position at 0x2C = pos. Then f0B--: when it was nonzero, f1C += f44 << 8, f20 += f46 << 8, f24 += f48 << 8; pos.x, y, z and the halfwords at 0xAC, fAE, fB0 = the high halfwords of f1C, f20, f24; Stg_near_obj_register(r). When f0B was 0: func_800318D8(r) if f03 has mask 0x40, otherwise func_80031930(r). */
+void Stg_update_aimed_shot(StgRec *r) {
     u32 x;
     u32 y;
     u32 z;
@@ -1368,7 +1371,7 @@ void func_8010B3A4(StgRec *r) {
         } else {
             func_80031930((u8 *)r);
         }
-        func_8010B660(r, 1);
+        Stg_shot_fx_spawn(r, 1);
         return;
     }
     r->f34 = r->f1C;
@@ -1431,7 +1434,7 @@ void Stg_near_obj_register(StgRec *obj) {
  * velocity (+0x44, +0x46, +0x48) to +0x30. The shot kinds 0x40..0x42 (byte +3) give the new record's byte +3 as mode + 0x10, the others mode; its word +0x40 is the shot's
  * yaw (+0x64) turned a quarter turn (+0x400 for 0x40 and the others, -0x400 for 0x41; & 0xFFF), or 0xFFFF for the kind 0x42.
  * The same function as st05's Stg_shot_fx_spawn (identical asm: tools/families.py). */
-void func_8010B660(StgRec *rec, s32 mode) {
+void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
     u32 kind; /* the kind byte f03, read once */
     StgFx *fx;
 

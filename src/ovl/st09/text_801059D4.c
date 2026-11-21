@@ -1497,11 +1497,11 @@ void Stg_kind_actor_init(u8 *obj) {
 }
 
 extern u32 D_8011DF94[];
-s32 func_80109C94(StgRec *);
+s32 Stg_slot_hit_reaction(StgRec *);
 s32 Stg_react_pick_weighted(StgRec *arg0);
 
 /* The per-frame wrapper of an actor slot whose group sits at +0x348 (the twin of st00 func_80104BE4 with the state handler row D_8011DF94 and the helpers
- * func_80109C94 and Stg_react_pick_weighted): group flag 0x20 sets or clears flag 0x10 from func_8003648C on +0x36C; flag 2 runs func_80109C94; the handler runs; flag 1
+ * Stg_slot_hit_reaction and Stg_react_pick_weighted): group flag 0x20 sets or clears flag 0x10 from func_8003648C on +0x36C; flag 2 runs Stg_slot_hit_reaction; the handler runs; flag 1
  * (state done) turns the states 4 and 5 into 3, state 3 into 2 with flag 0x10 and anything else into Stg_react_pick_weighted, then clears +0xA and flag 1. Counts +0x352 down; with
  * flag 0x80 counts +0x37E down and on underflow starts an effect record (kind 5, 0x80, 0x41, the position) and the sound 0xA1 at +0x180. */
 void func_80108A8C(u8 *h) {
@@ -1517,7 +1517,7 @@ void func_80108A8C(u8 *h) {
         }
     }
     if (s->flags & 2) {
-        func_80109C94(rec);
+        Stg_slot_hit_reaction(rec);
     }
     PS1_FN(StgFn, D_8011DF94[rec->f09])(rec);
     if (s->flags & 1) {
@@ -2007,10 +2007,10 @@ s32 Stg_react_pick_weighted(StgRec *r) {
  * below the length (and bit 0x20000000 clear) the sound is 0xA0, else sound 0xA2 and the turn: func_80031198 gives the bearing to the target (the record's position, or the
  * origin when group +0x22 bit 0 is clear) as the new yaw +0x56 (its opposite when the bearing is more than a quarter turn from the current yaw), +0x9 = 4 and +0xA, +0x352 clear.
  * Without group flag 8 the counter is only tested for the sound (0xA0, or 0xA2 at or above the length). Then +0x15E = 0x7FFF. The twin of st00's func_801041B0 for the group at +0x348.
- * The same function as st00's func_80105DEC (identical asm: tools/families.py). */
+ * The same function as st00's Stg_slot_hit_reaction (identical asm: tools/families.py). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a pointer to a local, taken at the start only to keep &origin in a saved register (D7, D10); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */
-s32 func_80109C94(StgRec *rec) {
+s32 Stg_slot_hit_reaction(StgRec *rec) {
     SVECTOR origin = {0, 0, 0, 0};
     SVECTOR *to_origin = &origin; /* the pointer keeps &origin in a register (s2) from the start, as the original does; passing &origin directly rebuilds it at the call */
     StgTail348 *grp = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
@@ -2066,7 +2066,7 @@ s32 func_80109C94(StgRec *rec) {
     return 1;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", func_80109C94);
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", Stg_slot_hit_reaction);
 /* The 8 zero bytes of the original's rodata that its `SVECTOR origin = {0, 0, 0, 0}` copy reads; the asm names them (the C above compiled to the same bytes). */
 const SVECTOR D_80100180 = {0, 0, 0, 0};
 #endif

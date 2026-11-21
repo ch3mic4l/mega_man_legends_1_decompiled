@@ -3,13 +3,13 @@
  * The expectation comes from the original asm (Chase_step_toward_object.s of the matching build's split), read instruction by instruction, blk the 0x14-byte record:
  *
  *   - the id (blk+6) picks the object through func_80036294; a nonzero first byte, a word at +0x80 up to 0x2EFFFFF, state blk+7 == 1;
- *   - the move: sp30 = object position - blk position (each axis within the 0x687E window), VectorNormalS, func_80033F04 steers the velocity (blk+8..+0xC),
+ *   - the move: sp30 = object position - blk position (each axis within the 0x687E window), VectorNormalS, Math_steer_direction steers the velocity (blk+8..+0xC),
  *     the position moves by (velocity * 25 >> 10), func_80049C54 checks the move at the full step and at the half step, the timer blk+0xE is decremented;
  *   - arrived: lw v1 = the word at blk+0x10 (the object's address as Nearobj_list_add stored it, masked with 0x7FFFFF: **no 0x80000000**, KUSEG, which the PS1
  *     dereferences as RAM), blk+7 = 0, blk+6 = 0, then **a0 = D_80098560 and a1 = word [v1+4] are both loaded before the store of D_80098560 - 1**, then
  *     the word [v1+4] = a1 | 1 (when v1+4 is D_80098560 itself, both reads see the old counter and the final word is old | 1, not (old - 1) | 1).
  *
- * The callees: func_80036294 and func_80049C54 are the real C (id 5 is the class 0 pool Player_work + 5 * 0x5F4, where the test puts its object); func_80033F04 is FUNCTIONAL (tested in its own
+ * The callees: func_80036294 and func_80049C54 are the real C (id 5 is the class 0 pool Player_work + 5 * 0x5F4, where the test puts its object); Math_steer_direction is FUNCTIONAL (tested in its own
  * file), so this test installs its own definition through the hook of wraps.h: **a labelled stand-in, not the production callee**: it leaves the velocity as it was (out = cur). The real
  * func_80049C54 runs on a scene of this test (every cell of the 16 x 16 grid the tile 1, the origin 62 / 62, record 1 with an empty box list: it answers 0 on both calls; the third
  * argument D_80097D18 is the three vector words, which it copies to S+0x124..0x12F, and the mask 0xFFFF; the second call's position (1009, 1985, 3019) is in S+0xC0 and S+0xC8 afterwards;
@@ -50,7 +50,7 @@ static int steer_calls;
 static u8 *steer_cur;
 static s32 steer_a, steer_b;
 
-/* stand-in: the velocity stays as it was (installed as the hook of func_80033F04 for this test's run, wraps.h) */
+/* stand-in: the velocity stays as it was (installed as the hook of Math_steer_direction for this test's run, wraps.h) */
 static void stand_in_33F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b) {
     (void)dir;
     steer_calls++;
@@ -187,7 +187,7 @@ void functest_Chase_step_toward_object(void) {
     memcpy(area_save, ps1ram + TS_AREA, sizeof(area_save));
     memcpy(tab_save, ps1ram + TAB_OFF, sizeof(tab_save));
     memcpy(hi_save, D_8008AA24, sizeof(hi_save));
-    ft_hook_func_80033F04 = stand_in_33F04;
+    ft_hook_Math_steer_direction = stand_in_33F04;
     run_case(0, 7);
     run_case(0, 1);
     run_case(1, 2); /* old 2: the asm ends at 3, a re-read after the store would end at 1 */
@@ -200,5 +200,5 @@ void functest_Chase_step_toward_object(void) {
     memcpy(ps1ram + TS_AREA, area_save, sizeof(area_save));
     memcpy(ps1ram + TAB_OFF, tab_save, sizeof(tab_save));
     memcpy(D_8008AA24, hi_save, sizeof(hi_save));
-    ft_hook_func_80033F04 = NULL;
+    ft_hook_Math_steer_direction = NULL;
 }

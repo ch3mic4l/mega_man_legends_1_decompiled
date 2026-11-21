@@ -2,7 +2,7 @@
  * the three tables the function reads are synthetic (formula of ours), written to the symbols' addresses in `ps1ram`. */
 /* Equivalence test of the FUNCTIONAL `func_8002786C` (src/main/game_800203A8.c): draws the parts of one player record into the ordering table: per part the matrix at
  * scratchpad 0xC0 is the parent's (scratchpad 0x08) times the part's matrix, its translation the parent's plus the parent's rotation applied to the part's short vector, then
- * the two mesh functions func_80027BE0 and func_80027D94 (the production C, tested by their own tests, not faked) draw the part's mesh. Stage rung of
+ * the two mesh functions Mesh_draw_gouraud_tris and Mesh_draw_gouraud_quads (the production C, tested by their own tests, not faked) draw the part's mesh. Stage rung of
  * `build/pc/fncov/default.json` (the stop at pass 7339).
  *
  * From the original asm, read instruction by instruction (func_8002786C.s of the matching build's split):
@@ -12,7 +12,7 @@
  *     (the halfwords at +0x1C8 + 32 * D_80089938[j] + 2c + {0, 6, 0xC}, zero-extended) into IR1..IR3, `mvmva 1,0,3,3,0` (the rotation times the IR vector), the three results as halfwords to
  *     0xC0 + 2c + {0, 6, 0xC}; control registers 0..4 again; the vector (the halfwords at +0x3A8 + 8 * D_80089938[j]) by `mvmva 1,0,0,3,0`, the three results to a stack
  *     triple; the translation words 0xD4, 0xD8, 0xDC = the parent's 0x1C, 0x20, 0x24 + the triple; control registers 0..7 from the eight words at 0xC0..0xDC; j + 1; then
- *     func_80027BE0 and func_80027D94 with (the word at 0xE8, ot, that + 0xC), the word read again before each call, and the word + 0x10 after.
+ *     Mesh_draw_gouraud_tris and Mesh_draw_gouraud_quads with (the word at 0xE8, ot, that + 0xC), the word read again before each call, and the word + 0x10 after.
  *
  * Expectations: (1) the literal rows (identity matrices and translations by construction; one non-commutative product by hand: Z90 times X90 = [[0,0,1],[1,0,0],[0,1,0]];
  * the screen words as in the mesh functions' tests), each against the complete image the rows determine: the last part's matrix and translation words, the word 0xE8, the
@@ -158,9 +158,9 @@ static void sx_model(u8 *pl, u32 *ot, SxPath *sp) {
             j++;
             sp->parts++;
             hdr = mt_rd32(g_scratch + 0xE8);
-            func_80027BE0((MeshHdr *)(ps1ram + (hdr & 0x1FFFFFu)), ot, (u32 *)(ps1ram + (hdr & 0x1FFFFFu) + 0xC));
+            Mesh_draw_gouraud_tris((MeshHdr *)(ps1ram + (hdr & 0x1FFFFFu)), ot, (u32 *)(ps1ram + (hdr & 0x1FFFFFu) + 0xC));
             hdr = mt_rd32(g_scratch + 0xE8);
-            func_80027D94((MeshHdr *)(ps1ram + (hdr & 0x1FFFFFu)), ot, (u32 *)(ps1ram + (hdr & 0x1FFFFFu) + 0xC));
+            Mesh_draw_gouraud_quads((MeshHdr *)(ps1ram + (hdr & 0x1FFFFFu)), ot, (u32 *)(ps1ram + (hdr & 0x1FFFFFu) + 0xC));
             mt_wr32(g_scratch, 0xE8, mt_rd32(g_scratch + 0xE8) + 0x10);
         }
     }

@@ -61,7 +61,7 @@ extern u8 D_8011CA94[], D_8011CA95[]; /* byte pairs: the u/v base of the six rou
 u8 *Model_table_entry(u32, u32);
 extern u32 D_8011D10C[]; /* the second animation script table (Stg_anim_start) */
 void func_800319F4(u8 *arg0);
-s32 func_80119B34(StgAnim *);
+s32 Stg_anim_advance(StgAnim *);
 void Stg_anim_palette_step(StgAnim *);
 extern u16 D_8011D178[], D_8011D17A[], D_8011D17C[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
 extern u8 D_800AD168[]; /* main's image-word table */
@@ -74,10 +74,10 @@ PS1_LAYOUT(StgTrig, 6);
 extern u8 D_800C4C48[]; /* main's scene record */
 extern s32 D_800C4C64;
 void func_8010C5D0(StgRec *, s32);
-void func_8010C6B8(StgRec *);
+void Stg_step_sequences_ab(StgRec *);
 extern s32 D_8011CD74[]; /* a table of s32 steps */
 extern u8 D_80122424;
-u8 *func_800316BC(void); /* main: the next free slot of the 16-slot pool of 0x24 bytes */
+u8 *Pool_take_classC0_object(void); /* main: the next free slot of the 16-slot pool of 0x24 bytes */
 typedef struct { u8 kind; u8 pad1; u8 f2; u8 f3; u8 f4; u8 f5; } StgPoolSlot; /* PS1-layout, partial: the pool slot's first bytes */
 PS1_LAYOUT(StgPoolSlot, 6); /* the view's extent, not the allocator's 0x24-byte stride */
 extern s8 D_80122428, D_8012242C, D_80122430, D_80122434, D_80122438;
@@ -139,7 +139,7 @@ void Stg_entry_setup(void);
 void St00_start_transition_from_event(void);
 /* A semi-transparent full-screen tile (320 x 240 at 0,0, colour r, g, b) and a draw-mode packet (texture page t), both taken from
  * the primitive buffer (the pointer in scratchpad 0x70, 0x28 bytes for each) and put at the head of the display buffer's ordering table. */
-void func_80100614(u8 r, u8 g, u8 b, u16 t);
+void Stg_draw_color_overlay(u8 r, u8 g, u8 b, u16 t);
 void func_80100738(TitleCtl *c);
 void func_801007F0(TitleCtl *c);
 void func_8010086C(TitleCtl *c);
@@ -271,7 +271,6 @@ void func_80107384(u8 *record_bytes);
 void func_8010ACE8(StgRec *rec);
 void func_8010C5D0(StgRec *rec, s32 table_index);
 void func_8010C644(StgRec *rec, s32 table_index);
-void func_8010C6B8(StgRec *a);
 /* The two cursors D_80122470 / D_80122474 walk a list of 6-byte triggers {u16 a, b, c}, terminated by a first byte of 0xFF: a
  * trigger fires when its a and b equal the scene record's pair (D_800C4C50/D_800C4C64 for the first list, the record
  * D_800C4C48's +8 and +0x1C for the second), runs its handler with c and the cursor moves on. */
@@ -370,10 +369,10 @@ void func_80110164(StgRec *, StgFx *);
 void func_8010F674(StgRec *rec);
 typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
 PS1_LAYOUT(StgBlk52, 0x34);
-void func_801101BC(StgRec *, StgFx *);
+void Stg_fill_position_effect_19(StgRec *, StgFx *);
 /* The hit handler of the record: func_8004B414's hit mask (0: nothing happens). With mask bit 0x1000 (a bounce) a vertical speed +0x46 within
  * +-0xA00 stops the record (the six speed halfwords cleared, returns 1), else +0x46 becomes |v * 0xA0| >> 8 and +0x44/+0x48 are halved. The hit
- * effect: in stage 0xB with the height +0x16 = -1 (bounce only) func_80031930, sound 0x102 and the effect func_801101BC (given func_80031618's
+ * effect: in stage 0xB with the height +0x16 = -1 (bounce only) func_80031930, sound 0x102 and the effect Stg_fill_position_effect_19 (given func_80031618's
  * record even when it is 0); else sound 0xB3 (not for the other mask in that stage case) and an effect record (kind 1, 0x83) that takes the 0x34
  * bytes at +0x88. func_8004AC8C gets the speeds and the mask. */
 s32 func_8010FDD4(StgRec *rec);
@@ -381,7 +380,6 @@ s32 func_8010FDD4(StgRec *rec);
  * fixed-point position +0x1C/+0x20/+0x24 moves by them << 8. The three halfword self-stores of the position (+0x14..+0x18) are in the original's code. */
 void Stg_integrate_clamped_velocity(StgRec *rec);
 void func_80110164(StgRec *rec, StgFx *fx);
-void func_801101BC(StgRec *rec, StgFx *fx);
 void func_80110834(StgRec *rec);
 extern u32 D_8011C88C[];
 void func_801116DC(ObjHdr *hdr);
@@ -452,61 +450,61 @@ void func_8001DA8C(u32);
  * At the end the four pad words are copied to their copies. */
 void Stg_watch_update(StgRec *rec) {
     /* PS1-layout: the words at 0x14 and 0x18 and the byte 0x1C of the record */
-    u32 *w = (u32 *)((u8 *)rec + 0x14);
-    u32 entry_addr = w[0]; /* the entry's address as stored (KSEG0 or KSEG1): w[1] gets the same form */
+    u32 *watch_fields = (u32 *)((u8 *)rec + 0x14);
+    u32 entry_addr = watch_fields[0]; /* the entry's address as stored (KSEG0 or KSEG1): watch_fields[1] gets the same form */
     StgWatch *ent = PS1_P(StgWatch, entry_addr);
     u8 *code, *slot;
 
     if (ent->end != -1) {
         do {
-            if (ent->key != (s8)((u8 *)w)[8]) {
+            if (ent->key != (s8)((u8 *)watch_fields)[8]) { /* PS1-layout */
                 u32 dx = (D_800B51C4[0] >> 9) - ent->x;
                 u32 dz = (D_800B51C8[0] >> 9) - ent->z;
 
                 if (dx < ent->w && dz < ent->h) {
-                    if ((s8)((u8 *)w)[8] != -1 && (slot = D_801224EC, D_801224ED[0] != 0xFF)) { /* PS1-layout */
+                    if ((s8)((u8 *)watch_fields)[8] != -1 && (slot = D_801224EC, D_801224ED[0] != 0xFF)) { /* PS1-layout */
                         code = slot + 1;
                         do {
-                            ObjHdr *o;
+                            ObjHdr *object;
 
                             switch (func_8002FE74(code[0])) {
                             case 0x20:
-                                o = (ObjHdr *)func_80036294(code[0]);
+                                object = (ObjHdr *)func_80036294(code[0]);
                                 if (STG_EDGE(D_800987E8, D_801224E0, code[0]) != 0) {
                                     goto notify;
                                 }
-                                ((u8 *)o)[8] = 2; /* PS1-layout: the state byte of the object */
-                                PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[o->kind])[o->sub])(o);
+                                ((u8 *)object)[8] = 2; /* PS1-layout: the state byte of the object */
+                                PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[object->kind])[object->sub])(object);
                                 code += 2;
                                 break;
                             case 0x40:
-                                o = (ObjHdr *)func_80036294(code[0]);
+                                object = (ObjHdr *)func_80036294(code[0]);
                                 if (STG_EDGE(D_80098B20, D_801224DC, code[0]) != 0) {
                                     goto notify;
                                 }
-                                ((u8 *)o)[8] = 2;
-                                PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)))[o->kind])[o->sub])(o);
+                                ((u8 *)object)[8] = 2; /* PS1-layout */
+                                PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)))[object->kind])[object->sub])(object);
                                 code += 2;
                                 break;
                             case 0x60:
-                                o = (ObjHdr *)func_80036294(code[0]);
+                                object = (ObjHdr *)func_80036294(code[0]);
                                 if (STG_EDGE(D_800987CC, D_801224E4, code[0]) != 0) {
                                     goto notify;
                                 }
-                                ((u8 *)o)[8] = 2;
-                                PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[o->kind])(o);
+                                ((u8 *)object)[8] = 2; /* PS1-layout */
+                                PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[object->kind])(object);
                                 code += 2;
                                 break;
                             case 0xE0:
-                                o = (ObjHdr *)func_80036294(code[0]);
+                                object = (ObjHdr *)func_80036294(code[0]);
                                 if (STG_EDGE(D_800989CC, D_801224E8, code[0]) != 0) {
                                 notify:
                                     code += 2;
                                     func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)slot[0] * 24 + 0x14));
                                     break;
                                 }
-                                ((u8 *)o)[8] = 2;
-                                PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)))[o->kind])(o);
+                                ((u8 *)object)[8] = 2; /* PS1-layout */
+                                PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)))[object->kind])(object);
                                 code += 2;
                                 break;
                             default:
@@ -516,7 +514,7 @@ void Stg_watch_update(StgRec *rec) {
                             slot += 2;
                         } while (code[0] != 0xFF);
                     }
-                    w[1] = entry_addr;
+                    watch_fields[1] = entry_addr;
                     rec->f08 = 2;
                 }
             } else if (slot = D_801224EC, D_801224ED[0] != 0xFF) {
@@ -1054,15 +1052,15 @@ void func_80112968(StgRec *door) {
     door->f08 = 0;
 }
 
-void func_801129D4(StgRec *);
+void Stg_scaling_object_init(StgRec *);
 void func_80112B28(StgRec *);
 
-/* An object-loop handler (D_8011A6CC[2], slot 0x6C): main calls it through ObjCall, the slot is viewed as a StgRec: the object that scales a model about the Y axis; state 0 is the init (func_801129D4), later passes run func_80112B28. */
+/* An object-loop handler (D_8011A6CC[2], slot 0x6C): main calls it through ObjCall, the slot is viewed as a StgRec: the object that scales a model about the Y axis; state 0 is the init (Stg_scaling_object_init), later passes run func_80112B28. */
 void func_80112994(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
         func_80112B28((StgRec *)h);
     } else {
-        func_801129D4((StgRec *)h);
+        Stg_scaling_object_init((StgRec *)h);
     }
 }
 
@@ -1072,7 +1070,7 @@ extern u16 D_8011C940[], D_8011C942[], D_8011C944[];
  * D_8011C940 (three halfwords per key), scale kind 100 (f0D, in percent), colour word 0x2C808080 at +0x40, pos.z = 0x1000 with pos.w = 0 (one word store on the
  * PS1, PS1_SET_HALF_PAIR), f20 and f28 = 0x1000, f1C, f24 and f2C..f34 cleared, f08 + 1. */
 #ifdef NON_MATCHING
-void func_801129D4(StgRec *obj) {
+void Stg_scaling_object_init(StgRec *obj) {
     obj->f00 |= 6;
     func_8002F9C4((u8 *)obj, &obj->f03);
     obj->f38.x = D_8011C940[obj->f03 * 3];
@@ -1091,7 +1089,7 @@ void func_801129D4(StgRec *obj) {
     obj->f08 += 1;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801129D4);
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", Stg_scaling_object_init);
 #endif
 
 /* Entry 0 of D_8011C94C (the sub-state table of the scaling object, indexed by f09): the object takes the sub-state its controller left in f0C. */
@@ -3081,16 +3079,17 @@ void func_801164A8(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801164A8);
 #endif
 
-/* A wait state of the object func_801164A8 tips over (the state after it, in its f08 order): the countdown f0B (8 after the tipping) runs down once a pass, and at 0 the
+/* main's StgFx_countdown_next is the same code.
+ * A wait state of the object func_801164A8 tips over (the state after it, in its f08 order): the countdown f0B (8 after the tipping) runs down once a pass, and at 0 the
  * object goes on to the next state (f08 + 1). */
-void func_80116658(StgRec *obj) {
+void Stg_fx_countdown_next(StgRec *obj) {
     obj->f0B--;
     if (obj->f0B == 0) {
         obj->f08++;
     }
 }
 
-/* The state that follows func_80116658's wait: spawns one kind-5 effect (0x80, 0x82) at the record's position moved back along the heading +0x30 by 100 (x and z by
+/* The state that follows Stg_fx_countdown_next's wait: spawns one kind-5 effect (0x80, 0x82) at the record's position moved back along the heading +0x30 by 100 (x and z by
  * sin/cos, the height unchanged) and sets f08 to 9. */
 void func_8011668C(StgRec *obj) {
     StgFx *fx;

@@ -185,7 +185,7 @@ extern u32 D_801079BC[];
 void func_80103CDC(StgRec *arg0);
 void func_80032488(void *rec);
 void func_801035F4(StgRec *a);
-void func_80103704(StgRec *h);
+void Stg_init_sequence_actor_cd(StgRec *h);
 void func_80103D8C(StgRec *);
 void func_80103D18(ObjHdr *h);
 extern u32 D_800C4C7C; /* the address of a stage-object record (PS1_P) */
@@ -1347,16 +1347,17 @@ void func_80105C28(StgRec *rec, s32 offset_x, s32 offset_y, s32 offset_z) {
 
 extern u32 Stg_anim_handlers[];
 
-/* Dispatches a palette-animation record through Stg_anim_handlers by state f08.
+/* The animation record's per-frame step: its state table holds Stg_anim_start (0) and Stg_anim_update (1).
+ * Dispatches a palette-animation record through Stg_anim_handlers by state f08.
  * The identical generic dispatcher family covers unrelated table owners; the address name is retained. */
-void func_80105D20(ObjHdr *hdr) {
+void Stg_anim_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, Stg_anim_handlers[obj->f08])(obj);
 }
 
 extern u32 Stg_anim_scripts[];
 extern u8 D_800AD168[]; /* main's image-word table */
-s32 func_80106054(StgAnim *animation);
+s32 Stg_anim_advance(StgAnim *animation);
 void func_800319F4(u8 *);
 
 /* Starts the script selected by script_id from Stg_anim_scripts, selects its image words
@@ -1370,19 +1371,20 @@ void Stg_anim_start(StgRec *rec) {
     ((StgAnim *)rec)->ticks_shown = 0;
     command = PS1_P(StgAnimCmd, ((StgAnim *)rec)->script);
     ((StgAnim *)rec)->cur_image = PS1_A(D_800AD168) + (command->lo + ((u32)command->hi << 8)) * 2;
-    if (func_80106054((StgAnim *)rec) != 0) {
+    if (Stg_anim_advance((StgAnim *)rec) != 0) {
         func_800319F4((u8 *)rec);
     }
     ((StgAnim *)rec)->f08 = 1;
 }
 
 void func_80105E60(StgRec *);
-/* Counts displayed ticks, advances an expired animation command and releases an ended
+/* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
+ * Counts displayed ticks, advances an expired animation command and releases an ended
  * record, then steps its palette. Proposed name: Stg_anim_update (copies outside pool). */
-void func_80105DF8(StgRec *rec) {
+void Stg_anim_update(StgRec *rec) {
     rec->f0D++;
     if (rec->f0C < (s8)rec->f0D) {
-        if (func_80106054((StgAnim *)rec)) {
+        if (Stg_anim_advance((StgAnim *)rec)) {
             func_800319F4((u8 *)rec);
         }
     }
@@ -1433,8 +1435,9 @@ void func_80105E60(StgRec *rec) {
  * reload the same entry); for any other negative value entry = script + (ctl & 0x7F) * 4. When ctl
  * is not negative entry += 4. Then entry_ticks = dur of the (new) entry, ticks_shown = 0,
  * cur_image = D_800AD168 + (lo + (hi << 8)) * 2, and returns 0. */
-/* Proposed name: Stg_anim_advance (copies outside pool). */
-s32 func_80106054(StgAnim *animation) {
+/* Moves the animation record to its next command (called by Stg_anim_update); -1 when the list has ended.
+ * Proposed name: Stg_anim_advance (copies outside pool). */
+s32 Stg_anim_advance(StgAnim *animation) {
     StgAnimCmd *c; /* current script command */
     s8 control; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */ /* NEEDED: local control; s8 -> s32: 9 differing lines, size 180 -> 172 B (formlint). */
     c = PS1_P(StgAnimCmd, animation->entry);
@@ -1454,7 +1457,7 @@ s32 func_80106054(StgAnim *animation) {
     c = PS1_P(StgAnimCmd, animation->entry);
     animation->entry_ticks = c->dur;
     animation->ticks_shown = 0;
-    animation->cur_image = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2; /* u8 hi is at most 255: hi << 8 is at most 65280, within signed int. */
+    animation->cur_image = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2; /* u8 hi is at most 255: hi << 8 is at most 65280, within signed int. */
     return 0;
 }
 
@@ -1470,7 +1473,7 @@ void func_80106108(StgRec *rec) {
 
     stage_base = -(Game_stage != STAGE_OPENING_FLIGHT) & 5;
     for (i = 0; i < 5; i++) {
-        fx = (StgFxNode *)func_800316BC();
+        fx = (StgFxNode *)Pool_take_classC0_object();
         if (fx != NULL) {
             fx->f2 = 6;
             fx->kind = 1;

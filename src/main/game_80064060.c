@@ -265,8 +265,10 @@ extern u32 D_8009892C[1];
 extern u8 D_8008EDC4[], D_8008EF64[], D_8008EFC4[], D_8008F048[], D_8008F060[], D_8008F200[], D_8008F260[], D_8008F2E4[];
 extern s8 D_800C1B6B[]; /* one byte; incomplete array keeps absolute addressing */
 
-/* Points the four table pointers D_80098844, D_8009884C, D_80098928 and D_8009892C at one of two sets of data tables: the second set when Game_work's mode byte D_800C1B6B is 2, else the first. */
-void func_8006471C(void) {
+/* Selects the four tables of stage row lists, one per record class.
+ * The scene's mode byte selects the alternate tables for mode 2.
+ * func_80047148 and func_80047228 use the lists to dispatch row words. */
+void Stage_select_kind_tables(void) {
     if (D_800C1B6B[0] == 2) {
         D_80098844 = PS1_A(D_8008F060);
         D_8009884C[0] = PS1_A(D_8008F200);
@@ -362,24 +364,25 @@ void Card_flush_hw_events(void) {
     TestEvent(D_80098724);
 }
 
-/* Card ready check for slot 0/1 (channel slot << 4). Returns 0 ready, 1 no card, 3 error/timeout, 4 new card; waits on the card events
- * and calls _card_info, _card_clear (a NEW card starts over unless it returns 1) and _card_load, then VSync(72). Called by the card file functions below.
- * The retry is a goto, as in the original: the asm recomputes slot << 4 at every call, which no C loop statement gives (m7-mainsecond3). */
+/* Checks readiness before card file I/O or formatting. Queries the slot with _card_info,
+ * clears a changed card and loads it with _card_load. Returns 0 for ready, 1 for no card,
+ * 3 for an error and 4 if the load reports a changed card. */
+/* Codegen: the goto lets cc1 recompute slot << 4 at each call (m7-mainsecond3). */
 s32 func_80064A7C(s32 slot) {
-    s32 r;
+    s32 event;
 
     VSync(0);
 retry:
     Card_flush_sw_events();
     _card_info((u32)slot << 4);
-    r = Card_wait_sw_event();
-    if (r == 3) {
+    event = Card_wait_sw_event();
+    if (event == 3) {
         return 3;
     }
-    if (r == 1) {
+    if (event == 1) {
         return 1;
     }
-    if (r == 2) {
+    if (event == 2) {
         Card_flush_hw_events();
         if (_card_clear((u32)slot << 4) != 1) {
             goto retry;
@@ -391,11 +394,11 @@ retry:
     Card_flush_sw_events();
     _card_load((u32)slot << 4);
     VSync(72);
-    r = Card_wait_sw_event();
-    if (r == 2) {
+    event = Card_wait_sw_event();
+    if (event == 2) {
         return 4;
     }
-    return -(r != 0) & 3;
+    return -(event != 0) & 3;
 }
 
 /* "Present?": _card_info and the software wait, no flush before it: TIMEOUT 0, NEW 1, IOE 1, ERROR -1. */
@@ -457,7 +460,7 @@ s32 Card_free_blocks(s32 slot) {
     return left >> 13;
 }
 
-/* Still asm in the PS1 build and called from the C below (the PC build links the stubs). */
+/* The file operations below use the readiness check above. */
 s32 func_80064A7C(s32 slot);
 
 /* The save header frame: "SC", 0x11, 1, the 64-byte title at +4, 28 zero bytes, the 32-byte palette at +0x60 and the icon frame at +0x80. */
@@ -573,10 +576,11 @@ s32 Card_format(s32 slot) {
     return func_80064A7C(slot) == 1 ? -1 : 0;
 }
 
-extern u8 D_8009AB30[], D_8009AB31[]; /* the two-byte buffer written to the card's first sector */
+extern u8 D_8009AB30[], D_8009AB31[]; /* first two bytes of the sector write buffer */
 
-/* Writes the two bytes 0xFF 0xFF (D_8009AB30) to sector 0 of the card in slot 0/1 (channel slot << 4): flushes the hardware events, _new_card, _card_write, hardware wait. Returns 1 when the wait
- * says IOE (0), else 0. */
+/* Marks the first two bytes of the buffer as 0xFF and writes sector 0.
+ * Slot zero selects channel 0, and a nonzero slot selects 0x10.
+ * Returns 1 when the hardware wait reports IOE (event result 0). */
 s32 func_80064FF0(s32 slot) {
     D_8009AB31[0] = 0xFF;
     D_8009AB30[0] = 0xFF;
@@ -1015,41 +1019,40 @@ s32 func_800665FC(s32 mode) {
 }
 
 void Save_slots_init(void);
-s32 func_800666D8(ScreenWork *w);
-s32 func_80066714(ScreenWork *w);
+s32 Card_step_save_screen(ScreenWork *screen);
+s32 Card_step_load_screen(ScreenWork *screen);
 
-/* State 0: the screen opens. Marks the block active and starts at state 2 (the card choice) when the mode is 0 and at state 1 otherwise, with the
- * sub-state and step 0, sets the save slots up (Save_slots_init) and runs the first step of the state. Returns that step's value (0): the screen is
- * entered through func_800665FC like the other states, and the save screen's caller adds the result to its sub-state. */
-s32 func_80066664(ScreenWork *w) {
-    s32 r;
+/* State 0 activates the card screen. Selects load mode (0) or save mode, resets
+ * the sub-state and step, initializes the slot list and returns the first step's result. */
+s32 Card_open_screen(ScreenWork *screen) {
+    s32 result;
 
-    w->active = 1;
-    if (w->mode == 0) {
-        w->state = 2;
-        w->sub = 0;
-        PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0);
+    screen->active = 1;
+    if (screen->mode == 0) {
+        screen->state = 2;
+        screen->sub = 0;
+        PS1_SET_BYTE_PAIR(screen->step, screen->flag7, 0, 0);
         Save_slots_init();
-        r = func_80066714(w);
+        result = Card_step_load_screen(screen);
     } else {
-        w->state = 1;
-        w->sub = 0;
-        PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0);
+        screen->state = 1;
+        screen->sub = 0;
+        PS1_SET_BYTE_PAIR(screen->step, screen->flag7, 0, 0);
         Save_slots_init();
-        r = func_800666D8(w);
+        result = Card_step_save_screen(screen);
     }
-    return r;
+    return result;
 }
 
-/* State 1: runs the sub-state's handler; 0 whatever it returns. */
-s32 func_800666D8(ScreenWork *w) {
-    PS1_FN(ScreenFn, D_8008FD20[w->sub])(w);
+/* State 1 advances the save screen by dispatching its current sub-state. Returns 0. */
+s32 Card_step_save_screen(ScreenWork *screen) {
+    PS1_FN(ScreenFn, D_8008FD20[screen->sub])(screen);
     return 0;
 }
 
-/* State 2: the same for the card choice. */
-s32 func_80066714(ScreenWork *w) {
-    PS1_FN(ScreenFn, D_8008FD20[w->sub])(w);
+/* State 2 advances the load screen by dispatching its current sub-state. Returns 0. */
+s32 Card_step_load_screen(ScreenWork *screen) {
+    PS1_FN(ScreenFn, D_8008FD20[screen->sub])(screen);
     return 0;
 }
 

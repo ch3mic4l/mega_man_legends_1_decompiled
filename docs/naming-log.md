@@ -7682,6 +7682,60 @@ Named `Load_screen_bands_close` at 0x80019210 from entry 5 of D_800821BC and the
 
 - `func_80031A4C` → `Pool_defer_classE0_free` (proposed). Records the slot's bit in the pending word for the class 0xE0 pool at D_800BF118, masks it by in-use bits and clears the active byte. func_8002EE90 and stage overlays share the entry. The existing native fixture covers every slot.
 
+## m7-mainname3 r1
+
+106 main functions named, 23,708 B. 4 data symbols named. Evidence for each applied name is in [naming.md](naming.md#names).
+
+- Documented the two game-over steps, the jump-landing action and the special-weapon debug step.
+  The existing sound calls, contact record accesses and debug table signatures keep those functions on their address names.
+- A camera naming trial was reverted after branchclash found overlaps in `src/main/game_80037534.c`.
+- Kept the clip type 3 and type 5 names as proposals pending the D7 pointer and signed-division rulings.
+  The save-restore byte layout and weapon request widths remain separate layout work.
+
+## m7-fnname1 r1
+
+- Named 58 FUNCTIONAL functions (92,672 B), largest first, in files no open lane branch changes. Every twin, functest, wrap and
+  configure_pc.py entry follows the new name. Each name's source is its row in docs/naming.md.
+  The functest label `st05_near_obj_register` became `st05_Stg_near_obj_register`, and its CARRIED row went away.
+- Families got one name per copy: `Stg_watch_update` (7 overlays) and `Stg_spawn_pass` (6 overlays, plus st09 `Stg_spawn_pass_class21`).
+- Proposals left (their rename would reach a file another lane claims or changes):
+  main `func_80053B40` `Moji_update_windows`, `func_8003450C` `Nearobj_collide_pairs`,
+  `func_80049C54` `Map_move_probe`, `func_80048EA4` `Map_height_probe`, `func_8002EE90` `Actor_pools_apply_flags`,
+  `func_80029C18` `Billboard_draw`, `func_80037FB4` `Camera_view_build`, `func_80047354` `Effect_scale_start`,
+  `func_8002EA50` `Spawn_list_create`, `func_8002D50C` `Effect_draw_queued` (include/stgmodel.h clashes with master),
+  `func_8003AD14` (reaches game_8001F23C.c; no name proposed), and the st0e / st13 / st14 family `func_80109DEC` / `func_80105A5C` / `func_80101F2C` `Stg_entry_object_setup`.
+- Kept on their address names, the behaviour not pinned down enough for an honest name: main `func_8002626C` (no caller),
+  `func_80023144`, `func_80060618`, `func_80027F78`; st00 `func_80106B10` and its door family;
+  st06 `func_80105D20`; st1d `func_80100920`; st14 `func_8010CDB0`.
+
+## m7-fnname1fix r1
+
+Placeholder parameters and locals left in fnname1's bodies, renamed (identifiers only, PS1 bytes unchanged):
+- main `Map_view_draw_cells` `a`/`b`/`c`/`d` -> `pos`/`size`/`first_cell`/`frame` (the callers' `pos`, `size`, `delta`, `frame`;
+  `c` is the window's first cell in the map, so `first_cell`).
+- main `Mesh_draw_indexed_colours`, `Mesh_draw_sequential_colours` `w30`/`w2C` -> `colour_table`/`shade` (the colour words and the
+  shade word the comments verify; the record fields `StgModelRec.w2C`/`w30` keep their offset names); `Mesh_draw_colour_attributes`
+  `w30` -> `attr_table`.
+- main `Map_draw_tiles` `s`/`c`/`a` -> `yaw_sin`/`yaw_cos`/`term` (`term` is reused: pitch scale, half-width, skip window base);
+  `Model_split_quad` `a` -> `prim`; `Model_draw_jointed_block` `a`..`d` -> `va`..`vd` (vertex indices); `Hud_step` `a` -> `offset`.
+- Left as they are (register-named transcriptions of handwritten asm, no role yet pinned down): `Map_part_slope_height`
+  (`t0`..`t7`, `a2`, `a3`), `Nearobj_pair_collide` (`a0`, `a1`, `t1`..`t5`), `Contact_test_object` / `Contact_push_out`
+  (`v1`, `v2`), `Map_edge_move` (`s0`, `s2`, the probe results its comment names; `e`, the per-axis distances to the edges, is kept), the `Stg_watch_update` family (`s0`, `s1`, `v0`..`v3`).
+
+## m7-fnname1fix2 r1
+
+The placeholders m7-fnname1fix left (its review's findings 1-5), renamed (identifiers and comments only, PS1 bytes unchanged):
+- main `Contact_test_object` `v1`/`v2`/`arg` -> `object_pos`/`object_prev`/`part_index` and `Contact_push_out` `v1` -> `object_pos`
+  (the names its sibling `Contact_move_target` gives the same `func_800536B0` outputs); the shared declarations and the functest wraps follow.
+- main `Map_edge_move` `s2`/`s0`/`w` -> `probe_x`/`probe_z`/`probe_y` (the three axis probes its comment names) and `e` -> `edge_delta`
+  there and in `Map_edge_move_nearer`; `Map_part_slope_height` `t0`/`t3`/`t4`/`t5` -> `x_lo`/`x_hi`/`z_lo`/`z_hi` (box[0..3]) and
+  `t7` -> `marker` (the byte stored to scratchpad 0xFE; also in the RAMP macro). The register names in the FUNCTIONAL residue notes stay.
+- main `Nearobj_pair_collide` `a0`/`a1`/`b0`/`b1` -> `first_start`/`first_end`/`second_start`/`second_end`, the walk weights
+  `t5`/`t1` -> `first_start_weight`/`first_end_weight` and `t4`/`t3` -> `second_start_weight`/`second_end_weight` (the comment keeps
+  the note that the second half uses the second walk's weights for the first record's points).
+- `Stg_watch_update` (st00, st09, st0e, st13, st14, st1a, st1d alike) `e` -> `entry_addr`, `s0`/`s1` -> `code`/`slot` (the cursors over the
+  byte pairs), `v0`..`v3` -> `pad_word_20`/`pad_word_40`/`pad_word_60`/`pad_word_e0` (the pad word of each object class, copied at the end).
+- main `Map_draw_tiles` `w0`/`w1`/`r0`/`r1` -> `x_lo`/`x_hi`/`z_lo`/`z_hi` (the clamped scan bounds).
 ## m7-mainname4 r1
 
 ### `game_80014AC0.c`
@@ -7935,6 +7989,68 @@ Lane1's m7-mainname4 r1 identified the camera position and angle setters from th
 Lane1's m7-mainname6 r1 identified the 16-byte quadrant base angle table at 0x800891F0. The linked heading calculation selects a 32-bit base angle from the signs of the X and Z deltas, then adjusts it by the calculated angle. The table's consumer matches after defining its signed fixed-point arithmetic. The heading function name remains a proposal because its st1a caller is under a lane1 claim.
 
 Lane1's m7-mainname4 r1 identified takeoff rows 0x04, 0x0D, 0x0F and 0x11 by the linked handler table and actor flag stores. Row 0x04 requests entry 2, and the other three request entry 0. The distinct handler addresses, including the equal bodies in rows 0x0D and 0x0F, match with a word mask shared by the two visibility-flag stores.
+## m7-shlname4 r1
+- Tier: shl_07 `func_800D8840` MATCHING -> FAKEMATCH(frame-pad): its unused `shared_frame_slot[6]` (48 B frame, sp+16..39) has
+  only an other-overlay witness (shl_04 `Shl04_initialize_follow`). `Stg_dispatch_state` also has a frame, 24 bytes with `ra` at
+  sp+16, too small for the gap; `Shl07_attract_effects` (112 B) is the other function with a local area large enough to examine,
+  and it uses the candidate gap (its locals start at sp+16). New functest `shl_07_func_800D8840`. Its proposed name `Shl07_initialize_attraction` stays a proposal.
+- Named (FUNCTIONAL, proposals applied): support `func_801D9C74` -> `Support_draw_weapon_list`, `func_801DA7DC` ->
+  `Support_draw_weapon_gauge` (m7-shlname2); shl_0d `func_800D8D08` -> `Shl_append_beam_segments` (new; it appends each beam
+  segment as a near-object pair through `func_8003430C`); shl_09 `func_800D8F50` -> `Shl09_update_attachment_matrix` (m7-shlname2;
+  the solsw92 `Shl09_register_attached_effect` row marked superseded); logo `func_80011DA8` -> `Logo_fade_setup` (m7-shlname2).
+  Functest files, labels and symbols follow; ruling records (`docs/lane-rules-functions.md`, `docs/ruling-candidates.md`) and the
+  `docs/hard*.md` logs keep the address names.
+- Left: shl_06 `func_800D8854` and shl_0a `func_800D8A88`, which swfix's m7-fnname2 claims and names.
+
+## m7-fnname2 r1
+
+fnname1fix2's backlog of placeholders in fnname1's bodies, renamed (identifiers and comments only, PS1 bytes unchanged):
+- main `Nearobj_pair_collide`: `fa`/`fb` -> `first_flags`/`second_flags` (the flag halfwords), `sa`/`sb` -> `first_radius`/`second_radius`
+  (their low 9 bits), `ma`/`mb` -> `first_merge`/`second_merge` (bits 10..9), `stepA`/`stepB` -> `first_step`/`second_step`, `gi`/`gj` ->
+  `first_gword`/`second_gword` (the `D_800A32E0[]` words the comment calls G words), `h` -> `hit_pos` (the halfwords stored at +8).
+- main `Map_part_slope_height`: `a2`/`a3` -> `from_h`/`to_h` (box[4], box[5], the slope's two end heights), `t2` -> `height` (the result),
+  `h` -> `rise`, `q` -> `span` (also in the RAMP macro). The register names in the FUNCTIONAL residue note stay.
+- main `Map_edge_move_nearer`: its comment now uses the parameter names `pos`, `pos2`, `flags`.
+- main `Contact_test_object`: `o`/`t` -> `object_rec`/`target_rec`, `m` -> `rot_matrix`, `r` -> `result`, `y` -> `new_height`, `h` -> `height`;
+  `include/actorhit.h` gives `func_800536B0` and `Contact_carry_position` the parameter names their callers use (`object_pos`, `object_prev`,
+  `part_index`, `cur`, `sav`); the functests `Contact_test_object.c` / `Contact_push_out.c` say `object_pos` / `object_prev` for `v1` / `v2`.
+- main `Map_draw_tiles`: `q0`/`q1` -> `yaw_minus`/`yaw_plus` (yaw -/+ 0x100), `sa`/`sb`/`ca`/`cb` -> `sin_minus`/`sin_plus`/`cos_minus`/`cos_plus`.
+- Not done: the `Stg_watch_update` family's `w`/`o` (five of its seven files are changed on the lane4 / lane6 branches).
+
+FUNCTIONAL functions named (rows in docs/naming.md marked `m7-fnname2 r1`; the earlier proposal rows now say "applied by m7-fnname2 r1"):
+- main `func_8004441C` -> `Stage_fade_step`, `func_8001246C` -> `Debug_draw_crash_screen`, `func_80046B34` -> `Stage_pickup_spray`,
+  `func_80047354` -> `Effect_scale_start`, `func_80035724` -> `Player_start_hit_effect`, `func_8003450C` -> `Nearobj_collide_pairs`,
+  `func_80063C30` -> `Player_step_request`, `func_8003606C` -> `Actor_pools_update_distances`, `func_80012BC4` -> `Thread_init_slots`,
+  `func_800133D8` -> `Boot_start_title_task`; st06 `func_80103438` -> `St06_step_intro`; shl_06 `func_800D8854` ->
+  `Shl06_initialize_spread_shots`; shl_0a `func_800D8A88` -> `Shl_update_ballistic_shell` (locals `header`, `shell`).
+- Left as proposals (the rename reaches files other lane branches change or claim): main `func_80033F04` `Math_steer_direction` (new row),
+  and the existing proposals `func_80031AA4` `Pool_flush_pending_frees`, `func_80031F84` `Bearing_turn_quadrant`, `func_800316BC`
+  `Pool_take_classC0_object`, `func_80031734` `Pool_take_classE0_object`, `func_80031D5C` `Bearing_step_toward_angle` (overlay callers),
+  main `func_80037440` (its references overlap the decomp branch's hunks in `game_8003BE40.c`).
+- Kept on address names (what they do is in their comments; which scene or actor is not known): st06 `func_80105D20`, st17 `func_8010702C`,
+  the st09 / st1d actor set-up pair `func_80107334` / `func_80107AF0`, st09 `func_80105870` (proposal `Stg09_actor_init_a` kept as it is),
+  main `func_8002C794` (queues a record for `func_8002CB18`, like `func_8002CA10`).
+
+## m7-stgname3 r1
+Scope (moved here from `docs/naming.md` by m7-stgname3fix r1, whose rows stay in the names table): the near-actor module's remaining
+state handlers (modes 4..8, the waits) and the stage copies of families whose shell or main copies already have names (2026-11-21).
+Same-unit copies get one name each, by the state table that holds them.
+- The near-actor module's mode 4 and mode 5 (`Stg_near_mode4_run`, `Stg_near_mode5_run`): their state tables hold the three
+  "turn to face the player" families that m7-names4 kept as `func_` (two identical copies per overlay); each copy takes the name of the
+  table that holds it (`Stg_near_mode4_face_*`, `Stg_near_mode5_face_*`), found per overlay from the table each dispatcher reads.
+  Existing comments kept, one purpose line added, the "which object it drives is not read" wording replaced.
+- Modes 6, 7 and 8 and the shared waits: each state of `Stg_near_mode6_run` / `_mode7_run` / `_mode8_run` named by its slot in the
+  table (`Stg_near_mode6_begin`, `_behind_wait`, `_behind_end`; `Stg_near_mode7_request_post`, `_face_track`, `_play_wait`,
+  `_face_end`; `Stg_near_mode8_face_*`), and the 40-byte countdowns by the table slot each copy fills (`Stg_near_mode1_wait`,
+  `Stg_near_mode2_wait`, `Stg_wander_wait`, `Stg_idle_anim_wait`). Mode 7's state 0 (`func_8010757C` in st0d and its copies) stays
+  `func_`: its functest file clashes with farmhits (reverted, see the r1 report).
+- Mixed-scope families: the stage copies take the name their shell copy already carries (`Stg_dispatch_and_queue_contact`,
+  `Stg_fill_position_effect_19`, `Stg_update_aimed_shot`, `Stg_shot_fx_spawn`, ...); the main copies are left to their owner.
+- Dispatchers (the 60-byte "run the handler at f08" family): only the copies whose table head is named get a name, `<table>_run`
+  (`Stg_anim_run`, `Stg_near_actor_run`, `Stg_award_a_run`, ...); the others stay `func_` until their table is read.
+- The animation-record module: `Stg_anim_run` (dispatcher), `Stg_anim_update` (slot 1) and `Stg_anim_advance` (its list step), the
+  names m7-solsw88/solsw91 proposed for st02 and st1e. st1a's dispatcher and st1a's `Stg_effect_rows_init` / `_step` stay `func_`:
+  lane4 rewrites that file's section (branchclash; the effect-rows commit reverted).
 ## m7-stgsingle2 r1
 
 Named 177 single-copy stage functions covering 42,188 PS1 bytes: st1e 34 (4,876 B),
@@ -7999,6 +8115,27 @@ Named 98 single-copy overlay functions (39,760 original bytes) from st00 through
   #18: an identifier-only re-rename of an already-named global inside a FAKEMATCH body, PS1 bytes unchanged, the function stays
   FAKEMATCH). `tools/fakematch.py` accepts it because `config/symbols.us.ovl.support.txt` holds 0x801DC268 under the old name
   before the `[sym]` commit and under the new one after it.
+
+## m7-fnname2fix r1
+
+The fix round for m7-fnname2's review: its file-level skips rechecked under the section rule (`tools/branchclash.py`; identifiers and
+comments only, PS1 bytes unchanged):
+- `Stg_watch_update` (st00, st09, st0e, st13, st14, st1a, st1d, one `[sym]` commit per unit) `w` -> `watch_fields` (the record's words
+  +0x14 / +0x18 and its key byte +0x1C) and `o` -> `object` (the object `func_80036294` returns for a byte-pair code). No open branch
+  changes these definitions.
+- Applied: main `func_800316BC` -> `Pool_take_classC0_object` and `func_80033F04` -> `Math_steer_direction` (their sections overlap no
+  open branch's hunks).
+- Still proposals: `func_80031AA4` `Pool_flush_pending_frees` (lane6 changes the `Stg_near_actor_step` copies in 18 overlays),
+  `func_80031734` `Pool_take_classE0_object` (farmhits changes st08 `Stg_step_score_round` / `func_80101798` in `text.c`),
+  `func_80031D5C` `Bearing_step_toward_angle` (lane6 changes the `Stg_near_face_skip_turn_back` / `Stg_near_mode*` copies in 18 overlays and the
+  declaration blocks of 53 more overlay files; farmhits st03 `func_8010CD68`), `func_80031F84` `Bearing_turn_quadrant` (no overlap,
+  but the rename reaches the MATCHING st10 `func_801020E0` and st13 `func_8010CAD4`, whose existing devices devicelint then reports (D16, D7),
+  and two st1d declarations that differ from main's (XDECL); fixing those is outside a rename).
+- Stage families fnname2 left for file-level reasons: only st09 `func_8010F8E8` / st13 `func_8011043C` / st1a `func_8010FB10` overlaps
+  (lane6, `include/ovl/st1a_decls.h`). The others overlap nothing, but none has an honest name yet (the comments say the object or actor
+  is not identified), so they keep their address names: st14 `func_80101F2C` (x3), st09 `func_8010A13C` (x5), st0c `func_80109974` (x8),
+  `func_801084C8` (x4), `func_801083C4` (x4), st09 `func_8010BED8` / st0e `func_80103710` (x5), st09 `func_8010DB84` (x3), st09
+  `func_80109C94` (x2), st0e `func_80100BAC` (x2).
 ## m7-fnname1 r1
 
 - Named 58 FUNCTIONAL functions (92,672 B), largest first, in files no open lane branch changes. Every twin, functest, wrap and
@@ -8050,3 +8187,163 @@ The placeholders m7-fnname1fix left (its review's findings 1-5), renamed (identi
 - Deferred `Title_finish_player_handoff` (st05 `80101420`, FAKEMATCH audit cannot track the rename past the st02 homonym); `Stg_step_tracking_fire` (st05 `80112B58`, lane6 declaration overlap); and `Stg_request_lake_entry` (st0b `80101070`, other lanes' overlapping scene hunk). The Uptown initializer at `8010BDC0` was also reverted after confirming its st1c family peer in `docs/hard-m7-sweep65.md`. All four were byte-identical before their reverts. Master took the Cardon departure controller under `Stg_step_cardon_entry_3_gate` while this pass was open.
 - Raid proposals for st05 `80104250`, `80104E08` and `80104FFC`: `Stg_step_raid_deploy_actor_2`, `Stg_step_raid_dialogue_actor_2` and `Stg_step_raid_dialogue_actor_3`. Their record accesses need layout work before the names land. Retained the st07 title-confirmation proposal (`80100598`), where a local replacing the reread matched. Other deferred proposals are `Title_step_glyph_cues` (st05 `80100E08`, interleaved scalar externs) and `Stg_scene_step_actor_ascent` (st02 `80102538`, incompatible argument to an unprototyped callee).
 - Family leads for lane6 include the st07 `801046A0` effect variant dispatcher and the st00 `801172FC` sprite dispatcher. The st04 `801053BC` and st0f `80103E08` dialogue selectors have equivalent roles under closely related player-turn dispatchers. The report lists their peers and the larger masked-body families.
+
+## m7-fnname3 r1
+
+Naming pass on main FUNCTIONAL functions still `func_` (identifiers and comments only, PS1 bytes unchanged, except one PC-body
+shift cast in `Shadow_queue_actor_unclamped`, see the correction below; each name has its own `docs/naming.md` row with its
+source). 27 named, 14,748 B:
+- `game_800203A8.c`: `Mesh_draw_gouraud_tris`, `Mesh_draw_gouraud_quads`, `Player_draw_prepare`, `Actor_draw_all`, `Model_draw_jointed_pools`,
+  `Map_walk_models_mode01`, `Map_walk_models_mode23`, `Map_draw_queued_tiles`, `Tile_draw_by_depth`, `Model_draw_billboard`,
+  `Backdrop_draw_layers`, `Model_split_quad_copy` (unreferenced: the name says only what it does; `Model_emit_grid` not applied).
+- `game_8002C794.c` `Shadow_queue_actor_unclamped`; `game_80043F34.c` `StgFx_step_effect`; `game_800358F0.c` `Actor_test_pool_room`.
+  Correction (m7-fnname3fix r1): the rename commit `17864bcf0d` also cast `top2` to `u32` before the shift in
+  `Shadow_queue_actor_unclamped`'s PC body, which is a behaviour change, not an identifier change. The fix round took the cast out
+  of the rename and landed it as its own `[main]` correctness commit.
+- `game_8005ECE0.c`: `Start_bar_draw`, `Start_status_strip_draw`, `Start_strip_digits_draw`, `Start_pair_digits_draw` (the m7-callmap1
+  START-screen names; they supersede `Status_strip_draw`, `Number_draw` and `Number_draw_narrow`).
+- `game_800485E4.c`: `Moji_sub_0A_frame_flash`, `Moji_frame_step`, `Moji_cmd_call_selected`; `game_80017618.c`: `Load_screen_spin_step`,
+  `Cd_read_buffer_start`, `Sound_command_start_sequence`; `game_800155A4.c` `Screen_curtain_draw`; `game_8002D004.c` `Effect_draw_queued_squares`.
+
+Left as proposals, because the rename would add a branch conflict (section skip rule): `Pool_take_classE0_object` (func_80031734; farmhits,
+renamed then reverted), `Pool_flush_pending_frees` (func_80031AA4; lane6), `Bearing_step_toward_angle` (func_80031D5C; lane6, farmhits),
+`Shadow_queue_actor` (func_8002C8CC; farmhits, lane3, lane4), `Camera_build_eye` (func_8001E550; decomp), `Actor_aim_turn_step`
+(func_80042094; decomp). `Bearing_turn_quadrant` (func_80031F84) stays because of the devicelint and XDECL findings its rename would expose
+in overlay callers (m7-fnname2fix). The two `Memory_range_is_clear` proposals (func_8001782C, func_800177F8) name two functions with one
+name and stay open.
+## m7-fnname3fix r1
+
+Placeholders left in fnname3's renamed bodies (its review's finding 3), renamed (identifiers and comments only, PS1 bytes unchanged):
+- `Moji_sub_0A_frame_flash` `r`/`q`/`p` -> `slot`/`quad_addr`/`second_mode_addr` (the slot, the flat quad's packet address, the second DR_MODE's).
+- `Actor_test_pool_room` `a`/`p` -> `limit_row`/`slot` (the row of the limit table D_800899E0; the actor slot walked at 0x10C bytes).
+- `Sound_command_start_sequence` `arg` -> `request` (the queued sound request).
+- Checked in the other renamed definitions: `Start_bar_draw` `p`/`q`/`s` -> `prim`/`next`/`sprite`, `Start_strip_digits_draw` `p` ->
+  `prim_ptr`, `Load_screen_spin_step` `p` -> `quad`. The GTE vectors and temporaries (`v`, `z`, `t[]`, `vt`) and the level-of-detail
+  address `p` in `Tile_draw_by_depth`/`Map_draw_queued_tiles` stay: no role name for them is clearer than the asm-model letter.
+## m7-mainname5 r1
+
+39 main functions, 4,964 B. 3 data names. 11 functions with comments or local names only. 77 function names left as proposals. The linked evidence for each applied name is in [naming.md](naming.md#names).
+
+### Comments and locals retained under the existing function name
+
+| Main function | Unit under src/main | Retained clarification |
+| --- | --- | --- |
+| `Game_spawn_state` | `game_800155A4.c` | Step 0 waits at `func_80016D64`. The camera block reset is `func_80038648`, and the stage call is `func_8001F3C8`. First commit `dba1852c6`. |
+| `func_800384F0` | `game_80037534.c` | Builds camera rotation and translates by the eye position. |
+| `func_8003081C` | `game_8002D004.c` | Tests the view angle about the origin for the chase path. |
+| `func_80043E00` | `game_800426F8.c` | Creates the kind-0x82 effect at the homing projectile's position. |
+| `func_80043E78` | `game_800426F8.c` | Queues contact along the homing projectile's current-to-previous segment. |
+| `func_8001A6DC` | `game_80017618.c` | Uses the internal pitch ratio as the initial and next semitone values for interpolation. Identifier-only FAKEMATCH change. |
+| `func_80031324` | `game_8002D004.c` | Initializes a joint-derived record with the model owner's transform and references. |
+| `func_80064A7C` | `game_80064060.c` | Describes BIOS events and the readiness result used by file operations. |
+| `func_80064FF0` | `game_80064060.c` | Sets the two marker bytes before writing sector 0. |
+| `func_800398F8` | `game_80037534.c` | Describes the linked distance-falloff quotient, low-byte store and below-near branch. |
+| `func_80040E00` | `game_8003BE40.c` | Explains selector advancement, the low-halfword weapon-kind check and the refused request that clears the actor action and phase. |
+
+### Measured naming trials reverted or restored
+
+| Original | Proposed name | Evidence and disposition |
+| --- | --- | --- |
+| `func_800664BC` | `Game_reset_start_work` | Linked byte-identically. The state reset extends into active `game_800155A4.c` and card code. Reverted in `ba5880f84` after source conflicts with master, lane4 and lane6. |
+| `func_80064A7C` | `Card_ready_check` | Linked byte-identically. `src/pc/game/pc_main.c` conflicted with master, farmhits, lane3, lane4, lane6 and swfix. Kept the three independently clean screen-state names in `2621eb0d4`. |
+| `func_80040E9C`, `func_80042528`, `func_80040178` | `Actor_select_weapon_state`, `Actor_init_effect_83`, `Actor_check_floor_drop` | The grouped rename linked byte-identically. Overlaps in actor, header and PC fixture paths returned the names to proposals in `4856804a4`. |
+| `func_80040764` | `Actor_try_sideways_leap` | The naming trial exposed a byte-identical widening of the held-button temporary in formlint. Retain the original name and body in this naming pass. |
+| `func_80023E1C`, `func_80025874` | `Model_draw_pairs_mode0`, `Model_draw_pairs_mode2` | The linked mode rows 0/2 use these helpers. The byte-identical renames touched swfix lines in `src/main/game_800203A8.c`. Reverted in `b18d58674`. The separate mode-2 counter-form probe differed by 12 lines at score 215. |
+| `func_8005DA1C`, `func_80056234` | `Hud_test_close_inhibit`, `Moji_cmd_B4_release_gauge` | Both identify the HUD close-inhibit byte, with opcode B4 clearing it before advancing. The linked rename overlapped `src/main/game_800485E4.c` on master, lane4 and lane6. Reverted the two in `43c4e5c51` and retained the allocator name in `6ccefd673`. |
+| `func_8003081C` | `Math_test_horizontal_view` | Renaming locals exposed a formlint cache variant that already matches. The existing matrix view and signed shifts also need a layout/range review. Kept the address name and committed documentation alone. |
+| `func_80048D08`, `func_8004B5CC`, `func_8005DC10` | `Stage_rect_cell_at_position`, `Contact_move_effect`, `Map_select_stage_row` | The linked map notes overlapped swfix in `game_800485E4.c` and were reverted in `24dd4e51e`. The proposed names reach st0e, lane1's `game_80043F34.c` and multiple overlays, respectively. |
+| `D_80089EAC`, `func_80037604` | `Weapon_slot_tables`, `Weapon_get_slot_max_charge` | The defaults and max-charge lookup linked byte-identically. The rename conflicted with swfix in `src/pc/functest/func_80049C54.c` and was reverted in `46246ff9c`. Extentlint on the revert compared against the trial shows three restored baseline sites. Against the task base it reports zero. |
+| `func_800399EC`, `func_80039A60` | `Camera_queue_command`, `Camera_run_queued_command` | The combined rename linked byte-identically. The scene camera step in `game_80037534.c` conflicted with master, farmhits, lane3, lane4, lane6 and swfix. Reverted in `29ef83d46`. The isolated enqueue rename also overlapped swfix in the same file and was reverted in `a341ea5d7`. |
+| `func_8003234C` | `Actor_anim_step_primary` | The linked pair passed the byte comparison. The primary step hit a D10 scheduler-comment finding and a source overlap in `src/main/actor_anim.c` with swfix. Reverted the pair in `cbf52f4a8` before trying the secondary on its own. |
+| `func_80043E00` | `Projectile_spawn_homing_end_effect` | The helper creates the kind-0x82 effect. The grouped rename was byte-identical, but the steering caller needs three measured cache-form notes and the group crossed active changes in `game_800426F8.c`. |
+| `func_80043E78` | `Projectile_queue_homing_contact` | The helper queues contact along the projectile segment. The grouped rename was byte-identical and exposed a D15 carry temp in `func_800437F8`. Source overlaps in `game_800426F8.c` with master, lane3, lane4, lane6 and swfix. Reverted in `b98f798ab`. |
+| `func_80040380`, `func_800403D4`, `func_80040468`, `func_800404FC` | `Actor_try_turn_forward`, `Actor_try_turn_left`, `Actor_try_turn_right`, `Actor_try_turn_back` | The action helpers choose the corresponding heading offsets. The grouped trial preserved the linked bytes but exposed PLAIN variants in the turn helpers and in `func_8003FE1C` and `func_8003FFB0`. The group was restored before commit. |
+| `func_800423DC`, `func_80042458` | `Actor_get_normal_weapon_animation`, `Actor_get_special_weapon_animation` | The actor and weapon callers use these results for the animation byte. Both selectors linked byte-identically. The rename overlapped active lines in `src/pc/functest/Actor_action_choose_by_facing.c` and `src/pc/functest/Actor_action_step.c` with master, farmhits, lane3, lane4, lane6 and swfix. Restored both in `bb0c5c932`. Extentlint on that commit reports the restored baseline locations. |
+| `func_80051970`, `func_800519E4` | `Stage_trigger_test_actor_input`, `Stage_trigger_handle_text_request` | The trigger dispatcher tests pressed buttons and handles flag-gated text. The paired rename linked byte-identically, and the pressed-button local needs its halfword width (one differing instruction for either widened type). The dispatcher overlapped active work in `src/main/game_800485E4.c` with master, farmhits, lane3, lane4, lane6 and swfix. Restored the two names in `208af90c8`. |
+| `D_80082320`, `D_800823A0` | `Music_stage_sequence_tables`, `Music_stage_hooks` | Indexed by stage in the area sequence calls. Restored the data-name trial after checking the shared dispatch path against the linked hooks with mismatched arity. |
+| `func_80040E00` | `Actor_apply_weapon_state_request` | The request selects the next weapon state and gates two paths on the weapon kind. Extentlint on the parameter naming trial flagged the original signed shift used for the low-halfword check. The comment records the linked behavior while the form remains unchanged. |
+| `func_80050AFC` | `Map_wall_probe_direction_y` | The linked 108 B probe tests scratchpad +0xD2 and mask 0x20 or 0x10 according to the Y push sign. Callers are `Map_wall_resolve_xy` and `Map_wall_resolve_yz`. Trial `cf047a7f7` passed the PS1 byte check and form, extent, extern and device checks. Restored the name after branchclash found shared comments in the two resolver fixtures and `wmtest.h` on swfix. |
+| `func_8005BC90` | `Moji_draw_card_mode_background` | Slot 7 of the linked `MojiDrawFn` table at `D_8008AAE4`. It selects index 0 for save mode or 4 otherwise, calls `func_8005ACA8` and restores index 7. Trial `6bb4dab4a` passed the byte, form, table, extent and device checks. Reverted in `453747c3c` after overlap with the swfix rename of the window-background callee. The proposed name describes the callee’s frame and fill drawing. |
+
+### Remaining naming proposals
+
+| Original | Proposed name | Evidence and disposition |
+| --- | --- | --- |
+| `func_800384F0` | `Camera_set_view_from_eye` | Updates the view matrix and translation from the eye position. Existing matrix alias and signed negation need a separate layout/range check. |
+| `func_800433C0`, `func_800433FC` | `Weapon_kick_dispatch`, `Weapon_kick_init` | The linked kick state table identifies the dispatch and setup. The common function-pointer type and an existing FAKEMATCH frame pad remain open. |
+| `func_8001B7B4` | `Cd_toggle_saved_audio_level` | CD state table entry 3 swaps between the live level and its saved latch. The existing interchangeable halfword lvalue is a separate form question. |
+| `func_80024E94`, `func_80026A78` | `Model_draw_pairs_mode1`, `Model_draw_pairs_mode3` | The linked mode rows identify these helpers. Mode 1 needs a scratchpad byte-view ruling and touches a PC fixture. Mode 3 needs agreement with the linked `ModelFn` arity. |
+| `func_8005D7C0` | `Hud_rows_clear` | Clears the HUD row records. The rename reaches 13 overlays. |
+| `func_8005D9EC` | `Hud_refill_and_close_life_gauge` | Traces the refill state and requests a gauge close. The rename reaches stage 00. |
+| `func_80038370` | `Camera_aim_at_target` | Builds the view from the eye and target vectors. Naming reaches lane1's `game.c`. |
+| `func_800398F8` | `Camera_scale_power_by_distance` | Sends the low byte of the unsigned distance-falloff quotient to the camera block. The below-near stack store leaves the quotient based on measured distance. Active overlay callers and the purpose of the output byte keep this a proposal. |
+| `func_80031324` | `Model_init_joint_record` | Copies the joint matrix and position, and transfers the owner byte and model references. The draw path corroborates the joint offsets. The loaded executable and overlay sections contain no direct call or aligned pointer to the routine, so the destination's role remains open. |
+| `func_8001B644` | `Cd_fade_pause_for_reseek` | CD table state 1 records status 1. The ranged-read handler uses the saved filter and location on a subsequent request. The rename reaches a claimed stage 02 comment and its fixture. |
+| `func_8002DC84` | `Stage_node_get_packed_pair` | Reads the two packed words referenced by the node ID. References reach claimed files in stages 02 and 17. |
+| `func_8003AC24` | `Stage_find_hed_node` | Looks up a HED node through the stage data. Naming reaches claimed stage 02 and 05 units. |
+| `func_8003B2D4` | `Stage_choice_get_for_stage` | Reads a two-bit selection using the supplied stage's bitmap group. Naming reaches claimed stage 03 and 06 units. |
+| `func_8003B360`, `func_8003B420` | `Stage_get_current_object_choice`, `Stage_set_current_object_choice` | Read or set the current stage's packed object choice. Both reach lane1's `game_8003B8B0.c`. |
+| `func_80033500` | `Actor_reset_large_joint_scales` | The pose builder scales using the three lanes in each +0x540 joint record. Renaming would reach the claimed stage 1A setup. |
+| `func_80036A88`, `func_80036B00` | `Fog_set_active_parameters`, `Fog_copy_active_parameters` | Copy from and to the fog parameters consumed by the setup calls. Renaming would reach the stage 1A fade and CopyRec work. |
+| `func_80064BB4` | `Card_probe_event` | The BIOS probe and software event decoder distinguish no answer, new card and I/O status. The linked executable and overlay scan found no direct caller or aligned pointer to confirm which path uses this result. |
+| `func_80064FF0` | `Card_write_sector0_marker` | Initializes the first two sector bytes and queues a 0x80-byte write. The linked executable and overlay scan found no direct caller or aligned pointer to establish the marker's purpose. |
+| `func_800629F0` | `Dbg_menu_dispatch` | Copies the first pad's edge and held masks and dispatches `D_8008DBD4`. The linked executable and overlay scan found no direct caller or aligned pointer to confirm its entry path. |
+| `func_8001D648` | `Cd_enqueue_7_id` | The encoded file/chunk ID selects a 24-bit sector offset, then `Cd_enqueue_7` queues that sector. References reach the claimed stage 03 and 05 callers. |
+| `func_8002FEA4`, `func_8002FF34`, `func_8002FFC4` | `Actor_move_rotated_offset`, `Player_move_saved_position`, `Math_add_rotated_offset` | Each rotates a local offset, adds it to the 16.16 position and updates the rounded halfwords. The first reaches claimed `game_80014AC0.c`, and the player variant reaches the claimed Forest script. The bare-position variant reaches 53 overlay files, including active stage 05 and 1A units. |
+| `func_8003129C` | `Math_elevation_between_positions` | Computes 12-bit elevation from the vertical difference and horizontal distance. The bounded pitch-turn call is in lane1's `game_80031618.c`. |
+| `func_8002366C` | `Title_wrap_background_scroll` | The tile renderer passes the 16.16 scroll coordinates and two signed tile counts, then uses the integer halves to select tiles. The loaded dimensions' bounds for the existing signed shift and repeated wrapping remain unproved. |
+| `func_80064060` | `Screen_fx_step` | The main loop calls this to step and draw the current screen effect. Naming would reach claimed `game.c`. |
+| `func_80019918`, `func_800199F8`, `func_80019A34` | `Music_set_stage05_sequence`, `Music_set_stage10_sequences`, `Music_set_stage11_sequences` | These are the linked `D_800823A0` slots 5, 10 and 11. The dispatcher uses `void(s32)` for functions declared `void(void)`. A signature correction falls outside this naming pass. |
+| `func_80019FB4` | `Music_request_area_sequence` | Updates the playback request for the selected area. The rename reaches lane1's claimed `game.c`. |
+| `func_8003FFB0` | `Actor_action_choose_after_side_step` | The linked action slot 6 tries follow-up jump, run and turn transitions. Swfix edits the same body in `src/main/game_8003BE40.c`, and the turn trial found a PLAIN width variant in its two-button mask. |
+| `func_80039820` | `Camera_reset_for_scene_return` | Scene and door handlers clear and rebuild camera state around the player. The rename touches the active stage 04 north gate caller and stage 17 air-battle lead-in, among other stages. |
+| `func_80042314` | `Actor_work_clear` | The door phase and envelope call the same player-record reset. Naming would reach lane1's claimed `game_envelope.c` and other stage callers. |
+| `func_80019AA4` | `Music_set_stage1A_sequences` | Linked stage 1A hook updates sequence entries 1 and 2. Scope includes a comparative codegen comment in lane1's claimed `game_8001F23C.c`. The trial was restored before commit. |
+| `func_80032488`, `func_80032538` | `Actor_anim_step_overlay`, `Actor_anim_step_pose_only` | These use the primary animation fields. The former refreshes the pose and follows it with `func_8003346C`. The latter refreshes the pose alone. Renames reach claimed `game_80014AC0.c` and `game_80043F34.c`, respectively, and active overlay callers. |
+| `func_8001DCD0` | `Sce_flag_clear` | Clears the scenario bit and removes its slot for flags 0x500–0x51F. Live references still reach claimed main units and the active stage 05 and 1A overlays. |
+| `func_80062118` | `Status_pair_draw` | The start-menu bar renderer calls it with byte +5. It draws the two narrow numbers through the same packet cursor. The first number's meaning and the existing frame-pad ruling remain open. |
+| `func_80062B04` | `Dbg_menu_step_select` | Processes the five debug selections and runs the linked child handlers. `D_8008DBD4[1]` has a `MenuBlock *` implementation while the enclosing dispatcher calls it through `ChannelBlock *`. Resolve the linked table type before naming this entry. |
+| `func_80050A24`, `func_80050A90` | `Map_wall_probe_direction_x`, `Map_wall_probe_direction_z` | Check the scratchpad contact distance and the direction bit for the X and Z push. Their calls and fixture comments overlap swfix changes to the contact move in `game_800485E4.c` and `src/pc/functest/func_8004F44C.c`. |
+| `func_800301A8` | `Math_rotate_point_about_pivot` | Applies the rotation to the 32-bit point minus its pivot and adds the pivot back. `Actor_probe_reach_box` uses an object origin as the pivot. The same symbol reaches the shared contact callers and their PC wrappers while the position-range review remains open. |
+## m7-stgname3fix r1
+Fix round of m7-stgname3 r1 (review finding 1, 2026-11-21): the families its brief named, by the table slot or state table each copy fills.
+- st10's two `Stg_flag_1FF_set` copies (m7-stgname1 r1 kept them as `func_`: one name cannot cover two functions of one unit) take
+  the area-table slots each fills: `Stg_flag_1FF_set_areas_2_3` (`func_80100B94`), `Stg_flag_1FF_set_areas_4_5` (`func_80100BB4`).
+- The 60-byte "run the handler at f09" family (`tools/families.py`: 49 copies, every one in a stage overlay; st05 `func_80128D08` the
+  example): copies whose table (or holding table) has named entries take a name from it. Award object A's state step, 6 copies:
+  `Stg_award_a_state_run`.
+- The same family's ground-object copies (slot 5 of the table `Stg_ground_obj_init` heads; sub-state 3 is `Stg_push_step`), 3 copies:
+  `Stg_ground_obj_mode5_run` (the slot number spelled, its meaning open).
+- The copies over the `Stg_player_contact` table (state 0 the contact test, which moves on to state 1), 3 copies:
+  `Stg_player_contact_state_run`.
+- st08's four copies, by their holding tables: `D_80113ACC` slots 0..2 by the state tables they read (`Stg_paired_mover_run`,
+  `Stg_react_or_slide_run`, `Stg_inward_slide_run`), and `D_80113B3C` slot 1 (`Stg_animated_object_mode1_run`).
+- st0b's copy over the lake sequence's step table (`Stg_lake_step_*`): `Stg_lake_step_run`.
+- st1a's copy over the scripted text actor's cue table: `MainGate_step_actor_cue_run` (the unit's `MainGate_` prefix).
+- st1c's copy over the receptionist's step table: `Museum_step_receptionist_run`.
+- Kept `func_` (blocker in the naming table): the family's other 30 copies, whose f09 tables and holding tables have no named entry.
+  No main, shell or SUPPORT copy exists (`tools/families.py`), so no proposal for those owners; the "main/shl/sup members" that
+  m7-stgname1 r1 noted belong to the f08 family, whose main proposals are in m7-stgname3 r1's report.
+## m7-stgsingle4 r1
+
+Named 98 single-copy overlay functions (39,760 original bytes) from st00 through st12. The naming ledger records the linked tables, callers and body evidence for each symbol and preserves the proposed names for deferred forms. Cross-overlay counterparts remain with the family pass.
+## m7-stgfn1 r1
+- The naming pass on the stage overlays' FUNCTIONAL functions still called `func_` (census: `tools/functriage.py` with
+  `tools/families.py`, 168 such functions at BASE), largest first and families first. 104 functions named under 62 names
+  (61,228 B of asm); one name per family of identical asm, one commit per unit. Rows: `docs/naming.md`, "m7-stgfn1 r1".
+- 47 take an earlier proposal (its `docs/naming.md` row or its comment); the comment's "Proposed" wording is dropped. Changed
+  on the way: st1a `Stage_intro_effect_step` became `Stg_intro_effect_step` (the overlay prefix); st0b `func_80117B14` got
+  the new `Stg_lake_trigger_row_reached` (the row found by address was its caller's); st02 `func_80103704` got the new
+  `Stg_init_sequence_actor_cd` (the comment proposal `Stg_scene_dispatch_sequence_actor_cd` sits above the dispatcher
+  `func_80103CDC`, which keeps it as its proposal).
+- 57 take new names from their bodies, comments, callers and functests (`docs/naming.md` rows say what each one rests on).
+  `Stg_interactive_object_state` replaces the conditional `Door_object_state` idea: the code does not show a door.
+- Locals and parameters were already readable in all 104 (no m2c defaults left); comments were present and stay as written.
+- Undone after `tools/branchclash.py` (comments or declarations next to lines another lane changes): st06 `func_80103438`
+  (swfix names it `St06_step_intro` on its branch), st05 `func_8011D1E0` and `func_8011B0B4` (farmhits), st00
+  `func_801164A8` and st1a `func_8010FB10` (lane6). Their proposals: `Stg_route_choose_move_state`, `Stg_landing_sequence_step`,
+  `Stg_breakable_tip_over`, `Stg_enemy_hit_step` (the st09 and st13 copies carry it).
+- MATCHING copies of these families are left to the MATCHING naming lanes: st0e `0x8010148C`, st13 `0x8010BB8C`, st14 `0x80108290`
+  (`Stg_interactive_object_state`), st08 `func_8010F6C4` (`Stg_route_check_separation`), st14 `func_8010BCD8`
+  (`Stg_ground_check_flags`), st14 `func_8010A02C` and st1d `func_8010965C` (`Stg_chase_player_timed`).
+- Ruling records and `docs/hard*.md`, `docs/fakematch-census.md` and old `docs/claims.md` rows keep the address names.

@@ -37,7 +37,7 @@ that a cheaper loadout or better tactics cannot win.
 | Boat hit | Earned count | Recipe count | Source and first event p (earned / recipe) |
 |---|---:|---:|---|
 | 4 | 40 | 40 | projectile pool 0x8009CF88 slot1, actor 0x8009D094, kind0, byte3=4; 45085 / 31123 |
-| 10 | 122 | 110 | shared explosion scratch 0x800986C0, `func_800441CC`, same impact position as projectile; 45088 / 31126 |
+| 10 | 122 | 110 | shared explosion scratch 0x800986C0, `StgFx_step_effect`, same impact position as projectile; 45088 / 31126 |
 | 14 | 6 | 6 | coincident 4+10, 46803 / 32841 |
 | 20 | 2 | 4 | coincident two 10s, 46806 / 32843 |
 | 48 | 12 | 8 | boss pool 0x800C3580 slot0, collision link at +464 (0x800C39E4); 47574 / 33612 |

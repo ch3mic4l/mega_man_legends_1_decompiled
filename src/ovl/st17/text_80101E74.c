@@ -405,80 +405,78 @@ void func_8002F9C4(u8 *, u8 *);
 void func_80032304(u8 *, s32, s32);
 extern u8 D_800C4C48[];
 
-/* Per-frame handler of a stage object: saves pos/fix/rot, then steps f08. States 0 and 5 set the record up
- * (func_8002F9C4, scale 0x200, colour 0x4210, f03 = 1 / 0); states 1 to 4 change f58 and advance when the
- * scene byte +7 equals the state; state 6 lowers f58. Then the animation call (func_80032304 or
- * func_80032538) and func_800334C4. */
-void func_80102B28(ObjHdr *h) {
-    StgRec *obj = (StgRec *)h;
+/* The scene byte at +7 advances the actor through its scripted roll steps.
+ * The last step reloads the model and continues the roll. */
+void St17_step_scene_cued_actor_roll(ObjHdr *header) {
+    StgRec *actor = (StgRec *)header;
     u8 *scene; /* the scene record, set once at the top and held in its own register (11-02 rule) */
-    /* NEEDED (formlint plain variants): local anim: u8 -> u32: 1 differing lines. local anim: u8 -> s32:
+    /* NEEDED (formlint plain variants): local clip: u8 -> u32: 1 differing lines. local clip: u8 -> s32:
      * 1 differing lines.
      */
-    u8 anim;
+    u8 clip;
 
-    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
-    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
-    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+    ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+    ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
     scene = D_800C4C48;
-    obj->fAD = obj->fAC;
-    switch (obj->f08) {
+    actor->fAD = actor->fAC;
+    switch (actor->f08) {
     case 0:
-        obj->f03 = 1;
-        obj->f00 |= 2;
-        func_8002F9C4((u8 *)obj, &obj->f03);
-        obj->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
-        obj->f15E = 0x4210;
-        obj->fAD = 0xFF;
-        obj->f78 = 0;
-        obj->fAC = 0;
-        obj->f58 = -0x13F;
-        obj->f08 += 1;
+        actor->f03 = 1;
+        actor->f00 |= 2;
+        func_8002F9C4((u8 *)actor, &actor->f03);
+        actor->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
+        actor->f15E = 0x4210;
+        actor->fAD = 0xFF;
+        actor->f78 = 0;
+        actor->fAC = 0;
+        actor->f58 = -0x13F;
+        actor->f08 += 1;
         break;
     case 1:
         if (scene[7] == 1) { /* PS1-layout: scene byte +7 */
-            obj->f08 += 1;
+            actor->f08 += 1;
         }
         break;
     case 2:
-        obj->f58 += 0x3F;
+        actor->f58 += 0x3F;
         if (scene[7] == 2) { /* PS1-layout: scene byte +7 */
-            obj->f08 += 1;
+            actor->f08 += 1;
         }
         break;
     case 3:
-        obj->f58 = 0x1F4;
+        actor->f58 = 0x1F4;
         if (scene[7] == 3) { /* PS1-layout: scene byte +7 */
-            obj->f08 += 1;
+            actor->f08 += 1;
         }
         break;
     case 4:
-        obj->f58 -= 0xAB;
+        actor->f58 -= 0xAB;
         if (scene[7] == 4) { /* PS1-layout: scene byte +7 */
-            obj->f08 += 1;
+            actor->f08 += 1;
         }
         break;
     case 5:
-        obj->f03 = 0;
-        func_8002F9C4((u8 *)obj, &obj->f03);
-        obj->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
-        obj->f15E = 0x4210;
-        obj->f78 = 0;
-        obj->fAC = 0;
-        obj->fAD = 0xFF;
-        obj->f08 += 1;
+        actor->f03 = 0;
+        func_8002F9C4((u8 *)actor, &actor->f03);
+        actor->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
+        actor->f15E = 0x4210;
+        actor->f78 = 0;
+        actor->fAC = 0;
+        actor->fAD = 0xFF;
+        actor->f08 += 1;
     /* fall through */
     case 6:
-        obj->f58 -= 0xAB;
+        actor->f58 -= 0xAB;
         break;
     }
-    anim = obj->fAC;
-    if (anim != obj->fAD) {
-        func_80032304((u8 *)obj, anim, 0);
+    clip = actor->fAC;
+    if (clip != actor->fAD) {
+        func_80032304((u8 *)actor, clip, 0);
     } else {
-        func_80032538(obj);
+        func_80032538(actor);
     }
-    func_800334C4((u8 *)obj);
+    func_800334C4((u8 *)actor);
 }

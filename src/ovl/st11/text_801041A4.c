@@ -49,8 +49,8 @@ void func_801004D0(StgRec *arg0);
 void func_80100524(StgRec *arg0);
 void func_80100A50(u8 *arg0);
 extern u32 D_8010A1BC[];
-void func_801015F4(ObjHdr *arg0);
-void func_801019AC(StgRec *arg0);
+void Stg_near_actor_run(ObjHdr *arg0);
+void Stg_near_actor_release(StgRec *arg0);
 extern u32 D_8010A1EC[];
 void Stg_idle_run(StgRec *arg0);
 extern u8 D_8010A1FC[][16];
@@ -59,7 +59,7 @@ void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
 void Stg_idle_action_end(StgRec *arg0);
-void func_80101B54(StgRec *arg0);
+void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 D_8010A23C[];
 void Stg_near_mode1_run(StgRec *arg0);
 void func_80101BAC(StgRec *arg0);
@@ -70,7 +70,7 @@ extern u8 D_8010A2C8[];
 void func_80101C04(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_80101D68(StgRec *arg0);
-void func_80101E4C(StgRec *arg0);
+void Stg_near_mode1_wait(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_80101E74(StgRec *arg0);
 void func_80101EF0(StgRec *arg0);
@@ -85,51 +85,51 @@ void func_80102298(StgRec *arg0);
 extern u8 D_8010A304[][16];
 extern u8 D_8010A2F4[];
 void func_801022CC(StgRec *arg0);
-void func_8010273C(StgRec *arg0);
+void Stg_near_mode2_wait(StgRec *arg0);
 void func_80102764(StgRec *arg0);
 void func_8010280C(StgRec *arg0);
 extern u32 D_8010A334[];
 void Stg_wander_run(StgRec *arg0);
 void Stg_wander_init(StgRec *arg0);
-void func_80102CF8(StgRec *arg0);
+void Stg_wander_wait(StgRec *arg0);
 void Stg_wander_circle(StgRec *arg0);
 void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 D_8010A3A0[];
 void Stg_near_mode4_run(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
-void func_80102EB8(StgRec *arg0);
+void Stg_near_mode4_face_begin(StgRec *arg0);
 extern u32 D_80098A58;
 extern s8 D_800987B0[];
-void func_80102FA4(StgRec *arg0);
-void func_80103078(StgRec *arg0);
-u8 func_8010311C(StgRec *);
-void func_801031A0(StgRec *arg0);
+void Stg_near_mode4_face_track(StgRec *arg0);
+void Stg_near_mode4_face_anim_wait(StgRec *arg0);
+u8 Stg_near_face_skip_turn_back(StgRec *);
+void Stg_near_mode4_face_end(StgRec *arg0);
 extern u32 D_8010A3B0[];
 void Stg_near_mode5_run(StgRec *arg0);
-void func_801032A0(StgRec *arg0);
-void func_8010338C(StgRec *arg0);
-void func_80103460(StgRec *arg0);
+void Stg_near_mode5_face_begin(StgRec *arg0);
+void Stg_near_mode5_face_track(StgRec *arg0);
+void Stg_near_mode5_face_end(StgRec *arg0);
 extern u32 D_8010A3BC[];
 void Stg_near_mode6_run(StgRec *arg0);
-void func_80103560(StgRec *arg0);
-void func_801036B4(StgRec *arg0);
-void func_80103704(StgRec *arg0);
+void Stg_near_mode6_begin(StgRec *arg0);
+void Stg_near_mode6_behind_wait(StgRec *arg0);
+void Stg_near_mode6_behind_end(StgRec *arg0);
 extern u32 D_8010A3D4[];
 void Stg_near_mode7_run(StgRec *arg0);
 u32 func_8003A13C(void);
-void func_80103904(StgRec *arg0);
+void Stg_near_mode7_request_post(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
-void func_8010398C(StgRec *arg0);
-void func_80103A44(StgRec *arg0);
+void Stg_near_mode7_face_track(StgRec *arg0);
+void Stg_near_mode7_play_wait(StgRec *arg0);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
-void func_80103A9C(StgRec *arg0);
+void Stg_near_mode7_face_end(StgRec *arg0);
 extern u32 D_8010A3E8[];
 void Stg_near_mode8_run(StgRec *arg0);
-void func_80103BAC(StgRec *arg0);
-void func_80103C94(StgRec *arg0);
-void func_80103D14(StgRec *arg0);
+void Stg_near_mode8_face_begin(StgRec *arg0);
+void Stg_near_mode8_face_track(StgRec *arg0);
+void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_80103EBC(s32 arg0);
@@ -1396,7 +1396,7 @@ void func_801067A0(u8 *rec) {
     func_80031824(rec);
 }
 
-void func_80106E04(StgRec *);
+void Stg_track_player_pitch(StgRec *);
 
 /* The same body as st0c func_80107E84 (a per-frame step of an actor with a timer, a flag byte and a probe; see there). */
 void func_801067C0(StgRec *actor) {
@@ -1430,7 +1430,7 @@ void func_801067C0(StgRec *actor) {
         s32 base = actor->f56 + *(s16 *)(sub + 0x1A); /* PS1-layout */
 
         *(s16 *)(sub + 0x1A) = (*(s16 *)(sub + 0x1A) + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&pl->pos, base & 0xFFF, 0x10)) & 0xFFF; /* PS1-layout */
-        func_80106E04(actor);
+        Stg_track_player_pitch(actor);
     }
 }
 
@@ -1477,7 +1477,7 @@ void func_80106964(StgRec *r) {
             pl->fC4.z = r->pos.z + ((u32)(cosine * r->f80) >> 12);
         }
         func_80030968((u8 *)shot, pl, sh->f366, 0, 0xAC);
-        func_80106E04(r);
+        Stg_track_player_pitch(r);
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
             fx->kind = 3;
@@ -1494,7 +1494,7 @@ void func_80106964(StgRec *r) {
 }
 
 
-/* When byte f36A has mask 0x14 and f36E is below 0x3C: turn = func_80031BEC(&pos, &pl->pos, (f56 + f320.vy) & 0xFFF, 0x10); f320.vy = (f320.vy + turn) & 0xFFF; func_80106E04(obj). Then, when f36E is 0: when the byte at 0x36D is non-zero, f09 = 1; otherwise the byte at 0x36D = 3, the byte at 0x36C = 0x3C and f09 = 0. When it is non-zero: it is decremented. */
+/* When byte f36A has mask 0x14 and f36E is below 0x3C: turn = func_80031BEC(&pos, &pl->pos, (f56 + f320.vy) & 0xFFF, 0x10); f320.vy = (f320.vy + turn) & 0xFFF; Stg_track_player_pitch(obj). Then, when f36E is 0: when the byte at 0x36D is non-zero, f09 = 1; otherwise the byte at 0x36D = 3, the byte at 0x36C = 0x3C and f09 = 0. When it is non-zero: it is decremented. */
 void func_80106C30(StgRec *obj) {
     u8 *sub = (u8 *)obj + 0x308; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1503,7 +1503,7 @@ void func_80106C30(StgRec *obj) {
         s32 base = obj->f56 + obj->f320.vy; /* a local: the inline sum masked loads the halfwords unsigned (lhu) */
         s32 turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, base & 0xFFF, 0x10);
         obj->f320.vy = (obj->f320.vy + turn) & 0xFFF;
-        func_80106E04(obj);
+        Stg_track_player_pitch(obj);
     }
     if (sub[0x66] == 0) { /* PS1-layout: f36E through the +0x308 base; obj->f36E here and at the decrement costs 2 lines / 20 (lbu/sb 0x36e(s0) for 0x66(s1); m7-rul28a r2) */
         if (*(s8 *)(sub + 0x65) != 0) { /* PS1-layout */
@@ -1565,7 +1565,7 @@ void func_801070C0(StgRec *, s16, s16);
 /* Turn the stored pitch toward its target in steps of 0x20. When the watched
  * word changes, recalculate the target from the player position and speed;
  * retain the watched word for the next update. */
-void func_80106E04(StgRec *r) {
+void Stg_track_player_pitch(StgRec *r) {
     u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
     u16 target, current;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1613,7 +1613,7 @@ void func_80106E04(StgRec *r) {
     *(s32 *)(sub + 0x40) = r->f80; /* PS1-layout */
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_80106E04);
+INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", Stg_track_player_pitch);
 #endif
 
 /* Move the stored angle away from the target by 0x20 when their distance exceeds 0x20. */
@@ -1870,15 +1870,16 @@ void func_80107678(StgRec *obj, StgFx *fx) {
 void func_80051BAC(u8 *rec);
 extern u32 D_8010A490[];
 
-/* Calls D_8010A490[f08](rec), then func_80051BAC(rec). */
-void func_801076A8(ObjHdr *obj) {
+/* Per-frame step of a stage record: runs its state handler by f08, then func_80051BAC queues it (flag byte mask 3) and clears +0x7C.
+ * Calls D_8010A490[f08](rec), then func_80051BAC(rec). */
+void Stg_dispatch_and_queue_contact(ObjHdr *obj) {
     StgRec *r = (StgRec *)obj;
 
     PS1_FN(StgFn, D_8010A490[r->f08])(r);
     func_80051BAC((u8 *)r);
 }
 
-void func_80107DBC(StgRec *rec, s32 mode);
+void Stg_shot_fx_spawn(StgRec *rec, s32 mode);
 void Stg_near_obj_register(StgRec *obj);
 extern s8 D_800B56B7;
 extern s8 D_800B56B8;
@@ -1889,7 +1890,7 @@ extern u8 D_8010A484[];
  * f03 is set, otherwise by D_800B56B8 (0: rand() & 3 less 2, 1: rand() & 7 less 4, else rand() & 0xF less 8, each doubled). RotMatrixYXZ and
  * ScaleMatrix(0x1000) build the matrix at +0x8C, and ApplyMatrix turns (0, 0, -0x1000) into f44/f46/f48 (times 15 / 2, or times 25 / 4 when bit 6
  * is set or D_800B56B7 < 3). When bit 6 is set, f1C/f20/f24 also advance by those words times 0x1C0. The position words >> 16 go to pos, fAC..fB0;
- * fix2/pos2 copy fix/pos; fB4 = 0x02808080. It then calls func_8002F9C4, sets f0B from func_80037634, adds 1 to f08, calls func_80107DBC,
+ * fix2/pos2 copy fix/pos; fB4 = 0x02808080. It then calls func_8002F9C4, sets f0B from func_80037634, adds 1 to f08, calls Stg_shot_fx_spawn,
  * Stg_near_obj_register, and plays sound 0x120 at the position. */
 void Stg_shot_init(StgRec *rec) {
     SVECTOR rot;
@@ -1977,21 +1978,22 @@ void Stg_shot_init(StgRec *rec) {
     rec->f02 = 0x2E;
     rec->f0B = func_80037634((u8 *)D_800B51B0, 2);
     rec->f08 += 1;
-    func_80107DBC(rec, 0);
+    Stg_shot_fx_spawn(rec, 0);
     Stg_near_obj_register(rec);
     func_8001A050(0x120, &rec->pos);
 }
 
-/* If func_80037694(rec, 0) is nonzero or f7C is nonzero, frees the record (func_800318D8 when
- * f03 has mask 0x40, else func_80031930), calls func_80107DBC(rec, 1) and returns. Otherwise it
+/* Per-frame step of an aimed shot (shl_02's Shl_update_aimed_shot is the same code).
+ * If func_80037694(rec, 0) is nonzero or f7C is nonzero, frees the record (func_800318D8 when
+ * f03 has mask 0x40, else func_80031930), calls Stg_shot_fx_spawn(rec, 1) and returns. Otherwise it
  * saves f1C to f34, f20 and f24 to the words at +0x38 and +0x3C, f28 to f40 and pos to +0x2C. If
  * f0B (post-decrement, so it drops even from 0) was nonzero, f1C, f20, f24 += (f44, f46, f48) <<
  * 8, and pos x, y, z and the halfwords at +0xAC, fAE, fB0 take the high halfwords of f1C, f20,
  * f24; then Stg_near_obj_register(rec). If f0B was 0 it frees the record as above and returns. */
-void func_80107B00(StgRec *r) {
-    u16 x;
-    u16 y;
-    u16 z;
+void Stg_update_aimed_shot(StgRec *r) {
+    u32 x;
+    u32 y;
+    u32 z;
 
     if ((func_80037694((u8 *)r, 0) != 0) || (r->f7C != 0)) {
         if (r->f03 & 0x40) {
@@ -1999,7 +2001,7 @@ void func_80107B00(StgRec *r) {
         } else {
             func_80031930((u8 *)r);
         }
-        func_80107DBC(r, 1);
+        Stg_shot_fx_spawn(r, 1);
         return;
     }
     r->f34 = r->f1C;
@@ -2062,7 +2064,7 @@ void Stg_near_obj_register(StgRec *obj) {
  * velocity (+0x44, +0x46, +0x48) to +0x30. The shot kinds 0x40..0x42 (byte +3) give the new record's byte +3 as mode + 0x10, the others mode; its word +0x40 is the shot's
  * yaw (+0x64) turned a quarter turn (+0x400 for 0x40 and the others, -0x400 for 0x41; & 0xFFF), or 0xFFFF for the kind 0x42.
  * The same function as st05's Stg_shot_fx_spawn (identical asm: tools/families.py). */
-void func_80107DBC(StgRec *rec, s32 mode) {
+void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
     u32 kind; /* the kind byte f03, read once */
     StgFx *fx;
 

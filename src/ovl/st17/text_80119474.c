@@ -102,10 +102,10 @@ void func_80113A70(StgRec *arg0);
 extern u32 D_8011C2B0[];
 void func_80113BE0(StgFx *arg0);
 extern u32 D_8011C588[];
-void func_80114374(ObjHdr *arg0);
-s32 func_801146A8(StgAnim *a);
+void Stg_anim_run(ObjHdr *arg0);
+s32 Stg_anim_advance(StgAnim *a);
 void Stg_anim_palette_step(StgAnim *);
-void func_8011444C(StgRec *arg0);
+void Stg_anim_update(StgRec *arg0);
 void func_80114D30(void);
 extern u32 D_8011C620[];
 void func_80114D94(ObjHdr *arg0);
@@ -153,10 +153,9 @@ void func_8002EE90(s32 a, s32 b);
 void func_8001F158(void);
 extern s16 D_80098A72;
 
-/* Step f06 to hide and position linked objects, wait on counters and D_80098A72,
- * then queue CD requests and return through func_80017C30/func_8001F158.
- * The scene sequence and linked object kinds are not identified. */
-void func_80119474(StgRec *controller) {
+/* Positions and hides linked actors on timed steps of the scene.
+ * Queues the CD requests before returning control to the timeline. */
+void St17_step_timeline_linked_actors_and_cd(StgRec *controller) {
     StgMove *obj;
 
     switch (controller->f06) {
@@ -561,20 +560,19 @@ void func_80119DE8(StgRec *obj) {
 extern u8 D_80122740[0x28];
 extern s32 D_80122B98;
 
-/* Step f06 through linked-object changes, a counter wait and a D_80098A72 wait,
- * then start two entries of D_80122740 and call func_8001F158.
- * The scene sequence and table roles are not identified. */
-void func_80119EB8(StgRec *record) {
-    u8 *obj;
+/* Requests entry 3, changes the linked actor state and clears pools 0x20 and 0x40.
+ * Waits for the scene flag to clear, then runs both D_80122740 records after a 30-tick delay. */
+void St17_step_scene_handoff_wait(StgRec *record) {
+    u8 *linked;
 
     switch (record->f06) {
     case 0:
         func_8003187C(PS1_P(u8, record->f30));
         St17_request_entry(3);
-        obj = PS1_P(u8, record->f24);
-        obj[0] |= 2; /* PS1-layout */
-        obj = PS1_P(u8, record->f24); /* Matching form: the field is read twice (one read for both stores changes the listing). */
-        obj[8] += 1; /* PS1-layout */
+        linked = PS1_P(u8, record->f24);
+        linked[0] |= 2; /* PS1-layout */
+        linked = PS1_P(u8, record->f24); /* Matching form: the field is read twice (one read for both stores changes the listing). */
+        linked[8] += 1; /* PS1-layout */
         func_8002EE90(0x60, 0x80);
         record->f06 = record->f06 + 1;
         return;
@@ -608,59 +606,57 @@ void func_80119EB8(StgRec *record) {
 
 u8 *func_80031618(void);
 
-/* Start-up of the stage-17 object. Step 0 places the player (kind 3, the saved position, angle and fixed-point position), sets its
- * flags, binds it to the object at f28, runs func_801198BC/func_801198F4 with 0 and spawns ten effects (kind 1: one of type 0x12, then
- * nine of type 0x16 numbered 0..8 in f0C), then advances; step 1 waits until D_80098A72 is 0, clears bit 0x80 of D_80122B98 and
- * advances; step 2 does nothing. Every step ends in func_8011992C. Argument: the object record. No return value. */
-void func_8011A030(StgRec *obj) {
-    StgFx *fx;
-    s32 i;
+/* Places and links the player, then creates one 0x12 effect and nine 0x16 effects.
+ * Waits for CD setup before clearing the scene hold bit. */
+void St17_step_phase_05_player_and_effect_setup(StgRec *scene) {
+    StgFx *effect;
+    s32 effect_index;
 
-    switch (obj->f06) {
+    switch (scene->f06) {
     case 0: {
-        PL_WORK *pl = (PL_WORK *)D_800B51B0;
+        PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-        pl->kind = 3;
-        pl->f09 = 1; /* stored here, not where the asm stores it (after savedRot.y): that order changes 10 lines (the 1 loads after 0x800) */
-        pl->savedPos.x = 0xA40;
-        pl->savedPos.y = -0x186B;
-        pl->savedPos.z = -0xB3C;
-        pl->savedFix.x = 0x0A400000;
-        pl->savedFix.y = 0xE7950000;
-        pl->savedFix.z = 0xF4C40000;
-        pl->savedRot.y = 0x800;
-        pl->savedRot.x = 0;
-        pl->savedRot.z = 0;
-        pl->f448 = 0x84;
-        pl->f76 = 1;
-        pl->f74 = 0;
-        pl->f00 |= 3;
-        pl->fBD |= 0x10;
+        player->kind = 3;
+        player->f09 = 1; /* stored here, not where the asm stores it (after savedRot.y): that order changes 10 lines (the 1 loads after 0x800) */
+        player->savedPos.x = 0xA40;
+        player->savedPos.y = -0x186B;
+        player->savedPos.z = -0xB3C;
+        player->savedFix.x = 0x0A400000;
+        player->savedFix.y = 0xE7950000;
+        player->savedFix.z = 0xF4C40000;
+        player->savedRot.y = 0x800;
+        player->savedRot.x = 0;
+        player->savedRot.z = 0;
+        player->f448 = 0x84;
+        player->f76 = 1;
+        player->f74 = 0;
+        player->f00 |= 3;
+        player->fBD |= 0x10;
         /* fixed store order: f170 first changes 7 lines (its store moves above the f00 read) */
-        pl->fC0 = obj->f28;
-        pl->f170 = 0;
+        player->fC0 = scene->f28;
+        player->f170 = 0;
         func_801198BC(0);
         func_801198F4(0);
-        fx = (StgFx *)func_80031618();
-        if (fx != NULL) {
-            fx->kind = 1;
-            fx->f2 = 0x12;
+        effect = (StgFx *)func_80031618();
+        if (effect != NULL) {
+            effect->kind = 1;
+            effect->f2 = 0x12;
         }
-        for (i = 0; i < 9; i++) {
-            fx = (StgFx *)func_80031618();
-            if (fx != NULL) {
-                fx->kind = 1;
-                fx->f2 = 0x16;
-                fx->f0C = i;
+        for (effect_index = 0; effect_index < 9; effect_index++) {
+            effect = (StgFx *)func_80031618();
+            if (effect != NULL) {
+                effect->kind = 1;
+                effect->f2 = 0x16;
+                effect->f0C = effect_index;
             }
         }
-        obj->f06++;
+        scene->f06++;
         break;
     }
     case 1:
         if (D_80098A72 == 0) {
             D_80122B98 &= ~0x80;
-            obj->f06++;
+            scene->f06++;
         }
         break;
     case 2: /* kept: without it the compare tree takes case 0 as its root (22 lines) */
@@ -811,16 +807,15 @@ void func_80039820(void);
 void func_80042314(u8 *);
 extern s8 D_800A395C;
 
-/* Step f05 to queue a CD request, configure the shared stage controller and wait
- * for its completion. Update player fields, set scene flag 0x2A and clear f00.
- * The scene sequence is not identified. */
-void func_8011A574(StgRec *obj) {
+/* Queues a CD request and waits for the shared stage controller.
+ * Updates the player, sets scene flag 0x2A and clears the scene record's active byte. */
+void St17_finish_scene_and_set_flag_2A(StgRec *scene) {
     PL_WORK *pl;
 
-    switch (obj->f05) {
+    switch (scene->f05) {
     case 0:
         Cd_enqueue_2(0, 1, 0);
-        obj->f05 = obj->f05 + 1;
+        scene->f05 = scene->f05 + 1;
         return;
     case 1:
         D_800C356C[0] = 1;
@@ -833,7 +828,7 @@ void func_8011A574(StgRec *obj) {
         D_800C3571[0] = 0xA;
         D_800C356D[0] = 0;
         D_800C3570[0] = 2;
-        obj->f05 = obj->f05 + 1;
+        scene->f05 = scene->f05 + 1;
         return;
     case 2:
         if (D_800C356C[0] == 2) {
@@ -849,7 +844,7 @@ void func_8011A574(StgRec *obj) {
             D_800C356C[0] = D_800C356C[0] + 1;
             func_8001D974();
             func_8001DA8C(0x2A);
-            obj->f00 = 0;
+            scene->f00 = 0;
         }
         return;
     }

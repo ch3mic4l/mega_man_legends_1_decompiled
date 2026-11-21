@@ -3,8 +3,8 @@
  * reloads. Shared images also check motion backups and untouched bytes. */
 #include "ftcov1n_fixture.h"
 #include "objhdr.h"
-void st17__func_80109334(ObjHdr *);
-void st17__func_80109A58(ObjHdr *);
+void st17__St17_group_0B_step_scene_scripts(ObjHdr *);
+void st17__St17_group_0B_step_timed_text(ObjHdr *);
 void st17__func_80109D18(StgRec *);
 static void setup9334(void) {
     static const u8 states[]={0,1,2,3,4,5,6,7,255}, scenes[]={0,1,2,3,255};
@@ -55,8 +55,8 @@ static void model9334(void) {
     }
     script(FTG_ST17_976C,0);anim(r,1);
 }
-static void step9334(void) { st17__func_80109334((ObjHdr *)(ps1ram+NR)); }
-void functest_st17_func_80109334(void) { run(setup9334,model9334,step9334,4320); }
+static void step9334(void) { st17__St17_group_0B_step_scene_scripts((ObjHdr *)(ps1ram+NR)); }
+void functest_st17_St17_group_0B_step_scene_scripts(void) { run(setup9334,model9334,step9334,4320); }
 static void setup9a58(void) {
     static const int times[]={-1,0,1,0x14,0x15,0x16,0x3d,0x3e,0x4b,0x69,0xa5,0xb4,0x10e,0x12c,0x17c,0x19a,0x1ae,0x1af,0x1f4,0x7fffffff};
     nm[SC+9]=(const u8[]){1,2,3,255}[ncase/80%4];ww(nm+SC+0x10,times[ncase/4%20]);
@@ -85,8 +85,8 @@ static void model9a58(void) {
     }
     event(FTG_ST17_98F4,NR,NR+0x4e0,0,0);
 }
-static void step9a58(void) { st17__func_80109A58((ObjHdr *)(ps1ram+NR)); }
-void functest_st17_func_80109A58(void) { run(setup9a58,model9a58,step9a58,320); }
+static void step9a58(void) { st17__St17_group_0B_step_timed_text((ObjHdr *)(ps1ram+NR)); }
+void functest_st17_St17_group_0B_step_timed_text(void) { run(setup9a58,model9a58,step9a58,320); }
 static void setup9d18(void) {
     nm[SC+8]=ncase/16;
     nm[NR+13]=(const u8[]){0,1,254,255}[ncase/4%4];

@@ -182,12 +182,12 @@ RETRY33A = """# m7-retry33a r1 report (lane4)
 
 - st00 `func_801129D4`: matches only with D16 (Q1).
 - main `func_80050C2C`: register allocation.
-- main `func_80063C30`: size change.
+- main `Player_step_request`: size change.
 - shl_06 `func_800D8854`: 12 to 14 lines.
 - main `func_80051F08`: a pad gives 26 lines.
 - main `func_8005CCF4`: size.
 - main `func_80017B24`: 21 lines and size.
-- main `func_8001AA8C`: the held address gives 5 lines.
+- main `Sound_command_start_sequence`: the held address gives 5 lines.
 - st16 `func_80100A7C`: the parked mask gives 14 lines.
 
 ## Checks

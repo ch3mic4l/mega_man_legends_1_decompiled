@@ -255,7 +255,7 @@ PS1_LAYOUT(ActRec, 0x175);
 typedef void ActFn(ActRec *r);
 extern u32 D_80089F94[]; /* per mode: PS1 code address of the handler; unsized, so not gp-relative */
 void func_8003234C(u8 *, u8);
-void func_800323FC(void *, s32, s32);
+void Actor_anim_step_secondary(void *, s32, s32);
 s32 func_8004324C(s8 *rec);
 
 /* Player_step_input calls this once for each live player record.
@@ -273,7 +273,7 @@ void Actor_mode_step(void *rec) {
         Actor_anim_select(actor, actor->f174 & 3, actor->f104, actor->f100);
         actor->f105 = actor->f104;
     } else {
-        func_800323FC(actor, actor->f174 & 3, actor->f104);
+        Actor_anim_step_secondary(actor, actor->f174 & 3, actor->f104);
     }
     if (actor->fAC != actor->fAD) {
         Actor_anim_start(actor, actor->fAC, actor->fA4);
@@ -288,7 +288,7 @@ s32 func_8004B414(u8 *rec);
 u16 Stage_trigger_test(u8 *rec);
 void func_80053158(u8 *rec, u8 *o);
 void func_8005331C(u8 *rec, u8 *o);
-void func_8002C794(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor_unclamped(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Actor_texture_select_cells(s32 rec, u32 cell_a, u32 cell_b);
 void Actor_anim_decode_frames(void *rec);
 void Actor_pose_build(void *rec);
@@ -362,7 +362,7 @@ void Actor_frame_update(u8 *rec) {
     Actor_anim_decode_frames(rec);
     Actor_pose_build(rec);
     if (rec[0] & 2) {
-        func_8002C794(rec, 0x32, 0x2AB, 0);
+        Shadow_queue_actor_unclamped(rec, 0x32, 0x2AB, 0);
     }
 }
 
@@ -1618,7 +1618,7 @@ void Actor_action_slide_from_hit(u8 *rec) {
 
 extern u8 D_80097D9C[];
 void func_80039A38(s32 arg0);
-s32 func_8005D8C4(s32 arg0);
+s32 Hud_check_or_open_life_gauge(s32 request_open);
 #include "distbyte.h"
 
 /* Action 0xC. Starts a backward fall for the heavy hit reaction.
@@ -1683,7 +1683,7 @@ void Actor_action_reel_from_hit(u8 *rec) {
     case 4:
         if (*(s8 *)(rec + 0x74) == 0) {
             Actor_anim_request(rec, 0x24, 0, 1);
-            if (func_8005D8C4(8) != 0) {
+            if (Hud_check_or_open_life_gauge(8) != 0) {
                 if (*(s8 *)(rec + 0x16A) == 0) {
                     *(u16 *)(rec + 0x6E) -= 8;
                 }
@@ -2094,7 +2094,7 @@ s32 Actor_try_weapon_request(u8 *rec, s32 request);
 s32 Actor_seek_target(u8 *rec);
 s32 func_800410D4(u8 *rec);
 s32 func_800406A8(u8 *rec);
-s32 func_80040FA8(u8 *rec);
+s32 Actor_test_weapon_start_frame(u8 *rec);
 s32 func_80040380(u8 *rec);
 s32 func_800403D4(u8 *rec, s32 use_edge);
 s32 func_80040468(u8 *rec, s32 use_edge);
@@ -2103,7 +2103,7 @@ s32 Actor_try_walk_forward(u8 *rec);
 s32 func_80040630(u8 *rec, s32 use_edge);
 s32 Actor_try_walk_backward(u8 *rec, s32 use_edge);
 s32 func_800405F4(u8 *rec);
-s32 func_80040574(u8 *rec);
+s32 Actor_try_steer_forward(u8 *rec);
 
 /* Choose an action from idle (slot 0 of D_80089FF8). Track the target, then check weapon
  * requests and movement starters against the held buttons and the newly pressed direction.
@@ -2128,7 +2128,8 @@ void Actor_action_choose_idle(u8 *rec) {
             if (func_800406A8(rec) != 0) {
                 return;
             }
-            if (func_80041044(rec) != 0 || func_80040FA8(rec) == 0 || rec[0xB] != 0 ||
+            /* PS1-layout: actor action argument at +0xB. */
+            if (func_80041044(rec) != 0 || Actor_test_weapon_start_frame(rec) == 0 || rec[0xB] != 0 ||
                 (func_80040380(rec) == 0 && func_800403D4(rec, rec[0xB]) == 0 && func_80040468(rec, rec[0xB]) == 0 &&
                  func_800404FC(rec, rec[0xB]) == 0)) {
                 if ((*(s8 *)(rec + 0x174) & 0xC0) == 0 && *(s8 *)(rec + 0x177) == 0) {
@@ -2145,7 +2146,7 @@ void Actor_action_choose_idle(u8 *rec) {
             func_800405F4(rec);
         }
     }
-    func_80040574(rec);
+    Actor_try_steer_forward(rec);
 }
 
 /* The part of an actor record (PS1-layout) that Actor_action_choose_standing reads and writes: the step byte +9, the delay halfword +0xA (its high byte +0xB is read through `rec`), the facing +0x112, the held pad word +0x11C and the button masks. */
@@ -2687,15 +2688,17 @@ s32 func_800404FC(u8 *rec, s32 use_edge) {
     return 0;
 }
 
-/* A hold counter of an actor record (PS1-layout): while the mask +0x134 is held and +0x16B has bit 1, +0x44A counts up and from 9 on, with +0x44B zero,
- * +9 = 3, +0xA = 0; otherwise the counter is cleared. */
-s32 func_80040574(u8 *rec) {
-    u8 n;
+/* Counts held modifier frames while steering is enabled. Starts action 3
+ * on the ninth frame or later when the inhibit byte is clear.
+ * Returns 1 when the action starts. */
+s32 Actor_try_steer_forward(u8 *rec) {
+    /* PS1-layout: held pad +0x11C, modifier mask +0x134, enable +0x16B, hold count +0x44A, inhibit +0x44B, action +9 and phase +0xA. */
+    u8 held_frames; /* Hold count wraps in the byte before the threshold test. */
 
     if ((*(u16 *)(rec + 0x11C) & *(u16 *)(rec + 0x134)) && (rec[0x16B] & 2)) {
-        n = rec[0x44A] + 1;
-        rec[0x44A] = n;
-        if (n >= 9 && rec[0x44B] == 0) {
+        held_frames = rec[0x44A] + 1; /* PS1-layout: held modifier frames. */
+        rec[0x44A] = held_frames; /* PS1-layout: updated hold count. */
+        if (held_frames >= 9 && rec[0x44B] == 0) { /* PS1-layout: steering inhibit. */
             rec[9] = 3;
             *(s16 *)(rec + 0xA) = 0;
             return 1;
@@ -2945,19 +2948,19 @@ typedef struct {
 } ActRow12;
 PS1_LAYOUT(ActRow12, 12);
 extern ActRow12 D_80089A88[];
-s32 func_80037440(void);
+s32 Actor_test_pool_room(void);
 s32 func_80040E00(u8 *rec, s32 a1, s16 a2, s32 a3);
 void func_80040E9C(u8 *rec, s16 sel);
 
-/* Matching; the native test src/pc/functest/Actor_try_weapon_request.c (pc_functest, over the real func_80040E00 / func_80040E9C / func_80037440 chain) pins it too.
+/* Matching; the native test src/pc/functest/Actor_try_weapon_request.c (pc_functest, over the real func_80040E00 / func_80040E9C / Actor_test_pool_room chain) pins it too.
  * Two forms make it match: the table is an array of 12-byte rows (an unsized byte table indexed * 12 leaves an unused stack slot), and the
  * request is narrowed once to an s16 local (the asm's a1 -> a2 -> s2 copies).
  * Of an actor record (PS1-layout): the signed bytes +0x170 / +0x171 pick rows of D_80089A88 (kind_a, kind_b their first bytes),
  * held = the halfword +0x11C (the bit set func_80041044 also tests against +0x13A / +0x13C), req the request narrowed to a halfword. While the byte +0x174 has neither bit 6 nor 7: with the signed byte +0x177 = 1 and (halfword +0x13A & held, or the low two bits of +0x176 = 2)
- * and bits 0 and 2 of +0x175 set, func_80040E00(rec, 0, request, kind_b) answering nonzero accepts; with +0x177 = 2 and (+0x13C & held, or +0x176 & 3 = 1) and +0x175 & 3 = 3 and func_80037440()
+ * and bits 0 and 2 of +0x175 set, func_80040E00(rec, 0, request, kind_b) answering nonzero accepts; with +0x177 = 2 and (+0x13C & held, or +0x176 & 3 = 1) and +0x175 & 3 = 3 and Actor_test_pool_room()
  * nonzero, func_80040E00(rec, 2, request, kind_a) nonzero accepts. An accept sets the halfword +0x178 to 1, the bytes +0x177 and +0x176 to 0 and answers 1. Else: (+0x13A & held or +0x176 & 3 = 2)
  * with the halfword at rec + (+0x171) * 8 + 0x4FA above 0 and +0x175 & 5 = 5 clears +0x176 and answers func_80040E00(rec, 4, request, kind_b); (+0x13C & held or +0x176 & 3 = 1) with the halfword
- * at rec + (+0x170) * 8 + 0x4FA above 0, +0x175 & 3 = 3 and func_80037440() nonzero clears +0x176 and answers func_80040E00(rec, 6, request, kind_a). Otherwise clears +0x176 and answers 0. */
+ * at rec + (+0x170) * 8 + 0x4FA above 0, +0x175 & 3 = 3 and Actor_test_pool_room() nonzero clears +0x176 and answers func_80040E00(rec, 6, request, kind_a). Otherwise clears +0x176 and answers 0. */
 s32 Actor_try_weapon_request(u8 *rec, s32 request) {
     /* PS1-layout: the record's raw byte offsets */
     s32 kind_a = D_80089A88[*(s8 *)(rec + 0x170)].b0;
@@ -2968,7 +2971,7 @@ s32 Actor_try_weapon_request(u8 *rec, s32 request) {
     if ((*(s8 *)(rec + 0x174) & 0xC0) == 0) {
         if ((*(s8 *)(rec + 0x177) == 1 && ((*(u16 *)(rec + 0x13A) & held) != 0 || (rec[0x176] & 3) == 2) && (rec[0x175] & 5) == 5 && /* PS1-layout */
              func_80040E00(rec, 0, req, kind_b) != 0) ||
-            (*(s8 *)(rec + 0x177) == 2 && ((*(u16 *)(rec + 0x13C) & held) != 0 || (rec[0x176] & 3) == 1) && (rec[0x175] & 3) == 3 && func_80037440() != 0 && /* PS1-layout */
+            (*(s8 *)(rec + 0x177) == 2 && ((*(u16 *)(rec + 0x13C) & held) != 0 || (rec[0x176] & 3) == 1) && (rec[0x175] & 3) == 3 && Actor_test_pool_room() != 0 && /* PS1-layout */
              func_80040E00(rec, 2, req, kind_a) != 0)) {
             *(s16 *)(rec + 0x178) = 1;
             rec[0x177] = 0;
@@ -2982,7 +2985,7 @@ s32 Actor_try_weapon_request(u8 *rec, s32 request) {
             }
         }
         if ((*(u16 *)(rec + 0x13C) & held) != 0 || (rec[0x176] & 3) == 1) { /* PS1-layout */
-            if (*(s16 *)(rec + (s32)((u32)*(s8 *)(rec + 0x170) << 3) + 0x4FA) > 0 && (rec[0x175] & 3) == 3 && func_80037440() != 0) { /* PS1-layout */
+            if (*(s16 *)(rec + (s32)((u32)*(s8 *)(rec + 0x170) << 3) + 0x4FA) > 0 && (rec[0x175] & 3) == 3 && Actor_test_pool_room() != 0) { /* PS1-layout */
                 rec[0x176] = 0;
                 return func_80040E00(rec, 6, req, kind_a);
             }
@@ -2992,10 +2995,10 @@ s32 Actor_try_weapon_request(u8 *rec, s32 request) {
     return 0;
 }
 
-/* Matching; the native test src/pc/functest/func_80040E00.c (pc_functest) pins it too. The request a2
- * (a halfword) picks: 0 calls func_80040E9C(rec, a1 + 1) and answers 1; 1 calls func_80040E9C(rec, a1) and answers 1 when the low halfword of a3 is not 0, else sets the mode
- * byte +9 and the halfword +0xA to 0 and answers 0; 2 the same as 1 but answers 0 without a store when the low halfword of a3 is 0; any other request answers 1. a1 reaches
- * func_80040E9C as a halfword. */
+/* Applies the weapon state request from func_80040B68. Request 0
+ * advances the selector. Requests 1 and 2 require a nonzero low halfword
+ * of the weapon kind. A refused request 1 also clears the action and phase.
+ * Other request values return success. The native fixture covers these paths. */
 s32 func_80040E00(u8 *rec, s32 a1, s16 a2, s32 a3) {
     switch (a2) {
     case 0:
@@ -3066,15 +3069,17 @@ void func_80040E9C(u8 *rec, s16 sel) {
     }
 }
 
-extern u8 D_80089A84[], D_80089A89[]; /* the same 12-byte rows as D_80089A88, bytes +4 and +1 */
+extern u8 D_80089A84[], D_80089A89[]; /* weapon table row bytes +0 and +5; D_80089A88 reaches byte +4 */
 
-/* Answers 1 when the actor's byte +0x100 is past the limit in the D_80089A84 row of the entry (+0x170 or +0x171) that the bits 0xC0 of +0x174
- * select, or when neither bit is set; else 0. */
-s32 func_80040FA8(u8 *rec) {
-    s32 a = *(s8 *)(rec + 0x174) & 0xC0;
+/* Idle action checks this before it can start certain moves. Returns 1 when no
+ * weapon entry is active, or when the active entry's animation frame at +0x100
+ * exceeds its first frame threshold. With both selector bits set it returns 0. */
+s32 Actor_test_weapon_start_frame(u8 *rec) {
+    /* PS1-layout: active weapon bits at +0x174, frame at +0x100, and entry indices at +0x170 and +0x171. */
+    s32 active_weapon = *(s8 *)(rec + 0x174) & 0xC0;
 
-    if (a == 0 || (a == 0x40 && rec[0x100] > D_80089A84[*(s8 *)(rec + 0x170) * 12]) ||
-        (a == 0x80 && rec[0x100] > D_80089A84[*(s8 *)(rec + 0x171) * 12])) {
+    if (active_weapon == 0 || (active_weapon == 0x40 && rec[0x100] > D_80089A84[*(s8 *)(rec + 0x170) * 12]) || /* PS1-layout */
+        (active_weapon == 0x80 && rec[0x100] > D_80089A84[*(s8 *)(rec + 0x171) * 12])) { /* PS1-layout */
         return 1;
     }
     return 0;
@@ -3316,21 +3321,20 @@ u32 Actor_probe_reach_box(SeekRec *actor, u16 *object_pos, SVECTOR *rotation, u3
  * frame's 16 bytes the old `s32 pad[4]` stood for), the life re-read after its store, the heading as s16 (`+= jitter - 0x80`). Equivalence
  * test src/pc/functest/Player_hit_react.c (kept). */
 extern u8 D_800C4C48[]; /* extent unknown; incomplete array preserves absolute addressing */
-s32 func_8005D8C4(s32 arg0);
-s32 func_8005D938(void);
+s32 Hud_test_inhibit_after_cooldown(void);
 void func_8005D98C(void);
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
 void Actor_hit_reaction_start(u8 *rec, u32 flags);
 
 /* The player's reaction to a hit, run by its per-frame step Actor_action_step when the bytes +0x449 and +0x110 are both 0. The record's word +0x188
- * holds the hit: its low 24 bits the damage, bit 24 a hit that counts with no damage (and runs func_8005D8C4 with it), bit 30 a call of
+ * holds the hit: its low 24 bits the damage, bit 24 a hit that counts with no damage (and runs Hud_check_or_open_life_gauge with it), bit 30 a call of
  * func_8005D98C. Nothing happens while the first byte of Scene_work (D_800C4C48) is set. Without a hit, the counter +0x73 drops by 4 (to no
  * less than 0) unless the action (+9) is 0xB or 0xC. With one, the damage loses (damage * s8 +0x16C) / 4 but stays at least 1. The byte +0x71
  * (0 = not set yet) gets the quadrant, 1..4, of the hit's direction (the position block at +0x190 against the position +0x14 by func_80031198,
  * or ratan2 of the vector itself) relative to the heading +0x56 plus +0x116; quadrants 2 and 4 step the 2-bit byte +0x112 and +0x116 by a quarter
- * turn either way. When func_8005D8C4 or func_8005D938 report the hit, the life +0x6E drops by the damage (reaching 0 from above runs
+ * turn either way. When Hud_check_or_open_life_gauge or Hud_test_inhibit_after_cooldown report the hit, the life +0x6E drops by the damage (reaching 0 from above runs
  * func_8005D98C) and the counter +0x73 rises by it: past (s8 +0x16A + 1) * 16 the action becomes 0xC (phase 1), else Actor_hit_reaction_start picks the
- * reaction; otherwise Actor_hit_reaction_start runs after func_8005D8C4 (life left) or func_8005D98C. Last the heading moves by -0x80 or +0x80 at random
+ * reaction; otherwise Actor_hit_reaction_start runs after Hud_check_or_open_life_gauge (life left) or func_8005D98C. Last the heading moves by -0x80 or +0x80 at random
  * and byte +0xB is set when the quadrant is 1. */
 void Player_hit_react(u8 *rec) {
     u32 flags;
@@ -3383,12 +3387,12 @@ void Player_hit_react(u8 *rec) {
     rec[0x174] = 0;
     rec[0x177] = 0;
     if (flags & 0x1000000) {
-        func_8005D8C4(dmg);
+        Hud_check_or_open_life_gauge(dmg);
     }
     if (flags & 0x40000000) {
         func_8005D98C();
     }
-    if (func_8005D8C4(0) != 0 || func_8005D938() != 0) {
+    if (Hud_check_or_open_life_gauge(0) != 0 || Hud_test_inhibit_after_cooldown() != 0) {
         life = *(s16 *)(rec + 0x6E); /* PS1-layout */
         if (life > 0) {
             *(s16 *)(rec + 0x6E) = life - dmg; /* PS1-layout */
@@ -3409,7 +3413,7 @@ void Player_hit_react(u8 *rec) {
         }
     } else {
         if (*(s16 *)(rec + 0x6E) > 0) {
-            func_8005D8C4(dmg);
+            Hud_check_or_open_life_gauge(dmg);
         } else {
             func_8005D98C();
         }

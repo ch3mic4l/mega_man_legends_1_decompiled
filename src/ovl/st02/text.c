@@ -168,8 +168,9 @@ extern u32 D_80098934[];
  * the primitive pointer in scratchpad 0x70, followed by a DR_MODE (SetDrawMode with (blend_mode << 5) |
  * 0xF); the pointer advances by 0x50; the tile and then the DR_MODE are added to the ordering
  * table (+0x74) of the buffer D_80098934[0] points at. */
-/* Proposed: Stg_draw_screen_fill. */
-void func_8010032C(u8 r, u8 g, u8 b, u16 blend_mode) {
+/* main's Scene_draw_color_overlay is the same code.
+ * Proposed: Stg_draw_screen_fill. */
+void Stg_draw_color_overlay(u8 r, u8 g, u8 b, u16 blend_mode) {
     u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     TILE *tile = PS1_P(TILE, *prim_ptr);
     DR_MODE *draw_mode; /* PS1-layout: the tile's slot is 0x28 bytes, the packet follows it */
@@ -245,9 +246,8 @@ extern u32 D_8010A5DC;
  * then interpolates their positions and shared phase during the first 180 frames.
  * The D_8010A5xx controls retain offset names because their scene-wide roles are unknown.
  * FUNCTIONAL: 10 lines, 360 / 360 B; the D_8010A5DC load schedules two slots late. */
-/* Proposed: Stg_scene_phase_step. */
 #ifdef NON_MATCHING
-void func_80100524(StgHdlRec *scene) {
+void Stg_scene_phase_step(StgHdlRec *scene) {
     StgRec *rec;
     u32 phase;
     s32 *display_y;
@@ -285,7 +285,7 @@ void func_80100524(StgHdlRec *scene) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100524);
+INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", Stg_scene_phase_step);
 #endif
 
 /* Empty handler; its specific scene role is unknown. */
@@ -1129,7 +1129,7 @@ void Stg_scene_start_actor_with_fill(StgHdlRec *scene) {
 
 void func_8001E6C0(s32, s32, s32);
 u8 *func_8001EAE8(u8 *arg0);
-u8 *func_800316BC(void);
+u8 *Pool_take_classC0_object(void);
 extern u32 D_800BC7F0;
 extern u32 D_80106C30[];
 extern u8 D_80107328[5 * 0x14];
@@ -1137,7 +1137,7 @@ extern u32 D_8010738C[];
 
 /* Calls func_8001E6C0(0, 0, 0); D_800BC7F0 = the PS1 address of D_80106C30; func_8001EAE8 on the five 0x14-byte entries of D_80107328. The record
  * from func_80031618 (when not NULL) is kept as D_8010A5D4 and gets kind = 1, f2 = 1, f0C = f0D = 1, f1C = 0x50, f1E = 0x40. The record from
- * func_800316BC (when not NULL) gets kind = 1, f2 = 6, f0F = 0 and mask 0x20 of f06 set; four more from func_800316BC get kind = 1, f2 = 4, f3 = 0xA..0xD
+ * Pool_take_classC0_object (when not NULL) gets kind = 1, f2 = 6, f0F = 0 and mask 0x20 of f06 set; four more from Pool_take_classC0_object get kind = 1, f2 = 4, f3 = 0xA..0xD
  * and mask 0x20 of f06 set. Then D_8010A5E0 = 0 and fA4 = the PS1 address of D_8010738C. */
 void Stg_scene_init_script(StgHdlRec *scene) {
     s32 effect_index;
@@ -1163,7 +1163,7 @@ void Stg_scene_init_script(StgHdlRec *scene) {
         fx->f1C = 0x50;
         fx->f1E = 0x40;
     }
-    node = (StgFxNode *)func_800316BC();
+    node = (StgFxNode *)Pool_take_classC0_object();
     if (node != NULL) {
         node->kind = 1;
         node->f2 = 6;
@@ -1171,7 +1171,7 @@ void Stg_scene_init_script(StgHdlRec *scene) {
         node->f06 |= 0x20;
     }
     for (effect_index = 0; effect_index < 4; effect_index++) {
-        node = (StgFxNode *)func_800316BC();
+        node = (StgFxNode *)Pool_take_classC0_object();
         if (node != NULL) {
             node->kind = 1;
             node->f2 = 4;
@@ -1210,11 +1210,10 @@ extern s16 D_801074BC[2];
  * Waits for player/CD readiness, runs the script and optional fade, and applies
  * scratchpad-selected camera offsets. On completion it resets the camera,
  * queues the CD pause/fade routine, and releases the player. */
-/* Proposed: Stg_scene_step_start. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: independent assembly model and call-order checks in
- * src/pc/functest/st02_func_80101CC0.c; residual-a2 decision in docs/hard-m7-stageasm54.md. */
-void func_80101CC0(StgHdlRec *scene) {
+ * src/pc/functest/st02_Stg_scene_step_start.c; residual-a2 decision in docs/hard-m7-stageasm54.md. */
+void Stg_scene_step_start(StgHdlRec *scene) {
     s32 cd_extra = 0;
 
     switch (((StgRec *)scene)->f04) {
@@ -1255,7 +1254,7 @@ void func_80101CC0(StgHdlRec *scene) {
         func_80101C80(scene);
         func_8001EC0C();
         if (D_8010A5E4 != 0) {
-            func_8010032C(D_8010A5E8, D_8010A5EC, D_8010A5F0, D_8010A5F4);
+            Stg_draw_color_overlay(D_8010A5E8, D_8010A5EC, D_8010A5F0, D_8010A5F4);
             cd_extra = PSX_TAG_ADDR_MASK;
         }
         switch (D_8010A5E0) {
@@ -1295,7 +1294,7 @@ void func_80101CC0(StgHdlRec *scene) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80101CC0);
+INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", Stg_scene_step_start);
 #endif
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
@@ -1683,18 +1682,17 @@ void func_80102A68(StgRec *rec, s32 sequence_index) {
     func_8002D320(rec->f88, 0x130012, func_8002D404(*PS1_P(u8, D_8010A600), 0x2A, 0x33, 6));
 }
 
-/* Proposed: Stg_step_sequences_ab.
- * Scene trigger tick advances two effect sequences, following nonpositive tick backsteps and
+/* Scene trigger tick advances two effect sequences, following nonpositive tick backsteps and
  * starting the next effect at each duration.
  */
 #ifdef NON_MATCHING
 /* Two sequence players: each steps its cursor entry by one tick and, on the entry's tick count, moves to the next entry and starts its effect; an
  * entry with ticks <= 0 jumps back by -ticks entries and restarts its count. A cursor of 0 reads low RAM (PS1_P_LOW); a step adds to the stored address, keeping its alias. Same code as
- * st00 func_8010C6B8. FUNCTIONAL: 39 differing lines, 356 B against the 360 B symbol; the original keeps the counter's address in a3 and updates
+ * st00 Stg_step_sequences_ab. FUNCTIONAL: 39 differing lines, 356 B against the 360 B symbol; the original keeps the counter's address in a3 and updates
  * the cursor through its address, which only an early `&counter` local and a volatile cursor pointer reach (devices; docs/hard-m7-swfix14.md). */
 typedef struct { u8 id; u8 pad; s16 ticks; } StgSeqEnt; /* PS1-layout, 4 bytes (byte 4 is the next entry's id) */
 PS1_LAYOUT(StgSeqEnt, 4);
-void func_80102ADC(StgRec *rec) {
+void Stg_step_sequences_ab(StgRec *rec) {
     StgSeqEnt *entry;
     u32 cursor; /* the cursor as the PS1 address stored (any alias, 0 included), never rebuilt from entry */
     s16 duration;
@@ -1729,7 +1727,7 @@ void func_80102ADC(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80102ADC);
+INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", Stg_step_sequences_ab);
 #endif
 
 typedef struct { u16 f0, f2, f4; } StgTrig; /* PS1-layout, 6 bytes */
@@ -1740,12 +1738,12 @@ extern s32 D_800C4C64;
 void func_801029F4(StgRec *, s32);
 extern u32 D_8010A60C;
 void func_80102A68(StgRec *arg0, s32 arg1);
-void func_80102ADC(StgRec *);
+void Stg_step_sequences_ab(StgRec *);
 /* Two trigger tables of 6-byte entries (halfwords f0, f2, f4) with cursors D_8010A608 and
  * D_8010A60C: when the entry's first byte is not 0xFF and its f0 equals the halfword at
  * Scene_work +8 and its f2 equals the word at Scene_work +0x1C, calls func_801029F4(rec, f4) for
  * the first table or func_80102A68(rec, f4) for the second and advances that cursor by 6. Always
- * ends with func_80102ADC(rec). */
+ * ends with Stg_step_sequences_ab(rec). */
 /* Proposed: Stg_step_sequence_triggers. */
 /* Proposed globals: Stg_sequence_a_trigger, Stg_sequence_b_trigger. */
 void func_80102C44(StgRec *rec) {
@@ -1760,7 +1758,7 @@ void func_80102C44(StgRec *rec) {
         func_80102A68(rec, trigger->f4);
         D_8010A60C += 6;
     }
-    func_80102ADC(rec);
+    Stg_step_sequences_ab(rec);
 }
 
 extern u8 D_80107644[];
@@ -2008,14 +2006,13 @@ void Stg_start_sequence_d(StgRec *rec, s32 sequence_index) {
     func_8002D320(rec->f88, 0x130012, func_8002D404(*PS1_P(u8, D_8010A618), 0x33, 0x37, 5));
 }
 
-/* Proposed: Stg_step_sequences_cd.
- * Scene trigger tick advances the C/D effect sequences with duration backsteps and starts each
+/* Scene trigger tick advances the C/D effect sequences with duration backsteps and starts each
  * next effect.
  */
 #ifdef NON_MATCHING
-/* The twin of func_80102ADC over cursors D_8010A610 and D_8010A618 (id call 0x33, 0x37, 5), in its form. FUNCTIONAL: 39 lines, 356 B vs
+/* The twin of Stg_step_sequences_ab over cursors D_8010A610 and D_8010A618 (id call 0x33, 0x37, 5), in its form. FUNCTIONAL: 39 lines, 356 B vs
  * the 360 B original; the rest needs the counter's address held early (the refused `&counter` device); docs/hard-m7-stagesingle1.md. */
-void func_8010348C(StgRec *rec) {
+void Stg_step_sequences_cd(StgRec *rec) {
     StgSeqEnt *entry;
     u32 cursor;
     s16 duration;
@@ -2050,18 +2047,18 @@ void func_8010348C(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_8010348C);
+INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", Stg_step_sequences_cd);
 #endif
 
 extern u32 D_8010A620;
 void Stg_start_sequence_c(StgRec *, s32);
 extern u32 D_8010A624;
 void Stg_start_sequence_d(StgRec *arg0, s32 arg1);
-void func_8010348C(StgRec *);
+void Stg_step_sequences_cd(StgRec *);
 /* Same two-table trigger as func_80102C44 with cursors D_8010A620 (calls Stg_start_sequence_c(rec, f4))
  * and D_8010A624 (calls Stg_start_sequence_d(rec, f4)); each advances by 6 when its entry matches (first
  * byte not 0xFF, f0 equals the halfword at Scene_work +8, f2 equals the word at Scene_work
- * +0x1C). Always ends with func_8010348C(rec). */
+ * +0x1C). Always ends with Stg_step_sequences_cd(rec). */
 /* Proposed: Stg_step_sequence_triggers. */
 /* Proposed globals: Stg_sequence_c_trigger, Stg_sequence_d_trigger. */
 void func_801035F4(StgRec *rec) {
@@ -2076,13 +2073,13 @@ void func_801035F4(StgRec *rec) {
         Stg_start_sequence_d(rec, trigger->f4);
         D_8010A624 += 6;
     }
-    func_8010348C(rec);
+    Stg_step_sequences_cd(rec);
 }
 
 extern StgTrig D_80107868[]; /* the two scene-trigger tables func_801035F4 walks (6-byte entries, 0xFF-terminated) */
 extern StgTrig D_801078D0[];
-typedef void RegisterFn3(u8 *, u8 *, s32); /* func_8002F9C4 as func_80103704 calls it, with a third argument */
-/* Two bytes inside StgRec's pad115 that func_80103704 sets to -1 at init (PS1-layout: the view starts at record +0x140). */
+typedef void RegisterFn3(u8 *, u8 *, s32); /* func_8002F9C4 as Stg_init_sequence_actor_cd calls it, with a third argument */
+/* Two bytes inside StgRec's pad115 that Stg_init_sequence_actor_cd sets to -1 at init (PS1-layout: the view starts at record +0x140). */
 typedef struct {
     u8 pad0[3];
     s8 f143; /* 0x143 */
@@ -2094,7 +2091,7 @@ PS1_LAYOUT(St02Bytes140, 0x8);
 /* Init step of the record (func_80103D18 runs it while the state byte +8 is 0): takes its stage-bank entry (func_8002F9C4, no key), sets the
  * words +0x158 and +0x15C, the bytes +0x143 and +0x147 to -1, rewinds both trigger cursors of func_801035F4 and steps the state. */
 #ifdef NON_MATCHING
-void func_80103704(StgRec *h) {
+void Stg_init_sequence_actor_cd(StgRec *h) {
     StgScale *scale = (StgScale *)((u8 *)h + 0x158); /* PS1-layout */
     St02Bytes140 *bytes = (St02Bytes140 *)((u8 *)h + 0x140); /* PS1-layout */
 
@@ -2117,7 +2114,7 @@ void func_80103704(StgRec *h) {
     h->f08 += 1;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80103704);
+INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", Stg_init_sequence_actor_cd);
 #endif
 
 /* When state is 0: func_800322A8(rec, 1, 0) and state += 1. */
@@ -2319,15 +2316,15 @@ void func_80103CDC(StgRec *rec) {
 
 void func_80032488(void *rec);
 void func_801035F4(StgRec *a);
-void func_80103704(StgRec *h);
+void Stg_init_sequence_actor_cd(StgRec *h);
 void func_80103D8C(StgRec *);
 
-/* When f08 == 0: func_80103704(obj). Then func_80103CDC(obj). When f0C == 0: func_80030150(obj + 0x1C, obj + 0x14) and func_80032488(obj).
+/* When f08 == 0: Stg_init_sequence_actor_cd(obj). Then func_80103CDC(obj). When f0C == 0: func_80030150(obj + 0x1C, obj + 0x14) and func_80032488(obj).
  * Finally func_801035F4(obj) and func_80103D8C(obj). */
 /* Proposed: Stg_scene_step_sequence_actor_cd. */
 void func_80103D18(ObjHdr *obj) {
     if (((StgRec *)obj)->f08 == 0) {
-        func_80103704((StgRec *)obj);
+        Stg_init_sequence_actor_cd((StgRec *)obj);
     }
     func_80103CDC((StgRec *)obj);
     if (((StgRec *)obj)->f0C == 0) {

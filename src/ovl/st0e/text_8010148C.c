@@ -44,7 +44,7 @@ STATIC_ASSERT(STG_OFF(St0eMotionBlock, timer) == 0x30, motion_timer_offset);
 /* DATA-OK: code, not data. The hex literals are field offsets, masks, matrix and GTE constants and the state-handler arithmetic of the stage objects; the unit passed the
  * hygiene check's 1024-literal limit as more of its functions became C. */
 
-/* The state handler of an interactive stage object (the same machine as st00 func_80106B10, st09 func_8010A13C, st13 func_8010BB8C and st14 func_80108290: identical asm).
+/* The state handler of an interactive stage object (the same machine as st00 Stg_interactive_object_state, st09 Stg_interactive_object_state, st13 func_8010BB8C and st14 func_80108290: identical asm).
  * State byte +8: 0 runs the set-up func_801012F0 and goes on; 1 starts animation 0 when func_80101D20 answers nonzero, else animation 2 (speed 0x10) and sets group
  * flag 2; 2 waits until the player is bound to the record (PL_WORK f184) and lets func_80101D6C end the wait (nonzero: next state; zero: the player is released);
  * 3 waits for func_80042238 on the player, then puts the player in state 3 with the animation 0x30, clears his word +0xC, calls func_8002EE90(0x3FE, 1) and marks the
@@ -508,7 +508,7 @@ void St0e_init_scene_actor(StgRec *actor, s32 unused1, s32 unused2) {
     func_801021D4(actor);
 }
 
-/* Per-frame handler. When pos.x is above 0: a record from func_80031618() gets flag = 5, kind = 0x80, f3 = 0x40 and the 8 bytes at f180[1]; func_8010D9F8(0, 1, 2, f180 + 1), (0, 2, 2, ...) and (0, 3, 4, ...);
+/* Per-frame handler. When pos.x is above 0: a record from func_80031618() gets flag = 5, kind = 0x80, f3 = 0x40 and the 8 bytes at f180[1]; Stg_fx_spawn_radial_burst(0, 1, 2, f180 + 1), (0, 2, 2, ...) and (0, 3, 4, ...);
  * a record from func_80031518() gets flag = 1, kind = 0x2A, byte 3 = 1, the 8 bytes at 0x14 and byte 0x0C = 3; func_80052528(arg0); f08 = 2; returns.
  * Otherwise, when the scene flag 0x60C is set: if f09 is 0, func_8002FEA4(arg0, f44, f46, 0), f46 += f4E, func_8004B414(arg0); when func_80048E6C(arg0) minus the s16 at 0x2E is below 0x10: pos.y = that height, f20 = it << 16, f74 = 0, f09 = 1, func_8001A050(0x187, &pos);
  * if f09 is not 0, func_8002FEA4(arg0, f44, f46, 0) and func_8004B414(arg0).
@@ -535,9 +535,9 @@ void func_801021D4(StgRec *rec, s32 unused1, s32 unused2) {
             *(Bytes8 *)&fx->f38 = *(Bytes8 *)&rec->f180[1];
         }
         at = (u8 *)&rec->f180[1];
-        func_8010D9F8(0, 1, 2, at);
-        func_8010D9F8(0, 2, 2, at);
-        func_8010D9F8(0, 3, 4, at);
+        Stg_fx_spawn_radial_burst(0, 1, 2, at);
+        Stg_fx_spawn_radial_burst(0, 2, 2, at);
+        Stg_fx_spawn_radial_burst(0, 3, 4, at);
         obj = func_80031518();
         if (obj != NULL) {
             ((ObjHdr *)obj)->flag = 1;
@@ -1135,11 +1135,11 @@ void func_80103674(StgRec *r) {
 
 /* Turns f56 toward the player position D_800B51C4 (func_80031BEC, with f382) and moves by f44 (func_8002FEA4). When f03 is 2, f09 is 0 and
  * the state is 6 (the word at +0x08 masked 0xFFFF00) it does so for up to 0xB4 calls, counting in fCB, then clears the counter and the
- * state, sets f09 to 1 and clears mask 0x80 of fCA. Called by Stg_actor_update_fade. Family F301: st09 func_8010BED8, st0e func_80103710,
+ * state, sets f09 to 1 and clears mask 0x80 of fCA. Called by Stg_actor_update_fade. Family F301: st09 Stg_chase_player_timed, st0e Stg_chase_player_timed,
  * st14 func_8010A02C, st1d func_8010965C and func_8010E278. */
-/* FUNCTIONAL: the mode test reads f08..f0B as one word through a cast (a cast word read over byte fields, refused 2026-11-03; re-tiered m7-fakematch3); equivalence test src/pc/functest/st0e_func_80103710.c. */
+/* FUNCTIONAL: the mode test reads f08..f0B as one word through a cast (a cast word read over byte fields, refused 2026-11-03; re-tiered m7-fakematch3); equivalence test src/pc/functest/st0e_Stg_chase_player_timed.c. */
 #ifdef NON_MATCHING
-void func_80103710(StgRec *rec) {
+void Stg_chase_player_timed(StgRec *rec) {
     StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a1,s0,0x348)
                                                            * and reads f382 through it (lh a3,0x3A(a1)) on the last path, with no call between */
 
@@ -1160,7 +1160,7 @@ void func_80103710(StgRec *rec) {
     func_8002FEA4((u8 *)rec, (s32)rec->f44, 0, 0);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80103710);
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", Stg_chase_player_timed);
 #endif
 
 /* An object-loop step: runs the record's per-state handler D_80110348[state], then, for a record with f03 == 2, steps its tint: while the countdown f387 is
@@ -1254,7 +1254,7 @@ void Stg_actor_update_fade(u8 *);
  * if f03 is 2 and f1DE is 0: f09 = 5, state = 0, fAC = 6, func_800322A8(rec, 6, 0), fCA |= 0x40; returns.
  * Otherwise state = 3, f385 = 0x14, the byte at 0xCB = 0, fCA |= 0x80, func_80103BB4(rec); returns.
  * Else f1DE decrements; when f80, compared unsigned, is at most 0x1387F: fAC = 4, f09 = 2, fCA |= 2, func_800322A8(rec, 4, 0), func_8001A050(0x15B, &pos), the s16 at 0xC8 = byte 0xC of the record D_80098844[f02] points to, Stg_actor_update_fade(rec).
- * Otherwise func_80103710(rec). */
+ * Otherwise Stg_chase_player_timed(rec). */
 void func_80103A44(StgRec *rec) {
     /* NEEDED: rec->f1DE is read twice; cached in a local it is 26 differing lines */
     if ((func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (rec->f1DE == 0)) {
@@ -1284,7 +1284,7 @@ void func_80103A44(StgRec *rec) {
         Stg_actor_update_fade((u8 *)rec);
         return;
     }
-    func_80103710(rec);
+    Stg_chase_player_timed(rec);
 }
 
 /* When fC4 has any of mask 0xF00: f44 = 0x50, state = 5, f09 = 0, f380 = (f56 + 0x800) & 0xFFF, fAC = 0xE when f380 is below f56 else 0xD, func_800322A8(rec, fAC, 0), func_80103674(rec); returns.
@@ -1327,7 +1327,7 @@ void func_80103CA8(StgRec *rec) {
     rec->f44 = 0x50;
 }
 
-/* Per-frame update: runs func_80103710 while fA6 == 0 (f382 = 0x20). In f03 state 2
+/* Per-frame update: runs Stg_chase_player_timed while fA6 == 0 (f382 = 0x20). In f03 state 2
  * it packs the bytes +0x64..+0x66 into the 5:5:5 colour f15E and steps the
  * fade (bit 15 set until +0x66 reaches 0x10). On fA7 == -1, state 2 sets
  * f09 = 8 and state 0; others reset f09/f44, +0x382/+0x386 and fCA/fCB. */
@@ -1340,7 +1340,7 @@ void Stg_actor_update_fade(u8 *actor) {
 
     if (rec->fA6 == 0) {
         rec->f382 = 0x20;
-        func_80103710(rec);
+        Stg_chase_player_timed(rec);
     }
     if (rec->f03 == 2) { /* f03 reread below, not cached: a local is 5 differing lines (formlint) */
         rec->f15E = (fade->f0 & 0x1F) | ((fade->f1 & 0x1F) << 5) | ((fade->f2 & 0x1F) << 10); /* f0 reread below, not cached: a local is 35 differing lines, 340 -> 348 B (formlint) */
@@ -3831,7 +3831,7 @@ void func_80108A44(StgRec *src) {
     }
 }
 
-/* Three passes, each calling func_8010D9F8(0, 7 + pass, 1, &buf) twice with buf = the 8 bytes at pos whose three halfwords each get (s8)D_80110524[rand() & 7] added. */
+/* Three passes, each calling Stg_fx_spawn_radial_burst(0, 7 + pass, 1, &buf) twice with buf = the 8 bytes at pos whose three halfwords each get (s8)D_80110524[rand() & 7] added. */
 void func_80108AE4(StgRec *rec) {
     Bytes8 buf;
     s32 id;
@@ -3846,7 +3846,7 @@ void func_80108AE4(StgRec *rec) {
         ((u16 *)&buf)[1] += (s8)D_80110524[rand() & 7];
         /* matching form: the `(s8)` cast (without it: 8 differing lines, 432 -> 424 B) */
         ((u16 *)&buf)[2] += (s8)D_80110524[rand() & 7];
-        func_8010D9F8(0, id, 1, &buf);
+        Stg_fx_spawn_radial_burst(0, id, 1, &buf);
         buf = *(Bytes8 *)&rec->pos;
         pass += 1;
         /* matching form: the two `(s8)` casts (without one: 4 to 10 differing lines, 432 -> 428 B) */
@@ -3854,7 +3854,7 @@ void func_80108AE4(StgRec *rec) {
         ((u16 *)&buf)[1] += (s8)D_80110524[rand() & 7];
         /* matching form: the `(s8)` cast (without it: 5 differing lines, 432 -> 424 B) */
         ((u16 *)&buf)[2] += (s8)D_80110524[rand() & 7];
-        func_8010D9F8(0, id, 1, &buf);
+        Stg_fx_spawn_radial_burst(0, id, 1, &buf);
     } while (pass < 3U);
 }
 

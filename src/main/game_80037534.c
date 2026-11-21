@@ -463,8 +463,10 @@ typedef struct {
     u32 w[8];
 } Words32;
 
-/* Sets the camera view from the eye position `eye` (three words) and the angles pitch and yaw: stores the angles (yaw negated) in D_800A3A10, builds the rotation in the scratchpad (0xC0) and its transpose
- * (0xE0), rotates the negated eye by it into 0xF4, keeps the result as halfwords at 0x28..0x2C and as words in the camera block D_800A39F0, and copies the transpose to the matrix at 0x08. */
+/* Builds a camera rotation and its transpose from pitch and negated yaw in D_800A3A10.
+ * Applies the transpose to the negated eye vector, storing the result at scratchpad +0xF4.
+ * The original eye coordinates are narrowed into scratchpad +0x28 and D_800A39F0.
+ * Copies the scratchpad matrix at +0xE0 to +0x08 after writing the translation. */
 void func_800384F0(s32 *eye, s32 pitch, s32 yaw) {
     VECTOR pos;
     s32 x, y, z;
@@ -1113,9 +1115,10 @@ void func_800398E0(s32 power) {
     }
 }
 
-/* When `power` is positive and `pos` (three s16) is at most `far` from the scratchpad point at 0x28 (distance by SquareRoot0),
- * sets the byte D_800A395F from `power`, falling linearly with the distance (`power` at `near`, 0 at `far`); otherwise it is left alone.
- * Called by Stage_idx_debris and by many overlays. */
+/* For positive power and a point within far, stores the low byte of
+ * ((far - distance) * power) / (far - near) in D_800A395F. Distance is
+ * measured from scratchpad +0x28. A below-near stack store leaves the
+ * measured distance in the quotient. The division traps if near == far. */
 void func_800398F8(s32 power, u32 near, u32 far, s16 *pos) {
     VECTOR d;
     u32 dist;
@@ -1972,19 +1975,21 @@ void func_8003B140(void) {
 
 extern s32 D_800BE1B4[], D_800B6230[], D_800BD3B8[]; /* a 0x380-word buffer ends at D_800BE1B8; extents unknown */
 
-/* With `copy` 0 fills the 0x380-word buffer ending at D_800BE1B8 with -1; otherwise copies 0x70 bytes from D_800BD3B8 to D_800B6230. */
-void func_8003B278(s32 copy) {
-    s32 *p;
-    s32 n;
+/* Initializes the seven groups of packed stage record choices. A new game fills
+ * them with -1. A load copies 0xE00 bytes from save image +0x480.
+ * PS1-layout: the fill walks back from the last word of the bitmap region. */
+void Stage_choice_init(s32 restore) {
+    s32 *choice_word;
+    s32 words_left;
 
-    if (copy == 0) {
+    if (restore == 0) {
         s32 fill = -1;
 
-        n = 0x37F;
-        p = D_800BE1B4;
+        words_left = 0x37F;
+        choice_word = D_800BE1B4;
         do {
-            *p-- = fill;
-        } while (--n >= 0);
+            *choice_word-- = fill;
+        } while (--words_left >= 0);
     } else {
         func_800176DC(D_800B6230, D_800BD3B8, 0x70);
     }

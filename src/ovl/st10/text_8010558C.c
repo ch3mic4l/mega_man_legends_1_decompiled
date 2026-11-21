@@ -54,8 +54,8 @@ extern u8 D_80110074[];
 void func_80100A44(TitleCtl *h);
 extern u8 D_8011007C[];
 void func_80100A90(TitleCtl *h);
-s32 func_80100B94(TitleCtl *h);
-s32 func_80100BB4(TitleCtl *h);
+s32 Stg_flag_1FF_set_areas_2_3(TitleCtl *h);
+s32 Stg_flag_1FF_set_areas_4_5(TitleCtl *h);
 extern u32 D_80110138[];
 void func_80100BD4(StgRec *arg0);
 void func_80100E38(StgHdlRec *arg0);
@@ -63,8 +63,8 @@ void func_80100E60(StgHdlRec *arg0);
 void func_80101178(StgHdlRec *arg0);
 void func_80101794(u8 *arg0);
 extern u32 D_80114424[];
-void func_80102338(ObjHdr *arg0);
-void func_801026F0(StgRec *arg0);
+void Stg_near_actor_run(ObjHdr *arg0);
+void Stg_near_actor_release(StgRec *arg0);
 extern u32 D_80114454[];
 void Stg_idle_run(StgRec *arg0);
 extern u8 D_80114464[][16];
@@ -73,7 +73,7 @@ void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
 void Stg_idle_action_end(StgRec *arg0);
-void func_80102898(StgRec *arg0);
+void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 D_801144A4[];
 void Stg_near_mode1_run(StgRec *arg0);
 void func_801028F0(StgRec *arg0);
@@ -84,7 +84,7 @@ extern u8 D_80114530[];
 void func_80102948(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_80102AAC(StgRec *arg0);
-void func_80102B90(StgRec *arg0);
+void Stg_near_mode1_wait(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_80102BB8(StgRec *arg0);
 void func_80102C34(StgRec *arg0);
@@ -99,51 +99,51 @@ void func_80102FDC(StgRec *arg0);
 extern u8 D_8011456C[][16];
 extern u8 D_8011455C[];
 void func_80103010(StgRec *arg0);
-void func_80103480(StgRec *arg0);
+void Stg_near_mode2_wait(StgRec *arg0);
 void func_801034A8(StgRec *arg0);
 void func_80103550(StgRec *arg0);
 extern u32 D_8011459C[];
 void Stg_wander_run(StgRec *arg0);
 void Stg_wander_init(StgRec *arg0);
-void func_80103A3C(StgRec *arg0);
+void Stg_wander_wait(StgRec *arg0);
 void Stg_wander_circle(StgRec *arg0);
 void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 D_80114608[];
 void Stg_near_mode4_run(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
-void func_80103BFC(StgRec *arg0);
+void Stg_near_mode4_face_begin(StgRec *arg0);
 extern u32 D_80098A58;
 extern s8 D_800987B0[];
-void func_80103CE8(StgRec *arg0);
-void func_80103DBC(StgRec *arg0);
-u8 func_80103E60(StgRec *);
-void func_80103EE4(StgRec *arg0);
+void Stg_near_mode4_face_track(StgRec *arg0);
+void Stg_near_mode4_face_anim_wait(StgRec *arg0);
+u8 Stg_near_face_skip_turn_back(StgRec *);
+void Stg_near_mode4_face_end(StgRec *arg0);
 extern u32 D_80114618[];
 void Stg_near_mode5_run(StgRec *arg0);
-void func_80103FE4(StgRec *arg0);
-void func_801040D0(StgRec *arg0);
-void func_801041A4(StgRec *arg0);
+void Stg_near_mode5_face_begin(StgRec *arg0);
+void Stg_near_mode5_face_track(StgRec *arg0);
+void Stg_near_mode5_face_end(StgRec *arg0);
 extern u32 D_80114624[];
 void Stg_near_mode6_run(StgRec *arg0);
-void func_801042A4(StgRec *arg0);
-void func_801043F8(StgRec *arg0);
-void func_80104448(StgRec *arg0);
+void Stg_near_mode6_begin(StgRec *arg0);
+void Stg_near_mode6_behind_wait(StgRec *arg0);
+void Stg_near_mode6_behind_end(StgRec *arg0);
 extern u32 D_8011463C[];
 void Stg_near_mode7_run(StgRec *arg0);
 u32 func_8003A13C(void);
-void func_80104648(StgRec *arg0);
+void Stg_near_mode7_request_post(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
-void func_801046D0(StgRec *arg0);
-void func_80104788(StgRec *arg0);
+void Stg_near_mode7_face_track(StgRec *arg0);
+void Stg_near_mode7_play_wait(StgRec *arg0);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
-void func_801047E0(StgRec *arg0);
+void Stg_near_mode7_face_end(StgRec *arg0);
 extern u32 D_80114650[];
 void Stg_near_mode8_run(StgRec *arg0);
-void func_801048F0(StgRec *arg0);
-void func_801049D8(StgRec *arg0);
-void func_80104A58(StgRec *arg0);
+void Stg_near_mode8_face_begin(StgRec *arg0);
+void Stg_near_mode8_face_track(StgRec *arg0);
+void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_80104C00(s32 arg0);
@@ -1430,7 +1430,7 @@ void func_80107B88(u8 *rec) {
     func_80031824(rec);
 }
 
-void func_801081EC(StgRec *);
+void Stg_track_player_pitch(StgRec *);
 
 /* The same body as st0c func_80107E84 (a per-frame step of an actor with a timer, a flag byte and a probe; see there). */
 void func_80107BA8(StgRec *actor) {
@@ -1464,7 +1464,7 @@ void func_80107BA8(StgRec *actor) {
         s32 base = actor->f56 + *(s16 *)(sub + 0x1A); /* PS1-layout */
 
         *(s16 *)(sub + 0x1A) = (*(s16 *)(sub + 0x1A) + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&pl->pos, base & 0xFFF, 0x10)) & 0xFFF; /* PS1-layout */
-        func_801081EC(actor);
+        Stg_track_player_pitch(actor);
     }
 }
 
@@ -1513,7 +1513,7 @@ void func_80107D4C(StgRec *actor) {
             player->fC4.z = actor->pos.z + ((u32)(cosine * actor->f80) >> 12);
         }
         func_80030968((u8 *)shot, player, shooter->f366, 0, 0xAC);
-        func_801081EC(actor);
+        Stg_track_player_pitch(actor);
         shot_fx = (StgFx *)func_80031618();
         if (shot_fx != NULL) {
             shot_fx->kind = 3;
@@ -1530,7 +1530,7 @@ void func_80107D4C(StgRec *actor) {
 }
 
 
-/* pl is Player_work. When f36A has mask 0x14 and f36E is below 0x3C: turn = func_80031BEC(&pos, &pl->pos, (f56 + f320.vy) & 0xFFF, 0x10); f320.vy = (f320.vy + turn) & 0xFFF; func_801081EC(obj).
+/* pl is Player_work. When f36A has mask 0x14 and f36E is below 0x3C: turn = func_80031BEC(&pos, &pl->pos, (f56 + f320.vy) & 0xFFF, 0x10); f320.vy = (f320.vy + turn) & 0xFFF; Stg_track_player_pitch(obj).
  * Then on f36E: when it is 0 and the signed byte at 0x36D is nonzero, f09 = 1; when it is 0 and that byte is 0, byte 0x36D = 3, byte 0x36C = 0x3C, f09 = 0. Otherwise f36E is decremented. */
 void func_80108018(StgRec *obj) {
     u8 *sub = (u8 *)obj + 0x308; /* PS1-layout */
@@ -1540,7 +1540,7 @@ void func_80108018(StgRec *obj) {
         s32 base = obj->f56 + obj->f320.vy; /* a local: the inline sum masked loads the halfwords unsigned (lhu) */
         s32 turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, base & 0xFFF, 0x10);
         obj->f320.vy = (obj->f320.vy + turn) & 0xFFF;
-        func_801081EC(obj);
+        Stg_track_player_pitch(obj);
     }
     if (sub[0x66] == 0) { /* PS1-layout: f36E through the +0x308 base; obj->f36E here and at the decrement costs 2 lines / 20 (lbu/sb 0x36e(s0) for 0x66(s1); m7-rul28a r2) */
         if (*(s8 *)(sub + 0x65) != 0) { /* PS1-layout */
@@ -1601,7 +1601,7 @@ void func_801084A8(StgRec *, s16, s16);
 /* Turn the stored pitch toward its target in steps of 0x20. When the watched
  * word changes, recalculate the target from the player position and speed;
  * retain the watched word for the next update. */
-void func_801081EC(StgRec *r) {
+void Stg_track_player_pitch(StgRec *r) {
     u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
     /* first and second are the first and second angle arguments of the step calls: target then current in the
      * first arm, current then the new target in the second (each arm sets both before use) */
@@ -1651,7 +1651,7 @@ void func_801081EC(StgRec *r) {
 }
 
 #else
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_801081EC);
+INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", Stg_track_player_pitch);
 #endif
 
 /* Move the stored angle away from the target by 0x20 when their distance exceeds 0x20. */

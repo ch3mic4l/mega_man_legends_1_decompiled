@@ -59,7 +59,7 @@ extern u8 D_8011CA94[], D_8011CA95[]; /* byte pairs: the u/v base of the six rou
 u8 *Model_table_entry(u32, u32);
 extern u32 D_8011D10C[]; /* the second animation script table (Stg_anim_start) */
 void func_800319F4(u8 *arg0);
-s32 func_80119B34(StgAnim *);
+s32 Stg_anim_advance(StgAnim *);
 void Stg_anim_palette_step(StgAnim *);
 extern u16 D_8011D178[], D_8011D17A[], D_8011D17C[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
 extern u8 D_800AD168[]; /* main's image-word table */
@@ -72,10 +72,10 @@ PS1_LAYOUT(StgTrig, 6);
 extern u8 D_800C4C48[]; /* main's scene record */
 extern s32 D_800C4C64;
 void func_8010C5D0(StgRec *, s32);
-void func_8010C6B8(StgRec *);
+void Stg_step_sequences_ab(StgRec *);
 extern s32 D_8011CD74[]; /* a table of s32 steps */
 extern u8 D_80122424;
-u8 *func_800316BC(void); /* main: the next free slot of the 16-slot pool of 0x24 bytes */
+u8 *Pool_take_classC0_object(void); /* main: the next free slot of the 16-slot pool of 0x24 bytes */
 typedef struct { u8 kind; u8 pad1; u8 f2; u8 f3; u8 f4; u8 f5; } StgPoolSlot; /* PS1-layout, partial: the pool slot's first bytes */
 PS1_LAYOUT(StgPoolSlot, 6); /* the view's extent, not the allocator's 0x24-byte stride */
 extern s8 D_80122428, D_8012242C, D_80122430, D_80122434, D_80122438;
@@ -138,7 +138,7 @@ void Stg_entry_setup(void);
 void St00_start_transition_from_event(void);
 /* A semi-transparent full-screen tile (320 x 240 at 0,0, colour r, g, b) and a draw-mode packet (texture page t), both taken from
  * the primitive buffer (the pointer in scratchpad 0x70, 0x28 bytes for each) and put at the head of the display buffer's ordering table. */
-void func_80100614(u8 r, u8 g, u8 b, u16 t);
+void Stg_draw_color_overlay(u8 r, u8 g, u8 b, u16 t);
 void func_80100738(TitleCtl *c);
 void func_801007F0(TitleCtl *c);
 void func_8010086C(TitleCtl *c);
@@ -556,7 +556,7 @@ s32 Stg_react_pick_weighted(StgRec *rec) {
  * Without group flag 8 the counter is only tested for the sound (0xA0, or 0xA2 at or above the length). Then +0x15E = 0x7FFF. The twin of func_801041B0 for the group at +0x348. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a pointer to a local, taken at the start only to keep &origin in a saved register (D7, D10); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */
-s32 func_80105DEC(StgRec *rec) {
+s32 Stg_slot_hit_reaction(StgRec *rec) {
     SVECTOR origin = {0, 0, 0, 0};
     SVECTOR *to_origin = &origin; /* the pointer keeps &origin in a register (s2) from the start, as the original does; passing &origin directly rebuilds it at the call */
     StgTail348 *grp = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
@@ -612,7 +612,7 @@ s32 func_80105DEC(StgRec *rec) {
     return 1;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_80105DEC);
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", Stg_slot_hit_reaction);
 /* The 8 zero bytes of the original's rodata that its `SVECTOR origin = {0, 0, 0, 0}` copy reads; the asm names them (the C above compiled to the same bytes). */
 const SVECTOR D_801000CC = {0, 0, 0, 0};
 #endif
@@ -868,10 +868,10 @@ void func_8010673C(StgRec *h) {
 
 /* The hit reaction of an actor slot whose group sits at +0x348 (PS1-layout; always returns 1): the word +0x35C gives the damage (low 24 bits) and the hit modes
  * (0x18000000; none: only the sound 0xA3). With a hit mode the sound 0xA3 plays, the damage is taken off +0x6E (the old value goes to +0xB2); at or below 0 the
- * record goes to +0x9 = 1, +0xA and +0xB cleared, and group flag 2 is swapped for flag 4. Then +0x15E = 0x7FFF. The simpler cousin of func_80105DEC. */
+ * record goes to +0x9 = 1, +0xA and +0xB cleared, and group flag 2 is swapped for flag 4. Then +0x15E = 0x7FFF. The simpler cousin of Stg_slot_hit_reaction. */
 s32 func_80106800(StgRec *rec) {
     u32 *hit_word = (u32 *)((u8 *)rec + 0x35C); /* PS1-layout: the word +0x35C, low 24 bits the damage, 0x18000000 the hit modes */
-    /* the low 24 bits (the same mask as func_80105DEC's 0xFFFFFF, spelled as a width so the PC lint does not take it for an OT-link mask) */
+    /* the low 24 bits (the same mask as Stg_slot_hit_reaction's 0xFFFFFF, spelled as a width so the PC lint does not take it for an OT-link mask) */
     s32 damage = *hit_word & ((1 << 24) - 1);
 
     if (damage != 0) {

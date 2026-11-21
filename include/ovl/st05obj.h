@@ -10,7 +10,7 @@
 void func_8010FE4C(StgRec *obj);
 void func_8010FF58(StgRec *obj);
 /* The init of the stage object that the Item Development / Leave choices of the SUPPORT screen start (src/ovl/st05/text_80113E6C.c) and the step it ends with. */
-void func_80113E6C(StgRec *obj);
+void Stg_update_paired_actor(StgRec *obj);
 void func_80116528(StgRec *obj);
 void func_80115430(StgRec *obj);
 void func_801157E4(StgRec *obj);
@@ -18,7 +18,7 @@ void func_801157E4(StgRec *obj);
  * and keep the unextended copy, which only a word return builds; the definition's returns are sign-extended halfwords either way (make check). */
 s32 func_80115E98(StgRec *obj);
 s16 func_801160F8(StgRec *obj);
-void func_80116A2C(StgRec *obj);
+void Stg_init_support_choice_actor(StgRec *obj);
 void func_80116B70(StgRec *obj);
 /* The hit reaction of the stage objects with the sub-record at +0x308 (src/ovl/st05/text_80113E6C.c, called by func_801143D8): it returns 1 and the callers ignore it. */
 s32 func_80116254(StgRec *obj);
@@ -33,7 +33,7 @@ void Stg_turn_shoot_substate(StgRec *obj);
 void func_80112444(StgRec *obj);
 /* Entry 6 of the sub-state table D_80131398 (src/ovl/st05/text_80111F80.c, selected by the byte f09 = 6): the second turn-and-shoot part; StgFn, as the table's dispatch calls it. */
 void func_80112B58(StgRec *obj);
-/* Entry 0 of the shot table D_80132400 (src/ovl/st05/text_8011A194.c, run by func_80126940 by the byte f08): the set-up of a shot of the kind that the sub-states of the +0x328 objects spawn; StgFn. */
+/* Entry 0 of the shot table D_80132400 (src/ovl/st05/text_8011A194.c, run by Stg_dispatch_and_queue_contact by the byte f08): the set-up of a shot of the kind that the sub-states of the +0x328 objects spawn; StgFn. */
 void Stg_shot_init(StgRec *obj);
 /* Entry 3 of the mode table D_80131988 (src/ovl/st05/text_8011A194.c, run by func_8011A9EC by the byte f08): the state machine of the object that func_8011ADB4 sets up (the byte f09 picks the state); StgFn. */
 void func_8011B0B4(StgRec *obj);

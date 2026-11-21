@@ -368,7 +368,7 @@ STATIC_ASSERT(STG_OFF(StgEffect308, f320) == 0x18, stg_effect_308_off_18);
 
 #define STG_REC_308_HEAD \
     STG_REC_308_EFFECT \
-    u16 f328;       /* 0x328, unsigned flags (lhu); st0c func_801084C8 and others read it as (s16)r->f328 (lh) and compare it with the signed (s16)r->f368. Its address is also handed on (a sub-record): pass (u8 *)r + 0x328 */ \
+    u16 f328;       /* 0x328, unsigned flags (lhu); st0c Stg_track_player_pitch and others read it as (s16)r->f328 (lh) and compare it with the signed (s16)r->f368. Its address is also handed on (a sub-record): pass (u8 *)r + 0x328 */ \
     u16 f32A;       /* 0x32A */ \
     u16 f32C;       /* 0x32C, unsigned: st06 flag bits (lhu); signed uses read it as (s16)r->f32C (lh), e.g. st11 func_801058E8 and func_80105F7C */ \
     u16 f32E;       /* 0x32E */ \
@@ -412,7 +412,7 @@ STATIC_ASSERT(STG_OFF(StgEffect308, f320) == 0x18, stg_effect_308_off_18);
 #define STG_REC_364_GENERIC \
     s16 f364;       /* 0x364 */ \
     s16 f366;       /* 0x366 */ \
-    u16 f368;       /* 0x368, unsigned for masking (lhu); st11 func_80106E04 and st0c func_801084C8 read it as (s16)r->f368 (lh) and compare it with the signed halfword at 0x328 ((s16)r->f328) */ \
+    u16 f368;       /* 0x368, unsigned for masking (lhu); st11 Stg_track_player_pitch and st0c Stg_track_player_pitch read it as (s16)r->f368 (lh) and compare it with the signed halfword at 0x328 ((s16)r->f328) */ \
     u8 f36A;        /* 0x36A, a flag byte in st0a/st0c/st10/st11 (masks 4, 8, 0x10); st04/st05 keep a rand() seed halfword in f36A and f36B, read with one lhu (STG_GET_BYTE_PAIR_HALF; user 2026-11-10, question 31) */ \
     u8 f36B;        /* 0x36B, a counter byte in st0a/st0c/st10/st11 */
 /* StgRec 0x36C..0x36F in the generic layout. */
@@ -730,7 +730,7 @@ STATIC_ASSERT(STG_OFF(StgChildLinkRec, child) == 0x48, stgchildlinkrec_off_child
 #endif
 
 /* The turning-gate kind (st0e kind 0 of D_80110604; st13 and st14 copies), an 0x50-byte actor (D_800BF118 pool): its state 0
- * (st0e func_80109DEC) stores 0 at +0x30 and +0x34 and the heading f0F << 24 >> 20 at +0x32, passes +0x30 to RotMatrixYXZ as an
+ * (st0e Stg_init_entry_object) stores 0 at +0x30 and +0x34 and the heading f0F << 24 >> 20 at +0x32, passes +0x30 to RotMatrixYXZ as an
  * SVECTOR, and later stores a ground height word at +0x2C; the f09 handlers (D_80110630) read the heading at +0x32 back. */
 typedef struct StgTurnGate2C {
     u32 ground_y;   /* +0x0 (0x2C) */
@@ -859,11 +859,11 @@ STATIC_ASSERT(STG_OFF(StgTurnMotionRec, motion.proximity_flags) == 0x108, turn_m
 
 /* The shooter's 0x308..0x36F as one region (the handlers keep its address in a register and reach the burst bytes from it):
  * the generic fields to 0x347, the shooter's own probe vectors at 0x348..0x363 (the kind's state table D_801161BC in st0a:
- * the init func_8010AC9C stores the word at 0x348 and the halfwords at 0x34C/0x34E/0x350; func_8010B548 reads and refreshes the word; no
+ * the init func_8010AC9C stores the word at 0x348 and the halfwords at 0x34C/0x34E/0x350; Stg_track_player_pitch reads and refreshes the word; no
  * handler of the kind reads 0x352..0x363), then the generic 0x364.., then the shooter's own bytes at 0x36C..0x36E. */
 typedef struct StgShooter308 {
     STG_REC_308_HEAD
-    s32 prev_f80;   /* 0x40 (StgRec 0x348), f80 as of the previous update: set at init (func_8010AC9C: sw 0x348); func_8010B548
+    s32 prev_f80;   /* 0x40 (StgRec 0x348), f80 as of the previous update: set at init (func_8010AC9C: sw 0x348); Stg_track_player_pitch
                      * compares f80 with it and stores the current f80 back before it returns */
     SVECTOR probe_shift; /* 0x44 (StgRec 0x34C), func_80030628's third argument: vx/vy/vz = 2, 9, 4 from func_8010AC9C */
     VECTOR probe_offset; /* 0x4C (StgRec 0x354), func_80030628's fourth argument: the three words of the turned offset it writes */
@@ -1283,7 +1283,7 @@ typedef struct {
 } StgFx;
 STATIC_ASSERT(sizeof(StgFx) == 0x48, stgfx_end); /* the slot size of the pool func_80031618 hands out */
 
-/* The 0x24-byte pool record that func_800316BC hands out (16 slots; not the 0x48-byte StgFx pool), as the spawners that fill it see the word at 0x1C: the
+/* The 0x24-byte pool record that Pool_take_classC0_object hands out (16 slots; not the 0x48-byte StgFx pool), as the spawners that fill it see the word at 0x1C: the
  * address of a HED node (func_8003AC24's result) (PS1-layout, 0x24 bytes). */
 typedef struct {
     u8 kind;       /* 0x00 */
@@ -1325,6 +1325,6 @@ typedef void StgFnRec3(StgRec *, StgRec *, StgRec *);
 /* Main's allocator of effect records (src/main/game_8001F23C.c defines it as returning u8 *): cast the result to StgFx *. */
 u8 *func_80031618(void);
 /* The same allocator's other entry (takes the first free slot of a 16-slot pool of 0x24-byte records; src/main/game_8001F23C.c). */
-u8 *func_800316BC(void);
+u8 *Pool_take_classC0_object(void);
 
 #endif /* OVL_STGREC_H */

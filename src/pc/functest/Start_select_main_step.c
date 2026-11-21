@@ -1,7 +1,7 @@
 /* Equivalence test of `Start_select_main_step` (FUNCTIONAL until the unit cut of m7-userpath34 r2, MATCHING since) (src/main/game_8005ECE0.c, 188 bytes, m7-userpath33): the START screen's second step. The expectation comes from the original asm
  * (Start_select_main_step.s of the matching build's split), in the order of its accesses:
  *
- *   - it calls func_80061E0C (no argument; the asm func_80062028 it calls is replaced by a recording stand-in here, three calls per draw) first, then reads the word D_80098A58 once, AFTER the draw;
+ *   - it calls Start_status_strip_draw (no argument; the asm Start_strip_digits_draw it calls is replaced by a recording stand-in here, three calls per draw) first, then reads the word D_80098A58 once, AFTER the draw;
  *     the pad halfword D_800C0C2A is read after the draw too;
  *   - bit 30 set: the low byte selects through the six-entry table of the jump table: 0 to 4 store 2 to 6, 5 stores 8, a byte of 6 or more stores nothing (an unsigned compare);
  *   - bit 30 clear: the halfword D_800C0C2A (read unsigned): bit 0 stores 7; else bit 3 stores 8; else nothing;
@@ -118,7 +118,7 @@ static u32 hook_num(u32 prim, u32 xy, s32 value, s32 flags) {
     return prim;
 }
 
-_Static_assert(FT_SAME_TYPE(hook_num, func_80062028), "the test's stand-in vs func_80062028");
+_Static_assert(FT_SAME_TYPE(hook_num, Start_strip_digits_draw), "the test's stand-in vs Start_strip_digits_draw");
 
 /* the asm: the value stored (NO_STORE when none) and the answer; it reads the flags and the pad after the draw: (fpost, ppost); the flawed F_PRE_* read (fpre, ppre) */
 static u32 model(int flaw, u32 fpre, u32 ppre, u32 fpost, u32 ppost, s32 *ans) {
@@ -238,9 +238,9 @@ static void run_case(u32 fpre, u32 ppre, u32 fpost, u32 ppost, unsigned chg_at, 
     hook_chg_at = chg_at;
     hook_flags = fpost;
     hook_pad = ppost;
-    ft_hook_func_80062028 = hook_num;
+    ft_hook_Start_strip_digits_draw = hook_num;
     ans = Start_select_main_step((u32 *)(ps1ram + STATE));
-    ft_hook_func_80062028 = NULL;
+    ft_hook_Start_strip_digits_draw = NULL;
     n_calls++;
     got = rd32(STATE);
     want = model(F_NONE, fpre, ppre, fpost, ppost, &want_ans);

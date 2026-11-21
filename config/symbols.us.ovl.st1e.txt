@@ -45,3 +45,4 @@ Ending_cue_11_set_actor_modes = 0x80100780; // type:func
 Ending_cue_17_set_actor_modes = 0x80100C2C; // type:func
 Ending_cue_18_place_actor = 0x80100C64; // type:func
 Ending_move_actor_forward_slow = 0x80101B5C; // type:func
+Stg_scroll_sprite_list = 0x80102FD8; // type:func

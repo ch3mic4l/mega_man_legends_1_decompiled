@@ -104,7 +104,7 @@
 #define THREAD_CURRENT 0x801F8300
 #define THREAD_STACKS 0x801FEC00
 
-/* The stage archive's STG chunk (include/stagedata.h) at its fixed load address; func_800221E0 reads a pointer from its word +0x18. */
+/* The stage archive's STG chunk (include/stagedata.h) at its fixed load address; Map_draw_queued_tiles reads a pointer from its word +0x18. */
 #define STAGE_STG 0x80194000
 
 /* An address outside the PS1's memory (a store there faults): func_8002FA38 writes zero to it when its entry lookup finds nothing, a
@@ -189,7 +189,7 @@
  * entry D_800C1B61, read by the overlays' draw set-up (x, y, w, h bytes, then a word). Name tentative. */
 #define STAGE_RECT_TABLE 0x80164004
 
-/* The crash screen's two 0x20000-byte primitive banks (func_8001246C stores CRASH_PRIM_BUF + (buffer << 17) at scratchpad +0x70;
+/* The crash screen's two 0x20000-byte primitive banks (Debug_draw_crash_screen stores CRASH_PRIM_BUF + (buffer << 17) at scratchpad +0x70;
  * the second bank is 0x801D8000). */
 #define CRASH_PRIM_BUF 0x801B8000
 

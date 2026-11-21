@@ -292,8 +292,8 @@ void func_8010C1F4(StgRec *arg0);
 void func_8010C644(StgRec *h);
 void func_8010CE38(StgRec *arg0);
 extern u32 D_801310E8[];
-void func_8010D400(ObjHdr *arg0);
-void func_8010D7B8(StgRec *arg0);
+void Stg_near_actor_run(ObjHdr *arg0);
+void Stg_near_actor_release(StgRec *arg0);
 extern u32 D_80131118[];
 void Stg_idle_run(StgRec *arg0);
 extern u8 D_80131128[][16];
@@ -302,7 +302,7 @@ void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
 void Stg_idle_action_end(StgRec *arg0);
-void func_8010D960(StgRec *arg0);
+void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 D_80131168[];
 void Stg_near_mode1_run(StgRec *arg0);
 void func_8010D9B8(StgRec *arg0);
@@ -313,7 +313,7 @@ extern u8 D_801311F4[];
 void func_8010DA10(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_8010DB74(StgRec *arg0);
-void func_8010DC58(StgRec *arg0);
+void Stg_near_mode1_wait(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_8010DC80(StgRec *arg0);
 void func_8010DCFC(StgRec *arg0);
@@ -328,50 +328,50 @@ void func_8010E0A4(StgRec *arg0);
 extern u8 D_80131230[][16];
 extern u8 D_80131220[];
 void func_8010E0D8(StgRec *arg0);
-void func_8010E548(StgRec *arg0);
+void Stg_near_mode2_wait(StgRec *arg0);
 void func_8010E570(StgRec *arg0);
 void func_8010E618(StgRec *arg0);
 extern u32 D_80131260[];
 void Stg_wander_run(StgRec *arg0);
 void Stg_wander_init(StgRec *arg0);
-void func_8010EB04(StgRec *arg0);
+void Stg_wander_wait(StgRec *arg0);
 void Stg_wander_circle(StgRec *arg0);
 void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 D_801312CC[];
 void Stg_near_mode4_run(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
-void func_8010ECC4(StgRec *arg0);
+void Stg_near_mode4_face_begin(StgRec *arg0);
 extern s8 D_800987B0[];
-void func_8010EDB0(StgRec *arg0);
-void func_8010EE84(StgRec *arg0);
-u8 func_8010EF28(StgRec *);
-void func_8010EFAC(StgRec *arg0);
+void Stg_near_mode4_face_track(StgRec *arg0);
+void Stg_near_mode4_face_anim_wait(StgRec *arg0);
+u8 Stg_near_face_skip_turn_back(StgRec *);
+void Stg_near_mode4_face_end(StgRec *arg0);
 extern u32 D_801312DC[];
 void Stg_near_mode5_run(StgRec *arg0);
-void func_8010F0AC(StgRec *arg0);
-void func_8010F198(StgRec *arg0);
-void func_8010F26C(StgRec *arg0);
+void Stg_near_mode5_face_begin(StgRec *arg0);
+void Stg_near_mode5_face_track(StgRec *arg0);
+void Stg_near_mode5_face_end(StgRec *arg0);
 extern u32 D_801312E8[];
 void Stg_near_mode6_run(StgRec *arg0);
-void func_8010F36C(StgRec *arg0);
-void func_8010F4C0(StgRec *arg0);
-void func_8010F510(StgRec *arg0);
+void Stg_near_mode6_begin(StgRec *arg0);
+void Stg_near_mode6_behind_wait(StgRec *arg0);
+void Stg_near_mode6_behind_end(StgRec *arg0);
 extern u32 D_80131300[];
 void Stg_near_mode7_run(StgRec *arg0);
 u32 func_8003A13C(void);
-void func_8010F710(StgRec *arg0);
+void Stg_near_mode7_request_post(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
-void func_8010F798(StgRec *arg0);
-void func_8010F850(StgRec *arg0);
+void Stg_near_mode7_face_track(StgRec *arg0);
+void Stg_near_mode7_play_wait(StgRec *arg0);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
-void func_8010F8A8(StgRec *arg0);
+void Stg_near_mode7_face_end(StgRec *arg0);
 extern u32 D_80131314[];
 void Stg_near_mode8_run(StgRec *arg0);
-void func_8010F9B8(StgRec *arg0);
-void func_8010FAA0(StgRec *arg0);
-void func_8010FB20(StgRec *arg0);
+void Stg_near_mode8_face_begin(StgRec *arg0);
+void Stg_near_mode8_face_track(StgRec *arg0);
+void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_8010FCC8(s32 arg0);
@@ -656,7 +656,7 @@ void func_80120A68(ObjHdr *arg0);
 void func_80120E74(StgRec *arg0);
 void func_80120E94(StgRec *arg0);
 void func_80122858(StgRec *arg0, StgFx *arg1);
-void func_801228B0(StgRec *arg0, StgFx *arg1);
+void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
 extern u32 D_80132190[];
 void func_80122E60(StgRec *arg0);
 extern u32 D_801321B4[];
@@ -708,7 +708,7 @@ void func_80042314(u8 *arg0);
 void func_8012649C(StgRec *arg0);
 void func_80051BAC(u8 *rec);
 extern u32 D_80132400[];
-void func_80126940(ObjHdr *h);
+void Stg_dispatch_and_queue_contact(ObjHdr *h);
 extern u32 D_80132408[];
 void func_80127154(ObjHdr *arg0);
 void func_801272A0(StgRec *arg0);
@@ -809,7 +809,7 @@ extern u32 D_80137664[];
 void func_80127F1C(StgRec *arg0);
 void Stg_flag_681_set(u8 arg0, u8 arg1);
 extern u32 D_80137690[];
-void func_80128AD0(ObjHdr *arg0);
+void Stg_award_a_run(ObjHdr *arg0);
 extern u8 D_801376B4[];
 /* Sets up the record like func_80127D08 (bits 1 and 2 of the first byte, the bank wrapper on +3, the identity matrix turned about Y by +0xF, the colour 0x808080, the table at
  * +0x10, the counter +8 up by one), but first, when +3 is zero, moves the halfword +0x3E into the word +0x44 and clears it. */
@@ -821,7 +821,7 @@ extern u32 D_8013769C[];
 void Stg_award_a_update(StgRec *arg0);
 void Stg_award_a_end(StgRec *arg0);
 extern u32 D_801376A8[];
-void func_80128D08(StgRec *arg0);
+void Stg_award_a_state_run(StgRec *arg0);
 s32 Stg_award_a_ready(StgRec *);
 void Stg_award_a_part_spawn(StgRec *);
 /* A stage object's state 0 of its kind-8 table: the player's grab target (D_800B5334) being this object sets mode 1 and clears +0xA; otherwise the word at +0x48 with bit 29
@@ -829,7 +829,7 @@ void Stg_award_a_part_spawn(StgRec *);
 void Stg_award_a_wait(StgRec *arg0);
 void Stg_award_b_end(StgRec *arg0);
 extern u32 D_80137744[];
-void func_80129A90(ObjHdr *arg0);
+void Stg_stage_slots_run(ObjHdr *arg0);
 void func_80129DCC(StgRec *arg0);
 extern u32 D_80137754[];
 void func_8012A920(ObjHdr *h);
@@ -1576,19 +1576,20 @@ void func_8012D420(StgRec *obj) {
 
 extern u32 D_80137D98[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80137D98 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8012D4DC(ObjHdr *hdr) {
+/* The animation record's per-frame step: its state table holds Stg_anim_start (0) and Stg_anim_update (1).
+ * Runs the state handler of a stage record: calls the function that the table D_80137D98 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void Stg_anim_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80137D98[obj->f08])(obj);
 }
 
 extern u32 D_80137C88[];
 extern u8 D_800AD168[]; /* main's image-word table */
-s32 func_8012D810(StgAnim *a);
+s32 Stg_anim_advance(StgAnim *a);
 void func_800319F4(u8 *);
 
-/* State 0 of the animation slot (entry 0 of D_80137D98, which func_8012D4DC dispatches on f08): starts the script D_80137C88[script_id] (it is both the first and the current entry),
- * shows the first entry's frame for its ticks, steps once with func_8012D810 (the slot is released when the script is already over) and switches to state 1 (func_8012D5B4).
+/* State 0 of the animation slot (entry 0 of D_80137D98, which Stg_anim_run dispatches on f08): starts the script D_80137C88[script_id] (it is both the first and the current entry),
+ * shows the first entry's frame for its ticks, steps once with Stg_anim_advance (the slot is released when the script is already over) and switches to state 1 (Stg_anim_update).
  * MATCHING; the order below is the one cc1 reloads script in (a read of script placed before the cur_image store was folded into the register). */
 void Stg_anim_start(StgRec *obj) {
     StgAnim *a = (StgAnim *)obj;
@@ -1604,19 +1605,20 @@ void Stg_anim_start(StgRec *obj) {
     a->entry_ticks = ticks;
     first = PS1_P(StgAnimCmd, a->script);
     a->cur_image = PS1_A(D_800AD168) + (first->lo + ((u32)first->hi << 8)) * 2;
-    if (func_8012D810(a)) {
+    if (Stg_anim_advance(a)) {
         func_800319F4((u8 *)a);
     }
     obj->f08 = 1;
 }
 
 void Stg_anim_palette_step(StgAnim *);
-/* Adds 1 to f0D; when f0C is below f0D (both as signed bytes) calls func_8012D810 on the record and, if it returns nonzero,
+/* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
+ * Adds 1 to f0D; when f0C is below f0D (both as signed bytes) calls Stg_anim_advance on the record and, if it returns nonzero,
  * func_800319F4(record). Stg_anim_palette_step(record) is called in every case. */
-void func_8012D5B4(StgRec *rec) {
+void Stg_anim_update(StgRec *rec) {
     rec->f0D++;
     if (rec->f0C < rec->f0D) {
-        if (func_8012D810((StgAnim *)rec)) {
+        if (Stg_anim_advance((StgAnim *)rec)) {
             func_800319F4((u8 *)rec);
         }
     }
@@ -1627,7 +1629,7 @@ extern u16 D_80137CF4[];
 extern u16 D_80137CF6[];
 extern u16 D_80137CF8[];
 
-/* The palette step of an animation slot (called by func_8012D5B4 after the tick): the table entry D_80137CF4[script_id * 3] is three halfwords: the first word of the image-word table D_800AD168 to
+/* The palette step of an animation slot (called by Stg_anim_update after the tick): the table entry D_80137CF4[script_id * 3] is three halfwords: the first word of the image-word table D_800AD168 to
  * write, how many words, and the mode. Mode nonzero: each of the words is blended per 5-bit colour channel from the word at prev_image towards the word at cur_image by ticks_shown / entry_ticks (integer division towards
  * zero), with bit 15 set. Mode 0: on the first tick of the entry (ticks_shown is 0) the words at prev_image are copied there, count / 16 blocks of 32 bytes (func_800176DC). A zero entry_ticks traps (break 7) in the asm; the game never gives one. */
 void Stg_anim_palette_step(StgAnim *a) {
@@ -1660,10 +1662,11 @@ void Stg_anim_palette_step(StgAnim *a) {
     }
 }
 
-/* Steps the animation entry: prev_image = cur_image, then by the control byte of the current entry: -1 returns -1 when entry_ticks equals
+/* Moves the animation record to its next command (called by Stg_anim_update); -1 when the list has ended.
+ * Steps the animation entry: prev_image = cur_image, then by the control byte of the current entry: -1 returns -1 when entry_ticks equals
  * ticks_shown (nothing else is changed); another negative value sets entry to script + (ctl & 0x7F) * 4; a value >= 0 adds 4 to entry. Otherwise
  * it loads entry_ticks from the new entry's duration, clears ticks_shown, sets cur_image from the entry's frame index and returns 0. */
-s32 func_8012D810(StgAnim *a) {
+s32 Stg_anim_advance(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
     c = PS1_P(StgAnimCmd, a->entry);
@@ -1683,6 +1686,6 @@ s32 func_8012D810(StgAnim *a) {
     c = PS1_P(StgAnimCmd, a->entry);
     a->entry_ticks = c->dur;
     a->ticks_shown = 0;
-    a->cur_image = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
+    a->cur_image = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
     return 0;
 }

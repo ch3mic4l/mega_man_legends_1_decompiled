@@ -114,7 +114,7 @@ The study's census (`docs/sound-d9-study.md`, "What the game calls") has 36 entr
 overlays. Native code exists for all 36 (`src/pc/psyq/libsnd.c`, `libsnd_seq.c`, `libspu.c`), and `SsUtKeyOnV` is extra (the
 game never calls it). **30 of the 36 are reached** in at least one capture. The 6 that are not reached in any capture are
 `SsSeqOpen`, `SsSeqPlay`, `SsSeqClose`, `func_80070114`, `func_80070634` and `SsSetMono`. The first five belong to the SEQ slot
-(the slot's mode byte is 0: `func_8001AA8C`, the `mode == 0` arms of `Sound_command_start_sep`, `Sound_mixer_step` and `func_8001B33C`), and
+(the slot's mode byte is 0: `Sound_command_start_sequence`, the `mode == 0` arms of `Sound_command_start_sep`, `Sound_mixer_step` and `func_8001B33C`), and
 **the disc holds no SEQ file** (`sound_census`: `SEQ occurrences=0`), so with the disc's data no SEQ slot can open. `SsSetMono` runs
 only with the game's mono option (`D_800C1B68`), which no capture sets.
 
@@ -164,7 +164,7 @@ pc_xa_to_sound, &resampler)` and `pc_xa_sink_install` next to `pc_audio_install`
 counters on the exit line (`xa_to_sink`, CD frames in, `cd_dropped`). `pc_xaplay` keeps its own stream.
 
 **(d) Fades, pause and resume.** The fades are game code (above) and run today. **Pause/resume as a library mode is not needed by the
-game:** both play sites pass mode 1 (`func_8001AA8C`, `Sound_command_start_sep`: `SsSeqPlay(acc, 1, r)`, `SsSepPlay(acc, seq, 1, r)`), so
+game:** both play sites pass mode 1 (`Sound_command_start_sequence`, `Sound_command_start_sep`: `SsSeqPlay(acc, 1, r)`, `SsSepPlay(acc, seq, 1, r)`), so
 S10's unresolved mode 0 is never called. The game's only player controls are the stop pair and the volume pair. The stop is measured
 in the game-over capture: `SsIsEos` goes from 1 to 0 at the vblank of `_SsSndPlay_8007013c` (14,805), and the game closes the access
 after it. Whether the game's pause menu does anything to sound is not recorded. The guess is volume or nothing, since there is no other

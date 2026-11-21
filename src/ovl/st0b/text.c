@@ -231,7 +231,7 @@ void func_8001F1DC(void);
 s32 func_80042238(u8 *);
 void func_8003187C(u8 *arg0);
 void func_80101070(s32, s32);
-void func_80101110(u8 r, u8 g, u8 b, u16 t);
+void Stg_draw_color_overlay_a(u8 r, u8 g, u8 b, u16 t);
 extern s16 D_80098A72;
 extern u8 D_80119D04;
 extern u8 D_801198AC[];
@@ -245,7 +245,7 @@ extern u8 D_80119CAC[];
  * func_8001EAE8(D_801198AC); the record at f24 gets f09 = 9 and state = 0; func_80101070(0, 0). 1: when func_80042238(pl) is not 0: byte 8 of the player = 3, f09 = 0,
  * mask 1 of f00 and mask 0x10 of fBD set. 2: func_80017C30(2), Cd_enqueue_6(0x7D). 3: when D_80098A72 is 0 and Cd_is_busy() is 0: Cd_enqueue_4_id(0x2000000D),
  * func_8003187C(the f24 record) and func_8001EAE8 at D_801198AC, +0x14 and +0x28. 4: when func_8001D878() is not 0: func_8001F1DC(), D_800BC7F0 = D_801199B0,
- * fA4 = D_80119CAC, f05 = 0, state &= 1, f04++. Every call then runs func_80101110(D_80119D04, D_80119D04, D_80119D04, 2), sets mask 1 of state when func_8001DE84() is not 0,
+ * fA4 = D_80119CAC, f05 = 0, state &= 1, f04++. Every call then runs Stg_draw_color_overlay_a(D_80119D04, D_80119D04, D_80119D04, 2), sets mask 1 of state when func_8001DE84() is not 0,
  * and ends with func_8001EC0C() and func_8001F070(). */
 void func_80100844(StgRec *rec) {
     PL_WORK *pl;
@@ -257,7 +257,7 @@ void func_80100844(StgRec *rec) {
         func_8002EE90(0x7E, 0x80);
         func_8001E6C0(0, 0, 0);
         rec->state = 0x80;
-        *(u32 *)((u8 *)rec + 0x0C) = 0; /* PS1-layout */
+        STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
         D_800BC7F0 = PS1_A(&D_80119960);
         ((StgHdlRec *)rec)->fA4 = PS1_A(&D_80119C9C); /* PS1-layout */
         func_8001EAE8(D_801198AC);
@@ -302,7 +302,7 @@ void func_80100844(StgRec *rec) {
         }
         break;
     }
-    func_80101110(D_80119D04, D_80119D04, D_80119D04, 2);
+    Stg_draw_color_overlay_a(D_80119D04, D_80119D04, D_80119D04, 2);
     if (func_8001DE84() != 0) {
         rec->state |= 1;
     }
@@ -378,10 +378,10 @@ void func_80100AF8(StgRec *rec) {
 }
 
 
-/* When D_80119D04 is not 0: func_80101110(D_80119D04, D_80119D04, D_80119D04, 2) and D_80119D04 decrements. When f10 is 0x64, f0D of the record at f24 = 0. */
+/* When D_80119D04 is not 0: Stg_draw_color_overlay_a(D_80119D04, D_80119D04, D_80119D04, 2) and D_80119D04 decrements. When f10 is 0x64, f0D of the record at f24 = 0. */
 void func_80100C34(StgHdlRec *h) {
     if (D_80119D04 != 0) {
-        func_80101110(D_80119D04, D_80119D04, D_80119D04, 2);
+        Stg_draw_color_overlay_a(D_80119D04, D_80119D04, D_80119D04, 2);
         D_80119D04 -= 1;
     }
     if (((StgRec *)h)->f10 == 0x64) {
@@ -594,9 +594,10 @@ typedef struct {
 } StgDB;
 PS1_LAYOUT(StgDB, 0x78);
 extern u32 D_80098934[];
-/* Draws a full-screen tile with the colour (r, g, b): a semi-transparent TILE at x0 = y0 = 0, 0x140 by 0xF0, taken from the primitive pointer at scratchpad 0x70, followed by a
+/* main's Scene_draw_color_overlay is the same code (st0b has a second copy, Stg_draw_color_overlay_b).
+ * Draws a full-screen tile with the colour (r, g, b): a semi-transparent TILE at x0 = y0 = 0, 0x140 by 0xF0, taken from the primitive pointer at scratchpad 0x70, followed by a
  * DR_MODE packet whose mode word is (t << 5) | 0xF. The pointer advances by 0x50 and both packets are added to the ordering table of D_80098934[0]. */
-void func_80101110(u8 r, u8 g, u8 b, u16 t) {
+void Stg_draw_color_overlay_a(u8 r, u8 g, u8 b, u16 t) {
     u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     TILE *tile = PS1_P(TILE, *prim_ptr);
     DR_MODE *dm; /* PS1-layout: the tile's slot is 0x28 bytes, the packet follows it */

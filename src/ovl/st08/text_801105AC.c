@@ -27,7 +27,7 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10[];
-void func_801018CC(void *arg0);
+void Stg_update_score_scene(void *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern u8 D_8011206C[];
@@ -125,8 +125,8 @@ void Stg_setup_painter_scene(StgRec *arg0);
 extern u32 D_8011330C[];
 void func_80102B58(StgRec *arg0);
 extern u32 D_80113874[];
-void func_80102B94(ObjHdr *arg0);
-void func_80102F4C(StgRec *arg0);
+void Stg_near_actor_run(ObjHdr *arg0);
+void Stg_near_actor_release(StgRec *arg0);
 extern u32 D_801138A4[];
 void func_80102F6C(StgRec *arg0);
 extern u8 D_801138B4[][16];
@@ -146,7 +146,7 @@ extern u8 D_80113980[];
 void func_801031A4(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_80103308(StgRec *arg0);
-void func_801033EC(StgRec *arg0);
+void Stg_near_mode1_wait(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_80103414(StgRec *arg0);
 void func_80103490(StgRec *arg0);
@@ -161,55 +161,55 @@ void func_80103838(StgRec *arg0);
 extern u8 D_801139BC[][16];
 extern u8 D_801139AC[];
 void func_8010386C(StgRec *arg0);
-void func_80103CDC(StgRec *arg0);
+void Stg_near_mode2_wait(StgRec *arg0);
 void func_80103D04(StgRec *arg0);
 void func_80103DAC(StgRec *arg0);
 extern u32 D_801139EC[];
 void Stg_wander_run(StgRec *arg0);
 void Stg_wander_init(StgRec *arg0);
-void func_80104298(StgRec *arg0);
+void Stg_wander_wait(StgRec *arg0);
 void Stg_wander_circle(StgRec *arg0);
 void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 D_80113A58[];
 void Stg_near_mode4_run(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
-void func_80104458(StgRec *arg0);
+void Stg_near_mode4_face_begin(StgRec *arg0);
 extern u32 D_80098A58;
 extern s8 D_800987B0[];
-void func_80104544(StgRec *arg0);
-void func_80104618(StgRec *arg0);
-u8 func_801046BC(StgRec *);
-void func_80104740(StgRec *arg0);
+void Stg_near_mode4_face_track(StgRec *arg0);
+void Stg_near_mode4_face_anim_wait(StgRec *arg0);
+u8 Stg_near_face_skip_turn_back(StgRec *);
+void Stg_near_mode4_face_end(StgRec *arg0);
 extern u32 D_80113A68[];
 void Stg_near_mode5_run(StgRec *arg0);
-void func_80104840(StgRec *arg0);
-void func_8010492C(StgRec *arg0);
-void func_80104A00(StgRec *arg0);
+void Stg_near_mode5_face_begin(StgRec *arg0);
+void Stg_near_mode5_face_track(StgRec *arg0);
+void Stg_near_mode5_face_end(StgRec *arg0);
 extern u32 D_80113A74[];
 void Stg_near_mode6_run(StgRec *arg0);
-void func_80104B00(StgRec *arg0);
-void func_80104C54(StgRec *arg0);
-void func_80104CA4(StgRec *arg0);
+void Stg_near_mode6_begin(StgRec *arg0);
+void Stg_near_mode6_behind_wait(StgRec *arg0);
+void Stg_near_mode6_behind_end(StgRec *arg0);
 extern u32 D_80113A8C[];
 void Stg_near_mode7_run(StgRec *arg0);
 u32 func_8003A13C(void);
-void func_80104EA4(StgRec *arg0);
+void Stg_near_mode7_request_post(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
-void func_80104F2C(StgRec *arg0);
-void func_80104FE4(StgRec *arg0);
-void func_8010503C(StgRec *arg0);
+void Stg_near_mode7_face_track(StgRec *arg0);
+void Stg_near_mode7_play_wait(StgRec *arg0);
+void Stg_near_mode7_face_end(StgRec *arg0);
 extern u32 D_80113AA0[];
 void Stg_near_mode8_run(StgRec *arg0);
-void func_8010514C(StgRec *arg0);
-void func_80105234(StgRec *arg0);
-void func_801052B4(StgRec *arg0);
+void Stg_near_mode8_face_begin(StgRec *arg0);
+void Stg_near_mode8_face_track(StgRec *arg0);
+void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_8010545C(s32 arg0);
 extern u8 D_801137F8[];
 extern u32 D_80113AAC[];
-void func_80105B60(StgRec *arg0);
+void Stg_paired_mover_run(StgRec *arg0);
 typedef struct {
     u8 b[8];
 } StgBytes8; /* unaligned-capable 8-byte copy unit */
@@ -221,9 +221,9 @@ void func_8002F9C4(u8 *, u8 *);
 void func_800322A8(u8 *, s32, s32);
 void func_80105C2C(StgRec *arg0);
 extern u32 D_80113AB4[];
-void func_80106218(StgRec *arg0);
+void Stg_react_or_slide_run(StgRec *arg0);
 extern u32 D_80113AC4[];
-void func_801066D8(StgRec *arg0);
+void Stg_inward_slide_run(StgRec *arg0);
 extern u32 D_80113ACC[];
 void func_80106714(ObjHdr *h);
 typedef void StgFnRecU32(StgRec *, u32);
@@ -259,7 +259,7 @@ void func_80032488(void *rec);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_801084C0(StgRec *arg0);
 extern u32 D_80113B30[];
-void func_80108540(StgRec *arg0);
+void Stg_animated_object_mode1_run(StgRec *arg0);
 void func_8010857C(StgRec *h);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 D_80113B3C[];
@@ -301,18 +301,18 @@ extern u32 D_80114134[];
 void func_8010D474(StgRec *arg0);
 void Stg_flag_681_set(u8 arg0, u8 arg1);
 extern u32 D_80114160[];
-void func_8010E028(ObjHdr *arg0);
+void Stg_award_a_run(ObjHdr *arg0);
 extern u32 D_8011416C[];
 void Stg_award_a_update(StgRec *arg0);
 void func_80031A4C(u8 *);
 void Stg_award_a_end(StgRec *arg0);
 extern u32 D_80114178[];
-void func_8010E260(StgRec *arg0);
+void Stg_award_a_state_run(StgRec *arg0);
 extern u32 D_801141A0[];
 void Stg_award_b_update(ObjHdr *h);
 void Stg_award_b_end(StgRec *arg0);
 extern u32 D_80114214[];
-void func_8010EFE8(ObjHdr *arg0);
+void Stg_stage_slots_run(ObjHdr *arg0);
 extern StgCountEnt D_801141BC[];
 extern u32 D_80118548[];
 void func_8010F274(StgRec *arg0);
@@ -866,19 +866,20 @@ void func_8011154C(StgRec *r) {
 
 extern u32 D_8011833C[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011833C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80111608(ObjHdr *hdr) {
+/* The animation record's per-frame step: its state table holds Stg_anim_start (0) and Stg_anim_update (1).
+ * Runs the state handler of a stage record: calls the function that the table D_8011833C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void Stg_anim_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8011833C[obj->f08])(obj);
 }
 
 extern u8 D_800AD168[]; /* main's image-word table */
 extern u32 D_8011822C[];
-s32 func_8011193C(StgAnim *a);
+s32 Stg_anim_advance(StgAnim *a);
 void func_800319F4(u8 *);
 
 /* Starts the animation script of the object (the script table D_8011822C, indexed by the script number script_id): the script address goes to both the first entry (script) and the current entry (entry),
- * the tick counter starts at 0 for the entry's duration, the current frame's image words are addressed from the first entry's frame index (func_8011193C then runs the first step; a non-zero result
+ * the tick counter starts at 0 for the entry's duration, the current frame's image words are addressed from the first entry's frame index (Stg_anim_advance then runs the first step; a non-zero result
  * hands the object to func_800319F4), and the state f08 becomes 1. (It takes the StgRec * of the dispatch type StgFn and works on its StgAnim view. The cleared ticks_shown comes before the
  * duration store: the matching form keeps the duration in a local.) */
 void Stg_anim_start(StgRec *obj) {
@@ -894,18 +895,19 @@ void Stg_anim_start(StgRec *obj) {
     ((StgAnim *)obj)->entry_ticks = ticks;
     first = PS1_P(StgAnimCmd, ((StgAnim *)obj)->script);
     ((StgAnim *)obj)->cur_image = PS1_A(D_800AD168) + (first->lo + ((u32)first->hi << 8)) * 2;
-    if (func_8011193C((StgAnim *)obj)) {
+    if (Stg_anim_advance((StgAnim *)obj)) {
         func_800319F4((u8 *)obj);
     }
     ((StgAnim *)obj)->f08 = 1;
 }
 
 void Stg_anim_palette_step(StgAnim *);
-/* Increments f0D; when f0C is below the signed f0D and func_8011193C(rec) returns non-zero, frees the record with func_800319F4. Then calls Stg_anim_palette_step(rec). */
-void func_801116E0(StgRec *rec) {
+/* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
+ * Increments f0D; when f0C is below the signed f0D and Stg_anim_advance(rec) returns non-zero, frees the record with func_800319F4. Then calls Stg_anim_palette_step(rec). */
+void Stg_anim_update(StgRec *rec) {
     rec->f0D++;
     if (rec->f0C < (s8)rec->f0D) {
-        if (func_8011193C((StgAnim *)rec)) {
+        if (Stg_anim_advance((StgAnim *)rec)) {
             func_800319F4((u8 *)rec);
         }
     }
@@ -950,11 +952,12 @@ void Stg_anim_palette_step(StgAnim *a) {
     }
 }
 
-/* Steps an animation: prev_image = cur_image; with ctl the s8 control byte of the current entry: ctl == -1 returns -1
+/* Moves the animation record to its next command (called by Stg_anim_update); -1 when the list has ended.
+ * Steps an animation: prev_image = cur_image; with ctl the s8 control byte of the current entry: ctl == -1 returns -1
  * when entry_ticks == ticks_shown; another negative ctl sets the entry to script + (ctl & 0x7F) * 4; ctl >= 0 moves the
  * entry on by 4. Then entry_ticks = the entry's duration byte, ticks_shown = 0, cur_image = D_800AD168 + the entry's
  * frame index * 2, and returns 0. */
-s32 func_8011193C(StgAnim *a) {
+s32 Stg_anim_advance(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
     c = PS1_P(StgAnimCmd, a->entry);
@@ -974,7 +977,7 @@ s32 func_8011193C(StgAnim *a) {
     c = PS1_P(StgAnimCmd, a->entry);
     a->entry_ticks = c->dur;
     a->ticks_shown = 0;
-    a->cur_image = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
+    a->cur_image = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
     return 0;
 }
 

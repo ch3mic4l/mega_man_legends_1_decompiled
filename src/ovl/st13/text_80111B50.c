@@ -65,7 +65,7 @@ void func_80101D1C(StgRec *arg0);
 extern u32 D_80117540[];
 void func_80101D3C(ObjHdr *arg0);
 void func_80102D70(StgRec *arg0, StgFx *arg1);
-void func_80102DC8(StgRec *arg0, StgFx *arg1);
+void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
 extern u32 D_80117590[];
 void func_80102E04(ObjHdr *arg0);
 void func_80103798(StgRec *arg0);
@@ -103,7 +103,7 @@ void func_801069F4(StgRec *arg0);
 void func_80106DD4(StgFx *arg0);
 void func_80106E10(StgFx *arg0);
 extern u32 D_80117784[];
-void func_80106F6C(StgRec *arg0);
+void Stg_player_contact_state_run(StgRec *arg0);
 void func_8010710C(StgRec *arg0);
 void func_80107114(StgRec *arg0);
 void func_80107134(StgFx *arg0);
@@ -114,8 +114,8 @@ extern u32 D_80117838[];
 void func_80107DA0(ObjHdr *arg0);
 void func_80108824(StgRec *arg0);
 extern u32 D_80118208[];
-void func_80108F14(ObjHdr *arg0);
-void func_801092CC(StgRec *arg0);
+void Stg_near_actor_run(ObjHdr *arg0);
+void Stg_near_actor_release(StgRec *arg0);
 extern u32 D_80118238[];
 void Stg_idle_run(StgRec *arg0);
 extern u8 D_80118248[][16];
@@ -124,7 +124,7 @@ void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
 void Stg_idle_action_end(StgRec *arg0);
-void func_80109474(StgRec *arg0);
+void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 D_80118288[];
 void Stg_near_mode1_run(StgRec *arg0);
 void func_801094CC(StgRec *arg0);
@@ -135,7 +135,7 @@ extern u8 D_80118314[];
 void func_80109524(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_80109688(StgRec *arg0);
-void func_8010976C(StgRec *arg0);
+void Stg_near_mode1_wait(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_80109794(StgRec *arg0);
 void func_80109810(StgRec *arg0);
@@ -150,51 +150,51 @@ void func_80109BB8(StgRec *arg0);
 extern u8 D_80118350[][16];
 extern u8 D_80118340[];
 void func_80109BEC(StgRec *arg0);
-void func_8010A05C(StgRec *arg0);
+void Stg_near_mode2_wait(StgRec *arg0);
 void func_8010A084(StgRec *arg0);
 void func_8010A12C(StgRec *arg0);
 extern u32 D_80118380[];
 void Stg_wander_run(StgRec *arg0);
 void Stg_wander_init(StgRec *arg0);
-void func_8010A618(StgRec *arg0);
+void Stg_wander_wait(StgRec *arg0);
 void Stg_wander_circle(StgRec *arg0);
 void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 D_801183EC[];
 void Stg_near_mode4_run(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
-void func_8010A7D8(StgRec *arg0);
+void Stg_near_mode4_face_begin(StgRec *arg0);
 extern u32 D_80098A58;
 extern s8 D_800987B0[];
-void func_8010A8C4(StgRec *arg0);
-void func_8010A998(StgRec *arg0);
-u8 func_8010AA3C(StgRec *);
-void func_8010AAC0(StgRec *arg0);
+void Stg_near_mode4_face_track(StgRec *arg0);
+void Stg_near_mode4_face_anim_wait(StgRec *arg0);
+u8 Stg_near_face_skip_turn_back(StgRec *);
+void Stg_near_mode4_face_end(StgRec *arg0);
 extern u32 D_801183FC[];
 void Stg_near_mode5_run(StgRec *arg0);
-void func_8010ABC0(StgRec *arg0);
-void func_8010ACAC(StgRec *arg0);
-void func_8010AD80(StgRec *arg0);
+void Stg_near_mode5_face_begin(StgRec *arg0);
+void Stg_near_mode5_face_track(StgRec *arg0);
+void Stg_near_mode5_face_end(StgRec *arg0);
 extern u32 D_80118408[];
 void Stg_near_mode6_run(StgRec *arg0);
-void func_8010AE80(StgRec *arg0);
-void func_8010AFD4(StgRec *arg0);
-void func_8010B024(StgRec *arg0);
+void Stg_near_mode6_begin(StgRec *arg0);
+void Stg_near_mode6_behind_wait(StgRec *arg0);
+void Stg_near_mode6_behind_end(StgRec *arg0);
 extern u32 D_80118420[];
 void Stg_near_mode7_run(StgRec *arg0);
 u32 func_8003A13C(void);
-void func_8010B224(StgRec *arg0);
+void Stg_near_mode7_request_post(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
-void func_8010B2AC(StgRec *arg0);
-void func_8010B364(StgRec *arg0);
+void Stg_near_mode7_face_track(StgRec *arg0);
+void Stg_near_mode7_play_wait(StgRec *arg0);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
-void func_8010B3BC(StgRec *arg0);
+void Stg_near_mode7_face_end(StgRec *arg0);
 extern u32 D_80118434[];
 void Stg_near_mode8_run(StgRec *arg0);
-void func_8010B4CC(StgRec *arg0);
-void func_8010B5B4(StgRec *arg0);
-void func_8010B634(StgRec *arg0);
+void Stg_near_mode8_face_begin(StgRec *arg0);
+void Stg_near_mode8_face_track(StgRec *arg0);
+void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_8010B7DC(s32 arg0);
@@ -211,7 +211,7 @@ void func_8010E170(StgRec *arg0);
 void func_8010E6E8(StgRec *arg0);
 void func_8010ED4C(StgRec *arg0);
 extern u32 D_80118570[];
-void func_8010FB74(StgRec *arg0);
+void Stg_ground_obj_mode5_run(StgRec *arg0);
 void func_801109F0(StgRec *arg0);
 void func_80110FF4(StgRec *arg0);
 s32 func_8003648C(void *, u8 *);
@@ -1368,7 +1368,7 @@ extern s16 D_800C3560[], D_800C3562[], D_800C3564[], D_800C356A[];
 extern s8 D_800C356C;
 extern s8 D_800C356D[], D_800C3570[], D_800C3571[];
 
-/* The record func_801139E8 steps (PS1-layout: a phase byte at 0, the step at 4, a frame countdown at 0xC, the handler-table address at 0xA4). */
+/* The record St13_step_scene_38_exit steps (PS1-layout: a phase byte at 0, the step at 4, a frame countdown at 0xC, the handler-table address at 0xA4). */
 typedef struct {
     u8 f00;         /* 0x00 */
     u8 pad01[0x3];
@@ -1380,34 +1380,25 @@ typedef struct {
 } StgGateRec;
 PS1_LAYOUT(StgGateRec, 0xA8);
 
-/* Step machine. Step 0: when func_80042238(player) is nonzero, sets pl->kind = 3, f09 = 1,
- * savedFix = (0x01040000, 0xFF9F0000, 0x00F00000), fBD |= 0x10, func_80030150(savedFix,
- * savedPos), savedRot = (0, -0x800, 0), step 1. Step 1: Cd_enqueue_4_id(0x20010020), step 2.
- * Step 2: when func_8001D878() is nonzero, wait = 5, step 3. Step 3: wait--, step 4 when it
- * reaches 0. Step 4: func_80017C30(3), func_80113958(rec), step 5 and falls through. Step 5:
- * when D_80098A72 == 0 and (the first byte at fA4 is 0xFF or func_8001DE84() is nonzero):
- * func_80017C30(0xA), func_8001DA8C(0x21), step 0xA; falls through. Steps 4, 5 and 10 (by falling through) then call
- * func_801139A8, func_8001EC0C, func_8001F070; with step 0xA and D_80098A72 == 0 it sets
- * D_800C356C = 2, D_800C356E = 0x12, clears D_800C356F, D_800C3560/62/64/6A[0] and
- * D_800C356D[0], f00 = 0, D_800C3571 and D_800C3570 bytes = 0xFF, restores pl->f170/f171 from
- * D_80118D48/D_80118D4C, Cd_enqueue_2(0, 1, 0), func_80042314(player) and step 0. */
-void func_801139E8(StgGateRec *gate) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Places the player and starts the CD sequence for scene 0x38.
+ * After the script reaches step 5, sets flag 0x21 and schedules stage 0x12, area 0. */
+void St13_step_scene_38_exit(StgGateRec *gate) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
     switch (gate->step) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
-            pl->kind = 3;
-            pl->f09 = 1;
-            pl->savedFix.x = 0x01040000;
-            pl->savedFix.y = 0xFF9F0000;
-            pl->savedFix.z = 0xF00000;
-            pl->fBD |= 0x10;
-            func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values); /* PS1-layout: the whole vectors (three words, three halfwords) */
+            player->kind = 3;
+            player->f09 = 1;
+            player->savedFix.x = 0x01040000;
+            player->savedFix.y = 0xFF9F0000;
+            player->savedFix.z = 0xF00000;
+            player->fBD |= 0x10;
+            func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values); /* PS1-layout: the whole vectors (three words, three halfwords) */
             /* the stores go x, z, y: the order y, z of the plain form changes two lines */
-            pl->savedRot.x = 0;
-            pl->savedRot.z = 0;
-            pl->savedRot.y = -0x800;
+            player->savedRot.x = 0;
+            player->savedRot.z = 0;
+            player->savedRot.y = -0x800;
             gate->step++;
         }
         break;
@@ -1455,8 +1446,8 @@ void func_801139E8(StgGateRec *gate) {
             gate->f00 = 0;
             *(u8 *)D_800C3571 = 0xFF; /* u8 store: an s8 store of 0xFF would load -1 */
             *(u8 *)D_800C3570 = 0xFF;
-            pl->f170 = D_80118D48;
-            pl->f171 = D_80118D4C;
+            player->f170 = D_80118D48;
+            player->f171 = D_80118D4C;
             Cd_enqueue_2(0, 1, 0);
             func_80042314(D_800B51B0);
             gate->step = 0;
