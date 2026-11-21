@@ -309,7 +309,7 @@ extern s16 D_8011A2C8[4];
  * low two bits of the scratchpad halfword at +2, shifted left 16. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_8010179C(StgHdlRec *h) {
+void St0b_step_cued_jitter(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     StgRec *e;
 
@@ -335,7 +335,7 @@ void func_8010179C(StgHdlRec *h) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_8010179C);
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", St0b_step_cued_jitter);
 #endif
 
 /* When f10 is 0, sets f09 to 2, state to 0 and f0D to 0 in the record whose address f28 holds. */
@@ -2723,7 +2723,7 @@ extern u8 D_8011ABC4[8];
 extern s16 D_8011ABCC, D_8011ABCE, D_8011ABD0;
 s32 func_80030374(s16 *, s16 *);
 
-void func_80105DF4(StgRec *rec) {
+void St0b_step_turret_sweep_fire(StgRec *rec) {
     St0bTurretBlock *blk = PS1_P(St0bTurretBlock, PS1_A(rec) + 0x380);
     St0bTurretEntry *entry = PS1_P(St0bTurretEntry, PS1_A(blk->entries) + blk->index * 8); /* PS1-layout: unbounded index */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -2772,7 +2772,7 @@ void func_80105DF4(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80105DF4);
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", St0b_step_turret_sweep_fire);
 #endif
 
 /* Clears the halfwords at +0x438 and +0x43A and increments the byte at +0x434. */

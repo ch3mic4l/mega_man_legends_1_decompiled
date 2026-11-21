@@ -95,5 +95,6 @@ Stg_near_mode2_turn_around = 0x801032CC; // type:func
 Stg_near_mode2_blocked_wait = 0x80103374; // type:func
 Stg_near_mode2_pick = 0x80102E34; // type:func
 Stg_near_mode7_camera_begin = 0x8010430C; // type:func
+St04_step_face_player_message = 0x80107264; // type:func
 Stg_step_waypoint_box_tour = 0x80106C5C; // type:func
 Stg_step_face_tour_waypoint = 0x8010754C; // type:func

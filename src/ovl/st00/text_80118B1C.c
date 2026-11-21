@@ -470,7 +470,7 @@ s32 Map_cell_tile(s16 *);
 void func_801124B0(StgRec *rec);
 extern u32 D_800BE6D8[];
 extern u8 D_8011C918[];
-void func_80112568(StgRec *rec);
+void Stg_tile_trigger_wait(StgRec *rec);
 void func_80112B9C(ObjHdr *h);
 void func_80112BDC(StgRec *rec);
 void func_80112C70(StgRec *rec);
@@ -482,7 +482,7 @@ void func_80112D14(StgRec *rec);
 void func_80112E80(StgRec *rec);
 /* The matrix at 0x18 becomes the rotation of 0x400 about x (func_80112E80's rotation without the actor's matrix); the position is the halfwords
  * at 0x180..0x184 of the actor at slot 0 (x less 0x14), the colour 0x02808080. */
-void func_80112F70(StgRec *rec);
+void St00_place_at_actor_point(StgRec *rec);
 void func_80113010(StgRec *obj);
 void func_8011304C(StgRec *rec);
 void func_80113054(StgRec *rec);

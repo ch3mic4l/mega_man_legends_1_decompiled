@@ -954,14 +954,14 @@ extern u8 D_801319C8[];
 extern u32 D_8009884C;
 void func_8002F9EC(u8 *, u8 *);
 
-/* Entry 0 of D_80131988 (the mode handler table of func_8011A9EC): the set-up of the stage object, as a mode handler: sets bit 1 of the flags, clears +0x54 and +0x58, takes the heading +0x56 from the
- * top bits of +0xC when the byte +3 is 0 (and keeps the top nibble of +0xC), the bank wrapper func_8002F9C4 (func_8002F9EC for +3 = 1), the draw words 0x04000400 / 0x400, the sub-record at +0x440 (flags
- * 0x19E, a table of nine 16-byte rows cleared, func_80036478 on +0xA0), the hit points +0x6E / +0xB0 / +0xB2 (byte +8 of the record D_8009884C gives for f02, << 6), the mode f08 = 1 (+3 = 0) or 3 (+3 =
- * 1 or 2) with f09 and the state cleared, the animation 0, the 14 halfwords at +0x186 = 0x4210 and the sub-record's counters. Reached after a poke (f09 := 4, f0A := 0 on a D_80132190 object, T9zk): func_80017094's object loop then runs it for another record. */
+/* Entry 0 of D_80131988 (the mode table of func_8011A9EC): sets up the object whose state 3 is Stg_landing_sequence_step. Heading
+ * from f0C when f03 is 0, bank func_8002F9C4 (func_8002F9EC for f03 1), draw words f158 = 0x04000400 and f15C = 0x400 (scale z,
+ * colour f15E 0), the sub-record at +0x440 (flags 0x19E, nine 16-byte rows cleared, func_80036478 on +0xA0), hit points from
+ * byte 8 of D_8009884C[f02] << 6, mode f08 = 1 (f03 0) or 3 (f03 1 or 2), animation 0, the 14 colour halfwords at +0x186 = 0x4210. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the sub-record at +0x440 is a raw (u8 *) view held across calls (D7; it needs a typed sub-record first, with +4 written
  * as a word and later as a halfword); the cast stores at +0x64 and +0xA are the pair macros (m7-matchsweep2). */
-void func_8011ADB4(StgRec *obj) {
+void St05_init_landing_actor(StgRec *obj) {
     u8 *sub;
     s16 i; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
     s32 hp;
@@ -1028,7 +1028,7 @@ void func_8011ADB4(StgRec *obj) {
     *(u16 *)(sub + 4) = 0xF; /* PS1-layout */
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011ADB4);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", St05_init_landing_actor);
 #endif
 
 extern u32 D_80131998[];
@@ -1036,7 +1036,7 @@ void func_8005D4C0(void);
 
 /* Per-frame step of a stage object of this overlay (an entry of the object table, handler table D_80131998 indexed by the byte +9): with the word at +0x520
  * at most 0x1800 it calls func_8005D4C0 (no arguments); with bit 1 of the flag halfword f440 set it calls Stg_actor_apply_hit_damage; then the
- * handler D_80131998[byte +9] runs. If bit 0 of f440 is set it calls func_8011D1E0, clears the halfword at +0xA (state and the byte after it) and the bit. The halfword at +0x44A counts
+ * handler D_80131998[byte +9] runs. If bit 0 of f440 is set it calls Stg_route_choose_move_state, clears the halfword at +0xA (state and the byte after it) and the bit. The halfword at +0x44A counts
  * down to zero, a hit test is queued (func_80051B68), and the nine words at +0x450, +0x460 .. +0x4D0 (every 0x10) are cleared. The object is not known, so the function keeps
  * its address name. */
 void func_8011AFA0(StgRec *obj) {
@@ -1051,7 +1051,7 @@ void func_8011AFA0(StgRec *obj) {
     }
     PS1_FN(StgFn, D_80131998[obj->f09])(obj);
     if (obj->f440 & 1) {
-        func_8011D1E0(obj);
+        Stg_route_choose_move_state(obj);
         STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         obj->f440 &= 0xFFFE;
     }
@@ -1081,7 +1081,7 @@ s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
  * controls animation, turning and the landing callback; states 3 and 5 tint
  * fourteen segments. FUNCTIONAL: position/fixed-coordinate scheduling differs
  * by 20 lines (score 440), 788 / 792 B; the state-5 temporary is a scheduling device. */
-void func_8011B0B4(StgRec *obj) {
+void Stg_landing_sequence_step(StgRec *obj) {
     u16 *cycle_words;
     s16 segment;
     s16 pitch;
@@ -1183,7 +1183,7 @@ void func_8011B0B4(StgRec *obj) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011B0B4);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_landing_sequence_step);
 #endif
 
 /* Entry 0 of D_80131998 (the handler table of func_8011AFA0, selected by the byte f09 = 0): waits out the halfword counter at +0x444, decrementing it; at zero the state f09 becomes 1. */
@@ -1253,7 +1253,7 @@ void func_8011B52C(StgRec *obj) {}
  * 956 / 956 B; the case-1 load/store schedule differs. */
 extern StgPos D_800B5274;
 
-void func_8011B534(StgRec *obj) {
+void St05_step_dash_to_point_face_player(StgRec *obj) {
     u8 *cycle_block = (u8 *)obj + 0x440; /* PS1-layout: the block at +0x440: flags +0, blend_step counter +4, table indices +0xED/+0xEE, direction +0xEF */
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 contact;
@@ -1340,7 +1340,7 @@ void func_8011B534(StgRec *obj) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011B534);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", St05_step_dash_to_point_face_player);
 #endif
 
 /* Empty stage handler; returns without reading or changing state. */
@@ -1537,19 +1537,19 @@ void func_8011BCF4(StgRec *obj) {
     func_8011D0E8(obj, 2, step_size);
 }
 
-void func_8011CC64(StgRec *);
+void St05_step_ground_wave(StgRec *);
 s32 func_8011D0E8(StgRec *, s32, s32);
 
 /* A state handler of a stage object (PS1-layout: flags in the halfword at +0x440, a halfword counter at +0x444). The first call of a state sets the animation fAC to 8 for state 0, 0xA for
  * state 0xFF, else 9 (state 1 also plays sound 0xCF at the position). In state 0, once fA7 is -1, it moves on, clears the counter and sets the flag 0x40. In state 0xFF it sets the flag 1 when fA7
- * is -1. In other states it moves the state up by 1 and counts the counter up; when the count is even it calls func_8011CC64(rec) and, if the flag 0x40 is clear, sets the state to 0xFF and f0B to 0.
+ * is -1. In other states it moves the state up by 1 and counts the counter up; when the count is even it calls St05_step_ground_wave(rec) and, if the flag 0x40 is clear, sets the state to 0xFF and f0B to 0.
  * Last it calls func_8011D0E8(rec, 2, 6), or 2 when the flag 0x400 is clear. */
 void func_8011BF0C(StgRec *obj) {
     u16 *sub_words;
     s32 step_size;
     s32 state_value;
-    u16 counter;
-    u8 state_byte;
+    u32 counter;
+    u32 state_byte;
     s32 initial_state;
 
     sub_words = (u16 *)((u8 *)obj + 0x440) /* PS1-layout */;
@@ -1572,29 +1572,30 @@ void func_8011BF0C(StgRec *obj) {
         }
     } else {
         state_byte = obj->state;
+        /* NEEDED (formlint): the mask stays: without it 11 lines differ and the function is 396 B, not 400. */
         state_value = state_byte & 0xFF;
         switch (state_value) {
         case 0x0:
             /* NEEDED (formlint): reread `obj->fA7` x2 cached in a new local of the field's own type: 4 differing
              * lines. */
             if (obj->fA7 == -1) {
-                obj->state = (u8) (state_byte + 1);
+                obj->state = state_byte + 1;
                 obj->f0B = 0U;
                 sub_words[2] = 0;
-                sub_words[0] = (u16) (sub_words[0] | 0x40);
+                sub_words[0] = sub_words[0] | 0x40;
             }
             break;
         case 0xFF:
             if (obj->fA7 == -1) {
-                sub_words[0] = (u16) (sub_words[0] | 1);
+                sub_words[0] = sub_words[0] | 1;
             }
             break;
         default:
-            obj->state = (u8) (obj->state + 1);
+            obj->state = obj->state + 1;
             counter = sub_words[2] + 1;
             sub_words[2] = counter;
             if (!(counter & 1)) {
-                func_8011CC64(obj);
+                St05_step_ground_wave(obj);
                 if (!(sub_words[0] & 0x40)) {
                     obj->state = 0xFFU;
                     obj->f0B = 0U;
@@ -1829,7 +1830,7 @@ void Stg_step_spinning_attack(StgRec *actor) {
 
 /* Entry 10 (0xA) of D_80131998: the object's reaction when the damage it has taken adds up to its type's limit (Stg_actor_apply_hit_damage sets f09 = 0xA). State 0 starts it: animation 0x20, the turn
  * f44 = 0, the counter at +0x444 = 0x1C frames and flag 4 of f440 cleared (the flag Stg_actor_apply_hit_damage needs to add up damage: no new sum during the reaction). Every frame (state 1, also the first) the counter runs down and at 0 or less flags 1 and 4 are set (flag 1
- * makes func_8011AFA0 call func_8011D1E0 and pick the next state, func_8011D6F8), the object moves by f44 * 8 (func_8002FEA4), takes the ground height func_80048E6C finds as pos.y (and the word f20),
+ * makes func_8011AFA0 call Stg_route_choose_move_state and pick the next state, func_8011D6F8), the object moves by f44 * 8 (func_8002FEA4), takes the ground height func_80048E6C finds as pos.y (and the word f20),
  * and when that height is more than 0x20 away from the halfword at +0x2E (the y of the position copy at +0x2C..+0x33, with the words +0x34..+0x40 behind it) it goes back to that saved position and
  * its fixed-point words (+0x1C..+0x28). The name is open: "stagger" is a guess from the animation and the counter. */
 void func_8011C5D8(StgRec *obj) {
@@ -2031,15 +2032,15 @@ void func_8011C9B0(StgRec *rec) {
 s32 func_800302E4(u8 *, u8 *);
 void func_80037738(s32 a, s32 b);
 
-/* Spawns a radial effect whose radius grows with the actor's state. Distance
- * and collision results clear mask 0x40 of f440. The original still probes
- * address 0x24 after allocation failure; that path currently aborts on PC. */
+/* Called by func_8011BF0C on even counts: spawns fx kind 7 on the ground ahead of the record (distance (state + 4) << 6 along
+ * f56 + 0x800). Clears mask 0x40 of f440 (ends the wave) when it is past range (state >= 0x3D), when func_80049C54 hits a tile
+ * (then func_80037738(hit, 0x190)) or when the height probe is below -0x80. With no fx record it still probes address 0x24 (aborts on PC). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the defined plain form is 39 lines off / score 426, 440 B against
  * 440 B, so the closer-only task rule retains this early flag pointer and reused
  * address/cosine local. The new fixture checks successful allocation and kills
  * the state-boundary mutant; allocation failure is a separately recorded abort. */
-void func_8011CC64(StgRec *rec) {
+void St05_step_ground_wave(StgRec *rec) {
     StgFx *effect;
     s32 pos; /* PS1 address of the new effect's position (+0x14), 0 while there is no effect; it also holds the rcos result meanwhile (one variable for both, as the original's register allocation has it) */
     StgPos position;
@@ -2077,7 +2078,7 @@ void func_8011CC64(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011CC64);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", St05_step_ground_wave);
 #endif
 
 extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
@@ -2210,8 +2211,8 @@ s32 func_8011D0E8(StgRec *obj, s32 query_value, s32 turn_step) {
  * Updates the turn subrecord, countdown and state; calls the bearing and movement helpers.
  * D_80131A14 holds route positions; the actor's game identity is unknown. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st05_func_8011D1E0.c (pc_functest). Matching stopped at 73 differing lines (920 against 928 bytes; absolute angle-gap comparison, m7-stageasm53): the original keeps a copy of the wanted angle apart from the one it increments, and does not merge the tails of the two angle arms (docs/hard.md). */
-void func_8011D1E0(StgRec *rec) {
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st05_Stg_route_choose_move_state.c (pc_functest). Matching stopped at 73 differing lines (920 against 928 bytes; absolute angle-gap comparison, m7-stageasm53): the original keeps a copy of the wanted angle apart from the one it increments, and does not merge the tails of the two angle arms (docs/hard.md). */
+void Stg_route_choose_move_state(StgRec *rec) {
     u8 *state_data = (u8 *)rec + 0x440; /* PS1-layout: the sub-record */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 angle, heading, gap, around, wanted, current;
@@ -2310,7 +2311,7 @@ void func_8011D1E0(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011D1E0);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_route_choose_move_state);
 #endif
 
 /* Looks at the record's bytes +0x52D (a kind, 0 to 3) and +0x52C (a current value) and the low 2 bits of the halfword
@@ -4807,7 +4808,7 @@ extern s16 D_800B5206[];
  * the shape bytes +0x96/+0x97 come from the frame tables (as in func_8010F47C) while the speeds +0x44/+0x48 are not both 0, +0x34/+0x2C take the
  * positions, Stg_integrate_clamped_velocity steps, func_801224C8 may hit, +0x90..+0x94 get the position (+0x92 less 0x10), and the counter +0xD (at most 0x1E, flashing
  * the colour word +0x8C on every frame whose bit it shares with 1 or, from 0xF on, -1) runs out into the hit code, written out at each of its three places (a goto to one copy does not match).
- * The same function as st00's func_8010F9F4 (identical asm: tools/families.py). */
+ * The same function as st00's Stg_step_launched_object_blink_out (identical asm: tools/families.py). */
 /* FAKEMATCH(frame-pad, edited body): unused local sizes the original frame (2026-11-07). */
 void func_801220E8(StgRec *rec) {
     s32 unused_frame[4]; /* unused: the original's frame has these 16 bytes */

@@ -808,7 +808,7 @@ extern u8 D_8011DF24[];
  * FUNCTIONAL: the copy of the table row's word +8 into the extra record's +0xC is one word store over its bytes f0C..f0F; a
  * table-word copy macro is refused (user 2026-11-10; docs/hard-m7-retry21a.md). The PS1 build is INCLUDE_ASM. */
 #ifdef NON_MATCHING
-void func_80107334(StgRec *actor) {
+void Stg_init_actor_with_children(StgRec *actor) {
     s32 hit_points;
     u8 *group;
     u8 *kind_row;
@@ -907,7 +907,7 @@ void func_80107334(StgRec *actor) {
     actor->f15E = 0x4210;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", func_80107334);
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", Stg_init_actor_with_children);
 #endif
 
 void func_80051B68(u8 *, s32, s32, u32);

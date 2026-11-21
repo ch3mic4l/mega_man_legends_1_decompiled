@@ -181,7 +181,7 @@ extern u32 D_8009884C;
  * h->f56, f0C = h->f01, f0D..f0F = 0, pos = h->pos, f1C/f20/f24 = pos x/y/z << 16. Finally
  * Hud_row_take(h, 0, 0, 0x51, 0x2C580048) and the words at +0x3F8, +0x400, +0x408, +0x410 = 0. */
 #ifdef NON_MATCHING
-void func_80100720(StgRec *h) {
+void St1d_init_actor_and_child(StgRec *h) {
     s32 m;
     u32 tab; /* the table pointer is read once for both lookups (without the local the global is loaded twice) */
     StgRec *child;
@@ -243,14 +243,14 @@ void func_80100720(StgRec *h) {
     *(u32 *)&((u8 *)h)[0x410] = 0; /* PS1-layout */
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80100720);
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", St1d_init_actor_and_child);
 #endif
 
 #ifdef NON_MATCHING
 extern u32 D_80114A74[];
 
 /* Applies damage and dispatches the state handler, then updates the linked object and effects. */
-void func_80100920(StgRec *rec) {
+void St1d_step_damage_dispatch(StgRec *rec) {
     St1dFx3E0 *fx = &rec->st1dFx;
     s32 damage;
     u16 health;
@@ -377,7 +377,7 @@ void func_80100920(StgRec *rec) {
 
 
 #else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80100920);
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", St1d_step_damage_dispatch);
 #endif
 
 /* Calls func_8003187C(h). */
@@ -1344,7 +1344,7 @@ void func_80102B08(StgRec *rec) {
     }
 }
 
-/* PS1-layout: the group at 0x3E0 as func_80102B54 uses it: the start position of the effect at +0x38, the frame counter at +0x4C and the flag byte at +0x52. */
+/* PS1-layout: the group at 0x3E0 as St1d_step_burst_then_fade uses it: the start position of the effect at +0x38, the frame counter at +0x4C and the flag byte at +0x52. */
 typedef struct {
     u8 pad00[0x38];
     StgPos f38;     /* 0x38 */
@@ -1368,11 +1368,11 @@ typedef struct {
 PS1_LAYOUT(St1dFxRow, 0x0A);
 extern St1dFxRow D_80114B50[8];
 
-/* Counts down the group timer and periodically emits effects at
- * table-selected actor points. Then advances through sound and readiness
- * checks to f08 = 2; the actor identity is unknown. */
+/* State 0 counts the +0x42C timer down and every 4th frame spawns fx kind 5 at point f180[D_80114B50[+0x432 & 7].idx] plus the row
+ * offset. Then func_8005D6E8, a screen-fade request func_80017C30(0xE), a wait for the fade timer D_80098A72 and mask 0x02 of f00
+ * cleared, fade request 6, a second wait and f08 = 2. Entry 2 of D_80114A74. */
 #ifdef NON_MATCHING
-void func_80102B54(StgRec *rec) {
+void St1d_step_burst_then_fade(StgRec *rec) {
     St1dFxGrp *sub = (St1dFxGrp *)((u8 *)rec + 0x3E0); /* PS1-layout */
     u32 row_index;
     s32 point_index;
@@ -1426,7 +1426,7 @@ void func_80102B54(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80102B54);
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", St1d_step_burst_then_fade);
 #endif
 
 /* PS1-layout: a table of 10-byte rows indexed by the byte at +0x438; the halfwords at +0x14, +0x18, +0x420 and +0x424 are set from
