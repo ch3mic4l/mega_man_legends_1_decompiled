@@ -7545,7 +7545,7 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 ### `game_80014AC0.c`
 
 - `func_800150E0` → `Motion_step_object` (748 B, proposal). The second entry of D_80082104 saves the transform, runs `Motion_script_run` when its countdown expires, and updates motion, scripted sound and animation. The staged rename conflicted with the motion update already on master (`fbe878c97`).
-- `func_80014AC0` → `Motion_init_object` (268 B). The first entry of D_80082104 loads the object's bank and script, then begins motion or selects the release state.
+- `func_80014AC0` → `Motion_init_object` (268 B). The first entry of D_80082104 looks up the object’s stage entry and selects its script, then begins motion or selects the release state.
 - `func_800153EC` → `Motion_dispatch_object` (60 B). D_800808A0 dispatches through it to D_80082104 using the object's state byte and motion record.
 - `func_800153CC` → `Motion_release_object` (32 B). State 2 of D_80082104 invokes the slot release helper `func_80031824`.
 
@@ -7654,3 +7654,7 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 ### `game_8001DDE4.c`
 
 - `func_8001DEDC` → `Scene_idle_handler` (8 B). The empty body is the filler at address 0x8001DEDC in 95 overlay handler tables. The title dispatcher uses the TitleCtl signature and the Stage and s32 dispatchers use the PC typed twins described in docs/pc-port.md.
+
+### `game_80014AC0.c`
+
+- `D_800979FC` → `Motion_object_collision_bounds` (12 B, data). Motion_init_object stores this linked six-halfword box (-32, 32, -32, 32, -32, 0) in the record pointer at +0x78. The collision code reads the X and Z pairs and the last halfword at +0xA from that pointer.

@@ -405,3 +405,4 @@ Title_scene_camera_eye = 0x800979DC;
 Title_scene_camera_target = 0x800979EC;
 Debug_toggle_trap_flag = 0x80012424; // type:func
 Scene_idle_handler = 0x8001DEDC; // type:func
+Motion_object_collision_bounds = 0x800979FC;

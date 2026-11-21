@@ -6,11 +6,11 @@
 #include "actoranim.h"
 
 extern u32 Motion_script_rows[]; /* per-kind tables (rows of addresses, indexed by the record's byte at +3) */
-extern u8 D_800979FC[];  /* a block whose address is stored at +0x78 (extent unknown) */
+extern u8 Motion_object_collision_bounds[];  /* six signed halfwords with the object collision bounds */
 void func_800150E0(u8 *rec, u8 *sub);
 void func_8002F9C4(u8 *rec, u8 *arg1);
 
-/* Marks the stage object live, loads its bank and clears the motion fields.
+/* Marks the stage object live, looks up its stage entry and clears the motion fields.
  * Looks up the script by object kind and instance index. An object without a
  * script goes directly to release. Otherwise, advance to the first motion step. */
 void Motion_init_object(u8 *obj, u8 *motion) {
@@ -22,7 +22,7 @@ void Motion_init_object(u8 *obj, u8 *motion) {
     func_8002F9C4(obj, 0);
     *(u32 *)(obj + 0x158) = 0x4000400; /* PS1-layout */
     *(u32 *)(obj + 0x15C) = 0x42100400;
-    *(u32 *)(obj + 0x78) = PS1_A(D_800979FC);
+    *(u32 *)(obj + 0x78) = PS1_A(Motion_object_collision_bounds);
     /* PS1-layout: object motion fields +0x44..+0x64 and word +0x10 */
     *(s16 *)(obj + 0x54) = 0;
     *(s16 *)(obj + 0x58) = 0;
