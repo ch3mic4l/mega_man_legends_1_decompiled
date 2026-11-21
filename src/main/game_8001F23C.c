@@ -53,7 +53,7 @@ typedef void StepFn(void);
 extern s8 Game_stage[]; /* one byte; incomplete array keeps absolute addressing */
 extern u8 D_800C1B92[]; /* inside Game_work (+0x82) */
 extern s16 D_800C1B7A[]; /* Game_work's sound_entry (+0x6A) by its own symbol, as func_8001F3C8 reads it */
-extern u16 D_800896D4[]; /* per stage */
+extern u16 Stage_reverb_presets[]; /* per stage */
 extern u32 D_800893BC[]; /* per stage: PS1 address of an s16 array (bank id, then one id per entry point) */
 extern u32 Stage_overlay_init_handlers[]; /* per stage: PS1 code address of the stage's step */
 void func_8001F740(void);
@@ -81,7 +81,7 @@ s32 Stage_main_step(void) {
     StepWork *w = &D_800C1B10;
 
     func_8001F740();
-    func_80019F94(D_800896D4[stage]);
+    func_80019F94(Stage_reverb_presets[stage]);
     last = D_800C1B10.sound_bank;
     id = PS1_P(s16, D_800893BC[stage])[0];
     if (last != id) {

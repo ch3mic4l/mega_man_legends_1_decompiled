@@ -7597,3 +7597,4 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 
 - `D_80089714` → `Stage_overlay_init_handlers` (124 B, data). The 31 words at 0x80089714 are overlay code addresses indexed by Game_stage in Stage_main_step, including st00 func_80100324 and st18 Stg_install_object_tables. Those two handlers install pointers for the current stage in scratchpad.
 - `D_80089790` → `Stage_overlay_entry_handlers` (124 B, data). The 31 words at 0x80089790 are overlay code addresses indexed by Game_stage in func_8001F3C8. Slots 0, 1 and 0x18 point to their overlays’ Stg_entry_setup routines, which set up the selected entry.
+- `D_800896D4` → `Stage_reverb_presets` (64 B, data). Stage_main_step passes the halfword indexed by Game_stage to func_80019F94, which selects the four-byte reverb settings record used by the sound worker. Main .data contains 32 halfwords including the final zero.
