@@ -65,7 +65,17 @@ PS1_LAYOUT(StgSpawnInit, 0x14);
 extern StgSpawnInit D_8010BE8C[4];
 extern StgSpawnInit D_8010BEDC[4];
 
-/* Spawn the sub-gate scene actors and advance their dialogue. * Switch the scripted camera at the entrance trigger. */
+/* Step machine on the byte f05 (cases 0..11), then always func_8001EC0C() and func_8001F070().
+ * Afterwards, when func_8001DE84() != 0 and f05 >= 2: func_8001A050(0x188, position of the record
+ * at D_801129A0), func_80053AA4(0), D_800A395C = 1, func_80039820(), f04 = 2, f05 = 0. Case 0 sets
+ * D_800BC7F0 and fA4, clears the word at +0xC and, when func_80042238(player) != 0, creates a
+ * record with func_80031518 (its address goes to D_801129A0, position (-0x1AFF, -1, 0x21DF)) and
+ * up to four records each from D_8010BEDC (addresses stored in the +0xCC slots) and D_8010BE8C via
+ * func_80031418, then f05 += 1. Cases 2, 3, 4, 8 and 9 act only while mask 0x08000000 of
+ * D_80098A58 is clear (case 4 also needs mask 0xFF clear, else f05 = 0 and f04 += 1); case 7 waits
+ * for the player's pos.z < 0x1C20, case 10 counts f06 down, case 11 clears f00. */
+/* Spawn the sub-gate scene actors and advance their dialogue.
+ * Switch the scripted camera at the entrance trigger. */
 void Stg_step_subgate_entry_scene(StgRec *controller) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     StgRec *lead_actor;
@@ -265,7 +275,9 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
     }
 }
 
-/* Wait for the camera exit transition before releasing the scene actors. */
+/* Step handler of a scripted camera scene: step 0 starts the sound with id 0xA (func_80017C30), step 1 sets the camera words (D_800C3560.., mode D_800C356C = 1) and the two bytes D_800C1B89/D_800C1B8A;
+ * once the camera has reached mode 2 and D_80098A72 is clear it moves on to mode 3, clears the record's flag byte and calls func_80042314 on the player. Steps pause while a message window is up (D_80098A58 bit 27). */
+/* Wait for the camera exit transition before restoring player control. */
 void Stg_step_subgate_camera_exit(StgRec *controller) {
     if (!(D_80098A58 & 0x08000000)) {
         if (controller->f05 == 0) {
@@ -295,6 +307,10 @@ void Stg_step_subgate_camera_exit(StgRec *controller) {
     func_8001F070();
 }
 
+/* A one-shot setup step of a scene handler (st0c). It writes the camera words (D_800B51C4.. and the D_800B55D8.. block) to a fixed
+ * vantage, wakes the object whose address D_801129A0 holds (flags |= 6, state 3, placed at a fixed position with its fixed-point copy
+ * and an angle), calls func_80042314 on the player work and func_8002EE90(8, 2), then clears its own flag word f00 so the handler
+ * ends. self: the handler's own record. The meaning of the camera words and of the woken object is not known yet, so the name stays. */
 /* Restore gameplay state when the sub-gate entry scene is skipped. */
 void Stg_finish_subgate_entry_scene(StgRec *controller) {
     StgRec *lead_actor = PS1_P(StgRec, D_801129A0);
