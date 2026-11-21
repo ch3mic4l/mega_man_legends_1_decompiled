@@ -1225,9 +1225,9 @@ void Stg_near_mode4_run(StgRec *obj) {
 
 void func_80063BC8(s32, s32, s32, s32);
 /*
+ * State 0 of near-actor mode 4 (the table of Stg_near_mode4_run): saves heading and animation, starts the turn to face the player.
  * Sub-state 0 of a stage object's "turn to face the player" routine: a handler picked by the object's sub-state counter
- * obj->sub.cnt (an entry of an overlay's handler table; which object it drives is not read). Every stage overlay that has
- * the routine carries two identical copies, differing only in the stage-local animation helper they call.
+ * obj->sub.cnt (entry 0 of the state tables of near-actor modes 4 and 5: the mode 4 and mode 5 copies are identical code).
  *   - steps sub.cnt on, keeps the current heading f56 in sub.f4 and the animation byte fAC in sub.f2 (the last state puts
  *     the animation back);
  *   - sets fAC to the animation the stage helper picks for the object's kind (f02);
@@ -1236,7 +1236,7 @@ void func_80063BC8(s32, s32, s32, s32);
  *   - calls func_80063BC8 with the object's position, 0, 0 and its byte f0C (what that starts is not read).
  * Reads D_800B51C4 (the player's position). Returns nothing.
  */
-void func_80102738(StgRec *obj) {
+void Stg_near_mode4_face_begin(StgRec *obj) {
     StgSub *sub;
 
     obj->sub.cnt++;

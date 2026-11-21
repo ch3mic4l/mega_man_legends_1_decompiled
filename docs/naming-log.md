@@ -7900,3 +7900,9 @@ Lane1's m7-mainname4 r1 identified the camera position and angle setters from th
 Lane1's m7-mainname6 r1 identified the 16-byte quadrant base angle table at 0x800891F0. The linked heading calculation selects a 32-bit base angle from the signs of the X and Z deltas, then adjusts it by the calculated angle. The table's consumer matches after defining its signed fixed-point arithmetic. The heading function name remains a proposal because its st1a caller is under a lane1 claim.
 
 Lane1's m7-mainname4 r1 identified takeoff rows 0x04, 0x0D, 0x0F and 0x11 by the linked handler table and actor flag stores. Row 0x04 requests entry 2, and the other three request entry 0. The distinct handler addresses, including the equal bodies in rows 0x0D and 0x0F, match with a word mask shared by the two visibility-flag stores.
+
+## m7-stgname3 r1
+- The near-actor module's mode 4 and mode 5 (`Stg_near_mode4_run`, `Stg_near_mode5_run`): their state tables hold the three
+  "turn to face the player" families that m7-names4 kept as `func_` (two identical copies per overlay); each copy takes the name of the
+  table that holds it (`Stg_near_mode4_face_*`, `Stg_near_mode5_face_*`), found per overlay from the table each dispatcher reads.
+  Existing comments kept, one purpose line added, the "which object it drives is not read" wording replaced.

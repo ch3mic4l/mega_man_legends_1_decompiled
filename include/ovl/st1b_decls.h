@@ -362,7 +362,7 @@ void Stg_wander_circle(StgRec *arg0);
 void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 void Stg_near_mode4_run(StgRec *arg0);
-void func_80103DA8(StgRec *arg0);
+void Stg_near_mode4_face_begin(StgRec *arg0);
 void func_80103E94(StgRec *arg0);
 void func_80103F68(StgRec *arg0);
 u8 func_8010400C(StgRec *arg0);

@@ -344,7 +344,7 @@ void Stg_wander_turn_away(StgRec *arg0);
 extern u32 D_801312CC[];
 void Stg_near_mode4_run(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
-void func_8010ECC4(StgRec *arg0);
+void Stg_near_mode4_face_begin(StgRec *arg0);
 extern s8 D_800987B0[];
 void func_8010EDB0(StgRec *arg0);
 void func_8010EE84(StgRec *arg0);
