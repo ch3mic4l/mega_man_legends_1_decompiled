@@ -8389,3 +8389,10 @@ Named 98 single-copy overlay functions (39,760 original bytes) from st00 through
   (`Stg_interactive_object_state`), st08 `func_8010F6C4` (`Stg_route_check_separation`), st14 `func_8010BCD8`
   (`Stg_ground_check_flags`), st14 `func_8010A02C` and st1d `func_8010965C` (`Stg_chase_player_timed`).
 - Ruling records and `docs/hard*.md`, `docs/fakematch-census.md` and old `docs/claims.md` rows keep the address names.
+
+## m7-mainname8 r1
+
+Named 44 finished main functions (6,016 B) and 15 data symbols. Clarified comments or local identifiers in 21 more functions.
+The [Names table](naming.md#names) records linked callers, dispatch entries, and the body or field evidence. The task report
+records deferred names and the relevant lane sections or existing source forms. See `.team/m7-mainname8-r1-report.md`
+for the applied names, proposals and tested revision.
