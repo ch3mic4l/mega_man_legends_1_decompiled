@@ -7,10 +7,10 @@
  *     order); else Actor_try_weapon_request(rec, 1), then Actor_try_jump_with_recovery, Actor_try_walk_backward(rec, 0), func_800404FC(rec, 0), the first to answer non-zero ends it; then held & (+0x124) zero: the
  *     default above; held & (+0x134) zero: end; else +9 = 1 and the halfword +0xA = 0;
  *   - d = 1 and d = 3: m = +0x12C | +0x12E; the same mask test, then (held & m) == m, then func_80041044(rec) non-zero: the default below. Actor_try_weapon_request(rec, 1), Actor_try_jump_with_recovery (end
- *     when non-zero); held & (+0x134) zero: func_80040380, then (d = 1: func_800404FC, func_80040468; d = 3: func_800403D4, func_800404FC) with arg 0 (end when non-zero), then
+ *     when non-zero); held & (+0x134) zero: func_80040380, then (d = 1: func_800404FC, Actor_try_turn_right; d = 3: Actor_try_turn_left, func_800404FC) with arg 0 (end when non-zero), then
  *     x = held & (+0x12C for d = 1, +0x12E for d = 3) (non-zero: end, else the default); held & (+0x134) non-zero: the byte D_800C1B93 non-zero is the default, else the same x;
  *   - d = 2: the mask test without m; then edge & (+0x13A | +0x13C) non-zero: +0x176 = 2 when edge & (+0x13A) is non-zero, else 1, and the default; else Actor_try_jump_with_recovery (end when
- *     non-zero); held & (+0x134) zero: held & (+0x126) non-zero ends it, else func_80040380, func_800403D4(rec, 0), func_80040468(rec, 0) (the last answer non-zero: end, else the default);
+ *     non-zero); held & (+0x134) zero: held & (+0x126) non-zero ends it, else func_80040380, Actor_try_turn_left(rec, 0), Actor_try_turn_right(rec, 0) (the last answer non-zero: end, else the default);
  *     held & (+0x134) non-zero: D_800C1B93 non-zero is the default, else x = held & (+0x126);
  *   - any other d: the default. The default: the unsigned byte +0xA below 5: the byte +0xA = 5. "x": x zero is the default; else the unsigned byte +0xA below 5: +9 = 5, the halfword +0xA = 0
  *     and Actor_action_flags_reset(rec); in every case the end.
@@ -39,8 +39,8 @@ void Actor_action_choose_by_facing(u8 *rec);
 s32 Actor_try_weapon_request(u8 *rec, s32 arg1);
 s32 func_80041044(u8 *rec);
 s32 func_80040380(u8 *rec);
-s32 func_800403D4(u8 *rec, s32 arg1);
-s32 func_80040468(u8 *rec, s32 arg1);
+s32 Actor_try_turn_left(u8 *rec, s32 arg1);
+s32 Actor_try_turn_right(u8 *rec, s32 arg1);
 s32 func_800404FC(u8 *rec, s32 arg1);
 s32 Actor_try_walk_backward(u8 *rec, s32 arg1);
 s32 Actor_try_jump_with_recovery(u8 *rec);
@@ -315,7 +315,7 @@ L_A90:
         st->h4fc[1]++;
         goto L_D90;
     }
-    v0 = func_80040468(r, 0);
+    v0 = Actor_try_turn_right(r, 0);
     if (v0 != 0) {
         st->h468[0]++;
         goto L_D90;
@@ -392,12 +392,12 @@ L_BD4:
         st->h380[1]++;
         goto L_D90;
     }
-    v0 = func_800403D4(r, 0);
+    v0 = Actor_try_turn_left(r, 0);
     if (v0 != 0) {
         st->h3d4[0]++;
         goto L_D90;
     }
-    v0 = func_80040468(r, 0);
+    v0 = Actor_try_turn_right(r, 0);
     st->h468[1] += v0 != 0;
     goto L_D70;
 L_C3C:
@@ -492,13 +492,13 @@ L_D34:
             st->h4fc[3]++;
             goto L_D90;
         }
-        v0 = func_800403D4(r, 0);
+        v0 = Actor_try_turn_left(r, 0);
         if (v0 != 0) {
             st->h3d4[1]++;
             goto L_D90;
         }
     } else {
-        v0 = func_800403D4(r, 0);
+        v0 = Actor_try_turn_left(r, 0);
         if (v0 != 0) {
             st->h3d4[1]++;
             goto L_D90;
@@ -599,7 +599,7 @@ static const Fx fixtures[] = {
     {.name = "d1: edge +0x138 (Actor_try_jump_with_recovery): +9 = 8, +0xA = 0", D0, .d = 1, .held = 0x01, .edge = 0x20, .out = {Z68, B(9, 8), H(0xA, 0)}},
     {.name = "d1: func_80040380 (held +0x124): +9 = 2, +0xA = 0, +0x112 = 0, +0x113 = 1", D0, .d = 1, .held = 0x01, .out = {Z68, B(9, 2), H(0xA, 0), B(0x112, 0), B(0x113, 1)}},
     {.name = "d1: func_800404FC (held +0x126): +0x112 = 2, +0x113 = 1", D0, .d = 1, .held = 0x02, .out = {Z68, B(9, 2), H(0xA, 0), B(0x112, 2), B(0x113, 1)}},
-    {.name = "d1: func_80040468 (held +0x12E): +0x112 = 3, +0x113 = 1", D0, .d = 1, .held = 0x08, .out = {Z68, B(9, 2), H(0xA, 0), B(0x112, 3), B(0x113, 1)}},
+    {.name = "d1: Actor_try_turn_right (held +0x12E): +0x112 = 3, +0x113 = 1", D0, .d = 1, .held = 0x08, .out = {Z68, B(9, 2), H(0xA, 0), B(0x112, 3), B(0x113, 1)}},
     {.name = "d1: held = +0x12C: no starter, x = held & +0x12C non-zero: the end", D0, .d = 1, .held = 0x04, .out = {Z68}},
     {.name = "d1: held = +0x138: no starter, x = 0: the default", D0, .d = 1, .held = 0x20, .out = {Z68, DF}},
     {.name = "d1: held = +0x13A: no starter, x = 0: the default", D0, .d = 1, .held = 0x40, .out = {Z68, DF}},
@@ -626,10 +626,10 @@ static const Fx fixtures[] = {
     {.name = "d3: func_80041044 via +0x13A: the default", D0, .d = 3, .held = 0x41, .i171 = -2, .t171 = 0, .in = {B(0x171, 0xFE)}, .out = {B(0x171, 0xFE), DF}},
     {.name = "d3: edge +0x138 (Actor_try_jump_with_recovery): +9 = 8, +0xA = 0", D0, .d = 3, .held = 0x01, .edge = 0x20, .out = {Z68, B(9, 8), H(0xA, 0)}},
     {.name = "d3: func_80040380 (held +0x124): +0x112 = 0, +0x113 = 3", D0, .d = 3, .held = 0x01, .out = {Z68, B(9, 2), H(0xA, 0), B(0x112, 0), B(0x113, 3)}},
-    {.name = "d3: func_800403D4 (held +0x12C): +0x112 = 1, +0x113 = 3", D0, .d = 3, .held = 0x04, .out = {Z68, B(9, 2), H(0xA, 0), B(0x112, 1), B(0x113, 3)}},
-    {.name = "d3: held = +0x126 | +0x12C: func_800403D4 first (+0x112 = 1), not func_800404FC", D0, .d = 3, .held = 0x06, .out = {Z68, B(9, 2), H(0xA, 0), B(0x112, 1), B(0x113, 3)}},
+    {.name = "d3: Actor_try_turn_left (held +0x12C): +0x112 = 1, +0x113 = 3", D0, .d = 3, .held = 0x04, .out = {Z68, B(9, 2), H(0xA, 0), B(0x112, 1), B(0x113, 3)}},
+    {.name = "d3: held = +0x126 | +0x12C: Actor_try_turn_left first (+0x112 = 1), not func_800404FC", D0, .d = 3, .held = 0x06, .out = {Z68, B(9, 2), H(0xA, 0), B(0x112, 1), B(0x113, 3)}},
     {.name = "d3: func_800404FC (held +0x126): +0x112 = 2, +0x113 = 3", D0, .d = 3, .held = 0x02, .out = {Z68, B(9, 2), H(0xA, 0), B(0x112, 2), B(0x113, 3)}},
-    {.name = "d3: held = +0x12E: no starter (func_800403D4 wants +0x12C), x = held & +0x12E non-zero: the end", D0, .d = 3, .held = 0x08, .out = {Z68}},
+    {.name = "d3: held = +0x12E: no starter (Actor_try_turn_left wants +0x12C), x = held & +0x12E non-zero: the end", D0, .d = 3, .held = 0x08, .out = {Z68}},
     {.name = "d3: held = +0x138: x = 0: the default", D0, .d = 3, .held = 0x20, .out = {Z68, DF}},
     {.name = "d3: held = +0x13C: the default", D0, .d = 3, .held = 0x80, .out = {Z68, DF}},
     {.name = "d3: held = +0x12E | +0x134, D_800C1B93 0: x = held & +0x12E: +9 = 5, +0xA = 0, Actor_action_flags_reset", D0, .d = 3, .held = 0x18, .out = {Z68, ST5}},
@@ -648,8 +648,8 @@ static const Fx fixtures[] = {
     {.name = "d2: edge = +0x138 (Actor_try_jump_with_recovery): +9 = 8, +0xA = 0, no Actor_try_weapon_request", D0, .d = 2, .held = 0x01, .edge = 0x20, .out = {B(9, 8), H(0xA, 0)}},
     {.name = "d2: func_80040380 (held +0x124): +0x112 = 0, +0x113 = 2", D0, .d = 2, .held = 0x01, .out = {B(9, 2), H(0xA, 0), B(0x112, 0), B(0x113, 2)}},
     {.name = "d2: held +0x126: the end with no store", D0, .d = 2, .held = 0x02, .out = {}},
-    {.name = "d2: func_800403D4 (held +0x12C): +0x112 = 1, +0x113 = 2", D0, .d = 2, .held = 0x04, .out = {B(9, 2), H(0xA, 0), B(0x112, 1), B(0x113, 2)}},
-    {.name = "d2: func_80040468 (held +0x12E): +0x112 = 3, +0x113 = 2", D0, .d = 2, .held = 0x08, .out = {B(9, 2), H(0xA, 0), B(0x112, 3), B(0x113, 2)}},
+    {.name = "d2: Actor_try_turn_left (held +0x12C): +0x112 = 1, +0x113 = 2", D0, .d = 2, .held = 0x04, .out = {B(9, 2), H(0xA, 0), B(0x112, 1), B(0x113, 2)}},
+    {.name = "d2: Actor_try_turn_right (held +0x12E): +0x112 = 3, +0x113 = 2", D0, .d = 2, .held = 0x08, .out = {B(9, 2), H(0xA, 0), B(0x112, 3), B(0x113, 2)}},
     {.name = "d2: held = +0x138: no starter: the default", D0, .d = 2, .held = 0x20, .out = {DF}},
     {.name = "d2: held = +0x13A: the default", D0, .d = 2, .held = 0x40, .out = {DF}},
     {.name = "d2: held = +0x13C: the default", D0, .d = 2, .held = 0x80, .out = {DF}},
@@ -927,7 +927,7 @@ static void run_case(void) {
 
 /* the model-only control: each wrong model must be rejected by the actual row runner on at least one row: 1 Actor_try_weapon_request gets 0, 2 arm 0 sets +9 = 1 whether or not +0x134 is held, 3 arm 0's mask leaves out
  * +0x13C, 4 arm 1's m is +0x12C alone, 5 arm 1 skips func_80041044, 6 arm 1's D_800C1B93 test is inverted, 7 arm 1's x is +0x12E, 8 arm 2 tests the held word where the asm tests the edge, 9 arm 2's
- * +0x176 values are swapped, 10 the start wants +0xA <= 5, 11 the start compares +0xA as signed, 12 arm 3 runs func_800404FC before func_800403D4, 13 d = 1 and d = 3 swapped, 14 the dispatch is on d & 3,
+ * +0x176 values are swapped, 10 the start wants +0xA <= 5, 11 the start compares +0xA as signed, 12 arm 3 runs func_800404FC before Actor_try_turn_left, 13 d = 1 and d = 3 swapped, 14 the dispatch is on d & 3,
  * 15 the default stores a halfword, 16 arm 0 skips Actor_try_walk_backward */
 #define N_WRONG 16
 static void model_controls(void) {
