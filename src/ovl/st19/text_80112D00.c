@@ -797,23 +797,24 @@ void func_801137F0(StgRec *rec) {
     }
 }
 
-/* Switch on D_800C4C58. 0x9B: func_800322A8(rec, 0xB, 0), f114 = 0x14, func_801139E4(rec, rec + 0x4E0, 0x1B), f0D = 0. 0xAA: func_801139E4(rec, rec + 0x4E0, 0x1C). 0xC8: func_801139E4(rec, rec + 0x4E0, 0x1D). */
-void func_80113874(StgRec *rec) {
-    St19Rec14 *sub;
+/* At scene count 0x9B, starts clip 0xB and selects actor script 0x1B.
+ * Takes script cues 0x1C and 0x1D at the later counts 0xAA and 0xC8. */
+void St19_select_late_actor_script_cues(StgRec *actor) {
+    St19Rec14 *cursor;
 
-    sub = (St19Rec14 *)rec->f4E0;
+    cursor = (St19Rec14 *)actor->f4E0;
     switch (D_800C4C58) {
     case 0x9B:
-        func_800322A8((u8 *)rec, 0xB, 0);
-        rec->f114 = 0x14;
-        func_801139E4(rec, sub, 0x1B);
-        rec->f0D = 0;
+        func_800322A8((u8 *)actor, 0xB, 0);
+        actor->f114 = 0x14;
+        func_801139E4(actor, cursor, 0x1B);
+        actor->f0D = 0;
         break;
     case 0xAA:
-        func_801139E4(rec, sub, 0x1C);
+        func_801139E4(actor, cursor, 0x1C);
         break;
     case 0xC8:
-        func_801139E4(rec, sub, 0x1D);
+        func_801139E4(actor, cursor, 0x1D);
         break;
     }
 }
