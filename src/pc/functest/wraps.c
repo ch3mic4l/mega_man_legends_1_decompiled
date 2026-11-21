@@ -2070,7 +2070,7 @@ u8 *__wrap_func_80036294(s32 id) {
 /* Track/view calls inside the st1a cutscene and the radial packet allocator. */
 FTG_D(FTG_ST1A_6FBC, st1a__Stg_sequence_pair_select_first, (s32 a), (a), a,0,0)
 FTG_D(FTG_ST1A_6FF4, st1a__Stg_sequence_pair_select_second, (s32 a), (a), a,0,0)
-FTG_D(FTG_ST1A_6F38, st1a__func_80106F38, (s8 a), (a), a,0,0)
+FTG_D(FTG_ST1A_6F38, st1a__MainGate_set_stage17_entry_request, (s8 a), (a), a,0,0)
 u32 *__real_func_8002D464(void);
 u32 *__wrap_func_8002D464(void) {
     return ft_gen_hook ? (u32 *)(intptr_t)ft_gen_hook(FTG_D464,0,0,0) : __real_func_8002D464();

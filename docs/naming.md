@@ -592,6 +592,11 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1a 0x80106F38` | `MainGate_set_stage17_entry_request` | func | Behaviour (m7-stgsingle3 r1). Event handlers supply the entry byte. The helper writes stage 0x17 and copies four state halfwords into the request headed by `D_800C3560`. |
+| `st1a 0x80105D30` | `MainGate_cue_0D_select_timed_sequences` | func | Behaviour (m7-stgsingle3 r1). `D_80131270` cue 0x0D selects a pair of sequences and sets `D_800B55F8` at ages 0x32 and 0x78. |
+| `st1a 0x80105F18` | `MainGate_cue_11_run_screen_fade` | func | Behaviour (m7-stgsingle3 r1). `D_80131270` cue 0x11 resets the fade counter and draws mode 2 until the draw helper returns completion. |
+| `st1a 0x80106AFC` | `MainGate_cue_1F_select_sequences_and_set_player_cue` | func | Behaviour (m7-stgsingle3 r1). `D_80131270` cue 0x1F selects sequence 9 in both slots and writes player `f448` at ages 1 and 0x14. |
+| `st1a 0x80105BB0` | `MainGate_cue_0A_clear_player_flag` | func | Behaviour (m7-stgsingle3 r1). `D_80131270` cue 0x0A clears mask 0x02 in the player flag byte at age zero. |
 | `st1a:func_80123F24` (proposed) | `MainGate_update_scaled_actor_pose` | func | Behaviour (m7-stgsingle2 r1). `D_8012D8FC`'s preceding object callback word at 0x8012D8F0. Updates fixed-point position and the scaled rotation matrix. The `Bytes8` views across the record at 0x14 and 0xAC need a layout ruling. |
 | `st1a:func_8012814C` (proposed) | `MainGate_init_effect_matrix` | func | Behaviour (m7-stgsingle2 r1). `D_8012DA0C` callback at 0x8012DAF4 initializes the effect and passes the matrix at +0x18 to `RotMatrixYXZ` and `ScaleMatrix`. The raw matrix view needs a typed layout. |
 | `st1a:func_80124D94` (proposed) | `MainGate_step_timed_red_quad_and_ramp` | func | Behaviour (m7-stgsingle2 r1). The callback at 0x80133244 runs `MainGate_draw_timed_red_quad` on frames 5 through 0x35, then ramps `sub[3]` to 0x400. The base dispatcher passes raw storage at +0x48. |

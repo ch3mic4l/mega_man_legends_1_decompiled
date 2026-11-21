@@ -211,7 +211,7 @@ void MainGate_cue_03_spawn_actor_and_fade(StgRec *scene) {
         *linked_flags &= mask;
         func_8001EAE8(D_80130534);
         D_800BBB38 = 3;
-        func_80106F38(0xD);
+        MainGate_set_stage17_entry_request(0xD);
     }
     MainGate_draw_screen_fade(3);
 }
@@ -265,19 +265,19 @@ void func_80105918(StgRec *rec) {
         } while (i < 0xB);
         D_800BBB38 = 0;
         func_8001EAE8(D_801305FC);
-        func_80106F38(0xC);
+        MainGate_set_stage17_entry_request(0xC);
     }
 }
 
 /* At age zero, clears mask 0x02 in the byte addressed at +0x50, sets
- * that mask in the player and f24 target, and calls func_80106F38(0xF).
+ * that mask in the player and f24 target, and calls MainGate_set_stage17_entry_request(0xF).
  * The owning event is unknown. */
 void func_8010599C(StgRec *rec) {
     if (rec->f10 == 0) {
         *PS1_P(u8, *(u32 *)((u8 *)rec + 0x50)) &= 0xFD; /* PS1-layout: a word over f50 and f52 */
         ((PL_WORK *)D_800B51B0)->f00 |= 2;
         *PS1_P(u8, rec->f24) |= 2;
-        func_80106F38(0xF);
+        MainGate_set_stage17_entry_request(0xF);
     }
 }
 
@@ -337,9 +337,8 @@ void MainGate_cue_08_place_player_and_actor(StgRec *scene) {
  * The owning object is unidentified. */
 void func_80105BA8(StgRec *unused) {}
 
-/* At age zero, clears mask 0x02 in the player flag byte.
- * The owning event is unknown. */
-void func_80105BB0(StgRec *rec) {
+/* Main Gate cue 0x0A clears mask 0x02 in the player flag byte at age zero. */
+void MainGate_cue_0A_clear_player_flag(StgRec *rec) {
     if (rec->f10 == 0) {
         ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
     }
@@ -385,9 +384,9 @@ void MainGate_cue_0C_select_player_sequences(StgRec *scene) {
     }
 }
 
-/* At ages 0x32 and 0x78, sets D_800B55F8 and selects both shared
- * sequences. The owning event is unknown. */
-void func_80105D30(StgRec *rec) {
+/* Main Gate cue 0x0D sets D_800B55F8 and selects both shared sequences
+ * at ages 0x32 and 0x78. */
+void MainGate_cue_0D_select_timed_sequences(StgRec *rec) {
     switch (rec->f10) {                            /* irregular */
     case 0x32:
         D_800B55F8 = 0x85;
@@ -433,7 +432,7 @@ void MainGate_cue_0F_set_actor_flags_and_fade(StgRec *scene) {
         *PS1_P(u8, links->rec[12]) &= lock_clear;
         *PS1_P(u8, links->rec[1]) |= 2;
         D_800BBB38 = 3;
-        func_80106F38(0xD);
+        MainGate_set_stage17_entry_request(0xD);
     }
     MainGate_draw_screen_fade(3);
 }
@@ -462,9 +461,9 @@ void func_80105E70(StgRec *rec) {
     }
 }
 
-/* At age zero, resets the fade counter and phase. Runs fade mode 2
- * until completion advances f06; the owning event is unknown. */
-void func_80105F18(StgRec *rec) {
+/* Main Gate cue 0x11 resets the fade counter and phase at age zero.
+ * Runs fade mode 2 until completion advances f06. */
+void MainGate_cue_11_run_screen_fade(StgRec *rec) {
     if (rec->f10 == 0) {
         D_80139734 = 0;
         rec->f06 = 0U;
@@ -476,7 +475,7 @@ void func_80105F18(StgRec *rec) {
 
 /* At age zero, clears mask 0x02 in ten linked flag bytes, sets it
  * in the byte addressed at +0x50, clears D_800BBB38 and starts event 0xC
- * through func_80106F38. The owning event is unknown. */
+ * through MainGate_set_stage17_entry_request. The owning event is unknown. */
 void func_80105F88(StgRec *rec) {
     s8 i; /* narrow on purpose: widening it changes 18 lines and shrinks the function from 136 to 120 bytes; asm: `sll v0,a1,24; sra v0,v0,24` narrows the counter (a1/v0) that an addiu steps */
     u8 *base;
@@ -494,7 +493,7 @@ void func_80105F88(StgRec *rec) {
         D_800BBB38 = 0;
         p = PS1_P(u8, *(u32 *)(base + 0x50)); /* PS1-layout */
         *p |= 2;
-        func_80106F38(0xC);
+        MainGate_set_stage17_entry_request(0xC);
     }
 }
 
@@ -537,7 +536,7 @@ void func_80106018(StgRec *rec) {
         Cd_enqueue_2(0, 1, 0);
         rec->f06 = 0;
         rec->state |= 0x80;
-        func_80106F38(0xE);
+        MainGate_set_stage17_entry_request(0xE);
     } else {
         *(s32 *)&PS1_P(StgRec, rec->f24)->f48 -= 8; /* PS1-layout */
     }
@@ -600,7 +599,7 @@ void MainGate_cue_15_reset_player_sequence(StgRec *scene) {
         Stg_sequence_pair_select_second(4);
         pl->f448 = 0x87;
         func_8001EAE8(D_80130638);
-        func_80106F38(0xF);
+        MainGate_set_stage17_entry_request(0xF);
         break;
     case 0x2D:
         Stg_sequence_pair_select_second(0xF);
@@ -715,7 +714,7 @@ void MainGate_cue_1B_spawn_two_actors(StgRec *scene) {
         *linked_flags &= mask;
         func_8001EAE8(&D_8013064C[0]);
         func_8001EAE8(&D_8013064C[0x14]);
-        func_80106F38(0x10);
+        MainGate_set_stage17_entry_request(0x10);
     }
 }
 
@@ -760,7 +759,7 @@ void func_801066A0(StgRec *record) {
         child->rot.x = 0;
         child->rot.y = 0x800;
         child->pad0[0] |= 2;
-        func_80106F38(2);
+        MainGate_set_stage17_entry_request(2);
         break;
     }
     case 0xB4:
@@ -815,7 +814,7 @@ void MainGate_cue_1D_set_player_and_actor_flags(StgRec *scene) {
         *PS1_P(u8, scene->f24) &= lock_clear;
         *PS1_P(u8, scene->f28) |= 2;
         *PS1_P(u8, scene->f2C) |= 2;
-        func_80106F38(0x10);
+        MainGate_set_stage17_entry_request(0x10);
     }
 }
 
@@ -835,7 +834,7 @@ void MainGate_cue_1E_release_linked_actors(StgRec *scene) {
         Stg_sequence_pair_select_second(8);
         pl->f448 = 0x80;
         *PS1_P(u8, scene->f24) |= 2;
-        func_80106F38(2);
+        MainGate_set_stage17_entry_request(2);
         break;
     case 0x2D:
     case 0x4B:
@@ -851,9 +850,9 @@ void MainGate_cue_1E_release_linked_actors(StgRec *scene) {
     }
 }
 
-/* At age 1, selects both shared sequences and sets player f448;
- * age 0x14 changes f448 again. The owning event is unknown. */
-void func_80106AFC(StgRec *rec) {
+/* Main Gate cue 0x1F selects both shared sequences and sets player f448
+ * at age 1. It changes f448 again at age 0x14. */
+void MainGate_cue_1F_select_sequences_and_set_player_cue(StgRec *rec) {
     switch (rec->f10) {
     case 1:
         Stg_sequence_pair_select_first(9);
@@ -988,11 +987,11 @@ void MainGate_cue_22_advance_player_and_actor(StgRec *scene) {
 
 extern u16 D_800B55EA; /* u16 here (lhu); the stage init in text_80103CB8.c stores -1 through an s16 view */
 
-/* Called by event handlers to fill the D_800C3560 scene request fields.
+/* Called by event handlers to request an entry in stage 0x17.
  * Stores event_index and fixed control bytes at D_800C356C..D_800C3571,
  * and copies the halfwords D_800B55E8, D_800B55EA, D_800B55EC
  * and D_800B55F2 into the request. Makes no calls. */
-void func_80106F38(s8 event_index) {
+void MainGate_set_stage17_entry_request(s8 event_index) {
     D_800C356F = event_index;
     D_800C356C = -1;
     D_800C356E = 0x17;
