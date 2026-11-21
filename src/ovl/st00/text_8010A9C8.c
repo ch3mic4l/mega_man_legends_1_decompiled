@@ -1765,7 +1765,7 @@ void func_8010D934(StgRec *obj, s32 idx) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm (functest st00_func_8010D9A8). Best device-free form: 31 differing lines, 316 B against
+/* FUNCTIONAL: equivalence checked against the asm (functest st00_Stg_step_sprite_sequences). Best device-free form: 31 differing lines, 316 B against
  * the 312 B symbol (PS1_P_LOW reads, so a cursor of 0 needs no guard). Not reached: the original keeps each counter's address in a3
  * for its three accesses and reads the next entry's ticks after the cursor store; a `u16 *cnt = &counter` local reaches that
  * (22 lines, 312 B) but is the early-address device. */
@@ -1773,7 +1773,7 @@ void func_8010D934(StgRec *obj, s32 idx) {
  * D_80122478 / D_80122480 stays on an entry for `ticks` calls (counter D_8012247C / D_80122484), then moves to the next entry
  * (a next entry with ticks <= 0 jumps back by -ticks entries), restarts the count and sets that entry's sprite id. A cursor of 0
  * reads the bottom of RAM, as the original does (PS1_P_LOW); a step adds to the stored address, keeping its alias. */
-void func_8010D9A8(StgRec *obj) {
+void Stg_step_sprite_sequences(StgRec *obj) {
     StgSeq *p;
     u32 c, next; /* the cursor and its next entry as the PS1 addresses stored (any alias, 0 included), never rebuilt from p */
     s16 t;
@@ -1809,13 +1809,13 @@ void func_8010D9A8(StgRec *obj) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010D9A8);
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", Stg_step_sprite_sequences);
 #endif
 
 extern u32 D_80122488;
 void func_8010D8C0(StgRec *, s32);
 extern u32 D_8012248C;
-void func_8010D9A8(StgRec *);
+void Stg_step_sprite_sequences(StgRec *);
 void func_8010D934(StgRec *, s32);
 /* The two cursors D_80122488 / D_8012248C walk a list of 6-byte triggers {u16 a, b, c}, terminated by a first byte of 0xFF: a
  * trigger fires when its a and b equal the scene record's pair (D_800C4C50/D_800C4C64 for the first list, the record
@@ -1833,7 +1833,7 @@ void func_8010DAE0(StgRec *a) {
         func_8010D934(a, t->f4);
         D_8012248C += 6;
     }
-    func_8010D9A8(a);
+    Stg_step_sprite_sequences(a);
 }
 
 extern u32 D_8011C630[], D_8011C684[];
@@ -2159,7 +2159,7 @@ void func_8010E66C(StgRec *obj, s32 idx) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm (functest st00_func_8010E6E0). Best device-free form: 31 differing lines, 316 B against
+/* FUNCTIONAL: equivalence checked against the asm (functest st00_Stg_step_sprite_sequences_alt). Best device-free form: 31 differing lines, 316 B against
  * the 312 B symbol (PS1_P_LOW reads, so a cursor of 0 needs no guard). Not reached: the original keeps each counter's address in a3
  * for its three accesses and reads the next entry's ticks after the cursor store; a `u16 *cnt = &counter` local reaches that
  * (22 lines, 312 B) but is the early-address device. */
@@ -2167,7 +2167,7 @@ void func_8010E66C(StgRec *obj, s32 idx) {
  * D_80122490 / D_80122498 stays on an entry for `ticks` calls (counter D_80122494 / D_8012249C), then moves to the next entry
  * (a next entry with ticks <= 0 jumps back by -ticks entries), restarts the count and sets that entry's sprite id. A cursor of 0
  * reads the bottom of RAM, as the original does (PS1_P_LOW); a step adds to the stored address, keeping its alias. */
-void func_8010E6E0(StgRec *obj) {
+void Stg_step_sprite_sequences_alt(StgRec *obj) {
     StgSeq *p;
     u32 c, next; /* the cursor and its next entry as the PS1 addresses stored (any alias, 0 included), never rebuilt from p */
     s16 t;
@@ -2203,13 +2203,13 @@ void func_8010E6E0(StgRec *obj) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E6E0);
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", Stg_step_sprite_sequences_alt);
 #endif
 
 extern u32 D_801224A0;
 void func_8010E5F8(StgRec *, s32);
 extern u32 D_801224A4;
-void func_8010E6E0(StgRec *);
+void Stg_step_sprite_sequences_alt(StgRec *);
 void func_8010E66C(StgRec *, s32);
 /* The two cursors D_801224A0 / D_801224A4 walk a list of 6-byte triggers {u16 a, b, c}, terminated by a first byte of 0xFF: a
  * trigger fires when its a and b equal the scene record's pair (D_800C4C50/D_800C4C64 for the first list, the record
@@ -2227,7 +2227,7 @@ void func_8010E818(StgRec *a) {
         func_8010E66C(a, t->f4);
         D_801224A4 += 6;
     }
-    func_8010E6E0(a);
+    Stg_step_sprite_sequences_alt(a);
 }
 
 extern u32 D_8011C798[], D_8011C7B0[];

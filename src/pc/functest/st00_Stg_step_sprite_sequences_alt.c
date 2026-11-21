@@ -1,7 +1,7 @@
 /* DATA-OK: test file, not game data (record offsets and synthetic values only). */
-/* Equivalence test of the FUNCTIONAL `func_8010E6E0` of the st00 overlay (src/ovl/st00/text_8010A9C8.c; the C symbol of the PC build is st00__func_8010E6E0): two sequence players
+/* Equivalence test of the FUNCTIONAL `Stg_step_sprite_sequences_alt` of the st00 overlay (src/ovl/st00/text_8010A9C8.c; the C symbol of the PC build is st00__Stg_step_sprite_sequences_alt): two sequence players
  * (cursor word D_80122490 / counter halfword D_80122494, and D_80122498 / D_8012249C) that each advance one step per call. The expectation comes from the original asm
- * (func_8010E6E0.s of the matching build's split), read instruction by instruction and written as `model()` over an image of ps1ram, independent of the C:
+ * (Stg_step_sprite_sequences_alt.s of the matching build's split), read instruction by instruction and written as `model()` over an image of ps1ram, independent of the C:
  *   per half: n := (u16)(counter + 1), stored; cursor c := the word; if (s16)n == the halfword at c+2 (an entry is {u8 id; u8 pad; s16 ticks}): c' := c + 4 is stored, t := the halfword at c'+2
  *   (signed); if t <= 0 the cursor word := c' + t * 4; the counter := 0; then the cursor word is read again, id := the byte at it, func_8002D404(id, 0x2A, 0x33, 6), and
  *   func_8002D320(the word at record +0x88, 0x110010 (first half) / 0x130012 (second), the result of func_8002D404). A half without the match only counts.
@@ -24,7 +24,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void st00__func_8010E6E0(StgRec *obj);
+void st00__Stg_step_sprite_sequences_alt(StgRec *obj);
 
 #define REC 0x00170000u
 #define SEQ_A 0x00171000u /* the entry tables of the two players, 64 entries each */
@@ -266,7 +266,7 @@ static void run_case(void) {
     c_log.n = 0;
     glog = &c_log;
     ft_hook_anim = hook;
-    st00__func_8010E6E0((StgRec *)(ps1ram + REC));
+    st00__Stg_step_sprite_sequences_alt((StgRec *)(ps1ram + REC));
     ft_hook_anim = NULL;
     memcpy(c_ram, ps1ram, PS1_RAM_SIZE);
     FT_CHECK(memcmp(g_scratch, init_scr, PS1_SCRATCH_SIZE) == 0);
@@ -370,7 +370,7 @@ static void sweep(unsigned count) {
     }
 }
 
-void functest_st00_func_8010E6E0(void) {
+void functest_st00_Stg_step_sprite_sequences_alt(void) {
     u32 i;
 
     memcpy(keep_ram, ps1ram, PS1_RAM_SIZE);
@@ -383,14 +383,14 @@ void functest_st00_func_8010E6E0(void) {
     literal_rows();
     sweep(500);
     FT_CHECK(ft_hook_anim == NULL);
-    printf("func_8010E6E0: %d cases (%d literal rows); flawed models rejected:", ncases, nlit);
+    printf("Stg_step_sprite_sequences_alt: %d cases (%d literal rows); flawed models rejected:", ncases, nlit);
     for (i = 0; i < F_NFLAW; i++) {
         printf(" %u", rejected[i]);
     }
     printf("\n");
     for (i = 0; i < F_NFLAW; i++) {
         if (rejected[i] == 0) {
-            fprintf(stderr, "func_8010E6E0: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
+            fprintf(stderr, "Stg_step_sprite_sequences_alt: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
         }
         FT_CHECK(rejected[i] > 0);
     }
