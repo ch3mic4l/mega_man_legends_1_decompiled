@@ -33,10 +33,10 @@ void func_80012ECC(void);
 /* One item of the lit-model lists (src/main/game_80037534.c; Light_stage_models and Light_fixed_models hand it each eight-byte entry) */
 void func_8003A918(u8 *item);
 
-/* The pause and map screens' helpers (src/main/game_8001F23C.c and src/main/game_800485E4.c, asm except func_8001F5E4): func_8001F5E4 and func_8005EBE4 take nothing, func_8005EC34 returns
- * the step to add to the screen's sub-state (a count, read whole). */
+/* Helpers used when opening, stepping and closing the START menu. */
 void func_8001F5E4(void);
-void func_8005EBE4(void);
+void Start_init_menu_state(void);
+/* Returns the increment to add to the menu's sub-state. */
 s32 func_8005EC34(void);
 
 /* The player's sound requests on the return to play (src/main/game_8005ECE0.c, C): each screen that hands back to play (main state 3, step 1) calls it,

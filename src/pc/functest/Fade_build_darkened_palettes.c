@@ -154,7 +154,7 @@ static void run_case(u32 lvl16, u32 x0, u32 y0, u32 x1, u32 y1, const u16 *cols)
         for (run = 0; run < 2; run++) {
             u32 x = run ? x1 : x0, y = run ? y1 : y0;
             for (i = 0; i < 0x80; i++)
-                wr16(pal + 2 * ((y << 8) + i + x), cols[run * 0x80 + i]);
+                wr16(pal + 2 * ((y << 8) + i + x), cols[run * 0x80 + i]); /* PS1-layout: two bytes per palette entry */
         }
 
     memcpy(shadow, pal, AREA);

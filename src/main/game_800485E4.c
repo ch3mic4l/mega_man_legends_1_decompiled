@@ -10311,10 +10311,9 @@ s32 func_8005EBD4(void) {
 extern u8 D_800A38F8[];
 extern u32 D_800A38F0[];
 
-/* Step 1 of main state 4 (Start_menu_state) runs this: it clears the state word D_800A38F0 (func_8005EC34 dispatches on its first byte) and copies four bytes
- * into D_800A38F8..D_800A38FB: the three scenario-flag list bytes D_800B5600..D_800B5602 and the mode byte D_800B5320. What the copy is for is not known (a snapshot of the world
- * the screen reads), so the name stays. */
-void func_8005EBE4(void) {
+/* Called as the START menu opens. Reset the menu's step and snapshot
+ * the three scenario-list bytes and the mode byte in its work area. */
+void Start_init_menu_state(void) {
     D_800A38F0[0] = 0;
     D_800A38F8[0] = D_800B5600[0];
     D_800A38F8[1] = D_800B5600[1];
