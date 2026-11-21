@@ -5314,8 +5314,9 @@ void Stg_sprite_fx_fade_grow(StgRec *rec) {
 /* Steps on f09 (read as a signed int): values 2 and above return at once. With f09 == 0: f09 = 1
  * and by (s8)f0C: 0 gives f18 = 0x2E000080, f26 = 8; 1 gives f18 = 0x2E008000, f26 = 0x800; 2
  * gives f18 = 0x2E008080, f26 = 0x808; other values leave both. Then (f09 0 or 1): when f24 >=
- * 0x20, f09 = 2 and f24 = 0; otherwise f24 += 6 and f18 += f26. */
-void func_80114654(StgRec *h) {
+ * 0x20, f09 = 2 and f24 = 0; otherwise f24 += 6 and f18 += f26.
+ * Slot 2 of the sprite effect's state table (by f08) D_8011BCBC. */
+void Stg_sprite_fx_brighten(StgRec *h) {
     StgFx *effect = (StgFx *)h;
     s16 temp; /* matching: temp stays an s16 (an s32 local removes the eight-byte frame, changes twelve listing lines and shrinks the function by twelve bytes) */
     s32 mode;

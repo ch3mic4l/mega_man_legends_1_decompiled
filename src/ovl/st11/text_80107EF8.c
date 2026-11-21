@@ -246,8 +246,9 @@ void Stg_sprite_fx_fade_grow(StgRec *obj) {
     *(u16 *)((u8 *)obj + 0x24) += 8; /* PS1-layout */
 }
 
-/* Switch on f09 (signed). 0: f09 = 1; by the byte f0C: 0: f18 = 0x2E000080, f26 = 8; 1: f18 = 0x2E008000, f26 = 0x800; 2: f18 = 0x2E008080, f26 = 0x808; then, as for 1: when f24 >= 0x20: f09 = 2, f24 = 0, return; otherwise f24 += 6 and f18 += f26. 2 and above: return. */
-void func_801081EC(StgRec *h) {
+/* Switch on f09 (signed). 0: f09 = 1; by the byte f0C: 0: f18 = 0x2E000080, f26 = 8; 1: f18 = 0x2E008000, f26 = 0x800; 2: f18 = 0x2E008080, f26 = 0x808; then, as for 1: when f24 >= 0x20: f09 = 2, f24 = 0, return; otherwise f24 += 6 and f18 += f26. 2 and above: return.
+ * Slot 2 of the sprite effect's state table (by f08) D_8010E138. */
+void Stg_sprite_fx_brighten(StgRec *h) {
     StgFx *obj = (StgFx *)h;
     s16 cur; /* matching: cur (the f24 value) stays an s16 (an s32 local removes the eight-byte frame, changes twelve listing lines and shrinks the function by 12 bytes) */
     s32 mode;

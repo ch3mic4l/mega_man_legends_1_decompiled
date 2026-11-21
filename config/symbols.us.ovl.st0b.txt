@@ -99,3 +99,4 @@ Stg_fx_spawn_radial_burst = 0x80115068; // type:func
 Stg_aim_state_start = 0x80111E90; // type:func
 Stg_sprite_fx_init = 0x80114360; // type:func
 Stg_sprite_fx_fade_grow = 0x801145F0; // type:func
+Stg_sprite_fx_brighten = 0x80114654; // type:func

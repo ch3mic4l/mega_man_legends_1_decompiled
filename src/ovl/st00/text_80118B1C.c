@@ -744,10 +744,11 @@ void Stg_sprite_fx_fade_grow(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0x24) += 8; /* PS1-layout */
 }
 
-/* The same function as st09's func_80116F08 (identical asm: tools/families.py). */
+/* The same function as st09's Stg_sprite_fx_brighten (identical asm: tools/families.py). */
 /* Initializes the effect colour and colour step from f0C. Updates
- * colour as f24 grows, then clears f24 and advances f09 at the limit. */
-void func_80118E10(StgRec *rec) {
+ * colour as f24 grows, then clears f24 and advances f09 at the limit.
+ * Slot 2 of the sprite effect's state table (by f08) D_8011CE60. */
+void Stg_sprite_fx_brighten(StgRec *rec) {
     StgFx *fx = (StgFx *)rec;
     s16 old_f24; /* matching: old_f24 stays an s16 (an s32 local removes the eight-byte frame, changes twelve listing lines and shrinks the function by twelve bytes) */
     s32 mode;

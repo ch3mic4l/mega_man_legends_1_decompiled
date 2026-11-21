@@ -273,3 +273,4 @@ MainGate_init_kind_31_vertical_effect = 0x80126288; // type:func
 Stg_watch_spawn_list = 0x80124618; // type:func
 Stg_sprite_fx_init = 0x801284E0; // type:func
 Stg_sprite_fx_fade_grow = 0x80128770; // type:func
+Stg_sprite_fx_brighten = 0x801287D4; // type:func

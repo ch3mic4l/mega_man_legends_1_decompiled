@@ -52,3 +52,4 @@ St14_boss_step_jump_to_clip_08 = 0x8010F660; // type:func
 Stg_actor_variant_step = 0x801091D8; // type:func
 Stg_sprite_fx_init = 0x80104F18; // type:func
 Stg_sprite_fx_fade_grow = 0x801051A8; // type:func
+Stg_sprite_fx_brighten = 0x8010520C; // type:func

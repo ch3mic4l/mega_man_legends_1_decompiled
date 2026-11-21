@@ -157,3 +157,4 @@ Stg_route_point_event = 0x8010B7F4; // type:func
 Stg_route_curve_to_point = 0x8010BC00; // type:func
 Stg_sprite_fx_init = 0x8010F628; // type:func
 Stg_sprite_fx_fade_grow = 0x8010F8B8; // type:func
+Stg_sprite_fx_brighten = 0x8010F91C; // type:func

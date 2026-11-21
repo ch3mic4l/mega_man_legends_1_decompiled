@@ -554,8 +554,9 @@ void Stg_sprite_fx_fade_grow(StgRec *record) {
 /* Switch on f09. When 0: f09 = 1 and, on (s8)f0C, 0 gives f18 = 0x2E000080 and f26 = 8, 1 gives
  * 0x2E008000 and 0x800, 2 gives 0x2E008080 and 0x808; then continues below. When 1: continues
  * below. Other values return. Below: when the s16 f24 >= 0x20: f09 = 2, f24 = 0, return; otherwise
- * f24 += 6 and f18 += f26. */
-void func_801287D4(StgRec *h) {
+ * f24 += 6 and f18 += f26.
+ * Slot 2 of the sprite effect's state table (by f08) D_80138CC8. */
+void Stg_sprite_fx_brighten(StgRec *h) {
     StgFx *fx = (StgFx *)h;
     s16 ramp_progress; /* matching: ramp_progress stays an s16 (an s32 local removes the original extra move and the eight-byte frame, changes twelve listing lines and shrinks the function from 228 to 216 bytes) */
     s32 mode;
