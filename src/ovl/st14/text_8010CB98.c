@@ -487,39 +487,38 @@ void func_8010D374(StgRec *rec) {
 s32 func_8010DA30(StgRec *, s32, s32);
 void func_8010D8FC(StgRec *arg0);
 
-/* Switch on f0B. Case 0: fAC = 5, f0B = 1. Case 1: when fA7 == -1: f330 = 0x3C, fAC = 6, f0B =
- * 2. Case 2: func_8010DA30(rec, 2, 0x10); when the low four bits (mask 0x000F) of f330 are
- * clear, func_8010D8FC(rec); then f330 -= 1 and, when it reaches 0: fAC = 7, f0B = 3. Case 3:
- * when fA7 == -1: mask 0x0001 set in f32C. */
-void func_8010D6C0(StgRec *rec) {
-    switch (rec->f0B) {
+/* Starts clips 5, 6 and 7 in order. During clip 6, runs the motion
+ * step and periodically spawns an effect with sound 0x193. Marks
+ * the state complete when clip 7 ends. */
+void St14_step_timed_clip_05_to_07(StgRec *actor) {
+    switch (actor->f0B) {
     case 0:
-        rec->fAC = 5;
-        rec->f0B = 1;
+        actor->fAC = 5;
+        actor->f0B = 1;
         return;
     case 1:
-        if (rec->fA7 == -1) {
-            rec->f330 = 0x3C;
-            rec->fAC = 6;
-            rec->f0B = 2;
+        if (actor->fA7 == -1) {
+            actor->f330 = 0x3C;
+            actor->fAC = 6;
+            actor->f0B = 2;
             return;
         }
         return;
     case 2:
-        func_8010DA30(rec, 2, 0x10);
-        if (!((u16)rec->f330 & 0xF)) {
-            func_8010D8FC(rec);
+        func_8010DA30(actor, 2, 0x10);
+        if (!((u16)actor->f330 & 0xF)) {
+            func_8010D8FC(actor);
         }
-        rec->f330 = (u16)rec->f330 - 1;
-        if (rec->f330 == 0) {
-            rec->fAC = 7;
-            rec->f0B = 3;
+        actor->f330 = (u16)actor->f330 - 1;
+        if (actor->f330 == 0) {
+            actor->fAC = 7;
+            actor->f0B = 3;
             return;
         }
         break;
     case 3:
-        if (rec->fA7 == -1) {
-            rec->f32C |= 1;
+        if (actor->fA7 == -1) {
+            actor->f32C |= 1;
         }
         break;
     }
