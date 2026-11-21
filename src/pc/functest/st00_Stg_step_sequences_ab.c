@@ -7,7 +7,7 @@
 #include "runtime.h"
 #include <string.h>
 #include <stdint.h>
-void st00__func_8010C6B8(StgRec *);
+void st00__Stg_step_sequences_ab(StgRec *);
 #define REC 0x140000u
 #define GLOBAL 0x122460u
 #define RETARGET 0x170000u
@@ -65,10 +65,10 @@ static void model(void) {
 }
 static void exercise(unsigned changes) {
     memcpy(ps1ram,expected,sizeof expected);count=seen=0;change=changes;model();
-    st00__func_8010C6B8((StgRec *)(ps1ram+REC));
+    st00__Stg_step_sequences_ab((StgRec *)(ps1ram+REC));
     FT_CHECK(seen==count);FT_CHECK(memcmp(ps1ram,expected,sizeof expected)==0);
 }
-void functest_st00_func_8010C6B8(void) {
+void functest_st00_Stg_step_sequences_ab(void) {
     static const s32 duration[]={1,2,2,0,-1,-2,32767,32767,1,-32768,-1};
     static const u16 counter[]={0,0,1,5,23,0,32766,32767,65535,65535,0};
     static const u32 aliases[]={0,PS1_KSEG0_BASE,PS1_KSEG1_BASE};

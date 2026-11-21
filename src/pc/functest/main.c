@@ -785,7 +785,7 @@ static const struct {
     {"st06_func_80112F34", functest_st06_func_80112F34},
     {"st06_func_8010C408", functest_st06_func_8010C408},
     {"st00_func_80112E80", functest_st00_func_80112E80},
-    {"st00_func_8010C6B8", functest_st00_func_8010C6B8},
+    {"st00_Stg_step_sequences_ab", functest_st00_Stg_step_sequences_ab},
     {"st00_func_80105DEC", functest_st00_func_80105DEC},
     {"st06_func_80108F6C", functest_st06_func_80108F6C},
     {"st06_func_80114988", functest_st06_func_80114988},

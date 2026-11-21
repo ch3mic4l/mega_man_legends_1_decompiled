@@ -1694,7 +1694,7 @@ void func_80102A68(StgRec *rec, s32 sequence_index) {
 #ifdef NON_MATCHING
 /* Two sequence players: each steps its cursor entry by one tick and, on the entry's tick count, moves to the next entry and starts its effect; an
  * entry with ticks <= 0 jumps back by -ticks entries and restarts its count. A cursor of 0 reads low RAM (PS1_P_LOW); a step adds to the stored address, keeping its alias. Same code as
- * st00 func_8010C6B8. FUNCTIONAL: 39 differing lines, 356 B against the 360 B symbol; the original keeps the counter's address in a3 and updates
+ * st00 Stg_step_sequences_ab. FUNCTIONAL: 39 differing lines, 356 B against the 360 B symbol; the original keeps the counter's address in a3 and updates
  * the cursor through its address, which only an early `&counter` local and a volatile cursor pointer reach (devices; docs/hard-m7-swfix14.md). */
 typedef struct { u8 id; u8 pad; s16 ticks; } StgSeqEnt; /* PS1-layout, 4 bytes (byte 4 is the next entry's id) */
 PS1_LAYOUT(StgSeqEnt, 4);
