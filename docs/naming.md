@@ -599,6 +599,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x8003FDA8` | `Actor_action_check_steer_release` (was `func_8003FDA8`) | func | Linked follow-up entry 3 for Actor_action_steer_forward. When the held steering mask clears before phase 3, clears the modifier counter, requests sound 0x8F and tries to jump or returns to idle. |
 | `main 0x80098820` | `Actor_pool_20_cursor` (was `D_80098820`) | data | `func_80016FD4` advances this PS1 slot address through the sixteen 0x3C0-byte records the class-0x20 allocator uses. |
 | `main 0x800989D0` | `Actor_pool_40_cursor` (was `D_800989D0`) | data | `func_80017094` advances this PS1 slot address through the four 0x5A4-byte records the class-0x40 allocator uses. |
 | `main 0x800988E4` | `Effect_pool_cursor` (was `D_800988E4`) | data | `func_800172F4` and `Effect_step_main_pool` each walk the same sixty-four 0x48-byte effect records using this PS1 slot address. |
