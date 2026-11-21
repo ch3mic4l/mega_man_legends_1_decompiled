@@ -434,7 +434,7 @@ void func_80106AFC(StgRec *arg0);
 void func_80106B48(StgRec *arg0);
 void func_80106B94(StgRec *arg0);
 void func_80106BE0(StgRec *arg0);
-void func_80106C2C(StgRec *arg0);
+void Flutter_step_actor_retreat(StgRec *arg0);
 void func_80106D08(StgRec *arg0);
 void func_80106D54(StgRec *arg0);
 void func_80106DBC(ObjHdr *h);

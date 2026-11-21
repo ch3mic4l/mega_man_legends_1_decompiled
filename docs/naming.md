@@ -592,17 +592,19 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1b:func_801051F4` (proposed) | `Flutter_step_actor_rise` | func | Behaviour (m7-stgsingle2 r1). `D_8010E6F8[1]` updates Y and vertical velocity. Formlint matched widening the state local to s32 and removing a u8 cast. The naming pass keeps both forms. |
+| `st1b 0x80106C2C` | `Flutter_step_actor_retreat` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010E794[5]` via `func_80106D54`; `func_8002FEA4` applies -0x40 along the actor's facing. |
 | `st1b 0x801066F4` | `Flutter_init_facing_dialogue_actor` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010E788[0]`; computes heading delta via `func_80031BEC` for the interaction logic in `func_80106810`. |
 | `st1b 0x80106604` | `Flutter_update_facing_dialogue_actor` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010C5C0[5]`; dispatches the setup, dialogue and release handlers in `D_8010E788`. |
 | `st1b 0x801064E4` | `Flutter_step_scene_actor_cue` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010C5B8[0]` via `func_801065AC`; the 32-entry cycle in `D_8010E724` or the static bytes in `D_8010E764` fill fFC after dispatch through `D_8010E768`. |
 | `st1b:func_801060F8` (proposed) | `Flutter_step_linked_actor_anim_08` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010E71C[1]`; checks the f98 link while `func_8010617C` updates the actor. `D_8010E71C[1]` waits on the linked actor after starting animation 8. Formlint found two plain matching rewrites (widen the local to u32 and remove a byte cast); both are outside this naming pass. |
 | `st1b 0x80109988` | `Flutter_step_actor_anim_7_to_8` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010EA40[5]`; its last movement waits for the actor linked at f98 to have f00 == 0x11. |
-| `${unit}:${old}` (proposed) | `${name}` | func | Behaviour (m7-stgsingle2 r1). ${reason} |
-| `${unit}:${old}` (proposed) | `${name}` | func | Behaviour (m7-stgsingle2 r1). ${reason} |
-| `${unit}:${old}` (proposed) | `${name}` | func | Behaviour (m7-stgsingle2 r1). ${reason} |
-| `${unit}:${old}` (proposed) | `${name}` | func | Behaviour (m7-stgsingle2 r1). ${reason} |
-| `${unit}:${old}` (proposed) | `${name}` | func | Behaviour (m7-stgsingle2 r1). ${reason} |
-| `${unit}:${old}` (proposed) | `${name}` | func | Behaviour (m7-stgsingle2 r1). ${reason} |
+| `st1b:func_80109228` (proposed) | `Flutter_step_talk_actor_turn` | func | Behaviour (m7-stgsingle2 r1). Talk state 1 adjusts heading toward the player. Halfword reads and stores cast across the declared f4E0 byte array. |
+| `st1b:func_801092C8` (proposed) | `Flutter_step_talk_actor_anim_09` | func | Behaviour (m7-stgsingle2 r1). Talk state 2 continues turning and waits for the animation signal. Its exit clears a flag through a halfword cast into f4E0. |
+| `st1b:func_80109358` (proposed) | `Flutter_restore_talk_actor_heading` | func | Behaviour (m7-stgsingle2 r1). Talk state 3 turns toward the saved heading and restores the saved animation on exit. It accesses f4E0 headings and flags as cast halfwords. |
+| `st1b:func_80109084` (proposed) | `Flutter_set_actor_idle_timer` | func | Behaviour (m7-stgsingle2 r1). Uses rand() and D_8010E91C to seed the idle timer through a halfword cast into f4E0[8]. |
+| `st1b:func_801090D0` (proposed) | `Flutter_count_actor_idle_timer` | func | Behaviour (m7-stgsingle2 r1). Counts down the timer at f4E0[8] through halfword casts and selects animation 9 at zero. |
+| `st1b:func_801093EC` (proposed) | `Flutter_begin_target_actor_talk` | func | Behaviour (m7-stgsingle2 r1). Matches the address against D_800B5334 and sets the talk mode. Changes the flags through a halfword cast at f4E0[0]. |
 | `st1b 0x80108EDC` | `Flutter_step_talk_actor` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010E8FC[1]`; samples the interaction latch, dispatches `D_8010E908`, refreshes animation and queues a hit test through `func_80051B68` when allowed. |
 | `st1b 0x80109844` | `Flutter_step_actor_walk_anim_02` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010EA40[1]`; moves along the actor's heading via `func_8002FEA4`. |
 | `st1b 0x80102148` | `Flutter_cue_04_set_scene_49_actor_bytes` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010DF28` cue 4, actor link 0x30. |
@@ -629,9 +631,9 @@ What happens elsewhere (measured on the loader rename):
 | `st1b 0x80101B30` | `Flutter_cue_0E_place_scene_48_actors` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010DD68`, cue 0x0E at 0x8010DDB8; links at 0x28–0x34, with delayed mode changes on frames 5, 0x3C and 0x41. |
 | `st1b 0x801017E8` | `Flutter_cue_03_update_scene_48_pair` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010DD68`, cue 3 at 0x8010DD78; scene work links at 0x2C and 0x30. |
 | `st1b 0x80101984` | `Flutter_cue_07_update_scene_48_actor` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010DD68`, cue 7 at 0x8010DD98; it accesses only the link to slot 3 at scene work offset 0x30. |
-| `${unit}:${old}` (proposed) | `${name}` | func | Behaviour (m7-stgsingle2 r1). ${reason} |
-| `${unit}:${old}` (proposed) | `${name}` | func | Behaviour (m7-stgsingle2 r1). ${reason} |
-| `${unit}:${old}` (proposed) | `${name}` | func | Behaviour (m7-stgsingle2 r1). ${reason} |
+| `st1b:func_80101CB0` (proposed) | `Flutter_step_post_maingate_scene` | func | Behaviour (m7-stgsingle2 r1). Controls the chapter 11 scene in the Flutter. Its body includes a refused D16 access across declared fields. |
+| `st1b:func_801022D4` (proposed) | `Flutter_step_ending_departure` | func | Behaviour (m7-stgsingle2 r1). Scene 0x49 leads to the ending. This handler writes a word across the declared byte fields at +0x0C (D16). |
+| `st1b:func_80106810` (proposed) | `Flutter_step_facing_dialogue` | func | Behaviour (m7-stgsingle2 r1). D_8010E788[1] steps the player-facing dialogue. Its byte record uses a refused D16 access. |
 | `st1b 0x801004B4` | `Flutter_step_scene_dialogue` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010C574[1]`; message IDs and re-entry request in `text.c`, camera object in `src/main/game_8001DDE4.c`. |
 | `st1b 0x80100378` | `Flutter_begin_scene_dialogue` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010C574[0]`; player and camera stores in `text.c`, paired with `Flutter_step_scene_dialogue` at slot 1. |
 | `st1b 0x8010026C` | `Flutter_finish_uptown_departure` | func | Behaviour (m7-stgsingle2 r1). Destination stage `STAGE_UPTOWN` in `include/stage_id.h`; request fields and flag write in `st1b/text.c`, and `func_80101250` consumes flag 0x22D. |
@@ -645,9 +647,9 @@ What happens elsewhere (measured on the loader rename):
 | `st1c 0x801002B0` | `Museum_setup_upper_gallery` | func | Behaviour (m7-stgsingle2 r1). `st1c:D_80103C5C`; kind 0x22 and relic index written to new objects. Area 1 and its score bands are traced in `docs/pc-playthrough.md`, “The crystal's visitor”. |
 | `st1d 0x8010F7F0` | `Subcity_step_actor_turn` | func | Behaviour (m7-stgsingle2 r1). `st1d:D_80114ED0[4]`; `func_8010F738` chooses the target, and this step advances the 12-bit angle. |
 | `st1d 0x8010F6D0` | `Subcity_start_actor_anim_02` | func | Behaviour (m7-stgsingle2 r1). `st1d:D_80114ED0[2]`; animation call and state write in `text_8010F180.c`; state 3 moves using the halfword at 0x44. |
-| `${unit}:${old}` (proposed) | `${name}` | func | Behaviour (m7-stgsingle2 r1). ${reason} |
-| `${unit}:${old}` (proposed) | `${name}` | func | Behaviour (m7-stgsingle2 r1). ${reason} |
-| `${unit}:${old}` (proposed) | `${name}` | func | Behaviour (m7-stgsingle2 r1). ${reason} |
+| `st1d:func_8011174C` (proposed) | `Subcity_update_key_door` | func | Behaviour (m7-stgsingle2 r1). `D_80114394[53]` (entry 0x80114468). Swfix d8dd48306 and c366ce6c7 change this section; leave the address name until integration. |
+| `st1d:func_80111300` (proposed) | `Subcity_update_tile_pair` | func | Behaviour (m7-stgsingle2 r1). `D_80114394[52]` (entry 0x80114464). swfix d8dd48306 and c366ce6c7 change this section. |
+| `st1d:func_80112D3C` (proposed) | `Subcity_step_key_count` | func | Behaviour (m7-stgsingle2 r1). D_8011558C[1] increments pending chapter when all keys are present. Live entries 3–5 index beyond the three-word D_801155A0 into D_801155AC. |
 | `st1d 0x80112BB0` | `Subcity_step_street_messages` | func | Behaviour (m7-stgsingle2 r1). `st1d:D_8011558C[0]`; `D_80115598` and `D_801155A0` give the three street thresholds and flags. The street-clear flags are traced in `docs/playthrough/4-maingate-ending.md`. |
 | `st1d 0x80112ED0` | `Subcity_step_street_sequence_fade` | func | Behaviour (m7-stgsingle2 r1). `st1d:D_8011558C[2]`; flags 0x616–0x618 in `D_801155B8`; main's `func_8001AEF0` applies fade mask 0x10 to SEQ/SEP slot volume. |
 | `st1d 0x801118E0` | `Subcity_step_key_door` | func | Behaviour (m7-stgsingle2 r1). `st1d:D_80115000[1]`; outer and inner door roles traced in `docs/playthrough/4-maingate-ending.md`, “The east door”. |
