@@ -1049,6 +1049,8 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle3 r1: st15 `text.c` epilogue scene cues and actor steps above the lane6 animation sections; associated PC fixtures | in progress |
 | lane4 | m7-stgsingle3 r1: st14 `text_8010CB98.c` boss step and attack callbacks `func_8010EB70`, `func_8010F110`, `func_8010F268` and PC fixtures; message callbacks `func_80112ECC`, `func_80113084` | in progress |
 | lane4 | m7-stgsingle3 r1: st14 `text.c` story cue `func_80100580` | in progress |
+| lane4 | m7-stgsingle3 r1: st14 `text_80108290.c` group actor initializer `func_8010C70C` | in progress |
+| lane4 | m7-stgsingle3 r1: st14 `text_8010CB98.c` boss cue `func_8010F424` and message bypass `func_80113290` | in progress |
 
 ## Coordination point: `game_80037534.c`
 
