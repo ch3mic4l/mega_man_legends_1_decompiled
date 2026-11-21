@@ -4286,6 +4286,7 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st17 0x80108040` | `St17_group_09_step_scene_scripts` | func | Behaviour (m7-stgsingle7 r1). Linked group `D_8011A9CC[9]` selects `D_8011A7E4[2]`. Saves the pose, advances two script cursors on scene cues and starts a new clip when the clip byte changes. |
 | `st1b 0x80104FE4` | `Flutter_init_bobbing_actor` | func | Behaviour (m7-stgsingle7 r1). Linked `D_8010E6EC[0]`, called by `Flutter_step_group_actor_animation`. Initializes the actor and saves its undisturbed Y in the halfword at f328. |
 | `st1b 0x80105078` | `Flutter_step_bobbing_actor` | func | Behaviour (m7-stgsingle7 r1). Linked `D_8010E6EC[1]`. Advances the sine phase, offsets the saved Y and converts fixed-point coordinates through `func_80030150`. |
+| `st17 0x801130C4` | `St17_step_twelve_frame_fade` | func | Behaviour (m7-stgsingle7 r1). Linked `D_8011C250[0]`; the phase dispatcher is at `0x8011AB28`. Uses six byte pairs from `D_8011C264` and reduces the packed colour each tick. |
 
 ## Per-task naming notes
 

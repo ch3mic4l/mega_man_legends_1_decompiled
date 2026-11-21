@@ -3626,38 +3626,42 @@ void func_80113088(ObjHdr *h) {
 extern u8 D_8011C264[12]; /* 6 pairs of bytes; D_8011C265 is the second byte of the first pair */
 extern u8 D_8011C265[11];
 
-/* Effect handler: initialises the record on its first call, then for 12 frames steps f22/f23 through a 6-pair table and moves/fades it; afterwards calls func_80031988. */
-void func_801130C4(StgFx *fx) {
-    s32 v;
-    s8 m; /* narrow like the original's table index: an s32 m changes nine listing lines */
+/* Runs effect phase 0 for twelve ticks. Advances the frame pair every two
+ * ticks, jitters the two position lanes, expands the effect and fades its
+ * packed colour. Releases the effect on the next tick. */
+void St17_step_twelve_frame_fade(StgFx *effect) {
+    s32 frame_pair;
+    s8 pair_index; /* NEEDED: s32 changes 19 listing lines. */
+    u32 tick;
 
-    if (fx->f08 == 0) {
-        fx->f14 = 0x3D48000E;
-        fx->f18 = 0x2E808080;
-        fx->kind |= 2;
+    if (effect->f08 == 0) {
+        effect->f14 = 0x3D48000E;
+        effect->f18 = 0x2E808080;
+        effect->kind |= 2;
         /* these two table reads are overwritten by the first step below but stay for the match: deleting them changes 26 lines */
-        fx->f22 = D_8011C264[0];
-        fx->f23 = D_8011C265[0];
-        fx->f24 = 0x60;
-        fx->f0C = 0;
-        fx->f0D = 0;
-        fx->f08++;
+        effect->f22 = D_8011C264[0];
+        effect->f23 = D_8011C265[0];
+        effect->f24 = 0x60;
+        effect->f0C = 0;
+        effect->f0D = 0;
+        effect->f08++;
     }
-    if ((s8)fx->f0C < 0xC) {
-        v = (s8)fx->f0C >> 1;
-        m = v % 6;
-        fx->f0D = m;
-        fx->f22 = D_8011C264[m * 2];
-        fx->f23 = D_8011C265[(s8)fx->f0D * 2];
+    tick = effect->f0C;
+    if ((s8)tick < 0xC) {
+        frame_pair = (s8)tick >> 1;
+        pair_index = frame_pair % 6;
+        effect->f0D = pair_index;
+        effect->f22 = D_8011C264[pair_index * 2];
+        effect->f23 = D_8011C265[(s8)effect->f0D * 2];
         /* the u16 views of f1E and f20 are matching forms (unsigned halfword operand) */
-        fx->f1E = ((u16)fx->f1E - 6) - (rand() & 7);
-        fx->f20 = (u16)fx->f20 + 0xC + (rand() & 7);
-        fx->f0C++;
-        fx->f24 += 2;
-        fx->f18 += 0xFFF7F7F8;
+        effect->f1E = ((u16)effect->f1E - 6) - (rand() & 7);
+        effect->f20 = (u16)effect->f20 + 0xC + (rand() & 7);
+        effect->f0C++;
+        effect->f24 += 2;
+        effect->f18 += 0xFFF7F7F8;
         return;
     }
-    func_80031988((u8 *)fx);
+    func_80031988((u8 *)effect);
 }
 
 /* Effect handler like func_8011338C: every fifth frame spawns a record at the position stored at +0x44, jittered by one
