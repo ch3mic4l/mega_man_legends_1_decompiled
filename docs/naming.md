@@ -599,6 +599,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x8005DA1C` | `Hud_check_life_gauge_release` (was `func_8005DA1C`) | func | Moji B4 requests release and B5 polls. A release clears the flag tested by `Hud_life_gauge_close` and sets the gauge and step bytes to the same values as the close helper. |
+| `main 0x8005D98C` | `Hud_hold_life_gauge_open` (was `func_8005D98C`) | func | `Player_hit_react` calls this on life depletion or a forced hit reaction. Opens via `func_8005D4F8` and raises the flag checked by `Hud_life_gauge_close` after cooldown. |
 | `main 0x8005BC90` | `Moji_draw_card_mode_background` (was `func_8005BC90`) | func | Slot 7 in linked draw table `D_8008AAE4`. Uses card screen mode `D_80098912` to select the index passed to `Moji_draw_window_background`, then restores index 7. |
 | `main 0x80056234` | `Moji_cmd_B4_release_gauge` (was `func_80056234`) | func | Opcode B4 in linked parser table `D_8008A91C`. Calls the HUD close-inhibit check with a release request and advances only when the check returns ready. |
 | `main 0x80039DE8` | `Camera_restore_scene_state` (was `func_80039DE8`) | func | Restores the two scene bytes saved by Camera_move_start_scene_hold and also resets the same follow distance and player camera flag as Camera_distances_reset. |

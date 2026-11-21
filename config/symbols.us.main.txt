@@ -841,3 +841,5 @@ Camera_set_follow_blend_weights = 0x80039BA4; // type:func
 Camera_restore_scene_state = 0x80039DE8; // type:func
 Moji_draw_card_mode_background = 0x8005BC90; // type:func
 Moji_cmd_B4_release_gauge = 0x80056234; // type:func
+Hud_check_life_gauge_release = 0x8005DA1C; // type:func
+Hud_hold_life_gauge_open = 0x8005D98C; // type:func

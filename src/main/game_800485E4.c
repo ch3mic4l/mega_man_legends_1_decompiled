@@ -6059,13 +6059,13 @@ s32 Moji_cmd_B3_wait_weapon_charge(MojiSlot *slot) {
     return 0;
 }
 
-s32 func_8005DA1C(s32 arg);
+s32 Hud_check_life_gauge_release(s32 release);
 
 /* Moji opcode B4 requests release of the life gauge's close inhibit.
  * The parser stays at B4 while the request clears the inhibit and
  * selects the closing state. Once the inhibit is clear it advances one byte. */
 s32 Moji_cmd_B4_release_gauge(MojiSlot *slot) {
-    if (func_8005DA1C(1) != 0) {
+    if (Hud_check_life_gauge_release(1) != 0) {
         slot->w6C = slot->w6C + 1;
         return 1;
     }
@@ -6076,7 +6076,7 @@ s32 Moji_cmd_B4_release_gauge(MojiSlot *slot) {
  * of the charge menu and full-charge predicates. A selection of 0xFF skips
  * the opcode, otherwise it jumps to a text entry and resets its colours. */
 s32 Moji_cmd_B5_jump_2cond(MojiSlot *slot) {
-    s32 first = func_8005DA1C(0);
+    s32 first = Hud_check_life_gauge_release(0);
     s32 second = Weapon_charge_selected_special(0);
     u8 entry; /* Keep the byte width (19 differing lines, 296 to 292 B if widened). */
     s32 text_base, text_pos;
@@ -9638,8 +9638,9 @@ void func_8005D97C(void) {
     D_800BBDAB[0] = 0;
 }
 
-/* Unless the halfword D_800BBD94 is positive, sets D_800BBD87 to 1 and runs func_8005D4F8. */
-void func_8005D98C(void) {
+/* Opens the life gauge and sets its close inhibit once cooldown expires.
+ * Player_hit_react uses this for a depleted gauge or a forced reaction. */
+void Hud_hold_life_gauge_open(void) {
     if (D_800BBD94[0] <= 0) {
         D_800BBD87[0] = 1;
         func_8005D4F8();
@@ -9660,10 +9661,11 @@ void func_8005D9EC(void) {
     func_8005D9C4();
 }
 
-/* The first condition of Moji_cmd_B5_jump_2cond. With `reset` nonzero and D_800BBD87 set: clears D_800BBD87, sets D_800BBD85 to 3 and D_800BBD81 to 6 (the cursor state of Hud_life_gauge_close) and returns 0;
- * otherwise returns 1 when D_800BBD87 is clear, else 0. What D_800BBD87 stands for is not settled, so the function keeps its address name. */
-s32 func_8005DA1C(s32 reset) {
-    if (reset != 0 && D_800BBD87[0] != 0) {
+/* Reports whether the life gauge close inhibit is clear. Moji B5 polls it.
+ * Moji B4 requests release, which clears the inhibit and starts closing
+ * on the first call. The following call can advance the message script. */
+s32 Hud_check_life_gauge_release(s32 release) {
+    if (release != 0 && D_800BBD87[0] != 0) {
         D_800BBD87[0] = 0;
         D_800BBD85[0] = 3;
         D_800BBD81[0] = 6;

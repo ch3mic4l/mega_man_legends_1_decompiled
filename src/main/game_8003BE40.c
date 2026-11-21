@@ -3328,19 +3328,19 @@ u32 Actor_probe_reach_box(SeekRec *actor, u16 *object_pos, SVECTOR *rotation, u3
  * test src/pc/functest/Player_hit_react.c (kept). */
 extern u8 D_800C4C48[]; /* extent unknown; incomplete array preserves absolute addressing */
 s32 Hud_test_inhibit_after_cooldown(void);
-void func_8005D98C(void);
+void Hud_hold_life_gauge_open(void);
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
 void Actor_hit_reaction_start(u8 *rec, u32 flags);
 
 /* The player's reaction to a hit, run by its per-frame step Actor_action_step when the bytes +0x449 and +0x110 are both 0. The record's word +0x188
  * holds the hit: its low 24 bits the damage, bit 24 a hit that counts with no damage (and runs Hud_check_or_open_life_gauge with it), bit 30 a call of
- * func_8005D98C. Nothing happens while the first byte of Scene_work (D_800C4C48) is set. Without a hit, the counter +0x73 drops by 4 (to no
+ * Hud_hold_life_gauge_open. Nothing happens while the first byte of Scene_work (D_800C4C48) is set. Without a hit, the counter +0x73 drops by 4 (to no
  * less than 0) unless the action (+9) is 0xB or 0xC. With one, the damage loses (damage * s8 +0x16C) / 4 but stays at least 1. The byte +0x71
  * (0 = not set yet) gets the quadrant, 1..4, of the hit's direction (the position block at +0x190 against the position +0x14 by func_80031198,
  * or ratan2 of the vector itself) relative to the heading +0x56 plus +0x116; quadrants 2 and 4 step the 2-bit byte +0x112 and +0x116 by a quarter
  * turn either way. When Hud_check_or_open_life_gauge or Hud_test_inhibit_after_cooldown report the hit, the life +0x6E drops by the damage (reaching 0 from above runs
- * func_8005D98C) and the counter +0x73 rises by it: past (s8 +0x16A + 1) * 16 the action becomes 0xC (phase 1), else Actor_hit_reaction_start picks the
- * reaction; otherwise Actor_hit_reaction_start runs after Hud_check_or_open_life_gauge (life left) or func_8005D98C. Last the heading moves by -0x80 or +0x80 at random
+ * Hud_hold_life_gauge_open) and the counter +0x73 rises by it: past (s8 +0x16A + 1) * 16 the action becomes 0xC (phase 1), else Actor_hit_reaction_start picks the
+ * reaction; otherwise Actor_hit_reaction_start runs after Hud_check_or_open_life_gauge (life left) or Hud_hold_life_gauge_open. Last the heading moves by -0x80 or +0x80 at random
  * and byte +0xB is set when the quadrant is 1. */
 void Player_hit_react(u8 *rec) {
     u32 flags;
@@ -3396,7 +3396,7 @@ void Player_hit_react(u8 *rec) {
         Hud_check_or_open_life_gauge(dmg);
     }
     if (flags & 0x40000000) {
-        func_8005D98C();
+        Hud_hold_life_gauge_open();
     }
     if (Hud_check_or_open_life_gauge(0) != 0 || Hud_test_inhibit_after_cooldown() != 0) {
         life = *(s16 *)(rec + 0x6E); /* PS1-layout */
@@ -3404,7 +3404,7 @@ void Player_hit_react(u8 *rec) {
             *(s16 *)(rec + 0x6E) = life - dmg; /* PS1-layout */
             if (*(s16 *)(rec + 0x6E) <= 0) { /* PS1-layout */
                 *(s16 *)(rec + 0x6E) = 0;
-                func_8005D98C();
+                Hud_hold_life_gauge_open();
             }
         } else {
             *(s16 *)(rec + 0x6E) = life - dmg; /* PS1-layout */
@@ -3421,7 +3421,7 @@ void Player_hit_react(u8 *rec) {
         if (*(s16 *)(rec + 0x6E) > 0) {
             Hud_check_or_open_life_gauge(dmg);
         } else {
-            func_8005D98C();
+            Hud_hold_life_gauge_open();
         }
         Actor_hit_reaction_start(rec, flags);
     }
