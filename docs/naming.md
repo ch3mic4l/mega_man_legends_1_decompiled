@@ -4320,6 +4320,7 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st19 0x80108270` | `St19_step_actor_ground_countdown` | func | Behaviour (m7-stgsingle7 r1). Linked D_80117ECC[4], dispatched by func_80107DD4. Moves along the ground until the timer expires, the status word is set or the player is close. |
 | `st15 0x801008BC` | `St15_step_timed_epilogue_transitions` | func | Behaviour (m7-stgsingle7 r1). Linked cue 0x0B in D_80102A78, callback at 0x80102ACC. Switches the title records at two transition boundaries and advances the scene after the last transition. |
 | `st15 0x80100B34` | `St15_step_epilogue_exit` | func | Behaviour (m7-stgsingle7 r1). Main D_80089024[0x4A] at 0x8008914C passes the scene record to this callback. func_80100264 selects mode 0x4A. The callback queues the CD request, starts the title transition and installs func_80013420. |
+| `st12 0x80100D88` | `St12_step_entry_scene` | func | Behaviour (m7-stgsingle7 r1). Main D_80089024[0x33] at 0x800890F0 supplies the TitleCtl scene record. func_80100CC4 installs the cue table, func_80100D48 dispatches it, and the last state sets saved player position and facing and clears the player actor work. |
 
 ## Per-task naming notes
 
