@@ -1007,11 +1007,11 @@ FTG_D(FTG_392CC, func_800392CC, (void), (), 0, 0, 0) /* C in func_80038894's own
 FTG_V(FTG_33A28, func_80033A28, (u8 * a), (a), a, 0, 0)
 FTG_D(FTG_ST08_5B9C, st08__func_80105B9C, (StgRec * a, StgSubHit * b), (a, b), a, b, 0)
 
-/* func_801D9C74's callees (support_func_801D9C74.c): the line draw (C in its overlay, FUNCTIONAL since m7-card-t9x: FTG_D), the model draw (main, C) and the library's matrix scale and Y rotation (they return their matrix argument) */
-FTG_D(FTG_SUP_A7DC, support__func_801DA7DC, (s32 id, s32 off, s32 flag), (id, off, flag), id, off, flag)
+/* Support_draw_weapon_list's callees (support_Support_draw_weapon_list.c): the line draw (C in its overlay, FUNCTIONAL since m7-card-t9x: FTG_D), the model draw (main, C) and the library's matrix scale and Y rotation (they return their matrix argument) */
+FTG_D(FTG_SUP_A7DC, support__Support_draw_weapon_gauge, (s32 id, s32 off, s32 flag), (id, off, flag), id, off, flag)
 FTG_V(FTG_2A160, Model_draw_placed, (u8 * rec, s32 flags), (rec, flags), rec, flags, 0)
 /* the library's matrix scale and Y rotation: each has its OWN hook (a NULL hook calls the library, whatever other hook is installed: st05_orb_shift runs a generic hook for its bank lookup and
- * relies on the real RotMatrixY), set only by the test that records them (support_func_801D9C74.c) */
+ * relies on the real RotMatrixY), set only by the test that records them (support_Support_draw_weapon_list.c) */
 FtScaleMat *ft_hook_ScaleMatrix;
 FtRotY *ft_hook_RotMatrixY;
 MATRIX *__real_ScaleMatrix(MATRIX *m, VECTOR *v);
@@ -1466,8 +1466,8 @@ _Static_assert(FT_SAME_TYPE(support__Support_roll_enhance_weapon_cursor, Support
 _Static_assert(FT_SAME_TYPE(__real_support__Support_roll_enhance_weapon_cursor, Support_step_fn), "__real_support__Support_roll_enhance_weapon_cursor vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(support__Support_roll_enhance_choice, Support_step_fn), "support__Support_roll_enhance_choice (the FTG_D double) vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(__real_support__Support_roll_enhance_choice, Support_step_fn), "__real_support__Support_roll_enhance_choice vs Support_step_fn");
-_Static_assert(FT_SAME_TYPE(__real_support__func_801DA7DC, func_801DA7DC), "__real_support__func_801DA7DC vs its declaration");
-_Static_assert(FT_SAME_TYPE(support__func_801DA7DC, func_801DA7DC), "support__func_801DA7DC (the FTG_D double) vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_support__Support_draw_weapon_gauge, Support_draw_weapon_gauge), "__real_support__Support_draw_weapon_gauge vs its declaration");
+_Static_assert(FT_SAME_TYPE(support__Support_draw_weapon_gauge, Support_draw_weapon_gauge), "support__Support_draw_weapon_gauge (the FTG_D double) vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Model_draw_placed, Model_draw_placed), "__real_Model_draw_placed vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Model_draw_placed, Model_draw_placed), "__wrap_Model_draw_placed vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_ScaleMatrix, ScaleMatrix), "__real_ScaleMatrix vs its declaration");

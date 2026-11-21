@@ -1,15 +1,15 @@
-/* Equivalence test of the FUNCTIONAL `func_801D9C74` of the SUPPORT overlay (src/ovl/support/text.c; the C symbol of the PC build is support__func_801D9C74): the per-frame draw and update of the
- * weapon list of Roll's "Change Weapon" and "Enhance Weapon" steps. The expectation comes from the original asm, read instruction by instruction (func_801D9C74.s of the matching build's split):
+/* Equivalence test of the FUNCTIONAL `Support_draw_weapon_list` of the SUPPORT overlay (src/ovl/support/text.c; the C symbol of the PC build is support__Support_draw_weapon_list): the per-frame draw and update of the
+ * weapon list of Roll's "Change Weapon" and "Enhance Weapon" steps. The expectation comes from the original asm, read instruction by instruction (Support_draw_weapon_list.s of the matching build's split):
  *
  *   - Set-up: S = Support_menu_selection (the chosen entry) is read once and kept (it is read again, fresh, for the arguments of the flag query and of the second primitive).
  *   - D_801DC212 (halfword F, the scroll counter): not 0: it moves one step to 0 (-1 when positive, +1 when negative), stored as a halfword; when the stored halfword (read again) is 0, func_8001A008(0x87, 0, 0).
  *   - Support_sub_step == 3 and Support_sub_step_2 - 5 < 5 (unsigned): the cursor primitive (a POLY_FT4 from the scratchpad pool at 0x1F800070, 0x28 bytes): colour 0x2E000000 | c * 0x010101 with c = the signed
  *     halfword D_800BBCF8[(the scratchpad halfword at +2 & 0xF) * 2] >> 5; x0 = x2 = X + 0x11, x1 = x3 = X + 0x31 (X = D_801DC26C), y0 = y1 = 12 * col + 0x60 + Y, y2 = y3 = 12 * col + 0x68 + Y (Y =
  *     D_801DC26E, col = the signed halfword D_801DC29E), u1 = u3 = 8, v0 = v1 = 0xF8, v2 = v3 = 0xFF, clut 0x3D09, u0 = u2 = 0, tpage 0xC; linked into ot[2] of the buffer at D_80098934 (+0x78).
- *   - Sce_flag_test(D_801DC0C8[Support_menu_selection] + 0x4C0) != 0: five calls func_801DA7DC(D_8008D7E8[S * 20 + 4k + (signed byte D_800B56A4[D_801DC0C8[S] * 8 + k])], 12k, 0) for k = 0..4, each reading the table
+ *   - Sce_flag_test(D_801DC0C8[Support_menu_selection] + 0x4C0) != 0: five calls Support_draw_weapon_gauge(D_8008D7E8[S * 20 + 4k + (signed byte D_800B56A4[D_801DC0C8[S] * 8 + k])], 12k, 0) for k = 0..4, each reading the table
  *     entry and the byte afresh; then a primitive: colour 0x2C000000 | v * 8 * 0x010101 (v = F + 0x10 for F < 0, else 0x10 - F), x0 = x2 = X + 0x1A, x1 = x3 = X + 0x62, y0 = y1 = Y + 0x51, y2 = y3 =
  *     Y + 0x58, u0 = u2 = D_801DC158[2 * Support_menu_selection], u1 = u3 = that + 0x48, v0 = v1 = D_801DC159[2 * Support_menu_selection], v2 = v3 = that + 7, clut 0x3D08, tpage 0xC; linked the same way.
- *   - Support_sub_step == 3 and Support_sub_step_2 - 5 < 3: the byte B = D_8008D7E9[(col + 5 * S) * 4 + D_800B56A4[D_801DC0C8[S] * 8 + col]] (unsigned bytes); B != 0: func_801DA7DC(B, 12 * col, 1).
+ *   - Support_sub_step == 3 and Support_sub_step_2 - 5 < 3: the byte B = D_8008D7E9[(col + 5 * S) * 4 + D_800B56A4[D_801DC0C8[S] * 8 + col]] (unsigned bytes); B != 0: Support_draw_weapon_gauge(B, 12 * col, 1).
  *   - Three primitives, colour 0x2C808080: (x, y; 0x80 wide, 0x5D high, u 0..0x80, v 0..0x5D), (x + 0x80, y + 0x18; to x + 0xC8, y + 0x50; u 0x80..0xC8, v 0x18..0x50), (x + 8, y + 0x5D; to x + 0x3A,
  *     y + 0x9C; u 8..0x3A, v 0x5D..0x9C), clut 0x3D09, tpage 0xC; linked into ot[2].
  *   - The records (0x50 bytes each, from 0x801EF000), three loops: i = 0..12, "group C" = record 26 + i: for i == S and X >= 0 (signed): Sce_flag_test again (same argument), when != 0: the word at +0x40
@@ -48,9 +48,9 @@
 
 typedef uint64_t u64;
 
-void support__func_801D9C74(void);
-_Static_assert(FT_SAME_TYPE(support__func_801D9C74, func_801D9C74), "the step: Support_step_fn");
-_Static_assert(FT_SAME_TYPE(support__func_801D9C74, Support_step_fn), "Support_step_fn");
+void support__Support_draw_weapon_list(void);
+_Static_assert(FT_SAME_TYPE(support__Support_draw_weapon_list, Support_draw_weapon_list), "the step: Support_step_fn");
+_Static_assert(FT_SAME_TYPE(support__Support_draw_weapon_list, Support_step_fn), "Support_step_fn");
 
 #define O_F02 0x001DC20Au
 #define O_F03 0x001DC20Bu
@@ -736,7 +736,7 @@ static void run_hooked(void) {
     ft_hook_RotMatrix = hook_rot;
     ft_hook_RotMatrixY = hook_roty;
     ft_hook_ScaleMatrix = hook_scale;
-    support__func_801D9C74();
+    support__Support_draw_weapon_list();
     ft_gen_hook = NULL;
     ft_hook_Sce_flag_test = NULL;
     ft_hook_RotMatrix = NULL;
@@ -772,7 +772,7 @@ static int run_case(const Case *c, int controls) {
         if (got[k].kind != mod[k].kind || got[k].a != mod[k].a || got[k].b != mod[k].b || got[k].c != mod[k].c || memcmp(got[k].snap, mod[k].snap, SNAPSZ) != 0)
             ok = 0;
     if (!ok && !controls) {
-        fprintf(stderr, "support func_801D9C74: case %u (f0a 0x%X f02 %u f03 %u sel %u x 0x%X ov %u pool 0x%X): ram 0x%lX scratch 0x%lX: got 0x%02X want 0x%02X, calls %d want %d\n", c->tag, c->f0a, c->f02,
+        fprintf(stderr, "support Support_draw_weapon_list: case %u (f0a 0x%X f02 %u f03 %u sel %u x 0x%X ov %u pool 0x%X): ram 0x%lX scratch 0x%lX: got 0x%02X want 0x%02X, calls %d want %d\n", c->tag, c->f0a, c->f02,
                 c->f03, c->sel, c->x, c->ov, c->pool, bad_r, bad_s, bad_r >= 0 ? ps1ram[bad_r] : 0, bad_r >= 0 ? shadow[bad_r] : 0, ngot, nmod);
         for (k = 0; k < nmod && k < ngot; k++)
             if (got[k].kind != mod[k].kind || got[k].a != mod[k].a || got[k].b != mod[k].b || got[k].c != mod[k].c || memcmp(got[k].snap, mod[k].snap, SNAPSZ) != 0) {
@@ -887,7 +887,7 @@ static int lit_fail;
 #define LCHK(cond)                                                                                              \
     do {                                                                                                        \
         if (!(cond)) {                                                                                          \
-            fprintf(stderr, "support func_801D9C74: literal row failed: %s (line %d)\n", #cond, __LINE__);      \
+            fprintf(stderr, "support Support_draw_weapon_list: literal row failed: %s (line %d)\n", #cond, __LINE__);      \
             lit_fail++;                                                                                         \
         }                                                                                                       \
     } while (0)
@@ -928,7 +928,7 @@ static void lit_outside(const u32 (*spans)[2], const u32 (*scs)[2]) {
             if (j >= spans[s][0] && j - spans[s][0] < spans[s][1])
                 in = 1;
         if (!in && ps1ram[j] != pre[j]) {
-            fprintf(stderr, "support func_801D9C74: literal row: ram 0x%X changed outside the expected spans\n", j);
+            fprintf(stderr, "support Support_draw_weapon_list: literal row: ram 0x%X changed outside the expected spans\n", j);
             bad = 1;
         }
     }
@@ -941,7 +941,7 @@ static void lit_outside(const u32 (*spans)[2], const u32 (*scs)[2]) {
             if (j >= scs[s][0] && j - scs[s][0] < scs[s][1])
                 in = 1;
         if (!in && g_scratch[j] != pre_sc[j]) {
-            fprintf(stderr, "support func_801D9C74: literal row: scratchpad 0x%X changed outside the expected spans\n", j);
+            fprintf(stderr, "support Support_draw_weapon_list: literal row: scratchpad 0x%X changed outside the expected spans\n", j);
             bad = 1;
         }
     }
@@ -1139,7 +1139,7 @@ static void stray_controls(void) {
     stray_kind = 0;
 }
 
-void functest_support_func_801D9C74(void) {
+void functest_support_Support_draw_weapon_list(void) {
     unsigned i, s, k, w, bad = 0, valid = 0;
     static u8 keep[PS1_RAM_SIZE];
     static u8 keep_sc[SCSZ];
@@ -1201,7 +1201,7 @@ void functest_support_func_801D9C74(void) {
             g_wrong = 0;
         }
         if (rejected == 0)
-            fprintf(stderr, "support func_801D9C74: the wrong model %u is not rejected\n", w);
+            fprintf(stderr, "support Support_draw_weapon_list: the wrong model %u is not rejected\n", w);
         FT_CHECK(rejected > 0);
     }
 
@@ -1223,13 +1223,13 @@ void functest_support_func_801D9C74(void) {
     FT_CHECK(valid >= 3000);
     for (i = 1; i <= NOV; i++) {
         if (ov_ok[i] * 2 < ov_all[i])
-            fprintf(stderr, "support func_801D9C74: overlap class %u (%s): only %u of %u scenes stayed inside RAM\n", i, OV[i - 1].what, ov_ok[i], ov_all[i]);
+            fprintf(stderr, "support Support_draw_weapon_list: overlap class %u (%s): only %u of %u scenes stayed inside RAM\n", i, OV[i - 1].what, ov_ok[i], ov_all[i]);
         FT_CHECK(ov_ok[i] * 2 >= ov_all[i]);
     }
     memcpy(ps1ram, keep, PS1_RAM_SIZE);
     memcpy(g_scratch, keep_sc, SCSZ);
     if (getenv("FT_COUNTS") != NULL) {
-        fprintf(stderr, "support func_801D9C74: %u cases, %u valid, %u skipped\n", ncase, valid, n_skipped);
+        fprintf(stderr, "support Support_draw_weapon_list: %u cases, %u valid, %u skipped\n", ncase, valid, n_skipped);
         for (i = 0; i <= NOV; i++)
             fprintf(stderr, "  class %u: %u of %u\n", i, ov_ok[i], ov_all[i]);
     }

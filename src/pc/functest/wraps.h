@@ -255,7 +255,7 @@ enum {
     FTG_SUP_9794, FTG_SUP_99CC, FTG_SUP_B1C0, FTG_C24C, FTG_53AA4, FTG_43294, FTG_37594,
     /* st05_func_8010FE4C.c (a stage object's init): the object's per-frame step func_8010FF58, C in its own overlay (FTG_D) */
     FTG_ST05_FF58,
-    /* support_func_801D9C74.c (the weapon list's draw): the line draw (asm) and the model draw (main); the library's two matrix routines have their own hooks (below) */
+    /* support_Support_draw_weapon_list.c (the weapon list's draw): the line draw (asm) and the model draw (main); the library's two matrix routines have their own hooks (below) */
     FTG_SUP_A7DC, FTG_2A160,
     /* func_80060618.c (the START-DOWN step): the callees that no test replaced before; Start_buster_bars_begin_blend is C in its own unit (FTG_D) */
     FTG_63F28, FTG_ENQ7, FTG_SCRFX, FTG_5C218, FTG_602A4, FTG_60EC0, FTG_61840, FTG_60248,
@@ -627,7 +627,7 @@ extern FtMulMatrix *ft_hook_MulMatrix;
 extern FtMulMatrix *ft_hook_MulMatrix2;
 extern FtCut *ft_hook_func_8004A060;
 extern FtRot *ft_hook_RotMatrix;
-/* ScaleMatrix and RotMatrixY (src/pc/functest/support_func_801D9C74.c): own hooks, NULL (every other test, whatever generic hook is installed) = the library's routine */
+/* ScaleMatrix and RotMatrixY (src/pc/functest/support_Support_draw_weapon_list.c): own hooks, NULL (every other test, whatever generic hook is installed) = the library's routine */
 typedef MATRIX *FtScaleMat(MATRIX *m, VECTOR *v);
 typedef MATRIX *FtRotY(s32 r, MATRIX *m);
 extern FtScaleMat *ft_hook_ScaleMatrix;
