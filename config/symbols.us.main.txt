@@ -515,3 +515,6 @@ Thread_slots_run = 0x80012C80; // type:func
 Boot_run_task = 0x800131FC; // type:func
 Debug_crash_header_rows = 0x80080858;
 Debug_crash_hex_format = 0x800979A4;
+Scene_script_record_address = 0x800C4CEC;
+Scene_script_total_frames = 0x800C4C5C;
+Scene_script_first_selector_frames = 0x800C4C60;

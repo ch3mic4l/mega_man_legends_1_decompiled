@@ -20,7 +20,7 @@
 
 extern u8 D_800C4C48[]; /* the record func_8001DDE4 sets up, 0x60+ bytes (PS1-layout); declared the same in game_80017618.c */
 extern u8 D_800C4C49, D_800C4C51, D_800C4C52, D_800C4C53;
-extern s32 D_800C4C54, D_800C4C58, D_800C4C5C, D_800C4C60, D_800C4C64, D_800C4CEC;
+extern s32 D_800C4C54, D_800C4C58, Scene_script_total_frames, Scene_script_first_selector_frames, D_800C4C64, Scene_script_record_address;
 
 /* Starts the requested transition while Player_work.life is nonnegative.
  * Sets the active byte and mode in D_800C4C48, clears its state and counters,
@@ -41,12 +41,12 @@ void func_8001DDE4(s32 mode) {
         D_800C4C58 = 0;
         D_800C4C54 = 0;
         D_800C4C64 = 0;
-        D_800C4C60 = 0;
-        D_800C4C5C = 0;
+        Scene_script_first_selector_frames = 0;
+        Scene_script_total_frames = 0;
         D_800C4C4C = 0;
         D_800C4C53 = 0;
         D_800C4C52 = 0;
-        D_800C4CEC = 0;
+        Scene_script_record_address = 0;
         do {
             clear_word[9] = 0;
             word_index--;
@@ -291,6 +291,9 @@ void func_8001E4C4(u8 *tab_a, u8 *tab_b) {
     } while (i < 8);
 }
 
+/* Builds the camera eye from its 16.16 position and offset, or follows the
+ * selected actor slot and saves the offset position. Camera byte +8 selects
+ * between the stored angles and a target vector. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 extern u8 D_800BC730[], D_800BC733, D_800BC739; /* D_800BC730: an object record (PS1-layout) */
@@ -299,46 +302,43 @@ extern s32 D_800BC740, D_800BC748, D_800BC7D0, D_800BC7D4, D_800BC7D8, D_800BC7E
 void func_80038324(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 void func_800384A4(s32 *arg0, s32 *arg1, s32 arg2, void *arg3);
 
-/* Works out the camera's position (arg a) and the object's (arg b), each as 16.16 sums shifted down: a is the current vector plus its
- * offset, or, while D_800BC733 is set, the target object's position (the table D_800C4C6C, indexed by D_800BC739) plus the offset, which
- * is stored back as the current vector. Then calls func_80038324 (object byte +8 zero) or func_800384A4. */
 void func_8001E550(void) {
-    s32 a[4]; /* a VECTOR: the callees copy/read four words (func_80038324, func_80037FB4's vec[3]) */
-    s32 b[3];
-    s32 z, c;
+    s32 eye[4]; /* VECTOR: the callees copy/read four words (func_80038324, func_80037FB4's vec[3]) */
+    s32 target[3];
+    s32 eye_z_fixed, target_z_offset;
     u8 *obj = D_800BC730;
 
-    /* The original leaves this fourth stack word uninitialised, so a[3] reaches D_800A39A0 / D_80098678[3] with whatever the stack held;
+    /* The original leaves this fourth stack word uninitialised, so eye[3] reaches D_800A39A0 / D_80098678[3] with whatever the stack held;
      * zero here is a deliberate value, and the boot RAM compare may see that word differ. */
-    a[3] = 0;
+    eye[3] = 0;
 
     if (D_800BC733 == 0) {
         s32 x = D_800BC740 + D_800BC7D0;
         s32 y = D_800BC744[0] + D_800BC7D4;
 
-        a[0] = x >> 16;
-        a[1] = y >> 16;
-        z = D_800BC748 + D_800BC7D8;
+        eye[0] = x >> 16;
+        eye[1] = y >> 16;
+        eye_z_fixed = D_800BC748 + D_800BC7D8;
     } else {
         u8 *t = PS1_P(u8, D_800C4C6C[D_800BC739]);
 
         D_800BC740 = *(s32 *)(t + 0x1C) + D_800BC7E0; /* PS1-layout */
         D_800BC744[0] = *(s32 *)(t + 0x20) + D_800BC7E4;
-        a[0] = D_800BC740 >> 16;
-        a[1] = D_800BC744[0] >> 16;
-        z = *(s32 *)(t + 0x24) + D_800BC7E8;
-        D_800BC748 = z;
+        eye[0] = D_800BC740 >> 16;
+        eye[1] = D_800BC744[0] >> 16;
+        eye_z_fixed = *(s32 *)(t + 0x24) + D_800BC7E8; /* PS1-layout */
+        D_800BC748 = eye_z_fixed;
     }
-    a[2] = z >> 16;
+    eye[2] = eye_z_fixed >> 16;
     if (obj[8] == 0) {
-        func_80038324(a, *(s16 *)(obj + 0x4A), *(s16 *)(obj + 0x42), *(s16 *)(obj + 0x46)); /* PS1-layout */
+        func_80038324(eye, *(s16 *)(obj + 0x4A), *(s16 *)(obj + 0x42), *(s16 *)(obj + 0x46)); /* PS1-layout */
         return;
     }
-    b[0] = (*(s32 *)(obj + 0x70) + *(s32 *)(obj + 0xA0)) >> 16;
-    b[1] = (*(s32 *)(obj + 0x74) + *(s32 *)(obj + 0xA4)) >> 16;
-    c = *(s32 *)(obj + 0xA8);
-    b[2] = (*(s32 *)(obj + 0x78) + c) >> 16;
-    func_800384A4(a, b, c, obj);
+    target[0] = (*(s32 *)(obj + 0x70) + *(s32 *)(obj + 0xA0)) >> 16;
+    target[1] = (*(s32 *)(obj + 0x74) + *(s32 *)(obj + 0xA4)) >> 16;
+    target_z_offset = *(s32 *)(obj + 0xA8);
+    target[2] = (*(s32 *)(obj + 0x78) + target_z_offset) >> 16;
+    func_800384A4(eye, target, target_z_offset, obj);
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001E550);
@@ -433,9 +433,9 @@ u8 *func_80031498(void);
 u8 *func_80031518(void);
 u8 *func_80031734(void);
 
-/* Allocates from the pool for the requested actor class and sets the
- * live flags. Initializes the actor from the spawn data according to
- * its class, stores it in the requested slot of D_800C4C6C and returns it. */
+/* Allocates from the pool selected by the actor class (c). Initializes the
+ * live flags, kind byte (b) and class-specific fields from the spawn data (d),
+ * then publishes and returns the actor in the requested scene slot (a). */
 /* FAKEMATCH(F1, D12, edited body): case 0x20 calls func_80031418 in two identical arms of an `if (d)` (F2), and the class 0x20/0x40/0x60 fill sits in a one-statement do { } while (0) (refused 2026-11-02 / 11-03; F1 and F2 classes 2026-11-18) */
 u8 *func_8001E968(s32 a, s32 b, s32 c, u8 *d) {
     u8 *act = 0;
@@ -671,17 +671,17 @@ void func_8001EC0C(void) {
  * that reaches the duration, advances by eight bytes and resets the frame
  * counter and any counters tied to the changed selector bytes. */
 void func_8001F070(void) {
-    u8 *record = PS1_P(u8, D_800C4CEC);
+    u8 *record = PS1_P(u8, Scene_script_record_address);
     s32 frame;
 
-    D_800C4C5C++;
-    D_800C4C60++;
+    Scene_script_total_frames++;
+    Scene_script_first_selector_frames++;
     D_800C4C64++;
     frame = ++D_800C4C58;
     if (*(s16 *)(record + 2) != -1 && *(s16 *)(record + 2) == frame) { /* PS1-layout */
-        D_800C4CEC = PS1_A(record + 8); /* PS1-layout */
+        Scene_script_record_address = PS1_A(record + 8); /* PS1-layout */
         if (D_800C4C50 != record[8]) { /* PS1-layout */
-            D_800C4C60 = 0;
+            Scene_script_first_selector_frames = 0;
             D_800C4C64 = 0;
         }
         D_800C4C50 = record[8]; /* PS1-layout */
@@ -697,11 +697,11 @@ void func_8001F070(void) {
  * If the first selector changes, both selector counters reset. If only the
  * second selector changes, only D_800C4C64 resets. */
 void func_8001F158(void) {
-    u8 *record = PS1_P(u8, D_800C4CEC);
+    u8 *record = PS1_P(u8, Scene_script_record_address);
 
-    D_800C4CEC = PS1_A(record + 8); /* PS1-layout: the 8-byte script records, the bytes at +0x08/+0x09 of the next one */
+    Scene_script_record_address = PS1_A(record + 8); /* PS1-layout: the 8-byte script records, the bytes at +0x08/+0x09 of the next one */
     if (D_800C4C50 != record[8]) { /* PS1-layout */
-        D_800C4C60 = 0;
+        Scene_script_first_selector_frames = 0;
         D_800C4C64 = 0;
     }
     D_800C4C50 = record[8]; /* PS1-layout */
@@ -717,7 +717,7 @@ void func_8001F158(void) {
  * and total frame count continue from their current values. */
 void func_8001F1DC(void) {
     D_800C4C58 = 0;
-    D_800C4C60 = 0;
+    Scene_script_first_selector_frames = 0;
     D_800C4C64 = 0;
     D_800C4C50 = 0;
     D_800C4C51 = 0;
@@ -725,13 +725,13 @@ void func_8001F1DC(void) {
 
 extern u32 D_800BC7F0[]; /* one word, the address of a word that is -1 while the script is stopped; extent unknown, an incomplete array keeps absolute addressing in the -G32 files */
 
-/* Starts a scene script: D_800BC7F0 is the address `stop_word` (the word that is -1 while the script is stopped), D_800C4CEC the address of the current
+/* Starts a scene script: D_800BC7F0 is the address `stop_word` (the word that is -1 while the script is stopped), Scene_script_record_address the address of the current
  * 8-byte record `records` (the script's first record, which func_8001F070 / func_8001F158 then step through), and the bytes at +0x00/+0x01 of that first
  * record are taken over into D_800C4C50/D_800C4C51 (the byte pair the stage triggers compare with, scene.h). Called by the overlays that run a camera or
  * scene script (st15, st1b, st1e). */
 void func_8001F20C(u8 *records, u8 *stop_word) {
     D_800BC7F0[0] = PS1_A(stop_word);
-    D_800C4CEC = PS1_A(records);
+    Scene_script_record_address = PS1_A(records);
     /* PS1-layout: the bytes +0x00 and +0x01 of the first record */
     D_800C4C50 = records[0];
     D_800C4C51 = records[1];
