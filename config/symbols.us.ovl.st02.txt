@@ -33,3 +33,7 @@ Stg_scene_enable_actor_with_fill = 0x801012E8; // type:func
 Stg_sync_linked_roll_to_anim = 0x80103D8C; // type:func
 Stg_step_scene_paired_sweep = 0x801015B0; // type:func
 Stg_step_scene_start_fx7 = 0x80100A28; // type:func
+Stg_step_opening_actor_cues = 0x80100450; // type:func
+Stg_setup_flight_scene_3 = 0x80100728; // type:func
+Stg_scene_step_actor_drift = 0x801020B0; // type:func
+Stg_scene_step_actor_departure = 0x8010262C; // type:func
