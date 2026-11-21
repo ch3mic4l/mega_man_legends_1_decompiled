@@ -7875,3 +7875,10 @@ documented adjacent-byte store. Matched plain local forms in actor dispatch,
 door fade and message commands, typed matrix and homing vector copies, and typed HUD and sound position reads.
 Used unsigned word arithmetic for the homing position updates and squared sound distance.
 `Status_pair_draw` remains a proposal under the same-file frame sibling rule.
+## m7-mainform2 r1
+
+Lane1's m7-mainname4 r1 identified the camera position and angle setters from the triples consumed by the camera motion worker. The setters at 0x8001E7E4 and 0x8001E810 match with unsigned fixed-point shifts.
+
+Lane1's m7-mainname6 r1 identified the 16-byte quadrant base angle table at 0x800891F0. The linked heading calculation selects a 32-bit base angle from the signs of the X and Z deltas, then adjusts it by the calculated angle. The table's consumer matches after defining its signed fixed-point arithmetic. The heading function name remains a proposal because its st1a caller is under a lane1 claim.
+
+Lane1's m7-mainname4 r1 identified takeoff rows 0x04, 0x0D, 0x0F and 0x11 by the linked handler table and actor flag stores. Row 0x04 requests entry 2, and the other three request entry 0. The distinct handler addresses, including the equal bodies in rows 0x0D and 0x0F, match with a word mask shared by the two visibility-flag stores.
