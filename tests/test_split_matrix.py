@@ -160,6 +160,15 @@ BODY = [
     # fixed in m7-checkhard1, was: new in m7-checkhard1: a hand cast inside a file-local macro the body calls escapes the cast scan
     case("macro/local-cast-wrapper", "body", False, "    rec->f40 = W32(rec->f44) + T_GET_WORD(rec->f44, rec->f46);\n",
          "the file's own macro `W32`", extra={"PREPEND": "#define W32(x) (*(u32 *)&(x))\n"}, pp={"ps1": "(*(u32 *)&(rec->f44))"}),
+    # m7-checkhard3 (the checkhard1 question): a hand cast in a non-registered header macro the body uses
+    case("macro/header-cast-macro", "body", False, "    rec->f40 = HW(rec->f44) + T_GET_WORD(rec->f44, rec->f46);\n",
+         "the header macro `HW` (include/split.h)", header=HDR + "#define HW(x) (*(u32 *)&(x))\n", pp={"ps1": "(*(u32 *)&(rec->f44))"}),
+    case("macro/header-cast-macro-nested", "body", False, "    rec->f40 = HW2(rec->f44) + T_GET_WORD(rec->f44, rec->f46);\n",
+         "the header macro `HW2`", header=HDR + "#define HW(x) (*(u32 *)&(x))\n#define HW2(x) HW(x)\n"),
+    case("macro/header-cast-macro-pc-side", "body", False, "    rec->f40 = HW(rec->f44) + T_GET_WORD(rec->f44, rec->f46);\n",
+         "(PC side)", header=HDR + "#ifdef VERSION_PC\n#define HW(x) (*(u32 *)&(x))\n#else\n#define HW(x) (x)\n#endif\n"),
+    case("macro/header-macro-no-cast", "body", True, "    rec->f40 = HPLUS(rec->f44) + T_GET_WORD(rec->f44, rec->f46);\n",
+         header=HDR + "#define HPLUS(x) ((x) + 1)\n#define HW(x) (*(u32 *)&(x))\n"),
     case("macro/local-macro-no-cast", "body", True, "    rec->f40 = PLUS1(rec->f44) + T_GET_WORD(rec->f44, rec->f46);\n",
          extra={"PREPEND": "#define PLUS1(x) ((x) + 1)\n"}),
 

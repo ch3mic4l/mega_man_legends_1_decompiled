@@ -34,6 +34,7 @@ or character literal is one token, its contents kept); a condition holding a cal
 import argparse
 import bisect
 import collections
+import functools
 import glob
 import os
 import re
@@ -2845,6 +2846,81 @@ def _macro_arg_starts(text, pos):
     return [st + re.match(r"\s*", text[st:]).end() for st in starts]
 
 
+# The named macros whose casts the pair rulings put in the headers (D16's list: user 2026-11-07, 2026-11-08, 2026-11-10): the field store
+# macros and their read twin, PS1_ and STG_ prefixed, and STG_SET_SCALEZ_COLOUR. The header macro scan of a ps1-split body does not
+# count them as hand casts (D14/D16 hold their calls to the macros' limits).
+RULED_CAST_MACROS = frozenset({p + n for p in ("PS1_", "STG_") for n in FIELD_MACROS} | {"STG_SET_SCALEZ_COLOUR"})
+
+
+@functools.lru_cache(maxsize=64)
+def _header_macro_defs(raw, include_dir, mode, start_line):
+    """{name: (header, replacement text)} of the macros from the repo's headers (under `include_dir`) active where line `start_line`
+    of the C file `raw` begins, preprocessed with fakematch's PS1 or PC command (`mode`); a name the file itself defines or undefines
+    last is left out (the file's own macros are scanned apart). None when the file does not preprocess."""
+    r = subprocess.run([*fakematch._cpp_cmd(include_dir, mode), "-dD", "-E", "-"], input=raw, capture_output=True, text=True)
+    if r.returncode != 0:
+        return None
+    root = os.path.abspath(include_dir)
+    out, cur, line = {}, "<stdin>", 1
+    for row in r.stdout.split("\n"):
+        mk = re.match(r'# (\d+) "((?:[^"\\]|\\.)*)"', row)
+        if mk:
+            line, cur = int(mk.group(1)), mk.group(2)
+            continue
+        if cur == "<stdin>" and line >= start_line:
+            break
+        m = re.match(r"#define (\w+)(?:\([^)]*\))? ?(.*)$", row)
+        u = None if m else re.match(r"#undef (\w+)", row)
+        here = os.path.abspath(cur)
+        if m:
+            if cur != "<stdin>" and here.startswith(root + os.sep):
+                out[m.group(1)] = (os.path.relpath(here, os.path.dirname(root)), m.group(2))
+            else:
+                out.pop(m.group(1), None)
+        elif u:
+            out.pop(u.group(1), None)
+        line += 1
+    return out
+
+
+def header_cast_macros(fn, body, skip, include_dir):
+    """[(pos, name, header, what)] of the header macros a ps1-split body uses (directly, or through another header macro it names)
+    whose replacement list holds a hand cast of SPLIT_CASTS on the PS1 or the PC side (m7-checkhard3, the checkhard1 question:
+    `*(u32 *)&(x)` in a non-registered header macro reaches the body as a hand cast). Only the macros the body uses are read, never a
+    header wholesale; `skip` (the registered split macros, the ruled named macros RULED_CAST_MACROS, the names the file defines or
+    redefines itself) are not followed. A file that does not
+    preprocess is one finding (the scan refuses what it cannot read)."""
+    out, seen = [], set()
+    start = fn.src.line(fn.lo)
+    for mode in ("ps1", "pc"):
+        defs = _header_macro_defs(fn.src.raw, include_dir or DEFAULT_INCLUDE, mode, start)
+        if defs is None:
+            return [(0, fn.name, "", f"the file does not preprocess for the header macro scan ({mode})")]
+
+        def cast_of(name, trail):
+            if name in trail or name in skip or name not in defs:
+                return None
+            header, repl = defs[name]
+            for rx, what in SPLIT_CASTS:
+                if rx.search(repl):
+                    return header, what
+            for ident in set(re.findall(r"[A-Za-z_]\w*", repl)):
+                hit = cast_of(ident, trail | {name})
+                if hit:
+                    return hit
+            return None
+
+        for m in re.finditer(r"(?<![\w.])[A-Za-z_]\w*", body):
+            name = m.group(0)
+            if name in seen:
+                continue
+            hit = cast_of(name, frozenset())
+            if hit:
+                seen.add(name)
+                out.append((m.start(), name, hit[0], hit[1] + ("" if mode == "ps1" else " (PC side)")))
+    return out
+
+
 def split_hits(fn, macros, with_ub=True, inits=frozenset()):
     """[(line, text, message)] of the forms a FAKEMATCH(ps1-split) body may not hold outside a named split macro (fakematch.split_macros):
     the UB-class sites of ub_sites, the hand casts of SPLIT_CASTS, a local (or a member / constant-index element of a local record or
@@ -2902,6 +2978,14 @@ def split_hits(fn, macros, with_ub=True, inits=frozenset()):
             out.append((fn.src.line(fn.lo + m.start()), m.group(0),
                         f"uses the file's own macro `{m.group(0)}`, whose replacement list holds a hand cast, {what}: "
                         "the cast belongs in a split macro's PS1 branch"))
+    for pos, mname, header, what in header_cast_macros(fn, body, frozenset(macros) | touched | frozenset(local) | RULED_CAST_MACROS,
+                                                        getattr(fn.src, "include_dir", None)):
+        if not header:
+            out.append((fn.src.line(fn.lo), mname, what))
+            continue
+        out.append((fn.src.line(fn.lo + pos), mname,
+                    f"uses the header macro `{mname}` ({header}), whose replacement list holds a hand cast, {what}: the cast belongs in a "
+                    "registered split macro's PS1 branch"))
     calls = [m for m in re.finditer(r"(?<![\w.])([A-Z][A-Z0-9_]*)\s*\(", body) if m.group(1) in macros]
     init_sets = []                                  # (pos of a destination argument, end of the call, lvalue) of each setting macro call
     for m in calls:
