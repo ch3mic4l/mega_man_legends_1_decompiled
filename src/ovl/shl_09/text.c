@@ -303,7 +303,7 @@ extern ShlScaleRow Shl09_attachment_scales[8];
  * +0xBC/+0xC0 are cleared. sel is the player's signed byte +0x53C. */
 /* Builds the effect matrix from the player matrix and registers its offset collision span.
  * Player byte +0x53C selects offset, radius and scale tables; clears the contact-result words.
- * Called at initialization and each attached-effect frame. */
+ * Called at initialization and each attached-effect frame. Proposed Shl09_update_attachment_matrix (FUNCTIONAL). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL (m7-ps1split2fix2 r1, review finding 1): the identity words go over a MATRIX view at record +0x8C, which overlaps the declared fields
  * f8C..fA8 (include/ovl/stgrec.h; the matrix padding at +0x9E lies inside f9C); an overlapping view stays FUNCTIONAL (R3) until this kind has a real
