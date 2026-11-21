@@ -93,7 +93,7 @@ typedef void FtBlockCopy(void *src, void *dst, s32 blocks);
 extern FtBlockCopy *ft_hook_func_800176DC;
 extern FtProbeRec *ft_hook_func_8004B414;
 extern FtProbeRec *ft_hook_func_80048E6C;
-extern FtProbeRec *ft_hook_func_80049C24; /* st1a_func_8011FFAC.c */
+extern FtProbeRec *ft_hook_func_80049C24; /* st1a_Stg_enemy_shot_fly_aimed.c */
 extern FtSound *ft_hook_func_8001A050;
 extern FtHeight *ft_hook_func_80048EA4;
 extern FtAlloc *ft_hook_func_80031518;
@@ -113,7 +113,7 @@ extern FtFree *ft_hook_func_800319F4;
 typedef s32 FtBearingTurn(void *pos, u8 *sub, s16 angle, s32 flag);
 extern FtBearingTurn *ft_hook_func_80031F84;
 
-/* st12_func_80105DA0.c: the camera restore Camera_move_end_scene_restore of main (--wrap), recorded by the test; NULL outside it */
+/* st12_Stg_intro_step.c: the camera restore Camera_move_end_scene_restore of main (--wrap), recorded by the test; NULL outside it */
 typedef void FtVoidHook(void);
 extern FtVoidHook *ft_hook_camera_end_restore;
 typedef void FtCamHoldHook(s32 *target, s32 dist, s32 yaw, s32 pitch);

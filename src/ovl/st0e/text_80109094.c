@@ -259,8 +259,9 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_watch_update);
  * each entry whose flag Sce_flag_test(e->flag) is 0, switch on e->cls: 0x20 func_80031418, 0x40 func_80031498,
  * 0x60 func_80031518, 0xE0 Pool_take_classE0_object allocate an object; when non-NULL it is filled from the entry and the
  * pair (entry index, object byte 1) is appended at D_80110CD8. After the loop it writes -1 and 0xFF at the current
- * pair slot, copies hdr->h2 to byte 0x1C and hdr->h0 to byte 0x1D, and sets f08 = 1. */
-void func_8010964C(StgRec *rec) {
+ * pair slot, copies hdr->h2 to byte 0x1C and hdr->h0 to byte 0x1D, and sets f08 = 1.
+ * Slot 2 of the watch record's state table D_80110538 (indexed by f08; slot 1 Stg_watch_update). */
+void Stg_watch_spawn_list(StgRec *rec) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
     StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, *(u32 *)((u8 *)rec + 0x18)); /* PS1-layout: a word inside pos */
@@ -2353,8 +2354,9 @@ void func_8010D8E4(StgRec *r) {
  * colour bytes: the effect fades out), and moves the record: its position halfwords +0x1C, +0x1E, +0x20 by the velocities +0x28, +0x2A, +0x2C,
  * the velocity +0x2A by the acceleration +0x2E first. Argument: the record. Runs once per frame from the record's object-loop handler
  * (st0b's func_80114E5C).
- * The same function as st0b's Stg_effect_fade_step (identical asm: tools/families.py). */
-void func_8010D944(StgRec *h) {
+ * The same function as st0b's Stg_effect_fade_step (identical asm: tools/families.py).
+ * State 2 of st0e's effect record table D_80110BF0: the copy of st0b's Stg_effect_fade_step. */
+void Stg_effect_fade_step(StgRec *h) {
     u32 ticks;
     u32 level;
     u32 grey;

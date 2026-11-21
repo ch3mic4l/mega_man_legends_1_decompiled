@@ -70,7 +70,7 @@ void func_80102D70(StgRec *arg0, StgFx *arg1);
 void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
 extern u32 D_80117590[];
 void func_80102E04(ObjHdr *arg0);
-void func_80103798(StgRec *arg0);
+void Stg_enemy_shot_release(StgRec *arg0);
 extern u32 D_801175AC[];
 void func_801037B8(ObjHdr *arg0);
 void func_80103DF4(StgRec *);
@@ -85,7 +85,7 @@ void func_80104368(StgRec *arg0);
 void func_801045F8(StgRec *arg0);
 extern u32 D_80117630[];
 void func_80104618(ObjHdr *arg0);
-void func_80104A2C(StgRec *arg0);
+void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_80117660[];
 void func_80104AF0(ObjHdr *arg0);
 extern u32 D_80117664[];
@@ -231,8 +231,9 @@ s32 func_801116A4(StgRec *r);
  * moves the record and reads the hit mask; when the target point sub->target is farther than the byte f0D times 128 it takes sub-state 0xA with a countdown of
  * f0D * 4, else it steers by the heading step f66 and counts the countdown down, at 0 it draws a short new one (1..32) and goes to 2; 2 waits for the animation to
  * end (fA7 < 0), stops it and goes to 3, which counts the countdown down to 0 and returns to 0; 10 turns toward sub->target and goes to 11 when the turn is done; 11 and 15
- * keep walking while the countdown runs; 20 turns toward the heading sub->heading and goes to 1. */
-void func_80110A10(StgRec *obj) {
+ * keep walking while the countdown runs; 20 turns toward the heading sub->heading and goes to 1.
+ * Slot 1 of the walking object's two-entry handler table D_80118590. */
+void Stg_walker_step(StgRec *obj) {
     StgSteerSub *sub = (StgSteerSub *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 turn;
     u32 hit;
@@ -370,9 +371,10 @@ void func_80110D6C(StgRec *rec) {
 extern s8 Game_stage[];
 
 /* Advance the stage-intro state, coordinate the scene camera and update player control.
- * The PC form is checked against the family asm model in st12_func_80105DA0. */
+ * The PC form is checked against the family asm model in st12_Stg_intro_step.
+ * Slot 2 of st13's intro table (as st10's Stg_intro_step): the copy of Stg_intro_step. */
 /* FAKEMATCH(parked-const): the zero turn is parked in an s16 local that the switch adds to f56 and tests (a constant parked in a local, refused 2026-11-01) */
-void func_80110E1C(StgRec *rec) {
+void Stg_intro_step(StgRec *rec) {
     PL_WORK *pl;
     s16 turn = 0; /* the original keeps this zero in a saved register (cc1 does not fold it across the switch): the turn added to f56 and the test before the wait; plain constants change the code */
     s32 mode = rec->f09;

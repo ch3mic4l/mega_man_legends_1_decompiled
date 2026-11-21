@@ -61,7 +61,7 @@ extern u8 D_80116261;
 extern s8 Game_stage[];
 void Stg_watch_update(StgRec *arg0);
 
-/* The set-up of the stage-watch record of stage 20's overlay (the same function as st13's func_80104F90 and its five siblings, whose watch-list form
+/* The set-up of the stage-watch record of stage 20's overlay (the same function as st13's Stg_watch_init and its five siblings, whose watch-list form
  * is in include/ovl/stgwatch.h): marks the record in use (f00 = 1), clears its two key bytes at +0x1C / +0x1D to -1, loads its first word from the per-stage
  * table D_80115420[Game_stage] indexed by the entry-point byte D_800C1B61, clears the next word, empties the list at D_80116260 and starts the stage's
  * sound/event request through func_8001DCD0 (a number per stage: 0x630, 0x610, 0x620, 0x609, 0x605, 0x604), then goes to state 1 and runs Stg_watch_update. */
@@ -2134,17 +2134,18 @@ INCLUDE_RODATA("asm/us/ovl/st14/nonmatchings/text_801011D4", D_801000A8);
  * byte; kinds above 4 do no more. It stores the three words of the picture (+0x14, +0x18 and the halfwords +0x24 / +0x26), the size bytes +0x22 / +0x23 and the state bytes
  * +8 / +9 (+0xA / +0xB) of each kind: kind 0 and kind 2 are the plain ones, kind 1 picks the colour word and the halfword +0x26 by the signed byte +0xC (0, 1, 2),
  * kind 4 is kind 2's twin with the flag 0x20. Kind 3 copies the two three-byte tables D_8010029C and D_801002A0 to the stack and sets the halfword +0x24 from the first by
- * the index in +0xC and replaces +0xC by the entry of the second, with flag 0x20. What the kinds stand for is not decoded. Proposed name: Stg09_fx_init (docs/naming.md); its equivalence test, src/pc/functest/st09_func_80116C14.c, stays. */
+ * the index in +0xC and replaces +0xC by the entry of the second, with flag 0x20. What the kinds stand for is not decoded. Its equivalence test, src/pc/functest/st09_Stg_sprite_fx_init.c, stays. */
 typedef struct {
     s8 b[3];
 } Bytes3;
 extern Bytes3 D_801000A4;
 extern Bytes3 D_801000A8;
-/* The same function as st09's func_80116C14 (identical asm: tools/families.py). */
+/* The same function as st09's Stg_sprite_fx_init (identical asm: tools/families.py). */
 /* Initializes effect packet fields and state according to f3, with f0C
  * selecting colour or table entries in some cases. Sets mask 0x02 in kind,
- * and mask 0x20 for modes 3 and 4; the effect identity is unknown. */
-void func_80104F18(StgRec *h) {
+ * and mask 0x20 for modes 3 and 4; the effect identity is unknown.
+ * Slot 0 of the sprite effect's state table (by f08) D_801159E0. */
+void Stg_sprite_fx_init(StgRec *h) {
     StgFx *obj = (StgFx *)h;
     Bytes3 size_table;
     Bytes3 mode_table;
@@ -2224,8 +2225,9 @@ void func_80104F18(StgRec *h) {
     }
 }
 
-/* f0B--; when it reaches 0: func_80031988(rec), return. Otherwise the word at +0x18 -= 0x202020 and the halfword at +0x24 += 8. */
-void func_801051A8(StgRec *rec) {
+/* f0B--; when it reaches 0: func_80031988(rec), return. Otherwise the word at +0x18 -= 0x202020 and the halfword at +0x24 += 8.
+ * Slot 1 of the sprite effect's state table (by f08) D_801159E0. */
+void Stg_sprite_fx_fade_grow(StgRec *rec) {
     rec->f0B--;
     if (rec->f0B == 0) {
         func_80031988((u8 *)rec);
@@ -2235,8 +2237,9 @@ void func_801051A8(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0x24) += 8; /* PS1-layout */
 }
 
-/* State f09. 0: f09 = 1 and by the signed byte f0C, 0: f18 = 0x2E000080, f26 = 8; 1: f18 = 0x2E008000, f26 = 0x800; 2: f18 = 0x2E008080, f26 = 0x808 (then falls into the step). 1: if f24 >= 0x20, f09 = 2 and f24 = 0; else f24 += 6 and f18 += f26. 2 and above: nothing. */
-void func_8010520C(StgRec *h) {
+/* State f09. 0: f09 = 1 and by the signed byte f0C, 0: f18 = 0x2E000080, f26 = 8; 1: f18 = 0x2E008000, f26 = 0x800; 2: f18 = 0x2E008080, f26 = 0x808 (then falls into the step). 1: if f24 >= 0x20, f09 = 2 and f24 = 0; else f24 += 6 and f18 += f26. 2 and above: nothing.
+ * Slot 2 of the sprite effect's state table (by f08) D_801159E0. */
+void Stg_sprite_fx_brighten(StgRec *h) {
     StgFx *fx = (StgFx *)h;
     s16 temp; /* matching: temp stays an s16 (an s32 local removes the original extra move and the eight-byte frame, changes twelve listing lines and shrinks the function from 228 to 216 bytes) */
     s32 mode;
@@ -2275,8 +2278,9 @@ void func_8010520C(StgRec *h) {
     fx->f18 += fx->f26;
 }
 
-/* If f24 <= 0: func_80031988(rec), return. Otherwise f24 -= 8 and f18 -= f26. */
-void func_801052F0(StgRec *h) {
+/* If f24 <= 0: func_80031988(rec), return. Otherwise f24 -= 8 and f18 -= f26.
+ * Slot 3 of the sprite effect's state table (by f08) D_801159E0. */
+void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
         func_80031988((u8 *)h);
         return;
@@ -2285,8 +2289,9 @@ void func_801052F0(StgRec *h) {
     ((StgFx *)h)->f18 -= ((StgFx *)h)->f26;
 }
 
-/* If f09 == 0: func_80031988(rec), return. Otherwise the word at +0x18 -= 0x0A0A0A, the halfword at +0x24 += f0C, f09--. */
-void func_80105344(StgRec *rec) {
+/* If f09 == 0: func_80031988(rec), return. Otherwise the word at +0x18 -= 0x0A0A0A, the halfword at +0x24 += f0C, f09--.
+ * Slot 4 of the sprite effect's state table (by f08) D_801159E0. */
+void Stg_sprite_fx_fade_spread(StgRec *rec) {
     if (rec->f09 == 0) {
         func_80031988((u8 *)rec);
         return;

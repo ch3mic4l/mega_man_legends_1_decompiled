@@ -138,7 +138,7 @@ void func_80102FA8(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
 void Stg_idle_action_end(StgRec *arg0);
-void func_801030F4(StgRec *arg0);
+void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 D_801138F4[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
@@ -285,15 +285,16 @@ extern u32 D_80113FF8[];
 void func_8010A910(ObjHdr *arg0);
 void func_8010AD74(StgRec *arg0);
 void func_8001D648(u32);
-void func_8010AEC8(StgRec *);
+void Stg_route_aim_point(StgRec *);
 s32 func_8001A050(s32 id, StgPos *pos);
 s32 func_800302E4(u8 *, u8 *);
 extern u8 D_8011402C[];
 
-/* Behaviour step of a stage object that goes through scripted modes, selected by the byte at +0xEC (the twin of st0c func_80109B1C). Mode 2 is a four-state sequence on f0A (sound 0x17, wait for
- * bit 0 of sub[0x22], sound 0x16, effect 0x17C and the handler func_8010AEC8); modes 5, 7 and 10 wait for one bit (2, 4, 8) of sub[0x22] to clear, holding the speed f44 at 0 meanwhile; mode 12 is
- * a three-state sequence that stores the distance between two table entries (index sub[0x20]); mode 13 slows f44 by f4C, then stops the object. Any other mode resets f09 and calls the handler. */
-void func_8010B248(StgRec *obj) {
+/* Behaviour step of a stage object that goes through scripted modes, selected by the byte at +0xEC (the twin of st0c Stg_route_point_event). Mode 2 is a four-state sequence on f0A (sound 0x17, wait for
+ * bit 0 of sub[0x22], sound 0x16, effect 0x17C and the handler Stg_route_aim_point); modes 5, 7 and 10 wait for one bit (2, 4, 8) of sub[0x22] to clear, holding the speed f44 at 0 meanwhile; mode 12 is
+ * a three-state sequence that stores the distance between two table entries (index sub[0x20]); mode 13 slows f44 by f4C, then stops the object. Any other mode resets f09 and calls the handler.
+ * Slot 3 of the route actor's mode table D_80114010 (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_point_event(StgRec *obj) {
     u8 *sub = (u8 *)obj + 0xCC; /* PS1-layout */
     u8 st; /* matching form: u8 like the original's byte state; an s32 local changes 35 listing lines and shrinks the function from 1036 to 1032 bytes */
 
@@ -319,7 +320,7 @@ void func_8010B248(StgRec *obj) {
                 obj->f09 = 0;
                 func_8001A050(0x17C, &obj->pos);
                 obj->f44 = 0;
-                func_8010AEC8(obj);
+                Stg_route_aim_point(obj);
                 obj->state = 0;
             }
         }
@@ -340,7 +341,7 @@ void func_8010B248(StgRec *obj) {
                 func_8001A050(0x17C, &obj->pos);
             }
             sub[0x23] = 0; /* PS1-layout */
-            func_8010AEC8(obj);
+            Stg_route_aim_point(obj);
             obj->state = 0;
         }
         break;
@@ -360,7 +361,7 @@ void func_8010B248(StgRec *obj) {
                 func_8001A050(0x17C, &obj->pos);
             }
             sub[0x23] = 0; /* PS1-layout */
-            func_8010AEC8(obj);
+            Stg_route_aim_point(obj);
             obj->state = 0;
         }
         break;
@@ -380,7 +381,7 @@ void func_8010B248(StgRec *obj) {
                 func_8001A050(0x17C, &obj->pos);
             }
             sub[0x23] = 0; /* PS1-layout */
-            func_8010AEC8(obj);
+            Stg_route_aim_point(obj);
             obj->state = 0;
             func_8001D648(0x140009);
         }
@@ -433,15 +434,16 @@ void func_8010B248(StgRec *obj) {
         break;
     default:
         obj->f09 = 0;
-        func_8010AEC8(obj);
+        Stg_route_aim_point(obj);
         break;
     }
 }
 
 void func_8010B774(StgMove *arg0);
 extern u8 D_8011403C[];
-/* Per-frame: f44 steps by f4C unless it is already 0x140; f56 drops by 10 per frame, clamped at 0x800 (not touched when it is 0x800); func_8002FFC4(&pos, rec + 0x1C, f56 + 0x800, f44, 0, 0) and func_8010B774(rec). The distance (func_800302E4) from pos to waypoint D_8011403C[byte +0xEC] (8-byte entries) is stored at +0xDC; below 0x25D it is recomputed against the previous entry and stored at +0xDC and +0xE0, with f09 = 3, byte +0xED = 0x3C, halfword +0xEA = 0x400 and f44 = 0. */
-void func_8010B654(StgRec *r) {
+/* Per-frame: f44 steps by f4C unless it is already 0x140; f56 drops by 10 per frame, clamped at 0x800 (not touched when it is 0x800); func_8002FFC4(&pos, rec + 0x1C, f56 + 0x800, f44, 0, 0) and func_8010B774(rec). The distance (func_800302E4) from pos to waypoint D_8011403C[byte +0xEC] (8-byte entries) is stored at +0xDC; below 0x25D it is recomputed against the previous entry and stored at +0xDC and +0xE0, with f09 = 3, byte +0xED = 0x3C, halfword +0xEA = 0x400 and f44 = 0.
+ * Slot 4 of the route actor's mode table D_80114010 (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_curve_to_point(StgRec *r) {
     u8 *sub;
     s32 v;
 
@@ -1513,12 +1515,13 @@ s32 func_8004324C(s8 *);
 extern s16 D_80114150[4][2];
 extern u32 D_8008CE0C;
 void Stg_flags_220_advance(void);
-/* The same function as st10's func_8010C4F0 (identical asm: tools/families.py). */
+/* The same function as st10's Stg_chance_event_step (identical asm: tools/families.py). */
 /* Event run once func_8004324C holds the player. With f0C mask 0x02 set it spawns a record (func_80031618) and calls
  * func_8001E3F0(1); otherwise rand() & 1 picks an effect burst (sound 0xA4) or a message scene (sounds 0x13E/0x13F,
  * func_8005382C) ending in func_8001E3F0(0). It then releases the player; f0C mask 0x04 frees the record (func_80031A4C).
- * Player f09 0xB or 0xC aborts it (Moji_work_stop_all). */
-void func_8010D908(StgRec *r) {
+ * Player f09 0xB or 0xC aborts it (Moji_work_stop_all).
+ * Slot 3 of the event object's four-entry handler table D_80114134. */
+void Stg_chance_event_step(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *p;
     u32 *m;
@@ -2435,11 +2438,11 @@ typedef struct {
     s16 f1C;        /* 0x1C (StgRec fE8) */
 } StgSubCCTimer;
 PS1_LAYOUT(StgSubCCTimer, 0x1E);
-void func_8010F6C4(StgRec *, StgRec *);
+void Stg_route_check_separation(StgRec *, StgRec *);
 s16 func_8010F900(StgRec *, StgRec *);
 /* The same function as st06's func_8011A2B4 (identical asm: tools/families.py). */
 /* Walks the D_801141BC[f03].count records of D_8009CF88: clears fDB mask 0x06 and tests each against the others
- * (func_8010F6C4). A record whose sub f0F has mask 0x20 counts sub->f1C up to 0x10 while func_8010F900 allows, then sets
+ * (Stg_route_check_separation). A record whose sub f0F has mask 0x20 counts sub->f1C up to 0x10 while func_8010F900 allows, then sets
  * f0F mask 0x01 (unless mask 0x40) and clears mask 0x30. */
 void func_8010F3DC(StgRec *rec) {
     StgRec *r;
@@ -2455,7 +2458,7 @@ void func_8010F3DC(StgRec *rec) {
         sub = (StgSubCCTimer *)((u8 *)r + 0xCC); /* PS1-layout */
         for (j = 0; j < D_801141BC[rec->f03].count; j++) {
             if (i != j) {
-                func_8010F6C4(r, (StgRec *)(D_8009CF88 + D_80118588[j] * 0x10C)); /* PS1-layout */
+                Stg_route_check_separation(r, (StgRec *)(D_8009CF88 + D_80118588[j] * 0x10C)); /* PS1-layout */
             }
         }
         if (sub->f0F & 0x20) {
@@ -2492,9 +2495,10 @@ void func_8010F3DC(StgRec *rec) {
 }
 
 /* Compares two route actors on the same axis cell; a nearer one can lower the target speed (mask 0x02), one closer than 0x3C0 stops it (mask 0x04).
- * Equivalence fixture: src/pc/functest/st05_Stg_route_check_separation.c, shared with the st05 copy (func_8012A16C). */
+ * Equivalence fixture: src/pc/functest/st05_Stg_route_check_separation.c, shared with the st05 copy (func_8012A16C).
+ * The copy of Stg_route_check_separation (st05, st06), called from the same slot loop. */
 /* FAKEMATCH(F1, edited body): single-statement boundaries around the speed comparison and the mask 0x02 store (ruling 2026-11-18). */
-void func_8010F6C4(StgRec *obj, StgRec *other) {
+void Stg_route_check_separation(StgRec *obj, StgRec *other) {
     StgSubCC *cell = (StgSubCC *)((u8 *)obj + 0xCC); /* PS1-layout */
     StgSubCC *other_cell = (StgSubCC *)((u8 *)other + 0xCC); /* PS1-layout */
     /* Four flag bytes combine to at most 0x3FFF. Widening directions gives 568 B

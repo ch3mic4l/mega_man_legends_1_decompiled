@@ -254,8 +254,9 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", Stg_watch_update);
  * filled from the entry (id, b2, b3, w8, the position, and b4, b5 for 0x20 and 0x40) and the
  * pair (entry index i, the object's byte 1) is appended to D_8011A6D8. Other classes are
  * skipped; i counts every entry. After the loop the pair list is ended with -1, 0xFF, the record
- * bytes at +0x1C and +0x1D are set from hdr->h2 and hdr->h0, and f08 = 1. */
-void func_80110E64(StgRec *rec) {
+ * bytes at +0x1C and +0x1D are set from hdr->h2 and hdr->h0, and f08 = 1.
+ * Slot 2 of the watch record's state table D_80114F24 (indexed by f08; slot 1 Stg_watch_update). */
+void Stg_watch_spawn_list(StgRec *rec) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
     StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, *(u32 *)((u8 *)rec + 0x18)); /* PS1-layout: a word inside pos */
@@ -805,8 +806,9 @@ INCLUDE_RODATA("asm/us/ovl/st1d/nonmatchings/text_801108AC", D_801001D8);
 
 INCLUDE_RODATA("asm/us/ovl/st1d/nonmatchings/text_801108AC", D_801001DC);
 
-/* Init of an effect record: kind |= 2, then a switch on f3. Every case sets f14, f22 and f23, and returns. 0: f14 = 0x3D48000E, f22 = 0x40, f23 = 0x20, f24 = 0x30, f08 = 1, f18 = 0x2E808080, f0B = 3. 1: f24 = 1, f14 = 0x3D48000E, f08 = 2, f09 = 1, f22 = 0x40, f23 = 0x20, the halfword over f0A and f0B = 0, then by the signed byte f0C (f18, f26) = 0: (0x2E000080, 8), 1: (0x2E008000, 0x800), 2: (0x2E008080, 0x808). 2: f14 = 0x3D48000E, f22 = 0x40, f23 = 0x20, f18 = 0x2E000080, f08 = 3, f26 = 0x10, the halfword over f0A and f0B = 0, f24 = 0x28, f09 = f3. 3: f14 = 0x3D48002E, f22 = 0xE0, f23 = 0x60, f08 = 4, f09 = 0xC, the halfword over f0A and f0B = 0, f18 = 0x2E808080, f26 = 0; copies three bytes of each of D_801001D8 and D_801001DC into the rows tab[0..7] and tab[8..15], f24 = tab[f0C] and f0C = tab[f0C + 8] (f0C a signed byte, read twice), kind |= 0x20. 4: f14 = 0x3D08000E, f22 = 0xE0, f23 = 0x20, f08 = 3, f18 = 0x2E000080, f09 = 0, the halfword over f0A and f0B = 0, f26 = 0, f24 = 0x28, kind |= 0x20. */
-void func_80112294(StgRec *rec) {
+/* Init of an effect record: kind |= 2, then a switch on f3. Every case sets f14, f22 and f23, and returns. 0: f14 = 0x3D48000E, f22 = 0x40, f23 = 0x20, f24 = 0x30, f08 = 1, f18 = 0x2E808080, f0B = 3. 1: f24 = 1, f14 = 0x3D48000E, f08 = 2, f09 = 1, f22 = 0x40, f23 = 0x20, the halfword over f0A and f0B = 0, then by the signed byte f0C (f18, f26) = 0: (0x2E000080, 8), 1: (0x2E008000, 0x800), 2: (0x2E008080, 0x808). 2: f14 = 0x3D48000E, f22 = 0x40, f23 = 0x20, f18 = 0x2E000080, f08 = 3, f26 = 0x10, the halfword over f0A and f0B = 0, f24 = 0x28, f09 = f3. 3: f14 = 0x3D48002E, f22 = 0xE0, f23 = 0x60, f08 = 4, f09 = 0xC, the halfword over f0A and f0B = 0, f18 = 0x2E808080, f26 = 0; copies three bytes of each of D_801001D8 and D_801001DC into the rows tab[0..7] and tab[8..15], f24 = tab[f0C] and f0C = tab[f0C + 8] (f0C a signed byte, read twice), kind |= 0x20. 4: f14 = 0x3D08000E, f22 = 0xE0, f23 = 0x20, f08 = 3, f18 = 0x2E000080, f09 = 0, the halfword over f0A and f0B = 0, f26 = 0, f24 = 0x28, kind |= 0x20.
+ * Slot 0 of the sprite effect's state table (by f08) D_801152A0. */
+void Stg_sprite_fx_init(StgRec *rec) {
     StgFx *fx = (StgFx *)rec; /* called through a StgRec handler table; the effect-record view */
     s8 tab[16]; /* two 8-byte rows */
     s32 k;
@@ -899,8 +901,9 @@ void func_80112294(StgRec *rec) {
     }
 }
 
-/* Decrements f0B; at 0 calls func_80031988(rec) and returns. Otherwise adds 0xFFDFDFE0 to the word at +0x18 and 8 to the halfword at +0x24. */
-void func_80112524(StgRec *rec) {
+/* Decrements f0B; at 0 calls func_80031988(rec) and returns. Otherwise adds 0xFFDFDFE0 to the word at +0x18 and 8 to the halfword at +0x24.
+ * Slot 1 of the sprite effect's state table (by f08) D_801152A0. */
+void Stg_sprite_fx_fade_grow(StgRec *rec) {
     rec->f0B--;
     if (rec->f0B == 0) {
         func_80031988((u8 *)rec);
@@ -910,8 +913,9 @@ void func_80112524(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0x24) += 8; /* PS1-layout */
 }
 
-/* Switch on f09 (signed). 2 and above return. 0: f09 = 1 and, by the signed byte f0C, (f18, f26) = 0: (0x2E000080, 8), 1: (0x2E008000, 0x800), 2: (0x2E008080, 0x808); then continues as 1. 1: with temp = the halfword f24, at or above 0x20 it sets f09 = 2, f24 = 0 and returns; otherwise f24 = temp + 6 and f18 += f26. */
-void func_80112588(StgRec *h) {
+/* Switch on f09 (signed). 2 and above return. 0: f09 = 1 and, by the signed byte f0C, (f18, f26) = 0: (0x2E000080, 8), 1: (0x2E008000, 0x800), 2: (0x2E008080, 0x808); then continues as 1. 1: with temp = the halfword f24, at or above 0x20 it sets f09 = 2, f24 = 0 and returns; otherwise f24 = temp + 6 and f18 += f26.
+ * Slot 2 of the sprite effect's state table (by f08) D_801152A0. */
+void Stg_sprite_fx_brighten(StgRec *h) {
     StgFx *fx = (StgFx *)h;
     s16 temp; /* matching: temp stays an s16 (an s32 local removes the original extra move and the eight-byte frame, changes twelve listing lines and shrinks the function from 228 to 216 bytes) */
     s32 mode;
@@ -950,8 +954,9 @@ void func_80112588(StgRec *h) {
     fx->f18 += fx->f26;
 }
 
-/* When f24 is 0 or below, calls func_80031988(rec) and returns. Otherwise f24 -= 8 and f18 -= f26. */
-void func_8011266C(StgRec *h) {
+/* When f24 is 0 or below, calls func_80031988(rec) and returns. Otherwise f24 -= 8 and f18 -= f26.
+ * Slot 3 of the sprite effect's state table (by f08) D_801152A0. */
+void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
         func_80031988((u8 *)h);
         return;
@@ -960,8 +965,9 @@ void func_8011266C(StgRec *h) {
     ((StgFx *)h)->f18 -= ((StgFx *)h)->f26;
 }
 
-/* When f09 is 0, calls func_80031988(rec) and returns. Otherwise adds 0xFFF5F5F6 to the word at +0x18 and f0C to the halfword at +0x24, and decrements f09. */
-void func_801126C0(StgRec *rec) {
+/* When f09 is 0, calls func_80031988(rec) and returns. Otherwise adds 0xFFF5F5F6 to the word at +0x18 and f0C to the halfword at +0x24, and decrements f09.
+ * Slot 4 of the sprite effect's state table (by f08) D_801152A0. */
+void Stg_sprite_fx_fade_spread(StgRec *rec) {
     if (rec->f09 == 0) {
         func_80031988((u8 *)rec);
         return;

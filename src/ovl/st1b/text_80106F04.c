@@ -287,8 +287,9 @@ void func_801076BC(ObjHdr *h) {
 }
 
 /* Init: f54, f56, f58 = 0; f64 = 0x40; f00 |= 2; func_8002F9C4(rec, NULL); v = D_8010E818[f0E]; f15E = 0x4210; f78 = D_8010E80C; f15C, the halfword at +0x15A and the low halfword of f158 = v; pos.y = func_80048E6C(rec), f20 = pos.y << 16; pos is copied to +0x36C; f10 = D_8010E800; f6E, fB0, fB2, f44, f46, f48, f74, f0E, f0F, f08, f09, state, f0B, sub.flags = 0; the words at f354.x and f354.z = 0; the word at +0x350 = 0x7FFFFFFF.
- Then switch on f03. 1: func_800322A8(rec, 3, 0), f08 = 3. 2: func_800322A8(rec, 2, 0), f08 = 7, f00 &= 0xFD. Otherwise (0 and default): func_800322A8(rec, 1, 0), f08 = 1. */
-void func_80107820(StgRec *obj) {
+ Then switch on f03. 1: func_800322A8(rec, 3, 0), f08 = 3. 2: func_800322A8(rec, 2, 0), f08 = 7, f00 &= 0xFD. Otherwise (0 and default): func_800322A8(rec, 1, 0), f08 = 1.
+ * Slot 0 of the walking object's two-entry handler table D_8010E7E0. */
+void Stg_walker_init(StgRec *obj) {
     u32 packed_value;
 
     obj->f54 = 0;

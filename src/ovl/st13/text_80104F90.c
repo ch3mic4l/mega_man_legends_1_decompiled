@@ -82,7 +82,7 @@ void func_80102D70(StgRec *arg0, StgFx *arg1);
 void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
 extern u32 D_80117590[];
 void func_80102E04(ObjHdr *arg0);
-void func_80103798(StgRec *arg0);
+void Stg_enemy_shot_release(StgRec *arg0);
 extern u32 D_801175AC[];
 void func_801037B8(ObjHdr *arg0);
 void func_80103DF4(StgRec *);
@@ -97,7 +97,7 @@ void func_80104368(StgRec *arg0);
 void func_801045F8(StgRec *arg0);
 extern u32 D_80117630[];
 void func_80104618(ObjHdr *arg0);
-void func_80104A2C(StgRec *arg0);
+void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_80117660[];
 void func_80104AF0(ObjHdr *arg0);
 extern u32 D_80117664[];
@@ -114,8 +114,9 @@ extern u8 D_80118C9D;
 /* Sets f00 = 1, the bytes at +0x1C and +0x1D = -1, the word at +0x14 = an entry of
  * D_8011767C[Game_stage[0]] indexed by D_800C1B61[0], the word at +0x18 = 0, the pair D_80118C9C =
  * -1 and D_80118C9D = 0xFF. Then by Game_stage[0] (0, 9, 14, 19, 20, 26, 29) calls func_8001DCD0
- * with a different code each, sets f08 = 1 and calls Stg_watch_update(record). */
-void func_80104F90(StgRec *rec) {
+ * with a different code each, sets f08 = 1 and calls Stg_watch_update(record).
+ * Slot 0 of the watch record's state table D_80117670 (indexed by f08; slot 1 Stg_watch_update). */
+void Stg_watch_init(StgRec *rec) {
     u32 first;
 
     /* PS1-layout: the words +0x14 and +0x18 and the bytes 0x1C and 0x1D of the record */
@@ -369,8 +370,9 @@ u8 *Pool_take_classE0_object(void);
  * Sce_flag_test(flag) == 0, by cls 0x20/0x40/0x60/0xE0 calls
  * func_80031418/80031498/80031518/80031734 and, if it returns non-NULL, fills the new object from
  * the entry and appends (code, index) to the D_80118C9C pair list. After the loop writes the pair
- * terminator (-1, 0xFF), bytes +0x1C and +0x1D from the header's h2 and h0, and f08 = 1. */
-void func_80105548(StgRec *rec) {
+ * terminator (-1, 0xFF), bytes +0x1C and +0x1D from the header's h2 and h0, and f08 = 1.
+ * Slot 2 of the watch record's state table D_80117670 (indexed by f08; slot 1 Stg_watch_update). */
+void Stg_watch_spawn_list(StgRec *rec) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
     StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, *(u32 *)((u8 *)rec + 0x18 /* PS1-layout */));
@@ -4264,7 +4266,7 @@ void func_8010C764(ObjHdr *h) {
     *(s32 *)(ext + 8) = 0; /* PS1-layout */
 }
 
-void func_8010CAD4(StgRec *);
+void Stg_actor_variant_step(StgRec *);
 void func_8003354C(u8 *);
 
 /* Sets the actor type, life and variant fields from the descriptor table.
@@ -4322,7 +4324,7 @@ void Stg_actor_variant_init(StgRec *actor) {
     actor->f4E = 0x30;
     func_800322A8((u8 *)actor, (u8)actor->fAC, 0); /* (u8) kept: fAC is s8, the plain form loads it with lb where the original has lbu (1 differing line) */
     STG_SET_HALF_PAIR(block->f8, block->fA, 0, 0);
-    func_8010CAD4(actor);
+    Stg_actor_variant_step(actor);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_actor_variant_init);
@@ -4353,8 +4355,9 @@ PS1_LAYOUT(St13Grp1D8, 8);
 /* Per-frame update of a st13 enemy: takes the damage word at 0x350 off the life (hit reactions by mode f09), picks the mode from the distance to the player
  * when it is not hit, runs the mode handler from D_80118490, then plays the hit sounds, starts the 0x348 effect (and, with bit 2 of fCA, the two at the matrices
  * 0x228 and 0x268). The groups at 0xC4, 0x1D8 and 0x348 are reached through pointers the compiler keeps in registers; where the asm uses the record register
- * instead, the code names the record's field. */
-void func_8010CAD4(StgRec *rec) {
+ * instead, the code names the record's field.
+ * Slot 1 of the actor variant's state table (D_80118480), after Stg_actor_variant_init: the per-frame step. */
+void Stg_actor_variant_step(StgRec *rec) {
     SVECTOR ofs;
     VECTOR rot;
     StgTail348 *s = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
@@ -6466,8 +6469,9 @@ extern u16 D_801185C8[];
  * +0x36C; a run of fields zeroed (f08, f09, state, sub.flags among them) and the word at +0x350 =
  * 0x7FFFFFFF. Then by f03: 1 gives func_800322A8(r, 3, 0) and f08 = 3; 2 gives func_800322A8(r, 2,
  * 0), f08 = 7 and mask 0x02 cleared in f00; any other value gives func_800322A8(r, 1, 0) and f08 =
- * 1. */
-void func_80110870(StgRec *rec) {
+ * 1.
+ * Slot 0 of the walking object's two-entry handler table D_80118590. */
+void Stg_walker_init(StgRec *rec) {
     u32 col;
     s32 y;
 

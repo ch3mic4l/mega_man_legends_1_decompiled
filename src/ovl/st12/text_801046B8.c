@@ -280,11 +280,12 @@ void func_801046B8(StgRec *actor) {
     *(u32 *)sub = 0;
 }
 
-s32 func_80104DF8(u8 *);
+s32 Stg_talk_npc_wait_select(u8 *);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 
-/* Switch on f08, then always func_80051B68(obj, 1, -1, 0). 0: func_801045E4(obj), f08++. 1: when func_80104DF8(obj) is non-zero: f08++. 2: temp = func_80031BEC(&pos, Player_work + 0x14, f56, f64); f56 = (f56 + temp) & 0xFFF; when the low halfword of temp is 0 and func_8003A13C() is 0: func_80053A08(0, 0x2A), func_800322A8(obj, 8, 0), f09 = 0, f08++. 3: when D_80098A58 mask 0x08000000 is clear: Camera_move_end_scene_restore(), f08++. 4: when func_8003A13C() is 0: Player_work fBD &= 0xBF, Player_work f00 |= 2, f08 = 1. */
-void func_80104AF8(StgRec *obj) {
+/* Switch on f08, then always func_80051B68(obj, 1, -1, 0). 0: func_801045E4(obj), f08++. 1: when Stg_talk_npc_wait_select(obj) is non-zero: f08++. 2: temp = func_80031BEC(&pos, Player_work + 0x14, f56, f64); f56 = (f56 + temp) & 0xFFF; when the low halfword of temp is 0 and func_8003A13C() is 0: func_80053A08(0, 0x2A), func_800322A8(obj, 8, 0), f09 = 0, f08++. 3: when D_80098A58 mask 0x08000000 is clear: Camera_move_end_scene_restore(), f08++. 4: when func_8003A13C() is 0: Player_work fBD &= 0xBF, Player_work f00 |= 2, f08 = 1.
+ * Slot 1 of the two-entry actor handler table D_80109378. */
+void Stg_talk_npc_step(StgRec *obj) {
     s32 turn;
     PL_WORK *pl;
 
@@ -295,7 +296,7 @@ void func_80104AF8(StgRec *obj) {
         obj->f08 = obj->f08 + 1;
         break;
     case 1:
-        if (func_80104DF8((u8 *)obj) != 0) {
+        if (Stg_talk_npc_wait_select((u8 *)obj) != 0) {
             obj->f08 = obj->f08 + 1;
         }
         break;
@@ -409,8 +410,9 @@ extern s32 D_8010E55C[4];
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
 extern s32 D_800A396C;
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
-/* The same function as st04's func_8010528C (identical asm: tools/families.py). */
-s32 func_80104DF8(u8 *h) {
+/* The same function as st04's func_8010528C (identical asm: tools/families.py).
+ * State 1 of Stg_talk_npc_step: waits for the player to pick this record. */
+s32 Stg_talk_npc_wait_select(u8 *h) {
     StgRec *obj = (StgRec *)h;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     SVECTOR *pos;
@@ -728,8 +730,9 @@ extern u8 D_801093D4[];
  * f54..f58 and the heading f56, the word f64 = 0x40, flag 2, the shape set-up func_8002F9C4, colour 0x4210, the size halfwords f158..f15C from the table
  * D_801093EC indexed by the signed byte +0xE, the table addresses D_801093D4 (f10) and D_801093E0 (f78), the height from the ground (func_80048E6C), the
  * position copy at +0x36C and clears the motion and state bytes; then by the kind byte +3 (0 or any other value, 1, 2) it starts the animation 1, 3 or 2 and
- * sets the state f08 to 1, 3 or 7 (kind 2 also drops flag 2). The table meanings are not decoded, so the function keeps its address name. */
-void func_801057F4(StgRec *rec) {
+ * sets the state f08 to 1, 3 or 7 (kind 2 also drops flag 2). The table meanings are not decoded.
+ * Slot 0 of the walking object's two-entry handler table D_801093B4. */
+void Stg_walker_init(StgRec *rec) {
     s32 size;
 
     rec->f54 = 0;
