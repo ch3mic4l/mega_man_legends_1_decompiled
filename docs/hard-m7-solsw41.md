@@ -109,7 +109,7 @@ source form. No zero or old near-match overrides a refusal.
 | `Camera_move_start_scene_hold` | 6 / 30; 80/80 | Miss above; original zero index is still a device. |
 | `func_8010A9EC` | 6 / 280; 640/644 | Untried: the shadow y store overlaps the eight-byte copy, so moving it above the copy is not independent; stagefam3/stagerule1, prior solsw20/22 and solsw30. |
 | `func_80117B14` | 7 / 255; 316/316 | Miss above; comparison load order remains. |
-| `func_8003B5B4` | 13 / 710; 764/764 | Untried: exact scalar-byte extern contradicts canonical array storage; retry10a/mainrule1 and prior solsw2 already tried the compatible bounded array declaration. |
+| `Stage_choice_setup` | 13 / 710; 764/764 | Untried: exact scalar-byte extern contradicts canonical array storage; retry10a/mainrule1 and prior solsw2 already tried the compatible bounded array declaration. |
 | `func_80039E50` | 25 / 505; 348/348 | Miss above; constant/source-load scheduling remains. |
 | `func_8003A264` | 28 / 590; 336/336 | Miss above; isolated best remains 5 / 75. |
 | `func_8010A380` (st1b) | 44 / 1952; 436/424 | Untried: typed route, narrow heading, reload/shared-tail family forms already tried; stagefam5/retry10b, prior solsw22. |

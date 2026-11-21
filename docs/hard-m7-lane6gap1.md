@@ -40,7 +40,7 @@ and "best" is the best form found by hand or by the permuter. The best forms are
 
 | function | size | before | best | residue |
 |---|---|---|---|---|
-| `func_800358F0` | 928 B | FUNCTIONAL | **MATCH** (457f9b93) | |
+| `Nearobj_pick_nearest` | 928 B | FUNCTIONAL | **MATCH** (457f9b93) | |
 | `func_80033A28` | 856 B | FUNCTIONAL | **MATCH** (d6c0ac62) | |
 | `func_8004E304` | 388 B | FUNCTIONAL | **MATCH** (918bbf18) | the smallest of the seven box tests that share one head; its form carried over to the siblings below |
 | `func_8004E490` | 704 B | 6725 | 235 by hand, 100 permuter | register allocation: x0 and the radius swap registers (`t0`/`t2`); the permuter's form reuses x0's register for the last product |

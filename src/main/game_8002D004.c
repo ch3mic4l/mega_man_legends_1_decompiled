@@ -29,7 +29,7 @@
 
 void func_8002D0D0(u8 *block, u32 offset);
 
-/* Offsets the two shift blocks by the cells cell_a and cell_b (the actor's signed bytes +0x168 and +0x169 in func_8003C4EC): a cell is a place in
+/* Offsets the two shift blocks by the cells cell_a and cell_b (the actor's signed bytes +0x168 and +0x169 in Actor_frame_update): a cell is a place in
  * a grid six columns wide, its row (cell / 6) giving 0x33 << 8 of the offset and its column (cell % 6) 0x2A. rec, the caller's actor record, is
  * not used. */
 void func_8002D004(s32 rec, u32 cell_a, u32 cell_b) {
@@ -1691,72 +1691,72 @@ void SetRotMatrix(MATRIX *m);
 void SetTransMatrix(MATRIX *m);
 s32 RotTrans(SVECTOR *v0, VECTOR *v1, s32 *flag);
 
-/* The twin of func_80030628 for the stage-object records of the overlays: the positions are the halfwords at +0xC4 (x), +0xC6 (y), +0xC8 (z) of obj and pl, and the turn is
- * the heading at +0x56 of obj (the angle is 0x800 - that). Same answer: bits 0, 2, 4 for the signs of b's x, y, z and bits 1, 3, 5 for the scaled magnitude tests against
- * the next axis (see func_80030628). b is the three words of the offset after the turn; a the three halfword shift amounts (SVECTOR / VECTOR views of them in func_80030628). */
-s32 func_80030418(u8 *obj, u8 *pl, s16 *a, s32 *b) {
-    MATRIX m;
-    SVECTOR d;
+/* Rotate the target's offset into the stage object's local axes using its heading.
+ * Store the rotated offset and return its component signs and relative magnitude tests.
+ * Each halfword in scales controls one magnitude test, as in func_80030628. */
+s32 func_80030418(u8 *object, u8 *target, s16 *scales, s32 *offset) {
+    MATRIX rotation;
+    SVECTOR delta;
     s32 flag;
-    s32 r;
+    s32 direction_flags;
     s32 x;
     s32 dy;
 
-    ((s32 *)&m)[1] = 0;
-    ((s32 *)&m)[2] = 0x1000;
-    ((s32 *)&m)[3] = 0;
-    ((s32 *)&m)[4] = 0x1000;
-    ((s32 *)&m)[5] = 0;
-    ((s32 *)&m)[6] = 0;
-    ((s32 *)&m)[7] = 0;
-    d.vx = *(u16 *)(pl + 0xC4) - *(u16 *)(obj + 0xC4); /* PS1-layout */
-    dy = *(u16 *)(pl + 0xC6) - *(u16 *)(obj + 0xC6); /* PS1-layout */
-    d.vy = dy;
-    d.vz = *(u16 *)(pl + 0xC8) - *(u16 *)(obj + 0xC8); /* PS1-layout */
-    ((s32 *)&m)[0] = 0x1000;
-    RotMatrixY(0x800 - *(s16 *)(obj + 0x56), &m); /* PS1-layout */
-    SetRotMatrix(&m);
-    SetTransMatrix(&m);
-    RotTrans(&d, (VECTOR *)b, &flag);
-    x = b[0];
-    r = (u32)x >> 31;
-    if (b[1] < 0) {
-        r |= 4;
+    ((s32 *)&rotation)[1] = 0;
+    ((s32 *)&rotation)[2] = 0x1000;
+    ((s32 *)&rotation)[3] = 0;
+    ((s32 *)&rotation)[4] = 0x1000;
+    ((s32 *)&rotation)[5] = 0;
+    ((s32 *)&rotation)[6] = 0;
+    ((s32 *)&rotation)[7] = 0;
+    delta.vx = *(u16 *)(target + 0xC4) - *(u16 *)(object + 0xC4); /* PS1-layout */
+    dy = *(u16 *)(target + 0xC6) - *(u16 *)(object + 0xC6); /* PS1-layout */
+    delta.vy = dy;
+    delta.vz = *(u16 *)(target + 0xC8) - *(u16 *)(object + 0xC8); /* PS1-layout */
+    ((s32 *)&rotation)[0] = 0x1000;
+    RotMatrixY(0x800 - *(s16 *)(object + 0x56), &rotation); /* PS1-layout */
+    SetRotMatrix(&rotation);
+    SetTransMatrix(&rotation);
+    RotTrans(&delta, (VECTOR *)offset, &flag);
+    x = offset[0];
+    direction_flags = (u32)x >> 31;
+    if (offset[1] < 0) {
+        direction_flags |= 4;
     }
-    if (b[2] < 0) {
-        r |= 0x10;
+    if (offset[2] < 0) {
+        direction_flags |= 0x10;
     } else {
-        s32 sh = 9 - a[0];
+        s32 shift = 9 - scales[0];
 
-        if (x >= 0 ? (s32)((u32)x << sh) < b[2] : (s32)((u32)(-x) << sh) < b[2]) {
-            r |= 2;
+        if (x >= 0 ? (s32)((u32)x << shift) < offset[2] : (s32)((u32)(-x) << shift) < offset[2]) {
+            direction_flags |= 2;
         }
     }
     {
-        s32 t, sh = 9 - a[1];
+        s32 magnitude, shift = 9 - scales[1];
 
-        if (b[1] >= 0) {
-            t = (u32)b[1] << sh;
+        if (offset[1] >= 0) {
+            magnitude = (u32)offset[1] << shift;
         } else {
-            t = (u32)(-b[1]) << sh;
+            magnitude = (u32)(-offset[1]) << shift;
         }
-        if (b[2] >= 0 ? t < b[2] : t < -b[2]) {
-            r |= 8;
+        if (offset[2] >= 0 ? magnitude < offset[2] : magnitude < -offset[2]) {
+            direction_flags |= 8;
         }
     }
     {
-        s32 t, sh = 9 - a[2];
+        s32 magnitude, shift = 9 - scales[2];
 
-        if (b[2] >= 0) {
-            t = (u32)b[2] << sh;
+        if (offset[2] >= 0) {
+            magnitude = (u32)offset[2] << shift;
         } else {
-            t = (u32)(-b[2]) << sh;
+            magnitude = (u32)(-offset[2]) << shift;
         }
-        if (b[0] >= 0 ? t < b[0] : t < -b[0]) {
-            r |= 0x20;
+        if (offset[0] >= 0 ? magnitude < offset[0] : magnitude < -offset[0]) {
+            direction_flags |= 0x20;
         }
     }
-    return r;
+    return direction_flags;
 }
 
 /* func_80030628 with the angle taken from the halfword at +0x56 of the actor record obj; the other four arguments pass through. */
@@ -1903,42 +1903,39 @@ void func_80030968(u8 *obj, PL_WORK *tgt, s32 speed_, s32 cap_, s32 lead_) {
     *(s16 *)(obj + 0x4E) = lead; /* PS1-layout */
 }
 
-/* The launch velocity of a shot from the position `from` to the position `to` (x, y, z halfwords each), at the horizontal-plus-vertical speed `speed`. With
- * d = to - from, dist the 3D and flat the horizontal distance (flat limited to `cap` when cap is not 0):
- *   x and z: speed * d * 256 / dist (8.8 fixed point, the direction scaled to `speed`);
- *   y: speed * dy * 256 / flat, less lead * (flat / 2) / speed, a drop that grows with the flight time flat / speed (lead reads as a gravity-like pull per step; the
- *      reading is a guess from the arithmetic, the callers' use is not traced);
- * the three go to vel[0..2] and *steps is dist / speed (the flight time in steps). When dist or speed is 0 the velocity and *steps are 0. The halfword
- * arguments arrive as full words and are narrowed in the prologue. */
+/* Computes 8.8 launch velocity and a step count between two halfword positions for func_80030968.
+ * cap limits the horizontal distance in the vertical calculation, and lead reduces vertical
+ * velocity in proportion to flight time. A zero distance or speed clears both outputs. The
+ * original narrows the three word arguments to halfwords in the prologue. */
 void func_800309E0(s16 *from, s16 *to, s16 *vel, s16 *steps, s32 speed_, s32 cap_, s32 lead_) {
     s16 speed = speed_;
     s16 cap = cap_;
     s16 lead = lead_;
-    VECTOR d;    /* to - from */
-    VECTOR v;    /* the velocity, 8.8 fixed point */
-    s32 dist;    /* 3D distance */
-    s32 flat;    /* horizontal distance, limited to cap */
+    VECTOR delta;    /* to - from */
+    VECTOR velocity;    /* the velocity, 8.8 fixed point */
+    s32 distance;    /* 3D distance */
+    s32 horizontal_distance;    /* horizontal distance, limited to cap */
 
-    d.vx = to[0] - from[0];
-    d.vy = to[1] - from[1];
-    d.vz = to[2] - from[2];
-    dist = SquareRoot0(d.vx * d.vx + d.vy * d.vy + d.vz * d.vz);
-    flat = SquareRoot0(d.vx * d.vx + d.vz * d.vz);
-    if (cap != 0 && !(flat < cap)) {
-        flat = cap;
+    delta.vx = to[0] - from[0];
+    delta.vy = to[1] - from[1];
+    delta.vz = to[2] - from[2];
+    distance = SquareRoot0(delta.vx * delta.vx + delta.vy * delta.vy + delta.vz * delta.vz);
+    horizontal_distance = SquareRoot0(delta.vx * delta.vx + delta.vz * delta.vz);
+    if (cap != 0 && !(horizontal_distance < cap)) {
+        horizontal_distance = cap;
     }
-    if (dist != 0 && speed != 0) {
-        v.vx = (s32)((u32)(speed * d.vx) << 8) / dist;
-        if (flat != 0) {
-            v.vy = (speed * (s32)((u32)d.vy << 8)) / flat - (lead * (flat >> 1)) / speed;
+    if (distance != 0 && speed != 0) {
+        velocity.vx = (s32)((u32)(speed * delta.vx) << 8) / distance;
+        if (horizontal_distance != 0) {
+            velocity.vy = (speed * (s32)((u32)delta.vy << 8)) / horizontal_distance - (lead * (horizontal_distance >> 1)) / speed;
         } else {
-            v.vy = speed * (s32)((u32)d.vy << 8);
+            velocity.vy = speed * (s32)((u32)delta.vy << 8);
         }
-        v.vz = (s32)((u32)(speed * d.vz) << 8) / dist;
-        vel[0] = v.vx;
-        vel[1] = v.vy;
-        vel[2] = v.vz;
-        *steps = dist / speed;
+        velocity.vz = (s32)((u32)(speed * delta.vz) << 8) / distance;
+        vel[0] = velocity.vx;
+        vel[1] = velocity.vy;
+        vel[2] = velocity.vz;
+        *steps = distance / speed;
     } else {
         vel[0] = 0;
         vel[1] = 0;
@@ -1990,34 +1987,35 @@ s16 func_80030D30(s16 *from, s16 *to, s16 speed, s16 cap, s16 gravity) {
     return result;
 }
 
-/* Aims the effect record `obj` at the point `to` (a StgPos: three halfwords; the record's own position is the halfwords at +0x14..+0x18): the velocity halfwords +0x44..+0x48 are the difference scaled to `spd`
- * (the 16-bit speed times the difference << 8, over the 3D distance), +0x4A the number of steps (distance / speed); a distance of 0 clears all four. +0x4C..+0x50 are cleared either way. */
-void func_80030EE8(u8 *obj, StgPos *to, s32 spd) {
-    VECTOR d;
-    VECTOR v;
-    s32 dist;
+/* Aim an effect record at a point. Store the scaled 8.8 velocity and the number of steps.
+ * A zero distance clears both outputs. A nonzero distance requires a nonzero speed.
+ * The three other movement halfwords are cleared in either case. */
+void func_80030EE8(u8 *effect, StgPos *target, s32 speed) {
+    VECTOR delta;
+    VECTOR velocity;
+    s32 distance;
 
-    d.vx = to->x - *(s16 *)(obj + 0x14); /* PS1-layout */
-    d.vy = to->y - *(s16 *)(obj + 0x16); /* PS1-layout */
-    d.vz = to->z - *(s16 *)(obj + 0x18); /* PS1-layout */
-    dist = SquareRoot0(d.vx * d.vx + d.vy * d.vy + d.vz * d.vz);
-    if (dist != 0) {
-        v.vx = (s32)((u32)((s16)spd * d.vx) << 8) / dist;
-        v.vy = (s32)((u32)((s16)spd * d.vy) << 8) / dist;
-        v.vz = (s32)((u32)((s16)spd * d.vz) << 8) / dist;
-        *(s16 *)(obj + 0x44) = v.vx; /* PS1-layout */
-        *(s16 *)(obj + 0x46) = v.vy; /* PS1-layout */
-        *(s16 *)(obj + 0x48) = v.vz; /* PS1-layout */
-        *(s16 *)(obj + 0x4A) = dist / (s16)spd; /* PS1-layout */
+    delta.vx = target->x - *(s16 *)(effect + 0x14); /* PS1-layout */
+    delta.vy = target->y - *(s16 *)(effect + 0x16); /* PS1-layout */
+    delta.vz = target->z - *(s16 *)(effect + 0x18); /* PS1-layout */
+    distance = SquareRoot0(delta.vx * delta.vx + delta.vy * delta.vy + delta.vz * delta.vz); /* Caching x/y/z alone changes 14/17/15 lines, 484 B to 488/492/492 B. */
+    if (distance != 0) {
+        velocity.vx = (s32)((u32)((s16)speed * delta.vx) << 8) / distance;
+        velocity.vy = (s32)((u32)((s16)speed * delta.vy) << 8) / distance;
+        velocity.vz = (s32)((u32)((s16)speed * delta.vz) << 8) / distance;
+        *(s16 *)(effect + 0x44) = velocity.vx; /* PS1-layout */
+        *(s16 *)(effect + 0x46) = velocity.vy; /* PS1-layout */
+        *(s16 *)(effect + 0x48) = velocity.vz; /* PS1-layout */
+        *(s16 *)(effect + 0x4A) = distance / (s16)speed; /* PS1-layout */
     } else {
-        *(s16 *)(obj + 0x44) = 0; /* PS1-layout */
-        *(s16 *)(obj + 0x46) = 0; /* PS1-layout */
-        *(s16 *)(obj + 0x48) = 0; /* PS1-layout */
-        *(s16 *)(obj + 0x4A) = 0; /* PS1-layout */
+        *(s16 *)(effect + 0x44) = 0; /* PS1-layout */
+        *(s16 *)(effect + 0x46) = 0; /* PS1-layout */
+        *(s16 *)(effect + 0x48) = 0; /* PS1-layout */
+        *(s16 *)(effect + 0x4A) = 0; /* PS1-layout */
     }
-    *(s16 *)(obj + 0x4C) = 0; /* PS1-layout */
-    *(s16 *)(obj + 0x4E) = 0; /* PS1-layout */
-    *(s16 *)(obj + 0x50) = 0; /* PS1-layout */
+    *(s16 *)(effect + 0x4C) = 0; /* PS1-layout */
+    *(s16 *)(effect + 0x4E) = 0; /* PS1-layout */
+    *(s16 *)(effect + 0x50) = 0; /* PS1-layout */
 }
 
 /* The bearing from the position `a` to `b`, each a VECTOR of 16.16 words (x +0, z +8), 0..0xFFF: func_80031198's twin on words (catan of dx / (dz >> 12), +0x800; the dz == 0 case

@@ -24,7 +24,7 @@ A zero is a measurement, not a promotion: st0e's existing C uses a refused devic
 | `func_80046008` | main/game_80043F34 | 2 / 260 / 36:36 | Untried: exact in-pool twin of the preceding wrapper, same blocker. |
 | `func_800D8D08` | shl_0d/text | 45 / 443 / 768:776 | Fresh miss: natural word widths; see below. |
 | `func_800D8988` | shl_0d/text | 19 / 684 / 212:228 | Untried: the explicit 11-02 ruling still refuses the +0xBC pointer, which accesses one distinct field. Prior solsw14 and hard-m7-leftover1 already cover saturation/return forms. |
-| `func_8003B5B4` | main/game_8003B5B4 | 13 / 710 / 764:764 | Untried: canonical array's byte accesses versus the refused scalar extern. hard-m7-retry10a and prior solsw2 already cover the compatible bounded-array probe. |
+| `Stage_choice_setup` | main/game_8003B5B4 | 13 / 710 / 764:764 | Untried: canonical array's byte accesses versus the refused scalar extern. hard-m7-retry10a and prior solsw2 already cover the compatible bounded-array probe. |
 | `Stage_effect_pickup_test` | main/game_80043F34 | 22 / 810 / 296:296 | Fresh miss: existing whole record, word-sized reach and native pointers; see below. |
 | `func_8004441C` | main/game_80043F34 | 115 / 1360 / 1308:1296 | Untried: prior solsw9 already measured the genuine embedded velocity/acceleration member and its two honest field uses; allocation remains. |
 | `func_80046B34` | main/game_80043F34 | 65 / 1875 / 1032:1028 | Untried: count/row decoding, true spray records and consumed-row reuse already tried in hard-m7-maintwentyfirst1, hard-m7-mainbig5 and prior solsw9. |

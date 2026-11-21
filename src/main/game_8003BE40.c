@@ -160,43 +160,43 @@ void Actor_stage_reset(void *actor, s32 restore_save) {
     }
 }
 
-extern u16 D_800C0C26[], D_800C0F96[], D_800C0FE6[]; /* rows of Game_work (outside the gp window: []); four halfwords each at +0, +4, +6, +8 */
+extern u16 D_800C0C26[], D_800C0F96[], D_800C0FE6[]; /* first pad input and two scripted input rows; [] keeps absolute addressing */
 void func_8003C418(void *rec);
 
-/* Player record i of D_800B51B0, and its pose halfwords +0x11C..+0x122 (not named in PL_WORK yet). */
+/* Player record i of D_800B51B0, and its input halfwords +0x11C..+0x122 (not named in PL_WORK yet). */
 #define PL(i) (((PL_WORK *)D_800B51B0)[i])
-#define PL_POSE16(i, o) (*(u16 *)((u8 *)&PL(i) + 0x11C + (o))) /* PS1-layout */
-#define PL_POSE32(i, o) (*(u32 *)((u8 *)&PL(i) + 0x11C + (o))) /* PS1-layout */
-/* Copies the four halfwords of a table row (at +0, +4, +6, +8) to player i's pose halfwords. */
-#define SET_POSE(i, row) \
-    (PL_POSE16(i, 0) = (row)[0], PL_POSE16(i, 2) = (row)[2], PL_POSE16(i, 4) = (row)[3], PL_POSE16(i, 6) = (row)[4])
-#define CLEAR_POSE(i) (PL_POSE32(i, 0) = 0, PL_POSE32(i, 4) = 0)
+#define PL_INPUT16(i, o) (*(u16 *)((u8 *)&PL(i) + 0x11C + (o))) /* PS1-layout */
+#define PL_INPUT32(i, o) (*(u32 *)((u8 *)&PL(i) + 0x11C + (o))) /* PS1-layout */
+/* Copies the four halfwords of an input row (at +0, +4, +6, +8) to player i. */
+#define SET_INPUT(i, row) \
+    (PL_INPUT16(i, 0) = (row)[0], PL_INPUT16(i, 2) = (row)[2], PL_INPUT16(i, 4) = (row)[3], PL_INPUT16(i, 6) = (row)[4])
+#define CLEAR_INPUT(i) (PL_INPUT32(i, 0) = 0, PL_INPUT32(i, 4) = 0)
 /* The first player's position, fix and rotation back from the saved copies, and bit 4 of fBD cleared. */
 #define RESTORE_SAVED() \
     (PL(0).pos = PL(0).savedPos, PL(0).fix = PL(0).savedFix, PL(0).rot = PL(0).savedRot, PL(0).fBD &= 0xEF)
 
-/* For each of the two players' actor records (whose flags at +0 and +6 have bit 0 in common): picks the pose halfwords from a table row by
- * the state byte fBD (bit 6: zeroed; bit 5: the second row; else the first), and, for the first player only, unless the first row was taken,
- * when bit 4 is set takes back the saved position, fix and rotation (savedPos, savedFix, savedRot) and clears the bit; then calls
- * func_8003C418. Each field is written through the record, as the asm reaches it: by its own absolute address. The bit-4 test is written in
- * both arms, which cc1 merges (one test after the if: 4 differing lines; two calls of func_8003C418: 89 lines, 616 against 604 B). */
-void func_8003C07C(void) {
-    s32 st;
+/* Game_step_frame calls this for live players. Copies a pad or scripted input row into
+ * each player record, or clears the input. Restores player 0's saved pose when requested
+ * on the scripted or cleared path, then advances the player mode and animation. */
+/* The status tests and calls follow the original's merged control flow: one restore
+ * test after the if costs 4 listing lines; two separate mode calls cost 89 lines (604 -> 616 B). */
+void Player_step_input(void) {
+    s32 input_flags;
 
     if ((s8)PL(0).f00 & PL(0).f06 & 1) {
-        st = PL(0).fBD;
-        if (!(st & 0x40)) {
-            if (!(st & 0x20)) {
-                SET_POSE(0, D_800C0C26);
+        input_flags = PL(0).fBD;
+        if (!(input_flags & 0x40)) {
+            if (!(input_flags & 0x20)) {
+                SET_INPUT(0, D_800C0C26);
             } else {
-                SET_POSE(0, D_800C0F96);
-                if (st & 0x10) {
+                SET_INPUT(0, D_800C0F96);
+                if (input_flags & 0x10) {
                     RESTORE_SAVED();
                 }
             }
         } else {
-            CLEAR_POSE(0);
-            if (st & 0x10) {
+            CLEAR_INPUT(0);
+            if (input_flags & 0x10) {
                 RESTORE_SAVED();
             }
         }
@@ -204,31 +204,31 @@ void func_8003C07C(void) {
     }
     if ((s8)PL(1).f00 & PL(1).f06 & 1) {
         if (!(PL(1).fBD & 0x40)) {
-            SET_POSE(1, D_800C0FE6);
+            SET_INPUT(1, D_800C0FE6);
         } else {
-            CLEAR_POSE(1);
+            CLEAR_INPUT(1);
         }
         func_8003C418(&PL(1));
     }
 }
 
-void func_8003C4EC(u8 *rec);
+void Actor_frame_update(u8 *rec);
 
 /* For each of the two player records (Player_work, 0x5F4 bytes apart) that is live (bit 0 of the flag byte and of the mask byte at +6): updates
- * it with func_8003C4EC, and unless the bytes at +0x449 and +0x110 are set starts func_800341BC on the record's +0x3E8 block with the
+ * it with Actor_frame_update, and unless the bytes at +0x449 and +0x110 are set starts func_800341BC on the record's +0x3E8 block with the
  * record's byte +1 and its +0x188 block (the second record passes 0x2000 where the first passes 0).
  * The two records written out, as the asm has them: cc1 reaches each field of D_800B51B0[i] by its own absolute address (D_800B51B6,
  * D_800B55F9, ...) and keeps only the record's address in s0. As a loop over a record pointer: 69 differing lines, 200 against 320 B; unrolled
  * through one record pointer: 4 lines. */
 void Player_records_update(void) {
     if ((s8)PL(0).f00 & PL(0).f06 & 1) {
-        func_8003C4EC((u8 *)&PL(0));
+        Actor_frame_update((u8 *)&PL(0));
         if ((s8)PL(0).f449 == 0 && (s8)PL(0).f110 == 0) {
             func_800341BC((u8 *)&PL(0) + 0x3E8, 0x20, 0, 0, ((u8 *)&PL(0))[1], (u8 *)&PL(0) + 0x188, 0x02000000, 0x800000, 0); /* PS1-layout */
         }
     }
     if ((s8)PL(1).f00 & PL(1).f06 & 1) {
-        func_8003C4EC((u8 *)&PL(1));
+        Actor_frame_update((u8 *)&PL(1));
         if ((s8)PL(1).f449 == 0 && (s8)PL(1).f110 == 0) {
             func_800341BC((u8 *)&PL(1) + 0x3E8, 0x20, 0, 0x2000, ((u8 *)&PL(1))[1], (u8 *)&PL(1) + 0x188, 0x02000000, 0x800000, 0); /* PS1-layout */
         }
@@ -293,19 +293,13 @@ void func_8002D004(s32 rec, u32 cell_a, u32 cell_b);
 void func_800329D4(void *rec);
 void Actor_pose_build(void *rec);
 
-/* The per-frame update of a player record: the state byte +0x74 (1 = standing on something, 0 = free) and its two neighbours (+0x75, +0x76),
- * the action bytes +8, +9, +0xA. In order: a jump pressed (+0x7C bit 0x2000) in action 7 or 8 below phase 4 starts sound 0x15 and phase 4;
- * actions 1 and 2 with +0x76 set (and action 3) call func_80053158 / func_8005331C with the word +0xC0; with Sce_flag_test(0x200) zero,
- * func_80050C2C; in action 1 or 2 with +0x74 and +0x76 clear the height +0x16 is compared with the floor at func_80048E6C minus the halfword
- * at +0xA of the block +0x78: more than 0x20 above it starts the fall (action 7, phase 4, +0x74 = 1, with sounds 0x8E and 0x8F when leaving
- * action 3 before phase 5 and func_800394AC when leaving action 0xE), below it the height snaps up to the floor (+0x20 gets the 16.16 value);
- * func_8004B414 negative resets the position from the saved one (+0x2C..+0x3C) and clears the state; then the pose (func_8002D004,
- * func_800329D4, Actor_pose_build) and, with the flag bit 2, func_8002C794. The record is accessed at raw byte offsets.
- * Proposed name: Actor_frame_update (not renamed: consumers in another lane's files). */
+/* Player_records_update calls this for each live actor. Applies attachment and floor
+ * collision, starts a fall or snaps to the floor as needed, and restores the saved position
+ * if the move fails. Then updates the animation data and builds the actor's pose. */
 /* PS1-layout */
-void func_8003C4EC(u8 *rec) {
-    s32 y;
-    s32 floor;
+void Actor_frame_update(u8 *rec) {
+    s32 actor_height;
+    s32 floor_height;
 
     if (*(s8 *)(rec + 0x74) == 1 && (*(u16 *)(rec + 0x7C) & 0x2000) && (u8)(rec[9] - 7) < 2 && rec[0xA] < 4) {
         Actor_anim_request(rec, 0x15, 0, 1);
@@ -323,9 +317,9 @@ void func_8003C4EC(u8 *rec) {
         func_80050C2C(rec);
     }
     if ((u8)(rec[8] - 1) < 2 && (*(u32 *)(rec + 0x74) & 0xFF00FF) == 0) {
-        y = *(s16 *)(rec + 0x16);
-        floor = func_80048E6C(rec) - *PS1_P(s16, *(u32 *)(rec + 0x78) + 0xA);
-        if (y < floor - 0x20) {
+        actor_height = *(s16 *)(rec + 0x16); /* PS1-layout */
+        floor_height = func_80048E6C(rec) - *PS1_P(s16, *(u32 *)(rec + 0x78) + 0xA); /* PS1-layout */
+        if (actor_height < floor_height - 0x20) {
             if (*(s8 *)(rec + 0x75) == 0) {
                 if (rec[9] == 0xE) {
                     func_800394AC();
@@ -344,9 +338,9 @@ void func_8003C4EC(u8 *rec) {
                 rec[0x111] = 0;
             }
             rec[0x74] = 1;
-        } else if (*(s16 *)(rec + 0x16) < floor) {
-            *(s16 *)(rec + 0x16) = floor;
-            *(s32 *)(rec + 0x20) = (u32)floor << 16; /* PS1-layout */
+        } else if (*(s16 *)(rec + 0x16) < floor_height) { /* PS1-layout */
+            *(s16 *)(rec + 0x16) = floor_height; /* PS1-layout */
+            *(s32 *)(rec + 0x20) = (u32)floor_height << 16; /* PS1-layout */
         }
     }
     if (func_8004B414(rec) < 0) {
@@ -460,7 +454,7 @@ void func_80051BAC(u8 *rec);
  * +0xB2, +0x74 to +0x75 and +0x76 to +0x77 and clears the bit 0x08 of +0xBD, then runs the collision test func_8004AF28 on the position: a nonzero result starts
  * action 0xA with that value in +0xB; a zero result with +8 = 0xA00 (byte +9 = 0xA, byte +0xA = 0) sets phase 1. The flag byte +6 gets bits 0 and 1 (action 0 with
  * +0x449 zero and +0x110 zero: and Player_hit_react runs; a countdown +0x111 in +0x110 > 0 clears bit 1 while it has bit 1 set, and ends at 0 with +0x71 cleared).
- * +0x174 bits 6 and 7 select func_80042734 (0x80) or func_800426F8; +0x188 is cleared. Unless +0xBD has bit 7, the handlers D_80089FF8[+9] and then
+ * +0x174 bits 6 and 7 select Weapon_dispatch_normal (0x80) or Weapon_dispatch_special; +0x188 is cleared. Unless +0xBD has bit 7, the handlers D_80089FF8[+9] and then
  * D_80089FA4[+9] (the byte read again) run on the record; func_8004B414 with +0x74 = 1, its bit 0x2000 set, action 7 or 8 below phase 4 starts sound 0x15
  * (Actor_anim_request) and phase 4; func_80051BAC ends it. The record is accessed at raw byte offsets: the position
  * copy is an SVECTOR then a VECTOR, which is what gives the asm its unaligned and aligned word moves. */
@@ -519,9 +513,9 @@ void Actor_action_step(u8 *rec) {
     *(s32 *)(rec + 0x188) = 0;
     if (mode_bits != 0) {
         if (mode_bits == 0x80) {
-            func_80042734(rec);
+            Weapon_dispatch_normal(rec);
         } else {
-            func_800426F8(rec);
+            Weapon_dispatch_special(rec);
         }
     }
     if (!(*(s8 *)(rec + 0xBD) & 0x80)) {
@@ -807,24 +801,24 @@ struct PosSrc;
 struct PosDst;
 void func_80042528(struct PosSrc *src, struct PosDst *dst, s16 mode);
 
-/* An actor record's step machine on the phase byte +0xA (the button-held halfword +0x11C, the previous one +0x11E): phase 0 starts animation 0x38; 1 sends
+/* An actor record's step machine on the phase byte +0xA (the button-held halfword +0x11C, the press edges +0x11E): phase 0 starts animation 0x38; 1 sends
  * the pool command 0x89 for the buttons of +0x128 / +0x12A; 2, 3 wait for the byte +0xA6 and the end of the move (+0xA7 = -1, cue 0x8C); 4 picks the
  * turn rate and the animation (0x39 / 0x3C / 0x3D) from the held button groups (+0x124.., +0x12C, +0x12E) and moves the record with Actor_move_local;
- * 5 slows it down and resets. Phases 3 and 4 send the same command again for the buttons of the previous frame. Form notes: the two button groups are
+ * 5 slows it down and resets. Phases 3 and 4 send the same command again for newly pressed buttons. Form notes: the two button groups are
  * separate locals and the groups' masks are written `held & group` (the operand order of the `and` follows the pseudo numbers); `mask` is built from a
  * second load of +0x12E (a shared local: 7 differing lines). */
 /* PS1-layout */
-void func_8003D1E0(u8 *rec) {
+void Actor_action_steer_forward(u8 *rec) {
     /* PS1-layout */
     u16 held = *(u16 *)(rec + 0x11C); /* u16: as u32 or s32, 5 differing lines */
     /* PS1-layout */
-    u16 held2 = *(u16 *)(rec + 0x11E); /* u16: as u32 or s32, 2 differing lines */
-    u8 *cmd;
-    s32 turn;
-    u16 grp; /* u16: as u32 or s32, 5 differing lines */
-    u16 grp2; /* u16: as u32 or s32, 34 differing lines, 1,276 -> 1,284 B */
+    u16 pressed_buttons = *(u16 *)(rec + 0x11E); /* u16: as u32 or s32, 2 differing lines */
+    u8 *command;
+    s32 turn_side;
+    u16 primary_speed_mask; /* u16: as u32 or s32, 5 differing lines */
+    u16 turn_side_mask; /* u16: as u32 or s32, 34 differing lines, 1,276 -> 1,284 B */
     s32 mask;
-    s32 both;
+    s32 held_turn_buttons;
 
     switch (rec[0xA]) { /* PS1-layout */
     case 0:
@@ -835,19 +829,19 @@ void func_8003D1E0(u8 *rec) {
         break;
     case 1:
         if (*(u16 *)(rec + 0x128) & held) { /* PS1-layout */
-            cmd = func_80031618();
-            if (cmd != 0) {
-                cmd[0] = 1; /* PS1-layout */
-                cmd[2] = 0x89; /* PS1-layout */
-                cmd[3] = 0; /* PS1-layout */
+            command = func_80031618();
+            if (command != 0) {
+                command[0] = 1; /* PS1-layout */
+                command[2] = 0x89; /* PS1-layout */
+                command[3] = 0; /* PS1-layout */
             }
         }
         if (*(u16 *)(rec + 0x12A) & held) { /* PS1-layout */
-            cmd = func_80031618();
-            if (cmd != 0) {
-                cmd[0] = 1; /* PS1-layout */
-                cmd[2] = 0x89; /* PS1-layout */
-                cmd[3] = 1; /* PS1-layout */
+            command = func_80031618();
+            if (command != 0) {
+                command[0] = 1; /* PS1-layout */
+                command[2] = 0x89; /* PS1-layout */
+                command[3] = 1; /* PS1-layout */
             }
         }
         rec[0xA]++; /* PS1-layout */
@@ -869,45 +863,45 @@ void func_8003D1E0(u8 *rec) {
         rec[0xA]++; /* PS1-layout */
         /* fall through */
     case 4:
-        grp = *(u16 *)(rec + 0x124); /* PS1-layout */
-        if (held & (grp | *(u16 *)(rec + 0x126))) { /* PS1-layout */
-            if (held & grp) {
-                turn = func_80042044(rec, 0x10, 0x10);
+        primary_speed_mask = *(u16 *)(rec + 0x124); /* PS1-layout */
+        if (held & (primary_speed_mask | *(u16 *)(rec + 0x126))) { /* PS1-layout */
+            if (held & primary_speed_mask) {
+                turn_side = func_80042044(rec, 0x10, 0x10);
                 *(s16 *)(rec + 0x44) = 0x400; /* PS1-layout */
                 *(u16 *)(rec + 0x48) = 0xC0; /* PS1-layout */
             } else {
-                turn = func_80042044(rec, 0x20, 0x20);
+                turn_side = func_80042044(rec, 0x20, 0x20);
                 *(s16 *)(rec + 0x44) = 0x280; /* PS1-layout */
                 *(u16 *)(rec + 0x48) = 0x140; /* PS1-layout */
-                cmd = func_80031618();
-                if (cmd != 0) {
-                    func_80042528((struct PosSrc *)rec, (struct PosDst *)cmd, 1);
+                command = func_80031618();
+                if (command != 0) {
+                    func_80042528((struct PosSrc *)rec, (struct PosDst *)command, 1);
                 }
-                cmd = func_80031618();
-                if (cmd != 0) {
-                    func_80042528((struct PosSrc *)rec, (struct PosDst *)cmd, 2);
+                command = func_80031618();
+                if (command != 0) {
+                    func_80042528((struct PosSrc *)rec, (struct PosDst *)command, 2);
                 }
             }
         } else {
-            turn = func_80042044(rec, 0x18, 0x18);
+            turn_side = func_80042044(rec, 0x18, 0x18);
             *(s16 *)(rec + 0x44) = 0x340; /* PS1-layout */
             *(u16 *)(rec + 0x48) = 0x100; /* PS1-layout */
         }
         mask = *(u16 *)(rec + 0x12C) | *(u16 *)(rec + 0x12E); /* PS1-layout */
-        grp2 = *(u16 *)(rec + 0x12E); /* PS1-layout */
-        both = held & mask;
-        if (both != 0 && both != mask) {
-            if (held & grp2) {
-                if (turn == 0) {
-                    turn = 1;
+        turn_side_mask = *(u16 *)(rec + 0x12E); /* PS1-layout */
+        held_turn_buttons = held & mask;
+        if (held_turn_buttons != 0 && held_turn_buttons != mask) {
+            if (held & turn_side_mask) {
+                if (turn_side == 0) {
+                    turn_side = 1;
                 }
                 *(u16 *)(rec + 0x48) = -*(u16 *)(rec + 0x48); /* PS1-layout */
                 if (!(held & (*(u16 *)(rec + 0x128) | *(u16 *)(rec + 0x12A)))) { /* PS1-layout */
                     *(s16 *)(rec + 0xB4) = 0x40; /* PS1-layout */
                 }
             } else {
-                if (turn == 0) {
-                    turn = 2;
+                if (turn_side == 0) {
+                    turn_side = 2;
                 }
                 if (!(held & (*(u16 *)(rec + 0x128) | *(u16 *)(rec + 0x12A)))) { /* PS1-layout */
                     *(s16 *)(rec + 0xB4) = -0x40; /* PS1-layout */
@@ -916,7 +910,7 @@ void func_8003D1E0(u8 *rec) {
         } else {
             *(u16 *)(rec + 0x48) = 0; /* PS1-layout */
         }
-        switch (turn) {
+        switch (turn_side) {
         case 0:
             Actor_anim_request(rec, 0x39, 0, 0);
             func_8001A008(0x8F, 0, 0);
@@ -956,20 +950,20 @@ void func_8003D1E0(u8 *rec) {
         break;
     }
     if ((u32)(rec[0xA] - 3) < 2) { /* PS1-layout */
-        if (*(u16 *)(rec + 0x12A) & held2) { /* PS1-layout */
-            cmd = func_80031618();
-            if (cmd != 0) {
-                cmd[0] = 1; /* PS1-layout */
-                cmd[2] = 0x89; /* PS1-layout */
-                cmd[3] = 1; /* PS1-layout */
+        if (*(u16 *)(rec + 0x12A) & pressed_buttons) { /* PS1-layout */
+            command = func_80031618();
+            if (command != 0) {
+                command[0] = 1; /* PS1-layout */
+                command[2] = 0x89; /* PS1-layout */
+                command[3] = 1; /* PS1-layout */
             }
         }
-        if (*(u16 *)(rec + 0x128) & held2) { /* PS1-layout */
-            cmd = func_80031618();
-            if (cmd != 0) {
-                cmd[0] = 1; /* PS1-layout */
-                cmd[2] = 0x89; /* PS1-layout */
-                cmd[3] = 0; /* PS1-layout */
+        if (*(u16 *)(rec + 0x128) & pressed_buttons) { /* PS1-layout */
+            command = func_80031618();
+            if (command != 0) {
+                command[0] = 1; /* PS1-layout */
+                command[2] = 0x89; /* PS1-layout */
+                command[3] = 0; /* PS1-layout */
             }
         }
     }
@@ -1020,13 +1014,11 @@ void func_8003D6DC(u8 *rec) {
     func_80042044(rec, turn_step, turn_limit);
 }
 
-/* A turn action of an actor record (like Actor_action_side_step an action run by Actor_action_step; the play path reaches it with R2, LEFT, CIRCLE), PS1-layout. Phase 0 (byte +0xA) picks the turn by the signed byte
- * +0x112: 1 gives the step -0x80 and the wanted button word +0x12C, 2 gives +0x100 and +0x126, 3 gives +0x80 and +0x12E (any other value leaves the step and the word as they were) and goes on to phase 1.
- * Phase 1 clears the word +0x164 unless the pad word +0x11C holds a button of it and none of the other direction words (+0x124, +0x126, +0x12C, +0x12E), adds the step +0x10E to the angle +0x56 and to the
- * counter +0x116 (both masked to 12 bits) and, when the counter is back at 0, ends the turn: clears +0x112 and +0x9, sets the phase halfword +0xA to 0x100 when the word +0x164 is still set, else 0, and calls
- * func_800423C8. Every call then, with no bit of 0xC0 in the signed byte +0x174 and +0x177 zero, clears +0xB4 and starts animation 0 (Actor_anim_request). The name stays: the turn's use is not seen. */
+/* Action 5 turns by fixed steps for the selected direction.
+ * It tracks the requested button while turning and clears the action when
+ * the accumulated turn reaches the end. */
 /* PS1-layout */
-void func_8003D7D4(u8 *rec) {
+void Actor_action_snap_turn(u8 *rec) {
     switch (rec[0xA]) {
     case 0:
         switch (*(s8 *)(rec + 0x112)) {
@@ -1045,10 +1037,10 @@ void func_8003D7D4(u8 *rec) {
         }
         rec[0xA]++;
     case 1: {
-        u32 pad = *(u16 *)(rec + 0x11C); /* PS1-layout */
-        s32 want = *(s16 *)(rec + 0x164); /* PS1-layout */
+        u32 held = *(u16 *)(rec + 0x11C); /* PS1-layout */
+        s32 turn_button = *(s16 *)(rec + 0x164); /* PS1-layout */
 
-        if (!(pad & want) || (pad & (*(u16 *)(rec + 0x124) | *(u16 *)(rec + 0x126) | (*(u16 *)(rec + 0x12C) | *(u16 *)(rec + 0x12E))) & ~want)) {
+        if (!(held & turn_button) || (held & (*(u16 *)(rec + 0x124) | *(u16 *)(rec + 0x126) | (*(u16 *)(rec + 0x12C) | *(u16 *)(rec + 0x12E))) & ~turn_button)) { /* PS1-layout: actor direction masks at +0x124, +0x126, +0x12C and +0x12E. */
             *(s16 *)(rec + 0x164) = 0;
         }
         *(u16 *)(rec + 0x56) = (*(u16 *)(rec + 0x56) + *(u16 *)(rec + 0x10E)) & 0xFFF;
@@ -1108,19 +1100,14 @@ void Actor_action_side_step(u8 *rec) {
 
 void Actor_stick_step(u8 *rec, s16 idx);
 
-/* One step of the scripted action of a player record by its phase byte +0xA (the action +9 is the one Actor_stick_step sets to 8 with phase 6 when the feet leave the ground).
- * Phase 0 clears the stick state (+0x112, +0x116, +0xB4 and, unless the mask +0x11C meets +0x148, +0x48), starts animation 0x10 (Actor_action_flags_reset keeps +0xAC/+0xA4 in +0x104/+0x100
- * first). Phase 1, once the signed byte +0xA7 is -1: +0x74 = 1, +0xAD = +0xAC, +0x46 = -0x320 or -0x1C0 by bit 0 of +0x16B, animation 0x11, one stick step (E068 with index 0), sound 0x92.
- * Phase 2 steps the stick with the index +0x112; with the mask meeting +0x138 it adds 0x30 to +0x46 and, when that is not negative, starts animation 0x12 and skips to phase 4, else
- * phase 3. Phase 3 steps and adds 0x240 to +0x46 while -h >= 0x241, else animation 0x12, +0x46 = 0, phase 5. Phase 4 starts animation 0x12 and runs phase 5, which steps and adds 0x30
- * to +0x46. Phase 6 and anything above: nothing. The mask is the halfword loaded at entry.
- * MATCHING (m7-farmperm3, from a farm permuter best of score 5; the native test src/pc/functest/func_8003DA34.c stays). Two things made it: an explicit `case 6:` before default (the original's
- * table has seven entries; without it the range test is `sltiu 6`), and phase 2's sum stored and kept in one expression, h = (*(s16 *)(rec + 0x46) = ... + 0x30). */
+/* Actor action 7, started by func_800406A8 on the jump button. Wait for the take-off animation,
+ * then set upward speed and steer with Actor_stick_step. Releasing the button shortens the rise.
+ * The seven jump-table slots include an explicit empty case 6. */
 /* PS1-layout */
-void func_8003DA34(u8 *rec) {
-    /* mask is u16 (u32 or s32 is 2 differing lines) and h is s16 (s32 is 31 differing lines: the sign extension of the stored sum) */
-    u16 mask = *(u16 *)(rec + 0x11C); /* PS1-layout */
-    s16 h;
+void Actor_action_jump(u8 *rec) {
+    /* held_buttons is u16 (u32 or s32 is 2 differing lines) and vertical_speed is s16 (s32 is 31 differing lines: the sign extension of the stored sum) */
+    u16 held_buttons = *(u16 *)(rec + 0x11C); /* PS1-layout */
+    s16 vertical_speed;
 
     switch (rec[0xA]) {
     case 0:
@@ -1128,7 +1115,7 @@ void func_8003DA34(u8 *rec) {
         *(s16 *)(rec + 0x116) = 0;
         *(s16 *)(rec + 0xB4) = 0;
         rec[0xA] = rec[0xA] + 1;
-        if (!(mask & *(u16 *)(rec + 0x148))) {
+        if (!(held_buttons & *(u16 *)(rec + 0x148))) { /* PS1-layout */
             *(s16 *)(rec + 0x48) = 0;
         }
         Actor_action_flags_reset(rec);
@@ -1152,9 +1139,9 @@ void func_8003DA34(u8 *rec) {
         break;
     case 2:
         Actor_stick_step(rec, *(s8 *)(rec + 0x112)); /* PS1-layout */
-        if (mask & *(u16 *)(rec + 0x138)) {
-            h = (*(s16 *)(rec + 0x46) = *(u16 *)(rec + 0x46) + 0x30); /* PS1-layout */
-            if (h >= 0) {
+        if (held_buttons & *(u16 *)(rec + 0x138)) { /* PS1-layout */
+            vertical_speed = (*(s16 *)(rec + 0x46) = *(u16 *)(rec + 0x46) + 0x30); /* PS1-layout */
+            if (vertical_speed >= 0) {
                 Actor_anim_request(rec, 0x12, 0, 1);
                 rec[0xA] = rec[0xA] + 2;
             }
@@ -1164,9 +1151,9 @@ void func_8003DA34(u8 *rec) {
         break;
     case 3:
         Actor_stick_step(rec, *(s8 *)(rec + 0x112)); /* PS1-layout */
-        h = *(s16 *)(rec + 0x46);
-        if (-h >= 0x241) {
-            *(s16 *)(rec + 0x46) = h + 0x240;
+        vertical_speed = *(s16 *)(rec + 0x46); /* PS1-layout */
+        if (-vertical_speed >= 0x241) {
+            *(s16 *)(rec + 0x46) = vertical_speed + 0x240; /* PS1-layout */
         } else {
             Actor_anim_request(rec, 0x12, 0, 1);
             *(s16 *)(rec + 0x46) = 0;
@@ -1200,11 +1187,11 @@ void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
     *(s16 *)(rec + 0xA) = 2;              \
     Actor_anim_request(rec, 0x17, 0, 0)
 
-/* The sibling of func_8003DA34: one step of a second scripted action of a player record by its phase byte +0xA (a jump table of eight entries). The mask is the halfword +0x11C
+/* The sibling of Actor_action_jump: one step of a second scripted action of a player record by its phase byte +0xA (a jump table of eight entries). The mask is the halfword +0x11C
  * loaded at entry. Phase 0: +0x74 = +0x44D = 1, the phase + 2, +0xAD = +0xAC, +0x46 = -0x320 or -0x1C0 by bit 0 of +0x16B, +0x48 = 0 unless the mask meets the halfword at
  * +0x148 + 8 * (the signed byte +0x112), func_800423C8, animation 0x14 (forced), one stick step (Actor_stick_step) and sound 0x92. Phases 1 and 2: stick step, then with the mask
  * meeting +0x138 add 0x30 to +0x46 and, when that is not negative, animation 0x15 (forced) and the phase + 3; with it clear the phase + 1. Phase 3: stick step, then +0x46 += 0x240
- * while -h >= 0x241, else animation 0x15 (forced), +0x46 = 0 and the phase + 2. Phase 4: animation 0x12 (forced), +0x44 = 0x200, the phase + 1 and phase 5's code; phase 5: stick
+ * while -vertical_speed >= 0x241, else animation 0x15 (forced), +0x46 = 0 and the phase + 2. Phase 4: animation 0x12 (forced), +0x44 = 0x200, the phase + 1 and phase 5's code; phase 5: stick
  * step and +0x46 += 0x30. Phase 6, once the signed byte +0xA7 is -1: Actor_action_flags_reset, then by the signed byte +0x112 (0..3 pick a direction word at +0x124, +0x12C, +0x126 or +0x12E
  * and an animation 0x2A, 0x2B, 0x2D, 0x2C; anything else takes the "turn" arm): the mask meeting +0x134 starts the animation (not forced) and the phase + 1, except for the byte 0 with
  * +0x44A >= 0x11 (+9 = 3, the halfword +0xA = 1, +0x44 = 0x300, +0x48 = 0, animation 0x3B); the mask clear of +0x134 but meeting the direction word takes the "turn" arm (+0x44 = 0x200,
@@ -1215,8 +1202,8 @@ void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
  * the step (`+=`), and phase 0 indexes the stick table with a shift. Equivalence test: src/pc/functest/func_8003DC5C.c. */
 /* PS1-layout */
 void func_8003DC5C(u8 *rec) {
-    u16 mask = *(u16 *)(rec + 0x11C); /* PS1-layout; a halfword, as the asm keeps it (as u32 or s32: 10 differing lines) */
-    s16 h; /* the phase 1/2 sum is truncated to 16 bits before its sign test (as s32: 37 lines, 1,032 B) */
+    u16 held_buttons = *(u16 *)(rec + 0x11C); /* PS1-layout; a halfword, as the asm keeps it (as u32 or s32: 10 differing lines) */
+    s16 vertical_speed; /* the phase 1/2 sum is truncated to 16 bits before its sign test (as s32: 37 lines, 1,032 B) */
 
     switch (rec[0xA]) {
     case 0:
@@ -1229,7 +1216,7 @@ void func_8003DC5C(u8 *rec) {
         } else {
             *(s16 *)(rec + 0x46) = -0x1C0;
         }
-        if (!(mask & *(u16 *)(rec + (s32)((u32)*(s8 *)(rec + 0x112) << 3) + 0x148))) { /* PS1-layout */
+        if (!(held_buttons & *(u16 *)(rec + (s32)((u32)*(s8 *)(rec + 0x112) << 3) + 0x148))) { /* PS1-layout */
             *(s16 *)(rec + 0x48) = 0;
         }
         func_800423C8(rec);
@@ -1240,10 +1227,10 @@ void func_8003DC5C(u8 *rec) {
     case 1:
     case 2:
         Actor_stick_step(rec, *(s8 *)(rec + 0x112)); /* PS1-layout */
-        if (mask & *(u16 *)(rec + 0x138)) {
-            h = *(u16 *)(rec + 0x46) + 0x30;
-            *(s16 *)(rec + 0x46) = h;
-            if (h >= 0) {
+        if (held_buttons & *(u16 *)(rec + 0x138)) { /* PS1-layout */
+            vertical_speed = *(u16 *)(rec + 0x46) + 0x30; /* PS1-layout */
+            *(s16 *)(rec + 0x46) = vertical_speed; /* PS1-layout */
+            if (vertical_speed >= 0) {
                 Actor_anim_request(rec, 0x15, 0, 1);
                 rec[0xA] = rec[0xA] + 3;
             }
@@ -1275,8 +1262,8 @@ void func_8003DC5C(u8 *rec) {
             Actor_action_flags_reset(rec);
             switch (*(s8 *)(rec + 0x112)) { /* PS1-layout */
             case 0:
-                if (!(mask & *(u16 *)(rec + 0x134))) { /* PS1-layout */
-                    if (mask & *(u16 *)(rec + 0x124)) { /* PS1-layout */
+                if (!(held_buttons & *(u16 *)(rec + 0x134))) { /* PS1-layout */
+                    if (held_buttons & *(u16 *)(rec + 0x124)) { /* PS1-layout */
                         PHASE6_TURN();
                     } else {
                         PHASE6_START(0x2A);
@@ -1294,21 +1281,21 @@ void func_8003DC5C(u8 *rec) {
                 }
                 break;
             case 1:
-                if (!(mask & *(u16 *)(rec + 0x134)) && (mask & *(u16 *)(rec + 0x12C))) { /* PS1-layout */
+                if (!(held_buttons & *(u16 *)(rec + 0x134)) && (held_buttons & *(u16 *)(rec + 0x12C))) { /* PS1-layout */
                     PHASE6_TURN();
                 } else {
                     PHASE6_START(0x2B);
                 }
                 break;
             case 2:
-                if (!(mask & *(u16 *)(rec + 0x134)) && (mask & *(u16 *)(rec + 0x126))) { /* PS1-layout */
+                if (!(held_buttons & *(u16 *)(rec + 0x134)) && (held_buttons & *(u16 *)(rec + 0x126))) { /* PS1-layout */
                     PHASE6_TURN();
                 } else {
                     PHASE6_START(0x2D);
                 }
                 break;
             case 3:
-                if (!(mask & *(u16 *)(rec + 0x134)) && (mask & *(u16 *)(rec + 0x12E))) { /* PS1-layout */
+                if (!(held_buttons & *(u16 *)(rec + 0x134)) && (held_buttons & *(u16 *)(rec + 0x12E))) { /* PS1-layout */
                     PHASE6_TURN();
                 } else {
                     PHASE6_START(0x2C);
@@ -1410,14 +1397,11 @@ void Actor_stick_step(u8 *rec, s16 idx) {
     }
 }
 
-/* A phase step of an actor record (PS1-layout; phase byte +0xA, side byte +0xB, the halfwords +0x44/+0x46/+0x48 a velocity that Actor_move_local turns by the record's angle and adds
- * at the end; +0xA7 is -1 when the running animation has ended, +0xA6 is its flag byte). Phase 0 waits for the animation end, zeroes the speed and starts animation 0x18 or 0x19 by the
- * side with +-0x200 in +0x48 and sound 0x92; phase 1, on the animation end, sets the speed (0x200, -0x80, 0), the side's value in +0x112 / +0x116 and animation 0x1A; phase 2 adds 0x30 to
- * +0x46 each frame (a fall) and, on the animation end, goes to phase 3 (animation 0x1C) or, with +0x74 clear, lands (phase 4, animation 0x1B); phase 3 adds 0x30 too and goes to phase 4 (animation 0x1B) when +0x74 is clear, or, on the animation end, starts animation 0x12 and sets +9 to 7 and the phase to 5;
- * phase 4, once +0xA6 is 1, gives +0x48 a value of +-0xC0 by the side, requests sound 0x93 and sets the byte +9 to 8 and the phase to 6. The play path reaches it by CROSS with R1 held.
- * It reads as a leap with a landing, but which action slot it is is not seen: the name stays. */
-void func_8003E224(u8 *rec) {
-    s32 anim_end;
+/* Action 9. Leaps to the side selected by the action starter, then moves forward
+ * while falling. Waits for landing and the landing animation before handing
+ * off to action 8, or to action 7 if the animation ends while still airborne. */
+void Actor_action_leap_sideways(u8 *rec) {
+    s32 animation_state;
 
     switch (rec[0xA]) { /* PS1-layout */
     case 0:
@@ -1439,8 +1423,8 @@ void func_8003E224(u8 *rec) {
         func_8001A008(0x92, 0, 0);
         return;
     case 1:
-        anim_end = *(s8 *)(rec + 0xA7); /* PS1-layout */
-        if (anim_end == -1) {
+        animation_state = *(s8 *)(rec + 0xA7); /* PS1-layout */
+        if (animation_state == -1) {
             *(s16 *)(rec + 0x44) = 0x200; /* PS1-layout */
             *(s16 *)(rec + 0x46) = -0x80; /* PS1-layout */
             *(s16 *)(rec + 0x48) = 0; /* PS1-layout */
@@ -1502,11 +1486,11 @@ void func_8003E224(u8 *rec) {
     Actor_move_local(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), *(s16 *)(rec + 0x48));
 }
 
-/* An actor record's step on the phase byte +0xA. Phase 0 shifts the fixed-point position (+0x1C, +0x20, +0x24) by the direction +0xB (1..8), sends a
- * command built by func_80042528, rounds the position, starts animation 0x12 and clears the speeds +0x44..+0x48; 1 starts animation 0x13 and
- * advances; 2 waits for +0xA7 = -1, then sets +0x9 = 8 and phase 6. */
-void func_8003E4A8(u8 *rec) {
-    u8 *cmd;
+/* Action 10. Actor_action_step supplies the displacement direction from the map collision
+ * probe. The first phase moves the actor away from the obstruction and queues a command at
+ * the resulting position. The next phase starts the follow-up animation when the probe clears. */
+void Actor_action_clear_obstruction(u8 *rec) {
+    u8 *effect_record;
 
     switch (rec[0xA]) { /* PS1-layout */
     case 0:
@@ -1548,9 +1532,9 @@ void func_8003E4A8(u8 *rec) {
             *(s32 *)(rec + 0x20) += 0x200000; /* PS1-layout */
             break;
         }
-        cmd = func_80031618();
-        if (cmd != 0) {
-            func_80042528((struct PosSrc *)rec, (struct PosDst *)cmd, 0);
+        effect_record = func_80031618();
+        if (effect_record != 0) {
+            func_80042528((struct PosSrc *)rec, (struct PosDst *)effect_record, 0);
         }
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout */
         Actor_anim_request(rec, 0x12, 0, 0);
@@ -1573,8 +1557,11 @@ void func_8003E4A8(u8 *rec) {
 
 void func_800395E8(void);
 
-/* The step of an actor record's phase byte +0xA (0 starts animation 0x20/0x21 by the side +0xB and the speed +0x44, 1 and 2 ramp it by 0x40, 3 waits for +0xA7). PS1-layout: raw byte offsets. */
-void func_8003E6B0(u8 *rec) {
+/* Play the light hit reaction selected by Actor_hit_reaction_start.
+ * Start the animation and slide in the direction set by the hit. Slow to a stop
+ * and wait for the animation to end before returning to action 8, phase 6.
+ * PS1-layout: raw actor record fields. */
+void Actor_action_slide_from_hit(u8 *rec) {
     switch (rec[0xA]) {
     case 0:
         if (rec[0xB] == 0) {
@@ -1632,9 +1619,10 @@ void func_80039A38(s32 arg0);
 s32 func_8005D8C4(s32 arg0);
 #include "distbyte.h"
 
-/* The step of an actor record's phase byte +0xA (0 and 1 start animation 0x22 and the record's fall, 2 and 4 play the animation and ramp the halfword +0x46 by 0x30,
- * 3 and 5 wait for +0xA7 and enter the state 8/6 with animation 0x25 / 0x29, or hand over to the mode 2 when +0x6E is negative). PS1-layout: raw byte offsets. */
-void func_8003E860(u8 *rec) {
+/* Action 0xC. Starts a backward fall for the heavy hit reaction.
+ * Advances the vertical speed until landing, then changes the animation and
+ * either restores facing for recovery or enters actor mode 2. PS1-layout. */
+void Actor_action_reel_from_hit(u8 *rec) {
     switch (rec[0xA]) {
     case 0:
     case 1:
@@ -1733,11 +1721,11 @@ void func_8003E860(u8 *rec) {
 
 void Actor_fall_start(u8 *rec);
 
-/* The step of an actor record's phase byte +0xA (0 and 1 start animation 0x1D and wait for +0xA7, 2 looks for a ledge one unit ahead of the record along the direction
- * ((+0x56 - +0x116 + 0x200) >> 10, the block at +0x78 gives the offsets) and either steps up to it or hands over to Actor_fall_start, 3 to 6 play the animations). PS1-layout: raw byte offsets. Locals: `pad` the pad word +0x11C, `ahead` the probe position (the record's
- * position moved one unit along the quadrant `quadrant` by the block's offset, 0x98 lower), `edge` that position's moving axis +-1, `floor` the ground found there (+0x98), `gap` its distance from the record's height. */
-void func_8003EB08(u8 *rec) {
-    u16 pad = *(u16 *)(rec + 0x11C); /* PS1-layout */
+/* Actor action 13, entered by func_80040818 on reaching a ledge. Wait for the initial animation,
+ * then probe ahead of the actor with func_80048EA4. Step onto a valid floor or start a fall.
+ * Held buttons select the follow-up animation or drop. Record accesses use the PS1 layout. */
+void Actor_action_step_ledge(u8 *rec) {
+    u16 held_buttons = *(u16 *)(rec + 0x11C); /* PS1-layout */
     struct {
         u16 vx, vy, vz, vpad; /* unsigned halfwords: the asm zero-extends them (lhu) and a wider field changes 40+ lines (formlint) */
     } ahead;
@@ -1764,7 +1752,7 @@ void func_8003EB08(u8 *rec) {
         }
         break;
     case 2:
-        if (*(u16 *)(rec + 0x126) & pad) { /* PS1-layout */
+        if (*(u16 *)(rec + 0x126) & held_buttons) { /* PS1-layout */
             rec[0xA] = 6; /* PS1-layout */
             break;
         }
@@ -1791,7 +1779,7 @@ void func_8003EB08(u8 *rec) {
         floor = func_80048EA4((u8 *)&ahead, NULL, 0, rec[1]) + 0x98; /* PS1-layout */
         height = *(s16 *)(rec + 0x16); /* PS1-layout */
         gap = height - floor;
-        /* the step-up stores are written in both arms of the sign test (one copy per arm is the form that matches; the test of the pad word follows them) */
+        /* the step-up stores are written in both arms of the sign test (one copy per arm is the form that matches; the test of the held buttons follows them) */
         if (gap >= 0) {
             if (gap < 0x20) {
                 *(s16 *)(rec + 0x16) = floor; /* PS1-layout */
@@ -1809,7 +1797,7 @@ void func_8003EB08(u8 *rec) {
                 break;
             }
         }
-        if (*(u16 *)(rec + 0x124) & pad) { /* PS1-layout */
+        if (*(u16 *)(rec + 0x124) & held_buttons) { /* PS1-layout */
             rec[0x75] = 2; /* PS1-layout */
             rec[0x74] = 2; /* PS1-layout */
             rec[0x76] = 0; /* PS1-layout */
@@ -2115,20 +2103,21 @@ s32 func_8004030C(u8 *rec, s32 use_edge);
 s32 func_800405F4(u8 *rec);
 s32 func_80040574(u8 *rec);
 
-/* The per-frame action chooser of an actor record: the pad words +0x11C/+0x11E against the button masks at +0x124..+0x13C pick one of the action
- * starters in turn (the first to answer non-zero ends it); with no button, and +0x176 & 3 clear, only func_80040574 runs. */
-void func_8003F5D8(u8 *rec) {
-    u32 held = *(u16 *)(rec + 0x11C); /* PS1-layout */
-    u32 edge = *(u16 *)(rec + 0x11E); /* PS1-layout */
+/* Choose an action from idle (slot 0 of D_80089FF8). Track the target, then check weapon
+ * requests and movement starters against the held buttons and the newly pressed direction.
+ * Run the hold timer when no starter takes over. */
+void Actor_action_choose_idle(u8 *rec) {
+    u32 held_buttons = *(u16 *)(rec + 0x11C); /* PS1-layout */
+    u32 pressed_buttons = *(u16 *)(rec + 0x11E); /* PS1-layout */
 
     if (func_80040AEC(rec) != 0 || Actor_seek_target(rec) != 0) {
         rec[0x44A] = 0;
         return;
     }
-    if (edge & ((*(u16 *)(rec + 0x124) | *(u16 *)(rec + 0x126)) | (*(u16 *)(rec + 0x12C) | *(u16 *)(rec + 0x12E)))) {
+    if (pressed_buttons & ((*(u16 *)(rec + 0x124) | *(u16 *)(rec + 0x126)) | (*(u16 *)(rec + 0x12C) | *(u16 *)(rec + 0x12E)))) { /* PS1-layout */
         rec[0xB] = 0;
     }
-    if ((held & (*(u16 *)(rec + 0x138) | ((*(u16 *)(rec + 0x124) | *(u16 *)(rec + 0x126)) | (*(u16 *)(rec + 0x12C) | *(u16 *)(rec + 0x12E))) |
+    if ((held_buttons & (*(u16 *)(rec + 0x138) | ((*(u16 *)(rec + 0x124) | *(u16 *)(rec + 0x126)) | (*(u16 *)(rec + 0x12C) | *(u16 *)(rec + 0x12E))) | /* PS1-layout */
                  (*(u16 *)(rec + 0x13A) | *(u16 *)(rec + 0x13C)) | (*(u16 *)(rec + 0x128) | *(u16 *)(rec + 0x12A)))) ||
         (rec[0x176] & 3) != 0) {
         rec[0x44A] = 0;
@@ -2180,7 +2169,7 @@ typedef struct {
 } ActStand;
 PS1_LAYOUT(ActStand, 0x178);
 
-/* The action chooser of an actor record while it stands (the second one next to func_8003F5D8): unless Actor_seek_target answers, a pad word +0x11C that shares a bit with the masks
+/* The action chooser of an actor record while it stands (the second one next to Actor_action_choose_idle): unless Actor_seek_target answers, a pad word +0x11C that shares a bit with the masks
  * +0x124/+0x126/+0x12C/+0x12E/+0x138/+0x13A/+0x13C runs func_80040B68(rec, 0) and the action starters func_800406A8, func_80040380, func_800404FC(rec, 0) (the first to answer non-zero ends it),
  * then (byte +0x174 & 0xC0 and byte +0x177 clear) func_800402C4 and func_8004030C(rec, 0). Any that leaves it standing sets the state: with byte +0xB set the mask +0x124, else +0x126, picks
  * the next step (byte +9 = 2, halfword +0xA = 0, byte +0x112 = 0 or 2) unless the mask +0x134 also matches; no matching mask (or no button at all) puts byte +9 and halfword +0xA to 0. */
@@ -2236,15 +2225,15 @@ s32 func_800406DC(u8 *rec);
  * func_800404FC, func_80040380, func_800403D4, func_80040468 in the facing's order, the first to answer non-zero ending it.
  * MATCHING (m7-lane6big2; FUNCTIONAL before, docs/hard-ptrorder.md): each facing ends in `break` to the delay clamp after the switch and keeps
  * its own copy of the run start (+9 = 5), which gcc's cross-jumping folds into facing 3's (the asm's shared tails); the facings are in order
- * 0..3 and facings 1 and 3 test their button pair in full twice (CSE shares it). Equivalence test: src/pc/functest/func_8003F97C.c. */
-void func_8003F97C(u8 *rec) {
-    u16 held = H16(0x11C);
-    s32 d = *(s8 *)(rec + 0x112); /* PS1-layout */
-    u32 edge = H16(0x11E);
+ * 0..3 and facings 1 and 3 test their button pair in full twice (CSE shares it). Equivalence test: src/pc/functest/Actor_action_choose_by_facing.c. */
+void Actor_action_choose_by_facing(u8 *rec) {
+    u16 held_buttons = H16(0x11C);
+    s32 facing = *(s8 *)(rec + 0x112); /* PS1-layout */
+    u32 pressed_buttons = H16(0x11E);
 
-    switch (d) {
+    switch (facing) {
     case 0:
-        if (held & (H16(0x138) | ((H16(0x124) | H16(0x126)) | (H16(0x12C) | H16(0x12E))) | (H16(0x13A) | H16(0x13C)))) {
+        if (held_buttons & (H16(0x138) | ((H16(0x124) | H16(0x126)) | (H16(0x12C) | H16(0x12E))) | (H16(0x13A) | H16(0x13C)))) {
             func_80040B68(rec, 1);
             if (func_800406DC(rec) != 0) {
                 return;
@@ -2255,8 +2244,8 @@ void func_8003F97C(u8 *rec) {
             if (func_800404FC(rec, 0) != 0) {
                 return;
             }
-            if (held & H16(0x124)) {
-                if (held & H16(0x134)) {
+            if (held_buttons & H16(0x124)) {
+                if (held_buttons & H16(0x134)) {
                     rec[9] = 1;
                     H16(0xA) = 0;
                 }
@@ -2268,8 +2257,8 @@ void func_8003F97C(u8 *rec) {
         Actor_action_flags_reset(rec);
         return;
     case 1:
-        if ((held & (H16(0x138) | ((H16(0x124) | H16(0x126)) | (H16(0x12C) | H16(0x12E))) | (H16(0x13A) | H16(0x13C)))) == 0 ||
-            (held & (H16(0x12C) | H16(0x12E))) == (H16(0x12C) | H16(0x12E))) {
+        if ((held_buttons & (H16(0x138) | ((H16(0x124) | H16(0x126)) | (H16(0x12C) | H16(0x12E))) | (H16(0x13A) | H16(0x13C)))) == 0 ||
+            (held_buttons & (H16(0x12C) | H16(0x12E))) == (H16(0x12C) | H16(0x12E))) {
             break;
         }
         if (func_80041044(rec) != 0) {
@@ -2279,7 +2268,7 @@ void func_8003F97C(u8 *rec) {
         if (func_800406DC(rec) != 0) {
             return;
         }
-        if ((held & H16(0x134)) == 0) {
+        if ((held_buttons & H16(0x134)) == 0) {
             if (func_80040380(rec) != 0) {
                 return;
             }
@@ -2289,14 +2278,14 @@ void func_8003F97C(u8 *rec) {
             if (func_80040468(rec, 0) != 0) {
                 return;
             }
-            if (held & H16(0x12C)) {
+            if (held_buttons & H16(0x12C)) {
                 return;
             }
         } else {
             if (D_800C1B93[0] != 0) {
                 break;
             }
-            if (held & H16(0x12C)) {
+            if (held_buttons & H16(0x12C)) {
                 if (rec[0xA] < 5) { /* PS1-layout */
                     rec[9] = 5; /* PS1-layout */
                     H16(0xA) = 0;
@@ -2307,11 +2296,11 @@ void func_8003F97C(u8 *rec) {
         }
         break;
     case 2:
-        if ((held & (H16(0x138) | ((H16(0x124) | H16(0x126)) | (H16(0x12C) | H16(0x12E))) | (H16(0x13A) | H16(0x13C)))) == 0) {
+        if ((held_buttons & (H16(0x138) | ((H16(0x124) | H16(0x126)) | (H16(0x12C) | H16(0x12E))) | (H16(0x13A) | H16(0x13C)))) == 0) {
             break;
         }
-        if (edge & (H16(0x13A) | H16(0x13C))) {
-            if (edge & H16(0x13A)) {
+        if (pressed_buttons & (H16(0x13A) | H16(0x13C))) {
+            if (pressed_buttons & H16(0x13A)) {
                 rec[0x176] = 2; /* PS1-layout */
             } else {
                 rec[0x176] = 1; /* PS1-layout */
@@ -2321,8 +2310,8 @@ void func_8003F97C(u8 *rec) {
         if (func_800406DC(rec) != 0) {
             return;
         }
-        if ((held & H16(0x134)) == 0) {
-            if (held & H16(0x126)) {
+        if ((held_buttons & H16(0x134)) == 0) {
+            if (held_buttons & H16(0x126)) {
                 return;
             }
             if (func_80040380(rec) != 0) {
@@ -2338,7 +2327,7 @@ void func_8003F97C(u8 *rec) {
             if (D_800C1B93[0] != 0) {
                 break;
             }
-            if (held & H16(0x126)) {
+            if (held_buttons & H16(0x126)) {
                 if (rec[0xA] < 5) { /* PS1-layout */
                     rec[9] = 5; /* PS1-layout */
                     H16(0xA) = 0;
@@ -2349,8 +2338,8 @@ void func_8003F97C(u8 *rec) {
         }
         break;
     case 3:
-        if ((held & (H16(0x138) | ((H16(0x124) | H16(0x126)) | (H16(0x12C) | H16(0x12E))) | (H16(0x13A) | H16(0x13C)))) == 0 ||
-            (held & (H16(0x12C) | H16(0x12E))) == (H16(0x12C) | H16(0x12E))) {
+        if ((held_buttons & (H16(0x138) | ((H16(0x124) | H16(0x126)) | (H16(0x12C) | H16(0x12E))) | (H16(0x13A) | H16(0x13C)))) == 0 ||
+            (held_buttons & (H16(0x12C) | H16(0x12E))) == (H16(0x12C) | H16(0x12E))) {
             break;
         }
         if (func_80041044(rec) != 0) {
@@ -2360,11 +2349,11 @@ void func_8003F97C(u8 *rec) {
         if (func_800406DC(rec) != 0) {
             return;
         }
-        if (held & H16(0x134)) {
+        if (held_buttons & H16(0x134)) {
             if (D_800C1B93[0] != 0) {
                 break;
             }
-            if (held & H16(0x12E)) {
+            if (held_buttons & H16(0x12E)) {
                 if (rec[0xA] < 5) { /* PS1-layout */
                     rec[9] = 5; /* PS1-layout */
                     H16(0xA) = 0;
@@ -2382,7 +2371,7 @@ void func_8003F97C(u8 *rec) {
             if (func_800404FC(rec, 0) != 0) {
                 return;
             }
-            if (held & H16(0x12E)) {
+            if (held_buttons & H16(0x12E)) {
                 return;
             }
         }
@@ -2476,6 +2465,7 @@ void func_8003FFB0(u8 *rec) {
 
 s32 func_80040818(u8 *rec);
 s32 func_80040710(u8 *rec);
+
 s32 func_80040B68(u8 *rec, s32 request);
 
 /* An action handler of an actor record (PS1-layout; D_80089FF8 entries 7 and 8): when func_80040818 answers 0, and the mode byte +0x74 is not 0, or +0xA is
@@ -3481,15 +3471,12 @@ void Actor_state_save(u8 *rec) {
 }
 
 
-/* Per-state step of an actor record (PS1-layout, state byte +9). State 0 saves three blocks of the record (8 bytes at +0x14, 16 at +0x1C, 8 at
- * +0x54) to +0x438, +0x428 and +0x440 and marks +0x448 as 0xFF, then runs state 1: Actor_action_flags_reset, +0xBD := 0x40, state 2. State 2 copies the
- * blocks to +0x2C, +0x34 and +0x5C (the first block's bytes 0..7 are +0x14), keeps the animation +0xAC in +0xAD, restores the three blocks from
- * the saved copies, clears bit 3 of +0xBD, and when the saved animation byte +0x448 is not 0xFF starts that animation (Actor_anim_request with force)
- * when it differs from the running one (+0xAC) or +0xA7 is -1, then forgets it; a set sign bit of +0xA6 plays sound 0x90. State 3 calls
- * func_800423C8, sets the word +8 to 1 and +0xBD to 8. func_80051BAC ends every path. */
-void func_80041B8C(ActRec *act) {
+/* Actor mode 3. Hold the saved position and rotation while a scene drives animation requests
+ * through the byte at +0x448. On release, restore actor mode 1 and its status flag.
+ * Call func_80051BAC each frame. Record accesses use the PS1 layout. */
+void Actor_step_scripted_pose(ActRec *act) {
     u8 *rec = (u8 *)act;
-    u32 saved;
+    u32 requested_animation;
 
     switch (rec[9]) {
     case 0:
@@ -3512,13 +3499,13 @@ void func_80041B8C(ActRec *act) {
         *(Words16 *)(rec + 0x1C) = *(Words16 *)(rec + 0x428);
         *(Bytes8 *)(rec + 0x54) = *(Bytes8 *)(rec + 0x440);
         rec[0xBD] &= 0xF7;
-        saved = rec[0x448];
-        if (saved != 0xFF) {
-            if (rec[0xAC] != saved) {
-                Actor_anim_request(rec, saved, 0, 1);
+        requested_animation = rec[0x448]; /* PS1-layout */
+        if (requested_animation != 0xFF) {
+            if (rec[0xAC] != requested_animation) { /* PS1-layout */
+                Actor_anim_request(rec, requested_animation, 0, 1);
                 rec[0x448] = 0xFF;
             } else if (*(s8 *)(rec + 0xA7) == -1) {
-                Actor_anim_request(rec, saved, 0, 1);
+                Actor_anim_request(rec, requested_animation, 0, 1);
                 rec[0x448] = 0xFF;
             }
         }

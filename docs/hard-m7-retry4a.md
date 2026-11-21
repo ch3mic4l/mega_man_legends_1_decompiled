@@ -106,9 +106,9 @@ Main retry disposition (all unchanged FUNCTIONAL):
 | `func_8002C794`, `func_8002C8CC` | Typed queue forms already logged; a closer scalar/count alias is not a valid array object. |
 | `Shadow_draw_queued_quad` | Defined C initializes the SVECTOR padding that the original reads uninitialized; reverting that is UB. |
 | `Title_menu_tabs_draw` | Independent-store reorder forms already logged; remaining table/branch shape was not solved by a new ruling. |
-| `func_80063334` | Fresh named-constant probes below do not match. |
+| `Dbg_menu_step_headgear` | Fresh named-constant probes below do not match. |
 
-### Fresh main `func_80063334` named-constant probe
+### Fresh main `Dbg_menu_step_headgear` named-constant probe
 
 The original retains the count 2 in a register after an earlier loop.
 A meaningful `const s32 count = 2` was measured at entry, before the loop,

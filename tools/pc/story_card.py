@@ -19,7 +19,7 @@ save format. No stage, chapter, item or equipment combination is certified valid
 the buster's four levels rebuilt as func_80061320 does from the parts table read out of the
 user's own ROCK_NEO.EXE (never stored here), the life-gauge item (shop item 0x23: +16 to the
 maximum, func_800572C8) and the damage-cut setting (flags 0x53A..0x53C, START-screen choice 4,
-func_8005F608) and a special weapon (flag 0x4C0 + slot, its levels and full energy from the slot
+Start_choice_toggle_setting) and a special weapon (flag 0x4C0 + slot, its levels and full energy from the slot
 tables D_80089EAC in the same executable, chosen, armed and allowed). The lake preset also
 owns and enables Jump Booster (flag 0x521, Player_work +0x16B bit 0); the jump-springs preset owns
 and enables only that (saved at image +0x1D5), preserving the other settings, and needs no executable
@@ -48,8 +48,8 @@ SPECIAL_SLOT, SPECIAL_ON, SPECIAL_ARMED, SPECIAL_ALLOWED = 0x1DA, 0x1D8, 0x1DF, 
 # Named loadouts: game facts only (flag numbers, slot order), no table values. Each is forged, not a route's measured state.
 EQUIPMENT = {
     # m7-segroute10: Roll development (SUPPORT, STFF_FD.MSG entry 0x33) grants
-    # 0x521 through Moji_cmd_9A_sce_flag_set; func_8005F608 enables the setting.
-    # func_8003DA34 / func_8003DC5C use bit 0 for the stronger jump.
+    # 0x521 through Moji_cmd_9A_sce_flag_set; Start_choice_toggle_setting enables the setting.
+    # Actor_action_jump / func_8003DC5C use bit 0 for the stronger jump.
     "jump-springs": {"parts": (), "jump_booster": True},
     # m7-segroute6: a late loadout for the Main Gate fight (st1a arena 15): attack parts 0x502 and 0x505 plus 0x514 in the
     # third slot, the life-gauge item, the damage cut on with all three of its flags, and special weapon slot 13 (shl_0d) at
@@ -65,8 +65,8 @@ EQUIPMENT = {
     "earned2300": {"parts": (0x502, 0x505), "life_item": True, "damage_cut": (0x53A,)},
 }
 # m7-segroute11: the same forged loadout plus owned and enabled Jump Booster.
-# START-screen equipment choice 3 (func_8005F608) toggles Player_work +0x16B bit 0;
-# func_8003DA34 uses that bit to select the higher jump. No story flags are added.
+# START-screen equipment choice 3 (Start_choice_toggle_setting) toggles Player_work +0x16B bit 0;
+# Actor_action_jump uses that bit to select the higher jump. No story flags are added.
 EQUIPMENT["lake"] = {**EQUIPMENT["maingate"], "jump_booster": True}
 # m7-segroute11: trade part 0x502 for 0x512 to sustain fire in both Lake boat
 # encounters. Levels still come from the user's executable, not a forged table.
@@ -191,7 +191,7 @@ def equip(image, preset, table, energy=None):
         for f in cut:
             if not flag_value(image, f):
                 set_flag(image, f)
-        image[DAMAGE_CUT] = sum(flag_value(image, f) for f in range(0x53A, 0x53D))   # the setting turned on (func_8005F608)
+        image[DAMAGE_CUT] = sum(flag_value(image, f) for f in range(0x53A, 0x53D))   # the setting turned on (Start_choice_toggle_setting)
     if preset.get("special"):
         slot, levels = preset["special"]
         if slot not in range(2, 14) or len(levels) != 4 or any(not 0 <= v <= 7 for v in levels) or energy is None:

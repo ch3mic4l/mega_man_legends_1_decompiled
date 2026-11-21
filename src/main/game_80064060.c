@@ -1285,13 +1285,10 @@ s32 func_80066E48(ScreenWork *w) {
 
 extern s16 D_80098728;
 
-/* Sub-state 4, the card is looked at: step 0 starts the texts (the slot's, then by the state the third: D_8008CB10 with the next step, or
- * D_8008CB5C with step 5) and the wait counter at +0x10 (0x1E); step 1 waits for a choice in D_80098A58 (bit 30: the low byte goes to
- * D_80098728, 0 goes on with the text D_8008CB14 and the timer at +0xC set to 0xF, anything else back to sub-state 0) or, while there is none,
- * polls the card every 0x1E calls (Card_probe, with 0 meaning there is no card: sub-state 2); step 2 counts the timer down and formats the card
- * (Card_format) when it is 0, the step moving on by 2 plus its result; step 3 shows D_8008CB1C, step 4 D_8008CB18; step 5 leaves for
- * sub-state 1 (state 1) or 0 once D_80098A58 holds bit 19. Returns 1. */
-s32 func_80066F40(ScreenWork *w) {
+/* Card screen sub-state 4. Offer to format the selected card in save mode
+ * and poll it while awaiting a reply. On confirmation, wait briefly, format
+ * the card, and show the result before returning to the matching screen. */
+s32 Card_format_step(ScreenWork *w) {
     switch (w->step) {
     case 0:
         Moji_work_stop_all();
@@ -1334,9 +1331,9 @@ s32 func_80066F40(ScreenWork *w) {
     case 2:
         w->timer--;
         if (w->timer == 0) {
-            s32 r = Card_format(D_80098A48);
+            s32 format_result = Card_format(D_80098A48);
 
-            w->step += 2 + r;
+            w->step += 2 + format_result;
         }
         break;
     case 3:
@@ -1605,57 +1602,54 @@ extern u32 D_800C1B1C[]; /* the frame counter (30 per second) */
 extern u8 D_80098800[], D_80098801[], D_80098802[], D_80098803[], D_80098804[], D_80098805[]; /* the six digits */
 extern u8 D_80097FD4[], D_80097FD5[], D_80097FD7[], D_80097FD8[], D_80097FDA[], D_80097FDB[];   /* their glyphs */
 
-/* Turns the 30 Hz frame counter D_800C1B1C (Game_work + 0x0C) into h:mm:ss (hours wrap at 100). Stores the six
- * digits at D_80098800..05 and their glyphs from D_8008D028 at D_80097FD4..DB (the separator slots are left alone).
- * `d` is the current digit. Twin of func_80067B7C, which reads D_800C1B24 and writes glyphs only.
- * Name kept: what the clock text belongs to is not proven. */
-void func_800679B8(void) {
-    u32 sec, min, hr, d;
-    sec = D_800C1B1C[0] / 30;
-    min = sec / 60;
-    d = sec % 10;
-    D_80097FDB[0] = D_8008D028[d];
-    D_80098805[0] = d;
-    d = (sec % 60) / 10;
-    D_80097FDA[0] = D_8008D028[d];
-    D_80098804[0] = d;
-    hr = min / 60;
-    d = min % 10;
-    D_80097FD8[0] = D_8008D028[d];
-    D_80098803[0] = d;
-    d = (min % 60) / 10;
-    D_80097FD7[0] = D_8008D028[d];
-    D_80098802[0] = d;
-    d = hr % 10;
-    D_80097FD5[0] = D_8008D028[d];
-    D_80098801[0] = d;
-    d = (hr % 100) / 10;
-    D_80097FD4[0] = D_8008D028[d];
-    D_80098800[0] = d;
+/* Format the 30 Hz play-time counter as six digits with hours wrapping at 100.
+ * Game_step_frame refreshes the digits and their glyphs each frame. Save_image_build
+ * copies the glyphs into the card image, and the separator glyphs stay in place. */
+void Game_format_play_time(void) {
+    u32 seconds, minutes, hours, digit;
+    seconds = D_800C1B1C[0] / 30;
+    minutes = seconds / 60;
+    digit = seconds % 10;
+    D_80097FDB[0] = D_8008D028[digit];
+    D_80098805[0] = digit;
+    digit = (seconds % 60) / 10;
+    D_80097FDA[0] = D_8008D028[digit];
+    D_80098804[0] = digit;
+    hours = minutes / 60;
+    digit = minutes % 10;
+    D_80097FD8[0] = D_8008D028[digit];
+    D_80098803[0] = digit;
+    digit = (minutes % 60) / 10;
+    D_80097FD7[0] = D_8008D028[digit];
+    D_80098802[0] = digit;
+    digit = hours % 10;
+    D_80097FD5[0] = D_8008D028[digit];
+    D_80098801[0] = digit;
+    digit = (hours % 100) / 10;
+    D_80097FD4[0] = D_8008D028[digit];
+    D_80098800[0] = digit;
 }
 
-/* Turns the 30 Hz frame counter D_800C1B24 (Game_work + 0x14) into h:mm:ss and
- * writes six digit glyphs from D_8008D028 into the clock text at D_80097FF4..FB
- * (hours wrap at 100). `d` is the current digit. Called from an st15 stage step.
- * Name kept: what the clock text belongs to is not proven. */
 extern u8 D_80097FF4[], D_80097FF5[], D_80097FF7[], D_80097FF8[], D_80097FFA[], D_80097FFB[];
+/* Formats Game_work's 30 Hz counter as h:mm:ss digit glyphs. The st15 caller
+ * prepares this clock text just before opening a Moji window. */
 void func_80067B7C(void) {
-    u32 sec, min, hr, d;
-    sec = (u32)D_800C1B24[0] / 30;
-    min = sec / 60;
-    d = sec % 10;
-    D_80097FFB[0] = D_8008D028[d];
-    d = (sec % 60) / 10;
-    D_80097FFA[0] = D_8008D028[d];
-    hr = min / 60;
-    d = min % 10;
-    D_80097FF8[0] = D_8008D028[d];
-    d = (min % 60) / 10;
-    D_80097FF7[0] = D_8008D028[d];
-    d = hr % 10;
-    D_80097FF5[0] = D_8008D028[d];
-    d = (hr % 100) / 10;
-    D_80097FF4[0] = D_8008D028[d];
+    u32 seconds, minutes, hours, digit;
+    seconds = (u32)D_800C1B24[0] / 30;
+    minutes = seconds / 60;
+    digit = seconds % 10;
+    D_80097FFB[0] = D_8008D028[digit];
+    digit = (seconds % 60) / 10;
+    D_80097FFA[0] = D_8008D028[digit];
+    hours = minutes / 60;
+    digit = minutes % 10;
+    D_80097FF8[0] = D_8008D028[digit];
+    digit = (minutes % 60) / 10;
+    D_80097FF7[0] = D_8008D028[digit];
+    digit = hours % 10;
+    D_80097FF5[0] = D_8008D028[digit];
+    digit = (hours % 100) / 10;
+    D_80097FF4[0] = D_8008D028[digit];
 }
 
 extern u8 D_80098800[], D_80098801[], D_80098802[], D_80098803[], D_80098804[], D_80098805[]; /* the six digits */

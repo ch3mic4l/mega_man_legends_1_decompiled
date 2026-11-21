@@ -1333,7 +1333,7 @@ op 3 box, once the message was closed. Area 2's list, ops 9-16, `func_80114E98`.
 `INCLUDE_ASM`.) The second system, `func_80111810`, is pad-edge driven: its lists of 12-byte entries (a cell box, a key flag and a target record) set 0x631-0x643
 (key 0: boxes x 2560..3071 / z -5632..-4609 and x -512..-1 / z -9728..-9217; key 1: x -1536..1023 / z -8192..-7169 and z -6656..-5633), the 0x63x flags above.
 
-*Where an exit is, and the local doors (r3 corrects r2).* It is not the request byte. `func_80050C2C` (called every frame for the player from `func_8003C4EC` while flag 0x200 is
+*Where an exit is, and the local doors (r3 corrects r2).* It is not the request byte. `func_80050C2C` (called every frame for the player from `Actor_frame_update` while flag 0x200 is
 clear) asks `func_800514FC` for the trigger box found a short step ahead of the player (the player's point plus the vector (0, 0, -0x40) turned by the player's angle `+0x56`)
 and, by the hit's type, searches the stage's door list `Stg_ent` (scratchpad 0x50, loaded by `func_8010038C` from `D_8011AC40[D_800C1B61[0]]`: the **area byte** indexes it, entries
 1 and 2 are the first and the second area of stage 0) for the entry with the hit's position. **Type 3 is the door.** In order: `rec+0xBD` must be 0 (else the function returns at once);
@@ -1381,4 +1381,4 @@ subtracts it from 0x800C1B30/34 for k = 0: a Zenny-style counter, not a progress
 
 *Remains.* (a) Why the window at (-106, -9712) does not close with `CROSS` (which text it is, what closes it; a screenshot with the text drawn, or the window state words, would say); (b) whether, once it is closed, a hit
 (`UP` at yaw 2400 faces the door) sets 0x7B1 and the first door opens, and what a walk through it reaches (the second door at z = -8448 is the same kind; the transfer door at z = -5376 is the one that leaves the area); (c) an Exec trace of the return of
-`func_80050C2C`'s call in `func_8003C4EC` (the hit type and parameter per pass), which would say which cells are doors without walking; (d) the `INCLUDE_ASM` handlers of area 2. A keyed run still cannot be justified by this evidence.
+`func_80050C2C`'s call in `Actor_frame_update` (the hit type and parameter per pass), which would say which cells are doors without walking; (d) the `INCLUDE_ASM` handlers of area 2. A keyed run still cannot be justified by this evidence.

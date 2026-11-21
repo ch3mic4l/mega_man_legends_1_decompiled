@@ -254,7 +254,7 @@ loop-constant rulings apply; no unused frame pad.
 | `outer_goto_offset_next_records` | 73 | 3300 | 560 / 552 |
 | `outer_goto_offset_next_named_limits` | 73 | 3300 | 560 / 552 |
 
-### func_80047EC8
+### Effect_draw_radial_lines
 
 Unchanged FUNCTIONAL; approximately 10 focused minutes. Fourteen: real two-field arm subrecord at
 three natural scopes; bounded u16 amplitude and unsigned wave height; live step/amplitude scope;
@@ -452,7 +452,7 @@ rows have zero conversion minutes; their scoring/history time is shared.
 | `func_80062028` | 60 / 3495 | 252 / 240 | Fresh miss above. Prior screen: digit-loop constants and frame; structured/goto and hoisting forms exhausted. mainold1, retry10d, solsw21/31. |
 | `func_80067E6C` | 76 / 3285 | 372 / 396 | Fresh miss above. Initial miss above; 11-01 real goto loops. No grouped read/store device. |
 | `func_8003606C` | 78 / 3795 | 452 / 552 | Fresh miss above. Prior screen: cursor/strength reduction and original frame. Typed array and paired-cursor forms already logged. mainuntried1, mainretry4/5, solsw48/70. |
-| `func_80047EC8` | 79 / 3785 | 924 / 928 | Fresh miss above. Prior screen: radial record, index width, phase and arithmetic variants exhausted. maintwentieth1, mainretry5, solsw64. |
+| `Effect_draw_radial_lines` | 79 / 3785 | 924 / 928 | Fresh miss above. Prior screen: radial record, index width, phase and arithmetic variants exhausted. maintwentieth1, mainretry5, solsw64. |
 | `func_800477A0` | 88 / 3270 | 1064 / 1064 | Fresh miss above. Prior screen: matrix/call allocation; typed matrix and consumed selector-to-grey reuse already logged. mainbig5, solsw37/64. |
 | `func_80061E0C` | 90 / 3661 | 552 / 540 | Fresh miss above. Prior screen: primitive/tag and entry-pointer allocation. Typed packet/cursor forms exhausted. mainrule1, solsw21/31. |
 | `func_80061C50` | 96 / 5235 | 412 / 444 | Fresh miss above. Prior screen: folded packet addresses and register allocation. Prior typed packet forms did not match. mainsecond2, solsw21/31. |
