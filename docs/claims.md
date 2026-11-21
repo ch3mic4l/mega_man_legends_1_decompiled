@@ -1340,6 +1340,9 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle10 r1: st19 `text_801106C4.c` phase 04 request (80111634), `text.c` render and dispatch wrappers at 80103884 and 80105474 | in progress |
 | lane4 | m7-stgsingle10 r1: st16 `text_80100F68.c` flight actor height ramp 80100F68 | in progress |
 | lane4 | m7-stgsingle10 r1: st1b `text.c` Flutter scene 0x48 cue 1 and scene 0x49 cues 2 and 3 (80101724, 80101FBC, 8010208C) | in progress |
+| lane4 | m7-stgsingle10 r1: st17 `text_8010C36C.c` paired motion step 8010D534, acceleration cues 8010E924, effect cycle flags 8010ECD4 and its callers and fixture hook | in progress |
+| lane4 | m7-stgsingle10 r1: st17 `text_80109334.c` orbit actor update 8010A6D0 and orbit phase 0 at 8010A9CC | in progress |
+| lane4 | m7-stgsingle10 r1: st17 `text_8010702C.c` gated animation actor at 80108864 | in progress |
 
 ## Coordination point: `game_80037534.c`
 
