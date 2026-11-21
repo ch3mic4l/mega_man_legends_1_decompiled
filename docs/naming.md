@@ -5077,3 +5077,7 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st17 0x801184CC` | `St17_step_timeline_cue_02_player_scripts` | func | Behaviour (m7-stgsingle10 r1). D_80121F08 cue 02, callback at 0x80121F1C. |
 | `st1a 0x8010158C` | `MainGate_opening_cue_07_clear_linked_actor_flags` | func | Behaviour (m7-stgsingle10 r1). D_8012F580 group 0 cue 07 at 0x8012F5BC. The six addresses are scene actor slots published by func_8001E968. |
 | `st1a 0x80101BF0` | `MainGate_opening_cue_21_step_linked_actor_z` | func | Behaviour (m7-stgsingle10 r1). D_8012F580 group 0 cue 0x21 at 0x8012F68C, with the same link as MainGate_cue_15_place_linked_actor. |
+| `st1b 0x8010915C` | `Flutter_begin_actor_talk_turn` | func | Behaviour (m7-stgsingle10 r1). D_8010E92C[0]; setup phase reached from Flutter_run_talk_actor_state. |
+| `st1b 0x80109228` | `Flutter_step_talk_actor_turn` | func | Behaviour (m7-stgsingle10 r1). D_8010E92C[1]; flag mask 0x200000 selects animation 9. |
+| `st1b 0x801092C8` | `Flutter_step_talk_actor_anim_09` | func | Behaviour (m7-stgsingle10 r1). D_8010E92C[2]; entered by step 1 after selecting clip 9. |
+| `st1b 0x80109358` | `Flutter_restore_talk_actor_heading` | func | Behaviour (m7-stgsingle10 r1). D_8010E92C[3]; restores the heading and clip captured by Flutter_begin_actor_talk_turn. |

@@ -791,81 +791,85 @@ typedef struct {
 } FlutterTalkWork;
 PS1_LAYOUT(FlutterTalkWork, 8);
 
-/* The byte at +0x4E2 = fAC; fAC = 0; the byte at +0x4E3++; the halfword at +0x4E4 = f56; the halfword at +0x4E6 = |func_80031BEC(rec pos, D_800B51C4, f56, 0x800)| >> 3; func_80063BC8(rec pos, 0, 0, f0C). */
-void func_8010915C(StgRec *obj) {
-    FlutterTalkWork *t = (FlutterTalkWork *)obj->f4E0;
+/* Saves the current heading and animation, calculates the turn rate
+ * toward the player and starts the talk interaction. */
+void Flutter_begin_actor_talk_turn(StgRec *actor) {
+    FlutterTalkWork *talk = (FlutterTalkWork *)actor->f4E0;
     s32 turn_magnitude;
     /* NEEDED (formlint plain variants): local saved_animation: u8 -> u32: 1 differing lines. local
      * saved_animation: u8 -> s32: 1 differing lines.
      */
     u8 saved_animation;
 
-    saved_animation = obj->fAC;
-    obj->fAC = 0U;
-    t->step = (u8)(t->step + 1);
-    t->saved_heading = obj->f56;
-    t->saved_animation = saved_animation;
-    if (func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) < 0) {
-        turn_magnitude = -func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800);
+    saved_animation = actor->fAC;
+    actor->fAC = 0U;
+    talk->step = (u8)(talk->step + 1);
+    talk->saved_heading = actor->f56;
+    talk->saved_animation = saved_animation;
+    if (func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800) < 0) {
+        turn_magnitude = -func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800);
     } else {
-        turn_magnitude = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800);
+        turn_magnitude = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800);
     }
     turn_magnitude = (s32)((u32)turn_magnitude >> 3);
-    t->turn_rate = (s16)turn_magnitude;
-    func_80063BC8((s32)PS1_A(&obj->pos), 0, 0, (u8)obj->f0C);
+    talk->turn_rate = (s16)turn_magnitude;
+    func_80063BC8((s32)PS1_A(&actor->pos), 0, 0, (u8)actor->f0C);
 }
 
-/* f56 = (f56 + func_80031BEC(rec pos, D_800B51C4, f56, the halfword at +0x4E6)) & 0xFFF. If D_80098A58 mask 0x200000 is set: fAC = 9, the byte at +0x4E3++. If D_800987B0[0] == 0: the byte at +0x4E3 = 3, fAC = 0, the halfword at +0x4E0 &= 0xFFFB. */
-void func_80109228(StgRec *obj) {
-    FlutterTalkWork *t = (FlutterTalkWork *)obj->f4E0;
-    obj->f56 = (s16)(((u16)obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56,
-                                                     t->turn_rate)) & 0xFFF);
+/* Turns toward the player at the saved rate and waits for the
+ * flag that starts animation 9. A finished interaction selects step 3. */
+void Flutter_step_talk_actor_turn(StgRec *actor) {
+    FlutterTalkWork *talk = (FlutterTalkWork *)actor->f4E0;
+    actor->f56 = (s16)(((u16)actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56,
+                                                     talk->turn_rate)) & 0xFFF);
     if (D_80098A58 & 0x200000) {
-        obj->fAC = 9;
-        t->step = (u8)(t->step + 1);
+        actor->fAC = 9;
+        talk->step = (u8)(talk->step + 1);
     }
     if (D_800987B0[0] == 0) {
-        t->step = 3U;
-        obj->fAC = 0;
-        t->flags = (u16)(t->flags & 0xFFFB);
+        talk->step = 3U;
+        actor->fAC = 0;
+        talk->flags = (u16)(talk->flags & 0xFFFB);
     }
 }
 
-/* f56 = (f56 + func_80031BEC(rec pos, D_800B51C4, f56, the halfword at +0x4E6)) & 0xFFF. If fA7 < 0: fAC = 0, the byte at +0x4E3 -= 1. If D_800987B0[0] == 0: the byte at +0x4E3 = 3, fAC = 0, the halfword at +0x4E0 &= 0xFFFB. */
-void func_801092C8(StgRec *obj) {
-    FlutterTalkWork *t = (FlutterTalkWork *)obj->f4E0;
-    obj->f56 = (s16)(((u16)obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, t->turn_rate)) & 0xFFF);
-    if (obj->fA7 < 0) {
-        obj->fAC = 0;
-        t->step = (u8)(t->step - 1);
+/* Keeps turning toward the player during animation 9. Returns to
+ * the wait step when the clip ends, or to step 3 when talk ends. */
+void Flutter_step_talk_actor_anim_09(StgRec *actor) {
+    FlutterTalkWork *talk = (FlutterTalkWork *)actor->f4E0;
+    actor->f56 = (s16)(((u16)actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, talk->turn_rate)) & 0xFFF);
+    if (actor->fA7 < 0) {
+        actor->fAC = 0;
+        talk->step = (u8)(talk->step - 1);
     }
     if (D_800987B0[0] == 0) {
-        t->step = 3;
-        obj->fAC = 0;
-        t->flags = (u16)(t->flags & 0xFFFB);
+        talk->step = 3;
+        actor->fAC = 0;
+        talk->flags = (u16)(talk->flags & 0xFFFB);
     }
 }
 
-/* d = func_80031D5C(the halfword at +0x4E4, f56, the halfword at +0x4E6). If (d << 16) == 0 or Sce_flag_test(0x4E) != 0: f09 = 1, fAC = the byte at +0x4E2, the halfword at +0x4E0 |= 2, return. Else f56 = (f56 + d) & 0xFFF. */
-void func_80109358(StgRec *obj) {
-    FlutterTalkWork *t = (FlutterTalkWork *)obj->f4E0;
+/* Turns back toward the saved heading. When the turn finishes or
+ * scene flag 0x4E is set, restores the animation saved at talk entry. */
+void Flutter_restore_talk_actor_heading(StgRec *actor) {
+    FlutterTalkWork *talk = (FlutterTalkWork *)actor->f4E0;
     s32 turn;
     u32 saved_animation;
     u32 flags;
-    /* u16 kept: widening `pos` to u32/s32 gives 1 differing line (formlint) */
-    u16 pos;
+    /* u16 kept: widening `heading` to u32/s32 gives 1 differing line (formlint) */
+    u16 heading;
 
-    turn = func_80031D5C(t->saved_heading, obj->f56, t->turn_rate);
+    turn = func_80031D5C(talk->saved_heading, actor->f56, talk->turn_rate);
     if ((((u32)turn << 0x10) == 0) || (Sce_flag_test(0x4EU) != 0)) {
-        saved_animation = t->saved_animation;
-        flags = t->flags;
-        obj->f09 = 1;
-        obj->fAC = saved_animation;
-        t->flags = flags | 2;
+        saved_animation = talk->saved_animation;
+        flags = talk->flags;
+        actor->f09 = 1;
+        actor->fAC = saved_animation;
+        talk->flags = flags | 2;
         return;
     }
-    pos = obj->f56;
-    obj->f56 = ((pos + turn) & 0xFFF);
+    heading = actor->f56;
+    actor->f56 = ((heading + turn) & 0xFFF);
 }
 
 /* If D_800B5334 == object_addr: obj = the record at D_800B5334; obj f09 = 1, the byte at +0x4E3 = 0, the halfword at +0x4E0 = (it | 4) & 0xFFFD. */
