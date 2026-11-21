@@ -239,17 +239,17 @@ void Scene_step_takeoff_row_03(StateRec *rec) {
     }
 }
 
-/* In script row 4, selects request entry 2 while word0C is zero and clears flag mask 0x02 on actor slots 1 and 2.
- * The mask uses the same signed temporary as func_8006890C. */
+/* In script row 4, selects request entry 2 while word0C is zero and clears flag mask 0x02 on actor slots 1 and 2. */
 void func_8006849C(StateRec *rec) {
     StateSub *sub;
+    s32 clear_visibility_mask = ~2; /* Reuse the same word mask for both actor flag bytes. */
 
     if (rec->word0C == 0) {
         Scene_set_takeoff_request(2);
         sub = PS1_P(StateSub, rec->sub28);
-        { s32 f = sub->b0; sub->b0 = f & ~2; }
+        sub->b0 &= clear_visibility_mask;
         sub = PS1_P(StateSub, rec->sub2C);
-        { s32 f = sub->b0; sub->b0 = f & ~2; }
+        sub->b0 &= clear_visibility_mask;
     }
 }
 
@@ -444,11 +444,11 @@ void Scene_step_takeoff_row_0C(StateRec *rec) {
     }
 }
 
-/* While the record is idle: calls Scene_set_takeoff_request(0), puts the sub-record at +0x24 in state 1 (step 0) with its flag bit 1 set, and clears the flag bit 1 of the
- * sub-records at +0x28 and +0x2C. The flag byte is cleared through an `s32` temporary: `&= ~2` on the byte itself folds to `andi 0xFD` where the original
- * keeps the constant -3 in a register for both clears; the first sub-record has a pointer of its own (one `sub` for all three gives the wrong registers). */
+/* On entry to takeoff row 0x0D, selects request 0 and starts actor slot 0 in phase 1.
+ * Sets flag mask 0x02 on slot 0 and clears it on slots 1 and 2. */
 void func_8006890C(StateRec *rec) {
     StateSub *sub;
+    s32 clear_visibility_mask = ~2; /* Reuse the same word mask for both actor flag bytes. */
     StateSub *first;
 
     if (rec->busy == 0) {
@@ -458,9 +458,9 @@ void func_8006890C(StateRec *rec) {
         first->bA = 0;
         first->b0 |= 2;
         sub = PS1_P(StateSub, rec->sub28);
-        { s32 f = sub->b0; sub->b0 = f & ~2; }
+        sub->b0 &= clear_visibility_mask;
         sub = PS1_P(StateSub, rec->sub2C);
-        { s32 f = sub->b0; sub->b0 = f & ~2; }
+        sub->b0 &= clear_visibility_mask;
     }
 }
 
@@ -484,6 +484,7 @@ void Scene_step_takeoff_row_0E(StateRec *rec) {
 /* Same as func_8006890C. */
 void func_80068A24(StateRec *rec) {
     StateSub *sub;
+    s32 clear_visibility_mask = ~2; /* Reuse the same word mask for both actor flag bytes. */
     StateSub *first;
 
     if (rec->busy == 0) {
@@ -493,9 +494,9 @@ void func_80068A24(StateRec *rec) {
         first->bA = 0;
         first->b0 |= 2;
         sub = PS1_P(StateSub, rec->sub28);
-        { s32 f = sub->b0; sub->b0 = f & ~2; }
+        sub->b0 &= clear_visibility_mask;
         sub = PS1_P(StateSub, rec->sub2C);
-        { s32 f = sub->b0; sub->b0 = f & ~2; }
+        sub->b0 &= clear_visibility_mask;
     }
 }
 
@@ -518,17 +519,18 @@ void Scene_step_takeoff_row_10(StateRec *rec) {
 }
 
 /* On entry to takeoff row 0x11, selects request entry 0 and sets both low flags on actor slot 0.
- * Clears the visibility mask on slots 1 and 2 through a word temporary so the compiler keeps the mask in a register, as in row 0xD. */
+ * Clears flag mask 0x02 on actor slots 1 and 2. */
 void func_80068B3C(StateRec *rec) {
     StateSub *actor;
+    s32 clear_visibility_mask = ~2; /* Reuse the same word mask for both actor flag bytes. */
 
     if (rec->busy == 0) {
         Scene_set_takeoff_request(0);
         PS1_P(StateSub, rec->sub24)->b0 |= 3;
         actor = PS1_P(StateSub, rec->sub28);
-        { s32 flags = actor->b0; actor->b0 = flags & ~2; }
+        actor->b0 &= clear_visibility_mask;
         actor = PS1_P(StateSub, rec->sub2C);
-        { s32 flags = actor->b0; actor->b0 = flags & ~2; }
+        actor->b0 &= clear_visibility_mask;
     }
 }
 
