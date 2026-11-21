@@ -3,7 +3,7 @@
 # area 0 at (22626, -577, 7563), hp 30. Replay with pc_game --press-file and no --cd-timing. The description below is the earlier task's; its
 # passes are the earlier timing's (--cd-timing off).
 # m7-pcplay6 (docs/pc-playthrough.md, row 21, P14): from the sub-gate's arrival in stage 9 (config/pc_play_subgate.press) through area 0's maze to the junk shop's husband; a press script for pc_game --press-file.
-# Waypoints from the area's floor (the game's own ground probe, func_8004920C, over the collision grid), a FIGHT leg for the snakes (kind 0x19) in his rectangle (st09 Stg_step_husband_area_dialogue talks only when it is clear), then his talk (event 0x60C, scene 0x17, flag 0xC).
+# Waypoints from the area's floor (the game's own ground probe, func_8004920C, over the collision grid), a FIGHT leg for the snakes (kind 0x19) in his rectangle (st09 func_801080B8 talks only when it is clear), then his talk (event 0x60C, scene 0x17, flag 0xC).
 # Button timings only; no game data.
 # doorroute.py walk build/pc/play/p6/hus4.json from pass 42980 (preamble config/pc_play_subgate.press)
 # end pass=47204 stage=9 x=22626 y=-577 z=7563 hp=72 gmode=3 reason=player_quit:_route_done
