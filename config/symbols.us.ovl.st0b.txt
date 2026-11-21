@@ -81,3 +81,5 @@ Stg_init_lake_scene_sway = 0x8010E574; // type:func
 Stg_init_lake_cued_actor = 0x801035D0; // type:func
 Stg_step_lake_actor_timed_cues = 0x80103A1C; // type:func
 Stg_lake_step_run = 0x80116A2C; // type:func
+Stg_draw_slot_pair_spread = 0x80115BCC; // type:func
+Stg_draw_slot_pair_spiral = 0x80115780; // type:func
