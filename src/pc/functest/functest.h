@@ -921,7 +921,7 @@ void functest_st17_func_80108040(void);
 void functest_st17_func_8010702C(void);
 
 void functest_st1a_func_80118440(void);
-void functest_shl_0a_func_800D8A88(void);
+void functest_shl_0a_Shl_update_ballistic_shell(void);
 void functest_st19_Stg_near_actor_init(void);
 
 void functest_st06_func_801160B4(void);

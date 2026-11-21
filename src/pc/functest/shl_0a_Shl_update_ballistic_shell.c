@@ -11,7 +11,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void shl_0a__func_800D8A88(StgHdlRec *);
+void shl_0a__Shl_update_ballistic_shell(StgHdlRec *);
 extern u8 D_800D8F40[16];
 #define REC 0x140000u
 #define SIZE (sizeof(StgRec) + 32)
@@ -74,7 +74,7 @@ static void model(void) {
     expected[16 + 0x96] = pairs[index]; expected[16 + 0x97] = pairs[index + 1];
     emit(REGISTER);
 }
-void functest_shl_0a_func_800D8A88(void) {
+void functest_shl_0a_Shl_update_ballistic_shell(void) {
     static const s32 hits[] = {0, 1, -1, 0x7FFF, 0x8000, 0x10000, (-2147483647 - 1)};
     static const u16 halves[] = {0, 1, 0x7FFF, 0x8000, 0xFFFF};
     static const u32 fixed[] = {0, 1, 0x7FFFFFFF, (1u << 31), 0xFFFFFFFF, 0xA57800FF};
@@ -95,7 +95,7 @@ void functest_shl_0a_func_800D8A88(void) {
         put_half(0x44, halves[v]); put_half(0x46, halves[(v + 1) % 5]); put_half(0x48, halves[(v + 2) % 5]); put_half(0x4E, halves[(v + 3) % 5]);
         put_word(0x1C, fixed[x]); put_word(0x20, fixed[(x + 1) % 6]); put_word(0x24, fixed[(x + 2) % 6]); expected[16 + 11] = (u8)b;
         memcpy(ps1ram + REC - 16, expected, SIZE); seen = count = 0; model();
-        shl_0a__func_800D8A88((StgHdlRec *)(ps1ram + REC));
+        shl_0a__Shl_update_ballistic_shell((StgHdlRec *)(ps1ram + REC));
         FT_CHECK(seen == count && memcmp(ps1ram + REC - 16, expected, SIZE) == 0);
         FT_CHECK(memcmp(D_800D8F40, pairs, 16) == 0);
     }
