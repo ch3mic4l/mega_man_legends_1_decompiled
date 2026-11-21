@@ -983,13 +983,13 @@ Written up in `docs/hard-m7-swfix23.md`: twelve main functions MATCHING (the rec
 
 ## m7-swfix24 (swfix lane, r1)
 
-Written up in `docs/hard-m7-swfix24.md`: `Hud_row_take` and `func_8002D004` MATCHING (a row view as a union member; the scalings as
-statements), `func_8002D0D0` from 78 to 3 lines (the word index written at each access) and `func_80017B24` from 61 to 21 (the buffer
+Written up in `docs/hard-m7-swfix24.md`: `Hud_row_take` and `Actor_texture_select_cells` MATCHING (a row view as a union member; the scalings as
+statements), `Actor_texture_apply_uv_offset` from 78 to 3 lines (the word index written at each access) and `func_80017B24` from 61 to 21 (the buffer
 byte re-read per store), and the figures of the nine tried that stay FUNCTIONAL.
 
 ## m7-swfix25 (swfix lane, r1)
 
-Written up in `docs/hard-m7-swfix25.md`: `func_8002D0D0` MATCHING (the dead header word as the inner loop counter, the user's ruling of
+Written up in `docs/hard-m7-swfix25.md`: `Actor_texture_apply_uv_offset` MATCHING (the dead header word as the inner loop counter, the user's ruling of
 2026-10-24) and `Card_free_blocks` (was `func_80064C08`) MATCHING with the patterns as string literals in the file's own `.sdata` (a
 split of main's `.sdata`, measured: byte-identical, census 4,855 -> 4,853), `Card_choose_card` (was `func_80066764`) MATCHING (the choice as a `switch` on an `s16` local),
 `func_8001E968` from 48 to 20 lines (class 0xE0 in its own case), the `.sbss` lead for `func_80037440`, and the recheck of

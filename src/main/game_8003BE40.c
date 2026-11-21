@@ -289,7 +289,7 @@ u16 func_80050C2C(u8 *rec);
 void func_80053158(u8 *rec, u8 *o);
 void func_8005331C(u8 *rec, u8 *o);
 void func_8002C794(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_8002D004(s32 rec, u32 cell_a, u32 cell_b);
+void Actor_texture_select_cells(s32 rec, u32 cell_a, u32 cell_b);
 void func_800329D4(void *rec);
 void Actor_pose_build(void *rec);
 
@@ -357,7 +357,8 @@ void Actor_frame_update(u8 *rec) {
             *(s32 *)(rec + 0x20) = *(s32 *)(rec + 0x38);
         }
     }
-    func_8002D004((s32)PS1_A(rec), *(s8 *)(rec + 0x168), *(s8 *)(rec + 0x169));
+    /* PS1-layout: actor texture cells at +0x168 and +0x169. */
+    Actor_texture_select_cells((s32)PS1_A(rec), *(s8 *)(rec + 0x168), *(s8 *)(rec + 0x169));
     func_800329D4(rec);
     Actor_pose_build(rec);
     if (rec[0] & 2) {
@@ -3768,10 +3769,10 @@ done:
     return 1;
 }
 
-/* Clears an actor record's work fields (its first argument is forwarded to func_8002D004 in a0). If the record is live (bit 0) it is
+/* Clears an actor record's work fields (its first argument is forwarded to Actor_texture_select_cells in a0). If the record is live (bit 0) it is
  * switched to state 3; a record that was not, or whose byte at +8 is not 3, gets 8 in +0xBD. Proposed name: Actor_work_clear (not renamed: a consumer in another lane's file). */
 void func_80042314(u8 *rec) {
-    func_8002D004((s32)PS1_A(rec), 0, 0);
+    Actor_texture_select_cells((s32)PS1_A(rec), 0, 0);
     rec[0x449] = 0; /* PS1-layout */
     rec[0x111] = 0; /* PS1-layout */
     rec[0x71] = 0; /* PS1-layout */

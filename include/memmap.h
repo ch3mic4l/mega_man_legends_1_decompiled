@@ -155,8 +155,8 @@
  * (Start_buster_screen_step; the address is the one the SUPPORT table above uses, so it is most likely where the file lands; contents not identified). Name tentative. */
 #define START_TEXT 0x801F2000
 
-/* Two 16-byte blocks (a header word and two data pointers, read by func_8002D0D0; the fourth word is not used there) that func_8002D004
- * hands to func_8002D0D0 with a packed offset (rows of 0x3300, columns of 0x2A). What they describe is not identified. Names tentative. */
+/* Two 16-byte actor texture descriptors passed to Actor_texture_apply_uv_offset.
+ * Each points to paired flat-textured triangle and quad packets. */
 #define SHIFT_BLOCK_A 0x800F7820
 #define SHIFT_BLOCK_B 0x800F7830
 
