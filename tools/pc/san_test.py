@@ -303,7 +303,8 @@ def run_functest(rep, build, env, timeout, jobs, farm=False, local_in_window=Fal
     code, out, err, secs = run(argv, env, total)
     line = last_line(out)
     if code == 0 and re.match(r"pc-functest (?:FARM|LOCAL)(?: QUICK)?: PASS" if farm else r"pc-functest: PASS", line):
-        rep.ok(name, secs, line[:110] if farm else f"{line[:80]}; {jobs} at once")
+        # the farm line whole (m7-farmid1: its group ids and rev end it, the `Tested:` line quotes them), 300 characters at most
+        rep.ok(name, secs, line[:300] if farm else f"{line[:80]}; {jobs} at once")
         return
     # functest_par prints a `--- NAME: FAIL (...)` heading and the whole output of each failing function as it finishes, so those headings name the
     # failures also when the run was cut short (the total timeout, a signal) and there is no summary line

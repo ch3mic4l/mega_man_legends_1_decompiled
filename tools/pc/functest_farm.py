@@ -30,8 +30,9 @@ original deadline. A retry that leaves no result keeps the first timeout. The su
 
 Verdicts (`functest_par.classify`, the same rules): a function passes only with exit 0, no `pc-functest: FAIL` line, exactly one `pc-functest: PASS (N checks,
 1 function(s))` with N > 0 and, with `--san`, no output line matching san_test.SANITIZER_REPORT; the sanitizer run sets san_test's ASAN_OPTIONS/UBSAN_OPTIONS.
-The last line: `pc-functest FARM: PASS (N checks, M function(s); J job(s), W s wall, peak P MB)` or `pc-functest FARM: FAIL (F of N checks, M function(s); ...);
-failed: ...` (the prefix can never be mistaken for a local run's `pc-functest: PASS`). A failing function's whole output is printed, the others' only with `-v`.
+The last line: `pc-functest FARM: PASS (N checks, M function(s); J job(s) in group(s) G1,G2, W s wall, peak P MB, rev SHA12[+dirty])` or `pc-functest FARM: FAIL
+(F of N checks, M function(s); J job(s) in group(s) G1, W s wall, rev ...); failed: ...` (the group ids of every `farm map` this run submitted, retries
+included, and the tree's HEAD at run time, `+dirty` with uncommitted or untracked files, left out when git cannot tell; m7-farmid1) (the prefix can never be mistaken for a local run's `pc-functest: PASS`). A failing function's whole output is printed, the others' only with `-v`.
 
 `--quick` (`make pc-test-quick-farm`): functest_par.py's quick tier, its own code (`quick_names`, functest_select.py), from the local times file; the line says
 `pc-functest FARM QUICK: PASS (N checks, M of L functions; K skipped, full run: make pc-test-farm; ...)`. The farm times file is merged, never replaced, after it.
@@ -647,6 +648,21 @@ KEY_MAX = 100                           # the farm's limit on a --key
 TAG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 
 
+def tree_rev(root=None):
+    """The tested revision for the verdict line (m7-farmid1): HEAD's first 12 hex digits, `+dirty` when `git status --porcelain` lists anything (a tracked
+    change or an untracked, unignored file), "" when git cannot tell. It is the tree at run time; the Makefile's -farm targets build the binary first."""
+    root = root or fp.ROOT
+    try:
+        head = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True, timeout=60)
+        st = subprocess.run(["git", "-C", str(root), "status", "--porcelain"], capture_output=True, text=True, timeout=120)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    sha = head.stdout.strip()
+    if head.returncode or st.returncode or not re.fullmatch(r"[0-9a-f]{40}", sha):
+        return ""
+    return sha[:12] + ("+dirty" if st.stdout.strip() else "")
+
+
 def servbot_tag():
     """The Servbot task this process works for (`servbot current`), or "" when there is none (no `servbot`, exit 1, empty or odd output). Asked once per run:
     the farm keys of a task's jobs end in `@TASK` (Servbot links the jobs to the task by that suffix)."""
@@ -688,7 +704,7 @@ class Run:
     key_prefix = KEY_PREFIX
     job_name = "mml-ft"
 
-    def __init__(self, a, rem, sig, names, binary, sha, kind, est, fail_on, san_env, out=None, tag="", quick=None, full="make pc-test-farm"):
+    def __init__(self, a, rem, sig, names, binary, sha, kind, est, fail_on, san_env, out=None, tag="", quick=None, full="make pc-test-farm", rev=""):
         self.a, self.rem, self.sig = a, rem, sig
         self.quick, self.full = quick, full     # --quick: (listed, skipped, why) for the summary line (functest_par.quick_names); `full`: the full run it names
         self.names, self.binary, self.sha, self.kind, self.est = names, binary, sha, kind, est
@@ -708,6 +724,7 @@ class Run:
         self.created_node = False       # as `created`, for the node's copy of the run folder
         self.fn_batch = {}              # function -> the id of the last batch that holds it (where its result is read from)
         self.groups = []                # (group id, key) of every map this run submitted
+        self.rev = rev                  # tree_rev(): the tested revision on the verdict line ("" = unknown, left out)
         self.rerun_caps = {}            # a timeout rerun's raised cap per function (retry_timeouts), above any --cap-times cap
         self.job_ids = []               # farm job id of every batch this run submitted (their records are looked up by id past the `ls` cap)
         self.timed_out = []             # "job b001 on newfarm" / "f_e on X": every timed-out job and function, for the summary line
@@ -1241,7 +1258,9 @@ class Run:
             raise FarmError("no result for: " + ", ".join(missing) + slow)
         checks = sum(v[1] for v in done.values())
         peak_mb = max((v[5] for v in done.values()), default=0) // 1024
-        tail = f"{njobs} job(s), {wall:.0f} s wall"
+        groups = ",".join(dict.fromkeys(g for g, _ in self.groups if g)) or "?"     # m7-farmid1: the farm group ids a review asks for (`farm ls`/`farm status` find them)
+        tail = f"{njobs} job(s) in group(s) {groups}, {wall:.0f} s wall"
+        rev = f", rev {self.rev}" if self.rev else ""
         label, count = "FARM", f"{len(done)} function(s)"
         if self.quick is not None:      # functest_par's QUICK wording: "N of LISTED functions", the skipped count and the full run's name
             label, count = "FARM QUICK", f"{len(done)} of {self.quick[0]} functions"
@@ -1250,8 +1269,8 @@ class Run:
             bad = sum(done[n][2] for n in failed)
             names_ = ", ".join(f"{n} ({done[n][3]})" for n in failed)
             more = f"; no result: {', '.join(missing)}" if missing else ""
-            return 1, f"pc-functest {label}: FAIL ({bad} of {checks} checks, {count}; {tail}); failed: {names_}{more}{slow}"
-        return 0, f"pc-functest {label}: PASS ({checks} checks, {count}; {tail}, peak {peak_mb} MB){slow}"
+            return 1, f"pc-functest {label}: FAIL ({bad} of {checks} checks, {count}; {tail}{rev}); failed: {names_}{more}{slow}"
+        return 0, f"pc-functest {label}: PASS ({checks} checks, {count}; {tail}, peak {peak_mb} MB{rev}){slow}"
 
     def save_times(self, done, results):
         path = fp.confine_times(self.a.farm_times)
@@ -1526,7 +1545,7 @@ def main(argv=None):
         return 2
     with sig_:
         rem = Remote(a.ssh, a.remote, sig_, None)
-        run = Run(a, rem, sig_, names, binary, sha, kind, est, fail_on, san_env, tag=tag, quick=quick, full=full)
+        run = Run(a, rem, sig_, names, binary, sha, kind, est, fail_on, san_env, tag=tag, quick=quick, full=full, rev=tree_rev())
         full_why, code, line, why = None, 2, None, None
         try:
             code, line = run.execute()

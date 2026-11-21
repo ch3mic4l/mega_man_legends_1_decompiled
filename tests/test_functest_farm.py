@@ -411,7 +411,8 @@ def last_line(capsys):
     return out[-1] if out else ""
 
 
-PASS_RE = re.compile(r"^pc-functest FARM: PASS \((\d+) checks, (\d+) function\(s\); (\d+) job\(s\), (\d+) s wall, peak (\d+) MB\)$")
+PASS_RE = re.compile(r"^pc-functest FARM: PASS \((\d+) checks, (\d+) function\(s\); (\d+) job\(s\) in group\(s\) ([0-9a-z]+(?:,[0-9a-z]+)*), (\d+) s wall, "
+                     r"peak (\d+) MB(?:, rev [0-9a-f]{12}(?:\+dirty)?)?\)$")
 
 
 def test_pass_and_cleanup(env, capsys):
@@ -1323,6 +1324,52 @@ def test_a_job_lost_on_the_node_is_resubmitted_and_its_result_read_from_where_it
     assert node_runs_left(env) == [] and runs_left(env) == []
 
 
+def test_the_last_line_names_every_group_and_the_tested_revision(env, capsys, monkeypatch):
+    # m7-farmid1: a review asks for the farm group id of the `Tested:` run; a lost job's retry is a second map, so its group is named too
+    monkeypatch.setattr(ff, "tree_rev", lambda root=None: "0123456789ab+dirty")
+    env.cfg(lost=["b001"])
+    assert env.run() == 0
+    line = last_line(capsys)
+    m = PASS_RE.match(line)
+    assert m, line
+    groups = list(dict.fromkeys(x["group"] for x in env.st()["jobs"]))
+    assert len(groups) == 2 and m.group(4) == ",".join(groups), line
+    assert line.endswith(" MB, rev 0123456789ab+dirty)"), line
+
+
+def test_a_fail_line_names_the_group_and_the_revision_and_an_unknown_revision_is_left_out(env, capsys, monkeypatch):
+    monkeypatch.setattr(ff, "tree_rev", lambda root=None: "0123456789ab")
+    env.cfg(behaviour={"f_c": "fail"})
+    assert env.run() == 1
+    line = last_line(capsys)
+    group = env.st()["jobs"][0]["group"]
+    assert re.match(rf"^pc-functest FARM: FAIL \(2 of \d+ checks, 6 function\(s\); \d+ job\(s\) in group\(s\) {group}, \d+ s wall, rev 0123456789ab\); failed: f_c ",
+                    line), line
+    monkeypatch.setattr(ff, "tree_rev", lambda root=None: "")
+    env.cfg(behaviour={})
+    assert env.run() == 0
+    line = last_line(capsys)
+    assert PASS_RE.match(line) and ", rev " not in line, line
+
+
+def test_tree_rev_says_dirty_for_a_change_or_an_untracked_file_and_nothing_outside_git(tmp_path):
+    repo = tmp_path / "r"
+    repo.mkdir()
+    git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
+    subprocess.run(git + ["init", "-q"], check=True)
+    (repo / "a").write_text("1")
+    subprocess.run(git + ["add", "a"], check=True)
+    subprocess.run(git + ["commit", "-qm", "a"], check=True)
+    head = subprocess.run(git + ["rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+    assert ff.tree_rev(repo) == head[:12]
+    (repo / "b").write_text("new")
+    assert ff.tree_rev(repo) == head[:12] + "+dirty"
+    (repo / "b").unlink()
+    (repo / "a").write_text("2")
+    assert ff.tree_rev(repo) == head[:12] + "+dirty"
+    assert ff.tree_rev(tmp_path / "none") == ""
+
+
 def test_a_node_without_data_root_is_not_used_and_the_run_says_so(env, capsys):
     env.node_cfg.write_text(json.dumps({"id": "chris-box", "home_mode": "local", "home_root": str(env.tmp / "mirror")}))
     env.cfg(node_all=True)
@@ -1435,7 +1482,7 @@ def quick_select(monkeypatch, changed=(), why=""):
 
 
 QUICK_RE = re.compile(r"^pc-functest FARM QUICK: PASS \((\d+) checks, (\d+) of 6 functions; (\d+) skipped, full run: make pc-test-farm; "
-                      r"(\d+) job\(s\), \d+ s wall, peak \d+ MB\)$")
+                      r"(\d+) job\(s\) in group\(s\) [0-9a-z,]+, \d+ s wall, peak \d+ MB(?:, rev [0-9a-f]{12}(?:\+dirty)?)?\)$")
 
 
 def test_quick_runs_the_selection_and_says_the_skipped_count_on_the_last_line(env, capsys, monkeypatch):
