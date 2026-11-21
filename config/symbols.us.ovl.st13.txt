@@ -132,3 +132,4 @@ Stg_actor4e0_hit_bounce = 0x80112D7C; // type:func
 Stg_actor4e0_turn_to_player = 0x80112F78; // type:func
 Stg_actor4e0_hop_to_player = 0x8011305C; // type:func
 Stg_actor4e0_return_to_area = 0x801131F8; // type:func
+Stg_lift_carry_player = 0x80106408; // type:func

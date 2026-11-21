@@ -795,16 +795,12 @@ void func_8010A5D8(StgRec *obj) {
     }
 }
 
-/*
- * A ramp step of a stage object (st13; the same code as st0e's func_8010A798 and st14's func_801028D8): the position's y (f38.y) moves by the signed step f0E each frame
- * toward the limit in f2C. Stages 0xE, 0x14 and 0x13 also move the player's counter (Player_work +0x43A, mirrored shifted up 16 into +0x42C); the other stages move
- * the globals D_800B55EA / D_800B55DC instead. On reaching the limit the player is released (func_80042314, the 0x40 flag of +0xBD or D_800B526D), the state clears and
- * the sound 0x177 plays at the object. Once the game is past the first phase (f05 high nibble set) the step only runs while the heading D_800B5206 is 0x7FF and ends by
- * distance (0x460) instead of at the limit, remembering the position in D_800C1CAA.
- * PS1-layout: Player_work +0x42C / +0x43A have no named fields, and the object's y is read and written as a plain halfword at +0x3A (the named f38.y lets cc1 hoist
- * the D_800B55EA load above the store; the halfword view keeps the original's order).
- * The same function as st13's func_80106408 (identical asm: tools/families.py). */
-void func_8010A798(StgRec *rec) {
+/* A lift step: the object's y moves by f0E a frame toward the limit f2C, carrying the player (Player_work +0x43A, or
+ * D_800B55EA in other stages); at the limit it frees the player (func_80042314), clears its state and plays sound 0x177.
+ * PS1-layout: Player_work +0x42C / +0x43A have no named fields, and the object's y is read and written as a plain halfword
+ * at +0x3A (the named f38.y lets cc1 hoist the D_800B55EA load above the store; the halfword view keeps the original's order).
+ * Also in st13, st14. */
+void Stg_lift_carry_player(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u32 *p2c = &rec->f2C;
     s32 d;
