@@ -592,6 +592,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st17 0x801121CC` | `St17_step_target_drift` | func | Behaviour. `D_8011C204[2]` in `func_80111D54`; eases drift, bobs and closes on the linked target; stores a completion bit and a colour pair. |
+| `st17 0x8010DD10` | `St17_step_point_timers` | func | Behaviour. Called by `func_8010CC54` when the point buffer enables countdowns; subtracts the encoded amounts, clears expired slots and updates the linked flags. |
 | `st08 0x801023A4` | `Stg_setup_painter_scene` | func | Behaviour. `D_8011330C[0]` in the Museum overlay. Waits for scene readiness, sets up the camera and advances to the painter actor sequence. |
 | `st19 0x80107898` | `St19_read_actor_script_commands` | func | Behaviour. `D_80117EBC` row 1; reads script commands for motion, sound and control flow and hands off to the timed handler at the end-of-block flag. |
 | `st0a 0x8010F1F0` | `Stg_step_timed_scene_actor` | func | Behaviour. `D_801162B0` row 0; switches animation, movement and cue rows using the scene owner's phase and tick counters. |

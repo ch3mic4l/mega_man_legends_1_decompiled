@@ -412,14 +412,14 @@ void func_8010C994(StgRec *rec, s32 *block) {
 }
 
 
-void func_8010DD10(ObjHdr *, s32 *);
+void St17_step_point_timers(ObjHdr *, s32 *);
 void func_8010E164(StgRec *, StgPoints *);
 void func_8010E514(StgRec *, StgPoints *);
 void func_8010E660(StgRec *, StgPoints *);
 typedef void StgFnTail(StgRec *, StgSubTail *);
 extern u32 D_8011BE14[11];
 
-/* Per frame: calls func_8010DD10 when the halfword f14 at +0x14 of the buffer has mask 0x02 set,
+/* Per frame: calls St17_step_point_timers when the halfword f14 at +0x14 of the buffer has mask 0x02 set,
  * then func_8010E164(obj, points) and D_8011BE14[f09](obj, h). When mask 0x01 of f14 is set, f09 is
  * replaced by a transition (f09 0 gives 9; 3 and 5 give 7, or 2 with mask 0x40; 1 and 6 give 8, or
  * 4 with mask 0x40; 2 and 4 give 9, or 10 with mask 0x40; 7 gives 1 on mask 0x10 or 2 on mask 0x20
@@ -433,7 +433,7 @@ void func_8010CC54(StgRec *obj, s32 *h) {
     u32 v; /* the shared store of the default or the 0x40 variant: if/else arms per case move the cases around */
 
     if (points->f14 & 2) {
-        func_8010DD10((ObjHdr *)obj, h);
+        St17_step_point_timers((ObjHdr *)obj, h);
     }
     func_8010E164(obj, points);
     PS1_FN(StgFnTail, D_8011BE14[obj->f09])(obj, (StgSubTail *)h);
@@ -1149,134 +1149,137 @@ void func_8010DA94(StgRec *obj, StgSubTail *sub) {
  * timer down, and a timer that runs out clears the slot, sets a flag bit in the record at +0xC/+0x10 and starts the effect for the point. */
 /* The per-frame countdown of the twelve slots of the point buffer: the slot's link word (low 24 bits: the amount, bits 0x18000000: armed) takes its
  * timer down, and a timer that runs out clears the slot, sets a flag bit in the record at +0xC/+0x10 and starts the effect for the point. */
-void func_8010DD10(ObjHdr *h, s32 *buf) {
+/* Subtract armed link amounts from the point timers.
+ * Slots 0 and 10, and 1 and 11, share timers and are applied together.
+ * On expiry, clear the point slot, flag its linked record and emit the point effect. */
+void St17_step_point_timers(ObjHdr *header, s32 *buffer) {
     /* the record and the buffer as locals cast from the parameters (the handler form): with typed parameters the allocator swaps obj and pt (16 lines) */
-    StgRec *obj = (StgRec *)h;
-    StgPoints *points = (StgPoints *)buf;
-    StgPos *pt;
-    s16 i; /* stays s16: the asm sign-extends the index after the increment (sll/sra 16 before the loop comparison at 0x8010DF18/0x8010DF1C); an s32 index also changes 116 lines and shrinks the function from 1108 to 1080 bytes */
-    s32 sum0; /* the amount of slots 0 and 10, 1 and 11, 9: three pending decrements, applied after the loop */
-    s32 sum1;
-    s32 sum9;
+    StgRec *actor = (StgRec *)header;
+    StgPoints *points = (StgPoints *)buffer;
+    StgPos *point;
+    s16 slot; /* stays s16: the asm sign-extends the index after the increment (sll/sra 16 before the loop comparison at 0x8010DF18/0x8010DF1C); an s32 index also changes 116 lines and shrinks the function from 1108 to 1080 bytes */
+    s32 amount_for_0; /* the amount of slots 0 and 10, 1 and 11, 9: three pending decrements, applied after the loop */
+    s32 amount_for_1;
+    s32 amount_for_9;
     u32 link;
-    u32 amt;
-    u8 *rec;
+    u32 amount;
+    u8 *linked_record;
     u8 flags; /* stays u8: an s32 or u32 copy changes 10 lines and shrinks the function from 1108 to 1100 bytes */
 
-    pt = points->pts;
-    i = 0;
-    sum9 = 0;
-    sum0 = 0;
-    sum1 = 0;
+    point = points->pts;
+    slot = 0;
+    amount_for_9 = 0;
+    amount_for_0 = 0;
+    amount_for_1 = 0;
     do {
-        link = points->links[i].f0;
-        amt = link & 0x00FFFFFF; /* the 24-bit amount, not an OT address: written 0x00FFFFFF for the pc-check otmask lint */
-        if (amt != 0) {
-            pt = &points->pts[i];
-            if (points->f130[i] == 0xFF && (link & 0x18000000)) {
-                switch (i) {
+        link = points->links[slot].f0;
+        amount = link & 0x00FFFFFF; /* the 24-bit amount, not an OT address: written 0x00FFFFFF for the pc-check otmask lint */
+        if (amount != 0) {
+            point = &points->pts[slot];
+            if (points->f130[slot] == 0xFF && (link & 0x18000000)) {
+                switch (slot) {
                 case 9:
-                    sum9 = amt;
+                    amount_for_9 = amount;
                     break;
                 case 0:
                 case 10:
-                    sum0 = amt;
+                    amount_for_0 = amount;
                     break;
                 case 1:
                 case 11:
-                    sum1 = amt;
+                    amount_for_1 = amount;
                     break;
                 default:
-                    *(u16 *)((u8 *)points + 0xA0 + i * 2) -= amt; /* PS1-layout */
-                    if ((s16)*(u16 *)((u8 *)points + 0xA0 + i * 2) <= 0) { /* PS1-layout */
-                        *(u16 *)((u8 *)points + 0xA0 + i * 2) = 0; /* PS1-layout */
-                        points->f130[i] = 0;
-                        switch (i) {
+                    *(u16 *)((u8 *)points + 0xA0 + slot * 2) -= amount; /* PS1-layout */
+                    if ((s16)*(u16 *)((u8 *)points + 0xA0 + slot * 2) <= 0) { /* PS1-layout */
+                        *(u16 *)((u8 *)points + 0xA0 + slot * 2) = 0; /* PS1-layout */
+                        points->f130[slot] = 0;
+                        switch (slot) {
                         case 2:
-                            rec = PS1_P(u8, *(u32 *)((u8 *)points + 0xC)); /* PS1-layout */
-                            rec[0xC] |= 1; /* PS1-layout */
+                            linked_record = PS1_P(u8, *(u32 *)((u8 *)points + 0xC)); /* PS1-layout */
+                            linked_record[0xC] |= 1; /* PS1-layout */
                             break;
                         case 3:
-                            rec = PS1_P(u8, *(u32 *)((u8 *)points + 0x10)); /* PS1-layout */
-                            rec[0xC] |= 1; /* PS1-layout */
+                            linked_record = PS1_P(u8, *(u32 *)((u8 *)points + 0x10)); /* PS1-layout */
+                            linked_record[0xC] |= 1; /* PS1-layout */
                             break;
                         case 4:
-                            rec = PS1_P(u8, *(u32 *)((u8 *)points + 0x10)); /* PS1-layout */
-                            rec[0xC] |= 2; /* PS1-layout */
+                            linked_record = PS1_P(u8, *(u32 *)((u8 *)points + 0x10)); /* PS1-layout */
+                            linked_record[0xC] |= 2; /* PS1-layout */
                             break;
                         case 5:
-                            rec = PS1_P(u8, *(u32 *)((u8 *)points + 0x10)); /* PS1-layout */
-                            rec[0xC] |= 4; /* PS1-layout */
+                            linked_record = PS1_P(u8, *(u32 *)((u8 *)points + 0x10)); /* PS1-layout */
+                            linked_record[0xC] |= 4; /* PS1-layout */
                             break;
                         case 6:
-                            rec = PS1_P(u8, *(u32 *)((u8 *)points + 0x10)); /* PS1-layout */
-                            rec[0xD] |= 1; /* PS1-layout */
+                            linked_record = PS1_P(u8, *(u32 *)((u8 *)points + 0x10)); /* PS1-layout */
+                            linked_record[0xD] |= 1; /* PS1-layout */
                             break;
                         case 7:
-                            rec = PS1_P(u8, *(u32 *)((u8 *)points + 0x10)); /* PS1-layout */
-                            rec[0xD] |= 2; /* PS1-layout */
+                            linked_record = PS1_P(u8, *(u32 *)((u8 *)points + 0x10)); /* PS1-layout */
+                            linked_record[0xD] |= 2; /* PS1-layout */
                             break;
                         case 8:
-                            rec = PS1_P(u8, *(u32 *)((u8 *)points + 0x10)); /* PS1-layout */
-                            rec[0xD] |= 4; /* PS1-layout */
+                            linked_record = PS1_P(u8, *(u32 *)((u8 *)points + 0x10)); /* PS1-layout */
+                            linked_record[0xD] |= 4; /* PS1-layout */
                             break;
                         }
                     }
-                    func_8001A050(0xA0, pt);
-                    func_8010EBC0(obj, (u8 *)points, i, 0x7FFF);
+                    func_8001A050(0xA0, point);
+                    func_8010EBC0(actor, (u8 *)points, slot, 0x7FFF);
                     break;
                 }
             } else {
-                func_8001A050(0x9B, pt);
+                func_8001A050(0x9B, point);
             }
         }
-        i++;
-    } while (i < 0xC);
-    if (sum0 != 0) {
-        *(u16 *)((u8 *)points + 0xA0) -= sum0; /* PS1-layout */
+        slot++;
+    } while (slot < 0xC);
+    if (amount_for_0 != 0) {
+        *(u16 *)((u8 *)points + 0xA0) -= amount_for_0; /* PS1-layout */
         if ((s16)*(u16 *)((u8 *)points + 0xA0) <= 0) { /* PS1-layout */
-            rec = PS1_P(u8, *(u32 *)((u8 *)points + 0xC)); /* PS1-layout */
+            linked_record = PS1_P(u8, *(u32 *)((u8 *)points + 0xC)); /* PS1-layout */
             *(u16 *)((u8 *)points + 0xA0) = 0; /* PS1-layout */
             *((u8 *)points + 0x13A) = 0; /* PS1-layout */
             points->f130[0] = 0;
-            rec[0xC] |= 2; /* PS1-layout */
+            linked_record[0xC] |= 2; /* PS1-layout */
         }
         *(u16 *)((u8 *)points + 0xB4) = *(u16 *)((u8 *)points + 0xA0); /* PS1-layout */
         func_8001A050(0xA0, (StgPos *)((u8 *)points + 0x70)); /* PS1-layout */
-        func_8010EBC0(obj, (u8 *)points, 0, 0x7FFF);
+        func_8010EBC0(actor, (u8 *)points, 0, 0x7FFF);
     }
-    if (sum1 != 0) {
-        *(u16 *)((u8 *)points + 0xA2) -= sum1; /* PS1-layout */
+    if (amount_for_1 != 0) {
+        *(u16 *)((u8 *)points + 0xA2) -= amount_for_1; /* PS1-layout */
         if ((s16)*(u16 *)((u8 *)points + 0xA2) <= 0) { /* PS1-layout */
-            rec = PS1_P(u8, *(u32 *)((u8 *)points + 0xC)); /* PS1-layout */
+            linked_record = PS1_P(u8, *(u32 *)((u8 *)points + 0xC)); /* PS1-layout */
             *(u16 *)((u8 *)points + 0xA2) = 0; /* PS1-layout */
             *((u8 *)points + 0x13B) = 0; /* PS1-layout */
             points->f130[1] = 0;
-            rec[0xC] |= 4; /* PS1-layout */
+            linked_record[0xC] |= 4; /* PS1-layout */
         }
         *(u16 *)((u8 *)points + 0xB6) = *(u16 *)((u8 *)points + 0xA2); /* PS1-layout */
         func_8001A050(0xA0, (StgPos *)((u8 *)points + 0x78)); /* PS1-layout */
-        func_8010EBC0(obj, (u8 *)points, 1, 0x7FFF);
+        func_8010EBC0(actor, (u8 *)points, 1, 0x7FFF);
     }
-    if (sum9 != 0) {
+    if (amount_for_9 != 0) {
         if (points->f14 & 0x80) {
-            *(u16 *)((u8 *)points + 0xB2) -= sum9; /* PS1-layout */
+            *(u16 *)((u8 *)points + 0xB2) -= amount_for_9; /* PS1-layout */
             if ((s16)*(u16 *)((u8 *)points + 0xB2) <= 0) { /* PS1-layout */
                 *(u16 *)((u8 *)points + 0xB2) = 0; /* PS1-layout */
                 *((u8 *)points + 0x139) = 0; /* PS1-layout */
                 points->f141 |= 0x70;
                 points->f14 |= 0x100;
             }
-            func_8010EBC0(obj, (u8 *)points, 9, 0x7FFF);
+            func_8010EBC0(actor, (u8 *)points, 9, 0x7FFF);
             func_8001A050(0xA0, (StgPos *)((u8 *)points + 0x68)); /* PS1-layout */
         } else {
-            func_8001A050(0x9B, pt);
+            func_8001A050(0x9B, point);
         }
     }
-    obj->fB2 = obj->f6E;
-    obj->f6E = *(u16 *)((u8 *)points + 0xA4) + (*(u16 *)((u8 *)points + 0xA2) + (*(u16 *)((u8 *)points + 0xB2) + *(u16 *)((u8 *)points + 0xA0))); /* PS1-layout */
+    actor->fB2 = actor->f6E;
+    actor->f6E = *(u16 *)((u8 *)points + 0xA4) + (*(u16 *)((u8 *)points + 0xA2) + (*(u16 *)((u8 *)points + 0xB2) + *(u16 *)((u8 *)points + 0xA0))); /* PS1-layout */
     flags = points->f141;
-    if ((flags & 1) && !(flags & 2) && obj->fB2 != obj->f6E) {
+    if ((flags & 1) && !(flags & 2) && actor->fB2 != actor->f6E) {
         points->f140 |= 2;
         points->f141 |= 4;
     }
@@ -3096,7 +3099,7 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80111AB8);
 extern u32 D_8011C204[];
 void func_80112748(StgRec *, u8 *);
 
-/* The drift record func_801121CC gets as its second argument (PS1-layout: the 0x16-byte head of a pool record, through dz). */
+/* The drift record St17_step_target_drift gets as its second argument (PS1-layout: the 0x16-byte head of a pool record, through dz). */
 typedef struct {
     u8 f0;          /* 0x00, bit 0: finished */
     u8 f1;          /* 0x01, a frame counter */
@@ -3253,97 +3256,100 @@ void func_80111FCC(StgRec *obj, StgDrift *drift_slot) {
  * case 2 heads for the target at 1/64 of the offset until one axis is within 0x400, case 3 closes in (1/16 or 1/32) until all three are
  * within 0x28 or 0x100 steps pass, then sets the finished bit. The jitter bits of f2 are added to x and y, and the colour pair comes from
  * the table at D_8011C21C (the first entry while in case 0). */
-void func_801121CC(StgRec *obj, StgDrift *drift) {
-    s32 d;
-    s32 t; /* the shifted offset, taken before the sign test: (d >> 6) + 4 written in each arm changes 46 lines */
-    s32 i;
+/* Step the drift effect toward the target linked through fCC.
+ * Ease the old velocity, bob vertically, then approach at two speeds.
+ * Set the finished bit on arrival or timeout and update the colour pair. */
+void St17_step_target_drift(StgRec *actor, StgDrift *drift) {
+    s32 axis_offset;
+    s32 scaled_offset; /* the shifted offset, taken before the sign test: (d >> 6) + 4 written in each arm changes 46 lines */
+    s32 colour_index;
 
     /* fCC is read again for each axis: one pointer local changes 53 lines (1404 -> 1396 B) */
-    drift->dx = *(u16 *)PS1_P(u8, obj->fCC) /* PS1-layout */ - ((StgMove *)obj)->pos.x;
-    drift->dy = *(u16 *)(PS1_P(u8, obj->fCC) + 2) /* PS1-layout */ - ((StgMove *)obj)->pos.y;
-    drift->dz = *(u16 *)(PS1_P(u8, obj->fCC) + 4) /* PS1-layout */ - ((StgMove *)obj)->pos.z;
-    switch (obj->f09) {
+    drift->dx = *(u16 *)PS1_P(u8, actor->fCC) /* PS1-layout */ - ((StgMove *)actor)->pos.x;
+    drift->dy = *(u16 *)(PS1_P(u8, actor->fCC) + 2) /* PS1-layout */ - ((StgMove *)actor)->pos.y;
+    drift->dz = *(u16 *)(PS1_P(u8, actor->fCC) + 4) /* PS1-layout */ - ((StgMove *)actor)->pos.z;
+    switch (actor->f09) {
     case 0:
         if (drift->f4 < 0x10) {
-            obj->f44 = (obj->f4C / 16) * (0x10 - drift->f4);
-            obj->f46 = (obj->f4E / 16) * (0x10 - drift->f4);
-            obj->f48 = (obj->f50 / 16) * (0x10 - drift->f4);
+            actor->f44 = (actor->f4C / 16) * (0x10 - drift->f4);
+            actor->f46 = (actor->f4E / 16) * (0x10 - drift->f4);
+            actor->f48 = (actor->f50 / 16) * (0x10 - drift->f4);
             drift->f4 = drift->f4 + 1;
         } else {
             drift->f4 = 0;
-            obj->f44 = 0;
-            obj->f46 = 0;
-            obj->f48 = 0;
-            obj->f4C = 0;
-            obj->f4E = 0;
-            obj->f50 = 0;
-            obj->f09 = obj->f09 + 1;
+            actor->f44 = 0;
+            actor->f46 = 0;
+            actor->f48 = 0;
+            actor->f4C = 0;
+            actor->f4E = 0;
+            actor->f50 = 0;
+            actor->f09 = actor->f09 + 1;
         }
         break;
     case 1:
         if (drift->f4 < 0x40) {
             switch (drift->f4 >> 2) {
             case 6:
-                obj->f4E = -1;
+                actor->f4E = -1;
                 break;
             case 2:
             case 10:
-                obj->f4E = 0;
+                actor->f4E = 0;
                 break;
             case 0:
             case 14:
-                obj->f4E = 1;
+                actor->f4E = 1;
                 break;
             }
             drift->f4 = drift->f4 + 1;
-            obj->f46 = obj->f46 + obj->f4E;
+            actor->f46 = actor->f46 + actor->f4E;
         } else {
             drift->f4 = 0;
-            obj->f44 = 0;
-            obj->f46 = 0;
-            obj->f48 = 0;
-            obj->f4C = 0;
-            obj->f4E = 0;
-            obj->f50 = 0;
-            obj->f09 = obj->f09 + 1;
+            actor->f44 = 0;
+            actor->f46 = 0;
+            actor->f48 = 0;
+            actor->f4C = 0;
+            actor->f4E = 0;
+            actor->f50 = 0;
+            actor->f09 = actor->f09 + 1;
         }
         break;
     case 2:
-        d = (s16)drift->dx; /* the u16 field read as s16 (lhu, sll, sra): an s16 field or no cast changes 20-30 lines; a local for the offset 37-42 */
-        t = d >> 6;
-        obj->f44 = (d > 0) ? t + 4 : t - 4;
-        d = (s16)drift->dy; /* the u16 field read as s16 (lhu, sll, sra): an s16 field or no cast changes 20-30 lines; a local for the offset 37-42 */
-        t = d >> 6;
-        obj->f46 = (d > 0) ? t + 4 : t - 4;
-        d = (s16)drift->dz; /* the u16 field read as s16 (lhu, sll, sra): an s16 field or no cast changes 20-30 lines; a local for the offset 37-42 */
-        t = d >> 6;
-        obj->f48 = (d > 0) ? t + 4 : t - 4;
+        axis_offset = (s16)drift->dx; /* the u16 field read as s16 (lhu, sll, sra): an s16 field or no cast changes 20-30 lines; a local for the offset 37-42 */
+        scaled_offset = axis_offset >> 6;
+        actor->f44 = (axis_offset > 0) ? scaled_offset + 4 : scaled_offset - 4;
+        axis_offset = (s16)drift->dy; /* the u16 field read as s16 (lhu, sll, sra): an s16 field or no cast changes 20-30 lines; a local for the offset 37-42 */
+        scaled_offset = axis_offset >> 6;
+        actor->f46 = (axis_offset > 0) ? scaled_offset + 4 : scaled_offset - 4;
+        axis_offset = (s16)drift->dz; /* the u16 field read as s16 (lhu, sll, sra): an s16 field or no cast changes 20-30 lines; a local for the offset 37-42 */
+        scaled_offset = axis_offset >> 6;
+        actor->f48 = (axis_offset > 0) ? scaled_offset + 4 : scaled_offset - 4;
         if (ABS((s16)drift->dx) < 0x400 || ABS((s16)drift->dy) < 0x400 || ABS((s16)drift->dz) < 0x400) {
             drift->f4 = 0;
-            obj->f09 = obj->f09 + 1;
+            actor->f09 = actor->f09 + 1;
         }
         break;
     case 3:
         if (drift->fE == 0) {
-            d = (s16)drift->dx; /* as above: without the cast 20-24 lines */
-            t = d >> 4;
-            obj->f44 = (d > 0) ? t + 0xC : t - 0xC;
-            d = (s16)drift->dy; /* as above: without the cast 20-24 lines */
-            t = d >> 4;
-            obj->f46 = (d > 0) ? t + 0xC : t - 0xC;
-            d = (s16)drift->dz; /* as above: without the cast 20-24 lines */
-            t = d >> 4;
-            obj->f48 = (d > 0) ? t + 0xC : t - 0xC;
+            axis_offset = (s16)drift->dx; /* as above: without the cast 20-24 lines */
+            scaled_offset = axis_offset >> 4;
+            actor->f44 = (axis_offset > 0) ? scaled_offset + 0xC : scaled_offset - 0xC;
+            axis_offset = (s16)drift->dy; /* as above: without the cast 20-24 lines */
+            scaled_offset = axis_offset >> 4;
+            actor->f46 = (axis_offset > 0) ? scaled_offset + 0xC : scaled_offset - 0xC;
+            axis_offset = (s16)drift->dz; /* as above: without the cast 20-24 lines */
+            scaled_offset = axis_offset >> 4;
+            actor->f48 = (axis_offset > 0) ? scaled_offset + 0xC : scaled_offset - 0xC;
         } else {
-            d = (s16)drift->dx; /* as above: without the cast 20-24 lines */
-            t = d >> 5;
-            obj->f44 = (d > 0) ? t + 8 : t - 8;
-            d = (s16)drift->dy; /* as above: without the cast 20-24 lines */
-            t = d >> 5;
-            obj->f46 = (d > 0) ? t + 8 : t - 8;
-            d = (s16)drift->dz; /* as above: without the cast 20-24 lines */
-            t = d >> 5;
-            obj->f48 = (d > 0) ? t + 8 : t - 8;
+            axis_offset = (s16)drift->dx; /* as above: without the cast 20-24 lines */
+            scaled_offset = axis_offset >> 5;
+            actor->f44 = (axis_offset > 0) ? scaled_offset + 8 : scaled_offset - 8;
+            axis_offset = (s16)drift->dy; /* as above: without the cast 20-24 lines */
+            scaled_offset = axis_offset >> 5;
+            actor->f46 = (axis_offset > 0) ? scaled_offset + 8 : scaled_offset - 8;
+            axis_offset = (s16)drift->dz; /* as above: without the cast 20-24 lines */
+            scaled_offset = axis_offset >> 5;
+            actor->f48 = (axis_offset > 0) ? scaled_offset + 8 : scaled_offset - 8;
         }
         if (drift->f4 < 0x100) {
             drift->f4 = drift->f4 + 1;
@@ -3358,17 +3364,17 @@ void func_801121CC(StgRec *obj, StgDrift *drift) {
         break;
     }
     /* x, y, z in this order: the order x, z, y keeps a1 busy in the tail and moves drift to a3 (77 lines) */
-    ((StgMove *)obj)->pos.x += (obj->f44 + ((drift->f2 >> 2) & 3));
-    ((StgMove *)obj)->pos.y += (obj->f46 + ((drift->f2 >> 4) & 3));
-    ((StgMove *)obj)->pos.z += obj->f48;
-    if (obj->f09 == 0) {
-        *((u8 *)obj + 0x96) /* PS1-layout */ = D_8011C21C[0];
-        *((u8 *)obj + 0x97) /* PS1-layout */ = D_8011C21D[0];
+    ((StgMove *)actor)->pos.x += (actor->f44 + ((drift->f2 >> 2) & 3));
+    ((StgMove *)actor)->pos.y += (actor->f46 + ((drift->f2 >> 4) & 3));
+    ((StgMove *)actor)->pos.z += actor->f48;
+    if (actor->f09 == 0) {
+        *((u8 *)actor + 0x96) /* PS1-layout */ = D_8011C21C[0];
+        *((u8 *)actor + 0x97) /* PS1-layout */ = D_8011C21D[0];
         return;
     }
-    i = drift->f1 & 0x1E;
-    *((u8 *)obj + 0x96) /* PS1-layout */ = D_8011C21C[i];
-    *((u8 *)obj + 0x97) /* PS1-layout */ = D_8011C21D[i];
+    colour_index = drift->f1 & 0x1E;
+    *((u8 *)actor + 0x96) /* PS1-layout */ = D_8011C21C[colour_index];
+    *((u8 *)actor + 0x97) /* PS1-layout */ = D_8011C21D[colour_index];
     drift->f1 = drift->f1 + 1;
 }
 
