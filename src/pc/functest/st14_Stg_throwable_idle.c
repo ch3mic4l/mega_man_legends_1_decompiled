@@ -3,7 +3,7 @@
  * one's test with st00's tables and its three same-overlay callees doubled in wraps.c (ft_hook_fm4). Contact priority, state masks,
  * flags, lifetime, allocation, both size tables, signed low-halfword result,
  * byte timer threshold, copied motion and every ordered call/store. */
-/* m7-fakematch4: a copy of st00_Stg_throwable_idle.c (the same asm) with st14's tables and same-overlay callees renamed by position. */
+/* m7-fakematch4: a copy of st00_Stg_throwable_fly.c (the same asm) with st14's tables and same-overlay callees renamed by position. */
 #include "functest.h"
 #include "wraps.h"
 #include "runtime.h"

@@ -2615,9 +2615,9 @@ void func_80110164(StgRec *, StgFx *);
 /* Updates an object that a hit can launch along the player's heading.
  * On release, spawns its effect and frees the record. Otherwise saves
  * the position, integrates velocity and updates the effect position.
- * Slot 1 of the throwable's handler row D_8011C84C: rests until a hit launches it along the player's heading. */
+ * Slot 1 of the throwable's handler row D_8011C84C: its flight after a launch: integrates the velocity until a bounce or the f0C timeout moves it to slot 3; a 0x20000000 hit kicks it again, other hits end it. */
 /* FAKEMATCH(frame-pad, edited body): unused local sizes the original frame (2026-11-07). */
-void Stg_throwable_idle(StgRec *rec) {
+void Stg_throwable_fly(StgRec *rec) {
     s32 pad[6]; /* unused: the original's frame has these 24 bytes */
     u32 f = rec->f9C;
     StgFx *fx;
@@ -2724,7 +2724,7 @@ void Stg_throwable_break(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
-/* State 3 of the f08 row D_8011C84C (Stg_throwable_idle enters it on landing or timeout). A hit with mask 0x20000000 relaunches the record
+/* State 3 of the f08 row D_8011C84C (Stg_throwable_fly enters it on landing or timeout). A hit with mask 0x20000000 relaunches the record
  * along the player's yaw (f08 = 1); a hit with 0x1C000000 (moving) or 0x1A000000 (still) ends it (func_80110164, func_800318D8).
  * Otherwise it integrates (Stg_integrate_clamped_velocity, func_8010FDD4), copies pos to +0x90..+0x94 and blinks the colour word
  * +0x8C (odd ticks, every tick from f0D 0xF), ending the record at f0D 0x1E. */

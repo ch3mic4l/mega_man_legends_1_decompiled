@@ -1503,7 +1503,7 @@ void Stg_throwable_idle(StgRec *obj);
 /* Updates an object that a hit can launch along the player's heading.
  * On release, spawns its effect and frees the record. Otherwise saves
  * the position, integrates velocity and updates the effect position.
- * Same body as st00's Stg_throwable_idle (tools/families.py).
+ * Same body as st00's Stg_throwable_fly (tools/families.py).
  * Slot 1 of the throwable's handler row D_80116530: rests until a hit launches it along the player's heading. */
 /* FAKEMATCH(frame-pad, edited body): unused local sizes the original frame (2026-11-07). */
 void Stg_throwable_idle(StgRec *r) {
