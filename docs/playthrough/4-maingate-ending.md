@@ -290,7 +290,7 @@ triaged; the low-RAM stops met so far were all in the reported shape (a slot or 
 list (`D_8012E0E0[0]` = `D_8012DB40`): type 0xE0 (the +0x6C table `D_8012DA0C`, the 32-slot 0x50-byte objects), kind 0x36,
 sub 4, at (-1792, 0, 4352). Kind 0x36 is `func_801264AC` (step table `D_801335D0`); sub 4's init `Stg_init_tile_pair_flag_56` opens it at
 once when scene flag 0x56 is set (the two map cells of `D_8013363C`, (-1664, 4352) and (-1408, 4352), retiled with
-`func_8003AC9C`); otherwise its step `func_801270D4` waits. CIRCLE at it is a map trigger of type 0x54 with parameter 4
+`func_8003AC9C`); otherwise its step `MainGate_step_south_shutter` waits. CIRCLE at it is a map trigger of type 0x54 with parameter 4
 (main `func_80050C2C` sets bit 0x10 of `D_800C1C84[0]`), which shows message 0x13 (`func_80053A08(0, 0x13)`): the message
 with no question. It opens when the halfword `D_800C1C8C[0]` is 1 (a countdown on f0E: sound 0x105 at 0x20, sound 0x185 and the
 retile at 0). Only `MainGate_step_south_terminal` writes that 1: area 0's entry +0x64 (type 0xC0, the +0x68 table `D_8012D984`, kind 0x19 =

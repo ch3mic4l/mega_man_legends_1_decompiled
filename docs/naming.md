@@ -592,6 +592,11 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1a:func_8012751C` (proposed) | `MainGate_shade_tile_companion` | func | Behaviour (m7-stgsingle2 r1). `func_8012748C` sets up kind 0x36; the GTE front/behind test writes one of two shades. The rotation is populated through word casts across matrix lanes. This also reprises the three-point projection in `func_80125840`. |
+| `st1a 0x80126EA8` | `MainGate_step_proximity_tile_pair` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_801335FC[3]`; updates the pair at `D_80133634` and `D_80133634 + 0x28`, then closes once the player leaves the Z range around 0x500. |
+| `st1a 0x801270D4` | `MainGate_step_south_shutter` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_801335FC[4]` is area 0's south shutter (`docs/playthrough/4-maingate-ending.md`). The type-0x54 trigger offers message 0x13; `D_800C1C8C[0]` selects the tile swap. |
+| `st1a 0x801278C0` | `MainGate_init_kind_37_particle_source` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80133680[0]`; scene flags 0x57, 0x58 and 0x6C suppress setup, otherwise twelve kind-0x18 records link back to the source. |
+| `st1a 0x801254E8` | `MainGate_draw_timed_red_quad` | func | Behaviour (m7-stgsingle2 r1). `func_80124D94` calls it at linked phase 3 for frames 5–0x35. `func_8002D464` allocates the textured-quad GPU packet; the linked record's counter supplies the red-channel ramp. |
 | `st1a 0x8012B97C` | `MainGate_step_south_terminal` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_801396CC[0]`, the type-0x53 south terminal in `docs/playthrough/4-maingate-ending.md`; after flag 0x56, sets `D_800C1C8C[0]` to open the shutter. |
 | `st1a 0x8012BBEC` | `MainGate_show_message_1B_in_bounds` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_801396CC[2]`; checks the player against `D_801006E8` twice, starts message 0x1B, then sets flag 0x6D. |
 | `st1a:func_8012C228` (proposed) | `MainGate_step_terminal_screen_effect` | func | Behaviour (m7-stgsingle2 r1). The south terminal calls this between sounds 0x208 and 0x209, before setting the shutter trigger. Completion checks `D_800A395F` and the 0x5A tick count. Formlint found PLAIN MATCHES for the phase local (`u8` to `u32`) and cast removal. |

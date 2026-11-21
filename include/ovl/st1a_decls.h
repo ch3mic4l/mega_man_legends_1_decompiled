@@ -959,7 +959,7 @@ void func_801268D8(StgRec *h);
 void func_80126914(StgFx *arg0);
 void func_80126AF0(StgFx *arg0);
 void func_80126CCC(StgFx *arg0);
-void func_801270D4(StgFx *arg0);
+void MainGate_step_south_shutter(StgFx *arg0);
 void func_801272A4(StgFx *h);
 void func_80127380(StgRec *h);
 void func_801273A0(StgRec *);
