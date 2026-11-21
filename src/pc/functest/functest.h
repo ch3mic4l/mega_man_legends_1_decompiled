@@ -644,7 +644,7 @@ void functest_st12_Stg_near_mode2_pick(void);
 void functest_st0f_Stg_near_mode2_pick(void);
 void functest_st03_Stg_anim_palette_step(void);
 void functest_st03_func_80113DB8(void);
-void functest_st11_func_8010011C(void);
+void functest_st11_Stg_entry_setup(void);
 void functest_st13_func_8011465C(void);
 void functest_st15_St15_cue_place_and_enable_actors(void);
 void functest_shl_0d_Shl_update_segmented_beam(void);

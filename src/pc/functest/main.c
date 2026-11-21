@@ -774,7 +774,7 @@ static const struct {
     {"st11_Stg_shot_init", functest_st11_Stg_shot_init},
     {"st03_Stg_anim_palette_step", functest_st03_Stg_anim_palette_step},
     {"st03_func_80113DB8", functest_st03_func_80113DB8},
-    {"st11_func_8010011C", functest_st11_func_8010011C},
+    {"st11_Stg_entry_setup", functest_st11_Stg_entry_setup},
     {"st13_func_8011465C", functest_st13_func_8011465C},
     {"st17_func_8010787C", functest_st17_func_8010787C},
     {"st17_func_80109CA4", functest_st17_func_80109CA4},
