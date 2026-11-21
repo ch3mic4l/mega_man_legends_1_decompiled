@@ -705,7 +705,7 @@ void func_801155E8(StgRec *arg0);
 void func_80115670(StgRec *h);
 void func_8011569C(StgRec *r);
 void func_80115764(ObjHdr *arg0);
-void func_80115ABC(ObjHdr *obj);
+void Stg_leash_obj_run(ObjHdr *obj);
 void func_80115CAC(StgRec *arg0, s32 arg1);
 void Stg_leash_obj_release(StgRec *arg0, s32 arg1);
 void func_80115E04(StgRec *);

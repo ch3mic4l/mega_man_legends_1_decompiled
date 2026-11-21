@@ -767,8 +767,9 @@ void func_80115A58(StgRec *r) {
 }
 
 /* Per-frame handler. Copies pos to pos2, fix.x/y/z/w to fix2 and rot to rot2; calls the handler D_80125580[f08](record, fix.w);
- * when f00 has the mask 0x02 set calls func_8002C8CC(r, 0xC, 0x200, 0). When f0B is nonzero calls func_80032488(r); otherwise sets f0B = 1. */
-void func_80115ABC(ObjHdr *obj) {
+ * when f00 has the mask 0x02 set calls func_8002C8CC(r, 0xC, 0x200, 0). When f0B is nonzero calls func_80032488(r); otherwise sets f0B = 1.
+ * The leashed object's per-frame wrapper (entry of D_80121BCC): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
+void Stg_leash_obj_run(ObjHdr *obj) {
     s32 fx, fy, fz;
     s32 fw;
     u8 started;

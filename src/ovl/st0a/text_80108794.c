@@ -1797,8 +1797,9 @@ void func_8010B804(StgRec *r, s16 target, s16 current) {
 extern u32 D_801161D8[];
 
 /* Per-frame entry of a record: copies pos, fix and rot to pos2, fix2 and rot2 and calls the handler D_801161D8[f08]. With mask 0x02 of f00 set it calls
- * func_8002C8CC(rec, 0xC, 0x200, 0). Then, when f0B is not 0, it calls func_80032488 and returns; when it is 0 it sets f0B to 1. */
-void func_8010B848(ObjHdr *h) {
+ * func_8002C8CC(rec, 0xC, 0x200, 0). Then, when f0B is not 0, it calls func_80032488 and returns; when it is 0 it sets f0B to 1.
+ * The leashed object's per-frame wrapper (entry of D_80114698): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
+void Stg_leash_obj_run(ObjHdr *h) {
     u8 f0b;
 
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;

@@ -113,8 +113,9 @@ s32 func_80107114(StgRec *obj) {
     return 0;
 }
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2; calls D_8010E7C0[f08](rec). If f00 mask 0x02 is set: func_8002C8CC(rec, 0xC, 0x200, 0). If f0B != 0: func_80032488(rec); else f0B++. */
-void func_80107244(ObjHdr *h) {
+/* Copies pos, fix and rot to pos2, fix2 and rot2; calls D_8010E7C0[f08](rec). If f00 mask 0x02 is set: func_8002C8CC(rec, 0xC, 0x200, 0). If f0B != 0: func_80032488(rec); else f0B++.
+ * The leashed object's per-frame wrapper (entry of D_8010C5F4): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
+void Stg_leash_obj_run(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;

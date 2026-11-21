@@ -389,8 +389,9 @@ extern u32 D_80113AFC[];
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): saves the previous position, fixed-point
  * position and rotation (the fix words are read first, with f28 alongside, as the original does) and copies f28 to f40; runs
  * the state handler D_80113AFC[f08], which also gets f28 (StgFnPA); calls func_8002C8CC with 0xC and 0x200 when mask 2 of f00 is
- * set; the first frame (f0B 0) only sets f0B to 1, later frames call func_80032488. */
-void func_80107B80(ObjHdr *obj) {
+ * set; the first frame (f0B 0) only sets f0B to 1, later frames call func_80032488.
+ * The leashed object's per-frame wrapper (entry of D_80112060): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
+void Stg_leash_obj_run(ObjHdr *obj) {
     StgMove *m = (StgMove *)obj;
     u32 f28_word;
     u8 frame_count; /* a u8 local: as a u32 or an s32, 1 differing line (formlint) */
@@ -1827,7 +1828,7 @@ extern u32 D_80113FE0[];
 
 /* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): the same save of the previous position, fixed-
- * point position and rotation and the copy of f28 to f40 as func_80107B80, state handler D_80113FE0[f08] (also given f28);
+ * point position and rotation and the copy of f28 to f40 as Stg_leash_obj_run, state handler D_80113FE0[f08] (also given f28);
  * then builds the object's matrix at +0x8C from the rotation at +0x54 (RotMatrixYXZ), scales it by 0x200 on all axes and calls
  * func_80051B68 with 1, -1 and 0x01000008. */
 void func_8010A6F0(ObjHdr *obj) {

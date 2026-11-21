@@ -363,8 +363,9 @@ s32 func_8010E3A8(StgRec *rec) {
 extern u32 D_80117178[];
 
 /* Per-frame wrapper of the stage object D_80114348 names: keeps last frame's position, fix and turn (pos2, fix2, rot2), runs the state handler
- * D_80117178[f08], the shadow (func_8002C8CC, size 0xC) while flag bit 1 is set, and from the second frame on func_80032488. */
-void func_8010E4D8(ObjHdr *h) {
+ * D_80117178[f08], the shadow (func_8002C8CC, size 0xC) while flag bit 1 is set, and from the second frame on func_80032488.
+ * The leashed object's per-frame wrapper (entry of D_80114348): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
+void Stg_leash_obj_run(ObjHdr *h) {
     /* the record is viewed through a cast at each use (a StgRec * local copy of h: 12 differing lines, 240 -> 252 B) */
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
@@ -514,7 +515,7 @@ extern u32 D_80117198[];
 void func_8010E950(ObjHdr *h) {
     StgTail348 *s;
 
-    /* codegen: the record is viewed through a cast at each use, as in func_8010E4D8 (a StgRec * local: 3 differing lines) */
+    /* codegen: the record is viewed through a cast at each use, as in Stg_leash_obj_run (a StgRec * local: 3 differing lines) */
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
