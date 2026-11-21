@@ -62,3 +62,4 @@ Museum_setup_upper_gallery = 0x801002B0; // type:func
 Museum_wait_receptionist_talk = 0x80102F50; // type:func
 Museum_setup_entry_gallery = 0x80100234; // type:func
 Museum_step_receptionist_run = 0x80103400; // type:func
+Stg_near_mode1_begin = 0x801009A0; // type:func

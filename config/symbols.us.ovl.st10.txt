@@ -88,3 +88,4 @@ Stg_award_a_run = 0x8010CC10; // type:func
 Stg_flag_1FF_set_areas_2_3 = 0x80100B94; // type:func
 Stg_flag_1FF_set_areas_4_5 = 0x80100BB4; // type:func
 Stg_award_a_state_run = 0x8010CE48; // type:func
+Stg_near_mode1_begin = 0x801028F0; // type:func

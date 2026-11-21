@@ -129,7 +129,7 @@ void Stg_idle_action_end(StgRec *arg0);
 void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 D_80118288[];
 void Stg_near_mode1_run(StgRec *arg0);
-void func_801094CC(StgRec *arg0);
+void Stg_near_mode1_begin(StgRec *arg0);
 extern u8 D_801182F4[][16];
 extern u8 D_801182B4[];
 s32 Stg_near_walk_anim(u8);

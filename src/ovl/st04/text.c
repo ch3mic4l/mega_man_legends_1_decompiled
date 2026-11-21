@@ -1266,8 +1266,9 @@ void Stg_near_mode1_run(StgRec *obj) {
 }
 
 
-/* Sets f35C = 0, f35E and f366 both to f0E * 8, f44 = Stg_near_move_speed(obj, 1), f46 = 0 and f48 = 0, then state++. */
-void func_80102714(StgRec *obj) {
+/* State 0 of near-actor mode 1 (the table of Stg_near_mode1_run): sets up the walk leg.
+ * Sets f35C = 0, f35E and f366 both to f0E * 8, f44 = Stg_near_move_speed(obj, 1), f46 = 0 and f48 = 0, then state++. */
+void Stg_near_mode1_begin(StgRec *obj) {
     obj->f35C = 0;
     obj->f35E = obj->f366 = obj->f0E * 8;
     obj->f44 = Stg_near_move_speed(obj, 1);

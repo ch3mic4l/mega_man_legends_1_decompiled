@@ -85,3 +85,4 @@ St19_update_eight_point_actor = 0x80105818; // type:func
 St19_read_actor_script_commands = 0x80107898; // type:func
 St19_step_cd_cued_scene = 0x80112D00; // type:func
 Stg_award_a_state_run = 0x8010D950; // type:func
+Stg_near_mode1_begin = 0x8010142C; // type:func

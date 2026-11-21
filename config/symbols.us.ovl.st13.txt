@@ -71,3 +71,4 @@ Stg_near_actor_run = 0x80108F14; // type:func
 Stg_near_actor_release = 0x801092CC; // type:func
 Stg_ground_obj_mode5_run = 0x8010FB74; // type:func
 Stg_player_contact_state_run = 0x80106F6C; // type:func
+Stg_near_mode1_begin = 0x801094CC; // type:func

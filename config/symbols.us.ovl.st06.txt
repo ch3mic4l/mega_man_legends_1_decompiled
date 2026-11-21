@@ -85,3 +85,4 @@ Stg_step_charge_attack = 0x8010FF90; // type:func
 Stg_step_city_hall_conversation = 0x8010D2E8; // type:func
 Stg_step_bounded_turning_move = 0x8010F8B0; // type:func
 Stg_step_scene_actor_flight = 0x80116DD4; // type:func
+Stg_near_mode1_begin = 0x80109900; // type:func
