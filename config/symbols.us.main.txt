@@ -941,4 +941,5 @@ Screen_fx_handlers = 0x8008DD64;
 Weapon_select_normal_attack_animation = 0x800423DC; // type:func
 Weapon_select_special_attack_animation = 0x80042458; // type:func
 Weapon_apply_attack_selection = 0x80040E9C; // type:func
-func_8003D6DC = 0x8003D6DC; // type:func
+Actor_action_first_handlers = 0x80089FF8;
+Actor_action_second_handlers = 0x80089FA4;

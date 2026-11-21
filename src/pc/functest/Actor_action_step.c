@@ -8,11 +8,11 @@
  *   - R+0x449 (signed byte) zero: R+0x110 (signed) zero: R+6 |= 3 then Player_hit_react(R) (asm); positive: R+0x111 is decremented and stored; negative result:
  *     R+0x71 = 0, R+0x110 = 0, R+6 |= 3; else bit 1 of the new value set: R+6 &= 0xFD, clear: R+6 |= 3; R+0x110 negative: R+6 |= 3; R+0x449 nonzero: R+6 |= 3;
  *   - the word R+0x188 = 0, then R+0x174 (signed) & 0xC0: 0x80 Weapon_dispatch_normal(R), another nonzero value Weapon_dispatch_special(R) (both are stand-ins of the test: asm stubs until m7-userpath23 / m7-userpath29);
- *   - unless R+0xBD (signed) has bit 7: the word D_80089FF8[R+9] called with R, then (R+9 loaded again) D_80089FA4[R+9] called with R;
+ *   - unless R+0xBD (signed) has bit 7: the word Actor_action_first_handlers[R+9] called with R, then (R+9 loaded again) Actor_action_second_handlers[R+9] called with R;
  *   - func_8004B414(R) (the position update, real); with R+0x74 (signed) = 1 and the result's bit 0x2000 and R+9 in 7..8 and R+0xA below 4: Actor_anim_request(R, 0x15,
  *     0, 1), R+0xA = 4, halfwords R+0x46 and R+0x4E = 0; last func_80051BAC(R) (the list, real).
  *
- * The two handler tables, as the game has them (D_80089FF8 before, D_80089FA4 after the collision update, 21 entries each). Of the 42 words, the before table's entries 5, 7, 8
+ * The two handler tables in dispatch order (Actor_action_first_handlers, then Actor_action_second_handlers, 21 entries each). Of the 42 words, the before table's entries 5, 7, 8
  * (the same function), 9, 10, 12 and 15..20 are production C (func_8003FFA8, Actor_action_choose_jump_followup, func_80040130, func_80040138, func_80040170, func_80040294.. func_800402BC);
  * the other 9 of the before table (0..4, 6, 11, 13, 14) and ALL 21 of the after table are still asm and are not run by the PC build. Two table modes:
  *   PRODUCTION (the rows and random cases marked `prod`, and half of the random cases): the 42 words hold the game's own addresses; the production C handlers run for real,
@@ -80,8 +80,8 @@ void func_800402A4(void);
 void func_800402AC(void);
 void func_800402B4(void);
 void func_800402BC(void);
-extern u32 D_80089FA4[21];
-extern u32 D_80089FF8[21];
+extern u32 Actor_action_second_handlers[21];
+extern u32 Actor_action_first_handlers[21];
 extern u32 D_80098898[1];
 
 #define REC 0x00124000u
@@ -108,7 +108,7 @@ extern u32 D_80098898[1];
 
 typedef void RecFn(u8 *rec);
 
-/* the game's own handler addresses, by action byte (the words of D_80089FF8 and D_80089FA4 in the EXE: code addresses only) */
+/* the game's own handler addresses, by action byte (the words of Actor_action_first_handlers and Actor_action_second_handlers in the EXE: code addresses only) */
 static const u32 prod_before[21] = {PS1_KSEG0_BASE + 0x03F5D8u, PS1_KSEG0_BASE + 0x03F7F0u, PS1_KSEG0_BASE + 0x03F97Cu, PS1_KSEG0_BASE + 0x03FDA8u, PS1_KSEG0_BASE + 0x03FE1Cu, PS1_KSEG0_BASE + 0x03FFA8u, PS1_KSEG0_BASE + 0x03FFB0u, PS1_KSEG0_BASE + 0x0400B8u, PS1_KSEG0_BASE + 0x0400B8u, PS1_KSEG0_BASE + 0x040130u, PS1_KSEG0_BASE + 0x040138u,
                                     PS1_KSEG0_BASE + 0x040140u, PS1_KSEG0_BASE + 0x040170u, PS1_KSEG0_BASE + 0x040178u, PS1_KSEG0_BASE + 0x040224u, PS1_KSEG0_BASE + 0x040294u, PS1_KSEG0_BASE + 0x04029Cu, PS1_KSEG0_BASE + 0x0402A4u, PS1_KSEG0_BASE + 0x0402ACu, PS1_KSEG0_BASE + 0x0402B4u, PS1_KSEG0_BASE + 0x0402BCu};
 static const u32 prod_after[21] = {PS1_KSEG0_BASE + 0x03CB20u, PS1_KSEG0_BASE + 0x03CBF8u, PS1_KSEG0_BASE + 0x03CD4Cu, PS1_KSEG0_BASE + 0x03D1E0u, PS1_KSEG0_BASE + 0x03D6DCu, PS1_KSEG0_BASE + 0x03D7D4u, PS1_KSEG0_BASE + 0x03D960u, PS1_KSEG0_BASE + 0x03DA34u, PS1_KSEG0_BASE + 0x03DC5Cu, PS1_KSEG0_BASE + 0x03E224u, PS1_KSEG0_BASE + 0x03E4A8u,
@@ -407,10 +407,10 @@ after_flag:
     v0 = (u32)(s32)(s8)r[0xBD]; /* PS1-layout */
     if ((v0 & 0x80u) == 0) {
         v0 = r[9]; /* PS1-layout */
-        t = D_80089FF8[v0]; /* the table index is the byte, the entry a PS1 address */
+        t = Actor_action_first_handlers[v0]; /* the table index is the byte, the entry a PS1 address */
         PS1_FN(RecFn, t)(r);
         v0 = r[9]; /* PS1-layout */
-        t = D_80089FA4[v0];
+        t = Actor_action_second_handlers[v0];
         PS1_FN(RecFn, t)(r);
     } else {
         st->skipped++;
@@ -715,11 +715,11 @@ static void common_setup(int scene, int prod) {
     ps1ram[F5224] = 0;
     for (k = 0; k < 21; k++) {
         if (prod) {
-            D_80089FF8[k] = prod_before[k];
-            D_80089FA4[k] = prod_after[k];
+            Actor_action_first_handlers[k] = prod_before[k];
+            Actor_action_second_handlers[k] = prod_after[k];
         } else {
-            D_80089FF8[k] = k & 1 ? HBO_ADDR : HB_ADDR;
-            D_80089FA4[k] = k & 1 ? HAO_ADDR : HA_ADDR;
+            Actor_action_first_handlers[k] = k & 1 ? HBO_ADDR : HB_ADDR;
+            Actor_action_second_handlers[k] = k & 1 ? HAO_ADDR : HA_ADDR;
         }
     }
     D_80098898[0] = PS1_KSEG0_BASE + QBUF;

@@ -447,7 +447,9 @@ void Actor_mode_init(void *rec) {
 }
 
 typedef void RecFn(u8 *rec);
-extern u32 D_80089FA4[], D_80089FF8[]; /* per action byte (+9): PS1 code address of the handler run before / after the collision update */
+/* Each entry is a PS1 code address indexed by the current action byte (+9).
+ * Actor_action_step reads the action again after the first handler returns. */
+extern u32 Actor_action_first_handlers[], Actor_action_second_handlers[];
 s32 func_8004AF28(SVECTOR *pos);
 void Player_hit_react(u8 *rec);
 void func_80051BAC(u8 *rec);
@@ -456,8 +458,8 @@ void func_80051BAC(u8 *rec);
  * +0xB2, +0x74 to +0x75 and +0x76 to +0x77 and clears the bit 0x08 of +0xBD, then runs the collision test func_8004AF28 on the position: a nonzero result starts
  * action 0xA with that value in +0xB; a zero result with +8 = 0xA00 (byte +9 = 0xA, byte +0xA = 0) sets phase 1. The flag byte +6 gets bits 0 and 1 (action 0 with
  * +0x449 zero and +0x110 zero: and Player_hit_react runs; a countdown +0x111 in +0x110 > 0 clears bit 1 while it has bit 1 set, and ends at 0 with +0x71 cleared).
- * +0x174 bits 6 and 7 select Weapon_dispatch_normal (0x80) or Weapon_dispatch_special; +0x188 is cleared. Unless +0xBD has bit 7, the handlers D_80089FF8[+9] and then
- * D_80089FA4[+9] (the byte read again) run on the record; func_8004B414 with +0x74 = 1, its bit 0x2000 set, action 7 or 8 below phase 4 starts sound 0x15
+ * +0x174 bits 6 and 7 select Weapon_dispatch_normal (0x80) or Weapon_dispatch_special; +0x188 is cleared. Unless +0xBD has bit 7, the handlers Actor_action_first_handlers[+9] and then
+ * Actor_action_second_handlers[+9] (the byte read again) run on the record; func_8004B414 with +0x74 = 1, its bit 0x2000 set, action 7 or 8 below phase 4 starts sound 0x15
  * (Actor_anim_request) and phase 4; func_80051BAC ends it. The record is accessed at raw byte offsets: the position
  * copy is an SVECTOR then a VECTOR, which is what gives the asm its unaligned and aligned word moves. */
 /* PS1-layout */
@@ -521,8 +523,8 @@ void Actor_action_step(u8 *rec) {
         }
     }
     if (!(*(s8 *)(rec + 0xBD) & 0x80)) {
-        PS1_FN(RecFn, D_80089FF8[rec[9]])(rec);
-        PS1_FN(RecFn, D_80089FA4[rec[9]])(rec);
+        PS1_FN(RecFn, Actor_action_first_handlers[rec[9]])(rec);
+        PS1_FN(RecFn, Actor_action_second_handlers[rec[9]])(rec);
     }
     /* PS1-layout: the record's raw byte offsets */
     result = func_8004B414(rec);
@@ -607,7 +609,7 @@ void Actor_action_walk(u8 *rec) {
 
 void Actor_turn_by_buttons(u8 *rec, s16 idx);
 
-/* Turn-in-place action of an actor record (entry 2 of D_80089FA4), a state machine on the phase byte +0xA. Phase 0 sets the angle +0x116 from the
+/* Turn-in-place action of an actor record (entry 2 of Actor_action_second_handlers), a state machine on the phase byte +0xA. Phase 0 sets the angle +0x116 from the
  * facing +0x112 (0..3) and picks the turn animation from the facing +0x113; phases 1..4 wait for animation flags (+0xA4, +0xA7, +0xA6); phase 5
  * starts the closing animation, phase 6 clears the state when +0xA6 == 1. Calls Actor_turn_by_buttons(rec, +0x112) on most phases. */
 /* PS1-layout */
@@ -2100,7 +2102,7 @@ s32 Actor_try_walk_backward(u8 *rec, s32 use_edge);
 s32 Actor_try_turn(u8 *actor);
 s32 Actor_try_steer_forward(u8 *rec);
 
-/* Choose an action from idle (slot 0 of D_80089FF8). Track the target, then check weapon
+/* Choose an action from idle (slot 0 of Actor_action_first_handlers). Track the target, then check weapon
  * requests and movement starters against the held buttons and the newly pressed direction.
  * Run the hold timer when no starter takes over. */
 void Actor_action_choose_idle(u8 *rec) {
@@ -2218,7 +2220,7 @@ clear:
 
 s32 Actor_try_jump_with_recovery(u8 *actor);
 
-/* The walk/stand step of an actor record (PS1-layout; word 2 of the action table D_80089FF8), by the facing byte +0x112 (0..3; any other value only
+/* The walk/stand step of an actor record (PS1-layout; word 2 of the action table Actor_action_first_handlers), by the facing byte +0x112 (0..3; any other value only
  * raises the delay byte +0xA to 5). The held word +0x11C against the button masks +0x124 .. +0x13C: no button of the facing's set ends in the default
  * (+9 = 0 and Actor_action_flags_reset for the facing 0); a button starts Actor_try_weapon_request(rec, 1) and then the action starters Actor_try_jump_with_recovery, Actor_try_walk_backward,
  * Actor_try_move_back, Actor_try_move_forward, Actor_try_move_left, Actor_try_move_right in the facing's order, the first to answer non-zero ending it.
@@ -2441,7 +2443,7 @@ pad:
 void func_8003FFA8(void) {
 }
 
-/* Action 6 in D_80089FF8. Try weapon and movement requests for the
+/* Action 6 in Actor_action_first_handlers. Try weapon and movement requests for the
  * held inputs. If they do not keep the actor moving and the turn mask
  * permits it, reset the action and phase to idle. */
 void Actor_action_choose_after_side_step(u8 *actor) {
@@ -2471,7 +2473,7 @@ void Actor_action_choose_after_side_step(u8 *actor) {
 s32 func_80040818(u8 *rec);
 s32 Actor_try_steered_leap(u8 *actor);
 
-/* Jump follow-up for actions 7 and 8 in D_80089FF8. Try the ledge step first.
+/* Jump follow-up for actions 7 and 8 in Actor_action_first_handlers. Try the ledge step first.
  * Phase 1 on the ground may start a sideways leap. Otherwise try weapon
  * request 2 when the facing byte permits it. */
 void Actor_action_choose_jump_followup(u8 *actor) {
@@ -2825,7 +2827,7 @@ s32 Actor_try_sideways_leap(u8 *actor) {
 s32 func_8004976C(u8 *rec);
 s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
 
-/* A sideways step of the actor record rec onto a ledge (D_80089FF8 entries 7 and 8 call it first): only while the mode byte +0x74 is not 0 and the
+/* A sideways step of the actor record rec onto a ledge (Actor_action_first_handlers entries 7 and 8 call it first): only while the mode byte +0x74 is not 0 and the
  * halfword +0x46 is above 0, and the floor func_80048E6C finds, less 0x30 and the halfword at +0xA of the block at +0x78, is not below the height +0x16.
  * func_8004976C gives the wall coordinate along the axis the direction ((+0x56 - +0x116 + 0x200) >> 10) names (odd: x, even: z); its distance to the probe
  * point (scratchpad 0xC0 or 0xC4) must be at most 0x40. Two probe points are built from the position (the halfwords x, y, z at +0x14): both moved

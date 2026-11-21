@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, button-mask bits and expected byte values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Actor_action_choose_by_facing` (src/main/game_8003BE40.c): the walk/stand step of an actor record, word 2 of the action table D_80089FF8. The asm is read
+/* Equivalence test of the FUNCTIONAL `Actor_action_choose_by_facing` (src/main/game_8003BE40.c): the walk/stand step of an actor record, word 2 of the action table Actor_action_first_handlers. The asm is read
  * from Actor_action_choose_by_facing.s of the matching build's split (0x42C bytes). s1 = the halfword +0x11C (held), v1 = the signed byte +0x112 (d), a2 = the halfword +0x11E (edge), all three
  * loaded at entry, in this order:
  *
