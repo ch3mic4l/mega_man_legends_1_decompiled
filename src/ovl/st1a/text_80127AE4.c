@@ -362,21 +362,21 @@ void func_801281F8(ObjHdr *obj) {
     RotMatrixY(0x800, (MATRIX *)((u8 *)rec + 0x18) /* PS1-layout */);
 }
 
-/* Sets bits 1 and 2 of f00, calls func_8002F9C4(rec, &rec->f03), sets f02 = 0x3B and f40 = 0x808080, clears f0C, f0E, f0F, f09 and state,
- * sets f0D = 4 and adds 1 to f08. */
-void func_80128310(StgRec *rec) {
-    rec->f02 = 0x29;
-    rec->f00 |= 6;
-    func_8002F9C4((u8 *)rec, &rec->f03);
-    rec->f02 = 0x3B;
-    rec->f40 = 0x808080;
-    rec->f0C = 0;
-    rec->f0D = 4;
-    rec->f0E = 0;
-    rec->f0F = 0;
-    rec->f09 = 0;
-    rec->state = 0;
-    rec->f08++;
+/* Loads the stage-bank entry for kind 0x29 and leaves kind 0x3B.
+ * Sets the first Y step to 4. */
+void MainGate_init_kind_3B_vertical_actor(StgRec *actor) {
+    actor->f02 = 0x29;
+    actor->f00 |= 6;
+    func_8002F9C4((u8 *)actor, &actor->f03);
+    actor->f02 = 0x3B;
+    actor->f40 = 0x808080;
+    actor->f0C = 0;
+    actor->f0D = 4;
+    actor->f0E = 0;
+    actor->f0F = 0;
+    actor->f09 = 0;
+    actor->state = 0;
+    actor->f08++;
 }
 
 /* Calls D_801336C0[f09](rec, D_800C4C48). */
@@ -402,29 +402,28 @@ void func_801283CC(StgRec *rec, s32 *scene) {
     rec->f0F = (s8) ((u8) rec->f0F + 1);
 }
 
-/* Switch on state. State 0: when f09 of the second record is 0xF and its f10 is 0x258: f0E = 0,
- * f0C = -1, f0D = 0, state++. State 1: when f10 of the second record is 0x268: f0C = 0, state++.
- * Other values do nothing. */
-void func_80128420(StgRec *record, s32 *h) {
-    s32 s = record->state;
+/* Starts the vertical step on cue 0x0F frame 0x258.
+ * Clears the step on frame 0x268. */
+void MainGate_step_cue_0F_vertical_motion(StgRec *actor, s32 *scene) {
+    s32 state = actor->state;
 
-    if (s != 1) {
-        if (s >= 2) {
+    if (state != 1) {
+        if (state >= 2) {
             return;
         }
-        if (s != 0) {
+        if (state != 0) {
             return;
         }
-        if ((((StgRec *)h)->f09 == 0xF) && (((StgRec *)h)->f10 == 0x258)) {
-            record->f0E = 0;
-            record->f0C = -1;
-            record->f0D = 0;
-            record->state++;
+        if ((((StgRec *)scene)->f09 == 0xF) && (((StgRec *)scene)->f10 == 0x258)) {
+            actor->f0E = 0;
+            actor->f0C = -1;
+            actor->f0D = 0;
+            actor->state++;
         }
     } else {
-        if (((StgRec *)h)->f10 == 0x268) {
-            record->f0C = 0;
-            record->state++;
+        if (((StgRec *)scene)->f10 == 0x268) {
+            actor->f0C = 0;
+            actor->state++;
         }
     }
 }

@@ -592,6 +592,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1a 0x80128310` | `MainGate_init_kind_3B_vertical_actor` | func | Behaviour (m7-stgsingle2 r1). `D_801336B8[0]` initializes the actor before `func_801281F8` applies signed `f0D` to its height each frame. |
+| `st1a 0x80128420` | `MainGate_step_cue_0F_vertical_motion` | func | Behaviour (m7-stgsingle2 r1). `D_801336C0[1]`; for `func_801281F8`, stores -1 then 0 in `f0C` to enable then stop the vertical-step updates. |
 | `st1a:func_8010189C` (proposed) | `MainGate_cue_19_place_actor_and_spawn_group` | func | Behaviour (m7-stgsingle2 r1). `D_8012F580` cue 0x19 places one actor and starts spawn entries 0x0E through 0x11. The +0x50 address load is a word across halfword members. |
 | `st1a 0x801009E0` | `MainGate_step_area_00_raise_pending_chapter` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_8012E854[0]`; the live chapter 10 notes in `docs/playthrough/4-maingate-ending.md` trace this flag check to the pending chapter increment. |
 | `st1a 0x801013DC` | `MainGate_cue_02_set_tile_and_spawn_actors` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_8012F580` cue 0x02, calls `func_8003AC9C` with 0x70000 and visits spawn entries 1 through 10. |
