@@ -8,7 +8,7 @@
 #include "ps1ptr.h"
 #include <stdint.h>
 #include <string.h>
-void st06__func_8011146C(StgRec *);
+void st06__Stg_path_mover_step(StgRec *);
 #define BASE 0x140000u
 #define SIZE 0x400u
 #define PATH 0x180000u
@@ -95,10 +95,10 @@ static void exercise(unsigned state,unsigned group,unsigned dir,s16 x,s16 y,u8 a
     expected[0xB]=(u8)state;expected[0x36A]=(u8)dir;expected[0xAC]=anim;expected[0xA7]=a7;
     expected[0x36B]=(u8)(seed&7);expected[0x32E]=(u8)(seed*73);expected[0x36C]=(u8)((seed+(sc?0:1))&7);
     p32(0x328,group);p32(0x364,PS1_A(ps1ram+PATH));p16(0x14,(u16)x);p16(0x16,(u16)y);
-    memcpy(ps1ram+BASE,expected,SIZE);count=seen=0;model();st06__func_8011146C((StgRec *)(ps1ram + BASE));
+    memcpy(ps1ram+BASE,expected,SIZE);count=seen=0;model();st06__Stg_path_mover_step((StgRec *)(ps1ram + BASE));
     FT_CHECK(seen==count && memcmp(ps1ram+BASE,expected,SIZE)==0);
 }
-void functest_st06_func_8011146C(void) {
+void functest_st06_Stg_path_mover_step(void) {
     static const u8 dirs[]={0,1,0x80,0xFF},anims[]={0,2,3,4,5,0xFF},a7s[]={0,0xFF,0xFE,0x80};
     static const s16 xs[]={-32768,-101,-100,-99,99,100,101,32767},ys[]={-32768,-1601,-1600,-1599,-51,-50,-49,49,50,51,32767};
     u8 saved[SIZE],path[80]; FtBearing *oldbear=ft_hook_func_80031198;FtSound *oldsound=ft_hook_func_8001A050;FtMove *oldmove=ft_hook_func_8002FEA4;

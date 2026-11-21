@@ -16,7 +16,7 @@
 #include "plwork.h"
 #include "actorhelpers.h"
 #include "ovl/st06_decls.h"
-/* The part of the group at 0x328 that func_8011146C reads (PS1-layout): a word at +0 (zero: the object runs its own cycle), the flag
+/* The part of the group at 0x328 that Stg_path_mover_step reads (PS1-layout): a word at +0 (zero: the object runs its own cycle), the flag
  * halfword at +4, the byte at +6 (a random-like value, low 3 bits pick a stop), the PS1 address at +0x3C of a table whose 8-byte stops start
  * at +0x10, the direction byte at +0x42 and the current and previous stop indices at +0x43 and +0x44. */
 typedef struct {
@@ -41,7 +41,7 @@ PS1_LAYOUT(St06Lift328, 0x48);
  * FUNCTIONAL: this C was MATCHING with a local that is written and never read (D6, refused);
  * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c0523594d is the equivalence proof. */
 #ifdef NON_MATCHING
-void func_8011146C(StgRec *r) {
+void Stg_path_mover_step(StgRec *r) {
     /* device: write-only local (D6), refused */
     StgPos from; /* copied from the path like `to`, never read */
     StgPos to;
@@ -186,7 +186,7 @@ void func_8011146C(StgRec *r) {
     func_8002FEA4((u8 *)r, r->f44, r->f46, 0);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011146C", func_8011146C);
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011146C", Stg_path_mover_step);
 #endif
 
 /* When f0B is 0: f0B = 1, fAC = 9, and when func_80031618() returns a record: kind = 5, f2 = 0x80, f3 = 0x42, f38 = f180[0].

@@ -966,7 +966,7 @@ void functest_st14_St14_boss_update_near_slots(void);
 void functest_st14_St14_boss_apply_hits(void);
 void functest_st14_func_8010F110(void);
 void functest_st14_func_8010F268(void);
-void functest_st06_func_8011146C(void);
+void functest_st06_Stg_path_mover_step(void);
 void functest_st17_func_8010D6EC(void);
 void functest_st14_func_80107440(void);
 

@@ -945,7 +945,7 @@ static const struct {
     {"st14_St14_boss_apply_hits", functest_st14_St14_boss_apply_hits},
     {"st14_func_8010F110", functest_st14_func_8010F110},
     {"st14_func_8010F268", functest_st14_func_8010F268},
-    {"st06_func_8011146C", functest_st06_func_8011146C},
+    {"st06_Stg_path_mover_step", functest_st06_Stg_path_mover_step},
     {"st17_func_8010D6EC", functest_st17_func_8010D6EC},
     {"st14_func_80107440", functest_st14_func_80107440},
 
