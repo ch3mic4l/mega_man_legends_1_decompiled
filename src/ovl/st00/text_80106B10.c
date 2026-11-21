@@ -982,10 +982,9 @@ void Stg_two_child_actor_step(StgRec *rec) {
     *(u32 *)t->blk14 = 0;
 }
 
-/* The same function as st09's func_801103D0 (identical asm: tools/families.py). */
-/* Releases the actor through func_8003187C and the two linked records
- * through func_800318D8. */
-void func_80107F00(StgRec *rec) {
+/* Entry 2 of the two-child actor's mode table: returns the actor (func_8003187C) and its two linked child records
+ * (func_800318D8) to their pools. Also in st09. */
+void Stg_two_child_actor_release(StgRec *rec) {
     func_8003187C((u8 *)rec);
     func_800318D8(PS1_P(u8, *(u32 *)((u8 *)rec + 0x514))); /* PS1-layout */
     func_800318D8(PS1_P(u8, *(u32 *)((u8 *)rec + 0x518))); /* PS1-layout */

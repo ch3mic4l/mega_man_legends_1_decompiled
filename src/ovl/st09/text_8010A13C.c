@@ -3446,8 +3446,9 @@ void Stg_two_child_actor_step(StgRec *r) {
 }
 
 
-/* func_8003187C (record), then func_800318D8 on the pointers stored at +0x514 and +0x518. */
-void func_801103D0(StgRec *r) {
+/* Entry 2 of the two-child actor's mode table: returns the actor (func_8003187C) and its two linked child records
+ * (func_800318D8) to their pools. Also in st00. */
+void Stg_two_child_actor_release(StgRec *r) {
     func_8003187C((u8 *)r);
     func_800318D8(PS1_P(u8, *(u32 *)((u8 *)r + 0x514))); /* PS1-layout */
     func_800318D8(PS1_P(u8, *(u32 *)((u8 *)r + 0x518))); /* PS1-layout */
