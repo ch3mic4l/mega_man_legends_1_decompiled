@@ -882,7 +882,7 @@ void functest_st1a_func_8010D914(void);
 
 void functest_st0e_func_8010A2A4(void);
 void functest_st0e_Stg_init_entry_object(void);
-void functest_st13_func_80105A5C(void);
+void functest_st13_Stg_init_entry_object(void);
 void functest_st14_func_80101F2C(void);
 
 void functest_st07_func_801026F8(void);
