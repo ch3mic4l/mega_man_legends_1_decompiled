@@ -17,7 +17,6 @@ Stg_actor_shadow_step = 0x80101F80; // type:func
 St0a_shadow_handlers = 0x80115900;
 Stg_woods_boss_step = 0x8010C0A0; // type:func
 Stg_woods_boss_step_spread_attack = 0x8010D6C0; // type:func
-Stg_woods_boss_step_single_attack = 0x8010D2F4; // type:func
 Stg_woods_boss_step_defeat = 0x8010E254; // type:func
 Stg_woods_boss_step_wait_for_parts = 0x8010E590; // type:func
 Stg_step_timed_scene_actor = 0x8010F1F0; // type:func

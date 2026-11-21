@@ -2682,110 +2682,110 @@ void func_8010E9C8(StgRec *arg0, s32 arg1);
  * f04 = 6, f03 = 0, f0C = f01 of this record, f0F = 1, pos and fix copied and moved by func_8002FFC4(.., f56, 0xD00, -0x2E20, 0); its f56 = this f56 + 0x800), and in any case goes to state 4
  * with f4 = 0x69 (0x2D when pl->f76 is set). State 4 counts f4 down while mask 2 of f0F is set (then state 5, f4 = 0xB, sound 0xF8). State 5, below 0: state 6, mask 2 of
  * f0F and of f0 cleared, f4 = 0xF; in every pass it calls func_8010E9C8(rec, 1). State 6, below 0: f0 = (f0 | 1) & 0xDFFF. */
-void Stg_woods_boss_step_single_attack(StgRec *record) {
-    StgRecB440 *boss = (StgRecB440 *)((u8 *)record + 0x440); /* PS1-layout */
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
-    StgRec *shot;
-    s32 yaw_step;
-    u16 frames_left;
+void func_8010D2F4(StgRec *rec) {
+    StgRecB440 *r = (StgRecB440 *)((u8 *)rec + 0x440); /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgRec *obj;
+    s32 turn;
+    u16 cnt;
 
-    switch (record->state) {
+    switch (rec->state) {
     case 0:
-        record->fAC = 0;
-        record->state++;
-        boss->f4 = 0xF;
-        ((s16 *)boss)[0x37] = (u32)ABS(func_80031BEC((SVECTOR *)&player->pos, (SVECTOR *)&record->pos, record->f56, 0x200)) >> 4; /* PS1-layout: the halfword at 0x4AE; ABS calls func_80031BEC twice, as the original does */
-        boss->f0 |= 0x2000;
+        rec->fAC = 0;
+        rec->state++;
+        r->f4 = 0xF;
+        ((s16 *)r)[0x37] = (u32)ABS(func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&rec->pos, rec->f56, 0x200)) >> 4; /* PS1-layout: the halfword at 0x4AE; ABS calls func_80031BEC twice, as the original does */
+        r->f0 |= 0x2000;
         break;
     case 1:
-        frames_left = boss->f4 - 1;
-        boss->f4 = frames_left;
-        if ((s16)frames_left < 0) {
-            record->state++;
-            boss->f4 = 0xB;
-            boss->f0 |= 2;
+        cnt = r->f4 - 1;
+        r->f4 = cnt;
+        if ((s16)cnt < 0) {
+            rec->state++;
+            r->f4 = 0xB;
+            r->f0 |= 2;
         }
-        if ((player->f76 == 0) || (player->fC0 != (s32)PS1_A(record))) {
-            yaw_step = func_80031BEC((SVECTOR *)&player->pos, (SVECTOR *)&record->pos, record->f56, ((s16 *)boss)[0x37]); /* PS1-layout */
-            record->f56 = ((u16)record->f56 + yaw_step) & 0xFFF;
-            boss->f42 = (u16)((boss->f42 - yaw_step) & 0xFFF);
+        if ((pl->f76 == 0) || (pl->fC0 != (s32)PS1_A(rec))) {
+            turn = func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&rec->pos, rec->f56, ((s16 *)r)[0x37]); /* PS1-layout */
+            rec->f56 = ((u16)rec->f56 + turn) & 0xFFF;
+            r->f42 = (u16)((r->f42 - turn) & 0xFFF);
             return;
         }
-        record->state++;
-        boss->f4 = 0xB;
-        boss->f0 |= 2;
-        func_8001A050(0xF7, &record->pos);
+        rec->state++;
+        r->f4 = 0xB;
+        r->f0 |= 2;
+        func_8001A050(0xF7, &rec->pos);
         return;
     case 2:
-        frames_left = boss->f4 - 1;
-        boss->f4 = frames_left;
-        if ((s16)frames_left < 0) {
-            record->state++;
-            boss->f4 = 0xA;
+        cnt = r->f4 - 1;
+        r->f4 = cnt;
+        if ((s16)cnt < 0) {
+            rec->state++;
+            r->f4 = 0xA;
         }
-        func_8010E9C8(record, 0);
+        func_8010E9C8(rec, 0);
         return;
     case 3:
-        frames_left = boss->f4 - 1;
-        boss->f4 = frames_left;
-        if ((s16)frames_left < 0) {
-            shot = (StgRec *)func_80031418();
-            if (shot != NULL) {
-                StgMove *shot_move = (StgMove *)shot; /* PS1-layout: the motion block of the new record */
-                StgMove *boss_move = (StgMove *)record; /* PS1-layout */
-                shot->f00 = 1;
-                shot->f02 = 0;
-                shot->f04 = 6;
-                shot->f03 = 0;
-                shot->f0C = record->f01; /* stored before f0F: the load delay then puts the f0F store between the load and this store, as in the original */
-                shot->f0F = 1;
-                shot_move->pos = boss_move->pos;
-                shot_move->fix = boss_move->fix;
-                func_8002FFC4((s16 *)&shot_move->pos, (s32 *)&shot_move->fix, record->f56, 0xD00, -0x2E20, 0);
-                shot->f56 = ((u16)record->f56 + 0x800) & 0xFFF;
+        cnt = r->f4 - 1;
+        r->f4 = cnt;
+        if ((s16)cnt < 0) {
+            obj = (StgRec *)func_80031418();
+            if (obj != NULL) {
+                StgMove *dst = (StgMove *)obj; /* PS1-layout: the motion block of the new record */
+                StgMove *src = (StgMove *)rec; /* PS1-layout */
+                obj->f00 = 1;
+                obj->f02 = 0;
+                obj->f04 = 6;
+                obj->f03 = 0;
+                obj->f0C = rec->f01; /* stored before f0F: the load delay then puts the f0F store between the load and this store, as in the original */
+                obj->f0F = 1;
+                dst->pos = src->pos;
+                dst->fix = src->fix;
+                func_8002FFC4((s16 *)&dst->pos, (s32 *)&dst->fix, rec->f56, 0xD00, -0x2E20, 0);
+                obj->f56 = ((u16)rec->f56 + 0x800) & 0xFFF;
             }
-            record->state++;
-            if (player->f76 == 0) {
-                boss->f4 = 0x69;
+            rec->state++;
+            if (pl->f76 == 0) {
+                r->f4 = 0x69;
                 return;
             }
-            boss->f4 = 0x2D;
+            r->f4 = 0x2D;
         }
         break;
     case 4:
-        if (record->f0F & 2) {
-            frames_left = boss->f4 - 1;
-            boss->f4 = frames_left;
-            if ((s16)frames_left < 0) {
-                record->state++;
-                boss->f4 = 0xB;
-                func_8001A050(0xF8, &record->pos);
+        if (rec->f0F & 2) {
+            cnt = r->f4 - 1;
+            r->f4 = cnt;
+            if ((s16)cnt < 0) {
+                rec->state++;
+                r->f4 = 0xB;
+                func_8001A050(0xF8, &rec->pos);
                 return;
             }
         }
         break;
     case 5:
-        frames_left = boss->f4 - 1;
-        boss->f4 = frames_left;
-        if ((s16)frames_left < 0) {
-            record->state++;
-            record->f0F &= 0xFD;
-            boss->f4 = 0xF;
-            boss->f0 &= 0xFFFD;
+        cnt = r->f4 - 1;
+        r->f4 = cnt;
+        if ((s16)cnt < 0) {
+            rec->state++;
+            rec->f0F &= 0xFD;
+            r->f4 = 0xF;
+            r->f0 &= 0xFFFD;
         }
-        func_8010E9C8(record, 1);
+        func_8010E9C8(rec, 1);
         return;
     case 6:
-        frames_left = boss->f4 - 1;
-        boss->f4 = frames_left;
-        if ((s16)frames_left < 0) {
-            boss->f0 = (boss->f0 | 1) & 0xDFFF;
+        cnt = r->f4 - 1;
+        r->f4 = cnt;
+        if ((s16)cnt < 0) {
+            r->f0 = (r->f0 | 1) & 0xDFFF;
         }
         break;
     }
 }
 
-/* State handler, a variant of Stg_woods_boss_step_single_attack (same states 0, 1, 2, 5 and 6 and the same sounds 0xF7 and 0xF8) whose state 3 asks func_80031518 four times for a record
+/* State handler, a variant of func_8010D2F4 (same states 0, 1, 2, 5 and 6 and the same sounds 0xF7 and 0xF8) whose state 3 asks func_80031518 four times for a record
  * instead of once with func_80031418 (each one it gets: f00 = 1, f02 = 3, pos = this pos moved by func_8002FFC4(.., f56, 0xD00, -0x3200, 0), f56 = this f56 + (rand() & 0x3FF) + 0x800 - 0x200), then
  * goes to state 4 with f4 = 0x69 (0x2D when pl->f76 is set). State 4 counts f4 down with no test of mask 2 of f0F, and state 5 does not clear f0F. */
 void Stg_woods_boss_step_spread_attack(StgRec *record) {
