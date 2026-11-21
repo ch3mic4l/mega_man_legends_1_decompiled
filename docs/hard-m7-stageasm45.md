@@ -33,7 +33,7 @@ All 58 FUNCTIONAL functions were measured with `tools/diff.py FUNC --unit UNIT -
 | st03 `Stg_intro_step` | 50 | 440 / 472 | FUNCTIONAL | excluded: active family `st08:func_80108D18`, `st10:Stg_intro_step`, `st13:func_80110E1C` |
 | st03 `func_8011137C` | 44 | 436 / 424 | FUNCTIONAL | excluded: active family `st05:func_80123878`, `st08:func_8010B0A0`, `st0c:func_80109974` |
 | st03 `func_801125F8` | 75 | 728 / 772 | FUNCTIONAL | excluded: active family `st05:func_8012478C` |
-| st03 `func_801134F4` | 86 | 600 / 500 | FUNCTIONAL | excluded: active family `st05:Stg_anim_palette_step`, `st08:Stg_anim_palette_step`, `st0b:Stg_anim_palette_step`, `st0d:Stg_anim_palette_step`, `st13:func_80113D98`, `st1e:func_801034B8` |
+| st03 `func_801134F4` | 86 | 600 / 500 | FUNCTIONAL | excluded: active family `st05:Stg_anim_palette_step`, `st08:Stg_anim_palette_step`, `st0b:Stg_anim_palette_step`, `st0d:Stg_anim_palette_step`, `st13:Stg_anim_palette_step`, `st1e:Stg_anim_palette_step` |
 | st03 `func_80113DB8` | 31 | 196 / 236 | FUNCTIONAL | excluded: active family `st13:func_8011465C` |
 | st14 `func_801012CC` | 129 | 1228 / 1216 | FUNCTIONAL | excluded: active family `st09:func_801179AC`, `st13:func_80105088` |
 | st14 `func_801023E4` | 17 | 820 / 820 | FUNCTIONAL | excluded: active family `st13:func_80105F14` |

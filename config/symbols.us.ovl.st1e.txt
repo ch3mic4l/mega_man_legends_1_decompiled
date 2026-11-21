@@ -49,3 +49,4 @@ Stg_anim_run = 0x80103378; // type:func
 Stg_anim_start = 0x801033B4; // type:func
 Stg_anim_update = 0x80103450; // type:func
 Stg_anim_advance = 0x801036AC; // type:func
+Stg_anim_palette_step = 0x801034B8; // type:func

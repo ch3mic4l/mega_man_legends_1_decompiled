@@ -2896,8 +2896,8 @@ void Stg_anim_start(StgRec *r) {
     ((StgAnim *)r)->f08 = 1;
 }
 
-void func_80105034(StgRec *);
-/* f0D += 1; once f0C < (s8)f0D, steps the animation with Stg_anim_advance (nonzero: func_800319F4(r)); then calls func_80105034(r). */
+void Stg_anim_palette_step(StgRec *);
+/* f0D += 1; once f0C < (s8)f0D, steps the animation with Stg_anim_advance (nonzero: func_800319F4(r)); then calls Stg_anim_palette_step(r). */
 /* Slot 1 of the animation-record table (Stg_anim_run): steps the commands and the palette.
  * Proposed Stg_anim_update. Advances the palette animation when its frame counter passes the duration,
  * releases completed records and draws the palette step. */
@@ -2908,7 +2908,7 @@ void Stg_anim_update(StgRec *r) {
             func_800319F4((u8 *)r);
         }
     }
-    func_80105034(r);
+    Stg_anim_palette_step(r);
 }
 
 extern u16 D_80106E60[];
@@ -2917,13 +2917,14 @@ extern u16 D_80106E64[];
 void func_800176DC(void *, void *, s32);
 
 /* With k = f03 * 3 selecting base D_80106E60[k], count D_80106E62[k] and mode D_80106E64[k]: when the mode is nonzero, writes count colours into D_800AD168[base + i], each channel (5-bit R, G, B of a 16-bit colour) linearly interpolated from prev_image to cur_image by f0D / f0C, with the top bit set; when the mode is 0 and f0D == 0, copies count / 16 units from prev_image to D_800AD168 + base via func_800176DC. */
-/* Proposed Stg_anim_palette_step. Interpolates five-bit colour channels between palette images, or copies
+/* The palette step of the animation record (called by Stg_anim_update).
+ * Proposed Stg_anim_palette_step. Interpolates five-bit colour channels between palette images, or copies
  * the prior palette in copy mode. */
-void func_80105034(StgRec *actor) {
+void Stg_anim_palette_step(StgRec *actor) {
     s32 k = actor->f03 * 3;
     s32 base = D_80106E60[k];
     s32 count = D_80106E62[k];
-    /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st02:func_80105E60, st03:Stg_anim_palette_step (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
+    /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st02:Stg_anim_palette_step, st03:Stg_anim_palette_step (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
     s32 pad[6]; /* matching form: unused frame filler, the original frame is larger */
     s32 i;
     s32 c0, c1;

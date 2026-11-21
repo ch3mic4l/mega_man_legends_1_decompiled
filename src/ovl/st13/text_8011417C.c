@@ -231,7 +231,7 @@ void func_801139A8(StgHdlRec *arg0);
 extern u32 D_801189D4[];
 void Stg_anim_run(ObjHdr *arg0);
 s32 Stg_anim_advance(StgAnim *a);
-void func_80113D98(StgAnim *);
+void Stg_anim_palette_step(StgAnim *);
 void Stg_anim_update(StgRec *arg0);
 s32 func_80042238(u8 *);
 void func_801144F4(void);

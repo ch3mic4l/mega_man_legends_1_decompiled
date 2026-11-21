@@ -1496,10 +1496,10 @@ void Stg_anim_start(StgRec *obj) {
     ((StgAnim *)obj)->f08 = 1;
 }
 
-void func_80113D98(StgAnim *);
+void Stg_anim_palette_step(StgAnim *);
 /* Slot 1 of the animation-record table (Stg_anim_run): steps the commands and the palette.
  * Increments f0D; when f0C < (s8)f0D, calls Stg_anim_advance(rec) and, if it is nonzero,
- * func_800319F4(rec). Always then calls func_80113D98(rec). */
+ * func_800319F4(rec). Always then calls Stg_anim_palette_step(rec). */
 void Stg_anim_update(StgRec *rec) {
     rec->f0D++;
     if (rec->f0C < (s8)rec->f0D) {
@@ -1507,17 +1507,18 @@ void Stg_anim_update(StgRec *rec) {
             func_800319F4((u8 *)rec);
         }
     }
-    func_80113D98((StgAnim *)rec);
+    Stg_anim_palette_step((StgAnim *)rec);
 }
 
 extern u16 D_80118930[];
 extern u16 D_80118934[];
 extern u16 D_80118932[];
-/* The sibling of func_80119580 on the D_8011D10C scripts: the table entry is {u16 palette slot, u16 colour count, u16 fade flag}; with the flag
+/* The palette step of the animation record (called by Stg_anim_update).
+ * The sibling of func_80119580 on the D_8011D10C scripts: the table entry is {u16 palette slot, u16 colour count, u16 fade flag}; with the flag
  * it fades that many colours from the previous frame's palette to the current one by ticks_shown of entry_ticks, else it copies the previous
  * colours once (count / 16 words).
  * The same function as st00's Stg_anim_palette_step (identical asm: tools/families.py). */
-void func_80113D98(StgAnim *a) {
+void Stg_anim_palette_step(StgAnim *a) {
     /* unused frame slot shared with the sibling Stg_anim_palette_step functions in st08, st0b (text_8010A110.c), st0d, st14, st15, st16, st17, st1a and st1d:
      * the same 48 B frame in the built objects, ra saved at sp+40 and nothing else live in it (no register saves, no spills), so the original frame
      * is 0x10 bytes larger than the live locals need (kept for the match) */

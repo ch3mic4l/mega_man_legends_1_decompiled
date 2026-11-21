@@ -469,11 +469,11 @@ void Stg_anim_start(StgRec *obj) {
     }
     ((StgAnim *)obj)->f08 = 1;
 }
-void func_801034B8(StgAnim *);
+void Stg_anim_palette_step(StgAnim *);
 /* Slot 1 of the animation-record table (Stg_anim_run): steps the commands and the palette.
  * Proposed Stg_anim_update: state 1 of D_80105BB0 counts shown ticks, advances an
  * expired entry through Stg_anim_advance and requests release when it reports completion.
- * Always runs the palette update func_801034B8. The family has copies outside this pool. */
+ * Always runs the palette update Stg_anim_palette_step. The family has copies outside this pool. */
 void Stg_anim_update(StgRec *rec) {
     rec->f0D++;
     if (rec->f0C < (s8)rec->f0D) {
@@ -481,17 +481,18 @@ void Stg_anim_update(StgRec *rec) {
             func_800319F4((u8 *)rec);
         }
     }
-    func_801034B8((StgAnim *)rec);
+    Stg_anim_palette_step((StgAnim *)rec);
 }
 
 extern u16 D_80105B0C[];
 extern u16 D_80105B10[];
 extern u16 D_80105B0E[];
-/* Proposed Stg_anim_palette_step: the script's row in D_80105B0C/0E/10 selects
+/* The palette step of the animation record (called by Stg_anim_update).
+ * Proposed Stg_anim_palette_step: the script's row in D_80105B0C/0E/10 selects
  * palette base, colour count and fade mode. Updates D_800AD168 by blending previous/current
  * RGB15 colours by the tick fraction, or copying the previous colours once at tick zero.
  * Called by Stg_anim_update; other overlays already use this family name. */
-void func_801034B8(StgAnim *anim) {
+void Stg_anim_palette_step(StgAnim *anim) {
     /* unused frame slot shared with the sibling Stg_anim_palette_step functions in st08, st0b (text_8010A110.c), st0d, st14, st15, st16, st17, st1a and st1d:
      * the same 48 B frame in the built objects, ra saved at sp+40 and nothing else live in it (no register saves, no spills), so the original frame
      * is 0x10 bytes larger than the live locals need (kept for the match) */
