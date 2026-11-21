@@ -933,18 +933,18 @@ typedef struct {
 } St05WalkSub;
 PS1_LAYOUT(St05WalkSub, 0x58);
 
-/* Follows linked route rows from the object's +0x308 sub-record, selecting a
- * new target within the squared-distance threshold and turning toward it.
- * Updates direction, speed and flags; calls cleanup when cooldown permits. */
-void func_80114DB8(StgRec *obj) {
+/* Walks the linked route and selects the next exit within the waypoint
+ * threshold. The route flag and cooldown can trigger a descriptor swap
+ * through func_80116528 after movement. */
+void St05_step_route_walk_and_swap(StgRec *obj) {
     St05WalkSub *sub;
-    St05WalkRow *row;
+    St05WalkRow *waypoint;
     s32 dx;
     s32 dz;
-    /* NEEDED (formlint): local `sel`: s16 -> s32: 14 differing lines. */
-    s16 sel; /* NEEDED: s32 changes 14 listing lines. */
-    /* NEEDED (formlint): local `dir`: s8 -> s32: 12 differing lines, size 572 -> 568 B. */
-    s8 dir; /* NEEDED: s32 changes 12 lines, 572 -> 568 B. */
+    /* NEEDED (formlint): local `exit_offset`: s16 -> s32: 14 differing lines. */
+    s16 exit_offset; /* NEEDED: s32 changes 14 listing lines. */
+    /* NEEDED (formlint): local `direction`: s8 -> s32: 12 differing lines, size 572 -> 568 B. */
+    s8 direction; /* NEEDED: s32 changes 12 lines, 572 -> 568 B. */
 
     sub = (St05WalkSub *)((u8 *)obj + 0x308); /* PS1-layout */
     switch (obj->f0B) {
@@ -958,24 +958,24 @@ void func_80114DB8(StgRec *obj) {
         obj->f308 &= 0xFEEF;
         /* fallthrough */
     case 1:
-        row = PS1_P(St05WalkRow, sub->current);
-        dx = obj->pos.x - row->x;
-        dz = obj->pos.z - row->z;
+        waypoint = PS1_P(St05WalkRow, sub->current);
+        dx = obj->pos.x - waypoint->x;
+        dz = obj->pos.z - waypoint->z;
         if (dx * dx + dz * dz <= 0x1FFFFF) {
-            sel = St05_select_actor_exit_direction(obj);
+            exit_offset = St05_select_actor_exit_direction(obj);
             sub->previous_id = PS1_P(St05WalkRow, sub->current)->id;
             sub->previous = sub->current;
-            sub->current = PS1_A(PS1_P(St05WalkRow, D_80131790[obj->f03]) + PS1_P(St05WalkRow, sub->current + sel)->links[0]); /* the row picked by the byte offset sel */
+            sub->current = PS1_A(PS1_P(St05WalkRow, D_80131790[obj->f03]) + PS1_P(St05WalkRow, sub->current + exit_offset)->links[0]); /* the waypoint picked by the byte offset exit_offset */
             sub->target.vx = PS1_P(St05WalkRow, sub->current)->x;
             sub->target.vy = 0;
             sub->target.vz = PS1_P(St05WalkRow, sub->current)->z;
-            dir = sel & 3;
-            if (sub->direction != dir) {
+            direction = exit_offset & 3;
+            if (sub->direction != direction) {
                 obj->f09 = 3;
                 STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
                 *(u8 *)PS1_P(u8, sub->companion + 0xE) |= 4;
             }
-            sub->direction = dir;
+            sub->direction = direction;
             sub->flags &= 0xFFEF;
         } else {
             obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, &sub->target, obj->f56, 0x800)) & 0xFFF;
@@ -997,16 +997,18 @@ void func_80114DB8(StgRec *obj) {
 
 
 
-/* As func_80114DB8 for the row walk, but case 0 clears f308 with 0xFEFF without calling func_80036470, and without the final flags test or the flags & 0xFFEF step. */
-void func_80114FF4(StgRec *obj) {
+/* Walks to the current waypoint, selects a linked exit on arrival and
+ * updates the turn state when the new direction differs. The acceleration
+ * and speed limit come from the actor's route variant. */
+void St05_step_route_walk(StgRec *obj) {
     St05WalkSub *sub;
-    St05WalkRow *row;
+    St05WalkRow *waypoint;
     s32 dx;
     s32 dz;
-    /* NEEDED (formlint): local `sel`: s16 -> s32: 14 differing lines. */
-    s16 sel; /* stays s16: widening it changes 14 listing lines */
-    /* NEEDED (formlint): local `dir`: s8 -> s32: 11 differing lines, size 500 -> 496 B. */
-    s8 dir; /* stays s8: widening it changes 11 lines and shrinks the function from 500 to 496 bytes */
+    /* NEEDED (formlint): local `exit_offset`: s16 -> s32: 14 differing lines. */
+    s16 exit_offset; /* stays s16: widening it changes 14 listing lines */
+    /* NEEDED (formlint): local `direction`: s8 -> s32: 11 differing lines, size 500 -> 496 B. */
+    s8 direction; /* stays s8: widening it changes 11 lines and shrinks the function from 500 to 496 bytes */
     s32 turn;
 
     sub = (St05WalkSub *)((u8 *)obj + 0x308); /* PS1-layout */
@@ -1021,24 +1023,24 @@ void func_80114FF4(StgRec *obj) {
         obj->f4C = turn;
         /* fallthrough */
     case 1:
-        row = PS1_P(St05WalkRow, sub->current);
-        dx = obj->pos.x - row->x;
-        dz = obj->pos.z - row->z;
+        waypoint = PS1_P(St05WalkRow, sub->current);
+        dx = obj->pos.x - waypoint->x;
+        dz = obj->pos.z - waypoint->z;
         if (dx * dx + dz * dz <= 0x1FFFFF) {
-            sel = St05_select_actor_exit_direction(obj);
+            exit_offset = St05_select_actor_exit_direction(obj);
             sub->previous_id = PS1_P(St05WalkRow, sub->current)->id;
             sub->previous = sub->current;
-            sub->current = PS1_A(PS1_P(St05WalkRow, D_80131790[obj->f03]) + PS1_P(St05WalkRow, sub->current + sel)->links[0]); /* the row picked by the byte offset sel */
+            sub->current = PS1_A(PS1_P(St05WalkRow, D_80131790[obj->f03]) + PS1_P(St05WalkRow, sub->current + exit_offset)->links[0]); /* the waypoint picked by the byte offset exit_offset */
             sub->target.vx = PS1_P(St05WalkRow, sub->current)->x;
             sub->target.vy = 0;
             sub->target.vz = PS1_P(St05WalkRow, sub->current)->z;
-            dir = sel & 3;
-            if (sub->direction != dir) {
+            direction = exit_offset & 3;
+            if (sub->direction != direction) {
                 obj->f09 = 3;
                 STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
                 *(u8 *)PS1_P(u8, sub->companion + 0xE) |= 4;
             }
-            sub->direction = dir;
+            sub->direction = direction;
         } else {
             obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, &sub->target, obj->f56, 0x800)) & 0xFFF;
         }
@@ -1051,16 +1053,18 @@ void func_80114FF4(StgRec *obj) {
     }
 }
 
-/* As func_80114DB8 (the row walk on sub current, f0B switch) but case 0 clears f308 with 0xFEFF (not 0xFEEF; func_80036470 is still called), and the final test is: sub cooldown == 0, f308 & 0x10 and (u32)f80 <= 0x120000, then f308 |= 0x21 (no func_80116528 call). */
-void func_801151E8(StgRec *obj) {
+/* Walks the linked route with movement probe setup on entry.
+ * After movement, requests the next action with flags 0x21 when the
+ * route flag, cooldown and f80 threshold all allow it. */
+void St05_step_route_walk_with_range_gate(StgRec *obj) {
     St05WalkSub *sub;
-    St05WalkRow *row;
+    St05WalkRow *waypoint;
     s32 dx;
     s32 dz;
-    /* NEEDED (formlint): local `sel`: s16 -> s32: 14 differing lines. */
-    s16 sel; /* NEEDED: s32 changes 14 listing lines. */
-    /* NEEDED (formlint): local `dir`: s8 -> s32: 11 differing lines, size 584 -> 580 B. */
-    s8 dir; /* NEEDED: s32 changes 11 lines, 584 -> 580 B. */
+    /* NEEDED (formlint): local `exit_offset`: s16 -> s32: 14 differing lines. */
+    s16 exit_offset; /* NEEDED: s32 changes 14 listing lines. */
+    /* NEEDED (formlint): local `direction`: s8 -> s32: 11 differing lines, size 584 -> 580 B. */
+    s8 direction; /* NEEDED: s32 changes 11 lines, 584 -> 580 B. */
 
     sub = (St05WalkSub *)((u8 *)obj + 0x308); /* PS1-layout */
     switch (obj->f0B) {
@@ -1074,24 +1078,24 @@ void func_801151E8(StgRec *obj) {
         obj->f308 &= 0xFEFF;
         /* fallthrough */
     case 1:
-        row = PS1_P(St05WalkRow, sub->current);
-        dx = obj->pos.x - row->x;
-        dz = obj->pos.z - row->z;
+        waypoint = PS1_P(St05WalkRow, sub->current);
+        dx = obj->pos.x - waypoint->x;
+        dz = obj->pos.z - waypoint->z;
         if (dx * dx + dz * dz <= 0x1FFFFF) {
-            sel = St05_select_actor_exit_direction(obj);
+            exit_offset = St05_select_actor_exit_direction(obj);
             sub->previous_id = PS1_P(St05WalkRow, sub->current)->id;
             sub->previous = sub->current;
-            sub->current = PS1_A(PS1_P(St05WalkRow, D_80131790[obj->f03]) + PS1_P(St05WalkRow, sub->current + sel)->links[0]); /* the row picked by the byte offset sel */
+            sub->current = PS1_A(PS1_P(St05WalkRow, D_80131790[obj->f03]) + PS1_P(St05WalkRow, sub->current + exit_offset)->links[0]); /* the waypoint picked by the byte offset exit_offset */
             sub->target.vx = PS1_P(St05WalkRow, sub->current)->x;
             sub->target.vy = 0;
             sub->target.vz = PS1_P(St05WalkRow, sub->current)->z;
-            dir = sel & 3;
-            if (sub->direction != dir) {
+            direction = exit_offset & 3;
+            if (sub->direction != direction) {
                 obj->f09 = 3;
                 STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
                 *(u8 *)PS1_P(u8, sub->companion + 0xE) |= 4;
             }
-            sub->direction = dir;
+            sub->direction = direction;
             sub->flags &= 0xFFEF;
         } else {
             obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, &sub->target, obj->f56, 0x800)) & 0xFFF;
