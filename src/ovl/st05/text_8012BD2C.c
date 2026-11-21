@@ -809,7 +809,7 @@ extern u32 D_80137664[];
 void func_80127F1C(StgRec *arg0);
 void Stg_flag_681_set(u8 arg0, u8 arg1);
 extern u32 D_80137690[];
-void func_80128AD0(ObjHdr *arg0);
+void Stg_award_a_run(ObjHdr *arg0);
 extern u8 D_801376B4[];
 /* Sets up the record like func_80127D08 (bits 1 and 2 of the first byte, the bank wrapper on +3, the identity matrix turned about Y by +0xF, the colour 0x808080, the table at
  * +0x10, the counter +8 up by one), but first, when +3 is zero, moves the halfword +0x3E into the word +0x44 and clears it. */

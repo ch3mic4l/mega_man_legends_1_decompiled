@@ -232,7 +232,7 @@ void func_801089B8(ObjHdr *arg0);
 void func_80108FD0(StgRec *arg0);
 void func_80108FD8(StgRec *arg0);
 extern u32 D_80111C84[];
-void func_80108FE0(ObjHdr *arg0);
+void Stg_award_a_run(ObjHdr *arg0);
 extern u32 D_80111C90[];
 void Stg_award_a_update(StgRec *arg0);
 void func_80031A4C(u8 *);

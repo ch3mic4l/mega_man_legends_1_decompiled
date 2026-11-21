@@ -301,7 +301,7 @@ extern u32 D_80114134[];
 void func_8010D474(StgRec *arg0);
 void Stg_flag_681_set(u8 arg0, u8 arg1);
 extern u32 D_80114160[];
-void func_8010E028(ObjHdr *arg0);
+void Stg_award_a_run(ObjHdr *arg0);
 extern u32 D_8011416C[];
 void Stg_award_a_update(StgRec *arg0);
 void func_80031A4C(u8 *);

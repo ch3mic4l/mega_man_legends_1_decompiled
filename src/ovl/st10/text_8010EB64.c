@@ -180,7 +180,7 @@ extern u32 D_80114920[];
 void func_8010C05C(StgRec *arg0);
 void Stg_flag_681_set(u8 arg0, u8 arg1);
 extern u32 D_8011494C[];
-void func_8010CC10(ObjHdr *arg0);
+void Stg_award_a_run(ObjHdr *arg0);
 void func_80031A4C(u8 *);
 void Stg_award_a_end(StgRec *arg0);
 extern u32 D_80114964[];
