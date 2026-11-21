@@ -1328,6 +1328,8 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle10 r1: st17/text_8011552C.c 80118310 and 801184CC, timeline cues 00 and 02 | in progress |
 | lane4 | m7-stgsingle10 r1: st1a/text.c 8010158C and 80101BF0, typed Main Gate opening link callbacks | in progress |
 | lane4 | m7-stgsingle10 r1: st1b/text_801079C0.c 80108AEC and 8010915C/80109228/801092C8/80109358, vertex cue selection and talk steps, including the existing vertex cue fixture | in progress |
+| lane4 | m7-stgsingle10 r1: st17 `text_80101130.c` flyby phase driver and callbacks 8010147C/80101534/80101630/801016B4/801017A0/80101808/80101870/801018BC plus their fixtures | in progress |
+| lane4 | m7-stgsingle10 r1: st19 `text_80112D00.c` actor script phase handlers 801135FC/801136DC/80113708/801137F0 and their declarations in `text_801141F4.c` | in progress |
 
 ## Coordination point: `game_80037534.c`
 
