@@ -501,14 +501,16 @@ s32 func_80108654(StgRec *r) {
     return 1;
 }
 
-/* D_80113E98 = 0; func_8002D320(f88, 0x110010, func_8002D404(the byte at the address in D_80113E94, 0x2A, 0x33, 6)). */
-void func_801087C4(StgRec *obj) {
+/* The copy of st18 Stg_apply_slot5_vertex_pair_10.
+ * D_80113E98 = 0; func_8002D320(f88, 0x110010, func_8002D404(the byte at the address in D_80113E94, 0x2A, 0x33, 6)). */
+void Stg_apply_slot5_vertex_pair_10(StgRec *obj) {
     D_80113E98 = 0;
     func_8002D320(obj->f88, 0x110010, func_8002D404(*PS1_P(u8, D_80113E94), 0x2A, 0x33, 6));
 }
 
-/* D_80113EA0 = 0; func_8002D320(f88, 0x130012, func_8002D404(the byte at the address in D_80113E9C, 0x2A, 0x33, 6)). */
-void func_80108820(StgRec *obj) {
+/* The copy of st18 Stg_apply_slot5_vertex_pair_12.
+ * D_80113EA0 = 0; func_8002D320(f88, 0x130012, func_8002D404(the byte at the address in D_80113E9C, 0x2A, 0x33, 6)). */
+void Stg_apply_slot5_vertex_pair_12(StgRec *obj) {
     D_80113EA0 = 0;
     func_8002D320(obj->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80113E9C), 0x2A, 0x33, 6));
 }
@@ -528,7 +530,7 @@ void func_8010887C(void *h) {
             u32 *pos = &D_80113E94; /* read-modify-write through the global's address, as the original does (plain `D_80113E94 += ...` is cached) */
 
             *pos += dur * 4;
-            func_801087C4(obj); /* the call is written in each arm: cc1 cross-jumps the tails */
+            Stg_apply_slot5_vertex_pair_10(obj); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
             s16 *ctr = &D_80113E98; /* through the counter's address, as the original */
 
@@ -536,7 +538,7 @@ void func_8010887C(void *h) {
             *ctr = cnt;
             if (cnt == PS1_P_LOW(s16, D_80113E94)[1]) { /* PS1-layout: duration halfword */
                 D_80113E94 += 4;
-                func_801087C4(obj);
+                Stg_apply_slot5_vertex_pair_10(obj);
             }
         }
     }
@@ -546,7 +548,7 @@ void func_8010887C(void *h) {
             u32 *pos = &D_80113E9C; /* read-modify-write through the global's address, as the original does (plain `D_80113E9C += ...` is cached) */
 
             *pos += dur * 4;
-            func_80108820(obj); /* the call is written in each arm: cc1 cross-jumps the tails */
+            Stg_apply_slot5_vertex_pair_12(obj); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
             s16 *ctr = &D_80113EA0; /* through the counter's address, as the original */
 
@@ -554,13 +556,13 @@ void func_8010887C(void *h) {
             *ctr = cnt;
             if (cnt == PS1_P_LOW(s16, D_80113E9C)[1]) { /* PS1-layout: duration halfword */
                 D_80113E9C += 4;
-                func_80108820(obj);
+                Stg_apply_slot5_vertex_pair_12(obj);
             }
         }
     }
 }
 
-/* Two 6-byte entry lists, read through the addresses in D_80113EA4 and D_80113EA8; scene = D_800C4C48. For the entry e at D_80113EA4: if its first byte != 0xFF, its halfword f0 == the scene halfword at +8 and its f2 == D_800C4C64: D_80113E94 = D_8010E864[e f4], func_801087C4(rec), D_80113EA4 += 6. For the entry at D_80113EA8: the same test against the scene halfword at +8 and the scene word at +0x1C: D_80113E9C = D_8010E870[e f4], func_80108820(rec), D_80113EA8 += 6. Then func_8010887C(obj_bytes). */
+/* Two 6-byte entry lists, read through the addresses in D_80113EA4 and D_80113EA8; scene = D_800C4C48. For the entry e at D_80113EA4: if its first byte != 0xFF, its halfword f0 == the scene halfword at +8 and its f2 == D_800C4C64: D_80113E94 = D_8010E864[e f4], Stg_apply_slot5_vertex_pair_10(rec), D_80113EA4 += 6. For the entry at D_80113EA8: the same test against the scene halfword at +8 and the scene word at +0x1C: D_80113E9C = D_8010E870[e f4], Stg_apply_slot5_vertex_pair_12(rec), D_80113EA8 += 6. Then func_8010887C(obj_bytes). */
 void func_801089A4(void *obj_bytes) {
     SceneEnt *e;
     u8 *scene;
@@ -569,13 +571,13 @@ void func_801089A4(void *obj_bytes) {
     e = PS1_P(SceneEnt, D_80113EA4);
     if ((*(u8 *)&e->f0 != 0xFF) && (e->f0 == *(u16 *)(D_800C4C48 + 8)) && ((s32)e->f2 == D_800C4C64)) { /* PS1-layout */
         D_80113E94 = D_8010E864[e->f4];
-        func_801087C4((StgRec *)obj_bytes);
+        Stg_apply_slot5_vertex_pair_10((StgRec *)obj_bytes);
         D_80113EA4 += 6;
     }
     e = PS1_P(SceneEnt, D_80113EA8);
     if ((*(u8 *)&e->f0 != 0xFF) && (e->f0 == *(u16 *)&scene[8]) && ((s32)e->f2 == *(s32 *)&scene[0x1C])) { /* PS1-layout */
         D_80113E9C = D_8010E870[e->f4];
-        func_80108820((StgRec *)obj_bytes);
+        Stg_apply_slot5_vertex_pair_12((StgRec *)obj_bytes);
         D_80113EA8 += 6;
     }
     func_8010887C(obj_bytes);
@@ -603,32 +605,36 @@ void func_80108AEC(StgRec *obj) {
     obj->f08 += 1;
 }
 
-/* If state == 0: func_800322A8(rec, 0x10, 0), state++. */
-void func_80108B9C(StgRec *obj) {
+/* The copy of st18 Stg_start_animation_10: animation 0x10 once at state 0.
+ * If state == 0: func_800322A8(rec, 0x10, 0), state++. */
+void Stg_start_animation_10(StgRec *obj) {
     if (obj->state == 0) {
         func_800322A8((u8 *)obj, 0x10, 0);
         obj->state++;
     }
 }
 
-/* If state == 0: func_800322A8(rec, 0x11, 0), state++. */
-void func_80108BE8(StgRec *obj) {
+/* The copy of st18 Stg_start_animation_11: animation 0x11 once at state 0.
+ * If state == 0: func_800322A8(rec, 0x11, 0), state++. */
+void Stg_start_animation_11(StgRec *obj) {
     if (obj->state == 0) {
         func_800322A8((u8 *)obj, 0x11, 0);
         obj->state++;
     }
 }
 
-/* If state == 0: func_800322A8(rec, 0x12, 0), state++. */
-void func_80108C34(StgRec *obj) {
+/* The copy of st18 Stg_start_animation_12: animation 0x12 once at state 0.
+ * If state == 0: func_800322A8(rec, 0x12, 0), state++. */
+void Stg_start_animation_12(StgRec *obj) {
     if (obj->state == 0) {
         func_800322A8((u8 *)obj, 0x12, 0);
         obj->state++;
     }
 }
 
-/* If state == 0: func_800322A8(rec, 0x13, 0), state++. */
-void func_80108C80(StgRec *obj) {
+/* The copy of st18 Stg_start_animation_13: animation 0x13 once at state 0.
+ * If state == 0: func_800322A8(rec, 0x13, 0), state++. */
+void Stg_start_animation_13(StgRec *obj) {
     if (obj->state == 0) {
         func_800322A8((u8 *)obj, 0x13, 0);
         obj->state++;
@@ -859,14 +865,16 @@ void func_801093EC(s32 object_addr) {
     }
 }
 
-/* D_80113EB0 = 0; func_8002D320(f88, 0x110010, func_8002D404(the byte at the address in D_80113EAC, 0x33, 0x37, 5)). */
-void func_80109420(StgRec *obj) {
+/* The copy of st18 Stg_apply_slot6_vertex_pair_10.
+ * D_80113EB0 = 0; func_8002D320(f88, 0x110010, func_8002D404(the byte at the address in D_80113EAC, 0x33, 0x37, 5)). */
+void Stg_apply_slot6_vertex_pair_10(StgRec *obj) {
     D_80113EB0 = 0;
     func_8002D320(obj->f88, 0x110010, func_8002D404(*PS1_P(u8, D_80113EAC), 0x33, 0x37, 5));
 }
 
-/* D_80113EB8 = 0; func_8002D320(f88, 0x130012, func_8002D404(the byte at the address in D_80113EB4, 0x33, 0x37, 5)). */
-void func_8010947C(StgRec *obj) {
+/* The copy of st18 Stg_apply_slot6_vertex_pair_12.
+ * D_80113EB8 = 0; func_8002D320(f88, 0x130012, func_8002D404(the byte at the address in D_80113EB4, 0x33, 0x37, 5)). */
+void Stg_apply_slot6_vertex_pair_12(StgRec *obj) {
     D_80113EB8 = 0;
     func_8002D320(obj->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80113EB4), 0x33, 0x37, 5));
 }
@@ -885,7 +893,7 @@ void func_801094D8(StgRec *obj) {
             u32 *pos = &D_80113EAC; /* read-modify-write through the global's address, as the original does (plain `D_80113EAC += ...` is cached) */
 
             *pos += dur * 4;
-            func_80109420(obj); /* the call is written in each arm: cc1 cross-jumps the tails */
+            Stg_apply_slot6_vertex_pair_10(obj); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
             s16 *ctr = &D_80113EB0; /* through the counter's address, as the original */
 
@@ -893,7 +901,7 @@ void func_801094D8(StgRec *obj) {
             *ctr = cnt;
             if (cnt == PS1_P_LOW(s16, D_80113EAC)[1]) { /* PS1-layout: duration halfword */
                 D_80113EAC += 4;
-                func_80109420(obj);
+                Stg_apply_slot6_vertex_pair_10(obj);
             }
         }
     }
@@ -903,7 +911,7 @@ void func_801094D8(StgRec *obj) {
             u32 *pos = &D_80113EB4; /* read-modify-write through the global's address, as the original does (plain `D_80113EB4 += ...` is cached) */
 
             *pos += dur * 4;
-            func_8010947C(obj); /* the call is written in each arm: cc1 cross-jumps the tails */
+            Stg_apply_slot6_vertex_pair_12(obj); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
             s16 *ctr = &D_80113EB8; /* through the counter's address, as the original */
 
@@ -911,13 +919,13 @@ void func_801094D8(StgRec *obj) {
             *ctr = cnt;
             if (cnt == PS1_P_LOW(s16, D_80113EB4)[1]) { /* PS1-layout: duration halfword */
                 D_80113EB4 += 4;
-                func_8010947C(obj);
+                Stg_apply_slot6_vertex_pair_12(obj);
             }
         }
     }
 }
 
-/* Two 6-byte entry lists, read through the addresses in D_80113EBC and D_80113EC0. For each: if the entry byte at +0 != 0xFF, its halfword at +0 == the halfword at +8 of D_800C4C48 and its halfword at +2 == D_800C4C64 (the word at +0x1C): D_80113EAC (list 1) or D_80113EB4 (list 2) = D_8010E990[f4] or D_8010E9A0[f4]; calls func_80109420(rec) (list 1) or func_8010947C(rec) (list 2); the list address += 6. Then func_801094D8(rec). */
+/* Two 6-byte entry lists, read through the addresses in D_80113EBC and D_80113EC0. For each: if the entry byte at +0 != 0xFF, its halfword at +0 == the halfword at +8 of D_800C4C48 and its halfword at +2 == D_800C4C64 (the word at +0x1C): D_80113EAC (list 1) or D_80113EB4 (list 2) = D_8010E990[f4] or D_8010E9A0[f4]; calls Stg_apply_slot6_vertex_pair_10(rec) (list 1) or Stg_apply_slot6_vertex_pair_12(rec) (list 2); the list address += 6. Then func_801094D8(rec). */
 void func_80109600(StgRec *obj) {
     SceneEnt *e;
     u8 *scene;
@@ -926,13 +934,13 @@ void func_80109600(StgRec *obj) {
     e = PS1_P(SceneEnt, D_80113EBC);
     if ((*(u8 *)&e->f0 != 0xFF) && (e->f0 == *(u16 *)(D_800C4C48 + 8)) && ((s32)e->f2 == D_800C4C64)) { /* PS1-layout */
         D_80113EAC = D_8010E990[e->f4];
-        func_80109420(obj);
+        Stg_apply_slot6_vertex_pair_10(obj);
         D_80113EBC += 6;
     }
     e = PS1_P(SceneEnt, D_80113EC0);
     if ((*(u8 *)&e->f0 != 0xFF) && (e->f0 == *(u16 *)&scene[8]) && ((s32)e->f2 == *(s32 *)&scene[0x1C])) { /* PS1-layout */
         D_80113EB4 = D_8010E9A0[e->f4];
-        func_8010947C(obj);
+        Stg_apply_slot6_vertex_pair_12(obj);
         D_80113EC0 += 6;
     }
     func_801094D8(obj);
@@ -976,24 +984,27 @@ void Flutter_step_actor_walk_anim_02(StgRec *actor) {
     func_8002FEA4((u8 *)actor, 0x3D, 0, 0);
 }
 
-/* If state == 0: func_800322A8(rec, 3, 0), state++. */
-void func_801098A4(StgRec *obj) {
+/* The copy of st18 Stg_start_animation_3: animation 0x3 once at state 0.
+ * If state == 0: func_800322A8(rec, 3, 0), state++. */
+void Stg_start_animation_3(StgRec *obj) {
     if (obj->state == 0) {
         func_800322A8((u8 *)obj, 3, 0);
         obj->state++;
     }
 }
 
-/* If state == 0: func_800322A8(rec, 4, 0), state++. */
-void func_801098F0(StgRec *obj) {
+/* The copy of st18 Stg_start_animation_4: animation 0x4 once at state 0.
+ * If state == 0: func_800322A8(rec, 4, 0), state++. */
+void Stg_start_animation_4(StgRec *obj) {
     if (obj->state == 0) {
         func_800322A8((u8 *)obj, 4, 0);
         obj->state++;
     }
 }
 
-/* If state == 0: func_800322A8(rec, 5, 0), state++. */
-void func_8010993C(StgRec *obj) {
+/* The copy of st18 Stg_start_animation_5: animation 0x5 once at state 0.
+ * If state == 0: func_800322A8(rec, 5, 0), state++. */
+void Stg_start_animation_5(StgRec *obj) {
     if (obj->state == 0) {
         func_800322A8((u8 *)obj, 5, 0);
         obj->state++;

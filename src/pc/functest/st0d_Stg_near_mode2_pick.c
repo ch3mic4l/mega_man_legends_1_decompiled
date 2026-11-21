@@ -1,20 +1,20 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table addresses and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80103010` of the st10 overlay (src/ovl/st10/text.c; the C symbol of the PC build is st10__func_80103010) (m7-stageasm15 r1).
- * 364 bytes of asm, s0 = rec (a0), the tables D_8011455C (16 bytes, the selector), D_8011456C (three rows of 16 bytes) and D_801143A8 (read by Stg_near_move_speed):
- *   sel = byte D_8011455C[rand() & 0xF]; row = D_8011456C[0].
+/* Equivalence test of the FUNCTIONAL `Stg_near_mode2_pick` of the st0d overlay (src/ovl/st0d/text_80104C9C.c; the C symbol of the PC build is st0d__Stg_near_mode2_pick) (m7-stageasm17 r1).
+ * 364 bytes of asm, s0 = rec (a0), the tables D_8010E31C (16 bytes, the selector), D_8010E32C (three rows of 16 bytes) and D_8010E168 (read by Stg_near_move_speed):
+ *   sel = byte D_8010E31C[rand() & 0xF]; row = D_8010E32C[0].
  *   sel == 0: state (+0xA) += 1, or 2 when the halfword +0x35E != 0. If byte +0xD & 8: halfword +0x44 = Stg_near_move_speed(rec, 2), byte +0xAC = 2;
- *             else +0x44 = Stg_near_move_speed(rec, 1), +0xAC = Stg_near_walk_anim(+2). row = D_8011456C[0].
- *   sel == 1: +0xAC = func_80104C00(+2); row = D_8011456C[1]; state += 3.
- *   sel == 2: +0xAC = Stg_near_walk_anim(+2); row = D_8011456C[2]; halfword +0x364 = ((s16)+0x56 + 0x800) & 0xFFF; state += 4.
+ *             else +0x44 = Stg_near_move_speed(rec, 1), +0xAC = Stg_near_walk_anim(+2). row = D_8010E32C[0].
+ *   sel == 1: +0xAC = func_80107C94(+2); row = D_8010E32C[1]; state += 3.
+ *   sel == 2: +0xAC = Stg_near_walk_anim(+2); row = D_8010E32C[2]; halfword +0x364 = ((s16)+0x56 + 0x800) & 0xFFF; state += 4.
  *   any other sel: nothing but the final store, with row 0.
  *   halfword +0x350 (the tail at +0x348, field 8) = row[rand() & 0xF] (zero-extended byte). Return.
- * func_80104C00, Stg_near_walk_anim and Stg_near_move_speed are plain C of the same unit and run for real; `model()` re-derives their results from their asm (C00: byte == 0x11; C10: 0 for
- * 0x39, 0x4C, 0x4D else 1; C50: arg != 1: 0x40 for +2 == 0x2A, 0x140 for 5, else 0x180; arg == 1: byte D_801143A8[+2]).
+ * func_80107C94, Stg_near_walk_anim and Stg_near_move_speed are plain C of the same unit and run for real; `model()` re-derives their results from their asm (C94: byte == 0x11; CA4: 0 for
+ * 0x39, 0x4C, 0x4D else 1; CE4: arg != 1: 0x40 for +2 == 0x2A, 0x140 for 5, else 0x180; arg == 1: byte D_8010E168[+2]).
  *
  * Expectations. (1) `model()`: the asm above on an image of ps1ram; rand is scripted (wraps.h: FTG_RAND through ft_gen_hook, a test double of pc_functest only): two draws per call, the
  * selector index first. The C's whole ps1ram afterwards, the scratchpad and the number of rand draws equal the model's. (2) By construction (independent of the model): the fields each
- * selector leaves. Model-only controls (each must differ from the asm model on at least three cases): state steps; the f35E test; mask 0x10 for 8; fAC 1 for the bit-3 path; C50's
- * argument; row of case 1 / default; f364 without +0x800 / without the mask; the index masks; the store at +0x352; C10 for C00. */
+ * selector leaves. Model-only controls (each must differ from the asm model on at least three cases): state steps; the f35E test; mask 0x10 for 8; fAC 1 for the bit-3 path; CE4's
+ * argument; row of case 1 / default; f364 without +0x800 / without the mask; the index masks; the store at +0x352; CA4 for C94. */
 #include "functest.h"
 #include "wraps.h"
 
@@ -29,12 +29,12 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st10__func_80103010(StgRec *rec);
+void st0d__Stg_near_mode2_pick(StgRec *rec);
 
 #define REC 0x001F0000u
-#define T_SEL 0x0011455Cu
-#define T_ROW 0x0011456Cu
-#define T_C50 0x001143A8u
+#define T_SEL 0x0010E31Cu
+#define T_ROW 0x0010E32Cu
+#define T_CE4 0x0010E168u
 #define NFLAW 14
 
 static u8 img[PS1_RAM_SIZE], keep_ram[PS1_RAM_SIZE], alt[PS1_RAM_SIZE];
@@ -65,12 +65,12 @@ static u32 rd16(const u8 *p) { u16 h; memcpy(&h, p, 2); return h; }
 static void wr16(u8 *p, u32 v) { u16 h = (u16)v; memcpy(p, &h, 2); }
 
 /* the callees' asm on the image `ram` */
-static s32 c00(const u8 *r) { return r[2] == 0x11; } /* PS1-layout */
-static s32 c10(const u8 *r) { return !(r[2] == 0x39 || r[2] == 0x4C || r[2] == 0x4D); } /* PS1-layout */
-static s32 c50(const u8 *ram, const u8 *r, u32 a) {
+static s32 c94(const u8 *r) { return r[2] == 0x11; } /* PS1-layout */
+static s32 ca4(const u8 *r) { return !(r[2] == 0x39 || r[2] == 0x4C || r[2] == 0x4D); } /* PS1-layout */
+static s32 ce4(const u8 *ram, const u8 *r, u32 a) {
     if ((a & 0xFF) != 1)
         return r[2] == 0x2A ? 0x40 : r[2] == 5 ? 0x140 : 0x180; /* PS1-layout */
-    return ram[T_C50 + r[2]]; /* PS1-layout */
+    return ram[T_CE4 + r[2]]; /* PS1-layout */
 }
 
 /* the asm, on the image `ram`, with the model-only control `flaw` */
@@ -86,21 +86,21 @@ static void model(u8 *ram, int flaw) {
     case 0:
         st += (flaw == 1 ? rd16(r + 0x35E) == 0 && 0 : flaw == 2 ? rd16(r + 0x35E) == 0 : rd16(r + 0x35E) != 0) ? 2 : 1; /* PS1-layout */
         if (r[0xD] & (flaw == 3 ? 0x10 : 8)) { /* PS1-layout */
-            wr16(r + 0x44, (u32)c50(ram, r, flaw == 5 ? 1 : 2)); /* PS1-layout */
+            wr16(r + 0x44, (u32)ce4(ram, r, flaw == 5 ? 1 : 2)); /* PS1-layout */
             r[0xAC] = (u8)(flaw == 4 ? 1 : 2); /* PS1-layout */
         } else {
-            wr16(r + 0x44, (u32)c50(ram, r, 1)); /* PS1-layout */
-            r[0xAC] = (u8)c10(r); /* PS1-layout */
+            wr16(r + 0x44, (u32)ce4(ram, r, 1)); /* PS1-layout */
+            r[0xAC] = (u8)ca4(r); /* PS1-layout */
         }
         row = 0;
         break;
     case 1:
-        r[0xAC] = (u8)(flaw == 14 ? c10(r) : c00(r)); /* PS1-layout */
+        r[0xAC] = (u8)(flaw == 14 ? ca4(r) : c94(r)); /* PS1-layout */
         row = flaw == 6 ? 0 : 1;
         st += flaw == 12 ? 2 : 3;
         break;
     case 2:
-        r[0xAC] = (u8)c10(r); /* PS1-layout */
+        r[0xAC] = (u8)ca4(r); /* PS1-layout */
         row = 2;
         /* PS1-layout: rec +0x56 and +0x364 */
         wr16(r + 0x364, flaw == 7 ? (u32)(s16)rd16(r + 0x56) & 0xFFF : flaw == 9 ? (u32)((s16)rd16(r + 0x56) + 0x800) : ((u32)(s16)rd16(r + 0x56) + 0x800) & 0xFFF); /* PS1-layout */
@@ -141,7 +141,7 @@ static int run_case(const char *what, const char *fn, StepFn *step, u32 seed, un
     }
     for (k = 0; k < 256; k++) {
         s = s * 1664525u + 1013904223u;
-        ps1ram[T_C50 + k] = (u8)(s >> 17);
+        ps1ram[T_CE4 + k] = (u8)(s >> 17);
     }
     s = s * 1664525u + 1013904223u;
     ps1ram[REC + 2] = f02v[(s >> 20) % sizeof f02v];
@@ -205,7 +205,7 @@ static int run_case(const char *what, const char *fn, StepFn *step, u32 seed, un
             if (o[0xD] & 8) /* PS1-layout */
                 good = good && r[0xAC] == 2 && rd16(r + 0x44) == (o[2] == 0x2A ? 0x40u : o[2] == 5 ? 0x140u : 0x180u); /* PS1-layout */
             else
-                good = good && rd16(r + 0x44) == keep_ram[T_C50 + o[2]] && r[0xAC] == !(o[2] == 0x39 || o[2] == 0x4C || o[2] == 0x4D); /* PS1-layout */
+                good = good && rd16(r + 0x44) == keep_ram[T_CE4 + o[2]] && r[0xAC] == !(o[2] == 0x39 || o[2] == 0x4C || o[2] == 0x4D); /* PS1-layout */
         } else if (sel == 1) {
             good = good && r[0xAC] == (o[2] == 0x11); /* PS1-layout */
         } else if (sel == 2) {
@@ -232,7 +232,7 @@ static int run_case(const char *what, const char *fn, StepFn *step, u32 seed, un
     return ok;
 }
 
-void functest_st10_func_80103010(void) {
+void functest_st0d_Stg_near_mode2_pick(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, seen[NFLAW + 1] = {0};
@@ -247,11 +247,11 @@ void functest_st10_func_80103010(void) {
         char name[32];
 
         snprintf(name, sizeof name, "case %u", i);
-        FT_CHECK(run_case(name, "st10 func_80103010", st10__func_80103010, 0x7000u + i * 7u, i, seen));
+        FT_CHECK(run_case(name, "st0d Stg_near_mode2_pick", st0d__Stg_near_mode2_pick, 0x7000u + i * 7u, i, seen));
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st10 func_80103010: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st0d Stg_near_mode2_pick: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     FT_CHECK(ft_gen_hook == NULL);

@@ -2349,7 +2349,7 @@ MATRIX *__wrap_RotMatrixZ(s32 r, MATRIX *m) {
 _Static_assert(FT_SAME_TYPE(__real_RotMatrixZ, RotMatrixZ), "RotMatrixZ real signature");
 _Static_assert(FT_SAME_TYPE(__wrap_RotMatrixZ, RotMatrixZ), "RotMatrixZ wrapper signature");
 
-/* st05_func_8010E244: these C callees live in the caller's translation unit;
+/* st05_Stg_near_mode2_walk: these C callees live in the caller's translation unit;
  * the functest-only overlay copy weakens them. NULL runs production code. */
 FtGenHook *ft_hook_st05_countdown;
 u8 __real_st05__Stg_player_in_front_box(StgRec *, s32, s32);
@@ -2365,7 +2365,7 @@ s32 st05__func_8010FCC8(s32 a) {
 _Static_assert(FT_SAME_TYPE(__real_st05__Stg_player_in_front_box, st05__Stg_player_in_front_box), "st05 front-box signature");
 _Static_assert(FT_SAME_TYPE(__real_st05__func_8010FCC8, st05__func_8010FCC8), "st05 animation lookup signature");
 
-/* st03_func_8010885C (idle-choice families): the speed, walk-kind and idle-kind
+/* st03_Stg_near_mode2_pick (idle-choice families): the speed, walk-kind and idle-kind
  * helpers of each copy run for real; with the private hook set the call is also
  * reported with its arguments and the real result (c), and the hook's value is
  * returned. st05's idle-kind helper is the func_8010FCC8 double above. */

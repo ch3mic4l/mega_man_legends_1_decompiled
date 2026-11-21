@@ -59,32 +59,32 @@ void Stg_idle_action_end(StgRec *arg0);
 void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 D_801091C0[];
 void Stg_near_mode1_run(StgRec *arg0);
-void func_801020C0(StgRec *arg0);
+void Stg_near_mode1_begin(StgRec *arg0);
 extern u8 D_8010922C[][16];
 extern u8 D_801091EC[];
 s32 Stg_near_walk_anim(u8);
 extern u8 D_8010924C[];
-void func_80102118(StgRec *arg0);
+void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
-void func_8010227C(StgRec *arg0);
+void Stg_near_mode1_walk(StgRec *arg0);
 void Stg_near_mode1_wait(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
-void func_80102388(StgRec *arg0);
-void func_80102404(StgRec *arg0);
-void func_80102480(StgRec *arg0);
-void func_801024E4(StgRec *arg0);
-void func_801025CC(StgRec *arg0);
-void func_80102688(StgRec *arg0);
-void func_8010272C(StgRec *arg0);
+void Stg_near_mode1_turn_around(StgRec *arg0);
+void Stg_near_mode1_leg_end_turn(StgRec *arg0);
+void Stg_near_mode1_action_start(StgRec *arg0);
+void Stg_near_mode1_action_wait(StgRec *arg0);
+void Stg_near_mode1_turn_home(StgRec *arg0);
+void Stg_near_mode1_blocked_wait(StgRec *arg0);
+void Stg_near_mode1_anim_wait(StgRec *arg0);
 extern u32 D_8010925C[];
 void Stg_near_mode2_run(StgRec *arg0);
-void func_801027AC(StgRec *arg0);
+void Stg_near_mode2_begin(StgRec *arg0);
 extern u8 D_80109288[][16];
 extern u8 D_80109278[];
-void func_801027E0(StgRec *arg0);
+void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
-void func_80102C78(StgRec *arg0);
-void func_80102D20(StgRec *arg0);
+void Stg_near_mode2_turn_around(StgRec *arg0);
+void Stg_near_mode2_blocked_wait(StgRec *arg0);
 extern u32 D_801092B8[];
 void Stg_wander_run(StgRec *arg0);
 void Stg_wander_init(StgRec *arg0);
@@ -627,8 +627,9 @@ reset_state:
     func_80105560(obj);
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
-void func_80105540(StgRec *rec) {
+/* State 2 of the leashed object's table (slot 0 Stg_leash_obj_init): the release.
+ * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+void Stg_leash_obj_release(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 

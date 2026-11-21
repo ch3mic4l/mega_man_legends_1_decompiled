@@ -236,7 +236,7 @@ s32 func_80101F4C(StgRec *arg0);
 void func_80102064(ObjHdr *h);
 void func_80102518(StgRec *h, s32 arg1, s32 arg2);
 void func_8010254C(ObjHdr *h);
-void func_801031D0(StgRec *arg0);
+void Stg_actor_variant_release(StgRec *arg0);
 void func_80103500(StgRec *);
 void func_80103644(StgRec *arg0);
 void func_80103674(StgRec *);
