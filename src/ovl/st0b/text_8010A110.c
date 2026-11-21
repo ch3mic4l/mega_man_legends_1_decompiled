@@ -1367,16 +1367,16 @@ PS1_LAYOUT(StgChase, 0x1C);
 
 s32 func_8003648C(void *arg0, u8 *arg1);
 void func_8010C264(StgRec *obj, StgChase *sub);
-void func_8010C3B0(u8 *arg0, u8 *arg1);
+void Stg_step_lake_actor_sweeping_shot(u8 *arg0, u8 *arg1);
 
 /* A state handler of the table D_8011B410 (StgFn2: the record and its group at +0x308, `sub`). After the asm helper func_8010BE88 a type-0 record (byte +3)
- * advances the chase record at sub+0x3C with func_800364B0 (heading sub+0x1A) and continues in func_8010C3B0; any other type uses func_8003648C and continues in
+ * advances the chase record at sub+0x3C with func_800364B0 (heading sub+0x1A) and continues in Stg_step_lake_actor_sweeping_shot; any other type uses func_8003648C and continues in
  * func_8010C264. Both continuations are asm, so what the object does with the result is not known; the function keeps its address name. */
 void func_8010C1EC(StgRec *obj, s32 *sub) {
     func_8010BE88(obj, sub);
     if (obj->f03 == 0) {
         func_800364B0((u8 *)sub + 0x3C /* PS1-layout */, (u8 *)obj, *(s16 *)((u8 *)sub + 0x1A) /* PS1-layout */);
-        func_8010C3B0((u8 *)obj, (u8 *)sub);
+        Stg_step_lake_actor_sweeping_shot((u8 *)obj, (u8 *)sub);
         return;
     }
     func_8003648C((u8 *)sub + 0x3C, (u8 *)obj); /* PS1-layout */
@@ -1421,45 +1421,37 @@ void func_8010C264(StgRec *obj, StgChase *sub) {
 
 
 
-/* State machine on obj->state, chase a chase record (flags f14, counter f18, heading f1A). State
- * 0: while f18 < 0x30, f1A moves by 0x20 (up when f14 mask 0x10 is set, else down, kept within
- * 0xFFF) and is compared with func_800310CC(f180[3] << 16, player + 0x1C); a difference of 0x20
- * or more (either sign) does f18++ and returns, otherwise f18 = 0, state = 1; once f18 reaches
- * 0x30: f18 = 0, state = 2. State 1: when f18 is 0, func_80031518() gives a record n (if non-
- * NULL: f00 = 1, f02 = 0, f03 = 0, fB8 = the player's address + 0x3A8, pos = f180[3] with y -
- * 0x28, matrix at n + 0x8C = RotMatrixYXZ of (0, f1A, 0) then ScaleMatrix 0x200, and
- * func_8001A050(0x14C, f180[3])); then f18++, and at 0x3C f18 = 0, state = 2. State 2: f1A moves
- * by 0x20 the other way (down when mask 0x10 is set); once it is within 0x20 of (f56 + 0x800) &
- * 0xFFF, f1A is set to that value and state = 3. State 3: f14 = (f14 & 0xFFCB) | 0x01. */
-void func_8010C3B0(u8 *obj, u8 *chase) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Sweeps the actor's aim toward the player and fires from model point 3 when aligned. If the
+ * sweep times out, skips the shot. Turns back to the home heading and signals completion. */
+void Stg_step_lake_actor_sweeping_shot(u8 *obj, u8 *chase) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 aim[3];
     VECTOR scale;
     SVECTOR rot;
-    StgRec *n;
-    s32 h;
-    s32 t;
-    s32 a;
+    StgRec *shot;
+    s32 sweep_heading;
+    s32 home_heading;
+    s32 swept_heading;
 
     switch (((StgRec *)obj)->state) {
     case 0:
         if (((StgChase *)chase)->f18 < 0x30) {
             if (((StgChase *)chase)->f14 & 0x10) {
-                h = ((StgChase *)chase)->f1A + 0x20;
+                sweep_heading = ((StgChase *)chase)->f1A + 0x20;
             } else {
-                h = ((StgChase *)chase)->f1A - 0x20;
+                sweep_heading = ((StgChase *)chase)->f1A - 0x20;
             }
-            ((StgChase *)chase)->f1A = h & 0xFFF;
+            ((StgChase *)chase)->f1A = sweep_heading & 0xFFF;
             aim[0] = (u32)(s32)((StgRec *)obj)->f180[3].vx << 16;
             aim[1] = (u32)(s32)((StgRec *)obj)->f180[3].vy << 16;
             aim[2] = (u32)(s32)((StgRec *)obj)->f180[3].vz << 16;
-            /* the heading difference is recomputed with a fresh call in each arm: the original calls func_800310CC three times */
-            if ((s16)((StgChase *)chase)->f1A - func_800310CC((VECTOR *)aim, (VECTOR *)((u8 *)pl + 0x1C /* PS1-layout */)) < 0) {
-                if (func_800310CC((VECTOR *)aim, (VECTOR *)((u8 *)pl + 0x1C /* PS1-layout */)) - (s16)((StgChase *)chase)->f1A >= 0x20) {
+            /* the heading difference is recomputed with swept_heading fresh call in each arm: the original calls func_800310CC three times */
+            if ((s16)((StgChase *)chase)->f1A - func_800310CC((VECTOR *)aim, (VECTOR *)((u8 *)player + 0x1C /* PS1-layout */)) < 0) {
+                if (func_800310CC((VECTOR *)aim, (VECTOR *)((u8 *)player + 0x1C /* PS1-layout */)) - (s16)((StgChase *)chase)->f1A >= 0x20) {
                     ((StgChase *)chase)->f18++;
                     return;
                 }
-            } else if ((s16)((StgChase *)chase)->f1A - func_800310CC((VECTOR *)aim, (VECTOR *)((u8 *)pl + 0x1C /* PS1-layout */)) >= 0x20) {
+            } else if ((s16)((StgChase *)chase)->f1A - func_800310CC((VECTOR *)aim, (VECTOR *)((u8 *)player + 0x1C /* PS1-layout */)) >= 0x20) {
                 ((StgChase *)chase)->f18++;
                 return;
             }
@@ -1472,23 +1464,23 @@ void func_8010C3B0(u8 *obj, u8 *chase) {
         return;
     case 1:
         if (((StgChase *)chase)->f18 == 0) {
-            n = (StgRec *)func_80031518();
-            if (n != NULL) {
-                n->f00 = 1;
-                n->f02 = 0;
-                n->f03 = 0;
-                n->fB8 = PS1_A((u8 *)pl + 0x3A8 /* PS1-layout */);
-                n->pos.x = ((StgRec *)obj)->f180[3].vx;
-                n->pos.y = ((StgRec *)obj)->f180[3].vy - 0x28;
-                n->pos.z = ((StgRec *)obj)->f180[3].vz;
+            shot = (StgRec *)func_80031518();
+            if (shot != NULL) {
+                shot->f00 = 1;
+                shot->f02 = 0;
+                shot->f03 = 0;
+                shot->fB8 = PS1_A((u8 *)player + 0x3A8 /* PS1-layout */);
+                shot->pos.x = ((StgRec *)obj)->f180[3].vx;
+                shot->pos.y = ((StgRec *)obj)->f180[3].vy - 0x28;
+                shot->pos.z = ((StgRec *)obj)->f180[3].vz;
                 rot.vz = 0;
                 rot.vx = 0;
                 rot.vy = ((StgChase *)chase)->f1A;
-                RotMatrixYXZ(&rot, (MATRIX *)((u8 *)n + 0x8C) /* PS1-layout */);
+                RotMatrixYXZ(&rot, (MATRIX *)((u8 *)shot + 0x8C) /* PS1-layout */);
                 scale.vz = 0x200; /* z, y, x order, as in the original: x, y, z changes two instructions */
                 scale.vy = 0x200;
                 scale.vx = 0x200;
-                ScaleMatrix((MATRIX *)((u8 *)n + 0x8C) /* PS1-layout */, &scale);
+                ScaleMatrix((MATRIX *)((u8 *)shot + 0x8C) /* PS1-layout */, &scale);
                 func_8001A050(0x14C, (StgPos *)&((StgRec *)obj)->f180[3]);
             }
         }
@@ -1505,13 +1497,14 @@ void func_8010C3B0(u8 *obj, u8 *chase) {
         } else {
             ((StgChase *)chase)->f1A = (((StgChase *)chase)->f1A + 0x20) & 0xFFF;
         }
-        a = (s16)((StgChase *)chase)->f1A;
-        t = (((StgRec *)obj)->f56 + 0x800) & 0xFFF;
-        if (t - a >= 0) {
-            if (t - a < 0x20) {
+        /* NEEDED (formlint): removing the s16 cast on this assignment changes 1 line. */
+        swept_heading = (s16)((StgChase *)chase)->f1A;
+        home_heading = (((StgRec *)obj)->f56 + 0x800) & 0xFFF;
+        if (home_heading - swept_heading >= 0) {
+            if (home_heading - swept_heading < 0x20) {
                 goto set_heading;
             }
-        } else if (a - t < 0x20) {
+        } else if (swept_heading - home_heading < 0x20) {
 set_heading:
             ((StgChase *)chase)->f1A = ((u16)((StgRec *)obj)->f56 + 0x800) & 0xFFF;
             ((StgRec *)obj)->state = 3;

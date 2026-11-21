@@ -289,7 +289,7 @@ void func_8010BE88();
 s32 func_8003648C(void *arg0, u8 *arg1);
 void func_8010C060(StgRec *arg0, s32 *arg1);
 void func_8010C264(u8 *arg0, u8 *arg1);
-void func_8010C3B0(u8 *arg0, u8 *arg1);
+void Stg_step_lake_actor_sweeping_shot(u8 *arg0, u8 *arg1);
 void func_8010C1EC(StgRec *arg0, s32 *arg1);
 void func_8010CC38(StgRec *h, s32 *arg1);
 extern u32 D_8011B42C[];
