@@ -278,7 +278,7 @@ extern u16 D_8009A378[]; /* the pending entries, one per halfword from index 0 (
  * Stage_idx_damage uses this path when the node needs a cell walk. */
 void Stage_idx_push_break_cell(u16 rec) {
     s16 *position;
-    u16 top;
+    u32 top;
 
     if (rec < 0x800) {
         position = (s16 *)((u8 *)MEMMAP_PTR(STAGE_IDX) + rec * 12); /* PS1-layout */
