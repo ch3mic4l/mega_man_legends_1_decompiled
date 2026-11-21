@@ -592,6 +592,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st19 0x80105818` | `St19_update_eight_point_actor` | func | Behaviour. `D_80117B38` row 1; dispatches the actor's state, generates contacts from model points 0 through 7 and resets the four contact entries. |
+| `st19 0x80103B3C` | `St19_update_linked_part` | func | Behaviour. `D_801179D8` row 1; runs part damage and state handlers, follows model point 0 of the linked actor and rebuilds the part contacts. |
 | `st0b 0x80116A88` | `Stg_lake_step_spawn_waves` | func | Behaviour. `D_8011C178` row 0; waits on `func_80117B14`, spawns sets of kinds 0x2C and 0x32 from `D_8011C204` and `D_8011C2D4`, then advances to the handoff. |
 | `st0b 0x8011754C` | `Stg_lake_step_hud_encounter` | func | Behaviour. `D_8011C178` row 4; allocates a HUD row for `D_80120368`, waits for its HP to run out and sets flag 0x1D after the exit cues. |
 | `st0b 0x80117300` | `Stg_lake_step_encounter_branch` | func | Behaviour. `D_8011C178` row 3; tests flag 0x604 after the audio cue, then sets flag 0x1F on exit or enters row 4. |
