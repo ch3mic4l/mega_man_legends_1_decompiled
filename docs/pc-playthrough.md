@@ -1702,8 +1702,8 @@ inputs; the crystal and the X Buster are late.)
   the painter; Redux ends in stage 8 at (5162, 5636), hp 84, so the talk, shop and museum presses are checked on the PC only.
 - **The crystal's visitor.** st1c `St1c_scene_flag_score_band` sums `St1c_scene_flag_weights[i]` (3, 4, ..., 10 for i = 0x38..0x3F) over the set relic
   flags 0x38+i and gives the visitor level: 3 at 0x2E or more, 2 at 0x19, 1 at 0xA, else 0. The relic flags are set when relic
-  0x54B+i is donated to the receptionist (`func_80103178` state 4, `St1c_first_set_flag_index_54B`; `ST1C_00.MSG` 0x20 "Thanks for donating
-  those relics"). The area-1 lists `D_80103C5C[level]` (installed by `func_801002B0`; area 0's are `D_80103C3C`) hold the
+  0x54B+i is donated to the receptionist (`Museum_step_relic_donation` state 4, `St1c_first_set_flag_index_54B`; `ST1C_00.MSG` 0x20 "Thanks for donating
+  those relics"). The area-1 lists `D_80103C5C[level]` (installed by `Museum_setup_upper_gallery`; area 0's are `D_80103C3C`) hold the
   visitor with message 0x35 (the crystal figurine) at (-521, -1, -131) only at level 3. 0x2E of 52 needs seven relics at
   least, all four of 0x54F..0x552 among them. Sources (by message): 0x54B and 0x54D stage 14 (`ST0E_00.MSG` 0x1E, 0x1F),
   0x54C stage 16 area 1 (`st10_01.msg` 0x2A), 0x54E stage 19 (`ST13_00.MSG` 0x1F), 0x550 and 0x551 stage 9 (`st09_00.msg`

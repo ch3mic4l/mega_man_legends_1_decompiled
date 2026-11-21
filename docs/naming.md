@@ -592,6 +592,11 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1c 0x80103178` | `Museum_step_relic_donation` | func | Behaviour (m7-stgsingle2 r1). `st1c:D_8010446C[2]`; flag pair 0x54B+i and 0x38+i; the donation route in `docs/pc-playthrough.md`, “The crystal's visitor”. |
+| `st1c 0x80102FD0` | `Museum_step_receptionist_intro` | func | Behaviour (m7-stgsingle2 r1). `st1c:D_8010446C[1]`; selected by `func_80102F50` while flag 0x40 is clear. |
+| `st1c 0x801034C8` | `Museum_step_relic_display` | func | Behaviour (m7-stgsingle2 r1). `st1c:D_801037E4[0x22]`; upper gallery setup spawns kind 0x22 for each flag at 0x38+i and stores i in f0C. The position, heading and message come from that index. |
+| `st1c 0x80102E3C` | `Museum_init_receptionist` | func | Behaviour (m7-stgsingle2 r1). `st1c:D_80104478[0]`; slot 1 is the receptionist dispatcher through `D_8010446C` (intro and donation). |
+| `st1c 0x801002B0` | `Museum_setup_upper_gallery` | func | Behaviour (m7-stgsingle2 r1). `st1c:D_80103C5C`; kind 0x22 and relic index written to new objects. Area 1 and its score bands are traced in `docs/pc-playthrough.md`, “The crystal's visitor”. |
 | `st1d 0x8010F7F0` | `Subcity_step_actor_turn` | func | Behaviour (m7-stgsingle2 r1). `st1d:D_80114ED0[4]`; `func_8010F738` chooses the target, and this step advances the 12-bit angle. |
 | `st1d 0x8010F6D0` | `Subcity_start_actor_anim_02` | func | Behaviour (m7-stgsingle2 r1). `st1d:D_80114ED0[2]`; animation call and state write in `text_8010F180.c`; state 3 moves using the halfword at 0x44. |
 | `${unit}:${old}` (proposed) | `${name}` | func | Behaviour (m7-stgsingle2 r1). ${reason} |
