@@ -689,7 +689,7 @@ extern u8 D_800B526D[];
  * f1C = 0, f09 = 3, state = 0, f0C++. While state is below 2 it ends with func_80117DD8(rec). */
 void func_80117220(StgRec *rec) {
     s32 count;
-    u8 step;
+    u32 step;
 
     step = rec->state;
     switch (step) {                              /* irregular */
