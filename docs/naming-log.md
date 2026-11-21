@@ -7721,3 +7721,7 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 
 - `func_8001E6C0` → `Camera_init_scene_motion` (292 B, comments/locals only). Captures the current camera eye and angles and initializes the fixed-point offsets and rates for mode 3. The camera worker func_8001E550 adds the supplied offsets to the eye before building the view when the follow-target byte is clear. Decomp's game_800485E4.c passes coordinates from request records, and the stage overlays and PC wraps also reference the name.
 - `func_8001F1DC` → `Scene_reset_script_counters` (48 B, comments only). Clears the per-record frame count and both selector bytes and counters. The st03 and st0a callers reset them when starting scenes. Stage-overlay callers and the PC wrap keep the name proposed.
+
+### `game_8001F23C.c`
+
+- `D_80089200` → `Stage_player_headwear_sound_ids` (4 B, data). The linked halfwords are 0x1C and 0x1B. func_8001F5E4 indexes them by Player_work +0x16A and queues a changed ID. The second debug menu selector func_80063334 writes that byte from the HELMET and HAIR rows at 0x8008DCF4.

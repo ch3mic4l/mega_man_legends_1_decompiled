@@ -3,7 +3,7 @@
  * built ELF: it writes 6 to the queue record at the tail word D_800989A4, the argument to the record's second word, and moves the tail on by 0x10).
  * The expectation comes from the original asm, read instruction by instruction (func_8001F5E4.s of the matching build's split):
  *
- *   - first id: the SIGNED byte D_800B531A (lb) times two is the byte offset into the halfword table D_80089200, the halfword is loaded signed (lh); the last
+ *   - first id: the SIGNED byte D_800B531A (lb) times two is the byte offset into the halfword table Stage_player_headwear_sound_ids, the halfword is loaded signed (lh); the last
  *     id D_800C1B80 is loaded signed (lh) and compared with it for equality; unequal: the halfword is stored (it is the delay slot of the call) and
  *     Cd_enqueue_6 is called with the sign-extended id; equal: no store and no call;
  *   - second id: the UNSIGNED byte D_800B531B (lbu) is shifted left 24 and arithmetically right 25 (the signed byte halved, rounding down: -1 gives -1,
@@ -14,7 +14,7 @@
  *
  * Two independent expectations per case: (1) by construction: "three (selector, table) pairs; an id that differs from the one remembered is remembered and
  * queued as a kind-6 record whose file field is the sign-extended id"; (2) `asm_model()`, the asm's branches and address arithmetic in order. Neither calls
- * the C. Synthetic data in `ps1ram`: the three tables are halfwords in one window (D_80089200, D_80089204 and D_80089208 lie inside each other's reach, since
+ * the C. Synthetic data in `ps1ram`: the three tables are halfwords in one window (Stage_player_headwear_sound_ids, D_80089204 and D_80089208 lie inside each other's reach, since
  * the signed selectors run -128..127 and -64..63: a window of 0x220 bytes around them, random 16-bit values, so every selector value reads its own cell), the
  * three setting bytes with random neighbours, the three remembered ids (equal to the id the selector reads, or one bit different, or random), and the queue
  * record area with a tail that varies per case. Every byte of the four windows and the tail word is compared with the expectation. The cases: every value of
@@ -34,9 +34,9 @@
 
 _Static_assert(FT_SAME_TYPE(func_8001F5E4, void(void)), "func_8001F5E4 vs its declaration");
 
-#define T_OFF 0x00089100u /* the table window: D_80089200 - 0x100 .. */
+#define T_OFF 0x00089100u /* the table window: Stage_player_headwear_sound_ids - 0x100 .. */
 #define T_LEN 0x220u
-#define T0 0x00089200u /* D_80089200 */
+#define T0 0x00089200u /* Stage_player_headwear_sound_ids */
 #define T1 0x00089204u /* D_80089204 */
 #define T2 0x00089208u /* D_80089208 */
 #define P_OFF 0x000B5300u /* the Player_work window */
