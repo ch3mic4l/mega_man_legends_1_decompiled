@@ -1052,14 +1052,15 @@ void MainGate_cue_group1_05_place_linked_actors(StgRec *scene) {
  * f54 = 0, f56 = 0x800, f58 = 0); then clears mask 0x02 of the first byte of each object whose
  * address is the word at 0x24 + 4 * i, for i = 3 to 6. */
 void func_801020C4(StgRec *rec) {
+    MainGateOpeningCtl *controller = (MainGateOpeningCtl *)rec;
     s8 i; /* asm: `sll v0,a2,24; sra v0,v0,24` narrows the counter (a2/v0) that an addiu steps */
     StgRec *c;
     s32 mask;
 
-    if (rec->f10 == 0) {
+    if (controller->f10 == 0) {
         i = 3;
         mask = ~2; /* Matching form: the clear mask is kept in a register across the loop (*p &= ~2 directly changes four listing lines). */
-        c = PS1_P(StgRec, rec->f28);
+        c = PS1_P(StgRec, controller->links[1]);
         c->pos.x = -0xC0;
         c->pos.z = -0x140;
         c->f1C = 0xFF400000;
@@ -1069,7 +1070,7 @@ void func_801020C4(StgRec *rec) {
         c->f58 = 0;
         c->f54 = 0;
         c->f56 = 0xE00;
-        c = PS1_P(StgRec, rec->f2C);
+        c = PS1_P(StgRec, controller->links[2]);
         c->pos.x = 0x3C;
         c->pos.z = -0x200;
         c->f1C = 0x3C0000;
@@ -1080,7 +1081,7 @@ void func_801020C4(StgRec *rec) {
         c->f54 = 0;
         c->f56 = 0x800;
         do {
-            u8 *p = PS1_P(u8, *(u32 *)((u8 *)rec + 0x24 + i * 4)) /* PS1-layout */;
+            u8 *p = PS1_P(u8, controller->links[i]);
             i++;
             *p &= mask;
         } while (i < 7);
