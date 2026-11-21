@@ -969,7 +969,7 @@ u32 __real_func_8006227C(u32 prim, u32 xy, s32 value, s32 flags);
 u32 func_8006227C(u32 prim, u32 xy, s32 value, s32 flags) {
     return ft_gen_hook != NULL ? (u32)ft_gen_hook(FTG_6227C, FTG_ARG(prim), FTG_ARG(xy), ((unsigned long long)(u32)value << 32) | (u32)flags) : __real_func_8006227C(prim, xy, value, flags);
 }
-FTG_R(FTG_37604, Weapon_get_slot_max_charge, (u8 * arg0, s32 arg1), (arg0, arg1), arg0, arg1, 0)
+FTG_R(FTG_37604, func_80037604, (u8 * arg0, s32 arg1), (arg0, arg1), arg0, arg1, 0)
 FTG_V(FTG_5C218, func_8005C218, (s32 value), (value), value, 0, 0)
 FTG_D(FTG_602A4, Start_buster_bars_blend, (u32 * state_word, s32 arg1), (state_word, arg1), state_word, arg1, 0)
 FTG_D(FTG_60EC0, Start_choice_cycle, (u32 * state_word), (state_word), state_word, 0, 0)
@@ -1419,8 +1419,8 @@ _Static_assert(FT_SAME_TYPE(__real_Buster_levels_rebuild, Buster_levels_rebuild)
 _Static_assert(FT_SAME_TYPE(__wrap_Buster_levels_rebuild, Buster_levels_rebuild), "__wrap_Buster_levels_rebuild vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8006227C, func_8006227C), "__real_func_8006227C vs its declaration");
 
-_Static_assert(FT_SAME_TYPE(__real_Weapon_get_slot_max_charge, Weapon_get_slot_max_charge), "__real_Weapon_get_slot_max_charge vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_Weapon_get_slot_max_charge, Weapon_get_slot_max_charge), "__wrap_Weapon_get_slot_max_charge vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80037604, func_80037604), "__real_func_80037604 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80037604, func_80037604), "__wrap_func_80037604 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Start_buster_bars_blend, Start_buster_bars_blend), "__real_Start_buster_bars_blend vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Start_choice_cycle, Start_choice_cycle), "__real_Start_choice_cycle vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Start_load_bar_targets, Start_load_bar_targets), "__real_Start_load_bar_targets vs its declaration");

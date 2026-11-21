@@ -9010,7 +9010,7 @@ void Weapon_refill_normal_row_one(u8 *gauge_record) {
     s32 interval;
     s32 weapon_row;
 
-    max_charge = Weapon_get_slot_max_charge((u8 *)pl, 1);
+    max_charge = func_80037604((u8 *)pl, 1);
     weapon_row = D_800B5321[0];
     interval = -(*((s8 *)pl + weapon_row * 8 + 0x4F5) != 7) & 0x11; /* PS1-layout: per-player bytes 8 apart */
     if (weapon_row == 1) {
@@ -9122,14 +9122,14 @@ void Hud_draw_life_gauge(u8 *obj) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8005CCF4.c (pc_functest, through the production func_8005D298). Matching: 64 differing lines (address-resolved, docs/hard-m7-frc3.md) at 504 vs 520 bytes with the original 0x38 frame (m7-frc3: a 25 minute farm permuter run from 1480 reached 790 only with a narrow `short` copy of x, a refused form; docs/hard-m7-frc3.md); the asm keeps a second copy of x in s3 for every call but the last and the player block's address in s0 across the first call, which no form tried reproduced. */
-extern u32 Weapon_slot_tables[]; /* table of addresses of s16 arrays (C1); extent unknown */
+extern u32 D_80089EAC[]; /* table of addresses of s16 arrays (C1); extent unknown */
 extern u8 D_80089A8C[]; /* 12-byte records, the shift at +0 */
 extern u8 D_8008D610[], D_8008D624[], D_8008D638[], D_8008D660[], D_8008D674[]; /* sprite records (PS1-layout, 0x14 bytes each) */
 extern u16 D_8008D640[], D_8008D668[];
 
 /* The twin of Hud_draw_life_gauge for a second gauge of the HUD record `rec` (+0xE set: the position is at +0x14, +0x16, else (0x118, 0xBE); +0xD set: +0x1A is
  * added to y): sets bit 1 of D_80098B18, draws D_8008D610, then, from Player_work (+0x170 selects the record,
- * its byte +0x4F5 the entry of Weapon_slot_tables's table, its halfword +0x4FA the second quantity) the filled part of the bar: D_8008D638 and its successor for the
+ * its byte +0x4F5 the entry of D_80089EAC's table, its halfword +0x4FA the second quantity) the filled part of the bar: D_8008D638 and its successor for the
  * remainder, D_8008D660 for the value, D_8008D674 when the entry is 0x7FFF; and D_8008D624 at the end. */
 void func_8005CCF4(u8 *arg0) {
     s32 unused[2]; /* Original sibling: func_80062118 (same file, the same 0x38 frame) leaves exactly sp+0x10..0x17 unused,
@@ -9157,7 +9157,7 @@ void func_8005CCF4(u8 *arg0) {
     func_8005D298(D_8008D610, x2, y, 0);
     i = pl->f170;
     p = (u8 *)pl + i * 8; /* PS1-layout: per-player bytes 8 apart */
-    v = PS1_P(s16, Weapon_slot_tables[i])[(s8)p[0x4F5] * 4 + 1];
+    v = PS1_P(s16, D_80089EAC[i])[(s8)p[0x4F5] * 4 + 1];
     sh = D_80089A8C[i * 12];
     t = *(s16 *)(p + 0x4FA) - 1;
     r = (s32)((u32)(t + ((1 << sh) >> 16)) << 16) >> sh;
@@ -9658,7 +9658,7 @@ extern s8 D_800B5322[]; /* Player_work + 0x172: the player slot (outside the gp 
  * With charge nonzero, adds 16 units up to the table limit before returning.
  * The unlimited-charge entry is always treated as full. */
 s32 Weapon_charge_selected_special(s32 charge) {
-    s32 max_charge = Weapon_get_slot_max_charge(D_800B51B0, D_800B5322[0]);
+    s32 max_charge = func_80037604(D_800B51B0, D_800B5322[0]);
     u8 *row;
     s16 current_charge;
     u32 charge_offset = 0x4FA; /* the offset of the halfword in the row, kept out of the address constant (the original adds it after the row address) */

@@ -143,7 +143,7 @@ s32 Start_choice_list_step(u32 *state_word) {
             if ((list_table + table_offset)[(s8)player_row[0x4F5]] == 0xFF) {
                 func_8005382C(0, START_TEXT, 0x3B);
                 ST(1) += 2;
-            } else if (Weapon_get_slot_max_charge(player, slot_index) == *(s16 *)(player_row + 0x4FA)) {
+            } else if (func_80037604(player, slot_index) == *(s16 *)(player_row + 0x4FA)) {
                 func_8005382C(0, START_TEXT, 0x3A);
                 ST(1) += 2;
             } else {
@@ -1738,7 +1738,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80062028);
 
 extern s16 D_800B56AA[];
 
-/* START screen: draws a small framed pair of numbers (the halfword D_800B56AA[n * 4] and Weapon_get_slot_max_charge(Player_work, n)) as one
+/* START screen: draws a small framed pair of numbers (the halfword D_800B56AA[n * 4] and func_80037604(Player_work, n)) as one
  * primitive chain: tags and a sprite built from the scratchpad pointer (+0x70), two Number_draw-style calls, then linked into the display
  * buffer's table. Draws nothing when the second value is 0x7FFF or more.
  * Matches with the cursor form of its sibling func_80062368 (head copy, digits = the sprite's next packet; m7-retry10d). */
@@ -1747,7 +1747,7 @@ void func_80062118(s32 n) {
     u32 *p = PS1_P(u32, *prim_slot);
     u32 *head = p;
     s32 first = D_800B56AA[n * 4];
-    s32 second = Weapon_get_slot_max_charge(D_800B51B0, n);
+    s32 second = func_80037604(D_800B51B0, n);
     u32 *digits;
     u32 *disp_slot;
     /* unused frame slot shared with the sibling functions func_8005CCF4 and func_8001BB4C (their asm): the same 56 B frame, unused local area sp+16..23 */

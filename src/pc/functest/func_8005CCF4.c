@@ -4,7 +4,7 @@
  *
  *   - D_80098B18 |= 2. x, y: (0x118, 0xBE), or the halfwords at +0x14 and +0x16 of the object `arg0` when its byte +0xE is nonzero; h = the halfword at +0x1A when the
  *     byte +0xD is nonzero, else 0. Call 1: sprite D_8008D610 at (x, y), size 0.
- *   - i = the signed byte Player_work + 0x170; p = Player_work + 8 * i; v = the halfword at byte 8 * idx + 2 of the array the word Weapon_slot_tables[i] addresses, idx = the
+ *   - i = the signed byte Player_work + 0x170; p = Player_work + 8 * i; v = the halfword at byte 8 * idx + 2 of the array the word D_80089EAC[i] addresses, idx = the
  *     signed byte p[0x4F5]; t = the halfword p[0x4FA] - 1; sh = the byte D_80089A8C[12 * i]; r = ((t + ((1 << sh) >> 16)) << 16) >> sh (arithmetic).
  *   - v == 0x7FFF: call D_8008D674 at (x, (s16)(y + h)), size 0. Otherwise v = (v << 16) >> sh (arithmetic); r != 0: call D_8008D638 at (x, (s16)(y + h - r + 1)) with
  *     the size (u16)(the halfword at D_8008D640 | ((r - 1) << 8)), then D_8008D638 + 0x14 at (x, (s16)(y + h - r)), size 0; then D_8008D660 at (x, (s16)(y + h - v)) with

@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, tile bits, record offsets, scratchpad offsets and expected values of the truth table. */
 /* Equivalence test of the FUNCTIONAL `func_80049C54` (src/main/game_800485E4.c): the move probe, "is the step from the point `pos` to the point `pos2` blocked?" (the callee of
- * Chase_step_toward_object and Weapon_reset_slots). The asm is read from func_80049C54.s of the matching build's split (0x40C bytes). The callees are the production ones, nothing is replaced:
+ * Chase_step_toward_object and func_80037534). The asm is read from func_80049C54.s of the matching build's split (0x40C bytes). The callees are the production ones, nothing is replaced:
  * Map_cell_tile, Map_cells_around_point, func_8004B3C0, func_8002FE74, Map_tile_by_index, Map_cell_index, func_8004A060 and the box tests through the table D_8008AA24 (E304 at the indices 0 and 1,
  * E490, E750, EA10, ECD0, EF90, F150 at 2..7, all C). The indices 8..15 of the table (the 16-entry window the type byte can reach: (type & 0xF0) >> 4) hold three recording test
  * callbacks of this test (accept with 1, reject with 0, accept with -1; they are the table's data, not a replacement of a game function; they write nothing but their own

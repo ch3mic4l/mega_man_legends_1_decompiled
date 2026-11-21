@@ -32,7 +32,7 @@ s32 func_8004AC8C(SVECTOR *spd, s32 mask);
 u8 *func_80031598(void);
 s32 func_8003545C(u8 *fx, s32 addr);
 void func_80035724(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side);
-/* A halfword of a table row chosen by the byte +0x4F7 of the slot arg1 of the record (the sibling of func_800375D4, Weapon_get_slot_max_charge, func_80037634): declared as
+/* A halfword of a table row chosen by the byte +0x4F7 of the slot arg1 of the record (the sibling of func_800375D4, func_80037604, func_80037634): declared as
  * returning the int the caller func_80042F78 adds with (an s16 return would add a sign extension at its call; the definition's code is the same). */
 s32 func_80037664(u8 *arg0, s32 arg1);
 /* The class of an animation-set number (0x40 picks the second joint layout of func_8002FE74's callers in actor_anim.c and game_800358F0.c). */
@@ -41,7 +41,7 @@ s32 func_8002FE74(u32 arg0);
 s32 func_80037634(u8 *arg0, s32 arg1);
 /* The same table halfword at +1 of the row chosen by the byte +0x4F5 (Weapon_refill_normal_row_one and Weapon_charge_selected_special compare it with counters; 0x7FFF = no limit): an int return for the same reason (it was declared s16 here before m7-card-t9t: the sign extension
  * after the call is not in the original). */
-s32 Weapon_get_slot_max_charge(u8 *arg0, s32 arg1);
+s32 func_80037604(u8 *arg0, s32 arg1);
 /* The offset of a player slot's row in the per-player words of Player_work (+0x4F4.., 8 bytes per slot). A function, not a macro: the original's code for Weapon_charge_selected_special reads the slot byte afresh
  * for it, which only the inline expansion gives (tools/progress.py leaves a header's inline helpers out of the function census). */
 static inline s32 Player_row_offset(s8 slot) {

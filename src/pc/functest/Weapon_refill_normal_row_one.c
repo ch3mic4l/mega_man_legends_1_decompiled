@@ -2,9 +2,9 @@
  * frames). Title rung of `build/pc/fncov/default.json`.
  * The expectation comes from the original asm, read instruction by instruction (Weapon_refill_normal_row_one.s of the matching build's split):
  *
- *   - the first thing is a call of Weapon_get_slot_max_charge(Player_work, 1); its result (a signed halfword) is the step. That function reads the SIGNED byte at
+ *   - the first thing is a call of func_80037604(Player_work, 1); its result (a signed halfword) is the step. That function reads the SIGNED byte at
  *     Player_work + 0x4FD (the one at +0x4F5 + (1 << 3)) as an index i and returns the signed halfword at index i * 4 + 1 of the array whose address is the
- *     word Weapon_slot_tables[1] (the table's second word);
+ *     word D_80089EAC[1] (the table's second word);
  *   - who is the SIGNED byte at Player_work + 0x171 (D_800B5321). The limit is read before the compare with 1: the signed byte at Player_work + who * 8 +
  *     0x4F5, exclusive-or 7, nonzero gives 0x11 and zero gives 0 (for who = 1 this is the same byte as the callee's index byte). Whatever who is, nothing but
  *     reads happens unless who is 1;
@@ -39,7 +39,7 @@ void Weapon_refill_normal_row_one(u8 *arg0);
 #define O_WHO 0x171u
 #define O_IDX 0x4FDu         /* Player_work + 0x4F5 + 8: the callee's index byte and, for who = 1, the limit byte */
 #define O_H 0x502u           /* D_800B56B2, also the step's destination */
-#define TAB_OFF 0x00089EACu  /* Weapon_slot_tables: words */
+#define TAB_OFF 0x00089EACu  /* D_80089EAC: words */
 #define ARR_OFF 0x00150000u  /* the array the table's second word names */
 #define ARR_LO 0x800u        /* bytes before and after the address that are data */
 #define REC_OFF 0x00123400u

@@ -9,15 +9,15 @@
 #include <stdlib.h>
 #include <string.h>
 void shl_09__func_800D8F50(StgRec *rec);
-extern u32 Weapon_slot_tables[];
+extern u32 D_80089EAC[];
 extern s32 Shl09_attachment_offsets[8];
 extern s32 Shl09_attachment_radii[8];
 extern s32 Shl09_attachment_scales[16]; /* 8 rows of (y, xz) */
 #define REC 0x1a0000u
-#define TAB 0x1a1000u /* the slot-9 table Weapon_slot_tables[9] points at */
+#define TAB 0x1a1000u /* the slot-9 table D_80089EAC[9] points at */
 #define RECSIZE 0x200u
 /* Instruction-derived model (func_800D8F50.s, 732 B, no branches). level = lb player+0x53C; contact = func_800375D4(player, 9) (the real
- * callee: the s16 at Weapon_slot_tables[9] + byte(+0x4F4 + 9 * 8) * 8, the same byte); the 32 bytes of the player's matrix +0x248 copied to the
+ * callee: the s16 at D_80089EAC[9] + byte(+0x4F4 + 9 * 8) * 8, the same byte); the 32 bytes of the player's matrix +0x248 copied to the
  * stack, the 8 bytes of +0x3C8 likewise. Stores the words 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0 at rec+0x8C..+0xA8 (the m[2][2] word
  * also clears the padding halfword +0x9E), then ScaleMatrix(rec+0x8C, {0x1000 x3}), MulMatrix2(stack copy, rec+0x8C), ApplyMatrix(
  * rec+0x8C, {0, 0x1000, 0}, out). Per axis: a = (out * 0x50) >> 4 (32-bit, sra), b = (a << 16) >> 8, sum = (pos << 16) + b *
@@ -72,7 +72,7 @@ static s32 near(u8 *a, s32 b, u8 *a2, s32 b2, s32 c, s32 d, s32 e, u8 *f, s32 g,
 void functest_shl_09_func_800D8F50(void) {
     u8 *saved = malloc(PS1_RAM_SIZE), *initial = malloc(PS1_RAM_SIZE);
     s32 offs[8], radii[8], scales[16];
-    u32 slot9 = Weapon_slot_tables[9];
+    u32 slot9 = D_80089EAC[9];
     u8 want[RECSIZE];
     FtScaleMat *old_scale = ft_hook_ScaleMatrix; FtMulMatrix *old_mul = ft_hook_MulMatrix2;
     FtApplyMatrix *old_apply = ft_hook_ApplyMatrix; FtEffect430C *old_near = ft_hook_func_8003430C;
@@ -92,7 +92,7 @@ void functest_shl_09_func_800D8F50(void) {
         memcpy(player_matrix, D_800B51B0 + 0x248, 32); /* PS1-layout */
         fill((u8 *)&pl->f3C8, 8, seed + 9u);
         D_800B51B0[0x53C] = (u8)level; /* PS1-layout: the player's signed byte +0x53C */
-        Weapon_slot_tables[9] = PS1_KSEG0_BASE + TAB;
+        D_80089EAC[9] = PS1_KSEG0_BASE + TAB;
         contact = (s16)(seed * 0x2F3u + 0x8000u); /* both signs: the halfword is sign-extended before the or */
         fill(ps1ram + TAB, 64, seed + 13u);
         memcpy(ps1ram + TAB + 8 * level, &contact, 2);
@@ -128,5 +128,5 @@ void functest_shl_09_func_800D8F50(void) {
     ft_hook_ScaleMatrix = old_scale; ft_hook_MulMatrix2 = old_mul; ft_hook_ApplyMatrix = old_apply; ft_hook_func_8003430C = old_near;
     memcpy(Shl09_attachment_offsets, offs, sizeof offs); memcpy(Shl09_attachment_radii, radii, sizeof radii);
     memcpy(Shl09_attachment_scales, scales, sizeof scales);
-    memcpy(ps1ram, saved, PS1_RAM_SIZE); Weapon_slot_tables[9] = slot9; free(saved); free(initial);
+    memcpy(ps1ram, saved, PS1_RAM_SIZE); D_80089EAC[9] = slot9; free(saved); free(initial);
 }
