@@ -31,7 +31,7 @@ void func_8001B2F0(s16 voice);
 void func_80012ECC(void);
 
 /* One item of the lit-model lists (src/main/game_80037534.c; Light_stage_models and Light_fixed_models hand it each eight-byte entry) */
-void func_8003A918(u8 *item);
+void Light_bake_item_faces(u8 *item);
 
 /* The pause and map screens' helpers (src/main/game_8001F23C.c and src/main/game_800485E4.c, asm except func_8001F5E4): func_8001F5E4 and func_8005EBE4 take nothing, func_8005EC34 returns
  * the step to add to the screen's sub-state (a count, read whole). */
@@ -117,7 +117,7 @@ typedef s32 StateStepFn(u32 *state_word);
 /* The START screen's second step (entry 1 of D_8008DBB0; src/main/game_8005ECE0.c, MATCHING; its test is src/pc/functest/Start_select_main_step.c, which asserts the type): draws the status strip, then
  * chooses the next step from the message window's answer or the pad */
 StateStepFn Start_select_main_step;
-StateStepFn func_80060618; /* the START-DOWN step (src/main/game_8005ECE0.c, FUNCTIONAL; test src/pc/functest/func_80060618.c) */
+StateStepFn Start_down_menu_step; /* the START-DOWN step (src/main/game_8005ECE0.c, FUNCTIONAL; test src/pc/functest/Start_down_menu_step.c) */
 
 /* The type of the stage-load step routines (the tables D_80082140 and D_800821BC, called through PS1_FN) */
 typedef void ModeFn(void);
@@ -149,7 +149,7 @@ void Model_draw_jointed(u8 *obj);
  * amount, a mode word (0 in the call) and a selector (0 in the call): it adds the amount to the Zenny D_800C1B2C, clamped, and subtracts it from D_800C1B30 (selector 0) or D_800C1B34 */
 void func_80037594(void);
 void func_8005C24C(s32 value);
-/* Sets the byte D_80098830 from the low byte of a word (src/main/game_800485E4.c, C): func_80060618 passes the unnarrowed sum slot + 0x80, so the parameter is a word and the byte store narrows */
+/* Sets the byte D_80098830 from the low byte of a word (src/main/game_800485E4.c, C): Start_down_menu_step passes the unnarrowed sum slot + 0x80, so the parameter is a word and the byte store narrows */
 void func_8005C218(s32 value);
 void func_80053AA4(s32 slot);
 /* Sets the word D_80098AF4 (src/main/game_800485E4.c, C): the SUPPORT screen's weapon steps hand it the price (ten times a table halfword) of the part the cursor is on, and the stage text calls it too */

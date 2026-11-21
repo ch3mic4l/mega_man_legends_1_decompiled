@@ -797,3 +797,7 @@ Moji_cmd_E4_answer_swap = 0x800598C8; // type:func
 Moji_build_window_prims = 0x8005BCE4; // type:func
 Hud_draw_weapon_gauge = 0x8005CCF4; // type:func
 Moji_sub_03_frame_place = 0x8005AB78; // type:func
+Hud_draw_sprite_coloured = 0x8005D39C; // type:func
+Start_down_menu_step = 0x80060618; // type:func
+Stage_idx_apply_choices = 0x8003AD14; // type:func
+Light_bake_item_faces = 0x8003A918; // type:func

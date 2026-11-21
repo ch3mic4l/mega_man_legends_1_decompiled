@@ -779,11 +779,11 @@ _Static_assert(FT_SAME_TYPE(__wrap_Actor_pad_masks_load, Actor_pad_masks_load), 
 /* the thread's end, called by Load_screen_end_step (src/pc/functest/Load_screen_end_step.c): the generic hook again, so the test does not switch threads */
 FTG_V(FTG_12ECC, func_80012ECC, (void), (), 0, 0, 0)
 
-/* Light_fixed_models's callees (src/pc/functest/Light_fixed_models.c): the generic hook again; func_8003A918 is C in the same translation unit (a FUNCTEST_DOUBLES entry: FTG_D) */
+/* Light_fixed_models's callees (src/pc/functest/Light_fixed_models.c): the generic hook again; Light_bake_item_faces is C in the same translation unit (a FUNCTEST_DOUBLES entry: FTG_D) */
 FTG_V(FTG_BACKCOL, SetBackColor, (s32 r, s32 g, s32 b), (r, g, b), r, g, b)
 FTG_V(FTG_LIGHTM, SetLightMatrix, (MATRIX * m), (m), m, 0, 0)
 FTG_V(FTG_COLORM, SetColorMatrix, (MATRIX * m), (m), m, 0, 0)
-FTG_D(FTG_3A918, func_8003A918, (u8 * item), (item), item, 0, 0)
+FTG_D(FTG_3A918, Light_bake_item_faces, (u8 * item), (item), item, 0, 0)
 
 /* Support_roll_talk_step's callees (support_Support_roll_talk_step.c): the text starter (cross-object), the C functions of the overlay (FUNCTEST_OVL_DOUBLES: the strong definition replaces the weakened
  * original, `__real_` is the production body) and the asm step routines (strong stand-ins: the PC build has no body for them; no hook, no effect) */
@@ -957,7 +957,7 @@ s32 __wrap_rsin(s32 a) {
 /* st05_func_80111F80.c: the block test (gamehelpers.h declares it; the wrapper pair is checked against that declaration) */
 FTG_R(FTG_364B0, func_800364B0, (u8 * blk, u8 * obj, s32 arg2), (blk, obj, arg2), blk, obj, arg2)
 
-/* func_80060618's callees (func_80060618.c): the generic hook again. func_8005C218 is called with the unnarrowed sum (gamehelpers.h declares it with an s32 parameter, the definition stores the low byte), Start_buster_bars_begin_blend, Start_choice_cycle, Start_load_bar_targets and
+/* Start_down_menu_step's callees (Start_down_menu_step.c): the generic hook again. func_8005C218 is called with the unnarrowed sum (gamehelpers.h declares it with an s32 parameter, the definition stores the low byte), Start_buster_bars_begin_blend, Start_choice_cycle, Start_load_bar_targets and
  * Start_buster_bars_blend are C in the same unit (FUNCTEST_DOUBLES: FTG_D) */
 FTG_V(FTG_63F28, func_80063F28, (s32 idx), (idx), idx, 0, 0)
 FTG_V(FTG_ENQ7, Cd_enqueue_7_file, (s32 a), (a), a, 0, 0)
@@ -998,7 +998,7 @@ FTG_D(FTG_5C978, func_8005C978, (u8 * rec), (rec), rec, 0, 0)
 FTG_D(FTG_5CEFC, Hud_draw_object_bar, (u8 * rec), (rec), rec, 0, 0)
 FTG_D(FTG_5D0FC, Hud_draw_stage_health_bar, (u8 * rec), (rec), rec, 0, 0)
 
-/* func_8003AD14's first callee (func_8003AD14.c): the stage 5 and 6 timers' set-up, C in game_8003B5B4.c (--wrap; its own test calls it with the hook NULL) */
+/* Stage_idx_apply_choices's first callee (Stage_idx_apply_choices.c): the stage 5 and 6 timers' set-up, C in game_8003B5B4.c (--wrap; its own test calls it with the hook NULL) */
 FTG_V(FTG_B5B4, Stage_choice_setup, (void), (), 0, 0, 0)
 /* Camera_scene_step.c: the camera steps it hands over to */
 FTG_V(FTG_1E550, func_8001E550, (void), (), 0, 0, 0)
@@ -1394,7 +1394,7 @@ _Static_assert(FT_SAME_TYPE(__wrap_func_80063EF0, func_80063EF0), "__wrap_func_8
 _Static_assert(FT_SAME_TYPE(__real_func_80017C30, func_80017C30), "__real_func_80017C30 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80017C30, func_80017C30), "__wrap_func_80017C30 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80012ECC, func_80012ECC), "__real_func_80012ECC vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_8003A918, func_8003A918), "__real_func_8003A918 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Light_bake_item_faces, Light_bake_item_faces), "__real_Light_bake_item_faces vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_SetBackColor, SetBackColor), "__real_SetBackColor vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_SetLightMatrix, SetLightMatrix), "__real_SetLightMatrix vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_SetColorMatrix, SetColorMatrix), "__real_SetColorMatrix vs its declaration");

@@ -306,7 +306,7 @@ main, unsigned char) and vary one axis.
     `jtbl_8001124C`..`jtbl_8001134C`, 0x8001124C..0x8001136C; `jtbl_8001136C` goes with the tail), the shift-census entries were split by `tools/absrefs.py --update` (bss 269 + 68 + 76
     = 413, data 42 + 30 + 4 = 76, sdata 28 in the first; the old entry said 415 bss), and the three globals both halves read (`D_80098934`, `D_800B5600`, `D_800B5320`) moved to `include/startscr.h`.
   - Mechanism: `units.main.files: {src/main/game_8005ECE0.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed".
-  - Unblocked by the cut (not converted here): the START-screen group `Start_choice_list_step`, `Start_confirm_return_to_title`, `Start_buster_screen_step`, `func_80060618`.
+  - Unblocked by the cut (not converted here): the START-screen group `Start_choice_list_step`, `Start_confirm_return_to_title`, `Start_buster_screen_step`, `Start_down_menu_step`.
 - *D1 amendment, 2026-10-18 (ninth): `src/main/game_8002C794.c` (`Shadow_queue_actor_unclamped`..`Stage_reset_low_work`, six functions, 0x8002C794..0x8002D004) is compiled at `-G0`, the rest of main
   stays `-G32` (provisional).* Approved by the user (the finding of m7-card-t9zl, put to them after it), adopted in m7-card-t9zm. Evidence, measured on the binary and the C:
   - The shadow-record queue (`Shadow_queue_actor_unclamped`, `func_8002C8CC`, `func_8002CA10` append a 12-byte record, `func_8002CB18` drains it into `Shadow_draw_queued_quad`) reads and writes the queue length
@@ -332,7 +332,7 @@ main, unsigned char) and vary one axis.
   (2026-10-18), adopted in m7-userpath51. Evidence, measured on the binary and the C:
   - `Stage_choice_setup` (the stage 5 and 6 timers' set-up) reads the request bytes `D_800C1B74` / `D_800C1B75`, the stage tags `D_80089F64`.. and the record table `D_8015C008` by `lui`/`lw` per access
     (the TARGET at `-G32` differs in 86 lines, at `-G0` in 82: the cut alone does not make it match, the C does the rest); the functions of the same file up to `Light_fixed_models` (3 `$gp` references) are the
-    `-G32` unit. The 19 functions from `func_8003A918` to the end of the file have no `$gp` reference (`objdump` of the expected object): they are neutral at either `-G`, and the one that was measured
+    `-G32` unit. The 19 functions from `Light_bake_item_faces` to the end of the file have no `$gp` reference (`objdump` of the expected object): they are neutral at either `-G`, and the one that was measured
     (`Stage_choice_set`, 8 lines at `-G32`, 10 at `-G0`) fits `-G32` better, so the block is **the one function**, the smallest contiguous range; the others join it only when one of them needs `-G0`.
   - The cut is three files: `game_80037534.c` (0x80037534..0x8003B5B4, `-G32`), `game_8003B5B4.c` (the block, `-G0`) and `game_8003B8B0.c` (0x8003B8B0..0x8003BE40, `-G32`; `func_8003B8B0` and `func_8003BA58`),
     named by their first function. `config/splat.us.main.yaml` has the code starts 0x2bdb4 and 0x2c0b0; the two jump tables of the file (`jtbl_80010B30`, `jtbl_80010B50`) belong to functions before the

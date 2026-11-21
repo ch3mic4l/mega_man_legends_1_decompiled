@@ -2738,7 +2738,7 @@ below), and (m7-inphase6) `VSync(1)` 65 cycles instead of its whole tick, with t
 **The cdlag4 model: what the thread time depends on** (m7-cdlag4 r1; scratch Redux Lua over the same script to pass 7000, nothing kept: `func_80012C80`'s
 cycles per pass, each thread slot's `ChangeTh` span, the primitive bytes queued (`SCRATCHPAD(0x70)`), the `rand()` draws, the Main state, an instruction
 histogram of chosen passes and every call of the word clears). The thread time is 0.4-57 ticks in the title and menu, 0.4-135 around New Game, 0-150 (median
-116) in play, plus one 2,098-tick pass (4253, the stage's map set-up, `Stage_idx_hed_init` and `func_8003A918`). An **oracle replay** that charged
+116) in play, plus one 2,098-tick pass (4253, the stage's map set-up, `Stage_idx_hed_init` and `Light_bake_item_faces`). An **oracle replay** that charged
 Redux's own per-pass thread time (scratch, reverted) put finishes 1-24 on Redux's passes; charging it only in passes 4100-4130 did the same, and charging it
 everywhere but 4119/4120 (28.1 and 12.4 ticks) left 10-12 a pass early, while the play-phase time and the 2,098-tick pass moved no finish. Passes 4119/4120
 queue no primitive and draw no `rand()`: 77% and 92% of their instructions are `func_800177CC` clearing 11,626 and 6,144 words (the New Game start), and

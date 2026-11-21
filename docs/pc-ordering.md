@@ -249,7 +249,7 @@ the rest library). Of main's 33 game functions 32 are `INCLUDE_ASM`; `Map_draw_m
 
 - **Main, linking into the small OT through `D_80098934`:** `Title_update_scene_frame`, `func_80015DB4` (the big OT's head into entry 4),
   `func_80017B24`, `Load_screen_spin_step`, `Load_screen_expand_ring`, `Load_screen_close_ring`, `Debug_draw_text`, `Backdrop_draw_layers`, `Effect_draw_radial_mesh`,
-  `Moji_run_windows`, `Moji_draw_window_background`, `Moji_sub_0A_frame_flash`, `func_8005D298`, `func_8005D39C`, `Map_view_draw_cells`, `Map_backdrop_draw`,
+  `Moji_run_windows`, `Moji_draw_window_background`, `Moji_sub_0A_frame_flash`, `func_8005D298`, `Hud_draw_sprite_coloured`, `Map_view_draw_cells`, `Map_backdrop_draw`,
   `Start_bar_draw`, `func_80061C50`, `Start_status_strip_draw`, `func_80062118`, `func_80062368`, `func_800640F0`, `Fx_grid_draw`, `Scene_draw_color_overlay`.
 - **Main, 512-entry-OT path:** `Player_draw_prepare` (the splice into the big OT: GTE with the scratch matrix, no `0x3C`/`0x70`),
   `Mesh_draw_gouraud_tris`, `Mesh_draw_gouraud_quads` (per-polygon link into the table passed in `a1`); `func_8002786C` and `Actor_draw_all` call
@@ -260,7 +260,7 @@ the rest library). Of main's 33 game functions 32 are `INCLUDE_ASM`; `Map_draw_m
   `Model_draw_entry_mode0`, `Model_draw_entry_mode2`, `Model_draw_entry_mode3`, `Model_draw_block_bounded`, `Model_draw_jointed_block`, `Model_draw_billboard`, `Mesh_draw_textured`, `Mesh_draw_colour_attributes`,
   `Mesh_draw_sequential_colours`, `Shadow_draw_queued_quad`, `func_8002D50C`, `Effect_draw_queued_squares`, `Model_block_draw`, `func_8002D464`, `func_8002D4B8`, `Moji_build_window_prims`.
 - **Main, link math through scratch `0x70` only, or with no recognised buffer word:** `Tile_split_quad`, `Model_split_quad`, `Model_split_quad_copy`
-  (scratch `0x70`), `func_8003A918`, `StgFx_step_effect` (none).
+  (scratch `0x70`), `Light_bake_item_faces`, `StgFx_step_effect` (none).
 - **Overlays (all `INCLUDE_ASM`):** st00 `80100614`; st01 `80100A70`; st02 `8010032C`, `8010469C`, `8010592C`; st05 `80102944`; st09
   `801174E0`; st0a `80101BB4`; st0b `80101110`, `80101E90`, `80117F30`; st0e `8010E424`; st11 `801090A8`; st14 `80112868`; st17
   `80114250`, `801189F0`, `80119A78`; st1a `801022DC`, `801025F4`, `80103B9C`, `80107110`, `8012AE60`; st1e `8010320C`; support

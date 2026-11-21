@@ -9207,7 +9207,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Hud_draw_weapon_gauge);
 #endif
 
 extern u8 D_8008D688[], D_8008D6BA[], D_8008D6CE[], D_8008D6E2[]; /* sprite records (PS1-layout, 0x14 bytes each; 5 per block, 100 bytes a block) and the 16-bit words after them */
-void func_8005D39C(u8 *rec, s32 x, s32 y, u32 size, u32 extra);
+void Hud_draw_sprite_coloured(u8 *rec, s32 x, s32 y, u32 size, u32 extra);
 
 /* Draw the HUD bar for the object linked by this record. Read the two
  * halfwords from the linked object, scale to bar units and draw the outline
@@ -9247,8 +9247,8 @@ void Hud_draw_object_bar(u8 *rec) {
     left = (s16)(x - filled); /* Needed: removing the cast differs by 11 lines and reduces 512 B to 504 B. */
     func_8005D298(D_8008D688 + 0x14 + sprite_offset, left, screen_y, 0);
     if (units > 0) {
-        func_8005D39C(D_8008D688 + 0x3C + sprite_offset, (s16)(x - units + 1), screen_y, (u16)((*(u16 *)(D_8008D6CE + sprite_offset) << 8) | units), *(u32 *)(rec + 0x10)); /* PS1-layout */
-        func_8005D39C(D_8008D688 + 0x50 + sprite_offset, (s16)(x - units), screen_y, ((*(u16 *)(D_8008D6E2 + sprite_offset) << 8) | 1) & 0xFF01, *(u32 *)(rec + 0x10)); /* PS1-layout */
+        Hud_draw_sprite_coloured(D_8008D688 + 0x3C + sprite_offset, (s16)(x - units + 1), screen_y, (u16)((*(u16 *)(D_8008D6CE + sprite_offset) << 8) | units), *(u32 *)(rec + 0x10)); /* PS1-layout */
+        Hud_draw_sprite_coloured(D_8008D688 + 0x50 + sprite_offset, (s16)(x - units), screen_y, ((*(u16 *)(D_8008D6E2 + sprite_offset) << 8) | 1) & 0xFF01, *(u32 *)(rec + 0x10)); /* PS1-layout */
     }
     func_8005D298(D_8008D688 + 0x28 + sprite_offset, left, screen_y, (u16)((*(u16 *)(D_8008D6BA + sprite_offset) << 8) | filled));
 }
@@ -9350,7 +9350,7 @@ void func_8005D298(u8 *rec, s32 x, s32 y, u32 size) {
  * In func_8005D298's plain statement order the PS1 build matches byte for byte (m7-frc3), but that C reads D_80098934 after those stores (another result
  * when it lies inside the primitive), and its two word stores over r0..code and u0/v0/clut have no allowed macro (devicelint D16); docs/hard-m7-frc3.md. */
 #ifdef NON_MATCHING
-void func_8005D39C(u8 *rec, s32 x, s32 y, u32 size, u32 extra) {
+void Hud_draw_sprite_coloured(u8 *rec, s32 x, s32 y, u32 size, u32 extra) {
     u16 page;
     s32 offx = *(s16 *)(rec + 4); /* PS1-layout */
     s32 offy = *(s16 *)(rec + 6); /* PS1-layout */
@@ -9404,7 +9404,7 @@ void func_8005D39C(u8 *rec, s32 x, s32 y, u32 size, u32 extra) {
     addPrim(&db->ot, p);
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D39C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Hud_draw_sprite_coloured);
 #endif
 
 extern u8 D_800BBD84[]; /* extent unknown; incomplete array preserves absolute addressing */

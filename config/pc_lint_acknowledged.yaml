@@ -25,7 +25,7 @@ rules:
     src/main/actor_anim.c: {"0xFF000000": 3}  # func_80033A28: the top byte of a word of a packed animation frame (12-bit fields), not an OT link
     src/main/game_80017618.c: {"0xFFFFFF": 3}
     src/main/game_80037534.c: {"0xFF000000": 1}  # func_80037694: the top byte of the word at +0xC4 of an actor record, not an OT link
-    src/main/game_800485E4.c: {"0xFFFFFF": 1}  # func_8005D39C: the colour (low 24 bits) of the extra word of a HUD sprite, not an OT link
+    src/main/game_800485E4.c: {"0xFFFFFF": 1}  # Hud_draw_sprite_coloured: the colour (low 24 bits) of the extra word of a HUD sprite, not an OT link
     src/ovl/st00/text_801010C4.c: {"0xFFFFFF": 1}  # func_80102884: the low 24 bits of the word at +0x33C of an actor record (nonzero tests it), not an OT link
     src/ovl/st00/text_801053B8.c: {"0xFFFFFF": 1}  # Stg_slot_hit_reaction: the damage tick (low 24 bits of the word at +0x35C of a stage record, nonzero tests it), not an OT link
     src/ovl/st00/text_8010A9C8.c: {"0xFFFFFF": 4}  # func_8010AD08, func_8010AE00, func_8010AFF8, func_8010C35C: the damage word of the group at +0x4E0 (low 24 bits), not an OT link

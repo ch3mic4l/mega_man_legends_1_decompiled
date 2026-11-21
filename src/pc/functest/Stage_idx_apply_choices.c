@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are table addresses, record offsets, keys, tags, flag words, choice words and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8003AD14` (src/main/game_80037534.c): the stage's walk that gives each of the 0x800 twelve-byte IDX records at D_8015C006/D_8015C008
- * its weight and table entry from the stage's 2-bit choices. The asm is func_8003AD14.s of the matching build's split. In words:
+/* Equivalence test of the FUNCTIONAL `Stage_idx_apply_choices` (src/main/game_80037534.c): the stage's walk that gives each of the 0x800 twelve-byte IDX records at D_8015C006/D_8015C008
+ * its weight and table entry from the stage's 2-bit choices. The asm is Stage_idx_apply_choices.s of the matching build's split. In words:
  *
  *   - the halfword D_800C1B74 (the two request bytes D_800C1B74 / D_800C1B75) not 0: Stage_choice_setup() first;
  *   - stage = the signed byte Game_stage (read after that call), grp = the signed byte D_80089F04[stage]; negative: nothing more happens (the first record's word is not written);
@@ -33,7 +33,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_8003AD14(void);
+void Stage_idx_apply_choices(void);
 extern u8 D_8015C008[];
 
 #define SGN (1u << 31) /* KSEG0 base: the address is set by the sign bit, no literal 0x80... in this file */
@@ -251,7 +251,7 @@ static void run_both(void) {
     log_c.n = 0;
     ft_hook_func_8003AC24 = lookup;
     ft_gen_hook = gen_hook;
-    func_8003AD14();
+    Stage_idx_apply_choices();
     ft_hook_func_8003AC24 = NULL;
     ft_gen_hook = NULL;
 }
@@ -261,10 +261,10 @@ static void agree(const char *name) {
     run_both();
     d = first_diff(mres, ps1ram);
     if (d >= 0)
-        fprintf(stderr, "func_8003AD14 test: %s: the C differs from the model at 0x%lX (0x%02X vs 0x%02X)\n", name, d, ps1ram[d], mres[d]);
+        fprintf(stderr, "Stage_idx_apply_choices test: %s: the C differs from the model at 0x%lX (0x%02X vs 0x%02X)\n", name, d, ps1ram[d], mres[d]);
     FT_CHECK(d < 0);
     if (!same_log(&log_m, &log_c))
-        fprintf(stderr, "func_8003AD14 test: %s: the calls differ (%d vs %d)\n", name, log_c.n, log_m.n);
+        fprintf(stderr, "Stage_idx_apply_choices test: %s: the calls differ (%d vs %d)\n", name, log_c.n, log_m.n);
     FT_CHECK(same_log(&log_m, &log_c));
 }
 
@@ -356,9 +356,9 @@ static void row(const char *name, const Log *wl) {
     if (quiet)
         return;
     if (dm >= 0)
-        fprintf(stderr, "func_8003AD14 test: %s: the model differs from the row at 0x%lX\n", name, dm);
+        fprintf(stderr, "Stage_idx_apply_choices test: %s: the model differs from the row at 0x%lX\n", name, dm);
     if (dc >= 0)
-        fprintf(stderr, "func_8003AD14 test: %s: the C differs from the row at 0x%lX (0x%02X, wanted 0x%02X)\n", name, dc, ps1ram[dc], want[dc]);
+        fprintf(stderr, "Stage_idx_apply_choices test: %s: the C differs from the row at 0x%lX (0x%02X, wanted 0x%02X)\n", name, dc, ps1ram[dc], want[dc]);
     FT_CHECK(dm < 0);
     FT_CHECK(dc < 0);
     FT_CHECK(lm);
@@ -630,7 +630,7 @@ static void random_scene(void) {
         }
 }
 
-void functest_func_8003AD14(void) {
+void functest_Stage_idx_apply_choices(void) {
     static u8 old_ram[PS1_RAM_SIZE];
     u32 i;
     int f;
@@ -654,7 +654,7 @@ void functest_func_8003AD14(void) {
         row_fails = 0;
         rows();
         if (row_fails == 0)
-            fprintf(stderr, "func_8003AD14 test: the flawed model %d passes every row\n", f);
+            fprintf(stderr, "Stage_idx_apply_choices test: the flawed model %d passes every row\n", f);
         FT_CHECK(row_fails > 0);
     }
     flaw = 0;
@@ -668,7 +668,7 @@ void functest_func_8003AD14(void) {
     }
     for (i = 0; i < NCOV; i++) {
         if (cov[i] < 40)
-            fprintf(stderr, "func_8003AD14 test: path %s reached %u times\n", cov_name[i], cov[i]);
+            fprintf(stderr, "Stage_idx_apply_choices test: path %s reached %u times\n", cov_name[i], cov[i]);
         FT_CHECK(cov[i] >= 40);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);

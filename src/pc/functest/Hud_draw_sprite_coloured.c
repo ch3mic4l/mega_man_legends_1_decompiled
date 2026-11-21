@@ -1,8 +1,8 @@
 /* DATA-OK: synthetic fixtures and assembly-derived offsets, no game data.
- * Test of the FUNCTIONAL `func_8005D39C` (src/main/game_800485E4.c).
+ * Test of the FUNCTIONAL `Hud_draw_sprite_coloured` (src/main/game_800485E4.c).
  * Contract: builds one textured sprite primitive at the scratchpad cursor (word 0x70, advanced by 0x28) from a sprite record, its size
  * from the argument or the record, and links it into D_80098934's ordering-table entry +0x78.
- * Provenance: the model follows the asm (func_8005D39C.s), loads and stores in order.
+ * Provenance: the model follows the asm (Hud_draw_sprite_coloured.s), loads and stores in order.
  * Aliasing: the record over the primitive (its +0xC word and +0x12 halfword are read after earlier stores), D_80098934 inside the
  * primitive at +0x10, +0x14 and +0x20 (read between the stores), and db +0x78 on each primitive word, besides all apart.
  * Whole RAM and scratchpad must agree with the model.
@@ -13,7 +13,7 @@
 #include "memmap.h"
 #include <string.h>
 
-void func_8005D39C(u8 *rec, s32 x, s32 y, u32 size, u32 extra);
+void Hud_draw_sprite_coloured(u8 *rec, s32 x, s32 y, u32 size, u32 extra);
 
 #define DBPTR 0x00098934u /* D_80098934 */
 #define LINK24 ((1u << 24) - 1) /* the 24-bit address of a primitive link word; its complement is the tag byte */
@@ -60,7 +60,7 @@ static void model(u8 *m, u8 *scr, u32 rec, s32 x, s32 y, u32 size, u32 extra) {
     put32(m + db + 0x78, (get32(m + db + 0x78) & ~LINK24) | (pa & LINK24));
 }
 
-void functest_func_8005D39C(void) {
+void functest_Hud_draw_sprite_coloured(void) {
     static const u32 sizes[] = {0, 0x10000, 0xabcd0000u, 0xff, 0xff00, 0xffff, 0x1234, 0x0100};
     unsigned n, i;
     memcpy(saved, ps1ram, sizeof(saved)); memcpy(saved_scr, g_scratch, sizeof(saved_scr));
@@ -93,7 +93,7 @@ void functest_func_8005D39C(void) {
         }
         memcpy(expected, ps1ram, sizeof(expected)); memcpy(expected_scr, g_scratch, sizeof(expected_scr));
         model(expected, expected_scr, rec, x, y, size, extra);
-        func_8005D39C(ps1ram + rec, x, y, size, extra);
+        Hud_draw_sprite_coloured(ps1ram + rec, x, y, size, extra);
         FT_CHECK(memcmp(ps1ram, expected, sizeof(expected)) == 0);
         FT_CHECK(memcmp(g_scratch, expected_scr, sizeof(expected_scr)) == 0);
     }
