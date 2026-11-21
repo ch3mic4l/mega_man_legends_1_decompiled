@@ -954,7 +954,7 @@ s32 __real_rsin(s32 a);
 s32 __wrap_rsin(s32 a) {
     return ft_hook_debris != NULL ? (s32)ft_hook_debris(FTG_RSIN, a, 0, 0) : __real_rsin(a);
 }
-/* st05_func_80111F80.c: the block test (gamehelpers.h declares it; the wrapper pair is checked against that declaration) */
+/* st05_Stg_step_attack_mode.c: the block test (gamehelpers.h declares it; the wrapper pair is checked against that declaration) */
 FTG_R(FTG_364B0, func_800364B0, (u8 * blk, u8 * obj, s32 arg2), (blk, obj, arg2), blk, obj, arg2)
 
 /* func_80060618's callees (func_80060618.c): the generic hook again. func_8005C218 is called with the unnarrowed sum (gamehelpers.h declares it with an s32 parameter, the definition stores the low byte), Start_buster_bars_begin_blend, Start_choice_cycle, Start_load_bar_targets and

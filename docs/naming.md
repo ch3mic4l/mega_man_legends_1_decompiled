@@ -592,6 +592,11 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st05 0x80112B58` | `Stg_step_tracking_fire` | func | Behaviour. `D_80131398` row 6; selects a firing side, tracks the player and advances the linked companion's attack. `docs/pc-card-t9.md` documents the dispatcher test. |
+| `st05 0x80112444` | `Stg_step_companion_throw` | func | Behaviour. `D_80131398` row 2; launches the linked companion on the countdown, then optionally creates a follow-up effect and releases the source actor. See `docs/pc-card-t9.md` T9zf. |
+| `st05 0x80113100` | `Stg_step_aimed_signal` | func | Behaviour. `D_80131398` row 7; aligns with the selected actor, waits for its ready bit and cues `D_80138094` when the timer expires. See `docs/pc-card-t9.md` T9ze. |
+| `st05 0x801132AC` | `Stg_step_aimed_companion_release` | func | Behaviour. `D_80131398` row 8; turns toward the chosen target, positions the companion and waits for its acknowledgement. See `docs/pc-card-t9.md` T9ze. |
+| `st05 0x80111F80` | `Stg_step_attack_mode` | func | Behaviour. `D_80131380` mode 1; updates the target test, runs `D_80131398` and picks the next attack after its completion flag. The mode is exercised in `docs/pc-card-t9.md` T9ze. |
 | `st19 0x80105818` | `St19_update_eight_point_actor` | func | Behaviour. `D_80117B38` row 1; dispatches the actor's state, generates contacts from model points 0 through 7 and resets the four contact entries. |
 | `st19 0x80103B3C` | `St19_update_linked_part` | func | Behaviour. `D_801179D8` row 1; runs part damage and state handlers, follows model point 0 of the linked actor and rebuilds the part contacts. |
 | `st0b 0x80116A88` | `Stg_lake_step_spawn_waves` | func | Behaviour. `D_8011C178` row 0; waits on `func_80117B14`, spawns sets of kinds 0x2C and 0x32 from `D_8011C204` and `D_8011C2D4`, then advances to the handoff. |
