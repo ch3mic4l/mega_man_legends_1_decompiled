@@ -34,3 +34,4 @@ Stg_step_scheduled_animation = 0x80101918; // type:func
 Stg_init_vertex_schedule_and_brightness = 0x80100AE8; // type:func
 Stg_step_sine_height = 0x80101AE4; // type:func
 Stg_spawn_type_0E_and_lower_actor = 0x80101A40;
+Stg_step_actor_positive_turn = 0x80100EFC; // type:func

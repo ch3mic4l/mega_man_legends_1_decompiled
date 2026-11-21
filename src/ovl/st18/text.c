@@ -615,40 +615,39 @@ void Stg_start_animation_1A(StgRec *rec) {
 }
 
 
-/* Switch on state. Case 0 calls func_800322A8(rec, 0x10, 0), sets f0C = 0x14, f56 = 0x5DC, fix.x
- * = 0xFEB60000 and f24 = 0xFE520000, and adds 1 to state. Case 1 decrements f0C and at 0 sets it
- * to 0x1C and adds 1 to state. Case 2 decrements f0C and at 0 adds 1 to state, and adds 0x14 to
- * f56 on every pass. After the switch always calls func_8002FEA4(rec, 0x50, 0, 0). */
-void func_80100EFC(StgRec *r) {
-    u8 count;
+/* Starts clip 0x10 and moves the actor forward.
+ * After the initial countdown, increases f56 on each turning tick
+ * until the second countdown expires. */
+void Stg_step_actor_positive_turn(StgRec *actor) {
+    u8 ticks_left;
 
-    switch (r->state) {
+    switch (actor->state) {
     case 0:
-        func_800322A8((u8 *)r, 0x10, 0);
-        r->f0C = 0x14;
-        r->f56 = 0x5DC;
-        ((StgMove *)r)->fix.x = 0xFEB60000;
-        r->f24 = 0xFE520000;
-        r->state += 1;
+        func_800322A8((u8 *)actor, 0x10, 0);
+        actor->f0C = 0x14;
+        actor->f56 = 0x5DC;
+        ((StgMove *)actor)->fix.x = 0xFEB60000;
+        actor->f24 = 0xFE520000;
+        actor->state += 1;
         break;
     case 1:
-        count = r->f0C - 1;
-        r->f0C = count;
-        if (((u32)count << 0x18) == 0) {
-            r->f0C = 0x1C;
-            r->state += 1;
+        ticks_left = actor->f0C - 1;
+        actor->f0C = ticks_left;
+        if (((u32)ticks_left << 0x18) == 0) {
+            actor->f0C = 0x1C;
+            actor->state += 1;
         }
         break;
     case 2:
-        count = r->f0C - 1;
-        r->f0C = count;
-        if (((u32)count << 0x18) == 0) {
-            r->state += 1;
+        ticks_left = actor->f0C - 1;
+        actor->f0C = ticks_left;
+        if (((u32)ticks_left << 0x18) == 0) {
+            actor->state += 1;
         }
-        r->f56 = (s16) (r->f56 + 0x14);
+        actor->f56 = actor->f56 + 0x14;
         break;
     }
-    func_8002FEA4((u8 *)r, 0x50, 0, 0);
+    func_8002FEA4((u8 *)actor, 0x50, 0, 0);
 }
 
 /* Switch on state. Case 0 calls func_800322A8(rec, 2, 0), sets f0C = 0x14, fix.x = 0xFE5C0000,
