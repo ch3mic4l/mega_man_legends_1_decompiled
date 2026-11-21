@@ -29,7 +29,7 @@ serially on eight cores, with automatic placement. Every collector returned 0 an
 | 53 | `main:func_80051BE4` | 12654, 704/804 | hit-reload 10205 → 7165 | `muqbpe74`, 240 s, 12,023 | FUNCTIONAL |
 | 54 | `main:func_800238B4` | 4361, 812/852 | stock 16085 → 14975 | `mv165t6q`, 240 s, 15,380 | FUNCTIONAL |
 | 57 | `main:func_8002AEE4` | 3201, 996/996 | stock 32675 → 21370 | `mv6qc6dv`, 240 s, 11,294 | FUNCTIONAL |
-| 59 | `main:func_800203A8` | 3830, 1048/1104 | stock 3310 → 2735 | `mvcjnlhb`, 240 s, 16,081 | FUNCTIONAL |
+| 59 | `main:Debug_draw_text` | 3830, 1048/1104 | stock 3310 → 2735 | `mvcjnlhb`, 240 s, 16,081 | FUNCTIONAL |
 | 60 | `main:func_8005C2B8` | 2115, 1132/1128 | stock 13185 → 1985 | `mvi25v89`, 240 s, 10,914 | FUNCTIONAL |
 | 62 | `main:func_80022A94` | 17999, 1500/1344 | stock 39100 → 30695 | `mvo8a22f`, 240 s, 9,590 | FUNCTIONAL |
 | 64 | `main:func_80018BB8` | 2460, 1620/1624 | display-reload 3310 → 2250 | `mvu0pqkh`, 240 s, 14,013 | FUNCTIONAL |
@@ -91,7 +91,7 @@ serially on eight cores, with automatic placement. Every collector returned 0 an
 - `main:func_80051BE4` — The hit-head reload adds 4 B and leaves a 96 B size gap, with dispatch and retry register differences (mainrule1).
 - `main:func_800238B4` — The stock frame is 0x40 against 0x38. The matrix pointer uses a different GTE input register (retry33b).
 - `main:func_8002AEE4` — The linked 8 B pad makes the score worse and adds 8 B of code. The stock frame is 0x10 against 0x18, with GTE and packet scheduling differences (mainrule1).
-- `main:func_800203A8` — The stock body is 56 B short. The previous GP/absolute-extern settings study still left differences (retry33b).
+- `main:Debug_draw_text` — The stock body is 56 B short. The previous GP/absolute-extern settings study still left differences (retry33b).
 - `main:func_8005C2B8` — The stock body is 4 B long and the GP-relative scalar versus absolute array difference persists (retry33b).
 - `main:func_80022A94` — The 8 B frame pad worsens the linked score. The GTE body is 156 B long in stock.
 - `main:func_80018BB8` — The draw-mode buffer reload worsens the linked score. The stock body is 4 B short and the draw loops allocate registers differently (mainrule1).

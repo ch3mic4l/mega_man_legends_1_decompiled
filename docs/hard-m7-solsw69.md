@@ -119,7 +119,7 @@ probe. Shared setup and history-screening time is excluded from active minutes.
 | st19/text `St19_fire_muzzle` | 25 / 148 / 540:540 | Fresh miss; consumed count/index reuse above. | `hard-m7-singlerule1`; prior `hard-m7-solsw15` |
 | main/game_8006259C `func_80062CF0` | 5 / 265 / 872:872 | Untried; exact form carries a row word across an unrelated clear; the early-load-before-call ruling does not cover it. | `hard-m7-lastasm1`; prior `hard-m7-solsw32` |
 | st08/text_80102498 `func_80105F1C` | 4 / 310 / 416:420 | Fresh miss; honest subobject lifetimes above. | `hard-m7-stagesingle1`; prior `hard-m7-solsw31/51` |
-| main/game_8002C794 `func_8002CBDC` | 7 / 433 / 984:968 | Untried; four initialized SVECTOR pads are required for defined GTE word reads. | `hard-m7-retry4a`; `hard-m7-mainninth2` |
+| main/game_8002C794 `Shadow_draw_queued_quad` | 7 / 433 / 984:968 | Untried; four initialized SVECTOR pads are required for defined GTE word reads. | `hard-m7-retry4a`; `hard-m7-mainninth2` |
 | st19/text `func_80106238` | 12 / 450 / 616:616 | Fresh miss; selector reuse and byte-expression forms above. | `hard-m7-stagesingle3`; `hard-m7-solsw38` |
 | st08/text_80102498 `func_80103ED0` | 38 / 704 / 540:552 | Untried; known exact family form holds a one-use wait-table address across opaque calls, explicitly refused. | `hard-m7-retry7c`; `hard-m7-solsw20` |
 | main/game_80014394 `Title_menu_tabs_draw` | 25 / 1115 / 1360:1364 | Untried; CLUT branch/default layout and packet scheduling; complete-link arms already tried. | `hard-m7-maintwelfth1`; prior `hard-m7-solsw51` |

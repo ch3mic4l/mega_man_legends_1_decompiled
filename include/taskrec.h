@@ -4,7 +4,7 @@
 #include "common.h"
 #include "ps1ptr.h"
 
-/* The task record D_80098AA8 (12 bytes, PS1-layout): the state byte (+0, the kind that indexes the handler table D_80080950 in src/main/game.c) and its
+/* The task record D_80098AA8 (12 bytes, PS1-layout): the state byte (+0, the kind that indexes the handler table Title_state_handlers in src/main/game.c) and its
  * sub-state (+1). The leaves to the title task in game_800155A4.c and game_8005ECE0.c store both at once, state 1 with sub 0, as one halfword. */
 typedef union {
     struct {
@@ -17,8 +17,8 @@ typedef union {
 PS1_LAYOUT(TaskRec, 12);
 extern TaskRec D_80098AA8;
 
-/* Task 0's two-byte record D_80098B1C (PS1-layout): the state byte (+0, the index into the handler table D_80080894 in src/main/game.c)
- * and its sub-step (+1). func_800131FC passes it to the handler (func_8001326C, func_800133D8, func_80013418). */
+/* Task 0's two-byte record D_80098B1C (PS1-layout): the state byte (+0, the index into the handler table Boot_task_handlers in src/main/game.c)
+ * and its sub-step (+1). Boot_run_task passes it to the handler (Boot_init_task, func_800133D8, Boot_idle_task_state). */
 typedef struct {
     s8 state; /* 0x00 */
     s8 sub;   /* 0x01 */

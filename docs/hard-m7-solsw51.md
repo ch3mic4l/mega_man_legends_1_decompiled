@@ -28,7 +28,7 @@ promotion: both zeroes retain refused D7 pointers. Size is generated / expected 
 | st1d | `func_8010D27C` | 9 / 45 | 424 / 424 | Untried: rejected ReactionTail/VariantTail promotion does not supply a second honest saved-pointer use. `hard-m7-solsw16`, `hard-m7-stagesingle4`. |
 | main | `func_8002C794` | 64 / 2170 | 304 / 312 | Fresh complete-arm duplication, real first field, count union and disjoint reuse; miss. `hard-m7-mainretry3`, `hard-m7-mainsecond2`. |
 | main | `func_8002C8CC` | 47 / 1858 | 320 / 324 | Fresh height-store and complete-tail arm duplication; miss. `hard-m7-mainretry3`. |
-| main | `func_8002CBDC` | 7 / 433 | 984 / 968 | Untried: four original GTE-input padding halfwords are unwritten; deleting their initialization is UB. `hard-m7-retry4a`. |
+| main | `Shadow_draw_queued_quad` | 7 / 433 | 984 / 968 | Untried: four original GTE-input padding halfwords are unwritten; deleting their initialization is UB. `hard-m7-retry4a`. |
 | st1d | `Stg_actor_reaction_begin` | 0 / 0 | 180 / 180 | Untried: matching body retains a one-use reaction address across the animation call. Earlier manufactured two-field view was rejected. `hard-m7-solsw16`. |
 | st1d | `func_8010E278` | 5 / 25 | 268 / 268 | Untried: early +0x348 pointer serves only f382. `hard-m7-solsw16`, `hard-m7-solsw32`. |
 | st08 | `func_80103ED0` | 38 / 704 | 540 / 552 | Untried: wait-table address survives opaque calls for one read; duplicated address assignment does not remove D7/F354. `hard-m7-retry7c`, `hard-m7-solsw20`. |
@@ -149,7 +149,7 @@ an outside-pool function in a pool file was not changed.
 | st09 `func_8011A09C` | st0e:func_8010D448, st13:func_80108B70, st14:func_80104B38, st1a:func_80125E80 |
 | st1d `Stg_actor_reaction_begin` | st09/st0e/st13/st14:Stg_actor_reaction_begin, st1d:Stg_actor_reaction_begin_alt |
 | st1d `func_8010E278` | st09:func_8010BED8, st0e:func_80103710, st14:func_8010A02C, st1d:func_8010965C |
-| st08 `func_80103ED0` | st03:func_80108EC0, st04:func_80103498, st05:func_8010E73C, st06:func_8010A684, st0a:func_80105D54, st0b:func_801085DC, st0c:func_80103FF4, st0d:func_80106708, st0f:func_801022B0, st10:func_80103674, st11:func_80102930, st12:func_80102E44, st13:func_8010A250, st19:func_801021B0, st1a:func_8010A87C, st1b:func_80103820, st1c:func_80101724 |
+| st08 `func_80103ED0` | st03:Stg_wander_pick, st04:Stg_wander_pick, st05:Stg_wander_pick, st06:Stg_wander_pick, st0a:Stg_wander_pick, st0b:Stg_wander_pick, st0c:Stg_wander_pick, st0d:Stg_wander_pick, st0f:Stg_wander_pick, st10:Stg_wander_pick, st11:Stg_wander_pick, st12:Stg_wander_pick, st13:Stg_wander_pick, st19:Stg_wander_pick, st1a:Stg_wander_pick, st1b:Stg_wander_pick, st1c:Stg_wander_pick |
 | st0e `func_80100BAC` | st14:func_8010E0B0 |
 
 The other eight pool functions have no reported exact family, including the 924 B

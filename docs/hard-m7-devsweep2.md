@@ -32,7 +32,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 
 | function | unit | outcome | why | commit |
 |---|---|---|---|---|
-| func_80014394 | main | c MATCHING at -G0 (D1 amendment 2026-10-28, sixteenth; was FUNCTIONAL) | devicelint D4, a zero parked in a local read eight times; m7-repromote3: plain form 27 differing lines, 480 vs 472 B (score 798) | 93f954d9e |
+| Title_draw_lower_quads | main | c MATCHING at -G0 (D1 amendment 2026-10-28, sixteenth; was FUNCTIONAL) | devicelint D4, a zero parked in a local read eight times; m7-repromote3: plain form 27 differing lines, 480 vs 472 B (score 798) | 93f954d9e |
 | func_80111718 | st00 | a MATCHING (stagerule1 F301: the st09 func_801178B4 body, s8 views for the -1 stores; was c FUNCTIONAL) | devicelint D4, -1 parked in a local; m7-repromote3: plain form (0xFF constants in place of `none`): 43 differing lines, 244 vs 248 B | 3a3f60a8d |
 | func_80100694 | st02 | c FUNCTIONAL | devicelint D4, constants parked in locals; m7-repromote3: plain form 12 differing lines (score 275) | b8ba5c4bf |
 | func_801018DC | st02 | c FUNCTIONAL | devicelint D4, constants parked in locals; m7-repromote3: plain form 14 differing lines (score 70), 4 B longer; 2026-11-01 MATCHING (m7-stagesingle1-r1): the byte is re-read through f28 for the store instead of a pointer local, the masked value held in an int | b8ba5c4bf |
@@ -311,7 +311,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | Music_start_area_sequence | main | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 9c82f0984 |
 | func_8001E6C0 | main | c FUNCTIONAL | kept at r2, the code holds a device: three values read into locals (`x`, `y`, `a`) ahead of a run of stores they are used after; m7-repromote2: plain form 23 differing lines, 2 with two moves | 226662797 |
 | func_8002DD1C | main | c FUNCTIONAL | kept at r2, the code holds a device: a copy through a local pair and a local struct (`t0`, `t1`, `t`) before the store; m7-repromote1: `Row8 t; t = tbl[i];` 2 lines off (score 60), direct stores to the struct 5 lines (265), an initialiser 9 lines and 96 vs 76 bytes | 962584ce5 |
-| func_80043F70 | main | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register); m7-repromote2 r2: plain form (one store per matrix word, f0D read twice, no copy local, reads at their uses) is 37 differing lines, 592 vs 604 B; with the original matrix stores and the reads moved, 32 differing lines | 72bbaa67a |
+| StgFx_init_effect | main | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register); m7-repromote2 r2: plain form (one store per matrix word, f0D read twice, no copy local, reads at their uses) is 37 differing lines, 592 vs 604 B; with the original matrix stores and the reads moved, 32 differing lines | 72bbaa67a |
 | Moji_cmd_A5_aim_camera | main | c FUNCTIONAL | kept at r2, the code holds a device: a stack-residue word (`PS1_RESIDUE`) and casts and masks kept because dropping one changes the code | 167278d7a |
 | Moji_cmd_A9_clear_bit16 | main | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 167278d7a |
 | Moji_cmd_D9_choice_answer | main | c FUNCTIONAL | kept at r2, the code holds a device: the flag word read-modify-written through parked locals (`answer_word`, `status_word`) | 167278d7a |

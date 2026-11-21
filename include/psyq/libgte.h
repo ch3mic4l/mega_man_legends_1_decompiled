@@ -2,6 +2,9 @@
 #define PSYQ_LIBGTE_H
 
 #include "common.h"
+#ifdef VERSION_PC
+#include <stddef.h>
+#endif
 
 /* Psy-Q LIBGTE: the GTE set-up and the sine/cosine table calls. Written for this project from observed usage
  * (docs/legal.md; the names and addresses are in docs/psyq.md, the argument and result registers are read off the call
@@ -18,6 +21,25 @@ typedef struct {
     s16 m[3][3];
     s32 t[3];
 } MATRIX;
+
+#ifdef VERSION_PC
+/* The PC arm of include/ps1ops.h's PS1_SET_MATRIX_PAD_WORD: the padding's offset comes from the declared MATRIX layout at
+ * compile time (m[2][2] at +0x10, its two padding bytes at +0x12, t at +0x14), and the word is evaluated once, before either
+ * store (a word derived from m[2][2] itself sees its old value, as the PS1's one store does). */
+#ifdef PS1_NO_GENERIC /* tools/pc/pc_check.py's parse pass: its C parser has no __builtin_offsetof; the compile pass checks the real form */
+#define PS1_MATRIX_PAD_OFF_ 0x12
+#else
+#define PS1_MATRIX_PAD_OFF_ (offsetof(MATRIX, m[2][2]) + sizeof(s16))
+STATIC_ASSERT(offsetof(MATRIX, m[2][2]) == 0x10, ps1ops_matrix_m22_at_0x10);
+STATIC_ASSERT(offsetof(MATRIX, t) == 0x14, ps1ops_matrix_t_at_0x14);
+STATIC_ASSERT(PS1_MATRIX_PAD_OFF_ + 2 == offsetof(MATRIX, t), ps1ops_matrix_pad_two_bytes);
+#endif
+static inline void ps1_set_matrix_pad_word_(MATRIX *mat, u32 word) {
+    mat->m[2][2] = (s16)(u16)word;
+    ((u8 *)mat)[PS1_MATRIX_PAD_OFF_] = (u8)(word >> 16);
+    ((u8 *)mat)[PS1_MATRIX_PAD_OFF_ + 1] = (u8)(word >> 24);
+}
+#endif
 
 /* a colour with its code byte */
 typedef struct {

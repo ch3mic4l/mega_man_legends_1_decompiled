@@ -27,7 +27,7 @@ typedef struct {
 } QueueRec;
 PS1_LAYOUT(QueueRec, 12);
 void func_8002CB18(void);
-void __real_func_8002CBDC(QueueRec *rec, s32 a, s32 b, s32 c, s32 d);
+void __real_Shadow_draw_queued_quad(QueueRec *rec, s32 a, s32 b, s32 c, s32 d);
 
 #define QUEUE 0xACE00u
 #define COUNT 0x987D8u
@@ -67,12 +67,12 @@ static s32 count_get(void) {
     return n;
 }
 
-void func_8002CBDC(QueueRec *rec, s32 a, s32 b, s32 c, s32 d) {
+void Shadow_draw_queued_quad(QueueRec *rec, s32 a, s32 b, s32 c, s32 d) {
     ExpectedCall *want;
     u8 *p;
 
     if (!active) {
-        __real_func_8002CBDC(rec, a, b, c, d);
+        __real_Shadow_draw_queued_quad(rec, a, b, c, d);
         return;
     }
     FT_CHECK(next_call < call_count);

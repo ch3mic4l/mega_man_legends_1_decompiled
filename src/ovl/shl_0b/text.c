@@ -9,7 +9,7 @@
 #include "psyq/libgte.h"
 
 
-extern u32 D_800D8F88[];
+extern u32 Shl0b_state_handlers[];
 extern u8 Shl_ending_effect_variants[];
 
 typedef void ShlFn(u8 *);
@@ -70,9 +70,9 @@ typedef struct ShlFxRec {
 } ShlFxRec;
 STATIC_ASSERT(sizeof(ShlFxRec) == 0xD8, shlfxrec_size);
 
-/* Calls the handler D_800D8F88[f08] with the record, then func_80051BAC(rec). */
-void func_800D8804(u8 *rec) {
-    PS1_FN(ShlFn, D_800D8F88[((ShlFxRec *)rec)->f08])(rec);
+/* Calls the handler Shl0b_state_handlers[f08] with the record, then func_80051BAC(rec). */
+void Stg_dispatch_and_queue_contact(u8 *rec) {
+    PS1_FN(ShlFn, Shl0b_state_handlers[((ShlFxRec *)rec)->f08])(rec);
     func_80051BAC(rec);
 }
 
@@ -216,7 +216,7 @@ void Shl_update_airborne_effect(u8 *effect_ptr) {
     Shl_update_effect_contact(effect, 0x4000);
 }
 
-u16 func_80050C2C(u8 *rec);
+u16 Stage_trigger_test(u8 *rec);
 s32 func_80048E6C(u8 *arg0);
 
 /* Per-frame step of a grounded SHL effect: when the probe func_80037694 finds no floor (0x7FFF) it spawns the
@@ -235,7 +235,7 @@ void Shl_update_grounded_effect(u8 *effect_ptr) {
     effect = (ShlFxRec *)effect_ptr;
     ((StgMove *)effect)->fix2 = ((StgMove *)effect)->fix;
     ((StgMove *)effect)->pos2 = ((StgMove *)effect)->pos;
-    func_80050C2C((u8 *)effect);
+    Stage_trigger_test((u8 *)effect);
     func_8004B414((u8 *)effect);
     /* The height is stored straight from the call and f16 is read back twice: caching the call's result in a local
      * folds the rereads (the lhu of +0x16 goes away), changing 14 lines and shrinking the function from 248 to 244 bytes. */
@@ -270,7 +270,7 @@ void Shl_update_timed_effect(u8 *fx) {
         pos = &((StgMove *)effect)->pos;
         ((StgMove *)effect)->fix2 = ((StgMove *)effect)->fix;
         ((StgMove *)effect)->pos2 = *pos;
-        func_80050C2C((u8 *)effect);
+        Stage_trigger_test((u8 *)effect);
         func_8004B414((u8 *)effect);
         /* NEEDED reload: caching f16 changes 12 lines, 336 -> 332 B (stageasm54). */
         effect->f16 = func_80048E6C((u8 *)effect);

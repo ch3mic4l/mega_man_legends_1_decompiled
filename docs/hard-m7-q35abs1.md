@@ -16,12 +16,12 @@ with all three settings in place: all 251 files byte-identical, the -G tripwire 
 
 | Function | File | Setting | Before | With the setting | Neighbours | Permuter | Result |
 |---|---|---|---|---|---|---|---|
-| `func_800203A8` | game_800203A8.c | abs [`D_800987DC`, `D_8009893C`] | 131 / 3830, 1048 vs 1104 B | 104 / 2305, 1100 vs 1104 B (by name: 87 / 2220) | object identical | not run (farm gap) | reverted |
+| `Debug_draw_text` | game_800203A8.c | abs [`D_800987DC`, `D_8009893C`] | 131 / 3830, 1048 vs 1104 B | 104 / 2305, 1100 vs 1104 B (by name: 87 / 2220) | object identical | not run (farm gap) | reverted |
 | `func_8001DD88` | game_8001DD88.c | abs [`D_80098B60`] | 15 / 1275, 56 B | 16 / 1075, 64 vs 56 B | object identical; `func_8001DDC0` MATCH | not run (farm gap) | reverted |
 | `func_8005ACA8` | game_800485E4.c | abs [`D_80098934`], scalar extern in this file | 78 / 1635 | 64 / 785 (by name: 64 / 645) | object code and relocations identical | not run (farm gap) | reverted |
 | `func_800598C8` | game_800485E4.c | none (register-only residual, study item 3) | 28 / 532, 628 vs 636 B | unchanged by the D_80098934 setting (28 / 532) | n/a | farm job bnd35mv7 (big-box, 8 cores, 1,500 s, timed out): base 460 → best 175, no 0 | stays FUNCTIONAL |
 
-## func_800203A8 (the debug text drawer)
+## Debug_draw_text (the debug text drawer)
 
 With `D_800987DC` (the cursor) and `D_8009893C` (the queue end) addressed absolutely, the addressing agrees with the original, and the
 size goes from 1048 to 1100 B (the original is 1104). The study measured the same 104 / 2305. What remains is register choice and code

@@ -204,12 +204,8 @@ u32 *func_8002D4B8(void) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL; equivalence test: src/pc/functest/func_8002D50C.c. 75 differing lines, score 1,869, 1,176 B against 1,172 B (tools/diff.py
- * --nonmatching; 240 lines, 14,298 before the inline GTE sequences). It cannot be MATCHING: the original reads halves of v it never writes (its
- * RTPT takes v[1]'s pad and, for a line, all of v[2], as they were on the stack), which this C sets to 0 (8 B, as the test's model does). The
- * rest: the count is read and cleared by `lui`/`lw` and `lui at`/`sw`, the -G0 form (at -G32 the `[]` extern shares one address register and a
- * scalar is $gp-relative, docs/compiler.md "-G for the main EXE"), and the original keeps &sxy in t9 across the loop (here it is rebuilt at each use, so t0..t2
- * and s0 are numbered otherwise). */
+/* FUNCTIONAL: the line's RTPT consumes a third vertex left over on the original stack.
+ * Supply a defined third vertex. Equivalence test: src/pc/functest/func_8002D50C.c. */
 extern u8 D_800C0DC0[];
 
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
@@ -251,9 +247,6 @@ void func_8002D50C(void) {
     gte_ctc2_tr(SPAD(8));
     for (i = 0; i < n; i++) {
         rec = PS1_P(u8, D_800BE6D8[i]);
-        v[1].pad = 0; /* the original leaves these halves as they were on the stack */
-        *(u32 *)&v[2] = 0;
-        *(u32 *)&v[2].vz = 0;
         if ((rec[7] >> 5) == 1) {
             xy = *(u32 *)(rec + 8); /* PS1-layout */
             zw = *(u32 *)(rec + 0x10); /* PS1-layout */
@@ -325,6 +318,8 @@ void func_8002D50C(void) {
             *(u32 *)&v[0].vz = zw;
             *(u32 *)&v[1] = *(u32 *)rec;
             v[1].vz = v[0].pad;
+            /* RTPT uses all three components of V2 on this path. The VZ loads skip the pads. */
+            v[2].vx = v[2].vy = v[2].vz = 0;
             gte_lwc2(0, v, 0);
             gte_lwc2(1, v, 4);
             gte_lwc2(2, v, 8);
@@ -532,10 +527,10 @@ void func_8002DE34(s32 (*table)[4], s32 row, s32 *src) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL; equivalence test: src/pc/functest/func_8002DEEC.c. Hands every 0x560-byte record whose flag byte has bit 1 set to the jointed model drawer
- * func_8002DEEC: 4 records below JOINTREC_A_END, then 16 below JOINTREC_B_END, each sweep highest first. No caller in the PS1 image. The original builds
+/* FUNCTIONAL; equivalence test: src/pc/functest/Model_draw_jointed_unflagged.c. Hands every 0x560-byte record whose flag byte has bit 1 set to the jointed model drawer
+ * Model_draw_jointed_unflagged: 4 records below JOINTREC_A_END, then 16 below JOINTREC_B_END, each sweep highest first. No caller in the PS1 image. The original builds
  * both end addresses as lui/ori pairs that cc1 folds into lui/addiu (docs/hard-m7-lane4d.md), the only difference. */
-void func_8002DEEC(u8 *obj);
+void Model_draw_jointed_unflagged(u8 *obj);
 void func_8002DE5C(void) {
     u8 *rec;
     s32 n;
@@ -545,7 +540,7 @@ void func_8002DE5C(void) {
     do {
         n--;
         if (rec[0] & 2) /* PS1-layout: the record's flag byte */
-            func_8002DEEC(rec);
+            Model_draw_jointed_unflagged(rec);
         rec -= 0x560; /* PS1-layout */
     } while (n != 0);
     rec = (u8 *)MEMMAP_PTR(JOINTREC_B_END) - 0x560; /* PS1-layout */
@@ -553,7 +548,7 @@ void func_8002DE5C(void) {
     do {
         n--;
         if (rec[0] & 2) /* PS1-layout: the record's flag byte */
-            func_8002DEEC(rec);
+            Model_draw_jointed_unflagged(rec);
         rec -= 0x560; /* PS1-layout */
     } while (n != 0);
 }
@@ -562,7 +557,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002DE5C);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL; equivalence test: src/pc/functest/func_8002DEEC.c. 6 differing lines, score 125, 1,248 B against 1,252 B (tools/diff.py --nonmatching;
+/* FUNCTIONAL; equivalence test: src/pc/functest/Model_draw_jointed_unflagged.c. 6 differing lines, score 125, 1,248 B against 1,252 B (tools/diff.py --nonmatching;
  * 29 lines, 645 before gte_swc2_mac and the call's add order). Left: one instruction of the fog-table load. The original reads D_800C0DC0[idx]
  * as `lui $at; ori $at, 0xDC0; addu $at, $at, idx; lbu 0($at)`, an assembler expansion through $at with the low half by ori, which cc1 2.7.2 and
  * maspsx (any --aspsx-version) never emit: the symbol form gives `lui $at, %hi; addu; lbu %lo($at)` (one instruction short), an absolute address
@@ -570,8 +565,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002DE5C);
  * cc1 folds (docs/hard-m7-lane4d.md): most likely this object was assembled by an older aspsx. */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 extern u8 D_800C0DC0[]; /* a 32-entry byte table (the fog factor by depth) */
-void func_8002E3D0(ModelHead *arg0);
-/* The joint offsets of the records func_8002DEEC draws (PS1-layout; the view's extent up to the end of the offsets): one SVECTOR per joint, its
+void Model_block_draw(ModelHead *arg0);
+/* The joint offsets of the records Model_draw_jointed_unflagged draws (PS1-layout; the view's extent up to the end of the offsets): one SVECTOR per joint, its
  * pad halfword the joint's colour. */
 typedef struct {
     u8 head[0x438];
@@ -585,9 +580,9 @@ PS1_LAYOUT(JointOfsB, 0x4A0);
  * of each joint (4 apart)). Model_draw_jointed's body without the record's flag byte (no on-screen bit, no always-draw bypass), with no mid-to-far
  * lift and no second matrix base: projects the position, returns when its depth is outside the scratchpad's limits or its screen xy outside the
  * window, picks the block by depth, then turns each joint through the world matrix into the scratchpad matrix 0xC0 and hands its block to
- * func_8002E3D0. A joint's own colour (when the base colour is 0) is mixed with IR0 set to the scratchpad address 0x1F8000EC, as in
+ * Model_block_draw. A joint's own colour (when the base colour is 0) is mixed with IR0 set to the scratchpad address 0x1F8000EC, as in
  * Model_draw_jointed_st17. */
-void func_8002DEEC(u8 *obj) {
+void Model_draw_jointed_unflagged(u8 *obj) {
     s32 tv[6];   /* the joint offset turned by the world rotation (MAC1..3); tv[3..5] unused, as in Model_draw_jointed */
     u16 sxy[2];  /* the screen xy of the position */
     s32 z;       /* its depth, then the joint count */
@@ -650,17 +645,17 @@ void func_8002DEEC(u8 *obj) {
                 JOINT_COLOR_DPCS();
             }
             /* PS1-layout: the block index times the 0x14-byte head, added to the list's address (in that order: the original's operands) */
-            func_8002E3D0(PS1_P(ModelHead, obj[0x4F8 + i * 4] * 20 + *(u32 *)SPAD(0xE8)));
+            Model_block_draw(PS1_P(ModelHead, obj[0x4F8 + i * 4] * 20 + *(u32 *)SPAD(0xE8)));
         }
     }
 }
 
 #undef SPAD
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002DEEC);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", Model_draw_jointed_unflagged);
 #endif
 
-/* Proposed name Model_block_draw. Draws one model block (a ModelHead) for func_8002DEEC: projects its vertices through the GTE into the
+/* Draws one model block (a ModelHead) for Model_draw_jointed_unflagged: projects its vertices through the GTE into the
  * scratchpad (screen xy at 0x100, depth at 0x300), then adds each front-facing triangle (code 0x24) and quad (code 0x2C) to the ordering table
  * as a textured polygon in the primitive buffer. The polygon colour is the word at scratchpad 0xE4; the head's word w only carries texture state
  * (its high half is or-ed into the CLUT field, its low half into the texture-page field). Nothing is drawn when the block has no vertices. */
@@ -680,7 +675,7 @@ typedef struct {
     u8 reservedE8[0x18];
 } ModelDrawControl;
 PS1_LAYOUT(ModelDrawControl, 0x100);
-void func_8002E3D0(ModelHead *blk) {
+void Model_block_draw(ModelHead *blk) {
     ModelDrawControl *work = SPAD(0);
     /* Byte indices address the scratch buffers directly, including their overlap;
      * do not impose an artificial 128-element C member boundary. */
@@ -791,7 +786,7 @@ void func_8002E3D0(ModelHead *blk) {
 
 #undef SPAD
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002E3D0);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", Model_block_draw);
 #endif
 
 extern u8 D_800BFB20[], D_8009F108[], D_800C3580[], D_8009CF88[], D_800A3B40[], D_800A2D08[], D_800BF118[], D_800BBA90[];

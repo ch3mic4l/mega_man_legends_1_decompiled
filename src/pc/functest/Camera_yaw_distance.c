@@ -22,7 +22,7 @@
 #include <stdio.h>
 #include <string.h>
 
-s32 Camera_yaw_distance(s32 arg0);
+s32 Camera_yaw_distance(s32 arg0, s32 cam_yaw); /* cam_yaw: unread (the caller passes the block's yaw word too) */
 
 #define YAW_OFF 0x000A3968u /* D_800A3968: the camera yaw word */
 
@@ -65,9 +65,16 @@ static s32 by_construction(s32 a0, u32 word) {
 
 static void pin(s32 arg, u32 word, s32 want) {
     set_yaw(word);
-    FT_CHECK(Camera_yaw_distance(arg) == want);
+    FT_CHECK(Camera_yaw_distance(arg, (s32)word) == want);
     FT_CHECK(asm_model(arg, word) == want);
     FT_CHECK(by_construction(arg, word) == want);
+}
+
+/* the second argument differs from the global yaw word: the asm reads only the global, so a body that read `cam_yaw` fails here */
+static void pin_arg(s32 arg, u32 word, s32 cam_yaw, s32 want) {
+    set_yaw(word);
+    FT_CHECK(Camera_yaw_distance(arg, cam_yaw) == want);
+    FT_CHECK(asm_model(arg, word) == want);
 }
 
 void functest_Camera_yaw_distance(void) {
@@ -90,6 +97,8 @@ void functest_Camera_yaw_distance(void) {
     pin(0x7FFFFFFF, (u32)1 << 31, 1);   /* 0xFFF against 0 */
     pin((s32)((u32)1 << 31), 0x12345678u, 0x678);
     pin(0x12345678, 0x00000678u, 0);
+    pin_arg(0, 0x100, 0x300, 0x100);     /* the argument 0x300 would give 0x300 */
+    pin_arg(0x800, 0x800, 0x000, 0);     /* the argument 0 would give 0x800 */
 
     /* every masked pair, the unmasked bits random; one FT_CHECK per camera value */
     for (c = 0; c < 0x1000; c++) {
@@ -102,7 +111,7 @@ void functest_Camera_yaw_distance(void) {
             s32 want = by_construction(arg, word);
 
             set_yaw(word);
-            if (Camera_yaw_distance(arg) != want || asm_model(arg, word) != want) {
+            if (Camera_yaw_distance(arg, (s32)word) != want || asm_model(arg, word) != want) {
                 if (ok)
                     first_bad = a;
                 ok = 0;
@@ -119,6 +128,6 @@ void functest_Camera_yaw_distance(void) {
         s32 arg = (s32)rng();
 
         set_yaw(word);
-        FT_CHECK(Camera_yaw_distance(arg) == by_construction(arg, word));
+        FT_CHECK(Camera_yaw_distance(arg, (s32)word) == by_construction(arg, word));
     }
 }

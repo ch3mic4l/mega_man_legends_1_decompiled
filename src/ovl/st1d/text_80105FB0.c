@@ -228,9 +228,9 @@ void func_801062D4(StgRec *rec) {
 /* A bouncing stage object (group at +0x328): phase 0 aims the speeds +0x44 / +0x48 along the turn +0x56 and
  * arms a 0x73-frame counter; phase 1 moves it under gravity once the counter is below 0x64 and bounces the
  * speeds off func_8004B414's wall hits (0x100/0x200 x, 0x400/0x800 z, sound 0xDE); when the counter runs
- * out, or on group flag bit 25, phase 2 waits two frames and retires it (flags 0x41). Same body as st00's func_8010324C
- * (tested by src/pc/functest/st00_func_8010324C.c). */
-void func_80106560(StgRec *rec) {
+ * out, or on group flag bit 25, phase 2 waits two frames and retires it (flags 0x41). Same body as st00's Stg_bounce_update
+ * (tested by src/pc/functest/st00_Stg_bounce_update.c). */
+void Stg_bounce_update(StgRec *rec) {
     StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout */
     s32 hit;
     s32 hit_x;
@@ -614,8 +614,8 @@ void func_80107110(StgRec *rec) {
 
 /* The turn pick of an actor slot (group at +0x328): the low nibble of the group halfword +0x32A is looked up in the running sum of the four byte limits D_80114C70 (6, 4, 4, 2);
  * the index of the first sum it does not exceed (4 if none) sets the heading step +0x66 (0, +0x10, -0x10 for 0, 1, 2) with f09 = 2, or f09 = 0 for 3 and 4; clears +0xA. Returns 1.
- * The same function as st00's func_80103FAC (identical asm: tools/families.py). */
-s32 func_801072C0(StgRec *rec) {
+ * The same function as st00's Stg_turn_pick_weighted (identical asm: tools/families.py). */
+s32 Stg_turn_pick_weighted(StgRec *rec) {
     s16 sum = 0; /* a halfword: the asm sign-extends the sum after each add (shift-left / shift-right-arithmetic by 16); formlint: s32 gives 9 differing lines, 204 -> 192 B */
     s16 i = 0; /* a halfword, the same sign-extensions after each step and before each index (formlint: s32 gives 18 differing lines, 204 -> 176 B) */
     s32 nib = rec->f32A & 0xF;
@@ -932,12 +932,12 @@ void func_80107AF0(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_80107AF0);
 #endif
 
-/* Calls func_801083E4(rec) if f328 has mask 2, then D_80114C88[f09](rec). Decrements f332 if nonzero. If f328 lacks mask 8, calls func_80051B68(rec, 3, -1, 0). */
+/* Calls Stg_actor_damage_take(rec) if f328 has mask 2, then D_80114C88[f09](rec). Decrements f332 if nonzero. If f328 lacks mask 8, calls func_80051B68(rec, 3, -1, 0). */
 void func_80107EB8(StgRec *rec) {
     s16 remaining;
 
     if (rec->f328 & 2) {
-        func_801083E4(rec);
+        Stg_actor_damage_take(rec);
     }
     PS1_FN(StgFn, D_80114C88[rec->f09])(rec);
     remaining = rec->f332;
@@ -1084,27 +1084,27 @@ void func_801081D0(StgRec *rec) {
 }
 
 /* Takes the masked address bits of f33C as a tick; does nothing when 0. With f33C mask 0x38000000: fB2 = f6E, f6E -= tick, then when f6E <= 0 plays sound 0xA2, sets f09 = 1, clears the state/f0B halfword and mask 2 of f328; otherwise plays 0xA0; f15E = 0x7FFF either way. Without that mask plays sound 0xA3. Returns 1. */
-s32 func_801083E4(StgRec *rec) {
-    u32 n = rec->f33C;
-    u32 m = n & PSX_TAG_ADDR_MASK;
-    s16 id;
-    StgPos *p;
+s32 Stg_actor_damage_take(StgRec *rec) {
+    u32 hit_word = rec->f33C;
+    u32 damage = hit_word & PSX_TAG_ADDR_MASK;
+    s32 sound;
+    StgPos *at;
 
-    if (m != 0) {
-        if (n & 0x38000000) {
+    if (damage != 0) {
+        if (hit_word & 0x38000000) {
             rec->fB2 = rec->f6E;
-            rec->f6E -= m;
+            rec->f6E -= damage;
             if ((s16) rec->f6E <= 0) {
-                id = 0xA2;
-                p = &rec->pos;
+                sound = 0xA2;
+                at = &rec->pos;
                 rec->f09 = 1;
                 ((StgStateHw *)rec)->state_f0B = 0;
                 rec->f328 &= 0xFFFD;
             } else {
-                id = 0xA0;
-                p = &rec->pos;
+                sound = 0xA0;
+                at = &rec->pos;
             }
-            func_8001A050(id, p);
+            func_8001A050(sound, at);
             rec->f15E = 0x7FFF;
         } else {
             func_8001A050(0xA3, &rec->pos);
@@ -1645,13 +1645,12 @@ void func_801095C0(StgRec *h) {
  * the state is 6 (the word at +0x08 masked 0xFFFF00) it does so for up to 0xB4 calls, counting in fCB, then clears the counter and the
  * state, sets f09 to 1 and clears mask 0x80 of fCA. Called by Stg_actor_update_fade. Family F301: st09 func_8010BED8, st0e func_80103710,
  * st14 func_8010A02C, st1d func_8010965C and func_8010E278. */
-/* FUNCTIONAL: the mode test reads f08..f0B as one word through a cast (a cast word read over byte fields, refused 2026-11-03; re-tiered m7-fakematch3); equivalence test src/pc/functest/st1d_func_8010965C.c. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(ps1-split, D7, edited body): the mode test reads f08..f0B as one word through PS1_GET_BYTE_QUAD_WORD (a cast word read over byte fields, refused 2026-11-03; R1, user 2026-11-19); the tail pointer is formed at the top and read after the calls on the last path (D7, refused 2026-11-02); functest st1d_func_8010965C */
 void func_8010965C(StgRec *rec) {
     StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a1,s0,0x348)
                                                            * and reads f382 through it (lh a3,0x3A(a1)) on the last path, with no call between */
 
-    if (rec->f03 == 2 && (*(u32 *)((u8 *)rec + 0x08) /* PS1-layout */ & 0xFFFF00) == 0x60000) {
+    if (rec->f03 == 2 && (PS1_GET_BYTE_QUAD_WORD(rec->f08, rec->f09, rec->state, rec->f0B) & 0xFFFF00) == 0x60000) {
         if (rec->fCB < 0xB4U) {
             rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f382)) & 0xFFF;
             func_8002FEA4((u8 *)rec, (s32)rec->f44, 0, 0);
@@ -1667,9 +1666,6 @@ void func_8010965C(StgRec *rec) {
     rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, tail->u38.h.f382)) & 0xFFF;
     func_8002FEA4((u8 *)rec, (s32)rec->f44, 0, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_8010965C);
-#endif
 
 /* An object-loop step: runs the record's per-state handler D_80114D00[state], then, for a record with f03 == 2, steps its tint: while the countdown f387 is
  * zero it packs the three 5-bit channels in the bytes +0x64, +0x65, +0x66 into the halfword f15E with the top bit set, raises the +0x66 channel by one and,

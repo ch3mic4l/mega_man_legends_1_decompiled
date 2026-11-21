@@ -67,12 +67,17 @@ class FakeFarm:
         self.queue_cores = ()           # m7-farmfit1: jobs of these -c values stay queued (no machine has that many free cores) until cancelled
         self.cancel_rc = 0              # what `farm cancel --wait` exits with (124: not confirmed; the job stays as it is)
         self.start_on_cancel = False    # m7-farmfit1fix: the job starts between the last look and the cancel (its record: cancelled, with `started`)
+        self.node_runs = None           # m7-tiptest1: the node's copy of the runs folder (set by the fixture)
+        self.on_node = 0                # the next N jobs submitted --where any|local run on chris-box, in the node's copy
+        self.wheres = []                # every submit's --where
+        self.wait_times_out = False     # `farm wait` on a job queue_cores keeps queued exits 124 (its --timeout ran out), as the real one does
 
     def record(self, jid):
         return self.jobs[jid]
 
     def farm(self, cwd, argv):
         self.calls.append(argv)
+        argv_cwd = cwd
         cmd = argv[0]
         if cmd == "run":
             key = argv[argv.index("--key") + 1]
@@ -82,6 +87,14 @@ class FakeFarm:
             else:
                 jid = f"job{len(self.jobs) + 1:04d}"
                 job = argv[argv.index("bash"):]           # bash job.sh REPO_ROOT FORCE JOBS
+                where = argv[argv.index("--where") + 1]
+                self.wheres.append(where)
+                node = None
+                if where in ("any", "local") and self.on_node:
+                    self.on_node -= 1
+                    node = "chris-box"
+                    cwd = str(self.node_runs / Path(cwd).name)             # the same path in the node's copy (here: its own folder)
+                    assert (Path(cwd) / "job.sh").is_file(), "the job landed on the node, but its copy has no run folder"
                 self.jobs[jid] = {"id": jid, "key": key, "cwd": cwd, "state": "queued", "exit": None, "node": "big-box", "reason": None,
                                   "argv": job, "polls": 0, "submitted": time.time(), "c": argv[argv.index("-c") + 1]}
                 if len(self.jobs) <= self.lose_jobs:
@@ -89,7 +102,9 @@ class FakeFarm:
                     (Path(cwd) / "tree").mkdir(exist_ok=True)       # what a lost job.sh may have left: the next attempt's `mkdir tree` must work
                 self.run_job(cwd, job[3] == "1")
                 assert "--node" not in argv
-                if self.first_node:
+                if node:
+                    self.jobs[jid].update(node=node, cwd=str(Path(argv_cwd)), ran_in=cwd)
+                elif self.first_node:
                     self.jobs[jid]["node"] = self.first_node
                 if self.time_limit:
                     self.time_limit -= 1
@@ -110,12 +125,14 @@ class FakeFarm:
                 if j["state"] in ("done", "failed"):
                     j["exit"] = 0 if j.get("ok") else 1
                     j["state"] = "done" if j.get("ok") else "failed"
-            return 0, json.dumps({k: v for k, v in j.items() if k not in ("polls", "lose")}).encode(), ""
+            return 0, json.dumps({k: v for k, v in j.items() if k not in ("polls", "lose", "ran_in")}).encode(), ""
         if cmd == "wait":
             f = Path(cwd) / pfb.JOB_FILE
             self.job_files.append(f.read_text() if f.exists() else None)
             if self.cancel_on_wait:
                 raise ff.Cancelled()
+            if self.wait_times_out and self.jobs[argv[1]]["c"] in self.queue_cores and self.jobs[argv[1]]["state"] == "queued":
+                return 124, b"", ""                       # still queued: `farm wait --timeout` ran out
             return 0, b"", ""
         if cmd == "ls":
             recs = sorted(self.listable(), key=lambda r: r.get("submitted", 0))
@@ -137,7 +154,7 @@ class FakeFarm:
         return 2, b"", f"fake farm: unknown {argv}\n"
 
     def listable(self):
-        return [{k: v for k, v in j.items() if k not in ("polls", "lose")} for j in [*self.jobs.values(), *self.others]]
+        return [{k: v for k, v in j.items() if k not in ("polls", "lose", "ran_in")} for j in [*self.jobs.values(), *self.others]]
 
     def lookup(self, jid):
         """`farm status ID --json` of another job (the sweep's statuses() loop): its record, or null once the farm forgot it."""
@@ -147,7 +164,7 @@ class FakeFarm:
     def run_job(self, cwd, force_fail):
         """What job.sh leaves in the run folder."""
         d = Path(cwd)
-        j = [j for j in self.jobs.values() if j["cwd"] == cwd][-1]
+        j = list(self.jobs.values())[-1]                  # the job just recorded (its cwd may be the node's copy)
         if self.gcc:
             (d / "gcc").write_text(self.gcc + "\n")
         if self.fail_jobs:
@@ -239,6 +256,9 @@ def env(tmp_path, monkeypatch):
     made = {}
 
     def remote(ssh, host, sig, log):
+        if host == "nodefake":                       # the node chris-box's own ssh (--where any|local): its copy is node/ here
+            made["node"] = FakeRemote(fake, sig)
+            return made["node"]
         made["rem"] = FakeRemote(fake, sig)
         return made["rem"]
 
@@ -254,10 +274,18 @@ def env(tmp_path, monkeypatch):
     for v in ("PC_FARM_BUILD_FORCE_FAIL", "PC_FARM_BUILD_TEST_FORCE_FULL", "PC_FARM_BUILD_TEST_CLOCK", "LOCAL_WINDOW_NOW"):
         monkeypatch.delenv(v, raising=False)
 
-    def main(*extra):
-        return pfb.main(["--runs-dir", str(runs), "--tag", "", "--repo-root", str(tree), *extra], root=tree)
+    node = (tmp_path / "node").resolve()
+    (node / "data").mkdir(parents=True)
+    conf = tmp_path / "node.json"
+    conf.write_text(json.dumps({"id": "chris-box", "home_mode": "local", "home_root": str(node / "home"), "data_root": str(node / "data")}))
+    fake.node_runs = node / "runs"
 
-    return {"tree": tree, "runs": runs, "fake": fake, "main": main, "made": made}
+    def main(*extra):
+        # --where nfs unless the test asks for the node (a later --where wins): the node's paths are this test's own
+        return pfb.main(["--runs-dir", str(runs), "--tag", "", "--repo-root", str(tree), "--where", "nfs", "--node-host", "nodefake",
+                         "--node-config", str(conf), "--node-runs-dir", str(fake.node_runs), *extra], root=tree)
+
+    return {"tree": tree, "runs": runs, "fake": fake, "main": main, "made": made, "node_runs": fake.node_runs, "conf": conf}
 
 
 def run_dirs(env):
@@ -309,7 +337,7 @@ def test_unreachable_outside_the_window_never_builds_here(env, capsys, monkeypat
     env["fake"].unreachable = True
     assert env["main"]("--local-in-window") == 2
     cap = capsys.readouterr()
-    assert "pc-farm-build: no verdict (nothing was built here; retry the farm)" in cap.out
+    assert re.search(r"^pc-farm-build: NO VERDICT: .* \(nothing was built here; retry the farm\)$", cap.out, re.M)
     assert "farm unreachable" in cap.err and "outside the local window" in cap.err
 
 
@@ -347,7 +375,7 @@ def test_an_ssh_failure_that_is_no_outage_never_builds_here(env, capsys, monkeyp
     assert env["main"]("--local-in-window") == 2
     cap = capsys.readouterr()
     assert "not an outage (ssh config, key or host key?): no local run" in cap.err
-    assert "pc-farm-build: no verdict" in cap.out and env["made"]["rem"].cmds.count("true") == 1
+    assert "pc-farm-build: NO VERDICT: " in cap.out and env["made"]["rem"].cmds.count("true") == 1
 
 
 @pytest.mark.parametrize("extra, msg", [
@@ -448,7 +476,7 @@ def test_a_lost_mkdir_reply_still_deletes_the_run_folder(env, capsys):
     env["fake"].mkdir = "lost"
     assert env["main"]() == 2
     cap = capsys.readouterr()
-    assert "pc-farm-build: no verdict" in cap.out
+    assert "pc-farm-build: NO VERDICT: " in cap.out
     assert "cannot create the run folder" in cap.err and "the mkdir reply was lost, but the run folder was made: deleted" in cap.err
     assert run_dirs(env) == []
     assert not [c for c in env["fake"].calls if c[0] == "run"]
@@ -668,7 +696,7 @@ def test_a_lock_that_will_not_go_in_reconcile_is_a_cleanup_error(env, capsys, rm
     env["fake"].rewrites = [(LOCK_RM, rm)]
     assert env["main"]() == 2                               # Ctrl-C with an unconfirmed cleanup is no clean 130 either
     cap = capsys.readouterr()
-    assert "pc-farm-build: no verdict" in cap.out and "cancelled (the job is cancelled and its folder deleted)" not in cap.err
+    assert "pc-farm-build: NO VERDICT: " in cap.out and "cancelled (the job is cancelled and its folder deleted)" not in cap.err
     assert "the run folder was made: deleted" in cap.err                       # the folder itself went
     assert re.search(r"lock \S+\.pcb-\S+\.lock still exists after rm -f", cap.err)
     assert "cleanup complete" not in cap.err and "PASS" not in cap.out
@@ -895,7 +923,7 @@ def test_a_window_that_closed_during_the_cleanup_builds_nothing_here(env, capsys
     assert env["main"]("--local-in-window", "--cpus", "8") == 2
     cap = capsys.readouterr()
     assert "but the window closed before the local build (outside the local window" in cap.err and "no local build" in cap.err
-    assert "pc-farm-build: no verdict (nothing was built here; retry the farm)" in cap.out
+    assert re.search(r"^pc-farm-build: NO VERDICT: .* \(nothing was built here; retry the farm\)$", cap.out, re.M)
     assert env["fake"].jobs["job0001"]["state"] == "cancelled" and run_dirs(env) == []
 
 
@@ -1075,7 +1103,7 @@ def test_an_unconfirmed_fallback_cancel_is_an_error_and_no_resubmit(env, capsys)
     env["fake"].cancel_rc = 124
     assert env["main"]("--fallback-wait", "0") == 2
     cap = capsys.readouterr()
-    assert "was not confirmed" in cap.err and "no resubmit" in cap.err and "no verdict" in cap.out
+    assert "was not confirmed" in cap.err and "no resubmit" in cap.err and "NO VERDICT: " in cap.out
     assert len(runs_of(env)) == 1
 
 
@@ -1220,7 +1248,7 @@ def test_a_cancel_that_crosses_the_deadline_submits_nothing(env, capsys, monkeyp
     Clock(monkeypatch, env, cancel=pfb.FALLBACK_COST)
     assert env["main"]("--fallback-wait", "0", "--deadline", str(pfb.FALLBACK_COST + 50)) == 2
     cap = capsys.readouterr()
-    assert "deadline: the cancel of job job0001 left" in cap.err and "no resubmit" in cap.err and "no verdict" in cap.out
+    assert "deadline: the cancel of job job0001 left" in cap.err and "no resubmit" in cap.err and "NO VERDICT: " in cap.out
     assert len(runs_of(env)) == 1
 
 
@@ -1272,3 +1300,194 @@ def test_output_cleanup_can_exhaust_the_replacement_budget(env, capsys, monkeypa
 
 def test_the_fallback_cost_constants():
     assert pfb.FALLBACK_COST == pfb.CANCEL_SECS + pfb.FALLBACK_RUN_MIN and pfb.FALLBACK_RUN_MIN >= 650
+
+
+# --- m7-tiptest1: the node chris-box (`--where any`, its own copy of the farm folder) and NO VERDICT -------------------------------------------
+
+def node_dirs(env):
+    return sorted(p.name for p in env["node_runs"].iterdir()) if env["node_runs"].exists() else []
+
+
+@needs_zstd
+def test_where_any_runs_on_the_node_and_reads_its_outputs_there(env, capsys):
+    env["fake"].on_node = 1
+    assert env["main"]("--where", "any") == 0
+    cap = capsys.readouterr()
+    assert env["fake"].wheres == ["any"]
+    assert "copied the run folder to chris-box" in cap.err
+    assert re.search(r"^pc-farm-build: PASS \(.*job job0001 on chris-box, ", cap.out, re.M)
+    assert (env["tree"] / "build/pc/pc_selftest").read_text() == "#!/bin/sh\necho build/pc/pc_selftest\n"
+    assert run_dirs(env) == [] and node_dirs(env) == []           # both copies of the run folder are gone
+
+
+@needs_zstd
+def test_where_any_on_a_lab_machine_reads_the_nfs_copy_and_removes_both(env, capsys):
+    assert env["main"]("--where", "any") == 0
+    cap = capsys.readouterr()
+    assert env["fake"].wheres == ["any"] and "on big-box" in cap.out
+    assert run_dirs(env) == [] and node_dirs(env) == []
+
+
+@needs_zstd
+def test_an_unusable_node_goes_on_with_nfs(env, capsys):
+    env["conf"].write_text(json.dumps({"id": "chris-box", "home_mode": "local", "home_root": "/x"}))      # no data_root
+    assert env["main"]("--where", "any") == 0
+    cap = capsys.readouterr()
+    assert env["fake"].wheres == ["nfs"] and "the node chris-box is not used for this run" in cap.err
+    assert node_dirs(env) == []
+
+
+def test_where_local_with_an_unusable_node_is_no_verdict(env, capsys):
+    env["conf"].write_text("not json")
+    assert env["main"]("--where", "local") == 2
+    cap = capsys.readouterr()
+    assert env["fake"].wheres == [] and re.search(r"^pc-farm-build: NO VERDICT: --where local: ", cap.out, re.M)
+    assert run_dirs(env) == []
+
+
+@needs_zstd
+def test_a_failed_copy_to_the_node_goes_on_with_nfs_and_removes_the_partial_copy(env, capsys):
+    nr = re.escape(str(env["node_runs"]))
+    env["fake"].rewrites.append((rf"^cd -- {nr}/(\S+) && cat > src\.tar\.zst\.part .*$", "false"))     # the node's copy of the pack only
+    assert env["main"]("--where", "any") == 0
+    cap = capsys.readouterr()
+    assert "the node chris-box is not used for this run (cannot copy src.tar.zst to chris-box" in cap.err
+    assert env["fake"].wheres == ["nfs"] and run_dirs(env) == [] and node_dirs(env) == []      # the partial copy is gone too
+
+
+@needs_zstd
+def test_a_lost_job_on_the_node_clears_its_outputs_there_before_the_resubmit(env, capsys):
+    env["fake"].on_node, env["fake"].lose_jobs = 1, 1
+    nd = None
+
+    orig = env["fake"].farm
+
+    def farm(cwd, argv):
+        nonlocal nd
+        if argv[0] == "run" and len(env["fake"].jobs) == 1:           # the resubmit: the node's copy holds no job output any more
+            nd = env["node_runs"] / Path(cwd).name
+            assert not (nd / "tree").exists() and not (nd / "status").exists() and (nd / "job.sh").is_file()
+        return orig(cwd, argv)
+    env["fake"].farm = farm
+    assert env["main"]("--where", "any") == 0
+    cap = capsys.readouterr()
+    assert nd is not None and "lost on chris-box" in cap.err and "on big-box" in cap.out
+    assert run_dirs(env) == [] and node_dirs(env) == []
+
+
+def test_the_node_sweep_deletes_only_old_folders_whose_nfs_folder_is_gone(env, capsys):
+    old_gone, old_live, young = "pcb-aaaaaaaaaaaa-1111111111111111", "pcb-bbbbbbbbbbbb-2222222222222222", "pcb-cccccccccccc-3333333333333333"
+    for n in (old_gone, old_live, young):
+        (env["node_runs"] / n).mkdir(parents=True)
+    for n in (old_gone, old_live):
+        t = time.time() - (pfb.STALE_MIN + 5) * 60
+        os.utime(env["node_runs"] / n, (t, t))
+    (env["runs"] / old_live).mkdir(parents=True)
+    t = time.time() - 600                                              # young on the NFS side: not this test's sweep to take
+    os.utime(env["runs"] / old_live, (t, t))
+    env["fake"].unreachable = False
+    env["fake"].rewrites.append((r"^mkdir -p -- \S+ && cd -- \S+ && exec 9>>", "exit 9; "))      # stop at the NFS creation
+    assert env["main"]("--where", "any") == 2
+    cap = capsys.readouterr()
+    assert f"deleted a stale node run folder {env['node_runs']}/{old_gone}" in cap.err
+    assert node_dirs(env) == [old_live, young]
+
+
+def test_the_node_sweep_keeps_every_folder_when_the_nfs_runs_folder_cannot_be_entered(env, capsys):
+    old_gone = "pcb-aaaaaaaaaaaa-1111111111111111"
+    (env["node_runs"] / old_gone).mkdir(parents=True)
+    t = time.time() - (pfb.STALE_MIN + 5) * 60
+    os.utime(env["node_runs"] / old_gone, (t, t))
+    env["fake"].unreachable = False
+    env["fake"].rewrites.append((r"^cd -- \S+ 2>/dev/null \|\| exit 7; for d in", "cd -- /nonexistent-nfs-runs 2>/dev/null || exit 7; for d in"))
+    env["fake"].rewrites.append((r"^mkdir -p -- \S+ && cd -- \S+ && exec 9>>", "exit 9; "))      # stop at the NFS creation
+    assert env["main"]("--where", "any") == 2
+    cap = capsys.readouterr()
+    assert "cannot list the NFS run folders (exit 7, cannot enter " in cap.err and "1 stale node folder(s) kept" in cap.err
+    assert "deleted a stale node run folder" not in cap.err and node_dirs(env) == [old_gone]
+
+
+def test_a_job_queued_past_the_deadline_is_no_verdict_queued(env, capsys):
+    env["fake"].queue_cores, env["fake"].wait_times_out = ("8",), True
+    assert env["main"]("--where", "any", "--cpus", "8", "--deadline", "1") == 2
+    cap = capsys.readouterr()
+    assert re.search(r"^pc-farm-build: NO VERDICT: queued \d+ s \(job job0001 never started before the 1 s deadline, --where any; it is cancelled\) "
+                     r"\(nothing was built here; retry the farm\)$", cap.out, re.M), cap.out
+    assert env["fake"].jobs["job0001"]["state"] == "cancelled" and run_dirs(env) == [] and node_dirs(env) == []
+
+
+@needs_zstd
+@pytest.mark.parametrize("rewrite,why", [("echo 'ssh: connect to host chris-box: Connection refused' >&2; exit 255", "cannot be read (exit 255: ssh"),
+                                         ("cd -- /nonexistent-run && { head -n1 -- status",                     # no status file
+                                          "holds no usable status record")])
+def test_an_unreadable_result_on_the_node_is_no_verdict(env, capsys, rewrite, why):
+    env["fake"].on_node = 1
+    env["fake"].rewrites.append((r"^cd -- \S+ && \{ head -n1 -- status.*$" if "{" not in rewrite else r"^cd -- \S+ && \{ head -n1 -- status", rewrite))
+    assert env["main"]("--where", "any") == 2
+    cap = capsys.readouterr()
+    assert re.search(r"^pc-farm-build: NO VERDICT: job job0001 ended OK, but ", cap.out, re.M) and why in cap.out, cap.out
+    assert "FAIL" not in cap.out and run_dirs(env) == [] and node_dirs(env) == []
+
+
+@needs_zstd
+@pytest.mark.parametrize("record", ["ok", "ok 3 120 notanumber 1,2,3 4,5,6", "ok 3 120 1048576 1,2,3",
+                                    "ok 3 120 \u00b2 1,2,3 4,5,6", "ok \u00b3 120 1048576 1,2,3 4,5,6", "ok 3 -120 1048576 1,2,3 4,5,6"])
+def test_an_incomplete_ok_status_record_is_no_verdict(env, capsys, record):
+    env["fake"].on_node = 1
+    env["fake"].rewrites.append((r"^cd -- \S+ && \{ head -n1 -- status.*$", f"echo '{record}'; echo; echo {pfb.GCC_SEP}; echo 12.2.0"))
+    assert env["main"]("--where", "any") == 2
+    cap = capsys.readouterr()
+    assert re.search(r"^pc-farm-build: NO VERDICT: job job0001 ended OK, but \S+ holds an incomplete `ok` status record ", cap.out, re.M), cap.out
+    assert "FAIL" not in cap.out and "Traceback" not in cap.err and run_dirs(env) == [] and node_dirs(env) == []
+
+
+def test_ok_record():
+    assert pfb.ok_record("ok 3 120 1048576 1,2,3 4,5,6".split()) == (3, 120, 1048576)
+    assert pfb.ok_record(["ok"]) is None and pfb.ok_record("ok 3 120 x 1 2".split()) is None and pfb.ok_record("fail 3 120 1 1 2".split()) is None
+    # m7-orchharden1 (tiptest1fix2 review #3): a digit str.isdigit() accepts but int() refuses is no record, nor a negative number
+    assert "\u00b2".isdigit() and pfb.ok_record("ok 3 120 \u00b2 1 2".split()) is None and pfb.ok_record("ok 3 -1 1 1 2".split()) is None
+
+
+def test_a_recorded_build_failure_on_the_node_stays_fail(env, capsys):
+    env["fake"].on_node, env["fake"].fail_jobs = 1, 1
+    assert env["main"]("--where", "any") == 1
+    cap = capsys.readouterr()
+    assert re.search(r"^pc-farm-build: FAIL \(.*job job0001 on chris-box: ", cap.out, re.M), cap.out
+
+
+def test_a_started_lost_attempt_then_a_replacement_queued_past_the_deadline_is_no_verdict_queued(env, capsys, monkeypatch):
+    monkeypatch.setattr(pfb, "FALLBACK_RUN_MIN", 0.0)
+    fake = env["fake"]
+    fake.lose_jobs, fake.queue_cores, fake.wait_times_out = 1, ("8",), True
+    orig = fake.farm
+
+    def farm(cwd, argv):
+        if argv[0] == "wait" and argv[1] == "job0001":
+            return 0, b"", ""                          # the first attempt ends at once (lost)
+        rc, out, err = orig(cwd, argv)
+        if argv[0] == "status" and argv[-1] == "job0001":
+            rec = json.loads(out)
+            rec["started"] = 1.0                       # it had started before it was lost: the run-wide `started` is set
+            out = json.dumps(rec).encode()
+        return rc, out, err
+    fake.farm = farm
+    assert env["main"]("--where", "any", "--cpus", "8", "--deadline", "2") == 2
+    cap = capsys.readouterr()
+    assert "lost on big-box" in cap.err
+    assert re.search(r"^pc-farm-build: NO VERDICT: queued \d+ s \(job job0002 never started before the 2 s deadline, --where any; it is cancelled\) ",
+                     cap.out, re.M), cap.out
+
+
+def test_a_running_job_past_the_deadline_is_no_verdict_but_not_queued(env, capsys):
+    env["fake"].states = ["running"]
+    orig = env["fake"].farm
+    env["fake"].farm = lambda cwd, argv: (124, b"", "") if argv[0] == "wait" else orig(cwd, argv)
+    assert env["main"]("--deadline", "1") == 2
+    cap = capsys.readouterr()
+    assert "pc-farm-build: NO VERDICT: deadline: the job had not ended after 1 s" in cap.out and "queued" not in cap.out.split("NO VERDICT")[1]
+
+
+def test_release_farm_builds_never_use_the_node():
+    b = pfb.Build(SimpleNamespace(remote="r", runs_dir="/farm/home/chris/ftruns", cpus=8, mem="4G", time="90m", deadline=1, repo_root="/x",
+                                  local_in_window=False, tag="", farm_wait=1), None, ROOT)
+    assert b.where == "nfs"

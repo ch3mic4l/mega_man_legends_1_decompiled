@@ -44,7 +44,7 @@ STATIC_ASSERT(sizeof(StgSub) == 8, stgsub_size);
 
 /* The group at 0x328 of the record (PS1-layout, 0x60 bytes seen; st09, st1a and st1d): a halfword pair at the start (f02 holds a mask in its low nibble),
  * the halfwords the st1a/st1d handlers count and index with (f04, f06, f08, f0A, f22, f34..f3A, f44, f46), three words (f14, f18, f40), a heading word at
- * 0x3C, a signed word at 0x48 and a table index at 0x4C (st09 func_80103170 and its st1d twin walk a byte table with it). Reach it with a cast of
+ * 0x3C, a signed word at 0x48 and a table index at 0x4C (st09 Stg_branch_pick_weighted and its st1d twin walk a byte table with it). Reach it with a cast of
  * (u8 *)rec + 0x328 tagged PS1-layout; a word over two of the halfwords (+4, +8, +0x44) is still read as `*(u32 *)((u8 *)s + N)`. */
 typedef struct {
     u16 f00;
@@ -463,7 +463,8 @@ STATIC_ASSERT(STG_OFF(StgEffect308, f320) == 0x18, stg_effect_308_off_18);
 #define STG_REC_36C \
     STG_REC_36C_PREFIX \
     u8 f4E0[0x14];  /* 0x4E0, a sub-record the overlays view as StgTabRec (st06), a script cursor (st07) ...: cast its address */ \
-    u8 pad4F4[0xC]; \
+    u32 f4F4;       /* 0x4F4, a flag word (st13 func_8010103C clears it and ORs 1/4 into it: word stores prove the lane, the stored-lane ruling of 2026-11-19) */ \
+    u8 pad4F8[0x8]; \
     s16 f500;       /* 0x500, a halfword counter (st0a func_8010BCC0: cleared, compared with 0x40, incremented) */ \
     u8 pad502[0x66]; \
     s16 f568;       /* 0x568 */ \

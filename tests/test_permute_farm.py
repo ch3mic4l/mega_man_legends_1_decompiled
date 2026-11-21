@@ -12,6 +12,7 @@ import os
 import re
 import shlex
 import shutil
+import signal
 import stat
 import subprocess
 import tarfile
@@ -201,7 +202,8 @@ class Env:
         (self.pkg / "compile.sh").write_text('#!/usr/bin/env bash\nset -euo pipefail\nINPUT="$(realpath "$1")"\nOUTPUT="$(realpath "$3")"\ncd /home/someone/MML1\ncc1 "$INPUT" > "$OUTPUT"\n')
         (self.pkg / "settings.toml").write_text('func_name = "func_X"\n')
         (self.pkg / "target.o").write_bytes(b"\x7fELF-fake")
-        monkeypatch.setattr(pf.pm, "prepare", lambda root, func, unit, version: ({"name": "main/game"}, self.pkg))
+        self.prepared = []
+        monkeypatch.setattr(pf.pm, "prepare", lambda root, func, unit, version, workdir=None: (self.prepared.append(workdir), ({"name": "main/game"}, self.pkg))[1])
         self.cfg()
 
     def cfg(self, **kw):
@@ -1001,7 +1003,8 @@ def test_collect_all_with_nothing_new_is_ok(env, capsys):
 
 @pytest.mark.parametrize("bad", [["--collect"], ["--collect", "J!"], ["--collect", "func_X"], ["--collect", "j0000002", "func_X"], ["--collect-all"],
                                  ["--collect-all", "--since", "yesterday"], ["--since", "2026-10-01"], ["--collect", "j0000002", "--collect-all", "--since", "2026-10-01"],
-                                 ["--collect-all", "--since", "2026-10-01T00:00+02:00"], ["--collect", "pf-../../x"], []])
+                                 ["--collect-all", "--since", "2026-10-01T00:00+02:00"], ["--collect", "pf-../../x"], [],
+                                 ["--collect", "j0000002", "--workdir", "/tmp/w"]])
 def test_collect_bad_arguments(bad):
     with pytest.raises(SystemExit) as e:
         pf.parse(bad)
@@ -1495,3 +1498,156 @@ def test_the_recovery_line_round_trips_every_location_option(env):
 def test_the_recovery_line_of_a_default_run_names_nothing_extra():
     a = pf.parse(["func_X"])
     assert pf.collect_line(a, "j0000007") == ".venv/bin/python tools/permute_farm.py --collect j0000007"
+
+
+def test_workdir_is_passed_to_prepare(env):
+    env.cfg(scores=[0])
+    assert env.run("--workdir", "/somewhere/w1") == 0
+    assert env.prepared == ["/somewhere/w1"]
+    assert env.run() == 0
+    assert env.prepared[-1] is None                        # no --workdir: prepare's own default folder
+
+
+def test_a_relative_workdir_reaches_prepare_absolute(env, tmp_path, monkeypatch):
+    """Finding 5 (permsweep1 review): `--workdir` relative to the caller's cwd is made absolute before prepare builds import.py's paths."""
+    env.cfg(scores=[0])
+    monkeypatch.chdir(tmp_path)
+    assert env.run("--workdir", "rel/w1") == 0
+    assert env.prepared == [str(tmp_path / "rel/w1")]
+
+
+def signal_during_fetch(monkeypatch, fail_again=False):
+    """SIGTERM arrives while the client fetches the result of a job that has already ended `done` (permsweep1fix review finding 2): the first fetch
+    sees the signal and raises Cancelled; with `fail_again` the rescue's fetch fails too."""
+    orig, calls = pf.Run.fetch, []
+
+    def fetch(self, dest, node=False):
+        calls.append(self.rem.cancellable)
+        if len(calls) == 1:
+            self.rem.sig.num = signal.SIGTERM
+            raise ff.Cancelled()
+        if fail_again:
+            raise ff.FarmError("cannot fetch the results: ssh dropped")
+        return orig(self, dest, node)
+    monkeypatch.setattr(pf.Run, "fetch", fetch)
+    return calls
+
+
+def test_a_signal_after_the_job_ended_done_keeps_its_result(env, capsys, monkeypatch):
+    env.cfg(scores=[12, 0])
+    calls = signal_during_fetch(monkeypatch)
+    assert env.run() == 0
+    err, out = capsys.readouterr()[::-1]
+    assert "ended done: its result was fetched" in err and "permute_farm: cancelled" not in err
+    assert "permuter score 0" in out and (env.pkg / "output-0-1/source.c").exists()
+    st = env.st()
+    assert st["cancels"] == [] and st["jobs"][0]["state"] == "done"
+    assert calls == [True, False]                       # the rescue's fetch is not cut short by the signal
+    assert list(env.runs.iterdir()) == []               # the result is safe: the run folder goes as on any end
+
+
+def test_a_signal_after_the_job_ended_done_and_a_failed_fetch_keeps_the_folder(env, capsys, monkeypatch):
+    env.cfg(scores=[0])
+    signal_during_fetch(monkeypatch, fail_again=True)
+    assert env.run() == 2
+    err = capsys.readouterr().err
+    assert "run folder is kept for `--collect`" in err and "permute_farm: cancelled" not in err
+    assert env.st()["cancels"] == []
+    (run,) = list(env.runs.iterdir())
+    assert (run / "pkg/job.txt").exists() and (run / "pkg/output-0-1/source.c").exists()
+
+
+def test_a_signal_while_the_job_is_active_still_cancels_it(env, capsys, monkeypatch):
+    env.cfg(hold=True)
+    orig = pf.Run.wait
+
+    def wait(self, job):
+        self.rem.sig.num = signal.SIGTERM
+        return orig(self, job)
+    monkeypatch.setattr(pf.Run, "wait", wait)
+    assert env.run() == 130
+    err = capsys.readouterr().err
+    assert "permute_farm: cancelled" in err and "kept" not in err
+    st = env.st()
+    assert st["cancels"] == [st["jobs"][0]["id"]] and list(env.runs.iterdir()) == []
+
+
+def test_a_job_that_ends_done_between_the_rescue_and_the_cleanup_keeps_its_result(env, capsys, monkeypatch):
+    """permsweep1fix3 finding 2: the rescue reads the job still `running`, then it ends done before the cleanup's active-only query (which then
+    has nothing to cancel). The cleanup reads the final state again before it deletes anything: `done` keeps the run folder for `--collect`."""
+    env.cfg(scores=[0])
+    orig_wait, orig_record, stale = pf.Run.wait, pf.Run.record, []
+
+    def wait(self, job):
+        rc = orig_wait(self, job)                       # the job runs to its end (done) ...
+        self.rem.sig.num = signal.SIGTERM
+        stale.append(1)
+        raise ff.Cancelled()                            # ... and the signal arrives as the wait returns
+
+    def record(self, job):
+        rec = orig_record(self, job)
+        if stale:
+            stale.clear()
+            return dict(rec, state="running", active=True)   # the rescue's read: still running
+        return rec
+    monkeypatch.setattr(pf.Run, "wait", wait)
+    monkeypatch.setattr(pf.Run, "record", record)
+    assert env.run() == 2
+    err = capsys.readouterr().err
+    assert "ended done after the signal" in err and "run folder is kept for `--collect`" in err and "permute_farm: cancelled" not in err
+    st = env.st()
+    assert st["cancels"] == [] and st["jobs"][0]["state"] == "done"
+    (run,) = list(env.runs.iterdir())
+    assert (run / "pkg/job.txt").exists() and (run / "pkg/output-0-1/source.c").exists()
+
+
+def test_a_job_whose_final_state_cannot_be_read_after_the_signal_keeps_its_folder(env, capsys, monkeypatch):
+    """permsweep1fix3 finding 2, uncertain: the cleanup's second read fails: the run folder stays (never deleted on an unknown final state)."""
+    env.cfg(hold=True)
+    orig_wait, orig_record, reads = pf.Run.wait, pf.Run.record, []
+
+    def wait(self, job):
+        self.rem.sig.num = signal.SIGTERM
+        return orig_wait(self, job)
+
+    def record(self, job):
+        reads.append(job)
+        if len(reads) >= 2:
+            raise ff.FarmError("farm: redis timeout")
+        return orig_record(self, job)
+    monkeypatch.setattr(pf.Run, "wait", wait)
+    monkeypatch.setattr(pf.Run, "record", record)
+    assert env.run() == 2
+    err = capsys.readouterr().err
+    assert "final state cannot be read" in err and "permute_farm: cancelled" not in err
+    assert len(list(env.runs.iterdir())) == 1
+
+
+@pytest.mark.parametrize("attempt", [1, 2])
+def test_a_signal_during_the_job_note_still_prints_the_job_id(env, capsys, monkeypatch, attempt):
+    """permsweep1fix3 finding 3: a signal cuts note_job() short (a remote call) right after the submit, and the rescue keeps the run folder (the job
+    ended done, its fetch failed). The submitted (or resubmitted) job id is already printed, so the sweep's ledger holds the latest id to collect."""
+    env.cfg(scores=[0], lost=attempt == 2)
+    orig_note = pf.Run.note_job
+
+    def note_job(self, job, n):
+        if n == attempt:
+            self.rem.sig.num = signal.SIGTERM
+            raise ff.Cancelled()
+        return orig_note(self, job, n)
+
+    def record(self, job):
+        return {"id": job, "state": "done"} if self.rem.sig.num else orig_record(self, job)
+
+    def fetch(self, dest, node=False):
+        raise ff.FarmError("cannot fetch the results: ssh dropped")
+    orig_record = pf.Run.record
+    monkeypatch.setattr(pf.Run, "note_job", note_job)
+    monkeypatch.setattr(pf.Run, "record", record)
+    monkeypatch.setattr(pf.Run, "fetch", fetch)
+    assert env.run() == 2
+    err = capsys.readouterr().err
+    job = env.st()["jobs"][attempt - 1]["id"]
+    line = f"permute_farm: job {job} submitted" if attempt == 1 else f"permute_farm: resubmitted once: job {job},"
+    assert line in err and f"job {job}'s run folder is kept for `--collect`" in err
+    assert err.index(line) < err.index("run folder is kept")

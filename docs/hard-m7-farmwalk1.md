@@ -37,7 +37,7 @@ Stop messages:
 - `st1a:func_80100DFC`: `pc_missing_func: st1a:func_80100DFC (0x80100DFC, 456 bytes asm)`
 - `st07:func_8010036C`: `pc_missing_func: st07:func_8010036C (0x8010036C, 556 bytes asm)`
 - `st1a:func_8010E6A8`: `pc_missing_func: st1a:func_8010E6A8 (0x8010E6A8, 828 bytes asm)`
-- `st00:func_80103FAC`: `pc_missing_func: st00:func_80103FAC (0x80103FAC, 204 bytes asm)`
+- `st00:Stg_turn_pick_weighted`: `pc_missing_func: st00:Stg_turn_pick_weighted (0x80103FAC, 204 bytes asm)`
 - `st12:func_80105DA0`: `pc_missing_func: st12:func_80105DA0 (0x80105DA0, 472 bytes asm)`
 
 ## The walks by stage
@@ -52,7 +52,7 @@ Stop messages:
 | 6 | 32 (seeds 1-32) | - | - |
 | 7 | 32 (seeds 1-32) | - | - |
 | 8 | 31 (seeds 1-24, 26-32) | seed 25: `main:Actor_action_leap_sideways` at pass >= 28530 | - |
-| 9 | 16 (seeds 2, 4, 11-12, 14-15, 17, 19-24, 26, 30, 32) | seed 1: `main:func_80046438` at pass >= 41795; seed 3: `main:func_80046438` at pass >= 5945; seed 5: `st1a:func_80116874` at pass >= 48222; seed 6: `main:Actor_action_leap_sideways` at pass >= 20026; seed 7: `st07:func_8010036C` at pass >= 15118; seed 8: `st1a:func_80116874` at pass >= 23198; seed 9: `main:func_80046438` at pass >= 22121; seed 10: `main:Actor_action_leap_sideways` at pass >= 35889; seed 13: `main:func_80046438` at pass >= 8837; seed 16: `main:func_80046438` at pass >= 22218; seed 18: `main:Actor_action_leap_sideways` at pass >= 28281; seed 25: `main:Actor_action_leap_sideways` at pass >= 28530; seed 27: `st1a:func_80116874` at pass >= 20290; seed 28: `st07:func_8010036C` at pass >= 21656; seed 29: `st00:func_80103FAC` at pass >= 48828; seed 31: `st1a:func_80116874` at pass >= 53756 | - |
+| 9 | 16 (seeds 2, 4, 11-12, 14-15, 17, 19-24, 26, 30, 32) | seed 1: `main:func_80046438` at pass >= 41795; seed 3: `main:func_80046438` at pass >= 5945; seed 5: `st1a:func_80116874` at pass >= 48222; seed 6: `main:Actor_action_leap_sideways` at pass >= 20026; seed 7: `st07:func_8010036C` at pass >= 15118; seed 8: `st1a:func_80116874` at pass >= 23198; seed 9: `main:func_80046438` at pass >= 22121; seed 10: `main:Actor_action_leap_sideways` at pass >= 35889; seed 13: `main:func_80046438` at pass >= 8837; seed 16: `main:func_80046438` at pass >= 22218; seed 18: `main:Actor_action_leap_sideways` at pass >= 28281; seed 25: `main:Actor_action_leap_sideways` at pass >= 28530; seed 27: `st1a:func_80116874` at pass >= 20290; seed 28: `st07:func_8010036C` at pass >= 21656; seed 29: `st00:Stg_turn_pick_weighted` at pass >= 48828; seed 31: `st1a:func_80116874` at pass >= 53756 | - |
 | 10 | 32 (seeds 1-32) | - | - |
 | 11 | 32 (seeds 1-32) | - | - |
 | 12 | 32 (seeds 1-32) | - | - |
@@ -110,7 +110,7 @@ Results of every walk: `build/pc/walkfarm/last.json` (local, not committed).
    `tools/pc/swalk.sh 24 22 60000 300` (the stage 24 card is the one of `ssweep.sh`).
 2. **Stages 14, 20 and 25 are single-stop stages on this tree**: stage 14 (31 of 32 seeds) stops at `main:func_8003354C` by pass 52,762 at the latest, stage 20 (all 32) at
    `st14:func_801011D4` at pass 4925, stage 25 (all 32) at `st19:Stg_entry_setup` at pass 4925: the first thing the stage does after Continue. Behind them the stages are unwalked.
-3. Stage 9 walks (32 seeds) end in five different functions (`main:func_80046438`, `Actor_action_leap_sideways`, `st1a:func_80116874`, `st07:func_8010036C`, `st00:func_80103FAC`; 16 reach 60,000):
+3. Stage 9 walks (32 seeds) end in five different functions (`main:func_80046438`, `Actor_action_leap_sideways`, `st1a:func_80116874`, `st07:func_8010036C`, `st00:Stg_turn_pick_weighted`; 16 reach 60,000):
    the stage links to the other stage overlays through its doors, so a walk there reaches `st1a`, `st07` and `st00` code.
 
 ## Claims: the ranked stops for the path lanes (not converted here)
@@ -132,7 +132,7 @@ Results of every walk: `build/pc/walkfarm/last.json` (local, not committed).
 | 10 | 3 | `st1a:func_80100DFC` | 456 B | asm everywhere: **open** (stage 26) |
 | 11 | 2 | `st07:func_8010036C` | 556 B | C on decomp and match |
 | 12 | 2 | `st1a:func_8010E6A8` | 828 B | asm everywhere: **open** (stage 26) |
-| 13 | 1 | `st00:func_80103FAC` | 204 B | C on decomp and match |
+| 13 | 1 | `st00:Stg_turn_pick_weighted` | 204 B | C on decomp and match |
 | 14 | 1 | `st12:func_80105DA0` | 472 B | asm everywhere: **open** (stage 18, seed 16) |
 
 Open on every branch: `st14:func_801011D4`, `st1a:Stg_actor_init`, `st1a:func_80116874`, `st1a:func_80100DFC`, `st1a:func_8010E6A8`, `st12:func_80105DA0` (the `st1a` four are one overlay: stages 9 and 26).

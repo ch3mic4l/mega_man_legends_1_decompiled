@@ -39,7 +39,7 @@
 #define PS1_SCRATCH_SIZE 0x2000
 #define SCRATCHPAD(off) (PS1_SCRATCH_BASE + (off))
 
-/* the ends of the two backward sweeps of 0x560-byte records func_8002DE5C hands to func_8002DEEC (4 and 16 records, highest first; the records are not
+/* the ends of the two backward sweeps of 0x560-byte records func_8002DE5C hands to Model_draw_jointed_unflagged (4 and 16 records, highest first; the records are not
  * identified: the sweeps overlap the 0x5A4-byte pool at 0x800C3580 and the 0x3C0-byte pool at 0x8009F108 with another stride, docs/hard-m7-lane4g.md) */
 #define JOINTREC_A_END 0x800C4B00
 #define JOINTREC_B_END 0x800A4708
@@ -58,13 +58,13 @@
 #define ST19_MARKER_MAKE_FN 0x8010E99C
 /* func_80118708 of the stage-6 overlay (src/ovl/st06/text_80117290.c): the PC hook st06_ray_hit calls it through this address (src/pc/runtime/hooks.c). */
 #define ST06_RAY_HIT_FN 0x80118708
-/* func_80101D94 of the stage-18 overlay (src/ovl/st18/text.c): main's func_8006888C calls it when its record's state word is 0xA; the PC hook st18_pool_slot_make calls it through this address. */
+/* func_80101D94 of the stage-18 overlay (src/ovl/st18/text.c): main's Scene_make_takeoff_pool_slot calls it when its record's state word is 0xA; the PC hook st18_pool_slot_make calls it through this address. */
 #define ST18_POOL_SLOT_MAKE_FN 0x80101D94
 /* The SUPPORT overlay's 4 KB work area at the top of its window: its start-up (Support_init) zeroes the words from SUPPORT_WORK_FIRST to SUPPORT_WORK_LAST inclusive; who uses it is not traced. */
 #define SUPPORT_WORK_FIRST 0x801EF000
 #define SUPPORT_WORK_LAST 0x801EFFFC
 /* The SUPPORT overlay's state block (0xA4 bytes in the overlay's data, 0x801DC208..0x801DC2AB): its start-up zeroes the words from SUPPORT_STATE_FIRST to SUPPORT_STATE_LAST inclusive.
- * The block's first byte is the handler index (D_801DC208), the halfword at +8 the per-frame step's answer (D_801DC210) the halfword at +0x94 (D_801DC29C) and the byte at +0xA0 (D_801DC2A8) are other fields of it. */
+ * The block's first byte is the handler index (D_801DC208), the halfword at +8 the per-frame step's answer (Support_screen_result) the halfword at +0x94 (D_801DC29C, Support_model_b_anim_request in the overlay) and the byte at +0xA0 (D_801DC2A8) are other fields of it. */
 #define SUPPORT_STATE_FIRST 0x801DC208
 #define SUPPORT_STATE_LAST 0x801DC2A8
 /* The stage overlay window's first address: once a chunk is loaded there, its first word is the chunk's id (0x14 is the title's). */
@@ -84,7 +84,7 @@
 #define ANIM_TABLE_6B 0x800DD000
 #define ANIM_TABLE_8 0x800DB800
 
-/* The pose-frame tables func_800329D4 indexes by animation number (a word each, the PS1 address of that animation's table of frames); the
+/* The pose-frame tables Actor_anim_decode_frames indexes by animation number (a word each, the PS1 address of that animation's table of frames); the
  * number's high nibble picks the table like ANIM_TABLE_*. Names tentative. */
 #define POSE_TABLE_0 0x800DD604
 #define POSE_TABLE_4A 0x800ED600
@@ -160,7 +160,7 @@
 #define SHIFT_BLOCK_A 0x800F7820
 #define SHIFT_BLOCK_B 0x800F7830
 
-/* The chunk loader (func_8001BB4C): sound banks (VAB) are kept in slots of 0x1820 bytes from VAB_AREA; sequence data
+/* The chunk loader (Cd_state_read_chunks): sound banks (VAB) are kept in slots of 0x1820 bytes from VAB_AREA; sequence data
  * (record types 7 and 8) goes to addresses relative to SEQ_AREA. Names tentative. */
 #define VAB_AREA 0x8014B000
 #define SEQ_AREA 0x8013B000

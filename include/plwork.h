@@ -4,6 +4,7 @@
 #include "common.h"
 #include "ps1ptr.h"
 #include "stgpos.h"
+#include "psyq/libgte.h"
 
 /* The last 0x100 bytes of the player's record (0x4F4..0x5F3), one sub-record because the save image copies all of it (eight 32-byte blocks). */
 typedef struct {
@@ -12,7 +13,9 @@ typedef struct {
     s8 f4FD;        /* 0x4FD, signed: capped at 7 with the other three by Buster_levels_rebuild */
     s8 f4FE;        /* 0x4FE, signed: indexes D_80097DD4 */
     s8 f4FF;        /* 0x4FF */
-    u8 pad500[0xF4];
+    u8 pad500[0x3C];
+    s8 f53C;        /* 0x53C (record offset), signed: shl_09's attachment level (indexes Shl09_attachment_offsets / _scales / _radii) */
+    u8 pad53D[0xB7];
 } PlTail;
 PS1_LAYOUT(PlTail, 0x100);
 
@@ -98,7 +101,9 @@ typedef struct {
     s8 f178;        /* 0x178 */
     u8 pad179[0xB];
     u32 f184;       /* 0x184, the address of the object the player is bound to (compared with a record's address; PS1_P / PS1_A) */
-    u8 pad188[0x222];
+    u8 pad188[0xC0];
+    MATRIX f248;    /* 0x248, the player's matrix (shl_09 copies it whole) */
+    u8 pad268[0x142];
     u16 f3AA;       /* 0x3AA */
     u8 pad3AC[0x1C];
     StgPos f3C8;    /* 0x3C8, a position the sound requests are queued at */
@@ -211,6 +216,18 @@ STATIC_ASSERT(STG_OFF(PL_WORK, f4F4.f4FE) == 0x4FE, plwork_off_f4FE);
 #endif
 
 extern u8 D_800B51B0[];
+
+/* PL_BASE_FROM_F09(pl, f09_ptr): the PL_WORK record's base, given the record `pl` and `f09_ptr`, a pointer to its byte f09 that the
+ * original holds in a saved register across calls and steps back to the base for a callee taking the record. PS1: f09_ptr - 9 (the
+ * interior pointer and the step back, as the original). PC: the record pointer itself (f09_ptr is not used for the address).
+ * Allowed for st05 func_80101420 only (user 2026-11-20 09:35, m7-ps1split2fix Q3; tools/fakematch.py SCOPED_SPLIT); any other
+ * interior-pointer case comes back as a question.
+ * ps1-split macros: PL_BASE_FROM_F09 (user 2026-11-20, st05 func_80101420 only) */
+#ifdef VERSION_PC
+#define PL_BASE_FROM_F09(pl, f09_ptr) ((void)(f09_ptr), (u8 *)(pl))
+#else
+#define PL_BASE_FROM_F09(pl, f09_ptr) ((f09_ptr) - 9)
+#endif
 
 /* A per-frame step of the player's record (src/main/game_8002D004.c, asm): the stage objects' cut-scene handlers call it with the record, a speed-like value (0x50, 0x200) and two zeros. */
 void func_8002FF34(PL_WORK *pl, s32 a1, s32 a2, s32 a3);

@@ -12,7 +12,7 @@
 gets its line added at the address in the name; a name that already has one is renamed in place, attributes kept), and the name
 is replaced in every consumer: C (`INCLUDE_ASM` lines, `__wrap_` / `__real_` / `ft_*_` derived identifiers: a name is replaced
 wherever no letter or digit touches it), `include/`, `src/pc/` (a test file named after the function moves with it),
-`tools/pc/`, `tests/`, `config/*.yaml` (`pc_native_data.yaml`, `pc_lint_acknowledged.yaml`, `wrapper_sigs.yaml`), the docs.
+`tools/pc/` (an overlay name also in the `("st05", [...])` name lists of `configure_pc.py`), `tests/`, `config/*.yaml` (`pc_native_data.yaml`, `pc_lint_acknowledged.yaml`, `wrapper_sigs.yaml`), the docs.
 A MAIN name is global (main's symbols are visible to every overlay): every file is searched. A LOGO or overlay name is local to its
 unit: its own source directory is rewritten in full, and everywhere else only the forms that carry the unit (`st05:func_X`,
 `st05__func_X`, `st05_func_X`, `st05 func_X`, a `src/pc` file named `st05_...`); any other mention of a local name is listed for
@@ -43,7 +43,8 @@ A file rename follows the C file only: a same-stem header or script (`OLD.h`, `O
 A real `file` rename then removes the old name's generated leftovers (`build/`, `expected/`, `asm/` outputs; only paths git ignores).
 Exit 0 done (or dry run), 1 refused: the result would leave a live consumer (nothing written), 2 refused (nothing written), 3 done but
 lines of a local name or a shared stem need review.
-After a real run: `make`, `make check`, `make expected`, `make pc-check`, `make pc-test`.
+After a real run: `make`, `make check`, `make expected`, `make pc-check` (its `tools/pc/functest_names.py` fails on a name the
+functest link lists or sources still hold), `make pc-test`.
 """
 import argparse
 import ast
@@ -345,7 +346,9 @@ class UnitKeyed:
     (`"main": ("logo", "func_X")`), a script that does not parse, a file that is not Python and a literal that is not plain (a prefix, an
     implicit concatenation, an f-string) stay as they are: the caller lists a file that still holds the old name for review. A constant that
     evaluates to the old name but cannot be rewritten (it spans lines, or its spelling is not the plain literal: `"func_" "X"`, `"\\x66unc_X"`)
-    sets `unresolved`, which lists the file for review whether or not the raw text still matches the name."""
+    sets `unresolved`, which lists the file for review whether or not the raw text still matches the name.
+    The second form is the pair `(id, [names])` (`tools/pc/configure_pc.py`'s FUNCTEST_OVL_DOUBLES, `("st05", ["func_X", ...])`; m7-renamelint1:
+    m7-shlname1's overlay renames left their old names there): the plain literals directly in its list / tuple / set are the unit's names."""
 
     NESTED = (ast.Dict, ast.Set, ast.DictComp, ast.SetComp)
 
@@ -364,8 +367,16 @@ class UnitKeyed:
         for child in ast.iter_child_nodes(node):
             yield from self._constants(child)
 
+    def _unit_list(self, node):
+        """True for `(id, [names])`: a pair of the unit id and a list / tuple / set of names (configure_pc.py's FUNCTEST_OVL_DOUBLES,
+        `("st05", ["func_X", ...])`). Only the string literals directly in the collection are the unit's names; a pair whose second item is a
+        string (`("logo", "func_X")`: the id may be a value there) or anything else is not this form."""
+        return (isinstance(node, ast.Tuple) and len(node.elts) == 2 and isinstance(node.elts[0], ast.Constant) and node.elts[0].value == self.id
+                and isinstance(node.elts[1], (ast.List, ast.Tuple, ast.Set)))
+
     def rewrite(self, rel, text):
-        """(new text, [(line number, new line)]) with the plain `"old"` literals in the values of the key `id` renamed; (text, []) when none."""
+        """(new text, [(line number, new line)]) with the plain `"old"` literals in the values of the key `id`, and in the name list of an
+        `(id, [names])` pair, renamed; (text, []) when none."""
         if not rel.endswith(".py"):
             return text, []
         try:
@@ -374,19 +385,20 @@ class UnitKeyed:
             return text, []
         lines = re.findall(r"[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+", text)
         spots = set()
+        owned = []
         for d in ast.walk(tree):
-            if not isinstance(d, ast.Dict):
-                continue
-            for k, v in zip(d.keys, d.values):
-                if not (isinstance(k, ast.Constant) and k.value == self.id):
+            if isinstance(d, ast.Dict):
+                owned += [v for k, v in zip(d.keys, d.values) if isinstance(k, ast.Constant) and k.value == self.id]
+            elif self._unit_list(d):
+                owned += [e for e in d.elts[1].elts if isinstance(e, ast.Constant)]
+        for v in owned:
+            for c in self._constants(v):
+                if c.value != self.old:
                     continue
-                for c in self._constants(v):
-                    if c.value != self.old:
-                        continue
-                    if c.lineno == c.end_lineno:
-                        spots.add((c.lineno, c.col_offset, c.end_col_offset))
-                    else:
-                        self.unresolved = True
+                if c.lineno == c.end_lineno:
+                    spots.add((c.lineno, c.col_offset, c.end_col_offset))
+                else:
+                    self.unresolved = True
         changed = {}
         for n, a, b in sorted(spots, reverse=True):
             raw = lines[n - 1].encode()

@@ -2,11 +2,11 @@
 /* Equivalence test of `Card_slot_save_load` (MATCHING since m7-lane6big6, FUNCTIONAL before) (src/main/game_80064060.c): sub-state 5 of the card screens, the five save slots shown and one picked, then
  * the save (state 1: load, 2: save; Group C of the card design). A step function on the work block at D_80098910 (state s8 +4, sub s8 +5, step s8 +6, flag byte +7,
  * timer s32 +0xC, wait s32 +0x10). Its callees run for real: the text helpers Moji_work_stop_all / func_8005382C, the sound call func_8001A008 (a queue write), the
- * save-data packer Save_image_build, the checksums func_80065384 / Save_image_check (their own tests: func_80065384.c, Save_image_check.c) and the card layer's
+ * save-data packer Save_image_build, the checksums Save_image_seal / Save_image_check (their own tests: Save_image_seal.c, Save_image_check.c) and the card layer's
  * present?, save and load on the real HLE (libcard.c over card_model.c) with a formula image per case, as in T7 (cardfix.h).
  *
  * The expectation is the original asm, read instruction by instruction (Card_slot_save_load.s of the matching build's split), written as `model()` below in the asm's order,
- * a client of the card layer MODEL (cardfix.c) and of the real helpers (the checksum model of savesum.h stands in for func_80065384 / Save_image_check):
+ * a client of the card layer MODEL (cardfix.c) and of the real helpers (the checksum model of savesum.h stands in for Save_image_seal / Save_image_check):
  *   - step = the SIGNED byte +6, unsigned < 12 tested first (the jump table; 5..9 and the rest return 1 at once);
  *   - step 0: Moji_work_stop_all(); text 0 from D_8008CAEC when the signed state is 1 else D_8008CB40; text 1 from the word D_8008CAF8[D_80098A48]; text 2 from D_8008CB20;
  *     the wait (+0x10) := 0x1E; step + 1; return 1;
@@ -18,7 +18,7 @@
  *     Card_probe(D_80098A48) (present?): nonzero return 1, zero sub := 2, the halfword +6 := 0, return 1;
  *   - step 2: bit 30 of D_80098A58 set: a nonzero low byte: sub := 5, the halfword +6 := 0, return 1; zero: state 1 text 3 from D_8008CB2C and step + 1, else text 3
  *     from D_8008CB50 and step := 10; the timer (+0xC) := 0xF; return 1; bit 30 clear: the wait and the poll as step 1's;
- *   - step 3: the timer - 1 stored; nonzero return 1; else Save_image_build(), func_80065384(), then Card_file_write(D_80098A48, D_800980AC[D_80098A04], the ring, 0x1F00) + 1
+ *   - step 3: the timer - 1 stored; nonzero return 1; else Save_image_build(), Save_image_seal(), then Card_file_write(D_80098A48, D_800980AC[D_80098A04], the ring, 0x1F00) + 1
  *     truncated to 16 bits, unsigned < 6: 1 the buffers from the ring (13 bytes of the row 13 * ring[0x100], 8 of ring[0x101..]), step + 1, text 3 from D_8008CB30,
  *     return 1; 2 sub := 2 and 3 sub := 3 and 5 sub := 4 (each with the halfword +6 := 0), return 0; anything else (0, 4, above 5) text 3 from D_8008CB34, step + 1, return 1;
  *   - step 4: bit 19 of D_80098A58: sub := 0, the halfword +6 := 0; return 1;
@@ -29,7 +29,7 @@
  * Two independent views: the model, and literal rows (below): each is a COMPLETE expected image of all 2 MiB of ps1ram (ramimg.h: the pre-image plus explicit deltas
  * from the asm: work block, text records, flag word, buffers, sound queue, the saved file) that the C and the model must both equal byte for byte, with the
  * comparison's stray-store control. The saved image of the successful-save row is absolute: the packer's ring is pinned by a literal FNV-1a hash and the 28
- * checksum words are literals that the original func_80065384 (asm, on an R3000 interpreter) wrote for it, and the file on the card must equal it byte for byte; the
+ * checksum words are literals that the original Save_image_seal (asm, on an R3000 interpreter) wrote for it, and the file on the card must equal it byte for byte; the
  * packer's off-ring effects (the seven title halfwords of func_80067D10 and the first record's word of func_8003B140) are explicit deltas from their asm and the
  * pre-image (exp_packed), so a store of the packer or one of its callees anywhere else is a difference;
  * the step-10 rows load a literal valid image (savesum.h, nonzero in every word, from the asm) and the same with one word changed (verify 0 / 3), and a short file,
@@ -495,7 +495,7 @@ static void l_buffers(const u8 *rec, int pre_byte, u32 sel) {
 }
 
 /* ---- the saved image: the packer (Save_image_build, MATCHING) run on the pre-image on its own, then the checksums by the literal values of the original asm ---------- *
- * PK_HASH is the FNV-1a of the 0x1F00 packed bytes before the checksums and PK_* the 28 words and the next rand value that the ORIGINAL func_80065384 (asm, on an R3000
+ * PK_HASH is the FNV-1a of the 0x1F00 packed bytes before the checksums and PK_* the 28 words and the next rand value that the ORIGINAL Save_image_seal (asm, on an R3000
  * interpreter) writes over exactly those bytes with the generator seeded to 77 * 11 + 3; generated once by a script from a dump of the packed bytes, not by any C. If the packer
  * or the world changes, the hash fails here first with the new value printed. */
 static u32 fnv32(const u8 *p, u32 n) {

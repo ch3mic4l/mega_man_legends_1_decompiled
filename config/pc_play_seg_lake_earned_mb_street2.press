@@ -1,5 +1,5 @@
 # m7-pcplay60: sub-city 1's street 2 (st1d entry 1, stage 29 area 1) cleared by inputs on the Machine Buster branch with the buster
-# only: the four 0x57 and three 0x67 records, so both pools empty and st1d func_801118E0 opens key room 2's door; then through it
+# only: the four 0x57 and three 0x67 records, so both pools empty and st1d Subcity_step_key_door opens key room 2's door; then through it
 # to area 4. Start: release entry card-lake-earned-mb-street2 (saved live at street 2's arrival); the first six presses are its
 # Continue. The card's Continue refills the Active Buster to 32 (the continuous run holds 0 there), so this leg never fires it.
 # Made live by m7-pcplay59's segment search (tools/pc/doorroute.py walk KITE legs: strafe, run-and-fire, plain buster; every 200

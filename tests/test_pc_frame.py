@@ -811,10 +811,10 @@ def test_a_state_difference_is_not_the_same_moment_and_never_acknowledged(pcw, c
 
 def test_a_moment_the_pc_did_not_reach_is_pending_and_green_unless_required(pcw, capsys):
     pcw.reached = {"a"}
-    pcw.ended = (True, "pc-game: stopped at pc_missing_func: func_80014394 (0x80014394, 120 bytes asm)")
+    pcw.ended = (True, "pc-game: stopped at pc_missing_func: Title_draw_lower_quads (0x80014394, 120 bytes asm)")
     rc, out, err = pcw.main(capsys)
     assert rc == 0
-    assert "PENDING b (cd:7+6): the PC run did not reach it (stopped at pc_missing_func: func_80014394" in out
+    assert "PENDING b (cd:7+6): the PC run did not reach it (stopped at pc_missing_func: Title_draw_lower_quads" in out
     assert out.strip().splitlines()[-1].startswith("pc-frame: 2 moments, 1 match, 0 acknowledged, 0 unexpected, 1 pending")
     rc, out, err = pcw.main(capsys, "--require-all")
     assert rc == 1 and out.strip().splitlines()[-1].startswith("pc-frame: FAIL 2 moments")
@@ -871,7 +871,7 @@ def test_a_stale_pc_picture_is_never_compared(pcw, capsys):
     (pcw.out / "pc").mkdir(parents=True, exist_ok=True)
     (pcw.out / "pc" / "a.png").write_bytes(rf.png_bytes(W, H, picture(1)))
     pcw.reached = set()
-    pcw.ended = (True, "pc-game: stopped at pc_missing_func: func_80014394 (0x80014394, 120 bytes asm)")
+    pcw.ended = (True, "pc-game: stopped at pc_missing_func: Title_draw_lower_quads (0x80014394, 120 bytes asm)")
     rc, out, err = pcw.main(capsys)
     assert "PENDING a" in out and not (pcw.out / "pc" / "a.png").exists()
 

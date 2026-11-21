@@ -654,60 +654,61 @@ void func_80108D3C(ObjHdr *h) {
     func_8002C8CC((u8 *)((StgRec *)h), 0x32, 0x2AB, 0);
 }
 
-/* Calls D_8010E8FC[f08](rec); then func_8002D320(f88, 0x110010, func_8002D404(0, 0x33, 0x37, 5)) and func_8002D320(f88, 0x130012, func_8002D404(0, 0x33, 0x37, 5)). */
-void func_80108D94(ObjHdr *h) {
-    StgRec *obj = (StgRec *)h;
-    PS1_FN(StgFn, D_8010E8FC[obj->f08])(obj);
-    func_8002D320(obj->f88, 0x110010, func_8002D404(0, 0x33, 0x37, 5));
-    func_8002D320(obj->f88, 0x130012, func_8002D404(0, 0x33, 0x37, 5));
+/* Runs the talk actor's lifecycle handler and copies vertex
+ * coordinates between the two model-record pairs. */
+void Flutter_update_talk_actor(ObjHdr *header) {
+    StgRec *actor = (StgRec *)header;
+    PS1_FN(StgFn, D_8010E8FC[actor->f08])(actor);
+    func_8002D320(actor->f88, 0x110010, func_8002D404(0, 0x33, 0x37, 5));
+    func_8002D320(actor->f88, 0x130012, func_8002D404(0, 0x33, 0x37, 5));
 }
 
-/* Init: the halfword at +0x4E0 = 2; f10 = address of D_8010E8F0; f54, f58, f44, f48, f6E, fB0, fB2, f78, f09 = 0; f00 |= 2; the halfword at +0x4EA = f56; func_8002F9C4(rec, 0); f158 = 0x02000200; the word at +0x15C = 0x42100200; func_800322A8(rec, 0, 0); f08++. */
-void func_80108E2C(StgRec *obj) {
-    ((StgTabRec *)obj->f4E0)->f00 = 2;
-    obj->f10 = PS1_A(D_8010E8F0);
-    obj->f54 = 0;
-    obj->f58 = 0;
-    obj->f44 = 0;
-    obj->f48 = 0;
-    obj->f6E = 0;
-    obj->fB0 = 0;
-    obj->fB2 = 0;
-    obj->f78 = 0;
-    obj->f09 = 0;
-    obj->f00 |= 2;
-    ((StgTabRec *)obj->f4E0)->f0A = obj->f56;
-    func_8002F9C4((u8 *)obj, 0);
-    obj->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
-    func_800322A8((u8 *)obj, 0, 0);
-    obj->f08 = obj->f08 + 1;
+/* Initializes the talk flags, actor motion and model state,
+ * then starts animation 0 and advances the actor mode. */
+void Flutter_init_talk_actor(StgRec *actor) {
+    ((StgTabRec *)actor->f4E0)->f00 = 2;
+    actor->f10 = PS1_A(D_8010E8F0);
+    actor->f54 = 0;
+    actor->f58 = 0;
+    actor->f44 = 0;
+    actor->f48 = 0;
+    actor->f6E = 0;
+    actor->fB0 = 0;
+    actor->fB2 = 0;
+    actor->f78 = 0;
+    actor->f09 = 0;
+    actor->f00 |= 2;
+    ((StgTabRec *)actor->f4E0)->f0A = actor->f56;
+    func_8002F9C4((u8 *)actor, 0);
+    actor->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
+    func_800322A8((u8 *)actor, 0, 0);
+    actor->f08 = actor->f08 + 1;
 }
 
-/* fAD = the byte at +0xAC. Copies pos, fix and rot to pos2, fix2 and rot2. If the halfword at +0x4E0 has mask 0x02: func_801093EC(rec). Calls D_8010E908[f09](rec). Then if fAD != the byte at +0xAC: func_800322A8(rec, the byte at +0xAC, 0); else func_80032488(rec). If f00 mask 0x02 is set: func_8002C8CC(rec, 0x32, 0x2AB, 0). If the halfword at +0x4E0 has mask 0x04 clear: func_80051B68(rec, 1, -1, 0).
- * FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit b678efb4f is the equivalence proof. */
-#ifdef NON_MATCHING
-void func_80108EDC(StgRec *obj) {
-    /* device: early address held across calls (D7), refused */
-    StgMove *m;
+/* Samples the interaction latch, runs the current talk mode and
+ * refreshes animation. Updates collision and queues a hit test
+ * when the actor flags allow them. */
+/* FAKEMATCH(ps1-split, D7, edited body): the 8-byte pos/rot copies through PS1_COPY_BYTES8 (an incompatible Bytes8 view, R1) and the f4E0 flag halfword through PS1_GET_BYTES_HALF (a cast read over the byte area, R1; user 2026-11-19); tab, the f4E0 address, is formed before the calls and read after them (D7, refused 2026-11-02); functest st1b_Flutter_step_talk_actor */
+void Flutter_step_talk_actor(StgRec *obj) {
+    StgMove *move;
     /* NEEDED (formlint plain variants): local animation: u8 -> u32: 2 differing lines. local
      * animation: u8 -> s32: 2 differing lines.
      */
     u8 animation;
-    u16 *t;
+    u8 *tab; /* the flag halfword at f4E0, read again after the calls */
 
-    obj->fAD = ((u8 *)obj)[0xAC]; /* PS1-layout */
-    m = (StgMove *)obj;
-    *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
-    m->fix2 = m->fix;
-    *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
-    t = (u16 *)&obj->f4E0;
-    if (*t & 2) {
+    obj->fAD = obj->fAC;
+    move = (StgMove *)obj;
+    PS1_COPY_BYTES8(move->pos2, move->pos);
+    move->fix2 = move->fix;
+    PS1_COPY_BYTES8(move->rot2, move->rot);
+    tab = obj->f4E0;
+    if (PS1_GET_BYTES_HALF(tab) & 2) {
         func_801093EC((s32)PS1_A(obj));
     }
     PS1_FN(StgFn, D_8010E908[obj->f09])(obj);
-    animation = ((u8 *)obj)[0xAC]; /* PS1-layout */
+    animation = obj->fAC;
     if (obj->fAD != animation) {
         func_800322A8((u8 *)obj, (s32)animation, 0);
     } else {
@@ -716,13 +717,10 @@ void func_80108EDC(StgRec *obj) {
     if (obj->f00 & 2) {
         func_8002C8CC((u8 *)obj, 0x32, 0x2AB, 0);
     }
-    if (!(*t & 4)) {
+    if (!(PS1_GET_BYTES_HALF(tab) & 4)) {
         func_80051B68((u8 *)obj, 1, -1, 0);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801079C0", func_80108EDC);
-#endif
 
 /* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of func_8003187C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_80109028(StgRec *rec) {
@@ -770,9 +768,9 @@ void func_80109104(StgRec *obj) {
     }
 }
 
-/* Calls D_8010E92C[the byte at +0x4E3](rec). */
-void func_80109120(StgRec *obj) {
-    PS1_FN(StgFn, D_8010E92C[obj->f4E0[3]])(obj);
+/* Runs the current interaction step from the talk state byte. */
+void Flutter_run_talk_actor_state(StgRec *actor) {
+    PS1_FN(StgFn, D_8010E92C[actor->f4E0[3]])(actor);
 }
 
 /* The byte at +0x4E2 = fAC; fAC = 0; the byte at +0x4E3++; the halfword at +0x4E4 = f56; the halfword at +0x4E6 = |func_80031BEC(rec pos, D_800B51C4, f56, 0x800)| >> 3; func_80063BC8(rec pos, 0, 0, f0C). */
@@ -968,13 +966,13 @@ void func_801097F8(StgRec *obj) {
     }
 }
 
-/* If state == 0: func_800322A8(rec, 2, 0), state++. Then func_8002FEA4(rec, 0x3D, 0, 0). */
-void func_80109844(StgRec *obj) {
-    if (obj->state == 0) {
-        func_800322A8((u8 *)obj, 2, 0);
-        obj->state++;
+/* Starts animation 2 once and steps the actor forward each frame. */
+void Flutter_step_actor_walk_anim_02(StgRec *actor) {
+    if (actor->state == 0) {
+        func_800322A8((u8 *)actor, 2, 0);
+        actor->state++;
     }
-    func_8002FEA4((u8 *)obj, 0x3D, 0, 0);
+    func_8002FEA4((u8 *)actor, 0x3D, 0, 0);
 }
 
 /* If state == 0: func_800322A8(rec, 3, 0), state++. */

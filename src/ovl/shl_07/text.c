@@ -13,8 +13,8 @@ extern u32 Shl07_state_handlers[];
 /* Runs the state handler of a stage record: calls the function that the table Shl07_state_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 /* Runs the shell state selected by f08 through its local handler table.
  * Called by the shell overlay entry table; the shell operation is in its state handlers.
- * Proposed Stg_dispatch_state; family copies outside this pool. */
-void func_800D8804(StgRec *obj) {
+ * Family name; the main and stage copies keep their address names (other lanes). */
+void Stg_dispatch_state(StgRec *obj) {
     PS1_FN(StgFn, Shl07_state_handlers[obj->f08])(obj);
 }
 
@@ -35,90 +35,92 @@ extern u8 D_80089ADA;
 extern u8 D_8008A310[];
 extern u8 D_800A3B40[];
 extern s8 D_800B56E0;
-/* Proposed Shl07_attraction_speeds; deferred with the body-edit lint rollback. */
-extern s16 D_800D8C30[];
+extern s16 Shl07_attraction_speeds[];
 s32 func_8004B5CC(StgPos *dst, StgPos *src, s32 arg2, void *arg3);
 
-/* Per frame: f0B++. obj = the PL_WORK func_80036294(f0C) returns; near = its pos; r =
- * func_80037634(D_800B51B0, 7); speed = D_800D8C30[D_800B56E0]. Loops over the 0x40 entries of
+/* Per frame: f0B++. owner = the PL_WORK func_80036294(f0C) returns; owner_pos = its pos; radius =
+ * func_80037634(D_800B51B0, 7); speed = Shl07_attraction_speeds[D_800B56E0]. Loops over the 0x40 entries of
  * D_800A3B40 (0x48 bytes apart); for an entry whose kind byte (read signed) is nonzero, f2 == 0x87
- * and f08 < 5, it skips the entry unless each axis of near - f38 lies in -r..r and the squared
- * distance is below r * r. For an entry that passes: dir = the normalised (near - f38)
+ * and f08 < 5, it skips the entry unless each axis of owner_pos - f38 lies in -radius..radius and the squared
+ * distance is below radius * radius. For an entry that passes: dir = the normalised (owner_pos - f38)
  * (VectorNormalS); with speed > 0, f38.x and f38.z move by (dir * speed) >> 12 and f38 is then run
  * through func_8004B5CC(&cur, &old, 1, D_8008A310 + f0A * 0xC); with speed <= 0, f38 is set to
- * near minus ((rand() & 0x1F) - 0x10) times dir >> 12 on x and z, y = near.y - 0x8C,
- * and the loop stops. After the loop: when obj->f170 == 7, the halfword at obj+0x532 is tested; if
+ * owner_pos minus ((rand() & 0x1F) - 0x10) times dir >> 12 on x and z, y = owner_pos.y - 0x8C,
+ * and the loop stops. After the loop: when owner->f170 == 7, the halfword at owner+0x532 is tested; if
  * it is 0, func_8001A008(0x12C, 0, 0) and then falls to func_80031930(rec); otherwise it is
- * decremented unless it is 0x7FFF and, if the byte at obj+0x100 is above D_80089ADA,
+ * decremented unless it is 0x7FFF and, if the byte at owner+0x100 is above D_80089ADA,
  * func_8001A008(0x12C, 0, 0) and then func_80031930(rec), else the function returns. When f170 is
  * not 7 it calls func_80031930(rec) directly. */
 /* Moves nearby variant-0x87 effects toward the owner using the selected radius and speed.
  * A nonpositive speed relocates one effect; positive speed applies collision-adjusted motion.
  * Updates the owner timer and releases this shell when its activity gates fail. */
-/* Proposed Shl07_attract_effects; deferred because the rename selects lint that needs a body edit. */
-void func_800D888C(StgRec *rec) {
-    StgPos near;
+void Shl07_attract_effects(StgRec *rec) {
+    StgPos owner_pos;
     StgPos dir;
-    StgPos old;
-    StgPos cur;
-    VECTOR vec;
-    PL_WORK *obj;
-    StgFx *fx;
-    s32 r;
+    StgPos prev_pos;
+    StgPos moved_pos;
+    VECTOR to_owner;
+    PL_WORK *owner;
+    StgFx *effect;
+    s32 radius;
     s32 speed;
     u32 i; /* unsigned: the loop test is sltiu */
     s16 timer;
+    s32 dx, dy, dz; /* each axis difference, also stored in to_owner for VectorNormalS */
 
     rec->f0B++;
-    obj = (PL_WORK *)func_80036294(rec->f0C);
-    near = obj->pos;
-    r = func_80037634(D_800B51B0, 7);
-    speed = D_800D8C30[D_800B56E0];
+    owner = (PL_WORK *)func_80036294(rec->f0C);
+    owner_pos = owner->pos;
+    radius = func_80037634(D_800B51B0, 7);
+    speed = Shl07_attraction_speeds[D_800B56E0];
     for (i = 0; i < 0x40; i++) {
-        fx = (StgFx *)(D_800A3B40 + i * 0x48); /* PS1-layout */
-        if (*(s8 *)&fx->kind != 0 /* lb: kind is read signed here */ && fx->f2 == 0x87 && fx->f08 < 5) {
-            dir = fx->f38;
-            vec.vx = near.x - dir.x;
-            if ((u32)(r * 2) < (u32)(vec.vx + r)) {
+        effect = (StgFx *)(D_800A3B40 + i * 0x48); /* PS1-layout */
+        if (*(s8 *)&effect->kind != 0 /* lb: kind is read signed here */ && effect->f2 == 0x87 && effect->f08 < 5) {
+            dir = effect->f38;
+            dx = owner_pos.x - dir.x;
+            to_owner.vx = dx;
+            if ((u32)(radius * 2) < (u32)(dx + radius)) {
                 continue;
             }
-            vec.vy = near.y - dir.y;
-            if ((u32)(r * 2) < (u32)(vec.vy + r)) {
+            dy = owner_pos.y - dir.y;
+            to_owner.vy = dy;
+            if ((u32)(radius * 2) < (u32)(dy + radius)) {
                 continue;
             }
-            vec.vz = near.z - dir.z;
-            if ((u32)(r * 2) < (u32)(vec.vz + r)) {
+            dz = owner_pos.z - dir.z;
+            to_owner.vz = dz;
+            if ((u32)(radius * 2) < (u32)(dz + radius)) {
                 continue;
             }
-            if ((u32)(vec.vx * vec.vx + vec.vy * vec.vy + vec.vz * vec.vz) < (u32)(r * r)) {
-                VectorNormalS(&vec, (SVECTOR *)&dir);
-                old = fx->f38;
+            if ((u32)(dx * dx + dy * dy + dz * dz) < (u32)(radius * radius)) {
+                VectorNormalS(&to_owner, (SVECTOR *)&dir);
+                prev_pos = effect->f38;
                 if (speed > 0) {
-                    fx->f38.x = fx->f38.x + ((dir.x * speed) >> 12);
-                    fx->f38.z = fx->f38.z + ((dir.z * speed) >> 12);
-                    cur = fx->f38;
-                    func_8004B5CC(&cur, &old, 1, D_8008A310 + fx->f0A * 0xC);
-                    fx->f38.x = cur.x;
-                    fx->f38.y = cur.y;
-                    fx->f38.z = cur.z;
+                    effect->f38.x = effect->f38.x + ((dir.x * speed) >> 12);
+                    effect->f38.z = effect->f38.z + ((dir.z * speed) >> 12);
+                    moved_pos = effect->f38;
+                    func_8004B5CC(&moved_pos, &prev_pos, 1, D_8008A310 + effect->f0A * 0xC);
+                    effect->f38.x = moved_pos.x;
+                    effect->f38.y = moved_pos.y;
+                    effect->f38.z = moved_pos.z;
                 } else {
-                    fx->f38.x = near.x - ((dir.x * ((rand() & 0x1F) - 0x10)) >> 12);
-                    fx->f38.y = near.y - 0x8C;
-                    fx->f38.z = near.z - ((dir.z * ((rand() & 0x1F) - 0x10)) >> 12);
+                    effect->f38.x = owner_pos.x - ((dir.x * ((rand() & 0x1F) - 0x10)) >> 12);
+                    effect->f38.y = owner_pos.y - 0x8C;
+                    effect->f38.z = owner_pos.z - ((dir.z * ((rand() & 0x1F) - 0x10)) >> 12);
                     break;
                 }
             }
         }
     }
-    if (obj->f170 == 7) {
-        timer = *(s16 *)((u8 *)obj + 0x532); /* PS1-layout */
+    if (owner->f170 == 7) {
+        timer = *(s16 *)((u8 *)owner + 0x532); /* PS1-layout */
         if (timer == 0) {
             func_8001A008(0x12C, 0, 0);
         } else {
             if (timer != 0x7FFF) {
-                *(s16 *)((u8 *)obj + 0x532) = timer - 1; /* PS1-layout */
+                *(s16 *)((u8 *)owner + 0x532) = timer - 1; /* PS1-layout */
             }
-            if (*((u8 *)obj + 0x100) > D_80089ADA) { /* PS1-layout */
+            if (*((u8 *)owner + 0x100) > D_80089ADA) { /* PS1-layout */
                 func_8001A008(0x12C, 0, 0);
             } else {
                 return;

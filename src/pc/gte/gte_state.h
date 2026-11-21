@@ -45,8 +45,10 @@ void pc_gte_mtc2(uint32_t n, uint32_t value);
 uint32_t pc_gte_cfc2(uint32_t n);
 void pc_gte_ctc2(uint32_t n, uint32_t value);
 
-/* LWC2 / SWC2: a 32-bit little-endian word at a host address, through MTC2 / MFC2 of data register n (0..31). */
+/* LWC2 reads the little-endian value at a host address through MTC2 of data register n (0..31).
+ * The 16-bit data registers require only two readable bytes. */
 void pc_gte_lwc2(uint32_t n, const void *addr);
+/* SWC2 writes the full 32-bit little-endian MFC2 result. */
 void pc_gte_swc2(uint32_t n, void *addr);
 
 /* Execute one COP2 command word (bits 0-24 count; the 0100101b prefix in bits 25-31 is not looked at). A command

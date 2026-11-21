@@ -179,11 +179,11 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 | F304 (224 x5) | st10 func_8010A584 | text_80108C68 | FUNCTIONAL | 12 | as st06 | s2/s3 alloc | - | y | OUT: regalloc |
 | F378 (212 x4) | st0a func_8010A350 | text_80108794 | FUNCTIONAL | 13 | functd7, famport3 | D7 single use rec+0x2E8 | Stg_timed_retreat_step st0c/st10/st11 (famport3, typed StgSub2E8 2+ fields) | n | IN(a): sibling's typed sub-record form; check st0a field offsets |
 | F675 (836 x2) | st00 func_8011085C | text_8010A9C8 | FUNCTIONAL | 13 | families13, stageasm19/47, stagefam4 | prologue addiu order (s4 before s1) | - | n | OUT: regalloc order; all 6 statement orders tried |
-| F271 (776 x5) | st00 func_8010324C | text_80102C9C | FUNCTIONAL | 14 | hard-st00, swfix, farmperm4, farmhits7/8/23, stageasm33-55, stagefam1 | cross-jump merges final negation | - | y | OUT: better forms negate twice/not equivalent |
-| F271 (776 x5) | st09 func_80104430 | text_80103E80 | FUNCTIONAL | 14 | as st00 | cross-jump | - | y | OUT: no new angle |
-| F271 (776 x5) | st14 func_80106E00 | text_80106850 | FUNCTIONAL | 14 | as st00 | cross-jump | - | y | OUT: no new angle |
-| F271 (776 x5) | st1a func_80108318 | text_80107D68 | FUNCTIONAL | 14 | as st00 | cross-jump | - | y | OUT: no new angle |
-| F271 (776 x5) | st1d func_80106560 | text_80105FB0 | FUNCTIONAL | 14 | as st00 | cross-jump | - | y | OUT: no new angle |
+| F271 (776 x5) | st00 Stg_bounce_update | text_80102C9C | FUNCTIONAL | 14 | hard-st00, swfix, farmperm4, farmhits7/8/23, stageasm33-55, stagefam1 | cross-jump merges final negation | - | y | OUT: better forms negate twice/not equivalent |
+| F271 (776 x5) | st09 Stg_bounce_update | text_80103E80 | FUNCTIONAL | 14 | as st00 | cross-jump | - | y | OUT: no new angle |
+| F271 (776 x5) | st14 Stg_bounce_update | text_80106850 | FUNCTIONAL | 14 | as st00 | cross-jump | - | y | OUT: no new angle |
+| F271 (776 x5) | st1a Stg_bounce_update | text_80107D68 | FUNCTIONAL | 14 | as st00 | cross-jump | - | y | OUT: no new angle |
+| F271 (776 x5) | st1d Stg_bounce_update | text_80105FB0 | FUNCTIONAL | 14 | as st00 | cross-jump | - | y | OUT: no new angle |
 | F189 (1032 x6) | st0a func_801131C4 | text_8010F1F0 | FUNCTIONAL | 14 | devsweep2/3, famport3, farmhits25, stageasm44/47/56, sweep98 | store order (D10) | st05:Stg_shot_init, st0c:Stg_shot_init, st10:func_8010AF9C MATCHING; 11-01 | n | IN(a): port sibling C |
 | F189 (1032 x6) | st11 func_801076F8 | text_801041A4 | FUNCTIONAL | 14 | devsweep2/3, famport3, farmhits25, stageasm44-56, sweep98 | store order | st05/st0c/st10 MATCHING; 11-01 store order | n | IN(a): port sibling C; functest exists |
 | F189 (1032 x6) | st17 func_801128C4 | text_8010C36C | FUNCTIONAL | 14 | devsweep2/3, famport3, farmhits25, stageasm44-56, sweep98 | regalloc local + store order | st05/st0c/st10 MATCHING; 11-01 | n | IN(a): drop the local, use sibling C |
@@ -237,13 +237,13 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 | F760 (360 x2) | st00 func_8010C6B8 | text_8010A9C8 | FUNCTIONAL | 40 | families3, smallasm2, stageasm19/45/47/51, swfix14, farmhits24, stagefam6 | fake overlapping view / volatile slot walker | 11-01 array-walking cursor (stagefam6 marked In) | n | IN(b): slot walker as typed array cursor |
 | F445 (572 x3) | st05 func_8012A16C | text_8011A194 | FUNCTIONAL | 41 | families9/10/12, smallasm2, stageasm3-53, sweep100, stagefam2 | speed diff / flag lifetime | - (st06/st08 siblings ASM) | y | OUT: far, three farm searches |
 | F687 (692 x2) | st00 func_80108220 | text_80106B10 | FUNCTIONAL | 41 | families11, stageasm19/29/47 | load order / regalloc in patrol branches | st09 func_801106F0 MATCHING | n | IN(a): port sibling form; risk s16[4] rect table decls |
-| F436 (700 x3) | st13 func_80108090 | text_80104F90 | FUNCTIONAL | 41 | as st0e | as st0e | - | y | OUT: far |
+| F436 (700 x3) | st13 Stg_row_spawn_walk | text_80104F90 | FUNCTIONAL | 41 | as st0e | as st0e | - | y | OUT: far |
 | F760 (360 x2) | st02 func_80102ADC | text | FUNCTIONAL | 42 | families3, smallasm2, stageasm19/45/47/51, swfix14, farmhits24, stagefam6 | fake overlapping view / volatile slot walker | 11-01 array-walking cursor (stagefam6 marked In) | n | IN(b): slot walker as typed array cursor |
 | F193 (644 x6) | st0c func_80101E90 | text | FUNCTIONAL | 42 | stagefam3:75 | as st06 | 10-26 typed sub-record + 11-01 store order | n | IN(b): as st06 |
 | F339 (920 x4) | st09 func_801174E0 | text_80116C14 | FUNCTIONAL | 42 | stageasm49, stagefam5, farmhits24 | alloc/scheduling (shared packet tails) | - | y | OUT: search done, no device-free angle |
 | F339 (920 x4) | st11 func_801090A8 | text_80108DA4 | FUNCTIONAL | 42 | same | same | - | y | OUT: search done |
 | F129 (424 x8) | st08 func_8010B0A0 | text_801077AC | FUNCTIONAL | 43 | as st03 | diff register, f44 order | - | y | OUT: regalloc, far |
-| F18 (552 x18) | st03 func_80108EC0 | text_801048E0 | FUNCTIONAL | 43 | devsweep2, card-t9zw, sweep76 | u16 copy of z term + s16 depth | 17 MATCHING sibs (st12 via sweep76); narrow width 10-23 | n | IN(a): port sibling C; check its u16 copy is asm-shown width |
+| F18 (552 x18) | st03 Stg_wander_pick | text_801048E0 | FUNCTIONAL | 43 | devsweep2, card-t9zw, sweep76 | u16 copy of z term + s16 depth | 17 MATCHING sibs (st12 via sweep76); narrow width 10-23 | n | IN(a): port sibling C; check its u16 copy is asm-shown width |
 | F129 (424 x8) | st05 func_80123878 | text_8011A194 | FUNCTIONAL | 44 | as st03; families3 permuter best 2005 | diff register, f44 order | - | y | OUT: regalloc, far from 8 lines |
 | F129 (424 x8) | st12 func_80106F28 | text_80105994 | FUNCTIONAL | 44 | as st03 | diff register, f44 order | - | y | OUT: regalloc, far |
 | F129 (424 x8) | st19 func_8010B64C | text_80107898 | FUNCTIONAL | 44 | as st03 | diff register, f44 order | - | y | OUT: regalloc, far |
@@ -276,8 +276,8 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 | F193 (644 x6) | st0a Stg_actor_shadow_step | text | FUNCTIONAL | 92 | sweep100, farmhits | store order (`p->y -= 0x28` move) | 11-01 independent store order never a device | y | IN(b): apply the store move |
 | F193 (644 x6) | st10 Stg_actor_shadow_step | text | FUNCTIONAL | 92 | stagefam3 | as st06 | 10-26 typed sub-record + 11-01 store order | n | IN(b): as st06 |
 | F193 (644 x6) | st11 func_801007CC | text | FUNCTIONAL | 92 | stagefam3 | as st06 | 10-26 typed sub-record + 11-01 store order | n | IN(b): as st06 |
-| F436 (700 x3) | st0e func_8010C968 | text_80109094 | FUNCTIONAL | 100 | families4/5, farmhits7/23, stageasm33-55, sweep71-77, stagefam4 | dispatch/skip latch structure | - | y | OUT: far |
-| F436 (700 x3) | st14 func_80104058 | text_801011D4 | FUNCTIONAL | 100 | as st0e | as st0e | - | y | OUT: far |
+| F436 (700 x3) | st0e Stg_row_spawn_walk | text_80109094 | FUNCTIONAL | 100 | families4/5, farmhits7/23, stageasm33-55, sweep71-77, stagefam4 | dispatch/skip latch structure | - | y | OUT: far |
+| F436 (700 x3) | st14 Stg_row_spawn_walk | text_801011D4 | FUNCTIONAL | 100 | as st0e | as st0e | - | y | OUT: far |
 | F348 (456 x4) | st0c func_801084C8 | text_80105868 | FUNCTIONAL | 101 | same | regalloc | - | y | OUT: regalloc, search done |
 | F348 (456 x4) | st10 func_801081EC | text_8010558C | FUNCTIONAL | 109 | same | regalloc | - | y | OUT: regalloc, search done |
 | F348 (456 x4) | st11 func_80106E04 | text_801041A4 | FUNCTIONAL | 109 | same | regalloc | - | y | OUT: regalloc, search done |
@@ -346,7 +346,7 @@ The r2 dispositions supersede the F18/F354/F499 tier claims and settle F274. Oth
 | F268 | st09 func_8010A13C, st1a func_8010CBD4 | 2fd58fe70 | st00 func_80106B10 body | none existed |
 | F499 | st03 func_80113DB8 | 6fb07d54b | st13 func_8011465C body (`last` temp; ruling question) | kept, PASS |
 | F687 | st00 func_80108220 | db962b56b | st09 func_801106F0 body | kept, PASS |
-| F18 | st03 func_80108EC0 | cec183b49 | st12 func_80102E44 body | kept, PASS |
+| F18 | st03 Stg_wander_pick | cec183b49 | st12 Stg_wander_pick body | kept, PASS |
 
 Not matched:
 - F193 st05 func_8010A9EC: 6 lines / 280 unchanged; 7 forms tried, all 280-290. The earlier permuter best (240) moves the `-= 0x28`
@@ -508,7 +508,7 @@ Individual entry ranking (all 58 measurements, current linked ELF; before retain
 
 - F193: expanded shared fixture `st0a_Stg_actor_shadow_step` exercises all five changed copies, state/flag combinations, countdown and release edges, transform snapshots, real effect argument extent and full call order. PASS 578,233 checks. Moving the shadow-y subtraction before the overlapping shadow copy was killed; restored fixture PASS.
 - F129: existing independent assembly-register model and call log retained. `st03_func_8011137C` PASS 1,217 checks. Disabling the absolute heading gap was killed; restored fixture PASS.
-- F436: existing whole-RAM assembly model, literal scenes, query order and seeded cases for all three members retained. `st13_func_80108090` PASS 1,219 checks. Copying row y into spawn z was killed; restored fixture PASS.
+- F436: existing whole-RAM assembly model, literal scenes, query order and seeded cases for all three members retained. `st13_Stg_row_spawn_walk` PASS 1,219 checks. Copying row y into spawn z was killed; restored fixture PASS.
 - F339: extended `st14_func_80112868` over four copies, row indices 0/1/3, modes 0/1/2/3/255, both directions, enabled/disabled flag and boundary phases. Expected GPU packet bytes, links, cursor, ordering table and flag query remain independently specified. PASS 10,801 checks. Shortening the first strip height by one was killed; restored fixture PASS.
 - F348: existing assembly-derived helper-store and record/player model retained across all four copies and angle boundaries. The test compares complete actor/player state using real pitch and angle callees; it is not a separate full call trace. The target-store-zero mutant was killed; restored fixture PASS (6,913 checks).
 

@@ -419,7 +419,7 @@ void func_80120A0C(StgRec *rec) {
 }
 
 /* The pair at +0xAC = the pair at +0x14; RotMatrixYXZ(rot at +0x54, matrix at +0x8C); ScaleMatrix(matrix, scale_val on each axis). */
-void func_80120A2C(StgFx *fx_rec, s16 scale_val) {
+void Stg_fx_matrix_build(StgFx *fx_rec, s16 scale_val) {
     VECTOR scale;
     MATRIX *mtx;
 
@@ -435,7 +435,7 @@ void func_80120A2C(StgFx *fx_rec, s16 scale_val) {
 extern s16 D_8012B91C[];
 extern s16 D_8012B91E[];
 
-/* Switch on f08. Case 0: clears f0C, f0D, the word at +0x64, f54, f58, f70, the word at +0x74; fB4 = 0x808080; f00 |= 6; func_80120A2C(r, 0x200); f02 = 4, f03 = 8, func_8002F9C4(r, r + 3), f02 = 0x29, f08 += 1. Case 1: while f0D is 0 compares pos.z (f56 == 0x800) or pos.x (f56 == 0x400) with D_8012B91C[f0C * 2] and sets f0D = 8 on reaching it; when f0D is then 8: if D_8012B91E[f0C * 2] is 0, func_800318D8(r) and return, else f0C += 1. While f0D is nonzero: f56 += D_8012B91E[(f0C - 1) * 2], f0D -= 1. Then func_8002FEA4(r, f44, 0, 0), pos.y = func_80048E6C(r), f20 = pos.y << 16, func_80120A2C(r, 0x200). */
+/* Switch on f08. Case 0: clears f0C, f0D, the word at +0x64, f54, f58, f70, the word at +0x74; fB4 = 0x808080; f00 |= 6; Stg_fx_matrix_build(r, 0x200); f02 = 4, f03 = 8, func_8002F9C4(r, r + 3), f02 = 0x29, f08 += 1. Case 1: while f0D is 0 compares pos.z (f56 == 0x800) or pos.x (f56 == 0x400) with D_8012B91C[f0C * 2] and sets f0D = 8 on reaching it; when f0D is then 8: if D_8012B91E[f0C * 2] is 0, func_800318D8(r) and return, else f0C += 1. While f0D is nonzero: f56 += D_8012B91E[(f0C - 1) * 2], f0D -= 1. Then func_8002FEA4(r, f44, 0, 0), pos.y = func_80048E6C(r), f20 = pos.y << 16, Stg_fx_matrix_build(r, 0x200). */
 void func_80120AAC(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
 
@@ -451,7 +451,7 @@ void func_80120AAC(ObjHdr *h) {
         STG_SET_BYTE_QUAD(r->f74, r->f75, r->f76, r->f77, 0, 0, 0, 0);
         r->fB4 = 0x808080;
         r->f00 |= 6;
-        func_80120A2C((StgFx *)r, 0x200);
+        Stg_fx_matrix_build((StgFx *)r, 0x200);
         r->f02 = 4;
         r->f03 = 8;
         func_8002F9C4((u8 *)r, (u8 *)r + 3); /* PS1-layout: the byte pair at 0x03 */
@@ -485,7 +485,7 @@ void func_80120AAC(ObjHdr *h) {
         func_8002FEA4((u8 *)r, r->f44, 0, 0);
         r->pos.y = func_80048E6C((u8 *)r);
         r->f20 = (u32)r->pos.y << 16;
-        func_80120A2C((StgFx *)r, 0x200);
+        Stg_fx_matrix_build((StgFx *)r, 0x200);
         return;
     }
 }
@@ -766,64 +766,66 @@ void func_801215CC(StgRec *effect) {
  * jittering the points by rand() on the way; f09 is the frame counter (its top 3 bits pick how many points shift colour, the low 5 the
  * fade), and every 32nd frame the point that wraps is reset from the base point D_8012B954[f0E] (y from D_8012B984 when f26 is 1).
  * When f09 wraps, f0A toggles. */
-void func_801216D8(StgRec *r) {
-    StgFx *fx = (StgFx *)r;
-    u32 *p;
-    u8 hi;  /* stays u8: u32 or s32 gives 51 differing lines (1016 -> 1020 B) */
-    s8 cnt; /* stays s8: s32 gives 77 differing lines (1016 -> 1000 B) */
-    s8 sub; /* stays s8: s32 gives 86 differing lines (1016 -> 1000 B) */
-    s8 i;   /* stays s8: the original's loop increment (0x80121A48 addiu s3,v0,1) is followed by sll/sra 24 before the bound test (0x80121A50..0x80121A58, slti 16), a signed-byte narrowing; as a plain s32 it gives 84 differing lines (1016 -> 988 B) */
-    u8 col; /* stays u8: u32 or s32 gives 111 differing lines (1016 -> 996 B) */
-    s32 x;  /* the x offset of the third vertex on its own: folded into the p[6] expression, cc1 adds 0x100 to col * 16 instead (6 differing lines) */
+/* Draw and jitter 16 textured quads when enabled, fading through the frame phases.
+ * Restore one point at each phase wrap and alternate the two point groups on frame wrap. */
+void Stg_step_jittered_quad_effect(StgRec *record) {
+    StgFx *effect = (StgFx *)record;
+    u32 *packet;
+    u8 phase;  /* stays u8: u32 or s32 gives 51 differing lines (1016 -> 1020 B) */
+    s8 wrap_point; /* stays s8: s32 gives 77 differing lines (1016 -> 1000 B) */
+    s8 phase_frame; /* stays s8: s32 gives 86 differing lines (1016 -> 1000 B) */
+    s8 point;   /* stays s8: the original's loop increment (0x80121A48 addiu s3,v0,1) is followed by sll/sra 24 before the bound test (0x80121A50..0x80121A58, slti 16), a signed-byte narrowing; as a plain s32 it gives 84 differing lines (1016 -> 988 B) */
+    u8 shade_index; /* stays u8: u32 or s32 gives 111 differing lines (1016 -> 996 B) */
+    s32 third_vertex_x;  /* the x offset of the third vertex on its own: folded into the packet[6] expression, cc1 adds 0x100 to shade_index * 16 instead (6 differing lines) */
 
-    if (fx->f0F == 1) {
-        hi = fx->f09 >> 5;
-        cnt = 16 - hi;
-        if (fx->f0A != 0) {
-            cnt -= 8;
-        } else if (cnt == 16) {
-            cnt = 0;
+    if (effect->f0F == 1) {
+        phase = effect->f09 >> 5;
+        wrap_point = 16 - phase;
+        if (effect->f0A != 0) {
+            wrap_point -= 8;
+        } else if (wrap_point == 16) {
+            wrap_point = 0;
         }
-        sub = fx->f09 - ((u32)hi << 5);
-        for (i = 0; i < 16; i++) {
-            if (i >= cnt) {
-                col = i - cnt;
+        phase_frame = effect->f09 - ((u32)phase << 5);
+        for (point = 0; point < 16; point++) {
+            if (point >= wrap_point) {
+                shade_index = point - wrap_point;
             } else {
-                col = i + hi + fx->f0A * 8;
+                shade_index = point + phase + effect->f0A * 8;
             }
-            p = func_8002D464();
-            if (!(fx->f09 & 1)) {
-                D_8012BB88[*(s8 *)&fx->f0E][i].x -= rand() & 7;
-                D_8012BB88[*(s8 *)&fx->f0E][i].z -= rand() & 3;
+            packet = func_8002D464();
+            if (!(effect->f09 & 1)) {
+                D_8012BB88[*(s8 *)&effect->f0E][point].x -= rand() & 7;
+                D_8012BB88[*(s8 *)&effect->f0E][point].z -= rand() & 3;
             }
-            D_8012BB88[*(s8 *)&fx->f0E][i].y -= rand() & 7;
-            p[1] = 0x2E404040 - col * 0x40404 - (sub / 8) * 0x10101;
-            p[2] = (u16)D_8012BB88[*(s8 *)&fx->f0E][i].x | ((u32)(s32)D_8012BB88[*(s8 *)&fx->f0E][i].y << 16);
-            /* store order p[1], p[2], p[4], p[6], p[7], p[9], p[3], p[5], p[8] kept for the match: in index order 59 lines differ */
-            p[4] = D_8012BB88[*(s8 *)&fx->f0E][i].z;
-            x = sub / 2 + 0x100;
-            p[6] = col * 16 + x;
-            p[7] = 0x201F;
-            p[9] = 0x203F;
-            p[3] = 0x3D48001F;
-            p[5] = 0x4E003F;
-            p[8] = 0;
-            if (sub == 0x1F) {
-                if (i == cnt - 1 || (cnt == 0 && i == 15)) {
-                    D_8012BB88[*(s8 *)&fx->f0E][i].x = D_8012B954[*(s8 *)&fx->f0E].x - (rand() & 0x7F);
-                    D_8012BB88[*(s8 *)&fx->f0E][i].y = D_8012B954[*(s8 *)&fx->f0E].y;
-                    D_8012BB88[*(s8 *)&fx->f0E][i].z = D_8012B954[*(s8 *)&fx->f0E].z - (rand() & 0x7F);
-                    if (fx->f26 == 1) {
-                        D_8012BB88[*(s8 *)&fx->f0E][i].y = D_8012B984[*(s8 *)&fx->f0E];
+            D_8012BB88[*(s8 *)&effect->f0E][point].y -= rand() & 7;
+            packet[1] = 0x2E404040 - shade_index * 0x40404 - (phase_frame / 8) * 0x10101;
+            packet[2] = (u16)D_8012BB88[*(s8 *)&effect->f0E][point].x | ((u32)(s32)D_8012BB88[*(s8 *)&effect->f0E][point].y << 16);
+            /* store order packet[1], packet[2], packet[4], packet[6], packet[7], packet[9], packet[3], packet[5], packet[8] kept for the match: in index order 59 lines differ */
+            packet[4] = D_8012BB88[*(s8 *)&effect->f0E][point].z;
+            third_vertex_x = phase_frame / 2 + 0x100;
+            packet[6] = shade_index * 16 + third_vertex_x;
+            packet[7] = 0x201F;
+            packet[9] = 0x203F;
+            packet[3] = 0x3D48001F;
+            packet[5] = 0x4E003F;
+            packet[8] = 0;
+            if (phase_frame == 0x1F) {
+                if (point == wrap_point - 1 || (wrap_point == 0 && point == 15)) {
+                    D_8012BB88[*(s8 *)&effect->f0E][point].x = D_8012B954[*(s8 *)&effect->f0E].x - (rand() & 0x7F);
+                    D_8012BB88[*(s8 *)&effect->f0E][point].y = D_8012B954[*(s8 *)&effect->f0E].y;
+                    D_8012BB88[*(s8 *)&effect->f0E][point].z = D_8012B954[*(s8 *)&effect->f0E].z - (rand() & 0x7F);
+                    if (effect->f26 == 1) {
+                        D_8012BB88[*(s8 *)&effect->f0E][point].y = D_8012B984[*(s8 *)&effect->f0E];
                     }
                 }
             }
         }
-        if (++fx->f09 == 0) {
-            if (fx->f0A != 0) {
-                fx->f0A = 0;
+        if (++effect->f09 == 0) {
+            if (effect->f0A != 0) {
+                effect->f0A = 0;
             } else {
-                fx->f0A = 1;
+                effect->f0A = 1;
             }
         }
     }

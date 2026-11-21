@@ -232,6 +232,7 @@ typedef struct {
 PS1_LAYOUT(Stg09HdlEnt, 8);
 
 /* Cutscene state machine on f06 (record argument; PL_WORK at D_800B51B0 and the record D_8011EA60[0] are also used). 0: once func_80042238(player) is nonzero, sets the player's kind = 3, f09 = 1, saved fixed position (0x58620000, 0xFDBF0000, 0x1D8B0000), saved rotation y = 0xDD4 and f448 = 0x30, sets a counter fC = 0x1E, calls func_8002EE90(0x3FE, 5) and ORs 3 into f00 and f06 of the scene record. 1: counts fC down and, when it reaches 0, sets fC = 0x24, f06 + 1, scene f09 = 1 and the halfword at +0xA = 0. 2: once Sce_flag_test(0x60D) is set, turns the player (f448 = 0xD on the first tick, then savedRot.y steps toward the scene record with func_80031BEC, step limit 0x20, until fC runs out, then f448 = 0x30 and f06 + 1); state 2 then always falls into 3: once Sce_flag_test(0xC) is set, func_80042314(player), f00 = 0, D_800A395C = 1, func_8002EE90(0x3FE, 0xA) and ORs 3 into f00 and f06 of the scene record. After the switch, while f06 is 1 or 2 it calls the handler named by the entry at fA4 unless its code is 0xFF; if func_8001DE84() is then nonzero it stops sounds and Moji (func_80100BF0, Moji_work_stop_all, func_80063BA8, Cd_enqueue_2(0, 1, 0), func_8001B314), sets f06 = 3, func_8001DA8C(0xC) and puts the player back at the fixed position with rotation y = 0x961. */
+/* Cutscene state machine on f06 (record argument; PL_WORK at D_800B51B0 and the record D_8011EA60[0] are also used). 0: once func_80042238(player) is nonzero, sets the player's kind = 3, f09 = 1, saved fixed position (0x58620000, 0xFDBF0000, 0x1D8B0000), saved rotation y = 0xDD4 and f448 = 0x30, sets a counter fC = 0x1E, calls func_8002EE90(0x3FE, 5) and ORs 3 into f00 and f06 of the scene record. 1: counts fC down and, when it reaches 0, sets fC = 0x24, f06 + 1, scene f09 = 1 and the halfword at +0xA = 0. 2: once Sce_flag_test(0x60D) is set, turns the player (f448 = 0xD on the first tick, then savedRot.y steps toward the scene record with func_80031BEC, step limit 0x20, until fC runs out, then f448 = 0x30 and f06 + 1); state 2 then always falls into 3: once Sce_flag_test(0xC) is set, func_80042314(player), f00 = 0, D_800A395C = 1, func_8002EE90(0x3FE, 0xA) and ORs 3 into f00 and f06 of the scene record. After the switch, while f06 is 1 or 2 it calls the handler named by the entry at fA4 unless its code is 0xFF; if func_8001DE84() is then nonzero it stops sounds and Moji (func_80100BF0, Moji_work_stop_all, func_80063BA8, Cd_enqueue_2(0, 1, 0), func_8001B314), sets f06 = 3, func_8001DA8C(0xC) and puts the player back at the fixed position with rotation y = 0x961. */
 void func_80100788(StgRec *h) {
     Stg09Cut *cut = (Stg09Cut *)h; /* PS1-layout */
     StgRec *scene = PS1_P(StgRec, D_8011EA60[0]);
@@ -768,7 +769,7 @@ typedef struct {
     s32 f5C;        /* 0x5C, the hit mask */
 } Stg1dGrp328E;
 PS1_LAYOUT(Stg1dGrp328E, 0x60);
-s32 func_80103170(StgRec *arg0);
+s32 Stg_branch_pick_weighted(StgRec *arg0);
 /* The same function as st1d's func_80103920 (identical asm: tools/families.py). */
 void func_801017F0(StgRec *r) {
     Stg1dGrp328E *g = (Stg1dGrp328E *)((u8 *)r + 0x328); /* PS1-layout */
@@ -828,7 +829,7 @@ void func_801017F0(StgRec *r) {
         }
         if ((r->f03 == 0) && (g->f36 == 0)) {
             if (func_80031DCC((VECTOR *)((u8 *)r + 0x1C /* PS1-layout */), r->f56, 0x100, (VECTOR *)&PS1_P(PL_WORK, g->f58)->fix /* PS1-layout: the saved address is the player's record */, PS1_P(PL_WORK, g->f58)->rot.y, 0x100) != 0) {
-                switch (func_80103170(r)) {
+                switch (Stg_branch_pick_weighted(r)) {
                 case 0:
                     g->flags |= 0x40;
                 case 1:
@@ -1328,7 +1329,7 @@ void func_8010265C(StgRec *r) {
     }
 }
 
-/* The group at 0x328 as func_80102844 uses it: a flag halfword (bit 0 = turn finished), a countdown timer, a counter cleared on entry and the address of the player record (PS1_P). */
+/* The group at 0x328 as Stg_approach_player uses it: a flag halfword (bit 0 = turn finished), a countdown timer, a counter cleared on entry and the address of the player record (PS1_P). */
 typedef struct {
     u16 flags;
     u8 pad02[0x2];
@@ -1342,7 +1343,7 @@ PS1_LAYOUT(Stg09Approach, 0x5C);
 /* Five-state approach of a st09 record towards the player: state 0 starts a 10 frame ramp that grows the field f46 (fed to func_8002FEA4),
  * state 2 waits for func_8004B414 to report bit 0x1000, state 3 waits 3 frames, then picks a turn step towards the player (a third of the
  * angle func_80031BEC finds) and state 4 turns the heading f56 by that step each frame, setting flag bit 0 once its 3 frames have run out. */
-void func_80102844(StgRec *rec) {
+void Stg_approach_player(StgRec *rec) {
     Stg09Approach *grp = (Stg09Approach *)((u8 *)rec + 0x328); /* PS1-layout */
     s32 turn_step;
 
@@ -1656,7 +1657,7 @@ slide:
 extern u8 D_8011DE30[];
 
 /* Sets f64 = 0 and f4C of the group at +0x328 to 0, then loops while f4C < 2: adds D_8011DE30[f4C] to f64 and stops when f64 > (f02 of the group & 0xF). Returns f4C. */
-s32 func_80103170(StgRec *r) {
+s32 Stg_branch_pick_weighted(StgRec *r) {
     StgGrp328 *s = (StgGrp328 *)((u8 *)r + 0x328); /* PS1-layout */
 
     r->f64 = 0;
@@ -1830,7 +1831,7 @@ void func_801035F4(u8 *h) {
 }
 
 s32 func_8003648C(void *, u8 *);
-s32 func_80105190(StgRec *arg0);
+s32 Stg_turn_pick_weighted(StgRec *arg0);
 s32 func_80105394(StgRec *arg0);
 extern u32 D_8011DE48[];
 
@@ -1853,7 +1854,7 @@ PS1_LAYOUT(Stg09Grp328BB, 0x44);
 
 /* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of func_80101580 with the state handler row D_8011DE48): flag 0x10 is set
  * when func_8003648C finds the +0x34C record in contact (unless +3 has 0x20), group flag 2 runs func_80105394; the handler runs; group flag 1 (state done) moves the phase
- * +9 (1 to +0xE, 6 to 5 when +0x6E is below 0x33, else 9 with flag 0x10 or func_80105190; any other the same without the 5), clears +0xA, bit 0x40 of +3 and the flag.
+ * +9 (1 to +0xE, 6 to 5 when +0x6E is below 0x33, else 9 with flag 0x10 or Stg_turn_pick_weighted; any other the same without the 5), clears +0xA, bit 0x40 of +3 and the flag.
  * Counts the group halfwords +0x34, +0x36 and +0xA down; with group flag 0x40 counts +0x38 down and on underflow starts an effect record (kind 5, 0x80, 0x41, the position)
  * and the sound 0xA1 at +0x180. */
 void func_801037E4(u8 *h) {
@@ -1883,18 +1884,18 @@ void func_801037E4(u8 *h) {
             } else if (g->flags & 0x10) {
                 rec->f09 = 9;
             } else {
-                func_80105190(rec);
+                Stg_turn_pick_weighted(rec);
             }
             break;
         default:
             if (g->flags & 0x10) {
                 rec->f09 = 9;
             } else {
-                func_80105190(rec);
+                Stg_turn_pick_weighted(rec);
             }
             break;
         }
-        *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         rec->f03 &= 0xBF;
         g->flags &= 0xFFFE;
     }

@@ -1,5 +1,6 @@
 #include "common.h"
 #include "ps1ptr.h"
+#include "cdring.h"
 #include "ps1ops.h"
 #include "psyq/libapi.h"
 #include "psyq/libcard.h"
@@ -112,7 +113,7 @@ void Fx_strip_draw(EffectRec *rec) {
     }
 }
 
-#ifdef NON_MATCHING /* FUNCTIONAL (1,040 B asm; m7-lane6big5 structured it, 1,056 B, docs/hard-m7-lane6.md); equiv: src/pc/functest/func_8006430C.c */
+#ifdef NON_MATCHING /* FUNCTIONAL (1,040 B asm; m7-lane6big5 structured it, 1,056 B, docs/hard-m7-lane6.md); equiv: src/pc/functest/Fx_grid_draw.c */
 extern s8 D_800B531A[]; /* mode 9's byte */
 extern u8 D_800B531B[]; /* modes 10 (bit 2) and 11 (bit 1) */
 extern s8 D_800B531C[]; /* mode 12's byte */
@@ -126,9 +127,8 @@ extern s8 D_800B531C[]; /* mode 12's byte */
  * the tens of the count D_800C1B8C / D_800C1B8D (with flag f, from 10 up); 6 and 8 the units of that count (with flag f); 9 to 12 the entry's word when flag f and the byte D_800B531A, bit 2 or bit 1 of
  * D_800B531B, or D_800B531C is set; any other mode is dropped. The record's slot byte is read twice at the end (as in Fx_strip_draw). The original reads the cell and the mode as one halfword
  * (the mode its signed high byte, so the end test is the halfword's sign) and keeps the count n from one entry to the next (a mode 9..12 that sets none would
- * test the one before; none does).
- * Proposed name: Fx_grid_draw. */
-void func_8006430C(EffectRec *rec) {
+ * test the one before; none does). */
+void Fx_grid_draw(EffectRec *rec) {
     FxItemEntry *ent = PS1_P(FxItemEntry, rec->word);
     u32 *prim;
     u32 *start;
@@ -253,7 +253,7 @@ void func_8006430C(EffectRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_8006430C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", Fx_grid_draw);
 #endif
 
 /* Four pointers (PS1 addresses, kept as words) to one of two sets of data tables, chosen by the mode byte. */
@@ -597,7 +597,6 @@ s32 func_80064FF0(s32 slot) {
 
 /* The save-data packer: builds the 0x1F00-byte save image in Cd_sector_ring (PS1-layout offsets throughout): the header frame (Save_header_build), the stage
  * and the eight display glyphs, then the fields of Game_work and Player_work and the six blocks. */
-extern u8 Cd_sector_ring[];
 extern u8 D_8008FA64[];  /* the title of the save */
 extern u8 D_80097FD4[];  /* the glyphs of the display digits */
 extern u8 Game_stage[];
@@ -622,7 +621,7 @@ void func_800176A4(void *src, void *dst, s32 count);  /* copies `count` 16-byte 
 void Save_image_build(void) {
     u8 *player = D_800B51B0;
     u8 *game = D_800C1B10;
-    u8 *image = Cd_sector_ring;
+    u8 *image = Cd_sector_ring.bytes;
     s8 glyph; /* asm: `sll v0,a1,24; sra v0,v0,24` narrows the counter (a1/v0) that an addiu steps */
 
     func_80067D10();
@@ -702,49 +701,49 @@ void Save_image_build(void) {
 #undef GW
 #undef PW
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80065384.c (pc_functest; the model is in savesum.h, written from the asm).
- * Near-match: 22 differing lines, same size (score 210). The original schedules the last seed's `seed_hi <<= 16; seed_hi |= seed_lo` later, among the
- * first block's set-up. A live-init + sum cursor form (i = 0 hoisted before the shift) matched but was refused as a placement device (solsw53 review). */
-/* Seals the save image in Cd_sector_ring (PS1-layout word indices): six blocks [first, end), each with a random seed word at end and three result words
- * after it: (seed ^ m0) + the rotate-16 sum, (seed ^ m1) + the odd-index sum and (seed ^ m2) + the even-index sum of word ^ (seed + index); then the four
- * combined words at 0x7BC..0x7BF. Proposed name: Save_image_seal. */
-void func_80065384(void) {
+/* Before a card write, seal the image in Cd_sector_ring. Seed each of its six
+ * blocks with two rand() calls, store three checksums after each seed, and write
+ * four combined words at 0x7BC..0x7BF (PS1-layout word indices). */
+void Save_image_seal(void) {
     u32 sum[3];
-    u32 *ring = (u32 *)Cd_sector_ring;
-    u32 i;
-    u32 word;
+    u32 *ring = Cd_sector_ring.words;
+    u32 index;
+    u32 payload;
     u32 seed_hi;
     u32 seed_lo;
 
-#define SAVE_SEED(n)        \
-    seed_hi = rand();       \
-    seed_lo = rand();       \
-    seed_hi <<= 16;         \
-    seed_hi |= seed_lo;     \
-    ((u32 *)Cd_sector_ring)[n] = seed_hi
+#define SAVE_SEED(n)    \
+    seed_hi = rand();   \
+    seed_lo = rand();   \
+    seed_hi <<= 16;     \
+    seed_hi |= seed_lo; \
+    Cd_sector_ring.words[n] = seed_hi
     SAVE_SEED(0x5C);
     SAVE_SEED(0x6C);
     SAVE_SEED(0x7C);
     SAVE_SEED(0xDC);
     SAVE_SEED(0x74C);
-    SAVE_SEED(0x7B8);
 #undef SAVE_SEED
-#define SAVE_SEAL(first, end, m0, m1, m2)        \
-    for (i = 0; i < 3; i++) {                    \
-        sum[i] = 0;                              \
-    }                                            \
-    for (i = first; i < end; i++) {              \
-        word = ring[i];                          \
-        sum[0] += (word << 16) | (word >> 16);   \
-        if (i & 1) {                             \
-            sum[1] += word ^ (ring[end] + i);    \
-        } else {                                 \
-            sum[2] += word ^ (ring[end] + i);    \
-        }                                        \
-    }                                            \
-    ring[end + 1] = (ring[end] ^ m0) + sum[0];   \
-    ring[end + 2] = (ring[end] ^ m1) + sum[1];   \
+    {
+        u32 seed_high = rand();
+        u32 seed_low = rand();
+        Cd_sector_ring.words[0x7B8] = (seed_high << 16) | seed_low;
+    }
+#define SAVE_SEAL(first, end, m0, m1, m2)            \
+    for (index = 0; index < 3; index++) {            \
+        sum[index] = 0;                              \
+    }                                                \
+    for (index = first; index < end; index++) {      \
+        payload = ring[index];                       \
+        sum[0] += (payload << 16) | (payload >> 16); \
+        if (index & 1) {                             \
+            sum[1] += payload ^ (ring[end] + index); \
+        } else {                                     \
+            sum[2] += payload ^ (ring[end] + index); \
+        }                                            \
+    }                                                \
+    ring[end + 1] = (ring[end] ^ m0) + sum[0];       \
+    ring[end + 2] = (ring[end] ^ m1) + sum[1];       \
     ring[end + 3] = (ring[end] ^ m2) + sum[2]
     SAVE_SEAL(0x00, 0x5C, 0x00000000, 0xE1E1E1E1, 0x57575757);
     SAVE_SEAL(0x60, 0x6C, 0xFFFFFFFF, 0x33333333, 0xCCCCCCCC);
@@ -758,9 +757,6 @@ void func_80065384(void) {
     ring[0x7BF] = ((ring[0x5F] + ring[0x6F]) ^ ring[0x5C]) + ((ring[0x7F] + ring[0xDF]) ^ ring[0x6C]) + ((ring[0x74F] + ring[0x7BB]) ^ ring[0x7C]);
     ring[0x7BC] = ~ring[0x7BD] + (ring[0x7BE] ^ 0xAAAAAAAA) + (ring[0x7BF] ^ 0x55555555);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80065384);
-#endif
 
 /* The load's unpacker, the inverse of Save_image_build: copies the loaded image's fields (the ring's copy in Player_work's and the save's areas) back into
  * Game_work and the stage and mode bytes, in the order of the original (its loads are grouped by the compiler, not by the source); the request bytes
@@ -785,10 +781,10 @@ extern u8 D_800C1B88[];
 extern u8 D_800C1B74[], D_800C1B75[]; /* Game_work +0x64 / +0x65, the timer set-up request bytes (scene.h): unsized, absolute at -G32 */
 extern s8 D_800C356D[];
 
-/* Restores the saved globals (D_800B5ED8.. and D_800B7AB0..) into Game_work and its neighbours,
- * zeroing the two counters at +0x66/+0x67 when they are out of range, and resets the related
- * state (D_800C3560 copy, D_800C3570 = 2, D_800C356D = 0). */
-void func_80065AA8(void) {
+/* Restores Game_work and related globals from the save buffers when Game_init_state sees mask 0x01
+ * at Game_work +0x82. Clears the two timer setup requests and zeroes the restored counters at
+ * +0x66/+0x67 when they are out of range. */
+void Game_restore_saved_work(void) {
     D_800C1B20[0] = D_800B5ED8[0];
     D_800C1B24[0] = D_800B5EDC[0];
     D_800C1B28[0] = D_800B5EE0[0];
@@ -844,12 +840,12 @@ void func_80065AA8(void) {
     D_800C356A[0] = D_800B5F78[0];
 }
 
-/* Checks the save image's checksums in Cd_sector_ring (func_80065384 made them; the layout is described above it): for each of the six blocks the
+/* Checks the save image's checksums in Cd_sector_ring (Save_image_seal made them; the layout is described above it): for each of the six blocks the
  * three sums are taken again from its words and seed word and compared with the three result words after the seed, then the four combined words; 3 at the
  * first one that differs, else 0. Called by Card_slot_save_load after a load that read the file. The blocks are written out, one SAVE_CHECK each. */
 s32 Save_image_check(void) {
     u32 sum[3];
-    u32 *ring = (u32 *)Cd_sector_ring;
+    u32 *ring = Cd_sector_ring.words;
     u32 i;
     u32 w;
 
@@ -926,7 +922,7 @@ PS1_LAYOUT(ResetWork, 0x210);
 extern u8 D_800C3558[];      /* a record; byte 0x15 is set (PS1-layout) */
 extern u8 D_800C3570[];      /* the byte at 0x18 of that record */
 
-/* Resets Game_work to its start state (Game_init_state calls it when bit 0 of +0x82 is clear, func_80065AA8 otherwise) and sets the mode
+/* Resets Game_work to its start state (Game_init_state calls it when bit 0 of +0x82 is clear, Game_restore_saved_work otherwise) and sets the mode
  * byte D_800C3570: 0xFF, or 2 outside stage 0 when flag 0x80 is clear; then byte 0x15 of D_800C3558 = 1. `rec` is one local set at the
  * top and used once at the end, with no call between (user 2026-11-02, mainrule1 r1 Q2). */
 void func_800664BC(void) {
@@ -1378,7 +1374,7 @@ s32 Save_image_check(void);
  * choice the record's 13- and 8-byte buffers go to the selected slot's pair, the byte before the 13-byte one comes from D_8008D029, the texts follow,
  * step 2, the sound 0x82; without one the wait counts down and at 0 the card is polled (Card_probe, 0 = no card: sub-state 2); step 2 waits for bit 30
  * (a nonzero choice leaves for sub-state 5; 0 shows the next text with the timer 0xF and step 3 (state 1) or step 10), else polls as step 1 does;
- * step 3 counts the timer down, packs and saves (Save_image_build, func_80065384, Card_file_write): 0 copies the ring's record buffers, step 4 and its
+ * step 3 counts the timer down, packs and saves (Save_image_build, Save_image_seal, Card_file_write): 0 copies the ring's record buffers, step 4 and its
  * text; 1, 2 and 4 leave for sub-states 2, 3 and 4 (and return 0); -1 and the rest show the failure text, step 4; step 4 leaves for sub-state 0 on
  * bit 19; step 10 counts down and loads (Card_file_read, then on 0 the checksums of Save_image_check): 0 is the text and step 11, 1 and 4 leave for
  * sub-states 2 and 4 (and return 0), -1, 3 (a read error or a bad checksum) and the rest show the failure text, step 4; step 11 sets state 3 and bit 0
@@ -1476,8 +1472,8 @@ s32 Card_slot_save_load(ScreenWork *w) {
         w->timer--;
         if (w->timer == 0) {
             Save_image_build();
-            func_80065384();
-            rec = Cd_sector_ring;
+            Save_image_seal();
+            rec = Cd_sector_ring.bytes;
             result = Card_file_write(D_80098A48, PS1_P(char, D_800980AC[D_80098A04]), rec, 0x1F00);
             switch (result) {
             case 0:
@@ -1519,7 +1515,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
     case 10:
         w->timer--;
         if (w->timer == 0) {
-            result = Card_file_read(D_80098A48, PS1_P(char, D_800980AC[D_80098A04]), Cd_sector_ring, 0x1F00);
+            result = Card_file_read(D_80098A48, PS1_P(char, D_800980AC[D_80098A04]), Cd_sector_ring.bytes, 0x1F00);
             if (result == 0) {
                 result = Save_image_check();
             }

@@ -1736,6 +1736,30 @@ def test_d16_refuses_the_pair_read_and_pads_outside_the_limits(body, why):
     assert len(hits) == 1 and why in hits[0][3], hits
 
 
+@pytest.mark.parametrize("pair,why", [
+    ("D_80010000[0], D_80010001[0]", None),
+    ("D_80010002, D_80010003", None),
+    ("D_80010000[0], D_80010003", "not adjacent"),
+    ("D_80010001[0], D_80010000[0]", "reverse address order"),
+    ("D_80010004, D_80010005", "declared u8"),
+    ("D_80010001[0], D_80010002", "not aligned"),
+    ("D_80010006[0], D_80010007", "declared u8"),
+    ("D_80010008, D_80010009", "not a byte object"),
+    ("D_80010000[0], a->b1", "not a member"),
+    ("D_80010002, unknown_address", "address"),
+])
+def test_d16_global_byte_pair_store(pair, why):
+    decls = ("extern u8 D_80010000[], D_80010001[], D_80010002, D_80010003, D_80010005;\n"
+             "extern s8 D_80010004;\n"
+             "extern u8 *D_80010006, D_80010007, D_80010009, unknown_address;\n"
+             "extern u16 D_80010008;\n")
+    hits = [h for h in lint(WIDE + decls + fn(f"    PS1_SET_BYTE_PAIR({pair}, 0, 0);", "void f(WideRec *a)")) if h[2] == "D16"]
+    if why is None:
+        assert hits == []
+    else:
+        assert len(hits) == 1 and why in hits[0][3], hits
+
+
 def test_matrix_padding_stays_refused_with_svector_pad_allowed():
     hits = [h for h in lint(WIDE + QUAD + fn("    STG_SET_HALF_PAIR(m->m[2][2], m->m[2][3], 0x1000, 0);", QUAD_HEADER)) if h[2] == "D16"]
     assert len(hits) == 1 and "out of bounds" in hits[0][3]
@@ -1929,3 +1953,99 @@ def test_cast_read_finds_bytepair2s_st13_site_as_it_was():
            "    if (((u32)rec->f80 <= 0x80000U) || (*(u16 *)Game_stage == 0x0A02)) {\n        rec->f08 = 1;\n    }\n}\n")
     sites = devicelint.source_ub_sites(src)["func_8010D408"]
     assert sites == [(4, "cast-read", "*(u16 *)Game_stage", "a 2-byte read through a cast over the 1-byte elements of the array `Game_stage` (s8[])")]
+
+
+# ps1-split (user 2026-11-19, R1/R2; m7-ps1split1): the named split macros of include/ps1ops.h carry the access; D17 flags what is
+# left by hand in the marked body.
+def test_d17_ps1_split_accepts_the_macro_form():
+    assert rules(marked("ps1-split, edited body", "    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA);")) == []
+    unset = "    s32 v;\n\n    PS1_RESIDUE(v);\n    if (v) {\n        a->f04 = 1;\n    }"
+    assert rules(marked("ps1-split, edited body", unset)) == []
+
+
+@pytest.mark.parametrize("body, shows", [
+    ("    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA) + *(s32 *)&a->f1D8;", "an access through a pointer cast"),
+    ("    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA) + *(u32 *)((u8 *)a + 0x1D8);", "an access through a pointer cast"),
+    ("    func_8002F9C4((s32 *)&a->f1D8);\n    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA);", "a scalar pointer cast of an address"),
+    ("    u32 *w = (u32 *)&a->f1D8;\n    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA) + *w;", "a scalar pointer cast of an address"),
+    ("    s32 v;\n    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA);\n    if (v) {\n        a->f04 = 1;\n    }", "never set"),
+    ("    a->f04 = 1;", "calls no ps1-split macro"),
+    # r2 review 2: the wide access through a named byte-pointer local, beside a legitimate split call
+    ("    u8 *p = &a->f74;\n    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA);\n    a->f08 = *(u32 *)p;",
+     "an access through a pointer cast"),
+    # r2 review 3: a read macro's argument is a read, not an initialization (a whole local, and a member of a local record)
+    ("    s16 v;\n    a->f04 = PS1_GET_HALF_PAIR_WORD(v, a->f1DA);", "reads the local `v`, which is never set"),
+    ("    StgPos p;\n\n    p.x = 1;\n    a->f04 = PS1_GET_HALF_PAIR_WORD(p.x, p.y);", "reads `p.y`, which is never set"),
+    ("    s32 w[4];\n\n    w[0] = 1;\n    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA) + w[3];", "reads `w[3]`, which is never set"),
+])
+def test_d17_ps1_split_flags_what_is_left_by_hand(body, shows):
+    hits = [h for h in lint(marked("ps1-split, edited body", body)) if h[2] == "D17"]
+    assert hits and any(shows in h[3] for h in hits), hits
+
+
+def test_d17_ps1_split_residue_initializer_clears_the_member_finding():
+    # the promoted packet functions' shape: PS1_RESIDUE on the exact member, then the read macro over it
+    body = "    StgPos p;\n\n    p.x = 1;\n    PS1_RESIDUE(p.y);\n    a->f04 = PS1_GET_HALF_PAIR_WORD(p.x, p.y);"
+    assert rules(marked("ps1-split, edited body", body)) == []
+    body = "    s32 w[4];\n\n    w[0] = 1;\n    PS1_RESIDUE(w[3]);\n    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA) + w[3];"
+    assert rules(marked("ps1-split, edited body", body)) == []
+    # the initializer clears only the lvalue it names
+    body = "    StgPos p;\n\n    p.x = 1;\n    PS1_RESIDUE(p.z);\n    a->f04 = PS1_GET_HALF_PAIR_WORD(p.x, p.y);"
+    hits = [h for h in lint(marked("ps1-split, edited body", body)) if h[2] == "D17"]
+    assert any("reads `p.y`" in h[3] for h in hits) and not any("`p.z`" in h[3] for h in hits), hits
+
+
+def test_d17_ps1_split_keeps_other_devices_flagged():
+    body = "    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA);\n" + D1_BODY
+    assert rules(marked("ps1-split, edited body", body)) == ["D1"]
+
+
+def test_d17_ps1_split_pair_store_macros_set_their_field_arguments():
+    # m7-ps1split2: an identity MATRIX local written word-wise through PS1_SET_HALF_PAIR_WORD; its field arguments are sets
+    body = ("    MATRIX m;\n\n    PS1_SET_HALF_PAIR_WORD(m.m[0][0], m.m[0][1], 0x1000);\n    PS1_SET_MATRIX_PAD_WORD(m, 0x1000);\n"
+            "    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA) + m.m[0][1] + m.m[2][2];")
+    src = marked("ps1-split, edited body", body)
+    assert sorted({h[2] for h in devicelint.lint_source(None, src, include_dir=devicelint.DEFAULT_INCLUDE)}) == []
+    assert devicelint._field_setter_count("PS1_GET_BYTE_PAIR_HALF") == 0 and devicelint._field_setter_count("STG_SET_BYTE_QUAD") == 4
+    # only the field arguments: a value argument stays a read, and a field the macro does not name stays unset
+    body = ("    MATRIX m;\n    s16 v;\n\n    PS1_SET_HALF_PAIR_WORD(m.m[0][0], m.m[0][1], v);\n"
+            "    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA) + m.m[1][0];")
+    hits = [h for h in lint(marked("ps1-split, edited body", body)) if h[2] == "D17"]
+    assert any("reads the local `v`" in h[3] for h in hits) and any("reads `m.m[1][0]`" in h[3] for h in hits), hits
+    # the set takes effect at the macro: a read before it is still a finding
+    body = ("    StgPos p;\n\n    a->f04 = PS1_GET_HALF_PAIR_WORD(p.x, p.y);\n    STG_SET_HALF_PAIR(p.x, p.y, 1, 2);")
+    hits = [h for h in lint(marked("ps1-split, edited body", body)) if h[2] == "D17"]
+    assert any("reads `p.x`" in h[3] for h in hits), hits
+
+
+def test_d17_pair_store_value_argument_reads_its_destination_unset():
+    # m7-ps1split2fix r1 (review finding 4): a pair store's field arguments are its destinations, but the store takes effect at the
+    # end of the call: a value argument of the same call that reads a destination field reads it unset (either arm)
+    body = ("    StgPos p;\n\n    PS1_SET_HALF_PAIR_WORD(p.x, p.y, p.x);\n"
+            "    a->f04 = PS1_GET_HALF_PAIR_WORD(p.x, p.y);")
+    hits = [h for h in lint(marked("ps1-split, edited body", body)) if h[2] == "D17"]
+    assert any("reads `p.x`" in h[3] for h in hits), hits
+    # the same through the four-argument stage alias
+    body = ("    StgPos p;\n\n    STG_SET_HALF_PAIR(p.x, p.y, 1, p.y);\n"
+            "    a->f04 = PS1_GET_HALF_PAIR_WORD(p.x, p.y);")
+    hits = [h for h in lint(marked("ps1-split, edited body", body)) if h[2] == "D17"]
+    assert any("reads `p.y`" in h[3] for h in hits), hits
+
+
+def test_d17_pair_store_valid_value_sets_its_destinations():
+    # the valid twin: a value that reads no destination; the fields count as set from the end of the call on, so the later
+    # registered read is clean, and a value read of an earlier-set field is clean too
+    body = ("    StgPos p;\n\n    PS1_SET_HALF_PAIR_WORD(p.x, p.y, 0x10);\n    STG_SET_HALF_PAIR(p.z, p.w, p.x, 0);\n"
+            "    a->f04 = PS1_GET_HALF_PAIR_WORD(p.x, p.y) + p.z;")
+    assert [h for h in lint(marked("ps1-split, edited body", body)) if h[2] == "D17"] == []
+
+
+def test_d17_matrix_pad_word_sets_only_m22():
+    # PS1_SET_MATRIX_PAD_WORD takes the whole MATRIX (review finding 3) and sets its m[2][2] (plus the padding no C names)
+    body = ("    MATRIX m;\n\n    PS1_SET_HALF_PAIR_WORD(m.m[0][0], m.m[0][1], 0x1000);\n    PS1_SET_MATRIX_PAD_WORD(m, 0x1000);\n"
+            "    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA) + m.m[2][2] + m.m[0][0];")
+    assert [h for h in lint(marked("ps1-split, edited body", body)) if h[2] == "D17"] == []
+    body = ("    MATRIX m;\n\n    PS1_SET_MATRIX_PAD_WORD(m, 0x1000);\n"
+            "    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA) + m.m[1][1];")
+    hits = [h for h in lint(marked("ps1-split, edited body", body)) if h[2] == "D17"]
+    assert any("reads `m.m[1][1]`" in h[3] for h in hits), hits

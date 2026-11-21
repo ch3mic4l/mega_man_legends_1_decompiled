@@ -158,7 +158,9 @@ STG_MACROS = ("typedef struct { s16 f64; s16 f66; u8 b0; u8 b1; s32 v; Cx *next;
               "#define STG_SET_BYTE_PAIR_HALF(lo_field, hi_field, half) (*(u16 *)&(lo_field) = (u16)(half))\n"
               "#define STG_SET_BYTE_BYTE_HALF(b0, b1, h2, v0, v1, v2) (*(u32 *)&(b0) = (u32)(u8)(v0) | ((u32)(u8)(v1) << 8) | ((u32)(u16)(v2) << 16))\n"
               "#define PS1_GET_BYTE_PAIR_HALF(lo, hi) (*(u16 *)&(lo))\n"
-              "#define STG_GET_BYTE_PAIR_HALF(lo, hi) (*(u16 *)&(lo))\n")
+              "#define STG_GET_BYTE_PAIR_HALF(lo, hi) (*(u16 *)&(lo))\n"
+              "#define PS1_GET_HALF_PAIR_WORD(lo, hi) (*(u32 *)&(lo))\n"
+              "#define PS1_RESIDUE(lv) ((void)0)\n")
 
 
 def macro_src(body, head="void f(Sx *r, s32 a)"):
@@ -975,3 +977,11 @@ def test_reread_pair_read_fields_are_not_cached():
 def test_reread_pair_read_leaves_plain_reads_of_the_same_field():
     body = "    s32 x;\n    x = r->b0;\n    x += STG_GET_BYTE_PAIR_HALF(r->b0, r->b1);\n    x += r->b0;\n    r->v = x;"
     assert descs(formlint.rereads(macro_src(body))) == ["reread `r->b0` x2 cached in a new local of the field's own type"]
+
+
+# the ps1-split macros (user 2026-11-19): st0d func_8010BB48's p.w, named in PS1_RESIDUE and in a split read, is not a reread to cache
+SPLIT_TWICE = "    u32 x;\n    PS1_RESIDUE(r->b1);\n    x = PS1_GET_HALF_PAIR_WORD(r->b0, r->b1);\n    x += PS1_GET_HALF_PAIR_WORD(r->b0, r->b1);\n    r->v = x;"
+
+
+def test_reread_split_macro_arguments_are_not_cached():
+    assert formlint.rereads(macro_src(SPLIT_TWICE)) == []

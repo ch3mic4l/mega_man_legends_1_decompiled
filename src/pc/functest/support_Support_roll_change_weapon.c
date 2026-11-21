@@ -1,26 +1,26 @@
 /* Equivalence test of `Support_roll_change_weapon` of the SUPPORT overlay (src/ovl/support/text.c, MATCHING since m7-swfix15; the C symbol of the PC build is support__Support_roll_change_weapon): the "Change Weapon" step of Roll's
- * "Special Weapons" menu, a state machine on the byte S = D_801DC20B (unsigned). The expectation comes from the original asm, read instruction by instruction (Support_roll_change_weapon.s of the matching build's
+ * "Special Weapons" menu, a state machine on the byte S = Support_sub_step_2 (unsigned). The expectation comes from the original asm, read instruction by instruction (Support_roll_change_weapon.s of the matching build's
  * split, the jump table jtbl_801D8048 and the code after it):
  *
  *   - S >= 10: nothing. Otherwise the table: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 below.
  *   - 0: the four words at D_801DC214 go to D_801DC230 (word by word, ascending); D_801DC25C = 0xE0; D_801DC212 (halfword) = 0x10; then the reads A = the halfword D_801EE814 (sign-extended),
- *     B = the word D_801DC224, C = D_801DC228, D = D_801DC22C, S' = the byte D_801DC20B; D_801DC24C = A - 0x40; the halfword D_801EE816 -> E, the word D_801DC240 = B, the halfword D_801EE818 -> F;
- *     D_801DC244 = C, D_801DC248 = D, D_801DC260 = C, D_801DC264 = D, D_801DC20B = S' + 1, D_801DC250 = E - 0x76, D_801DC254 = F.
+ *     B = the word D_801DC224, C = D_801DC228, D = D_801DC22C, S' = the byte Support_sub_step_2; D_801DC24C = A - 0x40; the halfword D_801EE816 -> E, the word D_801DC240 = B, the halfword D_801EE818 -> F;
+ *     D_801DC244 = C, D_801DC248 = D, D_801DC260 = C, D_801DC264 = D, Support_sub_step_2 = S' + 1, D_801DC250 = E - 0x76, D_801DC254 = F.
  *   - 7: the same as 0 with D_801DC25C = 0x100 and D_801DC24C = A (no -0x40).
- *   - 1 and 8: the halfword D_801DC212 is loaded unsigned, 1 is subtracted, it is stored back (halfword); when the stored halfword is 0 the byte D_801DC20B (read AFTER the store) counts up; then
- *     func_801D8B68 is called; then the halfword at 0x801EE856 (read AFTER the call) gets +0x24 (step 1) or -0x24 (step 8), stored as a halfword.
+ *   - 1 and 8: the halfword D_801DC212 is loaded unsigned, 1 is subtracted, it is stored back (halfword); when the stored halfword is 0 the byte Support_sub_step_2 (read AFTER the store) counts up; then
+ *     Support_interpolate_view is called; then the halfword at 0x801EE856 (read AFTER the call) gets +0x24 (step 1) or -0x24 (step 8), stored as a halfword.
  *   - 2: D_801DC26C (halfword) = -0xD0, D_801DC26E (halfword) = 8, D_801DC274 = 0x1000, D_801DC270 = 0, D_801DC278 = 0, D_801DC280 = D_801DC284 = D_801DC288 = 0x100, the halfwords D_801DC294,
- *     D_801DC292, D_801DC290 = 0; func_801D9388(); D_801DC212 = 0x10; D_801DC20B (read AFTER the call) counts up.
- *   - 3: D_801DC270 += 0x100 (word); D_801DC278 += 0x100 (word); the halfword D_801DC26C += 0xD (stored as a halfword); when the stored halfword is not negative: D_801DC20B counts up, then
- *     func_8005382C(0, 0x801E4000, 0x64), D_801DC29C (halfword) = 8, D_801DC298 (halfword) = 0; then, in both cases, func_801D9504().
- *   - 4: when Cd_is_busy() returns 0: the halfword D_801DC298 (read AFTER the call) equal to 1 stores 6 in D_801DC20B, equal to 2 stores 7, else func_801D952C() is called; then, in every case (also when
- *     the CD is busy), func_801D9504().
- *   - 6: func_801D9504(); when the word D_80098A58 (read AFTER the call) is negative, nothing more; else as step 5. 5: D_801DC20B counts up.
+ *     D_801DC292, D_801DC290 = 0; func_801D9388(); D_801DC212 = 0x10; Support_sub_step_2 (read AFTER the call) counts up.
+ *   - 3: D_801DC270 += 0x100 (word); D_801DC278 += 0x100 (word); the halfword D_801DC26C += 0xD (stored as a halfword); when the stored halfword is not negative: Support_sub_step_2 counts up, then
+ *     func_8005382C(0, 0x801E4000, 0x64), Support_model_b_anim_request (halfword) = 8, Support_list_answer (halfword) = 0; then, in both cases, Support_weapon_list_frame().
+ *   - 4: when Cd_is_busy() returns 0: the halfword Support_list_answer (read AFTER the call) equal to 1 stores 6 in Support_sub_step_2, equal to 2 stores 7, else Support_roll_change_weapon_cursor() is called; then, in every case (also when
+ *     the CD is busy), Support_weapon_list_frame().
+ *   - 6: Support_weapon_list_frame(); when the word D_80098A58 (read AFTER the call) is negative, nothing more; else as step 5. 5: Support_sub_step_2 counts up.
  *   - 9: the WORD D_801DC208 = 0x503.
  *
  * Two independent expectations per case: (1) `construct()`, step by step from the description (final image and call kinds); (2) `asm_model()`, the asm's loads and stores in order on a shadow image
- * (the same, and the memory at each call). Neither calls the C. The callees are doubles that record their call (kind, arguments, the windows at the call) and then WRITE: the step byte D_801DC20B, the halfword
- * D_801DC298, the word D_80098A58 and the halfword at 0x801EE856 with values of their own (random per case and call, both signs), so that an early read of any of them is seen; Cd_is_busy returns the
+ * (the same, and the memory at each call). Neither calls the C. The callees are doubles that record their call (kind, arguments, the windows at the call) and then WRITE: the step byte Support_sub_step_2, the halfword
+ * Support_list_answer, the word D_80098A58 and the halfword at 0x801EE856 with values of their own (random per case and call, both signs), so that an early read of any of them is seen; Cd_is_busy returns the
  * case's value. Synthetic data in `ps1ram` at the data symbols' offsets, every byte of the windows a sentinel from a seeded generator. Model-only controls (a wrong bound, constant, width, sign, an early read,
  * a missing or swapped call) are each rejected by the cases. */
 #include "functest.h"
@@ -42,7 +42,7 @@ _Static_assert(FT_SAME_TYPE(support__Support_roll_change_weapon, Support_step_fn
 _Static_assert(FT_SAME_TYPE(support__Support_roll_change_weapon, func_801D9388), "the callees are step functions too");
 
 #define O_IDX 0x001DC208u  /* D_801DC208: the state block's first word */
-#define O_B 0x001DC20Bu    /* D_801DC20B: u8 */
+#define O_B 0x001DC20Bu    /* Support_sub_step_2: u8 */
 #define O_CNT 0x001DC212u  /* D_801DC212: s16 */
 #define O_V214 0x001DC214u
 #define O_V224 0x001DC224u
@@ -161,7 +161,7 @@ static int snapshot_on;
 static const u16 H298S[] = {0, 1, 2, 3, 0xFFFF, 0x8001, 0x0102, 0x0001};
 static const u32 A58S[] = {0xFFFFFFFFu, 0, 1, (1u << 31), 0x7FFFFFFFu, 0x100, 0xFFFFFF00u, 2};
 
-/* what a callee does to the memory after it has recorded its call (also the CD query): new values for the step byte, D_801DC298, D_80098A58 and the halfword at +0x56 of the second buffer,
+/* what a callee does to the memory after it has recorded its call (also the CD query): new values for the step byte, Support_list_answer, D_80098A58 and the halfword at +0x56 of the second buffer,
  * from the case, the kind and the call's number */
 static void effect(u8 *img, int kind, int idx) {
     u32 h = (cur->tag * 2654435761u) ^ ((u32)kind * 0x9E3779B9u) ^ ((u32)(idx + 1) * 0x85EBCA6Bu);

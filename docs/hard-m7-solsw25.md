@@ -185,7 +185,7 @@ memberships for all pool families. No external source was edited.
 
 | Bytes | Pool member | Other members, untouched |
 | ---: | --- | --- |
-| 552 | `st12:func_80102E44` | `st03:func_80108EC0`, `st04:func_80103498`, `st05:func_8010E73C`, `st06:func_8010A684`, `st08:func_80103ED0`, `st0a:func_80105D54`, `st0b:func_801085DC`, `st0c:func_80103FF4`, `st0d:func_80106708`, `st0f:func_801022B0`, `st10:func_80103674`, `st11:func_80102930`, `st13:func_8010A250`, `st19:func_801021B0`, `st1a:func_8010A87C`, `st1b:func_80103820`, `st1c:func_80101724` |
+| 552 | `st12:Stg_wander_pick` | `st03:Stg_wander_pick`, `st04:Stg_wander_pick`, `st05:Stg_wander_pick`, `st06:Stg_wander_pick`, `st08:Stg_wander_pick`, `st0a:Stg_wander_pick`, `st0b:Stg_wander_pick`, `st0c:Stg_wander_pick`, `st0d:Stg_wander_pick`, `st0f:Stg_wander_pick`, `st10:Stg_wander_pick`, `st11:Stg_wander_pick`, `st13:Stg_wander_pick`, `st19:Stg_wander_pick`, `st1a:Stg_wander_pick`, `st1b:Stg_wander_pick`, `st1c:Stg_wander_pick` |
 | 244 | `st05:func_80122764` | `st00:func_80110070`, `st06:func_8011DEA8`, `st09:func_80113878`, `st0a:func_80112638`, `st0b:func_80111558`, `st13:func_80102C7C`, `st14:func_801107AC`, `shl_05:func_800D935C` |
 | 424 | `st05:func_80123878` | `st03:func_8011137C`, `st06:func_8011FC94`, `st08:func_8010B0A0`, `st0c:func_80109974`, `st12:func_80106F28`, `st19:func_8010B64C`, `st1b:func_8010A380` |
 | 772 | `st05:func_8012478C` | `st03:func_801125F8`, `st0e:func_8010714C`, `st14:func_801115E0`, `st1a:func_80120950` |

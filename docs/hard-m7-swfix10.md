@@ -4,8 +4,8 @@
 
 ## m7-swfix10 (swfix lane, r1): main's next easiest functions
 
-Converted (MATCHING, 12 functions): `func_80012F24` (`game.c`), `func_8001E390`, `func_8001E3F0`, `func_8001DFEC` (`game_8001DDE4.c`), `func_8006849C`, `func_80068CE0` (`game_envelope.c`),
-`func_80019AA4`, `Music_set_stage13_sequence`, `Music_set_stage1B_sequence` (`game_80017618.c`), `func_8001FC50` (`game_8001F23C.c`), `func_80036A88` (`game_800358F0.c`), `func_80044A00` (`game_80043F34.c`).
+Converted (MATCHING, 12 functions): `Thread_close_slot` (`game.c`), `func_8001E390`, `func_8001E3F0`, `func_8001DFEC` (`game_8001DDE4.c`), `func_8006849C`, `Scene_start_takeoff_script` (`game_envelope.c`),
+`func_80019AA4`, `Music_set_stage13_sequence`, `Music_set_stage1B_sequence` (`game_80017618.c`), `func_8001FC50` (`game_8001F23C.c`), `func_80036A88` (`game_800358F0.c`), `StgFx_step_growing_model` (`game_80043F34.c`).
 
 What made the matches:
 
@@ -16,11 +16,11 @@ What made the matches:
 - **`func_8001FC50` keeps the expanded test** `if (c != 0 && c >= 0) { if (c < 4) ... }` (the original's branch shape, measured): the outer test as `c > 0` gives 3 differing lines (80 B against 84),
   the range flattened to `c > 0 && c < 4` gives 7 differing lines (76 B against 84). The comment at the function says so.
 - **`func_8001DFEC`**: the record base is kept in a pointer variable (`recs`), the slot byte read through `(recs + idx * 0x14)[0]` and the call made with `recs + idx * 0x14` again, and the table word (`D_800C4C6C[slot]`) read
-  *before* the `|=` on `D_800988E8`. Every form with one `rec` pointer ends with a `move a0, v0` too few (size 120 against 124 B). Found by the permuter (score 0 after about 6 minutes at `-j 6`).
+  *before* the `|=` on `Scene_spawned_actor_mask`. Every form with one `rec` pointer ends with a `move a0, v0` too few (size 120 against 124 B). Found by the permuter (score 0 after about 6 minutes at `-j 6`).
 - **`func_8006849C`** is `func_8006890C`'s sibling; the record tests the word at +0xC, not the one at +0x10 (a field `word0C` in `StateRec`).
-- **`func_80068CE0`**: `D_800BC7F0` has to be declared as an incomplete array: as a scalar the store goes through `$gp` (the file is `-G32`).
+- **`Scene_start_takeoff_script`**: `D_800BC7F0` has to be declared as an incomplete array: as a scalar the store goes through `$gp` (the file is `-G32`).
   `StateRec` grew a field at +0xA4 (`wordA4`, layout size 0xA8: it is a prefix of the actor record).
-- `func_8001E390`, `func_8001E3F0`, `func_80012F24`, `func_80036A88`, `func_80044A00` matched at the first try. `func_8001E3F0` calls `func_800179FC(void)` although the asm sets `a0`/`a1`; the C leaves them out.
+- `func_8001E390`, `func_8001E3F0`, `Thread_close_slot`, `func_80036A88`, `StgFx_step_growing_model` matched at the first try. `func_8001E3F0` calls `func_800179FC(void)` although the asm sets `a0`/`a1`; the C leaves them out.
 
 The ones that stay `INCLUDE_ASM`:
 

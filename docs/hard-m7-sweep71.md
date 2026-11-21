@@ -29,7 +29,7 @@ nothing better that is not a local read before it is set. FUNCTIONAL with `src/p
 | 18 | SIGABRT `pc_ps1_fn: R4: 0x20001300 is not a function entry` |
 | 8 | `main:func_8002DD1C` (76 B; done by lane 4 (master), my copy dropped in the r2 merge); then none (frames 20000 reached) |
 | 9 | `st09:func_801196C0` (924 B, the spawner trio, above) |
-| 14 | `main:func_80048D08` (164 B; done by lane 4 (master), my copy dropped in the r2 merge); then `st0e:func_8010C968` (700 B): a **family** of three (st0e `func_8010C968`, st13 `func_80108090`, st14 `func_80104058`, all still `INCLUDE_ASM`), left to coder3's `m7-families1` |
+| 14 | `main:func_80048D08` (164 B; done by lane 4 (master), my copy dropped in the r2 merge); then `st0e:Stg_row_spawn_walk` (700 B): a **family** of three (st0e `func_8010C968`, st13 `func_80108090`, st14 `func_80104058`, all still `INCLUDE_ASM`), left to coder3's `m7-families1` |
 | 19, 20 | `st13:func_80108B70`, `st14:func_80104B38` (932 B, the spawner trio) |
 | 26 | `st1a:func_8012C1C0` (104 B, above) |
 | 29 | `st1d:func_801113A4` (936 B; hard since sweep70, 56 differing lines) |

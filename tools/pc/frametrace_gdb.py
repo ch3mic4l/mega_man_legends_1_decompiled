@@ -24,7 +24,7 @@ import gdb
 CALLS = (("VSync", "V", "rdi"), ("DrawSync", "D", "rdi"), ("PutDispEnv", "P", None), ("DrawOTag", "O", None),
          ("CdControl", "CdControl", "rdi"), ("CdControlB", "CdControlB", "rdi"),
          ("Cd_ready_cb_ring", "Cd_ready_cb_ring", "name"), ("Cd_ready_cb_buffer", "Cd_ready_cb_buffer", "name"),
-         ("Cd_sync_cb", "Cd_sync_cb", "name"), ("func_8001BB4C", "func_8001BB4C", None))
+         ("Cd_sync_cb", "Cd_sync_cb", "name"), ("Cd_state_read_chunks", "Cd_state_read_chunks", None))
 
 import fcntl
 import stat

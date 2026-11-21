@@ -7,7 +7,7 @@
 
 Six main functions went from FUNCTIONAL to MATCHING in this task: `Fade_task` (was `func_80017ED0`, plain), `Load_screen_task` (was
 `func_80018050`), `func_8001FB24`, `Moji_cmd_A4_wait_frames` (was `func_800557B8`), `Load_screen_end_step1` (was `func_800182D4`) and
-`func_8001326C`, the last five with new C (the codegen notes are at each
+`Boot_init_task`, the last five with new C (the codegen notes are at each
 definition and in each commit; the names in `docs/naming.md`, "The m7-swfix19 conversions"). The pool was main's `NON_MATCHING` blocks
 without the farm lanes' functions (the IMPROVED / HIT0 rows of m7-farmperm3/4 and what farmhits already made MATCHING) and without lane 6's
 rows, ordered by the gap measured in place. "In place" means a temporary edit of the source (the `#ifdef NON_MATCHING` dropped, the body
@@ -104,5 +104,5 @@ test of `x`, that the source really had).
 
 In-place gaps (bulk, every block of a file dropped at once) of the pool's next functions: `Contact_probe_floor` 30 lines (score 785),
 `func_8004AC8C` 31 (1645), `func_8002CB18` 33, `Player_hit_react` 33, `func_8005382C` 34,
-`func_800598C8` 34, `Weapon_refill_normal_row_one` 35, `func_8001A968` 36, `Light_fixed_models` 36, `func_80040B68` 36 (score 336). `game_800203A8.c` and
+`func_800598C8` 34, `Weapon_refill_normal_row_one` 35, `func_8001A968` 36, `Light_fixed_models` 36, `Actor_try_weapon_request` 36 (score 336). `game_800203A8.c` and
 `game_80064060.c` did not build with every block dropped at once, so their blocks were not measured this way.

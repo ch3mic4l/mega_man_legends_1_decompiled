@@ -45,7 +45,7 @@ missing operation in this prologue. Restored the original body and fixture.
 Time: 10 minutes across the explicit candidates and inspection. No copies reported
 by `tools/families.py`.
 
-## func_80013578 — unchanged FUNCTIONAL
+## Title_toggle_stage — unchanged FUNCTIONAL
 
 Initial and retained: 10 differing lines, score 505, 100 / 100 B. Earlier
 `hard-m7-mainsixteenth1.md` tried independent store reordering; the known match

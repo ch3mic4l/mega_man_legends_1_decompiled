@@ -30,7 +30,8 @@ PcGte pc_gte;
 
 /* data register numbers (psx-spx, "GTE Data Register Summary") */
 enum {
-    R_VXY0 = 0, R_RGBC = 6, R_OTZ = 7, R_IR0 = 8, R_IR1 = 9, R_SXY0 = 12, R_SXY1 = 13, R_SXY2 = 14, R_SXYP = 15,
+    R_VXY0 = 0, R_VZ0 = 1, R_VZ1 = 3, R_VZ2 = 5, R_RGBC = 6, R_OTZ = 7, R_IR0 = 8, R_IR1 = 9, R_IR2 = 10, R_IR3 = 11,
+    R_SXY0 = 12, R_SXY1 = 13, R_SXY2 = 14, R_SXYP = 15,
     R_SZ0 = 16, R_SZ1 = 17, R_SZ2 = 18, R_SZ3 = 19, R_RGB0 = 20, R_RGB1 = 21, R_RGB2 = 22, R_RES1 = 23,
     R_MAC0 = 24, R_MAC1 = 25, R_IRGB = 28, R_ORGB = 29, R_LZCS = 30, R_LZCR = 31
 };
@@ -205,8 +206,8 @@ void pc_gte_mtc2(uint32_t n, uint32_t v)
 {
     n &= 31u;
     switch (n) {
-    case 1: case 3: case 5:                     /* VZ0..VZ2: 16-bit, read back sign-extended */
-    case R_IR0: case R_IR1: case R_IR1 + 1: case R_IR1 + 2:
+    case R_VZ0: case R_VZ1: case R_VZ2:          /* VZ0..VZ2: 16-bit, read back sign-extended */
+    case R_IR0: case R_IR1: case R_IR2: case R_IR3:
         DATA[n] = sext16(v);
         break;
     case R_OTZ:                                 /* writable (measured on PCSX-Redux; psx-spx marks it "R"), unsigned 16-bit */
@@ -255,9 +256,21 @@ void pc_gte_ctc2(uint32_t n, uint32_t v)
 
 void pc_gte_lwc2(uint32_t n, const void *addr)
 {
-    uint8_t b[4];
-    memcpy(b, addr, 4);
-    pc_gte_mtc2(n, (uint32_t)b[0] | (uint32_t)b[1] << 8 | (uint32_t)b[2] << 16 | (uint32_t)b[3] << 24);
+    const unsigned char *b = addr;
+    uint32_t value = (uint32_t)b[0] | (uint32_t)b[1] << 8;
+
+    /* psx-spx, "GTE Registers": VZ0..VZ2, IR0..IR3, OTZ and SZ0..SZ3
+     * take only the low halfword. On the host the upper half can be unwritten. */
+    switch (n & 31u) {
+    case R_VZ0: case R_VZ1: case R_VZ2:
+    case R_IR0: case R_IR1: case R_IR2: case R_IR3:
+    case R_OTZ: case R_SZ0: case R_SZ1: case R_SZ2: case R_SZ3:
+        break;
+    default:
+        value |= (uint32_t)b[2] << 16 | (uint32_t)b[3] << 24;
+        break;
+    }
+    pc_gte_mtc2(n, value);
 }
 
 void pc_gte_swc2(uint32_t n, void *addr)

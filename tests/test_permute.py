@@ -680,6 +680,21 @@ def test_prepare_lays_out_the_directory(tmp_path, monkeypatch):
     assert calls["checked"] == (d / "target.o", root / unit["target"], "func_1", {"Zz_fn": 0x80100008})
 
 
+def test_prepare_with_a_relative_workdir(tmp_path, monkeypatch):
+    """Finding 5 (permsweep1 review): a relative `workdir` is resolved once. import.py runs with the folder as its cwd, so every path handed to it
+    must be absolute (a relative settings path would name rel/w/rel/w/permuter_settings.toml)."""
+    root = tmp_path / "proj"
+    unit, calls = prepare_project(root, monkeypatch)
+    monkeypatch.chdir(tmp_path)
+    _, d = permute.prepare(root, "func_1", workdir="rel/w")
+    work = tmp_path / "rel/w"
+    assert calls["workdir"] == work and d == work / "nonmatchings" / "func_1"
+    for key in ("settings", "target_src"):
+        assert Path(calls[key]).is_absolute()
+        assert (Path(calls["workdir"]) / calls[key]).is_file()      # as import.py, with cwd=workdir, opens it
+    assert toml.loads((work / "permuter_settings.toml").read_text())["asm_prelude_file"] == str(work / "prelude.inc")
+
+
 def test_prepare_takes_the_target_from_expected_not_from_a_stale_asm_s(tmp_path, monkeypatch):
     """A function that is C has a leftover `.s` in asm/ (splat no longer rewrites it): the target is the expected
     object's code, never that file."""

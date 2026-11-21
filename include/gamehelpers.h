@@ -99,7 +99,7 @@ PS1_LAYOUT(FxItemEntry, 16);
 /* The screen-effect handler of the START screen's strip effect (src/main/game_80064060.c, FUNCTIONAL): func_80064060 calls it through D_8008DD64[kind]; draws the sprite table `rec->word` points at. */
 void Fx_strip_draw(EffectRec *rec);
 /* The screen-effect handler of the item grid (kind 1 of D_8008DD64; src/main/game_80064060.c, FUNCTIONAL): draws the item table `rec->word` points at. */
-void func_8006430C(EffectRec *rec);
+void Fx_grid_draw(EffectRec *rec);
 void func_80061E0C(void);
 /* The number drawer func_80061E0C calls (src/main/game_8005ECE0.c, asm): writes up to `flags & 0xFF` digit sprites of `value` (a 5-word primitive each: the digit i from the left at
  * `xy` + 7 * i, y in the high halfword) into the primitive chain at the PS1 address `prim` and returns the PS1 address after the last one; flag bit 0x100 skips leading zeros, 0x200
@@ -108,7 +108,7 @@ u32 func_80062028(u32 prim, u32 xy, s32 value, s32 flags);
 /* The second digit drawer (src/main/game_8005ECE0.c, asm): same arguments and result as func_80062028; func_80062118 calls it for the two status numbers */
 u32 func_8006227C(u32 prim, u32 xy, s32 value, s32 flags);
 
-/* The frame's display work (src/main/game_800485E4.c): draws the 7 x 5 sprite grid into the display buffer's ordering table; func_80013CA0 and func_8005EC34 call it */
+/* The frame's display work (src/main/game_800485E4.c): draws the 7 x 5 sprite grid into the display buffer's ordering table; Title_continue_step and func_8005EC34 call it */
 void func_80062368(void);
 
 /* The type of the START screen's step routines (the table D_8008DBB0, called by func_8005EC34 through PS1_FN with the address of the state word D_800A38F0; the answer is added to the step number) */
@@ -122,18 +122,18 @@ StateStepFn func_80060618; /* the START-DOWN step (src/main/game_8005ECE0.c, FUN
 /* The type of the stage-load step routines (the tables D_80082140 and D_800821BC, called through PS1_FN) */
 typedef void ModeFn(void);
 
-/* Three loading-screen steps (entries 4, 5 and 8 of D_800821BC; src/main/game_80017618.c; func_80018BB8 FUNCTIONAL, Load_screen_bands_close FAKEMATCH, Load_screen_end_step MATCHING; their tests include this header and compare the types) */
-ModeFn func_80018BB8;
+/* Three loading-screen steps (entries 4, 5 and 8 of D_800821BC; src/main/game_80017618.c; Load_screen_close_ring FUNCTIONAL, Load_screen_bands_close FAKEMATCH, Load_screen_end_step MATCHING; their tests include this header and compare the types) */
+ModeFn Load_screen_close_ring;
 ModeFn Load_screen_bands_close;
 ModeFn Load_screen_end_step;
 
-/* The scene's view set-up (Scene_view_draw; src/main/game_800203A8.c, MATCHING) that the SUPPORT screen's func_801D8524 calls every frame:
+/* The scene's view set-up (Scene_view_draw; src/main/game_800203A8.c, MATCHING) that the SUPPORT screen's Support_draw_view calls every frame:
  * the camera focus (a pointer to four words, D_801DC214 there), the distance (D_801DC224), the yaw (D_801DC228) and the pitch (D_801DC22C); no result */
 void Scene_view_draw(s32 *focus, s32 dist, s32 yaw, s32 pitch);
 
-/* The subdividing tile draw's second half (src/main/game_8001F23C.c, FUNCTIONAL, handwritten original; its test is src/pc/functest/func_80022A94.c): draws the quad that func_8002235C left in
+/* The subdividing tile draw's second half (src/main/game_8001F23C.c, FUNCTIONAL, handwritten original; its test is src/pc/functest/Tile_split_quad.c): draws the quad that Tile_draw_subdivided left in
  * scratchpad as a 3 x 3 grid (four quads, up to four triangles) and returns the fourth quad's address (a PS1 address, as the write pointer held it) */
-u32 func_80022A94(void);
+u32 Tile_split_quad(void);
 
 /* Aims the scene camera at the vector vec (four words) from the distance a1 with the angles a2 (yaw) and a3 (pitch) (src/main/game_80037534.c; Scene_view_draw hands it its four arguments on) */
 void func_80037FB4(s32 *vec, s32 a1, s32 a2, s32 a3);
@@ -171,7 +171,7 @@ static inline s32 Zenny_spent_sub(s32 total, s32 cost) {
 }
 /* The sibling of Game_zenny_add for the other pick-up kinds (game_800426F8.c, asm): an amount (a halfword, loaded unsigned) and a mode word (0 in the call); Stage_effect_pickup_test calls it. */
 void func_80043340(s32 amount, s32 mode);
-/* The pick-up test of a stage effect record (src/main/game_80043F34.c, FUNCTIONAL; test src/pc/functest/func_80046A0C.c): rec is the host pointer of the record. */
+/* The pick-up test of a stage effect record (src/main/game_80043F34.c, FUNCTIONAL; test src/pc/functest/Stage_effect_pickup_test.c): rec is the host pointer of the record. */
 void Stage_effect_pickup_test(u8 *rec);
 /* The model draw (game_8001F23C.c, FUNCTIONAL): draws the record at rec (the block at +0x14 of a SUPPORT work record) with the flag byte; and the 64-entry sine table (game.c fills it, step 0x40 of 0x1000). */
 void Model_draw_placed(u8 *rec, s32 flags);

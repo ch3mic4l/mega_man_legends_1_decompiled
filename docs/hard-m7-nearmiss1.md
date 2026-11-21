@@ -15,4 +15,4 @@ One conversion, the rest unchanged. Each farm run: `tools/permute_farm.py FUNC -
 
 Left out as needing a device, UB or a gate: `func_80064A7C`, `func_801067CC`, `func_8010E248`, `func_80107D40`, `func_80117B0C`, `func_80119B78`, `func_80031F84`
 (device or UB); `func_800318D8`, `func_80031930` (match only at `-G0`, gate D1), `func_800317AC`, `func_8010D3E4`, `func_8010D400`, `func_80012A5C`,
-`func_800123FC` (`-G` or splat changes).
+`Frame_vsync_cb` (`-G` or splat changes).

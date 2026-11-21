@@ -515,6 +515,11 @@ LVALUE_MACROS["STG_SET_SCALEZ_COLOUR"] = (1, False, ("f15C", "f15E"))
 # The byte-pair read (ruling 2026-11-10, question 31): its two fields are read, but the PS1 form takes the first one's address (`*(u16 *)&lo`), so a cached
 # copy would break the load: neither argument is a cacheable read, and nothing is stored.
 LVALUE_MACROS.update({f"{prefix}_GET_BYTE_PAIR_HALF": (2, False, ()) for prefix in ("PS1", "STG")})
+# The ps1-split macros (user 2026-11-19, R1/R2; include/ps1ops.h, PS1_RESIDUE in include/ps1ptr.h): the PS1 branch takes the first argument's address
+# (`*(u32 *)&(lo)`, `((s16 *)&(w))[1]`) or leaves the store out, so no argument is a cacheable read; the OR/AND/RESIDUE forms store theirs.
+LVALUE_MACROS.update({"PS1_GET_HALF_PAIR_WORD": (2, False, ()), "PS1_GET_BYTE_QUAD_WORD": (4, False, ()),
+                      "PS1_GET_WORD_HI_S16": (1, False, ()), "PS1_GET_WORD_HI_U16": (1, False, ()),
+                      "PS1_OR_HALF_PAIR_WORD": (2, True, ()), "PS1_AND_WORD_LO_U16": (1, True, ()), "PS1_RESIDUE": (1, True, ())})
 LVALUE_MACRO_RE = re.compile(r"\b(" + "|".join(LVALUE_MACROS) + r")\s*\(")
 
 

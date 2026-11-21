@@ -55,7 +55,7 @@ extern u32 D_8011EA60[];
 void func_80100D14(s8 arg0);
 void func_80103A48(u8 *arg0);
 extern u8 D_8011DEA4[];
-s32 func_80105190(StgRec *arg0);
+s32 Stg_turn_pick_weighted(StgRec *arg0);
 extern u32 D_8011DEBC[];
 extern u8 D_8011E948[];
 extern u8 D_8011E949[];
@@ -908,10 +908,10 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", func_80107334);
 #endif
 
 void func_80051B68(u8 *, s32, s32, u32);
-s32 func_80107C28(StgRec *);
+s32 Stg_actor_damage_take(StgRec *);
 extern u32 D_8011DF18[];
 
-/* Per-frame update: func_80107C28 when the halfword at +0x328 has mask 2; calls the handler D_8011DF18[f09]; the halfword at +0x332 counts down to 0; with +0x328 mask 8 clear, func_80051B68 (3, -1, 0). */
+/* Per-frame update: Stg_actor_damage_take when the halfword at +0x328 has mask 2; calls the handler D_8011DF18[f09]; the halfword at +0x332 counts down to 0; with +0x328 mask 8 clear, func_80051B68 (3, -1, 0). */
 void func_801076FC(StgRec *r) {
     u16 *flags;
     s16 *timer;
@@ -920,7 +920,7 @@ void func_801076FC(StgRec *r) {
     flags = (u16 *)((u8 *)r + 0x328); /* PS1-layout */
     timer = (s16 *)((u8 *)r + 0x332); /* PS1-layout */
     if (*flags & 2) {
-        func_80107C28(r);
+        Stg_actor_damage_take(r);
     }
     PS1_FN(StgFn, D_8011DF18[r->f09])(r);
     left = *timer;
@@ -1069,27 +1069,27 @@ void func_80107A14(StgRec *r) {
 }
 
 /* Damage handler; returns 1. Takes the word at +0x33C (a = that & PSX_TAG_ADDR_MASK); nothing happens when a is 0. When the word has mask 0x38000000: fB2 = f6E, f6E -= a, f15E = 0x7FFF; when (s16)f6E <= 0, sound 0xA2 at pos, f09 = 1, the halfword at +0xA = 0 and f328 &= 0xFFFD, else sound 0xA0. Without that mask, sound 0xA3. */
-s32 func_80107C28(StgRec *r) {
-    u32 n = r->f33C;
-    u32 m = n & PSX_TAG_ADDR_MASK;
-    s16 id;
-    StgPos *p;
+s32 Stg_actor_damage_take(StgRec *r) {
+    u32 hit_word = r->f33C;
+    u32 damage = hit_word & PSX_TAG_ADDR_MASK;
+    s32 sound;
+    StgPos *at;
 
-    if (m != 0) {
-        if (n & 0x38000000) {
+    if (damage != 0) {
+        if (hit_word & 0x38000000) {
             r->fB2 = r->f6E;
-            r->f6E -= m;
+            r->f6E -= damage;
             if ((s16) r->f6E <= 0) {
-                id = 0xA2;
-                p = &r->pos;
+                sound = 0xA2;
+                at = &r->pos;
                 r->f09 = 1;
-                *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout */
+                STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
                 r->f328 &= 0xFFFD;
             } else {
-                id = 0xA0;
-                p = &r->pos;
+                sound = 0xA0;
+                at = &r->pos;
             }
-            func_8001A050(id, p);
+            func_8001A050(sound, at);
             r->f15E = 0x7FFF;
         } else {
             func_8001A050(0xA3, &r->pos);
@@ -1495,11 +1495,11 @@ void Stg_kind_actor_init(u8 *obj) {
 
 extern u32 D_8011DF94[];
 s32 func_80109C94(StgRec *);
-s32 func_80109BB8(StgRec *arg0);
+s32 Stg_react_pick_weighted(StgRec *arg0);
 
 /* The per-frame wrapper of an actor slot whose group sits at +0x348 (the twin of st00 func_80104BE4 with the state handler row D_8011DF94 and the helpers
- * func_80109C94 and func_80109BB8): group flag 0x20 sets or clears flag 0x10 from func_8003648C on +0x36C; flag 2 runs func_80109C94; the handler runs; flag 1
- * (state done) turns the states 4 and 5 into 3, state 3 into 2 with flag 0x10 and anything else into func_80109BB8, then clears +0xA and flag 1. Counts +0x352 down; with
+ * func_80109C94 and Stg_react_pick_weighted): group flag 0x20 sets or clears flag 0x10 from func_8003648C on +0x36C; flag 2 runs func_80109C94; the handler runs; flag 1
+ * (state done) turns the states 4 and 5 into 3, state 3 into 2 with flag 0x10 and anything else into Stg_react_pick_weighted, then clears +0xA and flag 1. Counts +0x352 down; with
  * flag 0x80 counts +0x37E down and on underflow starts an effect record (kind 5, 0x80, 0x41, the position) and the sound 0xA1 at +0x180. */
 void func_80108A8C(u8 *h) {
     StgRec *rec = (StgRec *)h;
@@ -1532,10 +1532,10 @@ void func_80108A8C(u8 *h) {
             }
             /* fall through */
         default:
-            func_80109BB8(rec);
+            Stg_react_pick_weighted(rec);
             break;
         }
-        *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout */
+        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         s->flags &= 0xFFFE;
     }
     if (s->fA != 0) {
@@ -1966,7 +1966,7 @@ void func_8010981C(StgRec *rec) {
 extern u8 D_8011DFB8[];
 
 /* Picks a count n (0 to 4) by adding D_8011DFB8[0..3] until the sum exceeds the low nibble of the halfword at sub f2. f09 = 1, except n = 0 (f09 = 3). f66 = 0x10 for n = 1 and 2 (the n = 1 store of 0 is overwritten by the fallthrough), -0x10 for n = 3. Returns 1. */
-s32 func_80109BB8(StgRec *r) {
+s32 Stg_react_pick_weighted(StgRec *r) {
     s32 limit = *(u16 *)&r->sub.f2 & 0xF;
     s16 acc = 0;
     s16 n = 0; /* asm: `sll v0,v1,16; sra v0,v0,16` narrows the counter (v1/v0) that an addiu steps */

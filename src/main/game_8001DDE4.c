@@ -20,43 +20,46 @@
 
 extern u8 D_800C4C48[]; /* the record func_8001DDE4 sets up, 0x60+ bytes (PS1-layout); declared the same in game_80017618.c */
 extern u8 D_800C4C49, D_800C4C51, D_800C4C52, D_800C4C53;
-extern s32 D_800C4C54, D_800C4C58, D_800C4C5C, D_800C4C60, D_800C4C64, D_800C4CEC;
+extern s32 D_800C4C54, D_800C4C58, Scene_script_total_frames, Scene_script_first_selector_frames, D_800C4C64, Scene_script_record_address;
 
-/* Unless the player's life (the halfword D_800B521E, Player_work + 0x6E; read through the record in place, this unit is -G0) is negative: starts a transition of mode `mode` on the record D_800C4C48 (byte 0 = 1, byte 1 = mode, the other fields cleared, a 16-word block cleared). */
+/* Starts the requested transition while Player_work.life is nonnegative.
+ * Sets the active byte and mode in D_800C4C48, clears its state and counters,
+ * and clears 16 words starting at +0x24, including the saved actor slots. */
 void func_8001DDE4(s32 mode) {
-    u8 *rec;
+    u8 *transition;
     s32 *clear_word;
-    s32 i;
+    s32 word_index;
 
     if (((PL_WORK *)D_800B51B0)->life >= 0) {
-        i = 15;
-        rec = D_800C4C48;
-        clear_word = (s32 *)(rec + 0x3C);
-        *rec = 1;
+        word_index = 15;
+        transition = D_800C4C48;
+        clear_word = (s32 *)(transition + 0x3C);
+        *transition = 1;
         D_800C4C51 = 0;
         D_800C4C50 = 0;
         D_800C4C49 = mode;
         D_800C4C58 = 0;
         D_800C4C54 = 0;
         D_800C4C64 = 0;
-        D_800C4C60 = 0;
-        D_800C4C5C = 0;
+        Scene_script_first_selector_frames = 0;
+        Scene_script_total_frames = 0;
         D_800C4C4C = 0;
         D_800C4C53 = 0;
         D_800C4C52 = 0;
-        D_800C4CEC = 0;
+        Scene_script_record_address = 0;
         do {
             clear_word[9] = 0;
-            i--;
+            word_index--;
             clear_word--;
-        } while (i >= 0);
+        } while (word_index >= 0);
     }
 }
 
 extern s8 D_800C1B6A;
 extern u16 D_800C0C2A;
 
-/* Nonzero when the flag D_800C1B6A is set or the event D_800C4C49 + 0x380 is, and bit 3 of the pad word D_800C0C2A is held. */
+/* Checks for a scene skip on pad press mask 0x08.
+ * The press is accepted if the override byte is set or the current scene's event flag is set. */
 s32 func_8001DE84(void) {
     if (D_800C1B6A != 0 || Sce_flag_test(D_800C4C49 + 0x380) != 0) {
         if (D_800C0C2A & 8) {
@@ -68,35 +71,35 @@ s32 func_8001DE84(void) {
 
 /* Does nothing. It is the filler entry of many handler tables of the overlays, which call it as void(TitleCtl *) (the title
  * dispatch, 38 tables), void(StgRec *) (51) or void(s32 *) (6): the PS1 passes whatever a0 holds and nothing is read. One definition has
- * one type, so this one has the title one; on the PC the other two types call their own twins (func_8001DEDC_stg, func_8001DEDC_s32,
+ * one type, so this one has the title one; on the PC the other two types call their own twins (Scene_idle_handler_stg, Scene_idle_handler_s32,
  * src/pc/runtime/fntwins.c), which PS1_FN picks by the call type, and tools/tablecheck.py knows them. */
-void func_8001DEDC(TitleCtl *ctl) {
+void Scene_idle_handler(TitleCtl *ctl) {
 }
 
-extern s32 D_800988E8;
+extern s32 Scene_spawned_actor_mask;
 extern s32 D_800ACDBC;
 
-/* Clears the 32-word block that ends at D_800ACDBC (its last word), last word first. D_800ACDBC is one s32 as far as C
- * knows, so the cursor is a PS1 address, translated per store (a pointer before the scalar would be out of its bounds on the PC). */
+/* Clears the scene's tracked-slot mask and 32 saved actor addresses.
+ * The cursor is a PS1 address translated per store, ending at the first word. */
 void func_8001DEE4(void) {
-    u32 p;
-    s32 i;
+    u32 slot_addr;
+    s32 slots_left;
 
-    D_800988E8 = 0;
-    i = 0x1F;
-    p = PS1_A(&D_800ACDBC);
+    Scene_spawned_actor_mask = 0;
+    slots_left = 0x1F;
+    slot_addr = PS1_A(&D_800ACDBC);
     do {
-        *PS1_P(s32, p) = 0;
-        i--;
-        p -= 4;
-    } while (i >= 0);
+        *PS1_P(s32, slot_addr) = 0;
+        slots_left--;
+        slot_addr -= 4;
+    } while (slots_left >= 0);
 }
 
 extern u32 D_800C4C6C[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern u32 D_800ACD40[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 /* Spawns every record of the spawn list `list` (word 0 = the count, word 1 = the address of its 0x14-byte records) with func_8001EAE8 and, for each, copies the slot's actor address (the record's
- * byte 0 picks the slot) from D_800C4C6C to D_800ACD40, clears bit 5 of the actor's byte 6 and flags the slot in the mask D_800988E8 (bit 31 - slot); the loop of func_8001DFEC.
+ * byte 0 picks the slot) from D_800C4C6C to D_800ACD40, clears bit 5 of the actor's byte 6 and flags the slot in the mask Scene_spawned_actor_mask (bit 31 - slot); the loop of Scene_spawn_list_entry.
  * Codegen: the dead store `zero = 0` in the loop test and the record address as a u32 sum are what give the registers (found by the permuter, then by hand); `i` is an s16 (an s32 gives 41 differing lines, 204 B instead of 220 B). */
 void func_8001DF10(void *data) {
     u32 *list = data;
@@ -116,135 +119,140 @@ void func_8001DF10(void *data) {
             i++;
             word = D_800ACD40[slot] = D_800C4C6C[slot];
             PS1_P(u8, word)[6] &= 0xDF;
-            D_800988E8 |= (1U << 31) >> slot;
+            Scene_spawned_actor_mask |= (1U << 31) >> slot;
         } while ((u32)i < list[zero = 0]);
     }
 }
 
-/* Spawns spawn record `idx` of the list `list` (the address of its 0x14-byte records is the word +4) with func_8001EAE8, flags its table slot in the mask D_800988E8 (bit 31 - slot) and
- * copies the slot's actor address from D_800C4C6C to D_800ACD40. */
-void func_8001DFEC(u32 *list, s32 idx) {
-    u8 *recs = PS1_P(u8, list[1]);
-    s32 slot = (recs + idx * 0x14)[0]; /* PS1-layout: 0x14-byte records */
-    u32 word;
+/* Spawns one 0x14-byte entry of the scene's actor list through func_8001EAE8.
+ * Saves the actor address for release and sets the slot's bit in Scene_spawned_actor_mask. */
+void Scene_spawn_list_entry(u32 *list, s32 index) {
+    u8 *records = PS1_P(u8, list[1]);
+    s32 slot = (records + index * 0x14)[0]; /* PS1-layout: 0x14-byte records */
+    u32 actor_addr;
 
-    func_8001EAE8(recs + idx * 0x14);
-    word = D_800C4C6C[slot];
-    D_800988E8 |= (1U << 31) >> slot;
-    D_800ACD40[slot] = word;
+    func_8001EAE8(records + index * 0x14);
+    actor_addr = D_800C4C6C[slot];
+    Scene_spawned_actor_mask |= (1U << 31) >> slot;
+    D_800ACD40[slot] = actor_addr;
 }
 
-/* Walks the mask D_800988E8 (bit 31 - slot; func_8001DFEC sets them) from slot 0 up while it is not empty: for a flagged slot, the actor D_800ACD40[slot] is set to
- * state 2 (byte 8) and its handler is called, picked from the scratchpad tables 0x58 / 0x5C (by the bytes +2 and +4), 0x60 and 0x6C (by +2) for the classes 0x20, 0x40,
- * 0x60 and 0xE0 of its animation set (byte +1); class 0x20 with byte +2 = 0x10 is released with func_80031824 instead. The slot's bit is cleared after. */
+/* Releases the actors tracked by Scene_spawned_actor_mask, from slot 0 upward.
+ * Sends the actor to its class-specific release handler, then clears the slot bit.
+ * The class 0x20 kind 0x10 actor goes directly to the pool release helper. */
 void func_8001E068(void) {
     s32 slot = 0;
 
-    if (D_800988E8 != 0) {
+    if (Scene_spawned_actor_mask != 0) {
         do {
-            if (D_800988E8 & ((1U << 31) >> slot)) {
-                ObjHdr *o = PS1_P(ObjHdr, D_800ACD40[slot]);
-                u8 *rec = (u8 *)o; /* PS1-layout: the bytes +1 and +8 of the actor */
-                s32 class = func_8002FE74(rec[1]); /* PS1-layout */
+            if (Scene_spawned_actor_mask & ((1U << 31) >> slot)) {
+                ObjHdr *actor = PS1_P(ObjHdr, D_800ACD40[slot]);
+                u8 *actor_bytes = (u8 *)actor; /* PS1-layout: the bytes +1 and +8 of the actor */
+                s32 class = func_8002FE74(actor_bytes[1]); /* PS1-layout */
 
                 switch (class) {
                 case 0x40:
-                    rec[8] = 2; /* PS1-layout */
-                    PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)))[o->kind])[o->sub])(o);
+                    actor_bytes[8] = 2; /* PS1-layout */
+                    PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)))[actor->kind])[actor->sub])(actor);
                     break;
                 case 0x20:
-                    if (o->kind != 0x10) {
-                        rec[8] = 2; /* PS1-layout */
-                        PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[o->kind])[o->sub])(o);
+                    if (actor->kind != 0x10) {
+                        actor_bytes[8] = 2; /* PS1-layout */
+                        PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[actor->kind])[actor->sub])(actor);
                     } else {
-                        func_80031824(rec);
+                        func_80031824(actor_bytes);
                     }
                     break;
                 case 0x60:
-                    rec[8] = 2; /* PS1-layout */
-                    PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[o->kind])(o);
+                    actor_bytes[8] = 2; /* PS1-layout */
+                    PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[actor->kind])(actor);
                     break;
                 case 0xE0:
-                    rec[8] = 2; /* PS1-layout */
-                    PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)))[o->kind])(o);
+                    actor_bytes[8] = 2; /* PS1-layout */
+                    PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)))[actor->kind])(actor);
                     break;
                 }
-                D_800988E8 &= ~((1U << 31) >> slot);
+                Scene_spawned_actor_mask &= ~((1U << 31) >> slot);
             }
             slot++;
-        } while (D_800988E8 != 0);
+        } while (Scene_spawned_actor_mask != 0);
     }
 }
 
-/* The body of func_8001E068's loop for the single slot `slot`: if the slot's bit is set in the mask D_800988E8, the actor D_800ACD40[slot] is dispatched on its animation-set class
- * (the same tables and the same release of class 0x20 with byte +2 = 0x10 as there) and the bit is cleared. */
-void func_8001E20C(s32 slot_arg) {
-    s8 slot = slot_arg; /* the asm narrows the argument to a byte (sll/sra 24) */
-    if (D_800988E8 & ((1U << 31) >> slot)) {
-        ObjHdr *o = PS1_P(ObjHdr, D_800ACD40[slot]);
-        u8 *rec = (u8 *)o; /* PS1-layout: the bytes +1 and +8 of the actor */
+/* Releases one tracked actor using the class dispatch from func_8001E068.
+ * If the narrowed slot index is marked in Scene_spawned_actor_mask, clear its bit after dispatch. */
+void func_8001E20C(s32 slot_index) {
+    s8 slot = slot_index; /* the asm narrows the argument to a byte (sll/sra 24) */
+    if (Scene_spawned_actor_mask & ((1U << 31) >> slot)) {
+        ObjHdr *actor = PS1_P(ObjHdr, D_800ACD40[slot]);
+        u8 *actor_bytes = (u8 *)actor; /* PS1-layout: the bytes +1 and +8 of the actor */
 
-        switch (func_8002FE74(rec[1])) { /* PS1-layout */
+        switch (func_8002FE74(actor_bytes[1])) { /* PS1-layout */
         case 0x40:
-            rec[8] = 2; /* PS1-layout */
-            PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)))[o->kind])[o->sub])(o);
+            actor_bytes[8] = 2; /* PS1-layout */
+            PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)))[actor->kind])[actor->sub])(actor);
             break;
         case 0x20:
-            if (o->kind != 0x10) {
-                rec[8] = 2; /* PS1-layout */
-                PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[o->kind])[o->sub])(o);
+            if (actor->kind != 0x10) {
+                actor_bytes[8] = 2; /* PS1-layout */
+                PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[actor->kind])[actor->sub])(actor);
             } else {
-                func_80031824(rec);
+                func_80031824(actor_bytes);
             }
             break;
         case 0x60:
-            rec[8] = 2; /* PS1-layout */
-            PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[o->kind])(o);
+            actor_bytes[8] = 2; /* PS1-layout */
+            PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[actor->kind])(actor);
             break;
         case 0xE0:
-            rec[8] = 2; /* PS1-layout */
-            PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)))[o->kind])(o);
+            actor_bytes[8] = 2; /* PS1-layout */
+            PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)))[actor->kind])(actor);
             break;
         }
-        D_800988E8 &= ~((1U << 31) >> slot);
+        Scene_spawned_actor_mask &= ~((1U << 31) >> slot);
     }
 }
 
-/* Sets scene flag `which` and clears the other flags 0x2E0..0x2EB. */
-void func_8001E390(u32 which) {
-    u32 n;
+/* Sets the selected flag in the 0x2E0..0x2EB scene group and clears its peers.
+ * An argument outside the group clears all twelve flags. */
+void func_8001E390(u32 selected_flag) {
+    u32 flag;
 
-    for (n = 0x2E0; n < 0x2EC; n++) {
-        if (which == n) {
-            func_8001DA8C(n);
+    for (flag = 0x2E0; flag < 0x2EC; flag++) {
+        if (selected_flag == flag) {
+            func_8001DA8C(flag);
         } else {
-            func_8001DCD0(n);
+            func_8001DCD0(flag);
         }
     }
 }
 
-extern u16 D_800891B4[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern u16 Scene_fade_level_steps[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern u16 D_800C1B70[]; /* the fade level; extent unknown, an incomplete array keeps absolute addressing */
 void func_800179FC(void);
 
-/* Adds the table step D_800891B4[which] to the fade level halfword D_800C1B70 (clamped to 0..0xFF) and redraws the darkened palette. */
-void func_8001E3F0(s32 which) {
-    s32 lvl = D_800C1B70[0] + D_800891B4[(s16)which];
+/* Adds the signed table step selected by step_index to the fade level.
+ * Clamps the new level to 0..255 and redraws the darkened palette. */
+void func_8001E3F0(s32 step_index) {
+    s32 level = D_800C1B70[0] + Scene_fade_level_steps[(s16)step_index];
 
-    D_800C1B70[0] = lvl;
-    if ((s16)lvl < 0) {
+    D_800C1B70[0] = level;
+    if ((s16)level < 0) {
         D_800C1B70[0] = 0;
-    } else if ((s16)lvl >= 0x100) {
+    } else if ((s16)level >= 0x100) {
         D_800C1B70[0] = 0xFF;
     }
     func_800179FC();
 }
 
-/* Sets (`set` nonzero) or clears scene flag slot + 0x7E0, and sets (`set` and `set_both` both nonzero) or clears scene flag slot + 0x7C0. */
-void func_8001E460(s32 slot, s32 set, s32 set_both) {
-    if (set != 0) {
+/* Updates two scene flags for the slot. The primary flag at slot + 0x7E0
+ * follows enable_primary. The secondary flag at slot + 0x7C0 is set
+ * only when both enables are set. The table reader passes bits 0 and 1
+ * of the second byte as those enables. */
+void func_8001E460(s32 slot, s32 enable_primary, s32 enable_secondary) {
+    if (enable_primary != 0) {
         func_8001DA8C(slot + 0x7E0);
-        if (set_both != 0) {
+        if (enable_secondary != 0) {
             func_8001DA8C(slot + 0x7C0);
             return;
         }
@@ -283,6 +291,9 @@ void func_8001E4C4(u8 *tab_a, u8 *tab_b) {
     } while (i < 8);
 }
 
+/* Builds the camera eye from its 16.16 position and offset, or follows the
+ * selected actor slot and saves the offset position. Camera byte +8 selects
+ * between the stored angles and a target vector. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 extern u8 D_800BC730[], D_800BC733, D_800BC739; /* D_800BC730: an object record (PS1-layout) */
@@ -291,46 +302,43 @@ extern s32 D_800BC740, D_800BC748, D_800BC7D0, D_800BC7D4, D_800BC7D8, D_800BC7E
 void func_80038324(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 void func_800384A4(s32 *arg0, s32 *arg1, s32 arg2, void *arg3);
 
-/* Works out the camera's position (arg a) and the object's (arg b), each as 16.16 sums shifted down: a is the current vector plus its
- * offset, or, while D_800BC733 is set, the target object's position (the table D_800C4C6C, indexed by D_800BC739) plus the offset, which
- * is stored back as the current vector. Then calls func_80038324 (object byte +8 zero) or func_800384A4. */
 void func_8001E550(void) {
-    s32 a[4]; /* a VECTOR: the callees copy/read four words (func_80038324, func_80037FB4's vec[3]) */
-    s32 b[3];
-    s32 z, c;
+    s32 eye[4]; /* VECTOR: the callees copy/read four words (func_80038324, func_80037FB4's vec[3]) */
+    s32 target[3];
+    s32 eye_z_fixed, target_z_offset;
     u8 *obj = D_800BC730;
 
-    /* The original leaves this fourth stack word uninitialised, so a[3] reaches D_800A39A0 / D_80098678[3] with whatever the stack held;
+    /* The original leaves this fourth stack word uninitialised, so eye[3] reaches D_800A39A0 / D_80098678[3] with whatever the stack held;
      * zero here is a deliberate value, and the boot RAM compare may see that word differ. */
-    a[3] = 0;
+    eye[3] = 0;
 
     if (D_800BC733 == 0) {
         s32 x = D_800BC740 + D_800BC7D0;
         s32 y = D_800BC744[0] + D_800BC7D4;
 
-        a[0] = x >> 16;
-        a[1] = y >> 16;
-        z = D_800BC748 + D_800BC7D8;
+        eye[0] = x >> 16;
+        eye[1] = y >> 16;
+        eye_z_fixed = D_800BC748 + D_800BC7D8;
     } else {
         u8 *t = PS1_P(u8, D_800C4C6C[D_800BC739]);
 
         D_800BC740 = *(s32 *)(t + 0x1C) + D_800BC7E0; /* PS1-layout */
         D_800BC744[0] = *(s32 *)(t + 0x20) + D_800BC7E4;
-        a[0] = D_800BC740 >> 16;
-        a[1] = D_800BC744[0] >> 16;
-        z = *(s32 *)(t + 0x24) + D_800BC7E8;
-        D_800BC748 = z;
+        eye[0] = D_800BC740 >> 16;
+        eye[1] = D_800BC744[0] >> 16;
+        eye_z_fixed = *(s32 *)(t + 0x24) + D_800BC7E8; /* PS1-layout */
+        D_800BC748 = eye_z_fixed;
     }
-    a[2] = z >> 16;
+    eye[2] = eye_z_fixed >> 16;
     if (obj[8] == 0) {
-        func_80038324(a, *(s16 *)(obj + 0x4A), *(s16 *)(obj + 0x42), *(s16 *)(obj + 0x46)); /* PS1-layout */
+        func_80038324(eye, *(s16 *)(obj + 0x4A), *(s16 *)(obj + 0x42), *(s16 *)(obj + 0x46)); /* PS1-layout */
         return;
     }
-    b[0] = (*(s32 *)(obj + 0x70) + *(s32 *)(obj + 0xA0)) >> 16;
-    b[1] = (*(s32 *)(obj + 0x74) + *(s32 *)(obj + 0xA4)) >> 16;
-    c = *(s32 *)(obj + 0xA8);
-    b[2] = (*(s32 *)(obj + 0x78) + c) >> 16;
-    func_800384A4(a, b, c, obj);
+    target[0] = (*(s32 *)(obj + 0x70) + *(s32 *)(obj + 0xA0)) >> 16;
+    target[1] = (*(s32 *)(obj + 0x74) + *(s32 *)(obj + 0xA4)) >> 16;
+    target_z_offset = *(s32 *)(obj + 0xA8);
+    target[2] = (*(s32 *)(obj + 0x78) + target_z_offset) >> 16;
+    func_800384A4(eye, target, target_z_offset, obj);
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001E550);
@@ -343,14 +351,15 @@ extern s32 D_800BC7D0, D_800BC7D4, D_800BC7D8, D_800BC748, D_800BC750, D_800BC75
 extern s32 D_800BC740, D_800BC780, D_800BC784, D_800BC788, D_800BC7B0, D_800BC7B4, D_800BC7B8;
 void func_800398E0(s32 arg0);
 
-/* Starts the scene camera's move to (to_x, to_y, to_z) (halfword values, stored 16.16): mode byte 3, three three-word rate groups and
- * a flag cleared, the current position D_800A39A0.. and the three angles (low 12 bits) kept as the move's start; then func_800398E0(0).
- * Called with (0, 0, 0) by the stage handlers at scene start. */
-void func_8001E6C0(s32 to_x, s32 to_y, s32 to_z) {
-    D_800BC7D0 = (u32)to_x << 16;
+/* Initializes scripted camera motion in mode 3. Saves the current eye and
+ * the low 12 bits of each angle as 16.16 values and clears the three rate
+ * vectors and the motion flag. The free camera worker adds the supplied
+ * 16.16 offsets to the eye. Stage handlers usually pass zero offsets. */
+void func_8001E6C0(s32 offset_x, s32 offset_y, s32 offset_z) {
+    D_800BC7D0 = (u32)offset_x << 16;
     D_800A395C[0] = 3;
-    D_800BC7D4 = (u32)to_y << 16;
-    D_800BC7D8 = (u32)to_z << 16;
+    D_800BC7D4 = (u32)offset_y << 16;
+    D_800BC7D8 = (u32)offset_z << 16;
     D_800BC758 = 0;
     D_800BC754 = 0;
     D_800BC750 = 0;
@@ -374,10 +383,10 @@ extern s32 D_800BC740;
 extern s32 D_800BC748;
 
 /* Stores x, y and z as the 16.16 fixed-point triple at D_800BC740 / D_800BC744 / D_800BC748. */
-void func_8001E7E4(s32 x, s32 y, s32 z) {
-    D_800BC740 = x << 16;
-    D_800BC744[0] = y << 16;
-    D_800BC748 = z << 16;
+void Camera_set_motion_position(s32 x, s32 y, s32 z) {
+    D_800BC740 = (u32)x << 16;
+    D_800BC744[0] = (u32)y << 16;
+    D_800BC748 = (u32)z << 16;
 }
 
 extern s32 D_800BC770;
@@ -385,20 +394,21 @@ extern s32 D_800BC774;
 extern s32 D_800BC778;
 
 /* Stores x, y and z as the 16.16 fixed-point triple at D_800BC770 / D_800BC774 / D_800BC778. */
-void func_8001E810(s32 x, s32 y, s32 z) {
-    D_800BC770 = x << 16;
-    D_800BC774 = y << 16;
-    D_800BC778 = z << 16;
+void Camera_set_motion_angles(s32 x, s32 y, s32 z) {
+    D_800BC770 = (u32)x << 16;
+    D_800BC774 = (u32)y << 16;
+    D_800BC778 = (u32)z << 16;
 }
 
-extern s32 D_800891F0[]; /* the four base angles, 0x800 = half a turn */
+extern s32 Math_heading_quadrant_bases[]; /* the four base angles, 0x800 = half a turn */
 
-/* The heading of the vector (x1 - x0, z1 - z0) (halfword positions) as a 12-bit angle (0x1000 a full turn): the quadrant s (bit 1 dx < 0, bit 0 dz < 0) picks the base
- * angle from the table, catan of |dz| / |dx| (4.12) is added or taken off; dx == 0 gives 0x800 or -0x800 by the sign of dz. */
+/* Computes the 12-bit XZ heading from signed halfword coordinates. The signs
+ * of dx and dz select the quadrant and whether to add or subtract catan of the
+ * scaled absolute slope. With dx == 0, returns 0x800 for dz >= 0, else 0. */
 s32 func_8001E83C(s32 x0, s32 z0, s32 x1, s32 z1) {
     s32 dx = (s16)x1 - (s16)x0;
     s32 dz = (s16)z1 - (s16)z0;
-    s32 num = dz << 12;
+    s32 num = dz * 4096;
     s32 q = 0;
 
     if (dx < 0) {
@@ -410,12 +420,12 @@ s32 func_8001E83C(s32 x0, s32 z0, s32 x1, s32 z1) {
         q++;
     }
     if (dx == 0) {
-        return (1 - q) << 11;
+        return (1 - q) * 2048;
     }
     if (q == 0 || q == 3) {
-        return D_800891F0[q] - catan(num / dx);
+        return Math_heading_quadrant_bases[q] - catan(num / dx);
     }
-    return catan(num / dx) + D_800891F0[q];
+    return catan(num / dx) + Math_heading_quadrant_bases[q];
 }
 
 /* Equivalence test: src/pc/functest/func_8001E968.c (kept). */
@@ -424,9 +434,9 @@ u8 *func_80031498(void);
 u8 *func_80031518(void);
 u8 *func_80031734(void);
 
-/* Allocates from the pool for the requested actor class and sets the
- * live flags. Initializes the actor from the spawn data according to
- * its class, stores it in the requested slot of D_800C4C6C and returns it. */
+/* Allocates from the pool selected by the actor class (c). Initializes the
+ * live flags, kind byte (b) and class-specific fields from the spawn data (d),
+ * then publishes and returns the actor in the requested scene slot (a). */
 /* FAKEMATCH(F1, D12, edited body): case 0x20 calls func_80031418 in two identical arms of an `if (d)` (F2), and the class 0x20/0x40/0x60 fill sits in a one-statement do { } while (0) (refused 2026-11-02 / 11-03; F1 and F2 classes 2026-11-18) */
 u8 *func_8001E968(s32 a, s32 b, s32 c, u8 *d) {
     u8 *act = 0;
@@ -487,39 +497,41 @@ u8 *func_8001E968(s32 a, s32 b, s32 c, u8 *d) {
 
 u8 *func_8001E968(s32 a, s32 b, s32 c, u8 *d);
 
-/* Spawns an actor from a spawn record (kind +0, +1, class +3, extra block +0xC). For classes 0x20, 0x40, 0x60 and 0xE0 the new
- * actor also gets bytes +3 and +4 from the record's +4 and +2 and the word at +0xC from its +8. Returns the actor (0 if none). */
-u8 *func_8001EAE8(u8 *rec) {
-    u8 *act;
-    s32 cls;
+/* Spawns an actor from the record's slot, kind, class and extra data.
+ * For classes 0x20, 0x40, 0x60 and 0xE0 also fills actor bytes +3/+4 and word +0xC.
+ * Returns the new actor or zero if allocation failed. */
+u8 *func_8001EAE8(u8 *spawn_record) {
+    u8 *actor;
+    s32 actor_class;
 
     /* PS1-layout */
-    act = func_8001E968(rec[0], rec[1], rec[3], rec + 0xC); /* PS1-layout */
-    if (act == 0) {
+    actor = func_8001E968(spawn_record[0], spawn_record[1], spawn_record[3], spawn_record + 0xC); /* PS1-layout */
+    if (actor == 0) {
         return 0;
     }
-    cls = rec[3]; /* PS1-layout */
-    switch (cls) {
+    actor_class = spawn_record[3]; /* PS1-layout */
+    switch (actor_class) {
     case 0x20:
     case 0x40:
     case 0x60:
     case 0xE0:
-        act[3] = rec[4]; /* PS1-layout */
-        act[4] = rec[2]; /* PS1-layout */
-        *(s32 *)(act + 0xC) = *(s32 *)(rec + 8); /* PS1-layout */
+        actor[3] = spawn_record[4]; /* PS1-layout */
+        actor[4] = spawn_record[2]; /* PS1-layout */
+        *(s32 *)(actor + 0xC) = *(s32 *)(spawn_record + 8); /* PS1-layout */
         break;
     }
-    return act;
+    return actor;
 }
 
-/* Spawns the spawn record `rec` with func_8001EAE8, clears bit 5 of the new actor's byte 6 and restores the table slot of D_800C4C6C that the spawn overwrote (the slot is the record's byte 0).
- * Returns the actor. The overlays declare it void. */
-u8 *func_8001EB98(u8 *rec) {
-    u32 saved = D_800C4C6C[*rec];
-    u8 *actor = func_8001EAE8(rec);
+/* Spawns the supplied record and clears bit 5 of the new actor's byte 6.
+ * Restores the previous saved actor address for the slot in the record's
+ * first byte and returns the new actor. */
+u8 *func_8001EB98(u8 *spawn_record) {
+    u32 saved_actor_addr = D_800C4C6C[*spawn_record];
+    u8 *actor = func_8001EAE8(spawn_record);
 
     actor[6] &= 0xDF; /* PS1-layout */
-    D_800C4C6C[*rec] = saved;
+    D_800C4C6C[*spawn_record] = saved_actor_addr;
     return actor;
 }
 
@@ -655,54 +667,58 @@ void func_8001EC0C(void) {
 #undef LOAD_VEC
 #undef SCRIPT
 
-/* One step of the scene script player: bumps the four frame counters, and when the current record's frame (the halfword at +2, -1 ends the
- * script) is reached steps to the next 8-byte record, resetting the counters for a new first byte (+8) or second byte (+9) of it. D_800C4CEC
- * holds the address of the current record. */
+/* Advances the four scene counters for one frame. The signed halfword at +2
+ * holds the current record's duration, with -1 marking the end. On the frame
+ * that reaches the duration, advances by eight bytes and resets the frame
+ * counter and any counters tied to the changed selector bytes. */
 void func_8001F070(void) {
-    u8 *cur = PS1_P(u8, D_800C4CEC);
+    u8 *record = PS1_P(u8, Scene_script_record_address);
     s32 frame;
 
-    D_800C4C5C++;
-    D_800C4C60++;
+    Scene_script_total_frames++;
+    Scene_script_first_selector_frames++;
     D_800C4C64++;
     frame = ++D_800C4C58;
-    if (*(s16 *)(cur + 2) != -1 && *(s16 *)(cur + 2) == frame) { /* PS1-layout */
-        D_800C4CEC = PS1_A(cur + 8);
-        if (D_800C4C50 != cur[8]) {
-            D_800C4C60 = 0;
+    if (*(s16 *)(record + 2) != -1 && *(s16 *)(record + 2) == frame) { /* PS1-layout */
+        Scene_script_record_address = PS1_A(record + 8); /* PS1-layout */
+        if (D_800C4C50 != record[8]) { /* PS1-layout */
+            Scene_script_first_selector_frames = 0;
             D_800C4C64 = 0;
         }
-        D_800C4C50 = cur[8];
-        if (D_800C4C51 != cur[9]) {
+        D_800C4C50 = record[8]; /* PS1-layout */
+        if (D_800C4C51 != record[9]) { /* PS1-layout */
             D_800C4C64 = 0;
         }
-        D_800C4C51 = cur[9]; /* PS1-layout */
+        D_800C4C51 = record[9]; /* PS1-layout */
         D_800C4C58 = 0;
     }
 }
 
-/* The record advance of func_8001F070 without its frame test: steps D_800C4CEC to the next 8-byte record, resets D_800C4C60/D_800C4C64 when its
- * first byte (+0x08, kept in D_800C4C50) changes and D_800C4C64 when its second (+0x09, D_800C4C51) changes, and clears the frame counter D_800C4C58. */
+/* Forces the next eight-byte scene script record and clears its frame count.
+ * If the first selector changes, both selector counters reset. If only the
+ * second selector changes, only D_800C4C64 resets. */
 void func_8001F158(void) {
-    u8 *cur = PS1_P(u8, D_800C4CEC);
+    u8 *record = PS1_P(u8, Scene_script_record_address);
 
-    D_800C4CEC = PS1_A(cur + 8); /* PS1-layout: the 8-byte script records, the bytes at +0x08/+0x09 of the next one */
-    if (D_800C4C50 != cur[8]) {
-        D_800C4C60 = 0;
+    Scene_script_record_address = PS1_A(record + 8); /* PS1-layout: the 8-byte script records, the bytes at +0x08/+0x09 of the next one */
+    if (D_800C4C50 != record[8]) { /* PS1-layout */
+        Scene_script_first_selector_frames = 0;
         D_800C4C64 = 0;
     }
-    D_800C4C50 = cur[8];
-    if (D_800C4C51 != cur[9]) {
+    D_800C4C50 = record[8]; /* PS1-layout */
+    if (D_800C4C51 != record[9]) { /* PS1-layout */
         D_800C4C64 = 0;
     }
-    D_800C4C51 = cur[9]; /* PS1-layout */
+    D_800C4C51 = record[9]; /* PS1-layout */
     D_800C4C58 = 0;
 }
 
-/* Clears the scene record's counters and the two bytes at +0x08/+0x09 (D_800C4C50/D_800C4C51). */
+/* Clears the current record's frame count, the two selector counters,
+ * and the selector bytes that the stage triggers read. The script cursor
+ * and total frame count continue from their current values. */
 void func_8001F1DC(void) {
     D_800C4C58 = 0;
-    D_800C4C60 = 0;
+    Scene_script_first_selector_frames = 0;
     D_800C4C64 = 0;
     D_800C4C50 = 0;
     D_800C4C51 = 0;
@@ -710,13 +726,13 @@ void func_8001F1DC(void) {
 
 extern u32 D_800BC7F0[]; /* one word, the address of a word that is -1 while the script is stopped; extent unknown, an incomplete array keeps absolute addressing in the -G32 files */
 
-/* Starts a scene script: D_800BC7F0 is the address `stop_word` (the word that is -1 while the script is stopped), D_800C4CEC the address of the current
+/* Starts a scene script: D_800BC7F0 is the address `stop_word` (the word that is -1 while the script is stopped), Scene_script_record_address the address of the current
  * 8-byte record `records` (the script's first record, which func_8001F070 / func_8001F158 then step through), and the bytes at +0x00/+0x01 of that first
  * record are taken over into D_800C4C50/D_800C4C51 (the byte pair the stage triggers compare with, scene.h). Called by the overlays that run a camera or
  * scene script (st15, st1b, st1e). */
 void func_8001F20C(u8 *records, u8 *stop_word) {
     D_800BC7F0[0] = PS1_A(stop_word);
-    D_800C4CEC = PS1_A(records);
+    Scene_script_record_address = PS1_A(records);
     /* PS1-layout: the bytes +0x00 and +0x01 of the first record */
     D_800C4C50 = records[0];
     D_800C4C51 = records[1];

@@ -17,7 +17,7 @@ there were zero measured forms, farm permuter jobs or tier changes.
 | `func_8002C0C4` | 1,744 | `game_800203A8.c` | `master...decomp`, also `master...lane3` |
 | `func_8002B644` | 1,796 | `game_800203A8.c` | `master...decomp`, also `master...lane3` |
 | `func_8004B6AC` | 1,820 | `game_800485E4.c` | `master...decomp`, also `master...lane3` |
-| `func_80065384` | 1,828 | `game_80064060.c` | `master...farmhits` |
+| `Save_image_seal` | 1,828 | `game_80064060.c` | `master...farmhits` |
 
 The comparisons used `git diff --name-only master...BRANCH` with master
 at `f5a53a729`, decomp at `6c13cf231`, lane3 at `af86c7234`, and
@@ -52,14 +52,14 @@ decomp `2d530adea`, lane6 `1c9b77e4f` and swfix `24625296d`.
 | main:func_8002C0C4 | FUNCTIONAL | 1,744 | Park triangle and quad packet lengths | 7960 → 8207 | nea5mkrw | 25445 |
 | main:func_8002B644 | FUNCTIONAL | 1,796 | Park triangle and quad packet lengths | 9390 → 9600 | nexq9bg7 | 31990 |
 | main:func_8004B6AC | FUNCTIONAL | 1,820 | Early scratchpad current-Y pointer across calls in the movement path | 5268 → 6420 | nfnr4b3e | 4130 |
-| main:func_80065384 | FUNCTIONAL | 1,828 | Park the odd checksum footer mask | 210 → 845 | ngazuc3w | 180 |
+| main:Save_image_seal | FUNCTIONAL | 1,828 | Park the odd checksum footer mask | 210 → 845 | ngazuc3w | 180 |
 
 All ten device seeds compiled and ran on the farm in size order, one scheduler-placed
 8-core search at a time. Each reached the 1,020-second search budget (worker exit 124,
 with best result returned). The local collector batch, j1485, exited 0. The by-name scores
 compare isolated compiler output. The farm scores use the permuter's own scoring scale.
 Every farm result had a nonzero score, so there was no exact candidate for an address-resolved
-link comparison. The closest farm result was `func_80065384` at 180. The ten functions stay
+link comparison. The closest farm result was `Save_image_seal` at 180. The ten functions stay
 FUNCTIONAL (16,040 B), with 0 MATCHING and 0 FAKEMATCH promotions.
 
 The first `func_80021B14` seed still referenced the sub flag after specialization and failed

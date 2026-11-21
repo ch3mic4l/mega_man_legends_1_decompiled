@@ -21,11 +21,11 @@ Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_
 | Function | Unit | Start lines | C / expected B | Newest direct hard record | Eligibility / reason |
 |---|---|---:|---:|---|---|
 | `func_80011C90` | `main/game` | 59 | 620 / 628 | `hard.md:588` | excluded: D1: volatile frame count needs unadopted finer -G0 cut (docs/hard.md:454-501) |
-| `func_800123FC` | `main/game` | 7 | 36 / 40 | `hard.md:454` | excluded: D1: volatile frame count needs unadopted finer -G0 cut (docs/hard.md:454-501) |
+| `Frame_vsync_cb` | `main/game` | 7 | 36 / 40 | `hard.md:454` | excluded: D1: volatile frame count needs unadopted finer -G0 cut (docs/hard.md:454-501) |
 | `func_80012BC4` | `main/game` | 39 | 180 / 188 | `hard.md:592` | eligible |
 | `func_800131FC` | `main/game` | 7 | 112 / 112 | `hard-m7-devsweep1.md:49` | excluded: recent retry: hard-m7-mainretry1.md:7; recorded device: docs/hard-m7-devsweep1.md:49 |
 | `func_800133D8` | `main/game` | 9 | 52 / 64 | `hard.md:555` | excluded: D1: boot-rung file boundary / device-only scheduling form (docs/hard.md:559-570) |
-| `func_80013578` | `main/game` | 10 | 100 / 100 | `hard-m7-mainsixteenth1.md:8` | excluded: D1: boot-rung file boundary / device-only scheduling form (docs/hard.md:559-570) |
+| `Title_toggle_stage` | `main/game` | 10 | 100 / 100 | `hard-m7-mainsixteenth1.md:8` | excluded: D1: boot-rung file boundary / device-only scheduling form (docs/hard.md:559-570) |
 | `func_800137D4` | `main/game` | 28 | 184 / 188 | `hard-m7-mainninth1.md:10` | eligible |
 | `Title_menu_tabs_draw` | `main/game_80014394` | 25 | 1360 / 1364 | `hard-m7-maintwelfth1.md:13` | excluded: over 1,000 B |
 | `func_80015DB4` | `main/game_800155A4` | 37 | 312 / 308 | `hard-m7-mainninth1.md:12` | eligible |
@@ -58,7 +58,7 @@ Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_
 | `func_8001E550` | `main/game_8001DDE4` | 63 | 364 / 368 | `hard-m7-mainsecond4.md:13` | excluded: UB: never-assigned local read (docs/hard-m7-mainsecond4.md:13; docs/hard-m7-functd7.md:35) |
 | `func_8001E968` | `main/game_8001DDE4` | 26 | 384 / 384 | `hard-m7-mainninth1.md:14` | excluded: device-bound: nested empty do wrappers (docs/hard-m7-mainninth1.md:14) |
 | `func_8001FE38` | `main/game_8001FE38` | 73 | 1344 / 1348 | `hard-ptrorder.md:170` | excluded: over 1,000 B |
-| `func_800203A8` | `main/game_800203A8` | 131 | 1048 / 1104 | `hard-m7-mainsixth1.md:12` | excluded: over 1,000 B |
+| `Debug_draw_text` | `main/game_800203A8` | 131 | 1048 / 1104 | `hard-m7-mainsixth1.md:12` | excluded: over 1,000 B |
 | `Map_window_draw` | `main/game_800203A8` | 10 | 356 / 360 | `hard-m7-mainfourth1.md:9` | eligible |
 | `func_80020BB4` | `main/game_800203A8` | 120 | 1712 / 1700 | `hard-m7-mainfourth1.md:10` | excluded: over 1,000 B |
 | `func_8002196C` | `main/game_800203A8` | 24 | 420 / 424 | `hard-m7-mainninth1.md:15` | excluded: UB: uninitialized GTE input stack word(s) (docs/hard-m7-mainninth1.md:15; docs/hard-m7-mainfourth1.md:11) |
@@ -93,7 +93,7 @@ Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_
 | `func_8002C794` | `main/game_8002C794` | 64 | 304 / 312 | `hard.md:658` | eligible |
 | `func_8002C8CC` | `main/game_8002C794` | 47 | 320 / 324 | `hard.md:663` | eligible |
 | `func_8002CB18` | `main/game_8002C794` | 18 | 196 / 196 | `hard.md:663` | eligible |
-| `func_8002CBDC` | `main/game_8002C794` | 7 | 984 / 968 | `hard-m7-mainninth2.md:15` | excluded: UB: four uninitialized GTE inputs (docs/hard-m7-mainninth2.md:15) |
+| `Shadow_draw_queued_quad` | `main/game_8002C794` | 7 | 984 / 968 | `hard-m7-mainninth2.md:15` | excluded: UB: four uninitialized GTE inputs (docs/hard-m7-mainninth2.md:15) |
 | `func_8002D320` | `main/game_8002D004` | 44 | 232 / 228 | `hard-m7-swfix26.md:42` | eligible |
 | `func_8002D464` | `main/game_8002D004` | 8 | 84 / 84 | `hard-ptrorder.md:555` | excluded: device-bound: never-false branch (docs/hard-ptrorder.md:555) |
 | `func_8002D4B8` | `main/game_8002D004` | 8 | 84 / 84 | `hard-m7-functd7.md:28` | excluded: D1: honest array / scalar extern addressing wall (docs/hard-m7-functd7.md:28,31) |
@@ -227,7 +227,7 @@ Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_
 | `func_80063BC8` | `main/game_80063BA8` | 5 | 100 / 104 | `hard-m7-mainseventh1.md:19` | excluded: UB: negative subscript before declared object (docs/hard-m7-mainseventh1.md:18-19) |
 | `func_80063C30` | `main/game_80063BA8` | 31 | 704 / 704 | `hard-m7-mainseventh1.md:18` | excluded: UB: negative subscript before declared object (docs/hard-m7-mainseventh1.md:18-19) |
 | `func_8006430C` | `main/game_80064060` | 120 | 1056 / 1040 | `hard-ptrorder.md:590` | excluded: over 1,000 B |
-| `func_80065384` | `main/game_80064060` | 19 | 1828 / 1828 | `hard-m7-mainuntried3.md:18` | excluded: over 1,000 B |
+| `Save_image_seal` | `main/game_80064060` | 19 | 1828 / 1828 | `hard-m7-mainuntried3.md:18` | excluded: over 1,000 B |
 | `func_800664BC` | `main/game_80064060` | 24 | 296 / 300 | `hard.md:606` | excluded: recent retry: hard-m7-mainretry1.md:9 |
 | `Game_format_play_time` | `main/game_80064060` | 103 | 448 / 452 | `hard-m7-mainleast1.md:15` | excluded: recent retry: hard-m7-mainleast1.md:15 |
 | `func_80067B7C` | `main/game_80064060` | 62 | 404 / 404 | `hard-m7-mainbig4.md:21` | eligible |

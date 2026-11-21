@@ -12,7 +12,7 @@ Newest hard log means the newest committed hard-log change mentioning the symbol
 |---|---|---:|---:|---|---:|---|---|
 | `func_8002DEEC` | `game_8002D004` | 6 | 6 | FUNCTIONAL | 1248/1252 | `hard-m7-lane6.md` | EXCLUDED: protected: task requires FUNCTIONAL |
 | `func_80049C54` | `game_800485E4` | 17 | 17 | FUNCTIONAL | 1028/1036 | `hard-m7-mainsixteenth1.md` | RETRIED: 68 typed cell/header/box/part and loop/load-order forms; baseline best, allocation remains (17 lines, score 330) |
-| `func_80065384` | `game_80064060` | 19 | 19 | FUNCTIONAL | 1828/1828 | `hard-m7-mainuntried3.md` | RETRIED: typed footer, natural expression and loop forms; baseline best (19 lines, score 195) |
+| `Save_image_seal` | `game_80064060` | 19 | 19 | FUNCTIONAL | 1828/1828 | `hard-m7-mainuntried3.md` | RETRIED: typed footer, natural expression and loop forms; baseline best (19 lines, score 195) |
 | `func_8002466C` | `game_800203A8` | 21 | 21 | FUNCTIONAL | 1352/1344 | `hard-m7-mainbig3.md` | EXCLUDED: unwritten GTE vector padding; defined C initializes it (hard-m7-mainbig3) |
 | `func_8002626C` | `game_800203A8` | 21 | 21 | FUNCTIONAL | 1352/1344 | `hard-m7-mainbig3.md` | EXCLUDED: same padding-bound form as 8002466C (hard-m7-mainbig3) |
 | `func_80050400` | `game_800485E4` | 22 | 22 | FUNCTIONAL | 1016/1032 | `hard-m7-mainuntried3.md` | RETRIED: typed records and nested/range/absolute-value conditions; baseline best (22 lines, score 685) |
@@ -36,7 +36,7 @@ Newest hard log means the newest committed hard-log change mentioning the symbol
 | `func_80053B40` | `game_800485E4` | 110 | 110 | FUNCTIONAL | 1976/1980 | `hard-m7-swfixst1b.md` | RETRIED: 64 nested gate/CD/handler, delay-chain, break and clip-argument forms; baseline best, score 2789 |
 | `func_8006430C` | `game_80064060` | 120 | 120 | FUNCTIONAL | 1056/1040 | `hard-m7-mainfifth1.md` | RETRIED: 32 typed packet, nested guards, split dispatch and shared-texture forms; baseline best, score 3188 |
 | `func_80020BB4` | `game_800203A8` | 120 | 118 | FUNCTIONAL | 1708/1700 | `hard-m7-mainfourth1.md` | IMPROVED: remove redundant vy initialization; Map_cell_cull writes it on both paths before GTE reads; 32 typed bounds/window/origin/guard forms; score 2106 to 1997 |
-| `func_800203A8` | `game_800203A8` | 131 | 131 | FUNCTIONAL | 1048/1104 | `hard-m7-mainsixth1.md` | EXCLUDED: absolute globals versus gp-relative/array form; D1 gap (hard-m7-mainsixth1) |
+| `Debug_draw_text` | `game_800203A8` | 131 | 131 | FUNCTIONAL | 1048/1104 | `hard-m7-mainsixth1.md` | EXCLUDED: absolute globals versus gp-relative/array form; D1 gap (hard-m7-mainsixth1) |
 | `func_800289A0` | `game_800203A8` | 133 | 133 | FUNCTIONAL | 1076/1088 | `hard-m7-mainbig3.md` | EXCLUDED: recorded parked constants/device-bound allocation (hard-m7-maintwelfth1); newer mainbig3 row is a collateral measurement |
 | `func_8002A6E8` | `game_800203A8` | 137 | 137 | FUNCTIONAL | 1128/1152 | `hard-m7-maintwelfth1.md` | EXCLUDED: parked tag/link constants required by original allocation (hard-m7-lane6) |
 | `func_80029608` | `game_800203A8` | 147 | 147 | FUNCTIONAL | 1052/1072 | `hard-m7-mainbig3.md` | EXCLUDED: constant-hoisting / GTE scheduling devices (hard-m7-lane6) |

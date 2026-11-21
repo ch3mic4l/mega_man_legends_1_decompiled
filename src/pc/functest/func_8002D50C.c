@@ -24,10 +24,8 @@
  * (the closed-form GTE of rendtest.h / meshtest.h). (2) `model()`, the real C and the image agree on dirty and clean rows, both flag cases, the fog index, the drops (depth,
  * limit, window, a line after its own stores), the empty queue and a rotated camera. Controls: the collateral store, the old `setlen` / `addPrim` / `addPrims` form, and one deleted
  * store, load or command per field (19 mutations, each caught by a row). (3) 3,000 random scenes, model against C: memory and all 64 GTE registers.
- * Assumption stated, a limit: the third vertex of a line record (V2) is stack residue in the asm (after a quad of the same call: that quad's centre) and zero in the C, which clears
- * the six stack words per record; the model clears them too, so the registers a line record leaves (V2, SXY2, SZ3, IR, MAC, FLAG) are not claimed against the asm; the literal rows keep
- * the camera translation z at 0x90 so that the zero vertex has a depth the closed-form division covers. The pad halves of the quad's stack words are junk in the asm and the model, zero in
- * the C (the GTE ignores them). NOT covered: scenes whose slot leaves the table; more than 8 records. */
+ * Assumption stated, a limit: the third vertex of a line record (V2) is stack residue in the asm (after a quad of the same call: that quad's centre) and zero in the C; the model defines those three coordinates as zero too, so the registers a line record leaves (V2, SXY2, SZ3, IR, MAC, FLAG) are not claimed against the asm; the literal rows keep
+ * the camera translation z at 0x90 so that the zero vertex has a depth the closed-form division covers. The model poisons the unused pad halves and VZ loads skip them. NOT covered: scenes whose slot leaves the table; more than 8 records. */
 #include "rendtest.h"
 
 void func_8002D50C(void);
@@ -76,7 +74,7 @@ static inline void load_cam(void) {
 static void model(void) {
     u32 n = mr32((PS1_KSEG0_BASE + 0x988FCu)), i, k;
 
-    memset(stk, 0xCC, sizeof(stk));
+    memset(stk, 0xA5, sizeof(stk)); /* poison the model's unwritten stack halfwords */
     if (MUT(M_ID)) {
         sw32(0x100, 0x1000);
         sw32(0x104, 0);
@@ -187,7 +185,7 @@ static void model(void) {
             st(0x18, mr32(rec));
             sth(0x1C, ld(0x14) >> 16);
             st(0x20, 0); /* V2: stack residue in the asm, zero in the C (the stated assumption) */
-            st(0x24, 0);
+            sth(0x24, 0); /* VZ2 only reads this halfword. */
             for (k = 0; k < 6; k++)
                 pc_gte_lwc2(k, stk + 0x10 + 4 * k);
             pc_gte_cmd(RT_RTPT);

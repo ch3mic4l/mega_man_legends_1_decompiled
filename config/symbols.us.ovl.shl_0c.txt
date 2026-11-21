@@ -1,3 +1,9 @@
 // Game symbols for overlay shl_0c. Format: name = 0x8XXXXXXX; // type:func size:0x..
 Shl_initialize_player_bound_effect = 0x800D8840; // type:func
 Shl_record_bearing_half_angles = 0x800D90CC;
+Stg_dispatch_state = 0x800D8804; // type:func
+Shl0c_state_handlers = 0x800D90EC;
+Shl_update_player_bound_effect = 0x800D8A88; // type:func
+Shl_update_player_effect_contact = 0x800D8D74; // type:func
+Shl_test_nearby_record_bearing = 0x800D8E8C; // type:func
+Shl_test_player_effect_end = 0x800D8D28; // type:func

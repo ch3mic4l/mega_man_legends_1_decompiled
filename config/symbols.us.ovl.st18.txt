@@ -32,3 +32,4 @@ Stg_start_animation_7 = 0x80101880; // type:func
 Stg_start_animation_8 = 0x801018CC; // type:func
 Stg_step_scheduled_animation = 0x80101918; // type:func
 Stg_init_vertex_schedule_and_brightness = 0x80100AE8; // type:func
+Stg_step_sine_height = 0x80101AE4; // type:func

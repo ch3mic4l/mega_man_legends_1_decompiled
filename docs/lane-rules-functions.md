@@ -286,7 +286,7 @@ still apply.
       (st0b `func_801071D0`); only when the asm has the store (a value, not a gap); a comment cites the store. No pad words.
     - Frame R3, refused: an in-loop scheduling temp (main `func_80037CD8`'s `int roff = rec * 12`); it stays FUNCTIONAL.
     - Small Q1 (D1 amendment): `Frame_vsync_count` is `extern volatile s32` (a scalar: the vsync interrupt counter) and joins game.c's
-      `absolute_externs` (with `D_80098B1C`); `func_800123FC` MATCHING.
+      `absolute_externs` (with `D_80098B1C`); `Frame_vsync_cb` MATCHING.
     - Small Q2 (Q35 covers it, measure first, kept on a MATCH with every neighbour): `D_800988FC` as `extern s32` +
       `game_8002D004.c` `absolute_externs: [D_800988FC]` (8002D4B8, 8002D464).
     - Small Q3, allowed narrowly: an if/else whose arms are the same statement when the asm keeps the test (a real branch with each

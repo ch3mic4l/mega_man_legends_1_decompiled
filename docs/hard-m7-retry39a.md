@@ -22,7 +22,7 @@ The BASE screen compared the source paths in `git diff --name-only master...<bra
 | `main:func_800545C8` | 204 | `src/main/game_800485E4.c` | lane3, decomp |
 | `st0e:func_801081AC` | 300 | `src/ovl/st0e/text_8010148C.c` | lane6 |
 | `st08:func_80105F1C` | 420 | `src/ovl/st08/text_80102498.c` | lane3 |
-| `st13:func_80108090` | 700 | `src/ovl/st13/text_80104F90.c` | lane6 |
+| `st13:Stg_row_spawn_walk` | 700 | `src/ovl/st13/text_80104F90.c` | lane6 |
 | `st03:func_80100BF8` | 724 | `src/ovl/st03/text.c` | lane3 |
 | `main:func_80027F78` | 932 | `src/main/game_800203A8.c` | lane3, decomp |
 | `st0d:func_80108040` | 1064 | `src/ovl/st0d/text_80104C9C.c` | lane6 |

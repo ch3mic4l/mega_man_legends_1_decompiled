@@ -29,7 +29,7 @@ void func_8001EC0C(void);
 void func_8001F070(void);
 void func_801168C0(StgRec *);
 void func_801267B0(StgRec *, s32);
-s16 func_8010FD18(StgRec *, s32);
+s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
 void func_80031A4C(u8 *arg0);
@@ -190,7 +190,7 @@ void func_80105D08(void);
 void func_8010602C(s32, s32);
 void func_80106074(s32);
 void func_80106098(void);
-void func_80103B10(TitleCtl *c);
+void Stg_step_title_continue(TitleCtl *c);
 void func_80105220(TitleCtl *c);
 void func_80105BF0(TitleCtl *arg0);
 s32 func_8002FE74(u32 arg0);
@@ -207,22 +207,25 @@ extern u8 D_800BC730[]; /* the camera object (PS1-layout) */
 extern s8 D_80137E78;
 void func_80039820(void);
 
-/* A cut-scene controller (state byte h->f04): state 0 sets scene flag 0x7E0; state 1 waits for func_80042238 on the player, then gives it
+/* A cut-scene controller (state byte scene->f04): state 0 sets scene flag 0x7E0; state 1 waits for func_80042238 on the player, then gives it
  * kind 3, saves the position (0x400, -1, 0x1D1F) with a zero rotation, sets bit 0x10 of fBD and puts the camera object 0x3840 behind the
  * player's heading; state 2 waits for the fade (D_80098A72); states 3 and 4 start messages 0x2F and 0x31 (4 once the pad word's bit
  * 0x08000000 is clear); state 5 releases the player (func_80042314) and picks D_80137E78 at random below 24; state 6 keeps the camera
  * behind the player (it stays there); state 7 starts message 0x35; state 8 fills the camera request (D_800C3560..D_800C3571, mode 1);
  * state 9 waits for request mode 2, moves it to 3, clears flags 0x7E0 and 0x208, releases the player and ends the controller. */
-void func_801060D4(StgRec *h) {
-    u8 *cam = D_800BC730; /* PS1-layout */
-    u16 ang; /* stays u16: widening it to s32 or u32 changes 61 lines and grows the function from 1088 to 1096 bytes (formlint) */
-    s32 c;
-    s8 *mode;
+/* Lock the Downtown scene while the camera follows behind the player.
+ * Queue the three messages and submit the closing camera request.
+ * Clear the scene lock and release the player once the request advances. */
+void func_801060D4(StgRec *scene) {
+    u8 *camera = D_800BC730; /* PS1-layout */
+    u16 camera_yaw; /* stays u16: widening it to s32 or u32 changes 61 lines and grows the function from 1088 to 1096 bytes (formlint) */
+    s32 cos_yaw;
+    s8 *request_mode;
 
-    switch (h->f04) {
+    switch (scene->f04) {
     case 0:
         func_8001DA8C(0x7E0);
-        h->f04++;
+        scene->f04++;
         break;
     case 1:
         if (func_80042238(D_800B51B0) != 0) {
@@ -241,52 +244,52 @@ void func_801060D4(StgRec *h) {
             ((PL_WORK *)D_800B51B0)->fBD |= 0x10;
             func_8001E6C0(0, 0, 0);
             /* the camera yaw is stored before the angle is taken: the other way round one load serves both (7 differing lines) */
-            *(s32 *)(cam + 0x40) = (u32)(((PL_WORK *)D_800B51B0)->rot.y + 0x800) << 16; /* PS1-layout */
-            ang = (((PL_WORK *)D_800B51B0)->rot.y + 0x800) & 0xFFF;
-            *(s32 *)(cam + 0x10) = ((PL_WORK *)D_800B51B0)->savedFix.x - rsin(ang) * 0x3840; /* PS1-layout */
-            c = rcos(ang);
-            *(s32 *)(cam + 0x44) = 0x800000; /* PS1-layout */
-            *(s32 *)(cam + 0x48) = 0x2000000; /* PS1-layout */
-            *(s32 *)(cam + 0x18) = ((PL_WORK *)D_800B51B0)->savedFix.z - c * 0x3840; /* PS1-layout */
-            *(s32 *)(cam + 0x14) = ((PL_WORK *)D_800B51B0)->savedFix.y - 0x2BC0000; /* PS1-layout */
-            h->f04++;
+            *(s32 *)(camera + 0x40) = (u32)(((PL_WORK *)D_800B51B0)->rot.y + 0x800) << 16; /* PS1-layout */
+            camera_yaw = (((PL_WORK *)D_800B51B0)->rot.y + 0x800) & 0xFFF;
+            *(s32 *)(camera + 0x10) = ((PL_WORK *)D_800B51B0)->savedFix.x - rsin(camera_yaw) * 0x3840; /* PS1-layout */
+            cos_yaw = rcos(camera_yaw);
+            *(s32 *)(camera + 0x44) = 0x800000; /* PS1-layout */
+            *(s32 *)(camera + 0x48) = 0x2000000; /* PS1-layout */
+            *(s32 *)(camera + 0x18) = ((PL_WORK *)D_800B51B0)->savedFix.z - cos_yaw * 0x3840; /* PS1-layout */
+            *(s32 *)(camera + 0x14) = ((PL_WORK *)D_800B51B0)->savedFix.y - 0x2BC0000; /* PS1-layout */
+            scene->f04++;
         }
         break;
     case 2:
         if (D_80098A72 == 0) {
-            h->f04++;
+            scene->f04++;
         }
         break;
     case 3:
         func_80053A08(0, 0x2F);
-        h->f04++;
+        scene->f04++;
         break;
     case 4:
         if (!(D_80098A58 & 0x08000000)) {
             func_80053A08(0, 0x31);
-            h->f04++;
+            scene->f04++;
         }
         break;
     case 5:
         if (!(D_80098A58 & 0x08000000)) {
             func_80042314(D_800B51B0);
             D_80137E78 = rand() % 24;
-            h->f04++;
+            scene->f04++;
         }
         break;
     case 6:
         /* The heading is read as halfword 0x2B of the record (rot.y, PS1-layout), twice: through ->rot.y cse merges the two reads into one lh (3 differing lines);
          * the yaw is stored before the angle is taken, as in state 1 (the other way round: 6 differing lines) */
-        *(s32 *)(cam + 0x40) = (u32)(((s16 *)(PL_WORK *)D_800B51B0)[0x2B] + 0x800) << 16; /* PS1-layout */
-        ang = (((s16 *)(PL_WORK *)D_800B51B0)[0x2B] + 0x800) & 0xFFF; /* PS1-layout */
-        *(s32 *)(cam + 0x10) = ((PL_WORK *)D_800B51B0)->fix.x - rsin(ang) * 0x3840; /* PS1-layout */
-        *(s32 *)(cam + 0x18) = ((PL_WORK *)D_800B51B0)->fix.z - rcos(ang) * 0x3840; /* PS1-layout */
-        *(s32 *)(cam + 0x14) = ((PL_WORK *)D_800B51B0)->fix.y - 0x2BC0000; /* PS1-layout */
+        *(s32 *)(camera + 0x40) = (u32)(((s16 *)(PL_WORK *)D_800B51B0)[0x2B] + 0x800) << 16; /* PS1-layout */
+        camera_yaw = (((s16 *)(PL_WORK *)D_800B51B0)[0x2B] + 0x800) & 0xFFF; /* PS1-layout */
+        *(s32 *)(camera + 0x10) = ((PL_WORK *)D_800B51B0)->fix.x - rsin(camera_yaw) * 0x3840; /* PS1-layout */
+        *(s32 *)(camera + 0x18) = ((PL_WORK *)D_800B51B0)->fix.z - rcos(camera_yaw) * 0x3840; /* PS1-layout */
+        *(s32 *)(camera + 0x14) = ((PL_WORK *)D_800B51B0)->fix.y - 0x2BC0000; /* PS1-layout */
         break;
     case 7:
         if (func_80042238(D_800B51B0) != 0) {
             func_80053A08(0, 0x35);
-            h->f04++;
+            scene->f04++;
         }
         break;
     case 8:
@@ -301,19 +304,19 @@ void func_801060D4(StgRec *h) {
             D_800C356D[0] = 0;
             D_800C3571 = 0xA;
             D_800C3570 = 2;
-            h->f04++;
+            scene->f04++;
         }
         break;
     case 9:
-        mode = &D_800C356C; /* the request mode through a pointer: read and written as D_800C356C it is addressed absolutely twice (6 differing lines) */
-        if (*mode == 2) {
-            (*mode)++;
+        request_mode = &D_800C356C; /* the request mode through a pointer: read and written as D_800C356C it is addressed absolutely twice (6 differing lines) */
+        if (*request_mode == 2) {
+            (*request_mode)++;
             func_8001DCD0(0x7E0);
             func_8001DCD0(0x208);
             func_80042314(D_800B51B0);
             D_800A395C = 1;
             func_80039820();
-            h->f00 = 0;
+            scene->f00 = 0;
         }
         break;
     }
@@ -1326,14 +1329,14 @@ INCLUDE_RODATA("asm/us/ovl/st05/nonmatchings/text_801060D4", D_801002E0);
 
 extern u32 D_80130A50[];
 s32 func_8010A608(StgRec *arg0);
-s32 func_8010A508(StgRec *arg0);
+s32 Stg_drift_pick_weighted(StgRec *arg0);
 
 /* Entry 1 of the mode table D_80130A44 (selected by the record's byte f08 in func_80107E08); it dispatches the handler table D_80130A50 by f09: the per-frame step of a stage object with the
  * sub-record at +0x348 (the tail StgTail348). Argument: the object. If sub flag 4 is set it first calls func_8010A608; then it
  * runs the handler D_80130A50[f09]. When the handler has set sub flag 1 (the state is finished), the next state is chosen from
  * the one just done: state 8 returns the object to its pool (func_80031824); 5, 6, 7 go to 3 (f03 < 2 and f0C = 0) or 2; 9, 10, 11 go
  * to 5 with +0x66 = 0x80 while the halfword +0x6E is positive, else flag 4 is cleared and state 8 follows; 13, 14 wait out the
- * countdown f0D; anything else goes to 3 or 2 on sub flag 0x10, else to 0 (odd f03) or to 1 (calling func_8010A508). Flag 1 and the
+ * countdown f0D; anything else goes to 3 or 2 on sub flag 0x10, else to 0 (odd f03) or to 1 (calling Stg_drift_pick_weighted). Flag 1 and the
  * state byte f0B are cleared after. If f0C is not zero the object linked at the sub-record's +0x38 is moved under this one
  * (y 100 above), its fixed-point position set from that; the countdown sub fA runs down to 0. What the states are on screen was not
  * seen. */
@@ -1387,7 +1390,7 @@ void func_80108324(StgRec *obj) {
                 obj->f09 = 0;
             } else {
                 obj->f09 = 1;
-                func_8010A508(obj);
+                Stg_drift_pick_weighted(obj);
             }
             break;
         }
@@ -1395,9 +1398,9 @@ void func_80108324(StgRec *obj) {
         sub->flags &= 0xFFFE;
     }
     if (obj->f0C != 0) {
-        PS1_P(StgRec, sub->u38.link)->pos.x = (u16)obj->pos.x;
+        PS1_P(StgRec, sub->u38.link)->pos.x = obj->pos.x;
         PS1_P(StgRec, sub->u38.link)->pos.y = (u16)obj->pos.y - 0x64;
-        PS1_P(StgRec, sub->u38.link)->pos.z = (u16)obj->pos.z;
+        PS1_P(StgRec, sub->u38.link)->pos.z = obj->pos.z;
         child = PS1_P(StgRec, sub->u38.link);
         child->f1C = child->pos.x << 16;
         child = PS1_P(StgRec, sub->u38.link);
@@ -1543,8 +1546,8 @@ void func_80108888(StgRec *obj) {
     }
 }
 
-/* Mode step of a stage-5 object with the StgSub tail at +0x348 (the twin of func_80108A54 with a 0x5A-frame timer, fAC = 1 and a turn by f66 each frame): state 0 arms the timer, state 1 counts it down and, when it runs out, sets sub flag 1. While it runs the object turns by f66, moves (func_8002FEA4 with mode 0x30), is put on the ground (func_80048E6C) and, if it rose more than 16 units above its previous ground, is sent back to its saved position/fix in mode 0xC; a wall hit (func_8004B414 bits 0xF00) reverses its heading. */
-void func_801088F4(StgRec *obj) {
+/* Mode step of a stage-5 object with the StgSub tail at +0x348 (the twin of Stg_move_straight_timed with a 0x5A-frame timer, fAC = 1 and a turn by f66 each frame): state 0 arms the timer, state 1 counts it down and, when it runs out, sets sub flag 1. While it runs the object turns by f66, moves (func_8002FEA4 with mode 0x30), is put on the ground (func_80048E6C) and, if it rose more than 16 units above its previous ground, is sent back to its saved position/fix in mode 0xC; a wall hit (func_8004B414 bits 0xF00) reverses its heading. */
+void Stg_move_arc_timed(StgRec *obj) {
     StgSub *sub;
     s32 hit;
     s32 y;
@@ -1587,7 +1590,7 @@ void func_801088F4(StgRec *obj) {
 
 /* State 0: state = 1, fAC = 0xA, sub (+0x348) f4 = 0xF. State 1: decrements sub f4; below 0 sets mask 0x01 of the sub flags and returns; otherwise func_8002FEA4(rec, 0x80, 0, 0), func_8004B414, pos.y = func_80048E6C(rec);
  * when pos.y - pos2.y >= 0x11: f09 = 0xC, state and f0B = 0, pos and fix restored from pos2 and fix2; else, when the func_8004B414 result has mask 0xF00, f56 += 0x800 (mod 0x1000). */
-void func_80108A54(StgRec *obj) {
+void Stg_move_straight_timed(StgRec *obj) {
     StgSub *sub;
     s32 hit;
     s32 y;
@@ -1632,7 +1635,7 @@ s32 func_80031E60(VECTOR *, s32, s32, VECTOR *, s32, s32);
 /* Chase step of a ground enemy: wind up (state 0), then turn toward the player and walk at it (state 1). It switches to its
  * attack action (f09 = 6 or 7 by f0C) when it faces the player within 0x10 and is close enough, to action 5 when the
  * player is within the 0x800 / 0x400 reach test, and to action 0xC (back to its old position) when the ground rises more than 0x10. */
-void func_80108BA4(StgRec *obj) {
+void Stg_actor_chase_player(StgRec *obj) {
     PL_WORK *player;
     StgTail348 *tail;
     s32 wall_hit;
@@ -2525,7 +2528,7 @@ extern u8 D_80130A9C[8];
 /* Picks the next drift step of the object from the low nibble of its random halfword at +0x34A: the nibble is weighed against
  * the running sum of a 6-entry weight table (D_80130A9C for an odd f03, D_80130AA4 otherwise), and the band it falls in sets the
  * yaw step f66 (0, +6, -6; +0x10 / -0x10 with mode 4 and a 0x40 countdown); past the table the mode is cleared. Returns 1. */
-s32 func_8010A508(StgRec *obj) {
+s32 Stg_drift_pick_weighted(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     u8 *tab;
     /* NEEDED (formlint): local `acc`: s16 -> s32: 20 differing lines, size 256 -> 244 B. */

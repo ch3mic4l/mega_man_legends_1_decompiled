@@ -24,7 +24,7 @@ extern u8 D_801087A0[];
 void func_8001DF10(void *);
 extern u8 D_80108798[];
 
-s16 func_80104420(StgRec *, s32);
+s16 Stg_near_move_speed(StgRec *, s32);
 
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
@@ -109,7 +109,7 @@ extern u32 D_80108410[];
 
 /* The title controller's per-frame dispatch for the entry D_800C1B61 selects: while scene flag 0x1FF is clear, calls the entry's handler from the table D_80108410 with the controller
  * block D_800989F8; while it is set, calls the handler the entry picks in the table row D_801083D0[D_800C1B62]. (The same function exists in st0f.) */
-void func_801003C8(void) {
+void Stg_area_handler_run(void) {
     if (Sce_flag_test(0x1FF) == 0) {
         PS1_FN(StgArgFnR, D_80108410[D_800C1B61[0]])((StgRec *)D_800989F8);
     }

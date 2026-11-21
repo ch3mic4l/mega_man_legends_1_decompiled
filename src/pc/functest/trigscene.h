@@ -1,9 +1,9 @@
-/* A synthetic stage-trigger scene in `ps1ram` and the scratchpad, shared by the tests of func_800514FC and func_80050C2C (no game data): the grid
+/* A synthetic stage-trigger scene in `ps1ram` and the scratchpad, shared by the tests of Map_trigger_lookup and Stage_trigger_test (no game data): the grid
  * (scratchpad 0x40/0x41 the origin bytes, 0x44/0x46 the size halfwords, 0x48 the tile table address, 0x4C the cell record table address), the 16 x 16
  * tile table, the 12-byte cell records (position, flags, the word at +8 whose low 24 bits address a chain block, the chain block's words at +4 and +8
  * addressing the two box lists), the 0x10-byte box entries (x0 x1 z0 z1 relative to the record's position, the part list address at +8, the count at
  * +0xC; a zero at +8 ends a list) and the 8-byte parts (y0 y1 type param), and the box-test table D_8008AA24 (PS1 code addresses). The layout is the
- * one the asm of func_800514FC reads (func_800514FC.s of the matching build's split); only the walks of the two tests read it back. */
+ * one the asm of Map_trigger_lookup reads (Map_trigger_lookup.s of the matching build's split); only the walks of the two tests read it back. */
 #ifndef TRIGSCENE_H
 #define TRIGSCENE_H
 
@@ -20,7 +20,7 @@
 #define TS_CHAIN 0x00152000u /* the chain blocks, 0x20 bytes per record */
 #define TS_LISTS 0x00153000u /* the box lists: 0x80 bytes per (record, which) */
 #define TS_PARTS 0x00155000u /* the part arrays: 0x20 bytes per box */
-#define TS_VEC 0x00157000u   /* the three words func_800514FC's second argument addresses */
+#define TS_VEC 0x00157000u   /* the three words Map_trigger_lookup's second argument addresses */
 #define TS_AREA 0x00150000u
 #define TS_AREA_LEN 0x8000u
 

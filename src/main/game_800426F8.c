@@ -642,8 +642,8 @@ void func_80043E00(u8 *rec, s32 flag);
 
 /* Step 1 of D_8008A0D8. Retires on collision or when the frame limit expires.
  * Steers toward the tracked target with func_80033F04, integrates the velocity into the
- * fixed-point position and refreshes the collision probes. Proposed: Projectile_step_homing. */
-void func_80043A8C(u8 *rec) {
+ * fixed-point position and refreshes the collision probes. */
+void Projectile_step_homing(u8 *rec) {
     SVECTOR a;
     SVECTOR b;
     VECTOR d;
@@ -671,6 +671,8 @@ void func_80043A8C(u8 *rec) {
                 d.vx = *(s16 *)(rec + 0xBC) - *(s16 *)(rec + 0x14);
                 d.vy = *(s16 *)(rec + 0xBE) - *(s16 *)(rec + 0x16);
                 d.vz = *(s16 *)(rec + 0xC0) - *(s16 *)(rec + 0x18);
+                /* Reread d.vx, d.vy and d.vz here. Caching them separately changes 17, 27 and 27 linked lines
+                 * respectively, with the first two trials shrinking the function from 876 to 864 bytes. */
                 if ((u32)(d.vx + 0x687E) > 0xD0FC || (u32)(d.vy + 0x687E) > 0xD0FC || (u32)(d.vz + 0x687E) > 0xD0FC) {
                     d.vx >>= 2;
                     d.vy >>= 2;
@@ -686,7 +688,9 @@ void func_80043A8C(u8 *rec) {
                     Nearobj_mask_clear(*(s8 *)(rec + 0xD));
                     rec[3] = 0;
                 }
-                *(StgPos *)(rec + 0xA4) = *(StgPos *)&a;
+                /* PS1-layout: copy the full steering vector from func_80033F04 to +0xA4.
+                 * Its pad goes to +0xAA, which no steering, motion or collision consumer reads. */
+                *(SVECTOR *)(rec + 0xA4) = a;
                 k = D_80097DD4[D_800B56AE[0]];
                 *(s16 *)(rec + 0x44) = (a.vx * k) >> 4;
                 *(s16 *)(rec + 0x46) = (a.vy * k) >> 4;
@@ -696,9 +700,11 @@ void func_80043A8C(u8 *rec) {
                 rec[3] = 0;
             }
         }
-        *(s32 *)(rec + 0x1C) += 256 * (s32)*(s16 *)(rec + 0x44);
-        *(s32 *)(rec + 0x20) += 256 * (s32)*(s16 *)(rec + 0x46);
-        *(s32 *)(rec + 0x24) += 256 * (s32)*(s16 *)(rec + 0x48);
+        /* PS1-layout: 32-bit position at +0x1C/+0x20/+0x24 wraps when adding the
+         * scaled velocity halfwords from +0x44/+0x46/+0x48. */
+        *(s32 *)(rec + 0x1C) = (u32)*(s32 *)(rec + 0x1C) + 256 * (s32)*(s16 *)(rec + 0x44);
+        *(s32 *)(rec + 0x20) = (u32)*(s32 *)(rec + 0x20) + 256 * (s32)*(s16 *)(rec + 0x46);
+        *(s32 *)(rec + 0x24) = (u32)*(s32 *)(rec + 0x24) + 256 * (s32)*(s16 *)(rec + 0x48);
         *(u16 *)(rec + 0x90) = *(u16 *)(rec + 0x14) = *(u16 *)(rec + 0x1E);
         *(u16 *)(rec + 0x92) = *(u16 *)(rec + 0x16) = *(u16 *)(rec + 0x22);
         *(u16 *)(rec + 0x94) = *(u16 *)(rec + 0x18) = *(u16 *)(rec + 0x26);

@@ -29,5 +29,5 @@ What made the matches:
   position early, steps it after the table byte is loaded and stores it before the final `or`). The permuter (49 iterations, 10 min box) found it: the constant 1 in an `int one` local used for both the step and the result,
   `flags = flags | D_800BE2F8[idx]; slot->w6C += one; D_80098A58 = flags; return one;`.
 
-Nothing from the task's pool stays `INCLUDE_ASM` except what was not attempted: the rest of `game_800485E4.c`'s easiest list (`func_8005D574`, `Moji_cmd_C2_branch_on_counts`, `func_8005BFC0`, `func_8005D6E8`, ...) and `func_8006227C`, `Start_buster_bars_add_equipped`, `Start_buster_bars_add_preview`, `func_80068120`,
+Nothing from the task's pool stays `INCLUDE_ASM` except what was not attempted: the rest of `game_800485E4.c`'s easiest list (`func_8005D574`, `Moji_cmd_C2_branch_on_counts`, `func_8005BFC0`, `func_8005D6E8`, ...) and `func_8006227C`, `Start_buster_bars_add_equipped`, `Start_buster_bars_add_preview`, `Scene_draw_color_overlay`,
 `func_80068388`, `func_8006888C`, `Effect_8A_init_rows` (see `docs/hard-m7-swfix11.md`), outside the cap.

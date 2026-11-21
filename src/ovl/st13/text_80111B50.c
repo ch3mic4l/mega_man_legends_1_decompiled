@@ -19,7 +19,7 @@
 #include "stage_id.h"
 void func_8010D718(StgRec *arg0);
 void func_80031988(u8 *arg0);
-s16 func_8010B82C(StgRec *, s32);
+s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
@@ -44,7 +44,7 @@ void func_80100808(TitleCtl *);
 void func_80100988(void);
 extern s32 D_8011729C;
 void func_80100854(TitleCtl *);
-s32 func_80100968(TitleCtl *);
+s32 Stg_flag_1FF_set(TitleCtl *);
 void func_8001DCD0(u32 arg0);
 extern u32 D_80117500[];
 void func_80100B70(ObjHdr *arg0);
@@ -117,23 +117,23 @@ extern u32 D_80118208[];
 void func_80108F14(ObjHdr *arg0);
 void func_801092CC(StgRec *arg0);
 extern u32 D_80118238[];
-void func_801092EC(StgRec *arg0);
+void Stg_idle_run(StgRec *arg0);
 extern u8 D_80118248[][16];
 s32 func_8010B7DC(s32);
-void func_80109328(StgRec *arg0);
-s32 func_8010B73C(s32);
-void func_80109398(StgRec *arg0);
-void func_8010940C(StgRec *arg0);
+void Stg_idle_wait_start(StgRec *arg0);
+s32 Stg_near_action_anim(s32);
+void Stg_idle_wait(StgRec *arg0);
+void Stg_idle_action_end(StgRec *arg0);
 void func_80109474(StgRec *arg0);
 extern u32 D_80118288[];
-void func_80109490(StgRec *arg0);
+void Stg_near_mode1_run(StgRec *arg0);
 void func_801094CC(StgRec *arg0);
 extern u8 D_801182F4[][16];
 extern u8 D_801182B4[];
-s32 func_8010B7EC(u8);
+s32 Stg_near_walk_anim(u8);
 extern u8 D_80118314[];
 void func_80109524(StgRec *arg0);
-u8 func_8010B87C(StgRec *, s32, s32);
+u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_80109688(StgRec *arg0);
 void func_8010976C(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
@@ -145,7 +145,7 @@ void func_801099D8(StgRec *arg0);
 void func_80109A94(StgRec *arg0);
 void func_80109B38(StgRec *arg0);
 extern u32 D_80118324[];
-void func_80109B7C(StgRec *arg0);
+void Stg_near_mode2_run(StgRec *arg0);
 void func_80109BB8(StgRec *arg0);
 extern u8 D_80118350[][16];
 extern u8 D_80118340[];
@@ -154,14 +154,14 @@ void func_8010A05C(StgRec *arg0);
 void func_8010A084(StgRec *arg0);
 void func_8010A12C(StgRec *arg0);
 extern u32 D_80118380[];
-void func_8010A1B8(StgRec *arg0);
-void func_8010A1F4(StgRec *arg0);
+void Stg_wander_run(StgRec *arg0);
+void Stg_wander_init(StgRec *arg0);
 void func_8010A618(StgRec *arg0);
-void func_8010A640(StgRec *arg0);
-void func_8010A6E8(StgRec *arg0);
-void func_8010A74C(StgRec *arg0);
+void Stg_wander_circle(StgRec *arg0);
+void Stg_wander_turn(StgRec *arg0);
+void Stg_wander_turn_away(StgRec *arg0);
 extern u32 D_801183EC[];
-void func_8010A79C(StgRec *arg0);
+void Stg_near_mode4_run(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
 void func_8010A7D8(StgRec *arg0);
 extern u32 D_80098A58;
@@ -171,17 +171,17 @@ void func_8010A998(StgRec *arg0);
 u8 func_8010AA3C(StgRec *);
 void func_8010AAC0(StgRec *arg0);
 extern u32 D_801183FC[];
-void func_8010AB84(StgRec *arg0);
+void Stg_near_mode5_run(StgRec *arg0);
 void func_8010ABC0(StgRec *arg0);
 void func_8010ACAC(StgRec *arg0);
 void func_8010AD80(StgRec *arg0);
 extern u32 D_80118408[];
-void func_8010AE44(StgRec *arg0);
+void Stg_near_mode6_run(StgRec *arg0);
 void func_8010AE80(StgRec *arg0);
 void func_8010AFD4(StgRec *arg0);
 void func_8010B024(StgRec *arg0);
 extern u32 D_80118420[];
-void func_8010B088(StgRec *arg0);
+void Stg_near_mode7_run(StgRec *arg0);
 u32 func_8003A13C(void);
 void func_8010B224(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
@@ -191,17 +191,14 @@ extern u8 D_800B51B9;
 extern u8 D_800B51BA;
 void func_8010B3BC(StgRec *arg0);
 extern u32 D_80118434[];
-void func_8010B490(StgRec *arg0);
+void Stg_near_mode8_run(StgRec *arg0);
 void func_8010B4CC(StgRec *arg0);
 void func_8010B5B4(StgRec *arg0);
 void func_8010B634(StgRec *arg0);
 extern u32 D_800B5334;
-void func_8010B6D4(StgRec *arg0);
-s32 func_8010B73C(s32 arg0);
+void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_8010B7DC(s32 arg0);
-s32 func_8010B7EC(u8 arg0);
 extern u8 D_8011818C[];
-s16 func_8010B82C(StgRec *arg0, s32 arg1);
 void func_8010C400(StgRec *arg0);
 void func_8010D3E8(StgRec *arg0);
 void func_8010D85C(StgRec *arg0);
@@ -1266,7 +1263,7 @@ extern StgByteCur D_80118D34[];
  * way (0x7E stays, 0x7F resets to 0, else +1); fF = f10 = the byte at f8[f11]. Finally pl->f168
  * = fC and pl->f169 = fF. The cursors f4/f8 are 0 until the setters load them (func_80113758 / func_80113794; the area-2 console's message
  * runs this first, m7-pcplay37): the PS1 then reads low RAM (KUSEG 0), hence PS1_P_LOW (as m7-lowcur1's steppers). */
-void func_801137D0(void) {
+void Stg_script_cursors_advance(void) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgByteCur *cur = D_80118D34;
     s8 c; /* matching: c stays a signed byte (an s32 c changes 20 listing lines and shrinks the function from 232 to 224 bytes) */
@@ -1321,10 +1318,10 @@ void func_801138C0(StgHdlRec *rec) {
     }
 }
 
-void func_801137D0(void);
+void Stg_script_cursors_advance(void);
 
 /* When f10 == 1: pl->f448 = 0x82, func_80113758(0), func_80113794(0). Always then calls
- * func_801137D0(). */
+ * Stg_script_cursors_advance(). */
 void func_80113910(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
 
@@ -1333,7 +1330,7 @@ void func_80113910(StgHdlRec *h) {
         func_80113758(0);
         func_80113794(0);
     }
-    func_801137D0();
+    Stg_script_cursors_advance();
 }
 
 void func_8001E6C0(s32, s32, s32);

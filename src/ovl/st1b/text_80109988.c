@@ -17,43 +17,40 @@
 #include "ovl/st1b_decls.h"
 #include "stgreq_ids.h"
 
-/* Switch on state. Case 0 calls func_800322A8(rec, 7, 0), sets f0C = 0x50 and state++. Case 2
- * adds 0x3AEE to f1C and 0x39DCC to f20, decrements f0C and does state++ when it reaches 0. Case
- * 3 calls func_800322A8(rec, 8, 0), f56 -= 0x400, state++. Case 4, when the record at f98 has
- * f00 == 0x11, sets f0C = 0x16 and state++. Case 5 decrements f0C, does state++ at 0, and in
- * either case adds 0xFFFCE000 to f24. */
-void func_80109988(StgRec *obj) {
-    switch (obj->state) {
+/* Moves the actor during animation 7, then turns and starts
+ * animation 8. The linked actor gates the final Z movement. */
+void Flutter_step_actor_anim_7_to_8(StgRec *actor) {
+    switch (actor->state) {
     case 0:
-        func_800322A8((u8 *)obj, 7, 0);
-        obj->f0C = 0x50;
-        obj->state++;
+        func_800322A8((u8 *)actor, 7, 0);
+        actor->f0C = 0x50;
+        actor->state++;
         break;
     case 2:
-        obj->f1C += 0x3AEE;
-        obj->f20 += 0x39DCC; /* store order kept for the match: with f0C-- first, cc1 reloads f0C (lb) for the test */
-        obj->f0C--;
-        if (obj->f0C == 0) {
-            obj->state++;
+        actor->f1C += 0x3AEE;
+        actor->f20 += 0x39DCC; /* store order kept for the match: with f0C-- first, cc1 reloads f0C (lb) for the test */
+        actor->f0C--;
+        if (actor->f0C == 0) {
+            actor->state++;
         }
         break;
     case 3:
-        func_800322A8((u8 *)obj, 8, 0);
-        obj->f56 -= 0x400;
-        obj->state++;
+        func_800322A8((u8 *)actor, 8, 0);
+        actor->f56 -= 0x400;
+        actor->state++;
         break;
     case 4:
-        if (PS1_P(StgRec, obj->f98)->f00 == 0x11) {
-            obj->f0C = 0x16;
-            obj->state++;
+        if (PS1_P(StgRec, actor->f98)->f00 == 0x11) {
+            actor->f0C = 0x16;
+            actor->state++;
         }
         break;
     case 5:
-        obj->f0C--;
-        if (obj->f0C == 0) {
-            obj->state++;
+        actor->f0C--;
+        if (actor->f0C == 0) {
+            actor->state++;
         }
-        obj->f24 += 0xFFFCE000;
+        actor->f24 += 0xFFFCE000;
         break;
     case 6:
         break;

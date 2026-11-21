@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived layout offsets, scratchpad offsets, GTE command words and masks of the asm.
  * Shared by the equivalence tests of the five renderers of src/main/game_8001F23C.c whose primitive link was fixed to the asm's whole-word stores (pattern T of the
- * ptrorder audit): func_80029608, func_80029C18, func_8002A6E8, func_8002CBDC and func_8002D50C. The stage21 fixture rule, in one place:
+ * ptrorder audit): Model_draw_jointed_block, func_80029C18, Mesh_draw_textured, Shadow_draw_queued_quad and func_8002D50C. The stage21 fixture rule, in one place:
  *   - an image is every byte the function can touch (the regions a test lists: the ordering table and primitive buffer, the input records, the scratchpad, the tables it
  *     reads), taken before the call, after the asm model, after the C, plus all 64 GTE registers; and everything outside the regions (the 2 MiB of `ps1ram`, the whole
  *     scratchpad) must equal the snapshot after both;

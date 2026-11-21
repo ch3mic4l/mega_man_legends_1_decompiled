@@ -44,7 +44,7 @@ Figures are differing lines / score; compiled / expected bytes. Focused times
 exclude the shared survey and history screen; each initial trial took under
 three focused minutes. The resumed pass and cumulative estimates follow below.
 
-### func_80065384
+### Save_image_seal
 
 Prior: `hard-m7-mainuntried3.md`, `hard-m7-mainbig5.md`,
 `hard-m7-retry10c.md`, `hard-m7-solsw53.md`. The solsw53 matching form was
@@ -123,7 +123,7 @@ name changed, and no nonzero score was treated as MATCHING. Counts include
 exploratory views that were subsequently ruled out for promotion; a score is
 not evidence that an overlapping view satisfies the refused-forms checklist.
 
-### func_80065384
+### Save_image_seal
 
 Unchanged FUNCTIONAL; approximately 6 focused minutes. Six more: clear all six real sum arrays
 through counted, end-tested and do-loop cursors; reuse fully consumed seed locals as the real loop
@@ -439,11 +439,11 @@ rows have zero conversion minutes; their scoring/history time is shared.
 
 | Function | Lines / score | C / expected bytes | Disposition / controlling prior evidence |
 | --- | --- | --- | --- |
-| `func_800123FC` | 7 / 340 | 36 / 40 | Untried: counter addressing needs a D1 change; no setting change authorized. mainfix1, retry12c, solsw59. |
+| `Frame_vsync_cb` | 7 / 340 | 36 / 40 | Untried: counter addressing needs a D1 change; no setting change authorized. mainfix1, retry12c, solsw59. |
 | `func_800133D8` | 9 / 345 | 52 / 64 | Untried: absolute-store boundary at configured -G32; prior views already exhausted. mainfix1, mainretry3, retry12c, solsw59. |
 | `func_80067D10` | 10 / 50 | 264 / 264 | Untried: unused pad has no established qualifying original sibling. Removing/resizing it is already logged. retry3a, retry10c, solsw53, retry14b; 11-03/11-04 single-sibling limits. |
 | `func_800137D4` | 13 / 275 | 188 / 188 | Untried: OT base/index register swap and addition order. Typed rows, table base, integer head and tail-first forms already logged. mainninth1, solsw9/59, retry12c. No C6 bypass or pointer round trip. |
-| `func_80065384` | 19 / 195 | 1828 / 1828 | Fresh miss above. Initial miss above; 11-02 local reuse. solsw53's refused placement form stays refused. |
+| `Save_image_seal` | 19 / 195 | 1828 / 1828 | Fresh miss above. Initial miss above; 11-02 local reuse. solsw53's refused placement form stays refused. |
 | `func_80012BC4` | 29 / 1445 | 192 / 188 | Fresh miss above. Prior screen: TCB-base reload and gp allocation. Cursor, named status and kernel-table forms already logged. mainninth1, solsw9/59, retry12c. No hoisted plain read across stores (11-04). |
 | `func_80060618` | 29 / 358 | 1256 / 1256 | Fresh miss above. Initial miss above; 11-02 local reuse. No one-iteration scheduling loop. |
 | `func_80037440` | 44 / 2560 | 240 / 244 | Untried: mixed gp byte/word ownership of D_8009856C; no D1 authorization. mainretry2, functd7, retry10c, solsw70. |
@@ -466,7 +466,7 @@ rows have zero conversion minutes; their scoring/history time is shared.
 ## Family, naming and follow-up
 
 `tools/families.py --json` found one exact family containing an owned main
-function: 40 B `main:func_800123FC`, with foreign copy `logo:Logo_vsync_cb`.
+function: 40 B `main:Frame_vsync_cb`, with foreign copy `logo:Logo_vsync_cb`.
 The foreign copy was untouched. No second member is inside this pool and no
 promoted form exists to port.
 

@@ -19,7 +19,7 @@ void func_8003346C(u8 *arg0);
 void func_80033A28(u8 *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
-void func_80111EFC();
+void Stg_script_cursors_advance(void);
 extern s32 D_800C4C58;
 void func_8001DEE4(void);
 extern s32 D_800989FC;
@@ -29,7 +29,7 @@ extern StgEnt8 D_801171D8[];
 void func_8010E7B8(StgRec *);
 void func_8010E7F4(StgRec *);
 void func_8010E6D8(StgRec *);
-s16 func_8010378C(StgRec *, s32);
+s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
@@ -86,23 +86,23 @@ extern u32 D_80117794[];
 void func_80100E74(ObjHdr *arg0);
 void func_8010122C(StgRec *arg0);
 extern u32 D_801177C4[];
-void func_8010124C(StgRec *arg0);
+void Stg_idle_run(StgRec *arg0);
 extern u8 D_801177D4[][16];
 s32 func_8010373C(s32);
-void func_80101288(StgRec *arg0);
-s32 func_8010369C(s32);
-void func_801012F8(StgRec *arg0);
-void func_8010136C(StgRec *arg0);
+void Stg_idle_wait_start(StgRec *arg0);
+s32 Stg_near_action_anim(s32);
+void Stg_idle_wait(StgRec *arg0);
+void Stg_idle_action_end(StgRec *arg0);
 void func_801013D4(StgRec *arg0);
 extern u32 D_80117814[];
-void func_801013F0(StgRec *arg0);
+void Stg_near_mode1_run(StgRec *arg0);
 void func_8010142C(StgRec *arg0);
 extern u8 D_80117880[][16];
 extern u8 D_80117840[];
-s32 func_8010374C(u8);
+s32 Stg_near_walk_anim(u8);
 extern u8 D_801178A0[];
 void func_80101484(StgRec *arg0);
-u8 func_801037DC(StgRec *, s32, s32);
+u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_801015E8(StgRec *arg0);
 void func_801016CC(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
@@ -114,7 +114,7 @@ void func_80101938(StgRec *arg0);
 void func_801019F4(StgRec *arg0);
 void func_80101A98(StgRec *arg0);
 extern u32 D_801178B0[];
-void func_80101ADC(StgRec *arg0);
+void Stg_near_mode2_run(StgRec *arg0);
 void func_80101B18(StgRec *arg0);
 extern u8 D_801178DC[][16];
 extern u8 D_801178CC[];
@@ -123,14 +123,14 @@ void func_80101FBC(StgRec *arg0);
 void func_80101FE4(StgRec *arg0);
 void func_8010208C(StgRec *arg0);
 extern u32 D_8011790C[];
-void func_80102118(StgRec *arg0);
-void func_80102154(StgRec *arg0);
+void Stg_wander_run(StgRec *arg0);
+void Stg_wander_init(StgRec *arg0);
 void func_80102578(StgRec *arg0);
-void func_801025A0(StgRec *arg0);
-void func_80102648(StgRec *arg0);
-void func_801026AC(StgRec *arg0);
+void Stg_wander_circle(StgRec *arg0);
+void Stg_wander_turn(StgRec *arg0);
+void Stg_wander_turn_away(StgRec *arg0);
 extern u32 D_80117978[];
-void func_801026FC(StgRec *arg0);
+void Stg_near_mode4_run(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
 void func_80102738(StgRec *arg0);
 extern u32 D_80098A58;
@@ -140,17 +140,17 @@ void func_801028F8(StgRec *arg0);
 u8 func_8010299C(StgRec *);
 void func_80102A20(StgRec *arg0);
 extern u32 D_80117988[];
-void func_80102AE4(StgRec *arg0);
+void Stg_near_mode5_run(StgRec *arg0);
 void func_80102B20(StgRec *arg0);
 void func_80102C0C(StgRec *arg0);
 void func_80102CE0(StgRec *arg0);
 extern u32 D_80117994[];
-void func_80102DA4(StgRec *arg0);
+void Stg_near_mode6_run(StgRec *arg0);
 void func_80102DE0(StgRec *arg0);
 void func_80102F34(StgRec *arg0);
 void func_80102F84(StgRec *arg0);
 extern u32 D_801179AC[];
-void func_80102FE8(StgRec *arg0);
+void Stg_near_mode7_run(StgRec *arg0);
 u32 func_8003A13C(void);
 void func_80103184(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
@@ -160,17 +160,14 @@ extern u8 D_800B51B9;
 extern u8 D_800B51BA;
 void func_8010331C(StgRec *arg0);
 extern u32 D_801179C0[];
-void func_801033F0(StgRec *arg0);
+void Stg_near_mode8_run(StgRec *arg0);
 void func_8010342C(StgRec *arg0);
 void func_80103514(StgRec *arg0);
 void func_80103594(StgRec *arg0);
 extern u32 D_800B5334;
-void func_80103634(StgRec *arg0);
-s32 func_8010369C(s32 arg0);
+void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_8010373C(s32 arg0);
-s32 func_8010374C(u8 arg0);
 extern u8 D_80117718[];
-s16 func_8010378C(StgRec *arg0, s32 arg1);
 void func_80104104(u8 *arg0);
 void func_801044B4(u8 *arg0);
 typedef struct {
@@ -259,18 +256,18 @@ void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 void func_8010C890(ObjHdr *h);
 extern u32 D_80118264[];
 void func_8010CB64(StgRec *arg0);
-void func_8010D6D8(u8 arg0, u8 arg1);
+void Stg_flag_681_set(u8 arg0, u8 arg1);
 extern u32 D_80118290[];
 void func_8010D718(ObjHdr *arg0);
 extern u32 D_801182D0[];
 extern u32 D_8011829C[];
-void func_8010D804(StgRec *arg0);
+void Stg_award_a_update(StgRec *arg0);
 void func_80031A4C(u8 *);
-void func_8010D8D4(StgRec *arg0);
+void Stg_award_a_end(StgRec *arg0);
 extern u32 D_801182A8[];
 void func_8010D950(StgRec *arg0);
-void func_8010E260(ObjHdr *h);
-void func_8010E5F0(StgRec *arg0);
+void Stg_award_b_update(ObjHdr *h);
+void Stg_award_b_end(StgRec *arg0);
 void func_8010E764(StgRec *arg0);
 void func_8010E798(StgRec *arg0);
 extern u32 D_801182EC[];
@@ -1292,7 +1289,7 @@ extern StgByteCur D_8011F4C8[];
 /* Advances the byte cursor D_8011F4C8 (StgByteCur) the way func_80111C6C advances its cursor, but
  * over the strings at f4 and f8 with the position bytes fE and f11 (D_8011F4D6 and D_8011F4CC
  * reset by func_80111E84). Finally pl->f168 = cur->fC and pl->f169 = cur->fF. */
-void func_80111EFC(void) {
+void Stg_script_cursors_advance(void) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgByteCur *cur = D_8011F4C8;
     s8 c; /* NEEDED: `c` stays s8: as s32 it changes 20 differing lines, size 232 -> 224 B */
@@ -1487,7 +1484,7 @@ void func_80112328(StgHdlRec *h) {
     }
 }
 
-/* When f10 is 0 or 0x1E: func_80111E84(0) and func_80111EC0(0). In every case func_80111EFC. */
+/* When f10 is 0 or 0x1E: func_80111E84(0) and func_80111EC0(0). In every case Stg_script_cursors_advance. */
 void func_801123F8(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_80111E84(0);
@@ -1497,12 +1494,12 @@ void func_801123F8(StgHdlRec *h) {
         func_80111E84(0);
         func_80111EC0(0);
     }
-    func_80111EFC();
+    Stg_script_cursors_advance();
 }
 
 /* When f10 is 0: the record at f28 gets f09 = 3 and state = 0, pl->f448 = 0x81. When f10 < 0xC
  * (signed): savedFix.x += 0xFFFD0000 and func_80030150(&savedFix, &savedPos). When f10 is 0xC:
- * func_80111E84(1) and f448 = 0x82. In every case func_80111EFC. */
+ * func_80111E84(1) and f448 = 0x82. In every case Stg_script_cursors_advance. */
 void func_80112464(StgHdlRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     if (((StgRec *)h)->f10 == 0) {
@@ -1519,7 +1516,7 @@ void func_80112464(StgHdlRec *h) {
         func_80111E84(1);
         pl->f448 = 0x82;
     }
-    func_80111EFC();
+    Stg_script_cursors_advance();
 }
 
 /* When f10 is 0: the record at f28 gets f09 = 4 and state = 0. */
@@ -1534,10 +1531,9 @@ void func_8011251C(StgHdlRec *h) {
     }
 }
 
-void func_80111EFC();
 
 /* When f10 is 0xA: func_80111E84(2). When f10 is 0x19: func_80111EC0(2) and D_800B55F8 = 0x83. In
- * every case func_80111EFC. */
+ * every case Stg_script_cursors_advance. */
 void func_80112544(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     if (r->f10 == 0xA) {
@@ -1547,7 +1543,7 @@ void func_80112544(StgHdlRec *h) {
         func_80111EC0(2);
         D_800B55F8 = 0x83;
     }
-    func_80111EFC();
+    Stg_script_cursors_advance();
 }
 
 void func_80111E84(s32 a);
@@ -1556,7 +1552,7 @@ void func_80111EC0(s32 a);
 /* When f10 is 0xA: func_80111E84(1) and func_80111EC0(0). On the record at f28: f10 = 0x19 gives
  * f09 = 8 and state = 0; 0xAA gives f09 = 8 and state = 2; 0xB6 sets f10C = 0x14 and
  * f118 = 0x15; 0xDC sets f10C = 5 and f118 = 8; 0x15E gives f09 = 8 and state = 3;
- * 0x1B8 gives f09 = 8 and state = 4. In every case func_80111EFC. */
+ * 0x1B8 gives f09 = 8 and state = 4. In every case Stg_script_cursors_advance. */
 void func_801125AC(StgHdlRec *h) {
     StgRec *e;
 
@@ -1594,7 +1590,7 @@ void func_801125AC(StgHdlRec *h) {
         e->f09 = 8;
         e->state = 4;
     }
-    func_80111EFC();
+    Stg_script_cursors_advance();
 }
 
 /* When f10 is 0: the record at f2C gets f09 = 2, state = 0 and mask 0x02 set in f00; the record at
@@ -1699,7 +1695,7 @@ void func_8011277C(StgHdlRec *h) {
 
 /* Switch on f10. Case 0: D_800B55F8 = 0x80. Case 1: func_80111E84(3) and func_80111EC0(0).
  * Case 0xA: func_80111E84(4). Case 0x28: func_80111EC0(4) and D_800B55F8 = 0x84. Case 0x190: the
- * records at f28, f2C, f30 get f09 = 0xF, 7, 3, each with state = 0. In every case func_80111EFC. */
+ * records at f28, f2C, f30 get f09 = 0xF, 7, 3, each with state = 0. In every case Stg_script_cursors_advance. */
 void func_801128E8(StgHdlRec *h) {
     StgRec *r;
 
@@ -1728,7 +1724,7 @@ void func_801128E8(StgHdlRec *h) {
         r->f09 = 3;
         r->state = 0;
     }
-    func_80111EFC();
+    Stg_script_cursors_advance();
 }
 
 /* When f10 is 0: the records at f28, f2C, f30 get f09 = 0xF, 7, 3, each with state = 0. */

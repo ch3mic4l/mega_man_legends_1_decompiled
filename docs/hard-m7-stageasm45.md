@@ -23,7 +23,7 @@ All 58 FUNCTIONAL functions were measured with `tools/diff.py FUNC --unit UNIT -
 | st03 `func_80100BF8` | 68 | 700 / 724 | FUNCTIONAL | eligible; existing independent functest |
 | st03 `func_8010641C` | 39 | 276 / 236 | FUNCTIONAL | excluded: active family `st05:Stg_turn_relative_to_player` |
 | st03 `func_8010885C` | 23 | 352 / 364 | FUNCTIONAL | excluded: active family `st04:func_80102E34`, `st05:func_8010E0D8`, `st08:func_8010386C`, `st0a:func_801056F0`, `st0b:func_80107F78`, `st0c:func_80103990`, `st0d:func_801060A4`, `st10:func_80103010`, `st11:func_801022CC`, `st13:func_80109BEC` |
-| st03 `func_80108EC0` | 43 | 532 / 552 | MATCHING (stagerule1 F18; was FUNCTIONAL) | excluded: active family `st04:func_80103498`, `st05:func_8010E73C`, `st08:func_80103ED0`, `st0a:func_80105D54`, `st0b:func_801085DC`, `st0c:func_80103FF4`, `st0d:func_80106708`, `st10:func_80103674`, `st11:func_80102930`, `st13:func_8010A250` |
+| st03 `func_80108EC0` | 43 | 532 / 552 | MATCHING (stagerule1 F18; was FUNCTIONAL) | excluded: active family `st04:Stg_wander_pick`, `st05:Stg_wander_pick`, `st08:Stg_wander_pick`, `st0a:Stg_wander_pick`, `st0b:Stg_wander_pick`, `st0c:Stg_wander_pick`, `st0d:Stg_wander_pick`, `st10:Stg_wander_pick`, `st11:Stg_wander_pick`, `st13:Stg_wander_pick` |
 | st03 `func_8010AA28` | 32 | 352 / 356 | FUNCTIONAL | excluded: single-use pointer held across a call D7 (`hard-m7-devsweep2.md:219`) |
 | st03 `func_8010AB8C` | 29 | 384 / 368 | FUNCTIONAL | excluded: single-use pointer held across a call D7 (`hard-m7-devsweep2.md:220`) |
 | st03 `func_8010AFC0` | 72 | 828 / 780 | FUNCTIONAL | excluded: isolated unused frame local (`hard-m7-devsweep2.md:110`) |
@@ -41,12 +41,12 @@ All 58 FUNCTIONAL functions were measured with `tools/diff.py FUNC --unit UNIT -
 | st14 `func_80103810` | 2 | 208 / 208 | FUNCTIONAL | excluded: active family `st13:func_80107340` |
 | st14 `Stg_obj_init_child` | 7 | 308 / 308 | FUNCTIONAL | excluded: active family `st13:Stg_obj_init_child` |
 | st14 `func_80103B10` | 15 | 628 / 628 | FUNCTIONAL | excluded: active family `st13:func_80107640` |
-| st14 `func_80104058` | 100 | 688 / 700 | FUNCTIONAL | excluded: active family `st13:func_80108090` |
+| st14 `func_80104058` | 100 | 688 / 700 | FUNCTIONAL | excluded: active family `st13:Stg_row_spawn_walk` |
 | st14 `func_80104B38` | 185 | 860 / 932 | FUNCTIONAL | excluded: active family `st09:func_8011A09C`, `st13:func_80108B70` |
 | st14 `func_80105578` | 7 | 708 / 708 | FUNCTIONAL | excluded: earlier farm improvement required an extra store/read scheduling device (`hard-m7-sweep100.md:16-22`); latest plain form is 7 lines (`hard-m7-stageasm28.md:7`) |
 | st14 `func_801059A8` | 177 | 888 / 864 | FUNCTIONAL | excluded: historical unwritten argument-slot reads (`hard-m7-stageasm34.md`, `hard-m7-stageasm37.md`); defined functional form retained |
 | st14 `func_80105D28` | 64 | 264 / 248 | FUNCTIONAL | excluded: never-touch 248 B frame family (task ruling) |
-| st14 `func_80106E00` | 14 | 764 / 776 | FUNCTIONAL | excluded: active family `st09:func_80104430` |
+| st14 `func_80106E00` | 14 | 764 / 776 | FUNCTIONAL | excluded: active family `st09:Stg_bounce_update` |
 | st14 `func_801087E0` | 0 | 352 / 352 | FUNCTIONAL | excluded: active family `st09:func_8010A68C`, `st13:func_8010C0DC` |
 | st14 `func_80109040` | 0 | 408 / 408 | FUNCTIONAL | excluded: active family `st09:Stg_actor_variant_init`, `st13:Stg_actor_variant_init` |
 | st14 `func_8010A02C` | 0 | 268 / 268 | FUNCTIONAL | excluded: active family `st09:func_8010BED8` |

@@ -260,9 +260,9 @@ void func_80106B74(StgRec *rec) {
 /* A bouncing stage object (group at +0x328): phase 0 aims the speeds +0x44 / +0x48 along the turn +0x56 and
  * arms a 0x73-frame counter; phase 1 moves it under gravity once the counter is below 0x64 and bounces the
  * speeds off func_8004B414's wall hits (0x100/0x200 x, 0x400/0x800 z, sound 0xDE); when the counter runs
- * out, or on group flag bit 25, phase 2 waits two frames and retires it (flags 0x41). Same body as st00's func_8010324C
- * (tested by src/pc/functest/st00_func_8010324C.c). */
-void func_80106E00(StgRec *rec) {
+ * out, or on group flag bit 25, phase 2 waits two frames and retires it (flags 0x41). Same body as st00's Stg_bounce_update
+ * (tested by src/pc/functest/st00_Stg_bounce_update.c). */
+void Stg_bounce_update(StgRec *rec) {
     StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout */
     s32 hit;
     s32 hit_x;
@@ -656,7 +656,7 @@ extern u8 D_80115AE8[];
 /* Picks the next move of a stage object (returns 1): the running sum of D_80115AE8[0..3] is compared with a random nibble
  * (f32A & 0xF) to pick a move 0..3; sets f09 to 2 and f66 to 0, 0x10 or -0x10 for moves 0, 1 and 2, f09 0 for move 3, and
  * clears the state/f0B halfword. */
-s32 func_80107B60(StgRec *obj) {
+s32 Stg_turn_pick_weighted(StgRec *obj) {
     s16 sum; /* a halfword sum: as an s32, 9 differing lines, size 204 -> 192 B (formlint) */
     s16 move; /* a halfword index: as an s32, 19 differing lines, size 204 -> 176 B (formlint) */
     s32 roll;

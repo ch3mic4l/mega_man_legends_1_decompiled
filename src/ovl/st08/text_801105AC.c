@@ -23,7 +23,7 @@ s32 func_80048E6C(u8 *arg0);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u16 Game_stage;
 void func_80107EC8(StgRec *);
-s16 func_801054AC(StgRec *, s32);
+s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10[];
@@ -51,7 +51,7 @@ extern u8 D_800989F8[];
 extern u32 D_801130D0[];
 extern u32 D_80113110[];
 typedef s32 StgFnR(StgRec *);
-void func_801005F0(void);
+void Stg_area_handler_run(void);
 void func_80100690(StgRec *arg0);
 void func_80100708(StgRec *arg0);
 extern s16 D_800C3560;
@@ -81,7 +81,7 @@ extern u8 D_801131B8[];
 extern u8 D_801131CC[];
 extern u8 D_801131E0[];
 s32 func_80101360(StgRec *arg0);
-s32 func_80101404(StgRec *arg0);
+s32 Stg_flag_1FF_set(StgRec *arg0);
 void func_8010159C(s16 arg0, s16 arg1, s16 arg2, s16 arg3);
 typedef struct {
     u8 f0;   /* 0x00 */
@@ -121,7 +121,7 @@ extern u16 D_800B55F2;
 extern s16 D_800B55F4;
 extern s8 D_80118514;
 s32 func_80042238(u8 *);
-void func_801023A4(StgRec *arg0);
+void Stg_setup_painter_scene(StgRec *arg0);
 extern u32 D_8011330C[];
 void func_80102B58(StgRec *arg0);
 extern u32 D_80113874[];
@@ -132,19 +132,19 @@ void func_80102F6C(StgRec *arg0);
 extern u8 D_801138B4[][16];
 s32 func_8010545C(s32);
 void func_80102FA8(StgRec *arg0);
-s32 func_801053BC(s32);
-void func_80103018(StgRec *arg0);
-void func_8010308C(StgRec *arg0);
+s32 Stg_near_action_anim(s32);
+void Stg_idle_wait(StgRec *arg0);
+void Stg_idle_action_end(StgRec *arg0);
 void func_801030F4(StgRec *arg0);
 extern u32 D_801138F4[];
-void func_80103110(StgRec *arg0);
+void Stg_near_mode1_run(StgRec *arg0);
 void func_8010314C(StgRec *arg0);
 extern u8 D_80113960[][16];
 extern u8 D_80113920[];
-s32 func_8010546C(u8);
+s32 Stg_near_walk_anim(u8);
 extern u8 D_80113980[];
 void func_801031A4(StgRec *arg0);
-u8 func_801054FC(StgRec *, s32, s32);
+u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_80103308(StgRec *arg0);
 void func_801033EC(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
@@ -156,7 +156,7 @@ void func_80103658(StgRec *arg0);
 void func_80103714(StgRec *arg0);
 void func_801037B8(StgRec *arg0);
 extern u32 D_80113990[];
-void func_801037FC(StgRec *arg0);
+void Stg_near_mode2_run(StgRec *arg0);
 void func_80103838(StgRec *arg0);
 extern u8 D_801139BC[][16];
 extern u8 D_801139AC[];
@@ -165,14 +165,14 @@ void func_80103CDC(StgRec *arg0);
 void func_80103D04(StgRec *arg0);
 void func_80103DAC(StgRec *arg0);
 extern u32 D_801139EC[];
-void func_80103E38(StgRec *arg0);
-void func_80103E74(StgRec *arg0);
+void Stg_wander_run(StgRec *arg0);
+void Stg_wander_init(StgRec *arg0);
 void func_80104298(StgRec *arg0);
-void func_801042C0(StgRec *arg0);
-void func_80104368(StgRec *arg0);
-void func_801043CC(StgRec *arg0);
+void Stg_wander_circle(StgRec *arg0);
+void Stg_wander_turn(StgRec *arg0);
+void Stg_wander_turn_away(StgRec *arg0);
 extern u32 D_80113A58[];
-void func_8010441C(StgRec *arg0);
+void Stg_near_mode4_run(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
 void func_80104458(StgRec *arg0);
 extern u32 D_80098A58;
@@ -182,17 +182,17 @@ void func_80104618(StgRec *arg0);
 u8 func_801046BC(StgRec *);
 void func_80104740(StgRec *arg0);
 extern u32 D_80113A68[];
-void func_80104804(StgRec *arg0);
+void Stg_near_mode5_run(StgRec *arg0);
 void func_80104840(StgRec *arg0);
 void func_8010492C(StgRec *arg0);
 void func_80104A00(StgRec *arg0);
 extern u32 D_80113A74[];
-void func_80104AC4(StgRec *arg0);
+void Stg_near_mode6_run(StgRec *arg0);
 void func_80104B00(StgRec *arg0);
 void func_80104C54(StgRec *arg0);
 void func_80104CA4(StgRec *arg0);
 extern u32 D_80113A8C[];
-void func_80104D08(StgRec *arg0);
+void Stg_near_mode7_run(StgRec *arg0);
 u32 func_8003A13C(void);
 void func_80104EA4(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
@@ -200,17 +200,14 @@ void func_80104F2C(StgRec *arg0);
 void func_80104FE4(StgRec *arg0);
 void func_8010503C(StgRec *arg0);
 extern u32 D_80113AA0[];
-void func_80105110(StgRec *arg0);
+void Stg_near_mode8_run(StgRec *arg0);
 void func_8010514C(StgRec *arg0);
 void func_80105234(StgRec *arg0);
 void func_801052B4(StgRec *arg0);
 extern u32 D_800B5334;
-void func_80105354(StgRec *arg0);
-s32 func_801053BC(s32 arg0);
+void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_8010545C(s32 arg0);
-s32 func_8010546C(u8 arg0);
 extern u8 D_801137F8[];
-s16 func_801054AC(StgRec *arg0, s32 arg1);
 extern u32 D_80113AAC[];
 void func_80105B60(StgRec *arg0);
 typedef struct {
@@ -302,18 +299,18 @@ extern u32 D_80114128[];
 void func_8010D1A0(ObjHdr *h);
 extern u32 D_80114134[];
 void func_8010D474(StgRec *arg0);
-void func_8010DFE8(u8 arg0, u8 arg1);
+void Stg_flag_681_set(u8 arg0, u8 arg1);
 extern u32 D_80114160[];
 void func_8010E028(ObjHdr *arg0);
 extern u32 D_8011416C[];
-void func_8010E114(StgRec *arg0);
+void Stg_award_a_update(StgRec *arg0);
 void func_80031A4C(u8 *);
-void func_8010E1E4(StgRec *arg0);
+void Stg_award_a_end(StgRec *arg0);
 extern u32 D_80114178[];
 void func_8010E260(StgRec *arg0);
 extern u32 D_801141A0[];
-void func_8010EB70(ObjHdr *h);
-void func_8010EF00(StgRec *arg0);
+void Stg_award_b_update(ObjHdr *h);
+void Stg_award_b_end(StgRec *arg0);
 extern u32 D_80114214[];
 void func_8010EFE8(ObjHdr *arg0);
 extern StgCountEnt D_801141BC[];
@@ -354,62 +351,64 @@ s32 func_80110434(StgRec *);
  * 8 func_80110150, func_801100C0 and func_80017C30(1); 9 wait for D_80098A72 to clear and restart at 0. Every frame ends by handing the
  * word at +0x48 to func_8005C230. What the scene is (the meaning of the messages and judgements) is not known from the code.
  */
-void func_801105AC(StgRec *obj) {
-    PL_WORK *pl;
+/* Start a round, count its frames and compare the result with its time limit.
+ * Play the result cues and advance the round or exit when the reply ends. */
+void Stg_step_timed_trial(StgRec *trial) {
+    PL_WORK *player;
     u8 verdict;
     s32 *round_ptr; /* D_800C1C60 held in a register through the counter tests of step 4, as the original does */
     s32 *round_bump; /* the counter bump goes through its own pointer in the original */
 
-    switch (obj->f09) {
+    switch (trial->f09) {
     case 0:
         if (!(D_80098A58 & 0x08000000)) {
             func_8001D854(0x10);
             func_80053A08(0, D_800C1C60[0] + 0x16);
-            obj->f09 = obj->f09 + 1;
+            trial->f09 = trial->f09 + 1;
         }
         break;
     case 1:
         if (!(D_80098A58 & 0x08000000) && D_80098788 == 0) {
-            pl = (PL_WORK *)D_800B51B0;
-            func_80042314((u8 *)pl);
-            func_8001A050(0x16D, &pl->pos);
+            player = (PL_WORK *)D_800B51B0;
+            func_80042314((u8 *)player);
+            func_8001A050(0x16D, &player->pos);
             D_800AD146 = 0x50;
             Cd_enqueue_4_id(0x2001000E);
-            STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
-            obj->f0C = 0;
+            STG_SET_HALF_PAIR(trial->f48, trial->f4A, 0, 0);
+            trial->f0C = 0;
             func_80053A08(2, 0x1A);
             func_80053A08(3, D_800C1C60[0] + 0x28);
-            obj->f09 = obj->f09 + 1;
+            trial->f09 = trial->f09 + 1;
         }
         break;
     case 2:
         /* `& 0xFF` kept: without it 39 differing lines (1192 -> 1188 B) (formlint) */
-        if ((func_80110434(obj) & 0xFF) == 0) {
-            *(u32 *)((u8 *)obj + 0x48) = *(u32 *)((u8 *)obj + 0x48) + 1; /* PS1-layout */
+        if ((func_80110434(trial) & 0xFF) == 0) {
+            *(u32 *)((u8 *)trial + 0x48) = *(u32 *)((u8 *)trial + 0x48) + 1; /* PS1-layout */
         } else {
-            obj->f09 = obj->f09 + 1;
+            trial->f09 = trial->f09 + 1;
         }
         break;
     case 3:
-        pl = (PL_WORK *)D_800B51B0;
-        if (func_80042238((u8 *)pl) != 0) {
-            func_8001A050(0x16D, &pl->pos);
+        player = (PL_WORK *)D_800B51B0;
+        if (func_80042238((u8 *)player) != 0) {
+            func_8001A050(0x16D, &player->pos);
             func_8001D854(0x40);
             func_80053AA4(2);
             func_80053AA4(3);
             /* two calls: the original sets the message number in each arm and shares one jal */
-            if (*(u32 *)((u8 *)obj + 0x48) >= (u32)D_80114230[D_800C1C60[0] * 2]) { /* PS1-layout */
+            if (*(u32 *)((u8 *)trial + 0x48) >= (u32)D_80114230[D_800C1C60[0] * 2]) { /* PS1-layout */
                 func_80053A08(0, 0x20);
             } else {
                 func_80053A08(0, 0x1F);
             }
-            obj->f09 = obj->f09 + 1;
+            trial->f09 = trial->f09 + 1;
         }
         break;
     case 4:
         if (!(D_80098A58 & 0x08000000) && D_80098788 == 0) {
             round_ptr = D_800C1C60;
-            if (*(u32 *)((u8 *)obj + 0x48) >= (u32)D_80114230[*round_ptr * 2]) { /* PS1-layout */
+            if (*(u32 *)((u8 *)trial + 0x48) >= (u32)D_80114230[*round_ptr * 2]) { /* PS1-layout */
                 func_80053A08(0, 0x10);
                 func_8001A008(0x22, 1, 0);
                 D_80118598 = 0xFF;
@@ -421,21 +420,21 @@ void func_801105AC(StgRec *obj) {
                         func_80053A08(0, 0x12);
                         func_8001DA8C(0x315);
                     } else {
-                        func_801103A8(obj);
+                        func_801103A8(trial);
                         func_80053A08(0, 0x11);
                     }
                     func_8001A008(0x23, 1, 0);
                     D_80118598 = 0xFF;
                 } else {
-                    verdict = func_80110314(PS1_P(u32, PS1_A(round_ptr) - 12), *(u32 *)((u8 *)obj + 0x48)); /* PS1-layout */
+                    verdict = func_80110314(PS1_P(u32, PS1_A(round_ptr) - 12), *(u32 *)((u8 *)trial + 0x48)); /* PS1-layout */
                     D_80118598 = verdict;
                     if (verdict == 0) {
-                        func_801103A8(obj);
+                        func_801103A8(trial);
                         func_80053A08(0, 0x13);
                         func_8001A008(0x24, 1, 0);
                         func_8001A050(0x16E, (StgPos *)D_800B51C4);
                     } else {
-                        func_801103A8(obj);
+                        func_801103A8(trial);
                         func_80053A08(0, 0x11);
                         func_8001A008(0x23, 1, 0);
                     }
@@ -445,7 +444,7 @@ void func_801105AC(StgRec *obj) {
                     *round_bump = *round_bump + 1;
                 }
             }
-            obj->f09 = obj->f09 + 1;
+            trial->f09 = trial->f09 + 1;
         }
         break;
     case 5:
@@ -456,39 +455,39 @@ void func_801105AC(StgRec *obj) {
             } else {
                 func_80053A08(0, 0x1D);
             }
-            obj->f09 = obj->f09 + 1;
+            trial->f09 = trial->f09 + 1;
         }
         break;
     case 6:
         if (!(D_80098A58 & 0x08000000) && func_8001A0A8(0) == 0) {
             if ((u8)D_80098A58 != 0) {
-                obj->f09 = 0;
-                obj->f08 = obj->f08 + 1;
+                trial->f09 = 0;
+                trial->f08 = trial->f08 + 1;
             } else {
                 func_80017C30(9);
-                obj->f09 = obj->f09 + 1;
+                trial->f09 = trial->f09 + 1;
             }
         }
         break;
     case 7:
         if (D_80098A72 == 0) {
             func_8002EE90(0x18, 0x80);
-            obj->f09 = obj->f09 + 1;
+            trial->f09 = trial->f09 + 1;
         }
         break;
     case 8:
-        func_80110150(obj);
+        func_80110150(trial);
         func_801100C0(0, -1, 0x300, 0);
         func_80017C30(1);
-        obj->f09 = obj->f09 + 1;
+        trial->f09 = trial->f09 + 1;
         break;
     case 9:
         if (D_80098A72 == 0) {
-            obj->f09 = 0;
+            trial->f09 = 0;
         }
         break;
     }
-    func_8005C230(*(u32 *)((u8 *)obj + 0x48)); /* PS1-layout */
+    func_8005C230(*(u32 *)((u8 *)trial + 0x48)); /* PS1-layout */
 }
 
 extern u8 D_800C356E;
@@ -577,7 +576,7 @@ PS1_LAYOUT(St08Rec, 0x50);
 /* Init: ORs mask 6 into f00, calls func_8002F9C4 with the record and &f03, sets the six words m[0..5] to 0x1000,0,0x1000,0,0x1000,0, clears f30/f34, builds a Y rotation matrix at +0x18 from f0F << 10, sets f40 = 0x808080, f10 = address of D_801143A8, clears f48/f4C and advances f08. */
 void func_80110C28(StgRec *r) {
     St08Rec *o = (St08Rec *)r;
-    /* unused frame slot shared with the sibling functions func_8010E064, func_8010EC30 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_award_a_init, Stg_award_b_init (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused frame-size local: the original's frame is 0x10 bytes larger */
 
     o->f00 |= 6;

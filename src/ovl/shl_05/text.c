@@ -13,7 +13,7 @@
 #include "stage_id.h"
 
 extern u32 Shl05_player_distance;
-u32 func_800D9508(StgPos *pos_a, StgPos *pos_b);
+u32 Shl05_distance_3s16(StgPos *pos_a, StgPos *pos_b);
 
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80051BAC(u8 *);
@@ -330,7 +330,7 @@ void Shl05_refresh_shot_display(StgRec *rec) {
     rec->f00 |= 2;
 }
 
-void func_800D9574(StgRec *rec, StgFx *fx);
+void Stg_fill_position_effect_19(StgRec *rec, StgFx *fx);
 
 /* The 0x34 bytes from 0x88 of the record, copied whole into an effect record from 0x14 (PS1-layout). */
 typedef struct {
@@ -343,7 +343,7 @@ PS1_LAYOUT(StgCopy34, 0x34);
  * |f46| < 0x1001, settled = 1 and f44, f46, f48, f4C, f4E, f50 are cleared; else f46 = |f46 *
  * 0xA0| >> 8 and f44, f48 are halved (arithmetic shift). Then if Game_stage[0] == STAGE_LAKE_JYUN and
  * pos.y == -1: func_80031930(rec), func_8001A050(0x102, &pos), fx = func_80031618(), copy the
- * 0x34 bytes at +0x88 into fx + 0x14 when fx is non-NULL, then func_800D9574(rec, fx) (even
+ * 0x34 bytes at +0x88 into fx + 0x14 when fx is non-NULL, then Stg_fill_position_effect_19(rec, fx) (even
  * when fx is NULL); otherwise func_8001A050(0x129, &pos), fx = func_80031618() and, when non-
  * NULL, kind = 1, f2 = 0x83, f3 = 0 and the same copy. When contact_mask & 0x1000 is clear:
  * func_8001A050(0x129, &pos) unless (Game_stage[0] == STAGE_LAKE_JYUN and pos.y == -1), then the same fx
@@ -392,7 +392,7 @@ s32 Shl05_resolve_shot_contact(StgRec *rec) {
                 if (fx != NULL) {
                     *(StgCopy34 *)((u8 *)fx + 0x14) = *(StgCopy34 *)((u8 *)rec + 0x88); /* PS1-layout */
                 }
-                func_800D9574(rec, fx);
+                Stg_fill_position_effect_19(rec, fx);
             } else {
                 func_8001A050(0x129, &rec->pos);
                 fx = (StgFx *)func_80031618();
@@ -472,12 +472,12 @@ void Shl05_fill_impact_effect(StgRec *src, StgRec *dst) {
     *(Bytes8 *)((u8 *)dst + 0x38) = *(Bytes8 *)((u8 *)src + 0x14);
 }
 
-/* distance = func_800D9508(D_800B51C4, &pos); Shl05_player_distance = 0x80 if distance >= 0x1C00 (unsigned), else distance >>
+/* distance = Shl05_distance_3s16(D_800B51C4, &pos); Shl05_player_distance = 0x80 if distance >= 0x1C00 (unsigned), else distance >>
  * 6. */
 /* Stores the scaled distance from the player to the shot in Shl05_player_distance.
  * Distances at least 0x1C00 select 0x80; called by initialization and shot states. */
 void Shl05_update_distance_value(StgRec *rec) {
-    u32 distance = func_800D9508((StgPos *)D_800B51C4, &rec->pos);
+    u32 distance = Shl05_distance_3s16((StgPos *)D_800B51C4, &rec->pos);
     u32 capped;
 
     if (distance >= 0x1C00U) {
@@ -492,8 +492,8 @@ void Shl05_update_distance_value(StgRec *rec) {
  * the two positions. */
 /* Returns the integer distance between two three-coordinate positions using SquareRoot0.
  * Called when refreshing the shot's player-distance value.
- * Proposed Math_distance_3s16; family copies outside this pool. */
-u32 func_800D9508(StgPos *pos_a, StgPos *pos_b) {
+ * The copy of main's Math_distance_3s16: an overlay cannot define a main name again, so it takes its own. */
+u32 Shl05_distance_3s16(StgPos *pos_a, StgPos *pos_b) {
     s32 dx;
     s32 dy;
     s32 dz;
@@ -504,13 +504,13 @@ u32 func_800D9508(StgPos *pos_a, StgPos *pos_b) {
     return SquareRoot0((dx * dx) + (dy * dy) + (dz * dz));
 }
 
-/* Effect record fx: kind = 1, f2 = 0x19, f3 = 0, f38 = rec->pos. */
+/* Effect record effect: kind = 1, f2 = 0x19, f3 = 0, f38 = rec->pos. */
 /* Fills a kind-1, variant-0x19 effect at the source position.
  * Called for the shot's special stage-0x0B floor contact.
- * Proposed Stg_fill_position_effect_19; family copies outside this pool. */
-void func_800D9574(StgRec *rec, StgFx *fx) {
-    fx->kind = 1;
-    fx->f2 = 0x19;
-    fx->f3 = 0;
-    fx->f38 = rec->pos;
+ * Family name; the stage copies keep their address names for now (lane6 files). */
+void Stg_fill_position_effect_19(StgRec *rec, StgFx *effect) {
+    effect->kind = 1;
+    effect->f2 = 0x19;
+    effect->f3 = 0;
+    effect->f38 = rec->pos;
 }

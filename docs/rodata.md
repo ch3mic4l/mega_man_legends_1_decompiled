@@ -12,7 +12,7 @@ become C in `src/main/game*.c`. Evidence is from the pinned `bin/gcc-2.7.2-psx/c
   function's position in the C file, and once the function is C its tables leave with it: cc1 emits its own.
 - Rodata splat cannot give to one function (a table read from several functions or only from `.data`) becomes an
   `INCLUDE_RODATA("<folder>", D_xxxxxxxx)` line in the C file, at the position splat picked. Main still includes
-  `D_800102B0`, a 0x610-byte table `.data` points at. The exception-name pointer table `D_80010000` has its own
+  `D_800102B0`, a 0x610-byte table `.data` points at. The exception-name pointer table `Debug_exception_name_table` has its own
   generated rodata object, `exception_names`. LOGO has no `INCLUDE_RODATA` inputs.
 - The `.rodata` subsegments name the object each range belongs to. A dotted `.rodata` entry belongs to the C
   file of the same name; an undotted `rodata` entry is an asm object of its own. The linker script then has
@@ -21,12 +21,12 @@ become C in `src/main/game*.c`. Evidence is from the pinned `bin/gcc-2.7.2-psx/c
   | Unit | Range (vram) | Object |
   |---|---|---|
   | main | `0x80010000`..`0x800114a0` | the 13 `game*.c` files (game jump tables, the two blobs; table below) |
-  | main | `0x800114a0`..`0x800114b8` | `game_envelope.c` (one jump table, `func_80068DAC`) |
+  | main | `0x800114a0`..`0x800114b8` | `game_envelope.c` (one jump table, `Scene_step_flutter_takeoff`) |
   | main | `0x800114b8`..`0x80011c90` | `psyq_rodata` (library strings and tables) |
   | LOGO | `0x80010000`..`0x80010018` | `main.c` (one game jump table) |
   | LOGO | `0x80010018`..`0x800107e8` | `psyq_rodata` |
 
-  The boundaries come from which function each symbol is referenced from (`game*.c` functions, `func_80068DAC`,
+  The boundaries come from which function each symbol is referenced from (`game*.c` functions, `Scene_step_flutter_takeoff`,
   everything else in `psyq_text.s`).
 - LOGO's `logo_main` (`0x800107e8`, 0x104 bytes) used to sit inside the `rodata` segment as data words; the C
   segment now starts there (`func_800107e8` is one more `INCLUDE_ASM`, 34 LOGO functions).
@@ -129,7 +129,7 @@ What it does to the rules that used to block functions:
    at `0x80010000` now link before `game.c.o` from a dedicated rodata object. This leaves the format string
    at `0x80010040` first in `game.c.o` and preserves the jump-table parity. No function past the first file has a string in `.rodata`
    (strings up to 32 bytes are in `.sdata`).
-3. `D_800102B0` starts `game_8001F23C.c`, after `func_8001F828`, where splat placed it; nothing before it in that file
+3. `D_800102B0` starts `game_8001F23C.c`, after `Stage_set_cardon_forest_sound_ids`, where splat placed it; nothing before it in that file
    carries rodata, so this is harmless. Defining it in C is now possible (it is the first thing in its file's
    `.rodata`).
 
@@ -139,7 +139,7 @@ What it does to the rules that used to block functions:
 original in those four bytes only, so the table and all `.rodata` were at the right addresses. The text cuts cannot be
 proven this way (byte-neutral).
 
-`game_envelope.c` (`func_80068DAC`, table at 0x800114a0, 0 mod 8) has no such limit; nor has LOGO (`-G0`, source
+`game_envelope.c` (`Scene_step_flutter_takeoff`, table at 0x800114a0, 0 mod 8) has no such limit; nor has LOGO (`-G0`, source
 order, one table at 0x80010000).
 
 Known display issue (unfixed): `tools/diff.py` can report one differing line for a jump-table function that matches in

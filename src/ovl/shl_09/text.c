@@ -7,20 +7,18 @@
 #include "nearobj.h"
 #include "plwork.h"
 
-/* Proposed Shl09_mode_handlers; deferred with the body-edit lint rollback. */
-extern u32 D_800D9730[];
+extern u32 Shl09_mode_handlers[];
 u8 *func_80031598(void);
 
-/* The effect dispatcher: clears bit 7 of the record's byte +3 and calls the handler the table D_800D9730 gives for the rest. */
-/* Clears mask 0x80 from the effect selector and runs the selected D_800D9730 handler.
+/* The effect dispatcher: clears bit 7 of the record's byte +3 and calls the handler the table Shl09_mode_handlers gives for the rest. */
+/* Clears mask 0x80 from the effect selector and runs the selected Shl09_mode_handlers handler.
  * Called by the shell overlay entry table. */
-/* Proposed Shl09_dispatch_effect; deferred because the rename selects lint that needs a body edit. */
-void func_800D8804(StgFx *fx) {
-    u8 index;
+void Shl09_dispatch_effect(StgFx *effect) {
+    u32 mode;
 
-    index = fx->f3 & 0x7F;
-    fx->f3 = index;
-    PS1_FN(StgFxFn, D_800D9730[index])(fx);
+    mode = effect->f3 & 0x7F;
+    effect->f3 = mode;
+    PS1_FN(StgFxFn, Shl09_mode_handlers[mode])(effect);
 }
 
 extern u32 Shl09_attached_states[];
@@ -28,38 +26,38 @@ extern u32 Shl09_attached_states[];
 /* Runs the state handler of a stage record: calls the function that the table Shl09_attached_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 /* Runs the shell state selected by f08 through its local handler table.
  * Called by the shell overlay entry table; the shell operation is in its state handlers.
- * Proposed Stg_dispatch_state; family copies outside this pool. */
-void func_800D8848(StgFx *header) {
+ * One of three dispatchers in this overlay, so it has its own name, not the family name Stg_dispatch_state. */
+void Shl09_dispatch_attached_state(StgFx *header) {
     StgRec *effect = (StgRec *)header;
     PS1_FN(StgFn, Shl09_attached_states[effect->f08])(effect);
 }
 
-void func_800D9570(StgRec *rec);
+void Shl09_copy_attachment_position(StgRec *rec);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800D8F50(StgRec *);
 void Shl09_register_flying_collision(StgRec *rec);
-void func_800D9608(s16 *out, s32 length);
+void Shl09_calculate_forward_step(s16 *out, s32 length);
 extern u8 D_800D96F8[];
 extern u8 D_800B5578[];
 
 /* Sets the word f78 to the address of D_800D96F8, clears the words at +0xBC, fC0, fC4 and +0xC8, ORs 6 into f00 and 0x20 into f06,
- * calls Nearobj_mask_clear(f0D) and func_800D9570, copies fix to fix2 and pos to pos2, sets fB4 = 0x02808080, calls func_8002F9C4
+ * calls Nearobj_mask_clear(f0D) and Shl09_copy_attachment_position, copies fix to fix2 and pos to pos2, sets fB4 = 0x02808080, calls func_8002F9C4
  * (record, record + 3), func_800D8F50 and func_8001A050(0x12E, &pos), then sets f0F = 0xD, f0E = 0 and f08 = 1. */
 /* Initializes an effect at the player attachment position and copies its motion history.
  * Builds its player-relative matrix and collision entry, queues the sound and starts a 13-frame timer.
  * Runs as state 0 of the first effect mode.
- * Proposed Shl09_initialize_attached_effect; the existing word store exceeds the two-byte fBC field. */
-void func_800D8884(StgRec *rec) {
+ * The fBC/fBE pair is cleared through the named pair macro (one word store on the PS1). */
+void Shl09_initialize_attached_effect(StgRec *rec) {
     rec->f78 = (s32)PS1_A(D_800D96F8);
-    *(u32 *)&rec->fBC = 0;
+    PS1_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0);
     rec->fC0 = 0;
     rec->fC4 = 0;
     *(u32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
     rec->f00 |= 6;
     rec->f06 |= 0x20;
     Nearobj_mask_clear(rec->f0D);
-    func_800D9570(rec);
+    Shl09_copy_attachment_position(rec);
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     rec->fB4 = 0x02808080;
@@ -78,7 +76,7 @@ extern s8 D_800B56EE;
 
 /* Per frame: subtracts 1 from the byte f0F. At 0 it calls func_80031930(record) and returns. At 9 it calls Shl09_spawn_flying_child when the
  * byte D_800B56EE is nonzero, then Shl09_spawn_forward_effect. Otherwise (and after the 9 case) it copies fix to fix2 and pos to pos2, calls
- * func_800D9570 and func_800D8F50, and calls Shl09_register_forward_span when f0F is 8, 9 or 10. */
+ * Shl09_copy_attachment_position and func_800D8F50, and calls Shl09_register_forward_span when f0F is 8, 9 or 10. */
 /* Follows the player attachment position and refreshes matrix and collision until the timer expires.
  * At timer 9 spawns the forward effect and optionally a flying child; timer 8..10 adds a second contact span.
  * Runs as state 1 of the first effect mode. */
@@ -99,7 +97,7 @@ void Shl09_update_attached_effect(StgRec *rec) {
     }
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
-    func_800D9570(rec);
+    Shl09_copy_attachment_position(rec);
     func_800D8F50(rec);
     if ((u32)(rec->f0F - 8) < 3U) {
         Shl09_register_forward_span((ShlSrc *)rec);
@@ -111,14 +109,14 @@ extern u32 Shl09_flying_states[];
 /* Runs the state handler of a stage record: calls the function that the table Shl09_flying_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 /* Runs the shell state selected by f08 through its local handler table.
  * Called by the shell overlay entry table; the shell operation is in its state handlers.
- * Proposed Stg_dispatch_state; family copies outside this pool. */
-void func_800D8A5C(StgFx *header) {
+ * One of three dispatchers in this overlay, so it has its own name, not the family name Stg_dispatch_state. */
+void Shl09_dispatch_flying_state(StgFx *header) {
     StgRec *effect = (StgRec *)header;
     PS1_FN(StgFn, Shl09_flying_states[effect->f08])(effect);
 }
 
 /* Spawns the record: the handler table D_800D96F8, the child words +0xC4/+0xC8 cleared, flags 6 and 0x20; its rotation (+0x54) is the facing of
- * func_80039B80, the player's rot.y and 0x680, turned into the matrix +0x8C (scale 0x200); the heading step (+0x44) is func_800D9608 with length 0x32;
+ * func_80039B80, the player's rot.y and 0x680, turned into the matrix +0x8C (scale 0x200); the heading step (+0x44) is Shl09_calculate_forward_step with length 0x32;
  * the position +0x14 comes from D_800B5578 and is copied to +0xAC, +0x1C (as 16.16), +0x34 and +0x2C; the mode word +0xB4; then the model
  * (func_8002F9C4), the near-object entry (Shl09_register_flying_collision), counter +0xE = 4, state 1 and the timer +0xF = the player's table value (slot 9) / 50. */
 /* Initializes a flying effect at the player attachment position using current aim and yaw.
@@ -154,7 +152,7 @@ void Shl09_initialize_flying_effect(StgRec *rec) {
     scale.vy = 0x200;
     scale.vx = 0x200;
     ScaleMatrix((MATRIX *)((u8 *)rec + 0x8C) /* PS1-layout */, &scale);
-    func_800D9608((s16 *)((u8 *)rec + 0x44) /* PS1-layout */, 0x32);
+    Shl09_calculate_forward_step((s16 *)((u8 *)rec + 0x44) /* PS1-layout */, 0x32);
     /* the copy through the field's address and cast, as the original: the direct `->f3C8` copy changes four lines and grows the function from 460 to 464 bytes */
     ((StgMove *)rec)->pos = *(StgPos *)&((PL_WORK *)D_800B51B0)->f3C8;
     *(StgPos *)((u8 *)rec + 0xAC) = ((StgMove *)rec)->pos; /* PS1-layout */
@@ -247,8 +245,8 @@ extern u32 Shl09_transient_states[];
 /* Runs the state handler of a stage record: calls the function that the table Shl09_transient_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 /* Runs the shell state selected by f08 through its local handler table.
  * Called by the shell overlay entry table; the shell operation is in its state handlers.
- * Proposed Stg_dispatch_state; family copies outside this pool. */
-void func_800D8E2C(StgFx *header) {
+ * One of three dispatchers in this overlay, so it has its own name, not the family name Stg_dispatch_state. */
+void Shl09_dispatch_transient_state(StgFx *header) {
     StgRec *effect = (StgRec *)header;
     PS1_FN(StgFn, Shl09_transient_states[effect->f08])(effect);
 }
@@ -305,11 +303,12 @@ extern ShlScaleRow Shl09_attachment_scales[8];
  * +0xBC/+0xC0 are cleared. sel is the player's signed byte +0x53C. */
 /* Builds the effect matrix from the player matrix and registers its offset collision span.
  * Player byte +0x53C selects offset, radius and scale tables; clears the contact-result words.
- * Called at initialization and each attached-effect frame. */
-/* Proposed Shl09_register_attached_effect; deferred because the rename selects lint that needs a body edit.
- * FUNCTIONAL: the asm stores one word over m[2][2] and the MATRIX padding at +0x12; a store into MATRIX padding is refused (user
- * 2026-11-10). This C was byte-identical before the demotion (commit da24eac77), and the PC body keeps it; the PS1 build is INCLUDE_ASM. */
+ * Called at initialization and each attached-effect frame. Proposed Shl09_update_attachment_matrix (FUNCTIONAL). */
 #ifdef NON_MATCHING
+/* FUNCTIONAL (m7-ps1split2fix2 r1, review finding 1): the identity words go over a MATRIX view at record +0x8C, which overlaps the declared fields
+ * f8C..fA8 (include/ovl/stgrec.h; the matrix padding at +0x9E lies inside f9C); an overlapping view stays FUNCTIONAL (R3) until this kind has a real
+ * record layout with a declared matrix at +0x8C. The body built byte-identical with the ps1-split devices marked at 91bcde7ce; the PS1 build is
+ * INCLUDE_ASM. functest shl_09_func_800D8F50 */
 void func_800D8F50(StgRec *rec) {
     MATRIX player_matrix;
     SVECTOR offset;
@@ -323,9 +322,9 @@ void func_800D8F50(StgRec *rec) {
     PS1_RESIDUE(vector.pad);
     /* matching: the byte through an address formed from the symbol (a plain `pl->` field read would use the constant address and make the call
      * below load the record address again instead of deriving it from the one in a register) */
-    level = *(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x53C); /* PS1-layout: the player's signed byte +0x53C */
+    level = PS1_GET_S8_SCALAR(((PL_WORK *)D_800B51B0)->f4F4.f53C); /* a scalar-view read, as the original: the field read reloads the record address for the call below */
     contact_value = func_800375D4(D_800B51B0, 9);
-    player_matrix = *(MATRIX *)((u8 *)(PL_WORK *)D_800B51B0 + 0x248); /* PS1-layout: the player's matrix +0x248 */
+    player_matrix = ((PL_WORK *)D_800B51B0)->f248;
     attachment_pos = ((PL_WORK *)D_800B51B0)->f3C8;
     effect_matrix = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
     /* matching: the identity matrix stored word-wise over the halfword pairs, as the original does; nine ordinary `effect_matrix->m[i][j]` halfword assignments plus the zero padding halfword at +0x12 change 41 lines and grow the function from 732 to 752 bytes */
@@ -334,7 +333,7 @@ void func_800D8F50(StgRec *rec) {
     STG_SET_HALF_PAIR(effect_matrix->m[1][1], effect_matrix->m[1][2], 0x1000, 0);
     STG_SET_HALF_PAIR(effect_matrix->m[2][0], effect_matrix->m[2][1], 0, 0);
     /* device: word store over m[2][2] and the MATRIX padding (+0x12), refused 2026-11-10 */
-    *(u32 *)&effect_matrix->m[2][2] = 0x1000; /* PS1-layout */
+    PS1_SET_MATRIX_PAD_WORD(*effect_matrix, 0x1000);
     effect_matrix->t[0] = 0;
     effect_matrix->t[1] = 0;
     effect_matrix->t[2] = 0;
@@ -360,8 +359,8 @@ void func_800D8F50(StgRec *rec) {
     vector.vz = Shl09_attachment_scales[level].xz + 0x1000;
     vector.vy = Shl09_attachment_scales[level].y + 0x1000;
     ScaleMatrix(effect_matrix, &vector);
-    func_8003430C((u8 *)&offset, Shl09_attachment_radii[level], (u8 *)rec + 0x14 /* PS1-layout */, Shl09_attachment_radii[level], 0x200, 0x4000, rec->f01, (u8 *)rec + 0xBC /* PS1-layout */, contact_value | 0x28000000, 0, 0x80);
-    *(u32 *)((u8 *)rec + 0xBC) = 0; /* PS1-layout */
+    func_8003430C((u8 *)&offset, Shl09_attachment_radii[level], (u8 *)&rec->pos, Shl09_attachment_radii[level], 0x200, 0x4000, rec->f01, (u8 *)rec + 0xBC /* PS1-layout: the callee writes its results from here (fBC..fC3) */, contact_value | 0x28000000, 0, 0x80);
+    STG_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0);
     rec->fC0 = 0;
 }
 #else
@@ -372,7 +371,7 @@ extern s32 Shl09_flying_contact_values[];
 extern s32 Shl09_forward_radii[];
 
 /* Registers the record in the near-object table (func_8003430C) around the player: the player's 16.16 position (PL_WORK fix) lowered by 0x50, plus the
- * facing step of func_800D9608 (length 0x3C) scaled by 2 for the position and by 1 for the copy, both as halfwords; the radius for both comes from
+ * facing step of Shl09_calculate_forward_step (length 0x3C) scaled by 2 for the position and by 1 for the copy, both as halfwords; the radius for both comes from
  * Shl09_forward_radii picked by the signed byte D_800B56EC, the flag is 0x4000 and the range the player's table value (func_800375D4, slot 9) | 0x28000000.
  * Then clears the words +0xC4 and +0xC8. */
 /* Registers a forward span below the player using current aim and the player's slot-9 contact value.
@@ -397,7 +396,7 @@ void Shl09_register_forward_span(ShlSrc *src) {
     player_fix.y += -0x500000;
     radius = Shl09_forward_radii[*(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x53C)]; /* PS1-layout: the player's signed byte +0x53C */
     contact_value = func_800375D4(D_800B51B0, 9);
-    func_800D9608(forward_step, 0x3C);
+    Shl09_calculate_forward_step(forward_step, 0x3C);
     x = player_fix.x;
     y = player_fix.y;
     z = player_fix.z;
@@ -447,13 +446,13 @@ typedef struct {
 
 extern ShlVecRaw D_800B5558;
 
-/* Copies 8 bytes from D_800B5558, calls func_800D9608(out, 0x64) and adds each of its 3 results << 8 to the matching source
+/* Copies 8 bytes from D_800B5558, calls Shl09_calculate_forward_step(out, 0x64) and adds each of its 3 results << 8 to the matching source
  * halfword << 16. If func_80031598 returns a record: sets its kind = 1, f3 = 2, f2 = b2 and f0C = b1 of the caller's record, and
  * stores the upper halfword of each of the 3 sums at +0x90, +0x92 and +0x94. */
 /* Allocates a transient effect carrying the source effect type and owner.
  * Places its display 0x64 scaled units forward of D_800B5558 using current aim and player yaw.
  * Called at timer 9 of the attached effect. */
-/* FUNCTIONAL: functest shl_09_func_800D947C; identical only with a local word/halfword union and the one-use hw, a form no ruling covers (docs/hard-m7-retry20c.md). */
+/* FUNCTIONAL: functest shl_09_Shl09_spawn_forward_effect; identical only with a local word/halfword union and the one-use hw, a form no ruling covers (docs/hard-m7-retry20c.md). */
 #ifdef NON_MATCHING
 void Shl09_spawn_forward_effect(ShlSrc *rec) {
     s16 out[3];
@@ -469,7 +468,7 @@ void Shl09_spawn_forward_effect(ShlSrc *rec) {
     s32 hw;
 
     src.raw = D_800B5558;
-    func_800D9608(out, 0x64);
+    Shl09_calculate_forward_step(out, 0x64);
     acc.w[0] = (s32)(((u32)src.h[0] << 0x10) + ((u32)out[0] << 8));
     acc.w[1] = (s32)(((u32)src.h[1] << 0x10) + ((u32)out[1] << 8));
     acc.w[2] = (s32)(((u32)src.h[2] << 0x10) + ((u32)out[2] << 8));
@@ -496,8 +495,7 @@ INCLUDE_ASM("asm/us/ovl/shl_09/nonmatchings/text", Shl09_spawn_forward_effect);
  * three halfwords at +0xAC, +0xAE and +0xB0. */
 /* Copies D_800B5578 into the effect's position, fixed-point coordinates and display position.
  * Called at initialization and each attached-effect frame. */
-/* Proposed Shl09_copy_attachment_position; deferred because the rename selects lint that needs a body edit. */
-void func_800D9570(StgRec *rec) {
+void Shl09_copy_attachment_position(StgRec *rec) {
     StgPos attachment_pos;
     u16 coordinate; /* NEEDED: u32 or s32 changes 3 lines (152 B baseline, formlint). */
 
@@ -525,8 +523,7 @@ extern s16 D_800B5206[];
  * it to the vector (0, 0, -0x1000) and stores (component * length) >> 4 for x, y and z in out[0..2]. */
 /* Writes a three-component forward step from current aim, player yaw and the supplied length.
  * Called by flying-effect initialization, forward collision registration and transient effect spawning. */
-/* Proposed Shl09_calculate_forward_step; deferred because the rename selects lint that needs a body edit. */
-void func_800D9608(s16 *out, s32 length) {
+void Shl09_calculate_forward_step(s16 *out, s32 length) {
     MATRIX matrix;
     SVECTOR transform_input;
     VECTOR vector;

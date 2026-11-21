@@ -90,7 +90,7 @@
  * name with a "/" and any --card1 option are refused, exit 2; --save-card-from CARD makes the new card a copy of the raw card image CARD, read
  * only, instead of a blank one, so a route that Continues from CARD saves on: m7-pcplay20) is the generator of a card with a save file (docs/pc-card-t9.md, "T9a"): at
  * the moment (pass:P / cd:N+K, as --press) the game's own save code runs on the state the game is in: the packer Save_image_build builds the
- * 0x1F00-byte image in Cd_sector_ring, func_80065384 seals it with the checksums, and Card_file_write writes it to slot 0 as the file named
+ * 0x1F00-byte image in Cd_sector_ring, Save_image_seal seals it with the checksums, and Card_file_write writes it to slot 0 as the file named
  * D_800980AC[INDEX] ("BASLUS-00603-DASH0n"), the three calls the save screen makes (Card_slot_save_load, step 3); then the program ends (exit 0,
  * `pc_game: saved ...`, and the card file written back as at any exit). --save-stage N (0..127) sets Game_stage to N just before the packer runs,
  * so the save is of stage N (the load screen names the stage from that byte; the opening scene the scripted New Game path stays in is stage 0,
@@ -149,6 +149,7 @@
 #include "r4.h"
 
 #include "cd_drive.h"
+#include "cdring.h"
 #include "cpu_time.h"
 #include "cd_exe.h"
 #include "frontend.h"
@@ -321,11 +322,10 @@ typedef struct {
 static PcSave saves[PC_SAVE_MAX];
 static int nsaves;                       /* --save-at count */
 static int saves_done;                   /* saved so far */
-extern u8 Cd_sector_ring[];              /* the save image's buffer */
 extern u32 D_800980AC[];                 /* the PS1 addresses of the five save files' names */
 extern u8 D_800C1B88[];                  /* Game_work +0x78..+0x7A: the support car is out, its stage, its area */
 void Save_image_build(void);                /* the packer */
-void func_80065384(void);                /* the checksums */
+void Save_image_seal(void);                /* the checksums */
 s32 Card_file_write(s32 slot, const char *name, void *buf, s32 n);
 
 /* --save-car's value: "STAGE,AREA", two decimal integers 0..127; 0 and out[] filled, or -1 */
@@ -406,11 +406,11 @@ static void save_now(const PcPassEvent *ev) {
         D_800C1B88[2] = (u8)sv->car_area;
     }
     Save_image_build();
-    func_80065384();
+    Save_image_seal();
     /* m7-pcplay21: the image is written from a copy. Card_file_write waits a VSync (func_80064A7C), and at a moment when a CD read is
      * still streaming (a stage load: a save no player can make) the ring is refilled before the write, which then saves sector data
      * with no "SC" header (the 60100 card of P22, whose Continue list read a garbage location label and crashed). */
-    memcpy(save_image, Cd_sector_ring, sizeof(save_image));
+    memcpy(save_image, Cd_sector_ring.bytes, sizeof(save_image));
     r = Card_file_write(0, name, save_image, sizeof(save_image));
     printf("pc_game: saved %s on card 1 at pass=%u cd=%u since=%u vblank=%u stage=%d window=0x%08x: result %d\n", name, ev->pass, ev->cd,
            ev->since, pc_clock_vblanks(), (int)Game_stage, *PS1_P(const u32, PS1_STAGE_WINDOW), (int)r);

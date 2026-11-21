@@ -40,6 +40,7 @@ rulings, FUNCTIONAL tests, the naming pass, the time box, the lints before each 
 - Your task decompiles, matches, promotes or names functions, or you are about to edit game C (`src/` outside `src/pc/`, or `include/`):
   read that file whole first, once. Its rules bind you exactly as they did inside this sheet; a refused form is a review finding
   whether or not you read it.
+  - Alongside Q31 and Q34 in that sheet, user 2026-11-20 #17 allows `PS1_SET_BYTE_PAIR` over two documented `u8` globals at adjacent symbol addresses with an even first address, using one halfword store on PS1 and two byte stores on PC.
 - A route, press-file, tooling, test or docs task (`tools/`, `tests/`, `config/`, `docs/`, `src/pc/`): do not read it.
 
 **FAKEMATCH (user 2026-11-16).** Tiers: ASM → FUNCTIONAL → FAKEMATCH → MATCHING. A FAKEMATCH is byte-identical plain C kept through a
@@ -54,18 +55,43 @@ no naming pass is needed. `make check` must be green (an "in place" near-match t
 - Allowed classes (`tools/fakematch.py`): `D7` (a one-use pointer, or a pointer across calls), `countdown-row` (the countdown row
   pointer), `frame-pad` (frame-sibling pads), `reload-block` (a `do { } while (0)` reload boundary), `carry-temp`, `parked-const`,
   `F354` (the F354 early pointer), `addr-across-call` (an address across a call), `volatile` (a forcing `volatile`),
-  `F1` (a one-statement `do { S; } while (0);` boundary) and `D12` (F2 duplicate identical if/else arms).
-  The 2026-11-18 ruling requires the corresponding marker for F1 and F2. Both forms stay out of plain MATCHING.
+  `F1` (a one-statement `do { S; } while (0);` boundary), `D12` (F2 duplicate identical if/else arms), `ps1-varargs` and `ps1-split`
+  (below). The 2026-11-18 ruling requires the corresponding marker for F1 and F2. Both forms stay out of plain MATCHING.
 - `ps1-varargs` (user 2026-11-19) allows `(char *)&format + 4` for main `func_8001FE38` on PS1. The PC build uses `va_start` and `va_arg`.
-- Never a FAKEMATCH, these stay FUNCTIONAL (a ruling calls them UB): cast word stores or reads over narrower fields (`D14`, `D16`,
-  `cast-read`) and the StgRec +0x15C union (`f15C-union`); a scalar extern for an array object (`scalar-extern`), an unset local
-  (`unset-local`), an array bound overrun (`bound-overrun`); extra arguments through an unprototyped declaration
-  (`unprototyped-args`), a parameter narrower than the callers pass (`narrow-param`).
+- **`ps1-split` (user 2026-11-19 ~21:25, R1/R2).** The access-width UB forms (`cast-read`, `wide-store` with the PL_WORK +0xC word
+  store, the +0x15C cast or union `f15C-union`, `incompatible-view`, `matrix-padding`, `partial-field-store`) and `unset-local` may
+  go FAKEMATCH through a **named split macro**, never by hand: the macro lives in the record's header (`include/ovl/stgrec.h`, ...)
+  or in `include/ps1ops.h`, is registered there in a `ps1-split macros: NAME, ...` comment, and is defined twice. Its PS1 branch
+  (also PERMUTER and M2CTX) is the exact access, with the cast only there, or for an unset local leaves the store out as the
+  original does; its PC branch is defined field accesses, or sets the value the FUNCTIONAL body and functest use. Its comment names
+  the ruling. One macro per access shape, reused, not one per function. A registered name is a function-like macro with its own PS1 and
+  PC arms: no aliases, no call of another registered macro, and arms whose full expansions differ (fix3, 2026-11-20: the checks
+  refuse what they cannot prove).
+  The marker is `/* FAKEMATCH(ps1-split[, <other classes>], edited body): ... */`, the functest stays registered and passes (it runs
+  the PC branch). The body holds **no hand cast**: no access through a pointer cast (`*(T *)&x`, `*(T *)(p + K)`, T not
+  char/void; also through a named pointer local, `*(T *)p`), no scalar pointer cast of an address (`(u32 *)&x`, a width view), no
+  D14/D16/`cast-read` site and no local, record member or constant-index element read before it is set (in text order, a set is a
+  plain `=` store of the whole local or member, an address taken, or an initializer macro such as `PS1_RESIDUE` on the exact lvalue;
+  a compound assignment or `++`/`--` is a read; a read macro's arguments are reads; a use the scan cannot classify, such as `w[i]`,
+  is a finding), and calls at least one (devicelint D17, `tools/fakematch.py --check`). A typed sub-record view
+  (`(StgSub *)((u8 *)r + K)`, `(SVECTOR *)&rec->pos`) is left to the view rulings. Macros so far (`include/ps1ops.h`):
+  `PS1_GET_HALF_PAIR_WORD`, `PS1_GET_BYTE_QUAD_WORD`, `PS1_OR_HALF_PAIR_WORD`, `PS1_GET_WORD_HI_S16`, `PS1_GET_WORD_HI_U16`,
+  `PS1_AND_WORD_LO_U16`, `PS1_OR_WORD_VIA` (an OR into a declared word through a base the original formed earlier: PC uses the
+  declared field); an unset local uses the existing `PS1_RESIDUE` (`include/ps1ptr.h`, registered there). Reuse one before
+  adding one. A pad lane a word store proves becomes a named field first (stored-lane ruling). The PC build never compiles the UB; `make check` proves the
+  PS1 bytes. Other allowed classes combine with it (each named in the marker).
+- Never a FAKEMATCH, these stay FUNCTIONAL (a ruling calls them UB): any form above written by hand (cast word stores or reads over
+  narrower fields `D14`, `D16`, `cast-read`; the StgRec +0x15C union `f15C-union`; an unset local `unset-local`: only `ps1-split`
+  admits them, through a split macro); and, R3 (still refused 2026-11-19), a scalar extern for an array object (`scalar-extern`), an
+  array bound overrun (`bound-overrun`), an overlapping view (`overlap`), extra arguments through an unprototyped declaration
+  (`unprototyped-args`), a parameter narrower than the callers pass (`narrow-param`), a call through an incompatible type
+  (`incompatible-call`) and the device-unruled codegen-only tricks.
 - Lints: devicelint accepts in the marked function only the rules of its classes (D17 flags an excluded or unknown class), formlint
   still runs, and `tools/fakematch.py --check` checks the markers and that each FAKEMATCH function keeps its functest in both modes
   (`--check --range BASE`, and `make hygiene` without the range). The historical body comparison runs in **range mode only**.
   It checks either the FUNCTIONAL body's tokens or the body committed with the edited-body marker at promotion.
   Later changes still follow the existing naming and comment rules.
+  A post-promotion edit may follow a shared-header rename in the same range, including replacing a one-element array's `[0]` use with a scalar at the same offset and width. Update every use and verify unchanged PS1 bytes (user 2026-11-19 ~20:10). Rename-only proof (user 2026-11-19 21:05; m7-renamefm1fix6): the header diff must be identifier pairs only, which give the map M (one new name per old name). `tools/fakematch.py` proves that the old unit's whole PS1-preprocessed token list, with M applied to every token, is the new one, so nothing else in the unit changed (a conditional, a macro, a member, a body token). Ruling 8's pad collapse is the only other edit (`x[1]` declared, `->x[0]` used, become `y`). It refuses a new name already used in the old unit, and an old name left in the new unit or in a changed header. One spelling shared by two records must therefore be renamed in both, or split first. A refused rename goes in its own commits. Since m7-renamefm1fix7 it also refuses a function body that is not exactly M applied to the old body (an edit PS1 erases in a macro argument counts). Since m7-renamefm1fix8 it proves **struct or union member renames only**: every changed header identifier must be a member declarator in a record body (or in a `#define`'s replacement text, never the macro's name, a parameter or a conditional), and every place of each old and new name in the preprocessed units must be a member declarator or a `.x`/`->x` access. An extern, typedef, macro, function, enum constant, tag or parenthesized declarator (`int (x);`, `int (*x)(int);`) is refused. In the marked body each renamed name must be a `.x`/`->x` access, as many times in the source as in the PS1-preprocessed body, so a member name a macro produces or takes as an argument is refused. A `[sym]` commit gets no other path: the default-name exception never covers a spelling that is a member, tag or typedef name anywhere in the expanded unit, even when it is also an ordinary name elsewhere. Since m7-checkhard2 every unit check runs under the PS1 build's preprocessor and the PC build's (a macro arm only one of them sees counts); each renamed pair must be a member declarator in both units in at least one of them (a changed macro text no unit expands into a member, such as an unused `#define`, is refused); every renamed token of the expanded body must come from its own source access (a macro the body expands whose text holds the name is refused, and a macro argument holding it must be used exactly once, as is); and the `[sym]` exception checks the new spelling in the new unit too (a macro that turns the renamed local into a member access).
   `make progress` counts the tier apart and credits it in the %.
 
 **Stored pad lanes (user 2026-11-19).** A declared pad byte or halfword in a game record is a named field where a word clear or store proves its lane. Keep padding for lanes the store does not touch.
@@ -208,7 +234,9 @@ Read `CLAUDE.md` and `docs/legal.md` first, then the brief. The brief gives the 
 - MATCHING forms are judged by the rulings in `/home/chris/MML1/docs/lane-rules-functions.md` (moved out of "Coder rules" on 2026-11-15).
 - A FAKEMATCH (user 2026-11-16, "Coder rules"): check that the marker names the real device, that its class is on the allowed list (no
   excluded UB form anywhere in the body), that the body is the FUNCTIONAL one unchanged, and that the functest is kept
-  (`tools/fakematch.py --check --range BASE`). A wrong or missing class is a finding.
+  (`tools/fakematch.py --check --range BASE`). A wrong or missing class is a finding. A `ps1-split` marker (user 2026-11-19): the
+  split macro is registered in the record's header or `include/ps1ops.h`, its PS1 branch is the exact access (or the left-out
+  store), its PC branch defined field accesses (or the functest's value), and no hand cast or unset local is left in the body.
   A range that promotes or changes game functions: read that file first. Any other range: skip it.
 - **The time box is a note (user 2026-11-17, speedup item 7).** A coder who closes a few minutes inside the brief's time box is recorded in
   the review (one line), not a finding by itself and never the reason for CHANGES REQUESTED. A required item left unfinished still is a

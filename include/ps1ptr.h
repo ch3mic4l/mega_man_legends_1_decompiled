@@ -63,7 +63,7 @@ u32 ps1_from_host_low(const void *p);
 void (*pc_ps1_fn(u32 addr))(void);
 u32 pc_ps1_fn_addr(void (*fn)(void));
 
-/* A function that several dispatchers call through different types (func_8001DEDC, the empty filler of 95 handler tables, called as
+/* A function that several dispatchers call through different types (Scene_idle_handler, the empty filler of 95 handler tables, called as
  * void(StgRec *), void(TitleCtl *) and void(s32 *)) has one native definition per type, a *twin*: the call type picks it. The kind of a
  * call type is PS1_FN_KIND(T): 1 for void(StgRec *), 2 for void(s32 *), 0 for every other type, which takes the table's function as it is.
  * pc_ps1_fn_as(addr, kind) is pc_ps1_fn, then the twin of that function for the kind, if the entry program installed one
@@ -89,7 +89,8 @@ void (*pc_ps1_fn_as(u32 addr, u32 kind))(void);
 #define PS1_ORDER() __asm__ volatile("" : : : "memory")
 
 /* A stack slot of the original that the code copies whole but never fully writes (the unwritten part is stack residue on the PS1): zero on the host so
- * that the copy is deterministic; nothing on the PS1 (below), where the residue is what the original has. */
+ * that the copy is deterministic; nothing on the PS1 (below), where the residue is what the original has. It is also the split macro of an
+ * unset local in a FAKEMATCH(ps1-split) body (R2, user 2026-11-19; docs/lane-rules.md). ps1-split macros: PS1_RESIDUE (user 2026-11-19, R2) */
 #define PS1_RESIDUE(lv) ((lv) = 0)
 
 /* A variable shift count whose PS1 instruction (sllv/srlv/srav) uses only the low five bits: the host masks the count so that a count of 32 or more, or a negative one,

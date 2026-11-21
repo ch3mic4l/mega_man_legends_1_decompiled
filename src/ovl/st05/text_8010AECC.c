@@ -27,7 +27,7 @@ void func_8001EC0C(void);
 void func_8001F070(void);
 void func_801168C0(StgRec *);
 void func_801267B0(StgRec *, s32);
-s16 func_8010FD18(StgRec *, s32);
+s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
 void func_80031A4C(u8 *arg0);
@@ -195,7 +195,7 @@ void func_80105D08(void);
 void func_8010602C(s32, s32);
 void func_80106074(s32);
 void func_80106098(void);
-void func_80103B10(TitleCtl *c);
+void Stg_step_title_continue(TitleCtl *c);
 void func_80105220(TitleCtl *c);
 void func_80105BF0(TitleCtl *arg0);
 s32 func_8002FE74(u32 arg0);
@@ -450,20 +450,20 @@ void func_8010B0C4(StgRec *obj) {
  * left 16). If any of the hit mask bits 0xF00 is set, or pos.y differs from the saved pos2.y by more than 0x10, it copies the saved pos2
  * and fix2 back over pos and fix and adds 0x800 to f56. When the low nine bits of the sub-record halfword at +2 are 0 it sets f09 to 1 and
  * clears the state and f0B. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FAKEMATCH(D7, edited body): s2 (&rec->sub) is formed at the top and read once after the calls (D7, refused 2026-11-02); the +2 halfword over f2 and cnt goes through PS1_GET_BYTE_PAIR_HALF and the +0xA halfword clear over state and f0B through STG_SET_BYTE_PAIR (the pair rulings 2026-11-08/11-10); functest st05_func_8010B438 */
 void func_8010B438(StgRec *rec) {
-    StgSub *s2 = &rec->sub;
+    StgSub *sub = &rec->sub;
     s32 hit;
-    s16 d;
-    u8 st;
-    PL_WORK *pl;
-    StgPos *v;
+    s32 ground;
+    u32 state;
+    s32 pos_y;
+    PL_WORK *player;
+    StgPos *player_pos;
 
-    st = rec->state;
-    pl = (PL_WORK *)D_800B51B0; /* read after st: matching order */
-    if (st != 0) {
-        if (st == 1) {
+    state = rec->state;
+    player = (PL_WORK *)D_800B51B0; /* read after state: matching order */
+    if (state != 0) {
+        if (state == 1) {
             goto steer;
         }
         return;
@@ -473,19 +473,20 @@ void func_8010B438(StgRec *rec) {
     rec->f66 = 0x18;
     rec->fAC = 9;
 steer: /* shared tail of the first-call setup and state 1 */
-    v = &pl->pos;
-    rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)v, (SVECTOR *)&rec->pos, rec->f56, 0x18)) & 0xFFF;
+    player_pos = &player->pos;
+    rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)player_pos, (SVECTOR *)&rec->pos, rec->f56, 0x18)) & 0xFFF;
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
     hit = func_8004B414((u8 *)rec);
-    d = func_80048E6C((u8 *)rec);
-    rec->pos.y = d;
-    rec->f20 = (u32)(s32)d << 16;
+    ground = func_80048E6C((u8 *)rec);
+    rec->pos.y = ground;
+    rec->f20 = (u32)(s32)ground << 16;
     if ((hit & 0xF00) == 0) {
-        if ((s32)(rec->pos.y - ((StgMove *)rec)->pos2.y) >= 0) {
-            if ((s32)(rec->pos.y - ((StgMove *)rec)->pos2.y) >= 0x11) {
+        pos_y = rec->pos.y;
+        if ((s32)(pos_y - ((StgMove *)rec)->pos2.y) >= 0) {
+            if ((s32)(pos_y - ((StgMove *)rec)->pos2.y) >= 0x11) {
                 goto turn;
             }
-        } else if ((s32)(((StgMove *)rec)->pos2.y - rec->pos.y) >= 0x11) {
+        } else if ((s32)(((StgMove *)rec)->pos2.y - pos_y) >= 0x11) {
             goto turn;
         }
     } else {
@@ -494,14 +495,11 @@ turn: /* shared: snap back to the saved position and half-turn */
         ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
         rec->f56 = (rec->f56 + 0x800) & 0xFFF;
     }
-    if ((*(u16 *)((u8 *)s2 + 2) /* PS1-layout */ & 0x1FF) == 0) {
+    if ((PS1_GET_BYTE_PAIR_HALF(sub->f2, sub->cnt) & 0x1FF) == 0) {
         rec->f09 = 1;
-        *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: halfword store over state and f0B */
+        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010AECC", func_8010B438);
-#endif
 
 extern u32 D_80098844;
 /* The damage handler of the object func_8010A860 sets up (called by St05_actor_shadow_step when sub flags bits 2 and 8 are set): the low 24 bits of +0x35C are the damage taken this frame, bits 27..29 mark it as a

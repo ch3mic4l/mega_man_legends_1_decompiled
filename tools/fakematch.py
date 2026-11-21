@@ -28,24 +28,42 @@ walked back commit by commit (git's simplified history, so a lane's own commits)
 found by name, else by its place among the file's definitions (a rename in the same commit as a body change is still seen), and a
 move to another file is followed. The edited-body modifier must be present at promotion and retained. Later revisions are
 checked against the promoted body in either path. A later `[sym]` commit's consistent one-to-one rename of default names (`func_`/`D_`/`var_`/`temp_`/`spNN`/
-`argN`/`unkNN`/`fNN`) into names that are neither default names nor symbols the file already has is applied to the FUNCTIONAL body
-before the comparison; nothing else is. A changed declaration or statement, a promotion straight from INCLUDE_ASM and a lineage
+`argN`/`unkNN`/`fNN`) into names that are neither default names nor symbols the file already has is applied before the comparison.
+Ruling 18 (user 2026-11-21 02:20, #18; rulings 8/9 extended): such a rename may also re-rename an already-named global or function
+when config/symbols shows the same address under both names (the old name before the commit, the new name after it, the old row
+gone); PS1 bytes are unchanged and the function stays FAKEMATCH. A non-default name without that symbol proof stays a change.
+A changed declaration or statement, a promotion straight from INCLUDE_ASM and a lineage
 that cannot be traced through a parent are findings. A post-promotion swap of PC-side macros is allowed when the PS1
-preprocessor emits identical function tokens before and after the swap (user 2026-11-19). It also checks the functest rule:
+preprocessor emits identical function tokens before and after the swap (user 2026-11-19). A shared-header rename may also account
+for a post-promotion edit, proven rename-only (user 2026-11-19 21:05; m7-renamefm1fix6): the changed headers are the old text with
+identifiers replaced (the map M), and the old unit's whole PS1-preprocessed token list with M applied to every token is the new one;
+M's new names are fresh in the old unit, its old names gone from the new one, and each is a member, tag or typedef name (a
+one-element pad `x[1]` may become the scalar `y`, its `->x[0]` uses `y`).
+It also checks the functest rule:
 every marked function needs a row in `src/pc/functest/main.c`'s registry (`name`, `<unit>_name` or `main_name`);
 without a range, the working tree's markers against the working tree's registry. With `--range BASE [--head HEAD]` (HEAD by
 default), every marked function of the HEAD tree against HEAD's registry (a row lost since BASE is named as lost). Exit 0
 clean, 1 findings, 2 usage error.
 """
 import argparse
+import collections
 import difflib
 import functools
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
+from contextlib import contextmanager
 from pathlib import Path
+
+SPLIT = "ps1-split"
+# The R1/R2 forms a split macro may carry (EXCLUDED names that point to ps1-split in the marker diagnostic).
+SPLIT_FORMS = {"D14", "D16", "cast-read", "f15C-union", "unset-local", "wide-store", "incompatible-view", "matrix-padding",
+               "partial-field-store"}
+# A header registers its split macros in one comment: `/* ps1-split macros: NAME, NAME (user 2026-11-19, R1) */`.
+SPLIT_TAG_RE = re.compile(r"ps1-split macros:\s*([A-Z][A-Z0-9_]*(?:\s*,\s*[A-Z][A-Z0-9_]*)*)")
 
 # class: (what it is, the devicelint rule ids a marker of this class accepts)
 ALLOWED = {
@@ -61,6 +79,13 @@ ALLOWED = {
     "addr-across-call": ("a global's or record's address held across a call (refused 2026-11-02 / 11-09)", {"D7"}),
     "volatile": ("a forcing `volatile` (refused 2026-11-03)", {"D3"}),
     "ps1-varargs": ("the PS1-only variadic start in func_8001FE38 (user ruling 2026-11-19)", set()),
+    # User 2026-11-19 ~21:25 (R1/R2): an access-width UB form (cast-read, wide-store with the PL_WORK +0xC word, the +0x15C
+    # f15C cast or union, incompatible-view, matrix-padding, partial-field-store) or an unset local, written through a named
+    # macro of the record's header or include/ps1ops.h: the exact access (or the left-out store) on the PS1, defined field
+    # accesses (or the value the functest proves) on the PC. The PC never compiles the UB; `make check` proves the PS1 bytes.
+    # devicelint's split_sites holds the body to it: no hand cast, unset local or view outside such a macro.
+    SPLIT: ("a named ps1-split macro (PS1: the exact access or the left-out store; PC: defined field accesses or the defined "
+            "value) for an access-width UB form or an unset local (user ruling 2026-11-19, R1/R2)", set()),
 }
 # Classes a ruling grants to named functions only: the class on any other function is a finding.
 SCOPED = {"ps1-varargs": {"func_8001FE38"}}  # user ruling 2026-11-19 covers the debug formatter alone
@@ -73,7 +98,9 @@ def scope_problem(cls, func):
     return None
 
 
-# Never a FAKEMATCH: forms a ruling calls UB. These stay FUNCTIONAL.
+# Never a FAKEMATCH class: forms a ruling calls UB. Written by hand they stay FUNCTIONAL; the access-width ones and unset-local
+# (R1/R2, user 2026-11-19) may go FAKEMATCH(ps1-split) only through a named split macro, never under their own class name.
+# The R3 forms (scalar-extern, bound-overrun, overlap, narrow-param, unprototyped-args, incompatible-call) stay refused.
 EXCLUDED = {
     "D14": "a cast word store or read at StgRec +0x15C",
     "D16": "a cast word store over narrower fields",
@@ -84,6 +111,8 @@ EXCLUDED = {
     "bound-overrun": "an index past an array bound",
     "unprototyped-args": "extra arguments through an unprototyped declaration",
     "narrow-param": "a parameter narrower than the callers pass",
+    "overlap": "an overlapping object view",
+    "incompatible-call": "a call through an incompatible function type",
 }
 # The devicelint rules an excluded class stands for: a marker never accepts these.
 EXCLUDED_RULES = {"D14", "D16"}
@@ -156,7 +185,8 @@ def marker_problems(text):
             out.append((line, "FAKEMATCH marker names no device class"))
         for c in classes:
             if c in EXCLUDED:
-                out.append((line, f"FAKEMATCH({c}): an excluded class ({EXCLUDED[c]}, UB): the function stays FUNCTIONAL"))
+                hint = f"; through a named split macro it is FAKEMATCH({SPLIT})" if c in SPLIT_FORMS else ""
+                out.append((line, f"FAKEMATCH({c}): an excluded class ({EXCLUDED[c]}, UB): the function stays FUNCTIONAL{hint}"))
             elif c not in ALLOWED:
                 out.append((line, f"FAKEMATCH({c}): unknown device class (allowed: {', '.join(ALLOWED)})"))
             elif scope_problem(c, name):
@@ -171,6 +201,354 @@ def marker_problems(text):
             if line not in spans and not re.search(r"`[^`]*FAKEMATCH[^`]*`", m.group(0)):
                 out.append((line, "a FAKEMATCH comment not in the marker form `/* FAKEMATCH(<class>): <text> */` on its own line"))
     return out
+
+
+@functools.lru_cache(maxsize=None)
+def split_macros(include_dir):
+    """{macro: header} of the ps1-split macros the headers under `include_dir` register (`ps1-split macros: A, B` in a comment).
+    A registered name must be a function-like macro whose PS1 and PC expansions differ and call no registered macro (no aliases);
+    otherwise it is not a split macro (and `split_macro_problems` names it)."""
+    return {name: h for name, (h, why) in _split_registry(include_dir).items() if not why}   # (cached: callers must not mutate)
+
+
+def _split_registry(include_dir):
+    """{name: (header, problem or None)} of every registered split macro. A header registers names in a comment (a wrapped
+    comment's ` * ` continuations are read through). The header that defines the name is its home. The rules refuse whatever
+    they cannot prove (fix3: refuse, don't extend): a registered name must be a function-like macro with its own PS1 and PC
+    definitions of one arity; a probe call `NAME(__fm_arg0__, ...)` is fully preprocessed in each mode (PS1: configure.CPP with the
+    units' flags; PC: gcc -DVERSION_PC) with every other registered name #undef'd, and the two outputs are compared as token
+    streams (parameters positional by construction, literals verbatim, a prefixed literal one token). Refused: identical streams
+    (no split), and an output that still holds a registered name (an alias, a chain through another registered macro, or a
+    cycle, an object-like bridge included). Aliases are not accepted at all."""
+    reg, defs = {}, {}
+    if not include_dir or not os.path.isdir(include_dir):
+        return {}
+    for dp, _, fns in sorted(os.walk(include_dir)):
+        for fn in sorted(fns):
+            if not fn.endswith(".h"):
+                continue
+            path = os.path.join(dp, fn)
+            text = open(path, encoding="utf-8", errors="replace").read()
+            flat = re.sub(r"\n[ \t]*\*(?!/)[ \t]?", " ", text)      # a wrapped comment reads as one line
+            for m in SPLIT_TAG_RE.finditer(flat):
+                for name in re.split(r"\s*,\s*", m.group(1).strip()):
+                    reg.setdefault(name, []).append(path)
+            for m in re.finditer(r"^[ \t]*#[ \t]*define[ \t]+(\w+)\(", text, re.M):
+                defs.setdefault(m.group(1), []).append(path)
+    home = {}
+    for name, paths in reg.items():
+        own = [p for p in dict.fromkeys(paths) if p in defs.get(name, [])]
+        home[name] = own[0] if own else paths[0]
+    rel = lambda p: os.path.relpath(p, os.path.dirname(include_dir.rstrip("/")))
+    names = tuple(sorted(reg))
+
+    def resolve(name):
+        path = home[name]
+        if path not in defs.get(name, []):
+            return f"no function-like definition in its registering header {rel(path)} (aliases are refused)"
+        arms = {}
+        for mode in ("ps1", "pc"):
+            label = "PS1" if mode == "ps1" else "PC"
+            d = _mode_defs(path, include_dir, mode)
+            if d is None:
+                return f"its header does not preprocess on {label}"
+            if name not in d:
+                return f"no {label} definition when preprocessed (a function-like macro with its own two arms is required)"
+            arms[mode] = d[name]
+        shape = {m: (len([q for q in a.split(",") if q]), a.endswith("...")) for m, a in arms.items()}
+        if shape["ps1"] != shape["pc"]:         # parameters compare by position: arity and a variadic tail, not their names
+            return f"a different parameter list on PS1 ({arms['ps1']}) and PC ({arms['pc']})"
+        out = {}
+        for mode in ("ps1", "pc"):
+            label = "PS1" if mode == "ps1" else "PC"
+            toks = _probe(path, include_dir, mode, name, arms[mode], tuple(n for n in names if n != name))
+            if toks is None:
+                return f"the probe call does not preprocess on {label}"
+            left = [t for t in toks if t in reg]
+            if left:
+                return (f"its {label} arm expands to the registered macro {left[0]} (an alias, a chain or a cycle: "
+                        "a split macro must have its own two arms and call no registered macro)")
+            out[mode] = toks
+        if out["ps1"] == out["pc"]:
+            return "the same expansion on PS1 and PC (identical arms, no split)"
+        sites = {m: _mode_sites(path, include_dir, m) for m in ("ps1", "pc")}
+        own = {m: sites[m].get(name) for m in sites}
+        if any(o is None or o[0] != os.path.abspath(path) for o in own.values()):
+            return f"its active PS1 or PC definition is not in its registering header {rel(path)} (a forwarded split is refused)"
+        if own["ps1"][1] == own["pc"][1]:
+            return ("one definition serves PS1 and PC (a single-definition wrapper: the split must be the registered macro's own "
+                    "two definitions in its header; m7-checkhard1, fix3 review 5)")
+        if _positional(own["ps1"][2], own["ps1"][3]) == _positional(own["pc"][2], own["pc"][3]):
+            return ("its own PS1 and PC replacement lists are identical (the difference comes from a helper: a forwarded split is "
+                    "refused; m7-checkhard1, fix3 review 5)")
+        for mode in ("ps1", "pc"):
+            label = "PS1" if mode == "ps1" else "PC"
+            pasted = _pasting(sites[mode], name)
+            if pasted:
+                return (f"its {label} arm reaches token pasting (`##` in {pasted}): the name it forms cannot be proven, so a call "
+                        "through it is refused (m7-checkhard1, fix3 review 6)")
+        return None
+
+    return {name: (rel(home[name]), resolve(name)) for name in reg}
+
+
+PP_TOKEN_RE = re.compile(r"""
+    (?:u8|[uUL])?"(?:[^"\\\n]|\\.)*"
+  | (?:u8|[uUL])?'(?:[^'\\\n]|\\.)*'
+  | \.?\d(?:[eEpP][+-]|[\w.])*
+  | [A-Za-z_]\w*
+  | %:%:|\.\.\.|<<=|>>=|->|\+\+|--|<<|>>|<=|>=|==|!=|&&|\|\||\#\#|[-+*/%&|^]=|<:|:>|<%|%>|%:
+  | \S
+""", re.X)
+
+
+def pp_tokens(text):
+    """Preprocessed C text as preprocessing tokens (whitespace dropped; a literal kept verbatim, its prefix included:
+    `L"abc"` is one token, `L "abc"` two)."""
+    return [m.group(0) for m in PP_TOKEN_RE.finditer(text)]
+
+
+def _cpp_cmd(include_dir, mode):
+    inc = "-I" + include_dir
+    if mode == "ps1":
+        # configure.CPP's choice, without importing configure (make hygiene runs this tool under the system python3)
+        cpp = os.environ.get("MML_CPP") or next((c for c in ("mipsel-linux-gnu-cpp", "cpp-12") if shutil.which(c)), "mipsel-linux-gnu-cpp")
+        return [cpp, "-undef", "-nostdinc", inc, "-DVERSION_US"]
+    return ["gcc", inc, "-DVERSION_PC", "-DNON_MATCHING"]
+
+
+@functools.lru_cache(maxsize=None)
+def _mode_defs(path, include_dir, mode):
+    """{macro: parameter list} of the function-like macros active after preprocessing header `path` on PS1 or PC (None when it
+    does not preprocess)."""
+    r = subprocess.run([*_cpp_cmd(include_dir, mode), "-dM", "-E", path], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    if r.returncode != 0:
+        return None
+    return {m[1]: re.sub(r"\s+", "", m[2]) for m in re.finditer(r"^#define (\w+)\(([^)]*)\)", r.stdout, re.M)}
+
+
+@functools.lru_cache(maxsize=None)
+def _mode_sites(path, include_dir, mode):
+    """{macro: (file, line, parameter list or None, replacement text)} of the macros active after preprocessing header `path` on
+    PS1 or PC, each with the place of its active `#define` (cpp -dD with line markers; an `#undef` drops it). {} when it does not
+    preprocess."""
+    r = subprocess.run([*_cpp_cmd(include_dir, mode), "-dD", "-E", path], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    if r.returncode != 0:
+        return {}
+    out, cur, line = {}, path, 1
+    for raw in r.stdout.split("\n"):
+        mk = re.match(r'# (\d+) "((?:[^"\\]|\\.)*)"', raw)
+        if mk:
+            line, cur = int(mk.group(1)), mk.group(2)
+            continue
+        m = re.match(r"#define (\w+)(?:\(([^)]*)\))? ?(.*)$", raw)
+        if m:
+            out[m.group(1)] = (os.path.abspath(cur) if not cur.startswith("<") else cur, line,
+                               None if m.group(2) is None else re.sub(r"\s+", "", m.group(2)), m.group(3))
+        else:
+            u = re.match(r"#undef (\w+)", raw)
+            if u:
+                out.pop(u.group(1), None)
+        line += 1
+    return out
+
+
+def _positional(params, body):
+    """A replacement list's tokens with each parameter named by its position (`__p0__`, ...)."""
+    names = [q for q in (params or "").split(",") if q]
+    if names and names[-1].endswith("..."):
+        names[-1] = names[-1][:-3] or "__VA_ARGS__"         # `...` names __VA_ARGS__, `args...` names args
+    pos = {n: f"__p{i}__" for i, n in enumerate(names)}
+    return tuple(pos.get(t, t) for t in pp_tokens(body))
+
+
+def _pasting(sites, name, seen=None):
+    """The first macro, `name` or one its replacement list reaches through other active macros, whose replacement list pastes
+    tokens (`##`), or None."""
+    seen = set() if seen is None else seen
+    if name in seen or name not in sites:
+        return None
+    seen.add(name)
+    toks = pp_tokens(sites[name][3])
+    if "##" in toks or "%:%:" in toks:
+        return name
+    for t in toks:
+        if re.fullmatch(r"[A-Za-z_]\w*", t):
+            hit = _pasting(sites, t, seen)
+            if hit:
+                return hit
+    return None
+
+
+def _probe_args(params):
+    """The probe call's arguments for a parameter list: one positional name per parameter, two for a variadic tail."""
+    ps = [p for p in params.split(",") if p]
+    args = [f"__fm_arg{i}__" for i in range(len(ps))]
+    if ps and ps[-1].endswith("..."):
+        args[-1:] = ["__fm_va0__", "__fm_va1__"]
+    return args
+
+
+@functools.lru_cache(maxsize=None)
+def _probe(path, include_dir, mode, name, params, others):
+    """The tokens of `NAME(__fm_arg0__, ...)` fully preprocessed on PS1 or PC after header `path`, with each name in `others`
+    #undef'd (so a call of another registered macro stays visible), or None when the probe does not preprocess."""
+    src = (f'#include "{os.path.abspath(path)}"\n' + "".join(f"#undef {o}\n" for o in others)
+           + f"__fm_begin__ {name}({', '.join(_probe_args(params))}) __fm_end__\n")
+    r = subprocess.run([*_cpp_cmd(include_dir, mode), "-P", "-E", "-"], input=src, capture_output=True, text=True)
+    m = re.search(r"\b__fm_begin__\b(.*)\b__fm_end__\b", r.stdout, re.S)
+    if r.returncode != 0 or not m:
+        return None
+    return tuple(pp_tokens(m.group(1)))
+
+
+@functools.lru_cache(maxsize=None)
+def split_initializers(include_dir):
+    """frozenset of the valid split macros that initialize their first argument: the PC probe expansion is a plain `=` store
+    to it (`((lv) = 0)`: opening parentheses, the first argument, closing parentheses, `=`). devicelint counts only these as
+    setting a local (r2 review 3); aliases are refused by the registry, so there is no chain to follow. The expansion names the
+    first argument once (the store reads nothing of its destination: fix3 review 4, m7-checkhard1)."""
+    reg = _split_registry(include_dir)
+    root = os.path.dirname(include_dir.rstrip("/"))
+    names = tuple(sorted(reg))
+    out = set()
+    for name, (h, why) in reg.items():
+        if why:
+            continue
+        path = os.path.join(root, h)
+        params = (_mode_defs(path, include_dir, "pc") or {}).get(name)
+        if not params:
+            continue
+        toks = list(_probe(path, include_dir, "pc", name, params, tuple(n for n in names if n != name)) or ())
+        i = 0
+        while i < len(toks) and toks[i] == "(":
+            i += 1
+        if i < len(toks) and toks[i] == "__fm_arg0__":
+            i += 1
+            while i < len(toks) and toks[i] == ")":
+                i += 1
+            # the store must not read its destination: no other use of the first argument anywhere in the expansion
+            # (`((v) = ((v) + 1))`, `((v) = 0, (v) += (v))` are not initializers; m7-checkhard1, fix3 review 4)
+            if i < len(toks) and toks[i] == "=" and toks.count("__fm_arg0__") == 1:
+                out.add(name)
+    return frozenset(out)
+
+
+# A ps1-split macro the user allowed for named functions only: {macro: ({(path, function)}, ruling)}. A use anywhere else in
+# src/ is a finding (the ruling covers that function alone; any other case comes back as a question).
+SCOPED_SPLIT = {
+    "PL_BASE_FROM_F09": ({("src/ovl/st05/text.c", "func_80101420")},
+                         "user 2026-11-20 09:35 (m7-ps1split2fix Q3): the interior f09 pointer back to the PL_WORK base, this function only"),
+}
+
+
+def _phase3(text):
+    """C translation phases 2 and 3 over `text`: (chars, lines): each backslash-newline removed with no space put in (a name split
+    by a splice is one name), then each comment replaced by one space, string and character literals kept whole (a `//` inside
+    "https://..." is no comment; a block comment across lines leaves its directive going on; a `//` comment ending in a backslash
+    takes the next line with it). `lines[i]` is the original line of `chars[i]` (m7-checkhard1, ps1split2fix2 review 1)."""
+    chars, lines = [], []
+    t, sl = _splice(text)                          # phase 2
+    i, n = 0, len(t)
+    while i < n:                                    # phase 3
+        if t.startswith("/*", i):
+            j = t.find("*/", i + 2)
+            j = n if j < 0 else j + 2
+            chars.append(" ")
+            lines.append(sl[i])
+            i = j
+            continue
+        if t.startswith("//", i):
+            j = t.find("\n", i)
+            j = n if j < 0 else j
+            chars.append(" ")
+            lines.append(sl[i])
+            i = j
+            continue
+        m = re.compile(r"""(?:u8|[uUL])?(?:"(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?)""").match(t, i)
+        if m and m.end() > i and t[m.end() - 1] in "\"'" and (m.start() == 0 or not re.match(r"\w", t[m.start() - 1]) or
+                                                              t[i] in "\"'"):
+            for k in range(i, m.end()):
+                chars.append(t[k])
+                lines.append(sl[k])
+            i = m.end()
+            continue
+        chars.append(t[i])
+        lines.append(sl[i])
+        i += 1
+    return "".join(chars), lines
+
+
+def define_directives(text):
+    """[(line, name, replacement tokens)] of each `#define` directive in C text, read by C's preprocessing rules (_phase3: splices
+    joined with no space, comments one space, literals whole; `#  define`, `# define\t` spacing); `line` is the directive's first
+    original line; the parameter list of a function-like macro is left out of the replacement tokens."""
+    return [(line, name, toks) for line, kind, name, toks in macro_directives(text) if kind == "define"]
+
+
+# a directive's introducer: `#` or its digraph `%:`, after horizontal white space (a form feed or vertical tab too; m7-checkhard3,
+# checkhard1 r1 review 4: both configured preprocessors take `%:define` and a form feed before `#`)
+_HSPACE = r"[ \t\f\v]"
+_DIRECTIVE = re.compile(_HSPACE + r"*(?:#|%:)" + _HSPACE + r"*(define|undef)" + _HSPACE + r"+(\w+)(\([^)]*\))?(.*)$")
+
+
+def macro_directives(text):
+    """[(line, "define" | "undef", name, replacement tokens)] of each `#define` and `#undef` directive in C text, in order (read as
+    define_directives reads them; an `#undef` has no tokens)."""
+    out = []
+    t, lines = _phase3(text)
+    pos = 0
+    for logical in t.split("\n"):
+        m = _DIRECTIVE.match(logical)
+        if m:
+            kind = m.group(1)
+            out.append((lines[pos] if pos < len(lines) else 1, kind, m.group(2), pp_tokens(m.group(4)) if kind == "define" else []))
+        pos += len(logical) + 1
+    return out
+
+
+def scoped_split_problems(head=None, texts=None, include_dir="include/"):
+    """[message] for each use of a SCOPED_SPLIT macro outside the functions its ruling names (HEAD's tree with `head`, else the
+    working tree; `texts` {path: C text} in place of the tree, for tests). A use is the name in a function definition, or in
+    any macro's replacement list (a wrapper `#define OTHER(p, q) NAME(p, q)` would carry it into any function, review
+    m7-ps1split2fix r1 finding 3); the name's own defining directives are allowed in its registered header only. The registered
+    header is read from `include_dir`: with `head`, the include/ tree of that revision (ps1split2fix2 review 2). Files are picked
+    by the name or by a backslash-newline (a splice may split the name; ps1split2fix2 review 1)."""
+    out = []
+    homes = _split_registry(include_dir) if include_dir else {}
+    for macro, (allowed, ruling) in sorted(SCOPED_SPLIT.items()):
+        home = homes.get(macro, (None, None))[0]
+        if texts is not None:
+            hits = [(p, t) for p, t in sorted(texts.items()) if re.search(r"\b" + macro + r"\b", _phase3(t)[0])]
+        else:
+            found = set()
+            for pat in (["-w", "-F", macro], ["-E", "\\\\\r?$"]):
+                cmd = ["git", "grep", "-l", *pat] + ([head] if head else []) + ["--", *SOURCE_DIRS, "include"]
+                found |= {h.split(":", 1)[1] if head else h for h in subprocess.run(cmd, capture_output=True, text=True).stdout.split()}
+            hits = [(h, None) for h in sorted(found) if h.endswith((".c", ".h"))]
+        where = ", ".join(f"{a}:{b}" for a, b in sorted(allowed))
+        for path, text in hits:
+            if text is None:
+                text = (git_show(head, path) if head else open(path, encoding="utf-8", errors="replace").read()) or ""
+                if not re.search(r"\b" + macro + r"\b", _phase3(text)[0]):
+                    continue
+            for name, defs in sorted(definitions(text).items()):
+                for toks, line, _ in defs:
+                    if any(k == "id" and t == macro for k, t in toks) and (path, name) not in allowed:
+                        out.append(f"{path}:{line}: {name}: uses {macro}, which the ruling allows only in {where} ({ruling})")
+            for line, name, toks in define_directives(text):
+                if name == macro and path != home:
+                    out.append(f"{path}:{line}: defines {macro} outside its registered header {home} ({ruling})")
+                elif name != macro and macro in toks:
+                    out.append(f"{path}:{line}: macro {name}'s replacement list uses {macro}, which the ruling allows only "
+                               f"in {where} ({ruling})")
+    return out
+
+
+def split_macro_problems(include_dir):
+    """[message] for each registered split macro that has no valid PS1/PC split of its own."""
+    return [f"{h}: {name}: registered as a ps1-split macro but not defined twice (a PS1 and a PC branch of its own): {why}"
+            for name, (h, why) in sorted(_split_registry(include_dir).items()) if why]
 
 
 def registry_names(text):
@@ -230,16 +608,35 @@ DEFAULT_NAME_RE = re.compile(rf"^(?:func_[0-9A-Fa-f]{{8}}|D_[0-9A-Fa-f]{{8}}\w*|
                              rf"|arg\d+|(?:unk|f|pad|field_){HEX})$")
 
 
+def _splice(text):
+    """(text, lines): `text` with each backslash-newline removed (C phase 2, no space put in) and the original line of each of its
+    characters (one more entry for the end)."""
+    out, lines, line, i, n = [], [], 1, 0, len(text)
+    while i < n:
+        k = 2 if text.startswith("\\\n", i) else 3 if text.startswith("\\\r\n", i) else 0
+        if k:
+            i, line = i + k, line + 1
+            continue
+        out.append(text[i])
+        lines.append(line)
+        line += text[i] == "\n"
+        i += 1
+    lines.append(line)
+    return "".join(out), lines
+
+
 def tokens(text):
     """[(kind, text, line)] of C text with its comments removed. A preprocessor line (`#` first on its line, with its
     continuations and the comments inside it) is one `pp` token: its literals as written, every run of whitespace and comments
     between its parts one space, a backslash-newline splice removed (it adds no space). Lines are the source lines."""
     out = []
-    pos, line, bol = 0, 1, True
+    text, lmap = _splice(text)      # phase 2 first: a splice inside a name joins it (m7-checkhard1, ps1split2fix2 review 1)
+    pos, bol = 0, True
     pp = None           # (parts, line) of the directive being read
     while pos < len(text):
         m = LEX_RE.match(text, pos)
         kind, tok = m.lastgroup, m.group(0)
+        line = lmap[pos]
         pos = m.end()
         nl = tok.count("\n")
         if pp is not None:
@@ -256,7 +653,6 @@ def tokens(text):
             pp = (["#"], line)
         elif kind not in ("ws", "com", "cont"):
             out.append((kind, tok, line))
-        line += nl
         if kind == "ws":
             bol = bol or bool(nl)
         elif kind != "com":
@@ -342,9 +738,10 @@ def pick_definition(defs, name):
     return cands[0] if cands else None
 
 
-def rename_map(old, new):
+def rename_map(old, new, renamable=None):
     """{old id: new id} when the two token lists differ only by a consistent one-to-one rename of default names (the naming pass),
-    else None. Equal lists give {}."""
+    else None. Equal lists give {}. `renamable(old, new)`, when given, may also admit a pair whose old name is no default name
+    (ruling 18: a re-rename of an already-named global or function that config/symbols proves, see `symbol_rename`)."""
     if len(old) != len(new):
         return None
     fwd, back = {}, {}
@@ -354,7 +751,9 @@ def rename_map(old, new):
                 return None
             fwd[to] = back[tn] = to
             continue
-        if ko != "id" or kn != "id" or to in FIXED_IDS or tn in FIXED_IDS or not DEFAULT_NAME_RE.match(to):
+        if ko != "id" or kn != "id" or to in FIXED_IDS or tn in FIXED_IDS:
+            return None
+        if not DEFAULT_NAME_RE.match(to) and not (renamable and renamable(to, tn)):
             return None
         if fwd.setdefault(to, tn) != tn or back.setdefault(tn, to) != to:
             return None
@@ -462,6 +861,32 @@ def declared_at(rev, path, text, name):
     return False
 
 
+SYMBOL_LINE_RE = re.compile(r"^\s*(\w+)\s*=\s*(0x[0-9A-Fa-f]+)\s*;", re.M)
+
+
+@functools.lru_cache(maxsize=256)
+def symbol_addresses(rev):
+    """{name: {address, ...}} of the game symbol files (config/symbols.us.*.txt, not the psyq ones) at `rev`."""
+    out = {}
+    for path in git_lines("ls-tree", "--name-only", rev, "config/"):
+        if re.fullmatch(r"config/symbols\.us\.[\w.]+\.txt", path) and not path.endswith(".psyq.txt"):
+            for name, addr in SYMBOL_LINE_RE.findall(git_show(rev, path) or ""):
+                out.setdefault(name, set()).add(int(addr, 16))
+    return out
+
+
+def symbol_rename(parent, commit):
+    """The ruling 18 test (user 2026-11-21 02:20, #18; extends rulings 8/9): `renamable(old, new)` for an identifier-only re-rename
+    of an already-named global or function. config/symbols must show the same address under both names: `old` at `parent` (the
+    revision the walk compares from, the promoted body or a later one) and `new` at `commit`, `old` gone from `commit`'s symbols
+    and `new` absent from `parent`'s. Anything else (a name without a symbol row, a moved address, a name kept) stays a change."""
+    def renamable(old, new):
+        before, after = symbol_addresses(parent), symbol_addresses(commit)
+        a, b = before.get(old), after.get(new)
+        return bool(a) and a == b and old not in after and new not in before
+    return renamable
+
+
 def sym_renames(subject, old_def, new_def, old_text, new_text, old_path, new_path, parent, commit):
     """The renames a later commit made in a marked function: {old: new} when the commit is a `[sym]` commit and the change is a
     consistent one-to-one rename of default names into names that are no default names, each the rename that commit recorded
@@ -470,7 +895,7 @@ def sym_renames(subject, old_def, new_def, old_text, new_text, old_path, new_pat
     comparison)."""
     if old_def == new_def or not subject.startswith("[sym]"):
         return {}
-    m = rename_map(old_def, new_def)
+    m = rename_map(old_def, new_def, symbol_rename(parent, commit))
     if m is None or any(DEFAULT_NAME_RE.match(v) for v in m.values()):
         return {}
     for a, b in m.items():
@@ -481,9 +906,9 @@ def sym_renames(subject, old_def, new_def, old_text, new_text, old_path, new_pat
     return m
 
 
-@functools.lru_cache(maxsize=32)
-def macro_context(rev, path, name):
-    """The PS1 definition and the active macro definitions at its start on PS1 and PC, from this revision."""
+@contextmanager
+def cpp_tree(rev, path):
+    """The source, headers and PS1 preprocessor command from the selected revision."""
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     import configure
 
@@ -497,9 +922,38 @@ def macro_context(rev, path, name):
         compilers = configure.load_yaml(root / "config/compilers.yaml")
         compiler = configure.unit_compiler(compilers, unit["compiler"], path)
         flags = configure.cpp_flags(compiler, compiler["g"])
-        pc_flags = [f for f in flags if f not in ("-undef", "-nostdinc", "-DVERSION_US")]
-        commands = ([os.path.abspath(configure.CPP) if "/" in configure.CPP else configure.CPP, *flags],
-                    ["gcc", *pc_flags, "-DVERSION_PC", "-DNON_MATCHING"])
+        ps1 = [os.path.abspath(configure.CPP) if "/" in configure.CPP else configure.CPP, *flags]
+        yield root, (ps1, pc_game_command(compiler["cpp"]["flags"]))
+
+
+def pc_game_command(cpp_flags):
+    """The PC build's gcc command for a game unit with these compilers.yaml cpp flags: tools/pc/configure_pc.py's own construction
+    (game_cpp_command: PC_FLAGS, GAME_WARN, the unit's flags in the host form), never a copied list (m7-checkhard2 r1 P5)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent / "pc"))
+    import configure_pc
+
+    return configure_pc.game_cpp_command(list(cpp_flags))
+
+
+def pp_command(commands, mode):
+    """The preprocessor command of `mode` from cpp_tree's (PS1, PC) pair: "ps1" the PS1 build's cpp and flags, "pc" the PC build's gcc
+    command for the same unit (pc_game_command)."""
+    return commands[0] if mode == "ps1" else commands[1]
+
+
+PP_MODES = ("ps1", "pc")
+
+
+def _mode_note(mode):
+    """The suffix a refusal found only by the PC build's preprocessor carries."""
+    return " (PC preprocessor)" if mode == "pc" else ""
+
+
+@functools.lru_cache(maxsize=32)
+def macro_context(rev, path, name):
+    """The PS1 definition and the active macro definitions at its start on PS1 and PC, from this revision."""
+    with cpp_tree(rev, path) as (root, pair):
+        commands = (pp_command(pair, "ps1"), pp_command(pair, "pc"))
         bodies, macros = [], []
         for command in commands:
             pp = subprocess.run([*command, "-E", "-P", "-dD", path], cwd=root, check=True,
@@ -550,18 +1004,779 @@ def macro_swap(old_def, new_def, old_path, path, parent, commit, name):
     return sorted(swaps)
 
 
-def body_change(subject, old_def, new_def, old_text, text, old_path, path, parent, commit, old, name):
+def body_rename_edits(old_def, new_def):
+    """Yield the identifier substitutions, including the optional removal of a member's zero index."""
+    from devicelint import c_int
+
+    i = j = 0
+    edits = []
+    while i < len(old_def) and j < len(new_def):
+        before, after = old_def[i], new_def[j]
+        if before == after:
+            i, j = i + 1, j + 1
+            continue
+        if before[0] != "id" or after[0] != "id" or {before[1], after[1]} & FIXED_IDS:
+            return ()
+        member = i > 0 and old_def[i - 1][1] in (".", "->")
+        suffix = old_def[i + 1:i + 4]
+        collapse = (member and len(suffix) == 3 and suffix[0] == ("op", "[") and suffix[1][0] == "num"
+                    and c_int(suffix[1][1]) == 0 and suffix[2] == ("op", "]")
+                    and new_def[j + 1:j + 2] != [("op", "[")])
+        edits.append((i, j, before[1], after[1], member, collapse))
+        i, j = i + (4 if collapse else 1), j + 1
+    return edits if i == len(old_def) and j == len(new_def) else ()
+
+
+@functools.lru_cache(maxsize=64)
+def preprocessed_unit(rev, path, mode="ps1", edits=()):
+    """(headers, tokens, macros) of `path`'s translation unit at `rev`, preprocessed with the PS1 build's cpp and flags (`mode` "ps1") or
+    the PC build's view (`mode` "pc", pp_command): the headers the preprocessor read (repo paths), the C tokens of its output
+    [(kind, text, file, line)], line markers dropped (they place a token only; a string or character literal is one token), and every
+    macro definition it saw ({name: ((params or None, replacement tokens), ...)}, all definitions of a name: m7-checkhard2). `edits`:
+    ((header, ((start, end, text), ...)), ...) replacements made in the headers at `rev` before preprocessing (_changes_land's markers)."""
+    with cpp_tree(rev, path) as (root, pair):
+        for header, spans in edits:
+            text = (root / header).read_text()
+            for start, end, repl in sorted(spans, reverse=True):
+                text = text[:start] + repl + text[end:]
+            (root / header).write_text(text)
+        pp = subprocess.run([*pp_command(pair, mode), "-E", "-dD", path], cwd=root, text=True, capture_output=True, check=True).stdout
+    headers, toks, where, line, macros = set(), [], path, 1, {}
+    for row in pp.split("\n"):
+        m = re.match(r'#\s*(?:line\s+)?(\d+)\s+"([^"]*)"', row)
+        if m:
+            line, where = int(m[1]), os.path.normpath(m[2])
+            if where.endswith(".h") and not os.path.isabs(where):      # the repo's headers (the PC view also reads the host's own)
+                headers.add(where)
+            continue
+        m = re.match(r"#define (\w+)(\([^)]*\))?(.*)$", row)
+        if m:
+            params = tuple(p.strip() for p in m[2][1:-1].split(",") if p.strip()) if m[2] else None
+            body = tuple(t for k, t in flat_tokens(m[3]) if k != "eol")
+            macros.setdefault(m[1], []).append((params, body))
+            line += 1
+            continue
+        if re.match(r"#undef \w+", row):
+            line += 1
+            continue
+        for kind, text in flat_tokens(row):
+            if kind != "eol":
+                toks.append((kind, text, where, line))
+        line += 1
+    return frozenset(headers), tuple(toks), {k: tuple(v) for k, v in macros.items()}
+
+
+def flat_tokens(text, spans=None):
+    """[(kind, text)] of C text with comments, whitespace and line splices dropped. A preprocessor directive is not one token here:
+    its `#` (kind "pp") and its tokens are listed like the rest, closed by an ("eol", "") token, so a member declared in a macro is compared
+    token by token too. `spans`, a list, gets each token's (start, end) offset in `text` (None for an "eol")."""
+    out, bol, in_pp = [], True, False
+    for m in LEX_RE.finditer(text):
+        kind, t = m.lastgroup, m[0]
+        if kind == "ws":
+            if "\n" in t:
+                if in_pp:
+                    out.append(("eol", ""))
+                    if spans is not None:
+                        spans.append(None)
+                in_pp, bol = False, True
+            continue
+        if kind in ("com", "cont"):
+            continue
+        if bol and t == "#":
+            in_pp, kind = True, "pp"
+        bol = False
+        out.append((kind, t))
+        if spans is not None:
+            spans.append(m.span())
+    if in_pp:
+        out.append(("eol", ""))
+        if spans is not None:
+            spans.append(None)
+    return out
+
+
+def _index_is(toks, i, value):
+    """True when toks[i:i + 3] is `[ value ]` (any spelling of the integer)."""
+    from devicelint import c_int
+
+    return (len(toks) >= i + 3 and toks[i][1] == "[" and toks[i + 1][0] == "num" and c_int(toks[i + 1][1]) == value
+            and toks[i + 2][1] == "]")
+
+
+MEMBER_ROLES = {"member", "access"}
+
+
+def token_roles(toks):
+    """{token index: role} of every identifier (no keyword or base type) in a list of C tokens (kind, text, ...) without directives:
+    "member" a struct or union member declarator (in a record body, outside every parenthesis the body opened, before `;`, `,`,
+    `[` or `:`), "access" a member after `.` or `->`, "tag" after struct/union/enum, "typedef" any other identifier of a
+    file-scope typedef declaration outside a record body (conservative: a function type's parameter names count too), and
+    "parenthesized" any identifier inside parentheses of a record body (a parenthesized declarator like `int (*cb)(int);` or
+    `int (f);`, and its parameter names), and "ordinary" everything else (functions, objects, parameters, enumerators, a type
+    name where it is used)."""
+    out, stack, paren, in_typedef = {}, [], 0, False
+    for k, tok in enumerate(toks):
+        kind, text = tok[0], tok[1]
+        if text == "{":
+            head = [t[1] for t in toks[max(0, k - 2):k]]
+            stack.append(("record" if {"struct", "union"} & set(head) else "enum" if "enum" in head else "block", paren))
+        elif text == "}":
+            if stack:
+                stack.pop()
+        elif text == "(":
+            paren += 1
+        elif text == ")":
+            paren -= 1
+        elif text == "typedef" and not stack:
+            in_typedef = True
+        elif text == ";" and not stack:
+            in_typedef = False
+        elif kind == "id" and text not in FIXED_IDS:
+            prev = toks[k - 1][1] if k else ""
+            nxt = toks[k + 1][1] if k + 1 < len(toks) else ""
+            if prev in (".", "->"):
+                out[k] = "access"
+            elif (stack and stack[-1][0] == "record" and paren == stack[-1][1] and prev not in ("struct", "union", "enum")
+                  and nxt in (";", ",", "[", ":")):
+                out[k] = "member"
+            elif stack and stack[-1][0] == "record" and paren > stack[-1][1]:
+                out[k] = "parenthesized"
+            elif prev in ("struct", "union", "enum"):
+                out[k] = "tag"
+            elif in_typedef and not stack:
+                out[k] = "typedef"
+            else:
+                out[k] = "ordinary"
+    return out
+
+
+def name_roles(toks):
+    """{identifier: {role: first token}} of a preprocessed unit (token_roles by name)."""
+    out = {}
+    for k, role in token_roles(toks).items():
+        out.setdefault(toks[k][1], {}).setdefault(role, toks[k])
+    return out
+
+
+def _directive_spans(toks):
+    """[(start, end)] of the directives of flat_tokens output: the `#` token up to and including its ("eol", "") token."""
+    out, start = [], None
+    for k, (kind, _) in enumerate(toks):
+        if kind == "pp":
+            start = k
+        elif kind == "eol" and start is not None:
+            out.append((start, k))
+            start = None
+    return out
+
+
+def _header_place(toks, i, roles, spans):
+    """Why the identifier at toks[i] of a header (flat_tokens) is no member declarator a rename may change, or None. Outside a
+    directive it must be a member declarator (token_roles on the header without its directives). Inside one it must stand in the
+    replacement text of a `#define`: never the macro's name, a parameter, or a conditional, #include or #undef (where it lands
+    in the unit is checked on the preprocessed tokens)."""
+    for start, end in spans:
+        if start < i < end:
+            word = toks[start + 1][1] if start + 1 < end else ""
+            if word != "define":
+                return f"a #{word} directive"
+            if i == start + 2:
+                return "a macro name"
+            if toks[start + 3:start + 4] == [("op", "(")]:
+                k = start + 4
+                while k < end and toks[k][1] != ")":
+                    k += 1
+                if i <= k:
+                    return "a macro parameter"
+            return None
+    role = roles.get(i)
+    if role != "member":
+        return f"a{'n' if role in ('ordinary', 'access') else ''} {role} name, not a struct or union member declarator"
+    return None
+
+
+def _header_roles(toks, spans):
+    """token_roles of a header's flat tokens with its directives left out, keyed by the index in the full list."""
+    inside = {k for start, end in spans for k in range(start, end + 1)}
+    keep = [k for k in range(len(toks)) if k not in inside]
+    return {keep[k]: role for k, role in token_roles([toks[k] for k in keep]).items()}
+
+
+@functools.lru_cache(maxsize=256)
+def header_map(before, commit, path):
+    """The identifier pairs of one header's diff: [(old, new, pad, spans)] at every place where the new text has another identifier
+    (pad: the one-element array declarator `x[1]` became the scalar `y`, ruling 8's pad386[0] -> f386), [] for an unchanged
+    header, or a reason string when any other token changed, was added or was removed, or when a changed identifier is no
+    struct or union member declarator (m7-renamefm1fix8: an extern, typedef, macro name or parameter, function, enum
+    constant, tag, conditional or parenthesized declarator is refused). spans: the changed token's (start, end) offsets in the old and
+    the new text, None for an unchanged one (m7-checkhard2 r1 P4: each changed token is checked where it lands, _changes_land)."""
+    old, new = git_show(before, path), git_show(commit, path)
+    if old is None or new is None:
+        return f"{path} added or removed"
+    if old == new:
+        return []
+    old_at, new_at = [], []
+    old, new = flat_tokens(old, old_at), flat_tokens(new, new_at)
+    pairs, places, i, j = [], [], 0, 0
+    while i < len(old) and j < len(new):
+        a, b = old[i], new[j]
+        if a[0] == "id" and b[0] == "id" and not ({a[1], b[1]} & FIXED_IDS):
+            pad = a != b and _index_is(old, i + 1, 1) and new[j + 1:j + 2] != [("op", "[")]
+            pairs.append((a[1], b[1], pad, (old_at[i], new_at[j]) if a != b else None))
+            if a != b:
+                places.append((i, j))
+            i, j = i + (4 if pad else 1), j + 1
+            continue
+        if a != b:
+            return f"`{a[1]}` -> `{b[1]}` in {path} (not an identifier replacement)"
+        i, j = i + 1, j + 1
+    if i < len(old) or j < len(new):
+        return f"tokens {'removed from' if i < len(old) else 'added to'} {path}"
+    old_spans, new_spans = _directive_spans(old), _directive_spans(new)
+    old_roles, new_roles = _header_roles(old, old_spans), _header_roles(new, new_spans)
+    for i, j in places:
+        why = _header_place(old, i, old_roles, old_spans) or _header_place(new, j, new_roles, new_spans)
+        if why:
+            return (f"`{old[i][1]}` -> `{new[j][1]}` in {path}: {why} (the rename-only proof takes struct or union member "
+                    "renames only)")
+    return pairs
+
+
+def header_rename_map(before, commit, headers):
+    """({old: (new, pad, header)}, [(header, old span, new span, old, new)], None) from the diffs of the unit's headers, or ({}, [], reason).
+    One old name has one new name and one new name one old name across every changed header; an old name also kept as itself in a changed
+    header is no rename. The list holds every changed token's place (_changes_land)."""
+    forward, backward, kept, changes = {}, {}, set(), []
+    for header in sorted(headers):
+        got = header_map(before, commit, header)
+        if isinstance(got, str):
+            return {}, [], got
+        for a, b, pad, spans in got:
+            if spans:
+                changes.append((header, *spans, a, b))
+            if a == b:
+                kept.add(a)
+            elif forward.setdefault(a, (b, pad, header))[:2] != (b, pad):
+                return {}, [], f"{a} -> {b} and {a} -> {forward[a][0]} (an inconsistent rename)"
+            elif backward.setdefault(b, a) != a:
+                return {}, [], f"{a} -> {b} and {backward[b]} -> {b} (an inconsistent rename)"
+    for a in sorted(kept & forward.keys()):
+        return {}, [], f"{a} -> {forward[a][0]}, but {a} is kept in a header (a partial rename)"
+    if not forward:
+        return {}, [], "no identifier is renamed in a header the unit includes"
+    return forward, changes, None
+
+
+SENTINEL = "__fakematch_changed{}_{}"     # (probe tag, change index): the tag is fresh per probe (_sentinel_prefix)
+
+
+def _unit_names(rev, upath):
+    """Every identifier of `upath`'s translation unit at `rev` without markers, under both preprocessors: the output's tokens and every
+    macro definition the preprocessor saw (its name, parameters and replacement text), so source and headers are covered."""
+    names = set()
+    for mode in PP_MODES:
+        _, toks, macros = preprocessed_unit(rev, upath, mode)
+        names.update(t[1] for t in toks if t[0] == "id")
+        for name, defs in macros.items():
+            names.add(name)
+            for params, body in defs:
+                names.update(params or ())
+                names.update(body)
+    return names
+
+
+def _sentinel_prefix(names):
+    """A marker prefix no identifier in `names` starts with (m7-checkhard2fix r1 P2: an existing identifier of the marker's shape must
+    never supply a landing, nor be read as a change index)."""
+    tag = 0
+    while any(n.startswith(SENTINEL.format(tag, "")) for n in names):
+        tag += 1
+    return SENTINEL.format(tag, "")
+
+
+def _changes_land(before, commit, old_path, path, changes):
+    """Why a changed header token is not shown to be a member declarator where it lands, or None (m7-checkhard2 r1 P4: one declaration's
+    evidence never covers another token of the same spelling, such as an unused `#define UNUSED left` or a declarator under `#if 0`). Each
+    changed token, in the old headers and in the new alike, is replaced by a marker of its own and the unit preprocessed again under the PS1
+    and the PC build's preprocessor: every place a marker lands must be a struct or union member declarator, and each must land at least once."""
+    try:
+        names = _unit_names(before, old_path) | _unit_names(commit, path)
+    except (KeyError, OSError, subprocess.CalledProcessError, SystemExit):
+        return "the old or the new unit does not preprocess"
+    prefix = _sentinel_prefix(names)
+    marker_re = re.compile(re.escape(prefix) + r"(\d+)")
+    for side, rev, upath, k in (("old", before, old_path, 1), ("new", commit, path, 2)):
+        by_header = {}
+        for n, change in enumerate(changes):
+            start, end = change[k]
+            by_header.setdefault(change[0], []).append((start, end, f"{prefix}{n}"))
+        edits = tuple((h, tuple(v)) for h, v in sorted(by_header.items()))
+        landed = set()
+        for mode in PP_MODES:
+            note = _mode_note(mode)
+            try:
+                _, toks, _ = preprocessed_unit(rev, upath, mode, edits)
+            except (KeyError, OSError, subprocess.CalledProcessError, SystemExit):
+                return f"the {side} unit does not preprocess with its changed header tokens marked{note}"
+            roles = token_roles(toks)
+            for i, t in enumerate(toks):
+                m = marker_re.fullmatch(t[1]) if t[0] == "id" else None
+                if not m:
+                    continue
+                n = int(m[1])
+                if n >= len(changes):
+                    return f"a marker `{t[1]}` the probe did not place lands in the {side} unit at {t[2]}:{t[3]}{note}"
+                header, _, _, a, b = changes[n]
+                if roles.get(i) != "member":
+                    return (f"`{a}` -> `{b}` in {header}: the {side} token lands as a{'n' if roles.get(i) in ('ordinary', 'access') else ''} "
+                            f"{roles.get(i)} name at {t[2]}:{t[3]}, not a struct or union member declarator (each changed token must "
+                            f"declare a member; m7-checkhard2 r1 P4){note}")
+                landed.add(n)
+        for n, (header, _, _, a, b) in enumerate(changes):
+            if n not in landed:
+                return (f"`{a}` -> `{b}` in {header}: the {side} token does not land as a struct or union member declarator in the "
+                        "preprocessed unit (an unused macro text, or a declaration the preprocessor drops: another declaration of the "
+                        "same name proves nothing for it; m7-checkhard2 r1 P4)")
+    return None
+
+
+def unit_function(toks, name):
+    """The tokens of the one definition of `name` in a preprocessed unit, from the start of its declaration (after the previous
+    `;` or `}` at file scope) to its closing brace, or None when the unit has no such definition or more than one."""
+    found, depth, k, n = [], 0, 0, len(toks)
+    while k < n:
+        text = toks[k][1]
+        if text == "{":
+            depth += 1
+        elif text == "}":
+            depth = max(0, depth - 1)
+        elif depth == 0 and text == name and toks[k][0] == "id" and k + 1 < n and toks[k + 1][1] == "(":
+            j, par = k + 1, 0
+            while j < n:
+                par += {"(": 1, ")": -1}.get(toks[j][1], 0)
+                if par == 0:
+                    break
+                j += 1
+            if j + 1 < n and toks[j + 1][1] == "{":
+                e, b = j + 1, 0
+                while e < n:
+                    b += {"{": 1, "}": -1}.get(toks[e][1], 0)
+                    if b == 0:
+                        break
+                    e += 1
+                h = k
+                while h > 0 and toks[h - 1][1] not in (";", "}"):
+                    h -= 1
+                found.append(toks[h:e + 1])
+                k = e + 1
+                continue
+        k += 1
+    return found[0] if len(found) == 1 else None
+
+
+def _member_uses(names, source, unit, side):
+    """Why the renamed names are not used in a body only as source-level member accesses, or None. In the source body (`source`)
+    every use must follow `.` or `->`; in the PS1-preprocessed body (`unit`) too, and as many times, so no use of a renamed name
+    is produced, moved into or dropped from a macro expansion (m7-renamefm1fix7 review P2)."""
+    for x in sorted(names):
+        raw = [k for k, t in enumerate(source) if t[0] == "id" and t[1] == x]
+        for k in raw:
+            if not k or source[k - 1][1] not in (".", "->"):
+                was = " ".join(t[1] for t in source[max(0, k - 3):k + 3])
+                return f"the {side} body uses {x} other than as a member access `.{x}`/`->{x}` (at `{was}`)"
+        pp = [k for k, t in enumerate(unit) if t[0] == "id" and t[1] == x]
+        bad = [unit[k] for k in pp if not k or unit[k - 1][1] not in (".", "->")]
+        if bad:
+            return f"the {side} preprocessed body uses {x} other than as a member access at {bad[0][2]}:{bad[0][3]}"
+        if len(pp) != len(raw):
+            return (f"the {side} body has {len(raw)} use(s) of {x} and its preprocessed body {len(pp)} (a member name produced or "
+                    "dropped by macro expansion)")
+    return None
+
+
+def _invocations(toks, macros):
+    """[(name, [argument token lists])] of every macro name followed by `(` in `toks` (texts), nested ones included: a function-like
+    macro's invocation, or an object-like macro's name before a parenthesis (an alias such as `#define A DROP` turns `A(x)` into an
+    invocation of DROP: m7-checkhard2 r1 P3; _macro_targets resolves it)."""
+    out = []
+    for i, t in enumerate(toks):
+        if t not in macros or i + 1 >= len(toks) or toks[i + 1] != "(":
+            continue
+        args, cur, depth, j = [], [], 0, i + 1
+        while j < len(toks):
+            x = toks[j]
+            if x == "(":
+                depth += 1
+                if depth == 1:
+                    j += 1
+                    continue
+            elif x == ")":
+                depth -= 1
+                if depth == 0:
+                    break
+            elif x == "," and depth == 1:
+                args.append(cur)
+                cur = []
+                j += 1
+                continue
+            cur.append(x)
+            j += 1
+        args.append(cur)
+        out.append((t, args))
+    return out
+
+
+def _group_end(toks, j):
+    """The index of the `)` closing the parenthesized group that opens at toks[j], or None when it is not closed."""
+    depth = 0
+    for k in range(j, len(toks)):
+        if toks[k] == "(":
+            depth += 1
+        elif toks[k] == ")":
+            depth -= 1
+            if depth == 0:
+                return k
+    return None
+
+
+def _may_end_in_callee(name, macros):
+    """Whether an invocation `name(...)` may expand to text ending in a function-like macro's name, which would then take a following
+    parenthesized group as its arguments (m7-checkhard2fix r1 P2). False only when every definition it reaches ends provably in no
+    macro name: an identifier that is no macro and no parameter and is not the right operand of `##` (a pasted name may form a macro's
+    name), a call `f(...)` of such an identifier, a parenthesized group, or a token that is no identifier."""
+    for target in _macro_targets(name, macros):
+        if isinstance(target, str):
+            return True
+        params, body = target
+        if not body:
+            continue
+        last, at = body[-1], len(body) - 1
+        if last == ")":
+            k, depth = len(body) - 1, 0
+            while k >= 0:
+                depth += body[k] == ")"
+                depth -= body[k] == "("
+                if depth == 0:
+                    break
+                k -= 1
+            if k < 0:
+                return True
+            if k == 0 or not re.fullmatch(r"[A-Za-z_]\w*", body[k - 1]):
+                continue
+            last, at = body[k - 1], k - 1
+        if (at > 0 and body[at - 1] == "##") or (at > 1 and body[at - 2:at] == ("#", "#")):   # `##` (pp_tokens) or `#` `#` (flat_tokens)
+            return True                 # a pasted name (`DR ## OP`): the token it forms is unknown here (m7-lintharden1, checkhard3 r1 P3)
+        if re.fullmatch(r"[A-Za-z_]\w*", last) and (last in macros or last in params or last == "__VA_ARGS__"):
+            return True
+    return False
+
+
+def _trailing_args(toks, macros):
+    """[argument tokens] of every parenthesized group that directly follows a macro invocation's closing parenthesis, or another such
+    group, in `toks` (texts): `A()(x)`, `A()()(x)`. The invocation's expansion may end in a function-like macro's name (`#define A
+    PICK_DROP`, `#define PICK_DROP() DROP`), which then takes the trailing group as its arguments after rescanning, a callee this check
+    cannot resolve (m7-checkhard2fix r1 P2)."""
+    out = []
+    for i, t in enumerate(toks):
+        if t not in macros or i + 1 >= len(toks) or toks[i + 1] != "(" or not _may_end_in_callee(t, macros):
+            continue
+        j = _group_end(toks, i + 1)
+        while j is not None and j + 1 < len(toks) and toks[j + 1] == "(":
+            k = _group_end(toks, j + 1)
+            out.append(list(toks[j + 2:k if k is not None else len(toks)]))
+            j = k
+    return out
+
+
+def _param_of(params, k):
+    """The parameter name argument k binds (`__VA_ARGS__` or a GNU `name...` for the variadic tail), or None (more arguments than names)."""
+    names = [p[:-3] if p.endswith("...") and p != "..." else "__VA_ARGS__" if p == "..." else p for p in params]
+    if k < len(names):
+        return names[k]
+    return names[-1] if params and params[-1].endswith("...") else None
+
+
+def _macro_targets(name, macros, seen=()):
+    """[(params, body) | why] of the definitions an invocation `name(...)` reaches (m7-checkhard2 r1 P3): a function-like definition itself; an
+    object-like alias whose replacement is one identifier: that macro's definitions in turn (a plain identifier, no macro: a function call,
+    nothing); any other object-like definition: a reason (the arguments would land after a replacement this check cannot follow)."""
+    out = []
+    for params, body in macros[name]:
+        if params is not None:
+            out.append((params, body))
+        elif len(body) == 1 and body[0] in macros and body[0] not in seen and body[0] != name:
+            out += _macro_targets(body[0], macros, (*seen, name))
+        elif len(body) == 1 and re.fullmatch(r"[A-Za-z_]\w*", body[0]) and body[0] not in macros:
+            continue
+        else:
+            out.append(f"it has an object-like definition `{' '.join(body)}` that is not a plain alias of a macro or a function")
+    return out
+
+
+def _macro_provenance(names, source, macros, side, mode):
+    """Why a renamed name in the body may come from a macro expansion rather than its own source access, or None (m7-checkhard2, the
+    renamefm1fix8 review P2): every renamed token of the expanded body must be one direct source access. Refused, conservatively: a macro the
+    body expands (directly or through another macro) whose definition holds the name; a renamed name in a macro argument whose parameter
+    the definition does not use exactly once, uses next to `#`/`##`, or passes to another function-like macro; any object-like definition of a
+    name the body invokes with arguments."""
+    text = [t[1] for t in source if t[0] != "pp"]
+    seen, work = set(), [t for t in text if t in macros]
+    while work:
+        name = work.pop()
+        if name in seen:
+            continue
+        seen.add(name)
+        for _, body in macros[name]:
+            work.extend(t for t in body if t in macros and t not in seen)
+    note = _mode_note(mode)
+    for name in sorted(seen):
+        for _, body in macros[name]:
+            hit = sorted(set(body) & names)
+            if hit:
+                return (f"the {side} body expands the macro {name}, whose definition holds {hit[0]} (a member name a macro produces is no "
+                        f"source access){note}")
+    for group in _trailing_args(text, macros):
+        hit = sorted(set(group) & names)
+        if hit:
+            return (f"the {side} body passes {hit[0]} in a trailing argument list after a macro invocation (a callee a macro produces "
+                    f"takes it after rescanning, which this check cannot follow: m7-checkhard2fix r1 P2){note}")
+    for name, args in _invocations(text, macros):
+        for k, arg in enumerate(args):
+            hit = sorted(set(arg) & names)
+            if not hit:
+                continue
+            for target in _macro_targets(name, macros):
+                if isinstance(target, str):
+                    return (f"the {side} body passes {hit[0]} to the macro {name}, and {target} (the expanded uses of a renamed name must "
+                            f"be its source accesses){note}")
+                params, body = target
+                why = None
+                pname = _param_of(params, k)
+                if pname is None:
+                    why = "it has no parameter for that argument"
+                else:
+                    uses = [i for i, t in enumerate(body) if t == pname]
+                    inner = any(pname in a for _, iargs in _invocations(list(body), macros) for a in iargs)
+                    trailing = any(pname in g for g in _trailing_args(list(body), macros))
+                    if len(uses) != 1:
+                        why = f"its definition uses that parameter {len(uses)} times"
+                    elif (uses[0] and body[uses[0] - 1] in ("#", "##")) or body[uses[0] + 1:uses[0] + 2] == ("##",):
+                        why = "its definition stringizes or pastes that parameter"
+                    elif inner:
+                        why = "its definition passes that parameter to another macro"
+                    elif trailing:
+                        why = ("its definition passes that parameter in a trailing argument list after a macro invocation (a callee a "
+                               "macro produces: m7-checkhard2fix r1 P2)")
+                if why:
+                    return (f"the {side} body passes {hit[0]} to the macro {name}, and {why} (the expanded uses of a renamed name must be its "
+                            f"source accesses){note}")
+    return None
+
+
+def apply_header_map(m, old_def):
+    """OLD's body tokens with the header map M applied to every identifier (a pad entry's use `x[0]` collapsed to `y`)."""
+    out, i = [], 0
+    while i < len(old_def):
+        kind, text = old_def[i]
+        if kind == "id" and text in m:
+            new, pad, _ = m[text]
+            out.append(("id", new))
+            i += 4 if pad and _index_is(old_def, i + 1, 0) else 1
+            continue
+        out.append(old_def[i])
+        i += 1
+    return out
+
+
+def shared_header_renames(old_def, new_def, old_path, path, before, commit, old_name, new_name):
+    """The rename-only proof (user rulings 8/9, 2026-11-19), member renames only since m7-renamefm1fix8: ([(old, new, header)],
+    None) when
+    - the header diffs only rename struct or union member declarators (header_map), into a consistent one-to-one map M;
+    and, under both the PS1 build's preprocessor and the PC build's (m7-checkhard2: a macro arm only one of them sees is checked too):
+    - every new name is absent from OLD's preprocessed unit and every old name from NEW's (a bijection on the unit: no collision,
+      no shadowing, no partial rename), and every place of an old name in OLD's unit and of a new name in NEW's is a member
+      declarator or a member access (never an extern, typedef, macro, function, enum constant, tag or variable);
+    - each pair of M is a member declarator in OLD's unit (its old name) and in NEW's (its new name) alike, and in at least one of the
+      two: a changed macro text that no unit expands into a member declarator proves no member rename (renamefm1fix8 review P3);
+    - every changed header token, old and new, lands in the preprocessed unit at least once and only as a member declarator: one
+      declaration's evidence never covers another token of the same spelling (m7-checkhard2 r1 P4; _changes_land);
+    - the body is OLD's with M applied, and every use of a renamed name in either body is a `.x`/`->x` member access in the
+      source and in the preprocessed body alike, as many times, each from its own source access: no macro the body expands holds a
+      renamed name, and a macro argument holding one is used exactly once, as is (renamefm1fix8 review P2; _macro_provenance);
+    - OLD's whole preprocessed unit with M applied is NEW's token for token.
+    The only other edit allowed is ruling 8's pad collapse of an M pad entry: the declarator `x[1]` -> `y` and the use
+    `.x[0]`/`->x[0]` -> `y`. Else ((), reason) for a body edit that is an identifier substitution, ((), None) for any other edit."""
+    if old_def is None or not body_rename_edits(old_def, new_def):
+        return (), None
+    units = {}
+    for mode in PP_MODES:
+        try:
+            units[mode] = preprocessed_unit(before, old_path, mode), preprocessed_unit(commit, path, mode)
+        except (KeyError, OSError, subprocess.CalledProcessError, SystemExit):
+            return (), f"the unit does not preprocess{_mode_note(mode)}"
+    headers = frozenset().union(*(o[0] | n[0] for o, n in units.values()))
+    m, changes, why = header_rename_map(before, commit, headers)
+    if why:
+        return (), why
+    declared = {a: False for a in m}
+    why = _unit_roles(m, units["ps1"][0][1], units["ps1"][1][1], "ps1", declared)
+    if why:
+        return (), why
+    mapped = apply_header_map(m, old_def)
+    if mapped != list(new_def):
+        _, was, now = first_difference(mapped, list(new_def))
+        return (), (f"the body is not the header rename applied: `{was}` -> `{now}` (a body edit outside the header map; "
+                    "m7-renamefm1fix6 review P1)")
+    why = _unit_roles(m, units["pc"][0][1], units["pc"][1][1], "pc", declared)
+    if why:
+        return (), why
+    for mode in PP_MODES:
+        (_, old_toks, old_macros), (_, new_toks, new_macros) = units[mode]
+        why = _unit_rename_proof(m, old_def, new_def, old_toks, new_toks, old_macros, new_macros, old_name, new_name, mode)
+        if why:
+            return (), why
+    for a in sorted(declared):
+        if not declared[a]:
+            return (), (f"`{a}` -> `{m[a][0]}` in {m[a][2]}: neither name is a struct or union member declarator in the preprocessed unit "
+                        "(a changed macro text no unit expands into a member proves no member rename; renamefm1fix8 review P3)")
+    why = _changes_land(before, commit, old_path, path, changes)
+    if why:
+        return (), why
+    explained = {(a + ("[0]" if m[a][1] else ""), b, m[a][2]) for _, _, a, b, _, _ in body_rename_edits(old_def, new_def)}
+    return sorted(explained), None
+
+
+def _unit_roles(m, old_toks, new_toks, mode, declared):
+    """shared_header_renames' name checks on one preprocessor's units: the reason the rename is not proven there, or None. Marks in
+    `declared` each old name of M found as a member declarator on both sides."""
+    note = _mode_note(mode)
+    old_roles, new_roles = name_roles(old_toks), name_roles(new_toks)
+    for a, (b, _, header) in sorted(m.items()):
+        if b in old_roles:
+            t = next(iter(old_roles[b].values()))
+            return f"{a} -> {b}: {b} is already a name in the old unit ({t[2]}:{t[3]}){note}"
+        if a in new_roles:
+            t = next(iter(new_roles[a].values()))
+            return f"{a} -> {b}: {a} is still a name in the new unit ({t[2]}:{t[3]}){note}"
+        for x, roles, side in ((a, old_roles, "old"), (b, new_roles, "new")):
+            other = {r: t for r, t in roles.get(x, {}).items() if r not in MEMBER_ROLES}
+            if other:
+                role, t = sorted(other.items())[0]
+                return (f"{a} -> {b}: {x} is not only a struct or union member in the {side} unit (a{'n' if role == 'ordinary' else ''}"
+                        f" {role} name at {t[2]}:{t[3]}); the rename-only proof takes member renames only{note}")
+        was, now = "member" in old_roles.get(a, {}), "member" in new_roles.get(b, {})
+        if was != now:
+            return (f"`{a}` -> `{b}`: {'only the old' if was else 'only the new'} unit declares it as a struct or union member (a macro "
+                    f"text that declares a member on one side only){note}")
+        declared[a] = declared[a] or was
+    return None
+
+
+def _unit_rename_proof(m, old_def, new_def, old_toks, new_toks, old_macros, new_macros, old_name, new_name, mode):
+    """shared_header_renames' body and whole-unit checks on one preprocessor's units: the reason the rename is not proven there, or None."""
+    note = _mode_note(mode)
+    old_body, new_body = unit_function(old_toks, old_name), unit_function(new_toks, new_name)
+    if old_body is None or new_body is None:
+        return f"{old_name if old_body is None else new_name} has no single definition in the preprocessed unit{note}"
+    why = (_member_uses(set(m), old_def, old_body, "old")
+           or _member_uses({b for b, _, _ in m.values()}, new_def, new_body, "new")
+           or _macro_provenance(set(m), old_def, old_macros, "old", mode)
+           or _macro_provenance({b for b, _, _ in m.values()}, new_def, new_macros, "new", mode))
+    if why:
+        return why + (note if note and not why.endswith(note) else "")
+    i = j = 0
+    while i < len(old_toks) and j < len(new_toks):
+        a, b = old_toks[i], new_toks[j]
+        if a[0] == "id" and a[1] in m:
+            name, pad, _ = m[a[1]]
+            step = 1
+            if pad:
+                prev, after = old_toks[i - 1][1] if i else "", old_toks[i + 4][1] if i + 4 < len(old_toks) else ""
+                if _index_is(old_toks, i + 1, 1) and prev not in (".", "->") and after in (";", ","):
+                    step = 4            # the declarator x[1] -> y
+                elif _index_is(old_toks, i + 1, 0) and prev in (".", "->"):
+                    step = 4            # the use ->x[0] -> y
+                else:
+                    return f"{a[1]} is a renamed pad but not `x[1]` declared or `x[0]` used at {a[2]}:{a[3]}{note}"
+            if b[:2] != ("id", name) or (step == 4 and new_toks[j + 1:j + 2] and new_toks[j + 1][1] == "["):
+                return f"`{a[1]}` -> `{b[1]}` at {b[2]}:{b[3]} (expected {name}; the units differ after the rename){note}"
+            i, j = i + step, j + 1
+            continue
+        if a[:2] != b[:2]:
+            return f"`{a[1]}` -> `{b[1]}` at {b[2]}:{b[3]} (the units differ after the rename){note}"
+        i, j = i + 1, j + 1
+    if i < len(old_toks) or j < len(new_toks):
+        return "the units differ after the rename (tokens " + ("removed" if i < len(old_toks) else "added") + ")" + note
+    return None
+
+
+def sym_shared_names(renames, old_def, new_def, old_path, path, before, commit):
+    """The old names of a [sym] rename map {old: new} whose rename touches a member, tag or typedef name: the old name after `.`/`->` in
+    OLD's body or in any such role anywhere in OLD's preprocessed unit, or (m7-checkhard2, renamefm1fix8 review P1) the new name after
+    `.`/`->` in NEW's body or in any such role in NEW's preprocessed unit (a macro that turns the renamed local into a member access at the
+    new revision); both under the PS1 and the PC build's preprocessor, even when the same spelling is also an ordinary identifier elsewhere
+    (m7-renamefm1fix7 review P2). Such a rename gets no [sym] default-name exception: only the member-rename proof can accept it. A unit
+    that does not preprocess is judged by the bodies alone."""
+    if not renames:
+        return []
+
+    def accessed(body):
+        return {body[k + 1][1] for k in range(len(body) - 1) if body[k][1] in (".", "->") and body[k + 1][0] == "id"}
+
+    found = {a for a in renames if a in accessed(old_def)} | {a for a, b in renames.items() if b in accessed(new_def)}
+    for mode in PP_MODES:
+        for rev, upath, names in ((before, old_path, {a: a for a in renames}), (commit, path, renames)):
+            try:
+                _, toks, _ = preprocessed_unit(rev, upath, mode)
+            except (KeyError, OSError, subprocess.CalledProcessError, SystemExit):
+                continue
+            roles = name_roles(toks)
+            found |= {a for a, x in names.items() if set(roles.get(x, {})) - {"ordinary"}}
+    return sorted(a for a in renames if a in found)
+
+
+def body_change(subject, old_def, new_def, old_text, text, old_path, path, parent, commit, old, name, base):
+    """(sym renames, rewrite, hint) of one post-promotion commit: the [sym] renames to apply, a proven rewrite (old, new, note) or
+    None, and the reason a rename-shaped edit got no shared-header proof (None otherwise)."""
+    if old_def == new_def:
+        return {}, None, None
+    # The simplified path history spans any header-only commits between source edits.
+    # For an edit in the reviewed range, start no earlier than its base.
+    before = parent
+    if (base and git_show(base, old_path) == old_text
+            and is_ancestor(parent, base) and is_ancestor(base, commit) and base != commit):
+        before = base
+    shared, why = shared_header_renames(old_def, new_def, old_path, path, before, commit, old, name)
+    if shared:
+        names = ", ".join(f"{a} -> {b} ({header})" for a, b, header in shared)
+        return {}, (old_def, new_def, f"shared-header rename at {commit[:12]}: {names}"), None
+    hint = f"no shared-header rename proof at {commit[:12]}: {why}; split the rename into its own commit" if why else None
     renames = sym_renames(subject, old_def, new_def, old_text, text, old_path, path, parent, commit)
-    if renames or old != name or old_def == new_def:
-        return renames, None
+    shared_names = sym_shared_names(renames, old_def, new_def, old_path, path, before, commit)
+    if shared_names:
+        # m7-renamefm1fix6 review P3: a member, tag or typedef name is declared in a shared header, so its rename needs the
+        # whole-unit proof above; the [sym] default-name exception never covers it.
+        return {}, None, (f"no shared-header rename proof at {commit[:12]}: {why or 'none'}; the [sym] default-name exception "
+                          f"does not cover the member, tag or typedef name(s) {', '.join(shared_names)}; split the rename into "
+                          "its own commit")
+    if renames or old != name:
+        return renames, None, hint
     # The path history skips commits that only changed headers. Use the real parent on the selected lineage.
     parents = git_lines("rev-parse", f"{commit}^@")
-    candidates = [p for p in parents if git_show(p, old_path) == old_text and
-                  subprocess.run(["git", "merge-base", "--is-ancestor", parent, p]).returncode == 0]
+    candidates = [p for p in parents if git_show(p, old_path) == old_text and is_ancestor(parent, p)]
     if len(candidates) != 1:
-        return {}, None
+        return {}, None, hint
     swaps = macro_swap(old_def, new_def, old_path, path, candidates[0], commit, name)
-    return {}, (old_def, new_def, swaps, commit) if swaps else None
+    names = ", ".join(f"{a} -> {b}" for a, b in swaps)
+    if swaps:
+        return {}, (old_def, new_def, f"PC macro swap at {commit[:12]}: {names} (identical PS1 preprocessed tokens)"), None
+    return {}, None, hint
+
+
+@functools.lru_cache(maxsize=1024)
+def is_ancestor(before, after):
+    return subprocess.run(["git", "merge-base", "--is-ancestor", before, after]).returncode == 0
 
 
 def promotion_finding(func, final, c, opath, old, old_def, changes, name, promoted, edited, notices):
@@ -578,23 +1793,24 @@ def promotion_finding(func, final, c, opath, old, old_def, changes, name, promot
                 f"-> `{now}`; only the wrapper, the marker and comments may change"]
     want = promoted
     accepted = []
-    for renames, swap in reversed(changes):
+    for renames, rewrite, _ in reversed(changes):
         if renames:
             want = [(k, renames.get(t, t) if k == "id" else t) for k, t in want]
-        if swap and want == swap[0]:
-            _, want, pairs, commit = swap
-            names = ", ".join(f"{a} -> {b}" for a, b in pairs)
-            accepted.append(f"{func}: PC macro swap at {commit[:12]}: {names} (identical PS1 preprocessed tokens)")
+        if rewrite and want == rewrite[0]:
+            _, want, note = rewrite
+            accepted.append(f"{func}: {note}")
     if want == final:
         if notices is not None:
             notices.extend(accepted)
         return []
     i, was, now = first_difference(want, final)
+    hints = "".join(f"; {hint}" for _, _, hint in changes if hint)
     return [f"{func}: FAKEMATCH body differs from the body promoted in {c[:12]} ({where}): `{was}` -> `{now}`; after the "
-            "promotion only comments, verified PC macro swaps and [sym] default-name renames may change"]
+            "promotion only comments, verified PC macro swaps, shared-header renames and [sym] default-name renames may change"
+            + hints]
 
 
-def body_findings(path, func, text, rev, hops=8, notices=None):
+def body_findings(path, func, text, rev, hops=8, notices=None, base=None):
     """[message] for a marked function whose definition is not the FUNCTIONAL one it replaced. Walks the history of `path` back
     from `rev` commit by commit down to the promotion, finding the function in each parent by name or by its place (predecessor),
     and keeping the renames of [sym] commits (sym_renames); a function that moved files (a unit split) is followed to the file of
@@ -629,7 +1845,7 @@ def body_findings(path, func, text, rev, hops=8, notices=None):
             if not old_marked:
                 return promotion_finding(func, final, c, path, old, old_def, changes, name, d[0],
                                          edited and edited_marker(text_c, name), notices)
-            changes.append(body_change(subject, old_def, d[0], old_text, text_c, path, path, p, c, old, name))
+            changes.append(body_change(subject, old_def, d[0], old_text, text_c, path, path, p, c, old, name, base))
             name, c = old, p
         if c is None:
             return []
@@ -655,7 +1871,7 @@ def body_findings(path, func, text, rev, hops=8, notices=None):
             return promotion_finding(func, final, c, q, old, old_def, changes, name, d[0],
                                      edited and edited_marker(text_c, name), notices)
         changes.append(body_change(graph[c][1], old_def, d[0], git_show(parent[0], q), text_c, q, path,
-                                   parent[0], c, old, name))
+                                   parent[0], c, old, name, base))
         rev, path, name = parent[0], q, old
     return [f"{func}: FAKEMATCH lineage unresolved: more than {hops} file moves"]
 
@@ -689,7 +1905,12 @@ def main(argv=None):
     if args.range:
         # Every FAKEMATCH function of the HEAD tree (not only the files the range changed) must have a registry row at HEAD: a
         # later commit that drops only the row, and a promotion of a function that never had one, are both findings.
-        base, head = args.range, args.head
+        bases = git_lines("rev-parse", "--verify", f"{args.range}^{{commit}}")
+        if not bases:
+            print(f"fakematch: invalid range base: {args.range}", file=sys.stderr)
+            return 2
+        base = bases[0]
+        head = args.head
         old, new = registry_names(git_show(base, reg) or ""), registry_names(git_show(head, reg) or "")
         names = subprocess.run(["git", "grep", "-l", "FAKEMATCH(", head, "--", *SOURCE_DIRS],
                                capture_output=True, text=True).stdout.split()
@@ -716,10 +1937,24 @@ def main(argv=None):
         inc = inc if os.path.isdir(inc) else None
     else:
         inc = "include" if os.path.isdir("include") else None
+    for msg in split_macro_problems(inc):
+        print(msg)
+        total += 1
+    for msg in scoped_split_problems(args.head if args.range else None, include_dir=inc):
+        print(msg)
+        total += 1
     for p in files:
         p = os.path.normpath(p)
         text = read(p)
         funcs = marked(text)
+        split = {f for f, cls in funcs.items() if SPLIT in cls}
+        for func, sites in sorted(devicelint.split_sites(text, split, inc or devicelint.DEFAULT_INCLUDE).items()):
+            # ps1-split (user 2026-11-19, R1/R2): no hand cast, unset local or UB-class form outside a named split macro.
+            for line, site, msg in sites:
+                if "UB-class form" in msg:
+                    continue            # the excluded-form walk below names these
+                print(f"{p}:{line}: {func}: FAKEMATCH({SPLIT}) {msg}: `{site}`")
+                total += 1
         if funcs:
             # A marker never stands over a UB-class form (EXCLUDED), whatever classes it names: devicelint's own D14/D16 walk finds them.
             for func, sites in sorted(devicelint.source_ub_sites(text, set(funcs), inc).items()):
@@ -730,7 +1965,7 @@ def main(argv=None):
         for func in sorted(funcs) if args.range else ():
             # The promoted body is the FUNCTIONAL body it replaced (the history of HEAD; range mode only, orchestrator 2026-11-17).
             notices = []
-            for msg in body_findings(p, func, text, head, notices=notices):
+            for msg in body_findings(p, func, text, head, notices=notices, base=base):
                 print(f"{p}: {msg}")
                 total += 1
             for msg in notices:

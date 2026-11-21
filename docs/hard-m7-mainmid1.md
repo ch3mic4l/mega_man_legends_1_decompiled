@@ -1,6 +1,6 @@
 # m7-mainmid1 (lane 4, r1): the 49 `src/main` FUNCTIONALs of 600-1,000 B under the D7 ruling
 
-Two converted: `func_80043F70` (the nibble copy dropped; typed child record `f38.w`) and `Save_image_build` (`PL_WORK` gained `f454` / `f474` /
+Two converted: `StgFx_init_effect` (the nibble copy dropped; typed child record `f38.w`) and `Save_image_build` (`PL_WORK` gained `f454` / `f474` /
 `f4F4`, so the three copy sources are typed fields instead of `(u8 *)pw + off`). Both MATCHING, `make check` byte-identical.
 
 Figures: `tools/diff.py FUNC --nonmatching` after `ninja` (differing lines include reloc-only `i` lines; "real" counts the others).
@@ -13,7 +13,7 @@ Rule applied: skip when the blocker is not a pointer/struct shape that D7 or a r
 | `Load_screen_expand_ring` | game_80017618 | 44 lines, 0 real | the C holds devices: an `s8` counter (`s32` gives 8 lines, 872 -> 864 B) and two extra pointer locals (`init`, `db2`) that only steer allocation; no sub-record pointer with 2+ fields (devsweep2 r2) |
 | `func_8002786C` | game_800203A8 | 38 lines, 0 real, score 476 | lane6 changed it (hard-m7-lane6); GTE inline sequences and scratchpad addresses held per use |
 | `func_80037CD8` | game_80037534 | 8 lines, 0 real, score 40 | the frame of 0x20 needs the unused `u8 pad[8]` local (frame-shaping device, `docs/hard.md`) and `12 * rec` in a local |
-| `func_8002CBDC` | | 7 lines, 984 vs 968 B | lane6 MATCH |
+| `Shadow_draw_queued_quad` | | 7 lines, 984 vs 968 B | lane6 MATCH |
 | `func_8003EEC0` | game_8003BE40 | 22 lines, 1 real, score 305 (200 in place) | one operand-order line (`func_8003F224` a1 = 2 before a0 = s0); permuter runs 161k iterations best 175 (hard-m7-nearmiss1) |
 | `func_8005B5D8` | | 4 lines, 2 real, 648 vs 644 B, score 310 | pointer order: the original loads the display-buffer pointer once for two reads; the re-assignment variant is 21 lines, 652 vs 644 B (score 729); earlier permuter best 200/305 |
 | `func_80037890` | | 7 lines, 3 real, 808 vs 804 B, score 425 | `& 31` shift-count masks: the original has none, C needs them |
@@ -26,7 +26,7 @@ Rule applied: skip when the blocker is not a pointer/struct shape that D7 or a r
 | `Map_scan_columns` | 22 lines (16 real), 744 vs 752 B; farmperm4 near miss |
 | `func_80019210` | 43 lines (17 real); a1 / a2 register assignment |
 | `Actor_action_step` | 39 lines (17 real), 696 vs 660 B |
-| `func_80040B68` | 40 lines (15 real), 660 vs 664 B, score 356 |
+| `Actor_try_weapon_request` | 40 lines (15 real), 660 vs 664 B, score 356 |
 | `func_800598C8` | 38 lines (9 real), 628 vs 636 B (s3 save frame word) |
 | `func_80063C30` | 52 lines (23 real), 692 vs 704 B; frame 0x28 against 0x20 |
 | `func_8001B89C` | 98 lines (39 real), 676 vs 688 B |

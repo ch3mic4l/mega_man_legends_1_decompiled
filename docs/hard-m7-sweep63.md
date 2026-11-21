@@ -12,7 +12,7 @@ Six overlay functions MATCHING (no FUNCTIONAL, no test): `st0f:Stg_entry_setup`,
 | stage | stop | | stage | stop |
 |---|---|---|---|---|
 | 1 | none (calls=3000, position 0) | | 17 | `main:func_8001FD90` (84 B; C on this branch) |
-| 2 | **`st02:func_80101CC0` (792 B)** (was `func_801000B0`) | | 18 | **`st12:func_801003C8` (160 B)** (was `func_8010023C`) |
+| 2 | **`st02:func_80101CC0` (792 B)** (was `func_801000B0`) | | 18 | **`st12:Stg_area_handler_run` (160 B)** (was `func_8010023C`) |
 | 3 | `st03:func_80102224` (1,048 B) | | 19 | `main:Music_set_stage13_sequence` (52 B; C on this branch) |
 | 4 | `main:func_800198C0` (88 B; C on this branch) | | 20 | **`st14:func_801044F8` (756 B)** (was `func_80100250`) |
 | 5, 7 | none in 20,000 frames (stage 7: `SquareRoot0` abort when the walk leaves the stage) | | 21..25 | `st15:Stg_entry_setup` (356 B), `st16:Stg_entry_setup` (356 B), `st17:Stg_entry_setup` (360 B), `st18:Stg_entry_setup` (356 B), `st19:Stg_entry_setup` (436 B) |
@@ -25,4 +25,4 @@ Six overlay functions MATCHING (no FUNCTIONAL, no test): `st0f:Stg_entry_setup`,
 | 13 | `main:func_8001FCA4` (64 B; C on this branch) | | 15 | **`st0f:func_80100E3C` (280 B)** (was `func_801000CC`) |
 | 16 | `main:func_8001FD3C` (84 B; C on this branch) | | | |
 
-Bold rows are re-swept in this round (stages 2, 15, 18, 20, 28, 30, each with `--log`); the others are carried from userpath61 with the sizes measured now. **The overlay first-function stops left, all of the same draw set-up family and now one recipe each:** `st0b:Stg_entry_setup` (396 B), `st0e:Stg_entry_setup` (408 B), `st09:Stg_entry_setup` (604 B, bigger: check it is the same family), `st15:Stg_entry_setup`, `st16:Stg_entry_setup`, `st17:Stg_entry_setup`, `st18:Stg_entry_setup` (356..360 B), `st19:Stg_entry_setup` (436 B). Next stops behind the six: `st0f:func_80100E3C` (280 B), `st12:func_801003C8` (160 B), `st14:func_801044F8` (756 B), `st02:func_80101CC0` (792 B), and stage 30 is stop-free at 80,000 frames (Continue presses only, no walk).
+Bold rows are re-swept in this round (stages 2, 15, 18, 20, 28, 30, each with `--log`); the others are carried from userpath61 with the sizes measured now. **The overlay first-function stops left, all of the same draw set-up family and now one recipe each:** `st0b:Stg_entry_setup` (396 B), `st0e:Stg_entry_setup` (408 B), `st09:Stg_entry_setup` (604 B, bigger: check it is the same family), `st15:Stg_entry_setup`, `st16:Stg_entry_setup`, `st17:Stg_entry_setup`, `st18:Stg_entry_setup` (356..360 B), `st19:Stg_entry_setup` (436 B). Next stops behind the six: `st0f:func_80100E3C` (280 B), `st12:Stg_area_handler_run` (160 B), `st14:func_801044F8` (756 B), `st02:func_80101CC0` (792 B), and stage 30 is stop-free at 80,000 frames (Continue presses only, no walk).

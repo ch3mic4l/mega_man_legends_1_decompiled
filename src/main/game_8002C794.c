@@ -36,7 +36,7 @@ typedef struct {
 } QueueRec;
 extern QueueRec D_800ACE00[]; /* the queued records; the count is the word at D_800987D8 */
 extern s32 D_800987D8;         /* the queue's length (a scalar: this file is compiled at -G0) */
-void func_8002CBDC(QueueRec *rec, s32 a, s32 b, s32 c, s32 d);
+void Shadow_draw_queued_quad(QueueRec *rec, s32 radius, s32 spread, s32 angle, s32 fade_level);
 extern s16 D_800ACE02[], D_800ACE04[], D_800ACE06[], D_800ACE0A[];
 extern u16 D_800ACE08[]; /* the fields of D_800ACE00[n], as the asm names them */
 s32 func_80048E6C(u8 *arg0);
@@ -143,7 +143,7 @@ void func_8002CA10(void *position, s32 flags8, s32 div64, s32 low12) {
 }
 
 /* Drains the quad queue D_800ACE00 (count D_800987D8): each record's +6 holds the fan angle (bits 0-11) and its half-spread (bits 12-15),
- * +8 the radius (bits 0-13) and the next +6 (bits 14-15); each goes to func_8002CBDC with +0xA, then the count is cleared. One local holds
+ * +8 the radius (bits 0-13) and the next +6 (bits 14-15); each goes to Shadow_draw_queued_quad with +0xA, then the count is cleared. One local holds
  * +6, then +8 (a local reused for a second value: user 2026-11-02, mainrule1 r1 Q1). */
 void func_8002CB18(void) {
     s32 i;
@@ -159,129 +159,133 @@ void func_8002CB18(void) {
         angle = packed & 0xFFF;
         packed = D_800ACE00[i].f8;
         D_800ACE00[i].f6 = packed >> 14;
-        func_8002CBDC(&D_800ACE00[i], packed & 0x3FFF, spread, angle, D_800ACE00[i].fA);
+        Shadow_draw_queued_quad(&D_800ACE00[i], packed & 0x3FFF, spread, angle, D_800ACE00[i].fA);
     }
     D_800987D8 = 0;
 }
 
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 
-/* Draws one queued record as a semi-transparent textured quad (POLY_FT4, code 0x2E, 0x28 bytes from the write pointer at scratchpad 0x70): the point
- * rec->f0/f2/f4 (shifted up by the scale byte at scratchpad 0x74) is projected with the camera matrix (0x08..0x10, translation 0x30) and dropped when
- * its depth / 4 is over the limit (the halfword at 6) or under 0x30; the pointer moves on in any case, and the record is not drawn at all when d is
- * 0x241 or more. d < 0x40 gives the full colour 0x808080, above it a fade (0x240 - d) / 4 in each channel. Three corners are the point offset by
- * radius a at the angles c - b and c + b (a quarter-circle fan: sine / cosine of the angle times a, shifted back by the scale) and the mirror image
- * of them through the point, the fourth the mirror of the first; they go through RTPT / RTPS with the translation of scratchpad 0x1C. The texture
- * is a fixed 0x3EF4 clut and 0x45 tpage with a window of 32 x 32 pixels whose position depends on whether f6 is set. Linked at the average depth / 2
- * (AVSZ4, through the depth word again).
- * FUNCTIONAL: the original never writes the pads of v (LWC2 hands the GTE the whole word, which keeps only the low half, VZ), a read of
- * unset bytes; with the four pads set to 0 the code is 984 B against 968 B (the four stores; 7 differing lines, score 433, tools/diff.py --nonmatching).
- * Its equivalence test is src/pc/functest/func_8002CBDC.c. */
-#ifdef NON_MATCHING
-void func_8002CBDC(QueueRec *rec, s32 a, s32 b, s32 c, s32 d) {
-    SVECTOR v[4];
-    s32 z;
-    POLY_FT4 *p;
-    u32 *ot;
-    u32 w;
-    s32 x, y, zz;
+/* The shadow quad stores the GPU colour and command in one packet word. */
+typedef struct {
+    u32 tag;
+    u32 rgbc;
+    u32 xy0;
+    u8 u0, v0;
+    u16 clut;
+    u32 xy1;
+    u8 u1, v1;
+    u16 tpage;
+    u32 xy2;
+    u8 u2, v2;
+    u16 pad0;
+    u32 xy3;
+    u8 u3, v3;
+    u16 pad1;
+} ShadowQuad;
+PS1_LAYOUT(ShadowQuad, 0x28);
+
+/* Projects a semi-transparent textured shadow quad in the XZ plane at the record's height.
+ * The queue drain supplies radius, angular spread, angle and fade. Visible quads use
+ * the scratchpad primitive cursor and link at the ordering-table index OTZ / 2 after AVSZ4.
+ * VZ0..VZ2 consume only the low halfword of each Z word, leaving the four vertex pads unwritten. */
+void Shadow_draw_queued_quad(QueueRec *rec, s32 radius, s32 spread, s32 angle, s32 fade_level) {
+    SVECTOR corners[4];
+    s32 depth;
+    ShadowQuad *quad;
+    u32 *slot;
+    u32 packet_addr;
+    s32 x, y, world_z;
 
     gte_ctc2_rt(SPAD(8));
     gte_ctc2_tv(SPAD(0x30));
     gte_ldv0(rec);
     gte_ld_wait();
     gte_rtps();
-    gte_mfc2_sz3q(&z);
-    if (*(u16 *)SPAD(6) < z) {
+    gte_mfc2_sz3q(&depth);
+    if (*(u16 *)SPAD(6) < depth) {
         return;
     }
-    if (z < 0x30) {
+    if (depth < 0x30) {
         return;
     }
-    *(u32 *)SPAD(0x70) = (w = *(u32 *)SPAD(0x70)) + 0x28;
-    p = PS1_P(POLY_FT4, w);
-    if (d >= 0x241) {
+    *(u32 *)SPAD(0x70) = (packet_addr = *(u32 *)SPAD(0x70)) + 0x28;
+    quad = PS1_P(ShadowQuad, packet_addr);
+    if (fade_level >= 0x241) {
         return;
     }
-    if (d < 0x40) {
-        *(u32 *)&p->r0 = 0x2E808080; /* r0, g0, b0 and the code as one word */
+    if (fade_level < 0x40) {
+        quad->rgbc = 0x2E808080;
     } else {
-        s32 f = (0x240 - d) >> 2;
+        s32 shade = (0x240 - fade_level) >> 2;
 
-        *(u32 *)&p->r0 = 0x2E000000 | ((u32)f << 16) | ((u32)f << 8) | f;
+        quad->rgbc = 0x2E000000 | ((u32)shade << 16) | ((u32)shade << 8) | shade;
     }
     x = (u32)(s32)(s16)rec->f0 << *(u8 *)SPAD(0x74);
     y = (u32)(s32)rec->f2 << *(u8 *)SPAD(0x74);
-    zz = (u32)(s32)(s16)rec->f4 << *(u8 *)SPAD(0x74);
-    v[0].vx = ((rsin(c - b) * a) >> (12 - *(u8 *)SPAD(0x74))) + x;
-    v[0].vy = y;
-    v[0].vz = ((rcos(c - b) * a) >> (12 - *(u8 *)SPAD(0x74))) + zz;
-    v[1].vx = ((rsin(c + b) * a) >> (12 - *(u8 *)SPAD(0x74))) + x;
-    v[1].vy = y;
-    v[1].vz = ((rcos(c + b) * a) >> (12 - *(u8 *)SPAD(0x74))) + zz;
-    v[2].vx = x * 2 - v[1].vx;
-    v[2].vy = y * 2 - v[1].vy;
-    v[2].vz = zz * 2 - v[1].vz;
-    v[3].vx = x * 2 - v[0].vx;
-    v[3].vy = y * 2 - v[0].vy;
-    v[3].vz = zz * 2 - v[0].vz;
-    v[0].pad = 0;
-    v[1].pad = 0;
-    v[2].pad = 0;
-    v[3].pad = 0;
+    world_z = (u32)(s32)(s16)rec->f4 << *(u8 *)SPAD(0x74);
+    corners[0].vx = ((rsin(angle - spread) * radius) >> (12 - *(u8 *)SPAD(0x74))) + x;
+    corners[0].vy = y;
+    corners[0].vz = ((rcos(angle - spread) * radius) >> (12 - *(u8 *)SPAD(0x74))) + world_z;
+    corners[1].vx = ((rsin(angle + spread) * radius) >> (12 - *(u8 *)SPAD(0x74))) + x;
+    corners[1].vy = y;
+    corners[1].vz = ((rcos(angle + spread) * radius) >> (12 - *(u8 *)SPAD(0x74))) + world_z;
+    corners[2].vx = x * 2 - corners[1].vx;
+    corners[2].vy = y * 2 - corners[1].vy;
+    corners[2].vz = world_z * 2 - corners[1].vz;
+    corners[3].vx = x * 2 - corners[0].vx;
+    corners[3].vy = y * 2 - corners[0].vy;
+    corners[3].vz = world_z * 2 - corners[0].vz;
     gte_ctc2_tr(SPAD(8));
-    gte_lwc2(0, v, 0);
-    gte_lwc2(1, v, 4);
-    gte_lwc2(2, v, 8);
-    gte_lwc2(3, v, 12);
-    gte_lwc2(4, v, 16);
-    gte_lwc2(5, v, 20);
+    gte_lwc2(0, corners, 0);
+    gte_lwc2(1, corners, 4);
+    gte_lwc2(2, corners, 8);
+    gte_lwc2(3, corners, 12);
+    gte_lwc2(4, corners, 16);
+    gte_lwc2(5, corners, 20);
     gte_ld_wait();
     gte_rtpt();
-    p->clut = 0x3EF4;
-    p->tpage = 0x45;
+    quad->clut = 0x3EF4;
+    quad->tpage = 0x45;
     if (rec->f6 != 0) {
-        p->u0 = 0xC0;
-        p->v0 = 0xE0;
-        p->u1 = 0xDF;
-        p->v1 = 0xE0;
-        p->u2 = 0xC0;
-        p->v2 = 0xFF;
-        p->u3 = 0xDF;
-        p->v3 = 0xFF;
+        quad->u0 = 0xC0;
+        quad->v0 = 0xE0;
+        quad->u1 = 0xDF;
+        quad->v1 = 0xE0;
+        quad->u2 = 0xC0;
+        quad->v2 = 0xFF;
+        quad->u3 = 0xDF;
+        quad->v3 = 0xFF;
     } else {
-        p->u0 = 0xE0;
-        p->v0 = 0xE0;
-        p->u1 = 0xFF;
-        p->v1 = 0xE0;
-        p->u2 = 0xE0;
-        p->v2 = 0xFF;
-        p->u3 = 0xFF;
-        p->v3 = 0xFF;
+        quad->u0 = 0xE0;
+        quad->v0 = 0xE0;
+        quad->u1 = 0xFF;
+        quad->v1 = 0xE0;
+        quad->u2 = 0xE0;
+        quad->v2 = 0xFF;
+        quad->u3 = 0xFF;
+        quad->v3 = 0xFF;
     }
-    gte_swc2(12, p, 8); /* x0, y0 */
-    gte_swc2(13, p, 0x10); /* x1, y1 */
-    gte_swc2(14, p, 0x18); /* x2, y2 */
-    gte_lwc2(0, &v[3], 0);
-    gte_lwc2(1, &v[3], 4);
+    gte_swc2(12, quad, 8);
+    gte_swc2(13, quad, 0x10);
+    gte_swc2(14, quad, 0x18);
+    gte_lwc2(0, &corners[3], 0);
+    gte_lwc2(1, &corners[3], 4);
     gte_ld_wait();
     gte_rtps();
-    gte_swc2(14, &p->x3, 0);
+    gte_swc2(14, &quad->xy3, 0);
     gte_ld_wait();
     gte_avsz4();
-    gte_swc2(7, &z, 0);
-    ot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (z >> 1);
-    addPrimLen(ot, p, 9);
+    gte_swc2(7, &depth, 0);
+    slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (depth >> 1);
+    addPrimLen(slot, quad, 9);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002C794", func_8002CBDC);
-#endif
 #undef SPAD
 
-/* Calls func_800177CC over the words from STAGE_CLEAR_LOW_FIRST to STAGE_CLEAR_LOW_LAST, then sets
- * D_800987D8 to 0, the scratchpad byte 0x75 to 0, the scratchpad halfword 0x04 to 0, the halfword
- * 0x06 to 0xE00, D_800988FC to 0 and the scratchpad halfword 0x76 to 0xE00. */
-void func_8002CFA4(void) {
+/* Resets low stage work before the first title backdrop step and after
+ * the alternate stage frame step. Clears the low-RAM range and quad queue
+ * count, then restores scratchpad flags and bounds to their defaults. */
+void Stage_reset_low_work(void) {
     func_800177CC(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), MEMMAP_PTR(STAGE_CLEAR_LOW_LAST));
     D_800987D8 = 0;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x75)) = 0;

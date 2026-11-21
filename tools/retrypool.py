@@ -16,20 +16,33 @@ LEGACY_EXCLUSIONS = re.compile(
 EVIDENCE_REQUIRED = "Retry evidence: required"
 NUMBER = r"(?:\d+|\d{1,3}(?:,\d{3})+)"
 TOTAL = re.compile(rf"^\s*(?:-\s+)?(MATCHING|FAKEMATCH|FUNCTIONAL|PENDING|EXCLUDED):\s+({NUMBER}) functions?,\s+({NUMBER}) (?:B|bytes)$", re.I)
-FARM = re.compile(r"farm (?:job )?`?(j\d+|(?=[a-z0-9]{8}\b)(?=[a-z0-9]*\d)[a-z0-9]{8})`?", re.I)
+JOB_ID = r"j\d+|[a-z0-9]{8}"
+FARM = re.compile(rf"farm (?:job )?`?(?P<id>{JOB_ID})`?(?:\s*(?:=>|:)\s*(?P<outcome>.+))?", re.I)
 MEASUREMENT = re.compile(rf"\b(?:MATCH|{NUMBER}\s+(?:differing lines?|lines?|B|bytes|points?)|"
-                         rf"{NUMBER}\s*/\s*{NUMBER}\s*/\s*{NUMBER}\s*/\s*{NUMBER})\b", re.I)
+                         rf"{NUMBER}\s*/\s*{NUMBER}(?:\s*/\s*{NUMBER}){{0,2}})\b", re.I)
+LINKED_REQUIRED = re.compile(
+    r"\b(?:linked[- ]+\s*(?:`?tools/diff\.py`?\s+)?(?:comparisons?|lines?|figures?|measurements?|verdicts?|diffs?|match)\b"
+    r"|(?:comparisons?|figures?|measurements?|verdicts?)\s+(?:must|will)\s+(?:use|be)\s+linked\b)", re.I)
+UNLINKED = re.compile(r"\b(?:unlinked|by[- ]name|name[- ]only|non[- ]linked)\b", re.I)
+LINKED = re.compile(r"\blinked\b", re.I)
+LINKED_RESULT = re.compile(r"\blinked\b\s*(?:`?tools/diff\.py`?\s*)?:?\s*`?", re.I)
+DIFF_VERDICT = re.compile(r"diff: (\w+) \(([a-z0-9_]+)/[^()]+\)(?: at -G\d+)?(?: \([^()]+\))*:\s*(.+)", re.I)
+DURATION = rf"({NUMBER})[\s-]*(seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h)\b"
+DURATION_VALUE = re.compile(DURATION, re.I)
+UPPER_BOUND = re.compile(
+    rf"(?:≤|<=|at most\s+|(?:maximum|max|up to|no more than)\s*:?\s*)\s*{DURATION}"
+    rf"|{DURATION}\s+(?:(?:farm|job|queue|client)\s+)?(?:limit|cap|deadline)\b", re.I)
 HARD_ROW = re.compile(r"\[[^\]]+\]\((?:\.\./)?(docs/hard-[\w.-]+\.md)#L([1-9]\d{0,7})\)")
+HARD_PATH = re.compile(r"docs/hard-[\w.-]+\.md\b")
 SYMBOL = re.compile(r"^(\w+)\s*=\s*(0x[0-9a-fA-F]+);\s*//.*\btype:func\b", re.M)
 DEFAULT_NAME = re.compile(r"func_([0-9a-fA-F]{8})")
 HEADING = re.compile(r"^#{1,6}\s+(.*)$")
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
+JOB_COLUMNS = {"id", "job", "job id", "farm job", "farm job id"}
 
 
-def section(lines, title):
-    """Return the heading line and numbered lines below it, masking fenced blocks."""
-    visible = []
-    headings = []
+def visible_lines(lines):
+    """Number Markdown lines while masking fenced blocks."""
     fence = ""
     for number, line in enumerate(lines, 1):
         marker = FENCE.fullmatch(line)
@@ -40,9 +53,13 @@ def section(lines, title):
         elif marker and (marker[1][0] == "~" or "`" not in marker[2]):
             fence = marker[1]
             line = ""
-        elif match := HEADING.fullmatch(line):
-            headings.append((number, match[1].strip()))
-        visible.append((number, line.strip()))
+        yield number, line
+
+
+def section(lines, title):
+    """Return the heading line and numbered lines below it, masking fenced blocks."""
+    visible = [(number, line.strip()) for number, line in visible_lines(lines)]
+    headings = [(number, match[1].strip()) for number, line in visible if (match := HEADING.fullmatch(line))]
     matches = [index for index, (_, name) in enumerate(headings) if name == title]
     if not matches:
         return None, []
@@ -136,22 +153,138 @@ def check_brief(brief):
     return []
 
 
-def measured(text, name, read_at):
-    if FARM.fullmatch(text):
-        return True
-    form, separator, result = text.partition("=>")
-    if separator and form.strip() and MEASUREMENT.fullmatch(result.strip()):
-        return True
-    match = HARD_ROW.fullmatch(text)
-    if match and read_at:
-        body = read_at(match[1])
-        lines = body.splitlines() if body else []
-        index = int(match[2]) - 1
-        if index < len(lines):
-            row = lines[index]
-            fn = name.split(":")[1]
-            return row.startswith("|") and bool(re.search(rf"\b{re.escape(fn)}\b", row) and MEASUREMENT.search(row))
-    return False
+def hard_row(match, names, read_at):
+    if not read_at:
+        return [], []
+    lines = [line.strip() for _, line in visible_lines((read_at(match[1]) or "").splitlines())]
+    index = int(match[2]) - 1
+    if index >= len(lines) or not any(re.search(rf"\b{re.escape(name.split(':')[1])}\b", lines[index]) for name in names):
+        return [], []
+    header = index
+    while header > 0 and cells(lines[header - 1]):
+        header -= 1
+    columns = cells(lines[index])
+    labels = cells(lines[header]) if header < index else []
+    return columns, labels
+
+
+def figure(text):
+    return bool(MEASUREMENT.fullmatch(text) or re.fullmatch(
+        rf"(?:{NUMBER}|no) differing lines?(?:, size {NUMBER} vs {NUMBER} bytes)? \(score {NUMBER}\)", text, re.I))
+
+
+def compare_evidence(text, names, read_at):
+    """Return whether a citation is measured and whether it records a linked mode."""
+    if citation := HARD_ROW.fullmatch(text):
+        columns, labels = hard_row(citation, names, read_at)
+        for index, cell in enumerate(columns):
+            if any(compare_evidence(part.strip(), names, None)[1] for part in cell.split("<br>")):
+                return True, True
+            if UNLINKED.search(cell):
+                continue
+            if index < len(labels) and LINKED.search(labels[index]) and not UNLINKED.search(labels[index]):
+                if figure(cell.strip(" *`")) or (re.search(r"\bscore\b", labels[index], re.I)
+                                                and re.fullmatch(NUMBER, cell.strip(" *`"))):
+                    return True, True
+            if any(MEASUREMENT.match(cell, mode.end()) for mode in LINKED_RESULT.finditer(cell)):
+                return True, True
+        return any(MEASUREMENT.search(cell) for cell in columns), False
+    text = text.strip("`")
+    if verdict := DIFF_VERDICT.fullmatch(text):
+        measured = f"{verdict[2]}:{verdict[1]}" in names and figure(verdict[3])
+        return measured, measured and not UNLINKED.search(text)
+    form, arrow, result = text.partition("=>")
+    result = result.strip() if arrow and form.strip() else text
+    measured = figure(LINKED.sub("", result).strip())
+    linked = bool(LINKED.search(text) and not UNLINKED.search(text))
+    return measured and (bool(arrow) or linked), measured and linked
+
+
+def seconds(match):
+    amount, unit = match.groups()
+    return int(amount.replace(",", "")) * {"s": 1, "m": 60, "h": 3600}[unit[0].lower()]
+
+
+def job_bound(brief):
+    bounds = []
+    for _, line in visible_lines(brief.splitlines()):
+        for clause in re.split(r";|\bthen\b|\.\s", line, flags=re.I):
+            if re.search(r"\b(?:farm|permuter|jobs?|queue)\b", clause, re.I):
+                clause = re.sub(r"\bhand (?:pass|trial)[^()]*\([^()]*\)", "", clause, flags=re.I)
+                for match in UPPER_BOUND.finditer(clause.replace("`", "").replace("*", "")):
+                    bounds.append(seconds(DURATION_VALUE.search(match[0])))
+    return min(bounds, default=None)
+
+
+def linked_tiers(brief):
+    tiers = set()
+    for _, line in visible_lines(brief.splitlines()):
+        for clause in re.split(r";|\.\s", line):
+            if match := LINKED_REQUIRED.search(clause):
+                if re.search(r"\bFAKEMATCH\b", clause[:match.start()], re.I):
+                    tiers.add("fakematch")
+                elif re.search(r"\bpromot(?:e|ed|ion|ions|ing)\b", clause[:match.start()], re.I):
+                    tiers.update(("matching", "fakematch"))
+                else:
+                    return RESULTS | {"pending"}
+    return tiers
+
+
+def job_records(text):
+    """Read Markdown job tables by column name, independent of the section title."""
+    records = {}
+    header = []
+    for line, text in visible_lines(text.splitlines()):
+        columns = cells(text.strip())
+        if not columns:
+            header = []
+            continue
+        labels = [cell.lower().strip("`") for cell in columns]
+        if JOB_COLUMNS.intersection(labels):
+            header = labels
+            continue
+        if len(columns) != len(header):
+            continue
+        row = {label: value.strip("`") for label, value in zip(header, columns)}
+        state = row.get("state") or row.get("status")
+        result = next((value for label, value in row.items()
+                       if value and re.fullmatch(r"state\s*/\s*outcome|outcome|result(?: at .+)?", label)), None)
+        outcome = ", ".join(filter(None, (state, result)))
+        if not outcome:
+            continue
+        deadlines = [f"{value} s" if value.isdecimal() and label.endswith("(s)") else value
+                     for label, value in row.items()
+                     if re.fullmatch(r"(?:(?:client|job|queue|farm)\s+)?deadline(?:\s+\(s\))?", label)]
+        for label, value in row.items():
+            if label in JOB_COLUMNS:
+                for job in value.split(","):
+                    job = job.strip().strip("`")
+                    if re.fullmatch(JOB_ID, job, re.I):
+                        records.setdefault(job.lower(), []).append((line, outcome, deadlines))
+    return records
+
+
+def outcome_key(text):
+    return " ".join(text.lower().replace("`", "").split())
+
+
+def check_job(cite, records, bound):
+    job, claimed = cite["id"].lower(), cite["outcome"]
+    if job not in records:
+        return f"farm job {job}: no job record (give a job ID and outcome in a job table)"
+    if not claimed:
+        return f"farm job {job}: cite its outcome as 'farm job {job} => OUTCOME'"
+    for source, line, outcome, deadlines in records[job]:
+        location = f"{source}:{line}"
+        if outcome_key(claimed) != outcome_key(outcome):
+            return f"farm job {job}: cited outcome {claimed!r} differs from {outcome!r} at {location}"
+        if bound is not None:
+            durations = [DURATION_VALUE.fullmatch(deadline) for deadline in deadlines]
+            if not durations or not all(durations):
+                return f"farm job {job}: missing or invalid deadline at {location} (brief limit {bound} s)"
+            if (longest := max(map(seconds, durations))) > bound:
+                return f"farm job {job}: deadline {longest} s at {location} exceeds brief limit {bound} s"
+    return None
 
 
 def aliases(names, read_at, read_base):
@@ -206,7 +339,7 @@ def build_sizes(tree, names, read_at, read_base):
             if name in sizes or renamed.get(name) in sizes}
 
 
-def check_totals(summary, rows, tree, heading, read_at, read_base):
+def compare_totals(summary, counts, byte_totals, unknown, heading, source=""):
     totals = {}
     findings = []
     for line, text in summary:
@@ -214,9 +347,23 @@ def check_totals(summary, rows, tree, heading, read_at, read_base):
             tier, count, size = match.groups()
             tier = tier.lower()
             if tier in totals:
-                findings.append(("P4", line, f"duplicate {tier.upper()} subtotal"))
+                findings.append(("P4", heading if source else line, f"{source}duplicate {tier.upper()} subtotal"))
             totals[tier] = (line, int(count.replace(",", "")), int(size.replace(",", "")))
+    for tier in sorted(RESULTS | {"pending"}):
+        size = byte_totals[tier]
+        total = totals.get(tier)
+        if total is None and not source:
+            findings.append(("P4", heading, f"missing {tier.upper()} subtotal: use '{tier.upper()}: N functions, N B' in the summary"))
+        elif total and (total[1] != counts[tier] or (tier not in unknown and total[2] != size)):
+            line = heading if source else total[0]
+            findings.append(("P4", line, f"{source}{tier.upper()} subtotal says {total[1]} functions, {total[2]} B; "
+                             f"rows sum to {counts[tier]} functions, {size} B"))
+    return findings
+
+
+def check_totals(summary, hard_logs, rows, tree, heading, read_at, read_base, summary_lines):
     counts = Counter(rows.values())
+    findings = []
     try:
         sizes = build_sizes(tree, rows, read_at, read_base) if tree and rows else {}
     except (ImportError, OSError, ValueError, SystemExit) as error:
@@ -224,18 +371,18 @@ def check_totals(summary, rows, tree, heading, read_at, read_base):
     missing = rows.keys() - sizes.keys()
     if missing:
         findings.append(("P5", heading, f"expected build has no function size for {', '.join(sorted(missing))}"))
-    for tier in sorted(RESULTS | {"pending"}):
-        size = sum(sizes.get(name, 0) for name, result in rows.items() if result == tier)
-        total = totals.get(tier)
-        if total is None:
-            findings.append(("P4", heading, f"missing {tier.upper()} subtotal: use '{tier.upper()}: N functions, N B' in the summary"))
-        elif total[1] != counts[tier] or (not any(rows[name] == tier for name in missing) and total[2] != size):
-            findings.append(("P4", total[0], f"{tier.upper()} subtotal says {total[1]} functions, {total[2]} B; rows sum to "
-                             f"{counts[tier]} functions, {size} B"))
+    byte_totals = Counter()
+    for name, tier in rows.items():
+        byte_totals[tier] += sizes.get(name, 0)
+    unknown = {rows[name] for name in missing}
+    findings.extend(compare_totals(summary, counts, byte_totals, unknown, heading))
+    for path, body in hard_logs.items():
+        lines = [line for _, line in visible_lines(body.splitlines())]
+        findings.extend(compare_totals(summary_lines(lines), counts, byte_totals, unknown, heading, f"{path}: "))
     return findings
 
 
-def check_report(report, brief, summary, tree, read_at, read_base):
+def check_report(report, brief, summary_lines, tree, read_at, read_base, changed=()):
     """Return (rule, report line, message) findings for an explicitly declared pool."""
     report_lines = report.rstrip("\n").splitlines()
     blocked = bool(report_lines and report_lines[-1] == "STATUS: BLOCKED")
@@ -259,6 +406,22 @@ def check_report(report, brief, summary, tree, read_at, read_base):
         return []
     if report_line is None:
         return [("P1", 1, "missing Retry dispositions table for the pool declared in the brief")]
+    hard_logs = {}
+    records = {}
+    linked_required = set()
+    bound = None
+    if has_evidence:
+        linked_required = linked_tiers(brief)
+        bound = job_bound(brief)
+        task_logs = {path for path in changed if HARD_PATH.fullmatch(path)}
+        cited_logs = {path for _, line in visible_lines(report_lines) for path in HARD_PATH.findall(line)}
+        logs = {path: read_at(path) or "" for path in sorted(task_logs | cited_logs)} if read_at else {}
+        hard_logs = {path: logs[path] for path in logs if path in task_logs or re.search(
+            rf"^#.*\b{re.escape(Path(path).stem.removeprefix('hard-'))}\b", report, re.M)}
+        for source, body in {"report": report, **logs}.items():
+            for job, rows in job_records(body).items():
+                records.setdefault(job, []).extend((source, line, outcome, deadline) for line, outcome, deadline in rows)
+        renamed = aliases(pool, read_at, read_base) if read_at else {}
     try:
         for number, name, result, reason, citation in dispositions(report_rows, has_evidence):
             if name in seen:
@@ -275,13 +438,33 @@ def check_report(report, brief, summary, tree, read_at, read_base):
                 citation, _, pending = citation.partition("<br>Pending:")
                 if not re.search(r"[a-z]{2,}", pending, re.I):
                     findings.append(("P3", number, f"{name}: add '<br>Pending: outstanding work' after the evidence"))
-            if has_evidence and result != "excluded" and not measured(citation.strip(), name, read_at):
-                findings.append(("P2", number, f"{name}: cite a measured form and result, a hard-log row, or a farm job in Evidence"))
+            if has_evidence and result != "excluded":
+                names = {name, renamed.get(name, name)}
+                measured = linked = False
+                for item in citation.split("<br>"):
+                    item = item.strip()
+                    job_citations = [item]
+                    if hard := HARD_ROW.fullmatch(item):
+                        columns, _ = hard_row(hard, names, logs.get)
+                        job_citations = [part.strip() for cell in columns
+                                         for part in cell.split("<br>")]
+                    for job_citation in job_citations:
+                        if job := FARM.fullmatch(job_citation):
+                            measured = True
+                            if message := check_job(job, records, bound):
+                                findings.append(("P7", number, f"{name}: {message}"))
+                    has_figure, is_linked = compare_evidence(item, names, logs.get)
+                    measured |= has_figure
+                    linked |= is_linked
+                if not measured:
+                    findings.append(("P2", number, f"{name}: cite a measured form and result, a hard-log row, or a farm job in Evidence"))
+                if result in linked_required and not linked:
+                    findings.append(("P6", number, f"{name}: brief requires a linked comparison; cite a linked figure or linked diff.py verdict"))
     except ValueError as error:
         findings.append(("P1", report_line, str(error)))
 
     if not blocked:
         findings.extend(("P1", report_line, f"{name}: missing disposition") for name in sorted(pool - seen.keys()))
     if has_evidence and not findings:
-        findings.extend(check_totals(summary, seen, tree, report_line, read_at, read_base))
+        findings.extend(check_totals(summary_lines(report_lines), hard_logs, seen, tree, report_line, read_at, read_base, summary_lines))
     return findings

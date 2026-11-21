@@ -27,7 +27,7 @@ void func_8010D718(StgRec *arg0);
 
 void func_80031988(u8 *arg0);
 
-s16 func_8010B82C(StgRec *, s32);
+s16 Stg_near_move_speed(StgRec *, s32);
 void func_8002F9C4(u8 *, u8 *);
 void func_80036478(u8 *, u8, u32);
 void func_80047148(void *, void *);
@@ -138,7 +138,7 @@ typedef s32 TitleFnR(TitleCtl *);
 /* When Sce_flag_test(0x1FF) is 0: calls the code D_80117354[D_800C1B61[0]] with the title controller D_800989F8.
  * Then tests the flag again; when it is nonzero: calls the code at index D_800C1B61[0] of the table that
  * D_80117314[D_800C1B62[0]] points to, with the same controller. */
-void func_8010051C(void) {
+void Stg_area_handler_run(void) {
     if (Sce_flag_test(0x1FF) == 0) {
         PS1_FN(TitleFnR, D_80117354[D_800C1B61[0]])((TitleCtl *)D_800989F8);
     }
@@ -291,8 +291,8 @@ s32 func_80100920(TitleCtl *h) {
     return 0;
 }
 
-/* Sets flag 0x1FF with func_8001DA8C and returns 0. */
-s32 func_80100968(TitleCtl *h) {
+/* An area handler (TitleCtl): sets scene flag 0x1FF (func_8001DA8C), which switches Stg_area_handler_run to its second table, and returns 0. */
+s32 Stg_flag_1FF_set(TitleCtl *h) {
     func_8001DA8C(0x1FF);
     return 0;
 }
@@ -554,37 +554,33 @@ void func_80100FA4(StgRec *rec) {
  * func_80048E6C. If that height differs from the s16 at +0x2E, then with byte +0x75 equal to 0 pos and fix are restored from pos2 and fix2 and
  * 4 is ORed into the flag word; if it is equal, the height is stored in pos.y and (<< 16) in the word at +0x38. In that +0x74 == 0 case it
  * finally ORs 2 into the flag word. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FAKEMATCH(ps1-split, D7, edited body): the f2C high half through PS1_GET_WORD_HI_S16, and the final OR of 2 into the declared flag word f4F4 through PS1_OR_WORD_VIA, which the original makes through the record tail base at 0x4E0 (+0x14); PC: the declared word (R1, user 2026-11-19). That base is formed before func_8004B414 and used once after the later calls (D7, refused 2026-11-02). Functest st13_func_8010103C. */
 void func_8010103C(StgRec *r) {
     StgMove *m;
-    u8 *sub_rec;
+    u8 *tail;
     s32 ground_y;
 
-    sub_rec = (u8 *)r + 0x4E0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x4F4) /* PS1-layout */ = 0;
+    tail = (u8 *)r + 0x4E0; /* PS1-layout: the record tail at 0x4E0, the base the original ORs f4F4 through */
+    r->f4F4 = 0;
     if (func_8004B414((u8 *)r) & 0xF00) {
-        *(u32 *)((u8 *)r + 0x4F4) /* PS1-layout */ |= 1;
+        r->f4F4 |= 1;
     }
-    if (*(s8 *)((u8 *)r + 0x74) /* PS1-layout */ == 0) {
+    if ((s8)r->f74 == 0) {
         ground_y = func_80048E6C((u8 *)r);
-        if (ground_y != *(s16 *)((u8 *)r + 0x2E) /* PS1-layout */) {
-            if (*(s8 *)((u8 *)r + 0x75) /* PS1-layout */ == 0) {
+        if (ground_y != PS1_GET_WORD_HI_S16(r->f2C)) {
+            if ((s8)r->f75 == 0) {
                 m = (StgMove *)r;
                 m->pos = m->pos2;
                 m->fix = m->fix2;
-                *(u32 *)((u8 *)r + 0x4F4) /* PS1-layout */ |= 4;
+                r->f4F4 |= 4;
             }
         } else {
-            r->pos.y = (s16)ground_y;
-            *(u32 *)((u8 *)r + 0x38) /* PS1-layout */ = (u32)ground_y << 0x10;
+            r->pos.y = ground_y;
+            STG_SET_HALF_PAIR_WORD(r->f38.x, r->f38.y, (u32)ground_y << 0x10);
         }
-        *(u32 *)(sub_rec + 0x14) /* PS1-layout */ |= 2;
+        PS1_OR_WORD_VIA(tail, 0x14, r->f4F4, 2);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_8010103C);
-#endif
 
 void func_80101174(StgRec *);
 void func_801011FC(StgRec *);
@@ -1995,41 +1991,37 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80103B44);
  * bits. When byte +0x74 is 0 it reads func_80048E6C. If that height differs from the s16 at +0x2E, then with byte +0x75 equal to 0 pos and
  * fix are restored from pos2 and fix2 and 4 is ORed into the flag word; if it is equal, the height is stored in pos.y and (<< 16) in the
  * word at +0x38. In that +0x74 == 0 case it ORs 2 into the flag word. It then restores the halfword at +0x54. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FAKEMATCH(ps1-split, D7, edited body): the high half of f2C through PS1_GET_WORD_HI_S16, and the final OR of 2 into the declared flag word fEC through PS1_OR_WORD_VIA, which the original makes through the block base at 0xCC (+0x20); PC: the declared word (R1, user 2026-11-19). That base is formed before func_8004B414 and used once after the later calls (D7, refused 2026-11-02). Functest st13_func_80103C20. */
 void func_80103C20(StgRec *rec) {
     StgMove *m;
-    u16 saved_f54;
-    u8 *blkCC;
+    u16 saved_f54; /* NEEDED: u16; a u32 or s32 local changes one line */
+    u8 *blk;
     s32 ground_y;
 
-    saved_f54 = *(u16 *)((u8 *)rec + 0x54) /* PS1-layout */;
-    *(u16 *)((u8 *)rec + 0x54) /* PS1-layout */ = 0;
-    *(u32 *)((u8 *)rec + 0xEC) /* PS1-layout */ = 0;
-    blkCC = (u8 *)rec + 0xCC; /* PS1-layout */
+    saved_f54 = rec->f54;
+    rec->f54 = 0;
+    rec->fEC = 0;
+    blk = (u8 *)rec + 0xCC; /* PS1-layout: the block at 0xCC, the base the original ORs fEC through */
     if (func_8004B414((u8 *)rec) & 0xF00) {
-        *(u32 *)((u8 *)rec + 0xEC) /* PS1-layout */ |= 1;
+        rec->fEC |= 1;
     }
-    if (*(s8 *)((u8 *)rec + 0x74) /* PS1-layout */ == 0) {
+    if ((s8)rec->f74 == 0) {
         ground_y = func_80048E6C((u8 *)rec);
-        if (ground_y != *(s16 *)((u8 *)rec + 0x2E) /* PS1-layout */) {
-            if (*(s8 *)((u8 *)rec + 0x75) /* PS1-layout */ == 0) {
+        if (ground_y != PS1_GET_WORD_HI_S16(rec->f2C)) {
+            if ((s8)rec->f75 == 0) {
                 m = (StgMove *)rec;
                 m->pos = m->pos2;
                 m->fix = m->fix2;
-                *(u32 *)((u8 *)rec + 0xEC) /* PS1-layout */ |= 4;
+                rec->fEC |= 4;
             }
         } else {
-            rec->pos.y = (s16)ground_y;
-            *(u32 *)((u8 *)rec + 0x38) /* PS1-layout */ = (u32)ground_y << 0x10;
+            rec->pos.y = ground_y;
+            STG_SET_HALF_PAIR_WORD(rec->f38.x, rec->f38.y, (u32)ground_y << 0x10);
         }
-        *(u32 *)(blkCC + 0x20) /* PS1-layout */ |= 2;
+        PS1_OR_WORD_VIA(blk, 0x20, rec->fEC, 2);
     }
-    *(u16 *)((u8 *)rec + 0x54) /* PS1-layout */ = saved_f54;
+    rec->f54 = saved_f54;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80103C20);
-#endif
 
 
 /* Sets fF8 = 0, copies the 8 bytes of pos to +0xF0 and subtracts 0x28 from the halfword at +0xF2, then calls

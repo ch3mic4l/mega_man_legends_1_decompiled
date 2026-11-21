@@ -60,7 +60,7 @@ function, stored back at the end). The OT entry (`a0`) is a literal-based addres
 | `Title_draw_backdrop` | 1 | `0x800A4F50` + (scratch byte `0x1F800000` << 14) | **big OT**, entry 132 (byte `0x210`) of the current buffer |
 | `Title_draw_backdrop` | 3 | `D_80098934` (the display-state pointer) + `0x8C` | small OT entry 7 (the head) |
 | `Title_draw_backdrop` | 2 | `D_80098934` + `0x88` | small OT entry 6 |
-| `func_80014394` | 2 | `D_80098934` + `0x78` | small OT entry 2 |
+| `Title_draw_lower_quads` | 2 | `D_80098934` + `0x78` | small OT entry 2 |
 | `Title_menu_tabs_draw` | 5 | `D_80098934` + `0x78` | small OT entry 2 |
 | `Game_over_draw` | 1 | `D_80098934` + `0x78` | small OT entry 2 |
 | `func_80016E90` | 2 | `D_80098934` + `0x74` | small OT entry 1 |
@@ -82,7 +82,7 @@ Library functions are linked objects, not game code; every game function named h
 | OT | Base | Entries | Order | Buffering | Cleared by | Drawn / linked by | Tag |
 |---|---|---|---|---|---|---|---|
 | **Small OT** in the display state | `D_80098934` + `0x70` (`0x800C0CB8`, `0x800C0D48`) | 8 | reverse | double (two states of `0x90` bytes at `0x800C0C48`, `0x800C0CD8`; index = scratch byte `0x1F800000`) | `func_80011C90` each frame | `DrawOTag(db + 0x8C)` (the head, entry 7: `0x800C0D64`, `0x800C0CD4`); `AddPrim` links into entries 1, 2, 6, 7 (table above), open-coded math into every entry but 5 | [M][S] |
-| **Big OT** | `0x800A4D40` + idx x `0x4000` (to `0x800ACD40`, `.bss`) | 4096 | reverse | double | `func_80011C90` (`ClearOTagR(base, 4096)`), base also kept in scratch `0x1F80003C` | never drawn directly: its head is linked into small-OT entry 4 by open-coded math (`func_800137D4`, `func_80015DB4`); `AddPrim` also links into its entry 132 (`Title_draw_backdrop`); other tables are spliced into it (next row) | [M][S] |
+| **Big OT** | `0x800A4D40` + idx x `0x4000` (to `0x800ACD40`, `.bss`) | 4096 | reverse | double | `func_80011C90` (`ClearOTagR(base, 4096)`), base also kept in scratch `0x1F80003C` | never drawn directly: its head is linked into small-OT entry 4 by open-coded math (`Title_update_scene_frame`, `func_80015DB4`); `AddPrim` also links into its entry 132 (`Title_draw_backdrop`); other tables are spliced into it (next row) | [M][S] |
 | **512-entry OTs** (4) | `0x8009BF88` and `0x8009AE48` (idx 0), `0x8009C788` and `0x8009B648` (idx 1), `0x800` bytes each | 512 | reverse | double | `func_80011C90` | spliced into the big OT by `func_80027F78`, filled by `func_80027BE0`/`func_80027D94` (flow below) | [S]; **absent from the drawn chain in the measured run** [M] |
 | Small OT 8 entries, LOGO | `D_8005B5A8` (`.bss`, two states of `0x90` = `0x120`) | 8 | forward (`ClearOTag(buf + 0x70, 8)`) | double | `Logo_main`, `Logo_buf_reset` | `DrawOTag(buf + 0x70)`; LOGO links its polygons into entry 0 | [S] |
 
@@ -146,10 +146,10 @@ Static and per-object primitives (not in the frame buffers). The probe's `static
 | Object (ELF extent) | Primitives (length words after the tag) | Seen | Producers [S] | Tag |
 |---|---|---|---|---|
 | `D_800977D4` (`0x14`, `.data`) | one, 4 words: the library's `ClearOTagR` terminator | every phase | `ClearOTag`/`ClearOTagR` (library) | [M][S] |
-| `D_80098160` (`0x18`, first object of `.bss`) | two, 2 words at +0 and +`0xC` (draw-mode packets, one per buffer index [A]) | STAGE (7 frames), LIVE (56 of 594 frames): the two packets `0x80098160`/`0x8009816C` are met 28 times each in LIVE (one per buffer slot, so 56 frames together) | linked by open-coded math in `Load_screen_expand_ring`, `func_80018BB8`, `func_80019210` (into small-OT entry 2) and `Load_screen_step_grey_overlay` | [M][S] |
+| `D_80098160` (`0x18`, first object of `.bss`) | two, 2 words at +0 and +`0xC` (draw-mode packets, one per buffer index [A]) | STAGE (7 frames), LIVE (56 of 594 frames): the two packets `0x80098160`/`0x8009816C` are met 28 times each in LIVE (one per buffer slot, so 56 frames together) | linked by open-coded math in `Load_screen_expand_ring`, `Load_screen_close_ring`, `func_80019210` (into small-OT entry 2) and `Load_screen_step_grey_overlay` | [M][S] |
 | `D_80098178` (`0x20`) | two, 3 words at +0 and +`0x10` (16-byte rectangles [A]) | same frames as `D_80098160` (`0x80098178`/`0x80098188`: 28 each in LIVE, 56 frames together) | `Load_screen_step_grey_overlay` only (the only function that names its address) | [M][S] |
-| `D_80098A10` (`0x18`) and `D_80098A28` (`0x20` by use; the ELF symbol is 4 bytes) | two draw-mode packets (+0, +`0xC`) and two 3-word primitives (+0, +`0x10`) | MENU (150 of 255 frames), STAGE (9 of 23), LIVE (149 of 594): per buffer slot 76/74, 4/5 and 75/74 (`0x80098A10`/`0x80098A1C`; `0x80098A28`/`0x80098A38` the same) | `func_8001326C`, `func_80017B24`, `func_80017C30` | [M][S] |
-| `D_800991D8` (`0x900`, ELF extent) | two banks of 32 records of `0x24` bytes (tag length 8), bank stride `0x480`, bank = the scratch byte `0x1F800000` | **not seen**: no primitive of it in any drawn chain of the measured run | `Load_screen_expand_ring` and `func_80018BB8` (initialise the 2 x 32 records and link the selected bank into small-OT entry 2); `func_80019210` (the first two records of each bank) | [S]; not-drawn [M] |
+| `D_80098A10` (`0x18`) and `D_80098A28` (`0x20` by use; the ELF symbol is 4 bytes) | two draw-mode packets (+0, +`0xC`) and two 3-word primitives (+0, +`0x10`) | MENU (150 of 255 frames), STAGE (9 of 23), LIVE (149 of 594): per buffer slot 76/74, 4/5 and 75/74 (`0x80098A10`/`0x80098A1C`; `0x80098A28`/`0x80098A38` the same) | `Boot_init_task`, `func_80017B24`, `func_80017C30` | [M][S] |
+| `D_800991D8` (`0x900`, ELF extent) | two banks of 32 records of `0x24` bytes (tag length 8), bank stride `0x480`, bank = the scratch byte `0x1F800000` | **not seen**: no primitive of it in any drawn chain of the measured run | `Load_screen_expand_ring` and `Load_screen_close_ring` (initialise the 2 x 32 records and link the selected bank into small-OT entry 2); `func_80019210` (the first two records of each bank) | [S]; not-drawn [M] |
 | model polygon blocks (512-OT path) | 2 slots per record: `0x20` bytes (tag length 7) or `0x28` (length 9), record stride `0x44` / `0x54` | **not seen** in the measured run | `func_80027BE0`, `func_80027D94` | [S] |
 
 The counts above are *chain encounters* (the probe's `static` lines: one per primitive per chain walk), so a packet pair that is
@@ -205,7 +205,7 @@ neither reading is decided.
 (`a1`) to the sound/sequence starter `func_8005382C` by the `Start_choice_list_step` family and to `func_8002FA38` by `func_8002FA10`;
 no primitive of any chain walk lay there [M]. `0x8015BC00` and `0x8015BD00` are flag bitmaps just below the IDX chunk at
 `0x8015C000` (`func_800177CC` zero-fills `0x8015BC00`..`0x8015BFFC`; `func_8001782C` clears bits in `0x8015BD00`), not OT or primitive
-buffers [S]. A cluster of constants `0x801F8000`..`0x801FFF80` in main (`func_80012BC4`, `func_80012C80`, `func_80012E10` and
+buffers [S]. A cluster of constants `0x801F8000`..`0x801FFF80` in main (`func_80012BC4`, `Thread_slots_run`, `func_80012E10` and
 `func_80012E98` to `func_8001319C`) is another work area at the top of RAM; no chain touched it [M]; its identity is open.
 `0x801FFF00` in LOGO is the stack hint passed to `LoadExec` (`docs/boot-flow.md`).
 
@@ -247,19 +247,19 @@ site). Functions with the `0x00FFFFFF` and `0xFF000000` masks together: main 39 
 `AddPrims`, `CatPrim`, `ClearOTag`, `DrawOTagEnv`, `trapIntrDMA`), overlays 26 in 14 units, LOGO 8 (2 game functions: `func_80011F88`, `func_80012300`;
 the rest library). Of main's 33 game functions 32 are `INCLUDE_ASM`; `Map_draw_marker_frame` is C (already `addPrim`).
 
-- **Main, linking into the small OT through `D_80098934`:** `func_800137D4`, `func_80015DB4` (the big OT's head into entry 4),
-  `func_80017B24`, `func_80018534`, `Load_screen_expand_ring`, `func_80018BB8`, `func_800203A8`, `func_80023144`, `func_800272D0`,
-  `func_80053B40`, `func_8005ACA8`, `func_8005B5D8`, `func_8005D298`, `func_8005D39C`, `func_8005E144`, `Map_backdrop_draw`,
-  `func_80061A2C`, `func_80061C50`, `func_80061E0C`, `func_80062118`, `func_80062368`, `func_800640F0`, `func_8006430C`, `func_80068120`.
+- **Main, linking into the small OT through `D_80098934`:** `Title_update_scene_frame`, `func_80015DB4` (the big OT's head into entry 4),
+  `func_80017B24`, `func_80018534`, `Load_screen_expand_ring`, `Load_screen_close_ring`, `Debug_draw_text`, `func_80023144`, `Effect_draw_radial_mesh`,
+  `func_80053B40`, `Moji_draw_window_background`, `func_8005B5D8`, `func_8005D298`, `func_8005D39C`, `Map_view_draw_cells`, `Map_backdrop_draw`,
+  `func_80061A2C`, `func_80061C50`, `func_80061E0C`, `func_80062118`, `func_80062368`, `func_800640F0`, `Fx_grid_draw`, `Scene_draw_color_overlay`.
 - **Main, 512-entry-OT path:** `func_80027F78` (the splice into the big OT: GTE with the scratch matrix, no `0x3C`/`0x70`),
   `func_80027BE0`, `func_80027D94` (per-polygon link into the table passed in `a1`); `func_8002786C` and `func_80027678` call
   them (flow above).
 - **Main, static packets:** `func_80019210`, `Load_screen_step_grey_overlay` (consumers of `D_80098160`; `Load_screen_step_grey_overlay` also of `D_80098178`; with
-  `Load_screen_expand_ring` and `func_80018BB8` above; all three of those also use `D_800991D8`).
-- **Main, link math plus scratch `0x3C`:** `func_80024F30`, `func_8002B644`. **Functions that only name scratch `0x3C` / `0x70` without both masks in the scan** (they may link by another form): `func_80021B14`, `func_8002235C`,
-  `func_80023EA8`, `func_80025900`, `func_80026B04`, `func_800289A0`, `func_80029608`, `func_80029C18`, `func_8002A6E8`, `func_8002AEE4`,
-  `func_8002C0C4`, `func_8002CBDC`, `func_8002D50C`, `func_8002D9A0`, `func_8002E3D0`, `func_8002D464`, `func_8002D4B8`, `func_8005BCE4`.
-- **Main, link math through scratch `0x70` only, or with no recognised buffer word:** `func_80022A94`, `func_8002466C`, `func_8002626C`
+  `Load_screen_expand_ring` and `Load_screen_close_ring` above; all three of those also use `D_800991D8`).
+- **Main, link math plus scratch `0x3C`:** `Model_draw_entry_mode1`, `Mesh_draw_indexed_colours`. **Functions that only name scratch `0x3C` / `0x70` without both masks in the scan** (they may link by another form): `Tile_draw`, `Tile_draw_subdivided`,
+  `Model_draw_entry_mode0`, `Model_draw_entry_mode2`, `Model_draw_entry_mode3`, `Model_draw_block_bounded`, `Model_draw_jointed_block`, `func_80029C18`, `Mesh_draw_textured`, `Mesh_draw_colour_attributes`,
+  `Mesh_draw_sequential_colours`, `Shadow_draw_queued_quad`, `func_8002D50C`, `func_8002D9A0`, `Model_block_draw`, `func_8002D464`, `func_8002D4B8`, `func_8005BCE4`.
+- **Main, link math through scratch `0x70` only, or with no recognised buffer word:** `Tile_split_quad`, `Model_split_quad`, `func_8002626C`
   (scratch `0x70`), `func_8003A918`, `func_800441CC` (none).
 - **Overlays (all `INCLUDE_ASM`):** st00 `80100614`; st01 `80100A70`; st02 `8010032C`, `8010469C`, `8010592C`; st05 `80102944`; st09
   `801174E0`; st0a `80101BB4`; st0b `80101110`, `80101E90`, `80117F30`; st0e `8010E424`; st11 `801090A8`; st14 `80112868`; st17

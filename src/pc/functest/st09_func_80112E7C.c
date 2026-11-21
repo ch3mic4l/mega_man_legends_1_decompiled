@@ -88,8 +88,8 @@ void functest_st09_func_80112E7C(void){
     static const u32 contacts[]={0,1,0x02000000,0x04000000,0x08000000,0x10000000,0x20000000,0x3E000000,(1u<<31),0xDEADBEEF};
     static const u8 states[]={0,1,0x80,0xFF},flags[]={0,1,0x80,0x81},timers[]={0,0x7F,0x95,0x96,0xFF};
     static const u16 lives[]={0,1,0x8000};static const s32 replies[]={0,1,-1,0x10000,0x18000};
-    u8 saved[SIZE],saved_tables[48];s16 saved_angle=D_800B5206[0];unsigned c,s,f,l,a,r,v,t,m;
-    memcpy(saved,ps1ram+BASE,SIZE);memcpy(saved_tables,D_8011E278,48);
+    u8 saved[SIZE];u16 saved_e278[12],saved_e290[12];s16 saved_angle=D_800B5206[0];unsigned c,s,f,l,a,r,v,t,m;
+    memcpy(saved,ps1ram+BASE,SIZE);memcpy(saved_e278,D_8011E278,sizeof saved_e278);memcpy(saved_e290,D_8011E290,sizeof saved_e290);
     for(r=0;r<12;r++){D_8011E278[r]=(u16)(0xA100+r*7);D_8011E290[r]=(u16)(0xB180+r*11);}
     ft_gen_hook=call;ft_hook_debris=call;ft_hook_pool=release;
     for(c=0;c<10;c++)for(s=0;s<4;s++)for(f=0;f<4;f++)for(l=0;l<3;l++)for(a=0;a<2;a++)
@@ -97,5 +97,5 @@ void functest_st09_func_80112E7C(void){
     for(r=0;r<6;r++)for(v=0;v<5;v++)for(t=0;t<5;t++)for(m=0;m<2;m++)for(f=0;f<2;f++)
         exercise(0,1,(u8)(1|f*0x80),0,0,r,replies[v],timers[t],m);
     ft_gen_hook=NULL;ft_hook_debris=NULL;ft_hook_pool=NULL;
-    memcpy(ps1ram+BASE,saved,SIZE);memcpy(D_8011E278,saved_tables,48);D_800B5206[0]=saved_angle;
+    memcpy(ps1ram+BASE,saved,SIZE);memcpy(D_8011E278,saved_e278,sizeof saved_e278);memcpy(D_8011E290,saved_e290,sizeof saved_e290);D_800B5206[0]=saved_angle;
 }

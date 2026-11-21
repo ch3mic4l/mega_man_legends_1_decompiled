@@ -167,7 +167,7 @@ The eight functions above are fresh misses; all other rows are untried forms.
 |---|---|---:|---|
 | `func_8002C794` | func_8002C794 (main/game_8002C794) (nonmatching): 64 differing lines, size 304 vs 312 bytes (score 2170) | 0.10 | Packed queue fields/count alias schedule; complete-arm and typed-queue forms already logged (solsw51/69). |
 | `func_8002C8CC` | func_8002C8CC (main/game_8002C794) (nonmatching): 47 differing lines, size 320 vs 324 bytes (score 1858) | 0.10 | Queue/index alias schedule; typed cursor and duplicated tails already logged (solsw51/69). |
-| `func_8002CBDC` | func_8002CBDC (main/game_8002C794) (nonmatching): 7 differing lines, size 984 vs 968 bytes (score 433) | 0.10 | Defined GTE input requires initialized padding; unwritten halfword reads are not a permitted match (retry4a, solsw51/69). |
+| `Shadow_draw_queued_quad` | Shadow_draw_queued_quad (main/game_8002C794) (nonmatching): 7 differing lines, size 984 vs 968 bytes (score 433) | 0.10 | Defined GTE input requires initialized padding; unwritten halfword reads are not a permitted match (retry4a, solsw51/69). |
 | `func_8002D320` | func_8002D320 (main/game_8002D004) (nonmatching): 44 differing lines, size 232 vs 228 bytes (score 2025) | 0.11 | Record address order and helper frame; previous register forms logged (retry11b, solsw4). |
 | `func_8002D464` | func_8002D464 (main/game_8002D004) (nonmatching): 8 differing lines (score 245) | 0.10 | Never-false branch device; scalar-for-array replacement is refused (retry11b, solsw4). |
 | `func_8002D50C` | func_8002D50C (main/game_8002D004) (nonmatching): 78 differing lines, size 1176 vs 1172 bytes (score 1884) | 0.09 | Vector work-slot halves and setup; preserve defined output storage (retry11b, solsw4). |
@@ -197,7 +197,7 @@ These fourteen entries were screened rather than assigned another old form:
 |---|---|---|
 | func_8002DD1C | Its baseline MATCH uses the explicitly refused two-local pair copy (11-02). Honest aggregate/copy forms and the prior large search are logged. | mainrule1, maineighteenth1, retry14a |
 | func_80045FE4 / func_80046008 | Exact dead-result copy needs redundant branches; width/temp variants are already measured. Both are the same 36-byte family. | mainbig4, mainnineteenth1, retry3a |
-| func_8002CBDC | Four GTE-read padding halves require initialization; dropping their stores reads never-assigned bytes. | mainninth2, retry4a, solsw51/69 |
+| Shadow_draw_queued_quad | Four GTE-read padding halves require initialization; dropping their stores reads never-assigned bytes. | mainninth2, retry4a, solsw51/69 |
 | func_8002D464 | Never-false branch is refused; current array count contract leaves the known absolute-address/CSE barrier. No new compiler approval. | lane4b, maineighteenth1, retry11b |
 | func_8002C794 / func_8002C8CC | Real queue-record forms and arm duplication were already tried. Their closer scalar-count forms lose the required overlap order; manufactured array/count aliases are not a promotion. | mainsecond2, mainretry3, retry4a, solsw51/69 |
 | func_8002D50C | Original GTE reads include unwritten vector storage, which defined C initializes; the unit also has an absolute scalar/array addressing gap. | mainbig5, retry11b |

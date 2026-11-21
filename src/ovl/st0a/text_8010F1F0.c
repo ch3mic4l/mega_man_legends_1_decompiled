@@ -22,7 +22,7 @@ void func_80113A68(StgRec *);
 void func_80113AA4(StgRec *arg0);
 void func_80113988(StgRec *);
 void func_8010BB90(StgRec *);
-s16 func_80107330(StgRec *, s32);
+s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
@@ -178,23 +178,23 @@ extern u32 D_80115EF0[];
 void func_80104A18(ObjHdr *arg0);
 void func_80104DD0(StgRec *arg0);
 extern u32 D_80115F20[];
-void func_80104DF0(StgRec *arg0);
+void Stg_idle_run(StgRec *arg0);
 extern u8 D_80115F30[][16];
 s32 func_801072E0(s32);
-void func_80104E2C(StgRec *arg0);
-s32 func_80107240(s32);
-void func_80104E9C(StgRec *arg0);
-void func_80104F10(StgRec *arg0);
+void Stg_idle_wait_start(StgRec *arg0);
+s32 Stg_near_action_anim(s32);
+void Stg_idle_wait(StgRec *arg0);
+void Stg_idle_action_end(StgRec *arg0);
 void func_80104F78(StgRec *arg0);
 extern u32 D_80115F70[];
-void func_80104F94(StgRec *arg0);
+void Stg_near_mode1_run(StgRec *arg0);
 void func_80104FD0(StgRec *arg0);
 extern u8 D_80115FDC[][16];
 extern u8 D_80115F9C[];
-s32 func_801072F0(u8);
+s32 Stg_near_walk_anim(u8);
 extern u8 D_80115FFC[];
 void func_80105028(StgRec *arg0);
-u8 func_80107380(StgRec *, s32, s32);
+u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_8010518C(StgRec *arg0);
 void func_80105270(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
@@ -206,7 +206,7 @@ void func_801054DC(StgRec *arg0);
 void func_80105598(StgRec *arg0);
 void func_8010563C(StgRec *arg0);
 extern u32 D_8011600C[];
-void func_80105680(StgRec *arg0);
+void Stg_near_mode2_run(StgRec *arg0);
 void func_801056BC(StgRec *arg0);
 extern u8 D_80116038[][16];
 extern u8 D_80116028[];
@@ -215,14 +215,14 @@ void func_80105B60(StgRec *arg0);
 void func_80105B88(StgRec *arg0);
 void func_80105C30(StgRec *arg0);
 extern u32 D_80116068[];
-void func_80105CBC(StgRec *arg0);
-void func_80105CF8(StgRec *arg0);
+void Stg_wander_run(StgRec *arg0);
+void Stg_wander_init(StgRec *arg0);
 void func_8010611C(StgRec *arg0);
-void func_80106144(StgRec *arg0);
-void func_801061EC(StgRec *arg0);
-void func_80106250(StgRec *arg0);
+void Stg_wander_circle(StgRec *arg0);
+void Stg_wander_turn(StgRec *arg0);
+void Stg_wander_turn_away(StgRec *arg0);
 extern u32 D_801160D4[];
-void func_801062A0(StgRec *arg0);
+void Stg_near_mode4_run(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
 void func_801062DC(StgRec *arg0);
 extern s8 D_800987B0[];
@@ -231,17 +231,17 @@ void func_8010649C(StgRec *arg0);
 u8 func_80106540(StgRec *);
 void func_801065C4(StgRec *arg0);
 extern u32 D_801160E4[];
-void func_80106688(StgRec *arg0);
+void Stg_near_mode5_run(StgRec *arg0);
 void func_801066C4(StgRec *arg0);
 void func_801067B0(StgRec *arg0);
 void func_80106884(StgRec *arg0);
 extern u32 D_801160F0[];
-void func_80106948(StgRec *arg0);
+void Stg_near_mode6_run(StgRec *arg0);
 void func_80106984(StgRec *arg0);
 void func_80106AD8(StgRec *arg0);
 void func_80106B28(StgRec *arg0);
 extern u32 D_80116108[];
-void func_80106B8C(StgRec *arg0);
+void Stg_near_mode7_run(StgRec *arg0);
 u32 func_8003A13C(void);
 void func_80106D28(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
@@ -250,17 +250,14 @@ void func_80106E68(StgRec *arg0);
 extern u8 D_800B51BA;
 void func_80106EC0(StgRec *arg0);
 extern u32 D_8011611C[];
-void func_80106F94(StgRec *arg0);
+void Stg_near_mode8_run(StgRec *arg0);
 void func_80106FD0(StgRec *arg0);
 void func_801070B8(StgRec *arg0);
 void func_80107138(StgRec *arg0);
 extern u32 D_800B5334;
-void func_801071D8(StgRec *arg0);
-s32 func_80107240(s32 arg0);
+void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_801072E0(s32 arg0);
-s32 func_801072F0(u8 arg0);
 extern u8 D_80115E74[];
-s16 func_80107330(StgRec *arg0, s32 arg1);
 void func_8002F9EC(u8 *rec, u8 *key);
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
@@ -303,241 +300,245 @@ void func_8010FA0C(StgRec *, StgTimerRec *, s32);
 void func_8010FBD0(StgRec *, StgTimerRec *);
 
 /* Scripted step, state in f08, driven by the owner record owner (its f9 and f10, a step and a count) and the timer record timer. 0: mask 2 set in f00; func_8002F9C4 (record, NULL); f158 = 0x01400140, the word at +0x15C = 0x140, f15E = 0x4210; fAC = 1, f78 = 0, fAD = 0xFF; func_8010FA0C (record, timer, 0); f09, state and f0B = 0; advance. 1: fAD = 0xFF; at owner f9 = 2, f10 = 10 / 40 selects func_8010FA0C row 1 / 2 and f10 = 45 advances. 2: while fA7 is not -1 and fA4 >= 0x25 func_8002FEA4 (record, 0x48, 0, 0); at f9 = 3, f10 = 1: row 4, advance. 3: fAC = 2. 4: func_8002FEA4 (record, 0x40, 0, 0); at fA7 = -1 advance. 5: fAC = 7. 6: at f9 = 4: f10 = 0x3C row 3, 0x82 row 4, 0x8C advance. 7: fAC = 3, row 5. 8: at f9 = 4, f10 = 0x96 row 6; at f9 = 5, f10 = 1 row 8 and advance. 9: fAC = 4, fAD = 0xFF; at f9 = 5, f10 = 0x6E advance. 10: f10 = 0x78 row 7; func_8002FEA4 (record, 0xA0, 0, 0); at fA7 = -1 row 8 and advance. 11: fAC = 8. 12: at f9 = 6, f10 = 1: fAC = 5, row 0xA, advance. 13: fAD = 0xFF; f10 = 0xC8, 0x104, 0x6E, 0xA row 9; 0x15E row 9 and advance; 0x136, 0x64, 0xF0, 0xAA row 0xA. 14: at f9 = 6, f10 = 0x168 row 0xA; at f9 = 7, f10 = 0xA advance. 15: fAC = 6. 16: when fA4 >= 0x12: f56 += 0x14 and func_8002FEA4 (record, -0xA0, 0, 0). */
-void func_8010F1F0(StgRec *r, StgOwnerRec *owner, StgTimerRec *timer) {
-    switch (r->f08) {
+/* Run the first scripted actor's movement and animation.
+ * Select cues when the scene owner's phase and tick reach their marks. */
+void Stg_step_timed_scene_actor(StgRec *actor, StgOwnerRec *owner, StgTimerRec *timer) {
+    switch (actor->f08) {
     case 0:
-        r->f00 |= 2;
-        func_8002F9C4((u8 *)r, NULL);
-        r->f158 = 0x01400140;
+        actor->f00 |= 2;
+        func_8002F9C4((u8 *)actor, NULL);
+        actor->f158 = 0x01400140;
         /* The word store and the halfword store over its upper half are kept as the original has them. */
-        STG_SET_SCALEZ_COLOUR(r, 0x140, 0);
-        r->f15E = 0x4210;
-        r->fAC = 1;
-        r->f78 = 0;
-        r->fAD = 0xFF;
-        func_8010FA0C(r, timer, 0);
-        r->f09 = 0;
-        r->state = 0;
-        r->f0B = 0;
-        r->f08++;
+        STG_SET_SCALEZ_COLOUR(actor, 0x140, 0);
+        actor->f15E = 0x4210;
+        actor->fAC = 1;
+        actor->f78 = 0;
+        actor->fAD = 0xFF;
+        func_8010FA0C(actor, timer, 0);
+        actor->f09 = 0;
+        actor->state = 0;
+        actor->f0B = 0;
+        actor->f08++;
         break;
     case 1:
-        r->fAD = 0xFF;
+        actor->fAD = 0xFF;
         if (owner->f9 == 2) {
             switch (owner->f10) {
             case 10:
-                func_8010FA0C(r, timer, 1);
+                func_8010FA0C(actor, timer, 1);
                 break;
             case 40:
-                func_8010FA0C(r, timer, 2);
+                func_8010FA0C(actor, timer, 2);
                 break;
             case 45:
-                r->f08++;
+                actor->f08++;
                 break;
             }
         }
         break;
     case 2:
-        if (r->fA7 != -1 && r->fA4 >= 0x25) {
-            func_8002FEA4((u8 *)r, 0x48, 0, 0);
+        if (actor->fA7 != -1 && actor->fA4 >= 0x25) {
+            func_8002FEA4((u8 *)actor, 0x48, 0, 0);
         }
         if (owner->f9 == 3 && owner->f10 == 1) {
-            func_8010FA0C(r, timer, 4);
-            r->f08++;
+            func_8010FA0C(actor, timer, 4);
+            actor->f08++;
         }
         break;
     case 3:
-        r->fAC = 2;
-        r->f08++;
+        actor->fAC = 2;
+        actor->f08++;
         break;
     case 4:
-        func_8002FEA4((u8 *)r, 0x40, 0, 0);
-        if (r->fA7 == -1) {
-            r->f08++;
+        func_8002FEA4((u8 *)actor, 0x40, 0, 0);
+        if (actor->fA7 == -1) {
+            actor->f08++;
         }
         break;
     case 5:
-        r->fAC = 7;
-        r->f08++;
+        actor->fAC = 7;
+        actor->f08++;
         break;
     case 6:
         if (owner->f9 == 4) {
             switch (owner->f10) {
             case 0x3C:
-                func_8010FA0C(r, timer, 3);
+                func_8010FA0C(actor, timer, 3);
                 break;
             case 0x82:
-                func_8010FA0C(r, timer, 4);
+                func_8010FA0C(actor, timer, 4);
                 break;
             case 0x8C:
-                r->f08++;
+                actor->f08++;
                 break;
             }
         }
         break;
     case 7:
-        r->fAC = 3;
-        func_8010FA0C(r, timer, 5);
-        r->f08++;
+        actor->fAC = 3;
+        func_8010FA0C(actor, timer, 5);
+        actor->f08++;
         break;
     case 8:
         if (owner->f9 == 4 && owner->f10 == 0x96) {
-            func_8010FA0C(r, timer, 6);
+            func_8010FA0C(actor, timer, 6);
             break;
         }
         if (owner->f9 == 5 && owner->f10 == 1) {
-            func_8010FA0C(r, timer, 8);
-            r->f08++;
+            func_8010FA0C(actor, timer, 8);
+            actor->f08++;
         }
         break;
     case 9:
-        r->fAC = 4;
-        r->fAD = 0xFF;
+        actor->fAC = 4;
+        actor->fAD = 0xFF;
         if (owner->f9 == 5 && owner->f10 == 0x6E) {
-            r->f08++;
+            actor->f08++;
         }
         break;
     case 10:
         if (owner->f10 == 0x78) {
-            func_8010FA0C(r, timer, 7);
+            func_8010FA0C(actor, timer, 7);
         }
-        func_8002FEA4((u8 *)r, 0xA0, 0, 0);
-        if (r->fA7 == -1) {
-            func_8010FA0C(r, timer, 8);
-            r->f08++;
+        func_8002FEA4((u8 *)actor, 0xA0, 0, 0);
+        if (actor->fA7 == -1) {
+            func_8010FA0C(actor, timer, 8);
+            actor->f08++;
         }
         break;
     case 11:
-        r->fAC = 8;
-        r->f08++;
+        actor->fAC = 8;
+        actor->f08++;
         break;
     case 12:
         if (owner->f9 == 6 && owner->f10 == 1) {
-            r->fAC = 5;
-            func_8010FA0C(r, timer, 0xA);
-            r->f08++;
+            actor->fAC = 5;
+            func_8010FA0C(actor, timer, 0xA);
+            actor->f08++;
         }
         break;
     case 13:
-        r->fAD = 0xFF;
+        actor->fAD = 0xFF;
         switch (owner->f10) {
         case 0xC8:
         case 0x104:
         case 0x6E:
         case 0xA:
-            func_8010FA0C(r, timer, 9);
+            func_8010FA0C(actor, timer, 9);
             break;
         case 0x15E:
-            func_8010FA0C(r, timer, 9);
-            r->f08++;
+            func_8010FA0C(actor, timer, 9);
+            actor->f08++;
             break;
         case 0x136:
         case 0x64:
         case 0xF0:
         case 0xAA:
-            func_8010FA0C(r, timer, 0xA);
+            func_8010FA0C(actor, timer, 0xA);
             break;
         }
         break;
     case 14:
         if (owner->f9 == 6 && owner->f10 == 0x168) {
-            func_8010FA0C(r, timer, 0xA);
+            func_8010FA0C(actor, timer, 0xA);
             break;
         }
         if (owner->f9 == 7 && owner->f10 == 0xA) {
-            r->f08++;
+            actor->f08++;
         }
         break;
     case 15:
-        r->fAC = 6;
-        r->f08++;
+        actor->fAC = 6;
+        actor->f08++;
         break;
     case 16:
-        if (r->fA4 >= 0x12) {
-            r->f56 = r->f56 + 0x14;
-            func_8002FEA4((u8 *)r, -0xA0, 0, 0);
+        if (actor->fA4 >= 0x12) {
+            actor->f56 = actor->f56 + 0x14;
+            func_8002FEA4((u8 *)actor, -0xA0, 0, 0);
         }
         break;
     }
 }
 
 /* Scripted step, state in f08, driven by the owner record owner and the timer record timer. 0: mask 2 set in f00; func_8002F9C4 (record, NULL); f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210; fAC = 0x10, f78 = 0, fAD = 0xFF; func_8010FA0C (record, timer, 1); func_8010FBD0 (record, timer); f09, state and f0B = 0; advance. 1: at owner f9 = 0: f10 = 0x2D or 0x5F row 0, 0x41 or 0xEB row 1; at f9 = 1 and f7 = 1: row 0, timer f0 = 0, advance. 2: fAC = 0x11, advance into 3. 3: when owner f7 = 2 advance. 4: timer f0 = 0, fAC = 0x12, advance. 5: when timer f0 >= 0x1F owner f7 = 3; f0 counts up; at fA7 = -1 advance; when fA4 >= 0x10 func_8002FEA4 (record, -0x37, 0, 0). 6: fAC = 0x13, row 2, advance. 7: func_80031824 on the record at timer f14, advance. 8: nothing. After the switch, while f08 (as updated) is below 6: func_8002C8CC (record, 0x40, 0x200, 0). */
-void func_8010F774(StgRec *r, StgOwnerRec *owner, StgTimerRec *timer) {
-    switch (r->f08) {
+/* Run the second scripted actor's cues and animation.
+ * Advance on the owner's phase and handshake, then release the linked record. */
+void Stg_step_scene_actor_reply(StgRec *actor, StgOwnerRec *owner, StgTimerRec *timer) {
+    switch (actor->f08) {
     case 0:
-        r->f00 |= 2;
-        func_8002F9C4((u8 *)r, NULL);
-        r->f158 = 0x02000200;
+        actor->f00 |= 2;
+        func_8002F9C4((u8 *)actor, NULL);
+        actor->f158 = 0x02000200;
         /* The word store and the halfword store over its upper half are kept as the original has them: one store of the final word 0x42100200 changes 36 listing lines and the size. */
-        STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
-        r->f15E = 0x4210;
-        r->fAC = 0x10;
-        r->f78 = 0;
-        r->fAD = 0xFF;
-        func_8010FA0C(r, timer, 1);
-        func_8010FBD0(r, timer);
-        r->f09 = 0;
-        r->state = 0;
-        r->f0B = 0;
-        r->f08++;
+        STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
+        actor->f15E = 0x4210;
+        actor->fAC = 0x10;
+        actor->f78 = 0;
+        actor->fAD = 0xFF;
+        func_8010FA0C(actor, timer, 1);
+        func_8010FBD0(actor, timer);
+        actor->f09 = 0;
+        actor->state = 0;
+        actor->f0B = 0;
+        actor->f08++;
         break;
     case 1:
         if (owner->f9 == 0) {
             switch (owner->f10) {
             case 0x2D:
             case 0x5F:
-                func_8010FA0C(r, timer, 0);
+                func_8010FA0C(actor, timer, 0);
                 break;
             case 0x41:
             case 0xEB:
-                func_8010FA0C(r, timer, 1);
+                func_8010FA0C(actor, timer, 1);
                 break;
             }
         } else if (owner->f9 == 1 && owner->f7 == 1) {
-            func_8010FA0C(r, timer, 0);
+            func_8010FA0C(actor, timer, 0);
             timer->f0 = 0;
-            r->f08++;
+            actor->f08++;
         }
         break;
     case 2:
-        r->fAC = 0x11;
-        r->f08++;
+        actor->fAC = 0x11;
+        actor->f08++;
     case 3: /* case 2 falls through */
         if (owner->f7 == 2) {
-            r->f08++;
+            actor->f08++;
         }
         break;
     case 4:
         timer->f0 = 0;
-        r->fAC = 0x12;
-        r->f08++;
+        actor->fAC = 0x12;
+        actor->f08++;
         break;
     case 5:
         if (timer->f0 >= 0x1F) {
             owner->f7 = 3;
         }
         timer->f0 = timer->f0 + 1;
-        if (r->fA7 == -1) {
-            r->f08++;
+        if (actor->fA7 == -1) {
+            actor->f08++;
         }
-        if (r->fA4 >= 0x10) {
-            func_8002FEA4((u8 *)r, -0x37, 0, 0);
+        if (actor->fA4 >= 0x10) {
+            func_8002FEA4((u8 *)actor, -0x37, 0, 0);
         }
         break;
     case 6:
-        r->fAC = 0x13;
-        func_8010FA0C(r, timer, 2);
-        r->f08++;
+        actor->fAC = 0x13;
+        func_8010FA0C(actor, timer, 2);
+        actor->f08++;
         break;
     case 7:
         func_80031824(PS1_P(u8, timer->f14));
-        r->f08++;
+        actor->f08++;
         break;
     case 8:
         break;
     }
-    if (r->f08 < 6) {
-        func_8002C8CC((u8 *)r, 0x40, 0x200, 0);
+    if (actor->f08 < 6) {
+        func_8002C8CC((u8 *)actor, 0x40, 0x200, 0);
     }
 }
 
@@ -1311,9 +1312,8 @@ void func_80051BAC(u8 *rec);
 /* Projectile step: adds f44/f46/f48 shifted left 8 to f1C/f20/f24, stores the high halfwords of those into pos and the halfwords at
  * +0xAC/+0xAE/+0xB0, adds f4C/f4E/f50 to f44/f46/f48 and caps f46 at 0x3200. Counts
  * f0B down; at 0 it calls func_801118B4 and releases the record (func_800318D8), otherwise sets state 3 and calls func_80051BAC.
- * FUNCTIONAL: this C was MATCHING with a named const local with no loop to hold it in a register (D4, refused);
- * kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit c0523594d is the equivalence proof. */
-#ifdef NON_MATCHING
+ * Functest st0a_func_80111680. */
+/* FAKEMATCH(ps1-split, parked-const, edited body): the high halves of f1C/f20/f24 through PS1_GET_WORD_HI_U16 (R1, user 2026-11-19); the f46 cap parked in a local with no loop (D4, refused 2026-11-04) */
 void func_80111680(StgRec *rec) {
     /* device: const local without a loop (D4), refused 2026-11-04 */
     s32 cap = 0x3200; /* the most f46 (the Y velocity) may reach; not const: const breaks the match */
@@ -1325,11 +1325,11 @@ void func_80111680(StgRec *rec) {
     rec->f20 += (u32)(s32)rec->f46 << 8;
     rec->f24 += (u32)(s32)rec->f48 << 8;
     /* the new position is published before the velocities step: pos and +0xAC..+0xB0 show this frame's position */
-    tx = *(u16 *)((u8 *)rec + 0x1E) /* PS1-layout */;
-    ty = *(u16 *)((u8 *)rec + 0x22) /* PS1-layout */;
-    tz = *(u16 *)((u8 *)rec + 0x26) /* PS1-layout */;
+    tx = PS1_GET_WORD_HI_U16(rec->f1C);
+    ty = PS1_GET_WORD_HI_U16(rec->f20);
+    tz = PS1_GET_WORD_HI_U16(rec->f24);
     rec->pos.x = tx;
-    *(u16 *)((u8 *)rec + 0xAC) = tx; /* PS1-layout */
+    STG_SET_BYTE_PAIR_HALF(rec->fAC, rec->fAD, tx);
     rec->pos.y = ty;
     rec->fAE = ty;
     rec->pos.z = tz;
@@ -1349,9 +1349,6 @@ void func_80111680(StgRec *rec) {
     rec->state = 3;
     func_80051BAC((u8 *)rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80111680);
-#endif
 
 /* If (fC4 & 0x1A000000) is nonzero, func_80049C24(rec) != 0 or f7C != 0: func_801118B4(rec),
  * func_800318D8(rec) and return. Otherwise fix2 = fix, pos2 = pos, and the matrix at rec + 0x8C =

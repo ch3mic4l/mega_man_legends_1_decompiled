@@ -15,8 +15,8 @@ extern u32 Shl02_state_handlers[];
 /* Calls the handler at Shl02_state_handlers[f08] with the record, then func_80051BAC(rec). */
 /* Runs the shell state selected by f08, then queues its contact target and clears f7C.
  * Called by the shell overlay entry table; the state table is local to this shell.
- * Proposed Stg_dispatch_and_queue_contact; family copies outside this pool. */
-void func_800D8804(StgRec *rec) {
+ * Family name; the main and stage copies keep their address names (other lanes). */
+void Stg_dispatch_and_queue_contact(StgRec *rec) {
     PS1_FN(StgFn, Shl02_state_handlers[rec->f08])(rec);
     func_80051BAC((u8 *)rec);
 }
@@ -24,7 +24,7 @@ void func_800D8804(StgRec *rec) {
 s32 func_8001A050(s32 id, StgPos *pos);
 void func_8002F9C4(u8 *, u8 *);
 extern u8 D_800D9008[];
-void func_800D8F08(StgRec *rec, s32 mode);
+void Stg_shot_fx_spawn(StgRec *rec, s32 mode);
 void Stg_near_obj_register(StgRec *obj);
 
 /* Initializes an aimed shot using its heading and the player's spread and speed settings.
@@ -120,62 +120,62 @@ void Shl_initialize_aimed_shot(StgRec *shot) {
     func_8002F9C4((u8 *)shot, NULL);
     shot->f0B = func_80037634(D_800B51B0, 2);
     shot->f08++;
-    func_800D8F08(shot, 0);
+    Stg_shot_fx_spawn(shot, 0);
     Stg_near_obj_register(shot);
     func_8001A050(0x120, &shot->pos);
 }
 
 void func_800318D8(u8 *arg0);
-/* When func_80037694(r, 0) is nonzero or the halfword f7C is nonzero: func_800318D8(r) if f03 &
- * 0x40 else func_80031930(r), then func_800D8F08(r, 1) and return. Otherwise saves f1C, f20,
+/* When func_80037694(shot, 0) is nonzero or the halfword f7C is nonzero: func_800318D8(shot) if f03 &
+ * 0x40 else func_80031930(shot), then Stg_shot_fx_spawn(shot, 1) and return. Otherwise saves f1C, f20,
  * f24, f28 and pos into the words at +0x34, +0x38, +0x3C, +0x40 and the copy at +0x2C; if the
  * byte f0B (post-decremented) was nonzero, adds f44/f46/f48 << 8 to f1C/f20/f24, stores their
- * high halfwords into pos and the copies at +0xAC, fAE, fB0, and calls Stg_near_obj_register(r);
+ * high halfwords into pos and the copies at +0xAC, fAE, fB0, and calls Stg_near_obj_register(shot);
  * if f0B was 0, calls func_800318D8 (f03 & 0x40) or func_80031930 and returns. */
 /* Updates the aimed shot and its saved positions, then registers its collision span.
  * Contact emits a shot effect and releases the slot; an expired lifetime also releases it.
- * Proposed Shl_update_aimed_shot; family copies outside this pool. */
-void func_800D8C4C(StgRec *r) {
-    u32 x;
-    u32 y;
-    u32 z;
+ * Family name; the stage copies keep their address names for now (lane6 files). */
+void Shl_update_aimed_shot(StgRec *shot) {
+    u32 pos_x;
+    u32 pos_y;
+    u32 pos_z;
 
-    if ((func_80037694((u8 *)r, 0) != 0) || (r->f7C != 0)) {
-        if (r->f03 & 0x40) {
-            func_800318D8((u8 *)r);
+    if ((func_80037694((u8 *)shot, 0) != 0) || (shot->f7C != 0)) {
+        if (shot->f03 & 0x40) {
+            func_800318D8((u8 *)shot);
         } else {
-            func_80031930((u8 *)r);
+            func_80031930((u8 *)shot);
         }
-        func_800D8F08(r, 1);
+        Stg_shot_fx_spawn(shot, 1);
         return;
     }
-    r->f34 = r->f1C;
-    PS1_SET_HALF_PAIR_WORD(r->f38.x, r->f38.y, r->f20); /* the words at +0x38 and +0x3C */
-    PS1_SET_HALF_PAIR_WORD(r->f38.z, r->f38.w, r->f24);
-    r->f40 = r->f28;
-    *(StgPos *)((u8 *)r + 0x2C) = r->pos; /* PS1-layout: the copy of the position at +0x2C */
-    if (r->f0B-- != 0) {
-        r->f1C += (u32)(s32)r->f44 << 8;
-        r->f20 += (u32)(s32)r->f46 << 8;
-        r->f24 += (u32)(s32)r->f48 << 8;
-        x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
-        y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
-        z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
-        r->pos.x = x;
-        PS1_SET_BYTE_PAIR_HALF(r->fAC, r->fAD, x); /* fAC/fAD as one halfword */
-        r->pos.y = y;
-        r->fAE = y;
-        r->pos.z = z;
-        r->fB0 = z;
+    shot->f34 = shot->f1C;
+    PS1_SET_HALF_PAIR_WORD(shot->f38.x, shot->f38.y, shot->f20); /* the words at +0x38 and +0x3C */
+    PS1_SET_HALF_PAIR_WORD(shot->f38.z, shot->f38.w, shot->f24);
+    shot->f40 = shot->f28;
+    *(StgPos *)((u8 *)shot + 0x2C) = shot->pos; /* PS1-layout: the copy of the position at +0x2C */
+    if (shot->f0B-- != 0) {
+        shot->f1C += (u32)(s32)shot->f44 << 8;
+        shot->f20 += (u32)(s32)shot->f46 << 8;
+        shot->f24 += (u32)(s32)shot->f48 << 8;
+        pos_x = *(u16 *)((u8 *)shot + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
+        pos_y = *(u16 *)((u8 *)shot + 0x22); /* PS1-layout */
+        pos_z = *(u16 *)((u8 *)shot + 0x26); /* PS1-layout */
+        shot->pos.x = pos_x;
+        PS1_SET_BYTE_PAIR_HALF(shot->fAC, shot->fAD, pos_x); /* fAC/fAD as one halfword */
+        shot->pos.y = pos_y;
+        shot->fAE = pos_y;
+        shot->pos.z = pos_z;
+        shot->fB0 = pos_z;
     } else {
-        if (r->f03 & 0x40) {
-            func_800318D8((u8 *)r);
+        if (shot->f03 & 0x40) {
+            func_800318D8((u8 *)shot);
             return;
         }
-        func_80031930((u8 *)r);
+        func_80031930((u8 *)shot);
         return;
     }
-    Stg_near_obj_register(r);
+    Stg_near_obj_register(shot);
 }
 
 extern s8 D_800B5321;
@@ -214,38 +214,38 @@ u8 *func_80031618(void);
  * the shot's yaw (+0x64) turned a quarter turn (+0x400 for 0x40 and the others, -0x400 for 0x41; & 0xFFF), or 0xFFFF for the kind 0x42 (st05's Stg_shot_fx_spawn). */
 /* Allocates a shot effect at the shot position with its velocity and quarter-turned yaw.
  * The shot kind chooses the effect mode and yaw; called at launch and on contact.
- * Proposed Stg_shot_fx_spawn; family copies outside this pool. */
-void func_800D8F08(StgRec *rec, s32 mode) {
-    StgFx *fx;
+ * Family name; the stage copies keep their address names for now (lane6 files). */
+void Stg_shot_fx_spawn(StgRec *shot, s32 mode) {
+    StgFx *effect;
     s32 kind;
 
-    fx = (StgFx *)func_80031618();
-    if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = 0x85;
-        fx->f1C = rec->pos.x;
-        fx->f1E = rec->pos.y;
-        fx->f20 = rec->pos.z;
-        *(u16 *)((u8 *)fx + 0x30) = rec->f44; /* PS1-layout: halfwords at +0x30, +0x32, +0x34 */
-        *(u16 *)((u8 *)fx + 0x32) = rec->f46; /* PS1-layout */
-        *(u16 *)((u8 *)fx + 0x34) = rec->f48; /* PS1-layout */
+    effect = (StgFx *)func_80031618();
+    if (effect != NULL) {
+        effect->kind = 1;
+        effect->f2 = 0x85;
+        effect->f1C = shot->pos.x;
+        effect->f1E = shot->pos.y;
+        effect->f20 = shot->pos.z;
+        *(u16 *)((u8 *)effect + 0x30) = shot->f44; /* PS1-layout: halfwords at +0x30, +0x32, +0x34 */
+        *(u16 *)((u8 *)effect + 0x32) = shot->f46; /* PS1-layout */
+        *(u16 *)((u8 *)effect + 0x34) = shot->f48; /* PS1-layout */
         /* matching form: the yaw and the byte +3 are stored in every arm of the chain (a switch on f03, or one default store overwritten by the kinds
-         * 0x41/0x42 with a single f03 >= 0x40 && f03 <= 0x42 test for the +0x10, changes the size: 280 B / 248 B against 256). The yaw rec->f64 is
+         * 0x41/0x42 with a single f03 >= 0x40 && f03 <= 0x42 test for the +0x10, changes the size: 280 B / 248 B against 256). The yaw shot->f64 is
          * read again in each arm: caching it in a local changes 36 lines and grows the function from 256 to 264 bytes. */
-        kind = rec->f03;
+        kind = shot->f03;
         if (kind == 0x40) {
-            /* matching form: rec->f64 is read again in each arm; a local cached before the chain changes 36 lines and grows the function from 256 to 264 bytes */
-            fx->f40 = (rec->f64 + 0x400) & 0xFFF;
-            fx->f3 = mode + 0x10;
+            /* matching form: shot->f64 is read again in each arm; a local cached before the chain changes 36 lines and grows the function from 256 to 264 bytes */
+            effect->f40 = (shot->f64 + 0x400) & 0xFFF;
+            effect->f3 = mode + 0x10;
         } else if (kind == 0x41) {
-            fx->f40 = (rec->f64 - 0x400) & 0xFFF;
-            fx->f3 = mode + 0x10;
+            effect->f40 = (shot->f64 - 0x400) & 0xFFF;
+            effect->f3 = mode + 0x10;
         } else if (kind == 0x42) {
-            fx->f40 = 0xFFFF;
-            fx->f3 = mode + 0x10;
+            effect->f40 = 0xFFFF;
+            effect->f3 = mode + 0x10;
         } else {
-            fx->f40 = (rec->f64 + 0x400) & 0xFFF;
-            fx->f3 = mode;
+            effect->f40 = (shot->f64 + 0x400) & 0xFFF;
+            effect->f3 = mode;
         }
     }
 }

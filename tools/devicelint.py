@@ -34,6 +34,7 @@ or character literal is one token, its contents kept); a condition holding a cal
 import argparse
 import bisect
 import collections
+import functools
 import glob
 import os
 import re
@@ -43,6 +44,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fieldmacros  # noqa: E402  (a header's field-list macros: StgRec's regions, m7-rectype1)
 import fakematch  # noqa: E402  (the FAKEMATCH marker classes, user ruling 2026-11-16)
+DEFAULT_INCLUDE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "include")
 
 NEAR = 2                    # a justifying comment within this many lines of the site counts
 
@@ -140,7 +142,8 @@ RULES = [
      "+0x15C word casts are D14's. A named macro call is flagged when it breaks the macros' limits: argument count, fields not on one base or named "
      "twice, a base with a side effect, a non-constant value for a four-field macro, fields not adjacent, aligned and of the macro's widths "
      "(a pad-named member is padding, except SVECTOR's `pad`). The read twin PS1_GET_BYTE_PAIR_HALF / STG_GET_BYTE_PAIR_HALF gets the same limits; "
-     "over two global byte objects (`X[0]`, `Y[0]`) their addresses must be adjacent, the first aligned",
+     "over two global byte objects (`X[0]`, `Y[0]`) their addresses must be adjacent, the first aligned. "
+     "PS1_SET_BYTE_PAIR may also name two adjacent, aligned global objects declared u8 (2026-11-20, question 17)",
      "hand-written cast store over two typed fields, refused 2026-11-08 (retry18 / pairstudy1 / retry20c rulings; named macros allowed; "
      "four-field constant and computed-pair macros allowed 2026-11-10; the three-field computed word PS1_SET_HALF_BYTE_BYTE_WORD 2026-11-10, question 21; "
      "the byte-pair read PS1_GET_BYTE_PAIR_HALF and SVECTOR.pad as a pair field 2026-11-10, questions 31 and 33)", None),
@@ -148,7 +151,9 @@ RULES = [
      "a `/* FAKEMATCH(<class>): ... */` marker (tools/fakematch.py) that names an excluded class (UB: D14, D16, cast-read, f15C-union, "
      "scalar-extern, unset-local, bound-overrun, unprototyped-args, narrow-param), an unknown class or none; a marker with allowed classes "
      "accepts its classes' own rules in that function (D7 for D7/countdown-row/addr-across-call, D5/D6 frame-pad, D1 reload-block, "
-     "D15 carry-temp, D4 parked-const, D13 F354, D3 volatile) and nothing else",
+     "D15 carry-temp, D4 parked-const, D13 F354, D3 volatile) and nothing else; a ps1-split marker (user 2026-11-19, R1/R2) also needs "
+     "its body to call a registered split macro (fakematch.split_macros) and to hold no hand cast of an address, of a byte-offset view "
+     "or a constant-stepped byte pointer, and no local read but never set (a split macro's first argument counts as set)",
      "the FAKEMATCH tier (user 2026-11-16): byte-identical C through a marked style device; never a form a ruling calls UB", None),
     ("D18", "unruled-memory-call",
      "a call to `__builtin_memcpy` or `__builtin_memset` in MATCHING game C",
@@ -1979,7 +1984,8 @@ def field_macro_misuses(fn):
     arguments that are not members of one base (`X->f` / `X.f`, the same X), a field named twice, a base with a side effect (the PC form evaluates it once per
     field), a value that is not a constant where the macro takes constants only, and, where the declarations tell, fields that are not the adjacent, aligned,
     unpadded fields of the macro's widths. A layout the lint cannot read is not checked (as for D16 itself), except in a call that names an array element:
-    each element is resolved to its own offset and width, and a call the lint cannot resolve is refused (`_field_macro_elements`)."""
+    each element is resolved to its own offset and width, and a call the lint cannot resolve is refused (`_field_macro_elements`). The byte-pair read
+    and PS1_SET_BYTE_PAIR also support two globals, whose types and addresses must resolve."""
     body = fn.src.lit[fn.lo:fn.hi]
     if not FIELD_MACRO_CALL.search(body):
         return []
@@ -1999,10 +2005,11 @@ def field_macro_misuses(fn):
             continue
         fields = [re.sub(r"\s+", " ", _unwrap(a)).strip() for a in args[:len(widths)]]
         parts = [LAST_MEMBER.match(f) for f in fields]
-        if m.group(1) == "GET_BYTE_PAIR_HALF" and not any(parts):
+        global_store = name == "PS1_SET_BYTE_PAIR"
+        if (m.group(1) == "GET_BYTE_PAIR_HALF" or global_store) and not any(parts):
             if scope is None:
                 scope, tables = fn_scope(fn), file_tables(fn.src)
-            why = _global_byte_pair(fields, scope, tables)
+            why = _global_byte_pair(fields, scope, tables, store=global_store)
             if why:
                 out.append((ln, text, why))
             continue
@@ -2042,7 +2049,7 @@ def field_macro_misuses(fn):
     return out
 
 
-GLOBAL_BYTE = re.compile(r"([A-Za-z_]\w*)\s*(?:\[\s*0\s*\])?\Z")
+GLOBAL_BYTE = re.compile(r"([A-Za-z_]\w*)\s*(\[\s*0\s*\])?\Z")
 SYMBOL_LINE = re.compile(r"^\s*([A-Za-z_]\w*)\s*=\s*(0x[0-9A-Fa-f]+)\s*;", re.M)
 _SYMBOLS = None
 
@@ -2063,10 +2070,9 @@ def global_address(name):
     return _SYMBOLS.get(name)
 
 
-def _global_byte_pair(fields, scope, tables):
-    """Why a PS1_GET_BYTE_PAIR_HALF call over two global objects is outside the limits, or None (ruling 2026-11-10, question 31: Game_stage and
-    D_800C1B61). Each argument is a global byte object (`X` or `X[0]`, not a local or parameter), declared `s8`/`u8`, the two at adjacent addresses (from
-    their names or the symbol files), the first aligned to the halfword. A call the lint cannot resolve is refused, never passed."""
+def _global_byte_pair(fields, scope, tables, *, store=False):
+    """Check a global byte pair. Q31 permits reading two byte objects. Ruling 2026-11-20 #17 permits storing into two u8 objects,
+    spelled as scalars or as `X[0]` with the absolute-address array declaration. Both addresses must resolve and form an aligned pair."""
     units = []
     for f in fields:
         g = GLOBAL_BYTE.match(f)
@@ -2080,14 +2086,19 @@ def _global_byte_pair(fields, scope, tables):
             return f"the lint cannot read the type of `{f}` (a global pair is resolved, never assumed)"
         if shape[1:] != (0, 0) or PRIM_SIZE.get(shape[0]) != 1:
             return f"`{f}` is not a byte object"
+        if store and tables[2].get(name) != ("u8", 0, int(g.group(2) is not None)):
+            return f"`{f}` is not a global object declared u8"
         addr = global_address(name)
         if addr is None:
             return f"the address of `{name}` is unknown (no D_ name, no symbol file entry)"
         units.append((f, addr))
     if units[0][0] == units[1][0] or units[0][1] == units[1][1]:
         return "a field is named twice"
+    if store and units[1][1] < units[0][1]:
+        return "the global byte objects are in reverse address order"
     if units[0][1] % 2:
-        return f"`{units[0][0]}` is at {units[0][1]:#x}, not aligned to the 2-byte load"
+        operation = "store" if store else "load"
+        return f"`{units[0][0]}` is at {units[0][1]:#x}, not aligned to the 2-byte {operation}"
     if units[1][1] != units[0][1] + 1:
         return f"`{units[1][0]}` is at {units[1][1]:#x}, not right after `{units[0][0]}` (at {units[0][1] + 1:#x}): not adjacent"
     return None
@@ -2476,6 +2487,598 @@ def source_ub_sites(text, names=None, include_dir=None):
     return out
 
 
+# ps1-split (user 2026-11-19, R1/R2): the hand casts a split body may not hold: an access through a pointer cast (`*(T *)&x`,
+# `*(T *)((u8 *)x + K)`, `*(T *)(p + K)`; T not a character type or void: byte access is defined C) and a scalar pointer cast of
+# an address (`(u32 *)&x`, a width view of a field). A struct view passed on (`(SVECTOR *)&rec->pos`) is the view rulings' business. The ruling moves these into a named macro of the record's header
+# (the cast lives only in the macro's PS1 branch). A typed sub-record pointer (`(StgSub *)((u8 *)rec + K)`) is judged by the
+# D7 / view rulings, not here.
+_CHARLIKE = r"(?!(?:const\s+|volatile\s+)*(?:(?:unsigned|signed)\s+)?(?:u8|s8|char|void)\s*\*\s*\))"
+_PTR_CAST = (r"\(\s*" + _CHARLIKE + r"(?:const\s+|volatile\s+)*(?:(?:unsigned|signed)\s+)?(?:struct\s+)?[A-Za-z_]\w*"
+             r"(?:\s+(?:const|volatile))?\s*\*+\s*\)")
+_SCALAR_CAST = (r"\(\s*(?:const\s+|volatile\s+)*(?:(?:unsigned|signed)\s+)?(?:u16|s16|u32|s32|u64|s64|int|short|long|unsigned|signed|"
+                r"float|double)(?:\s+(?:int|long))?(?:\s+(?:const|volatile))?\s*\*+\s*\)")
+SPLIT_CASTS = [
+    # the operand may be an address (`&x`), an expression (`(p + K)`) or a named pointer local (`u8 *p = &rec->f74; *(u32 *)p`, r2 review 2)
+    (re.compile(r"(?<![\w)\]])\*\s*" + _PTR_CAST + r"\s*(?:[&(]|[A-Za-z_]\w*)"),
+     "an access through a pointer cast (`*(T *)&x`, `*(T *)(p + K)`, `*(T *)p`)"),
+    (re.compile(r"(?:^|[=(,?:])\s*" + _SCALAR_CAST + r"\s*&", re.M), "a scalar pointer cast of an address (`(u32 *)&x`, a width view)"),
+]
+
+
+def _macro_args(text, pos):
+    """The top-level arguments (stripped text) of the call whose `(` is at text[pos]."""
+    depth, args, cur = 0, [], pos + 1
+    for i in range(pos, len(text)):
+        c = text[i]
+        if c in "([{":
+            depth += 1
+        elif c in ")]}":
+            depth -= 1
+            if depth == 0:
+                args.append(text[cur:i])
+                break
+        elif c == "," and depth == 1:
+            args.append(text[cur:i])
+            cur = i + 1
+    return [re.sub(r"\s+", "", a) for a in args]
+
+
+_PART = r"(?:\.\s*\w+|\[\s*(?:0[xX][0-9A-Fa-f]+|\d+)\s*\])"
+
+
+def _norm_parts(text):
+    """An lvalue's constant subscripts as C values (`w[03]`, `w[0x3]` and `w[3]` are one element): the one normalizer of member
+    tracking and macro arguments (c_int, C's octal; a token that is no C integer, `08`, stays as written; fix2 review 4)."""
+    def one(d):
+        v = c_int(d.group(1))
+        return "[%d]" % v if v is not None else "[" + d.group(1) + "]"
+    return re.sub(r"\[\s*(0[xX][0-9A-Fa-f]+|\d+)\s*\]", one, re.sub(r"\s+", "", text))
+
+
+_RMW = r"(?:\+\+|--|<<=|>>=|[-+*/%&|^]=)"
+
+
+def _unary_amp(before):
+    """Whether an `&` whose preceding text is `before` is the unary address-of operator (m7-checkhard1, fix3 review 2): True after
+    an operator, an opening bracket, a comma, a statement boundary, `return` or a pointer-type cast `(T *)`; False after an operand
+    (a name, a number, `]`, a postfix `++`/`--`): a binary AND, a read; None after any other `)`: a cast to a non-pointer type or a
+    parenthesised operand, which the scan cannot tell apart."""
+    b = before.rstrip()
+    if not b or re.search(r"(?:[-+*/%<>=!~^|&?:,;{(\[]|\breturn)$", b) and not b.endswith(("++", "--")):
+        return True
+    if b.endswith(")"):
+        return True if re.search(r"\*\s*\)$", b) else None
+    return False
+
+
+def _split_stmt_end(body, pos):
+    """The end of the statement (or `for` clause) holding body[pos]: the next `;`, else the body's end."""
+    end = body.find(";", pos)
+    return len(body) if end < 0 else end
+
+
+_CTRL_KW = ("if", "for", "while", "switch", "do", "else")
+
+
+def _match_close(text, i):
+    """The position just past the bracket that closes the one at text[i] (the text's end when unclosed)."""
+    return _macro_call_end(text, i)
+
+
+class _Flow:
+    """What a ps1-split body's text proves about the order of execution (m7-checkhard1, fix3 review 3: refuse, don't model). A set
+    at `s` is proven to run before a use at `r` only when s < r and:
+    - every conditional region holding s also holds r: the body of an `if` / `else`, a loop or a `switch` (braced or not), the
+      second and third clauses of a `for` header, a `do` tail, and a `do { } while (0)` whose body holds a `break` or `continue`
+      (a plain `do { } while (0)` and a bare `{ }` block are not conditional);
+    - no jump lands between s and r past the set: every label between them is a `case` / `default` whose switch the set
+      provably precedes, or a `goto` target whose every `goto` the set provably precedes;
+    - the full expression holding s has no `&&`, `||` or `?` before s (a short-circuit or `?:` operand may not run).
+    Anything else (two arms that both set it, a loop that always runs) is not proven: the read counts as unset."""
+
+    def __init__(self, body):
+        self.body = body
+        self.regions = []
+        self.labels = []                            # (position, goto label name, or None for `case` / `default`)
+        # a label starts a statement: after `;`, a brace, another label's `:` (`first: read:`), a condition's `)` or `else` / `do`
+        # (m7-checkhard3, checkhard1 r1 review 1); a `?:` operand taken for one is harmless (a name no `goto` uses is never a target)
+        for m in re.finditer(r"(?:^|(?<=[;{}:)])|(?<=\belse)|(?<=\bdo))\s*(?:(case\b[^;:]*|default\s*)|(?!(?:case|default)\b)"
+                             r"([A-Za-z_]\w*)\s*):(?!:)", body):
+            self.labels.append((m.start(), m.group(2)))
+        self.gotos = [(m.start(), m.group(1)) for m in re.finditer(r"\bgoto\s+([A-Za-z_]\w*)", body)]
+        # a jump the scan cannot place (a `goto` to a label it does not find, a computed `goto *p`): nothing is proven
+        known = {n for _, n in self.labels if n}
+        self.unplaced = any(n not in known for _, n in self.gotos) or bool(re.search(r"\bgoto\s*\*", body))
+        self.switches = []                          # (position of `switch`, body start, body end)
+        i = 0
+        while i < len(body):
+            m = re.compile(r"\b(if|for|while|switch|do|else)\b").search(body, i)
+            if not m:
+                break
+            kw, j = m.group(1), m.end()
+            if kw in ("if", "for", "while", "switch"):
+                k = re.compile(r"\s*\(").match(body, j)
+                if not k:
+                    i = j
+                    continue
+                hdr_open = k.end() - 1
+                hdr_end = _match_close(body, hdr_open)
+                if kw == "while" and re.compile(r"\s*;").match(body, hdr_end) and self._do_tail(m.start()):
+                    self.regions.append((hdr_open, hdr_end))          # a do tail: skipped by a break in the body
+                    i = hdr_end
+                    continue
+                if kw == "for":
+                    semi = body.find(";", hdr_open)
+                    if 0 <= semi < hdr_end:
+                        self.regions.append((semi, hdr_end))          # the condition and step clauses
+                st = hdr_end
+            else:
+                st = j
+            end = self._stmt_end(st)
+            if kw == "switch":
+                self.switches.append((m.start(), st, end))
+            if kw == "do":
+                tail = re.compile(r"\s*while\s*\(\s*0\s*\)\s*;").match(body, end)
+                inner = body[st:end]
+                if tail and not re.search(r"\b(?:break|continue)\b", inner):
+                    i = j
+                    continue                                          # a plain do { } while (0): runs once
+            self.regions.append((st, end))
+            i = j
+
+    def _do_tail(self, pos):
+        """Whether the `while` at pos closes a `do` statement."""
+        before = self.body[:pos].rstrip()
+        if not before.endswith("}") and not before.endswith(";"):
+            return False
+        for m in re.finditer(r"\bdo\b", self.body[:pos]):
+            if self._stmt_end(m.end()) <= pos and re.compile(r"\s*$").match(self.body[self._stmt_end(m.end()):pos]):
+                return True
+        return False
+
+    def _stmt_end(self, i):
+        """The end of the statement that starts at body[i] (after blanks)."""
+        b = self.body
+        k = re.compile(r"\s*").match(b, i).end()
+        if k >= len(b):
+            return len(b)
+        if b[k] == "{":
+            return _match_close(b, k)
+        m = re.compile(r"(if|for|while|switch)\b\s*\(").match(b, k)
+        if m:
+            e = self._stmt_end(_match_close(b, m.end() - 1))
+            if m.group(1) == "if":
+                el = re.compile(r"\s*else\b").match(b, e)
+                if el:
+                    e = self._stmt_end(el.end())
+            return e
+        m = re.compile(r"do\b").match(b, k)
+        if m:
+            e = self._stmt_end(m.end())
+            t = re.compile(r"\s*while\s*\(").match(b, e)
+            if t:
+                e = _match_close(b, t.end() - 1)
+                semi = re.compile(r"\s*;").match(b, e)
+                return semi.end() if semi else e
+            return e
+        m = re.compile(r"(?:case\b[^;:]*|default\s*|[A-Za-z_]\w*\s*):(?!:)").match(b, k)
+        if m:
+            return self._stmt_end(m.end())
+        depth = 0
+        for p in range(k, len(b)):
+            c = b[p]
+            if c in "([{":
+                depth += 1
+            elif c in ")]}":
+                if depth == 0:
+                    return p
+                depth -= 1
+            elif c == ";" and depth == 0:
+                return p + 1
+        return len(b)
+
+    def proven(self, s, r, seen=frozenset()):
+        if s >= r or self.unplaced:
+            return False
+        if any(a <= s < b and not a <= r < b for a, b in self.regions):
+            return False
+        for p, name in self.labels:
+            if not s < p < r:
+                continue
+            if name is None:
+                # a `case` / `default`: entered from its switch's header, harmless when the set runs before that header
+                sw = [w for w in self.switches if w[1] <= p < w[2]]
+                if not sw or not self.proven(s, max(sw)[0], seen):
+                    return False
+            elif name in seen or not all(self.proven(s, g, seen | {name}) for g, n in self.gotos if n == name):
+                return False                        # a goto that may run without the set lands between it and the use
+        start = max(self.body.rfind(c, 0, s) for c in ";{}")
+        return not re.search(r"&&|\|\||\?", self.body[start + 1:s])
+
+
+_UNEVALUATED = re.compile(r"\b(?:sizeof|_Alignof|__alignof__|__alignof|typeof|__typeof__|__typeof)\b")
+
+
+_PREFIX_OP = re.compile(r"\s*(?:\+\+|--|[*&+\-!~])")
+_OPERAND_ATOM = re.compile(r"\s*(?:[A-Za-z_]\w*|\d[\w.]*|L?\"(?:\\.|[^\"\\])*\"|L?'(?:\\.|[^'\\])*')")
+_POSTFIX_MEMBER = re.compile(r"\s*(?:\.|->)\s*[A-Za-z_]\w*")
+_POSTFIX_STEP = re.compile(r"\s*(?:\+\+|--)")
+
+
+def _unary_operand_end(body, k):
+    """The end of the unary expression an unparenthesized `sizeof` takes at body[k] (C99 6.5.3: prefix operators, nested
+    `sizeof`/`_Alignof`, then a primary expression with its postfix operators `[...]`, `(...)`, `.m`, `->m`, `++`, `--`), or None
+    when the text there is not one the scan can bound (m7-lintharden1, checkhard3 r1 review 2: `sizeof lo + X(v)` ends at `lo`)."""
+    i = k
+    while True:
+        m = _UNEVALUATED.match(body, i + len(body[i:]) - len(body[i:].lstrip()))
+        if m:
+            i = m.end()
+            continue
+        m = _PREFIX_OP.match(body, i)
+        if m:
+            i = m.end()
+            continue
+        break
+    j = i + len(body[i:]) - len(body[i:].lstrip())
+    if j < len(body) and body[j] == "(":
+        i = _match_close(body, j)
+    else:
+        m = _OPERAND_ATOM.match(body, i)
+        if not m or _UNEVALUATED.fullmatch(m.group(0).strip()):
+            return None
+        i = m.end()
+    while True:
+        j = i + len(body[i:]) - len(body[i:].lstrip())
+        if j < len(body) and body[j] in "[(":
+            i = _match_close(body, j)
+            continue
+        m = _POSTFIX_MEMBER.match(body, i) or _POSTFIX_STEP.match(body, i)
+        if m:
+            i = m.end()
+            continue
+        return i
+
+
+def _unevaluated_spans(body, uncertain=None):
+    """[(start, end)] of the operands of `sizeof`, `_Alignof` and `typeof` in `body`: they are never evaluated, so a store, an address
+    taken or an initializer macro there sets nothing (m7-checkhard3, checkhard1 r1 review 2) and a use there reads nothing. A
+    parenthesized operand ends at its `)`; an operand without parentheses is the unary expression after the keyword (m7-lintharden1,
+    checkhard3 r1 review 2: never the rest of the statement, whose reads are evaluated). Where the scan cannot bound that operand, the
+    span to the statement's end goes to the list `uncertain` instead (when given): it withholds credit for sets, but reads there are
+    still checked."""
+    out = []
+    for m in _UNEVALUATED.finditer(body):
+        k = re.compile(r"\s*").match(body, m.end()).end()
+        if k < len(body) and body[k] == "(" and m.group(0) != "sizeof":
+            out.append((m.start(), _match_close(body, k)))
+            continue
+        end = _unary_operand_end(body, k)       # `sizeof (a)[i]` takes the postfix operators too
+        if end is not None:
+            out.append((m.start(), end))
+        elif uncertain is not None:
+            uncertain.append((m.start(), _split_stmt_end(body, k)))
+    return out
+
+
+def _in_spans(pos, spans):
+    return any(a <= pos < b for a, b in spans)
+
+
+def _unset_uses(body, lc, init_sets, decl=None):
+    """[(pos, text, why)] of the uses of local `lc` in a FAKEMATCH(ps1-split) body that the split rule refuses (fix3: refuse,
+    don't extend). Each textual use of the local, in order, is one of:
+    - a set: a plain `=` store of the whole local or of a whole member / constant-index element (it takes effect at the end of
+      its statement, so `p.vy = p.vy + 1` reads first), the declaration's initializer (or a `static` local), an initializer split
+      macro's first argument or a field store macro's field arguments (`init_sets`: (pos, effect, lvalue): the argument at `pos` is
+      the destination, never a read, and the set takes effect at `effect`, the end of the macro call, so a value argument of the same
+      call that reads the destination still reads it unset; m7-ps1split2fix r1, review finding 4), or an address taken (`&p`, `&p.vx`, an array name passed bare: the
+      callee may store through it);
+    - a read: any other use; a compound assignment or an increment (`+=`, `|=`, `++`, ...) is a read (then a set);
+    - unclassified: a member or element through a variable index (`w[i]`), anything else the scan cannot name: a finding.
+    A read of a part (or of the whole local) that no earlier set covers is a finding. Pointer locals are tracked whole only.
+    `decl` is the declaration statement's (start, end) in `body`: its first use of the name is the declarator."""
+    name = re.escape(lc.name)
+    parts_ok = lc.is_arr or not lc.is_ptr
+    whole_sets = []                                 # (where the set is, where it takes effect) of each whole-local set
+    part_sets = {}                                  # part -> [(where, effect)]
+    out = []
+    if lc.init or "static" in (lc.quals or "").split():
+        return []
+    flow = _Flow(body)
+    uncertain = []
+    unevaluated = _unevaluated_spans(body, uncertain)
+    init_sets = [x for x in init_sets if not _in_spans(x[0], unevaluated + uncertain)]
+    for at, eff, lv in init_sets:
+        if lv == lc.name:
+            whole_sets.append((at, eff))
+        elif lv.startswith(lc.name) and re.fullmatch(_PART + "+", lv[len(lc.name):]):
+            part_sets.setdefault(lv[len(lc.name):], []).append((at, eff))
+    skip = {pos for pos, _, _ in init_sets}         # the macro's destination argument is its set, not a read
+
+    def covers(k, part):
+        """Whether a set of part `k` sets `part`: the same part or one below it, by whole components (`.v` never covers `.vy`;
+        m7-checkhard1, fix3 review 1)."""
+        return part == k or (part.startswith(k) and part[len(k)] in ".[")
+
+    def is_set(part, pos):
+        """A set that takes effect before pos and provably runs before it (_Flow; fix3 review 3)."""
+        sets = list(whole_sets)
+        if part is not None:
+            sets += [x for k, xs in part_sets.items() if covers(k, part) for x in xs]
+        return any(eff < pos and flow.proven(at, pos) for at, eff in sets)
+
+    uses, declared = [], False
+    for m in re.finditer(r"(?<![\w.>])" + name + r"\b", body):
+        before, after = body[:m.start()].rstrip(), body[m.end():]
+        if decl is not None:
+            if not declared and decl[0] <= m.start() < decl[1]:
+                declared = True
+                continue                            # the declarator (`s32 w[4];`, `StgFx *e;`)
+        else:
+            last = re.search(r"([A-Za-z_]\w*)$", before)
+            if last and last.group(1) not in ("return", "sizeof", "case", "else", "do"):
+                continue                            # the declaration (`s32 w[4];`, `StgPos p`)
+        if re.search(r"\bsizeof\s*\(?\s*$", before) or _in_spans(m.start(), unevaluated):
+            continue                                # an unevaluated operand reads and sets nothing
+        uses.append(m)
+    for m in uses:
+        before, after = body[:m.start()].rstrip(), body[m.end():]
+        chain = re.match(r"(?:\s*" + _PART + r")*", after).group(0) if parts_ok else ""
+        rest = after[len(chain):]
+        if parts_ok and re.match(r"\s*\[", rest):
+            out.append((m.start(), lc.name + re.sub(r"\s+", "", chain + rest[:rest.find("]") + 1]),
+                        "uses a member or element through a variable index, which the split rule cannot classify"))
+            continue
+        part = _norm_parts(chain) or None
+        text = lc.name + (part or "")
+        if m.start() in skip:
+            continue
+        amp = before.endswith("&") and not before.endswith("&&")
+        addr = amp and _unary_amp(before[:-1])
+        if amp and addr is None:
+            out.append((m.start(), text, "follows an `&` after a parenthesis (a cast or a binary AND), which the split rule cannot classify"))
+            continue
+        unbounded = _in_spans(m.start(), uncertain)    # maybe unevaluated (an operand the scan cannot bound): no set credited
+        if addr or (lc.is_arr and not part and not amp and not re.match(r"\s*(?:=(?!=)|" + _RMW + ")", rest)):
+            if not unbounded:
+                (part_sets.setdefault(part, []) if part else whole_sets).append((m.start(), m.start()))
+            continue
+        rmw = re.match(r"\s*" + _RMW, rest) or before.endswith(("++", "--"))
+        store = not rmw and re.match(r"\s*=(?!=)", rest)
+        if store and unbounded:
+            continue
+        if store:
+            end = _split_stmt_end(body, m.end())
+            (part_sets.setdefault(part, []) if part else whole_sets).append((m.start(), end))
+            continue
+        if not is_set(part, m.start()):
+            out.append((m.start(), text, "a read-modify-write reads it before any set" if rmw else "reads it before any set"))
+    return out
+
+
+# The field store macros of the pair rulings (FIELD_MACROS' SET_ names, PS1_ and STG_ prefixed; user 2026-11-08, 11-10): each stores
+# every one of its field arguments on both arms (PS1: one wide store; PC: a plain store of each named field) and reads only its
+# value arguments. In a ps1-split body their field arguments are sets, never reads (m7-ps1split2). The read twin GET_BYTE_PAIR_HALF
+# is not one.
+def _field_setter_count(name):
+    """How many leading field arguments the named store macro sets, or 0 (not a field store macro)."""
+    for prefix in ("PS1_", "STG_"):
+        if name.startswith(prefix) and name[len(prefix):].startswith("SET_") and name[len(prefix):] in FIELD_MACROS:
+            return len(FIELD_MACROS[name[len(prefix):]][0])
+    return 0
+
+
+# A split macro whose first argument is a whole object and which sets only one named part of it (m7-ps1split2fix r1):
+# PS1_SET_MATRIX_PAD_WORD(mat, w) sets mat.m[2][2] (and the padding after it, which no C names).
+PART_SETTERS = {"PS1_SET_MATRIX_PAD_WORD": ".m[2][2]"}
+
+
+def _macro_call_end(text, pos):
+    """The position just past the `)` that closes the call whose `(` is at text[pos] (the text's end when unclosed)."""
+    depth = 0
+    for i in range(pos, len(text)):
+        if text[i] in "([{":
+            depth += 1
+        elif text[i] in ")]}":
+            depth -= 1
+            if depth == 0:
+                return i + 1
+    return len(text)
+
+
+def _macro_arg_starts(text, pos):
+    """The start position (first non-space character) of each top-level argument of the call whose `(` is at text[pos]."""
+    depth, starts, cur = 0, [], pos + 1
+    for i in range(pos, len(text)):
+        c = text[i]
+        if c in "([{":
+            depth += 1
+        elif c in ")]}":
+            depth -= 1
+            if depth == 0:
+                starts.append(cur)
+                break
+        elif c == "," and depth == 1:
+            starts.append(cur)
+            cur = i + 1
+    return [st + re.match(r"\s*", text[st:]).end() for st in starts]
+
+
+# The named macros whose casts the pair rulings put in the headers (D16's list: user 2026-11-07, 2026-11-08, 2026-11-10): the field store
+# macros and their read twin, PS1_ and STG_ prefixed, and STG_SET_SCALEZ_COLOUR. The header macro scan of a ps1-split body does not
+# count them as hand casts (D14/D16 hold their calls to the macros' limits).
+RULED_CAST_MACROS = frozenset({p + n for p in ("PS1_", "STG_") for n in FIELD_MACROS} | {"STG_SET_SCALEZ_COLOUR"})
+
+
+@functools.lru_cache(maxsize=64)
+@functools.lru_cache(maxsize=64)
+def _macro_timeline(raw, include_dir, mode):
+    """{name: [(line, origin, replacement)]} of every `#define` and `#undef` the PS1 or the PC preprocessor (fakematch's command,
+    `mode`) takes in the C file `raw`, in order (m7-lintharden1, checkhard3 r1 review 1 and 4: the preprocessor evaluates the
+    conditionals, so each view holds only the definitions its branches take). `line` is the line of the C file from which the
+    directive is in force (a header's directives: the line of its `#include`); `origin` is the header's path (`include/split.h`)
+    for a header under `include_dir`, `<stdin>` for the file's own and "" for any other (system, built-in); `replacement` is the
+    replacement text, None for an `#undef`. None when the file does not preprocess."""
+    r = subprocess.run([*fakematch._cpp_cmd(include_dir, mode), "-dD", "-E", "-"], input=raw, capture_output=True, text=True)
+    if r.returncode != 0:
+        return None
+    root = os.path.abspath(include_dir)
+    out, cur, line, at = {}, "<stdin>", 1, 0
+    for row in r.stdout.split("\n"):
+        mk = re.match(r'# (\d+) "((?:[^"\\]|\\.)*)"', row)
+        if mk:
+            line, cur = int(mk.group(1)), mk.group(2)
+            continue
+        if cur == "<stdin>":
+            at = line
+        m = re.match(r"#define (\w+)(?:\([^)]*\))? ?(.*)$", row)
+        u = None if m else re.match(r"#undef (\w+)", row)
+        if m or u:
+            here = os.path.abspath(cur)
+            origin = ("<stdin>" if cur == "<stdin>" else
+                      os.path.relpath(here, os.path.dirname(root)) if here.startswith(root + os.sep) else "")
+            out.setdefault((m or u).group(1), []).append((at, origin, m.group(2) if m else None))
+        line += 1
+    return out
+
+
+def _active(timeline, name, line):
+    """(origin, replacement) of the definition of `name` in force at `line` of the C file, or None (never defined, or #undef'd)."""
+    last = None
+    for at, origin, repl in timeline.get(name, ()):
+        if at >= line:
+            break
+        last = (origin, repl) if repl is not None else None
+    return last
+
+
+def split_hits(fn, macros, with_ub=True, inits=frozenset()):
+    """[(line, text, message)] of the forms a FAKEMATCH(ps1-split) body may not hold outside a named split macro (fakematch.split_macros):
+    the UB-class sites of ub_sites, the hand casts of SPLIT_CASTS, a local (or a member / constant-index element of a local record or
+    array) read but never set, and a body that calls no split macro at all. Only an initializer macro (`inits`, fakematch.split_initializers:
+    its PC branch assigns its first argument) sets the exact lvalue it names; a read macro's arguments are reads (r2 review 3).
+    Uses are taken in text order (_unset_uses): a set must come before the read; a read-modify-write is a read; a use the scan
+    cannot classify is a finding (fix3: refuse, don't extend)."""
+    body = fn.src.lit[fn.lo:fn.hi]
+    out = [(line, site, f"holds the UB-class form {cls} ({msg}) outside a split macro")
+           for line, cls, site, msg in (ub_sites(fn) if with_ub else ())]
+    for rx, what in SPLIT_CASTS:
+        for m in rx.finditer(body):
+            out.append((fn.src.line(fn.lo + m.start()), re.sub(r"\s+", " ", m.group(0)),
+                        f"holds a hand cast, {what}: the cast belongs in a split macro's PS1 branch"))
+    # A macro the body uses is read as the preprocessor sees it at that use, in each view (m7-lintharden1, checkhard3 r1 review 1
+    # and 4; it was the file's textual directives before the function start, m7-checkhard1/3): the definition in force at the use's
+    # line, the conditionals evaluated by the PS1 and the PC preprocessor, a `#define` / `#undef` inside the body included. The
+    # names in its replacement list are followed in the same way at the same line (a rescan happens at the call), across the file
+    # and its headers. A registered split name is a split macro at a use only when the definition in force there is its registered
+    # header's in both views (a view with no directive of the name at all, a text without its header, keeps the name rule); a
+    # file's own definition or `#undef` of it, or another header's, refuses the exemption (and it is no split call). Another
+    # macro whose expansion holds a hand cast of SPLIT_CASTS is a finding, unless it is a ruled named macro (RULED_CAST_MACROS).
+    include_dir = getattr(fn.src, "include_dir", None) or DEFAULT_INCLUDE
+    idents = [(m.start(), m.group(0), fn.src.line(fn.lo + m.start())) for m in re.finditer(r"(?<![\w.])[A-Za-z_]\w*", body)]
+    not_split, cast_seen = set(), set()
+    for mode in ("ps1", "pc"):
+        tl = _macro_timeline(fn.src.raw, include_dir, mode)
+        if tl is None:
+            out.append((fn.src.line(fn.lo), fn.name, f"the file does not preprocess for the macro scan ({mode})"))
+            not_split |= {pos for pos, name, _ in idents if name in macros}
+            continue
+
+        def registered(name, line):
+            if name not in tl:
+                return True     # no directive of the name in this view (a snippet without its header): the name rule stands
+            d = _active(tl, name, line)
+            home = macros.get(name) if isinstance(macros, dict) else None
+            return d is not None and d[0] not in ("", "<stdin>") and (home is None or d[0] == home)
+
+        def cast_of(name, line, trail):
+            """(origin of the macro whose replacement holds the cast, its name, what) or None."""
+            if name in trail or name in RULED_CAST_MACROS or (name in macros and registered(name, line)):
+                return None
+            d = _active(tl, name, line)
+            if d is None or not d[0]:
+                return None
+            for rx, what in SPLIT_CASTS:
+                if rx.search(d[1]):
+                    return d[0], name, what
+            for ident in dict.fromkeys(re.findall(r"[A-Za-z_]\w*", d[1])):
+                hit = cast_of(ident, line, trail | {name})
+                if hit:
+                    return hit
+            return None
+
+        for pos, name, line in idents:
+            if name in macros and not registered(name, line) and pos not in not_split:
+                not_split.add(pos)
+                out.append((line, name, f"the file redefines the registered split macro {name} (or #undefs it) before this use: the "
+                            "definition active here is not the registered one, so it is no split macro"))
+            hit = cast_of(name, line, frozenset())
+            if not hit or (pos, name) in cast_seen:
+                continue
+            cast_seen.add((pos, name))
+            origin, inner, what = hit
+            side = "" if mode == "ps1" else " (PC side)"
+            top = _active(tl, name, line)[0]
+            via = "" if inner == name else f" (through `{inner}`" + ("" if origin == "<stdin>" else f", {origin}") + ")"
+            if top == "<stdin>":
+                out.append((line, name, f"uses the file's own macro `{name}`, whose replacement list holds a hand cast{via}, {what}{side}: "
+                            "the cast belongs in a split macro's PS1 branch"))
+            else:
+                out.append((line, name, f"uses the header macro `{name}` ({top}), whose replacement list holds a hand cast{via}, {what}{side}: "
+                            "the cast belongs in a registered split macro's PS1 branch"))
+    calls = [m for m in re.finditer(r"(?<![\w.])([A-Z][A-Z0-9_]*)\s*\(", body) if m.group(1) in macros and m.start() not in not_split]
+    init_sets = []                                  # (pos of a destination argument, end of the call, lvalue) of each setting macro call
+    for m in calls:
+        if m.group(1) in inits:
+            args = _macro_args(body, m.end() - 1)
+            if args and args[0]:
+                arg0 = re.match(r"\s*", body[m.end():]).end() + m.end()
+                init_sets.append((arg0, _macro_call_end(body, m.end() - 1), _norm_parts(args[0])))
+    for m in re.finditer(r"(?<![\w.])([A-Z][A-Z0-9_]*)\s*\(", body):
+        n = _field_setter_count(m.group(1))
+        if n:                                       # a pair/quad store: its field arguments are sets
+            args, starts = _macro_args(body, m.end() - 1), _macro_arg_starts(body, m.end() - 1)
+            end = _macro_call_end(body, m.end() - 1)
+            for a, st in list(zip(args, starts))[:n]:
+                if a:
+                    init_sets.append((st, end, _norm_parts(a)))
+        elif m.group(1) in PART_SETTERS and m.group(1) in macros and m.start() not in not_split and m.group(1) not in inits:
+            args = _macro_args(body, m.end() - 1)
+            if args and args[0]:
+                st = _macro_arg_starts(body, m.end() - 1)[0]
+                init_sets.append((st, _macro_call_end(body, m.end() - 1), _norm_parts(args[0]) + PART_SETTERS[m.group(1)]))
+    msg = "an unset local goes through a split macro that initializes it (PS1 leaves the store out, PC sets the value)"
+    for lc in fn.locals:
+        s0, _, t0 = fn.stmts[lc.stmt_idx]
+        decl = (s0 - fn.lo, s0 - fn.lo + len(t0))
+        for pos, text, why in _unset_uses(body, lc, init_sets, decl):
+            if "cannot classify" in why:
+                out.append((fn.src.line(fn.lo + pos), text, f"`{text}` {why}: set each part by a plain `=` store or {msg}"))
+            elif text == lc.name:
+                out.append((fn.src.line(fn.lo + pos), text, f"reads the local `{text}`, which is never set ({why}): {msg}"))
+            else:
+                out.append((fn.src.line(fn.lo + pos), text, f"reads `{text}`, which is never set ({why}): {msg}"))
+    if not calls:
+        out.append((fn.src.line(fn.lo), fn.name, "calls no ps1-split macro (the class names a macro of the record's header or include/ps1ops.h)"))
+    return sorted(set(out))
+
+
+def split_sites(text, names, include_dir=None):
+    """{function: split_hits(fn)} of the named FAKEMATCH(ps1-split) functions of a C file's text that hold a finding."""
+    src = Src(text)
+    src.include_dir = include_dir
+    macros = fakematch.split_macros(include_dir or DEFAULT_INCLUDE)
+    cbl = src.comment_lines()
+    out = {}
+    for name in src.funcs:
+        if name in names:
+            hits = split_hits(Fn(src, name, cbl), macros, inits=fakematch.split_initializers(include_dir or DEFAULT_INCLUDE))
+            if hits:
+                out[name] = hits
+    return out
+
+
 UNRULED_MEMORY_CALL = re.compile(r"\b(__builtin_memcpy|__builtin_memset)\s*\(")
 
 
@@ -2575,6 +3178,11 @@ def lint_source(old, new, include_dir=None, only=None):
                     hits.append((ln, name, "D17", fakematch.scope_problem(c, name)))
             if not classes:
                 hits.append((ln, name, "D17", "FAKEMATCH marker names no device class"))
+            if fakematch.SPLIT in classes:
+                # ps1-split (user 2026-11-19, R1/R2): every access-width form and unset local goes through a named split macro.
+                for line, site, msg in split_hits(fn, fakematch.split_macros(include_dir or DEFAULT_INCLUDE), with_ub=False,
+                                                  inits=fakematch.split_initializers(include_dir or DEFAULT_INCLUDE)):
+                    hits.append((line, name, "D17", f"FAKEMATCH({fakematch.SPLIT}) {msg}: `{site}`"))
         out += hits
     if checked and re.search(r"^extern\b", src.lit, re.M):
         old_lines = {l.strip() for l in (old or "").split("\n")}

@@ -364,7 +364,7 @@ def identities(relocs, rodata, own, text_at=None):
         ("sym", name, addend)       a symbol (external or not) by name, or ("sec", section, addend) for a section symbol
         ("data", offset)            a `.rodata` place the function owns, as an offset in target.o's `.rodata`
     A `.rodata` reference is named through the labels: by symbol, or (a section symbol) the object's label at or before
-    the address. Any other label is a symbol like every external one (`D_80010000` is defined in `.rodata` of the
+    the address. Any other label is a symbol like every external one (`Debug_exception_name_table` is defined in `.rodata` of the
     expected object of main, and undefined in target.o: the same symbol, by name). In target.o the function's own labels are local, so a reference is `.rodata + offset`; in the expected
     object it is the label's name (defined there in main, undefined in an overlay). Both become the offset of that
     label in target.o (`own`: name -> offset) plus the addend, which keeps distinct labels distinct.
@@ -524,7 +524,9 @@ def prepare(root, func, unit_name=None, version="us", workdir=None):
     refuse_if_asm(c_file.read_text(), func, unit["source"])
     _, stages = unit_stages(unit["name"], unit["source"], version)
     asm = expected_asm(root, unit["name"], version)
-    workdir = Path(workdir) if workdir else permute_root(root, func, version)
+    # absolute: import.py runs with this folder as its cwd, and the settings and target paths below are built from it (a relative folder
+    # would resolve twice)
+    workdir = Path(os.path.abspath(workdir if workdir else permute_root(root, func, version)))
     workdir.mkdir(parents=True, exist_ok=True)
     (workdir / "prelude.inc").write_text(PRELUDE)
     (workdir / "target-src.s").write_text(target_source(asm, expected_paths(root, unit["name"])[2], func))

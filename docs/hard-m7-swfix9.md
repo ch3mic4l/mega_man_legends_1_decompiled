@@ -5,8 +5,8 @@
 ## m7-swfix9 (swfix lane, r1): main's next easiest functions
 
 Converted (MATCHING, 13 functions): the ground-class halfword setters `func_8001FB54`, `func_8001FB8C`, `func_8001FCA4`, `func_8001FD3C`, `func_8001FD90`, `func_8001FDE4` (`game_8001F23C.c`, a `switch` on the Game_work byte at +0x52;
-`func_8001FD3C`/`func_8001FD90` need the first halfword as an `if`/`else` with two stores: the ternary kept the byte in a register for the second test), `func_80033500` (`actor_anim.c`), `func_80012424` and `func_8001319C` (`game.c`), `func_800424D4` and `func_80042528`
-(`game_8003BE40.c`), `Effect_radial_check_gate` (`game_80047318.c`) and, after the eleventh D1 amendment (the `-G32` block `game_8001DD88.c`, `docs/compiler.md`), `func_8001DDC0`.
+`func_8001FD3C`/`func_8001FD90` need the first halfword as an `if`/`else` with two stores: the ternary kept the byte in a register for the second test), `func_80033500` (`actor_anim.c`), `Debug_toggle_trap_flag` and `func_8001319C` (`game.c`), `func_800424D4` and `func_80042528`
+(`game_8003BE40.c`), `Effect_radial_check_gate` (`game_80047318.c`) and, after the eleventh D1 amendment (the `-G32` block `game_8001DD88.c`, `docs/compiler.md`), `Load_copy_halfword`.
 
 What made the matches: the setters want a `switch` (a range-test chain with a negative test first: `c >= 0 && c < 6` folds to one `sltiu`); `func_8001319C` wants two pointer variables (`p`, `q`) for the thread-slot address and `i = 0` in each `for` initialiser
 (the original builds the constant in a register per loop); `Effect_radial_check_gate` needs the shared `return 0` after the set-up path written as a `goto zero` (two adjacent `return 1` / `return 0` fold into an `sltu`).

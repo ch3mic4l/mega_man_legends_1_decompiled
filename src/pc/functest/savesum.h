@@ -1,14 +1,14 @@
 /* DATA-OK: test fixture, not game data (formula and seeded bytes, offsets only). */
-/* The oracle of the save image's checksums (func_80065384.c, Save_image_check.c; Group C of the card design), in two independent parts, neither sharing anything with
- * the production C (func_80065384's six SAVE_SEAL blocks and Save_image_check's six checks):
+/* The oracle of the save image's checksums (Save_image_seal.c, Save_image_check.c; Group C of the card design), in two independent parts, neither sharing anything with
+ * the production C (Save_image_seal's six SAVE_SEAL blocks and Save_image_check's six checks):
  *
  *   1. THE MODEL (`ss_pack`, `ss_verify`): the original's six blocks written out one by one, each with its own loop and its own literal bounds, seed word and masks, in the
- *      asm's load/store order (func_80065384.s, Save_image_check.s of the matching build's split): the words are read from, and the three results stored to, a local copy
+ *      asm's load/store order (Save_image_seal.s, Save_image_check.s of the matching build's split): the words are read from, and the three results stored to, a local copy
  *      of the image right after each block's loop (the asm stores them before the next block's loop starts), the combined words last. There is no block table and no
  *      shared summing routine. The verify model recomputes the same image on a copy and compares the 18 result words and the 4 combined words (the asm's compares only
  *      read, so its single observable is the 0 / 3 it returns).
  *   2. THE LITERAL IMAGES (`ss_lit`): for 18 nonzero payloads the 28 words the pack changes (the six seed words, the 18 results, the four combined words) as (word index,
- *      value) pairs plus the next BIOS `rand` value, produced by executing the original asm itself (the instructions of func_80065384.s on a small R3000 interpreter
+ *      value) pairs plus the next BIOS `rand` value, produced by executing the original asm itself (the instructions of Save_image_seal.s on a small R3000 interpreter
  *      with the BIOS generator `x = x * 0x41C64E6D + 0x3039, (x >> 16) & 0x7FFF` of psx-spx), not by any C. The payloads are formulas that tell the rotation, the
  *      parity and the block boundaries apart: kind 'F' every word of the 0x7C0 (`((i + 1) * 0x9E3779B1) ^ (i << 7)`, so the halves of every word differ and a rotation
  *      by 8 or none gives other sums, odd and even indices differ, and the words in the gaps between the blocks, which a block that is one word too long or too short would
@@ -71,7 +71,7 @@ static void ss_comb(u32 *W) {
     W[0x7BC] = ~a + (b ^ 0xAAAAAAAAu) + (c ^ (ss_flaw == 6 ? 0x5555555u : 0x55555555u));
 }
 
-/* The six blocks and the combined words on the local image `W` (0x7C0 words), the seeds already in it: what func_80065384 does after its rand calls. */
+/* The six blocks and the combined words on the local image `W` (0x7C0 words), the seeds already in it: what Save_image_seal does after its rand calls. */
 static void ss_blocks_and_combined(u32 *W) {
     u32 i, s10, s14, s18, S;
 
@@ -162,7 +162,7 @@ static void ss_blocks_and_combined(u32 *W) {
     ss_comb(W);
 }
 
-/* func_80065384: the six seeds (two rand calls each, the first the high half; the asm's order: 0x170, 0x1B0, 0x1F0, 0x370, 0x1D30, 0x1EE0), the six blocks, the combined words */
+/* Save_image_seal: the six seeds (two rand calls each, the first the high half; the asm's order: 0x170, 0x1B0, 0x1F0, 0x370, 0x1D30, 0x1EE0), the six blocks, the combined words */
 __attribute__((unused)) static void ss_pack(void) {
     u32 W[SS_WORDS];
 
@@ -223,7 +223,7 @@ typedef struct {
     } w[28]; /* the words the pack stores: word index, value */
 } SsLit;
 
-/* produced by executing func_80065384.s (see the head of this file) */
+/* produced by executing Save_image_seal.s (see the head of this file) */
 static const SsLit ss_lit[SS_NLIT] = {
     {'F', 0x0, 0x1u, 0x237Cu, {{0x5C, 0x41C6167Eu}, {0x5D, 0xFDCA095Au}, {0x5E, 0xCF29B76Du}, {0x5F, 0x5797F6AFu}, {0x6C, 0x2781446Bu}, {0x6D, 0xC3F2EA19u}, {0x6E, 0x829DB3F8u}, {0x6F, 0x6EEAA8B7u}, {0x7C, 0x794B15FBu}, {0x7D, 0x965654B2u}, {0x7E, 0x0BA57A50u}, {0x7F, 0x34C03C93u}, {0xDC, 0x59E21CFBu}, {0xDD, 0xC9E707B7u}, {0xDE, 0xA3AD8BA5u}, {0xDF, 0x2A4BB5DEu}, {0x74C, 0x3F540FF6u}, {0x74D, 0x7BFF067Bu}, {0x74E, 0xFC5DD8FBu}, {0x74F, 0x6AE9C998u}, {0x7B8, 0x0ABD31DFu}, {0x7B9, 0x95F3EB4Cu}, {0x7BA, 0xE35450A5u}, {0x7BB, 0xA842747Cu}, {0x7BC, 0x5F77DBD4u}, {0x7BD, 0xC8982CD0u}, {0x7BE, 0x4206609Bu}, {0x7BF, 0x6A366B21u}}},
     {'F', 0x0, 0x12345u, 0x53ABu, {{0x5C, 0x25991F35u}, {0x5D, 0xE19D1211u}, {0x5E, 0x233AEFF4u}, {0x5F, 0x24891A8Au}, {0x6C, 0x36696095u}, {0x6D, 0xB50ACDEFu}, {0x6E, 0x936596A6u}, {0x6F, 0xBEE29421u}, {0x7C, 0x65405482u}, {0x7D, 0x925D160Bu}, {0x7E, 0xD7A533CFu}, {0x7F, 0x30E67FA0u}, {0xDC, 0x316B088Du}, {0xDD, 0xA16FF349u}, {0xDE, 0x7B269033u}, {0xDF, 0x81E2F8D0u}, {0x74C, 0x3CDC52F5u}, {0x74D, 0x7E76C37Cu}, {0x74E, 0xFE88A0C6u}, {0x74F, 0x6AC3D601u}, {0x7B8, 0x32370F40u}, {0x7B9, 0x9E69DDD9u}, {0x7BA, 0xCBB66C9Eu}, {0x7BB, 0x91D40AFFu}, {0x7BC, 0xFD0EA30Cu}, {0x7BD, 0x2A0950ABu}, {0x7BE, 0xDC72B4C2u}, {0x7BF, 0xE56A8005u}}},

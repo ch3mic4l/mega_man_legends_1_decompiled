@@ -1,4 +1,6 @@
 """tools/fakematch.py: the FAKEMATCH marker (user ruling 2026-11-16)."""
+import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -278,6 +280,15 @@ def test_body_check_accepts_an_edit_declared_at_promotion_and_checks_later_chang
     assert r.returncode == 1 and "differs from the body promoted" in r.stdout
 
 
+def _overlay_cpp_config(tmp_path):
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config/units.us.yaml").write_text("overlays: {compiler: overlays}\n")
+    (tmp_path / "config/compilers.yaml").write_text(
+        "default: {g: 0, cpp: {flags: [-undef, -nostdinc, -Iinclude]}}\n"
+        "units: {overlays: {cpp: {flags: [-undef, -nostdinc, -Iinclude, -DVERSION_US]}}}\n"
+    )
+
+
 @pytest.mark.parametrize("replacement, header_edit, status, diagnostic", [
     ("PS1_P_LOW(int, x)", False, 0, "PS1_P -> PS1_P_LOW (identical PS1 preprocessed tokens)"),
     ("PS1_P_OTHER(int, x)", False, 1, "differs from the body promoted"),
@@ -291,13 +302,8 @@ def test_post_promotion_pc_macro_swap(tmp_path, replacement, header_edit, status
     body = f"int *func_A(int x) {{ return {original}; }}\n"
     src = tmp_path / "src/ovl/st05/text.c"
     include = '#include "pointer.h"\n'
-    (tmp_path / "config").mkdir()
-    (tmp_path / "config/units.us.yaml").write_text("overlays: {compiler: overlays}\n")
     # An overlay override selects the header's PS1 definitions. The default flags alone cannot prove a swap.
-    (tmp_path / "config/compilers.yaml").write_text(
-        "default: {g: 0, cpp: {flags: [-undef, -nostdinc, -Iinclude]}}\n"
-        "units: {overlays: {cpp: {flags: [-undef, -nostdinc, -Iinclude, -DVERSION_US]}}}\n"
-    )
+    _overlay_cpp_config(tmp_path)
     (tmp_path / "include").mkdir()
     header = tmp_path / "include/pointer.h"
     header.write_text(
@@ -326,6 +332,418 @@ def test_post_promotion_pc_macro_swap(tmp_path, replacement, header_edit, status
         assert diagnostic in r.stdout
     else:
         assert "PC macro swap" not in r.stdout
+
+
+@pytest.mark.parametrize("old_decl, new_decl, old_use, new_use, old_prefix, new_prefix, status", [
+    ("s8 pad386[0x1]", "s8 f386", "pad386[0]", "f386", "", "", 0),
+    ("s8 pad386[1]", "s8 pad386[1]", "pad386[0]", "f386", "", "", 1),
+    ("s8 pad386[1]", "s8 f386", "pad386[0]", "f386 + 1", "", "", 1),
+    ("s8 pad386", "s8 f386[1]", "pad386", "f386[0]", "", "", 1),
+    ("s8 pad386[1]", "s16 f386", "pad386[0]", "f386", "", "", 1),
+    ("s8 pad386[1]", "s8 f386", "pad386[0]", "f386", "s8 lead; ", "s32 lead; ", 1),
+    ("s8 pad386[2]", "s8 f386", "pad386[0]", "f386", "", "", 1),
+    ("s8 pad386", "s8 f386", "pad386", "f386", "", "", 0),
+    ("s8 pad386", "s16 countdown", "pad386", "countdown", "", "", 1),
+    ("s8 pad386[1]", "s8 f386", "pad386[1]", "f386", "", "", 1),
+])
+def test_post_promotion_shared_member_rename(tmp_path, old_decl, new_decl, old_use, new_use,
+                                             old_prefix, new_prefix, status):
+    _overlay_cpp_config(tmp_path)
+    (tmp_path / "include").mkdir()
+    header = tmp_path / "include/rec.h"
+    src = tmp_path / "src/ovl/st05/text.c"
+    include = '#include "rec.h"\n'
+    declaration = "typedef signed char s8;\ntypedef short s16;\ntypedef int s32;\n"
+    declaration += "#define FIELDS \\\n    {prefix}{field};\ntypedef struct Rec {{ FIELDS }} Rec;\n"
+    body = "int func_A(Rec *actor) { return actor->%s; }\n"
+    header.write_text(declaration.format(prefix=(old_prefix + "\\\n    " if old_prefix else ""), field=old_decl))
+    before = body % old_use
+    r = _promote(tmp_path, include + WRAP.format(body=before, name="func_A"), include + MARK + before)
+    assert r.returncode == 0, r.stdout + r.stderr
+    header.write_text(declaration.format(prefix=(new_prefix + "\\\n    " if new_prefix else ""), field=new_decl))
+    src.write_text(include + MARK + body % new_use)
+    _commit(tmp_path, "follow shared member rename")
+    r = _range(tmp_path)
+    assert r.returncode == status, r.stdout + r.stderr
+    if status:
+        assert "differs from the body promoted" in r.stdout
+        assert "shared-header rename at" not in r.stdout
+    else:
+        assert f"{old_use} -> f386 (include/rec.h)" in r.stdout
+
+
+# The rename-only proof (user rulings 8/9, 2026-11-19; m7-renamefm1fix6): the header diff gives the map M (identifier pairs only);
+# the old whole preprocessed unit with M applied to every token must be the new one, M's new names fresh in the old unit and its
+# old names gone from the new one, every renamed name a member, tag or typedef name.
+# One header line per record (`Name { members }`, `|` between records; a line before a newline is copied as is). PROOF subjects
+# carry no [sym], so a pass must come from the shared-header proof; SYM cases keep the naming-pass rule as it was before renamefm1.
+WRAP_REC = "typedef struct Wrap { int sub; } Wrap;\n"
+PROOF, SYM = "Name the fields", "[sym] Name the fields"
+
+
+@pytest.mark.parametrize("case, old_h, new_h, old_use, new_use, subject, status", [
+    ("proof_leaf_rename", "Rec { int f10; }", "Rec { int count; }", "actor->f10", "actor->count", PROOF, 0),
+    ("proof_pad_index_to_field", "Rec { char pad386[1]; }", "Rec { char f386; }", "actor->pad386[0]", "actor->f386",
+     PROOF, 0),
+    ("proof_indexed_leaf_rename", "Sub { int f10; }|Rec { Sub sub[4]; }", "Sub { int count; }|Rec { Sub sub[4]; }",
+     "actor->sub[i].f10", "actor->sub[i].count", PROOF, 0),
+    ("proof_two_renames_one_access", "Sub { int f10; }|Rec { Sub *f0; }", "Sub { int count; }|Rec { Sub *sub; }",
+     "actor->f0[i].f10", "actor->sub[i].count", PROOF, 0),
+    ("proof_two_renames_by_value", "Sub { int f10; }|Rec { Sub f0; }", "Sub { int count; }|Rec { Sub sub; }",
+     "actor->f0.f10", "actor->sub.count", PROOF, 0),
+    ("proof_embedded_by_value_rename", "Sub { int f10; }|Rec { Sub sub; }", "Sub { int count; }|Rec { Sub sub; }",
+     "actor->sub.f10", "actor->sub.count", PROOF, 0),
+    ("proof_in_anonymous_struct", "Rec { int lead; struct { int f10; short h; }; }",
+     "Rec { int lead; struct { int count; short h; }; }", "actor->f10", "actor->count", PROOF, 0),
+    ("proof_in_anonymous_union", "Rec { union { int f10; short h; }; int tail; }",
+     "Rec { union { int count; short h; }; int tail; }", "actor->f10", "actor->count", PROOF, 0),
+    ("proof_through_deref_paren", "Rec { int f10; }", "Rec { int count; }", "(*actor).f10", "(*actor).count", PROOF, 0),
+    ("proof_through_call_chain", "Rec { int f10; }", "Rec { int count; }", "get()->f10", "get()->count", PROOF, 0),
+    ("sym_default_name_through_index", "Sub { int f10; }|Rec { Sub sub[4]; }", "Sub { int count; }|Rec { Sub sub[4]; }",
+     "actor->sub[i].f10", "actor->sub[i].count", SYM, 0),       # renamefm1 review P2
+    ("refused_member_inserted", "Rec { int f10; }", "Rec { int lead; int count; }", "actor->f10", "actor->count", PROOF, 1),
+    ("refused_member_inserted_before_index", "Sub { int f10; }|Rec { Sub sub[4]; }",
+     "Sub { int count; }|Rec { int lead; Sub sub[4]; }", "actor->sub[i].f10", "actor->sub[i].count", PROOF, 1),  # fix P2
+    ("refused_member_inserted_sym", "Rec { int f10; }", "Rec { int lead; int count; }", "actor->f10", "actor->count", SYM, 1),
+    ("refused_member_inserted_before_index_sym", "Sub { int f10; }|Rec { Sub sub[4]; }",
+     "Sub { int count; }|Rec { int lead; Sub sub[4]; }", "actor->sub[i].f10", "actor->sub[i].count", SYM, 1),  # fix6 P3
+    ("refused_stride_change", "Sub { int f10; }|Rec { Sub sub[4]; }", "Sub { int count; int tail; }|Rec { Sub sub[4]; }",
+     "actor->sub[i].f10", "actor->sub[i].count", PROOF, 1),
+    ("refused_width_change", "Rec { int f10; }", "Rec { short count; }", "actor->f10", "actor->count", PROOF, 1),
+    ("refused_flattened_name_collision", WRAP_REC + "Sub { int f10; }|Rec { Wrap wrap; Sub sub; }",
+     WRAP_REC + "Sub { int count; }|Rec { Wrap wrap; int lead; Sub sub; }", "actor->sub.f10", "actor->sub.count",
+     PROOF, 1),                                                  # fix2 P1
+    ("refused_two_renames_intermediate_moved", "Sub { int f10; }|Rec { Sub *f0; }",
+     "Sub { int count; }|Rec { int lead; Sub *sub; }", "actor->f0[i].f10", "actor->sub[i].count", PROOF, 1),
+    ("refused_union_tail_edit", "typedef union U { int word; char bytes[5]; } U;\nSub { char f10; }|Rec { char pad[5]; Sub sub; }",
+     "typedef union U { int word; char bytes[5]; } U;\nSub { char count; }|Rec { U pad; Sub sub; }", "actor->sub.f10",
+     "actor->sub.count", PROOF, 1),                              # fix3 P1
+    ("refused_anonymous_struct_insert", WRAP_REC + "Sub { int f10; }|Rec { Wrap extra; struct { Wrap wrap; Sub sub; }; }",
+     WRAP_REC + "Sub { int count; }|Rec { Wrap extra; struct { Wrap wrap; int lead; Sub sub; }; }", "actor->sub.f10",
+     "actor->sub.count", PROOF, 1),                              # fix3 P2
+    ("refused_union_member_appended", "Rec { union { int f10; short h; }; int tail; }",
+     "Rec { union { int count; short h; int more[2]; }; int tail; }", "actor->f10", "actor->count", PROOF, 1),
+    ("refused_body_token_change", "Rec { int f10; }", "Rec { int count; }", "actor->f10", "actor->count + 1", PROOF, 1),
+    ("refused_inconsistent_map", "Rec { int f10; }|Two { int f10; }", "Rec { int count; }|Two { int total; }",
+     "actor->f10", "actor->count", PROOF, 1),                    # f10 became count and total
+    ("refused_new_name_declared_in_another_record", "typedef struct Wrap { int count; } Wrap;\nRec { int f10; }",
+     "typedef struct Wrap { int count; } Wrap;\nRec { int count; }", "actor->f10", "actor->count", PROOF, 1),  # fresh names
+    ("refused_old_name_kept_elsewhere", "typedef struct Wrap { int f10; } Wrap;\nRec { int f10; }",
+     "typedef struct Wrap { int f10; } Wrap;\nRec { int count; }", "actor->f10", "actor->count", PROOF, 1),
+    ("refused_rename_not_in_header", "Rec { int f10; int count; }", "Rec { int f10; int count; }", "actor->f10",
+     "actor->count", PROOF, 1),
+])
+def test_rename_only_proof_case_table(tmp_path, case, old_h, new_h, old_use, new_use, subject, status):
+    _overlay_cpp_config(tmp_path)
+    (tmp_path / "include").mkdir()
+    header = tmp_path / "include/rec.h"
+    src = tmp_path / "src/ovl/st05/text.c"
+    include = '#include "rec.h"\n'
+
+    def declaration(records):
+        head, _, rest = records.rpartition("\n")
+        lines = [f"typedef struct {r.split(' ', 1)[0]} {r.split(' ', 1)[1]} {r.split(' ', 1)[0]};" for r in rest.split("|")]
+        return (head + "\n" if head else "") + "\n".join(lines) + "\nextern Rec *get(void);\n"
+
+    body = "int func_A(Rec *actor, int i) { return %s; }\n"
+    header.write_text(declaration(old_h))
+    before = body % old_use
+    r = _promote(tmp_path, include + WRAP.format(body=before, name="func_A"), include + MARK + before)
+    assert r.returncode == 0, r.stdout + r.stderr
+    header.write_text(declaration(new_h))
+    src.write_text(include + MARK + body % new_use)
+    _commit(tmp_path, subject)
+    r = _range(tmp_path)
+    assert r.returncode == status, case + "\n" + r.stdout + r.stderr
+    if case.startswith("proof_"):
+        assert "shared-header rename at" in r.stdout, r.stdout
+    elif case.startswith("refused_"):
+        assert "shared-header rename at" not in r.stdout, r.stdout
+    if status:
+        assert "differs from the body promoted" in r.stdout, r.stdout
+        if case != "refused_body_token_change":
+            assert "split the rename into its own commit" in r.stdout, r.stdout
+        if subject == SYM:      # fix6 P3: the [sym] exception does not cover a shared member
+            assert "the [sym] default-name exception does not cover the member, tag or typedef name(s) f10" in r.stdout, r.stdout
+
+
+
+def _rename_probe(tmp_path, old_h, new_h, old_body, new_body, head="", subject=PROOF):
+    """A promoted func_A (`head` + body below include/rec.h), then one commit with the header and the body changed: --check --range HEAD~1."""
+    _overlay_cpp_config(tmp_path)
+    (tmp_path / "include").mkdir()
+    header = tmp_path / "include/rec.h"
+    src = tmp_path / "src/ovl/st05/text.c"
+    include = '#include "rec.h"\n' + head
+    header.write_text(old_h)
+    r = _promote(tmp_path, include + WRAP.format(body=old_body, name="func_A"), include + MARK + old_body)
+    assert r.returncode == 0, r.stdout + r.stderr
+    header.write_text(new_h)
+    src.write_text(include + MARK + new_body)
+    _commit(tmp_path, subject)
+    return _range(tmp_path)
+
+
+SHARED = "typedef struct Shared { int %s; } Shared;\n"
+LOCAL = "int func_A(Shared *s) {\n    struct { int left; int right; } local = {1, 2};\n    return local.%s;\n}\n"
+SELECT = "#define SELECT_A 1\ntypedef struct Shared {\n#if defined(%s)\n    int lead;\n#endif\n    int %s;\n} Shared;\n"
+VERSION = "typedef struct Shared {\n#ifdef %s\n    int lead;\n#endif\n    int %s;\n} Shared;\n"
+USE = "int func_A(Shared *s) { return s->%s; }\n"
+PICK = "#ifdef VERSION_PC\n#define SELECT(x) (x)\n#else\n#define SELECT(x) 0\n#endif\n" + SHARED
+PICK_USE = "int func_A(Shared *s) { return s->%s + SELECT(%s); }\n"
+CALLBACK = "typedef int Callback(int {0}, int n);\nextern int {0}(int);\n"
+
+
+# m7-renamefm1fix5 r1 review, its three probes as written there, then the variants this design adds. Each refusal names its reason.
+@pytest.mark.parametrize("case, old_h, new_h, old_body, new_body, reason", [
+    # P1: an unrelated header rename (Shared.left -> right) does not authorize a switch between two existing members of a local.
+    ("fix5_p1_member_switch", SHARED % "left", SHARED % "right", LOCAL % "left", LOCAL % "right",
+     "left -> right: right is already a name in the old unit"),
+    # P1, its second probe: a tag rename (struct left -> struct right) does not authorize renaming an ordinary local variable.
+    ("fix5_p1_tag_rename_local", "struct left { int v; };\n", "struct right { int v; };\n",
+     "int func_A(int x) {\n    int left = x;\n    return left;\n}\n", "int func_A(int x) {\n    int right = x;\n    return right;\n}\n",
+     "`left` -> `right` in include/rec.h: a tag name, not a struct or union member declarator"),
+    # P2: a conditional switch (SELECT_A -> SELECT_B, SELECT_A still defined) with a real member rename: `int lead;` drops out.
+    ("fix5_p2_conditional_switch", SELECT % ("SELECT_A", "left"), SELECT % ("SELECT_B", "right"), USE % "left", USE % "right",
+     "`SELECT_A` -> `SELECT_B` in include/rec.h: a #if directive"),
+    # P2 variant: a consistent macro-name map whose old name is defined outside the headers (cpp's -DVERSION_US): the
+    # substitution is consistent, but the preprocessed units differ (`int lead;` drops out), so step 4 refuses.
+    ("conditional_switch_command_line", VERSION % ("VERSION_US", "left"), VERSION % ("VERSION_JP", "right"), USE % "left",
+     USE % "right", "`VERSION_US` -> `VERSION_JP` in include/rec.h: a #ifdef directive"),
+    # P3: one name in two independent records: renamed in one and kept in the other is a partial rename; renamed to two
+    # names, an inconsistent map. Both are refusals by design (rename the name everywhere, or split the commits).
+    ("fix5_p3_independent_record_kept", SHARED % "f10" + "typedef struct Wrap { int f10; } Wrap;\n",
+     SHARED % "count" + "typedef struct Wrap { int f10; } Wrap;\n", USE % "f10", USE % "count",
+     "f10 -> count, but f10 is kept in a header (a partial rename)"),
+    ("fix5_p3_independent_record_renamed", SHARED % "f10" + "typedef struct Wrap { int f10; } Wrap;\n",
+     SHARED % "count" + "typedef struct Wrap { int total; } Wrap;\n", USE % "f10", USE % "count",
+     "f10 -> total and f10 -> count (an inconsistent rename)"),
+    # A name renamed in the header but still used unrenamed in the unit (a local of the old name): no bijection.
+    ("old_name_left_in_unit", SHARED % "f10", SHARED % "count", "int func_A(Shared *s) {\n    int f10 = 1;\n    return s->f10 + f10;\n}\n",
+     "int func_A(Shared *s) {\n    int f10 = 1;\n    return s->count + f10;\n}\n", "f10 -> count: f10 is still a name in the new unit"),
+    # fix6 P1: a header rename (Rec.left -> right) does not cover a body edit inside an argument PS1 erases (SELECT(x) is 0 on
+    # PS1, (x) on PC): the units match on PS1, but the body is not the header map applied. The second probe used to crash
+    # (KeyError) on a changed name the map does not hold.
+    ("fix6_p1_erased_arg_mapped_name", PICK % "left", PICK % "right", PICK_USE % ("left", "left"), PICK_USE % ("right", "other"),
+     "the body is not the header rename applied: `+ SELECT ( right ) ; }` -> `+ SELECT ( other ) ; }`"),
+    ("fix6_p1_erased_arg_unmapped_name", PICK % "left", PICK % "right", PICK_USE % ("left", "foo"), PICK_USE % ("right", "bar"),
+     "the body is not the header rename applied: `+ SELECT ( foo ) ; }` -> `+ SELECT ( bar ) ; }`"),
+    # fix7: any other body edit outside the header map is refused by the same rule, before the unit comparison.
+    ("fix7_body_edit_outside_map", SHARED % "left", SHARED % "right", "int func_A(Shared *s, int n, int m) { return s->left + n; }\n",
+     "int func_A(Shared *s, int n, int m) { return s->right + m; }\n",
+     "the body is not the header rename applied: `-> right + n ; }` -> `-> right + m ; }`"),
+    # fix6 P2: a function type's parameter name is no typedef name, so the link symbol of its spelling stays ordinary.
+    ("fix6_p2_typedef_param_link_symbol", CALLBACK.format("left"), CALLBACK.format("right"), "int func_A(int n) { return left(n); }\n",
+     "int func_A(int n) { return right(n); }\n",
+     "`left` -> `right` in include/rec.h: a typedef name, not a struct or union member declarator"),
+    # fix6 P2: a real typedef name declared again as a local is ordinary there: the typedef does not cover the variable.
+    ("fix6_p2_typedef_shadowed_by_local", "typedef int Val;\n", "typedef int Lvl;\n",
+     "int func_A(int x) {\n    int Val = x;\n    return Val;\n}\n", "int func_A(int x) {\n    int Lvl = x;\n    return Lvl;\n}\n",
+     "`Val` -> `Lvl` in include/rec.h: a typedef name, not a struct or union member declarator"),
+    # fix7 review P1: a parenthesized extern of a typedef's spelling (block scope, it shadows the typedef) and its call.
+    ("fix7_p1_parenthesized_extern", "typedef int Val;\n", "typedef int Lvl;\n",
+     "int func_A(int x) {\n    extern int (Val)(int);\n    return (Val)(x);\n}\n",
+     "int func_A(int x) {\n    extern int (Lvl)(int);\n    return (Lvl)(x);\n}\n",
+     "`Val` -> `Lvl` in include/rec.h: a typedef name, not a struct or union member declarator"),
+    # fix8: the proof takes struct or union member renames only; one row per refused kind of header name.
+    ("fix8_typedef_rename", "typedef int Value;\n" + SHARED % "f10", "typedef int Level;\n" + SHARED % "f10",
+     "Value func_A(Shared *s) { return (Value)s->f10; }\n", "Level func_A(Shared *s) { return (Level)s->f10; }\n",
+     "`Value` -> `Level` in include/rec.h: a typedef name, not a struct or union member declarator"),
+    ("fix8_extern_object", "extern int left;\n", "extern int right;\n", "int func_A(int x) { return left + x; }\n",
+     "int func_A(int x) { return right + x; }\n", "`left` -> `right` in include/rec.h: an ordinary name, not a struct or union"),
+    ("fix8_function_prototype", "int left(int v);\n", "int right(int v);\n", "int func_A(int x) { return left(x); }\n",
+     "int func_A(int x) { return right(x); }\n", "`left` -> `right` in include/rec.h: an ordinary name, not a struct or union"),
+    ("fix8_enum_constant", "enum { left };\n", "enum { right };\n", "int func_A(int x) { return left + x; }\n",
+     "int func_A(int x) { return right + x; }\n", "`left` -> `right` in include/rec.h: an ordinary name, not a struct or union"),
+    ("fix8_macro_name", "#define LEFT_ON 1\n" + SELECT % ("LEFT_ON", "left"), "#define RIGHT_ON 1\n" + SELECT % ("RIGHT_ON", "right"),
+     USE % "left", USE % "right", "`LEFT_ON` -> `RIGHT_ON` in include/rec.h: a macro name"),
+    ("fix8_macro_parameter", "#define GET(r, m) ((r)->m)\n" + SHARED % "left", "#define GET(r, n) ((r)->n)\n" + SHARED % "right",
+     USE % "left", USE % "right", "`m` -> `n` in include/rec.h: a macro parameter"),
+    ("fix8_parenthesized_member", "typedef struct Shared { int (left); } Shared;\n", "typedef struct Shared { int (right); } Shared;\n",
+     USE % "left", USE % "right", "`left` -> `right` in include/rec.h: a parenthesized name, not a struct or union member"),
+    ("fix8_function_pointer_member", "typedef struct Shared { int (*left)(int); } Shared;\n",
+     "typedef struct Shared { int (*right)(int); } Shared;\n", "int func_A(Shared *s) { return s->left(1); }\n",
+     "int func_A(Shared *s) { return s->right(1); }\n", "`left` -> `right` in include/rec.h: a parenthesized name"),
+    # A member spelling in a #define's text passes the header check, but where it lands in the unit is checked too.
+    ("fix8_macro_text_lands_outside_a_record", SHARED % "left" + "#define NAME left\nextern int NAME;\n",
+     SHARED % "right" + "#define NAME right\nextern int NAME;\n", USE % "left", USE % "right",
+     "left -> right: left is not only a struct or union member in the old unit (an ordinary name at include/rec.h:"),
+    # The body may change a renamed name only as a member access, in the source and in the expanded tokens alike.
+    ("fix8_body_macro_argument", "#define GET(r, m) ((r)->m)\n" + SHARED % "left", "#define GET(r, m) ((r)->m)\n" + SHARED % "right",
+     "int func_A(Shared *s) { return GET(s, left); }\n", "int func_A(Shared *s) { return GET(s, right); }\n",
+     "the old body uses left other than as a member access"),
+    ("fix8_body_macro_expansion", SHARED % "left" + "#define OTHER(s) ((s)->left)\n",
+     SHARED % "right" + "#define OTHER(s) ((s)->right)\n",
+     "int func_A(Shared *s) { return s->left + OTHER(s); }\n", "int func_A(Shared *s) { return s->right + OTHER(s); }\n",
+     "the old body has 1 use(s) of left and its preprocessed body 2 (a member name produced or dropped by macro expansion)"),
+    # A pad entry used without its zero index (`*s->pad`, the array decayed) is no ruling-8 collapse.
+    ("pad_used_without_zero_index", "typedef struct Shared { char pad[1]; } Shared;\n", "typedef struct Shared { char f0; } Shared;\n",
+     "int func_A(Shared *s) { return s->pad[0] + *s->pad; }\n", "int func_A(Shared *s) { return s->f0 + *s->f0; }\n",
+     "pad is a renamed pad but not `x[1]` declared or `x[0]` used"),
+])
+def test_rename_only_proof_refusals(tmp_path, case, old_h, new_h, old_body, new_body, reason):
+    r = _rename_probe(tmp_path, old_h, new_h, old_body, new_body)
+    assert r.returncode == 1, case + "\n" + r.stdout + r.stderr
+    assert "differs from the body promoted" in r.stdout and "shared-header rename at" not in r.stdout, r.stdout
+    assert reason in r.stdout and "split the rename into its own commit" in r.stdout, case + "\n" + r.stdout
+
+
+def test_rename_only_proof_controls(tmp_path):
+    for sub in ("p1", "p2", "define"):
+        (tmp_path / sub).mkdir()
+    # The same shapes renamed consistently and freshly are proven: P1 without the colliding local member, P2 with the
+    # conditional untouched, and a member declared in a #define's text (the StgRec layout macros).
+    r = _rename_probe(tmp_path / "p1", SHARED % "left", SHARED % "right", USE % "left", USE % "right")
+    assert r.returncode == 0 and "left -> right (include/rec.h)" in r.stdout, r.stdout + r.stderr
+    r = _rename_probe(tmp_path / "p2", SELECT % ("SELECT_A", "left"), SELECT % ("SELECT_A", "right"), USE % "left", USE % "right")
+    assert r.returncode == 0 and "left -> right (include/rec.h)" in r.stdout, r.stdout + r.stderr
+    fields = "#define FIELDS \\\n    int lead; \\\n    int %s;\ntypedef struct Shared { FIELDS } Shared;\n"
+    r = _rename_probe(tmp_path / "define", fields % "left", fields % "right", USE % "left", USE % "right")
+    assert r.returncode == 0 and "left -> right (include/rec.h)" in r.stdout, r.stdout + r.stderr
+
+
+def test_rename_only_proof_sym_macro_member(tmp_path):
+    # fix7 review P2: under [sym], a member reached through a macro argument (GET(r, f10)) with an unrelated parameter of the
+    # same spelling elsewhere in the unit: the moved member (an inserted `lead`) and the plain rename are both refused.
+    head = "#define GET(r, m) ((r)->m)\nint helper(int f10) { return f10; }\n"
+    body = "int func_A(Rec *r) { return GET(r, %s); }\n"
+    for sub, new_h in (("moved", "typedef struct Rec { int lead; int count; } Rec;\n"),
+                       ("renamed", "typedef struct Rec { int count; } Rec;\n")):
+        (tmp_path / sub).mkdir()
+        r = _rename_probe(tmp_path / sub, "typedef struct Rec { int f10; } Rec;\n", new_h, body % "f10", body % "count",
+                          head=head, subject=SYM)
+        assert r.returncode == 1 and "shared-header rename at" not in r.stdout, sub + "\n" + r.stdout + r.stderr
+        assert "the [sym] default-name exception does not cover the member, tag or typedef name(s) f10" in r.stdout, r.stdout
+    # The proof's own reason for the plain rename: the helper's parameter keeps the spelling f10 (the macro-argument form alone
+    # is fix8_body_macro_argument).
+    assert "f10 -> count: f10 is still a name in the new unit" in r.stdout, r.stdout
+
+
+def test_rename_only_proof_real_stgrec_pad386(tmp_path):
+    # Ruling 8's own case on the real header: StgRec `s8 pad386[0x1]` (declared in the STG_REC_370 macro) -> `s8 f386`,
+    # the body's `actor->pad386[0]` -> `actor->f386`.
+    _overlay_cpp_config(tmp_path)
+    shutil.copytree(ROOT / "include", tmp_path / "include")
+    header = tmp_path / "include/ovl/stgrec.h"
+    # master's [sym] 8c28b5294 made this rename in the real header (and added its offset assert): rebuild the pad form before it, without
+    # that assert line (a plain use of the name, which the proof rightly refuses as a non-declarator rename).
+    named = header.read_text()
+    assert_line = "STATIC_ASSERT(STG_OFF(StgRec, f386) == 0x386, stgrec_off_f386);\n"
+    assert named.count("s8 f386;        /*") == 1 and named.count(assert_line) == 1
+    named = named.replace(assert_line, "")
+    text = named.replace("s8 f386;        /*", "s8 pad386[0x1]; /*")
+    header.write_text(text)
+    src = tmp_path / "src/ovl/st05/text.c"
+    include = '#include "ovl/stgrec.h"\n'
+    body = "int func_A(StgRec *actor) { return actor->%s; }\n"
+    before = body % "pad386[0]"
+    r = _promote(tmp_path, include + WRAP.format(body=before, name="func_A"), include + MARK + before)
+    assert r.returncode == 0, r.stdout + r.stderr
+    header.write_text(named)
+    src.write_text(include + MARK + body % "f386")
+    _commit(tmp_path, "Name the 0x386 countdown")
+    r = _range(tmp_path)
+    assert r.returncode == 0 and "pad386[0] -> f386 (include/ovl/stgrec.h)" in r.stdout, r.stdout + r.stderr
+
+def test_rename_split_into_its_own_commit_is_proven(tmp_path):
+    # The refusal's advice works: the member insert in one commit (with its body unchanged), the rename alone in the next.
+    _overlay_cpp_config(tmp_path)
+    (tmp_path / "include").mkdir()
+    header = tmp_path / "include/rec.h"
+    src = tmp_path / "src/ovl/st05/text.c"
+    include = '#include "rec.h"\n'
+    body = "int func_A(Rec *actor) { return actor->%s; }\n"
+    header.write_text("typedef struct Rec { int f10; } Rec;\n")
+    before = body % "f10"
+    r = _promote(tmp_path, include + WRAP.format(body=before, name="func_A"), include + MARK + before)
+    assert r.returncode == 0, r.stdout + r.stderr
+    header.write_text("typedef struct Rec { int lead; int f10; } Rec;\n")
+    _commit(tmp_path, "Add the lead field")
+    header.write_text("typedef struct Rec { int lead; int count; } Rec;\n")
+    src.write_text(include + MARK + body % "count")
+    _commit(tmp_path, "Name the count field")
+    r = _range(tmp_path)
+    assert r.returncode == 0 and "f10 -> count (include/rec.h)" in r.stdout, r.stdout + r.stderr
+
+
+def test_rename_proof_covers_the_c_file_outside_function_bodies(tmp_path):
+    # A record of the .c file itself counts like a header: an inserted member there gets no proof.
+    _overlay_cpp_config(tmp_path)
+    (tmp_path / "include").mkdir()
+    (tmp_path / "include/rec.h").write_text("typedef struct Rec { int f10; } Rec;\n")
+    src = tmp_path / "src/ovl/st05/text.c"
+    include = '#include "rec.h"\n'
+    local = "typedef struct Loc { %s } Loc;\n"
+    body = "int func_A(Rec *actor, Loc *loc) { return actor->%s + loc->v; }\n"
+    before = body % "f10"
+    head = include + local % "int v;"
+    r = _promote(tmp_path, head + WRAP.format(body=before, name="func_A"), head + MARK + before)
+    assert r.returncode == 0, r.stdout + r.stderr
+    (tmp_path / "include/rec.h").write_text("typedef struct Rec { int count; } Rec;\n")
+    src.write_text(include + local % "int lead; int v;" + MARK + body % "count")
+    _commit(tmp_path, "Name the count field")
+    r = _range(tmp_path)
+    assert r.returncode == 1 and "split the rename into its own commit" in r.stdout, r.stdout + r.stderr
+
+
+def test_post_promotion_shared_type_rename_is_refused(tmp_path):
+    # m7-renamefm1fix8: the proof takes member renames only; a typedef rename is refused (it was accepted before).
+    _overlay_cpp_config(tmp_path)
+    (tmp_path / "include").mkdir()
+    header = tmp_path / "include/value.h"
+    src = tmp_path / "src/ovl/st05/text.c"
+    include = '#include "value.h"\n'
+    body = "%s func_A(int x) { return (%s)x; }\n"
+    header.write_text("typedef int Value;\n")
+    before = body % ("Value", "Value")
+    r = _promote(tmp_path, include + WRAP.format(body=before, name="func_A"), include + MARK + before)
+    assert r.returncode == 0, r.stdout + r.stderr
+    header.write_text("typedef int Level;\n")
+    src.write_text(include + MARK + body % ("Level", "Level"))
+    _commit(tmp_path, "follow shared type rename")
+    r = _range(tmp_path)
+    assert r.returncode == 1, r.stdout + r.stderr
+    assert "`Value` -> `Level` in include/value.h: a typedef name, not a struct or union member declarator" in r.stdout
+
+
+def test_shared_symbol_rename_is_not_a_member_or_type_rename(tmp_path):
+    # The rename-only proof takes member, tag and typedef names only: a renamed extern (a link symbol) is a [sym] matter.
+    _overlay_cpp_config(tmp_path)
+    (tmp_path / "include").mkdir()
+    header = tmp_path / "include/value.h"
+    src = tmp_path / "src/ovl/st05/text.c"
+    include = '#include "value.h"\n'
+    body = "int func_A(int x) { return %s(x); }\n"
+    header.write_text("extern int read_value(int x);\n")
+    before = body % "read_value"
+    r = _promote(tmp_path, include + WRAP.format(body=before, name="func_A"), include + MARK + before)
+    assert r.returncode == 0, r.stdout + r.stderr
+    header.write_text("extern int read_level(int x);\n")
+    src.write_text(include + MARK + body % "read_level")
+    _commit(tmp_path, "follow shared symbol rename")
+    r = _range(tmp_path)
+    assert r.returncode == 1, r.stdout + r.stderr
+    assert "`read_value` -> `read_level` in include/value.h: an ordinary name, not a struct or union member" in r.stdout, r.stdout
+
+
+def test_shared_header_rename_must_be_in_the_reviewed_range(tmp_path):
+    _overlay_cpp_config(tmp_path)
+    (tmp_path / "include").mkdir()
+    header = tmp_path / "include/value.h"
+    src = tmp_path / "src/ovl/st05/text.c"
+    include = '#include "value.h"\n'
+    before = "int func_A(Rec *r) { return r->value; }\n"
+    header.write_text("typedef struct Rec { int value; } Rec;\n")
+    r = _promote(tmp_path, include + WRAP.format(body=before, name="func_A"), include + MARK + before)
+    assert r.returncode == 0, r.stdout + r.stderr
+    header.write_text("typedef struct Rec { int count; } Rec;\n")
+    _commit(tmp_path, "rename header member")
+    src.write_text(include + MARK + before.replace("value", "count"))
+    _commit(tmp_path, "update use")
+    r = _check(tmp_path, "--range", "HEAD~2")
+    assert r.returncode == 0 and "value -> count (include/value.h)" in r.stdout, r.stdout + r.stderr
+    r = _range(tmp_path)
+    assert r.returncode == 1 and "differs from the body promoted" in r.stdout, r.stdout + r.stderr
 
 
 def test_body_check_rejects_a_retroactive_edited_body_marker(tmp_path):
@@ -358,10 +776,15 @@ def test_body_check_allows_a_later_consistent_rename_of_default_names_only_in_sy
     before = WRAP.format(body=FUNC_A, name="func_A")
     _promote(tmp_path, before, MARK + FUNC_A)
     src = tmp_path / "src/ovl/st05/text.c"
-    src.write_text(MARK + FUNC_A.replace("var_s0", "count").replace("f4D", "level"))     # a [sym] naming pass
+    src.write_text(MARK + FUNC_A.replace("var_s0", "count"))     # a [sym] naming pass of a local
     _commit(tmp_path, "[sym] names")
     assert _range(tmp_path).returncode == 0, _range(tmp_path).stdout
-    src.write_text(MARK + FUNC_A.replace("var_s0", "count").replace("f4D", "level").replace("sel", "mode"))
+    # fix6 P3: a member (`rec->f4D`) is a shared-header name; the [sym] exception does not cover it (it needs the whole-unit proof)
+    src.write_text(MARK + FUNC_A.replace("var_s0", "count").replace("f4D", "level"))
+    _commit(tmp_path, "[sym] member names")
+    r = _range(tmp_path)
+    assert r.returncode == 1 and "does not cover the member, tag or typedef name(s) f4D" in r.stdout, r.stdout
+    src.write_text(MARK + FUNC_A.replace("var_s0", "count").replace("sel", "mode"))
     _commit(tmp_path, "[sym] more names")          # `sel` was no default name: a change, not a naming pass
     r = _range(tmp_path)
     assert r.returncode == 1 and "body differs" in r.stdout, r.stdout
@@ -533,3 +956,333 @@ def test_tokens_keep_a_splice_without_a_space(tmp_path):
     obj = fakematch.tokens("#define M \\\n(x) 0\nint z;\n")
     assert fn[0] == ("pp", "#define M(x) 0", 1) and obj[0] == ("pp", "#define M (x) 0", 1)
     assert fn[1:] == obj[1:] == [("id", "int", 3), ("id", "z", 3), ("op", ";", 3)]
+
+
+# ps1-split (user 2026-11-19, R1/R2; m7-ps1split1): an access-width UB form or an unset local through a named split macro.
+SPLIT_MARK = "/* FAKEMATCH(ps1-split, edited body): the word read through PS1_GET_HALF_PAIR_WORD (R1, user 2026-11-19) */\n"
+SPLIT_HDR = ("/* ps1-split macros: T_GET_WORD, T_UNSET (test) */\n"
+             "#ifdef VERSION_PC\n#define T_GET_WORD(lo, hi) ((u32)(lo) | (u32)(hi) << 16)\n#define T_UNSET(v, x) ((v) = (x))\n"
+             "#else\n#define T_GET_WORD(lo, hi) (*(u32 *)&(lo))\n#define T_UNSET(v, x) ((void)0)\n#endif\n")
+
+
+def _split_repo(tmp_path, body, header=SPLIT_HDR, mark=SPLIT_MARK):
+    reg, src = _repo(tmp_path, ["st05_func_8010F9F4"], REC + mark + "void func_8010F9F4(StgRec *rec) {\n" + body + "}\n")
+    (tmp_path / "include").mkdir()
+    (tmp_path / "include/split.h").write_text(header)
+    return reg, src
+
+
+def test_ps1_split_is_an_allowed_class_and_an_excluded_form_points_to_it():
+    assert "ps1-split" in fakematch.ALLOWED and fakematch.accepted_rules(["ps1-split"]) == set()
+    assert fakematch.marker_problems(SPLIT_MARK + "void f(void) {}\n") == []
+    probs = fakematch.marker_problems("/* FAKEMATCH(cast-read): x (refused 2026-11-03) */\nvoid f(void) {}\n")
+    assert len(probs) == 1 and "FAKEMATCH(ps1-split)" in probs[0][1]
+    for r3 in ("scalar-extern", "bound-overrun", "overlap", "narrow-param", "unprototyped-args", "incompatible-call"):
+        probs = fakematch.marker_problems(f"/* FAKEMATCH({r3}): x (refused) */\nvoid f(void) {{}}\n")
+        assert len(probs) == 1 and "excluded" in probs[0][1] and "ps1-split" not in probs[0][1]   # R3: still refused
+
+
+def test_split_macro_registry(tmp_path):
+    inc = tmp_path / "include"
+    inc.mkdir()
+    (inc / "a.h").write_text(SPLIT_HDR + "/* ps1-split macros: T_ONCE */\n#define T_ONCE(x) (*(u32 *)&(x))\n")
+    fakematch.split_macros.cache_clear()
+    assert set(fakematch.split_macros(str(inc))) == {"T_GET_WORD", "T_UNSET"}
+    probs = fakematch.split_macro_problems(str(inc))
+    assert len(probs) == 1 and "T_ONCE" in probs[0] and "not defined twice" in probs[0]
+
+
+def test_the_tree_split_macros():
+    macros = fakematch.split_macros(str(ROOT / "include"))
+    assert {"PS1_GET_HALF_PAIR_WORD", "PS1_GET_BYTE_QUAD_WORD", "PS1_RESIDUE"} <= set(macros)
+    assert fakematch.split_macro_problems(str(ROOT / "include")) == []
+
+
+def test_split_acceptance_a_hand_cast_is_rejected_and_the_macro_form_accepted(tmp_path):
+    # retro proposal 2's acceptance: the same word read, by hand (exit 1, the diagnostic) and through the macro (exit 0)
+    _split_repo(tmp_path, "    rec->f40 = T_GET_WORD(rec->f44, rec->f46);\n")
+    r = _check(tmp_path)
+    assert r.returncode == 0, r.stdout + r.stderr
+    (tmp_path / "src/ovl/st05/text.c").write_text(REC + SPLIT_MARK + "void func_8010F9F4(StgRec *rec) {\n"
+                                                  "    rec->f40 = *(s32 *)&rec->f44 + T_GET_WORD(rec->f44, rec->f46);\n}\n")
+    r = _check(tmp_path)
+    assert r.returncode == 1, r.stdout + r.stderr
+    assert ("func_8010F9F4: FAKEMATCH(ps1-split) holds a hand cast, an access through a pointer cast (`*(T *)&x`, `*(T *)(p + K)`, `*(T *)p`): "
+            "the cast belongs in a split macro's PS1 branch: `*(s32 *)&`") in r.stdout
+    assert "FAKEMATCH function holds an excluded UB-class form (cast-read" in r.stdout
+
+
+@pytest.mark.parametrize("body, shows", [
+    ("    rec->f40 = *(u32 *)((u8 *)rec + 0x48) + T_GET_WORD(rec->f44, rec->f46);\n", "an access through a pointer cast"),
+    ("    u8 *p = (u8 *)rec + 0x44;\n    rec->f40 = T_GET_WORD(rec->f44, rec->f46) + *(s32 *)(p + 4);\n", "an access through a pointer cast"),
+    ("    f((s32 *)&rec->f44);\n    rec->f40 = T_GET_WORD(rec->f44, rec->f46);\n", "a scalar pointer cast of an address"),
+    ("    s32 v;\n    rec->f40 = T_GET_WORD(rec->f44, rec->f46);\n    if (v) {\n        rec->f48 = 1;\n    }\n",
+     "reads the local `v`, which is never set"),
+    ("    rec->f40 = rec->f44;\n", "calls no ps1-split macro"),
+    ("    u8 *p = &rec->f4C;\n    rec->f40 = T_GET_WORD(rec->f44, rec->f46);\n    rec->f48 = *(u32 *)p;\n",
+     "an access through a pointer cast"),                                   # r2 review 2
+    ("    s16 v;\n    rec->f40 = T_GET_WORD(v, rec->f46);\n", "reads the local `v`, which is never set"),   # r2 review 3
+    ("    SVECTOR p;\n\n    p.vx = 1;\n    rec->f40 = T_GET_WORD(p.vx, p.vy);\n", "reads `p.vy`, which is never set"),
+    # a read-modify-write reads the unset member: it neither sets it nor hides the later macro read (fix2 review 3)
+    ("    SVECTOR p;\n\n    p.vx = 1;\n    p.vy += 1;\n    rec->f40 = T_GET_WORD(p.vx, p.vy);\n", "reads `p.vy`, which is never set"),
+    ("    SVECTOR p;\n\n    p.vx = 1;\n    p.vy++;\n    rec->f40 = T_GET_WORD(p.vx, p.vy);\n", "reads `p.vy`, which is never set"),
+    # an octal subscript names the same element as its decimal spelling (fix2 review 4)
+    ("    s16 w[4];\n\n    w[3] = 1;\n    rec->f40 = T_GET_WORD(w[3], w[02]);\n", "reads `w[2]`, which is never set"),
+    ("    s16 w[4];\n\n    w[2] = 1;\n    rec->f40 = T_GET_WORD(w[2], w[03]);\n", "reads `w[3]`, which is never set"),
+    # a read-modify-write is the only read of an unset member, with no later read of it (fix3 review 1)
+    ("    SVECTOR p;\n\n    p.vy++;\n    rec->f40 = T_GET_WORD(rec->f44, rec->f46);\n", "reads `p.vy`, which is never set"),
+    ("    SVECTOR p;\n\n    ++p.vy;\n    rec->f40 = T_GET_WORD(rec->f44, rec->f46);\n", "reads `p.vy`, which is never set"),
+    ("    SVECTOR p;\n\n    p.vy += 1;\n    rec->f40 = T_GET_WORD(rec->f44, rec->f46);\n", "reads `p.vy`, which is never set"),
+    # rule: a compound assignment or an increment of a whole scalar local is a read
+    ("    s32 v;\n\n    v |= 1;\n    rec->f40 = T_GET_WORD(rec->f44, rec->f46);\n", "reads the local `v`, which is never set"),
+    ("    s32 v;\n\n    v--;\n    rec->f40 = T_GET_WORD(rec->f44, rec->f46);\n", "reads the local `v`, which is never set"),
+    # rule: the plain store must come before the read (text order; `x = x + 1` reads first)
+    ("    SVECTOR p;\n\n    rec->f40 = T_GET_WORD(p.vx, rec->f46);\n    p.vx = 1;\n", "reads `p.vx`, which is never set"),
+    ("    s32 v;\n\n    v = v + 1;\n    rec->f40 = T_GET_WORD(rec->f44, rec->f46);\n", "reads the local `v`, which is never set"),
+    ("    SVECTOR p;\n\n    p.vx = p.vx + 1;\n    rec->f40 = T_GET_WORD(p.vx, rec->f46);\n", "reads `p.vx`, which is never set"),
+    # rule: what the scan cannot classify is a finding (an element through a variable index)
+    ("    s16 w[4];\n    s32 i = 2;\n\n    w[i] = 1;\n    rec->f40 = T_GET_WORD(w[2], rec->f46);\n", "which the split rule cannot classify"),
+])
+def test_split_body_findings(tmp_path, body, shows):
+    _split_repo(tmp_path, body)
+    r = _check(tmp_path)
+    assert r.returncode == 1 and shows in r.stdout, r.stdout + r.stderr
+
+
+def test_split_unset_local_through_the_macro_passes(tmp_path):
+    _split_repo(tmp_path, "    s32 v;\n\n    T_UNSET(v, 0);\n    if (v) {\n        rec->f48 = 1;\n    }\n"
+                          "    rec->f40 = T_GET_WORD(rec->f44, rec->f46);\n")
+    r = _check(tmp_path)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_split_residue_initializer_on_the_member_passes(tmp_path):
+    _split_repo(tmp_path, "    SVECTOR p;\n\n    p.vx = 1;\n    T_UNSET(p.vy, 0);\n    rec->f40 = T_GET_WORD(p.vx, p.vy);\n")
+    r = _check(tmp_path)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+@pytest.mark.parametrize("body", [
+    # the controls of fix2 reviews 3 and 4: the member set before the read-modify-write, an element set under one spelling
+    # and read (or initialized) under the other
+    "    SVECTOR p;\n\n    p.vx = 1;\n    p.vy = 0;\n    p.vy += 1;\n    rec->f40 = T_GET_WORD(p.vx, p.vy);\n",
+    "    s16 w[4];\n\n    w[03] = 1;\n    w[2] = 1;\n    rec->f40 = T_GET_WORD(w[3], w[2]);\n",
+    "    s16 w[4];\n\n    w[3] = 1;\n    T_UNSET(w[02], 0);\n    rec->f40 = T_GET_WORD(w[03], w[2]);\n",
+    # the controls of fix3 review 1: the member set by a plain store before its read-modify-write, with no later read
+    "    SVECTOR p;\n\n    p.vy = 0;\n    p.vy++;\n    rec->f40 = T_GET_WORD(rec->f44, rec->f46);\n",
+    "    SVECTOR p;\n\n    p.vy = 0;\n    ++p.vy;\n    p.vy += 1;\n    rec->f40 = T_GET_WORD(rec->f44, rec->f46);\n",
+    # a scalar set before its increment, a whole local set before its member read, an address taken before the read
+    "    s32 v;\n\n    v = 0;\n    v++;\n    rec->f40 = T_GET_WORD(rec->f44, rec->f46) + v;\n",
+    "    SVECTOR p;\n\n    p = h();\n    rec->f40 = T_GET_WORD(p.vx, p.vy);\n",
+    "    SVECTOR p;\n\n    g(&p);\n    rec->f40 = T_GET_WORD(p.vx, p.vy);\n",
+])
+def test_split_set_members_pass(tmp_path, body):
+    _split_repo(tmp_path, body)
+    r = _check(tmp_path)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_split_allows_byte_access_and_typed_views(tmp_path):
+    # a byte read through a u8 cast, a typed sub-record pointer and a whole-record view are not split findings
+    _split_repo(tmp_path, "    StgRec *v = (StgRec *)((u8 *)rec + 0x40);\n    u8 *b = (u8 *)&rec->f44;\n"
+                          "    rec->f40 = T_GET_WORD(rec->f44, rec->f46) + *(u8 *)(b + 1) + v->f40;\n    g((SVECTOR *)&rec->f44);\n")
+    r = _check(tmp_path)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_split_cast_checks_only_ps1_split_bodies(tmp_path):
+    # a D7 marker keeps the old reading: a cast of a value at a whole field is not a split finding
+    _split_repo(tmp_path, "    rec->f40 = *(s32 *)&rec->f48;\n", mark=MARK)
+    assert _check(tmp_path).returncode == 0
+
+
+def test_split_registry_problem_fails_the_check(tmp_path):
+    _split_repo(tmp_path, "    rec->f40 = T_GET_WORD(rec->f44, rec->f46);\n",
+                header=SPLIT_HDR + "/* ps1-split macros: T_ONCE */\n#define T_ONCE(x) (x)\n")
+    r = _check(tmp_path)
+    assert r.returncode == 1 and "T_ONCE: registered as a ps1-split macro but not defined twice" in r.stdout, r.stdout
+
+
+@pytest.mark.parametrize("header, bad", [
+    # identical arms under an unrelated #ifdef: no PC-safe expansion is ever selected (r2 review 4); the alias is refused too
+    ("/* ps1-split macros: T_SAME, T_TO_SAME (test) */\n#ifdef OTHER\n#define T_SAME(x) (*(u32 *)&(x))\n#else\n"
+     "#define T_SAME(x) (*(u32 *)&(x))\n#endif\n#define T_TO_SAME(x) T_SAME(x)\n",
+     {"T_SAME": "identical arms", "T_TO_SAME": "expands to the registered macro T_SAME"}),
+    # two aliases pointing at one another
+    ("/* ps1-split macros: T_A, T_B (test) */\n#define T_A(x) T_B(x)\n#define T_B(x) T_A(x)\n",
+     {"T_A": "expands to the registered macro T_B", "T_B": "expands to the registered macro T_A"}),
+    # a split with a PC branch only
+    ("/* ps1-split macros: T_PC (test) */\n#ifdef VERSION_PC\n#define T_PC(x) (x)\n#endif\n", {"T_PC": "no PS1 definition"}),
+    # arms that differ only in formatting: the same tokens, the same width cast (fix2 review 1)
+    ("/* ps1-split macros: T_FMT (test) */\n#ifdef VERSION_PC\n#define T_FMT(x) ( *(u32 *)&(x) )\n#else\n"
+     "#define T_FMT(x) (*(u32 *)&(x))\n#endif\n", {"T_FMT": "identical arms"}),
+    # arms that differ only in a parameter's name: the same cast for every argument (fix3 review 3)
+    ("/* ps1-split macros: T_CAST (test) */\n#ifdef VERSION_PC\n#define T_CAST(v) (*(u32 *)&(v))\n#else\n"
+     "#define T_CAST(x) (*(u32 *)&(x))\n#endif\n", {"T_CAST": "identical arms"}),
+    # a macro that calls itself beside a valid split (fix2 review 2: a self-edge)
+    ("/* ps1-split macros: T_SELF (test) */\n#define T_SELF(x) (T_SELF(x) + T_GET_WORD(x, x))\n",
+     {"T_SELF": "expands to the registered macro T_SELF"}),
+    # two macros with differing arms that call each other on PC only (fix2 review 2)
+    ("/* ps1-split macros: T_P, T_Q (test) */\n#ifdef VERSION_PC\n#define T_P(x) (T_Q(x) + 1)\n#define T_Q(x) (T_P(x) + 2)\n"
+     "#else\n#define T_P(x) (*(u32 *)&(x))\n#define T_Q(x) (*(u16 *)&(x))\n#endif\n",
+     {"T_P": "PC arm expands to the registered macro T_Q", "T_Q": "PC arm expands to the registered macro T_P"}),
+    # a PC-only cycle through an object-like bridge (fix3 review 2)
+    ("/* ps1-split macros: T_A, T_B (test) */\n#ifdef VERSION_PC\n#define BRIDGE T_B\n#define T_A(x) (BRIDGE(x) + 1)\n"
+     "#define T_B(x) (T_A(x) + 2)\n#else\n#define T_A(x) (x)\n#define T_B(x) (x)\n#endif\n",
+     {"T_A": "PC arm expands to the registered macro T_B", "T_B": "PC arm expands to the registered macro T_A"}),
+    # rule: no aliases, even of a valid split with differing arms
+    ("/* ps1-split macros: T_ALIAS (test) */\n#define T_ALIAS(lo, hi) T_GET_WORD(lo, hi)\n",
+     {"T_ALIAS": "expands to the registered macro T_GET_WORD"}),
+    # rule: a PC arm that calls another registered macro is refused even when the arms differ
+    ("/* ps1-split macros: T_CHAIN (test) */\n#ifdef VERSION_PC\n#define T_CHAIN(x) (T_GET_WORD(x, x) + 1)\n#else\n"
+     "#define T_CHAIN(x) (*(u32 *)&(x))\n#endif\n", {"T_CHAIN": "PC arm expands to the registered macro T_GET_WORD"}),
+    # rule: a registered object-like name is not a split macro
+    ("/* ps1-split macros: T_OBJ (test) */\n#ifdef VERSION_PC\n#define T_OBJ 1\n#else\n#define T_OBJ 2\n#endif\n",
+     {"T_OBJ": "no function-like definition"}),
+    # rule: the arms take different parameter lists
+    ("/* ps1-split macros: T_ARITY (test) */\n#ifdef VERSION_PC\n#define T_ARITY(x, y) (x)\n#else\n"
+     "#define T_ARITY(x) (*(u32 *)&(x))\n#endif\n", {"T_ARITY": "a different parameter list"}),
+])
+def test_split_registry_resolves_the_active_definitions(tmp_path, header, bad):
+    inc = tmp_path / "include"
+    inc.mkdir()
+    (inc / "a.h").write_text(SPLIT_HDR + header)
+    fakematch.split_macros.cache_clear()
+    assert set(fakematch.split_macros(str(inc))) == {"T_GET_WORD", "T_UNSET"}
+    probs = fakematch.split_macro_problems(str(inc))
+    assert len(probs) == len(bad), probs
+    for name, why in bad.items():
+        assert any(f": {name}: " in p and why in p for p in probs), (name, probs)
+
+
+@pytest.mark.parametrize("pc, ps1", [
+    # literals stay verbatim: the space inside a string is part of it (fix3 review 4)
+    ('sizeof("a b")', 'sizeof("a  b")'),
+    # a prefixed literal is one token: with an empty L, `L "abc"` is an ordinary string, `L"abc"` a wide one (fix3 review 4)
+    ('sizeof(L"abc")', 'sizeof(L "abc")'),
+])
+def test_split_registry_keeps_literal_differences(tmp_path, pc, ps1):
+    inc = tmp_path / "include"
+    inc.mkdir()
+    (inc / "a.h").write_text("/* ps1-split macros: T_LIT (test) */\n#define L\n#ifdef VERSION_PC\n"
+                             f"#define T_LIT(x) ((x) + {pc})\n#else\n#define T_LIT(x) ((x) + {ps1})\n#endif\n")
+    fakematch.split_macros.cache_clear()
+    assert fakematch.split_macro_problems(str(inc)) == []
+    assert set(fakematch.split_macros(str(inc))) == {"T_LIT"}
+
+
+def test_pp_tokens_keep_literals_and_prefixes():
+    assert fakematch.pp_tokens('L"a b" L "c" u8\'x\' a+++b') == ['L"a b"', 'L', '"c"', "u8'x'", "a", "++", "+", "b"]
+
+
+def test_split_initializers_need_a_plain_store_to_the_first_argument(tmp_path):
+    inc = tmp_path / "include"
+    inc.mkdir()
+    (inc / "a.h").write_text("/* ps1-split macros: T_INIT, T_ADD, T_CMP (test) */\n#ifdef VERSION_PC\n#define T_INIT(v) ((v) = 0)\n"
+                             "#define T_ADD(v) ((v) += 1)\n#define T_CMP(v) ((v) == 0)\n#else\n#define T_INIT(v) ((void)0)\n"
+                             "#define T_ADD(v) ((void)1)\n#define T_CMP(v) ((void)2)\n#endif\n")
+    fakematch.split_macros.cache_clear()
+    fakematch.split_initializers.cache_clear()
+    assert fakematch.split_macro_problems(str(inc)) == []
+    assert fakematch.split_initializers(str(inc)) == frozenset({"T_INIT"})
+
+
+def test_split_registry_reads_a_wrapped_comment_and_the_defining_header(tmp_path):
+    inc = tmp_path / "include"
+    inc.mkdir()
+    (inc / "a.h").write_text("/* intro\n * ps1-split macros: T_ONE,\n * T_TWO, T_THREE (b.h) (test) */\n"
+                             "#ifdef VERSION_PC\n#define T_ONE(x) (x)\n#define T_TWO(x) (x)\n#else\n"
+                             "#define T_ONE(x) (*(u32 *)&(x))\n#define T_TWO(x) (*(u16 *)&(x))\n#endif\n")
+    (inc / "b.h").write_text("/* ps1-split macros: T_THREE (test) */\n#ifdef VERSION_PC\n#define T_THREE(v) ((v) = 0)\n"
+                             "#else\n#define T_THREE(v) ((void)0)\n#endif\n")
+    fakematch.split_macros.cache_clear()
+    assert fakematch.split_macros(str(inc)) == {"T_ONE": "include/a.h", "T_TWO": "include/a.h", "T_THREE": "include/b.h"}
+    assert fakematch.split_macro_problems(str(inc)) == []
+
+
+def test_every_shipped_split_macro_registers():
+    # every PS1_* macro of ps1ops.h's split block is registered and valid (r2 review 5: PS1_AND_WORD_LO_U16 was dropped)
+    text = (ROOT / "include/ps1ops.h").read_text()
+    block = text[text.index("/* The ps1-split macros"):]
+    block = block[:block.index("#endif")]
+    shipped = set(re.findall(r"#define (PS1_[A-Z0-9_]+)\(", block))
+    fakematch.split_macros.cache_clear()
+    macros = fakematch.split_macros(str(ROOT / "include"))
+    assert shipped and shipped <= set(macros), shipped - set(macros)
+    assert "PS1_RESIDUE" in macros and macros["PS1_RESIDUE"] == "include/ps1ptr.h"
+
+
+def test_split_body_using_only_the_low_half_and_macro_passes(tmp_path):
+    _split_repo(tmp_path, "    PS1_AND_WORD_LO_U16(rec->f40, 0xFF00);\n", header=(ROOT / "include/ps1ops.h").read_text())
+    (tmp_path / "include/ps1ptr.h").write_text("/* ps1-split macros: PS1_RESIDUE (test) */\n#ifdef VERSION_PC\n"
+                                               "#define PS1_RESIDUE(lv) ((lv) = 0)\n#else\n#define PS1_RESIDUE(lv) ((void)0)\n#endif\n")
+    r = _check(tmp_path)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_scoped_split_macro_only_in_its_ruled_function():
+    # m7-ps1split2fix Q3 (user 2026-11-20 09:35): PL_BASE_FROM_F09 is registered for st05 func_80101420 alone
+    body = "void {name}(StgRec *rec) {{\n    func_80042314(PL_BASE_FROM_F09((PL_WORK *)D_800B51B0, mode));\n}}\n"
+    assert fakematch.scoped_split_problems(texts={"src/ovl/st05/text.c": body.format(name="func_80101420")}) == []
+    hits = fakematch.scoped_split_problems(texts={"src/ovl/st02/text.c": body.format(name="func_80101420"),
+                                                  "src/ovl/st05/text.c": body.format(name="func_80101330")})
+    assert len(hits) == 2 and all("allows only in src/ovl/st05/text.c:func_80101420" in h for h in hits), hits
+    assert "PL_BASE_FROM_F09" in fakematch.split_macros("include/")
+
+
+def test_scoped_split_macro_through_a_wrapper_macro():
+    # m7-ps1split2fix r1 review finding 3: a wrapper's replacement list carries the scoped name into any function
+    direct = "void other(void) {\n    PL_BASE_FROM_F09(0, 0);\n}\n"
+    hits = fakematch.scoped_split_problems(texts={"src/ovl/st06/text.c": direct})
+    assert len(hits) == 1 and "other: uses PL_BASE_FROM_F09" in hits[0], hits
+    wrapped = "#define OTHER(p, q) PL_BASE_FROM_F09(p, q)\nvoid other(void) {\n    OTHER(0, 0);\n}\n"
+    hits = fakematch.scoped_split_problems(texts={"src/ovl/st06/text.c": wrapped})
+    assert len(hits) == 1 and "src/ovl/st06/text.c:1: macro OTHER's replacement list uses PL_BASE_FROM_F09" in hits[0], hits
+    # the same in the ruled file, an object-like wrapper continued over two lines, and a wrapper in a header: still findings
+    cont = "#define OTHER \\\n    PL_BASE_FROM_F09\n"
+    hits = fakematch.scoped_split_problems(texts={"src/ovl/st05/text.c": wrapped.replace("other", "func_80101420"),
+                                                  "src/ovl/st06/text.c": cont, "include/plwork2.h": cont})
+    assert len(hits) == 3 and all("replacement list uses PL_BASE_FROM_F09" in h for h in hits), hits
+    # a static inline function in a header is a function like any other
+    hits = fakematch.scoped_split_problems(texts={"include/y.h": "static inline u8 *g(PL_WORK *p) { return PL_BASE_FROM_F09(p, 0); }\n"})
+    assert len(hits) == 1 and "g: uses PL_BASE_FROM_F09" in hits[0], hits
+    # the defining directives: allowed in the registered header only; a mention in a comment is no use
+    home = (ROOT / "include/plwork.h").read_text()
+    assert fakematch.scoped_split_problems(texts={"include/plwork.h": home}) == []
+    hits = fakematch.scoped_split_problems(texts={"include/other.h": "#define PL_BASE_FROM_F09(a, b) (a)\n",
+                                                  "src/ovl/st06/text.c": "/* #define W PL_BASE_FROM_F09(1, 2) */\n"})
+    assert len(hits) == 1 and "defines PL_BASE_FROM_F09 outside its registered header include/plwork.h" in hits[0], hits
+
+
+# Ruling 18 (user 2026-11-21 02:20, #18): a [sym] re-rename of an already-named global, proven by config/symbols' address.
+NAMED = "extern s32 Stage_pos;\n"
+FUNC_N = "void func_A(void) {\n    Stage_pos = 1;\n}\n"
+
+
+def _symbols(tmp_path, rows):
+    (tmp_path / "config").mkdir(exist_ok=True)
+    (tmp_path / "config/symbols.us.ovl.st05.txt").write_text("".join(f"{n} = 0x{a:08X};\n" for n, a in rows))
+
+
+def test_sym_rerename_of_a_named_global_with_the_same_symbol_address_is_accepted(tmp_path):
+    _symbols(tmp_path, [("Stage_pos", 0x801DC268)])
+    assert _promote(tmp_path, NAMED + WRAP.format(body=FUNC_N, name="func_A"), NAMED + MARK + FUNC_N).returncode == 0
+    _symbols(tmp_path, [("Stage_sel", 0x801DC268)])
+    (tmp_path / "src/ovl/st05/text.c").write_text((NAMED + MARK + FUNC_N).replace("Stage_pos", "Stage_sel"))
+    _commit(tmp_path, "[sym] re-rename")
+    r = _range(tmp_path)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+@pytest.mark.parametrize("case", ["no_symbol_row", "other_address", "old_row_kept", "not_sym"])
+def test_sym_rerename_without_the_symbol_proof_is_refused(tmp_path, case):
+    _symbols(tmp_path, [] if case == "no_symbol_row" else [("Stage_pos", 0x801DC268)])
+    _promote(tmp_path, NAMED + WRAP.format(body=FUNC_N, name="func_A"), NAMED + MARK + FUNC_N)
+    after = {"no_symbol_row": [], "other_address": [("Stage_sel", 0x801DC26C)],
+             "old_row_kept": [("Stage_pos", 0x801DC268), ("Stage_sel", 0x801DC268)],
+             "not_sym": [("Stage_sel", 0x801DC268)]}[case]
+    _symbols(tmp_path, after)
+    (tmp_path / "src/ovl/st05/text.c").write_text((NAMED + MARK + FUNC_N).replace("Stage_pos", "Stage_sel"))
+    _commit(tmp_path, "[st05] tidy" if case == "not_sym" else "[sym] re-rename")
+    r = _range(tmp_path)
+    assert r.returncode == 1 and "body differs" in r.stdout and "Stage_pos" in r.stdout, r.stdout

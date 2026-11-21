@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived layout offsets, scratchpad offsets, GTE register values and masks of the asm.
  * Shared by the link-path tests of the six renderers of src/main/game_8001F23C.c that link a primitive with the asm's whole-word stores (pattern T of the
- * ptrorder audit): func_80025900, func_80029608, func_80029C18, func_8002A6E8, func_8002CBDC, func_8002D50C. The asm of all six builds the new tag as
+ * ptrorder audit): Model_draw_entry_mode2, Model_draw_jointed_block, func_80029C18, Mesh_draw_textured, Shadow_draw_queued_quad, func_8002D50C. The asm of all six builds the new tag as
  * `length << 24 | the slot's old word` and then stores the slot as the primitive's address alone (the slot's top byte cleared); this header holds the scene
  * (an ordering table whose slots carry a non-zero top byte, a primitive buffer), the expected image of the link words built from the asm's two stores, the
  * image the old `setlen` / `addPrim` form would leave, and the comparison. The expectation never calls the C. */

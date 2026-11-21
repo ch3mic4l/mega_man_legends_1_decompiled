@@ -11,8 +11,8 @@ extern u32 Shl04_state_handlers[];
 /* Runs the state handler of a stage record: calls the function that the table Shl04_state_handlers holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 /* Runs the shell state selected by f08 through its local handler table.
  * Called by the shell overlay entry table; the shell operation is in its state handlers.
- * Proposed Stg_dispatch_state; family copies outside this pool. */
-void func_800D8804(StgRec *obj) {
+ * Family name; the main and stage copies keep their address names (other lanes). */
+void Stg_dispatch_state(StgRec *obj) {
     PS1_FN(StgFn, Shl04_state_handlers[obj->f08])(obj);
 }
 

@@ -205,8 +205,78 @@ def test_retry_pool_uses_expected_size_after_symbol_rename(tree, measured_packet
 
 def test_retry_row_can_cite_a_farm_job(measured_packet):
     brief, report, _ = measured_packet
-    report.write_text(report.read_text().replace("fold compare => MATCH", "farm job j1488"))
+    text = report.read_text().replace("fold compare => MATCH", "farm job j1488 => done, score 0")
+    report.write_text(text.replace("Tested:", "## Farm jobs\n| Job | State | Outcome | Deadline |\n"
+                                   "|---|---|---|---|\n| j1488 | done | score 0 | 1800 s |\n\nTested:"))
     assert_result(lint(report, "--brief", brief), 0, "0 findings")
+
+
+@pytest.mark.parametrize(("evidence", "valid"), [
+    ("fold compare => linked MATCH", True),
+    ("diff: Clip (main/test) (NON_MATCHING): MATCH", True),
+    ("diff: Clip (main/test) (nonmatching): 7 differing lines, size 8 vs 4 bytes (score 55)", True),
+    ("diff: Clip (main/test) (NON_MATCHING) (by name): MATCH", False),
+    ("diff: Draw (main/test): MATCH", False),
+    ("diff: Clip (st03/test): MATCH", False),
+    ("fold --by-name --nonmatching => MATCH", False),
+    ("fold => 6 / 30", False),
+    ("fold => unlinked MATCH", False),
+])
+def test_linked_requirement_checks_the_measured_figure(tree, measured_packet, evidence, valid):
+    brief, report, doc = measured_packet
+    brief.write_text(brief.read_text() + "\n## Method\nGive the best linked lines for each retry.\n")
+    doc.write_text("| Function | Form | Linked score |\n|---|---|---|\n| main:Draw | store order | 7 / 55 |\n")
+    git(tree, "commit", "-qam", "document linked row")
+    tested = git(tree, "rev-parse", "HEAD")
+    text = ROWS.replace("fold compare => MATCH", evidence).replace("#L1", "#L3").replace(
+        "held seed => 7 differing lines", "held seed => linked 7 differing lines")
+    report.write_text(f"# m7-packet r1\n\n{text}\nTested: {tested}\nSTATUS: DONE\n")
+    assert_result(lint(report, "--brief", brief), 0 if valid else 1,
+                  "0 findings" if valid else "[P6]")
+
+
+def test_promotion_only_linked_instruction_does_not_apply_to_other_rows(measured_packet):
+    brief, report, _ = measured_packet
+    brief.write_text(brief.read_text() + "\n## Method\nAn edited body may go FAKEMATCH when a linked comparison proves byte identity.\n")
+    assert_result(lint(report, "--brief", brief), 0, "0 findings")
+
+
+@pytest.mark.parametrize(("bound", "claim", "outcome", "deadline", "message"), [
+    ("farm jobs must use ≤1800 s", "done, score 30", "done, score 30", "1800 s", "0 findings"),
+    ("farm jobs must use ≤1800 s", "done, score 30", "done, score 30", "7200 s", "exceeds brief limit 1800 s"),
+    ("45-minute queue limit", "done, score 30", "done, score 30", "45m", "0 findings"),
+    ("45-minute queue limit", "done, score 30", "done, score 30", "46m", "exceeds brief limit 2700 s"),
+    ("45-minute queue limit", "done, score 30", "done, score 30", "", "missing or invalid deadline"),
+    ("farm jobs must use ≤1800 s", "running, score 30", "done, score 30", "1800 s", "differs from"),
+    ("farm jobs must use ≤1800 s", "done, score 25", "done, score 30", "1800 s", "differs from"),
+    ("farm jobs must use ≤1800 s", "", "done, score 30", "1800 s", "cite its outcome"),
+    ("farm jobs must use ≤1800 s", "done, score 30", "", "1800 s", "no job record"),
+])
+def test_farm_citation_checks_pinned_hard_log(tree, measured_packet, bound, claim, outcome, deadline, message):
+    brief, report, doc = measured_packet
+    brief.write_text(brief.read_text() + f"\n## Method\nOne hand pass (≤20 min), then {bound}.\n")
+    doc.write_text(doc.read_text() + "\n| Job ID | State/Outcome | Deadline |\n|---|---|---|\n"
+                   f"| oignccha | {outcome} | {deadline} |\n")
+    git(tree, "commit", "-qam", "retain job record")
+    tested = git(tree, "rev-parse", "HEAD")
+    text = ROWS.replace("fold compare => MATCH", "farm job oignccha" + (f" => {claim}" if claim else ""))
+    report.write_text(f"# m7-packet r1\n\n{text}\nTested: {tested}\nSTATUS: DONE\n")
+    assert_result(lint(report, "--brief", brief), int(message != "0 findings"), message)
+
+
+@pytest.mark.parametrize(("count", "size", "message"), [
+    (1, 6, "0 findings"),
+    (2, 6, "FUNCTIONAL subtotal says 2 functions, 6 B; rows sum to 1 functions, 6 B"),
+    (1, 7, "FUNCTIONAL subtotal says 1 functions, 7 B; rows sum to 1 functions, 6 B"),
+])
+def test_hard_log_uses_verified_retry_totals(tree, measured_packet, count, size, message):
+    brief, report, doc = measured_packet
+    base = git(tree, "rev-parse", "HEAD")
+    doc.write_text(doc.read_text() + f"\n## Summary\nFUNCTIONAL: {count} functions, {size} B\n")
+    git(tree, "commit", "-qam", "record hard-log subtotal")
+    tip = git(tree, "rev-parse", "HEAD")
+    report.write_text(f"# m7-packet r1\n\n{ROWS}\nReview range: {base}..{tip}\nTested: {tip}\nSTATUS: DONE\n")
+    assert_result(lint(report, "--brief", brief), int(message != "0 findings"), message)
 
 
 @pytest.mark.parametrize("old,new,rule", [

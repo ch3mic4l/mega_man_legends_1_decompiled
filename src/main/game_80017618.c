@@ -11,6 +11,7 @@
 #include "stgscroll.h"
 #include "scene.h"
 #include "cdqueue.h"
+#include "cdring.h"
 #include "gamehelpers.h"
 #include "sndseq.h"
 #include "actorhelpers.h"
@@ -887,7 +888,7 @@ void Load_screen_expand_ring(void) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_80018BB8.c (pc_functest). Not matched: 162
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/Load_screen_close_ring.c (pc_functest). Not matched: 162
  * differing lines (score 2,410), register choice and, in sub-state 1, the counter's load, which cc1 schedules above the last link's
  * ordering-table store (the asm keeps it after; docs/hard-m7-lane6.md). */
 
@@ -898,7 +899,7 @@ void Load_screen_expand_ring(void) {
  * counter pixels and the outer at 210, links the quads and counts the counter down; at 0 it sets it to 5 and advances the sub-state.
  * Sub-state 2 counts it down again, inner radius four times the counter, outer sixteen times it plus 16; at 0 it also sets the fade overlay
  * (D_80098A70 = 1, D_80098A76 = 0xFF), clears the mode D_80098A68 and the sub-state and advances the step D_80098A6A. */
-void func_80018BB8(void) {
+void Load_screen_close_ring(void) {
     s32 i;
     s32 j;
     s32 buf;
@@ -989,7 +990,7 @@ void func_80018BB8(void) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018BB8);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Load_screen_close_ring);
 #endif
 
 /* Loading task step 5 (D_800821BC). Sets up two Gouraud bands and a draw mode per display buffer,
@@ -1608,16 +1609,16 @@ extern u8 D_80098AFD[]; /* the sequence-state byte of each 8-byte slot: reached 
 extern u8 D_8008241C[]; /* per command: 4-byte record, the kind in the top two bits of the first byte */
 extern u32 D_80082C64[]; /* per kind: PS1 code address of its handler */
 typedef void CmdFn(u8 *rec);
-void func_8001AEF0(void);
+void Sound_mixer_step(void);
 
-/* Per-frame sound step: when D_80098958 is nonzero, runs func_8001AEF0, stores each of the four slots' func_8001A0A8 result in its state byte (D_80098AFD), runs the handler D_80082C64[kind] on every queued command record (kind = top two bits of its table byte D_8008241C[id * 4]) and empties the queue. */
+/* Per-frame sound step: when D_80098958 is nonzero, runs Sound_mixer_step, stores each of the four slots' func_8001A0A8 result in its state byte (D_80098AFD), runs the handler D_80082C64[kind] on every queued command record (kind = top two bits of its table byte D_8008241C[id * 4]) and empties the queue. */
 void func_8001A110(void) {
     s32 i;
     s32 off;
     u8 *rec;
 
     if (D_80098958 != 0) {
-        func_8001AEF0();
+        Sound_mixer_step();
         for (i = 0, off = 0; i < 4; i++, off += 8) {
             D_80098AFD[off] = func_8001A0A8(i);
         }
@@ -1800,7 +1801,7 @@ typedef struct {
 void SpuSetKeyOnWithAttr(VoiceAttr *attr);
 s32 SsUtGetVagAddr(s16 vab, s16 tone);
 void Sound_calc_volume(u8 *src, u16 vol, s16 *left, s16 *right, s16 dist);
-extern s16 D_800C1CF0[];
+extern s16 Sound_voice_distance[];
 extern u8 Sound_voice_priority[];
 
 /* Keys on the voice selected by the command. Sets volume, pitch, sample
@@ -1809,7 +1810,7 @@ void Sound_voice_start(u16 vab, u8 *cmd, u8 *tone, u8 *request) {
     VoiceAttr attributes;
     s32 voice = cmd[3] & 0x1F; /* PS1-layout */
 
-    Sound_calc_volume(request, tone[2], &attributes.left, &attributes.right, D_800C1CF0[voice]); /* PS1-layout */
+    Sound_calc_volume(request, tone[2], &attributes.left, &attributes.right, Sound_voice_distance[voice]); /* PS1-layout */
     attributes.voice = 1 << voice;
     attributes.mask = 0x60093;
     attributes.addr = SsUtGetVagAddr((s16)vab, *(s16 *)(tone + 0x16)); /* PS1-layout */
@@ -1828,40 +1829,44 @@ extern u32 D_80098A50; /* the address of Player_work */
 /* Decides whether the voice of command record `cmd` (byte 3 low 5 bits) may start for the sound source sreq: a voice that is already keyed on
  * is only taken over by a command of at least its priority (low nibble of byte 2 against Sound_voice_priority). A positional source
  * (sreq[0] == 1) is heard only within 5000 units of the player (positions: halfwords at +4 and +8 against the player's +0x14 and
- * +0x18); the distance is kept in D_800C1CF0[voice] and a keyed-on voice of equal or higher priority needs it under 3001. */
-s32 func_8001A834(u8 *cmd, u8 *sreq) {
-    s32 voice = cmd[3] & 0x1F;
-    s32 st = SpuGetKeyStatus(1 << voice);
-    u8 *pl;
-    s32 dx, dz, d, ax, az;
+ * +0x18); the distance is kept in Sound_voice_distance[voice] and a keyed-on voice of equal or higher priority needs it under 3001. */
+s32 Sound_voice_can_start(u8 *cmd, u8 *sreq) {
+    s32 voice = cmd[3] & 0x1F; /* PS1-layout: voice index in the four-byte command record */
+    s32 st = SpuGetKeyStatus((u32)1 << voice);
+    PL_WORK *pl;
+    u32 dx, dz;
+    s32 d, ax, az;
 
+    /* PS1-layout: command byte 2 carries priority in its low nibble. */
     if (st == 1 && (cmd[2] & 0xF) < Sound_voice_priority[voice]) {
         return 0;
     }
     if (sreq[0] != 1) { /* PS1-layout */
         return 1;
     }
-    pl = PS1_P(u8, D_80098A50);
+    pl = PS1_P(PL_WORK, D_80098A50);
     ax = *(s16 *)(sreq + 4); /* PS1-layout */
-    dx = *(s16 *)(pl + 0x14);
+    dx = pl->pos.x;
     dx = dx - ax;
     dx = dx * dx;
     az = *(s16 *)(sreq + 8); /* PS1-layout */
-    dz = *(s16 *)(pl + 0x18) - az;
+    dz = pl->pos.z - az;
     dz = dz * dz;
-    d = SquareRoot0(dx + dz);
+    /* The two squared deltas and their sum wrap to one PS1 word. */
+    d = SquareRoot0((s32)(dx + dz));
+    /* PS1-layout: compare the command priority again for a keyed-on voice. */
     if (d >= 0x1388 || (st == 1 && !(Sound_voice_priority[voice] < (cmd[2] & 0xF)) && !(d < 0xBB9))) {
         return 0;
     }
-    D_800C1CF0[voice] = d;
+    Sound_voice_distance[voice] = d;
     return 1;
 }
 
-s32 func_8001A834(u8 *cmd, u8 *arg0);
+s32 Sound_voice_can_start(u8 *cmd, u8 *arg0);
 
 /* Sound_command_start_voices: the handler of queued sound commands of kind 2 (entry 2 of D_80082C64, run by the per-frame sound step).
  * Reads the command's table record (D_8008241C[halfword at +2]): bank slot (func_8001A1FC of byte 0, mask 0x3F), tone block (bytes 1..2),
- * first voice (byte 3, mask 0x1F) and further voices (mask 0x60). Each voice below 24 that func_8001A834 accepts is started by
+ * first voice (byte 3, mask 0x1F) and further voices (mask 0x60). Each voice below 24 that Sound_voice_can_start accepts is started by
  * Sound_voice_start on the next 0x20-byte tone record of the bank. */
 void Sound_command_start_voices(u8 *sreq) {
     u8 *cmd = D_8008241C + *(s16 *)(sreq + 2) * 4; /* PS1-layout */
@@ -1882,7 +1887,7 @@ void Sound_command_start_voices(u8 *sreq) {
         if (voice >= 0x18) {
             break;
         }
-        if (func_8001A834(cmd, sreq) != 0) {
+        if (Sound_voice_can_start(cmd, sreq) != 0) {
             Sound_voice_start(vab, cmd, tone, sreq);
         }
     }
@@ -2040,7 +2045,7 @@ s32 Sound_step_mix_fade(s32 direction, u16 *level) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence test src/pc/functest/func_8001AEF0.c (the asm modelled, the library calls logged in order). Not
+/* FUNCTIONAL: equivalence test src/pc/functest/Sound_mixer_step.c (the asm modelled, the library calls logged in order). Not
  * matched (docs/hard-m7-lane6.md): 26 differing lines, 1,028 vs 1,024 bytes, score 270 (m7-lane6big2; 101, 1,036 B, 4,250 before): the
  * voice loop (the asm walks one pointer at +4 of each slot, mode at -2 and sequence at 0, where the C indexes the mode) and the reverb's last
  * store (the asm stores the pointer it read through; storing it back from `rev` is 23 lines but needs PS1_A's round trip). The sound mixer, once a frame while D_80098958 is nonzero: step the four fades the bit pairs
@@ -2067,7 +2072,7 @@ extern u8 D_80098AFC[];
 void func_80070974(s32 arg0);
 void Cd_enqueue_2(s32 arg0, s32 arg1, s32 arg2);
 
-void func_8001AEF0(void) {
+void Sound_mixer_step(void) {
     SndCtl *s = (SndCtl *)D_800AD140; /* PS1-layout */
     s32 v;
     s32 i;
@@ -2158,7 +2163,7 @@ void func_8001AEF0(void) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001AEF0);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Sound_mixer_step);
 #endif
 
 /* Keys off the SPU voice `voice` (SsUtKeyOffV). */
@@ -2212,11 +2217,6 @@ typedef struct CdFileEntry {
     s32 first4; /* first word of the file's data, checked against the first sector read */
 } CdFileEntry;
 
-/* One raw CD-ROM sector's worth of buffer (0x800 data bytes). */
-typedef struct CdSector {
-    u8 data[0x800];
-} CdSector;
-
 extern u16 D_800AD142[];
 extern u8 D_800988DC;
 extern s32 Cd_ring_write_idx;
@@ -2240,7 +2240,6 @@ extern u8 Cd_error_flags;
 extern u8 D_80098A98[8]; /* the 8-byte result buffer every CdControl / CdSync of the loader fills; byte 0 is the status */
 extern u8 D_80098AB8[];
 extern CdFileEntry Cd_file_table[];
-extern CdSector Cd_sector_ring[10]; /* read ahead by Cd_ready_cb_ring; Cd_ready_cb_buffer uses slot 0 as scratch */
 extern u8 Cd_ring_flags[10]; /* 1 = slot filled, indexed like Cd_sector_ring */
 
 void Cd_request_finish(void);
@@ -2493,12 +2492,13 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001B89C);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by pc_functest (src/pc/functest/func_8001BB4C.c: an asm model, literal rows, random scenes from every state).
+/* FUNCTIONAL: equivalence checked against the asm by pc_functest (src/pc/functest/Cd_state_read_chunks.c: an asm model, literal rows, random scenes from every state).
  * Matching attempts: docs/hard.md (88 differing lines at best, in a byte-offset form kept outside the repository). m7-lane6big14 put that form's
  * order on the typed names: 470 differing lines, score 21,803, 2,840 B to 252 lines, 3,640, 3,232 B against 3,236 (tools/diff.py --nonmatching):
  * the work block through pointers made at the top of the loop body (w, its parameters q = w + 2, the bank words r = w + 7) and, where the asm uses
  * the absolute address, through D_800C5604 itself; the sector address as `(D_800987A8 << 11) + ring`; the texture-page row written out twice; the
- * sequence table through its own symbols (D_80098AD4, D_80098AD1). Left: the record pointer and x in each other's registers, the shared 0x20
+ * sequence table through its own symbols (D_80098AD4, D_80098AD1). m7-bigcodegen3b: the scoped sequence offsets take the linked comparison
+ * from 237 to 228 differing lines (score 3890 to 2480), at 3232 B against 3236 B. Left: the record pointer and x in each other's registers, the shared 0x20
  * of type 1 and the sequence table's index reloads. The loader's chunk dispatcher: Cd_state 0..2 start the read (as
  * Cd_state_read_buffer does), state 3 consumes the sectors the ring holds, one by one: sub-state D_800989C8 0 reads a record header (type,
  * size, count and up to eight parameters, as words) into the work block D_800C5604 and acts on the type; sub-states 1..9 (type + 1) then
@@ -2510,16 +2510,14 @@ extern s32 D_800987A8; /* the ring slot being consumed */
 extern u32 D_80098A54; /* the current record's type */
 void Cd_ring_read_start(s32 file);
 
-void func_8001BB4C(void) {
+void Cd_state_read_chunks(void) {
     RECT *rect;
     s32 *cnt;
     s32 *w;
     s32 *q; /* the record's parameters, w[2..] */
     s32 *r; /* the sound bank's words around its flag byte, w[7] */
-    u8 *ring;
     u8 *data;
     u32 *rec;
-    u8 *dst;
     u8 *src;
     u32 type;
     u32 x;
@@ -2556,13 +2554,12 @@ void func_8001BB4C(void) {
             return;
         }
         while (Cd_ring_flags[D_800987A8] == 1) {
-            ring = Cd_sector_ring[0].data;
             w = D_800C5604;
             q = w + 2;
             r = w + 7;
             switch (D_800989C8) {
             case 0:
-                data = (D_800987A8 << 11) + ring;
+                data = Cd_sector_ring.sectors[D_800987A8].data;
                 type = *(u32 *)data;
                 D_80098A54 = type;
                 if (type == (u32)-1) {
@@ -2683,40 +2680,46 @@ void func_8001BB4C(void) {
                     cnt = &D_800C5604[1];
                     *cnt -= 1;
                     break;
-                case 7:
+                case 7: {
+                    u32 offset;
+
                     D_800C5604[4] = *(u32 *)(D_80098AD4 + rec[3] * 8) = rec[5] + SEQ_AREA;
                     *(u8 *)&D_800C5604[5] = 0;
-                    k = rec[3];
-                    if (D_80098AD0[k * 8] != rec[4]) {
-                        D_80098AD0[k * 8] = rec[4];
+                    offset = rec[3] * 8;
+                    if (D_80098AD0[offset] != rec[4]) {
+                        D_80098AD0[offset] = rec[4];
                         *(u8 *)&D_800C5604[5] = 1;
                     }
                     break;
-                case 8:
+                }
+                case 8: {
+                    u32 offset;
+
                     D_800C5604[5] = *(u32 *)(D_80098AD4 + rec[3] * 8) = rec[6] + SEQ_AREA;
                     *(u8 *)&D_800C5604[6] = 0;
-                    k = rec[3];
-                    if (D_80098AD0[k * 8] != rec[4]) {
-                        D_80098AD0[k * 8] = rec[4];
-                        D_80098AD1[rec[3] * 8] = rec[5];
+                    offset = rec[3] * 8;
+                    if (D_80098AD0[offset] != rec[4]) {
+                        D_80098AD0[offset] = rec[4];
+                        D_80098AD1[offset] = rec[5];
                         *(u8 *)&D_800C5604[6] = 1;
                     }
                     break;
+                }
                 }
                 D_800989C8 = D_80098A54 + 1;
                 break;
             case 1: /* plain data: w[0] bytes to the address in w[2] */
                 if ((u32)w[0] >= 0x800) {
-                    func_800176DC((D_800987A8 << 11) + ring, PS1_P(u8, w[2]), 0x40);
+                    func_800176DC(Cd_sector_ring.sectors[D_800987A8].data, PS1_P(u8, w[2]), 0x40);
                     PC_HOOK(cpu_sector_copy);
                     w[0] -= 0x800;
                     w[2] += 0x800;
                 } else {
-                    dst = PS1_P(u8, w[2]);
-                    src = (D_800987A8 << 11) + ring;
+                    data = PS1_P(u8, w[2]);
+                    src = Cd_sector_ring.sectors[D_800987A8].data;
                     if (w[0] != 0) {
                         do {
-                            *dst++ = *src++;
+                            *data++ = *src++;
                             w[0] -= 1;
                             PC_HOOK(cpu_copy_byte);
                         } while (w[0] != 0);
@@ -2732,7 +2735,7 @@ void func_8001BB4C(void) {
                 rect = &D_8009BE48;
                 rect->x = D_800C5604[6] + ((u32)D_800C5604[12] << 5);
                 D_8009BE48.y = D_800C5604[7] + ((u32)D_800C5604[13] << 5);
-                LoadImage(rect, (D_800987A8 << 11) + ring);
+                LoadImage(rect, Cd_sector_ring.sectors[D_800987A8].data);
                 D_800C5604[12] += 1;
                 if (D_800C5604[12] == (s32)((u32)D_800C5604[8] >> 5)) {
                     D_800C5604[12] = 0;
@@ -2746,7 +2749,7 @@ void func_8001BB4C(void) {
                 rect = &D_8009BE48;
                 rect->x = q[0] + ((u32)q[10] << 5);
                 D_8009BE48.y = q[1] + ((u32)q[11] << 5);
-                LoadImage(rect, (D_800987A8 << 11) + ring);
+                LoadImage(rect, Cd_sector_ring.sectors[D_800987A8].data);
                 q[10] += 1;
                 if (q[10] == q[2]) {
                     q[10] = 0;
@@ -2763,16 +2766,16 @@ void func_8001BB4C(void) {
                         D_800989C8 = 0;
                     }
                 } else if (r[-2] >= 0x800) {
-                    func_800176DC((D_800987A8 << 11) + ring, PS1_P(u8, r[-1]), 0x40);
+                    func_800176DC(Cd_sector_ring.sectors[D_800987A8].data, PS1_P(u8, r[-1]), 0x40);
                     PC_HOOK(cpu_sector_copy);
                     r[-1] += 0x800;
                     r[-2] -= 0x800;
                 } else if (r[-2] != 0) {
-                    func_80017684((s32 *)((D_800987A8 << 11) + ring), PS1_P(s32, r[-1]), r[-2] / 4);
+                    func_80017684((s32 *)(Cd_sector_ring.sectors[D_800987A8].data), PS1_P(s32, r[-1]), r[-2] / 4);
                     r[-2] = 0;
                     D_800C1CC8[r[-5]].v = SsVabOpenHeadSticky(PS1_P(u8, r[-5] * 0x1820 + VAB_AREA), r[-5], r[-3]);
                 } else {
-                    if (SsVabTransBodyPartly((D_800987A8 << 11) + ring, 0x800, D_800C1CC8[r[-5]].v) == D_800C1CC8[r[-5]].v) {
+                    if (SsVabTransBodyPartly(Cd_sector_ring.sectors[D_800987A8].data, 0x800, D_800C1CC8[r[-5]].v) == D_800C1CC8[r[-5]].v) {
                         D_800989C8 = 0;
                     }
                     SsVabTransCompleted(1);
@@ -2782,18 +2785,18 @@ void func_8001BB4C(void) {
             case 8: /* sequence data (type 7): w[0] bytes to the address in w[4], when w[5] says so */
                 if ((u32)w[0] >= 0x800) {
                     if (*(u8 *)&w[5] != 0) {
-                        func_800176DC((D_800987A8 << 11) + ring, PS1_P(u8, w[4]), 0x40);
+                        func_800176DC(Cd_sector_ring.sectors[D_800987A8].data, PS1_P(u8, w[4]), 0x40);
                         PC_HOOK(cpu_sector_copy);
                     }
                     w[0] -= 0x800;
                     w[4] += 0x800;
                 } else {
                     if (*(u8 *)&w[5] != 0) {
-                        dst = PS1_P(u8, w[4]);
-                        src = (D_800987A8 << 11) + ring;
+                        data = PS1_P(u8, w[4]);
+                        src = Cd_sector_ring.sectors[D_800987A8].data;
                         if (w[0] != 0) {
                             do {
-                                *dst++ = *src++;
+                                *data++ = *src++;
                                 w[0] -= 1;
                                 PC_HOOK(cpu_copy_byte);
                             } while (w[0] != 0);
@@ -2805,18 +2808,18 @@ void func_8001BB4C(void) {
             case 9: /* the same for type 8: address w[5], flag w[6] */
                 if ((u32)w[0] >= 0x800) {
                     if (*(u8 *)&w[6] != 0) {
-                        func_800176DC((D_800987A8 << 11) + ring, PS1_P(u8, w[5]), 0x40);
+                        func_800176DC(Cd_sector_ring.sectors[D_800987A8].data, PS1_P(u8, w[5]), 0x40);
                         PC_HOOK(cpu_sector_copy);
                     }
                     w[0] -= 0x800;
                     w[5] += 0x800;
                 } else {
                     if (*(u8 *)&w[6] != 0) {
-                        dst = PS1_P(u8, w[5]);
-                        src = (D_800987A8 << 11) + ring;
+                        data = PS1_P(u8, w[5]);
+                        src = Cd_sector_ring.sectors[D_800987A8].data;
                         if (w[0] != 0) {
                             do {
-                                *dst++ = *src++;
+                                *data++ = *src++;
                                 w[0] -= 1;
                                 PC_HOOK(cpu_copy_byte);
                             } while (w[0] != 0);
@@ -2842,7 +2845,7 @@ void func_8001BB4C(void) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001BB4C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Cd_state_read_chunks);
 #endif
 
 
@@ -3058,8 +3061,8 @@ void Cd_ready_cb_buffer(u8 intr, u8 *result) {
 
     D_80098828 = 0;
     if (intr == 1) {
-        CdGetSector(Cd_sector_ring[0].data, 3);
-        pos = CdPosToInt(Cd_sector_ring[0].data);
+        CdGetSector(Cd_sector_ring.sectors[0].data, 3);
+        pos = CdPosToInt(Cd_sector_ring.sectors[0].data);
         if (pos != D_80098A7C) {
             flags = Cd_error_flags | 0x40;
             goto fail;
@@ -3083,8 +3086,8 @@ void Cd_ready_cb_buffer(u8 intr, u8 *result) {
                 D_800987A4 += 0x800;
             }
         } else {
-            CdGetSector(Cd_sector_ring[0].data, 0x200);
-            src = Cd_sector_ring[0].data;
+            CdGetSector(Cd_sector_ring.sectors[0].data, 0x200);
+            src = Cd_sector_ring.sectors[0].data;
             for (bytes_left = D_8009881C; bytes_left != 0; bytes_left--) {
                 *PS1_P(u8, D_800987A4) = *src++;
                 D_800987A4 += 1;
@@ -3142,14 +3145,14 @@ void Cd_ready_cb_ring(u8 intr, u8 *result) {
     D_80098828 = 0;
     if (intr == 1) {
         if (Cd_ring_flags[Cd_ring_write_idx] == 0) {
-            CdGetSector(Cd_sector_ring[Cd_ring_write_idx].data, 3);
-            pos = CdPosToInt(Cd_sector_ring[Cd_ring_write_idx].data);
+            CdGetSector(Cd_sector_ring.sectors[Cd_ring_write_idx].data, 3);
+            pos = CdPosToInt(Cd_sector_ring.sectors[Cd_ring_write_idx].data);
             if (pos != D_80098A7C) {
                 flags = Cd_error_flags | 0x40;
                 goto fail;
             }
             D_80098A7C = pos + 1;
-            CdGetSector(Cd_sector_ring[Cd_ring_write_idx].data, 0x200);
+            CdGetSector(Cd_sector_ring.sectors[Cd_ring_write_idx].data, 0x200);
             Cd_ring_flags[Cd_ring_write_idx] = 1;
             Cd_ring_write_idx += 1;
             if (Cd_ring_write_idx == 10) {

@@ -6,8 +6,9 @@
 # Presses: the card's Continue (cd-relative), then live presses (pass-absolute, PC --cd-timing cpu) from one doorroute.Walker run
 # (--no-fight; route not committed): step to (256,140) facing 2048, CIRCLE: the console's message (MSG entry 1 with the three key
 # flags -> entry 4, which sets 0x44) at 5400..5600; three CIRCLEs page it; scene 0x38 runs in stage 18 (6400), 0x21 set by 6300;
-# back at stage 19 area 2 (256,-97,128) at 8100. This file was the PC stop fixed in [st13] func_801137D0 (0 cursors, PS1_P_LOW).
+# back at stage 19 area 2 (256,-97,128) at 8100. This file was the PC stop fixed in [st13] Stg_script_cursors_advance (was func_801137D0; 0 cursors, PS1_P_LOW).
 # End 9000: stage 19 / area 2, (256,-97,128), yaw 2048, HP 80, 0x44/0x21/0x53/0x536 set, chapter 7.
+# Inherited forges: card-clozer-chained-gen-boss-join (stage, entry, pos); card-forest-entrance (equipment); seg_clozer_console_join_card (stage, entry, pos); seg_lake_takeoff_join_card (stage, entry, pos, car, chapter, set_flags, equipment)
 cd:9+400 START,6
 cd:9+700 DOWN,6
 cd:9+800 CROSS,6

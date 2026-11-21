@@ -6,6 +6,7 @@
 #include "stgspawn.h"
 #include "actoranim.h"
 #include "plwork.h"
+#include "scene.h"
 s32 func_8002D404(u32, s32, s32, u32);
 void func_8002D320(u32, u32, s32);
 extern u8 D_80122060[];
@@ -57,23 +58,23 @@ extern u8 D_800C4C48[];
  * 3: fAD = 0xFF; on byte 4 / word 0xA, f08++.
  * 4: byte 5 / word 1: func_80106EBC(.., 3); byte 5 / word 0x1E: func_80106E94(.., 3). Then fA4 3, 0x11, 0x19, 0x20 sets scene byte +7 to 1, 2, 3, 4.
  * Finally func_80106EE4(rec, table); if fAC != fAD, func_800322A8(rec, fAC, table f02), else func_80032488(rec). */
-#ifdef NON_MATCHING
+/* FAKEMATCH(ps1-split, edited body): the scene byte +7 (the top byte of SceneRec f04, the state word) goes in through PS1_SET_WORD_BYTE (a byte store inside a declared word, R1, user 2026-11-19); byte +9 and the counter word as SceneRec f09 / f10 (no hand casts); functest st17_func_80106B70 */
 void func_80106B70(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
-    StgTabRec *t;
-    u8 *sc;
-    /* NEEDED (formlint plain variants): local a: u8 -> u32: 1 differing lines. local a: u8 -> s32:
+    StgTabRec *tab;
+    SceneRec *scene;
+    /* NEEDED (formlint plain variants): local anim: u8 -> u32: 1 differing lines. local anim: u8 -> s32:
      * 1 differing lines.
      */
-    u8 a;
-    s32 v;
+    u8 anim;
+    s32 counter;
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    sc = D_800C4C48;
+    scene = (SceneRec *)D_800C4C48;
     obj->fAD = obj->fAC;
-    t = (StgTabRec *)((u8 *)obj + 0x4E0) /* PS1-layout */;
+    tab = (StgTabRec *)((u8 *)obj + 0x4E0) /* PS1-layout */;
     switch (obj->f08) {
     case 0:
         obj->f00 |= 2;
@@ -84,71 +85,68 @@ void func_80106B70(ObjHdr *h) {
         obj->fAC = 4;
         obj->f78 = 0;
         obj->fAD = 0xFF;
-        t->f02 = 0;
-        func_80106E94(obj, (StgInitA *)t, 0);
-        func_80106EBC(obj, (StgInitB *)t, 0);
+        tab->f02 = 0;
+        func_80106E94(obj, (StgInitA *)tab, 0);
+        func_80106EBC(obj, (StgInitB *)tab, 0);
         obj->f08 += 1;
         break;
     case 1:
         obj->fAD = 0xFF;
-        if (sc[9] == 3 && *(s32 *)(sc + 0x10) == 0xA) { /* PS1-layout */
-            func_80106EBC(obj, (StgInitB *)t, 2);
+        if (scene->f09 == 3 && scene->f10 == 0xA) {
+            func_80106EBC(obj, (StgInitB *)tab, 2);
             obj->f08 += 1;
         }
         break;
     case 2:
-        if (sc[9] == 3 && *(s32 *)(sc + 0x10) == 0x2D) { /* PS1-layout */
-            func_80106E94(obj, (StgInitA *)t, 2);
-            func_80106EBC(obj, (StgInitB *)t, 0);
-        } else if (sc[9] == 4 && *(s32 *)(sc + 0x10) == 1) { /* PS1-layout */
-            func_80106E94(obj, (StgInitA *)t, 1);
-            func_80106EBC(obj, (StgInitB *)t, 1);
+        if (scene->f09 == 3 && scene->f10 == 0x2D) {
+            func_80106E94(obj, (StgInitA *)tab, 2);
+            func_80106EBC(obj, (StgInitB *)tab, 0);
+        } else if (scene->f09 == 4 && scene->f10 == 1) {
+            func_80106E94(obj, (StgInitA *)tab, 1);
+            func_80106EBC(obj, (StgInitB *)tab, 1);
             obj->fAC = 5;
             obj->f08 += 1;
         }
         break;
     case 3:
         obj->fAD = 0xFF;
-        if (sc[9] == 4 && *(s32 *)(sc + 0x10) == 0xA) { /* PS1-layout */
+        if (scene->f09 == 4 && scene->f10 == 0xA) {
             obj->f08 += 1;
         }
         break;
     case 4:
-        if (sc[9] == 5) { /* PS1-layout: scene byte +9 */
-            v = *(s32 *)(sc + 0x10); /* PS1-layout */
-            if (v == 1) {
-                func_80106EBC(obj, (StgInitB *)t, 3);
-            } else if (v == 0x1E) {
-                func_80106E94(obj, (StgInitA *)t, 3);
+        if (scene->f09 == 5) {
+            counter = scene->f10;
+            if (counter == 1) {
+                func_80106EBC(obj, (StgInitB *)tab, 3);
+            } else if (counter == 0x1E) {
+                func_80106E94(obj, (StgInitA *)tab, 3);
             }
         }
         switch (obj->fA4) {
         case 3:
-            sc[7] = 1; /* PS1-layout: scene byte +7 */
+            PS1_SET_WORD_BYTE(scene->f04, 3, 1); /* scene byte +7: the state word's top byte */
             break;
         case 0x11:
-            sc[7] = 2; /* PS1-layout: scene byte +7 */
+            PS1_SET_WORD_BYTE(scene->f04, 3, 2); /* scene byte +7: the state word's top byte */
             break;
         case 0x19:
-            sc[7] = 3; /* PS1-layout: scene byte +7 */
+            PS1_SET_WORD_BYTE(scene->f04, 3, 3); /* scene byte +7: the state word's top byte */
             break;
         case 0x20:
-            sc[7] = 4; /* PS1-layout: scene byte +7 */
+            PS1_SET_WORD_BYTE(scene->f04, 3, 4); /* scene byte +7: the state word's top byte */
             break;
         }
         break;
     }
-    func_80106EE4((u8 *)obj, t);
-    a = obj->fAC;
-    if (a != obj->fAD) {
-        func_800322A8((u8 *)obj, a, t->f02);
+    func_80106EE4((u8 *)obj, tab);
+    anim = obj->fAC;
+    if (anim != obj->fAD) {
+        func_800322A8((u8 *)obj, anim, tab->f02);
         return;
     }
     func_80032488(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80106B70", func_80106B70);
-#endif
 
 extern u32 D_8011B5A4[];
 /* Resets the first script cursor: fE = 0, fC = 0, fD = -1, f04 = D_8011B5A4[script_index]. */

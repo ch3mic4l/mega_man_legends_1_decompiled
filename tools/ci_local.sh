@@ -59,7 +59,10 @@ Cleanup: after a pass without --keep the disc symlink is unlinked and the worktr
 failed operation and reports what is observed afterwards (directory on disk, `git worktree list`), not inferred.
 Cost: needs the CHD and network access (submodule clones, pip packages, pinned tool downloads); about 2 GB of disk
 and about 2 minutes here (setup and tools are network-bound, the rest is the build).
-Exit: 0 pass, 1 a step or the cleanup failed, 2 usage or precondition error, 130 interrupted.
+No verdict (m7-tiptest1): a farm step that ends without one (tools/pc/pc_farm_build.py's `pc-farm-build: NO VERDICT: ...`,
+tools/pc/functest_farm.py's `pc-functest FARM: NO VERDICT: ...`: a job queued past its deadline, the farm unreachable) is neither a
+pass nor a failure: the summary line is `ci_local: <sha>: NO VERDICT (<step>: <why>), log: ..., worktree kept: ...` and the exit is 3.
+Exit: 0 pass, 1 a step or the cleanup failed, 2 usage or precondition error, 3 no verdict (a farm step, above), 130 interrupted.
 EOF
 }
 
@@ -241,6 +244,14 @@ run_step() {
   wait "$CHILD" || rc=$?
   CHILD=""
   if [[ $rc -ne 0 ]]; then
+    local nv
+    nv=$(grep -m1 -E '^(pc-farm-build|pc-functest FARM): NO VERDICT: ' "$log" 2>/dev/null || true)
+    if [[ -n $nv ]]; then
+      nv=${nv#*NO VERDICT: }
+      echo "ci_local: $label ... NO VERDICT (exit $rc), log: $log"
+      echo "ci_local: $SHORT: NO VERDICT ($label: ${nv:0:300}), log: $log, worktree kept: $DIR"
+      exit 3
+    fi
     echo "ci_local: $label ... FAILED (exit $rc), log: $log"
     echo "ci_local: $SHORT: FAIL ($label, exit $rc), log: $log, worktree kept: $DIR"
     exit 1

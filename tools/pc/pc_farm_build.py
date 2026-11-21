@@ -12,7 +12,7 @@ What it does, in this order (every farm command runs from inside /farm/home/chri
    beside it, refuses a lock that is not empty or a staging folder or run folder of that name already there, records a per-invocation
    nonce (in no name) in the lock, makes `.pcb-<rev12>-<token>.stage`, records `made`, writes `.owner` = the nonce into it and renames it
    to the run folder in one step (`mv -T`); a `.lease` names this host, pid, time and Servbot task), uploads the pack and job.sh, and submits ONE `farm run -d --key mml-pcb-<token>-a1[@TASK] -c 16 -m 4G
-   -t 45m --where nfs --no-venv`; a doubtful reply is settled by sending the identical command again (same key), then by the farm's
+   -t 45m --where any --no-venv` (`--where`, below); a doubtful reply is settled by sending the identical command again (same key), then by the farm's
    records, never with a new key;
 4. the job (job.sh, in the run folder on the NFS: the farm's /scratch is a tmpfs sized to -m) unpacks the tree, makes a uv venv with
    requirements.txt's pins, runs `configure_pc.py --repo-root <this tree>` and `--sanitize` (PC_REPO_ROOT names this tree, where the
@@ -49,6 +49,20 @@ What it does, in this order (every farm command runs from inside /farm/home/chri
    the list must cover, is swept; one it cannot tell about (its job may be past the cap) is kept and said, and a farm error keeps them
    all. "deleted" is said only when that rm exits 0 and the path is gone, else "cannot delete" (kept for a later run; the sweep never
    changes the exit code).
+
+The node (m7-tiptest1, 2026-11-20). `--where any` (the default) lets the farm place the job on the lab machines or on chris-box, the
+user's own private node (MODE local: our jobs only; its own copy of the farm folder, functest_farm's `probe_node`): a full farm used to
+queue tip tests for hours while chris-box had free cores, since `--where nfs` can never land there. With `any` the run folder is made on
+the NFS share as above and then copied, the same files (.owner, .lease, job.sh, src.tar.zst), to the same path in the node's copy; the
+job's outputs are read from the side it ran on (its record's `node`); a resubmit deletes the job outputs on both sides; cleanup removes
+the node's copy (only when its .owner holds this run's nonce) after the NFS folder. A node that cannot be used (ssh, config, the copy
+failed) is said and the run goes on with `--where nfs`; `--where local` fails instead. The start also deletes the node's pcb- folders
+over STALE_MIN minutes old whose NFS folder is gone (the NFS folder outlives every job of its run). release_farm.py's Build (disc
+inputs) never uses the node: without `where` in its options a Build is `nfs`.
+
+No verdict. Every exit 2 prints `pc-farm-build: NO VERDICT: <why> (nothing was built here; retry the farm)`; a job that never left the
+queue before --deadline says `NO VERDICT: queued N s (...)`. It is neither a pass nor a failure: tools/ci_local.sh turns it into its own
+`ci_local: <sha>: NO VERDICT (...)` (exit 3) and tools/orch_automerge.py launches the lane tip's test again.
 
 A failed farm build fails this command (exit 1) with the job's first ninja `FAILED:` block (the target, its command and its errors: 40
 lines, then only the error lines past them) and the last 60 lines of its build.log on stderr.
@@ -161,6 +175,10 @@ printf '%s\n' $progs build/pc/syms.ld build/pc-san/syms.ld | tar -cf - -T - | zs
 echo "== build/pc $(tail -n1 "$D/time.pc"), build/pc-san $(tail -n1 "$D/time.san") (wall user sys); peak $peak"
 st ok "$(printf '%s\n' $progs | wc -l)" "$wall" "$peak" "$(tail -n1 "$D/time.pc" | tr ' ' ,)" "$(tail -n1 "$D/time.san" | tr ' ' ,)"
 """
+
+
+class NoVerdict(ff.FarmError):
+    """No verdict for a reason worth naming on its own (a job queued past --deadline); exit 2 like any FarmError."""
 
 
 class BuildFailed(Exception):
@@ -294,7 +312,12 @@ class Build:
         self.restarted = None                           # m7-farmfit1fix: a first job that started before its fallback cancel took effect
         self.first_submit_at = None                     # time.monotonic() of the first submit: the --local-in-window clock starts there
         self.started = False                            # any confirmed start rules out a local move for the rest of the run
+        self.submit_at = None                           # time.monotonic() of the current attempt's submit
         self.jobs = []                                  # every job id this run submitted (JOBS_FILE)
+        self.where = getattr(a, "where", "nfs")         # what the submit says; `any` becomes `nfs` when the node cannot be used (release_farm: nfs)
+        self.node = None                                # the ff.Node whose copy holds this run's folder too (None: the NFS share only)
+        self.node_dir = self.node_was = None            # node_was: the node the copy went to (kept after no_node() for its cleanup)
+        self.node_creating = False                      # the node's copy of the run folder may exist (cleanup removes it)
         cache = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
         endpoint = hashlib.sha256(f"{a.remote}\n{self.runs}".encode()).hexdigest()
         self.pending = cache / "mml-pc-farm-cleanup" / endpoint
@@ -314,6 +337,89 @@ class Build:
         self.check_reachable()
         self.retry_deletions()
         self.expire_stale()
+        self.setup_node()
+
+    # --- the node (chris-box: its own copy of the farm folder) ----------------------------------------------------------------
+
+    def setup_node(self):
+        """`any` and `local`: find the node's copy (ff.probe_node) and sweep its stale run folders. A node that cannot be used: `any` says
+        so and goes on with `nfs`, `local` fails (FarmError)."""
+        if self.where == "nfs":
+            return
+        a = self.a
+        try:
+            node = ff.probe_node(a, ff.Remote(self.rem.ssh, a.node_host, self.rem.sig, None))
+        except ff.NodeError as e:
+            self.no_node(e)
+            return
+        self.node, self.node_dir = node, f"{node.runs_dir}/{self.name}"
+        say(f"the node {node.name} may take the job from its own copy ({node.runs_dir}); --where {self.where}")
+        self.expire_node()
+
+    def no_node(self, why):
+        if self.where == "local":
+            raise ff.FarmError(f"--where local: {why}")
+        say(f"the node {self.a.node_name} is not used for this run ({why}); going on with --where nfs (the lab machines)")
+        self.where, self.node = "nfs", None
+
+    def expire_node(self):
+        """Best effort: delete the node's pcb- run folders over STALE_MIN minutes old whose NFS folder is gone. The NFS folder is removed
+        only after its run's jobs ended or were cancelled (cleanup(), expire_stale()), so a node folder without one has no job."""
+        n = self.node
+        rc, out, err = n.rem.text(f"cd -- {ff.q(n.runs_dir)} 2>/dev/null || exit 0; find . -mindepth 1 -maxdepth 1 -type d -name '{RUN_PREFIX}*' "
+                                  f"-mmin +{STALE_MIN} -printf '%f\\n'", timeout=60)
+        old = [x for x in out.split() if RUN_RE.match(x)] if rc == 0 else []
+        if not old:
+            return
+        # absence is only established inside the NFS runs folder: a cd that fails (mount, permissions) is exit 7, and nothing is deleted
+        rc, out, err = self.rem.text(f"cd -- {ff.q(self.runs)} 2>/dev/null || exit 7; for d in {' '.join(old)}; do [ ! -e \"$d\" ] || echo \"$d\"; done",
+                                     timeout=60)
+        if rc != 0:
+            say(f"cannot list the NFS run folders (exit {rc}{', cannot enter ' + self.runs if rc == 7 else ''}): {len(old)} stale node folder(s) kept")
+            return
+        live = set(out.split())
+        for x in old:
+            if x in live:
+                continue
+            d = f"{n.runs_dir}/{x}"
+            rc, out, err = n.rem.text(f"rm -rf -- {ff.q(d)} && test ! -e {ff.q(d)}", timeout=300)
+            say(f"deleted a stale node run folder {d}" if rc == 0 else f"cannot delete a stale node run folder {d} (exit {rc}): kept, a later run tries again")
+
+    def stage_node(self, pack, jobsh):
+        """The same run folder in the node's copy (made only when absent, .owner = this run's nonce). A failure: no_node() (and the
+        partial copy is removed by cleanup())."""
+        n, d = self.node, self.node_dir
+        self.node_creating = True
+        rc, out, err = n.rem.text(f"mkdir -p -- {ff.q(n.runs_dir)} && cd -- {ff.q(n.runs_dir)} && [ ! -e {ff.q(self.name)} ] && mkdir -- {ff.q(self.name)}"
+                                  f" && printf '%s\\n' {self.nonce} > {ff.q(self.name)}/{OWNER} && cd -- {ff.q(self.name)} && pwd -P", timeout=60)
+        if rc != 0 or out.strip() != d:
+            self.node_creating = rc != 0                # exit 0 with another canonical path: not ours to remove
+            return self.no_node(f"cannot make {d} on {n.name} (exit {rc}): {(err or out).strip()[:160]}")
+        lease = json.dumps({"host": os.uname().nodename, "pid": os.getpid(), "time": int(time.time()), "task": self.tag, "rev": self.rev})
+        for name, src, data in ((".lease", None, lease), ("job.sh", jobsh, None), ("src.tar.zst", pack, None)):
+            cmd = (f"cd -- {ff.q(d)} && printf '%s\\n' {ff.q(data)} > {name}" if data is not None
+                   else f"cd -- {ff.q(d)} && cat > {name}.part && mv -f {name}.part {name}")
+            rc, out, err = n.rem.text(cmd, stdin_path=src, timeout=900)
+            if rc != 0:
+                return self.no_node(f"cannot copy {name} to {n.name} (exit {rc}): {(err or out).strip()[:160]}")
+        say(f"copied the run folder to {n.name} ({d})")
+
+    def remove_node_run(self):
+        """The node's copy of the run folder, only when its .owner holds this run's nonce (or it never got one). -> problems."""
+        n, d = self.node or self.node_was, self.node_dir
+        q = ff.q(d)
+        rc, out, err = n.rem.text(f"[ ! -L {q} ] || exit 3; if [ -e {q} ]; then o=$(cat -- {q}/{OWNER} 2>/dev/null); "
+                                  f"[ -z \"$o\" ] || [ \"$o\" = {self.nonce} ] || exit 3; rm -rf -- {q}; fi; [ ! -e {q} ] && [ ! -L {q} ]",
+                                  timeout=CLEANUP_TIMEOUT)
+        if rc != 0:
+            return [f"the node's run folder {n.name}:{d} not confirmed removed (exit {rc}: {(err or out).strip()[:120]})"]
+        return []
+
+    def side(self, rec=None):
+        """(remote, run folder) of the copy the job `rec` ran in: the node's when the farm placed it there, else the NFS share."""
+        if rec is not None and self.node is not None and rec.get("node") == self.node.name:
+            return self.node.rem, self.node_dir
+        return self.rem, self.dir
 
     def retry_deletions(self):
         """Retry directories whose jobs already stopped. Expire each receipt after confirming the paths are gone."""
@@ -438,11 +544,14 @@ class Build:
             rc, out, err = self.rem.text(cmd, stdin_path=src, timeout=900)
             if rc != 0:
                 raise ff.FarmError(f"cannot upload {name} (exit {rc}): {(err or out).strip()[:200]}")
+        if self.node is not None:
+            self.node_was = self.node
+            self.stage_node(pack, jobsh)
 
     def submit(self, post=None):
         force = "1" if os.environ.get("PC_FARM_BUILD_FORCE_FAIL") == "1" else "0"
         post_arg = f" --post {ff.q(post)}" if post else ""
-        cmd = (f"run -d --key {ff.q(self.key)} -c {self.cpus} -m {self.a.mem} -t {self.time} --where nfs{post_arg} --no-venv -n mml-pcb"
+        cmd = (f"run -d --key {ff.q(self.key)} -c {self.cpus} -m {self.a.mem} -t {self.time} --where {self.where}{post_arg} --no-venv -n mml-pcb"
                f" bash job.sh {ff.q(self.a.repo_root)} {force} {self.cpus}")
         self.submitting = True
         for k in range(4):
@@ -496,6 +605,11 @@ class Build:
                                      f" && rm -rf -- {names} && for f in {names}; do [ ! -e \"$f\" ] || exit 1; done", timeout=300)
         if rc != 0:
             raise ff.FarmError(f"{why}; cannot mark the resubmit or clear its outputs (exit {rc}: {(err or out).strip()[:120]})")
+        if self.node is not None:                        # the job may have run in the node's copy: its outputs go there too
+            rc, out, err = self.node.rem.text(f"cd -- {ff.q(self.node_dir)} && rm -rf -- {names} && for f in {names}; do [ ! -e \"$f\" ] || exit 1; done",
+                                              timeout=300)
+            if rc != 0:
+                raise ff.FarmError(f"{why}; cannot clear its outputs in the node's copy (exit {rc}: {(err or out).strip()[:120]})")
         return key
 
     def resubmit_time_limit(self):
@@ -594,6 +708,14 @@ class Build:
         errors = 0
         while True:
             if time.monotonic() > deadline_at:
+                try:                                    # this attempt's record (self.started is run-wide: an earlier attempt may have started)
+                    rec = self.status()
+                    queued = rec.get("state") == "queued" and not ff.job_started(rec)
+                except ff.FarmError:
+                    queued = False
+                if queued:
+                    secs = time.monotonic() - (self.submit_at or self.first_submit_at or deadline_at - self.a.deadline)
+                    raise NoVerdict(f"queued {secs:.0f} s (job {self.job} never started before the {self.a.deadline:g} s deadline, --where {self.where}; it is cancelled)")
                 raise ff.FarmError(f"deadline: the job had not ended after {self.a.deadline:g} s (it is cancelled)")
             left = max(1, min(ff.WAIT_SECS, int(deadline_at - time.monotonic())))
             rc, out, err = self.rem.farm(self.dir, f"wait {ff.q(self.job)} --timeout {left}", timeout=left + 60)
@@ -626,39 +748,51 @@ class Build:
         say(f"{why}: resubmitting once (attempt {self.attempt}, key {self.key})")
         return True
 
-    def read(self, name, timeout=60):
-        rc, out, err = self.rem.text(f"cat -- {ff.q(self.dir + '/' + name)}", timeout=timeout)
+    def read(self, name, timeout=60, rec=None):
+        rem, d = self.side(rec)
+        rc, out, err = rem.text(f"cat -- {ff.q(d + '/' + name)}", timeout=timeout)
         return out if rc == 0 else ""
 
     def judge(self):
         """-> (status fields, record) of a job that ended OK; BuildFailed with the build log's tail otherwise."""
         rec = self.status()
-        rc, out, err = self.rem.text(f"cd -- {ff.q(self.dir)} && {{ head -n1 -- status; echo; echo {GCC_SEP}; head -n1 -- gcc; }} 2>/dev/null; true",
+        rem, d = self.side(rec)
+        rc, out, err = rem.text(f"cd -- {ff.q(d)} && {{ head -n1 -- status; echo; echo {GCC_SEP}; head -n1 -- gcc; }} 2>/dev/null; true",
                                      timeout=60)
         status, _, gcc = (out if rc == 0 else "").partition(GCC_SEP)
         st = status.split()
         gcc_line(gcc.strip(), rec.get("node"))
-        if rec.get("state") != "done" or ff.job_active(rec) or rec.get("exit") not in (0, None) or not st or st[0] != "ok":
+        ended_ok = rec.get("state") == "done" and not ff.job_active(rec) and rec.get("exit") in (0, None)
+        where = f"{rec.get('node') or '?'}:{d}"
+        if ended_ok and rc != 0:                        # the job says it built: an unreadable result is no verdict, never a FAIL
+            raise NoVerdict(f"job {self.job} ended OK, but its result on {where} cannot be read (exit {rc}: {(err or out).strip()[:120]})")
+        if ended_ok and (not st or st[0] not in ("ok", "fail")):
+            raise NoVerdict(f"job {self.job} ended OK, but {where} holds no usable status record ({status.strip()[:60]!r})")
+        if not ended_ok or st[0] != "ok":               # a failed job, or a recorded `fail` status: the build failed
             self.show_failure(rec)
             why = " ".join(st[1:]) if st and st[0] == "fail" else f"job {rec.get('state')}, exit {rec.get('exit')}"
             raise BuildFailed(f"{self.rev[:12]}: job {self.job} on {rec.get('node') or '?'}: {why}")
-        return st, rec
+        nums = ok_record(st)                            # parsed here, before the fetch: run() uses these numbers, never st again
+        if nums is None:                                # a truncated or garbled success record: no verdict, never an index or value error
+            raise NoVerdict(f"job {self.job} ended OK, but {where} holds an incomplete `ok` status record ({status.strip()[:80]!r})")
+        return st, rec, nums
 
     def show_failure(self, rec):
         """stderr: the job's first FAILED: block (failed_block) and the last LOG_TAIL lines of its build.log."""
-        log = self.read("build.log", timeout=120)
+        log = self.read("build.log", timeout=120, rec=rec)
         block = failed_block(log)
         head = (f"first FAILED: block of build.log:\n" + "\n".join(block) + "\n---\n") if block else "no FAILED: block in build.log\n---\n"
         tail = "\n".join(log.splitlines()[-LOG_TAIL:])
         print(f"--- farm job {self.job} ({rec.get('node') or '?'}): state {rec.get('state')}, exit {rec.get('exit')}, reason {rec.get('reason')!r}; "
               f"{head}last {LOG_TAIL} lines of build.log:\n{tail}\n---", file=sys.stderr, flush=True)
 
-    def fetch(self, zstd):
+    def fetch(self, zstd, rec=None):
         """out.tar.zst -> build/pc-farm/, its sha256 checked, unpacked into the tree (build/pc/pc_*, build/pc-san/pc_*, both syms.ld)."""
         work = self.root / WORK
         dest = work / "out.tar.zst"
-        want = self.read("out.sha256").split()
-        rc, blob, err = self.rem.run(f"cat -- {ff.q(self.dir + '/out.tar.zst')}", timeout=900)
+        want = self.read("out.sha256", rec=rec).split()
+        rem, d = self.side(rec)
+        rc, blob, err = rem.run(f"cat -- {ff.q(d + '/out.tar.zst')}", timeout=900)
         if rc != 0 or not want:
             raise ff.FarmError(f"cannot fetch the programs (exit {rc}): {err.strip()[:200]}")
         if hashlib.sha256(blob).hexdigest() != want[0]:
@@ -675,6 +809,8 @@ class Build:
     def cleanup(self, verified=False):
         """Stop unfinished jobs, remove this run's folder and lock, or reconcile a lost creation reply."""
         self.rem.cancellable = False
+        if self.node_was is not None:
+            self.node_was.rem.cancellable = False        # after a signal the shared flag stays set: the node's cleanup must not abort either
         problems = []
         try:
             # A verified result requires a terminal job. Earlier attempts ended before their replacements were submitted.
@@ -702,6 +838,11 @@ class Build:
                             problems.append(f"could not record pending deletion: {e}")
             elif self.creating:
                 problems += self.reconcile()
+            if self.node_creating:
+                if problems:
+                    problems.append(f"the node's run folder kept: {self.node_dir}")
+                else:
+                    problems += self.remove_node_run()
         finally:
             self.rem.cancellable = True
         return problems
@@ -822,8 +963,9 @@ class Build:
                     raise ff.FarmError(f"deadline: before replacement submit, {max(0.0, left):.0f} s left, less than a build "
                                        f"({FALLBACK_RUN_MIN:g} s): no resubmit")
                 jid = self.submit()
+                self.submit_at = time.monotonic()       # this attempt's submit: the queue diagnosis at the deadline counts from it
                 if self.first_submit_at is None:
-                    self.first_submit_at = time.monotonic()
+                    self.first_submit_at = self.submit_at
                 say(f"job {jid} submitted (key {self.key}, -c {self.cpus} -m {self.a.mem} -t {self.time}); waiting")
                 if self.fallback(deadline_at):
                     continue
@@ -832,10 +974,10 @@ class Build:
                 self.wait(deadline_at)
                 if not (self.resubmit_time_limit() or self.resubmit_lost()):
                     break
-            st, rec = self.judge()
-            fetched = self.fetch(zstd)
+            st, rec, (nprog, wall, peak_b) = self.judge()
+            fetched = self.fetch(zstd, rec)
             verified = True
-            nprog, wall, peak = st[1], st[2], int(st[3]) // (1 << 20)
+            peak = peak_b // (1 << 20)
             say(f"build/pc {st[4]}, build/pc-san {st[5]} (wall,user,sys s on the farm)")
             cores = f"-c {self.cpus}" + (f" after a fallback from -c {self.a.cpus} (job {self.fell_back} cancelled)" if self.fell_back else "")
             if self.restarted:
@@ -843,6 +985,25 @@ class Build:
             return f"PASS ({self.rev[:12]}: job {self.job} on {rec.get('node') or '?'}, {cores}, {nprog} programs, build {wall} s wall, peak {peak} MB, fetched {fetched / 1e6:.1f} MB)"
         finally:
             self.finish(verified)
+
+
+def ok_record(st):
+    """job.sh's success line split: `ok PROGRAMS WALL PEAK TIME_PC TIME_SAN` -> (programs, wall, peak bytes) as ints, or None when it is
+    short, not `ok`, or a number field is not a whole number >= 0 by int() itself (the conversion run() uses: `isdigit()` also accepts
+    `²`, which int() refuses; m7-orchharden1)."""
+    if len(st) < 6 or st[0] != "ok":
+        return None
+    try:
+        nums = tuple(int(x) for x in st[1:4])
+    except ValueError:
+        return None
+    return nums if all(n >= 0 for n in nums) else None
+
+
+def no_verdict(why):
+    """The exit-2 line (ci_local.sh and the farmtest check read `NO VERDICT`; one line, at most 300 characters of `why`)."""
+    why = " ".join(str(why).split())
+    return f"pc-farm-build: NO VERDICT: {why[:300]} (nothing was built here; retry the farm)"
 
 
 def scale_time(t, cpus, to):
@@ -873,8 +1034,15 @@ def main(argv=None, root=ROOT):
     ap.add_argument("--deadline", type=float, default=4 * 3600, help="seconds from the submit until the run gives up (exit 2; default 4 h)")
     ap.add_argument("--local-in-window", action="store_true", help="inside the local window, build here when the farm is unreachable or the job queued for --farm-wait")
     ap.add_argument("--farm-wait", type=float, default=ff.FARM_WAIT, help="with --local-in-window: seconds queued before it builds here, at least the default (%(default)g)")
+    ap.add_argument("--where", choices=ff.WHERE, default="any", help="which copy of the files the job uses: any = the lab machines and the node "
+                    f"{ff.NODE_NAME} (default; the run folder is put in both copies), nfs = the lab machines only, local = the node only")
+    ap.add_argument("--node-host", default=ff.NODE_HOST, help="user@host of the farm node, reached from this machine (default %(default)s)")
+    ap.add_argument("--node-name", default=ff.NODE_NAME, help="the node's id in the farm (default %(default)s)")
+    ap.add_argument("--node-config", default=ff.NODE_CONFIG, help="the node's own config on the node (default %(default)s)")
+    ap.add_argument("--node-runs-dir", default=None, help="the run folders' parent in the node's copy (default: home_root + --runs-dir below /farm/home)")
     ap.add_argument("--tag", default=None, help=argparse.SUPPRESS)       # tests: the Servbot task (default `servbot current`)
     a = ap.parse_args(argv)
+    a.data_dir, a.node_data_dir = ff.DATA_DIR, None       # probe_node's data share paths (this job reads nothing from it)
     ff.check_farm_wait(ap, a, "PC_FARM_BUILD")
     if a.fallback_wait < 0:
         print("pc_farm_build: error: --fallback-wait must not be negative", file=sys.stderr)
@@ -904,7 +1072,7 @@ def main(argv=None, root=ROOT):
                 inside, reason = False, str(w)
             if not inside:
                 say(f"{e}, but the window closed before the local build ({reason}): no local build")
-                print("pc-farm-build: no verdict (nothing was built here; retry the farm)", flush=True)
+                print(no_verdict(f"{e}, the local window closed ({reason})"), flush=True)
                 return 2
             rc = local_build(root, str(e))
             print(f"pc-farm-build: LOCAL {'PASS' if rc == 0 else 'FAIL'} ({e})", flush=True)
@@ -914,7 +1082,7 @@ def main(argv=None, root=ROOT):
             return 130
         except ff.FarmError as e:
             say(f"error: {e}")
-            print("pc-farm-build: no verdict (nothing was built here; retry the farm)", flush=True)
+            print(no_verdict(str(e)), flush=True)
             return 2
 
 

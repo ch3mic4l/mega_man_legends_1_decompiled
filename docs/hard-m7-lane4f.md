@@ -1,6 +1,6 @@
 # Hard functions of m7-lane4f (lane 4, r1, 2026-10-24)
 
-Main's plain `INCLUDE_ASM` functions tried after lane4e's. Converted to MATCHING in this round: `func_80013E0C` (the lane4e patch, after the `[]` declaration pass), `func_8006854C`, `func_80068DAC` (the lane4e patch plus one permuter reorder: `D_800C356C[0] = 2;` ahead of `D_800C356E[0] = 0x1B;`). These were not.
+Main's plain `INCLUDE_ASM` functions tried after lane4e's. Converted to MATCHING in this round: `Title_message_step` (the lane4e patch, after the `[]` declaration pass), `Scene_step_color_ramp`, `Scene_step_flutter_takeoff` (the lane4e patch plus one permuter reorder: `D_800C356C[0] = 2;` ahead of `D_800C356E[0] = 0x1B;`). These were not.
 
 | Function | Unit | State | Tried |
 |---|---|---|---|

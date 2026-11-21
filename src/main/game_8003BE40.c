@@ -5,6 +5,7 @@
 #include "stgmove.h"
 #include "memmap.h"
 #include "ps1ptr.h"
+#include "cdring.h"
 #include "psyq/libc.h"
 #include "psyq/libgte.h"
 #include "seekrec.h"
@@ -81,7 +82,6 @@ typedef struct {
 } SaveStage;
 PS1_LAYOUT(SaveStage, 0x22C); /* the view's extent (up to the last word copied out), not the size of the staged save image */
 
-extern u8 Cd_sector_ring[];
 extern u32 D_8009888C[]; /* outside the gp window: [] */
 extern u8 D_80097D90[];
 extern s8 D_800C1B92[]; /* inside Game_work; [] keeps it outside the gp window */
@@ -96,7 +96,7 @@ void Actor_stage_reset(void *actor, s32 restore_save) {
     SaveStage *save_image;
 
     D_8009888C[0] = 1u << 31; /* a flag word; bit 31 only */
-    save_image = (SaveStage *)Cd_sector_ring;
+    save_image = (SaveStage *)Cd_sector_ring.bytes;
     if (D_800C1B92[0] & 0x80) {
         ((ActorInit *)actor)->b0 = 0;
         ((ActorInit *)actor)->b6 = 0;
@@ -285,12 +285,12 @@ void Actor_mode_step(void *rec) {
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 s32 func_80048E6C(u8 *arg0);
 s32 func_8004B414(u8 *rec);
-u16 func_80050C2C(u8 *rec);
+u16 Stage_trigger_test(u8 *rec);
 void func_80053158(u8 *rec, u8 *o);
 void func_8005331C(u8 *rec, u8 *o);
 void func_8002C794(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Actor_texture_select_cells(s32 rec, u32 cell_a, u32 cell_b);
-void func_800329D4(void *rec);
+void Actor_anim_decode_frames(void *rec);
 void Actor_pose_build(void *rec);
 
 /* Player_records_update calls this for each live actor. Applies attachment and floor
@@ -314,7 +314,7 @@ void Actor_frame_update(u8 *rec) {
         func_8005331C(rec, PS1_P(u8, *(u32 *)(rec + 0xC0))); /* PS1-layout */
     }
     if (Sce_flag_test(0x200) == 0) {
-        func_80050C2C(rec);
+        Stage_trigger_test(rec);
     }
     if ((u8)(rec[8] - 1) < 2 && (*(u32 *)(rec + 0x74) & 0xFF00FF) == 0) {
         actor_height = *(s16 *)(rec + 0x16); /* PS1-layout */
@@ -359,7 +359,7 @@ void Actor_frame_update(u8 *rec) {
     }
     /* PS1-layout: actor texture cells at +0x168 and +0x169. */
     Actor_texture_select_cells((s32)PS1_A(rec), *(s8 *)(rec + 0x168), *(s8 *)(rec + 0x169));
-    func_800329D4(rec);
+    Actor_anim_decode_frames(rec);
     Actor_pose_build(rec);
     if (rec[0] & 2) {
         func_8002C794(rec, 0x32, 0x2AB, 0);
@@ -1666,7 +1666,7 @@ void Actor_action_reel_from_hit(u8 *rec) {
                 *(u16 *)(rec + 0x56) -= *(u16 *)(rec + 0x116);
                 *(u16 *)(rec + 0x116) = 0;
                 func_80039A38(PS1_A(D_80097D9C));
-                func_8005D528();
+                Hud_life_gauge_close();
                 rec[9] = 8;
                 rec[0xA] = 6;
                 rec[0x110] = 1;
@@ -1704,7 +1704,7 @@ void Actor_action_reel_from_hit(u8 *rec) {
                 *(u16 *)(rec + 0x56) -= *(u16 *)(rec + 0x116);
                 *(u16 *)(rec + 0x116) = 0;
                 func_80039A38(PS1_A(D_80097D9C));
-                func_8005D528();
+                Hud_life_gauge_close();
                 rec[9] = 8;
                 rec[0xA] = 6;
                 rec[0x110] = 1;
@@ -2090,7 +2090,7 @@ void func_8003F588(u8 *rec) {
 }
 
 s32 func_80040AEC(u8 *rec);
-s32 func_80040B68(u8 *rec, s32 request);
+s32 Actor_try_weapon_request(u8 *rec, s32 request);
 s32 Actor_seek_target(u8 *rec);
 s32 func_800410D4(u8 *rec);
 s32 func_800406A8(u8 *rec);
@@ -2099,9 +2099,9 @@ s32 func_80040380(u8 *rec);
 s32 func_800403D4(u8 *rec, s32 use_edge);
 s32 func_80040468(u8 *rec, s32 use_edge);
 s32 func_800404FC(u8 *rec, s32 use_edge);
-s32 func_800402C4(u8 *rec);
+s32 Actor_try_walk_forward(u8 *rec);
 s32 func_80040630(u8 *rec, s32 use_edge);
-s32 func_8004030C(u8 *rec, s32 use_edge);
+s32 Actor_try_walk_backward(u8 *rec, s32 use_edge);
 s32 func_800405F4(u8 *rec);
 s32 Actor_try_steer_forward(u8 *rec);
 
@@ -2124,7 +2124,7 @@ void Actor_action_choose_idle(u8 *rec) {
         (rec[0x176] & 3) != 0) {
         rec[0x44A] = 0;
         if (func_800410D4(rec) == 0) {
-            func_80040B68(rec, 0);
+            Actor_try_weapon_request(rec, 0);
             if (func_800406A8(rec) != 0) {
                 return;
             }
@@ -2133,7 +2133,8 @@ void Actor_action_choose_idle(u8 *rec) {
                 (func_80040380(rec) == 0 && func_800403D4(rec, rec[0xB]) == 0 && func_80040468(rec, rec[0xB]) == 0 &&
                  func_800404FC(rec, rec[0xB]) == 0)) {
                 if ((*(s8 *)(rec + 0x174) & 0xC0) == 0 && *(s8 *)(rec + 0x177) == 0) {
-                    if (func_800402C4(rec) != 0 || func_80040630(rec, rec[0xB]) != 0 || func_8004030C(rec, rec[0xB]) != 0) {
+                    /* PS1-layout: +0xB is the current movement direction byte. */
+                    if (Actor_try_walk_forward(rec) != 0 || func_80040630(rec, rec[0xB]) != 0 || Actor_try_walk_backward(rec, rec[0xB]) != 0) {
                         return;
                     }
                 }
@@ -2173,8 +2174,8 @@ typedef struct {
 PS1_LAYOUT(ActStand, 0x178);
 
 /* The action chooser of an actor record while it stands (the second one next to Actor_action_choose_idle): unless Actor_seek_target answers, a pad word +0x11C that shares a bit with the masks
- * +0x124/+0x126/+0x12C/+0x12E/+0x138/+0x13A/+0x13C runs func_80040B68(rec, 0) and the action starters func_800406A8, func_80040380, func_800404FC(rec, 0) (the first to answer non-zero ends it),
- * then (byte +0x174 & 0xC0 and byte +0x177 clear) func_800402C4 and func_8004030C(rec, 0). Any that leaves it standing sets the state: with byte +0xB set the mask +0x124, else +0x126, picks
+ * +0x124/+0x126/+0x12C/+0x12E/+0x138/+0x13A/+0x13C runs Actor_try_weapon_request(rec, 0) and the action starters func_800406A8, func_80040380, func_800404FC(rec, 0) (the first to answer non-zero ends it),
+ * then (byte +0x174 & 0xC0 and byte +0x177 clear) Actor_try_walk_forward and Actor_try_walk_backward(rec, 0). Any that leaves it standing sets the state: with byte +0xB set the mask +0x124, else +0x126, picks
  * the next step (byte +9 = 2, halfword +0xA = 0, byte +0x112 = 0 or 2) unless the mask +0x134 also matches; no matching mask (or no button at all) puts byte +9 and halfword +0xA to 0. */
 void Actor_action_choose_standing(u8 *rec) {
     ActStand *a = (ActStand *)rec;
@@ -2182,10 +2183,10 @@ void Actor_action_choose_standing(u8 *rec) {
 
     if (Actor_seek_target(rec) == 0) {
         if ((held & (a->f138 | ((a->f124 | a->f126) | (a->f12C | a->f12E)) | (a->f13A | a->f13C))) &&
-            func_80040B68(rec, 0) == 0) {
+            Actor_try_weapon_request(rec, 0) == 0) {
             if (func_800406A8(rec) == 0 && func_80040380(rec) == 0 && func_800404FC(rec, 0) == 0) {
                 if ((a->f174 & 0xC0) == 0 && a->f177 == 0) {
-                    if (func_800402C4(rec) == 0 && func_8004030C(rec, 0) == 0) {
+                    if (Actor_try_walk_forward(rec) == 0 && Actor_try_walk_backward(rec, 0) == 0) {
                         if (rec[0xB] != 0) { /* PS1-layout: the high byte of the halfword +0xA (f0A) */
                             if (held & a->f124) {
                                 if ((held & a->f134) == 0) {
@@ -2224,7 +2225,7 @@ s32 func_800406DC(u8 *rec);
 
 /* The walk/stand step of an actor record (PS1-layout; word 2 of the action table D_80089FF8), by the facing byte +0x112 (0..3; any other value only
  * raises the delay byte +0xA to 5). The held word +0x11C against the button masks +0x124 .. +0x13C: no button of the facing's set ends in the default
- * (+9 = 0 and Actor_action_flags_reset for the facing 0); a button starts func_80040B68(rec, 1) and then the action starters func_800406DC, func_8004030C,
+ * (+9 = 0 and Actor_action_flags_reset for the facing 0); a button starts Actor_try_weapon_request(rec, 1) and then the action starters func_800406DC, Actor_try_walk_backward,
  * func_800404FC, func_80040380, func_800403D4, func_80040468 in the facing's order, the first to answer non-zero ending it.
  * MATCHING (m7-lane6big2; FUNCTIONAL before, docs/hard-ptrorder.md): each facing ends in `break` to the delay clamp after the switch and keeps
  * its own copy of the run start (+9 = 5), which gcc's cross-jumping folds into facing 3's (the asm's shared tails); the facings are in order
@@ -2237,11 +2238,11 @@ void Actor_action_choose_by_facing(u8 *rec) {
     switch (facing) {
     case 0:
         if (held_buttons & (H16(0x138) | ((H16(0x124) | H16(0x126)) | (H16(0x12C) | H16(0x12E))) | (H16(0x13A) | H16(0x13C)))) {
-            func_80040B68(rec, 1);
+            Actor_try_weapon_request(rec, 1);
             if (func_800406DC(rec) != 0) {
                 return;
             }
-            if (func_8004030C(rec, 0) != 0) {
+            if (Actor_try_walk_backward(rec, 0) != 0) {
                 return;
             }
             if (func_800404FC(rec, 0) != 0) {
@@ -2267,7 +2268,7 @@ void Actor_action_choose_by_facing(u8 *rec) {
         if (func_80041044(rec) != 0) {
             break;
         }
-        func_80040B68(rec, 1);
+        Actor_try_weapon_request(rec, 1);
         if (func_800406DC(rec) != 0) {
             return;
         }
@@ -2348,7 +2349,7 @@ void Actor_action_choose_by_facing(u8 *rec) {
         if (func_80041044(rec) != 0) {
             break;
         }
-        func_80040B68(rec, 1);
+        Actor_try_weapon_request(rec, 1);
         if (func_800406DC(rec) != 0) {
             return;
         }
@@ -2402,16 +2403,16 @@ void func_8003FDA8(u8 *rec) {
 }
 
 /* The action chooser of an actor record (PS1-layout): when func_80041158 answers 0 and the pad word +0x11C meets one of +0x124, +0x126, +0x12C, +0x12E, +0x138, +0x13A, +0x13C, +0x128, +0x12A it tries the
- * starters in turn (func_80040B68, func_800406A8, func_80041044, then func_800403D4, func_80040468, func_80040380 and func_800404FC, or the second group func_800402C4, func_80040630, func_8004030C, which is
+ * starters in turn (Actor_try_weapon_request, func_800406A8, func_80041044, then func_800403D4, func_80040468, func_80040380 and func_800404FC, or the second group Actor_try_walk_forward, func_80040630, Actor_try_walk_backward, which is
  * left out when one of the bits 0xC0 of +0x174 or the byte +0x177 is set) and stops at the first that answers nonzero; with none, or when the word meets +0x128 / +0x12A at the end, it keeps the mode;
  * otherwise (and when the first test fails) it sets the mode byte +9 and the halfword +0xA to 0. */
-void func_8003FE1C(u8 *rec) {
-    u16 held = *(u16 *)(rec + 0x11C);
+void Actor_action_choose_followup(u8 *rec) {
+    u32 held = *(u16 *)(rec + 0x11C); /* PS1-layout */
 
     if (func_80041158(rec) == 0 && (held & (((*(u16 *)(rec + 0x138) | ((*(u16 *)(rec + 0x124) | *(u16 *)(rec + 0x126)) | (*(u16 *)(rec + 0x12C) | *(u16 *)(rec + 0x12E)))) |
                                              (*(u16 *)(rec + 0x13A) | *(u16 *)(rec + 0x13C))) |
                                             (*(u16 *)(rec + 0x128) | *(u16 *)(rec + 0x12A)))) != 0) {
-        if (func_80040B68(rec, 0) != 0 || func_800406A8(rec) != 0) {
+        if (Actor_try_weapon_request(rec, 0) != 0 || func_800406A8(rec) != 0) {
             return;
         }
         if (func_80041044(rec) == 0) {
@@ -2426,7 +2427,7 @@ void func_8003FE1C(u8 *rec) {
             }
         }
         if ((*(s8 *)(rec + 0x174) & 0xC0) == 0 && *(s8 *)(rec + 0x177) == 0) {
-            if (func_800402C4(rec) != 0 || func_80040630(rec, 0) != 0 || func_8004030C(rec, 0) != 0) {
+            if (Actor_try_walk_forward(rec) != 0 || func_80040630(rec, 0) != 0 || Actor_try_walk_backward(rec, 0) != 0) {
                 return;
             }
         }
@@ -2444,17 +2445,18 @@ void func_8003FFA8(void) {
 }
 
 /* The idle check of an actor record (PS1-layout; the START-RIGHT variant of the play path reaches it): when none of the held buttons (+0x11C) is one of the button masks at
- * +0x124..+0x13C, or func_80040B68(rec, 0) answers 0, and no action starter answers (func_800406A8, func_800402C4, func_8004030C, func_800404FC) and the held buttons are not
+ * +0x124..+0x13C, or Actor_try_weapon_request(rec, 0) answers 0, and no action starter answers (func_800406A8, Actor_try_walk_forward, Actor_try_walk_backward, func_800404FC) and the held buttons are not
  * exactly the pair at +0x130/+0x132 while one of +0x134's is held, it ends the move: +9 = 0 and the halfword +0xA = 0. Any answer or held button that keeps the action leaves them. */
 void func_8003FFB0(u8 *rec) {
-    u16 held = *(u16 *)(rec + 0x11C);
+    /* The original loads with lhu. Widening this local changes one instruction. */
+    u16 held = *(u16 *)(rec + 0x11C); /* PS1-layout */
 
     if ((held & ((*(u16 *)(rec + 0x138) | ((*(u16 *)(rec + 0x124) | *(u16 *)(rec + 0x126)) | (*(u16 *)(rec + 0x12C) | *(u16 *)(rec + 0x12E)))) |
                  (*(u16 *)(rec + 0x13A) | *(u16 *)(rec + 0x13C)) | (*(u16 *)(rec + 0x130) | *(u16 *)(rec + 0x132)))) != 0 &&
-        func_80040B68(rec, 0) == 0) {
-        u16 both;
+        Actor_try_weapon_request(rec, 0) == 0) {
+        u32 both;
 
-        if (func_800406A8(rec) != 0 || func_800402C4(rec) != 0 || func_8004030C(rec, 0) != 0 || func_800404FC(rec, 0) != 0) {
+        if (func_800406A8(rec) != 0 || Actor_try_walk_forward(rec) != 0 || Actor_try_walk_backward(rec, 0) != 0 || func_800404FC(rec, 0) != 0) {
             return;
         }
         both = *(u16 *)(rec + 0x130) | *(u16 *)(rec + 0x132);
@@ -2469,13 +2471,11 @@ void func_8003FFB0(u8 *rec) {
 s32 func_80040818(u8 *rec);
 s32 func_80040710(u8 *rec);
 
-s32 func_80040B68(u8 *rec, s32 request);
-
 /* An action handler of an actor record (PS1-layout; D_80089FF8 entries 7 and 8): when func_80040818 answers 0, and the mode byte +0x74 is not 0, or +0xA is
- * not 1, or func_80040710 answers 0, and the byte +0x112 is not 2, starts func_80040B68(rec, 2). func_80040818 takes the record too (a0 is still it). */
+ * not 1, or func_80040710 answers 0, and the byte +0x112 is not 2, starts Actor_try_weapon_request(rec, 2). func_80040818 takes the record too (a0 is still it). */
 void func_800400B8(u8 *rec) {
     if (func_80040818(rec) == 0 && (*(s8 *)(rec + 0x74) != 0 || rec[0xA] != 1 || func_80040710(rec) == 0) && *(s8 *)(rec + 0x112) != 2) {
-        func_80040B68(rec, 2);
+        Actor_try_weapon_request(rec, 2);
     }
 }
 
@@ -2522,12 +2522,12 @@ void func_80040178(u8 *rec) {
     }
 }
 
-/* An action handler of an actor record (PS1-layout): starts func_80040B68(rec, 0); then, unless Game_work+0x83 is 1 or the pad word +0x11C (read before the call)
+/* An action handler of an actor record (PS1-layout): starts Actor_try_weapon_request(rec, 0); then, unless Game_work+0x83 is 1 or the pad word +0x11C (read before the call)
  * shares a bit with +0x140, it sets the mode byte +9 and the halfword +0xA to 0, calls func_800394AC and clears the halfword +0x108. */
 void func_80040224(u8 *rec) {
     u16 held = *(u16 *)(rec + 0x11C);
 
-    func_80040B68(rec, 0);
+    Actor_try_weapon_request(rec, 0);
     if (D_800C1B93[0] != 1 && (*(u16 *)(rec + 0x140) & held) == 0) {
         rec[9] = 0;
         *(s16 *)(rec + 0xA) = 0;
@@ -2562,7 +2562,7 @@ void func_800402BC(void) {
 
 /* A check on an actor record: when the held buttons (+0x11C) meet the mask at +0x124 and the mask at +0x134, sets the byte +9 to 1 and clears the
  * halfword at +0xA and returns 1; else returns 0. */
-s32 func_800402C4(u8 *rec) {
+s32 Actor_try_walk_forward(u8 *rec) {
     u16 held = *(u16 *)(rec + 0x11C);
 
     if ((held & *(u16 *)(rec + 0x124)) == 0) {
@@ -2580,7 +2580,7 @@ extern u8 D_800C4C48[]; /* extent unknown; incomplete array preserves absolute a
 
 /* An action starter of an actor record (PS1-layout): with use_edge non-zero and D_800C4C48[0] zero the pad word is the edge word +0x11E, else the held word +0x11C;
  * when it meets both +0x126 and +0x134 it sets the mode byte +9 to 1 and the halfword +0xA to 0x100 and answers 1; else 0. */
-s32 func_8004030C(u8 *rec, s32 use_edge) {
+s32 Actor_try_walk_backward(u8 *rec, s32 use_edge) {
     u16 pad;
 
     if (D_800C4C48[0] != 0 || use_edge == 0) {
@@ -2614,7 +2614,7 @@ s32 func_80040380(u8 *rec) {
     return 0;
 }
 
-/* Like func_800404FC for the pad word of func_8004030C, but with m = the halfwords +0x12C | +0x12E: answers 0 when the word holds all of m, or lacks +0x12C, or meets
+/* Like func_800404FC for the pad word of Actor_try_walk_backward, but with m = the halfwords +0x12C | +0x12E: answers 0 when the word holds all of m, or lacks +0x12C, or meets
  * +0x134; else +9 = 2, +0xA = 0, the byte +0x112 = 1 and +0x113 = the old +0x112; 1. */
 s32 func_800403D4(u8 *rec, s32 use_edge) {
     u16 pad;
@@ -2666,7 +2666,7 @@ s32 func_80040468(u8 *rec, s32 use_edge) {
     return 0;
 }
 
-/* An action starter of an actor record: the pad word as in func_8004030C; when it meets +0x126 and not +0x134 it sets +9 = 2, +0xA = 0, the byte +0x112 = 2 and +0x113 = the old
+/* An action starter of an actor record: the pad word as in Actor_try_walk_backward; when it meets +0x126 and not +0x134 it sets +9 = 2, +0xA = 0, the byte +0x112 = 2 and +0x113 = the old
  * +0x112, and answers 1; else 0. */
 s32 func_800404FC(u8 *rec, s32 use_edge) {
     u16 pad;
@@ -2719,7 +2719,7 @@ s32 func_800405F4(u8 *rec) {
     return 0;
 }
 
-/* Like func_800402C4 for the pad word of func_8004030C: answers 0 unless the word meets +0x134 and one of the halfwords +0x130 | +0x132; then
+/* Like Actor_try_walk_forward for the pad word of Actor_try_walk_backward: answers 0 unless the word meets +0x134 and one of the halfwords +0x130 | +0x132; then
  * +9 = 6, +0xA = 0 and 1. */
 s32 func_80040630(u8 *rec, s32 use_edge) {
     u16 pad;
@@ -2952,7 +2952,7 @@ s32 func_80037440(void);
 s32 func_80040E00(u8 *rec, s32 a1, s16 a2, s32 a3);
 void func_80040E9C(u8 *rec, s16 sel);
 
-/* Matching; the native test src/pc/functest/func_80040B68.c (pc_functest, over the real func_80040E00 / func_80040E9C / func_80037440 chain) pins it too.
+/* Matching; the native test src/pc/functest/Actor_try_weapon_request.c (pc_functest, over the real func_80040E00 / func_80040E9C / func_80037440 chain) pins it too.
  * Two forms make it match: the table is an array of 12-byte rows (an unsized byte table indexed * 12 leaves an unused stack slot), and the
  * request is narrowed once to an s16 local (the asm's a1 -> a2 -> s2 copies).
  * Of an actor record (PS1-layout): the signed bytes +0x170 / +0x171 pick rows of D_80089A88 (kind_a, kind_b their first bytes),
@@ -2961,7 +2961,7 @@ void func_80040E9C(u8 *rec, s16 sel);
  * nonzero, func_80040E00(rec, 2, request, kind_a) nonzero accepts. An accept sets the halfword +0x178 to 1, the bytes +0x177 and +0x176 to 0 and answers 1. Else: (+0x13A & held or +0x176 & 3 = 2)
  * with the halfword at rec + (+0x171) * 8 + 0x4FA above 0 and +0x175 & 5 = 5 clears +0x176 and answers func_80040E00(rec, 4, request, kind_b); (+0x13C & held or +0x176 & 3 = 1) with the halfword
  * at rec + (+0x170) * 8 + 0x4FA above 0, +0x175 & 3 = 3 and func_80037440() nonzero clears +0x176 and answers func_80040E00(rec, 6, request, kind_a). Otherwise clears +0x176 and answers 0. */
-s32 func_80040B68(u8 *rec, s32 request) {
+s32 Actor_try_weapon_request(u8 *rec, s32 request) {
     /* PS1-layout: the record's raw byte offsets */
     s32 kind_a = D_80089A88[*(s8 *)(rec + 0x170)].b0;
     s32 kind_b = D_80089A88[*(s8 *)(rec + 0x171)].b0;

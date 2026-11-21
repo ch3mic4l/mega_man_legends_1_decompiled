@@ -362,146 +362,148 @@ PS1_LAYOUT(St1dFx308, 0x4C);
  * follows an f160 matrix copy from o2 (done twice when mask 0x80 of o1.f0C is set) and four
  * func_8002FFC4 and func_800341BC effect spawns (0xC8 from f180[0], 0x46 three times from f180[7])
  * follow it, then it returns; when f09 == 2 the pose is built from f160 as it is. */
-void func_8010AF10(u8 *h) {
-    StgRec *rec = (StgRec *)h;
-    St1dFx308 *s4 = (St1dFx308 *)((u8 *)rec + 0x308); /* PS1-layout */
-    StgRec *o1;
-    u8 *o2;
-    s32 d;
-    s16 d2; /* a halfword (as s32: 15 differing lines, 1,692 B against 1,700) */
-    s32 id;
-    StgPos *at;
+/* Apply hits to the attached part and its owner, or detach it below zero HP.
+ * While attached, rebuild its pose from the joint and place the hit effects. */
+void Stg_step_linked_part_damage(u8 *part_bytes) {
+    StgRec *part = (StgRec *)part_bytes;
+    St1dFx308 *effect_work = (St1dFx308 *)((u8 *)part + 0x308); /* PS1-layout */
+    StgRec *owner;
+    u8 *joint_source;
+    s32 hit_word;
+    s16 hit_damage; /* a halfword (as s32: 15 differing lines, 1,692 B against 1,700) */
+    s32 sound_id;
+    StgPos *impact_pos;
 
-    o1 = (StgRec *)func_80036294(rec->f0C);
-    o2 = func_80036294(rec->f0D);
-    if (rec->f09 != 2) {
-        if (*(u16 *)((u8 *)rec + 0x34A) != 0) { /* PS1-layout */
-            (*(u16 *)((u8 *)rec + 0x34A))--; /* PS1-layout */
+    owner = (StgRec *)func_80036294(part->f0C);
+    joint_source = func_80036294(part->f0D);
+    if (part->f09 != 2) {
+        if (*(u16 *)((u8 *)part + 0x34A) != 0) { /* PS1-layout */
+            (*(u16 *)((u8 *)part + 0x34A))--; /* PS1-layout */
         }
-        if (!(rec->f0E & 2)) {
-            d = *(s32 *)((u8 *)rec + 0x328); /* PS1-layout: a word over f328 and f32A */
-            d2 = d; /* a narrow copy of the hit word: the original keeps it in a second register for the counter update below */
-            if (d2 != 0) {
-                rec->fB2 = rec->f6E;
-                rec->f6E = (u16)rec->f6E - d;
-                o1->fB2 = o1->f6E;
-                o1->f6E = (u16)o1->f6E - d;
-                if (rec->f03 == 0) {
-                    o1->f0F = 1;
+        if (!(part->f0E & 2)) {
+            hit_word = *(s32 *)((u8 *)part + 0x328); /* PS1-layout: a word over f328 and f32A */
+            hit_damage = hit_word; /* a narrow copy of the hit word: the original keeps it in a second register for the counter update below */
+            if (hit_damage != 0) {
+                part->fB2 = part->f6E;
+                part->f6E = (u16)part->f6E - hit_word;
+                owner->fB2 = owner->f6E;
+                owner->f6E = (u16)owner->f6E - hit_word;
+                if (part->f03 == 0) {
+                    owner->f0F = 1;
                 } else {
-                    o1->f0F = 2;
+                    owner->f0F = 2;
                 }
-                if (rec->f6E < 0) {
-                    o1 = (StgRec *)func_80036294(rec->f0C);
-                    rec->f09 = 2;
-                    s4->f48 = 0x3C;
-                    rec->f160 = *(MATRIX *)(o2 + ((u32)rec->f03 << 5) + 0x208); /* PS1-layout */
-                    if (rec->f03 == 0) {
-                        o1->f0D = -1;
-                        ((StgRec *)o2)->f0D = -1;
+                if (part->f6E < 0) {
+                    owner = (StgRec *)func_80036294(part->f0C);
+                    part->f09 = 2;
+                    effect_work->f48 = 0x3C;
+                    part->f160 = *(MATRIX *)(joint_source + ((u32)part->f03 << 5) + 0x208); /* PS1-layout */
+                    if (part->f03 == 0) {
+                        owner->f0D = -1;
+                        ((StgRec *)joint_source)->f0D = -1;
                     } else {
-                        *(s8 *)&o1->f0E = -1; /* a signed byte store: the u8 field would store 0xFF */
-                        *(s8 *)&((StgRec *)o2)->f0E = -1;
+                        *(s8 *)&owner->f0E = -1; /* a signed byte store: the u8 field would store 0xFF */
+                        *(s8 *)&((StgRec *)joint_source)->f0E = -1;
                     }
                 } else {
-                    s4->f42 += d2;
+                    effect_work->f42 += hit_damage;
                     /* the sound id and the position pointer are set in each arm (a shared pointer or a preset id compiles differently) */
-                    if ((u32)s4->f42 >= PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]) {
-                        id = 0xA2;
-                        s4->f42 = 0;
-                        at = &rec->pos;
-                        o1->f0C |= 0x40;
+                    if ((u32)effect_work->f42 >= PS1_P(u8, PS1_P(u32, D_80098844)[part->f02])[9]) {
+                        sound_id = 0xA2;
+                        effect_work->f42 = 0;
+                        impact_pos = &part->pos;
+                        owner->f0C |= 0x40;
                     } else {
-                        id = 0xA0;
-                        at = &rec->pos;
+                        sound_id = 0xA0;
+                        impact_pos = &part->pos;
                     }
-                    func_8001A050(id, at);
+                    func_8001A050(sound_id, impact_pos);
                 }
-                rec->f15E = 0x7FFF;
+                part->f15E = 0x7FFF;
             } else {
                 /* the three hit tests are written out here and again below: cc1 merges their tails */
-                if (*(u32 *)&rec->f320 & 0x00FFFFFF) {
-                    func_8001A050(0xA3, &rec->pos);
+                if (*(u32 *)&part->f320 & 0x00FFFFFF) {
+                    func_8001A050(0xA3, &part->pos);
                 }
-                if (*(u32 *)((u8 *)rec + 0x330) & 0x00FFFFFF) { /* PS1-layout: a word over f330 and f332 */
-                    func_8001A050(0xA3, &rec->pos);
+                if (*(u32 *)((u8 *)part + 0x330) & 0x00FFFFFF) { /* PS1-layout: a word over f330 and f332 */
+                    func_8001A050(0xA3, &part->pos);
                 }
-                if (rec->f338 & 0x00FFFFFF) {
-                    func_8001A050(0xA3, &rec->pos);
+                if (part->f338 & 0x00FFFFFF) {
+                    func_8001A050(0xA3, &part->pos);
                 }
             }
-        } else if ((s8)o1->f0F != 0) {
-            rec->f15E = 0x7FFF;
-            o1->f0F--;
+        } else if ((s8)owner->f0F != 0) {
+            part->f15E = 0x7FFF;
+            owner->f0F--;
         } else {
-            if (*(u32 *)((u8 *)rec + 0x328) & 0x00FFFFFF) { /* PS1-layout: a word over f328 and f32A */
-                func_8001A050(0xA3, &rec->pos);
+            if (*(u32 *)((u8 *)part + 0x328) & 0x00FFFFFF) { /* PS1-layout: a word over f328 and f32A */
+                func_8001A050(0xA3, &part->pos);
             }
-            if (*(u32 *)&rec->f320 & 0x00FFFFFF) {
-                func_8001A050(0xA3, &rec->pos);
+            if (*(u32 *)&part->f320 & 0x00FFFFFF) {
+                func_8001A050(0xA3, &part->pos);
             }
-            if (*(u32 *)((u8 *)rec + 0x330) & 0x00FFFFFF) { /* PS1-layout: a word over f330 and f332 */
-                func_8001A050(0xA3, &rec->pos);
+            if (*(u32 *)((u8 *)part + 0x330) & 0x00FFFFFF) { /* PS1-layout: a word over f330 and f332 */
+                func_8001A050(0xA3, &part->pos);
             }
-            if (rec->f338 & 0x00FFFFFF) {
-                func_8001A050(0xA3, &rec->pos);
+            if (part->f338 & 0x00FFFFFF) {
+                func_8001A050(0xA3, &part->pos);
             }
         }
-        if (rec->f09 != 2) {
-            if (!(rec->f0E & 0x40)) {
-                rec->f09 = 0;
+        if (part->f09 != 2) {
+            if (!(part->f0E & 0x40)) {
+                part->f09 = 0;
             } else {
-                rec->f09 = 1;
+                part->f09 = 1;
             }
         }
     }
-    PS1_FN(StgFn, D_80114D5C[rec->f09])(rec);
-    if (rec->f09 != 2) {
-        func_80032538(rec);
-        rec->f160 = *(MATRIX *)(o2 + ((u32)rec->f03 << 5) + 0x208); /* PS1-layout */
-        Actor_joint_pose_build((u8 *)rec, (MATRIX *)(o2 + (((u32)rec->f03 << 5) + 0x208))); /* PS1-layout */
-        if ((s8)o1->f0C & 0x80) {
-            func_80032538(rec);
-            rec->f160 = *(MATRIX *)(o2 + ((u32)rec->f03 << 5) + 0x208); /* PS1-layout */
-            Actor_joint_pose_build((u8 *)rec, (MATRIX *)(o2 + (((u32)rec->f03 << 5) + 0x208))); /* PS1-layout */
+    PS1_FN(StgFn, D_80114D5C[part->f09])(part);
+    if (part->f09 != 2) {
+        func_80032538(part);
+        part->f160 = *(MATRIX *)(joint_source + ((u32)part->f03 << 5) + 0x208); /* PS1-layout */
+        Actor_joint_pose_build((u8 *)part, (MATRIX *)(joint_source + (((u32)part->f03 << 5) + 0x208))); /* PS1-layout */
+        if ((s8)owner->f0C & 0x80) {
+            func_80032538(part);
+            part->f160 = *(MATRIX *)(joint_source + ((u32)part->f03 << 5) + 0x208); /* PS1-layout */
+            Actor_joint_pose_build((u8 *)part, (MATRIX *)(joint_source + (((u32)part->f03 << 5) + 0x208))); /* PS1-layout */
         }
         /* the three halfword stores come before the three fixed-point words, in each of the four blocks */
-        s4->pos[0] = rec->f180[0].vx;
-        s4->pos[1] = rec->f180[0].vy + 0x28;
-        s4->pos[2] = rec->f180[0].vz;
-        s4->fix[0] = (u32)(s32)s4->pos[0] << 16;
-        s4->fix[1] = (u32)(s32)s4->pos[1] << 16;
-        s4->fix[2] = (u32)(s32)s4->pos[2] << 16;
-        func_8002FFC4(s4->pos, s4->fix, rec->f56 & 0xFFF, -0x320, 0, 0);
-        func_800341BC((u8 *)s4->pos, 0xC8, 0, 0x8000, rec->f01, s4->eff18, *(s8 *)((u8 *)rec + 0x73) | 0x04080000, 0, 0x80); /* PS1-layout */
-        s4->pos[0] = rec->f180[7].vx;
-        s4->pos[1] = rec->f180[7].vy + 0x78;
-        s4->pos[2] = rec->f180[7].vz;
-        s4->fix[0] = (u32)(s32)s4->pos[0] << 16;
-        s4->fix[1] = (u32)(s32)s4->pos[1] << 16;
-        s4->fix[2] = (u32)(s32)s4->pos[2] << 16;
-        func_8002FFC4(s4->pos, s4->fix, rec->f56 & 0xFFF, -0xF00, 0, 0x820);
-        func_800341BC((u8 *)s4->pos, 0x46, 0, 0x8000, rec->f01, s4->eff28, *(s8 *)((u8 *)rec + 0x73) | 0x04080000, 0, 0x80); /* PS1-layout */
-        s4->pos[0] = rec->f180[7].vx;
-        s4->pos[1] = rec->f180[7].vy + 0x78;
-        s4->pos[2] = rec->f180[7].vz;
-        s4->fix[0] = (u32)(s32)s4->pos[0] << 16;
-        s4->fix[1] = (u32)(s32)s4->pos[1] << 16;
-        s4->fix[2] = (u32)(s32)s4->pos[2] << 16;
-        func_8002FFC4(s4->pos, s4->fix, rec->f56 & 0xFFF, -0xF00, 0, -0x820);
-        func_800341BC((u8 *)s4->pos, 0x46, 0, 0x8000, rec->f01, s4->eff30, *(s8 *)((u8 *)rec + 0x73) | 0x04080000, 0, 0x80); /* PS1-layout */
-        s4->pos[0] = rec->f180[7].vx;
-        s4->pos[1] = rec->f180[7].vy + 0x78;
-        s4->pos[2] = rec->f180[7].vz;
-        s4->fix[0] = (u32)(s32)s4->pos[0] << 16;
-        s4->fix[1] = (u32)(s32)s4->pos[1] << 16;
-        s4->fix[2] = (u32)(s32)s4->pos[2] << 16;
-        func_8002FFC4(s4->pos, s4->fix, rec->f56 & 0xFFF, -0xF00, 0, 0);
-        func_800341BC((u8 *)s4->pos, 0x46, 0, 0x8000, rec->f01, s4->eff20, *(s8 *)((u8 *)rec + 0x73) | 0x04080000, 0, 0); /* PS1-layout */
+        effect_work->pos[0] = part->f180[0].vx;
+        effect_work->pos[1] = part->f180[0].vy + 0x28;
+        effect_work->pos[2] = part->f180[0].vz;
+        effect_work->fix[0] = (u32)(s32)effect_work->pos[0] << 16;
+        effect_work->fix[1] = (u32)(s32)effect_work->pos[1] << 16;
+        effect_work->fix[2] = (u32)(s32)effect_work->pos[2] << 16;
+        func_8002FFC4(effect_work->pos, effect_work->fix, part->f56 & 0xFFF, -0x320, 0, 0);
+        func_800341BC((u8 *)effect_work->pos, 0xC8, 0, 0x8000, part->f01, effect_work->eff18, *(s8 *)((u8 *)part + 0x73) | 0x04080000, 0, 0x80); /* PS1-layout */
+        effect_work->pos[0] = part->f180[7].vx;
+        effect_work->pos[1] = part->f180[7].vy + 0x78;
+        effect_work->pos[2] = part->f180[7].vz;
+        effect_work->fix[0] = (u32)(s32)effect_work->pos[0] << 16;
+        effect_work->fix[1] = (u32)(s32)effect_work->pos[1] << 16;
+        effect_work->fix[2] = (u32)(s32)effect_work->pos[2] << 16;
+        func_8002FFC4(effect_work->pos, effect_work->fix, part->f56 & 0xFFF, -0xF00, 0, 0x820);
+        func_800341BC((u8 *)effect_work->pos, 0x46, 0, 0x8000, part->f01, effect_work->eff28, *(s8 *)((u8 *)part + 0x73) | 0x04080000, 0, 0x80); /* PS1-layout */
+        effect_work->pos[0] = part->f180[7].vx;
+        effect_work->pos[1] = part->f180[7].vy + 0x78;
+        effect_work->pos[2] = part->f180[7].vz;
+        effect_work->fix[0] = (u32)(s32)effect_work->pos[0] << 16;
+        effect_work->fix[1] = (u32)(s32)effect_work->pos[1] << 16;
+        effect_work->fix[2] = (u32)(s32)effect_work->pos[2] << 16;
+        func_8002FFC4(effect_work->pos, effect_work->fix, part->f56 & 0xFFF, -0xF00, 0, -0x820);
+        func_800341BC((u8 *)effect_work->pos, 0x46, 0, 0x8000, part->f01, effect_work->eff30, *(s8 *)((u8 *)part + 0x73) | 0x04080000, 0, 0x80); /* PS1-layout */
+        effect_work->pos[0] = part->f180[7].vx;
+        effect_work->pos[1] = part->f180[7].vy + 0x78;
+        effect_work->pos[2] = part->f180[7].vz;
+        effect_work->fix[0] = (u32)(s32)effect_work->pos[0] << 16;
+        effect_work->fix[1] = (u32)(s32)effect_work->pos[1] << 16;
+        effect_work->fix[2] = (u32)(s32)effect_work->pos[2] << 16;
+        func_8002FFC4(effect_work->pos, effect_work->fix, part->f56 & 0xFFF, -0xF00, 0, 0);
+        func_800341BC((u8 *)effect_work->pos, 0x46, 0, 0x8000, part->f01, effect_work->eff20, *(s8 *)((u8 *)part + 0x73) | 0x04080000, 0, 0); /* PS1-layout */
         return;
     }
-    func_80032538(rec);
-    Actor_joint_pose_build((u8 *)rec, &rec->f160);
+    func_80032538(part);
+    Actor_joint_pose_build((u8 *)part, &part->f160);
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
@@ -1394,8 +1396,8 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010CDE4);
 /* Keeps the objects a record names in step with it. Looks up the owner (id f0C, func_80036294); when it is live (f6E >= 0) it steps the
  * record's animation (func_80032488) unless the owner's f0C has mask 0x01, then moves the live objects with ids f0D and f0E to the
  * record's points f180[1] and f180[2]. A dead owner sets f08 = 2 (the release state). State 1 of the step table D_80114E2C.
- * FUNCTIONAL: the two copies read SVECTOR elements through a StgPos lvalue (m7-framesib2 review, 2026-11-19), as func_8010CDE4. */
-#ifdef NON_MATCHING
+ * The two point copies move all four halfwords of the SVECTOR (pad too) into the linked record's StgPos with memcpy (same 8-byte size;
+ * the asm's lwl/lwr copy), not through a StgPos lvalue over the SVECTOR. */
 void func_8010CF78(u8 *rec_bytes) {
     StgRec *owner = (StgRec *)func_80036294(((StgRec *)rec_bytes)->f0C);
     StgRec *links[2]; /* frame R2 (user 2026-11-11): the asm stores both func_80036294 results to sp+0x10 and sp+0x14 (`sw v0,0x10(sp)`,
@@ -1408,22 +1410,19 @@ void func_8010CF78(u8 *rec_bytes) {
         if (((StgRec *)rec_bytes)->f0D > 0) {
             links[0] = (StgRec *)func_80036294(((StgRec *)rec_bytes)->f0D);
             if (links[0]->f6E >= 0) {
-                links[0]->pos = *(StgPos *)&((StgRec *)rec_bytes)->f180[1];
+                memcpy(&links[0]->pos, &((StgRec *)rec_bytes)->f180[1], sizeof(links[0]->pos));
             }
         }
         if ((s8)((StgRec *)rec_bytes)->f0E > 0) {
             links[1] = (StgRec *)func_80036294((s8)((StgRec *)rec_bytes)->f0E);
             if (links[1]->f6E >= 0) {
-                links[1]->pos = *(StgPos *)&((StgRec *)rec_bytes)->f180[2];
+                memcpy(&links[1]->pos, &((StgRec *)rec_bytes)->f180[2], sizeof(links[1]->pos));
             }
         }
     } else {
         ((StgRec *)rec_bytes)->f08 = 2;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010CF78);
-#endif
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_8010D084(u8 *rec) {
@@ -2096,6 +2095,12 @@ void func_8010E4E4(StgRec *rec) {
  * func_8010E710; either way returns. Else decrements f1DE; when f80 <= 0x2BF1F (unsigned) sets fAC
  * = 4, f09 = 2, mask 0x02 of fCA, calls func_800322A8, stores byte [0xC] of the D_80098844[f02]
  * record in the halfword at +0xC8 and calls func_8010E838; otherwise calls func_8010E278. */
+/* If func_80031DCC(+0x1C, f56, 0x400, player fix, player rot.y, 0x400) is 0 or f1DE == 0, then
+ * with f03 == 2 and f1DE == 0 sets f09 = 5, state = 0, fAC = 6, calls func_800322A8 and sets mask
+ * 0x40 of fCA; otherwise sets state = 3, f385 = 0x14, fCB = 0, mask 0x80 of fCA and calls
+ * func_8010E710; either way returns. Else decrements f1DE; when f80 <= 0x2BF1F (unsigned) sets fAC
+ * = 4, f09 = 2, mask 0x02 of fCA, calls func_800322A8, stores byte [0xC] of the D_80098844[f02]
+ * record in the halfword at +0xC8 and calls func_8010E838; otherwise calls func_8010E278. */
 void func_8010E5AC(StgRec *rec) {
     /* f1DE is read twice below: cached in a local it gives 26 differing lines */
     if ((func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)&((PL_WORK *)D_800B51B0)->fix, ((PL_WORK *)D_800B51B0)->rot.y, 0x400) == 0) || (rec->f1DE == 0)) {
@@ -2172,6 +2177,11 @@ void func_8010E804(StgRec *rec) {
     rec->f44 = 0x80;
 }
 
+/* Fade-in step of a stage object (kind not shown): when fA6 is 0 it sets f382 to 0x20 and calls func_8010E278. While f03 is 2
+ * it packs the three 5-bit colour channels at +0x64..+0x66 into f15E, raises the third by one per frame with the top bit of
+ * f15E set, and at 0x10 clears that bit, fixes the third at 0x10 and raises the first two by 4 until the first reaches 0x10.
+ * When fA7 is -1 it ends the fade: for f03 other than 2 it clears bit 1 and sets bit 0x80 of the flag byte at +0xCA, sets f44
+ * to 0x80, f09 to 0, writes 0x10 (halfword +0x382) and 0x3C (byte +0x386) and returns; for f03 2 it sets f09 to 8. */
 /* Fade-in step of a stage object (kind not shown): when fA6 is 0 it sets f382 to 0x20 and calls func_8010E278. While f03 is 2
  * it packs the three 5-bit colour channels at +0x64..+0x66 into f15E, raises the third by one per frame with the top bit of
  * f15E set, and at 0x10 clears that bit, fixes the third at 0x10 and raises the first two by 4 until the first reaches 0x10.

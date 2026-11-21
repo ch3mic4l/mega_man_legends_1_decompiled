@@ -817,25 +817,24 @@ void func_80108504(u8 *arg0, u8 *arg1);
  * 0: f00 |= 2, func_8002F9C4(rec, 0), f158/f15C/f15E = 0x02000200/0x200/0x4210, f78, f44, f46, f48, f0C, f0D = 0, func_801084C4(t, 0), func_801084E4(t, 0), func_800322A8(rec, 3, 0), f08++.
  * 1 and 3: func_80032488(rec). 2: nothing.
  * Then by the scene word at +0x10: 0xA, 0x69: func_801084E4(t, 1); 0x55: func_801084E4(t, 0) and func_801084C4(t, 1); 0x96: func_801084E4(t, 0); 0xA0, 0xAA: func_801084C4(t, 1). Then func_80108504(rec, t). */
-#ifdef NON_MATCHING
+/* FAKEMATCH(D7, edited body): sc, the scene base, is formed before the switch and read after its calls (D7, refused 2026-11-02); the +0x15C word goes through STG_SET_SCALEZ_COLOUR (11-07), the scene word as SceneRec f10, t as the f4E0 area (no hand casts); functest st17_func_80108668 */
 void func_80108668(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
-    u8 *t;
-    u8 *sc;
-    s32 v;
+    u8 *tab;
+    SceneRec *scene; /* the scene base, formed before the switch's calls and read after them */
+    s32 counter;
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    t = (u8 *)obj + 0x4E0; /* PS1-layout */
-    sc = D_800C4C48; /* the scene base is formed before the first switch in the original; reading it at the use site changes the code */
+    tab = obj->f4E0;
+    scene = (SceneRec *)D_800C4C48; /* the scene base is formed before the first switch in the original; reading it at the use site changes the code */
     switch (obj->f08) {
     case 0:
         obj->f00 |= 2;
         func_8002F9C4((u8 *)obj, 0);
         obj->f158 = 0x02000200;
-        /* device: cast word store at +0x15C, refused 2026-11-04 */
-        *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E is stored on top; kept for matching, a single final word changes code generation */
+        STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* the word store, then f15E on top: both stay for the match (a single final word changes code generation) */
         obj->f15E = 0x4210;
         obj->f78 = 0;
         obj->f44 = 0;
@@ -843,8 +842,8 @@ void func_80108668(ObjHdr *h) {
         obj->f48 = 0;
         obj->f0C = 0;
         obj->f0D = 0;
-        func_801084C4(t, 0);
-        func_801084E4(t, 0);
+        func_801084C4(tab, 0);
+        func_801084E4(tab, 0);
         func_800322A8((u8 *)obj, 3, 0);
         obj->f08 += 1;
         break;
@@ -856,28 +855,25 @@ void func_80108668(ObjHdr *h) {
         break;
     }
     /* the gotos into the shared case bodies are kept for matching: the structured condition chain changes nine lines */
-    v = *(s32 *)(sc + 0x10); /* PS1-layout */
-    if (v == 0xA) {
+    counter = scene->f10;
+    if (counter == 0xA) {
         goto set_first;
     }
-    if (v == 0x55) {
-        func_801084E4(t, 0);
+    if (counter == 0x55) {
+        func_801084E4(tab, 0);
         goto set_second;
     }
-    if (v == 0x69) {
+    if (counter == 0x69) {
 set_first:
-        func_801084E4(t, 1);
-    } else if (v == 0x96) {
-        func_801084E4(t, 0);
-    } else if (v == 0xA0 || v == 0xAA) {
+        func_801084E4(tab, 1);
+    } else if (counter == 0x96) {
+        func_801084E4(tab, 0);
+    } else if (counter == 0xA0 || counter == 0xAA) {
 set_second:
-        func_801084C4(t, 1);
+        func_801084C4(tab, 1);
     }
-    func_80108504((u8 *)obj, t);
+    func_80108504((u8 *)obj, tab);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80108668);
-#endif
 
 /* State handler of a stage object (kind not known): copies pos/fix/rot to their previous-frame copies, then by mode f08: 0 sets
  * mask 0x02 of f00, func_8002F9C4, the scale words and colour 0x4210, clears the work fields, starts animation 1 and advances f08;

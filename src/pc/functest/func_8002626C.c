@@ -1,8 +1,8 @@
-/* The target and func_8002466C have identical normalized instructions. This suite
+/* The target and Model_split_quad have identical normalized instructions. This suite
  * retains the independent assembly model and calls the target production body. */
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived scratchpad offsets, tag words, index lists and texture bytes of the rows. */
 /* Equivalence test of the FUNCTIONAL `func_8002626C` (src/main/game_800203A8.c): the 3 x 3 split of a big textured quad, with every input in the scratchpad (no argument).
- * Its caller path is unidentified; func_8002466C is the assembly-identical sibling used by func_80023EA8, func_80024F30 and func_80025900. Here the target asm is
+ * Its caller path is unidentified; Model_split_quad is the assembly-identical sibling used by Model_draw_entry_mode0, Model_draw_entry_mode1 and Model_draw_entry_mode2. Here the target asm is
  * transcribed as `model()` and run against the target production body on the same state (rendtest.h's runner: the window and the whole scratchpad, all 64 GTE
  * registers, and everything outside them unchanged), plus the return value.
  *
@@ -20,8 +20,8 @@
  * Expectations. (1) Literal rows: the texture bytes, every tag, colour and texture word of the quads and triangles and the two link words are built by `want_row()` from
  * the row's own numbers (screen words: whatever the GTE gives, read from the model's result); the model and the C must equal them. (2) Random scenes, model against C:
  * memory, GTE registers and the return value, with the game's index lists and with random ones, dirty and clean tables, rotated cameras. Controls: one deleted store per
- * field of the model (each must change a literal row). The pad halves of the stack vectors: junk in the asm and the model, 0 in the C; the GTE ignores the upper half of a
- * VZ write, so no register differs. NOT covered: a write pointer or slot outside the window (the model drops such a scene), an index past 8 in the lists. */
+ * field of the model (each must change a literal row). The pad halves of the stack vectors: unwritten in the asm and in the C. The model poisons them and VZ loads read
+ * only the low halfword. NOT covered: a write pointer or slot outside the window (the model drops such a scene), an index past 8 in the lists. */
 #include "rendtest.h"
 
 u32 func_8002626C(void);
@@ -68,7 +68,7 @@ static void model(void) {
     s32 mx, my, mz, nx, ny, nz, u0, v0, u1, v1, u2, v2, u3, v3, mac0;
     u32 clut, wp, a, last, lastq = 0, slot, k, ix;
 
-    memset(stk, 0xCC, sizeof(stk)); /* the pad halves (stack residue) */
+    memset(stk, 0xA5, sizeof(stk)); /* poison the model's unwritten stack halfwords */
     if (MUT(M_150))
         sw32(0x150, sr32(0x154) & 0xF7FFFFFFu);
     sth(0x0, (ax + bx) >> 1);

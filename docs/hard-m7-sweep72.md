@@ -21,7 +21,7 @@ Fix (`1acf307a`): `src/pc/psyq/libgte.c` returns 0 with a zero vector (and IR0 0
 
 ### Stage 18: `pc_ps1_fn: R4: 0x20001300 is not a function entry` — the forged card, not a PC bug, logged
 
-`st12:func_801003C8` (`src/ovl/st12/text.c:111`) calls `D_80108410[D_800C1B61[0]]`, where `D_80108410` is a one-word table (`func_801007B4`) and the forged card (`--save-stage 18`, New Game's entry index 1) indexes its second word, `D_80108414`, which in the overlay's data is `0x20001300`, not code. The original reads the same word and jumps to 0x20001300 (not a code address): the stop is the forged state's, not ours. A card made in the game for stage 18 has entry 0. To reach past it the forging tool would need a `--save-entry N` (not made: `pc_main.c` `--save-stage` only sets `Game_stage`).
+`st12:Stg_area_handler_run` (`src/ovl/st12/text.c:111`) calls `D_80108410[D_800C1B61[0]]`, where `D_80108410` is a one-word table (`func_801007B4`) and the forged card (`--save-stage 18`, New Game's entry index 1) indexes its second word, `D_80108414`, which in the overlay's data is `0x20001300`, not code. The original reads the same word and jumps to 0x20001300 (not a code address): the stop is the forged state's, not ours. A card made in the game for stage 18 has entry 0. To reach past it the forging tool would need a `--save-entry N` (not made: `pc_main.c` `--save-stage` only sets `Game_stage`).
 
 ## Part 3: the re-sweep (`ssweep.sh N`, 20,000 frames, forged cards)
 

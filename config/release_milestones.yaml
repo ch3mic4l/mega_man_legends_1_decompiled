@@ -5900,7 +5900,7 @@ milestones:
   start: card-clozer-chained-console-join
   frames: 9000
   evidence: 'docs/pc-playthrough.md, m7-pcplay37: from the disclosed join card, the area-2 console with all three
-    keys by inputs: 0x44, scene 0x38 in stage 18, 0x21; the PC stop in st13 func_801137D0 fixed'
+    keys by inputs: 0x44, scene 0x38 in stage 18, 0x21; the PC stop in st13 Stg_script_cursors_advance fixed'
   press_file: config/pc_play_seg_clozer_console_keys.press
   input_sha256: eb3652c285c903860e5a6321cbcf50271acce149dbb188919da394180857d2b2
   checks:
@@ -6397,7 +6397,7 @@ milestones:
   start: seg_clozer_console_join_card
   frames: 9000
   evidence: 'docs/pc-playthrough.md, m7-pcplay37: from the disclosed join card, the area-2 console with all three keys by inputs:
-    0x44, scene 0x38 in stage 18, 0x21; the PC stop in st13 func_801137D0 fixed'
+    0x44, scene 0x38 in stage 18, 0x21; the PC stop in st13 Stg_script_cursors_advance fixed'
   press_file: config/pc_play_seg_clozer_console_keys.press
   input_sha256: eb3652c285c903860e5a6321cbcf50271acce149dbb188919da394180857d2b2
   checks:
@@ -8886,7 +8886,7 @@ milestones:
       win: 46
       chapter: 11
       pending_chapter: 11
-    evidence: CPU replay; func_80105598 raises the pending chapter to 11, and the transfer to stage 27 (st1b) area 1.
+    evidence: CPU replay; MainGate_finish_finale_scene raises the pending chapter to 11, and the transfer to stage 27 (st1b) area 1.
   - pass: 57506
     facts:
       stage: 30
@@ -9110,36 +9110,6 @@ milestones:
       pending_chapter: 2
     evidence: m7-pcplay70 replay from card-road-stage10 (the P-S75 end place, old pass 47510 + 8008); life 80 (was 33).
   input_sha256: 95569f27e2015765ebe475c845b2a72e363980e31ae7cda852da1e2964b7e87a
-- id: card-earned-road-604-survey
-  milestone: 36
-  start: card-road-stage10
-  frames: 5150
-  cd_timing: cpu
-  evidence: 'P-S65: FORGED survey beside the unchanged historical Woods card (off the earned chain since m7-pcplay69:
-    card-earned-forest-604-survey now starts from the input-earned card-earned-woods-license, P-S75). Continue and copy-save the input-earned HP80
-    road loadout, then add only Woods defeat flag0x604. Woods phase two remains unrouted; no loadout, position, chapter or
-    other flag override.'
-  press_file: config/pc_play_woods_forge.press
-  card:
-    generate: true
-    at: 5150
-    files: 1
-    chain: copy
-    set_flags:
-    - 1540
-  checks:
-  - pass: 5140
-    facts:
-      stage: 10
-      win: 29
-      area: 0
-      hp: 80
-      flag7e1: 0
-      x: [-2077, -2045]
-      y: [-1553, -1521]
-      z: [9679, 9711]
-    evidence: 'm7-segroute67 review fix: fresh earned-road replay at pass5140, (-2061,-1537,9695), HP80; build/pc/segroute67/review-checkpoint/probe.log'
-  input_sha256: 9bc1256696b7b70b216a7cdffba80671dbe1d55fd4b4328ce0b06dae74e74ebc
 - id: card-earned-forest-604-survey
   milestone: 38
   start: card-earned-woods-license
@@ -13564,7 +13534,7 @@ milestones:
       flag538: 0
       flag539: 0
       sp_energy: 0
-    evidence: 'm7-pcplay60 PC replay: through the opened key-room door (st1d func_801118E0) to area 3 at 20837, life 96'
+    evidence: 'm7-pcplay60 PC replay: through the opened key-room door (st1d Subcity_step_key_door) to area 3 at 20837, life 96'
 - id: card-lake-earned-mb-street2
   milestone: seg_lake_earned_mb_street2
   start: card-lake-earned-mb-subcity1

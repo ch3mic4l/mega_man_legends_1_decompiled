@@ -18,88 +18,91 @@
 #include "ovl/st06_decls.h"
 /* State step of the record (D_8012587C handler 1): bobs the height on the sine table, then moves it by the speed at +0x46 and settles at -0x4B0, each
  * phase advancing when the scene timer (scene +0x10) reaches its value in the scene phase (scene +0x09); counters is the counter block at +0x440. */
-void func_80116DD4(StgRec *r, u8 *scene_p, u8 *counters) {
+/* Bob the actor in place until the scene starts its ascent.
+ * Use the scene phase and frame to schedule the forward motion.
+ * Reduce the descent speed and settle at height -0x4B0. */
+void Stg_step_scene_actor_flight(StgRec *actor, u8 *scene_p, u8 *counters) {
     StgRec *scene = (StgRec *)scene_p;
-    StgTabRec *t = (StgTabRec *)counters;
+    StgTabRec *timing = (StgTabRec *)counters;
     s32 bob;
 
-    switch (r->f09) {
+    switch (actor->f09) {
     case 0:
-        r->fAD = 0xFF;
+        actor->fAD = 0xFF;
         if (scene->f09 == 0 && scene->f10 == 0x5B) {
-            r->f09++;
+            actor->f09++;
         }
         break;
     case 1:
         /* the sine entry goes through a word local, narrowed again at the shift: the plain s16 expression gives lhu + sll/sra (20 differing lines, 828 B
          * instead of 824), an s16 or u16 local or a plain `bob >> 8` 19 lines */
-        bob = D_800BBCF8[t->f00 & 0x3F];
-        r->pos.y = t->f02 + ((s16)bob >> 8);
-        r->f20 = (u32)(s32)r->pos.y << 16;
-        t->f00++;
+        bob = D_800BBCF8[timing->f00 & 0x3F];
+        actor->pos.y = timing->f02 + ((s16)bob >> 8);
+        actor->f20 = (u32)(s32)actor->pos.y << 16;
+        timing->f00++;
         if (scene->f09 == 1 && scene->f10 == 0x3C) {
-            r->f46 = 4;
-            t->f00 = 0;
-            r->f09++;
+            actor->f46 = 4;
+            timing->f00 = 0;
+            actor->f09++;
         }
         break;
     case 2:
-        r->pos.y -= r->f46;
-        r->f20 = (u32)(s32)r->pos.y << 16;
-        if (t->f00 < 6) {
-            r->f46 += 2;
-        } else if (t->f00 >= 0x55) {
-            r->f46 -= 2;
+        actor->pos.y -= actor->f46;
+        actor->f20 = (u32)(s32)actor->pos.y << 16;
+        if (timing->f00 < 6) {
+            actor->f46 += 2;
+        } else if (timing->f00 >= 0x55) {
+            actor->f46 -= 2;
         }
-        t->f00++;
+        timing->f00++;
         if (scene->f10 == 0x78) {
-            t->f00 = 0;
-            r->f09++;
+            timing->f00 = 0;
+            actor->f09++;
         }
         break;
     case 3:
         if (scene->f10 == 0x96) {
-            t->f00 = 0;
-            r->f44 = 8;
-            r->f09++;
+            timing->f00 = 0;
+            actor->f44 = 8;
+            actor->f09++;
         }
         break;
     case 4:
         if (scene->f09 == 1 && scene->f10 > 0) {
-            func_8002FEA4((u8 *)r, (s16)((u32)r->f44 << 4), 0, 0);
-            if (t->f00 < 10) {
-                r->f44 += 2;
+            func_8002FEA4((u8 *)actor, (s16)((u32)actor->f44 << 4), 0, 0);
+            if (timing->f00 < 10) {
+                actor->f44 += 2;
             }
-            t->f00++;
+            timing->f00++;
         } else if (scene->f09 == 2 && scene->f10 == 1) {
-            t->f00 = 0;
-            r->f09++;
+            timing->f00 = 0;
+            actor->f09++;
         }
         break;
     case 5:
         if (scene->f09 == 2) {
             if (scene->f10 > 0 && scene->f10 <= 20) {
-                func_8002FEA4((u8 *)r, 0x280, 0, 0);
-                r->pos.y -= 0x20;
+                func_8002FEA4((u8 *)actor, 0x280, 0, 0);
+                actor->pos.y -= 0x20;
             } else {
-                func_8002FEA4((u8 *)r, 0x380, 0, 0);
-                r->pos.y = -0x8C0;
+                func_8002FEA4((u8 *)actor, 0x380, 0, 0);
+                actor->pos.y = -0x8C0;
             }
-            r->f20 = (u32)(s32)r->pos.y << 16;
+            actor->f20 = (u32)(s32)actor->pos.y << 16;
         } else if (scene->f09 == 3 && scene->f10 == 1) {
-            r->f46 = 0x10;
-            r->f09++;
+            actor->f46 = 0x10;
+            actor->f09++;
         }
         break;
     case 6:
-        r->pos.y += r->f46;
-        r->f20 = (u32)(s32)r->pos.y << 16;
-        if (r->f46 >= 9) {
-            r->f46 -= 4;
+        actor->pos.y += actor->f46;
+        actor->f20 = (u32)(s32)actor->pos.y << 16;
+        if (actor->f46 >= 9) {
+            actor->f46 -= 4;
         }
-        if (r->pos.y >= -0x4B0) {
-            r->pos.y = -0x4B0;
-            r->f09++;
+        if (actor->pos.y >= -0x4B0) {
+            actor->pos.y = -0x4B0;
+            actor->f09++;
         }
         break;
     }
@@ -121,11 +124,11 @@ void func_8011710C(ObjHdr *h) {
 extern u8 D_801258AC[];
 
 void func_80036478(u8 *arg0, u8 arg1, u32 arg2);
-void func_80117290(u8 *);
+void Stg_update_flyer(u8 *);
 
 /* Mode 0 of D_80125884 (func_8011710C's table): sets up an st06 object. Clears its motion words and the work fields at +0x440..+0x4CC,
  * sets the scale/colour words, f440 = 0x26, +0x4CC = Map_cell_tile(&D_801258B8), f6E/fB0/fB2 from byte +8 of its D_8009884C descriptor,
- * f78 = D_801258AC and the modes f08 = 1, f09 = 6; calls func_8002F9C4, func_80036478 and func_800322A8, then the per-frame func_80117290.
+ * f78 = D_801258AC and the modes f08 = 1, f09 = 6; calls func_8002F9C4, func_80036478 and func_800322A8, then the per-frame Stg_update_flyer.
  * The object kind is not known, so func_ stays. */
 void func_80117160(u8 *rec) {
     StgRec *obj = (StgRec *)rec;
@@ -168,5 +171,5 @@ void func_80117160(u8 *rec) {
     obj->fB0 = desc_value;
     obj->fB2 = desc_value;
     func_800322A8((u8 *)obj, 0, obj->f0C);
-    func_80117290((u8 *)obj);
+    Stg_update_flyer((u8 *)obj);
 }

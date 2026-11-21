@@ -47,7 +47,7 @@ mutants of the production C rejected; `.team/m7-lane6big2-r2-report.md`).
 | `func_8005C2B8` | 1,128 B | 194 (9,172), not committed | **Experiment, not committed** (committed in m7-lane6big4, below) (no functest, and its seven callees, `Hud_life_gauge_dispatch` .. `Hud_draw_stage_health_bar`, are in its own unit: a test needs FUNCTEST_DOUBLES entries first). Reached 153 lines, 1,116 B against 1,128, score 2,820, with: `D_800BBD78` typed as the HUD block (`extern Hud`, six `HudRec`s of 0x24 bytes; `func_8005C258`, `Hud_row_take` and `func_8005D7C0` stay MATCH); `case 0: default:` (jump-table entry 0 is the default code, entry 2 the epilogue); the six visible-byte stores and the position stores written out in the asm's order in cases 0, 3 and 5; the slides as `if (D_80098010-- != 0)`; case 2 a plain `return`; the last loop `for (u32 i ...)` over `D_800BBD78.rows[i]`. Left: the countdowns (the asm reaches `D_800BBD94` / `D_800BBD96` by `%hi/%lo` for both the load and the store; cc1 shares one address register: as `[]` externs 158 lines, with `--` / `= x - 1` 177), constant reuse in cases 0 and 3 (the asm keeps 1 in `a0`, 0x120 / 0x170 / -0x48 in `v1` / `a0`), the slide's `8 - a` computed first, and the last loop's reads, which the asm makes through `%lo(D_800BBDC0)(at)` with an index giv in `s0` and the argument pointer in `s1` (every struct-array, pointer and index form tried reduces both to one pointer: 147 to 175 lines). The order: a functest with doubles for the callees, then this form. |
 | `func_8005EBD4` | 12 B | MATCH -> MATCH | return type `s16` -> `s32` (`519132b1`), the `Map_tile_by_index` case: the asm callers use `v0` as the `lh` left it. `func_800364B0` 158/8,828 -> 157/8,633, `func_80027F78` 178/8,636 -> 176/8,336. extentlint's rule 6 read the getter's `return D_800BBD96[0];` as a declaration of extent 0; fixed in `862d3695` (`[tools]`, with a test). |
 | `func_800364B0` | 1,228 B | 157 -> 29 (1,212 -> 1,224 B; score 8,633 -> 1,210) | **MATCHING since m7-lane6gap1** (`29126b0a`: the vector extern declared `s32 [3]`, its real size; see `docs/hard-m7-lane6gap1.md`). Before: FUNCTIONAL, improved (`8fc47514`); functest PASS. The states as a `switch` with `case 0: default:` (the asm's `==1`, `<2`, `==2` ladder; `if` chains and a `switch` without case 0: 52 lines); the out-of-range clear first, as the then-arm of an `if`/`else` around the switch, with the `clear:` label in it and one `return 0` at the end (state 0 `break`s to it; the clear at the end: 49 lines, the clear first without the `else`: 55 to 60, every `goto` written out: 54); the kind row's three bytes as the symbols the asm addresses (`D_800899AC`, `D_800899AD`, `D_800899AE`; one array: cc1 keeps the row address in `s3`, 74 -> 52). Left: cc1 keeps `D_80097D0C`'s address in `s2` across the two `func_80049C54` calls where the asm builds it at each call (as `u8 []` with a cast or `s32 []`: the same). Farm permuter 20 min on 8 cores (job `m44t0keg`): best permuter score 520 only with an unreachable assignment before `case 1:` and a split `>> 5 >> 5`, not honest C. |
-| `func_800203A8` | 1,104 B | 207 -> 138 (1,036 -> 1,040 B; score 8,590 -> 4,065) | FUNCTIONAL, improved (`d2374ad9`, `f19060ab`); no functest (equivalence by hand, in the commit). A plain `switch (*p)` (jump table over 0..0x20, the glyph code its default) whose cases `break` to one shared `p++` (the old `switch (c <= 0x20 ? c : -1)` with `p++; continue` in each case: 207); the header read byte by byte through `p`, `x = *p++ \| ((u32)x << 8)`; the pad word +2 read only under bit 0 of +0; the bank test `>= 0x5F` first; the scratchpad primitive pointer named at each use and the ordering-table entry read once per `addPrim`. Left: `D_800987DC` and `D_80098824` are `lui` per access (the `-G0` form) in a function that reaches `D_80097C40`, `D_80098340` .. through `$gp`, so no `-G` of the file fits; as `[]` externs (with `D_80098A58`, `D_8009893C`) 128 lines / 4,210, but the other main files declare them as scalars (xdeclcheck), so the commit keeps scalars. |
+| `Debug_draw_text` | 1,104 B | 207 -> 138 (1,036 -> 1,040 B; score 8,590 -> 4,065) | FUNCTIONAL, improved (`d2374ad9`, `f19060ab`); no functest (equivalence by hand, in the commit). A plain `switch (*p)` (jump table over 0..0x20, the glyph code its default) whose cases `break` to one shared `p++` (the old `switch (c <= 0x20 ? c : -1)` with `p++; continue` in each case: 207); the header read byte by byte through `p`, `x = *p++ \| ((u32)x << 8)`; the pad word +2 read only under bit 0 of +0; the bank test `>= 0x5F` first; the scratchpad primitive pointer named at each use and the ordering-table entry read once per `addPrim`. Left: `D_800987DC` and `D_80098824` are `lui` per access (the `-G0` form) in a function that reaches `Debug_text_repeat_delay`, `Debug_text_colour_cycle` .. through `$gp`, so no `-G` of the file fits; as `[]` externs (with `D_80098A58`, `D_8009893C`) 128 lines / 4,210, but the other main files declare them as scalars (xdeclcheck), so the commit keeps scalars. |
 | `func_80046B34` | 1,028 B | 192 -> 99 (1,004 -> 1,016 B; score 8,504 -> 3,457) | FUNCTIONAL, improved (`51618d13`); functest PASS. Each spray's `+0x30` velocity (the `rsin` product) right after the `+0x2E` store, where the asm calls `rsin` (in the store's delay slot) and stores the product last; written last, the call cannot move above the record stores. Tried without gain: the four spec bytes decoded at entry as the asm does (102 lines, score 3,381), the type-row pointer computed inside each loop (101, 3,456). Left: register allocation, and the type-row pointers, which the asm computes after each loop's guard and keeps on the stack. |
 
 ## m7-lane6big4 (r1)
@@ -90,7 +90,7 @@ commits in the last two days).
 | `func_80067174` | | | MATCHING (`3a3a7bcd`, `2552035e`), named `Card_slot_save_load` (`50defb62`, `c9270383`) |
 | `func_80065E08` | 1,716 B | | MATCHING (`a3063148`), named `Save_image_check` (`fc513542`); `docs/pc-card.md` and `docs/claims.md` still use the old name |
 | `Title_menu_tabs_draw` | 1,364 B | score 26,490 -> 2,550 | FUNCTIONAL, improved, with a new functest (`c0609178`, `df313ad3`); the farm permuter job never started inside its 3,000 s deadline (the queue) and was cancelled |
-| `func_80065384` | 1,828 B | score 39,856 -> 210 | FUNCTIONAL, improved (`d48f17bf`): the six blocks written out; the farm permuter (20 min, 8 cores, 23,202 iterations) only tied |
+| `Save_image_seal` | 1,828 B | score 39,856 -> 210 | FUNCTIONAL, improved (`d48f17bf`): the six blocks written out; the farm permuter (20 min, 8 cores, 23,202 iterations) only tied |
 | `func_80050C2C` | 2,256 B | score 28,936 -> 1,065 | FUNCTIONAL, improved (`27a2e9cc`): register allocation left; the farm permuter (20 min, 8 cores, 38,329 iterations) got 180 against its base 235 only inside a `do { } while (0)`, not kept |
 | `func_8004A060` | 3,116 B | 456 -> 343 (2,600 -> 3,112 B; score 21,135 -> 2,170) | FUNCTIONAL, improved (`f363e7f8`): the four ramps written out (they shared one body); its functest now covers every shape |
 | `func_80051F08` | 1,568 B | score 15,349 -> 929 | FUNCTIONAL, improved (`8527f403`): the axis tests written out; residue: the original's 0xF8-byte frame (in place) |
@@ -268,7 +268,7 @@ FUNCTEST_DOUBLES entry now (a recording double that scrambles what the callee cl
 after the two copies. Renamed in a `[sym]` commit.
 
 **Next.** The same sequences should reach `Model_draw_jointed_st17` and `func_8002DEEC` (`INCLUDE_ASM`, the frame question above),
-`func_80034EB8` (14,978), `func_8002CBDC` (9,445), `func_80035508` (3,030), `Stg_model_draw_sequential_colours` (21,388), `Stg_model_draw_colour_attributes` and `Stg_model_draw_indexed_colours`.
+`func_80034EB8` (14,978), `Shadow_draw_queued_quad` (9,445), `func_80035508` (3,030), `Stg_model_draw_sequential_colours` (21,388), `Stg_model_draw_colour_attributes` and `Stg_model_draw_indexed_colours`.
 Not attempted: `func_8001BB4C` (21,838), `func_8002466C` (14,544), `func_8002D50C` (14,298).
 
 ## m7-lane6big12 r1 (2026-10-25): the jointed drawers and the inline-GTE family
@@ -282,7 +282,7 @@ Base: the merge of master d458a8a41. Figures are `tools/diff.py` (plain for MATC
 | `func_8002DEEC` | `INCLUDE_ASM` (645) | 6 lines, 125, 1,248 B against 1,252 | FUNCTIONAL, functest (27 rows, 3,000 cases, 23 flawed models; hand mutant: 239 of 3,055 checks fail) |
 | `Stg_model_draw_indexed_colours`, `Stg_model_draw_sequential_colours` | 220 lines, 21,388 each | MATCH | MATCHING (one family: the asm differs only in the callee); tests kept |
 | `Stg_model_draw_colour_attributes` | `INCLUDE_ASM` | MATCH | MATCHING: the same step, `func_8002AEE4` takes two arguments (its asm reads only a0, a1) |
-| `func_8002CBDC` | 160 lines, 9,445 | MATCH | MATCHING: POLY_FT4, SVECTOR[4] corners, `gte_ldv0` of the record |
+| `Shadow_draw_queued_quad` | 160 lines, 9,445 | MATCH | MATCHING: POLY_FT4, SVECTOR[4] corners, `gte_ldv0` of the record |
 | `func_80035508` | 55 lines, 3,030 | byte-identical | FUNCTIONAL: only with a pad word (`s32 sxy[2]`) no sibling shares |
 | `func_80034EB8` | 271 lines, 14,978 | 241 lines, 12,763, 1,352 B against 1,444 | FUNCTIONAL; its test passes (228 lines, 12,332 before its walkers were typed `PL_WORK *`) |
 
@@ -300,7 +300,7 @@ per-file aspsx setting would be a D1 question, not taken here.
 **The model draw steps.** `Stg_model_draw_indexed_colours` matched once the list address is stored in each depth branch (cc1's cross-jump makes the
 original's single store) and `rec->lists` is read in each branch. `Stg_model_draw_sequential_colours` and `Stg_model_draw_colour_attributes` are the same body.
 
-**func_8002CBDC.** The depth goes through one stack word (SZ3 / 4, later AVSZ4's OTZ), the write pointer is bumped by
+**Shadow_draw_queued_quad.** The depth goes through one stack word (SZ3 / 4, later AVSZ4's OTZ), the write pointer is bumped by
 `*SPAD(0x70) = (w = *SPAD(0x70)) + 0x28` (16 lines -> the size), the OT slot is a local (the macro's argument is evaluated twice),
 and `gte_ldv0(rec)` instead of two `gte_lwc2` gave `rec` and `a` their registers (fp and s7).
 
@@ -312,14 +312,14 @@ SXY2 (sp+0) and the depth (sp+8); no other function stores SXY2 and SZ3 / 4 this
 SXY2 matches too: the same pad).
 
 **Next.** `func_80034EB8`: its locals in the frame (the original keeps the kept vectors and both depths on the stack). Names for the
-model draw steps (`Stg_model_draw_start*` proposed in their comments) and `func_8002CBDC` in a naming pass. Not attempted:
+model draw steps (`Stg_model_draw_start*` proposed in their comments) and `Shadow_draw_queued_quad` in a naming pass. Not attempted:
 `func_8001BB4C` (21,838), `func_8002466C` (14,544), `func_8002D50C` (14,298).
 
-## m7-lane6big13 r1 (2026-10-25): the older-aspsx count, func_8002CBDC back to FUNCTIONAL
+## m7-lane6big13 r1 (2026-10-25): the older-aspsx count, Shadow_draw_queued_quad back to FUNCTIONAL
 
 Base: the merge of master c272ca1ab (5b32a8279).
 
-**func_8002CBDC (review P2).** Its four `SVECTOR` pads are never written and are read by the word loads (LWC2): an unset-local read, so not
+**Shadow_draw_queued_quad (review P2).** Its four `SVECTOR` pads are never written and are read by the word loads (LWC2): an unset-local read, so not
 MATCHING. With the pads set to 0 it is 984 B against 968 B (7 differing lines, score 433: the four stores); that form is FUNCTIONAL again
 (its functest passes, 9,197 checks) and the PS1 build takes the asm.
 

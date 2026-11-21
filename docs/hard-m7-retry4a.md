@@ -104,7 +104,7 @@ Main retry disposition (all unchanged FUNCTIONAL):
 |---|---|
 | `func_8001DD88` | A -G0 measurement needs its own D1 approval; the current main -G32 declaration/alias shape cannot be replaced with a private scalar alias. |
 | `func_8002C794`, `func_8002C8CC` | Typed queue forms already logged; a closer scalar/count alias is not a valid array object. |
-| `func_8002CBDC` | Defined C initializes the SVECTOR padding that the original reads uninitialized; reverting that is UB. |
+| `Shadow_draw_queued_quad` | Defined C initializes the SVECTOR padding that the original reads uninitialized; reverting that is UB. |
 | `Title_menu_tabs_draw` | Independent-store reorder forms already logged; remaining table/branch shape was not solved by a new ruling. |
 | `Dbg_menu_step_headgear` | Fresh named-constant probes below do not match. |
 

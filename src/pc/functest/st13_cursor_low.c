@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic cursor records, indices and low-RAM bytes; no game data.
- * st13 func_801137D0 advances the byte-string cursor pair D_80118D34 (f4 = D_80118D38, f8 = D_80118D3C, positions fE / f11) every
+ * st13 Stg_script_cursors_advance advances the byte-string cursor pair D_80118D34 (f4 = D_80118D38, f8 = D_80118D3C, positions fE / f11) every
  * frame of the area-2 console's message. The cursors are 0 until func_80113758 / func_80113794 load them, so the PS1 reads low
  * RAM (KUSEG 0) there; PS1_P made that a NULL read on the PC (SIGSEGV at the console with all three keys, m7-pcplay37). Each case
  * runs the function on 0 cursors (both low-RAM images: zeros and bytes with the 0x7E / 0x7F codes) and on a real string, against a
@@ -8,7 +8,7 @@
 #include "runtime.h"
 #include <string.h>
 
-void st13__func_801137D0(void);
+void st13__Stg_script_cursors_advance(void);
 
 #define CUR 0x118D34u    /* D_80118D34 & 0x1FFFFF */
 #define PL 0x0B51B0u     /* Player_work */
@@ -50,7 +50,7 @@ static void run(const u8 *low, unsigned nlow, u32 a4, u32 a8, s8 p4, s8 p8) {
     expected[PL + 0x168] = expected[CUR + 0xC];
     expected[PL + 0x169] = expected[CUR + 0xF];
 
-    st13__func_801137D0();
+    st13__Stg_script_cursors_advance();
     FT_CHECK(get32(ps1ram + CUR + 4) == a4 && get32(ps1ram + CUR + 8) == a8);
     FT_CHECK(memcmp(ps1ram, expected, sizeof expected) == 0);
 }

@@ -238,7 +238,7 @@ def read_extras(path):
 
 
 def pass_starts(calls):
-    """{pass: index in `calls` of its SsSetMVol}: the game calls SsSetMVol once a pass (func_8001AEF0), so the n-th falls in pass n,
+    """{pass: index in `calls` of its SsSetMVol}: the game calls SsSetMVol once a pass (Sound_mixer_step), so the n-th falls in pass n,
     on both sides (the PC's `press` lines and the frame probe's `pass=` count the same tops)."""
     out, n = {}, 0
     for i, c in enumerate(calls):

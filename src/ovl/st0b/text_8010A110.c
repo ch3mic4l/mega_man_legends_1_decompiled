@@ -28,7 +28,7 @@ void func_801033C8(void *, StgTabRec *, s32);
 void func_80102D90(void *, StgTabRec *, s32);
 void func_80103BC8(void *, StgTabRec *, s32);
 void func_80104404(void *, StgTabRec *, s32);
-s16 func_80109BB8(StgRec *, s32);
+s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
@@ -186,23 +186,23 @@ extern u32 D_8011B170[];
 void func_801072A0(ObjHdr *arg0);
 void func_80107658(StgRec *arg0);
 extern u32 D_8011B1A0[];
-void func_80107678(StgRec *arg0);
+void Stg_idle_run(StgRec *arg0);
 extern u8 D_8011B1B0[][16];
 s32 func_80109B68(s32);
-void func_801076B4(StgRec *arg0);
-s32 func_80109AC8(s32);
-void func_80107724(StgRec *arg0);
-void func_80107798(StgRec *arg0);
+void Stg_idle_wait_start(StgRec *arg0);
+s32 Stg_near_action_anim(s32);
+void Stg_idle_wait(StgRec *arg0);
+void Stg_idle_action_end(StgRec *arg0);
 void func_80107800(StgRec *arg0);
 extern u32 D_8011B1F0[];
-void func_8010781C(StgRec *arg0);
+void Stg_near_mode1_run(StgRec *arg0);
 void func_80107858(StgRec *arg0);
 extern u8 D_8011B25C[][16];
 extern u8 D_8011B21C[];
-s32 func_80109B78(u8);
+s32 Stg_near_walk_anim(u8);
 extern u8 D_8011B27C[];
 void func_801078B0(StgRec *arg0);
-u8 func_80109C08(StgRec *, s32, s32);
+u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_80107A14(StgRec *arg0);
 void func_80107AF8(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
@@ -214,7 +214,7 @@ void func_80107D64(StgRec *arg0);
 void func_80107E20(StgRec *arg0);
 void func_80107EC4(StgRec *arg0);
 extern u32 D_8011B28C[];
-void func_80107F08(StgRec *arg0);
+void Stg_near_mode2_run(StgRec *arg0);
 void func_80107F44(StgRec *arg0);
 extern u8 D_8011B2B8[][16];
 extern u8 D_8011B2A8[];
@@ -223,14 +223,14 @@ void func_801083E8(StgRec *arg0);
 void func_80108410(StgRec *arg0);
 void func_801084B8(StgRec *arg0);
 extern u32 D_8011B2E8[];
-void func_80108544(StgRec *arg0);
-void func_80108580(StgRec *arg0);
+void Stg_wander_run(StgRec *arg0);
+void Stg_wander_init(StgRec *arg0);
 void func_801089A4(StgRec *arg0);
-void func_801089CC(StgRec *arg0);
-void func_80108A74(StgRec *arg0);
-void func_80108AD8(StgRec *arg0);
+void Stg_wander_circle(StgRec *arg0);
+void Stg_wander_turn(StgRec *arg0);
+void Stg_wander_turn_away(StgRec *arg0);
 extern u32 D_8011B354[];
-void func_80108B28(StgRec *arg0);
+void Stg_near_mode4_run(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
 void func_80108B64(StgRec *arg0);
 extern u32 D_80098A58;
@@ -240,17 +240,17 @@ void func_80108D24(StgRec *arg0);
 u8 func_80108DC8(StgRec *);
 void func_80108E4C(StgRec *arg0);
 extern u32 D_8011B364[];
-void func_80108F10(StgRec *arg0);
+void Stg_near_mode5_run(StgRec *arg0);
 void func_80108F4C(StgRec *arg0);
 void func_80109038(StgRec *arg0);
 void func_8010910C(StgRec *arg0);
 extern u32 D_8011B370[];
-void func_801091D0(StgRec *arg0);
+void Stg_near_mode6_run(StgRec *arg0);
 void func_8010920C(StgRec *arg0);
 void func_80109360(StgRec *arg0);
 void func_801093B0(StgRec *arg0);
 extern u32 D_8011B388[];
-void func_80109414(StgRec *arg0);
+void Stg_near_mode7_run(StgRec *arg0);
 u32 func_8003A13C(void);
 void func_801095B0(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
@@ -260,17 +260,14 @@ extern u8 D_800B51B9;
 extern u8 D_800B51BA;
 void func_80109748(StgRec *arg0);
 extern u32 D_8011B39C[];
-void func_8010981C(StgRec *arg0);
+void Stg_near_mode8_run(StgRec *arg0);
 void func_80109858(StgRec *arg0);
 void func_80109940(StgRec *arg0);
 void func_801099C0(StgRec *arg0);
 extern u32 D_800B5334;
-void func_80109A60(StgRec *arg0);
-s32 func_80109AC8(s32 arg0);
+void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_80109B68(s32 arg0);
-s32 func_80109B78(u8 arg0);
 extern u8 D_8011B0F4[];
-s16 func_80109BB8(StgRec *arg0, s32 arg1);
 void func_80109FA0(StgRec89 *arg0, s32 arg1);
 extern u32 D_8011B3A8[];
 void func_80109FAC(ObjHdr *arg0);
@@ -770,7 +767,7 @@ void func_8010B0B8(ObjHdr *h) {
  * pos and fix are copied from the object whose address is the word at +0x24 of D_800C4C48, with
  * pos.y and fix.y raised by 0x39A; func_80032488(rec); f09 = 3. After the switch (any case):
  * state = 0, f0D++. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(ps1-split, D7, edited body): the object address word at scene + 0x24 read through PS1_GET_BYTE_QUAD_WORD (R1, user 2026-11-19); the scene address held in s1 across two calls for that one read (D7, refused 2026-11-02/11-09). Functest st0b_func_8010B118. */
 void func_8010B118(StgRec *rec) {
     /* device: the scene address is held in s1 across two calls for one read at +0x24 (D7 one-use pointer,
      * refused 2026-11-02/11-09); D_800C4C6C[0] instead: 15 lines, 356 vs 368 B (m7-retry25d) */
@@ -794,7 +791,7 @@ void func_8010B118(StgRec *rec) {
         STG_SET_SCALEZ_COLOUR(rec, 0x400, 0);
         rec->f15E = 0x4210;
         func_800322A8((u8 *)rec, 0, 0);
-        o = PS1_P(StgMove, *(u32 *)(scene + 0x24)); /* PS1-layout: the word at 0x24 is an object address */
+        o = PS1_P(StgMove, PS1_GET_BYTE_QUAD_WORD(scene[0x24], scene[0x25], scene[0x26], scene[0x27])); /* the word at 0x24 is an object address */
         ((StgMove *)rec)->pos = o->pos;
         ((StgMove *)rec)->pos.y += 0x39A;
         ((StgMove *)rec)->fix = o->fix;
@@ -806,9 +803,6 @@ void func_8010B118(StgRec *rec) {
     rec->state = 0;
     rec->f0D++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010B118);
-#endif
 
 /* When state is 0: func_800322A8(rec, 2, 0), state++. */
 void func_8010B288(StgRec *rec) {
@@ -6168,8 +6162,8 @@ void func_80115E9C(StgRec *rec) {
 /* Builds a position: x = f1C + ((rsin((s16)arg1) * 0x1E * arg2) >> 12), z = f20 +
  * ((rcos((s16)arg1) * 0x1E * arg2) >> 12), y = f1E + arg2 * 4. Takes a packet from
  * func_8002D464() and fills words 1, 3, 5, 7, 9 with constants, words 2 and 4 with the position,
- * word 6 = 0x40 - arg2 * 4 and word 8 = 0. */
-#ifdef NON_MATCHING
+ * word 6 = 0x40 - arg2 * 4 and word 8 = 0. Functest st0b_func_8011602C (st0d func_8010BB48's twin). */
+/* FAKEMATCH(ps1-split, carry-temp, edited body): p's two words read through PS1_GET_HALF_PAIR_WORD and its never-set p.w through PS1_RESIDUE (R1/R2, user 2026-11-19); the two words carried across the packet stores (refused 2026-11-02) */
 void func_8011602C(StgRec *rec, s32 angle, s8 dist) {
     StgFx *fx = (StgFx *)rec;
     StgPos p;
@@ -6194,17 +6188,14 @@ void func_8011602C(StgRec *rec, s32 angle, s8 dist) {
     packet[9] = 0x5F9F;
     PS1_RESIDUE(p.w); /* the word copy below also reads p.w, which the original never writes (stack residue on the PS1) */
     /* device: carry temp across a store, refused 2026-11-02 */
-    px = ((u32 *)&p)[0]; /* PS1-layout */
+    px = PS1_GET_HALF_PAIR_WORD(p.x, p.y);
     /* device: carry temp across a store, refused 2026-11-02 */
-    pz = ((u32 *)&p)[1]; /* PS1-layout */
+    pz = PS1_GET_HALF_PAIR_WORD(p.z, p.w);
     packet[6] = 0x40 - step;
     packet[8] = 0;
     packet[2] = px;
     packet[4] = pz;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8011602C);
-#endif
 
 extern u32 D_8011BE94[];
 
