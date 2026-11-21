@@ -815,7 +815,7 @@ extern u8 D_80113B68[];
  * f54..f58 and the heading f56, the halfword f64 = 0x40, mask 2 of f00, the shape set-up func_8002F9C4, colour 0x4210, the size halfwords f158..f15C from the table
  * D_80113B80 indexed by the signed byte +0xE, the table addresses D_80113B68 (f10) and D_80113B74 (f78), the height from the ground (func_80048E6C), the
  * position copy at +0x36C and clears the motion halfwords and state bytes; then by the kind byte +3 (0 or any other value, 1, 2) it starts the animation 1, 3 or 2 and
- * sets the state f08 to 1, 3 or 7 (kind 2 also drops flag 2). The table meanings are not decoded, so the function keeps its address name.
+ * sets the state f08 to 1, 3 or 7 (kind 2 also drops flag 2). The table meanings are not decoded.
  * The same function as st12's Stg_walker_init (identical asm: tools/families.py).
  * Slot 0 of the walking object's two-entry handler table D_80113B48. */
 void Stg_walker_init(StgRec *rec) {

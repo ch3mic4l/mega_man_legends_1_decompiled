@@ -730,7 +730,7 @@ extern u8 D_801093D4[];
  * f54..f58 and the heading f56, the word f64 = 0x40, flag 2, the shape set-up func_8002F9C4, colour 0x4210, the size halfwords f158..f15C from the table
  * D_801093EC indexed by the signed byte +0xE, the table addresses D_801093D4 (f10) and D_801093E0 (f78), the height from the ground (func_80048E6C), the
  * position copy at +0x36C and clears the motion and state bytes; then by the kind byte +3 (0 or any other value, 1, 2) it starts the animation 1, 3 or 2 and
- * sets the state f08 to 1, 3 or 7 (kind 2 also drops flag 2). The table meanings are not decoded, so the function keeps its address name.
+ * sets the state f08 to 1, 3 or 7 (kind 2 also drops flag 2). The table meanings are not decoded.
  * Slot 0 of the walking object's two-entry handler table D_801093B4. */
 void Stg_walker_init(StgRec *rec) {
     s32 size;
