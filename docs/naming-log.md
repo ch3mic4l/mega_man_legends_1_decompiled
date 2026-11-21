@@ -8480,3 +8480,16 @@ Scope: the naming pass on the stage overlays' FUNCTIONAL functions still called 
 - Deferred `Title_finish_player_handoff` (st05 `80101420`, FAKEMATCH audit cannot track the rename past the st02 homonym); `Stg_step_tracking_fire` (st05 `80112B58`, lane6 declaration overlap); and `Stg_request_lake_entry` (st0b `80101070`, other lanes' overlapping scene hunk). The Uptown initializer at `8010BDC0` was also reverted after confirming its st1c family peer in `docs/hard-m7-sweep65.md`. All four were byte-identical before their reverts. Master took the Cardon departure controller under `Stg_step_cardon_entry_3_gate` while this pass was open.
 - Raid proposals for st05 `80104250`, `80104E08` and `80104FFC`: `Stg_step_raid_deploy_actor_2`, `Stg_step_raid_dialogue_actor_2` and `Stg_step_raid_dialogue_actor_3`. Their record accesses need layout work before the names land. Retained the st07 title-confirmation proposal (`80100598`), where a local replacing the reread matched. Other deferred proposals are `Title_step_glyph_cues` (st05 `80100E08`, interleaved scalar externs) and `Stg_scene_step_actor_ascent` (st02 `80102538`, incompatible argument to an unprototyped callee).
 - Family leads for lane6 include the st07 `801046A0` effect variant dispatcher and the st00 `801172FC` sprite dispatcher. The st04 `801053BC` and st0f `80103E08` dialogue selectors have equivalent roles under closely related player-turn dispatchers. The report lists their peers and the larger masked-body families.
+## m7-stgpair1 r1
+
+- Named 66 stage families of 2 or 3 identical copies: 59 of 2 copies and 7 of 3, which is 141 functions and 80,232 linked bytes (37,796 B counting one copy per family). All are MATCHING. Each family has a short comment above every copy and a `docs/naming.md` row (section "m7-stgpair1 r1") that cites the table entry or the behaviour behind the name.
+- Kinds named through their tables:
+  - The st00/st09 child actor and the st00/st09 two-child actor with its states.
+  - The st1a/st1d gunner.
+  - The st09/st1d linked-object actor (`Stg_obj_init_links`'s mode table `D_8011DDD4` and f09 table `D_8011DDE8`).
+  - The st13/st00 +0x4E0 actor (`Stg_actor4e0_*`, mode table `D_801185D0`, f09 table `D_801185DC`).
+  - The st0e/st13/st14 lift helpers.
+- Kept st09 `func_80112E7C`'s FAKEMATCH marker on the old name `func_801012B4`: lane6 edits the line above it (`tools/branchclash.py`).
+- Kept st02 `text.c`'s cross-reference to `st09:func_8010D838` (`Stg_take_hit_stun_threshold`) for the same reason.
+- History docs (`docs/hard*.md`, `docs/fakematch-census.md`, old `docs/claims.md` rows) keep the address names.
+- The stgfn2 FUNCTIONAL leftovers are unchanged: st13 and st14 `func_8010D9F8` are stale st0e tails, and st03 `func_8010D3E4` hits the ptrorder file-growth stop.
