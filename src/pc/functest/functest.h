@@ -479,7 +479,7 @@ void functest_st02_func_80103F08(void);
 void functest_st02_func_80101FD8(void);
 void functest_st02_Stg_init_sequence_actor_cd(void);
 void functest_st00_St00_palette_anim_step(void);
-void functest_st00_func_8011085C(void);
+void functest_st00_Stg_jump_toward_player_step(void);
 void functest_st00_func_8010E6E0(void);
 void functest_support_Support_open_step(void);
 void functest_support_Support_roll_talk_step(void);

@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8011085C` of the st00 overlay (src/ovl/st00/text_8010A9C8.c; the C symbol of the PC build is st00__func_8011085C): a three-state actor that is
+/* Equivalence test of the FUNCTIONAL `Stg_jump_toward_player_step` of the st00 overlay (src/ovl/st00/text_8010A9C8.c; the C symbol of the PC build is st00__Stg_jump_toward_player_step): a three-state actor that is
  * thrown towards a point derived from the player (the same function as st09 func_80114A18).
- * The asm (func_8011085C.s of the matching build's split, 0x344 bytes), in order, s0 = the record, pl = Player_work (0x800B51B0), tail = the sub-record at +0xBC:
+ * The asm (Stg_jump_toward_player_step.s of the matching build's split, 0x344 bytes), in order, s0 = the record, pl = Player_work (0x800B51B0), tail = the sub-record at +0xBC:
  *   - state (byte +0xA): 0 runs the first block and falls into the second, 1 runs the second block, 2 runs the third, any other value returns at once;
  *   - first block: byte +0xA = 1; 8 bytes pl+0x14 -> G0 (D_801224C4), 16 bytes at D_800B51CC (pl+0x1C) -> G1 (D_801224CC); rot = lhu D_800B5206; halfwords +0x54 = 0, +0x58 = 0xC00;
  *     D_800B5206 = func_80031198(pl+0x14, rec+0x14); func_8002FEA4(pl, 0, 0, byte +0xE bit 6 ? 0x800 : -0x800); halfword +0x56 = func_80031198(rec+0x14, pl+0x14);
@@ -35,7 +35,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st00__func_8011085C(StgRec *rec);
+void st00__Stg_jump_toward_player_step(StgRec *rec);
 
 #define REC 0x001F0000u /* the record */
 #define EFX 0x001F8000u /* the effect record the allocator returns */
@@ -303,26 +303,26 @@ static int run_case(const char *what, u32 seed, const In *in, unsigned seen[NFLA
     ft_hook_func_8002FEA4 = h_move;
     ft_hook_func_8004B414 = h_probe;
     ft_hook_debris = h_alloc;
-    st00__func_8011085C((StgRec *)(ps1ram + REC));
+    st00__Stg_jump_toward_player_step((StgRec *)(ps1ram + REC));
     ft_hook_func_80031198 = NULL;
     ft_hook_func_8002FEA4 = NULL;
     ft_hook_func_8004B414 = NULL;
     ft_hook_debris = NULL;
 
     if (clog.n != mlog.n || memcmp(clog.c, mlog.c, sizeof(Call) * (size_t)(mlog.n < MAXCALL ? mlog.n : MAXCALL)) != 0) {
-        fprintf(stderr, "st00 func_8011085C (%s): the call log differs (%d calls, model %d)\n", what, clog.n, mlog.n);
+        fprintf(stderr, "st00 Stg_jump_toward_player_step (%s): the call log differs (%d calls, model %d)\n", what, clog.n, mlog.n);
         ok = 0;
     }
     if (memcmp(ps1ram, img, PS1_RAM_SIZE) != 0) {
         for (k = 0; k < PS1_RAM_SIZE; k++)
             if (ps1ram[k] != img[k]) {
-                fprintf(stderr, "st00 func_8011085C (%s): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, k, ps1ram[k], img[k]);
+                fprintf(stderr, "st00 Stg_jump_toward_player_step (%s): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, k, ps1ram[k], img[k]);
                 break;
             }
         ok = 0;
     }
     if (memcmp(keep_scr, g_scratch, PS1_SCRATCH_SIZE) != 0) {
-        fprintf(stderr, "st00 func_8011085C (%s): a scratchpad store\n", what);
+        fprintf(stderr, "st00 Stg_jump_toward_player_step (%s): a scratchpad store\n", what);
         ok = 0;
     }
 
@@ -377,7 +377,7 @@ static u32 rnd_next(u32 *s) {
     return *s >> 8;
 }
 
-void functest_st00_func_8011085C(void) {
+void functest_st00_Stg_jump_toward_player_step(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, seen[NFLAW + 2] = {0};
@@ -397,7 +397,7 @@ void functest_st00_func_8011085C(void) {
         if ((*R(0xA)) != lits[i].ost || r[0] != lits[i].orec0 || (s16)rd16(R(0x44)) != lits[i].of44 || (s16)rd16(R(0x48)) != lits[i].of48 || (s16)rd16(R(0x46)) != lits[i].of46 /* PS1-layout */
             || (s16)rd16(R(0x14)) != lits[i].ox || rd16(R(0xC0)) != lits[i].of04 || rd16(R(0xBC)) != lits[i].otf00 /* PS1-layout */
             || (lits[i].ofx0 >= 0 && ps1ram[EFX] != (u8)lits[i].ofx0) || mlog.n != lits[i].ncalls) {
-            fprintf(stderr, "st00 func_8011085C (%s): by construction: state %u want %u, f44 %d want %d, f48 %d want %d, f46 %d want %d, x %d want %d, count %04X want %04X, tail %04X want %04X, calls %d want %d\n", name, /* PS1-layout */
+            fprintf(stderr, "st00 Stg_jump_toward_player_step (%s): by construction: state %u want %u, f44 %d want %d, f48 %d want %d, f46 %d want %d, x %d want %d, count %04X want %04X, tail %04X want %04X, calls %d want %d\n", name, /* PS1-layout */
                     (*R(0xA)), lits[i].ost, (s16)rd16(R(0x44)), lits[i].of44, (s16)rd16(R(0x48)), lits[i].of48, (s16)rd16(R(0x46)), lits[i].of46, (s16)rd16(R(0x14)), lits[i].ox, /* PS1-layout */
                     rd16(R(0xC0)), lits[i].of04, rd16(R(0xBC)), lits[i].otf00, mlog.n, lits[i].ncalls); /* PS1-layout */
             FT_CHECK(0);
@@ -452,7 +452,7 @@ void functest_st00_func_8011085C(void) {
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st00 func_8011085C: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st00 Stg_jump_toward_player_step: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);

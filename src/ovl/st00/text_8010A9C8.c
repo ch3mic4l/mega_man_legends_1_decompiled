@@ -3127,7 +3127,7 @@ PS1_LAYOUT(StgTail114D5C, 0x18);
 extern StgPos D_801224C4;
 extern StgPos32 D_801224CC;
 extern s32 D_800B51CC[];
-void func_8011085C(StgRec *rec) {
+void Stg_jump_toward_player_step(StgRec *rec) {
     StgTail114D5C *tail = (StgTail114D5C *)((u8 *)rec + 0xBC); /* PS1-layout */
     SVECTOR *plpos;
     StgFx *mypos;
@@ -3190,7 +3190,7 @@ void func_8011085C(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8011085C);
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", Stg_jump_toward_player_step);
 #endif
 /* The same function as st09's func_80114D5C (identical asm: tools/families.py). */
 /* Updates the actor's vertical position and countdown using the linked record's
