@@ -115,3 +115,4 @@ Stg_step_lake_entry_cd = 0x80100844; // type:func
 St0b_init_matrix_effect = 0x80114838; // type:func
 St0b_spawn_offset_child = 0x80106B08; // type:func
 St0b_step_animation_3_script_cues = 0x80103240; // type:func
+St0b_init_scene_variant_actor = 0x8010B118; // type:func

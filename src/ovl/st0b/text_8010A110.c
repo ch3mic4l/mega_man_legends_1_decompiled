@@ -761,14 +761,11 @@ void func_8010B0B8(ObjHdr *h) {
     }
 }
 
-/* Init: f00 |= 2, func_8002F9C4(rec, rec + 3). Switch on D_800C4C50. Case 0: f158 = 0x02000200,
- * the word at +0x15C = 0x200 then f15E = 0x4210, func_800322A8(rec, 2, 0), f09 = 1. Cases 2, 4,
- * 6: f158 = 0x04000400, the word at +0x15C = 0x400 then f15E = 0x4210, func_800322A8(rec, 0, 0);
- * pos and fix are copied from the object whose address is the word at +0x24 of D_800C4C48, with
- * pos.y and fix.y raised by 0x39A; func_80032488(rec); f09 = 3. After the switch (any case):
- * state = 0, f0D++. */
+/* Registers the actor and chooses its initial scale and animation from
+ * the scene variant. Variants 2, 4 and 6 place it at a vertical offset
+ * from the linked scene object before advancing its state. */
 /* FAKEMATCH(ps1-split, D7, edited body): the object address word at scene + 0x24 read through PS1_GET_BYTE_QUAD_WORD (R1, user 2026-11-19); the scene address held in s1 across two calls for that one read (D7, refused 2026-11-02/11-09). Functest st0b_func_8010B118. */
-void func_8010B118(StgRec *rec) {
+void St0b_init_scene_variant_actor(StgRec *rec) {
     /* device: the scene address is held in s1 across two calls for one read at +0x24 (D7 one-use pointer,
      * refused 2026-11-02/11-09); D_800C4C6C[0] instead: 15 lines, 356 vs 368 B (m7-retry25d) */
     u8 *scene = D_800C4C48;

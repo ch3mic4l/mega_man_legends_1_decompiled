@@ -14,7 +14,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st0b__func_8010B118(StgRec *);
+void st0b__St0b_init_scene_variant_actor(StgRec *);
 extern u8 D_800C4C48[];
 extern u8 D_800C4C50;
 #define REC 0x140000u
@@ -54,7 +54,7 @@ static long long call(int kind, long long a, long long b, long long c) {
     calls++;
     return 0;
 }
-void functest_st0b_func_8010B118(void) {
+void functest_st0b_St0b_init_scene_variant_actor(void) {
     static const u8 modes[] = {0, 1, 2, 3, 4, 5, 6, 7, 0x80, 0xFF};
     static const u8 ds[] = {0, 1, 0x7F, 0x80, 0xFE, 0xFF};
     u8 saved[sizeof(expected)], saved_a[0x30], saved_b[0x30], saved_scene[4];
@@ -77,7 +77,7 @@ void functest_st0b_func_8010B118(void) {
         memcpy(ps1ram + REC, expected, sizeof(expected));
         expected[0] |= 2;
         calls = 0;
-        st0b__func_8010B118((StgRec *)(ps1ram + REC));
+        st0b__St0b_init_scene_variant_actor((StgRec *)(ps1ram + REC));
         FT_CHECK(calls == want);
         if (want > 1) expected[9] = want == 2 ? 1 : 3;
         expected[0xA] = 0; expected[0xD] = (u8)(final_d + 1);
