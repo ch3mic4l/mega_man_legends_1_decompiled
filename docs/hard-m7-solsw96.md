@@ -3,7 +3,7 @@
 Base: `897f4a11d801ea639da51f2c7fd929d30d2514c4`, branch `solsw96`.
 Final result: **1 promoted / 17 fresh misses / 5 untried with fixed exclusions**.
 All 23 entries were scored. Every non-excluded entry received new hand-written
-source forms. Only `func_800394AC` was promoted;
+source forms. Only `Camera_reverse_transition` was promoted;
 the other 22 bodies and all existing fixtures remain unchanged. No compiler
 setting, declaration in another unit, actual symbol name or claim changed.
 
@@ -13,11 +13,11 @@ on 2026-11-04 and finished conversion at 2026-11-04 22:13 PST, after all non-exc
 entries received bounded retries. The two earlier documentation commits are
 retained. No permuter, farm test or local pc-test ran.
 
-## Promotion: func_800394AC
+## Promotion: Camera_reverse_transition
 
 - Conversion: `1e780f0c15b3128fd94690181afc3fa9ee44a2d2`.
 - Separate naming pass: `e3ed9bb14dd04c36c4957c6c8fb00c71246a76de`.
-- Normal address-resolved `tools/diff.py func_800394AC --unit main/game_80037534`:
+- Normal address-resolved `tools/diff.py Camera_reverse_transition --unit main/game_80037534`:
   **MATCH, 316/316 B**. `make check` verifies all 251 files and the disc image.
 - Initial whole-NON_MATCHING: 67 lines / score 5665. Isolated old control:
   59 / 5200, 316 B. Coherent cache-free CameraWork: 13 / 630, 316 B.
@@ -305,7 +305,7 @@ no logged counter-pair sweep was repeated, and no invariant was recomputed.
 | resume-block-record-index | 96 / 5162 | 960 / 1068 |
 | resume-record-cursor-stage-snapshot | 109 / 5445 | 956 / 1068 |
 
-### func_800394AC
+### Camera_reverse_transition
 
 Promoted as described above. The table below includes the old control,
 cache-free record control and independent state/angle groups that led to the
@@ -424,7 +424,7 @@ All were measured and screened; none received a new source-form trial.
 - func_80031AA4: the only documented exact extern form treats array objects
   as scalars and indexes their addresses; expressly refused on 2026-10-28.
   Array/record forms are already logged. No scalar alias was revived.
-- func_80039A60: original jump table starts at 4 mod 8; the unchanged pipeline's
+- Camera_run_queued_command: original jump table starts at 4 mod 8; the unchanged pipeline's
   switch/copy-loop and rodata alignment do not match. No D1 setting change or
   artificial data/padding is authorized.
 - func_80038894: the original blend passes an unwritten fourth vector word;
@@ -453,8 +453,8 @@ They are not isolated-trial gains; a zero containing devices is not promotion.
 | `func_8003A264` | 28 / 590 | 336 / 336 | unchanged FUNCTIONAL; fresh miss |
 | `func_8003AD14` | 50 / 277 | 1068 / 1068 | unchanged FUNCTIONAL; fresh miss |
 | `func_80031AA4` | 53 / 1565 | 328 / 328 | unchanged FUNCTIONAL; excluded, untried |
-| `func_800394AC` | 67 / 5665 | 316 / 316 | MATCHING; 1e780f0c1 |
-| `func_80039A60` | 68 / 5615 | 256 / 288 | unchanged FUNCTIONAL; excluded, untried |
+| `Camera_reverse_transition` | 67 / 5665 | 316 / 316 | MATCHING; 1e780f0c1 |
+| `Camera_run_queued_command` | 68 / 5615 | 256 / 288 | unchanged FUNCTIONAL; excluded, untried |
 | `func_80016E90` | 74 / 3919 | 328 / 324 | unchanged FUNCTIONAL; fresh miss |
 | `func_80038648` | 86 / 3778 | 628 / 588 | unchanged FUNCTIONAL; fresh miss |
 | `func_80037FB4` | 106 / 6176 | 908 / 880 | unchanged FUNCTIONAL; fresh miss |

@@ -1453,7 +1453,7 @@ Evidence tags as in T9p. Scripts and logs are in `build/t9zw/` (not committed; `
 
 **The functest of `func_80100BF8`** [M]: a model of the handler, a grid of states by flag sets, the queue words, the slot pools and the placement of the controller, plus random cases (23,534 checks per run). `tools/pc/` was out of bounds, so the same-unit C callees and `func_8001EAE8` run for real in both the C and the model; the flag query, sound and CD calls and the overlay's asm `func_80103CC4` are recording doubles. All 25 flawed models are rejected, and the 44 mutants of the C all fail (`docs/hard-m7-card-t9zx.md`).
 
-**The CamPos extension: not done.** A scratch compile of `func_800394AC` against one struct over the camera block gets all but two orderings of the tail, but about 25 other functions read the same words through their own externs; retyping them for three conversions is not small (`docs/hard-m7-card-t9zx.md`).
+**The CamPos extension: not done.** A scratch compile of `Camera_reverse_transition` against one struct over the camera block gets all but two orderings of the tail, but about 25 other functions read the same words through their own externs; retyping them for three conversions is not small (`docs/hard-m7-card-t9zx.md`).
 
 **Other starts: not run.** Every walk used `t9a_s3`.
 

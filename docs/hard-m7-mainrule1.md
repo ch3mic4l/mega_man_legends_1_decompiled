@@ -135,13 +135,13 @@ not proven (8002786C). None of the re-opened rows reached a MATCH.
 | `func_8005CCF4` | `game_800485E4.c` | 520 | 66 mainretry3 | mainretry3,mainseventh1,functd7,hard-ptrorder | frame 0x38 vs 0x30, division and packet-store scheduling | Q4 (0x38 frame siblings func_8001BB4C, func_80033F04, func_80062118) | y | in (Q4): r2 50 lines (score 1708) with the pad, frame 0x38 matches, 504 vs 520 B (x kept in s6 + copy s3); searched before; stays FUNCTIONAL |
 | `func_8001B89C` | `game_80017618.c` | 688 | 66-93 (mainretry4) | mainretry4,mainretry3,maineleventh1,lane6gap1,d1lane1 | D1 saved-register hoist | - | n | excluded: D1 compiler setting |
 | `func_80048EA4` | `game_800485E4.c` | 872 | 66 (mainretry4) | mainretry4,mainretry3,lane6 | copy/loop registers and frame | - | n | excluded: regalloc |
-| `func_800394AC` | `game_80037534.c` | 316 | 67 (mainretry5) | mainretry5,mainretry4,maineighth1 | gcc moves Vec16 copies, base registers, late loads | - | n | excluded: scheduling/regalloc, no ruling |
+| `Camera_reverse_transition` | `game_80037534.c` | 316 | 67 (mainretry5) | mainretry5,mainretry4,maineighth1 | gcc moves Vec16 copies, base registers, late loads | - | n | excluded: scheduling/regalloc, no ruling |
 | `func_8004E490` | `game_800485E4.c` | 704 | 67 mainretry3 | mainretry3,mainretry4 | clip-edge registers | - | n | excluded: regalloc dead end |
 | `func_80046B34` | `game_80043F34.c` | 1028 | 67 (mainbig5) | mainbig5,mainretry3,maintwentyfirst1,lane6 | register allocation only (product temp in t0) | - | n | excluded: regalloc |
 | `func_8002EA50` | `game_8002D004.c` | 1088 | 68 lines | maintwentyfirst1,mainbig5 | regalloc, over 1000 B | - | n | excluded: regalloc/size |
 | `func_8003606C` | `game_800358F0.c` | 552 | 69 lines | mainuntried1 | unreduced address vs strength reduction | - | n | excluded: strength reduction/address folding |
 | `func_8004AF28` | `game_800485E4.c` | 696 | 69 mainretry5 | mainretry5,mainseventh1 | loop, callee and coordinate registers | - | n | excluded: regalloc dead end |
-| `func_80039A60` | `game_80037534.c` | 288 | 70 (swfix24) | swfix24 | jump table at 4 mod 8 of .rodata | - | n | excluded: D1 rodata alignment |
+| `Camera_run_queued_command` | `game_80037534.c` | 288 | 70 (swfix24) | swfix24 | jump table at 4 mod 8 of .rodata | - | n | excluded: D1 rodata alignment |
 | `func_8004E750` | `game_800485E4.c` | 704 | 71 mainretry4 | mainretry4,mainretry3 | clip-edge registers | - | n | excluded: regalloc dead end |
 | `func_8002A6E8` | `game_800203A8.c` | 1152 | 71 parked form (mainsixth1) | mainsixth1,maintwelfth1,mainbig5,lane6 | hoisted link constants in saved registers | R7 partial | n | excluded: parked form tried, still 71 lines |
 | `func_80063C30` | `game_80063BA8.c` | 704 | 72 lines | swfix27,mainseventh1,mainmid1 | frame 0x28 vs 0x20 | - (r2 re-scan: frame matches in place) | n | excluded: r2 12 lines (score 728), frame already 0x28; lui+lb of D_800987B0[0] before the prologue; pointers survive calls (no Q2) |

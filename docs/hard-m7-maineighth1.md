@@ -6,7 +6,7 @@ below is `tools/diff.py FUNC --nonmatching` on a fresh `ninja` (`--nonmatching` 
 
 | function | size | state |
 |---|---|---|
-| `func_800394AC` | 316 B | FUNCTIONAL; best device-free 66 lines, best with devices 48 |
+| `Camera_reverse_transition` | 316 B | FUNCTIONAL; best device-free 66 lines, best with devices 48 |
 | `func_8001C95C` | 336 B | FUNCTIONAL; a MATCH exists with a device nobody has ruled on (lead below) |
 | `func_8001F3C8` | 440 B | already MATCHING (`7f942c563`, `6f4ca5538`, `53a1ddda4`); the task list and two doc rows are stale |
 | `func_80039630` | 440 B | FUNCTIONAL; 89 lines |
@@ -35,7 +35,7 @@ Cd_control_b_retry(0x11, NULL, D_80098A98y);
 gives `diff: MATCH` (336 B). It is a device (two names for one object so that cc1 does not share the address), not ruled in `docs/lane-rules.md`, so it
 was not committed. If the orchestrator rules it allowed, the conversion is those four lines.
 
-## `func_800394AC` (`src/main/game_80037534.c`, 316 B)
+## `Camera_reverse_transition` (`src/main/game_80037534.c`, 316 B)
 | variant | lines (score) |
 |---|---|
 | HEAD form | 66-69 (5170) |

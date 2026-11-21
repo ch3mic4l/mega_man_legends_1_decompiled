@@ -130,9 +130,9 @@ Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_
 | `func_80038370` | `main/game_80037534` | None | 308 / 308 | `hard-m7-devsweep2.md:82` | excluded: recorded device: docs/hard-m7-devsweep2.md:82 |
 | `func_80038648` | `main/game_80037534` | 83 | 628 / 588 | `hard-m7-farmhits26.md:10` | excluded: device-bound: scalar asm alias for array (docs/hard-m7-farmhits26.md:10) |
 | `func_80038894` | `main/game_80037534` | 207 | 2628 / 2616 | `hard-m7-maintwentysecond1.md:8` | excluded: over 1,000 B |
-| `func_800394AC` | `main/game_80037534` | 71 | 316 / 316 | `hard-m7-maineighth1.md:9` | eligible |
+| `Camera_reverse_transition` | `main/game_80037534` | 71 | 316 / 316 | `hard-m7-maineighth1.md:9` | eligible |
 | `func_80039630` | `main/game_80037534` | 89 | 440 / 440 | `hard-m7-maineighth1.md:12` | eligible |
-| `func_80039A60` | `main/game_80037534` | 70 | 256 / 288 | `hard-m7-mainsecond1.md:15` | excluded: D1: switch-table alignment / section layout unresolved (docs/hard-m7-swfix24.md:80) |
+| `Camera_run_queued_command` | `main/game_80037534` | 70 | 256 / 288 | `hard-m7-mainsecond1.md:15` | excluded: D1: switch-table alignment / section layout unresolved (docs/hard-m7-swfix24.md:80) |
 | `func_80039B80` | `main/game_80037534` | None | 36 / 36 | `hard-m7-devsweep1.md:52` | excluded: recorded device: docs/hard-m7-devsweep1.md:52 |
 | `func_80039E50` | `main/game_80037534` | 23 | 348 / 348 | `hard-m7-mainninth1.md:13` | excluded: recent retry: hard-m7-mainnear1.md:11 |
 | `Camera_move_start_scene_hold` | `main/game_80037534` | 5 | 80 / 80 | `hard-m7-devsweep1.md:53` | excluded: recorded device: docs/hard-m7-devsweep1.md:53 |
@@ -348,7 +348,7 @@ No compiler setting, real signature, or excluded function is changed.
 | 40 | `func_80030D30` | 68 | 412 / 440 |
 | 41 | `func_80027678` | 70 | 476 / 500 |
 | 42 | `func_800441CC` | 70 | 560 / 592 |
-| 43 | `func_800394AC` | 71 | 316 / 316 |
+| 43 | `Camera_reverse_transition` | 71 | 316 / 316 |
 | 44 | `Light_stage_models` | 71 | 536 / 524 |
 | 45 | `func_8004E750` | 71 | 704 / 704 |
 | 46 | `Moji_cmd_B8_answer_list_build` | 74 | 928 / 928 |
@@ -396,7 +396,7 @@ The device-bound launch-pitch function is excluded; the remaining eligible funct
 |---:|---|---:|---:|
 | 1 | `func_80027678` | 70 | 476 / 500 |
 | 2 | `func_800441CC` | 70 | 560 / 592 |
-| 3 | `func_800394AC` | 71 | 316 / 316 |
+| 3 | `Camera_reverse_transition` | 71 | 316 / 316 |
 | 4 | `Light_stage_models` | 71 | 536 / 524 |
 | 5 | `func_8004E750` | 71 | 704 / 704 |
 | 6 | `Moji_cmd_B8_answer_list_build` | 74 | 928 / 928 |

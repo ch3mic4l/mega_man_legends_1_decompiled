@@ -17,7 +17,7 @@ The excluded `func_8001B89C` remeasures at 91 rather than 93 lines (676 / 688 B)
 |---|---|---:|---:|---:|---|
 | `func_80027678` | `main/game_800203A8` | 70 | 70 | 476 / 500 | eligible; fixture required before retry |
 | `func_800441CC` | `main/game_80043F34` | 70 | 70 | 560 / 592 | eligible; existing fixture |
-| `func_800394AC` | `main/game_80037534` | 71 | 71 | 316 / 316 | eligible; existing fixture |
+| `Camera_reverse_transition` | `main/game_80037534` | 71 | 71 | 316 / 316 | eligible; existing fixture |
 | `Light_stage_models` | `main/game_80037534` | 71 | 71 | 536 / 524 | eligible; fixture required before retry |
 | `func_8004E750` | `main/game_800485E4` | 71 | 71 | 704 / 704 | eligible; existing fixture |
 | `Moji_cmd_B8_answer_list_build` | `main/game_800485E4` | 74 | 74 | 928 / 928 | eligible; existing fixture |
@@ -63,7 +63,7 @@ The excluded `func_8001B89C` remeasures at 91 rather than 93 lines (676 / 688 B)
 |---|---:|---:|---|---:|---|
 | `func_80027678` | 70 | 43 | FUNCTIONAL | 500 / 500 | Typed PL_WORK for both players, selector reload after projection, unsigned timer wrap; frame, timer address load and relocations remain. |
 | `func_800441CC` | 70 | 65 | FUNCTIONAL | 572 / 592 | Nested kind dispatch and unsigned squared-distance sum; kind branches, distance registers and drawing tails remain. |
-| `func_800394AC` | 71 | 67 | FUNCTIONAL | 316 / 316 | Direct transition byte at use; camera/vector snapshots did not improve register and load order. |
+| `Camera_reverse_transition` | 71 | 67 | FUNCTIONAL | 316 / 316 | Direct transition byte at use; camera/vector snapshots did not improve register and load order. |
 | `Light_stage_models` | 71 | 25 | FUNCTIONAL | 520 / 524 | Typed HED records and column RGB, KUSEG header; item/counter registers, a four-byte body gap and relocations remain. |
 | `func_8004E750` | 71 | 71 | FUNCTIONAL | 704 / 704 | 16 typed bounds/guard/product forms; no improvement; original retained. |
 | `Moji_cmd_B8_answer_list_build` | 74 | 72 | FUNCTIONAL | 928 / 928 | 16 flag, loop, height and nested-condition forms; no improvement; original retained. |
@@ -122,7 +122,7 @@ sub-record variants, explicit kind-range guards and a shared draw tail did not i
 Unsigned products and addition define the assembly's low-word squared-distance sum.
 The existing independent fixture passes 89,659 checks, including handlers that alter the record.
 
-### func_800394AC
+### Camera_reverse_transition
 
 Typed vector/camera and field-copy forms did not improve the original. Reading the transition
 byte directly at its use improves the form without changing size (67 final full-diff lines). Existing fixture
@@ -275,7 +275,7 @@ The following ranking uses the final full-diff measurements, including relocatio
 | `func_800441CC` | 65 | 572 / 592 | retried |
 | `func_80048EA4` | 66 | 904 / 872 | retried |
 | `func_80027D94` | 67 | 460 / 484 | retried |
-| `func_800394AC` | 67 | 316 / 316 | retried |
+| `Camera_reverse_transition` | 67 | 316 / 316 | retried |
 | `func_80027BE0` | 70 | 396 / 436 | retried |
 | `func_8004E750` | 71 | 704 / 704 | retried |
 | `Moji_cmd_B8_answer_list_build` | 72 | 928 / 928 | retried |

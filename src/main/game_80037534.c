@@ -495,7 +495,7 @@ typedef struct {
 } Vec16; /* the camera block's 16-byte vectors */
 PS1_LAYOUT(Vec16, 16);
 /* The scene camera block at D_800A3958; named fields are used by its startup paths. follow_state (+5): the state byte func_80038894 switches
- * on (0..6), set to 0, 4 or 6 by the queued commands of func_80039A60. */
+ * on (0..6), set to 0, 4 or 6 by the queued commands of Camera_run_queued_command. */
 typedef struct {
     u8 f00; s8 mode; u8 pad02[3], follow_state, lock, pad07, state; s8 transition, ticks; u8 pad0B;
     s32 followDistance, heading, cameraDistance; u8 pad18[0xC];
@@ -505,7 +505,7 @@ typedef struct {
     Vec16 target; u8 pad98[0x4C];
 } CameraWork;
 PS1_LAYOUT(CameraWork, 0xE4);
-/* The camera block, and D_8009A478, the copy that func_80039A60's commands 3 and 4 save it to and restore it from (0x120 bytes up to
+/* The camera block, and D_8009A478, the copy that Camera_run_queued_command's commands 3 and 4 save it to and restore it from (0x120 bytes up to
  * D_8009A598; only those 0xE4 are used). The byte-offset users below are PS1-layout and address the block through &D_800A3958. */
 extern CameraWork D_800A3958, D_8009A478;
 
@@ -626,7 +626,7 @@ extern s8 D_800B55FD[];
 extern u8 D_80097D5C[], D_80097D60[];
 extern s16 D_80098660, D_80098662, D_80098664;
 void func_8001E550(void);
-void func_80039A60(void);
+void Camera_run_queued_command(void);
 void func_800392CC(void);
 s32 Camera_yaw_limit(s32 yaw, s32 margin, s32 step);
 s32 Camera_yaw_distance(s32 yaw); /* reads the camera block's word D_800A3968 itself */
@@ -645,7 +645,7 @@ s32 Camera_yaw_distance(s32 yaw); /* reads the camera block's word D_800A3968 it
     CAMW(0x4C) = CAM_TGT(0x16) - CAMW(0x5C);                          \
     CAMW(0x50) = CAM_TGT(0x18)
 
-/* The scene camera's step (the block D_800A3958, PS1-layout; +4 mode, +5 state, +6 a hold flag): after func_80039A60 it does nothing but
+/* The scene camera's step (the block D_800A3958, PS1-layout; +4 mode, +5 state, +6 a hold flag): after Camera_run_queued_command it does nothing but
  * func_8001E550 unless the mode byte is 1, and func_800392CC while the hold flag is set. Else the state byte picks a follow behaviour: 0 blends
  * the position / angle words (+0xC, +0x10, +0x14 and +0x48..+0x50 from the two goal sets at +0x24.. / +0x3C.. and +0x68.. / +0x88..) by the
  * blend byte +0xA toward the player (stepped by +9; -1 = settled) or, settled and not locked (+1), follows the player with a speed-dependent
@@ -664,7 +664,7 @@ void func_80038894(void) {
     s32 vec[4]; /* a VECTOR: func_80037FB4 copies four words; the original leaves the fourth unwritten (stack garbage reaches D_80098678[3]) */
     u8 *cam = (u8 *)&D_800A3958;
 
-    func_80039A60();
+    Camera_run_queued_command();
     if (CAMG(4) != 1) {
         func_8001E550();
         D_80098668 = 0;
@@ -980,15 +980,14 @@ PS1_LAYOUT(CamPos, 0x30);
 extern CamPos D_800A39C0[];
 
 
-/* On an active camera move, reverses its tick count (0x40 - ticks) and restores the
- * saved view while retaining heading and offsetting target height from the player.
- * The inactive path resets motion settings. Called by actor action handlers;
- * the broader camera mode mapping remains untraced. */
+/* On exit from actor action 0xE, reverses the active camera transition
+ * and restores the saved view, keeping the heading and deriving target
+ * height from the player. Resets motion settings if the camera is idle. */
 /* MATCHING: coherent CameraWork fields remove carried input loads. The complete
  * target-height store precedes the independent state-byte clear (11-01/11-02
  * independent-store/read rulings); the target copy still precedes its Y edit.
  * MATCHING, so it has no functest (removed in m7-cgen1b r3). */
-void func_800394AC(void) {
+void Camera_reverse_transition(void) {
     CameraWork *camera = &D_800A3958;
 
     if (camera->state != 0) {
@@ -1017,8 +1016,9 @@ void func_800394AC(void) {
 }
 
 
-/* Resets the camera block's state: the word at D_800A396C (0x30), D_800A3964 (0x200), the byte D_800A3962 (-1), D_800A3960 (0), the word D_800A39B4 (0x96) and the byte D_800A3959 (0). */
-void func_800395E8(void) {
+/* Resets the camera transition, follow distances and target height.
+ * The player hit handler calls this when it interrupts an action. */
+void Camera_reset_transition(void) {
     D_800A396C[0] = 0x30;
     D_800A3964[0] = 0x200;
     D_800A3962[0] = -1;
@@ -1161,10 +1161,10 @@ void func_80039A38(s32 rec) {
     func_800399EC(rec);
 }
 
-/* Runs the oldest command queued by func_800399EC, at the start of the camera step func_80038894: 1 sets the camera's follow state to 0, 2 to 4;
- * 3 saves the whole camera block to D_8009A478 and sets the state 6; 4 restores the block and sets the state 4; others do nothing
- * (cases 0 and 6 are written out: the jump table spans 0..6). */
-void func_80039A60(void) {
+/* Runs one queued command at the start of the camera step.
+ * Commands select the follow state or save and restore the CameraWork.
+ * Explicit empty cases span the original jump-table bounds 0 through 6. */
+void Camera_run_queued_command(void) {
     if (D_80097D70 == 0) {
         return;
     }

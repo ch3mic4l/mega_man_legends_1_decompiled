@@ -5,7 +5,7 @@ open branch (swfix, lane3, lane4, lane6) changes `game_80017618.c`, `game_80063B
 `game_8001DDE4.c`, `game_80064060.c`, `game_800203A8.c`, `game_8002D004.c` or `actor_anim.c`. Family check (`tools/families.py`): only
 `func_80024BAC` has a family (its twin `func_800267AC`, FUNCTIONAL too); no MATCHING sibling to compare with.
 
-Result: 1 MATCHING (`func_80039A60`), 10 stay FUNCTIONAL with their functests. One of them (`func_80067E6C`) has a byte-identical form that
+Result: 1 MATCHING (`Camera_run_queued_command`), 10 stay FUNCTIONAL with their functests. One of them (`func_80067E6C`) has a byte-identical form that
 no ruling covers (question below). Figures are `tools/diff.py --nonmatching` on the FUNCTIONAL body (lines / score, built / expected B).
 
 | Function | Before | After | Form tried | Why it stays FUNCTIONAL |
@@ -20,7 +20,7 @@ no ruling covers (question below). Figures are `tools/diff.py --nonmatching` on 
 | `func_80024BAC` (416 B), twin `func_800267AC` | 22 / 683 each | unchanged | none new by hand (retry19c: no honest form left) | Register choice: mask / group end in s6 / s5 swapped, `fns` and the packed word. Farm permuter `azdp382c` (30 min, 8 cores, 75k iterations): best 3010 against a base of 3580 on its scale, from `bits = group_end` (overwrites the bitmap cursor: wrong behaviour) and a dead pointer store: refused. |
 | `func_80033F04` (696 B) | 96 / 3473, 780 / 696 | unchanged | the seven scratch globals defined in this file instead of `extern`: 112 / 3603 | The target stores matrix and vector members with `%gp_rel(D_8009857C + 4)` etc.; our maspsx gives `lui` / `%lo` for every member at a nonzero offset, even for objects the file defines in `.sbss` (offset 0 gets `%gp_rel`). A toolchain gap (found work), not a C form. |
 | `func_8002D9A0` (740 B) | 121 / 7677, 824 / 740 | unchanged | (a) `corners` without `= {0}`: 94 / 4877, 720 / 740; (b) plus the record's two GTE words (+8, +0x10) copied to a stack vector before `lwc2`, as the target does: 99 / 4621, 748 / 740 | Several structural differences (the count read and cleared with its own `lui`, the stack vector, saved-register choice for the scratchpad constants); over the time box. (b) shows the original reads no uninitialised pad: it copies the record's words. |
-| `func_80039A60` (288 B) | 68 / 5615, 256 / 288 | **MATCHING** (`2f6d09f7b`, naming `7d8407eea`) | the two 0xE4-byte camera blocks copied whole as `CameraWork` (the asm's four-word unrolled block move), the mode byte +5 as a real field, cases 0 and 6 written out (the table spans 0..6) | The rodata split had already lifted the 4 mod 8 table block; `make check` proves the table's place. |
+| `Camera_run_queued_command` (288 B) | 68 / 5615, 256 / 288 | **MATCHING** (`2f6d09f7b`, naming `7d8407eea`) | the two 0xE4-byte camera blocks copied whole as `CameraWork` (the asm's four-word unrolled block move), the mode byte +5 as a real field, cases 0 and 6 written out (the table spans 0..6) | The rodata split had already lifted the 4 mod 8 table block; `make check` proves the table's place. |
 
 ## Found work
 
@@ -38,14 +38,14 @@ no ruling covers (question below). Figures are `tools/diff.py --nonmatching` on 
 Base `5da1faf77` (no master merge). No other open branch (farmhits, lane3, lane4, swfix, lane6) changes `game_80037534.c` or
 `game_8002D004.c`.
 
-- **`func_80039A60`, typed externs (P1).** `D_800A3958` and `D_8009A478` are now one `extern CameraWork D_800A3958, D_8009A478;`
+- **`Camera_run_queued_command`, typed externs (P1).** `D_800A3958` and `D_8009A478` are now one `extern CameraWork D_800A3958, D_8009A478;`
   (`CameraWork` and `Vec16` moved ahead of their first user). Sizes: `D_800A3958` starts the 0xE4-byte camera block (splat cuts it into
-  field symbols, all inside 0xE4); `D_8009A478` is 0x120 bytes of bss up to `D_8009A598`, and only `func_80039A60` uses it, as this
+  field symbols, all inside 0xE4); `D_8009A478` is 0x120 bytes of bss up to `D_8009A598`, and only `Camera_run_queued_command` uses it, as this
   record. `CameraWork` holds no pointer type (the target object's address at +0xE0 sits in a `u8` pad), so C8 needs no native
   definition. The copies are plain assignments (`D_8009A478 = D_800A3958;` and back). The `CameraWork *camera = &D_800A3958;` users
-  (`func_800394AC`, `func_80039630`, FUNCTIONAL `func_8003A264`) lose their casts. The PS1-layout byte-offset macros of the FUNCTIONAL
+  (`Camera_reverse_transition`, `func_80039630`, FUNCTIONAL `func_8003A264`) lose their casts. The PS1-layout byte-offset macros of the FUNCTIONAL
   camera functions and of MATCHING `func_800392CC` address `(u8 *)&D_800A3958` and are otherwise unchanged. No other file declares either
-  symbol. Result: `func_80039A60` MATCH; `make check` all 251 files byte-identical (`cd7c99923`). It stays MATCHING; its functest stays
+  symbol. Result: `Camera_run_queued_command` MATCH; `make check` all 251 files byte-identical (`cd7c99923`). It stays MATCHING; its functest stays
   removed.
 - **`func_8002D9A0`, `addPrimLen` (P2).** Both ordering-table sites are `addPrimLen(slot, rec, 9)` (`640f061a9`). The macro puts the length
   first (`(9 << 24) | *slot`), so the FUNCTIONAL score moves from 121 / 7677 to 125 / 7712 lines / score (824 / 740 B, same size). The
@@ -54,13 +54,13 @@ Base `5da1faf77` (no master merge). No other open branch (farmhits, lane3, lane4
   or a flat word index is refused (11-03 cast word read, 11-04 cast word store), so the byte-identical flat-index form is not MATCHING.
   It stays FUNCTIONAL with its functest; no user question.
 
-r2 left the functests of the MATCHING `func_800394AC` and `func_80039630` in place (the r2 review's P2).
+r2 left the functests of the MATCHING `Camera_reverse_transition` and `func_80039630` in place (the r2 review's P2).
 
 ## r3 (review of r2)
 
-- **`func_800394AC`, `func_80039630`: functests dropped (P2).** Both are MATCHING, so they have no functest (the brief's rule, the
-  orchestrator's decision). `src/pc/functest/func_800394AC.c` and `func_80039630.c` are deleted, with their declarations in
-  `functest.h` and registrations in `main.c`; `func_800394AC`'s comment no longer says the test was kept. The `func_80039630` callee
+- **`Camera_reverse_transition`, `func_80039630`: functests dropped (P2).** Both are MATCHING, so they have no functest (the brief's rule, the
+  orchestrator's decision). `src/pc/functest/Camera_reverse_transition.c` and `func_80039630.c` are deleted, with their declarations in
+  `functest.h` and registrations in `main.c`; `Camera_reverse_transition`'s comment no longer says the test was kept. The `func_80039630` callee
   double in `wraps.c` (`FTE_39630`, used by `func_8003EEC0`'s test) and its `configure_pc.py` wrap entry stay: they belong to
   `func_8003EEC0`'s fixture, which still passes (6,047 checks). Every FUNCTIONAL fixture stays (`func_8002D9A0` included). `make check`
   all 251 files byte-identical (`62f8d3c80`).

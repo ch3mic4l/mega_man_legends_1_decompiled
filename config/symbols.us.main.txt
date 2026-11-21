@@ -400,3 +400,6 @@ Card_show_no_space_step = 0x80066E48; // type:func
 Card_show_unavailable_step = 0x80066D60; // type:func
 Card_show_no_saves_step = 0x8006779C; // type:func
 Sound_voice_start = 0x8001A744; // type:func
+Camera_reverse_transition = 0x800394AC; // type:func
+Camera_reset_transition = 0x800395E8; // type:func
+Camera_run_queued_command = 0x80039A60; // type:func

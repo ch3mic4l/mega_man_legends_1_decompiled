@@ -49,6 +49,6 @@ m7-retry10d r1 (decomp lane) rechecked the main FUNCTIONALs that `docs/hard-m7-m
 - `func_8006227C`, `func_80062028`: no new ruling applies. cc1 hoists the loop constants (a set-once local changes nothing), and
   goto was already tried.
 - `Light_fixed_models` (25 lines): a mask local was tried, with no gain.
-- `func_800394AC`: no new ruling applies. What remains is layout work.
+- `Camera_reverse_transition`: no new ruling applies. What remains is layout work.
 - `func_800238B4`, `func_80027F78`, `func_80020BB4`: no new ruling applies. These are handwritten functions.
 - `func_80024F30`: a mask local was tried, with no gain. The rest is register allocation; the frame is 0x70 vs 0x68.
