@@ -839,7 +839,7 @@ static inline void Foe_set_tint(StgRec *rec, u16 c) {
 /* Set-up of a foe record: f00 mask 0x02, the model (func_8002F9C4) and scale, the grey tint 0x4210 on the 16 vectors from 0x180, and
  * clears of the record and its block at +0x440. Takes four effect objects (func_80031518) into the block, hit points from byte 8 of
  * D_8009884C[f02] (<< 7) into f6E/fB0/fB2 and their 90/60/40/10 % thresholds into D_80139738 (block f74); sets f08 = 1, then calls
- * func_800322A8, Hud_row_take and func_80119714. The caller is not in C yet; the foe kind is unknown, so the name stays. */
+ * func_800322A8, Hud_row_take and Stg_foe_step_combat_actor. The caller is not in C yet and the foe kind is unknown. */
 /* Initialize the foe's model and tint, allocate its four effects,
  * set its HP thresholds, and register the HUD row before its first update. */
 void Stg_foe_init_combat_actor(StgRec *foe) {
