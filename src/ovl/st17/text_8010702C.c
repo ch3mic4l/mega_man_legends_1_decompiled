@@ -610,53 +610,53 @@ void func_8010837C(u8 *rec, void *cur);
 /* Group 9 mode 2 saves the pose and starts clip 1 and two byte scripts.
  * The phase 3 and 4 cues reset the cursors and select clip 2. */
 /* FAKEMATCH(addr-across-call): the scene record's address is set before the switch and held across the calls to its f09 and f10 reads (refused 2026-11-09, st19 func_80113548) */
-void St17_group_09_step_scene_scripts(ObjHdr *header) {
-    StgRec *actor = (StgRec *)header;
-    StgInit *scripts;
+void func_80108040(ObjHdr *h) {
+    StgRec *obj = (StgRec *)h;
+    StgInit *t;
     SceneRec *scene;
-    u8 clip; /* fAC's byte width: as u32 or s32 it is 1 differing line (formlint) */
+    u8 a; /* fAC's byte width: as u32 or s32 it is 1 differing line (formlint) */
 
-    ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
-    ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
-    ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     scene = (SceneRec *)D_800C4C48;
-    actor->fAD = actor->fAC;
-    scripts = (StgInit *)actor->f4E0;
-    switch (actor->f08) {
+    obj->fAD = obj->fAC;
+    t = (StgInit *)obj->f4E0;
+    switch (obj->f08) {
     case 0:
-        actor->f00 |= 2;
-        func_8002F9C4((u8 *)actor, 0);
-        actor->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR(actor, 0x200, 0); /* f15E is stored again next, as in the original */
-        actor->f15E = 0x4210;
-        actor->fAC = 1;
-        actor->f78 = 0;
-        actor->fAD = 0xFF;
-        scripts->f02 = 0;
-        func_8010832C(actor, scripts, 1);
-        func_80108354(actor, scripts, 0);
-        actor->f08 += 1;
+        obj->f00 |= 2;
+        func_8002F9C4((u8 *)obj, 0);
+        obj->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* f15E is stored again next, as in the original */
+        obj->f15E = 0x4210;
+        obj->fAC = 1;
+        obj->f78 = 0;
+        obj->fAD = 0xFF;
+        t->f02 = 0;
+        func_8010832C(obj, t, 1);
+        func_80108354(obj, t, 0);
+        obj->f08 += 1;
         break;
     case 1:
-        actor->fAD = 0xFF;
+        obj->fAD = 0xFF;
         if (D_800C4C51 == 3) {
             if (D_800C4C58 == 0x37) {
-                func_8010832C(actor, scripts, 3);
+                func_8010832C(obj, t, 3);
             } else if (D_800C4C58 == 0x41) {
-                func_80108354(actor, scripts, 2);
-                actor->f08 += 1;
+                func_80108354(obj, t, 2);
+                obj->f08 += 1;
             }
         }
         break;
     case 2:
         if (D_800C4C51 == 3 && D_800C4C58 == 0x73) {
-            func_80108354(actor, scripts, 0);
+            func_80108354(obj, t, 0);
         } else if (scene->f09 == 4) {
             if (scene->f10 == 1) {
-                actor->fAC = 2;
-                func_8010832C(actor, scripts, 1);
-                func_80108354(actor, scripts, 1);
-                actor->f08 += 1;
+                obj->fAC = 2;
+                func_8010832C(obj, t, 1);
+                func_80108354(obj, t, 1);
+                obj->f08 += 1;
             }
         }
         break;
@@ -664,25 +664,25 @@ void St17_group_09_step_scene_scripts(ObjHdr *header) {
         switch (D_800C4C58) {
         case 0x28:
         case 0xA:
-            func_80108354(actor, scripts, 3);
+            func_80108354(obj, t, 3);
             break;
         case 0x4B:
         case 0x1E:
-            func_80108354(actor, scripts, 1);
+            func_80108354(obj, t, 1);
             break;
         case 0x5A:
-            func_8010832C(actor, scripts, 3);
+            func_8010832C(obj, t, 3);
             break;
         }
         break;
     }
-    func_8010837C((u8 *)actor, scripts);
-    clip = actor->fAC;
-    if (clip != actor->fAD) {
-        func_800322A8((u8 *)actor, clip, scripts->f02);
+    func_8010837C((u8 *)obj, t);
+    a = obj->fAC;
+    if (a != obj->fAD) {
+        func_800322A8((u8 *)obj, a, t->f02);
         return;
     }
-    func_80032488(actor);
+    func_80032488(obj);
 }
 
 extern u32 D_8011B7F4[];
