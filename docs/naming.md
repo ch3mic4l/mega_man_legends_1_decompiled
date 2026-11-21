@@ -592,6 +592,11 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st0a 0x8010C0A0` | `Stg_woods_boss_step` | func | Behaviour. Called by `func_8010BECC` at the end of initialization. Steps damage, animation, state and contact registration. The carrier-return damage path identifies this actor in [Woods hit classes](playthrough/woods-hit-classes.md). |
+| `st0a 0x8010D6C0` | `Stg_woods_boss_step_spread_attack` | func | Behaviour. Row 4 of `D_80116218`. Allocates four attack records at the transformed emitter position with randomized yaw offsets, then waits through recovery. |
+| `st0a 0x8010D2F4` | `Stg_woods_boss_step_single_attack` | func | Behaviour. Row 3 of `D_80116218`. Allocates one attack record, then waits on its signal and a timer before closing the attack. |
+| `st0a 0x8010E254` | `Stg_woods_boss_step_defeat` | func | Behaviour. Row 8 of `D_80116218`. Emits the effects and sets story flag 0x604 on the defeat sequence, identified in [Forest and Cardon](playthrough/1-forest-cardon.md). |
+| `st0a 0x8010E590` | `Stg_woods_boss_step_wait_for_parts` | func | Behaviour. Row 11 of `D_80116218`. Steps the animation, waits for the records in both active slots to signal readiness, then clears the slots. |
 | `st1a 0x80118638` | `Stg_step_scene_synced_actor` | func | Behaviour. Row 1 of `D_80132C30` (called by `func_80118440`). Advances animation cursors and transitions using the controlling scene record’s state and frame. |
 | `st1a 0x8011A8A8` | `Stg_foe_step_spin_and_fade` | func | Behaviour. Row 4 of `D_80132DAC`. Spins and fades the actor’s array of vertex colors while emitting effects and stepping the animation. |
 | `st1a 0x8011B4B4` | `Stg_foe_step_sequential_rings` | func | Behaviour. Row 6 of `D_80132DAC`. Runs the radial-band effects through `func_8011BDD8` for slot 0, waits for its signal, then repeats for slot 1. |
