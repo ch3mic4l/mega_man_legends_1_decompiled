@@ -599,6 +599,9 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x8001A1FC` | `Sound_find_bank_slot` (was `func_8001A1FC`) | func | Sound key-on handlers find the slot from the command bank ID and then use its VAB handle. The five slots are initialized by `func_80019DE0` and populated by the VAB load path. |
+| `main 0x80082140` | `Fade_task_handlers` (was `D_80082140`) | data | Linked three-word table used by `Fade_dispatch_task`. Kinds 0 and 1 run `Fade_task`, and kind 2 runs `Load_screen_task`. |
+| `main 0x80017E94` | `Fade_dispatch_task` (was `func_80017E94`) | func | `func_80017C30` installs this as task 2. Linked `D_80082140` maps kind 0 and 1 to `Fade_task` and kind 2 to `Load_screen_task`. |
 | `main 0x8004ECD0` | `Map_clip_wall_left_bottom` (was `func_8004ECD0`) | func | Slot 5 of linked `D_8008AA24`, used by `Map_collide_move`. Trims the left and bottom bounds of a slanted wall box to the first point, then classifies the second point against the diagonal. |
 | `main 0x8004E750` | `Map_clip_wall_left_top` (was `func_8004E750`) | func | Slot 3 of linked `D_8008AA24`, used by `Map_collide_move`. Trims the left and top bounds of a slanted wall box to the first point, then classifies the second point against the diagonal. |
 | `main 0x80030CB8` | `Math_compute_target_launch_pitch_default` (was `func_80030CB8`) | func | Calls `Math_compute_target_launch_pitch` with gravity fixed at 0x100. |

@@ -370,11 +370,13 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017B24);
 /* The head of the block at D_80098A68 (PS1-layout): the fade task's control record. The mode and the other fields are also reached by the
  * single-symbol names D_80098A69 .. D_80098A76 below; the record is the declared object so that an access through it has its extent. */
 typedef struct {
-    s8 kind; /* +0, the routine the task runs (D_80082140) / the request's mode */
+    s8 kind; /* +0, the routine the task runs (Fade_task_handlers) / the request's mode */
     s8 mode; /* +1, the phase */
     u8 pad2[2];
     u8 b4;   /* +4, the stage-load steps' counter (D_80098A6C); func_80017C30 clears it with the three bytes after it as one word */
-    u8 pad5[3];
+    u8 b5;   /* +5..+7 are cleared with the counter */
+    u8 b6;
+    u8 b7;
     s16 h8;
     s16 hA;
     u16 hC;
@@ -394,11 +396,11 @@ extern u16 D_80097A48[]; /* the rate for each of the four requests of a group */
 extern TILE D_80098A28[];
 extern DR_MODE D_80098A10[];
 void func_80012E10(s32 idx, void (*fn)(void));
-void func_80017E94(void);
+void Fade_dispatch_task(void);
 
 /* Starts a fade when none is running (D_80098A72 == 0): `req` 0..15 pick the mode and, via D_80097A44/D_80097A48, the time and rate;
  * 16..23 are mode 2 holds with sub-mode D_80098A69. Builds the two full-screen TILEs and their draw modes, then starts the step
- * func_80017E94 as task 2. */
+ * Fade_dispatch_task as task 2. */
 void func_80017C30(u32 req) {
     u32 buf;
     TILE *tile;
@@ -422,7 +424,7 @@ void func_80017C30(u32 req) {
         D_80098A6B = req - 0x10;
         D_80098A69 = 0;
         D_80098A6A = 0;
-        *(s32 *)&D_80098A68.b4 = 0; /* PS1-layout: the whole word at +4, through the record that holds it */
+        PS1_SET_BYTE_QUAD(D_80098A68.b4, D_80098A68.b5, D_80098A68.b6, D_80098A68.b7, 0, 0, 0, 0);
         D_80098A72[0] = -1;
         break;
     case 19:
@@ -430,7 +432,7 @@ void func_80017C30(u32 req) {
         D_80098A69 = 1;
         D_80098A6A = 0;
         D_80098A6B = 0;
-        *(s32 *)&D_80098A68.b4 = 0;
+        PS1_SET_BYTE_QUAD(D_80098A68.b4, D_80098A68.b5, D_80098A68.b6, D_80098A68.b7, 0, 0, 0, 0);
         D_80098A72[0] = -1;
         break;
     case 20:
@@ -438,7 +440,7 @@ void func_80017C30(u32 req) {
         D_80098A69 = 2;
         D_80098A6A = 0;
         D_80098A6B = 0;
-        *(s32 *)&D_80098A68.b4 = 0;
+        PS1_SET_BYTE_QUAD(D_80098A68.b4, D_80098A68.b5, D_80098A68.b6, D_80098A68.b7, 0, 0, 0, 0);
         D_80098A72[0] = -1;
         break;
     case 21:
@@ -446,7 +448,7 @@ void func_80017C30(u32 req) {
         D_80098A69 = 3;
         D_80098A6A = 0;
         D_80098A6B = 0;
-        *(s32 *)&D_80098A68.b4 = 0;
+        PS1_SET_BYTE_QUAD(D_80098A68.b4, D_80098A68.b5, D_80098A68.b6, D_80098A68.b7, 0, 0, 0, 0);
         D_80098A72[0] = -1;
         break;
     case 22:
@@ -454,7 +456,7 @@ void func_80017C30(u32 req) {
         D_80098A69 = 4;
         D_80098A6A = 0;
         D_80098A6B = 0;
-        *(s32 *)&D_80098A68.b4 = 0;
+        PS1_SET_BYTE_QUAD(D_80098A68.b4, D_80098A68.b5, D_80098A68.b6, D_80098A68.b7, 0, 0, 0, 0);
         D_80098A72[0] = -1;
         break;
     case 23:
@@ -462,7 +464,7 @@ void func_80017C30(u32 req) {
         D_80098A69 = 5;
         D_80098A6A = 0;
         D_80098A6B = 0;
-        *(s32 *)&D_80098A68.b4 = 0;
+        PS1_SET_BYTE_QUAD(D_80098A68.b4, D_80098A68.b5, D_80098A68.b6, D_80098A68.b7, 0, 0, 0, 0);
         D_80098A72[0] = -1;
         break;
     default:
@@ -470,7 +472,7 @@ void func_80017C30(u32 req) {
         D_80098A69 = 0;
         D_80098A6A = 0;
         D_80098A6B = 0;
-        *(s32 *)&D_80098A68.b4 = 0;
+        PS1_SET_BYTE_QUAD(D_80098A68.b4, D_80098A68.b5, D_80098A68.b6, D_80098A68.b7, 0, 0, 0, 0);
         D_80098A72[0] = -1;
         break;
     }
@@ -484,14 +486,15 @@ void func_80017C30(u32 req) {
         tile->h = 0xF0;
         SetDrawMode(&D_80098A10[buf], 0, 0, GetTPage(2, 2 - (D_80098A68.kind & 1), 0, 0), NULL);
     }
-    func_80012E10(2, func_80017E94);
+    func_80012E10(2, Fade_dispatch_task);
 }
 
-extern u32 D_80082140[]; /* code addresses of the routines the mode D_80098A68 selects */
+extern u32 Fade_task_handlers[]; /* code addresses of the routines the mode D_80098A68 selects */
 
-/* Runs the routine D_80082140[kind] that the mode record D_80098A68 selects. */
-void func_80017E94(void) {
-    PS1_FN(ModeFn, D_80082140[D_80098A68.kind])();
+/* Dispatch task 2 by fade kind. Kinds 0 and 1 step a fade. Kind 2
+ * runs the load-screen task. */
+void Fade_dispatch_task(void) {
+    PS1_FN(ModeFn, Fade_task_handlers[D_80098A68.kind])();
 }
 
 extern u8 D_80098A69;
@@ -1636,20 +1639,21 @@ void func_8001A110(void) {
 
 extern u8 D_800C1CCA[]; /* PS1-layout: 5 records of 8 bytes, id byte first */
 
-/* Index (0..4) of the 8-byte record at D_800C1CCA whose first byte is `id`, or -1. */
-s32 func_8001A1FC(s32 id) {
-    s32 i;
-    s32 off;
+/* Find the loaded VAB slot for a command's bank ID.
+ * Key-on handlers use the slot to fetch its VAB handle. */
+s32 Sound_find_bank_slot(s32 bank_id) {
+    s32 slot;
+    s32 slot_offset;
 
-    for (i = 0, off = 0; i < 5; i++, off += 8) {
-        if (D_800C1CCA[off] == id) {
-            return i;
+    for (slot = 0, slot_offset = 0; slot < 5; slot++, slot_offset += 8) {
+        if (D_800C1CCA[slot_offset] == bank_id) {
+            return slot;
         }
     }
     return -1;
 }
 
-extern u8 D_80098AD0[]; /* PS1-layout: 5 records of 8 bytes, id byte first (the SEP table; func_8001A1FC's twin for the bank slots) */
+extern u8 D_80098AD0[]; /* PS1-layout: 5 records of 8 bytes, id byte first (the SEP table; Sound_find_bank_slot's twin for the bank slots) */
 
 /* Index (0..4) of the 8-byte record at D_80098AD0 whose first byte is `id`, or -1. */
 s32 func_8001A238(s32 id) {
@@ -1868,12 +1872,12 @@ s32 Sound_voice_can_start(u8 *cmd, u8 *sreq) {
 s32 Sound_voice_can_start(u8 *cmd, u8 *arg0);
 
 /* Sound_command_start_voices: the handler of queued sound commands of kind 2 (entry 2 of D_80082C64, run by the per-frame sound step).
- * Reads the command's table record (D_8008241C[halfword at +2]): bank slot (func_8001A1FC of byte 0, mask 0x3F), tone block (bytes 1..2),
+ * Reads the command's table record (D_8008241C[halfword at +2]): bank slot (Sound_find_bank_slot of byte 0, mask 0x3F), tone block (bytes 1..2),
  * first voice (byte 3, mask 0x1F) and further voices (mask 0x60). Each voice below 24 that Sound_voice_can_start accepts is started by
  * Sound_voice_start on the next 0x20-byte tone record of the bank. */
 void Sound_command_start_voices(u8 *sreq) {
     u8 *cmd = D_8008241C + *(s16 *)(sreq + 2) * 4; /* PS1-layout */
-    s32 slot = func_8001A1FC(cmd[0] & 0x3F);
+    s32 slot = Sound_find_bank_slot(cmd[0] & 0x3F);
     u8 *tone;
     u16 voice; /* a halfword counter: the asm masks it with andi 0xffff at the 0x18 test */
     s32 extra;
@@ -1914,7 +1918,7 @@ void SsSeqPlay(s16 access, s8 mode, s16 repeats);
 void func_8001AA8C(u8 *arg) {
     /* PS1-layout: 8-byte command argument: signed id +2, force word +4; 4-byte command: bank +0, sequence +1, slot/priority +2; player slots use MainSeqSlot (8 bytes). */
     u8 *command = D_8008241C + *(s16 *)(arg + 2) * 4;
-    s32 bank = func_8001A1FC(command[0] & 0x3F);
+    s32 bank = Sound_find_bank_slot(command[0] & 0x3F);
     s32 sequence;
     MainSeqSlot *slot;
     if (bank == -1) return;
@@ -1979,7 +1983,7 @@ void Sound_command_start_sep(u8 *request) {
     u8 *sound_work;
 
     sound_work = D_800AD140;
-    bank_index = func_8001A1FC(cmd[0] & 0x3F);
+    bank_index = Sound_find_bank_slot(cmd[0] & 0x3F);
     if (bank_index == -1) {
         return;
     }

@@ -808,3 +808,6 @@ Math_compute_target_launch_pitch = 0x80030CF0; // type:func
 Math_compute_target_launch_pitch_default = 0x80030CB8; // type:func
 Map_clip_wall_left_top = 0x8004E750; // type:func
 Map_clip_wall_left_bottom = 0x8004ECD0; // type:func
+Fade_dispatch_task = 0x80017E94; // type:func
+Fade_task_handlers = 0x80082140;
+Sound_find_bank_slot = 0x8001A1FC; // type:func

@@ -119,7 +119,7 @@ typedef s32 StateStepFn(u32 *state_word);
 StateStepFn Start_select_main_step;
 StateStepFn func_80060618; /* the START-DOWN step (src/main/game_8005ECE0.c, FUNCTIONAL; test src/pc/functest/func_80060618.c) */
 
-/* The type of the stage-load step routines (the tables D_80082140 and D_800821BC, called through PS1_FN) */
+/* The type of the stage-load step routines (the tables Fade_task_handlers and D_800821BC, called through PS1_FN) */
 typedef void ModeFn(void);
 
 /* Three loading-screen steps (entries 4, 5 and 8 of D_800821BC; src/main/game_80017618.c; Load_screen_close_ring FUNCTIONAL, Load_screen_bands_close FAKEMATCH, Load_screen_end_step MATCHING; their tests include this header and compare the types) */
