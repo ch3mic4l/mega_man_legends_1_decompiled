@@ -284,7 +284,7 @@ void func_80103990(StgRec *arg0);
 void Stg_near_mode2_walk(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
 void Stg_near_mode2_turn_around(StgRec *arg0);
-void func_80103ED0(StgRec *arg0);
+void Stg_near_mode2_blocked_wait(StgRec *arg0);
 void Stg_wander_run(StgRec *arg0);
 void Stg_wander_init(StgRec *arg0);
 void Stg_wander_walk(StgRec *arg0);

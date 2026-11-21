@@ -2892,9 +2892,10 @@ void Stg_near_mode2_turn_around(StgRec *rec) {
     rec->f56 = (rec->f56 + (s16)delta) & 0xFFF;
 }
 
-/* When --f350 reaches 0: if Stg_player_in_front_box(r, 0x40, 0x64) is nonzero, fAC = Stg_near_walk_anim(f02),
+/* State 6 of near-actor mode 2 (the table of Stg_near_mode2_run): waits while the player blocks the way.
+ * When --f350 reaches 0: if Stg_player_in_front_box(r, 0x40, 0x64) is nonzero, fAC = Stg_near_walk_anim(f02),
  * f350 = 0x64, state = 5, f364 = (f56 + 0x800) & 0xFFF; otherwise state = 1. */
-void func_8010A12C(StgRec *rec) {
+void Stg_near_mode2_blocked_wait(StgRec *rec) {
     if (--rec->f350 == 0) {
         if (Stg_player_in_front_box(rec, 0x40, 0x64)) {
             rec->fAC = Stg_near_walk_anim(rec->f02);

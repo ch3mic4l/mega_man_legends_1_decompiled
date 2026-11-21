@@ -103,7 +103,7 @@ extern u8 D_80105FF4[];
 void func_80101C4C(StgRec *rec);
 void Stg_near_mode2_wait(StgRec *hdr);
 void Stg_near_mode2_turn_around(StgRec *r);
-void func_8010218C(StgRec *r);
+void Stg_near_mode2_blocked_wait(StgRec *r);
 extern u32 D_80106034[];
 void Stg_wander_run(StgRec *obj);
 void Stg_wander_init(StgRec *r);
