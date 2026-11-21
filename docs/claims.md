@@ -1117,6 +1117,9 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle6 r1: st05/text.c 8010301C intro player input, its forward declaration and call in 80102BDC | in progress |
 | farmhits (lane1) | m7-stgsingle6 r1: st0e/text_8010148C.c 80102104 Cardon scene actor initializer and the adjacent ruling comment | in progress |
 | farmhits (lane1) | m7-stgsingle6 r1: st02/text.c 80100694 flight scene 2 linked flags | in progress |
+| farmhits (lane1) | m7-stgsingle6 r1: st0a/text.c 80101A78 Woods scene height step and its two calls in Stg_step_woods_fade_scene_cue | in progress |
+| farmhits (lane1) | m7-stgsingle6 r1: st01/text.c 801002E4 title intro sprite cues | in progress |
+| farmhits (lane1) | m7-stgsingle6 r1: st02/text_80103D8C.c 80105884 following-effect spawn and 80103F5C, 80103FEC, 80104070 motion steps, plus their specific declarations and calls in st02/text.c | in progress |
 
 
 ## Coordination point: `game_80037534.c`
