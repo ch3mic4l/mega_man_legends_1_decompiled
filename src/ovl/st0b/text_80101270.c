@@ -3184,13 +3184,13 @@ s32 func_80106B08(StgRec *rec, s32 positive_z) {
 
 #include "distbyte.h"
 #include "playerpos.h"
-void func_80115068(s32, s32, s32, StgPos *);
+void Stg_fx_spawn_radial_burst(s32, s32, s32, StgPos *);
 
 /* Copies the player's pos and fix into the work area at +0x3C8/+0x3D0, then moves it with
  * func_8002FFC4 by a random distance (0x100 plus a multiple of 0x80, times 0x10) along the bearing
  * func_80031198 (player pos, pos) plus a small random offset. Fills two effects from func_80031618
  * when non-NULL (kind 5, f2 0x10, f3 0 and 1, f0C 0, f38 = that position with y set to -1), then
- * calls func_800398F8(0x10, 0x400, 0x2000, the record's pos at +0x14) and func_80115068(1, 0, 8,
+ * calls func_800398F8(0x10, 0x400, 0x2000, the record's pos at +0x14) and Stg_fx_spawn_radial_burst(1, 0, 8,
  * that position). */
 void func_80106C90(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -3223,7 +3223,7 @@ void func_80106C90(StgRec *rec) {
         fx->f38.y = -1;
     }
     func_800398F8(0x10, 0x400, 0x2000, (s16 *)((u8 *)rec + 0x14)); /* PS1-layout: position at +0x14 */
-    func_80115068(1, 0, 8, pos);
+    Stg_fx_spawn_radial_burst(1, 0, 8, pos);
 }
 
 /* Effect emitter, one tick: every 16th call allocates a kind-5 effect record (func_80031618), sets the
@@ -3256,7 +3256,7 @@ void func_80106E4C(StgRec *rec) {
 
 /* Copies pos into the work area at +0x3C8 and the triple at +0x1C into +0x3D0, moves it by 0x1000
  * along f56 with func_8002FFC4 and fills two effects from func_80031618 when non-NULL (kind 5, f2
- * 0x10, f3 0 and 1, f0C 0, f38 = that position with y set to -1). Then calls func_80115068(1, 0,
+ * 0x10, f3 0 and 1, f0C 0, f38 = that position with y set to -1). Then calls Stg_fx_spawn_radial_burst(1, 0,
  * 8, that position). */
 void func_80106F6C(StgRec *rec) {
     StgPos *pos;
@@ -3286,7 +3286,7 @@ void func_80106F6C(StgRec *rec) {
         fx->f38 = *pos;
         fx->f38.y = -1;
     }
-    func_80115068(1, 0, 8, pos);
+    Stg_fx_spawn_radial_burst(1, 0, 8, pos);
 }
 
 /* One call: func_801053B0(rec). */

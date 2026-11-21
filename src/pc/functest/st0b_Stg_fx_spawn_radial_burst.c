@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and masks derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80115068` of the st0b overlay (src/ovl/st0b/text_8010A110.c; the C symbol of the PC build is st0b__func_80115068): the ring of sparks around a position,
- * the same function as st0e's func_8010D9F8 and as func_80115270 without the given angles. The expectation comes from the original asm, read instruction by instruction (func_80115068.s of the matching
+/* Equivalence test of the FUNCTIONAL `Stg_fx_spawn_radial_burst` of the st0b overlay (src/ovl/st0b/text_8010A110.c; the C symbol of the PC build is st0b__Stg_fx_spawn_radial_burst): the ring of sparks around a position,
+ * the same function as st0e's func_8010D9F8 and as func_80115270 without the given angles. The expectation comes from the original asm, read instruction by instruction (Stg_fx_spawn_radial_burst.s of the matching
  * build's split, 520 bytes). Arguments: a0 kind (s7), a1 idx (s4), a2 count (s6), a3 pos (s5, three halfwords).
  *   - first s2 = rand() & 0xFFF (always drawn, also for count <= 0); then t0 = 0x1000 / count (signed division, kept in the frame; the asm traps when count is 0, which the test never calls); s3 = 0;
  *     when count <= 0 the loop does not run;
@@ -31,7 +31,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st0b__func_80115068(s32 kind, s32 idx, s32 count, void *pos);
+void st0b__Stg_fx_spawn_radial_burst(s32 kind, s32 idx, s32 count, void *pos);
 
 #define POOL_OFF 0x000A3B40u /* D_800A3B40: 64 records of 0x48 bytes */
 #define BITS_OFF 0x00098838u /* D_80098838: two in-use words */
@@ -178,24 +178,24 @@ static int run_case(const char *what, u32 seed, s32 kind, s32 idx, s32 count, u3
     model_run(exp_ram, tail_model, seed, kind, idx, count, keep_ram + POS_OFF, 0);
 
     psyq_srand(seed);
-    st0b__func_80115068(kind, idx, count, ps1ram + POS_OFF);
+    st0b__Stg_fx_spawn_radial_burst(kind, idx, count, ps1ram + POS_OFF);
     for (k = 0; k < TAIL; k++)
         tail_got[k] = psyq_rand();
 
     if (memcmp(tail_got, tail_model, sizeof tail_got) != 0) {
-        fprintf(stderr, "st0b func_80115068 (%s, seed %u): the generator's state after the call differs (next draw 0x%X, want 0x%X)\n", what, seed, (unsigned)tail_got[0], (unsigned)tail_model[0]);
+        fprintf(stderr, "st0b Stg_fx_spawn_radial_burst (%s, seed %u): the generator's state after the call differs (next draw 0x%X, want 0x%X)\n", what, seed, (unsigned)tail_got[0], (unsigned)tail_model[0]);
         ok = 0;
     }
     if (memcmp(ps1ram, exp_ram, PS1_RAM_SIZE) != 0) {
         for (k = 0; k < PS1_RAM_SIZE; k++)
             if (ps1ram[k] != exp_ram[k]) {
-                fprintf(stderr, "st0b func_80115068 (%s, seed %u, kind %d idx %d count %d): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, seed, kind, idx, count, k, ps1ram[k], exp_ram[k]);
+                fprintf(stderr, "st0b Stg_fx_spawn_radial_burst (%s, seed %u, kind %d idx %d count %d): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, seed, kind, idx, count, k, ps1ram[k], exp_ram[k]);
                 break;
             }
         ok = 0;
     }
     if (memcmp(keep_scr, g_scratch, PS1_SCRATCH_SIZE) != 0) {
-        fprintf(stderr, "st0b func_80115068 (%s): a scratchpad store\n", what);
+        fprintf(stderr, "st0b Stg_fx_spawn_radial_burst (%s): a scratchpad store\n", what);
         ok = 0;
     }
 
@@ -226,7 +226,7 @@ static int run_case(const char *what, u32 seed, s32 kind, s32 idx, s32 count, u3
             }
         }
         if (taken != want || nb != 0 || rd32(ps1ram + BITS_OFF) != want0 || rd32(ps1ram + BITS_OFF + 4) != want1) {
-            fprintf(stderr, "st0b func_80115068 (%s, seed %u): by construction: taken %u want %u, %u bad record(s), bits %08X %08X want %08X %08X\n", what, seed, taken, want, nb,
+            fprintf(stderr, "st0b Stg_fx_spawn_radial_burst (%s, seed %u): by construction: taken %u want %u, %u bad record(s), bits %08X %08X want %08X %08X\n", what, seed, taken, want, nb,
                     rd32(ps1ram + BITS_OFF), rd32(ps1ram + BITS_OFF + 4), want0, want1);
             ok = 0;
         }
@@ -241,7 +241,7 @@ static int run_case(const char *what, u32 seed, s32 kind, s32 idx, s32 count, u3
     return ok;
 }
 
-void functest_st0b_func_80115068(void) {
+void functest_st0b_Stg_fx_spawn_radial_burst(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, seen[NFLAW + 1] = {0};
@@ -284,7 +284,7 @@ void functest_st0b_func_80115068(void) {
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st0b func_80115068: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st0b Stg_fx_spawn_radial_burst: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
