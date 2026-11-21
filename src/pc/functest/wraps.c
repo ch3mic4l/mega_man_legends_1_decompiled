@@ -1002,7 +1002,7 @@ FTG_D(FTG_5D0FC, Hud_draw_stage_health_bar, (u8 * rec), (rec), rec, 0, 0)
 FTG_V(FTG_B5B4, Stage_choice_setup, (void), (), 0, 0, 0)
 /* Camera_scene_step.c: the camera steps it hands over to */
 FTG_V(FTG_1E550, func_8001E550, (void), (), 0, 0, 0)
-FTG_D(FTG_392CC, func_800392CC, (void), (), 0, 0, 0) /* C in Camera_scene_step's own unit: a FUNCTEST_DOUBLES entry */
+FTG_D(FTG_392CC, Camera_step_behind_player, (void), (), 0, 0, 0) /* C in Camera_scene_step's own unit: a FUNCTEST_DOUBLES entry */
 /* st08_func_80105F1C.c: the record step of main and the overlay's move step */
 FTG_V(FTG_33A28, func_80033A28, (u8 * a), (a), a, 0, 0)
 FTG_D(FTG_ST08_5B9C, st08__func_80105B9C, (StgRec * a, StgSubHit * b), (a, b), a, b, 0)
@@ -1716,13 +1716,13 @@ void func_8003BA58(u32 *rec, u32 limit, u32 tag, s32 stage) {
         __real_func_8003BA58(rec, limit, tag, stage);
     }
 }
-FTE_V(FTE_39630, func_80039630, (s32 a, s32 b), (a, b), a, b, 0, 0)
+FTE_V(FTE_39630, Camera_set_aim_pitch, (s32 a, s32 b), (a, b), a, b, 0, 0)
 FTE_R(FTE_31268, func_80031268, (void *from, void *to), (from, to), from, to, 0, 0)
 FTE_R(FTE_3129C, func_8003129C, (void *from, void *to), (from, to), from, to, 0, 0)
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031268, func_80031268), "__wrap_func_80031268 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_8003129C, func_8003129C), "__wrap_func_8003129C vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_80039630, func_80039630), "__wrap_func_80039630 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_80039630, func_80039630), "__real_func_80039630 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Camera_set_aim_pitch, Camera_set_aim_pitch), "__wrap_Camera_set_aim_pitch vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Camera_set_aim_pitch, Camera_set_aim_pitch), "__real_Camera_set_aim_pitch vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80041EF4, func_80041EF4), "__real_func_80041EF4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80042094, func_80042094), "__real_func_80042094 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Actor_turn_accel, Actor_turn_accel), "__real_Actor_turn_accel vs its declaration");

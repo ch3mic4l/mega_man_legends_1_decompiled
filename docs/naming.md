@@ -593,6 +593,11 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x800395E8` | `Camera_reset_follow_state` (was `func_800395E8`) | func | Behaviour. Actor action setup calls it to restore the follow distance, pitch, player height offset and idle camera state. |
+| `main 0x80039A60` | `Camera_run_queued_command` (was `func_80039A60`) | func | Behaviour. `Camera_scene_step` reads the pending camera record through this function. Command words set the follow state or save and restore the camera block. |
+| `main 0x800394AC` | `Camera_reset_aim_view` (was `func_800394AC`) | func | Behaviour. Actor action exit paths call it to restore the default camera view, retaining heading and reversing the transition when a view change is active. |
+| `main 0x80039630` | `Camera_set_aim_pitch` (was `func_80039630`) | func | Behaviour. Actor aiming passes the signed pitch at actor +0x108. The camera stores it for its aim calculation or starts the transition into the aiming state. |
+| `main 0x800392CC` | `Camera_step_behind_player` (was `func_800392CC`) | func | Behaviour. `Camera_scene_step` dispatches here while the hold byte is set. It aims from behind the player, blending between two distances when the pad requests it. |
 | `main 0x8003BC44` | `Stage_prepare_downtown_city_hall` (was `func_8003BC44`) | func | Behaviour. Uses stage ID to select Downtown or City Hall tags, then resets counters and counts tagged IDX records for that stage. |
 | `main 0x8003B8B0` | `Stage_apply_record_level` (was `func_8003B8B0`) | func | Behaviour. `Stage_choice_setup` passes the Downtown counter and tag; computes a level against the limit and applies it to matching IDX records through `Stage_choice_set`. |
 | `main 0x80042770` | `Weapon_step_special_attack` (was `func_80042770`) | func | Linked `Weapon_special_handlers` rows 0 through 2 select this step. It advances animation phases using the equipped special weapon row and applies recoil for row 0. |
