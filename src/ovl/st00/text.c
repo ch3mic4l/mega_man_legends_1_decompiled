@@ -512,32 +512,34 @@ void func_80100D34(TitleCtl *c) {
     }
 }
 
-/* Title controller: at its counter 6 D_80122424 is cleared; below 0x1F it spawns two kind-1 effects (sub-kind 0x83) scattered around the sprite object's position. */
-void func_80100D6C(TitleCtl *c) {
+/* Clears the scene signal at tick 6 and emits two type 0x83
+ * effects around the title sprite during the opening ticks. */
+void St00_step_title_sprite_effects(TitleCtl *ctl) {
     StgRec *o;
-    StgFx *e;
-    if (c->f10 == 6) {
+    StgFx *effect;
+    if (ctl->f10 == 6) {
         D_80122424 = 0;
     }
-    if (c->f10 < 0x1F) {
-        o = PS1_P(StgRec, c->obj);
-        e = (StgFx *)func_80031618();
-        if (e != NULL) {
-            e->kind = 1;
-            e->f2 = 0x83;
-            e->f3 = 0;
-            e->f1C = (u16)o->pos.x + (rand() & 0x3F) - 0x1F;
-            e->f1E = (u16)o->pos.y + (rand() & 0x1F) - 0xF;
-            e->f20 = (u16)o->pos.z + (rand() & 0x3F) - 0x1F;
+    /* NEEDED (formlint): f10: caching the timer changes 5 listing lines and size 304 -> 292 B. */
+    if (ctl->f10 < 0x1F) {
+        o = PS1_P(StgRec, ctl->obj);
+        effect = (StgFx *)func_80031618();
+        if (effect != NULL) {
+            effect->kind = 1;
+            effect->f2 = 0x83;
+            effect->f3 = 0;
+            effect->f1C = (u16)o->pos.x + (rand() & 0x3F) - 0x1F;
+            effect->f1E = (u16)o->pos.y + (rand() & 0x1F) - 0xF;
+            effect->f20 = (u16)o->pos.z + (rand() & 0x3F) - 0x1F;
         }
-        e = (StgFx *)func_80031618();
-        if (e != NULL) {
-            e->kind = 1;
-            e->f2 = 0x83;
-            e->f3 = 0;
-            e->f1C = (u16)o->pos.x + (rand() & 0x3F) - 0x1F;
-            e->f1E = (u16)o->pos.y + (rand() & 0x1F) - 0xF;
-            e->f20 = (u16)o->pos.z + (rand() & 0x3F) - 0x1F;
+        effect = (StgFx *)func_80031618();
+        if (effect != NULL) {
+            effect->kind = 1;
+            effect->f2 = 0x83;
+            effect->f3 = 0;
+            effect->f1C = (u16)o->pos.x + (rand() & 0x3F) - 0x1F;
+            effect->f1E = (u16)o->pos.y + (rand() & 0x1F) - 0xF;
+            effect->f20 = (u16)o->pos.z + (rand() & 0x3F) - 0x1F;
         }
     }
 }

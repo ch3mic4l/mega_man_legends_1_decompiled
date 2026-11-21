@@ -53,3 +53,4 @@ St00_step_scene_flag_614_prompt = 0x801148F4; // type:func
 St00_step_drifting_effect_piece = 0x80118814; // type:func
 St00_step_effect_piece_emitter = 0x80118960; // type:func
 St00_step_paired_effect_cues = 0x801045EC; // type:func
+St00_step_title_sprite_effects = 0x80100D6C; // type:func
