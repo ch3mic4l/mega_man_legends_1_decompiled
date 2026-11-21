@@ -30,3 +30,4 @@ Stg_anim_run = 0x80105D20; // type:func
 Stg_anim_update = 0x80105DF8; // type:func
 Stg_anim_advance = 0x80106054; // type:func
 Stg_anim_palette_step = 0x80105E60; // type:func
+StgFx_spawn_sprite_pair = 0x80104FF8; // type:func

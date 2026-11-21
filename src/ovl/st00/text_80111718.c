@@ -3999,10 +3999,11 @@ void func_801182AC(u8 *record_bytes) {
     record_bytes[8]++;
 }
 
-/* The same function as st02's func_80104FF8 (identical asm: tools/families.py). */
-/* Rotates the record's offset by the parent yaw and adds the parent
+/* The same function as st02's StgFx_spawn_sprite_pair (identical asm: tools/families.py). */
+/* The stage copy of st16 StgFx_spawn_sprite_pair: spawns two parent-relative sprites.
+ * Rotates the record's offset by the parent yaw and adds the parent
  * position. Tries to allocate two kind 1 effects at the resulting position. */
-void func_801182C0(StgRec *rec) {
+void StgFx_spawn_sprite_pair(StgRec *rec) {
     s32 mtx[8]; /* the MATRIX, built by word stores: matching (a typed MATRIX with equivalent component stores changes 16 listing lines and grows the function by 20 bytes) */
     SVECTOR in;
     SVECTOR out;
@@ -4073,13 +4074,13 @@ void func_801182C0(StgRec *rec) {
 
 /* The same function as st02's func_80104CCC (identical asm: tools/families.py). */
 /* Uses f0D to select between spawning the paired effects through
- * func_801182C0, with initialization on entry, and calling func_80118264. */
+ * StgFx_spawn_sprite_pair, with initialization on entry, and calling func_80118264. */
 void func_801184B4(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn */
     if (((StgRec *)fx)->f0D == 0) { /* StgRec's f0D is s8: lb */
         if (fx->f08 == 0) {
             func_801182AC((u8 *)fx);
         }
-        func_801182C0((StgRec *)fx);
+        StgFx_spawn_sprite_pair((StgRec *)fx);
         return;
     }
     func_80118264((StgRec *)fx);

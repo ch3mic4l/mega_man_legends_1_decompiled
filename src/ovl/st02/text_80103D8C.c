@@ -612,7 +612,7 @@ void func_80104870(ObjHdr *h) {
 void func_801048C0(StgRec *rec) {
     StgMove *motion = (StgMove *)rec;
     StgFx *fx = (StgFx *)rec;
-    s32 yaw_matrix[8]; /* the MATRIX, built by word stores like func_80104FF8's */
+    s32 yaw_matrix[8]; /* the MATRIX, built by word stores like StgFx_spawn_sprite_pair's */
     SVECTOR local_offset;
     SVECTOR world_offset;
     s32 radial_velocity;
@@ -788,7 +788,7 @@ extern StgFxFrame Stg_fx_parent_sprite_frames[4];
 /* Places a kind-6 sprite at its parent plus a yaw-rotated offset, then advances the
  * four-frame Stg_fx_parent_sprite_frames texture cycle. Proposed name: Stg_fx_parent_sprite_step (copies outside pool). */
 void func_80104D88(StgRec *rec) {
-    s32 yaw_matrix[8]; /* the MATRIX, built by word stores: matching (see func_80104FF8) */
+    s32 yaw_matrix[8]; /* the MATRIX, built by word stores: matching (see StgFx_spawn_sprite_pair) */
     SVECTOR local_offset;
     SVECTOR world_offset;
     StgMove *parent;
@@ -876,8 +876,9 @@ void func_80104FE4(u8 *record) {
  * f14 = 0x3CC80027 (Game_stage 0x16) or 0x3C880026, f22 = 0xA0, f23 = 0x20, f18 = 0x2E808080, and
  * f1C, f1E, f20 = the rotated x, y, z plus the upper halves of that record's fix.x, fix.y, fix.z.
  * The first node has f0E = 0 and f24 = 0x90, the second f0E = 1 and f24 = 0x24. */
-/* Proposed name: Stg_fx_expand_spawn_pair (copies outside pool). */
-void func_80104FF8(StgRec *rec) {
+/* The stage copy of st16 StgFx_spawn_sprite_pair: spawns two parent-relative sprites.
+ * Proposed name: Stg_fx_expand_spawn_pair (copies outside pool). */
+void StgFx_spawn_sprite_pair(StgRec *rec) {
     s32 yaw_matrix[8]; /* the MATRIX, built by word stores: matching (a typed MATRIX with equivalent component stores changes 16 listing lines and grows the function by 20 bytes) */
     SVECTOR local_offset;
     SVECTOR world_offset;
@@ -953,7 +954,7 @@ void func_801051EC(StgRec *rec) {
         if (rec->f08 == 0) {
             func_80104FE4((u8 *)rec);
         }
-        func_80104FF8(rec);
+        StgFx_spawn_sprite_pair(rec);
         return;
     }
     func_80104F9C(rec);
@@ -1133,7 +1134,7 @@ void func_801056E8(ObjHdr *h) {
 /* Allocates a kind-7 effect by subtype: a parent gives yaw-rotated random x/z spread,
  * otherwise the coordinates are absolute. Returns NULL when full; proposed name: Stg_fx7_spawn (callers outside pool). */
 StgFx *func_80105724(u32 parent_address, s32 offset_x, s32 offset_y, s32 offset_z, u8 subtype) {
-    s32 yaw_matrix[8]; /* the MATRIX, built by word stores: matching (see func_80104FF8) */
+    s32 yaw_matrix[8]; /* the MATRIX, built by word stores: matching (see StgFx_spawn_sprite_pair) */
     SVECTOR local_offset;
     SVECTOR world_offset;
     StgMove *parent;
