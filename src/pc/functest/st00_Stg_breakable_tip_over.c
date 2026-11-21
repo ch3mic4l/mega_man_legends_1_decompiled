@@ -7,7 +7,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st00__func_801164A8(StgRec *);
+void st00__Stg_breakable_tip_over(StgRec *);
 #define REC 0x140000u
 #define FX 0x150000u
 #define WIN 0x600u
@@ -71,15 +71,15 @@ static long long debris(int kind,long long a,long long b,long long c) {
     put16(effects+current*0x100+0x20,(u16)(get16(expected+0x3c)-shift12(((u32)cosine_result<<6)*current)));
     phase=7;return cosine_result;
 }
-void functest_st00_func_801164A8(void) {
+void functest_st00_Stg_breakable_tip_over(void) {
     static const u8 flags[]={0,0x20,0x40,0x60,0xff};
     static const s32 values[]={-2147483647-1,-4096,-1,0,1,4096,2147483647};
     u8 saved[WIN],savedfx[sizeof effects];
-    FtGenHook *oldgen=ft_hook_st00_func_801164A8,*olddebris=ft_hook_debris;
+    FtGenHook *oldgen=ft_hook_st00_Stg_breakable_tip_over,*olddebris=ft_hook_debris;
     FtRotY *oldy=ft_hook_RotMatrixY;FtScaleMat *oldscale=ft_hook_ScaleMatrix;
     unsigned n,f,v,k,i,serial=0;
     memcpy(saved,ps1ram+REC,WIN);memcpy(savedfx,ps1ram+FX,sizeof savedfx);
-    ft_hook_st00_func_801164A8=generic;ft_hook_debris=debris;ft_hook_RotMatrixY=rotate_y;ft_hook_ScaleMatrix=scale;
+    ft_hook_st00_Stg_breakable_tip_over=generic;ft_hook_debris=debris;ft_hook_RotMatrixY=rotate_y;ft_hook_ScaleMatrix=scale;
     for(n=0;n<256;n++) for(f=0;f<5;f++) for(v=0;v<7;v++) for(k=0;k<8;k++) {
         for(i=0;i<WIN;i++) expected[i]=(u8)(i*37+serial);
         for(i=0;i<sizeof effects;i++) effects[i]=(u8)(i*29+serial);
@@ -88,8 +88,8 @@ void functest_st00_func_801164A8(void) {
         put32(expected+0x18,0x1000);put32(expected+0x1c,0);put32(expected+0x20,0x1000);put32(expected+0x24,0);put32(expected+0x28,0x1000);
         phase=allocations=0;mask=k;spawn=0;root_result=values[(v+1)%7];angle_result=values[(v+2)%7];
         sine_result=values[(v+3)%7];cosine_result=values[(v+4)%7];
-        st00__func_801164A8((StgRec *)(ps1ram+REC));check(7);FT_CHECK(allocations==(spawn?3u:0u));serial++;
+        st00__Stg_breakable_tip_over((StgRec *)(ps1ram+REC));check(7);FT_CHECK(allocations==(spawn?3u:0u));serial++;
     }
-    ft_hook_st00_func_801164A8=oldgen;ft_hook_debris=olddebris;ft_hook_RotMatrixY=oldy;ft_hook_ScaleMatrix=oldscale;
+    ft_hook_st00_Stg_breakable_tip_over=oldgen;ft_hook_debris=olddebris;ft_hook_RotMatrixY=oldy;ft_hook_ScaleMatrix=oldscale;
     memcpy(ps1ram+REC,saved,WIN);memcpy(ps1ram+FX,savedfx,sizeof savedfx);
 }

@@ -725,7 +725,7 @@ void functest_st06_func_80108F6C(void);
 
 void functest_st06_func_80114988(void);
 
-void functest_st00_func_801164A8(void);
+void functest_st00_Stg_breakable_tip_over(void);
 
 void functest_st00_func_80114170(void);
 
@@ -875,7 +875,7 @@ void functest_st0e_Stg_title_controller_init(void);
 
 
 void functest_st1a_func_8010EB74(void);
-void functest_st1a_func_8010FB10(void);
+void functest_st1a_Stg_enemy_hit_step(void);
 
 void functest_st1a_func_8010D914(void);
 
