@@ -144,7 +144,7 @@ void func_8010303C(StgRec *arg0);
 void func_80103088(StgRec *arg0);
 void Stg_start_animation_17(StgRec *arg0);
 void func_80103120(StgRec *arg0);
-void func_8010316C(StgRec *arg0);
+void Stg_start_animation_19(StgRec *arg0);
 void func_801031B8(StgRec *arg0);
 void func_801031F8(StgRec *arg0);
 void func_80103230(StgRec *arg0);
