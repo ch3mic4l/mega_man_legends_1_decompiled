@@ -5,7 +5,7 @@
 ## m7-swfix11 (swfix lane, r1): main's next easiest functions
 
 Converted (MATCHING, 12 functions): `func_800629F0`, `func_80062A50`, `func_80062C6C` (`game_8006259C.c`), `func_80068290`, `func_80068BE4` (`game_envelope.c`), `func_80047CD8` (`game_80047318.c`),
-`func_800130D0` (`game.c`), `func_800459C0`, `func_80045AB4`, `func_80045BC8` (`game_80043F34.c`), `func_8001F8DC` (`game_8001F23C.c`), `func_80042A40` (`game_800426F8.c`).
+`func_800130D0` (`game.c`), `func_800459C0`, `func_80045AB4`, `func_80045BC8` (`game_80043F34.c`), `func_8001F8DC` (`game_8001F23C.c`), `Weapon_step_special_recoil` (`game_800426F8.c`).
 
 What made the matches:
 
@@ -25,7 +25,7 @@ What made the matches:
   (an `s32` angle local, as formlint wants).
 - **`func_800130D0`** (`PCopen`/`PCread`/`PCclose` development loader): matched at the first try; the incoming `a0` is the file name (`char *name`), so there is no move before the call, and the thread slot is re-read from
   `D_801F8300` for the last call (the symbol), after being read through `MEMMAP_PTR(THREAD_CURRENT)` earlier (the literal).
-- `func_8001F8DC` (a jump-table switch) and `func_80042A40` (a phase switch with a fall-through pair) matched at the first try.
+- `func_8001F8DC` (a jump-table switch) and `Weapon_step_special_recoil` (a phase switch with a fall-through pair) matched at the first try.
 
 The ones that stay `INCLUDE_ASM`:
 

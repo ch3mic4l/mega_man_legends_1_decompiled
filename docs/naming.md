@@ -592,6 +592,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x80042A40` | `Weapon_step_special_recoil` (was `func_80042A40`) | func | Weapon_special_handlers slot 3 at linked entry 0x8008A098. Starts negative forward speed at the row attack frame and passes the decaying speed to Actor_move_local. Clears the weapon request when its animation ends. |
 | `0x80036D40` | `Chase_step_toward_object` (was `func_80036D40`) | func | Nearobj_pick_nearest steps four 0x14-byte records in D_8009A300. The routine resolves the stored object ID, steers the slot toward that object, checks collisions and signals arrival through the stored word. The native fixture checks the full step, half-step collision probe and arrival flag. |
 | `0x8005C868` | `Hud_weapon_charge_dispatch` (was `func_8005C868`) | func | The HUD frame handler passes record 1 every frame. D_8008D7C0 has one entry, the normal weapon charge updater. |
 | `0x8005C8A4` | `Weapon_refill_normal_row_one` (was `func_8005C8A4`) | func | D_8008D7C0 slot 0. While normal weapon row 1 is selected, restores its +0x4FA halfword to its configured maximum on the HUD timer. func_80040B68 gates firing on that halfword; func_80035724 spends it on weapon effects. |

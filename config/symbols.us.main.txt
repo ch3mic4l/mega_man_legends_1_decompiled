@@ -446,3 +446,4 @@ Weapon_refill_normal_row_one = 0x8005C8A4; // type:func
 Weapon_charge_selected_special = 0x8005DAEC; // type:func
 Moji_cmd_B3_wait_weapon_charge = 0x800561E8; // type:func
 Chase_step_toward_object = 0x80036D40; // type:func
+Weapon_step_special_recoil = 0x80042A40; // type:func
