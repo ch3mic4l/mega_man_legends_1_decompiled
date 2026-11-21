@@ -44,7 +44,7 @@ void functest_func_8006227C(void);
 void functest_Camera_reset_behind_player(void);
 void functest_func_80067B7C(void);
 void functest_func_80030D30(void);
-void functest_func_80035C90(void);
+void functest_Actor_select_forward_target(void);
 void functest_Effect_scale_start(void);
 void functest_func_8002D9A0(void);
 void functest_Effect_draw_radial_mesh(void);

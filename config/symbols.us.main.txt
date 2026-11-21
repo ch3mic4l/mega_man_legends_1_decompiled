@@ -834,3 +834,4 @@ Map_step_stage_marker = 0x8005DCB4; // type:func
 Map_overlay_tile_address = 0x8009878C;
 Map_overlay_stage_row = 0x80098794;
 Map_overlay_visited_address = 0x8009882C;
+Actor_select_forward_target = 0x80035C90; // type:func

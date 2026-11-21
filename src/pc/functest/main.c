@@ -134,7 +134,7 @@ static const struct {
     {"Camera_reset_behind_player", functest_Camera_reset_behind_player},
     {"func_80067B7C", functest_func_80067B7C},
     {"func_80030D30", functest_func_80030D30},
-    {"func_80035C90", functest_func_80035C90},
+    {"Actor_select_forward_target", functest_Actor_select_forward_target},
     {"Effect_scale_start", functest_Effect_scale_start},
     {"func_8002D9A0", functest_func_8002D9A0},
     {"Effect_draw_radial_mesh", functest_Effect_draw_radial_mesh},

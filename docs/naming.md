@@ -599,6 +599,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x80035C90` | `Actor_select_forward_target` (was `func_80035C90`) | func | The two actor-pool scans filter by flags, distance and a turned half-plane. The function returns the record whose normalized direction has the best qualifying forward dot product, or null if neither pool qualifies. |
 | `main 0x8009882C` | `Map_overlay_visited_address` (was `D_8009882C`) | data | `func_8005DC10` takes the PS1 bitmap address from the selected stage row. `Map_clear_near_bits` clears visited cell bits and `Map_view_draw_cells` reads those bits. |
 | `main 0x80098794` | `Map_overlay_stage_row` (was `D_80098794`) | data | `func_8005DC10` stores the stage and substage table match. `Map_clear_near_bits`, `Map_stage_marker_draw` and `Map_view_draw_cells` use this row for bounds, origins and stride. |
 | `main 0x8009878C` | `Map_overlay_tile_address` (was `D_8009878C`) | data | Stage setup supplies this PS1 address to `func_8005DC10`. `Map_view_draw_cells` reads the row-major tile byte here to select a texture cell. |
