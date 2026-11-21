@@ -5116,3 +5116,4 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st17 0x8010A6D0` | `St17_step_orbit_actor` | func | Behaviour (m7-stgsingle10 r1). D_8011BCD4 slot 1 follows the initializer. Dispatches through D_8011BCE0 at f09 and refreshes the eight entries through func_8010A884. |
 | `st15 0x801004EC` | `St15_cue_step_first_actor_phases_2_and_3` | func | Behaviour (m7-stgsingle10 r1). D_80102A78 entry at 0x80102A94. Both ticks act on the first scene link. |
 | `st15 0x8010031C` | `St15_cue_request_1_and_enable_actor_trio` | func | Behaviour (m7-stgsingle10 r1). D_80102A78 entry at 0x80102A7C. The same layout is used by St15_cue_place_and_enable_actors. |
+| `st16 0x80100A08` | `St16_cue_request_0A_and_switch_actor_flags` | func | Behaviour (m7-stgsingle10 r1). D_80103AD4[3] in the flight cue list. Request setup at 0x80100970 writes the id and code into the D_800C356x block. |
