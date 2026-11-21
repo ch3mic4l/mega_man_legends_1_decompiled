@@ -123,7 +123,7 @@ void func_80032488(void *rec);
 void func_80102DD8(void *, void *);
 extern u32 D_8011A420[];
 void func_801028E8(ObjHdr *h);
-void func_8010295C(StgRec *arg0);
+void St0b_init_variant_script_actor(StgRec *arg0);
 extern s32 D_800C4C58;
 void func_80102AA8(StgRec *arg0);
 void func_80102B30(StgRec *arg0);

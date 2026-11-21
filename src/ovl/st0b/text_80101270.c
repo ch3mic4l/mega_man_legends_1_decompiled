@@ -941,26 +941,25 @@ void func_801028E8(ObjHdr *h) {
     func_80102DD8((StgRec *)h, p);
 }
 
-/* Writes f158, f15C and f15E (one word store), sets bit 1 of f00, calls func_8002F9C4, then switches on D_800C4C50 (0, 3 or 5): starts animation
- * 8, 0xA or 0xB (func_800322A8), calls func_80102D90 with 3, 4 or 7 and sets f09 to 1, 3 or 4. Cases 3 and 5 also place the object at
- * (0x104, 0x14, 0xD2). Sets the state to 0 and advances f0D. */
-void func_8010295C(StgRec *rec) {
-    StgTabRec *tab;
+/* Registers the actor and uses the scene variant to select its opening
+ * animation and script. Variants 3 and 5 also set its starting position. */
+void St0b_init_variant_script_actor(StgRec *rec) {
+    StgTabRec *scripts;
 
     rec->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, &rec->f03);
-    tab = (StgTabRec *)rec->f4E0;
+    scripts = (StgTabRec *)rec->f4E0;
     switch (D_800C4C50) {
     case 0:
         func_800322A8((u8 *)rec, 8, 0);
-        func_80102D90(rec, tab, 3);
+        func_80102D90(rec, scripts, 3);
         rec->f09 = 1;
         break;
     case 3:
         func_800322A8((u8 *)rec, 0xA, 0);
-        func_80102D90(rec, tab, 4);
+        func_80102D90(rec, scripts, 4);
         rec->pos.x = 0x104;
         rec->pos.y = 0x14;
         rec->pos.z = 0xD2;
@@ -968,7 +967,7 @@ void func_8010295C(StgRec *rec) {
         break;
     case 5:
         func_800322A8((u8 *)rec, 0xB, 0);
-        func_80102D90(rec, tab, 7);
+        func_80102D90(rec, scripts, 7);
         rec->pos.x = 0x104;
         rec->pos.y = 0x14;
         rec->pos.z = 0xD2;
