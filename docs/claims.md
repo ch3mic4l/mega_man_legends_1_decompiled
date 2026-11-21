@@ -1338,6 +1338,14 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle9 r1: st00 text_80118B1C.c 80118FF4, the first ruin palette-animation initializer and direct references | in progress |
 | farmhits (lane1) | m7-stgsingle9 r1: st05 text_80113E6C.c 80115E98, route exit selector with its local callers, prototype and existing PC wrapper | in progress |
 | farmhits (lane1) | m7-stgsingle9 r1: st05 text_80113E6C.c 80114DB8, 80114FF4, 801151E8, Downtown actor route walk callbacks and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st05 text_8010AECC.c 8010BFF8, Downtown flag waypoint walk and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st05 text_8010AECC.c 8010C1F4, Downtown variant actor initializer and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st05 text_80116F7C.c 8011777C, Downtown delayed waypoint walk and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st05 text_8011A194.c 801267B0, Downtown timed offset effect and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st06 text_8011146C.c 8011232C, City Hall scene flag waypoint walk and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st06 text_80117290.c 80117DF4, City Hall flyer release step and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st05 text_8011A194.c 8012656C, Downtown scripted player pad sequence and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st05 text_8011A194.c 801251FC, Downtown slot actor tumble and direct references | in progress |
 
 ## Coordination point: `game_80037534.c`
 
