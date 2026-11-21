@@ -130,7 +130,7 @@ extern u32 D_801060BC[];
 void Stg_near_mode6_run(StgRec *obj);
 void Stg_near_mode6_begin(StgRec *rec);
 void Stg_near_mode6_behind_wait(StgRec *r);
-void func_80103084(StgRec *r);
+void Stg_near_mode6_behind_end(StgRec *r);
 extern u32 D_801060D4[];
 void Stg_near_mode7_run(StgRec *obj);
 u32 func_8003A13C(void);

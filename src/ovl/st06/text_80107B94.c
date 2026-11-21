@@ -1889,9 +1889,10 @@ void Stg_near_mode6_behind_wait(StgRec *r) {
     }
 }
 
-/* When fA7 < 0 (signed): sets fAC to func_8010BC10(f02) and then to sub f2 (the second store
+/* State 5 of near-actor mode 6: when the animation ends, restores the saved animation and hands the actor back to its mode f0D & 7.
+ * When fA7 < 0 (signed): sets fAC to func_8010BC10(f02) and then to sub f2 (the second store
  * replaces the first), ORs the sub flags with 2 and sets f09 to f0D & 7. */
-void func_8010B458(StgRec *r) {
+void Stg_near_mode6_behind_end(StgRec *r) {
     if (r->fA7 < 0) {
         r->fAC = func_8010BC10(r->f02);
         r->fAC = r->sub.f2;

@@ -610,7 +610,7 @@ void Stg_near_mode5_face_end(StgRec *arg0);
 void Stg_near_mode6_run(StgRec *arg0);
 void Stg_near_mode6_begin(StgRec *arg0);
 void Stg_near_mode6_behind_wait(StgRec *arg0);
-void func_8010B458(StgRec *arg0);
+void Stg_near_mode6_behind_end(StgRec *arg0);
 void Stg_near_mode7_run(StgRec *arg0);
 void func_8010B658(StgRec *arg0);
 void func_8010B6E0(StgRec *arg0);

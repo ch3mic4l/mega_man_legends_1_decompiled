@@ -44,3 +44,4 @@ Stg_near_mode5_face_track = 0x80109038; // type:func
 Stg_near_mode5_face_end = 0x8010910C; // type:func
 Stg_near_mode6_begin = 0x8010920C; // type:func
 Stg_near_mode6_behind_wait = 0x80109360; // type:func
+Stg_near_mode6_behind_end = 0x801093B0; // type:func
