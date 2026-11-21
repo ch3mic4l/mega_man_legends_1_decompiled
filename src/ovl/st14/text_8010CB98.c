@@ -2042,7 +2042,7 @@ extern s16 D_800B5206[];
 /* Updates an object that a hit can launch along the player's heading.
  * Steps clamped velocity and flashes the colour while active. On a hit
  * or expiry, starts the effect and releases the record.
- * Same body as st00's func_8010F9F4 (tools/families.py). */
+ * Same body as st00's Stg_step_launched_object_blink_out (tools/families.py). */
 /* FAKEMATCH(frame-pad, edited body): unused local sizes the original frame (2026-11-07). */
 void func_80110130(StgRec *rec) {
     s32 unused_frame[4]; /* unused: the original's frame has these 16 bytes */

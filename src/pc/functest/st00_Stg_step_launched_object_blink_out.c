@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic records and frame tables. st00/text_8010A9C8/func_8010F9F4.s has the same asm as st09 func_801131FC
+/* DATA-OK: synthetic records and frame tables. st00/text_8010A9C8/Stg_step_launched_object_blink_out.s has the same asm as st09 func_801131FC
  * (the 660 B family): a copy of that one's test with st00's tables and callees (ft_hook_st00_fm3). Model derived from st09
  * func_801131FC's assembly, including each mask, velocity gate, table arm,
  * signed timer/flicker boundary and effect allocation result. Guarded full
@@ -11,7 +11,7 @@
 #include "plwork.h"
 #include <stdint.h>
 #include <string.h>
-void st00__func_8010F9F4(StgRec *);
+void st00__Stg_step_launched_object_blink_out(StgRec *);
 extern u16 D_8011C81C[],D_8011C81E[],D_8011C834[],D_8011C836[];
 #define BASE 0x140000u
 #define SIZE 0x420u
@@ -100,9 +100,9 @@ static void run(u32 flags,u8 state,u32 motion,u16 z,u8 variant,u8 selector,u8 ti
     if(flags&0x20000000) pending=0;
     else if(flags&(state?0x1C000000:0x1A000000)) { p32(0x9C,0); pending=6; }
     else { common(); }
-    st00__func_8010F9F4((StgRec *)R); FT_CHECK(pending==10); image();
+    st00__Stg_step_launched_object_blink_out((StgRec *)R); FT_CHECK(pending==10); image();
 }
-void functest_st00_func_8010F9F4(void) {
+void functest_st00_Stg_step_launched_object_blink_out(void) {
     static const u32 flags[]={0,1,0x02000000,0x04000000,0x08000000,0x10000000,0x20000000,0x3E000000,1u<<31};
     static const u8 timers[]={0x80,0xFF,0,1,2,14,15,16,29,30,31,127};
     static const s32 trig[]={-4096,0,1,4096,0x01000000};

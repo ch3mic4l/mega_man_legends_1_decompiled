@@ -440,8 +440,8 @@ the native tests place synthetic tables there, `make pc-gtemat` runs the real EX
 
 m7-userpath22 (decomp lane, r1): `func_8005D528` matched, `func_8003DC5C` (an 8-way phase `switch` of a player record) and `func_8004AC8C` (the speed-sign
 helper of the player's hit/slide code) FUNCTIONAL with their tests (house rules: whole-RAM and scratchpad images, flawed asm-order models, seeded cases,
-mutation runs). The play path now stops at `pc_missing_func: st00:func_8010F9F4` (660 B asm, a per-frame update of an st00 record; 12 of 21 presses down); the
-user, scripted and Continue paths reach `frames 40000`. Next: `st00:func_8010F9F4` (a near-match is within 4 lines; otherwise FUNCTIONAL with a test), then
+mutation runs). The play path now stops at `pc_missing_func: st00:Stg_step_launched_object_blink_out` (660 B asm, a per-frame update of an st00 record; 12 of 21 presses down); the
+user, scripted and Continue paths reach `frames 40000`. Next: `st00:Stg_step_launched_object_blink_out` (a near-match is within 4 lines; otherwise FUNCTIONAL with a test), then
 the next stop.
 
 m7-userpath22 (decomp lane, r2): the review's two findings. `func_8003DC5C`'s phase-0 index is `8 * (s32)(s8)+0x112` (no left shift of a negative byte; a
@@ -451,7 +451,7 @@ entries with `__real_` aliases, `func_8001A008` through its own `__wrap_`): orde
 the scratchpad, the GTE and the rest of the RAM, against the asm-order model and a literal list per fixture row, plus change-then-restore controls on one input of
 one real call (all rejected). `func_8004AC8C` is a leaf and needs no such boundary.
 
-m7-userpath23 (decomp lane, r1): `st00:func_8010F9F4`, `func_80040764`, `Weapon_dispatch_normal` and `func_80042F78` matched; `Player_start_hit_effect` and `func_80031598` FUNCTIONAL with
+m7-userpath23 (decomp lane, r1): `st00:Stg_step_launched_object_blink_out`, `func_80040764`, `Weapon_dispatch_normal` and `func_80042F78` matched; `Player_start_hit_effect` and `func_80031598` FUNCTIONAL with
 tests (`FUNCTEST_FX_WRAPS` in `tools/pc/configure_pc.py` observes the two helpers of `Player_start_hit_effect` at their entry). The play path now stops at `pc_missing_func: func_800437F8`
 (660 B asm; 13 of 21 presses down); the user, scripted and Continue paths reach `frames 40000`. Next: `func_800437F8` (660 B: a near-match attempt, then FUNCTIONAL with a test),
 then the next stop. `func_80031598` and its siblings `func_80031418`, `func_80031498`, `func_80031518` look like a -G0 part of `game_8001F23C.c`: a D1 gate for the user (`docs/hard-ptrorder.md`).

@@ -2840,7 +2840,7 @@ void st06__Stg_integrate_clamped_velocity(StgRec *a) { if (ft_hook_st06_d4) ft_h
 s32 st06__func_8011DC0C(StgRec *a) { return ft_hook_st06_d4 ? (s32)ft_hook_st06_d4(FTG_ST06_D4_DC0C, FTG_ARG(a), 0, 0) : __real_st06__func_8011DC0C(a); }
 void st06__func_8011DF9C(StgRec *a, StgFx *b) { if (ft_hook_st06_d4) ft_hook_st06_d4(FTG_ST06_D4_DF9C, FTG_ARG(a), FTG_ARG(b), 0); else __real_st06__func_8011DF9C(a, b); }
 
-/* st00_func_8010F674.c, st00_func_8010F9F4.c (m7-fakematch3): the same three callees in st00; private, inactive for every other test. */
+/* st00_func_8010F674.c, st00_Stg_step_launched_object_blink_out.c (m7-fakematch3): the same three callees in st00; private, inactive for every other test. */
 FtGenHook *ft_hook_st00_fm3;
 void __real_st00__Stg_integrate_clamped_velocity(StgRec *a);
 s32 __real_st00__func_8010FDD4(StgRec *a);
@@ -2849,7 +2849,7 @@ void st00__Stg_integrate_clamped_velocity(StgRec *a) { if (ft_hook_st00_fm3) ft_
 s32 st00__func_8010FDD4(StgRec *a) { return ft_hook_st00_fm3 ? (s32)ft_hook_st00_fm3(FTG_ST00_FM3_FDD4, FTG_ARG(a), 0, 0) : __real_st00__func_8010FDD4(a); }
 void st00__func_80110164(StgRec *a, StgFx *b) { if (ft_hook_st00_fm3) ft_hook_st00_fm3(FTG_ST00_FM3_0164, FTG_ARG(a), FTG_ARG(b), 0); else __real_st00__func_80110164(a, b); }
 
-/* st05/st0a/st0b/st14 copies of st00_func_8010F674.c / st00_func_8010F9F4.c (m7-fakematch4): the same three callees; private, inactive for every other test. */
+/* st05/st0a/st0b/st14 copies of st00_func_8010F674.c / st00_Stg_step_launched_object_blink_out.c (m7-fakematch4): the same three callees; private, inactive for every other test. */
 FtGenHook *ft_hook_fm4;
 void __real_st05__Stg_integrate_clamped_velocity(StgRec *a);
 s32 __real_st05__func_801224C8(StgRec *a);

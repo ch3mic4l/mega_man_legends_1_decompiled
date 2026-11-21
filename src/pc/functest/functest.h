@@ -473,7 +473,7 @@ void functest_st02_Stg_step_sequences_cd(void);
 void functest_st02_func_80100694(void);
 void functest_st02_Stg_scene_pair_start(void);
 void functest_st02_Stg_scene_step_start(void);
-void functest_st00_func_80112F70(void);
+void functest_st00_St00_place_at_actor_point(void);
 void functest_st02_Stg_glow_draw(void);
 void functest_st02_func_80103F08(void);
 void functest_st02_func_80101FD8(void);
@@ -957,7 +957,7 @@ void functest_st08_Stg_leash_obj_init(void);
 void functest_st01_Stg_title_sprite_update(void);
 void functest_st06_func_8011D4AC(void);
 void functest_st00_func_8010F674(void);
-void functest_st00_func_8010F9F4(void);
+void functest_st00_Stg_step_launched_object_blink_out(void);
 
 void functest_st14_func_8010EFF8(void);
 void functest_st10_Stg_leash_obj_init(void);

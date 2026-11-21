@@ -1,6 +1,6 @@
 /* DATA-OK: test file, not game data (record offsets and synthetic values only). */
-/* Equivalence test of the FUNCTIONAL `func_80112F70` of the st00 overlay (src/ovl/st00/text_80111718.c; the C symbol of the PC build is st00__func_80112F70): it sets the matrix of a
- * record to the rotation of 0x400 about x and places the record by the actor of slot 0. The expectation comes from the original asm (func_80112F70.s of the matching build's split),
+/* Equivalence test of the FUNCTIONAL `St00_place_at_actor_point` of the st00 overlay (src/ovl/st00/text_80111718.c; the C symbol of the PC build is st00__St00_place_at_actor_point): it sets the matrix of a
+ * record to the rotation of 0x400 about x and places the record by the actor of slot 0. The expectation comes from the original asm (St00_place_at_actor_point.s of the matching build's split),
  * read instruction by instruction and written as `model()` over an image of ps1ram, independent of the C:
  *   words +0x18, +0x20, +0x28 := 0x1000; words +0x1C, +0x24, +0x2C, +0x30, +0x34 := 0; the SVECTOR {0x400, 0, 0} on the stack; RotMatrix(&vec, record + 0x18);
  *   with A = the word at D_800C4C6C: halfword +0x38 := lhu(A + 0x180) - 0x14, +0x3A := lhu(A + 0x182), +0x3C := lhu(A + 0x184); word +0x40 := 0x02808080.
@@ -19,7 +19,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void st00__func_80112F70(StgRec *rec);
+void st00__St00_place_at_actor_point(StgRec *rec);
 
 #define REC 0x00170000u
 #define PSMASK 0x1FFFFFu
@@ -165,7 +165,7 @@ static void run_case(void) {
     memcpy(init_scr, g_scratch, PS1_SCRATCH_SIZE);
 
     g_nlog = 0;
-    st00__func_80112F70((StgRec *)(ps1ram + REC));
+    st00__St00_place_at_actor_point((StgRec *)(ps1ram + REC));
     memcpy(c_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(c_scr, g_scratch, PS1_SCRATCH_SIZE);
     memcpy(c_log, g_log, sizeof g_log);
@@ -192,7 +192,7 @@ static void run_case(void) {
     ncases++;
 }
 
-void functest_st00_func_80112F70(void) {
+void functest_st00_St00_place_at_actor_point(void) {
     static const u16 EDGE[] = {0, 1, 0x13, 0x14, 0x15, 0x7FFF, 0x8000, 0xFFEC, 0xFFFF};
     unsigned i, j;
 
@@ -216,14 +216,14 @@ void functest_st00_func_80112F70(void) {
         run_case();
     }
     ft_hook_RotMatrix = NULL;
-    printf("func_80112F70: %d cases (%d with the x halfword >= 0x8000); flawed models rejected:", ncases, nhi);
+    printf("St00_place_at_actor_point: %d cases (%d with the x halfword >= 0x8000); flawed models rejected:", ncases, nhi);
     for (i = 0; i < F_NFLAW; i++) {
         printf(" %u", rejected[i]);
     }
     printf("\n");
     for (i = 0; i < F_NFLAW; i++) {
         if (rejected[i] == 0) {
-            fprintf(stderr, "func_80112F70: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
+            fprintf(stderr, "St00_place_at_actor_point: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
         }
         FT_CHECK(rejected[i] > 0);
     }

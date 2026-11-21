@@ -385,7 +385,7 @@ static const struct {
     {"st02_func_80100694", functest_st02_func_80100694},
     {"st02_Stg_scene_pair_start", functest_st02_Stg_scene_pair_start},
     {"st02_Stg_scene_step_start", functest_st02_Stg_scene_step_start},
-    {"st00_func_80112F70", functest_st00_func_80112F70},
+    {"st00_St00_place_at_actor_point", functest_st00_St00_place_at_actor_point},
     {"st02_Stg_glow_draw", functest_st02_Stg_glow_draw},
     {"st02_func_80103F08", functest_st02_func_80103F08},
     {"st02_func_80101FD8", functest_st02_func_80101FD8},
@@ -935,7 +935,7 @@ static const struct {
     {"st01_Stg_title_sprite_update", functest_st01_Stg_title_sprite_update},
     {"st06_func_8011D4AC", functest_st06_func_8011D4AC},
     {"st00_func_8010F674", functest_st00_func_8010F674},
-    {"st00_func_8010F9F4", functest_st00_func_8010F9F4},
+    {"st00_Stg_step_launched_object_blink_out", functest_st00_Stg_step_launched_object_blink_out},
 
     {"st14_func_8010EFF8", functest_st14_func_8010EFF8},
     {"st10_Stg_leash_obj_init", functest_st10_Stg_leash_obj_init},
