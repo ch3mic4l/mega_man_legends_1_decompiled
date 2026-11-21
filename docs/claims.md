@@ -1201,6 +1201,8 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | mml-coder4 (lane4) | m7-stgsingle7 r1: st14/text_8010CB98.c cell box predicate 80113084 and its message call sites only | in progress |
 | mml-coder4 (lane4) | m7-stgsingle7 r1: st1a/text_80127AE4.c kind 0x3B phase entry 801283CC and its declaration only | in progress |
 | mml-coder4 (lane4) | m7-stgsingle7 r1: st1e/text.c address clarification for the two ending cue tick comments above: 801005B0 and 80100664 | in progress |
+| lane4 | m7-stgsingle7 r1: st14 `text_8010CB98.c` message-box callbacks `80113110/80113148/801131A4/801131F0` | in progress |
+| mml-coder4 (lane4) | m7-stgsingle7 r1: st17 `text_8010702C.c` group 09 scene-script callback `80108040` and its PC fixture bindings | in progress |
 
 ## Coordination point: `game_80037534.c`
 
