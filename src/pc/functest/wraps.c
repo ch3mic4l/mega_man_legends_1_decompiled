@@ -1825,7 +1825,7 @@ FTS_TYPES(_SsSndPlay_8007013c)
 FtGenHook *ft_hook_ldr;
 void __real_Cd_pause_drive(void);
 void __real_Cd_set_mode(u8 mode);
-void __real_func_8001CF98(s32 file);
+void __real_Cd_ring_read_start(s32 file);
 void __real_Cd_request_finish(void);
 void __real_func_8001B33C(void);
 void __real_LoadImage(RECT *rect, u8 *p);
@@ -1848,11 +1848,11 @@ void Cd_set_mode(u8 mode) {
         __real_Cd_set_mode(mode);
     }
 }
-void func_8001CF98(s32 file) {
+void Cd_ring_read_start(s32 file) {
     if (ft_hook_ldr != NULL) {
         ft_hook_ldr(FTL_OPEN, file, 0, 0);
     } else {
-        __real_func_8001CF98(file);
+        __real_Cd_ring_read_start(file);
     }
 }
 void Cd_request_finish(void) {

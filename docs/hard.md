@@ -322,7 +322,7 @@ a `CdFileEntry *ent` pointer (31 lines). The first three give 22 differing lines
 `D_80098A98` and `dest` in `s1`, `s0`, `s2`, where the original uses only `s0` (the table offset `file * 12`) and `s1` (`dest`), loads `D_80098814` into
 `a1` first of all and rebuilds both addresses before each later call. Left as `INCLUDE_ASM` (a functest would need the three CD calls mocked).
 
-### func_8001CF98 (`src/main/game_80017618.c`, 0xE0 bytes)
+### Cd_ring_read_start (`src/main/game_80017618.c`, 0xE0 bytes)
 **MATCHING since m7-farmperm3 (2026-10-23)**: a farm permuter best (score 10): the read position `D_80098814` held in a local before the flag-clearing loop. The history follows.
 
 FUNCTIONAL since decomp7-r1 (`NON_MATCHING` C; the ring flags are cleared by index; the match state below stands).

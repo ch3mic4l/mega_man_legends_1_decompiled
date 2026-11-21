@@ -32,7 +32,7 @@ compiler behaviour, 14 of its 22 rows under 400 B) and, across clusters, the con
 
 Reduced case (`la` of the same array before two calls at `-O2 -G0`): cc1 CSEs the symbol address into `$16` across the
 calls; with `-fno-expensive-optimizations` (or `-O1`) it emits `la` again before each call, as the original does in
-main `func_8001CC7C`, `Cd_supervise`, `func_8001CF98`, `func_8001B89C`. Twelve other cc1 flags (`-fno-rerun-cse-after-loop`,
+main `func_8001CC7C`, `Cd_supervise`, `Cd_ring_read_start`, `func_8001B89C`. Twelve other cc1 flags (`-fno-rerun-cse-after-loop`,
 `-fno-cse-follow-jumps`/`-skip-blocks`, `-fno-schedule-insns`, `-fno-caller-saves`, `-fforce-addr`, `-mgpopt`, `-G8`,
 `-fno-defer-pop`, `-fno-function-cse`, ...) keep the CSE. This is the 2026-09-30 observation of `docs/compiler.md`
 ("-fno-expensive-optimizations, observed and not adopted"), whose decision says to revisit "if functions in other files

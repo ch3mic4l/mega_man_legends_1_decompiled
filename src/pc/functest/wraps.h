@@ -710,7 +710,7 @@ enum { FTL_PAUSE = 1, FTL_MODE, FTL_OPEN, FTL_FINISH, FTL_B33C, FTL_LOADIMAGE, F
 extern FtGenHook *ft_hook_ldr;
 void Cd_pause_drive(void);
 void Cd_set_mode(u8 mode);
-void func_8001CF98(s32 file);
+void Cd_ring_read_start(s32 file);
 void Cd_request_finish(void);
 
 /* The near-object pair appender, recorded by shl_0d_func_800D8D08. */

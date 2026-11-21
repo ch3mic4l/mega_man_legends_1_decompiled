@@ -2503,7 +2503,7 @@ extern RECT D_8009BE48; /* the rectangle LoadImage is given */
 extern s32 D_800C5604[];
 extern s32 D_800987A8; /* the ring slot being consumed */
 extern u32 D_80098A54; /* the current record's type */
-void func_8001CF98(s32 file);
+void Cd_ring_read_start(s32 file);
 
 void func_8001BB4C(void) {
     RECT *rect;
@@ -2539,7 +2539,7 @@ void func_8001BB4C(void) {
             D_80098828 -= 1;
             return;
         }
-        func_8001CF98(CD_CUR()->file);
+        Cd_ring_read_start(CD_CUR()->file);
         D_800988D0 = 0;
         D_800987A8 = 0;
         D_80098828 = 0;
@@ -3100,20 +3100,22 @@ void Cd_ready_cb_buffer(u8 intr, u8 *result) {
 
 
 
-/* Like func_8001CC7C, for the ring-buffer reader: clear the ring flags and the write index, set up the position and size of file `file` and install Cd_ready_cb_ring.
- * MATCHING (m7-farmperm3, a farm permuter best of score 10): the read position is held in a local `pos` taken before the flag-clearing loop. */
 void Cd_ready_cb_ring(u8 intr, u8 *result);
 
-void func_8001CF98(s32 file) {
-    u8 *pos;
-    s32 i;
+/* Starts a ReadN for the ring loader's file. Resets the ring and transfer
+ * state, sets the starting sector and byte count, and installs Cd_ready_cb_ring.
+ * MATCHING (m7-farmperm3, farm best score 10): the local read position
+ * pointer holds the value loaded before the flag-clearing loop. */
+void Cd_ring_read_start(s32 file_index) {
+    u8 *read_position;
+    s32 slot_index;
     s32 lba;
 
-    pos = D_80098814;
-    for (i = 0; i < 10; i++) {
-        Cd_ring_flags[i] = 0;
+    read_position = D_80098814;
+    for (slot_index = 0; slot_index < 10; slot_index++) {
+        Cd_ring_flags[slot_index] = 0;
     }
-    lba = Cd_file_table[file].lba;
+    lba = Cd_file_table[file_index].lba;
     D_800988C0 = 1;
     D_80098B42 = 7;
     Cd_error_flags = 0;
@@ -3121,8 +3123,8 @@ void func_8001CF98(s32 file) {
     D_80098964 = 0;
     Cd_ring_write_idx = 0;
     D_80098A7C = lba;
-    CdIntToPos(lba, pos);
-    D_8009881C = Cd_file_table[file].size;
+    CdIntToPos(lba, read_position);
+    D_8009881C = Cd_file_table[file_index].size;
     CdReadyCallback(Cd_ready_cb_ring);
     Cd_control_b_retry(6, D_80098814, D_80098A98);
 }

@@ -592,6 +592,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x8001CF98` | `Cd_ring_read_start` (was `func_8001CF98`) | func | CD ring reader func_8001BB4C calls it in state 2. Sets the file LBA/size and empty-ring state, installs Cd_ready_cb_ring and issues ReadN with the position parameter. |
 | `0x80029A38` | `Actor_draw_pools_10C` (was `func_80029A38`) | func | The frame renderer func_80027678 calls it for the two 0x10C-byte actor pools. Dispatches visible slots through D_800898D0, whose targets draw their primitives from the supplied position. |
 | `0x80029B10` | `Actor_draw_pool_48` (was `func_80029B10`) | func | The next pass of func_80027678, using the same renderer table for the 64 0x48-byte slots at D_800A3B40. |
 | `0x80029B94` | `Actor_draw_pool_50` (was `func_80029B94`) | func | The next pass of func_80027678, using the same renderer table for the 32 0x50-byte slots at D_800BF118. |
