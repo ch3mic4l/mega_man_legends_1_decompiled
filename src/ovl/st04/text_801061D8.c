@@ -944,13 +944,13 @@ INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80107264);
 #endif
 
 
-/* State 0: f37E = 0; target f37C/f380 come from D_8010CA7C/7E/80/82 when f03 == 0, else pos.x and pos.z - 0x100; turn magnitude by func_80031BEC, f64 = |turn| >> 3, f4 = 8, the halfword at +0x350 = 0, then falls through into state 1.
- * State 1: count f4 down, sub flags |= 1 at <= 0; then always turn f56 by func_80031BEC toward the target at +0x34 of the group. */
-void func_8010754C(StgRec *obj) {
-    StgTail348 *t = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
+/* Faces the selected sentinel gate waypoint over eight ticks and sets the completion bit. The
+ * alternate path turns toward a point just ahead of the actor. */
+void Stg_step_sentinel_gate_face_waypoint(StgRec *obj) {
+    StgTail348 *tail = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     SVECTOR *pos;
     SVECTOR *target;
-    s32 turn;
+    s32 remaining_turn;
 
     switch (obj->state) {
     case 0:
@@ -968,22 +968,22 @@ void func_8010754C(StgRec *obj) {
             obj->f380 = obj->pos.z - 0x100;
         }
         pos = (SVECTOR *)&obj->pos;
-        target = (SVECTOR *)((u8 *)t + 0x34); /* PS1-layout */
-        /* |turn|: the call is repeated in each arm, as in the original (a shared call folds differently) */
+        target = (SVECTOR *)((u8 *)tail + 0x34); /* PS1-layout */
+        /* |remaining_turn|: the call is repeated in each arm, as in the original (a shared call folds differently) */
         if (func_80031BEC(pos, target, obj->f56, 0x800) < 0) {
-            turn = -func_80031BEC(pos, target, obj->f56, 0x800);
+            remaining_turn = -func_80031BEC(pos, target, obj->f56, 0x800);
         } else {
-            turn = func_80031BEC(pos, target, obj->f56, 0x800);
+            remaining_turn = func_80031BEC(pos, target, obj->f56, 0x800);
         }
-        obj->f64 = (u32)turn >> 3;
-        t->f4 = 8;
-        *(s16 *)((u8 *)t + 8) = 0; /* PS1-layout */
+        obj->f64 = (u32)remaining_turn >> 3;
+        tail->f4 = 8;
+        *(s16 *)((u8 *)tail + 8) = 0; /* PS1-layout */
     case 1:
-        t->f4--;
-        if (t->f4 <= 0) {
-            t->flags |= 1;
+        tail->f4--;
+        if (tail->f4 <= 0) {
+            tail->flags |= 1;
         }
-        obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)((u8 *)t + 0x34), obj->f56, obj->f64)) & 0xFFF; /* PS1-layout */
+        obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)((u8 *)tail + 0x34), obj->f56, obj->f64)) & 0xFFF; /* PS1-layout */
         break;
     }
 }
