@@ -44,7 +44,7 @@ Measurements use `tools/diff.py` APIs (`compile_at_g(..., None, nonmatching=True
 |---|---|
 | st02 `func_80100A28` | not a defined FUNCTIONAL symbol (MATCHING) |
 | st03 `func_8010641C` | active-lane exact family: st05:Stg_turn_relative_to_player |
-| st03 `func_8010885C` | active-lane exact family: st04:Stg_near_mode2_pick, st05:Stg_near_mode2_pick, st08:Stg_near_mode2_pick, st0c:Stg_near_mode2_pick, st0d:func_801060A4, st10:func_80103010, st11:func_801022CC, st13:func_80109BEC, st1a:func_8010A218 |
+| st03 `func_8010885C` | active-lane exact family: st04:Stg_near_mode2_pick, st05:Stg_near_mode2_pick, st08:Stg_near_mode2_pick, st0c:Stg_near_mode2_pick, st0d:Stg_near_mode2_pick, st10:func_80103010, st11:func_801022CC, st13:func_80109BEC, st1a:func_8010A218 |
 | st03 `func_80108EC0` | active-lane exact family: st04:Stg_wander_pick, st05:Stg_wander_pick, st08:Stg_wander_pick, st0c:Stg_wander_pick, st0d:Stg_wander_pick, st10:Stg_wander_pick, st11:Stg_wander_pick, st13:Stg_wander_pick, st1a:Stg_wander_pick |
 | st03 `Stg_intro_step` | active-lane exact family: st08:func_80108D18, st10:Stg_intro_step, st13:func_80110E1C |
 | st03 `func_801125F8` | active-lane exact family: st05:func_8012478C, st1a:func_80120950 |
@@ -66,8 +66,8 @@ Measurements use `tools/diff.py` APIs (`compile_at_g(..., None, nonmatching=True
 | st0e `func_80104058` | not a defined FUNCTIONAL symbol |
 | st0e `func_80106288` | not a defined FUNCTIONAL symbol (MATCHING) |
 | st0e `func_80108090` | not a defined FUNCTIONAL symbol |
-| st0f `func_80101C4C` | active-lane exact family: st04:Stg_near_mode2_pick, st05:Stg_near_mode2_pick, st08:Stg_near_mode2_pick, st0c:Stg_near_mode2_pick, st0d:func_801060A4, st10:func_80103010, st11:func_801022CC, st13:func_80109BEC, st1a:func_8010A218 |
-| st12 `func_801027E0` | active-lane exact family: st04:Stg_near_mode2_pick, st05:Stg_near_mode2_pick, st08:Stg_near_mode2_pick, st0c:Stg_near_mode2_pick, st0d:func_801060A4, st10:func_80103010, st11:func_801022CC, st13:func_80109BEC, st1a:func_8010A218 |
+| st0f `func_80101C4C` | active-lane exact family: st04:Stg_near_mode2_pick, st05:Stg_near_mode2_pick, st08:Stg_near_mode2_pick, st0c:Stg_near_mode2_pick, st0d:Stg_near_mode2_pick, st10:func_80103010, st11:func_801022CC, st13:func_80109BEC, st1a:func_8010A218 |
+| st12 `func_801027E0` | active-lane exact family: st04:Stg_near_mode2_pick, st05:Stg_near_mode2_pick, st08:Stg_near_mode2_pick, st0c:Stg_near_mode2_pick, st0d:Stg_near_mode2_pick, st10:func_80103010, st11:func_801022CC, st13:func_80109BEC, st1a:func_8010A218 |
 | st12 `func_80105DA0` | active-lane exact family: st08:func_80108D18, st10:Stg_intro_step, st13:func_80110E1C |
 | st14 `func_801023E4` | active-lane exact family: st13:func_80105F14 |
 | st14 `func_8010335C` | active-lane exact family: st13:func_80106E8C |
@@ -92,7 +92,7 @@ Measurements use `tools/diff.py` APIs (`compile_at_g(..., None, nonmatching=True
 | st17 `func_8011338C` | not a defined FUNCTIONAL symbol (MATCHING) |
 | st17 `func_8011896C` | not a defined FUNCTIONAL symbol (MATCHING) |
 | st1b `Stg_intro_step` | active-lane exact family: st08:func_80108D18, st10:Stg_intro_step, st13:func_80110E1C |
-| st1c `func_801010C0` | active-lane exact family: st04:Stg_near_mode2_pick, st05:Stg_near_mode2_pick, st08:Stg_near_mode2_pick, st0c:Stg_near_mode2_pick, st0d:func_801060A4, st10:func_80103010, st11:func_801022CC, st13:func_80109BEC, st1a:func_8010A218 |
+| st1c `func_801010C0` | active-lane exact family: st04:Stg_near_mode2_pick, st05:Stg_near_mode2_pick, st08:Stg_near_mode2_pick, st0c:Stg_near_mode2_pick, st0d:Stg_near_mode2_pick, st10:func_80103010, st11:func_801022CC, st13:func_80109BEC, st1a:func_8010A218 |
 
 ## Retry results
 

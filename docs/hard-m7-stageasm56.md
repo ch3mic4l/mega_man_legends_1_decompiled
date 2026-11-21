@@ -85,7 +85,7 @@ The new row-step pair shares an independent byte-offset assembly model, includin
 | st0c `func_801084C8` | `src/pc/functest/st0a_func_8010B548.c` |
 | st0c `func_80109974` | `src/pc/functest/st0c_func_80109974.c` |
 | st0d `func_801042D0` | `src/pc/functest/st0d_func_801042D0.c` |
-| st0d `func_801060A4` | `src/pc/functest/st0d_func_801060A4.c` |
+| st0d `func_801060A4` | `src/pc/functest/st0d_Stg_near_mode2_pick.c` |
 | st0d `func_80108040` | `src/pc/functest/st0d_func_80108040.c` |
 | st0d `func_801085AC` | `src/pc/functest/st0d_Stg_row_table_alloc.c` |
 | st0d `func_80109324` | `src/pc/functest/st0d_func_80109324.c` |
