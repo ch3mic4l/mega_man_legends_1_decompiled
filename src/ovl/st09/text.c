@@ -731,8 +731,9 @@ void Stg_obj_links_release(StgRec *h) {
     func_80031988(PS1_P(u8, *(u32 *)(base + 0x370) /* PS1-layout */));
 }
 
-/* State machine on state. 0: state = 1, fAC = 0, f32C = 0x1E, f330 = 0, falls into 1: counts the halfword at +0x32C down and sets mask 1 of the halfword at +0x328 once it is below 0. */
-void func_80101780(StgRec *r) {
+/* Entry 0 of the f09 table of the linked-object actor (init Stg_obj_init_links): animation 0 for 0x1E frames, then the done flag (group mask 1).
+ * Also in st1d. */
+void Stg_obj_links_idle_wait(StgRec *r) {
     u16 *g = (u16 *)((u8 *)r + 0x328); /* PS1-layout: the group at 0x328 as halfwords */
 
     switch (r->state) {
