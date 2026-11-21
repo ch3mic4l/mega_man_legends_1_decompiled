@@ -1197,53 +1197,54 @@ void func_80112C9C(StgRec *rec) {
 extern u32 D_800C4C6C[]; /* main's table of actor addresses */
 SVECTOR *ApplyMatrixSV(MATRIX *m, SVECTOR *v0, SVECTOR *v1); /* v1 = m * v0, halfword vectors in and out (no HLE yet) */
 
-/* Calls func_80031988(rec) first when f0C is set. Then rebuilds the record's matrix from the orientation of the actor in slot 0 of
- * D_800C4C6C (turned about x and scaled), places the record at a fixed offset in that actor's frame and sets its colour word. */
-void func_80112D14(StgRec *rec) {
+/* Rebuilds the attachment matrix from actor slot 0, with a fixed
+ * quarter turn about X and scale. Places it at a fixed offset in
+ * the actor's frame and sets the draw colour. */
+void St00_step_slot0_offset_attachment(StgRec *rec) {
     /* PS1-layout: the words at 0x18..0x34 of the record hold a MATRIX, the halfwords at 0x38..0x3C a position */
-    s32 *w = (s32 *)rec;
-    u8 *act;
-    VECTOR sc;
-    SVECTOR ang;
-    SVECTOR res;
-    MATRIX rot;
-    MATRIX mul;
+    s32 *words = (s32 *)rec;
+    u8 *actor;
+    VECTOR scale;
+    SVECTOR angles;
+    SVECTOR offset;
+    MATRIX rotation;
+    MATRIX combined;
 
     if (rec->f0C != 0) {
         func_80031988((u8 *)rec);
     }
-    act = PS1_P(u8, D_800C4C6C[0]); /* PS1-layout: the actor at slot 0 */
-    ang.vx = 0x400;
-    ang.vy = 0;
-    ang.vz = 0;
-    RotMatrix(&ang, &rot);
-    MulMatrix0((MATRIX *)(act + 0x2A0), &rot, &mul);
-    /* MulMatrix0 leaves mul's translation alone, so the three words copied to 0x2C..0x34 below are stack contents on the PS1. Nothing uses
+    actor = PS1_P(u8, D_800C4C6C[0]); /* PS1-layout: the actor at slot 0 */
+    angles.vx = 0x400;
+    angles.vy = 0;
+    angles.vz = 0;
+    RotMatrix(&angles, &rotation);
+    MulMatrix0((MATRIX *)(actor + 0x2A0), &rotation, &combined); /* PS1-layout: actor matrix at +0x2A0 */
+    /* MulMatrix0 leaves combined's translation alone, so the three words copied to 0x2C..0x34 below are stack contents on the PS1. Nothing uses
      * them: the model draw functions (D_800898D0: Model_draw_placed and the three behind Stg_model_draw_colour_attributes/B2C8/BD48) take the block at +0x14 and use
      * only its +0 head, the rotation at +4..0x15, +0x24 position, +0x2A, +0x2C colour and +0x30 (Model_draw_placed's asm loads 0x18..0x23 of the
      * block only to copy them into stack words it never reads again; measured in Redux, docs/pc-port.md "matrix_trans_zero: measured"), the
      * handlers beside this one that build the same matrix write 0 there (func_80112C9C) or leave the old words (func_80112E80), and no
      * rotation call on the record (RotMatrix, RotMatrixY, ScaleMatrix) touches them. So the PC gives them a defined value. */
-    PC_HOOK(matrix_trans_zero, &mul);
-    PS1_SET_HALF_PAIR_WORD(rec->pos.z, rec->pos.w, ((s32 *)&mul)[0]);
-    w[7] = ((s32 *)&mul)[1];
-    w[8] = ((s32 *)&mul)[2];
-    w[9] = ((s32 *)&mul)[3];
-    w[10] = ((s32 *)&mul)[4];
-    w[11] = ((s32 *)&mul)[5];
-    w[12] = ((s32 *)&mul)[6];
-    w[13] = ((s32 *)&mul)[7];
-    sc.vz = 0x8000;
-    sc.vy = 0x8000;
-    sc.vx = 0x8000;
-    ScaleMatrix((MATRIX *)&w[6], &sc);
-    ang.vx = 0x50;
-    ang.vy = 0;
-    ang.vz = -0x140;
-    ApplyMatrixSV(&mul, &ang, &res);
-    rec->f38.x = res.vx + *(u16 *)(act + 0x198); /* PS1-layout */
-    rec->f38.y = res.vy + *(u16 *)(act + 0x19A); /* PS1-layout */
-    rec->f38.z = res.vz + *(u16 *)(act + 0x19C); /* PS1-layout */
+    PC_HOOK(matrix_trans_zero, &combined);
+    PS1_SET_HALF_PAIR_WORD(rec->pos.z, rec->pos.w, ((s32 *)&combined)[0]);
+    words[7] = ((s32 *)&combined)[1];
+    words[8] = ((s32 *)&combined)[2];
+    words[9] = ((s32 *)&combined)[3];
+    words[10] = ((s32 *)&combined)[4];
+    words[11] = ((s32 *)&combined)[5];
+    words[12] = ((s32 *)&combined)[6];
+    words[13] = ((s32 *)&combined)[7];
+    scale.vz = 0x8000;
+    scale.vy = 0x8000;
+    scale.vx = 0x8000;
+    ScaleMatrix((MATRIX *)&words[6], &scale);
+    angles.vx = 0x50;
+    angles.vy = 0;
+    angles.vz = -0x140;
+    ApplyMatrixSV(&combined, &angles, &offset);
+    rec->f38.x = offset.vx + *(u16 *)(actor + 0x198); /* PS1-layout */
+    rec->f38.y = offset.vy + *(u16 *)(actor + 0x19A); /* PS1-layout */
+    rec->f38.z = offset.vz + *(u16 *)(actor + 0x19C); /* PS1-layout */
     rec->f40 = 0x02808080;
 }
 
@@ -1255,11 +1256,11 @@ void func_80112E80(StgRec *rec) {
     u8 *actor;
     VECTOR scale;
     SVECTOR angle;
-    /* result and product are unused: frame slots shared with the sibling func_80112D14, whose asm frame holds its res and mul live at the
+    /* result and product are unused: frame slots shared with the sibling St00_step_slot0_offset_attachment, whose asm frame holds its res and mul live at the
      * same sp+0x28 and sp+0x50 */
     SVECTOR result;
     MATRIX rotation;
-    MATRIX product; /* the sibling func_80112D14's slot */
+    MATRIX product; /* the sibling St00_step_slot0_offset_attachment's slot */
 
     actor = PS1_P(u8, D_800C4C6C[0]);
     angle.vx = 0x400;
@@ -1284,7 +1285,7 @@ void func_80112E80(StgRec *rec) {
 void St00_place_at_actor_point(StgRec *rec) {
     MATRIX *matrix = (MATRIX *)((u8 *)rec + 0x18); /* PS1-layout: the record's MATRIX at 0x18..0x37 (func_80112E80 builds it with MulMatrix0) */
     StgRec *actor = PS1_P(StgRec, D_800C4C6C[0]);
-    /* sc, res, rot and mul are unused: frame slots of the same-file sibling func_80112D14, whose asm frame holds its sc, res, rot and mul at
+    /* sc, res, rot and mul are unused: frame slots of the same-file sibling St00_step_slot0_offset_attachment, whose asm frame holds its sc, res, rot and mul at
      * the same sp+0x10, sp+0x28, sp+0x30 and sp+0x50, around the same ang at sp+0x20 (local area sp+0x10..0x6F in both) */
     VECTOR scale;
     SVECTOR angle;

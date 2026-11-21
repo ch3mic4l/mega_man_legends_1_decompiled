@@ -478,7 +478,7 @@ void func_80112C84(StgRec *rec);
 void func_80112C9C(StgRec *rec);
 extern u32 D_800C4C6C[]; /* main's table of actor addresses */
 SVECTOR *ApplyMatrixSV(MATRIX *m, SVECTOR *v0, SVECTOR *v1); /* v1 = m * v0, halfword vectors in and out (no HLE yet) */
-void func_80112D14(StgRec *rec);
+void St00_step_slot0_offset_attachment(StgRec *rec);
 void func_80112E80(StgRec *rec);
 /* The matrix at 0x18 becomes the rotation of 0x400 about x (func_80112E80's rotation without the actor's matrix); the position is the halfwords
  * at 0x180..0x184 of the actor at slot 0 (x less 0x14), the colour 0x02808080. */
