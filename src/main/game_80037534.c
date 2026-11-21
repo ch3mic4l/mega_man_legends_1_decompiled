@@ -2056,24 +2056,25 @@ s32 func_8003B2D4(s32 stage, s32 rec) {
     }
 }
 
-/* The choice recorded for the stage window record `rec` (a 2-bit field in the group's bitmap D_800BD3B8, set by Stage_choice_set): -1 for no record or no group in this stage, 0 when the record's
- * object halfword has no id (its low 12 bits), else the choice 0..3. */
-s32 func_8003B360(s32 rec) {
-    s32 grp;
-    u8 *row;
-    u32 word;
+/* Read the two-bit choice that Stage_choice_set packs for this IDX record.
+ * Return -1 for a negative index or group and 0 if the record's object ID
+ * is zero. The group comes from the currently loaded stage. */
+s32 func_8003B360(s32 record_index) {
+    s32 group;
+    u8 *group_choices;
+    u32 choice_word;
 
-    if (rec < 0) {
+    if (record_index < 0) {
         return -1;
     }
-    grp = D_80089F04[Game_stage[0]];
-    if (grp < 0) {
+    group = D_80089F04[Game_stage[0]];
+    if (group < 0) {
         return -1;
     }
-    if ((*(u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX) + 6 + rec * 12) & 0xFFF) != 0) { /* PS1-layout: the halfword at +6 of record rec */
-        row = (u8 *)D_800BD3B8 + ((u32)grp << 9);
-        word = *((u32 *)row + (rec >> 4));
-        switch ((word >> ((rec & 0xF) * 2)) & 3) {
+    if ((*(u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX) + 6 + record_index * 12) & 0xFFF) != 0) { /* PS1-layout: IDX object halfword at +6 */
+        group_choices = (u8 *)D_800BD3B8 + ((u32)group << 9);
+        choice_word = *((u32 *)group_choices + (record_index >> 4));
+        switch ((choice_word >> ((record_index & 0xF) * 2)) & 3) {
         case 1:
             return 1;
         case 0:
