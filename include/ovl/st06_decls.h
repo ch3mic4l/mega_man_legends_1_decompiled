@@ -586,7 +586,7 @@ void Stg_near_mode1_turn_home(StgRec *arg0);
 void Stg_near_mode1_blocked_wait(StgRec *arg0);
 void Stg_near_mode1_anim_wait(StgRec *arg0);
 void Stg_near_mode2_run(StgRec *arg0);
-void func_80109FEC(StgRec *arg0);
+void Stg_near_mode2_begin(StgRec *arg0);
 void func_8010A020(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
 void func_8010A4B8(StgRec *arg0);

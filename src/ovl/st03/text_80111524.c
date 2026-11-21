@@ -149,7 +149,7 @@ void Stg_near_mode1_blocked_wait(StgRec *rec);
 void Stg_near_mode1_anim_wait(StgRec *rec);
 extern u32 D_80116F44[];
 void Stg_near_mode2_run(StgRec *obj);
-void func_80108828(StgRec *rec);
+void Stg_near_mode2_begin(StgRec *rec);
 extern u8 D_80116F70[][16];
 extern u8 D_80116F60[];
 void func_8010885C(StgRec *rec);

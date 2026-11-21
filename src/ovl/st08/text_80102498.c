@@ -791,8 +791,9 @@ void Stg_near_mode2_run(StgRec *obj) {
     PS1_FN(StgFn, D_80113990[obj->state])(obj);
 }
 
-/* Sets f35C, f35E, f362, f46 and f48 to 0, f366 and f360 to f0E << 3, and state++. */
-void func_80103838(StgRec *r) {
+/* State 0 of near-actor mode 2 (the table of Stg_near_mode2_run): sets up the to-and-fro walk.
+ * Sets f35C, f35E, f362, f46 and f48 to 0, f366 and f360 to f0E << 3, and state++. */
+void Stg_near_mode2_begin(StgRec *r) {
     u8 state = r->state;
     u8 e = r->f0E;
     s16 v;
