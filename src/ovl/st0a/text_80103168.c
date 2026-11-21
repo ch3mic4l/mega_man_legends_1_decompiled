@@ -1864,8 +1864,8 @@ void func_8010611C(StgRec *hdr) {
 
 /* State 4 of the wander mode: walks in a circle (heading + 0x80 a frame) until the countdown f350 ends; a player in front starts the turn away (state 6).
  * When Stg_player_in_front_box(rec, 0x40, 0x64) is nonzero: f360 = state, f362 = (u8)fAC, state = 6 and
- * fAC = func_801072E0(f02); otherwise decrements f350 and sets state = 1 when it reaches 0.
- * After the if/else, always func_8002FEA4(rec, f44, 0, 0) and f56 = (f56 + 0x80) & 0xFFF. */
+ * fAC = func_801072E0(f02), and it does not move that frame; otherwise it decrements f350 (state = 1 when it reaches 0), then moves
+ * by func_8002FEA4(rec, f44, 0, 0) and turns f56 = (f56 + 0x80) & 0xFFF (both only in this else branch). */
 void Stg_wander_circle(StgRec *r) {
     if (Stg_player_in_front_box(r, 0x40, 0x64)) {
         r->f360 = r->state;
