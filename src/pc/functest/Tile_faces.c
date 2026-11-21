@@ -4,9 +4,9 @@
 #define LT_OTW 0x800u
 #include "rendtest.h"
 
-extern void func_80021B14(u8 *, SVECTOR *, u32);
-extern void func_8002235C(u8 *, SVECTOR *, u32);
-extern u32 __real_func_80022A94(void);
+extern void Tile_draw(u8 *, SVECTOR *, u32);
+extern void Tile_draw_subdivided(u8 *, SVECTOR *, u32);
+extern u32 __real_Tile_split_quad(void);
 extern u32 D_800BADB0[];
 extern void __real_pc_gte_cmd(u32);
 #define IN 0x140000u
@@ -36,7 +36,7 @@ void __wrap_pc_gte_cmd(u32 op) {
     }
     __real_pc_gte_cmd(op);
 }
-u32 func_80022A94(void) {
+u32 Tile_split_quad(void) {
     u32 r;
     Callback *cb = NULL;
     if (active) {
@@ -45,7 +45,7 @@ u32 func_80022A94(void) {
         rt_grab(&cb->pre);
         trace->e[trace->n++].op = 0; /* marker interleaves callback and GTE order */
     }
-    r = __real_func_80022A94();
+    r = __real_Tile_split_quad();
     if (cb) { rt_grab(&cb->post); cb->ret = r; }
     return r;
 }
@@ -117,7 +117,7 @@ static void model(u32 flags, int sub, int mutant) {
             ta = mr32(uv); tb = mr32(uv+4);
             if (mutant != 5) { sw32(0x180, ta); sw32(0x184, tb); }
             if (sub) {
-                u32 r = func_80022A94();
+                u32 r = Tile_split_quad();
                 if (!(word & CHAIN)) head = r;
                 goto next;
             }
@@ -183,8 +183,8 @@ void functest_Tile_faces(void) {
         model(flags[f],sub,0); active=0; rt_grab(&expected);
         FT_CHECK(rt_outside_same("Tile_faces","model"));
         rt_put(&before); trace=&traces[1]; active=1;
-        if (sub) func_8002235C(ps1ram+IN,(SVECTOR *)(ps1ram+POS),flags[f]);
-        else func_80021B14(ps1ram+IN,(SVECTOR *)(ps1ram+POS),flags[f]);
+        if (sub) Tile_draw_subdivided(ps1ram+IN,(SVECTOR *)(ps1ram+POS),flags[f]);
+        else Tile_draw(ps1ram+IN,(SVECTOR *)(ps1ram+POS),flags[f]);
         active=0; rt_grab(&actual);
         FT_CHECK(rt_outside_same("Tile_faces","C"));
         d=rt_diff(&actual,&expected);

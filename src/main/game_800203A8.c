@@ -335,7 +335,7 @@ void func_800221E0(void);
  * and cosines, and Map_scan_columns (yaw bit 10 of D_800A3A12 - 0x200 clear) or Map_scan_rows draws the map with them. Then every nonzero tile of
  * the skip window's rows and columns goes to Map_cell_cull with its screen position, the work area STAGE_CLEAR_LOW_FIRST gets its bits
  * cleared (func_8001782C) and func_800221E0 runs. */
-void func_80020BB4(void) {
+void Map_draw_tiles(void) {
     s32 s, c, a, k, yaw, left, right, top, bottom, x, y;
     s32 w0, w1, r0, r1, q0, q1;
     SVECTOR pos;
@@ -442,7 +442,7 @@ void func_80020BB4(void) {
 #undef SP_U32
 #undef ABS
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80020BB4);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Map_draw_tiles);
 #endif
 
 extern s16 D_800A3A12[]; /* one halfword (outside the gp window) */
@@ -452,7 +452,7 @@ extern s16 D_800A3A12[]; /* one halfword (outside the gp window) */
 #define SP_U8(o) (*(u8 *)MEMMAP_PTR(SCRATCHPAD(o)))
 #define SP_U32(o) (*(u32 *)MEMMAP_PTR(SCRATCHPAD(o)))
 
-/* func_80020BB4 selects this yaw quadrant and supplies the map bounds. Walks columns,
+/* Map_draw_tiles selects this yaw quadrant and supplies the map bounds. Walks columns,
  * clips each row span using the scratchpad slopes and skips the scratchpad window.
  * Sends nonzero tiles and their world points to Map_cell_cull, which fills in each height.
  * MATCHING (m7-lane6big16): the vy store dropped and the tile indexed column first, then row. */
@@ -529,7 +529,7 @@ extern s16 D_800A3A12[]; /* one halfword (outside the gp window) */
 #define SP_U16(o) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(o)))
 #define SP_U8(o) (*(u8 *)MEMMAP_PTR(SCRATCHPAD(o)))
 
-/* func_80020BB4 selects this yaw quadrant and supplies the map bounds. Walks rows,
+/* Map_draw_tiles selects this yaw quadrant and supplies the map bounds. Walks rows,
  * clips each column span using the scratchpad slopes and skips the scratchpad window.
  * Sends nonzero tiles and their world points to Map_cell_cull, which fills in each height.
  * MATCHING (m7-farmperm3, a farm permuter hit): the tile's x position is computed from x in each iteration (a running sum stepped by 0x200 left the column loop 5 lines off). */
@@ -605,14 +605,14 @@ extern u32 D_8009886C[], D_800BBE50[]; /* the queue of packed points func_800221
 extern u32 D_80139F04[];             /* a table of record addresses in the stage overlay window */
 extern u8 D_800C0DC0[];
 void func_8002196C(s32 x, s32 y, s32 tile);
-void func_80021B14(u8 *src, SVECTOR *pos, u32 flags);
+void Tile_draw(u8 *src, SVECTOR *pos, u32 flags);
 
 /* Marks or draws the grid cell (x, y) of tile `tile` at the world point pos, which has its height written first (a positive tile: the halfword
  * +2 of its 12-byte record at the table whose address is in scratchpad 0x4C; else minus half its bits 8..12). The point is rotated with the GTE;
  * its depth over 4 (clamped at 0), times 106 / 64, plus the halfword pad of pos is the reach: a point whose rotated x is outside +-reach is dropped, as is one
  * deeper than the halfword at scratchpad 0x76. A negative tile goes to func_8002196C; a positive one sets its bit (0x80000000 >> (tile & 0x1F)) in the
  * word (tile >> 5) of the bitmap at STAGE_CLEAR_LOW_FIRST, or of the one 0x100 bytes on when the depth is under the halfword at scratchpad 4.
- * Called for every nonzero map tile by the map walk func_80020BB4 and its two quadrant loops Map_scan_columns / Map_scan_rows; func_80020BB4 then
+ * Called for every nonzero map tile by the map walk Map_draw_tiles and its two quadrant loops Map_scan_columns / Map_scan_rows; Map_draw_tiles then
  * clears from the first bitmap the bits the second has (func_8001782C). What the two bitmaps select in the drawer is not established. */
 void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos) {
     s32 mac[3];
@@ -659,7 +659,7 @@ void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos) {
 /* m7-mainfix1: 24 differing lines, 420/424 B; independent assembly model
  * and mutant checks in src/pc/functest/func_8002196C.c. */
 /* A tile at the grid cell (x, y) with height tile bits 8..12 (a negative tile): its point is rotated, and by depth it is queued (under 0x401: the
- * packed word x << 24 | y << 16 | tile into D_800BBE50, up to 0x80 of them, for func_800221E0), or drawn now with func_80021B14 on the
+ * packed word x << 24 | y << 16 | tile into D_800BBE50, up to 0x80 of them, for func_800221E0), or drawn now with Tile_draw on the
  * record at the pointer +0x18 (0x401..0xAF0, the tile unmasked), +0x1C (0xAF1..0x1C20) or +0x20 (beyond), of the record table (bit 7 of the tile
  * selects D_80139F04's entry by (tile << 1) & 0xF8, else the STG chunk), with the fog word at scratchpad 0x138 from the byte table D_800C0DC0
  * and the translation of scratchpad 0x1C set (0x30 put back after). */
@@ -707,7 +707,7 @@ void func_8002196C(s32 x, s32 y, s32 tile) {
     }
     fog[2] = D_800C0DC0[(mac[2] / 512) & 0x1F] << 16; /* the fog word, scratchpad 0x138 */
     gte_ctc2_tv(MEMMAP_PTR(SCRATCHPAD(0x1C)));
-    func_80021B14(PS1_P(u8, p) + 8, &v, tile & 0xFFFF);
+    Tile_draw(PS1_P(u8, p) + 8, &v, tile & 0xFFFF);
     gte_ctc2_tv(MEMMAP_PTR(SCRATCHPAD(0x30)));
 }
 #else
@@ -733,7 +733,7 @@ PS1_LAYOUT(TilePacket, 40);
 
 /* Draws a tile's packed faces at pos into the scratchpad packet buffer and OT.
  * Flags select rotation, mirroring and UV sources; GTE projects and depth-cues.
- * The subdivision variant stages corners/UVs for func_80022A94. A culled quad
+ * The subdivision variant stages corners/UVs for Tile_split_quad. A culled quad
  * ends that variant's list. A chain requires an earlier surviving head. */
 static inline void Tile_faces(u8 *src, SVECTOR *pos, u32 flags, s32 sub) {
     extern u32 D_800BADB0[];
@@ -802,7 +802,7 @@ static inline void Tile_faces(u8 *src, SVECTOR *pos, u32 flags, s32 sub) {
         mac0 = gte_mfc2(24);
         if (mac0 <= 0 && !(face_flags & 0x40000000)) {
             if (sub && !(face_flags & 0x20000000)) {
-                return; /* func_8002235C: a culled one-sided quad ends the whole list (func_80021B14 goes on) */
+                return; /* Tile_draw_subdivided: a culled one-sided quad ends the whole list (Tile_draw goes on) */
             }
             if (!(face_flags & 0x10000000)) {
                 head = 0;
@@ -868,7 +868,7 @@ static inline void Tile_faces(u8 *src, SVECTOR *pos, u32 flags, s32 sub) {
                 SW(0x184) = tb;
                 if (sub) {
                     /* the subdividing draw takes the face from scratchpad, links it and moves the write pointer itself */
-                    TilePacket *last = PS1_P(TilePacket, func_80022A94());
+                    TilePacket *last = PS1_P(TilePacket, Tile_split_quad());
 
                     if (!(face_flags & 0x10000000)) {
                         head = last;
@@ -920,12 +920,12 @@ static inline void Tile_faces(u8 *src, SVECTOR *pos, u32 flags, s32 sub) {
 #undef SPAD
 
 #ifdef NON_MATCHING
-/* Draws the tile at src at pos with Tile_faces, without the subdivision variant (func_8002235C is the one with it). */
-void func_80021B14(u8 *src, SVECTOR *pos, u32 flags) {
+/* Draws the tile at src at pos with Tile_faces, without the subdivision variant (Tile_draw_subdivided is the one with it). */
+void Tile_draw(u8 *src, SVECTOR *pos, u32 flags) {
     Tile_faces(src, pos, flags, 0);
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80021B14);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Tile_draw);
 #endif
 
 #ifdef NON_MATCHING
@@ -936,11 +936,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80021B14);
  * once). Left: the pad store, and the record table's index added as `addu $at, idx, $at` (a numeric address's expansion, not a symbol's). */
 extern u32 D_8009886C[], D_800BBE50[], D_80139F04[]; /* D_80139F04: a table in the stage overlay window */
 extern u8 D_800C0DC0[];
-void func_8002235C(u8 *src, SVECTOR *pos, u32 flags);
+void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags);
 
 /* For each of the D_8009886C packed words w of D_800BBE50 (x = bits 31..24, z = bits 23..16, y = bits 12..8, i.e. a point in the
  * stage's grid): rotates the point with the GTE matrix and its translation, picks a record (the table D_80139F04 when bit 7 is set, else the
- * STG chunk), takes the pointer at its +0x18 and calls func_8002235C on the record behind it (+8) and the point, with the
+ * STG chunk), takes the pointer at its +0x18 and calls Tile_draw_subdivided on the record behind it (+8) and the point, with the
  * translation of scratchpad 0x1C set and the depth-scaled word at scratchpad 0x138 stored (the byte table D_800C0DC0 by depth / 0x200). The translation
  * of scratchpad 0x30 is put back after each call. */
 void func_800221E0(void) {
@@ -977,7 +977,7 @@ void func_800221E0(void) {
         z = out[2];
         fog[2] = (u32)D_800C0DC0[(z / 0x200) & 0x1F] << 16; /* the fog word, scratchpad 0x138 */
         gte_ctc2_tv(MEMMAP_PTR(SCRATCHPAD(0x1C)));
-        func_8002235C(PS1_P(u8, p) + 8, &v, tile);
+        Tile_draw_subdivided(PS1_P(u8, p) + 8, &v, tile);
         gte_ctc2_tv(MEMMAP_PTR(SCRATCHPAD(0x30)));
     }
 }
@@ -988,23 +988,23 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_800221E0);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 
-/* The same tile draw as func_80021B14 for a tile with the subdivision variant: the corners' screen xy are also kept in scratchpad 0x150..0x15C, and a face
- * with flags bit 7 is not drawn here but by func_80022A94 (from the scratchpad: the corners, the colour of 0x144 and the two uv words at 0x180 / 0x184), which links
+/* The same tile draw as Tile_draw for a tile with the subdivision variant: the corners' screen xy are also kept in scratchpad 0x150..0x15C, and a face
+ * with flags bit 7 is not drawn here but by Tile_split_quad (from the scratchpad: the corners, the colour of 0x144 and the two uv words at 0x180 / 0x184), which links
  * its primitives and moves the write pointer itself and returns the one that heads the chain. (Called from func_800221E0 with the tile word as flags.) */
-void func_8002235C(u8 *src, SVECTOR *pos, u32 flags) {
+void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags) {
     Tile_faces(src, pos, flags, 1);
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002235C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Tile_draw_subdivided);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand; the native test src/pc/functest/func_80022A94.c (pc_functest: literal rows, the asm as a model, random scenes, controls). */
+/* FUNCTIONAL: equivalence checked against the asm by hand; the native test src/pc/functest/Tile_split_quad.c (pc_functest: literal rows, the asm as a model, random scenes, controls). */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 #define SW(o) (*(u32 *)SPAD(o))
 
-/* Proposed name `Tile_grid_draw` (the rename waits for the match: the INCLUDE_ASM side and the test harness key on `func_80022A94`).
- * The subdividing tile draw's second half (called by func_8002235C's face loop for a face with flags bit 7, after Tile_faces has put the face in scratchpad): splits the
+/* Tile_split_quad (m7-fnname1; proposed earlier as `Tile_grid_draw`): the tile twin of Model_split_quad.
+ * The subdividing tile draw's second half (called by Tile_draw_subdivided's face loop for a face with flags bit 7, after Tile_faces has put the face in scratchpad): splits the
  * quad (corners at 0x1A0, 8 bytes each, uv bytes at 0x180) into a 3 x 3 grid. The five new points are the midpoints M01, M02, M13, M23 and the centre C (halved sums
  * of the corners' halfwords, the uv bytes the same: C.u from M01 and M23 but C.v from M02 and M13, as the original does); two RTPTs project them (the screen words go to
  * 0x160 M01, 0x164 M02, 0x168 C, 0x16C M13, 0x170 M23, next to the corners' at 0x150..0x15C; the uv bytes to 0x188..0x191). Then four POLY_FT4 (0x28 bytes, the quads
@@ -1012,7 +1012,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002235C);
  * each, colour word 0x140 = 0x144 without bit 27, drawn only when NCLIP says front) come off the write pointer at 0x70, the clut and tpage words from 0x1C0 / 0x1C4 / 0x138.
  * The primitives are chained one to the next; the chain's last (a triangle, else the fourth quad) takes the old link of the word at the address in 0x178 (a slot or the
  * head primitive Tile_faces chains behind), and that word then links the first quad. Returns the fourth quad's address (which heads a chained face). */
-u32 func_80022A94(void) {
+u32 Tile_split_quad(void) {
     SVECTOR *corner = SPAD(0x1A0);
     SVECTOR mid[3];
     u8 *uv_byte = SPAD(0x180);
@@ -1123,7 +1123,7 @@ u32 func_80022A94(void) {
 #undef SW
 #undef SPAD
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80022A94);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Tile_split_quad);
 #endif
 
 /* Fills the eleven 0x38-byte records at D_800BBA90 from the halfword tables that `tables` lists (a zero entry skips its
@@ -1416,7 +1416,7 @@ extern u8 D_80097C90[], D_800C0DC0[], D_8009CF88[]; /* D_8009CF88: 32 slots of 0
 extern s32 D_800D9BE4[], D_800D9BE8[], D_800D9BEC[];
 extern u8 D_800C4C48[];
 void Map_window_draw(void);
-void func_80020BB4(void);
+void Map_draw_tiles(void);
 void func_800272D0(s32 x, s32 y, s32 w, s32 h);
 void Map_draw_visible_models(void);
 
@@ -1425,7 +1425,7 @@ void Map_draw_visible_models(void);
 
 /* The frame's scene draw step, unless D_80098824 is set: loads the GTE rotation matrix and translation from the eight scratchpad words at 0x08..0x24
  * (a handwritten function in the original), clears D_80098A08 and D_800989AC, copies the byte D_800C0DE6 to scratchpad 0x75 (the mode), copies one
- * block of D_80097C90 to scratchpad 0x1D0 and runs Map_window_draw (mode 1) or func_80020BB4, timing it into D_800D9BE8. It then reloads the matrix,
+ * block of D_80097C90 to scratchpad 0x1D0 and runs Map_window_draw (mode 1) or Map_draw_tiles, timing it into D_800D9BE8. It then reloads the matrix,
  * projects the position at slot +0xAC of every live slot of the 32-slot pool D_8009CF88 (flag bit 0, byte +2 = 0x33, byte +3 = 0xFE) with RTPS and, when
  * its depth is positive, calls func_800272D0 with the screen x, y and the slot's bytes +0xA and +0xB doubled. Then it rotates the vector at
  * D_800B51C4 (translation included) into scratchpad 0x1B8..0x1C0, sets 0x1BC to 0x1C0's word + 0x172 and the word at 0x7C (0x02000000, or 0 while
@@ -1453,7 +1453,7 @@ void func_800238B4(void) {
     if (SP_U8(0x75) == 1) {
         Map_window_draw();
     } else {
-        func_80020BB4();
+        Map_draw_tiles();
     }
     /* SUBU elapsed time wraps modulo 2^32 before the low-half mask. */
     D_800D9BE8[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;

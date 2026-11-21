@@ -167,15 +167,15 @@ FUNCTEST_DOUBLES = [
     ("src/main/game_8003450C.c", "func_80034EB8", "real"),
     ("src/main/game_8003450C.c", "func_800346AC", "real"),
                     # Player draw/timing sequence; same-object doubles forward outside its fixture.
-                    ("src/main/game_800203A8.c", "func_80021B14", "real"),
-                    ("src/main/game_800203A8.c", "func_8002235C", "real"), # func_800221E0's callee: src/pc/functest/func_800221E0.c logs its calls
+                    ("src/main/game_800203A8.c", "Tile_draw", "real"),
+                    ("src/main/game_800203A8.c", "Tile_draw_subdivided", "real"), # func_800221E0's callee: src/pc/functest/func_800221E0.c logs its calls
                     ("src/main/game_800203A8.c", "func_80027F78", "real"),
                     ("src/main/game_800203A8.c", "func_8002786C", "real"),
                     ("src/main/game_800203A8.c", "Actor_draw_pools_10C", "real"),
                     ("src/main/game_800203A8.c", "Actor_draw_pool_48", "real"),
                     ("src/main/game_800203A8.c", "Actor_draw_pool_50", "real"),
 
-    ("src/main/game_800203A8.c", "func_80022A94", "real"),
+    ("src/main/game_800203A8.c", "Tile_split_quad", "real"),
                     ("src/main/game_8002D004.c", "func_8002F884", "real"), ("src/main/game_8002D004.c", "func_8002F928", "real"), ("src/main/game_8002D004.c", "func_8002F998", "real"),
                     # Sound-command fixture: observe both same-object callees, forward when inactive.
                     ("src/main/game_80017618.c", "func_8001A834", "real"),
@@ -243,7 +243,7 @@ FUNCTEST_DOUBLES = [
                     ("src/main/game_800485E4.c", "Hud_draw_stage_health_bar", "real"),
     # mainretry5 fixture entries retained from lane4.
     ('src/main/game_800203A8.c', 'Map_window_draw', 'real'),
-    ('src/main/game_800203A8.c', 'func_80020BB4', 'real'),
+    ('src/main/game_800203A8.c', 'Map_draw_tiles', 'real'),
     ('src/main/game_800203A8.c', 'Map_draw_visible_models', 'real'),
     ('src/main/game_800203A8.c', 'func_800272D0', 'real'),
     ('src/main/game_800485E4.c', 'Contact_move_target', 'real'),

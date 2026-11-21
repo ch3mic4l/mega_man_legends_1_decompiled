@@ -1,10 +1,10 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived layout offsets, scratchpad offsets, screen words, depths and tag lengths of the rows. */
-/* Equivalence test of the FUNCTIONAL `func_80022A94` (src/main/game_800203A8.c; m7-card-t9v): the second half of the subdividing tile draw. Tile_faces (func_8002235C) leaves a
+/* Equivalence test of the FUNCTIONAL `Tile_split_quad` (src/main/game_800203A8.c; m7-card-t9v): the second half of the subdividing tile draw. Tile_faces (Tile_draw_subdivided) leaves a
  * quad in scratchpad (the corners' halfwords at 0x1A0, 8 bytes each; their screen words at 0x150..0x15C; the uv bytes at 0x180..0x187; the colour word at 0x144; the clut / tpage /
  * fog words at 0x1C0 / 0x1C4 / 0x138; the ordering-table slot, or the head primitive of the chain, at the address in 0x178; the write pointer at 0x70) and this function draws it as a
  * 3 x 3 grid. Stage21 fixture rule (rendtest.h): complete images, literal rows, the asm model, random sweeps, controls.
  *
- * The asm (func_80022A94.s, a handwritten function), read instruction by instruction and transcribed as `model()`:
+ * The asm (Tile_split_quad.s, a handwritten function), read instruction by instruction and transcribed as `model()`:
  *   - the word at 0x140 = the word at 0x144 with bit 27 cleared; the corner halfwords are loaded signed (V0 0x1A0, V1 0x1A8, V2 0x1B0, V3 0x1B8, x / y / z each);
  *   - three midpoints go to the stack as (x, y, z) halfword triples at 0, 8, 0x10: M01 = (V0 + V1) >> 1, M02 = (V0 + V2) >> 1, M13 = (V3 + V1) >> 1 (sums of the signed halfwords, an
  *     arithmetic shift); LWC2 0..5 from them, RTPT; the second set at 0 and 8 is built (C = (M02 + M13) >> 1 at 0, M23 = (V3 + V2) >> 1 at 8; the triple at 0x10 stays M13), and
@@ -298,7 +298,7 @@ static void model(void) {
 #undef UVB
 }
 static void run_c(void) {
-    mw32(RETW, func_80022A94());
+    mw32(RETW, Tile_split_quad());
 }
 static const RtTest test = {model, run_c, M_LIT_END - 1};
 
@@ -593,7 +593,7 @@ static void sweep_scene(void) {
     lt_gte((u32)mt_rnd(0, 0x40), (u32)mt_rnd(0x100, 0x200), (u32)mt_rnd(-40, 200), (u32)mt_rnd(-40, 160));
 }
 
-void functest_func_80022A94(void) {
+void functest_Tile_split_quad(void) {
     static char what[40];
     static RtImg b0, vm, tm;
     static u32 swcaught[M_NMUT];
@@ -633,7 +633,7 @@ void functest_func_80022A94(void) {
         }
     }
     if (getenv("FT_VERBOSE") != NULL)
-        fprintf(stderr, "func_80022A94: %u scenes (%u dropped as out of region), slot in the written area %u, a head before the pointer %u, KSEG1 pointer %u; random-scene mutation caught: %u\n", cases, rt_oob_count,
+        fprintf(stderr, "Tile_split_quad: %u scenes (%u dropped as out of region), slot in the written area %u, a head before the pointer %u, KSEG1 pointer %u; random-scene mutation caught: %u\n", cases, rt_oob_count,
                 cov.alias_slot, cov.head_slot, cov.ksegs, swcaught[M_SWAP]);
     FT_CHECK(cases > 2000);
     FT_CHECK(cov.alias_slot > 300 && cov.head_slot > 100 && cov.ksegs > 300);

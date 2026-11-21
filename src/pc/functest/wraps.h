@@ -159,8 +159,8 @@ extern void (*ft_hook_Effect_scale_spray_init)(u8 *rec);
 typedef void FtCamAim(s32 *vec, s32 a1, s32 a2, s32 a3);
 extern FtCamAim *ft_hook_func_80037FB4;
 
-/* The map walk func_80020BB4's and Map_window_draw's callees (game_800203A8.c, their own unit; FUNCTIONAL C, FUNCTEST_DOUBLES), as Map_window_draw's and func_80020BB4's tests replace them
- * (src/pc/functest/Map_window_draw.c, func_80020BB4.c): recording hooks with the production types; NULL (every other test) calls the production function. */
+/* The map walk Map_draw_tiles's and Map_window_draw's callees (game_800203A8.c, their own unit; FUNCTIONAL C, FUNCTEST_DOUBLES), as Map_window_draw's and Map_draw_tiles's tests replace them
+ * (src/pc/functest/Map_window_draw.c, Map_draw_tiles.c): recording hooks with the production types; NULL (every other test) calls the production function. */
 typedef void FtMapCull(s32 x, s32 y, s32 tile, SVECTOR *pos);
 typedef void FtMapQuad(s32 x0, s32 x1, s32 y0, s32 y1);
 typedef void FtMapDrain(void);

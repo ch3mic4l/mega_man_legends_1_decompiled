@@ -4,7 +4,7 @@
  * point (vx = (w >> 24) * 512 - 0x7F00, vz = ((w >> 16) & 0xFF) * 512 - 0x7F00, vy = -((w & 0x1F00) >> 1)) goes through
  * mvmva(sf 1, RT, V0, TR); the record is the word at D_80139F04 + ((w << 1) & 0xF8) when bit 7 of w is set, else STAGE_STG; MAC1..3
  * are kept; scratchpad 0x138 = D_800C0DC0[((z < 0 ? z + 0x1FF : z) >> 9) & 0x1F] << 16 (z = MAC3); TR = scratchpad 0x1C;
- * func_8002235C(rec[+0x18] + 8, &point, w & 0xFFFF); TR = scratchpad 0x30 (which the next pass's mvmva uses).
+ * Tile_draw_subdivided(rec[+0x18] + 8, &point, w & 0xFFFF); TR = scratchpad 0x30 (which the next pass's mvmva uses).
  * The model runs the GTE commands itself (independently of the C body) and records the whole register file expected at each call.
  * The callee double (FUNCTEST_DOUBLES "real") checks each call's order and arguments, the GTE registers and the fog word at the call,
  * then rewrites scratchpad 0x30, the next queue word and D_8009886C and leaves TR garbage: the C must read 0x30 and the queue after the
@@ -18,7 +18,7 @@
 
 void func_800221E0(void);
 void __real_func_800221E0(void);
-void __real_func_8002235C(u8 *src, SVECTOR *pos, u32 flags);
+void __real_Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags);
 void pc_gte_get_regs(u32 *);
 void pc_gte_set_regs(const u32 *);
 
@@ -61,11 +61,11 @@ static u32 word_at(unsigned k) {
     return k == 0 ? q_first[0] : q_later[k];
 }
 
-void func_8002235C(u8 *src, SVECTOR *pos, u32 flags) {
+void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags) {
     unsigned k = calls, j;
 
     if (!active) {
-        __real_func_8002235C(src, pos, flags);
+        __real_Tile_draw_subdivided(src, pos, flags);
         return;
     }
     calls++;

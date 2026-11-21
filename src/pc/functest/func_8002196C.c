@@ -9,7 +9,7 @@
 #include "gte.h"
 #include "psyq/libgte.h"
 void func_8002196C(s32,s32,s32);
-void __real_func_80021B14(u8 *,SVECTOR *,u32);
+void __real_Tile_draw(u8 *,SVECTOR *,u32);
 void pc_gte_get_regs(u32 *);
 void pc_gte_set_regs(const u32 *);
 static FmImg saved,want,got,control;
@@ -20,8 +20,8 @@ static SVECTOR point;
 static int active;
 static void w32(u8 *p,u32 a,u32 v) {memcpy(p+a,&v,4);}
 static void check(void) {fm_save(&got);FT_CHECK(fm_equal(&want,&got));pc_gte_get_regs(actual);FT_CHECK(memcmp(actual,expected,sizeof(actual))==0);}
-void func_80021B14(u8 *p,SVECTOR *v,u32 f) {
-    unsigned k;if(!active) {__real_func_80021B14(p,v,f);return;}
+void Tile_draw(u8 *p,SVECTOR *v,u32 f) {
+    unsigned k;if(!active) {__real_Tile_draw(p,v,f);return;}
     FT_CHECK(calls++==0 && p==ps1ram+record+8 && f==flags);
     FT_CHECK(v->vx==point.vx && v->vy==point.vy && v->vz==point.vz && v->pad==0);check();
     /* Changes to the restore translation must be read after this call. */

@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are scratchpad offsets, ps1ram offsets, record sizes and expected values derived from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80020BB4` (src/main/game_800203A8.c): the tile map's draw step for the view-dependent window. The
- * expectation comes from the original asm, read instruction by instruction (func_80020BB4.s of the matching build's split); S is the scratchpad:
+/* Equivalence test of the FUNCTIONAL `Map_draw_tiles` (src/main/game_800203A8.c): the tile map's draw step for the view-dependent window. The
+ * expectation comes from the original asm, read instruction by instruction (Map_draw_tiles.s of the matching build's split); S is the scratchpad:
  *
  *   - D_8009886C = 0; the GTE translation (control registers 5, 6, 7) is loaded from the words S+0x30, S+0x34, S+0x38;
  *   - the mode word is the word at 0x80097C84 + 4 * byte(S+0x74) when (byte(S+0x78) & 4) and the index is below 3, else at 0x80097C78 + 4 * index;
@@ -48,7 +48,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_80020BB4(void);
+void Map_draw_tiles(void);
 
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: rsin / rcos read it, and it is zero in the test's RAM until filled */
 
@@ -378,7 +378,7 @@ static void fill_tables_random(void) {
 }
 
 static void report(const char *name, const char *what, int a, int b) {
-    fprintf(stderr, "func_80020BB4(%s): %s: got %d, want %d\n", name, what, a, b);
+    fprintf(stderr, "Map_draw_tiles(%s): %s: got %d, want %d\n", name, what, a, b);
 }
 
 /* Sets the case up: maps, scratchpad (every byte random, then the inputs), the camera globals, the clear area, the GTE translation, the shadow copies */
@@ -434,7 +434,7 @@ static void exec_fn(void) {
     ft_hook_Map_scan_columns = hook_c1;
     ft_hook_Map_scan_rows = hook_c2;
     ft_hook_func_800221E0 = hook_drain;
-    func_80020BB4();
+    Map_draw_tiles();
     ft_hook_Map_cell_cull = NULL;
     ft_hook_Map_scan_columns = NULL;
     ft_hook_Map_scan_rows = NULL;
@@ -530,14 +530,14 @@ static void lit_case(const char *name, const In *in, int which, const s32 args[4
         ok = ok && gcal.hw[i] == hw[i];
     }
     if (!ok) {
-        fprintf(stderr, "func_80020BB4(%s): callee %d args %d %d %d %d hw %d %d %d %d %d %d\n", name, gcal.which, gcal.arg[0], gcal.arg[1], gcal.arg[2],
+        fprintf(stderr, "Map_draw_tiles(%s): callee %d args %d %d %d %d hw %d %d %d %d %d %d\n", name, gcal.which, gcal.arg[0], gcal.arg[1], gcal.arg[2],
                 gcal.arg[3], gcal.hw[0], gcal.hw[1], gcal.hw[2], gcal.hw[3], gcal.hw[4], gcal.hw[5]);
     }
     FT_CHECK(ok);
     FT_CHECK(get16(g_scratch, 0x76) == mode_half);
     ok = ngot == ncells;
     if (!ok) {
-        fprintf(stderr, "func_80020BB4(%s): %d cells, want %d\n", name, ngot, ncells);
+        fprintf(stderr, "Map_draw_tiles(%s): %d cells, want %d\n", name, ngot, ncells);
     }
     FT_CHECK(ok);
     if (ngot == ncells && ncells > 0) {
@@ -545,7 +545,7 @@ static void lit_case(const char *name, const In *in, int which, const s32 args[4
         ok = g0->x == first->x && g0->y == first->y && g0->tile == first->tile && g0->vx == first->vx && g0->vz == first->vz && g0->pad == 0x258 &&
              g1->x == last->x && g1->y == last->y && g1->tile == last->tile && g1->vx == last->vx && g1->vz == last->vz && g1->pad == 0x258;
         if (!ok) {
-            fprintf(stderr, "func_80020BB4(%s): first (%d,%d) tile %d vx %d vz %d; last (%d,%d) tile %d vx %d vz %d\n", name, g0->x, g0->y, g0->tile,
+            fprintf(stderr, "Map_draw_tiles(%s): first (%d,%d) tile %d vx %d vz %d; last (%d,%d) tile %d vx %d vz %d\n", name, g0->x, g0->y, g0->tile,
                     g0->vx, g0->vz, g1->x, g1->y, g1->tile, g1->vx, g1->vz);
         }
         FT_CHECK(ok);
@@ -577,7 +577,7 @@ static void literal(void) {
     fill_tables_random();
 }
 
-void functest_func_80020BB4(void) {
+void functest_Map_draw_tiles(void) {
     static const s32 YAW[] = {0,      0x100, 0x200, 0x300, 0x400,  0x500, 0x600, 0x700, 0x800,   0xC00,   0xFFF,
                               0x1000, -1,    -0x100, -0x200, 0x7FFF, -0x8000, 0x1234, 0x2B5, 0x6FF, 0xA00, 0xE00};
     static const s32 PITCH[] = {0, 0x400, 0x800, 0xC00, 0x100, -0x100, 0x555, 0x3FF, 0xFFF, -1};
