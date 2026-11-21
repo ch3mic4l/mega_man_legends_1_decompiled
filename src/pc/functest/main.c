@@ -617,7 +617,7 @@ static const struct {
     {"st0a_Stg_throwable_idle", functest_st0a_Stg_throwable_idle},
     {"st0b_Stg_throwable_idle", functest_st0b_Stg_throwable_idle},
     {"st14_Stg_throwable_idle", functest_st14_Stg_throwable_idle},
-    {"st05_func_801220E8", functest_st05_func_801220E8},
+    {"st05_Stg_step_launched_object_blink_out", functest_st05_Stg_step_launched_object_blink_out},
     {"st06_func_8011D82C", functest_st06_func_8011D82C},
     {"st0a_func_80111FBC", functest_st0a_func_80111FBC},
     {"st0b_func_80110EDC", functest_st0b_func_80110EDC},

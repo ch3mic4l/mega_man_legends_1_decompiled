@@ -12,7 +12,7 @@
 #include "plwork.h"
 #include <stdint.h>
 #include <string.h>
-void st05__func_801220E8(StgRec *);
+void st05__Stg_step_launched_object_blink_out(StgRec *);
 extern u16 D_80132140[],D_80132142[],D_80132158[],D_8013215A[];
 #define BASE 0x140000u
 #define SIZE 0x420u
@@ -101,9 +101,9 @@ static void run(u32 flags,u8 state,u32 motion,u16 z,u8 variant,u8 selector,u8 ti
     if(flags&0x20000000) pending=0;
     else if(flags&(state?0x1C000000:0x1A000000)) { p32(0x9C,0); pending=6; }
     else { common(); }
-    st05__func_801220E8((StgRec *)R); FT_CHECK(pending==10); image();
+    st05__Stg_step_launched_object_blink_out((StgRec *)R); FT_CHECK(pending==10); image();
 }
-void functest_st05_func_801220E8(void) {
+void functest_st05_Stg_step_launched_object_blink_out(void) {
     static const u32 flags[]={0,1,0x02000000,0x04000000,0x08000000,0x10000000,0x20000000,0x3E000000,1u<<31};
     static const u8 timers[]={0x80,0xFF,0,1,2,14,15,16,29,30,31,127};
     static const s32 trig[]={-4096,0,1,4096,0x01000000};
