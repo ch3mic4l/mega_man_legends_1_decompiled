@@ -111,3 +111,4 @@ Stg_apply_slot6_vertex_pair_10 = 0x80109420; // type:func
 Stg_apply_slot6_vertex_pair_12 = 0x8010947C; // type:func
 Stg_start_animation_5 = 0x8010993C; // type:func
 Stg_start_animation_6 = 0x80109AC8; // type:func
+Stg_start_animation_4 = 0x801098F0; // type:func
