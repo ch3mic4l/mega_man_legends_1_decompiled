@@ -369,8 +369,9 @@ u8 *func_80031734(void);
  * Sce_flag_test(flag) == 0, by cls 0x20/0x40/0x60/0xE0 calls
  * func_80031418/80031498/80031518/80031734 and, if it returns non-NULL, fills the new object from
  * the entry and appends (code, index) to the D_80118C9C pair list. After the loop writes the pair
- * terminator (-1, 0xFF), bytes +0x1C and +0x1D from the header's h2 and h0, and f08 = 1. */
-void func_80105548(StgRec *rec) {
+ * terminator (-1, 0xFF), bytes +0x1C and +0x1D from the header's h2 and h0, and f08 = 1.
+ * Slot 2 of the watch record's state table D_80117670 (indexed by f08; slot 1 Stg_watch_update). */
+void Stg_watch_spawn_list(StgRec *rec) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
     StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, *(u32 *)((u8 *)rec + 0x18 /* PS1-layout */));

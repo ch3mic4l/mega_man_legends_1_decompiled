@@ -33,3 +33,4 @@ Stg_ground_check_flags = 0x8010DB84; // type:func
 Stg_chase_player_timed = 0x8010BED8; // type:func
 Stg_enemy_hit_step = 0x8010F8E8; // type:func
 Stg_actor_variant_step = 0x8010B084; // type:func
+Stg_watch_spawn_list = 0x80117E6C; // type:func
