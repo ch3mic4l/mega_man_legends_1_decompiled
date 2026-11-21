@@ -592,6 +592,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1b 0x80109988` | `Flutter_step_actor_anim_7_to_8` | func | Behaviour (m7-stgsingle2 r1). `st1b:D_8010EA40[5]`; its last movement waits for the actor linked at f98 to have f00 == 0x11. |
 | `${unit}:${old}` (proposed) | `${name}` | func | Behaviour (m7-stgsingle2 r1). ${reason} |
 | `${unit}:${old}` (proposed) | `${name}` | func | Behaviour (m7-stgsingle2 r1). ${reason} |
 | `${unit}:${old}` (proposed) | `${name}` | func | Behaviour (m7-stgsingle2 r1). ${reason} |

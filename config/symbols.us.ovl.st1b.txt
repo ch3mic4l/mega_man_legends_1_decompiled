@@ -37,3 +37,4 @@ Flutter_cue_05_set_scene_48_pair_mode = 0x801018E8; // type:func
 Flutter_cue_0D_set_scene_48_pair_modes = 0x80101AF8; // type:func
 Flutter_step_talk_actor = 0x80108EDC; // type:func
 Flutter_step_actor_walk_anim_02 = 0x80109844; // type:func
+Flutter_step_actor_anim_7_to_8 = 0x80109988; // type:func
