@@ -167,25 +167,23 @@ void MainGate_finish_finale_scene(StgRec *event) {
     }
 }
 
-/* Stage-object handler (table caller not visible in C), two-step sequence on f06:
- * step 0 waits for D_80098A72 to be 0, then clears bit 7 of state and goes to step 1;
- * step 1 calls Stg_sequence_pair_select_first(0xD) when f10 is 0x5A and, once f10 reaches 0x78, calls
- * func_8001EAE8(D_80130520) and func_8001F158() and resets f06 to 0. */
-void func_801056D4(StgRec *rec) {
-    switch (rec->f06) {
+/* Waits for loading to finish, then selects the first player track
+ * at frame 0x5A and starts the actor list at frame 0x78. */
+void MainGate_cue_00_start_intro_actors(StgRec *scene) {
+    switch (scene->f06) {
     case 0:
         if (D_80098A72 == 0) {
-            rec->state &= 0x7F;
-            rec->f06++;
+            scene->state &= 0x7F;
+            scene->f06++;
         }
         break;
     case 1:
-        if (rec->f10 == 0x5A) {
+        if (scene->f10 == 0x5A) {
             Stg_sequence_pair_select_first(0xD);
         }
-        if (rec->f10 >= 0x78) {
+        if (scene->f10 >= 0x78) {
             func_8001EAE8(D_80130520);
-            rec->f06 = 0;
+            scene->f06 = 0;
             func_8001F158();
         }
         break;
@@ -219,15 +217,14 @@ void func_8010579C(StgRec *rec) {
     MainGate_draw_screen_fade(3);
 }
 
-/* At age zero, clears the linked flag mask 0x02, sends nine entries to
- * func_8001EAE8 and resets the fade counter. Runs fade mode 0 until complete,
- * then mode 1; the owning event is unknown. */
-void func_80105818(StgRec *rec) {
+/* Spawns nine actors on entry. Draws fade mode 0 until it
+ * finishes, then draws fade mode 1. */
+void MainGate_cue_04_spawn_fade_actors(StgRec *scene) {
     s8 next_index;
     s8 entry_index; /* NEEDED (formlint): local entry_index: s8 -> s32: 14 differing lines, size 224 -> 212 B. */
 
-    if (rec->f10 == 0) {
-        *PS1_P(u8, rec->f28) &= 0xFD;
+    if (scene->f10 == 0) {
+        *PS1_P(u8, scene->f28) &= 0xFD;
         entry_index = 2;
         do {
             func_8001EAE8(D_80130520 + (entry_index * 0x14));
@@ -235,11 +232,11 @@ void func_80105818(StgRec *rec) {
             entry_index = next_index;
         } while (next_index < 0xB);
         D_80139734 = 0;
-        rec->f06 = 0;
+        scene->f06 = 0;
     }
-    if (rec->f06 == 0) {
+    if (scene->f06 == 0) {
         if (MainGate_draw_screen_fade(0) != 0) {
-            rec->f06 = rec->f06 + 1;
+            scene->f06 = scene->f06 + 1;
         }
     } else {
         MainGate_draw_screen_fade(1);
@@ -619,12 +616,12 @@ void MainGate_cue_15_reset_player_sequence(StgRec *scene) {
     }
 }
 
-/* Selects shared sequences and writes D_800B55F8 at selected ages.
- * The owning event is unknown. */
-void func_80106400(StgRec *rec) {
+/* Selects the shared sequences on the cue frames. Sets D_800B55F8
+ * to 0x88 at frame 0x46. */
+void MainGate_cue_16_select_player_sequences(StgRec *scene) {
     s32 sequence_index;
 
-    switch (rec->f10) {                            /* irregular */
+    switch (scene->f10) {                            /* irregular */
     case 0x0:
         Stg_sequence_pair_select_first(4);
         sequence_index = 4;
@@ -655,14 +652,14 @@ void func_801064A8(StgRec *rec) {
     }
 }
 
-/* Sets the player flag mask 0x02 at age zero; selected ages choose
- * shared sequences and write D_800B55F8. The owning event is unknown. */
-void func_801064D8(StgRec *rec) {
+/* Sets the player flag on entry and selects the shared sequences
+ * on the cue frames. Sets D_800B55F8 to 0x89 on the last cue. */
+void MainGate_cue_18_select_player_sequences(StgRec *scene) {
     s32 sequence_index;
     PL_WORK *player;
 
     player = (PL_WORK *)D_800B51B0;
-    switch (rec->f10) {
+    switch (scene->f10) {
     case 0x0:
         player->f00 |= 2;
         Stg_sequence_pair_select_first(4);
@@ -684,10 +681,10 @@ void func_801064D8(StgRec *rec) {
     Stg_sequence_pair_select_second(sequence_index);
 }
 
-/* At ages 0, 15 and 20, selects shared sequences; age 15 also writes
- * D_800B55F8. The owning event is unknown. */
-void func_8010658C(StgRec *rec) {
-    switch (rec->f10) {
+/* Selects the shared sequences on frames 0, 15 and 20. Sets
+ * D_800B55F8 to 0x8A at frame 15. */
+void MainGate_cue_19_select_player_sequences(StgRec *scene) {
+    switch (scene->f10) {
     case 0:
         Stg_sequence_pair_select_first(5);
         Stg_sequence_pair_select_second(5);

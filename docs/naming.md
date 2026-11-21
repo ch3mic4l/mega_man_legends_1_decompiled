@@ -592,6 +592,11 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1a 0x80105818` | `MainGate_cue_04_spawn_fade_actors` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80131270` cue 0x04; spawns the linked table entries and selects the two fade modes by frame. |
+| `st1a 0x801056D4` | `MainGate_cue_00_start_intro_actors` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80131270` cue 0x00; waits on `D_80098A72`, selects track 0x0D and passes `D_80130520` to `func_8001EAE8`. |
+| `st1a 0x801064D8` | `MainGate_cue_18_select_player_sequences` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80131270` cue 0x18; selects slots via the two `Stg_sequence_pair_select_*` helpers. |
+| `st1a 0x80106400` | `MainGate_cue_16_select_player_sequences` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80131270` cue 0x16; its frame schedule and selected tracks differ from the cue 0x18 handler. |
+| `st1a 0x8010658C` | `MainGate_cue_19_select_player_sequences` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80131270` cue 0x19; calls both `Stg_sequence_pair_select_*` helpers at frames 0 and 20. |
 | `st1a:func_801281F8` (proposed) | `MainGate_step_scaled_effect_matrix` | func | Behaviour (m7-stgsingle2 r1). The routine writes the matrix through record-field stores before using a `MATRIX` view. Keep the address name pending a typed layout. |
 | `st1a:func_80127F3C` (proposed) | `MainGate_set_effect_variant_matrix` | func | Behaviour (m7-stgsingle2 r1). The routine accesses a word over adjacent position halfwords and uses a matrix overlay. Keep the address name pending a typed layout. |
 | `st1a:func_8012ABE0` (proposed) | `MainGate_step_fading_particle` | func | Behaviour (m7-stgsingle2 r1). The variant dispatcher `func_8012B284` has an uncommented PLAIN MATCHES argument form. Leave its reference and this function at the address name for a separate form change. |
