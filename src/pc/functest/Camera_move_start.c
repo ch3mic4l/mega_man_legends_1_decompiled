@@ -10,7 +10,7 @@
  *   - the defaults the helper loads (byte +1 = 1, +0xA = 0x40, +9 = 0xFC, D_80097D2C = 0x200, +0x24 = +0xC, +0x2C = +0x14) and the copy of +0x48..+0x57 to +0x68..+0x77;
  *   - the caller's own effects (the script's flags, the position step and the byte stored at D_800987B0 + 1 for Moji_cmd_A5_aim_camera; the player flags and the state step for func_8010263C).
  * The values are literal (hand-derived); the bearing func_80031198 is checked only through the straight-ahead cases (dx = 0: 0x800 for a player ahead in z), where it is exact.
- * The third caller is st0d's `func_8010757C` (the stage object's look at the player; t9zz2 review P1 of m7-card-t9zz): it kept a `s32 v[3]` until the same change (bdb3f6f6),
+ * The third caller is st0d's `Stg_near_mode7_camera_begin` (the stage object's look at the player; t9zz2 review P1 of m7-card-t9zz): it kept a `s32 v[3]` until the same change (bdb3f6f6),
  * so the run through it is the one that reads past a three-word buffer; its own effects (the record's +0x348 group, the player's flags, the scene bytes saved by Camera_move_start_scene_hold) are checked too.
  * Under `make pc-san-test` every function test runs with ASan: on the old code (a `s32 look[3]` in both callers) this test stops with the stack-buffer-overflow report, and in a plain
  * build it fails the CAMW(0x94) == 0 check whenever the stack word is not zero. */
@@ -27,7 +27,7 @@
 
 s32 Moji_cmd_A5_aim_camera(MojiSlot *slot);
 void st03__func_8010263C(void *ctl); /* a StgRec * in the overlay (a TitleCtl record) */
-void st0d__Stg_near_mode7_camera_begin(void *rec);  /* a StgRec * in the overlay */
+void st0d__func_8010757C(void *rec);  /* a StgRec * in the overlay */
 
 #define CAM 0x000A3958u    /* D_800A3958, the camera block; CAMW(off) = the word at CAM + off */
 #define G2C 0x00097D2Cu    /* D_80097D2C */
@@ -183,6 +183,10 @@ static void run_title(u32 cur_yaw_word) {
     FT_CHECK(ps1ram[PL] == 0xFD);
     FT_CHECK(ps1ram[CTL + 6] == 1);
 }
+
+/* Declared here, not with the other callers above: the line above keeps the pre-rename st0d name so this file merges cleanly with
+ * the farmhits lane (its st03 rename is on the neighbouring line); drop that stale line after both merge (m7-stgname3 r1). */
+void st0d__Stg_near_mode7_camera_begin(void *rec);  /* a StgRec * in the overlay */
 
 /* st0d's Stg_near_mode7_camera_begin: the object looks at the player. Target = the object's position with y - 0x30, distance 0x100, yaw = the bearing from the object to the player (0x800: the player is
  * ahead in z, dx = 0), pitch = D_800A396C + 0x6C. Camera_move_start_scene_hold first saves the scene bytes (D_800C4C49 to D_80098674, D_800C4C48 to D_80098670), sets D_800C4C49 = 0xFF and D_800C4C48 = 1. */
