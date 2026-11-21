@@ -2975,7 +2975,7 @@ int ft_solsw122_wrap;
 void __real_st1b__Stg_near_actor_step(StgRec *);
 void st1b__Stg_near_actor_step(StgRec *a) { if (ft_solsw122_wrap && ft_gen_hook) ft_gen_hook(FTG_SOLSW122_NEAR_STEP, FTG_ARG(a), 0, 0); else __real_st1b__Stg_near_actor_step(a); }
 
-/* st09_func_80110018: optional same-overlay helper. */
+/* st09_Stg_two_child_actor_step_hud: optional same-overlay helper. */
 s32 __real_st09__Stg_take_hit_mark_children(StgRec *);
 s32 st09__Stg_take_hit_mark_children(StgRec *a) { return ft_solsw122_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_SOLSW122_2918, FTG_ARG(a), 0, 0) : __real_st09__Stg_take_hit_mark_children(a); }
 

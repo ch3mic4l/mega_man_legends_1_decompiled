@@ -116,7 +116,7 @@ s32 Stg_take_hit_mark_children(StgRec *);
 void func_8001DA8C(u32 n);
 extern u32 D_8011E168[];
 extern s8 Game_stage;
-void func_80110018(StgRec *arg0);
+void Stg_two_child_actor_step_hud(StgRec *arg0);
 /* The sub-record at 0x4E0 of the record func_80111B08 steps (PS1-layout: only the fields seen): a flag halfword, a frame countdown, a spare halfword
  * and the addresses of two linked objects (StgRec). */
 typedef struct {

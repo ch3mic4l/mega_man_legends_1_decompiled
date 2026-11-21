@@ -3336,11 +3336,10 @@ typedef struct {
 } StgFlagTab;
 PS1_LAYOUT(StgFlagTab, 0x40);
 
-/* Per-frame update. Sets or clears mask 0x20 of the flags at +0x4E0 from func_8003648C, calls Stg_take_hit_mark_children
- * when mask 0x02 is set and runs the state handler D_8011E168[f09]. Mask 0x01 means a hit this frame: it picks
- * the next state (dying when f6E <= 0, with one death sound on stage 0) and clears the state halfword and the
- * mask. Last, the countdown f0A steps. */
-void func_80110018(StgRec *r) {
+/* Mode 1 step of the two-child actor (the HUD-row mode its init picks when f03 is nonzero): the same contact, hit and
+ * f09 handler calls as Stg_two_child_actor_step; on the done flag a dead actor goes to f09 0 (in the opening ruin once:
+ * scene flag 0x606 and func_8005D6E8), a live one follows its own f09 order. Also in st00. */
+void Stg_two_child_actor_step_hud(StgRec *r) {
     StgFlagTab *flags_tab = (StgFlagTab *)((u8 *)r + 0x4E0); /* PS1-layout */
     s32 flags;
 

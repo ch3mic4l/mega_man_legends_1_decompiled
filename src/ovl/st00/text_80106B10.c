@@ -860,11 +860,10 @@ void Stg_two_child_actor_init(StgRec *obj) {
 s32 Stg_take_hit_mark_children(StgRec *);
 extern u32 D_8011C068[];
 void func_8005D6E8(u8 *);
-/* The same function as st09's func_80110018 (identical asm: tools/families.py). */
-/* Dispatches the actor through D_8011C068, updates its substate from linked
- * flags and health, and ticks the countdown. On the opening-ruin defeat
- * path, sets event flag 0x606 and removes the actor's HUD row. */
-void func_80107B48(StgRec *rec) {
+/* Mode 1 step of the two-child actor (the HUD-row mode its init picks when f03 is nonzero): the same contact, hit and
+ * f09 handler calls as Stg_two_child_actor_step; on the done flag a dead actor goes to f09 0 (in the opening ruin once:
+ * scene flag 0x606 and func_8005D6E8), a live one follows its own f09 order. Also in st09. */
+void Stg_two_child_actor_step_hud(StgRec *rec) {
     u16 *fl = (u16 *)rec->f4E0;
     s32 fv;
 
