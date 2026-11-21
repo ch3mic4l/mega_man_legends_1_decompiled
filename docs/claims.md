@@ -1326,6 +1326,8 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle10 r1: st17/text_8010C36C.c 80115274 and 801153D0, player entry placement and existing PC fixture entries | in progress |
 | lane4 | m7-stgsingle10 r1: st17/text.c 80100978, axis motion step and its existing PC fixture | in progress |
 | lane4 | m7-stgsingle10 r1: st17/text_8011552C.c 80118310 and 801184CC, timeline cues 00 and 02 | in progress |
+| lane4 | m7-stgsingle10 r1: st1a/text.c 8010158C and 80101BF0, typed Main Gate opening link callbacks | in progress |
+| lane4 | m7-stgsingle10 r1: st1b/text_801079C0.c 80108AEC and 8010915C/80109228/801092C8/80109358, vertex cue selection and talk steps, including the existing vertex cue fixture | in progress |
 
 ## Coordination point: `game_80037534.c`
 
