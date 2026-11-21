@@ -722,7 +722,7 @@ s32 func_80106D1C(StgRec *rec) {
 
 void func_80017684(s32 *src, s32 *dst, s32 count);
 void func_8003346C(u8 *);
-void func_80100DF4(ObjHdr *h);
+void Stg_obj_links_update(ObjHdr *h);
 extern u32 D_8011DF0C[];
 extern s16 D_8011DF30[];
 extern StgPos D_8011E950;
@@ -731,7 +731,7 @@ extern StgPos32 D_8011E958;
 /* The per-frame wrapper of an actor slot whose group sits at +0x328 (a twin of func_8010870C with the state handler row D_8011DF0C): remembers the animation byte,
  * copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at +0x32A, runs the handler, copies six words
  * from +0x35C to the scratchpad (0x120) and runs func_8003346C and, with record flag bit 2, func_8002C8CC. With record flag bit 1: group flag 4 copies the 8 bytes at
- * +0x188 to +0x334 and starts the effect func_800341BC on them; unless record bit 0x40 of +0xF is set, bit 2 of +0xF runs func_80100DF4 on the record at +0x374 and bit 1
+ * +0x188 to +0x334 and starts the effect func_800341BC on them; unless record bit 0x40 of +0xF is set, bit 2 of +0xF runs Stg_obj_links_update on the record at +0x374 and bit 1
  * clears the byte +9 of the two records at +0x378 and +0x37C (unless bit 4); then twice moves the record by the table D_8011DF30 (turning +0x56 by the group's +0x46
  * halfword for the step) and stores the moved position into the two child records at +0x378 and +0x37C (halfwords at their +0x1C..0x20), restoring the position
  * and angle. Clears the word +0x33C. */
@@ -763,7 +763,7 @@ void func_80106FCC(ObjHdr *h) {
         if (rec->f00 & 1) {
             if (!(rec->f0F & 0x40)) {
                 if (!(rec->f0F & 2)) {
-                    func_80100DF4(PS1_P(ObjHdr, *(u32 *)((u8 *)rec + 0x374) /* PS1-layout */));
+                    Stg_obj_links_update(PS1_P(ObjHdr, *(u32 *)((u8 *)rec + 0x374) /* PS1-layout */));
                 }
                 if (rec->f0F & 1) {
                     if (!(rec->f0F & 4)) {
