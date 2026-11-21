@@ -2852,7 +2852,7 @@ chain, rather than a chapter argument to the increment function (there is none).
 | 7 → 8 | Air battle, 23 (`st17`), scene `37` finish | `text_80119474.c`, `func_8011A574:850`, finish handler of `func_8011A710` / `D_80122A7C[2]`: sets `2A`, increments, transfers to stage 27 / area 8 at `(112,-1,216)`, yaw 3072. Area-3 controller `func_80100778` chains scenes `34→35→36→37` using `605/606/607`. |
 | 8 → 9 | Main Gate, 26 (`st1a`), terminal progression | `text.c`, `func_801009E0:127`: current chapter must be 8; live terminal flag `56` causes the one-shot increment. No numbered scene starts in this caller. |
 | 9 → 10 | Main Gate underground 3, 29 (`st1d`), final key interaction | `text_80112BB0.c`, `func_80112D3C:110`: counts inventory `537/538/539` (`D_801155AC`, three **u32** entries); all three set `2B` and increment. Area enable flags `66/67/68` are a separate table. These are not Clozer's `534/535/536`. |
-| 10 → 11 | Main Gate, 26, scene `45`, final boss finish → ending | `text_80105278.c`, `func_80105598:172`, finish handler of `func_80105200` / `D_80130514[2]`: increments and transfers to stage 27 / area 1. Chapter 11 drives the ending chain; see the Main Gate/ending segments below. |
+| 10 → 11 | Main Gate, 26, scene `45`, final boss finish → ending | `text_80105278.c`, `MainGate_finish_finale_scene`, finish handler of `func_8010523C` / `D_80130514[2]`: increments and transfers to stage 27 / area 1. Chapter 11 drives the ending chain; see the Main Gate/ending segments below. |
 
 **Clozer's place.** There is no call to `func_8001D974` in either `st0a` or `st13`.
 The chapter-6 Clozer card below was a chapter-only forged survey start; it does not

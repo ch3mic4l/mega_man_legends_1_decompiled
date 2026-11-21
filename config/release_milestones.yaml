@@ -8886,7 +8886,7 @@ milestones:
       win: 46
       chapter: 11
       pending_chapter: 11
-    evidence: CPU replay; func_80105598 raises the pending chapter to 11, and the transfer to stage 27 (st1b) area 1.
+    evidence: CPU replay; MainGate_finish_finale_scene raises the pending chapter to 11, and the transfer to stage 27 (st1b) area 1.
   - pass: 57506
     facts:
       stage: 30

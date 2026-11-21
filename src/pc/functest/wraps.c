@@ -2688,8 +2688,8 @@ FtSoundWord *ft_hook_func_8001A050_word;
 
 int ft_stage_event_wrap;
 
-s32 __real_st1a__func_80107110(s32 a);
-s32 st1a__func_80107110(s32 a) { return ft_stage_event_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_ST1A_7110, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)) : __real_st1a__func_80107110(a); }
+s32 __real_st1a__MainGate_draw_screen_fade(s32 a);
+s32 st1a__MainGate_draw_screen_fade(s32 a) { return ft_stage_event_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_ST1A_7110, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)) : __real_st1a__MainGate_draw_screen_fade(a); }
 
 int ft_st0e_init_wrap;
 

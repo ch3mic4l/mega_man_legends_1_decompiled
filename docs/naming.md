@@ -592,6 +592,12 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1a:func_80106018` (proposed) | `MainGate_cue_14_replace_scene_actor` | func | Behaviour (m7-stgsingle2 r1). `D_80131270` row 0x14 at 0x80131314 replaces the linked actor and writes its new pose. There are hand word stores over `f48` and adjacent record fields. |
+| `st1a 0x80106BC8` | `MainGate_cue_21_move_player_and_actor` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80131270` sequence row 0x21; selects sequences at fixed frames and updates the integer and fixed-point Z coordinates together. |
+| `st1a 0x80107110` | `MainGate_draw_screen_fade` | func | Behaviour (m7-stgsingle2 r1). Called by `func_80105818` and other `D_80131270` cues; the fade modes update `D_80139734` and finish when it reaches 0x19. |
+| `st1a 0x80105278` | `MainGate_setup_finale_scene` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80130514[0]` via `func_8010523C`; installs `D_80131270`, whose final scene leads to Flutter and chapter 11. |
+| `st1a 0x80105598` | `MainGate_finish_finale_scene` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80130514[2]` and `docs/playthrough/4-maingate-ending.md` chapter 10 to 11; calls `func_8001D974` after setting stage 0x1B / area 1. |
+| `st1a 0x80105A10` | `MainGate_cue_08_place_player_and_actor` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80131270` sequence row 8 at 0x801312B0; `Stg_sequence_pair_select_first` and `Stg_sequence_pair_select_second` change the two sequence slots. |
 | `st1a:func_8012A118` (proposed) | `MainGate_init_indexed_model_effect` | func | Behaviour (m7-stgsingle2 r1). `D_80138EE8[0]` selects the effect model and texture. Requires replacing low-halfword casts on three signed word fields with a defined layout. |
 | `st1a 0x8012A984` | `MainGate_draw_spark_quads` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_8012D8FC[32]` dispatches the effect. The `St1aSpark` entry supplies the position, delta, palette and shade for each `func_8002D464` packet. |
 | `st1a:func_8012AD08` (proposed) | `MainGate_step_particle_emitter` | func | Behaviour (m7-stgsingle2 r1). Kind-0 branch in the kind-0x21 particle dispatcher; allocates a linked particle record and runs `func_8012ABE0` for the queued warm-up steps. Renaming its call touches `func_8012B284`, where formlint finds that widening the `kind` local to `s32` is PLAIN MATCHES. The caller's form has to be handled separately. |
