@@ -38,7 +38,7 @@ Host `gcc -m64` compiles
     virtual gamepad into the pad buffers, SDL3's dummy video driver; linked with `libpcsdl.a`, `libpcrt.a` and the static SDL3);
   * the thread-and-event test program `src/pc/threadtest/` (the coroutines, the kernel HLE and its block in `ps1ram`; no SDL3, no game
     data), linked with `libpcrt.a`, `libgame.a`, `syms.ld` and `arena.ld` under `--gc-sections`: it also runs the FUNCTIONAL
-    `func_80012BC4` (the game's slot set-up) against the HLE's block, the one game function it names;
+    `Thread_init_slots` (the game's slot set-up) against the HLE's block, the one game function it names;
   * the libgte test program `src/pc/libgtetest/` (the set-up calls through the GTE's register path, `rsin`/`rcos` on synthetic tables
     placed at the table's data symbol; its `--real` mode is `make pc-gtelib`'s C side), linked with `libpcrt.a`, `syms.ld` and
     `arena.ld`: no SDL3, no game code in the repository;
@@ -162,7 +162,7 @@ FUNCTEST_DOUBLES = [
     ("src/main/game.c", "func_80012F78", "real"),
     ("src/main/game_80017618.c", "Cd_control_b_retry", "real"),
     ("src/main/game_80017618.c", "Cd_enqueue_4_id", "real"),
-    ("src/main/game_800426F8.c", "func_800435F8", "real"),
+    ("src/main/game_800426F8.c", "Weapon_kick_queue_contact", "real"),
 
     ("src/main/game_8003450C.c", "Nearobj_pick_screen_centre", "real"),
     ("src/main/game_8003450C.c", "Nearobj_pair_collide", "real"),
@@ -176,7 +176,7 @@ FUNCTEST_DOUBLES = [
                     ("src/main/game_800203A8.c", "Actor_draw_pool_50", "real"),
 
     ("src/main/game_800203A8.c", "Tile_split_quad", "real"),
-                    ("src/main/game_8002D004.c", "func_8002F884", "real"), ("src/main/game_8002D004.c", "func_8002F928", "real"), ("src/main/game_8002D004.c", "func_8002F998", "real"),
+                    ("src/main/game_8002D004.c", "Pool_shift_dual_positions", "real"), ("src/main/game_8002D004.c", "Pool_shift_selected_position", "real"), ("src/main/game_8002D004.c", "Pool_shift_short_position", "real"),
                     # Sound-command fixture: observe both same-object callees, forward when inactive.
                     ("src/main/game_80017618.c", "Sound_voice_can_start", "real"),
                     ("src/main/game_80017618.c", "Sound_voice_start", "real"),
@@ -192,7 +192,7 @@ FUNCTEST_DOUBLES = [
                     ("src/main/game_800155A4.c", "Effect_step_main_pool", "real"),
                     ("src/main/game_800155A4.c", "func_800175FC", "real"),
                     ("src/main/game_8002C794.c", "Shadow_draw_queued_quad", "real"), ("src/main/game_80047318.c", "Effect_scale_spray_init", "real"), ("src/main/game_8005ECE0.c", "func_8006227C", "real"), ("src/main/game_800203A8.c", "func_800207F8"), ("src/main/game_800203A8.c", "Map_cell_cull", "real"), ("src/main/game_800203A8.c", "Map_scan_columns", "real"), ("src/main/game_800203A8.c", "Map_scan_rows", "real"), ("src/main/game_800203A8.c", "func_800221E0", "real"), ("src/main/game_800203A8.c", "Mesh_draw_indexed_colours", "real"), ("src/main/game_800203A8.c", "Mesh_draw_sequential_colours", "real"), ("src/main/game_800203A8.c", "Model_draw_jointed_block", "real"), ("src/main/game_8002D004.c", "func_80031198", "real"), ("src/main/game_8002D004.c", "Model_block_draw", "real"), ("src/main/game_8002D004.c", "func_800310CC", "real"), ("src/main/game_8002D004.c", "Model_draw_jointed_unflagged", "real"),
-                    ("src/main/actor_anim.c", "func_80033F04", "real"), ("src/main/game_8003545C.c", "func_80035724", "real"), ("src/main/game_8003545C.c", "Nearobj_slot_take", "real"), ("src/main/game_80037534.c", "func_8003AC24"), ("src/main/game_80037534.c", "func_80037C50", "real"), ("src/main/game_80037534.c", "func_80037818", "real"), ("src/main/game_80037534.c", "Stage_idx_debris", "real"), ("src/main/game_80037534.c", "func_800398F8", "real"),
+                    ("src/main/actor_anim.c", "Math_steer_direction", "real"), ("src/main/game_8003545C.c", "Player_start_hit_effect", "real"), ("src/main/game_8003545C.c", "Nearobj_slot_take", "real"), ("src/main/game_80037534.c", "func_8003AC24"), ("src/main/game_80037534.c", "func_80037C50", "real"), ("src/main/game_80037534.c", "func_80037818", "real"), ("src/main/game_80037534.c", "Stage_idx_debris", "real"), ("src/main/game_80037534.c", "func_800398F8", "real"),
                     # the camera aim: Scene_view_draw (cross-object) and Camera_scene_step (its own unit; src/pc/functest/Camera_scene_step.c) replace it through ft_hook_func_80037FB4
                     ("src/main/game_80037534.c", "func_80037FB4", "real"),
                     # Camera_scene_step's other camera step (C in its own unit since m7-lastasm1; src/pc/functest/Camera_scene_step.c observes it through FTG_392CC)
@@ -271,7 +271,7 @@ FUNCTEST_DOUBLES = [
 # body, which the copy also exports under this name (objcopy --add-symbol at the start of the function's own section, -ffunction-sections)
 FUNCTEST_REAL_ALIAS = {"func_8003AC24": "ft_real_func_8003AC24"}
 # the callees pc_functest replaces by `ld --wrap` besides the three lists below (the rule of `linkfunctest` links them all; see the comment there for who uses which)
-FUNCTEST_FIXED_WRAPS = ["func_8002FA10", "SsInit", "SsSetTableSize", "SsSetTickMode", "SsSetSerialAttr", "SpuSetEnv", "SsStart", "CdSyncCallback", "CdReadyCallback", "CdReset", "CdPosToInt", "Nearobj_pick_nearest", "VSync", "func_8002CB18", "func_8002D50C", "pc_gte_cmd", "Game_format_play_time", "Player_step_input", "func_8003606C", "Hud_step", "func_80051BE4", "Player_records_update", "Camera_scene_step", "func_8003450C", "func_80037F60", "func_8005DCB4", "Scene_draw_step", "func_80023144", "func_80027678", "Title_step_scene_objects", "func_80038370", "func_80028DE0", "func_80048D08", "func_80030968", "StgFx_spray", "func_8004920C", "func_80049C54", "func_80030628", "func_80047228", "Sce_flag_test", "func_80022FD4", "Map_cell_tile", "func_8003AC9C", "func_8002EA50",
+FUNCTEST_FIXED_WRAPS = ["func_8002FA10", "SsInit", "SsSetTableSize", "SsSetTickMode", "SsSetSerialAttr", "SpuSetEnv", "SsStart", "CdSyncCallback", "CdReadyCallback", "CdReset", "CdPosToInt", "Nearobj_pick_nearest", "VSync", "func_8002CB18", "func_8002D50C", "pc_gte_cmd", "Game_format_play_time", "Player_step_input", "Actor_pools_update_distances", "Hud_step", "func_80051BE4", "Player_records_update", "Camera_scene_step", "Nearobj_collide_pairs", "func_80037F60", "func_8005DCB4", "Scene_draw_step", "func_80023144", "func_80027678", "Title_step_scene_objects", "func_80038370", "func_80028DE0", "func_80048D08", "func_80030968", "StgFx_spray", "func_8004920C", "func_80049C54", "func_80030628", "func_80047228", "Sce_flag_test", "func_80022FD4", "Map_cell_tile", "func_8003AC9C", "func_8002EA50",
                         "func_800371A0", "func_8005DC10", "func_8001E4C4", "func_8002FEA4", "func_8001A050", "func_80031518", "func_80031418", "Offset_rotate_y",
                         # func_8002CA10's height probe (game_8002C794.c calls game_800485E4.c: cross-object; src/pc/functest/func_8002CA10.c)
                         "func_80048EA4",
@@ -281,7 +281,7 @@ FUNCTEST_FIXED_WRAPS = ["func_8002FA10", "SsInit", "SsSetTableSize", "SsSetTickM
                         "func_8002FFC4",
                         # st00 func_80119580's image copy (st00 calls game_80017618.c: cross-object; src/pc/functest/st00_func_80119580.c; ft_hook_func_800176DC)
                         "func_800176DC",
-                        # Full-angle pose builder used by st06_func_80114DC4.
+                        # Full-angle pose builder used by st06_Stg_step_saved_path_return.
                         "func_800334C4",
                         # st05's func_8011B534: the player probe (src/pc/functest/st05_func_8011B534.c; ft_hook_func_80030418)
                         "func_80030418",
@@ -334,7 +334,7 @@ FUNCTEST_GEN_WRAPS = ["func_80033500", "func_800177CC", "func_8005D7C0", "Stage_
                       "Cd_is_busy",
                       # Support_roll_enhance_weapon's test (src/pc/functest/support_Support_roll_enhance_weapon.c): two more asm routines of the overlay and four routines of main
                       "func_8005C24C", "func_80053AA4", "Game_zenny_add", "func_80037594",
-                      # func_80048A40's test (src/pc/functest/func_80048A40.c): the camera set-up func_80039820 (func_80042314 and func_8001DCD0 are above)
+                      # Scene_door_phase2's test (src/pc/functest/Scene_door_phase2.c): the camera set-up func_80039820 (func_80042314 and func_8001DCD0 are above)
                       "func_80039820",
                       # Support_roll_enhance_choice's test (src/pc/functest/support_Support_roll_enhance_choice.c): the price setter and the Zenny test of main (C), and func_80053AA4 and the text starter from above
                       "func_8005C224", "func_8004327C",
@@ -427,7 +427,7 @@ FUNCTEST_HIT_WRAPS = ["MulMatrix2", "MulMatrix", "ApplyMatrix",
                       "func_800301A8", "RotMatrixYXZ", "RotMatrix",
                       # st1a_Stg_homing_trail_step.c: hit and normalization, with production fallback when unset.
                       "func_80037694", "VectorNormalS", "OuterProduct0", "VectorNormal", "NormalColorCol", "TransposeMatrix", "ApplyMatrixLV"]
-# the two asm helpers of func_80035724 (the effect record's allocation and the animation lookup), replaced by recording doubles in src/pc/functest/func_80035724.c (own hooks in wraps.c,
+# the two asm helpers of Player_start_hit_effect (the effect record's allocation and the animation lookup), replaced by recording doubles in src/pc/functest/Player_start_hit_effect.c (own hooks in wraps.c,
 # NULL in every other test): the two effect helpers are asm in another object than their caller's (undefined there) and Weapon_dispatch_normal and Weapon_dispatch_special (Actor_action_step's stand-ins) are in another unit than its caller, so `ld --wrap` reaches them
 FUNCTEST_FX_WRAPS = ["func_80031598", "Weapon_dispatch_normal", "Weapon_dispatch_special"]
 # (overlay id, [functions]): C functions of an overlay that another function of the SAME overlay calls (m7-card-t9zj: st05's func_8010B5BC, a callee of St05_actor_shadow_step; the swarm converted st05's func_80105C18, func_8010602C,
@@ -438,7 +438,7 @@ FUNCTEST_FX_WRAPS = ["func_80031598", "Weapon_dispatch_normal", "Weapon_dispatch
 # src/pc/functest/wraps.c holds the strong `<id>__<name>` (FTG_D) that calls the generic hook or the production function
 # st05_Stg_route_check_entry.c: retain its next-cell recording double after the callee becomes C (st05, and since m7-lastasm3 st06 and st08 for the two copies).
 # st05_Stg_update_paired_actor.c: paired actor helpers; st05_Stg_hit_spin_step.c: hit/spin helpers.
-FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_animation", "func_80103080", "func_80102CCC", "Stg_step_scheduled_actor", "Stg_step_scheduled_actor_alt", "Stg_reset_byte_scripts", "Stg_step_byte_scripts"]), ("st02", ["func_801002C8", "func_80104448", "Stg_scene_init_script", "func_80101C80", "func_8010032C"]), ("st06", ["Stg_near_move_speed", "Stg_near_walk_anim", "func_8010BC10", "Stg_cell_select_next", "func_8010338C", "func_801033F8", "func_80116AD4",
+FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_animation", "func_80103080", "func_80102CCC", "Stg_step_scheduled_actor", "Stg_step_scheduled_actor_alt", "Stg_reset_byte_scripts", "Stg_step_byte_scripts"]), ("st02", ["func_801002C8", "func_80104448", "Stg_scene_init_script", "func_80101C80", "Stg_draw_color_overlay"]), ("st06", ["Stg_near_move_speed", "Stg_near_walk_anim", "func_8010BC10", "Stg_cell_select_next", "func_8010338C", "func_801033F8", "func_80116AD4",
                                     "func_80105C3C",
                                     "func_80105CE0",
                                     "func_80116A8C",
@@ -478,7 +478,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "Stg_near_actor_step"]),
                         # the 424 B family of st03 (walker424.h; src/pc/functest/st12_Stg_route_turn_advance.c, st1b_Stg_route_turn_advance.c, st19_Stg_route_turn_advance.c): the snap and step callees of the walker's heading step
                         ("st15", ["func_801002B8", "func_80100200"]),
-                        # st16_func_8010163C.c: the tail callees of the 116 B pair; st16_func_801012A0.c, st16_func_80101D24.c: the
+                        # st16_Stg_init_flight_model_A.c: the tail callees of the 116 B pair; st16_Stg_step_vertex_A_actor.c, st16_Stg_step_vertex_B_actor.c: the
                         # phase dispatchers and script callees of the two vertex steppers.
                         ("st16", ["func_801016B0", "func_80102190", "func_80101264", "func_801014A4", "func_801014CC",
                                   "func_801014F4", "func_80101CE8", "func_80101F34", "func_80101F5C", "func_80101F84",
@@ -499,7 +499,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                         # st03_func_8010885C.c (st06, st0c, st1a, st1b copies): each copy's speed/walk/idle helpers, recorded in call order (st06/st0c/st1a/st1b tuples).
                         ("st1b", ["Stg_near_move_speed", "Stg_near_walk_anim", "func_80104DAC", "func_8010A528", "func_8010AA54",
                                   "func_801093EC", "Stg_near_actor_step"]),
-                        # st19 St19_setup_stage_entry and func_80111458 (src/pc/functest/st19_St19_setup_stage_entry.c, st19_func_80111458.c): the spawn routine and the sound-slot setter, C in their own translation unit
+                        # st19 St19_setup_stage_entry and St19_step_phase_02_stage_request (src/pc/functest/st19_St19_setup_stage_entry.c, st19_St19_step_phase_02_stage_request.c): the spawn routine and the sound-slot setter, C in their own translation unit
                         # st03_func_8010885C.c (st19 copy func_80101B4C): its helpers func_8010373C, func_8010374C, func_8010378C.
                         ("st19", ["func_801139E4", "func_8010B7F4", "func_8010BD20", "func_80114FC4", "func_80111C08", "func_80111C6C", "St19_load_stage_request", "func_80113A2C", "func_80115008",
                                     "Stg_near_actor_step", "func_80107DD4", "func_80114668", "func_80114690", "func_801141B8", "func_801146B8", "func_80116060", "func_80116038", "func_80115888", "func_80116088",
@@ -509,7 +509,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                         # st1a_St1a_init_carrier_attachment.c: attachment; st1a_MainGate_arena_cue_07_draw_red_fan.c: fade;
                         # st1a_MainGate_step_camera_entry.c: camera; st1a_Stg_cutscene_player_track_step.c: track;
                         # st1a_Stg_init_scaled_motion.c and st1a_Stg_step_scaled_motion.c: scaled motion.
-                        ("st1a", ["func_8010D468", "func_8010E564", "func_8010E588", "Stg_near_move_speed", "Stg_near_walk_anim", "func_8010BE08", "func_8010D5B4", "MainGate_step_player_script_cursors", "Stg_foe_step_combat_actor", "func_801169B0", "func_80116B78", "func_80116C10", "func_8012067C", "func_80117AB4", "func_80118138", "func_80117910", "func_80117930", "func_80122CC8", "func_8010282C", "MainGate_draw_red_fan", "func_80103B34", "func_80103A14", "func_801039DC", "func_80103A4C", "Stg_sequence_pair_select_first", "Stg_sequence_pair_select_second", "func_80106F38", "func_80122000", "func_80122BC8", "MainGate_spawn_warmed_particle_emitter", "MainGate_spawn_spinning_particle", "MainGate_draw_screen_fade", "func_8010CA38", "func_8010D4B4", "func_8010FB10", "func_8010DA60", "Stg_ground_check_flags", "func_8010DD24",
+                        ("st1a", ["func_8010D468", "func_8010E564", "func_8010E588", "Stg_near_move_speed", "Stg_near_walk_anim", "func_8010BE08", "func_8010D5B4", "MainGate_step_player_script_cursors", "Stg_foe_step_combat_actor", "func_801169B0", "func_80116B78", "func_80116C10", "func_8012067C", "func_80117AB4", "func_80118138", "func_80117910", "func_80117930", "func_80122CC8", "MainGate_spawn_arena_effect", "MainGate_draw_red_fan", "func_80103B34", "func_80103A14", "func_801039DC", "func_80103A4C", "Stg_sequence_pair_select_first", "Stg_sequence_pair_select_second", "MainGate_set_stage17_entry_request", "func_80122000", "func_80122BC8", "MainGate_spawn_warmed_particle_emitter", "MainGate_spawn_spinning_particle", "MainGate_draw_screen_fade", "func_8010CA38", "func_8010D4B4", "func_8010FB10", "func_8010DA60", "Stg_ground_check_flags", "func_8010DD24",
                                     "func_80119114",
                                     "func_80114B20",
                                     "func_80114B48",
@@ -577,7 +577,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                         # st1d func_80113788's test (src/pc/functest/st1d_func_80113788.c): the init routine its state 0 calls and the answer routine its state 1 calls, in its own overlay
                         ("st1d", ["func_80113C18", "func_8011309C", "func_80113B18", "func_8010D424", "func_80108808", "func_80113ACC", "func_80100460"]),
                         # st08_Stg_update_bouncing_actor.c: move step; st08_Stg_update_score_scene.c: score-scene helpers (same overlay).
-                        ("st08", ["Stg_cell_select_next", "Stg_fx_matrix_build", "func_8010BD3C", "func_80105B9C", "func_8010B248", "func_8010B774", "func_80101508", "func_8010159C", "func_80101604", "func_80101798", "func_80101858",
+                        ("st08", ["Stg_cell_select_next", "Stg_fx_matrix_build", "func_8010BD3C", "func_80105B9C", "func_8010B248", "func_8010B774", "func_80101508", "func_8010159C", "Stg_step_score_round", "Stg_spawn_score_scene_objects", "func_80101858",
                                   "Stg_near_actor_step", "Stg_near_move_speed", "Stg_near_walk_anim", "func_8010545C"]),
                         ("st04", ["func_80104CB8",
                                   "func_801055F0",
@@ -590,7 +590,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_80101E90",
                                   "Stg_near_actor_step"]), ("st10", ["func_80107364", "func_801020E0",
                                   "Stg_actor_shadow_step",
-                                  "func_80104EC4"]), ("st11", ["func_80100284", "func_80105F7C", "func_8010139C", "Stg_near_move_speed", "func_80103EBC", "Stg_near_walk_anim", "func_80107DBC", "Stg_near_obj_register",
+                                  "func_80104EC4"]), ("st11", ["func_80100284", "func_80105F7C", "func_8010139C", "Stg_near_move_speed", "func_80103EBC", "Stg_near_walk_anim", "Stg_shot_fx_spawn", "Stg_near_obj_register",
                                   "func_801007CC",
                                   "Stg_near_actor_step"]),
                         ("st17", ["func_8010ECD4", "func_8010EE0C", "func_8010EFC8", "func_8010971C", "func_80109744", "func_8010976C",
@@ -885,7 +885,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     # same object as its caller, which `ld --wrap` does not reach, so a functest-only compilation of that source (-fno-inline) goes into the test
     # link with the symbol weakened (objcopy) and the test file's strong definition wins; the game's own object is the normal one
     n.rule("weaken", command="objcopy --weaken-symbol=$sym $alias $in $out", description="WEAKEN $sym in $in")
-    # --wrap=func_80049C54, func_80030628, func_80047228 (func_80033F04 is a FUNCTEST_DOUBLES entry since m7-userpath18) the nine callees of st05's `Stg_entry_setup` (was `func_801008F4`) (st05_Stg_entry_setup_dbl.c), the three of st00's func_80102FC0 not in FUNCTEST_GEN_WRAPS (func_8002FEA4, func_8001A050 and, through the real func_80104078, func_80031518; func_8004B414 and func_80048E6C are in both, one wrapper with its own hook and the generic one; st00_func_80102FC0.c) and FUNCTEST_GEN_WRAPS (the callees of st05's Stg_step_title_continue, func_80118DE0 and func_80118FF8, st05_Stg_step_title_continue.c, st05_func_80118DE0.c, st05_func_80118FF8.c): hooks for a test that replaces a callee (src/pc/functest/wraps.c): without a hook the wrapper calls the
+    # --wrap=func_80049C54, func_80030628, func_80047228 (Math_steer_direction is a FUNCTEST_DOUBLES entry since m7-userpath18) the nine callees of st05's `Stg_entry_setup` (was `func_801008F4`) (st05_Stg_entry_setup_dbl.c), the three of st00's func_80102FC0 not in FUNCTEST_GEN_WRAPS (func_8002FEA4, func_8001A050 and, through the real func_80104078, func_80031518; func_8004B414 and func_80048E6C are in both, one wrapper with its own hook and the generic one; st00_func_80102FC0.c) and FUNCTEST_GEN_WRAPS (the callees of st05's Stg_step_title_continue, func_80118DE0 and func_80118FF8, st05_Stg_step_title_continue.c, st05_func_80118DE0.c, st05_func_80118FF8.c): hooks for a test that replaces a callee (src/pc/functest/wraps.c): without a hook the wrapper calls the
     # real function, so every other test sees the callee as before
     n.rule("linkfunctest", command=f"gcc {' '.join(link_flags)} -Wl,--gc-sections {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_FIXED_WRAPS)} {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_GEN_WRAPS)} {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_HIT_WRAPS)} {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_FX_WRAPS)} -o $out $objs -Wl,--start-group $libs -Wl,--end-group $chdr "
                                    f"$syms -T {ARENA_LD} " + ("-T src/pc/functest/san_large.ld " if sanitize else "") + "-lm", description="LINK $out")

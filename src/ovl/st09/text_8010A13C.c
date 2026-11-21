@@ -79,7 +79,7 @@ void func_80107CDC(ObjHdr *h);
 void func_80108098(StgRec *h);
 void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
 extern s32 D_80098A58;
-void func_80108384(StgRec *arg0);
+void Stg_step_husband_dialogue_cue(StgRec *arg0);
 void func_80108C70(u8 *arg0);
 extern u8 D_8011DFB8[];
 s32 Stg_react_pick_weighted(StgRec *arg0);
@@ -1800,8 +1800,9 @@ void func_8010D4FC(StgRec *r) {
 
 extern u32 D_8011E09C[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011E09C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010D584(ObjHdr *hdr) {
+/* The per-frame step of the record whose state table starts Stg_actor_init: runs the handler by f08.
+ * Runs the state handler of a stage record: calls the function that the table D_8011E09C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void Stg_actor_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8011E09C[obj->f08])(obj);
 }
@@ -2770,8 +2771,9 @@ void func_8010EF20(StgRec *r) {
 
 extern u32 D_8011E134[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011E134 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_8010F020(StgRec *obj) {
+/* Slot 5 of the ground-object state table (the one Stg_ground_obj_init heads, run by f08): runs the sub-state by f09 (entry 3 is Stg_push_step).
+ * Runs the state handler of a stage record: calls the function that the table D_8011E134 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+void Stg_ground_obj_mode5_run(StgRec *obj) {
     PS1_FN(StgFn, D_8011E134[obj->f09])(obj);
 }
 

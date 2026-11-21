@@ -20,7 +20,7 @@ rules:
     src/pc/functest/st02_func_80100694.c: {"0x80000000": 4}  # the test: its RNG seed (the function address) and the kernel-segment address bits of the pointers it builds in ps1ram
     src/pc/functest/st02_func_80100F88.c: {"0x80000000": 1, "0x80100F88": 1}  # the test: its RNG seed (the function address) and the kernel-segment address bits of the pointers it builds in ps1ram
     src/pc/functest/st02_Stg_scene_pair_start.c: {"0x80000000": 2, "0x80000001": 1, "0x801018DC": 1, "0x80104184": 2, "0x80104210": 2, "0x80104244": 2}  # the test: its RNG seed (the function address) and the kernel-segment address bits of the pointers it builds in ps1ram
-    src/pc/functest/st02_func_8010469C.c: {"0x8010469C": 1}  # the test: its RNG seed (the function address) and the kernel-segment address bits of the pointers it builds in ps1ram
+    src/pc/functest/st02_Stg_glow_draw.c: {"0x8010469C": 1}  # the test: its RNG seed (the function address) and the kernel-segment address bits of the pointers it builds in ps1ram
   otmask:
     src/main/actor_anim.c: {"0xFF000000": 3}  # func_80033A28: the top byte of a word of a packed animation frame (12-bit fields), not an OT link
     src/main/game_80017618.c: {"0xFFFFFF": 3}
@@ -41,6 +41,6 @@ rules:
     src/pc/functest/Model_block_draw.c: {"0xFFFFFF": 5}  # the test: the 24-bit primitive address of a link word and the colour mask, the model of the asm's own link
     src/pc/functest/func_80062118.c: {"0xFF000000": 2}  # the test model: the top byte of the words it masks (the asm's own masks), the model of the asm's link-word handling
     src/pc/functest/st00_St00_palette_anim_step.c: {"0xFF000000": 3, "0xFFFFFF": 2}  # the test model: the 24-bit address / tag masks of the primitive link words the asm handles
-    src/pc/functest/st02_func_8010469C.c: {"0xFF000000": 2, "0xFFFFFF": 3}  # the test model: the 24-bit address / tag masks of the primitive link words the asm handles
-    src/pc/functest/st05_func_8011DA0C.c: {"0xFFFFFF": 1}  # the same damage mask in the test
+    src/pc/functest/st02_Stg_glow_draw.c: {"0xFF000000": 2, "0xFFFFFF": 3}  # the test model: the 24-bit address / tag masks of the primitive link words the asm handles
+    src/pc/functest/st05_Stg_actor_apply_hit_damage.c: {"0xFFFFFF": 1}  # the same damage mask in the test
   extern-ptr: {}

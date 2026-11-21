@@ -221,14 +221,15 @@ void func_80017860(void) {
 
 void func_800176A4(void *src, void *dst, s32 count);
 
-/* The matching twin of func_80017734: for each of the 32 bits of the page set D_80098868 (low bit first) that is set, copies page n of 0x200 bytes of D_800AD168 to the same offset 0x4000 bytes on
- * (func_800176A4, 0x20 units); the set is shifted out, so it ends 0. */
-void func_8001786C(void) {
-    s32 i;
+/* Copies each marked 0x200-byte image page to its corresponding
+ * page 0x4000 bytes farther into the buffer. Consumes the 32-bit
+ * page mask from low to high. */
+void Cd_copy_marked_image_pages(void) {
+    s32 page;
 
-    for (i = 0; i < 0x20; i++) {
+    for (page = 0; page < 0x20; page++) {
         if (D_80098868 & 1) {
-            func_800176A4(&D_800AD168[i * 0x200], &D_800AD168[0x4000 + i * 0x200], 0x20);
+            func_800176A4(&D_800AD168[page * 0x200], &D_800AD168[0x4000 + page * 0x200], 0x20);
         }
         D_80098868 >>= 1;
     }
@@ -1171,27 +1172,26 @@ void Load_screen_transform_points(s16 cx, s16 cy, s16 angle, s16 scale) {
 
 extern s16 D_8008222A[]; /* the halfwords D_8008222A[0] down to [-5]: not $gp in the asm: [] */
 
-/* Stage hook, entry 4 of the table D_800823A0 (func_80019C20, Music_start_area_sequence and func_80019FB4 call the table through StageHook with 1 or 0; the argument is unused here). Fills six
- * halfwords, from D_8008222A down to [-5], with one value: 2 while scene flag 6 is set and flag 0x2C is clear, else 7. What the halfwords and the values 2 and 7 mean is not known (they may
- * belong to the per-stage u16 tables of D_80082320, indexed by the entry point), so the name stays func_.
- * PS1-layout: the cursor is a PS1 address stepped back by 2 per store, translated at each store (as func_800199F8). */
-void func_800198C0(s32 unused) {
-    s32 value;
+/* Music hook for stage 0x04. Selects sequence 2 while scene flag 6 is set and flag 0x2C is clear. Otherwise fills the six
+ * entries with sequence 7.
+ * PS1-layout: the address cursor walks the entry array backwards. */
+void Music_set_stage04_sequences(s32 unused_request) {
+    s32 sequence_id;
     u32 cursor;
-    s32 left;
+    s32 entry;
 
     if (Sce_flag_test(6) != 0 && Sce_flag_test(0x2C) == 0) {
-        value = 2;
+        sequence_id = 2;
     } else {
-        value = 7;
+        sequence_id = 7;
     }
-    left = 5;
+    entry = 5;
     cursor = PS1_A(D_8008222A);
     do {
-        *PS1_P(s16, cursor) = value;
-        left--;
+        *PS1_P(s16, cursor) = sequence_id;
+        entry--;
         cursor -= 2;
-    } while (left >= 0);
+    } while (entry >= 0);
 }
 
 extern s16 D_8008222C;
@@ -1215,45 +1215,45 @@ void func_80019918(void) {
 extern u8 D_800C1B63[];
 extern s16 D_80082274[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Stage hook (a sibling of func_800199A4, same table; the argument is unused, as the StageHook call type has it). Sets the halfword D_80082274 to 0x108, or to 0x29 when the signed byte D_800C1B63 is 1
- * (the `(s8)` is needed: the plain u8 read differs in 1 line). */
-void func_8001997C(s32 unused) {
+/* Music hook for stage 0x0A. Selects sequence 0x29 in Game_work byte +0x53 value 1 and sequence 0x108 otherwise.
+ * Keeping the assignment through mode preserves the result register. */
+void Music_set_stage0A_sequence(s32 unused_request) {
     s32 mode = (s8)D_800C1B63[0];
-    s32 value;
+    s32 sequence_id;
 
     if (mode == 1) {
-        mode = 0x29; /* same register trick as func_800199A4: the constant goes through mode to value */
-        value = mode;
+        mode = 0x29; /* same register trick as Music_set_stage0C_sequence: the constant goes through mode to sequence_id */
+        sequence_id = mode;
     } else {
-        value = 0x108;
+        sequence_id = 0x108;
     }
-    D_80082274[0] = value;
+    D_80082274[0] = sequence_id;
 }
 
 extern s16 D_80082278[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Stage hook, entry 12 of the table D_800823A0 (called through StageHook with 1 or 0; the argument is unused). Sets the halfword D_80082278 to 0x108, except 0x16 when the signed byte D_800C1B63 (Game_work +0x53,
- * meaning not known; func_800199F8 tests it for 1) is 1..3 and scene flag 0x30 is clear. The name stays func_: what the value 0x16 or 0x108 stands for is not known.
- * Codegen: the constant goes through `mode` to `value` in the flag-set branch (found by the permuter, score 0 after 18 iterations; it gives the result its register). */
-void func_800199A4(s32 unused) {
+/* Music hook for stage 0x0C. Selects sequence 0x16 in Game_work byte +0x53 values 1 through 3 while scene flag 0x30 is clear.
+ * Otherwise selects sequence 0x108.
+ * Keeping the assignment through mode preserves the result register. */
+void Music_set_stage0C_sequence(s32 unused_request) {
     s32 mode = (s8)D_800C1B63[0];
-    s32 value;
+    s32 sequence_id;
 
     if (mode < 4) {
         if (mode > 0) {
             if (Sce_flag_test(0x30) == 0) {
-                value = 0x16;
+                sequence_id = 0x16;
             } else {
-                mode = 0x108; /* permuter: the constant goes through mode to value (the register of the result) */
-                value = mode;
+                mode = 0x108; /* permuter: the constant goes through mode to sequence_id (the register of the result) */
+                sequence_id = mode;
             }
         } else {
-            value = 0x108;
+            sequence_id = 0x108;
         }
     } else {
-        value = 0x108;
+        sequence_id = 0x108;
     }
-    D_80082278[0] = value;
+    D_80082278[0] = sequence_id;
 }
 
 extern s16 D_800822A6[]; /* the halfwords D_800822A6[0] down to [-5]: not $gp in the asm: [] */
@@ -1746,35 +1746,37 @@ void Sound_calc_volume(u8 *src, u16 vol, s16 *left, s16 *right, s16 dist) {
     *right = (u16)*right * D_800AD150 / 127;
 }
 
-extern s32 D_80082C70[], D_80082CA0[]; /* twelve scale factors each (16.16): up and down */
+extern s32 Sound_pitch_up_ratios[], Sound_pitch_down_ratios[]; /* twelve scale factors each (16.16): up and down */
 
-/* The 16.16 ratio for a pitch step count n: 2^(n/12) from the tables, octave by shifting (sllv/srav: PS1_SLLV on an unsigned copy,
- * PS1_SRAV, so the PC side masks the count as the hardware does). */
-s32 func_8001A63C(s32 n) {
-    s32 scale = 0x1000;
-    s32 mul;
+/* Evaluates the integer pitch step used by func_8001A6DC. Starts at
+ * 0x1000 (unity at 12 fractional bits), shifts for the octave, then
+ * applies the 16.16 table factor for the remaining semitones. */
+/* PS1_SLLV and PS1_SRAV mask the octave shift count. */
+s32 Sound_pitch_step_ratio(s32 steps) {
+    s32 ratio = 0x1000;
+    s32 factor;
 
-    if (n >= 0) {
-        mul = D_80082C70[n % 12];
-        scale = PS1_SLLV((u32)scale, n / 12);
+    if (steps >= 0) {
+        factor = Sound_pitch_up_ratios[steps % 12];
+        ratio = PS1_SLLV((u32)ratio, steps / 12);
     } else {
-        n = -n;
-        mul = D_80082CA0[n % 12];
-        scale = PS1_SRAV(scale, n / 12);
+        steps = -steps;
+        factor = Sound_pitch_down_ratios[steps % 12];
+        ratio = PS1_SRAV(ratio, steps / 12);
     }
-    scale *= mul;
-    return scale >> 16;
+    ratio *= factor;
+    return ratio >> 16;
 }
 
-/* Linear interpolation between func_8001A63C(n) and func_8001A63C(n + 1), frac out of 128 (the division rounds toward zero).
+/* Linear interpolation between Sound_pitch_step_ratio(n) and Sound_pitch_step_ratio(n + 1), frac out of 128 (the division rounds toward zero).
  * Functest: src/pc/functest/func_8001A6DC.c. Without the block below it is 9 differing lines, 96 vs 104 B. */
 /* FAKEMATCH(reload-block): the second lookup and the difference sit in a `do { } while (0)` block, the m7-farmperm3 permuter hit (refused 2026-10-23 / 11-03) */
 s32 func_8001A6DC(s32 n, s32 frac) {
     s32 a, b, d;
 
-    a = func_8001A63C(n);
+    a = Sound_pitch_step_ratio(n);
     do {
-        b = func_8001A63C(n + 1);
+        b = Sound_pitch_step_ratio(n + 1);
         d = b - a;
     } while (0);
     d *= frac;
@@ -2017,23 +2019,24 @@ void Sound_command_start_sep(u8 *request) {
 
 extern u8 D_80098840;
 
-/* Steps a volume-like halfword down (dir mask 0x01) or up (dir mask 0x02) by D_80098840, clamped to 0..0x7F.
- * Returns 1 while it is still moving, 0 when a bound was reached or no bit was set. */
-s32 func_8001AE6C(s32 dir, u16 *vol) {
+/* Applies one mix fade step, down with bit 0 or up with bit 1.
+ * Clamps the level at 0 or 0x7F respectively. Returns 1 while
+ * the fade is in progress and 0 at an endpoint or with no direction. */
+s32 Sound_step_mix_fade(s32 direction, u16 *level) {
     s32 moving = 0;
 
-    if (dir & 3) {
+    if (direction & 3) {
         moving = 1;
-        if (dir & 1) {
-            *vol -= D_80098840;
-            if ((s16)*vol <= 0) {
-                *vol = 0;
+        if (direction & 1) {
+            *level -= D_80098840;
+            if ((s16)*level <= 0) {
+                *level = 0;
                 moving = 0;
             }
         } else {
-            *vol += D_80098840;
-            if ((s16)*vol >= 0x7F) {
-                *vol = 0x7F;
+            *level += D_80098840;
+            if ((s16)*level >= 0x7F) {
+                *level = 0x7F;
                 moving = 0;
             }
         }
@@ -2079,18 +2082,18 @@ void Sound_mixer_step(void) {
     s32 mvol;
     s32 svol;
 
-    if (func_8001AE6C(D_80098788 & 3, &s->fadeC) == 0) {
+    if (Sound_step_mix_fade(D_80098788 & 3, &s->fadeC) == 0) {
         D_80098788 &= 0xFC;
     }
-    if (func_8001AE6C((D_80098788 & 0xC) >> 2, &s->fade10) == 0) {
+    if (Sound_step_mix_fade((D_80098788 & 0xC) >> 2, &s->fade10) == 0) {
         D_80098788 &= 0xF3;
     }
-    if (func_8001AE6C((D_80098788 & 0x30) >> 4, &s->fade12) == 0) {
+    if (Sound_step_mix_fade((D_80098788 & 0x30) >> 4, &s->fade12) == 0) {
         D_80098788 &= 0xCF;
     }
     bits = D_80098788;
     D_80098958 |= 0x400;
-    if (func_8001AE6C(bits >> 6, &s->fadeE) == 0) {
+    if (Sound_step_mix_fade(bits >> 6, &s->fadeE) == 0) {
         if (D_80098788 & 0x40) {
             Cd_enqueue_2(0, 1, 0);
         }
@@ -2331,7 +2334,7 @@ c3:
 void func_8001B63C(void) {
 }
 
-/* State handler: fades the CD audio out (mix volume 0x7F down to 1), sets bit 15 of D_800AD142[0], pauses the drive, and once it reports paused sets D_80098B42 to 1 and ends the request. Its twin func_8001B6FC stores 2. */
+/* State handler: fades the CD audio out (mix volume 0x7F down to 1), sets bit 15 of D_800AD142[0], pauses the drive, and once it reports paused sets D_80098B42 to 1 and ends the request. Its twin Cd_fade_pause_without_reseek stores 2. */
 void func_8001B644(void) {
     s32 volume;
 
@@ -2354,8 +2357,10 @@ void func_8001B644(void) {
     }
 }
 
-/* State handler: the same as func_8001B644 but stores 2 in D_80098B42. */
-void func_8001B6FC(void) {
+/* Fades the mix and pauses the drive. Once paused, records status 2, which
+ * tells the ranged-read handler to skip setting a new filter and position
+ * and issuing ReadS. */
+void Cd_fade_pause_without_reseek(void) {
     s32 volume;
 
     switch (Cd_state) {
@@ -3394,13 +3399,15 @@ void func_8001D888(s32 arg0) { /* the one caller passes 1; unused */
 }
 
 extern u8 Sce_flag[]; /* the scenario flag bits, 0x100 bytes */
-extern u8 D_800B6130[];
+extern u8 Save_image_scene_flags[]; /* 0x100 bytes at Cd_sector_ring + 0x380 */
 void func_80067E18(void);
 void func_80067E4C(void);
 
-/* mode 0: clears the 64 words of the scene flags Sce_flag and calls func_80067E18 and func_80067E4C; otherwise copies D_800B6130 into Sce_flag (func_800176DC, count 8). */
-void func_8001D8C0(s32 mode) {
-    if (mode == 0) {
+/* Initializes the scene flags for Game_init_state. A fresh game clears
+ * the bitmap, resets the adjacent scene-work words and sets flag 0x4C0.
+ * A load instead copies the 0x100-byte bitmap from the save image. */
+void Sce_flag_init(s32 restore) {
+    if (restore == 0) {
         s32 *flag_word = (s32 *)Sce_flag; /* PS1-layout: the 64 words of the flag area */
         s32 words_left = 0x3F;
 
@@ -3410,7 +3417,7 @@ void func_8001D8C0(s32 mode) {
         func_80067E18();
         func_80067E4C();
     } else {
-        func_800176DC(D_800B6130, Sce_flag, 8);
+        func_800176DC(Save_image_scene_flags, Sce_flag, 8);
     }
 }
 
@@ -3474,7 +3481,7 @@ void Scene_step_transition(void) {
 
 /* Whether scene flag `flag` is set (bit flag & 7 from the top of byte flag >> 3 of Sce_flag). */
 s32 Sce_flag_test(u32 flag) {
-    /* unused frame slot shared with the sibling functions func_800323FC, func_80012988, Stage_copy_halfwords (in this unit): the same 8 B frame, registers saved at sp+none, unused local area sp+0..7 */
+    /* unused frame slot shared with the sibling functions Actor_anim_step_secondary, func_80012988, Stage_copy_halfwords (in this unit): the same 8 B frame, registers saved at sp+none, unused local area sp+0..7 */
     u8 pad[8]; /* unused: only reproduces the original's 8-byte stack frame */
     s32 bit = flag & 7;
     s32 idx = flag >> 3;

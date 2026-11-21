@@ -1,10 +1,10 @@
-/* Equivalence test of the FUNCTIONAL `func_8001A6DC` (src/main/game_80017618.c): linear interpolation between func_8001A63C(arg0) and
- * func_8001A63C(arg0 + 1), `arg1` out of 128 (func_8001A63C is C in both builds: the pitch ratio 2^(n/12) in 16.16 from two 12-entry tables).
- * The expectation comes from the original asm of both functions, read instruction by instruction (func_8001A6DC.s, func_8001A63C.s):
+/* Equivalence test of the FUNCTIONAL `func_8001A6DC` (src/main/game_80017618.c): linear interpolation between Sound_pitch_step_ratio(arg0) and
+ * Sound_pitch_step_ratio(arg0 + 1), `arg1` out of 128 (Sound_pitch_step_ratio is C in both builds: the pitch ratio 2^(n/12) with 12 fractional bits, from two 12-entry tables of 16.16 factors).
+ * The expectation comes from the original asm of both functions, read instruction by instruction (func_8001A6DC.s, Sound_pitch_step_ratio.s):
  *
- *   func_8001A63C(n): the start value is 0x1000. A negative n takes the negative branch (a signed branch on the sign): n is negated, otherwise it is
+ *   Sound_pitch_step_ratio(n): the start value is 0x1000. A negative n takes the negative branch (a signed branch on the sign): n is negated, otherwise it is
  *     used as is. q = n / 12 and r = n - 12 q come from the multiply-high by 0x2AAAAAAB (corrected by the sign of n, which is not negative here);
- *     the table word is D_80082C70[r] (non-negative n) or D_80082CA0[r] (negated n), loaded at a word stride of 4. The start value is shifted left by
+ *     the table word is Sound_pitch_up_ratios[r] (non-negative n) or Sound_pitch_down_ratios[r] (negated n), loaded at a word stride of 4. The start value is shifted left by
  *     q (variable shift, low 5 bits of q) for n >= 0 and shifted right arithmetically by q for n < 0, multiplied by the table word (low 32 bits of the
  *     product) and shifted right arithmetically by 16.
  *   func_8001A6DC(n, w): a = f(n), b = f(n + 1); the difference b - a is multiplied by w (low 32 bits); a negative product gets 0x7F added before an
@@ -29,8 +29,8 @@
 
 s32 func_8001A6DC(s32 arg0, s32 arg1);
 
-#define UP_OFF 0x00082C70u /* D_80082C70: 12 words, the ratios going up */
-#define DN_OFF 0x00082CA0u /* D_80082CA0: 12 words, the ratios going down */
+#define UP_OFF 0x00082C70u /* Sound_pitch_up_ratios: 12 words, the ratios going up */
+#define DN_OFF 0x00082CA0u /* Sound_pitch_down_ratios: 12 words, the ratios going down */
 
 static u32 rng_state = 0x1A6DCu;
 static u32 rng(void) {
@@ -47,7 +47,7 @@ static void load_tables(void) {
     memcpy(ps1ram + DN_OFF, dn, sizeof(dn));
 }
 
-/* func_8001A63C on 32-bit registers (the multiply-high division as the asm does it) */
+/* Sound_pitch_step_ratio on 32-bit registers (the multiply-high division as the asm does it) */
 static s32 asm_63c(s32 a0) {
     u32 a1 = 0x1000;
     s32 neg = a0 < 0;

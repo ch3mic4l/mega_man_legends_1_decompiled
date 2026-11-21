@@ -59,7 +59,7 @@ void func_80063BC8(s32 value, s32 flags, s32 arg_a, s32 arg_b) {
  * indexes D_8008DD54 (a 16-byte symbol, four words; D_8008DD64 after it is the effect dispatch table of game_80064060.c) with the
  * request's unchecked u8 arg_a, and no caller invariant bounding arg_a is proven (func_80063BC8 has 292 C call sites). So the PS1 build
  * keeps INCLUDE_ASM, and this PC body reads the hold-off word the original reads, at the table's address + 4 * arg_a in the RAM image
- * (inside main RAM for every u8: defined C). Equivalence test: src/pc/functest/func_80063C30.c. */
+ * (inside main RAM for every u8: defined C). Equivalence test: src/pc/functest/Player_step_request.c. */
 extern u32 D_8008DD54[]; /* per request: the D_80098A58 bits that hold it off */
 /* PS1-layout: the word at D_8008DD54 + 4 * i through the RAM image, for any u8 i (the extent past the 16-byte symbol is unproven). */
 #define REQ_HOLD_BITS(i) (*PS1_P(u32, PS1_A(D_8008DD54) + (u32)(i) * 4))
@@ -70,7 +70,7 @@ extern s32 D_80098A58[];
 /* Steps the two-phase request that func_80063BC8 posts in D_800987B0, on the first player's record: phase 0 and 2 set the record's state bytes and
  * call func_80053A08 with the request's two arguments, phase 1 and 3 hold bit 1 of the record's flag byte (set or cleared by request flag 1) until
  * D_80098A58 no longer holds the request off, then apply the flags (4, 8, 0x10: bit 1, +0xA, +0x449) and clear the active byte. */
-void func_80063C30(void) {
+void Player_step_request(void) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     ReqRec *req = D_800987B0;
 
@@ -137,7 +137,7 @@ void func_80063C30(void) {
 }
 #undef REQ_HOLD_BITS
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80063BA8", func_80063C30);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80063BA8", Player_step_request);
 #endif
 
 extern EffectRec Screen_fx_slot[]; /* extent unknown; incomplete array preserves absolute addressing */

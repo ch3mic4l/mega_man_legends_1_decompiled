@@ -298,8 +298,8 @@ void func_8010C1F4(StgRec *arg0);
 void func_8010C644(StgRec *h);
 void func_8010CE38(StgRec *arg0);
 extern u32 D_801310E8[];
-void func_8010D400(ObjHdr *arg0);
-void func_8010D7B8(StgRec *arg0);
+void Stg_near_actor_run(ObjHdr *arg0);
+void Stg_near_actor_release(StgRec *arg0);
 extern u32 D_80131118[];
 void Stg_idle_run(StgRec *arg0);
 extern u8 D_80131128[][16];
@@ -308,7 +308,7 @@ void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
 void Stg_idle_action_end(StgRec *arg0);
-void func_8010D960(StgRec *arg0);
+void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 D_80131168[];
 void Stg_near_mode1_run(StgRec *arg0);
 void func_8010D9B8(StgRec *arg0);
@@ -319,7 +319,7 @@ extern u8 D_801311F4[];
 void func_8010DA10(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_8010DB74(StgRec *arg0);
-void func_8010DC58(StgRec *arg0);
+void Stg_near_mode1_wait(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_8010DC80(StgRec *arg0);
 void func_8010DCFC(StgRec *arg0);
@@ -334,50 +334,50 @@ void func_8010E0A4(StgRec *arg0);
 extern u8 D_80131230[][16];
 extern u8 D_80131220[];
 void func_8010E0D8(StgRec *arg0);
-void func_8010E548(StgRec *arg0);
+void Stg_near_mode2_wait(StgRec *arg0);
 void func_8010E570(StgRec *arg0);
 void func_8010E618(StgRec *arg0);
 extern u32 D_80131260[];
 void Stg_wander_run(StgRec *arg0);
 void Stg_wander_init(StgRec *arg0);
-void func_8010EB04(StgRec *arg0);
+void Stg_wander_wait(StgRec *arg0);
 void Stg_wander_circle(StgRec *arg0);
 void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 D_801312CC[];
 void Stg_near_mode4_run(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
-void func_8010ECC4(StgRec *arg0);
+void Stg_near_mode4_face_begin(StgRec *arg0);
 extern s8 D_800987B0[];
-void func_8010EDB0(StgRec *arg0);
-void func_8010EE84(StgRec *arg0);
-u8 func_8010EF28(StgRec *);
-void func_8010EFAC(StgRec *arg0);
+void Stg_near_mode4_face_track(StgRec *arg0);
+void Stg_near_mode4_face_anim_wait(StgRec *arg0);
+u8 Stg_near_face_skip_turn_back(StgRec *);
+void Stg_near_mode4_face_end(StgRec *arg0);
 extern u32 D_801312DC[];
 void Stg_near_mode5_run(StgRec *arg0);
-void func_8010F0AC(StgRec *arg0);
-void func_8010F198(StgRec *arg0);
-void func_8010F26C(StgRec *arg0);
+void Stg_near_mode5_face_begin(StgRec *arg0);
+void Stg_near_mode5_face_track(StgRec *arg0);
+void Stg_near_mode5_face_end(StgRec *arg0);
 extern u32 D_801312E8[];
 void Stg_near_mode6_run(StgRec *arg0);
-void func_8010F36C(StgRec *arg0);
-void func_8010F4C0(StgRec *arg0);
-void func_8010F510(StgRec *arg0);
+void Stg_near_mode6_begin(StgRec *arg0);
+void Stg_near_mode6_behind_wait(StgRec *arg0);
+void Stg_near_mode6_behind_end(StgRec *arg0);
 extern u32 D_80131300[];
 void Stg_near_mode7_run(StgRec *arg0);
 u32 func_8003A13C(void);
-void func_8010F710(StgRec *arg0);
+void Stg_near_mode7_request_post(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
-void func_8010F798(StgRec *arg0);
-void func_8010F850(StgRec *arg0);
+void Stg_near_mode7_face_track(StgRec *arg0);
+void Stg_near_mode7_play_wait(StgRec *arg0);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
-void func_8010F8A8(StgRec *arg0);
+void Stg_near_mode7_face_end(StgRec *arg0);
 extern u32 D_80131314[];
 void Stg_near_mode8_run(StgRec *arg0);
-void func_8010F9B8(StgRec *arg0);
-void func_8010FAA0(StgRec *arg0);
-void func_8010FB20(StgRec *arg0);
+void Stg_near_mode8_face_begin(StgRec *arg0);
+void Stg_near_mode8_face_track(StgRec *arg0);
+void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_8010FCC8(s32 arg0);
@@ -1035,7 +1035,7 @@ extern u32 D_80131998[];
 void func_8005D4C0(void);
 
 /* Per-frame step of a stage object of this overlay (an entry of the object table, handler table D_80131998 indexed by the byte +9): with the word at +0x520
- * at most 0x1800 it calls func_8005D4C0 (no arguments); with bit 1 of the flag halfword f440 set it calls func_8011DA0C; then the
+ * at most 0x1800 it calls func_8005D4C0 (no arguments); with bit 1 of the flag halfword f440 set it calls Stg_actor_apply_hit_damage; then the
  * handler D_80131998[byte +9] runs. If bit 0 of f440 is set it calls func_8011D1E0, clears the halfword at +0xA (state and the byte after it) and the bit. The halfword at +0x44A counts
  * down to zero, a hit test is queued (func_80051B68), and the nine words at +0x450, +0x460 .. +0x4D0 (every 0x10) are cleared. The object is not known, so the function keeps
  * its address name. */
@@ -1047,7 +1047,7 @@ void func_8011AFA0(StgRec *obj) {
         func_8005D4C0();
     }
     if (obj->f440 & 2) {
-        func_8011DA0C(obj);
+        Stg_actor_apply_hit_damage(obj);
     }
     PS1_FN(StgFn, D_80131998[obj->f09])(obj);
     if (obj->f440 & 1) {
@@ -1827,8 +1827,8 @@ void Stg_step_spinning_attack(StgRec *actor) {
     }
 }
 
-/* Entry 10 (0xA) of D_80131998: the object's reaction when the damage it has taken adds up to its type's limit (func_8011DA0C sets f09 = 0xA). State 0 starts it: animation 0x20, the turn
- * f44 = 0, the counter at +0x444 = 0x1C frames and flag 4 of f440 cleared (the flag func_8011DA0C needs to add up damage: no new sum during the reaction). Every frame (state 1, also the first) the counter runs down and at 0 or less flags 1 and 4 are set (flag 1
+/* Entry 10 (0xA) of D_80131998: the object's reaction when the damage it has taken adds up to its type's limit (Stg_actor_apply_hit_damage sets f09 = 0xA). State 0 starts it: animation 0x20, the turn
+ * f44 = 0, the counter at +0x444 = 0x1C frames and flag 4 of f440 cleared (the flag Stg_actor_apply_hit_damage needs to add up damage: no new sum during the reaction). Every frame (state 1, also the first) the counter runs down and at 0 or less flags 1 and 4 are set (flag 1
  * makes func_8011AFA0 call func_8011D1E0 and pick the next state, func_8011D6F8), the object moves by f44 * 8 (func_8002FEA4), takes the ground height func_80048E6C finds as pos.y (and the word f20),
  * and when that height is more than 0x20 away from the halfword at +0x2E (the y of the position copy at +0x2C..+0x33, with the words +0x34..+0x40 behind it) it goes back to that saved position and
  * its fixed-point words (+0x1C..+0x28). The name is open: "stagger" is a guess from the animation and the counter. */
@@ -2426,7 +2426,7 @@ s32 func_8011D830(StgRec *obj) {
     return 1;
 }
 
-/* PS1-layout views of the stage record for func_8011DA0C. StgDmgRows: the 8-byte vectors from 0x180 as one run of 14 (StgRec declares f180[11], and this
+/* PS1-layout views of the stage record for Stg_actor_apply_hit_damage. StgDmgRows: the 8-byte vectors from 0x180 as one run of 14 (StgRec declares f180[11], and this
  * function's rows reach the pad halfword of the 14th, +0x1EE; the view keeps a bounds-checked build in bounds). StgDmgSub: the damage block at +0x440. */
 #define HIT_DAMAGE_MASK 0xFFFFFF /* the damage: the low 24 bits of a hit word (StgHitRow), not an OT link */
 typedef struct {
@@ -2451,69 +2451,66 @@ typedef struct {
 } StgDmgSub;
 PS1_LAYOUT(StgDmgSub, 0xF0);
 
-/* The damage step of the stage object that func_8011AFA0 steps (called while bit 1 of its flag halfword f440 is set): takes the hit words off the nine rows at +0x450 (stride 0x10; a row counts when
- * its low 24 bits, the damage, are not zero and bit 0x08000000 or 0x10000000 is set) from the hit points +0x6E (the old value is kept in fB2 first). In the modes other than 3 a hit of row 0..3 or
- * 4..7 sets the three halfwords +0x18E / +0x196 / +0x19E (+ 24 per row of the group) to 0x7FFF and plays sound 0xA0 (0xA2 for the first row of each group, whose damage is also summed), row 8 sets
- * +0x186 and +0x1EE and plays 0xA0; byte f74 = 1 drops the sum. In mode 3 a hit only plays sound 0xA3. When the hit points changed: at 0 or less, byte +0x52D = 1 makes the object leave (flags |= 4 and
- * &= 0xFF7D, state 0xB) else they stay 1; with flag 4 the sum is added to the halfword +0x44A and at the limit (byte 9 of the object's type record from D_8009884C, times 4) the state is 0xA; the flags
- * 0x200 and 0x400 are set while the hit points are at or below the type record's bytes 0xB / 0xC times 64. Always returns 1.
- * MATCHING (m7-swfix16; was FUNCTIONAL, "matching not tried"): the two groups are loops of their own with an s16 counter, the hit words are a typed
+/* Apply the actor's nine queued hit rows while f440 mask 2 is set.
+ * Update hit points, reaction sounds, and the type-specific health thresholds.
+ * Mode 3 uses the rows for sound cues; the other modes can also change state. */
+/* MATCHING (m7-swfix16; was FUNCTIONAL, "matching not tried"): the two groups are loops of their own with an s16 counter, the hit words are a typed
  * row array of the damage block (held in a pointer), each row store indexes the vectors with its own `i * 3 + n` (an ARRAY_REF: cc1 keeps the
  * `+ n` before the multiply as the original does), and the hit word is read twice where the test needs it. Measured in place with
- * tools/diff.py func_8011DA0C --unit st05/text_8011A194 (the FUNCTIONAL form with --nonmatching): the FUNCTIONAL form, 171 differing lines,
+ * tools/diff.py Stg_actor_apply_hit_damage --unit st05/text_8011A194 (the FUNCTIONAL form with --nonmatching): the FUNCTIONAL form, 171 differing lines,
  * 744 vs 1004 B; the two loops and the block pointer with byte-offset stores, 74 lines, 948 B; the row index in a variable of its own, 82 (same
  * size); the stores as vector elements indexed by a shared `k = i * 3`, 52; the typed hit rows, 49; the hit word read twice, 34, 1000 B; mode
  * 3 the same way, 31, 996 B; each store with its own `i * 3 + n`, MATCH. The row view held in a local pointer instead of the cast: 57, 1008 B. */
-s32 func_8011DA0C(StgRec *obj) {
+s32 Stg_actor_apply_hit_damage(StgRec *obj) {
     StgDmgSub *sub = (StgDmgSub *)((u8 *)obj + 0x440); /* PS1-layout */
     s32 sum = 0;
     s16 i; /* s16: as an s32, 139 differing lines, 932 B (tools/formlint.py); asm: `sll v0,s1,16; sra a1,v0,16` narrows the counter (s1/a1) that an addiu steps */
-    u32 w;
-    s32 dmg;
-    s32 snd;
+    u32 hit_word;
+    s32 damage;
+    s32 sound;
     s16 total; /* s16: as an s32, 2 differing lines (tools/formlint.py) */
-    u8 *def;
+    u8 *kind_info;
 
     obj->fB2 = obj->f6E;
     if (obj->f09 != 3) {
         for (i = 0; i < 4; i++) {
-            dmg = sub->hit[i].w & HIT_DAMAGE_MASK;
-            if (dmg != 0 && (sub->hit[i].w & 0x18000000)) {
-                obj->f6E -= dmg;
+            damage = sub->hit[i].w & HIT_DAMAGE_MASK;
+            if (damage != 0 && (sub->hit[i].w & 0x18000000)) {
+                obj->f6E -= damage;
                 ((StgDmgRows *)obj)->row[i * 3 + 1].pad = 0x7FFF;
                 ((StgDmgRows *)obj)->row[i * 3 + 2].pad = 0x7FFF;
                 ((StgDmgRows *)obj)->row[i * 3 + 3].pad = 0x7FFF;
                 if (i == 0) {
-                    sum += dmg;
-                    snd = 0xA2;
+                    sum += damage;
+                    sound = 0xA2;
                 } else {
-                    snd = 0xA0;
+                    sound = 0xA0;
                 }
-                func_8001A050(snd, &obj->pos);
+                func_8001A050(sound, &obj->pos);
             }
         }
         for (i = 4; i < 8; i++) {
-            dmg = sub->hit[i].w & HIT_DAMAGE_MASK;
-            if (dmg != 0 && (sub->hit[i].w & 0x18000000)) {
-                obj->f6E -= dmg;
+            damage = sub->hit[i].w & HIT_DAMAGE_MASK;
+            if (damage != 0 && (sub->hit[i].w & 0x18000000)) {
+                obj->f6E -= damage;
                 ((StgDmgRows *)obj)->row[(i - 4) * 3 + 1].pad = 0x7FFF;
                 ((StgDmgRows *)obj)->row[(i - 4) * 3 + 2].pad = 0x7FFF;
                 ((StgDmgRows *)obj)->row[(i - 4) * 3 + 3].pad = 0x7FFF;
                 if (i == 4) {
-                    sum += dmg;
-                    snd = 0xA2;
+                    sum += damage;
+                    sound = 0xA2;
                 } else {
-                    snd = 0xA0;
+                    sound = 0xA0;
                 }
-                func_8001A050(snd, &obj->pos);
+                func_8001A050(sound, &obj->pos);
             }
         }
-        w = sub->hit[8].w;
-        dmg = w & HIT_DAMAGE_MASK;
-        if (dmg != 0 && (w & 0x18000000)) {
+        hit_word = sub->hit[8].w;
+        damage = hit_word & HIT_DAMAGE_MASK;
+        if (damage != 0 && (hit_word & 0x18000000)) {
             ((StgDmgRows *)obj)->row[0].pad = 0x7FFF;
             ((StgDmgRows *)obj)->row[13].pad = 0x7FFF;
-            obj->f6E -= dmg;
+            obj->f6E -= damage;
             func_8001A050(0xA0, &obj->pos);
         }
         if ((s8)obj->f74 == 1) {
@@ -2521,8 +2518,8 @@ s32 func_8011DA0C(StgRec *obj) {
         }
     } else {
         for (i = 0; i < 9; i++) {
-            dmg = sub->hit[i].w & HIT_DAMAGE_MASK;
-            if (dmg != 0 && (sub->hit[i].w & 0x18000000)) {
+            damage = sub->hit[i].w & HIT_DAMAGE_MASK;
+            if (damage != 0 && (sub->hit[i].w & 0x18000000)) {
                 func_8001A050(0xA3, &obj->pos);
             }
         }
@@ -2542,19 +2539,19 @@ s32 func_8011DA0C(StgRec *obj) {
     if (sub->flags & 4) {
         total = sub->sum + sum;
         sub->sum = total;
-        def = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02]); /* f02 and the table read again each time: cached, 24 lines, 984 B (tools/formlint.py) */
-        if (!(total < def[9] * 4)) { /* PS1-layout */
+        kind_info = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02]); /* f02 and the table read again each time: cached, 24 lines, 984 B (tools/formlint.py) */
+        if (!(total < kind_info[9] * 4)) { /* PS1-layout */
             obj->f09 = 0xA;
             STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             sub->sum = 0;
         }
     }
-    def = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02]);
-    if (!(def[0xB] * 64 < obj->f6E)) { /* PS1-layout */
+    kind_info = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02]);
+    if (!(kind_info[0xB] * 64 < obj->f6E)) { /* PS1-layout */
         sub->flags |= 0x200;
     }
-    def = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02]);
-    if (!(def[0xC] * 64 < obj->f6E)) { /* PS1-layout */
+    kind_info = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02]);
+    if (!(kind_info[0xC] * 64 < obj->f6E)) { /* PS1-layout */
         sub->flags |= 0x400;
     }
     return 1;
@@ -2958,7 +2955,7 @@ void func_8011E750(StgRec *obj) {
 extern u32 D_80137F84;
 extern u32 D_80137F8C;
 /* the animation block at 0x500 of the record (PS1-layout): the flags and their previous value, the two table indices at 0x0A and 0x0C with the values read
- * from them (0x10, previous 0x0E and 0x12) and a random halfword at 0x14; f04 is the step's frame counter (func_8011EC1C) */
+ * from them (0x10, previous 0x0E and 0x12) and a random halfword at 0x14; f04 is the step's frame counter (Stg_step_actor_anim_timeline) */
 typedef struct {
     u16 f00;
     u16 f02;
@@ -3077,150 +3074,147 @@ extern u32 D_80131B88[];
 extern u32 D_80131B8C[];
 extern u32 D_80131B90[];
 
-/* The animation-block step of the stage object's state 0 (entry 0 of D_80131B1C, called through func_8011EBAC from the object's per-frame
- * step; obj->state, the byte at +0x0A, is the object's mode, 0..4; any other value does nothing on its first frame). The first frame
- * (obj->f0B == 0) marks the object started, zeroes the block's frame counter f04 and loads the mode's opening values: the flag 1 of f00 (cleared in
- * modes 0-2, set in mode 3, untouched in mode 4), the animation number obj->fAC (1 in modes 0-2, 2 in mode 4, untouched in mode 3), the two table indices f0C and f10 and the frame-table word of
- * D_80137F84 (one of D_80131B84/88/8C/90). Every later frame advances f04 and, at fixed counts per mode, sets or clears the flag 4 of f00 (which
- * func_8011F5A0 reads as "step the frames of D_80137F84") and changes f10 / f0C; mode 3 jumps to f0C = f10 = 5 at count 0xFF and mode 4 back to the
- * mode 0 opening (fAC = 3, f10 = 0xC, f0C = 7, D_80131B90's table) at count 0x6E. What the modes are in the game is not known. */
-void func_8011EC1C(StgRec *obj) {
-    StgAnimBlk *blk = (StgAnimBlk *)((u8 *)obj + 0x500); /* PS1-layout */
+/* Start the mode's animation by selecting its frame table and initial indices.
+ * On later ticks advance the block counter and update the frame-step flag
+ * and table indices at the mode's cue frames. */
+void Stg_step_actor_anim_timeline(StgRec *obj) {
+    StgAnimBlk *anim = (StgAnimBlk *)((u8 *)obj + 0x500); /* PS1-layout */
     u32 frame_table;
 
     if (obj->f0B == 0) {
         obj->f0B = 1;
-        blk->f04 = 0;
-        switch (obj->state) {
+        anim->f04 = 0;
+        switch (obj->state) { /* reread: caching state changes 4 listing lines (formlint) */
         case 0:
             obj->fAC = 1;
-            blk->f00 &= 0xFFFE;
+            anim->f00 &= 0xFFFE;
             frame_table = D_80131B90[0];
-            blk->f10 = 0xC;
-            blk->f0C = 7;
+            anim->f10 = 0xC;
+            anim->f0C = 7;
             break;
         case 1:
             obj->fAC = 1;
-            blk->f00 &= 0xFFFE;
+            anim->f00 &= 0xFFFE;
             frame_table = D_80131B84[0];
-            blk->f10 = 3;
-            blk->f0C = 0;
+            anim->f10 = 3;
+            anim->f0C = 0;
             break;
         case 2:
             obj->fAC = 1;
-            blk->f00 &= 0xFFFE;
+            anim->f00 &= 0xFFFE;
             frame_table = D_80131B84[0];
-            blk->f10 = 3;
-            blk->f0C = 1;
+            anim->f10 = 3;
+            anim->f0C = 1;
             break;
         case 3:
-            blk->f00 |= 1;
+            anim->f00 |= 1;
             frame_table = D_80131B88[0];
-            blk->f10 = 4;
-            blk->f0C = 4;
+            anim->f10 = 4;
+            anim->f0C = 4;
             break;
         case 4:
             obj->fAC = 2;
             frame_table = D_80131B8C[0];
-            blk->f10 = 9;
-            blk->f0C = 6;
+            anim->f10 = 9;
+            anim->f0C = 6;
             break;
         default:
             return;
         }
         D_80137F84 = frame_table;
     } else {
-        blk->f04 = blk->f04 + 1;
+        /* The cue cases reread f04 after the increment. A cached local changes 61 lines (988 -> 1016 B). */
+        anim->f04 = anim->f04 + 1;
         switch (obj->state) {
         case 0:
-            switch (blk->f04) {
+            switch (anim->f04) {
             case 0xA:
-                blk->f00 |= 4;
+                anim->f00 |= 4;
                 break;
             case 0xD2:
-                blk->f10 = 0xC;
-                blk->f00 &= 0xFFFB;
+                anim->f10 = 0xC;
+                anim->f00 &= 0xFFFB;
                 break;
             }
             break;
         case 1:
-            switch (blk->f04) {
+            switch (anim->f04) {
             case 0x28:
-                blk->f00 |= 4;
+                anim->f00 |= 4;
                 break;
             case 0x46:
-                blk->f10 = 3;
-                blk->f00 &= 0xFFFB;
+                anim->f10 = 3;
+                anim->f00 &= 0xFFFB;
                 break;
             }
             break;
         case 2:
-            switch (blk->f04) {
+            switch (anim->f04) {
             case 0xF:
             case 0x73:
-                blk->f00 |= 4;
+                anim->f00 |= 4;
                 break;
             case 0x55:
             case 0xC3:
-                blk->f10 = 3;
-                blk->f00 &= 0xFFFB;
+                anim->f10 = 3;
+                anim->f00 &= 0xFFFB;
                 break;
             case 0xDD:
-                blk->f0C = 3;
+                anim->f0C = 3;
                 break;
             case 0xDC:
             case 0xE0:
-                blk->f0C = 2;
+                anim->f0C = 2;
                 break;
             }
             break;
         case 3:
-            switch (blk->f04) {
+            switch (anim->f04) {
             case 0x14:
             case 0x64:
-                blk->f00 |= 4;
+                anim->f00 |= 4;
                 break;
             case 0x50:
             case 0xD2:
-                blk->f10 = 4;
-                blk->f00 &= 0xFFFB;
+                anim->f10 = 4;
+                anim->f00 &= 0xFFFB;
                 break;
             }
-            if (blk->f04 == 0xFF) {
-                blk->f0C = 5;
-                blk->f10 = 5;
+            if (anim->f04 == 0xFF) {
+                anim->f0C = 5;
+                anim->f10 = 5;
             }
             break;
         case 4:
-            switch (blk->f04) {
+            switch (anim->f04) {
             case 0xA:
-                blk->f10 = 7;
+                anim->f10 = 7;
                 break;
             case 0x23:
-                blk->f10 = 8;
+                anim->f10 = 8;
                 break;
             case 0x2D:
-                blk->f00 |= 4;
+                anim->f00 |= 4;
                 break;
             case 0x64:
-                blk->f10 = 9;
-                blk->f00 &= 0xFFFB;
+                anim->f10 = 9;
+                anim->f00 &= 0xFFFB;
                 break;
             case 0x73:
             case 0xBE:
-                blk->f00 |= 4;
+                anim->f00 |= 4;
                 break;
             case 0xAA:
             case 0x17E:
-                blk->f10 = 0xC;
-                blk->f00 &= 0xFFFB;
+                anim->f10 = 0xC;
+                anim->f00 &= 0xFFFB;
                 break;
             }
-            if (blk->f04 == 0x6E) {
+            if (anim->f04 == 0x6E) {
                 obj->fAC = 3;
                 frame_table = D_80131B90[0];
-                blk->f10 = 0xC;
-                blk->f0C = 7;
+                anim->f10 = 0xC;
+                anim->f0C = 7;
                 D_80137F84 = frame_table;
             }
             break;
@@ -4942,11 +4936,11 @@ void func_8012237C(StgRec *rec) {
 
 typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
 PS1_LAYOUT(StgBlk52, 0x34);
-void func_801228B0(StgRec *, StgFx *);
+void Stg_fill_position_effect_19(StgRec *, StgFx *);
 /* Returns 1 only in the hit-mask 0x1000 branch when |f46| is at most 0xA00 (it then clears f44, f46, f48, f4C, f4E and f50), else 0.
  * It gets the hit mask from func_8004B414; with the mask 0x1000 and a larger |f46|, f46 becomes |f46 * 0xA0| >> 8 and f44 and f48 are
  * halved. Effects follow when the mask is nonzero. With 0x1000 and Game_stage 0xB with pos.y -1, the record is freed (func_80031930),
- * sound 0x102 plays (func_8001A050) and func_801228B0 fills an effect record from func_80031618, which first gets the 0x34 bytes at +0x88
+ * sound 0x102 plays (func_8001A050) and Stg_fill_position_effect_19 fills an effect record from func_80031618, which first gets the 0x34 bytes at +0x88
  * copied to its +0x14. Otherwise sound 0xB3 plays (skipped without 0x1000 when that stage and pos.y hold) and the effect record gets
  * kind 1, f2 0x83, f3 0 and the same copy. Last func_8004AC8C is called on the words at +0x44 with the hit mask. */
 s32 func_801224C8(StgRec *obj) {
@@ -4983,7 +4977,7 @@ s32 func_801224C8(StgRec *obj) {
                 if (fx != 0) {
                     *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)obj + 0x88); /* PS1-layout */
                 }
-                func_801228B0(obj, fx);
+                Stg_fill_position_effect_19(obj, fx);
             } else {
                 func_8001A050(0xB3, &obj->pos);
                 fx = (StgFx *)func_80031618();
@@ -5052,8 +5046,9 @@ void func_80122858(StgRec *obj, StgFx *fx) {
     fx->f38 = obj->pos;
 }
 
-/* Fills the effect record: kind 1, f2 0x19, f3 0 and f38 = the record's position. */
-void func_801228B0(StgRec *obj, StgFx *fx) {
+/* Fills an effect record as kind 1, variant 0x19 at the record's position (shl_05's Stg_fill_position_effect_19).
+ * Fills the effect record: kind 1, f2 0x19, f3 0 and f38 = the record's position. */
+void Stg_fill_position_effect_19(StgRec *obj, StgFx *fx) {
     fx->kind = 1;
     fx->f2 = 0x19;
     fx->f3 = 0;
@@ -7119,8 +7114,8 @@ void func_801267B0(StgRec *obj, s32 variant) {
 
 extern u32 D_80132400[];
 
-/* ObjCallR handler (objhdr.h): no result. */
-void func_80126940(ObjHdr *h) {
+/* Per-frame step of a stage record: runs its state handler by f08, then func_80051BAC queues it (flag byte mask 3) and clears +0x7C. */
+void Stg_dispatch_and_queue_contact(ObjHdr *h) {
     PS1_FN(StgFn, D_80132400[((StgRec *)h)->f08])((StgRec *)h);
     func_80051BAC((u8 *)(StgRec *)h);
 }
@@ -7234,14 +7229,15 @@ void Stg_shot_init(StgRec *shot) {
     func_8001A050(0x120, &shot->pos);
 }
 
-/* Step of the shot: if func_80037694(rec, 0) is not 0 or f7C is not 0, frees the record (func_800318D8 when the mask 0x40 of f03 is set, else func_80031930)
+/* Per-frame step of an aimed shot (shl_02's Shl_update_aimed_shot is the same code).
+ * Step of the shot: if func_80037694(rec, 0) is not 0 or f7C is not 0, frees the record (func_800318D8 when the mask 0x40 of f03 is set, else func_80031930)
  * and spawns the end effect (Stg_shot_fx_spawn with 1). Otherwise saves the fixed-point words 0x1C..0x28 at 0x34..0x40 and the position at +0x2C and, when the
  * counter f0B (post-decremented) was not 0, adds the velocity f44/f46/f48 shifted left by 8 to the words f1C/f20/f24, copies their high halves into pos and
  * fAC/fAE/fB0 and re-registers the record (Stg_near_obj_register). When the counter was 0 it frees the record as above. */
-void func_80126D98(StgRec *r) {
-    u16 x;
-    u16 y;
-    u16 z;
+void Stg_update_aimed_shot(StgRec *r) {
+    u32 x;
+    u32 y;
+    u32 z;
 
     if ((func_80037694((u8 *)r, 0) != 0) || (r->f7C != 0)) {
         if (r->f03 & 0x40) {
@@ -8323,8 +8319,9 @@ void Stg_flag_681_set(u8 group, u8 index) {
 
 extern u32 D_80137690[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80137690 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80128AD0(ObjHdr *hdr) {
+/* The per-frame step of the record whose state table starts Stg_award_a_init: runs the handler by f08.
+ * Runs the state handler of a stage record: calls the function that the table D_80137690 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void Stg_award_a_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80137690[obj->f08])(obj);
 }
@@ -8399,8 +8396,9 @@ void Stg_award_a_end(StgRec *obj) {
 
 extern u32 D_801376A8[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_801376A8 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_80128D08(StgRec *obj) {
+/* Kind 0 of award object A (slot 0 of the kind table Stg_award_a_update runs by +3): runs the state by f09 (Stg_award_a_wait, _give, _turn).
+ * Runs the state handler of a stage record: calls the function that the table D_801376A8 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+void Stg_award_a_state_run(StgRec *obj) {
     PS1_FN(StgFn, D_801376A8[obj->f09])(obj);
 }
 
@@ -8881,8 +8879,9 @@ s32 Stg_award_b_ready(StgRec *obj) {
 
 extern u32 D_80137744[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80137744 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80129A90(ObjHdr *hdr) {
+/* The per-frame step of the record whose state table starts Stg_stage_slots_create: runs the handler by f08.
+ * Runs the state handler of a stage record: calls the function that the table D_80137744 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void Stg_stage_slots_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80137744[obj->f08])(obj);
 }

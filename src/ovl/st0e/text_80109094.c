@@ -92,60 +92,60 @@ extern u32 D_80110CC8, D_80110CCC, D_80110CD0, D_80110CD4;
  * At the end the four pad words are copied to their copies. */
 void Stg_watch_update(StgRec *rec) {
     /* PS1-layout: the words at 0x14 and 0x18 and the byte 0x1C of the record */
-    u32 *w = (u32 *)((u8 *)rec + 0x14);
-    u32 entry_addr = w[0]; /* the entry's address as stored (KSEG0 or KSEG1): w[1] gets the same form */
+    u32 *watch_fields = (u32 *)((u8 *)rec + 0x14);
+    u32 entry_addr = watch_fields[0]; /* the entry's address as stored (KSEG0 or KSEG1): watch_fields[1] gets the same form */
     u8 *code, *slot;
 
     if (PS1_P(StgWatch, entry_addr)->end != -1) {
         do {
-            if (PS1_P(StgWatch, entry_addr)->key != (s8)((u8 *)w)[8]) { /* PS1-layout */
+            if (PS1_P(StgWatch, entry_addr)->key != (s8)((u8 *)watch_fields)[8]) { /* PS1-layout */
                 u32 dx = (D_800B51C4[0] >> 9) - PS1_P(StgWatch, entry_addr)->x;
                 u32 dz = (D_800B51C8[0] >> 9) - PS1_P(StgWatch, entry_addr)->z;
 
                 if (dx < PS1_P(StgWatch, entry_addr)->w && dz < PS1_P(StgWatch, entry_addr)->h) {
-                    if ((s8)((u8 *)w)[8] != -1 && (slot = D_80110CD8, D_80110CD9 != 0xFF)) { /* PS1-layout */
+                    if ((s8)((u8 *)watch_fields)[8] != -1 && (slot = D_80110CD8, D_80110CD9 != 0xFF)) { /* PS1-layout */
                         code = slot + 1;
                         do {
-                            ObjHdr *o;
+                            ObjHdr *object;
 
                             switch (func_8002FE74(code[0])) {
                             case 0x20:
-                                o = (ObjHdr *)func_80036294(code[0]);
+                                object = (ObjHdr *)func_80036294(code[0]);
                                 if (STG_EDGE(D_800987E8, D_80110CCC, code[0]) != 0) {
                                     goto notify;
                                 }
-                                ((u8 *)o)[8] = 2; /* PS1-layout: the state byte of the object */
-                                PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[o->kind])[o->sub])(o);
+                                ((u8 *)object)[8] = 2; /* PS1-layout: the state byte of the object */
+                                PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[object->kind])[object->sub])(object);
                                 code += 2;
                                 break;
                             case 0x40:
-                                o = (ObjHdr *)func_80036294(code[0]);
+                                object = (ObjHdr *)func_80036294(code[0]);
                                 if (STG_EDGE(D_80098B20[0], D_80110CC8, code[0]) != 0) {
                                     goto notify;
                                 }
-                                ((u8 *)o)[8] = 2; /* PS1-layout */
-                                PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)))[o->kind])[o->sub])(o);
+                                ((u8 *)object)[8] = 2; /* PS1-layout */
+                                PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)))[object->kind])[object->sub])(object);
                                 code += 2;
                                 break;
                             case 0x60:
-                                o = (ObjHdr *)func_80036294(code[0]);
+                                object = (ObjHdr *)func_80036294(code[0]);
                                 if (STG_EDGE(D_800987CC, D_80110CD0, code[0]) != 0) {
                                     goto notify;
                                 }
-                                ((u8 *)o)[8] = 2; /* PS1-layout */
-                                PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[o->kind])(o);
+                                ((u8 *)object)[8] = 2; /* PS1-layout */
+                                PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[object->kind])(object);
                                 code += 2;
                                 break;
                             case 0xE0:
-                                o = (ObjHdr *)func_80036294(code[0]);
+                                object = (ObjHdr *)func_80036294(code[0]);
                                 if (STG_EDGE(D_800989CC, D_80110CD4, code[0]) != 0) {
                                 notify:
                                     code += 2;
                                     func_8001DA8C(*(u32 *)(PS1_P(u8, PS1_P(StgWatch, entry_addr)->targets) + (s8)slot[0] * 24 + 0x14)); /* PS1-layout */
                                     break;
                                 }
-                                ((u8 *)o)[8] = 2; /* PS1-layout */
-                                PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)))[o->kind])(o);
+                                ((u8 *)object)[8] = 2; /* PS1-layout */
+                                PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)))[object->kind])(object);
                                 code += 2;
                                 break;
                             default:
@@ -155,7 +155,7 @@ void Stg_watch_update(StgRec *rec) {
                             slot += 2;
                         } while (code[0] != 0xFF);
                     }
-                    w[1] = entry_addr;
+                    watch_fields[1] = entry_addr;
                     rec->f08 = 2;
                 }
             } else if (slot = D_80110CD8, D_80110CD9 != 0xFF) {
@@ -1100,8 +1100,9 @@ void func_8010B21C(StgRec *rec) {
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80110668 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_8010B2FC(StgRec *obj) {
+/* Slot 1 of the contact object's state table (run by f08): runs the sub-state by f09, starting with Stg_player_contact (0), which sets f09 to 1 on a hit.
+ * Runs the state handler of a stage record: calls the function that the table D_80110668 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+void Stg_player_contact_state_run(StgRec *obj) {
     PS1_FN(StgFn, D_80110668[obj->f09])(obj);
 }
 
@@ -2775,7 +2776,7 @@ extern u32 D_80110CA8[];
 typedef s32 St0eCondFn(StgRec *);
 
 /* Entry check for a trigger zone: while the game is in mode 3 and not all six bits of the zones-done mask D_800C1C84
- * are set (func_8010EA14 sets bit f0C), takes the player's halfword position >> 9 and finds the zone slot (0..5) whose
+ * are set (St0e_step_zone_dialogue sets bit f0C), takes the player's halfword position >> 9 and finds the zone slot (0..5) whose
  * D_80110C90 box func_8010ECB0 accepts. With its bit clear, its condition true and its Sce_flag clear: f09 = 1
  * (slots 0..1) or 2, state = 0. */
 void func_8010E8A0(StgRec *rec) {
@@ -2817,79 +2818,78 @@ void func_8010E8A0(StgRec *rec) {
     rec->state = 0;
 }
 
-/* Switch on state. 0: unless mask 0x08000000 of D_80098A58 is set, pos.x and pos.z = the player's
- * D_800B51C4/D_800B51C8 halfword >> 9; when func_8010ECB0(rec, D_80110C90 + f0C * 4) != 0 state++, else f09 = 0
- * and state = 0. 1: func_80053A08(0, D_80110CC0[f0C]), D_800B526D |= 0x40, D_800C1C84 |= 1 << f0C, state++. 2:
- * when mask 0x08000000 of D_80098A58 is clear: D_800B526D &= 0xBF, f09 = 0, state = 0. */
-void func_8010EA14(StgRec *rec) {
-    s32 st;
+/* Checks that the player is still in the trigger zone, then requests its
+ * message in window 0 and sets the player's 0x40 flag. Marks the zone
+ * used and clears the player flag when the window closes. */
+void St0e_step_zone_dialogue(StgRec *trigger) {
+    s32 phase;
 
-    st = rec->state;
-    switch (st) {
+    phase = trigger->state;
+    switch (phase) {
     case 0:
         if (D_80098A58 & 0x08000000) {
             break;
         }
-        rec->pos.x = (s32) ((u32) (u16) D_800B51C4[0] << 0x10) >> 0x19;
-        rec->pos.z = (s32) ((u32) (u16) D_800B51C8[0] << 0x10) >> 0x19;
-        if (func_8010ECB0(rec, (rec->f0C * 4) + D_80110C90) != 0) {
-            rec->state++;
+        trigger->pos.x = (s32) ((u32) (u16) D_800B51C4[0] << 0x10) >> 0x19;
+        trigger->pos.z = (s32) ((u32) (u16) D_800B51C8[0] << 0x10) >> 0x19;
+        if (func_8010ECB0(trigger, (trigger->f0C * 4) + D_80110C90) != 0) {
+            trigger->state++;
             break;
         }
-        rec->f09 = 0;
-        rec->state = 0;
+        trigger->f09 = 0;
+        trigger->state = 0;
         break;
     case 1:
-        func_80053A08(0, D_80110CC0[rec->f0C]);
+        func_80053A08(0, D_80110CC0[trigger->f0C]);
         D_800B526D |= 0x40;
         {
-            u16 *flags = &D_800C1C84;
-            *flags |= (u32) st << rec->f0C;
+            u16 *used_zones = &D_800C1C84;
+            *used_zones |= (u32) phase << trigger->f0C;
         }
-        rec->state++;
+        trigger->state++;
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
             D_800B526D &= 0xBF;
-            rec->f09 = 0;
-            rec->state = 0;
+            trigger->f09 = 0;
+            trigger->state = 0;
         }
         break;
     }
 }
 
-/* As func_8010EA14 but testing mask 0x800000 of D_80098A58, with func_80053A08(4, D_80110CC0[f0C]) and no
- * D_800B526D changes. */
-void func_8010EB78(StgRec *rec) {
-    s32 st;
+/* Rechecks the player's trigger zone, requests its message in window 4,
+ * and marks the zone used. Returns to zone scanning when the window closes. */
+void St0e_step_zone_notice(StgRec *trigger) {
+    s32 phase;
 
-    st = rec->state;
-    switch (st) {
+    phase = trigger->state;
+    switch (phase) {
     case 0:
         if (D_80098A58 & 0x800000) {
             break;
         }
-        rec->pos.x = (s32) ((u32) (u16) D_800B51C4[0] << 0x10) >> 0x19;
-        rec->pos.z = (s32) ((u32) (u16) D_800B51C8[0] << 0x10) >> 0x19;
-        if (func_8010ECB0(rec, (rec->f0C * 4) + D_80110C90) != 0) {
-            rec->state++;
+        trigger->pos.x = (s32) ((u32) (u16) D_800B51C4[0] << 0x10) >> 0x19;
+        trigger->pos.z = (s32) ((u32) (u16) D_800B51C8[0] << 0x10) >> 0x19;
+        if (func_8010ECB0(trigger, (trigger->f0C * 4) + D_80110C90) != 0) {
+            trigger->state++;
             break;
         }
-        rec->f09 = 0;
-        rec->state = 0;
+        trigger->f09 = 0;
+        trigger->state = 0;
         break;
     case 1:
-        func_80053A08(4, D_80110CC0[rec->f0C]);
+        func_80053A08(4, D_80110CC0[trigger->f0C]);
         {
-            u16 *flags = &D_800C1C84;
-            *flags |= (u32) st << rec->f0C;
+            u16 *used_zones = &D_800C1C84;
+            *used_zones |= (u32) phase << trigger->f0C;
         }
-        rec->state++;
+        trigger->state++;
         break;
     case 2:
         if (!(D_80098A58 & 0x800000)) {
-            rec->f09 = 0;
-            rec->state = 0;
+            trigger->f09 = 0;
+            trigger->state = 0;
         }
         break;
     }

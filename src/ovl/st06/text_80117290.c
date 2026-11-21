@@ -1358,8 +1358,9 @@ s32 func_80119C8C(StgRec *r) {
     return D_8012BAA4 >= 0x12;
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80125A5C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80119EC0(ObjHdr *hdr) {
+/* The per-frame step of the record whose state table starts Stg_stage_slots_create: runs the handler by f08.
+ * Runs the state handler of a stage record: calls the function that the table D_80125A5C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void Stg_stage_slots_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80125A5C[obj->f08])(obj);
 }
@@ -1885,30 +1886,32 @@ void func_8011B00C(StgRec *r) {
     r->f08 = next;
 }
 
-/* v = func_8011B444(); func_8011B4E0(v). When f09 is 0 and *D_800C4C48 is 0, the first of these that holds (each also needs func_80042208() nonzero) fires func_8001DA8C(0x621) and then func_8001DA8C of its own flag: 0x622 when Sce_flag_test(0x627) is set and 0x622 clear; 0x623 when v < 0x7E and 0x623/0x624/0x625 are all clear; 0x624 when v < 0x3F, 0x623 is set and 0x624/0x625 are clear; 0x625 when v is 0, 0x623 and 0x624 are set and 0x625 is clear (also func_8001DA8C(0x629) when 0x629 is clear); 0x626 when 0x628 is set and 0x626 clear (then f09 += 1). When f09 is nonzero: func_8001DA8C(0x629) when 0x629 is clear and v is 0; when Sce_flag_test(0x640) is set: func_8001D854(0x10), f09 = 0, f08 += 1. */
-void func_8011B164(StgRec *r) {
-    s32 value;
+/* Sample the raid's tile progress and update the six progress effects.
+ * Queue the scene's one-shot cues at the progress thresholds.
+ * Advance to the next handler when the completion flag is set. */
+void Stg_step_raid_progress_cues(StgRec *scene) {
+    s32 progress;
 
-    value = func_8011B444();
-    func_8011B4E0(value);
-    if (r->f09 == 0) {
+    progress = func_8011B444();
+    func_8011B4E0(progress);
+    if (scene->f09 == 0) {
         if (*D_800C4C48 == 0) {
             if (Sce_flag_test(0x627) != 0 && Sce_flag_test(0x622) == 0 && func_80042208() != 0) {
                 func_8001DA8C(0x621);
                 func_8001DA8C(0x622);
                 return;
             }
-            if (value < 0x7E && Sce_flag_test(0x623) == 0 && Sce_flag_test(0x624) == 0 && Sce_flag_test(0x625) == 0 && func_80042208() != 0) {
+            if (progress < 0x7E && Sce_flag_test(0x623) == 0 && Sce_flag_test(0x624) == 0 && Sce_flag_test(0x625) == 0 && func_80042208() != 0) {
                 func_8001DA8C(0x621);
                 func_8001DA8C(0x623);
                 return;
             }
-            if (value < 0x3F && Sce_flag_test(0x623) != 0 && Sce_flag_test(0x624) == 0 && Sce_flag_test(0x625) == 0 && func_80042208() != 0) {
+            if (progress < 0x3F && Sce_flag_test(0x623) != 0 && Sce_flag_test(0x624) == 0 && Sce_flag_test(0x625) == 0 && func_80042208() != 0) {
                 func_8001DA8C(0x621);
                 func_8001DA8C(0x624);
                 return;
             }
-            if (value == 0 && Sce_flag_test(0x623) != 0 && Sce_flag_test(0x624) != 0 && Sce_flag_test(0x625) == 0 && func_80042208() != 0) {
+            if (progress == 0 && Sce_flag_test(0x623) != 0 && Sce_flag_test(0x624) != 0 && Sce_flag_test(0x625) == 0 && func_80042208() != 0) {
                 func_8001DA8C(0x621);
                 func_8001DA8C(0x625);
                 if (Sce_flag_test(0x629) == 0) {
@@ -1917,17 +1920,17 @@ void func_8011B164(StgRec *r) {
             } else if (Sce_flag_test(0x628) != 0 && Sce_flag_test(0x626) == 0 && func_80042208() != 0) {
                 func_8001DA8C(0x621);
                 func_8001DA8C(0x626);
-                r->f09 = r->f09 + 1;
+                scene->f09 = scene->f09 + 1;
             }
         }
     } else {
-        if (Sce_flag_test(0x629) == 0 && value == 0) {
+        if (Sce_flag_test(0x629) == 0 && progress == 0) {
             func_8001DA8C(0x629);
         }
         if (Sce_flag_test(0x640) != 0) {
             func_8001D854(0x10);
-            r->f09 = 0;
-            r->f08 = r->f08 + 1;
+            scene->f09 = 0;
+            scene->f08 = scene->f08 + 1;
         }
     }
 }
@@ -2082,9 +2085,9 @@ void func_8011B998(StgRec *proj) {
     s32 speed_max;
     s32 turn_a;
     s32 turn_b;
-    u16 hx;
-    u16 hy;
-    u16 hz;
+    u32 hx;
+    u32 hy;
+    u32 hz;
 
     hit = func_80037694((u8 *)proj, D_8012B0FA[proj->f03 * 0x2C]);
     if (hit != 0) {
@@ -2103,7 +2106,7 @@ void func_8011B998(StgRec *proj) {
     *(StgPos *)((u8 *)proj + 0xDC) = *(StgPos *)((u8 *)proj + 0xD4); /* PS1-layout */
     *(StgPos *)((u8 *)proj + 0xD4) = proj->pos; /* PS1-layout */
     if (proj->f0B-- != 0) {
-        to_target[0] = PS1_P(StgPos, proj->fB8)->x - proj->pos.x;
+        to_target[0] = PS1_P(StgPos, proj->fB8)->x - proj->pos.x; /* fB8 read 3 times: one cached local gives 31 differing lines, 1144 -> 1128 B (formlint) */
         to_target[1] = PS1_P(StgPos, proj->fB8)->y - proj->pos.y;
         to_target[2] = PS1_P(StgPos, proj->fB8)->z - proj->pos.z;
         if ((u32)(to_target[0] + 0x687E) > 0xD0FC || (u32)(to_target[1] + 0x687E) > 0xD0FC || (u32)(to_target[2] + 0x687E) > 0xD0FC) {
@@ -2111,13 +2114,13 @@ void func_8011B998(StgRec *proj) {
             to_target[1] >>= 2;
             to_target[2] >>= 2;
         }
-        PS1_RESIDUE(dir.pad); /* VectorNormalS writes vx/vy/vz only; func_80033F04 may copy the whole vector */
+        PS1_RESIDUE(dir.pad); /* VectorNormalS writes vx/vy/vz only; Math_steer_direction may copy the whole vector */
         VectorNormalS((VECTOR *)to_target, &dir);
         turn_a = *(s32 *)(D_8012B0E0 + proj->f03 * 0x2C);
         turn_b = *(s32 *)(D_8012B0E4 + proj->f03 * 0x2C);
-        func_80033F04(&heading, &dir, (SVECTOR *)((u8 *)proj + 0xCC), turn_a, turn_b); /* PS1-layout */
+        Math_steer_direction(&heading, &dir, (SVECTOR *)((u8 *)proj + 0xCC), turn_a, turn_b); /* PS1-layout */
         *(SVECTOR *)((u8 *)proj + 0xCC) = heading; /* PS1-layout */
-        speed = proj->f6E;
+        speed = proj->f6E; /* f6E read again below: one cached local gives 18 differing lines, 1144 -> 1140 B (formlint) */
         proj->f44 = (heading.vx * speed) >> 4;
         proj->f46 = (heading.vy * speed) >> 4;
         proj->f48 = (heading.vz * speed) >> 4;
@@ -3046,7 +3049,7 @@ void func_8011DAC0(StgRec *r) {
     r->f00 |= 2;
 }
 
-/* hit = func_8004B414(r); returns 0 unless hit is nonzero and hit has mask 0x1000 with |f46| <= 0xA00, where it returns 1 and zeroes f44/f46/f48/f4C/f4E/f50. With mask 0x1000 and |f46| > 0xA00, f46 = |f46 * 0xA0| >> 8 and f44 and f48 are halved. When Game_stage[0] is 0xB and pos.y is -1 (and mask 0x1000 is set): func_80031930(r), func_8001A050(0x102, pos), a record from func_80031618() gets the 0x34 bytes at +0x88 copied to its +0x14, then func_8011DFF4(r, fx). Otherwise: func_8001A050(0xB3, pos), skipped when mask 0x1000 is clear and Game_stage[0] is 0xB with pos.y -1, and a record from func_80031618() (when non-NULL) gets kind = 1, f2 = 0x83, f3 = 0 and the same copy. For any nonzero hit: func_8004AC8C(the vector at +0x44, hit). */
+/* hit = func_8004B414(r); returns 0 unless hit is nonzero and hit has mask 0x1000 with |f46| <= 0xA00, where it returns 1 and zeroes f44/f46/f48/f4C/f4E/f50. With mask 0x1000 and |f46| > 0xA00, f46 = |f46 * 0xA0| >> 8 and f44 and f48 are halved. When Game_stage[0] is 0xB and pos.y is -1 (and mask 0x1000 is set): func_80031930(r), func_8001A050(0x102, pos), a record from func_80031618() gets the 0x34 bytes at +0x88 copied to its +0x14, then Stg_fill_position_effect_19(r, fx). Otherwise: func_8001A050(0xB3, pos), skipped when mask 0x1000 is clear and Game_stage[0] is 0xB with pos.y -1, and a record from func_80031618() (when non-NULL) gets kind = 1, f2 = 0x83, f3 = 0 and the same copy. For any nonzero hit: func_8004AC8C(the vector at +0x44, hit). */
 s32 func_8011DC0C(StgRec *rec) {
     s32 ret = 0;
     s32 hit = func_8004B414((u8 *)rec);
@@ -3081,7 +3084,7 @@ s32 func_8011DC0C(StgRec *rec) {
                 if (fx != 0) {
                     *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)rec + 0x88); /* PS1-layout */
                 }
-                func_8011DFF4(rec, fx);
+                Stg_fill_position_effect_19(rec, fx);
             } else {
                 func_8001A050(0xB3, &rec->pos);
                 fx = (StgFx *)func_80031618();
@@ -3150,8 +3153,9 @@ void func_8011DF9C(StgRec *rec, StgFx *fx) {
     fx->f38 = rec->pos;
 }
 
-/* fx_rec gets kind = 1, f2 = 0x19, f3 = 0, f38 = the pos of r. */
-void func_8011DFF4(StgRec *r, StgFx *fx_rec) {
+/* Fills an effect record as kind 1, variant 0x19 at the record's position (shl_05's Stg_fill_position_effect_19).
+ * fx_rec gets kind = 1, f2 = 0x19, f3 = 0, f38 = the pos of r. */
+void Stg_fill_position_effect_19(StgRec *r, StgFx *fx_rec) {
     fx_rec->kind = 1;
     fx_rec->f2 = 0x19;
     fx_rec->f3 = 0;

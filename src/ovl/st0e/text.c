@@ -87,40 +87,36 @@ void func_8010031C(void) {
 void func_8001E460(s32 a, s32 b, s32 c);
 extern s16 D_800C1CA4[];
 
-/* When the scene flag 0x7B0 is set: func_8001DDE4(0), return. Otherwise a state machine on f04:
- * case 0: D_800C1CA4[0] = 0, f04 = 1.
- * case 1: when the scene flag 0x43 is clear: func_8001E460(3, 1, 0), f04 = 2; else f04 = 3.
- * case 2: when the scene flag 0x43 is set: func_8001E460(3, 0, 0), f04 = 3.
- * case 3: when the scene flag 0x1E is set: func_8001DDE4(0x19), f04 = 0xFF.
- * case 0xFF: nothing. */
-void func_80100370(StgRec *rec) {
+/* Clears the Cardon entry counter, then enables entry 3 until scene flag 0x43 is set.
+ * When flag 0x1E is set, starts scene 0x19. */
+void Stg_step_cardon_entry_3_gate(StgRec *controller) {
     if (Sce_flag_test(0x7B0) != 0) {
         func_8001DDE4(0);
         return;
     }
-    switch (rec->f04) {
+    switch (controller->f04) {
     case 0:
         D_800C1CA4[0] = 0;
-        rec->f04 = 1;
+        controller->f04 = 1;
         break;
     case 1:
         if (Sce_flag_test(0x43) == 0) {
             func_8001E460(3, 1, 0);
-            rec->f04 = 2;
+            controller->f04 = 2;
         } else {
-            rec->f04 = 3;
+            controller->f04 = 3;
         }
         break;
     case 2:
         if (Sce_flag_test(0x43) != 0) {
             func_8001E460(3, 0, 0);
-            rec->f04 = 3;
+            controller->f04 = 3;
         }
         break;
     case 3:
         if (Sce_flag_test(0x1E) != 0) {
             func_8001DDE4(0x19);
-            rec->f04 = 0xFF;
+            controller->f04 = 0xFF;
         }
         break;
     case 0xFF: /* the finished state: an empty arm kept so the compare tree takes the original shape (without it the tree is rooted at 1 and 22 lines differ) */
@@ -375,20 +371,21 @@ void func_80100AC0(StgRec *rec) {
     }
 }
 
-/* With obj = the record at f24: when f10 is 0: obj f09 = 5, obj state = 0, obj f0D++. When f10 is 0x32: obj f0D = 0. */
-void func_80100AE8(StgRec *rec) {
-    StgRec *obj;
+/* Starts phase 5 on the linked actor and increments its animation hold byte.
+ * Clears the hold at tick 0x32. */
+void Stg_cue_cardon_actor_phase_5(StgRec *controller) {
+    StgRec *actor;
 
     /* matching form: `rec->f10` read twice (cached in a local: 6 differing lines, same size); `rec->f24` read twice (cached in a local: 8 differing lines, 80 -> 68 B) */
-    if (rec->f10 == 0) {
-        obj = PS1_P(StgRec, rec->f24);
-        obj->f09 = 5;
-        obj->state = 0;
-        obj->f0D = obj->f0D + 1;
+    if (controller->f10 == 0) {
+        actor = PS1_P(StgRec, controller->f24);
+        actor->f09 = 5;
+        actor->state = 0;
+        actor->f0D = actor->f0D + 1;
     }
-    if (rec->f10 == 0x32) {
-        obj = PS1_P(StgRec, rec->f24);
-        obj->f0D = 0;
+    if (controller->f10 == 0x32) {
+        actor = PS1_P(StgRec, controller->f24);
+        actor->f0D = 0;
     }
 }
 

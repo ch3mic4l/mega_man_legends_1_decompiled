@@ -10,7 +10,7 @@
  *
  * Extents (m7-ubfree1fix, review P2). The C indexes two objects: the 11-word stage table D_801177FC and the 4-word handler table D_80117828. Every call of the C under test
  * keeps both indexes inside them: the stage index 0..10 and the mode f09 0..3 (the game's own data: all four handler slots are set, and every live row of the three entry
- * tables, which func_801078D4 copies into f09, holds a mode 0..3). An index outside them is run on the assembly model only (raw PS1 addresses, the C is not called).
+ * tables, which St13_find_player_area_trigger copies into f09, holds a mode 0..3). An index outside them is run on the assembly model only (raw PS1 addresses, the C is not called).
  * The entry index f0C is not an object index: f0C * 10 is added to the stage word, a number, so any signed byte runs in the C.
  *
  * Doubles. Eight recording handlers d0..d7 (a private R4 table: the PS1 address of double n is 0x80011000 + 0x100 * n); each logs (n, R as the offset from ps1ram, a1, a2) and writes

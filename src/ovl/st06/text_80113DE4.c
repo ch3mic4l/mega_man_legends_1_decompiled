@@ -47,69 +47,63 @@ void func_80113DE4(StgRec *rec) {
     func_800322A8((u8 *)rec, 2, 0);
 }
 
-/* Switch on f09. 0: when D_80098A72 == 0: func_80053A08(0, 0x12), f09++, func_8001A008(0x16F,
- * 0, 0). 1: when D_80098A58 mask 0x08000000 is clear: f44 = 0x200, f0C = -0x60, f09++. 2:
- * f0C--; when f0C == 0: func_8001F158(), f0C = 3, f44 = 0, f09++; then, whether or not that
- * fired, when fA6 != 0: func_8001A050(0x112, &pos) and, when (rand() & 3) == 0,
- * func_8001A050(0x171, &pos); falls through to 3. 3: when D_800C4C51 == 2: func_80053A08(0,
- * 0x14), pos = (0x1EA, -1, -0x1371), f44 = 0x140, f0C = -0x22, f56 = 0, f1C/f20/f24 = pos
- * x/y/z << 16, f09++. 4: f0C--; when f0C == 0: f08 = 2, f09 = 0; then when fA6 != 0:
- * func_8001A008(0x112, 0, 0) and, when (rand() & 3) == 0, func_8001A008(0x171, 0, 0). After
- * the switch, always func_8002FEA4(r, f44, 0, 0). */
-void func_80113EA0(StgRec *r) {
-    switch (r->f09) {
+/* Wait for the first dialogue cue, then walk for a timed interval.
+ * Resume at the second scene mark and walk until the release state.
+ * Play the movement sounds on animation cues. */
+void Stg_step_scene_walk_cues(StgRec *actor) {
+    switch (actor->f09) {
     case 0:
         if (D_80098A72 == 0) {
             func_80053A08(0, 0x12);
-            r->f09 = r->f09 + 1;
+            actor->f09 = actor->f09 + 1;
             func_8001A008(0x16F, 0, 0);
         }
         break;
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
-            r->f44 = 0x200;
-            r->f0C = -0x60;
-            r->f09 = r->f09 + 1;
+            actor->f44 = 0x200;
+            actor->f0C = -0x60;
+            actor->f09 = actor->f09 + 1;
         }
         break;
     case 2:
-        r->f0C = r->f0C - 1;
-        if (r->f0C == 0) {
+        actor->f0C = actor->f0C - 1;
+        if (actor->f0C == 0) {
             func_8001F158();
-            r->f0C = 3;
-            r->f44 = 0;
-            r->f09 = r->f09 + 1;
+            actor->f0C = 3;
+            actor->f44 = 0;
+            actor->f09 = actor->f09 + 1;
         }
-        if (r->fA6 != 0) {
-            func_8001A050(0x112, &r->pos);
+        if (actor->fA6 != 0) {
+            func_8001A050(0x112, &actor->pos);
             if (!(rand() & 3)) {
-                func_8001A050(0x171, &r->pos);
+                func_8001A050(0x171, &actor->pos);
             }
         }
         /* fallthrough */
     case 3:
         if (D_800C4C51 == 2) {
             func_80053A08(0, 0x14);
-            r->pos.x = 0x1EA;
-            r->pos.y = -1;
-            r->pos.z = -0x1371;
-            r->f44 = 0x140;
-            r->f0C = -0x22;
-            r->f56 = 0;
-            r->f1C = (u32)(s32)r->pos.x << 0x10;
+            actor->pos.x = 0x1EA;
+            actor->pos.y = -1;
+            actor->pos.z = -0x1371;
+            actor->f44 = 0x140;
+            actor->f0C = -0x22;
+            actor->f56 = 0;
+            actor->f1C = (u32)(s32)actor->pos.x << 0x10;
             /* store order kept for the match: f20 before f24, f09 last (cc1 interleaves the loads and the stores) */
-            r->f20 = (u32)(s32)r->pos.y << 0x10;
-            r->f24 = (u32)(s32)r->pos.z << 0x10;
-            r->f09++;
+            actor->f20 = (u32)(s32)actor->pos.y << 0x10;
+            actor->f24 = (u32)(s32)actor->pos.z << 0x10;
+            actor->f09++;
         }
         break;
     case 4:
-        r->f0C = r->f0C - 1;
-        if (r->f0C == 0) {
-            r->f08 = 2;
-            r->f09 = 0;
+        actor->f0C = actor->f0C - 1;
+        if (actor->f0C == 0) {
+            actor->f08 = 2;
+            actor->f09 = 0;
         }
-        if (r->fA6 != 0) {
+        if (actor->fA6 != 0) {
             func_8001A008(0x112, 0, 0);
             if (!(rand() & 3)) {
                 func_8001A008(0x171, 0, 0);
@@ -117,7 +111,7 @@ void func_80113EA0(StgRec *r) {
         }
         break;
     }
-    func_8002FEA4((u8 *)r, r->f44, 0, 0);
+    func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */

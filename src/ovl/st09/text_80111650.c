@@ -65,7 +65,7 @@ void func_80107CDC(ObjHdr *h);
 void func_80108098(StgRec *h);
 void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
 extern s32 D_80098A58;
-void func_80108384(StgRec *arg0);
+void Stg_step_husband_dialogue_cue(StgRec *arg0);
 void func_80108C70(u8 *arg0);
 extern u8 D_8011DFB8[];
 s32 Stg_react_pick_weighted(StgRec *arg0);
@@ -91,7 +91,7 @@ void func_8010CAB4(StgRec *arg0);
 void func_8010CC98(StgRec *arg0);
 void func_8010D2FC(u8 *arg0);
 extern u32 D_8011E09C[];
-void func_8010D584(ObjHdr *h);
+void Stg_actor_run(ObjHdr *h);
 extern u32 D_8011E0D8[];
 void func_8010DED8(StgRec *arg0);
 void func_8010E248(StgRec *);
@@ -106,7 +106,7 @@ s8 func_8010FA68();
 extern u32 D_8011E128[];
 void func_8010EDD4(StgRec *arg0);
 extern u32 D_8011E134[];
-void func_8010F020(StgRec *arg0);
+void Stg_ground_obj_mode5_run(StgRec *arg0);
 void func_8003346C(u8 *arg0);
 void func_80033A28(u8 *arg0);
 extern u32 D_8011E154[];
@@ -1132,8 +1132,8 @@ void func_80113490(StgRec *r) {
 
 typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
 PS1_LAYOUT(StgBlk52, 0x34);
-void func_801139C4(StgRec *, StgFx *);
-/* Collision response; returns 1 when the record has come to rest. func_8004B414 gives the hit mask. With mask 0x1000: |f46| <= 0xA00 sets the return value 1 and zeroes f44/f46/f48/f4C/f4E/f50; otherwise f46 = |f46 * 0xA0| >> 8 and f44, f48 are halved. Then, when Game_stage == STAGE_LAKE_JYUN and pos.y == -1, func_80031930 on the record, sound 0x102, an effect record from func_80031618 gets the block at +0x88 (when it exists) and func_801139C4 is called with it in any case; else sound 0xB3 and an effect record (when it gets one: kind 1, f2 = 0x83, f3 = 0) with the same block. Without mask 0x1000 the same effect record, when it gets one (sound 0xB3 unless the stage 0xB / pos.y == -1 case). Any hit ends with func_8004AC8C on the vector (three halfwords) at +0x44 with the hit mask. */
+void Stg_fill_position_effect_19(StgRec *, StgFx *);
+/* Collision response; returns 1 when the record has come to rest. func_8004B414 gives the hit mask. With mask 0x1000: |f46| <= 0xA00 sets the return value 1 and zeroes f44/f46/f48/f4C/f4E/f50; otherwise f46 = |f46 * 0xA0| >> 8 and f44, f48 are halved. Then, when Game_stage == STAGE_LAKE_JYUN and pos.y == -1, func_80031930 on the record, sound 0x102, an effect record from func_80031618 gets the block at +0x88 (when it exists) and Stg_fill_position_effect_19 is called with it in any case; else sound 0xB3 and an effect record (when it gets one: kind 1, f2 = 0x83, f3 = 0) with the same block. Without mask 0x1000 the same effect record, when it gets one (sound 0xB3 unless the stage 0xB / pos.y == -1 case). Any hit ends with func_8004AC8C on the vector (three halfwords) at +0x44 with the hit mask. */
 s32 func_801135DC(StgRec *rec) {
     s32 ret = 0;
     s32 hit = func_8004B414((u8 *)rec);
@@ -1168,7 +1168,7 @@ s32 func_801135DC(StgRec *rec) {
                 if (fx != 0) {
                     *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)rec + 0x88); /* PS1-layout */
                 }
-                func_801139C4(rec, fx);
+                Stg_fill_position_effect_19(rec, fx);
             } else {
                 func_8001A050(0xB3, &rec->pos);
                 fx = (StgFx *)func_80031618();
@@ -1238,8 +1238,9 @@ void func_8011396C(StgRec *r, StgFx *fx) {
     fx->f38 = r->pos;
 }
 
-/* Fills an effect record: kind = 1, f2 = 0x19, f3 = 0, f38 = the record's pos. */
-void func_801139C4(StgRec *r, StgFx *fx) {
+/* Fills an effect record as kind 1, variant 0x19 at the record's position (shl_05's Stg_fill_position_effect_19).
+ * Fills an effect record: kind = 1, f2 = 0x19, f3 = 0, f38 = the record's pos. */
+void Stg_fill_position_effect_19(StgRec *r, StgFx *fx) {
     fx->kind = 1;
     fx->f2 = 0x19;
     fx->f3 = 0;

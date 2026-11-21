@@ -96,7 +96,7 @@ u8 *func_80031418(void);
 u8 *func_80031518(void);
 u8 *func_80031734(void);
 void func_80101478();
-void func_80101798(void);
+void Stg_spawn_score_scene_objects(void);
 void func_80101F84(void *arg0);
 extern u32 D_80113228[];
 void func_80101FA4(StgRec *arg0);
@@ -128,8 +128,8 @@ void Stg_setup_painter_scene(StgRec *arg0);
 extern u32 D_8011330C[];
 void func_80102B58(StgRec *arg0);
 extern u32 D_80113874[];
-void func_80102B94(ObjHdr *arg0);
-void func_80102F4C(StgRec *arg0);
+void Stg_near_actor_run(ObjHdr *arg0);
+void Stg_near_actor_release(StgRec *arg0);
 extern u32 D_801138A4[];
 void func_80102F6C(StgRec *arg0);
 extern u8 D_801138B4[][16];
@@ -149,7 +149,7 @@ extern u8 D_80113980[];
 void func_801031A4(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_80103308(StgRec *arg0);
-void func_801033EC(StgRec *arg0);
+void Stg_near_mode1_wait(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_80103414(StgRec *arg0);
 void func_80103490(StgRec *arg0);
@@ -164,55 +164,55 @@ void func_80103838(StgRec *arg0);
 extern u8 D_801139BC[][16];
 extern u8 D_801139AC[];
 void func_8010386C(StgRec *arg0);
-void func_80103CDC(StgRec *arg0);
+void Stg_near_mode2_wait(StgRec *arg0);
 void func_80103D04(StgRec *arg0);
 void func_80103DAC(StgRec *arg0);
 extern u32 D_801139EC[];
 void Stg_wander_run(StgRec *arg0);
 void Stg_wander_init(StgRec *arg0);
-void func_80104298(StgRec *arg0);
+void Stg_wander_wait(StgRec *arg0);
 void Stg_wander_circle(StgRec *arg0);
 void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 D_80113A58[];
 void Stg_near_mode4_run(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
-void func_80104458(StgRec *arg0);
+void Stg_near_mode4_face_begin(StgRec *arg0);
 extern u32 D_80098A58;
 extern s8 D_800987B0[];
-void func_80104544(StgRec *arg0);
-void func_80104618(StgRec *arg0);
-u8 func_801046BC(StgRec *);
-void func_80104740(StgRec *arg0);
+void Stg_near_mode4_face_track(StgRec *arg0);
+void Stg_near_mode4_face_anim_wait(StgRec *arg0);
+u8 Stg_near_face_skip_turn_back(StgRec *);
+void Stg_near_mode4_face_end(StgRec *arg0);
 extern u32 D_80113A68[];
 void Stg_near_mode5_run(StgRec *arg0);
-void func_80104840(StgRec *arg0);
-void func_8010492C(StgRec *arg0);
-void func_80104A00(StgRec *arg0);
+void Stg_near_mode5_face_begin(StgRec *arg0);
+void Stg_near_mode5_face_track(StgRec *arg0);
+void Stg_near_mode5_face_end(StgRec *arg0);
 extern u32 D_80113A74[];
 void Stg_near_mode6_run(StgRec *arg0);
-void func_80104B00(StgRec *arg0);
-void func_80104C54(StgRec *arg0);
-void func_80104CA4(StgRec *arg0);
+void Stg_near_mode6_begin(StgRec *arg0);
+void Stg_near_mode6_behind_wait(StgRec *arg0);
+void Stg_near_mode6_behind_end(StgRec *arg0);
 extern u32 D_80113A8C[];
 void Stg_near_mode7_run(StgRec *arg0);
 u32 func_8003A13C(void);
-void func_80104EA4(StgRec *arg0);
+void Stg_near_mode7_request_post(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
-void func_80104F2C(StgRec *arg0);
-void func_80104FE4(StgRec *arg0);
-void func_8010503C(StgRec *arg0);
+void Stg_near_mode7_face_track(StgRec *arg0);
+void Stg_near_mode7_play_wait(StgRec *arg0);
+void Stg_near_mode7_face_end(StgRec *arg0);
 extern u32 D_80113AA0[];
 void Stg_near_mode8_run(StgRec *arg0);
-void func_8010514C(StgRec *arg0);
-void func_80105234(StgRec *arg0);
-void func_801052B4(StgRec *arg0);
+void Stg_near_mode8_face_begin(StgRec *arg0);
+void Stg_near_mode8_face_track(StgRec *arg0);
+void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_8010545C(s32 arg0);
 extern u8 D_801137F8[];
 extern u32 D_80113AAC[];
-void func_80105B60(StgRec *arg0);
+void Stg_paired_mover_run(StgRec *arg0);
 typedef struct {
     u8 b[8];
 } StgBytes8; /* unaligned-capable 8-byte copy unit */
@@ -224,9 +224,9 @@ void func_8002F9C4(u8 *, u8 *);
 void func_800322A8(u8 *, s32, s32);
 void func_80105C2C(StgRec *arg0);
 extern u32 D_80113AB4[];
-void func_80106218(StgRec *arg0);
+void Stg_react_or_slide_run(StgRec *arg0);
 extern u32 D_80113AC4[];
-void func_801066D8(StgRec *arg0);
+void Stg_inward_slide_run(StgRec *arg0);
 extern u32 D_80113ACC[];
 void func_80106714(ObjHdr *h);
 typedef void StgFnRecU32(StgRec *, u32);
@@ -262,7 +262,7 @@ void func_80032488(void *rec);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_801084C0(StgRec *arg0);
 extern u32 D_80113B30[];
-void func_80108540(StgRec *arg0);
+void Stg_animated_object_mode1_run(StgRec *arg0);
 void func_8010857C(StgRec *h);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 D_80113B3C[];
@@ -791,25 +791,27 @@ void func_8010C0E4(StgRec *r) {
     func_8002C8CC((u8 *)r, 0x28, 0x200, 0);
 }
 
-/* Per-frame move: pos2, fix2 and rot2 take the old pos, fix and rot; pos += (f44, f46, f48); fix = pos << 16 per axis. When pos.y is below -0x257 the record is freed with func_800318D8; otherwise Stg_fx_matrix_build(rec, 0x200) and func_8002C8CC(rec, 0x28, 0x200, 0). */
-void func_8010C268(StgRec *r) {
-    StgMove *m = (StgMove *)r;
+/* Saves the previous pose and integrates the velocity set by the preceding state.
+ * Releases the object below Y = -599, otherwise updates its transform and draws it.
+ * Rereading pos.y preserves 276 bytes. A cached s16 changes 23 lines and emits 272. */
+void Stg_step_launched_scene_object(StgRec *obj) {
+    StgMove *motion = (StgMove *)obj;
 
-    m->pos2 = m->pos;
-    m->fix2 = m->fix;
-    m->rot2 = m->rot;
-    r->pos.x += r->f44;
-    r->pos.y += r->f46;
-    r->pos.z += r->f48;
-    m->fix.x = (u32)(s32)r->pos.x << 0x10;
-    m->fix.y = (u32)(s32)r->pos.y << 0x10;
-    m->fix.z = (u32)(s32)r->pos.z << 0x10;
-    if (r->pos.y < -0x257) {
-        func_800318D8((u8 *)r);
+    motion->pos2 = motion->pos;
+    motion->fix2 = motion->fix;
+    motion->rot2 = motion->rot;
+    obj->pos.x += obj->f44;
+    obj->pos.y += obj->f46;
+    obj->pos.z += obj->f48;
+    motion->fix.x = (u32)(s32)obj->pos.x << 0x10;
+    motion->fix.y = (u32)(s32)obj->pos.y << 0x10; /* NEEDED: caching pos.y changes 23 lines, 276 -> 272 B. */
+    motion->fix.z = (u32)(s32)obj->pos.z << 0x10;
+    if (obj->pos.y < -0x257) {
+        func_800318D8((u8 *)obj);
         return;
     }
-    Stg_fx_matrix_build((StgFx *)r, 0x200);
-    func_8002C8CC((u8 *)r, 0x28, 0x200, 0);
+    Stg_fx_matrix_build((StgFx *)obj, 0x200);
+    func_8002C8CC((u8 *)obj, 0x28, 0x200, 0);
 }
 
 extern u32 D_801140C0[];
@@ -852,28 +854,29 @@ void func_8010C4AC(StgRec *r) {
     STG_SET_HALF_PAIR(r->fBC, r->fBE, 0, 0);
 }
 
-/* Takes a new record from func_80031518 (nothing when it is NULL) and fills it: f00 = 1, f02 = 0x26, f0C, f0D and f0F copied from r, f0E = 1, pos copied. fCC = (rand() & 3) * 10 + 100 when f0C is non-zero, else + 50; with a = ang - 0x400, f44 = (rsin(a) * fCC) >> 12 and f48 = (rcos(a) * fCC) >> 12. */
-void func_8010C544(StgRec *r, s32 ang) {
-    StgRec *n;
-    s32 a;
+/* Spawns a second type-0x26 object at the source position with the updated
+ * size. Launches it on the opposite side with a randomized speed. */
+void Stg_spawn_trial_split_object(StgRec *source, s32 bearing) {
+    StgRec *spawn;
+    s32 heading;
 
-    n = (StgRec *)func_80031518();
-    if (n != NULL) {
-        n->f00 = 1;
-        n->f02 = 0x26;
-        n->f0C = r->f0C;
-        n->f0D = r->f0D;
-        n->f0E = 1;
-        n->f0F = r->f0F;
-        n->pos = r->pos;
-        if (n->f0C != 0) {
-            n->fCC = (rand() & 3) * 10 + 100;
+    spawn = (StgRec *)func_80031518();
+    if (spawn != NULL) {
+        spawn->f00 = 1;
+        spawn->f02 = 0x26;
+        spawn->f0C = source->f0C;
+        spawn->f0D = source->f0D;
+        spawn->f0E = 1;
+        spawn->f0F = source->f0F;
+        spawn->pos = source->pos;
+        if (spawn->f0C != 0) {
+            spawn->fCC = (rand() & 3) * 10 + 100;
         } else {
-            n->fCC = (rand() & 3) * 10 + 50;
+            spawn->fCC = (rand() & 3) * 10 + 50;
         }
-        a = ang - 0x400;
-        n->f44 = (u32)(rsin(a) * n->fCC) >> 12;
-        n->f48 = (u32)(rcos(a) * n->fCC) >> 12;
+        heading = bearing - 0x400;
+        spawn->f44 = (u32)(rsin(heading) * spawn->fCC) >> 12;
+        spawn->f48 = (u32)(rcos(heading) * spawn->fCC) >> 12;
     }
 }
 
@@ -914,7 +917,7 @@ void func_8010C670(StgRec *r, u8 *unused_arg) { /* unused_arg is unused: the han
 
 /* Per-frame step of a thrown object (a D_801140F4 handler; obj is the record's near object). Animates f03 while f0E is set, then by the
  * flag word at +0xBC aims at the player (D_800B51C4) or at the point at +0xC4; flag 0x08000000 plays a sound and either ends the throw
- * (f0D == 2: bumps a field of obj, frees the record) or steps f0D and spawns (func_8010C544). Then gravity, movement, collision and bounce. */
+ * (f0D == 2: bumps a field of obj, frees the record) or steps f0D and spawns (Stg_spawn_trial_split_object). Then gravity, movement, collision and bounce. */
 void func_8010C784(StgRec *rec, u8 *obj) {
     u32 flags;
     s32 bearing;
@@ -965,7 +968,7 @@ void func_8010C784(StgRec *rec, u8 *obj) {
         bearing = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4);
         rec->f44 = (u32)(rsin(bearing + 0x400) * rec->fCC) >> 12;
         rec->f48 = (u32)(rcos(bearing + 0x400) * rec->fCC) >> 12;
-        func_8010C544(rec, bearing);
+        Stg_spawn_trial_split_object(rec, bearing);
     } else if (flags & 0x04000000) {
         bearing = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)rec + 0xC4)); /* PS1-layout */
         rec->f44 = (u32)(rsin(bearing) * rec->fCC) >> 12;
@@ -1775,8 +1778,9 @@ void Stg_flag_681_set(u8 group, u8 idx) {
 
 extern u32 D_80114160[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80114160 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010E028(ObjHdr *hdr) {
+/* The per-frame step of the record whose state table starts Stg_award_a_init: runs the handler by f08.
+ * Runs the state handler of a stage record: calls the function that the table D_80114160 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void Stg_award_a_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80114160[obj->f08])(obj);
 }
@@ -1846,8 +1850,9 @@ void Stg_award_a_end(StgRec *r) {
 
 extern u32 D_80114178[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80114178 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_8010E260(StgRec *obj) {
+/* Kind 0 of award object A (slot 0 of the kind table Stg_award_a_update runs by +3): runs the state by f09 (Stg_award_a_wait, _give, _turn).
+ * Runs the state handler of a stage record: calls the function that the table D_80114178 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+void Stg_award_a_state_run(StgRec *obj) {
     PS1_FN(StgFn, D_80114178[obj->f09])(obj);
 }
 
@@ -2297,8 +2302,9 @@ s32 Stg_award_b_ready(StgRec *r) {
 
 extern u32 D_80114214[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80114214 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010EFE8(ObjHdr *hdr) {
+/* The per-frame step of the record whose state table starts Stg_stage_slots_create: runs the handler by f08.
+ * Runs the state handler of a stage record: calls the function that the table D_80114214 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void Stg_stage_slots_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80114214[obj->f08])(obj);
 }
@@ -2840,40 +2846,39 @@ PS1_LAYOUT(St08SpawnSet, 8);
 extern St08SpawnSet D_80114374[4];
 extern s32 D_800C1C60[]; /* the round counter; read as a scalar here (an array subscript is +12 B in these functions) */
 
-/* Spawns the D_80114374 set picked by the round counter (D_800C1C60): for each entry a record from func_80031518 with f00 = 1, f02 = 0x26,
- * f0C/f0D from the entry, f0F = this record's f01, pos x/z from the entry and a random height; fCC is 100..130 (f0C set) or 50..80, and
- * f44/f48 = rsin/rcos(rand() & 0xF00) * fCC >> 12 as u32. */
-void func_80110150(void *raw) {
-    StgRec *r = (StgRec *)raw;
-    St08SpawnSet *set = &D_80114374[(*(s32 *)D_800C1C60)];
-    St08SpawnEnt *ent = PS1_P(St08SpawnEnt, set->list);
+/* Spawns type-0x26 objects from the timed trial's round table. Copies each entry's
+ * XZ position and flags, then randomizes height and horizontal velocity. */
+void Stg_spawn_trial_round_objects(void *trial_arg) {
+    StgRec *trial = (StgRec *)trial_arg;
+    St08SpawnSet *spawn_set = &D_80114374[(*(s32 *)D_800C1C60)];
+    St08SpawnEnt *entry = PS1_P(St08SpawnEnt, spawn_set->list);
     StgRec *spawn;
-    s32 i;
-    s32 ang;
-    s32 mag;
+    s32 entry_index;
+    s32 heading;
+    s32 speed;
 
-    for (i = 0; i < set->count; i++, ent++) {
+    for (entry_index = 0; entry_index < spawn_set->count; entry_index++, entry++) {
         spawn = (StgRec *)func_80031518();
         if (spawn != NULL) {
             spawn->f00 = 1;
             spawn->f02 = 0x26;
-            spawn->f0C = ent->f4;
-            spawn->f0D = ent->f5; /* f0D, then f0E */
+            spawn->f0C = entry->f4;
+            spawn->f0D = entry->f5; /* f0D, then f0E */
             spawn->f0E = 0;
-            spawn->f0F = r->f01;
-            spawn->pos.x = ent->f0;
-            spawn->pos.z = ent->f2;
+            spawn->f0F = trial->f01;
+            spawn->pos.x = entry->f0;
+            spawn->pos.z = entry->f2;
             if (spawn->f0C != 0) {
                 spawn->pos.y = -(((rand() & 0xF) + 1) * 7 + 0x78);
-                mag = (rand() & 3) * 10 + 100;
+                speed = (rand() & 3) * 10 + 100;
             } else {
                 spawn->pos.y = -(((rand() & 0xF) + 1) * 5 + 0x78);
-                mag = (rand() & 3) * 10 + 50;
+                speed = (rand() & 3) * 10 + 50;
             }
-            spawn->fCC = mag;
-            ang = rand() & 0xF00;
-            spawn->f44 = (u32)(rsin(ang) * spawn->fCC) >> 12;
-            spawn->f48 = (u32)(rcos(ang) * spawn->fCC) >> 12;
+            spawn->fCC = speed;
+            heading = rand() & 0xF00;
+            spawn->f44 = (u32)(rsin(heading) * spawn->fCC) >> 12;
+            spawn->f48 = (u32)(rcos(heading) * spawn->fCC) >> 12;
         }
     }
 }
@@ -2949,18 +2954,20 @@ void func_8001A008(u16, s32, s32);
 void func_8001D854(u8);
 s32 func_80042238(u8 *);
 void func_801100C0(s32 arg0, s32 arg1, s32 arg2, s32 arg3);
-void func_80110150(void *);
+void Stg_spawn_trial_round_objects(void *);
 extern u8 D_80098788;
 
-/* f09 0: when func_80042238(D_800B51B0) is non-zero: func_80110150(rec), func_8001D854(0x10), func_801100C0(0, -1, 0x300, 0), f09 = 1. f09 1: when D_80098A72 and D_80098788 are both 0: func_8001A008(0x21, 1, 0), func_80053A08(0, 0xD), f09 = 0, f08++. */
-void func_801104C8(StgRec *r) {
-    switch (r->f09) {
+/* Waits for the player, spawns the current round and starts the scene transition.
+ * After the transition clears, plays the start cue, opens message 0xD, and
+ * advances to the timed trial update. */
+void Stg_step_trial_start(StgRec *trial) {
+    switch (trial->f09) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
-            func_80110150(r);
+            Stg_spawn_trial_round_objects(trial);
             func_8001D854(0x10);
             func_801100C0(0, -1, 0x300, 0);
-            r->f09 = r->f09 + 1;
+            trial->f09 = trial->f09 + 1;
             return;
         }
         return;
@@ -2968,8 +2975,8 @@ void func_801104C8(StgRec *r) {
         if ((D_80098A72 == 0) && (D_80098788 == 0)) {
             func_8001A008(0x21, 1, 0);
             func_80053A08(0, 0xD);
-            r->f09 = 0;
-            r->f08 = r->f08 + 1;
+            trial->f09 = 0;
+            trial->f08 = trial->f08 + 1;
         }
         break;
     }

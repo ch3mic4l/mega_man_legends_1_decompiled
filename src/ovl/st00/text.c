@@ -61,7 +61,7 @@ extern u8 D_8011CA94[], D_8011CA95[]; /* byte pairs: the u/v base of the six rou
 u8 *Model_table_entry(u32, u32);
 extern u32 D_8011D10C[]; /* the second animation script table (Stg_anim_start) */
 void func_800319F4(u8 *arg0);
-s32 func_80119B34(StgAnim *);
+s32 Stg_anim_advance(StgAnim *);
 void Stg_anim_palette_step(StgAnim *);
 extern u16 D_8011D178[], D_8011D17A[], D_8011D17C[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
 extern u8 D_800AD168[]; /* main's image-word table */
@@ -77,7 +77,7 @@ void func_8010C5D0(StgRec *, s32);
 void Stg_step_sequences_ab(StgRec *);
 extern s32 D_8011CD74[]; /* a table of s32 steps */
 extern u8 D_80122424;
-u8 *func_800316BC(void); /* main: the next free slot of the 16-slot pool of 0x24 bytes */
+u8 *Pool_take_classC0_object(void); /* main: the next free slot of the 16-slot pool of 0x24 bytes */
 typedef struct { u8 kind; u8 pad1; u8 f2; u8 f3; u8 f4; u8 f5; } StgPoolSlot; /* PS1-layout, partial: the pool slot's first bytes */
 PS1_LAYOUT(StgPoolSlot, 6); /* the view's extent, not the allocator's 0x24-byte stride */
 extern s8 D_80122428, D_8012242C, D_80122430, D_80122434, D_80122438;
@@ -235,9 +235,10 @@ void St00_start_transition_from_event(void) {
     }
 }
 
-/* A semi-transparent full-screen tile (320 x 240 at 0,0, colour r, g, b) and a draw-mode packet (texture page t), both taken from
+/* main's Scene_draw_color_overlay is the same code.
+ * A semi-transparent full-screen tile (320 x 240 at 0,0, colour r, g, b) and a draw-mode packet (texture page t), both taken from
  * the primitive buffer (the pointer in scratchpad 0x70, 0x28 bytes for each) and put at the head of the display buffer's ordering table. */
-void func_80100614(u8 r, u8 g, u8 b, u16 t) {
+void Stg_draw_color_overlay(u8 r, u8 g, u8 b, u16 t) {
     u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     TILE *tile = PS1_P(TILE, *prim_ptr);
     DR_MODE *dm; /* PS1-layout: the tile's slot is 0x28 bytes, the packet follows it */
@@ -409,26 +410,26 @@ void func_80100A70(TitleCtl *c) {
     }
 }
 
-/* Title controller, by its counter f10: at 0 it takes three records from func_800316BC (kind 1; f2/f3 = 3/2, 3/3 and 4/0; f4 and f5 0);
+/* Title controller, by its counter f10: at 0 it takes three records from Pool_take_classC0_object (kind 1; f2/f3 = 3/2, 3/3 and 4/0; f4 and f5 0);
  * at 0x1A, 0x21 and 0x28 the records at f44, f48 and f40 take f09 = 1, state 0; at 0x31 the object takes f09 = 9, state 0 and
  * D_80122424 is set to 1. */
 void func_80100A94(TitleCtl *c) {
     StgPoolSlot *p;
 
     if (c->f10 == 0) {
-        p = (StgPoolSlot *)func_800316BC();
+        p = (StgPoolSlot *)Pool_take_classC0_object();
         p->kind = 1;
         p->f2 = 3;
         p->f4 = 0;
         p->f3 = 2;
         p->f5 = 0;
-        p = (StgPoolSlot *)func_800316BC();
+        p = (StgPoolSlot *)Pool_take_classC0_object();
         p->kind = 1;
         p->f2 = 3;
         p->f4 = 0;
         p->f3 = 3;
         p->f5 = 0;
-        p = (StgPoolSlot *)func_800316BC();
+        p = (StgPoolSlot *)Pool_take_classC0_object();
         p->kind = 1;
         p->f2 = 4;
         p->f4 = 0;
@@ -436,19 +437,19 @@ void func_80100A94(TitleCtl *c) {
         p->f5 = 0;
     }
     if (c->f10 == 0x1A) {
-        PS1_P(StgRec, c->f44)->f09 = 1;
+        PS1_P(StgRec, c->f44)->f09 = 1; /* f44 read twice: one cached local gives 8 differing lines, 340 -> 332 B (formlint) */
         PS1_P(StgRec, c->f44)->state = 0;
     }
     if (c->f10 == 0x21) {
-        PS1_P(StgRec, c->f48)->f09 = 1;
+        PS1_P(StgRec, c->f48)->f09 = 1; /* f48 read twice: one cached local gives 8 differing lines, 340 -> 332 B (formlint) */
         PS1_P(StgRec, c->f48)->state = 0;
     }
     if (c->f10 == 0x28) {
-        PS1_P(StgRec, c->f40)->f09 = 1;
+        PS1_P(StgRec, c->f40)->f09 = 1; /* f40 read twice: one cached local gives 8 differing lines, 340 -> 332 B (formlint) */
         PS1_P(StgRec, c->f40)->state = 0;
     }
     if (c->f10 == 0x31) {
-        PS1_P(StgRec, c->obj)->f09 = 9;
+        PS1_P(StgRec, c->obj)->f09 = 9; /* obj read twice: one cached local gives 7 differing lines, 340 -> 332 B (formlint) */
         PS1_P(StgRec, c->obj)->state = 0;
         D_80122424 = 1;
     }

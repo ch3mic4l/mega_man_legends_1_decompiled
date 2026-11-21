@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (record offsets and synthetic values only). */
-/* Equivalence test of the FUNCTIONAL `func_80100F88` of the st02 overlay (src/ovl/st02/text.c; the C symbol of the PC build is st02__func_80100F88): a stage object's state handler.
+/* Equivalence test of the FAKEMATCH `func_80100F88` of the st02 overlay (src/ovl/st02/text.c; the C symbol of the PC build is st02__func_80100F88): a stage object's state handler.
  * The expectation comes from the original asm (func_80100F88.s of the matching build's split), read instruction by instruction and written as `model()` over ps1ram, independent of the C:
  *   if the word +0x10 of the object is 0: func_801002C8(0); r := the record at the word +0x30; byte r+9 := 1; words r+0x1C, +0x20, +0x24 := 0; byte r+0xA := 0;
  *   D_800BBBE0 := 3; D_800BBAC8, D_800BBA90 := 0; D_800BBBE8, D_800BBBE4 := 0 (words); halfword D_800BBC02 := -0x200; then the bytes at the addresses held in the words +0x24, +0x28,

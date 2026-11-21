@@ -952,14 +952,15 @@ void MainGate_init_offset_sprite(StgRec *record) {
     sprite->f24 = 0x10;
 }
 
-/* f22 and f23 from D_80138D5C and D_80138D5D at f0F * 2; f0F++; when f0F >= 8: f08 = 2. */
-void func_80129544(StgRec *h) {
-    StgFx *fx = (StgFx *)h;
-    fx->f22 = D_80138D5C[fx->f0F * 2];
-    fx->f23 = D_80138D5D[fx->f0F * 2];
-    fx->f0F++;
-    if (fx->f0F >= 8) {
-        fx->f08 = 2;
+/* Shows each of the eight texture frames once,
+ * then advances to the release state. */
+void MainGate_step_offset_sprite_frames(StgRec *record) {
+    StgFx *sprite = (StgFx *)record;
+    sprite->f22 = D_80138D5C[sprite->f0F * 2];
+    sprite->f23 = D_80138D5D[sprite->f0F * 2];
+    sprite->f0F++;
+    if (sprite->f0F >= 8) {
+        sprite->f08 = 2;
     }
 }
 
@@ -1080,17 +1081,17 @@ void MainGate_init_owner_sprite(StgRec *record) {
     sprite->f24 = D_80138D54[*(s8 *)&sprite->f0D * 2];
 }
 
-/* f22 and f23 from D_80138D5C and D_80138D5D at f0F * 2; f0F++; when f0F >= 8: f0F = 0.
- * Then, separately: when (s8)f0E != D_800C4C51: f08 = 2. */
-void func_80129990(StgRec *h) {
-    ((StgFx *)h)->f22 = D_80138D5C[((StgFx *)h)->f0F * 2];
-    ((StgFx *)h)->f23 = D_80138D5D[((StgFx *)h)->f0F * 2];
-    ((StgFx *)h)->f0F++;
-    if (((StgFx *)h)->f0F >= 8) {
-        ((StgFx *)h)->f0F = 0;
+/* Cycles the owner sprite's eight texture frames.
+ * When the scene cue changes, advances to the release state. */
+void MainGate_loop_owner_sprite_frames(StgRec *record) {
+    ((StgFx *)record)->f22 = D_80138D5C[((StgFx *)record)->f0F * 2];
+    ((StgFx *)record)->f23 = D_80138D5D[((StgFx *)record)->f0F * 2];
+    ((StgFx *)record)->f0F++;
+    if (((StgFx *)record)->f0F >= 8) {
+        ((StgFx *)record)->f0F = 0;
     }
-    if (*(s8 *)&((StgFx *)h)->f0E != D_800C4C51) {
-        ((StgFx *)h)->f08 = 2;
+    if (*(s8 *)&((StgFx *)record)->f0E != D_800C4C51) {
+        ((StgFx *)record)->f08 = 2;
     }
 }
 
@@ -1903,7 +1904,7 @@ void func_8012B4FC(ObjHdr *hdr) {
 
 /* The words at +0x1C and +0x20 = D_801395AC[f03]; f0C = the byte at offset 2 of that entry; f0D =
  * 0; the word at +0x18 = the address D_800AD168 + (byte 0 + (byte 1 << 8)) * 2, with the bytes
- * taken from the entry at +0x1C. When func_8012B830(rec) returns nonzero: func_800319F4(rec).
+ * taken from the entry at +0x1C. When Stg_anim_advance(rec) returns nonzero: func_800319F4(rec).
  * Finally f08 = 1 (always). */
 void Stg_anim_start(StgRec *record) {
     u32 entry_address;
@@ -1922,18 +1923,19 @@ void Stg_anim_start(StgRec *record) {
     image_high = PS1_P(u8, script)[1];
     image_low = PS1_P(u8, script)[0];
     *(u32 *)&record->pos.z = PS1_A(D_800AD168) + (((u32)image_low + ((u32)image_high << 8)) * 2); /* PS1-layout */
-    if (func_8012B830((StgAnim *)record) != 0) {
+    if (Stg_anim_advance((StgAnim *)record) != 0) {
         func_800319F4((u8 *)record);
     }
     record->f08 = 1;
 }
 
-/* f0D++; when f0C < (s8)f0D: when func_8012B830(rec) returns nonzero: func_800319F4(rec). Always
+/* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
+ * f0D++; when f0C < (s8)f0D: when Stg_anim_advance(rec) returns nonzero: func_800319F4(rec). Always
  * after that: Stg_anim_palette_step(rec). */
-void func_8012B5D4(StgRec *record) {
+void Stg_anim_update(StgRec *record) {
     record->f0D++;
     if (record->f0C < (s8)record->f0D) {
-        if (func_8012B830((StgAnim *)record)) {
+        if (Stg_anim_advance((StgAnim *)record)) {
             func_800319F4((u8 *)record);
         }
     }
@@ -2000,12 +2002,13 @@ void Stg_anim_palette_step(StgRec *rec) {
     }
 }
 
-/* prev_image = cur_image; ctl is the s8 control byte of the current entry. When ctl >= 0: entry +=
+/* Moves the animation record to its next command (called by Stg_anim_update); -1 when the list has ended.
+ * prev_image = cur_image; ctl is the s8 control byte of the current entry. When ctl >= 0: entry +=
  * 4. When ctl == -1: returns -1 if entry_ticks == ticks_shown, else the entry stays. For other
  * negative ctl: entry = script + (ctl & 0x7F) * 4. Then (unless it returned): entry_ticks = the
  * entry's dur, ticks_shown = 0, cur_image = D_800AD168 + (lo + (hi << 8)) * 2 of the entry, and it
  * returns 0. */
-s32 func_8012B830(StgAnim *a) {
+s32 Stg_anim_advance(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
     c = PS1_P(StgAnimCmd, a->entry);

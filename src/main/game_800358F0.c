@@ -205,15 +205,16 @@ u8 *func_80035C90(u8 *actor, s32 turn, u32 limit, s32 min_dot) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: 58 differing lines, 520 / 552 B (m7-frc4; was 78, 452 B): the original's frame is 0x10 against 8, with 8 bytes no local explains.
- * Independent whole-RAM fixture: src/pc/functest/func_8003606C.c; see docs/hard-m7-mainretry4.md and docs/hard-m7-frc4.md. */
+ * Independent whole-RAM fixture: src/pc/functest/Actor_pools_update_distances.c; see docs/hard-m7-mainretry4.md and docs/hard-m7-frc4.md. */
 extern u8 D_8009F108[], D_800C3580[], D_8009CF88[]; /* pools of 16 records of 0x3C0, 4 of 0x5A4 and 32 of 0x10C; Player_work (PS1-layout) */
 
-/* For both players, update all 16/4/32 pool records. The flags test ORs the
+/* For both players, stores each record's squared XZ distance to the player (distance[player]) in all 16/4/32 pool records;
+ * Game_step_frame calls it. The flags test ORs the
  * flags byte with one (the asm's lbu, ori 1, beqz), so even zero-flag records are
  * visited. Differences are halved before squaring; equality at 0x10000000 is
  * retained, strictly larger sums become -1. Each pool is walked with a cursor
  * (`r = next++`), as the asm keeps the record and the next one in two registers. */
-void func_8003606C(void) {
+void Actor_pools_update_distances(void) {
     typedef struct { u8 flags, pad01[0x13]; StgPos pos; u8 pad1C[0x64]; u32 distance[2]; u8 tail[0x338]; } Pool16;
     PS1_LAYOUT(Pool16, 0x3C0);
     typedef struct { u8 flags, pad01[0x13]; StgPos pos; u8 pad1C[0x64]; u32 distance[2]; u8 tail[0x51C]; } Pool4;
@@ -266,7 +267,7 @@ void func_8003606C(void) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", func_8003606C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", Actor_pools_update_distances);
 #endif
 
 extern u8 D_8009F108[], D_800C3580[], D_8009CF88[], D_800A3B40[], D_800A2D08[], D_800BF118[], D_800BFB20[];
@@ -328,7 +329,7 @@ extern s32 D_80097D0C[3]; /* the three vector words func_80049C54 takes; the rea
  * height step in 16ths) following the actor record (word +0x80 below the kind's limit, else the state is cleared and 0 returned). State 0: func_80030628
  * (actor, the player work D_800B51B0, a zero vector, the sign-extended actor_yaw) with bit 4 of its result set returns 0; otherwise the record starts at the actor's position
  * (y plus 16 times the signed +0xF) in state 1 with the velocity player position - record position and the first timer of the kind's row. State 1: the vector
- * to the player position (an axis delta beyond +-0x687E clears the state) is normalised, func_80033F04 steers the velocity (0x165, 0xFF069DA), the position moves by
+ * to the player position (an axis delta beyond +-0x687E clears the state) is normalised, Math_steer_direction steers the velocity (0x165, 0xFF069DA), the position moves by
  * 25/1024 of it, func_80049C54 checks the move (twice, the second time at the half step; a failure clears the state), the timer counts down (zero clears the state);
  * with the position within 100 of the player's on every axis the record goes to state 2 (the kind's reload as timer; sound 0x9C when scratchpad 0x75 is 2) and the
  * result is func_8005EBD4() < 1, else 0 with the state kept. State 2: func_8005EBD4() above 0 clears timer and state; otherwise func_8005D4C0() and func_80030628
@@ -379,7 +380,7 @@ s32 func_800364B0(u8 *chase, u8 *actor, s32 actor_yaw) {
             }
             /* PS1-layout: the record's raw byte offsets */
             VectorNormalS(&delta, &dir);
-            func_80033F04(&step, &dir, (SVECTOR *)(chase + 8), 0x165, 0xFF069DA);
+            Math_steer_direction(&step, &dir, (SVECTOR *)(chase + 8), 0x165, 0xFF069DA);
             BX(8) = step.vx;
             BX(0xA) = step.vy;
             BX(0xC) = step.vz;
@@ -674,7 +675,7 @@ s32 Chase_step_toward_object(u8 *chase) {
     }
     /* PS1-layout: the record's raw byte offsets */
     VectorNormalS(&delta, &dir);
-    func_80033F04(&step, &dir, (SVECTOR *)(chase + 8), 0x424, 0xF746EA4);
+    Math_steer_direction(&step, &dir, (SVECTOR *)(chase + 8), 0x424, 0xF746EA4);
     BX(8) = step.vx;
     BX(0xA) = step.vy;
     BX(0xC) = step.vz;

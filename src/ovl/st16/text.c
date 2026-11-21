@@ -177,49 +177,47 @@ void func_801003D8(StgStepHdl *h) {
     }
 }
 
-/* When f10 == 0: Stg_request_10(1); the record at f24 gets f00 &= 0xFC (mask 0xFC); the record at
- * f28 gets f09 = 1, state = 1 and f00 |= 2. */
-void func_80100424(StgStepHdl *h) {
-    StgRec *rec24;
-    StgRec *rec28;
+/* At tick zero, posts request 1, clears two flags on one linked record and starts phase 1 on the other. */
+void Stg_cue_flight_request_1(StgStepHdl *step) {
+    StgRec *linked_24;
+    StgRec *linked_28;
 
-    if (((StgRec *)h)->f10 == 0) {
+    if (((StgRec *)step)->f10 == 0) {
         Stg_request_10(1);
-        rec24 = PS1_P(StgRec, ((StgRec *)h)->f24);
-        rec24->f00 = rec24->f00 & 0xFC;
-        rec28 = PS1_P(StgRec, ((StgRec *)h)->f28);
-        rec28->f09 = 1;
-        rec28->state = 1;
-        rec28->f00 = rec28->f00 | 2;
+        linked_24 = PS1_P(StgRec, ((StgRec *)step)->f24);
+        linked_24->f00 = linked_24->f00 & 0xFC;
+        linked_28 = PS1_P(StgRec, ((StgRec *)step)->f28);
+        linked_28->f09 = 1;
+        linked_28->state = 1;
+        linked_28->f00 = linked_28->f00 | 2;
     }
 }
 
-/* When f10 == 8: the record at f28 gets f09 = 2, state = 1 and f00 |= 2. */
-void func_80100498(StgStepHdl *h) {
-    StgRec *rec = (StgRec *)h;
-    StgRec *rec28;
+/* At tick eight, starts phase 2 and enables the linked f28 actor. */
+void Stg_cue_linked_flight_phase_2(StgStepHdl *step) {
+    StgRec *actor = (StgRec *)step;
+    StgRec *linked;
 
-    if (rec->f10 == 8) {
-        rec28 = PS1_P(StgRec, rec->f28);
-        rec28->f09 = 2;
-        rec28->state = 1;
-        rec28->f00 = rec28->f00 | 2;
+    if (actor->f10 == 8) {
+        linked = PS1_P(StgRec, actor->f28);
+        linked->f09 = 2;
+        linked->state = 1;
+        linked->f00 = linked->f00 | 2;
     }
 }
 
-/* When f10 == 0: Stg_request_10(0); the byte at the address in f28 &= 0xFC; the byte at the address
- * in f2C &= 0xFD; on the record at f24 the bytes +8, +9 and +0xA = 2, 1 and 2, and byte 0 |= 3. */
-void func_801004D0(StgStepHdl *h) {
+/* At tick zero, posts request 0, clears the linked f28 and f2C flags and starts phase 1 on the f24 record. */
+void Stg_cue_flight_request_0(StgStepHdl *step) {
     u8 *linked_bytes;
-    u8 *flags28;
+    u8 *flags_28;
 
-    if (((StgRec *)h)->f10 == 0) {
+    if (((StgRec *)step)->f10 == 0) {
         Stg_request_10(0);
-        flags28 = PS1_P(u8, ((StgRec *)h)->f28);
-        *flags28 &= 0xFC;
-        linked_bytes = PS1_P(u8, ((StgRec *)h)->f2C);
+        flags_28 = PS1_P(u8, ((StgRec *)step)->f28);
+        *flags_28 &= 0xFC;
+        linked_bytes = PS1_P(u8, ((StgRec *)step)->f2C);
         *linked_bytes &= 0xFD;
-        linked_bytes = PS1_P(u8, ((StgRec *)h)->f24);
+        linked_bytes = PS1_P(u8, ((StgRec *)step)->f24);
         linked_bytes[0x8] = 2; /* PS1-layout: linked record at f24 */
         linked_bytes[0x9] = 1; /* PS1-layout: linked record at f24 */
         linked_bytes[0xA] = 2; /* PS1-layout: linked record at f24 */
@@ -230,19 +228,18 @@ void func_801004D0(StgStepHdl *h) {
 void func_80017C30(u32);
 extern s16 D_80098A72[];
 
-/* When f05 == 0 and D_80098A72[0] == 0: func_80017C30(3), Stg_request_10(2); the record at f24 gets
- * f08 = 2, f09 = 1 and byte +0xA = 5; then f05++. */
-void func_80100560(StgStepHdl *h) {
-    StgRec *rec24;
+/* When the scene wait clears, posts request 2 and starts state 2, phase 1 on the f24 record. */
+void Stg_cue_flight_request_2(StgStepHdl *step) {
+    StgRec *linked_24;
 
-    if ((((StgRec *)h)->f05 == 0) && (D_80098A72[0] == 0)) {
+    if ((((StgRec *)step)->f05 == 0) && (D_80098A72[0] == 0)) {
         func_80017C30((u32)3);
         Stg_request_10(2);
-        rec24 = PS1_P(StgRec, ((StgRec *)h)->f24);
-        rec24->f08 = 2;
-        rec24->f09 = 1;
-        *(u8 *)((u8 *)rec24 + 0xA) = 5; /* PS1-layout */
-        ((StgRec *)h)->f05 = ((StgRec *)h)->f05 + 1;
+        linked_24 = PS1_P(StgRec, ((StgRec *)step)->f24);
+        linked_24->f08 = 2;
+        linked_24->f09 = 1;
+        *(u8 *)((u8 *)linked_24 + 0xA) = 5; /* PS1-layout */
+        ((StgRec *)step)->f05 = ((StgRec *)step)->f05 + 1;
     }
 }
 
@@ -404,16 +401,16 @@ void func_80100970(s8 id) {
     D_800C3570 = 0xFF;
 }
 
-/* When f10 == 0: the record at f24 gets f09 = 1, state = 0 and f00 |= 3. */
-void func_801009D4(StgStepHdl *h) {
-    StgRec *rec = (StgRec *)h;
-    StgRec *rec24;
+/* On the first tick, enables the linked actor and starts its phase 1. */
+void Stg_cue_enable_second_flight_link(StgStepHdl *step) {
+    StgRec *scene = (StgRec *)step;
+    StgRec *linked;
 
-    if (rec->f10 == 0) {
-        rec24 = PS1_P(StgRec, rec->f24);
-        rec24->f09 = 1;
-        rec24->state = 0;
-        rec24->f00 = rec24->f00 | 3;
+    if (scene->f10 == 0) {
+        linked = PS1_P(StgRec, scene->f24);
+        linked->f09 = 1;
+        linked->state = 0;
+        linked->f00 = linked->f00 | 3;
     }
 }
 
@@ -467,27 +464,24 @@ INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", Stg_switch_linked_records);
 
 s32 Sce_flag_test(u32 n);
 
-/* Only when f05 == 0. If D_800C1B62[0] == 7 and Sce_flag_test(0x21) is nonzero: the byte at the
- * address in fA4 = 0xFF and return (f05 is not incremented). Otherwise, when D_80098A72[0] == 0:
- * func_80017C30(3), func_80100970(0); the record at f24 gets f09 = 3, state = 0 and f00 |= 3;
- * f05++. */
-void func_80100B24(StgStepHdl *h) {
-    StgRec *rec = (StgRec *)h;
-    StgRec *rec24;
+/* Starts phase 3 on the linked actor once the scene wait clears. In chapter 7 with flag 0x21 set, marks the script complete instead. */
+void Stg_cue_linked_flight_phase_3(StgStepHdl *step) {
+    StgRec *actor = (StgRec *)step;
+    StgRec *linked;
 
-    if (rec->f05 == 0) {
+    if (actor->f05 == 0) {
         if ((D_800C1B62[0] == 7) && (Sce_flag_test(0x21) != 0)) {
-            *PS1_P(u8, h->fA4) = 0xFF;
+            *PS1_P(u8, step->fA4) = 0xFF;
             return;
         }
         if (D_80098A72[0] == 0) {
             func_80017C30(3);
             func_80100970(0);
-            rec24 = PS1_P(StgRec, rec->f24);
-            rec24->f09 = 3;
-            rec24->state = 0;
-            rec24->f00 = rec24->f00 | 3;
-            rec->f05 = rec->f05 + 1;
+            linked = PS1_P(StgRec, actor->f24);
+            linked->f09 = 3;
+            linked->state = 0;
+            linked->f00 = linked->f00 | 3;
+            actor->f05 = actor->f05 + 1;
         }
     }
 }
@@ -496,21 +490,21 @@ extern u8 D_801038F8[];
 extern u8 D_80103934[];
 extern u8 D_80103AD4[];
 
-/* D_800BC7F0 = the address of D_80103934 and fA4 = the address of D_80103AD4; then three times
- * func_8001EAE8(script_record) with script_record starting at D_801038F8 and advancing by 0x14 each time. */
-void func_80100BDC(StgStepHdl *h) {
-    s32 i;
+/* Selects the second flight scene's record and cue tables.
+ * Loads the three scene records from D_801038F8. */
+void Stg_load_second_flight_scene_records(StgStepHdl *scene) {
+    s32 index;
     u8 *script_record;
 
-    i = 0;
+    index = 0;
     script_record = D_801038F8;
     D_800BC7F0 = PS1_A(D_80103934);
-    h->fA4 = PS1_A(D_80103AD4);
+    scene->fA4 = PS1_A(D_80103AD4);
     do {
         func_8001EAE8(script_record);
-        i++;
+        index++;
         script_record += 0x14;
-    } while (i < 3);
+    } while (index < 3);
 }
 
 /* When f08 != 0xFF: calls the handler whose address is word 1 of the table at the address in fA4,

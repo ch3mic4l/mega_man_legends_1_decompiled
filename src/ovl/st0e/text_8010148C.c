@@ -3516,16 +3516,16 @@ void func_80108084(StgRec *rec) {
 /* Empty handler; the argument is unused. */
 void func_801080A4(StgRec *unused) {}
 
-/* Spins the object down, then clears its marker and spawns the matching reset effect.
- * The heading selects one of two map positions and effect keys; their identities are unknown. */
-void func_801080AC(StgRec *object) {
+/* Slows the object's pitch and resets its animation and marker at the end.
+ * The heading chooses the location and tile effect used for the reset. */
+void Stg_reset_cardon_spinning_object(StgRec *object) {
     s16 spawn_pos[3];
-    u32 velocity;
+    u32 pitch_step;
 
     if (object->f54 != 0xC00) {
-        velocity = (u16) object->f4C - 0xA; /* NEEDED: removing the u16 cast gives 1 line off, 256 / 256 B. */
-        object->f4C = velocity;
-        object->f54 = ((object->f54 + velocity) & 0xFFF);
+        pitch_step = (u16) object->f4C - 0xA; /* NEEDED: removing the u16 cast gives 1 line off, 256 / 256 B. */
+        object->f4C = pitch_step;
+        object->f54 = ((object->f54 + pitch_step) & 0xFFF);
     }
     if (object->f54 < 0xC00) {
         object->f54 = 0;

@@ -20,7 +20,7 @@
  *
  * The stack history, and the one place the C departs from the asm. The asm writes the A1 slots (stack +8..+0xE) only in the merged-A branch and never clears them, so a
  * call that does not merge A sees the endpoint of the last call at that stack depth that did; the one read that shows it is the second half's centre (ma == 0, mb != 0,
- * t3 != 0, link flag of the second record: (A0 t4 + A1 t3) / 8). The C carries the four halfwords as the caller's `keep` (func_8003450C owns it for one pass of its loop,
+ * t3 != 0, link flag of the second record: (A0 t4 + A1 t3) / 8). The C carries the four halfwords as the caller's `keep` (Nearobj_collide_pairs owns it for one pass of its loop,
  * zeroed before the first call), the model as the same four halfwords in the stack image, written back after each call: both are exactly the asm's slots. What neither
  * can reproduce is the residue of the stack at the FIRST call of a pass (whatever an earlier function left there): both take 0. The game was measured not to reach either
  * case (docs/hard-ptrorder.md). `keep` is an input and an output of every call, so a sequence is run with one `keep` for the model and one for the C, and the expected `keep` after

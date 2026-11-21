@@ -254,11 +254,11 @@ static inline u32 Stg_fx_color(s32 level) {
 /* The per-frame step of the stage fade-effect record (kind f03 & 0xF: 0 (3 and 8 up too), 1, 2, 4, 5 or 6): the counter f44 grows by f46, f3E by f44; each
  * kind then derives a grey level from them (the level is the fade, f40 the colour word) or ends the effect (f3E zero, the stage byte f08 up one), and all
  * but the end turn the scale matrix (Stg_fx_matrix). A zero divisor of the default kind is the original's `break 7` trap; not run (-1 only traps with the dividend
- * 0x80000000, `break 6`, which the 16-bit operands shifted by 7 cannot reach). FUNCTIONAL: test src/pc/functest/func_8004441C.c. m7-lane6big8 brought it from
+ * 0x80000000, `break 6`, which the 16-bit operands shifted by 7 cannot reach). FUNCTIONAL: test src/pc/functest/Stage_fade_step.c. m7-lane6big8 brought it from
  * 327 differing lines, 1,008 of 1,296 bytes, score 24,658 to 105 lines, 1,308 bytes, score 1,300 (tools/diff.py --nonmatching): the asm's case order (the
  * default first, the end block in kind 2), f44/f46 through `fade_rates`, the limit and the level in one variable, the matrix and the colour word inline.
- * The residue is the register choice (the asm keeps the f44 pointer in a0 and the level in a2, the C the other way round) and kind 2's delay slot. Proposed name: Stage_fade_step. */
-void func_8004441C(u8 *rec) {
+ * The residue is the register choice (the asm keeps the f44 pointer in a0 and the level in a2, the C the other way round) and kind 2's delay slot. */
+void Stage_fade_step(u8 *rec) {
     StgInitRec *fx = (StgInitRec *)rec;
     s16 *fade_rates = (s16 *)((u8 *)fx + 0x44); /* PS1-layout: f44, then f46 */
     s32 level, intensity_nibble;
@@ -374,7 +374,7 @@ void func_8004441C(u8 *rec) {
     Stg_fx_matrix(fx);
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_8004441C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", Stage_fade_step);
 #endif
 
 /* Does nothing. */
@@ -1113,7 +1113,7 @@ extern u32 D_8009A660[];
 #ifdef NON_MATCHING
 /* Sprays `count` (max 16) StgFx records from the pool (func_80031618) round `pos`: angle steps from StgFx_spray_angle_steps, the type from row `row`
  * (max 5) of StgFx_spray_type_rows, speeds from rcos/rsin times StgFx_spray_horizontal_speeds[type], a random colour. Each odds byte (top first) is the chance of one of
- * the five entries D_8009A5A0..D_8009A660 at +0x44. func_80047354 calls it with count 3, odds 0x40404040, row 1.
+ * the five entries D_8009A5A0..D_8009A660 at +0x44. Effect_scale_start calls it with count 3, odds 0x40404040, row 1.
  * FUNCTIONAL: test src/pc/functest/StgFx_spray.c (docs/hard-m7-mainbig2.md). */
 void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
     u32 step;
@@ -1569,15 +1569,15 @@ extern u32 D_8009A710[]; /* the entry of the second spray */
 void func_80031988(u8 *rec);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the pc_functest test of this function (src/pc/functest/func_80046B34.c). Not matched (docs/hard-m7-retry41m.md): 32
+/* FUNCTIONAL: equivalence checked against the asm by the pc_functest test of this function (src/pc/functest/Stage_pickup_spray.c). Not matched (docs/hard-m7-retry41m.md): 32
  * differing lines (diff.py --nonmatching) at 1,024 B against 1,028, score 1,320 (m7-retry41mfix; 54 before): the first spray's three +0x3E copies as one
  * chained assignment (the asm loads +0x3E once) and the second spray's colour stored after +0x34; left: count_a's extra move into s7 and the loop-entry test
  * placed before the type-row pointer (the asm tests first). The type-row pointers are computed just before each loop as in the asm. The records are the pick-up drops (m7-callmap1). */
 /* Scatters two bursts of pickup drops around pos. The first word of the caller's selected row packs two byte pairs (count, type row), one pair for each burst.
  * Each count caps at 16. The first burst starts at a random angle, and the second starts a half turn past the first burst's end angle.
  * Each step can allocate a kind 0x87 record, using class byte 0 for the first burst and 1 for the second. A pick above type 4 returns the slot to the pool.
- * The step angle sets horizontal velocity. The type and random roll set the rotation, speed and size. Proposed name: Stage_pickup_spray. */
-void func_80046B34(void *pos, u32 spec) {
+ * The step angle sets horizontal velocity. The type and random roll set the rotation, speed and size. */
+void Stage_pickup_spray(void *pos, u32 spec) {
     u32 count;
     u32 step;
     u32 angle;
@@ -1678,7 +1678,7 @@ void func_80046B34(void *pos, u32 spec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80046B34);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", Stage_pickup_spray);
 #endif
 
 extern u32 StgFx_spray_phase_words[]; /* four tables of 32 words, 0x80 bytes apart */
@@ -1728,9 +1728,9 @@ extern u32 D_80098844;
 extern u32 D_8009884C[];
 extern u32 D_80098928[];
 extern u32 D_8009892C[];
-void func_80046B34(void *pos, u32 arg1);
+void Stage_pickup_spray(void *pos, u32 arg1);
 
-/* Chooses a pickup drop list using the record's animation class and entry byte. Passes the first row's packed burst counts and type rows to func_80046B34.
+/* Chooses a pickup drop list using the record's animation class and entry byte. Passes the first row's packed burst counts and type rows to Stage_pickup_spray.
  * Other animation classes drop nothing. Proposed name: Stage_pickup_drop_first (m7-callmap1). */
 void func_80047148(void *rec, void *pos) {
     u8 *bytes = rec;
@@ -1759,12 +1759,12 @@ void func_80047148(void *rec, void *pos) {
         return;
     }
     rows = *PS1_P(u32, entry_off + tab); /* PS1-layout: the entry's word, a PS1 address (4-byte entries) */
-    func_80046B34(pos, *PS1_P(u32, rows));
+    Stage_pickup_spray(pos, *PS1_P(u32, rows));
 }
 
 
 /* Chooses the pickup drop list as func_80047148 does, then uses row_index to select a 16-byte row.
- * The row's first word is the packed burst descriptor for func_80046B34. Proposed name: Stage_pickup_drop_row (m7-callmap1). */
+ * The row's first word is the packed burst descriptor for Stage_pickup_spray. Proposed name: Stage_pickup_drop_row (m7-callmap1). */
 void func_80047228(void *rec, void *pos, s32 row_index) {
     u8 *bytes = rec;
     u32 tab;
@@ -1793,5 +1793,5 @@ void func_80047228(void *rec, void *pos, s32 row_index) {
     }
     rows = *PS1_P(u32, entry_off + tab); /* PS1-layout: the entry's word, a PS1 address */
     tab = rows + row_index * 16; /* PS1-layout: the list holds 16-byte rows; the row's first word follows */
-    func_80046B34(pos, *PS1_P(u32, tab));
+    Stage_pickup_spray(pos, *PS1_P(u32, tab));
 }

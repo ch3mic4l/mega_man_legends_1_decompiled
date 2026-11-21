@@ -189,7 +189,7 @@
  * entry D_800C1B61, read by the overlays' draw set-up (x, y, w, h bytes, then a word). Name tentative. */
 #define STAGE_RECT_TABLE 0x80164004
 
-/* The crash screen's two 0x20000-byte primitive banks (func_8001246C stores CRASH_PRIM_BUF + (buffer << 17) at scratchpad +0x70;
+/* The crash screen's two 0x20000-byte primitive banks (Debug_draw_crash_screen stores CRASH_PRIM_BUF + (buffer << 17) at scratchpad +0x70;
  * the second bank is 0x801D8000). */
 #define CRASH_PRIM_BUF 0x801B8000
 

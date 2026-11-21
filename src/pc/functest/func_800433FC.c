@@ -6,7 +6,7 @@
 #include "fullmem.h"
 #include "wraps.h"
 void func_800433FC(u8 *);
-void __real_func_800435F8(u8 *);
+void __real_Weapon_kick_queue_contact(u8 *);
 static FmImg saved,want,got,control;
 static u32 rec,obj;
 static unsigned at;
@@ -20,8 +20,8 @@ static long long clear_mask(int kind,long long a,long long b,long long c) {
     w32(want.ram,obj+0x198,0);check(1);
     ps1ram[rec+14]=want.ram[rec+14]=selector;ps1ram[rec+8]=want.ram[rec+8]=state;return 0;
 }
-void func_800435F8(u8 *p) {
-    u8 temp[8];if(!active) {__real_func_800435F8(p);return;}
+void Weapon_kick_queue_contact(u8 *p) {
+    u8 temp[8];if(!active) {__real_Weapon_kick_queue_contact(p);return;}
     FT_CHECK(p==ps1ram+rec);want.ram[rec+11]=11;
     w32(want.ram,rec+0xC4,0);w32(want.ram,rec+0xC8,0);w32(want.ram,rec+0x78,0);want.ram[rec+8]=(u8)(state+1);
     memcpy(temp,want.ram+obj+(selector?0x400:0x418),8);memcpy(want.ram+rec+0x2C,temp,8);memcpy(want.ram+rec+0x14,temp,8);check(2);

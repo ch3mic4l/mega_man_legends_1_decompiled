@@ -1,11 +1,11 @@
 /* Equivalence test of the FUNCTIONAL `Sound_mixer_step` (src/main/game_80017618.c): the sound mixer, run once a frame. Its own-unit callees run for
- * real: func_8001AE6C (the fade step, MATCHING) and Cd_enqueue_2 (C; its record is checked in the CD request queue). Its thirteen library
+ * real: Sound_step_mix_fade (the fade step, MATCHING) and Cd_enqueue_2 (C; its record is checked in the CD request queue). Its thirteen library
  * calls go to the recording hook of wraps.c (ft_hook_sndmix, FUNCTEST_FIXED_WRAPS), which logs each call in order with its arguments and
  * the word D_80098958 at the time of the call.
- * The expectation comes from the original asm (Sound_mixer_step.s and func_8001AE6C.s of the matching build's split), read instruction by
+ * The expectation comes from the original asm (Sound_mixer_step.s and Sound_step_mix_fade.s of the matching build's split), read instruction by
  * instruction; C = D_800AD140 (the control record), B = the byte D_80098788 (the fade request bits), W = the word D_80098958:
  *
- *   - four fades, each `func_8001AE6C(mode, &halfword)` (mode bit 0 steps the u16 down by the byte D_80098840, else bit 1 up; clamped at
+ *   - four fades, each `Sound_step_mix_fade(mode, &halfword)` (mode bit 0 steps the u16 down by the byte D_80098840, else bit 1 up; clamped at
  *     (s16) <= 0 to 0 and >= 0x7F to 0x7F; 0 returned at a clamp or with no bit set). B is re-read from memory before each step: bits 0..1
  *     drive C+0xC (a 0 result clears them: B &= 0xFC), bits 2..3 C+0x10 (&= 0xF3), bits 4..5 C+0x12 (&= 0xCF); then W |= 0x400 and bits 6..7
  *     of the B read before it drive C+0xE: a 0 result re-reads B, calls Cd_enqueue_2(0, 1, 0) when bit 6 is set, and clears bits 6..7;
@@ -232,7 +232,7 @@ static void mx_by_construction(Img *m, Log *l) {
 
 /* ---- (2) the asm, branch by branch ---- */
 
-/* func_8001AE6C: a0 = mode, a1 = the halfword */
+/* Sound_step_mix_fade: a0 = mode, a1 = the halfword */
 static s32 asm_fade(Img *m, u32 a0, u32 a1) {
     s32 v0 = 0, v1;
 

@@ -659,8 +659,9 @@ s32 func_8010D694(StgRec *rec) {
     return spawned != NULL;
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80131E44 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010D7AC(ObjHdr *hdr) {
+/* The per-frame step of the record whose state table starts Stg_actor_init: runs the handler by f08.
+ * Runs the state handler of a stage record: calls the function that the table D_80131E44 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void Stg_actor_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80131E44[obj->f08])(obj);
 }
@@ -1642,8 +1643,9 @@ void func_8010F148(StgRec *r) {
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80131EDC holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_8010F248(StgRec *obj) {
+/* Slot 5 of the ground-object state table (the one Stg_ground_obj_init heads, run by f08): runs the sub-state by f09 (entry 3 is Stg_push_step).
+ * Runs the state handler of a stage record: calls the function that the table D_80131EDC holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+void Stg_ground_obj_mode5_run(StgRec *obj) {
     PS1_FN(StgFn, D_80131EDC[obj->f09])(obj);
 }
 
@@ -3221,14 +3223,14 @@ void MainGate_step_actor_script_pair(void *record, void *script_pair) {
     }
 }
 
-/* Sets f20 to 0xFED50000 minus (rsin((scratchpad halfword at +2 & 0x7C) << 6) << 6) and pos.y to
- * f20 >> 16. */
-void func_801120E4(StgRec *rec) {
+/* Bobs the track actor around its base height using the frame phase.
+ * Stores both the fixed-point height and its integer position. */
+void MainGate_bob_track_actor_height(StgRec *actor) {
     s32 fixed_y;
 
     fixed_y = 0xFED50000 - (s32)((u32)rsin((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 0x7C) << 6) << 6);
-    rec->f20 = fixed_y;
-    rec->pos.y = (fixed_y >> 0x10);
+    actor->f20 = fixed_y;
+    actor->pos.y = (fixed_y >> 0x10);
 }
 
 void MainGate_dispatch_actor_track_cue(StgRec *arg0, StgRec *arg1);
@@ -3248,7 +3250,7 @@ void MainGate_init_actor_track_dispatch(StgRec *actor, StgRec *tracks) {
 /* Starts both actor tracks at frame 1. Switches the second track
  * to 4 at frame 0x3C and back to 0 at frame 0xAA. */
 void MainGate_cue_03_select_actor_tracks(StgRec *actor, StgRec *tracks) {
-    func_801120E4(actor);
+    MainGate_bob_track_actor_height(actor);
     if (D_800C4C58 == 1) {
         func_800322A8((u8 *)actor, 0, 0);
     } else {
@@ -3270,7 +3272,7 @@ void MainGate_cue_03_select_actor_tracks(StgRec *actor, StgRec *tracks) {
 
 /* The separate arms with the same call are kept for the match (the original has a stub per case). */
 void func_80112284(StgRec *obj, StgRec *tracks) {
-    func_801120E4(obj);
+    MainGate_bob_track_actor_height(obj);
     func_80032488(obj);
     switch (D_800C4C58) {
     case 1:
@@ -3320,10 +3322,11 @@ void func_80112420(StgRec *obj, StgRec *tracks) {
     func_80032488(obj);
 }
 
-/* Calls func_8002FEA4(rec, f44, f46, 0), then func_80032488(rec); unused is unused. */
-void func_80112494(StgRec *obj, StgRec *unused) {
-    func_8002FEA4((u8 *)obj, obj->f44, obj->f46, 0);
-    func_80032488(obj);
+/* Applies the actor's relative forward and vertical motion
+ * and ticks its animation on each frame of cue 8. */
+void MainGate_cue_08_step_track_actor_motion(StgRec *actor, StgRec *unused_tracks) {
+    func_8002FEA4((u8 *)actor, actor->f44, actor->f46, 0);
+    func_80032488(actor);
 }
 
 /* Saves the previous motion and runs the table entry for the
@@ -3404,8 +3407,9 @@ void MainGate_init_scripted_text_actor(StgRec *actor, StgRec *unused_scene, StgR
     actor->f0B = 0;
 }
 
-/* Calls D_80132208[f09](obj, scene, cursor). */
-void func_80112818(StgRec *obj, StgRec *scene, StgRec *cursor) {
+/* Slot 1 of D_80132200 (after MainGate_init_scripted_text_actor): runs the actor's cue step by f09 (MainGate_step_actor_cue_00 ... _06).
+ * Calls D_80132208[f09](obj, scene, cursor). */
+void MainGate_step_actor_cue_run(StgRec *obj, StgRec *scene, StgRec *cursor) {
     PS1_FN(StgFnRec3, D_80132208[obj->f09])(obj, scene, cursor);
 }
 

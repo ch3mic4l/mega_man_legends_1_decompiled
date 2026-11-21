@@ -1,10 +1,10 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, scratchpad offsets, halfword values and expected stores derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `Contact_push_out` (src/main/game_800485E4.c, include/actorhit.h): the push-out of the contact test Contact_test_object. The expectation comes from the
- * original asm, read instruction by instruction (Contact_push_out.s of the matching build's split); S is the scratchpad, o the object record, v1 / cur / sav the three vectors of the caller:
+ * original asm, read instruction by instruction (Contact_push_out.s of the matching build's split); S is the scratchpad, o the object record, object_pos / cur / sav the three vectors of the caller:
  *
  *   - 0x60(sp) is the pass counter n, s6 the hit (both start 0), S+0xFF is cleared; flag 0: rot = {-lhu(o+0x54), -lhu(o+0x56), -lhu(o+0x58)} (halfwords), RotMatrix(rot, m),
- *     func_800301A8(m, sav, v1), func_800301A8(m, cur, v1);
- *   - func_80030150(v1, S+0xE0), func_80030150(sav, S+0xC8), func_80030150(cur, S+0xC0); the 8 bytes at S+0xC0 are kept (the start point, loc); S+0x100..0x116 (twelve halfwords) are cleared;
+ *     func_800301A8(m, sav, object_pos), func_800301A8(m, cur, object_pos);
+ *   - func_80030150(object_pos, S+0xE0), func_80030150(sav, S+0xC8), func_80030150(cur, S+0xC0); the 8 bytes at S+0xC0 are kept (the start point, loc); S+0x100..0x116 (twelve halfwords) are cleared;
  *   - a pass: S+0xD0 = S+0xC0 - S+0xC8, S+0xD4 = S+0xC4 - S+0xCC, S+0xD2 = S+0xC2 - S+0xCA (16-bit); the list is the table whose address is the word at **(o+0x88): ent = **(o+0x88); an entry
  *     whose word +8 is zero ends the list (also the first); each entry (0x10 bytes: halfwords x0 x1 z0 z1, word +8 the part list, word +0xC the part count): box = {S+0xE0 + x0, S+0xE0 + x1,
  *     S+0xE4 + z0, S+0xE4 + z1}; the first part's halfword type (+4) picks the test D_8008AA24[(type & 0xF0) >> 4], called as test(box, type); a zero result sets the hit to 0 and skips the entry;
@@ -14,7 +14,7 @@
  *     repeats when the old n was below 8, else the result is 0x80000000 (nothing else is done, flag 0's final turn included);
  *   - without: dx = loc.x - S+0xC0, dz = loc.z - S+0xC4, dy = loc.y - S+0xC2 (signed halfwords); all zero: the result is 0; else the dominant axis (|dz| < |dx|: |dy| < |dx| ? x : y; else
  *     |dy| < |dz| ? z : y; positive x 1, negative 2, z 3 / 4, y 5 / 6) and for each axis that differs cur.x = (S+0xC0 -/+ 2) << 16 (moving back towards loc), cur.z from S+0xC4, cur.y from
- *     S+0xC2, and 0x100/0x200, 0x400/0x800, 0x1000/0x2000 into the result; flag 0: the rotation halfwords are negated again, RotMatrixYXZ(rot, m), func_800301A8(m, cur, v1).
+ *     S+0xC2, and 0x100/0x200, 0x400/0x800, 0x1000/0x2000 into the result; flag 0: the rotation halfwords are negated again, RotMatrixYXZ(rot, m), func_800301A8(m, cur, object_pos).
  *
  * Every callee is a **recording double** (wraps.h: own hooks for RotMatrix, RotMatrixYXZ, func_800301A8 and Map_part_collide, the generic hook for func_80030150, the table D_8008AA24 filled with
  * eight recording box tests; test doubles of pc_functest only). A double logs its arguments (a vector as a role number, the box and matrix by role, a RAM or scratchpad pointer as its
@@ -82,7 +82,7 @@ typedef struct {
     u32 o, cell, ent, parts;
     s32 flag;
     u32 mode;
-    s32 v1[4], cur[4], sav[4];
+    s32 object_pos[4], cur[4], sav[4];
     u16 h54, h56, h58;
     s16 sp30150[3][4]; /* what func_80030150 stores at S+0xC0, S+0xC8, S+0xE0 */
     s32 ap[3][3];      /* the vector func_800301A8's first, second and third call store */
@@ -140,7 +140,7 @@ enum {
 };
 static const char *const FLAW_NAME[F_NFLAW] = {
     "none", "flag test inverted", "rotation not negated", "rotation x/y swapped", "only the first func_800301A8", "sav and cur applied in the other order",
-    "func_800301A8's translation is sav", "func_80030150(v1) skipped", "func_80030150 C8 / C0 swapped", "start point from S+0xC8", "S+0x10C not cleared", "motion sign reversed",
+    "func_800301A8's translation is sav", "func_80030150(object_pos) skipped", "func_80030150 C8 / C0 swapped", "start point from S+0xC8", "S+0x10C not cleared", "motion sign reversed",
     "box x from S+0xE4", "table index from the low nibble", "box test gets the low byte of the type", "box test result ignored", "box test failure keeps the hit", "skip bit sense inverted",
     "no part is ever skipped", "box[5] from y0", "Map_part_collide gets res 0", "Map_part_collide gets the param", "S+0x10C not shifted to 0x112", "S+0x108 / 0x10A added to the other axis",
     "S+0xC0 not advanced", "pass limit 7", "pass limit 9", "limit result -1", "dx sign reversed", "tie goes to the other axis", "back-off sign reversed", "cur not shifted", "x bits swapped",
@@ -419,7 +419,7 @@ static void uninstall(void) {
 static s32 model(const Case *cs) {
     u32 o = cs->o, s5, s1, s3, s0u, s7, a1u;
     s32 *a1save = va, *fp = ca, *s0v = sa;
-    s32 v0, v1, a0, a1, a2, s0r = 0, s2, s4, s6 = 0, n = 0, steps = 0;
+    s32 v0, object_pos, a0, a1, a2, s0r = 0, s2, s4, s6 = 0, n = 0, steps = 0;
     u32 t1, t3, t4, t5, t6, t7, s0h;
     SVECTOR rot;
     MATRIX mm;
@@ -482,17 +482,17 @@ L80052C6C:
         return 0;
     }
     v0 = (s32)sp16u(0xC0);
-    v1 = (s32)sp16u(flaw == F_MOTION_SIGN ? 0xC0 : 0xC8);
+    object_pos = (s32)sp16u(flaw == F_MOTION_SIGN ? 0xC0 : 0xC8);
     a1 = (s32)sp16u(0xCC);
-    v0 = flaw == F_MOTION_SIGN ? (s32)(sp16u(0xC8) - sp16u(0xC0)) : (s32)((u32)v0 - (u32)v1);
+    v0 = flaw == F_MOTION_SIGN ? (s32)(sp16u(0xC8) - sp16u(0xC0)) : (s32)((u32)v0 - (u32)object_pos);
     a0 = (s32)rd32(o + 0x88);
-    v1 = (s32)sp16u(0xC4);
+    object_pos = (s32)sp16u(0xC4);
     s5 = rd32((u32)a0);
     sp16w(0xD0, (u32)v0);
     v0 = (s32)sp16u(0xC2);
     a0 = (s32)sp16u(0xCA);
-    v1 = (s32)((u32)v1 - (u32)a1);
-    sp16w(0xD4, (u32)v1);
+    object_pos = (s32)((u32)object_pos - (u32)a1);
+    sp16w(0xD4, (u32)object_pos);
     v0 = (s32)((u32)v0 - (u32)(flaw == F_MOTION_Y ? sp16u(0xCC) : (u32)a0));
     sp16w(0xD2, (u32)v0);
     if (rd32(s5 + 8) == 0) {
@@ -599,12 +599,12 @@ L80052E08:
     sp16w(0xC0, (u32)v0);
     v0 = (s32)sp16u(0xC4);
     a0 = (s32)sp16u(flaw == F_ADJ_SWAP ? 0x108u : 0x10Au);
-    v1 = (s32)sp16u(0xC2);
+    object_pos = (s32)sp16u(0xC2);
     a1 = (s32)sp16u(flaw == F_ADJ_SWAP ? 0x10Au : 0x108u);
     v0 = (s32)((u32)v0 + (u32)a0);
-    v1 = (s32)((u32)v1 + (u32)a1);
+    object_pos = (s32)((u32)object_pos + (u32)a1);
     sp16w(0xC4, (u32)v0);
-    sp16w(0xC2, (u32)v1);
+    sp16w(0xC2, (u32)object_pos);
     sp16w(0x106, t3);
     sp16w(0x108, t4);
     sp16w(0x10A, t5);
@@ -618,14 +618,14 @@ L80052E08:
     }
     return flaw == F_RET_NEG1 ? -1 : S32_MIN;
 L80052F10:
-    v1 = flaw == F_ORG_UNSIGNED ? (s32)(u16)loc[0] : (s32)loc[0];
+    object_pos = flaw == F_ORG_UNSIGNED ? (s32)(u16)loc[0] : (s32)loc[0];
     v0 = sp16s(0xC0);
     a1 = (s32)loc[2];
     a0 = (s32)loc[1];
-    a2 = v1 - v0;
-    v1 = sp16s(0xC4);
+    a2 = object_pos - v0;
+    object_pos = sp16s(0xC4);
     v0 = sp16s(0xC2);
-    a1 = a1 - v1;
+    a1 = a1 - object_pos;
     a0 = a0 - v0;
     if (flaw == F_DX_SIGN) {
         a2 = -a2;
@@ -641,34 +641,34 @@ L80052F10:
         goto L800530D0;
     }
 L80052F54:
-    v1 = a2 < 0 ? -a2 : a2;
+    object_pos = a2 < 0 ? -a2 : a2;
     if (a1 < 0) {
         goto L80052F78;
     }
-    v0 = flaw == F_TIE ? a1 <= v1 : a1 < v1;
+    v0 = flaw == F_TIE ? a1 <= object_pos : a1 < object_pos;
     if (v0 == 0) {
         goto L80052FCC;
     }
     goto L80052F94;
 L80052F78:
     v0 = -a1;
-    v0 = v0 < v1;
+    v0 = v0 < object_pos;
     if (v0 == 0) {
         goto L80052FCC;
     }
-    v1 = a2 < 0 ? -a2 : a2;
+    object_pos = a2 < 0 ? -a2 : a2;
 L80052F94:
     if (a0 < 0) {
         goto L80052FAC;
     }
-    v0 = a0 < v1;
+    v0 = a0 < object_pos;
     if (v0 == 0) {
         goto L80053010;
     }
     goto L80052FBC;
 L80052FAC:
     v0 = -a0;
-    v0 = v0 < v1;
+    v0 = v0 < object_pos;
     if (v0 == 0) {
         goto L80053010;
     }
@@ -680,18 +680,18 @@ L80052FBC:
     s0r = 1;
     goto L8005301C;
 L80052FCC:
-    v1 = a1 < 0 ? -a1 : a1;
+    object_pos = a1 < 0 ? -a1 : a1;
     if (a0 < 0) {
         goto L80052FF0;
     }
-    v0 = a0 < v1;
+    v0 = a0 < object_pos;
     if (v0 == 0) {
         goto L80053010;
     }
     goto L80053000;
 L80052FF0:
     v0 = -a0;
-    v0 = v0 < v1;
+    v0 = v0 < object_pos;
     if (v0 == 0) {
         goto L80053010;
     }
@@ -892,7 +892,7 @@ static void reset_run(const Case *cs, Log *lg) {
     memset(lg, 0, sizeof(*lg));
     memset(nth_of, 0, sizeof(nth_of));
     memset(role, 0, sizeof(role));
-    memcpy(va, cs->v1, 16);
+    memcpy(va, cs->object_pos, 16);
     memcpy(ca, cs->cur, 16);
     memcpy(sa, cs->sav, 16);
     poked = 0;
@@ -1027,7 +1027,7 @@ static void check_case(const Lit *lit, int with_flaws) {
         FT_CHECK(memcmp(c_scr, exp_scr, PS1_SCRATCH_SIZE) == 0);
         FT_CHECK(memcmp(c_vec + 0, lit->exp_v1, 12) == 0 && memcmp(c_vec + 4, lit->exp_cur, 12) == 0 && memcmp(c_vec + 8, lit->exp_sav, 12) == 0);
         /* the fourth words of the vectors are never touched */
-        FT_CHECK(c_vec[3] == cs->v1[3] && c_vec[7] == cs->cur[3] && c_vec[11] == cs->sav[3]);
+        FT_CHECK(c_vec[3] == cs->object_pos[3] && c_vec[7] == cs->cur[3] && c_vec[11] == cs->sav[3]);
         stray_controls(cs, 1);
         nlit++;
     }
@@ -1084,7 +1084,7 @@ static void lit_start(Lit *l, const char *name, s32 flag) {
     l->cs.flag = flag;
     l->cs.mode = 0x77;
     for (k = 0; k < 4; k++) {
-        l->cs.v1[k] = (s32)(0x11 * (k + 1));
+        l->cs.object_pos[k] = (s32)(0x11 * (k + 1));
         l->cs.cur[k] = (s32)(0xAAAA0001u + k);
         l->cs.sav[k] = (s32)(0xBBBB0001u + k);
     }
@@ -1124,7 +1124,7 @@ static void lit_start(Lit *l, const char *name, s32 flag) {
         sp_h(l, 0x100 + 2 * k, 0);
     }
     sp_set(l, 0xFF, 0, 1);
-    memcpy(l->exp_v1, l->cs.v1, 16);
+    memcpy(l->exp_v1, l->cs.object_pos, 16);
     memcpy(l->exp_cur, l->cs.cur, 16);
     memcpy(l->exp_sav, l->cs.sav, 16);
 }
@@ -1469,7 +1469,7 @@ static void gen_case(Case *cs, u32 style) {
         cs->mode |= (r2 >> 8) & 0x7FFFu & ((r2 & 8u) ? ~0u : 0u);
     }
     for (k = 0; k < 4; k++) {
-        cs->v1[k] = (s32)rng();
+        cs->object_pos[k] = (s32)rng();
         cs->cur[k] = (s32)rng();
         cs->sav[k] = (s32)rng();
     }

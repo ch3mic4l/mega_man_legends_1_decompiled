@@ -104,31 +104,29 @@ void func_80032488(void *rec);
 
 extern u32 D_80103B04[];
 
-/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): state 0 sets f00 bit 2, calls func_8002F9C4,
- * sets f158 to 0x02000200, the f15C word to 0x200, f78 and f10 to 0 and f15E to 0x4210 and goes to state 1; state 1 waits;
- * state 2 copies f0E/f0F (one halfword read) to pos.y and runs D_80103B04[f09]. Every frame ends with func_800322A8 (0, 0). */
-void func_801010D4(ObjHdr *obj) {
-    switch (((StgRec *)obj)->f08) {
+/* Initializes the actor scale and waits for state 2. During state 2, copies the stored height bytes into Y and runs the flight phase at f09. */
+void Stg_step_height_and_flight_phase(ObjHdr *header) {
+    switch (((StgRec *)header)->f08) {
     case 0:
-        ((StgRec *)obj)->f00 |= 2;
-        func_8002F9C4((u8 *)obj, NULL);
-        ((StgRec *)obj)->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR((StgRec *)obj, 0x200, 0);
-        ((StgRec *)obj)->f78 = 0;
-        ((StgRec *)obj)->f10 = 0;
-        ((StgRec *)obj)->f15E = 0x4210;
-        ((StgRec *)obj)->f08 = ((StgRec *)obj)->f08 + 1;
+        ((StgRec *)header)->f00 |= 2;
+        func_8002F9C4((u8 *)header, NULL);
+        ((StgRec *)header)->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR((StgRec *)header, 0x200, 0);
+        ((StgRec *)header)->f78 = 0;
+        ((StgRec *)header)->f10 = 0;
+        ((StgRec *)header)->f15E = 0x4210;
+        ((StgRec *)header)->f08 = ((StgRec *)header)->f08 + 1;
         break;
     case 1:
         break;
     case 2:
-        ((StgRec *)obj)->pos.y = STG_GET_BYTE_PAIR_HALF(((StgRec *)obj)->f0E, ((StgRec *)obj)->f0F);
-        PS1_FN(StgFn, D_80103B04[((StgRec *)obj)->f09])((StgRec *)obj);
+        ((StgRec *)header)->pos.y = STG_GET_BYTE_PAIR_HALF(((StgRec *)header)->f0E, ((StgRec *)header)->f0F);
+        PS1_FN(StgFn, D_80103B04[((StgRec *)header)->f09])((StgRec *)header);
         break;
     default:
         break;
     }
-    func_800322A8((u8 *)obj, 0, 0);
+    func_800322A8((u8 *)header, 0, 0);
 }
 
 void func_8003346C(u8 *arg0);
@@ -173,64 +171,57 @@ void func_801014CC(void *arg0, StgInitB *arg1, s32 arg2);
 void func_801014F4(u8 *rec, void *cur);
 extern u8 D_800C4C50;
 extern u8 D_800C4C51;
-/* Per frame: copies pos, fix, rot into pos2, fix2, rot2 and fAC into fAD. First call (f08 == 0):
- * func_8002F9C4(h, NULL), sets f158, the word at +0x15C, f15E, f78 = 0, fAC = 0, fAD = 0xFF,
- * clears the halfwords f00/f02 of the sub-record at +0x4E0, loads its two script pointers with
- * func_801014A4 and func_801014CC (entry 0), f08++. Then func_80101264(h). When D_800C4C50 == 1:
- * with D_800C4C51 == 0 and sub f00 == 0xA, func_801014CC(entry 1 if D_800C4C52 == 0, else 3) then
- * func_801014A4(entry 1); with D_800C4C51 == 1, sub f00 == 0x32 gives func_801014CC(entry 0) and
- * f00 == 0x3C gives func_801014A4(entry 1); other D_800C4C51 values skip those. Then
- * func_801014F4(h, sub) and sub f00 += 1 (halfword), in every case. */
-void func_801012A0(ObjHdr *h) {
-    StgMove *m = (StgMove *)h;
-    StgInitA *sub = (StgInitA *)((StgRec *)h)->f4E0; /* PS1-layout: sub-record view of f4E0 */
+/* Saves the actor pose and steps the first pair of Flutter flight vertex scripts. Scene state selects track changes at ticks 0xA, 0x32 and 0x3C. */
+void Stg_step_vertex_A_actor(ObjHdr *header) {
+    StgMove *motion = (StgMove *)header;
+    StgInitA *cursor = (StgInitA *)((StgRec *)header)->f4E0; /* PS1-layout: sub-record view of f4E0 */
 
-    m->pos2 = m->pos;
-    m->fix2 = m->fix;
-    m->rot2 = m->rot;
-    ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
-    if (((StgRec *)h)->f08 == 0) {
-        func_8002F9C4((u8 *)h, NULL);
-        ((StgRec *)h)->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x200, 0);
-        ((StgRec *)h)->f15E = 0x4210;
-        ((StgRec *)h)->f78 = 0;
-        ((StgRec *)h)->fAC = 0;
-        ((StgRec *)h)->fAD = 0xFF;
-        sub->f02 = 0;
-        sub->f00 = 0;
-        func_801014A4(h, sub, 0);
-        func_801014CC(h, (StgInitB *)sub, 0);
-        ((StgRec *)h)->f08++;
+    motion->pos2 = motion->pos;
+    motion->fix2 = motion->fix;
+    motion->rot2 = motion->rot;
+    ((StgRec *)header)->fAD = ((StgRec *)header)->fAC;
+    if (((StgRec *)header)->f08 == 0) {
+        func_8002F9C4((u8 *)header, NULL);
+        ((StgRec *)header)->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR((StgRec *)header, 0x200, 0);
+        ((StgRec *)header)->f15E = 0x4210;
+        ((StgRec *)header)->f78 = 0;
+        ((StgRec *)header)->fAC = 0;
+        ((StgRec *)header)->fAD = 0xFF;
+        cursor->f02 = 0;
+        cursor->f00 = 0;
+        func_801014A4(header, cursor, 0);
+        func_801014CC(header, (StgInitB *)cursor, 0);
+        ((StgRec *)header)->f08++;
     }
-    func_80101264((StgRec *)h);
+    func_80101264((StgRec *)header);
     if (D_800C4C50 == 1) {
         if (D_800C4C51 != 0) {
             if (D_800C4C51 == D_800C4C50) {
                 goto step_switch; /* the original lays the step switch out after the 0xA arm and jumps to it (nested ifs / a switch in the arm put it first) */
             }
-        } else if (sub->f00 == 0xA) {
+        } else if (cursor->f00 == 0xA) {
             if (D_800C4C52 == 0) {
-                func_801014CC(h, (StgInitB *)sub, 1);
+                func_801014CC(header, (StgInitB *)cursor, 1);
             } else {
-                func_801014CC(h, (StgInitB *)sub, 3);
+                func_801014CC(header, (StgInitB *)cursor, 3);
             }
             goto init_second; /* the 0xA arm joins the 0x3C step */
         }
         goto run_script; /* neither arm: skip the steps (see above) */
 step_switch:
-        switch (sub->f00) {
+        switch (cursor->f00) {
         case 0x32:
-            func_801014CC(h, (StgInitB *)sub, 0);
+            func_801014CC(header, (StgInitB *)cursor, 0);
             break;
         case 0x3C:
 init_second: /* shared with the 0xA arm, which jumps here */
-            func_801014A4(h, sub, 1);
+            func_801014A4(header, cursor, 1);
             break;
         }
 run_script:
-        func_801014F4((u8 *)h, sub);
-        sub->f00 = (u16)sub->f00 + 1; /* the increment reads the counter as unsigned (lhu) where the compares read it signed (lh) */
+        func_801014F4((u8 *)header, cursor);
+        cursor->f00 = (u16)cursor->f00 + 1; /* the increment reads the counter as unsigned (lhu) where the compares read it signed (lh) */
     }
 }
 
@@ -320,22 +311,22 @@ void func_801014F4(u8 *rec, void *cur) {
 
 void func_801016B0(u8 *h);
 
-/* Reads f08 + 1 first, sets f158, the word at +0x15C and f15E, clears f58, f54, f56 and f78, ORs 3
- * into f00, stores f08 = f08 + 1, calls func_801016B0(h), then sets f58 = 0xB4. */
-void func_8010163C(u8 *h) {
-    StgRec *r = (StgRec *)h;
-    u8 next = r->f08 + 1; /* read first, as the original does; incrementing in place at the end schedules the load later */
-    r->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
-    r->f15E = 0x4210;
-    r->f58 = 0;
-    r->f54 = 0;
-    r->f56 = 0;
-    r->f78 = 0;
-    r->f00 |= 3;
-    r->f08 = next;
-    func_801016B0(h);
-    r->f58 = 0xB4;
+/* Sets up the first flight model's scale, grey shade and flags.
+ * Advances its setup step, selects the initial clip and gives the actor a 0xB4 countdown. */
+void Stg_init_flight_model_A(u8 *record) {
+    StgRec *actor = (StgRec *)record;
+    u8 next = actor->f08 + 1; /* read first, as the original does; incrementing in place at the end schedules the load later */
+    actor->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
+    actor->f15E = 0x4210;
+    actor->f58 = 0;
+    actor->f54 = 0;
+    actor->f56 = 0;
+    actor->f78 = 0;
+    actor->f00 |= 3;
+    actor->f08 = next;
+    func_801016B0(record);
+    actor->f58 = 0xB4;
 }
 
 extern s32 D_800C4C58;
@@ -489,27 +480,25 @@ void func_80101B20(StgRec *r) {
 
 extern u32 D_80103BC4[];
 
-/* Object-loop handler of an st16 stage object (installed through the object table, called by main via ObjCall): on the first call (f08 == 0) sets the scale words
- * at +0x158/+0x15C, clears f54/f56/f58/f78/f10, sets f15E, flag bit 2 of f00 and the angle f56 to 0x800, starts animation 0 and moves on (f08++). Every call then runs the phase
- * handler D_80103BC4[f09] and ticks the animation (func_80032488). Argument: the object header, a StgRec. No return value. */
-void func_80101B88(ObjHdr *obj) {
-    if (((StgRec *)obj)->f08 == 0) {
-        ((StgRec *)obj)->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR((StgRec *)obj, 0x200, 0);
-        ((StgRec *)obj)->f58 = 0;
-        ((StgRec *)obj)->f54 = 0;
-        ((StgRec *)obj)->f56 = 0;
-        ((StgRec *)obj)->f78 = 0;
-        ((StgRec *)obj)->f10 = 0;
-        ((StgRec *)obj)->f15E = 0x4210;
-        ((StgRec *)obj)->f00 |= 2;
-        func_8002F9C4((u8 *)obj, 0);
-        func_800322A8((u8 *)obj, 0, 0);
-        ((StgRec *)obj)->f56 = 0x800;
-        ((StgRec *)obj)->f08++;
+/* Starts clip 0 and sets yaw to 0x800 on entry. Runs the flight phase callback and advances the animation each frame. */
+void Stg_step_reverse_facing_flight_actor(ObjHdr *header) {
+    if (((StgRec *)header)->f08 == 0) {
+        ((StgRec *)header)->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR((StgRec *)header, 0x200, 0);
+        ((StgRec *)header)->f58 = 0;
+        ((StgRec *)header)->f54 = 0;
+        ((StgRec *)header)->f56 = 0;
+        ((StgRec *)header)->f78 = 0;
+        ((StgRec *)header)->f10 = 0;
+        ((StgRec *)header)->f15E = 0x4210;
+        ((StgRec *)header)->f00 |= 2;
+        func_8002F9C4((u8 *)header, 0);
+        func_800322A8((u8 *)header, 0, 0);
+        ((StgRec *)header)->f56 = 0x800;
+        ((StgRec *)header)->f08++;
     }
-    PS1_FN(StgFn, D_80103BC4[((StgRec *)obj)->f09])((StgRec *)obj);
-    func_80032488(obj);
+    PS1_FN(StgFn, D_80103BC4[((StgRec *)header)->f09])((StgRec *)header);
+    func_80032488(header);
 }
 
 /* When state is 0: func_800322A8(rec, 1, 0) and state += 1. Then only when D_800C4C50 == 1: if
@@ -549,65 +538,58 @@ void func_80101F84(void *arg0, StgInitA *arg1, s32 arg2);
 void func_80101FAC(void *arg0, StgInitB *arg1, s32 arg2);
 void func_80101FD4(u8 *rec, void *cur);
 
-/* Per frame: copies pos, fix, rot into pos2, fix2, rot2 and fAC into fAD. First call (f08 == 0):
- * func_8002F9C4(h, NULL), sets f158, the word at +0x15C, f15E, f78 = 0, fAC = 0, fAD = 0xFF,
- * clears the halfwords f00/f02 of the sub-record at +0x4E0, loads its script pointers with
- * func_80101F34 and func_80101F5C (entry 0), f08++. Then func_80101CE8(h). When D_800C4C50 == 1:
- * with D_800C4C51 == 0, sub f00 == 0x28 gives func_80101F5C(entry 1) then func_80101F34(entry 1)
- * and f00 == 0x78 gives func_80101F5C(entry 0); with D_800C4C51 == 1, f00 == 0xAA gives
- * func_80101FAC(entry 1) then func_80101F84(entry 1) and f00 == 0xDC gives func_80101F5C(entry 0).
- * Then func_80101FD4(h, sub) and sub f00 += 1 (halfword), in every case. */
-void func_80101D24(ObjHdr *h) {
-    StgRec *r = (StgRec *)h;
-    StgInitA *cur;
+/* Saves the actor pose and steps the second pair of Flutter flight vertex scripts. Scene state selects track changes at ticks 0x28, 0x78, 0xAA and 0xDC. */
+void Stg_step_vertex_B_actor(ObjHdr *header) {
+    StgRec *actor = (StgRec *)header;
+    StgInitA *cursor;
 
-    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
-    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
-    ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
-    r->fAD = r->fAC;
-    cur = (StgInitA *)r->f4E0; /* PS1-layout: sub-record view of f4E0 */
-    if (r->f08 == 0) {
-        func_8002F9C4((u8 *)r, 0);
-        r->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
-        r->f15E = 0x4210;
-        r->f78 = 0;
-        r->fAC = 0;
-        r->fAD = 0xFF;
-        cur->f02 = 0;
-        cur->f00 = 0;
-        func_80101F34(r, cur, 0);
-        func_80101F5C(r, (StgInitB *)cur, 0);
-        r->f08 = r->f08 + 1;
+    ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+    ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+    ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
+    actor->fAD = actor->fAC;
+    cursor = (StgInitA *)actor->f4E0; /* PS1-layout: sub-record view of f4E0 */
+    if (actor->f08 == 0) {
+        func_8002F9C4((u8 *)actor, 0);
+        actor->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
+        actor->f15E = 0x4210;
+        actor->f78 = 0;
+        actor->fAC = 0;
+        actor->fAD = 0xFF;
+        cursor->f02 = 0;
+        cursor->f00 = 0;
+        func_80101F34(actor, cursor, 0);
+        func_80101F5C(actor, (StgInitB *)cursor, 0);
+        actor->f08 = actor->f08 + 1;
     }
-    func_80101CE8(r);
+    func_80101CE8(actor);
     if (D_800C4C50 == 1) {
         switch (D_800C4C51) { /* a switch, not an if chain: its case 1 compares with the register that held D_800C4C50 (== 1 here) */
         case 0:
-            switch (cur->f00) {
+            switch (cursor->f00) {
             case 0x28:
-                func_80101F5C(r, (StgInitB *)cur, 1);
-                func_80101F34(r, cur, 1);
+                func_80101F5C(actor, (StgInitB *)cursor, 1);
+                func_80101F34(actor, cursor, 1);
                 break;
             case 0x78:
-                func_80101F5C(r, (StgInitB *)cur, 0);
+                func_80101F5C(actor, (StgInitB *)cursor, 0);
                 break;
             }
             break;
         case 1:
-            switch (cur->f00) {
+            switch (cursor->f00) {
             case 0xAA:
-                func_80101FAC(r, (StgInitB *)cur, 1);
-                func_80101F84(r, cur, 1);
+                func_80101FAC(actor, (StgInitB *)cursor, 1);
+                func_80101F84(actor, cursor, 1);
                 break;
             case 0xDC:
-                func_80101F5C(r, (StgInitB *)cur, 0);
+                func_80101F5C(actor, (StgInitB *)cursor, 0);
                 break;
             }
             break;
         }
-        func_80101FD4((u8 *)r, cur);
-        cur->f00 = cur->f00 + 1;
+        func_80101FD4((u8 *)actor, cursor);
+        cursor->f00 = cursor->f00 + 1;
     }
 }
 
@@ -703,22 +685,22 @@ void func_80101FD4(u8 *rec, void *cur) {
 }
 
 void func_80102190(u8 *h);
-/* Reads f08 + 1 first, sets f158, the word at +0x15C and f15E, clears f58, f54, f56 and f78, ORs 3
- * into f00, stores f08 = f08 + 1, calls func_80102190(h), then sets f58 = 0xB4. */
-void func_8010211C(u8 *h) {
-    StgRec *r = (StgRec *)h;
-    u8 next = r->f08 + 1; /* read first, as the original does; incrementing in place at the end schedules the load later; the byte width of next is needed too (a temporary made s32 changes seven listing lines and moves the f08 load later) */
-    r->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
-    r->f15E = 0x4210;
-    r->f58 = 0;
-    r->f54 = 0;
-    r->f56 = 0;
-    r->f78 = 0;
-    r->f00 |= 3;
-    r->f08 = next;
-    func_80102190(h);
-    r->f58 = 0xB4;
+/* Sets up the second flight model's scale, grey shade and flags.
+ * Advances its setup step, selects the initial clip and gives the actor a 0xB4 countdown. */
+void Stg_init_flight_model_B(u8 *record) {
+    StgRec *actor = (StgRec *)record;
+    u8 next = actor->f08 + 1; /* read first, as the original does; incrementing in place at the end schedules the load later; the byte width of next is needed too (a temporary made s32 changes seven listing lines and moves the f08 load later) */
+    actor->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
+    actor->f15E = 0x4210;
+    actor->f58 = 0;
+    actor->f54 = 0;
+    actor->f56 = 0;
+    actor->f78 = 0;
+    actor->f00 |= 3;
+    actor->f08 = next;
+    func_80102190(record);
+    actor->f58 = 0xB4;
 }
 
 /* When f09 == 0: if D_800C4C50 == 1, only when D_800C4C51 == 1 does it set f0C = 1, call
@@ -1177,19 +1159,20 @@ StgFx *func_80102CF4(s32 parent_addr, s16 offset_x, s16 offset_y, s16 offset_z, 
 
 extern u32 D_80103F88[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80103F88 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80102D80(ObjHdr *hdr) {
+/* The animation record's per-frame step: its state table holds Stg_anim_start (0) and Stg_anim_update (1).
+ * Runs the state handler of a stage record: calls the function that the table D_80103F88 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void Stg_anim_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80103F88[obj->f08])(obj);
 }
 
-s32 func_801030B4(StgAnim *a);
+s32 Stg_anim_advance(StgAnim *a);
 void func_800319F4(u8 *);
 extern u32 D_80103E78[];
 extern u8 D_800AD168[]; /* main's image-word table */
 
 /* Starts the animation script of the object (the script table D_80103E78, indexed by the script number script_id): the script address goes to both the first entry (script) and the current entry (entry),
- * the tick counter starts at 0 for the entry's duration, the current frame's image words are addressed from the entry's frame index (the first step of func_801030B4, which then runs once; a non-zero result
+ * the tick counter starts at 0 for the entry's duration, the current frame's image words are addressed from the entry's frame index (the first step of Stg_anim_advance, which then runs once; a non-zero result
  * hands the object to func_800319F4), and the state f08 becomes 1. (It takes the StgRec * of the dispatch type StgFn and works on its StgAnim view.) */
 void Stg_anim_start(StgRec *obj) {
     /* The statement order is needed for the match: store the duration entry_ticks, read the script's first entry, then clear ticks_shown; clearing ticks_shown before the duration store gives 4 differing lines and 160 B instead of 156. */
@@ -1200,22 +1183,23 @@ void Stg_anim_start(StgRec *obj) {
     first = PS1_P(StgAnimCmd, ((StgAnim *)obj)->script);
     ((StgAnim *)obj)->ticks_shown = 0;
     ((StgAnim *)obj)->cur_image = PS1_A(D_800AD168) + (first->lo + ((u32)first->hi << 8)) * 2;
-    if (func_801030B4((StgAnim *)obj)) {
+    if (Stg_anim_advance((StgAnim *)obj)) {
         func_800319F4((u8 *)obj);
     }
     ((StgAnim *)obj)->f08 = 1;
 }
 
 void Stg_anim_palette_step(StgRec *);
-/* f0D += 1. When f0C < (s8)f0D: func_801030B4(rec) and, if that returns non-zero,
+/* f0D += 1. When f0C < (s8)f0D: Stg_anim_advance(rec) and, if that returns non-zero,
  * func_800319F4(rec). Then always Stg_anim_palette_step(rec). */
-/* Proposed Stg_anim_step: counts the displayed ticks, advances or ends the animation entry and runs
+/* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
+ * Proposed Stg_anim_step: counts the displayed ticks, advances or ends the animation entry and runs
  * palette interpolation. Other overlay copies defer the family rename.
  */
-void func_80102E58(StgRec *r) {
+void Stg_anim_update(StgRec *r) {
     r->f0D++;
     if (r->f0C < (s8)r->f0D) {
-        if (func_801030B4((StgAnim *)r)) {
+        if (Stg_anim_advance((StgAnim *)r)) {
             func_800319F4((u8 *)r);
         }
     }
@@ -1272,7 +1256,7 @@ void Stg_anim_palette_step(StgRec *rec) {
  * a completed terminal entry. Other overlay copies defer the family rename.
  */
 
-s32 func_801030B4(StgAnim *a) {
+s32 Stg_anim_advance(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
     c = PS1_P(StgAnimCmd, a->entry);
@@ -1292,6 +1276,6 @@ s32 func_801030B4(StgAnim *a) {
     c = PS1_P(StgAnimCmd, a->entry);
     a->entry_ticks = c->dur;
     a->ticks_shown = 0;
-    a->cur_image = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
+    a->cur_image = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
     return 0;
 }

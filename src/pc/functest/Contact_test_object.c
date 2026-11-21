@@ -2,13 +2,13 @@
 /* Equivalence test of the FUNCTIONAL `Contact_test_object` (src/main/game_800485E4.c, include/actorhit.h): the contact test of the target actor record against an object. The
  * expectation comes from the original asm, read instruction by instruction (Contact_test_object.s of the matching build's split):
  *
- *   - fp = (s8)t[0x74] is kept for the end; func_800536B0(obj, v1, v2, arg) (the production C, run for real) sets the two vectors from the object record; func_8004B3C0 (+0x78 word of the target, a vector address or 0) writes the three
- *     scratchpad words 0x124..0x12C; the flip is (func_8002FE74(t[1]) == 0) << 15; the probe Contact_probe_floor(t, o, v1, flag, flip) decides the branch;
+ *   - fp = (s8)t[0x74] is kept for the end; func_800536B0(obj, object_pos, object_prev, arg) (the production C, run for real) sets the two vectors from the object record; func_8004B3C0 (+0x78 word of the target, a vector address or 0) writes the three
+ *     scratchpad words 0x124..0x12C; the flip is (func_8002FE74(t[1]) == 0) << 15; the probe Contact_probe_floor(t, o, object_pos, flag, flip) decides the branch;
  *   - probe 0: nothing held (byte +0x76 zero) or held by another id (+0xC0 != obj2) returns 0; else the object's displacement (halfwords o+0x44/46/48, sign-extended) is turned by
  *     RotMatrixYXZ of the relative angles (flag 0: o+0x54.. minus t+0x54.., plus t+0x114.. for a class-zero target (t[1] == 0); flag 1: only for t[1] == 0, the angles t+0x114..) and
  *     func_800301A8 (matrix, the displacement, a zero vector), added into t+0x44, t+0x48 and t+0x46 (less 0x200 when the mode byte +0x74 is 0), +0x76 and +0xC0 cleared, result 0x4000;
- *   - probe nonzero: cur = words t+0x1C..0x28, sav = t+0x34..0x40, gaps d = cur - sav (three words), e = v1 - v2 (three words); scratchpad bytes 0xF6/0xF7 = t[0x74]/t[0x76];
- *     Contact_carry_position(o, t, v1, v2, cur, sav); r = Contact_push_out(o, v1, cur, sav, flag, flip); r > 0: when one axis passes (d == 0 or d and e differ in sign, and |d| < |e - d| - 0x80000),
+ *   - probe nonzero: cur = words t+0x1C..0x28, sav = t+0x34..0x40, gaps d = cur - sav (three words), e = object_pos - object_prev (three words); scratchpad bytes 0xF6/0xF7 = t[0x74]/t[0x76];
+ *     Contact_carry_position(o, t, object_pos, object_prev, cur, sav); r = Contact_push_out(o, object_pos, cur, sav, flag, flip); r > 0: when one axis passes (d == 0 or d and e differ in sign, and |d| < |e - d| - 0x80000),
  *     a class-zero target (t[1] == 0) whose scratchpad byte 0xF7 is 0 gets +0x188 += val & 0xFF | val & ~0xFF and +0x71 = 0x80 | ((((o.ang - t.ang + t+0x116) & 0xFFF) + 0x200 >> 10 & 3) + 1);
  *     then a scratchpad byte 0xF6 of 0 with 0xF7 nonzero sets t[0x74] = 0, +0xC0 = obj2, t[0x76] = scratchpad 0xF7; r < 0 returns 0; then +0x1C and +0x24 take cur[0] and cur[2], and the
  *     probe runs again: nonzero: if D_80098AC4 - 0x40000 < t+0x20 < D_80098AC4 + 0x200000 and t[0x74] == 0: +0x20 = D_80098AC4, +0x76 = 1, +0xC0 = obj2, else +0x20 = cur[1];
@@ -66,7 +66,7 @@ typedef struct {
     u8 o[OSN];
     u8 sp[PS1_SCRATCH_SIZE]; /* the whole scratchpad: the callees read 0xC0.. and 0xE0.. and more */
     u8 lst[LISTN];           /* the list fixture the object's +0x88 pointer leads to */
-    s32 v1[4], v2[4], cur[4], sav[4];
+    s32 object_pos[4], object_prev[4], cur[4], sav[4];
     s16 rot[3];
     s32 mv[3], zr[3];
     u8 m[32];
@@ -91,7 +91,7 @@ typedef struct {
     u32 obj2, val;
     s32 arg, flag;
     s32 pr[2];         /* what the probe returns, first and second call */
-    s32 v1[4], v2[4];  /* the object's current / previous position when arg < 0 (what func_800536B0 then returns) */
+    s32 object_pos[4], object_prev[4];  /* the object's current / previous position when arg < 0 (what func_800536B0 then returns) */
     s32 cur1[4];       /* Contact_carry_position's new cur (cur1_w) */
     int cur1_w;
     s32 cur2[4];       /* Contact_push_out's new cur (cur2_w) */
@@ -101,7 +101,7 @@ typedef struct {
     u8 f6, f7;
     int pre_w;         /* Contact_carry_position does it */
     u8 pf6, pf7;
-    int vw;            /* 1: Contact_carry_position overwrites v1, 2: it overwrites v2, 4: Contact_push_out overwrites v1 */
+    int vw;            /* 1: Contact_carry_position overwrites object_pos, 2: it overwrites object_prev, 4: Contact_push_out overwrites object_pos */
     s32 vwv[4];
     s32 out[3];        /* func_800301A8's moved vector */
     s32 g;             /* D_80098AC4 */
@@ -145,7 +145,7 @@ static const char *const FLAW_NAME[F_NFLAW] = {
     "+0x46 without the 0x200", "result 0x4001", "sign test > 0", "threshold 0x8000", "Z axis skipped", "<= for <", "+0x188 not added", "+0x71 without 0x80", "val without the mask",
     "F6 test != 0", "+0x74 not cleared", "height window narrowed", "mode byte not tested", "second probe skipped", "saved mode from the current byte", "+0x1C not written",
     "+0x24 from cur[3]", "negative result continues", "func_80030150 skipped", "result of the second probe", "+0x48 from vy", "stray RAM store", "gap taken after the callees",
-    "relative vector taken after the callees", "Contact_push_out gets v2", "zero vector not cleared", "class bit 0x10 only"};
+    "relative vector taken after the callees", "Contact_push_out gets object_prev", "zero vector not cleared", "class bit 0x10 only"};
 
 static u8 base_ram[PS1_RAM_SIZE], init_ram[PS1_RAM_SIZE], c_ram[PS1_RAM_SIZE], m_ram[PS1_RAM_SIZE], exp_ram[PS1_RAM_SIZE], tmp_ram[PS1_RAM_SIZE], tmp2_ram[PS1_RAM_SIZE],
     keep_ram[PS1_RAM_SIZE];
@@ -268,10 +268,10 @@ static void snap_arrays(Call *c, int mask) {
         return;
     }
     if ((mask & SN_V1) && role[R_V1]) {
-        memcpy(c->v1, role[R_V1], 12); /* the fourth word is not set when the table form of func_800536B0 ran */
+        memcpy(c->object_pos, role[R_V1], 12); /* the fourth word is not set when the table form of func_800536B0 ran */
     }
     if ((mask & SN_V2) && role[R_V2]) {
-        memcpy(c->v2, role[R_V2], 12);
+        memcpy(c->object_prev, role[R_V2], 12);
     }
     if ((mask & SN_CUR) && role[R_CUR]) {
         memcpy(c->cur, role[R_CUR], 16);
@@ -321,7 +321,7 @@ static s32 d_probe(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode) {
     pert_out(K_PROBE);
     return r;
 }
-static void d_pre(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cu, s32 *sa) {
+static void d_pre(u32 obj, u32 target, s32 *object_pos, s32 *object_prev, s32 *cu, s32 *sa) {
     u32 n;
     Call *c;
     int rc, rs;
@@ -331,14 +331,14 @@ static void d_pre(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cu, s32 *sa) {
     rc = learn(R_CUR, cu);
     rs = learn(R_SAV, sa);
 
-    learn(R_V1, v1);
-    learn(R_V2, v2);
+    learn(R_V1, object_pos);
+    learn(R_V2, object_prev);
 
     if (c) {
         c->v[0] = obj;
         c->v[1] = target;
-        c->v[2] = role_id(v1);
-        c->v[3] = role_id(v2);
+        c->v[2] = role_id(object_pos);
+        c->v[3] = role_id(object_prev);
         c->v[4] = rc;
         c->v[5] = rs;
         snap_arrays(c, SN_V1 | SN_V2 | SN_CUR | SN_SAV);
@@ -347,10 +347,10 @@ static void d_pre(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cu, s32 *sa) {
         memcpy(cu, cur->cur1, 16);
     }
     if (cur->vw & 1) {
-        memcpy(v1, cur->vwv, 16);
+        memcpy(object_pos, cur->vwv, 16);
     }
     if (cur->vw & 2) {
-        memcpy(v2, cur->vwv, 16);
+        memcpy(object_prev, cur->vwv, 16);
     }
     if (cur->pre_w) {
         g_scratch[0xF6] = cur->pf6;
@@ -359,7 +359,7 @@ static void d_pre(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cu, s32 *sa) {
     mutate(K_PRE, n);
     pert_out(K_PRE);
 }
-static s32 d_move(u32 obj, s32 *v1, s32 *cu, s32 *sa, s32 flag, u32 mode) {
+static s32 d_move(u32 obj, s32 *object_pos, s32 *cu, s32 *sa, s32 flag, u32 mode) {
     u32 n;
     Call *c;
 
@@ -367,7 +367,7 @@ static s32 d_move(u32 obj, s32 *v1, s32 *cu, s32 *sa, s32 flag, u32 mode) {
     c = begin(K_MOVE, &n);
     if (c) {
         c->v[0] = obj;
-        c->v[1] = role_id(v1);
+        c->v[1] = role_id(object_pos);
         c->v[2] = role_id(cu);
         c->v[3] = role_id(sa);
         c->v[4] = flag;
@@ -378,7 +378,7 @@ static s32 d_move(u32 obj, s32 *v1, s32 *cu, s32 *sa, s32 flag, u32 mode) {
         memcpy(cu, cur->cur2, 16);
     }
     if (cur->vw & 4) {
-        memcpy(v1, cur->vwv, 16);
+        memcpy(object_pos, cur->vwv, 16);
     }
     if (cur->f67_w) {
         g_scratch[0xF6] = cur->f6;
@@ -503,46 +503,46 @@ static void model_3c0(u32 w) { /* func_8004B3C0 */
 }
 /* the asm's axis test (80052244..80052378 and its two copies): the delay-slot subu runs on both paths */
 static int axis_model(s32 a, s32 b) {
-    s32 v0, v1 = a, a0, v1b;
+    s32 v0, object_pos = a, a0, v1b;
 
-    if (v1 != 0) {
-        v0 = b ^ v1;
+    if (object_pos != 0) {
+        v0 = b ^ object_pos;
         if (flaw == F_SIGN_GT ? v0 > 0 : v0 >= 0) {
             return 0;
         }
     }
     v0 = b;
-    a0 = (s32)((u32)v0 - (u32)v1);
-    v1b = (s32)((u32)v1 - (u32)v0);
+    a0 = (s32)((u32)v0 - (u32)object_pos);
+    v1b = (s32)((u32)object_pos - (u32)v0);
     if (a0 >= 0) {
-        v1 = (s32)((u32)a0 + (flaw == F_THR_8000 ? 0xFFFF8000u : 0xFFF80000u));
+        object_pos = (s32)((u32)a0 + (flaw == F_THR_8000 ? 0xFFFF8000u : 0xFFF80000u));
     } else {
-        v1 = (s32)((u32)v1b + (flaw == F_THR_8000 ? 0xFFFF8000u : 0xFFF80000u));
+        object_pos = (s32)((u32)v1b + (flaw == F_THR_8000 ? 0xFFFF8000u : 0xFFF80000u));
     }
     v0 = a;
     if (v0 < 0) {
         v0 = (s32)(0u - (u32)v0);
     }
-    return flaw == F_LE ? v0 <= v1 : v0 < v1;
+    return flaw == F_LE ? v0 <= object_pos : v0 < object_pos;
 }
 static s32 model(const Case *cs) {
     u32 s2 = cs->t, s3 = cs->o, s6 = cs->obj2, s7 = (u32)cs->flag, s5, val = cs->val, t1;
-    s32 v1[4], v2[4], c38[4], c48[4], d58[3], d88[3];
+    s32 object_pos[4], object_prev[4], c38[4], c48[4], d58[3], d88[3];
     VECTOR sp98, spA8;
     SVECTOR spB8;
     MATRIX sp18;
     s32 fp, s0, v0;
     u32 a1;
 
-    memset(v1, 0, sizeof(v1));
+    memset(object_pos, 0, sizeof(object_pos));
     fp = (s8)rb(s2 + 0x74);
-    func_800536B0(A_(s3), v1, v2, cs->arg); /* the production C, verified against the asm: runs for real */
+    func_800536B0(A_(s3), object_pos, object_prev, cs->arg); /* the production C, verified against the asm: runs for real */
     model_3c0(rd32(s2 + 0x78));
     s5 = ((flaw == F_FIVE ? ((rb(s2 + 1) & 0x10) == 0) : (cls_of(rb(s2 + 1)) == 0)) ? 1u : 0u) << 15;
     if (flaw == F_FLIP_INV) {
         s5 ^= 0x8000;
     }
-    v0 = flaw == F_PROBE_SWAP ? d_probe(A_(s3), A_(s2), v1, (s32)s7, s5) : d_probe(A_(s2), A_(s3), v1, (s32)s7, s5);
+    v0 = flaw == F_PROBE_SWAP ? d_probe(A_(s3), A_(s2), object_pos, (s32)s7, s5) : d_probe(A_(s2), A_(s3), object_pos, (s32)s7, s5);
     if (v0 == 0) {
         if (flaw != F_NO_HELD && (s8)rb(s2 + 0x76) == 0) {
             return 0;
@@ -604,22 +604,22 @@ static s32 model(const Case *cs) {
     d58[0] = (s32)((u32)c38[0] - (u32)c48[0]);
     d58[1] = (s32)((u32)c38[1] - (u32)c48[1]);
     d58[2] = (s32)((u32)c38[2] - (u32)c48[2]);
-    d88[0] = (s32)((u32)v1[0] - (u32)v2[0]);
-    d88[1] = (s32)((u32)v1[1] - (u32)v2[1]);
-    d88[2] = (s32)((u32)v1[2] - (u32)v2[2]);
+    d88[0] = (s32)((u32)object_pos[0] - (u32)object_prev[0]);
+    d88[1] = (s32)((u32)object_pos[1] - (u32)object_prev[1]);
+    d88[2] = (s32)((u32)object_pos[2] - (u32)object_prev[2]);
     g_scratch[0xF6] = (u8)rb(s2 + 0x74);
     g_scratch[0xF7] = (u8)rb(s2 + 0x76);
-    d_pre(A_(s3), A_(s2), v1, v2, c38, c48);
-    s0 = flaw == F_MOVE_V2 ? d_move(A_(s3), v2, c38, c48, (s32)s7, s5) : d_move(A_(s3), v1, c38, c48, (s32)s7, s5);
+    d_pre(A_(s3), A_(s2), object_pos, object_prev, c38, c48);
+    s0 = flaw == F_MOVE_V2 ? d_move(A_(s3), object_prev, c38, c48, (s32)s7, s5) : d_move(A_(s3), object_pos, c38, c48, (s32)s7, s5);
     if (flaw == F_GAP_LATE) {
         d58[0] = (s32)((u32)c38[0] - (u32)c48[0]);
         d58[1] = (s32)((u32)c38[1] - (u32)c48[1]);
         d58[2] = (s32)((u32)c38[2] - (u32)c48[2]);
     }
     if (flaw == F_REL_LATE) {
-        d88[0] = (s32)((u32)v1[0] - (u32)v2[0]);
-        d88[1] = (s32)((u32)v1[1] - (u32)v2[1]);
-        d88[2] = (s32)((u32)v1[2] - (u32)v2[2]);
+        d88[0] = (s32)((u32)object_pos[0] - (u32)object_prev[0]);
+        d88[1] = (s32)((u32)object_pos[1] - (u32)object_prev[1]);
+        d88[2] = (s32)((u32)object_pos[2] - (u32)object_prev[2]);
     }
     if (s0 <= 0) {
         if (s0 >= 0 || flaw == F_NO_NEG_RET) {
@@ -658,7 +658,7 @@ L80052440:
         wr32(s2 + 0x1C, (u32)c38[0]);
     }
     wr32(s2 + 0x24, flaw == F_C_FOR_24 ? (u32)c38[3] : (u32)c38[2]);
-    v0 = flaw == F_NO_PROBE2 ? 0 : d_probe(A_(s2), A_(s3), v1, (s32)s7, s5);
+    v0 = flaw == F_NO_PROBE2 ? 0 : d_probe(A_(s2), A_(s3), object_pos, (s32)s7, s5);
     if (v0 != 0) {
         s32 g = (s32)rd32(G_OFF), a0 = (s32)rd32(s2 + 0x20);
 
@@ -749,9 +749,9 @@ static void setup(const Lit *l) {
     for (i = 0; i < l->npre; i++) {
         apply_st(ps1ram, g_scratch, cs, &l->pre[i]);
     }
-    if (cs->arg < 0) { /* func_800536B0 copies the object's current and previous positions: v1 and v2 come from them */
-        memcpy(ps1ram + cs->o + 0x1C, cs->v1, 16);
-        memcpy(ps1ram + cs->o + 0x34, cs->v2, 16);
+    if (cs->arg < 0) { /* func_800536B0 copies the object's current and previous positions: object_pos and object_prev come from them */
+        memcpy(ps1ram + cs->o + 0x1C, cs->object_pos, 16);
+        memcpy(ps1ram + cs->o + 0x34, cs->object_prev, 16);
     }
 }
 
@@ -1167,12 +1167,12 @@ static void literal_rows(void) {
     l.cs.pr[0] = 1;
     l.cs.pr[1] = 0;
     l.cs.mvret = 1;
-    l.cs.v2[0] = 0x100;
-    l.cs.v1[0] = 0x100100;
-    l.cs.v2[1] = 0x100;
-    l.cs.v1[1] = 0x100;
-    l.cs.v2[2] = 0x100;
-    l.cs.v1[2] = 0x100;
+    l.cs.object_prev[0] = 0x100;
+    l.cs.object_pos[0] = 0x100100;
+    l.cs.object_prev[1] = 0x100;
+    l.cs.object_pos[1] = 0x100;
+    l.cs.object_prev[2] = 0x100;
+    l.cs.object_pos[2] = 0x100;
     l.cs.cur2_w = 1;
     l.cs.cur2[0] = 0x11111111;
     l.cs.cur2[1] = 0x22222222;
@@ -1214,12 +1214,12 @@ static void literal_rows(void) {
     l.cs.cur2[1] = 0x66;
     l.cs.cur2[2] = 0x77;
     l.cs.cur2[3] = 0x88;
-    l.cs.v2[0] = 0x100;
-    l.cs.v1[0] = 0x1100;
-    l.cs.v2[1] = 0x100;
-    l.cs.v1[1] = 0x1100;
-    l.cs.v2[2] = 0x100;
-    l.cs.v1[2] = 0x1100;
+    l.cs.object_prev[0] = 0x100;
+    l.cs.object_pos[0] = 0x1100;
+    l.cs.object_prev[1] = 0x100;
+    l.cs.object_pos[1] = 0x1100;
+    l.cs.object_prev[2] = 0x100;
+    l.cs.object_pos[2] = 0x1100;
     pre(&l, 1, 1, 0, 1);
     pre(&l, 0x74, 1, 0, 1);
     pre(&l, 0x76, 1, 5, 1);
@@ -1313,7 +1313,7 @@ static void sweep(u32 n) {
         Lit l;
         Case *cs = &l.cs;
         u32 r = rng(), r2 = rng(), r3 = rng(), tt, oo;
-        s32 sav[3], a[3], b[3], v2[3];
+        s32 sav[3], a[3], b[3], object_prev[3];
         int force = 0;
 
         memset(&l, 0, sizeof(l));
@@ -1341,13 +1341,13 @@ static void sweep(u32 n) {
         for (k = 0; k < 3; k++) {
             a[k] = pick_s32();
             b[k] = pick_s32();
-            v2[k] = (s32)rng();
+            object_prev[k] = (s32)rng();
             sav[k] = (s32)rng();
-            cs->v2[k] = v2[k];
-            cs->v1[k] = (s32)((u32)v2[k] + (u32)b[k]);
+            cs->object_prev[k] = object_prev[k];
+            cs->object_pos[k] = (s32)((u32)object_prev[k] + (u32)b[k]);
         }
-        cs->v1[3] = (s32)rng();
-        cs->v2[3] = (s32)rng();
+        cs->object_pos[3] = (s32)rng();
+        cs->object_prev[3] = (s32)rng();
         cs->cur1_w = (int)((r2 >> 1) & 1u);
         cs->cur2_w = (int)((r2 >> 2) & 1u);
         for (k = 0; k < 4; k++) {
@@ -1360,7 +1360,7 @@ static void sweep(u32 n) {
         }
         for (k = 0; k < 3; k++) {
             if ((((r2 >> (24 + k)) & 7u) == 0 || a[k] == S32_MIN) && a[k] != 0) {
-                cs->v1[k] = (s32)((u32)v2[k] + (u32)a[k]); /* the relative vector equals the gap on this axis */
+                cs->object_pos[k] = (s32)((u32)object_prev[k] + (u32)a[k]); /* the relative vector equals the gap on this axis */
                 if (a[k] == S32_MIN) {
                     force = 1; /* the one value where an equal-sign pair still passes the test: |a| overflows */
                 }

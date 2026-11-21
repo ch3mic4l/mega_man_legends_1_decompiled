@@ -52,7 +52,7 @@ void func_80100584(StgRec *arg0);
 void func_8001DF10(void *);
 s32 Sce_flag_test(u32 arg0);
 void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
-u8 *func_800316BC(void);
+u8 *Pool_take_classC0_object(void);
 extern u8 D_80114EB8[];
 void func_8010058C(StgRec *arg0);
 void func_801006D4(StgRec *arg0);
@@ -102,7 +102,7 @@ extern s16 D_800B55F2;
 extern s16 D_800B55F4;
 extern u8 D_800B51B9;
 extern u32 D_80098A58;
-void func_80100B98(StgRec *arg0);
+void Stg_finish_woods_entry_scene(StgRec *arg0);
 void func_80100DD0(StgRec *arg0);
 void func_80100DD8(StgRec *arg0);
 void func_80100DE0(StgRec *arg0);
@@ -159,7 +159,7 @@ extern u32 D_80115948[];
 typedef void StgFn3(StgRec *, u8 *, s16 *);
 void func_80103028(StgRec *arg0, u8 *arg1, s16 *arg2);
 void func_80103098(StgRec *arg0, u8 *arg1, s16 *arg2);
-void func_80103384(StgRec *arg0, u8 *arg1, s16 *arg2);
+void Stg_step_woods_actor_approach_and_turn(StgRec *arg0, u8 *arg1, s16 *arg2);
 typedef struct {
     u8 pad0[0x110];
     u8 f110;
@@ -174,8 +174,8 @@ void func_80103FE4(ObjHdr *arg0);
 void func_801043B8(u8 *arg0);
 void func_801043D8(StgRec *arg0);
 extern u32 D_80115EF0[];
-void func_80104A18(ObjHdr *arg0);
-void func_80104DD0(StgRec *arg0);
+void Stg_near_actor_run(ObjHdr *arg0);
+void Stg_near_actor_release(StgRec *arg0);
 extern u32 D_80115F20[];
 void Stg_idle_run(StgRec *arg0);
 extern u8 D_80115F30[][16];
@@ -184,7 +184,7 @@ void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
 void Stg_idle_action_end(StgRec *arg0);
-void func_80104F78(StgRec *arg0);
+void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 D_80115F70[];
 void Stg_near_mode1_run(StgRec *arg0);
 void func_80104FD0(StgRec *arg0);
@@ -195,7 +195,7 @@ extern u8 D_80115FFC[];
 void func_80105028(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_8010518C(StgRec *arg0);
-void func_80105270(StgRec *arg0);
+void Stg_near_mode1_wait(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_80105298(StgRec *arg0);
 void func_80105314(StgRec *arg0);
@@ -210,49 +210,49 @@ void func_801056BC(StgRec *arg0);
 extern u8 D_80116038[][16];
 extern u8 D_80116028[];
 void func_801056F0(StgRec *arg0);
-void func_80105B60(StgRec *arg0);
+void Stg_near_mode2_wait(StgRec *arg0);
 void func_80105B88(StgRec *arg0);
 void func_80105C30(StgRec *arg0);
 extern u32 D_80116068[];
 void Stg_wander_run(StgRec *arg0);
 void Stg_wander_init(StgRec *arg0);
-void func_8010611C(StgRec *arg0);
+void Stg_wander_wait(StgRec *arg0);
 void Stg_wander_circle(StgRec *arg0);
 void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 D_801160D4[];
 void Stg_near_mode4_run(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
-void func_801062DC(StgRec *arg0);
+void Stg_near_mode4_face_begin(StgRec *arg0);
 extern s8 D_800987B0[];
-void func_801063C8(StgRec *arg0);
-void func_8010649C(StgRec *arg0);
-u8 func_80106540(StgRec *);
-void func_801065C4(StgRec *arg0);
+void Stg_near_mode4_face_track(StgRec *arg0);
+void Stg_near_mode4_face_anim_wait(StgRec *arg0);
+u8 Stg_near_face_skip_turn_back(StgRec *);
+void Stg_near_mode4_face_end(StgRec *arg0);
 extern u32 D_801160E4[];
 void Stg_near_mode5_run(StgRec *arg0);
-void func_801066C4(StgRec *arg0);
-void func_801067B0(StgRec *arg0);
-void func_80106884(StgRec *arg0);
+void Stg_near_mode5_face_begin(StgRec *arg0);
+void Stg_near_mode5_face_track(StgRec *arg0);
+void Stg_near_mode5_face_end(StgRec *arg0);
 extern u32 D_801160F0[];
 void Stg_near_mode6_run(StgRec *arg0);
-void func_80106984(StgRec *arg0);
-void func_80106AD8(StgRec *arg0);
-void func_80106B28(StgRec *arg0);
+void Stg_near_mode6_begin(StgRec *arg0);
+void Stg_near_mode6_behind_wait(StgRec *arg0);
+void Stg_near_mode6_behind_end(StgRec *arg0);
 extern u32 D_80116108[];
 void Stg_near_mode7_run(StgRec *arg0);
 u32 func_8003A13C(void);
-void func_80106D28(StgRec *arg0);
+void Stg_near_mode7_request_post(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
-void func_80106DB0(StgRec *arg0);
-void func_80106E68(StgRec *arg0);
+void Stg_near_mode7_face_track(StgRec *arg0);
+void Stg_near_mode7_play_wait(StgRec *arg0);
 extern u8 D_800B51BA;
-void func_80106EC0(StgRec *arg0);
+void Stg_near_mode7_face_end(StgRec *arg0);
 extern u32 D_8011611C[];
 void Stg_near_mode8_run(StgRec *arg0);
-void func_80106FD0(StgRec *arg0);
-void func_801070B8(StgRec *arg0);
-void func_80107138(StgRec *arg0);
+void Stg_near_mode8_face_begin(StgRec *arg0);
+void Stg_near_mode8_face_track(StgRec *arg0);
+void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_801072E0(s32 arg0);
@@ -263,7 +263,7 @@ void func_80032488(void *);
 void func_8002FEA4(u8 *, s32, s32, s32);
 extern u8 D_800C4C51;
 extern s32 D_800C4C58;
-void func_80107428(ObjHdr *h);
+void Stg_step_woods_rising_actor(ObjHdr *h);
 void func_80107ECC(u8 *arg0, u8 arg1);
 void func_80107EEC(u8 *arg0, u8 arg1);
 extern u32 D_80116130[];
@@ -1942,53 +1942,51 @@ void func_8010BC6C(StgRec *r) {
     r->f66 = (rand() & 0xF) - 8;
 }
 
-/* Per-frame entry of a record: copies pos, fix and rot to pos2, fix2 and rot2, fAD = fAC, then by f08: 0 sets mask 0x42 of f00, calls
- * func_8002F9C4(rec, NULL), f158 = 0x02800280, the word at 0x15C = 0x280, f15E = 0x4210, f78 = 0, fAC = 0, fAD = 0xFF, f500 = 0 and
- * f08++; 1 sets fAD = 0xFF; 2 does nothing; 3, while f500 is below 0x40, moves pos.x left by 4 (f1C follows, shifted left by 16) and adds
- * 0x20 to f56; f500 is then incremented in every state-3 pass (also when it was not below 0x40). Finally, when fAC differs from fAD it calls func_800322A8(rec, fAC, 0), else func_80032488(rec). */
-void func_8010BCC0(ObjHdr *h) {
-    StgRec *rec = (StgRec *)h;
-    u32 cur;
+/* Initializes the actor and snapshots its previous transform each frame.
+ * In step 3, moves left and increases yaw for the first 64 frames. */
+void Stg_step_woods_turning_actor(ObjHdr *header) {
+    StgRec *actor = (StgRec *)header;
+    u32 animation;
 
-    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
-    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
-    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    rec->fAD = rec->fAC;
-    switch (rec->f08) {
+    ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+    ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+    ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
+    actor->fAD = actor->fAC;
+    switch (actor->f08) {
     case 2:
         break;
     case 0:
-        rec->f00 |= 0x42;
-        func_8002F9C4((u8 *)rec, NULL);
-        rec->f158 = 0x02800280;
-        STG_SET_SCALEZ_COLOUR(rec, 0x280, 0);
-        rec->f15E = 0x4210;
-        rec->f78 = 0;
-        rec->fAC = 0;
-        rec->fAD = 0xFF;
-        rec->f500 = 0;
-        rec->f08++;
+        actor->f00 |= 0x42;
+        func_8002F9C4((u8 *)actor, NULL);
+        actor->f158 = 0x02800280;
+        STG_SET_SCALEZ_COLOUR(actor, 0x280, 0);
+        actor->f15E = 0x4210;
+        actor->f78 = 0;
+        actor->fAC = 0;
+        actor->fAD = 0xFF;
+        actor->f500 = 0;
+        actor->f08++;
         break;
     case 1:
-        rec->fAD = 0xFF;
+        actor->fAD = 0xFF;
         break;
     case 3:
-        if (rec->f500 < 0x40) {
-            u16 x = rec->pos.x - 4; /* NEEDED (formlint): local x: u16 -> u32 or s32: 1 differing line each. */
+        if (actor->f500 < 0x40) {
+            u16 x = actor->pos.x - 4; /* NEEDED (formlint): local x: u16 -> u32 or s32: 1 differing line each. */
 
-            rec->pos.x = x;
-            rec->f1C = (u32)x << 16;
-            rec->f56 += 0x20;
+            actor->pos.x = x;
+            actor->f1C = (u32)x << 16;
+            actor->f56 += 0x20;
         }
-        rec->f500++;
+        actor->f500++;
         break;
     }
-    cur = (u8)rec->fAC; /* NEEDED (formlint): without (u8): 1 differing line. */
-    if (cur != rec->fAD) {
-        func_800322A8((u8 *)rec, cur, 0);
+    animation = (u8)actor->fAC; /* NEEDED (formlint): without (u8): 1 differing line. */
+    if (animation != actor->fAD) {
+        func_800322A8((u8 *)actor, animation, 0);
         return;
     }
-    func_80032488(rec);
+    func_80032488(actor);
 }
 
 extern u32 D_80116208[];

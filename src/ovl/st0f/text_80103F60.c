@@ -65,8 +65,8 @@ extern u8 D_801058D8[];
 void func_80100D2C(s32 *h);
 s32 Stg_flag_1FF_set(s32 *h);
 extern u32 D_80105EBC[];
-void func_80100F74(ObjHdr *hdr);
-void func_8010132C(StgRec *rec);
+void Stg_near_actor_run(ObjHdr *hdr);
+void Stg_near_actor_release(StgRec *rec);
 extern u32 D_80105EEC[];
 void Stg_idle_run(StgRec *obj);
 extern u8 D_80105EFC[][16];
@@ -75,7 +75,7 @@ void Stg_idle_wait_start(StgRec *r);
 s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *r);
 void Stg_idle_action_end(StgRec *r);
-void func_801014D4(StgRec *r);
+void Stg_idle_anim_wait(StgRec *r);
 extern u32 D_80105F3C[];
 void Stg_near_mode1_run(StgRec *obj);
 void func_8010152C(StgRec *r);
@@ -86,7 +86,7 @@ extern u8 D_80105FC8[];
 void func_80101584(StgRec *r);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_801016E8(StgRec *r);
-void func_801017CC(StgRec *hdr);
+void Stg_near_mode1_wait(StgRec *hdr);
 s32 func_80031D5C(s32, s32, s32);
 void func_801017F4(StgRec *r);
 void func_80101870(StgRec *r);
@@ -101,51 +101,51 @@ void func_80101C18(StgRec *r);
 extern u8 D_80106004[][16];
 extern u8 D_80105FF4[];
 void func_80101C4C(StgRec *rec);
-void func_801020BC(StgRec *hdr);
+void Stg_near_mode2_wait(StgRec *hdr);
 void func_801020E4(StgRec *r);
 void func_8010218C(StgRec *r);
 extern u32 D_80106034[];
 void Stg_wander_run(StgRec *obj);
 void Stg_wander_init(StgRec *r);
-void func_80102678(StgRec *hdr);
+void Stg_wander_wait(StgRec *hdr);
 void Stg_wander_circle(StgRec *r);
 void Stg_wander_turn(StgRec *r);
 void Stg_wander_turn_away(StgRec *r);
 extern u32 D_801060A0[];
 void Stg_near_mode4_run(StgRec *obj);
 void func_80063BC8(s32, s32, s32, s32);
-void func_80102838(StgRec *obj);
+void Stg_near_mode4_face_begin(StgRec *obj);
 extern u32 D_80098A58;
 extern s8 D_800987B0[];
-void func_80102924(StgRec *obj);
-void func_801029F8(StgRec *r);
-u8 func_80102A9C(StgRec *);
-void func_80102B20(StgRec *obj);
+void Stg_near_mode4_face_track(StgRec *obj);
+void Stg_near_mode4_face_anim_wait(StgRec *r);
+u8 Stg_near_face_skip_turn_back(StgRec *);
+void Stg_near_mode4_face_end(StgRec *obj);
 extern u32 D_801060B0[];
 void Stg_near_mode5_run(StgRec *obj);
-void func_80102C20(StgRec *obj);
-void func_80102D0C(StgRec *obj);
-void func_80102DE0(StgRec *obj);
+void Stg_near_mode5_face_begin(StgRec *obj);
+void Stg_near_mode5_face_track(StgRec *obj);
+void Stg_near_mode5_face_end(StgRec *obj);
 extern u32 D_801060BC[];
 void Stg_near_mode6_run(StgRec *obj);
-void func_80102EE0(StgRec *rec);
-void func_80103034(StgRec *r);
-void func_80103084(StgRec *r);
+void Stg_near_mode6_begin(StgRec *rec);
+void Stg_near_mode6_behind_wait(StgRec *r);
+void Stg_near_mode6_behind_end(StgRec *r);
 extern u32 D_801060D4[];
 void Stg_near_mode7_run(StgRec *obj);
 u32 func_8003A13C(void);
-void func_80103284(StgRec *r);
+void Stg_near_mode7_request_post(StgRec *r);
 s32 Camera_move_end_scene_restore(void);
-void func_8010330C(StgRec *r);
-void func_801033C4(StgRec *r);
+void Stg_near_mode7_face_track(StgRec *r);
+void Stg_near_mode7_play_wait(StgRec *r);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
-void func_8010341C(StgRec *r);
+void Stg_near_mode7_face_end(StgRec *r);
 extern u32 D_801060E8[];
 void Stg_near_mode8_run(StgRec *obj);
-void func_8010352C(StgRec *r);
-void func_80103614(StgRec *r);
-void func_80103694(StgRec *r);
+void Stg_near_mode8_face_begin(StgRec *r);
+void Stg_near_mode8_face_track(StgRec *r);
+void Stg_near_mode8_face_end(StgRec *r);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *r);
 s32 func_8010383C(s32 code);
@@ -164,10 +164,10 @@ void func_80103E70(ObjHdr *h);
 void func_801043CC(StgRec *r);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 s32 func_80104490(StgRec *);
-s32 func_801045C0(void);
+s32 Stg_select_city_hall_dialogue(void);
 
 /* Switch on f08, then func_80051B68(r, 1, -1, 0). Case 0: func_801043CC(r), f08 += 1. Case 1: when func_80104490(r) is non-zero, f08 += 1.
- * Case 2: turn = func_80031BEC(&pos, &Player_work.pos, f56, f64), f56 = (f56 + turn) & 0xFFF; when (s16)turn is 0 and func_8003A13C() is 0: func_80063BC8(&pos, 3, 0, func_801045C0()), func_800322A8(r, 8, 0), f09 = 0, f08 += 1.
+ * Case 2: turn = func_80031BEC(&pos, &Player_work.pos, f56, f64), f56 = (f56 + turn) & 0xFFF; when (s16)turn is 0 and func_8003A13C() is 0: func_80063BC8(&pos, 3, 0, Stg_select_city_hall_dialogue()), func_800322A8(r, 8, 0), f09 = 0, f08 += 1.
  * Case 3: when D_800987B0[0] is 0: Camera_move_end_scene_restore(), f08 += 1. Case 4: when func_8003A13C() is 0: Player_work.fBD &= 0xBF, Player_work.f00 |= 2, f08 = 1. */
 void func_80103F60(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -188,7 +188,7 @@ void func_80103F60(StgRec *r) {
         r->f56 = ((u16)r->f56 + turn) & 0xFFF;
         if ((s16)turn == 0) {
             if (func_8003A13C() == 0) {
-                func_80063BC8((s32)PS1_A(&r->pos), 3, 0, func_801045C0());
+                func_80063BC8((s32)PS1_A(&r->pos), 3, 0, Stg_select_city_hall_dialogue());
                 func_800322A8((u8 *)r, 8, 0);
                 r->f09 = 0;
                 r->f08 += 1;
@@ -267,51 +267,50 @@ extern s8 D_800C1B88;
 void func_8001DCD0(u32 id);
 extern s32 D_80106138;
 
-/* Switch on f08, then func_80051B68(r, 1, -1, 0). Case 0: func_801043CC(r), f08 += 1. Case 1: when D_80098A72 is 0, f08 += 1.
- * Case 2: func_8005C224(0x7D0), func_80063BC8(&pos, 2, 0, 0x21), func_800322A8(r, 8, 0), f09 = 0, f08 += 1. Case 3: when D_80098A58 has no 0x08000000 mask: Camera_move_end_scene_restore(), f08 += 1.
- * Case 4: when func_8003A13C() is 0: Player_work.fBD &= 0xBF, Player_work.f00 |= 2, func_8001DA8C(0x223), (0x214) and (0x24C), func_8001E390(0x2E3), D_800C1B88 = 1, func_8001E3F0(0xA), f08 = 1, f03 = 0. */
-void func_80104264(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Waits for the City Hall scene cue, requests message 0x21, then restores
+ * the camera and player control. Sets the scene flags and queues the follow-up. */
+void Stg_step_city_hall_message_21(StgRec *actor) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    switch (r->f08) {
+    switch (actor->f08) {
     case 0:
-        func_801043CC(r);
-        r->f08 += 1;
+        func_801043CC(actor);
+        actor->f08 += 1;
         break;
     case 1:
         if (D_80098A72 == 0) {
-            r->f08 += 1;
+            actor->f08 += 1;
         }
         break;
     case 2:
         func_8005C224(0x7D0);
-        func_80063BC8((s32)PS1_A(&r->pos), 2, 0, 0x21);
-        func_800322A8((u8 *)r, 8, 0);
-        r->f09 = 0;
-        r->f08 += 1;
+        func_80063BC8((s32)PS1_A(&actor->pos), 2, 0, 0x21);
+        func_800322A8((u8 *)actor, 8, 0);
+        actor->f09 = 0;
+        actor->f08 += 1;
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
             Camera_move_end_scene_restore();
-            r->f08 += 1;
+            actor->f08 += 1;
         }
         break;
     case 4:
         if (func_8003A13C() == 0) {
-            pl->fBD &= 0xBF;
-            pl->f00 |= 2;
+            player->fBD &= 0xBF;
+            player->f00 |= 2;
             func_8001DA8C(0x223);
             func_8001DA8C(0x214);
             func_8001DA8C(0x24C);
             func_8001E390(0x2E3);
             D_800C1B88 = 1;
             func_8001E3F0(0xA);
-            r->f08 = 1;
-            r->f03 = 0;
+            actor->f08 = 1;
+            actor->f03 = 0;
         }
         break;
     }
-    func_80051B68((u8 *)r, 1, -1, 0);
+    func_80051B68((u8 *)actor, 1, -1, 0);
 }
 
 /* Init: f56 = 0xC00; f54 = 0; f58 = 0; f64 = 0x80; f48, f46 and f44 = 0; f00 |= 2; func_8002F9C4(r, 0); f158 = 0x1D701D7; the word at f15C = 0x1D7; f15E = 0x4210; f78 = 0;
@@ -375,16 +374,12 @@ s32 func_80104490(StgRec *r) {
 s32 func_80104798(void);
 s32 func_801047D8(void);
 
-/* Returns a code chosen by Sce_flag_test results, with flag writes on some paths.
- * Flag 0x222 clear: func_8001DA8C(0x222), returns 0x22. func_80104798() (low byte) 0: returns 0x23.
- * Flag 0x207 set: returns 0x24 when 0x223 is set too, otherwise continues below. Flag 0x207 clear: with 0x206 set, ret = 3 plus func_8001DA8C(0x24B) when 0x205 is clear, else 4, then func_8001DA8C(0x207) and (0x223) and returns ret;
- * with 0x206 clear, returns 2 when 0x204 is set, else func_8001DA8C(0x204) and (0x236), D_800C1B88 = 0, returns 1.
- * Continuing: func_801047D8() (low byte) 0 returns 0x23. Flag 0x211 clear: with 0x545 set, func_8001DCD0 on 0x20A..0x20E and 0x545, func_8001E390(0x2E7), func_8001E3F0(9), func_8001DA8C on 0x211, 0x223 and 0x568, returns 9; with 0x545 clear, func_8001DA8C(0x209), returns 6.
- * Flag 0x211 set: returns 0xB when 0x223 is set; otherwise returns 0xB when 0x214 and 0x223 are both set, else 0x23. */
-s32 func_801045C0(void) {
-    s32 ret;
+/* Selects the City Hall dialogue entry from scene flags and the two
+ * remote stage records, updating the flags on branches that advance the scene. */
+s32 Stg_select_city_hall_dialogue(void) {
+    s32 message;
 
-    ret = 0x23;
+    message = 0x23;
     if (Sce_flag_test(0x222U) == 0) {
         func_8001DA8C(0x222U);
         return 0x22;
@@ -400,14 +395,14 @@ s32 func_801045C0(void) {
     } else {
         if (Sce_flag_test(0x206U) != 0) {
             if (Sce_flag_test(0x205U) == 0) {
-                ret = 3;
+                message = 3;
                 func_8001DA8C(0x24BU);
             } else {
-                ret = 4;
+                message = 4;
             }
             func_8001DA8C(0x207U);
             func_8001DA8C(0x223U);
-            return ret;
+            return message;
         }
         if (Sce_flag_test(0x204U) != 0) {
             return 2;
@@ -445,10 +440,10 @@ s32 func_801045C0(void) {
     }
     if (Sce_flag_test(0x214U) != 0) {
         if (Sce_flag_test(0x223U) != 0) {
-            ret = 0xB;
+            message = 0xB;
         }
     }
-    return ret;
+    return message;
 }
 
 s32 func_8003B2D4(s32 stage, s32 rec);

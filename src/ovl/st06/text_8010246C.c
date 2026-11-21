@@ -98,13 +98,10 @@ void func_8010263C(StgRec *r) {
     func_8001F070();
 }
 
-/* Five-step sequence on r->f05 (+0x05). Step 0: func_8003697C(), then sets the Player_work fields kind = 3, f09 = 1, the
- * saved position to (-0x72D, -0x301, 0x9D) with its 16.16 copy, the saved rotation to (0, 0xA08, 0), f448 = 0 and sets
- * mask 0x10 of fBD. Step 1: Cd_enqueue_2(0, 1, 0), func_80031824(f24), func_80042314(Player_work) and, when state (+0x0A)
- * is non-zero, D_800A395C = 1 and func_80039820(). Step 2: waits for D_80098788 == 0, calls func_80053A08(0, 0xB).
- * Step 3: waits until mask 0x08000000 of D_80098A58 is clear, calls func_8001A008(9, 0, 0). Step 4: f00 = 0. */
-void func_801026CC(StgRec *r) {
-    switch (r->f05) {
+/* Restores the player's saved pose, then queues a CD request and dialogue 0xB.
+ * Releases the controller once the message and audio handoff finish. */
+void Stg_finish_city_hall_intro(StgRec *scene) {
+    switch (scene->f05) {
     case 0:
         func_8003697C();
         ((PL_WORK *)D_800B51B0)->kind = 3;
@@ -120,22 +117,22 @@ void func_801026CC(StgRec *r) {
         ((PL_WORK *)D_800B51B0)->savedRot.z = 0;
         ((PL_WORK *)D_800B51B0)->f448 = 0;
         ((PL_WORK *)D_800B51B0)->fBD |= 0x10;
-        r->f05 += 1;
+        scene->f05 += 1;
         return;
     case 1:
         Cd_enqueue_2(0, 1, 0);
-        func_80031824(PS1_P(u8, r->f24));
+        func_80031824(PS1_P(u8, scene->f24));
         func_80042314(D_800B51B0);
-        if (r->state != 0) {
+        if (scene->state != 0) {
             D_800A395C = 1;
             func_80039820();
         }
-        r->f05 += 1;
+        scene->f05 += 1;
         return;
     case 2:
         if (D_80098788 == 0) {
             func_80053A08(0, 0xB);
-            r->f05 += 1;
+            scene->f05 += 1;
         }
         return;
     default:
@@ -143,11 +140,11 @@ void func_801026CC(StgRec *r) {
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
             func_8001A008(9, 0, 0);
-            r->f05 += 1;
+            scene->f05 += 1;
         }
         break;
     case 4:
-        r->f00 = 0;
+        scene->f00 = 0;
         break;
     }
 }
@@ -171,37 +168,37 @@ void func_801028B8(StgHdlRec *h) {
     func_8001EC0C();
 }
 
-/* Intro cutscene frame: on frame 0 parks the player at (-0x804, -1, -0xE20) facing 0x800 and sets fBD bit 0x10; on frame 1
- * starts the player (D_800A395C, func_80039820). Before frame 0x78 the pad words D_800C0F96 mirror the player's held
- * buttons (f124), with the pressed ones (f12A) added during frames 0x69..0x75. */
-void func_80102908(StgHdlRec *h) {
-    PL_WORK *pl;
-    StgRec *stg;
+/* Places the player on frame zero and starts the actor on frame one.
+ * Mirrors held buttons through frame 0x77, with pressed edges
+ * included on frames 0x69 through 0x75. */
+void Stg_step_intro_player_input(StgHdlRec *hdr) {
+    PL_WORK *player;
+    StgRec *scene;
     u16 keys; /* narrow: a u32 or s32 local changes 1 line (the OR takes the other operand order) */
 
-    pl = (PL_WORK *)D_800B51B0;
-    stg = (StgRec *)h;
-    if (stg->f10 == 0) {
-        pl->savedPos.x = -0x804;
-        pl->savedPos.y = -1;
-        pl->savedPos.z = -0xE20;
-        pl->savedFix.x = (s32)((u32)pl->savedPos.x << 0x10);
-        pl->savedFix.y = (s32)((u32)pl->savedPos.y << 0x10);
-        pl->savedFix.z = (s32)((u32)pl->savedPos.z << 0x10);
-        pl->savedRot.x = 0;
-        pl->savedRot.y = 0x800;
-        pl->savedRot.z = 0;
-        pl->fBD |= 0x10;
-    } else if (stg->f10 == 1) {
+    player = (PL_WORK *)D_800B51B0;
+    scene = (StgRec *)hdr;
+    if (scene->f10 == 0) {
+        player->savedPos.x = -0x804;
+        player->savedPos.y = -1;
+        player->savedPos.z = -0xE20;
+        player->savedFix.x = (s32)((u32)player->savedPos.x << 0x10);
+        player->savedFix.y = (s32)((u32)player->savedPos.y << 0x10);
+        player->savedFix.z = (s32)((u32)player->savedPos.z << 0x10);
+        player->savedRot.x = 0;
+        player->savedRot.y = 0x800;
+        player->savedRot.z = 0;
+        player->fBD |= 0x10;
+    } else if (scene->f10 == 1) {
         D_800A395C = 1;
         func_80039820();
     }
     D_800C0F96[0] = 0;
-    if (stg->f10 < 0x78) {
-        keys = pl->f124; /* read once: re-reading pl->f124 for the OR changes 6 lines and grows the function from 300 to 304 bytes */
+    if (scene->f10 < 0x78) {
+        keys = player->f124; /* read once: re-reading player->f124 for the OR changes 6 lines and grows the function from 300 to 304 bytes */
         D_800C0F96[0] = keys;
-        if ((u32)(stg->f10 - 0x69) < 0xD) {
-            D_800C0F96[0] = keys | pl->f12A;
+        if ((u32)(scene->f10 - 0x69) < 0xD) {
+            D_800C0F96[0] = keys | player->f12A;
         }
     }
 }
