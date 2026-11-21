@@ -254,8 +254,8 @@ typedef struct {
 PS1_LAYOUT(ActRec, 0x175);
 typedef void ActFn(ActRec *r);
 extern u32 D_80089F94[]; /* per mode: PS1 code address of the handler; unsized, so not gp-relative */
-void func_8003234C(u8 *, u8);
-void func_800323FC(void *, s32, s32);
+void Actor_anim_step_primary(u8 *, u8);
+void Actor_anim_step_secondary(void *, s32, s32);
 s32 func_8004324C(s8 *rec);
 
 /* Player_step_input calls this once for each live player record.
@@ -273,12 +273,12 @@ void Actor_mode_step(void *rec) {
         Actor_anim_select(actor, actor->f174 & 3, actor->f104, actor->f100);
         actor->f105 = actor->f104;
     } else {
-        func_800323FC(actor, actor->f174 & 3, actor->f104);
+        Actor_anim_step_secondary(actor, actor->f174 & 3, actor->f104);
     }
     if (actor->fAC != actor->fAD) {
         Actor_anim_start(actor, actor->fAC, actor->fA4);
     } else {
-        func_8003234C((u8 *)actor, actor->fAC);
+        Actor_anim_step_primary((u8 *)actor, actor->fAC);
     }
 }
 

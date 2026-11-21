@@ -3243,3 +3243,10 @@ add rows of the table above here.
 | Address | Name | Kind | Source |
 | --- | --- | --- | --- |
 | `main 0x80040574` | `Actor_try_steer_forward` (was `func_80040574`) | func | The idle chooser calls it after other starters. A sustained hold starts action 3, linked as `Actor_action_steer_forward` in `D_80089FA4`. |
+
+### Actor animation channels (m7-mainname5 r1)
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `main 0x8003234C` | `Actor_anim_step_primary` (was `func_8003234C`) | func | `Actor_mode_step` calls this when the primary key at +0xAC is unchanged, or `Actor_anim_start` when it changes. Updates +0x94..+0xA5, then calls the primary pose reload and `Actor_pose_build`. |
+| `main 0x800323FC` | `Actor_anim_step_secondary` (was `func_800323FC`) | func | `Actor_mode_step` calls this when the secondary key at +0x104 is unchanged, or `Actor_anim_select` when it changes. The equivalence fixture covers countdown, reload, branch and advance in +0xF8..+0x106. |
