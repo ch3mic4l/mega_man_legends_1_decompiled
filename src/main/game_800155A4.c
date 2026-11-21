@@ -200,9 +200,9 @@ void Game_entry_state(GameRec *game) {
 }
 
 /* Main state 2 completes the transition to normal stage play.
- * Step 0 places the player at the spawn when requested and initializes
- * the stage. Both steps then reset the view and weapon setup and enter
- * the normal per-frame state 3. */
+ * Step 0 places the player at the spawn when requested and waits in func_80016D64.
+ * Both steps reset the camera block with func_80038648 and run the stage step
+ * func_8001F3C8 before selecting the normal per-frame state 3. */
 void Game_spawn_state(GameRec *rec) {
     SpawnRec *spawn = &D_800C3558;
 
