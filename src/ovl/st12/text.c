@@ -322,30 +322,31 @@ void func_80100A7C(StgHdlRec *unused) {}
 
 /* When f10 is 0: func_80100828(3); f00 = 0 on the records whose pointers are the words at 0x2C, 0x30, 0x34, 0x38, 0x44, 0x40, 0x3C; then, on the records pointed to by f24 and f28: f09 = 1, state = 0xA, f00 |= 6. */
 void func_80100A84(StgHdlRec *h) {
+    TitleCtl *scene = (TitleCtl *)h;
     StgRec *child;
 
-    if (((StgRec *)h)->f10 == 0) {
+    if (scene->f10 == 0) {
         func_80100828(3);
-        child = PS1_P(StgRec, ((StgRec *)h)->f2C);
+        child = PS1_P(StgRec, scene->f2C);
         child->f00 = 0;
-        child = PS1_P(StgRec, ((StgRec *)h)->f30);
+        child = PS1_P(StgRec, scene->obj2);
         child->f00 = 0;
-        child = PS1_P(StgRec, ((StgRec *)h)->f34);
+        child = PS1_P(StgRec, scene->f34);
         child->f00 = 0;
-        child = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x38)); /* PS1-layout */
+        child = PS1_P(StgRec, scene->f38);
         child->f00 = 0;
-        child = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x44)); /* PS1-layout */
+        child = PS1_P(StgRec, scene->f44);
         child->f00 = 0;
-        child = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x40)); /* PS1-layout */
+        child = PS1_P(StgRec, scene->f40);
         child->f00 = 0;
-        child = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x3C)); /* PS1-layout */
+        child = PS1_P(StgRec, scene->f3C);
         child->f00 = 0;
-        if (((StgRec *)h)->f10 == 0) {
-            child = PS1_P(StgRec, ((StgRec *)h)->f24);
+        if (scene->f10 == 0) {
+            child = PS1_P(StgRec, scene->obj);
             child->f09 = 1;
             child->state = 0xA;
             child->f00 |= 6;
-            child = PS1_P(StgRec, ((StgRec *)h)->f28);
+            child = PS1_P(StgRec, scene->f28);
             child->f09 = 1;
             child->state = 0xA;
             child->f00 |= 6;
