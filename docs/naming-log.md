@@ -7650,3 +7650,7 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 ### `game.c`
 
 - `func_80012424` → `Debug_toggle_trap_flag` (72 B). When pad 1 holds mask 0x0F00 and pad 2 holds mask 0x2000, it toggles the low bit of D_80097864. The frame loop checks that flag before entering the debug break 1,0 path. The caller is unverified.
+
+### `game_8001DDE4.c`
+
+- `func_8001DEDC` → `Scene_idle_handler` (8 B). The empty body is the filler at address 0x8001DEDC in 95 overlay handler tables. The title dispatcher uses the TitleCtl signature and the Stage and s32 dispatchers use the PC typed twins described in docs/pc-port.md.

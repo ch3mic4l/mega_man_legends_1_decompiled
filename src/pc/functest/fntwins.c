@@ -1,4 +1,4 @@
-/* The typed twins of func_8001DEDC (src/pc/runtime/fntwins.c, docs/pc-port.md, "Typed twins"): the dispatchers call the one filler address through
+/* The typed twins of Scene_idle_handler (src/pc/runtime/fntwins.c, docs/pc-port.md, "Typed twins"): the dispatchers call the one filler address through
  * void(StgRec *), void(TitleCtl *) and void(s32 *), and PS1_FN gives each call type the definition of that type. Checked here against the real
  * table: a private R4 table with the filler's address (PS1_KSEG0_BASE + 0x1DEDC), the twins installed as pc_game installs them. Each call type gets its own function
  * and the call runs (nothing is read or written: the argument is a bad pointer on purpose), a type that has no twin (ObjCall) and an address that
@@ -13,9 +13,9 @@
 #include "ps1ptr.h"
 #include "r4.h"
 
-void func_8001DEDC(TitleCtl *arg0);
-void func_8001DEDC_stg(StgRec *arg0);
-void func_8001DEDC_s32(s32 *arg0);
+void Scene_idle_handler(TitleCtl *arg0);
+void Scene_idle_handler_stg(StgRec *arg0);
+void Scene_idle_handler_s32(s32 *arg0);
 s32 st11__func_80100578(StgRec *h);
 void func_80100578_stg(StgRec *h);
 
@@ -31,13 +31,13 @@ static void other_fn(void) {}
 typedef void (*Fn)(void);
 
 void functest_fntwins(void) {
-    static const Ps1FnEntry e[] = {{OTHER, other_fn}, {FILLER, (Fn)func_8001DEDC}, {ST11_FN, (Fn)st11__func_80100578}};
-    static const char *const n[] = {"other_fn", "func_8001DEDC", "st11:func_80100578"};
+    static const Ps1FnEntry e[] = {{OTHER, other_fn}, {FILLER, (Fn)Scene_idle_handler}, {ST11_FN, (Fn)st11__func_80100578}};
+    static const char *const n[] = {"other_fn", "Scene_idle_handler", "st11:func_80100578"};
     static const Ps1FnTable t = {e, n, 3, NULL, 0};
 
-    FT_CHECK(FT_SAME_TYPE(func_8001DEDC, TitleFn));
-    FT_CHECK(FT_SAME_TYPE(func_8001DEDC_stg, StgFn));
-    FT_CHECK(FT_SAME_TYPE(func_8001DEDC_s32, S32Fn));
+    FT_CHECK(FT_SAME_TYPE(Scene_idle_handler, TitleFn));
+    FT_CHECK(FT_SAME_TYPE(Scene_idle_handler_stg, StgFn));
+    FT_CHECK(FT_SAME_TYPE(Scene_idle_handler_s32, S32Fn));
     FT_CHECK(FT_SAME_TYPE(func_80100578_stg, StgFn));
     FT_CHECK(pc_fn_twins_count == 5); /* the two Stg_actor_update_fade twins (st09, st0e) are checked by stagefam8_340.c */
     pc_r4_install(&t);
@@ -45,14 +45,14 @@ void functest_fntwins(void) {
     /* no twins installed: the table's function for every type */
     pc_r4_install_twins(NULL, 0);
     FT_CHECK((Fn)PS1_FN(StgFn, ST11_FN) == (Fn)st11__func_80100578);
-    FT_CHECK((Fn)PS1_FN(StgFn, FILLER) == (Fn)func_8001DEDC);
-    FT_CHECK((Fn)PS1_FN(S32Fn, FILLER) == (Fn)func_8001DEDC);
+    FT_CHECK((Fn)PS1_FN(StgFn, FILLER) == (Fn)Scene_idle_handler);
+    FT_CHECK((Fn)PS1_FN(S32Fn, FILLER) == (Fn)Scene_idle_handler);
 
     pc_r4_install_twins(pc_fn_twins, pc_fn_twins_count);
-    FT_CHECK((Fn)PS1_FN(StgFn, FILLER) == (Fn)func_8001DEDC_stg);
-    FT_CHECK((Fn)PS1_FN(S32Fn, FILLER) == (Fn)func_8001DEDC_s32);
-    FT_CHECK((Fn)PS1_FN(TitleFn, FILLER) == (Fn)func_8001DEDC);
-    FT_CHECK((Fn)PS1_FN(OtherFn, FILLER) == (Fn)func_8001DEDC);
+    FT_CHECK((Fn)PS1_FN(StgFn, FILLER) == (Fn)Scene_idle_handler_stg);
+    FT_CHECK((Fn)PS1_FN(S32Fn, FILLER) == (Fn)Scene_idle_handler_s32);
+    FT_CHECK((Fn)PS1_FN(TitleFn, FILLER) == (Fn)Scene_idle_handler);
+    FT_CHECK((Fn)PS1_FN(OtherFn, FILLER) == (Fn)Scene_idle_handler);
     FT_CHECK((Fn)PS1_FN(StgFn, ST11_FN) == (Fn)func_80100578_stg);       /* an overlay function (st11, returns s32): the void twin */
     FT_CHECK((Fn)PS1_FN(TitleFn, ST11_FN) == (Fn)st11__func_80100578);
     FT_CHECK((Fn)PS1_FN(StgFn, OTHER) == (Fn)other_fn);

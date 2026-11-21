@@ -2173,12 +2173,12 @@ installs it before `pc_kernel_init`). The table is a plain array in `.rodata`: n
 
 [S] A handler address in disc or overlay data is called through `PS1_FN(T, v)`, and `tools/tablecheck.py` checks that the C definition of the handler has exactly the type `T`
 (a call through another function type is undefined on the host, an empty body or not). One function can be reached by dispatchers of different types:
-`func_8001DEDC` (`src/main/game_80017618.c`, empty, no C caller) is the filler entry of 95 handler tables in 23 overlays, called as `void(StgRec *)` (51 tables, 17 overlays),
+`Scene_idle_handler` (`src/main/game_8001DDE4.c`, empty, no C caller) is the filler entry of 95 handler tables in 23 overlays, called as `void(StgRec *)` (51 tables, 17 overlays),
 `void(TitleCtl *)` (38 tables, 5 overlays: st03, st05, st06, st07, st13) and `void(s32 *)` (6 tables, st0f). Every overlay has one dispatcher type for it. The PS1 passes whatever
 a0 holds, so one definition serves all; the PC has **one definition per type**:
 
-- `func_8001DEDC(TitleCtl *)` stays the main function (the R4 table maps the address to it), and `src/pc/runtime/fntwins.c` defines the twins `func_8001DEDC_stg(StgRec *)` and
-  `func_8001DEDC_s32(s32 *)` and the table `pc_fn_twins` (`PS1_FN_TWIN(fn, twin)` in `fntwins.h`: a function, its twin; the kind of a twin is its own type, and a twin of a type with no kind in `PS1_FN_KIND_LIST` is a compile error).
+- `Scene_idle_handler(TitleCtl *)` stays the main function (the R4 table maps the address to it), and `src/pc/runtime/fntwins.c` defines the twins `Scene_idle_handler_stg(StgRec *)` and
+  `Scene_idle_handler_s32(s32 *)` and the table `pc_fn_twins` (`PS1_FN_TWIN(fn, twin)` in `fntwins.h`: a function, its twin; the kind of a twin is its own type, and a twin of a type with no kind in `PS1_FN_KIND_LIST` is a compile error).
 - `PS1_FN(T, v)` is `pc_ps1_fn_as(v, PS1_FN_KIND(T))` (`include/ps1ptr.h`): the kind of a call type is 1 for `void(StgRec *)`, 2 for `void(s32 *)` and 0 for any other type (decided at compile time by
   `_Generic` on `(T *)0`; `struct StgRec` is the tag of `StgRec`). `pc_ps1_fn_as` (`src/pc/runtime/r4.c`) is `pc_ps1_fn`, then, for a kind other than 0, the installed twin of that function for that
   kind, if there is one; with no twins installed (`pc_r4_install_twins`, which `pc_game`'s `main` calls after the R4 tables) or no twin for the pair it is `pc_ps1_fn`. The cost is a scan of two entries on

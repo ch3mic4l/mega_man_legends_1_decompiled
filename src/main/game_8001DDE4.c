@@ -69,9 +69,9 @@ s32 func_8001DE84(void) {
 
 /* Does nothing. It is the filler entry of many handler tables of the overlays, which call it as void(TitleCtl *) (the title
  * dispatch, 38 tables), void(StgRec *) (51) or void(s32 *) (6): the PS1 passes whatever a0 holds and nothing is read. One definition has
- * one type, so this one has the title one; on the PC the other two types call their own twins (func_8001DEDC_stg, func_8001DEDC_s32,
+ * one type, so this one has the title one; on the PC the other two types call their own twins (Scene_idle_handler_stg, Scene_idle_handler_s32,
  * src/pc/runtime/fntwins.c), which PS1_FN picks by the call type, and tools/tablecheck.py knows them. */
-void func_8001DEDC(TitleCtl *ctl) {
+void Scene_idle_handler(TitleCtl *ctl) {
 }
 
 extern s32 D_800988E8;
