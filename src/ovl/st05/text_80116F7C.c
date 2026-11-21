@@ -1148,63 +1148,61 @@ void func_801183FC(StgRec *obj) {
     }
 }
 
-/* Timed state machine of a stage object: after the counter f0F passes 0xAA it counts f0E up and acts on the state f0C. State 0 integrates the
- * vertical velocity f46/f4E into the height and, at count 0x13, switches to state 1 with animation 2; at count 3 it sets the launch velocity, at
- * count 11 it lands the object on the height func_80048E6C finds. States 1 and 2 wait 12 counts, then enter states 2 and 3 (state 1 also sets the
- * sound D_800B55F8); state 3 waits 6 counts, plays animation 0 as state 4 and steps the sub-state f09. */
-void func_80118460(StgRec *r) {
-    u32 f;
-    s32 e;
+/* Runs Paprika's timed hop and landing, then steps through the follow-up animation cues. Advances
+ * to the handler that signals event 0x641. */
+void St05_step_paprika_hop(StgRec *obj) {
+    u32 wait_ticks;
+    s32 hop_tick;
 
-    f = r->f0F;
-    r->f0F = f + 1;
-    if (f >= 0xAA) {
-        e = r->f0E + 1;
-        r->f0E = e;
-        switch (*(s8 *)&r->f0C) {
+    wait_ticks = obj->f0F;
+    obj->f0F = wait_ticks + 1;
+    if (wait_ticks >= 0xAA) {
+        hop_tick = obj->f0E + 1;
+        obj->f0E = hop_tick;
+        switch (*(s8 *)&obj->f0C) {
         case 0:
             /* f46 is stored and read back (not a cached local): a local for it changes 6 lines */
-            r->f46 = r->f46 + r->f4E;
-            r->pos.y = r->pos.y + r->f46;
-            if (*(s8 *)&r->f0E == 0x13) {
-                r->f0D = 2;
-                r->f0C = 1;
-                r->f0E = 0;
-                func_800322A8((u8 *)r, D_80131890[r->f0D * 2], 0);
+            obj->f46 = obj->f46 + obj->f4E;
+            obj->pos.y = obj->pos.y + obj->f46;
+            if (*(s8 *)&obj->f0E == 0x13) {
+                obj->f0D = 2;
+                obj->f0C = 1;
+                obj->f0E = 0;
+                func_800322A8((u8 *)obj, D_80131890[obj->f0D * 2], 0);
             }
-            if (*(s8 *)&r->f0E == 3) {
-                r->f46 = -0x24;
-                r->f4E = 8;
-            } else if (*(s8 *)&r->f0E == 11) {
-                r->f46 = 0;
-                r->f4E = 0;
-                r->pos.y = func_80048E6C((u8 *)r);
+            if (*(s8 *)&obj->f0E == 3) {
+                obj->f46 = -0x24;
+                obj->f4E = 8;
+            } else if (*(s8 *)&obj->f0E == 11) {
+                obj->f46 = 0;
+                obj->f4E = 0;
+                obj->pos.y = func_80048E6C((u8 *)obj);
             }
             break;
         case 1:
-            if ((s8)e == 0xC) {
+            if ((s8)hop_tick == 0xC) {
                 D_800B55F8 = 0x83;
-                r->f0D = 2;
-                r->f0C = 2;
-                r->f0E = 0;
-                func_800322A8((u8 *)r, D_80131890[r->f0D * 2], 0);
+                obj->f0D = 2;
+                obj->f0C = 2;
+                obj->f0E = 0;
+                func_800322A8((u8 *)obj, D_80131890[obj->f0D * 2], 0);
             }
             break;
         case 2:
-            if ((s8)e == 0xC) {
-                r->f0D = 3;
-                r->f0C = 3;
-                r->f0E = 0;
-                func_800322A8((u8 *)r, D_80131890[r->f0D * 2], 0);
+            if ((s8)hop_tick == 0xC) {
+                obj->f0D = 3;
+                obj->f0C = 3;
+                obj->f0E = 0;
+                func_800322A8((u8 *)obj, D_80131890[obj->f0D * 2], 0);
             }
             break;
         case 3:
-            if ((s8)e == 6) {
-                r->f0D = 0;
-                r->f0C = 4;
-                r->f0E = 0;
-                func_800322A8((u8 *)r, D_80131890[r->f0D * 2], 0);
-                r->f09 = r->f09 + 1;
+            if ((s8)hop_tick == 6) {
+                obj->f0D = 0;
+                obj->f0C = 4;
+                obj->f0E = 0;
+                func_800322A8((u8 *)obj, D_80131890[obj->f0D * 2], 0);
+                obj->f09 = obj->f09 + 1;
             }
             break;
         }
