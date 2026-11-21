@@ -460,20 +460,19 @@ void func_80101804(StgRec *r) {
     }
 }
 
-/* Switch on state. Case 0 sets pos.x = -0x12AC, pos.y = -0x76C, pos.z = 0x118, clears f54 and f56
- * and does state += 1. Case 1 adds 3 to pos.y. Other states do nothing. */
-void func_80101B20(StgRec *r) {
-    switch (r->state) {
+/* Places the actor on entry and advances its Y coordinate by 3 each tick. */
+void Stg_step_flight_actor_rise(StgRec *actor) {
+    switch (actor->state) {
     case 0:
-        r->pos.x = -0x12AC;
-        r->pos.y = -0x76C;
-        r->f54 = 0;
-        r->f56 = 0;
-        r->pos.z = 0x118;
-        r->state = (u8) (r->state + 1);
+        actor->pos.x = -0x12AC;
+        actor->pos.y = -0x76C;
+        actor->f54 = 0;
+        actor->f56 = 0;
+        actor->pos.z = 0x118;
+        actor->state = actor->state + 1;
         break;
     case 1:
-        r->pos.y = (s16) (r->pos.y + 3);
+        actor->pos.y = actor->pos.y + 3;
         break;
     }
 }
