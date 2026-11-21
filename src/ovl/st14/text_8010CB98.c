@@ -1622,65 +1622,63 @@ void func_8010F5AC(StgRec *obj) {
 
 void func_8010F9AC(StgRec *r);
 
-/* func_8010F9AC(rec). When fA7 != 0: fAC = 7, f44 = 0x300, f46 = -0x480, f4E = 0x48, f74 = 1,
- * func_8001A050(0x19A, &pos), state += 1. */
-void func_8010F5E8(StgRec *rec) {
-    func_8010F9AC(rec);
-    if (rec->fA7 != 0) {
-        rec->fAC = 7;
-        rec->f44 = 0x300;
-        rec->f46 = -0x480;
-        rec->f4E = 0x48;
-        rec->f74 = 1;
-        func_8001A050(0x19A, &rec->pos);
-        rec->state += 1;
+/* Faces the target and waits for the current clip to finish.
+ * Selects clip 7, starts the jump, and advances the phase. */
+void St14_boss_start_jump(StgRec *boss) {
+    func_8010F9AC(boss);
+    if (boss->fA7 != 0) {
+        boss->fAC = 7;
+        boss->f44 = 0x300;
+        boss->f46 = -0x480;
+        boss->f4E = 0x48;
+        boss->f74 = 1;
+        func_8001A050(0x19A, &boss->pos);
+        boss->state += 1;
     }
 }
 
-/* func_8010F9AC(rec); func_8002FEA4(rec, f44, f46, f48); f46 = (u16)f46 + (u16)f4E. When fA7 != 0:
- * fAC = 8, state += 1. */
-void func_8010F660(StgRec *rec) {
-    func_8010F9AC(rec);
-    func_8002FEA4((u8 *)rec, rec->f44, rec->f46, rec->f48);
-    rec->f46 = (u16) rec->f46 + (u16) rec->f4E;
-    if (rec->fA7 != 0) {
-        rec->fAC = 8;
-        rec->state += 1;
+/* Turns and advances the jump motion each tick.
+ * Selects clip 8 and advances when the current clip finishes. */
+void St14_boss_step_jump_to_clip_08(StgRec *boss) {
+    func_8010F9AC(boss);
+    func_8002FEA4((u8 *)boss, boss->f44, boss->f46, boss->f48);
+    boss->f46 = (u16) boss->f46 + (u16) boss->f4E;
+    if (boss->fA7 != 0) {
+        boss->fAC = 8;
+        boss->state += 1;
     }
 }
 
-/* func_8010F9AC(rec). When (s8)f74 == 0: fAC = 9, the word at +0x574 = 0, f568 = 0, f56A = 3,
- * func_8001A050(0x19B, &pos); fx = func_80031618(); when it is not NULL: kind = 5, f2 = 0x80, f3 =
- * 6, f38 = pos, f0C, f0D and f0E = 0, f0F = 1, and the word at +0x574 = the address of fx; then
- * state += 1 and return. When f74 != 0: func_8002FEA4(rec, f44, f46, f48) and f46 = (u16)f46 +
- * (u16)f4E. */
-void func_8010F6C8(StgRec *rec) {
-    StgFx *fx;
+/* Steps the jump until the boss leaves the airborne state.
+ * On landing, selects clip 9, plays the landing sound,
+ * and saves the spawned gate effect for the following phase. */
+void St14_boss_step_landing_and_spawn_gate(StgRec *boss) {
+    StgFx *gate;
 
-    func_8010F9AC(rec);
-    if (*(s8 *)&rec->f74 == 0) {
-        rec->fAC = 9;
-        ((St14BossRec *)rec)->work.gate = 0;
-        rec->f568 = 0;
-        rec->f56A = 3;
-        func_8001A050(0x19B, &rec->pos);
-        fx = (StgFx *)func_80031618();
-        if (fx != NULL) {
-            fx->kind = 5;
-            fx->f2 = 0x80;
-            fx->f3 = 6;
-            fx->f38 = rec->pos;
-            fx->f0C = 0;
-            fx->f0D = 0;
-            fx->f0E = 0;
-            fx->f0F = 1;
-            ((St14BossRec *)rec)->work.gate = PS1_A(fx);
+    func_8010F9AC(boss);
+    if (*(s8 *)&boss->f74 == 0) {
+        boss->fAC = 9;
+        ((St14BossRec *)boss)->work.gate = 0;
+        boss->f568 = 0;
+        boss->f56A = 3;
+        func_8001A050(0x19B, &boss->pos);
+        gate = (StgFx *)func_80031618();
+        if (gate != NULL) {
+            gate->kind = 5;
+            gate->f2 = 0x80;
+            gate->f3 = 6;
+            gate->f38 = boss->pos;
+            gate->f0C = 0;
+            gate->f0D = 0;
+            gate->f0E = 0;
+            gate->f0F = 1;
+            ((St14BossRec *)boss)->work.gate = PS1_A(gate);
         }
-        rec->state += 1;
+        boss->state += 1;
         return;
     }
-    func_8002FEA4((u8 *)rec, rec->f44, rec->f46, rec->f48);
-    rec->f46 = (u16) rec->f46 + (u16) rec->f4E;
+    func_8002FEA4((u8 *)boss, boss->f44, boss->f46, boss->f48);
+    boss->f46 = (u16) boss->f46 + (u16) boss->f4E;
 }
 
 extern s16 D_80115E20[];

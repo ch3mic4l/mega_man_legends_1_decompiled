@@ -593,6 +593,9 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st14 0x8010F6C8` | `St14_boss_step_landing_and_spawn_gate` | func | Behaviour (m7-stgsingle5 r1). Linked in `D_80115E10[2]`. The following `Stg_countdown_gate_step` reads `St14BossRec::work.gate`. |
+| `st14 0x8010F5E8` | `St14_boss_start_jump` | func | Behaviour (m7-stgsingle5 r1). Linked in `D_80115E10[0]`; sets the airborne byte and vertical impulse before the motion phase. |
+| `st14 0x8010F660` | `St14_boss_step_jump_to_clip_08` | func | Behaviour (m7-stgsingle5 r1). Linked in `D_80115E10[1]`, between the jump setup and landing handlers. |
 | `st18 0x80101014` | `Stg_step_actor_negative_turn` | func | Behaviour (m7-stgsingle5 r1). Linked in `D_801024A8[0xC]`. The preceding slot turns in the other direction. |
 | `st18 0x80100EFC` | `Stg_step_actor_positive_turn` | func | Behaviour (m7-stgsingle5 r1). Linked in `D_801024A8[0xB]`. Pairs with the separate negative-turn cue at the next index. |
 | `st16 0x80101B20` | `Stg_step_flight_actor_rise` | func | Behaviour (m7-stgsingle5 r1). Linked at `D_80103BC4[3]` for the reverse-facing flight actor. |
