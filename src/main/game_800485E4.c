@@ -209,19 +209,19 @@ extern u8 D_800A395C[]; /* outside the gp window; [] keeps absolute addressing *
 void func_80042314(u8 *);
 void func_80039820(void);
 
-/* Phase 2 of the door transition (called by Scene_door_phase1): hands the player's record to func_80042314, clears its bytes +8..+0xB (kind, f09), sets D_800A395C to 1, calls func_80039820 (the
- * camera is put on the player) and func_8001DCD0 with 0x7B3 (a sound request), and ends the transition record (its first byte is 0).
- * The original clears +8..+0xB with one word store and writes D_800A395C by its absolute address (an [] extern: the scalar is $gp-relative at
- * -G32); four byte stores of PL_WORK give 112 B against 92. */
-void func_80048A40(u8 *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Finishes the door transition after the destination fade. Resets the
+ * player action and camera, clears scene flag 0x7B3 and releases
+ * the transition record. The word clear of player +8 matches at 92 B.
+ * Four field-byte stores produce 112 B. */
+void Scene_door_phase2(u8 *scene) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
     func_80042314(D_800B51B0);
-    *(u32 *)((u8 *)pl + 8) = 0; /* PS1-layout: kind, f09 and the two spare bytes as one word */
+    *(u32 *)((u8 *)player + 8) = 0; /* PS1-layout: kind, f09 and the two spare bytes as one word */
     D_800A395C[0] = 1;
     func_80039820();
     func_8001DCD0(0x7B3);
-    rec[0] = 0; /* PS1-layout */
+    scene[0] = 0; /* PS1-layout */
 }
 
 extern u8 D_8008AA04[]; /* per stage number: the frame count that step 3 of the fade waits for */

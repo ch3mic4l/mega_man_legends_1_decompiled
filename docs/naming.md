@@ -3276,3 +3276,9 @@ add rows of the table above here.
 | --- | --- | --- | --- |
 | `main 0x8005D8C4` | `Hud_check_or_open_life_gauge` (was `func_8005D8C4`) | func | `Player_hit_react` queries with zero or requests opening with a damage value. `Actor_action_reel_from_hit` passes 8 before subtracting life. The handlers reached through `Hud_life_gauge_dispatch` use the state at record 0 +0xD and `func_8005D4F8` starts the opening transition from state 0. The hit reaction fixture covers closed, opening, closing and cooldown paths. |
 | `main 0x8005D938` | `Hud_test_inhibit_after_cooldown` (was `func_8005D938`) | func | `Player_hit_react` checks this second after the zero-argument gauge query. Returns the close inhibit at record 0 +0xF unless +0x1C is positive. |
+
+### Door finish (m7-mainname5 r1)
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `main 0x80048A40` | `Scene_door_phase2` (was `func_80048A40`) | func | The scene dispatcher selects it from linked `D_8008A778[2]`; `Scene_door_phase1` advances to this entry. |

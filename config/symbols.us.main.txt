@@ -511,3 +511,4 @@ Stage_choice_init = 0x8003B278; // type:func
 Map_visit_init = 0x8005DBB4; // type:func
 Hud_check_or_open_life_gauge = 0x8005D8C4; // type:func
 Hud_test_inhibit_after_cooldown = 0x8005D938; // type:func
+Scene_door_phase2 = 0x80048A40; // type:func

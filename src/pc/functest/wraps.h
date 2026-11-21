@@ -279,7 +279,7 @@ enum {
     FTG_62880, FTG_627D8,
     /* st00_func_80106B10.c (an interactive stage object's state handler): the three asm routines of its overlay (cross-object, --wrap) and the main routines no test replaced before */
     FTG_ST00_6974, FTG_ST00_73A4, FTG_ST00_73F0, FTG_EE90, FTG_5C150, FTG_63BC8, FTG_51B68,
-    /* func_80048A40.c (phase 2 of the door transition): the camera set-up func_80039820 (main, FUNCTIONAL, called across objects) */
+    /* Scene_door_phase2.c (phase 2 of the door transition): the camera set-up func_80039820 (main, FUNCTIONAL, called across objects) */
     FTG_39820,
     /* st05_func_8011D1E0.c (a stage object's next move): the turn-to-player step func_8011D6F8 (C, in its own overlay: FTG_D) */
     FTG_ST05_D6F8,

@@ -64,7 +64,7 @@ void functest_func_800177CC(void);
 void functest_func_800177E0(void);
 void functest_func_8002DD1C(void);
 void functest_Hud_row_take(void);
-void functest_func_80048A40(void);
+void functest_Scene_door_phase2(void);
 void functest_Stage_idx_damage(void);
 void functest_func_80037818(void);
 void functest_st05_func_8010301C(void);
