@@ -2972,11 +2972,11 @@ void func_801101F8(ObjHdr *h) {
 
 void func_80036470(u8 *block);
 extern u8 D_8011C880[];
-void func_8011032C(StgRec *obj);
-/* The same function as st09's func_80114400 (identical asm: tools/families.py). */
+void Stg_child_actor_step(StgRec *obj);
+/* The same function as st09's Stg_child_actor_init (identical asm: tools/families.py). */
 /* Initializes the actor record and stores in fF0 the record func_80036294 returns for f0C.
- * Sets the starting state, scale and colour and calls func_8011032C. */
-void func_80110244(StgRec *rec) {
+ * Sets the starting state, scale and colour and calls Stg_child_actor_step. */
+void Stg_child_actor_init(StgRec *rec) {
     rec->fF0 = PS1_A(func_80036294(rec->f0C));
     if (!(rec->f0E & 1)) {
         rec->f00 |= 2;
@@ -3002,7 +3002,7 @@ void func_80110244(StgRec *rec) {
     rec->f09 = 0;
     STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
     rec->fB4 = 0x808080;
-    func_8011032C(rec);
+    Stg_child_actor_step(rec);
 }
 
 typedef struct {
@@ -3023,7 +3023,7 @@ typedef struct {
     u32 f34;        /* 0x34 (0xF0) */
 } StgTail144E8;
 PS1_LAYOUT(StgTail144E8, 0x38);
-s32 func_80111634(StgRec *rec);
+s32 Stg_child_take_hit(StgRec *rec);
 extern u32 D_8011C86C[];
 extern StgPos D_801224AC[1];
 extern s16 D_801224AE[1];
@@ -3034,8 +3034,8 @@ extern s32 D_801224BC;
 /* Per-frame step of the record: copies the position to pos2/fix2/rot2, picks the colour (white once when flag 0x20 of f0E is set) and a random value,
  * follows the parent's vector and matrix when flag 0x10 of the tail halfword is set, runs the state handler D_8011C86C[f09], then rebuilds the matrix
  * at 0x8C from rot (when the flag is clear), lets func_8002FEA4 move the record (0x40) and registers the near-object (record bit 0 and flag 8).
- * The same function as st09's func_801144E8 (identical asm: tools/families.py). */
-void func_8011032C(StgRec *obj) {
+ * The same function as st09's Stg_child_actor_step (identical asm: tools/families.py). */
+void Stg_child_actor_step(StgRec *obj) {
     StgTail144E8 *tail = (StgTail144E8 *)((u8 *)obj + 0xBC); /* PS1-layout */
 
     *(Bytes8 *)&((StgMove *)obj)->pos2 = *(Bytes8 *)&((StgMove *)obj)->pos;
@@ -3058,7 +3058,7 @@ void func_8011032C(StgRec *obj) {
         obj->fB2 = obj->f0D;
     }
     if (tail->f00 & 2) {
-        func_80111634(obj);
+        Stg_child_take_hit(obj);
     }
     PS1_FN(StgFn, D_8011C86C[obj->f09])(obj);
     if (tail->f00 & 1) {
@@ -3191,11 +3191,11 @@ void Stg_jump_toward_player_step(StgRec *rec) {
 #else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", Stg_jump_toward_player_step);
 #endif
-/* The same function as st09's func_80114D5C (identical asm: tools/families.py). */
+/* The same function as st09's Stg_child_rise_and_detach (identical asm: tools/families.py). */
 /* Updates the actor's vertical position and countdown using the linked record's
  * heading on entry. On timeout or contact, tries to spawn a kind 7 effect
  * and updates the actor and tail flags. */
-void func_80110BA0(StgRec *rec) {
+void Stg_child_rise_and_detach(StgRec *rec) {
     StgTail114D5C *tail = (StgTail114D5C *)((u8 *)rec + 0xBC); /* PS1-layout */
     s32 t;
     StgFx *fx;
@@ -3248,10 +3248,10 @@ typedef struct {
     VECTOR scale;   /* 0x38 (record 0xF4) */
 } Stg114Scale;
 PS1_LAYOUT(Stg114Scale, 0x48);
-/* The same function as st09's func_80114EE0 (identical asm: tools/families.py). */
+/* The same function as st09's Stg_child_stretch_y (identical asm: tools/families.py). */
 /* Applies a timed vertical scale to the actor's matrix through ScaleMatrix.
  * Restores the unit Y scale and sets mask 0x01 of the tail flags at the end. */
-void func_80110D24(StgRec *rec) {
+void Stg_child_stretch_y(StgRec *rec) {
     Stg114Scale *p = (Stg114Scale *)((u8 *)rec + 0xBC); /* PS1-layout */
 
     switch (rec->state) {
@@ -3490,11 +3490,11 @@ move_step:
     }
 }
 
-/* The same function as st09's func_801157F0 (identical asm: tools/families.py). */
+/* The same function as st09's Stg_child_take_hit (identical asm: tools/families.py). */
 /* Reads the actor's hit word and applies damage when its flags allow it.
  * Updates health, colour and the defeat state, and selects a hit sound.
  * Returns 1. */
-s32 func_80111634(StgRec *rec) {
+s32 Stg_child_take_hit(StgRec *rec) {
     s32 v = rec->fD0;
     s32 dmg = v & 0x00FFFFFF;
 

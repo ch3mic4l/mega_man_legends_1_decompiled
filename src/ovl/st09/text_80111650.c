@@ -1521,11 +1521,13 @@ void func_801143B4(ObjHdr *h) {
 }
 
 void func_80036470(u8 *block);
-void func_801144E8(StgRec *arg0);
+void Stg_child_actor_step(StgRec *arg0);
 extern u8 D_8011E2F8[];
 
-/* Init step: fF0 = the address func_80036294(f0C) returns; f00 |= 2 unless f0E mask 1 is set; words +0x54, +0x58, +0x64, f70, +0x74 = 0; f88 copied from the word at +0x88 of the record at fF0; fB2 = f0D; fBC = 0x10; fC0, fC4, fD0 = 0; func_80036470 on the area at +0xE0; fF4, fF8 and the word at +0xFC = 0x1000; f6E = 0x400; f78 = the address of D_8011E2F8; f08 = 1, f09 = 0, the halfword at +0xA = 0; fB4 = 0x808080; then func_801144E8. */
-void func_80114400(StgRec *r) {
+/* The same function as st00's Stg_child_actor_init (identical asm: tools/families.py). */
+/* Initializes the actor record and stores in fF0 the record func_80036294 returns for f0C.
+ * Sets the starting state, scale and colour and calls Stg_child_actor_step. */
+void Stg_child_actor_init(StgRec *r) {
     r->fF0 = PS1_A(func_80036294(r->f0C));
     if (!(r->f0E & 1)) {
         r->f00 |= 2;
@@ -1551,11 +1553,11 @@ void func_80114400(StgRec *r) {
     r->f09 = 0;
     STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
     r->fB4 = 0x808080;
-    func_801144E8(r);
+    Stg_child_actor_step(r);
 }
 
 
-s32 func_801157F0(StgRec *arg0);
+s32 Stg_child_take_hit(StgRec *arg0);
 extern u32 D_8011E2E4[];
 extern StgPos D_8011E988[1];
 extern s16 D_8011E98A[1];
@@ -1564,7 +1566,7 @@ extern StgPos32 D_8011E990[1];
 extern s32 D_8011E994;
 extern s32 D_8011E998;
 
-/* The part of the record from 0xBC on that func_801144E8 works on (PS1-layout: offsets from 0xBC, with the StgRec offsets): the flag halfword, the
+/* The part of the record from 0xBC on that Stg_child_actor_step works on (PS1-layout: offsets from 0xBC, with the StgRec offsets): the flag halfword, the
  * random halfword, the byte at 0xC4, the countdown at 0xC6, the 8-byte position copy at 0xC8, the near-object at 0xD0 and the parent record's address at 0xF0. */
 typedef struct {
     u16 f00;        /* 0x00 (0xBC) */
@@ -1581,10 +1583,10 @@ typedef struct {
 PS1_LAYOUT(StgTail144E8, 0x38);
 
 /* Per-frame step of the record: copies the position to pos2/fix2/rot2, picks the colour (white once when flag 0x20 of f0E is set) and a random value,
- * follows the parent's vector and matrix when f00 of the record has mask 2 and flag 0x10 of the tail halfword is set, runs the state handler D_8011E2E4[f09],
- * then rebuilds the matrix at 0x8C from rot (when flag 0x10 of the tail halfword is clear). Two guarded calls of func_8002FEA4 with argument 0x1800: one when mask 0x40 of the tail
- * halfword is set (followed by func_8002C8CC), the other when mask 1 of f00 of the record and mask 8 of the tail halfword are set (it also registers the near-object). */
-void func_801144E8(StgRec *obj) {
+ * follows the parent's vector and matrix when flag 0x10 of the tail halfword is set, runs the state handler D_8011E2E4[f09], then rebuilds the matrix
+ * at 0x8C from rot (when the flag is clear), lets func_8002FEA4 move the record (0x40) and registers the near-object (record bit 0 and flag 8).
+ * The same function as st00's Stg_child_actor_step (identical asm: tools/families.py). */
+void Stg_child_actor_step(StgRec *obj) {
     StgTail144E8 *tail = (StgTail144E8 *)((u8 *)obj + 0xBC); /* PS1-layout */
 
     *(Bytes8 *)&((StgMove *)obj)->pos2 = *(Bytes8 *)&((StgMove *)obj)->pos;
@@ -1607,7 +1609,7 @@ void func_801144E8(StgRec *obj) {
         obj->fB2 = obj->f0D;
     }
     if (tail->f00 & 2) {
-        func_801157F0(obj);
+        Stg_child_take_hit(obj);
     }
     PS1_FN(StgFn, D_8011E2E4[obj->f09])(obj);
     if (tail->f00 & 1) {
@@ -1657,7 +1659,7 @@ void func_801149F0(StgRec *rec) {
 /* Empty: the body does nothing. */
 void func_80114A10(StgRec *r) {} /* called through D_8011E2E4 as StgFn; the parameter is unused */
 
-/* The part of the record from 0xBC on that func_80114D5C works on (PS1-layout: offsets from 0xBC, with the StgRec offsets): the flag halfword, the
+/* The part of the record from 0xBC on that Stg_child_rise_and_detach works on (PS1-layout: offsets from 0xBC, with the StgRec offsets): the flag halfword, the
  * countdown, the byte at 0xC4, and the hit word at 0xD0. */
 typedef struct {
     u16 f00;        /* 0x00 (0xBC) */
@@ -1750,8 +1752,11 @@ void Stg_jump_toward_player_step(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", Stg_jump_toward_player_step);
 #endif
 
-/* States 0 to 2 on the sub-record at +0xBC (countdown in its f04). State 0: f48 = 0, f54 = 0, f56 = f56 of the record at fF0, f58 = 0xC00, count 0x20, sub f00 = (f00 & 0xFFEF) | 0x40. State 1: the count is decremented first; while it is not negative f46 = (0x20 - count) * 2 and pos.y += f46 (f20 rebuilt from it); stays in state 1 until func_8004B414 returns a mask in 0x3F00 or sub f14 mask 0x02000000 is set, or the count runs out. State 2: an effect record is asked for (when it gets one: kind 7, f2 = 0x80, f3 = 0, f38 = pos), then in any case f00 mask 2 cleared, f0E |= 1, sub f00 = (f00 | 1) & 0xFFA1. */
-void func_80114D5C(StgRec *r) {
+/* The same function as st00's Stg_child_rise_and_detach (identical asm: tools/families.py). */
+/* Updates the actor's vertical position and countdown using the linked record's
+ * heading on entry. On timeout or contact, tries to spawn a kind 7 effect
+ * and updates the actor and tail flags. */
+void Stg_child_rise_and_detach(StgRec *r) {
     StgTail114D5C *tail = (StgTail114D5C *)((u8 *)r + 0xBC); /* PS1-layout */
     s32 t;
     StgFx *fx;
@@ -1793,7 +1798,7 @@ void func_80114D5C(StgRec *r) {
     }
 }
 
-/* The part of the record from 0xBC on that func_80114EE0 works on: a flag halfword, the phase timer, the scale vector at 0xF4. */
+/* The part of the record from 0xBC on that Stg_child_stretch_y works on: a flag halfword, the phase timer, the scale vector at 0xF4. */
 typedef struct {
     u16 flags;      /* 0x00 (record 0xBC) */
     u8 pad2[0x2];
@@ -1805,8 +1810,10 @@ typedef struct {
 } Stg114Scale;
 PS1_LAYOUT(Stg114Scale, 0x48);
 
-/* Scale animation on the sub-record at +0xBC. State 0: timer 0xA, scale (vx, vy, vz) = 0x1000. State 1: while the timer is not negative vy += 0x199; then state 2, timer 0x1E, vy = 0x2000. State 2: waits out the timer, then state 3, timer 0xF. State 3: vy -= 0x111 each frame; when the timer is negative vy = 0x1000 and sub flags |= 1. Every call ends with ScaleMatrix on the matrix at +0x8C with that scale. */
-void func_80114EE0(StgRec *r) {
+/* The same function as st00's Stg_child_stretch_y (identical asm: tools/families.py). */
+/* Applies a timed vertical scale to the actor's matrix through ScaleMatrix.
+ * Restores the unit Y scale and sets mask 0x01 of the tail flags at the end. */
+void Stg_child_stretch_y(StgRec *r) {
     Stg114Scale *p = (Stg114Scale *)((u8 *)r + 0xBC); /* PS1-layout */
 
     switch (r->state) {

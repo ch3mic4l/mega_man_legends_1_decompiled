@@ -330,8 +330,11 @@ move_step:
     }
 }
 
-/* dmg = fD0 & 0x00FFFFFF. When it is nonzero: with mask 0x38000000 set in fD0, f6E -= dmg; at 0 or less f09 = 1, the halfword at +0xA (state and f0B) is cleared and sound 0xA2 plays, otherwise sound 0xA0; then, in either case, fB4 = 0x00FFFFFF. Without that mask, sound 0xA3. Returns 1. */
-s32 func_801157F0(StgRec *r) {
+/* The same function as st00's Stg_child_take_hit (identical asm: tools/families.py). */
+/* Reads the actor's hit word and applies damage when its flags allow it.
+ * Updates health, colour and the defeat state, and selects a hit sound.
+ * Returns 1. */
+s32 Stg_child_take_hit(StgRec *r) {
     s32 v = r->fD0;
     s32 dmg = v & 0x00FFFFFF;
 
