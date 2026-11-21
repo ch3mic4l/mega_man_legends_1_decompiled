@@ -3251,3 +3251,9 @@ add rows of the table above here.
 | `main 0x800198C0` | `Music_set_stage04_sequences` (was `func_800198C0`) | func | Linked `D_800823A0[0x04]` calls this hook and `D_80082320[0x04]` points to `0x80082220`. The hook writes entries 0–5 of the sequence table that `Music_start_area_sequence` indexes by entry point. |
 | `main 0x8001997C` | `Music_set_stage0A_sequence` (was `func_8001997C`) | func | Linked `D_800823A0[0x0A]` calls this hook and `D_80082320[0x0A]` points to `0x80082274`. The hook writes entry 0 of the sequence table that `Music_start_area_sequence` indexes by entry point. |
 | `main 0x800199A4` | `Music_set_stage0C_sequence` (was `func_800199A4`) | func | Linked `D_800823A0[0x0C]` calls this hook and `D_80082320[0x0C]` points to `0x80082278`. The hook writes entry 0 of the sequence table that `Music_start_area_sequence` indexes by entry point. |
+
+### Secondary actor animation (m7-mainname5 r1)
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `main 0x800323FC` | `Actor_anim_step_secondary` (was `func_800323FC`) | func | `Actor_mode_step` calls this when the secondary key at +0x104 is unchanged, or `Actor_anim_select` when it changes. The equivalence fixture covers countdown, reload, branch and advance in +0xF8..+0x106. |
