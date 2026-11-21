@@ -294,14 +294,10 @@ typedef struct {
 } StgLiftSub;
 PS1_LAYOUT(StgLiftSub, 0x40);
 #define LIFT_SUB(o) ((StgLiftSub *)((u8 *)(o) + 0x4E0)) /* PS1-layout */
-/* The per-frame state step of an actor slot whose group sits at +0x4E0 (PS1-layout; the twin of func_80102600, whose group is at +0x328, with the state handler row
- * D_8011C184): group flag 0x20 makes flag 0x10 follow func_8003648C on the group's +0x24; with group flag 2, Stg_take_hit_stagger_or_defeat takes the hit when record bit 7 of +3 or the
- * scene flag in the group halfword +0x3C is set; in stage 0, with hit points above 0 and group flag 0x40 clear, a record that has left the box D_8011C1C0.. (x and z
- * distance as unsigned against the extents) goes to state 0xB and sets flag 0x40. The handler D_8011C184[byte +9] runs, and with group flag 1 (the state is done) the
- * next state follows: 4 goes to 5 (flag 0x10 set) or 0xA, 0 and 10 to 5 or 0, 11 to 1, 5 to 3, 6 to 8 to 5 while the hit points are above 0 or else spawn the effect
- * record (kind 5, 0x80, 0x40) at the position, func_8003187C, func_80047228 and the sound 0xA1, anything else to 3 (flag 0x10) or func_8010C294; the phase byte +0xA
- * clears with the flag. The group halfwords +0xA, +0x34 and +0x36 count down. */
-void func_8010A9C8(StgRec *obj) {
+/* Mode 1 step of the +0x4E0 actor (init Stg_actor4e0_init): contact test, hit handling (Stg_take_hit_stagger_or_defeat), a stage 0 leash
+ * (f09 0xB outside the home box), the f09 handler D_801185DC, then on the done flag the next f09 (hit states 6-8 go to 5
+ * while alive, else a defeat effect with sound 0xA1); counts the group timers down. Also in st13. */
+void Stg_actor4e0_step(StgRec *obj) {
     StgLiftSub *sub = LIFT_SUB(obj);
     StgFx *fx;
 

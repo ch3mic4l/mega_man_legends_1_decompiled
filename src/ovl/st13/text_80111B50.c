@@ -243,20 +243,10 @@ typedef struct {
 } StgSub4E0;
 PS1_LAYOUT(StgSub4E0, 0x40);
 
-/* Per frame, on the flags halfword of the sub-record at +0x4E0. Mask 0x10 is set when mask 0x20
- * is set and func_8003648C(rec + 0x504, rec) is nonzero, else cleared. With mask 0x02 set and
- * (f03 & 0x80, or Sce_flag_test(f3C) nonzero), calls Stg_take_hit_stagger_or_defeat(rec). With Game_stage[0] ==
- * 0, mask 0x40 clear, f6E > 0 and pos x/z at least D_8011861C/D_8011861E away (unsigned
- * differences from D_80118618/D_8011861A) on either axis, sets f09 = 0xB, clears the state/f0B
- * halfword and sets mask 0x40. Then calls D_801185DC[f09](rec). With mask 0x01 set, switches on
- * the new f09 and sets it to 0xA (from 4 with mask 0x10 clear), 1 (from 0xB), 0 (from 0 or 0xA
- * with mask 0x10 clear) or 5 (from 4, 0 or 0xA with mask 0x10 set), and clears the state/f0B
- * halfword; f09 5 sets 3, and the default sets 3 with mask 0x10 set or else calls
- * func_8011341C(rec), both clearing state/f0B; f09 6 to 8 set 5 with f6E > 0, otherwise take an
- * effect record from func_80031618 (kind 5, f2 0x80, f3 0x40, f38 = pos when non-null), call
- * func_8003187C, func_80047228(rec, &pos, f0D), func_8001A050(0xA1, &pos) and clear state/f0B;
- * then clears mask 0x01. Finally decrements f0A, f34 and f36 of the sub-record while nonzero. */
-void func_80111B50(StgRec *rec) {
+/* Mode 1 step of the +0x4E0 actor (init Stg_actor4e0_init): contact test, hit handling (Stg_take_hit_stagger_or_defeat), a stage 0 leash
+ * (f09 0xB outside the home box), the f09 handler D_801185DC, then on the done flag the next f09 (hit states 6-8 go to 5
+ * while alive, else a defeat effect with sound 0xA1); counts the group timers down. Also in st00. */
+void Stg_actor4e0_step(StgRec *rec) {
     StgSub4E0 *sub = (StgSub4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout */
     StgFx *fx;
 
