@@ -16,7 +16,7 @@ void func_80115430(StgRec *obj);
 void func_801157E4(StgRec *obj);
 /* A word return (prototypes follow the callers' asm): the route steppers func_80115430 / func_801157E4 compare the returned register, sign-extended,
  * and keep the unextended copy, which only a word return builds; the definition's returns are sign-extended halfwords either way (make check). */
-s32 St05_select_actor_exit_direction(StgRec *obj);
+s32 func_80115E98(StgRec *obj);
 s16 func_801160F8(StgRec *obj);
 void Stg_init_support_choice_actor(StgRec *obj);
 void func_80116B70(StgRec *obj);

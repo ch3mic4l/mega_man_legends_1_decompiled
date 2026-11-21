@@ -962,7 +962,7 @@ void func_80114DB8(StgRec *obj) {
         dx = obj->pos.x - row->x;
         dz = obj->pos.z - row->z;
         if (dx * dx + dz * dz <= 0x1FFFFF) {
-            sel = St05_select_actor_exit_direction(obj);
+            sel = func_80115E98(obj);
             sub->previous_id = PS1_P(St05WalkRow, sub->current)->id;
             sub->previous = sub->current;
             sub->current = PS1_A(PS1_P(St05WalkRow, D_80131790[obj->f03]) + PS1_P(St05WalkRow, sub->current + sel)->links[0]); /* the row picked by the byte offset sel */
@@ -1025,7 +1025,7 @@ void func_80114FF4(StgRec *obj) {
         dx = obj->pos.x - row->x;
         dz = obj->pos.z - row->z;
         if (dx * dx + dz * dz <= 0x1FFFFF) {
-            sel = St05_select_actor_exit_direction(obj);
+            sel = func_80115E98(obj);
             sub->previous_id = PS1_P(St05WalkRow, sub->current)->id;
             sub->previous = sub->current;
             sub->current = PS1_A(PS1_P(St05WalkRow, D_80131790[obj->f03]) + PS1_P(St05WalkRow, sub->current + sel)->links[0]); /* the row picked by the byte offset sel */
@@ -1078,7 +1078,7 @@ void func_801151E8(StgRec *obj) {
         dx = obj->pos.x - row->x;
         dz = obj->pos.z - row->z;
         if (dx * dx + dz * dz <= 0x1FFFFF) {
-            sel = St05_select_actor_exit_direction(obj);
+            sel = func_80115E98(obj);
             sub->previous_id = PS1_P(St05WalkRow, sub->current)->id;
             sub->previous = sub->current;
             sub->current = PS1_A(PS1_P(St05WalkRow, D_80131790[obj->f03]) + PS1_P(St05WalkRow, sub->current + sel)->links[0]); /* the row picked by the byte offset sel */
@@ -1151,7 +1151,7 @@ void func_80115430(StgRec *rec) {
                 rec->f0B = 3;
                 direction = route->direction;
             } else {
-                direction = St05_select_actor_exit_direction(rec);
+                direction = func_80115E98(rec);
                 if (route->direction != direction) {
                     rec->f09 = 4;
                     STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
@@ -1254,7 +1254,7 @@ void func_801157E4(StgRec *rec) {
                 rec->f0B = 3;
                 direction = route->direction;
             } else {
-                direction = St05_select_actor_exit_direction(rec);
+                direction = func_80115E98(rec);
                 if (route->direction != direction) {
                     rec->f09 = 4;
                     STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
@@ -1439,60 +1439,61 @@ typedef struct { u8 b[4]; } St05Hit4;
 PS1_LAYOUT(St05Hit4, 4);
 extern const St05Hit4 D_801004E0; /* four zero bytes of .rodata, also copied by func_801160F8 */
 
-/* Picks an open exit using the actor's movement mode and the player's bearing. Clears the
- * temporarily blocked directions and returns 4 when no exit is eligible. */
-s32 St05_select_actor_exit_direction(StgRec *obj) {
+/* Picks one of the record's eligible exit directions (open, not excluded, not blocked). Depending on its
+ * mode it takes the direction toward the player when that one is eligible, or avoids it while others remain;
+ * returns the no-direction value 4 when none is eligible. */
+s32 func_80115E98(StgRec *r) {
     St05Hit4 hit4 = D_801004E0;
-    u8 *sub = (u8 *)obj + 0x308; /* PS1-layout: sub-record at +0x308 */
-    s16 eligible_count; /* eligible_count, direction and exit_index stay s16: widening any of them to s32 changes the code (25, 39 and 10 listing lines) */
-    s16 direction; /* asm: `sll v1,a1,16; sra a0,v1,16` narrows the counter (a1/a0) that an addiu steps */
-    s16 exit_index;
+    u8 *sub = (u8 *)r + 0x308; /* PS1-layout: sub-record at +0x308 */
+    s16 n; /* n, i and mod stay s16: widening any of them to s32 changes the code (25, 39 and 10 listing lines) */
+    s16 i; /* asm: `sll v1,a1,16; sra a0,v1,16` narrows the counter (a1/a0) that an addiu steps */
+    s16 mod;
     s32 exit_id;
 
-    if (obj->f03 == 1) {
-        u32 player_direction = (u32)((func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) + 0x200) & 0xFFF) >> 0xA;
-        exit_id = (PS1_P(s8, obj->f340) + player_direction)[0xC]; /* PS1-layout: byte +0xC of the descriptor */
-        if (exit_id != -1 && *(s8 *)((u8 *)obj + 0x351) != exit_id && !(*(u16 *)((u8 *)obj + 0x358) & (0x8000 >> player_direction))) { /* PS1-layout */
-            hit4.b[player_direction] = 1;
-            eligible_count = 1;
+    if (r->f03 == 1) {
+        u32 k = (u32)((func_80031198((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) + 0x200) & 0xFFF) >> 0xA;
+        exit_id = (PS1_P(s8, r->f340) + k)[0xC]; /* PS1-layout: byte +0xC of the descriptor */
+        if (exit_id != -1 && *(s8 *)((u8 *)r + 0x351) != exit_id && !(*(u16 *)((u8 *)r + 0x358) & (0x8000 >> k))) { /* PS1-layout */
+            hit4.b[k] = 1;
+            n = 1;
             goto clear_flags; /* the shared tail: skip the scan */
         }
     }
-    eligible_count = 0;
-    direction = 0;
-    do { /* a do-while with direction++ at the end: the for form puts the skip branch on a different target */
-        exit_id = (PS1_P(s8, *(u32 *)(sub + 0x38)) + direction)[0xC]; /* PS1-layout */
+    n = 0;
+    i = 0;
+    do { /* a do-while with i++ at the end: the for form puts the skip branch on a different target */
+        exit_id = (PS1_P(s8, *(u32 *)(sub + 0x38)) + i)[0xC]; /* PS1-layout */
         if (exit_id != -1) {
             if ((s8)sub[0x49] != exit_id) { /* PS1-layout */
-                if (!(*(u16 *)(sub + 0x50) & (0x8000 >> direction))) { /* PS1-layout */
-                    hit4.b[direction] = 1;
-                    eligible_count++;
+                if (!(*(u16 *)(sub + 0x50) & (0x8000 >> i))) { /* PS1-layout */
+                    hit4.b[i] = 1;
+                    n++;
                 }
             }
         }
-        direction++;
-    } while (direction < 4);
-    if (obj->f03 == 0) {
-        u8 *player_exit = &hit4.b[(u32)((func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) + 0x200) & 0xFFF) >> 0xA];
-        if (*player_exit != 0 && eligible_count >= 2) {
-            *player_exit = 0;
-            eligible_count--;
+        i++;
+    } while (i < 4);
+    if (r->f03 == 0) {
+        u8 *p = &hit4.b[(u32)((func_80031198((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) + 0x200) & 0xFFF) >> 0xA];
+        if (*p != 0 && n >= 2) {
+            *p = 0;
+            n--;
         }
     }
 clear_flags:
     *(u16 *)(sub + 0x50) = 0; /* PS1-layout */
-    if (eligible_count == 0) {
+    if (n == 0) {
         return 4;
     }
-    exit_index = (s32)(*(u16 *)(sub + 2) & 3) % eligible_count; /* PS1-layout */
-    eligible_count = 0;
-    for (direction = 0; direction < 4; direction++) {
-        eligible_count += hit4.b[direction];
-        if (exit_index < eligible_count) {
+    mod = (s32)(*(u16 *)(sub + 2) & 3) % n; /* PS1-layout */
+    n = 0;
+    for (i = 0; i < 4; i++) {
+        n += hit4.b[i];
+        if (mod < n) {
             break;
         }
     }
-    return direction;
+    return i;
 }
 
 /* Returns a direction 0..3, or 4 for none. Descriptor at f340 holds a byte per direction at +0xC (-1 = no exit); f352 is the current direction. Marks the exits of (f352 - 1) & 3 and (f352 + 1) & 3 in a local
