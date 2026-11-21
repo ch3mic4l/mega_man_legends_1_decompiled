@@ -3216,6 +3216,7 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st0e 0x8010DC00` | kept; `kind`, `idx`, `count`, `start`, `end`, `angle`, `step` | func | Allocates and initializes radial effects; the object purpose remains uncertain. |
 | `st0e 0x8010EA14` | `St0e_step_zone_dialogue` | func | st0e D_80110C6C[1]; slots 0 and 1 from func_8010E8A0; D_80110C90 zone bounds and D_80110CC0 message indices; func_80053A08 opens stage text in window 0 |
 | `st0e 0x8010EB78` | `St0e_step_zone_notice` | func | st0e D_80110C6C[2]; slots 2 through 5 from func_8010E8A0; same zone and message tables, using the window 4 bit and func_80053A08(4, entry) |
+| `st0e 0x801080AC` | `Stg_reset_cardon_spinning_object` | func | st0e D_801104E0[1]; reduces pitch velocity, clears the +0xCC marker and selects tile effect 0x30802 or 0x30702 by heading |
 | `st19 0x80106238` | `St19_choose_direction` (proposed); `rec`, `pl`, `work`, `direction`, `choice` | func | Selects a direction with collision fallback; shared fields retain established names. |
 | `st19 0x80104124` | kept; `rec`, `pl`, `work`, `child`, `side`, `turn`, `joint` | func | Aims and releases a spawned body part; its exact identity remains uncertain. |
 | `st1a 0x8011C260` | kept; `rec`, `hit`, `hit_word`, `damage`, `under_threshold`, `remaining`, `pad_address`, `pad_fill` | func | Damage reaction and threshold sounds; foe kind and descriptor identity unknown. |

@@ -13,3 +13,4 @@ Stg_row_spawn_walk = 0x8010C968; // type:func
 Stg_step_flagged_model_effect = 0x8010C1C0; // type:func
 St0e_step_zone_dialogue = 0x8010EA14; // type:func
 St0e_step_zone_notice = 0x8010EB78; // type:func
+Stg_reset_cardon_spinning_object = 0x801080AC; // type:func

@@ -683,7 +683,7 @@ void functest_st11_Stg_shot_init(void);
 
 void functest_st19_func_80104548(void);
 
-void functest_st0e_func_801080AC(void);
+void functest_st0e_Stg_reset_cardon_spinning_object(void);
 
 void functest_st0e_func_80105228(void);
 
