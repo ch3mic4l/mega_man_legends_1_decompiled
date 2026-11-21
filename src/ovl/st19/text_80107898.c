@@ -399,7 +399,9 @@ typedef struct {
     u8 hasFx;       /* 0x15 */
     u8 pad16[2];
     u32 status;     /* 0x18 */
-    u8 pad1C[0x18];
+    u8 pad1C[2];
+    s16 target_z;   /* 0x1E */
+    u8 pad20[0x14];
     u32 word34;     /* 0x34 */
     SVECTOR vec38;  /* 0x38 */
     u32 word40[2];  /* 0x40, 0x44: func_800341BC reads and writes both words through the address of the first */
@@ -488,66 +490,65 @@ void func_8010806C(StgRec *r) {
     }
 }
 
-/* Turns f56 towards the target halfwords f364/f366 (rate 0x20, or 0xC8 when fAC is 2; func_80031BEC), puts pos.y on the ground height
- * (func_80048E6C), copies pos into f1C/f20/f24 and moves by f44 (func_8002FEA4). Sets f08 to 1 when pos is within 0x29 of f364 on x and of
- * f366 on z, or when the word at +0x360 is non-zero, or when the player is inside func_80108CAC's 0x64 box of the record. */
-void func_801080C0(StgRec *r) {
+/* Steers toward the waypoint and follows ground height. Advances when
+ * it reaches the waypoint, nears the player or receives a movement status. */
+void St19_steer_actor_toward_waypoint(StgRec *actor) {
     SVECTOR target;
-    u8 *sub = (u8 *)r + 0x348; /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgTail107DD4 *tail = (StgTail107DD4 *)((u8 *)actor + 0x348); /* PS1-layout */
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
     s16 turn_rate = 0x20; /* matching form: widening to s32 changes 2 listing lines (the narrowing of the limit argument) */
     s32 dx;
     s32 dz;
-    s16 a; /* matching form: the halfword position copies; widening a changes 8 listing lines */
-    s16 b; /* matching form: the halfword target copies; widening b changes 14 listing lines */
+    s16 position_axis; /* matching form: the halfword position copies; widening position_axis changes 8 listing lines */
+    s16 target_axis; /* matching form: the halfword target copies; widening target_axis changes 14 listing lines */
 
-    if (*(u8 *)&r->fAC == 2) { /* the original loads fAC unsigned (lbu) */
+    if ((u8)actor->fAC == 2) { /* the original loads fAC unsigned (lbu) */
         turn_rate = 0xC8;
     }
-    target.vx = r->f364;
-    target.vz = r->f366;
-    r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, &target, r->f56, turn_rate)) & 0xFFF;
-    r->pos.y = func_80048E6C((u8 *)r);
-    r->f1C = (u32)(s32)r->pos.x << 0x10;
-    r->f20 = (u32)(s32)r->pos.y << 0x10;
-    r->f24 = (u32)(s32)r->pos.z << 0x10;
-    func_8002FEA4((u8 *)r, r->f44, 0, 0);
-    a = r->pos.x;
-    b = r->f364;
-    dx = a - b;
-    if ((dx >= 0) ? (dx < 0x29) : ((b - a) < 0x29)) {
-        a = r->pos.z;
-        b = *(s16 *)(sub + 0x1E); /* PS1-layout */
-        dz = a - b;
-        if ((dz >= 0) ? (dz < 0x29) : ((b - a) < 0x29)) {
-            r->f08 = 1;
+    target.vx = actor->f364;
+    target.vz = actor->f366;
+    actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, &target, actor->f56, turn_rate)) & 0xFFF;
+    actor->pos.y = func_80048E6C((u8 *)actor);
+    actor->f1C = (u32)(s32)actor->pos.x << 0x10;
+    actor->f20 = (u32)(s32)actor->pos.y << 0x10;
+    actor->f24 = (u32)(s32)actor->pos.z << 0x10;
+    func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
+    position_axis = actor->pos.x;
+    target_axis = actor->f364;
+    dx = position_axis - target_axis;
+    if ((dx >= 0) ? (dx < 0x29) : ((target_axis - position_axis) < 0x29)) {
+        position_axis = actor->pos.z;
+        target_axis = tail->target_z;
+        dz = position_axis - target_axis;
+        if ((dz >= 0) ? (dz < 0x29) : ((target_axis - position_axis) < 0x29)) {
+            actor->f08 = 1;
         }
     }
     /* matching form: the test consumes the low byte of the result (& 0xFF); without the mask the function shrinks 432 to 428 B */
-    if ((*(s32 *)(sub + 0x18) != 0) /* PS1-layout: a word over f360 and f362 */ || (func_80108CAC(pl->pos, r->pos, 0x64, 0x64) & 0xFF)) {
-        r->f08 = 1;
+    if (tail->status != 0 || (func_80108CAC(player->pos, actor->pos, 0x64, 0x64) & 0xFF)) {
+        actor->f08 = 1;
     }
 }
 
-/* Puts pos.y on the ground height, copies pos into f1C/f20/f24 and moves by f44 (func_8002FEA4). Counts f35E down by 1 (16-bit). Sets
- * f08 to 1 when it reaches 0, or when the word at +0x360 is non-zero, or when the player is inside func_80108CAC's 0x64 box of the record. */
-void func_80108270(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u16 n; /* matching form: a wider n changes one listing line (the 16-bit narrowing of the decrement) */
+/* Follows the ground while counting down. Advances on expiry,
+ * movement status or player proximity. */
+void St19_step_actor_ground_countdown(StgRec *actor) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    u16 countdown; /* matching form: widening changes eight instructions and shrinks the function by four bytes */
 
-    r->pos.y = func_80048E6C((u8 *)r);
-    r->f1C = (u32)(s32)r->pos.x << 0x10;
-    r->f20 = (u32)(s32)r->pos.y << 0x10;
-    r->f24 = (u32)(s32)r->pos.z << 0x10;
-    func_8002FEA4((u8 *)r, r->f44, 0, 0);
-    n = r->f35E - 1;
-    r->f35E = n;
-    if (!(n & 0xFFFF)) {
-        r->f08 = 1;
+    actor->pos.y = func_80048E6C((u8 *)actor);
+    actor->f1C = (u32)(s32)actor->pos.x << 0x10;
+    actor->f20 = (u32)(s32)actor->pos.y << 0x10;
+    actor->f24 = (u32)(s32)actor->pos.z << 0x10;
+    func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
+    countdown = actor->f35E - 1;
+    actor->f35E = countdown;
+    if (countdown == 0) {
+        actor->f08 = 1;
     }
     /* matching form: the test consumes the low byte of the result (& 0xFF); without the mask the function shrinks 260 to 256 B */
-    if ((*(s32 *)((u8 *)r + 0x360) != 0) /* PS1-layout: a word over f360 and f362 */ || (func_80108CAC(pl->pos, r->pos, 0x64, 0x64) & 0xFF)) {
-        r->f08 = 1;
+    if (((StgTail107DD4 *)((u8 *)actor + 0x348))->status != 0 /* PS1-layout: actor tail starts at +0x348 */ || (func_80108CAC(player->pos, actor->pos, 0x64, 0x64) & 0xFF)) {
+        actor->f08 = 1;
     }
 }
 

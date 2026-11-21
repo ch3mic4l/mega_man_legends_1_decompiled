@@ -4316,6 +4316,8 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st17 0x80105830` | `St17_step_keyed_transform` | func | Behaviour (m7-stgsingle7 r1). Linked D_8011AAD8 slot at 0x8011AB30. The selected D_8011B3B8 record supplies base transforms and per-tick deltas; negative scale is clamped to zero. |
 | `st1a 0x801295FC` | `MainGate_init_timed_panel_effect` | func | Behaviour (m7-stgsingle7 r1). Linked D_80138D94[0] uses the variant byte to initialize a delay and seeds the xyz fields. |
 | `st1a 0x80129648` | `MainGate_wait_for_panel_motion` | func | Behaviour (m7-stgsingle7 r1). Linked D_80138D94[1] counts down until the low halfword at +0x28 is zero and selects the motion phase. |
+| `st19 0x801080C0` | `St19_steer_actor_toward_waypoint` | func | Behaviour (m7-stgsingle7 r1). Linked D_80117ECC[3], dispatched by func_80107DD4. Heads toward f364/f366 and advances once close to the target, close to the player or signaled by the movement status. |
+| `st19 0x80108270` | `St19_step_actor_ground_countdown` | func | Behaviour (m7-stgsingle7 r1). Linked D_80117ECC[4], dispatched by func_80107DD4. Moves along the ground until the timer expires, the status word is set or the player is close. |
 
 ## Per-task naming notes
 
