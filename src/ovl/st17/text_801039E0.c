@@ -1165,55 +1165,50 @@ PS1_LAYOUT(StgSpark18, 0x18);
 
 extern StgSpark18 D_8011B0B8[32];
 
-/* When f08 is 0: f28 = 0 and f08++, then falls into case 1. In case 1 (f08 is 0 or 1; other values
- * do nothing): f28++, then for each of the 0x20 entries e of D_8011B0B8: sp[0..2] = (e pos0 + e
- * posd * f28) >> 4 per axis (u32 shift, narrowed to s16), with 0x1B1C subtracted from sp[1], sp[3]
- * = (e dep0 + e depd * f28) >> 4, fade = (e fade0 + e faded * f28) >> 4; when fade is below 0x80 a
- * GPU packet is taken from func_8002D464() and filled: word [1] = 0x2E808080 - fade * 0x10101, [2]
- * = (u16)sp[0] | sp[1] << 16, [4] = sp[2], [6] = sp[3], [8] = 0, and [3], [5], [7] and [9] from a
- * byte (e f14 << 5) + 0x20 and that byte + 0x1F. */
-void func_80105638(ObjHdr *h) {
-    StgRec *obj = (StgRec *)h;
-    s16 sp[4]; /* kept on the stack as an array: separate s16 locals go to registers and miss the match */
-    s32 i;
+/* Draws up to 32 sparks with timed positions and fade from D_8011B0B8.
+ * Submits a textured quad packet while the fade is below 0x80. */
+void St17_draw_interpolated_sparks(ObjHdr *header) {
+    StgRec *actor = (StgRec *)header;
+    s16 coordinates[4]; /* kept on the stack as an array: separate s16 locals go to registers and miss the match */
+    s32 index;
     u32 fade;
-    u32 c0;
-    u32 c1;
-    u32 *prim;
-    StgSpark18 *e;
+    u32 texture_start;
+    u32 texture_end;
+    u32 *packet;
+    StgSpark18 *key;
 
-    switch (obj->f08) {
+    switch (actor->f08) {
     case 0:
-        obj->f28 = 0;
-        obj->f08++;
+        actor->f28 = 0;
+        actor->f08++;
         /* fallthrough */
     case 1:
-        obj->f28++;
-        for (i = 0; i < 0x20; i++) {
-            e = &D_8011B0B8[i];
+        actor->f28++;
+        for (index = 0; index < 0x20; index++) {
+            key = &D_8011B0B8[index];
             /* NEEDED (formlint plain variants): reread obj->f28 x5 cached in a new local of the
              * field's own type: 17 differing lines, size 504 -> 488 B.
              */
-            sp[0] = (u32)(e->pos0[0] + e->posd[0] * obj->f28) >> 4;
-            sp[1] = ((u32)(e->pos0[1] + e->posd[1] * obj->f28) >> 4) - 0x1B1C;
-            sp[2] = (u32)(e->pos0[2] + e->posd[2] * obj->f28) >> 4;
-            sp[3] = (u32)(e->dep0 + e->depd * obj->f28) >> 4;
-            fade = (u32)(e->fade0 + e->faded * obj->f28) >> 4;
+            coordinates[0] = (u32)(key->pos0[0] + key->posd[0] * actor->f28) >> 4;
+            coordinates[1] = ((u32)(key->pos0[1] + key->posd[1] * actor->f28) >> 4) - 0x1B1C;
+            coordinates[2] = (u32)(key->pos0[2] + key->posd[2] * actor->f28) >> 4;
+            coordinates[3] = (u32)(key->dep0 + key->depd * actor->f28) >> 4;
+            fade = (u32)(key->fade0 + key->faded * actor->f28) >> 4;
             if (fade < 0x80) {
-                prim = func_8002D464();
+                packet = func_8002D464();
                 /* PS1-layout: prim is the GPU packet returned by func_8002D464; the stores below write its words at
                    +0x04, +0x08, +0x0C, +0x10, +0x14, +0x18, +0x1C, +0x20 and +0x24 */
-                prim[1] = 0x2E808080 - fade * 0x10101;
-                prim[2] = (u16)sp[0] | ((u32)sp[1] << 0x10);
-                prim[4] = sp[2];
-                c0 = (((u32)e->f14 << 5) + 0x20) & 0xFF;
-                prim[8] = 0; /* stored after the colour byte is formed: the order of the original */
-                c1 = c0 + 0x1F;
-                prim[3] = c0 | 0x3D480000;
-                prim[5] = c1 | 0x4E0000;
-                prim[7] = c0 | 0x1F00;
-                prim[9] = c1 | 0x1F00;
-                prim[6] = sp[3];
+                packet[1] = 0x2E808080 - fade * 0x10101;
+                packet[2] = (u16)coordinates[0] | ((u32)coordinates[1] << 0x10);
+                packet[4] = coordinates[2];
+                texture_start = (((u32)key->f14 << 5) + 0x20) & 0xFF;
+                packet[8] = 0; /* stored after the colour byte is formed: the order of the original */
+                texture_end = texture_start + 0x1F;
+                packet[3] = texture_start | 0x3D480000;
+                packet[5] = texture_end | 0x4E0000;
+                packet[7] = texture_start | 0x1F00;
+                packet[9] = texture_end | 0x1F00;
+                packet[6] = coordinates[3];
             }
         }
         break;
