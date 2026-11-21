@@ -420,12 +420,12 @@ void func_80043340(s32 amount, s32 player_slot) {
     }
 }
 
-extern u32 D_8008A0CC[]; /* per record byte, PS1 code address of its handler */
+extern u32 Weapon_kick_phase_handlers[]; /* PS1 code addresses */
 
 /* The first entry in the linked weapon-object table dispatches the kick.
  * Byte 8 selects setup, contact tracking or cleanup. */
 void Weapon_kick_dispatch(u8 *kick) {
-    PS1_FN(ObjFn, D_8008A0CC[kick[8]])(kick); /* PS1-layout: byte 8 of the record */
+    PS1_FN(ObjFn, Weapon_kick_phase_handlers[kick[8]])(kick); /* PS1-layout: byte 8 of the record */
 }
 
 /* Starts the ground kick in dispatch state 0. Clears the near-object flags
@@ -537,13 +537,13 @@ void Weapon_kick_spawn_hit_effect(u8 *kick) {
     }
 }
 
-extern u32 D_8008A0D8[]; /* per record byte 8, PS1 code address of its handler */
+extern u32 Projectile_homing_handlers[]; /* PS1 code addresses */
 void func_80051BAC(u8 *rec);
 
 /* Dispatch the homing projectile by phase. The phase table selects its
  * setup or moving collision step. Then update contact for the record. */
 void Projectile_dispatch_homing(u8 *projectile) {
-    PS1_FN(ObjFn, D_8008A0D8[projectile[8]])(projectile); /* PS1-layout: byte 8 of the record */
+    PS1_FN(ObjFn, Projectile_homing_handlers[projectile[8]])(projectile); /* PS1-layout: byte 8 of the record */
     func_80051BAC(projectile);
 }
 
@@ -632,7 +632,7 @@ void func_800437F8(u8 *rec) {
 extern s8 D_800B56AE[]; /* not $gp in the asm: size over 32 or unsized */
 void Projectile_spawn_homing_end_effect(u8 *projectile, s32 variant);
 
-/* Step 1 of D_8008A0D8. Retires on collision or when the frame limit expires.
+/* Homing phase 1. Retires on collision or when the frame limit expires.
  * Steers toward the tracked target with Math_steer_direction, integrates the velocity into the
  * fixed-point position and refreshes the collision probes. */
 void Projectile_step_homing(u8 *rec) {

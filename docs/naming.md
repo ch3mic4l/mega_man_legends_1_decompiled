@@ -604,8 +604,10 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `main 0x800433C0` | `Weapon_kick_dispatch` (was `func_800433C0`) | func | Linked word 0x80089A20 points here. `D_8008A0CC[0..2]` selects `Weapon_kick_init`, `Weapon_kick_step` and `Weapon_kick_finish` by the kick phase byte. |
-| `main 0x800437A8` | `Projectile_dispatch_homing` (was `func_800437A8`) | func | Linked word 0x80089A24 points here. `D_8008A0D8` selects `func_800437F8` for setup or `Projectile_step_homing` for movement. Their dispatcher then invokes the contact update `func_80051BAC`. |
+| `main 0x8008A0CC` | `Weapon_kick_phase_handlers` (was `D_8008A0CC`) | data | Linked targets 0x800433FC, 0x800434F0 and 0x800435BC are the start, step and release routines. `Weapon_kick_dispatch` indexes them with the record's byte at +8. |
+| `main 0x8008A0D8` | `Projectile_homing_handlers` (was `D_8008A0D8`) | data | Linked entries 0x800437F8 and 0x80043A8C are the setup and steering routines. `Projectile_dispatch_homing` indexes them with the record's byte at +8. |
+| `main 0x800433C0` | `Weapon_kick_dispatch` (was `func_800433C0`) | func | Linked word 0x80089A20 points here. `Weapon_kick_phase_handlers[0..2]` selects `Weapon_kick_init`, `Weapon_kick_step` and `Weapon_kick_finish` by the kick phase byte. |
+| `main 0x800437A8` | `Projectile_dispatch_homing` (was `func_800437A8`) | func | Linked word 0x80089A24 points here. `Projectile_homing_handlers` selects `func_800437F8` for setup or `Projectile_step_homing` for movement. Their dispatcher then invokes the contact update `func_80051BAC`. |
 | `main 0x80039C54` | `Camera_set_move_start` (was `func_80039C54`) | func | st05 title setup `func_80101420` passes the starting position, distance and yaw for the player handoff. These values are the move's starting pose in `Camera_scene_step`. |
 | `main 0x8003F498` | `Actor_action_start_anim_33` (was `func_8003F498`) | func | Linked `D_80089FA4[0x11]` in `Actor_action_step`. Requests animation 0x33 at action step 0 and advances it to 1. |
 | `main 0x8003F4E8` | `Actor_action_start_anim_34` (was `func_8003F4E8`) | func | Linked `D_80089FA4[0x12]` in `Actor_action_step`. Requests animation 0x34 at action step 0 and advances it to 1. |
