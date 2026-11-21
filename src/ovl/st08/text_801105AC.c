@@ -121,7 +121,7 @@ extern u16 D_800B55F2;
 extern s16 D_800B55F4;
 extern s8 D_80118514;
 s32 func_80042238(u8 *);
-void func_801023A4(StgRec *arg0);
+void Stg_setup_painter_scene(StgRec *arg0);
 extern u32 D_8011330C[];
 void func_80102B58(StgRec *arg0);
 extern u32 D_80113874[];
@@ -351,62 +351,64 @@ s32 func_80110434(StgRec *);
  * 8 func_80110150, func_801100C0 and func_80017C30(1); 9 wait for D_80098A72 to clear and restart at 0. Every frame ends by handing the
  * word at +0x48 to func_8005C230. What the scene is (the meaning of the messages and judgements) is not known from the code.
  */
-void func_801105AC(StgRec *obj) {
-    PL_WORK *pl;
+/* Start a round, count its frames and compare the result with its time limit.
+ * Play the result cues and advance the round or exit when the reply ends. */
+void Stg_step_timed_trial(StgRec *trial) {
+    PL_WORK *player;
     u8 verdict;
     s32 *round_ptr; /* D_800C1C60 held in a register through the counter tests of step 4, as the original does */
     s32 *round_bump; /* the counter bump goes through its own pointer in the original */
 
-    switch (obj->f09) {
+    switch (trial->f09) {
     case 0:
         if (!(D_80098A58 & 0x08000000)) {
             func_8001D854(0x10);
             func_80053A08(0, D_800C1C60[0] + 0x16);
-            obj->f09 = obj->f09 + 1;
+            trial->f09 = trial->f09 + 1;
         }
         break;
     case 1:
         if (!(D_80098A58 & 0x08000000) && D_80098788 == 0) {
-            pl = (PL_WORK *)D_800B51B0;
-            func_80042314((u8 *)pl);
-            func_8001A050(0x16D, &pl->pos);
+            player = (PL_WORK *)D_800B51B0;
+            func_80042314((u8 *)player);
+            func_8001A050(0x16D, &player->pos);
             D_800AD146 = 0x50;
             Cd_enqueue_4_id(0x2001000E);
-            STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
-            obj->f0C = 0;
+            STG_SET_HALF_PAIR(trial->f48, trial->f4A, 0, 0);
+            trial->f0C = 0;
             func_80053A08(2, 0x1A);
             func_80053A08(3, D_800C1C60[0] + 0x28);
-            obj->f09 = obj->f09 + 1;
+            trial->f09 = trial->f09 + 1;
         }
         break;
     case 2:
         /* `& 0xFF` kept: without it 39 differing lines (1192 -> 1188 B) (formlint) */
-        if ((func_80110434(obj) & 0xFF) == 0) {
-            *(u32 *)((u8 *)obj + 0x48) = *(u32 *)((u8 *)obj + 0x48) + 1; /* PS1-layout */
+        if ((func_80110434(trial) & 0xFF) == 0) {
+            *(u32 *)((u8 *)trial + 0x48) = *(u32 *)((u8 *)trial + 0x48) + 1; /* PS1-layout */
         } else {
-            obj->f09 = obj->f09 + 1;
+            trial->f09 = trial->f09 + 1;
         }
         break;
     case 3:
-        pl = (PL_WORK *)D_800B51B0;
-        if (func_80042238((u8 *)pl) != 0) {
-            func_8001A050(0x16D, &pl->pos);
+        player = (PL_WORK *)D_800B51B0;
+        if (func_80042238((u8 *)player) != 0) {
+            func_8001A050(0x16D, &player->pos);
             func_8001D854(0x40);
             func_80053AA4(2);
             func_80053AA4(3);
             /* two calls: the original sets the message number in each arm and shares one jal */
-            if (*(u32 *)((u8 *)obj + 0x48) >= (u32)D_80114230[D_800C1C60[0] * 2]) { /* PS1-layout */
+            if (*(u32 *)((u8 *)trial + 0x48) >= (u32)D_80114230[D_800C1C60[0] * 2]) { /* PS1-layout */
                 func_80053A08(0, 0x20);
             } else {
                 func_80053A08(0, 0x1F);
             }
-            obj->f09 = obj->f09 + 1;
+            trial->f09 = trial->f09 + 1;
         }
         break;
     case 4:
         if (!(D_80098A58 & 0x08000000) && D_80098788 == 0) {
             round_ptr = D_800C1C60;
-            if (*(u32 *)((u8 *)obj + 0x48) >= (u32)D_80114230[*round_ptr * 2]) { /* PS1-layout */
+            if (*(u32 *)((u8 *)trial + 0x48) >= (u32)D_80114230[*round_ptr * 2]) { /* PS1-layout */
                 func_80053A08(0, 0x10);
                 func_8001A008(0x22, 1, 0);
                 D_80118598 = 0xFF;
@@ -418,21 +420,21 @@ void func_801105AC(StgRec *obj) {
                         func_80053A08(0, 0x12);
                         func_8001DA8C(0x315);
                     } else {
-                        func_801103A8(obj);
+                        func_801103A8(trial);
                         func_80053A08(0, 0x11);
                     }
                     func_8001A008(0x23, 1, 0);
                     D_80118598 = 0xFF;
                 } else {
-                    verdict = func_80110314(PS1_P(u32, PS1_A(round_ptr) - 12), *(u32 *)((u8 *)obj + 0x48)); /* PS1-layout */
+                    verdict = func_80110314(PS1_P(u32, PS1_A(round_ptr) - 12), *(u32 *)((u8 *)trial + 0x48)); /* PS1-layout */
                     D_80118598 = verdict;
                     if (verdict == 0) {
-                        func_801103A8(obj);
+                        func_801103A8(trial);
                         func_80053A08(0, 0x13);
                         func_8001A008(0x24, 1, 0);
                         func_8001A050(0x16E, (StgPos *)D_800B51C4);
                     } else {
-                        func_801103A8(obj);
+                        func_801103A8(trial);
                         func_80053A08(0, 0x11);
                         func_8001A008(0x23, 1, 0);
                     }
@@ -442,7 +444,7 @@ void func_801105AC(StgRec *obj) {
                     *round_bump = *round_bump + 1;
                 }
             }
-            obj->f09 = obj->f09 + 1;
+            trial->f09 = trial->f09 + 1;
         }
         break;
     case 5:
@@ -453,39 +455,39 @@ void func_801105AC(StgRec *obj) {
             } else {
                 func_80053A08(0, 0x1D);
             }
-            obj->f09 = obj->f09 + 1;
+            trial->f09 = trial->f09 + 1;
         }
         break;
     case 6:
         if (!(D_80098A58 & 0x08000000) && func_8001A0A8(0) == 0) {
             if ((u8)D_80098A58 != 0) {
-                obj->f09 = 0;
-                obj->f08 = obj->f08 + 1;
+                trial->f09 = 0;
+                trial->f08 = trial->f08 + 1;
             } else {
                 func_80017C30(9);
-                obj->f09 = obj->f09 + 1;
+                trial->f09 = trial->f09 + 1;
             }
         }
         break;
     case 7:
         if (D_80098A72 == 0) {
             func_8002EE90(0x18, 0x80);
-            obj->f09 = obj->f09 + 1;
+            trial->f09 = trial->f09 + 1;
         }
         break;
     case 8:
-        func_80110150(obj);
+        func_80110150(trial);
         func_801100C0(0, -1, 0x300, 0);
         func_80017C30(1);
-        obj->f09 = obj->f09 + 1;
+        trial->f09 = trial->f09 + 1;
         break;
     case 9:
         if (D_80098A72 == 0) {
-            obj->f09 = 0;
+            trial->f09 = 0;
         }
         break;
     }
-    func_8005C230(*(u32 *)((u8 *)obj + 0x48)); /* PS1-layout */
+    func_8005C230(*(u32 *)((u8 *)trial + 0x48)); /* PS1-layout */
 }
 
 extern u8 D_800C356E;

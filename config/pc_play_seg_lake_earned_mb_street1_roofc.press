@@ -4,7 +4,7 @@
 #   from pass 18677: walk to (-6258, -1, -2929), about 1,650 west of C (m7-pcplay59's diagnostic spot); 40 pulses of R2+TRIANGLE
 #     (4 passes on, 4 with R2 alone): the Active Buster's energy 32 -> 0, C knocked off its slab (y -897 -> -49) by 19624 and
 #     killed by the same volley (448 -> 0 at 19666: the 0x0E pool empty); then R2+SQUARE 600 passes (no target left);
-#   both pools empty, so st1d func_801118E0 opens the key-room door: walk east by (3043, 3) and (3527, 1876) to (4810, 2558),
+#   both pools empty, so st1d Subcity_step_key_door opens the key-room door: walk east by (3043, 3) and (3527, 1876) to (4810, 2558),
 #     and through it to area 3 (key room 1), (0, -1, -819) at 20837.
 # End at pass 20837, life 96/96. The rest of this run's presses were cut at the door.
 # No forge inherited (the Woods 0x604 forge via card-lake-earned-machine-buster is history, no longer in this ancestry); this

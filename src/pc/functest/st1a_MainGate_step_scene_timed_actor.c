@@ -8,7 +8,7 @@
 #include "objhdr.h"
 #include <stdint.h>
 #include <string.h>
-void st1a__func_801146D8(ObjHdr *);
+void st1a__MainGate_step_scene_timed_actor(ObjHdr *);
 extern u8 D_800C4C48[];
 #define BASE 0x140000u
 #define SIZE 0x560u
@@ -77,7 +77,7 @@ static void model(void) {
     if(expected[0xAC]==expected[0xAD]) emit(FTG_2488,0,0);
     else emit(FTG_22A8,expected[0xAC],(s16)(expected[0x4E2]|((u32)expected[0x4E3]<<8)));
 }
-void functest_st1a_func_801146D8(void) {
+void functest_st1a_MainGate_step_scene_timed_actor(void) {
     static const u8 states[]={0,1,2,3,4,5,6,7,8,127,128,255};
     static const u8 scene9s[]={0,0x1B,0x1D,255};
     static const s32 messages[]={-2147483647,-1,0,1,4,5,6,19,20,21,24,25,26,29,30,31,49,50,51,59,60,61,94,95,96,99,100,101,109,110,111,129,130,131,144,145,146,159,160,161,197,198,199,214,215,216,239,240,241,249,250,251,2147483647};
@@ -89,7 +89,7 @@ void functest_st1a_func_801146D8(void) {
         memset(scene,0xA6,sizeof(scene)); scene[9]=scene9s[s]; p32(scene,0x10,(u32)messages[m]);
         expected[8]=states[st]; expected[0xA4]=frame[f]; expected[0xAC]=(u8)(f*85); expected[0xAD]^=0x80;
         memcpy(ps1ram+BASE,expected,SIZE); memcpy(D_800C4C48,scene,sizeof(scene)); count=cursor=0; model();
-        st1a__func_801146D8((ObjHdr *)(ps1ram+BASE));
+        st1a__MainGate_step_scene_timed_actor((ObjHdr *)(ps1ram+BASE));
         FT_CHECK(cursor==count && memcmp(ps1ram+BASE,expected,SIZE)==0 && memcmp(D_800C4C48,scene,sizeof(scene))==0);
     }
     ft_hook_solsw111_146D8=NULL; ft_gen_hook=NULL; memcpy(ps1ram,saved,sizeof(saved));

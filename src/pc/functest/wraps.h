@@ -174,7 +174,7 @@ extern FtMapDrain *ft_hook_func_800221E0;
 typedef void FtSceneSetup(s32 *vec, s32 a1, s32 a2, s32 a3);
 extern FtSceneSetup *ft_hook_Scene_view_draw;
 
-/* st05_func_80103B10.c: the callees of the title controller's state handler func_80103B10, all through ONE recording hook: `ft_gen_hook(kind, a, b, c)` gets the callee's FTG_ number and
+/* st05_Stg_step_title_continue.c: the callees of the title controller's state handler Stg_step_title_continue, all through ONE recording hook: `ft_gen_hook(kind, a, b, c)` gets the callee's FTG_ number and
  * up to three arguments (a pointer as the host pointer cast to intptr_t, a value sign-extended) and returns the value the callee is to return (void callees: ignored). NULL (every other
  * test) calls the production function. These are test doubles of pc_functest only; pc_game links none of it. */
 typedef long long FtGenHook(int kind, long long a, long long b, long long c);

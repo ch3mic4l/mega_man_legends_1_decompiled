@@ -10,8 +10,8 @@
 #include "ovl/stgrec.h"
 #include <string.h>
 
-void st1a__func_8010160C(StgRec *);
-_Static_assert(__builtin_types_compatible_p(__typeof__(st1a__func_8010160C), StgFn), "handler signature");
+void st1a__MainGate_step_scene_raising_objects(StgRec *);
+_Static_assert(__builtin_types_compatible_p(__typeof__(st1a__MainGate_step_scene_raising_objects), StgFn), "handler signature");
 extern s16 D_801396F4;
 extern u16 D_801396F8;
 #define REC 0x1de080u
@@ -84,7 +84,7 @@ static void model(unsigned mutant) {
         break;
     }
 }
-void functest_st1a_func_8010160C(void) {
+void functest_st1a_MainGate_step_scene_raising_objects(void) {
     static const u32 frames[]={0,1,0x95,0x96,0x97,0x115,0x116,0x117,0xffffffffu};
     static const u8 states[]={0,1,2,3,0xff};
     u8 saved[SIZE], saved_tiles[TSIZE], altered[SIZE];
@@ -109,7 +109,7 @@ void functest_st1a_func_8010160C(void) {
         memcpy(ps1ram+LO,initial,SIZE); memcpy(ps1ram+TLO,table_initial,TSIZE);
         D_801396F4=slot; D_801396F8=restore; calls=0; slot_seen=key_seen=0;
         ft_hook_func_8003AC9C=swap;
-        st1a__func_8010160C((StgRec *)(ps1ram+REC));
+        st1a__MainGate_step_scene_raising_objects((StgRec *)(ps1ram+REC));
         ft_hook_func_8003AC9C=NULL;
         FT_CHECK(memcmp(expected,ps1ram+LO,SIZE)==0);
         FT_CHECK(memcmp(table_expected,ps1ram+TLO,TSIZE)==0);

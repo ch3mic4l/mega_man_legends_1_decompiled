@@ -365,93 +365,96 @@ void func_8010F850(StgRec *r) {
  * when it runs out), turns the object by the direction byte and moves it by 0x100 (0x200 when f03 is set); the move ends (finished) on a tile hit, when the
  * position leaves the allowed box, or when the floor heights probed 0x6C to either side differ from the one saved at pos2.y (flag 0x80). Finishing restores pos/fix
  * from pos2/fix2 and clears the state. */
-void func_8010F8B0(StgRec *r) {
+/* Turn and move the actor while the movement timer is active.
+ * A tile hit, a position outside the movement area, or a floor mismatch
+ * ends the move and restores the saved position and fixed-point position. */
+void Stg_step_bounded_turning_move(StgRec *actor) {
     u8 finished = 0; /* matching form: a byte flag; an s32 local changes 17 listing lines and shrinks the function from 1028 to 1020 bytes */
-    StgSub328 *grp = (StgSub328 *)((u8 *)r + 0x328); /* PS1-layout */
+    StgSub328 *move_state = (StgSub328 *)((u8 *)actor + 0x328); /* PS1-layout */
     s32 hit_word;
     s32 tile_row;
     StgPos probe;
-    s16 row_a; /* narrow (s16) floor heights: the original extends them at each use; s32 changes the registers */
-    s16 row_b;
-    s16 low;
+    s16 floor_z; /* narrow (s16) floor heights: the original extends them at each use; s32 changes the registers */
+    s16 floor_x;
+    s16 floor_y;
 
-    r->fAC = 1;
-    if (r->f332 == 0) {
-        func_8001A050(0xEA, &r->pos);
-        r->f332 = 9;
+    actor->fAC = 1;
+    if (actor->f332 == 0) {
+        func_8001A050(0xEA, &actor->pos);
+        actor->f332 = 9;
     } else {
-        r->f332 = r->f332 - 1;
+        actor->f332 = actor->f332 - 1;
     }
-    if (grp->f08 != 0) {
-        grp->f08 = grp->f08 - 1;
-        r->f56 = (r->f56 + grp->f3D * 4) & 0xFFF;
-        if (r->f03 == 0) {
-            r->f44 = 0x100;
+    if (move_state->f08 != 0) {
+        move_state->f08 = move_state->f08 - 1;
+        actor->f56 = (actor->f56 + move_state->f3D * 4) & 0xFFF;
+        if (actor->f03 == 0) {
+            actor->f44 = 0x100;
         } else {
-            r->f44 = 0x200;
+            actor->f44 = 0x200;
         }
-        func_8002FEA4((u8 *)r, r->f44, 0, 0);
-        hit_word = func_80049C24((u8 *)r);
+        func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
+        hit_word = func_80049C24((u8 *)actor);
         if (hit_word != 0 && (tile_row = func_80037BB4(hit_word)) > 0) {
             finished = 1;
-            grp->f04 |= 0x200;
+            move_state->f04 |= 0x200;
         } else if (hit_word != 0 && tile_row == -1) {
             finished = 1;
-            grp->f04 |= 0x1000;
-        } else if ((u16)(r->pos.x + 0x275F) >= 0x52C0) {
+            move_state->f04 |= 0x1000;
+        } else if ((u16)(actor->pos.x + 0x275F) >= 0x52C0) {
             finished = 1;
-            grp->f04 |= 0x1000;
-        } else if ((u16)(r->pos.x + 0x1BFF) < 0x1000 && r->pos.z >= 0xF61) {
+            move_state->f04 |= 0x1000;
+        } else if ((u16)(actor->pos.x + 0x1BFF) < 0x1000 && actor->pos.z >= 0xF61) {
             finished = 1;
-            grp->f04 |= 0x1000;
-        } else if ((u16)(r->pos.x + 0x275F) < 0xB60 && r->pos.z >= 0x401 && r->pos.z - r->pos.x >= 0x2B61) {
+            move_state->f04 |= 0x1000;
+        } else if ((u16)(actor->pos.x + 0x275F) < 0xB60 && actor->pos.z >= 0x401 && actor->pos.z - actor->pos.x >= 0x2B61) {
             finished = 1;
-            grp->f04 |= 0x1000;
-        } else if (grp->f04 & 0x80) {
-            probe = r->pos;
-            if ((u16)(r->f56 - 0x400) >= 0x800) {
+            move_state->f04 |= 0x1000;
+        } else if (move_state->f04 & 0x80) {
+            probe = actor->pos;
+            if ((u16)(actor->f56 - 0x400) >= 0x800) {
                 probe.z = probe.z - 0x6C;
             } else {
                 probe.z = probe.z + 0x6C;
             }
-            row_a = func_80048EA4((u8 *)&probe, NULL, r->f46, r->f01);
+            floor_z = func_80048EA4((u8 *)&probe, NULL, actor->f46, actor->f01);
             /* matching form: the absolute value of the height difference is spelled out as a ?: so the two sign branches stay */
-            if ((row_a - ((StgMove *)r)->pos2.y < 0 ? -(row_a - ((StgMove *)r)->pos2.y) : row_a - ((StgMove *)r)->pos2.y) > 0) {
+            if ((floor_z - ((StgMove *)actor)->pos2.y < 0 ? -(floor_z - ((StgMove *)actor)->pos2.y) : floor_z - ((StgMove *)actor)->pos2.y) > 0) {
                 finished = 1;
-                grp->f04 |= 0x1000;
+                move_state->f04 |= 0x1000;
             } else {
-                probe = r->pos;
-                if ((u16)r->f56 < 0x800) {
+                probe = actor->pos;
+                if ((u16)actor->f56 < 0x800) {
                     probe.x = probe.x - 0x6C;
                 } else {
                     probe.x = probe.x + 0x6C;
                 }
-                row_b = func_80048EA4((u8 *)&probe, NULL, r->f46, r->f01);
+                floor_x = func_80048EA4((u8 *)&probe, NULL, actor->f46, actor->f01);
                 /* matching form: absolute value spelled out as a ?: (see above) */
-                if ((row_b - ((StgMove *)r)->pos2.y < 0 ? -(row_b - ((StgMove *)r)->pos2.y) : row_b - ((StgMove *)r)->pos2.y) > 0) {
+                if ((floor_x - ((StgMove *)actor)->pos2.y < 0 ? -(floor_x - ((StgMove *)actor)->pos2.y) : floor_x - ((StgMove *)actor)->pos2.y) > 0) {
                     finished = 1;
-                    grp->f04 |= 0x1000;
+                    move_state->f04 |= 0x1000;
                 } else if (finished == 0) { /* matching form: always true here, the original tests the flag again */
-                    low = row_a;
-                    if (low > row_b) {
-                        low = row_b;
+                    floor_y = floor_z;
+                    if (floor_y > floor_x) {
+                        floor_y = floor_x;
                     }
-                    r->pos.y = low;
-                    r->f20 = (u32)low << 16;
+                    actor->pos.y = floor_y;
+                    actor->f20 = (u32)floor_y << 16;
                 }
             }
         }
     } else {
-        r->f44 = 0;
-        grp->f04 |= 1;
+        actor->f44 = 0;
+        move_state->f04 |= 1;
     }
     if (finished != 0) {
-        *(u16 *)((u8 *)grp + 0xA) = 0; /* PS1-layout: StgRec f332 */
-        ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
-        ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
-        r->f44 = 0;
-        r->fAC = 0;
-        grp->f04 = (grp->f04 & 0xFFBF) | 1;
+        *(u16 *)((u8 *)move_state + 0xA) = 0; /* PS1-layout: StgRec f332 */
+        ((StgMove *)actor)->pos = ((StgMove *)actor)->pos2;
+        ((StgMove *)actor)->fix = ((StgMove *)actor)->fix2;
+        actor->f44 = 0;
+        actor->fAC = 0;
+        move_state->f04 = (move_state->f04 & 0xFFBF) | 1;
     }
 }
 

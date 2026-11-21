@@ -469,7 +469,7 @@ s32 Stg_flag_1FF_set(TitleCtl *arg0);
 void func_801010E4(u8 *);
 void func_80101294(void);
 void func_801012CC(StgRec *arg0);
-void func_8010130C(StgRec *);
+void Stg_city_hall_setup_sprite_dialogue(StgRec *);
 void func_80101470(TitleCtl *h);
 void func_80101A38(StgHdlRec *arg0);
 void func_8010205C(StgRec *arg0);
@@ -641,7 +641,7 @@ void func_8010DA68(StgRec *arg0);
 void func_8010DAA4(StgRec *arg0);
 void func_8010DAE0(StgRec *arg0);
 void func_8010E0E0(StgRec *arg0);
-void func_8010EA84(StgRec *r);
+void func_8010EA84(StgRec *actor);
 void func_8010EF94(StgRec *);
 void func_8010F490(StgRec *arg0);
 void func_8010F7E8(StgRec *arg0);
@@ -724,7 +724,7 @@ void func_80116AD4(void *arg0, void *arg1);
 void func_80116C20(ObjHdr *h);
 void func_80117784(u8 *arg0);
 void func_801177A4(StgRec *arg0);
-s32 func_80118708(); /* unprototyped: func_801180F8 passes the player record as a second argument the callee ignores (the PC build calls it through PC_HOOK(st06_ray_hit)), func_8011837C none */
+s32 func_80118708(); /* unprototyped: func_801180F8 passes the player record as a second argument the callee ignores (the PC build calls it through PC_HOOK(st06_ray_hit)), Stg_step_flyer_pursuit none */
 s32 func_801187D4(StgRec *arg0);
 s32 func_801188E4(StgRec *);
 s32 func_801189B4(StgRec *);

@@ -63,7 +63,7 @@ void func_80107E08(ObjHdr *h);
 /* The per-frame wrapper of the stage objects with the sub-record at +0x308 (src/ovl/st05/text_80111F80.c): an entry of the dispatch table D_8012D960, so ObjCall (same assert). */
 void func_801137AC(ObjHdr *h);
 
-/* The sub-record at +0x328 of the stage objects that func_80111898 steps (src/ovl/st05/text_80110D38.c, text_80111F80.c; PS1-layout, 0x60 bytes seen). */
+/* The sub-record at +0x328 of the stage objects that Stg_update_actor_and_companion steps (src/ovl/st05/text_80110D38.c, text_80111F80.c; PS1-layout, 0x60 bytes seen). */
 typedef struct { s16 a, b, c, d; } St05P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(St05P8, 8);
 typedef struct { s32 a, b, c, d; } St05P16; /* four words copied as one unit */
@@ -97,7 +97,7 @@ void func_80112264(StgRec *obj);
 /* What it calls (src/ovl/st05/text_80111F80.c): the approach of the object to the object linked at +0x35C. */
 void func_80112284(StgRec *obj);
 /* The per-frame wrapper of the stage objects with the sub-record at +0x328 (src/ovl/st05/text_80110D38.c): the entry of the dispatch table D_8012D95C, so ObjCall (same assert). */
-void func_80111898(ObjHdr *h);
+void Stg_update_actor_and_companion(ObjHdr *h);
 /* The per-frame step of the class-0x60 objects with the motion block copied and the matrix rebuilt (src/ovl/st05/text_8011A194.c): an entry of the dispatch table D_8012DB2C, so ObjCall (same assert). */
 void func_801228EC(ObjHdr *h);
 

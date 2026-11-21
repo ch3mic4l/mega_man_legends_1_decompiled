@@ -72,3 +72,5 @@ Stg_idle_anim_wait = 0x801026BC; // type:func
 Stg_near_actor_run = 0x8010215C; // type:func
 Stg_near_actor_release = 0x80102514; // type:func
 Stg_award_a_run = 0x80108FE0; // type:func
+Stg_step_north_gate_actor = 0x80105C08; // type:func
+Stg_step_north_gate_camera = 0x801061D8; // type:func

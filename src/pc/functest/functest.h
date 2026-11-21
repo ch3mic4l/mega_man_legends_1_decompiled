@@ -377,13 +377,13 @@ void functest_st1a_func_80117B0C(void);
 void functest_st1a_func_8011C080(void);
 void functest_st1a_func_80117658(void);
 void functest_st1a_func_80118270(void);
-void functest_st1a_func_8010160C(void);
+void functest_st1a_MainGate_step_scene_raising_objects(void);
 void functest_st1a_func_80122A24(void);
 void functest_st1a_func_80116874(void);
 void functest_st13_func_80100CA0(void);
 void functest_st1a_func_80100DFC(void);
 void functest_st1a_func_80121ED4(void);
-void functest_st1a_func_80102DD8(void);
+void functest_st1a_MainGate_arena_cue_07_draw_red_fan(void);
 void functest_st1a_func_80129714(void);
 void functest_st1a_func_80129BD8(void);
 void functest_st1a_St1a_draw_screen_flash(void);
@@ -413,7 +413,7 @@ void functest_st19_func_80111458(void);
 void functest_st10_func_80103010(void);
 void functest_func_8002DC84(void);
 void functest_st03_func_8010D400(void);
-void functest_st05_func_80103B10(void);
+void functest_st05_Stg_step_title_continue(void);
 void functest_st05_func_80118DE0(void);
 void functest_st05_St05_actor_shadow_step(void);
 void functest_st05_func_80122C54(void);
@@ -449,7 +449,7 @@ void functest_st05_func_8011B534(void);
 void functest_st05_func_8011DA0C(void);
 void functest_st05_func_8011D1E0(void);
 void functest_st05_func_8011E92C(void);
-void functest_st05_func_8011EFF8(void);
+void functest_st05_Stg_step_animation_state(void);
 void functest_st05_Stg_anim_palette_step(void);
 void functest_st05_orb_shift(void);
 void functest_st05_near_obj_register(void);
@@ -573,7 +573,7 @@ void functest_st1a_func_80121C14(void);
 void functest_st1a_func_8011CB80(void);
 void functest_st1a_func_8011BA74(void);
 void functest_st1a_func_80103CB8(void);
-void functest_st1a_func_8010441C(void);
+void functest_st1a_MainGate_step_camera_entry(void);
 void functest_st1a_func_80129EC4(void);
 void functest_st0b_func_80117F30(void);
 
@@ -691,7 +691,7 @@ void functest_st0e_func_80107C94(void);
 
 
 void functest_st05_func_80101420(void);
-void functest_st04_func_801061D8(void);
+void functest_st04_Stg_step_north_gate_camera(void);
 void functest_st05_Stg_init_actor_companion(void);
 void functest_st05_Stg_init_animation_block(void);
 void functest_st05_func_8011CC64(void);
@@ -855,7 +855,7 @@ void functest_st1a_func_8010DDAC(void);
 
 void functest_st0e_func_80106380(void);
 
-void functest_st1e_func_80101AF0(void);
+void functest_st1e_Ending_init_forward_actor(void);
 void functest_st1e_func_80101350(void);
 void functest_st1e_func_801016EC(void);
 void functest_st15_func_80101524(void);
@@ -936,7 +936,7 @@ void functest_st12_Stg_near_actor_init(void);
 
 void functest_st1a_func_80116EBC(void);
 
-void functest_st1a_func_801146D8(void);
+void functest_st1a_MainGate_step_scene_timed_actor(void);
 
 void functest_st1a_func_80114CB8(void);
 
@@ -1033,7 +1033,7 @@ void functest_st0d_St0d_animation_preview_init(void);
 void functest_st09_func_8010F780(void);
 void functest_st13_func_801102D4(void);
 void functest_st1a_func_8010F9A8(void);
-void functest_st1b_func_80108EDC(void);
+void functest_st1b_Flutter_step_talk_actor(void);
 void functest_st05_func_8012BD2C(void);
 void functest_st1d_func_80107AF0(void);
 

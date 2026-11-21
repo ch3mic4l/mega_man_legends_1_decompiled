@@ -887,88 +887,91 @@ void func_801043D8(StgRec *r) {
  * of the angle, sets +0xAC = 0x30 and the counter 0xF. Phase 3 counts down; at 0 the object gets +3 = 0x80, +8 = 0, +0x64 = the yaw, +0x9C = 0x20 and +0xA0 = 0xC
  * (group flag 0x20 clears) and the animation goes to 9. Phase 4 turns toward the group's +0x34, done: counter 0xA. Phase 5 counts +0x4 down and +0x6 down and moves the
  * record. Phase 6 sets group flag 1 and byte +0xF bit 1 of the object at the group's +0x40. Plays sound 0xD7 with byte +0xA6. */
-void func_801043F8(StgRec *r) {
-    PL_WORK *pl;
-    u8 *s;
-    s32 turn;
-    s32 c;
+/* Walk the Servbot out onto the hull with its bomb and turn toward the player.
+ * Wait for the throw timer, release the bomb, then turn back and walk away.
+ * Mark the actor and its linked object at the end of the return. */
+void Stg_step_servbot_bomb_throw(StgRec *servbot) {
+    PL_WORK *player;
+    u8 *group;
+    s32 turn_delta;
+    s32 walk_timer;
 
-    s = (u8 *)r + 0x328; /* PS1-layout */
-    pl = (PL_WORK *)D_800B51B0;
-    switch (r->state) {
+    group = (u8 *)servbot + 0x328; /* PS1-layout */
+    player = (PL_WORK *)D_800B51B0;
+    switch (servbot->state) {
     case 0:
-        r->fAC = 9;
-        r->state++;
-        *(s16 *)(s + 4) = 0xA; /* PS1-layout */
-        *(s16 *)(s + 6) = 0; /* PS1-layout */
-        *(u32 *)(s + 0x3C) = PS1_A(func_80031518()); /* PS1-layout */
-        if (*(u32 *)(s + 0x3C) != 0) { /* PS1-layout */
-            PS1_P(u8, *(u32 *)(s + 0x3C))[0] = 1; /* PS1-layout */
-            PS1_P(u8, *(u32 *)(s + 0x3C))[2] = 6; /* PS1-layout */
-            PS1_P(u8, *(u32 *)(s + 0x3C))[3] = 0x81; /* PS1-layout */
-            PS1_P(u8, *(u32 *)(s + 0x3C))[8] = 4; /* PS1-layout */
-            *(u16 *)s |= 0x20;
+        servbot->fAC = 9;
+        servbot->state++;
+        *(s16 *)(group + 4) = 0xA; /* PS1-layout */
+        *(s16 *)(group + 6) = 0; /* PS1-layout */
+        *(u32 *)(group + 0x3C) = PS1_A(func_80031518()); /* PS1-layout */
+        if (*(u32 *)(group + 0x3C) != 0) { /* PS1-layout */
+            PS1_P(u8, *(u32 *)(group + 0x3C))[0] = 1; /* PS1-layout */
+            PS1_P(u8, *(u32 *)(group + 0x3C))[2] = 6; /* PS1-layout */
+            PS1_P(u8, *(u32 *)(group + 0x3C))[3] = 0x81; /* PS1-layout */
+            PS1_P(u8, *(u32 *)(group + 0x3C))[8] = 4; /* PS1-layout */
+            *(u16 *)group |= 0x20;
         }
         /* fall through */
     case 1:
-        *(u16 *)(s + 4) -= 1; /* PS1-layout */
-        if ((s16)*(u16 *)(s + 4) < 0) { /* PS1-layout */
-            r->state++;
+        *(u16 *)(group + 4) -= 1; /* PS1-layout */
+        if ((s16)*(u16 *)(group + 4) < 0) { /* PS1-layout */
+            servbot->state++;
         }
-        *(u16 *)(s + 6) += 1; /* PS1-layout */
-        func_8002FEA4((u8 *)r, 0xC0, 0, 0);
-        ((StgMove *)PS1_P(u8, *(u32 *)(s + 0x3C)))->fix = ((StgMove *)r)->fix; /* PS1-layout */
-        *(u32 *)(PS1_P(u8, *(u32 *)(s + 0x3C)) + 0x20) = (u32)(s32)(r->pos.y - 0x64) << 16; /* PS1-layout */
-        func_80030150(((StgMotionArr *)PS1_P(u8, ((StgGrp328 *)s)->f3C))->fix.values, ((StgMotionArr *)PS1_P(u8, ((StgGrp328 *)s)->f3C))->pos.values); /* PS1-layout */
+        *(u16 *)(group + 6) += 1; /* PS1-layout */
+        func_8002FEA4((u8 *)servbot, 0xC0, 0, 0);
+        ((StgMove *)PS1_P(u8, *(u32 *)(group + 0x3C)))->fix = ((StgMove *)servbot)->fix; /* PS1-layout */
+        *(u32 *)(PS1_P(u8, *(u32 *)(group + 0x3C)) + 0x20) = (u32)(s32)(servbot->pos.y - 0x64) << 16; /* PS1-layout */
+        func_80030150(((StgMotionArr *)PS1_P(u8, ((StgGrp328 *)group)->f3C))->fix.values, ((StgMotionArr *)PS1_P(u8, ((StgGrp328 *)group)->f3C))->pos.values); /* PS1-layout */
         break;
     case 2:
-        turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, 0x80);
-        r->f56 = (r->f56 + turn) & 0xFFF;
-        if ((s16)turn >= 0 ? (s16)turn < 0x80 : -(s16)turn < 0x80) {
-            r->fAC = 0x30;
-            r->state++;
-            *(s16 *)(s + 4) = 0xF; /* PS1-layout */
+        turn_delta = func_80031BEC((SVECTOR *)&servbot->pos, (SVECTOR *)&player->pos, servbot->f56, 0x80);
+        servbot->f56 = (servbot->f56 + turn_delta) & 0xFFF;
+        if ((s16)turn_delta >= 0 ? (s16)turn_delta < 0x80 : -(s16)turn_delta < 0x80) {
+            servbot->fAC = 0x30;
+            servbot->state++;
+            *(s16 *)(group + 4) = 0xF; /* PS1-layout */
         }
         break;
     case 3:
-        *(u16 *)(s + 4) -= 1; /* PS1-layout */
-        if ((s32)((u32)*(u16 *)(s + 4) << 16) == 0) { /* PS1-layout; the shifted halfword: the plain (s16) test compiles to an andi mask instead of the original sll */
-            if (*(u16 *)s & 0x20) {
-                PS1_P(u8, *(u32 *)(s + 0x3C))[3] = 0x80; /* PS1-layout */
-                PS1_P(u8, *(u32 *)(s + 0x3C))[8] = 0; /* PS1-layout */
-                *(u16 *)(PS1_P(u8, *(u32 *)(s + 0x3C)) + 0x64) = r->f56; /* PS1-layout */
-                *(u32 *)(PS1_P(u8, *(u32 *)(s + 0x3C)) + 0x9C) = 0x20; /* PS1-layout */
-                *(u32 *)(PS1_P(u8, *(u32 *)(s + 0x3C)) + 0xA0) = 0xC; /* PS1-layout */
-                *(u16 *)s &= 0xFFDF;
+        *(u16 *)(group + 4) -= 1; /* PS1-layout */
+        if ((s32)((u32)*(u16 *)(group + 4) << 16) == 0) { /* PS1-layout; the shifted halfword: the plain (s16) test compiles to an andi mask instead of the original sll */
+            if (*(u16 *)group & 0x20) {
+                PS1_P(u8, *(u32 *)(group + 0x3C))[3] = 0x80; /* PS1-layout */
+                PS1_P(u8, *(u32 *)(group + 0x3C))[8] = 0; /* PS1-layout */
+                *(u16 *)(PS1_P(u8, *(u32 *)(group + 0x3C)) + 0x64) = servbot->f56; /* PS1-layout */
+                *(u32 *)(PS1_P(u8, *(u32 *)(group + 0x3C)) + 0x9C) = 0x20; /* PS1-layout */
+                *(u32 *)(PS1_P(u8, *(u32 *)(group + 0x3C)) + 0xA0) = 0xC; /* PS1-layout */
+                *(u16 *)group &= 0xFFDF;
             }
-            r->fAC = 9;
-            r->state++;
+            servbot->fAC = 9;
+            servbot->state++;
         }
         break;
     case 4:
-        turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)(s + 0x34), r->f56, 0x80); /* PS1-layout */
-        r->f56 = (r->f56 + turn) & 0xFFF;
-        if ((s16)turn == 0) {
-            r->state++;
-            *(s16 *)(s + 4) = 0xA; /* PS1-layout */
+        turn_delta = func_80031BEC((SVECTOR *)&servbot->pos, (SVECTOR *)(group + 0x34), servbot->f56, 0x80); /* PS1-layout */
+        servbot->f56 = (servbot->f56 + turn_delta) & 0xFFF;
+        if ((s16)turn_delta == 0) {
+            servbot->state++;
+            *(s16 *)(group + 4) = 0xA; /* PS1-layout */
         }
         break;
     case 5:
-        *(u16 *)(s + 6) -= 1; /* PS1-layout; first: the original loads +6 before +4 and stores it in the branch delay slot */
-        c = *(u16 *)(s + 4) - 1; /* PS1-layout */
-        *(u16 *)(s + 4) = c; /* PS1-layout */
-        if ((s16)c < 0) {
-            r->state++;
+        *(u16 *)(group + 6) -= 1; /* PS1-layout; first: the original loads +6 before +4 and stores it in the branch delay slot */
+        walk_timer = *(u16 *)(group + 4) - 1; /* PS1-layout */
+        *(u16 *)(group + 4) = walk_timer; /* PS1-layout */
+        if ((s16)walk_timer < 0) {
+            servbot->state++;
         }
-        func_8002FEA4((u8 *)r, 0xC0, 0, 0);
+        func_8002FEA4((u8 *)servbot, 0xC0, 0, 0);
         break;
     case 6:
-        *(u16 *)s |= 1;
-        PS1_P(u8, *(u32 *)(s + 0x40))[0xF] |= 2; /* PS1-layout */
+        *(u16 *)group |= 1;
+        PS1_P(u8, *(u32 *)(group + 0x40))[0xF] |= 2; /* PS1-layout */
         break;
     }
-    if (r->fA6 != 0) {
-        func_8001A050(0xD7, &r->pos);
+    if (servbot->fA6 != 0) {
+        func_8001A050(0xD7, &servbot->pos);
     }
 }
 

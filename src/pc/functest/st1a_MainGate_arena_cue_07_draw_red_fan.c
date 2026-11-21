@@ -8,9 +8,9 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st1a__func_80102DD8(StgRec *);
+void st1a__MainGate_arena_cue_07_draw_red_fan(StgRec *);
 extern u8 D_800BBA90[];
-_Static_assert(__builtin_types_compatible_p(__typeof__(st1a__func_80102DD8), StgFn), "handler signature");
+_Static_assert(__builtin_types_compatible_p(__typeof__(st1a__MainGate_arena_cue_07_draw_red_fan), StgFn), "handler signature");
 #define REC 0x1e0000u
 #define SIZE 0x2000u
 static u8 initial[SIZE], expected[SIZE], alternative[SIZE];
@@ -55,7 +55,7 @@ static void model(s32 frame,unsigned mutant) {
     else red=0;
     event(FTG_ST1A_25F4,170,108,(30u<<16)|(u16)red);
 }
-void functest_st1a_func_80102DD8(void) {
+void functest_st1a_MainGate_arena_cue_07_draw_red_fan(void) {
     static const s32 extremes[]={(-2147483647-1),2147483647,-1073741825,-65537,-32769,-32768,-8193,-1,0,0,31,32,63,64,95,96};
     u8 saved[SIZE]; u8 saved_global=D_800BBA90[0]; unsigned f,i,killed=0;
     FtPoolHook *old_pool=ft_hook_pool; FtGenHook *old_gen=ft_gen_hook;
@@ -69,7 +69,7 @@ void functest_st1a_func_80102DD8(void) {
         memset(&wanted,0,sizeof wanted); memcpy(expected,initial,SIZE); image=expected; logp=&wanted; global=(s8)f; model(frame,0);
         { u8 expected_global=global;
           memset(&actual,0,sizeof actual); memcpy(ps1ram+REC,initial,SIZE); image=ps1ram+REC; logp=&actual; D_800BBA90[0]=(s8)f;
-          ft_hook_pool=release; ft_gen_hook=hook; st1a__func_80102DD8((StgRec *)(ps1ram+REC)); ft_hook_pool=old_pool; ft_gen_hook=old_gen;
+          ft_hook_pool=release; ft_gen_hook=hook; st1a__MainGate_arena_cue_07_draw_red_fan((StgRec *)(ps1ram+REC)); ft_hook_pool=old_pool; ft_gen_hook=old_gen;
           FT_CHECK(memcmp(expected,ps1ram+REC,SIZE)==0); FT_CHECK(expected_global==D_800BBA90[0]); FT_CHECK(memcmp(&wanted,&actual,sizeof wanted)==0);
         }
         memset(&actual,0,sizeof actual); image=alternative; memcpy(image,initial,SIZE); logp=&actual; global=(s8)f; model(frame,1);

@@ -17,111 +17,113 @@
 #include "actorhelpers.h"
 #include "ovl/st06_decls.h"
 /* Step machine on state (f0B marks a started step); each step sets fAC and f330, and the group timer at +0x328 ends it. Steps 0,
- * 2 and 3 move r with func_8002FEA4. Any hit (func_80049C24) in step 2 restores pos, plays sound 0xEE and goes to step 3;
+ * 2 and 3 move the actor with func_8002FEA4. Any hit (func_80049C24) in step 2 restores pos, plays sound 0xEE and goes to step 3;
  * only when *D_800C4C48 is 0 does the hit also get func_80037738, plus the func_80110734 effect near f180 when func_80037BB4 is
  * not 0. The last step sets mask 0x801 in the group's f04. */
-void func_8010FF90(StgRec *r) {
-    StgGrp328 *grp;
-    StgPos at;
-    s32 hit_flag;
-    s32 hit;
-    u8 *pos_p;
+/* Wind up and charge until the group timer expires or the actor hits a target.
+ * Apply damage and feedback on contact, roll back the move and recoil before signalling completion. */
+void Stg_step_charge_attack(StgRec *actor) {
+    StgGrp328 *group;
+    StgPos effect_pos;
+    s32 show_hit_effect;
+    s32 hit_target;
+    u8 *sound_pos;
 
-    grp = (StgGrp328 *)((u8 *)r + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
-    if (r->f0B == 0) {
-        r->f0B = 1;
-        switch (r->state) {
+    group = (StgGrp328 *)((u8 *)actor + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
+    if (actor->f0B == 0) {
+        actor->f0B = 1;
+        switch (actor->state) {
         case 0:
-            r->fAC = 7;
-            r->f330 = 0x44;
+            actor->fAC = 7;
+            actor->f330 = 0x44;
             return;
         case 1:
-            r->fAC = 8;
-            r->f330 = 0xE;
-            func_8001A050(0xED, &r->pos);
+            actor->fAC = 8;
+            actor->f330 = 0xE;
+            func_8001A050(0xED, &actor->pos);
             return;
         case 3:
-            r->fAC = 9;
-            r->f330 = 0x1E;
+            actor->fAC = 9;
+            actor->f330 = 0x1E;
             return;
         case 4:
-            r->fAC = 0xA;
-            r->f330 = 0x14;
+            actor->fAC = 0xA;
+            actor->f330 = 0x14;
             return;
         }
     } else {
-        r->f330 = r->f330 - 1;
-        switch (r->state) {
+        actor->f330 = actor->f330 - 1;
+        switch (actor->state) {
         case 0:
-            if (grp->f08 == 0) {
-                r->f44 = 0;
-                r->f0B = 0;
-                r->state = r->state + 1;
+            if (group->f08 == 0) {
+                actor->f44 = 0;
+                actor->f0B = 0;
+                actor->state = actor->state + 1;
                 return;
             }
-            r->f44 = -0x90;
-            func_8002FEA4((u8 *)r, -0x90, 0, 0);
-            if (func_80049C24((u8 *)r) != 0) {
-                ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
-                ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
+            actor->f44 = -0x90;
+            func_8002FEA4((u8 *)actor, -0x90, 0, 0);
+            if (func_80049C24((u8 *)actor) != 0) {
+                ((StgMove *)actor)->pos = ((StgMove *)actor)->pos2;
+                ((StgMove *)actor)->fix = ((StgMove *)actor)->fix2;
             }
             break;
         case 1:
-            if (grp->f08 == 0) {
-                r->state = r->state + 1;
-                grp->f08 = 0xF;
+            if (group->f08 == 0) {
+                actor->state = actor->state + 1;
+                group->f08 = 0xF;
             }
             break;
         case 2:
-            if (grp->f08 == 0) {
-                r->f0B = 0;
-                r->f44 = 0;
-                r->state = r->state + 2;
+            if (group->f08 == 0) {
+                actor->f0B = 0;
+                actor->f44 = 0;
+                actor->state = actor->state + 2;
                 return;
             }
-            r->f44 = 0x400;
-            func_8002FEA4((u8 *)r, 0x400, 0, 0);
-            hit = func_80049C24((u8 *)r);
-            if (hit != 0) {
-                hit_flag = func_80037BB4(hit);
+            actor->f44 = 0x400;
+            func_8002FEA4((u8 *)actor, 0x400, 0, 0);
+            hit_target = func_80049C24((u8 *)actor);
+            if (hit_target != 0) {
+                show_hit_effect = func_80037BB4(hit_target);
                 if (*D_800C4C48 == 0) {
-                    func_80037738(hit, 0xF);
-                    if (hit_flag != 0) {
-                        at = *(StgPos *)&r->f180[0];
-                        at.x = at.x - (rsin(r->f56) >> 5);
-                        at.z = at.z - (rcos(r->f56) >> 5);
-                        func_80110734(&at);
+                    func_80037738(hit_target, 0xF);
+                    if (show_hit_effect != 0) {
+                        effect_pos = *(StgPos *)&actor->f180[0];
+                        effect_pos.x = effect_pos.x - (rsin(actor->f56) >> 5);
+                        effect_pos.z = effect_pos.z - (rcos(actor->f56) >> 5);
+                        func_80110734(&effect_pos);
                     }
                 }
-                ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
-                ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
-                pos_p = (u8 *)&r->pos;
-                r->f44 = -0x80;
-                r->f0B = 0;
-                r->state = r->state + 1;
-                func_800398F8(0x10, 0x400, 0x2000, (s16 *)pos_p);
-                func_8001A050(0xEE, (StgPos *)pos_p);
+                ((StgMove *)actor)->pos = ((StgMove *)actor)->pos2;
+                ((StgMove *)actor)->fix = ((StgMove *)actor)->fix2;
+                sound_pos = (u8 *)&actor->pos;
+                actor->f44 = -0x80;
+                actor->f0B = 0;
+                actor->state = actor->state + 1;
+                func_800398F8(0x10, 0x400, 0x2000, (s16 *)sound_pos);
+                func_8001A050(0xEE, (StgPos *)sound_pos);
                 return;
             }
             break;
         case 3:
-            if (grp->f08 == 0) {
-                r->f0B = 0;
-                r->state = r->state + 1;
+            if (group->f08 == 0) {
+                actor->f0B = 0;
+                actor->state = actor->state + 1;
             }
-            if (r->f44 < 0) {
-                r->f44 = r->f44 + 0x10;
+            if (actor->f44 < 0) {
+                actor->f44 = actor->f44 + 0x10;
             } else {
-                ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
-                ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
-                r->f44 = 0;
+                ((StgMove *)actor)->pos = ((StgMove *)actor)->pos2;
+                ((StgMove *)actor)->fix = ((StgMove *)actor)->fix2;
+                actor->f44 = 0;
             }
-            func_8002FEA4((u8 *)r, r->f44, 0, 0);
+            func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
             return;
         case 4:
-            if (grp->f08 == 0) {
-                STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
-                grp->f04 |= 0x801;
+            if (group->f08 == 0) {
+                STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
+                group->f04 |= 0x801;
             }
             break;
         }

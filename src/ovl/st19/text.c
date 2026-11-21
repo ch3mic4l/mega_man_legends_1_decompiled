@@ -1929,6 +1929,13 @@ PS1_LAYOUT(St19Sub2C8, 0x38);
  * calls func_8003346C, issues func_800341BC calls at positions taken from f180[0..4] (some moved
  * by func_8002FFC4 or ApplyMatrix), the last two only when (s16)f32C / (s16)f32E >= 0, and finally
  * clears the first word of 3 entries at 0x2E8. */
+/* Calls St19_step_part_damage and func_8003648C(h + 0x300, h); when f03 is 0 calls D_801179E8[byte 1 of
+ * sub.flags]; unless mask 0x08 of byte 1 of sub.f4 is set calls D_801179FC[f09]; when f03 is 0
+ * calls D_801179F4[sub.cnt]. Then copies f180[0] of the object func_80036294(f0C) into pos, sets
+ * fix from it << 16, calls func_80032538, copies f330 and f332 to scratchpad 0x138 and 0x148,
+ * calls func_8003346C, issues func_800341BC calls at positions taken from f180[0..4] (some moved
+ * by func_8002FFC4 or ApplyMatrix), the last two only when (s16)f32C / (s16)f32E >= 0, and finally
+ * clears the first word of 3 entries at 0x2E8. */
 void func_80103B3C(u8 *h) {
     u8 i; /* narrow like the original's byte counter (andi 0xFF on every use) */
     StgPos *a;
@@ -2822,88 +2829,90 @@ s32 func_8001A050(s32, StgPos *);
  * 0x01 of fA6 or of sub f7B (func_8001A050(0x1B0), func_800398F8). When f08 is 3 only
  * func_80032538 and func_8003346C. Always: func_8002C8CC when mask 0x02 of f00, and clears the
  * first word of the four sub.grp entries. */
-void func_80105818(u8 *h) {
-    StgRec *r = (StgRec *)h; /* table handler type */
-    St19Sub2E8 *sub = (St19Sub2E8 *)((u8 *)r + 0x2E8); /* PS1-layout */
-    s32 fl;
+/* Dispatch the actor state and update its model.
+ * Queue contacts from its eight model points and clear their transient results. */
+void St19_update_eight_point_actor(u8 *record) {
+    StgRec *actor = (StgRec *)record; /* table handler type */
+    St19Sub2E8 *contact = (St19Sub2E8 *)((u8 *)actor + 0x2E8); /* PS1-layout */
+    s32 flags;
 
-    func_80106CF4(r);
-    if (r->f08 != 3) {
-        if (*((u8 *)r + 0x363) & 4) { /* PS1-layout: 0x363 */
-            func_80107040((StgMove *)r);
+    func_80106CF4(actor);
+    if (actor->f08 != 3) {
+        if (*((u8 *)actor + 0x363) & 4) { /* PS1-layout: 0x363 */
+            func_80107040((StgMove *)actor);
         }
-        func_8003648C((u8 *)r + 0x334, (u8 *)r); /* PS1-layout: the record at 0x334 */
-        PS1_FN(StgFn, D_80117B50[r->f09])(r);
-        if (*(s8 *)&r->f366 != -1 && (*((u8 *)r + 0x363) & 4)) { /* PS1-layout: 0x363 */
-            PS1_FN(StgFn, D_80117B48[*((u8 *)r + 0x365)])(r); /* PS1-layout: the byte 0x365 */
+        func_8003648C((u8 *)actor + 0x334, (u8 *)actor); /* PS1-layout: the record at 0x334 */
+        PS1_FN(StgFn, D_80117B50[actor->f09])(actor);
+        if (*(s8 *)&actor->f366 != -1 && (*((u8 *)actor + 0x363) & 4)) { /* PS1-layout: 0x363 */
+            PS1_FN(StgFn, D_80117B48[*((u8 *)actor + 0x365)])(actor); /* PS1-layout: the byte 0x365 */
         }
-        func_80032538(r);
-        *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x14A)) = sub->f68;
-        *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x162)) = *(u16 *)&sub->f6A; /* read as a u16: a plain s16 read lets the scheduler hoist this load above the first store */
-        func_8003346C((u8 *)r);
-        sub->pos = *(StgPos *)&r->f180[0];
-        sub->pos.y += 0x40;
-        func_800341BC((u8 *)&sub->pos, 0xB4, 0, 0x8000, r->f01, (u8 *)&sub->grp[0], *(s8 *)((u8 *)r + 0x73) | 0x05080000, 0, 0); /* PS1-layout */
-        sub->pos = *(StgPos *)&r->f180[1];
-        sub->pos.y += 0x14;
-        func_800341BC((u8 *)&sub->pos, 0xA0, 0, 0x8000, r->f01, (u8 *)&sub->grp[3], *(s8 *)((u8 *)r + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout */
-        sub->pos = *(StgPos *)&r->f180[2];
-        sub->pos.y += 0x59;
-        func_800341BC((u8 *)&sub->pos, 0xA0, 0, 0x8000, r->f01, (u8 *)&sub->grp[3], *(s8 *)((u8 *)r + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout */
-        sub->pos = *(StgPos *)&r->f180[5];
-        sub->pos.y += 0x59;
-        func_800341BC((u8 *)&sub->pos, 0xA0, 0, 0x8000, r->f01, (u8 *)&sub->grp[3], *(s8 *)((u8 *)r + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout */
-        sub->pos = *(StgPos *)&r->f180[3];
-        sub->pos.y += 0xA0;
-        sub->fix[0] = (u32)(s32)sub->pos.x << 16;
-        sub->fix[2] = (u32)(s32)sub->pos.z << 16;
-        sub->fix[1] = (u32)(s32)sub->pos.y << 16;
-        func_8002FFC4((s16 *)&sub->pos, sub->fix, (u16)r->f56 & 0xFFF, 0x2C0, 0, 0);
-        func_800341BC((u8 *)&sub->pos, 0xA3, 0, 0x8000, r->f01, (u8 *)&sub->grp[3], *(s8 *)((u8 *)r + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout */
-        sub->pos = *(StgPos *)&r->f180[6];
-        sub->pos.y += 0xA0;
-        sub->fix[0] = (u32)(s32)sub->pos.x << 16;
-        sub->fix[2] = (u32)(s32)sub->pos.z << 16;
-        sub->fix[1] = (u32)(s32)sub->pos.y << 16;
-        func_8002FFC4((s16 *)&sub->pos, sub->fix, (u16)r->f56 & 0xFFF, 0x2C0, 0, 0);
-        func_800341BC((u8 *)&sub->pos, 0xA3, 0, 0x8000, r->f01, (u8 *)&sub->grp[3], *(s8 *)((u8 *)r + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout */
-        if (sub->f70 > 0) {
-            sub->pos = *(StgPos *)&r->f180[4];
-            sub->pos.y -= 0x20;
-            func_800341BC((u8 *)&sub->pos, 0x24, 0, 0x8000, r->f01, (u8 *)&sub->grp[1], *(s8 *)((u8 *)r + 0x73) | 0x04080000, 0, 0); /* PS1-layout */
+        func_80032538(actor);
+        *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x14A)) = contact->f68;
+        *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x162)) = *(u16 *)&contact->f6A; /* read as a u16: a plain s16 read lets the scheduler hoist this load above the first store */
+        func_8003346C((u8 *)actor);
+        contact->pos = *(StgPos *)&actor->f180[0];
+        contact->pos.y += 0x40;
+        func_800341BC((u8 *)&contact->pos, 0xB4, 0, 0x8000, actor->f01, (u8 *)&contact->grp[0], *(s8 *)((u8 *)actor + 0x73) | 0x05080000, 0, 0); /* PS1-layout */
+        contact->pos = *(StgPos *)&actor->f180[1];
+        contact->pos.y += 0x14;
+        func_800341BC((u8 *)&contact->pos, 0xA0, 0, 0x8000, actor->f01, (u8 *)&contact->grp[3], *(s8 *)((u8 *)actor + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout */
+        contact->pos = *(StgPos *)&actor->f180[2];
+        contact->pos.y += 0x59;
+        func_800341BC((u8 *)&contact->pos, 0xA0, 0, 0x8000, actor->f01, (u8 *)&contact->grp[3], *(s8 *)((u8 *)actor + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout */
+        contact->pos = *(StgPos *)&actor->f180[5];
+        contact->pos.y += 0x59;
+        func_800341BC((u8 *)&contact->pos, 0xA0, 0, 0x8000, actor->f01, (u8 *)&contact->grp[3], *(s8 *)((u8 *)actor + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout */
+        contact->pos = *(StgPos *)&actor->f180[3];
+        contact->pos.y += 0xA0;
+        contact->fix[0] = (u32)(s32)contact->pos.x << 16;
+        contact->fix[2] = (u32)(s32)contact->pos.z << 16;
+        contact->fix[1] = (u32)(s32)contact->pos.y << 16;
+        func_8002FFC4((s16 *)&contact->pos, contact->fix, (u16)actor->f56 & 0xFFF, 0x2C0, 0, 0);
+        func_800341BC((u8 *)&contact->pos, 0xA3, 0, 0x8000, actor->f01, (u8 *)&contact->grp[3], *(s8 *)((u8 *)actor + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout */
+        contact->pos = *(StgPos *)&actor->f180[6];
+        contact->pos.y += 0xA0;
+        contact->fix[0] = (u32)(s32)contact->pos.x << 16;
+        contact->fix[2] = (u32)(s32)contact->pos.z << 16;
+        contact->fix[1] = (u32)(s32)contact->pos.y << 16;
+        func_8002FFC4((s16 *)&contact->pos, contact->fix, (u16)actor->f56 & 0xFFF, 0x2C0, 0, 0);
+        func_800341BC((u8 *)&contact->pos, 0xA3, 0, 0x8000, actor->f01, (u8 *)&contact->grp[3], *(s8 *)((u8 *)actor + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout */
+        if (contact->f70 > 0) {
+            contact->pos = *(StgPos *)&actor->f180[4];
+            contact->pos.y -= 0x20;
+            func_800341BC((u8 *)&contact->pos, 0x24, 0, 0x8000, actor->f01, (u8 *)&contact->grp[1], *(s8 *)((u8 *)actor + 0x73) | 0x04080000, 0, 0); /* PS1-layout */
         }
-        if (sub->f72 > 0) {
-            sub->pos = *(StgPos *)&r->f180[7];
-            sub->pos.y -= 0x20;
-            func_800341BC((u8 *)&sub->pos, 0x24, 0, 0x8000, r->f01, (u8 *)&sub->grp[2], *(s8 *)((u8 *)r + 0x73) | 0x04080000, 0, 0); /* PS1-layout */
+        if (contact->f72 > 0) {
+            contact->pos = *(StgPos *)&actor->f180[7];
+            contact->pos.y -= 0x20;
+            func_800341BC((u8 *)&contact->pos, 0x24, 0, 0x8000, actor->f01, (u8 *)&contact->grp[2], *(s8 *)((u8 *)actor + 0x73) | 0x04080000, 0, 0); /* PS1-layout */
         }
-        if ((u8)r->fA6 & 1 || (sub->f7B & 1)) {
-            fl = sub->f7B;
-            sub->f7B = fl & 0xFD;
-            if (fl & 1) {
+        if ((u8)actor->fA6 & 1 || (contact->f7B & 1)) {
+            flags = contact->f7B;
+            contact->f7B = flags & 0xFD;
+            if (flags & 1) {
                 if (D_800A395F == 0) {
-                    func_800398F8(0xF, 0x7D0, 0x1388, (s16 *)&r->pos);
+                    func_800398F8(0xF, 0x7D0, 0x1388, (s16 *)&actor->pos);
                 }
             } else {
-                func_8001A050(0x1B0, &r->pos);
-                func_800398F8(0xF, 0x7D0, 0x1388, (s16 *)&r->pos);
+                func_8001A050(0x1B0, &actor->pos);
+                func_800398F8(0xF, 0x7D0, 0x1388, (s16 *)&actor->pos);
             }
-            sub->f7B |= 1;
+            contact->f7B |= 1;
         }
-        if ((u8)r->fA6 & 4) {
-            sub->f7B = (sub->f7B & 0xFE) | 2;
+        if ((u8)actor->fA6 & 4) {
+            contact->f7B = (contact->f7B & 0xFE) | 2;
         }
     } else {
-        func_80032538(r);
-        func_8003346C((u8 *)r);
+        func_80032538(actor);
+        func_8003346C((u8 *)actor);
     }
-    if (r->f00 & 2) {
-        func_8002C8CC((u8 *)r, 0x12C, 0x200, 1);
+    if (actor->f00 & 2) {
+        func_8002C8CC((u8 *)actor, 0x12C, 0x200, 1);
     }
-    sub->grp[0].f0 = 0;
-    sub->grp[1].f0 = 0;
-    sub->grp[2].f0 = 0;
-    sub->grp[3].f0 = 0;
+    contact->grp[0].f0 = 0;
+    contact->grp[1].f0 = 0;
+    contact->grp[2].f0 = 0;
+    contact->grp[3].f0 = 0;
 }
 
 /* Calls func_80031824(rec). */
@@ -2957,7 +2966,7 @@ void func_80030EE8(u8 *, StgPos *, s32);
 s32 func_800302E4(u8 *, u8 *);
 
 /* Kind 0x41 in st19's scratchpad +0x58 dispatch table uses the 0x3C0-byte
- * pool. Its init and update (func_8010556C and func_80105818) use this work
+ * pool. Its init and update (func_8010556C and St19_update_eight_point_actor) use this work
  * area at +0x2E8. D_80117B48 dispatches the two firing steps. */
 typedef struct {
     u32 state_words[3];

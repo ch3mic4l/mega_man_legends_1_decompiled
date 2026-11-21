@@ -449,8 +449,8 @@ void func_80124CBC(StgFx *fx, void *partner_h, void *sub_h) {
     }
 }
 
-void func_801254E8(StgRec *obj, StgRec *partner);
-/* Handler of a stage object with a partner record and a sub-record (caller not visible in C): f09 0 waits for the partner's f09 to be 3, runs func_801254E8
+void MainGate_draw_timed_red_quad(StgRec *obj, StgRec *partner);
+/* Handler of a stage object with a partner record and a sub-record (caller not visible in C): f09 0 waits for the partner's f09 to be 3, runs MainGate_draw_timed_red_quad
  * while the partner's f10 is within 5..0x35 and advances f09 when f10 reaches 0x3F; f09 1 counts the halfword at sub[3] up by 0x10 and advances f09 at 0x400. */
 void func_80124D94(StgFx *obj, void *partner_h, void *sub_h) {
     StgRec *partner = (StgRec *)partner_h;
@@ -460,7 +460,7 @@ void func_80124D94(StgFx *obj, void *partner_h, void *sub_h) {
     case 0:
         if (partner->f09 == 3) {
             if (((u32)partner->f10 - 5u) < 0x31) {
-                func_801254E8((StgRec *)obj, partner);
+                MainGate_draw_timed_red_quad((StgRec *)obj, partner);
             }
             if (partner->f10 == 0x3F) {
                 obj->f09++;
@@ -721,11 +721,11 @@ void func_80125438(StgRec *record, s16 *sub) {
 
 u32 *func_8002D464(void);
 
-/* Adds a red quad at the object's position (f38) to the frame's packets (func_8002D464 allocates it). The shade comes from the partner's
- * counter f10 minus 5 (low byte): rising for 0..15, full (0x80) for 16..32, falling (48 - age) above 32. */
-void func_801254E8(StgRec *obj, StgRec *partner) {
-    u32 age = ((u32)partner->f10 - 5) & 255;
-    StgPos *position = &obj->f38;
+/* Draws a textured red quad at the actor's position. The linked
+ * record's age ramps the colour up, holds it and ramps it down. */
+void MainGate_draw_timed_red_quad(StgRec *actor, StgRec *linked) {
+    u32 age = ((u32)linked->f10 - 5) & 255;
+    StgPos *position = &actor->f38;
     u32 *packet = func_8002D464();
 
     if (age < 16) {
@@ -1557,17 +1557,11 @@ void func_80126CCC(StgFx *fx) {
 }
 
 extern u8 D_80133634[];
-/* Switch on f09. Case 0: when the word D_800C1C84[0] has mask 0x8: f09++. Case 1: when (s8)f0E
- * == 0x20: func_8001A008(0x105, 0, 0); then f0E--, and when (s8)f0E == 0: func_8001A008(0x185,
- * 0, 0), func_8003AC9C(Map_cell_tile(D_80133634), 0x10060200), the same with D_80133634 + 0x28
- * and 0x10060300, f09++. Case 2: when the s16 D_800B51C8[0] differs from 0x500 by more
- * than 0x200: func_8003AC9C(Map_cell_tile(D_80133634), 0x63200), the same with D_80133634 + 0x28 and
- * 0x63300, f09++. Case 3: when (s8)f0E == 0: func_8001A008(0x106, 0, 0); then f0E++, and when
- * (s8)f0E == 0x20: func_8001A008(0x186, 0, 0), f09 = 0. After the switch, always: when (s8)f0E
- * == 0, f00 &= 0xFD, otherwise f00 |= 2; then clear mask 0x8 in D_800C1C84[0]. */
-void func_80126EA8(StgFx *fx) {
+/* Starts on trigger bit 0x08 and changes two tiles with timed sounds.
+ * The tiles return to their initial values after the player moves away. */
+void MainGate_step_proximity_tile_pair(StgFx *fx) {
     StgRec *record = (StgRec *)fx;
-    s32 dz;
+    s32 player_offset_z;
 
     switch (record->f09) {
     case 0:
@@ -1588,8 +1582,8 @@ void func_80126EA8(StgFx *fx) {
         }
         break;
     case 2:
-        dz = D_800B51C8[0] - 0x500;
-        if (dz >= 0 ? dz >= 0x201 : 0x500 - D_800B51C8[0] >= 0x201) {
+        player_offset_z = D_800B51C8[0] - 0x500;
+        if (player_offset_z >= 0 ? player_offset_z >= 0x201 : 0x500 - D_800B51C8[0] >= 0x201) {
             func_8003AC9C(Map_cell_tile((s16 *)D_80133634), 0x63200);
             func_8003AC9C(Map_cell_tile((s16 *)(D_80133634 + 0x28)), 0x63300);
             record->f09++;
@@ -1614,28 +1608,22 @@ void func_80126EA8(StgFx *fx) {
     D_800C1C84[0] &= ~8;
 }
 
-/* Switch on f09. Case 0: when the halfword D_800C1C8C[0] == 1: D_800C1C8C[0] = 0, f09 = 3;
- * otherwise when the word D_800C1C84[0] has mask 0x10: f09 = 1. Case 1: when D_80098A58 has no
- * mask 0x08000000: func_80053A08(0, 0x13), clear mask 0x10 in D_800C1C84[0], set mask 0x40 in
- * D_800B526D[0], f09++. Case 2: when D_80098A58 has no mask 0x08000000: clear mask 0x40 in
- * D_800B526D[0], f09 = 0. Case 3: when (s8)f0E == 0x20: func_8001A008(0x105, 0, 0); then f0E -= 1
- * (stored as s8), and when it is 0: func_8001A008(0x185, 0, 0),
- * func_8003AC9C(Map_cell_tile(D_8013363C), 0x10060100), the same with D_8013363C + 0x28 and
- * 0x10060102, f08 = 2. */
-void func_801270D4(StgFx *fx) {
+/* Shows the shutter message on interaction. Once the terminal
+ * signals, plays the opening sounds and swaps the two map tiles. */
+void MainGate_step_south_shutter(StgFx *shutter) {
     s32 countdown;
     s32 phase;
 
-    phase = ((StgRec *)fx)->f09;
+    phase = ((StgRec *)shutter)->f09;
     switch (phase) {
     case 0:
         if (D_800C1C8C[0] == 1) {
             D_800C1C8C[0] = 0;
-            ((StgRec *)fx)->f09 = 3U;
+            ((StgRec *)shutter)->f09 = 3U;
             return;
         }
         if (D_800C1C84[0] & 0x10) {
-            ((StgRec *)fx)->f09 = 1U;
+            ((StgRec *)shutter)->f09 = 1U;
             return;
         }
         return;
@@ -1644,28 +1632,28 @@ void func_801270D4(StgFx *fx) {
             func_80053A08(0, 0x13);
             D_800C1C84[0] &= ~0x10;
             D_800B526D[0] |= 0x40;
-            ((StgRec *)fx)->f09 = (((StgRec *)fx)->f09 + 1);
+            ((StgRec *)shutter)->f09 = (((StgRec *)shutter)->f09 + 1);
             return;
         }
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
             D_800B526D[0] &= 0xBF;
-            ((StgRec *)fx)->f09 = 0U;
+            ((StgRec *)shutter)->f09 = 0U;
             return;
         }
         break;
     case 3:
-        if ((s8)((StgRec *)fx)->f0E == 0x20) {
+        if ((s8)((StgRec *)shutter)->f0E == 0x20) {
             func_8001A008(0x105, 0, 0);
         }
-        countdown = (u8)((StgRec *)fx)->f0E - 1;
-        ((StgRec *)fx)->f0E = countdown;
+        countdown = (u8)((StgRec *)shutter)->f0E - 1;
+        ((StgRec *)shutter)->f0E = countdown;
         if (((u32)countdown << 0x18) == 0) {
             func_8001A008(0x185, 0, 0);
             func_8003AC9C(Map_cell_tile((s16 *)D_8013363C), 0x10060100);
             func_8003AC9C(Map_cell_tile((s16 *)(D_8013363C + 0x28)), 0x10060102);
-            ((StgRec *)fx)->f08 = 2;
+            ((StgRec *)shutter)->f08 = 2;
         }
         break;
     }
@@ -1895,15 +1883,12 @@ void func_8012788C(StgFx *h) {
     record->f0D = 1;
 }
 
-/* When Sce_flag_test(0x57), Sce_flag_test(0x58) or Sce_flag_test(0x6C) is nonzero: f08 = 2 and
- * return. Otherwise: the word at +0x44 = 0; f02 = 0x16, f03 = 0, f00 |= 6; func_8002F9C4(rec,
- * &f03); f02 = 0x37, f03 = 2, f40 = 0x2808080; func_801280DC(rec); then 12 times: fx =
- * func_80031618() and, when it is non-NULL, fx->kind = 1, fx->f2 = 0x18, fx->f3 = 1, fx->f0C = f01
- * of rec. Finally the word at +0x48 = 0; f08 = 1; f09 = 0; state = 0; f0B = 0. */
-void func_801278C0(StgFx *h) {
+/* Initializes the kind-0x37 effect and spawns twelve particles
+ * unless a scene flag suppresses the effect. */
+void MainGate_init_kind_37_particle_source(StgFx *h) {
     StgRec *record = (StgRec *)h;
-    s8 i; /* narrow counter: the original sign-extends it each pass; an s32 changes 8 lines and shrinks the function from 296 to 284 bytes */
-    StgFx *fx;
+    s8 slot; /* narrow counter: the original sign-extends it each pass; an s32 changes 8 lines and shrinks the function from 296 to 284 bytes */
+    StgFx *particle;
 
     if (Sce_flag_test(0x57) != 0 || Sce_flag_test(0x58) != 0 || Sce_flag_test(0x6C) != 0) {
         record->f08 = 2;
@@ -1918,17 +1903,17 @@ void func_801278C0(StgFx *h) {
     record->f03 = 2;
     record->f40 = 0x2808080;
     func_801280DC(record);
-    i = 0;
+    slot = 0;
     do {
-        fx = (StgFx *)func_80031618();
-        if (fx != NULL) {
-            fx->kind = 1;
-            fx->f2 = 0x18;
-            fx->f3 = 1;
-            fx->f0C = record->f01;
+        particle = (StgFx *)func_80031618();
+        if (particle != NULL) {
+            particle->kind = 1;
+            particle->f2 = 0x18;
+            particle->f3 = 1;
+            particle->f0C = record->f01;
         }
-        i++;
-    } while (i < 0xC);
+        slot++;
+    } while (slot < 0xC);
     STG_SET_HALF_PAIR(record->f48, record->f4A, 0, 0);
     record->f08 = 1;
     record->f09 = 0;

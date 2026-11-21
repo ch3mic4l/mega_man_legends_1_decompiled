@@ -1614,111 +1614,113 @@ extern StgPos D_80110EF4[16];
  * state += 2 wrapping to 0 at 0x40, rewrites the model's 0x10 colour entries and 0x19 vertex halfwords (with
  * rand()). Done: f40 = 0x02000000, and for f03 == 2 with all three flags set and f34 == 0 sets f34 = 1 and calls
  * func_8003AC9C. At the end RotMatrixYXZ with y = 0x800 when the player's pos.x >= -0x211F, else 0. */
-void func_8010C1C0(StgRec *rec) {
-    SVECTOR rot;
+/* Play the kind's sound and animate its model colours and vertices until its scene flag is set.
+ * Update the shared tile after all three flags are set and turn the effect toward the player's side. */
+void Stg_step_flagged_model_effect(StgRec *record) {
+    SVECTOR rotation;
     union {
         StgPos p;
         u8 b[8];
-    } col; /* eight bytes handed to Model_table_entry_set, written one byte at a time */
-    s16 done; /* matching form: a narrow flag keeps the test on the register that holds it (a s32 drops the original's extra move) */
-    u32 i;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s32 t;
-    s32 off;
+    } entry; /* eight bytes handed to Model_table_entry_set, written one byte at a time */
+    s16 effect_done; /* matching form: a narrow flag keeps the test on the register that holds it (a s32 drops the original's extra move) */
+    u32 index;
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    s32 kind;
+    s32 colour_phase;
     u8 *model;
-    u16 *vtx;
+    u16 *vertex;
 
-    if (rec->f03 == 1) {
+    if (record->f03 == 1) {
         if (Sce_flag_test(0x604) != 0) {
-            done = 1;
-            rec->f0B = 0;
+            effect_done = 1;
+            record->f0B = 0;
         } else {
-            rec->f0B++;
-            done = 0;
-            if (rec->f0B == 0x18) {
-                func_8001A050(0x11D, &rec->f38);
-                rec->f0B = 0;
+            record->f0B++;
+            effect_done = 0;
+            if (record->f0B == 0x18) {
+                func_8001A050(0x11D, &record->f38);
+                record->f0B = 0;
             }
         }
-    } else if (rec->f03 == 2) { /* the three arms repeat the same flag test and timer step, one per arm as in the original */
-        if ((Sce_flag_test(0x604) == 0 || Sce_flag_test(0x605) == 0 || Sce_flag_test(0x606) == 0) && rec->f34 != 0) {
-            rot.vx = -0x2100;
-            rot.vy = -0xC81;
-            rot.vz = 0x1500;
-            func_8003AC9C(func_80048D08(0, (s16 *)&rot), 0x71202);
-            rec->f34 = 0;
+    } else if (record->f03 == 2) { /* the three arms repeat the same flag test and timer step, one per arm as in the original */
+        if ((Sce_flag_test(0x604) == 0 || Sce_flag_test(0x605) == 0 || Sce_flag_test(0x606) == 0) && record->f34 != 0) {
+            rotation.vx = -0x2100;
+            rotation.vy = -0xC81;
+            rotation.vz = 0x1500;
+            func_8003AC9C(func_80048D08(0, (s16 *)&rotation), 0x71202);
+            record->f34 = 0;
         }
         if (Sce_flag_test(0x606) != 0) {
-            done = 1;
-            rec->f0B = 0;
+            effect_done = 1;
+            record->f0B = 0;
         } else {
-            rec->f0B++;
-            done = 0;
-            if (rec->f0B == 0x18) {
-                func_8001A050(0x11B, &rec->f38);
-                rec->f0B = 0;
+            record->f0B++;
+            effect_done = 0;
+            if (record->f0B == 0x18) {
+                func_8001A050(0x11B, &record->f38);
+                record->f0B = 0;
             }
         }
     } else {
         if (Sce_flag_test(0x605) != 0) {
-            done = 1;
-            rec->f0B = 0;
+            effect_done = 1;
+            record->f0B = 0;
         } else {
-            rec->f0B++;
-            done = 0;
-            if (rec->f0B == 0x18) {
-                func_8001A050(0x11A, &rec->f38);
-                rec->f0B = 0;
+            record->f0B++;
+            effect_done = 0;
+            if (record->f0B == 0x18) {
+                func_8001A050(0x11A, &record->f38);
+                record->f0B = 0;
             }
         }
     }
-    if (done == 0) {
-        rec->f40 = 0x02808080;
-        rec->state = rec->state + 2;
-        if (rec->state >= 0x40) {
-            rec->state = 0;
+    if (effect_done == 0) {
+        record->f40 = 0x02808080;
+        record->state = record->state + 2;
+        if (record->state >= 0x40) {
+            record->state = 0;
         }
-        off = rec->state;
-        for (i = 0; i < 0x10; i++) {
-            col.p = D_80110EF4[i]; /* matching form: the whole 8-byte copy, every byte of it overwritten below */
-            col.b[0] = D_80110D74[rec->f03 - 1][i][0] + off;
-            col.b[2] = D_80110D74[rec->f03 - 1][i][2] + off;
-            col.b[4] = D_80110D74[rec->f03 - 1][i][4] + off;
-            col.b[6] = D_80110D74[rec->f03 - 1][i][6] + off;
-            col.b[1] = D_80110D74[rec->f03 - 1][i][1] - (rec->f03 - 1) * 0x10;
-            col.b[3] = D_80110D74[rec->f03 - 1][i][3] - (rec->f03 - 1) * 0x10;
-            col.b[5] = D_80110D74[rec->f03 - 1][i][5] - (rec->f03 - 1) * 0x10;
-            col.b[7] = D_80110D74[rec->f03 - 1][i][7] - (rec->f03 - 1) * 0x10;
+        colour_phase = record->state;
+        for (index = 0; index < 0x10; index++) {
+            entry.p = D_80110EF4[index]; /* matching form: the whole 8-byte copy, every byte of it overwritten below */
+            entry.b[0] = D_80110D74[record->f03 - 1][index][0] + colour_phase;
+            entry.b[2] = D_80110D74[record->f03 - 1][index][2] + colour_phase;
+            entry.b[4] = D_80110D74[record->f03 - 1][index][4] + colour_phase;
+            entry.b[6] = D_80110D74[record->f03 - 1][index][6] + colour_phase;
+            entry.b[1] = D_80110D74[record->f03 - 1][index][1] - (record->f03 - 1) * 0x10;
+            entry.b[3] = D_80110D74[record->f03 - 1][index][3] - (record->f03 - 1) * 0x10;
+            entry.b[5] = D_80110D74[record->f03 - 1][index][5] - (record->f03 - 1) * 0x10;
+            entry.b[7] = D_80110D74[record->f03 - 1][index][7] - (record->f03 - 1) * 0x10;
             /* the model word is read again here and below: cached in a local, 84 differing lines, size 1236 -> 1264 B (formlint) */
-            Model_table_entry_set(*(u32 *)&rec->pos, i | 0x10000, col.b);
+            Model_table_entry_set(*(u32 *)&record->pos, index | 0x10000, entry.b);
         }
-        model = PS1_P(u8, *(u32 *)&rec->pos);
+        model = PS1_P(u8, *(u32 *)&record->pos);
         model = PS1_P(u8, *(u32 *)(model + 0x70) /* PS1-layout */);
-        vtx = PS1_P(u16, *(u32 *)(model + 0x24) /* PS1-layout */);
-        for (i = 0; i < 0x19; i++) {
-            vtx[1] = D_80110F42[rec->f03][i] - ((rand() & 7) - 4);
-            vtx += 4;
+        vertex = PS1_P(u16, *(u32 *)(model + 0x24) /* PS1-layout */);
+        for (index = 0; index < 0x19; index++) {
+            vertex[1] = D_80110F42[record->f03][index] - ((rand() & 7) - 4);
+            vertex += 4;
         }
     } else {
-        t = rec->f03; /* matching form: the type is kept in a register and compared again after the calls */
-        rec->f40 = 0x02000000;
-        if (t == 2 && Sce_flag_test(0x604) != 0 && Sce_flag_test(0x605) != 0 && Sce_flag_test(0x606) != 0 && rec->f03 == t && rec->f34 == 0) {
-            rec->f34 = 1;
-            rot.vx = -0x2100;
-            rot.vy = -0xC81;
-            rot.vz = 0x1500;
-            func_8003AC9C(func_80048D08(0, (s16 *)&rot), 0x70202);
+        kind = record->f03; /* matching form: the type is kept in a register and compared again after the calls */
+        record->f40 = 0x02000000;
+        if (kind == 2 && Sce_flag_test(0x604) != 0 && Sce_flag_test(0x605) != 0 && Sce_flag_test(0x606) != 0 && record->f03 == kind && record->f34 == 0) {
+            record->f34 = 1;
+            rotation.vx = -0x2100;
+            rotation.vy = -0xC81;
+            rotation.vz = 0x1500;
+            func_8003AC9C(func_80048D08(0, (s16 *)&rotation), 0x70202);
         }
     }
-    if (pl->pos.x >= -0x211F) {
-        rot.vx = 0;
-        rot.vy = 0x800;
+    if (player->pos.x >= -0x211F) {
+        rotation.vx = 0;
+        rotation.vy = 0x800;
     } else {
-        rot.vx = 0;
-        rot.vy = 0;
+        rotation.vx = 0;
+        rotation.vy = 0;
     }
-    rot.vz = 0;
-    RotMatrixYXZ(&rot, (MATRIX *)((u8 *)rec + 0x18) /* PS1-layout */);
+    rotation.vz = 0;
+    RotMatrixYXZ(&rotation, (MATRIX *)((u8 *)record + 0x18) /* PS1-layout */);
 }
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */

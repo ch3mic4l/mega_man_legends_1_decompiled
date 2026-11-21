@@ -104,47 +104,45 @@ void func_8001E20C(s32);
 s32 St1c_scene_flag_score_band(void);
 extern u8 D_80103C3C[];
 
-/* score_band = St1c_scene_flag_score_band() & 0xFF. When f04 is 0: calls func_8001DF10(D_80103C3C + score_band * 8), calls
- * func_8001E20C(0) when D_800C1B62[0] is below 8, and increments f04. */
-void func_80100234(StgRec *rec) {
+/* Chooses the entry gallery spawn list by donation score and runs
+ * the chapter-gated entry call once. */
+void Museum_setup_entry_gallery(StgRec *ctl) {
     s32 score_band = St1c_scene_flag_score_band() & 0xFF;
 
-    if (rec->f04 == 0) {
+    if (ctl->f04 == 0) {
         func_8001DF10(D_80103C3C + score_band * 8);
         if (D_800C1B62[0] < 8) {
             func_8001E20C(0);
         }
-        rec->f04 = rec->f04 + 1;
+        ctl->f04 = ctl->f04 + 1;
     }
 }
 
 u8 *func_80031734(void);
 extern u8 D_80103C5C[];
 
-/* score_band = St1c_scene_flag_score_band() & 0xFF. When f04 is 0: calls func_8001DF10(D_80103C5C + score_band * 8), then
- * for flag_index = 0 to 7 when Sce_flag_test(flag_index + 0x38) is nonzero it gets func_80031734() and, when
- * non-NULL, sets its byte 2 to 0x22, byte 0xC to flag_index and ORs 1 into byte 0; finally sets f04 to
- * 0xFF. */
-void func_801002B0(StgRec *rec) {
+/* Selects the upper gallery spawn list by donation score and spawns
+ * each relic display from its flag at 0x38+i. Runs once per entry. */
+void Museum_setup_upper_gallery(StgRec *ctl) {
     /* `& 0xFF` kept: without it 2 differing lines (176 -> 172 B) (formlint) */
     s32 score_band = St1c_scene_flag_score_band() & 0xFF;
-    s32 flag_index;
+    s32 relic_index;
 
-    if (rec->f04 == 0) {
+    if (ctl->f04 == 0) {
         func_8001DF10(D_80103C5C + score_band * 8);
-        flag_index = 0;
+        relic_index = 0;
         do {
-            if (Sce_flag_test(flag_index + 0x38) != 0) {
-                u8 *o = func_80031734();
-                if (o != NULL) {
-                    o[2] = 0x22;   /* PS1-layout */
-                    o[0xC] = flag_index;    /* PS1-layout */
-                    o[0] = o[0] | 1;
+            if (Sce_flag_test(relic_index + 0x38) != 0) {
+                u8 *display_bytes = func_80031734();
+                if (display_bytes != NULL) {
+                    display_bytes[2] = 0x22;   /* PS1-layout */
+                    display_bytes[0xC] = relic_index;    /* PS1-layout */
+                    display_bytes[0] = display_bytes[0] | 1;  /* PS1-layout */
                 }
             }
-            flag_index += 1;
-        } while (flag_index < 8);
-        rec->f04 = 0xFF;
+            relic_index += 1;
+        } while (relic_index < 8);
+        ctl->f04 = 0xFF;
     }
 }
 
@@ -1627,10 +1625,10 @@ STATIC_ASSERT(STG_OFF(St1cMotionRec, motion) == 0x14, st1c_motion_off);
 STATIC_ASSERT(STG_OFF(St1cMotion, fix2) == 0x20, st1c_fix2_off);
 STATIC_ASSERT(STG_OFF(St1cMotion, rot2) == 0x48, st1c_rot2_off);
 
-/* State 0 registers the actor, clears its motion fields and snapshots its transform.
- * It starts animation 0, stores the address of D_80104460 in f10 and advances f08.
- * The original clears the pair at +0x64 twice. */
-void func_80102E3C(StgRec *actor) {
+/* Registers the receptionist, clears and snapshots the motion fields,
+ * starts animation 0 and selects the talk updater. The original clears
+ * the halfword pair at 0x64 twice. */
+void Museum_init_receptionist(StgRec *actor) {
     St1cMotion *motion = &((St1cMotionRec *)actor)->motion;
 
     actor->f00 |= 2;
@@ -1661,161 +1659,152 @@ void func_80102E3C(StgRec *actor) {
 extern u32 D_800B5334;
 extern u8 D_800B526D;
 
-/* When the record named by D_800B5334 is r itself, set mask 0x40 of D_800B526D and set f09 to
- * 2 if Sce_flag_test(0x40) is set, else f09 + 1. Always call func_80051B68(r, 1, -1, 0). */
-void func_80102F50(StgRec *r) {
-    StgRec *obj;
-    u32 val;
+/* Registers the receptionist for interaction. When selected for talk,
+ * starts the introduction or donation handler according to flag 0x40. */
+void Museum_wait_receptionist_talk(StgRec *receptionist) {
+    StgRec *talk_target;
+    u32 next_mode;
 
-    obj = PS1_P(StgRec, D_800B5334);
-    if (obj == r) {
+    talk_target = PS1_P(StgRec, D_800B5334);
+    if (talk_target == receptionist) {
         D_800B526D |= 0x40;
         if (Sce_flag_test(0x40) == 0) {
-            val = r->f09 + 1;
+            next_mode = receptionist->f09 + 1;
         } else {
-            val = 2;
+            next_mode = 2;
         }
-        r->f09 = val;
+        receptionist->f09 = next_mode;
     }
-    func_80051B68((u8 *)r, 1, -1, 0);
+    func_80051B68((u8 *)receptionist, 1, -1, 0);
 }
 
-/* Four-state cutscene step of a stage object: 0 holds the camera 0x92 above it and clears bit 1 of the player flags;
- * 1 waits for func_8003A13C, posts the object (func_80063BC8) and calls func_800322A8 with 8; 2 waits for
- * D_800987B0[0] to clear, restores the camera and sets the player bit again; 3 waits again, clears bit 6 of
- * D_800B526D, calls func_800322A8 with 0 and func_8001DA8C(0x40), goes back to state 0 and counts f09 down.
- * The common step func_80032488 runs unless state 1 or 3 finished (done). */
-void func_80102FD0(StgRec *obj) {
-    s32 look[4]; /* Camera_move_start_scene_hold passes it on to a copy of four words */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Holds the camera for the receptionist's first dialogue, plays
+ * animation 8 and restores camera and player control. Flag 0x40 records
+ * that the introduction has played. */
+void Museum_step_receptionist_intro(StgRec *receptionist) {
+    s32 camera_pos[4]; /* Camera_move_start_scene_hold passes it on to a copy of four words */
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
     u8 done = 0;
 
-    switch (obj->state) {
+    switch (receptionist->state) {
     case 0:
-        look[0] = obj->pos.x;
-        look[1] = obj->pos.y - 0x92;
-        look[2] = obj->pos.z;
-        PS1_RESIDUE(look[3]); /* the fourth word is stack residue on the PS1; the copy reads it, so it is zero on the host */
-        Camera_move_start_scene_hold(look, 0xD4, 0, 0);
-        pl->f00 &= 0xFD;
-        obj->state++;
+        camera_pos[0] = receptionist->pos.x;
+        camera_pos[1] = receptionist->pos.y - 0x92;
+        camera_pos[2] = receptionist->pos.z;
+        PS1_RESIDUE(camera_pos[3]); /* the fourth word is stack residue on the PS1; the copy reads it, so it is zero on the host */
+        Camera_move_start_scene_hold(camera_pos, 0xD4, 0, 0);
+        player->f00 &= 0xFD;
+        receptionist->state++;
         break;
     case 1:
         if (func_8003A13C() == 0) {
-            func_80063BC8((s32)PS1_A(&obj->pos), 1, 0, 1);
-            func_800322A8((u8 *)obj, 8, 0);
+            func_80063BC8((s32)PS1_A(&receptionist->pos), 1, 0, 1);
+            func_800322A8((u8 *)receptionist, 8, 0);
             done = 1;
-            obj->state++;
+            receptionist->state++;
         }
         break;
     case 2:
         if (D_800987B0[0] == 0) {
             Camera_move_end_scene_restore();
-            pl->f00 |= 2;
-            obj->state++;
+            player->f00 |= 2;
+            receptionist->state++;
         }
         break;
     case 3:
         if (func_8003A13C() == 0) {
             D_800B526D &= 0xBF;
-            func_800322A8((u8 *)obj, 0, 0);
+            func_800322A8((u8 *)receptionist, 0, 0);
             func_8001DA8C(0x40);
             done = 1;
-            obj->state = 0;
-            obj->f09--;
+            receptionist->state = 0;
+            receptionist->f09--;
         }
         break;
     }
     if (done == 0) {
-        func_80032488(obj);
+        func_80032488(receptionist);
     }
 }
 
 void func_8001E3F0(s32);
 
-/* Per-frame state machine on state. 0 starts a camera move with Camera_move_start_scene_hold
- * from pos with 0x92 subtracted from y, clears mask 0x02 of the player's f00 and advances. 1, once
- * func_8003A13C() is 0, goes to state 3 with f0C = 1 when St1c_first_set_flag_index_54B() finds nothing, else
- * calls func_800322A8 with 0xB, sets f0C = 0x1E and advances. 2 and 3 count f0C down, call
- * func_800322A8 (0xC, then 8) at 0, and 3 also calls func_80063BC8 with an index from
- * St1c_first_set_flag_index_54B(). 4 waits for D_800987B0[0] to be 0, calls Camera_move_end_scene_restore, may
- * call func_8001DA8C, func_8001DCD0 and func_8001E3F0 for a found flag, sets mask 0x02 of the
- * player's f00 and advances. 5, once func_8003A13C() is 0, clears mask 0x40 of the player's fBD,
- * calls func_800322A8(r, 0, 0) and func_8001DA8C(0x40), sets f09 and state to 0 and skips the
- * final func_80032488(r) call that every other pass makes. */
-void func_80103178(StgRec *r) {
-    s32 v[4];
-    s32 idx;
+/* Holds the camera on the receptionist during the dialogue and
+ * animations. For a donation it marks the displayed relic and clears
+ * the inventory flag before restoring player control. */
+void Museum_step_relic_donation(StgRec *receptionist) {
+    s32 camera_pos[4];
+    s32 relic_index;
     u8 done = 0; /* u8 (not u32 or s32): either wider type changes 26 lines and 648 -> 632 B (formlint) */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    switch (r->state) {
+    switch (receptionist->state) {
     case 0:
-        v[0] = r->pos.x;
-        v[1] = r->pos.y - 0x92;
-        v[2] = r->pos.z;
-        PS1_RESIDUE(v[3]); /* the fourth word is stack residue on the PS1; Camera_move_start_scene_hold's helper copies it, so it is zero on the host */
-        Camera_move_start_scene_hold(v, 0xD4, 0, 0);
-        pl->f00 &= 0xFD;
-        r->state++;
+        camera_pos[0] = receptionist->pos.x;
+        camera_pos[1] = receptionist->pos.y - 0x92;
+        camera_pos[2] = receptionist->pos.z;
+        PS1_RESIDUE(camera_pos[3]); /* the fourth word is stack residue on the PS1; Camera_move_start_scene_hold's helper copies it, so it is zero on the host */
+        Camera_move_start_scene_hold(camera_pos, 0xD4, 0, 0);
+        player->f00 &= 0xFD;
+        receptionist->state++;
         break;
     case 1:
         if (func_8003A13C() == 0) {
             if ((St1c_first_set_flag_index_54B() & 0xFF) == 0xFF) { /* the mask is needed: without it 14 lines differ, 648 -> 644 B (formlint) */
-                r->f0C = 1;
-                r->state = 3;
+                receptionist->f0C = 1;
+                receptionist->state = 3;
             } else {
-                func_800322A8((u8 *)r, 0xB, 0);
-                r->f0C = 0x1E;
-                r->state++;
+                func_800322A8((u8 *)receptionist, 0xB, 0);
+                receptionist->f0C = 0x1E;
+                receptionist->state++;
             }
         }
         break;
     case 2:
-        if (--r->f0C == 0) {
-            r->f0C = 0xF;
-            func_800322A8((u8 *)r, 0xC, 0);
-            r->state++;
+        if (--receptionist->f0C == 0) {
+            receptionist->f0C = 0xF;
+            func_800322A8((u8 *)receptionist, 0xC, 0);
+            receptionist->state++;
         }
         break;
     case 3:
-        if (--r->f0C == 0) {
-            func_800322A8((u8 *)r, 8, 0);
-            idx = St1c_first_set_flag_index_54B() & 0xFF; /* the mask is needed: without it 1 line differs (formlint) */
-            if (idx == 0xFF) {
-                func_80063BC8((s32)PS1_A(&r->pos), 1, 0, 2);
+        if (--receptionist->f0C == 0) {
+            func_800322A8((u8 *)receptionist, 8, 0);
+            relic_index = St1c_first_set_flag_index_54B() & 0xFF; /* the mask is needed: without it 1 line differs (formlint) */
+            if (relic_index == 0xFF) {
+                func_80063BC8((s32)PS1_A(&receptionist->pos), 1, 0, 2);
             } else {
-                func_80063BC8((s32)PS1_A(&r->pos), 1, 0, idx + 3);
+                func_80063BC8((s32)PS1_A(&receptionist->pos), 1, 0, relic_index + 3);
             }
-            r->state++;
+            receptionist->state++;
         }
         break;
     case 4:
         if (D_800987B0[0] == 0) {
             Camera_move_end_scene_restore();
-            idx = St1c_first_set_flag_index_54B() & 0xFF;
-            if (idx != 0xFF && *(u8 *)&D_80098A58 == 0) { /* low byte of the message-window flags (lbu) */
-                func_8001DA8C(idx + 0x38);
-                func_8001DCD0(idx + 0x54B);
+            relic_index = St1c_first_set_flag_index_54B() & 0xFF;
+            if (relic_index != 0xFF && *(u8 *)&D_80098A58 == 0) { /* low byte of the message-window flags (lbu) */
+                func_8001DA8C(relic_index + 0x38);
+                func_8001DCD0(relic_index + 0x54B);
                 func_8001E3F0(0x19);
             }
-            pl->f00 |= 2;
-            r->state++;
+            player->f00 |= 2;
+            receptionist->state++;
         }
         break;
     case 5:
         if (func_8003A13C() == 0) {
-            pl->fBD &= 0xBF;
-            func_800322A8((u8 *)r, 0, 0);
+            player->fBD &= 0xBF;
+            func_800322A8((u8 *)receptionist, 0, 0);
             done = 1;
             func_8001DA8C(0x40);
-            r->f09 = 0;
-            r->state = 0;
+            receptionist->f09 = 0;
+            receptionist->state = 0;
         }
         break;
     }
     if (done == 0) {
-        func_80032488(r);
+        func_80032488(receptionist);
     }
 }
 
@@ -1850,46 +1839,42 @@ extern u16 D_8010448A[];
 extern u8 D_801044C4[];
 extern u8 D_801044CC[];
 
-/* Step handler of a stage object that has a variant number f0C (a row of four halfwords in the tables at D_80104484 and
- * D_8010448A, stride 8 B). Step f08 0 runs once: sets bits 2 and 4 of f00, takes f03 from D_801044C4[f0C], calls
- * func_8002F9C4, sets the flag word f40 (0x02800000 for variant 5, 0x800000 otherwise, plus 0x8080), copies the position
- * f38 from the row and points f10 at D_801044CC, then continues in step 1. Step 1 (every frame) builds the object's matrix at
- * +0x18 from the row's y rotation (RotMatrixYXZ, then ScaleMatrix by 0x200 on each axis) and, while the player record's f184 holds
- * this object, calls func_80063BC8 with the position f38 and f0C + 0x3C. Argument: obj, the stage object record. No return
- * value. Called through D_801037E4, so its type is the ObjHdr handler's (objhdr.h). The object kind is not known, so the name stays func_. */
-void func_801034C8(ObjHdr *h) {
-    StgRec *obj = (StgRec *)h;
+/* Positions and orients the displayed relic for its donation index.
+ * When the player is bound to the display, opens message 0x3C plus
+ * the relic index. */
+void Museum_step_relic_display(ObjHdr *hdr) {
+    StgRec *display = (StgRec *)hdr;
     VECTOR scale;
     SVECTOR rot;
     MATRIX *mtx;
-    s32 variant;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 relic_index;
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    switch (obj->f08) {
+    switch (display->f08) {
     case 0:
-        obj->f00 |= 6;
-        obj->f03 = D_801044C4[obj->f0C];
-        func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout */
-        variant = obj->f0C;
-        obj->f40 = ((variant == 5) ? 0x02800000 : 0x800000) | 0x8080;
-        obj->f38.x = D_80104484[obj->f0C * 4];
-        obj->f38.y = D_80104486[obj->f0C * 4];
-        obj->f38.z = D_80104488[obj->f0C * 4];
-        obj->f10 = PS1_A(D_801044CC);
-        obj->f08++;
+        display->f00 |= 6;
+        display->f03 = D_801044C4[display->f0C];
+        func_8002F9C4((u8 *)display, (u8 *)display + 3); /* PS1-layout */
+        relic_index = display->f0C;
+        display->f40 = ((relic_index == 5) ? 0x02800000 : 0x800000) | 0x8080;
+        display->f38.x = D_80104484[display->f0C * 4];
+        display->f38.y = D_80104486[display->f0C * 4];
+        display->f38.z = D_80104488[display->f0C * 4];
+        display->f10 = PS1_A(D_801044CC);
+        display->f08++;
         /* fallthrough */
     case 1:
         rot.vx = 0;
-        mtx = (MATRIX *)((u8 *)obj + 0x18); /* PS1-layout */
-        rot.vy = D_8010448A[obj->f0C * 4];
+        mtx = (MATRIX *)((u8 *)display + 0x18); /* PS1-layout */
+        rot.vy = D_8010448A[display->f0C * 4];
         rot.vz = 0;
         RotMatrixYXZ(&rot, mtx);
         scale.vx = 0x200;
         scale.vy = 0x200;
         scale.vz = 0x200;
         ScaleMatrix(mtx, &scale);
-        if (pl->f184 == PS1_A(obj)) {
-            func_80063BC8((s32)PS1_A(&obj->f38), 0, 0, obj->f0C + 0x3C);
+        if (player->f184 == PS1_A(display)) {
+            func_80063BC8((s32)PS1_A(&display->f38), 0, 0, display->f0C + 0x3C);
         }
         return;
     }

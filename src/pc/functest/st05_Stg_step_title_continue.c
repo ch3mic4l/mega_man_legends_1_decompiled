@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, flag numbers, state numbers and masks derived by hand from the asm. */
-/* Equivalence test of `func_80103B10` of the st05 overlay (src/ovl/st05/text.c, MATCHING since m7-swfix15; the C symbol of the PC build is st05__func_80103B10): a state
+/* Equivalence test of `Stg_step_title_continue` of the st05 overlay (src/ovl/st05/text.c, MATCHING since m7-swfix15; the C symbol of the PC build is st05__Stg_step_title_continue): a state
  * handler of the title controller's table (D_8012F458), a switch on the byte at +6 of the controller with a jump table (jtbl_801000CC, the object's .rodata since m7-ovljtbl).
  *
  * Every callee is a **recording double** (wraps.h: the generic hook `ft_gen_hook`, the flag query's own hook `ft_hook_Sce_flag_test`, the callback through a private R4 table;
@@ -10,7 +10,7 @@
  * func_80105C18, 8010602C, 80106074 and 80106098 are in the same overlay, so `--wrap` cannot reach them: they are FUNCTEST_OVL_DOUBLES entries (the weakened original is the
  * fallback, a strong FTG_D in wraps.c records the call).
  *
- * The expectation is `model()`, the asm of func_80103B10 step by step in its order (func_80103B10.s of the matching build's split) on the same start image, with its registers: the
+ * The expectation is `model()`, the asm of Stg_step_title_continue step by step in its order (Stg_step_title_continue.s of the matching build's split) on the same start image, with its registers: the
  * state byte is loaded once for the dispatch and RELOADED where the asm reloads it (after the calls of states 0, 2, 3, 4, 6 for the increment, at the join, and for the second range
  * test), a store in a branch delay slot happens before the call it sits next to (the callback pointer before func_80105C18(3), the state byte before func_8001F158 / func_8001DA8C(0x60C),
  * the 0x430 word before func_80030150, the byte at 0x448 before func_80106098, the controller's +0xC word before the join). It makes the calls through the same record function, so
@@ -40,7 +40,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void st05__func_80103B10(TitleCtl *c);
+void st05__Stg_step_title_continue(TitleCtl *c);
 
 #define PW 0x000B51B0u       /* D_800B51B0, the player record */
 #define O_BC7F0 0x000BC7F0u  /* D_800BC7F0 */
@@ -225,7 +225,7 @@ static void cb_b(TitleCtl *c) {
     call(K_CBB, hoff(c), 0, 0);
 }
 
-/* the callbacks' type as func_80103B10 calls them (TitleFn): the typed constants make the compiler check it, the R4 table keeps the generic storage cast */
+/* the callbacks' type as Stg_step_title_continue calls them (TitleFn): the typed constants make the compiler check it, the R4 table keeps the generic storage cast */
 static TitleFn *const cb_a_fn = cb_a;
 static TitleFn *const cb_b_fn = cb_b;
 static const Ps1FnEntry r4_e[] = {{CB_A, (void (*)(void))cb_a_fn}, {CB_B, (void (*)(void))cb_b_fn}};
@@ -259,7 +259,7 @@ static void model_callback(u32 c, u32 word) {
     }
 }
 
-/* func_80103B10.s: the asm in its order, the registers named as the asm names them */
+/* Stg_step_title_continue.s: the asm in its order, the registers named as the asm names them */
 static void model(u32 c) {
     u32 v0, v1, a0, f06;
     int tested;
@@ -477,7 +477,7 @@ static void report_diff(const char *what, const char *which, const u8 *a, const 
 
     for (i = 0; i < PS1_RAM_SIZE; i++) {
         if (a[i] != b[i]) {
-            fprintf(stderr, "func_80103B10: %s: %s: ram differs at 0x%X: 0x%02X vs 0x%02X\n", what, which, i, a[i], b[i]);
+            fprintf(stderr, "Stg_step_title_continue: %s: %s: ram differs at 0x%X: 0x%02X vs 0x%02X\n", what, which, i, a[i], b[i]);
             return;
         }
     }
@@ -533,7 +533,7 @@ static void run_c(const Case *cs) {
     memset(&c_log, 0, sizeof(c_log));
     memset(nth_of, 0, sizeof(nth_of));
     install();
-    st05__func_80103B10((TitleCtl *)(ps1ram + cs->c));
+    st05__Stg_step_title_continue((TitleCtl *)(ps1ram + cs->c));
     uninstall();
     memcpy(c_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(ps1ram, init_ram, PS1_RAM_SIZE);
@@ -570,7 +570,7 @@ static void check_case(const Case *cs, int with_flaws, const Lit *lit) {
             ok = c_log.c[i].kind == lit->ex[i].kind && c_log.c[i].a == lit->ex[i].a && c_log.c[i].b == lit->ex[i].b && c_log.c[i].c == lit->ex[i].c;
         }
         if (!ok) {
-            fprintf(stderr, "func_80103B10: literal row \"%s\": the call list differs\n", cs->name);
+            fprintf(stderr, "Stg_step_title_continue: literal row \"%s\": the call list differs\n", cs->name);
             dump_log("C", &c_log);
         }
         FT_CHECK(ok);
@@ -601,7 +601,7 @@ static void check_case(const Case *cs, int with_flaws, const Lit *lit) {
             int eq = logs_equal(&c_log, &m_log) && memcmp(c_ram, m_ram, PS1_RAM_SIZE) == 0;
 
             if (!eq) {
-                fprintf(stderr, "func_80103B10: %s (f06 %u, c 0x%X): the C and the asm model differ\n", cs->name, cs->f06, cs->c);
+                fprintf(stderr, "Stg_step_title_continue: %s (f06 %u, c 0x%X): the C and the asm model differ\n", cs->name, cs->f06, cs->c);
                 dump_log("C", &c_log);
                 dump_log("model", &m_log);
                 report_diff(cs->name, "model vs C", m_ram, c_ram);
@@ -877,7 +877,7 @@ static void sweep(u32 n) {
     }
 }
 
-void functest_st05_func_80103B10(void) {
+void functest_st05_Stg_step_title_continue(void) {
     u32 i;
 
     memcpy(keep_ram, ps1ram, PS1_RAM_SIZE);
@@ -901,11 +901,11 @@ void functest_st05_func_80103B10(void) {
     }
     for (i = F_CACHE_INC; i < F_NFLAW; i++) {
         if (!rejected[i]) {
-            fprintf(stderr, "func_80103B10: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
+            fprintf(stderr, "Stg_step_title_continue: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
         }
         FT_CHECK(rejected[i] > 0);
     }
-    printf("func_80103B10: %d cases (%d literal rows); %d stray-byte controls; states %d %d %d %d %d %d %d %d; flawed models rejected:", ncases, nlit, ncontrols, nmodeled[0], nmodeled[1], nmodeled[2],
+    printf("Stg_step_title_continue: %d cases (%d literal rows); %d stray-byte controls; states %d %d %d %d %d %d %d %d; flawed models rejected:", ncases, nlit, ncontrols, nmodeled[0], nmodeled[1], nmodeled[2],
            nmodeled[3], nmodeled[4], nmodeled[5], nmodeled[6], nmodeled[7]);
     for (i = F_CACHE_INC; i < F_NFLAW; i++) {
         printf(" %d", rejected[i]);

@@ -265,124 +265,127 @@ static inline u32 Scr_next(StgScr348 *sc) {
  * status word and flags mask 2 (0x92 to 0x94) or turns f56 by 0x800 (0x95). Opcode 3 skips 5 bytes and calls itself again when the player is
  * inside func_80108CAC's 0x64 box of the record. The loop ends when the next byte has mask 0x40: the cursor steps over it, f08 goes up by 1
  * and func_80107DD4 is called. */
-void func_80107898(StgRec *r) {
-    StgScr348 *sc = (StgScr348 *)((u8 *)r + 0x348); /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 *q;
-    u32 op;
+/* Read actor script commands for movement, sound and control flow.
+ * Advance to the timed handler when the cursor reaches the end-of-block flag. */
+void St19_read_actor_script_commands(StgRec *actor) {
+    StgScr348 *script = (StgScr348 *)((u8 *)actor + 0x348); /* PS1-layout */
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    u8 *operand;
+    u32 opcode;
     u32 v;
 
     for (;;) {
         {
-            u8 *opp = PS1_P(u8, sc->cur);
-            sc->cur = PS1_A(opp + 1); /* PS1-layout: script byte stream */
-            op = *opp; /* not Scr_next: a u8 result is masked again and a u32 one is copied */
+            u8 *opcode_byte = PS1_P(u8, script->cur);
+            script->cur = PS1_A(opcode_byte + 1); /* PS1-layout: script byte stream */
+            opcode = *opcode_byte; /* not Scr_next: a u8 result is masked again and a u32 one is copied */
         }
-        if (!(op & 0x80)) {
-            r->f09 = op;
+        if (!(opcode & 0x80)) {
+            actor->f09 = opcode;
         }
-        switch (op) {
+        switch (opcode) {
         case 1:
-            r->fAC = SCR_NEXT(sc);
-            sc->timer = (u32)SCR_NEXT(sc) << 4;
-            r->f09 = 1;
+            actor->fAC = SCR_NEXT(script);
+            script->timer = (u32)SCR_NEXT(script) << 4;
+            actor->f09 = 1;
             break;
         case 2: {
-            u8 a = *PS1_P(u8, sc->cur); /* matching form: a byte; a u32 local changes 169 listing lines and shrinks the function from 1340 to 1336 bytes */
-            if (a != 3 || (u8)r->fAC == 0) {
-                r->fAC = a;
+            u8 a = *PS1_P(u8, script->cur); /* matching form: a byte; a u32 local changes 169 listing lines and shrinks the function from 1340 to 1336 bytes */
+            if (a != 3 || (u8)actor->fAC == 0) {
+                actor->fAC = a;
             }
-            q = PS1_P(u8, sc->cur);
-            sc->cur = PS1_A(q + 2); /* PS1-layout: script byte stream */
-            sc->ent = PS1_A(&D_80117E8C[q[1]]); /* PS1-layout: script byte stream */
-            sc->on = 1;
-            r->f09 = 2;
-            sc->timer = 0;
+            operand = PS1_P(u8, script->cur);
+            script->cur = PS1_A(operand + 2); /* PS1-layout: script byte stream */
+            script->ent = PS1_A(&D_80117E8C[operand[1]]); /* PS1-layout: script byte stream */
+            script->on = 1;
+            actor->f09 = 2;
+            script->timer = 0;
             break;
         }
         case 3:
-            if (func_80108CAC(pl->pos, r->pos, 0x64, 0x64) & 0xFF) {
-                sc->cur += 5;
-                func_80107898(r);
+            /* The mask keeps the original branch sequence (165 differing lines without it, 1340 -> 1336 B). */
+        if (func_80108CAC(player->pos, actor->pos, 0x64, 0x64) & 0xFF) {
+                script->cur += 5;
+                St19_read_actor_script_commands(actor);
                 return;
             }
-            r->fAC = SCR_NEXT(sc);
-            r->f44 = (s32)((u32)SCR_NEXT(sc) << 0x18) >> 0x14;
-            sc->tx = sc->f00 + ((s32)((u32)SCR_NEXT(sc) << 0x18) >> 0x14);
-            sc->ty = sc->f04 + ((s32)((u32)SCR_NEXT(sc) << 0x18) >> 0x14);
-            r->f09 = 3;
+            actor->fAC = SCR_NEXT(script);
+            actor->f44 = (s32)((u32)SCR_NEXT(script) << 0x18) >> 0x14;
+            script->tx = script->f00 + ((s32)((u32)SCR_NEXT(script) << 0x18) >> 0x14);
+            script->ty = script->f04 + ((s32)((u32)SCR_NEXT(script) << 0x18) >> 0x14);
+            actor->f09 = 3;
             break;
         case 9:
-            r->fAC = SCR_NEXT(sc);
-            r->f44 = (s32)((u32)SCR_NEXT(sc) << 0x18) >> 0x14;
-            sc->tx = pl->pos.x + ((s32)((u32)SCR_NEXT(sc) << 0x18) >> 0x14);
-            sc->ty = pl->pos.z + ((s32)((u32)SCR_NEXT(sc) << 0x18) >> 0x14);
-            r->f09 = 3;
+            actor->fAC = SCR_NEXT(script);
+            actor->f44 = (s32)((u32)SCR_NEXT(script) << 0x18) >> 0x14;
+            script->tx = player->pos.x + ((s32)((u32)SCR_NEXT(script) << 0x18) >> 0x14);
+            script->ty = player->pos.z + ((s32)((u32)SCR_NEXT(script) << 0x18) >> 0x14);
+            actor->f09 = 3;
             break;
         case 4:
-            r->fAC = SCR_NEXT(sc);
-            r->f44 = (s32)((u32)SCR_NEXT(sc) << 0x18) >> 0x14;
-            sc->timer = (u32)SCR_NEXT(sc) << 3;
-            r->f09 = 4;
+            actor->fAC = SCR_NEXT(script);
+            actor->f44 = (s32)((u32)SCR_NEXT(script) << 0x18) >> 0x14;
+            script->timer = (u32)SCR_NEXT(script) << 3;
+            actor->f09 = 4;
             break;
         case 5:
-            func_8001A050(0x1AD, &r->pos);
-            func_8001A050(0x1AE, &r->pos);
-            r->f09 = 5;
-            r->state = 0;
+            func_8001A050(0x1AD, &actor->pos);
+            func_8001A050(0x1AE, &actor->pos);
+            actor->f09 = 5;
+            actor->state = 0;
             break;
         case 6:
-            r->f09 = 6;
-            r->state = 0;
+            actor->f09 = 6;
+            actor->state = 0;
             break;
         case 7:
-            r->fAC = SCR_NEXT(sc);
-            v = SCR_NEXT(sc); /* read before the f09 store, as the original orders them */
-            r->f09 = 7;
-            r->f64 = v;
+            actor->fAC = SCR_NEXT(script);
+            v = SCR_NEXT(script); /* read before the f09 store, as the original orders them */
+            actor->f09 = 7;
+            actor->f64 = v;
             break;
         case 8:
-            r->fAC = SCR_NEXT(sc);
-            r->f44 = (s32)((u32)SCR_NEXT(sc) << 0x18) >> 0x14;
-            sc->tx = (u32)SCR_NEXT(sc) << 3;
-            sc->ty = rand() & 0x3F;
-            sc->tz = rand() & 0x3F;
-            sc->ent = PS1_A(&D_80117E8C[SCR_NEXT(sc)]);
-            sc->on = 1;
-            r->f09 = 8;
-            r->state = 0;
+            actor->fAC = SCR_NEXT(script);
+            actor->f44 = (s32)((u32)SCR_NEXT(script) << 0x18) >> 0x14;
+            script->tx = (u32)SCR_NEXT(script) << 3;
+            script->ty = rand() & 0x3F;
+            script->tz = rand() & 0x3F;
+            script->ent = PS1_A(&D_80117E8C[SCR_NEXT(script)]);
+            script->on = 1;
+            actor->f09 = 8;
+            actor->state = 0;
             break;
         case 0x90: {
-            u8 *rel = PS1_P(u8, sc->cur); /* a block-local pointer: the shared q takes the other register pair */
-            sc->cur = PS1_A(rel + *(s8 *)rel);
+            u8 *rel = PS1_P(u8, script->cur); /* a block-local pointer: the shared q takes the other register pair */
+            script->cur = PS1_A(rel + *(s8 *)rel);
             break;
         }
         case 0x92:
-            sc->word34 = 0x04800001;
-            sc->flags |= 2;
+            script->word34 = 0x04800001;
+            script->flags |= 2;
             break;
         case 0x93:
-            sc->word34 = 0x05800001;
-            sc->flags |= 2;
+            script->word34 = 0x05800001;
+            script->flags |= 2;
             break;
         case 0x94:
-            sc->word34 = 0x04800000;
-            sc->flags &= 0xFD;
+            script->word34 = 0x04800000;
+            script->flags &= 0xFD;
             break;
         case 0x95:
-            r->f56 = (r->f56 + 0x800) & 0xFFF;
+            actor->f56 = (actor->f56 + 0x800) & 0xFFF;
             break;
         case 0x91:
-            sc->cur = ((u32 *)PS1_P(u8, sc->table))[rand() & 3];
+            script->cur = ((u32 *)PS1_P(u8, script->table))[rand() & 3];
             break;
         default:
             break;
         }
-        q = PS1_P(u8, sc->cur);
-        if (*q & 0x40) {
-            sc->cur = PS1_A(q + 1); /* PS1-layout: script byte stream */
-            r->f08++;
-            func_80107DD4(r);
+        operand = PS1_P(u8, script->cur);
+        if (*operand & 0x40) {
+            script->cur = PS1_A(operand + 1); /* PS1-layout: script byte stream */
+            actor->f08++;
+            func_80107DD4(actor);
             return;
         }
     }
@@ -722,6 +725,11 @@ extern u8 D_80117CB4[];
 extern u8 D_80117CC8[];
 extern u8 D_80117CCA[];
 
+/* With mask 0x08000000 set in the word at +0x388, points the words +0x358 at D_80117C74 and (when the byte +0x35D is below 2) +0x354 at
+ * the D_80117CB4 row f03 * 0x38, sets f08 to 1 and returns. Otherwise it returns when f09 is 5 or 6. With mask 1 of the byte +0x35C clear, it
+ * sets that mask, points +0x358 and +0x354 at D_80117C54 and the D_80117CA4 row, and sets f08 to 1 (the last three only when the byte +0x35D
+ * is not 0), if the player is inside the func_80108CAC box around the StgPos at +0x348 and around pos and (fAC is not 0, or the player's f09 is
+ * at least 7 or is 2 or 3). With the mask set, it clears it and repoints +0x354 at the D_80117C94 row when the player has left the +0x348 box. */
 /* With mask 0x08000000 set in the word at +0x388, points the words +0x358 at D_80117C74 and (when the byte +0x35D is below 2) +0x354 at
  * the D_80117CB4 row f03 * 0x38, sets f08 to 1 and returns. Otherwise it returns when f09 is 5 or 6. With mask 1 of the byte +0x35C clear, it
  * sets that mask, points +0x358 and +0x354 at D_80117C54 and the D_80117CA4 row, and sets f08 to 1 (the last three only when the byte +0x35D

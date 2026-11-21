@@ -6,7 +6,7 @@
  * State0/1/default are tested; 33A28 changes58 so the store must reload. */
 #include "ftcov1d_fixture.h"
 #include "objhdr.h"
-void st1a__func_80111E44(ObjHdr *);
+void st1a__MainGate_step_object_kind_5a(ObjHdr *);
 static void setup(void) { ps1ram[FC_REC+8]=fc_case%4; }
 static void callee_write(int k) {
     if(k==FTG_33A28) fc_w16(fc_ram+FC_REC+0x58,0x8000u+fc_case*257u);
@@ -31,8 +31,8 @@ static void model(unsigned char *im) {
         fc_event(FTG_346C,FC_REC,0,0,0);
     }
 }
-static void step(void) { st1a__func_80111E44((ObjHdr *)(ps1ram+FC_REC)); }
-void functest_st1a_func_80111E44(void) {
+static void step(void) { st1a__MainGate_step_object_kind_5a((ObjHdr *)(ps1ram+FC_REC)); }
+void functest_st1a_MainGate_step_object_kind_5a(void) {
     fc_setup=setup; fc_callee_write=callee_write; fc_run(model,step);
     fc_setup=NULL; fc_callee_write=NULL;
 }

@@ -90,3 +90,7 @@ Stg_near_actor_run = 0x80102B94; // type:func
 Stg_near_actor_release = 0x80102F4C; // type:func
 Stg_award_a_run = 0x8010E028; // type:func
 Stg_stage_slots_run = 0x8010EFE8; // type:func
+Stg_step_painter_scene = 0x80102498; // type:func
+Stg_step_looping_scene_actor = 0x80105718; // type:func
+Stg_setup_painter_scene = 0x801023A4; // type:func
+Stg_step_timed_trial = 0x801105AC; // type:func
