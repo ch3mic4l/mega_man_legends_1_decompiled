@@ -273,10 +273,10 @@ void func_80100E08(TitleCtl *ctl) {
     }
 }
 
-/* The title's first frames (f10 counts them): the player is flagged and f448 set, the object at +0x24 is nudged by -0x80 in x and its f56 rotated by 0xB4 per
- * frame until frame 10, when it is reset; the player's savedRot.y is the bearing of the player to that object. The record pointers are re-read from
- * ctl->f24 and D_80137DA0 at every use (the original reloads them; a local would be shared by cc1). */
-void func_8010105C(TitleCtl *ctl) {
+/* Turn the title's display actor through the opening ten ticks of this cue.
+ * Start from the shifted pose, then set the final yaw and actor mode.
+ * Each tick also turns the player to face the display actor. */
+void Title_step_display_actor_turn(TitleCtl *ctl) {
     /* NEEDED (formlint): reread `ctl->f10` x3 cached in a new local of the field's own type: 13 differing lines,
      * size 324 -> 312 B. */
     if (ctl->f10 == 0) {
