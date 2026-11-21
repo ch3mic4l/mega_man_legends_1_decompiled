@@ -495,7 +495,7 @@ void func_8010313C(StgRec *arg0);
 void func_80103164(StgRec *arg0);
 void func_801031C4(StgRec *arg0);
 void func_80103238(StgHdlRec *arg0);
-void func_80103240(StgHdlRec *h);
+void St0b_step_animation_3_script_cues(StgHdlRec *h);
 void func_80103280(StgHdlRec *h);
 void func_80103304(StgHdlRec *h);
 void func_80103384(void);

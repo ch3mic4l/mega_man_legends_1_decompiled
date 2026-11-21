@@ -1230,47 +1230,45 @@ void func_80103144(StgRec *rec) {
  * The owning object is unidentified. */
 void func_80103238(StgRec *unused) {}
 
-/* When state is 0, calls func_800322A8(rec, 3, 0) and func_801033C8(rec, tab, 5) (tab is the block
- * at +0x4E0), clears f0D and increments state. Then switches on D_800C4C58 and calls func_801033C8
- * with 6 at 0x64, 7 at 0x91 and 0x50, 0xC at 0xD2 and 0x9B, 5 at 0x11D and 0xB4, 8 at 0x12C, 0xD
- * at 0x140, 0xE at 0x16D and 0xA at 0x190. */
-void func_80103240(StgRec *rec) {
-    StgTabRec *tab;
+/* Starts animation 3 and the opening script row on entry.
+ * At each listed scene tick, sets up the paired scripts for that cue. */
+void St0b_step_animation_3_script_cues(StgRec *rec) {
+    StgTabRec *scripts;
 
-    tab = (StgTabRec *)rec->f4E0;
+    scripts = (StgTabRec *)rec->f4E0;
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 3, 0);
-        func_801033C8(rec, tab, 5);
+        func_801033C8(rec, scripts, 5);
         rec->f0D = 0;
         rec->state = rec->state + 1;
     }
     switch (D_800C4C58) {
     case 0x64:
-        func_801033C8(rec, tab, 6);
+        func_801033C8(rec, scripts, 6);
         break;
     case 0x91:
     case 0x50:
-        func_801033C8(rec, tab, 7);
+        func_801033C8(rec, scripts, 7);
         break;
     case 0xD2:
     case 0x9B:
-        func_801033C8(rec, tab, 0xC);
+        func_801033C8(rec, scripts, 0xC);
         break;
     case 0x11D:
     case 0xB4:
-        func_801033C8(rec, tab, 5);
+        func_801033C8(rec, scripts, 5);
         break;
     case 0x12C:
-        func_801033C8(rec, tab, 8);
+        func_801033C8(rec, scripts, 8);
         break;
     case 0x140:
-        func_801033C8(rec, tab, 0xD);
+        func_801033C8(rec, scripts, 0xD);
         break;
     case 0x16D:
-        func_801033C8(rec, tab, 0xE);
+        func_801033C8(rec, scripts, 0xE);
         break;
     case 0x190:
-        func_801033C8(rec, tab, 0xA);
+        func_801033C8(rec, scripts, 0xA);
         break;
     }
 }

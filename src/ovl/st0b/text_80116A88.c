@@ -140,7 +140,7 @@ void func_80102F24(ObjHdr *h);
 void func_80103020(StgRec *arg0);
 void func_801030BC(StgRec *arg0);
 void func_80103238(StgRec *arg0);
-void func_80103240(StgRec *arg0);
+void St0b_step_animation_3_script_cues(StgRec *arg0);
 extern u32 D_8011A6E4[];
 extern u32 D_8011A720[];
 void func_801033C8(void *arg0, StgTabRec *arg1, s32 arg2);
