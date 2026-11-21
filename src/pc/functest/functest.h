@@ -363,7 +363,7 @@ void functest_st13_func_80107340(void);
 void functest_st14_func_80103810(void);
 void functest_st05_Stg_throwable_fly(void);
 void functest_st09_func_80112E7C(void);
-void functest_st0a_Stg_throwable_idle(void);
+void functest_st0a_Stg_throwable_fly(void);
 void functest_st0b_Stg_throwable_idle(void);
 void functest_st14_Stg_throwable_idle(void);
 void functest_st05_Stg_step_launched_object_blink_out(void);
