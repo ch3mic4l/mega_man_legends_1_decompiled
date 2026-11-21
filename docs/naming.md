@@ -3145,12 +3145,3 @@ add rows of the table above here.
 | Address | Name | Kind | Source |
 | --- | --- | --- | --- |
 | `main 0x8005F9E8` | `Start_choice_toggle_mode10` (was `func_8005F9E8`) | func | Tests the unlock flag and flips mask 0x02 in `D_800B531B`, the bit that `Fx_grid_draw` reads for mode 10. The same bit and messages 0x3E and 0x3F appear in `Start_choice_toggle_setting`. |
-
-### Actor actions and effects (m7-mainname5 r1)
-
-| Address | Name | Kind | Source |
-| --- | --- | --- | --- |
-| `main 0x80040E9C` | `Actor_select_weapon_state` (was `func_80040E9C`) | func | The weapon request path in `func_80040E00` passes the selector. Selectors choose the state byte and call the appropriate normal or special weapon animation helper. The existing function fixture pins the selector matrix. |
-| `main 0x80042528` | `Actor_init_effect_83` (was `func_80042528`) | func | Three callers first allocate a main effect with `func_80031618`. This helper writes kind 0x83 and copies the selected actor position. Linked `D_80089858[0x83]` selects `func_80044C58`. |
-| `PosDst +0x0, +0x2, +0x3` | `flags`, `kind`, `variant` | member | `Effect_step_main_pool` reads the live flag at +0 and the dispatch kind at +2 through `ObjHdr`. Kind 0x83 phases starting at `func_80044C94` consume byte +3 as the variant. |
-| `main 0x80040178` | `Actor_check_floor_drop` (was `func_80040178`) | func | Probes the floor through `func_80048E6C` in phase 1. When the floor falls beyond the actor's collider margin, switches to mode 7, phase 4 with falling animation 0x12. |

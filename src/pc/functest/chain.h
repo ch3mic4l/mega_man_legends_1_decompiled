@@ -1,4 +1,4 @@
-/* Shared pieces of the actor-record chain tests (Actor_select_weapon_state, func_80040E00, func_80040B68; no game data): a seeded xorshift generator, little-endian field access on
+/* Shared pieces of the actor-record chain tests (func_80040E9C, func_80040E00, func_80040B68; no game data): a seeded xorshift generator, little-endian field access on
  * a record in `ps1ram`, the record's pattern fill, and the row runner's failure counter that the model-only controls use (a row run `quiet` counts its failures in
  * `chain_fails` instead of reporting them). */
 #ifndef CHAIN_H
@@ -77,7 +77,7 @@ CH_UNUSED static int chain_quiet;
             functest_check(rk_ok_, #c, __FILE__, __LINE__);                                                                                                   \
     } while (0)
 
-/* The effect of Actor_select_weapon_state(rec, sel) on a record's image, as the literal table pinned by src/pc/functest/Actor_select_weapon_state.c (derived by hand from the asm, not from a
+/* The effect of func_80040E9C(rec, sel) on a record's image, as the literal table pinned by src/pc/functest/func_80040E9C.c (derived by hand from the asm, not from a
  * model): the selector 0..3 store the state byte +0x174 (0x86 0x82 0x45 0x41) and stop; 4..7 store the same four values (0x86 0x82 0x45 0x41), +0x104 = the animation number
  * of func_800423DC (4, 5: 0x61 0x63 0x62 for the modes 2 and 8 with the byte +0x112 = 0 1 3, else 0x60) / func_80042458 (6, 7: 0x41 0x43 0x42, else 0x40) and run the tail; any
  * other selector (8.., negative: the halfword as a signed value is compared as unsigned) runs the tail. The tail: the halfword +0x178, the bytes +0x105 and +0x100 = 0; when bit 2
@@ -106,7 +106,7 @@ CH_UNUSED static void ch_want_e9c(u8 *w, s32 sel) {
     }
 }
 
-/* The effect of func_80040E00(rec, a1, req, a3) on a record's image, the literal table pinned by src/pc/functest/func_80040E00.c: request 0 runs Actor_select_weapon_state with the
+/* The effect of func_80040E00(rec, a1, req, a3) on a record's image, the literal table pinned by src/pc/functest/func_80040E00.c: request 0 runs func_80040E9C with the
  * selector (s16)(a1 + 1); request 1 and 2 with (s16)a1 when the low halfword of a3 is nonzero; request 1 with it zero clears the byte +9 and the halfword +0xA; every other
  * request does nothing. Returns what the function answers: 0 for the two refusals, else 1. */
 CH_UNUSED static s32 ch_want_e00(u8 *w, s32 a1, s16 req, s32 a3) {

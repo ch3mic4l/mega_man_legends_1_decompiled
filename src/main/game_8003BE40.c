@@ -799,7 +799,7 @@ void Actor_turn_by_buttons(u8 *rec, s16 idx) {
 u8 *func_80031618(void);
 struct PosSrc;
 struct PosDst;
-void Actor_init_effect_83(struct PosSrc *actor, struct PosDst *effect, s16 position_kind);
+void func_80042528(struct PosSrc *src, struct PosDst *dst, s16 mode);
 
 /* An actor record's step machine on the phase byte +0xA (the button-held halfword +0x11C, the press edges +0x11E): phase 0 starts animation 0x38; 1 sends
  * the pool command 0x89 for the buttons of +0x128 / +0x12A; 2, 3 wait for the byte +0xA6 and the end of the move (+0xA7 = -1, cue 0x8C); 4 picks the
@@ -875,11 +875,11 @@ void Actor_action_steer_forward(u8 *rec) {
                 *(u16 *)(rec + 0x48) = 0x140; /* PS1-layout */
                 command = func_80031618();
                 if (command != 0) {
-                    Actor_init_effect_83((struct PosSrc *)rec, (struct PosDst *)command, 1);
+                    func_80042528((struct PosSrc *)rec, (struct PosDst *)command, 1);
                 }
                 command = func_80031618();
                 if (command != 0) {
-                    Actor_init_effect_83((struct PosSrc *)rec, (struct PosDst *)command, 2);
+                    func_80042528((struct PosSrc *)rec, (struct PosDst *)command, 2);
                 }
             }
         } else {
@@ -1536,7 +1536,7 @@ void Actor_action_clear_obstruction(u8 *rec) {
         }
         effect_record = func_80031618();
         if (effect_record != 0) {
-            Actor_init_effect_83((struct PosSrc *)rec, (struct PosDst *)effect_record, 0);
+            func_80042528((struct PosSrc *)rec, (struct PosDst *)effect_record, 0);
         }
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout */
         Actor_anim_request(rec, 0x12, 0, 0);
@@ -1848,7 +1848,7 @@ void Actor_action_step_ledge(u8 *rec) {
     }
 }
 
-/* Starts the fall of an actor record (PS1-layout: raw byte offsets): mode 7, phase 4, +0x74 = +0x75 = 1, animation 0x12 (the tail of Actor_check_floor_drop without the turn halfwords). */
+/* Starts the fall of an actor record (PS1-layout: raw byte offsets): mode 7, phase 4, +0x74 = +0x75 = 1, animation 0x12 (the tail of func_80040178 without the turn halfwords). */
 void Actor_fall_start(u8 *rec) {
     rec[9] = 7; /* PS1-layout */
     *(s16 *)(rec + 0xA) = 4; /* PS1-layout */
@@ -2498,25 +2498,25 @@ void func_80040140(u8 *rec) {
 void func_80040170(void) {
 }
 
-/* In phase 1, checks the actor's height against the floor and collider margin.
- * A drop past that threshold enters falling action 7 and starts animation 0x12. */
-void Actor_check_floor_drop(u8 *actor) {
-    s32 actor_y;
-    s32 floor_limit;
+/* An action handler of an actor record (PS1-layout: raw byte offsets): in phase 1, once the floor func_80048E6C finds, less 0x20 and the halfword at +0xA of the block
+ * at +0x78, is above the height +0x16, it starts the fall (mode 7, phase 4, +0x74 = +0x75 = 1, animation 0x12). */
+void func_80040178(u8 *rec) {
+    s32 height;
+    s32 floor;
 
-    if (actor[0xA] == 1) { /* PS1-layout */
-        actor_y = *(s16 *)(actor + 0x16); /* PS1-layout */
-        floor_limit = func_80048E6C(actor) - 0x20;
-        if (floor_limit - *PS1_P(s16, *(u32 *)(actor + 0x78) + 0xA) < actor_y) { /* PS1-layout */
-            actor[9] = 7; /* PS1-layout */
-            *(s16 *)(actor + 0xA) = 4; /* PS1-layout */
-            actor[0x75] = 1; /* PS1-layout */
-            actor[0x74] = 1; /* PS1-layout */
-            *(s16 *)(actor + 0x44) = -0x2A; /* PS1-layout */
-            *(s16 *)(actor + 0x46) = 0; /* PS1-layout */
-            *(s16 *)(actor + 0x48) = 0; /* PS1-layout */
-            func_800423C8(actor);
-            Actor_anim_request(actor, 0x12, 0, 1);
+    if (rec[0xA] == 1) { /* PS1-layout */
+        height = *(s16 *)(rec + 0x16); /* PS1-layout */
+        floor = func_80048E6C(rec) - 0x20;
+        if (floor - *PS1_P(s16, *(u32 *)(rec + 0x78) + 0xA) < height) { /* PS1-layout */
+            rec[9] = 7; /* PS1-layout */
+            *(s16 *)(rec + 0xA) = 4; /* PS1-layout */
+            rec[0x75] = 1; /* PS1-layout */
+            rec[0x74] = 1; /* PS1-layout */
+            *(s16 *)(rec + 0x44) = -0x2A; /* PS1-layout */
+            *(s16 *)(rec + 0x46) = 0; /* PS1-layout */
+            *(s16 *)(rec + 0x48) = 0; /* PS1-layout */
+            func_800423C8(rec);
+            Actor_anim_request(rec, 0x12, 0, 1);
         }
     }
 }
@@ -2947,9 +2947,9 @@ PS1_LAYOUT(ActRow12, 12);
 extern ActRow12 D_80089A88[];
 s32 func_80037440(void);
 s32 func_80040E00(u8 *rec, s32 a1, s16 a2, s32 a3);
-void Actor_select_weapon_state(u8 *actor, s16 selector);
+void func_80040E9C(u8 *rec, s16 sel);
 
-/* Matching; the native test src/pc/functest/func_80040B68.c (pc_functest, over the real func_80040E00 / Actor_select_weapon_state / func_80037440 chain) pins it too.
+/* Matching; the native test src/pc/functest/func_80040B68.c (pc_functest, over the real func_80040E00 / func_80040E9C / func_80037440 chain) pins it too.
  * Two forms make it match: the table is an array of 12-byte rows (an unsized byte table indexed * 12 leaves an unused stack slot), and the
  * request is narrowed once to an s16 local (the asm's a1 -> a2 -> s2 copies).
  * Of an actor record (PS1-layout): the signed bytes +0x170 / +0x171 pick rows of D_80089A88 (kind_a, kind_b their first bytes),
@@ -2993,13 +2993,13 @@ s32 func_80040B68(u8 *rec, s32 request) {
 }
 
 /* Matching; the native test src/pc/functest/func_80040E00.c (pc_functest) pins it too. The request a2
- * (a halfword) picks: 0 calls Actor_select_weapon_state(rec, a1 + 1) and answers 1; 1 calls Actor_select_weapon_state(rec, a1) and answers 1 when the low halfword of a3 is not 0, else sets the mode
+ * (a halfword) picks: 0 calls func_80040E9C(rec, a1 + 1) and answers 1; 1 calls func_80040E9C(rec, a1) and answers 1 when the low halfword of a3 is not 0, else sets the mode
  * byte +9 and the halfword +0xA to 0 and answers 0; 2 the same as 1 but answers 0 without a store when the low halfword of a3 is 0; any other request answers 1. a1 reaches
- * Actor_select_weapon_state as a halfword. */
+ * func_80040E9C as a halfword. */
 s32 func_80040E00(u8 *rec, s32 a1, s16 a2, s32 a3) {
     switch (a2) {
     case 0:
-        Actor_select_weapon_state(rec, a1 + 1);
+        func_80040E9C(rec, a1 + 1);
         return 1;
     case 1:
         if ((a3 << 16) == 0) {
@@ -3007,13 +3007,13 @@ s32 func_80040E00(u8 *rec, s32 a1, s16 a2, s32 a3) {
             *(s16 *)(rec + 0xA) = 0;
             return 0;
         }
-        Actor_select_weapon_state(rec, a1);
+        func_80040E9C(rec, a1);
         return 1;
     case 2:
         if ((a3 << 16) == 0) {
             return 0;
         }
-        Actor_select_weapon_state(rec, a1);
+        func_80040E9C(rec, a1);
         return 1;
     default:
         return 1;
@@ -3021,48 +3021,48 @@ s32 func_80040E00(u8 *rec, s32 a1, s16 a2, s32 a3) {
 }
 
 
-/* Selectors 0 to 3 set the normal or special weapon state and return.
- * Selectors 4 to 7 also choose the animation for that weapon class.
- * The common tail clears the pending attack fields and starts the animation
- * when the state permits it. Exercised by the Actor_select_weapon_state functest. */
-void Actor_select_weapon_state(u8 *actor, s16 selector) {
-    switch (selector) {
+/* Matching; the native test src/pc/functest/func_80040E9C.c (pc_functest, over the real func_800423DC / func_80042458 / Actor_anim_request) pins it too. Of an actor record: the selector sel (a halfword, 0..7) picks the state byte +0x174: 0 -> 0x86, 1 -> 0x82, 2 -> 0x45,
+ * 3 -> 0x41 and returns; 4 and 5 store 0x86 / 0x82 and the byte +0x104 = func_800423DC(rec); 6 and 7 store 0x45 / 0x41 and +0x104 = func_80042458(rec). Any other selector (and
+ * the 4..7 after their store) clears the halfword +0x178 and the bytes +0x105 and +0x100, and, when bit 2 of +0x174 is clear and the bytes +0xAC and +0xAD are equal, starts the
+ * animation +0x104 with Actor_anim_request(rec, +0x104, 0, 1). */
+void func_80040E9C(u8 *rec, s16 sel) {
+    switch (sel) {
     case 0:
-        *(s8 *)(actor + 0x174) = 0x86; /* PS1-layout */
+        *(s8 *)(rec + 0x174) = 0x86;
         return;
     case 1:
-        *(s8 *)(actor + 0x174) = 0x82; /* PS1-layout */
+        *(s8 *)(rec + 0x174) = 0x82;
         return;
     case 2:
-        actor[0x174] = 0x45; /* PS1-layout */
+        rec[0x174] = 0x45;
         return;
     case 3:
-        actor[0x174] = 0x41; /* PS1-layout */
+        rec[0x174] = 0x41;
         return;
     case 4:
-        *(s8 *)(actor + 0x174) = 0x86; /* PS1-layout */
-        actor[0x104] = func_800423DC(actor); /* PS1-layout */
+        *(s8 *)(rec + 0x174) = 0x86;
+        rec[0x104] = func_800423DC(rec);
         break;
     case 5:
-        *(s8 *)(actor + 0x174) = 0x82; /* PS1-layout */
-        actor[0x104] = func_800423DC(actor); /* PS1-layout */
+        *(s8 *)(rec + 0x174) = 0x82;
+        rec[0x104] = func_800423DC(rec);
         break;
     case 6:
-        actor[0x174] = 0x45; /* PS1-layout */
-        actor[0x104] = func_80042458(actor); /* PS1-layout */
+        rec[0x174] = 0x45;
+        rec[0x104] = func_80042458(rec);
         break;
     case 7:
-        actor[0x174] = 0x41; /* PS1-layout */
-        actor[0x104] = func_80042458(actor); /* PS1-layout */
+        rec[0x174] = 0x41;
+        rec[0x104] = func_80042458(rec);
         break;
     default:
         break;
     }
-    *(s16 *)(actor + 0x178) = 0; /* PS1-layout */
-    actor[0x105] = 0; /* PS1-layout */
-    actor[0x100] = 0; /* PS1-layout */
-    if (!(actor[0x174] & 4) && actor[0xAC] == actor[0xAD]) { /* PS1-layout */
-        Actor_anim_request(actor, actor[0x104], 0, 1); /* PS1-layout */
+    *(s16 *)(rec + 0x178) = 0;
+    rec[0x105] = 0;
+    rec[0x100] = 0;
+    if (!(rec[0x174] & 4) && rec[0xAC] == rec[0xAD]) {
+        Actor_anim_request(rec, rec[0x104], 0, 1); /* PS1-layout */
     }
 }
 
@@ -3905,37 +3905,36 @@ typedef struct PosSrc {
     PosU16 pos418;
 } PosSrc;
 typedef struct PosDst {
-    u8 flags;
-    u8 pad1;
     u8 kind;
-    u8 variant;
+    u8 pad1;
+    u8 flag;
+    u8 count;
     u8 pad4[0x18];
     PosU16 pos;
 } PosDst;
 PS1_LAYOUT(PosDst, 0x22);
 
-/* Activates a kind 0x83 effect at the actor's center or either of its two
- * alternate positions, raised by 0x10. An unrecognized position selector
- * leaves the effect position alone. The caller allocates the slot. */
-void Actor_init_effect_83(PosSrc *actor, PosDst *effect, s16 position_kind) {
-    effect->flags = 3;
-    effect->kind = 0x83;
-    effect->variant = 0;
-    switch (position_kind) {
+/* Fills the command header dst (kind 3, flag 0x83, count 0) and a position at dst+0x1C: x, y + 0x10 and z of the position in src picked by mode (0 the
+ * record's own at +0x14, 1 the one at +0x418, 2 the one at +0x400); any other mode leaves the position alone. What the command is for is not known. */
+void func_80042528(PosSrc *src, PosDst *dst, s16 mode) {
+    dst->kind = 3;
+    dst->flag = 0x83;
+    dst->count = 0;
+    switch (mode) {
     case 0:
-        effect->pos.x = actor->pos.x;
-        effect->pos.y = actor->pos.y + 0x10;
-        effect->pos.z = actor->pos.z;
+        dst->pos.x = src->pos.x;
+        dst->pos.y = src->pos.y + 0x10;
+        dst->pos.z = src->pos.z;
         break;
     case 1:
-        effect->pos.x = actor->pos418.x;
-        effect->pos.y = actor->pos418.y + 0x10;
-        effect->pos.z = actor->pos418.z;
+        dst->pos.x = src->pos418.x;
+        dst->pos.y = src->pos418.y + 0x10;
+        dst->pos.z = src->pos418.z;
         break;
     case 2:
-        effect->pos.x = actor->pos400.x;
-        effect->pos.y = actor->pos400.y + 0x10;
-        effect->pos.z = actor->pos400.z;
+        dst->pos.x = src->pos400.x;
+        dst->pos.y = src->pos400.y + 0x10;
+        dst->pos.z = src->pos400.z;
         break;
     }
 }

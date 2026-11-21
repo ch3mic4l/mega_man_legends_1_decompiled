@@ -1,18 +1,18 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80040E00` (src/main/game_8003BE40.c): the request dispatcher over Actor_select_weapon_state. The asm (func_80040E00.s of the matching build's
- * split; a2 and a1 are halfwords, a3 is tested by its low halfword) is: a2 == 0: Actor_select_weapon_state(rec, (s16)(a1 + 1)), answer 1; a2 == 1: when the low halfword of a3 is nonzero
- * Actor_select_weapon_state(rec, (s16)a1) and answer 1, else the byte +9 and the halfword +0xA = 0 and answer 0; a2 == 2: when the low halfword of a3 is nonzero Actor_select_weapon_state(rec, (s16)a1)
+/* Equivalence test of the FUNCTIONAL `func_80040E00` (src/main/game_8003BE40.c): the request dispatcher over func_80040E9C. The asm (func_80040E00.s of the matching build's
+ * split; a2 and a1 are halfwords, a3 is tested by its low halfword) is: a2 == 0: func_80040E9C(rec, (s16)(a1 + 1)), answer 1; a2 == 1: when the low halfword of a3 is nonzero
+ * func_80040E9C(rec, (s16)a1) and answer 1, else the byte +9 and the halfword +0xA = 0 and answer 0; a2 == 2: when the low halfword of a3 is nonzero func_80040E9C(rec, (s16)a1)
  * and answer 1, else answer 0 (no store); any other a2 (as a signed halfword): answer 1 and no call.
  *
  * Two independent expectations: (1) the literal rows `fixtures`: the complete 0x180-byte image of the record (the initial pattern plus only the changes below, every other byte
- * unchanged), the changes of Actor_select_weapon_state taken from `ch_want_e9c` (the literal table pinned by Actor_select_weapon_state.c); (2) `model()`, the asm's code over the same bytes with the real
- * Actor_select_weapon_state behind it, run before the C. For every row model == literal == C, plus the collateral-store control and the model-only controls (each of 5 deliberately wrong
+ * unchanged), the changes of func_80040E9C taken from `ch_want_e9c` (the literal table pinned by func_80040E9C.c); (2) `model()`, the asm's code over the same bytes with the real
+ * func_80040E9C behind it, run before the C. For every row model == literal == C, plus the collateral-store control and the model-only controls (each of 5 deliberately wrong
  * models must be rejected by the actual row runner). Random: seeded, a1 in -3..12 and the halfword edges (0x7FFF, 0xFFFF, 0x10000, 0x10001, 0xFFFF8000), a2 in -2..5 and the
  * halfword edges, a3 with the low halfword zero or not and the high halfword nonzero; every request path and both a3 states are asserted to be hit. */
 #include "chain.h"
 
 s32 func_80040E00(u8 *rec, s32 a1, s16 a2, s32 a3);
-void Actor_select_weapon_state(u8 *rec, s16 sel);
+void func_80040E9C(u8 *rec, s16 sel);
 
 static int model_wrong;
 typedef struct {
@@ -29,7 +29,7 @@ static s32 model(u8 *r, s32 a1, s16 a2, s32 a3, Stat *st) {
         if ((model_wrong == 1 ? a3 : (a3 & 0xFFFF)) != 0) {
             st->nz++;
             st->called++;
-            Actor_select_weapon_state(r, (s16)a1);
+            func_80040E9C(r, (s16)a1);
             return 1;
         }
         st->z++;
@@ -40,7 +40,7 @@ static s32 model(u8 *r, s32 a1, s16 a2, s32 a3, Stat *st) {
     if (q == 0) {
         st->req[0]++;
         st->called++;
-        Actor_select_weapon_state(r, (s16)(model_wrong == 2 ? a1 : a1 + 1));
+        func_80040E9C(r, (s16)(model_wrong == 2 ? a1 : a1 + 1));
         return 1;
     }
     if (q == 2) {
@@ -48,7 +48,7 @@ static s32 model(u8 *r, s32 a1, s16 a2, s32 a3, Stat *st) {
         if ((a3 & 0xFFFF) != 0) {
             st->nz++;
             st->called++;
-            Actor_select_weapon_state(r, (s16)a1);
+            func_80040E9C(r, (s16)a1);
             return 1;
         }
         st->z++;
@@ -66,7 +66,7 @@ typedef struct {
     s16 a2;
     s32 a3;
     u8 mode, r112, ac, ad, r104;
-    s32 sel;     /* the selector Actor_select_weapon_state must get, or -1000 = no call */
+    s32 sel;     /* the selector func_80040E9C must get, or -1000 = no call */
     int clr_mode; /* the request 1 refusal: +9 and the halfword +0xA cleared */
     s32 want;
 } Fx;
