@@ -7636,3 +7636,9 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 ### `game_80043F34.c`
 
 - `D_80097EE8` → `Stage_pickup_sprite_radii` (4 B, data). Stage_pickup_update selects one of the four linked bytes (12, 16, 24, 32) by the pickup type at +0xA and stores it in the queued quad at +0x18. The queue renderer func_8002D50C uses the word at +0x18 to offset both projected axes.
+
+### `game.c`
+
+- `func_800137D4` → `Title_update_scene_frame` (188 B, proposal). The title menu, continue states and Title_draw_backdrop call this per-frame helper. It steps the active title objects and camera, then links the large ordering table behind slot 4 of the active display buffer. The live master comment update from 27fd50557 conflicts with renaming the adjacent definition in game.c.
+- `D_800979DC` → `Title_scene_camera_eye` (16 B, data). func_800137D4 passes this linked four-word vector (0, -224, 512, 0) as the eye. func_80038370 copies all 16 bytes to the camera state and uses the first three words in the view calculation.
+- `D_800979EC` → `Title_scene_camera_target` (16 B, data). func_800137D4 passes this linked four-word vector (0, -448, -512, 0) as the target. func_80038370 uses the first three words to compute the view direction from Title_scene_camera_eye.
