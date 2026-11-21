@@ -516,7 +516,7 @@ void functest_support_Support_draw_frame(void);
 void functest_support_Support_build_weapon_list(void);
 void functest_st00_func_80112568(void);
 void functest_st09_func_80118704(void);
-void functest_st09_func_80114A18(void);
+void functest_st09_Stg_jump_toward_player_step(void);
 void functest_Card_free_blocks(void);
 void functest_card_layer(void);
 void functest_card_pack(void);

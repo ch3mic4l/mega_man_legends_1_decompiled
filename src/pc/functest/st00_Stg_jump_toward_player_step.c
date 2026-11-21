@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `Stg_jump_toward_player_step` of the st00 overlay (src/ovl/st00/text_8010A9C8.c; the C symbol of the PC build is st00__Stg_jump_toward_player_step): a three-state actor that is
- * thrown towards a point derived from the player (the same function as st09 func_80114A18).
+ * thrown towards a point derived from the player (the same function as st09 Stg_jump_toward_player_step).
  * The asm (Stg_jump_toward_player_step.s of the matching build's split, 0x344 bytes), in order, s0 = the record, pl = Player_work (0x800B51B0), tail = the sub-record at +0xBC:
  *   - state (byte +0xA): 0 runs the first block and falls into the second, 1 runs the second block, 2 runs the third, any other value returns at once;
  *   - first block: byte +0xA = 1; 8 bytes pl+0x14 -> G0 (D_801224C4), 16 bytes at D_800B51CC (pl+0x1C) -> G1 (D_801224CC); rot = lhu D_800B5206; halfwords +0x54 = 0, +0x58 = 0xC00;
