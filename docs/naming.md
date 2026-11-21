@@ -5106,3 +5106,6 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st19 0x80113460` | `St19_step_actor_clip_06_script_cues` | func | Behaviour (m7-stgsingle10 r1). D_80119858[5]. Starts clip 6 and selects script 0xF at counts 0xA and 0x1E of the actor driver. |
 | `st1a 0x801020C4` | `MainGate_opening_cue_29_position_linked_actors` | func | Behaviour (m7-stgsingle10 r1). Opening cue 0x29 word at 0x8012F6CC in D_8012F580. The scene links are the slots published by func_8001E968. |
 | `st16 0x80100F68` | `St16_step_flight_actor_height_ramps` | func | Behaviour (m7-stgsingle10 r1). D_80103B04[1] is called by Stg_step_height_and_flight_phase, which copies the stored height into Y before dispatch. |
+| `st1b 0x80101724` | `Flutter_cue_01_step_scene_48_actor_2` | func | Behaviour (m7-stgsingle10 r1). D_8010DD68 slot 1 (0x8010DD6C). Actor slot 5 is empty in this scene, as documented in docs/playthrough/4-maingate-ending.md. |
+| `st1b 0x80101FBC` | `Flutter_cue_02_step_scene_49_actor_group` | func | Behaviour (m7-stgsingle10 r1). D_8010DF28 slot 2 (word at 0x8010DF34). The tick tests govern actor slots 1, 2, 4 and 5. |
+| `st1b 0x8010208C` | `Flutter_cue_03_switch_scene_49_actor_group` | func | Behaviour (m7-stgsingle10 r1). D_8010DF28 slot 3 (word at 0x8010DF3C). Calls func_8003187C on slots 1 and 2 and func_80031824 on slots 4 and 5. |
