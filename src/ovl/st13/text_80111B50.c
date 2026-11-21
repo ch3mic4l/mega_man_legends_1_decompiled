@@ -822,16 +822,9 @@ void Stg_actor4e0_hit_knock_up(StgRec *rec) {
     }
 }
 
-/* State 0 sets state 1, fAC = 0x12, timer = 9, f08 = 0, clears mask 0x04 of the flags, ground =
- * func_80048E6C(rec) and continues into state 1. State 1 decrements the timer; while it is >= 0
- * it sets f46 = 4 - timer, calls func_8002FEA4(rec, 0, f46 << 7, 0) and returns unless
- * func_8004B414(rec) & 0x2000. Then state 2, fAC = 0x11, f46 = f4E = 0x100. State 2 calls
- * func_8002FEA4(rec, 0, f46, 0), f46 += f4E, and returns unless func_8004B414(rec) & 0x1000 or
- * pos.y >= ground; it then sets pos.y = ground and f20 = ground << 16. With f6E <= 0 it sets
- * f180[0].vy = pos.y, flags |= 5, func_8001A050(0xD3, &pos) and returns; otherwise state 3, fAC
- * = 0x10, timer = 0x11. State 3 and state 4 (fAC = 0x13, timer = 0x13) each count the timer down
- * and return while it is >= 0; state 4 then sets flags |= 5. */
-void func_80112D7C(StgRec *rec) {
+/* Entry 8 of the f09 table of the +0x4E0 actor (init Stg_actor4e0_init) (a hit state): a 9-frame push up, a fall to the ground; when its
+ * life is out it ends there (sound 0xD3), else two timed animations; then flags 5. Also in st00. */
+void Stg_actor4e0_hit_bounce(StgRec *rec) {
     StgLiftSub *sub;
     s32 hit;
     u16 ground; /* a halfword copy: widening it to u32 or s32 changes 1 line (the load reads the halfword the other way) */
