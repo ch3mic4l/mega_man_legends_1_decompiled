@@ -444,12 +444,12 @@ void StgFx_finish_growing_model(u8 *effect) {
     func_80031988(effect);
 }
 
-/* Does nothing (an empty handler slot). */
-void func_80044AA0(u8 *rec) {
+/* Empty handler for growing-model state 3. */
+void StgFx_idle_growing_model_3(u8 *unused) {
 }
 
-/* Does nothing (an empty handler slot). */
-void func_80044AA8(u8 *rec) {
+/* Empty handler for growing-model state 4. */
+void StgFx_idle_growing_model_4(u8 *unused) {
 }
 
 /* Runs the kind 0x82 sprite's handler indexed by byte +8. State 0 initializes the texture and timing.
@@ -1677,7 +1677,7 @@ void func_80046B34(void *pos, u32 spec) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80046B34);
 #endif
 
-extern u32 D_8008A378[]; /* four tables of 32 words, 0x80 bytes apart */
+extern u32 StgFx_spray_phase_words[]; /* four tables of 32 words, 0x80 bytes apart */
 extern u32 D_8008A578[]; /* six words */
 
 /* One entry of D_8009A6C0 (five words) from one table of 32 words: word j is word (phase + 10 * j) & 31.
@@ -1692,7 +1692,7 @@ static inline void StgFx_fill_spray_entry(u32 *entry, u32 *table, u32 phase) {
 }
 
 /* Refills the per-type tables of the stage effects from the phase (the scratchpad halfword at +2, which it also remembers in D_800986D0): word j of the entry of type k (D_8009A6C0, 0x14
- * bytes per type, types 0..3) is word (phase + 10 * j) & 31 of the k-th table of 32 words (D_8008A378); then the six entries of D_8009A710 (four words each) repeat the six words of
+ * bytes per type, types 0..3) is word (phase + 10 * j) & 31 of the k-th table of 32 words (StgFx_spray_phase_words); then the six entries of D_8009A710 (four words each) repeat the six words of
  * D_8008A578, each four times (the asm loads the source word again before every store; the six source words and the 24 stores do not overlap). One entry pointer walks both tables. */
 void StgFx_refill_spray_entries(void) {
     u32 phase = *(u16 *)MEMMAP_PTR(SCRATCHPAD(2));
@@ -1701,13 +1701,13 @@ void StgFx_refill_spray_entries(void) {
 
     D_800986D0 = phase;
     entry = D_8009A6C0;
-    StgFx_fill_spray_entry(entry, D_8008A378, phase);
+    StgFx_fill_spray_entry(entry, StgFx_spray_phase_words, phase);
     entry += 5;
-    StgFx_fill_spray_entry(entry, D_8008A378 + 0x20, phase);
+    StgFx_fill_spray_entry(entry, StgFx_spray_phase_words + 0x20, phase);
     entry += 5;
-    StgFx_fill_spray_entry(entry, D_8008A378 + 0x40, phase);
+    StgFx_fill_spray_entry(entry, StgFx_spray_phase_words + 0x40, phase);
     entry += 5;
-    StgFx_fill_spray_entry(entry, D_8008A378 + 0x60, phase);
+    StgFx_fill_spray_entry(entry, StgFx_spray_phase_words + 0x60, phase);
     entry = D_8009A710;
     for (i = 0; i < 6; i++) {
         entry[0] = D_8008A578[i];

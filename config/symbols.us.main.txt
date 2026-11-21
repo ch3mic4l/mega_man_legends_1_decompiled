@@ -392,3 +392,6 @@ Thread_clear_slot_flag_40 = 0x80012FC8; // type:func
 Boot_idle_task_state = 0x80013418; // type:func
 Debug_exception_event_handle = 0x800988D8;
 Scene_fade_level_steps = 0x800891B4;
+StgFx_spray_phase_words = 0x8008A378;
+StgFx_idle_growing_model_3 = 0x80044AA0; // type:func
+StgFx_idle_growing_model_4 = 0x80044AA8; // type:func

@@ -7616,3 +7616,11 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `func_8001DE84` → `Scene_check_skip_request` (88 B, comments/locals only). Scene handlers test the pad press and the override or scene-specific flag before taking their skip path. Several stage overlays call this entry.
 - `func_8001DEE4` → `Scene_clear_spawn_tracking` (44 B, comments/locals only). Clears the tracked slot mask and the 32 saved actor words. Shared overlay callers keep the name proposed.
 - `D_800891B4` → `Scene_fade_level_steps` (60 B, data). func_8001E3F0 adds the selected halfword as a signed step, clamps to 0..255 and refreshes the palette. The linked label spans 30 halfwords.
+
+### `game_80043F34.c`
+
+- `func_80044AA0` → `StgFx_idle_growing_model_3` (8 B). `StgFx_growing_model_handlers` state 3 at 0x8008A22C takes the effect record and returns without changing it.
+- `func_80044AA8` → `StgFx_idle_growing_model_4` (8 B). `StgFx_growing_model_handlers` state 4 at 0x8008A230 takes the effect record and returns without changing it.
+- `func_8004492C` → `StgFx_idle_effect_substate_1` (8 B, proposal). `D_8008A214` row 1 at 0x8008A218 is empty. The dispatcher passes the effect record as an ObjFn argument while the definition takes no arguments.
+- `func_80044934` → `StgFx_idle_effect_substate_2` (8 B, proposal). `D_8008A214` row 2 at 0x8008A21C is empty. The dispatcher passes the effect record as an ObjFn argument while the definition takes no arguments.
+- `D_8008A378` → `StgFx_spray_phase_words` (512 B, data). The 128 words in main .data at 0x8008A378 form four 32-word tables. StgFx_refill_spray_entries selects five words per table with the scratchpad phase and a stride of ten, as checked by its PC fixture.
