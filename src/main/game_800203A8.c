@@ -2144,7 +2144,7 @@ void func_80024E94(u8 *data, s32 depth) {
 
     i = block[0];
     m = (i & 0x3F00) >> 7;
-    n = i & 0xFF;
+    n = i & 0xFF; /* the count is the header's low byte; the mask is needed (without it the asm differs by a line) */
     for (i = 0; i < n; i++) {
         ((ScratchWords *)MEMMAP_PTR(SCRATCHPAD(0x100)))->w[i] = block[1 + i];
     }
