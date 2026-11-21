@@ -1405,8 +1405,8 @@ _Static_assert(FT_SAME_TYPE(__wrap_func_80012ECC, func_80012ECC), "__wrap_func_8
 _Static_assert(FT_SAME_TYPE(__real_Cd_enqueue_6, Cd_enqueue_6), "__real_Cd_enqueue_6 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Cd_enqueue_4_id, Cd_enqueue_4_id), "__real_Cd_enqueue_4_id vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Cd_enqueue_6, Cd_enqueue_6), "__wrap_Cd_enqueue_6 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_Player_life_add, func_80043340), "__real_Player_life_add vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_Player_life_add, func_80043340), "__wrap_Player_life_add vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_80043340, func_80043340), "__real_func_80043340 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80043340, func_80043340), "__wrap_func_80043340 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8005C218, func_8005C218), "__real_func_8005C218 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_8005C218, func_8005C218), "__wrap_func_8005C218 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80063F28, func_80063F28), "__real_func_80063F28 vs its declaration");
