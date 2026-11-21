@@ -857,11 +857,11 @@ void functest_st1a_Stg_ground_check_flags(void);
 void functest_st0e_func_80106380(void);
 
 void functest_st1e_Ending_init_forward_actor(void);
-void functest_st1e_func_80101350(void);
-void functest_st1e_func_801016EC(void);
+void functest_st1e_Ending_step_kind_09_effect(void);
+void functest_st1e_Ending_step_kind_34_effect(void);
 void functest_st15_func_80101524(void);
 void functest_st15_func_801019D0(void);
-void functest_st15_func_80101B94(void);
+void functest_st15_Stg_step_kind_0a_epilogue_actor(void);
 void functest_st0b_St0b_init_oscillating_actor(void);
 void functest_st0b_func_8010B118(void);
 
@@ -983,10 +983,10 @@ void functest_st0d_func_80102068(void);
 void functest_st0d_func_80103828(void);
 void functest_st0d_func_80103474(void);
 
-void functest_st1e_func_801013FC(void);
-void functest_st1e_func_801014A8(void);
-void functest_st1e_func_80101554(void);
-void functest_st1e_func_80101798(void);
+void functest_st1e_Ending_step_kind_13_effect(void);
+void functest_st1e_Ending_step_kind_17_effect(void);
+void functest_st1e_Ending_step_kind_26_effect(void);
+void functest_st1e_Ending_step_kind_38_effect(void);
 void functest_st1d_func_80100720(void);
 void functest_st09_func_801131FC(void);
 

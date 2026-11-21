@@ -1097,9 +1097,9 @@ _Static_assert(FT_SAME_TYPE(shl_0d__Shl_append_beam_segments, Shl_append_beam_se
 FTG_D(FTG_ST15_02B8, st15__func_801002B8, (s8 a), (a), a, 0, 0)
 void func_801002B8(s8);
 _Static_assert(FT_SAME_TYPE(st15__func_801002B8, func_801002B8), "st15 lookup double type");
-FTG_D(FTG_ST1E_1E3C, st1e__func_80101E3C, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST1E_1E3C, st1e__Ending_refresh_model_and_step_actor, (StgRec * a), (a), a, 0, 0)
 void func_80101E3C(StgRec *);
-_Static_assert(FT_SAME_TYPE(st1e__func_80101E3C, func_80101E3C), "st1e step double type");
+_Static_assert(FT_SAME_TYPE(st1e__Ending_refresh_model_and_step_actor, func_80101E3C), "st1e step double type");
 /* st03's func_801007B4 (C, called by Stg_entry_setup in its own translation unit: FUNCTEST_OVL_DOUBLES; st03_Stg_entry_setup.c) */
 FTG_D(FTG_ST03_7B4, st03__func_801007B4, (void), (), 0, 0, 0)
 /* st03's func_80103AB0 and func_80103BA0 (C, called by func_80100BF8 in its own translation unit: FUNCTEST_OVL_DOUBLES; st03_func_80100BF8.c) */
@@ -1936,8 +1936,8 @@ FTG_D(FTG_ST07_OPTANIM, st07__Stg_step_optional_actor_animation, (StgRec * a), (
 FTG_D(FTG_ST07_3080, st07__func_80103080, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST07_2CCC, st07__func_80102CCC, (StgRec * a), (a), a, 0, 0)
 /* st16_Stg_init_flight_model_A.c: the tail callees of the 116 B pair */
-FTG_D(FTG_ST16_16B0, st16__func_801016B0, (u8 * a), (a), a, 0, 0)
-FTG_D(FTG_ST16_2190, st16__func_80102190, (u8 * a), (a), a, 0, 0)
+FTG_D(FTG_ST16_16B0, st16__Stg_select_flight_model_A_clip, (u8 * a), (a), a, 0, 0)
+FTG_D(FTG_ST16_2190, st16__Stg_select_flight_model_B_clip, (u8 * a), (a), a, 0, 0)
 /* st16_func_801012A0.c, st16_func_80101D24.c: the phase dispatchers and script callees of the two vertex steppers */
 FTG_D(FTG_ST16_1264, st16__func_80101264, (void *a), (a), a, 0, 0)
 FTG_D(FTG_ST16_14A4, st16__func_801014A4, (void *a, void *b, s32 c), (a, b, c), a, b, c)
