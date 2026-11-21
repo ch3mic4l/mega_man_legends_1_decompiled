@@ -592,6 +592,9 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st06 0x80117290` | `Stg_update_flyer` | func | Behaviour. `D_80125884[1]` via `func_8011710C`; dispatches flyer states, decrements timers and updates movement and contacts. |
+| `st06 0x801177D0` | `Stg_step_flyer_attack` | func | Behaviour. `D_80125890[1]`; plays the approach and attack cues, turns toward the player, moves on a timed arc and chooses a follow-up state. |
+| `st06 0x8011837C` | `Stg_step_flyer_pursuit` | func | Behaviour. `D_80125890[6]`; turns toward the player or alternate position, updates heading, altitude and speed, and selects an attack by proximity and flags. |
 | `st17 0x801121CC` | `St17_step_target_drift` | func | Behaviour. `D_8011C204[2]` in `func_80111D54`; eases drift, bobs and closes on the linked target; stores a completion bit and a colour pair. |
 | `st17 0x8010DD10` | `St17_step_point_timers` | func | Behaviour. Called by `func_8010CC54` when the point buffer enables countdowns; subtracts the encoded amounts, clears expired slots and updates the linked flags. |
 | `st08 0x801023A4` | `Stg_setup_painter_scene` | func | Behaviour. `D_8011330C[0]` in the Museum overlay. Waits for scene readiness, sets up the camera and advances to the painter actor sequence. |
