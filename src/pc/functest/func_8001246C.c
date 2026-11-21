@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic kernel words, TCB, exception names, label rows, format strings and frame state of our own.
- * Oracle: main/game/func_8001246C.s (1228 bytes), the crash screen. It copies the 16 name words at D_80010000 and the 48 words of the TCB (the PCB word at
+ * Oracle: main/game/func_8001246C.s (1228 bytes), the crash screen. It copies the 16 name words at Debug_exception_name_table and the 48 words of the TCB (the PCB word at
  * 0x108, then its first word) to the frame, takes cause (+0x98) and epc (+0x88), calls ExitCriticalSection, makes the 12 display-buffer stores, clears
  * D_80098824, calls func_80020A40, then loops: VSync(0); PutDispEnv/PutDrawEnv/DrawOTag of the current GameDB (D_80098934 reloaded each call);
  * Pads_update; the buffer flip (scratch +0 toggled, D_80098934, +0x3C); ClearOTagR of the db's 8 entries, then of the 0x1000-entry table chosen by the

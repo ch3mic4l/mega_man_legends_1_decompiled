@@ -363,7 +363,7 @@ extern CrashRow Debug_crash_header_rows[]; /* the title row, then the two break-
 extern u8 Debug_crash_hex_format[]; /* "%08x" */
 extern u16 D_800C0D92[];      /* pad bits of the second PadState record (D_800C0D68 + 0x2A): bit 0 pages, bit 0x1000 toggles */
 extern s8 D_800987D4[];
-extern u32 D_80010000[];      /* 16 PS1 addresses of the exception-code names */
+extern u32 Debug_exception_name_table[];      /* 16 PS1 addresses of the exception-code names */
 void func_80020A40(void);
 void func_80012988(u32 *cursor);
 void Debug_mem_view_draw(u32 addr, u32 mode);
@@ -385,7 +385,7 @@ s32 func_8001246C(void) {
     u8 *cur_buf;
 
     for (i = 0; i < 16; i++) {
-        names[i] = D_80010000[i];
+        names[i] = Debug_exception_name_table[i];
     }
     tcb = PS1_P(u32, *PS1_P(u32, *(u32 *)MEMMAP_PTR(PS1_KSEG0_BASE + PS1_KVAR_PCB)));
     for (i = 0; i < 48; i++) {
@@ -544,7 +544,7 @@ void Debug_mem_view_draw(u32 addr, u32 mode) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_80012BC4.c (pc_functest: the four slots' fields, the TCBs' status words, the nine routine words and the running-slot word, every other byte kept, TCB table in KSEG0 or KSEG1 form). */
-extern u32 D_80080870[]; /* the nine thread routine words (code addresses), copied verbatim into THREAD_ROUTINES */
+extern u32 Thread_routine_defaults[]; /* the nine thread routine words (code addresses), copied verbatim into THREAD_ROUTINES */
 
 /* Initializes all four thread slots and their BIOS TCB status words. Each gets its own stack and the BIOS gp.
  * Copies nine routine addresses to THREAD_ROUTINES and makes slot 0 current. */
@@ -573,7 +573,7 @@ void func_80012BC4(void) {
     }
     routine_dst = (u32 *)MEMMAP_PTR(THREAD_ROUTINES);
     for (index = 0; index < 9; index++) {
-        *routine_dst++ = D_80080870[index];
+        *routine_dst++ = Thread_routine_defaults[index];
     }
     D_801F8300[0] = THREAD_SLOTS;
 }
@@ -843,12 +843,13 @@ void Boot_init_task(TaskStateRec *rec) {
 extern s32 D_80098AAC, D_80098AB0; /* the record's other two words */
 void func_80013420(void);
 
+/* Clears the three title task record words, then requests a thread reopen at
+ * the title task entry. This is state 1 of the boot task. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
 /* m7-mainfix1: 9 differing lines, 52/64 B; independent assembly model
  * and mutant checks in src/pc/functest/main_task_controls.c. */
 /* Matching needs the D1 file-boundary decision for the Z tail after the cut window (docs/hard.md, func_800133D8). */
-/* Clears the three record words D_80098AA8, D_80098AAC and D_80098AB0, then restarts the main task at func_80013420 (func_80012F78). The argument is not read. */
 void func_800133D8(TaskStateRec *unused) {
     *(s32 *)&D_80098AA8 = 0; /* PS1-layout: the record's first word */
     D_80098AAC = 0;

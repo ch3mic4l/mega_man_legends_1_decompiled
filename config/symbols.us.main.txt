@@ -518,3 +518,5 @@ Debug_crash_hex_format = 0x800979A4;
 Scene_script_record_address = 0x800C4CEC;
 Scene_script_total_frames = 0x800C4C5C;
 Scene_script_first_selector_frames = 0x800C4C60;
+Thread_routine_defaults = 0x80080870;
+Debug_exception_name_table = 0x80010000;

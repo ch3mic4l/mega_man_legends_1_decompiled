@@ -12,7 +12,7 @@ become C in `src/main/game*.c`. Evidence is from the pinned `bin/gcc-2.7.2-psx/c
   function's position in the C file, and once the function is C its tables leave with it: cc1 emits its own.
 - Rodata splat cannot give to one function (a table read from several functions or only from `.data`) becomes an
   `INCLUDE_RODATA("<folder>", D_xxxxxxxx)` line in the C file, at the position splat picked. Main still includes
-  `D_800102B0`, a 0x610-byte table `.data` points at. The exception-name pointer table `D_80010000` has its own
+  `D_800102B0`, a 0x610-byte table `.data` points at. The exception-name pointer table `Debug_exception_name_table` has its own
   generated rodata object, `exception_names`. LOGO has no `INCLUDE_RODATA` inputs.
 - The `.rodata` subsegments name the object each range belongs to. A dotted `.rodata` entry belongs to the C
   file of the same name; an undotted `rodata` entry is an asm object of its own. The linker script then has
