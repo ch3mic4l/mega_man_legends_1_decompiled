@@ -2103,7 +2103,7 @@ s32 func_800402C4(u8 *rec);
 s32 func_80040630(u8 *rec, s32 use_edge);
 s32 func_8004030C(u8 *rec, s32 use_edge);
 s32 func_800405F4(u8 *rec);
-s32 func_80040574(u8 *rec);
+s32 Actor_try_steer_forward(u8 *rec);
 
 /* Choose an action from idle (slot 0 of D_80089FF8). Track the target, then check weapon
  * requests and movement starters against the held buttons and the newly pressed direction.
@@ -2145,7 +2145,7 @@ void Actor_action_choose_idle(u8 *rec) {
             func_800405F4(rec);
         }
     }
-    func_80040574(rec);
+    Actor_try_steer_forward(rec);
 }
 
 /* The part of an actor record (PS1-layout) that Actor_action_choose_standing reads and writes: the step byte +9, the delay halfword +0xA (its high byte +0xB is read through `rec`), the facing +0x112, the held pad word +0x11C and the button masks. */
@@ -2688,15 +2688,17 @@ s32 func_800404FC(u8 *rec, s32 use_edge) {
     return 0;
 }
 
-/* A hold counter of an actor record (PS1-layout): while the mask +0x134 is held and +0x16B has bit 1, +0x44A counts up and from 9 on, with +0x44B zero,
- * +9 = 3, +0xA = 0; otherwise the counter is cleared. */
-s32 func_80040574(u8 *rec) {
-    u8 n;
+/* Counts held modifier frames while steering is enabled. Starts action 3
+ * on the ninth frame or later when the inhibit byte is clear.
+ * Returns 1 when the action starts. */
+s32 Actor_try_steer_forward(u8 *rec) {
+    /* PS1-layout: held pad +0x11C, modifier mask +0x134, enable +0x16B, hold count +0x44A, inhibit +0x44B, action +9 and phase +0xA. */
+    u8 held_frames; /* Hold count wraps in the byte before the threshold test. */
 
     if ((*(u16 *)(rec + 0x11C) & *(u16 *)(rec + 0x134)) && (rec[0x16B] & 2)) {
-        n = rec[0x44A] + 1;
-        rec[0x44A] = n;
-        if (n >= 9 && rec[0x44B] == 0) {
+        held_frames = rec[0x44A] + 1; /* PS1-layout: held modifier frames. */
+        rec[0x44A] = held_frames; /* PS1-layout: updated hold count. */
+        if (held_frames >= 9 && rec[0x44B] == 0) { /* PS1-layout: steering inhibit. */
             rec[9] = 3;
             *(s16 *)(rec + 0xA) = 0;
             return 1;

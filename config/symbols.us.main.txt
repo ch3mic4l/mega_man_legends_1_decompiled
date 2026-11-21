@@ -502,3 +502,4 @@ Sound_pitch_step_ratio = 0x8001A63C; // type:func
 Sound_pitch_up_ratios = 0x80082C70;
 Sound_pitch_down_ratios = 0x80082CA0;
 Pool_apply_hold_flags = 0x8002F3A8; // type:func
+Actor_try_steer_forward = 0x80040574; // type:func

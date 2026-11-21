@@ -3237,3 +3237,9 @@ add rows of the table above here.
 | Address | Name | Kind | Source |
 | --- | --- | --- | --- |
 | `main 0x8002F3A8` | `Pool_apply_hold_flags` (was `func_8002F3A8`) | func | The pool walk in `func_8002EE90` uses this helper when it retains a live slot. Its fixture models the exact order of the two toggles and two sets on the hold byte at +6. |
+
+### Actor steering starter (m7-mainname5 r1)
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `main 0x80040574` | `Actor_try_steer_forward` (was `func_80040574`) | func | The idle chooser calls it after other starters. A sustained hold starts action 3, linked as `Actor_action_steer_forward` in `D_80089FA4`. |
