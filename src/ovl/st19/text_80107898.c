@@ -862,14 +862,15 @@ void func_80109874(StgRec *arg0);
  * func_8002F9C4, copies pos to +0xAC and to the fixed-point words, copies fix and pos to fix2
  * and pos2, fills the trail slots at +0xD4..+0xEC (each from the one before), sets fB4 to
  * 0x808080, adds 1 to f08, loads f0B from a row byte, calls func_80109874 and then the handler
- * D_8011802C[D_80117F14 row byte](rec). */
-void func_80108F5C(StgRec *r) {
+ * D_8011802C[D_80117F14 row byte](rec).
+ * Slot 0 of the homing projectile's state table (by f08) D_8011804C. */
+void Stg_homing_shot_init(StgRec *r) {
     SVECTOR sv;
     VECTOR dir;
     VECTOR out;
     s32 tv;
     s32 m; /* the sign-extended copy of tv, a separate s32 local: an s16 local gets another register */
-    /* unused frame slot shared with the sibling functions st06:func_8011B5F0, st0b:func_8010E8DC, st10:func_80109AA8 (in other stage overlays): the same 104 B frame, registers saved at sp+88/92/96/100, unused local area sp+36..39 */
+    /* unused frame slot shared with the sibling functions st06:Stg_homing_shot_init, st0b:Stg_homing_shot_init, st10:Stg_homing_shot_init (in other stage overlays): the same 104 B frame, registers saved at sp+88/92/96/100, unused local area sp+36..39 */
     s32 pad[8]; /* unused: the original frame is 0x20 bytes larger */
 
     STG_SET_HALF_PAIR(r->fBC, r->fBE, 0, 0);

@@ -2130,14 +2130,15 @@ extern u8 D_8011BFAC[];
 void func_80110434(StgRec *);
 extern u8 D_8011BFA8[];
 extern u32 D_8011C0C0[];
-/* The same function as st06's func_8011B5F0 (identical asm: tools/families.py). */
-void func_8010FB1C(StgRec *obj) {
+/* The same function as st06's Stg_homing_shot_init (identical asm: tools/families.py).
+ * Slot 0 of the homing projectile's state table (by f08) D_8011C0E0. */
+void Stg_homing_shot_init(StgRec *obj) {
     SVECTOR sv;
     VECTOR dir;
     VECTOR out;
     s32 tv;
     s32 m; /* the sign-extended copy of tv, a separate s32 local: an s16 local gets another register */
-    /* unused frame slot shared with the sibling functions st0b:func_8010E8DC, st10:func_80109AA8, st17:func_8010FB1C (in other stage overlays): the same 104 B frame, registers saved at sp+88/92/96/100, unused local area sp+36..39 */
+    /* unused frame slot shared with the sibling functions st0b:Stg_homing_shot_init, st10:Stg_homing_shot_init, st17:Stg_homing_shot_init (in other stage overlays): the same 104 B frame, registers saved at sp+88/92/96/100, unused local area sp+36..39 */
     s32 pad[8]; /* unused: the original frame is 0x20 bytes larger */
 
     *(u32 *)((u8 *)obj + 0xBC) = 0; /* PS1-layout */

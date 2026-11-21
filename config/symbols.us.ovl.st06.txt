@@ -121,3 +121,4 @@ Stg_route_aim_point = 0x8011FABC; // type:func
 Stg_route_walk_to_point = 0x8011FB34; // type:func
 Stg_route_point_event = 0x8011FE3C; // type:func
 Stg_route_curve_to_point = 0x80120248; // type:func
+Stg_homing_shot_init = 0x8011B5F0; // type:func

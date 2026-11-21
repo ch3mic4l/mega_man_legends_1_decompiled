@@ -2625,12 +2625,13 @@ void func_8010F1F4(StgRec *arg0);
  * f4C, f4E, f50 = vector * the D_8011B4C0 entry >> 4. Calls func_8002F9C4, copies pos into the
  * halfwords at +0xAC..+0xB0, f1C, f20, f24 = pos << 16, copies pos to the StgPos at +0x2C,
  * +0xD4, +0xDC, +0xE4, +0xEC and fix to fix2, sets fB4 = 0x808080, f08++, f0B = the D_8011B4DC
- * entry, then calls func_8010F1F4(rec) and D_8011B5F0[D_8011B4D8 entry](rec). */
-void func_8010E8DC(StgRec *rec) {
+ * entry, then calls func_8010F1F4(rec) and D_8011B5F0[D_8011B4D8 entry](rec).
+ * Slot 0 of the homing projectile's state table (by f08) D_8011B610. */
+void Stg_homing_shot_init(StgRec *rec) {
     SVECTOR direction;
     VECTOR normalized_direction;
     VECTOR transformed_direction;
-    /* unused frame slot shared with the sibling functions st06:func_8011B5F0, st10:func_80109AA8, st17:func_8010FB1C (in other stage overlays): the same 104 B frame, registers saved at sp+88/92/96/100, unused local area sp+36..39 */
+    /* unused frame slot shared with the sibling functions st06:Stg_homing_shot_init, st10:Stg_homing_shot_init, st17:Stg_homing_shot_init (in other stage overlays): the same 104 B frame, registers saved at sp+88/92/96/100, unused local area sp+36..39 */
     s32 pad[8]; /* unused: the original's frame is 0x20 bytes larger than the locals */
     s32 table_speed;
     s32 speed; /* one variable for both speeds, widened from the halfword: two variables take different registers */
