@@ -1880,29 +1880,28 @@ void func_801037CC(u8 *record_bytes) {
 
 void func_8001DCD0(u32 n);
 
-/* Per-frame function, switch on f06. 0: once func_80042238(Player_work) is nonzero, func_8001F1DC, f06 = 1 and falls into 1.
-   1: Player_work kind = 3, f09 = 1, mask 0x10 of fBD set, saved pos/fix/rot copied from the current pos/fix/rot,
-   f448 = 0x35, func_8001DCD0(0x60A), f0C = 0x2D, f06 = 2, func_8005D7C0, func_80053A08(0, 0x28).
-   2: when D_80098A58 >= 0, f06 = 3. 3: func_80042314(Player_work), this record's f00 = 0, func_8001DA8C(0x620) and (0x52D). */
-void func_801038C4(TitleCtl *ctl) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* D_8012F458[2], the attack item scene. Waits for the player to be ready, then
+ * saves the player pose and requests message 0x28. Once that message clears, it
+ * returns player control, retires the scene slot and sets flags 0x620 and 0x52D. */
+void Stg_step_attack_item_scene(TitleCtl *scene) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    switch (ctl->f06) {
+    switch (scene->f06) {
     case 0:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (func_80042238((u8 *)player) != 0) {
             func_8001F1DC();
-            ctl->f06 += 1;
+            scene->f06 += 1;
         case 1:
-            pl->kind = 3;
-            pl->f09 = 1;
-            pl->fBD |= 0x10;
-            pl->savedPos = pl->pos;
-            pl->savedFix = pl->fix;
-            pl->savedRot = pl->rot;
-            pl->f448 = 0x35;
+            player->kind = 3;
+            player->f09 = 1;
+            player->fBD |= 0x10;
+            player->savedPos = player->pos;
+            player->savedFix = player->fix;
+            player->savedRot = player->rot;
+            player->f448 = 0x35;
             func_8001DCD0(0x60A);
-            ctl->f0C = 0x2D;
-            ctl->f06 += 1;
+            scene->f0C = 0x2D;
+            scene->f06 += 1;
             func_8005D7C0();
             func_80053A08(0, 0x28);
             return;
@@ -1910,13 +1909,13 @@ void func_801038C4(TitleCtl *ctl) {
         return;
     case 2:
         if ((s32)D_80098A58 >= 0) {
-            ctl->f06 += 1;
+            scene->f06 += 1;
             return;
         }
         break;
     case 3:
-        func_80042314((u8 *)pl);
-        ctl->f00 = 0;
+        func_80042314((u8 *)player);
+        scene->f00 = 0;
         func_8001DA8C(0x620);
         func_8001DA8C(0x52D);
         break;
