@@ -503,11 +503,11 @@ void func_80012988(u32 *cursor) {
 }
 
 extern s8 D_800987D4[]; /* unsized, as in game_800485E4.c and game_8006259C.c */
-extern u8 D_800979AC[]; /* unsized: its address is an argument (the word-row format) */
-extern u8 D_800979BC[]; /* the halfword-row format */
+extern u8 Debug_memory_word_row_format[]; /* unsized: its address is an argument (the word-row format) */
+extern u8 Debug_memory_halfword_row_format[]; /* the halfword-row format */
 
 /* Memory-viewer dump: clears D_800987D4, then prints 16 rows of 8 bytes from the PS1 address addr at positions 0x5010, 0x6010, ...
- * (one text line per row): mode 0 as two words (D_800979AC), mode 1 as four halfwords (D_800979BC), mode 2 as eight bytes; any
+ * (one text line per row): mode 0 as two words, mode 1 as four halfwords, mode 2 as eight bytes; any
  * other mode prints nothing. Only func_8001246C (the 0xF0000010 event handler, FUNCTIONAL) calls it. */
 void Debug_mem_view_draw(u32 addr, u32 mode) {
     u32 row;
@@ -517,14 +517,14 @@ void Debug_mem_view_draw(u32 addr, u32 mode) {
     case 0:
         for (row = 0; row < 16; row++) {
             u32 *words = PS1_P(u32, addr + row * 8);
-            func_8001FE38((0x5000 + row * 0x1000) | 0x10, D_800979AC, (s32)(addr + row * 8),
+            func_8001FE38((0x5000 + row * 0x1000) | 0x10, Debug_memory_word_row_format, (s32)(addr + row * 8),
                           (s32)words[0], (s32)words[1]);
         }
         break;
     case 1:
         for (row = 0; row < 16; row++) {
             u16 *halves = PS1_P(u16, addr + row * 8);
-            func_8001FE38((0x5000 + row * 0x1000) | 0x10, D_800979BC, (s32)(addr + row * 8),
+            func_8001FE38((0x5000 + row * 0x1000) | 0x10, Debug_memory_halfword_row_format, (s32)(addr + row * 8),
                           halves[0], halves[1], halves[2], halves[3]);
         }
         break;
