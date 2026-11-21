@@ -125,3 +125,4 @@ Stg_route_turn_advance = 0x8010A380; // type:func
 Flutter_step_group_actor_animation = 0x80104EF4; // type:func
 Flutter_init_scene_animation_tracks = 0x80109748; // type:func
 Flutter_step_group_actor_vertical_drop = 0x801051F4; // type:func
+Stg_circle_around_start_point = 0x8010AF9C; // type:func

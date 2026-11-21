@@ -79,3 +79,4 @@ Stg_near_mode2_pick = 0x801027E0; // type:func
 Stg_near_mode7_camera_begin = 0x80103CB8; // type:func
 Stg_route_turn_advance = 0x80106F28; // type:func
 St12_spawn_flag_gated_entry_record = 0x801007B4; // type:func
+Stg_circle_around_start_point = 0x80107B44; // type:func

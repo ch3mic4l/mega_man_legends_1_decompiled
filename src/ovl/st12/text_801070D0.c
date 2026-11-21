@@ -521,9 +521,10 @@ typedef struct {
 } StgOrbit;
 PS1_LAYOUT(StgOrbit, 0x10);
 
-/* Circling movement step of a stage record: on the first call (state f08 0) it takes the position as the centre and the radius from f0D, then moves the record on a circle
- * of that radius, turning by f0E (negated when f0F is set). The handler takes the table's ObjHdr and views the record as StgMove, with the StgRec fields reached by cast. */
-void func_80107B44(ObjHdr *h) {
+/* Moves the record on a circle: the first call (f08 0) keeps the start position as the centre, the radius f0D * 10 and
+ * the turn step f0E (negated when f0F is set) in the area at +0xCC; later calls step the angle and the heading and place
+ * it on the circle; each call rebuilds the scaled matrix at +0x8C. Also in st0d, st1b. */
+void Stg_circle_around_start_point(ObjHdr *h) {
     StgMove *m = (StgMove *)h;
     StgOrbit *o = (StgOrbit *)((u8 *)(StgRec *)m + 0xCC); /* PS1-layout */
     VECTOR scale;
