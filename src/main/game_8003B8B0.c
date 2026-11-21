@@ -47,7 +47,7 @@ void func_8003B8B0(u32 *counter, u32 limit, u32 tag, s32 stage, s32 level_flag) 
     answer_pending = 1;
     record_offset = 0xC;
     for (; record_index < 0x800; record_index++, record_offset += 0xC) {
-        object_addr = *(u32 *)((u8 *)MEMMAP_PTR(STAGE_IDX) + 8 + record_offset); /* PS1-layout: the node word of record record_index, record_offset = 12 * record_index */
+        object_addr = *(u32 *)((u8 *)MEMMAP_PTR(STAGE_IDX) + 8 + record_offset); /* PS1-layout: the node word of the selected record, record_offset = 12 * record_index */
         if (object_addr == 0) {
             return;
         }
