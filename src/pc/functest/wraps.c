@@ -581,7 +581,7 @@ FTG_D(FTG_ST06_7290, st06__Stg_update_flyer, (u8 *p), (p), p, 0, 0)
 FTG_D(FTG_ST05_7490, st05__func_80117490, (StgRec *p), (p), p, 0, 0)
 FTG_D(FTG_ST05_BD0C, st05__func_8010BD0C, (StgRec *p), (p), p, 0, 0)
 FTG_D(FTG_ST05_C37C, st05__func_8010C37C, (StgRec *p), (p), p, 0, 0)
-/* St05_actor_shadow_step and func_8012B948 have functests of their own that set ft_gen_hook: their doubles answer only while
+/* St05_actor_shadow_step and St05_set_message_value_by_count have functests of their own that set ft_gen_hook: their doubles answer only while
  * ft_st05_callee_dbl is set (st05_func_8010A860 / 8012C6A0), else the self-tests would run the double. */
 int ft_st05_callee_dbl;
 void __real_st05__St05_actor_shadow_step(StgRec *p);
@@ -596,7 +596,7 @@ void st05__St05_set_message_value_by_count(StgRec *p) {
     else __real_st05__St05_set_message_value_by_count(p);
 }
 FTG_DR(FTG_ST05_BA14, st05__func_8012BA14, (StgRec *p), (p), p, 0, 0)
-/* func_8012B788 returns a byte: the double truncates the scripted result as the callee's own return would */
+/* St05_test_gate_crossed returns a byte: the double truncates the scripted result as the callee's own return would */
 u8 __real_st05__St05_test_gate_crossed(StgRec *p);
 u8 st05__St05_test_gate_crossed(StgRec *p) {
     return ft_gen_hook != NULL ? (u8)ft_gen_hook(FTG_ST05_B788, FTG_ARG(p), 0, 0) : __real_st05__St05_test_gate_crossed(p);

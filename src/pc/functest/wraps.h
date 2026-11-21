@@ -186,7 +186,7 @@ extern int ft_st05_collision_wrap; /* st05_St05_step_tossed_bounce opts into its
 extern int ft_st1a_tone_wrap; /* st1a_func_8011BA74 opts into the shared tone double */
 extern int ft_st08_wrap; /* st08_Stg_update_score_scene opts into FTG_D854 and FTG_E3F0 */
 extern int ft_st05_fade_wrap; /* st05_Stg_hit_spin_step opts into FTG_E3F0 */
-extern int ft_st05_callee_dbl; /* st05_func_8010A860 / 8012C6A0 opt into the St05_actor_shadow_step / func_8012B948 doubles */
+extern int ft_st05_callee_dbl; /* st05_func_8010A860 / 8012C6A0 opt into the St05_actor_shadow_step / St05_set_message_value_by_count doubles */
 extern int ft_st06_event_wrap; /* st06_St06_step_intro / 8011EEBC opt into FTG_E3F0 */
 extern int ft_st1a_wrap; /* gates shared main wrappers for st1a, st0e and st13 tests */
 extern u8 *ft_eae8_ret; /* st06_func_801067CC.c: what func_8001EAE8 returns while ft_st1a_wrap is set (NULL elsewhere) */

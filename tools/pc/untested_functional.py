@@ -130,7 +130,7 @@ FUNCTEST_DIR = "src/pc/functest"
 NOT_FIXTURES = {"main.c", "wraps.c", "wraps.h", "functest.h"}
 CLASSES = ("tested", "family", "caller", "untested")
 # the `$sp` helpers still asm, never listed (user 2026-10-30; reversed 2026-11-07: they get C, the main pair since m7-stayasm1)
-SP_HELPERS = {("st14", "func_8010D984"), ("st14", "func_8010D9F8"), ("st13", "func_8010D9F8")}
+SP_HELPERS = {("st14", "St14_spawn_crossing_fx"), ("st14", "func_8010D9F8"), ("st13", "func_8010D9F8")}
 REGISTRY_RE = re.compile(r'\{\s*"([^"]+)"\s*,\s*(functest_\w+)\s*\}')
 COMMENT_RE = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)
 STRING_RE = re.compile(r'"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\'')

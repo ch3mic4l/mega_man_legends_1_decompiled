@@ -1001,7 +1001,7 @@ void func_801295FC(StgRec *arg0);
 void func_80129648(StgRec *arg0);
 void func_80129670(StgRec *h);
 void func_801296F4(StgRec *arg0);
-void func_80129714(void *);
+void St1a_draw_packet_row(void *);
 void func_80129810(StgFx *arg0);
 void func_80129A04(StgRec *arg0);
 void func_80129A24(StgFx *arg0);
