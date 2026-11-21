@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic record bytes, heights and collision return masks.
- * func_8010DB84.s resets FLAG_OFF before collision(), reloads lb +74 after it,
+ * Stg_ground_check_flags.s resets FLAG_OFF before collision(), reloads lb +74 after it,
  * compares the height return with lh +2E after ground(), and reloads +75
  * and all backup motion bytes before restoring. Five scripted callee-effect
  * scenarios also check flag-word reloads and entry-time f54 preservation. */
@@ -10,7 +10,7 @@
 #include "runtime.h"
 #include <string.h>
 #include <stdint.h>
-void st09__func_8010DB84(StgRec *);
+void st09__Stg_ground_check_flags(StgRec *);
 #define REC 0x140000u
 #define FLAG_OFF 0x35C
 #define SNAP_OFF 0x20
@@ -48,7 +48,7 @@ static long long probe(int kind,long long a,long long b,long long c) {
     }
     return stage==0?collision:ground;
 }
-void functest_st09_func_8010DB84(void) {
+void functest_st09_Stg_ground_check_flags(void) {
     static const u8 bytes[]={0,1,128,255};
     static const s32 heights[]={-32769,-32768,-1,0,1,32767,32768,65536};
     static const s16 targets[]={-32768,-1,0,1,32767};
@@ -85,7 +85,7 @@ void functest_st09_func_8010DB84(void) {
         /* PS1-layout: byte offsets below view the complete expected_record object. */
         if(RESTORE_F54)memcpy(expected+0x54,initial+0x54,2);
         memcpy(ps1ram+REC,initial,sizeof(initial));calls=0;
-        st09__func_8010DB84((StgRec *)(ps1ram+REC));
+        st09__Stg_ground_check_flags((StgRec *)(ps1ram+REC));
         FT_CHECK(calls==needed);FT_CHECK(memcmp(ps1ram+REC,expected,sizeof(expected_record))==0);
     }
     ft_gen_hook=NULL;memcpy(ps1ram+REC,saved,sizeof(saved));

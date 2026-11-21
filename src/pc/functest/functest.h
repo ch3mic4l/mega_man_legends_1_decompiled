@@ -766,7 +766,7 @@ void functest_st09_func_80116104(void);
 
 void functest_st09_func_801161E0(void);
 
-void functest_st09_func_8010DB84(void);
+void functest_st09_Stg_ground_check_flags(void);
 
 void functest_st09_Stg_actor_reaction_begin(void);
 
@@ -775,7 +775,7 @@ void functest_st09_Stg_actor_reaction_begin(void);
 void functest_st09_Stg_actor_variant_init(void);
 
 
-void functest_st09_func_8010F8E8(void);
+void functest_st09_Stg_enemy_hit_step(void);
 
 void functest_st09_func_8010D6EC(void);
 void functest_st09_func_8010E94C(void);
@@ -802,7 +802,7 @@ void functest_st1d_func_8010253C(void);
 void functest_st14_func_8010BCD8(void);
 
 void functest_st1d_func_8010E278(void);
-void functest_st09_func_8010BED8(void);
+void functest_st09_Stg_chase_player_timed(void);
 void functest_st0e_func_80103710(void);
 void functest_st14_func_8010A02C(void);
 void functest_st1d_func_8010965C(void);

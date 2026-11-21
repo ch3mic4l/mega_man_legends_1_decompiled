@@ -106,7 +106,7 @@ void func_8010E2C8(StgRec *);
 void func_8010E208(StgRec *arg0);
 void func_8010E3B0(StgRec *arg0);
 void func_8010E460(StgRec *arg0);
-s32 func_8010F8E8();
+s32 Stg_enemy_hit_step();
 extern u32 D_8011E110[];
 void func_8010EA34(StgRec *arg0);
 s8 func_8010FA68();

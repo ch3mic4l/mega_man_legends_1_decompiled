@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic descriptors, health/counters and scripted bearings.
- * func_8010F8E8.s saves the descriptor limit before calls, but reloads
+ * Stg_enemy_hit_step.s saves the descriptor limit before calls, but reloads
  * counter/health after bearing and the hit word/flags after sound.
  * Five callee-effect modes distinguish those lifetimes. Sound IDs are
  * recorded as full words, matching the callee's s32 parameter. The root
@@ -12,7 +12,7 @@
 #include "ovl/stgrec.h"
 #include "runtime.h"
 #include <string.h>
-s32 st09__func_8010F8E8(StgRec *);
+s32 st09__Stg_enemy_hit_step(StgRec *);
 extern u32 D_80098844;
 #define REC 0x140000u
 #define TABLE 0x150000u
@@ -50,7 +50,7 @@ static void sound(s32 id,void *p){
     FT_CHECK(memcmp(ps1ram+REC,before[1],sizeof(StgRec))==0 && memcmp(ps1ram+DESC,desc_before[1],16)==0);
     call_effects(ps1ram+REC,ps1ram+DESC,1);
 }
-void functest_st09_func_8010F8E8(void){
+void functest_st09_Stg_enemy_hit_step(void){
     static const u32 steps[]={0,1,0x100,((1u<<24)-1u),0x10000,0x20000,0x40000,0x80000,0x100000,0x200000,0x400000,0x800000},masks[]={0,0x04000000,0x08000000,0x10000000,0x20000000,0x38000000,(1u<<31),0x09000000,0x0a000000,0x0c000000,0x48000000,((1u<<31)|0x08000000u)};
     static const u16 halves[]={0,1,32767,32768,65535};
     static const u8 limits[]={0,1,255},indices[]={0,255};
@@ -82,7 +82,7 @@ void functest_st09_func_8010F8E8(void){
             if(hit&0xffff0000u)hit+=0x800;
             put32(expected+0x354,hit&0xffffu);
         }
-        memcpy(ps1ram+REC,initial,sizeof(initial));calls=0;actual=st09__func_8010F8E8((StgRec *)(ps1ram+REC));
+        memcpy(ps1ram+REC,initial,sizeof(initial));calls=0;actual=st09__Stg_enemy_hit_step((StgRec *)(ps1ram+REC));
         FT_CHECK(actual==want && calls==(active?2:0));
         FT_CHECK(memcmp(ps1ram+REC,expected,sizeof(expected))==0 && memcmp(ps1ram+DESC,desc_expected,16)==0);
         FT_CHECK(D_80098844==PS1_A(ps1ram+TABLE) && memcmp(ps1ram+TABLE,table_expected,sizeof(table_expected))==0);
