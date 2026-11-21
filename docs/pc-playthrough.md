@@ -1138,7 +1138,7 @@ x800..x900, f1/f2, t1/t2).
 - The buster here (`bi` 7.2.2.1): range `func_80037634(pl, 1)` = 26 frames at 100 units a frame (reach 2600), so reach is not it.
 - Only one shot lives at a time: firing again removes the previous shot. pcplay22's continuous fire killed every shot at age 6..7.
 - A locked shot gets byte +3 = 0x80. (pcplay23 read its target words +0xBC/+0xC0 as 0 and concluded it does not home; that
-  was the probe reading them at the pass boundary, after `func_80035508` clears them. The shot does home: m7-pcplay25, below.)
+  was the probe reading them at the pass boundary, after `Nearobj_project_and_clear_vertices` clears them. The shot does home: m7-pcplay25, below.)
   With R2 the pitch follows the lock target's elevation from 0 in growing steps (4, 8, 12, ...: about 15 frames to the
   clamp 0x1C0, about 39 degrees); without a target R2+DOWN raises it the same way (R2 alone first: R2+DOWN while running walks).
   The lock lands 8..12 frames after the spawn, inside the 1280 depth window only.
@@ -1214,16 +1214,16 @@ fired with a lock row takes a slot (`Player_start_hit_effect` -> `Nearobj_slot_t
 `D_800BE478[k]`, the same bit in the target's mask word (the Servbot's +0x340, the word after its hit word +0x33C), byte +3 =
 0x80. Every frame the Servbot registers its hit sphere (`func_800341BC` at the end of `text_80103168.c`'s frame) and, for each
 slot bit in its mask, copies that sphere's centre into the slot's shot at +0xBC (x, y) / +0xC0 (z). The shot's step
-(`func_80043A8C`) steers toward it while byte +0xB is below 9, and `func_80035508` zeroes both words later in the frame.
+(`func_80043A8C`) steers toward it while byte +0xB is below 9, and `Nearobj_project_and_clear_vertices` zeroes both words later in the frame.
 So the words are 0 at every pass boundary on both backends. Measured the same way on both, with no PC bug:
-- PC (gdb breakpoints on `func_80043A8C`, `func_80035508`, `Nearobj_slot_take`; a cut of pcplay23's r300 presses, card
+- PC (gdb breakpoints on `func_80043A8C`, `Nearobj_project_and_clear_vertices`, `Nearobj_slot_take`; a cut of pcplay23's r300 presses, card
   `card-road-stage10`): slot 0 taken at 8169 by the shot at 0x800BFB20 for the row 0x9F444 (the hit word +0x33C of the Servbot at 0x8009F108);
   at the shot's steps 8171 and 8172 +0xBC/+0xC0 = 0xFCF5E320 / 0x00001E2B, the carrier's sphere (-7392, -779, 7723).
 - Redux (`jev_play.py replay --wwatch` on `D_80098798`, `D_800BE478`, the shot slots' +0, +0xBC..+0xC3, the same card, a
   hold-R2 file firing every 24 passes): at 8571 `Nearobj_slot_take` sets `D_80098798` 0x000000FF -> 0x800000FF and
   `D_800BE478[0]` = 0x800BFB20 (pc 0x80035490, 0x800354A8), byte +3 = 0x80 (pc 0x8003579C). From 8572, every pass:
   `func_800341BC` (pc 0x800342DC / 0x800342E4, ra 0x801043A0 in the Servbot frame) writes 0xFCF5E0C9 / 0x000019B3, then
-  `func_80035508` (pc 0x800355AC / 0x800355B8) writes 0 / 0.
+  `Nearobj_project_and_clear_vertices` (pc 0x800355AC / 0x800355B8) writes 0 / 0.
 The two runs are not one game state (by 8100 the PC is at (-6993, 7867) and Redux at (-7555, 6078): the r300 presses come from
 a PC live driver), so this is the mechanism on both, not one pass compared.
 

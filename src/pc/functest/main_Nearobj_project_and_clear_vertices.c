@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols and values chosen by hand. */
-/* Equivalence test of the FUNCTIONAL `func_80035508` (src/main/game_8003545C.c): the GTE pass over the marked near objects. The expectation is a hand model of the asm
- * (func_80035508.s), run on the real GTE as the oracle of RTPS:
+/* Equivalence test of the FAKEMATCH `Nearobj_project_and_clear_vertices` (src/main/game_8003545C.c): the GTE pass over the marked near objects. The expectation is a hand model of the asm
+ * (Nearobj_project_and_clear_vertices.s), run on the real GTE as the oracle of RTPS:
  *
  *   - the eight scratchpad words 0x08..0x24 go into control registers 0..7 (lw + ctc2 each) BEFORE the mask test, so they are loaded even when no object is marked;
  *   - bits = D_80098798 & -0x100; zero returns at once (a mask with only its low byte set: control registers loaded, no RTPS, no store);
@@ -21,7 +21,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_80035508(void);
+void Nearobj_project_and_clear_vertices(void);
 
 #define MARK 0x00098798u  /* D_80098798 */
 #define SLOTS 0x000BE478u /* D_800BE478[24]: PS1 addresses of the objects */
@@ -141,7 +141,7 @@ static void run_case(const char *name, u32 mark, int v) {
     model();
     snap(&want);
     setup(mark, v);
-    func_80035508();
+    Nearobj_project_and_clear_vertices();
     snap(&got);
     for (i = 0; i < 32; i++) {
         if (want.data[i] != got.data[i]) {
@@ -163,7 +163,7 @@ static void run_case(const char *name, u32 mark, int v) {
     }
 }
 
-void functest_main_func_80035508(void) {
+void functest_main_Nearobj_project_and_clear_vertices(void) {
     u32 i, n;
 
     nfail = 0;
@@ -192,12 +192,12 @@ void functest_main_func_80035508(void) {
     run_case("every third", n, 1);
     /* the model's own sanity: in "all" every object's two words end 0 and the RTPS ran (SZ3 is not the seeded 0x444) */
     setup(0xFFFFFF00u, 0);
-    func_80035508();
+    Nearobj_project_and_clear_vertices();
     for (i = 0; i < NOBJ; i++) {
         FT_CHECK(rd32(OBJS + i * 0x100 + 0xBC) == 0 && rd32(OBJS + i * 0x100 + 0xC0) == 0);
         FT_CHECK(rd32(OBJS + i * 0x100 + 0xB8) == 0x01010101u * (0xA0u + i));
         FT_CHECK(rd32(OBJS + i * 0x100 + 0xC4) == 0x01010101u * (0xA0u + i));
     }
     FT_CHECK(pc_gte_mfc2(19) != 0x444);
-    printf("func_80035508: %s\n", nfail == 0 ? "ok" : "FAIL");
+    printf("Nearobj_project_and_clear_vertices: %s\n", nfail == 0 ? "ok" : "FAIL");
 }

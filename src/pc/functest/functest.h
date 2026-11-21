@@ -258,7 +258,7 @@ void functest_Fx_grid_draw(void);
 void functest_Start_select_main_step(void);
 void functest_Camera_start_player(void);
 void functest_Camera_move_start(void);
-void functest_main_func_80035508(void);
+void functest_main_Nearobj_project_and_clear_vertices(void);
 void functest_main_func_80039B80(void);
 void functest_Screen_curtain_draw(void);
 void functest_Nearobj_mask_clear(void);
