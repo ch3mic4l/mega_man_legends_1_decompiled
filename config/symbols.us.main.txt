@@ -366,3 +366,4 @@ Load_copy_halfword = 0x8001DDC0; // type:func
 Motion_init_object = 0x80014AC0; // type:func
 Motion_dispatch_object = 0x800153EC; // type:func
 Motion_release_object = 0x800153CC; // type:func
+Scene_spawn_list_entry = 0x8001DFEC; // type:func

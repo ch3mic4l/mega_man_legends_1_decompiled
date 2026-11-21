@@ -96,7 +96,7 @@ extern u32 D_800C4C6C[]; /* extent unknown; incomplete array preserves absolute 
 extern u32 D_800ACD40[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 /* Spawns every record of the spawn list `list` (word 0 = the count, word 1 = the address of its 0x14-byte records) with func_8001EAE8 and, for each, copies the slot's actor address (the record's
- * byte 0 picks the slot) from D_800C4C6C to D_800ACD40, clears bit 5 of the actor's byte 6 and flags the slot in the mask D_800988E8 (bit 31 - slot); the loop of func_8001DFEC.
+ * byte 0 picks the slot) from D_800C4C6C to D_800ACD40, clears bit 5 of the actor's byte 6 and flags the slot in the mask D_800988E8 (bit 31 - slot); the loop of Scene_spawn_list_entry.
  * Codegen: the dead store `zero = 0` in the loop test and the record address as a u32 sum are what give the registers (found by the permuter, then by hand); `i` is an s16 (an s32 gives 41 differing lines, 204 B instead of 220 B). */
 void func_8001DF10(void *data) {
     u32 *list = data;
@@ -121,52 +121,52 @@ void func_8001DF10(void *data) {
     }
 }
 
-/* Spawns spawn record `idx` of the list `list` (the address of its 0x14-byte records is the word +4) with func_8001EAE8, flags its table slot in the mask D_800988E8 (bit 31 - slot) and
- * copies the slot's actor address from D_800C4C6C to D_800ACD40. */
-void func_8001DFEC(u32 *list, s32 idx) {
-    u8 *recs = PS1_P(u8, list[1]);
-    s32 slot = (recs + idx * 0x14)[0]; /* PS1-layout: 0x14-byte records */
-    u32 word;
+/* Spawns one 0x14-byte entry of the scene's actor list through func_8001EAE8.
+ * Saves the actor address for release and sets the slot's bit in D_800988E8. */
+void Scene_spawn_list_entry(u32 *list, s32 index) {
+    u8 *records = PS1_P(u8, list[1]);
+    s32 slot = (records + index * 0x14)[0]; /* PS1-layout: 0x14-byte records */
+    u32 actor_addr;
 
-    func_8001EAE8(recs + idx * 0x14);
-    word = D_800C4C6C[slot];
+    func_8001EAE8(records + index * 0x14);
+    actor_addr = D_800C4C6C[slot];
     D_800988E8 |= (1U << 31) >> slot;
-    D_800ACD40[slot] = word;
+    D_800ACD40[slot] = actor_addr;
 }
 
-/* Walks the mask D_800988E8 (bit 31 - slot; func_8001DFEC sets them) from slot 0 up while it is not empty: for a flagged slot, the actor D_800ACD40[slot] is set to
- * state 2 (byte 8) and its handler is called, picked from the scratchpad tables 0x58 / 0x5C (by the bytes +2 and +4), 0x60 and 0x6C (by +2) for the classes 0x20, 0x40,
- * 0x60 and 0xE0 of its animation set (byte +1); class 0x20 with byte +2 = 0x10 is released with func_80031824 instead. The slot's bit is cleared after. */
+/* Releases the actors tracked by D_800988E8, from slot 0 upward.
+ * Sends the actor to its class-specific release handler, then clears the slot bit.
+ * The class 0x20 kind 0x10 actor goes directly to the pool release helper. */
 void func_8001E068(void) {
     s32 slot = 0;
 
     if (D_800988E8 != 0) {
         do {
             if (D_800988E8 & ((1U << 31) >> slot)) {
-                ObjHdr *o = PS1_P(ObjHdr, D_800ACD40[slot]);
-                u8 *rec = (u8 *)o; /* PS1-layout: the bytes +1 and +8 of the actor */
-                s32 class = func_8002FE74(rec[1]); /* PS1-layout */
+                ObjHdr *actor = PS1_P(ObjHdr, D_800ACD40[slot]);
+                u8 *actor_bytes = (u8 *)actor; /* PS1-layout: the bytes +1 and +8 of the actor */
+                s32 class = func_8002FE74(actor_bytes[1]); /* PS1-layout */
 
                 switch (class) {
                 case 0x40:
-                    rec[8] = 2; /* PS1-layout */
-                    PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)))[o->kind])[o->sub])(o);
+                    actor_bytes[8] = 2; /* PS1-layout */
+                    PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)))[actor->kind])[actor->sub])(actor);
                     break;
                 case 0x20:
-                    if (o->kind != 0x10) {
-                        rec[8] = 2; /* PS1-layout */
-                        PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[o->kind])[o->sub])(o);
+                    if (actor->kind != 0x10) {
+                        actor_bytes[8] = 2; /* PS1-layout */
+                        PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[actor->kind])[actor->sub])(actor);
                     } else {
-                        func_80031824(rec);
+                        func_80031824(actor_bytes);
                     }
                     break;
                 case 0x60:
-                    rec[8] = 2; /* PS1-layout */
-                    PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[o->kind])(o);
+                    actor_bytes[8] = 2; /* PS1-layout */
+                    PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[actor->kind])(actor);
                     break;
                 case 0xE0:
-                    rec[8] = 2; /* PS1-layout */
-                    PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)))[o->kind])(o);
+                    actor_bytes[8] = 2; /* PS1-layout */
+                    PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)))[actor->kind])(actor);
                     break;
                 }
                 D_800988E8 &= ~((1U << 31) >> slot);
@@ -176,34 +176,34 @@ void func_8001E068(void) {
     }
 }
 
-/* The body of func_8001E068's loop for the single slot `slot`: if the slot's bit is set in the mask D_800988E8, the actor D_800ACD40[slot] is dispatched on its animation-set class
- * (the same tables and the same release of class 0x20 with byte +2 = 0x10 as there) and the bit is cleared. */
-void func_8001E20C(s32 slot_arg) {
-    s8 slot = slot_arg; /* the asm narrows the argument to a byte (sll/sra 24) */
+/* Releases one tracked actor using the class dispatch from func_8001E068.
+ * If the narrowed slot index is marked in D_800988E8, clear its bit after dispatch. */
+void func_8001E20C(s32 slot_index) {
+    s8 slot = slot_index; /* the asm narrows the argument to a byte (sll/sra 24) */
     if (D_800988E8 & ((1U << 31) >> slot)) {
-        ObjHdr *o = PS1_P(ObjHdr, D_800ACD40[slot]);
-        u8 *rec = (u8 *)o; /* PS1-layout: the bytes +1 and +8 of the actor */
+        ObjHdr *actor = PS1_P(ObjHdr, D_800ACD40[slot]);
+        u8 *actor_bytes = (u8 *)actor; /* PS1-layout: the bytes +1 and +8 of the actor */
 
-        switch (func_8002FE74(rec[1])) { /* PS1-layout */
+        switch (func_8002FE74(actor_bytes[1])) { /* PS1-layout */
         case 0x40:
-            rec[8] = 2; /* PS1-layout */
-            PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)))[o->kind])[o->sub])(o);
+            actor_bytes[8] = 2; /* PS1-layout */
+            PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)))[actor->kind])[actor->sub])(actor);
             break;
         case 0x20:
-            if (o->kind != 0x10) {
-                rec[8] = 2; /* PS1-layout */
-                PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[o->kind])[o->sub])(o);
+            if (actor->kind != 0x10) {
+                actor_bytes[8] = 2; /* PS1-layout */
+                PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[actor->kind])[actor->sub])(actor);
             } else {
-                func_80031824(rec);
+                func_80031824(actor_bytes);
             }
             break;
         case 0x60:
-            rec[8] = 2; /* PS1-layout */
-            PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[o->kind])(o);
+            actor_bytes[8] = 2; /* PS1-layout */
+            PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[actor->kind])(actor);
             break;
         case 0xE0:
-            rec[8] = 2; /* PS1-layout */
-            PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)))[o->kind])(o);
+            actor_bytes[8] = 2; /* PS1-layout */
+            PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)))[actor->kind])(actor);
             break;
         }
         D_800988E8 &= ~((1U << 31) >> slot);

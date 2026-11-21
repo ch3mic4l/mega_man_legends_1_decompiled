@@ -7548,3 +7548,11 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `func_80014AC0` → `Motion_init_object` (268 B). The first entry of D_80082104 loads the object's bank and script, then begins motion or selects the release state.
 - `func_800153EC` → `Motion_dispatch_object` (60 B). D_800808A0 dispatches through it to D_80082104 using the object's state byte and motion record.
 - `func_800153CC` → `Motion_release_object` (32 B). The last entry of D_80082104 invokes the slot release helper `func_80031824`.
+
+### `game_8001DDE4.c`
+
+- `func_8001E068` → `Scene_release_spawned_actors` (420 B, proposal with comments and locals). Walks D_800988E8 and releases each tracked actor through its class-specific handler. The st19 and st1b callers are in overlay units.
+- `func_8001E20C` → `Scene_release_spawned_actor` (388 B, proposal with comments and locals). Releases one actor tracked by D_800988E8 and clears its bit. Callers include the st08, st11, st12, st19 and st1b overlays.
+- `func_8001DFEC` → `Scene_spawn_list_entry` (124 B). Calls `func_8001EAE8` for the selected spawn entry and records the actor in the table and mask consumed by `func_8001E068`.
+- `func_8001E7E4` → `Camera_set_motion_position` (44 B, proposal). Stores the position triple that the camera worker `func_8001E550` reads and that `func_8001E6C0` initializes. The signed left shifts flagged by extentlint need a separate body edit.
+- `func_8001E810` → `Camera_set_motion_angles` (44 B, proposal). Stores the three words that `func_8001E6C0` initializes from the camera’s 12-bit angles. The signed left shifts flagged by extentlint need a separate body edit.
