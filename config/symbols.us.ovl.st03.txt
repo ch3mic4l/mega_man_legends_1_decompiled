@@ -66,3 +66,4 @@ Stg_step_forest_approach_player = 0x801048E0; // type:func
 Stg_step_forest_cued_actor = 0x8010CB4C; // type:func
 Stg_setup_area_locks = 0x801007B4; // type:func
 Stg_check_forest_scene_trigger = 0x80100F54; // type:func
+Stg_step_forest_actor_footsteps = 0x8010B858; // type:func

@@ -1721,6 +1721,7 @@ What happens elsewhere (measured on the loader rename):
 | `st0e 0x8010381C` | `Stg_state_tint_step` | func | m7-names54 r1. Runs the stage record’s state handler and advances the packed tint or counts down its hold. The 272 B body shares the master family name from st13. |
 | `st08 0x80108040` | `Stg_init_animated_object` | func | m7-remh0b r1: Initializes the animated object from the first table entry and stores its continuation table. |
 | `st03 0x8010B6D0` | `Stg_init_fixed_position_object` | func | m7-remh0b r1: Initializes the stage object at a fixed position and facing, then starts animation zero. |
+| `st03:func_8010B858` | `Stg_step_forest_actor_footsteps` | func | Behaviour (m7-stgsingle6 r1). In Forest (docs/stages.md), D_801170B8[2] via func_8010B930, after the same table's row 1 starts scene 0x1F. Moves along the actor's heading, takes ground height and plays cue 0x10D every eight ticks while moving. |
 | `st08 0x80106254` | `Stg_init_inward_slide` | func | m7-remh0b r1: Initializes a mover from a random side facing inward and allocates its helper. |
 | `st08 0x801055A4` | `Stg_init_paired_mover` | func | m7-remh0b r1: initializes the side-dependent mover and its linked helper; observed behaviour. |
 | `st17 0x80102A44` | `func_80102A44` (retained) | func | m7-rul111h r1: spark packet; primitive identity unproven. Readable parameters/locals; [log](naming-log.md#m7-rul111h-r1). |
