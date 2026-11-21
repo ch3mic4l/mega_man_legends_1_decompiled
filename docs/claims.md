@@ -1359,6 +1359,8 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle9 r1: st05 text_80113E6C.c 801160F8, St05_select_adjacent_route_exit and direct references | in progress |
 | farmhits (lane1) | m7-stgsingle9 r1: st00 text.c 80100A94, St00_step_title_actor_cues and direct references | in progress |
 | farmhits (lane1) | m7-stgsingle9 r1: st0d text_80104C9C.c 80107EF8, St0d_init_camera_scene_actor and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st05 text_8011A194.c 8011DE74, kind 9 initialization and direct fixture references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st0b text_8010A110.c 8010B118, scene variant initialization and direct fixture references | in progress |
 
 ## Coordination point: `game_80037534.c`
 
