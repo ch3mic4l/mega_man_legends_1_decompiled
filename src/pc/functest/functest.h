@@ -608,7 +608,7 @@ void functest_st06_func_80114F48(void);
 void functest_st19_func_80104E94(void);
 void functest_st06_func_80115F34(void);
 void functest_st06_Stg_child_refresh_or_release(void);
-void functest_st06_func_80114DC4(void);
+void functest_st06_Stg_step_saved_path_return(void);
 void functest_st19_func_80113460(void);
 void functest_st06_Stg_advance_player_entry1(void);
 void functest_st06_Stg_advance_player_entry4(void);

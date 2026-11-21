@@ -9,7 +9,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st06__func_80114DC4(StgRec *);
+void st06__Stg_step_saved_path_return(StgRec *);
 static u8 *active;
 static u8 expected[sizeof(StgRec)];
 static unsigned phase;
@@ -49,7 +49,7 @@ static void model(void) {
     }
     put32(expected + 0x2DC, expected[0xB]);
 }
-void functest_st06_func_80114DC4(void) {
+void functest_st06_Stg_step_saved_path_return(void) {
     static const s8 signs[] = {-128, -1, 0, 1, 127};
     static const s16 speeds[] = {-32768, -4096, -1, 0, 1, 4096, 32767};
     u8 saved[sizeof(StgRec)];
@@ -75,7 +75,7 @@ void functest_st06_func_80114DC4(void) {
                 memcpy(active, expected, sizeof expected);
                 model();
                 phase = 0;
-                st06__func_80114DC4((StgRec *)active);
+                st06__Stg_step_saved_path_return((StgRec *)active);
                 FT_CHECK(phase == 2 && memcmp(active, expected, sizeof expected) == 0);
             }
     ft_gen_hook = oldgen;

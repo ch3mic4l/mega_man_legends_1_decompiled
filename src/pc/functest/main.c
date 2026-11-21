@@ -722,7 +722,7 @@ static const struct {
     {"st19_func_80104E94", functest_st19_func_80104E94},
     {"st06_func_80115F34", functest_st06_func_80115F34},
     {"st06_Stg_child_refresh_or_release", functest_st06_Stg_child_refresh_or_release},
-    {"st06_func_80114DC4", functest_st06_func_80114DC4},
+    {"st06_Stg_step_saved_path_return", functest_st06_Stg_step_saved_path_return},
     {"st19_func_80104548", functest_st19_func_80104548},
     {"st0e_func_80105228", functest_st0e_func_80105228},
     {"st0e_func_80107C94", functest_st0e_func_80107C94},

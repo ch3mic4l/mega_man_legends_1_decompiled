@@ -37,3 +37,5 @@ Stg_step_scene_actor_flight = 0x80116DD4; // type:func
 Stg_step_raid_progress_cues = 0x8011B164; // type:func
 Stg_step_scene_dialog_actor = 0x801125AC; // type:func
 Stg_step_scene_walk_cues = 0x80113EA0; // type:func
+Stg_step_contact_approach = 0x80114B30; // type:func
+Stg_step_saved_path_return = 0x80114DC4; // type:func
