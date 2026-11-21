@@ -272,7 +272,7 @@ void func_80107384(u8 *record_bytes);
 extern u32 D_8011C184[];
 extern s16 D_8011C1C0, D_8011C1C2, D_8011C1C4, D_8011C1C6;
 s32 func_8010C294(StgRec *);
-s32 func_8010C35C(StgRec *);
+s32 Stg_take_hit_stagger_or_defeat(StgRec *);
 /* The sub-record at 0x4E0 as these handlers use it (PS1-layout, the whole +0x4E0..+0x51F extent: a view, since other overlays view StgRec.f4E0 differently): flags at 0, a
  * frame countdown at 4, a word at 8, a countdown at 0xA, the damage word at 0x14, two countdowns at 0x34 and 0x36, the scene flag at 0x3C, the ground height at 0x3E. */
 typedef struct {
@@ -295,7 +295,7 @@ typedef struct {
 PS1_LAYOUT(StgLiftSub, 0x40);
 #define LIFT_SUB(o) ((StgLiftSub *)((u8 *)(o) + 0x4E0)) /* PS1-layout */
 /* The per-frame state step of an actor slot whose group sits at +0x4E0 (PS1-layout; the twin of func_80102600, whose group is at +0x328, with the state handler row
- * D_8011C184): group flag 0x20 makes flag 0x10 follow func_8003648C on the group's +0x24; with group flag 2, func_8010C35C takes the hit when record bit 7 of +3 or the
+ * D_8011C184): group flag 0x20 makes flag 0x10 follow func_8003648C on the group's +0x24; with group flag 2, Stg_take_hit_stagger_or_defeat takes the hit when record bit 7 of +3 or the
  * scene flag in the group halfword +0x3C is set; in stage 0, with hit points above 0 and group flag 0x40 clear, a record that has left the box D_8011C1C0.. (x and z
  * distance as unsigned against the extents) goes to state 0xB and sets flag 0x40. The handler D_8011C184[byte +9] runs, and with group flag 1 (the state is done) the
  * next state follows: 4 goes to 5 (flag 0x10 set) or 0xA, 0 and 10 to 5 or 0, 11 to 1, 5 to 3, 6 to 8 to 5 while the hit points are above 0 or else spawn the effect
@@ -311,7 +311,7 @@ void func_8010A9C8(StgRec *obj) {
         sub->flags &= 0xFFEF;
     }
     if ((sub->flags & 2) && ((obj->f03 & 0x80) || Sce_flag_test((u32)sub->f3C) != 0)) {
-        func_8010C35C(obj);
+        Stg_take_hit_stagger_or_defeat(obj);
     }
     if (Game_stage[0] == STAGE_OPENING_RUIN) {
         u32 dx = obj->pos.x - D_8011C1C0;
@@ -1112,13 +1112,11 @@ typedef struct {
 } StgSub4E0;
 PS1_LAYOUT(StgSub4E0, 0x0C);
 
-/* The damage step of the +0x4E0 actor slot: the 24-bit amount in the word at group +0x14 (nothing to do when it is 0; 0xA3 sounds without a
- * damage flag in bits 27..29) is taken from the life +0x6E (+0xB2 keeps the old value); when it runs out, group flag 4 is set and flag 2 cleared and the
- * amount becomes the descriptor's byte +9 times 16 (descriptor = table D_8009884C[type +2], row (s8)+0xD). Flag 4 set: that amount is added to the
- * halfword group +0xA, and once it reaches the descriptor's byte +9 times 16 the slot dies (sound 0xA2, the state +9 goes to 6 or 7, or, in the
- * three states 4, 5 and 10, to the effect record and the pool release when neither height probe equals +0x16); below that sound 0xA0. Flag 4 clear:
- * sound 0xA0 or 0xA2 by the same compare, nothing added. All paths that took the amount end with +0x15E = 0x7FFF. Always returns 1. */
-s32 func_8010C35C(StgRec *rec) {
+/* Hit test on the hit word at +0x4F4 (low 24 bits the damage, mask 0x38000000 a real hit): takes it from f6E; once f6E
+ * is gone the hits add up in f0A, and at the kind's threshold the actor staggers (f09 6 or 7) or, in the air, bursts,
+ * is released and drops a pickup row (func_8003187C, func_80047228); sounds 0xA0..0xA3, flash f15E 0x7FFF. Returns 1.
+ * Also in st13. */
+s32 Stg_take_hit_stagger_or_defeat(StgRec *rec) {
     StgSub4E0 *sub = (StgSub4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout */
     u32 hitword = *(u32 *)((u8 *)rec + 0x4F4); /* PS1-layout */
     s32 dmg = hitword & 0x00FFFFFF; /* the low 24 bits of the word are the damage (not an OT link) */

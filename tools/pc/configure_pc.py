@@ -320,7 +320,7 @@ FUNCTEST_GEN_WRAPS = ["func_80033500", "func_800177CC", "func_8005D7C0", "Stage_
                       "func_800341BC", "func_8003430C", "func_80036478", "func_8002F9C4",
                       # st1d Stg_actor_variant_init_alt's test (src/pc/functest/st1d_Stg_actor_variant_init_alt.c): the colour-table reset
                       "func_8003354C",
-                      # st00 func_8010C35C's test (src/pc/functest/st00_func_8010C35C.c): the height probe
+                      # st00 Stg_take_hit_stagger_or_defeat's test (src/pc/functest/st00_Stg_take_hit_stagger_or_defeat.c): the height probe
                       "func_80049448",
                       # func_80016798's test (src/pc/functest/func_80016798.c)
                       "func_80063EF0", "Cd_enqueue_6", "Cd_wait_idle", "func_80017C30",

@@ -118,3 +118,4 @@ St13_clear_scene_flags_621_to_63A = 0x80100988; // type:func
 Stg_start_hit_knockback = 0x80103B44; // type:func
 Stg_ground_obj_run = 0x8010EFD4; // type:func
 Stg_chase_player_timed = 0x8010D928; // type:func
+Stg_take_hit_stagger_or_defeat = 0x801134E4; // type:func

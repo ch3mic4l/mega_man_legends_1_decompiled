@@ -217,7 +217,7 @@ void func_80110FF4(StgRec *arg0);
 s32 func_8003648C(void *, u8 *);
 u8 *func_80031618(void);
 s32 func_8011341C(StgRec *);
-s32 func_801134E4(StgRec *);
+s32 Stg_take_hit_stagger_or_defeat(StgRec *);
 s32 Sce_flag_test(u32 arg0);
 extern u32 D_801185DC[];
 extern s16 D_80118618;
@@ -245,7 +245,7 @@ PS1_LAYOUT(StgSub4E0, 0x40);
 
 /* Per frame, on the flags halfword of the sub-record at +0x4E0. Mask 0x10 is set when mask 0x20
  * is set and func_8003648C(rec + 0x504, rec) is nonzero, else cleared. With mask 0x02 set and
- * (f03 & 0x80, or Sce_flag_test(f3C) nonzero), calls func_801134E4(rec). With Game_stage[0] ==
+ * (f03 & 0x80, or Sce_flag_test(f3C) nonzero), calls Stg_take_hit_stagger_or_defeat(rec). With Game_stage[0] ==
  * 0, mask 0x40 clear, f6E > 0 and pos x/z at least D_8011861C/D_8011861E away (unsigned
  * differences from D_80118618/D_8011861A) on either axis, sets f09 = 0xB, clears the state/f0B
  * halfword and sets mask 0x40. Then calls D_801185DC[f09](rec). With mask 0x01 set, switches on
@@ -266,7 +266,7 @@ void func_80111B50(StgRec *rec) {
         sub->flags &= 0xFFEF;
     }
     if ((sub->flags & 2) && ((rec->f03 & 0x80) || (Sce_flag_test(sub->f3C) != 0))) {
-        func_801134E4(rec);
+        Stg_take_hit_stagger_or_defeat(rec);
     }
     if (Game_stage[0] == STAGE_OPENING_RUIN) {
         /* both distances are computed before the flag test: the plain form in the condition loads them later (kept for the match) */
@@ -1126,18 +1126,11 @@ s32 func_8011341C(StgRec *rec) {
     return 1;
 }
 
-/* Damage check. dmg = the low 24 bits of the word at +0x4F4; nothing happens when it is 0. When
- * any of mask 0x38000000 of that word is set: fB2 = f6E, f6E -= dmg (as s16); when f6E <= 0 it
- * clears mask 0x02 and sets mask 0x04 of the flags and sets dmg = 16 * (the byte at index f0D *
- * 16 + 9 of the D_8009884C[f02] entry). With mask 0x04 set: f0A += dmg, and when f0A reaches
- * that byte * 16 it calls func_8001A050(0xA2, &pos), switches on f09 (0 gives 6; 1, 2, 3, 9, 11
- * give 7; 4, 5, 10 give 6 when pos.y == func_80048E6C(rec), 7 when it equals func_80049448(rec),
- * else it starts an effect record via func_80031618 (kind 5, f2 0x80, f3 0x40, f38 = pos) and
- * calls func_8003187C, func_80047228(rec, &pos, f0D), func_8001A050(0xA1, &pos)), then clears
- * state/f0B and f0A; below the threshold it calls func_8001A050(0xA0, &pos). With mask 0x04
- * clear it plays 0xA2 when f0A is at the threshold, else 0xA0. Either way f15E = 0x7FFF. Without
- * those mask bits it calls func_8001A050(0xA3, &pos). Returns 1. */
-s32 func_801134E4(StgRec *rec) {
+/* Hit test on the hit word at +0x4F4 (low 24 bits the damage, mask 0x38000000 a real hit): takes it from f6E; once f6E
+ * is gone the hits add up in f0A, and at the kind's threshold the actor staggers (f09 6 or 7) or, in the air, bursts,
+ * is released and drops a pickup row (func_8003187C, func_80047228); sounds 0xA0..0xA3, flash f15E 0x7FFF. Returns 1.
+ * Also in st00. */
+s32 Stg_take_hit_stagger_or_defeat(StgRec *rec) {
     StgSub4E0 *sub = (StgSub4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout */
     u32 hitword = *(u32 *)((u8 *)rec + 0x4F4); /* PS1-layout */
     s32 dmg = hitword & 0x00FFFFFF; /* the low 24 bits of the word are the damage (not an OT link) */

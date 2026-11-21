@@ -482,7 +482,7 @@ static const struct {
     {"st00_func_80102FC0", functest_st00_func_80102FC0},
     {"st00_Stg_interactive_object_state", functest_st00_Stg_interactive_object_state},
     {"st00_Stg_bounce_update", functest_st00_Stg_bounce_update},
-    {"st00_func_8010C35C", functest_st00_func_8010C35C},
+    {"st00_Stg_take_hit_stagger_or_defeat", functest_st00_Stg_take_hit_stagger_or_defeat},
     {"st00_func_80102C9C", functest_st00_func_80102C9C},
     {"func_8005382C", functest_func_8005382C},
     {"Card_choose_card", functest_Card_choose_card},
