@@ -768,8 +768,9 @@ void func_80105214(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-/* When f03 has no mask 0xF0 bits: when the byte at 0x332 has mask 0x10, f09 = 1. Otherwise (f03 has mask 0xF0 bits), when that mask is set: f09 = 2; f32E = f0D * 0x3C. */
-void func_80105234(StgRec *obj) {
+/* When f03 has no mask 0xF0 bits: when the byte at 0x332 has mask 0x10, f09 = 1. Otherwise (f03 has mask 0xF0 bits), when that mask is set: f09 = 2; f32E = f0D * 0x3C.
+ * Slot 0 of the turning actor's f09 table D_8010A428: waits for the trigger bit (byte +0x332 mask 0x10), then slot 1 or 2. */
+void Stg_turning_actor_wait(StgRec *obj) {
     if (!(obj->f03 & 0xF0)) {
         if (*((u8 *)obj + 0x332) & 0x10) { /* PS1-layout */
             obj->f09 = 1;
@@ -927,7 +928,7 @@ void Stg_turning_actor_step(StgRec *actor) {
 }
 
 void Stg_turning_actor_step(StgRec *);
-void func_80105234(StgRec *arg0);
+void Stg_turning_actor_wait(StgRec *arg0);
 /* The same function as st0c's func_80106E8C (identical asm: tools/families.py). */
 void func_801057C8(StgRec *obj) {
     SVECTOR *pos;
@@ -956,7 +957,7 @@ void func_801057C8(StgRec *obj) {
     } else {
         obj->f09 = 0;
         *((u8 *)obj + 0x330) /* PS1-layout */ = 0;
-        func_80105234(obj);
+        Stg_turning_actor_wait(obj);
     }
 }
 

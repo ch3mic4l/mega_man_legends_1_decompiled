@@ -642,8 +642,9 @@ void func_801068D8(u8 *rec) {
     func_80031824(rec);
 }
 
-/* When the byte at 0x332 has mask 0x10: f09 = 1 if f03 & 0xF0 is 0; else f09 = 2 and f32E = f0D * 0x3C. */
-void func_801068F8(StgRec *rec) {
+/* When the byte at 0x332 has mask 0x10: f09 = 1 if f03 & 0xF0 is 0; else f09 = 2 and f32E = f0D * 0x3C.
+ * Slot 0 of the turning actor's f09 table D_8010D680: waits for the trigger bit (byte +0x332 mask 0x10), then slot 1 or 2. */
+void Stg_turning_actor_wait(StgRec *rec) {
     if (!(rec->f03 & 0xF0)) {
         if (*((u8 *)rec + 0x332) & 0x10) { /* PS1-layout */
             rec->f09 = 1;
@@ -804,7 +805,7 @@ void Stg_turning_actor_step(StgRec *);
 
 /* When the halfword f32E is non-zero: func_8001A050(0xDB, &pos) when the byte at 0x333 has both masks 0x18; f56 += func_80031BEC(pos, player pos, f56 & 0xFFF, 0xC) (& 0xFFF); f44 = 0xA0;
  * f32C += func_80031BEC(pos, player pos, (f56 + f32C) & 0xFFF, 0xC) (& 0xFFF); func_8002FEA4(rec, 0xA0, 0, 0); f32E--; when the byte at 0x332 has mask 0x10: f09 = 1 and Stg_turning_actor_step(rec).
- * Otherwise: f09 = 0, the byte at 0x330 = 0, func_801068F8(rec). */
+ * Otherwise: f09 = 0, the byte at 0x330 = 0, Stg_turning_actor_wait(rec). */
 void func_80106E8C(StgRec *rec) {
     SVECTOR *pos;
     s32 turn;
@@ -832,7 +833,7 @@ void func_80106E8C(StgRec *rec) {
     } else {
         rec->f09 = 0;
         *((u8 *)rec + 0x330) /* PS1-layout */ = 0;
-        func_801068F8(rec);
+        Stg_turning_actor_wait(rec);
     }
 }
 

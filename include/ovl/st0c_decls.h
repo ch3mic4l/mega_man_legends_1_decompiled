@@ -334,7 +334,7 @@ void func_801062BC(StgRec *arg0);
 void func_80106350(StgRec *r);
 void func_801063C8(ObjHdr *h);
 void func_801068D8(u8 *arg0);
-void func_801068F8(StgRec *arg0);
+void Stg_turning_actor_wait(StgRec *arg0);
 void func_80107A58(ObjHdr *h);
 void func_80107D58(StgRec *arg0);
 void func_80107E64(StgRec *arg0);

@@ -799,8 +799,9 @@ void func_801065FC(u8 *rec) {
     func_80031824(rec);
 }
 
-/* When the byte at 0x332 has mask 0x10: if f03 has no high-nibble bits, f09 = 1; otherwise f09 = 2 and f32E = f0D * 0x3C. */
-void func_8010661C(StgRec *obj) {
+/* When the byte at 0x332 has mask 0x10: if f03 has no high-nibble bits, f09 = 1; otherwise f09 = 2 and f32E = f0D * 0x3C.
+ * Slot 0 of the turning actor's f09 table D_801146B0: waits for the trigger bit (byte +0x332 mask 0x10), then slot 1 or 2. */
+void Stg_turning_actor_wait(StgRec *obj) {
     if (!(obj->f03 & 0xF0)) {
         if (*((u8 *)obj + 0x332) & 0x10) { /* PS1-layout */
             obj->f09 = 1;
@@ -958,9 +959,9 @@ void Stg_turning_actor_step(StgRec *actor) {
 }
 
 void Stg_turning_actor_step(StgRec *);
-void func_8010661C(StgRec *arg0);
+void Stg_turning_actor_wait(StgRec *arg0);
 /* Moves the record toward the player while its countdown f32E runs (func_80031BEC, func_8002FEA4), with
- * sound 0xDB (func_8001A050) and Stg_turning_actor_step on its flags; at the end it hands over to func_8010661C.
+ * sound 0xDB (func_8001A050) and Stg_turning_actor_step on its flags; at the end it hands over to Stg_turning_actor_wait.
  * The same function as st0c's func_80106E8C (identical asm: tools/families.py). */
 void func_80106BB0(StgRec *obj) {
     SVECTOR *pos;
@@ -989,7 +990,7 @@ void func_80106BB0(StgRec *obj) {
     } else {
         obj->f09 = 0;
         *((u8 *)obj + 0x330) /* PS1-layout */ = 0;
-        func_8010661C(obj);
+        Stg_turning_actor_wait(obj);
     }
 }
 

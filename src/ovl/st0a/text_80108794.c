@@ -872,8 +872,9 @@ void func_80109958(u8 *rec) {
 }
 
 /* State handler: if the high nibble of f03 is clear, f09 becomes 1 when mask 0x10 of the byte at 0x332 is set; otherwise, with the same mask set, f09
- * becomes 2 and f32E is set to f0D * 0x3C. */
-void func_80109978(StgRec *r) {
+ * becomes 2 and f32E is set to f0D * 0x3C.
+ * Slot 0 of the turning actor's f09 table D_801161A0: waits for the trigger bit (byte +0x332 mask 0x10), then slot 1 or 2. */
+void Stg_turning_actor_wait(StgRec *r) {
     if (!(r->f03 & 0xF0)) {
         if (*((u8 *)r + 0x332) & 0x10) { /* PS1-layout */
             r->f09 = 1;
@@ -1031,7 +1032,7 @@ void Stg_turning_actor_step(StgRec *actor) {
 }
 
 void Stg_turning_actor_step(StgRec *);
-void func_80109978(StgRec *arg0);
+void Stg_turning_actor_wait(StgRec *arg0);
 /* The same function as st0c's func_80106E8C (identical asm: tools/families.py). */
 void func_80109F0C(StgRec *r) {
     SVECTOR *pos;
@@ -1060,7 +1061,7 @@ void func_80109F0C(StgRec *r) {
     } else {
         r->f09 = 0;
         *((u8 *)r + 0x330) /* PS1-layout */ = 0;
-        func_80109978(r);
+        Stg_turning_actor_wait(r);
     }
 }
 
