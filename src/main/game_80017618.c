@@ -1274,7 +1274,7 @@ extern s16 D_800822A6[]; /* the halfwords D_800822A6[0] down to [-5]: not $gp in
  * or to 0x17 when Game_work byte +0x53 is 1. The PS1 address cursor
  * starts at the final entry and walks backward through the six halfwords. */
 void func_800199F8(void) {
-    s16 sequence_id = 0x108;
+    s32 sequence_id = 0x108;
     u32 cursor;
     s32 entry;
 
@@ -1296,7 +1296,7 @@ extern s16 D_800822B0[]; /* the halfwords D_800822B0[0] down to [-4]: not $gp in
  * and Game_work mode as the stage 0x10 hook. The PS1 address cursor
  * starts at entry 4 and walks backward through the halfwords. */
 void func_80019A34(void) {
-    s16 sequence_id = 0x108;
+    s32 sequence_id = 0x108;
     u32 cursor;
     s32 entry;
 
