@@ -1318,6 +1318,8 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle6 r1: st05/text.c 80104000, 801044F4, 80104BD0 raid deployment and dialogue callbacks; st03/text_8010B444.c 8010B858 Forest actor step and its declaration lines | in review: rename and source evidence in docs/naming.md |
 | farmhits (lane1) | m7-stgsingle6 r1: st05/text.c 80103E68 raid player approach, st08/text_8010B248.c 8010BDC0 scene object initializer, st0b/text.c 80101070 entry request and its st0b declarations and calls | in review: raid approach; Uptown and Lake Jyun entry sections released |
 | farmhits (lane1) | m7-stgsingle6 r1: st05/text.c 8010105C title display actor turn | in review: rename and source evidence in docs/naming.md |
+| lane4 | m7-stgsingle10 r1: st17/text_8010C36C.c 80113EC8 and 80113FBC, sphere effect steps | in progress |
+| lane4 | m7-stgsingle10 r1: st1e/text.c 80101E28 and its declaration in text_80102AFC.c, epilogue rotation step | in progress |
 
 ## Coordination point: `game_80037534.c`
 
