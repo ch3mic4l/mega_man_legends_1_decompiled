@@ -154,3 +154,4 @@ St05_step_scene_actor_intro = 0x8011F720; // type:func
 Stg_step_tracking_fire = 0x80112B58; // type:func
 St05_step_kind9_animation = 0x8011DFD4; // type:func
 Stg_step_companion_throw = 0x80112444; // type:func
+St05_select_actor_exit_direction = 0x80115E98; // type:func
