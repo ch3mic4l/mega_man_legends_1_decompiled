@@ -469,7 +469,7 @@ s32 Stg_flag_1FF_set(TitleCtl *arg0);
 void func_801010E4(u8 *);
 void func_80101294(void);
 void func_801012CC(StgRec *arg0);
-void func_8010130C(StgRec *);
+void Stg_city_hall_setup_sprite_dialogue(StgRec *);
 void func_80101470(TitleCtl *h);
 void func_80101A38(StgHdlRec *arg0);
 void func_8010205C(StgRec *arg0);
