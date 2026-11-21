@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, the constants and the expected stores of the truth table (written from the asm's description, no bytes read from the disc or the EXE). */
-/* Equivalence test of the FUNCTIONAL `func_8011D1E0` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__func_8011D1E0; m7-card-t9zp): the object's next
- * move by its state f09, which func_8011AFA0 calls while bit 0 of the flag halfword f440 is set. The expectation comes from the original asm (func_8011D1E0.s of the matching build's split),
+/* Equivalence test of the FUNCTIONAL `Stg_route_choose_move_state` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__Stg_route_choose_move_state; m7-card-t9zp): the object's next
+ * move by its state f09, which func_8011AFA0 calls while bit 0 of the flag halfword f440 is set. The expectation comes from the original asm (Stg_route_choose_move_state.s of the matching build's split),
  * read instruction by instruction. E = the record + 0x440; the table T = D_80131A14 (8-byte entries x, y, z, w); the player's position PL = D_800B51B0 + 0x14. The halfword E+4 (+0x444) is cleared
  * first (in the delay slot of the range test). f09 outside 1..10: nothing more. The states by f09:
  *
@@ -34,8 +34,8 @@
 #include <stdio.h>
 #include <string.h>
 
-void st05__func_8011D1E0(StgRec *obj);
-_Static_assert(FT_SAME_TYPE(st05__func_8011D1E0, func_8011D1E0), "st05__func_8011D1E0 vs func_8011D1E0");
+void st05__Stg_route_choose_move_state(StgRec *obj);
+_Static_assert(FT_SAME_TYPE(st05__Stg_route_choose_move_state, Stg_route_choose_move_state), "st05__Stg_route_choose_move_state vs Stg_route_choose_move_state");
 
 #define R 0x000C9000u  /* the record's place in RAM */
 #define TB 0x00131A14u /* D_80131A14 */
@@ -151,7 +151,7 @@ static int ev_equal_lit(const Evs *x, const Evs *y) {
 static void ev_report(const char *what, const Evs *g, const Evs *w) {
     int k;
 
-    fprintf(stderr, "func_8011D1E0(%s): %d calls, want %d\n", what, g->n, w->n);
+    fprintf(stderr, "Stg_route_choose_move_state(%s): %d calls, want %d\n", what, g->n, w->n);
     for (k = 0; k < g->n && k < w->n && k < MAXEV; k++) {
         if (memcmp(&g->e[k], &w->e[k], sizeof(Ev)) != 0) {
             fprintf(stderr, "  call %d: kind %d a 0x%llX b 0x%llX f09 %d e8 %d hw4 %d h56 0x%X, want kind %d a 0x%llX b 0x%llX f09 %d e8 %d hw4 %d h56 0x%X\n", k, g->e[k].kind, g->e[k].a,
@@ -417,7 +417,7 @@ static int cmp_all(const char *what, const char *which, const u8 *want, const u8
 
     for (k = 0; k < PS1_RAM_SIZE; k++) {
         if (want[k] != got[k]) {
-            fprintf(stderr, "func_8011D1E0(%s): %s differs at RAM 0x%X: 0x%02X, want 0x%02X\n", what, which, k, got[k], want[k]);
+            fprintf(stderr, "Stg_route_choose_move_state(%s): %s differs at RAM 0x%X: 0x%02X, want 0x%02X\n", what, which, k, got[k], want[k]);
             return 1;
         }
     }
@@ -433,7 +433,7 @@ static void run_case(const char *what, const Evs *lit_ev, const St *post, int np
     load_window(ps1ram, base_ram);
     c_ev.n = 0;
     pos_ok = 1;
-    st05__func_8011D1E0((StgRec *)(ps1ram + R));
+    st05__Stg_route_choose_move_state((StgRec *)(ps1ram + R));
     memcpy(c_ram, ps1ram, PS1_RAM_SIZE);
     load_window(ps1ram, keep_ram);
 
@@ -441,7 +441,7 @@ static void run_case(const char *what, const Evs *lit_ev, const St *post, int np
     load_window(m_ram, base_ram);
     model(m_ram, F_NONE, &m_ev);
     if (!pos_ok) {
-        fprintf(stderr, "func_8011D1E0(%s): a callee's argument is wrong\n", what);
+        fprintf(stderr, "Stg_route_choose_move_state(%s): a callee's argument is wrong\n", what);
         ok = 0;
     }
     if (!ev_equal(&c_ev, &m_ev)) {
@@ -536,7 +536,7 @@ static void ev1(Evs *e, int n, const Ev *list) {
     }
 }
 
-void functest_st05_func_8011D1E0(void) {
+void functest_st05_Stg_route_choose_move_state(void) {
     St post[40];
     Ev evl[4];
     int np, k, i;
@@ -885,7 +885,7 @@ void functest_st05_func_8011D1E0(void) {
 
     for (i = F_NONE + 1; i < F_NFLAW; i++) {
         if (rej[i] == 0) {
-            fprintf(stderr, "func_8011D1E0: flawed model %d was never rejected\n", i);
+            fprintf(stderr, "Stg_route_choose_move_state: flawed model %d was never rejected\n", i);
         }
         FT_CHECK(rej[i] > 0);
     }

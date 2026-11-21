@@ -4689,3 +4689,11 @@ The naming pass on the stage overlays' FUNCTIONAL functions still called `func_`
 | `st17 0x8010B68C` | `St17_cursor_effect_start` (was `func_8010B68C`) | func (FUNCTIONAL) | m7-stgfn1 r1: behaviour: new: starts the cursor effect group (resets the cursor block at +0x4E0, silences voices 0x11 / 0x13, makes four records at the table's points); St17_apply_first_hit calls it. |
 | `st1a 0x80110090`, `st1d 0x8010B988` | `Stg_init_actor_record` (was `func_8010B988`, `func_80110090`) | func (FUNCTIONAL) | m7-stgfn1 r1: behaviour (one family: identical asm, tools/families.py): new: the set-up of an actor record (counters, motion words, flag 2, the bank entry func_8002F9C4, its animation). |
 | `st1d 0x8010CDE4` | `Stg_init_object_with_children` (was `func_8010CDE4`) | func (FUNCTIONAL) | m7-stgfn1 r1: behaviour: new: state 0 of the stage-object step table D_80114E2C: sets a stage object up with two child objects. |
+
+### m7-stgfn2 r1: stage FUNCTIONAL functions named
+The naming pass on the stage overlays' remaining FUNCTIONAL functions still called `func_` (largest first, families first), and stgfn1's section skips once free. Per-task notes: [naming-log](naming-log.md#m7-stgfn2-r1).
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st05 0x8011D1E0` | `Stg_route_choose_move_state` (was `func_8011D1E0`) | func (FUNCTIONAL) | m7-stgfn2 r1: behaviour: the m7-stgfn1 proposal applied (its section is free since the master merge): chooses the next movement state from the actor flags, route indices and player position (called from `func_8011AFA0` when bit 0 of f440 is set). |
+| `st05 0x8011B0B4` | `Stg_landing_sequence_step` (was `func_8011B0B4`) | func (FUNCTIONAL) | m7-stgfn2 r1: behaviour: the m7-stgfn1 proposal applied: the eight-state landing sequence by f09 (entry 3 of `D_80131988`; states 2 and 6 spawn the landing effects through `func_8011CF8C`). |

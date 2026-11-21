@@ -36,10 +36,10 @@ void func_80112B58(StgRec *obj);
 /* Entry 0 of the shot table D_80132400 (src/ovl/st05/text_8011A194.c, run by Stg_dispatch_and_queue_contact by the byte f08): the set-up of a shot of the kind that the sub-states of the +0x328 objects spawn; StgFn. */
 void Stg_shot_init(StgRec *obj);
 /* Entry 3 of the mode table D_80131988 (src/ovl/st05/text_8011A194.c, run by func_8011A9EC by the byte f08): the state machine of the object that func_8011ADB4 sets up (the byte f09 picks the state); StgFn. */
-void func_8011B0B4(StgRec *obj);
+void Stg_landing_sequence_step(StgRec *obj);
 s32 Stg_actor_apply_hit_damage(StgRec *obj); /* the damage step of the object func_8011AFA0 steps (text_8011A194.c); always returns 1 */
-void func_8011D1E0(StgRec *obj); /* the object's next move by its state f09 (text_8011A194.c) */
-/* The state routine that func_8011B0B4 calls from its states 2 and 6 (src/ovl/st05/text_8011A194.c, asm): it takes the object. */
+void Stg_route_choose_move_state(StgRec *obj); /* the object's next move by its state f09 (text_8011A194.c) */
+/* The state routine that Stg_landing_sequence_step calls from its states 2 and 6 (src/ovl/st05/text_8011A194.c, asm): it takes the object. */
 void func_8011CF8C(StgRec *obj);
 /* Entry 1 of the mode table D_80131380 (src/ovl/st05/text_80111F80.c): checks the block test, runs the sub-state D_80131398[f09] and hands the sub-state over; StgFn, as the table's dispatch calls it. */
 void func_80111F80(StgRec *obj);
