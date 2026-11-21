@@ -70,7 +70,7 @@ void func_801032E0(StgFx *arg0);
 extern u32 D_80115544[];
 void Stg_player_contact_state_run(StgFx *h);
 void func_801035DC(StgRec *arg0);
-void func_801035E4(StgFx *h);
+void Stg_player_contact_release(StgFx *h);
 void func_80103604(StgFx *arg0);
 void func_801037E8(u8 *arg0);
 void func_80103808(StgRec *arg0);

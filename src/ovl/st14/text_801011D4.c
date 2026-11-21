@@ -1257,8 +1257,9 @@ void func_801035A8(StgRec *rec) {
  * The owning object is unidentified. */
 void func_801035DC(StgRec *unused) {}
 
-/* func_80031A4C(rec). */
-void func_801035E4(StgFx *h) {
+/* State 2 of the player-contact object's table (slot 1 Stg_player_contact_state_run): the release.
+ * func_80031A4C(rec). */
+void Stg_player_contact_release(StgFx *h) {
     u8 *effect_bytes = (u8 *)h;
     func_80031A4C(effect_bytes);
 }
