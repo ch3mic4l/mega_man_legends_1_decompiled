@@ -270,7 +270,7 @@ static void model(void) {
         wr16(fx, 0x1A, (u32)side);
     fx[0xC] = FL(F_REC1_EARLY) ? (u8)pre_r1 : R[1]; /* PS1-layout */
     for (k = 0; k < 3; k++)
-        wr32(fx + 0x1C + 4 * k /* PS1-layout */, FL(F_NO_SHIFT) ? (u32)rd16s(fx + 0x14 + 2 * k) : (u32)rd16s(fx + 0x14 + 2 * k) << 16); /* PS1-layout */
+        wr32(fx + 0x1C + 4 * k /* PS1-layout */, FL(F_NO_SHIFT) ? (u32)rd16s(fx + 0x14 + 2 * k /* PS1-layout */) : (u32)rd16s(fx + 0x14 + 2 * k /* PS1-layout */) << 16);
     wr16(fx, 0x64, FL(F_R56_EARLY) ? pre_r56 : rd16u(R + 0x56)); /* PS1-layout */
 }
 
