@@ -579,11 +579,11 @@ All ten variants (the five old ones, V5, V3, V2, V1 and V4) reach `frames 40000`
 | presses | choice (byte 4) | handler reached |
 |---|---|---|
 | n = 0, 3, 9, 15 DOWN, or RIGHT x1, x2 | 1 to 4 | `Start_choice_toggle_setting` (992 B) |
-| n = 2, 8, 11, 17 DOWN; UP x1 | 13 (code 0x47) | `func_8005FAE4` (208 B) |
-| n = 4, 7, 10, 13, 16 DOWN; UP x2 | 7 (code 0x46) | `func_8005FAE4` |
-| LEFT x2 | 5 (code 0x45) | `func_8005FAE4` |
+| n = 2, 8, 11, 17 DOWN; UP x1 | 13 (code 0x47) | `Start_choice_show_message` (208 B) |
+| n = 4, 7, 10, 13, 16 DOWN; UP x2 | 7 (code 0x46) | `Start_choice_show_message` |
+| LEFT x2 | 5 (code 0x45) | `Start_choice_show_message` |
 | LEFT x1 | 0 | `Start_choice_refill_life` (568 B) |
-Not reached in any run: choices 12 (`Start_choice_open_support`) and 14 to 17 (`Start_choice_show_if_unlocked`) - not converted. The smallest reached, `func_8005FAE4`, was converted; with `pass:16860 DOWN,4 pass:17800 CROSS,8` added to START-L2-CROSS (the "L2-CROSS+" run) it now reaches `frames 40000`. The next ones are `Start_choice_refill_life` (LEFT x1 before the CROSS: `pass:16860 LEFT,4 pass:17900 CROSS,8`) and `Start_choice_toggle_setting` (CROSS alone at `pass:17000`).
+Not reached in any run: choices 12 (`Start_choice_open_support`) and 14 to 17 (`Start_choice_show_if_unlocked`) - not converted. The smallest reached, `Start_choice_show_message`, was converted; with `pass:16860 DOWN,4 pass:17800 CROSS,8` added to START-L2-CROSS (the "L2-CROSS+" run) it now reaches `frames 40000`. The next ones are `Start_choice_refill_life` (LEFT x1 before the CROSS: `pass:16860 LEFT,4 pass:17900 CROSS,8`) and `Start_choice_toggle_setting` (CROSS alone at `pass:17000`).
 
 | function | size | tier | test | what the game does there | stop after it |
 |---|---|---|---|---|---|
@@ -592,7 +592,7 @@ Not reached in any run: choices 12 (`Start_choice_open_support`) and 14 to 17 (`
 | `Moji_cmd_AD_choice_toggle` | 56 B | MATCHING (first try) | none | a message command: clears a halfword, sets flag bits 0x404000, steps the parse position by 7 | START-L1: `Moji_draw_AD_choice_toggle_cursor` |
 | `Moji_draw_AD_choice_toggle_cursor` | 980 B | MATCHING (two fixes after the first diff of 7 lines: no `var` pointer in the two store arms, the index written `d[*var + 5]`) | none | the on/off menu cursor draw handler of a message script (the 7-byte sibling of `Moji_draw_96_choice_cursor`) | START-L1: `Moji_draw_AE_var_shade` (88 B asm) |
 | `Actor_action_snap_turn` | 396 B | MATCHING (one fix: the constant `-0x80` stored through an `s16` view) | none | an actor turn action: the turn step and the wanted button word by the stick state, angle and counter masked to 12 bits | V4 reaches `frames 40000` (29 presses down) |
-| `func_8005FAE4` | 208 B | MATCHING (first try) | none | the START list's handler for the choices 5 to 13: a scene flag picks the accept or the error cue and the message | START-L2-CROSS+ (DOWN, CROSS) reaches `frames 40000` |
+| `Start_choice_show_message` | 208 B | MATCHING (first try) | none | the START list's handler for the choices 5 to 13: a scene flag picks the accept or the error cue and the message | START-L2-CROSS+ (DOWN, CROSS) reaches `frames 40000` |
 
 Notes:
 - **`func_8006430C`**: the item grid is not identified (the name is a proposal in `docs/naming.md`). The test's flawed models include the signed/unsigned mode byte, the unmasked position OR, a negative first entry, and a skipped entry overwritten by the next. `make pc` after a game-file change takes over two minutes; use `ninja -f build/pc/build.ninja build/pc/pc_functest` while iterating.
@@ -607,7 +607,7 @@ Extended START-L2-CROSS (`START-L2-CROSS` + the presses below; presses are 80 pa
 |---|---|---|---|
 | `pass:16860 LEFT,4 pass:17900 CROSS,8` | 0 | `Start_choice_refill_life` (568 B) | MATCHING now; `frames 40000` (15 presses) |
 | `pass:17000 CROSS,8` | 1 | `Start_choice_toggle_setting` (992 B) | MATCHING now; `frames 40000` (14 presses) |
-| `pass:16860 DOWN,4 pass:17800 CROSS,8` | 7 | `func_8005FAE4` | `frames 40000` (15 presses) |
+| `pass:16860 DOWN,4 pass:17800 CROSS,8` | 7 | `Start_choice_show_message` | `frames 40000` (15 presses) |
 | `pass:16880 DOWN,4 pass:16960 DOWN,4 pass:17040 RIGHT,4 pass:18200 CROSS,8` | 14 | `Start_choice_show_if_unlocked` (272 B) | MATCHING now; `frames 40000` (17 presses) |
 | `pass:16880 DOWN,4 pass:16960 DOWN,4 pass:17040 LEFT,4 pass:18200 CROSS,8` | 12 | `Start_choice_open_support` (560 B) | MATCHING now; `frames 40000` (17 presses); with the poke below it stops at `Moji_sub_08_frame_unfold` |
 Choices 15 to 17 (more RIGHT presses) reach the same `Start_choice_show_if_unlocked`.

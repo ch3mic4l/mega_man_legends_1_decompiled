@@ -592,6 +592,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x8005FAE4` | `Start_choice_show_message` (was `func_8005FAE4`) | func | Start_step_choice_menu sends choices 5–11 and 13 here with START_TEXT entries 0x45–0x47 in state byte 5. The handler checks Start_choice_flag_offsets and opens the caller’s message. |
 | `0x80017528` | `Actor_step_pool_E0` (was `func_80017528`) | func | Game_step_frame calls this update directly. Actor-pool initialization in game_8002D004.c assigns D_800BF118 the 0xE0 slot identifiers. Dispatches by kind through the stage table at scratchpad +0x6C. |
 | `0x80017478` | `Actor_step_pool_C0` (was `func_80017478`) | func | Game_step_frame calls this update directly. Actor-pool initialization in game_8002D004.c assigns D_800A2D08 the 0xC0 slot identifiers. Dispatches by kind through the stage table at scratchpad +0x68. |
 | `0x800173B4` | `Effect_step_main_pool` (was `func_800173B4`) | func | Game_step_frame calls this update directly. Actor-pool initialization in game_8002D004.c assigns D_800A3B40 the 0x80 slot identifiers. The kind filter selects main effects, with D_80089858[0x88..0x8A] reaching the effect dispatchers in game_80047318.c. |

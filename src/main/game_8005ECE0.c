@@ -223,7 +223,7 @@ s32 Start_choice_list_step(u32 *state_word) {
 extern u8 D_80098B2E; /* the byte at +2 of the START screen's answer halfword pair next to D_80098B30: the choice of this screen */
 void Start_choice_refill_life(u32 *state_word);
 void Start_choice_toggle_setting(u32 *state_word);
-void func_8005FAE4(u32 *state_word);
+void Start_choice_show_message(u32 *state_word);
 void Start_choice_open_support(u32 *state_word);
 void Start_choice_show_if_unlocked(u32 *state_word);
 
@@ -272,7 +272,7 @@ choice:
         case 4:
             Start_choice_toggle_setting(state_word);
             return 0;
-        /* codegen: the three arms that call func_8005FAE4 share one tail (`message` into ST(5), then the call and the return); direct stores and calls in each arm differ by 20 lines (score 410) */
+        /* codegen: the three arms that call Start_choice_show_message share one tail (`message` into ST(5), then the call and the return); direct stores and calls in each arm differ by 20 lines (score 410) */
         case 5:
             message = 0x45;
             goto code_set;
@@ -288,7 +288,7 @@ choice:
             message = 0x47;
 code_set:
             ST(5) = message;
-            func_8005FAE4(state_word);
+            Start_choice_show_message(state_word);
             return 0;
         case 12:
             Start_choice_open_support(state_word);
@@ -492,10 +492,10 @@ void func_8005F9E8(u32 *state_word) {
 }
 
 
-/* The choice handler of Start_step_choice_menu for the choices 5 to 13 (byte 5 of the state word is the text entry the caller stored, byte 4 the choice): its own step (byte 2): 0 asks the scene flag
- * 0x520 + Start_choice_flag_offsets[choice] (Sce_flag_test): set sounds the accept cue 0x82 and opens the START_TEXT message of entry byte 5, clear sounds the error cue 0x83; then goes to 1, which waits
- * until the window's answer bit 27 of D_80098A58 is gone and sends the screen back to its sub-step 2. Returns nothing. */
-void func_8005FAE4(u32 *state_word) {
+/* For choices 5–11 and 13, plays the accept or error cue according to
+ * the unlock flag. The caller supplies the message in state byte 5.
+ * Once the message window clears, returns the menu to its choice step. */
+void Start_choice_show_message(u32 *state_word) {
     switch ((s8)ST(2)) {
     case 0:
         if (Sce_flag_test(Start_choice_flag_offsets[ST(4)] + 0x520) != 0) {
