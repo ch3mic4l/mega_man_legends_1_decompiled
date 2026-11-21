@@ -612,7 +612,7 @@ static const struct {
     {"st0e_func_8010B6D0", functest_st0e_func_8010B6D0},
     {"st13_func_80107340", functest_st13_func_80107340},
     {"st14_func_80103810", functest_st14_func_80103810},
-    {"st05_Stg_throwable_idle", functest_st05_Stg_throwable_idle},
+    {"st05_Stg_throwable_fly", functest_st05_Stg_throwable_fly},
     {"st09_func_80112E7C", functest_st09_func_80112E7C},
     {"st0a_Stg_throwable_idle", functest_st0a_Stg_throwable_idle},
     {"st0b_Stg_throwable_idle", functest_st0b_Stg_throwable_idle},
