@@ -166,10 +166,10 @@ void func_8010C698(StgRec *actor, s32 param) {
     *(u32 *)sub = 0;
 }
 
-s32 func_8010CDD8(StgRec *);
+s32 Stg_talk_npc_wait_select(StgRec *);
 
 /* Switch on the mode f08 (+0x08), then func_80051B68(record, 1, -1, 0). 0: func_8010C5C4 and next mode. 1: next mode once
- * func_8010CDD8 is non-zero. 2: turns f56 (+0x56) towards Player_work's pos by func_80031BEC(..., f56, f64) and, when
+ * Stg_talk_npc_wait_select is non-zero. 2: turns f56 (+0x56) towards Player_work's pos by func_80031BEC(..., f56, f64) and, when
  * the turn is 0 and func_8003A13C() is 0, plays func_80053A08(0, 0x2A), func_800322A8(record, 8, 0), clears f09 and goes to
  * the next mode. 3: once mask 0x08000000 of D_80098A58 is clear, Camera_move_end_scene_restore() and next mode. 4: when
  * func_8003A13C() is 0 clears mask 0x40 of the player's byte +0xBD, ORs 2 into its f00 and returns to mode 1.
@@ -184,7 +184,7 @@ void Stg_talk_npc_step(StgRec *r, s32 param2) {
         r->f08 = r->f08 + 1;
         break;
     case 1:
-        if (func_8010CDD8(r) != 0) {
+        if (Stg_talk_npc_wait_select(r) != 0) {
             r->f08 = r->f08 + 1;
         }
         break;
@@ -299,8 +299,9 @@ void func_8010CDB0(StgRec *r, u8 clear_flags) {
 /* The same function as st04's func_8010528C (identical asm: tools/families.py). */
 /* When this record is the player's target (D_800B5334), sets f64 from its turn toward the player, clears the player's f184 and
  * f00 mask 0x02, sets its fBD mask 0x40 and starts a scene-hold camera move (Camera_move_start_scene_hold) aimed just above
- * f180[0]. Returns 1, else 0. */
-s32 func_8010CDD8(StgRec *r) {
+ * f180[0]. Returns 1, else 0.
+ * State 1 of Stg_talk_npc_step: waits for the player to pick this record. */
+s32 Stg_talk_npc_wait_select(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     SVECTOR *pos;
     SVECTOR *ppos;

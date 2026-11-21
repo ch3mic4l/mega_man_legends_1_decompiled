@@ -85,3 +85,4 @@ Stg_route_point_event = 0x801070D0; // type:func
 Stg_route_curve_to_point = 0x801074DC; // type:func
 Stg_intro_step = 0x80105DA0; // type:func
 Stg_talk_npc_step = 0x80104AF8; // type:func
+Stg_talk_npc_wait_select = 0x80104DF8; // type:func

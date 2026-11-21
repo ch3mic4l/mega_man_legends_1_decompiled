@@ -407,9 +407,9 @@ void func_801077D4(StgRec *actor) {
 }
 
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
-s32 func_80107F14(StgRec *);
+s32 Stg_talk_npc_wait_select(StgRec *);
 
-/* Per-frame update, state in f08. 0: func_80107700 (record), advance. 1: when func_80107F14 (record) is nonzero, advance. 2: the signed delta from func_80031BEC (pos, player pos, f56, f64) is added to f56 (& 0xFFF); when the delta's low 16 bits are 0 and func_8003A13C () is 0: func_80053A08 (0, 0x2A), func_800322A8 (record, 8, 0), f09 = 0, advance. 3: when mask 0x08000000 of D_80098A58 is clear: Camera_move_end_scene_restore (), advance. 4: when func_8003A13C () is 0: mask 0x40 cleared in the player's fBD, mask 2 set in the player's f00, f08 = 1. Every frame ends with func_80051B68 (record, 1, -1, 0).
+/* Per-frame update, state in f08. 0: func_80107700 (record), advance. 1: when Stg_talk_npc_wait_select (record) is nonzero, advance. 2: the signed delta from func_80031BEC (pos, player pos, f56, f64) is added to f56 (& 0xFFF); when the delta's low 16 bits are 0 and func_8003A13C () is 0: func_80053A08 (0, 0x2A), func_800322A8 (record, 8, 0), f09 = 0, advance. 3: when mask 0x08000000 of D_80098A58 is clear: Camera_move_end_scene_restore (), advance. 4: when func_8003A13C () is 0: mask 0x40 cleared in the player's fBD, mask 2 set in the player's f00, f08 = 1. Every frame ends with func_80051B68 (record, 1, -1, 0).
  * Slot 1 of the two-entry actor handler table D_80116128. */
 void Stg_talk_npc_step(StgRec *r) {
     PL_WORK *pl;
@@ -422,7 +422,7 @@ void Stg_talk_npc_step(StgRec *r) {
         r->f08 = r->f08 + 1;
         break;
     case 1:
-        if (func_80107F14(r) != 0) {
+        if (Stg_talk_npc_wait_select(r) != 0) {
             r->f08 = r->f08 + 1;
         }
         break;
@@ -533,8 +533,9 @@ extern s32 D_8011B608[4];
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
 extern s32 D_800A396C;
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
-/* The same function as st04's func_8010528C (identical asm: tools/families.py). */
-s32 func_80107F14(StgRec *r) {
+/* The same function as st04's func_8010528C (identical asm: tools/families.py).
+ * State 1 of Stg_talk_npc_step: waits for the player to pick this record. */
+s32 Stg_talk_npc_wait_select(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     SVECTOR *pos;
     SVECTOR *ppos;

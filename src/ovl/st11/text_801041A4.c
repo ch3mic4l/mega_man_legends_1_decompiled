@@ -281,9 +281,9 @@ animate:
 }
 
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
-s32 func_801048E4(StgRec *r);
+s32 Stg_talk_npc_wait_select(StgRec *r);
 
-/* Switch on f08. 0: func_801040D0(r); f08++. 1: when func_801048E4(r) is non-zero: f08++. 2: ret = func_80031BEC(&r->pos, &pl->pos, f56, f64); f56 = (f56 + ret) & 0xFFF; when the low 16 bits of ret are 0 and func_8003A13C() is 0: func_80053A08(0, 0x2A); func_800322A8(r, 8, 0); f09 = 0; f08++. 3: when D_80098A58 mask 0x08000000 is clear: Camera_move_end_scene_restore(); f08++. 4: when func_8003A13C() is 0: pl->fBD &= 0xBF; pl->f00 |= 2; f08 = 1. Then func_80051B68(r, 1, -1, 0).
+/* Switch on f08. 0: func_801040D0(r); f08++. 1: when Stg_talk_npc_wait_select(r) is non-zero: f08++. 2: ret = func_80031BEC(&r->pos, &pl->pos, f56, f64); f56 = (f56 + ret) & 0xFFF; when the low 16 bits of ret are 0 and func_8003A13C() is 0: func_80053A08(0, 0x2A); func_800322A8(r, 8, 0); f09 = 0; f08++. 3: when D_80098A58 mask 0x08000000 is clear: Camera_move_end_scene_restore(); f08++. 4: when func_8003A13C() is 0: pl->fBD &= 0xBF; pl->f00 |= 2; f08 = 1. Then func_80051B68(r, 1, -1, 0).
  * Slot 1 of the two-entry actor handler table D_8010A3F4. */
 void Stg_talk_npc_step(StgRec *r, s32 unused) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -295,7 +295,7 @@ void Stg_talk_npc_step(StgRec *r, s32 unused) {
         r->f08 = r->f08 + 1;
         break;
     case 1:
-        if (func_801048E4(r) != 0) {
+        if (Stg_talk_npc_wait_select(r) != 0) {
             r->f08 = r->f08 + 1;
         }
         break;
@@ -409,8 +409,9 @@ extern s32 D_8010E274[4];
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
 extern s32 D_800A396C;
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
-/* The same function as st04's func_8010528C (identical asm: tools/families.py). */
-s32 func_801048E4(StgRec *obj) {
+/* The same function as st04's func_8010528C (identical asm: tools/families.py).
+ * State 1 of Stg_talk_npc_step: waits for the player to pick this record. */
+s32 Stg_talk_npc_wait_select(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     SVECTOR *pos;
     SVECTOR *ppos;

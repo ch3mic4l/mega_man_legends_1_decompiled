@@ -115,3 +115,4 @@ Stg_route_walk_to_point = 0x8011121C; // type:func
 Stg_route_point_event = 0x80111524; // type:func
 Stg_route_curve_to_point = 0x80111930; // type:func
 Stg_talk_npc_step = 0x8010BF4C; // type:func
+Stg_talk_npc_wait_select = 0x8010C24C; // type:func

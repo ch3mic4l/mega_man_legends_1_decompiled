@@ -124,3 +124,4 @@ Stg_route_curve_to_point = 0x80120248; // type:func
 Stg_homing_shot_init = 0x8011B5F0; // type:func
 Stg_homing_shot_step = 0x8011B998; // type:func
 Stg_talk_npc_step = 0x8010CAD8; // type:func
+Stg_talk_npc_wait_select = 0x8010CDD8; // type:func

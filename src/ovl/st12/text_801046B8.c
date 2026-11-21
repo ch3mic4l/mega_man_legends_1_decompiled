@@ -280,10 +280,10 @@ void func_801046B8(StgRec *actor) {
     *(u32 *)sub = 0;
 }
 
-s32 func_80104DF8(u8 *);
+s32 Stg_talk_npc_wait_select(u8 *);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 
-/* Switch on f08, then always func_80051B68(obj, 1, -1, 0). 0: func_801045E4(obj), f08++. 1: when func_80104DF8(obj) is non-zero: f08++. 2: temp = func_80031BEC(&pos, Player_work + 0x14, f56, f64); f56 = (f56 + temp) & 0xFFF; when the low halfword of temp is 0 and func_8003A13C() is 0: func_80053A08(0, 0x2A), func_800322A8(obj, 8, 0), f09 = 0, f08++. 3: when D_80098A58 mask 0x08000000 is clear: Camera_move_end_scene_restore(), f08++. 4: when func_8003A13C() is 0: Player_work fBD &= 0xBF, Player_work f00 |= 2, f08 = 1.
+/* Switch on f08, then always func_80051B68(obj, 1, -1, 0). 0: func_801045E4(obj), f08++. 1: when Stg_talk_npc_wait_select(obj) is non-zero: f08++. 2: temp = func_80031BEC(&pos, Player_work + 0x14, f56, f64); f56 = (f56 + temp) & 0xFFF; when the low halfword of temp is 0 and func_8003A13C() is 0: func_80053A08(0, 0x2A), func_800322A8(obj, 8, 0), f09 = 0, f08++. 3: when D_80098A58 mask 0x08000000 is clear: Camera_move_end_scene_restore(), f08++. 4: when func_8003A13C() is 0: Player_work fBD &= 0xBF, Player_work f00 |= 2, f08 = 1.
  * Slot 1 of the two-entry actor handler table D_80109378. */
 void Stg_talk_npc_step(StgRec *obj) {
     s32 turn;
@@ -296,7 +296,7 @@ void Stg_talk_npc_step(StgRec *obj) {
         obj->f08 = obj->f08 + 1;
         break;
     case 1:
-        if (func_80104DF8((u8 *)obj) != 0) {
+        if (Stg_talk_npc_wait_select((u8 *)obj) != 0) {
             obj->f08 = obj->f08 + 1;
         }
         break;
@@ -410,8 +410,9 @@ extern s32 D_8010E55C[4];
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
 extern s32 D_800A396C;
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
-/* The same function as st04's func_8010528C (identical asm: tools/families.py). */
-s32 func_80104DF8(u8 *h) {
+/* The same function as st04's func_8010528C (identical asm: tools/families.py).
+ * State 1 of Stg_talk_npc_step: waits for the player to pick this record. */
+s32 Stg_talk_npc_wait_select(u8 *h) {
     StgRec *obj = (StgRec *)h;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     SVECTOR *pos;

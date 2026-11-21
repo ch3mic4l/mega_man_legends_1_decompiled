@@ -174,7 +174,7 @@ step_anim:
 }
 
 /* The step handler of a stage object that talks to the player (the same handler as st03 Stg_talk_npc_step; which object it is was not seen): state f08
- * 0 initialises the record (func_80105794), 1 waits until func_80105FA8 reports ready, 2 turns the heading f56 (limit f64) toward the player and, once the
+ * 0 initialises the record (func_80105794), 1 waits until Stg_talk_npc_wait_select reports ready, 2 turns the heading f56 (limit f64) toward the player and, once the
  * step is 0 and func_8003A13C returns 0, calls func_80053A08(0, 0x2A) and func_800322A8(obj, 8, 0) and goes to 3 with the sub-state f09 cleared, 3 waits
  * for bit 27 of D_80098A58 to clear, calls Camera_move_end_scene_restore and goes to 4, which waits for func_8003A13C to return 0, clears bit 6 of the player's byte +0xBD,
  * sets bit 1 of the first byte of Player_work and returns to state 1. Every call ends with func_80051B68 (obj, 1, -1, 0). The handler table calls it with the record alone.
@@ -189,7 +189,7 @@ void Stg_talk_npc_step(StgRec *obj) {
         obj->f08 = obj->f08 + 1;
         break;
     case 1:
-        if (func_80105FA8(obj) != 0) {
+        if (Stg_talk_npc_wait_select(obj) != 0) {
             obj->f08 = obj->f08 + 1;
         }
         break;
@@ -298,8 +298,9 @@ void func_80105F80(u8 *rec, u8 flag) {
     }
 }
 
-/* The same function as st04's func_8010528C (identical asm: tools/families.py). */
-s32 func_80105FA8(StgRec *rec) {
+/* The same function as st04's func_8010528C (identical asm: tools/families.py).
+ * State 1 of Stg_talk_npc_step: waits for the player to pick this record. */
+s32 Stg_talk_npc_wait_select(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     SVECTOR *pos;
     SVECTOR *ppos;
