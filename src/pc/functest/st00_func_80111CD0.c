@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, pool addresses, flag numbers, pad words and expected images derived by hand from the asm. */
-/* Equivalence test of `Stg_watch_spawn_list` of the st00 overlay (src/ovl/st00/text.c; the C symbol of the PC build is st00__Stg_watch_spawn_list): spawns the objects of a
- * stage's list at the start of a stage. The asm is Stg_watch_spawn_list.s of the matching build's split (1,180 bytes); the function is MATCHING (the C builds to the same
+/* Equivalence test of `func_80111CD0` of the st00 overlay (src/ovl/st00/text.c; the C symbol of the PC build is st00__func_80111CD0): spawns the objects of a
+ * stage's list at the start of a stage. The asm is func_80111CD0.s of the matching build's split (1,180 bytes); the function is MATCHING (the C builds to the same
  * bytes), so this test checks the PC behaviour of the C: the barriers (`PS1_ORDER`), the pointer follows (`PS1_P`) and the unaligned copies. What the asm does:
  *
  *   - the record R (the argument): the word +0x18 is the address H of a header (the halfwords +0 and +2, the address L of the entry list at +8); L's entries are 0x18
@@ -37,7 +37,7 @@
 #include <string.h>
 #include "scene.h"
 
-void st00__Stg_watch_spawn_list(StgRec *rec);
+void st00__func_80111CD0(StgRec *rec);
 
 #define TOPBIT (1u << 31) /* the in-use bit of pool slot 0 */
 #define KSEG0(off) (PS1_KSEG0_BASE + (off))
@@ -132,7 +132,7 @@ static u8 *ip(u8 *img, u32 off) {
     for (i = 0; i < NW; i++)
         if (off >= W[i].off && off < W[i].off + W[i].len)
             return img + wofs(i) + (off - W[i].off);
-    fprintf(stderr, "st00 Stg_watch_spawn_list: the offset 0x%X is outside the windows\n", off);
+    fprintf(stderr, "st00 func_80111CD0: the offset 0x%X is outside the windows\n", off);
     abort();
 }
 static u32 ig32(u8 *img, u32 off) {
@@ -608,7 +608,7 @@ static void report(const char *name, const char *which, const u8 *a, const u8 *b
     for (k = 0; k < IMGLEN; k++)
         if (a[k] != b[k]) {
             if (!g_quiet)
-                fprintf(stderr, "st00 Stg_watch_spawn_list: %s: %s differs at 0x%X: 0x%02X, want 0x%02X\n", name, which, img_addr(k), b[k], a[k]);
+                fprintf(stderr, "st00 func_80111CD0: %s: %s differs at 0x%X: 0x%02X, want 0x%02X\n", name, which, img_addr(k), b[k], a[k]);
             return;
         }
 }
@@ -661,7 +661,7 @@ static int exec_case(const Case *c, const u8 *lit, const char *name) {
         if (d.slot_ok)
             cnt.lslot++;
     }
-    st00__Stg_watch_spawn_list((StgRec *)(ps1ram + REC));
+    st00__func_80111CD0((StgRec *)(ps1ram + REC));
     snap(img_c);
     put(img_init);
     if (memcmp(img_m, img_c, IMGLEN) != 0) {
@@ -991,7 +991,7 @@ static void rand_case(Case *c, u32 k) {
 
 #define NSWEEP 2500
 
-void functest_st00_Stg_watch_spawn_list(void) {
+void functest_st00_func_80111CD0(void) {
     static u8 saved[IMGLEN];
     Case c;
     u32 k, w, caught;
@@ -1064,14 +1064,14 @@ void functest_st00_Stg_watch_spawn_list(void) {
                 caught++;
         }
         if (caught == 0)
-            fprintf(stderr, "st00 Stg_watch_spawn_list: the flawed model %u (%s) is not rejected\n", w, wn[w]);
+            fprintf(stderr, "st00 func_80111CD0: the flawed model %u (%s) is not rejected\n", w, wn[w]);
         FT_CHECK(caught > 0);
     }
     g_quiet = 0;
     g_wrong = 0;
 
     /* the path counters */
-    printf("st00 Stg_watch_spawn_list: cases %u (empty %u, > 2 entries %u), spawned %u/%u/%u/%u, pool full %u/%u/%u/%u, flag skip %u, unknown %u, header %u/%u/%u/%u, list in slot %u, dropped: %u outside RAM, %u endless\n",
+    printf("st00 func_80111CD0: cases %u (empty %u, > 2 entries %u), spawned %u/%u/%u/%u, pool full %u/%u/%u/%u, flag skip %u, unknown %u, header %u/%u/%u/%u, list in slot %u, dropped: %u outside RAM, %u endless\n",
            cnt.n, cnt.empty, cnt.multi, cnt.spawn[0], cnt.spawn[1], cnt.spawn[2], cnt.spawn[3], cnt.full[0], cnt.full[1], cnt.full[2], cnt.full[3], cnt.flagskip, cnt.unknown,
            cnt.hmode[0], cnt.hmode[1], cnt.hmode[2], cnt.hmode[3], cnt.lslot, cnt.oob, cnt.runaway);
     FT_CHECK(cnt.n >= 1500);

@@ -262,9 +262,8 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", Stg_watch_update);
  * func_80031734; other classes are skipped. A non-NULL object is filled from the entry (which
  * fields depends on the class) and the pair (entry index, the object's byte +1) is appended at
  * D_8013975C. After the loop: the next pair slot gets -1 and 0xFF, the byte at +0x1C =
- * (u8)hdr->h2, the byte at +0x1D = (u8)hdr->h0, f08 = 1.
- * Slot 2 of the watch record's state table D_801331A8 (indexed by f08; slot 1 Stg_watch_update). */
-void Stg_watch_spawn_list(StgRec *record) {
+ * (u8)hdr->h2, the byte at +0x1D = (u8)hdr->h0, f08 = 1. */
+void func_80124618(StgRec *record) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
     StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, *(u32 *)((u8 *)record + 0x18)); /* PS1-layout: a word inside pos */

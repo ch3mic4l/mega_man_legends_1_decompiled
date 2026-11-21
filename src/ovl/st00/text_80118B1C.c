@@ -459,7 +459,7 @@ PS1_LAYOUT(StgSpawnHdr, 12);
  * and, for the classes 0x20, 0x40, 0x60, the halfwords +0x54, +0x58, +0x5C and +0x60 cleared and +0x56 and +0x5E = (entry byte 7) << 4. The pair
  * (the entry's index in the list, the record's byte 1) is appended to D_801224EC, which ends with 0xFF, 0xFF. Then the record's bytes 0x1C and 0x1D get
  * the low bytes of the header's halfwords +2 and +0 and its byte +8 = 1. */
-void Stg_watch_spawn_list(StgRec *rec);
+void func_80111CD0(StgRec *rec);
 void func_8011216C(ObjHdr *h);
 s32 func_8003AC24(s32);
 s32 Map_cell_tile(s16 *);

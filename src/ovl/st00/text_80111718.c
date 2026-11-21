@@ -568,7 +568,7 @@ void Stg_watch_update(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", Stg_watch_update);
 #endif
 
-/* MATCHING; its PC behaviour is checked by the native test src/pc/functest/st00_Stg_watch_spawn_list.c (pc_functest). */
+/* MATCHING; its PC behaviour is checked by the native test src/pc/functest/st00_func_80111CD0.c (pc_functest). */
 extern u8 D_801224EC[];
 u8 *func_80031418(void);
 u8 *func_80031498(void);
@@ -656,9 +656,8 @@ PS1_LAYOUT(StgSpawnHdr, 12);
  * at +0xC and +0x10 as they are in +0x14/+0x18 and +0x2C/+0x30; the class 0xE0: the two words in +0x38/+0x3C and the halfwords in +0x1C/+0x1E/+0x20)
  * and, for the classes 0x20, 0x40, 0x60, the halfwords +0x54, +0x58, +0x5C and +0x60 cleared and +0x56 and +0x5E = (entry byte 7) << 4. The pair
  * (the entry's index in the list, the record's byte 1) is appended to D_801224EC, which ends with 0xFF, 0xFF. Then the record's bytes 0x1C and 0x1D get
- * the low bytes of the header's halfwords +2 and +0 and its byte +8 = 1.
- * Slot 2 of the watch record's state table D_8011C88C (indexed by f08; slot 1 Stg_watch_update). */
-void Stg_watch_spawn_list(StgRec *rec) {
+ * the low bytes of the header's halfwords +2 and +0 and its byte +8 = 1. */
+void func_80111CD0(StgRec *rec) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
     StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, *(u32 *)((u8 *)rec + 0x18)); /* PS1-layout: word at +0x18 */
