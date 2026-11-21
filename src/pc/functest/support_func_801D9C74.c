@@ -1,14 +1,14 @@
 /* Equivalence test of the FUNCTIONAL `func_801D9C74` of the SUPPORT overlay (src/ovl/support/text.c; the C symbol of the PC build is support__func_801D9C74): the per-frame draw and update of the
  * weapon list of Roll's "Change Weapon" and "Enhance Weapon" steps. The expectation comes from the original asm, read instruction by instruction (func_801D9C74.s of the matching build's split):
  *
- *   - Set-up: S = Support_menu_selection (the chosen entry) is read once and kept (it is read again, fresh, for the arguments of the flag query and of the second primitive).
+ *   - Set-up: S = Support_weapon_list_pos (the chosen entry) is read once and kept (it is read again, fresh, for the arguments of the flag query and of the second primitive).
  *   - D_801DC212 (halfword F, the scroll counter): not 0: it moves one step to 0 (-1 when positive, +1 when negative), stored as a halfword; when the stored halfword (read again) is 0, func_8001A008(0x87, 0, 0).
  *   - Support_sub_step == 3 and Support_sub_step_2 - 5 < 5 (unsigned): the cursor primitive (a POLY_FT4 from the scratchpad pool at 0x1F800070, 0x28 bytes): colour 0x2E000000 | c * 0x010101 with c = the signed
  *     halfword D_800BBCF8[(the scratchpad halfword at +2 & 0xF) * 2] >> 5; x0 = x2 = X + 0x11, x1 = x3 = X + 0x31 (X = D_801DC26C), y0 = y1 = 12 * col + 0x60 + Y, y2 = y3 = 12 * col + 0x68 + Y (Y =
  *     D_801DC26E, col = the signed halfword D_801DC29E), u1 = u3 = 8, v0 = v1 = 0xF8, v2 = v3 = 0xFF, clut 0x3D09, u0 = u2 = 0, tpage 0xC; linked into ot[2] of the buffer at D_80098934 (+0x78).
- *   - Sce_flag_test(D_801DC0C8[Support_menu_selection] + 0x4C0) != 0: five calls func_801DA7DC(D_8008D7E8[S * 20 + 4k + (signed byte D_800B56A4[D_801DC0C8[S] * 8 + k])], 12k, 0) for k = 0..4, each reading the table
+ *   - Sce_flag_test(D_801DC0C8[Support_weapon_list_pos] + 0x4C0) != 0: five calls func_801DA7DC(D_8008D7E8[S * 20 + 4k + (signed byte D_800B56A4[D_801DC0C8[S] * 8 + k])], 12k, 0) for k = 0..4, each reading the table
  *     entry and the byte afresh; then a primitive: colour 0x2C000000 | v * 8 * 0x010101 (v = F + 0x10 for F < 0, else 0x10 - F), x0 = x2 = X + 0x1A, x1 = x3 = X + 0x62, y0 = y1 = Y + 0x51, y2 = y3 =
- *     Y + 0x58, u0 = u2 = D_801DC158[2 * Support_menu_selection], u1 = u3 = that + 0x48, v0 = v1 = D_801DC159[2 * Support_menu_selection], v2 = v3 = that + 7, clut 0x3D08, tpage 0xC; linked the same way.
+ *     Y + 0x58, u0 = u2 = D_801DC158[2 * Support_weapon_list_pos], u1 = u3 = that + 0x48, v0 = v1 = D_801DC159[2 * Support_weapon_list_pos], v2 = v3 = that + 7, clut 0x3D08, tpage 0xC; linked the same way.
  *   - Support_sub_step == 3 and Support_sub_step_2 - 5 < 3: the byte B = D_8008D7E9[(col + 5 * S) * 4 + D_800B56A4[D_801DC0C8[S] * 8 + col]] (unsigned bytes); B != 0: func_801DA7DC(B, 12 * col, 1).
  *   - Three primitives, colour 0x2C808080: (x, y; 0x80 wide, 0x5D high, u 0..0x80, v 0..0x5D), (x + 0x80, y + 0x18; to x + 0xC8, y + 0x50; u 0x80..0xC8, v 0x18..0x50), (x + 8, y + 0x5D; to x + 0x3A,
  *     y + 0x9C; u 8..0x3A, v 0x5D..0x9C), clut 0x3D09, tpage 0xC; linked into ot[2].
