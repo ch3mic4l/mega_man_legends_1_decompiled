@@ -331,7 +331,7 @@ void functest_st0b_Stg_aim_state_start(void);
 void functest_st0b_Stg_fx_spawn_radial_burst(void);
 void functest_st0b_Stg_lake_trigger_row_reached(void);
 void functest_st0b_Stg_draw_slot_pair_spiral(void);
-void functest_st0d_Stg_draw_slot_pair_spiral(void);
+void functest_st0d_func_8010B29C(void);
 void functest_st0b_Stg_draw_slot_pair_spread(void);
 void functest_st0b_func_8011602C(void);
 void functest_st0d_Stg_draw_slot_pair_spread(void);

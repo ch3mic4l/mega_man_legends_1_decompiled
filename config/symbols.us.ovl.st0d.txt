@@ -85,4 +85,3 @@ Stg_award_a_run = 0x80109FD4; // type:func
 Stg_award_a_state_run = 0x8010A20C; // type:func
 Stg_finish_boat_shop_repair = 0x80101034; // type:func
 Stg_draw_slot_pair_spread = 0x8010B6E8; // type:func
-Stg_draw_slot_pair_spiral = 0x8010B29C; // type:func

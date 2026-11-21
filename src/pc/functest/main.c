@@ -558,7 +558,7 @@ static const struct {
     {"st0b_Stg_fx_spawn_radial_burst", functest_st0b_Stg_fx_spawn_radial_burst},
     {"st0b_Stg_lake_trigger_row_reached", functest_st0b_Stg_lake_trigger_row_reached},
     {"st0b_Stg_draw_slot_pair_spiral", functest_st0b_Stg_draw_slot_pair_spiral},
-    {"st0d_Stg_draw_slot_pair_spiral", functest_st0d_Stg_draw_slot_pair_spiral},
+    {"st0d_func_8010B29C", functest_st0d_func_8010B29C},
     {"st0b_Stg_draw_slot_pair_spread", functest_st0b_Stg_draw_slot_pair_spread},
     {"st0b_func_8011602C", functest_st0b_func_8011602C},
     {"st0d_Stg_draw_slot_pair_spread", functest_st0d_Stg_draw_slot_pair_spread},
