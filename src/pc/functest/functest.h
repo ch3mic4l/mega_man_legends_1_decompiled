@@ -377,7 +377,7 @@ void functest_st1a_func_80117B0C(void);
 void functest_st1a_func_8011C080(void);
 void functest_st1a_func_80117658(void);
 void functest_st1a_func_80118270(void);
-void functest_st1a_func_8010160C(void);
+void functest_st1a_MainGate_step_scene_raising_objects(void);
 void functest_st1a_func_80122A24(void);
 void functest_st1a_func_80116874(void);
 void functest_st13_func_80100CA0(void);

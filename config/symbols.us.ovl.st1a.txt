@@ -25,3 +25,7 @@ MainGate_step_camera_entry = 0x8010441C; // type:func
 MainGate_step_title_input = 0x80104CE8; // type:func
 MainGate_cue_0B_place_player_and_camera = 0x8010493C; // type:func
 MainGate_begin_title_sequence = 0x80104BAC; // type:func
+MainGate_step_arena_start = 0x801036F4; // type:func
+MainGate_draw_red_fan = 0x801025F4; // type:func
+MainGate_step_area_1_player_setup = 0x801010E8; // type:func
+MainGate_step_scene_raising_objects = 0x8010160C; // type:func

@@ -592,6 +592,12 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1a:func_80100DFC` (proposed) | `MainGate_setup_area_1_intro` | func | Behaviour (m7-stgsingle2 r1). Player setup row `D_8012E94C[0]` installs `D_8012F580`. The hand word store at record offset 0x0C spans byte fields. The layout is outside a naming commit. |
+| `st1a:func_80101E54` (proposed) | `MainGate_cue_03_spawn_effects_and_place_actors` | func | Behaviour (m7-stgsingle2 r1). `D_8012F580` group 1 cue 3 at 0x8012F6B4 draws the flash after setting linked poses and spawning effects. Resolving the indexed word read at record offset 0x30 requires proving the four-slot layout. |
+| `st1a 0x801036F4` | `MainGate_step_arena_start` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_8012FED8[2]`; queues the area 0x0F request and calls `func_8011BC80` before releasing the scene. |
+| `st1a 0x801025F4` | `MainGate_draw_red_fan` | func | Behaviour (m7-stgsingle2 r1). `func_80102DD8` draws the screen effect at (0xAA, 0x6C) with a frame-dependent red value. The packet loop emits `POLY_G3` triangles to the display ordering table. |
+| `st1a 0x801010E8` | `MainGate_step_area_1_player_setup` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_8012E94C[2]`; the last phase sets stage 0x1A / area 1 camera fields before `func_8001A008(0x2D, 0, 0)`. |
+| `st1a 0x8010160C` | `MainGate_step_scene_raising_objects` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_8012F580` sequence row 0x0D; the timed phase advances linked Y and tile height together before restoring the tile. |
 | `st1a 0x80104EC8` | `MainGate_step_arena_entry_setup` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80130508[2]`; sets the stage and entry request bytes from `include/stgreq_ids.h` and calls `func_8011F27C`. |
 | `st1a 0x8010441C` | `MainGate_step_camera_entry` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80130498` sequence row 6; `func_80103B34(2, ...)` starts the camera and `func_801039DC(5)` advances the sequence. |
 | `st1a 0x80104CE8` | `MainGate_step_title_input` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80130508[1]` via `func_80105200`; loads the `D_80130498` callback record and latches `func_8001DE84` input. |
