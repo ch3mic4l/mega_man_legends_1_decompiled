@@ -8,8 +8,8 @@
 #include <stdint.h>
 #include <string.h>
 #include <limits.h>
-void st1a__func_80103CB8(StgRec *);
-_Static_assert(__builtin_types_compatible_p(__typeof__(st1a__func_80103CB8),StgFn),"handler type");
+void st1a__Stg_transition_step(StgRec *);
+_Static_assert(__builtin_types_compatible_p(__typeof__(st1a__Stg_transition_step),StgFn),"handler type");
 extern u32 D_80139710;
 extern s16 D_80098A72;
 #define BASE 0x1c0000u
@@ -94,7 +94,7 @@ static void model(void) {
         if(seed&2) { boundary(TICK,7,0,0); boundary(FINISH,0,0,0); image[REC+6]=0; } return;
     }
 }
-void functest_st1a_func_80103CB8(void) {
+void functest_st1a_Stg_transition_step(void) {
     u8 saved[SIZE]; u32 saved_flags=D_80139710,expect_flags; s16 saved_ready=D_80098A72;
     u16 *scratch=MEMMAP_PTR(SCRATCHPAD(2)),saved_frame=*scratch,expect_frame;
     FtGenHook *old_gen=ft_gen_hook,*old_debris=ft_hook_debris; FtPoolHook *old_pool=ft_hook_pool;
@@ -119,7 +119,7 @@ void functest_st1a_func_80103CB8(void) {
         image=ps1ram+BASE; logp=&actual; D_80139710=seed*97u; *scratch=(u16)seed;
         frame=scratch; ft_gen_hook=generic; ft_hook_debris=allocate; ft_hook_pool=release;
         ft_hook_cd_ready=ready;
-        st1a__func_80103CB8((StgRec *)(ps1ram+BASE+REC));
+        st1a__Stg_transition_step((StgRec *)(ps1ram+BASE+REC));
         ft_hook_cd_ready=old_ready;
         ft_gen_hook=old_gen; ft_hook_debris=old_debris; ft_hook_pool=old_pool;
         FT_CHECK(memcmp(expected,ps1ram+BASE,SIZE)==0); FT_CHECK(memcmp(&wanted,&actual,sizeof wanted)==0);

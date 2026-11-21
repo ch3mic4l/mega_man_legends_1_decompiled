@@ -7,7 +7,7 @@
 #include "psyq/libgte.h"
 #include <stdint.h>
 #include <string.h>
-void st1a__func_80129EC4(u8 *);
+void st1a__Stg_place_owner_orbit_sprite(u8 *);
 #define BASE 0x190000u
 #define SIZE 0x1000u
 #define REC 0x400u
@@ -62,7 +62,7 @@ static void model(void) {
     index=signed8(image[REC+13]); scene=get(ps1ram+SCENE+8,2);
     put(image+REC+0x26,table((scene==0x1b00||scene==0x1c00?0x138dd8:0x138dc8)+index*4,4),2);
 }
-void functest_st1a_func_80129EC4(void) {
+void functest_st1a_Stg_place_owner_orbit_sprite(void) {
     static const u16 scenes[]={0,0x1aff,0x1b00,0x1b01,0x1c00,0xffff};
     u8 saved[SIZE],saved_tables[TSIZE],saved_scene[40]; unsigned i;
     FtGenHook *old_trig=ft_hook_debris; FtObjectLookup *old_lookup=ft_hook_func_80036294;
@@ -75,7 +75,7 @@ void functest_st1a_func_80129EC4(void) {
         put(ps1ram+SCENE+8,scenes[(seed/32)%6],2); put(ps1ram+PLAYER_PTR,PS1_KSEG0_BASE+BASE+player,4); memcpy(ps1ram+TABLE,tables,TSIZE);
         memcpy(expected,initial,SIZE); memset(&wanted,0,sizeof wanted); image=expected; logp=&wanted; model();
         memcpy(ps1ram+BASE,initial,SIZE); memset(&actual,0,sizeof actual); image=ps1ram+BASE; logp=&actual;
-        ft_hook_func_80036294=lookup; ft_hook_debris=trig; st1a__func_80129EC4(ps1ram+BASE+REC); ft_hook_debris=old_trig; ft_hook_func_80036294=old_lookup;
+        ft_hook_func_80036294=lookup; ft_hook_debris=trig; st1a__Stg_place_owner_orbit_sprite(ps1ram+BASE+REC); ft_hook_debris=old_trig; ft_hook_func_80036294=old_lookup;
         FT_CHECK(memcmp(expected,ps1ram+BASE,SIZE)==0); FT_CHECK(memcmp(&wanted,&actual,sizeof wanted)==0);
     }
     memcpy(ps1ram+BASE,saved,SIZE); memcpy(ps1ram+TABLE,saved_tables,TSIZE); memcpy(ps1ram+SCENE,saved_scene,40);

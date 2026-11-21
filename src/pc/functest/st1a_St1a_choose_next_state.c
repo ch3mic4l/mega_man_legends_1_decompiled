@@ -9,7 +9,7 @@
 #include "ovl/stgrec.h"
 #include <string.h>
 
-s32 st1a__func_8011C080(StgRec *);
+s32 st1a__St1a_choose_next_state(StgRec *);
 #define REC 0x1e0000u
 #define SIZE 0x600u
 #define TAB 0x132ebcu
@@ -53,7 +53,7 @@ static unsigned model(void) {
     return selected;
 }
 
-void functest_st1a_func_8011C080(void) {
+void functest_st1a_St1a_choose_next_state(void) {
     static const s16 life[] = {-32768, -1, 0, 1, 2, 32767};
     static const u8 counts[] = {0, 1, 2, 254, 255};
     static const u16 rolls[] = {0, 1, 254, 255, 256, 32767, 65535};
@@ -81,7 +81,7 @@ void functest_st1a_func_8011C080(void) {
         initial[0x4bc] = tables[32 + n % 5];
         selected = model(); if (selected == 5) continue;
         memcpy(ps1ram + REC, initial, SIZE); memcpy(ps1ram + TAB, tables, TSIZE);
-        FT_CHECK(st1a__func_8011C080((StgRec *)(ps1ram + REC)) == 1);
+        FT_CHECK(st1a__St1a_choose_next_state((StgRec *)(ps1ram + REC)) == 1);
         FT_CHECK(memcmp(expected, ps1ram + REC, SIZE) == 0);
         FT_CHECK(memcmp(table_expected, ps1ram + TAB, TSIZE) == 0);
         ++tested;

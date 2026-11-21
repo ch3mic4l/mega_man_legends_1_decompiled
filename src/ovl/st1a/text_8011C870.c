@@ -2794,7 +2794,7 @@ void func_80122CC8(StgRec *arg0);
 /* Handles four special entry kinds or attaches an actor to its carrier.
  * The normal path saves direction and position, initializes fixed coordinates,
  * advances phase/count, steps the actor, then emits sound 0x1F4. */
-void func_80122268(StgRec *rec) {
+void St1a_init_carrier_attachment(StgRec *rec) {
     StgMove *motion;
 
     if (rec->f03 == 0xFF) {
@@ -2843,7 +2843,7 @@ void func_80122268(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122268);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", St1a_init_carrier_attachment);
 #endif
 
 extern u16 D_80133128;
@@ -3015,7 +3015,7 @@ extern s16 D_80133160[5];
  * actor at zero; the countdown also supplies the packed color channels.
  * The stage object kind is unknown. */
 void func_80122A24(StgRec *rec) {
-    /* Unused frame slot: the original's frame leaves sp+0x10..0x27 untouched, and the same-file sibling func_80122268 (frame 0x40,
+    /* Unused frame slot: the original's frame leaves sp+0x10..0x27 untouched, and the same-file sibling St1a_init_carrier_attachment (frame 0x40,
      * nothing read, written or address-taken at sp+0x10..0x37) covers it at the same offsets (11-07 rule). */
     s32 unused[4];
     s32 heading;

@@ -7,8 +7,8 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st1a__func_801066A0(StgRec *);
-_Static_assert(__builtin_types_compatible_p(__typeof__(st1a__func_801066A0),StgFn),"handler type");
+void st1a__Stg_cutscene_player_track_step(StgRec *);
+_Static_assert(__builtin_types_compatible_p(__typeof__(st1a__Stg_cutscene_player_track_step),StgFn),"handler type");
 extern u8 D_800B51B0[];
 #define BASE 0x1b0000u
 #define SIZE 0x1000u
@@ -74,7 +74,7 @@ static void model(void) {
     else if(age==0x14a) { boundary(TRACK_A,0x14); boundary(TRACK_B,0x11); }
     else if(age==0x13b || age==0x159 || age==0x186) boundary(TRACK_B,7);
 }
-void functest_st1a_func_801066A0(void) {
+void functest_st1a_Stg_cutscene_player_track_step(void) {
     static const u32 edges[]={0,0x45,0x46,0x47,0xb3,0xb4,0xb5,0xf9,0xfa,0xfb,0xfd,0xfe,0xff,0x103,0x104,0x105,0x123,0x124,0x125,0x13a,0x13b,0x13c,0x149,0x14a,0x14b,0x158,0x159,0x15a,0x167,0x168,0x169,0x185,0x186,0x187,0x7fffffffu,((u32)INT32_MIN),0xffffffffu};
     u8 saved[SIZE],saved_player[PLAYER]; unsigned i; u32 age;
     FtGenHook *old=ft_gen_hook;
@@ -91,7 +91,7 @@ void functest_st1a_func_801066A0(void) {
         memset(&wanted,0,sizeof wanted); actor=expect; player=expect_player; logp=&wanted; model();
         memcpy(ps1ram+BASE,initial,SIZE); memcpy(D_800B51B0,initial_player,PLAYER);
         memset(&actual,0,sizeof actual); actor=ps1ram+BASE; player=D_800B51B0; logp=&actual; ft_gen_hook=hook;
-        st1a__func_801066A0((StgRec *)(ps1ram+BASE+REC)); ft_gen_hook=old;
+        st1a__Stg_cutscene_player_track_step((StgRec *)(ps1ram+BASE+REC)); ft_gen_hook=old;
         FT_CHECK(memcmp(expect,ps1ram+BASE,SIZE)==0);
         FT_CHECK(memcmp(expect_player,D_800B51B0,PLAYER)==0);
         FT_CHECK(memcmp(&wanted,&actual,sizeof wanted)==0);

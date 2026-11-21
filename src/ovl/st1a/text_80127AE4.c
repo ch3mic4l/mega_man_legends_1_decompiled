@@ -1190,7 +1190,7 @@ void func_80129D28(StgFx *hdr) {
 }
 
 /* func_80036294((s8)f0C) is called and its result unused; f08 = 1; f09 and f0A = 0; f0B = 0x10;
- * kind |= 0x22; f0F = rand() & 1; calls func_80129EC4(rec). */
+ * kind |= 0x22; f0F = rand() & 1; calls Stg_place_owner_orbit_sprite(rec). */
 void func_80129D64(StgRec *h) {
     StgFx *fx = (StgFx *)h;
 
@@ -1201,17 +1201,17 @@ void func_80129D64(StgRec *h) {
     fx->f0B = 0x10;
     fx->kind |= 0x22;
     fx->f0F = rand() & 1;
-    func_80129EC4((u8 *)fx);
+    Stg_place_owner_orbit_sprite((u8 *)fx);
 }
 
-/* Same shape as func_80129AE0 but calls func_80129EC4(rec) and wraps f0F to 0 when it is >= 3: obj
- * = func_80036294(f0C); func_80129EC4(rec); f0F++; then, separately, func_80031988(rec) when mask
+/* Same shape as func_80129AE0 but calls Stg_place_owner_orbit_sprite(rec) and wraps f0F to 0 when it is >= 3: obj
+ * = func_80036294(f0C); Stg_place_owner_orbit_sprite(rec); f0F++; then, separately, func_80031988(rec) when mask
  * 0x01 of obj's f00 is clear, and f08 = 2 when obj's f38.y != 0. */
 void func_80129DCC(StgRec *h) {
     StgRec *obj;
 
     obj = (StgRec *)func_80036294(h->f0C);
-    func_80129EC4((u8 *)h);
+    Stg_place_owner_orbit_sprite((u8 *)h);
     ((StgFx *)h)->f0F++;
     if (((StgFx *)h)->f0F >= 3) {
         ((StgFx *)h)->f0F = 0;
@@ -1224,11 +1224,11 @@ void func_80129DCC(StgRec *h) {
     }
 }
 
-/* func_80036294((s8)f0C) is called and its result unused; calls func_80129EC4(rec); f0B -= 2; when
+/* func_80036294((s8)f0C) is called and its result unused; calls Stg_place_owner_orbit_sprite(rec); f0B -= 2; when
  * f0B == 0: func_80031988(rec). */
 void func_80129E68(StgRec *record) {
     func_80036294(*(s8 *)&record->f0C);
-    func_80129EC4((u8 *)record);
+    Stg_place_owner_orbit_sprite((u8 *)record);
     record->f0B -= 2;
     if (record->f0B == 0) {
         func_80031988((u8 *)record);
@@ -1245,7 +1245,7 @@ extern s16 D_80138DE8[], D_80138DEA[], D_80138DEC[];
  * Reads signed table selectors and sequences trig calls before table reloads.
  * Writes position, texture and shade, with scene-specific texture selection.
  * Runs while the owning effect updates its visible sprite. */
-void func_80129EC4(u8 *record) {
+void Stg_place_owner_orbit_sprite(u8 *record) {
     StgFx *sprite = (StgFx *)record;
     StgRec *owner = (StgRec *)func_80036294((s8)sprite->f0C);
     StgRec *player;
@@ -1279,7 +1279,7 @@ void func_80129EC4(u8 *record) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80129EC4);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", Stg_place_owner_orbit_sprite);
 #endif
 
 /* Calls D_80138EE8[f08](rec). */

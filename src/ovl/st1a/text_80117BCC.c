@@ -945,7 +945,7 @@ void Stg_foe_init_combat_actor(StgRec *foe) {
 /* Per-tick update of a foe record: copies fAC to fAD and pos/fix/rot to pos2/fix2/rot2, sets the pad halfwords of the 16 vectors from 0x180
  * to 0x4210, stores rand() in f02 of the block at +0x440, calls func_8005D4C0, calls func_8011C260 when bit 2 of the block's f00 is set and
  * runs the handler D_80132DAC[f09]. It then sets the record's f78 from D_80132DE4[block f53] and the block's fC to func_8004B414 when that
- * f78 is nonzero, else to 0. When bit 0 of the block's f00 is set it updates f09 according to its current value (calling func_8011C080 or
+ * f78 is nonzero, else to 0. When bit 0 of the block's f00 is set it updates f09 according to its current value (calling St1a_choose_next_state or
  * setting 7 depending on the life f6E), zeroes the state/f0B halfword and clears the bit. It decrements the block's fA and f78 while they
  * are nonzero (f7A = -1 when f78 is 0). When bit 5 of the block's f00 is set it calls func_800322A8(rec, fAC, 0) if fAC differs from fAD,
  * else func_80032488(rec); when the bit is clear it calls func_80033A28 and func_8003346C. It sets f44/f46/f48 to 16 times the change of
@@ -993,7 +993,7 @@ void Stg_foe_step_combat_actor(StgRec *foe) {
         case 4:
         case 6:
             if (foe->f6E > 0) {
-                func_8011C080(foe);
+                St1a_choose_next_state(foe);
             } else {
                 foe->f09 = 7;
             }
@@ -2227,7 +2227,7 @@ extern u8 D_80132EDC[];
 
 /* Alternates weight banks by flag/life, chooses the next state, and tracks repeats.
  * The filtered weightSum bounds the roll, but selection deliberately uses the original weights. */
-s32 func_8011C080(StgRec *rec) {
+s32 St1a_choose_next_state(StgRec *rec) {
     St1aChoice *choice = (St1aChoice *)((u8 *)rec + 0x440); /* PS1-layout */
     u8 *weights;
     /* NEEDED: asm sign-extends loop indices and sums with sll/sra 16.
@@ -2277,7 +2277,7 @@ s32 func_8011C080(StgRec *rec) {
     return 1;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011C080);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", St1a_choose_next_state);
 #endif
 
 /* Handles damage at +0x458, updates life and hit counters, and plays reaction sounds.

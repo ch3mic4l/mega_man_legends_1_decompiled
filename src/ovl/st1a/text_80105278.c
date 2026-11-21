@@ -724,7 +724,7 @@ void MainGate_cue_1B_spawn_two_actors(StgRec *scene) {
  * Initializes their saved positions and rotation at age zero.
  * Calls the two track helpers and changes the player pose at later ages.
  * The child address is reloaded after the initial track calls. */
-void func_801066A0(StgRec *record) {
+void Stg_cutscene_player_track_step(StgRec *record) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     StgMove *child;
 
@@ -798,7 +798,7 @@ void func_801066A0(StgRec *record) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_801066A0);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", Stg_cutscene_player_track_step);
 #endif
 
 /* At entry, clears mask 0x02 in the player and first linked actor,
