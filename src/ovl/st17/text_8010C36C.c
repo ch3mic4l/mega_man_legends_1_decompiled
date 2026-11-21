@@ -1031,7 +1031,7 @@ typedef struct {
     u32 f04;
     u32 f08;
 } StgFxPair;
-void func_8010F0D8(StgRec *arg0, StgFxPair *arg1);
+void St17_spawn_mirrored_linked_effects(StgRec *actor, StgFxPair *pair);
 
 void func_800318D8(u8 *);
 
@@ -1059,7 +1059,7 @@ void St17_step_bobbing_linked_effects(StgRec *actor, StgSubTail *sub) {
         break;
     case 2:
         owner->f140 |= 0x40;
-        func_8010F0D8(actor, (StgFxPair *)owner);
+        St17_spawn_mirrored_linked_effects(actor, (StgFxPair *)owner);
         actor->state = actor->state + 1;
         break;
     case 3:
@@ -1805,44 +1805,43 @@ void func_8010EFC8(StgRec *obj, StgRec *source, s32 index) {
 }
 PS1_LAYOUT(StgFxPair, 0xC);
 
-/* Zeroes the words f04 and f08 of fx_pair, then allocates two records with func_80031518, the first
- * stored in f04 and the second in f08 (each only when non-NULL). Each gets f00 = 1, f02 = 2, f04 =
- * 0, f03 = 0, f0D = 0, pos = obj pos plus D_8011BEC8[0..2] (the first with x minus D_8011BEC8[0],
- * the second with x plus it) and f1C, f20, f24 = pos x, y, z << 16. */
-void func_8010F0D8(StgRec *obj, StgFxPair *fx_pair) {
-    StgRec *o;
+/* Allocates two effects on opposite X sides of the actor. Their addresses
+ * become the links used by St17_step_bobbing_linked_effects, with a zero
+ * slot when allocation fails. */
+void St17_spawn_mirrored_linked_effects(StgRec *actor, StgFxPair *pair) {
+    StgRec *effect;
 
-    fx_pair->f04 = 0;
-    fx_pair->f08 = 0;
-    o = (StgRec *)func_80031518();
-    if (o != NULL) {
-        fx_pair->f04 = PS1_A(o);
-        o->f00 = 1;
-        o->f02 = 2;
-        o->f04 = 0;
-        o->f03 = 0;
-        o->f0D = 0;
-        o->pos.x = obj->pos.x - D_8011BEC8[0];
-        o->pos.y = obj->pos.y + D_8011BEC8[1];
-        o->pos.z = obj->pos.z + D_8011BEC8[2];
-        o->f1C = (u32)(s32)o->pos.x << 16;
-        o->f20 = (u32)(s32)o->pos.y << 16;
-        o->f24 = (u32)(s32)o->pos.z << 16;
+    pair->f04 = 0;
+    pair->f08 = 0;
+    effect = (StgRec *)func_80031518();
+    if (effect != NULL) {
+        pair->f04 = PS1_A(effect);
+        effect->f00 = 1;
+        effect->f02 = 2;
+        effect->f04 = 0;
+        effect->f03 = 0;
+        effect->f0D = 0;
+        effect->pos.x = actor->pos.x - D_8011BEC8[0];
+        effect->pos.y = actor->pos.y + D_8011BEC8[1];
+        effect->pos.z = actor->pos.z + D_8011BEC8[2];
+        effect->f1C = (u32)(s32)effect->pos.x << 16;
+        effect->f20 = (u32)(s32)effect->pos.y << 16;
+        effect->f24 = (u32)(s32)effect->pos.z << 16;
     }
-    o = (StgRec *)func_80031518();
-    if (o != NULL) {
-        fx_pair->f08 = PS1_A(o);
-        o->f00 = 1;
-        o->f02 = 2;
-        o->f04 = 0;
-        o->f03 = 0;
-        o->f0D = 0;
-        o->pos.x = obj->pos.x + D_8011BEC8[0];
-        o->pos.y = obj->pos.y + D_8011BEC8[1];
-        o->pos.z = obj->pos.z + D_8011BEC8[2];
-        o->f1C = (u32)(s32)o->pos.x << 16;
-        o->f20 = (u32)(s32)o->pos.y << 16;
-        o->f24 = (u32)(s32)o->pos.z << 16;
+    effect = (StgRec *)func_80031518();
+    if (effect != NULL) {
+        pair->f08 = PS1_A(effect);
+        effect->f00 = 1;
+        effect->f02 = 2;
+        effect->f04 = 0;
+        effect->f03 = 0;
+        effect->f0D = 0;
+        effect->pos.x = actor->pos.x + D_8011BEC8[0];
+        effect->pos.y = actor->pos.y + D_8011BEC8[1];
+        effect->pos.z = actor->pos.z + D_8011BEC8[2];
+        effect->f1C = (u32)(s32)effect->pos.x << 16;
+        effect->f20 = (u32)(s32)effect->pos.y << 16;
+        effect->f24 = (u32)(s32)effect->pos.z << 16;
     }
 }
 

@@ -4290,6 +4290,7 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st17 0x801033E4` | `St17_init_model_actor_work` | func | Behaviour (m7-stgsingle7 r1). Linked `D_8011B030[0]` is the initializer called by `func_80103108` with actor work at +0x308. Clears the work block and seeds it with stage-bank data. |
 | `st17 0x80117830` | `St17_cue_0A_02_start_linked_actor` | func | Behaviour (m7-stgsingle7 r1). Linked `D_801218E0` cue 0x0A substep 2 at `0x80121954`. Loads both title records, runs the cue from `D_80121250` and steps the f24-linked actor. |
 | `st12 0x801018E8` | `St12_step_model_axes` | func | Behaviour (m7-stgsingle7 r1). Linked `D_80108B94[1]` callback at `0x80108B98`. Adjusts the pitch read by `St12_step_actor_model_matrix` and the model’s X or Y coordinate for the four translation states. |
+| `st17 0x8010F0D8` | `St17_spawn_mirrored_linked_effects` | func | Behaviour (m7-stgsingle7 r1). Direct call from phase 2 of `St17_step_bobbing_linked_effects`. Allocates two records at opposite X offsets from `D_8011BEC8` and records their addresses for the later bob and release phases. |
 
 ## Per-task naming notes
 
