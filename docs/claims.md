@@ -1339,6 +1339,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle10 r1: st1a `text.c` opening cue group 0 slot 0x29 (801020C4) | in progress |
 | lane4 | m7-stgsingle10 r1: st19 `text_801106C4.c` phase 04 request (80111634), `text.c` render and dispatch wrappers at 80103884 and 80105474 | in progress |
 | lane4 | m7-stgsingle10 r1: st16 `text_80100F68.c` flight actor height ramp 80100F68 | in progress |
+| lane4 | m7-stgsingle10 r1: st1b `text.c` Flutter scene 0x48 cue 1 and scene 0x49 cues 2 and 3 (80101724, 80101FBC, 8010208C) | in progress |
 
 ## Coordination point: `game_80037534.c`
 
