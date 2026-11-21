@@ -194,3 +194,5 @@ Stg_step_animation_block = 0x8011E92C; // type:func
 St05_step_timed_trial_setup = 0x8012BD2C; // type:func
 St05_step_timed_trial = 0x8012BF74; // type:func
 St05_step_message_37 = 0x8012C6A0; // type:func
+Stg_step_downtown_burst_fire = 0x8011BCF4; // type:func
+Stg_spawn_downtown_actor_shot = 0x8011C9B0; // type:func

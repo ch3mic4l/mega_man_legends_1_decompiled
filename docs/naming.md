@@ -5015,8 +5015,8 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st0b:func_80101070` | `Stg_request_lake_entry` (proposed) | func | m7-stgsingle8 r1. Leading player-table callback through func_80100AF8; five inherited extent findings need body work. |
 | `st04:func_80106F90` | `Stg_step_turn_and_move` (proposed) | func | m7-stgsingle8 r1. A D_8010CA4C handler turns a quarter turn, moves until a timeout or hit, then undoes the turn. Mandatory plain forms need body work. |
 | `st04:func_80106E84` | `Stg_step_timed_pose_cues` (proposed) | func | m7-stgsingle8 r1. Handler 3 in D_8010CA4C advances through three timed pose cues and signals completion. Five plain cast removals need body work. |
-| `st05:func_8011BCF4` | `Stg_step_downtown_burst_fire` (proposed) | func | m7-stgsingle8 r1. Lane3 edits a declaration in the call path. |
-| `st05:func_8011C9B0` | `Stg_spawn_downtown_actor_shot` (proposed) | func | m7-stgsingle8 r1. Called by func_8011BCF4. Lane3 edits its declaration units. |
+| `st05:func_8011BCF4` | `Stg_step_downtown_burst_fire` | func | Behaviour (m7-stgsingle9 r1). D_80131998[6]; animation frames gate repeated calls to Stg_spawn_downtown_actor_shot, and flags select the burst parameters. |
+| `st05:func_8011C9B0` | `Stg_spawn_downtown_actor_shot` | func | Behaviour (m7-stgsingle9 r1). Called during Stg_step_downtown_burst_fire and Stg_step_spinning_attack; allocates a kind-3 shot from func_80031518 and uses func_80030934 or func_80030EE8 to aim it. |
 | `st05:func_8011E490` | `Stg_step_downtown_spark_trail` (proposed) | func | m7-stgsingle8 r1. Mandatory narrow expression needs body work. |
 | `st05:func_80115E98` | `St05_select_actor_exit_direction` (proposed) | func | m7-stgsingle8 r1. Route-link selector; lane4 and lane6 both conflict in its PC wrapper. |
 | `st05:func_8011E92C` | `Stg_step_animation_block` | func | Behaviour (m7-stgsingle9 r1). ObjCall table D_8012D9A4[6] and Stg_init_animation_block; snapshots motion and cue state, dispatches D_80131B10[f08], then drives animation and sound. |
