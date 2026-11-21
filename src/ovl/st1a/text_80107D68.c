@@ -2104,21 +2104,19 @@ u8 Stg_player_in_front_box(StgRec *obj, s32 ahead, s32 margin) {
 
 /* Copies pos, fix and rot into their second copies and sets fAD = fAC. Switch on f08. Case 0 calls
  * func_8010C1C8. Case 1, when D_800C4C51 == 14, switches on D_800C4C58 (some values store 1 to the
- * sub.f2/cnt pair, others store 0 to it); when D_800C4C51 == 15 it does f08++. Regardless
- * of the case, func_8010C254 then runs, then func_800322A8(rec, fAC, sub.flags) when fAC != fAD, else
- * func_80032488, and func_8002C8CC(rec, 0x24, 0x200, 0) when f00 has mask 0x02. The two callees take
- * the group as halfwords, hence the casts at the calls. */
+ * active halfword, others store 0 to it); when D_800C4C51 == 15 it does f08++. Regardless
+ * of the case, func_8010C254 then runs, followed by the animation and draw update. */
 void func_8010BF50(ObjHdr *h) {
-    StgSub *sub;
+    MainGateScene14Work *sub;
 
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    sub = &((StgRec *)h)->sub;
+    sub = (MainGateScene14Work *)&((StgRec *)h)->sub;
     ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
     switch (((StgRec *)h)->f08) {
     case 0:
-        func_8010C1C8((StgRec *)h, (s16 *)sub);
+        func_8010C1C8((StgRec *)h, sub);
         break;
     case 1:
         if (D_800C4C51 == 14) {
@@ -2130,7 +2128,7 @@ void func_8010BF50(ObjHdr *h) {
             case 0x50:
             case 0x7D:
             case 0x3C:
-                STG_SET_BYTE_PAIR(((StgRec *)h)->sub.f2, ((StgRec *)h)->sub.cnt, 1, 0); /* the original stores through the record base, not the sub pointer */
+                ((MainGateScene14Work *)&((StgRec *)h)->sub)->active = 1; /* original store uses the actor base */
                 break;
             case 0x382:
             case 0x320:
@@ -2140,7 +2138,7 @@ void func_8010BF50(ObjHdr *h) {
             case 0x6E:
             case 0x46:
             case 0x1E:
-                STG_SET_BYTE_PAIR(sub->f2, sub->cnt, 0, 0); /* this one does go through the sub pointer */
+                sub->active = 0;
                 break;
             }
         } else if (D_800C4C51 == 15) {
@@ -2148,9 +2146,9 @@ void func_8010BF50(ObjHdr *h) {
         }
         break;
     }
-    func_8010C254((StgRec *)h, (s16 *)sub);
+    func_8010C254((StgRec *)h, sub);
     if ((u8)((StgRec *)h)->fAC != ((StgRec *)h)->fAD) {
-        func_800322A8((u8 *)h, (u8)((StgRec *)h)->fAC, (s16)sub->flags);
+        func_800322A8((u8 *)h, (u8)((StgRec *)h)->fAC, sub->clip_flags);
     } else {
         func_80032488((StgRec *)h);
     }
@@ -2161,9 +2159,9 @@ void func_8010BF50(ObjHdr *h) {
 
 /* Init step of a stage object, called from func_8010BF50 in its f08 == 0 case: sets
  * mask 0x2 of f00, the scale (f158, f15C) to 0x200, the colour f15E to 0x4210, f78 = 0, fAC = 1,
- * fAD = 0xFF, zeroes sub[0], sets sub[1] to 1, then sets f08 = 1 and clears f09, state and f0B.
+ * fAD = 0xFF, zeroes sub->clip_flags, sets sub->active to 1, then sets f08 = 1 and clears f09, state and f0B.
  * sub is the sub-record halfword pair at the record's sub field. */
-void func_8010C1C8(StgRec *rec, s16 *sub) {
+void func_8010C1C8(StgRec *rec, MainGateScene14Work *sub) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, 0);
     rec->f158 = 0x02000200;
@@ -2171,21 +2169,21 @@ void func_8010C1C8(StgRec *rec, s16 *sub) {
     rec->f78 = 0;
     rec->fAC = 1;
     rec->fAD = 0xFF;
-    sub[0] = 0;
-    sub[1] = 1;
+    sub->clip_flags = 0;
+    sub->active = 1;
     rec->f08 = 1;
     rec->f09 = 0;
     rec->state = 0;
     rec->f0B = 0;
 }
 
-/* When the halfword words[1] is 0: f114 = 7 and return. Otherwise, when f0E has none of mask 0x03,
- * f114 = 8 if it was 7, else 7. Then, for any nonzero words[1], f0E is incremented. */
-void func_8010C254(StgRec *rec, s16 *words) {
+/* When the halfword words->active is 0: f114 = 7 and return. Otherwise, when f0E has none of mask 0x03,
+ * f114 = 8 if it was 7, else 7. Then, for any nonzero words->active, f0E is incremented. */
+void func_8010C254(StgRec *rec, MainGateScene14Work *words) {
     /* Widening the selector gives 6 differing lines (92 B either way). */
     u8 next_value;
 
-    if (words[1] == 0) {
+    if (words->active == 0) {
         rec->f114 = 7U;
         return;
     }

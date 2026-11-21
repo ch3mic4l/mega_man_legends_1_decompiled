@@ -798,8 +798,16 @@ s32 func_8010BE08(s32);
 s32 Stg_near_walk_anim(u8);
 s16 Stg_near_move_speed(StgRec *, s32);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
-void func_8010C1C8(StgRec *, s16 *);
-void func_8010C254(StgRec *arg0, s16 *arg1);
+/* Two signed halfwords in the scene 14 actor's work area at +0x348. */
+typedef struct {
+    s16 clip_flags;
+    s16 active;
+} MainGateScene14Work;
+STATIC_ASSERT(sizeof(MainGateScene14Work) == 4, maingate_scene14work_size);
+STATIC_ASSERT(STG_OFF(MainGateScene14Work, active) == 2, maingate_scene14work_active);
+
+void func_8010C1C8(StgRec *, MainGateScene14Work *);
+void func_8010C254(StgRec *, MainGateScene14Work *);
 void MainGate_init_kind_table_actor(StgRec *, s16 *);
 void MainGate_step_actor_idle_toggle(StgRec *arg0);
 void func_8010D448(StgRec *);
