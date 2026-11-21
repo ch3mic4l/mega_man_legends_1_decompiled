@@ -45,3 +45,4 @@ StgFx_init_attached_sprite = 0x80117FF8; // type:func
 Stg_start_animation_13 = 0x8010EFB8; // type:func
 St00_step_model_texture_frames = 0x8011381C; // type:func
 St00_step_script_disc_cue = 0x80115848; // type:func
+St00_init_palette_anim = 0x80118FF4; // type:func
