@@ -619,7 +619,7 @@ void functest_shl_0b_Shl_update_timed_effect(void);
 void functest_shl_06_Shl06_update_shot(void);
 void functest_shl_06_func_800D8854(void);
 void functest_shl_03_Shl03_update_shot(void);
-void functest_st12_func_801019EC(void);
+void functest_st12_St12_step_actor_model_matrix(void);
 void functest_shl_05_Shl05_initialize_shot(void);
 void functest_shl_0d_func_800D8D08(void);
 void functest_shl_0d_Shl_initialize_segmented_beam(void);

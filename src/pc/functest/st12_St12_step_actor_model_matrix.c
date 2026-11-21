@@ -9,7 +9,7 @@
 #include "r4.h"
 #include <string.h>
 
-void st12__func_801019EC(ObjHdr *rec);
+void st12__St12_step_actor_model_matrix(ObjHdr *rec);
 #define REC 0x140000u
 #define TABLE 0x108b94u
 #define ANGLE 0x108ba0u
@@ -55,7 +55,7 @@ static const char *const names[] = {"st12_test0", "st12_test1"};
 static const Ps1FnTable table = {entries, names, 2, NULL, 0};
 static void w16(u8 *p, u16 v) { memcpy(p, &v, 2); }
 static void w32(u8 *p, u32 v) { memcpy(p, &v, 4); }
-void functest_st12_func_801019EC(void) {
+void functest_st12_St12_step_actor_model_matrix(void) {
     u8 saved[SIZE], saved_table[24], expected[SIZE];
     unsigned state, kind, j;
     memcpy(saved, ps1ram + REC, SIZE); memcpy(saved_table, ps1ram + TABLE, sizeof(saved_table));
@@ -75,7 +75,7 @@ void functest_st12_func_801019EC(void) {
             expected[9] = 1;
         }
         n = 0; observed_kind = 999;
-        st12__func_801019EC((ObjHdr *)(ps1ram + REC));
+        st12__St12_step_actor_model_matrix((ObjHdr *)(ps1ram + REC));
         FT_CHECK(memcmp(ps1ram + REC, expected, SIZE) == 0);
         if (state == 0) FT_CHECK(n == 1 && events[0] == 1 && observed_kind == kind);
         else if (state == 1) {
