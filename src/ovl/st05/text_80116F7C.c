@@ -964,16 +964,12 @@ extern u8 D_800B526D;
 extern u8 D_800C4C48[];
 extern u8 D_800C4C49;
 
-/* func_80032488(rec), then switch on f09. Case 0: D_800C4C48[1] = 0xFF, D_800C4C48[0] = 1,
- * pl->f00 &= 0xFD, Camera_move_start_scene_hold with the vector (f180[0].vx, f180[0].vy - 0x20,
- * f180[0].vz), 0x100, 0x400, D_800A396C + 0x40; f09++. Case 1: when func_8003A13C() is 0:
- * func_80053A08(0, 0xB), f09++. Case 2: when mask 0x08000000 of D_80098A58 is clear: f09++,
- * Camera_move_end_scene_restore(). Case 3: when func_8003A13C() is 0: D_800A395A = D_80138084,
- * D_800A395B = D_80138034, D_800A3988 = D_800A3964, D_800B526D &= 0xDF, pl->f00 |= 2, f08 = 1,
- * f0E = D_80131894[f0D * 2], D_800C4C49 = 0, D_800C4C48[0] = 0. */
-void func_80117DFC(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s32 v[4]; /* Camera_move_start_scene_hold passes it on to a copy of four words */
+/* Holds the camera on the actor and opens message 0x0B.
+ * Releases the camera when the message clears, then restores the player
+ * controls and the actor's idle state after the camera finishes. */
+void St05_step_message_0B_camera(StgRec *obj) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    s32 focus[4]; /* Camera_move_start_scene_hold passes it on to a copy of four words */
     /* NEEDED (formlint): local `step`: u8 -> u32: 29 differing lines, size 456 -> 436 B. */
     /* NEEDED (formlint): local `step`: u8 -> s32: 17 differing lines, size 456 -> 452 B. */
     u8 step; /* the byte stays narrow: case 2 stores step + 1 from the early load; s32 changes 17 lines (456 -> 452 B), u32 29 lines (456 -> 436 B) */
@@ -984,12 +980,12 @@ void func_80117DFC(StgRec *obj) {
     case 0:
         D_800C4C48[1] = 0xFF; /* PS1-layout: the byte after D_800C4C48 (D_800C4C49); written as the scalar the store is scheduled after the call setup */
         *D_800C4C48 = 1;
-        pl->f00 &= 0xFD;
-        v[0] = obj->f180[0].vx;
-        v[1] = obj->f180[0].vy - 0x20;
-        v[2] = obj->f180[0].vz;
-        PS1_RESIDUE(v[3]); /* the fourth word is stack residue on the PS1; the copy reads it, so it is zero on the host */
-        Camera_move_start_scene_hold(v, 0x100, 0x400, D_800A396C + 0x40);
+        player->f00 &= 0xFD;
+        focus[0] = obj->f180[0].vx;
+        focus[1] = obj->f180[0].vy - 0x20;
+        focus[2] = obj->f180[0].vz;
+        PS1_RESIDUE(focus[3]); /* the fourth word is stack residue on the PS1; the copy reads it, so it is zero on the host */
+        Camera_move_start_scene_hold(focus, 0x100, 0x400, D_800A396C + 0x40);
         obj->f09 = obj->f09 + 1;
         break;
     case 1:
@@ -1010,7 +1006,7 @@ void func_80117DFC(StgRec *obj) {
             D_800A395B = D_80138034;
             D_800A3988 = D_800A3964;
             D_800B526D &= 0xDF;
-            pl->f00 |= 2;
+            player->f00 |= 2;
             obj->f08 = 1;
             obj->f0E = D_80131894[obj->f0D * 2];
             D_800C4C49 = 0;

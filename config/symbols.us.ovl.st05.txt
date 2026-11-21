@@ -199,3 +199,4 @@ Stg_spawn_downtown_actor_shot = 0x8011C9B0; // type:func
 St05_step_message_36 = 0x8012C4F4; // type:func
 St05_step_message_4D = 0x8012C830; // type:func
 St05_append_attack_near_objects = 0x8011D830; // type:func
+St05_step_message_0B_camera = 0x80117DFC; // type:func
