@@ -440,7 +440,7 @@ void St17_init_point_life_and_attachments(StgRec *actor, s32 *point_storage) {
 
 void St17_step_point_timers(ObjHdr *, s32 *);
 void Stg_update_attachment_spawns(StgRec *, StgPoints *);
-void func_8010E514(StgRec *, StgPoints *);
+void St17_refresh_actor_point_positions_and_links(StgRec *, StgPoints *);
 void St17_step_pending_point_messages(StgRec *, StgPoints *);
 typedef void StgFnTail(StgRec *, StgSubTail *);
 extern u32 D_8011BE14[11];
@@ -527,7 +527,7 @@ void St17_step_point_motion_phases(StgRec *actor, s32 *point_storage) {
         points->f14 = points->f14 & 0xFFC6;
     }
     if (points->f14 & 2) {
-        func_8010E514(actor, points);
+        St17_refresh_actor_point_positions_and_links(actor, points);
     }
     St17_step_pending_point_messages(actor, points);
     points->f1F = (points->f1F + 2) & 0x1F;
@@ -1400,27 +1400,25 @@ void Stg_update_attachment_spawns(StgRec *actor, StgPoints *points) {
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 
 
-/* For each of 16 points, pts[i] = D_8011BE40[i] xyz plus the record's pos xyz, and for the first 12
- * sets links[i].f0 = 0. Then for the first 12 calls func_800341BC on pts[i] with D_8011BE40[i].w,
- * the record's f01 and links[i] (constants 0, 0x8000, 0x04880000, 0, 0x80), and finally
- * func_80051B68(rec, 1, -1, 0). */
-void func_8010E514(StgRec *obj, StgPoints *points) {
-    s16 i; /* narrow: the asm re-extends the counter with an sll/sra pair by 0x10 on each use */
+/* Rebuilds 16 world positions from actor-relative offsets and registers
+ * the first 12 as near points. Queues the actor kind-1 check after the links. */
+void St17_refresh_actor_point_positions_and_links(StgRec *actor, StgPoints *points) {
+    s16 point; /* narrow: the asm re-extends the counter with an sll/sra pair by 0x10 on each use */
 
-    for (i = 0; i < 0x10; i++) {
-        StgPos *pt = &points->pts[i];
+    for (point = 0; point < 0x10; point++) {
+        StgPos *position = &points->pts[point];
 
-        pt->x = D_8011BE40[i].x + obj->pos.x;
-        pt->y = D_8011BE40[i].y + obj->pos.y;
-        pt->z = D_8011BE40[i].z + obj->pos.z;
-        if (i < 0xC) {
-            points->links[i].f0 = 0;
+        position->x = D_8011BE40[point].x + actor->pos.x;
+        position->y = D_8011BE40[point].y + actor->pos.y;
+        position->z = D_8011BE40[point].z + actor->pos.z;
+        if (point < 0xC) {
+            points->links[point].f0 = 0;
         }
     }
-    for (i = 0; i < 0xC; i++) {
-        func_800341BC((u8 *)&points->pts[i], D_8011BE40[i].w, 0, 0x8000, obj->f01, (u8 *)&points->links[i], 0x04880000, 0, 0x80);
+    for (point = 0; point < 0xC; point++) {
+        func_800341BC((u8 *)&points->pts[point], D_8011BE40[point].w, 0, 0x8000, actor->f01, (u8 *)&points->links[point], 0x04880000, 0, 0x80);
     }
-    func_80051B68((u8 *)obj, 1, -1, 0);
+    func_80051B68((u8 *)actor, 1, -1, 0);
 }
 
 void Cd_enqueue_2(s32, s32, s32);

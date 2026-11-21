@@ -5134,3 +5134,4 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st17 0x8010AB78` | `St17_step_orbit_approach_and_set_center` | func | Behaviour (m7-stgsingle10 r1). D_8011BD08[0]. St17_step_orbit_to_sound_cue uses the center and heading in the next state. |
 | `st17 0x8010AF08` | `St17_step_orbit_to_exit_pause` | func | Behaviour (m7-stgsingle10 r1). D_8011BD08[3]. The next slot is 0x8010B094, which moves until the 0x18-tick pause expires. |
 | `st17 0x8010B094` | `St17_step_orbit_exit_pause` | func | Behaviour (m7-stgsingle10 r1). D_8011BD08[4]. The preceding state at 0x8010AF08 starts the countdown and 0x8010B520 handles expiry. |
+| `st17 0x8010E514` | `St17_refresh_actor_point_positions_and_links` | func | Behaviour (m7-stgsingle10 r1). St17_step_point_motion_phases calls this refresh for points flag 2. D_8011BE40 rows supply the offsets and near-point arguments. |
