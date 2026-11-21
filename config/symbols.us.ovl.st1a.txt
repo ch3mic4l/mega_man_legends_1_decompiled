@@ -197,3 +197,6 @@ MainGate_cue_group1_05_place_linked_actors = 0x80102030; // type:func
 MainGate_cue_group1_0A_place_linked_actors = 0x801021FC; // type:func
 MainGate_cue_05_step_track_actor_height = 0x801123AC; // type:func
 MainGate_cue_07_step_track_actor_motion = 0x80112420; // type:func
+MainGate_step_key_shutter_0 = 0x80126914; // type:func
+MainGate_step_key_shutter_1 = 0x80126AF0; // type:func
+MainGate_step_key_shutter_2 = 0x80126CCC; // type:func

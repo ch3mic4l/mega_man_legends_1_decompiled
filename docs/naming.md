@@ -593,6 +593,9 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1a 0x80126914` | `MainGate_step_key_shutter_0` | func | Behaviour (m7-stgsingle5 r1). Linked `D_801335FC[0]`, trigger mask 1, flag 0x5A. The area 1 key questions and shutter flags are traced in `docs/playthrough/4-maingate-ending.md`. |
+| `st1a 0x80126AF0` | `MainGate_step_key_shutter_1` | func | Behaviour (m7-stgsingle5 r1). Linked `D_801335FC[1]`, trigger mask 2, flag 0x5B. The area 1 key questions and shutter flags are traced in `docs/playthrough/4-maingate-ending.md`. |
+| `st1a 0x80126CCC` | `MainGate_step_key_shutter_2` | func | Behaviour (m7-stgsingle5 r1). Linked `D_801335FC[2]`, trigger mask 4, flag 0x5C. The area 1 key questions and shutter flags are traced in `docs/playthrough/4-maingate-ending.md`. |
 | `st12 0x801007B4` | `St12_spawn_flag_gated_entry_record` | func | Behaviour (m7-stgsingle5 r1). Linked `D_80108410[0]`; the title controller calls it while flag `0x1FF` is clear, and `func_8001EB98` uses the spawn record at `D_801087F0`. |
 | `st12 0x80100828` | `St12_request_south_gate_entry` | func | Behaviour (m7-stgsingle5 r1). Five callers in st12 `text.c`, including `Stg_reset_linked_pair_and_request_0`; `D_800C356E` selects stage 0xC and `D_800C356F` supplies the entry to main's request consumer. |
 | `st19 0x80114BDC` | `St19_step_actor_with_init` | func | Behaviour (m7-stgsingle5 r1). Old City object callback at linked word `0x80116404`; `func_80114BA0` dispatches the mode through `D_80119D50`. |
