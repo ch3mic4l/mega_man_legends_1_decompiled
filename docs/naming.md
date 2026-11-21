@@ -599,6 +599,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x80037594` | `Player_refill_selected_weapon` | func | Behaviour and layout (m7-mainname8 r1). START and SUPPORT equip or enhance the player's weapon then call this routine. It reloads the charge halfword at +6 of the selected weapon slot, using the same table and level byte as `Player_reset_weapon_slots`. |
 | `main 0x8001F3C8` | `Stage_enter_selected_area` | func | Behaviour. Linked calls at `0x800158C0`, `0x80015AD4` and `0x8005FDAC` enter the selected area. The function dispatches the stage overlay entry, queues the area sound file and resets transient stage work. |
 | `main 0x8005EBE4` | `Start_init_menu_state` | func | m7-mainname8 r1: `Start_menu_state` calls at `0x80016094` as the menu opens. Clears the first step and copies the scenario and mode bytes to menu work. |
 | `main 0x80037664` | `Weapon_get_attack_frame_offset` | func | m7-mainname8 r1: calls at `0x800428CC` and `0x800430D4` add this signed slot-table result to the attack phase-2 frame in the normal and special handlers. |

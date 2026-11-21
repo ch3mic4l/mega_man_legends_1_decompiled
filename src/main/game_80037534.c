@@ -48,14 +48,16 @@ void Player_reset_weapon_slots(u8 *player) {
 
 extern s8 D_800B5322[]; /* Player_work byte (outside the gp window: []) */
 
-/* Re-reads the value of the player slot D_800B5322 selects (the same lookup as Player_reset_weapon_slots makes for all 16 slots, for the one slot). */
-void func_80037594(void) {
-    u8 *p;
-    s32 i;
+/* Refill the player's selected weapon after equip, enhancement or restore.
+ * Reload the slot's charge from its current level, using the same table as
+ * Player_reset_weapon_slots. */
+void Player_refill_selected_weapon(void) {
+    u8 *slot_record;
+    s32 slot_index;
 
-    i = D_800B5322[0];
-    p = D_800B51B0 + (i << 3);
-    *(s16 *)(p + 0x4FA) = PS1_P(s16, D_80089EAC[i])[*(s8 *)(p + 0x4F5) * 4 + 1]; /* PS1-layout: the slot's val and idx */
+    slot_index = D_800B5322[0];
+    slot_record = D_800B51B0 + (s32)((u32)slot_index << 3);
+    *(s16 *)(slot_record + 0x4FA) = PS1_P(s16, D_80089EAC[slot_index])[*(s8 *)(slot_record + 0x4F5) * 4 + 1]; /* PS1-layout: the slot's val and idx */
 }
 
 /* Halfword 0 of the entry the slot `slot_no` of the player record `player` points at (the slot's `f0` (+0x4F4) selects the entry of the slot's table D_80089EAC).

@@ -81,7 +81,7 @@ s32 Start_cancel_check(void);
  * the message window. Sub-step 0 prepares the screen (Moji_work_stop_all, func_80063F28(-1), Cd_enqueue_6) and 1 opens the list message once the CD queue is idle; 2 waits for an answer
  * (D_80098A58 bit 30): the low byte of the pad word D_80098B30 is the choice, 0xFF (cancel) only sounds the error cue, anything else sounds the accept cue and goes on; with no answer
  * waiting it asks Start_cancel_check (non-zero jumps to sub-step 7) or Start_choice_cycle. Sub-step 3 opens the message for the choice (0x40 to 0x43, anything else by its value; the 0x41 choice
- * looks the player's slot up in the table row D_8008D7EC first), 4 waits for that message's answer and starts the action of the choice (func_8005D9C4, func_80037594, func_8005EBB4,
+ * looks the player's slot up in the table row D_8008D7EC first), 4 waits for that message's answer and starts the action of the choice (func_8005D9C4, Player_refill_selected_weapon, func_8005EBB4,
  * func_8005EBA4) when the answer is 0, 5 and 6 wait until the window closes (6 also plays the sound the choice stored at byte 0xC) and return to sub-step 2, 7 waits for the CD queue and
  * ends the screen by clearing the state word. Always returns 0. The specific menu choices remain unidentified. */
 s32 Start_choice_list_step(u32 *state_word) {
@@ -181,7 +181,7 @@ s32 Start_choice_list_step(u32 *state_word) {
                     break;
                 case 0x41:
                     func_8005382C(0, START_TEXT, 0x53);
-                    func_80037594();
+                    Player_refill_selected_weapon();
                     *(u16 *)&ST(0xC) = 0x541; /* PS1-layout */
                     break;
                 case 0x42:

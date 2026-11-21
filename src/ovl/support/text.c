@@ -730,7 +730,7 @@ extern u8 D_800B5320;
 /* The weapon list's cursor for "Change Weapon": Support_roll_change_weapon's step 4 runs it while the CD is idle and Support_list_answer is
  * 0 (or any value but 1 and 2). Pad D_800C0C26 up/down moves Support_menu_selection (wrapping 0..12) through Support_weapon_list_dir and the
  * scroll counter D_801DC212; on an owned weapon a move restarts its text line, pad D_800C0C2A mask 0x1000 answers 2 (back), mask 0x4008
- * takes the weapon (answer 1, the player's weapon byte D_800B5322, func_80037594 and the equip calls). Name: behaviour. */
+ * takes the weapon (answer 1, the player's weapon byte D_800B5322, Player_refill_selected_weapon and the equip calls). Name: behaviour. */
 void Support_roll_change_weapon_cursor(void) {
     u16 *weapon_ptr; /* the locals' types and order are the ones that match (permuter) */
     int pad;
@@ -776,7 +776,7 @@ void Support_roll_change_weapon_cursor(void) {
                 weapon_ptr = &D_801DC0C8[position];
                 Support_list_answer = 1;
                 D_800B5322[0] = *weapon_ptr;
-                func_80037594();
+                Player_refill_selected_weapon();
                 if (D_800B55FE > 0) {
                     func_8002EE90(8, 0x80);
                     D_800B5320 = D_800B5322[0];
@@ -1539,7 +1539,7 @@ extern s16 D_801DC2A4;
  * sets D_801DC2A4 to 1, 2 goes to step 10 and clears Support_list_answer; step 5 runs Support_roll_enhance_choice, clears D_801DC2A4, runs Support_weapon_list_frame_2 and takes Support_list_answer: 1 goes to step 6 (func_80053AA4(1)), 2 starts both
  * texts again (as step 3) and goes to step 4, 3 goes to step 7 (func_80053AA4(1)); steps 6 and 9 run Support_weapon_list_frame_2 and, unless the text state D_80098A58 has bit 0x08000000, start slot 1's entry 0x84, go
  * to step 5 and set D_801DC2A4 = 1; step 7 does the same but, when the low byte of D_80098A58 is 0, goes to step 8 instead; step 8 adds one to a byte of the table D_800B56A4 (the row D_801DC0C8[Support_menu_selection],
- * eight bytes a row, the column D_801DC29E), calls Game_zenny_add with the cost D_801DC2A0 taken off, runs Support_weapon_list_frame_2 and func_80037594, starts slot 0's entry 0x87, requests the sound 0x89 and goes on;
+ * eight bytes a row, the column D_801DC29E), calls Game_zenny_add with the cost D_801DC2A0 taken off, runs Support_weapon_list_frame_2 and Player_refill_selected_weapon, starts slot 0's entry 0x87, requests the sound 0x89 and goes on;
  * step 10 calls func_80053AA4(3) and starts the move back (as step 7 of Support_roll_change_weapon); step 11 runs it (-0x24 on the second command buffer's +0x56 halfword); step 12 puts the word 0x503 into the state
  * block's first word (back to the weapons menu). No arguments, no result. Named Support_roll_enhance_weapon since m7-swfix16 (the "Enhance Weapon" choice, from the menu text and the sub-step table of Support_roll_weapons_menu;
  * a run goes through steps 0..2 and stops at Support_build_weapon_list). MATCHING (m7-swfix15): steps 0 and 10 have Support_roll_change_weapon's order (the copies before the
@@ -1668,7 +1668,7 @@ void Support_roll_enhance_weapon(void) {
         D_800B56A4[(D_801DC0C8[Support_menu_selection] << 3) + D_801DC29E] += 1; /* PS1-layout: eight-byte rows */
         Game_zenny_add(-D_801DC2A0, 0, 0);
         Support_weapon_list_frame_2();
-        func_80037594();
+        Player_refill_selected_weapon();
         func_8005382C(0, SUPPORT_TEXT, 0x87);
         func_8001A008(0x89, 0, 0);
         Support_sub_step_2 += 1;
@@ -2144,7 +2144,7 @@ extern s8 D_800B5321, D_800B5323;
 /* A handler of the Support overlay's table Support_screen_handlers (no arguments; the step byte Support_state_block[1] selects the step). Step 0 puts up the message
  * SUPPORT_TEXT (func_8005382C) and counts; step 1 waits until the flag word D_80098A58 is no longer negative (the message window has closed); step 2
  * only counts; step 3 sets the player-side state bytes (D_800B5320..D_800B5323, D_800B55FE/F) to their values for the next screen, runs func_8001F5E4
- * and func_80037594 and makes the handler index and step bytes (one word at Support_state_block) 2 and 0. Every call ends with Support_draw_frame. What the
+ * and Player_refill_selected_weapon and makes the handler index and step bytes (one word at Support_state_block) 2 and 0. Every call ends with Support_draw_frame. What the
  * bytes at D_800B5320.. stand for is not read yet. Entry 5 of Support_screen_handlers (Support_main_menu_step jumps here when
  * scene flag 0x24 is set); it ends in handler 2 (Leave). Name kept: the event it plays is not known. */
 void func_801DBD78(void) {
@@ -2172,7 +2172,7 @@ void func_801DBD78(void) {
         D_800B55FE = 1;
         D_800B55FF = 1;
         func_8001F5E4();
-        func_80037594();
+        Player_refill_selected_weapon();
         *(s32 *)Support_state_block = 2; /* PS1-layout: the index and the step bytes as one word */
         break;
     }

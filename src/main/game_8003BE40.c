@@ -91,7 +91,7 @@ void Player_reset_weapon_slots(u8 *player);
 
 /* Reset an actor for a new stage; copy row D_800C1B64 of Actor_pad_mask_rows into it with Actor_pad_masks_load.
  * Use defaults when restore_save is zero; otherwise read Cd_sector_ring.
- * Call Player_reset_weapon_slots for defaults or func_80037594 after restoration. */
+ * Call Player_reset_weapon_slots for defaults or Player_refill_selected_weapon after restoration. */
 void Actor_stage_reset(void *actor, s32 restore_save) {
     SaveStage *save_image;
 
@@ -156,7 +156,7 @@ void Actor_stage_reset(void *actor, s32 restore_save) {
         func_800176DC(save_image->src20C, ((ActorInit *)actor)->w454, 1);
         func_800176DC((u8 *)save_image + 0x1C80, ((ActorInit *)actor)->w474, 4); /* PS1-layout */
         func_800176DC((u8 *)save_image + 0x22C, ((ActorInit *)actor)->w4F4, 8); /* PS1-layout */
-        func_80037594();
+        Player_refill_selected_weapon();
     }
 }
 

@@ -809,6 +809,7 @@ Actor_pool_40_cursor = 0x800989D0;
 Effect_pool_cursor = 0x800988E4;
 Actor_action_check_steer_release = 0x8003FDA8; // type:func
 Player_reset_weapon_slots = 0x80037534; // type:func
+Player_refill_selected_weapon = 0x80037594; // type:func
 Weapon_get_attack_frame_offset = 0x80037664; // type:func
 Actor_manual_aim_requested = 0x8003F224; // type:func
 Actor_aim_pitch_from_input = 0x80041EF4; // type:func
