@@ -222,71 +222,66 @@ void func_8011552C(StgFx *h) {
 
 void func_80063F28(s32 arg0);
 
-/* Switch on f09, each case returns. Cases 0 and 1 call func_8001A008, func_80017C30 and
- * func_80053A08; case 2 calls func_80116510; when the s8 at +0xC of the record at D_80122B50 is 1,
- * it advances f09 if func_80116900 is nonzero and otherwise sets f08 = 2, f09 = 0, state = 0. Case
- * 3 counts f1C (func_80053A08(0, 3) and func_8001D854(0x10) at 0, mask 0x40 set in fBD at 0x78).
- * Case 4 calls func_80017C30(9) and func_8001A008. Case 5 waits for D_80098A72 == 0, D_80098788 ==
- * 0 and func_80042238, then sets player kind = 3. Case 6 runs the exit sequence (func_8005D6E8 on
- * the D_80122B50 record, func_8001DA8C(0x606), f08 = 3). */
-void func_80115780(StgFx *h) {
-    StgRec *obj = (StgRec *)h;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Runs air-battle variant 1, waits for the linked record and restores the player.
+ * Completes by cleaning up the linked record and setting scene event 0x606. */
+void St17_step_air_battle_606(StgFx *header) {
+    StgRec *battle = (StgRec *)header;
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    switch (obj->f09) {
+    switch (battle->f09) {
     case 0:
         func_8001A008(0x13, 0, 0);
         func_8001A008(0x181, 0, 0);
         func_8001A008(0x183, 0, 0);
         func_80017C30(1);
-        obj->f1C = 0;
-        obj->f09 += 1;
+        battle->f1C = 0;
+        battle->f09 += 1;
         return;
     case 1:
         if (D_80098A72 == 0) {
-            pl->fBD = pl->fBD & 0xBF;
+            player->fBD = player->fBD & 0xBF;
             func_80053A08(4, 5);
-            obj->f0B = 0;
-            obj->f09 += 1;
+            battle->f0B = 0;
+            battle->f09 += 1;
         }
         return;
     case 2:
-        func_80116510(obj);
+        func_80116510(battle);
         if (*(s8 *)(PS1_P(u8, D_80122B50) + 0xC /* PS1-layout */) == 1) {
             if (func_80116900() != 0) {
-                obj->f09 += 1;
+                battle->f09 += 1;
                 return;
             }
-            obj->f08 = 2;
-            obj->f09 = 0;
-            obj->state = 0;
+            battle->f08 = 2;
+            battle->f09 = 0;
+            battle->state = 0;
         }
         return;
     case 3:
-        if (obj->f1C == 0) {
+        if (battle->f1C == 0) {
             func_80053A08(0, 3);
             func_8001D854(0x10);
-        } else if (obj->f1C == 0x78) {
-            pl->fBD = pl->fBD | 0x40;
-            obj->f09 += 1;
+        } else if (battle->f1C == 0x78) {
+            player->fBD = player->fBD | 0x40;
+            battle->f09 += 1;
         }
-        obj->f1C += 1;
+        battle->f1C += 1;
         return;
     case 4:
         func_80017C30(9);
         func_8001A008(0x182, 0, 0);
         func_8001A008(0x184, 0, 0);
-        obj->f09 += 1;
+        battle->f09 += 1;
         return;
     case 5:
-        if ((D_80098A72 == 0) && (D_80098788 == 0) && (func_80042238((u8 *)pl) != 0)) {
+        if ((D_80098A72 == 0) && (D_80098788 == 0) && (func_80042238((u8 *)player) != 0)) {
             if (D_80098A58 & 0x08000000) {
                 func_80053AA4(0);
                 func_80063F28(-1);
             }
-            pl->kind = 3;
-            pl->f09 = 0;
-            obj->f09 += 1;
+            player->kind = 3;
+            player->f09 = 0;
+            battle->f09 += 1;
         }
         return;
     case 6:
@@ -296,67 +291,62 @@ void func_80115780(StgFx *h) {
         }
         func_8005D87C();
         func_8005D6E8(PS1_P(void, D_80122B50));
-        pl->f76 = 0;
-        pl->f00 &= 0xFE;
+        player->f76 = 0;
+        player->f00 &= 0xFE;
         func_8001DA8C(0x606);
-        obj->f08 = 3;
-        obj->f09 = 0;
-        obj->state = 0;
-        obj->f0B = 0;
+        battle->f08 = 3;
+        battle->f09 = 0;
+        battle->state = 0;
+        battle->f0B = 0;
         return;
     }
 }
 
 
-/* Switch on f09, each case returns. Case 0 calls func_8001A008 and func_80017C30; case 1 waits for
- * D_80098A72 == 0, then clears mask 0x40 of fBD. Case 2 calls func_80116510; when the s8 at +0xC
- * of the record at D_80122B50 is 1, func_80116900 nonzero sets mask 0x40 of fBD and advances f09,
- * zero gives f08 = 2, f09 = 0, state = 0. Case 3 calls func_80017C30(9) and func_8001A008(0x182,
- * 0, 0). Case 4 waits for D_80098A72 == 0, D_80098788 == 0 and func_80042238, then sets player
- * kind = 3. Case 5 runs the exit sequence (func_8005D6E8 on the D_80122B50 record,
- * func_8001DA8C(0x607), f08 = 3). */
-void func_80115A24(StgFx *h) {
-    StgRec *obj = (StgRec *)h;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Runs air-battle variant 2 and waits for the linked record and battle completion.
+ * Restores the player, cleans up the linked record and sets scene event 0x607. */
+void St17_step_air_battle_607(StgFx *header) {
+    StgRec *battle = (StgRec *)header;
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    switch (obj->f09) {
+    switch (battle->f09) {
     case 0:
         func_8001A008(0x14, 0, 0);
         func_8001A008(0x181, 0, 0);
         func_80017C30(1);
-        obj->f09 += 1;
+        battle->f09 += 1;
         return;
     case 1:
         if (D_80098A72 == 0) {
-            pl->fBD = pl->fBD & 0xBF;
+            player->fBD = player->fBD & 0xBF;
             func_80053A08(4, 0xC);
-            obj->f0B = 0;
-            obj->f09 += 1;
+            battle->f0B = 0;
+            battle->f09 += 1;
         }
         return;
     case 2:
-        func_80116510(obj);
+        func_80116510(battle);
         if (*(s8 *)(PS1_P(u8, D_80122B50) + 0xC /* PS1-layout */) == 1) {
             if (func_80116900() != 0) {
-                pl->fBD = pl->fBD | 0x40;
-                obj->f09 += 1;
+                player->fBD = player->fBD | 0x40;
+                battle->f09 += 1;
                 return;
             }
-            obj->f08 = 2;
-            obj->f09 = 0;
-            obj->state = 0;
+            battle->f08 = 2;
+            battle->f09 = 0;
+            battle->state = 0;
         }
         return;
     case 3:
         func_80017C30(9);
         func_8001A008(0x182, 0, 0);
-        obj->f09 += 1;
+        battle->f09 += 1;
         return;
     case 4:
-        if ((D_80098A72 == 0) && (D_80098788 == 0) && (func_80042238((u8 *)pl) != 0)) {
-            pl->kind = 3;
-            pl->f09 = 0;
-            obj->f09 += 1;
+        if ((D_80098A72 == 0) && (D_80098788 == 0) && (func_80042238((u8 *)player) != 0)) {
+            player->kind = 3;
+            player->f09 = 0;
+            battle->f09 += 1;
         }
         return;
     case 5:
@@ -366,13 +356,13 @@ void func_80115A24(StgFx *h) {
         }
         func_8005D87C();
         func_8005D6E8(PS1_P(void, D_80122B50));
-        pl->f76 = 0;
-        pl->f00 &= 0xFE;
+        player->f76 = 0;
+        player->f00 &= 0xFE;
         func_8001DA8C(0x607);
-        obj->f08 = 3;
-        obj->f09 = 0;
-        obj->state = 0;
-        obj->f0B = 0;
+        battle->f08 = 3;
+        battle->f09 = 0;
+        battle->state = 0;
+        battle->f0B = 0;
         return;
     }
 }
