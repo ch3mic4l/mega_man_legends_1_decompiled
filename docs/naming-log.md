@@ -7629,3 +7629,10 @@ Named `Load_screen_bands_close` at 0x80019210 from entry 5 of D_800821BC and the
 - A camera naming trial was reverted after branchclash found overlaps in `src/main/game_80037534.c`.
 - Kept the clip type 3 and type 5 names as proposals pending the D7 pointer and signed-division rulings.
   The save-restore byte layout and weapon request widths remain separate layout work.
+
+## m7-restorename1 r1
+
+Named 12 main functions (3,268 B), including the save restore routine with its
+documented adjacent-byte store. Matched plain local forms in actor dispatch,
+door fade and message commands, a typed matrix copy and typed HUD position reads.
+`Status_pair_draw` remains a proposal under the same-file frame sibling rule.

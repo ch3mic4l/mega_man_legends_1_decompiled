@@ -138,7 +138,7 @@ void functest_Contact_probe_floor(void);
 void functest_func_80052B04(void);
 void functest_Stage_set_cardon_forest_sound_ids(void);
 void functest_func_8001DA8C(void);
-void functest_func_8005851C(void);
+void functest_Moji_cmd_D1_patch_weapon_text(void);
 void functest_func_8001F5E4(void);
 void functest_func_8002E7A8(void);
 void functest_func_80033A28(void);
@@ -671,7 +671,7 @@ void functest_st05_func_80110214(void);
 
 void functest_st0a_func_801099DC(void);
 
-void functest_func_8005D528(void);
+void functest_Hud_life_gauge_close(void);
 
 void functest_st11_func_80101218(void);
 void functest_st0a_func_801029CC(void);

@@ -25,7 +25,7 @@ static void model(u8 *p) {
     }
 }
 
-void functest_func_8005D528(void) {
+void functest_Hud_life_gauge_close(void) {
     static const struct { u8 gate, mode, phase, out_mode, out_phase; } rows[] = {
         {1, 1, 0xA7, 1, 0xA7}, {1, 2, 0x5A, 2, 0x5A},
         {0, 0, 0xA7, 0, 0xA7}, {0, 1, 0xA7, 3, 6},
@@ -47,9 +47,9 @@ void functest_func_8005D528(void) {
         memcpy(expected, ps1ram + BASE, N);
         model(expected);
         FT_CHECK(memcmp(expected, want.ram + BASE, N) == 0);
-        func_8005D528();
+        Hud_life_gauge_close();
         fm_save(&got);
-        FT_CHECK(fm_cmp("func_8005D528", "literal", &want, &got) == 0);
+        FT_CHECK(fm_cmp("Hud_life_gauge_close", "literal", &want, &got) == 0);
         fm_copy(&control, &got);
         FT_CHECK(fm_far_controls(&want, &got, &control, &controls) == 2);
     }
@@ -62,7 +62,7 @@ void functest_func_8005D528(void) {
             ps1ram[BASE + MODE] = (u8)mode;
             memcpy(expected, ps1ram + BASE, N);
             model(expected);
-            func_8005D528();
+            Hud_life_gauge_close();
             if (memcmp(expected, ps1ram + BASE, N) != 0) {
                 FT_CHECK(0);
                 fm_load(&entry);

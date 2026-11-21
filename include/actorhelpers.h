@@ -23,7 +23,7 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3); /* the height probe (g
 u8 *func_80031518(void);
 s32 func_8003AC24(s32 key);
 /* The idle-timeout step of the menu cursor records (asm): reads and writes only globals (D_800BBD81, D_800BBD85, D_800BBD87) and no argument register, so it takes none. */
-void func_8005D528(void);
+void Hud_life_gauge_close(void);
 /* The bounce of a speed vector by a hit mask (func_8004B414's): the three halfwords x/y/z, the fourth unused; returns 1 when any of the three mask groups was set. */
 s32 func_8004AC8C(SVECTOR *spd, s32 mask);
 /* The effect record of a hit (main, actor_anim.c): takes a record from the pool (func_80031598, asm: returns 0 when none is free), looks up the animation of the row `index` of

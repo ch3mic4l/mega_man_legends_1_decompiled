@@ -1666,7 +1666,7 @@ void Actor_action_reel_from_hit(u8 *rec) {
                 *(u16 *)(rec + 0x56) -= *(u16 *)(rec + 0x116);
                 *(u16 *)(rec + 0x116) = 0;
                 func_80039A38(PS1_A(D_80097D9C));
-                func_8005D528();
+                Hud_life_gauge_close();
                 rec[9] = 8;
                 rec[0xA] = 6;
                 rec[0x110] = 1;
@@ -1704,7 +1704,7 @@ void Actor_action_reel_from_hit(u8 *rec) {
                 *(u16 *)(rec + 0x56) -= *(u16 *)(rec + 0x116);
                 *(u16 *)(rec + 0x116) = 0;
                 func_80039A38(PS1_A(D_80097D9C));
-                func_8005D528();
+                Hud_life_gauge_close();
                 rec[9] = 8;
                 rec[0xA] = 6;
                 rec[0x110] = 1;
