@@ -75,7 +75,7 @@ extern u16 D_800C1B1A, D_800C0C26, D_80098910;
 extern s16 D_80098A70[];
 void func_80063BA8(void);
 void func_800665E8(void);
-void func_80013420(void);
+void Title_run_task(void);
 void func_80012F78(void (*)(void));
 void Cd_enqueue_2(s32, s32, s32);
 extern u32 D_80082114[];
@@ -754,7 +754,7 @@ void Island_map_screen_state(GameRec *rec) {
  * 1 runs func_80016E90 and counts +8 down by 2 to 0, then steps on once D_80098A72 and D_80098788 are 0 (as 5, after Game_over_draw); 2 restarts the CD (scratchpad byte 1 = 2, D_80098A70 = 0,
  * Moji_work_stop_all, func_80063BA8, func_80063EF0, Cd_enqueue_2, func_8001B33C, func_8001B314, Cd_enqueue_6(0x19), Cd_wait_idle), sets +6 = 0x96, steps on and plays 0x41; 3 runs Game_over_draw and
  * func_80016D0C; 4 steps on and plays 0x10 / 0xA when the pad word D_800C0C2A has bit 8 or func_8001A0A8(0) answers 0; 6 starts the stage change (func_8001DCD0(0x1FE), D_80098AA8 = 1,
- * func_80012F78(func_80013420)). Every other step byte does nothing. */
+ * func_80012F78(Title_run_task)). Every other step byte does nothing. */
 void func_80016798(GameRec *game) {
     u8 *rec = (u8 *)game; /* PS1-layout: the step byte +1 and the halfwords +6 and +8 (the timers) of the game record */
 
@@ -817,7 +817,7 @@ wait:
     case 6:
         func_8001DCD0(0x1FE);
         D_80098AA8.state_sub = 1;
-        func_80012F78(func_80013420);
+        func_80012F78(Title_run_task);
         break;
     }
 }
@@ -886,7 +886,7 @@ wait:
     case 6:
         func_8001DCD0(0x1FE);
         D_80098AA8.state_sub = 1;
-        func_80012F78(func_80013420);
+        func_80012F78(Title_run_task);
         break;
     }
 }
@@ -928,7 +928,7 @@ void Game_check_soft_reset(void) {
                 func_80017C30(8);
                 func_8001DCD0(0x1FE);
                 D_80098AA8.state_sub = 1;
-                func_80012F78(func_80013420);
+                func_80012F78(Title_run_task);
             }
         } else {
             D_800C1B1A = 0;

@@ -841,7 +841,7 @@ void Boot_init_task(TaskStateRec *rec) {
 
 /* D_80098AA8 is the TaskRec of include/taskrec.h (one 12-byte record) */
 extern s32 D_80098AAC, D_80098AB0; /* the record's other two words */
-void func_80013420(void);
+void Title_run_task(void);
 
 /* Clears the three title task record words, then requests a thread reopen at
  * the title task entry. This is state 1 of the boot task. */
@@ -854,7 +854,7 @@ void Boot_start_title_task(TaskStateRec *unused) {
     *(s32 *)&D_80098AA8 = 0; /* PS1-layout: the record's first word */
     D_80098AAC = 0;
     D_80098AB0 = 0;
-    func_80012F78(func_80013420);
+    func_80012F78(Title_run_task);
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game", Boot_start_title_task);
@@ -883,15 +883,12 @@ void func_80031AA4(void);
 
 typedef void TaskFn(u8 *r);
 
-/* The title screen's task (Boot_start_title_task, state 1 of Boot_run_task's table, installs it; the exits of several screens in main, st01, st07
- * and st15 start it again through func_80012F78): sets the scratchpad byte 1 to 2, clears D_80098AB4 and three Game_work bytes, queues CD request 0x14 and runs the screen's set-up
- * calls, then each frame runs the handler of the title object's kind (task->b.state, table Title_state_handlers: kind 4 is Title_menu_step) and
- * yields. In kind 2 a confirm press (pad bits 0x4008) plays sound 0x82 and switches to the menu (kind 4), at step 1 when the fade-in
- * countdown D_80098A72 is positive or the countdown and the fade overlay flag D_80098A70 are both 0, else at step 0.
- * MATCHING (m7-swfix20; was FUNCTIONAL): the C unchanged but for D_80098AB4 and D_80098A70 as incomplete arrays (8 differing lines as
- * scalars, the two gp-relative accesses; every main file declares D_80098A70 so since m7-swfix21) and TaskRec moved out
- * of Boot_start_title_task's NON_MATCHING block. Proposed name: Title_task. */
-void func_80013420(void) {
+/* Enter the title mode, reset the HUD and queue the title's CD files.
+ * Run one Title_state_handlers entry per frame and yield. A confirm press
+ * in state 2 opens the menu, with its initial step selected by the fade. */
+/* MATCHING (m7-swfix20; was FUNCTIONAL): D_80098AB4 and D_80098A70 stay
+ * incomplete arrays so these accesses use absolute addresses under -G32. */
+void Title_run_task(void) {
     TaskRec *task = &D_80098AA8;
 
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;

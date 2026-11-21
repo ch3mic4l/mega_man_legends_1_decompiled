@@ -871,3 +871,5 @@ Menu_draw_backdrop = 0x80062368; // type:func
 Hud_reset_work = 0x8005C258; // type:func
 
 Camera_set_orbit_view = 0x80038324; // type:func
+
+Title_run_task = 0x80013420; // type:func
