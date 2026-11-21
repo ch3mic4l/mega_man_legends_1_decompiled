@@ -4291,6 +4291,7 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st17 0x80117830` | `St17_cue_0A_02_start_linked_actor` | func | Behaviour (m7-stgsingle7 r1). Linked `D_801218E0` cue 0x0A substep 2 at `0x80121954`. Loads both title records, runs the cue from `D_80121250` and steps the f24-linked actor. |
 | `st12 0x801018E8` | `St12_step_model_axes` | func | Behaviour (m7-stgsingle7 r1). Linked `D_80108B94[1]` callback at `0x80108B98`. Adjusts the pitch read by `St12_step_actor_model_matrix` and the model’s X or Y coordinate for the four translation states. |
 | `st17 0x8010F0D8` | `St17_spawn_mirrored_linked_effects` | func | Behaviour (m7-stgsingle7 r1). Direct call from phase 2 of `St17_step_bobbing_linked_effects`. Allocates two records at opposite X offsets from `D_8011BEC8` and records their addresses for the later bob and release phases. |
+| `st1a 0x80126328` | `MainGate_lower_kind_31_effect_on_cue_19` | func | Behaviour (m7-stgsingle7 r1). Linked `D_801335C8[0]` handler under `func_801262EC`. Starts at cue 0x19, frame 5, then lowers the effect by 0x20 until Y reaches zero. |
 
 ## Per-task naming notes
 
