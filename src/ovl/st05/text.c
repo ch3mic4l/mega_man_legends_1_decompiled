@@ -2437,152 +2437,153 @@ void func_801044F4(StgHdlRec *h) {
  * frames; step 3 counts them down (calling the player's per-frame step func_8002FF34 with 0x50 on every call, also on the last one), and when they run out sets the pose 0x30 and starts the text 8; step 4 sets the pose 0x32 whenever mask 0x200000 of D_80098A58 is set
  * and goes on (func_8001F158) once mask 0x08000000 of it is clear and fA7 < 0; step 5 sets the saved position to 0x1602, -1, 0xFA61 and the direction to 0x6D0 and sets the flags 0x60B and 0x60D; steps 6, 8 and 10 wait for the flag 0x60A and start the texts 0xB, 0xD
  * and 0x17, steps 7, 9 and 11 set the pose 0x32 whenever mask 0x200000 of D_80098A58 is set, wait for its mask 0x08000000 to be clear and set the flag 0x60C, 0x60B and 0x60B; step 12 waits for 0x60A again (pose 0xD, 12 frames); step 13 turns him by -0x30 per frame, then
- * sets the flags 0x60B..0x60D, the pose 1 and 0x6C frames and falls into 14; step 14 runs them (func_8002FF34 with 0x200) and then falls into 15; step 15 runs 0x5A more frames turning him by +0xA per frame (func_8002FF34 with 0x200 too). Later steps do nothing. What scene
- * it is was not seen on screen: no name. */
-void func_80104774(StgHdlRec *h) {
-    StepTimer *rec = (StepTimer *)h; /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+ * sets the flags 0x60B..0x60D, the pose 1 and 0x6C frames and falls into 14; step 14 runs them (func_8002FF34 with 0x200) and then falls into 15; step 15 runs 0x5A more frames turning him by +0xA per frame (func_8002FF34 with 0x200 too). Later steps do nothing. */
+/* Place the player for the raid intro, then step its poses, dialogue and timed movement.
+ * Also runs from the title controller's four-slot scene setup. */
+void Stg_step_raid_intro_player(StgHdlRec *handler) {
+    StepTimer *step = (StepTimer *)handler; /* PS1-layout */
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    switch (rec->state) {
+    switch (step->state) {
     case 0:
-        rec->state += 1;
+        step->state += 1;
         /* fallthrough */
     case 1:
-        pl->kind = 3;
-        pl->f09 = 1;
-        pl->savedFix.x = 0x16020000;
-        pl->savedFix.y = 0xFFFF0000;
-        pl->savedFix.z = 0xF9C10000;
-        pl->fBD |= 0x10;
-        func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
-        pl->savedRot.y = 0x800;
-        pl->savedRot.x = 0;
-        pl->savedRot.z = 0;
-        pl->f448 = 0x30;
-        rec->state += 1;
+        player->kind = 3;
+        player->f09 = 1;
+        player->savedFix.x = 0x16020000;
+        player->savedFix.y = 0xFFFF0000;
+        player->savedFix.z = 0xF9C10000;
+        player->fBD |= 0x10;
+        func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
+        player->savedRot.y = 0x800;
+        player->savedRot.x = 0;
+        player->savedRot.z = 0;
+        player->f448 = 0x30;
+        step->state += 1;
         return;
     case 2:
         if (Sce_flag_test(0x60A) != 0) {
             func_8001DCD0(0x60A);
-            pl->f448 = 0xC;
-            rec->timer = 0xC;
-            rec->state += 1;
+            player->f448 = 0xC;
+            step->timer = 0xC;
+            step->state += 1;
         }
         return;
     case 3:
-        rec->timer -= 1;
-        if (rec->timer == 0) {
-            pl->f448 = 0x30;
+        step->timer -= 1;
+        if (step->timer == 0) {
+            player->f448 = 0x30;
             func_80053A08(0, 8);
-            rec->state += 1;
+            step->state += 1;
         }
-        func_8002FF34(pl, 0x50, 0, 0);
+        func_8002FF34(player, 0x50, 0, 0);
         return;
     case 4:
         if (D_80098A58 & 0x200000) {
-            pl->f448 = 0x32;
+            player->f448 = 0x32;
         }
-        if (!(D_80098A58 & 0x08000000) && pl->fA7 < 0) {
+        if (!(D_80098A58 & 0x08000000) && player->fA7 < 0) {
             func_8001F158();
-            rec->state += 1;
+            step->state += 1;
         }
         return;
     case 5:
-        pl->savedFix.x = 0x16020000;
-        pl->savedFix.y = 0xFFFF0000;
-        pl->savedFix.z = 0xFA610000;
-        func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
-        pl->savedRot.y = 0x6D0;
+        player->savedFix.x = 0x16020000;
+        player->savedFix.y = 0xFFFF0000;
+        player->savedFix.z = 0xFA610000;
+        func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
+        player->savedRot.y = 0x6D0;
         func_8001DA8C(0x60B);
         func_8001DA8C(0x60D);
-        rec->state += 1;
+        step->state += 1;
         return;
     case 6:
         if (Sce_flag_test(0x60A) != 0) {
             func_8001DCD0(0x60A);
             func_80053A08(0, 0xB);
-            rec->state += 1;
+            step->state += 1;
         }
         return;
     case 7:
         if (D_80098A58 & 0x200000) {
-            pl->f448 = 0x32;
+            player->f448 = 0x32;
         }
         if (!(D_80098A58 & 0x08000000)) {
             func_8001DA8C(0x60C);
-            rec->state += 1;
+            step->state += 1;
         }
         return;
     case 8:
         if (Sce_flag_test(0x60A) != 0) {
             func_8001DCD0(0x60A);
             func_80053A08(0, 0xD);
-            rec->state += 1;
+            step->state += 1;
         }
         return;
     case 9:
         if (D_80098A58 & 0x200000) {
-            pl->f448 = 0x32;
+            player->f448 = 0x32;
         }
         if (!(D_80098A58 & 0x08000000)) {
             func_8001DA8C(0x60B);
-            rec->state += 1;
+            step->state += 1;
         }
         return;
     case 10:
         if (Sce_flag_test(0x60A) != 0) {
             func_8001DCD0(0x60A);
             func_80053A08(0, 0x17);
-            rec->state += 1;
+            step->state += 1;
         }
         return;
     case 11:
         if (D_80098A58 & 0x200000) {
-            pl->f448 = 0x32;
+            player->f448 = 0x32;
         }
         if (!(D_80098A58 & 0x08000000)) {
             func_8001DA8C(0x60B);
-            rec->state += 1;
+            step->state += 1;
         }
         return;
     case 12:
         if (Sce_flag_test(0x60A) != 0) {
-            pl->f448 = 0xD;
-            rec->timer = 0xC;
+            player->f448 = 0xD;
+            step->timer = 0xC;
             func_8001DCD0(0x60A);
-            rec->state += 1;
+            step->state += 1;
         }
         return;
     case 13:
-        rec->timer -= 1;
-        if (rec->timer != 0) {
-            pl->savedRot.y = (pl->savedRot.y - 0x30) & 0xFFF;
+        step->timer -= 1;
+        if (step->timer != 0) {
+            player->savedRot.y = (player->savedRot.y - 0x30) & 0xFFF;
             return;
         }
         func_8001DA8C(0x60B);
-        pl->f448 = 1;
-        rec->timer = 0x6C;
-        rec->state += 1;
+        player->f448 = 1;
+        step->timer = 0x6C;
+        step->state += 1;
         func_8001DA8C(0x60C);
         func_8001DA8C(0x60D);
         /* fallthrough */
     case 14:
-        rec->timer -= 1;
-        if (rec->timer != 0) {
-            func_8002FF34(pl, 0x200, 0, 0);
+        step->timer -= 1;
+        if (step->timer != 0) {
+            func_8002FF34(player, 0x200, 0, 0);
             return;
         }
-        rec->timer = 0x5A;
-        rec->state += 1;
+        step->timer = 0x5A;
+        step->state += 1;
         /* fallthrough */
     case 15:
-        rec->timer -= 1;
-        if (rec->timer == 0) {
-            rec->state += 1;
+        step->timer -= 1;
+        if (step->timer == 0) {
+            step->state += 1;
             return;
         }
-        pl->savedRot.y = (pl->savedRot.y + 0xA) & 0xFFF;
-        func_8002FF34(pl, 0x200, 0, 0);
+        player->savedRot.y = (player->savedRot.y + 0xA) & 0xFFF;
+        func_8002FF34(player, 0x200, 0, 0);
         return;
     case 16:
     default:
@@ -2916,34 +2917,36 @@ extern u8 D_80130194[];
  * D_80098788 to be 0 and the count to go below 0, then releases the slots (func_80106074), hands the player back (func_80042314) and ends the controller (f00 = 0).
  * After the switch, while f06 is 1..9 (the value the step left), the callback record's per-frame code (byte 0 is 0xFF for none, word 1 the code: func_80105BF0) runs through TitleFn; from step 3 on (step 10 too) a
  * nonzero func_8001DE84() stops the Moji work, calls func_80063BA8, Cd_enqueue_2(0, 1, 0), func_8001B314 and func_80106098 and jumps to step 10 with a zero count. */
-void func_801052D8(TitleCtl *c) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Set up the player, dialogue and four scene slots for the title controller.
+ * Advance the callback and return the player and slots on completion or skip. */
+void Stg_step_title_controller_scene(TitleCtl *controller) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    switch (c->f06) {
+    switch (controller->f06) {
     case 0:
-        if (func_80042238((u8 *)pl) == 0) {
+        if (func_80042238((u8 *)player) == 0) {
             break;
         }
         func_8001D854(0x10);
         func_8001F1DC();
         func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80130194);
-        c->cb = PS1_A(D_80130184);
-        c->f06++;
+        controller->cb = PS1_A(D_80130184);
+        controller->f06++;
         D_800AD146 = 0x64;
         /* fall through */
     case 1:
-        pl->kind = 3;
-        pl->f09 = 1;
-        pl->savedFix.x = 0x16160000;
-        pl->savedFix.y = 0xFFFF0000;
-        pl->savedFix.z = 0xFA800000;
-        pl->fBD |= 0x10;
-        func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
-        pl->savedRot.y = 0x494;
-        pl->savedRot.x = 0;
-        pl->savedRot.z = 0;
-        pl->f448 = 0x30;
+        player->kind = 3;
+        player->f09 = 1;
+        player->savedFix.x = 0x16160000;
+        player->savedFix.y = 0xFFFF0000;
+        player->savedFix.z = 0xFA800000;
+        player->fBD |= 0x10;
+        func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
+        player->savedRot.y = 0x494;
+        player->savedRot.x = 0;
+        player->savedRot.z = 0;
+        player->f448 = 0x30;
         func_80105C18(0);
         func_80106098();
         func_8010602C(0, 0);
@@ -2954,26 +2957,26 @@ void func_801052D8(TitleCtl *c) {
         func_8001DCD0(0x607);
         func_8001DCD0(0x608);
         func_8001DCD0(0x609);
-        c->f0C = 0x1E;
-        c->f06++;
+        controller->f0C = 0x1E;
+        controller->f06++;
         break;
     case 2:
         if (D_800C1B11 != 2) {
             break;
         }
-        c->f06++;
+        controller->f06++;
         /* fall through */
     case 3:
-        if (--c->f0C < 0) {
-            c->f06++;
+        if (--controller->f0C < 0) {
+            controller->f06++;
             func_8001DA8C(0x606);
             func_80053A08(0, 0xF);
         }
         break;
     case 4:
         if (!(D_80098A58 & 0x08000000)) {
-            c->f0C = 7;
-            c->f06++;
+            controller->f0C = 7;
+            controller->f06++;
             func_80053A08(0, 0x10);
             func_8001DA8C(0x606);
             func_8001DA8C(0x607);
@@ -2982,28 +2985,28 @@ void func_801052D8(TitleCtl *c) {
         }
         break;
     case 5:
-        if (--c->f0C < 0) {
-            c->f06++;
+        if (--controller->f0C < 0) {
+            controller->f06++;
         }
         break;
     case 6:
         if (!(D_80098A58 & 0x08000000)) {
-            c->f0C = 0x46;
-            c->f06++;
+            controller->f0C = 0x46;
+            controller->f06++;
             func_8001DA8C(0x607);
             func_8001DA8C(0x608);
             func_8001DA8C(0x609);
         }
         break;
     case 7:
-        if (--c->f0C == 0) {
-            c->f06++;
+        if (--controller->f0C == 0) {
+            controller->f06++;
             func_80053A08(0, 0x11);
         }
         break;
     case 8:
         if (!(D_80098A58 & 0x08000000)) {
-            c->f06++;
+            controller->f06++;
             func_80053A08(0, 0x12);
             func_8001DA8C(0x606);
             func_8001DA8C(0x60E);
@@ -3011,19 +3014,19 @@ void func_801052D8(TitleCtl *c) {
         break;
     case 9:
         if (!(D_80098A58 & 0x08000000)) {
-            c->f0C = 0x88;
-            c->f06++;
+            controller->f0C = 0x88;
+            controller->f06++;
         }
         break;
     case 10:
         if (D_80098788 == 0) {
-            if (--c->f0C < 0) {
+            if (--controller->f0C < 0) {
                 func_80106074(0);
                 func_80106074(1);
                 func_80106074(2);
                 func_80106074(3);
-                func_80042314((u8 *)pl);
-                c->f00 = 0;
+                func_80042314((u8 *)player);
+                controller->f00 = 0;
                 D_800A395C = 1;
                 func_80105D08();
                 func_80105C18(1);
@@ -3034,21 +3037,21 @@ void func_801052D8(TitleCtl *c) {
         }
         break;
     }
-    if (c->f06 != 0 && c->f06 < 10) {
-        u32 *cb = PS1_P(u32, c->cb);
+    if (controller->f06 != 0 && controller->f06 < 10) {
+        u32 *callback_record = PS1_P(u32, controller->cb);
 
-        if (*(u8 *)cb != 0xFF) { /* PS1-layout: the record's first byte */
-            PS1_FN(TitleFn, cb[1])(c);
+        if (*(u8 *)callback_record != 0xFF) { /* PS1-layout: the record's first byte */
+            PS1_FN(TitleFn, callback_record[1])(controller);
         }
     }
-    if (c->f06 >= 3) {
+    if (controller->f06 >= 3) {
         if (func_8001DE84() != 0) {
             Moji_work_stop_all();
             func_80063BA8();
             Cd_enqueue_2(0, 1, 0);
             func_8001B314();
-            c->f06 = 10;
-            c->f0C = 0;
+            controller->f06 = 10;
+            controller->f0C = 0;
             func_80106098();
         }
     }

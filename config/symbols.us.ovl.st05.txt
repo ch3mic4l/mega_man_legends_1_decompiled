@@ -61,3 +61,5 @@ Stg_player_in_reach = 0x80128930; // type:func
 Stg_flag_681_set = 0x80128A90; // type:func
 Stg_move_arc_timed = 0x801088F4; // type:func
 Stg_move_straight_timed = 0x80108A54; // type:func
+Stg_step_raid_intro_player = 0x80104774; // type:func
+Stg_step_title_controller_scene = 0x801052D8; // type:func

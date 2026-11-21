@@ -592,6 +592,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st05 0x80104774` | `Stg_step_raid_intro_player` | func | Behaviour. `D_80130638` row 4 (also used by the title controller) positions the player and sequences poses and dialogue. `docs/pc-playthrough.md`, pcplay30 flag-writer census, observes this handler in the attack opening. |
+| `st05 0x801052D8` | `Stg_step_title_controller_scene` | func | Behaviour. `D_8012F458` row 0; takes player control, sets up four stage slots and sequences text, callback and skip handling. The `TitleCtl` dispatch is documented in `docs/hard-m7-swfix7.md`. |
 | `st0e 0x8010C1C0` | `Stg_step_flagged_model_effect` | func | Behaviour. Handler pointer at `0x801106C8`; animates the model's colours and vertices by kind until its scene flag, then the kind-2 handler updates a tile once all three flags are set. See `docs/stages.md` for the Cardon Ruins overlay. |
 | `st1a 0x80127AE4` | `Stg_step_maingate_intro` | func | Behaviour. Main Gate scene slot at `0x80133690`; waits on entrance mask `0x20` and sets seen flag `0x57` after opening the gate and leading the player through (`docs/playthrough/4-maingate-ending.md`). |
 | `st1a 0x8012AE60` | `Stg_step_spinning_sprite` | func | Behaviour. Mode 2 of `func_8012B284`; advances and rotates a textured `POLY_FT4` using `D_801393C0`, then frees the effect once it leaves the screen. |
