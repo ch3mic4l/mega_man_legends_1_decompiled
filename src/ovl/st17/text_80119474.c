@@ -102,7 +102,7 @@ void func_80113A70(StgRec *arg0);
 extern u32 D_8011C2B0[];
 void func_80113BE0(StgFx *arg0);
 extern u32 D_8011C588[];
-void func_80114374(ObjHdr *arg0);
+void Stg_anim_run(ObjHdr *arg0);
 s32 func_801146A8(StgAnim *a);
 void Stg_anim_palette_step(StgAnim *);
 void func_8011444C(StgRec *arg0);

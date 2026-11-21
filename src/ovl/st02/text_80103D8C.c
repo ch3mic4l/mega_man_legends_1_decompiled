@@ -1346,9 +1346,10 @@ void func_80105C28(StgRec *rec, s32 offset_x, s32 offset_y, s32 offset_z) {
 
 extern u32 Stg_anim_handlers[];
 
-/* Dispatches a palette-animation record through Stg_anim_handlers by state f08.
+/* The animation record's per-frame step: its state table holds Stg_anim_start (0) and Stg_anim_update (1).
+ * Dispatches a palette-animation record through Stg_anim_handlers by state f08.
  * The identical generic dispatcher family covers unrelated table owners; the address name is retained. */
-void func_80105D20(ObjHdr *hdr) {
+void Stg_anim_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, Stg_anim_handlers[obj->f08])(obj);
 }

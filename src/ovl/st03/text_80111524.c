@@ -1269,8 +1269,9 @@ void func_801133AC(StgRec *rec) {}
 
 extern u32 D_8011C7FC[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011C7FC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_801133B4(ObjHdr *hdr) {
+/* The animation record's per-frame step: its state table holds Stg_anim_start (0) and Stg_anim_update (1).
+ * Runs the state handler of a stage record: calls the function that the table D_8011C7FC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void Stg_anim_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8011C7FC[obj->f08])(obj);
 }

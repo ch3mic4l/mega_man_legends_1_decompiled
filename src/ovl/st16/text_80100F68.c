@@ -1177,8 +1177,9 @@ StgFx *func_80102CF4(s32 parent_addr, s16 offset_x, s16 offset_y, s16 offset_z, 
 
 extern u32 D_80103F88[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80103F88 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80102D80(ObjHdr *hdr) {
+/* The animation record's per-frame step: its state table holds Stg_anim_start (0) and Stg_anim_update (1).
+ * Runs the state handler of a stage record: calls the function that the table D_80103F88 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void Stg_anim_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80103F88[obj->f08])(obj);
 }

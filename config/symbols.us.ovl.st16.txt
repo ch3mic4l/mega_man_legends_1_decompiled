@@ -10,3 +10,4 @@ StgFx_init_attached_sprite = 0x80102730; // type:func
 StgFx_step_attached_sprite = 0x80102788; // type:func
 StgFx_step_growing_fade = 0x8010291C; // type:func
 StgFx_spawn_sprite_pair = 0x801029F8; // type:func
+Stg_anim_run = 0x80102D80; // type:func

@@ -1576,8 +1576,9 @@ void func_8012D420(StgRec *obj) {
 
 extern u32 D_80137D98[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80137D98 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8012D4DC(ObjHdr *hdr) {
+/* The animation record's per-frame step: its state table holds Stg_anim_start (0) and Stg_anim_update (1).
+ * Runs the state handler of a stage record: calls the function that the table D_80137D98 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void Stg_anim_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80137D98[obj->f08])(obj);
 }
@@ -1587,7 +1588,7 @@ extern u8 D_800AD168[]; /* main's image-word table */
 s32 func_8012D810(StgAnim *a);
 void func_800319F4(u8 *);
 
-/* State 0 of the animation slot (entry 0 of D_80137D98, which func_8012D4DC dispatches on f08): starts the script D_80137C88[script_id] (it is both the first and the current entry),
+/* State 0 of the animation slot (entry 0 of D_80137D98, which Stg_anim_run dispatches on f08): starts the script D_80137C88[script_id] (it is both the first and the current entry),
  * shows the first entry's frame for its ticks, steps once with func_8012D810 (the slot is released when the script is already over) and switches to state 1 (func_8012D5B4).
  * MATCHING; the order below is the one cc1 reloads script in (a read of script placed before the cur_image store was folded into the register). */
 void Stg_anim_start(StgRec *obj) {
