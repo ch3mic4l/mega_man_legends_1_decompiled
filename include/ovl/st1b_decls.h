@@ -463,7 +463,7 @@ void func_8010887C(void *);
 void func_801089A4(void *arg0);
 void func_80108AEC(StgRec *);
 void Stg_start_animation_10(StgRec *arg0);
-void func_80108BE8(StgRec *arg0);
+void Stg_start_animation_11(StgRec *arg0);
 void Stg_start_animation_12(StgRec *arg0);
 void Stg_start_animation_13(StgRec *arg0);
 void func_80108CCC(StgRec *arg0);
