@@ -999,6 +999,9 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle2 r1: `src/ovl/st1e/text.c` and `src/ovl/st1e/text_80102AFC.c`, naming eligible single-copy C functions | in progress |
 | lane4 | m7-stgsingle2 r1: `src/ovl/st1d/text_801108AC.c`, `src/ovl/st1d/text_80112BB0.c` and `src/ovl/st1d/text_8010F180.c`, naming eligible single-copy C functions | in progress |
 | lane4 | m7-stgsingle2 r1: `src/ovl/st1c/text.c`, naming eligible single-copy C functions | in progress |
+| lane4 | m7-stgsingle2 r1: Claim `src/ovl/st1b/text.c` and `src/ovl/st1b/text_80106810.c` for single-copy Flutter names | in progress |
+| lane4 | m7-stgsingle2 r1: Claim `src/ovl/st1b/text_801022D4.c` and `src/ovl/st1b/text_801079C0.c` for single-copy Flutter names outside lane6 family hunks | in progress |
+| lane4 | m7-stgsingle2 r1: Claim `src/ovl/st1b/text_80109988.c` and `src/ovl/st1b/text_801054DC.c` for single-copy Flutter names | in progress |
 
 ## Coordination point: `game_80037534.c`
 
