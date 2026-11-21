@@ -1217,7 +1217,7 @@ void __real_RotMatrixYXZ(SVECTOR *r, MATRIX *m);
 void __real_func_800301A8(MATRIX *m, VECTOR *a, VECTOR *b);
 s32 __real_Contact_probe_floor(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode);
 void __real_Contact_carry_position(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cur, s32 *sav);
-s32 __real_Contact_push_out(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode);
+s32 __real_Contact_push_out(u32 obj, s32 *object_pos, s32 *cur, s32 *sav, s32 flag, u32 mode);
 
 /* Contact_probe_floor is C in Contact_test_object's translation unit (a FUNCTEST_DOUBLES entry, like func_80033F04): this strong definition is what every caller reaches, the hook when a
  * test sets one, else the production function (kept as __real_Contact_probe_floor) */
@@ -1236,8 +1236,8 @@ void Contact_carry_position(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cur, s32
 
 /* Contact_push_out is C in Contact_test_object's translation unit since m7-card-t9o (a FUNCTEST_DOUBLES entry like Contact_carry_position): a strong definition, the hook when a test sets one, else the production
  * function */
-s32 Contact_push_out(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode) {
-    return ft_hook_Contact_push_out != NULL ? ft_hook_Contact_push_out(obj, v1, cur, sav, flag, mode) : __real_Contact_push_out(obj, v1, cur, sav, flag, mode);
+s32 Contact_push_out(u32 obj, s32 *object_pos, s32 *cur, s32 *sav, s32 flag, u32 mode) {
+    return ft_hook_Contact_push_out != NULL ? ft_hook_Contact_push_out(obj, object_pos, cur, sav, flag, mode) : __real_Contact_push_out(obj, object_pos, cur, sav, flag, mode);
 }
 
 /* Map_part_collide (the collision of the working position with one box part) is C in the same translation unit as its callers Contact_push_out and Map_collide_move (a FUNCTEST_DOUBLES entry): the strong

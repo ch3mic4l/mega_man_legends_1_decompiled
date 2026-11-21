@@ -615,7 +615,7 @@ extern FtSt0eAngleTarget *ft_hook_st0e_func_80106288;
  * generic hook (FTG_30150); func_800536B0 (C now), func_8004B3C0 and func_8002FE74 run for real (the test reads the scratchpad words the first one writes). */
 typedef s32 FtHitProbe(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode);            /* Contact_probe_floor */
 typedef void FtHitPre(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cur, s32 *sav);     /* Contact_carry_position */
-typedef s32 FtHitMove(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode);      /* Contact_push_out */
+typedef s32 FtHitMove(u32 obj, s32 *object_pos, s32 *cur, s32 *sav, s32 flag, u32 mode);      /* Contact_push_out */
 typedef void FtRotYXZ(SVECTOR *r, MATRIX *m);                                         /* RotMatrixYXZ */
 typedef void FtApplyRot(MATRIX *m, VECTOR *a, VECTOR *b);                             /* func_800301A8 */
 typedef void FtCut(s16 *box, u16 type);                                               /* Map_part_slope_height (Contact_probe_floor.c's test too) */

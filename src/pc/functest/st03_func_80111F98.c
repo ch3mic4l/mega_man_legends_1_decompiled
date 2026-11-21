@@ -33,7 +33,7 @@
 #include <string.h>
 
 void st03__func_80111F98(void *rec);
-s32 Contact_test_object(u32 obj, u32 target, u32 obj2, s32 arg, u32 val, s32 flag);
+s32 Contact_test_object(u32 obj, u32 target, u32 obj2, s32 part_index, u32 val, s32 flag);
 void func_80051BE4(void);
 
 #define REC 0x00140000u  /* the spawned object's record */

@@ -7,9 +7,9 @@
 /* The contact test of the actor records (src/main/game_800485E4.c): the record `target` is moved by the collision probes against the object `obj`; `obj` and `target` are PS1
  * addresses of 0x5F4-byte-class records read from queue words, so they are u32 (conventions C1); `obj2` is the id stored in the target's +0xC0 when it is the one that stopped
  * it, `val` the word added into +0x188, `flag` 0 or 1 (the kind of test). The vectors are the caller's native stack arrays. The helpers below are asm. */
-s32 Contact_test_object(u32 obj, u32 target, u32 obj2, s32 arg, u32 val, s32 flag);
+s32 Contact_test_object(u32 obj, u32 target, u32 obj2, s32 part_index, u32 val, s32 flag);
 s32 Contact_probe_floor(u32 target, u32 obj, s32 *vec, s32 flag, u32 flip);
-s32 Contact_push_out(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode);
+s32 Contact_push_out(u32 obj, s32 *object_pos, s32 *cur, s32 *sav, s32 flag, u32 mode);
 void Contact_carry_position(u32 obj, u32 target, s32 *a, s32 *b, s32 *c, s32 *d);
 void func_800536B0(u32 obj, s32 *a, s32 *b, s32 arg);
 

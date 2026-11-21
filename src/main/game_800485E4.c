@@ -4102,7 +4102,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80051BE4);
 /* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/Contact_test_object.c (pc_functest: recording doubles for the six callees that are asm or in another
  * unit, a model of the asm in its order, literal rows, boundary and random calls, flawed models and mutants). Not matched: 64 differing lines, 1568 B as the original (score 929; it was
  * 222 lines, 1328 B, score 15349, with the axis test a called helper). Measured in place: the three axis tests written out (HIT_AXIS: the limit computed before |a|, its `?:` on
- * >= 0, the abs on < 0), the two position vectors copied as VECTOR blocks, the locals declared in the original's stack order (m, cur, sav, gaps, v1, v2, rel, move, zero, rot), the
+ * >= 0, the abs on < 0), the two position vectors copied as VECTOR blocks, the locals declared in the original's stack order (m, cur, sav, gaps, object_pos, object_prev, rel, move, zero, rot), the
  * record addresses passed as PS1_A of the pointers (one register for both), the release's two height arms sharing one store. Residue: the original's frame is 0xF8 bytes with 16
  * unused bytes at 0xC0..0xCF (ours 0xF0, 8), which moves every saved-register slot, and a0/v1 swapped in the hold block. */
 /* The contact test of the target actor record against the object (both PS1 addresses; the records are accessed at raw byte offsets, PS1-layout). The probe Contact_probe_floor first says
@@ -4124,12 +4124,12 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80051BE4);
      (s32)(((s32)((u32)(b) - (u32)(a)) >= 0 ? (u32)(b) - (u32)(a) : (u32)(a) - (u32)(b)) - 0x80000u) >                       \
          ((a) < 0 ? (s32)(0u - (u32)(a)) : (a)))
 
-s32 Contact_test_object(u32 obj, u32 target, u32 obj2, s32 arg, u32 val, s32 flag) {
+s32 Contact_test_object(u32 obj, u32 target, u32 obj2, s32 part_index, u32 val, s32 flag) {
     u8 *o = PS1_P(u8, obj);
     u8 *t = PS1_P(u8, target);
     MATRIX m;
     VECTOR cur, sav; /* copies of the target's two position vectors (+0x1C, +0x34), as blocks */
-    s32 gap[3], v1[4], v2[4], rel[3];
+    s32 gap[3], object_pos[4], object_prev[4], rel[3];
     VECTOR move, zero;
     SVECTOR rot;
     s32 y; /* the new height halfword of the release */
@@ -4138,11 +4138,11 @@ s32 Contact_test_object(u32 obj, u32 target, u32 obj2, s32 arg, u32 val, s32 fla
     u32 flip;
     s32 r;
 
-    func_800536B0(PS1_A(o), v1, v2, arg);
+    func_800536B0(PS1_A(o), object_pos, object_prev, part_index);
     vec = *(u32 *)(t + 0x78);
     func_8004B3C0(vec != 0 ? PS1_P(Vec3i, vec) : NULL);
     flip = (func_8002FE74(t[1]) == 0) << 15;
-    if (Contact_probe_floor(PS1_A(t), PS1_A(o), v1, flag, flip) == 0) {
+    if (Contact_probe_floor(PS1_A(t), PS1_A(o), object_pos, flag, flip) == 0) {
         if (*(s8 *)(t + 0x76) == 0 || obj2 != *(u32 *)(t + 0xC0)) {
             return 0;
         }
@@ -4190,13 +4190,13 @@ s32 Contact_test_object(u32 obj, u32 target, u32 obj2, s32 arg, u32 val, s32 fla
     gap[0] = (u32)cur.vx - (u32)sav.vx;
     gap[1] = (u32)cur.vy - (u32)sav.vy;
     gap[2] = (u32)cur.vz - (u32)sav.vz;
-    rel[0] = (u32)v1[0] - (u32)v2[0];
-    rel[1] = (u32)v1[1] - (u32)v2[1];
-    rel[2] = (u32)v1[2] - (u32)v2[2];
+    rel[0] = (u32)object_pos[0] - (u32)object_prev[0];
+    rel[1] = (u32)object_pos[1] - (u32)object_prev[1];
+    rel[2] = (u32)object_pos[2] - (u32)object_prev[2];
     SPAD8(0xF6) = t[0x74];
     SPAD8(0xF7) = t[0x76];
-    Contact_carry_position(PS1_A(o), PS1_A(t), v1, v2, &cur.vx, &sav.vx);
-    r = Contact_push_out(PS1_A(o), v1, &cur.vx, &sav.vx, flag, flip);
+    Contact_carry_position(PS1_A(o), PS1_A(t), object_pos, object_prev, &cur.vx, &sav.vx);
+    r = Contact_push_out(PS1_A(o), object_pos, &cur.vx, &sav.vx, flag, flip);
     if (r > 0) {
         if (HIT_AXIS(gap[0], rel[0]) || HIT_AXIS(gap[1], rel[1]) || HIT_AXIS(gap[2], rel[2])) {
             if (t[1] == 0 && *(s8 *)MEMMAP_PTR(SCRATCHPAD(0xF7)) == 0) {
@@ -4214,7 +4214,7 @@ s32 Contact_test_object(u32 obj, u32 target, u32 obj2, s32 arg, u32 val, s32 fla
     }
     *(s32 *)(t + 0x1C) = cur.vx; /* PS1-layout */
     *(s32 *)(t + 0x24) = cur.vz; /* PS1-layout */
-    if (Contact_probe_floor(PS1_A(t), PS1_A(o), v1, flag, flip) != 0) {
+    if (Contact_probe_floor(PS1_A(t), PS1_A(o), object_pos, flag, flip) != 0) {
         s32 h = *(s32 *)(t + 0x20);
 
         if (D_80098AC4[0] - 0x40000 < h && h < D_80098AC4[0] + 0x200000 && *(s8 *)(t + 0x74) == 0) {
@@ -4427,8 +4427,8 @@ s32 Contact_move_target(u32 object, u32 target, s32 part_index, s32 probe_mode) 
  * and the entry / part pointers swap registers. Measured and no better: 0xC4/0xC2 read signed, the sums held in locals, mode ^ 0x8000 in a local, hit declared after pass, the part
  * record walked as halfwords (3,021). */
 /* The push-out of the contact test (Contact_test_object): moves the target's current position `cur` (a 16.16 position vector) out of the object's boxes, the way Map_collide_move does for the floor
- * and the cell boxes, and says in which direction it moved. `v1` is the vector the probe uses (the object's frame offset), `sav` the target's previous position; flag 0 turns both by the
- * matrix of the negated object angles (+0x54..+0x58) about v1 first, and `cur` back at the end. The three vectors go to the scratchpad as halfwords: v1 to 0xE0.., sav to 0xC8, cur to 0xC0
+ * and the cell boxes, and says in which direction it moved. `object_pos` is the vector the probe uses (the object's frame offset), `sav` the target's previous position; flag 0 turns both by the
+ * matrix of the negated object angles (+0x54..+0x58) about object_pos first, and `cur` back at the end. The three vectors go to the scratchpad as halfwords: object_pos to 0xE0.., sav to 0xC8, cur to 0xC0
  * (also kept in a local, the starting point). A pass walks the boxes of the object's list (the table whose address is stored at +0x88, as Contact_probe_floor does) with the working position at 0xC0..:
  * the motion 0xD0..0xD4 is the working position less the previous one; a box that D_8008AA24 accepts hands each of its parts (a part whose halfword +6 has bit 15 set is skipped unless
  * `mode` has it set) to Map_part_collide, which puts its correction in the scratchpad (0x100.. and 0x10C..); a nonzero result ends the pass. After a pass that hit something the corrections
@@ -4441,7 +4441,7 @@ s32 Contact_move_target(u32 object, u32 target, s32 part_index, s32 probe_mode) 
 #define SPAD8(off) (*(u8 *)MEMMAP_PTR(SCRATCHPAD(off)))
 #define ABS(x) ((x) < 0 ? -(x) : (x)) /* written out at each comparison, as the asm has it */
 
-s32 Contact_push_out(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode) {
+s32 Contact_push_out(u32 obj, s32 *object_pos, s32 *cur, s32 *sav, s32 flag, u32 mode) {
     MATRIX m;
     SVECTOR rot;
     s16 org[4];
@@ -4456,10 +4456,10 @@ s32 Contact_push_out(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode) {
         rot.vy = -*(u16 *)(PS1_P(u8, obj) + 0x56);
         rot.vz = -*(u16 *)(PS1_P(u8, obj) + 0x58);
         RotMatrix(&rot, &m);
-        func_800301A8(&m, (VECTOR *)sav, (VECTOR *)v1);
-        func_800301A8(&m, (VECTOR *)cur, (VECTOR *)v1);
+        func_800301A8(&m, (VECTOR *)sav, (VECTOR *)object_pos);
+        func_800301A8(&m, (VECTOR *)cur, (VECTOR *)object_pos);
     }
-    func_80030150(v1, ((StgPosArr *)MEMMAP_PTR(SCRATCHPAD(0xE0)))->values);
+    func_80030150(object_pos, ((StgPosArr *)MEMMAP_PTR(SCRATCHPAD(0xE0)))->values);
     func_80030150(sav, ((StgPosArr *)MEMMAP_PTR(SCRATCHPAD(0xC8)))->values);
     func_80030150(cur, ((StgPosArr *)MEMMAP_PTR(SCRATCHPAD(0xC0)))->values);
     *(Bytes8 *)org = *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
@@ -4576,7 +4576,7 @@ retry: /* a pass over the boxes; after a hit the corrections move on and the nex
         rot.vz = -(u16)rot.vz;
         rot.vy = -(u16)rot.vy;
         RotMatrixYXZ(&rot, &m);
-        func_800301A8(&m, (VECTOR *)cur, (VECTOR *)v1);
+        func_800301A8(&m, (VECTOR *)cur, (VECTOR *)object_pos);
     }
     return ret;
 }
