@@ -20,10 +20,10 @@
 #include "ovl/st06_decls.h"
 #include "stage_id.h"
 void func_8001D648(u32);
-void func_8011FABC(StgRec *);
+void Stg_route_aim_point(StgRec *);
 extern u8 D_8012B87C[];
 
-/* Switch on the byte at record +0xEC (fEC; sub = record +0xCC, so sub+0x20 is fEC, sub+0x22 and +0x23 are bytes at +0xEE and +0xEF); the state byte is the step counter. Case 2: step 0 waits for D_80098A58 to have no 0x08000000, then func_80053A08(0, 0x17), f44 = 0; step 1 waits for +0xEE mask 1 clear and the same flag clear, then func_8001D648(0x140006); step 2 func_80053A08(0, 0x16); step 3 waits for the flag clear, then f09 = 0, func_8001A050(0x17C, pos), f44 = 0, func_8011FABC(r), state = 0. Cases 5, 7 and 10: when the +0xEE mask (2, 4 or 8) is clear the state advances, otherwise func_8001A050(0x17D, pos) once (guarded by the byte at +0xEF) and f44 = 0; when the state is nonzero afterwards: f09 = 0, func_8001A050(0x17C, pos) when f44 is 0, +0xEF = 0, func_8011FABC(r), state = 0 (case 10 then calls func_8001D648(0x140009)). Case 12: step 0 plays 0x17D once, then waits for the flag clear, func_80053A08(0, 0x18) and sets the words at +0xDC and +0xE0 from func_800302E4 on two rows of D_8012B87C; step 1 f09 = 4, func_8001A050(0x17B, pos); later steps count the byte at +0xED down, then f09 = 1, f4C = 0xF, func_8001A050(0x17E, pos), state = 0. Case 13: while f44 > 0, func_8002FEA4(r, f44, 0, 0) and f44 -= f4C; then f03 = 1, f44/f08/f09/state = 0, D_800C1B89 = 0xC, D_800C1B8A = 0. Default: f09 = 0, func_8011FABC(r). */
+/* Switch on the byte at record +0xEC (fEC; sub = record +0xCC, so sub+0x20 is fEC, sub+0x22 and +0x23 are bytes at +0xEE and +0xEF); the state byte is the step counter. Case 2: step 0 waits for D_80098A58 to have no 0x08000000, then func_80053A08(0, 0x17), f44 = 0; step 1 waits for +0xEE mask 1 clear and the same flag clear, then func_8001D648(0x140006); step 2 func_80053A08(0, 0x16); step 3 waits for the flag clear, then f09 = 0, func_8001A050(0x17C, pos), f44 = 0, Stg_route_aim_point(r), state = 0. Cases 5, 7 and 10: when the +0xEE mask (2, 4 or 8) is clear the state advances, otherwise func_8001A050(0x17D, pos) once (guarded by the byte at +0xEF) and f44 = 0; when the state is nonzero afterwards: f09 = 0, func_8001A050(0x17C, pos) when f44 is 0, +0xEF = 0, Stg_route_aim_point(r), state = 0 (case 10 then calls func_8001D648(0x140009)). Case 12: step 0 plays 0x17D once, then waits for the flag clear, func_80053A08(0, 0x18) and sets the words at +0xDC and +0xE0 from func_800302E4 on two rows of D_8012B87C; step 1 f09 = 4, func_8001A050(0x17B, pos); later steps count the byte at +0xED down, then f09 = 1, f4C = 0xF, func_8001A050(0x17E, pos), state = 0. Case 13: while f44 > 0, func_8002FEA4(r, f44, 0, 0) and f44 -= f4C; then f03 = 1, f44/f08/f09/state = 0, D_800C1B89 = 0xC, D_800C1B8A = 0. Default: f09 = 0, Stg_route_aim_point(r). */
 void func_8011FE3C(StgRec *r) {
     u8 *sub;
     u8 st; /* matching form: u8 like the original's byte state; an s32 local changes 35 listing lines and shrinks the function from 1036 to 1032 bytes */
@@ -51,7 +51,7 @@ void func_8011FE3C(StgRec *r) {
                 r->f09 = 0;
                 func_8001A050(0x17C, &r->pos);
                 r->f44 = 0;
-                func_8011FABC(r);
+                Stg_route_aim_point(r);
                 r->state = 0;
             }
         }
@@ -82,7 +82,7 @@ settle:
                 func_8001A050(0x17C, &r->pos);
             }
             sub[0x23] = 0; /* PS1-layout */
-            func_8011FABC(r);
+            Stg_route_aim_point(r);
             r->state = 0;
         }
         break;
@@ -103,7 +103,7 @@ settle:
                 func_8001A050(0x17C, &r->pos);
             }
             sub[0x23] = 0; /* PS1-layout */
-            func_8011FABC(r);
+            Stg_route_aim_point(r);
             r->state = 0; /* stored before the call: it fills the call's delay slot, the argument setup stays ahead of it */
             func_8001D648(0x140009);
         }
@@ -157,7 +157,7 @@ settle:
         break;
     default:
         r->f09 = 0;
-        func_8011FABC(r);
+        Stg_route_aim_point(r);
         break;
     }
 }

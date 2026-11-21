@@ -1471,8 +1471,9 @@ void func_80111070(u8 *rec) { /* the table's type; the StgRec view is cast in pl
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
 extern u8 D_80117388[];
 /* With i = the byte at +0xEC: f56 = func_80031198(pos, D_80117388 + i * 8) & 0xFFF, f09 = 1, and the words at +0xDC and +0xE0 = func_800302E4(D_80117388 + i * 8 - 8,
- * D_80117388 + i * 8). */
-void func_801111A4(StgRec *rec) {
+ * D_80117388 + i * 8).
+ * Slot 0 of the route actor's mode table D_80117364 (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_aim_point(StgRec *rec) {
     s32 off;
     s32 d;
 

@@ -253,7 +253,7 @@ extern u32 D_80118164[];
 void func_8010AEBC(ObjHdr *arg0);
 void func_8010B320(u8 *arg0);
 void func_8001D648(u32);
-void func_8010B474(StgRec *);
+void Stg_route_aim_point(StgRec *);
 extern u8 D_80118198[];
 
 /* The sub-record at 0xCC as this handler sees it (PS1-layout: offsets from 0xCC). */
@@ -272,17 +272,17 @@ PS1_LAYOUT(StgSubCC24, 0x24);
 /* Switch on byte fEC; sub is the sub-record at 0xCC (its f20..f23 are the bytes at 0xEC..0xEF), W = D_80098A58 & 0x08000000.
  * 2 (by state): 0: if !W, func_80053A08(0, 0x17), f44 = 0, state++. 1: if byte 0xEE has mask 1 clear and !W,
  * state = 2, func_8001D648(0x140006). 2: func_80053A08(0, 0x16), state++. 3: if !W, f09 = 0,
- * func_8001A050(0x17C, &pos), f44 = 0, func_8010B474(rec), state = 0.
+ * func_8001A050(0x17C, &pos), f44 = 0, Stg_route_aim_point(rec), state = 0.
  * 5, 7, 10 (tested masks 2, 4, 8 of byte 0xEE): if the mask is clear, state++; else, if byte 0xEF == 0,
  * func_8001A050(0x17D, &pos) and byte 0xEF = 1; f44 = 0 either way. Then if state != 0: f09 = 0, func_8001A050(0x17C,
- * &pos) when f44 == 0, byte 0xEF = 0, func_8010B474(rec), state = 0 (case 10 also func_8001D648(0x140009)).
+ * &pos) when f44 == 0, byte 0xEF = 0, Stg_route_aim_point(rec), state = 0 (case 10 also func_8001D648(0x140009)).
  * 12 (by state): 0: if byte 0xEF == 0, func_8001A050(0x17D, &pos) and byte 0xEF = 1; if !W: state++,
  * func_80053A08(0, 0x18), words 0xDC and 0xE0 = func_800302E4(D_80118198 + i, D_80118198 + 0x10 + i) with
  * i = byte 0xEC * 8, f44 = 0. 1: if !W, f09 = 4, func_8001A050(0x17B, &pos), state++. Any other state: if byte 0xED != 0 it
  * is decremented; otherwise f09 = 1, f4C = 0xF, func_8001A050(0x17E, &pos), state = 0.
  * 13: if f44 > 0, func_8002FEA4(rec, f44, 0, 0) and f44 -= f4C; else f03 = 1, f44 = f08 = f09 = state = 0,
  * D_800C1B89[0] = 0xC, D_800C1B8A[0] = 0.
- * Any other value: f09 = 0, func_8010B474(rec). */
+ * Any other value: f09 = 0, Stg_route_aim_point(rec). */
 void func_8010B7F4(StgRec *r) {
     StgSubCC24 *sub = (StgSubCC24 *)((u8 *)r + 0xCC); /* PS1-layout */
     u8 st; /* matching form: u8 like the original's byte state; an s32 local changes 35 listing lines and shrinks the function from 1036 to 1032 bytes */
@@ -311,7 +311,7 @@ void func_8010B7F4(StgRec *r) {
                 r->f09 = 0;
                 func_8001A050(0x17C, &r->pos);
                 r->f44 = 0;
-                func_8010B474(r);
+                Stg_route_aim_point(r);
                 r->state = 0;
             }
         }
@@ -332,7 +332,7 @@ void func_8010B7F4(StgRec *r) {
                 func_8001A050(0x17C, &r->pos);
             }
             sub->f23 = 0;
-            func_8010B474(r);
+            Stg_route_aim_point(r);
             r->state = 0;
         }
         break;
@@ -352,7 +352,7 @@ void func_8010B7F4(StgRec *r) {
                 func_8001A050(0x17C, &r->pos);
             }
             sub->f23 = 0;
-            func_8010B474(r);
+            Stg_route_aim_point(r);
             r->state = 0;
         }
         break;
@@ -372,7 +372,7 @@ void func_8010B7F4(StgRec *r) {
                 func_8001A050(0x17C, &r->pos);
             }
             sub->f23 = 0;
-            func_8010B474(r);
+            Stg_route_aim_point(r);
             r->state = 0;
             func_8001D648(0x140009);
         }
@@ -426,7 +426,7 @@ void func_8010B7F4(StgRec *r) {
         break;
     default:
         r->f09 = 0;
-        func_8010B474(r);
+        Stg_route_aim_point(r);
         break;
     }
 }

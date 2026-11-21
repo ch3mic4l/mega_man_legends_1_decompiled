@@ -2068,8 +2068,9 @@ void func_8010AD94(StgRec *r) {
 
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
 extern u8 D_80114034[];
-/* Points f56 at waypoint D_80114034[+0xEC] (8-byte entries): func_80031198(&pos, that entry) & 0xFFF. Sets f09 = 1 and stores the func_800302E4 distance between the previous entry and this one in the words at +0xDC and +0xE0. */
-void func_8010AEC8(StgRec *r) {
+/* Points f56 at waypoint D_80114034[+0xEC] (8-byte entries): func_80031198(&pos, that entry) & 0xFFF. Sets f09 = 1 and stores the func_800302E4 distance between the previous entry and this one in the words at +0xDC and +0xE0.
+ * Slot 0 of the route actor's mode table D_80114010 (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_aim_point(StgRec *r) {
     s32 ofs;
     s32 dist;
 

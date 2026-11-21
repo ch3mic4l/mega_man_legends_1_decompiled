@@ -21,7 +21,7 @@
 void func_8001D648(u32 id);
 extern u8 D_8010EA90[];
 
-/* Switch on the byte at +0xEC. 2: by state. 0: if D_80098A58 mask 0x08000000 is clear: func_80053A08(0, 0x17), f44 = 0, state++. 1: if the byte at +0xEE has mask 1 clear and D_80098A58 mask 0x08000000 is clear: state = 2, func_8001D648(0x140006). 2: func_80053A08(0, 0x16), state++. 3: if D_80098A58 mask 0x08000000 is clear: f09 = 0, func_8001A050(0x17C, pos), f44 = 0, func_8010A1A8(rec), state = 0. 5, 7, 10: test mask 2, 4, 8 of the byte at +0xEE. If it is clear: state++. Else: if the byte at +0xEF == 0: func_8001A050(0x17D, pos), the byte at +0xEF = 1; f44 = 0 whether or not that ran. Then if state != 0: f09 = 0; if f44 == 0: func_8001A050(0x17C, pos); then, f44 or not, the byte at +0xEF = 0; func_8010A1A8(rec); state = 0 (case 10 then calls func_8001D648(0x140009)). 12: state 0: if the byte at +0xEF == 0: func_8001A050(0x17D, pos), the byte at +0xEF = 1; if D_80098A58 mask 0x08000000 is clear: state++, func_80053A08(0, 0x18), d = func_800302E4(D_8010EA90 + the byte at +0xEC * 8, D_8010EA90 + 0x10 + the byte at +0xEC * 8), the words at +0xDC and +0xE0 = d, f44 = 0. State 1: if D_80098A58 mask 0x08000000 is clear: f09 = 4, func_8001A050(0x17B, pos), state++. Any other state: if the byte at +0xED != 0 it is decremented; else f09 = 1, f4C = 0xF, func_8001A050(0x17E, pos), state = 0. 13: if f44 > 0: func_8002FEA4(rec, f44, 0, 0), f44 -= f4C; else f03 = 1, f44, f08, f09, state = 0, D_800C1B89[0] = 0xC, D_800C1B8A[0] = 0. Default: f09 = 0, func_8010A1A8(rec). */
+/* Switch on the byte at +0xEC. 2: by state. 0: if D_80098A58 mask 0x08000000 is clear: func_80053A08(0, 0x17), f44 = 0, state++. 1: if the byte at +0xEE has mask 1 clear and D_80098A58 mask 0x08000000 is clear: state = 2, func_8001D648(0x140006). 2: func_80053A08(0, 0x16), state++. 3: if D_80098A58 mask 0x08000000 is clear: f09 = 0, func_8001A050(0x17C, pos), f44 = 0, Stg_route_aim_point(rec), state = 0. 5, 7, 10: test mask 2, 4, 8 of the byte at +0xEE. If it is clear: state++. Else: if the byte at +0xEF == 0: func_8001A050(0x17D, pos), the byte at +0xEF = 1; f44 = 0 whether or not that ran. Then if state != 0: f09 = 0; if f44 == 0: func_8001A050(0x17C, pos); then, f44 or not, the byte at +0xEF = 0; Stg_route_aim_point(rec); state = 0 (case 10 then calls func_8001D648(0x140009)). 12: state 0: if the byte at +0xEF == 0: func_8001A050(0x17D, pos), the byte at +0xEF = 1; if D_80098A58 mask 0x08000000 is clear: state++, func_80053A08(0, 0x18), d = func_800302E4(D_8010EA90 + the byte at +0xEC * 8, D_8010EA90 + 0x10 + the byte at +0xEC * 8), the words at +0xDC and +0xE0 = d, f44 = 0. State 1: if D_80098A58 mask 0x08000000 is clear: f09 = 4, func_8001A050(0x17B, pos), state++. Any other state: if the byte at +0xED != 0 it is decremented; else f09 = 1, f4C = 0xF, func_8001A050(0x17E, pos), state = 0. 13: if f44 > 0: func_8002FEA4(rec, f44, 0, 0), f44 -= f4C; else f03 = 1, f44, f08, f09, state = 0, D_800C1B89[0] = 0xC, D_800C1B8A[0] = 0. Default: f09 = 0, Stg_route_aim_point(rec). */
 void func_8010A528(StgRec *obj) {
     u8 *sub = (u8 *)obj + 0xCC; /* PS1-layout */
     u8 st; /* matching form: u8 like the original's byte state; an s32 local changes 35 listing lines and shrinks the function from 1036 to 1032 bytes */
@@ -48,7 +48,7 @@ void func_8010A528(StgRec *obj) {
                 obj->f09 = 0;
                 func_8001A050(0x17C, &obj->pos);
                 obj->f44 = 0;
-                func_8010A1A8(obj);
+                Stg_route_aim_point(obj);
                 obj->state = 0;
             }
         }
@@ -69,7 +69,7 @@ void func_8010A528(StgRec *obj) {
                 func_8001A050(0x17C, &obj->pos);
             }
             sub[0x23] = 0; /* PS1-layout */
-            func_8010A1A8(obj);
+            Stg_route_aim_point(obj);
             obj->state = 0;
         }
         break;
@@ -89,7 +89,7 @@ void func_8010A528(StgRec *obj) {
                 func_8001A050(0x17C, &obj->pos);
             }
             sub[0x23] = 0; /* PS1-layout */
-            func_8010A1A8(obj);
+            Stg_route_aim_point(obj);
             obj->state = 0;
         }
         break;
@@ -109,7 +109,7 @@ void func_8010A528(StgRec *obj) {
                 func_8001A050(0x17C, &obj->pos);
             }
             sub[0x23] = 0; /* PS1-layout */
-            func_8010A1A8(obj);
+            Stg_route_aim_point(obj);
             obj->state = 0;
             func_8001D648(0x140009);
         }
@@ -162,7 +162,7 @@ void func_8010A528(StgRec *obj) {
         break;
     default:
         obj->f09 = 0;
-        func_8010A1A8(obj);
+        Stg_route_aim_point(obj);
         break;
     }
 }

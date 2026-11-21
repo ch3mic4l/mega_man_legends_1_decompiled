@@ -3879,8 +3879,9 @@ void func_8011F988(StgRec *r) {
     }
 }
 
-/* f56 = func_80031198(+0x14, D_8012B884 + byte[+0xEC] * 8) & 0xFFF; f09 = 1; +0xDC and +0xE0 = func_800302E4(D_8012B884 + n*8 - 8, D_8012B884 + n*8), n = byte[+0xEC]. */
-void func_8011FABC(StgRec *r) {
+/* f56 = func_80031198(+0x14, D_8012B884 + byte[+0xEC] * 8) & 0xFFF; f09 = 1; +0xDC and +0xE0 = func_800302E4(D_8012B884 + n*8 - 8, D_8012B884 + n*8), n = byte[+0xEC].
+ * Slot 0 of the route actor's mode table D_8012B860 (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_aim_point(StgRec *r) {
     s32 byte_off;
     s32 retval;
 

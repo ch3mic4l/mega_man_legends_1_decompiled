@@ -822,8 +822,9 @@ s32 func_80031198(SVECTOR *a, SVECTOR *b);
 extern u8 D_80109430[];
 /* Sets f56 to func_80031198(pos at +0x14, D_80109430 + 8 * k) & 0xFFF, where k is the byte at
  * +0xEC; sets f09 to 1; stores func_800302E4(D_80109430 + 8 * k - 8, D_80109430 + 8 * k) into both
- * words at +0xDC and +0xE0. */
-void func_80106D50(StgRec *obj) {
+ * words at +0xDC and +0xE0.
+ * Slot 0 of the route actor's mode table D_8010940C (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_aim_point(StgRec *obj) {
     s32 point_offset;
     s32 distance;
 

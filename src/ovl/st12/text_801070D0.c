@@ -146,7 +146,7 @@ void func_80106798(ObjHdr *arg0);
 void func_80106BFC(StgRec *arg0);
 void func_8001D648(u32);
 s32 func_8001A050(s32 id, StgPos *pos);
-void func_80106D50(StgRec *);
+void Stg_route_aim_point(StgRec *);
 extern u8 D_80109428[];
 s32 func_800302E4(u8 *, u8 *);
 /* The same function as st03's func_80111524 (identical asm: tools/families.py). */
@@ -176,7 +176,7 @@ void func_801070D0(StgRec *obj) {
                 obj->f09 = 0;
                 func_8001A050(0x17C, &obj->pos);
                 obj->f44 = 0;
-                func_80106D50(obj);
+                Stg_route_aim_point(obj);
                 obj->state = 0;
             }
         }
@@ -197,7 +197,7 @@ void func_801070D0(StgRec *obj) {
                 func_8001A050(0x17C, &obj->pos);
             }
             sub[0x23] = 0; /* PS1-layout */
-            func_80106D50(obj);
+            Stg_route_aim_point(obj);
             obj->state = 0;
         }
         break;
@@ -217,7 +217,7 @@ void func_801070D0(StgRec *obj) {
                 func_8001A050(0x17C, &obj->pos);
             }
             sub[0x23] = 0; /* PS1-layout */
-            func_80106D50(obj);
+            Stg_route_aim_point(obj);
             obj->state = 0;
         }
         break;
@@ -237,7 +237,7 @@ void func_801070D0(StgRec *obj) {
                 func_8001A050(0x17C, &obj->pos);
             }
             sub[0x23] = 0; /* PS1-layout */
-            func_80106D50(obj);
+            Stg_route_aim_point(obj);
             obj->state = 0;
             func_8001D648(0x140009);
         }
@@ -290,7 +290,7 @@ void func_801070D0(StgRec *obj) {
         break;
     default:
         obj->f09 = 0;
-        func_80106D50(obj);
+        Stg_route_aim_point(obj);
         break;
     }
 }

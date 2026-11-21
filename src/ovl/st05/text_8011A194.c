@@ -5485,8 +5485,9 @@ void func_8012356C(StgRec *obj) {
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
 extern u8 D_801321F0[];
 /* Sets f56 to the func_80031198 angle (mask 0xFFF) from the position to the entry of D_801321F0 at the byte +0xEC (8 bytes an entry),
- * f09 to 1, and the words +0xDC and +0xE0 to the func_800302E4 result for the previous entry and that entry. */
-void func_801236A0(StgRec *obj) {
+ * f09 to 1, and the words +0xDC and +0xE0 to the func_800302E4 result for the previous entry and that entry.
+ * Slot 0 of the route actor's mode table D_801321CC (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_aim_point(StgRec *obj) {
     s32 waypoint_offset;
     s32 segment_distance;
 
@@ -5617,14 +5618,14 @@ extern u8 D_801321E8[];
 
 /* Runs on the byte +0xEC (the table index) of the record; the byte +0xEE holds contact masks. Case 2 by state: 0 plays func_80053A08(0, 0x17)
  * and clears f44, 1 waits for the mask 1 of +0xEE to clear and calls func_8001D648(0x140006), 2 plays func_80053A08(0, 0x16), 3 sets f09 0,
- * plays sound 0x17C, clears f44, calls func_801236A0 and sets state 0 (states 0, 1 and 3 only with the mask 0x08000000
+ * plays sound 0x17C, clears f44, calls Stg_route_aim_point and sets state 0 (states 0, 1 and 3 only with the mask 0x08000000
  * of D_80098A58 clear; states 0 to 2 move the state up by 1).
  * Cases 5, 7 and 10 test the mask 2, 4 and 8 of +0xEE: when it is clear the state goes up by 1, else sound 0x17D plays once (guard +0xEF)
- * and f44 is cleared; with a nonzero state it sets f09 0, plays sound 0x17C if f44 is 0, clears +0xEF, calls func_801236A0, sets state 0
+ * and f44 is cleared; with a nonzero state it sets f09 0, plays sound 0x17C if f44 is 0, clears +0xEF, calls Stg_route_aim_point, sets state 0
  * (case 10 then calls func_8001D648(0x140009)). Case 12: state 0 sets the words +0xDC and +0xE0 from func_800302E4 on D_801321E8
  * entries and clears f44, state 1 sets f09 4 with sound 0x17B, then +0xED counts down and at 0 f09 is 1, f4C 0xF, sound 0x17E, state 0.
  * Case 13 steps the record with func_8002FEA4 while f44 is above 0 (f44 drops by f4C), else it sets f03 1, clears f44, f08, f09 and the
- * state and sets D_800C1B89[0] 0xC and D_800C1B8A[0] 0. Other values set f09 0 and call func_801236A0. */
+ * state and sets D_800C1B89[0] 0xC and D_800C1B8A[0] 0. Other values set f09 0 and call Stg_route_aim_point. */
 void func_80123A20(StgRec *obj) {
     u8 *sub = (u8 *)obj + 0xCC; /* PS1-layout */
     /* NEEDED (formlint): local `st`: u8 -> u32: 35 differing lines, size 1036 -> 1032 B. */
@@ -5653,7 +5654,7 @@ void func_80123A20(StgRec *obj) {
                 obj->f09 = 0;
                 func_8001A050(0x17C, &obj->pos);
                 obj->f44 = 0;
-                func_801236A0(obj);
+                Stg_route_aim_point(obj);
                 obj->state = 0;
             }
         }
@@ -5674,7 +5675,7 @@ void func_80123A20(StgRec *obj) {
                 func_8001A050(0x17C, &obj->pos);
             }
             sub[0x23] = 0; /* PS1-layout */
-            func_801236A0(obj);
+            Stg_route_aim_point(obj);
             obj->state = 0;
         }
         break;
@@ -5694,7 +5695,7 @@ void func_80123A20(StgRec *obj) {
                 func_8001A050(0x17C, &obj->pos);
             }
             sub[0x23] = 0; /* PS1-layout */
-            func_801236A0(obj);
+            Stg_route_aim_point(obj);
             obj->state = 0;
         }
         break;
@@ -5714,7 +5715,7 @@ void func_80123A20(StgRec *obj) {
                 func_8001A050(0x17C, &obj->pos);
             }
             sub[0x23] = 0; /* PS1-layout */
-            func_801236A0(obj);
+            Stg_route_aim_point(obj);
             obj->state = 0;
             func_8001D648(0x140009);
         }
@@ -5767,7 +5768,7 @@ void func_80123A20(StgRec *obj) {
         break;
     default:
         obj->f09 = 0;
-        func_801236A0(obj);
+        Stg_route_aim_point(obj);
         break;
     }
 }

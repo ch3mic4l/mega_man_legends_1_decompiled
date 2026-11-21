@@ -285,13 +285,13 @@ extern u32 D_80113FF8[];
 void func_8010A910(ObjHdr *arg0);
 void func_8010AD74(StgRec *arg0);
 void func_8001D648(u32);
-void func_8010AEC8(StgRec *);
+void Stg_route_aim_point(StgRec *);
 s32 func_8001A050(s32 id, StgPos *pos);
 s32 func_800302E4(u8 *, u8 *);
 extern u8 D_8011402C[];
 
 /* Behaviour step of a stage object that goes through scripted modes, selected by the byte at +0xEC (the twin of st0c func_80109B1C). Mode 2 is a four-state sequence on f0A (sound 0x17, wait for
- * bit 0 of sub[0x22], sound 0x16, effect 0x17C and the handler func_8010AEC8); modes 5, 7 and 10 wait for one bit (2, 4, 8) of sub[0x22] to clear, holding the speed f44 at 0 meanwhile; mode 12 is
+ * bit 0 of sub[0x22], sound 0x16, effect 0x17C and the handler Stg_route_aim_point); modes 5, 7 and 10 wait for one bit (2, 4, 8) of sub[0x22] to clear, holding the speed f44 at 0 meanwhile; mode 12 is
  * a three-state sequence that stores the distance between two table entries (index sub[0x20]); mode 13 slows f44 by f4C, then stops the object. Any other mode resets f09 and calls the handler. */
 void func_8010B248(StgRec *obj) {
     u8 *sub = (u8 *)obj + 0xCC; /* PS1-layout */
@@ -319,7 +319,7 @@ void func_8010B248(StgRec *obj) {
                 obj->f09 = 0;
                 func_8001A050(0x17C, &obj->pos);
                 obj->f44 = 0;
-                func_8010AEC8(obj);
+                Stg_route_aim_point(obj);
                 obj->state = 0;
             }
         }
@@ -340,7 +340,7 @@ void func_8010B248(StgRec *obj) {
                 func_8001A050(0x17C, &obj->pos);
             }
             sub[0x23] = 0; /* PS1-layout */
-            func_8010AEC8(obj);
+            Stg_route_aim_point(obj);
             obj->state = 0;
         }
         break;
@@ -360,7 +360,7 @@ void func_8010B248(StgRec *obj) {
                 func_8001A050(0x17C, &obj->pos);
             }
             sub[0x23] = 0; /* PS1-layout */
-            func_8010AEC8(obj);
+            Stg_route_aim_point(obj);
             obj->state = 0;
         }
         break;
@@ -380,7 +380,7 @@ void func_8010B248(StgRec *obj) {
                 func_8001A050(0x17C, &obj->pos);
             }
             sub[0x23] = 0; /* PS1-layout */
-            func_8010AEC8(obj);
+            Stg_route_aim_point(obj);
             obj->state = 0;
             func_8001D648(0x140009);
         }
@@ -433,7 +433,7 @@ void func_8010B248(StgRec *obj) {
         break;
     default:
         obj->f09 = 0;
-        func_8010AEC8(obj);
+        Stg_route_aim_point(obj);
         break;
     }
 }

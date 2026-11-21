@@ -156,3 +156,4 @@ Stg_init_support_choice_actor = 0x80116A2C; // type:func
 Stg_run_turn_countdown = 0x80110214; // type:func
 Stg_route_turn_advance = 0x80123878; // type:func
 Stg_track_place_record = 0x80121314; // type:func
+Stg_route_aim_point = 0x801236A0; // type:func

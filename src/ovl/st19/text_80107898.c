@@ -1856,8 +1856,9 @@ s32 func_80031198(SVECTOR *a, SVECTOR *b);
 extern u8 D_801181A0[];
 /* Sets f56 to func_80031198 of pos and the point D_801181A0[idx] (8 bytes each, idx the byte at
  * +0xEC), masked with 0xFFF, and the byte at +9 to 1. The words at +0xDC and +0xE0 both get
- * func_800302E4 of the points idx - 1 and idx. */
-void func_8010B474(StgRec *r) {
+ * func_800302E4 of the points idx - 1 and idx.
+ * Slot 0 of the route actor's mode table D_8011817C (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_aim_point(StgRec *r) {
     s32 off;
     s32 val;
 

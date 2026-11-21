@@ -239,8 +239,9 @@ void func_8010A074(StgRec *obj) {
     }
 }
 
-/* f56 = func_80031198(rec+0x14, D_8010EA98 + byte(+0xEC) * 8) & 0xFFF; f09 = 1; the words at +0xDC and +0xE0 = func_800302E4(D_8010EA98 + i * 8 - 8, D_8010EA98 + i * 8), with i = the byte at +0xEC. */
-void func_8010A1A8(StgRec *obj) {
+/* f56 = func_80031198(rec+0x14, D_8010EA98 + byte(+0xEC) * 8) & 0xFFF; f09 = 1; the words at +0xDC and +0xE0 = func_800302E4(D_8010EA98 + i * 8 - 8, D_8010EA98 + i * 8), with i = the byte at +0xEC.
+ * Slot 0 of the route actor's mode table D_8010EA74 (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_aim_point(StgRec *obj) {
     s32 point_offset;
     s32 distance;
 
