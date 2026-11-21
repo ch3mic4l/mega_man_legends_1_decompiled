@@ -367,7 +367,7 @@ the path) showed the rest: 23 sites, all in one function, `Fade_task`. Nothing f
 - `src/main/game_80017618.c:409-437` `Fade_task` (the fade task, FUNCTIONAL, 23 sites): `(FadeCtl *)&D_80098A68` with `D_80098A68` declared `s8`, and the same
   bytes also reached as `D_80098A69` (+1), `D_80098A72` (hA) and `D_80098A76` (hE). Same class. Fix: `FadeCtl` moved up and declared as the symbol's type
   (`extern FadeCtl D_80098A68;`, its first byte `kind`), the fade task uses `c->mode`/`c->hA`/`c->hE` for those (one object instead of overlapping
-  declarations); `Fade_dispatch_task` (matching) reads `D_80098A68.kind` and still MATCHes.
+  declarations); `func_80017E94` (matching) reads `D_80098A68.kind` and still MATCHes.
 After both, the sanitized game ends where the normal one does on both paths (`st00:func_80112568` today), with no report. Findings of this kind will
 recur whenever a new function casts a small declaration to a record; `make pc-san-test` now catches it.
 
