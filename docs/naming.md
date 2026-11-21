@@ -592,6 +592,10 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1e 0x80102AFC` | `Ending_chain_actor_anim_01` | func | Behaviour (m7-stgsingle2 r1). Ending object animation table `st1e:D_801052D4[0]` and the three animation starts in `text_80102AFC.c`. |
+| `st1e 0x80102ED8` | `Ending_queue_fixed_shadow` | func | Behaviour (m7-stgsingle2 r1). Ending object table at `st1e:0x8010418C`; `func_8002CA10` queues the position for `Shadow_draw_queued_quad` in `src/main/game_8002C794.c`. |
+| `st1e 0x80102E4C` | `Ending_init_shadow_position` | func | Behaviour (m7-stgsingle2 r1). One-time call from `Ending_queue_fixed_shadow`; selected D_801052EC triplet in `text_80102AFC.c`. |
+| `st1e 0x80102C04` | `Ending_step_actor_anim_04` | func | Behaviour (m7-stgsingle2 r1). Ending object animation table `st1e:D_801052D4[2]`; pose setup in `src/main/actor_anim.c:func_80032304`. |
 | `st1e 0x80100C9C` | `Ending_cue_19_toggle_actor_motion` | func | Behaviour (m7-stgsingle2 r1). Cue 0x19 of D_8010496C times motion flag f0D in the two linked actors and switches the f30 actor to mode 4. |
 | `st1e 0x8010238C` | `Ending_step_actor_anim_11` | func | Behaviour (m7-stgsingle2 r1). Slot 1 of D_80104E1C starts animation 0x11 and uses the animation byte to time motion gating and X movement. |
 | `st1e 0x8010258C` | `Ending_step_actor_anim_13` | func | Behaviour (m7-stgsingle2 r1). Slot 3 of D_80104E1C chains animations 0x13 to 0x15 at animation-byte values 0x18 and 0x0B. |

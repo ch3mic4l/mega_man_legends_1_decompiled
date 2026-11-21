@@ -92,10 +92,9 @@ extern u32 D_80104E1C[];
 void func_80102698(StgRec *arg0);
 void func_80102760(StgRec *arg0);
 void func_801027BC(StgRec *arg0);
-/* State handler of a stage object (indexed by f09; caller not visible in C): animation 1
- * in state 0; at animation byte f98 == 0 starts animation 2 (state 2), at 0x22 starts
- * animation 3 with parameter 0x23 (state 3); states 1 and 4 idle. */
-void func_80102AFC(StgRec *rec) {
+/* Starts animation 1, then switches to 2 at frame byte 0 and to 3 at byte
+ * 0x22, entering it at 0x23. D_801052D4 selects this sequence at index 0. */
+void Ending_chain_actor_anim_01(StgRec *rec) {
     switch (rec->state) {
     case 0:
         func_800322A8((u8 *)rec, 1, 0);
@@ -128,10 +127,9 @@ void func_80102BB8(StgRec *r) {
 }
 
 void func_80032304(u8 *, s32, s32);
-/* State handler of a stage object (indexed by f09; caller not visible in C): animation 4
- * in state 0; when the animation byte at f98 reads 0x2C calls func_80032304(rec, 3, 0x23)
- * (state 1) and advances; state 2 idles. */
-void func_80102C04(StgRec *rec) {
+/* Starts animation 4, then selects the pose from animation 3 at byte
+ * 0x23 when the frame byte reaches 0x2C. D_801052D4 selects it at index 2. */
+void Ending_step_actor_anim_04(StgRec *rec) {
     switch (rec->state) {
     case 0:
         func_800322A8((u8 *)rec, 4, 0);
@@ -202,45 +200,46 @@ void func_80102DE0(ObjHdr *h) {
 
 extern u16 D_801052EC[];
 
-/* Init state of the object (func_80102ED8 calls it while f08 is 0): sets flags 2 and 4, lets func_8002F9C4 fill f03,
- * sets the grey colour 0x808080 at f40, copies the three-halfword row f03 of D_801052EC into f38 and moves to the next state. */
-void func_80102E4C(StgRec *obj) {
-    u16 *row;
+/* Sets the shadow colour and copies the XYZ position from D_801052EC using the
+ * stage entry key. Advances the object state after setup. */
+void Ending_init_shadow_position(StgRec *obj) {
+    u16 *position;
 
     obj->f00 |= 6;
     func_8002F9C4((u8 *)obj, &obj->f03);
     obj->f40 = 0x808080;
-    row = &D_801052EC[obj->f03 * 3];
-    obj->f38.x = row[0];
-    obj->f38.y = row[1];
-    obj->f38.z = row[2];
+    position = &D_801052EC[obj->f03 * 3];
+    obj->f38.x = position[0];
+    obj->f38.y = position[1];
+    obj->f38.z = position[2];
     obj->f08++;
 }
 
 void func_8002CA10(void *, s32, s32, s32);
 
-/* If f08 == 0: func_80102E4C(rec). Then sets the matrix at +0x18: the word at +0x18 = 0x1000, f20 = 0x1000, f28 = 0x1000; f1C, f24, f2C, f30, f34 = 0; ScaleMatrix(matrix, {0x200, 0x200, 0x200}); func_8002CA10(&f38, 0x32, 0x2AB, 0). */
-void func_80102ED8(ObjHdr *h) {
-    VECTOR vec;
-    MATRIX *m;
+/* Initializes the shadow anchor once, then builds its scale matrix and
+ * queues a shadow at the saved position on each object update. */
+void Ending_queue_fixed_shadow(ObjHdr *hdr) {
+    VECTOR scale;
+    MATRIX *matrix;
 
-    if (((StgRec *)h)->f08 == 0) {
-        func_80102E4C((StgRec *)h);
+    if (((StgRec *)hdr)->f08 == 0) {
+        Ending_init_shadow_position((StgRec *)hdr);
     }
-    m = (MATRIX *)((u8 *)h + 0x18); /* PS1-layout: the rotation matrix inside the record (0x18..0x2B, its translation from 0x2C) */
-    *(s32 *)m->m = 0x1000;
-    ((StgRec *)h)->f20 = 0x1000;
-    ((StgRec *)h)->f28 = 0x1000;
-    ((StgRec *)h)->f1C = 0;
-    ((StgRec *)h)->f24 = 0;
-    ((StgRec *)h)->f2C = 0;
-    ((StgRec *)h)->f30 = 0;
-    ((StgRec *)h)->f34 = 0;
-    vec.vz = 0x200;
-    vec.vy = 0x200;
-    vec.vx = 0x200;
-    ScaleMatrix(m, &vec);
-    func_8002CA10(&((StgRec *)h)->f38, 0x32, 0x2AB, 0);
+    matrix = (MATRIX *)((u8 *)hdr + 0x18); /* PS1-layout: the rotation matrix inside the record (0x18..0x2B, its translation from 0x2C) */
+    *(s32 *)matrix->m = 0x1000;
+    ((StgRec *)hdr)->f20 = 0x1000;
+    ((StgRec *)hdr)->f28 = 0x1000;
+    ((StgRec *)hdr)->f1C = 0;
+    ((StgRec *)hdr)->f24 = 0;
+    ((StgRec *)hdr)->f2C = 0;
+    ((StgRec *)hdr)->f30 = 0;
+    ((StgRec *)hdr)->f34 = 0;
+    scale.vz = 0x200;
+    scale.vy = 0x200;
+    scale.vx = 0x200;
+    ScaleMatrix(matrix, &scale);
+    func_8002CA10(&((StgRec *)hdr)->f38, 0x32, 0x2AB, 0);
 }
 
 extern u32 D_801058DC[];
