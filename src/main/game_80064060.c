@@ -598,7 +598,7 @@ extern u8 D_8008FA64[];  /* the title of the save */
 extern u8 D_80097FD4[];  /* the glyphs of the display digits */
 extern u8 Game_stage[];
 extern u8 D_800B5EB0[];  /* one byte of the save image's source area */
-extern u8 D_800C1B10[]; /* Game_work (Game_reset_start_work views it as a ResetWork) */
+extern u8 D_800C1B10[]; /* Game_work (func_800664BC views it as a ResetWork) */
 extern u8 Sce_flag[], D_800BD3B8[], D_800BC9B8[];
 typedef struct {
     u8 b[8];
@@ -890,7 +890,7 @@ s32 Save_image_check(void) {
     return ring[0x7BC] != ~ring[0x7BD] + (ring[0x7BE] ^ 0xAAAAAAAA) + (ring[0x7BF] ^ 0x55555555) ? 3 : 0;
 }
 
-/* The part of Game_work (PS1-layout, 0x210 bytes) Game_reset_start_work resets;
+/* The part of Game_work (PS1-layout, 0x210 bytes) func_800664BC resets;
  * the fields are named by offset, their meaning is not known. */
 typedef struct {
     u8 pad00[0xC];
@@ -925,7 +925,7 @@ extern u8 D_800C3570[];      /* the byte at 0x18 of that record */
 /* Resets Game_work to its start state (Game_init_state calls it when bit 0 of +0x82 is clear, func_80065AA8 otherwise) and sets the mode
  * byte D_800C3570: 0xFF, or 2 outside stage 0 when flag 0x80 is clear; then byte 0x15 of D_800C3558 = 1. `rec` is one local set at the
  * top and used once at the end, with no call between (user 2026-11-02, mainrule1 r1 Q2). */
-void Game_reset_start_work(void) {
+void func_800664BC(void) {
     ResetWork *game = (ResetWork *)D_800C1B10;
     u8 *rec = D_800C3558;
 

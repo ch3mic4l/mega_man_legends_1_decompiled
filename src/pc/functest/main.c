@@ -216,7 +216,7 @@ static const struct {
     {"func_80052528", functest_func_80052528},
     {"func_80067D10", functest_func_80067D10},
     {"func_80067E6C", functest_func_80067E6C},
-    {"Game_reset_start_work", functest_Game_reset_start_work},
+    {"func_800664BC", functest_func_800664BC},
     {"func_80042238", functest_func_80042238},
     {"func_800323FC", functest_func_800323FC},
     {"Actor_anim_select", functest_Actor_anim_select},
