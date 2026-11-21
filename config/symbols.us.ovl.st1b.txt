@@ -67,3 +67,4 @@ Flutter_step_scene_actor_cue = 0x801064E4; // type:func
 Flutter_step_actor_retreat = 0x80106C2C; // type:func
 Flutter_cue_05_advance_scene_49_actor_0 = 0x8010218C; // type:func
 Flutter_step_group_actor_animation = 0x80104EF4; // type:func
+Flutter_init_scene_animation_tracks = 0x80109748; // type:func
