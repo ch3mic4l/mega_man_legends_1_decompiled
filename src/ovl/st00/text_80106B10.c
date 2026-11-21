@@ -450,8 +450,9 @@ extern u32 D_8008CE74;
 /* A timed step handler on f09, the state byte its countdown: 0 calls func_80106974 and animation 0; 1 waits until Player_work f184 holds this
  * record and func_801073F0 answers nonzero in its low byte (else clears f184); 3 starts text slot 4, animation 1 and sound 0x103, then 4 clears
  * f184 and sets the countdown to 1; 5 counts it down and at 0 sets f08 = 1, f09 = 0, the countdown 0x2D and f30C/f30E = 2/0x48C. Family
- * F164: st00 func_80107060, st09 func_8010A68C, st0e func_801019DC, st13 func_8010C0DC, st14 func_801087E0, st1a func_8010D124, st1d func_80113788. */
-void func_80107060(u8 *obj) {
+ * F164: st00 Stg_interactive_object_talk, st09 Stg_interactive_object_talk, st0e Stg_interactive_object_talk, st13 Stg_interactive_object_talk, st14 Stg_interactive_object_talk, st1a Stg_interactive_object_talk, st1d Stg_interactive_object_talk.
+ * Slot 0 of the interactive object's f08 table D_8011C028: waits to be the player's selection, then shows text slot 4. */
+void Stg_interactive_object_talk(u8 *obj) {
     StgRec *rec = (StgRec *)obj; /* the table passes the record as u8 * */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgArea308 *group = (StgArea308 *)((u8 *)rec + 0x308); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a0,s0,0x308 in the delay slot before the switch) and stores the f30C/f30E pair through it in case 5, with no call between */

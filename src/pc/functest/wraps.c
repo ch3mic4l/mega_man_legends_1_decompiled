@@ -1958,7 +1958,7 @@ FTG_D(FTG_ST07_STEPBS, st07__Stg_step_byte_scripts, (StgRec * a, void *q), (a, q
 FTG_D(FTG_ST13_0DDC, st13__func_80100DDC, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST13_103C, st13__func_8010103C, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST13_0FA4, st13__func_80100FA4, (StgRec * a), (a), a, 0, 0)
-/* st1d func_80113788's test (src/pc/functest/st1d_func_80113788.c): the init routine it calls in state 0 */
+/* st1d Stg_interactive_object_talk's test (src/pc/functest/st1d_Stg_interactive_object_talk.c): the init routine it calls in state 0 */
 FTG_D(FTG_ST1D_309C, st1d__func_8011309C, (StgRec * a), (a), a, 0, 0)
 FTG_DR(FTG_ST1D_3B18, st1d__func_80113B18, (StgRec * a), (a), a, 0, 0)
 s32 __real_func_8003648C(void *a, u8 *b);

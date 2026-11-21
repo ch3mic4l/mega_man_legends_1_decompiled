@@ -36,3 +36,4 @@ St0e_init_scene_actor = 0x80102104; // type:func
 St0e_step_hit_swing_decay = 0x801081AC; // type:func
 Stg_vram_strip_scroll = 0x8010E424; // type:func
 Stg_interactive_object_run = 0x801018C4; // type:func
+Stg_interactive_object_talk = 0x801019DC; // type:func

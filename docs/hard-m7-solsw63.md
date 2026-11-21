@@ -137,7 +137,7 @@ No family was promoted or ported. All copies outside the pool were untouched.
 
 | Size B | Pool members | Other copies |
 | ---: | --- | --- |
-| 352 | st0e:func_801019DC | st00:func_80107060, st09:func_8010A68C, st13:func_8010C0DC, st14:func_801087E0, st1a:func_8010D124, st1d:func_80113788 |
+| 352 | st0e:Stg_interactive_object_talk | st00:Stg_interactive_object_talk, st09:Stg_interactive_object_talk, st13:Stg_interactive_object_talk, st14:Stg_interactive_object_talk, st1a:Stg_interactive_object_talk, st1d:Stg_interactive_object_talk |
 | 180 | st0e:Stg_actor_reaction_begin, st1d:Stg_actor_reaction_begin_alt | st09:Stg_actor_reaction_begin, st13:Stg_actor_reaction_begin, st14:Stg_actor_reaction_begin, st1d:Stg_actor_reaction_begin |
 | 408 | st0e:Stg_actor_variant_init | st09:Stg_actor_variant_init, st13:Stg_actor_variant_init, st14:Stg_actor_variant_init, st1d:Stg_actor_variant_init |
 | 268 | st0e:func_80103710 | st09:func_8010BED8, st14:func_8010A02C, st1d:func_8010965C, st1d:func_8010E278 |

@@ -134,7 +134,7 @@ typedef struct StgWave {
 } StgWave;
 PS1_LAYOUT(StgWave, 0x8);
 
-/* The halfwords at 0x308..0x30F of a StgRec as one area. The timed step handlers of family F164 (st00 func_80107060 and its copies)
+/* The halfwords at 0x308..0x30F of a StgRec as one area. The timed step handlers of family F164 (st00 Stg_interactive_object_talk and its copies)
  * form its address once at the top (addiu a0,s0,0x308 before the switch) and store the f30C/f30E pair through it (sw 0x4(a0));
  * the D7 R1 ruling of 2026-11-11 allows that typed one-use pointer. A view of the fields f308..f30E: (StgArea308 *)((u8 *)r + 0x308), tagged PS1-layout. */
 typedef struct StgArea308 {
@@ -988,8 +988,8 @@ typedef struct {
 } StgChase348;
 PS1_LAYOUT(StgChase348, 0x14);
 
-/* The four halfwords at 0x308..0x30F (StgRec f308, f30A, f30C, f30E) as one group, as the F164 step handlers (st09 func_8010A68C,
- * st1d func_80113788) reach it from one base held in a register (PS1-layout: offsets from 0x308; reach it as
+/* The four halfwords at 0x308..0x30F (StgRec f308, f30A, f30C, f30E) as one group, as the F164 step handlers (st09 Stg_interactive_object_talk,
+ * st1d Stg_interactive_object_talk) reach it from one base held in a register (PS1-layout: offsets from 0x308; reach it as
  * (StgHalves308 *)((u8 *)r + 0x308)). */
 typedef struct {
     u16 f0;         /* 0x00 (StgRec f308) */

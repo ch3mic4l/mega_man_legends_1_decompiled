@@ -69,7 +69,7 @@ Every row ends FUNCTIONAL. Only the two explicitly marked r2 retries changed; al
 | st14 `func_801059A8` | 177 → 177 | FUNCTIONAL | 888 / 864 | stageasm45,51 | Foreign exact family: st0e:func_8010DF54. |
 | st14 `func_80105D28` | 64 → 64 | FUNCTIONAL | 264 / 248 | stageasm45,51 | Never-touch 248 B frame family; Foreign exact family: st0e:func_8010E2D4. |
 | st14 `func_80106E00` | 14 → 14 | FUNCTIONAL | 764 / 776 | stageasm45,51 | Foreign exact family: st00:Stg_bounce_update, st09:Stg_bounce_update. |
-| st14 `func_801087E0` | 0 → 0 | FUNCTIONAL | 352 / 352 | stageasm45,51 | Foreign exact family: st00:func_80107060, st09:func_8010A68C, st0e:func_801019DC, st13:func_8010C0DC. |
+| st14 `func_801087E0` | 0 → 0 | FUNCTIONAL | 352 / 352 | stageasm45,51 | Foreign exact family: st00:Stg_interactive_object_talk, st09:Stg_interactive_object_talk, st0e:Stg_interactive_object_talk, st13:Stg_interactive_object_talk. |
 | st14 `func_80109040` | 0 → 0 | FUNCTIONAL | 408 / 408 | stageasm45,51 | Foreign exact family: st09:Stg_actor_variant_init, st0e:Stg_actor_variant_init, st13:Stg_actor_variant_init. |
 | st14 `func_8010A02C` | 0 → 0 | FUNCTIONAL | 268 / 268 | stageasm45,51 | Foreign exact family: st09:func_8010BED8, st0e:func_80103710. |
 | st14 `func_8010A5F8` | 21 → 21 | FUNCTIONAL | 340 / 340 | stageasm45,51 | Foreign exact family: st09:func_8010C4A4, st0e:func_80103CDC, st13:func_8010DEF4. |

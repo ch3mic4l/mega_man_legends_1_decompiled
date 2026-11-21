@@ -93,8 +93,8 @@ Reaction family members outside the pool remain untouched: st09, st13 and st14
 Stg_actor_reaction_begin. Variant family outside the pool: st09, st13 and st14 Stg_actor_variant_init.
 The tools/families.py inventory has no exact family for func_8010D27C.
 
-Unchanged families outside the pool: F164 st00:func_80107060, st09:func_8010A68C,
-st13:func_8010C0DC, st14:func_801087E0, st1a:func_8010D124, st1d:func_80113788;
+Unchanged families outside the pool: F164 st00:Stg_interactive_object_talk, st09:Stg_interactive_object_talk,
+st13:Stg_interactive_object_talk, st14:Stg_interactive_object_talk, st1a:Stg_interactive_object_talk, st1d:Stg_interactive_object_talk;
 F298 st09:func_8010BED8 and st14:func_8010A02C; F487 st09:func_801161E0 and
 st13:func_80103C20; F510 st09:func_80116104 and st13:func_80103B44; F534
 st09:func_8011661C and st13:func_8010405C; F272 st03:func_801125F8,

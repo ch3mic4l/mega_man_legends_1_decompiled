@@ -14,13 +14,13 @@ The retained body uses a cast word store at +0x15C followed by a halfword store 
 
 Family copies outside this function's pool slot, unchanged: `st06:func_80113DE4` (FUNCTIONAL).
 
-## st14: func_801087E0
+## st14: Stg_interactive_object_talk
 
 Result: unchanged FUNCTIONAL. Baseline: MATCH (352 B).
 
 The raw +0x308 pointer names only the word at +0x30C. Making that pointer typed would still leave one distinct field, and the word itself covers two declared halfwords. Neither the 10-26 two-field rule nor the 11-03 early-load rule licenses this address. The documented inline form is not repeated. See `hard-m7-retry5a.md`, `hard-m7-retry8c.md` and `hard-m7-stageasm52.md`. No fresh candidate was compiled.
 
-Family copies outside this function's pool slot, unchanged: `st00:func_80107060` (FUNCTIONAL); `st09:func_8010A68C` (FUNCTIONAL); `st0e:func_801019DC` (FUNCTIONAL); `st13:func_8010C0DC` (FUNCTIONAL); `st1a:func_8010D124` (FUNCTIONAL); `st1d:func_80113788` (FUNCTIONAL).
+Family copies outside this function's pool slot, unchanged: `st00:Stg_interactive_object_talk` (FUNCTIONAL); `st09:Stg_interactive_object_talk` (FUNCTIONAL); `st0e:Stg_interactive_object_talk` (FUNCTIONAL); `st13:Stg_interactive_object_talk` (FUNCTIONAL); `st1a:Stg_interactive_object_talk` (FUNCTIONAL); `st1d:Stg_interactive_object_talk` (FUNCTIONAL).
 
 ## st14: func_8010A02C
 

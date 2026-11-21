@@ -70,3 +70,4 @@ Stg_actor_variant_init_alt = 0x8010D27C; // type:func
 St1d_step_countdown_point_fx = 0x8010B77C; // type:func
 Subcity_request_area_reentry = 0x80111C1C; // type:func
 Stg_interactive_object_run = 0x80113670; // type:func
+Stg_interactive_object_talk = 0x80113788; // type:func
