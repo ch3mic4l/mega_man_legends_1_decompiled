@@ -1015,7 +1015,7 @@ void func_8012A6D4(StgRec *arg0);
 void func_8012A6F4(ObjHdr *arg0);
 void func_8012A964(StgRec *arg0);
 void func_8012ABE0(StgFx *);
-void func_8012AD08(StgFx *);
+void MainGate_step_particle_emitter(StgFx *);
 void func_8012AE60(StgFx *);
 void func_8012B284(ObjHdr *h);
 StgFx *func_8012B320(u16 *arg0, s8 arg1, s8 arg2, s16 arg3, s32 arg4, u8 arg5, u8 arg6);

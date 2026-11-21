@@ -1056,30 +1056,28 @@ void func_80129810(StgFx *hdr) {
     PS1_FN(StgFn, D_80138DA4[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-/* f08 = 1; f09, f0A and f0B = 0; kind |= 2; f0E = D_80138D56[(s8)f0D * 4]; f0F = 0; obj =
- * func_80036294((s8)f0C); f1C, f1E and f20 = the x, y and z of obj's pos plus the D_80138D48,
- * D_80138D4A and D_80138D4C entries at index (s8)f0D * 3; f22 and f23 from D_80138D5C and
- * D_80138D5D at f0F * 2; f18 = 0x2E808080; f14 = 0x3DC00029; f24 = D_80138D54[(s8)f0D * 2]. */
-void func_8012984C(StgRec *h) {
-    StgFx *fx = (StgFx *)h;
-    StgRec *obj;
+/* Sets up the first texture frame and places the sprite
+ * at an indexed offset from its owner. */
+void MainGate_init_owner_sprite(StgRec *record) {
+    StgFx *sprite = (StgFx *)record;
+    StgRec *owner;
 
-    fx->f08 = 1;
-    fx->f09 = 0;
-    fx->f0A = 0;
-    fx->f0B = 0;
-    fx->kind |= 2;
-    fx->f0E = D_80138D56[*(s8 *)&fx->f0D * 4];
-    fx->f0F = 0; /* stored after f0E: store order kept for the match */
-    obj = (StgRec *)func_80036294(*(s8 *)&fx->f0C);
-    fx->f1C = obj->pos.x + D_80138D48[*(s8 *)&fx->f0D * 3];
-    fx->f1E = obj->pos.y + D_80138D4A[*(s8 *)&fx->f0D * 3];
-    fx->f20 = obj->pos.z + D_80138D4C[*(s8 *)&fx->f0D * 3];
-    fx->f22 = D_80138D5C[fx->f0F * 2];
-    fx->f23 = D_80138D5D[fx->f0F * 2];
-    fx->f18 = 0x2E808080; /* matching form: f18 is stored before f14 (swapping them changes six lines) */
-    fx->f14 = 0x3DC00029;
-    fx->f24 = D_80138D54[*(s8 *)&fx->f0D * 2];
+    sprite->f08 = 1;
+    sprite->f09 = 0;
+    sprite->f0A = 0;
+    sprite->f0B = 0;
+    sprite->kind |= 2;
+    sprite->f0E = D_80138D56[*(s8 *)&sprite->f0D * 4];
+    sprite->f0F = 0; /* stored after f0E: store order kept for the match */
+    owner = (StgRec *)func_80036294(*(s8 *)&sprite->f0C);
+    sprite->f1C = owner->pos.x + D_80138D48[*(s8 *)&sprite->f0D * 3];
+    sprite->f1E = owner->pos.y + D_80138D4A[*(s8 *)&sprite->f0D * 3];
+    sprite->f20 = owner->pos.z + D_80138D4C[*(s8 *)&sprite->f0D * 3];
+    sprite->f22 = D_80138D5C[sprite->f0F * 2];
+    sprite->f23 = D_80138D5D[sprite->f0F * 2];
+    sprite->f18 = 0x2E808080; /* matching form: f18 is stored before f14 (swapping them changes six lines) */
+    sprite->f14 = 0x3DC00029;
+    sprite->f24 = D_80138D54[*(s8 *)&sprite->f0D * 2];
 }
 
 /* f22 and f23 from D_80138D5C and D_80138D5D at f0F * 2; f0F++; when f0F >= 8: f0F = 0.
@@ -1558,35 +1556,33 @@ void func_8012A730(StgRec *h) {
     fx->f0B = 0;
 }
 
-/* f0E is decremented; when it reaches 0, f0D is stepped and the next entry is loaded: when f3
- * != 0: f24 += 8, f0D++, f0E = D_80138F1C[(s8)f0D * 6], f22 = D_80138F18[(s8)f0D * 3], f23 =
- * D_80138F1A[(s8)f0D * 3]; otherwise f0D++ and the same three from D_80138F04, D_80138F00 and
- * D_80138F02. Then, separately: when f0E == 0x80: f08 = 2. */
-void func_8012A824(StgRec *h) {
-    StgFx *fx = (StgFx *)h;
-    u32 n;
-    u8 i; /* narrow copy of f0D kept for the match: the asm sign-extends the stepped index (a wider i changes 12 lines); the timer test below is shifted for the same reason */
+/* Advances to the next effect texture after the timer expires.
+ * A nonzero variant grows between frames. Timer 0x80 ends the effect. */
+void MainGate_advance_effect_texture_frame(StgRec *record) {
+    StgFx *effect = (StgFx *)record;
+    u32 ticks;
+    u8 frame; /* narrow copy of f0D kept for the match: the asm sign-extends the stepped index (a wider frame changes 12 lines); the timer test below is shifted for the same reason */
 
-    n = fx->f0E - 1;
-    fx->f0E = n;
-    if (((u32)n << 0x18) == 0) {
-        if (fx->f3 != 0) { /* the index step is written in each arm (as the asm has it) */
-            fx->f24 += 8;
-            i = fx->f0D + 1;
-            fx->f0D = i;
-            fx->f0E = D_80138F1C[(s8)i * 6];
-            fx->f22 = D_80138F18[(s8)fx->f0D * 3];
-            fx->f23 = D_80138F1A[(s8)fx->f0D * 3];
+    ticks = effect->f0E - 1;
+    effect->f0E = ticks;
+    if (((u32)ticks << 0x18) == 0) {
+        if (effect->f3 != 0) { /* the index step is written in each arm (as the asm has it) */
+            effect->f24 += 8;
+            frame = effect->f0D + 1;
+            effect->f0D = frame;
+            effect->f0E = D_80138F1C[(s8)frame * 6];
+            effect->f22 = D_80138F18[(s8)effect->f0D * 3];
+            effect->f23 = D_80138F1A[(s8)effect->f0D * 3];
         } else {
-            i = fx->f0D + 1;
-            fx->f0D = i;
-            fx->f0E = D_80138F04[(s8)i * 6];
-            fx->f22 = D_80138F00[(s8)fx->f0D * 3];
-            fx->f23 = D_80138F02[(s8)fx->f0D * 3];
+            frame = effect->f0D + 1;
+            effect->f0D = frame;
+            effect->f0E = D_80138F04[(s8)frame * 6];
+            effect->f22 = D_80138F00[(s8)effect->f0D * 3];
+            effect->f23 = D_80138F02[(s8)effect->f0D * 3];
         }
     }
-    if (fx->f0E == 0x80) {
-        fx->f08 = 2;
+    if (effect->f0E == 0x80) {
+        effect->f08 = 2;
     }
 }
 
@@ -1612,26 +1608,20 @@ extern u8 D_80138F49[];
 extern u8 D_80138F4A[];
 extern u8 D_80138F4B[];
 
-/* Switch on f08. Case 0: f28 = 0, f08++, then falls into case 1. Case 1: f28++; walks the
- * St1aSpark array whose address is D_801393A0[f3 * 2], D_801393A4[f3 * 2] entries (re-read each
- * test); for each spark: q.x, q.y, q.z and q.w = (p[i] + d[i] * f28) >> 4 (unsigned shift, stored
- * as u16, s16, s16, s16); the colour index col selects r and g from D_80138F48 and D_80138F49 and
- * r2 and g2 as r and g plus the D_80138F4A and D_80138F4B entries, all at col * 4; pk =
- * func_8002D464(); pk[1] = 0x2C808080 - shade * 0x80808; pk[2] = q.x | (q.y << 16); pk[4] = q.z;
- * pk[3] = (g << 8) | (r & 0xFF) | 0x3E400000; pk[5] = (g << 8) | (r2 & 0xFF) | 0x70000; pk[7] =
- * ((g2 & 0xFF) << 8) | (r & 0xFF); pk[8] = 0; pk[9] = ((g2 & 0xFF) << 8) | (r2 & 0xFF); pk[6] =
- * q.w. Other values of f08 do nothing. */
-void func_8012A984(ObjHdr *h) {
-    StgFx *fx = (StgFx *)h;
-    St1aSpark *sp;
-    s32 i;
+/* Advances spark age and emits a shaded quad for each entry in the
+ * effect's spark table. The position and size advance with age and
+ * the two palette colours are packed into the GPU packet. */
+void MainGate_draw_spark_quads(ObjHdr *header) {
+    StgFx *fx = (StgFx *)header;
+    St1aSpark *spark;
+    s32 spark_index;
     struct { /* the four stepped values live on the stack: the asm stores and reloads them around the call */
         u16 x; /* narrow: widening it to int changes 28 lines */
         s16 y; /* narrow: widening it changes 26 lines */
         s16 z; /* narrow: widening it changes 24 lines */
         s16 w; /* narrow: widening it changes 22 lines */
     } q;
-    u32 *pk;
+    u32 *packet;
     s32 r; /* an int: the asm masks it with 0xFF below and a u8 would make that mask vanish */
     u8 g; /* a u8: the shift below is not preceded by a mask in the asm (widening it changes 4 lines) */
     s32 r2;
@@ -1640,7 +1630,7 @@ void func_8012A984(ObjHdr *h) {
     u32 g2s;
     u32 rm;
     u32 r2m;
-    u32 col;
+    u32 palette_index;
 
     switch (fx->f08) {
     case 0:
@@ -1649,31 +1639,31 @@ void func_8012A984(ObjHdr *h) {
         /* fallthrough */
     case 1:
         fx->f28++;
-        sp = PS1_P(St1aSpark, D_801393A0[fx->f3 * 2]);
-        for (i = 0; i < D_801393A4[fx->f3 * 2]; i++, sp++) { /* f3 is reread for each test: caching it in a local changes 26 lines and shrinks the function from 604 to 600 bytes */
-            q.x = (u32)(sp->p[0] + sp->d[0] * fx->f28) >> 4; /* f28 is reread for each product: caching it changes 19 lines and shrinks the function from 604 to 592 bytes */
-            q.y = (u32)(sp->p[1] + sp->d[1] * fx->f28) >> 4;
-            q.z = (u32)(sp->p[2] + sp->d[2] * fx->f28) >> 4;
-            q.w = (u32)(sp->p[3] + sp->d[3] * fx->f28) >> 4;
-            col = sp->col;
-            r = D_80138F48[col * 4];
-            g = D_80138F49[col * 4];
-            r2 = r + D_80138F4A[col * 4];
-            g2 = g + D_80138F4B[col * 4];
-            pk = func_8002D464();
+        spark = PS1_P(St1aSpark, D_801393A0[fx->f3 * 2]);
+        for (spark_index = 0; spark_index < D_801393A4[fx->f3 * 2]; spark_index++, spark++) { /* f3 is reread for each test: caching it in a local changes 26 lines and shrinks the function from 604 to 600 bytes */
+            q.x = (u32)(spark->p[0] + spark->d[0] * fx->f28) >> 4; /* f28 is reread for each product: caching it changes 19 lines and shrinks the function from 604 to 592 bytes */
+            q.y = (u32)(spark->p[1] + spark->d[1] * fx->f28) >> 4;
+            q.z = (u32)(spark->p[2] + spark->d[2] * fx->f28) >> 4;
+            q.w = (u32)(spark->p[3] + spark->d[3] * fx->f28) >> 4;
+            palette_index = spark->col;
+            r = D_80138F48[palette_index * 4];
+            g = D_80138F49[palette_index * 4];
+            r2 = r + D_80138F4A[palette_index * 4];
+            g2 = g + D_80138F4B[palette_index * 4];
+            packet = func_8002D464();
             gs = (u32)g << 8;
             rm = r & 0xFF; /* the masks stay: the asm has an andi for each (removing this one changes 13 lines and shrinks the function from 604 to 600 bytes) */
             r2m = r2 & 0xFF; /* removing this mask changes 5 lines (604 to 600 bytes) */
             g2s = (u32)(g2 & 0xFF) << 8;
-            pk[1] = 0x2C808080 - sp->shade * 0x80808;
-            pk[2] = q.x | ((u32)q.y << 16);
-            pk[4] = q.z; /* stored before pk[3] and pk[6] last: the order the schedule needs (the m2c order differs in 29 lines) */
-            pk[3] = gs | rm | 0x3E400000;
-            pk[5] = gs | r2m | 0x70000;
-            pk[7] = g2s | rm;
-            pk[8] = 0;
-            pk[9] = g2s | r2m;
-            pk[6] = q.w;
+            packet[1] = 0x2C808080 - spark->shade * 0x80808;
+            packet[2] = q.x | ((u32)q.y << 16);
+            packet[4] = q.z; /* stored before packet[3] and packet[6] last: the order the schedule needs (the m2c order differs in 29 lines) */
+            packet[3] = gs | rm | 0x3E400000;
+            packet[5] = gs | r2m | 0x70000;
+            packet[7] = g2s | rm;
+            packet[8] = 0;
+            packet[9] = g2s | r2m;
+            packet[6] = q.w;
         }
         break;
     }
