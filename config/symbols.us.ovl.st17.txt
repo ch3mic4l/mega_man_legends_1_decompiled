@@ -94,3 +94,4 @@ St17_step_screen_flash = 0x80113A9C; // type:func
 St17_init_timed_sphere_effect = 0x80113C1C; // type:func
 St17_step_timed_depth_and_height_path = 0x8010D04C; // type:func
 St17_step_linked_effect_approach = 0x8010EA58; // type:func
+St17_step_keyed_transform = 0x80105830; // type:func

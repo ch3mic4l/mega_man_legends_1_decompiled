@@ -4313,6 +4313,7 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st17 0x80113C1C` | `St17_init_timed_sphere_effect` | func | Behaviour (m7-stgsingle7 r1). Linked D_8011C2B0[0] seeds packet fields, UV bytes and a 16-tick timer. The next phases build and draw the 12 angle pairs around a center. |
 | `st17 0x8010D04C` | `St17_step_timed_depth_and_height_path` | func | Behaviour (m7-stgsingle7 r1). Linked D_8011BE14[0] at 0x8011BE14. The work-block clock selects acceleration changes and endpoints at ticks 0xD0 and 0x1F0, then sets the completion bits. |
 | `st17 0x8010EA58` | `St17_step_linked_effect_approach` | func | Behaviour (m7-stgsingle7 r1). State 1 of St17_step_bobbing_linked_effects uses the owner timer to drive Y and Z acceleration, then snaps the actor and advances to state 2. |
+| `st17 0x80105830` | `St17_step_keyed_transform` | func | Behaviour (m7-stgsingle7 r1). Linked D_8011AAD8 slot at 0x8011AB30. The selected D_8011B3B8 record supplies base transforms and per-tick deltas; negative scale is clamped to zero. |
 
 ## Per-task naming notes
 
