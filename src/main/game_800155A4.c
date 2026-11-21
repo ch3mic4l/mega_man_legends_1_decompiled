@@ -751,12 +751,10 @@ void Island_map_screen_state(GameRec *rec) {
     }
 }
 
-/* Runs the game-over sequence in main state 9 (D_80082114[9]), with timers in the game record.
- * PS1-layout: step byte +1 and timer halfwords +6 and +8. 0 starts the scratchpad byte 1 at 4, loads the file 0x19 (Cd_enqueue_7_file), sets +8 = 0x78 and steps on;
- * 1 runs Screen_curtain_draw and counts +8 down by 2 to 0, then steps on once D_80098A72 and D_80098788 are 0 (as 5, after Game_over_draw); 2 restarts the CD (scratchpad byte 1 = 2, D_80098A70 = 0,
- * Moji_work_stop_all, func_80063BA8, func_80063EF0, Cd_enqueue_2, func_8001B33C, func_8001B314, Cd_enqueue_6(0x19), Cd_wait_idle), sets +6 = 0x96, steps on and plays 0x41; 3 runs Game_over_draw and
- * func_80016D0C; 4 steps on and plays 0x10 / 0xA when the pad word D_800C0C2A has bit 8 or func_8001A0A8(0) answers 0; 6 starts the stage change (func_8001DCD0(0x1FE), D_80098AA8 = 1,
- * func_80012F78(func_80013420)). Every other step byte does nothing. */
+/* Main state 9 closes the play curtain with fade 0xB while loading
+ * file 0x19, then prepares and draws the game-over screen with cue 0x41.
+ * START or the end of the sequence in slot 0 advances to the exit fade. After the
+ * screen and audio fades clear, schedule the title task. */
 void func_80016798(GameRec *game) {
     u8 *rec = (u8 *)game; /* PS1-layout: the step byte +1 and the halfwords +6 and +8 (the timers) of the game record */
 
@@ -824,8 +822,9 @@ wait:
     }
 }
 
-/* Runs the second game-over sequence (D_80082114[10]).
- * Shares the same steps as func_80016798 and starts fade 0xF at step 0. */
+/* Main state 10 runs the same game-over steps as func_80016798.
+ * It selects fade 0xF for the entry curtain, then loads the same
+ * screen and sound, waits for the exit fade and schedules the title. */
 void func_800169AC(GameRec *game) {
     u8 *rec = (u8 *)game; /* PS1-layout: the step byte +1 and the halfwords +6 and +8 (the timers) of the game record */
 
