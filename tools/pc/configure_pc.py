@@ -185,7 +185,7 @@ FUNCTEST_DOUBLES = [
                     ("src/main/game_800155A4.c", "Actor_step_pool_C0", "real"),
                     ("src/main/game_800155A4.c", "func_80017094", "real"),
                     ("src/main/game_800155A4.c", "func_80016FD4", "real"),
-                    ("src/main/game_800155A4.c", "func_80017210", "real"),
+                    ("src/main/game_800155A4.c", "Actor_step_pool_60", "real"),
                     ("src/main/game_800155A4.c", "func_800172F4", "real"),
                     ("src/main/game_800155A4.c", "Actor_step_pool_E0", "real"),
                     ("src/main/game_800155A4.c", "Actor_step_pool_10", "real"),

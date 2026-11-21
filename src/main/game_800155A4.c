@@ -387,7 +387,7 @@ void func_8003606C(void);
 void func_8005C2B8(void);
 void func_80017094(void);
 void func_80016FD4(void);
-void func_80017210(void);
+void Actor_step_pool_60(void);
 void func_800172F4(void);
 void Actor_step_pool_E0(void);
 void func_80051BE4(void);
@@ -421,7 +421,7 @@ void Game_step_frame(void) {
     func_8005C2B8();
     func_80017094();
     func_80016FD4();
-    func_80017210();
+    Actor_step_pool_60();
     func_800172F4();
     Actor_step_pool_E0();
     func_80051BE4();
@@ -1118,7 +1118,7 @@ void Actor_step_pool_10(void) {
  * for a slot where mask 0x01 is set in both its flag and mask bytes, calls entry [kind] of the table
  * whose address is the scratchpad word at +0x60 when kind is below 0x80, else D_80089820[kind], with
  * the slot. */
-void func_80017210(void) {
+void Actor_step_pool_60(void) {
     /* PS1-layout: D_8009CF88 is 32 slots of 0x10C bytes (up to D_8009F108), an ObjHdr at +0; the cursor D_800988F8
      * holds a slot's address */
     D_800988F8 = PS1_A(D_8009CF88);
