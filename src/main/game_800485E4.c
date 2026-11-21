@@ -959,7 +959,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80049C54);
         t2 = start;                           \
     }                                         \
     if (den < q) {                            \
-        t7 = mark;                            \
+        marker = mark;                            \
     }
 
 /* Clips one face's box (halfwords: x0, x1, z0, z1, and the two heights box[4], box[5], the slope's ends along the face) against the probe point
@@ -974,112 +974,112 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80049C54);
  * type as u8, u32 and s32, the switch on part_type or on part_type & 0xFF, the tail's range tests as compares, two declaration orders: none moves it. */
 void Map_part_slope_height(s16 *box, u16 part_type) {
     s32 type = part_type & 0xFF;
-    s32 t0 = box[0];
-    s32 t3 = box[1];
-    s32 t4 = box[2];
-    s32 t5 = box[3];
+    s32 x_lo = box[0];
+    s32 x_hi = box[1];
+    s32 z_lo = box[2];
+    s32 z_hi = box[3];
     s32 a2 = box[4];
     s32 a3 = box[5];
     s32 start = a2; /* the start height as read: a ramp moves a2 back */
     s32 t2 = 0;
-    s32 t7 = 0;
+    s32 marker = 0;
     s32 x, den, h, q;
     u16 hw, off; /* the halfword being adjusted, the offset */
 
     switch (type) {
     case 0x8:
     case 0x10:
-        RAMP(t4, t5, SPH(0x12A) - SPH(0x128), t5 - SPH(0xC4), 1);
+        RAMP(z_lo, z_hi, SPH(0x12A) - SPH(0x128), z_hi - SPH(0xC4), 1);
         goto store_ramp;
     case 0x9:
     case 0x11:
-        RAMP(t4, t5, SPH(0x12A) - SPH(0x128), SPH(0xC4) - t4, 2);
+        RAMP(z_lo, z_hi, SPH(0x12A) - SPH(0x128), SPH(0xC4) - z_lo, 2);
         goto store_ramp;
     case 0xA:
     case 0x12:
-        RAMP(t0, t3, SPH(0x126) - SPH(0x124), SPH(0xC0) - t0, 3);
+        RAMP(x_lo, x_hi, SPH(0x126) - SPH(0x124), SPH(0xC0) - x_lo, 3);
         goto store_ramp;
     case 0xB:
     case 0x13:
-        RAMP(t0, t3, SPH(0x126) - SPH(0x124), t3 - SPH(0xC0), 4);
+        RAMP(x_lo, x_hi, SPH(0x126) - SPH(0x124), x_hi - SPH(0xC0), 4);
     store_ramp:
         box[4 + ((part_type >> 4) & 1)] = t2;
         break;
     case 0xC:
-        den = t5 - t4;
+        den = z_hi - z_lo;
         x = SPH(0xC4);
         t2 = (a2 + (a2 - a3)) - ((a3 - a2) * (SPH(0x12A) - SPH(0x128))) / den;
         h = a3 - t2;
-        if (t4 + den / 2 < x) {
-            box[4] = t2 + (h * (x - t4)) / den;
+        if (z_lo + den / 2 < x) {
+            box[4] = t2 + (h * (x - z_lo)) / den;
             if (box[4] < a2) {
                 box[4] = a2;
             }
-            t7 = 2;
+            marker = 2;
         } else {
-            box[4] = t2 + (h * (t5 - x)) / den;
+            box[4] = t2 + (h * (z_hi - x)) / den;
             if (box[4] < a2) {
                 box[4] = a2;
             }
-            t7 = 1;
+            marker = 1;
         }
         break;
     case 0xD:
-        den = t3 - t0;
+        den = x_hi - x_lo;
         x = SPH(0xC0);
         t2 = (a2 + (a2 - a3)) - ((a3 - a2) * (SPH(0x126) - SPH(0x124))) / den;
         h = a3 - t2;
-        if (t0 + den / 2 < x) {
-            box[4] = t2 + (h * (x - t0)) / den;
+        if (x_lo + den / 2 < x) {
+            box[4] = t2 + (h * (x - x_lo)) / den;
             if (box[4] < a2) {
                 box[4] = a2;
             }
-            t7 = 3;
+            marker = 3;
         } else {
-            box[4] = t2 + (h * (t3 - x)) / den;
+            box[4] = t2 + (h * (x_hi - x)) / den;
             if (box[4] < a2) {
                 box[4] = a2;
             }
-            t7 = 4;
+            marker = 4;
         }
         break;
     case 0xE: {
         s32 xm = SPH(0xC0);
         s32 zm = SPH(0xC4);
-        s32 w = t3 - t0;
-        s32 zd = t5 - t4;
-        s32 zl = zm - t4;
-        s32 zh = t5 - zm;
+        s32 w = x_hi - x_lo;
+        s32 zd = z_hi - z_lo;
+        s32 zl = zm - z_lo;
+        s32 zh = z_hi - zm;
         s32 k;
 
         t2 = a2 + (a2 - a3);
-        k = (xm < t0 + (zl * w) / zd) * 2;
-        if (xm < t0 + (zh * w) / zd) {
+        k = (xm < x_lo + (zl * w) / zd) * 2;
+        if (xm < x_lo + (zh * w) / zd) {
             k |= 1;
         }
         switch (k) {
         case 0:
-            box[4] = t2 + ((a3 - t2) * (xm - t0)) / w;
+            box[4] = t2 + ((a3 - t2) * (xm - x_lo)) / w;
             if (w < a3 - a2) {
-                t7 = 3;
+                marker = 3;
             }
             break;
         case 1:
             box[4] = t2 + ((a3 - t2) * zh) / zd;
             if (zd < a3 - a2) {
-                t7 = 1;
+                marker = 1;
             }
             break;
         case 2:
             box[4] = t2 + ((a3 - t2) * zl) / zd;
             if (zd < a3 - a2) {
-                t7 = 2;
+                marker = 2;
             }
             break;
         case 3:
-            box[4] = t2 + ((a3 - t2) * (t3 - xm)) / w;
+            box[4] = t2 + ((a3 - t2) * (x_hi - xm)) / w;
             if (w < a3 - a2) {
-                t7 = 4;
+                marker = 4;
             }
             break;
         }
@@ -1087,39 +1087,39 @@ void Map_part_slope_height(s16 *box, u16 part_type) {
     }
     case 0x18:
     case 0x24:
-        t7 = 5;
-        box[4] = a2 + ((a3 - a2) * ((SPH(0xC0) - t0) + (t5 - SPH(0xC4)))) / (t3 - t0);
+        marker = 5;
+        box[4] = a2 + ((a3 - a2) * ((SPH(0xC0) - x_lo) + (z_hi - SPH(0xC4)))) / (x_hi - x_lo);
         break;
     case 0x25:
-        t7 = 6;
-        box[4] = a3 - ((a3 - a2) * ((SPH(0xC0) - t0) + (t5 - SPH(0xC4)))) / (t3 - t0);
+        marker = 6;
+        box[4] = a3 - ((a3 - a2) * ((SPH(0xC0) - x_lo) + (z_hi - SPH(0xC4)))) / (x_hi - x_lo);
         break;
     case 0x19:
     case 0x34:
-        t7 = 7;
-        box[4] = a2 + ((a3 - a2) * ((t3 - SPH(0xC0)) + (t5 - SPH(0xC4)))) / (t3 - t0);
+        marker = 7;
+        box[4] = a2 + ((a3 - a2) * ((x_hi - SPH(0xC0)) + (z_hi - SPH(0xC4)))) / (x_hi - x_lo);
         break;
     case 0x35:
-        t7 = 8;
-        box[4] = a3 - ((a3 - a2) * ((t3 - SPH(0xC0)) + (t5 - SPH(0xC4)))) / (t3 - t0);
+        marker = 8;
+        box[4] = a3 - ((a3 - a2) * ((x_hi - SPH(0xC0)) + (z_hi - SPH(0xC4)))) / (x_hi - x_lo);
         break;
     case 0x1A:
     case 0x44:
-        t7 = 8;
-        box[4] = a2 + ((a3 - a2) * ((SPH(0xC0) - t0) + (SPH(0xC4) - t4))) / (t3 - t0);
+        marker = 8;
+        box[4] = a2 + ((a3 - a2) * ((SPH(0xC0) - x_lo) + (SPH(0xC4) - z_lo))) / (x_hi - x_lo);
         break;
     case 0x45:
-        t7 = 7;
-        box[4] = a3 - ((a3 - a2) * ((SPH(0xC0) - t0) + (SPH(0xC4) - t4))) / (t3 - t0);
+        marker = 7;
+        box[4] = a3 - ((a3 - a2) * ((SPH(0xC0) - x_lo) + (SPH(0xC4) - z_lo))) / (x_hi - x_lo);
         break;
     case 0x1B:
     case 0x54:
-        t7 = 6;
-        box[4] = a2 + ((a3 - a2) * ((t3 - SPH(0xC0)) + (SPH(0xC4) - t4))) / (t3 - t0);
+        marker = 6;
+        box[4] = a2 + ((a3 - a2) * ((x_hi - SPH(0xC0)) + (SPH(0xC4) - z_lo))) / (x_hi - x_lo);
         break;
     case 0x55:
-        t7 = 5;
-        box[4] = a3 - ((a3 - a2) * ((t3 - SPH(0xC0)) + (SPH(0xC4) - t4))) / (t3 - t0);
+        marker = 5;
+        box[4] = a3 - ((a3 - a2) * ((x_hi - SPH(0xC0)) + (SPH(0xC4) - z_lo))) / (x_hi - x_lo);
         break;
     default:
         break;
@@ -1130,7 +1130,7 @@ void Map_part_slope_height(s16 *box, u16 part_type) {
     hw = (u16)box[5];
     off = (u16)SPH(0x12C);
     PS1_ORDER();
-    *(s8 *)MEMMAP_PTR(SCRATCHPAD(0xFE)) = t7;
+    *(s8 *)MEMMAP_PTR(SCRATCHPAD(0xFE)) = marker;
     box[5] = hw - off;
 }
 #undef RAMP
@@ -2763,88 +2763,88 @@ s32 func_80050BF4(s16 *arg0);
 
 #define ABS(x) ((x) < 0 ? -(x) : (x)) /* written out at each comparison, as the asm has it */
 
-/* The contact move of the position pos (halfwords x y z) against the edges S+0xF0..0xFC from the working position S+0xC0..: e[0] = (S+0xD0 >= 0 ? S+0xF0 : S+0xF8) - S+0xC0, e[2] =
- * (S+0xD4 >= 0 ? S+0xF4 : S+0xFC) - S+0xC4, e[1] = (S+0xD2 >= 0 or flags bit 1 ? S+0xF2 : S+0xFA) - S+0xC2 (16 bits). Three probes on e: s2 = flags bit 0x10 ? func_80050A24 :
- * Map_wall_probe_step_x (x), s0 = bit 0x20 ? func_80050A90 : Map_wall_probe_step_z (z), w = bit 0x40 ? func_80050B68 : Map_wall_probe_step_y & flags (y). None set: Map_edge_move_nearer(pos, pos2, flags).
- * s2 clear: with s0 and no w, or with s0, w and |e[2]| < |e[1]|, the z move (pos[2] += e[2], S+0x110 = -e[2], func_80050BB4); else the y move (pos[1] += e[1], S+0x102 = -e[1],
- * result func_80050BF4(e)). s2 set, s0 clear: with w and |e[0]| >= |e[1]| the y move, else the x move (pos[0] += e[0], S+0x10C = -e[0], func_80050B74). Both set: with w and
- * |e[1]| below both |e[0]| and |e[2]| the y move (S+0x102 only when flags bit 1 is clear); else |e[0]| < |e[2]| the x move (also S+0x100 = -e[0]) or the z move (also S+0x104 =
- * -e[2]). Moves return 0 except the y move's func_80050BF4 result. */
+/* The contact move of the position pos (halfwords x y z) against the edges S+0xF0..0xFC from the working position S+0xC0..: edge_delta[0] = (S+0xD0 >= 0 ? S+0xF0 : S+0xF8) - S+0xC0, edge_delta[2] =
+ * (S+0xD4 >= 0 ? S+0xF4 : S+0xFC) - S+0xC4, edge_delta[1] = (S+0xD2 >= 0 or flags bit 1 ? S+0xF2 : S+0xFA) - S+0xC2 (16 bits). Three probes on edge_delta: probe_x = flags bit 0x10 ? func_80050A24 :
+ * Map_wall_probe_step_x (x), probe_z = bit 0x20 ? func_80050A90 : Map_wall_probe_step_z (z), probe_y = bit 0x40 ? func_80050B68 : Map_wall_probe_step_y & flags (y). None set: Map_edge_move_nearer(pos, pos2, flags).
+ * probe_x clear: with probe_z and no probe_y, or with probe_z, probe_y and |edge_delta[2]| < |edge_delta[1]|, the z move (pos[2] += edge_delta[2], S+0x110 = -edge_delta[2], func_80050BB4); else the y move (pos[1] += edge_delta[1], S+0x102 = -edge_delta[1],
+ * result func_80050BF4(edge_delta)). probe_x set, probe_z clear: with probe_y and |edge_delta[0]| >= |edge_delta[1]| the y move, else the x move (pos[0] += edge_delta[0], S+0x10C = -edge_delta[0], func_80050B74). Both set: with probe_y and
+ * |edge_delta[1]| below both |edge_delta[0]| and |edge_delta[2]| the y move (S+0x102 only when flags bit 1 is clear); else |edge_delta[0]| < |edge_delta[2]| the x move (also S+0x100 = -edge_delta[0]) or the z move (also S+0x104 =
+ * -edge_delta[2]). Moves return 0 except the y move's func_80050BF4 result. */
 s32 Map_edge_move(s16 *pos, s16 *pos2, s32 flags) {
-    s16 e[3];
-    s32 s2, s0, w;
+    s16 edge_delta[3];
+    s32 probe_x, probe_z, probe_y;
     if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD0)) >= 0) {
-        e[0] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
+        edge_delta[0] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
     } else {
-        e[0] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
+        edge_delta[0] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
     }
     if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD4)) >= 0) {
-        e[2] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
+        edge_delta[2] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
     } else {
-        e[2] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
+        edge_delta[2] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
     }
     if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD2)) >= 0 || (flags & 2)) {
-        e[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF2)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
+        edge_delta[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF2)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
     } else {
-        e[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFA)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
+        edge_delta[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFA)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
     }
     if (flags & 0x10) {
-        s2 = func_80050A24(e);
+        probe_x = func_80050A24(edge_delta);
     } else {
-        s2 = Map_wall_probe_step_x(e);
+        probe_x = Map_wall_probe_step_x(edge_delta);
     }
     if (flags & 0x20) {
-        s0 = func_80050A90(e);
+        probe_z = func_80050A90(edge_delta);
     } else {
-        s0 = Map_wall_probe_step_z(e);
+        probe_z = Map_wall_probe_step_z(edge_delta);
     }
     if (flags & 0x40) {
-        w = func_80050B68(e);
+        probe_y = func_80050B68(edge_delta);
     } else {
-        w = Map_wall_probe_step_y(e) & flags;
+        probe_y = Map_wall_probe_step_y(edge_delta) & flags;
     }
-    if (s2 == 0 && s0 == 0 && w == 0) {
+    if (probe_x == 0 && probe_z == 0 && probe_y == 0) {
         return Map_edge_move_nearer(pos, pos2, flags);
     }
-    if (s2 == 0) {
-        if (s0 != 0 && (w == 0 || ABS(e[1]) > ABS(e[2]))) {
-            pos[2] += e[2];
-            *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x110)) = -(u16)e[2];
-            func_80050BB4(e);
+    if (probe_x == 0) {
+        if (probe_z != 0 && (probe_y == 0 || ABS(edge_delta[1]) > ABS(edge_delta[2]))) {
+            pos[2] += edge_delta[2];
+            *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x110)) = -(u16)edge_delta[2];
+            func_80050BB4(edge_delta);
             return 0;
         }
     } else {
-        if (s0 != 0) {
+        if (probe_z != 0) {
             goto both;
         }
-        if (w == 0 || ABS(e[1]) > ABS(e[0])) {
-            pos[0] += e[0];
+        if (probe_y == 0 || ABS(edge_delta[1]) > ABS(edge_delta[0])) {
+            pos[0] += edge_delta[0];
             goto move_x_tail;
         }
     }
-    pos[1] += e[1];
-    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = -(u16)e[1];
-    return func_80050BF4(e);
+    pos[1] += edge_delta[1];
+    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = -(u16)edge_delta[1];
+    return func_80050BF4(edge_delta);
 both: /* both walls */
-    if (w != 0 && ABS(e[1]) < (ABS(e[0]) < ABS(e[2]) ? ABS(e[0]) : ABS(e[2]))) {
-        pos[1] += e[1];
+    if (probe_y != 0 && ABS(edge_delta[1]) < (ABS(edge_delta[0]) < ABS(edge_delta[2]) ? ABS(edge_delta[0]) : ABS(edge_delta[2]))) {
+        pos[1] += edge_delta[1];
         if (!(flags & 2)) {
-            *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = -(u16)e[1];
+            *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = -(u16)edge_delta[1];
         }
-        return func_80050BF4(e);
+        return func_80050BF4(edge_delta);
     }
-    if (ABS(e[0]) < ABS(e[2])) {
-        pos[0] += e[0];
-        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x100)) = -(u16)e[0];
+    if (ABS(edge_delta[0]) < ABS(edge_delta[2])) {
+        pos[0] += edge_delta[0];
+        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x100)) = -(u16)edge_delta[0];
 move_x_tail:
-        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x10C)) = -(u16)e[0];
-        func_80050B74(e);
+        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x10C)) = -(u16)edge_delta[0];
+        func_80050B74(edge_delta);
         return 0;
     }
-    pos[2] += e[2];
-    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x104)) = -(u16)e[2];
-    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x110)) = -(u16)e[2];
-    func_80050BB4(e);
+    pos[2] += edge_delta[2];
+    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x104)) = -(u16)edge_delta[2];
+    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x110)) = -(u16)edge_delta[2];
+    func_80050BB4(edge_delta);
     return 0;
 }
 
@@ -3161,54 +3161,54 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800501E8);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm and by pc_functest (Map_edge_move_nearer.c). Listed big stop (1,032 B), user decision 2026-10-06; a callee of
  * Map_edge_move. Not matched: 22 differing lines (1,016 B against 1,032): the last of the three x / z tests, whose branches cc1 lays out as one shared test where
- * the asm keeps a test and a jump per sign of e[2] (docs/hard-m7-lane6.md). The asm evaluates every |..| and the minimum anew at each use: ABS and MIN macros.
- * Moves the position arg0 (halfwords x y z; arg1 a second record of the same layout, moved alike) against the nearer of two contact edges per axis: e[0] is S+0xF0 or
- * S+0xF8 (S+0xF0 when its distance from x is less than the distance to S+0xF8), e[2] is S+0xF4 or S+0xFC the same way from z, e[1] is S+0xF2 (always when arg2 bit 1 is set)
- * or S+0xFA from y, each minus the coordinate (16 bits). With arg2 bit 0 set, |e[1]| < the smaller of |e[0]| and |e[2]| and S+0xFF & 0x30 clear: the y move,
- * arg0[1] += e[1], arg1[1] += e[1], S+0x102 = -e[1], the result is func_80050BF4(e). Otherwise the x move (arg0[0], arg1[0] += e[0], func_80050B74(e)) when |e[0]| < |e[2]|
- * or when neither |e[2]| < |e[0]| nor S+0xFF & 3, else the z move (arg0[2], arg1[2] += e[2], func_80050BB4(e)); result 0. (The asm also tests S+0xFF & 0xC on the way to
+ * the asm keeps a test and a jump per sign of edge_delta[2] (docs/hard-m7-lane6.md). The asm evaluates every |..| and the minimum anew at each use: ABS and MIN macros.
+ * Moves the position arg0 (halfwords x y z; arg1 a second record of the same layout, moved alike) against the nearer of two contact edges per axis: edge_delta[0] is S+0xF0 or
+ * S+0xF8 (S+0xF0 when its distance from x is less than the distance to S+0xF8), edge_delta[2] is S+0xF4 or S+0xFC the same way from z, edge_delta[1] is S+0xF2 (always when arg2 bit 1 is set)
+ * or S+0xFA from y, each minus the coordinate (16 bits). With arg2 bit 0 set, |edge_delta[1]| < the smaller of |edge_delta[0]| and |edge_delta[2]| and S+0xFF & 0x30 clear: the y move,
+ * arg0[1] += edge_delta[1], arg1[1] += edge_delta[1], S+0x102 = -edge_delta[1], the result is func_80050BF4(edge_delta). Otherwise the x move (arg0[0], arg1[0] += edge_delta[0], func_80050B74(edge_delta)) when |edge_delta[0]| < |edge_delta[2]|
+ * or when neither |edge_delta[2]| < |edge_delta[0]| nor S+0xFF & 3, else the z move (arg0[2], arg1[2] += edge_delta[2], func_80050BB4(edge_delta)); result 0. (The asm also tests S+0xFF & 0xC on the way to
  * the third test; it cannot change the outcome, and the C keeps it as the asm has it.) */
 #define SP16(off) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(off)))
 #define ABS(x) ((x) < 0 ? -(x) : (x))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 s32 Map_edge_move_nearer(s16 *pos, s16 *pos2, s32 flags) {
-    s16 e[3];
+    s16 edge_delta[3];
 
     if (ABS(SP16(0xF0) - pos[0]) < ABS(SP16(0xF8) - pos[0])) {
-        e[0] = SP16(0xF0) - pos[0];
+        edge_delta[0] = SP16(0xF0) - pos[0];
     } else {
-        e[0] = SP16(0xF8) - pos[0];
+        edge_delta[0] = SP16(0xF8) - pos[0];
     }
     if (ABS(SP16(0xF4) - pos[2]) < ABS(SP16(0xFC) - pos[2])) {
-        e[2] = SP16(0xF4) - pos[2];
+        edge_delta[2] = SP16(0xF4) - pos[2];
     } else {
-        e[2] = SP16(0xFC) - pos[2];
+        edge_delta[2] = SP16(0xFC) - pos[2];
     }
     if (flags & 2) {
-        e[1] = SP16(0xF2) - pos[1];
+        edge_delta[1] = SP16(0xF2) - pos[1];
     } else if (ABS(SP16(0xF2) - pos[1]) < ABS(SP16(0xFA) - pos[1])) {
-        e[1] = SP16(0xF2) - pos[1];
+        edge_delta[1] = SP16(0xF2) - pos[1];
     } else {
-        e[1] = SP16(0xFA) - pos[1];
+        edge_delta[1] = SP16(0xFA) - pos[1];
     }
     if (flags & 1) {
-        if (ABS(e[1]) < MIN(ABS(e[0]), ABS(e[2])) && !(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 0x30)) {
-            pos[1] += e[1];
-            pos2[1] += e[1];
-            SP16(0x102) = -e[1];
-            return func_80050BF4(e);
+        if (ABS(edge_delta[1]) < MIN(ABS(edge_delta[0]), ABS(edge_delta[2])) && !(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 0x30)) {
+            pos[1] += edge_delta[1];
+            pos2[1] += edge_delta[1];
+            SP16(0x102) = -edge_delta[1];
+            return func_80050BF4(edge_delta);
         }
     }
-    if (!(ABS(e[0]) > ABS(e[2]) || (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 3)) ||
-        ((ABS(e[0]) < ABS(e[2]) || (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 0xC)) && ABS(e[0]) < ABS(e[2]))) {
-        pos[0] += e[0];
-        pos2[0] += e[0];
-        func_80050B74(e);
+    if (!(ABS(edge_delta[0]) > ABS(edge_delta[2]) || (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 3)) ||
+        ((ABS(edge_delta[0]) < ABS(edge_delta[2]) || (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 0xC)) && ABS(edge_delta[0]) < ABS(edge_delta[2]))) {
+        pos[0] += edge_delta[0];
+        pos2[0] += edge_delta[0];
+        func_80050B74(edge_delta);
         return 0;
     }
-    pos[2] += e[2];
-    pos2[2] += e[2];
-    func_80050BB4(e);
+    pos[2] += edge_delta[2];
+    pos2[2] += edge_delta[2];
+    func_80050BB4(edge_delta);
     return 0;
 }
 #undef MIN
