@@ -7315,3 +7315,23 @@ Named `Load_screen_bands_close` at 0x80019210 from entry 5 of D_800821BC and the
   `f248` (the player's MATRIX) and `PlTail` `f53C` (shl_09's signed attachment level).
 - No function, global or field is renamed: each is a state step or set-up of a stage object whose kind the code does not establish
   (the comments above each definition say what it does).
+## m7-stgname1 r1
+- The award objects of st04, st05, st08, st0d, st10 and st19 (17 families, 102 MATCHING copies): `Stg_award_a_*` (object A, with a part
+  record of kinds 1 and 2 that turns and rises; the kind row `Stg_award_a_init` / `_update` / `_end`, the state table `_wait`, `_give`,
+  `_turn`) and `Stg_award_b_*` (object B, the same award without the part; the state table `_init`, `_wait`, `_give`, `_end`). Both give
+  the item f0E, or `((f0D & 0x7F) << 8) | f0E` Zenny when f0D has mask 0x80, through the stage item message `func_8005C150` (mode 0
+  item, 1 Zenny amount, 2 the empty message) and set scene flag 0x400 + f0C; `_ready` is the "still to give" test. The game's own word for
+  the object (a chest is the likely one) is not established, so the names say what the code does. Locals already had role names;
+  st04 and st0d `Stg_award_a_give` got a short comment (they had only the "same function as" line). Renamed with `tools/rename.py batch`.
+  The generic state dispatcher between them (st05 `func_80128D08`) is a copy of the 60-byte dispatcher family with main members and
+  keeps its name.
+- `Stg_bounce_update` (5 copies), `Stg_area_handler_run` (10), `Stg_actor_chase_player` (2), `Stg_turn_pick_weighted` (5): behaviour names
+  from their existing comments, checked against the bodies; locals already had role names. The earlier passes kept `func_` because the
+  object kinds are not identified; the names say only what the code does. st09 `Stg_turn_pick_weighted`'s "so the name stays" line reworded.
+- `Stg_flags_220_advance` (4 copies), `Stg_react_pick_weighted` (2), `Stg_drift_pick_weighted` (2): behaviour names from the existing
+  comments, checked against the bodies (the two pickers are siblings of `Stg_turn_pick_weighted`); locals already had role names.
+- `Stg_actor_damage_take` (2 copies; locals renamed), `Stg_player_in_reach` (4), `Stg_flag_681_set` (4), `Stg_fx_matrix_build` (2),
+  `Stg_flag_1FF_set` (8; comment now says what the flag switches; st10's two same-unit copies keep `func_`).
+- `Stg_step_sine_height` (2 copies; the name st18's comment proposed, that note now replaced by a short comment), `Stg_branch_pick_weighted` (2).
+- `Stg_move_arc_timed`, `Stg_move_straight_timed`, `Stg_approach_player`, `Stg_script_cursors_advance` (2 copies each): behaviour names from the
+  existing comments; locals already had role names.

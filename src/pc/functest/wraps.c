@@ -2306,17 +2306,17 @@ u8 *__real_func_80031418(void);
 u8 *__wrap_func_80031418(void) {
     return ft_hook_st08_hit ? (u8 *)(intptr_t)ft_hook_st08_hit(FTG_ST08_31418, 0, 0, 0) : __real_func_80031418();
 }
-void __real_st08__func_8010BCBC(StgFx *, s16);
-void st08__func_8010BCBC(StgFx *rec, s16 scale) {
+void __real_st08__Stg_fx_matrix_build(StgFx *, s16);
+void st08__Stg_fx_matrix_build(StgFx *rec, s16 scale) {
     if (ft_hook_st08_hit) ft_hook_st08_hit(FTG_ST08_BCBC, FTG_ARG(rec), scale, 0);
-    else __real_st08__func_8010BCBC(rec, scale);
+    else __real_st08__Stg_fx_matrix_build(rec, scale);
 }
 void __real_st08__func_8010BD3C(StgRec *);
 void st08__func_8010BD3C(StgRec *rec) {
     if (ft_hook_st08_hit) ft_hook_st08_hit(FTG_ST08_BD3C, FTG_ARG(rec), 0, 0);
     else __real_st08__func_8010BD3C(rec);
 }
-_Static_assert(FT_SAME_TYPE(__real_st08__func_8010BCBC, st08__func_8010BCBC), "hit matrix signature");
+_Static_assert(FT_SAME_TYPE(__real_st08__Stg_fx_matrix_build, st08__Stg_fx_matrix_build), "hit matrix signature");
 _Static_assert(FT_SAME_TYPE(__real_st08__func_8010BD3C, st08__func_8010BD3C), "hit collision signature");
 
 /* st13 hit handler: fixture-private hooks; inactive calls retain production behavior. */
@@ -2339,7 +2339,7 @@ _Static_assert(FT_SAME_TYPE(__real_st13__Stg_integrate_clamped_velocity, st13__S
 _Static_assert(FT_SAME_TYPE(__real_st13__func_80102D70, st13__func_80102D70), "st13 hit signature");
 _Static_assert(FT_SAME_TYPE(__real_st13__func_801029E0, st13__func_801029E0), "st13 check signature");
 
-/* st02_func_80105AB8 and st05_func_80128FC8 install this hook only while active;
+/* st02_func_80105AB8 and st05_Stg_award_a_turn install this hook only while active;
  * all other calls retain the real library behavior. */
 FtRotY *ft_hook_RotMatrixZ;
 MATRIX *__real_RotMatrixZ(s32 r, MATRIX *m);

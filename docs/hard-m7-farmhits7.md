@@ -37,11 +37,11 @@ Not st09 or st1d (lanes 2 and 3). Family copies share the figure; each is listed
 | `st05:func_8010A9EC` | 6 lines, score 280 | farmperm4 / swfix15: 20 min farm runs, no hit; unchanged |
 | `st05:func_8011B534`, `func_8011B0B4` | 27 / 24 lines | farmperm4: best 265 / 460 after two 20-25 min runs; unchanged |
 | `st00:func_8010C35C` | 4 lines (score 400), farm best 60 | farmperm4; **a 30 min farm run was queued for this task** (below) |
-| `st00:func_8010324C` = `st14:func_80106E00` = `st1a:func_80108318` (= `st09:func_80104430`, `st1d:func_80106560`) | 14 lines, 764 vs 776 B | farmperm4 best 70; **a 30 min farm run was queued** (below) |
+| `st00:Stg_bounce_update` = `st14:Stg_bounce_update` = `st1a:Stg_bounce_update` (= `st09:Stg_bounce_update`, `st1d:Stg_bounce_update`) | 14 lines, 764 vs 776 B | farmperm4 best 70; **a 30 min farm run was queued** (below) |
 | `st1a:func_8012C1C0`, `st00:func_80112568`, `func_8010D400`, the 129-line / 185-line / 100-line families (`func_80111810`, `func_8010C968`, `func_8010D448` ...) | 17 to 200 lines | too far for a permuter; swfix / sweep rows hold them |
 
 ## The two farm runs of this task
-`st00:func_8010324C` (job `n2e6a99q`) and `st00:func_8010C35C` (job `n2e5mu0x`), 30 min, 8 cores, `--where nfs`, submitted together with the fixed tool: **neither started**.
+`st00:Stg_bounce_update` (job `n2e6a99q`) and `st00:func_8010C35C` (job `n2e5mu0x`), 30 min, 8 cores, `--where nfs`, submitted together with the fixed tool: **neither started**.
 They waited in the queue for about 2 hours (46 to 49 jobs queued, no free 8-core slot on an NFS node with AVX2) and were cancelled while queued (Ctrl-C of the tool: the run folders removed, the
 farm's records say `cancelled while queued`). No search was run, so the two functions' figures are the ones in the table above, unchanged. A task for them: `--cores 4` or a quiet farm, 30 min each
 (the permuter's best for `func_8010324C` is score 70 from farmperm4, for `func_8010C35C` 60).

@@ -153,9 +153,9 @@ extern u32 D_8010FA04[];
 extern u32 D_8010FA44[];
 typedef s32 TitleFnR(TitleCtl *); /* the handlers of D_8010FA44 return a value (the dispatcher drops it) */
 
-/* The title-style screen dispatch (the family of st03 func_8010089C): when the scene flag 0x1FF is clear, the handler D_8010FA44[stage] runs on the title controller;
+/* The title-style screen dispatch (the family of st03 Stg_area_handler_run): when the scene flag 0x1FF is clear, the handler D_8010FA44[stage] runs on the title controller;
  * when it is set, the handler at index stage of the row D_8010FA04[sub-stage] does. */
-void func_801006FC(void) {
+void Stg_area_handler_run(void) {
     if (Sce_flag_test(0x1FF) == 0) {
         PS1_FN(TitleFnR, D_8010FA44[D_800C1B61[0]])(D_800989F8);
     }

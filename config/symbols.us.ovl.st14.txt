@@ -18,3 +18,5 @@ Stg_integrate_clamped_velocity = 0x801107AC; // type:func
 St14_boss_apply_hits = 0x8010ED0C; // type:func
 St14_boss_update_near_slots = 0x8010EE98; // type:func
 Stg_row_spawn_walk = 0x80104058; // type:func
+Stg_bounce_update = 0x80106E00; // type:func
+Stg_turn_pick_weighted = 0x80107B60; // type:func

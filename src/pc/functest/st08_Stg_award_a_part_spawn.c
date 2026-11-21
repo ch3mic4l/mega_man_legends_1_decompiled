@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic bytes only. PS1-layout parent and allocated child in one window.
- * Assembly model of st08 func_8010E6C4 (FUNCTIONAL, src/ovl/st08/text_8010B248.c). Calls in order: func_80031734 (allocator), on NULL return; else child: f00 read, f03 = 2, f00, f02,
+ * Assembly model of st08 Stg_award_a_part_spawn (MATCHING, src/ovl/st08/text_8010B248.c). Calls in order: func_80031734 (allocator), on NULL return; else child: f00 read, f03 = 2, f00, f02,
  * the 8 bytes at +0x38 (both words read before either store), then +0x3A reread from the parent minus 0x50, f09 = f0B = 0,
  * +0x44 = parent's PS1 address; func_8002F9C4(child, child+3); parent f03 = 1; func_8002F9C4(parent, parent+3); parent
  * matrix at +0x18 = identity, RotMatrixY((s8)f0F << 6, parent+0x18) with f0F read after the second call; parent f09 = 0.
@@ -13,7 +13,7 @@
 #include "ps1ptr.h"
 #include <stdint.h>
 #include <string.h>
-void st08__func_8010E6C4(StgRec *);
+void st08__Stg_award_a_part_spawn(StgRec *);
 #define BASE 0x140000u
 #define WIN 0x800u
 #define PAR 0x200u
@@ -62,7 +62,7 @@ static MATRIX *rot_y(s32 r, MATRIX *m) {
     expected[PAR + 9] = 0;
     return m;
 }
-void functest_st08_func_8010E6C4(void) {
+void functest_st08_Stg_award_a_part_spawn(void) {
     static const unsigned offs[5] = {0, 0x500, 0x40, PAR - 4, PAR};
     static u8 saved[WIN];
     FtGenHook *old = ft_gen_hook; FtAlloc *oldalloc = ft_hook_func_80031734; FtRotY *oldrot = ft_hook_RotMatrixY;
@@ -73,7 +73,7 @@ void functest_st08_func_8010E6C4(void) {
         seed = mode * 300 + f; f0f = (u8)f; have_child = mode != 0; child_off = offs[mode];
         for (i = 0; i < WIN; i++) expected[i] = (u8)(i * 37 + seed * 13 + (i >> 3));
         memcpy(ps1ram + BASE, expected, WIN); calls = 0;
-        st08__func_8010E6C4((StgRec *)(ps1ram + BASE + PAR));
+        st08__Stg_award_a_part_spawn((StgRec *)(ps1ram + BASE + PAR));
         FT_CHECK(calls == (have_child ? 4u : 1u)); check();
     }
     ft_gen_hook = old; ft_hook_func_80031734 = oldalloc; ft_hook_RotMatrixY = oldrot; memcpy(ps1ram + BASE, saved, WIN);

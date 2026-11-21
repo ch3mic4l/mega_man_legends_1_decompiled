@@ -525,7 +525,7 @@ void functest_st00_func_80111CD0(void);
 void functest_st00_func_80102600(void);
 void functest_st00_func_80102FC0(void);
 void functest_st00_func_80106B10(void);
-void functest_st00_func_8010324C(void);
+void functest_st00_Stg_bounce_update(void);
 void functest_st00_func_8010C35C(void);
 void functest_st00_func_80102C9C(void);
 void functest_func_8005382C(void);
@@ -1042,7 +1042,7 @@ void functest_st04_func_80106568(void);
 void functest_st04_func_80107C24(void);
 
 
-void functest_st08_func_8010E6C4(void);
+void functest_st08_Stg_award_a_part_spawn(void);
 
 void functest_st1d_func_8010B988(void);
 
