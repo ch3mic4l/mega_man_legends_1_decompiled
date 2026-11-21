@@ -4762,9 +4762,10 @@ void func_8010D88C(StgRec *h) {
 }
 
 #ifdef NON_MATCHING
-/* Actor step: turns the heading (f56) toward func_80031BEC's result and moves by f44. In state 2 with the 0x60000 mode word
- * it does so only while the counter (+0xCB) is below 0xB4, counting it up; at the limit it clears the counter and flags the
- * actor done (f09 = 1). 264 B vs 208 B; the 60 B func_8010D9F8 below is this function's tail, cut off by the split. */
+/* Turns f56 toward the player position D_800B51C4 (func_80031BEC, rate f382) and moves by f44 (func_8002FEA4). With f03 2, f09 0 and
+ * state 6 it does so only while the counter fCB is below 0xB4, counting it; at the limit it clears it and the state, sets f09 = 1 and
+ * clears mask 0x80 of fCA. The same behaviour as st0e Stg_chase_player_timed. 264 B vs 208 B; the 60 B func_8010D9F8 below is this
+ * function's tail, cut off by the split. */
 void func_8010D928(StgRec *rec) {
     if (rec->f03 == 2 && (*(u32 *)((u8 *)rec + 0x08) /* PS1-layout */ & 0xFFFF00) == 0x60000) {
         if (rec->fCB < 0xB4U) {
@@ -5588,10 +5589,10 @@ typedef struct {
 } StgFxTail;
 PS1_LAYOUT(StgFxTail, 0x40);
 
-/* Runs the state handler each frame, updates motion and ground height, then
- * emits up to two effects from the saved point and clears their heads.
- * FUNCTIONAL: the overlapping tail word stores and StgPos copy are refused;
- * object kind and individual state meanings are unidentified. */
+/* Per-frame run of a ground object (the single entry of D_80116068): saves pos/fix/rot to pos2/fix2/rot2, runs D_8011852C[f08]
+ * (entry 0 Stg_ground_obj_init), updates the animation, follows the ground height while f74 is 0 and queues a shadow (func_8002C8CC);
+ * with mask 0x01 / 0x02 it emits the effects fx0 at f180[0] and fx1 ahead, then clears both heads.
+ * FUNCTIONAL: the overlapping tail word stores and StgPos copy are refused. */
 #ifdef NON_MATCHING
 void func_8010EFD4(ObjHdr *header) {
     StgRec *record = (StgRec *)header; /* table handler type */
