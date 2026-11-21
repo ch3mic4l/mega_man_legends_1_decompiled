@@ -312,7 +312,7 @@ void functest_st1a_Stg_player_in_box(void);
 void functest_st1a_func_8011FFAC(void);
 void functest_st19_St19_fire_muzzle(void);
 void functest_st14_Stg_test_flag529_scene_zero(void);
-void functest_st1e_func_80102FD8(void);
+void functest_st1e_Stg_scroll_sprite_list(void);
 void functest_st04_func_80106C5C(void);
 void functest_st04_func_80107264(void);
 void functest_st05_Stg_route_point_reached(void);

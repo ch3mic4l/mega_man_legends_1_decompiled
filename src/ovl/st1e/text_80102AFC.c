@@ -251,7 +251,7 @@ void func_80102F68(ObjHdr *hdr) {
 
 /* State 0 of D_801058DC starts the sprite scroll: clears its control bytes and
  * the frame/row/line counters at +0x28..+0x2F, then selects state 1. No calls.
- * func_80102FD8 consumes those counters on subsequent object updates. */
+ * Stg_scroll_sprite_list consumes those counters on subsequent object updates. */
 void Stg_init_sprite_scroll(StgRec *rec) {
     rec->f08 = 1;
     rec->f09 = 0;
@@ -274,7 +274,7 @@ typedef struct {
 } St1eSprite;
 PS1_LAYOUT(St1eSprite, 4);
 
-/* The data at 0x80105330: the sprite table (195 entries) and, right behind it, the scroll list func_80102FD8 walks (168 rows of 4 bytes up to
+/* The data at 0x80105330: the sprite table (195 entries) and, right behind it, the scroll list Stg_scroll_sprite_list walks (168 rows of 4 bytes up to
  * the next symbol, 0x801058DC; the scroll reaches rows 0..0xA4). One object. */
 typedef struct {
     St1eSprite sprites[195];
@@ -299,9 +299,9 @@ STATIC_ASSERT(STG_OFF(St1eScroll, h) == 6, st1escroll_h);
 /* Proposed Stg_scroll_sprite_list (FUNCTIONAL): state 1 of D_801058DC draws three
  * sprites per row of Stg_scroll_sprite_data, advances a line every 18 frames and ends at row 0xA5.
  * PC guards the asm's dead list[row - 1][3] read at row zero; the unguarded C is UB.
- * The existing st1e_func_80102FD8 fixture covers this scrolling body and its sprite stores. */
+ * The existing st1e_Stg_scroll_sprite_list fixture covers this scrolling body and its sprite stores. */
 #ifdef NON_MATCHING
-void func_80102FD8(StgRec *obj) {
+void Stg_scroll_sprite_list(StgRec *obj) {
     St1eScroll *scroll = (St1eScroll *)((u8 *)obj + 0x28); /* PS1-layout */
     s16 row = scroll->row;
     u16 line_in_row = scroll->h;
@@ -340,7 +340,7 @@ void func_80102FD8(StgRec *obj) {
         obj->f08 = 2;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", func_80102FD8);
+INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", Stg_scroll_sprite_list);
 #endif
 
 void func_80031988(u8 *arg0);
@@ -366,7 +366,7 @@ typedef struct {
 PS1_LAYOUT(St1eDB, 0x7C);
 extern u32 D_80098934[];
 /* The sprite table: one entry per sprite (entry 0 is "no sprite"): the texture's left u, top v and right u, and its tpage. */
-/* Draws a nonzero sprite index from Stg_scroll_sprite_data for func_80102FD8.
+/* Draws a nonzero sprite index from Stg_scroll_sprite_data for Stg_scroll_sprite_list.
  * Builds a 16-pixel-high textured quad at y: mode 0 right-aligns at x 0x90,
  * mode 1 spans x 0x20..0x11F, others x 0xB0..0x12F; advances the primitive cursor
  * and links the quad into the current display buffer's ordering table. */

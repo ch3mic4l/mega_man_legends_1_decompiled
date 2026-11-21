@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80102FD8` of the st1e overlay (src/ovl/st1e/text_80102AFC.c; the C symbol of the PC build is st1e__func_80102FD8): the asm (512 bytes), step by step:
+/* Equivalence test of the FUNCTIONAL `Stg_scroll_sprite_list` of the st1e overlay (src/ovl/st1e/text_80102AFC.c; the C symbol of the PC build is st1e__Stg_scroll_sprite_list): the asm (512 bytes), step by step:
  *   - frame word f28 (s32), row s16 at 0x2C, h u16 at 0x2E; y = 0x102 - f28 % 18. Row >= 0: loop { stop when (s16)y < -17; y2 = y - (s16)h * 18;
  *     Stg_draw_scroll_sprite(0, list[row][0], (s16)y2), (1, list[row][1], ..), (2, list[row][2], ..); the next h = list[row-1][3] (the asm loads it at row 0 too: a dead read);
  *     row--; y = y2 - 18; stop when row < 0 }.
@@ -24,7 +24,7 @@
 #include <string.h>
 
 #include "ovl/stgrec.h"
-void st1e__func_80102FD8(StgRec *arg0);
+void st1e__Stg_scroll_sprite_list(StgRec *arg0);
 
 #define O_ARG 0x001F0000u   /* the record passed in */
 #define O_DB 0x001F4000u    /* the display buffer: the ordering-table word at +0x78 */
@@ -193,20 +193,20 @@ static int sf_run(const char *what, s32 frame, int row, u16 h, unsigned seen[NFL
     memcpy(model_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(model_scr, g_scratch, PS1_SCRATCH_SIZE);
     model(model_ram, model_scr, 0);
-    st1e__func_80102FD8((StgRec *)(ps1ram + O_ARG));
+    st1e__Stg_scroll_sprite_list((StgRec *)(ps1ram + O_ARG));
     if (memcmp(model_ram, ps1ram, PS1_RAM_SIZE) != 0) {
         u32 k;
 
         for (k = 0; k < PS1_RAM_SIZE; k++)
             if (model_ram[k] != ps1ram[k]) {
-                fprintf(stderr, "st1e func_80102FD8(%s) frame %d row %d h %u: ram[%06X] got %02X, model %02X\n", what, frame, row, h, k, ps1ram[k],
+                fprintf(stderr, "st1e Stg_scroll_sprite_list(%s) frame %d row %d h %u: ram[%06X] got %02X, model %02X\n", what, frame, row, h, k, ps1ram[k],
                         model_ram[k]);
                 break;
             }
         ok = 0;
     }
     if (memcmp(model_scr, g_scratch, PS1_SCRATCH_SIZE) != 0) {
-        fprintf(stderr, "st1e func_80102FD8(%s): the scratchpad differs from the model\n", what);
+        fprintf(stderr, "st1e Stg_scroll_sprite_list(%s): the scratchpad differs from the model\n", what);
         ok = 0;
     }
     if (seen) {
@@ -224,7 +224,7 @@ static int sf_run(const char *what, s32 frame, int row, u16 h, unsigned seen[NFL
     return ok;
 }
 
-void functest_st1e_func_80102FD8(void) {
+void functest_st1e_Stg_scroll_sprite_list(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, seen[NFLAW + 1] = {0};
@@ -304,7 +304,7 @@ void functest_st1e_func_80102FD8(void) {
 #undef NEXT
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st1e func_80102FD8: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st1e Stg_scroll_sprite_list: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
