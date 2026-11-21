@@ -461,6 +461,7 @@ static void build(const Row *r, const RtImg *before, RtImg *w, int old) {
         u32 p = prim + 0x28 * k;
 
         rt_w32(w, p, ((p + 0x28) & A24) | 0x09000000u);
+        /* PS1-layout: a POLY_FT4 image (xy +8/+0x10/+0x18/+0x20, uv words +0xC..+0x24); q[0..3] index the quad's four points */
         rt_w32(w, p + 8, sxy[q[0]]);
         rt_w32(w, p + 0x10, sxy[q[1]]);
         rt_w32(w, p + 0x18, sxy[q[2]]);
@@ -479,6 +480,7 @@ static void build(const Row *r, const RtImg *before, RtImg *w, int old) {
             const u8 *t = r->ti + 3 * k;
             s32 mac;
 
+            /* PS1-layout: t[0..2] index the triangle's three points */
             rt_sp_sxy(&s, 0, sxy[t[0]]);
             rt_sp_sxy(&s, 2, sxy[t[2]]);
             rt_sp_sxy(&s, 1, sxy[t[1]]);
@@ -489,6 +491,7 @@ static void build(const Row *r, const RtImg *before, RtImg *w, int old) {
             }
             if (mac > 0) {
                 rt_w32(w, np, ((np + 0x20) & A24) | 0x07000000u);
+                /* PS1-layout: a POLY_FT3 image (xy +8/+0x10/+0x18, uv words +0xC..+0x1C) */
                 rt_w32(w, np + 8, sxy[t[0]]);
                 rt_w32(w, np + 0x10, sxy[t[1]]);
                 rt_w32(w, np + 0x18, sxy[t[2]]);
