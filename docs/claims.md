@@ -1109,6 +1109,9 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle4 r1: include/ovl/st05obj.h and st06_decls.h, st0c_decls.h, st0e_decls.h, declarations only for the four already named functions | in progress |
 | orchestrator | m7-names2's LOGO and main claim (row "names cleanup, task names2") released: the match lane is retired | released 2026-11-21 (orchestrator, task m7-shlname2fix) |
 | swfix | m7-fnname1 r1: naming pass on the FUNCTIONAL functions still `func_`, largest first, in main files no open lane branch changes (`game_800485E4.c`, `game_800203A8.c`, `game_80017618.c`, `game_8002D004.c`, `game_8005ECE0.c`, `game_80037534.c`, ...); first the functest label `st05_Stg_near_obj_register` | in review: 58 FUNCTIONAL functions named (92,672 B), 11 proposals and 9 kept on address names in docs/naming-log.md; farm test: lane tip (orchestrator) |
+| farmhits (lane1) | m7-stgsingle6 r1: st05/text_80111F80.c 80112B58 tracking-fire step and its declaration in include/ovl/st05obj.h | in progress |
+| farmhits (lane1) | m7-stgsingle6 r1: st07/text.c 80100598 title fade and confirmation step | in progress |
+| farmhits (lane1) | m7-stgsingle6 r1: st0e/text_80109094.c 8010E8A0 trigger-zone selector | in progress |
 
 ## Coordination point: `game_80037534.c`
 
