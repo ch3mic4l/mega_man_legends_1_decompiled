@@ -3153,3 +3153,9 @@ add rows of the table above here.
 | `main 0x800434F0` | `Weapon_kick_step` (was `func_800434F0`) | func | Linked `D_8008A0CC[1]` for kind 0x80. The ground-kick contact measured in [Woods hit classes](playthrough/woods-hit-classes.md) is requeued on a miss. A hit marks the target and spawns kind 0x84. |
 | `main 0x800435BC` | `Weapon_kick_finish` (was `func_800435BC`) | func | Linked `D_8008A0CC[2]`. Clears the same target word that the hit set in state 1, then releases the kick record. |
 | `main 0x80043740` | `Weapon_kick_spawn_hit_effect` (was `func_80043740`) | func | Called by state 1 on a hit. Allocates kind 0x84 from `func_80031618` and copies the kick position into its effect position. |
+
+### CD audio requests (m7-mainname5 r1)
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `main 0x8001B6FC` | `Cd_fade_pause_without_reseek` (was `func_8001B6FC`) | func | Linked `D_80087670[2]`. Fades and pauses the drive and records status 2. The ranged-read handler `func_8001B89C` skips Setfilter, Setloc and ReadS for this status. |

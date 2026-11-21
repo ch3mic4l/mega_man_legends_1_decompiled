@@ -2332,7 +2332,7 @@ c3:
 void func_8001B63C(void) {
 }
 
-/* State handler: fades the CD audio out (mix volume 0x7F down to 1), sets bit 15 of D_800AD142[0], pauses the drive, and once it reports paused sets D_80098B42 to 1 and ends the request. Its twin func_8001B6FC stores 2. */
+/* State handler: fades the CD audio out (mix volume 0x7F down to 1), sets bit 15 of D_800AD142[0], pauses the drive, and once it reports paused sets D_80098B42 to 1 and ends the request. Its twin Cd_fade_pause_without_reseek stores 2. */
 void func_8001B644(void) {
     s32 volume;
 
@@ -2355,8 +2355,10 @@ void func_8001B644(void) {
     }
 }
 
-/* State handler: the same as func_8001B644 but stores 2 in D_80098B42. */
-void func_8001B6FC(void) {
+/* Fades the mix and pauses the drive. Once paused, records status 2, which
+ * tells the ranged-read handler to skip setting a new filter and position
+ * and issuing ReadS. */
+void Cd_fade_pause_without_reseek(void) {
     s32 volume;
 
     switch (Cd_state) {
