@@ -1396,7 +1396,7 @@ void func_801067A0(u8 *rec) {
     func_80031824(rec);
 }
 
-void func_80106E04(StgRec *);
+void Stg_track_player_pitch(StgRec *);
 
 /* The same body as st0c func_80107E84 (a per-frame step of an actor with a timer, a flag byte and a probe; see there). */
 void func_801067C0(StgRec *actor) {
@@ -1430,7 +1430,7 @@ void func_801067C0(StgRec *actor) {
         s32 base = actor->f56 + *(s16 *)(sub + 0x1A); /* PS1-layout */
 
         *(s16 *)(sub + 0x1A) = (*(s16 *)(sub + 0x1A) + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&pl->pos, base & 0xFFF, 0x10)) & 0xFFF; /* PS1-layout */
-        func_80106E04(actor);
+        Stg_track_player_pitch(actor);
     }
 }
 
@@ -1477,7 +1477,7 @@ void func_80106964(StgRec *r) {
             pl->fC4.z = r->pos.z + ((u32)(cosine * r->f80) >> 12);
         }
         func_80030968((u8 *)shot, pl, sh->f366, 0, 0xAC);
-        func_80106E04(r);
+        Stg_track_player_pitch(r);
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
             fx->kind = 3;
@@ -1494,7 +1494,7 @@ void func_80106964(StgRec *r) {
 }
 
 
-/* When byte f36A has mask 0x14 and f36E is below 0x3C: turn = func_80031BEC(&pos, &pl->pos, (f56 + f320.vy) & 0xFFF, 0x10); f320.vy = (f320.vy + turn) & 0xFFF; func_80106E04(obj). Then, when f36E is 0: when the byte at 0x36D is non-zero, f09 = 1; otherwise the byte at 0x36D = 3, the byte at 0x36C = 0x3C and f09 = 0. When it is non-zero: it is decremented. */
+/* When byte f36A has mask 0x14 and f36E is below 0x3C: turn = func_80031BEC(&pos, &pl->pos, (f56 + f320.vy) & 0xFFF, 0x10); f320.vy = (f320.vy + turn) & 0xFFF; Stg_track_player_pitch(obj). Then, when f36E is 0: when the byte at 0x36D is non-zero, f09 = 1; otherwise the byte at 0x36D = 3, the byte at 0x36C = 0x3C and f09 = 0. When it is non-zero: it is decremented. */
 void func_80106C30(StgRec *obj) {
     u8 *sub = (u8 *)obj + 0x308; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1503,7 +1503,7 @@ void func_80106C30(StgRec *obj) {
         s32 base = obj->f56 + obj->f320.vy; /* a local: the inline sum masked loads the halfwords unsigned (lhu) */
         s32 turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, base & 0xFFF, 0x10);
         obj->f320.vy = (obj->f320.vy + turn) & 0xFFF;
-        func_80106E04(obj);
+        Stg_track_player_pitch(obj);
     }
     if (sub[0x66] == 0) { /* PS1-layout: f36E through the +0x308 base; obj->f36E here and at the decrement costs 2 lines / 20 (lbu/sb 0x36e(s0) for 0x66(s1); m7-rul28a r2) */
         if (*(s8 *)(sub + 0x65) != 0) { /* PS1-layout */
@@ -1565,7 +1565,7 @@ void func_801070C0(StgRec *, s16, s16);
 /* Turn the stored pitch toward its target in steps of 0x20. When the watched
  * word changes, recalculate the target from the player position and speed;
  * retain the watched word for the next update. */
-void func_80106E04(StgRec *r) {
+void Stg_track_player_pitch(StgRec *r) {
     u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
     u16 target, current;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1613,7 +1613,7 @@ void func_80106E04(StgRec *r) {
     *(s32 *)(sub + 0x40) = r->f80; /* PS1-layout */
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_80106E04);
+INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", Stg_track_player_pitch);
 #endif
 
 /* Move the stored angle away from the target by 0x20 when their distance exceeds 0x20. */

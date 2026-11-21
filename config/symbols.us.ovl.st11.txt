@@ -32,3 +32,4 @@ Stg_near_mode7_run = 0x80103768; // type:func
 Stg_near_mode8_run = 0x80103B70; // type:func
 Stg_near_mode4_run = 0x80102E7C; // type:func
 Stg_near_mode5_run = 0x80103264; // type:func
+Stg_track_player_pitch = 0x80106E04; // type:func
