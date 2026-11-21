@@ -1004,9 +1004,10 @@ void func_80129648(StgRec *rec) {
  * halfword at +0x28 is incremented; when the new s16 value is >= 0x81: f08 = 3. */
 void func_80129670(StgRec *h) {
     StgFx *fx = (StgFx *)h;
+    /* NEEDED (formlint): s16, not s32: as s32 the function is 124 B, not 132 (3 differing lines). */
     s16 step;
 
-    fx->f1E = (s16) (-0xC8 - ((s32) (rcos(*(s16 *)&fx->f28 * 0x10) * 0xC8) >> 0xC));
+    fx->f1E = -0xC8 - ((s32) (rcos(*(s16 *)&fx->f28 * 0x10) * 0xC8) >> 0xC);
     St1a_draw_packet_row(fx);
     step = (u16) *(s16 *)&fx->f28 + 1;
     *(s16 *)&fx->f28 = step;
