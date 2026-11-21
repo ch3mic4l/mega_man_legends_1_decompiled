@@ -1027,7 +1027,7 @@ MATRIX *__wrap_RotMatrixY(s32 r, MATRIX *m) {
 FTG_D(FTG_28F90, Model_draw_jointed, (u8 * obj), (obj), obj, 0, 0)
 
 /* Scene_view_draw's model block (Scene_view_draw is MATCHING; its own test is dropped): C in the same translation unit as the caller (a FUNCTEST_DOUBLES entry: FTG_D) */
-FTG_D(FTG_24E94, func_80024E94, (u8 * data, s32 depth), (data, depth), data, depth, 0)
+FTG_D(FTG_24E94, Model_draw_block_mode1, (u8 * data, s32 depth), (data, depth), data, depth, 0)
 
 /* func_80062028 (the number drawer, a FUNCTEST_DOUBLES entry: C in the same unit as func_80061E0C) as that test replaces it (src/pc/functest/func_80061E0C.c); a NULL hook calls the production function */
 FtNumDraw *ft_hook_func_80062028;
@@ -1431,8 +1431,8 @@ _Static_assert(FT_SAME_TYPE(__real_Scene_view_draw, Scene_view_draw), "__real_Sc
 _Static_assert(FT_SAME_TYPE(__wrap_Scene_view_draw, Scene_view_draw), "__wrap_Scene_view_draw vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Model_draw_jointed, Model_draw_jointed), "__real_Model_draw_jointed vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80037FB4, func_80037FB4), "__real_func_80037FB4 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_80024E94, func_80024E94), "__real_func_80024E94 vs its declaration");
-_Static_assert(FT_SAME_TYPE(func_80024E94, __real_func_80024E94), "func_80024E94 (the double) vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Model_draw_block_mode1, Model_draw_block_mode1), "__real_Model_draw_block_mode1 vs its declaration");
+_Static_assert(FT_SAME_TYPE(Model_draw_block_mode1, __real_Model_draw_block_mode1), "Model_draw_block_mode1 (the double) vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_80037FB4, func_80037FB4), "FtCamAim vs func_80037FB4");
 _Static_assert(FT_SAME_TYPE(__real_Map_cell_cull, Map_cell_cull), "__real_Map_cell_cull vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_Map_cell_cull, Map_cell_cull), "FtMapCull vs Map_cell_cull");

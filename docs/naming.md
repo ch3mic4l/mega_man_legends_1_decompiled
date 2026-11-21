@@ -599,6 +599,10 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x80026A78` | `Model_draw_block_mode3` (was `func_80026A78`) | func | Linked `D_80089890` entries 12, 13 and 15; walks a packed model block through `Model_draw_entry_mode3`. Its unused depth argument is supplied through the same ModelFn dispatch as the other modes. |
+| `main 0x80025874` | `Model_draw_block_mode2` (was `func_80025874`) | func | Linked `D_80089890` entries 8, 9 and 11; walks a packed model block through `Model_draw_entry_mode2` after loading its three scratchpad words. |
+| `main 0x80024E94` | `Model_draw_block_mode1` (was `func_80024E94`) | func | Linked `D_80089890` entries 4, 5 and 7 and a direct call from `Scene_view_draw`; loads the scratchpad prefix and draws each pair through `Model_draw_entry_mode1`. |
+| `main 0x80023E1C` | `Model_draw_block_mode0` (was `func_80023E1C`) | func | Linked `D_80089890` entries 0, 1 and 3; walks a packed model block through `Model_draw_entry_mode0` after loading its three scratchpad words. |
 | `main 0x80066750` | `Card_close_screen` (was `func_80066750`) | func | Linked card state dispatch `D_8008FD10` slot 3. Clears the active halfword and the state, sub-state, step and flag bytes, then returns 1. `Card_choose_card` sets state 3 when the player backs out. |
 | `main 0x80067E4C` | `Sce_flag_enable_initial_weapon` (was `func_80067E4C`) | func | The new-game branch of `Sce_flag_init` calls this to set 0x4C0. The special weapon menu tests 0x4C0 plus the selected list index to decide weapon availability. |
 | `main 0x800410D4` | `Actor_weapon_blocks_idle_starters` (was `func_800410D4`) | func | `Actor_action_choose_idle` skips the weapon, jump, turn and walk starter block when this check returns 1. The active normal or special weapon row supplies the permission byte at +5. |

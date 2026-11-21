@@ -1401,7 +1401,7 @@ void Scene_view_draw(s32 *focus, s32 dist, s32 yaw, s32 pitch) {
     SP_U16(4) = 0;
     block[0x40 / 4] = 0;
     block[0x44 / 4] = 0;
-    func_80024E94(MEMMAP_PTR(SCENE_MODEL_BLOCK), 0);
+    Model_draw_block_mode1(MEMMAP_PTR(SCENE_MODEL_BLOCK), 0);
     SP_U16(4) = 1;
 }
 
@@ -1577,25 +1577,25 @@ void Model_draw_sections_mode0(u8 *block, s32 depth_limit) {
 }
 
 
-/* A ModelFn (reached through D_80089890; depth is unused). A model block's draw (the same walk as func_80025874): the head word gives the
- * number of entries (bits 8..13, counted two per entry) and the word offset of the first one (bits 0..7, past the head and the three words that
- * follow it); copies those three words into the scratchpad words 0x1C8..0x1D0 and calls Model_draw_entry_mode0 for each 8-byte entry (tested after the call). `i` is the head word first, then the entry counter. */
-void func_80023E1C(u8 *blk, s32 depth) {
-    u32 i = *(u32 *)blk;
-    u32 n = (i & 0x3F00) >> 7;
-    u32 off = (i & 0xFF) * 4;
-    u8 *p;
+/* Load the three words after the header into scratchpad at 0x1C8,
+ * then draw the mode-0 pairs at the header's word offset.
+ * Draw the first entry before testing the count. */
+void Model_draw_block_mode0(u8 *block, s32 depth) {
+    u32 header_or_word = *(u32 *)block;
+    u32 pair_words = (header_or_word & 0x3F00) >> 7;
+    u32 first_offset = (header_or_word & 0xFF) * 4;
+    u8 *entry;
 
-    i = 0;
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C8)) = *(u32 *)(blk + 4); /* PS1-layout */
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1CC)) = *(u32 *)(blk + 8); /* PS1-layout */
-    p = blk + (off + 4);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1D0)) = *(u32 *)(blk + 0xC); /* PS1-layout */
+    header_or_word = 0;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C8)) = *(u32 *)(block + 4); /* PS1-layout */
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1CC)) = *(u32 *)(block + 8); /* PS1-layout */
+    entry = block + (first_offset + 4);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1D0)) = *(u32 *)(block + 0xC); /* PS1-layout */
     do {
-        Model_draw_entry_mode0(p);
-        i += 2;
-        p += 8; /* PS1-layout: the 8-byte entries of the block's list */
-    } while (i < n);
+        Model_draw_entry_mode0(entry);
+        header_or_word += 2;
+        entry += 8; /* PS1-layout: the 8-byte entries of the block's list */
+    } while (header_or_word < pair_words);
 }
 
 /* The scratchpad block from 0x100 that Model_draw_entry_mode0, Model_draw_entry_mode1 and Model_draw_entry_mode2 reach through one base register (the asm's s0; the other
@@ -2091,12 +2091,13 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80024BAC);
 
 void Model_draw_entry_mode1(u32 *pair);
 
-/* The scratchpad from 0x100: the words the block's first n words are copied to start 0xC8 in. */
+/* Scratchpad from 0x100 to 0x3FF. Mode 1 copies its header prefix
+ * to the words starting at 0x1C8. */
 typedef struct {
     u8 pad[0xC8];
-    u32 w[1];
+    u32 w[(0x400 - 0x1C8) / sizeof(u32)];
 } ScratchWords;
-PS1_LAYOUT(ScratchWords, 0xCC);
+PS1_LAYOUT(ScratchWords, 0x300);
 
 /* Draws selected sections of a mode-1 model block.
  * After loading the header words into scratchpad, chooses two side
@@ -2134,27 +2135,27 @@ void Model_draw_sections_mode1(u8 *entries, s32 depth_limit) {
 }
 
 
-/* A ModelFn (reached through D_80089890; depth is unused). Runs a block of the form [header, n words, pairs...]: the header's low byte is
- * n and bits 8..13 (shifted right by 7, so twice the field) the pair-word count m. The n words go to the scratchpad words from 0x1C8;
- * then Model_draw_entry_mode1 is called on every second word of the rest, m / 2 times, rounded up to at least once. */
-void func_80024E94(u8 *data, s32 depth) {
-    u32 *block = (u32 *)data;
-    u32 i, n, m;
-    u32 *p;
+/* Copy the header-sized prefix to scratchpad at 0x1C8, then draw
+ * the mode-1 entry pairs after it. The word count is twice the
+ * header's six-bit field. Draw the first entry before the count test. */
+void Model_draw_block_mode1(u8 *block_bytes, s32 depth) {
+    u32 *block = (u32 *)block_bytes;
+    u32 header_or_word, prefix_words, pair_words;
+    u32 *entry;
 
-    i = block[0];
-    m = (i & 0x3F00) >> 7;
-    n = i & 0xFF; /* the count is the header's low byte; the mask is needed (without it the asm differs by a line) */
-    for (i = 0; i < n; i++) {
-        ((ScratchWords *)MEMMAP_PTR(SCRATCHPAD(0x100)))->w[i] = block[1 + i];
+    header_or_word = block[0];
+    pair_words = (header_or_word & 0x3F00) >> 7;
+    prefix_words = header_or_word & 0xFF; /* the count is the header's low byte; the mask is needed (without it the asm differs by a line) */
+    for (header_or_word = 0; header_or_word < prefix_words; header_or_word++) {
+        ((ScratchWords *)MEMMAP_PTR(SCRATCHPAD(0x100)))->w[header_or_word] = block[1 + header_or_word];
     }
-    i = 0;
-    p = block + 1 + n;
+    header_or_word = 0;
+    entry = block + 1 + prefix_words;
     do {
-        Model_draw_entry_mode1(p);
-        i += 2;
-        p += 2;
-    } while (i < m);
+        Model_draw_entry_mode1(entry);
+        header_or_word += 2;
+        entry += 2;
+    } while (header_or_word < pair_words);
 }
 
 #ifdef NON_MATCHING
@@ -2179,7 +2180,7 @@ void func_80024E94(u8 *data, s32 depth) {
  * tint test and the size test (one POLY_FT4 of 0x28 bytes, or the 3 x 3 split Model_split_quad), as in Model_draw_entry_mode2. The drawing step
  * builds the primitive's tag from the slot it goes into (the slot's length byte or'ed with 9); a chained face (bit 28) is linked right
  * after the previous head primitive with length 9. In the non-chained direct-draw step only, a face with bit 24 draws no primitive: it
- * leaves the slot link and the primitive pointer alone and makes the slot the head. Reached by func_80024E94 once per pair.
+ * leaves the slot link and the primitive pointer alone and makes the slot the head. Reached by Model_draw_block_mode1 once per pair.
  * Head 0 skips at 0x80025028; head 1 runs culling. Skip only its draw load through address 1 (0x8002563C, after the tag store)
  * and split handoff (slot 1 at scratch 0x13C, 0x80025594, passed to Model_split_quad). */
 void Model_draw_entry_mode1(u32 *pair) {
@@ -2466,28 +2467,28 @@ void Model_draw_sections_mode2(u8 *block, s32 depth_limit) {
     }
 }
 
-/* A ModelFn (reached through D_80089890 entries 8, 9 and 11; depth is unused). Draws a model block: copies its three words after the head
- * into the scratchpad words 0x1C8..0x1D0, then calls Model_draw_entry_mode2 for each 8-byte entry (bits 8..13 of the head word count them two
- * per entry, bits 0..7 give the word offset of the first). The loop is tested after the call, so the first entry is drawn even for a count of 0. */
-void func_80025874(u8 *block, s32 depth) {
+/* Load the three words after the header into scratchpad at 0x1C8,
+ * then draw the mode-2 pairs at the header's word offset.
+ * Draw the first entry before testing the count. */
+void Model_draw_block_mode2(u8 *block, s32 depth) {
     u8 *entry;
-    /* PS1-layout; `i` is the head word first, then (dead once count and first are read) the entry counter;
+    /* PS1-layout; reuse the header temporary as the entry counter once both fields are read;
      * NEEDED: one variable for both (a separate counter: 12 differing lines, score 215) */
-    u32 i = *(u32 *)block;
-    u32 count = (i & 0x3F00) >> 7;
-    u32 first = (i & 0xFF) * 4 + 4; /* byte offset of the first entry */
+    u32 header_or_word = *(u32 *)block;
+    u32 pair_words = (header_or_word & 0x3F00) >> 7;
+    u32 first_offset = (header_or_word & 0xFF) * 4 + 4; /* byte offset of the first entry */
 
-    i = 0;
+    header_or_word = 0;
     /* PS1-layout: the three words after the head word, at offsets 4, 8 and 0xC */
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C8)) = *(u32 *)(block + 4);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1CC)) = *(u32 *)(block + 8);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1D0)) = *(u32 *)(block + 0xC);
-    entry = block + first;
+    entry = block + first_offset;
     do {
         Model_draw_entry_mode2(entry);
-        i += 2;
+        header_or_word += 2;
         entry += 8;
-    } while (i < count);
+    } while (header_or_word < pair_words);
 }
 
 #ifdef NON_MATCHING
@@ -2508,8 +2509,8 @@ void func_80025874(u8 *block, s32 depth) {
 #define FL_BIT(fl, b) ((s32)((u32)(fl) << (31 - (b))) < 0) /* flag bit b, tested as the asm does: the bit shifted into the sign */
 #define SHL(v, n) ((s32)((u32)(v) << (n))) /* Callers pass the low five bits of the R3000 shift count. */
 
-/* Draws the quad faces of one 8-byte entry of the tile map (the entry as in func_80025874: a colour list word and a face list word, whose top bits are the
- * shift / the clut word index and the face count; the clut / tpage word comes from the table func_80025874 filled at scratchpad 0x1C8). The cell origin is the three
+/* Draws the quad faces of one 8-byte entry of the tile map (the entry as in Model_draw_block_mode2: a colour list word and a face list word, whose top bits are the
+ * shift / the clut word index and the face count; the clut / tpage word comes from the table Model_draw_block_mode2 filled at scratchpad 0x1C8). The cell origin is the three
  * halfwords at scratchpad 0x140; a face is a flag word and 12 bytes of corner offsets (x / y / z bytes, y subtracted, shifted by the entry's shift plus the
  * scale byte of scratchpad 0x74) with two uv words from the colour list. Per face: RTPT (RTPS for the fourth corner) at scratchpad 0x198, NCLIP (zero drops it;
  * a negative one is the back face: kept only when its nearest depth is over the word at scratchpad 0x1C0 and bit 24 is clear, and then as a fixed dark colour; bit 30 makes either
@@ -3040,27 +3041,28 @@ void Model_draw_sections_mode3(u8 *block, s32 depth_limit) {
     }
 }
 
-/* The twin of func_80023E1C for the other model draw (the same walk): copies the three words after the head word into the scratchpad words 0x1C8..0x1D0 and calls Model_draw_entry_mode3 for each
- * 8-byte entry (tested after the call). */
-void func_80026A78(u8 *blk) {
-    u32 i = *(u32 *)blk;
-    u32 n = (i & 0x3F00) >> 7;
-    u32 off = (i & 0xFF) * 4;
-    u8 *p;
+/* Load the three words after the header into scratchpad at 0x1C8,
+ * then draw the mode-3 pairs at the header's word offset.
+ * Draw the first entry before testing the count. */
+void Model_draw_block_mode3(u8 *block, s32 depth) {
+    u32 header_or_word = *(u32 *)block;
+    u32 pair_words = (header_or_word & 0x3F00) >> 7;
+    u32 first_offset = (header_or_word & 0xFF) * 4;
+    u8 *entry;
 
-    i = 0;
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C8)) = *(u32 *)(blk + 4); /* PS1-layout */
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1CC)) = *(u32 *)(blk + 8); /* PS1-layout */
-    p = blk + (off + 4);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1D0)) = *(u32 *)(blk + 0xC); /* PS1-layout */
+    header_or_word = 0;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C8)) = *(u32 *)(block + 4); /* PS1-layout */
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1CC)) = *(u32 *)(block + 8); /* PS1-layout */
+    entry = block + (first_offset + 4);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1D0)) = *(u32 *)(block + 0xC); /* PS1-layout */
     do {
-        Model_draw_entry_mode3(p);
-        i += 2;
-        p += 8; /* PS1-layout: the 8-byte entries of the block's list */
-    } while (i < n);
+        Model_draw_entry_mode3(entry);
+        header_or_word += 2;
+        entry += 8; /* PS1-layout: the 8-byte entries of the block's list */
+    } while (header_or_word < pair_words);
 }
 
-/* Draws the packed face/UV entry used by Model_draw_sections_mode3 and func_80026A78.
+/* Draws the packed face/UV entry used by Model_draw_sections_mode3 and Model_draw_block_mode3.
  * Reads scratchpad projection/fog state; writes quad primitives and OT links,
  * calling Model_split_quad for subdivision. The face draw of mode 3 (twin of Model_draw_entry_mode0). */
 #ifdef NON_MATCHING
@@ -3391,7 +3393,7 @@ void Actor_draw_pool_50(void);
  * BF8, BEC and BE8; D_800D9BE4 holds the last reading. */
 void func_80027678(void) {
     PL_WORK *pl;
-    /* unused frame slot shared with the sibling functions func_80024E94, func_80015428 and func_80017ED0 (their asm): the same 40 B frame,
+    /* unused frame slot shared with the sibling functions Model_draw_block_mode1, func_80015428 and func_80017ED0 (their asm): the same 40 B frame,
      * unused local area sp+16..23 */
     u8 pad[8];
 
