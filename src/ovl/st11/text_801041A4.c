@@ -1770,8 +1770,9 @@ extern u8 D_8010A46D[11]; /* PS1-layout: the same for the table D_8010A46C */
 /* Counts f0B down and updates the look that f0F selects (the halfword +0x9A, or the bytes +0x96/+0x97 from
  * D_8010A460/D_8010A46C with func_8002CA10). While f0B runs and pos.y < 0 it moves the record; otherwise it
  * clears f00 (func_800318D8). Unless word +0xBC mask 0x02000000 ends the pass early, it submits the position
- * (func_800341BC) and processes the record func_80049C24 returns (func_80037738); f08 advances. */
-void func_80107364(StgRec *obj) {
+ * (func_800341BC) and processes the record func_80049C24 returns (func_80037738); f08 advances.
+ * Slot 1 of the sprite drop's state table (by f08) D_8010A478. */
+void Stg_sprite_drop_step(StgRec *obj) {
     s32 r;
     s32 idx;
     s32 cnt;

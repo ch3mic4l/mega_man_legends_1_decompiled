@@ -1222,8 +1222,9 @@ extern u8 D_80118065[11]; /* the odd bytes of D_80118064 */
 
 /* A short-lived moving piece: animates (the +0x9A cycle, or texture bytes from D_80118058/D_80118064 and
  * func_8002CA10), moves until it times out or lands (func_800318D8), enters the near-object table
- * (func_800341BC) and probes for hits (func_80049C24); a hit advances its state. */
-void func_80109D78(StgRec *rec) {
+ * (func_800341BC) and probes for hits (func_80049C24); a hit advances its state.
+ * Slot 1 of the sprite drop's state table (by f08) D_80118070. */
+void Stg_sprite_drop_step(StgRec *rec) {
     s32 res;
     s32 idx;
     u32 bits;

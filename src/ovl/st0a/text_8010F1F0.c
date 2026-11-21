@@ -733,8 +733,9 @@ PS1_LAYOUT(StgFxView, 0x10);
  * (0xF0 - count) % 6 (D_801163D4 or, with bit 3, D_801163E0) and sets the colour word 0x2C808080 and the effect func_8002CA10; bit 0 clear only advances the phase f9A by 8 (mod 0x40).
  * While the count is non-zero and y is negative the piece moves (its velocity f4C..f50 added to f44..f48, those added to the 16.16 position, which func_80030150 rounds
  * to pos; the rounded x, y, z are saved at 0x90..0x94); otherwise it is removed. Then it waits for the hit word at 0xBC (bit 0x02000000 set: the state steps), else
- * registers itself (func_800341BC) and steps the state when func_80049C24 says so; bit 2 of f0F suppresses the sound func_80037738(.., 0x28). */
-void func_8010FF18(StgRec *r) {
+ * registers itself (func_800341BC) and steps the state when func_80049C24 says so; bit 2 of f0F suppresses the sound func_80037738(.., 0x28).
+ * Slot 1 of the sprite drop's state table (by f08) D_801163EC. */
+void Stg_sprite_drop_step(StgRec *r) {
     u32 flags = r->f0F;
     s32 idx;
     s32 ret;

@@ -1031,8 +1031,9 @@ extern u8 D_801148B5[11]; /* element 1 of D_801148B4, same bound */
  * D_801148A8 / D_801148B4 tables plus func_8002CA10, or a step of the u16 at 0x9A. While f0B runs and pos.y < 0
  * it moves (velocity f44..f48, accelerated by f4C..f50, func_80030150); otherwise it frees itself (f00 = 0, func_800318D8).
  * f08 advances when word 0xBC has mask 0x02000000 (cleared, return); else after func_800341BC when
- * func_80049C24 is non-zero, whose result goes to func_80037738 unless f0F has mask 4. */
-void func_8010A8C4(StgRec *rec) {
+ * func_80049C24 is non-zero, whose result goes to func_80037738 unless f0F has mask 4.
+ * Slot 1 of the sprite drop's state table (by f08) D_801148C0. */
+void Stg_sprite_drop_step(StgRec *rec) {
     u32 flags = rec->f0F;
     s32 k;
     s32 ret;

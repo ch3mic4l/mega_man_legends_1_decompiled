@@ -1570,8 +1570,9 @@ void Stg_sprite_drop_init(StgRec *record) {
  * f00 and calls func_800318D8. Then, when mask 0x02000000 of the word at 0xBC is set, it clears
  * that word, advances f08 and returns; otherwise it calls func_800341BC, clears the word, calls
  * func_80049C24 (nonzero advances f08) and, with mask 0x04 of f0F clear, calls func_80037738(r,
- * 0x28). */
-void func_8011F73C(StgRec *record) {
+ * 0x28).
+ * Slot 1 of the sprite drop's state table (by f08) D_80133078. */
+void Stg_sprite_drop_step(StgRec *record) {
     s32 idx;
     s32 r;
     u32 flags;

@@ -2484,8 +2484,9 @@ extern u8 D_8011C0F9[]; /* element 1 of D_8011C0F8 */
 /* Per-frame step of a timed record: counts its timer f0B down and animates it (by mask 0x01 of f0F,
  * from the D_8011C0EC / D_8011C0F8 tables with func_8002CA10). It moves while f0B is nonzero and pos.y is
  * negative, else ends (func_800318D8). Unless +0xBC has mask 0x02000000 it calls func_800341BC and
- * func_80049C24, then func_80037738 when f0F lacks mask 0x04. */
-void func_80110938(StgRec *r) {
+ * func_80049C24, then func_80037738 when f0F lacks mask 0x04.
+ * Slot 1 of the sprite drop's state table (by f08) D_8011C104. */
+void Stg_sprite_drop_step(StgRec *r) {
     s32 idx;
     s32 hit;
     /* Widening `left`: u8 -> u32: formlint 19 differing lines, size 616 -> 608 B. */

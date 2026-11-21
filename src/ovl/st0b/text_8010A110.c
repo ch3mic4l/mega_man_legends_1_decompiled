@@ -2985,8 +2985,9 @@ void func_80037738(s32 a, s32 b);
  * func_800318D8(rec). Then when the word at +0xBC has mask 0x02000000: that word = 0, f08++,
  * return. Else func_800341BC(rec + 0x14, halfword +0x98, 0, 0xA000, f01, rec + 0xBC, (s8)f0E |
  * 0x08000000, 0, 0x80); word +0xBC = 0; v = func_80049C24(rec); f08++ when v is nonzero; when
- * f0F mask 0x04 is clear, func_80037738(v, 0x28). */
-void func_8010F6F8(StgRec *rec) {
+ * f0F mask 0x04 is clear, func_80037738(v, 0x28).
+ * Slot 1 of the sprite drop's state table (by f08) D_8011B634. */
+void Stg_sprite_drop_step(StgRec *rec) {
     s32 hit;
     s32 idx;
     u32 flags;

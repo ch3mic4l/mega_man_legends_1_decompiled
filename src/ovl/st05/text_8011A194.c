@@ -3999,8 +3999,9 @@ void Stg_sprite_drop_init(StgRec *obj) {
  * on them and pos, and pos is copied to +0x90..+0x94; otherwise f00 is cleared and func_800318D8 is called. When the mask 0x02000000
  * of the word +0xBC is set, that word is cleared, f08 moves up by 1 and it returns. Else func_800341BC registers the area again,
  * +0xBC is cleared, and when func_80049C24 returns nonzero f08 moves up; when the mask 4 of f0F is clear it calls
- * func_80037738(result, 0x28). */
-void func_80120724(StgRec *rec) {
+ * func_80037738(result, 0x28).
+ * Slot 1 of the sprite drop's state table (by f08) D_80131CDC. */
+void Stg_sprite_drop_step(StgRec *rec) {
     u32 flags;
     /* Widening `t`: u8 -> u32: formlint 19 differing lines, size 616 -> 608 B. */
     /* Widening `t`: u8 -> s32: formlint 18 differing lines, size 616 -> 612 B. */
