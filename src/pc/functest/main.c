@@ -2,7 +2,7 @@ void functest_st09_func_80107334(void);
 void functest_st17_St17_group_0B_step_scene_scripts(void);
 void functest_st17_St17_group_0B_step_timed_text(void);
 void functest_st17_func_80109D18(void);
-void functest_st17_func_80106B70(void);
+void functest_st17_St17_group_06_step_scene_scripts(void);
 void functest_st1a_func_8010FDE0(void);
 void functest_st17_func_80101534(void);
 void functest_st17_func_80100978(void);
@@ -73,7 +73,7 @@ static const struct {
     {"st17_St17_group_0B_step_scene_scripts", functest_st17_St17_group_0B_step_scene_scripts},
     {"st17_St17_group_0B_step_timed_text", functest_st17_St17_group_0B_step_timed_text},
     {"st17_func_80109D18", functest_st17_func_80109D18},
-    {"st17_func_80106B70", functest_st17_func_80106B70},
+    {"st17_St17_group_06_step_scene_scripts", functest_st17_St17_group_06_step_scene_scripts},
 
     {"st17_func_80101534", functest_st17_func_80101534},
     {"st17_func_80100978", functest_st17_func_80100978},
