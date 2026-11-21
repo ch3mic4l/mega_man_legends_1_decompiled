@@ -378,8 +378,10 @@ void Stg_obj_links_idle_hold(StgRec *rec) {
     }
 }
 
-/* The same body as st09 func_80101EA8 (a state handler that keeps turning toward a target; see there). */
-void func_80103FD8(StgRec *actor) {
+/* Entry 4 of the f09 table of the linked-object actor (init Stg_obj_init_links): animation 5, cues its linked records (+0x368 f0F mask 1, the f09 of
+ * +0x36C and +0x370 cleared) and turns toward its target (group +0x58) for 4 frames by a quarter of the first bearing,
+ * then the done flag. Also in st09. */
+void Stg_timed_turn_to_target(StgRec *actor) {
     s32 step; /* the turn step f66 (s16, sign-extended), read once for its absolute value */
     u8 *group = (u8 *)actor + 0x328; /* PS1-layout */
 

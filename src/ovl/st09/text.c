@@ -939,12 +939,10 @@ void Stg_obj_links_idle_hold(StgRec *r) {
     }
 }
 
-/* State handler of an actor that keeps turning toward a target (PS1-layout: the group at +0x328 holds the flags at +0 and a timer at +4; the target record's address
- * is at group +0x58). It stores the player record's address at +0x380. State 0 sets fAC = 5, aims the turn limit f66 once (a quarter of what func_80031BEC returns toward
- * the player), sets f32C = 4 and f330 = 0, sets bit 0 of byte +0xF of the record at f368 and clears byte +9 of the records at f36C and f370, then falls into state 1.
- * State 1 counts the timer down (bit 0 of the flags is set when it goes below zero) and turns the heading f56 toward the target by up to |f66|. The actor is unidentified,
- * so it keeps its address name. */
-void func_80101EA8(StgRec *actor) {
+/* Entry 4 of the f09 table of the linked-object actor (init Stg_obj_init_links): animation 5, cues its linked records (+0x368 f0F mask 1, the f09 of
+ * +0x36C and +0x370 cleared) and turns toward its target (group +0x58) for 4 frames by a quarter of the first bearing,
+ * then the done flag. Also in st1d. */
+void Stg_timed_turn_to_target(StgRec *actor) {
     s32 step; /* the turn step f66 (s16, sign-extended), read once for its absolute value */
     u8 *group = (u8 *)actor + 0x328; /* PS1-layout */
 
