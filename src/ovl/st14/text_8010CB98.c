@@ -3217,7 +3217,7 @@ s32 func_8011275C(StgAnim *a) {
     c = PS1_P(StgAnimCmd, a->entry);
     a->entry_ticks = c->dur;
     a->ticks_shown = 0;
-    a->cur_image = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
+    a->cur_image = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
     return 0;
 }
 

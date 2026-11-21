@@ -1453,7 +1453,7 @@ s32 func_80106054(StgAnim *animation) {
     c = PS1_P(StgAnimCmd, animation->entry);
     animation->entry_ticks = c->dur;
     animation->ticks_shown = 0;
-    animation->cur_image = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2; /* u8 hi is at most 255: hi << 8 is at most 65280, within signed int. */
+    animation->cur_image = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2; /* u8 hi is at most 255: hi << 8 is at most 65280, within signed int. */
     return 0;
 }
 
