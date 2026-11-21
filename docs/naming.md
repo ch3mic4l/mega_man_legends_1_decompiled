@@ -5098,3 +5098,6 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st1a 0x8012ABE0` | `MainGate_step_fading_particle` | func | Behaviour (m7-stgsingle10 r1). Variant 1 of the kind-0x21 dispatcher; the emitter initializes the owner and warmup count. |
 | `st1a 0x8012B284` | `MainGate_dispatch_particle_variant` | func | Behaviour (m7-stgsingle10 r1). D_8012D8FC[0x21] dispatches variants 0, 1 and 2 through the f3 field of StgFx. |
 | `st1a 0x80129BD8` | `MainGate_place_camera_offset_sprite` | func | Behaviour (m7-stgsingle10 r1). Called in all three states of D_80138DB0. The camera X and Z define the bearing from the owner, with a fixed drop of 230. |
+| `st1a 0x80104A80` | `MainGate_title_cue_0C_place_actor_and_shift_tiles` | func | Behaviour (m7-stgsingle10 r1). D_80130498 cue 0xC, handler word at 0x801304FC. The two Map_cell_tile results select opposite height steps. |
+| `st1a 0x80104630` | `MainGate_title_cue_07_step_actor_motion` | func | Behaviour (m7-stgsingle10 r1). D_80130498 cue 7, handler word at 0x801304D4. The actor link is in the scene slot at 0x24. |
+| `st1a 0x80104740` | `MainGate_title_cue_08_place_actor` | func | Behaviour (m7-stgsingle10 r1). D_80130498 cue 8, handler word at 0x801304DC. The position and fixed-point position are both set. |
