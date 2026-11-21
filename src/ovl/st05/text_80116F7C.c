@@ -1370,14 +1370,10 @@ void St05_step_tossed_bounce(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", St05_step_tossed_bounce);
 #endif
 
-/* When (s8)f0F is 0x46 the halfword at +0xB4 = 0x40; when f56 >= 0x401 that halfword is set to
- * 0. Then, on the s8 value of f0F: when 0: f1C = 0x05430000, f20 = 0xFFFF0000, f24 = 0x11A00000,
- * func_80030150 of that to the vector at +0x14, f56 = 0, the +0xB4 halfword = 0, f0F++;
- * otherwise when >= 0xA: f56 += the +0xB4 halfword, func_8002FEA4(rec, 0x500, 0, 0), and when
- * func_80031618() returns a record: kind = 1, f2 = 0x83, f3 = 0, f1C, f1E, f20 from the
- * halfwords at +0x14, +0x16, +0x18 with rand() offsets. Always ends with func_80032488(rec) and
- * f0F++. */
-void func_80118BD0(StgRec *rec) {
+/* Starts Paprika at the fixed route position, then moves and turns
+ * on the scene timeline. Spawns a trail effect near the actor during
+ * movement and advances its animation every frame. */
+void St05_step_paprika_turning_trail(StgRec *rec) {
     s8 frame; /* s8 needed: s32 gives 1 differing line (formlint). */
     StgFx *effect;
 
