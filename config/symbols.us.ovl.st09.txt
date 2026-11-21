@@ -50,3 +50,4 @@ Stg_timed_turn_to_player = 0x801110E8; // type:func
 Stg_timed_spin = 0x80111450; // type:func
 Stg_walk_chase_player = 0x801017F0; // type:func
 Stg_take_hit_mark_children = 0x80112918; // type:func
+Stg_take_hit_stun_threshold = 0x8010D838; // type:func

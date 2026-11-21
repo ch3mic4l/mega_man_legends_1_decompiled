@@ -2553,8 +2553,8 @@ FTG_DR(FTG_ST09_AA1C, st09__func_8010AA1C, (StgRec *a), (a), a, 0, 0)
 FTG_DR(FTG_ST09_A9D0, st09__func_8010A9D0, (StgRec *a), (a), a, 0, 0) /* st09_Stg_interactive_object_state.c (m7-fakematch3) */
 
 int ft_st09_d6ec_wrap;
-void __real_st09__func_8010D838(StgRec *a);
-void st09__func_8010D838(StgRec *a) { if (ft_st09_d6ec_wrap && ft_gen_hook) ft_gen_hook(FTG_ST09_D838, FTG_ARG(a), 0, 0); else __real_st09__func_8010D838(a); }
+void __real_st09__Stg_take_hit_stun_threshold(StgRec *a);
+void st09__Stg_take_hit_stun_threshold(StgRec *a) { if (ft_st09_d6ec_wrap && ft_gen_hook) ft_gen_hook(FTG_ST09_D838, FTG_ARG(a), 0, 0); else __real_st09__Stg_take_hit_stun_threshold(a); }
 void __real_st09__Stg_ground_check_flags(StgRec *a);
 void st09__Stg_ground_check_flags(StgRec *a) { if (ft_st09_d6ec_wrap && ft_gen_hook) ft_gen_hook(FTG_ST09_DB84, FTG_ARG(a), 0, 0); else __real_st09__Stg_ground_check_flags(a); }
 void __real_st09__func_8010DAFC(StgRec *a);
@@ -2584,8 +2584,8 @@ FTG_DR(FTG_ST14_8B70, st14__func_80108B70, (StgRec *a), (a), a, 0, 0)
 
 FtGenHook *ft_hook_st14_B840;
 
-void __real_st14__func_8010B98C(StgRec *a);
-void st14__func_8010B98C(StgRec *a) { if (ft_hook_st14_B840) ft_hook_st14_B840(FTG_ST14_B98C, FTG_ARG(a), 0, 0); else __real_st14__func_8010B98C(a); }
+void __real_st14__Stg_take_hit_stun_threshold(StgRec *a);
+void st14__Stg_take_hit_stun_threshold(StgRec *a) { if (ft_hook_st14_B840) ft_hook_st14_B840(FTG_ST14_B98C, FTG_ARG(a), 0, 0); else __real_st14__Stg_take_hit_stun_threshold(a); }
 
 void __real_st14__func_8010BCD8(StgRec *a);
 void st14__func_8010BCD8(StgRec *a) { if (ft_hook_st14_B840) ft_hook_st14_B840(FTG_ST14_BCD8, FTG_ARG(a), 0, 0); else __real_st14__func_8010BCD8(a); }
@@ -2726,8 +2726,8 @@ s32 st1a__Stg_enemy_hit_step(StgRec *a) { return ft_st1a_damage_step_wrap && ft_
 
 int ft_st1a_motion_wrap;
 
-void __real_st1a__func_8010DA60(StgRec *a);
-void st1a__func_8010DA60(StgRec *a) { if (ft_st1a_motion_wrap && ft_gen_hook) ft_gen_hook(FTG_ST1A_DA60, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_st1a__func_8010DA60(a); }
+void __real_st1a__Stg_take_hit_stun_threshold(StgRec *a);
+void st1a__Stg_take_hit_stun_threshold(StgRec *a) { if (ft_st1a_motion_wrap && ft_gen_hook) ft_gen_hook(FTG_ST1A_DA60, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_st1a__Stg_take_hit_stun_threshold(a); }
 
 void __real_st1a__Stg_ground_check_flags(StgRec *a);
 void st1a__Stg_ground_check_flags(StgRec *a) { if (ft_st1a_motion_wrap && ft_gen_hook) ft_gen_hook(FTG_ST1A_DDAC, FTG_ARG(a), FTG_ARG(0), FTG_ARG(0)); else __real_st1a__Stg_ground_check_flags(a); }

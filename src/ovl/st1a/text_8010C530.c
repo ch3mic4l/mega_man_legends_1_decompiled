@@ -720,7 +720,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_actor_init);
 #endif
 
 /* Per-frame step of a stage object (its kind is not known; the mode handlers are the table D_80131E5C, indexed by f09): saves the position, fixed-point position and rotation
- * (pos2, fix2, rot2), sets the colour halfword f15E to 0x4210 and copies the animation number fAC to fAD (the previous one), then runs func_8010DA60. Unless f08 is 2 it
+ * (pos2, fix2, rot2), sets the colour halfword f15E to 0x4210 and copies the animation number fAC to fAD (the previous one), then runs Stg_take_hit_stun_threshold. Unless f08 is 2 it
  * steps the chase record at +0x348 (StgChase348: func_8003648C, result stored in hit at +0x358), calls the mode handler, restarts the animation when fAC changed (func_800322A8; the plain tick
  * func_80032488 otherwise), runs Stg_ground_check_flags and func_8010DD24 and, with f00 bit 1 set, draws the object (func_8002C8CC).
  * The same function as st14's func_8010B840 (identical asm: tools/families.py). */
@@ -734,7 +734,7 @@ void func_8010D914(StgRec *rec) {
     rec->f15E = 0x4210;
     rec->fAD = rec->fAC;
     rec->f75 = rec->f74; /* PS1-layout: the byte after f74, copied */
-    func_8010DA60(rec);
+    Stg_take_hit_stun_threshold(rec);
     if (rec->f08 != 2) {
         tail->hit = func_8003648C(tail->chase, (u8 *)rec);
         PS1_FN(StgFn, D_80131E5C[rec->f09])(rec);
@@ -751,17 +751,10 @@ void func_8010D914(StgRec *rec) {
     }
 }
 
-/* Damage check: fB2 is decremented while nonzero; dmg is the low 24 bits of the word at +0x368
- * and 0 returns. With f09 == 6 or 8 it only calls func_8001A050(0xA3, &pos). With f09 == 7: f6E
- * is reduced by dmg, func_8001A050(0xA0, &pos) is called, f15E = 0x7FFF; at f6E <= 0 it fills a
- * func_80031618() record (kind 5, f2 0x80, f3 0, f38 = pos), calls func_80047148, sets f08 = 2,
- * f09 = 0, state = 0; else f386 += dmg and, if mask 0x20000000 of the word is set or f386 >= 16
- * times the limit (byte 9 of the type record), fAC = 5, func_8010DC90(rec), f09 = 8, state = 0.
- * For other f09, fB2 += dmg and the same two tests (the size test on fB2 in place of f386) set fAC = 3, fB2 = f386 =
- * 0, the word at
- * +0x378 = byte 0xB of the type record | 0x01000000, func_8010DC90(rec), f09 = 6, state = 0;
- * otherwise func_8001A050(0xA3, &pos). */
-void func_8010DA60(StgRec *r) {
+/* Hit test on the hit word at +0x368: ignored in f09 6 and 8 (sound 0xA3). Stunned (f09 7) it takes the damage from
+ * f6E and is defeated at 0 (an effect, func_80047148, f08 2) or recovers past a threshold (f09 8); otherwise the hits add
+ * up in fB2 and past 16 * byte 9 of its hit entry (or on mask 0x20000000) it is stunned (f09 6). Also in st14, st09. */
+void Stg_take_hit_stun_threshold(StgRec *r) {
     s32 dmg;
     u8 st;
     s32 hit;

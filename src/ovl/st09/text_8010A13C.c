@@ -1860,12 +1860,12 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", Stg_actor_init);
 #endif
 
 extern u32 D_8011E0B4[];
-void func_8010D838(StgRec *r);
+void Stg_take_hit_stun_threshold(StgRec *r);
 void Stg_ground_check_flags(StgRec *r);
 void func_8010DAFC(StgRec *r);
 
 /* Per-frame step of a stage object (kind not shown): saves the previous position, fixed-point position and rotation, sets f15E
- * to 0x4210, copies fAC to fAD and f74 to the byte after it, runs func_8010D838; unless f08 is 2 it stores func_8003648C(chase,
+ * to 0x4210, copies fAC to fAD and f74 to the byte after it, runs Stg_take_hit_stun_threshold; unless f08 is 2 it stores func_8003648C(chase,
  * obj)'s result at +0x358, runs the state handler D_8011E0B4[f09], restarts the animation when fAC changed or steps it, calls
  * Stg_ground_check_flags and func_8010DAFC, and calls func_8002C8CC with 0x78 when f00 bit 1 is set. */
 void func_8010D6EC(StgRec *obj) {
@@ -1878,7 +1878,7 @@ void func_8010D6EC(StgRec *obj) {
     obj->f15E = 0x4210;
     obj->fAD = obj->fAC;
     *((u8 *)obj + 0x75) = obj->f74; /* PS1-layout */
-    func_8010D838(obj);
+    Stg_take_hit_stun_threshold(obj);
     if (obj->f08 != 2) {
         tail->hit = func_8003648C(tail->chase, (u8 *)obj);
         PS1_FN(StgFn, D_8011E0B4[obj->f09])(obj);
@@ -1905,8 +1905,10 @@ typedef struct {
 } StgRec386;
 PS1_LAYOUT(StgRec386, 0x388);
 
-/* Damage hit. fB2 counts down when nonzero. The damage is the low 24 bits of the word at +0x368; 0 returns. f09 == 6 or 8: sound 0xA3 at pos, return. lim = byte +9 of the record D_80098844[f02] translates to. f09 == 7: f6E -= damage, sound 0xA0, f15E = 0x7FFF; at f6E <= 0 an effect record from func_80031618 (when it gets one: kind 5, f2 0x80, f3 0, f38 = pos), func_80047148, f08 = 2, f09 = 0, state = 0; else f386 += damage, and with mask 0x20000000 in the word at +0x368 or f386 >= lim * 16: fAC = 5, func_8010DA68, f09 = 8, state = 0. Any other f09: fB2 += damage, and with that mask or fB2 >= lim * 16: fAC = 3, fB2 = 0, f386 = 0, the word at +0x378 = byte +0xB of that record | 0x01000000, func_8010DA68, f09 = 6, state = 0; else sound 0xA3 at pos. */
-void func_8010D838(StgRec *r) {
+/* Hit test on the hit word at +0x368: ignored in f09 6 and 8 (sound 0xA3). Stunned (f09 7) it takes the damage from
+ * f6E and is defeated at 0 (an effect, func_80047148, f08 2) or recovers past a threshold (f09 8); otherwise the hits add
+ * up in fB2 and past 16 * byte 9 of its hit entry (or on mask 0x20000000) it is stunned (f09 6). Also in st14, st1a. */
+void Stg_take_hit_stun_threshold(StgRec *r) {
     s32 dmg;
     u8 st;
     s32 hit;
