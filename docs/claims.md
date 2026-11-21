@@ -1112,6 +1112,9 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle6 r1: st05/text_80111F80.c 80112B58 tracking-fire step and its declaration in include/ovl/st05obj.h | in progress |
 | farmhits (lane1) | m7-stgsingle6 r1: st07/text.c 80100598 title fade and confirmation step | in progress |
 | farmhits (lane1) | m7-stgsingle6 r1: st0e/text_80109094.c 8010E8A0 trigger-zone selector | in progress |
+| farmhits (lane1) | m7-stgsingle6 r1: st06/text_801142A8.c 801142A8 City Hall actor reposition step | in progress |
+| farmhits (lane1) | m7-stgsingle6 r1: st07/text.c 8010205C scene actor dispatcher, 801047E0 expanding effect step and the linked comments | in progress |
+
 
 ## Coordination point: `game_80037534.c`
 
