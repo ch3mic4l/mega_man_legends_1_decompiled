@@ -593,6 +593,9 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st13 0x801138C0` | `St13_cue_save_player_state_bytes` | func | Behaviour (m7-stgsingle5 r1). Linked `D_801186F4[1]`; `D_80118D48` and `D_80118D4C` keep the saved player bytes. |
+| `st13 0x80113910` | `St13_cue_82_advance_script_cursors` | func | Behaviour (m7-stgsingle5 r1). Linked `D_801186F4[3]` and the call to `Stg_script_cursors_advance`. |
+| `st13 0x80113958` | `St13_install_scene_38_script` | func | Behaviour (m7-stgsingle5 r1). The scene 0x38 exit controller `St13_step_scene_38_exit` calls this in step 4; `func_801139A8` dispatches the installed table. |
 | `st17 0x80115034` | `St17_step_player_entry_pose` | func | Behaviour (m7-stgsingle5 r1). Linked `D_8011C630[0]`; this handler places and snapshots the player and dispatches the next controller mode. |
 | `st1a 0x80126914` | `MainGate_step_key_shutter_0` | func | Behaviour (m7-stgsingle5 r1). Linked `D_801335FC[0]`, trigger mask 1, flag 0x5A. The area 1 key questions and shutter flags are traced in `docs/playthrough/4-maingate-ending.md`. |
 | `st1a 0x80126AF0` | `MainGate_step_key_shutter_1` | func | Behaviour (m7-stgsingle5 r1). Linked `D_801335FC[1]`, trigger mask 2, flag 0x5B. The area 1 key questions and shutter flags are traced in `docs/playthrough/4-maingate-ending.md`. |

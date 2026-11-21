@@ -57,3 +57,6 @@ St13_request_message_09_after_player_transition = 0x80107A38;
 St13_step_console_exit_gate = 0x801006DC;
 St13_init_area_0_counters = 0x801005BC;
 St13_enable_area_1_entry_3 = 0x80100664;
+St13_cue_save_player_state_bytes = 0x801138C0; // type:func
+St13_cue_82_advance_script_cursors = 0x80113910; // type:func
+St13_install_scene_38_script = 0x80113958; // type:func
