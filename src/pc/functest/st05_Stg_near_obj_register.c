@@ -50,7 +50,7 @@ static void put32(u32 off, u32 v) {
     memcpy(ps1ram + off, &v, 4);
 }
 
-void functest_st05_near_obj_register(void) {
+void functest_st05_Stg_near_obj_register(void) {
     static u8 keep_rec[0x100], keep_tab[0x40], keep_links[0x10], keep_row[0x10], keep_player[0x20 + 0x520];
     u8 keep_count[4], keep_mask[4], keep_slots[0x10], keep_flag;
     static const s16 POS[3] = {10, -20, 30}, COPY[3] = {3, -5, -7};

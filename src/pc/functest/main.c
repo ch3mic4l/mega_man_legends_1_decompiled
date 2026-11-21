@@ -687,7 +687,7 @@ static const struct {
     {"st05_func_801157E4", functest_st05_func_801157E4},
     {"st05_func_80116A2C", functest_st05_func_80116A2C},
     {"st05_orb_shift", functest_st05_orb_shift},
-    {"st05_near_obj_register", functest_st05_near_obj_register},
+    {"st05_Stg_near_obj_register", functest_st05_Stg_near_obj_register},
     {"st08_func_801018CC", functest_st08_func_801018CC},
     {"st1a_func_801226E4", functest_st1a_func_801226E4},
     {"st1a_func_80103ECC", functest_st1a_func_80103ECC},

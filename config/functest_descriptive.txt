@@ -16,4 +16,3 @@ stepper_low_cursor       # the vertex-script steppers of st07, st15, st18, st1b,
 st13_cursor_low          # st13 Stg_script_cursors_advance at a zero cursor
 script_low_cursor        # st17 func_80117B08 and st19 func_80111C6C at a zero cursor
 st05_companion_low_link  # the st05 objects of func_80111CEC with a full companion pool
-st05_near_obj_register   # CARRIED (m7-lintharden1 whole-tree finding, not fixed): tests st05 `Stg_near_obj_register`; the label lacks `Stg_`
