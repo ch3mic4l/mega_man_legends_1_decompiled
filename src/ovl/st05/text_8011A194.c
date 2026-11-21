@@ -1548,8 +1548,8 @@ void func_8011BF0C(StgRec *obj) {
     u16 *sub_words;
     s32 step_size;
     s32 state_value;
-    u16 counter;
-    u8 state_byte;
+    u32 counter;
+    u32 state_byte;
     s32 initial_state;
 
     sub_words = (u16 *)((u8 *)obj + 0x440) /* PS1-layout */;
@@ -1578,19 +1578,19 @@ void func_8011BF0C(StgRec *obj) {
             /* NEEDED (formlint): reread `obj->fA7` x2 cached in a new local of the field's own type: 4 differing
              * lines. */
             if (obj->fA7 == -1) {
-                obj->state = (u8) (state_byte + 1);
+                obj->state = state_byte + 1;
                 obj->f0B = 0U;
                 sub_words[2] = 0;
-                sub_words[0] = (u16) (sub_words[0] | 0x40);
+                sub_words[0] = sub_words[0] | 0x40;
             }
             break;
         case 0xFF:
             if (obj->fA7 == -1) {
-                sub_words[0] = (u16) (sub_words[0] | 1);
+                sub_words[0] = sub_words[0] | 1;
             }
             break;
         default:
-            obj->state = (u8) (obj->state + 1);
+            obj->state = obj->state + 1;
             counter = sub_words[2] + 1;
             sub_words[2] = counter;
             if (!(counter & 1)) {
