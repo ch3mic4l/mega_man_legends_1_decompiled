@@ -99,3 +99,4 @@ Stg_step_contact_approach = 0x80114B30; // type:func
 Stg_step_saved_path_return = 0x80114DC4; // type:func
 Stg_finish_city_hall_intro = 0x801026CC; // type:func
 Stg_step_intro_player_input = 0x80102908; // type:func
+St06_step_damage_and_death_fx = 0x8011EEBC; // type:func

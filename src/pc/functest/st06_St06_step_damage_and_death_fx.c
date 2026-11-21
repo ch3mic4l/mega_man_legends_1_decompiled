@@ -1,4 +1,4 @@
-/* DATA-OK: expectations model the instructions of st06 func_8011EEBC. */
+/* DATA-OK: expectations model the instructions of st06 St06_step_damage_and_death_fx. */
 #include "functest.h"
 #include "wraps.h"
 #include "runtime.h"
@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st06__func_8011EEBC(StgRec *, void *);
+void st06__St06_step_damage_and_death_fx(StgRec *, void *);
 typedef struct { u16 flags; u8 pad[6]; s32 hp, prev; u32 hit; } Hit;
 static StgFx effect;
 static StgRec *active;
@@ -66,7 +66,7 @@ static void model(StgRec *r, Hit *h, StgFx *fx, int *ev, int *n) {
         }
     }
 }
-void functest_st06_func_8011EEBC(void) {
+void functest_st06_St06_step_damage_and_death_fx(void) {
     static const int timer[]={0,1,4,5,20,127,-1,-5};
     StgRec *r=(StgRec *)(ps1ram+0x1e0000), saved, expected;
     Hit hit, want; StgFx wantfx; int expected_events[16], n, state, t, hitcase, permit, bit;
@@ -82,7 +82,7 @@ void functest_st06_func_8011EEBC(void) {
         hit.hit=hitcase ? 0x08000005 : 0; if(hitcase==1) hit.flags=0;
         allow=permit; random_value=0x1d4|bit; count=0; n=0;
         expected=*r; want=hit; wantfx=effect; model(&expected,&want,&wantfx,expected_events,&n);
-        st06__func_8011EEBC(r,&hit);
+        st06__St06_step_damage_and_death_fx(r,&hit);
         FT_CHECK(memcmp(r,&expected,sizeof expected)==0); FT_CHECK(memcmp(&hit,&want,sizeof want)==0);
         FT_CHECK(memcmp(&effect,&wantfx,sizeof effect)==0); FT_CHECK(count==n);
         if(count==n) FT_CHECK(memcmp(events,expected_events,n*sizeof(int))==0);

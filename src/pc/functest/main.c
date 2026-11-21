@@ -730,7 +730,7 @@ static const struct {
     {"st19_func_80113460", functest_st19_func_80113460},
     {"st06_Stg_advance_player_entry1", functest_st06_Stg_advance_player_entry1},
     {"st06_Stg_advance_player_entry4", functest_st06_Stg_advance_player_entry4},
-    {"st06_func_8011EEBC", functest_st06_func_8011EEBC},
+    {"st06_St06_step_damage_and_death_fx", functest_st06_St06_step_damage_and_death_fx},
     {"st0e_func_8010E8A0", functest_st0e_func_8010E8A0},
     {"shl_0b_Shl_update_timed_effect", functest_shl_0b_Shl_update_timed_effect},
     {"st12_St12_step_actor_model_matrix", functest_st12_St12_step_actor_model_matrix},

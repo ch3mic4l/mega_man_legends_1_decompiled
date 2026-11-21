@@ -3447,9 +3447,9 @@ void func_8011E7E8(StgRec *r, s32 *buf) {
     func_8002C8CC((u8 *)r, 0x12C, 0x200, 0);
 }
 
-void func_8011EEBC(StgRec *, void *);
+void St06_step_damage_and_death_fx(StgRec *, void *);
 
-/* Moves r along a fixed path stepped on f09: saves pos/fix/rot into pos2/fix2/rot2 and calls func_8011EEBC(r, sub), then slides
+/* Moves r along a fixed path stepped on f09: saves pos/fix/rot into pos2/fix2/rot2 and calls St06_step_damage_and_death_fx(r, sub), then slides
  * along x, arcs round with rsin/rcos, slides along z and resets (f08 += 1), bobbing pos.y from the D_800BBCF8 table (index in sub).
  * Ends by rebuilding fix from pos, calling func_8011F1B4(r) and copying pos to the StgPos at +0xAC. */
 void func_8011EA08(StgRec *r, s32 *sub) {
@@ -3459,7 +3459,7 @@ void func_8011EA08(StgRec *r, s32 *sub) {
     ((StgMove *)r)->pos2 = r->pos;
     ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
     ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
-    func_8011EEBC(r, sub);
+    St06_step_damage_and_death_fx(r, sub);
     switch (r->f09) {
     case 0:
         r->pos.y = -0xC00;
@@ -3513,7 +3513,7 @@ void func_8011EA08(StgRec *r, s32 *sub) {
     *(StgPos *)((u8 *)r + 0xAC) = r->pos; /* PS1-layout */
 }
 
-/* pos2, fix2, rot2 = pos, fix, rot; func_8011EEBC(r, sub). With h = sub as halfwords: h[1] and f56 = (+ 2) & 0xFFF, pos.x = (u32)(rsin(h[1]) * 0xB)
+/* pos2, fix2, rot2 = pos, fix, rot; St06_step_damage_and_death_fx(r, sub). With h = sub as halfwords: h[1] and f56 = (+ 2) & 0xFFF, pos.x = (u32)(rsin(h[1]) * 0xB)
  * >> 4, pos.z = ((rcos(h[1]) * 0xB00) >> 12) + 0x1000, pos.y = ((s16)D_800BBCF8[h[2]] >> 8) - 0xC00, h[2] = (h[2] + 1) & 0x3F. Then f1C, f20,
  * f24 = pos << 16, func_8011F1B4(r), the StgPos at +0xAC = pos. */
 void func_8011ED24(StgRec *r, s32 *sub) {
@@ -3523,7 +3523,7 @@ void func_8011ED24(StgRec *r, s32 *sub) {
     ((StgMove *)r)->pos2 = r->pos;
     ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
     ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
-    func_8011EEBC(r, sub);
+    St06_step_damage_and_death_fx(r, sub);
     h[1] = (h[1] + 2) & 0xFFF;
     r->f56 = (r->f56 + 2) & 0xFFF;
     r->pos.x = (u32)(rsin(h[1]) * 0xB) >> 4;
@@ -3540,7 +3540,7 @@ void func_8011ED24(StgRec *r, s32 *sub) {
 }
 
 #ifdef NON_MATCHING
-/* The hit-point sub-record func_8011EEBC reads (PS1-layout, the element of an array func_8011ED24 walks): a flag halfword, the hit points and their previous value,
+/* The hit-point sub-record St06_step_damage_and_death_fx reads (PS1-layout, the element of an array func_8011ED24 walks): a flag halfword, the hit points and their previous value,
  * the hit word. */
 typedef struct {
     u16 flags;      /* 0x00 */
@@ -3555,7 +3555,7 @@ PS1_LAYOUT(StgHitSub, 0x14);
  * f0C = 0, state = 1, func_8001E3F0(0x1B)), func_8001A050(0xA0, &pos), fB4 = 0x00FFFFFF; without it func_8001A050(0x9B, &pos). State 1: when
  * f0C % 5 is 0, an fx from func_80031618 (kind 5, f2 0x80, f3 0x41, f0D 1) at pos + the Offset_rotate_y(f56, -0x2000) offset + rand() bits;
  * f0C += 1, state += 1 at 0x15. State 2: an fx (kind 1, f2 0xB, f3 3, f0E 0x28, f0C 0, f0D 0, f0F 0xC, f09 = rand() & 0xF) at that offset. */
-void func_8011EEBC(StgRec *rec, void *opaque) {
+void St06_step_damage_and_death_fx(StgRec *rec, void *opaque) {
     StgHitSub *sub = (StgHitSub *)opaque;
     s32 vec[4];
     s16 off[4];
@@ -3633,7 +3633,7 @@ void func_8011EEBC(StgRec *rec, void *opaque) {
 }
 
 #else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011EEBC);
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", St06_step_damage_and_death_fx);
 #endif
 
 /* scale = D_80100474. When state is nonzero: f58 = D_8012B7E4[f0D % 36], f0D += 1. The matrix words f8C..fA8 are set to the identity pattern (0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0), then ScaleMatrix(matrix at +0x8C, scale), RotMatrixY(f56, matrix), RotMatrixZ(f58, matrix). */
