@@ -592,6 +592,9 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1a 0x801058F8` | `MainGate_cue_05_draw_screen_fade` | func | Behaviour (m7-stgsingle3 r1). `D_80131270` cue 5 at 0x8013129C draws screen fade mode one. |
+| `st1a 0x80105BE0` | `MainGate_cue_0B_set_player_flag` | func | Behaviour (m7-stgsingle3 r1). `D_80131270` cue 0x0B at 0x801312CC sets player flag mask 0x02 on entry. |
+| `st1a 0x801064A8` | `MainGate_cue_17_clear_player_flag` | func | Behaviour (m7-stgsingle3 r1). `D_80131270` cue 0x17 at 0x8013132C clears player flag mask 0x02 on entry. |
 | `st1a 0x8010182C` | `MainGate_cue_15_place_linked_actor` | func | Behaviour (m7-stgsingle3 r1). `D_8012F580` group 0 cue 0x15 sets the linked actor’s position and yaw and clears the scene step. |
 | `st1a 0x801021A8` | `MainGate_cue_group1_09_place_linked_actor` | func | Behaviour (m7-stgsingle3 r1). `D_8012F580` group 1 cue 9 sets the linked actor’s position and yaw. |
 | `st1a 0x8010317C` | `MainGate_arena_cue_0D_release_actor_and_fade` | func | Behaviour (m7-stgsingle3 r1). `D_8012FE48` cue 0x0D calls the deferred release and fade helpers at ages zero and 0x78. |

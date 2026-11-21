@@ -242,9 +242,8 @@ void MainGate_cue_04_spawn_fade_actors(StgRec *scene) {
     }
 }
 
-/* Draws fade mode 1 through MainGate_draw_screen_fade. The record is unused;
- * the owning event is unknown. */
-void func_801058F8(StgRec *unused) {
+/* Cue 5 draws screen fade mode one. */
+void MainGate_cue_05_draw_screen_fade(StgRec *unused) {
     MainGate_draw_screen_fade(0x1);
 }
 
@@ -344,9 +343,8 @@ void MainGate_cue_0A_clear_player_flag(StgRec *rec) {
     }
 }
 
-/* At age zero, sets mask 0x02 in the player flag byte.
- * The owning event is unknown. */
-void func_80105BE0(StgRec *rec) {
+/* Cue 0x0B sets mask 0x02 in the player flag byte on entry. */
+void MainGate_cue_0B_set_player_flag(StgRec *rec) {
     if (rec->f10 == 0) {
         ((PL_WORK *)D_800B51B0)->f00 |= 2;
     }
@@ -641,9 +639,8 @@ void MainGate_cue_16_select_player_sequences(StgRec *scene) {
     Stg_sequence_pair_select_second(sequence_index);
 }
 
-/* At age zero, clears mask 0x02 in the player flag byte.
- * The owning event is unknown. */
-void func_801064A8(StgRec *rec) {
+/* Cue 0x17 clears mask 0x02 in the player flag byte on entry. */
+void MainGate_cue_17_clear_player_flag(StgRec *rec) {
     if (rec->f10 == 0) {
         ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
     }

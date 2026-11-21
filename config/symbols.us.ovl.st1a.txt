@@ -128,3 +128,6 @@ MainGate_cue_group1_09_place_linked_actor = 0x801021A8; // type:func
 MainGate_arena_cue_0D_release_actor_and_fade = 0x8010317C; // type:func
 MainGate_cue_group1_0C_start_fade = 0x80102290; // type:func
 MainGate_cue_1C_draw_delayed_flash = 0x80101A8C; // type:func
+MainGate_cue_05_draw_screen_fade = 0x801058F8;
+MainGate_cue_0B_set_player_flag = 0x80105BE0;
+MainGate_cue_17_clear_player_flag = 0x801064A8;
