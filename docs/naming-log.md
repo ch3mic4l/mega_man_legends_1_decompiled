@@ -7378,3 +7378,9 @@ Named `Load_screen_bands_close` at 0x80019210 from entry 5 of D_800821BC and the
   The extern comment and the `docs/naming.md` row already describe both uses.
 - LOGO `func_80011DA8`'s comment and proposal (`Logo_fade_setup`) stay: the orchestrator released m7-names2's LOGO and main
   claim (`docs/claims.md`, row "released 2026-11-21").
+
+## m7-shlname2fix2 r1
+- Applied: support `D_801DC268` `Support_weapon_list_pos` -> `Support_menu_selection` under ruling 18 (user 2026-11-21 02:20,
+  #18: an identifier-only re-rename of an already-named global inside a FAKEMATCH body, PS1 bytes unchanged, the function stays
+  FAKEMATCH). `tools/fakematch.py` accepts it because `config/symbols.us.ovl.support.txt` holds 0x801DC268 under the old name
+  before the `[sym]` commit and under the new one after it.
