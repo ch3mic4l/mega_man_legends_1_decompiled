@@ -87,37 +87,40 @@ void func_8010031C(void) {
 void func_8001E460(s32 a, s32 b, s32 c);
 extern s16 D_800C1CA4[];
 
-/* Chapter 3, area 0. Locks door slot 3 while waiting for flag 0x43 and
- * starts departure scene 0x19 once flag 0x1E is set.
- * Flag 0x7B0 requests transition mode 0 immediately. */
-void St0e_step_cardon_departure(StgRec *scene) {
+/* When the scene flag 0x7B0 is set: func_8001DDE4(0), return. Otherwise a state machine on f04:
+ * case 0: D_800C1CA4[0] = 0, f04 = 1.
+ * case 1: when the scene flag 0x43 is clear: func_8001E460(3, 1, 0), f04 = 2; else f04 = 3.
+ * case 2: when the scene flag 0x43 is set: func_8001E460(3, 0, 0), f04 = 3.
+ * case 3: when the scene flag 0x1E is set: func_8001DDE4(0x19), f04 = 0xFF.
+ * case 0xFF: nothing. */
+void func_80100370(StgRec *rec) {
     if (Sce_flag_test(0x7B0) != 0) {
         func_8001DDE4(0);
         return;
     }
-    switch (scene->f04) {
+    switch (rec->f04) {
     case 0:
         D_800C1CA4[0] = 0;
-        scene->f04 = 1;
+        rec->f04 = 1;
         break;
     case 1:
         if (Sce_flag_test(0x43) == 0) {
             func_8001E460(3, 1, 0);
-            scene->f04 = 2;
+            rec->f04 = 2;
         } else {
-            scene->f04 = 3;
+            rec->f04 = 3;
         }
         break;
     case 2:
         if (Sce_flag_test(0x43) != 0) {
             func_8001E460(3, 0, 0);
-            scene->f04 = 3;
+            rec->f04 = 3;
         }
         break;
     case 3:
         if (Sce_flag_test(0x1E) != 0) {
             func_8001DDE4(0x19);
-            scene->f04 = 0xFF;
+            rec->f04 = 0xFF;
         }
         break;
     case 0xFF: /* the finished state: an empty arm kept so the compare tree takes the original shape (without it the tree is rooted at 1 and 22 lines differ) */

@@ -18,4 +18,3 @@ Stg_reset_cardon_spinning_object = 0x801080AC; // type:func
 Stg_spawn_pass = 0x8010D448; // type:func
 St0e_select_prompt_zone = 0x8010E8A0; // type:func
 St0e_init_scene_actor = 0x80102104; // type:func
-St0e_step_cardon_departure = 0x80100370; // type:func
