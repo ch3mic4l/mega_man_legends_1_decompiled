@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets read off the asm and ps1ram offsets of scratch buffers; every value is generated. */
-/* Equivalence test of the FUNCTIONAL `Stg_track_place_record` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__Stg_track_place_record), and of its st08 copy func_80109FBC (src/ovl/st08/text_801077AC.c, the same asm; functest_st08_func_80109FBC runs the same cases). The expectation is a model written
+/* Equivalence test of the FUNCTIONAL `Stg_track_place_record` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__Stg_track_place_record), and of its st08 copy func_80109FBC (src/ovl/st08/text_801077AC.c, the same asm; functest_st08_Stg_track_place_record runs the same cases). The expectation is a model written
  * from the original asm, instruction by instruction. r = the stage record:
  *
  *   - sign = 1, or -1 when the byte (the word at r+0xCC, an address) + (byte r+0xDA) * 8 + 2 has bit 4;
@@ -26,7 +26,7 @@
 #include <string.h>
 
 void st05__Stg_track_place_record(StgRec *);
-void st08__func_80109FBC(StgRec *);
+void st08__Stg_track_place_record(StgRec *);
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: rsin / rcos read it, and it is zero in the test's RAM until filled (round(4096 * sin), the library's rule) */
 
 #define REC 0x001F0000u
@@ -178,4 +178,4 @@ static void run(void (*fn)(StgRec *)) {
 void functest_st05_Stg_track_place_record(void) { run(st05__Stg_track_place_record); }
 
 /* the st08 copy (func_80109FBC, the same asm): the same model and cases */
-void functest_st08_func_80109FBC(void) { run(st08__func_80109FBC); }
+void functest_st08_Stg_track_place_record(void) { run(st08__Stg_track_place_record); }

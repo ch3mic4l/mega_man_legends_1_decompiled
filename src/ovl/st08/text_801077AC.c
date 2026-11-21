@@ -1461,9 +1461,9 @@ void func_80109B44(StgRec *r, u32 unused) {
 }
 
 void Stg_route_update_speed(u8 *);
-void func_80109FBC(StgRec *);
+void Stg_track_place_record(StgRec *);
 s32 Stg_route_check_entry(u8 *);
-/* Calls Stg_route_update_speed(rec). When the halfword result of Stg_route_check_entry(rec) is 0 it moves the record with func_8002FEA4(rec, f44, 0, 0); otherwise f09 = 2, the halfword at +0xDE += (f44 * 3) >> 5 and func_80109FBC(rec) is called. */
+/* Calls Stg_route_update_speed(rec). When the halfword result of Stg_route_check_entry(rec) is 0 it moves the record with func_8002FEA4(rec, f44, 0, 0); otherwise f09 = 2, the halfword at +0xDE += (f44 * 3) >> 5 and Stg_track_place_record(rec) is called. */
 void func_80109B7C(StgRec *r, u32 unused) {
     Stg_route_update_speed((u8 *)r);
     /* arg0->f44 stays two rereads: a local for it costs 24 differing lines (124 -> 144 B). */
@@ -1473,7 +1473,7 @@ void func_80109B7C(StgRec *r, u32 unused) {
     }
     *((u8 *)r + 0x9) /* PS1-layout */ = 2;
     *(u16 *)((u8 *)r + 0xDE) /* PS1-layout */ = *(u16 *)((u8 *)r + 0xDE) /* PS1-layout */ + ((s32)(r->f44 * 3) >> 5);
-    func_80109FBC(r);
+    Stg_track_place_record(r);
 }
 
 /* The sub-record at 0xCC as func_80109BF8 sees it (PS1-layout: offsets from 0xCC, with the StgRec offsets the same bytes have). */
@@ -1493,7 +1493,7 @@ typedef struct {
 PS1_LAYOUT(StgSubCCCell, 0x1C);
 
 /* Moves a record along its cell track: advances f56/fDE by speed; once fDE passes
-   0x400 it steps to the next cell (sets pos, f1C, f24, f09 = 1), else calls func_80109FBC. */
+   0x400 it steps to the next cell (sets pos, f1C, f24, f09 = 1), else calls Stg_track_place_record. */
 void func_80109BF8(StgRec *rec, u32 unused) {
     s8 side;
     u32 cdir;
@@ -1534,7 +1534,7 @@ void func_80109BF8(StgRec *rec, u32 unused) {
         cell->f12 = 0;
         rec->f09 = 1;
     } else {
-        func_80109FBC(rec);
+        Stg_track_place_record(rec);
     }
 }
 
@@ -1601,7 +1601,7 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", Stg_route_check_entry)
 /* Places the record at the point offset from its centre by a (cos, sin) step of its heading, then snaps it with func_80030150.
  * FUNCTIONAL; equivalence test: src/pc/functest/st05_Stg_track_place_record.c. The st05 copy's C, ported unchanged (same asm). */
 #ifdef NON_MATCHING
-void func_80109FBC(StgRec *rec) {
+void Stg_track_place_record(StgRec *rec) {
     s8 sign = 1;
     u32 cosv; /* unsigned steps preserve the MIPS low-word coordinate updates */
     u32 sinv;
@@ -1631,7 +1631,7 @@ void func_80109FBC(StgRec *rec) {
     rec->f56 = (sub->dir << 10) + sign * (u16)sub->f12;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_80109FBC);
+INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", Stg_track_place_record);
 #endif
 
 /* Updates route speed and acceleration toward the target halfword at fDC; the route entry and distance select braking thresholds and masks 0x01/0x10.
