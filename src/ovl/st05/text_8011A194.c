@@ -872,11 +872,11 @@ typedef struct {
 PS1_LAYOUT(St05Win, 4);
 extern St05Win D_801319D4[16]; /* the windows of x and z */
 void func_8002CA10(void *, s32, s32, s32);
-s32 func_8011D830(StgRec *arg0);
+s32 St05_append_attack_near_objects(StgRec *arg0);
 
 /* The per-frame step of a stage object of the D_80131988 mode table (the twin of St05_actor_shadow_step for D_80130AB8): the previous-frame copies (the animation +0xAD, the position, fixed position and rotation), the 14
  * halfwords at +0x186 (stride 8) set to 0x4210, a random halfword and the square root of +0x80 in the sub-record at +0x440, the mode handler D_80131988[f08], the animation start (func_80032488, or func_800322A8 with the
- * new animation), the effect func_8011D830 with sub flag 8, the window of D_801319D4 the player (+0xEC, 0..16) and the object (+0xED, 0..3) stand in, and with sub flags 0x100 and 0x80 the shadow draws
+ * new animation), the effect St05_append_attack_near_objects with sub flag 8, the window of D_801319D4 the player (+0xEC, 0..16) and the object (+0xED, 0..3) stand in, and with sub flags 0x100 and 0x80 the shadow draws
  * (func_8002CA10) at the f180 vectors 0 and 3, 6, 9, 12 lifted by 0x1E0 and 0xA0. Reached after a poke (f09 := 4, f0A := 0 on a D_80132190 object, T9zk): func_80017094's object loop then runs it for another record. */
 /* ObjCall handler (objhdr.h): the slot loop of func_80017094 calls it with the record as an ObjHdr. */
 void func_8011A9EC(ObjHdr *h) {
@@ -915,7 +915,7 @@ void func_8011A9EC(ObjHdr *h) {
         func_800322A8((u8 *)obj, prev, obj->fA4);
     }
     if (*(u16 *)sub & 8) {
-        func_8011D830(obj);
+        St05_append_attack_near_objects(obj);
     }
     px = (s16)pl->pos.x >> 9;
     for (i = 0; i < 16; i++) {
@@ -2394,33 +2394,30 @@ void func_8011D6F8(StgRec *obj) {
 }
 
 
-/* Registers eight damage areas and one more for the record (always returns 1). The halfword +0x448 is first set from the
- * byte +0xA of the entry that the table D_8009884C holds at the record's f02. For each i from 0 to 7 the 8 bytes at
- * +0x198 + i * 0x18 (i below 4) or +0x130 + i * 0x18 are copied to +0x4F0 and passed to func_800341BC(+0x4F0, 0xC8, 0,
- * 0x8000, f01, +0x450 + i * 16, halfword +0x448 | 0x4880000, 0x800000, 0). Last the 8 bytes at +0x180 are copied to
- * +0x4F0, the halfwords +0x4F0 and +0x4F4 get rsin and rcos of (f56 + 0x800) >> 5 added, and func_800341BC is called
- * once more with +0x4D0 as its record. */
-s32 func_8011D830(StgRec *obj) {
-    u8 *s = (u8 *)obj + 0x440; /* PS1-layout: the effect sub-record */
-    /* NEEDED (formlint): local `i`: s16 -> s32: 77 differing lines, size 476 -> 452 B. */
-    s16 i; /* halfword index: the asm re-extends it (sll/sra 16) each pass */
+/* Appends eight near-object rows from the actor vectors, then one from
+ * the forward projection. The model entry supplies the hit value
+ * for each row. The actor update enables this with sub-record flag 8. */
+s32 St05_append_attack_near_objects(StgRec *obj) {
+    u8 *effect = (u8 *)obj + 0x440; /* PS1-layout: the effect sub-record */
+    /* NEEDED (formlint): local `row`: s16 -> s32: 77 differing lines, size 476 -> 452 B. */
+    s16 row; /* halfword index: the asm re-extends it (sll/sra 16) each pass */
 
-    *(s16 *)(s + 8) = PS1_P(u8, *PS1_P(u32, D_8009884C + obj->f02 * 4))[0xA]; /* PS1-layout */
-    for (i = 0; i < 8; i++) {
-        /* e is formed in each arm: one shared pointer is hoisted and the addu operands swap */
-        if (i < 4) {
-            u8 *e = (u8 *)obj + i * 0x18;
-            *(St05P8 *)(s + 0xB0) = *(St05P8 *)(e + 0x198); /* PS1-layout */
+    *(s16 *)(effect + 8) = PS1_P(u8, *PS1_P(u32, D_8009884C + obj->f02 * 4))[0xA]; /* PS1-layout */
+    for (row = 0; row < 8; row++) {
+        /* vector_source is formed in each arm: one shared pointer is hoisted and the addu operands swap */
+        if (row < 4) {
+            u8 *vector_source = (u8 *)obj + row * 0x18;
+            *(St05P8 *)(effect + 0xB0) = *(St05P8 *)(vector_source + 0x198); /* PS1-layout */
         } else {
-            u8 *e = (u8 *)obj + i * 0x18;
-            *(St05P8 *)(s + 0xB0) = *(St05P8 *)(e + 0x130); /* PS1-layout */
+            u8 *vector_source = (u8 *)obj + row * 0x18;
+            *(St05P8 *)(effect + 0xB0) = *(St05P8 *)(vector_source + 0x130); /* PS1-layout */
         }
-        func_800341BC(s + 0xB0 /* PS1-layout */, 0xC8, 0, 0x8000, obj->f01, s + 0x10 /* PS1-layout */ + i * 16, *(u16 *)(s + 8) /* PS1-layout */ | 0x4880000, 0x800000, 0);
+        func_800341BC(effect + 0xB0 /* PS1-layout */, 0xC8, 0, 0x8000, obj->f01, effect + 0x10 /* PS1-layout */ + row * 16, *(u16 *)(effect + 8) /* PS1-layout */ | 0x4880000, 0x800000, 0);
     }
-    *(St05P8 *)(s + 0xB0) = *(St05P8 *)((u8 *)obj + 0x180); /* PS1-layout */
-    *(u16 *)(s + 0xB0) += rsin(obj->f56 + 0x800) >> 5; /* PS1-layout */
-    *(u16 *)(s + 0xB4) += rcos(obj->f56 + 0x800) >> 5; /* PS1-layout */
-    func_800341BC(s + 0xB0 /* PS1-layout */, 0xC8, 0, 0x8000, obj->f01, s + 0x90 /* PS1-layout */, *(u16 *)(s + 8) /* PS1-layout */ | 0x4880000, 0x800000, 0);
+    *(St05P8 *)(effect + 0xB0) = *(St05P8 *)((u8 *)obj + 0x180); /* PS1-layout */
+    *(u16 *)(effect + 0xB0) += rsin(obj->f56 + 0x800) >> 5; /* PS1-layout */
+    *(u16 *)(effect + 0xB4) += rcos(obj->f56 + 0x800) >> 5; /* PS1-layout */
+    func_800341BC(effect + 0xB0 /* PS1-layout */, 0xC8, 0, 0x8000, obj->f01, effect + 0x90 /* PS1-layout */, *(u16 *)(effect + 8) /* PS1-layout */ | 0x4880000, 0x800000, 0);
     return 1;
 }
 

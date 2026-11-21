@@ -5033,3 +5033,4 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st05:func_8012C4F4` | `St05_step_message_36` | func | Behaviour (m7-stgsingle9 r1). D_80137A80[3]; opening message 0x36 and D_80138018 gate the course follow-up. |
 | `st05:func_8012C830` | `St05_step_message_4D` | func | Behaviour (m7-stgsingle9 r1). D_80137A80[5]; opening message 0x4D and the course-indexed scene flag precede the same follow-up sequence. |
 | `st0b:func_80114838` | `St0b_init_matrix_effect` | func | Behaviour (m7-stgsingle9 r1). D_8011BD50[0] via func_801147FC. Initializes the effect variant through func_8002F9C4, seeds the scale words and selects the next effect state. |
+| `st05:func_8011D830` | `St05_append_attack_near_objects` | func | Behaviour (m7-stgsingle9 r1). func_8011A9EC calls with sub flag 8. It passes eight actor vectors and one yaw-offset vector to func_800341BC, which appends entries to D_800A2F48 in main/nearobj_table.c. |
