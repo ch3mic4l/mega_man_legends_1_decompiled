@@ -969,9 +969,9 @@ void St17_step_orbit_to_sound_cue(StgRec *obj) {
     c->f02 = c->f02 - 1;
 }
 
-void func_8010B968(StgRec *arg0);
+void St17_step_kind_01_spread_spawns(StgRec *arg0);
 
-/* Move the object and run func_8010B968 while its +0x4E2 timer counts down.
+/* Move the object and run St17_step_kind_01_spread_spawns while its +0x4E2 timer counts down.
  * At zero, save and offset a position, reset the timer and advance state.
  * The object kind is not identified. */
 void func_8010AE0C(StgRec *obj) {
@@ -993,7 +993,7 @@ void func_8010AE0C(StgRec *obj) {
         obj->state++; /* state = state + 1 changes the load order of the byte and the halfword (8 lines in the twin func_8010AB78) */
         return;
     }
-    func_8010B968(obj);
+    St17_step_kind_01_spread_spawns(obj);
     c->f02 = c->f02 - 1;
 }
 
@@ -1113,10 +1113,10 @@ void func_8010B290(StgRec *obj) {
 }
 
 extern s8 D_8011BD38[];
-void func_8010BC00(StgRec *arg0);
+void St17_step_point_5_spawn_pair(StgRec *arg0);
 
 /* Offset object height through D_8011BD38 while counting down +0x4E2 and calling
- * func_8010BC00. At zero, set movement fields, play sound 0x1A8 and advance state.
+ * St17_step_point_5_spawn_pair. At zero, set movement fields, play sound 0x1A8 and advance state.
  * The object and height table are not identified. */
 void func_8010B300(StgRec *obj) {
     s16 timer;
@@ -1137,7 +1137,7 @@ void func_8010B300(StgRec *obj) {
     height = obj->pos.y + D_8011BD38[timer & 0xF];
     obj->pos.y = height;
     obj->f20 = (u32) height << 0x10;
-    func_8010BC00(obj);
+    St17_step_point_5_spawn_pair(obj);
     *(s16 *)((u8 *)obj + 0x4E2) /* PS1-layout */ -= 1;
 }
 
@@ -1376,38 +1376,37 @@ void func_8010B7A4(u8 *record_bytes) {
     }
 }
 
-void func_8010BA40(StgRec *obj, s32 slot, s32 angle_idx);
+void St17_spawn_kind_01_spread_record(StgRec *obj, s32 slot, s32 angle_idx);
 
-/* At or below the f80 threshold, count down +0x4E4 and periodically call
- * func_8010BA40 twice with a value chosen from f80 thresholds, then play sound 0x1A5.
- * The meaning of f80 and the spawned records is not identified. */
-void func_8010B968(StgRec *obj) {
-    s32 spawn_value;
-    u32 hp;
-    /* NEEDED (formlint plain variants): local cnt: s16 -> s32: 14 differing lines, size 216 -> 212
+/* Uses the actor threshold to pick a spread and periodically spawns
+ * one moving record on each side. Plays sound 0x1A5 for each pair. */
+void St17_step_kind_01_spread_spawns(StgRec *actor) {
+    s32 spread;
+    u32 life;
+    /* NEEDED (formlint plain variants): local timer: s16 -> s32: 14 differing lines, size 216 -> 212
      * B.
      */
-    s16 cnt;
+    s16 timer;
 
-    if ((u32)obj->f80 <= 0xF42400U) {
-        cnt = ((StgCursor *)((u8 *)obj + 0x4E0))->f04; /* PS1-layout */
-        if (cnt == 0) {
-            ((StgCursor *)((u8 *)obj + 0x4E0))->f04 = 2; /* PS1-layout */
+    if ((u32)actor->f80 <= 0xF42400U) {
+        timer = ((StgCursor *)((u8 *)actor + 0x4E0))->f04; /* PS1-layout */
+        if (timer == 0) {
+            ((StgCursor *)((u8 *)actor + 0x4E0))->f04 = 2; /* PS1-layout */
             /* store first, then a fresh unsigned read of the word: kept for the match (no fold with the compare above) */
-            hp = (u32)obj->f80;
-            spawn_value = hp <= 0x53EC60U;
-            if (hp <= 0x557300U) {
-                spawn_value = 2;
+            life = (u32)actor->f80;
+            spread = life <= 0x53EC60U;
+            if (life <= 0x557300U) {
+                spread = 2;
             }
-            if (hp <= 0x225510U) {
-                spawn_value = 3;
+            if (life <= 0x225510U) {
+                spread = 3;
             }
-            func_8010BA40(obj, 0, spawn_value);
-            func_8010BA40(obj, 1, spawn_value);
+            St17_spawn_kind_01_spread_record(actor, 0, spread);
+            St17_spawn_kind_01_spread_record(actor, 1, spread);
             func_8001A008(0x1A5, 0, 0);
             return;
         }
-        ((StgCursor *)((u8 *)obj + 0x4E0))->f04 = cnt - 1; /* PS1-layout */
+        ((StgCursor *)((u8 *)actor + 0x4E0))->f04 = timer - 1; /* PS1-layout */
     }
 }
 
@@ -1418,59 +1417,58 @@ extern s16 D_8011BD64[4];
 extern s16 D_8011BD6C[4];
 extern s16 D_8011BD6E[3];
 
-/* Spawns a moving record from the func_80031518 pool at the f180 point of obj that slot
- * picks, aimed along f56 turned by the D_8011BD64 spread (Offset_rotate_y, func_80030150)
- * and placed with func_8002FFC4. Writes only the new record; nothing when the pool is empty. */
-void func_8010BA40(StgRec *obj, s32 slot, s32 angle_idx) {
-    StgPos32Arr offs;
-    StgPosArr pt;
-    StgRec *o;
+/* Spawns a moving kind-01 record from the selected actor attachment.
+ * Its initial heading offsets left or right by the selected spread. */
+void St17_spawn_kind_01_spread_record(StgRec *actor, s32 slot, s32 spread) {
+    StgPos32Arr offset;
+    StgPosArr velocity;
+    StgRec *spawned;
 
     /* the call is written in each arm: a shared angle local compiles to a shorter sequence */
     if (slot == 0) {
-        Offset_rotate_y(offs.values, (obj->f56 - D_8011BD64[angle_idx]) & 0xFFF, 0x400, 0, 0);
+        Offset_rotate_y(offset.values, (actor->f56 - D_8011BD64[spread]) & 0xFFF, 0x400, 0, 0);
     } else {
-        Offset_rotate_y(offs.values, (obj->f56 + D_8011BD64[angle_idx]) & 0xFFF, 0x400, 0, 0);
+        Offset_rotate_y(offset.values, (actor->f56 + D_8011BD64[spread]) & 0xFFF, 0x400, 0, 0);
     }
-    func_80030150(offs.values, pt.values);
-    o = (StgRec *)func_80031518();
-    if (o != NULL) {
-        o->f00 = 3;
-        o->f02 = 1;
-        o->f04 = 0;
-        o->f0F = 4;
-        o->pos.x = obj->f180[D_8011BD60[slot]].vx;
-        o->pos.y = obj->f180[D_8011BD60[slot]].vy - 8;
-        o->pos.z = obj->f180[D_8011BD60[slot]].vz;
-        o->f1C = (u32)(s32)o->pos.x << 0x10;
-        o->f20 = (u32)(s32)o->pos.y << 0x10;
-        o->f24 = (u32)(s32)o->pos.z << 0x10;
-        func_8002FFC4(((StgMotionArr *)o)->pos.values, ((StgMotionArr *)o)->fix.values, obj->f56, D_8011BD6C[slot * 2], 0, D_8011BD6E[slot * 2]);
-        o->f44 = (u32)(s32)pt.point.x << 8;
-        o->f46 = 0x3000;
-        o->f48 = (u32)(s32)pt.point.z << 8;
-        o->f4C = 0;
-        o->f4E = 0;
-        o->f50 = 0;
+    func_80030150(offset.values, velocity.values);
+    spawned = (StgRec *)func_80031518();
+    if (spawned != NULL) {
+        spawned->f00 = 3;
+        spawned->f02 = 1;
+        spawned->f04 = 0;
+        spawned->f0F = 4;
+        spawned->pos.x = actor->f180[D_8011BD60[slot]].vx;
+        spawned->pos.y = actor->f180[D_8011BD60[slot]].vy - 8;
+        spawned->pos.z = actor->f180[D_8011BD60[slot]].vz;
+        spawned->f1C = (u32)(s32)spawned->pos.x << 0x10;
+        spawned->f20 = (u32)(s32)spawned->pos.y << 0x10;
+        spawned->f24 = (u32)(s32)spawned->pos.z << 0x10;
+        func_8002FFC4(((StgMotionArr *)spawned)->pos.values, ((StgMotionArr *)spawned)->fix.values, actor->f56, D_8011BD6C[slot * 2], 0, D_8011BD6E[slot * 2]);
+        spawned->f44 = (u32)(s32)velocity.point.x << 8;
+        spawned->f46 = 0x3000;
+        spawned->f48 = (u32)(s32)velocity.point.z << 8;
+        spawned->f4C = 0;
+        spawned->f4E = 0;
+        spawned->f50 = 0;
     }
 }
 
 void St17_spawn_at_actor_point_5(StgRec *actor, s32 placement);
 
-/* Count down sub-record f04 and periodically call St17_spawn_at_actor_point_5 for two indices,
- * advance f06 modulo four and play sound 0x1A9. The object kind is unknown. */
-void func_8010BC00(StgRec *obj) {
-    StgTabRec *tab = (StgTabRec *)obj->f4E0; /* PS1-layout */
+/* When the spawn timer reaches zero, emits a pair at actor point 5
+ * and advances the four-position cycle. Plays sound 0x1A9 for each pair. */
+void St17_step_point_5_spawn_pair(StgRec *actor) {
+    StgTabRec *cursor = (StgTabRec *)actor->f4E0; /* PS1-layout */
 
-    if (tab->f04 == 0) {
-        tab->f04 = 2;
-        St17_spawn_at_actor_point_5(obj, tab->f06);
-        St17_spawn_at_actor_point_5(obj, tab->f06 + 4);
-        tab->f06 = (tab->f06 + 1) & 3;
+    if (cursor->f04 == 0) {
+        cursor->f04 = 2;
+        St17_spawn_at_actor_point_5(actor, cursor->f06);
+        St17_spawn_at_actor_point_5(actor, cursor->f06 + 4);
+        cursor->f06 = (cursor->f06 + 1) & 3;
         func_8001A008(0x1A9, 0, 0);
         return;
     }
-    tab->f04 -= 1;
+    cursor->f04 -= 1;
 }
 
 /* One table of eight (x, y) halfword pairs at 0x8011BD74 (32 bytes) that the data split cuts into D_8011BD74 (the first halfword) and D_8011BD76

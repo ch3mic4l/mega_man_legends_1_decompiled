@@ -5128,3 +5128,6 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st1a 0x8010C254` | `MainGate_step_scene_14_actor_clips` | func | Behaviour (m7-stgsingle10 r1). Called each update by MainGate_step_scene_14_actor after processing the scene 14 cues. |
 | `st1a 0x8011146C` | `MainGate_step_two_cursor_scene_actor` | func | Behaviour (m7-stgsingle10 r1). D_8012D638[0] dispatches this actor. D_80131F80 supplies the state callback and func_80111C40 reads the two cursor strings. |
 | `st1a 0x801115A0` | `MainGate_init_two_cursor_scene_actor` | func | Behaviour (m7-stgsingle10 r1). D_80131F80[0] is the initialization step of the actor selected by D_8012D638[0]. |
+| `st17 0x8010BC00` | `St17_step_point_5_spawn_pair` | func | Behaviour (m7-stgsingle10 r1). The nonzero-timer path of 0x8010B300 calls this step. St17_spawn_at_actor_point_5 takes placement i and i + 4. |
+| `st17 0x8010BA40` | `St17_spawn_kind_01_spread_record` | func | Behaviour (m7-stgsingle10 r1). 0x8010B968 supplies slots 0 and 1 and a bounded D_8011BD64 index. D_8011BD60 selects the attachment. |
+| `st17 0x8010B968` | `St17_step_kind_01_spread_spawns` | func | Behaviour (m7-stgsingle10 r1). The timer branch at 0x8010AE0C calls this step. 0x8010A530 seeds the actor life and the +0x4E4 timer. |
