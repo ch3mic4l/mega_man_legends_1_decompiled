@@ -1345,6 +1345,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle10 r1: st17 `text_8010702C.c` gated animation actor at 80108864 | in progress |
 | lane4 | m7-stgsingle10 r1: st15 `text.c` tied epilogue actor cues 8010031C/801004EC | in progress |
 | lane4 | m7-stgsingle10 r1: st16 `text.c` first-tick linked actor request 80100A08 | in progress |
+| lane4 | m7-stgsingle10 r1: Flutter scene 48 controller 80101CB0 and scene 49 initializer 801021BC in st1b `text.c`, declaration and call site in 801022D4 only | in progress |
 
 ## Coordination point: `game_80037534.c`
 
