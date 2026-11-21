@@ -412,7 +412,7 @@ void functest_st08_func_8010B0A0(void);
 void functest_st19_func_80111458(void);
 void functest_st10_func_80103010(void);
 void functest_func_8002DC84(void);
-void functest_st03_func_8010D400(void);
+void functest_st03_Stg_face_near_obj_step(void);
 void functest_st05_Stg_step_title_continue(void);
 void functest_st05_func_80118DE0(void);
 void functest_st05_St05_actor_shadow_step(void);

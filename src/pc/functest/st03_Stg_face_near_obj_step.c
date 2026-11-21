@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets, pool addresses and strides derived by hand from the asm and from func_80036294. */
-/* Equivalence test of the FUNCTIONAL `func_8010D400` of the st03 overlay (src/ovl/st03/text_8010CD68.c; the C symbol of the PC build is st03__func_8010D400; m7-card-t9zz). It is entry 2 of the
+/* Equivalence test of the FUNCTIONAL `Stg_face_near_obj_step` of the st03 overlay (src/ovl/st03/text_8010CD68.c; the C symbol of the PC build is st03__Stg_face_near_obj_step; m7-card-t9zz). It is entry 2 of the
  * state-handler table D_80117110 (the table holds 0x8010D404, the word after the `nop` that starts the asm: tools/pc/closure.py, R4_ENTRY_ALIASES) and is also called by func_80105178 when the
- * stage is 5. The asm from 0x8010D404 (func_8010D400.s of the matching build's split), with R the record in a0:
+ * stage is 5. The asm from 0x8010D404 (Stg_face_near_obj_step.s of the matching build's split), with R the record in a0:
  *   - s0 = R, s1 = R + 0x348; v0 = lbu R+0x0A [the state byte]: 0 goes to the start block, 1 straight to the common block, anything else (also 0x80..0xFF) returns with nothing read or written;
  *   - the start block: the byte +0x0A = state + 1 (= 1), the byte +0xAC = 0, the halfword +0x64 = 0x20; then the common block;
  *   - the common block: o = func_80036294(lb R+0x0C) (the object a near-object id names: the id's class picks the pool, its low bits the slot); the 8 bytes at o+0x14 are copied (lwl/lwr, then
@@ -28,7 +28,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void st03__func_8010D400(StgRec *rec);
+void st03__Stg_face_near_obj_step(StgRec *rec);
 
 #define O_REC 0x00124000u /* the record */
 #define REC_LEN 0x400u
@@ -187,7 +187,7 @@ static int image_ok(void) {
 static void report(const Case *c, const char *why) {
     u32 k;
 
-    fprintf(stderr, "st03 func_8010D400(%s) base 0x%X state 0x%02X id 0x%02X f56 0x%04X f64 0x%04X ret %d scr %d/0x%04X: %s\n", c->name, (unsigned)c->base, c->state, c->id, c->f56, c->f64,
+    fprintf(stderr, "st03 Stg_face_near_obj_step(%s) base 0x%X state 0x%02X id 0x%02X f56 0x%04X f64 0x%04X ret %d scr %d/0x%04X: %s\n", c->name, (unsigned)c->base, c->state, c->id, c->f56, c->f64,
             (int)c->ret, c->scribble, c->scr, why);
     for (k = 0; k < PS1_RAM_SIZE; k++)
         if (ps1ram[k] != want_ram[k]) {
@@ -209,7 +209,7 @@ static int run_case(const Case *c) {
     hk.scribble = c->scribble;
     hk.scr = c->scr;
     hk.rec = c->base;
-    st03__func_8010D400((StgRec *)(ps1ram + c->base));
+    st03__Stg_face_near_obj_step((StgRec *)(ps1ram + c->base));
     ok = image_ok() && hk.calls == calls;
     if (!ok) {
         report(c, "image or call count differs");
@@ -277,7 +277,7 @@ static void run_other_states(u32 base) {
     }
 }
 
-void functest_st03_func_8010D400(void) {
+void functest_st03_Stg_face_near_obj_step(void) {
     /* six combinations of (+0x56, +0x64, result, scribble): wrap, negative result, a full-range result, a scribbled +0x56, the signed-limit case and the limit's low bits */
     static const struct {
         u16 f56, f64;

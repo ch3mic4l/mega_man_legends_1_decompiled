@@ -1487,7 +1487,7 @@ The naming rows are in `docs/naming.md` ("T9zy"); the review-style lint fixes (`
 
 **Checks [M].** `make check` green (251 files byte-identical) and `make pc-check` clean (221 files, 22 acknowledged) after the last code commit; full `make pc-test` PASS (263 functions, 36,486,905 functest checks, pc-cardtest 12,110 checks); `make pc-san-test` once on the final tree: PASS (22 programs, 12 negative controls, 841 s); tablecheck, base `6377212e` against head, whole tree: 610 findings at both, 0 new, 0 gone; `formlint --range 6377212e` clean; `extentlint --range 6377212e HEAD` 0 hits; `git diff --check` clean.
 
-### T9zz: the card route walked again, st03 `func_8010D400` and the camera-start pair (m7-card-t9zz: `st03:func_8010D400`, `st0c:func_80100C18`, `st0c:Stg_player_in_front_box`, `main:Camera_move_start_scene_hold`, `Camera_move_end_scene_restore`; five of the six allowed)
+### T9zz: the card route walked again, st03 `func_8010D400` and the camera-start pair (m7-card-t9zz: `st03:Stg_face_near_obj_step`, `st0c:func_80100C18`, `st0c:Stg_player_in_front_box`, `main:Camera_move_start_scene_hold`, `Camera_move_end_scene_restore`; five of the six allowed)
 
 Evidence tags as in T9p. Walks as in T9zx / T9zy (`build/t9zw/walk.sh`: the stage-3 card `t9a_s3`, `gen.py` walks of 200 legs, 120,000 frames; `par.sh` runs the `mix` profile, `parj.sh` the `jump` profile).
 
@@ -1495,8 +1495,8 @@ Evidence tags as in T9p. Walks as in T9zx / T9zy (`build/t9zw/walk.sh`: the stag
 
 | After converting | Route | Stop | Notes |
 |---|---|---|---|
-| (the t9zy tree) | mix 363 | `0x8010D404` is not a function entry of overlay st03 (SIGABRT in `pc_ps1_fn`) | not a missing function: the table entry `D_80117110[2]` points one word into `st03:func_8010D400`, past the `nop` it shares with `func_8010D3E4`'s `jr` delay slot. Fixed with `R4_ENTRY_ALIASES` in `tools/pc/closure.py` (a second R4 entry for a function), then the function itself became the stop |
-| the alias | mix 363 | `st03:func_8010D400` (192 B asm) | FUNCTIONAL with a functest (`docs/hard-ptrorder.md`) |
+| (the t9zy tree) | mix 363 | `0x8010D404` is not a function entry of overlay st03 (SIGABRT in `pc_ps1_fn`) | not a missing function: the table entry `D_80117110[2]` points one word into `st03:Stg_face_near_obj_step`, past the `nop` it shares with `func_8010D3E4`'s `jr` delay slot. Fixed with `R4_ENTRY_ALIASES` in `tools/pc/closure.py` (a second R4 entry for a function), then the function itself became the stop |
+| the alias | mix 363 | `st03:Stg_face_near_obj_step` (192 B asm) | FUNCTIONAL with a functest (`docs/hard-ptrorder.md`) |
 | `func_8010D400` | mix 351, jump 364 | `st0c:func_80100C18` (464 B) | the draw set-up of the title entry the scene byte selects, the sibling of st12's `func_8010023C` and st03's `func_80100524`. MATCHING (the player pointer is taken after the 0x48 store; taken earlier it lands in `s0`) |
 | `func_80100C18` | mix 351, jump 364 | `st0c:Stg_player_in_front_box` (168 B) | the box test in front of an object, the twin of st05's `Stg_player_in_front_box`. MATCHING (the same C) |
 | `func_80105620` | mix 432 | `main:Camera_move_start_scene_hold` (80 B) | `Camera_move_start` with the scene bytes `D_800C4C49` / `D_800C4C48` saved in `D_80098674` / `D_80098670` first. MATCHING (permuter score 0: a zero index variable for the load of `D_800C4C48`, so that the load does not share the store's address) |
@@ -1506,7 +1506,7 @@ Walks of the mix seeds 351..482 and the jump seeds 364 and 381..482 reached 120,
 
 | # | Function | Size | Tier | Test | Commit |
 |---|---|---|---|---|---|
-| 1 | `st03:func_8010D400` | 192 B asm, 168 B C | FUNCTIONAL (22 differing lines: the shared `nop`, the tail address kept in `s1`) | `src/pc/functest/st03_func_8010D400.c` (24 of 24 mutants killed) | `0a7a68bc` (alias `886d70aa`, lint `c62edd31`) |
+| 1 | `st03:Stg_face_near_obj_step` | 192 B asm, 168 B C | FUNCTIONAL (22 differing lines: the shared `nop`, the tail address kept in `s1`) | `src/pc/functest/st03_Stg_face_near_obj_step.c` (24 of 24 mutants killed) | `0a7a68bc` (alias `886d70aa`, lint `c62edd31`) |
 | 2 | `st0c:func_80100C18` | 464 B | MATCHING | none | `d433db6f` |
 | 3 | `st0c:Stg_player_in_front_box` | 168 B | MATCHING | none | `9e2f4fbb` |
 | 4 | `main:Camera_move_start_scene_hold` | 80 B | MATCHING (a zero index variable and an `int` local for 0xFF) | none | `b31782d8` (callers `a2d0921a`) |
@@ -1522,7 +1522,7 @@ Evidence tags as in T9p. Walks as in T9zz (`build/t9zw/walk.sh`, card `t9a_s3`, 
 
 **Walks [M]: 152 walks, every one reached 120,000 frames with 0 missing and no stop.** `menu` 483..514, `shoot` 483..514, `mix` 483..538, `jump` 483..514 (seeds 483..498 of each profile and `mix` 483..514 on the tree of the st0d commit `bdb3f6f6`, the rest on the final tree `4e296e31`). With the t9zz walks (mix 351..482, jump 364 and 381..482) the stage-3 card route has no stop left in 400+ seeds of four profiles; further walks need a new input idea (other starts: the stage 1/2 cards) rather than more seeds of these profiles.
 
-**Done:** `st0d` `func_8010757C`'s look buffer is four words with `PS1_RESIDUE` (`bdb3f6f6`); `func_80103AB0` / `func_80103BA0` are `FUNCTEST_OVL_DOUBLES` entries (`tools/pc/configure_pc.py`; `FTG_ST03_AB0` / `FTG_ST03_BA0` in `src/pc/functest/wraps.c`) and `st03_func_80100BF8`'s functest logs their calls instead of running them (`4700c505`; 23,532 checks, 25 flawed models rejected, 44 of 44 hand mutants of the C killed: `.team/m7-card-t9zz2-mutants/results80100BF8.txt`; the two functions' own bodies are MATCHING C and lose this test's coverage of their effects). The t9zz review round: the `Camera_move_start` functest gains the st0d caller (`5ed2807d`: passes plain and under ASan with four words, fails with `s32 v[3]`: the `camw(0x94) == 0` check, and ASan `stack-buffer-overflow, READ of size 16`), and the three renames are applied (`Stg_player_in_front_box` in st0c, `Camera_move_start_scene_hold`, `Camera_move_end_scene_restore`) with their callers' formlint findings resolved (`2b72b7a9`, `6715f643`, `565888a9`, `4e296e31`; the proposed name `Stg_face_near_obj_step` for `st03:func_8010D400`, `5f70e5be`).
+**Done:** `st0d` `func_8010757C`'s look buffer is four words with `PS1_RESIDUE` (`bdb3f6f6`); `func_80103AB0` / `func_80103BA0` are `FUNCTEST_OVL_DOUBLES` entries (`tools/pc/configure_pc.py`; `FTG_ST03_AB0` / `FTG_ST03_BA0` in `src/pc/functest/wraps.c`) and `st03_func_80100BF8`'s functest logs their calls instead of running them (`4700c505`; 23,532 checks, 25 flawed models rejected, 44 of 44 hand mutants of the C killed: `.team/m7-card-t9zz2-mutants/results80100BF8.txt`; the two functions' own bodies are MATCHING C and lose this test's coverage of their effects). The t9zz review round: the `Camera_move_start` functest gains the st0d caller (`5ed2807d`: passes plain and under ASan with four words, fails with `s32 v[3]`: the `camw(0x94) == 0` check, and ASan `stack-buffer-overflow, READ of size 16`), and the three renames are applied (`Stg_player_in_front_box` in st0c, `Camera_move_start_scene_hold`, `Camera_move_end_scene_restore`) with their callers' formlint findings resolved (`2b72b7a9`, `6715f643`, `565888a9`, `4e296e31`; the proposed name `Stg_face_near_obj_step` for `st03:Stg_face_near_obj_step`, `5f70e5be`).
 
 ### T9zz3: new starts, the stage-2 start scene and the `SquareRoot0` stop (m7-card-t9zz3: `st02:Stg_scene_step_start`; one function, and the `SquareRoot0` stop recorded)
 

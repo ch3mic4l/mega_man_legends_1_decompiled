@@ -410,11 +410,11 @@ void func_80104FF4(StgHdlRec *ctl) {
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_8010D400(StgRec *);
+void Stg_face_near_obj_step(StgRec *);
 extern u32 D_80116864[];
 extern u16 Game_stage;
 
-/* Per frame: when Game_stage is 5, calls func_8010D400(rec) and returns. Otherwise copies fAC to
+/* Per frame: when Game_stage is 5, calls Stg_face_near_obj_step(rec) and returns. Otherwise copies fAC to
  * fAD, saves pos, fix and rot into pos2, fix2 and rot2, sets f15E = 0x4210, stores rand() in the
  * halfword sub.f2 and calls D_80116864[f08](rec). Then calls func_800322A8(rec, fAC, 0) if fAD
  * differs from fAC, else func_80032488(rec). Calls func_8002C8CC(rec, 0x30, 0x200, 0) when f00
@@ -427,7 +427,7 @@ void func_80105178(StgRec *rec) {
     u8 cur; /* codegen: a u32 or an s32 local each gives 2 differing lines (formlint) */
 
     if (Game_stage == STAGE_AREA(STAGE_DOWNTOWN, 0)) {
-        func_8010D400(rec);
+        Stg_face_near_obj_step(rec);
         return;
     }
     rec->fAD = rec->fAC;
