@@ -1367,13 +1367,13 @@ void func_80063BC8(s32, s32, s32, s32);
  * Always then f56 = (f56 + (s16)func_80031BEC(pos, the vector at player +0x14, f56, sub.f6)) &
  * 0xFFF. */
 void Stg_near_mode7_request_post(StgRec *rec) {
-    u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0; /* Player_work */
 
     if (func_8003A13C() == 0) {
         func_80063BC8((s32)PS1_A(&rec->pos), 0xD, 0, (u8)rec->f0C);
         rec->sub.cnt++;
     }
-    rec->f56 = (rec->f56 + (s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl[0x14], rec->f56, rec->sub.f6)) & 0xFFF;
+    rec->f56 = (rec->f56 + (s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, rec->sub.f6)) & 0xFFF;
 }
 
 s32 Camera_move_end_scene_restore(void);
