@@ -74,7 +74,7 @@ void func_80101070(s32, s32);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_80100AF8(StgRec *arg0);
-void func_80101110();
+void func_80101110(u8 r, u8 g, u8 b, u16 t);
 extern u8 D_80119D04;
 void func_80100C34(StgHdlRec *h);
 void func_80100CAC(StgHdlRec *h);
