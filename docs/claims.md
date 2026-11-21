@@ -1045,6 +1045,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle3 r1: st17 `text_8010C36C.c` Z velocity callback `func_8010C6DC` | in progress |
 | lane4 | m7-stgsingle3 r1: st16 `text_80100F68.c` flight vertex steppers, paired model setup callbacks, and phase loops above the lane6 animation sections, including their PC fixtures and wrappers | in progress |
 | lane4 | m7-stgsingle3 r1: st16 `text.c` flight request and linked-actor cues (`func_80100424`, `func_80100498`, `func_801004D0`, `func_80100560`, `func_80100B24`) | in progress |
+| lane4 | m7-stgsingle3 r1: st16 `text.c` second flight scene setup and enable cue `func_80100BDC`, `func_801009D4`; phase 5 call in `text_80100C84.c` | in progress |
 
 ## Coordination point: `game_80037534.c`
 
