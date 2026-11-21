@@ -787,6 +787,3 @@ Stage_idx_break_record = 0x80037818; // type:func
 Actor_pool_20_cursor = 0x80098820;
 Actor_pool_40_cursor = 0x800989D0;
 Effect_pool_cursor = 0x800988E4;
-Actor_action_check_jump_transitions = 0x800400B8; // type:func
-Actor_action_check_steer_release = 0x8003FDA8; // type:func
-Actor_try_sideways_leap_from_jump = 0x80040710; // type:func
