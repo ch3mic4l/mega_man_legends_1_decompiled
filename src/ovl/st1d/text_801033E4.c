@@ -863,11 +863,10 @@ void Stg_step_back_on_ground(StgRec *rec) {
     }
 }
 
-/* A five-state handler of an actor slot whose group sits at +0x328 (it stores the player's address at +0x380): states 0 and 1 count the group's +4 down and move
- * the record by +0x200 (func_8002FEA4) until the heading (func_80048E6C) is more than 0x20 from the saved one at +0x2E (then the position is restored, +9 = 0xA and
- * state 0), or the count runs out (state 2); state 2 slides it and, on a bounce (mask 0x1000), plays effect 0xB8 and, when group flag 0x200 and the player is within
- * range, makes a record at +0x354/+0x37C; state 3 waits for flag 0x40; state 4 sets flag 1 and turns the heading by 0x400 (flag 8 picks the side). */
-void func_80104C7C(StgRec *rec) {
+/* Entry 12 of the f09 table of the linked-object actor (init Stg_obj_init_links) (Stg_walk_chase_player sends a close player here): dashes forward (0x200
+ * a frame) on the ground, then slides; a bounce plays 0xB8 and, with group flag 0x200 and the player in range, makes a
+ * record at +0x354; waits for flag 0x40, then turns 0x400 away (flag 8 picks the side) and sets the done flag. Also in st09. */
+void Stg_dash_and_slide_attack(StgRec *rec) {
     Stg1dGrp328C *g = (Stg1dGrp328C *)((u8 *)rec + 0x328); /* PS1-layout */
     s32 d;
     s32 n;

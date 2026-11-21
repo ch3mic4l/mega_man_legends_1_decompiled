@@ -1441,7 +1441,7 @@ void Stg_step_back_on_ground(StgRec *r) {
 #include "stgmove.h"
 #include "bearing.h"
 
-/* The group at 0x328 of the record as func_80102B4C sees it (PS1-layout, offsets from 0x328): the flags at the start, a countdown halfword at +4 and a
+/* The group at 0x328 of the record as Stg_dash_and_slide_attack sees it (PS1-layout, offsets from 0x328): the flags at the start, a countdown halfword at +4 and a
  * second halfword at +8, the heading at +0x3C, the addresses of three objects at +0x40, +0x44 and +0x48, of the made record at +0x54 and of the player at +0x58. */
 typedef struct {
     u16 flags;      /* 0x00 */
@@ -1461,11 +1461,10 @@ typedef struct {
 } Stg09Grp328BC;
 PS1_LAYOUT(Stg09Grp328BC, 0x5C);
 
-/* A five-state handler of an actor slot whose group sits at +0x328 (it stores the player's address at +0x380): states 0 and 1 count the group's +4 down and move
- * the record by +0x200 (func_8002FEA4) until the heading (func_80048E6C) is more than 0x20 from the saved one at +0x2E (then the position is restored, +9 = 0xA and
- * state 0), or the count runs out (state 2); state 2 slides it and, on a bounce (mask 0x1000), plays effect 0xB8 and, when group flag 0x200 and the player is within
- * range, makes a record at +0x354/+0x37C; state 3 waits for flag 0x40; state 4 sets flag 1 and turns the heading by 0x400 (flag 8 picks the side). */
-void func_80102B4C(StgRec *r) {
+/* Entry 12 of the f09 table of the linked-object actor (init Stg_obj_init_links) (Stg_walk_chase_player sends a close player here): dashes forward (0x200
+ * a frame) on the ground, then slides; a bounce plays 0xB8 and, with group flag 0x200 and the player in range, makes a
+ * record at +0x354; waits for flag 0x40, then turns 0x400 away (flag 8 picks the side) and sets the done flag. Also in st1d. */
+void Stg_dash_and_slide_attack(StgRec *r) {
     Stg09Grp328BC *g = (Stg09Grp328BC *)((u8 *)r + 0x328); /* PS1-layout */
     s32 d;
     s32 n;

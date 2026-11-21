@@ -65,7 +65,7 @@ typedef struct {
     u32 f50;        /* 0x50, address of the made effect record (PS1_P) */
 } Stg1dGrp328D;
 PS1_LAYOUT(Stg1dGrp328D, 0x54);
-/* The group at 0x328 of the record as func_80104C7C sees it (PS1-layout, offsets from 0x328): the flags at the start, a countdown halfword at +4 and a
+/* The group at 0x328 of the record as Stg_dash_and_slide_attack sees it (PS1-layout, offsets from 0x328): the flags at the start, a countdown halfword at +4 and a
  * second halfword at +8, the heading at +0x3C, the addresses of three objects at +0x40, +0x44 and +0x48, of the made record at +0x54 and of the player at +0x58. */
 typedef struct {
     u16 flags;      /* 0x00 */
