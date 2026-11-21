@@ -592,6 +592,10 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x80019A70` | `Music_set_stage13_sequence` (was `func_80019A70`) | func | Linked D_800823A0[0x13]. Updates entry 11 in the linked stage 0x13 table at 0x800822C0 based on scene flag 0x1E1. |
+| `0x80019AE0` | `Music_set_stage1B_sequence` (was `func_80019AE0`) | func | Linked D_800823A0[0x1B]. Updates entry 6 in D_8008220C, the sequence table also used by stage 0x1B. |
+| `0x80019B14` | `Music_set_stage1D_sequence` (was `func_80019B14`) | func | Linked D_800823A0[0x1D]. Updates one entry in Music_stage1D_sequences before func_80019C20 or the current-stage hook looks up the requested or current sequence. |
+| `0x80082314` | `Music_stage1D_sequences` (was `D_80082314`) | data | Linked D_80082320[0x1D]. The music hook writes the sequence ID or the no-sequence value; the music update reads the table at the stage entry index. |
 | `0x80060F84` | `Buster_sort_parts_by_stat1` (was `func_80060F84`) | func | Moji_cmd_97_choice_select, command 0xEA and cursor 1. Sorts player +0x454 descending by signed row byte +4 in D_8008FE60, the same column used by the buster bars. |
 | `0x80061064` | `Buster_sort_parts_by_stat2` (was `func_80061064`) | func | Moji_cmd_97_choice_select, command 0xEA and cursor 2. Sorts player +0x454 descending by signed row byte +5 in D_8008FE60, the same column used by the buster bars. |
 | `0x80061144` | `Buster_sort_parts_by_stat3` (was `func_80061144`) | func | Moji_cmd_97_choice_select, command 0xEA and cursor 3. Sorts player +0x454 descending by signed row byte +6 in D_8008FE60, the same column used by the buster bars. |

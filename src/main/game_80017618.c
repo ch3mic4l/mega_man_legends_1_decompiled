@@ -1299,16 +1299,17 @@ void func_80019A34(void) {
 
 extern s16 D_800822D6[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Stage hook (the argument is unused; the D_800823A0 table is called through StageHook). Sets the halfword D_800822D6 to 0x25, or to 0x30 while scene flag 0x1E1 is clear (the flag test is kept in the variable first, as in func_80019AA4). */
-void func_80019A70(s32 unused) {
-    s32 val = Sce_flag_test(0x1E1) == 0;
+/* Music hook for stage 0x13. Scene flag 0x1E1 changes the entry's
+ * sequence from 0x30 to 0x25. The entry is fixed in the stage table. */
+void Music_set_stage13_sequence(s32 unused_request) {
+    s32 sequence_id = Sce_flag_test(0x1E1) == 0;
 
-    if (val) {
-        val = 0x30;
+    if (sequence_id) {
+        sequence_id = 0x30;
     } else {
-        val = 0x25;
+        sequence_id = 0x25;
     }
-    D_800822D6[0] = val;
+    D_800822D6[0] = sequence_id;
 }
 
 extern s16 D_800822F2[], D_800822F4[]; /* extent unknown; incomplete arrays preserve absolute addressing */
@@ -1329,29 +1330,28 @@ void func_80019AA4(s32 unused) {
 
 extern s16 D_80082218[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* The twin of func_80019A70 for the halfword D_80082218. */
-void func_80019AE0(s32 unused) {
-    s32 val = Sce_flag_test(0x1E1) == 0;
+/* Music hook for stage 0x1B. Scene flag 0x1E1 changes this table
+ * entry from sequence 0x30 to 0x25, as in the hook for stage 0x13. */
+void Music_set_stage1B_sequence(s32 unused_request) {
+    s32 sequence_id = Sce_flag_test(0x1E1) == 0;
 
-    if (val) {
-        val = 0x30;
+    if (sequence_id) {
+        sequence_id = 0x30;
     } else {
-        val = 0x25;
+        sequence_id = 0x25;
     }
-    D_80082218[0] = val;
+    D_80082218[0] = sequence_id;
 }
 
-extern u16 D_80082314[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern u16 Music_stage1D_sequences[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Stage hook, entry 0x1D of the table D_800823A0 (called through StageHook; the callers pass 1 or 0).
- * `use_request` 0 reads the current entry point byte D_800C1B61, any other value the requested one D_800C356F (both signed). The entry point `entry` selects one of three cases by `entry % 3`: the
- * halfword D_80082314[entry] gets 0x3A, 0x3B or 0x3C (remainder 0, 1, 2), or 0xFFFF ("none") while scene flag 0x616, 0x617 or 0x68 (the same order) is set; other remainders (negative entries)
- * change nothing. What the halfword stands for is not known, so the name stays func_. Each case calls the flag test itself: the
- * ternary is the form whose result takes the register after the call. */
-void func_80019B14(s32 use_request) {
+/* Music hook for stage 0x1D. Selects the requested or current entry.
+ * The entry modulo three picks a sequence and a scene flag. A set flag
+ * suppresses the sequence for that entry by storing 0xFFFF. */
+void Music_set_stage1D_sequence(s32 use_request) {
     s32 entry_byte;
     s32 entry;
-    s32 phase;
+    s32 entry_group;
 
     if (use_request == 0) {
         entry_byte = ((u8 *)D_800C1B61)[0]; /* PS1-layout: unsigned view (lbu) of the signed byte */
@@ -1359,16 +1359,16 @@ void func_80019B14(s32 use_request) {
         entry_byte = D_800C356F; /* PS1-layout: unsigned view (lbu) */
     }
     entry = (s8)entry_byte; /* the sign extension (sll/sra 24) of the byte is kept: without it the index and the remainder change (17 lines differ) */
-    phase = (s8)(entry % 3); /* the same: without the cast the remainder is not narrowed again (25 lines differ, 260 B against 268) */
-    switch (phase) {
+    entry_group = (s8)(entry % 3); /* the same: without the cast the remainder is not narrowed again (25 lines differ, 260 B against 268) */
+    switch (entry_group) {
     case 0:
-        D_80082314[entry] = Sce_flag_test(0x616) != 0 ? 0xFFFF : 0x3A;
+        Music_stage1D_sequences[entry] = Sce_flag_test(0x616) != 0 ? 0xFFFF : 0x3A;
         break;
     case 1:
-        D_80082314[entry] = Sce_flag_test(0x617) != 0 ? 0xFFFF : 0x3B;
+        Music_stage1D_sequences[entry] = Sce_flag_test(0x617) != 0 ? 0xFFFF : 0x3B;
         break;
     case 2:
-        D_80082314[entry] = Sce_flag_test(0x68) != 0 ? 0xFFFF : 0x3C;
+        Music_stage1D_sequences[entry] = Sce_flag_test(0x68) != 0 ? 0xFFFF : 0x3C;
         break;
     }
 }

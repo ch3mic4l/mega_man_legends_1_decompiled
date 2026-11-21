@@ -13,18 +13,18 @@ Three functions MATCHING (no FUNCTIONAL, no test): `st00:func_80115CA4` and, fro
 |---|---|---|---|---|
 | 1 | none (calls=3000, position 0) | | 17 | `main:func_8001FD90` (84 B) |
 | 2 | `st02:Stg_entry_setup` (340 B) | | 18 | `st12:Stg_entry_setup` (380 B) |
-| 3 | `st03:func_80102224` (1,048 B, after 21,726 calls of a walk) | | 19 | `main:func_80019A70` (52 B) |
+| 3 | `st03:func_80102224` (1,048 B, after 21,726 calls of a walk) | | 19 | `main:Music_set_stage13_sequence` (52 B) |
 | 4 | `main:func_800198C0` (88 B) | | 20 | `st14:Stg_entry_setup` (352 B) |
 | 5, 7 | none in 20,000 frames (see below) | | 21..25 | `st15:Stg_entry_setup`, `st16:Stg_entry_setup`, `st17:Stg_entry_setup`, `st18:Stg_entry_setup`, `st19:Stg_entry_setup` |
 | 6 | abort: `VectorNormal`, sum of squares zero | | 26 | `main:func_80019AA4` (60 B) |
-| 8 | `main:func_8001FB54` (56 B) | | 27 | `main:func_80019AE0` (52 B) |
+| 8 | `main:func_8001FB54` (56 B) | | 27 | `main:Music_set_stage1B_sequence` (52 B) |
 | 9 | `st09:Stg_entry_setup` (604 B) | | 28 | `st1c:Stg_entry_setup` (324 B) |
-| 10 | `main:func_8001997C` (40 B) | | 29 | `main:func_80019B14` (268 B) |
+| 10 | `main:func_8001997C` (40 B) | | 29 | `main:Music_set_stage1D_sequence` (268 B) |
 | 11 | `st0b:Stg_entry_setup` (396 B) | | 30 | `st1e:Stg_entry_setup` (368 B) |
 | 12 | `main:func_800199A4` (84 B) | | 14 | `st0e:Stg_entry_setup` (408 B) |
 | 13 | `main:func_8001FCA4` (64 B) | | 15 | `st0f:Stg_entry_setup` (324 B) |
 | 16 | `main:func_8001FD3C` (84 B) | | | |
 
-  Main stops: `func_8001FB54`, `func_8001FCA4`, `func_8001FD3C`, `func_8001FD90` are C on master already (a merge clears them). `func_8001FA94` and `func_8001FBC4` are this round's. **Open, not this lane's: `func_800198C0` (88 B), `func_8001997C` (40 B), `func_800199A4` (84 B), `func_80019A70` (52 B), `func_80019AA4` (60 B), `func_80019AE0` (52 B), `func_80019B14` (268 B), all in `src/main/game_80017618.c`** (still `INCLUDE_ASM` on master and `swfix`): the same family of per-stage table setters, each a few lines; whoever owns that file next can take them from this list. The overlay stops are recorded, not converted.
+  Main stops: `func_8001FB54`, `func_8001FCA4`, `func_8001FD3C`, `func_8001FD90` are C on master already (a merge clears them). `func_8001FA94` and `func_8001FBC4` are this round's. **Open, not this lane's: `func_800198C0` (88 B), `func_8001997C` (40 B), `func_800199A4` (84 B), `Music_set_stage13_sequence` (52 B), `func_80019AA4` (60 B), `Music_set_stage1B_sequence` (52 B), `Music_set_stage1D_sequence` (268 B), all in `src/main/game_80017618.c`** (still `INCLUDE_ASM` on master and `swfix`): the same family of per-stage table setters, each a few lines; whoever owns that file next can take them from this list. The overlay stops are recorded, not converted.
 - **Stages 5 and 7, walked.** Stage 5 (st05, mml-coder3's): seeds 111..118 (`mix`, 100 legs, 60,000 frames) 8 of 8 stop-free. Stage 7: the walk leaves the stage (no walls in a forged stage; positions reach +-32,000) and aborts in `SquareRoot0` of a negative sum in `func_80023144` (`game_800203A8.c:1271`, `ps1: SquareRoot0(-5372171): the original library reads outside its table`): 8 of 8 runs, an artifact of a position out of range, not a stop. Stage 6's `VectorNormal` abort is the same kind (a zero vector).
 - **Checks.** `make check` and `make pc-check` before every commit; `tablecheck` by identity (the base `cecfe306` in a scratch worktree, removed afterwards): the same 610 findings, table-reached C functions 7309 -> 7310 (`func_80115CA4`); `--funcs` on the three new functions clean. `extentlint --range cecfe306 HEAD`: 0 hits. `xdeclcheck.py` (base file against the tip's, `src/ovl/st00`): rc 0 for the two st00 files. formlint clean on all three. `git diff --check` clean. No functest calls any of the three.
