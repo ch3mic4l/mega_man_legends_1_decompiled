@@ -2,7 +2,7 @@
 /* Equivalence test of the FUNCTIONAL `func_8005C2B8` (src/main/game_800485E4.c): the HUD's per-frame step over the six 0x24-byte records of D_800BBD78 (include/hud.h). The expectation
  * comes from the original asm (func_8005C2B8.s of the matching build's split), read instruction by instruction:
  *
- *   - func_8005C868(record 1) first. Then the halfwords +0x1C and +0x1E of record 0 (lh, signed), each lowered by 1 when above 0 (read after the call).
+ *   - Hud_weapon_charge_dispatch(record 1) first. Then the halfwords +0x1C and +0x1E of record 0 (lh, signed), each lowered by 1 when above 0 (read after the call).
  *   - lbu the scene byte D_800C4C48, lw the word D_80098008 (the old scene), the word D_80098B18 := 0. When the two differ: the state D_8009800C := 3 if the OLD scene is nonzero, else 0.
  *     Then D_80098008 := the scene byte (lbu again, zero-extended).
  *   - The state (lw, unsigned against 6; 6 and beyond take entry 0's code):

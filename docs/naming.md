@@ -592,6 +592,10 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x8005C868` | `Hud_weapon_charge_dispatch` (was `func_8005C868`) | func | The HUD frame handler passes record 1 every frame. D_8008D7C0 has one entry, the normal weapon charge updater. |
+| `0x8005C8A4` | `Weapon_refill_normal_row_one` (was `func_8005C8A4`) | func | D_8008D7C0 slot 0. While normal weapon row 1 is selected, restores its +0x4FA halfword to its configured maximum on the HUD timer. func_80040B68 gates firing on that halfword; func_80035724 spends it on weapon effects. |
+| `0x8005DAEC` | `Weapon_charge_selected_special` (was `func_8005DAEC`) | func | The B3 parser opcode increases the menu-selected special weapon charge by 16; the B5 predicate probes the same value. Player_work +0x172 indexes the row copied into the equipped special slot by func_8001F3C8. The table caps +0x4FA, which func_8005CCF4 draws and func_80040B68 checks before firing. |
+| `0x800561E8` | `Moji_cmd_B3_wait_weapon_charge` (was `func_800561E8`) | func | MojiCmdFn opcode 0xB3 at linked entry 0x8008ABE8. Waits for Weapon_charge_selected_special to report full and then skips the opcode byte. |
 | `0x80036B40` | `Fog_restore_stage` (was `func_80036B40`) | func | Restores the fog from the D_800BC7F8 copy written by the stage environment setup func_800371A0. Sets GTE far colour and near distance and copies the record to D_8009A350. |
 | `0x80036A78` | `Fog_set_depth_limit` (was `func_80036A78`) | func | Writes the same scratchpad halfword +0x76 that the three adjacent fog setup routines fill with their depth limits. |
 | `0x80019D18` | `Music_start_area_sequence` (was `func_80019D18`) | func | The stage-entry and START-return paths in game_800155A4.c call it. Runs the stage hook from D_800823A0 and queues the sequence selected by the D_80082320 table and entry point. |

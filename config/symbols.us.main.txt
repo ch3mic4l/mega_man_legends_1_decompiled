@@ -441,3 +441,7 @@ Hud_life_gauge_dispatch = 0x8005C720; // type:func
 Music_start_area_sequence = 0x80019D18; // type:func
 Fog_restore_stage = 0x80036B40; // type:func
 Fog_set_depth_limit = 0x80036A78; // type:func
+Hud_weapon_charge_dispatch = 0x8005C868; // type:func
+Weapon_refill_normal_row_one = 0x8005C8A4; // type:func
+Weapon_charge_selected_special = 0x8005DAEC; // type:func
+Moji_cmd_B3_wait_weapon_charge = 0x800561E8; // type:func

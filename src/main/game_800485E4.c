@@ -6011,12 +6011,12 @@ s32 Moji_cmd_B2_wait_life_charge(MojiSlot *slot) {
     return 0;
 }
 
-s32 func_8005DAEC(s32 arg);
+s32 Weapon_charge_selected_special(s32 arg);
 
-/* A MojiCmdFn like Moji_cmd_B2_wait_life_charge, waiting on func_8005DAEC(1) (the player slot's halfword at +0x4FA charged by 0x10; which command it is was not identified): returns 0 (the parse position
- * stays) until that says done, then steps the parse position by 1 and returns 1. */
-s32 func_800561E8(MojiSlot *slot) {
-    if (func_8005DAEC(1) != 0) {
+/* Moji parser opcode 0xB3 charges the selected special weapon.
+ * Holds the cursor on the opcode while charging, then advances one byte. */
+s32 Moji_cmd_B3_wait_weapon_charge(MojiSlot *slot) {
+    if (Weapon_charge_selected_special(1) != 0) {
         slot->w6C = slot->w6C + 1;
         return 1;
     }
@@ -6025,7 +6025,7 @@ s32 func_800561E8(MojiSlot *slot) {
 
 s32 func_8005DA1C(s32 arg);
 
-/* The twin of func_800561E8 waiting on func_8005DA1C(1) (the cursor state of func_8005D528) instead: returns 0 (the parse position stays) until that says done, then steps the parse position by 1 and
+/* The twin of Moji_cmd_B3_wait_weapon_charge waiting on func_8005DA1C(1) (the cursor state of func_8005D528) instead: returns 0 (the parse position stays) until that says done, then steps the parse position by 1 and
  * returns 1. */
 s32 func_80056234(MojiSlot *slot) {
     if (func_8005DA1C(1) != 0) {
@@ -6035,15 +6035,13 @@ s32 func_80056234(MojiSlot *slot) {
     return 0;
 }
 
-/* A MojiCmdFn (opcode 0xB5), the jump on two conditions: [cmd, entry if neither, entry if the second only, entry if the first only, entry if both] (the entry bytes at +1 .. +4; 0xFF = none: the parse
- * position steps past the 5 bytes). The conditions are the low bytes of func_8005DA1C(0) (the byte D_800BBD87 is clear) and func_8005DAEC(0) (the player slot's halfword at +0x4FA equals the table step
- * func_80037604 gives); what they mean for the player is not settled, so the name says only what it does. It is the first stop of Data's "Energy Charge" (docs/pc-card-t9.md T9t). The delay counter (+4) becomes 5. A chosen entry is stored in the halfword
- * +0xC2 and selects the entry-th offset of the halfword table at the window's text start (+0x44), or, without a text start, the entry-th text of the table D_8008CACC; that address becomes
- * the text start (+0x48) and the parse position, and the colour set (+0x3C), the colour (+0x3E) and the byte +0x72 are cleared. Returns 1. */
+/* Moji opcode 0xB5 selects one of four script bytes using the low bytes
+ * of the charge menu and full-charge predicates. A selection of 0xFF skips
+ * the opcode, otherwise it jumps to a text entry and resets its colours. */
 s32 Moji_cmd_B5_jump_2cond(MojiSlot *slot) {
     s32 first = func_8005DA1C(0);
-    s32 second = func_8005DAEC(0);
-    u8 entry;
+    s32 second = Weapon_charge_selected_special(0);
+    u8 entry; /* Keep the byte width (19 differing lines, 296 to 292 B if widened). */
     s32 text_base, text_pos;
 
     if ((first & 0xFF) == 0) {
@@ -8806,7 +8804,7 @@ void func_8005C2B8(void) {
     s32 a;
     u32 i;
 
-    func_8005C868(D_800BBD9C);
+    Hud_weapon_charge_dispatch(D_800BBD9C);
     if (D_800BBD78[0].rec[0].count0 > 0) {
         D_800BBD78[0].rec[0].count0 -= 1;
     }
@@ -8977,9 +8975,10 @@ void func_8005C860(u8 *rec) {
 
 extern u32 D_8008D7C0[]; /* handler table, indexed by the record's state byte (+4) (C1 code addresses) */
 
-/* Calls the handler that D_8008D7C0 holds for the record's state byte (+4), with the record. */
-void func_8005C868(u8 *rec) {
-    PS1_FN(RecFn, D_8008D7C0[rec[4]])(rec);
+/* Updates weapon charge from the HUD frame handler.
+ * Byte +4 selects the update for HUD record 1 from D_8008D7C0. */
+void Hud_weapon_charge_dispatch(u8 *gauge_record) {
+    PS1_FN(RecFn, D_8008D7C0[gauge_record[4]])(gauge_record); /* PS1-layout: HUD mode at +4. */
 }
 
 extern s8 D_800B5321[]; /* Player_work + 0x171, the symbol the original reaches it by (lui-addressed, so []) */
@@ -8988,31 +8987,31 @@ extern s16 D_800B56B2[]; /* a player-work halfword (outside the gp window: [] ke
 /* MATCHING (m7-swfix20; was FUNCTIONAL, 37 differing lines in place, 236 vs 212 B): Player_work held in one PL_WORK pointer local (the
  * original reaches +0x171 from it at the store, not from a separate address), `step` an s32 (an s16
  * re-narrows it), and the store's index shifted (`<< 3`: `* 8` swaps the operands of its addu, 1 differing line). Equivalence test
- * src/pc/functest/func_8005C8A4.c (kept). */
-/* Menu repeat step for the actor record rec (byte +0xF counts frames): when the active player record (index at Player_work +0x171, which
- * must be 1) has a nonzero step from func_80037604, the counter advances and, at its limit (0x11, or 0 when the record's byte +0x4F5 is 7),
- * restarts and stores the step in the record's halfword at +0x4FA. */
-void func_8005C8A4(u8 *rec) {
+ * src/pc/functest/Weapon_refill_normal_row_one.c (kept). */
+/* Restores charge to its configured limit while normal weapon row 1 is selected.
+ * Counts the interval in HUD record byte +0xF and applies the minimum-charge
+ * threshold before refilling. Upgrade tier 7 refills without the delay. */
+void Weapon_refill_normal_row_one(u8 *gauge_record) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s32 step;
-    s32 limit;
-    s32 who;
+    s32 max_charge;
+    s32 interval;
+    s32 weapon_row;
 
-    step = func_80037604((u8 *)pl, 1);
-    who = D_800B5321[0];
-    limit = -(*((s8 *)pl + who * 8 + 0x4F5) != 7) & 0x11; /* PS1-layout: per-player bytes 8 apart */
-    if (who == 1) {
+    max_charge = func_80037604((u8 *)pl, 1);
+    weapon_row = D_800B5321[0];
+    interval = -(*((s8 *)pl + weapon_row * 8 + 0x4F5) != 7) & 0x11; /* PS1-layout: per-player bytes 8 apart */
+    if (weapon_row == 1) {
         if (D_800B56B2[0] == 0) {
-            if (step < 2) {
+            if (max_charge < 2) {
                 return;
             }
-        } else if (step <= 0) {
+        } else if (max_charge <= 0) {
             return;
         }
-        rec[0xF]++; /* PS1-layout */
-        if (rec[0xF] >= limit) { /* PS1-layout */
-            rec[0xF] = 0; /* PS1-layout */
-            *(s16 *)((u8 *)pl + ((u32)(s32)pl->f171 << 3) + 0x4FA) = step; /* PS1-layout: per-player halfwords 8 apart */
+        gauge_record[0xF]++; /* PS1-layout */
+        if (gauge_record[0xF] >= interval) { /* PS1-layout */
+            gauge_record[0xF] = 0; /* PS1-layout */
+            *(s16 *)((u8 *)pl + ((u32)(s32)pl->f171 << 3) + 0x4FA) = max_charge; /* PS1-layout: per-player halfwords 8 apart */
         }
     }
 }
@@ -9642,29 +9641,29 @@ s32 Player_life_charge(s32 charge) {
 
 extern s8 D_800B5322[]; /* Player_work + 0x172: the player slot (outside the gp window: []) */
 
-/* The second condition of Moji_cmd_B5_jump_2cond: step = func_80037604(Player_work, slot) for the player slot D_800B5322; 1 when step is 0x7FFF (no limit). Otherwise, with `charge` zero: 1 when the slot's
- * halfword at +0x4FA (8 bytes per slot) equals step; with `charge` nonzero, the halfword climbs by 0x10 a call and the result is 1 once it reaches step (it is then set to step), else 0. What the halfword and
- * the step stand for is not settled (it is charged like the life of Player_life_charge, in steps of 0x10), so the function keeps its address name. */
-s32 func_8005DAEC(s32 charge) {
-    s32 step = func_80037604(D_800B51B0, D_800B5322[0]);
+/* Checks if the selected special weapon is fully charged.
+ * With charge nonzero, adds 16 units up to the table limit before returning.
+ * The unlimited-charge entry is always treated as full. */
+s32 Weapon_charge_selected_special(s32 charge) {
+    s32 max_charge = func_80037604(D_800B51B0, D_800B5322[0]);
     u8 *row;
-    s16 level;
-    u32 level_off = 0x4FA; /* the offset of the halfword in the row, kept out of the address constant (the original adds it after the row address) */
+    s16 current_charge;
+    u32 charge_offset = 0x4FA; /* the offset of the halfword in the row, kept out of the address constant (the original adds it after the row address) */
 
-    if (step == 0x7FFF) {
+    if (max_charge == 0x7FFF) {
         return 1;
     }
     if (charge != 0) {
-        row = D_800B51B0 + Player_row_offset(D_800B5322[0]); /* PS1-layout: per-player words 8 bytes apart */
-        level = *(s16 *)(row + 0x4FA);
-        if (level + 0x10 >= step) {
-            *(s16 *)(row + 0x4FA) = step;
+        row = D_800B51B0 + Player_row_offset(D_800B5322[0]); /* PS1-layout: weapon charge halfwords 8 bytes apart */
+        current_charge = *(s16 *)(row + 0x4FA); /* PS1-layout: charge within the selected row */
+        if (current_charge + 0x10 >= max_charge) {
+            *(s16 *)(row + 0x4FA) = max_charge; /* PS1-layout: charge within the selected row */
             return 1;
         }
-        *(s16 *)(row + 0x4FA) = level + 0x10;
+        *(s16 *)(row + 0x4FA) = current_charge + 0x10; /* PS1-layout: charge within the selected row */
         return 0;
     }
-    return *(s16 *)(D_800B51B0 + Player_row_offset(D_800B5322[0]) + level_off) == step; /* PS1-layout */
+    return *(s16 *)(D_800B51B0 + Player_row_offset(D_800B5322[0]) + charge_offset) == max_charge; /* PS1-layout */
 }
 
 extern s32 D_800BD3B4[], D_800B7030[], D_800BC9B8[]; /* a 0x280-word buffer ends at D_800BD3B8; extents unknown */

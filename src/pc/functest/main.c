@@ -212,7 +212,7 @@ static const struct {
     {"func_8004E750", functest_func_8004E750},
     {"Map_clear_near_bits", functest_Map_clear_near_bits},
     {"Map_cells_around_point", functest_Map_cells_around_point},
-    {"func_8005C8A4", functest_func_8005C8A4},
+    {"Weapon_refill_normal_row_one", functest_Weapon_refill_normal_row_one},
     {"func_80052528", functest_func_80052528},
     {"func_80067D10", functest_func_80067D10},
     {"func_80067E6C", functest_func_80067E6C},
