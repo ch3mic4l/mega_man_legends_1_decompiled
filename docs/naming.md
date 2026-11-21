@@ -593,6 +593,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st14 0x8010DCCC` | `St14_group_path_is_blocked` | func | Behaviour (m7-stgsingle5 r1). The moving-group handler at 0x8010CB98 restores its previous position on a nonzero result. The helper at 0x80048EA4 supplies both floor heights. |
 | `st17 0x801166C8` | `St17_update_air_battle_remaining_targets` | func | Behaviour (m7-stgsingle5 r1). Called by `St17_step_air_battle_605` after the mask changes. `func_8011606C` creates the five records in `D_80122B54`. |
 | `st13 0x80100988` | `St13_clear_scene_flags_621_to_63A` | func | Behaviour (m7-stgsingle5 r1). Called by the entry script callback at 0x80100854; consecutive calls to the scene flag clear routine. |
 | `st13 0x80100854` | `St13_start_entry_script_and_clear_scene_flags` | func | Behaviour (m7-stgsingle5 r1). `D_801172A4[12]`; calls the stage flag loop at 0x80100988. |

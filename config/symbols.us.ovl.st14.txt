@@ -31,3 +31,4 @@ Stg_check_lake_message_bypass = 0x80113290;
 St14_finish_lake_scene_and_restore_player = 0x80100F7C; // type:func
 St14_spawn_scene_hud_actor = 0x801010F4; // type:func
 St14_step_timed_clip_05_to_07 = 0x8010D6C0; // type:func
+St14_group_path_is_blocked = 0x8010DCCC; // type:func

@@ -123,12 +123,12 @@ STATIC_ASSERT(STG_OFF(StgGrp14, f38) == 0x38, stggrp14_off_f38);
 STATIC_ASSERT(STG_OFF(StgGrp14, f3A) == 0x3A, stggrp14_off_f3A);
 STATIC_ASSERT(STG_OFF(StgGrp14, f3C) == 0x3C, stggrp14_off_f3C);
 
-s32 func_8010DCCC(StgRec *arg0);
+s32 St14_group_path_is_blocked(StgRec *arg0);
 
 void func_8002FEA4(u8 *, s32, s32, s32);
 /* Wander state machine, run each frame: state 0/1 count a timer (g->f8) down, then pick a turn rate (g->f3C: 0 or
  * +-0x20 by g->f6 & 0xF) or, for 0xF, stop and play animation 2 (states 2-4); turns f56, moves via func_8002FEA4,
- * and on a collision (func_8010DCCC) snaps back to the previous position and stops. Pins y and sets g->f4 bit 0. */
+ * and on a collision (St14_group_path_is_blocked) snaps back to the previous position and stops. Pins y and sets g->f4 bit 0. */
 void func_8010CB98(StgRec *rec) {
     StgGrp14 *g = (StgGrp14 *)((u8 *)rec + 0x328); /* PS1-layout: the group at 0x328 */
     StgMove *m;
@@ -183,7 +183,7 @@ void func_8010CB98(StgRec *rec) {
     rec->f56 = (rec->f56 + g->f3C) & 0xFFF;
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
     /* (s16): the asm tests the callee's result as a halfword (sll 16) */
-    if ((s16)func_8010DCCC(rec)) {
+    if ((s16)St14_group_path_is_blocked(rec)) {
         m = (StgMove *)rec; /* PS1-layout */
         m->pos = m->pos2;
         m->fix = m->fix2;
@@ -746,40 +746,38 @@ clear_counter:
 
 s32 func_80048EA4(u8 *, s32 *, s32, u32);
 
-/* Returns 1 or 0. p = pos with p.z -= 0x100 when (u16)(f56 - 0x400) >= 0x800, else p.z += 0x100.
- * Returns 1 when (s16)func_80048EA4(&p, NULL, 0, f01) differs from (s16)func_80048EA4(&pos, NULL,
- * 0, f01), or when t > 0xC00 (compared as u16), with t = (u16)(pos.x + 0x1100) when pos.x <
- * -0x200, else (u16)(pos.x - 0x100). Otherwise 0. */
-s32 func_8010DCCC(StgRec *rec) {
-    StgPos p = rec->pos;
-    s32 ret = 0;
+/* Probes the floor 0x100 units along Z in the direction of the heading.
+ * Reports a block if the height changes or X lies outside the corridor. */
+s32 St14_group_path_is_blocked(StgRec *rec) {
+    StgPos probe_pos = rec->pos;
+    s32 blocked = 0;
     /* narrow u16 local: a u32/s32 local changes 17 differing lines and shrinks the function from 260 to 252 bytes */
-    u16 t;
+    u16 corridor_offset;
     /* narrow s16 local: s32 changes 15 lines and shrinks the function from 260 to 256 bytes */
-    s16 x;
+    s16 pos_x;
     /* narrow s16 local: s32 changes 4 lines and shrinks the function from 260 to 252 bytes */
-    s16 h;
+    s16 probe_height;
 
     if ((u16)(rec->f56 - 0x400) >= 0x800) {
-        p.z = p.z - 0x100;
+        probe_pos.z = probe_pos.z - 0x100;
     } else {
-        p.z = p.z + 0x100;
+        probe_pos.z = probe_pos.z + 0x100;
     }
-    h = func_80048EA4((u8 *)&p, NULL, 0, rec->f01);
+    probe_height = func_80048EA4((u8 *)&probe_pos, NULL, 0, rec->f01);
     /* (s16) kept: without it 6 lines change and the function shrinks from 260 to 248 bytes (the original truncates both heights) */
-    if (h != (s16)func_80048EA4((u8 *)&rec->pos, NULL, 0, rec->f01)) {
-        ret = 1;
+    if (probe_height != (s16)func_80048EA4((u8 *)&rec->pos, NULL, 0, rec->f01)) {
+        blocked = 1;
     }
-    x = rec->pos.x;
-    if (x < -0x200) {
-        t = x + 0x1100;
+    pos_x = rec->pos.x;
+    if (pos_x < -0x200) {
+        corridor_offset = pos_x + 0x1100;
     } else {
-        t = x - 0x100;
+        corridor_offset = pos_x - 0x100;
     }
-    if (t > 0xC00) {
-        ret = 1;
+    if (corridor_offset > 0xC00) {
+        blocked = 1;
     }
-    return ret;
+    return blocked;
 }
 
 extern u32 D_80098844;
