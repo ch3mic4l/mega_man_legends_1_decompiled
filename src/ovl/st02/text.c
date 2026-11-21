@@ -1838,8 +1838,7 @@ void func_80102F1C(StgRec *rec) {
 }
 
 /* When state is 0: func_800322A8(rec, 0x12, 0) and state += 1. */
-/* The copy of st18 Stg_start_animation_12: animation 0x12 once at state 0.
- * Proposed: Stg_scene_start_animation_12. */
+/* The copy of st18 Stg_start_animation_12: animation 0x12 once at state 0. */
 void Stg_start_animation_12(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0x12, 0);
@@ -1848,8 +1847,7 @@ void Stg_start_animation_12(StgRec *rec) {
 }
 
 /* When state is 0: func_800322A8(rec, 0x13, 0) and state += 1. */
-/* The copy of st18 Stg_start_animation_13: animation 0x13 once at state 0.
- * Proposed: Stg_scene_start_animation_13. */
+/* The copy of st18 Stg_start_animation_13: animation 0x13 once at state 0. */
 void Stg_start_animation_13(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0x13, 0);
@@ -1858,8 +1856,7 @@ void Stg_start_animation_13(StgRec *rec) {
 }
 
 /* When state is 0: func_800322A8(rec, 0x14, 0) and state += 1. */
-/* The copy of st18 Stg_start_animation_14: animation 0x14 once at state 0.
- * Proposed: Stg_scene_start_animation_14. */
+/* The copy of st18 Stg_start_animation_14: animation 0x14 once at state 0. */
 void Stg_start_animation_14(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0x14, 0);
@@ -1886,8 +1883,7 @@ void func_80103088(StgRec *rec) {
 }
 
 /* When state is 0: func_800322A8(rec, 0x17, 0) and state += 1. */
-/* The copy of st18 Stg_start_animation_17: animation 0x17 once at state 0.
- * Proposed: Stg_scene_start_animation_17. */
+/* The copy of st18 Stg_start_animation_17: animation 0x17 once at state 0. */
 void Stg_start_animation_17(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0x17, 0);
@@ -1896,8 +1892,7 @@ void Stg_start_animation_17(StgRec *rec) {
 }
 
 /* When state is 0: func_800322A8(rec, 0x18, 0) and state += 1. */
-/* The copy of st18 Stg_start_animation_18: animation 0x18 once at state 0.
- * Proposed: Stg_scene_start_animation_18. */
+/* The copy of st18 Stg_start_animation_18: animation 0x18 once at state 0. */
 void Stg_start_animation_18(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0x18, 0);
@@ -1906,8 +1901,7 @@ void Stg_start_animation_18(StgRec *rec) {
 }
 
 /* When state is 0: func_800322A8(rec, 0x19, 0) and state += 1. */
-/* The copy of st18 Stg_start_animation_19: animation 0x19 once at state 0.
- * Proposed: Stg_scene_start_animation_19. */
+/* The copy of st18 Stg_start_animation_19: animation 0x19 once at state 0. */
 void Stg_start_animation_19(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 0x19, 0);
@@ -2236,8 +2230,7 @@ void func_80103A7C(StgRec *rec) {
 }
 
 /* When state is 0: func_800322A8(rec, 5, 0) and state += 1. */
-/* The copy of st18 Stg_start_animation_5: animation 0x5 once at state 0.
- * Proposed: Stg_scene_start_animation_05. */
+/* The copy of st18 Stg_start_animation_5: animation 0x5 once at state 0. */
 void Stg_start_animation_5(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 5, 0);
@@ -2246,8 +2239,7 @@ void Stg_start_animation_5(StgRec *rec) {
 }
 
 /* When state is 0: func_800322A8(rec, 6, 0) and state += 1. */
-/* The copy of st18 Stg_start_animation_6: animation 0x6 once at state 0.
- * Proposed: Stg_scene_start_animation_06. */
+/* The copy of st18 Stg_start_animation_6: animation 0x6 once at state 0. */
 void Stg_start_animation_6(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 6, 0);
@@ -2265,8 +2257,7 @@ void func_80103B50(StgRec *rec) {
 }
 
 /* When state is 0: func_800322A8(rec, 8, 0) and state += 1. */
-/* The copy of st18 Stg_start_animation_8: animation 0x8 once at state 0.
- * Proposed: Stg_scene_start_animation_08. */
+/* The copy of st18 Stg_start_animation_8: animation 0x8 once at state 0. */
 void Stg_start_animation_8(StgRec *rec) {
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 8, 0);

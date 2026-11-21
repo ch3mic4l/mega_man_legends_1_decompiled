@@ -1611,7 +1611,7 @@ void func_80102940(StgRec *r) {
 
 /* When state == 0: func_800322A8(r, 7, 0), state += 1. */
 /* The copy of st18 Stg_start_animation_7: animation 0x7 once at state 0.
- * Proposed Stg_start_anim_7. State zero starts animation 7 through func_800322A8 and advances state; later
+ * State zero starts animation 7 through func_800322A8 and advances state; later
  * calls do nothing. */
 void Stg_start_animation_7(StgRec *r) {
     if (r->state == 0) {
@@ -1622,7 +1622,7 @@ void Stg_start_animation_7(StgRec *r) {
 
 /* When state == 0: func_800322A8(r, 8, 0), state += 1. */
 /* The copy of st18 Stg_start_animation_8: animation 0x8 once at state 0.
- * Proposed Stg_start_anim_8. State zero starts animation 8 through func_800322A8 and advances state; later
+ * State zero starts animation 8 through func_800322A8 and advances state; later
  * calls do nothing. */
 void Stg_start_animation_8(StgRec *r) {
     if (r->state == 0) {
@@ -2870,7 +2870,7 @@ extern u32 D_80106F04[];
 
 /* Runs the state handler of a stage record: calls the function that the table D_80106F04 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 /* The animation-record dispatcher (the stage's Stg_anim_run copy): runs the handler by f08.
- * Proposed Stg_dispatch_actor_state. Dispatches D_80106F04 by f08 on a main object-loop callback. */
+ * Dispatches D_80106F04 by f08 on a main object-loop callback. */
 void Stg_anim_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80106F04[obj->f08])(obj);
@@ -2883,7 +2883,7 @@ void func_800319F4(u8 *);
 
 /* Starts a palette animation: entry = D_80106DF4[script_id]; script = entry; entry_ticks = the entry's dur; ticks_shown = 0; cur_image = D_800AD168 + (lo + (hi << 8)) * 2 of the first command; when Stg_anim_advance returns nonzero calls func_800319F4(r); f08 = 1. */
 /* Slot 0 of the animation-record table (Stg_anim_run): loads the script and enters state 1.
- * Proposed Stg_anim_start. Selects the palette script and initial image, steps its command and marks the
+ * Selects the palette script and initial image, steps its command and marks the
  * record initialized. */
 void Stg_anim_start(StgRec *r) {
     StgAnimCmd *c;
@@ -2903,7 +2903,7 @@ void Stg_anim_start(StgRec *r) {
 void Stg_anim_palette_step(StgRec *);
 /* f0D += 1; once f0C < (s8)f0D, steps the animation with Stg_anim_advance (nonzero: func_800319F4(r)); then calls Stg_anim_palette_step(r). */
 /* Slot 1 of the animation-record table (Stg_anim_run): steps the commands and the palette.
- * Proposed Stg_anim_update. Advances the palette animation when its frame counter passes the duration,
+ * Advances the palette animation when its frame counter passes the duration,
  * releases completed records and draws the palette step. */
 void Stg_anim_update(StgRec *r) {
     r->f0D++;
@@ -2922,7 +2922,7 @@ void func_800176DC(void *, void *, s32);
 
 /* With k = f03 * 3 selecting base D_80106E60[k], count D_80106E62[k] and mode D_80106E64[k]: when the mode is nonzero, writes count colours into D_800AD168[base + i], each channel (5-bit R, G, B of a 16-bit colour) linearly interpolated from prev_image to cur_image by f0D / f0C, with the top bit set; when the mode is 0 and f0D == 0, copies count / 16 units from prev_image to D_800AD168 + base via func_800176DC. */
 /* The palette step of the animation record (called by Stg_anim_update).
- * Proposed Stg_anim_palette_step. Interpolates five-bit colour channels between palette images, or copies
+ * Interpolates five-bit colour channels between palette images, or copies
  * the prior palette in copy mode. */
 void Stg_anim_palette_step(StgRec *actor) {
     s32 k = actor->f03 * 3;
@@ -2960,7 +2960,7 @@ void Stg_anim_palette_step(StgRec *actor) {
 
 /* Advances the animation entry. prev_image = cur_image; the command's ctl byte: -1 returns -1 when entry_ticks == ticks_shown (otherwise the entry is kept), other negative values set entry = script + (ctl & 0x7F) * 4, non-negative moves entry on by 4. Then entry_ticks = the entry's dur, ticks_shown = 0, cur_image = D_800AD168 + (lo + (hi << 8)) * 2; returns 0. */
 /* The command step of the animation record (called by Stg_anim_update).
- * Proposed Stg_anim_advance_entry. Advances, jumps or stops the palette script command and updates the
+ * Advances, jumps or stops the palette script command and updates the
  * current and previous image addresses. */
 s32 Stg_anim_advance(StgAnim *a) {
     StgAnimCmd *c;

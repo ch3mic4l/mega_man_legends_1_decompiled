@@ -455,10 +455,9 @@ extern u32 D_80105AA0[];
 extern u8 D_800AD168[]; /* main's image-word table */
 
 /* Slot 0 of the animation-record table (Stg_anim_run): loads the script and enters state 1.
- * Proposed Stg_anim_start: state 0 of D_80105BB0 loads the script and first image
+ * State 0 of D_80105BB0 loads the script and first image
  * selected by script_id from D_80105AA0, resets shown ticks and enters state 1.
- * Calls Stg_anim_advance for control handling and releases a completed record.
- * This family already uses Stg_anim_start in other overlays; the rename waits for them. */
+ * Calls Stg_anim_advance for control handling and releases a completed record. */
 void Stg_anim_start(StgRec *obj) {
     StgAnimCmd *cur, *first;
     ((StgAnim *)obj)->script = ((StgAnim *)obj)->entry = D_80105AA0[((StgAnim *)obj)->script_id];
@@ -474,9 +473,9 @@ void Stg_anim_start(StgRec *obj) {
 }
 void Stg_anim_palette_step(StgAnim *);
 /* Slot 1 of the animation-record table (Stg_anim_run): steps the commands and the palette.
- * Proposed Stg_anim_update: state 1 of D_80105BB0 counts shown ticks, advances an
+ * State 1 of D_80105BB0 counts shown ticks, advances an
  * expired entry through Stg_anim_advance and requests release when it reports completion.
- * Always runs the palette update Stg_anim_palette_step. The family has copies outside this pool. */
+ * Always runs the palette update Stg_anim_palette_step. */
 void Stg_anim_update(StgRec *rec) {
     rec->f0D++;
     if (rec->f0C < (s8)rec->f0D) {
@@ -491,10 +490,10 @@ extern u16 D_80105B0C[];
 extern u16 D_80105B10[];
 extern u16 D_80105B0E[];
 /* The palette step of the animation record (called by Stg_anim_update).
- * Proposed Stg_anim_palette_step: the script's row in D_80105B0C/0E/10 selects
+ * The script's row in D_80105B0C/0E/10 selects
  * palette base, colour count and fade mode. Updates D_800AD168 by blending previous/current
  * RGB15 colours by the tick fraction, or copying the previous colours once at tick zero.
- * Called by Stg_anim_update; other overlays already use this family name. */
+ * Called by Stg_anim_update. */
 void Stg_anim_palette_step(StgAnim *anim) {
     /* unused frame slot shared with the sibling Stg_anim_palette_step functions in st08, st0b (text_8010A110.c), st0d, st14, st15, st16, st17, st1a and st1d:
      * the same 48 B frame in the built objects, ra saved at sp+40 and nothing else live in it (no register saves, no spills), so the original frame
@@ -527,10 +526,10 @@ void Stg_anim_palette_step(StgAnim *anim) {
 }
 
 /* The command step of the animation record (called by Stg_anim_update).
- * Proposed Stg_anim_advance: saves the current image, advances/jumps the command
+ * Saves the current image, advances/jumps the command
  * cursor and reloads duration, shown ticks and image address from the four-byte entry.
  * Returns -1 when control is -1 and the shown ticks equal the duration.
- * Used by the start/update handlers; the family has copies outside this pool. */
+ * Used by the start/update handlers. */
 s32 Stg_anim_advance(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
