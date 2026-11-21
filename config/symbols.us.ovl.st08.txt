@@ -70,3 +70,4 @@ Stg_update_score_scene = 0x801018CC; // type:func
 Stg_route_update_speed = 0x8010A148; // type:func
 Stg_route_check_entry = 0x80109DF4; // type:func
 Stg_update_bouncing_actor = 0x80105F1C; // type:func
+Stg_route_turn_advance = 0x8010B0A0; // type:func

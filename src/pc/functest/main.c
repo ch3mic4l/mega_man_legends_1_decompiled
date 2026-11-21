@@ -672,7 +672,7 @@ static const struct {
     {"st0d_func_80108040", functest_st0d_func_80108040},
     {"st1b_func_8010A380", functest_st1b_func_8010A380},
     {"st05_Stg_route_turn_advance", functest_st05_Stg_route_turn_advance},
-    {"st08_func_8010B0A0", functest_st08_func_8010B0A0},
+    {"st08_Stg_route_turn_advance", functest_st08_Stg_route_turn_advance},
     {"st19_func_80111458", functest_st19_func_80111458},
     {"st06_func_801067CC", functest_st06_func_801067CC},
     {"st10_func_80103010", functest_st10_func_80103010},
