@@ -1333,6 +1333,8 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle10 r1: st1a `text_80127AE4.c` particle variant steps 8012AD08/8012ABE0/8012B284, owner sprite helper 80129BD8 and its callers and fixture, corresponding `st1a_decls.h` entries and the three opening/panel declarations | in progress |
 | lane4 | m7-stgsingle10 r1: st1a `text_80103CB8.c` title actor cues 80104630/80104740/80104A80 and declarations, and `text.c` Area 01 cue 80100A80 | in progress |
 | lane4 | m7-stgsingle10 r1: st18 `text.c` type 0x0E emitter steps (801005D0/801005E8) only | in progress |
+| lane4 | m7-stgsingle10 r1: st1b `include/ovl/st1b_decls.h` declarations for five Flutter names 80108AEC/8010915C/80109228/801092C8/80109358 | in progress |
+| lane4 | m7-stgsingle10 r1: st19 `text_80112D00.c` script-actor callbacks 80113134/8011327C/80113460/80113548/80113930, their declarations in `text_801141F4.c` and five matching fixtures | in progress |
 
 ## Coordination point: `game_80037534.c`
 
