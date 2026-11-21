@@ -2222,9 +2222,10 @@ void Stg_near_mode1_turn_around(StgRec *rec) {
     rec->f56 = (rec->f56 + delta) & 0xFFF;
 }
 
-/* Turns f56 by delta = func_80031D5C(f64, f56, 0x40) (mod 0x1000); when delta is 0 also sets
+/* State 5 of near-actor mode 1 (the table of Stg_near_mode1_run): turns to the heading at the end of the leg.
+ * Turns f56 by delta = func_80031D5C(f64, f56, 0x40) (mod 0x1000); when delta is 0 also sets
  * f350 = 0x14, fAC = func_8010A44C(f02) and increments state. */
-void func_80108480(StgRec *rec) {
+void Stg_near_mode1_leg_end_turn(StgRec *rec) {
     s16 delta = func_80031D5C(rec->f64, rec->f56, 0x40);
 
     if (delta == 0) {

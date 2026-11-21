@@ -137,7 +137,7 @@ void Stg_near_mode1_walk(StgRec *rec);
 void Stg_near_mode1_wait(StgRec *hdr);
 s32 func_80031D5C(s32, s32, s32);
 void Stg_near_mode1_turn_around(StgRec *rec);
-void func_80108480(StgRec *rec);
+void Stg_near_mode1_leg_end_turn(StgRec *rec);
 void func_801084FC(StgRec *rec);
 void func_80108560(StgRec *rec);
 void func_80108648(StgRec *rec);

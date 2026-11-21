@@ -3680,9 +3680,10 @@ void Stg_near_mode1_turn_around(StgRec *rec) {
     rec->f56 = (rec->f56 + delta) & 0xFFF;
 }
 
-/* Takes the turn func_80031D5C(f64, f56, 0x40). When it is 0, sets f350 to 0x14, fAC from
+/* State 5 of near-actor mode 1 (the table of Stg_near_mode1_run): turns to the heading at the end of the leg.
+ * Takes the turn func_80031D5C(f64, f56, 0x40). When it is 0, sets f350 to 0x14, fAC from
  * func_80109B68(f02) and increments state. Always adds the turn to f56, masked 0xFFF. */
-void func_80107B9C(StgRec *rec) {
+void Stg_near_mode1_leg_end_turn(StgRec *rec) {
     s16 delta = func_80031D5C(rec->f64, rec->f56, 0x40);
 
     if (delta == 0) {
