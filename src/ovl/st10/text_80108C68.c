@@ -1174,31 +1174,32 @@ STATIC_ASSERT(STG_OFF(St10ScaledActor, matrix) == 0x8C, st10_scaled_actor_matrix
 STATIC_ASSERT(STG_OFF(St10ScaledActor, model_pos) == 0xAC, st10_scaled_actor_model_pos);
 STATIC_ASSERT(STG_OFF(St10ScaledActor, near_owner) == 0xBC, st10_scaled_actor_near_owner);
 
-/* Init: f54, f58, f48, f46, f44 = 0; f64 = 0x40; f78 = 0; f00 |= 6; the position at 0xAC = pos; RotMatrix(the vector at 0x54, the matrix at 0x8C); ScaleMatrix(matrix, {0x200, 0x200, 0x200}); fB4 = 0x808080; func_8002F9C4(obj, obj + 3); f08 = 1, f09 = 0, state = 0, f0B = 0. */
-void func_8010ACA4(StgRec *record, u32 unused_z, u32 unused_f28) {
-    St10ScaledActor *obj = (St10ScaledActor *)record;
-    VECTOR sc;
+/* Sets up the Yass actor's model position, rotation, scale and colour.
+ * Advances to the active effect and model update after starting the model. */
+void Stg_init_yass_scaled_actor(StgRec *record, u32 unused_z, u32 unused_f28) {
+    St10ScaledActor *actor = (St10ScaledActor *)record;
+    VECTOR scale;
 
-    obj->initial_rotation.vx = 0;
-    obj->initial_rotation.vz = 0;
-    obj->f48 = 0;
-    obj->f46 = 0;
-    obj->f44 = 0;
-    obj->f64 = 0x40;
-    obj->f78 = 0;
-    obj->f00 |= 6;
-    obj->model_pos = obj->pos;
-    RotMatrix(&obj->initial_rotation, &obj->matrix);
-    sc.vx = 0x200;
-    sc.vy = 0x200;
-    sc.vz = 0x200;
-    ScaleMatrix(&obj->matrix, &sc);
-    obj->fB4 = 0x808080;
-    func_8002F9C4((u8 *)obj, &obj->f03);
-    obj->f08 = 1;
-    obj->f09 = 0;
-    obj->state = 0;
-    obj->f0B = 0;
+    actor->initial_rotation.vx = 0;
+    actor->initial_rotation.vz = 0;
+    actor->f48 = 0;
+    actor->f46 = 0;
+    actor->f44 = 0;
+    actor->f64 = 0x40;
+    actor->f78 = 0;
+    actor->f00 |= 6;
+    actor->model_pos = actor->pos;
+    RotMatrix(&actor->initial_rotation, &actor->matrix);
+    scale.vx = 0x200;
+    scale.vy = 0x200;
+    scale.vz = 0x200;
+    ScaleMatrix(&actor->matrix, &scale);
+    actor->fB4 = 0x808080;
+    func_8002F9C4((u8 *)actor, &actor->f03);
+    actor->f08 = 1;
+    actor->f09 = 0;
+    actor->state = 0;
+    actor->f0B = 0;
 }
 
 void func_80051B68(u8 *, s32, s32, u32);
