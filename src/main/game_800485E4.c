@@ -4114,7 +4114,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80051BE4);
 /* The contact test of the target actor record against the object (both PS1 addresses; the records are accessed at raw byte offsets, PS1-layout). The probe Contact_probe_floor first says
  * whether the target (at its 16.16 position +0x1C..) touches the object. Without a contact (0): a target that is held (+0x76 set by this object, +0xC0 = obj2) is released by moving it
  * along the object's displacement (+0x44..+0x48), turned by the relative angles (the target's own +0x114.. when it is class zero) through func_800301A8; the result is 0x4000. With a
- * contact: both position vectors and the working vectors (func_800536B0) are set up, Contact_carry_position and Contact_push_out move the position (cur, written back to +0x1C/+0x24); a positive
+ * contact: both position vectors and the working vectors (Contact_read_part_positions) are set up, Contact_carry_position and Contact_push_out move the position (cur, written back to +0x1C/+0x24); a positive
  * result tests the three axis gaps (the saved-to-current distance against the probe's gap less 0x80000), and when one passes, a class-zero target (+1) with no hold byte (scratchpad
  * +0xF7) adds val into +0x188 and takes the direction of the object from it (+0x71 = 0x80 | (((obj.ang - target.ang + ceiling) & 0xFFF) + 0x200 >> 10 & 3) + 1); a scratchpad mode
  * byte (+0xF6) of 0 with a hold byte (+0xF7) sets the hold (+0x74 = 0, +0xC0 = obj2, +0x76). A negative result returns 0 with nothing else written. Then the probe runs again: with a
@@ -4144,7 +4144,7 @@ s32 Contact_test_object(u32 obj, u32 target, u32 obj2, s32 part_index, u32 val, 
     u32 flip;
     s32 result;
 
-    func_800536B0(PS1_A(object_rec), object_pos, object_prev, part_index);
+    Contact_read_part_positions(PS1_A(object_rec), object_pos, object_prev, part_index);
     vec = *(u32 *)(target_rec + 0x78); /* PS1-layout */
     func_8004B3C0(vec != 0 ? PS1_P(Vec3i, vec) : NULL);
     flip = (func_8002FE74(target_rec[1]) == 0) << 15; /* PS1-layout */
@@ -4399,7 +4399,7 @@ s32 Contact_move_target(u32 object, u32 target, s32 part_index, s32 probe_mode) 
     s32 result;
     u32 flip;
 
-    func_800536B0(object, object_pos, object_prev, part_index);
+    Contact_read_part_positions(object, object_pos, object_prev, part_index);
     result = 0;
     func_8004B3C0(PS1_P(Vec3i, *(u32 *)(target_rec + 0x78))); /* PS1-layout */
     flip = (func_8002FE74(*(u8 *)(target_rec + 1)) == 0) << 0xF; /* PS1-layout */
@@ -4704,11 +4704,11 @@ void Contact_carry_position(u32 object, u32 target, s32 *object_pos, s32 *object
     }
 }
 
-/* Contact tests use the object's current and previous positions for
- * a negative part index. Otherwise read the indexed part into the high
- * halfwords and add its displacement from the object to the previous XYZ.
- * The part path writes only three words to each output. */
-void func_800536B0(u32 object_addr, s32 *current_pos, s32 *previous_pos, s32 part_index) {
+/* Read the object's current and previous four-word positions for a negative index.
+ * A nonnegative index reads three part coordinates into the upper halfwords.
+ * Add the part's offset from the object's current XYZ to its previous XYZ,
+ * using word wraparound as in the original subu and addu. */
+void Contact_read_part_positions(u32 object_addr, s32 *current_pos, s32 *previous_pos, s32 part_index) {
     u8 *object = PS1_P(u8, object_addr);
     u8 *part_base;
 
@@ -4721,9 +4721,9 @@ void func_800536B0(u32 object_addr, s32 *current_pos, s32 *previous_pos, s32 par
     current_pos[0] = (u32)*(s16 *)(part_base + 0x180) << 16; /* PS1-layout */
     current_pos[1] = (u32)*(s16 *)(part_base + 0x182) << 16; /* PS1-layout */
     current_pos[2] = (u32)*(s16 *)(part_base + 0x184) << 16; /* PS1-layout */
-    previous_pos[0] = *(s32 *)(object + 0x34) + (current_pos[0] - *(s32 *)(object + 0x1C)); /* PS1-layout */
-    previous_pos[1] = *(s32 *)(object + 0x38) + (current_pos[1] - *(s32 *)(object + 0x20)); /* PS1-layout */
-    previous_pos[2] = *(s32 *)(object + 0x3C) + (current_pos[2] - *(s32 *)(object + 0x24)); /* PS1-layout */
+    previous_pos[0] = *(u32 *)(object + 0x34) + ((u32)current_pos[0] - *(u32 *)(object + 0x1C)); /* PS1-layout */
+    previous_pos[1] = *(u32 *)(object + 0x38) + ((u32)current_pos[1] - *(u32 *)(object + 0x20)); /* PS1-layout */
+    previous_pos[2] = *(u32 *)(object + 0x3C) + ((u32)current_pos[2] - *(u32 *)(object + 0x24)); /* PS1-layout */
 }
 
 extern MojiSlot Moji_work[]; /* unsized: absolute addressing */
