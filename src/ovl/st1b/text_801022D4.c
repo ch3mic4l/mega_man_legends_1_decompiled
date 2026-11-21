@@ -1011,9 +1011,10 @@ void Stg_near_mode4_face_anim_wait(StgRec *obj) {
     }
 }
 
-/* Switch on sub.f2. For 1, returns 1 when state is 4, 5 or 8 and 0 otherwise. For 3, returns 1
+/* The early-end test of the face-the-player routine's last state (Stg_near_mode4_face_end and its mode 5 twin).
+ * Switch on sub.f2. For 1, returns 1 when state is 4, 5 or 8 and 0 otherwise. For 3, returns 1
  * when state is 4 or 5 and 0 otherwise. For any other value returns 0. */
-u8 func_8010400C(StgRec *obj) {
+u8 Stg_near_face_skip_turn_back(StgRec *obj) {
     s32 s;
 
     switch (obj->sub.f2) {
@@ -1060,7 +1061,7 @@ void Stg_near_mode4_face_end(StgRec *obj) {
     /* s16 kept: widening `delta` to s32 gives 3 differing lines (196 -> 192 B) (formlint) */
     s16 delta = func_80031D5C(sub->f4, obj->f56, sub->f6);
 
-    if (delta == 0 || ((u8)obj->f0D & 0x80) || func_8010400C(obj)) {
+    if (delta == 0 || ((u8)obj->f0D & 0x80) || Stg_near_face_skip_turn_back(obj)) {
         obj->fAC = sub->f2;
         sub->flags |= 2;
         obj->f09 = (u8)obj->f0D & 7;
@@ -1139,7 +1140,7 @@ void func_80104350(StgRec *obj) {
     /* s16 kept: widening `delta` to s32 gives 3 differing lines (196 -> 192 B) (formlint) */
     s16 delta = func_80031D5C(sub->f4, obj->f56, sub->f6);
 
-    if (delta == 0 || ((u8)obj->f0D & 0x80) || func_8010400C(obj)) {
+    if (delta == 0 || ((u8)obj->f0D & 0x80) || Stg_near_face_skip_turn_back(obj)) {
         obj->fAC = sub->f2;
         sub->flags |= 2;
         obj->f09 = (u8)obj->f0D & 7;

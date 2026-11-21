@@ -1727,10 +1727,11 @@ void Stg_near_mode4_face_anim_wait(StgRec *obj) {
     }
 }
 
-/* Returns a byte chosen by the sub-record byte f2. Value 1 gives 1 when the state byte is at least
+/* The early-end test of the face-the-player routine's last state (Stg_near_mode4_face_end and its mode 5 twin).
+ * Returns a byte chosen by the sub-record byte f2. Value 1 gives 1 when the state byte is at least
  * 4 and is below 6 or equal to 8, else 0. Value 3 gives 1 when the state byte is 4 or 5, else 0.
  * Any other value gives 0. The code after the switch is not reached. */
-u8 func_8010311C(StgRec *obj) {
+u8 Stg_near_face_skip_turn_back(StgRec *obj) {
     s32 s;
 
     switch (obj->sub.f2) {
@@ -1765,7 +1766,7 @@ u8 func_8010311C(StgRec *obj) {
     } while (s);
 }
 
-u8 func_8010311C(StgRec *arg0);
+u8 Stg_near_face_skip_turn_back(StgRec *arg0);
 /*
  * State 3 of near-actor mode 4 (also of mode 6): turns back to the saved heading and hands the actor back to its mode f0D & 7.
  * Last sub-state (sub.cnt 3) of a stage object's "turn to face the player" routine (the mode 4 copy, also state 3 of mode 6; the mode 5 copy is identical code): turns the heading f56 back toward the heading saved in sub.f4 by at most sub.f6 per call (func_80031D5C gives
@@ -1778,7 +1779,7 @@ void Stg_near_mode4_face_end(StgRec *obj) {
     /* s16 kept: widening `delta` to s32 gives 3 differing lines (196 -> 192 B) (formlint) */
     s16 delta = func_80031D5C(sub->f4, obj->f56, sub->f6);
 
-    if (delta == 0 || ((u8)obj->f0D & 0x80) || func_8010311C(obj)) {
+    if (delta == 0 || ((u8)obj->f0D & 0x80) || Stg_near_face_skip_turn_back(obj)) {
         obj->fAC = sub->f2;
         sub->flags |= 2;
         obj->f09 = (u8)obj->f0D & 7;
@@ -1859,7 +1860,7 @@ void func_80103460(StgRec *obj) {
     /* s16 kept: widening `delta` to s32 gives 3 differing lines (196 -> 192 B) (formlint) */
     s16 delta = func_80031D5C(sub->f4, obj->f56, sub->f6);
 
-    if (delta == 0 || ((u8)obj->f0D & 0x80) || func_8010311C(obj)) {
+    if (delta == 0 || ((u8)obj->f0D & 0x80) || Stg_near_face_skip_turn_back(obj)) {
         obj->fAC = sub->f2;
         sub->flags |= 2;
         obj->f09 = (u8)obj->f0D & 7;

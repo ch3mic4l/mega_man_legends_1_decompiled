@@ -1272,9 +1272,10 @@ void Stg_near_mode4_face_anim_wait(StgRec *r) {
     }
 }
 
-/* Returns 1 when sub.f2 is 1 and state is 4, 5 or 8, or when sub.f2 is 3 and state is 4 or 5;
+/* The early-end test of the face-the-player routine's last state (Stg_near_mode4_face_end and its mode 5 twin).
+ * Returns 1 when sub.f2 is 1 and state is 4, 5 or 8, or when sub.f2 is 3 and state is 4 or 5;
  * otherwise returns 0. */
-u8 func_801046BC(StgRec *r) {
+u8 Stg_near_face_skip_turn_back(StgRec *r) {
     s32 s;
 
     switch (r->sub.f2) {
@@ -1306,7 +1307,7 @@ u8 func_801046BC(StgRec *r) {
     } while (s);
 }
 
-u8 func_801046BC(StgRec *arg0);
+u8 Stg_near_face_skip_turn_back(StgRec *arg0);
 /*
  * State 3 of near-actor mode 4 (also of mode 6): turns back to the saved heading and hands the actor back to its mode f0D & 7.
  * Last sub-state (sub.cnt 3) of a stage object's "turn to face the player" routine (the mode 4 copy, also state 3 of mode 6; the mode 5 copy is identical code): turns the heading f56 back toward the heading saved in sub.f4 by at most sub.f6 per call (func_80031D5C gives
@@ -1319,7 +1320,7 @@ void Stg_near_mode4_face_end(StgRec *obj) {
     /* s16 kept: widening `delta` to s32 gives 3 differing lines (196 -> 192 B) (formlint) */
     s16 delta = func_80031D5C(sub->f4, obj->f56, sub->f6);
 
-    if (delta == 0 || ((u8)obj->f0D & 0x80) || func_801046BC(obj)) {
+    if (delta == 0 || ((u8)obj->f0D & 0x80) || Stg_near_face_skip_turn_back(obj)) {
         obj->fAC = sub->f2;
         sub->flags |= 2;
         obj->f09 = (u8)obj->f0D & 7;
@@ -1400,7 +1401,7 @@ void func_80104A00(StgRec *obj) {
     /* s16 kept: widening `delta` to s32 gives 3 differing lines (196 -> 192 B) (formlint) */
     s16 delta = func_80031D5C(sub->f4, obj->f56, sub->f6);
 
-    if (delta == 0 || ((u8)obj->f0D & 0x80) || func_801046BC(obj)) {
+    if (delta == 0 || ((u8)obj->f0D & 0x80) || Stg_near_face_skip_turn_back(obj)) {
         obj->fAC = sub->f2;
         sub->flags |= 2;
         obj->f09 = (u8)obj->f0D & 7;

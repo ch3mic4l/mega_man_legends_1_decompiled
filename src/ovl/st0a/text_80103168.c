@@ -1987,9 +1987,10 @@ void Stg_near_mode4_face_anim_wait(StgRec *r) {
     }
 }
 
-/* Switch on sub.f2. Case 1 returns 1 when state is 4, 5 or 8, else 0; case 3 returns 1 when
+/* The early-end test of the face-the-player routine's last state (Stg_near_mode4_face_end and its mode 5 twin).
+ * Switch on sub.f2. Case 1 returns 1 when state is 4, 5 or 8, else 0; case 3 returns 1 when
  * state is 4 or 5, else 0; any other value returns 0. */
-u8 func_80106540(StgRec *r) {
+u8 Stg_near_face_skip_turn_back(StgRec *r) {
     s32 s;
 
     switch (r->sub.f2) {
@@ -2021,7 +2022,7 @@ u8 func_80106540(StgRec *r) {
     } while (s);
 }
 
-u8 func_80106540(StgRec *arg0);
+u8 Stg_near_face_skip_turn_back(StgRec *arg0);
 /*
  * State 3 of near-actor mode 4 (also of mode 6): turns back to the saved heading and hands the actor back to its mode f0D & 7.
  * Last sub-state (sub.cnt 3) of a stage object's "turn to face the player" routine (the mode 4 copy, also state 3 of mode 6; the mode 5 copy is identical code): turns the heading f56 back toward the heading saved in sub.f4 by at most sub.f6 per call (func_80031D5C gives
@@ -2034,7 +2035,7 @@ void Stg_near_mode4_face_end(StgRec *obj) {
     /* s16 kept: widening `delta` to s32 gives 3 differing lines (196 -> 192 B) (formlint) */
     s16 delta = func_80031D5C(sub->f4, obj->f56, sub->f6);
 
-    if (delta == 0 || ((u8)obj->f0D & 0x80) || func_80106540(obj)) {
+    if (delta == 0 || ((u8)obj->f0D & 0x80) || Stg_near_face_skip_turn_back(obj)) {
         obj->fAC = sub->f2;
         sub->flags |= 2;
         obj->f09 = (u8)obj->f0D & 7;
@@ -2115,7 +2116,7 @@ void func_80106884(StgRec *obj) {
     /* s16 kept: widening `delta` to s32 gives 3 differing lines (196 -> 192 B) (formlint) */
     s16 delta = func_80031D5C(sub->f4, obj->f56, sub->f6);
 
-    if (delta == 0 || ((u8)obj->f0D & 0x80) || func_80106540(obj)) {
+    if (delta == 0 || ((u8)obj->f0D & 0x80) || Stg_near_face_skip_turn_back(obj)) {
         obj->fAC = sub->f2;
         sub->flags |= 2;
         obj->f09 = (u8)obj->f0D & 7;
