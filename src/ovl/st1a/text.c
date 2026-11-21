@@ -537,17 +537,28 @@ void MainGate_cue_06_spawn_indexed_effects(StgRec *owner) {
     }
 }
 
+/* Opening controller prefix. func_8001E968 publishes scene actors in
+ * the word slots starting at D_800C4C48 + 0x24. */
+typedef struct {
+    u8 pad00[0x10];
+    s32 f10;
+    u8 pad14[0x10];
+    u32 links[12];
+} MainGateOpeningCtl;
+PS1_LAYOUT(MainGateOpeningCtl, 0x54);
+
 /* When f10 == 0, clears mask 0x02 of the first byte of each object whose address is the word
  * at 0x24 + 4 * i, for i = 4 to 9. */
 void func_8010158C(StgRec *rec) {
+    MainGateOpeningCtl *ctl = (MainGateOpeningCtl *)rec;
     s8 i; /* asm: `sll v0,a1,24; sra v0,v0,24` narrows the counter (a1/v0) that an addiu steps */
     s32 mask;
 
-    if (rec->f10 == 0) {
+    if (ctl->f10 == 0) {
         i = 4;
         mask = ~2;
         do {
-            u8 *p = PS1_P(u8, ((u32 *)rec)[9 + i]); /* PS1-layout: the object words from 0x24 */
+            u8 *p = PS1_P(u8, ctl->links[i]);
 
             i++;
             *p &= mask;
@@ -825,10 +836,11 @@ void MainGate_cue_20_spawn_flash_effect(StgRec *rec) {
 /* On the StgMove at the word at +0x50, sets pos.z = (u16)(pos.z + 3) and fix.z = (u16)pos.z <<
  * 16. */
 void func_80101BF0(StgRec *rec) {
+    TitleCtl *ctl = (TitleCtl *)rec;
     u16 next_z;
     StgMove *linked_motion;
 
-    linked_motion = PS1_P(StgMove, *(u32 *)((u8 *)rec + 0x50)); /* PS1-layout: a word over f50 and f52 */
+    linked_motion = PS1_P(StgMove, ctl->f50);
     next_z = linked_motion->pos.z + 3;
     linked_motion->pos.z = next_z;
     linked_motion->fix.z = (s32)((u32)next_z << 0x10);
