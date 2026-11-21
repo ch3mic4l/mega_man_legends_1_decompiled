@@ -64,7 +64,7 @@
 #define SUPPORT_WORK_FIRST 0x801EF000
 #define SUPPORT_WORK_LAST 0x801EFFFC
 /* The SUPPORT overlay's state block (0xA4 bytes in the overlay's data, 0x801DC208..0x801DC2AB): its start-up zeroes the words from SUPPORT_STATE_FIRST to SUPPORT_STATE_LAST inclusive.
- * The block's first byte is the handler index (D_801DC208), the halfword at +8 the per-frame step's answer (D_801DC210) the halfword at +0x94 (D_801DC29C, Support_model_b_anim_request in the overlay) and the byte at +0xA0 (D_801DC2A8) are other fields of it. */
+ * The block's first byte is the handler index (D_801DC208), the halfword at +8 the per-frame step's answer (Support_screen_result) the halfword at +0x94 (D_801DC29C, Support_model_b_anim_request in the overlay) and the byte at +0xA0 (D_801DC2A8) are other fields of it. */
 #define SUPPORT_STATE_FIRST 0x801DC208
 #define SUPPORT_STATE_LAST 0x801DC2A8
 /* The stage overlay window's first address: once a chunk is loaded there, its first word is the chunk's id (0x14 is the title's). */

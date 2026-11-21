@@ -1,29 +1,29 @@
 /* Equivalence test of `Support_roll_enhance_weapon` of the SUPPORT overlay (src/ovl/support/text.c, MATCHING since m7-swfix15; the C symbol of the PC build is support__Support_roll_enhance_weapon): the "Enhance Weapon" step of Roll's
- * "Special Weapons" menu, a state machine on the byte S = D_801DC20B (unsigned). The expectation comes from the original asm, read instruction by instruction (Support_roll_enhance_weapon.s of the matching build's
+ * "Special Weapons" menu, a state machine on the byte S = Support_sub_step_2 (unsigned). The expectation comes from the original asm, read instruction by instruction (Support_roll_enhance_weapon.s of the matching build's
  * split, the jump table jtbl_801D8088 and the code after it):
  *
  *   - S >= 13: nothing. Otherwise the table: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 (the code of 6), 10, 11, 12 below.
  *   - 0 and 10: the four words at D_801DC214 go to D_801DC230 (word by word, ascending); D_801DC25C = 0xE0 (0) or 0x100 (10); D_801DC212 (halfword) = 0x10; then the reads A = the halfword D_801EE814
- *     (sign-extended), B = D_801DC224, C = D_801DC228, D = D_801DC22C, S' = the byte D_801DC20B (for 10 AFTER the call below); D_801DC24C = A - 0x40 (0) or A (10); E = the halfword D_801EE816, D_801DC240 = B,
- *     F = the halfword D_801EE818; D_801DC244 = C, D_801DC248 = D, D_801DC260 = C, D_801DC264 = D, D_801DC20B = S' + 1, D_801DC250 = E - 0x76, D_801DC254 = F. Step 10 starts with func_80053AA4(3).
- *   - 1 and 11: the halfword D_801DC212 is loaded unsigned, 1 is subtracted, it is stored back (halfword); when the stored halfword is 0 the byte D_801DC20B (read AFTER the store) counts up; then
+ *     (sign-extended), B = D_801DC224, C = D_801DC228, D = D_801DC22C, S' = the byte Support_sub_step_2 (for 10 AFTER the call below); D_801DC24C = A - 0x40 (0) or A (10); E = the halfword D_801EE816, D_801DC240 = B,
+ *     F = the halfword D_801EE818; D_801DC244 = C, D_801DC248 = D, D_801DC260 = C, D_801DC264 = D, Support_sub_step_2 = S' + 1, D_801DC250 = E - 0x76, D_801DC254 = F. Step 10 starts with func_80053AA4(3).
+ *   - 1 and 11: the halfword D_801DC212 is loaded unsigned, 1 is subtracted, it is stored back (halfword); when the stored halfword is 0 the byte Support_sub_step_2 (read AFTER the store) counts up; then
  *     Support_interpolate_view is called; then the halfword at 0x801EE856 (read AFTER the call) gets +0x24 (1) or -0x24 (11), stored as a halfword.
  *   - 2: D_801DC26C (halfword) = -0xD0, D_801DC26E (halfword) = 8, D_801DC274 = 0x1000, D_801DC270 = 0, D_801DC278 = 0, D_801DC280 = D_801DC284 = D_801DC288 = 0x100, the halfwords D_801DC294,
- *     D_801DC292, D_801DC290 = 0; func_801D9388(); D_801DC212 = 0x10; D_801DC20B (read AFTER the call) counts up.
- *   - 3: D_801DC270 += 0x100 (word); D_801DC278 += 0x100 (word); the halfword D_801DC26C += 0xD (stored as a halfword); when the stored halfword is not negative: D_801DC20B counts up, then
+ *     D_801DC292, D_801DC290 = 0; func_801D9388(); D_801DC212 = 0x10; Support_sub_step_2 (read AFTER the call) counts up.
+ *   - 3: D_801DC270 += 0x100 (word); D_801DC278 += 0x100 (word); the halfword D_801DC26C += 0xD (stored as a halfword); when the stored halfword is not negative: Support_sub_step_2 counts up, then
  *     func_8005C24C(Support_weapon_list_pos as a word), func_8005382C(0, 0x801E4000, 0x83), func_8005382C(1, 0x801E4000, 0x82), Support_model_b_anim_request (halfword) = 8, Support_list_answer (halfword) = 0; then, in both cases, Support_weapon_list_frame().
- *   - 4: func_8005382C(3, 0x801E4000, 2), Support_roll_enhance_weapon_cursor(), Support_weapon_list_frame_2(); then the halfword Support_list_answer (read AFTER the calls): 1: func_8005382C(1, 0x801E4000, 0x84), D_801DC20B = 5, Support_list_answer = 0,
- *     D_801DC29E = 0, D_801DC2A4 = 1 (halfwords); 2: D_801DC20B = 0xA, Support_list_answer = 0; else nothing.
- *   - 5: Support_roll_enhance_choice(); D_801DC2A4 = 0; Support_weapon_list_frame_2(); then the halfword Support_list_answer (read AFTER): 1: Support_list_answer = 0, D_801DC20B = 6, func_80053AA4(1); 2: func_8005C24C(Support_weapon_list_pos), the two texts of
- *     step 3 (0x83, 0x82), Support_model_b_anim_request = 8, Support_list_answer = 0, D_801DC20B = 4; 3: Support_list_answer = 0, D_801DC20B = 7, func_80053AA4(1); else nothing.
- *   - 6 and 9: Support_weapon_list_frame_2(); the word D_80098A58 (read AFTER): when bit 0x08000000 is set nothing more; else func_8005382C(1, 0x801E4000, 0x84), D_801DC20B = 5, D_801DC2A4 = 1.
- *   - 7: Support_weapon_list_frame_2(); the word D_80098A58 (read once, AFTER): bit 0x08000000 set: nothing more; low byte not 0: as 6 and 9 from the text start on; else D_801DC20B = 8.
+ *   - 4: func_8005382C(3, 0x801E4000, 2), Support_roll_enhance_weapon_cursor(), Support_weapon_list_frame_2(); then the halfword Support_list_answer (read AFTER the calls): 1: func_8005382C(1, 0x801E4000, 0x84), Support_sub_step_2 = 5, Support_list_answer = 0,
+ *     D_801DC29E = 0, D_801DC2A4 = 1 (halfwords); 2: Support_sub_step_2 = 0xA, Support_list_answer = 0; else nothing.
+ *   - 5: Support_roll_enhance_choice(); D_801DC2A4 = 0; Support_weapon_list_frame_2(); then the halfword Support_list_answer (read AFTER): 1: Support_list_answer = 0, Support_sub_step_2 = 6, func_80053AA4(1); 2: func_8005C24C(Support_weapon_list_pos), the two texts of
+ *     step 3 (0x83, 0x82), Support_model_b_anim_request = 8, Support_list_answer = 0, Support_sub_step_2 = 4; 3: Support_list_answer = 0, Support_sub_step_2 = 7, func_80053AA4(1); else nothing.
+ *   - 6 and 9: Support_weapon_list_frame_2(); the word D_80098A58 (read AFTER): when bit 0x08000000 is set nothing more; else func_8005382C(1, 0x801E4000, 0x84), Support_sub_step_2 = 5, D_801DC2A4 = 1.
+ *   - 7: Support_weapon_list_frame_2(); the word D_80098A58 (read once, AFTER): bit 0x08000000 set: nothing more; low byte not 0: as 6 and 9 from the text start on; else Support_sub_step_2 = 8.
  *   - 8: the byte at D_800B56A4 + (D_801DC0C8[Support_weapon_list_pos] << 3) + (the halfword D_801DC29E, sign-extended) counts up (the table is 16 bits an entry, the row eight bytes); Game_zenny_add(-D_801DC2A0, 0, 0);
- *     Support_weapon_list_frame_2(); func_80037594(); func_8005382C(0, 0x801E4000, 0x87); func_8001A008(0x89, 0, 0); D_801DC20B (read AFTER the calls) counts up.
+ *     Support_weapon_list_frame_2(); func_80037594(); func_8005382C(0, 0x801E4000, 0x87); func_8001A008(0x89, 0, 0); Support_sub_step_2 (read AFTER the calls) counts up.
  *   - 12: the WORD D_801DC208 = 0x503.
  *
  * Two independent expectations per case: (1) `construct()`, step by step from the description (final image and call kinds); (2) `asm_model()`, the asm's loads and stores in order on a shadow image
- * (the same, and the memory at each call). Neither calls the C. The callees are doubles that record their call (kind, arguments, the windows at the call) and then WRITE: the step byte D_801DC20B, the halfword
+ * (the same, and the memory at each call). Neither calls the C. The callees are doubles that record their call (kind, arguments, the windows at the call) and then WRITE: the step byte Support_sub_step_2, the halfword
  * Support_list_answer, the word D_80098A58 and the halfword at 0x801EE856 with values of their own (random per case and call, both signs), so that an early read of any of them is seen. Synthetic data in `ps1ram`
  * at the data symbols' offsets, every byte of the windows a sentinel from a seeded generator (the 16-bit table D_801DC0C8 gets rows below 0x30 so that the counted byte lies in the window D_800B56A4's rows
  * occupy; Support_weapon_list_pos is 0..7 as the menu's answer, D_801DC29E -8..9, D_801DC2A0 a price). Model-only controls (a wrong bound, constant, width, sign, an early read, a missing or swapped call, a wrong
@@ -48,7 +48,7 @@ _Static_assert(FT_SAME_TYPE(support__Support_roll_enhance_weapon, Support_roll_e
 _Static_assert(FT_SAME_TYPE(support__Support_roll_enhance_weapon, Support_weapon_list_frame_2), "Support_weapon_list_frame_2: Support_step_fn");
 
 #define O_IDX 0x001DC208u  /* D_801DC208: the state block's first word */
-#define O_B 0x001DC20Bu    /* D_801DC20B: u8 */
+#define O_B 0x001DC20Bu    /* Support_sub_step_2: u8 */
 #define O_CNT 0x001DC212u  /* D_801DC212: s16 */
 #define O_V214 0x001DC214u
 #define O_V224 0x001DC224u

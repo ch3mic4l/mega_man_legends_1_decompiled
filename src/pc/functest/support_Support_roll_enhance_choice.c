@@ -8,7 +8,7 @@
  *     0x8008D8EC + B * 2 + (C + 5 * S) * 8; the price R = that * 10 (kept in a callee-saved register).
  *   - M != 0: func_80053AA4(0); then C = D_801DC29E (lh, read AFTER the call) selects the text entry E (unsigned < 5, else the default): 0 and the default 0x99; 1: the byte D_801DC1E4[Support_weapon_list_pos] (the
  *     word read AFTER the call); 2: 0x9C; 3: 0x9D; 4: the byte D_801DC1F4[Support_weapon_list_pos]; func_8005C224(R); func_8005382C(0, 0x801E4000, E).
- *   - The pad halfword D_800C0C2A (lhu, read AFTER those calls): bit 0x1000: the halfword Support_list_answer = 2, the byte D_801DC20B (lbu) + 1 stored (both BEFORE the call), func_80053AA4(0).
+ *   - The pad halfword D_800C0C2A (lhu, read AFTER those calls): bit 0x1000: the halfword Support_list_answer = 2, the byte Support_sub_step_2 (lbu) + 1 stored (both BEFORE the call), func_80053AA4(0).
  *   - D_80098A58 (word, read after) & 0x20000 and the pad halfword (read again) & 0x4008: func_80053AA4(0); r = func_8004327C(-R); r != 0: func_8005382C(0, 0x801E4000, 0x85), then Support_list_answer = 1;
  *     r == 0: D_801DC2A0 = R (stored BEFORE the call), func_8005382C(0, 0x801E4000, 0x86), then Support_list_answer = 3; in both Support_model_b_anim_request = 8 (a halfword).
  *
@@ -38,7 +38,7 @@ typedef uint64_t u64;
 void __real_support__Support_roll_enhance_choice(void);
 _Static_assert(FT_SAME_TYPE(__real_support__Support_roll_enhance_choice, Support_step_fn), "the step: Support_step_fn");
 
-#define O_STEP 0x001DC20Bu /* D_801DC20B: u8 */
+#define O_STEP 0x001DC20Bu /* Support_sub_step_2: u8 */
 #define O_SEL 0x001DC268u  /* Support_weapon_list_pos: u32 */
 #define O_S298 0x001DC298u
 #define O_S29C 0x001DC29Cu
