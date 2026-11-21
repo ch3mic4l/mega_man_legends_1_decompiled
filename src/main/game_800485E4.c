@@ -689,19 +689,19 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80049470);
 
 s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 arg3);
 
-/* The wall probe of the record: Map_wall_probe for the position at +0x14, the vector whose address is stored at +0x78 (0 = none, which PS1_P keeps),
- * the direction ((+0x56 - ceiling + 0x200) >> 10) & 3 and the byte at +1, where the ceiling is the halfword +0x116 unless func_8002FE74 of that
- * byte is non-zero (then 0). */
-s32 func_8004976C(u8 *rec) {
-    s32 ceil;
+/* Probe along the actor's heading rounded to a quadrant.
+ * For class zero, subtract the heading offset before rounding.
+ * The probe uses the actor's position and optional vector. */
+s32 Map_wall_probe_actor(u8 *rec) {
+    s32 heading_offset;
 
-    if (func_8002FE74(rec[1]) != 0) {
-        ceil = 0;
+    if (func_8002FE74(rec[1]) != 0) { /* PS1-layout: class byte at +1. */
+        heading_offset = 0;
     } else {
-        ceil = *(s16 *)(rec + 0x116);
+        heading_offset = *(s16 *)(rec + 0x116); /* PS1-layout: signed heading offset at +0x116. */
     }
-    /* PS1-layout: the record's position +0x14, probe vector address +0x78 and heading +0x56 */
-    return Map_wall_probe(rec + 0x14, PS1_P(s32, *(u32 *)(rec + 0x78)), ((*(s16 *)(rec + 0x56) - ceil + 0x200) >> 10) & 3, rec[1]);
+    /* PS1-layout: actor position +0x14, vector address +0x78, heading +0x56 and class byte +1. */
+    return Map_wall_probe(rec + 0x14, PS1_P(s32, *(u32 *)(rec + 0x78)), ((*(s16 *)(rec + 0x56) - heading_offset + 0x200) >> 10) & 3, rec[1]);
 }
 
 #ifdef NON_MATCHING

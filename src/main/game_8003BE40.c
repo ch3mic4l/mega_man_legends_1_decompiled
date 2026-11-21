@@ -2824,12 +2824,12 @@ s32 Actor_try_sideways_leap(u8 *actor) {
     return 0;
 }
 
-s32 func_8004976C(u8 *rec);
+s32 Map_wall_probe_actor(u8 *rec);
 s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
 
 /* A sideways step of the actor record rec onto a ledge (Actor_action_first_handlers entries 7 and 8 call it first): only while the mode byte +0x74 is not 0 and the
  * halfword +0x46 is above 0, and the floor func_80048E6C finds, less 0x30 and the halfword at +0xA of the block at +0x78, is not below the height +0x16.
- * func_8004976C gives the wall coordinate along the axis the direction ((+0x56 - +0x116 + 0x200) >> 10) names (odd: x, even: z); its distance to the probe
+ * Map_wall_probe_actor gives the wall coordinate along the axis the direction ((+0x56 - +0x116 + 0x200) >> 10) names (odd: x, even: z); its distance to the probe
  * point (scratchpad 0xC0 or 0xC4) must be at most 0x40. Two probe points are built from the position (the halfwords x, y, z at +0x14): both moved
  * onto the wall by that distance (plus or minus one, by the direction's bit 1, and the block's offsets halfwords 0..3 at +0x78), the other axis by the
  * block's halfwords 2 / 3 (x) or 0 / 1 (z), both 0x98 below the height; func_80048EA4 must find the same floor for both, between 0x98 and 0x68 below the height.
@@ -2865,7 +2865,7 @@ s32 func_80040818(u8 *rec) {
     if (floor - *PS1_P(s16, *(u32 *)(rec + 0x78) + 0xA) < y) {
         return 0;
     }
-    dist = func_8004976C(rec);
+    dist = Map_wall_probe_actor(rec);
     dir = (*(s16 *)(rec + 0x56) - *(s16 *)(rec + 0x116) + 0x200) >> 10;
     turn = dir & 3;
     if (dir & 1) {

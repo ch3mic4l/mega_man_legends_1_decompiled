@@ -962,3 +962,4 @@ Player_get_camouflage_timer = 0x8005EBD4; // type:func
 Player_get_invulnerability_timer = 0x8005EBC4; // type:func
 Player_invulnerability_timer = 0x800BBD94;
 Player_camouflage_timer = 0x800BBD96;
+Map_wall_probe_actor = 0x8004976C; // type:func
