@@ -239,7 +239,7 @@ void func_8010C7E8(StgRec *rec);
 void func_8010C934(StgRec *rec);
 void func_8010C954(StgRec *rec);
 s32 func_8001A050(s32 id, StgPos *pos);
-void func_8010CB4C(ObjHdr *rec);
+void Stg_step_forest_cued_actor(ObjHdr *rec);
 void func_8001F158(void);
 void func_8010D020(StgRec *rec);
 void func_8010D0B4(StgRec *rec);

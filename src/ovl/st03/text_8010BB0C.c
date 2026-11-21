@@ -807,10 +807,9 @@ void func_8010CAB8(StgRec *r) {
 
 s32 func_8001A050(s32 id, StgPos *pos);
 
-/* Switch on f08. 0: f00 |= 2, func_8002F9C4(rec, NULL), f158 = 0x021A021A, the word at f15C = 0x21A, f15E = 0x4210; f78, f10, f44, f46, f48, f4C, f4E, f50 = 0;
- * func_800322A8(rec, (s8)f0E, 0); f0D = 0; f08++. 1: when f44 != 0: func_8001A050(0x10B, &pos) only when mask 0x7 of the scratchpad halfword at +0x2 is clear, and func_8002FEA4(rec, f44, 0, 0) each time;
- * then with f0D == 0 func_80032488(rec), otherwise func_800322A8(rec, (s8)f0E, 0) and f0D = 0; then always func_8002C8CC(rec, 0x30, 0x200, 0). */
-void func_8010CB4C(ObjHdr *rec) {
+/* Load the forest actor and start its scripted animation. Move and
+ * update its animation each frame, restarting it on the cue in f0D. */
+void Stg_step_forest_cued_actor(ObjHdr *rec) {
     switch (((StgRec *)rec)->f08) {
     case 0:
         ((StgRec *)rec)->f00 |= 2;

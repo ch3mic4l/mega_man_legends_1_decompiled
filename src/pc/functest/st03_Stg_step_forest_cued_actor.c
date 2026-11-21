@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic record bytes and scratchpad halfword, no game data.
- * st03 func_8010CB4C (asm), a switch on f08.
+ * st03 Stg_step_forest_cued_actor (asm), a switch on f08.
  * 0: f00 |= 2, F9C4(r, 0); words +0x158 = 0x021A021A, +0x15C = 0x21A, +0x78 = 0, +0x10 = 0, halfword +0x15E = 0x4210,
  *    halfwords +0x44/+0x46/+0x48/+0x4C/+0x4E/+0x50 = 0; 22A8(r, (s8)f0E, 0) (f0E read after F9C4); then f08 (re-read) + 1, f0D = 0.
  * 1: when (s16)f44 != 0: A050(0x10B, r + 0x14) only when scratchpad halfword +2 & 7 == 0, then FEA4(r, (s16)f44 re-read, 0, 0);
@@ -12,7 +12,7 @@
 #include "objhdr.h"
 #include <stdint.h>
 #include <string.h>
-void st03__func_8010CB4C(ObjHdr *);
+void st03__Stg_step_forest_cued_actor(ObjHdr *);
 #define REC 0x140000u
 #define WIN 0x200u
 static u8 expected[WIN];
@@ -82,12 +82,12 @@ static void exercise(unsigned f8, s16 f44, u16 sp, unsigned d, int flip, int n44
     *scr = scr_val = sp;
     want = f8 > 1 ? 2u : f8; phase = 0; had44 = f44 != 0; tick_sound = 0; flip_d = flip; new44 = n44;
     if (f8 == 0) expected[0] |= 2;
-    st03__func_8010CB4C((ObjHdr *)(ps1ram + REC));
+    st03__Stg_step_forest_cued_actor((ObjHdr *)(ps1ram + REC));
     end = f8 == 0 ? 3u : f8 == 1 ? 4u : 0u;
     FT_CHECK(phase == end && image_ok());
     if (f8 == 1) FT_CHECK(tick_sound == (f44 != 0 && (sp & 7) == 0));
 }
-void functest_st03_func_8010CB4C(void) {
+void functest_st03_Stg_step_forest_cued_actor(void) {
     static const unsigned f8s[] = {0, 1, 2, 3, 0x80, 0xFF};
     static const s16 f44s[] = {0, 1, -1, (s16)0x8000, 0x100};
     static const u16 sps[] = {0, 1, 4, 7, 8, 0xFFF8, 0xFFFF};

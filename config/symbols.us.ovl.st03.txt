@@ -40,3 +40,4 @@ Stg_step_forest_dialog_partner = 0x8010B444; // type:func
 Stg_turn_then_walk_to_actor = 0x8010DE18; // type:func
 Stg_step_forest_dialog_player = 0x80104D04; // type:func
 Stg_step_forest_approach_player = 0x801048E0; // type:func
+Stg_step_forest_cued_actor = 0x8010CB4C; // type:func
