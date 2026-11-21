@@ -750,7 +750,7 @@ STATIC_ASSERT(STG_OFF(StgTurnGateRec, gate) == 0x2C, stgturngaterec_off_gate);
 
 /* A kind that copies one of f180[0..2] into +0xC4 as one eight-byte SVECTOR copy: the st0a/st0c/st10/st11 shooters and their
  * walking kin. The reader of those +0xC4 positions is func_80030418 (it subtracts the record's +0xC4/+0xC6/+0xC8 from the
- * player's); the walker (st0a func_8010A6C0) calls it right after the f180[0] copy. The probe func_80030628 these kinds also call
+ * player's); the walker (st0a Stg_turning_actor_check_attack) calls it right after the f180[0] copy. The probe func_80030628 these kinds also call
  * reads the positions at +0x14/+0x16/+0x18 instead and writes its turned offset through its fourth argument, not at +0xC4. */
 typedef struct StgProbeRec {
     STG_REC_HEAD_PREFIX
