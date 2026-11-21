@@ -436,19 +436,19 @@ void func_80100A94(TitleCtl *c) {
         p->f5 = 0;
     }
     if (c->f10 == 0x1A) {
-        PS1_P(StgRec, c->f44)->f09 = 1;
+        PS1_P(StgRec, c->f44)->f09 = 1; /* f44 read twice: one cached local gives 8 differing lines, 340 -> 332 B (formlint) */
         PS1_P(StgRec, c->f44)->state = 0;
     }
     if (c->f10 == 0x21) {
-        PS1_P(StgRec, c->f48)->f09 = 1;
+        PS1_P(StgRec, c->f48)->f09 = 1; /* f48 read twice: one cached local gives 8 differing lines, 340 -> 332 B (formlint) */
         PS1_P(StgRec, c->f48)->state = 0;
     }
     if (c->f10 == 0x28) {
-        PS1_P(StgRec, c->f40)->f09 = 1;
+        PS1_P(StgRec, c->f40)->f09 = 1; /* f40 read twice: one cached local gives 8 differing lines, 340 -> 332 B (formlint) */
         PS1_P(StgRec, c->f40)->state = 0;
     }
     if (c->f10 == 0x31) {
-        PS1_P(StgRec, c->obj)->f09 = 9;
+        PS1_P(StgRec, c->obj)->f09 = 9; /* obj read twice: one cached local gives 7 differing lines, 340 -> 332 B (formlint) */
         PS1_P(StgRec, c->obj)->state = 0;
         D_80122424 = 1;
     }
