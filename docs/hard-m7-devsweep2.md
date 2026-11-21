@@ -613,25 +613,25 @@ the `shl_*` shells or the `st*` stages. The formlint findings of the restored fu
 - st03: func_80104B80, func_801089C8, func_8010E4D8
 - st04: func_8010528C
 - st05: func_8010BE64, func_8010BFF8, func_80112284, func_80116578, func_801171D0, func_8012B15C
-- st06: func_8010A18C, func_8010CDD8, func_8010D8A4, func_80112A60
+- st06: Stg_near_mode2_walk, func_8010CDD8, func_8010D8A4, func_80112A60
 - st07: func_80101430
-- st08: func_801039D8, func_80107050, func_80110150, func_80110434
+- st08: Stg_near_mode2_walk, func_80107050, func_80110150, func_80110434
 - st09: func_8010981C, func_80113F64, func_8011417C
-- st0a: func_8010585C, func_80107F14, func_80110438
-- st0b: func_801080E4, func_8010AE94, func_8010FC18
-- st0c: func_80103AFC, func_80105FA8
-- st0d: func_80106210
-- st0f: func_80101DB8, func_80103CD8, func_80104490
-- st10: func_8010317C, func_80105CCC
-- st11: func_80102438, func_801048E4
-- st12: func_8010294C, func_80104DF8, func_80105218
-- st13: func_80109D58, func_8010EFD4
+- st0a: Stg_near_mode2_walk, func_80107F14, func_80110438
+- st0b: Stg_near_mode2_walk, func_8010AE94, func_8010FC18
+- st0c: Stg_near_mode2_walk, func_80105FA8
+- st0d: Stg_near_mode2_walk
+- st0f: Stg_near_mode2_walk, func_80103CD8, func_80104490
+- st10: Stg_near_mode2_walk, func_80105CCC
+- st11: Stg_near_mode2_walk, func_801048E4
+- st12: Stg_near_mode2_walk, func_80104DF8, func_80105218
+- st13: Stg_near_mode2_walk, func_8010EFD4
 - st14: func_80110E98, func_801110B0
 - st17: func_8011338C, func_80113528
-- st19: func_80101CB8, func_80112D00
-- st1a: func_8010A384, func_8011D240, func_80122BC8
-- st1b: func_80103328, func_80105C1C, func_80107114
-- st1c: func_8010122C
+- st19: Stg_near_mode2_walk, func_80112D00
+- st1a: Stg_near_mode2_walk, func_8011D240, func_80122BC8
+- st1b: Stg_near_mode2_walk, func_80105C1C, func_80107114
+- st1c: Stg_near_mode2_walk
 - st1d: func_8010AF10
 
 ### Restored from D5 (119)

@@ -10,7 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st05__func_8010E244(StgRec *);
+void st05__Stg_near_mode2_walk(StgRec *);
 #define REC 0x1b0000u
 #define SIZE 0x600u
 #define MOVE 5401
@@ -44,7 +44,7 @@ static long long local(int k,long long a,long long b,long long c){
     observe(k,a,b,c);return 0x123;
 }
 
-void functest_st05_func_8010E244(void){
+void functest_st05_Stg_near_mode2_walk(void){
     static const s16 counters[]={-32768,-1,0,1,2,32767};
     unsigned gate,a,b,flip,i,j;
     u8 initial[SIZE];u8 *saved=malloc(PS1_RAM_SIZE);
@@ -80,7 +80,7 @@ void functest_st05_func_8010E244(void){
                 if(front){expect(FTG_ST05_ANIM,model[2],0,0);model[0xac]=0x23;h(model,0x350,60);model[10]=6;}
             }
         }
-        memcpy(ps1ram+REC,initial,SIZE);st05__func_8010E244((StgRec *)(ps1ram+REC));
+        memcpy(ps1ram+REC,initial,SIZE);st05__Stg_near_mode2_walk((StgRec *)(ps1ram+REC));
         FT_CHECK(cursor==count);FT_CHECK(!memcmp(ps1ram+REC,model,SIZE));
     }
     ft_hook_func_8002FEA4=om;ft_hook_st05_countdown=ol;

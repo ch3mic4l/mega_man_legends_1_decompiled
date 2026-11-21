@@ -669,13 +669,14 @@ void func_801010C0(StgRec *rec) {
     tail->f8 = delay_row[rand() & 0xF];
 }
 
-/* When f362 is 0 with f35C 0 and f360 equal to f366 (f56 = f352), or f362 nonzero with f35C 0
+/* State 2 of near-actor mode 2 (the table of Stg_near_mode2_run): walks one frame of the to-and-fro leg.
+ * When f362 is 0 with f35C 0 and f360 equal to f366 (f56 = f352), or f362 nonzero with f35C 0
  * and f360 equal to 1 (f56 = (f352 + 0x800) & 0xFFF), it sets pos from f354 and syncs f1C, f20,
  * f24 to pos << 16. Then it calls func_8002FEA4(rec, f44, 0, 0) and decrements f360: at 0 it
  * sets f64 = (f56 + 0x800) & 0xFFF, f35E = 1 - f35E and state = 1; else it decrements f350: at 0
  * state = 1, else when Stg_player_in_front_box(rec, 0x40, 0x64) is nonzero fAC = func_80102CB0(f02), f350
  * = 0x3C and state = 6. */
-void func_8010122C(StgRec *r) {
+void Stg_near_mode2_walk(StgRec *r) {
     StgSubTail *tail;
 
     tail = (StgSubTail *)((u8 *)r + 0x348); /* PS1-layout: the tail of the record from +0x348 */

@@ -1092,14 +1092,15 @@ void func_80101C4C(StgRec *rec) {
     tail->f8 = delay_row[rand() & 0xF];
 }
 
-/* Per-frame step of a stage object using the sub-record tail (f350..f366). When f362 is 0 and
+/* State 2 of near-actor mode 2 (the table of Stg_near_mode2_run): walks one frame of the to-and-fro leg.
+ * Per-frame step of a stage object using the sub-record tail (f350..f366). When f362 is 0 and
  * f35C is 0 and f360 equals f366, copies f352 into f56 and f354 into pos, then snaps f1C, f20
  * and f24 to pos << 16. When f362 is nonzero and f35C is 0 and f360 is 1, sets f56 = (f352 +
  * 0x800) & 0xFFF, takes pos from the StgPos at +0x354 and snaps likewise. Then always calls
  * func_8002FEA4(rec, f44, 0, 0) and decrements f360. At 0: f64 = (f56 + 0x800) & 0xFFF, f35E = 1
  * - f35E, state = 1. Otherwise decrements f350; at 0 state = 1, else when Stg_player_in_front_box(rec,
  * 0x40, 0x64) is nonzero: fAC = func_8010383C(f02), f350 = 0x3C, state = 6. */
-void func_80101DB8(StgRec *r) {
+void Stg_near_mode2_walk(StgRec *r) {
     StgSubTail *tail;
 
     tail = (StgSubTail *)((u8 *)r + 0x348); /* PS1-layout: the tail of the record from +0x348 */

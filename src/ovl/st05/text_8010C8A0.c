@@ -1163,11 +1163,12 @@ void func_8010E0D8(StgRec *rec) {
     tail->f8 = delay_row[rand() & 0xF];
 }
 
-/* Steps movement and two countdowns, snapping the record position at the turn gates.
+/* State 2 of near-actor mode 2 (the table of Stg_near_mode2_run): walks one frame of the to-and-fro leg.
+ * Steps movement and two countdowns, snapping the record position at the turn gates.
  * Calls movement, player-front and animation helpers; updates heading and state.
  * The actor's game identity is unknown. MATCHING since m7-stagerule1 (F62): the first gate when the tail's f1A (StgRec f362) is 0, the
- * second when it is not; equivalence test (kept): src/pc/functest/st05_func_8010E244.c. */
-void func_8010E244(StgRec *rec) {
+ * second when it is not; equivalence test (kept): src/pc/functest/st05_Stg_near_mode2_walk.c. */
+void Stg_near_mode2_walk(StgRec *rec) {
     StgSubTail *tail;
 
     tail = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout: the tail of the record from +0x348 */

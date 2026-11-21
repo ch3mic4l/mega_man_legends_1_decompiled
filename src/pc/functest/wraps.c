@@ -2349,7 +2349,7 @@ MATRIX *__wrap_RotMatrixZ(s32 r, MATRIX *m) {
 _Static_assert(FT_SAME_TYPE(__real_RotMatrixZ, RotMatrixZ), "RotMatrixZ real signature");
 _Static_assert(FT_SAME_TYPE(__wrap_RotMatrixZ, RotMatrixZ), "RotMatrixZ wrapper signature");
 
-/* st05_func_8010E244: these C callees live in the caller's translation unit;
+/* st05_Stg_near_mode2_walk: these C callees live in the caller's translation unit;
  * the functest-only overlay copy weakens them. NULL runs production code. */
 FtGenHook *ft_hook_st05_countdown;
 u8 __real_st05__Stg_player_in_front_box(StgRec *, s32, s32);

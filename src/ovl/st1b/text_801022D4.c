@@ -591,7 +591,8 @@ void func_801031BC(StgRec *rec) {
     tail->countdown = countdowns[rand() & 0xF];
 }
 
-/* When f362 is 0 and f35C is 0 and f360 equals f366: f56 = f352, pos = the position at +0x354 and
+/* State 2 of near-actor mode 2 (the table of Stg_near_mode2_run): walks one frame of the to-and-fro leg.
+ * When f362 is 0 and f35C is 0 and f360 equals f366: f56 = f352, pos = the position at +0x354 and
  * the words at +0x1C, +0x20 and +0x24 are set to pos x, y and z shifted left by 16. Otherwise,
  * when f362 is nonzero, the tail halfword at +0x14 is 0 and the one at +0x18 is 1: f56 = (tail
  * +0xA + 0x800) & 0xFFF and the same position copy and shift is done from the tail position at
@@ -600,7 +601,7 @@ void func_801031BC(StgRec *rec) {
  * Otherwise counts the tail halfword at +0x8 down; at 0 sets state = 1, else when
  * Stg_player_in_front_box(record, 0x40, 0x64) is nonzero sets fAC = func_80104DAC(f02), that countdown =
  * 0x3C and state = 6. */
-void func_80103328(StgRec *obj) {
+void Stg_near_mode2_walk(StgRec *obj) {
     StgSubTail *tail;
 
     tail = (StgSubTail *)((u8 *)obj + 0x348); /* PS1-layout: the tail of the record from +0x348 */

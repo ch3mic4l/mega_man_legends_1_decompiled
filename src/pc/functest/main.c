@@ -22,7 +22,7 @@ void functest_st1b_Flutter_init_facing_dialogue_actor(void);
 void functest_st1b_func_80105108(void);
 void functest_st1b_func_80106228(void);
 void functest_st13_func_80102600(void);
-void functest_st05_func_8010E244(void);
+void functest_st05_Stg_near_mode2_walk(void);
 void functest_st05_Stg_award_a_turn(void);
 void functest_st13_func_80102280(void);
 void functest_st08_Stg_react_with_periodic_effect(void);
@@ -105,7 +105,7 @@ static const struct {
 
     {"func_8003450C", functest_func_8003450C},
     {"st13_func_80102600", functest_st13_func_80102600},
-    {"st05_func_8010E244", functest_st05_func_8010E244},
+    {"st05_Stg_near_mode2_walk", functest_st05_Stg_near_mode2_walk},
     {"st05_Stg_award_a_turn", functest_st05_Stg_award_a_turn},
     {"st08_func_8010F32C", functest_st08_func_8010F32C},
     {"st13_func_80102280", functest_st13_func_80102280},

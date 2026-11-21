@@ -2781,12 +2781,13 @@ void func_80109BEC(StgRec *rec) {
     t->f8 = row[rand() & 0xF];
 }
 
-/* With f362 == 0, the snap (f56 = f352, pos = f354, f1C/f20/f24 = pos << 16) runs only when f35C is
+/* State 2 of near-actor mode 2 (the table of Stg_near_mode2_run): walks one frame of the to-and-fro leg.
+ * With f362 == 0, the snap (f56 = f352, pos = f354, f1C/f20/f24 = pos << 16) runs only when f35C is
  * 0 and f360 == f366; with f362 != 0 it runs when f35C is 0 and f360 == 1, with f56 = (f352 +
  * 0x800) & 0xFFF. Then func_8002FEA4(r, f44, 0, 0) and --f360: at 0, f64 = (f56 + 0x800) & 0xFFF,
  * f35E = 1 - f35E, state = 1; otherwise --f350: at 0 state = 1, else when Stg_player_in_front_box(r, 0x40,
  * 0x64) is nonzero, fAC = func_8010B7DC(f02), f350 = 0x3C, state = 6. */
-void func_80109D58(StgRec *rec) {
+void Stg_near_mode2_walk(StgRec *rec) {
     StgSubTail *tail;
 
     tail = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout: the tail of the record from +0x348 */

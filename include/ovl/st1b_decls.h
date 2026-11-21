@@ -350,7 +350,7 @@ void Stg_near_mode1_anim_wait(StgRec *arg0);
 void Stg_near_mode2_run(StgRec *arg0);
 void Stg_near_mode2_begin(StgRec *arg0);
 void func_801031BC(StgRec *arg0);
-void func_80103328(StgRec *arg0);
+void Stg_near_mode2_walk(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
 void func_80103654(StgRec *arg0);
 void func_801036FC(StgRec *arg0);

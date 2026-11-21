@@ -915,14 +915,15 @@ void func_801060A4(StgRec *rec) {
     tail->countdown = countdowns[rand() & 0xF];
 }
 
-/* Works on the tail at +0x348 (f350, f35E, f360 are its f8, f16, f18). When f362 == 0: if f35C
+/* State 2 of near-actor mode 2 (the table of Stg_near_mode2_run): walks one frame of the to-and-fro leg.
+ * Works on the tail at +0x348 (f350, f35E, f360 are its f8, f16, f18). When f362 == 0: if f35C
  * == 0 and f360 == f366, f56 = f352 and pos = f354, then fix = pos << 16 per axis; with f362
  * == 0 and the other case it goes straight to the step. When f362 != 0 and f35C == 0 and f360
  * == 1: f56 = (f352 + 0x800) & 0xFFF, pos = f354, then the same fix update. Step:
  * func_8002FEA4(rec, f44, 0, 0), f360--; when that reaches 0: f64 = (f56 + 0x800) & 0xFFF,
  * f35E = 1 - f35E, state = 1; else --f350 == 0 gives state = 1; else when Stg_player_in_front_box(rec,
  * 0x40, 0x64) != 0: fAC = func_80107C94(f02), f350 = 0x3C, state = 6. */
-void func_80106210(StgRec *rec) {
+void Stg_near_mode2_walk(StgRec *rec) {
     StgSubTail *tail;
 
     tail = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout: the tail of the record from +0x348 */

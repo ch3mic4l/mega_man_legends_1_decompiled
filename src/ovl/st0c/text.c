@@ -1891,14 +1891,15 @@ void func_80103990(StgRec *rec) {
     t->f8 = row[rand() & 0xF];
 }
 
-/* f350 is a countdown, f352 a heading, f354 a position. When f362 is 0: if f35C is 0 and f360 == f366,
+/* State 2 of near-actor mode 2 (the table of Stg_near_mode2_run): walks one frame of the to-and-fro leg.
+ * f350 is a countdown, f352 a heading, f354 a position. When f362 is 0: if f35C is 0 and f360 == f366,
  * f56 = f352, pos = f354, and the fixed-point x, y, z (f1C, f20, f24) = pos << 16; otherwise
  * that copy is skipped. When f362 is nonzero: if f35C is 0 and f360 == 1: f56 = (f352 + 0x800) &
  * 0xFFF, pos = f354 and the same fixed-point copy. Then always func_8002FEA4(rec, f44, 0, 0) and
  * f360 -= 1. When f360 reaches 0: f64 = (f56 + 0x800) & 0xFFF, f35E = 1 - f35E, state = 1.
  * Otherwise f350 -= 1: when it reaches 0, state = 1; else when Stg_player_in_front_box(rec, 0x40,
  * 0x64) != 0: fAC = func_80105580(f02), f350 = 0x3C, state = 6. */
-void func_80103AFC(StgRec *rec) {
+void Stg_near_mode2_walk(StgRec *rec) {
     StgSubTail *tail;
 
     tail = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout: the tail of the record from +0x348 */

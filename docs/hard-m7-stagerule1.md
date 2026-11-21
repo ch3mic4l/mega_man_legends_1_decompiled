@@ -103,7 +103,7 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 | F285 (408 x5) | st14 Stg_actor_variant_init | text_80108290 | FUNCTIONAL | 0 (device form) | same | D7 | - | n | OUT: D7 |
 | F350 (428 x4) | st0b func_80109DF4 | text_80101270 | FUNCTIONAL | 0 (device form) | devsweep2, stageasm17/44/47/55/56, famport3/4 | store order + repeated read | st0a:Stg_row_table_alloc MATCHING; 11-01 store order | n (j451 form rejected) | IN(a): port st0a C (u8 counters, rec[0],[2],[4],[3]) |
 | F350 (428 x4) | st17 func_80101B58 | text_80101130 | FUNCTIONAL | 0 (device form) | devsweep2, stageasm17-56, famport3/4 | store order device | st0a:Stg_row_table_alloc MATCHING; 11-01 store order | n | IN(a): port st0a C |
-| F62 (468 x17) | st05 func_8010E244 | text_8010C8A0 | FUNCTIONAL | 0 (device form) | devsweep2, repromote2, stageasm49/53 | repeated read | 16 MATCHING siblings (e.g. st03 func_801089C8) | n | IN(a): port sibling form (goto retry 11-01 also allowed) |
+| F62 (468 x17) | st05 Stg_near_mode2_walk | text_8010C8A0 | FUNCTIONAL | 0 (device form) | devsweep2, repromote2, stageasm49/53 | repeated read | 16 MATCHING siblings (e.g. st03 Stg_near_mode2_walk) | n | IN(a): port sibling form (goto retry 11-01 also allowed) |
 | F201 (472 x6) | st08 func_80108D18 | text_801077AC | FUNCTIONAL | 0 (device form) | as st03 | dead-init device (devsweep2) | - | y | OUT: zero is the device; honest 50 |
 | F68 (500 x16) | st08 Stg_anim_palette_step | text_801105AC | FUNCTIONAL | 0 (device form) | devsweep2/3, stageasm44-55, swfix14, farmhits7, dwaudit | intermediate store | siblings st00/02/07/0d/13/14/15/16/1a/1e MATCHING | n | IN(a): port sibling one-store C |
 | F450 (536 x3) | st06 func_80119EFC | text_80117290 | FUNCTIONAL | 0 (device form) | families18, devsweep2, stageasm39/47, stagefam2 | prologue gw for one byte read | - | n | OUT: early-address device |
@@ -342,7 +342,7 @@ The r2 dispositions supersede the F18/F354/F499 tier claims and settle F274. Oth
 | F274 | st14 func_8010AF40 | ce75de925 | st09 func_8010CDEC body (duplicated arms; ruling question) | kept, PASS |
 | F301 | st00 func_80111718 | 99929b9d6 | st09 func_801178B4 body | kept, PASS |
 | F354 | st0a `Stg_entry_setup` | 7043c7ca6 | st11 func_8010011C body | kept, PASS |
-| F62 | st05 func_8010E244 | 990f18b99 | new form: if / else-if on `StgSubTail` f1A (36882a13a), no reload device | kept, PASS |
+| F62 | st05 Stg_near_mode2_walk | 990f18b99 | new form: if / else-if on `StgSubTail` f1A (36882a13a), no reload device | kept, PASS |
 | F268 | st09 func_8010A13C, st1a func_8010CBD4 | 2fd58fe70 | st00 func_80106B10 body | none existed |
 | F499 | st03 func_80113DB8 | 6fb07d54b | st13 func_8011465C body (`last` temp; ruling question) | kept, PASS |
 | F687 | st00 func_80108220 | db962b56b | st09 func_801106F0 body | kept, PASS |

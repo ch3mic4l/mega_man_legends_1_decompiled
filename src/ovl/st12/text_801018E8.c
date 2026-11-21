@@ -682,14 +682,15 @@ void func_801027E0(StgRec *rec) {
     tail->countdown = countdowns[rand() & 0xF];
 }
 
-/* Works on the tail at +0x348. When f362 is 0 and f35C is 0 and f360 equals f366: f56 = f352, pos =
+/* State 2 of near-actor mode 2 (the table of Stg_near_mode2_run): walks one frame of the to-and-fro leg.
+ * Works on the tail at +0x348. When f362 is 0 and f35C is 0 and f360 equals f366: f56 = f352, pos =
  * f354, then reloads the position words at +0x1C, +0x20 and +0x24 from pos << 16. When f362 is 0
  * otherwise, skips to the step below. When f362 is nonzero and f35C is 0 and f360 is 1: f56 = (f352
  * + 0x800) & 0xFFF, pos = f354, reload as above. Step: func_8002FEA4(obj, f44, 0, 0); decrements
  * f360; at 0: f64 = (f56 + 0x800) & 0xFFF, f35E = 1 - f35E, state = 1. Else decrements f350; at 0:
  * state = 1; else when Stg_player_in_front_box(obj, 0x40, 0x64) is nonzero: fAC =
  * func_801043D0(f02), f350 = 0x3C, state = 6. */
-void func_8010294C(StgRec *obj) {
+void Stg_near_mode2_walk(StgRec *obj) {
     StgSubTail *tail;
 
     tail = (StgSubTail *)((u8 *)obj + 0x348); /* PS1-layout: the tail of the record from +0x348 */

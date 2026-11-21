@@ -192,7 +192,7 @@ extern int ft_st1a_wrap; /* gates shared main wrappers for st1a, st0e and st13 t
 extern u8 *ft_eae8_ret; /* st06_func_801067CC.c: what func_8001EAE8 returns while ft_st1a_wrap is set (NULL elsewhere) */
 /* st08_Stg_react_with_periodic_effect: private hook, inactive for every other fixture. */
 extern FtGenHook *ft_hook_st08_hit;
-/* st05_func_8010E244: private call boundaries, inactive outside its fixture. */
+/* st05_Stg_near_mode2_walk: private call boundaries, inactive outside its fixture. */
 extern FtGenHook *ft_hook_st05_countdown;
 enum { FTG_ST05_FRONT = 5301, FTG_ST05_ANIM };
 /* st03_func_8010885C families: private recording hook for the idle-choice helpers (c = real result). */
