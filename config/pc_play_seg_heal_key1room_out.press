@@ -5,7 +5,7 @@
 # to the Main Gate's area-0 entry room (stage 26), and from there only st09 area 1's dead-end corridor and the Main Gate's front
 # lead on. So the way to st05 door 7 (st1d entry 1) is the Main Gate front walked backwards (segroute50's turret-free lines)
 # to st12 and st19 outside the lot. Walked (doors from the decoded door lists; walk-in doors marked "walk"):
-#   key room 1: south to z -819 facing yaw 0, CIRCLE: street 1 at (4831, 2560) (st1d func_801118E0's key-room door);
+#   key room 1: south to z -819 facing yaw 0, CIRCLE: street 1 at (4831, 2560) (st1d Subcity_step_key_door's key-room door);
 #   street 1 (pools empty): north to (512, 9183) facing yaw 2048, CIRCLE: st19 area 3 at (-512, -2, -3456), inside the lot;
 #   the lot: west to (-3888, -3041) facing yaw 2048, CIRCLE (door 5): st09 area 3 at (256, -1, 1408);
 #   st09 area 3: local doors 2 and 3 (CIRCLE facing yaw 0), then door 1 at (-719, -1808) facing yaw 1024: stage 26 area 0

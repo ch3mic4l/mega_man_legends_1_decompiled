@@ -1,6 +1,6 @@
 # m7-segroute28-r1: sub-city 1's street (st1d entry 0, stage 29 area 0) cleared by inputs: config/pc_play_seg_subcity_street1.press
 # (its 270 presses, the four 0x57 records) followed by the three roof records 0x0E (A (2560,2560), C (-4610,-2903), B (4096,-813))
-# and their three kind-0x02 parts, so both enemy pools empty, st1d func_801118E0 opens the key-room door (flags 0x66 and 0x616 set),
+# and their three kind-0x02 parts, so both enemy pools empty, st1d Subcity_step_key_door opens the key-room door (flags 0x66 and 0x616 set),
 # and the player walks through it to area 3 (segroute18's key room 1). Start: build/pc/segroute22/s0-ch9.mcd (release entry
 # seg_street1_card; recipe: docs/pc-playthrough.md, Segments, m7-segroute22-r1).
 # Made live (a doorroute.Walker with an aim-at-point leg (L1/R1 to within a yaw error) and a hunt leg on one pool record), then each

@@ -592,6 +592,10 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1d 0x801118E0` | `Subcity_step_key_door` | func | Behaviour (m7-stgsingle2 r1). `st1d:D_80115000[1]`; outer and inner door roles traced in `docs/playthrough/4-maingate-ending.md`, “The east door”. |
+| `st1d 0x80111830` | `Subcity_init_key_door` | func | Behaviour (m7-stgsingle2 r1). `st1d:D_80115000[0]`; same door table and street flags as `Subcity_step_key_door`; `docs/playthrough/4-maingate-ending.md`, “The east door”. |
+| `st1d 0x80111BA8` | `Subcity_wait_key_door_transfer` | func | Behaviour (m7-stgsingle2 r1). `st1d:D_80115000[4]`; flag 0x5F read here and set by `Subcity_step_key_door`; `docs/playthrough/4-maingate-ending.md`, “The east door”. |
+| `st1d 0x80111BEC` | `Subcity_restore_key_door_node` | func | Behaviour (m7-stgsingle2 r1). `st1d:D_80115000[5]`; indexed tile node store, as in `Stg_tile_restore_tick` at slot 3. |
 | `st1e:func_80101E28` (proposed) | `Ending_step_actor_rot_z` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_80104A38[4]`; rotation vector at record +0x54 in `src/main/actor_anim.c` and `StgMove`. Removing the existing `(u16)` cast is a PLAIN MATCH (formlint). |
 | `st1e 0x80100530` | `Ending_cue_0A_set_actor_modes` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x0A]`; two actor mode stores in `text.c`. |
 | `st1e 0x80100780` | `Ending_cue_11_set_actor_modes` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x11]`; two actor mode stores in `text.c`. |

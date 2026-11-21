@@ -483,33 +483,33 @@ void func_8011174C(ObjHdr *obj) {
 
 extern u8 D_80115294[];
 
-/* A stage object's first tick (state f08 becomes 7, the data pointer f10 D_80115294, bit 1 of f00 set). A first-generation object (f03 = 0) looks up the scenario flag for the entry point
- * (0x66 for entries 0 and 3, 0x67 for 1 and 4, 0x68 for 2 and 5; any other entry tests flag 0): f0E becomes 0 when it is set, else 0xA. */
-void func_80111830(StgRec *obj) {
-    u32 flag = 0;
+/* Installs the key door's data and initial state. The outer door
+ * starts with a short delay on streets whose clear flag is unset. */
+void Subcity_init_key_door(StgRec *door) {
+    u32 clear_flag = 0;
 
-    obj->f08 = 7;
-    obj->f10 = PS1_A(D_80115294);
-    obj->f00 |= 2;
-    if (obj->f03 == 0) {
+    door->f08 = 7;
+    door->f10 = PS1_A(D_80115294);
+    door->f00 |= 2;
+    if (door->f03 == 0) {
         switch (D_800C1B61[0]) {
         case 0:
         case 3:
-            flag = 0x66;
+            clear_flag = 0x66;
             break;
         case 1:
         case 4:
-            flag = 0x67;
+            clear_flag = 0x67;
             break;
         case 2:
         case 5:
-            flag = 0x68;
+            clear_flag = 0x68;
             break;
         }
-        if (Sce_flag_test(flag) != 0) {
-            obj->f0E = 0;
+        if (Sce_flag_test(clear_flag) != 0) {
+            door->f0E = 0;
         } else {
-            obj->f0E = 0xA;
+            door->f0E = 0xA;
         }
     }
 }
@@ -518,16 +518,15 @@ void func_80111830(StgRec *obj) {
 extern u32 D_800987E8;
 extern u32 D_80098B20[];
 
-/* The stage object's idle tick (the object 0x66-0x68 / 0x616-0x618 pair of the entry point): while f0E is 0 and neither pad word D_800987E8 nor D_80098B20 has a bit set, scenario flag 0x616 / 0x617 / 0x618
- * is set by entry point 0 / 1 / 2. A first-generation object (f03 = 0) counts f0E down; at 0, if a pad bit is set and scenario flag 0x66-0x68 (by entry point, see func_80111830) is clear, it
- * lets go of the player when the player is bound to it (f184) and sets flag 0x65 once with a message; otherwise it goes to state 3 (f0B = 0x10, effect 0x105 at its position, flag 0x66-0x68). Any other object
- * releases the player when bound and, the first time (fBD bit 0x40), sets flag 0x5F and goes to state 6. */
-void func_801118E0(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u32 flag = 0;
-    s8 cnt; /* s8: an s32 gives 17 differing lines (528 -> 524 B) */
+/* The outer key door unlocks after its delay and the street's enemy
+ * pools clear. Player interaction with the inner door sets flag 0x5F
+ * and starts the key-room transfer. */
+void Subcity_step_key_door(StgRec *door) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    u32 clear_flag = 0;
+    s8 delay; /* s8: an s32 gives 17 differing lines (528 -> 524 B) */
 
-    if ((s8)obj->f0E == 0 && D_800987E8 == 0 && D_80098B20[0] == 0) {
+    if ((s8)door->f0E == 0 && D_800987E8 == 0 && D_80098B20[0] == 0) {
         switch (D_800C1B61[0]) {
         case 0:
             func_8001DA8C(0x616);
@@ -540,48 +539,48 @@ void func_801118E0(StgRec *obj) {
             break;
         }
     }
-    if (obj->f03 == 0) {
+    if (door->f03 == 0) {
         switch (D_800C1B61[0]) {
         case 0:
         case 3:
-            flag = 0x66;
+            clear_flag = 0x66;
             break;
         case 1:
         case 4:
-            flag = 0x67;
+            clear_flag = 0x67;
             break;
         case 2:
         case 5:
-            flag = 0x68;
+            clear_flag = 0x68;
             break;
         }
-        cnt = obj->f0E;
-        if (cnt == 0) {
-            if ((D_800987E8 == 0 && D_80098B20[0] == 0) || Sce_flag_test(flag) != 0) {
-                obj->f08 = 3;
-                obj->f0B = 0x10;
-                func_8001A050(0x105, &obj->f38);
-                func_8001DA8C(flag);
+        delay = door->f0E;
+        if (delay == 0) {
+            if ((D_800987E8 == 0 && D_80098B20[0] == 0) || Sce_flag_test(clear_flag) != 0) {
+                door->f08 = 3;
+                door->f0B = 0x10;
+                func_8001A050(0x105, &door->f38);
+                func_8001DA8C(clear_flag);
                 return;
             }
-            if (pl->f184 == PS1_A(obj)) {
-                pl->f184 = 0;
+            if (player->f184 == PS1_A(door)) {
+                player->f184 = 0;
                 if (Sce_flag_test(0x65) == 0) {
                     func_80053A08(0, 2);
                     func_8001DA8C(0x65);
                 }
             }
         } else {
-            obj->f0E = cnt - 1;
+            door->f0E = delay - 1;
         }
-    } else if (pl->f184 == PS1_A(obj)) {
-        pl->f184 = 0;
-        if ((pl->fBD & 0x40) == 0) {
-            pl->fBD |= 0x40;
+    } else if (player->f184 == PS1_A(door)) {
+        player->f184 = 0;
+        if ((player->fBD & 0x40) == 0) {
+            player->fBD |= 0x40;
             func_80017C30(0xA);
             func_8001DA8C(0x5F);
-            obj->f08 = 6;
-            obj->f09 = 0;
+            door->f08 = 6;
+            door->f09 = 0;
         }
     }
 }
@@ -608,19 +607,21 @@ void Stg_tile_restore_tick(StgRec *obj) {
     }
 }
 
-/* Adds 1 to f08 when Sce_flag_test(0x5F) is nonzero. */
-void func_80111BA8(StgRec *rec) {
+/* Waits for the transfer flag set by the inner key door before
+ * advancing the outer door's state. */
+void Subcity_wait_key_door_transfer(StgRec *door) {
     if (Sce_flag_test(0x5F) != 0) {
-        rec->f08 =  (rec->f08 + 1);
+        door->f08 =  (door->f08 + 1);
     }
 }
 
-/* Sets the node field of entry idx of the table at STAGE_IDX to f2C, where idx is the word at +0x44, and sets f08 = 2. */
-void func_80111BEC(StgRec *rec) {
-    s32 idx = *(s32 *)((u8 *)rec + 0x44); /* PS1-layout: +0x44 is a word over f44/f46 */
+/* Restores the saved key door node to its tile row and sets the
+ * door's state to 2. */
+void Subcity_restore_key_door_node(StgRec *door) {
+    s32 tile_index = *(s32 *)((u8 *)door + 0x44); /* PS1-layout: +0x44 is a word over f44/f46 */
 
-    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[idx].node = rec->f2C;
-    rec->f08 = 2;
+    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[tile_index].node = door->f2C;
+    door->f08 = 2;
 }
 
 /* f09 == 0: D_800C356C = 1, D_800C356E = 0x1D; with temp = D_800C1B61[0] * 10 the halfwords D_800C3560[0], D_800C3562[0], D_800C3564[0] and D_800C356A[0] are loaded from D_80115258, D_8011525A, D_8011525C and D_8011525E at offset temp, D_800C3571[0] = 0xFF, D_800C356D[0] = 0, D_800C3570[0] = 2, D_800C356F = D_80115260[temp], f09 += 1 and it returns. Otherwise, when D_800C356C is 2: D_800C356C = 3, func_80042314(D_800B51B0) and f08 = 2. */

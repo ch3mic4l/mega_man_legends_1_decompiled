@@ -380,7 +380,7 @@ void func_8010FE8C(StgRec *arg0, StgFx *arg1);
 void func_8010FEBC(ObjHdr *arg0);
 void func_80110850(StgRec *arg0);
 void func_80110870(ObjHdr *arg0);
-void func_80111BA8(StgRec *arg0);
+void Subcity_wait_key_door_transfer(StgRec *door);
 void func_80111C1C(StgRec *arg0);
 void func_80111D4C(StgRec *arg0);
 void func_80111D6C(StgRec *arg0);
