@@ -669,7 +669,7 @@ static const struct {
     {"st0d_Stg_row_table_alloc", functest_st0d_Stg_row_table_alloc},
     {"st12_func_80106F28", functest_st12_func_80106F28},
     {"st0c_Stg_route_turn_advance", functest_st0c_Stg_route_turn_advance},
-    {"st0d_func_80108040", functest_st0d_func_80108040},
+    {"st0d_Stg_camera_scene_step", functest_st0d_Stg_camera_scene_step},
     {"st1b_func_8010A380", functest_st1b_func_8010A380},
     {"st05_Stg_route_turn_advance", functest_st05_Stg_route_turn_advance},
     {"st08_Stg_route_turn_advance", functest_st08_Stg_route_turn_advance},

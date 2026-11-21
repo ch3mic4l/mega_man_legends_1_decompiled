@@ -8,7 +8,7 @@
 #include <limits.h>
 #include <stdlib.h>
 #include <string.h>
-void st0d__func_80108040(void *, void *);
+void st0d__Stg_camera_scene_step(void *, void *);
 #define REC 0x1d0000u
 #define PLAYER 0xb51b0u
 #define ENTRY 0x1c0000u
@@ -45,7 +45,7 @@ static long long generic(int kind,long long a,long long b,long long c) {
     if(kind==FTG_17C30) { FT_CHECK(a==10); fade_count++; return 0; }
     FT_CHECK(0); return 0;
 }
-void functest_st0d_func_80108040(void) {
+void functest_st0d_Stg_camera_scene_step(void) {
     static const s32 responses[]={-32768,-9,-1,0,1,0x10000,INT_MIN,INT_MAX};
     u8 *saved=malloc(PS1_RAM_SIZE);
     unsigned state,mode,bits,t;
@@ -105,7 +105,7 @@ void functest_st0d_func_80108040(void) {
         ft_hook_func_80031BEC=turn_hook; ft_hook_func_80031198=bearing_hook; ft_hook_func_8003A13C=busy_hook;
         ft_hook_Sce_flag_test=flag_hook; ft_hook_camera_hold=hold_hook; ft_hook_camera_end_restore=restore_hook;
         ft_hook_func_80031824=free_hook; ft_gen_hook=generic;
-        st0d__func_80108040(r,(u8 *)r+0x348); /* PS1-layout */
+        st0d__Stg_camera_scene_step(r,(u8 *)r+0x348); /* PS1-layout */
         ft_hook_func_80031BEC=NULL; ft_hook_func_80031198=NULL; ft_hook_func_8003A13C=NULL;
         ft_hook_Sce_flag_test=NULL; ft_hook_camera_hold=NULL; ft_hook_camera_end_restore=NULL;
         ft_hook_func_80031824=NULL; ft_gen_hook=NULL;
