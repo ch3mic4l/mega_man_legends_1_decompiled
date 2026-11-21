@@ -592,6 +592,9 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1d 0x8010AF10` | `Stg_step_linked_part_damage` | func | Behaviour. `D_80114D50` row 1; copies hit damage to the linked owner, updates the joint-attached pose and impact effects, and selects the detached mode below zero HP. |
+| `st1d 0x8010E5AC` | `Stg_step_distance_gated_approach` | func | Behaviour. `D_80114E94` row 2; tests player facing and the approach countdown, then chooses movement, a close-range fade transition, or an exit state. |
+| `st1d 0x8010E838` | `Stg_step_actor_fade_in` | func | Behaviour. `D_80114E54` row 2; increments the packed colour channels for variant 2 and leaves the fade state at the animation end. |
 | `st0c 0x80100168` | `Stg_step_subgate_entry_scene` | func | Behaviour. `D_8010BE80` row 0; spawns the entrance scene actors, advances dialogue, and switches the camera once the player crosses the Z trigger. st0c is South Cardon / Cardon Forest Sub-Gate in `docs/stages.md`. |
 | `st0c 0x801008FC` | `Stg_step_subgate_camera_exit` | func | Behaviour. `D_8010BE80` row 1; starts the exit cue, advances scripted camera mode and returns control to the player after movement finishes. |
 | `st0c 0x80100A40` | `Stg_finish_subgate_entry_scene` | func | Behaviour. `D_8010BE80` row 2, selected by the CD-skip path in row 0; sets the final view and lead actor state, releases player control and ends the scene. |

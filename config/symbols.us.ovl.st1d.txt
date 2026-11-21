@@ -24,3 +24,6 @@ Stg_path_step_by_angle = 0x80101904; // type:func
 Stg_path_spawn_linked_actor = 0x80102070; // type:func
 Stg_path_step_population_gate = 0x80100E58; // type:func
 Stg_path_step_clear_link = 0x80102614; // type:func
+Stg_step_linked_part_damage = 0x8010AF10; // type:func
+Stg_step_distance_gated_approach = 0x8010E5AC; // type:func
+Stg_step_actor_fade_in = 0x8010E838; // type:func
