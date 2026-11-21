@@ -5,7 +5,7 @@
 #include "plwork.h"
 #include "ovl/stgrec.h"
 #include <string.h>
-void st19__func_80106238(StgRec *);
+void st19__St19_choose_direction(StgRec *);
 #define REC 0x1e0000u
 #define TABLE 0x117b04u
 static StgRec *obj;
@@ -26,7 +26,7 @@ static s32 probe(u8 *a, u8 *b, SVECTOR *c, VECTOR *d, s32 e) {
     if (new_direction >= 0) ((u8 *)obj)[0x367] = new_direction; /* PS1-layout */
     return probe_result;
 }
-void functest_st19_func_80106238(void) {
+void functest_st19_St19_choose_direction(void) {
     static const s32 angles[] = {-32768, -1, 0, 0x1ff, 0x200, 0x5ff, 0x600, 0x9ff, 0xa00, 0xdff, 0xe00, 32767};
     u8 saved_obj[sizeof(StgRec)], saved_pl[sizeof(PL_WORK)], saved_table[16], expected[sizeof(StgRec)], want_player[sizeof(PL_WORK)];
     FtBearing *old_bear = ft_hook_func_80031198; FtObjProbe *old_probe = ft_hook_func_80030628;
@@ -57,7 +57,7 @@ void functest_st19_func_80106238(void) {
             expected[0x44] = 0x7c; expected[0x45] = 0; expected[0x368] = 12; expected[0x369] = 8;
             expected[0x367] = value; expected[9] = 5; expected[0x363] &= 0xfe;
         }
-        st19__func_80106238(obj);
+        st19__St19_choose_direction(obj);
         FT_CHECK(memcmp(obj, expected, sizeof expected) == 0);
         FT_CHECK(memcmp(player, want_player, sizeof want_player) == 0);
         FT_CHECK(bearings == (int)enabled && probes == fallback);
@@ -68,7 +68,7 @@ void functest_st19_func_80106238(void) {
     ps1ram[TABLE + 14] = 0x31;
     ((u8 *)obj)[0x363] = 4; ((u8 *)obj)[0x367] = 2; /* PS1-layout */
     bearing = 0; probe_result = 0; new_direction = 3; bearings = probes = 0;
-    st19__func_80106238(obj);
+    st19__St19_choose_direction(obj);
     FT_CHECK(bearings == 1 && probes == 1 && ((u8 *)obj)[0x367] == 0x31); /* PS1-layout */
     new_direction = -1;
     ft_hook_func_80031198 = old_bear; ft_hook_func_80030628 = old_probe;

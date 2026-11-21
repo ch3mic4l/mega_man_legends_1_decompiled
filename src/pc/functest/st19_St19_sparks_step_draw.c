@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8010FCD4(rec)` of the st19 overlay (src/ovl/st19/text_8010F628.c; the C symbol of the PC build is st19__func_8010FCD4): sixteen iterations
+/* Equivalence test of the FUNCTIONAL `St19_sparks_step_draw(rec)` of the st19 overlay (src/ovl/st19/text_8010F628.c; the C symbol of the PC build is st19__St19_sparks_step_draw): sixteen iterations
  * i = 0..15 over the counter bytes rec[0x28 + 2i]. Each steps its counter (b < 0x80 ? b + 1 : 0 = nb, stored back), then takes a primitive p = func_8002D464() (the real one: the cursor at
  * scratchpad 0x70, the count D_800988FC, the list D_800BE6D8; with the queue full it returns the RAM address 0) and stores, in the asm's order:
  *   c = (0x40 - (nb >> 3 << 2)) & 0xFF;  r = (rsin((rec[0x0E] & 0x7F) << 5) * 0x3C >> 12) + 0x50;
@@ -26,7 +26,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st19__func_8010FCD4(StgRec *rec);
+void st19__St19_sparks_step_draw(StgRec *rec);
 s32 rsin(s32 a);
 
 #define COUNT 0x000988FCu /* D_800988FC */
@@ -140,7 +140,7 @@ static int same_log(const Log *a, const Log *b) {
     return a->n == b->n && memcmp(a->w, b->w, sizeof(Wr) * (size_t)a->n) == 0;
 }
 
-void functest_st19_func_8010FCD4(void) {
+void functest_st19_St19_sparks_step_draw(void) {
     u8 *saved = malloc(PS1_RAM_SIZE), *exp = malloc(PS1_RAM_SIZE);
     u8 saved_scr[PS1_SCRATCH_SIZE], exp_scr[PS1_SCRATCH_SIZE];
     u32 s = 0x10FCD4u;
@@ -192,7 +192,7 @@ void functest_st19_func_8010FCD4(void) {
             }
         }
 
-        st19__func_8010FCD4((StgRec *)(ps1ram + REC));
+        st19__St19_sparks_step_draw((StgRec *)(ps1ram + REC));
         FT_CHECK(memcmp(ps1ram, exp, PS1_RAM_SIZE) == 0);
         FT_CHECK(memcmp(g_scratch, exp_scr, PS1_SCRATCH_SIZE) == 0);
         memcpy(ps1ram, saved, PS1_RAM_SIZE);

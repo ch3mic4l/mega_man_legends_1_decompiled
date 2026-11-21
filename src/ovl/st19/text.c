@@ -3105,7 +3105,7 @@ extern u8 D_80117B04[];
 
 /* FUNCTIONAL: chooses a direction from the bearing and a stage table, with a collision fallback. */
 #ifdef NON_MATCHING
-void func_80106238(StgRec *rec) {
+void St19_choose_direction(StgRec *rec) {
     St19DirectionWork *work = (St19DirectionWork *)((u8 *)rec + 0x2E8); /* PS1-layout: direction work begins at +0x2E8 */
     s32 direction = 0;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -3158,7 +3158,7 @@ void func_80106238(StgRec *rec) {
     work->flags &= 0xFE;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80106238);
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", St19_choose_direction);
 #endif
 
 extern u8 D_800B5558[];
