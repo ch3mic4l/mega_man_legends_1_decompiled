@@ -206,44 +206,45 @@ void func_8010C6A0(ObjHdr *h) {
 
 void func_8002F9EC(u8 *, u8 *);
 
-/* Object handler: copies the motion block to its previous values, initialises on the first call, eases the vertical offset f48 towards 0 (or sets it to a lead depending on the height) and adds it to pos.z. */
-void func_8010C6DC(StgRec *obj, s32 *unused_1) {
-    s32 level;
+/* Initializes the actor and saves its prior transform.
+ * Applies negative Z velocity above a variant-dependent Z threshold and eases it toward zero below that threshold. */
+void St17_step_actor_z_velocity_limit(StgRec *actor, s32 *unused_subrecord) {
+    s32 variant;
 
-    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
-    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
-    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    obj->fAD = *(u8 *)&obj->fAC;
-    if (obj->f08 == 0) {
-        obj->f00 |= 0x42;
-        func_8002F9EC((u8 *)obj, (u8 *)0);
-        obj->f158 = 0x0C000C00;
-        STG_SET_SCALEZ_COLOUR(obj, 0xC00, 0); /* then f15E is stored on top: one final 0x42100C00 word changes the code */
-        obj->f15E = 0x4210;
-        obj->f78 = 0;
-        obj->fAC = 0;
-        obj->fAD = 0xFF;
-        obj->f48 = 0;
-        obj->f09 = 0;
-        obj->f08 = obj->f08 + 1;
+    ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+    ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+    ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
+    actor->fAD = *(u8 *)&actor->fAC;
+    if (actor->f08 == 0) {
+        actor->f00 |= 0x42;
+        func_8002F9EC((u8 *)actor, (u8 *)0);
+        actor->f158 = 0x0C000C00;
+        STG_SET_SCALEZ_COLOUR(actor, 0xC00, 0); /* then f15E is stored on top: one final 0x42100C00 word changes the code */
+        actor->f15E = 0x4210;
+        actor->f78 = 0;
+        actor->fAC = 0;
+        actor->fAD = 0xFF;
+        actor->f48 = 0;
+        actor->f09 = 0;
+        actor->f08 = actor->f08 + 1;
     }
-    level = obj->f0C;
-    if (level < 5) {
-        if (((StgMove *)obj)->pos.z > level * 0x540 + 0x1E00) {
-            obj->f48 = -((5 - level) * 4);
-        } else if (obj->f48 < 0) {
-            obj->f48 = obj->f48 + 8;
-            if (obj->f48 > 0) {
-                obj->f48 = 0;
+    variant = actor->f0C;
+    if (variant < 5) {
+        if (((StgMove *)actor)->pos.z > variant * 0x540 + 0x1E00) {
+            actor->f48 = -((5 - variant) * 4);
+        } else if (actor->f48 < 0) {
+            actor->f48 = actor->f48 + 8;
+            if (actor->f48 > 0) {
+                actor->f48 = 0;
             }
         }
     }
-    ((StgMove *)obj)->pos.z = ((StgMove *)obj)->pos.z + obj->f48;
-    ((StgMove *)obj)->fix.z = (s32)((u32)(s32)((StgMove *)obj)->pos.z << 0x10);
-    if (*(u8 *)&obj->fAC != obj->fAD) {
-        func_800322A8((u8 *)obj, *(u8 *)&obj->fAC, 0);
+    ((StgMove *)actor)->pos.z = ((StgMove *)actor)->pos.z + actor->f48;
+    ((StgMove *)actor)->fix.z = (s32)((u32)(s32)((StgMove *)actor)->pos.z << 0x10);
+    if (*(u8 *)&actor->fAC != actor->fAD) {
+        func_800322A8((u8 *)actor, *(u8 *)&actor->fAC, 0);
     } else {
-        func_80032488(obj);
+        func_80032488(actor);
     }
 }
 

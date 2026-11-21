@@ -45,3 +45,4 @@ St17_step_orbit_to_sound_cue = 0x8010AC6C;
 St17_step_actor_depth_braking = 0x801050C8;
 St17_place_player_and_links_for_timeline = 0x80118340;
 St17_step_scene_handoff_wait = 0x80119EB8;
+St17_step_actor_z_velocity_limit = 0x8010C6DC;
