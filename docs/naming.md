@@ -177,7 +177,7 @@ One rename, five kept names (the START screen's helpers and the stage effect it 
 Locals and parameters (the naming pass, MATCH kept, `make check` identical): `Moji_cmd_DF_answer_list_clear` `none` -> `no_answer`, `q` -> `entry`; `func_8006147C` `n` -> `player_no`, `sel` -> `entry` (the player's picked entry byte, 0 = none); `func_80061840` `kind` -> `row_sel` (the pointer into `D_8008DB08`), `row` -> `picks` (the per-slot pick bytes); `func_800602A4` `arg1` -> `mode` (0 draws eight cells, else five); `func_80046B34` `arg1` -> `spec` (counts and rows packed in a word), `count2` -> `count_b`, `row` / `row2` -> `types_a` / `types_b`. `tbl`, `row_off`, `last`, `count`, `step`, `angle`, `rec` and `type` were already role names; `row_off`, `last`, `no_answer` and `entry` are the artificial matching forms and carry a codegen comment in the source (userpath38 r2).
 
 ### The next START-screen and play-path stops (m7-userpath39, 2026-10-15)
-No renames: the six functions are message commands and START-screen cell draws whose screens and opcodes are not identified (the opcode of `func_80058EA0`, `func_80058788` and `func_800594CC` is not read from the command table).
+This pass kept six address names. The later m7-mainname3 pass verified parser opcodes 0xDD and 0xD7 for two of these commands and renamed them.
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
@@ -592,6 +592,9 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x8005721C` | `Moji_cmd_BC_try_pay_list_price` (was `func_8005721C`) | func | m7-mainname3 r1. D_8008A91C[0xBC] selects an item in the answer list, uses the affordability test on the price table when the scene flag allows and records success. |
+| `0x80058788` | `Moji_cmd_D7_choice` (was `func_80058788`) | func | m7-mainname3 r1. D_8008A91C[0xD7]. Pairs with Moji_draw_D7_choice_cursor and increments the choice-record count. |
+| `0x80058EA0` | `Moji_cmd_DD_list_choice` (was `func_80058EA0`) | func | m7-mainname3 r1. D_8008A91C[0xDD]. Pairs with Moji_draw_DD_list_cursor and resets the marked list answer. |
 | `0x800563A8` | `Moji_draw_B6_select_list_entry` (was `func_800563A8`) | func | D_8008AAC4[0xB6]. Reads the selected answer from the scrolled list, updates the result consumed by Moji_cmd_C1_call and optionally requests text. |
 | `0x800570B0` | `Moji_cmd_B9_request_text_if_choice` (was `func_800570B0`) | func | D_8008A91C[0xB9]. Compares the answer at D_80098A58 against its first operand. Requests text in the same two ways as Moji_cmd_99_text_request. |
 | `0x80057184` | `Moji_cmd_BB_request_text_if_var` (was `func_80057184`) | func | D_8008A91C[0xBB]. Tests the selected byte variable through D_8008D0D4, then requests text as Moji_cmd_99_text_request does. |
@@ -1904,8 +1907,8 @@ Locals and parameters: `func_80102E44` `arg0` -> `enemy`, `t` -> `box`, `s` -> `
 | `0x80051A78` | same | func | kept (m7-swfix21, MATCHING): the scene start of a trigger entry by its kind (`Stg_ent.kind`): kind 1 (while the byte `D_800C1B62` is 0, and scene flag 0x2C is set) and kinds 2 and 3 (scene flag 0x28 / 0x29 clear, which `func_8001DA8C` then sets) call `func_8001DDE4` with 0x1B / 0x18 / 0x27 and return 1; any other kind returns 0. Its caller is the trigger walk `func_80050C2C`. No name: what `func_8001DDE4` starts, and what the three flags and `D_800C1B62` mean, is not read. Its one local is the parameter `ent`, already named |
 | `0x8003F188` | `Actor_turn_heading` (was `func_8003F188`) | func | behaviour (m7-swfix21, MATCHING): turns the heading halfword +0x56 of an actor record towards its bearing +0x10A: a turn (the heading minus the bearing, as its one caller `func_8003EEC0` computes it) of less than 0x80 either way snaps the heading to the bearing and clears the step +0xB4, else the step is 0x80 against the turn's sign and is added to the heading; with the flag the animation `func_80041DDC` (0 snapped, 0xD moving). Its parameters `rec`, `turn` and `flag` were already named |
 | `0x8001840C` | `Load_screen_end_step` (was `func_8001840C`) | func | behaviour (m7-swfix21, MATCHING; the name proposed at the definition since m7-card-t9p): entry 8, the last, of the loading-screen step table `D_800821BC`: sub-state 0 waits for the frame's buffer byte (scratchpad 0), then resets the two display records' drawing offsets and clip flags; sub-state 1 clears the busy flags `D_80098810` / `D_80098A72` and ends the loading task (`func_80012ECC`). Next to `Load_screen_begin_step` and `Load_screen_end_step1`. No locals |
-| `0x80058EA0` | same | func | kept (m7-swfix21, MATCHING): a message command (a `MojiCmdFn` of the START-CROSS path): sets the window's flags 0x402800, steps the position counter `b72` and the parse position `w6C` by 5, stores 0xFF in the marked entry `D_80098851` and clears the window's bit (0x20000 << window number) of `D_80098B30`. Which opcode and command this is is not identified, so no name. Its one local is the parameter `slot`, already named |
-| `0x80058788` | same | func | kept (m7-swfix21, MATCHING): the sibling of `func_80058EA0` without the byte store (START-DOWN path; flags 0x400800). Not identified either; the parameter `slot` is already named |
+| `0x80058EA0` | same | func | kept (m7-swfix21, MATCHING): a message command (a `MojiCmdFn` of the START-CROSS path): sets the window's flags 0x402800, steps the position counter `b72` and the parse position `w6C` by 5, stores 0xFF in the marked entry `D_80098851` and clears the window's bit (0x20000 << window number) of `D_80098B30`. The later m7-mainname3 pass traced parser opcode 0xDD. |
+| `0x80058788` | same | func | kept (m7-swfix21, MATCHING): the sibling of `func_80058EA0` without the byte store (START-DOWN path; flags 0x400800). The later m7-mainname3 pass traced parser opcode 0xD7 |
 
 ### The m7-swfix22 conversions (r1, 2026-10-24)
 

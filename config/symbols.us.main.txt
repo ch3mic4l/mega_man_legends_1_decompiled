@@ -405,3 +405,6 @@ Moji_cmd_B9_request_text_if_choice = 0x800570B0; // type:func
 Moji_cmd_BB_request_text_if_var = 0x80057184; // type:func
 Moji_cmd_C2_branch_on_counts = 0x80057744; // type:func
 Moji_draw_C5_write_count_fee = 0x800579D8; // type:func
+Moji_cmd_BC_try_pay_list_price = 0x8005721C; // type:func
+Moji_cmd_D7_choice = 0x80058788; // type:func
+Moji_cmd_DD_list_choice = 0x80058EA0; // type:func

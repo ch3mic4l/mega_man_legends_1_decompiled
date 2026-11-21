@@ -949,7 +949,7 @@ its 11 checks differ (8800 agrees), expected -> observed:
 | 80040 | stage 1 -> 25; area 0 -> 3; win 40 -> 44 |
 
 **The cause (m7-pcplay46):** Zenny. The walked chain's heal card holds 215 Zenny where the old card held 10, so the chain reaches
-stage 8 with 525 instead of 320. The entry's Junk Shop presses include a second Life Gauge (price 100, refused by `func_8005721C`
+stage 8 with 525 instead of 320. The entry's Junk Shop presses include a second Life Gauge (price 100, refused by `Moji_cmd_BC_try_pay_list_price`
 on the old card). On the new card it is affordable: max life goes 112 -> 128 and the walk desyncs at once. The card's checked facts
 agree because none of them is the Zenny count. **Fix:** the entry's two presses that buy that gauge (`cd:28+429 CROSS`,
 `cd:28+441 CROSS`) are dropped; its id, start and end place are unchanged, and the release check passes on all 254 entries

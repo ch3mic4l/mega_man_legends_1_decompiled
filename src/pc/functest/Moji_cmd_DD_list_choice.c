@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM addresses, flag bits and expected values derived by hand from the asm. */
-/* Equivalence test of `func_80058EA0` (MATCHING since m7-swfix21; src/main/game_800485E4.c, 120 bytes, a message command (a MojiCmdFn) of the START-CROSS path, m7-userpath39). The asm is func_80058EA0.s of the
+/* Equivalence test of `Moji_cmd_DD_list_choice` (MATCHING since m7-swfix21; src/main/game_800485E4.c, 120 bytes, a message command (a MojiCmdFn) of the START-CROSS path, m7-userpath39). The asm is Moji_cmd_DD_list_choice.s of the
  * matching build's split. With slot = the argument, an address in the Moji_work array Moji_work (0xC4 bytes per slot):
  *
  *   - i = (slot - Moji_work) / 0xC4 (the asm: the exact division by the multiplicative inverse 0x1A1F58D1 and an arithmetic shift of 2); b72 = the byte slot +0x72, flags = the word slot +0, w6C = the word slot +0x6C;
@@ -15,7 +15,7 @@
 #include "memmap.h"
 #include "mojislot.h"
 
-_Static_assert(FT_SAME_TYPE(func_80058EA0, MojiCmdFn), "func_80058EA0 vs MojiCmdFn");
+_Static_assert(FT_SAME_TYPE(Moji_cmd_DD_list_choice, MojiCmdFn), "Moji_cmd_DD_list_choice vs MojiCmdFn");
 
 #define SLOT0 0x000BB6B8u
 #define SLOTSZ 0xC4u
@@ -114,7 +114,7 @@ static int run_row(const Row *r, unsigned idx) {
 
     setup(&r->c);
     fm_save(&im_entry);
-    ret = func_80058EA0((MojiSlot *)(ps1ram + slot_off(r->c.idx)));
+    ret = Moji_cmd_DD_list_choice((MojiSlot *)(ps1ram + slot_off(r->c.idx)));
     fm_save(&im_c);
     fm_copy(&im_want, &im_entry);
     for (k = 0; k < 6; k++)
@@ -123,7 +123,7 @@ static int run_row(const Row *r, unsigned idx) {
     ok = !fm_cmp(r->name, "the C", &im_want, &im_c) && ret == 1;
     if (!ok) {
         fail++;
-        fprintf(stderr, "func_80058EA0: row %u (%s) failed (result %d)\n", idx + 1, r->name, ret);
+        fprintf(stderr, "Moji_cmd_DD_list_choice: row %u (%s) failed (result %d)\n", idx + 1, r->name, ret);
     }
     FT_CHECK(ok);
     fm_copy(&im_m, &im_entry);
@@ -149,14 +149,14 @@ static void run_case(void) {
     c.hbc = (u16)rng();
     setup(&c);
     fm_save(&im_entry);
-    ret = func_80058EA0((MojiSlot *)(ps1ram + slot_off(c.idx)));
+    ret = Moji_cmd_DD_list_choice((MojiSlot *)(ps1ram + slot_off(c.idx)));
     fm_save(&im_c);
     fm_load(&im_entry);
     fm_copy(&mm, &im_entry);
     FT_CHECK(model(&mm, &c, F_NONE) == 1);
     ok = fm_equal(&mm, &im_c) && ret == 1;
     if (!ok) {
-        fprintf(stderr, "func_80058EA0: random case %u (slot %u) differs from the model\n", n_cases, c.idx);
+        fprintf(stderr, "Moji_cmd_DD_list_choice: random case %u (slot %u) differs from the model\n", n_cases, c.idx);
         n_bad++;
     }
     FT_CHECK(ok);
@@ -171,7 +171,7 @@ static void run_case(void) {
     n_cases++;
 }
 
-void functest_func_80058EA0(void) {
+void functest_Moji_cmd_DD_list_choice(void) {
     unsigned i;
     int f;
 
@@ -189,10 +189,10 @@ void functest_func_80058EA0(void) {
     FT_CHECK(cls[0] > 300 && cls[1] > 1000 && cls[2] > 300);
     for (f = 1; f < F_NFLAW; f++) {
         if (rej[f] < 3)
-            fprintf(stderr, "func_80058EA0: the flawed model %d (%s) was rejected only %u times in %u runs\n", f, flawname[f], rej[f], runs[f]);
+            fprintf(stderr, "Moji_cmd_DD_list_choice: the flawed model %d (%s) was rejected only %u times in %u runs\n", f, flawname[f], rej[f], runs[f]);
         FT_CHECK(rej[f] >= 3);
     }
-    printf("func_80058EA0: %zu rows + %u cases; %u far-store controls; flawed models rejected:", sizeof(rows) / sizeof(rows[0]), n_cases, n_far);
+    printf("Moji_cmd_DD_list_choice: %zu rows + %u cases; %u far-store controls; flawed models rejected:", sizeof(rows) / sizeof(rows[0]), n_cases, n_far);
     for (f = 1; f < F_NFLAW; f++)
         printf(" %u/%u", rej[f], runs[f]);
     printf("\n");
