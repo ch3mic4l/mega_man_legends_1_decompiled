@@ -93,7 +93,9 @@ void Stg_area_handler_run(void) {
     }
 }
 
-/* Select the opening scene setup by story progress, then wait for event * 0x605 to start scene 0. */
+/* Switch on f04. Case 0: Sce_flag_test(0x47) set: func_8010214C(1), f04 = 0xFF; else Sce_flag_test(2) set: func_8001DDE4(0x62), func_8001DA8C(0x47), f04 = 0xFF; else func_8010214C(0), f04 = 1. Case 1: for the two records D_8012BE94 (f03 = 1) and D_8012BE98 (f03 = 0): f04 = 3 and the words at +0x8 and +0xC cleared; f04 = 2. Case 2: when Sce_flag_test(0x605) is set, func_8001DDE4(0xD), SCENE_STATE_BYTE = 0, f04 = 3. */
+/* Select the opening scene setup by story progress, then wait for event
+ * 0x605 to start scene 0. */
 void Stg_city_hall_step_opening_scene_trigger(TitleCtl *controller) {
     StgRec *stage = (StgRec *)controller;
     StgRec *actor;
@@ -154,7 +156,9 @@ void func_80100928(TitleCtl *h) {
 void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
 u8 *func_800316BC(void);
 
-/* Queue the City Hall raid intro and advance its scenes on the raid flags. * Finish with scene 0x13 in the Mayor’s office. */
+/* Switch on f04. Case 0: when Sce_flag_test(0x641) is set, f04 = 2; else func_8001E460(5, 1, 0), func_8001E460(0, 1, 0), func_8001DA8C(0x620), func_8001DDE4(0xF), o = func_800316BC(), when o is not NULL then o->f00 = 1, o->f02 = 8; f04 = 1. Case 1: Sce_flag_test(0x621) set: func_8001DDE4(0x10); else when Sce_flag_test(0x640) is set: if Sce_flag_test(0x630) is clear, func_8001DA8C(0x641) and func_8001DDE4(0x11); f04 = 2. Case 2: func_8001DDE4(0x13), f04 = 0xFF. */
+/* Queue the City Hall raid intro and advance its scenes on the raid flags.
+ * Finish with scene 0x13 in the Mayor's office. */
 void Stg_city_hall_step_raid_scenes(TitleCtl *controller) {
     StgRec *stage = (StgRec *)controller;
     StgRec *raid_actor;
@@ -474,19 +478,26 @@ void func_80101294(void) {
     func_80031824(PS1_P(u8, D_8012BECC));
 }
 
-/* When f04 is 0, Stg_city_hall_setup_sprite_dialogue(r); otherwise Stg_city_hall_step_sprite_dialogue(r). */
+/* When f04 is 0, Stg_city_hall_setup_sprite_dialogue(r); otherwise func_80101470(r). */
 void func_801012CC(StgRec *r) {
     if (r->f04 == 0) {
         Stg_city_hall_setup_sprite_dialogue(r);
         return;
     }
-    Stg_city_hall_step_sprite_dialogue((TitleCtl *)r);
+    func_80101470((TitleCtl *)r);
 }
 
 extern u8 D_80122744[];
 extern u32 D_80122894;
 
-/* Prepare the dialogue and its two sprite references, then stage the player. * The byte-offset accesses at +0xA4, +0x24 and +0x28 preserve the load and * store order around the globals (the member form differs by 12 lines). */
+/* The handler of the title record's first scene (states f05 0 and 1): state 0 resets the request lists and the animation set, keeps the record's objects f24 and f28
+ * for func_80101294 and starts state 1, which waits for func_80042238 on the player and then places it (kind 3, saved position (0, -1, -0x8C), saved heading 0x800,
+ * velocity bit 0x10) and moves the record on to f04 + 1. The rest of the frame is func_8001EC0C and func_8001F070.
+ * Matching form: the words +0xA4, +0x24 and +0x28 of the record are reached through a byte-offset cast, not the struct members: cc1 then does not move the stores
+ * across the global stores around them (the member form hoists the +0xA4 store and loads both words first, 12 differing lines). */
+/* Prepare the dialogue and its two sprite references, then stage the player.
+ * The byte-offset accesses at +0xA4, +0x24 and +0x28 preserve the load and
+ * store order around the globals (the member form differs by 12 lines). */
 void Stg_city_hall_setup_sprite_dialogue(StgRec *controller) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
 
@@ -532,143 +543,150 @@ extern u32 D_80122898;
 extern u32 D_8012289C;
 extern u32 D_801228A0;
 
-/* Advance the opening dialogue, switching speakers with the scene cues. * Release the two sprite objects when the scene ends or is skipped. */
-void Stg_city_hall_step_sprite_dialogue(TitleCtl *controller) {
-    switch (controller->sub) {
+/* The state machine of an opening scene controlled by TitleCtl `h` (two sprite objects, h->obj and h->f28; the step number is h->sub, 0..22; the scene is not
+ * identified). Steps 0, 1, 4, 7, 14 and 17 run word 1 of the current callback record h->cb on the controller; step 0 moves on when D_800C1B11 is 2 and both sprite objects
+ * have started (f08), the others when the record's first byte is 0xFF (step 4 clears bit 1 of the player's f00, step 7 sets it). Steps 3, 6, 13 and 16 wait for pad bit 27 of
+ * D_80098A58 to clear and then, like step 0, call func_8001F1DC and select a new D_800BC7F0 value and the record D_80122754 (step 16 also clears the player byte +0x448); steps 9 and
+ * 11 only wait for the pad bit. Steps 2, 5, 8, 10, 12, 15 and 18 start one of the sounds func_80053A08(0, 0xC..0x12) and note which sprite object (h->f0A, 1 or 2) speaks.
+ * Step 19 sets f0B bit 7 and, when the pad bit is clear, goes to 21; step 20 waits for D_80098A72 to reach 0, calls func_80017C30(1) and goes on; step 21 waits for it again;
+ * step 22 shuts the scene down (frees both sprite objects, runs func_801010E4, clears h->f00). Pad bit 21 sets the speaking object's animation (fAC = 8, fAD = 0xFF), and an event
+ * (func_8001DE84) with f0B bit 7 clear jumps to step 20 and sets f0B |= 0x81. */
+void func_80101470(TitleCtl *h) {
+    switch (h->sub) {
     case 0:
-        PS1_FN(TitleFn, PS1_P(u32, controller->cb)[1])(controller);
-        if ((D_800C1B11 == 2) && (PS1_P(StgRec, controller->obj)->f08 != 0) && (PS1_P(StgRec, controller->f28)->f08 != 0)) {
+        PS1_FN(TitleFn, PS1_P(u32, h->cb)[1])(h);
+        if ((D_800C1B11 == 2) && (PS1_P(StgRec, h->obj)->f08 != 0) && (PS1_P(StgRec, h->f28)->f08 != 0)) {
             func_8001F1DC();
             D_800BC7F0 = D_80122894;
-            controller->cb = PS1_A(D_80122754);
-            controller->sub += 1;
+            h->cb = PS1_A(D_80122754);
+            h->sub += 1;
         }
         break;
     case 1:
-        PS1_FN(TitleFn, PS1_P(u32, controller->cb)[1])(controller);
-        if (*PS1_P(u8, controller->cb) == 0xFF) {
-            controller->sub += 1;
+        PS1_FN(TitleFn, PS1_P(u32, h->cb)[1])(h);
+        if (*PS1_P(u8, h->cb) == 0xFF) {
+            h->sub += 1;
         }
         break;
     case 2:
         func_80053A08(0, 0xC);
-        controller->f0A = 1;
-        controller->sub += 1;
+        h->f0A = 1;
+        h->sub += 1;
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
             func_8001F1DC();
             D_800BC7F0 = D_80122898;
-            controller->cb = PS1_A(D_80122754);
-            controller->sub += 1;
+            h->cb = PS1_A(D_80122754);
+            h->sub += 1;
         }
         break;
     case 4:
         ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
-        PS1_FN(TitleFn, PS1_P(u32, controller->cb)[1])(controller);
-        if (*PS1_P(u8, controller->cb) == 0xFF) {
-            controller->sub += 1;
+        PS1_FN(TitleFn, PS1_P(u32, h->cb)[1])(h);
+        if (*PS1_P(u8, h->cb) == 0xFF) {
+            h->sub += 1;
         }
         break;
     case 5:
         func_80053A08(0, 0xD);
-        controller->f0A = 2;
-        controller->sub += 1;
+        h->f0A = 2;
+        h->sub += 1;
         break;
     case 6:
         if (!(D_80098A58 & 0x08000000)) {
             func_8001F1DC();
             D_800BC7F0 = D_8012289C;
-            controller->cb = PS1_A(D_80122754);
-            controller->sub += 1;
+            h->cb = PS1_A(D_80122754);
+            h->sub += 1;
         }
         break;
     case 7:
         ((PL_WORK *)D_800B51B0)->f00 |= 2;
-        PS1_FN(TitleFn, PS1_P(u32, controller->cb)[1])(controller);
-        if (*PS1_P(u8, controller->cb) == 0xFF) {
-            controller->sub += 1;
+        PS1_FN(TitleFn, PS1_P(u32, h->cb)[1])(h);
+        if (*PS1_P(u8, h->cb) == 0xFF) {
+            h->sub += 1;
         }
         break;
     case 8:
         func_80053A08(0, 0xE);
-        controller->f0A = 1;
-        controller->sub += 1;
+        h->f0A = 1;
+        h->sub += 1;
         break;
     case 9:
         if (!(D_80098A58 & 0x08000000)) {
-            controller->sub += 1;
+            h->sub += 1;
         }
         break;
     case 10:
         func_80053A08(0, 0xF);
-        controller->f0A = 2;
-        controller->sub += 1;
+        h->f0A = 2;
+        h->sub += 1;
         break;
     case 11:
         if (!(D_80098A58 & 0x08000000)) {
-            controller->sub += 1;
+            h->sub += 1;
         }
         break;
     case 12:
         func_80053A08(0, 0x10);
-        controller->f0A = 1;
-        controller->sub += 1;
+        h->f0A = 1;
+        h->sub += 1;
         break;
     case 13:
         if (!(D_80098A58 & 0x08000000)) {
             func_8001F1DC();
             D_800BC7F0 = D_801228A0;
-            controller->cb = PS1_A(D_80122754);
-            controller->sub += 1;
+            h->cb = PS1_A(D_80122754);
+            h->sub += 1;
         }
         break;
     case 14:
-        PS1_FN(TitleFn, PS1_P(u32, controller->cb)[1])(controller);
-        if (*PS1_P(u8, controller->cb) == 0xFF) {
-            controller->sub += 1;
+        PS1_FN(TitleFn, PS1_P(u32, h->cb)[1])(h);
+        if (*PS1_P(u8, h->cb) == 0xFF) {
+            h->sub += 1;
         }
         break;
     case 15:
         func_80053A08(0, 0x11);
-        controller->f0A = 2;
-        controller->sub += 1;
+        h->f0A = 2;
+        h->sub += 1;
         break;
     case 16:
         if (!(D_80098A58 & 0x08000000)) {
             ((PL_WORK *)D_800B51B0)->f448 = 0;
             func_8001F1DC();
             D_800BC7F0 = D_80122894;
-            controller->cb = PS1_A(D_80122754);
-            controller->sub += 1;
+            h->cb = PS1_A(D_80122754);
+            h->sub += 1;
         }
         break;
     case 17:
-        PS1_FN(TitleFn, PS1_P(u32, controller->cb)[1])(controller);
-        if (*PS1_P(u8, controller->cb) == 0xFF) {
-            controller->sub += 1;
+        PS1_FN(TitleFn, PS1_P(u32, h->cb)[1])(h);
+        if (*PS1_P(u8, h->cb) == 0xFF) {
+            h->sub += 1;
         }
         break;
     case 18:
         func_80053A08(0, 0x12);
-        controller->f0A = 1;
-        controller->sub += 1;
+        h->f0A = 1;
+        h->sub += 1;
         break;
     case 19:
-        controller->f0B |= 0x80;
+        h->f0B |= 0x80;
         if (!(D_80098A58 & 0x08000000)) {
-            controller->sub = 0x15;
+            h->sub = 0x15;
         }
         break;
     case 20:
         if (D_80098A72 == 0) {
             func_80017C30(1);
-            controller->sub += 1;
+            h->sub += 1;
         }
         break;
     case 21:
         if (D_80098A72 == 0) {
-            controller->sub += 1;
+            h->sub += 1;
         }
         break;
     case 22:
@@ -676,29 +694,29 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *controller) {
         func_8003697C();
         D_800A395C = 1;
         func_80039820();
-        func_80031824(PS1_P(u8, controller->obj));
-        func_80031824(PS1_P(u8, controller->f28));
+        func_80031824(PS1_P(u8, h->obj));
+        func_80031824(PS1_P(u8, h->f28));
         func_801010E4(D_8012271C);
-        controller->f00 = 0;
+        h->f00 = 0;
         break;
     }
     if (D_80098A58 & 0x200000) {
-        if (controller->f0A == 1) {
-            PS1_P(StgRec, controller->obj)->fAC = 8;
-            PS1_P(StgRec, controller->obj)->fAD = 0xFF;
-        } else if (controller->f0A == 2) {
-            PS1_P(StgRec, controller->f28)->fAC = 8;
-            PS1_P(StgRec, controller->f28)->fAD = 0xFF;
+        if (h->f0A == 1) {
+            PS1_P(StgRec, h->obj)->fAC = 8;
+            PS1_P(StgRec, h->obj)->fAD = 0xFF;
+        } else if (h->f0A == 2) {
+            PS1_P(StgRec, h->f28)->fAC = 8;
+            PS1_P(StgRec, h->f28)->fAD = 0xFF;
         }
     }
-    if ((func_8001DE84() != 0) && !(controller->f0B & 0x80)) {
+    if ((func_8001DE84() != 0) && !(h->f0B & 0x80)) {
         func_80017C30(9);
         if (D_80098A58 & 0x08000000) {
             func_80053AA4(0);
             Cd_enqueue_2(0, 1, 0);
         }
-        controller->sub = 0x14;
-        controller->f0B |= 0x81;
+        h->sub = 0x14;
+        h->f0B |= 0x81;
     }
 }
 
@@ -725,7 +743,9 @@ void func_80101A60(StgHdlRec *h) {
     }
 }
 
-/* Open the scene and spawn three actors after the player is staged. * Handle dialogue or skip, then release the slots and restore player control. */
+/* Switch on f06 (pl = Player_work). Case 0: when func_80042238(pl) is nonzero: func_8001F1DC(), func_8001E6C0(0, 0, 0), D_800BC7F0 = D_80123140, fA4 = D_80123130, func_80053A08(0, 0xA), func_8001DCD0 on 0x607, 0x608, 0x609 and 0x604, func_801023F4(), func_80102388(i, i) for i = 0..2, f06 += 1. Case 1: when D_80098A58 has no 0x08000000, func_8001DA8C(0x608), f06 += 1. Case 2: when Sce_flag_test(0x604) is set, func_8001DCD0(0x604), func_80017C30(0xA), f06 += 1. Case 3: when D_80098A72 is 0: func_801023D0(i) for i = 0..2, func_80102238(), sets D_800C356C = 2, D_800C356E = 6, D_800C356F = 1, clears D_800C3560/62/64/6A/6D, sets D_800C3571 = 0xFF, D_800C3570 = 2, D_800A395C = 1, func_80042314(pl), f00 = 0. While f06 is nonzero: when the byte at the descriptor fA4 is not 0xFF, calls the handler word at descriptor +4 with h; then when f06 is 1 or 2 and func_8001DE84() is nonzero: Moji_work_stop_all(), func_80063BA8(), Cd_enqueue_2(0, 1, 0), func_8001B314(), func_8001DA8C(0x604), f06 = 2. */
+/* Open the scene and spawn three actors after the player is staged.
+ * Handle dialogue or skip, then release the slots and restore player control. */
 void Stg_city_hall_step_three_actor_scene(StgHdlRec *controller) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
 
