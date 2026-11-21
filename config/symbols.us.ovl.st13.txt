@@ -115,3 +115,6 @@ St13_cue_82_advance_script_cursors = 0x80113910; // type:func
 St13_install_scene_38_script = 0x80113958; // type:func
 St13_start_entry_script_and_clear_scene_flags = 0x80100854; // type:func
 St13_clear_scene_flags_621_to_63A = 0x80100988; // type:func
+Stg_start_hit_knockback = 0x80103B44; // type:func
+Stg_ground_obj_run = 0x8010EFD4; // type:func
+Stg_chase_player_timed = 0x8010D928; // type:func

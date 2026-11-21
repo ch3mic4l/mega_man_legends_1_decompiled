@@ -889,7 +889,7 @@ extern u32 D_800BE6D8[];
 extern u8 D_8011C918[];
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_80112568.c). The C is 376 bytes against the asm's 372, 31 differing
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_Stg_tile_trigger_wait.c). The C is 376 bytes against the asm's 372, 31 differing
  * lines (docs/hard-ptrorder.md): a variant that reads the count again after the list store and compares the tile inline is 12 lines off, but its order of loads is not the asm's.
  * The upper half of the word at +0x10 of the effect record (bytes +0x12 and +0x13) is stack residue in the original; here it is 0 (docs/hard-ptrorder.md). */
 /* A state handler of a stage-object record. Event 0x7B1 set, the tile of the player's point (Map_cell_tile) equal to the word +0x44 and the flag
@@ -903,7 +903,7 @@ typedef struct {
 } Fx28; /* PS1-layout: the 0x28-byte effect record of D_800BE6D8 */
 STATIC_ASSERT(sizeof(Fx28) == 0x28, fx28_size);
 
-void func_80112568(StgRec *rec) {
+void Stg_tile_trigger_wait(StgRec *rec) {
     /* PS1-layout: the word at 0x44 of the record */
     s16 v[0x1C];
     Fx28 *p;
@@ -946,10 +946,10 @@ void func_80112568(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80112568);
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", Stg_tile_trigger_wait);
 #endif
 
-/* State 2 of the stage object that func_80112568 opens (the door: state 1 sets f08 = 2 and f0B = 0x10): each pass the matrix words at +0x18..+0x28 are rebuilt as a scale
+/* State 2 of the stage object that Stg_tile_trigger_wait opens (the door: state 1 sets f08 = 2 and f0B = 0x10): each pass the matrix words at +0x18..+0x28 are rebuilt as a scale
  * of 0x1000 whose coefficient at +0x18 is f0B * 0x100 (it counts down with f0B), rotated about Y by (signed byte f0C) * 0x400. When f0B reaches 0: f08 + 1, the flag byte f00
  * loses the mask 0x02, sound 0x185 is played (func_8001A008), event 0x7B2 is cleared (func_8001DCD0) and the IDX entry of the tile in word +0x44 gets the node word +0x30. */
 void func_801126DC(StgRec *door) {
@@ -1280,8 +1280,8 @@ void func_80112E80(StgRec *rec) {
 /* The matrix at 0x18 becomes the rotation of 0x400 about x (func_80112E80's rotation without the actor's matrix); the position is the halfwords
  * at 0x180..0x184 of the actor at slot 0 (x less 0x14), the colour 0x02808080. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL (m7-ps1split2fix r1, review finding 1): the identity words go over a MATRIX view at record +0x18, which overlaps pos and the declared fields f1C..f34 (include/ovl/stgrec.h); an overlapping view stays FUNCTIONAL (R3) until this kind has a real record layout with a declared matrix at +0x18. The body built byte-identical with the ps1-split and frame-pad devices marked at 6dd2882b0. functest st00_func_80112F70 */
-void func_80112F70(StgRec *rec) {
+/* FUNCTIONAL (m7-ps1split2fix r1, review finding 1): the identity words go over a MATRIX view at record +0x18, which overlaps pos and the declared fields f1C..f34 (include/ovl/stgrec.h); an overlapping view stays FUNCTIONAL (R3) until this kind has a real record layout with a declared matrix at +0x18. The body built byte-identical with the ps1-split and frame-pad devices marked at 6dd2882b0. functest st00_St00_place_at_actor_point */
+void St00_place_at_actor_point(StgRec *rec) {
     MATRIX *matrix = (MATRIX *)((u8 *)rec + 0x18); /* PS1-layout: the record's MATRIX at 0x18..0x37 (func_80112E80 builds it with MulMatrix0) */
     StgRec *actor = PS1_P(StgRec, D_800C4C6C[0]);
     /* sc, res, rot and mul are unused: frame slots of the same-file sibling func_80112D14, whose asm frame holds its sc, res, rot and mul at
@@ -1309,7 +1309,7 @@ void func_80112F70(StgRec *rec) {
     rec->f40 = 0x02808080;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80112F70);
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", St00_place_at_actor_point);
 #endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CA10 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
@@ -3029,8 +3029,8 @@ void func_801161D4(StgRec *obj) {
  * (kind 1, sub-kind 0x83) are spawned in a row along the heading, one step (sin/cos of the heading << 6) apart, 0x10 below the record's position. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with the unused `pad[8]`, which only shapes the frame (a D5 device, still in the body); kept as the PC body, the PS1 build is INCLUDE_ASM.
- * Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_801164A8(StgRec *obj) {
+ * Its byte identity at commit 359cd9866 is the historical equivalence proof; the functest st00_Stg_breakable_tip_over (src/pc/functest/st00_Stg_breakable_tip_over.c) now models the asm. */
+void Stg_breakable_tip_over(StgRec *obj) {
     /* PS1-layout: the MATRIX at 0x18 of the record */
     MATRIX *mat;
     u32 *w;
@@ -3076,11 +3076,11 @@ void func_801164A8(StgRec *obj) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801164A8);
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", Stg_breakable_tip_over);
 #endif
 
 /* main's StgFx_countdown_next is the same code.
- * A wait state of the object func_801164A8 tips over (the state after it, in its f08 order): the countdown f0B (8 after the tipping) runs down once a pass, and at 0 the
+ * A wait state of the object Stg_breakable_tip_over tips over (the state after it, in its f08 order): the countdown f0B (8 after the tipping) runs down once a pass, and at 0 the
  * object goes on to the next state (f08 + 1). */
 void Stg_fx_countdown_next(StgRec *obj) {
     obj->f0B--;

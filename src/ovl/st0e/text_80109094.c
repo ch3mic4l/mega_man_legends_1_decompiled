@@ -2593,7 +2593,7 @@ void func_8010DE44(StgRec *rec) {
     } while ((u32)(i & 0xFF) < 4U);
 }
 
-void Stg_fx_spark_line(u32, u16, u32, s16, u8);
+void Stg_fx_spark_line(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright);
 #ifdef NON_MATCHING
 /* Updates four sparks relative to their owner, emits their line packets,
  * and reseeds expired sparks from the stage configuration and RNG. */
@@ -2648,7 +2648,7 @@ void func_8010E2B4(StgRec *rec) {
 }
 
 #ifdef NON_MATCHING
-/* Queues one shaded 3D line (code 0x52) in a func_8002D4B8 slot: three rand() colour bytes scaled by arg4, the endpoints arg2 and arg0, z from arg3 and arg1. */
+/* Queues one shaded 3D line (code 0x52) in a func_8002D4B8 slot: three rand() colour bytes scaled by bright, the endpoints start_xy and end_xy, z from start_z and end_z. */
 typedef struct {
     u32 xy0;  /*0x00*/
     u32 rgb0; /*0x04, colour | code 0x52*/
@@ -2661,23 +2661,23 @@ typedef struct {
 } St0eSparkLine;
 PS1_LAYOUT(St0eSparkLine, 0x20);
 u32 *func_8002D4B8(void);
-void Stg_fx_spark_line(u32 arg0, u16 arg1, u32 arg2, s16 arg3, u8 arg4) {
+void Stg_fx_spark_line(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright) {
     St0eSparkLine *line;
     u32 r, g, b;
 
     r = (rand() & 7) + 6;
-    r = r * arg4;
+    r = r * bright;
     g = (rand() & 7) + 6;
-    g = g * arg4;
+    g = g * bright;
     b = (rand() & 7) + 6;
-    b = b * arg4;
+    b = b * bright;
     line = (St0eSparkLine *)func_8002D4B8(); /* no NULL check, as in the asm */
-    line->xy0 = arg2;
+    line->xy0 = start_xy;
     line->rgb1 = 0x10101;
-    line->xy1 = arg0;
+    line->xy1 = end_xy;
     line->rgb0 = ((r & 0xFF) << 16) | (((g & 0xFF) << 8) | 0x52000000) | (b & 0xFF);
     line->tpage = 0xE1000020;
-    line->z = ((u32)(s32)arg3 << 16) + arg1;
+    line->z = ((u32)(s32)start_z << 16) + end_z;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_fx_spark_line);

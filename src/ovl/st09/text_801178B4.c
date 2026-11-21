@@ -649,7 +649,7 @@ extern u32 D_800BE6D8[];
 extern u8 D_8011E4B0[];
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st09_func_80118704.c). Same function as st00 func_80112568 (docs/hard-ptrorder.md; its
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st09_Stg_tile_trigger_wait.c). Same function as st00 Stg_tile_trigger_wait (docs/hard-ptrorder.md; its
  * table here is D_8011E4B0): the C is 376 bytes against the asm's 372. The upper half of the word at +0x10 of the effect record (bytes +0x12 and +0x13) is stack residue
  * in the original; here it is 0. */
 /* A state handler of a stage-object record (the door). Event 0x7B1 set, the tile of the player's point equal to the word +0x44 and the flag 0x7E0 + (signed byte +0xD)
@@ -662,7 +662,7 @@ typedef struct {
 } Fx28; /* PS1-layout: the 0x28-byte effect record of D_800BE6D8 */
 STATIC_ASSERT(sizeof(Fx28) == 0x28, fx28_size);
 
-void func_80118704(StgRec *rec) {
+void Stg_tile_trigger_wait(StgRec *rec) {
     /* PS1-layout: the word at 0x44 of the record */
     s16 v[0x1C];
     Fx28 *p;
@@ -705,7 +705,7 @@ void func_80118704(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", func_80118704);
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", Stg_tile_trigger_wait);
 #endif
 
 /* Matrix step: writes the diagonal 0x1000 words and zeros at +0x18..+0x28, sets the halfword at +0x18 to f0B << 8, calls RotMatrixY with f0C << 10 on it, then decrements f0B. When f0B reaches 0: f08 += 1, f00 &= 0xFD, func_8001A008(0x185, 0, 0), func_8001DCD0(0x7B2), and STAGE_IDX[word +0x44].node = word +0x30. */

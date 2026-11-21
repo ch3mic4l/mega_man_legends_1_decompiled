@@ -144,7 +144,7 @@
  * identified; the other two wrappers use 0x80190000 and 0x801F2000). Name tentative. */
 #define ENTRY_TABLE_STAGE 0x8016C000
 
-/* The same lookup's table for the wrapper func_8002F9EC, whose only caller found so far is st05's func_8011ADB4 (a stage object whose byte +3 is 1). Name tentative. */
+/* The same lookup's table for the wrapper func_8002F9EC, whose only caller found so far is st05's St05_init_landing_actor (a stage object whose byte +3 is 1). Name tentative. */
 #define ENTRY_TABLE_ALT 0x80190000
 #define ENTRY_AREA_BELOW 0x8018FFFF /* the last address below the entry area that starts at ENTRY_TABLE_ALT: Pool_free_below_entry_area tests the pointer words of the pool records against it */
 

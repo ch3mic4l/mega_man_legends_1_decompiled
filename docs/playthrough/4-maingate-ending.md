@@ -486,7 +486,7 @@ the Main Gate (A7: items 0x37..0x39, flags 0x537..0x539) are won by inputs in st
 **Where the keys are.** St1d's entries 0/1/2 are the three sub-cities' streets (their exits lead to st19 area 3, st05 area 0 and
 st08 area 0), and 3/4/5 are their key rooms (empty door lists). A street's key-room door (`func_801118E0`) opens only when both
 enemy pools are empty. It then sets 0x66/0x67/0x68 and 0x616..0x618. While enemies remain, CIRCLE at the door shows a message
-(flag 0x65). Each key room holds one chest (`func_80113238`, kind 2):
+(flag 0x65). Each key room holds one chest (st1d `Stg_interactive_object_state`, kind 2; older captures call it `func_80113238`):
 
 | Area | Chest (pos, f0C, item) | Flags set | Route |
 | --- | --- | --- | --- |

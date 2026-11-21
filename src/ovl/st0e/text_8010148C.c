@@ -3549,10 +3549,10 @@ void Stg_reset_cardon_spinning_object(StgRec *object) {
     }
 }
 
-void func_801081AC(StgRec *arg0);
+void St0e_step_hit_swing_decay(StgRec *arg0);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: f0A = state, f54/f5C = angles, f4C = target step; toggles fFA and compares f4C with fF4 (|d| >= 3 stores it), else ends. */
-void func_801081AC(StgRec *rec) {
+void St0e_step_hit_swing_decay(StgRec *rec) {
     u8 *sub = (u8 *)rec + 0xCC; /* PS1-layout */
     s32 d;
 
@@ -3598,7 +3598,7 @@ void func_801081AC(StgRec *rec) {
     rec->f54 = (rec->f54 - rec->f4C) & 0xFFF;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_801081AC);
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", St0e_step_hit_swing_decay);
 #endif
 
 /* Calls D_801104EC[f08](rec); RotMatrixYXZ(the rotation at 0x54, the matrix at 0x8C); ScaleMatrix(matrix, (0x1000, 0x1000, 0x1000)). */

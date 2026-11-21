@@ -2969,7 +2969,7 @@ extern u8 D_8011C211[];
 extern u8 D_8011C21C[];
 extern u8 D_8011C21D[];
 
-/* The effect slot func_80111AB8 clears and fills (PS1-layout): bytes 0 and 1, halfwords at 4 and 6, a halfword at 0xA, one at 0xC and a byte at 0xE. */
+/* The effect slot St17_init_random_drift_motion clears and fills (PS1-layout): bytes 0 and 1, halfwords at 4 and 6, a halfword at 0xA, one at 0xC and a byte at 0xE. */
 typedef struct {
     u8 f0;
     u8 f1;
@@ -2991,7 +2991,7 @@ STATIC_ASSERT(STG_OFF(StgSlotAB, fE) == 0xE, offset_StgSlotAB_fE);
 #ifdef NON_MATCHING
 /* Starts one effect: marks the record, copies its position block, clears the slot and seeds it and the record's velocity from one rand()
  * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
-void func_80111AB8(StgRec *rec, s32 *slot_raw) {
+void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
     StgSlotAB *slot = (StgSlotAB *)slot_raw;
     u32 r; /* Convert bounded masks to s32 when subtracting a signed velocity. */
 
@@ -3068,7 +3068,7 @@ void func_80111AB8(StgRec *rec, s32 *slot_raw) {
     *(u16 *)&rec->f94 = rec->pos.z;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80111AB8);
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
 #endif
 
 extern u32 D_8011C204[];
@@ -4072,11 +4072,11 @@ void func_80113C84(StgRec *rec) {
     }
 }
 
-void func_80114060(StgFx *, s32, s32);
+void St17_draw_sphere_quads(StgFx *, s32, s32);
 
 /* Adds rcos(0) * 0xA >> 0xC to the halfword f1C and rsin(0) * 0xA >> 0xC to f20, increments f0D and
  * f0F, adds 8 to f24, decrements f0E, and with n = (s8)f0E sets f18 = 0x2E000000 + n * 0xC0000 + n
- * * 0xC00 + n * 0xC and calls func_80114060(fx, f18, n * 0xC). When (s8)f0E is then 0, sets f08 =
+ * * 0xC00 + n * 0xC and calls St17_draw_sphere_quads(fx, f18, n * 0xC). When (s8)f0E is then 0, sets f08 =
  * 3 and clears the mask 0x02 of kind. */
 void func_80113EC8(StgRec *rec) {
     StgFx *fx = (StgFx *)rec;
@@ -4103,7 +4103,7 @@ void func_80113EC8(StgRec *rec) {
     fx->f0D = step;
     fx->f0F = life;
     fx->f24 = (u16)fx->f24 + 8;
-    func_80114060(fx, color, m);
+    St17_draw_sphere_quads(fx, color, m);
     if ((s8)fx->f0E == 0) {
         fx->f08 = 3;
         fx->kind &= 0xFD;
@@ -4111,7 +4111,7 @@ void func_80113EC8(StgRec *rec) {
 }
 
 /* Adds rcos(0) * 0xA >> 0xC to the halfword f1C and rsin(0) * 0xA >> 0xC to f20, increments f0D and
- * decrements f0F (read as u8), calls func_80114060(fx, f0D, f0F) with the new values, and calls
+ * decrements f0F (read as u8), calls St17_draw_sphere_quads(fx, f0D, f0F) with the new values, and calls
  * func_80031988(fx) when f0F is then 0. */
 void func_80113FBC(StgRec *rec) {
     StgFx *fx = (StgFx *)rec;
@@ -4130,7 +4130,7 @@ void func_80113FBC(StgRec *rec) {
     fx->f20 = (u16)fx->f20 + dy;
     fx->f0D = step;
     fx->f0F = life;
-    func_80114060(fx, step, life);
+    St17_draw_sphere_quads(fx, step, life);
     if (fx->f0F == 0) {
         func_80031988((u8 *)fx);
     }
@@ -4142,7 +4142,7 @@ void func_80113FBC(StgRec *rec) {
  * FUNCTIONAL: 472 B against the 496 B of the original; the original holds a zero in a spare register (ORed into the two uv/clut words)
  * and spills the table pointer. The scene test is a switch (case 5 shares the default arm), as the asm compares 5, then 7. */
 #ifdef NON_MATCHING
-void func_80114060(StgFx *fx, s32 a1, s32 a2) {
+void St17_draw_sphere_quads(StgFx *fx, s32 a1, s32 a2) {
     u8 *ang;
     u32 *packet;
     StgPos pos;
@@ -4189,7 +4189,7 @@ void func_80114060(StgFx *fx, s32 a1, s32 a2) {
     } while ((i & 0xFF) < 0xC);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80114060);
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_draw_sphere_quads);
 #endif
 
 /* The display buffer D_80098934 points at (PS1-layout, partial): its ordering table head at 0x74. */
