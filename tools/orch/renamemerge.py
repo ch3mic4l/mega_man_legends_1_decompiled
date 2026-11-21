@@ -11,7 +11,8 @@ only prefixed (`st1d:old`, `st1d_old`). The `.psyq` symbol files (generated libr
 Refused (exit 1, the reason on stdout; mergetip.sh leaves the conflict open):
 - a path another resolver owns (claims, naming history rows, symbols, registries, release lists, the playthrough hub);
 - more than one merge base (the index base is then a virtual one the symbol maps cannot describe);
-- the two maps rename one old name that occurs in the file to different new names;
+- the two maps rename one old name to different new names, or two old names to one new name (always, whether or not the file
+  holds them: m7-renamemerge1fix);
 - a new name of one side occurs in the other side's text (or the base's) and names another address there (the other side's or the
   base's symbols have it at another address);
 - a normalised text changed anything other than whole map renames (sanity: identifier by identifier, line by line);
@@ -134,14 +135,22 @@ def resolve(path, base, ours, theirs, t_ours, t_theirs):
         raise Refused(f"{path} belongs to another resolver")
     m_ours = {u: {o: n for o, (n, _a) in t[2].items()} for u, t in t_ours.items()}
     m_theirs = {u: {o: n for o, (n, _a) in t[2].items()} for u, t in t_theirs.items()}
-    texts = (base, ours, theirs)
     both = {}
     for u in set(m_ours) | set(m_theirs):
         mo, mt = m_ours.get(u, {}), m_theirs.get(u, {})
+        # incompatible maps are refused whatever the files hold (m7-renamemerge1fix: a clash whose old spelling is gone from
+        # this file still leaves two names for one address, or one name for two, in the merged tree)
         for old in set(mo) & set(mt):
-            if mo[old] != mt[old] and any(occurs(x, u, old) for x in texts):
+            if mo[old] != mt[old]:
                 raise Refused(f"{u}:{old} renamed to {mo[old]} on ours and {mt[old]} on theirs")
         both[u] = {**mo, **mt}
+        olds = {}
+        for old, new in both[u].items():
+            olds.setdefault(new, set()).add(old)
+        for new, os_ in sorted(olds.items()):
+            if len(os_) > 1:
+                a, b = sorted(os_)[:2]
+                raise Refused(f"{u}:{a} and {u}:{b} both renamed to {new}")
     # a new name of one side that already means another address in the other side's (or the base's) text
     for side, t_side, t_other, other_text in (("ours", t_ours, t_theirs, theirs), ("theirs", t_theirs, t_ours, ours)):
         for u, (_bn, _sn, mp) in t_side.items():

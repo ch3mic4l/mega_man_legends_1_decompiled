@@ -159,6 +159,44 @@ def test_a_missing_stage_stays_open(repo):
     assert (r / ".git/MERGE_HEAD").exists() and git(r, "ls-files", "-u", "docs/hard.md")
 
 
+def test_a_symlink_conflict_stays_open_and_its_target_survives(repo):
+    """m7-renamemerge1fix: link targets (`git show :N:` of a 120000 stage) that merge cleanly once renamed are never copied through
+    the worktree link; the link, its target file and the open conflict stay as they were."""
+    r, fake = repo
+    link = r / "docs/link"
+
+    def setlink(dest):
+        link.parent.mkdir(parents=True, exist_ok=True)
+        if link.is_symlink():
+            link.unlink()
+        link.symlink_to(dest)
+        git(r, "add", "-A")
+
+    write(r, {"docs/Cd_read.txt": "keep\n"})
+    setlink("func_80012000.txt")
+    git(r, "commit", "-qm", "base")
+    git(r, "checkout", "-q", "-b", "lane")
+    setlink("func_80012000.txt2")
+    git(r, "commit", "-qm", "lane")
+    tip = git(r, "rev-parse", "HEAD")
+    git(r, "checkout", "-q", "master")
+    write(r, {MAIN: HDR + fn("Cd_read", 0x80012000)})
+    setlink("Cd_read.txt")
+    git(r, "commit", "-qm", "master")
+    res = mergetip(r, fake, tip)
+    assert res.returncode == 1 and "MERGE CONFLICT in lane: docs/link" in res.stdout
+    assert (r / ".git/MERGE_HEAD").exists() and git(r, "ls-files", "-u", "docs/link")
+    assert link.is_symlink() and os.readlink(link) == "Cd_read.txt"
+    assert (r / "docs/Cd_read.txt").read_text() == "keep\n"
+    assert "renamemerge: docs/link resolved" not in (r / ".team/orch/mergetip.log").read_text()
+
+
+def test_the_renamed_link_targets_would_merge_cleanly():
+    """The symlink test's three link targets do merge cleanly once renamed, so only the stage check keeps that conflict open."""
+    t = table("main", {}, {0x80012000: "Cd_read"})
+    assert rm.resolve("docs/link", "func_80012000.txt", "Cd_read.txt", "func_80012000.txt2", t, {}) == "Cd_read.txt2"
+
+
 def test_two_merge_bases_are_refused(repo):
     """Criss-cross history: the index base is a virtual one, so the step refuses."""
     r, fake = repo
@@ -204,17 +242,38 @@ def test_one_old_name_renamed_two_ways_is_refused():
         rm.resolve("docs/hard.md", "func_80012000 a\n", "Cd_read b\n", "Cd_get a\n", t_o, t_t)
 
 
-def test_a_clash_in_another_file_does_not_refuse_this_one():
+def test_a_clash_whose_old_name_is_gone_from_this_file_is_still_refused():
+    """m7-renamemerge1fix: the clash refuses even when this file holds only the new spellings (two names for one address)."""
     t_o = table("main", {}, {0x80012000: "Cd_read", 0x80013000: "Gpu_x"})
     t_t = table("main", {}, {0x80012000: "Cd_get"})
-    assert rm.resolve("docs/hard.md", "func_80013000 a\nz\n", "Gpu_x a\nz\n", "func_80013000 a\nzz\n", t_o, t_t) == "Gpu_x a\nzz\n"
+    with pytest.raises(rm.Refused, match="main:func_80012000 renamed to Cd_read on ours and Cd_get on theirs"):
+        rm.resolve("docs/hard.md", "func_80013000 a\nz\n", "Gpu_x a\nz\n", "func_80013000 a\nzz\n", t_o, t_t)
+
+
+def test_the_reviews_probe_two_spellings_in_separate_hunks_is_refused():
+    """The review's probe: each side spells 0x80012000 its own way in its own hunk, beside a conflicting edit to a renamed line."""
+    t_o = table("main", {}, {0x80012000: "Cd_read", 0x80013000: "Gpu_x"})
+    t_t = table("main", {}, {0x80012000: "Cd_get"})
+    base = "a\nb\nc\nfunc_80013000 d\ne\nf\ng\n"
+    ours = "Cd_read\nb\nc\nGpu_x d\ne\nf\ng\n"
+    theirs = "a\nb\nc\nfunc_80013000 dd\ne\nf\nCd_get\n"
+    with pytest.raises(rm.Refused, match="renamed to Cd_read on ours and Cd_get on theirs"):
+        rm.resolve("docs/hard.md", base, ours, theirs, t_o, t_t)
+
+
+def test_two_old_names_renamed_to_one_new_name_are_refused():
+    """Ours names 0x80012000 Cd_x, theirs names 0x80013000 Cd_x: refused even when neither text holds either name."""
+    t_o = table("main", {}, {0x80012000: "Cd_x"})
+    t_t = table("main", {}, {0x80013000: "Cd_x"})
+    with pytest.raises(rm.Refused, match="main:func_80012000 and main:func_80013000 both renamed to Cd_x"):
+        rm.resolve("docs/hard.md", "a\nz\n", "a\nz\n", "a\nzz\n", t_o, t_t)
 
 
 def test_a_new_name_with_another_meaning_on_the_other_side_is_refused():
-    """Ours names 0x80012000 Cd_read; theirs' text already calls 0x80013000 Cd_read."""
+    """Ours names 0x80012000 Cd_read; theirs' text already calls 0x80013000 Cd_read (both maps: the map clash refuses it first)."""
     t_o = table("main", {}, {0x80012000: "Cd_read"})
     t_t = table("main", {}, {0x80013000: "Cd_read"})
-    with pytest.raises(rm.Refused, match="ours renames main:func_80012000 to Cd_read, which names 0x80013000 on the other side"):
+    with pytest.raises(rm.Refused, match="main:func_80012000 and main:func_80013000 both renamed to Cd_read"):
         rm.resolve("docs/hard.md", "func_80012000 func_80013000\n", "Cd_read func_80013000 x\n", "func_80012000 Cd_read\n", t_o, t_t)
 
 
