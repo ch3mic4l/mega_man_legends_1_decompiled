@@ -2319,18 +2319,12 @@ typedef struct {
     u32 f2C;        /* 0x2C */
     s32 f30;        /* 0x30 */
     s32 f34;        /* 0x34 */
-} StgSub308; /* the sub-record at +0x308 as func_8010DEF4 sees it (PS1-layout) */
+} StgSub308; /* the sub-record at +0x308 as Stg_step_lake_actor_descent_burst sees it (PS1-layout) */
 PS1_LAYOUT(StgSub308, 0x38);
 
-/* Switch on state, state_data is the sub-record. Case 0: spawns a kind 5 effect (f2 0x80, f3 0x41, f38
- * = pos), func_8001A050(0xA1, &pos), sets f18 = 0x78, f24 = 8, f1C = 0, f14 |= 0x100, calls
- * func_80030150 with an Offset_rotate_y(f56, 0x3C00) offset plus fix x and z, state++. Case 1:
- * f24 = 8, 0xC, 0x10 when f1C is 0xA, 0x1E, 0x32; func_8002FEA4(rec, 0x100, 0, 0) while f1C <
- * 0x3C; pos.y += f24; when f2C has mask 0x1000 or f30 == 1: f18 = 0, state++. Case 2: spawns
- * kind 5 effects (every 4th f18 when f34 == 1, else once at f18 == 0), f00 &= 0xFD at f18 == 2,
- * state++ at f18 == 7, then f18++. Case 3: f14 |= 1. Afterwards, when state < 2, spawns a kind 1
- * effect at pos; always f1C++. */
-void func_8010DEF4(StgRec *rec, u8 *state_data) {
+/* Advances the actor's descent and spawns effects before the burst. The burst clears f00 bit 1,
+ * then sets the completion bit in the actor sub-record. */
+void Stg_step_lake_actor_descent_burst(StgRec *rec, u8 *state_data) {
     s32 offset[4];
     StgPosArr position;
     StgFx *fx;
