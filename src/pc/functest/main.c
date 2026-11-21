@@ -101,7 +101,7 @@ static const struct {
     {"Title_toggle_stage", functest_Title_toggle_stage},
     {"func_80019DE0", functest_func_80019DE0},
     {"Cd_supervise", functest_Cd_supervise},
-    {"func_800433FC", functest_func_800433FC},
+    {"Weapon_kick_init", functest_Weapon_kick_init},
 
     {"func_8003450C", functest_func_8003450C},
     {"st13_func_80102600", functest_st13_func_80102600},

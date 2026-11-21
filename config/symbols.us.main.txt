@@ -761,3 +761,5 @@ Actor_action_choose_after_side_step = 0x8003FFB0; // type:func
 Game_reset_start_work = 0x800664BC; // type:func
 Save_encode_title_glyphs = 0x80067D10; // type:func
 Actor_action_jump_land = 0x8003DC5C; // type:func
+Weapon_kick_init = 0x800433FC; // type:func
+Projectile_spawn_homing_end_effect = 0x80043E00; // type:func

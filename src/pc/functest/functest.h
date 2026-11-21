@@ -23,7 +23,7 @@ void functest_func_800133D8(void);
 void functest_Title_toggle_stage(void);
 void functest_func_80019DE0(void);
 void functest_Cd_supervise(void);
-void functest_func_800433FC(void);
+void functest_Weapon_kick_init(void);
 void functest_func_8003450C(void);
 void functest_st0a_func_8010B548(void);
 void functest_st0c_Stg_entry_setup(void);

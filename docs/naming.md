@@ -593,6 +593,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x80043E00` | `Projectile_spawn_homing_end_effect` (was `func_80043E00`) | func | Called by `Projectile_step_homing` on a hit or stop flag. Allocates an effect record of kind 0x82 at the projectile position. |
+| `main 0x800433FC` | `Weapon_kick_init` (was `func_800433FC`) | func | Linked kick state 0 at `D_8008A0CC[0]`; initializes and queues the kick at the selected owner position. The ground-kick trace in `docs/playthrough/woods-hit-classes.md` reaches it for effect code 0x80. |
 | `main 0x8003DC5C` | `Actor_action_jump_land` (was `func_8003DC5C`) | func | Action 8 in the linked D_80089FA4 actor table. The jump edge in func_800406DC selects it. Its phases apply takeoff velocity, update airborne movement through Actor_stick_step, select landing animations and return to idle. |
 | `main 0x80067D10` | `Save_encode_title_glyphs` (was `func_80067D10`) | func | `Save_image_build` prepares the card title, then passes the title buffer to `Save_header_build`. The copies encode the save slot and the six digits produced by `Game_format_play_time`. |
 | `main 0x800664BC` | `Game_reset_start_work` (was `func_800664BC`) | func | `Game_init_state` calls this on the start path. Sets starting game state fields, initializes the mode byte from the stage and flag, and marks the related record active. |

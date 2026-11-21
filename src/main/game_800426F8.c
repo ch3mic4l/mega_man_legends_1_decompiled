@@ -427,12 +427,11 @@ void func_800433C0(u8 *rec) {
     PS1_FN(ObjFn, D_8008A0CC[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
 }
 
-/* Starts a stage-effect record: clears its near-object flag, chooses the side position,
- * adds the effect to the near-object queue and queues sound/effect 0x96.
- * Called as state 0 by func_800433C0; the effect's identity is unknown, so func_ stays.
- * Record and object fields use PS1-layout byte offsets. */
+/* Starts the ground kick in dispatch state 0. Clears the near-object flags
+ * and hit fields, starts an 11-frame countdown and selects the owner's side
+ * position. Advances to Weapon_kick_step, queues contact and starts sound 0x96. */
 /* FAKEMATCH(frame-pad): frame_gap[6] reserves sp+0x10..0x27; the only sibling with that slot, func_8003EEC0, is in another file (refused 2026-11-07) */
-void func_800433FC(u8 *rec) {
+void Weapon_kick_init(u8 *rec) {
     u8 *near_obj;
     s32 frame_gap[6]; /* unused: the original's sp+0x10..0x27 slot */
 
@@ -629,7 +628,7 @@ void func_800437F8(u8 *rec) {
 }
 
 extern s8 D_800B56AE[]; /* not $gp in the asm: size over 32 or unsized */
-void func_80043E00(u8 *rec, s32 flag);
+void Projectile_spawn_homing_end_effect(u8 *projectile, s32 variant);
 
 /* Step 1 of D_8008A0D8. Retires on collision or when the frame limit expires.
  * Steers toward the tracked target with func_80033F04, integrates the velocity into the
@@ -644,9 +643,9 @@ void Projectile_step_homing(u8 *rec) {
     r = func_80037694(rec, 0);
     if (r != 0 || *(s16 *)(rec + 0x7C) != 0) {
         if (r == 0x7FFF) {
-            func_80043E00(rec, 0);
+            Projectile_spawn_homing_end_effect(rec, 0);
         } else {
-            func_80043E00(rec, 1);
+            Projectile_spawn_homing_end_effect(rec, 1);
         }
         func_80031930(rec);
         if (rec[3] >= 0x80) {
@@ -717,7 +716,7 @@ void func_80043DF8(u8 *rec, MATRIX *m) {
 /* Starts the kind-0x82 effect in a 0x48-byte slot at the homing
  * projectile's position when it hits or receives a stop flag.
  * The caller selects variant 0 for hit result 0x7FFF, or 1 otherwise. */
-void func_80043E00(u8 *projectile, s32 variant) {
+void Projectile_spawn_homing_end_effect(u8 *projectile, s32 variant) {
     u8 *effect = func_80031618();
 
     if (effect != 0) {
