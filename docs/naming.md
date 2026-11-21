@@ -5268,3 +5268,10 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st13 0x801066AC` | `Stg_set_camera_by_stage` (was `func_801066AC`) | func | m7-stgpair1 r1: behaviour: behaviour: the camera entry words D_800C3560..D_800C3571 (the block st0d's camera handover loads) set by Game_stage, sound 0x179, f09++. |
 | `st14 0x80102B7C` | `Stg_set_camera_by_stage` (was `func_80102B7C`) | func | m7-stgpair1 r1: behaviour: behaviour: the camera entry words D_800C3560..D_800C3571 (the block st0d's camera handover loads) set by Game_stage, sound 0x179, f09++. |
 | `st0e 0x8010AE2C` | `Stg_spawn_burst_square_and_finish` (was `func_8010AE2C`) | func | m7-stgpair1 r1 (st0e only since m7-stgpair1fix r1: the st13 and st14 copies call overlay-local stale tail func_8010D9F8 and keep their address names): behaviour: Stg_fx_spawn_radial_burst 16 times at offsets of 0x3E in the four sign combinations, func_8001DA8C(0x60C) when f05, f08 = 2, sound 0x114. |
+
+### m7-stgpair2 r1: stage families of 2 or 3 copies named
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st09 0x80117E6C` | `Stg_watch_spawn_list` (was `func_80117E6C`) | func | m7-stgpair2 r1: behaviour: slot 2 of the watch record's state table (st09 data D_8011E424, st14 D_80115414; slot 1 `Stg_watch_update`), the same body as the st00/st0e/st13/st1a/st1d `Stg_watch_spawn_list` (m7-stgname5): walks the StgSpawnEnt list at the record's word +0x18, spawns each entry whose scene flag is clear from its class's pool, records (index, code) pairs, then f08 = 1 |
+| `st14 0x8010178C` | `Stg_watch_spawn_list` (was `func_8010178C`) | func | m7-stgpair2 r1: as the st09 row (the same 1,180 B code) |
