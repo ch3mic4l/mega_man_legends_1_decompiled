@@ -893,11 +893,9 @@ void Stg_actor4e0_hit_bounce(StgRec *rec) {
     }
 }
 
-/* State 0 sets state 1, fAC = 4, f66 = func_80031BEC(&pos, &player pos, f56, 0x800) >> 4, timer
- * = 0x10, f08 = 0 and continues into state 1; other states do nothing. State 1 decrements the
- * timer, sets mask 0x01 of the flags when it is <= 0, f56 = (f56 + f66) & 0xFFF, and calls
- * func_8001A050(0xD5, &pos) when fA6 is nonzero. */
-void func_80112F78(StgRec *rec) {
+/* Entry 9 of the f09 table of the +0x4E0 actor (init Stg_actor4e0_init) (after a wall in Stg_actor4e0_chase_player): turns toward the
+ * player by a sixteenth of the bearing a frame for 0x10 frames, then the done flag. Also in st00. */
+void Stg_actor4e0_turn_to_player(StgRec *rec) {
     StgLiftSub *sub;
     PL_WORK *pl;
     u32 state;

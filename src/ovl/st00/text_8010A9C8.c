@@ -916,10 +916,9 @@ void Stg_actor4e0_hit_bounce(StgRec *rec) {
     }
 }
 
-/* A turning state handler of the +0x4E0 actor slot (PS1-layout; byte +0xA is the phase, 0 falls into 1): phase 0 sets the animation 4, +0x66 = func_80031BEC's turn toward the
- * player's position (limit 0x800) / 16, the counter +0x4E4 = 0x10 and +0x4E8 = 0. Phase 1 counts the counter down (group flag 1 at or below 0), turns +0x56 by +0x66 and plays the
- * sound 0xD5 while +0xA6 is set. */
-void func_8010BDF0(StgRec *obj) {
+/* Entry 9 of the f09 table of the +0x4E0 actor (init Stg_actor4e0_init) (after a wall in Stg_actor4e0_chase_player): turns toward the
+ * player by a sixteenth of the bearing a frame for 0x10 frames, then the done flag. Also in st13. */
+void Stg_actor4e0_turn_to_player(StgRec *obj) {
     StgLiftSub *sub = LIFT_SUB(obj);
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 count;

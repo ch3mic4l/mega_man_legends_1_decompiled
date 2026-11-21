@@ -129,3 +129,4 @@ Stg_actor4e0_jump_up_and_land = 0x80112850; // type:func
 Stg_actor4e0_hit_stagger = 0x80112A54; // type:func
 Stg_actor4e0_hit_knock_up = 0x80112B64; // type:func
 Stg_actor4e0_hit_bounce = 0x80112D7C; // type:func
+Stg_actor4e0_turn_to_player = 0x80112F78; // type:func
