@@ -12,3 +12,4 @@ Stg_turn_pick_weighted = 0x80103FAC; // type:func
 Stg_react_pick_weighted = 0x80105D10; // type:func
 Stg_slot_approach_state = 0x801053B8; // type:func
 Stg_ruin_scene_handoff = 0x80102058; // type:func
+Stg_step_bobbing_object = 0x80106218; // type:func

@@ -3284,6 +3284,7 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st01 0x801006A8` | `Stg_title_sprite_slide` | func | behaviour: `D_80100F8C[1]` moves the title sprite left and down on separate countdowns, then left offscreen before requesting its release. |
 | `st01 0x80100920` | `Stg_title_picture_scroll` | func | behaviour: `D_80101094[1]` draws 176 textured strips with greyscale ramps at the ends, advances their source depth every three frames and retires the record at depth `0x400`. |
 | `st01 0x80100A70` | `Stg_title_draw_strip` (proposed) | func | behaviour: emits one textured strip for `Stg_title_picture_scroll` and links it into display-buffer entry `0x78`. The inherited wide store through `r0` must be resolved before the symbol can move. |
+| `st00 0x80106218` | `Stg_step_bobbing_object` | func | behaviour: `func_8010602C` calls this after `Stg_init_bobbing_object`. It uses the same `StgWave` to bob vertically, advances yaw and steps the animation. |
 
 ## Per-task naming notes
 

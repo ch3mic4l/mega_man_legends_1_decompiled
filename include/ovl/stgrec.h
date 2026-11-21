@@ -123,7 +123,7 @@ typedef struct StgScale {
 } StgScale;
 PS1_LAYOUT(StgScale, 0x8);
 
-/* The halfwords at 0x1E0..0x1E7 of an st00 StgRec that bobs up and down (Stg_init_bobbing_object sets them, func_80106218 reads
+/* The halfwords at 0x1E0..0x1E7 of an st00 StgRec that bobs up and down (Stg_init_bobbing_object sets them, Stg_step_bobbing_object reads
  * them): pos.y = f1DA + ((amp * rsin(step * phase)) >> 12), and phase counts 0 .. period - 1. A view of pad1E0, which
  * st18 and st1d use as bytes: (StgWave *)r->pad1E0. */
 typedef struct StgWave {
