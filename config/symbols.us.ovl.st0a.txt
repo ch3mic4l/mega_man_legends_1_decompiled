@@ -128,3 +128,4 @@ Stg_step_woods_scene_height = 0x80101A78; // type:func
 Stg_spawn_woods_boss = 0x8010EB40; // type:func
 Stg_launch_from_third_point = 0x8010B444; // type:func
 Stg_woods_boss_step_circle = 0x8010DD20; // type:func
+Stg_homing_orb_init = 0x80110298; // type:func

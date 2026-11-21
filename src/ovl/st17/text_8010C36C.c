@@ -2597,8 +2597,9 @@ void func_80110C7C(ObjHdr *hdr) {
 /* Sets f08 = 1, f0B = 0x18, the bytes at +0x96 and +0x97 to 0x60 and 0x20, the halfword at +0x98 to
  * 8, ORs f00 with 2, f88 = 0x3D48002E and f8C = 0x2E40E040. Clears f09, state, f0C, f0E, f0F, fCC
  * and f9C; sets pos to the halfwords at +0x1E, +0x22, +0x26 and copies it to the halfwords at
- * +0x90, +0x92, +0x94; sets fix2 = fix and pos2 = pos; calls func_8001A050(0xF0, &pos). */
-void func_80110CB8(StgRec *obj) {
+ * +0x90, +0x92, +0x94; sets fix2 = fix and pos2 = pos; calls func_8001A050(0xF0, &pos).
+ * Slot 0 of the homing orb's four-entry f08 table D_8011C128 (slots 1-3 grow, fly, fade). */
+void Stg_homing_orb_init(StgRec *obj) {
     s32 x;
     s32 y;
     s32 z;

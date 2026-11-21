@@ -1340,8 +1340,9 @@ void func_8010A0BC(ObjHdr *hdr) {
 /* Initializes a record. Sets f08 = 1, f0B = 0x18, the bytes at +0x96/+0x97 to 0x60/0x20, the
  * halfword at +0x98 to 8, ORs 2 into f00 and sets f88/f8C to constants. The high halfwords of
  * the words at +0x1E/+0x22/+0x26 become pos and the copy at +0x90..+0x94. Clears f09, state,
- * f0C, f0E, f0F, fCC and f9C, copies fix and pos to fix2 and pos2 and plays sound 0xF0. */
-void func_8010A0F8(StgRec *r) {
+ * f0C, f0E, f0F, fCC and f9C, copies fix and pos to fix2 and pos2 and plays sound 0xF0.
+ * Slot 0 of the homing orb's four-entry f08 table D_80118094 (slots 1-3 grow, fly, fade). */
+void Stg_homing_orb_init(StgRec *r) {
     s32 x;
     s32 y;
     s32 z;

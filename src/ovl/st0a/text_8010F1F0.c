@@ -838,8 +838,9 @@ void func_8011025C(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80116410[obj->f08])(obj);
 }
 
-/* Init. f08 = 1, f0B = 0x18; the bytes at +0x96 = 0x60 and +0x97 = 0x20, the halfword at +0x98 = 8; mask 2 set in f00; f88 = 0x3D48002E, f8C = 0x2E40E040; f09, state, f0C, f0E, f0F, fCC, f9C = 0. pos and the halfwords at +0x90, +0x92 and +0x94 = the halfwords at +0x1E, +0x22 and +0x26 (x, y, z); pos2 and fix2 = pos and fix; func_8001A050 (0xF0, pos). */
-void func_80110298(StgRec *r) {
+/* Init. f08 = 1, f0B = 0x18; the bytes at +0x96 = 0x60 and +0x97 = 0x20, the halfword at +0x98 = 8; mask 2 set in f00; f88 = 0x3D48002E, f8C = 0x2E40E040; f09, state, f0C, f0E, f0F, fCC, f9C = 0. pos and the halfwords at +0x90, +0x92 and +0x94 = the halfwords at +0x1E, +0x22 and +0x26 (x, y, z); pos2 and fix2 = pos and fix; func_8001A050 (0xF0, pos).
+ * Slot 0 of the homing orb's four-entry f08 table D_80116410 (slots 1-3 grow, fly, fade). */
+void Stg_homing_orb_init(StgRec *r) {
     s32 x;
     s32 y;
     s32 z;

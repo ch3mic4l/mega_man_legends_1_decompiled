@@ -3097,8 +3097,9 @@ void func_8010FA3C(ObjHdr *hdr) {
 /* Init: f08 = 1, f0B = 0x18, bytes +0x96 = 0x60, +0x97 = 0x20, halfword +0x98 = 8, f00 |= 2, f88
  * = 0x3D48002E, f8C = 0x2E40E040; f09, state, f0C, f0E, f0F, fCC, f9C = 0. pos and the halfwords
  * at +0x90, +0x92, +0x94 = the halfwords at +0x1E, +0x22, +0x26; fix2 = fix, pos2 = pos;
- * func_8001A050(0xF0, &pos). */
-void func_8010FA78(StgRec *rec) {
+ * func_8001A050(0xF0, &pos).
+ * Slot 0 of the homing orb's four-entry f08 table D_8011B658 (slots 1-3 grow, fly, fade). */
+void Stg_homing_orb_init(StgRec *rec) {
     s32 x;
     s32 y;
     s32 z;
