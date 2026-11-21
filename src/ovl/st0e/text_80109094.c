@@ -1730,7 +1730,7 @@ void func_8010C694(StgRec *rec) {
  * f2C, f30 and f34. When the first flag is clear: counts how many of the three f2C/f30/f34 flags are set; 1 sets
 ^ * set1 (plus, in stage 0x13 with flag 0x4B clear and D_80098A58 mask 0x800000 clear, sets 0x4B, calls
  * func_80053A08(4, 0xE) and f08++), 2 sets set1 and set2, 3 sets set1, set2 and set3. Then stage 0xE calls
- * func_8010C968(rec, D_801107D4[D_800C1B61[0]]) and func_80031A4C; stage 0x14 with f09 == 0 calls
+ * Stg_row_spawn_walk(rec, D_801107D4[D_800C1B61[0]]) and func_80031A4C; stage 0x14 with f09 == 0 calls
  * func_8010CC24(rec, D_801107E0[D_800C1B61[0]]) and sets f09 = 1. When the first flag is set: func_80031A4C(rec). */
 void func_8010C6B4(ObjHdr *h) {
     u8 n; /* narrow counter: the original masks it with 0xFF */
@@ -1808,7 +1808,7 @@ call_last:
             table = D_801107E0[D_800C1B61[0]];
         }
         if (Game_stage[0] == STAGE_CARDON_RUINS) {
-            func_8010C968((StgRec *)h, table);
+            Stg_row_spawn_walk((StgRec *)h, table);
             func_80031A4C((u8 *)h);
         } else if (Game_stage[0] == STAGE_LAKE_RUINS) {
             if (((StgRec *)h)->f09 == 0) {
@@ -1821,17 +1821,115 @@ call_last:
     }
 }
 
-/* Calls Stg_row_spawn_walk(rec, table) (include/ovl/stgrowspawn.h): it walks the row list at address `table` and makes an object for each row of
- * kind 0x20, 0x60 or 0xE0; some rows are skipped on the scene flags numbered by f2C, f30 and f34 of `rec`. */
+/* Makes one object per row of the spawn-row list at `table` (0x14-byte rows, ended by a row whose first byte is -1), copying the
+ * row's fields in: kinds 0x20 and 0x60 from the actor pools (func_80031418 / func_80031518), kind 0xE0 from func_80031734. Scene flags
+ * skip rows: rec f34 for a 0x20 row of sub-kind 0x35 (latched: see below), f2C / f30 for a 0x60 row of sub-kind 0x2A.
+ * Runs on stage 0xE from the stage's setup function. The same asm as the copies in st13 and st14 (include/ovl/stgrowspawn.h).
+ * Skip latch: a 0x20 row inherits the latch of the row before it, whatever its kind; every other kind clears it on entry, and a 0x60
+ * row of sub-kind 0x2A sets it again when its f2C / f30 flag blocks the spawn, which then also skips the 0x20 rows that follow.
+ * FUNCTIONAL (m7-cgenfam2fix): this body builds byte-identical only with a narrow latch (`s8`, also `s16`: linked MATCH); `s32`, `u32`,
+ * `int` and `unsigned` give 15 differing lines (score 1585, 688:700 B), `u8` / `u16` 7 lines (score 1400). The asm shows no width for
+ * the latch: s2 is only set (addu zero, addiu 1, the sltu result) and copied to v0 by addu, never stored, loaded or extended
+ * (Stg_row_spawn_walk.s, was func_8010C968.s: lines 10, 22-29, 46-71), so the narrow-counter ruling does not cover the
+ * `s8`; the form is a lead (docs/hard-m7-cgenfam2.md).
+ * The 0x20 and 0x60 arms each write the row-to-actor copy (arm duplication, user 2026-11-02). The PS1 build is INCLUDE_ASM.
+ * Functest: src/pc/functest/st13_Stg_row_spawn_walk.c (all three copies). */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st13_func_80108090.c, which runs this copy and its two siblings: st0e func_8010C968, st13 func_80108090, st14
- * func_80104058; identical asm under masking of the relocations, 700 bytes). The honest form measures 708 bytes against 700 (docs/hard-m7-families4.md; the register split of the skip flag and the
- * place of the 0xE0 arm). The walker is in include/ovl/stgrowspawn.h. */
-void func_8010C968(StgRec *rec, s32 table) {
-    Stg_row_spawn_walk(rec, (u32)table);
+void Stg_row_spawn_walk(StgRec *rec, s32 table) {
+    StgSpawnRow14 *row = PS1_P(StgSpawnRow14, table);
+    StgSpawnFlags2C *flags = (StgSpawnFlags2C *)((u8 *)rec + 0x2C); /* PS1-layout */
+    s8 skip = 0; /* a 0x20 row inherits it; other kinds clear it on entry, and a 0x60 row may set it again */
+
+    do {
+        StgRowObj *obj;
+
+        if (row->kind == 0x20) {
+            if (row->f02 == 0x35 && Sce_flag_test(flags->f8) != 0) {
+                skip = 1;
+            }
+            if (skip != 0) {
+                continue;
+            }
+            if (Sce_flag_test(0x60C) != 0) {
+                func_8001DCD0(0x60C);
+            }
+            obj = (StgRowObj *)func_80031418();
+            if (obj != NULL) {
+                obj->f00 = row->f00;
+                obj->f02 = row->f02;
+                obj->f03 = row->f03;
+                obj->f04 = row->f04;
+                obj->f05 = row->f05;
+                obj->f56 = row->f07 << 4;
+                obj->f0C = row->f08;
+                obj->f0D = row->f09;
+                obj->f0E = row->f0A;
+                obj->f0F = row->f0B;
+                obj->f14 = row->f0C;
+                obj->f16 = row->f0E;
+                obj->f18 = row->f10;
+                obj->f1C = (s32)((u32)(s32)obj->f14 << 16);
+                obj->f20 = (s32)((u32)(s32)obj->f16 << 16);
+                obj->f24 = (s32)((u32)(s32)obj->f18 << 16);
+            }
+        } else {
+            skip = 0;
+            if (row->kind == 0x60) {
+                if (row->f02 == 0x2A) {
+                    if (row->f08 == 2) {
+                        skip = Sce_flag_test(flags->f0) != 0;
+                    } else if (row->f08 == 1) {
+                        if (Sce_flag_test(flags->f4) != 0) {
+                            skip = 1;
+                        }
+                    }
+                }
+                if (skip != 0) {
+                    continue;
+                }
+                obj = (StgRowObj *)func_80031518();
+
+                if (obj != NULL) {
+                    obj->f00 = row->f00;
+                    obj->f02 = row->f02;
+                    obj->f03 = row->f03;
+                    obj->f04 = row->f04;
+                    obj->f05 = row->f05;
+                    obj->f56 = row->f07 << 4;
+                    obj->f0C = row->f08;
+                    obj->f0D = row->f09;
+                    obj->f0E = row->f0A;
+                    obj->f0F = row->f0B;
+                    obj->f14 = row->f0C;
+                    obj->f16 = row->f0E;
+                    obj->f18 = row->f10;
+                    obj->f1C = (s32)((u32)(s32)obj->f14 << 16);
+                    obj->f20 = (s32)((u32)(s32)obj->f16 << 16);
+                    obj->f24 = (s32)((u32)(s32)obj->f18 << 16);
+                }
+            } else if (row->kind == 0xE0) {
+                StgRowRec *slot = (StgRowRec *)func_80031734();
+
+                if (slot != NULL) {
+                    slot->f00 = row->f00;
+                    slot->f02 = row->f02;
+                    slot->f03 = row->f03;
+                    slot->f04 = row->f04;
+                    slot->f05 = row->f05;
+                    slot->f0C = row->f08;
+                    slot->f0D = row->f09;
+                    slot->f0E = row->f0A;
+                    slot->f0F = row->f0B;
+                    slot->f38 = row->f0C;
+                    slot->f3A = row->f0E;
+                    slot->f3C = row->f10;
+                }
+            }
+        }
+    } while ((++row)->f00 != -1);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010C968);
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_row_spawn_walk);
 #endif
 
 /* The same function as st13's func_8010834C (identical asm: tools/families.py). */

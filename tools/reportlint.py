@@ -287,6 +287,7 @@ def lint_text(text, brief, tree, revision=None):
         out += [("V1", n, x) for n, x in evidence.check(text, tree, logs)]
     rng = report_range(text)
     rbase = None
+    changed = []
     if tree and rng:
         rline = next(i for i, x in enumerate(lines, 1) if re.search(r"review range", x, re.I) and RANGE_IN_RE.search(x.replace("`", " ")))
         rbase = git(tree, "rev-parse", "--verify", "--quiet", rng[0] + "^{commit}")
@@ -311,7 +312,7 @@ def lint_text(text, brief, tree, revision=None):
                         out += [("N1", rline, f"{f}:{n}: {x}") for n, x in tablesum.check(body_at)]
     read_at = (lambda path: show_strict(tree, f"{head}:{path}")[0]) if head else None
     read_base = (lambda path: show_strict(tree, f"{rbase}:{path}")[0]) if rbase else None
-    out += retrypool.check_report(text, brief or "", summary_lines(lines), tree, read_at, read_base)
+    out += retrypool.check_report(text, brief or "", summary_lines, tree, read_at, read_base, changed)
     if brief is not None:
         low = text.lower()
         for cmd, words in brief_checks(brief):

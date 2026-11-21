@@ -8,7 +8,7 @@ main `game_8003545C` and all assigned overlays use -G0. No settings changed.
 The sandbox cannot run the legacy compiler; successful scratch measurements and
 builds used approved execution outside it. No permuter or PC/farm test ran.
 
-## Refused form: main func_80065384 (stays FUNCTIONAL)
+## Refused form: main Save_image_seal (stays FUNCTIONAL)
 
 Initial resolved NON_MATCHING control: 19 lines / score 195, 1828 / 1828 B.
 By-name control: 22 / 210, 1828 / 1828 B. These modes normalize relocations

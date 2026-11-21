@@ -13,7 +13,7 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
   one call: 25 lines, 216 against 248 B).
 - `Island_map_reset` (was `func_8006259C`) and `Island_map_step` (was `func_800625DC`, both `game_8006259C.c`): named in their `[sym]`
   commits, with the names proposed since m7-userpath49.
-- `Player_records_update` and `func_8003C07C` (`game_8003BE40.c`): the two player records written out, each field reached as
+- `Player_records_update` and `Player_step_input` (`game_8003BE40.c`): the two player records written out, each field reached as
   `((PL_WORK *)D_800B51B0)[i]`, which cc1 addresses absolutely, as the asm does. Through one record pointer, unrolled: 4 lines.
 - `func_80048A40` (`game_800485E4.c`): the player's +8..+0xB cleared as one word (a PS1-layout view), and `D_800A395C` declared as an `[]`
   extern so its store is lui-addressed (the scalar is `$gp`-relative at -G32). Four PL_WORK byte stores: 112 against 92 B.
@@ -98,7 +98,7 @@ The honest version needs two things:
   matches only when held in a local (m7-swfix22). Every literal form stays at 14 lines.
 - `func_8003EEC0`: 1 line in place (score 200). A 20-min farm permuter run (job `mqogmbfi`, 115k iterations) reached best 175, and that
   only moves the call result into a temporary (`tgt = func_80041044(rec); if (tgt == 0) ...`), which still doesn't match.
-- `func_8005C9BC` (824 B): base 114 lines (score 4966). Variants tried:
+- `Hud_draw_life_gauge` (824 B): base 114 lines (score 4966). Variants tried:
   - `(s16)x` casts: 112 (score 4315).
   - The `--*(s8 *)(obj + 9) == 0` decrement with a switch default: 108.
   - `case 0: default:`: 102 (score 3315).
@@ -120,7 +120,7 @@ The honest version needs two things:
 - `func_800664BC`: 72 lines in place (296 against 300 B). Reaching the fields through `((ResetWork *)D_800C1B10)->` in place of the `w`
   pointer gives the same 72.
 - `Island_map_marker_draw`: register allocation of the vertex sums, after 45 min and two permuter runs (hard-ptrorder.md); not retried.
-- `func_80046F38`, `func_8003450C`, `func_800238B4`, `Stage_idx_debris`, `func_800316BC` / `func_80031734` (the D1 `-G` boundary),
+- `StgFx_refill_spray_entries`, `func_8003450C`, `func_800238B4`, `Stage_idx_debris`, `func_800316BC` / `func_80031734` (the D1 `-G` boundary),
   `func_800133D8` (D1): skipped; the reasons are in earlier notes and at their definitions.
 
 ## Note: `make nonmatching-check`

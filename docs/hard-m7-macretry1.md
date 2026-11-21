@@ -55,7 +55,7 @@ macro; computed-pair macro, classes E and C-wide-computed; pair macros for class
     child store, which the compiler can only do when the C reads first: the store order in the asm looks like the scheduler's (load
     delay slot, call delay slot), not the source's.
 - Tier: FUNCTIONAL (`#ifdef NON_MATCHING` + `INCLUDE_ASM`), body in the asm's store order as the brief asks; functest
-  `st0d_func_8010A670.c` and its registration restored byte for byte from `72f082bdc^` (340 checks; mutant `- 0x50` to `- 0x40`
+  `st0d_Stg_award_a_part_spawn.c` and its registration restored byte for byte from `72f082bdc^` (340 checks; mutant `- 0x50` to `- 0x40`
   fails 20 of 340).
 - Question: is the r1 order allowed under the 11-09 load-then-store ruling (a load the asm makes first, the store last)? If so the
   r1 form can be promoted again.

@@ -44,7 +44,7 @@ extern u32 D_8010AEEC[];
 extern u32 D_8010AF2C[];
 extern u8 D_800989F8[];
 typedef s32 StgFnR(StgRec *);
-void func_801004F4(void);
+void Stg_area_handler_run(void);
 void func_8010207C(s8);
 void func_80100890(StgRec *arg0);
 void func_80100948(StgRec *arg0);
@@ -113,7 +113,7 @@ void func_801019F8(StgRec *arg0);
 void func_80101A3C(StgRec *arg0);
 void func_80101A80(StgRec *arg0);
 s32 func_80101AC4(StgRec *h);
-s32 func_80101B24(StgRec *h);
+s32 Stg_flag_1FF_set(StgRec *h);
 extern u32 D_8010AFC0[];
 void func_80101B44(StgRec *arg0);
 void func_80101E40(void);
@@ -239,7 +239,7 @@ void func_801061D8(StgRec *rec) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     StgPos *target_pos;
     s32 heading_delta;
-    /* Shared unused slot: sibling func_801092F8 has the same original 0x30-byte
+    /* Shared unused slot: sibling Stg_award_a_give has the same original 0x30-byte
      * frame, unused sp+0x10..0x1F, and saved registers at sp+0x20..0x2F. */
     s32 shared_frame[4];
 
@@ -1861,8 +1861,8 @@ PS1_LAYOUT(St05Orb, 0x50);
 #define ORB ((St05Orb *)obj)
 extern u8 D_80111CA8[];
 /* Init (St05Orb): f00 |= 6; when f03 == 0, f3E moves to f44 and f3E is cleared; func_8002F9C4; matrix m[0..7]; RotMatrixY(f0F << 6); f40 = 0x808080; f10 = D_80111CA8; f48 = f4C = 0; f08++. */
-void func_8010901C(StgRec *obj) {
-    /* unused frame slot shared with the sibling functions func_80109BE8 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+void Stg_award_a_init(StgRec *obj) {
+    /* unused frame slot shared with the sibling functions Stg_award_b_init (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: 16 bytes of locals in the original (frame 0x28) */
     s32 h;
 
@@ -1894,7 +1894,7 @@ extern u32 D_80111C90[];
 
 /* Calls D_80111C90[f03]. When f03 != 2: func_80051B68(rec, 7, 0, 0); copies 8 bytes from +0x38 with y -= 0x2D; func_800341BC(tmp, 0x28, 0, 0x8000, f01, rec + 0x48, 0x04000000, 0, 0x80);
  * clears the word at +0x48. */
-void func_801090CC(StgRec *obj) {
+void Stg_award_a_update(StgRec *obj) {
     union {
         StgPos p;
         Bytes8 b;
@@ -1916,7 +1916,7 @@ void func_801090CC(StgRec *obj) {
 
 void func_80031A4C(u8 *);
 /* Allocates a record with func_80031618; if non-null: f00 = 5, f02 = 0x80, f03 = 0x41, f38 = this f38 with y - 0x28. Releases this record with func_80031A4C (also only when non-null). */
-void func_8010919C(StgRec *obj) {
+void Stg_award_a_end(StgRec *obj) {
     StgRec *p = (StgRec *)func_80031618();
 
     if (p != 0) {
@@ -1937,11 +1937,11 @@ void func_80109218(StgRec *obj) {
 }
 
 #define W48(r) (*(s32 *)((u8 *)(r) + 0x48))
-s32 func_801099D8(StgRec *arg0);
-void func_8010967C(StgRec *arg0);
-/* If D_800B5334 == PS1_A(rec): f09 = 1, state = 0. Otherwise with w = the word at +0x48: if w & 0x20000000, then func_801099D8 non-zero (low byte) -> f09 = 2, else func_8010967C and sound 0x13D
+s32 Stg_award_a_ready(StgRec *arg0);
+void Stg_award_a_part_spawn(StgRec *arg0);
+/* If D_800B5334 == PS1_A(rec): f09 = 1, state = 0. Otherwise with w = the word at +0x48: if w & 0x20000000, then Stg_award_a_ready non-zero (low byte) -> f09 = 2, else Stg_award_a_part_spawn and sound 0x13D
  * at f38; else if w < 0, f09 = 0 and f08++. */
-void func_80109254(StgRec *obj) {
+void Stg_award_a_wait(StgRec *obj) {
     s32 w;
 
     if (D_800B5334 == PS1_A(obj)) {
@@ -1952,11 +1952,11 @@ void func_80109254(StgRec *obj) {
     w = W48(obj);
     if ((w & 0x20000000) != 0) {
         /* NEEDED (formlint): cast `(u8)` removed: 4 differing lines, size 164 -> 160 B. */
-        if ((u8)func_801099D8(obj) != 0) {
+        if ((u8)Stg_award_a_ready(obj) != 0) {
             obj->f09 = 2;
             return;
         }
-        func_8010967C(obj);
+        Stg_award_a_part_spawn(obj);
         func_8001A050(0x13D, &obj->f38);
         return;
     }
@@ -1967,8 +1967,10 @@ void func_80109254(StgRec *obj) {
 }
 
 s32 func_80042238(u8 *);
-/* The same function as st05's func_80128DE8 (identical asm: tools/families.py). */
-void func_801092F8(StgRec *obj) {
+/* Award object A, entry 1: holds the player (kind 3); when Stg_award_a_ready posts f0E through func_80063BC8 (f0D 0) or shows the item / Zenny
+ * message (func_8005C150 modes 0 / 1) and sets scene flag 0x400 + f0C, else the empty message (mode 2); then waits for the message window
+ * (D_80098A58 mask 0x08000000) and releases the player (func_80042314). The same function as st05's Stg_award_a_give (identical asm: tools/families.py). */
+void Stg_award_a_give(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     /* NEEDED (formlint): local `v`: s8 -> s32: 24 differing lines, size 480 -> 476 B. */
     s8 v; /* signed byte as the original loads it; an s32 changes 25 lines (4 bytes shorter) */
@@ -1981,14 +1983,14 @@ void func_801092F8(StgRec *obj) {
             pl->kind = 3;
             pl->f09 = 0;
             pl->f448 = 0x30;
-            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: word store over f0C/f0D and the next two bytes */
+            STG_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
             obj->state = obj->state + 1;
         }
         break;
     case 1:
         /* the & 0xFF on the returned byte is kept: without it 11 lines change (4 bytes shorter) */
         /* NEEDED (formlint): mask `& 0xFF` removed: 10 differing lines, size 480 -> 476 B. */
-        if (func_801099D8(obj) & 0xFF) {
+        if (Stg_award_a_ready(obj) & 0xFF) {
             v = obj->f0D;
             if (v == 0) {
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */

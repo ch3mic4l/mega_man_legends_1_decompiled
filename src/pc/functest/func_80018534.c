@@ -1,16 +1,16 @@
 /* DATA-OK: synthetic points, corner indices, colour and page words, quads and ordering-table words.
  * Model: main/game_80017618/func_80018534.s (796 bytes). b = scratchpad byte 0, step = (s8)D_80098A6C, pic = (s8)D_80098A6B; D_80098810 = 0 (word);
- * colour = word D_80097A60[pic * 2 + ((step & 3) != 0)], page = word D_80097A78[pic]; func_80019760(0xA0, 0x78, pic == 1 ? 0 : step << 5,
+ * colour = word D_80097A60[pic * 2 + ((step & 3) != 0)], page = word D_80097A78[pic]; Load_screen_transform_points(0xA0, 0x78, pic == 1 ? 0 : step << 5,
  * (s16)(step * 200 + 0x100)); then ten 40-byte quads from D_80098E70 + b * 400: tag word 0x09000000, word +4 = the colour, +0x16 = (+0x16 & 0x7F) | page,
  * +0xE = GetClut(0, 0x1F0), the corners (+8/+A, +0x10/+0x12, +0x18/+0x1A, +0x20/+0x22) = the x and y halfwords of D_80099190[idx] for the quad's four
  * index bytes of D_80082194, the quad linked into the word at +0x78 of the buffer D_80098934 points to (24-bit links, length bytes kept). Then the step
  * byte + 1 is stored; if it is >= 0x40 as s8: D_80098A70 = 1 (halfword), D_80098A68 = 0, D_80098A6B = 0, D_80098A76 = 0xFF (halfword), D_80098A6A + 1.
- * The model makes the asm's calls itself (the real func_80019760 and GetClut, both pure on ps1ram), so the points come out the same only if the angle and
+ * The model makes the asm's calls itself (the real Load_screen_transform_points and GetClut, both pure on ps1ram), so the points come out the same only if the angle and
  * the scale agree; the whole RAM and scratchpad must equal the model's. The buffer byte is 0 or 1 (the game's two buffers: larger values make the quads
  * overlap D_80099190, which the asm and the C then read in different states). Model-only controls (each must differ from the asm on at least three
  * cases): the two colour words swapped, no turn for any picture, the scale step 100, corners 1 and 2 swapped, the page mask 0xFF, the link without the
  * 24-bit mask, the threshold 0x3F, D_80098A6A not incremented, D_80098810 left alone, the no-turn picture taken as 0.
- * The calls are also logged (doubles of func_80019760 and GetClut that forward to the real ones): the model's log and the function's must agree in
+ * The calls are also logged (doubles of Load_screen_transform_points and GetClut that forward to the real ones): the model's log and the function's must agree in
  * number, order, arguments and the state at each call (see log_call), so a call with an angle the sine table folds back, or one made twice, fails. */
 #include "functest.h"
 #include "runtime.h"
@@ -20,11 +20,11 @@
 #include <math.h>
 #include <string.h>
 void func_80018534(void);
-void func_80019760(s16 cx, s16 cy, s16 angle, s16 scale);
-void __real_func_80019760(s16 cx, s16 cy, s16 angle, s16 scale);
+void Load_screen_transform_points(s16 cx, s16 cy, s16 angle, s16 scale);
+void __real_Load_screen_transform_points(s16 cx, s16 cy, s16 angle, s16 scale);
 u16 __real_GetClut(s32 x, s32 y);
 u16 __wrap_GetClut(s32 x, s32 y);
-_Static_assert(FT_SAME_TYPE(__real_func_80019760, func_80019760), "__real_func_80019760 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Load_screen_transform_points, Load_screen_transform_points), "__real_Load_screen_transform_points vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_GetClut, GetClut), "__wrap_GetClut vs libgpu.h");
 _Static_assert(FT_SAME_TYPE(__real_GetClut, GetClut), "__real_GetClut vs libgpu.h");
 #define NFLAW 10
@@ -42,7 +42,7 @@ static void wr16(u32 o, u16 v) { memcpy(ps1ram + o, &v, 2); }
  * length byte: the asm stores the whole word 0x09000000 there, the PC C only the length (setlen) until addPrim writes the link. */
 #define NCALL 16
 typedef struct {
-    u32 kind; /* 1 func_80019760, 2 GetClut */
+    u32 kind; /* 1 Load_screen_transform_points, 2 GetClut */
     s32 a[4];
     u8 quads[400], pts[72], state[16];
     u32 w98810, ot_head, sb;
@@ -71,10 +71,10 @@ static void log_call(u32 kind, s32 a0, s32 a1, s32 a2, s32 a3) {
     c->sb = g_scratch[0];
     if (kind == 2) g_log->cluts++;
 }
-/* the doubles: func_80019760 (weakened in its unit's functest copy) and GetClut (ld --wrap) log, then run the real function */
-void func_80019760(s16 cx, s16 cy, s16 angle, s16 scale) {
+/* the doubles: Load_screen_transform_points (weakened in its unit's functest copy) and GetClut (ld --wrap) log, then run the real function */
+void Load_screen_transform_points(s16 cx, s16 cy, s16 angle, s16 scale) {
     log_call(1, cx, cy, angle, scale);
-    __real_func_80019760(cx, cy, angle, scale);
+    __real_Load_screen_transform_points(cx, cy, angle, scale);
 }
 u16 __wrap_GetClut(s32 x, s32 y) {
     log_call(2, x, y, 0, 0);
@@ -100,9 +100,9 @@ static void model(unsigned flaw) {
     col = rd32(0x97A60u + (u32)pic * 8u + ((((step & 3) != 0) ^ (flaw == 1)) ? 4u : 0u));
     page = rd32(0x97A78u + (u32)pic * 4u);
     if ((pic == (flaw == 10 ? 0 : 1)) || flaw == 2)
-        func_80019760(0xA0, 0x78, 0, (s16)(step * (flaw == 3 ? 100 : 200) + 0x100));
+        Load_screen_transform_points(0xA0, 0x78, 0, (s16)(step * (flaw == 3 ? 100 : 200) + 0x100));
     else
-        func_80019760(0xA0, 0x78, (s16)(step * 32), (s16)(step * (flaw == 3 ? 100 : 200) + 0x100));
+        Load_screen_transform_points(0xA0, 0x78, (s16)(step * 32), (s16)(step * (flaw == 3 ? 100 : 200) + 0x100));
     for (i = 0; i < 10; i++, q += 40) {
         u16 tp = rd16(q + 0x16);
         wr32(q, 0x09000000u);

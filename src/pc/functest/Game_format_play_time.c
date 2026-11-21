@@ -1,7 +1,7 @@
-/* Equivalence test of the FUNCTIONAL `func_800679B8` (src/main/game_80064060.c): splits the game's frame counter D_800C1B1C (30 frames to the second)
+/* Equivalence test of the FUNCTIONAL `Game_format_play_time` (src/main/game_80064060.c): splits the game's frame counter D_800C1B1C (30 frames to the second)
  * into hours, minutes and seconds and stores the six decimal digits (D_80098800..D_80098805) and their glyph bytes (D_8008D028 indexed by the digit,
  * at D_80097FD4, D_80097FD5, D_80097FD7, D_80097FD8, D_80097FDA, D_80097FDB). Title rung of `build/pc/fncov/default.json`.
- * The expectation comes from the original asm, read instruction by instruction (func_800679B8.s of the matching build's split):
+ * The expectation comes from the original asm, read instruction by instruction (Game_format_play_time.s of the matching build's split):
  *
  *   - the counter is a whole unsigned word; the divisions are multiply-high by reciprocals (unsigned `multu`, `mfhi`): v / 30 = hi(v * 0x88888889) >> 4
  *     (seconds s), s / 60 = hi(s * 0x88888889) >> 5 (minutes m), m / 60 likewise (hours h), x / 10 = hi(x * 0xCCCCCCCD) >> 3, h / 100 =
@@ -28,7 +28,7 @@
 
 #define SIGN_BIT (1u << 31) /* a 32-bit value, not an address */
 
-void func_800679B8(void);
+void Game_format_play_time(void);
 
 #define CNT_OFF 0x000C1B1Cu /* D_800C1B1C: the frame counter */
 #define TBL_OFF 0x0008D028u /* D_8008D028: the glyph byte of each digit */
@@ -135,10 +135,10 @@ static int run(u32 counter) {
     ok = memcmp(want_dig, mdl_dig, DIG_LEN) == 0 && memcmp(want_gly, mdl_gly, GLY_LEN) == 0;
     memcpy(ps1ram + CNT_OFF, &counter, 4);
     fill();
-    func_800679B8();
+    Game_format_play_time();
     ok = ok && memcmp(ps1ram + DIG_LO, want_dig, DIG_LEN) == 0 && memcmp(ps1ram + GLY_LO, want_gly, GLY_LEN) == 0;
     if (!ok)
-        fprintf(stderr, "func_800679B8: counter %u (0x%08X): digits %d%d:%d%d:%d%d expected, got %d%d:%d%d:%d%d\n", counter, counter, want_dig[DIG_OFF - DIG_LO],
+        fprintf(stderr, "Game_format_play_time: counter %u (0x%08X): digits %d%d:%d%d:%d%d expected, got %d%d:%d%d:%d%d\n", counter, counter, want_dig[DIG_OFF - DIG_LO],
                 want_dig[DIG_OFF - DIG_LO + 1], want_dig[DIG_OFF - DIG_LO + 2], want_dig[DIG_OFF - DIG_LO + 3], want_dig[DIG_OFF - DIG_LO + 4],
                 want_dig[DIG_OFF - DIG_LO + 5], ps1ram[DIG_OFF], ps1ram[DIG_OFF + 1], ps1ram[DIG_OFF + 2], ps1ram[DIG_OFF + 3], ps1ram[DIG_OFF + 4],
                 ps1ram[DIG_OFF + 5]);
@@ -151,7 +151,7 @@ static u32 frames(u32 h, u32 m, u32 s, u32 f) {
     return FRAMES(h, m, s, f);
 }
 
-void functest_func_800679B8(void) {
+void functest_Game_format_play_time(void) {
     u32 k, h, m, s, n;
     static const u32 EDGE[] = {0u, 1u, 29u, 30u, 31u, 59u, 60u, 299u, 300u, 301u, 1799u, 1800u, 1801u, 107999u, 108000u, 108001u, 0x7FFFFFFFu,
                                SIGN_BIT, 0xFFFFFFFFu, 0xFFFFFFE2u, 0xFFFFFFE1u, 0x10000u, 0xFFFFu, 0x1000000u};
@@ -187,7 +187,7 @@ void functest_func_800679B8(void) {
 
             memcpy(ps1ram + CNT_OFF, &P[k].counter, 4);
             fill();
-            func_800679B8();
+            Game_format_play_time();
             for (i = 0; i < 6; i++)
                 got[i] = (char)('0' + ps1ram[DIG_OFF + (u32)i]);
             got[6] = 0;

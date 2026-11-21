@@ -186,11 +186,11 @@ void func_80102410(StgRec *rec);
 extern u32 D_8011BEA8[];
 s32 func_8003648C(void *, u8 *);
 void func_80047228(void *, void *, s32);
-s32 func_80103FAC(StgRec *);
+s32 Stg_turn_pick_weighted(StgRec *);
 s32 func_801041B0(StgRec *);
 /* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of func_80104BE4 with the state handler row D_8011BEA8): group flag 4
  * of +0x10 follows func_8003648C on the group's +0x24 unless record flag bit 5 of +3; group flag bit 1 runs func_801041B0; the handler runs; group flag bit 0 (state
- * done) picks the next state (1: from +0xE; 6: 5 below +0x6E < 0x33, else 9 with group flag 0x10, else func_80103FAC; any other: 9 or func_80103FAC), clears +0xA, flag
+ * done) picks the next state (1: from +0xE; 6: 5 below +0x6E < 0x33, else 9 with group flag 0x10, else Stg_turn_pick_weighted; any other: 9 or Stg_turn_pick_weighted), clears +0xA, flag
  * bit 6 of +3 and the group flag. Counts the group halfwords +0x34, +0x36, +0xA down; with group flag 0x40 counts +0x38 down and on underflow starts an effect record
  * (kind 5, 0x80, 0x41, the position) and the sound 0xA1 at +0x180. */
 void func_80102600(StgRec *rec);
@@ -1221,7 +1221,7 @@ void func_80112D14(StgRec *rec) {
     RotMatrix(&ang, &rot);
     MulMatrix0((MATRIX *)(act + 0x2A0), &rot, &mul);
     /* MulMatrix0 leaves mul's translation alone, so the three words copied to 0x2C..0x34 below are stack contents on the PS1. Nothing uses
-     * them: the model draw functions (D_800898D0: Model_draw_placed and the three behind func_8002AB70/B2C8/BD48) take the block at +0x14 and use
+     * them: the model draw functions (D_800898D0: Model_draw_placed and the three behind Stg_model_draw_colour_attributes/B2C8/BD48) take the block at +0x14 and use
      * only its +0 head, the rotation at +4..0x15, +0x24 position, +0x2A, +0x2C colour and +0x30 (Model_draw_placed's asm loads 0x18..0x23 of the
      * block only to copy them into stack words it never reads again; measured in Redux, docs/pc-port.md "matrix_trans_zero: measured"), the
      * handlers beside this one that build the same matrix write 0 there (func_80112C9C) or leave the old words (func_80112E80), and no
@@ -1282,34 +1282,32 @@ void func_80112E80(StgRec *rec) {
 /* The matrix at 0x18 becomes the rotation of 0x400 about x (func_80112E80's rotation without the actor's matrix); the position is the halfwords
  * at 0x180..0x184 of the actor at slot 0 (x less 0x14), the colour 0x02808080. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL (functest st00_func_80112F70; the PS1 build is INCLUDE_ASM): this body builds the original byte for byte (m7-frc4), but the word
- * stores mat[6..13] over the MATRIX at +0x18 include mat[10], which writes m[2][2] and the MATRIX padding together (refused 11-10). */
+/* FUNCTIONAL (m7-ps1split2fix r1, review finding 1): the identity words go over a MATRIX view at record +0x18, which overlaps pos and the declared fields f1C..f34 (include/ovl/stgrec.h); an overlapping view stays FUNCTIONAL (R3) until this kind has a real record layout with a declared matrix at +0x18. The body built byte-identical with the ps1-split and frame-pad devices marked at 6dd2882b0. functest st00_func_80112F70 */
 void func_80112F70(StgRec *rec) {
-    /* PS1-layout: the words at 0x18..0x34 of the record hold a MATRIX; the actor's halfword position at 0x180..0x184 */
-    s32 *mat = (s32 *)rec;
-    u8 *actor = PS1_P(u8, D_800C4C6C[0]);
+    MATRIX *matrix = (MATRIX *)((u8 *)rec + 0x18); /* PS1-layout: the record's MATRIX at 0x18..0x37 (func_80112E80 builds it with MulMatrix0) */
+    StgRec *actor = PS1_P(StgRec, D_800C4C6C[0]);
     /* sc, res, rot and mul are unused: frame slots of the same-file sibling func_80112D14, whose asm frame holds its sc, res, rot and mul at
      * the same sp+0x10, sp+0x28, sp+0x30 and sp+0x50, around the same ang at sp+0x20 (local area sp+0x10..0x6F in both) */
-    VECTOR sc;
-    SVECTOR ang;
-    SVECTOR res;
+    VECTOR scale;
+    SVECTOR angle;
+    SVECTOR result;
     MATRIX rot;
     MATRIX mul;
-    mat[6] = 0x1000;
-    mat[8] = 0x1000;
-    mat[10] = 0x1000;
-    mat[7] = 0;
-    mat[9] = 0;
-    mat[11] = 0;
-    mat[12] = 0;
-    mat[13] = 0;
-    ang.vx = 0x400;
-    ang.vy = 0;
-    ang.vz = 0;
-    RotMatrix(&ang, (MATRIX *)&mat[6]);
-    rec->f38.x = *(u16 *)(actor + 0x180) - 0x14;
-    rec->f38.y = *(u16 *)(actor + 0x182);
-    rec->f38.z = *(u16 *)(actor + 0x184);
+    PS1_SET_HALF_PAIR_WORD(matrix->m[0][0], matrix->m[0][1], 0x1000);
+    PS1_SET_HALF_PAIR_WORD(matrix->m[1][1], matrix->m[1][2], 0x1000);
+    PS1_SET_MATRIX_PAD_WORD(*matrix, 0x1000);
+    PS1_SET_HALF_PAIR_WORD(matrix->m[0][2], matrix->m[1][0], 0);
+    PS1_SET_HALF_PAIR_WORD(matrix->m[2][0], matrix->m[2][1], 0);
+    matrix->t[0] = 0;
+    matrix->t[1] = 0;
+    matrix->t[2] = 0;
+    angle.vx = 0x400;
+    angle.vy = 0;
+    angle.vz = 0;
+    RotMatrix(&angle, matrix);
+    rec->f38.x = actor->f180[0].vx - 0x14;
+    rec->f38.y = actor->f180[0].vy;
+    rec->f38.z = actor->f180[0].vz;
     rec->f40 = 0x02808080;
 }
 #else
@@ -1921,19 +1919,18 @@ extern VECTOR D_8011CB08[1];
  * 0x2E808080; phase 2 counts it up to 5 while the colour fades and the matrix scale D_8011CB08 grows by 0x14 times +0xC. At 5 it calls func_80031A4C on the record
  * and func_80047228 on its point (the argument 2 when the low nibble of +3 is 1, else the random bit of +0x2E); with the low nibble 1 or 2 it also sets the scene
  * flag func_8001DA8C numbered by +0x46. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FAKEMATCH(ps1-split, D7, edited body): the low half of f2C cleared through PS1_AND_WORD_LO_U16 and its high half read through PS1_GET_WORD_HI_U16 (R1, user 2026-11-19); the &f2C pointer is formed at entry and used after the calls (D7, refused 2026-11-02). Functest st00_func_80114170. */
 void func_80114170(StgRec *obj) {
-    u8 *flag_hw = (u8 *)&obj->f2C;
+    u32 *flag_hw = &obj->f2C;
     StgFx *e;
-    s8 cnt;
+    s8 cnt; /* NEEDED: s8; an s32 local changes 8 lines (512 -> 508 B) */
 
     switch (obj->state) {
     case 0:
         obj->state = 1;
         ((u8 *)obj)[0xC] = 1; /* PS1-layout */
         obj->f40 = 0x808080;
-        *(u16 *)&obj->f2C &= 0xFFF7;
+        PS1_AND_WORD_LO_U16(obj->f2C, 0xFFF7);
         func_80052528(PS1_A(obj));
         e = (StgFx *)func_80031618();
         if (e != NULL) {
@@ -1964,7 +1961,7 @@ void func_80114170(StgRec *obj) {
             if ((obj->f03 & 0xF) == 2) {
                 func_8001DA8C(obj->f46);
             }
-            func_80047228(obj, &obj->f38, *(u16 *)(flag_hw + 2) & 1); /* PS1-layout */
+            func_80047228(obj, &obj->f38, PS1_GET_WORD_HI_U16(*flag_hw) & 1);
             return;
         }
         obj->f40 += 0xFFDFDFE0;
@@ -1974,9 +1971,6 @@ void func_80114170(StgRec *obj) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80114170);
-#endif
 
 /* The damage taken by that record (called from func_80113FEC when flag bit 1 of +0x2C is set; always returns 1): the hit word +0x30 gives the damage (low 24 bits)
  * and the source (mask 0x1C000000). No damage: nothing happens; damage from another source: sound 0xA3; else the hit points +0x44 go down by it, at or below 0 the

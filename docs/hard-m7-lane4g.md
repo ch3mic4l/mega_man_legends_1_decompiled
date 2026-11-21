@@ -1,6 +1,6 @@
 # Hard functions of m7-lane4g (lane 4, r1, 2026-10-24)
 
-Main's plain `INCLUDE_ASM` functions tried after lane4f's, each with a 30-minute box. Converted to MATCHING in this round: `func_80057E50`, `func_80012FEC`. `Stage_choice_increment` and `func_80012988` were converted too and went back to `INCLUDE_ASM` after the review (devices; see the end of this file and `docs/hard-m7-lane4h.md`); `Stage_choice_set` went back to FUNCTIONAL.
+Main's plain `INCLUDE_ASM` functions tried after lane4f's, each with a 30-minute box. Converted to MATCHING in this round: `Moji_draw_CD_write_number_glyphs`, `func_80012FEC`. `Stage_choice_increment` and `func_80012988` were converted too and went back to `INCLUDE_ASM` after the review (devices; see the end of this file and `docs/hard-m7-lane4h.md`); `Stage_choice_set` went back to FUNCTIONAL.
 The earlier near misses were retried with the tools that had moved on (the farm permuter, the rulings on `[]` externs and on the frame of a leaf); four of them fell.
 
 | Function | Unit | State | Tried |
@@ -10,12 +10,12 @@ The earlier near misses were retried with the tools that had moved on (the farm 
 | `func_8002DE5C` | `game_8002D004.c` | not retried | the sweeps end at 0x800C4B00 and 0x800A4708, which are not the pool ends `Pool_reset` uses (D_800C3580 has 4 records of 0x5A4 there, the sweep strides 0x560): the records are not identified, and the end addresses need names in `include/memmap.h` |
 | `func_80030D30` | `game_8002D004.c` | not tried | 0x1B8 bytes of fixed-point steps (two divisions, `SquareRoot0`, `ratan2`), over the box |
 | `func_8001AA8C`, `func_8005331C` | `game_80017618.c`, `game_800485E4.c` | not tried | need record layouts first (sound sequence tables; the `MATRIX` frame of the sibling of `func_80051F08`) |
-| `func_80063334`, `func_800638D8`, `func_80063604`, `func_80063058` | `game_8006259C.c` | not tried | four state machines on one pattern with switches and tables, the family of a lane of its own |
+| `Dbg_menu_step_headgear`, `func_800638D8`, `Dbg_menu_step_pad_layout`, `Dbg_menu_step_normal_weapon` | `game_8006259C.c` | not tried | four state machines on one pattern with switches and tables, the family of a lane of its own |
 
 ## What worked (for the next round)
 - `Stage_choice_increment`: the twin `Stage_choice_set`'s negated index, `word = (u32 *)row - -(rec >> 4)`, puts the word offset first in the address `addu`; the group index in its own local `grp` and `choice++` before the store fixed the register and the `addiu` order.
 - `func_80012988`: a `u32 top = 0x7FFFFFFF` local (the farm permuter's hint, score 200) keeps the compare against the word instead of the sign test the constant folds into; the original's 8-byte frame (`addiu sp,-8` in a leaf) is an unused `u32 pad[2]`; the window tests are nested `if`s (`&&` folds into a range test with `sltiu`).
-- `func_80057E50`: a five-way kind switch is a jump table with `switch` and a range test with `||`; separate `if (kind == N)` arms with `goto fill` into the shared call match, and one `[]` symbol per template byte (`D_80097FF4[]` .. `D_80097FFB[]`) reproduces the per-byte `lui`.
+- `Moji_draw_CD_write_number_glyphs`: a five-way kind switch is a jump table with `switch` and a range test with `||`; separate `if (kind == N)` arms with `goto fill` into the shared call match, and one `[]` symbol per template byte (`D_80097FF4[]` .. `D_80097FFB[]`) reproduces the per-byte `lui`.
 - `func_80012FEC`: the sibling's structure matched at the first try (the earlier notes were for another draft); `&slot->entry` for the first read gives 232 B against 228, the byte-offset form of `func_800130D0` matches.
 
 ## After the review (m7-lane4g-review, 2026-10-24, done in m7-lane4h r1, Addendum 1)

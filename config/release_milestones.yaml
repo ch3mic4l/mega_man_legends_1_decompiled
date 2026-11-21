@@ -1068,6 +1068,7 @@ milestones:
   cd_timing: cpu
   evidence: 'docs/pc-playthrough.md, Milestones row 33, P18 and P22; the card route''s end (config/pc_play_attack_unforged.press header, m7-pcplay29): the uptown attack won from the unforged attack card (robots, their wrecks'' life cubes, the item, the boss by the earned Splash Mine), flags 0x660 and 0x59, scene 7'
   press_file: config/pc_play_attack_unforged.press
+  input_sha256: 6d20725f7450ee148c22e12d59a6ee41196566ed7bd71803e5905734d85ccb80
   checks:
   - facts:
       stage: 5
@@ -1105,7 +1106,7 @@ milestones:
       stage: 5
       win: 24
       area: 1
-      hp: 62
+      hp: 80
       x:
       - -528
       - -496
@@ -1115,7 +1116,7 @@ milestones:
       z:
       - 6384
       - 6416
-    evidence: 'the boss at life 0 by 33010 by Splash Mine blasts and three hits (80 -> 62; a climbed jump over its shot fan), scene 7, Zenny 45 and no mine energy left as before; m7-segroute112 replay from card-attack (--cd-timing cpu, step 1, state line at loop top)'
+    evidence: 'the boss at life 0 by 32924 by Splash Mine blasts with no hit (80 -> 80; two climbed jumps, CROSS at 31996, RIGHT at 32150 and RIGHT+CROSS at 32152, P-S117), every stage piece kept (wrcut 0), scene 7, Zenny 45 and no mine energy left as before; m7-segroute117 replay from card-attack (--cd-timing cpu, step 1, state line at loop top)'
     pass: 38200
 - id: card-attack-unforged-win
   milestone: 33
@@ -1124,7 +1125,8 @@ milestones:
   cd_timing: cpu
   evidence: docs/pc-playthrough-segroute52.md, ordinary copied attack win; original
     unforged route through its endpoint, no flag, loadout, position or chapter override
-  press_file: config/pc_play_attack_unforged.press
+  press_file: config/pc_play_attack_unforged_win.press
+  input_sha256: 6d20725f7450ee148c22e12d59a6ee41196566ed7bd71803e5905734d85ccb80
   checks:
   - facts:
       stage: 5
@@ -1162,7 +1164,7 @@ milestones:
       stage: 5
       win: 24
       area: 1
-      hp: 62
+      hp: 80
       x:
       - -528
       - -496
@@ -1172,7 +1174,7 @@ milestones:
       z:
       - 6384
       - 6416
-    evidence: 'the boss at life 0 by 33010 by Splash Mine blasts and three hits (80 -> 62; a climbed jump over its shot fan), scene 7, Zenny 45 and no mine energy left as before; m7-segroute112 replay from card-attack (--cd-timing cpu, step 1, state line at loop top)'
+    evidence: 'the boss at life 0 by 32924 by Splash Mine blasts with no hit (80 -> 80; two climbed jumps, CROSS at 31996, RIGHT at 32150 and RIGHT+CROSS at 32152, P-S117), every stage piece kept (wrcut 0), scene 7, Zenny 45 and no mine energy left as before; m7-segroute117 replay from card-attack (--cd-timing cpu, step 1, state line at loop top)'
     pass: 38200
   card:
     generate: true
@@ -5898,7 +5900,7 @@ milestones:
   start: card-clozer-chained-console-join
   frames: 9000
   evidence: 'docs/pc-playthrough.md, m7-pcplay37: from the disclosed join card, the area-2 console with all three
-    keys by inputs: 0x44, scene 0x38 in stage 18, 0x21; the PC stop in st13 func_801137D0 fixed'
+    keys by inputs: 0x44, scene 0x38 in stage 18, 0x21; the PC stop in st13 Stg_script_cursors_advance fixed'
   press_file: config/pc_play_seg_clozer_console_keys.press
   input_sha256: eb3652c285c903860e5a6321cbcf50271acce149dbb188919da394180857d2b2
   checks:
@@ -6395,7 +6397,7 @@ milestones:
   start: seg_clozer_console_join_card
   frames: 9000
   evidence: 'docs/pc-playthrough.md, m7-pcplay37: from the disclosed join card, the area-2 console with all three keys by inputs:
-    0x44, scene 0x38 in stage 18, 0x21; the PC stop in st13 func_801137D0 fixed'
+    0x44, scene 0x38 in stage 18, 0x21; the PC stop in st13 Stg_script_cursors_advance fixed'
   press_file: config/pc_play_seg_clozer_console_keys.press
   input_sha256: eb3652c285c903860e5a6321cbcf50271acce149dbb188919da394180857d2b2
   checks:
@@ -9108,36 +9110,6 @@ milestones:
       pending_chapter: 2
     evidence: m7-pcplay70 replay from card-road-stage10 (the P-S75 end place, old pass 47510 + 8008); life 80 (was 33).
   input_sha256: 95569f27e2015765ebe475c845b2a72e363980e31ae7cda852da1e2964b7e87a
-- id: card-earned-road-604-survey
-  milestone: 36
-  start: card-road-stage10
-  frames: 5150
-  cd_timing: cpu
-  evidence: 'P-S65: FORGED survey beside the unchanged historical Woods card (off the earned chain since m7-pcplay69:
-    card-earned-forest-604-survey now starts from the input-earned card-earned-woods-license, P-S75). Continue and copy-save the input-earned HP80
-    road loadout, then add only Woods defeat flag0x604. Woods phase two remains unrouted; no loadout, position, chapter or
-    other flag override.'
-  press_file: config/pc_play_woods_forge.press
-  card:
-    generate: true
-    at: 5150
-    files: 1
-    chain: copy
-    set_flags:
-    - 1540
-  checks:
-  - pass: 5140
-    facts:
-      stage: 10
-      win: 29
-      area: 0
-      hp: 80
-      flag7e1: 0
-      x: [-2077, -2045]
-      y: [-1553, -1521]
-      z: [9679, 9711]
-    evidence: 'm7-segroute67 review fix: fresh earned-road replay at pass5140, (-2061,-1537,9695), HP80; build/pc/segroute67/review-checkpoint/probe.log'
-  input_sha256: 9bc1256696b7b70b216a7cdffba80671dbe1d55fd4b4328ce0b06dae74e74ebc
 - id: card-earned-forest-604-survey
   milestone: 38
   start: card-earned-woods-license

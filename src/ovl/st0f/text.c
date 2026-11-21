@@ -109,7 +109,7 @@ extern u32 D_80104E24[];
 /* When Sce_flag_test(0x1FF) is 0, calls the handler D_80104E24[D_800C1B61[0]] with &D_800989F8.
  * Then, when Sce_flag_test(0x1FF) is nonzero (tested again), calls the handler
  * D_80104DE4[D_800C1B62[0]][D_800C1B61[0]] with &D_800989F8. */
-void func_8010025C(void) {
+void Stg_area_handler_run(void) {
     if (Sce_flag_test(0x1FF) == 0) {
         PS1_FN(StgArgFnR, D_80104E24[D_800C1B61[0]])(&D_800989F8);
     }
@@ -581,8 +581,8 @@ fail:
     return 0;
 }
 
-/* Calls func_8001DA8C(0x1FF) and returns 0. */
-s32 func_80100F54(s32 *h) {
+/* An area handler (TitleCtl): sets scene flag 0x1FF (func_8001DA8C), which switches Stg_area_handler_run to its second table, and returns 0. */
+s32 Stg_flag_1FF_set(s32 *h) {
     func_8001DA8C(0x1FF);
     return 0;
 }

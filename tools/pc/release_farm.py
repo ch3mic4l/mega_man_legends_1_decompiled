@@ -29,7 +29,17 @@ def farm_config_text(doc):
                           sort_keys=False)
 
 
-def script(args, disc_option, exe=False, callmap=False):
+# m7-e7retire1fix: `--keep-captures` brings the run's per-entry logs, Jev state captures, press scripts and cards back (one sha256-checked
+# archive, unpacked under the farm-*/captures/ folder beside results.json), so a review can check each child's start card and endpoint.
+# m7-e7retire1fix2: the cards are an optional list (a route-only config, or a replay that fails before its first save, writes none);
+# the run directory is always archived, and the job's status stays the replay's.
+CAPTURES = '''cards=(); for c in build/pc/cards/release-run-*.mcd; do [ -e "$c" ] && cards+=("$c"); done
+(tar -cf - build/pc/release-check/run-* "${cards[@]}" | zstd -q -10 -T8 > "$D/captures.tar.zst" \\
+  && sha256sum "$D/captures.tar.zst" > "$D/captures.sha256") || { echo "release farm: captures archive failed" >> "$D/release.log"; rc=2; }
+'''
+
+
+def script(args, disc_option, exe=False, callmap=False, captures=False):
     runargs = ['--no-build', '--config', 'release-config.yaml', '--jobs', str(args.jobs), '--timeout', str(args.timeout)]
     runargs += ['--cd-timing', args.cd_timing]
     if exe:
@@ -64,7 +74,7 @@ nice -n19 ninja -f ''' + tree + '''/build.ninja -j8 ''' + tree + '''/pc_game || 
 rc=$?
 ''' + merge + '''# The local runner writes exactly one result directory in this fresh tree.
 for f in build/pc/release-check/run-*/results.json; do cp "$f" "$D/results.json" || exit 2; done
-cat "$D/release.log"
+''' + (CAPTURES if captures else '') + '''cat "$D/release.log"
 printf '%s\n' "$rc" > "$D/status"
 exit "$rc"
 '''
@@ -79,6 +89,25 @@ def upload(b, name, source):
     rc, out, err = b.rem.text(f'cd -- {ff.q(b.dir)} && cat > {ff.q(name)}', stdin_path=source, timeout=1800)
     if rc:
         raise ff.FarmError(f'upload {name}: exit {rc}: {(err or out)[:200]}')
+
+
+def fetch_captures(b, work):
+    """captures.tar.zst (sha256-checked) -> WORK/captures/ (build/pc/release-check/run-*/..., build/pc/cards/release-run-*.mcd)."""
+    import hashlib
+    import subprocess
+    want = b.read('captures.sha256').split()
+    rc, blob, err = b.rem.run(f"cat -- {ff.q(b.dir + '/captures.tar.zst')}", timeout=1800)
+    if rc != 0 or not want:
+        raise ff.FarmError(f'cannot fetch the captures (exit {rc}): {err.strip()[:200] if isinstance(err, str) else err}')
+    if hashlib.sha256(blob).hexdigest() != want[0]:
+        raise ff.FarmError("the fetched captures' sha256 does not match the job's (a broken transfer)")
+    dest = work / 'captures'
+    dest.mkdir()
+    z = subprocess.run([pb.find_zstd(), '-dc'], input=blob, capture_output=True)
+    t = subprocess.run(['tar', '--no-same-owner', '-xf', '-'], cwd=dest, input=z.stdout) if not z.returncode else None
+    if z.returncode or t.returncode:
+        raise ff.FarmError(f'unpacking the captures failed (zstd exit {z.returncode}, tar exit {t and t.returncode})')
+    return f'{dest.relative_to(gr.ROOT)}/ ({len(blob)} bytes packed)'
 
 
 def run(a, doc):
@@ -102,7 +131,8 @@ def run(a, doc):
             pack, job = work / 'src.tar.zst', work / 'job.sh'
             pb.make_pack(gr.ROOT, pack, zstd)
             callmap = getattr(a, 'callmap', False)
-            job.write_text(script(a, disc_option, rc_uses_equipment(doc), callmap).replace('set -uo pipefail', 'set -uo pipefail\nexport MML_RELEASE_REVISION=' + shlex.quote(b.rev)))
+            captures = getattr(a, 'keep_captures', False)
+            job.write_text(script(a, disc_option, rc_uses_equipment(doc), callmap, captures).replace('set -uo pipefail', 'set -uo pipefail\nexport MML_RELEASE_REVISION=' + shlex.quote(b.rev)))
             b.stage(pack, job)
             pack.unlink()
             # Use the validated manifest, with private parser data removed.
@@ -143,6 +173,8 @@ def run(a, doc):
                     raise ff.FarmError(f'no callmap.tsv; see {work.relative_to(gr.ROOT)}/release.log')
                 (work / 'callmap.tsv').write_text(table)
                 print(f'release-check: call map {work.relative_to(gr.ROOT)}/callmap.tsv', flush=True)
+            if captures:
+                print(f'release-check: captures {fetch_captures(b, work)}', flush=True)
             verified = True
             print(output, end='', flush=True)
             print(f'release-check: farm evidence {work.relative_to(gr.ROOT)}/results.json (job {b.job}, {rec.get("node")})', flush=True)

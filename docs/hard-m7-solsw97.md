@@ -186,7 +186,7 @@ The eight functions above are fresh misses; all other rows are untried forms.
 | `func_80046008` | func_80046008 (main/game_80043F34) (nonmatching): 2 differing lines (score 260) | 0.07 | Same in-pool 36-byte family and redundant-branch refusal as func_80045FE4 (retry11c). |
 | `Stage_effect_pickup_test` | Stage_effect_pickup_test (main/game_80043F34) (nonmatching): 22 differing lines (score 810) | 0.06 | Native table rows and local reuse already logged; old assignment device is not promoted (solsw60). |
 | `func_80046B34` | func_80046B34 (main/game_80043F34) (nonmatching): 65 differing lines, size 1032 vs 1028 bytes (score 1875) | 0.06 | Real spray/scale records and consumed-row reuse already logged (solsw60). |
-| `func_80046F38` | func_80046F38 (main/game_80043F34) (nonmatching): 131 differing lines, size 208 vs 528 bytes (score 12525) | 0.06 | Unrolled stores/cursors already logged; independent-store ruling does not authorize moved reads or compiler changes (retry11c, solsw60). |
+| `StgFx_refill_spray_entries` | StgFx_refill_spray_entries (main/game_80043F34) (nonmatching): 131 differing lines, size 208 vs 528 bytes (score 12525) | 0.06 | Unrolled stores/cursors already logged; independent-store ruling does not authorize moved reads or compiler changes (retry11c, solsw60). |
 
 
 ## Screened exclusions and history boundaries
@@ -206,7 +206,7 @@ These fourteen entries were screened rather than assigned another old form:
 | Stg_fx_matrix | Static inline helper used only by non-pool func_8004441C. No standalone target; its parent is not authorized for conversion. Prior genuine motion-subrecord trials already miss. | source, solsw9/27 |
 | func_8002EE90 | Absolute scalar/array addressing barrier at the fixed configured -G32; D1 changes are forbidden. | mainrule1, retry11b |
 | func_8002F420 | Prior typed pool/filter and nested forms exhausted the measured gain; scalar-for-array addressing is refused and the existing 1124-byte body remains far off. | mainbig5, retry11b, solsw4 |
-| func_80046F38 | D1 array/per-word address barrier plus an unused original 0x28 frame; unrolled forms and a real five-index array were already tested. No single meaningful sibling covers a new frame gap. No moved read is justified by the independent-store ruling. | mainrule1, mainseventh1, solsw9, retry11c |
+| StgFx_refill_spray_entries | D1 array/per-word address barrier plus an unused original 0x28 frame; unrolled forms and a real five-index array were already tested. No single meaningful sibling covers a new frame gap. No moved read is justified by the independent-store ruling. | mainrule1, mainseventh1, solsw9, retry11c |
 
 ## Families, naming and questions
 

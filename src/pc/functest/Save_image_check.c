@@ -1,9 +1,9 @@
 /* DATA-OK: test fixture, not game data (formula and seeded bytes, offsets only). */
-/* Equivalence test of `Save_image_check` (MATCHING since m7-lane6big6, FUNCTIONAL before) (src/main/game_80064060.c): the check of the save image's checksums (func_80065384 makes them; the
- * model of both is savesum.h, written from the asm, see func_80065384.c for the layout: six blocks of the ring's words with a seed word and three result words
+/* Equivalence test of `Save_image_check` (MATCHING since m7-lane6big6, FUNCTIONAL before) (src/main/game_80064060.c): the check of the save image's checksums (Save_image_seal makes them; the
+ * model of both is savesum.h, written from the asm, see Save_image_seal.c for the layout: six blocks of the ring's words with a seed word and three result words
  * each, and the combined words 0x1EF0..0x1EFC). The function reads Cd_sector_ring only and returns 0 when every check holds, 3 at the first that does not
  * (the checks run in the asm's order and stop at the first mismatch: no store, so only the result tells). Parts:
- *   1. valid images (made by the model of func_80065384 from random payloads, BIOS rand seeded) return 0, ps1ram unchanged (compared whole);
+ *   1. valid images (made by the model of Save_image_seal from random payloads, BIOS rand seeded) return 0, ps1ram unchanged (compared whole);
  *   2. every word of the 0x1F00 bytes flipped (a seeded nonzero xor): 3, whichever of the sums, results or combined words it is: the model and the C agree and
  *      the expectation by construction says "3" (the rotated sum is a bijection of the word, so any payload change shows; a changed seed or result word
  *      shows in its own check): all 0x7C0 words, three seeds of the world; also two flipped words and a flip of byte 0 of each word;
@@ -224,7 +224,7 @@ void functest_Save_image_check(void) {
         judge(3, 0, &differ);
         c_bad++;
     }
-    /* one stored result word wrong, the four combined words then sealed over the wrong word (as func_80065384 would have): only that block's own check
+    /* one stored result word wrong, the four combined words then sealed over the wrong word (as Save_image_seal would have): only that block's own check
      * can tell, 3 (a mutant that drops one of the three result comparisons passes this image) */
     for (i = 0; i < 18 * 4; i++) {
         valid_world(300 + i, i % 3u);

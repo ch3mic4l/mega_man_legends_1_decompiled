@@ -7255,6 +7255,7 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
   `Stg_shooter_fire_burst_shot` remains a family proposal for st0a, st0c, st10 and st11. This pass covers two of the four copies.
 - support `func_801D9388` (FAKEMATCH): shortened the weapon-record setup comment. The promoted spellings and marker are intact.
   `Support_build_weapon_records` remains the proposed name.
+
 ## m7-ubmisc1 r1
 - st1a `func_80103CB8` (MATCHING): locals were already role names (`frame` the scratchpad frame counter, `slot` the owner point
   picked, `effect` the allocated effect, `source_address` the owner f24 read before the allocator call); unchanged, `slot` gets its
@@ -7263,6 +7264,17 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
   the row; was `k`), `entry` (the row entry that becomes f0F, and in func_8012BF74 the signed entry index; were `e` / `idx`) and
   `count` (the entry's count of the D_800C1B94 group; was `n`). New type `St05TrialRec` (the timed-trial kind: `u32 timer` at +0x48).
   The functions keep their `func_` names: the trial (which minigame, what the count measures) is not established.
+## m7-nearperm1 r1
+- st1d `func_8010CF78` (MATCHING): locals were already role names (`owner`, `links[2]` the two linked records, `rec_bytes` the
+  record); the comment says what it reads, writes and calls. It keeps its `func_` name: which st1d object kind owns state 1 of
+  `D_80114E2C` is not established.
+- main `func_800137D4` (MATCHING): locals `buffer_index` (the scratchpad byte 0 buffer select) and `db` (the display buffer). It
+  keeps its `func_` name: it runs on the title and on the card screens (game.c callers), so a title-only name would be wrong and the
+  shared role is not settled.
+
+## m7-bigcodegen3 r1
+
+- Main `func_80065384` → `Save_image_seal`. The card writer calls it after the image is packed and before it writes the file. Named the current word index, payload word, and the sixth seed’s two random halves.
 
 ## m7-gtevz1fix r1
 
@@ -7282,3 +7294,64 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 | main `0x8009834C` | `Debug_text_palette_phase` | data | The starting colour index advances every ten nonempty draw calls and wraps at five. |
 | main `0x80089888` | `Debug_text_cycle_colours` | data | Five colour indices read when per-glyph cycling is active. |
 | main `0x80097C44` | `Debug_text_cluts` | data | Halfword CLUT values indexed by the glyph palette number. |
+
+## m7-cgenfam2 r1
+- st13 `func_80108090`, st0e `func_8010C968`, st14 `func_80104058` → `Stg_row_spawn_walk` (MATCHING family, 700 B each): the spawn-row
+  walker. The name was the inline helper of `include/ovl/stgrowspawn.h` that the three FUNCTIONAL copies called; the helper is gone, the
+  copies are now the plain C. Local `r` (the kind-0xE0 record) → `slot`. The comment above each copy names its callees, the flags and
+  the stage it runs on; the record types (`StgSpawnRow14`, `StgRowObj`, `StgRowRec`, `StgSpawnFlags2C`) keep their offset field names
+  (the fields are copied, their meaning is not established). Functest renamed with the function: `src/pc/functest/st13_Stg_row_spawn_walk.c`.
+
+## m7-mainfresh2 r1
+
+Named `Load_screen_bands_close` at 0x80019210 from entry 5 of D_800821BC and the screen band coordinates. The existing ModeFn signature and the equivalence fixture follow the new name. The shared ring, draw-mode, display-buffer and loading-state globals keep their address names across the other steps.
+## m7-ps1split2 r1
+- The naming pass of the nine FAKEMATCH(ps1-split / D7) promotions. Locals renamed while each body was FUNCTIONAL for one commit
+  (`fakematch.py --check` freezes a promoted body except for default-name renames): st17 `func_8010F600` (`m` → `matrix`, `v` → `vec`,
+  `off` → `offset`), st00 `func_80112F70` (`m` → `matrix`, `sc` → `scale`, `ang` → `angle`, `res` → `result`), st05 `func_8010B438`
+  (`s2` → `sub`, `d` → `ground`, `st` → `state`, `pl` → `player`, `v` → `player_pos`), st09 `func_80112E7C` (`r` → `rec`, `f` → `flags`),
+  st1b `func_80108EDC` (`m` → `move`, `t` → `tab`), st17 `func_80108668` and `func_80106B70` (`t` → `tab`, `sc` → `scene`, `v` →
+  `counter`, `a` → `anim`). st0b `func_801045F8`, st05 `Stg_init_actor_companion` and shl_09 `func_800D8F50` already had role names. New fields: `PL_WORK`
+  `f248` (the player's MATRIX) and `PlTail` `f53C` (shl_09's signed attachment level).
+- No function, global or field is renamed: each is a state step or set-up of a stage object whose kind the code does not establish
+  (the comments above each definition say what it does).
+## m7-stgname1 r1
+- The award objects of st04, st05, st08, st0d, st10 and st19 (17 families, 102 MATCHING copies): `Stg_award_a_*` (object A, with a part
+  record of kinds 1 and 2 that turns and rises; the kind row `Stg_award_a_init` / `_update` / `_end`, the state table `_wait`, `_give`,
+  `_turn`) and `Stg_award_b_*` (object B, the same award without the part; the state table `_init`, `_wait`, `_give`, `_end`). Both give
+  the item f0E, or `((f0D & 0x7F) << 8) | f0E` Zenny when f0D has mask 0x80, through the stage item message `func_8005C150` (mode 0
+  item, 1 Zenny amount, 2 the empty message) and set scene flag 0x400 + f0C; `_ready` is the "still to give" test. The game's own word for
+  the object (a chest is the likely one) is not established, so the names say what the code does. Locals already had role names;
+  st04 and st0d `Stg_award_a_give` got a short comment (they had only the "same function as" line). Renamed with `tools/rename.py batch`.
+  The generic state dispatcher between them (st05 `func_80128D08`) is a copy of the 60-byte dispatcher family with main members and
+  keeps its name.
+- `Stg_bounce_update` (5 copies), `Stg_area_handler_run` (10), `Stg_actor_chase_player` (2), `Stg_turn_pick_weighted` (5): behaviour names
+  from their existing comments, checked against the bodies; locals already had role names. The earlier passes kept `func_` because the
+  object kinds are not identified; the names say only what the code does. st09 `Stg_turn_pick_weighted`'s "so the name stays" line reworded.
+- `Stg_flags_220_advance` (4 copies), `Stg_react_pick_weighted` (2), `Stg_drift_pick_weighted` (2): behaviour names from the existing
+  comments, checked against the bodies (the two pickers are siblings of `Stg_turn_pick_weighted`); locals already had role names.
+- `Stg_actor_damage_take` (2 copies; locals renamed), `Stg_player_in_reach` (4), `Stg_flag_681_set` (4), `Stg_fx_matrix_build` (2),
+  `Stg_flag_1FF_set` (8; comment now says what the flag switches; st10's two same-unit copies keep `func_`).
+- `Stg_step_sine_height` (2 copies; the name st18's comment proposed, that note now replaced by a short comment), `Stg_branch_pick_weighted` (2).
+- `Stg_move_arc_timed`, `Stg_move_straight_timed`, `Stg_approach_player`, `Stg_script_cursors_advance` (2 copies each): behaviour names from the
+  existing comments; locals already had role names.
+## m7-nearperm1 r1
+- st1d `func_8010CF78` (MATCHING): locals were already role names (`owner`, `links[2]` the two linked records, `rec_bytes` the
+  record); the comment says what it reads, writes and calls. It keeps its `func_` name: which st1d object kind owns state 1 of
+  `D_80114E2C` is not established.
+- main `func_800137D4` (MATCHING): locals `buffer_index` (the scratchpad byte 0 buffer select) and `db` (the display buffer). It
+  keeps its `func_` name: it runs on the title and on the card screens (game.c callers), so a title-only name would be wrong and the
+  shared role is not settled.
+## m7-shlname1 r1
+- Shell overlays: the dispatcher families take one name each (`Stg_dispatch_and_queue_contact`: shl_02/03/06/08/0a/0b;
+  `Stg_dispatch_state`: shl_04/07/0c/0d; `Shl_test_player_effect_end`: shl_0c/0d), and the singles of shl_02, 05, 07, 08, 09,
+  0a, 0c and 0d are named from their bodies (rows in `docs/naming.md`). The stage overlays' copies of the families keep their
+  address names: they are lane6's files (proposals in the task report).
+- The earlier proposals that the lints had blocked are applied: formlint plain forms (shl_07, shl_09, shl_0c), NEEDED comments
+  on the two shl_0c masks, the extentlint field form in shl_0d, `PS1_SET_HALF_PAIR` in shl_09.
+- SUPPORT: the screen handlers, the two model records' handlers, the view move and the player start are named from the
+  tables `D_801DC174`, `D_801DC19C` and `D_801DC1A8` read in the split's data. `func_801D816C` stays a proposal
+  (`Support_step_screen`): main calls it by name.
+- Kept: shl_07 `func_800D8840` (its frame-gap device question), the FAKEMATCH shl_04 `func_800D8AE4` and shl_0d `func_800D8988`,
+  the 8 B empty handlers, and the SUPPORT steps whose earlier "name kept" notes still hold (`func_801D952C`, `func_801D9794`,
+  `func_801DB2AC`, `func_801DB43C`, `func_801DB800`, `func_801DBD78`, `func_801DBBE0`, `func_801D9388`). logo had no candidate.

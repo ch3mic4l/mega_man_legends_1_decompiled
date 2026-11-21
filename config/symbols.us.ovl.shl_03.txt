@@ -6,3 +6,4 @@ Shl03_state_handlers = 0x800D8E34;
 Shl03_collision_extents = 0x800D8E24;
 Shl_spawn_trail_effect = 0x800D8CF4; // type:func
 Shl03_spawn_impact = 0x800D8C6C; // type:func
+Stg_dispatch_and_queue_contact = 0x800D8804; // type:func

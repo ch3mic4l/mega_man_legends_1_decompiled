@@ -21,11 +21,10 @@ s32 Stage_choice_set(s32 stage, s32 rec, s32 state);
 extern s8 D_80089F04[];
 extern GameWork D_800C1B10[]; /* Game_work as its typed view (scene.h), unsized like the other units' byte arrays; this unit reaches the stage byte, the counters and the unit counts from it */
 
-/* Stage_choice_setup (proposed): in stage 5 or 6, when that stage's request byte (D_800C1B74 / D_800C1B75) is set, clears it, sets the stage's flag records
- * (func_8003B8B0, func_8003BA58), then gives each IDX record whose object has the stage's tag a state through Stage_choice_set: answer 1 of func_8003B360 gives 2,
- * 2 or 3 give 3, any other 1 while the units last (Game_work f38 / 150 or f3C / 180, each one taking one off f66 / f67 and 150 / 180 off the word) and 0
- * after. func_8003AD14 calls it when either request byte is set. */
-void func_8003B5B4(void) {
+/* Set up stage-specific records when Downtown or City Hall requests it.
+ * Initialize the flag records, then pass each matching IDX record and its state to Stage_choice_set.
+ * For the default answer, spend the stage's available timer units before assigning state 0. */
+void Stage_choice_setup(void) {
     u32 i;
     s32 state, remaining_units, answer;
     u32 tag;

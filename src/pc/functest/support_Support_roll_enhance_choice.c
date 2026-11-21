@@ -10,7 +10,7 @@
  *     word read AFTER the call); 2: 0x9C; 3: 0x9D; 4: the byte D_801DC1F4[D_801DC268]; func_8005C224(R); func_8005382C(0, 0x801E4000, E).
  *   - The pad halfword D_800C0C2A (lhu, read AFTER those calls): bit 0x1000: the halfword D_801DC298 = 2, the byte D_801DC20B (lbu) + 1 stored (both BEFORE the call), func_80053AA4(0).
  *   - D_80098A58 (word, read after) & 0x20000 and the pad halfword (read again) & 0x4008: func_80053AA4(0); r = func_8004327C(-R); r != 0: func_8005382C(0, 0x801E4000, 0x85), then D_801DC298 = 1;
- *     r == 0: D_801DC2A0 = R (stored BEFORE the call), func_8005382C(0, 0x801E4000, 0x86), then D_801DC298 = 3; in both D_801DC29C = 8 (a halfword).
+ *     r == 0: D_801DC2A0 = R (stored BEFORE the call), func_8005382C(0, 0x801E4000, 0x86), then D_801DC298 = 3; in both Support_model_b_anim_request = 8 (a halfword).
  *
  * Two kinds of expectation. (1) `construct()`: the step written out from the description (final image and call kinds, arguments). (2) `asm_model()`: the asm's loads and stores in order on a shadow copy
  * of the RAM (3,000+ cases). The five callees are doubles that record their call (kind, arguments, the windows at the call) and then WRITE the pad halfword, the text state word, the column, the position,

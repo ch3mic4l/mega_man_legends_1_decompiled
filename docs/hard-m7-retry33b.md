@@ -52,7 +52,7 @@ Skipped without a try (measured where it builds):
 - main `func_8004F150`: measured only, 138 lines / 5965, 700 / 764 (m7-retry33bfix; the row the r1 inventory missed): the
   register allocation and hoisting dead end of `docs/hard-m7-mainrule1.md` (excluded there; mainretry4/5, mainclip1, retry11b), no
   fresh form.
-- main `func_80046F38`: 80 lines; the hand forms and a 25 min permuter run (frc4) found no zero; no fresh form.
+- main `StgFx_refill_spray_entries`: 80 lines; the hand forms and a 25 min permuter run (frc4) found no zero; no fresh form.
 - main `func_8002AEE4`: 151 lines; the GTE face loop, no fresh form (solsw94).
 - main `func_800329D4`: its `Pose_slot` helper group is outside the authorized edit (solsw99).
 - support `func_801D9C74`: an assembly fixture of 2,920 B, more than the 30 min box (cgen1h).

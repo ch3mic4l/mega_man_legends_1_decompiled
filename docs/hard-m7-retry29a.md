@@ -6,12 +6,12 @@ and ranked by score per asm byte (`.team/codegen1.tsv` in the swfix tree, untrac
 game file, so no row was skipped for that; the never-touch rows (`func_80017618`, `func_80017668`, `func_8002DEEC`, `func_8002DE5C`,
 `func_8001FE38`, `func_800175D8`, `func_800175FC`, the st13/st14 `func_8010D984` / `func_8010D9F8` and the 248 B family) were not tried.
 
-**1 MATCHING:** main `func_8005C9BC` (the HUD life gauge draw, 824 B). Its 28 differing lines (score 190) were 26 relocation and
+**1 MATCHING:** main `Hud_draw_life_gauge` (the HUD life gauge draw, 824 B). Its 28 differing lines (score 190) were 26 relocation and
 offset lines plus one real difference, the `move s5,zero` of `blk = 0` in the wrong delay slot. Writing the zero in the switch's
 `case 0: default:` arm, instead of a reset before the switch, builds the original (same behaviour: every state but 1-3 draws block 0).
 
 **The class label is weak.** Counting only real differences (no `i` lines, no relocations), 5 rows build the asm as written:
-`func_8005C9BC` (now MATCHING) and four whose FUNCTIONAL note names a refused form (st02 `func_80103704` third argument to a
+`Hud_draw_life_gauge` (now MATCHING) and four whose FUNCTIONAL note names a refused form (st02 `func_80103704` third argument to a
 two-parameter callee, st06 `func_80108F6C` D7, st1d `func_8010CDE4` raw offset for operand order, st00 `func_80112F70` MATRIX padding).
 Three more MATCH as written for the same reason (st05 `func_8011ADB4` D16, st13 `func_80107640` D7 R2 past one call, st06
 `func_8011146C` D6). Most other rows under 200 also carry a refused form in their note; they were looked at, not retried.
@@ -20,7 +20,7 @@ Score distribution of the 128 rows (score from `diff.py`; 0 = MATCH as written):
 
 | function | unit | before | after | form tried | why it misses |
 |---|---|---|---|---|---|
-| `func_8005C9BC` | main/game_800485E4 | 28 (190) | MATCH | `blk = 0` in `case 0: default:` | MATCHING (commit 6f7587b66) |
+| `Hud_draw_life_gauge` | main/game_800485E4 | 28 (190) | MATCH | `blk = 0` in `case 0: default:` | MATCHING (commit 6f7587b66) |
 | `func_80121770` | st05/text_8011A194 | 3 (110), 312/308 B | MATCH in the build | `probe[3] = 0;` removed | question 1 below: not committed |
 | `func_8010A418` | st08/text_801077AC | 3 (110), 312/308 B | 2 (10) by name, `j` targets only | the same | question 1 (st08 copy of the above) |
 | `func_80046008` | main/game_80043F34 | 2 (260) | 1 (200) | return type `u8` (the callee's results all fit: 0x10, 0xE0 masks, 0x80) | target has a dead `move v1,v0` where `u8` gives `andi v0,v0,0xff`; `u16`/`u32`/pointer/`long long` returns, a named result: no gain. Farm permuter k5rizklg (big-box, 8 cores, 600 s, 67k iterations) from the `u8` form: best permuter score 10 is a body returning 0 (not equivalent), discarded |

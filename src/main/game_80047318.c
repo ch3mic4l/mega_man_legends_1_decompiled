@@ -422,17 +422,17 @@ void func_80047DD8(u8 *rec) {
     }
 }
 
-/* Effect_draw_radial_lines (proposed). Updates eight radial arms after the effect gate accepts the record.
- * Reads player attachments and heading, draws randomized line segments
- * through the primitive allocator, and emits sound 0x8D. */
 u32 *func_8002D4B8(void);
 extern s16 D_800B55B0[], D_800B55B2[], D_800B55B4[], D_800B55C8[], D_800B55CA[], D_800B55CC[];
 typedef struct { u16 angle[8], counter[8]; } RadialArmState;
 PS1_LAYOUT(RadialArmState, 0x20);
-void func_80047EC8(u8 *rec) {
+/* Updates eight radial arms during effect step 1, using the player attachment and heading.
+ * Once the effect gate accepts the record, draws randomized line segments through the
+ * primitive allocator and requests sound 0x8D. */
+void Effect_draw_radial_lines(u8 *rec) {
     u8 arm; /* NEEDED: the asm masks both indices with `andi 0xff` (arm in s5, segment) at each loop test and index. */
     u8 segment; /* the same `andi 0xff` before each `slti`/index. */
-    u16 step; /* function scope: the asm spills it to sp+0x20 (`sh`/`lhu`), below the arm pointer's sp+0x28. */
+    u16 radial_step; /* function scope: the asm spills it to sp+0x20 (`sh`/`lhu`), below the arm pointer's sp+0x28. */
     RadialArmState *arms = (RadialArmState *)(rec + 0x28); /* PS1-layout: angle/counter state. */
     if ((u8)func_800482A8(rec)) return;
     /* PS1-layout: base position at +1C, selected from the player attachment. */
@@ -448,11 +448,11 @@ void func_80047EC8(u8 *rec) {
         *(u16 *)(rec + 0x20) = D_800B55CC[0];
     }
     for (arm = 0; arm < 8; arm++) {
-        u8 last = 0;
+        u8 previous_segment_drawn = 0;
         u16 radius = 5; /* The asm masks radius to 16 bits before every trig product. */
         s32 phase = 0;
         u16 amplitude;
-        step = (rand() & 7) | 16;
+        radial_step = (rand() & 7) | 16;
         amplitude = (rand() & 63) + 40;
         arms->counter[arm]++;
         if ((s16)arms->counter[arm] >= 8) arms->counter[arm] = 0;
@@ -473,7 +473,7 @@ void func_80047EC8(u8 *rec) {
             start.vz = *(u16 *)(rec + 0x20) + (rcos(arms->angle[arm]) * radius >> 12);
             /* NEEDED ((u16) wraps on vy): the asm truncates before the store; without them 6 lines / 932 B. */
             start.vy = (u16)(*(u16 *)(rec + 0x1E) - ((rsin(phase) * amplitude >> 12) - 16));
-            radius += step;
+            radius += radial_step;
             phase = (segment + 1) * 64;
             end.vx = *(u16 *)(rec + 0x1C) + (rsin(arms->angle[arm]) * radius >> 12);
             end.vz = *(u16 *)(rec + 0x20) + (rcos(arms->angle[arm]) * radius >> 12);
@@ -484,11 +484,11 @@ void func_80047EC8(u8 *rec) {
                 packet[0] = ((u32)(s32)start.vy << 16) + (u32)(s32)start.vx;
                 packet[1] = 0x52104080;
                 packet[2] = ((u32)(s32)end.vy << 16) + (u32)(s32)end.vx;
-                packet[3] = last ? 0x104080 : 0x10101;
+                packet[3] = previous_segment_drawn ? 0x104080 : 0x10101;
                 packet[4] = ((u32)(s32)start.vz << 16) + (u32)(s32)end.vz;
                 packet[6] = 0xE1000020;
-                last = 1;
-            } else last = 0;
+                previous_segment_drawn = 1;
+            } else previous_segment_drawn = 0;
         }
     }
     func_8001A008(0x8D, 0, 0);

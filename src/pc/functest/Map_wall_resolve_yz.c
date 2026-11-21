@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (scratchpad offsets and synthetic values only). */
-/* Equivalence test of func_8004F8BC (FUNCTIONAL C in src/main/game_800485E4.c; asm src: asm/us/main/nonmatchings/game_800485E4/func_8004F8BC.s): moves the position
+/* Equivalence test of Map_wall_resolve_yz (FUNCTIONAL C in src/main/game_800485E4.c; asm src: asm/us/main/nonmatchings/game_800485E4/Map_wall_resolve_yz.s): moves the position
  * arg0 (and, when no wall is touched, arg1) along z or y against the contact edges of the scratchpad. The harness is wmtest.h (literal images, the model, the
  * collateral-store control, sweeps, the model-only control); the callees run for real (func_80050A90, func_80050AFC, func_80050B74/BB4/BF4 are C): the function does not
  * reach the asm functions func_8004F44C or func_80050400, so no path is uncovered for that reason. Paths the random cases must reach (model path id): 0 z wall without the y
@@ -7,7 +7,7 @@
  * only to add to it; the aliased call is not made by any caller known). Hand mutations of the C this test fails are listed in the commit. */
 #include "wmtest.h"
 
-s32 func_8004F8BC(s16 *arg0, s16 *arg1, s32 arg2);
+s32 Map_wall_resolve_yz(s16 *arg0, s16 *arg1, s32 arg2);
 
 /* the asm, read register by register: the distances e[2], e[1], the probes, the wall move, else the nearer-edge picks and the same choice on both records */
 static s32 pick(const u8 *img, u32 lo, u32 hi, u32 c) {
@@ -66,10 +66,10 @@ static s32 model(u8 *img, s32 mode, int *trap, int *path) {
 }
 
 static s32 call(s16 *a0, s16 *a1, s32 m) {
-    return func_8004F8BC(a0, a1, m);
+    return Map_wall_resolve_yz(a0, a1, m);
 }
 
-static const WTest T = {"func_8004F8BC", call, model, 1, 0x8BC1u, 0x1Fu, 0};
+static const WTest T = {"Map_wall_resolve_yz", call, model, 1, 0x8BC1u, 0x1Fu, 0};
 
 /* Rows: IN(mode, a x y z, b x y z, D0 D2 D4, FF, F0 F2 F4 F8 FA FC, C0 C2 C4), the result, the changes (CA/CB arg0/arg1 halfword i, CS scratchpad halfword, CF the FF byte).
  * The sentinel fill (0xA0.. in the area, 0xB0.. in the window) is everywhere else. */
@@ -109,6 +109,6 @@ static const WFix fixtures[] = {
     {IN(0, 1, 2, 3, 0x11, 0x12, 0x13, 0, 0, 0, 0, 0x100, 0x7FFF, 0x30, 0x200, 0x8004, 0x13, 0x40, 0x8001, 0x10), 0, {CA(2, 6), CB(2, 0x16), CF(4)}},
 };
 
-void functest_func_8004F8BC(void) {
+void functest_Map_wall_resolve_yz(void) {
     wm_run(&T, fixtures, (int)(sizeof(fixtures) / sizeof(fixtures[0])), 2, 60000);
 }

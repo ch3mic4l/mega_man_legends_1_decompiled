@@ -1983,45 +1983,39 @@ extern u8 D_8011BEE8[];
 /* Builds an identity matrix with zero translation, rotates it with RotMatrixYXZ by the SVECTOR at
  * record +0x54 and scales it by D_801003B0 with ScaleMatrix. Then for i = 0 to 0x11 it applies the
  * matrix (ApplyMatrixSV) to the SVECTOR at D_8011BEE8 + i * 8, stores the result at record_bytes + i * 8 +
- * 8 and adds the record halfwords at +0x14, +0x16, +0x18 to its three halfwords.
- * FUNCTIONAL: the asm stores one word over m[2][2] and the MATRIX padding at +0x12; a store into MATRIX padding is refused (user
- * 2026-11-10). This C was byte-identical before the demotion (commit 6ee553ab6), and the PC body keeps it; the PS1 build is INCLUDE_ASM. */
-#ifdef NON_MATCHING
+ * 8 and adds the record's position (pos, +0x14) to its three halfwords. */
+/* FAKEMATCH(ps1-split, edited body): the identity matrix goes in as five word stores, the last over m[2][2] and the MATRIX padding at +0x12 through PS1_SET_MATRIX_PAD_WORD on the whole MATRIX (a store into MATRIX padding, refused 2026-11-10; R1, user 2026-11-19); functest st17_func_8010F600 */
 void func_8010F600(StgRec *obj, u8 *record_bytes) {
-    MATRIX m;
+    MATRIX matrix;
     StgPos32 scale;
     /* NEEDED (formlint plain variants): local i: s8 -> s32: 27 differing lines, size 292 -> 296 B.
      */
-    s8 i;
-    s32 off;
-    u8 *p;
+    s8 i; /* the asm sign-extends the counter after each step (`sll s0,s1,24` / `sra`): a byte counter */
+    s32 offset;
+    SVECTOR *vec;
 
     scale = D_801003B0;
-    *(u32 *)&m.m[0][0] = 0x1000;
-    *(u32 *)&m.m[0][2] = 0;
-    *(u32 *)&m.m[1][1] = 0x1000;
-    *(u32 *)&m.m[2][0] = 0;
-    /* device: word store over m[2][2] and the MATRIX padding (+0x12), refused 2026-11-10 */
-    *(u32 *)&m.m[2][2] = 0x1000;
-    m.t[0] = 0;
-    m.t[1] = 0;
-    m.t[2] = 0;
-    RotMatrixYXZ((SVECTOR *)((u8 *)obj + 0x54) /* PS1-layout */, &m);
-    ScaleMatrix(&m, (VECTOR *)&scale);
+    PS1_SET_HALF_PAIR_WORD(matrix.m[0][0], matrix.m[0][1], 0x1000);
+    PS1_SET_HALF_PAIR_WORD(matrix.m[0][2], matrix.m[1][0], 0);
+    PS1_SET_HALF_PAIR_WORD(matrix.m[1][1], matrix.m[1][2], 0x1000);
+    PS1_SET_HALF_PAIR_WORD(matrix.m[2][0], matrix.m[2][1], 0);
+    PS1_SET_MATRIX_PAD_WORD(matrix, 0x1000);
+    matrix.t[0] = 0;
+    matrix.t[1] = 0;
+    matrix.t[2] = 0;
+    RotMatrixYXZ((SVECTOR *)((u8 *)obj + 0x54) /* PS1-layout */, &matrix);
+    ScaleMatrix(&matrix, (VECTOR *)&scale);
     i = 0;
     do {
-        off = (s32)((u32)i << 0x18) >> 0x15;
-        ApplyMatrixSV(&m, (SVECTOR *)(D_8011BEE8 + off), (SVECTOR *)(record_bytes + (off + 8))); /* PS1-layout */
-        p = record_bytes + off; /* PS1-layout */
-        *(u16 *)(p + 8) = (u16)(*(u16 *)(p + 8) + *(u16 *)((u8 *)obj + 0x14)); /* PS1-layout */
-        *(u16 *)(p + 0xA) = (u16)(*(u16 *)(p + 0xA) + *(u16 *)((u8 *)obj + 0x16)); /* PS1-layout */
-        i = (s8)(i + 1);
-        *(u16 *)(p + 0xC) = (u16)(*(u16 *)(p + 0xC) + *(u16 *)((u8 *)obj + 0x18)); /* PS1-layout */
+        offset = (s32)((u32)i << 0x18) >> 0x15;
+        ApplyMatrixSV(&matrix, (SVECTOR *)(D_8011BEE8 + offset), (SVECTOR *)(record_bytes + (offset + 8))); /* PS1-layout */
+        vec = (SVECTOR *)(record_bytes + offset); /* PS1-layout: v[1] is the vector just written */
+        vec[1].vx = vec[1].vx + obj->pos.x;
+        vec[1].vy = vec[1].vy + obj->pos.y;
+        i = i + 1;
+        vec[1].vz = vec[1].vz + obj->pos.z;
     } while (i < 0x12);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010F600);
-#endif
 
 extern u32 D_8011BF78[];
 

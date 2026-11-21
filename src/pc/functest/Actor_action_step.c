@@ -7,7 +7,7 @@
  *   - a nonzero answer: R+9 = 0xA, R+0xA = 0, R+0xB = the low byte; a zero answer with the 24 bits at R+8..0xA (bytes 9, 0xA) equal to 0xA00: R+0xA = 1;
  *   - R+0x449 (signed byte) zero: R+0x110 (signed) zero: R+6 |= 3 then Player_hit_react(R) (asm); positive: R+0x111 is decremented and stored; negative result:
  *     R+0x71 = 0, R+0x110 = 0, R+6 |= 3; else bit 1 of the new value set: R+6 &= 0xFD, clear: R+6 |= 3; R+0x110 negative: R+6 |= 3; R+0x449 nonzero: R+6 |= 3;
- *   - the word R+0x188 = 0, then R+0x174 (signed) & 0xC0: 0x80 func_80042734(R), another nonzero value func_800426F8(R) (both are stand-ins of the test: asm stubs until m7-userpath23 / m7-userpath29);
+ *   - the word R+0x188 = 0, then R+0x174 (signed) & 0xC0: 0x80 Weapon_dispatch_normal(R), another nonzero value Weapon_dispatch_special(R) (both are stand-ins of the test: asm stubs until m7-userpath23 / m7-userpath29);
  *   - unless R+0xBD (signed) has bit 7: the word D_80089FF8[R+9] called with R, then (R+9 loaded again) D_80089FA4[R+9] called with R;
  *   - func_8004B414(R) (the position update, real); with R+0x74 (signed) = 1 and the result's bit 0x2000 and R+9 in 7..8 and R+0xA below 4: Actor_anim_request(R, 0x15,
  *     0, 1), R+0xA = 4, halfwords R+0x46 and R+0x4E = 0; last func_80051BAC(R) (the list, real).
@@ -29,9 +29,9 @@
  *     logs its R+9 and, when R+0x5F0 has bit 0, sets R+9 to R+0x5F1 % 21, so the second table read, which loads R+9 again, takes a different entry. This covers the
  *     dispatch (the byte read twice, the entry by the byte) with changing actions that no production handler provides; it replaces production handlers by test code and says
  *     nothing about them.
- * The two direct callees (func_800426F8, func_80042734, C since m7-userpath29 / m7-userpath23: the test replaces both by effect-less stand-ins through `ld --wrap` hooks, as the asm stubs were; Player_hit_react is production C since m7-userpath2, see run_case) are stand-ins, which the test reaches in a child
+ * The two direct callees (Weapon_dispatch_special, Weapon_dispatch_normal, C since m7-userpath29 / m7-userpath23: the test replaces both by effect-less stand-ins through `ld --wrap` hooks, as the asm stubs were; Player_hit_react is production C since m7-userpath2, see run_case) are stand-ins, which the test reaches in a child
  * process with MML_PC_MISSING=log (they print their name once on stderr and return): the child's stderr file must name exactly those the rows have reached so far, in
- * the row where each is first reached (the stubs have no effect to compare, so the effects of these two callees are not covered here: func_800426F8 and func_80042734 have their own code; their calls are only seen as a set).
+ * the row where each is first reached (the stubs have no effect to compare, so the effects of these two callees are not covered here: Weapon_dispatch_special and Weapon_dispatch_normal have their own code; their calls are only seen as a set).
  *
  * Two independent expectations: (1) the literal rows `fixtures`: a record built by hand, the expected bytes = the copies (by construction) plus per-row
  * patches, the handler log as text, the stub names reached, the queue; scenes: empty (the probe and the position update do nothing), one that makes the probe
@@ -511,8 +511,8 @@ static char *stub_text(void) {
 static unsigned stub_mask(void) {
     const char *t = stub_text();
 
-    return (strstr(t, "func_800426F8") != NULL ? CALL_426F8 : 0u) |
-           (strstr(t, "func_80042734") != NULL ? CALL_42734 : 0u);
+    return (strstr(t, "Weapon_dispatch_special") != NULL ? CALL_426F8 : 0u) |
+           (strstr(t, "Weapon_dispatch_normal") != NULL ? CALL_42734 : 0u);
 }
 static unsigned seen_calls; /* the union of what the model called so far (the three direct stubs) */
 
@@ -570,11 +570,11 @@ static const Fx fixtures[] = {
     {.name = "copies (R+0x2C.., R+0x5C.., R+0xAD, R+0xB2, R+0x75, R+0x77), handlers skipped by R+0xBD bit 7, the first stub", .scene = S_EMPTY,
      .init = {B1, {0x14, 2, 0x0102}, {0x16, 2, 0x0304}, {0x18, 2, 0x0506}, {0x1A, 2, 0x0708}, {0x1C, 4, 0x11223344}, {0x20, 4, 0x55667788}, {0x24, 4, 0x99AABBCC}, {0x28, 4, 0xDDEEFF00}, {0xBD, 1, 0xFF}, {0x54, 4, 0xA1A2A3A4}, {0x58, 4, 0xB1B2B3B4}, {0xAC, 1, 0x5C}, {0x6E, 2, 0x6E6F}, {0x74, 1, 0x74}, {0x76, 1, 0x76}},
      .expect = {{6, 1, 3}, Z}, .log = "", .calls = CALL_4174C},
-    {.name = "R+0x449 set, R+0x174 = 0x40: func_800426F8", .scene = S_EMPTY, .init = {B1, {0x449, 1, 1}, {0x174, 1, 0x40}, {0xBD, 1, 0x80}, {0x188, 4, 0xDEADBEEF}},
+    {.name = "R+0x449 set, R+0x174 = 0x40: Weapon_dispatch_special", .scene = S_EMPTY, .init = {B1, {0x449, 1, 1}, {0x174, 1, 0x40}, {0xBD, 1, 0x80}, {0x188, 4, 0xDEADBEEF}},
      .expect = {{6, 1, 3}, {0xBD, 1, 0x80}, Z}, .log = "", .calls = CALL_4174C | CALL_426F8},
-    {.name = "R+0x174 = 0x80: func_80042734", .scene = S_EMPTY, .init = {B1, {0x449, 1, 1}, {0x174, 1, 0x80}, {0xBD, 1, 0x80}},
+    {.name = "R+0x174 = 0x80: Weapon_dispatch_normal", .scene = S_EMPTY, .init = {B1, {0x449, 1, 1}, {0x174, 1, 0x80}, {0xBD, 1, 0x80}},
      .expect = {{6, 1, 3}, {0xBD, 1, 0x80}, Z}, .log = "", .calls = CALL_4174C | CALL_426F8 | CALL_42734},
-    {.name = "R+0x174 = 0xC0 (not 0x80): func_800426F8 again, no stub of the countdown", .scene = S_EMPTY, .init = {B1, {0x449, 1, 1}, {0x174, 1, 0xC0}, {0xBD, 1, 0x80}},
+    {.name = "R+0x174 = 0xC0 (not 0x80): Weapon_dispatch_special again, no stub of the countdown", .scene = S_EMPTY, .init = {B1, {0x449, 1, 1}, {0x174, 1, 0xC0}, {0xBD, 1, 0x80}},
      .expect = {{6, 1, 3}, {0xBD, 1, 0x80}, Z}, .log = "", .calls = CALL_4174C | CALL_426F8 | CALL_42734},
     {.name = "R+0x174 = 0x3F: neither", .scene = S_EMPTY, .init = {B1, {0x449, 1, 1}, {0x174, 1, 0x3F}, {0xBD, 1, 0x80}}, .expect = {{6, 1, 3}, {0xBD, 1, 0x80}, Z}, .log = "",
      .calls = CALL_4174C | CALL_426F8 | CALL_42734},
@@ -680,7 +680,7 @@ static const Fx fixtures[] = {
     {.name = "PRODUCTION action 7 through func_80040B68, row 1 of D_80089A88 is 0: func_80040E00 refuses (a), (c): no accept, +0x174 and +0x178 unchanged, +0x176 cleared", .prod = 1,
      .scene = S_EMPTY, .init = {B1, {9, 1, 7}, {0x171, 1, 1}, {0x177, 1, 1}, {0x13A, 2, 0x10}, {0x11C, 2, 0x10}, {0x502, 2, 0x100}, {0x175, 1, 5}, {0x176, 1, 0x55}, {0x178, 2, 0x1234}},
      .expect = {{6, 1, 3}, {0x176, 1, 0}, Z}, .log = "y7", .calls = CALL_DIRECT},
-    {.name = "PRODUCTION action 7 through func_80040B68, +0x174 = 0x40: nothing is tested, +0x176 cleared (and func_800426F8 runs in the step's first half)", .prod = 1, .scene = S_EMPTY,
+    {.name = "PRODUCTION action 7 through func_80040B68, +0x174 = 0x40: nothing is tested, +0x176 cleared (and Weapon_dispatch_special runs in the step's first half)", .prod = 1, .scene = S_EMPTY,
      .init = {B1, {9, 1, 7}, {0x174, 1, 0x40}, {0x177, 1, 1}, {0x13A, 2, 0x10}, {0x11C, 2, 0x10}, {0x175, 1, 5}, {0x176, 1, 0x55}}, .expect = {{6, 1, 3}, {0x176, 1, 0}, Z}, .log = "y7", .calls = CALL_DIRECT},
     {.name = "PRODUCTION sound: action 7 through the production func_800400B8 (+0x46 negative: func_80040818 answers 0), then the floor raise starts Actor_anim_request(0x15)", .prod = 1, .scene = S_FLOOR,
      .init = {B1, {0x16, 2, 0xFC00}, {0x74, 1, 1}, {9, 1, 7}, {0xA, 1, 3}, {0x46, 2, 0x8000}, {0x4E, 2, 0x2222}},
@@ -1065,14 +1065,14 @@ static void run_case(void) {
     }
 }
 
-/* the stand-in of func_80042734 (production C since m7-userpath23): what the asm stub did, one line on the child's stderr and no effect */
+/* the stand-in of Weapon_dispatch_normal (production C since m7-userpath23): what the asm stub did, one line on the child's stderr and no effect */
 static void stub_426F8(u8 *arg0) {
     static int said;
 
     (void)arg0;
     if (!said) {
         said = 1;
-        fprintf(stderr, "pc_missing_func: func_800426F8 (stand-in of this test: no effect)\n");
+        fprintf(stderr, "pc_missing_func: Weapon_dispatch_special (stand-in of this test: no effect)\n");
     }
 }
 
@@ -1082,15 +1082,15 @@ static void stub_42734(u8 *arg0) {
     (void)arg0;
     if (!said) {
         said = 1;
-        fprintf(stderr, "pc_missing_func: func_80042734 (stand-in of this test: no effect)\n");
+        fprintf(stderr, "pc_missing_func: Weapon_dispatch_normal (stand-in of this test: no effect)\n");
     }
 }
 
 static int body(void) {
     int i;
 
-    ft_hook_func_80042734 = stub_42734;
-    ft_hook_func_800426F8 = stub_426F8;
+    ft_hook_Weapon_dispatch_normal = stub_42734;
+    ft_hook_Weapon_dispatch_special = stub_426F8;
     r4_build();
     pc_r4_install(&r4_t);
     seen_calls = 0;
@@ -1148,6 +1148,6 @@ void functest_Actor_action_step(void) {
     for (p = strstr(text, "pc_missing_func:"); p != NULL; p = strstr(p + 1, "pc_missing_func:")) /* PS1-layout */
         stubs++;
     FT_CHECK(stubs == 2);
-    FT_CHECK(strstr(text, "func_800426F8") != NULL && strstr(text, "func_80042734") != NULL);
+    FT_CHECK(strstr(text, "Weapon_dispatch_special") != NULL && strstr(text, "Weapon_dispatch_normal") != NULL);
     fclose(tmp);
 }

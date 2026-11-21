@@ -63,12 +63,12 @@ Every row ends FUNCTIONAL. Only the two explicitly marked r2 retries changed; al
 | st14 `func_80103810` | 2 → 2 | FUNCTIONAL | 208 / 208 | stageasm45,51 | Foreign exact family: st0e:func_8010B6D0, st13:func_80107340. |
 | st14 `Stg_obj_init_child` | 7 → 7 | FUNCTIONAL | 308 / 308 | stageasm45,51 | Foreign exact family: st0e:Stg_obj_init_child, st13:Stg_obj_init_child. |
 | st14 `func_80103B10` | 15 → 15 | FUNCTIONAL | 628 / 628 | stageasm45,51 | Foreign exact family: st0e:func_8010B9D0, st13:func_80107640. |
-| st14 `func_80104058` | 100 → 100 | FUNCTIONAL | 688 / 700 | stageasm45,51 | Foreign exact family: st0e:func_8010C968, st13:func_80108090. |
+| st14 `func_80104058` | 100 → 100 | FUNCTIONAL | 688 / 700 | stageasm45,51 | Foreign exact family: st0e:Stg_row_spawn_walk, st13:Stg_row_spawn_walk. |
 | st14 `func_80104B38` | 185 → 185 | FUNCTIONAL | 860 / 932 | stageasm45,51 | Foreign exact family: st09:func_8011A09C, st0e:func_8010D448, st13:func_80108B70. |
 | st14 `func_80105578` | 7 → 7 | FUNCTIONAL | 708 / 708 | sweep100:16; stageasm28,45 | Excluded (searched): Prior 45m search r0c6flaq (133k iterations) improved only with an extra colour store/read. OR orders/types/branch and rotation-store order already tried; no repeat search. |
 | st14 `func_801059A8` | 177 → 177 | FUNCTIONAL | 888 / 864 | stageasm45,51 | Foreign exact family: st0e:func_8010DF54. |
 | st14 `func_80105D28` | 64 → 64 | FUNCTIONAL | 264 / 248 | stageasm45,51 | Never-touch 248 B frame family; Foreign exact family: st0e:func_8010E2D4. |
-| st14 `func_80106E00` | 14 → 14 | FUNCTIONAL | 764 / 776 | stageasm45,51 | Foreign exact family: st00:func_8010324C, st09:func_80104430. |
+| st14 `func_80106E00` | 14 → 14 | FUNCTIONAL | 764 / 776 | stageasm45,51 | Foreign exact family: st00:Stg_bounce_update, st09:Stg_bounce_update. |
 | st14 `func_801087E0` | 0 → 0 | FUNCTIONAL | 352 / 352 | stageasm45,51 | Foreign exact family: st00:func_80107060, st09:func_8010A68C, st0e:func_801019DC, st13:func_8010C0DC. |
 | st14 `func_80109040` | 0 → 0 | FUNCTIONAL | 408 / 408 | stageasm45,51 | Foreign exact family: st09:Stg_actor_variant_init, st0e:Stg_actor_variant_init, st13:Stg_actor_variant_init. |
 | st14 `func_8010A02C` | 0 → 0 | FUNCTIONAL | 268 / 268 | stageasm45,51 | Foreign exact family: st09:func_8010BED8, st0e:func_80103710. |

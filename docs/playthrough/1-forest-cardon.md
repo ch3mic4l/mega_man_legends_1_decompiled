@@ -325,7 +325,7 @@ upper routes; the onward connection to key 1 is not established.
 | Switch / raised collision | Area-1 class `0x1c` objects at (-2816,-360,-3096) and (-6680,-360,-4360); `func_80107C94` initializes collision nodes `0x31802/0x31702`, and the damage/animation path `func_80107DE0` → `func_801080AC` replaces them with `0x30802/0x30702`. | Shootable collision changes are candidates; the checked private shooting attempt leaves the first object at life 1. No successful activation or raised route is claimed. |
 | Lift / conveyor | Loaded area 2 has conveyors and contact-driven collision changes (`func_80108448` / `Stg_player_contact`), with eastern floor 0, middle -385, west -769 and upper bridges -1153. | Neither a working lift nor a complete westward crossing is demonstrated. Static floor heights alone do not rule out the contact changes. |
 | Alternate area / same key footprint | Area-0 upper doors at x=-9472 and -6912, y=-1152, connect to area 1 at y=-1153; the central x=-768 door connects at -385. Area 1 has three northern transfers to area 2. | Central door earned at HP 11; a private eastern area-2 entry also keeps HP 11. Returning through the western upper door to key 1 remains open. |
-| Jump Springs | `func_8003DA34` / `func_8003DC5C`: active `+0x16b & 1` changes initial vertical velocity from -448 (`-0x1c0`) to -800 (`-0x320`), 352 more upward magnitude; held-jump gravity is 48. | This is a velocity change, not a measured peak-height guarantee. The chosen card lacks it; no input-earned Spring Set or development is retained. |
+| Jump Springs | `Actor_action_jump` / `func_8003DC5C`: active `+0x16b & 1` changes initial vertical velocity from -448 (`-0x1c0`) to -800 (`-0x320`), 352 more upward magnitude; held-jump gravity is 48. | This is a velocity change, not a measured peak-height guarantee. The chosen card lacks it; no input-earned Spring Set or development is retained. |
 
 Roll's development script has a Jump Springs grant (`0x521`) and consumes
 Spring Set (`0x56c`) and the development request (`0x5ec`). That grant
@@ -1394,7 +1394,7 @@ at life 33 of 80, so the forest card's Continue gave +47. m7-pcplay70 puts a det
   passes for yaw 1152 -> 1280, then UP 1 and DOWN+RIGHT 1) bring the player through the old saved pose (-1903, -1537, 9695) yaw 1280
   at 30476, with the Woods trigger (flag 0x7E1, set near x -2200) still clear. The card is saved there.
 - The new card differs from the old (`build/pc/cards/release-run-a2apv3kj-card-road-stage10.mcd`) only in life (+0x1CC, 32 -> 80),
-  play time (+0x37, +0x108, +0x180/+0x181) and the seal's random seed and sum words (`func_80065384`: +0x170, +0x1B0, +0x1F0, +0x370,
+  play time (+0x37, +0x108, +0x180/+0x181) and the seal's random seed and sum words (`Save_image_seal`: +0x170, +0x1B0, +0x1F0, +0x370,
   +0x1D30, +0x1EE0 blocks).
 - All eight children (`route-woods_boss_gauge`, `-mines`, `-after_boss`, `card-woods-boss-won`, `route-woods_exit_license`,
   `card-forest-entrance`, `card-earned-woods-license`, `card-earned-road-604-survey`) replay every state line identically from either
@@ -1545,7 +1545,20 @@ Scratch: ignored `build/pc/sr114/`; the same card-attack card and presses below 
   80 route's x -376..232 above is a different route and window). A step that keeps the line south (between 79's and 84's bearings)
   or north of the origin, and does not end the fight's later positioning, has not been found.
 
-## P-S117: the attack win card at 80, the boss with no hit, held (m7-segroute117, m7-segroute117fix)
+## P-S117: the attack win card at 80, the boss with no hit (m7-segroute117, m7-segroute117fix; retired in m7-e7retire1)
+
+**Retired (m7-e7retire1, user ruling 2026-11-19).** The live `pieces` wear may differ when the saved piece bytes match and every
+child card replays. With that ruling the 80 route below is the card again (`config/pc_play_attack_unforged.press`, commit
+`7497a55e3`, a revert of `c7eee75ee` with the header's passes corrected: RIGHT 8 at 32150, RIGHT+CROSS 8 at 32152). It saves at
+38201 at 80 of 80 (was 62), so E7 is retired and its Continue gives +0. `tools/statecmp.py state old62/probe.log@38200
+new80/probe.log@38200 --cards OLD.mcd NEW.mcd --children RESULTS.json --card card-attack-unforged-win` holds: hp, rand_calls and
+pieces differ; the saved piece states (image +0x480..+0x127F) are equal; all 7 children pass in the tip's release check (figures
+in the m7-e7retire1 report). m7-e7retire1fix: the card has its own press file, `config/pc_play_attack_unforged_win.press` (the
+same presses; the twin `route-attack_unforged` keeps `config/pc_play_attack_unforged.press`), and the ruling now also needs each
+child's release-check row to record NEW's sha256 as its start card (`start_card_sha256`), so a run of the old card grants nothing.
+The children counted: 164 descendants of E7, plus E7, `card-attack` and the twin, 167 entries. The history below is the record
+from before the ruling.
+
 
 `card-attack-unforged-win` (`config/pc_play_attack_unforged.press`, from `card-attack`) saves at 62 of 80 (P-S112: three hits,
 32021 -10, 32076 -4, 32123 -4). m7-segroute117 found a route that saves it at **80 of 80** (same save pass 38201), but

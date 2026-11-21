@@ -50,7 +50,7 @@ def test_real_yaml_and_all_lane6_routes_agree():
     # death_continue (swfix) and town (m7-cardframe2) have entries since m7-relcover2 (death-continue-title, town-arrival).
     foreign = {f'config/{q.name}' for q in (ROOT / 'config').glob('pc_play_seg_*.press')}
     unrepresented = {w[len('route '):-len(' has no milestone')] for w in warnings}
-    # pc_play_woods_forge.press is live again: master's lane6 chain still inherits card-earned-road-604-survey (merge, m7-segroute99).
+    # pc_play_woods_forge.press went with card-earned-road-604-survey's retirement (m7-retire5, user 2026-11-20: no loader on any revision).
     # Retained input files for retired recipes are history, not a live milestone: since m7-relcover2 they are rows of
     # config/release_retained.yaml (no warning), e.g. pc_play_forest_entrance_s65.press (kept by master's merge of lane6 at 402f4e009;
     # lane6's pc_play_forest_entrance_earned.press went in that merge, master's P-S75 forest card from card-earned-woods-license
@@ -534,6 +534,7 @@ def test_generated_survey_card_gets_its_equipment(isolated, monkeypatch):
     assert rc.story_card.flag_value(image, 30) and rc.story_card.flag_value(image, 0x53A)
     assert int.from_bytes(image[0x1CC:0x1CE], 'little') == 96 and image[0x1D6] == 3
     assert rc.card_error(path, 1) is None
+    assert result['card_sha256'] == hashlib.sha256(path.read_bytes()).hexdigest()       # the forged card as it was left
 
 
 @pytest.mark.parametrize('equipment', [None, 'maingate'])
@@ -635,6 +636,82 @@ def test_actual_subprocess_false_pass_mutants(isolated, text, code, expected):
     with rc.gr.smoke.terminate_guard() as guard:
         r = rc.run_one(e, args(fake_program(root, text, code)), work, {}, guard)
     assert r['pass'] is expected
+
+
+def test_results_bind_each_entry_to_its_start_card_and_its_own_card(isolated):
+    # m7-e7retire1fix: each row records the sha256 of the card it started from (and, with a card, of the card it left), which
+    # tools/statecmp.py's pieces ruling checks against the new card; a New Game entry records neither
+    root, work, e = isolated
+    with rc.gr.smoke.terminate_guard() as guard:
+        r = rc.run_one(e, args(fake_program(root, GOOD)), work, {}, guard)
+    assert r['pass'] and 'start_card_sha256' not in r and 'card_sha256' not in r
+    parent = root / 'build/pc/cards/parent.mcd'
+    parent.parent.mkdir(parents=True, exist_ok=True)
+    parent.write_bytes(b'the parent card' * 64)
+    e['start'] = 'parent'
+    with rc.gr.smoke.terminate_guard() as guard:
+        r = rc.run_one(e, args(fake_program(root, GOOD)), work, {'parent': parent}, guard)
+    assert r['pass'], r
+    assert r['start_card_sha256'] == hashlib.sha256(parent.read_bytes()).hexdigest() and 'card_sha256' not in r
+    parent.unlink()                                                      # a missing parent card records None, never a stale digest
+    with rc.gr.smoke.terminate_guard() as guard:
+        r = rc.run_one(e, args(fake_program(root, GOOD)), work, {'parent': parent}, guard)
+    assert r['start_card_sha256'] is None
+
+
+def test_farm_script_keeps_captures_only_when_asked():
+    a = args(ROOT / 'build/pc/pc_game')
+    assert 'captures' not in rf.script(a, '--chd')
+    text = rf.script(a, '--chd', captures=True)
+    assert 'build/pc/release-check/run-* "${cards[@]}"' in text and '"$D/captures.sha256"' in text
+    assert text.index('captures.tar.zst') < text.index('> "$D/status"\nexit')
+    assert subprocess.run(['bash', '-n'], input=text, text=True).returncode == 0
+
+
+def captures_tail(text, rc_value):
+    """The farm script from the replay's exit on, with the replay's status fixed (m7-e7retire1fix2)."""
+    tail = text[text.index('rc=$?\n') + len('rc=$?\n'):]
+    return 'set -uo pipefail\nD=$(pwd -P)\nrc=%d\ncd tree\n' % rc_value + tail
+
+
+def captures_fixture(tmp_path, cards):
+    run = tmp_path / 'tree/build/pc/release-check/run-1'
+    (run / 'logs').mkdir(parents=True)
+    (run / 'logs/card-a.log').write_text('leg log\n')
+    (run / 'results.json').write_text('{"pass": true}\n')
+    (tmp_path / 'tree/build/pc/cards').mkdir(parents=True)
+    for name in cards:
+        (tmp_path / 'tree/build/pc/cards' / name).write_bytes(b'card')
+    (tmp_path / 'release.log').write_text('release-check: PASS\n')
+    return tmp_path
+
+
+def archived(tmp_path):
+    out = subprocess.run(f'zstd -dc {tmp_path}/captures.tar.zst | tar -tf -', shell=True, capture_output=True, text=True, check=True)
+    return set(out.stdout.split())
+
+
+@pytest.mark.parametrize('rc_value', [0, 1])
+@pytest.mark.parametrize('cards', [[], ['release-run-a.mcd']])
+def test_farm_captures_archive_the_run_without_cards_and_keep_the_replay_status(tmp_path, rc_value, cards):
+    # m7-e7retire1fix2: a run with no card (a route-only config, or a replay failing before its first save) once passed the literal
+    # glob to tar, which exited 2 and overwrote the replay's status; the client then dropped the result JSON
+    d = captures_fixture(tmp_path, cards)
+    text = rf.script(args(ROOT / 'build/pc/pc_game'), '--chd', captures=True)
+    p = subprocess.run(['bash', '-c', captures_tail(text, rc_value)], cwd=d, capture_output=True, text=True)
+    assert p.returncode == rc_value and (d / 'status').read_text() == f'{rc_value}\n'
+    assert (d / 'results.json').read_text() == '{"pass": true}\n'
+    names = archived(d)
+    assert {'build/pc/release-check/run-1/logs/card-a.log', 'build/pc/release-check/run-1/results.json'} <= names
+    assert ('build/pc/cards/release-run-a.mcd' in names) == bool(cards)
+    assert 'captures archive failed' not in (d / 'release.log').read_text()
+    assert subprocess.run(['sha256sum', '-c', 'captures.sha256'], cwd=d, capture_output=True).returncode == 0
+
+
+def test_keep_captures_needs_farm(capsys):
+    with pytest.raises(SystemExit):
+        rc.main(['--keep-captures'])
+    assert '--keep-captures needs --farm' in capsys.readouterr().err
 
 
 def test_overlay_window_must_actually_load(isolated):
@@ -1047,12 +1124,14 @@ def test_unforged_attack_win_card_copies_the_earned_route():
     route, card = by_id['route-attack_unforged'], by_id['card-attack-unforged-win']
     assert card['start'] == route['start'] == 'card-attack'
     assert card['_presses'] == route['_presses']
+    # m7-e7retire1fix: E7 replays its own press file (as E6 does); the twin keeps the route's, with the same presses
+    assert (card['press_file'], route['press_file']) == ('config/pc_play_attack_unforged_win.press', 'config/pc_play_attack_unforged.press')
     assert card['card'] == {'generate': True, 'at': route['frames'] + 1, 'files': 1, 'chain': 'copy'}
     assert card['checks'] == route['checks']
     assert card['checks'][-1]['pass'] < card['card']['at'] < card['frames']
-    # m7-segroute112: robot 0's second cube left, robot 1 with one hit and its cube clear of the Zenny drops, the boss with three hits
+    # m7-segroute112: robot 0's second cube left, robot 1 with one hit and its cube clear of the Zenny drops, the boss with three hits (m7-segroute117: no hit)
     assert route['frames'] == 38200 and card['card']['at'] == 38201
-    assert [(c['pass'], c['facts']['hp']) for c in route['checks']] == [(22600, 73), (31800, 80), (38200, 62)]
+    assert [(c['pass'], c['facts']['hp']) for c in route['checks']] == [(22600, 73), (31800, 80), (38200, 80)]
     assert route['checks'][0]['facts']['x'] == [1194, 1226] and route['checks'][0]['facts']['z'] == [4722, 4754]
     assert route['checks'][-1]['facts']['x'] == [-528, -496] and route['checks'][-1]['facts']['z'] == [6384, 6416]
     raid = by_id['route-cityhall_raid']
@@ -1121,8 +1200,9 @@ def test_unforged_support_heal_yass_and_road_and_the_earned_woods_chain():
 def test_input_earned_woods_replaces_only_own_survey_and_preserves_history():
     doc, _ = rc.load()
     by_id = {e['id']: e for e in doc['milestones']}
-    # Kept since the m7-segroute99 master merge: lane6's earned Machine Buster chain still inherits it (its press headers).
-    assert by_id['card-earned-road-604-survey']['press_file'] == 'config/pc_play_woods_forge.press'
+    # m7-retire5 (user 2026-11-20): the 0x604 survey forge is retired with its press file; no entry starts from it.
+    assert 'card-earned-road-604-survey' not in by_id and not (ROOT / 'config/pc_play_woods_forge.press').exists()
+    assert all(e['start'] != 'card-earned-road-604-survey' for e in doc['milestones'])
     woods = by_id['card-earned-woods-license']
     assert woods['start'] == 'card-road-stage10'
     assert woods['frames'] == 55526  # m7-pcplay70: Data's heal before the save (+8008)
@@ -1645,7 +1725,7 @@ def test_earned_pair_card_checks_purchased_parts_and_money_without_override():
 
 def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 374  # m7-stagecover3 adds the unmodified Forest save and museum replay
+    assert len(doc["milestones"]) == 373  # m7-stagecover3 adds the unmodified Forest save and museum replay; m7-retire5 retires card-earned-road-604-survey
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-boats-won-survey')
     assert card['start'] == 'card-lake-earned-boat1-won-survey'
     assert card['frames'] == 41840
@@ -1674,7 +1754,7 @@ def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
 
 def test_lake_life_key_chain_checks_every_recorded_fact_without_overrides():
     doc, _ = rc.load()
-    assert len(doc["milestones"]) == 374  # m7-stagecover3: + Forest save and museum replay = 374; m7-relcover2fix: + stage00-live-card = 372; m7-relcover2: 369 + town-arrival and death-continue-title = 371; before it: merge of master into decomp for m7-segroute109: 368 on master (decomp t50 + lane3 t49: seg_lake_earned_mb_maingate_omega_ending and the Ω win card retired, seg_lake_earned_mb_maingate_omega_through added) + m7-segroute108's seg_lake_earned_mb_maingate_ending = 369
+    assert len(doc["milestones"]) == 373  # m7-retire5: - card-earned-road-604-survey = 373; m7-stagecover3: + Forest save and museum replay = 374; m7-relcover2fix: + stage00-live-card = 372; m7-relcover2: 369 + town-arrival and death-continue-title = 371; before it: merge of master into decomp for m7-segroute109: 368 on master (decomp t50 + lane3 t49: seg_lake_earned_mb_maingate_omega_ending and the Ω win card retired, seg_lake_earned_mb_maingate_omega_through added) + m7-segroute108's seg_lake_earned_mb_maingate_ending = 369
     card = next(e for e in doc["milestones"] if e["id"] == 'card-lake-earned-life-ruins-survey')
     assert card['milestone'] == 'seg_lake_earned_life_ruins'
     assert card['start'] == 'card-lake-earned-boat1-won-survey'

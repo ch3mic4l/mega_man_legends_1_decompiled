@@ -6,6 +6,10 @@
 # PASS needs exit status 0 too; a FAIL line is a failure whatever the exit status says. ci_local.sh exits: 0 pass, 1 a step or the cleanup
 # failed, 2 usage or precondition error, 130 interrupted; an exit without a verdict line (2, 130, a crash) is a failure too, since the run
 # is over and nothing will write a verdict later.
+# No verdict (m7-tiptest1): a last `ci_local: <sha>: NO VERDICT (...)` line (ci_local.sh exit 3: a farm step that never got a verdict, such
+# as a job queued past its deadline) is exit 1 too, since Servbot's jobs end done or failed, but its first line says
+# `farmtest REV: NO VERDICT: ...` so the tip's `why` shows it and tools/orch_automerge.py launches the tip's test again instead of the
+# orchestrator losing the tip.
 set -u
 [[ $# -eq 3 ]] || { echo "usage: $0 REV EXIT_FILE OUT_FILE" >&2; exit 64; }
 rev=$1 exit_file=$2 out_file=$3
@@ -13,8 +17,13 @@ rev=$1 exit_file=$2 out_file=$3
 rc=$(tr -d '[:space:]' <"$exit_file")
 [[ "$rc" =~ ^[0-9]+$ ]] || { echo "farmtest: exit file is not a number" >&2; exit 2; }
 logs=$(grep -m1 -oE '\(logs: [^)]*\)' "$out_file" 2>/dev/null)
-verdict=$(grep -E '^ci_local: [0-9a-f]+: (PASS|FAIL)\b' "$out_file" 2>/dev/null | tail -n 1)
+verdict=$(grep -E '^ci_local: [0-9a-f]+: (PASS|FAIL|NO VERDICT)\b' "$out_file" 2>/dev/null | tail -n 1)
 case "$verdict" in
+  *": NO VERDICT ("*)
+    why=${verdict#*: NO VERDICT (}
+    why=${why%%), log: *}
+    echo "farmtest $rev: NO VERDICT: ${why:0:300} (exit $rc) $logs"
+    exit 1 ;;
   *": FAIL"*)
     echo "farmtest $rev exit $rc: ${verdict#*: *: } $logs"
     exit 1 ;;

@@ -67,7 +67,7 @@ The pool and sizes come from lane1's `functriage4.tsv`. The retry figures and re
 | `main:func_80015DB4` | 308 | excluded | `src/main/game_800155A4.c`, lane4 `28cc1cc1a` |
 | `main:func_800137D4` | 188 | excluded | `src/main/game.c`, decomp `9fb77d837` and lane4 `28cc1cc1a` |
 | `st13:Stg_actor_reaction_begin` | 180 | FUNCTIONAL | [Reaction timer and tint](hard-m7-censusnear3.md) |
-| `support:func_801D8490` | 148 | excluded | `src/ovl/support/text.c`, lane4 `a32318fd0` |
+| `support:Support_draw_frame` | 148 | excluded | `src/ovl/support/text.c`, lane4 `a32318fd0` |
 | `main:func_80031D5C` | 112 | excluded | `src/main/game_80031618.c`, decomp `4f5b3de8b` |
 | `st17:func_8010B68C` | 280 | FUNCTIONAL | [Cursor effect group](hard-m7-censusnear3.md) |
 | `st1a:func_80122DEC` | 436 | FUNCTIONAL | [Fade family](hard-m7-censusnear3.md) |
@@ -148,7 +148,7 @@ The merge baseline is `1afb92d2f65d5adee0b1dbb2dd68aebef9f04ce9` on `farmhits`. 
 | `st09:func_80114A18` | 836 | FUNCTIONAL | Three linked lines, score 65. The position-address schedule survives the typed player-field trial. |
 | `main:func_800177F8` | 40 | branch-changed | `swfix:caf37b04d` changes `src/main/game_80017618.c` relative to master. |
 | `st0b:func_801048FC` | 2,076 | FUNCTIONAL | Four linked lines, score 30. The named adjacent-byte store and sized handler banks tied the baseline. |
-| `main:func_80065384` | 1,828 | FUNCTIONAL | Four linked lines, score 120. The save checksum still uses a raw word view of the sector ring. |
+| `main:Save_image_seal` | 1,828 | FUNCTIONAL | Four linked lines, score 120. The save checksum still uses a raw word view of the sector ring. |
 | `st0a:func_8010DD20` | 1,092 | FUNCTIONAL | The baseline is four linked lines, score 420. A full-width unused argument matches in the normal link while retaining incompatible coordinate views. The named source fields give 12 linked lines, score 1,155. |
 
 The trial fixture restricted st01 and st02 to their real area ranges. The fixture change was withdrawn with the overlapping entry setups.
@@ -302,6 +302,11 @@ The full measurements and placement decisions are in [m7-structural1](hard-m7-st
 | FUNCTIONAL | `main:func_800175D8`, `main:func_800175FC`, `main:func_80017618`, `main:func_80017668`, `main:func_8001FE38`, `main:func_8002DE5C`, `main:func_8002DEEC`, `main:func_80033F04`, `main:func_80037440` |
 | FUNCTIONAL | `st00:func_80105DEC`, `st03:func_8010D3E4`, `st03:func_8010D400`, `st09:func_80109C94`, `st0e:func_8010E2D4` |
 | FUNCTIONAL | `st13:func_8010D928`, `st13:func_8010D9F8`, `st14:func_80105D28`, `st14:func_8010D984`, `st14:func_8010D9F8`, `st1a:func_80128F2C`, `st1a:func_801292AC` |
+
+## m7-codegen3 (the codegen retry rows)
+
+The 16 rows of the m7-codegen3 r1 retry pool are logged in `docs/hard-m7-codegen3.md`, with each row's figure and reason.
+
 
 ## m7-codegen6 r1
 

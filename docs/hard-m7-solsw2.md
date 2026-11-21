@@ -60,7 +60,7 @@ Typed key cursor confined to each real four-word inner array: 65 lines, score 13
 
 Prior: docs/hard-m7-lane6.md; docs/hard-m7-mainfifth1.md; docs/hard-m7-mainbig5.md.
 
-### main/game_8003B5B4: func_8003B5B4
+### main/game_8003B5B4: Stage_choice_setup
 
 A compatible block-scope extern s32 D_800C1B74[1] gives the same 13 lines / score 710 / 764 B. The canonical array type is preserved; refused scalar byte externs are not retried. Source retained.
 
@@ -105,7 +105,7 @@ A zero in this entry table can still be a refused device; it is not a promotion.
 | `main/game_80037534` | `func_80039630` | func_80039630 (main/game_80037534) (nonmatching): 38 differing lines (score 650) |
 | `st00/text_80106B10` | `func_80107060` | func_80107060 (st00/text_80106B10) (nonmatching): 21 differing lines, size 344 vs 352 bytes (score 693) |
 | `st12/text_801018E8` | `func_80102E44` | func_80102E44 (st12/text_801018E8) (nonmatching): 38 differing lines, size 540 vs 552 bytes (score 704) |
-| `main/game_8003B5B4` | `func_8003B5B4` | func_8003B5B4 (main/game_8003B5B4) (nonmatching): 13 differing lines (score 710) |
+| `main/game_8003B5B4` | `Stage_choice_setup` | Stage_choice_setup (main/game_8003B5B4) (nonmatching): 13 differing lines (score 710) |
 | `st03/text_801048E0` | `func_80108EC0` | func_80108EC0 (st03/text_801048E0) (nonmatching): 42 differing lines, size 540 vs 552 bytes (score 739) |
 | `main/game_80031618` | `func_800316BC` | func_800316BC (main/game_80031618) (nonmatching): 26 differing lines, size 124 vs 120 bytes (score 1440) |
 | `main/game_80031618` | `func_80031734` | func_80031734 (main/game_80031618) (nonmatching): 27 differing lines, size 124 vs 120 bytes (score 1445) |

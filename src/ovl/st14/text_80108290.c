@@ -1073,13 +1073,12 @@ void func_80109F90(StgRec *h) {
  * the state is 6 (the word at +0x08 masked 0xFFFF00) it does so for up to 0xB4 calls, counting in fCB, then clears the counter and the
  * state, sets f09 to 1 and clears mask 0x80 of fCA. Called by Stg_actor_update_fade. Family F301: st09 func_8010BED8, st0e func_80103710,
  * st14 func_8010A02C, st1d func_8010965C and func_8010E278. */
-/* FUNCTIONAL: the mode test reads f08..f0B as one word through a cast (a cast word read over byte fields, refused 2026-11-03; re-tiered m7-fakematch3); equivalence test src/pc/functest/st14_func_8010A02C.c. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(ps1-split, D7, edited body): the mode test reads f08..f0B as one word through PS1_GET_BYTE_QUAD_WORD (a cast word read over byte fields, refused 2026-11-03; R1, user 2026-11-19); the tail pointer is formed at the top and read after the calls on the last path (D7, refused 2026-11-02); functest st14_func_8010A02C */
 void func_8010A02C(StgRec *rec) {
     StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a1,s0,0x348)
                                                            * and reads f382 through it (lh a3,0x3A(a1)) on the last path, with no call between */
 
-    if (rec->f03 == 2 && (*(u32 *)((u8 *)rec + 0x08) /* PS1-layout */ & 0xFFFF00) == 0x60000) {
+    if (rec->f03 == 2 && (PS1_GET_BYTE_QUAD_WORD(rec->f08, rec->f09, rec->state, rec->f0B) & 0xFFFF00) == 0x60000) {
         if (rec->fCB < 0xB4U) {
             rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f382)) & 0xFFF;
             func_8002FEA4((u8 *)rec, (s32)rec->f44, 0, 0);
@@ -1095,9 +1094,6 @@ void func_8010A02C(StgRec *rec) {
     rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, tail->u38.h.f382)) & 0xFFF;
     func_8002FEA4((u8 *)rec, (s32)rec->f44, 0, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010A02C);
-#endif
 
 extern u32 D_80115B84[];
 /* An object-loop step: runs the record's per-state handler D_80115B84[state], then, for a record with f03 == 2, steps its tint: while the countdown f387 is
@@ -2083,35 +2079,31 @@ s32 func_8004B414(u8 *rec);
 /* Clears the word at +0x35C and sets its bit 0 when func_8004B414 returns a value with a bit in 0xF00. When f74 is 0: v = func_80048E6C(r); if v
  * differs from the halfword at +0x2E and the byte at +0x75 is 0, copies pos2 and fix2 back to pos and fix and sets bit 2 (mask 4) of the word at
  * +0x35C; if v equals it, sets pos.y = v and fix.y = v << 16. Then (still inside the f74 == 0 case) sets bit 1 (mask 2) of that word. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FAKEMATCH(ps1-split, D7, edited body): the flag word over f35C/f35E and over the tail's f14/f16 and the high half of f2C through PS1_SET_HALF_PAIR / PS1_OR_HALF_PAIR_WORD / PS1_GET_WORD_HI_S16 (R1, user 2026-11-19); the tail pointer taken before func_8004B414 and used after it (D7, refused 2026-11-02). Functest st14_func_8010BCD8. */
 void func_8010BCD8(StgRec *r) {
-    u8 *s1;
+    StgSubTail *tail;
     s32 v;
 
-    *(u32 *)((u8 *)r + 0x35C) = 0; /* PS1-layout */
-    s1 = (u8 *)r + 0x348; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->f35C, r->f35E, 0, 0);
+    tail = (StgSubTail *)((u8 *)r + 0x348); /* PS1-layout: the record tail from +0x348 */
     if (func_8004B414((u8 *)r) & 0xF00) {
-        *(u32 *)((u8 *)r + 0x35C) |= 1; /* PS1-layout */
+        PS1_OR_HALF_PAIR_WORD(r->f35C, r->f35E, 1);
     }
     if ((s8)r->f74 == 0) {
         v = func_80048E6C((u8 *)r);
-        if (v != *(s16 *)((u8 *)r + 0x2E)) { /* PS1-layout */
+        if (v != PS1_GET_WORD_HI_S16(r->f2C)) {
             if ((s8)r->f75 == 0) {
                 ((StgMove *)r)->pos = ((StgMove *)r)->pos2; /* PS1-layout */
                 ((StgMove *)r)->fix = ((StgMove *)r)->fix2; /* PS1-layout */
-                *(u32 *)((u8 *)r + 0x35C) |= 4; /* PS1-layout */
+                PS1_OR_HALF_PAIR_WORD(r->f35C, r->f35E, 4);
             }
         } else {
             ((StgMove *)r)->pos.y = v; /* PS1-layout */
             ((StgMove *)r)->fix.y = (s32)((u32)v << 0x10); /* PS1-layout */
         }
-        *(u32 *)(s1 + 0x14) |= 2; /* PS1-layout */
+        PS1_OR_HALF_PAIR_WORD(tail->f14, tail->f16, 2);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010BCD8);
-#endif
 
 /* When the word at +0x358 != 0: fAC = 1, f44 = 0x20, f46 = 0, f4E = 0, f09 = 3, state = 0. */
 void func_8010BDD0(StgRec *rec) {

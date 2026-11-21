@@ -1031,7 +1031,7 @@ void func_80028DE0(void);
 
 /* Per-frame set-up of the title scene: runs the shared update calls, then links the big ordering table of the current buffer (the one
  * the scratchpad byte 0 selects; 0x1000 words each) behind slot 4 of the buffer's small table, so the small table's chain continues
- * through it. The tail is support func_801D8490's (and Game_step_frame's): first and last word of the buffer's table. */
+ * through it. The tail is support Support_draw_frame's (and Game_step_frame's): first and last word of the buffer's table. */
 void func_800137D4(void) {
     u32 buffer_index;
     GameDB *db;

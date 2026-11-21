@@ -19,7 +19,8 @@ Wakes (exit 0, the event on stdout, the same first words as wake2.sh):
                  each is said once
   FINISHED       a task left the queue's live set (done, failed, cancelled). A coder task comes with the head of its report and its
                  `Tested:`/`STATUS:` lines; a review comes with its verdict, its findings' titles and why it was not handled here.
-  JOB FINISHED   a taskless job (a lane-tip farm test) ended and did not PASS, or passed for a tip no list knows
+  JOB FINISHED   a taskless job (a lane-tip farm test) ended and did not PASS, or passed for a tip no list knows; a NO VERDICT tip test
+                 that tools/orch_automerge.py tests again (a retest due and an automerge running, or already relaunched) is logged, no wake
   STALLED        a running task's pane sat idle/done/blocked for 15 polls (not counting a pane waiting on its own background shell)
   TIMEOUT        --max seconds (default $MAX, else 10800) passed since this run started: time for the stuck-worker check
 
@@ -55,6 +56,7 @@ import time
 from pathlib import Path
 
 from orch_gatelock import gate_running
+from orch_automerge import NO_VERDICT_RE, load_retests, retest_due
 
 ROOT = Path(__file__).resolve().parents[1]
 STALL_POLLS = 15
@@ -278,6 +280,17 @@ class Watcher:
                 return []
             why = "PASS, but neither held-tips.txt nor pending-merges.txt names it"
         else:
+            if j.get("state") == "failed" and NO_VERDICT_RE.search(result):     # m7-tiptest1: tools/orch_automerge.py tests the tip again
+                retests = load_retests(self.root)
+                # only a tip that moved on from this job to a recorded replacement (the job that just ended may be the last replacement)
+                again = next((t for t in self._tips() if t.get("rev") == rev and t.get("job") != job
+                              and t.get("job") in (retests.get(t["id"]) or {}).get("jobs", [])), None)
+                if again:
+                    self._log(f"{job} NO VERDICT ({rev[:9]}): tip {again['id']} of {again['lane']} is being tested again as {again['job']}")
+                    return []
+                if tip and retest_due(tip, retests) and self.sh.automerge_running():
+                    self._log(f"{job} NO VERDICT ({rev[:9]}): tip {tip['id']} of {tip['lane']}: the automerge tests it again")
+                    return []
             why = "did not PASS" + (f" (tip {tip['id']} of {tip['lane']})" if tip else "")
         return [f"{job}: {why}", f"  state {j.get('state')} rev {rev}", f"  result {result[:300]}"]
 

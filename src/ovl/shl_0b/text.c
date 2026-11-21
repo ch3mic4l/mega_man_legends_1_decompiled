@@ -9,7 +9,7 @@
 #include "psyq/libgte.h"
 
 
-extern u32 D_800D8F88[];
+extern u32 Shl0b_state_handlers[];
 extern u8 Shl_ending_effect_variants[];
 
 typedef void ShlFn(u8 *);
@@ -70,9 +70,9 @@ typedef struct ShlFxRec {
 } ShlFxRec;
 STATIC_ASSERT(sizeof(ShlFxRec) == 0xD8, shlfxrec_size);
 
-/* Calls the handler D_800D8F88[f08] with the record, then func_80051BAC(rec). */
-void func_800D8804(u8 *rec) {
-    PS1_FN(ShlFn, D_800D8F88[((ShlFxRec *)rec)->f08])(rec);
+/* Calls the handler Shl0b_state_handlers[f08] with the record, then func_80051BAC(rec). */
+void Stg_dispatch_and_queue_contact(u8 *rec) {
+    PS1_FN(ShlFn, Shl0b_state_handlers[((ShlFxRec *)rec)->f08])(rec);
     func_80051BAC(rec);
 }
 

@@ -323,7 +323,7 @@ void func_80109038(StgRec *arg0);
 void func_80109058(ObjHdr *arg0);
 void func_8010AD48(StgRec *arg0);
 void func_8010B9D0(StgRec *h);
-void func_8010C968(StgRec *, s32);
+void Stg_row_spawn_walk(StgRec *, s32);
 void func_8010CC24(StgRec *, u32);
 void func_8010D9F8(s32, s32, s32, void *);
 s32 func_8010ECB0(void *, void *);

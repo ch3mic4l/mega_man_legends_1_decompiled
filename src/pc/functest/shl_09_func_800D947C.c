@@ -18,7 +18,7 @@ static unsigned step, available, seed;
 static s32 aim, vec[3];
 static void put16(u8 *p, unsigned n, u16 v) { memcpy(p + n, &v, 2); }
 static s16 get16(const u8 *p, unsigned n) { s16 v; memcpy(&v, p + n, 2); return v; }
-/* func_800D9608 (the forward step, length 0x64): RotMatrixYXZ of (aim, player yaw, 0), ScaleMatrix by 0x1000s, ApplyMatrix of
+/* Shl09_calculate_forward_step (the forward step, length 0x64): RotMatrixYXZ of (aim, player yaw, 0), ScaleMatrix by 0x1000s, ApplyMatrix of
  * (0, 0, -0x1000); the hooks check those inputs and return seeded vector words. */
 static void rotate(SVECTOR *r, MATRIX *m) {
     FT_CHECK(step == 0 && r->vx == (s16)aim && r->vy == D_800B5206[0] && r->vz == 0); step = 1;

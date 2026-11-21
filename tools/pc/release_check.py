@@ -288,7 +288,14 @@ def run_one(e, a, work, cards, guard):
     why = None
     traced = False
     visits = []
+    # m7-e7retire1fix: the identity of the card a chained entry starts from (sha256 of the parent's card file as loaded), and of the card
+    # an entry leaves, so a result can be bound to the card it replayed (tools/statecmp.py, the 2026-11-19 pieces ruling)
+    chained = e.get('start', 'new_game') != 'new_game'
+    ident = {}
     try:
+        if chained:
+            source = cards.get(e['start'])
+            ident['start_card_sha256'] = hashlib.sha256(source.read_bytes()).hexdigest() if source and source.is_file() else None
         cmd = command(e, a, work, cards)
         with log.open('wb') as out:
             proc = subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=out, stderr=subprocess.STDOUT, start_new_session=True)
@@ -339,11 +346,13 @@ def run_one(e, a, work, cards, guard):
             story_card.buildpath.publish_confined(path, forged, 'release survey card', build=ROOT / 'build', error=ValueError)
         if not why and e.get('card'):
             why = card_error(cards[e['id']], e['card']['files'])
+        if not why and e.get('card'):
+            ident['card_sha256'] = hashlib.sha256(cards[e['id']].read_bytes()).hexdigest()
     except (OSError, ValueError, gr.SetupError) as exc:
         why = str(exc)
     return {'id': e['id'], 'pass': not why, 'detail': why or 'all facts', 'seconds': round(time.monotonic() - start, 3),
             'cd_timing': e.get('cd_timing', a.cd_timing), 'log': str(log.relative_to(ROOT)),
-            'stage_trace': traced, 'stage_visits': visits}
+            'stage_trace': traced, 'stage_visits': visits, **ident}
 
 
 def equipment_tables(exe=None):
@@ -446,6 +455,8 @@ def main(argv=None):
     ap.add_argument('--exe', type=Path, default=story_card.MAIN_EXE,
                     help="the main executable an entry's card equipment reads its tables from (default the extracted ROCK_NEO.EXE)")
     ap.add_argument('--farm', action='store_true', help='one isolated farm job, including the minimal game build')
+    ap.add_argument('--keep-captures', action='store_true', help='with --farm: fetch the run\'s per-entry logs, .jev captures, press '
+                    'scripts and cards into captures/ beside results.json (m7-e7retire1fix: reviewable child and ending captures)')
     ap.add_argument('--callmap', action='store_true', help='with --farm: the call-map build of pc_game (configure_pc.py --callmap) '
                     'replays the manifest and the farm job merges its per-leg tables into callmap.tsv beside results.json (tools/pc/callmap.py)')
     disc = ap.add_mutually_exclusive_group()
@@ -456,6 +467,8 @@ def main(argv=None):
         ap.error('--jobs must be 1..8, --timeout in (0,14400]')
     if a.farm and a.program != ROOT / 'build/pc/pc_game':
         ap.error('--farm builds its own pc_game; --program is local only')
+    if a.keep_captures and not a.farm:
+        ap.error('--keep-captures needs --farm (a local run keeps its captures under build/pc/release-check/run-*/ and build/pc/cards/)')
     if a.callmap and not a.farm:
         ap.error('--callmap needs --farm (locally: build/pc-callmap/pc_game with PC_CALLMAP_DIR set, then tools/pc/callmap.py merge)')
     try:

@@ -497,12 +497,12 @@ PS1_LAYOUT(Vec16, 16);
 /* The scene camera block at D_800A3958; named fields are used by its startup paths. follow_state (+5): the state byte func_80038894 switches
  * on (0..6), set to 0, 4 or 6 by the queued commands of func_80039A60. */
 typedef struct {
-    u8 f00; s8 mode; u8 pad02[3], follow_state, lock, pad07, state; s8 transition, ticks; u8 pad0B;
-    s32 followDistance, heading, cameraDistance; u8 pad18[0xC];
-    s32 f24, yaw, f2C; u8 pad30[0xC];
+    u8 f00; s8 mode; u8 f02, f03, f04, follow_state, lock, f07, state; s8 transition, ticks; u8 pad0B;
+    s32 followDistance, heading, cameraDistance; u8 pad18[4]; s32 f1C, f20;
+    s32 f24, yaw, f2C, f30, f34, f38;
     s32 distance, goal, f44; Vec16 home; u8 pad58[4];
-    s32 height; u8 pad60[8]; Vec16 position; u8 pad78[0x10];
-    Vec16 target; u8 pad98[0x4C];
+    s32 height; u8 pad60[8]; Vec16 position, f78;
+    Vec16 target; s32 f98, f9C, fA0; u8 padA4[0x3C]; u32 fE0; /* fE0: the followed object's address (PS1_P) */
 } CameraWork;
 PS1_LAYOUT(CameraWork, 0xE4);
 /* The camera block, and D_8009A478, the copy that func_80039A60's commands 3 and 4 save it to and restore it from (0x120 bytes up to
@@ -610,15 +610,15 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80038648);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by its functest (src/pc/functest/func_80038894.c).
- * Has a jump table (the switch on the camera's state byte). It can't be MATCHING: the blended aim passes a 4-word vector whose last word
- * the asm never writes (an unset local). m7-lane6big10: 25,633 -> 2,200, the forms measured: the block through a pointer `cam` (the asm's
- * s0) with the mode, state and hold bytes read absolutely (6,002 from 25,633); the target's address read again at each use (5,202); +0x10
- * stored in each arm (4,592); the blend step as `+=` (4,255); state 3's press joining state 5's follow (3,770); the tail's angle wrap
- * through a temp (3,690); the vector's words through scalars, stored after the divisions (2,975); state 4's turn as one add (2,830); the settle store as `-1`
- * through the s8 (2,825); the settled copies +0x48 before +0x50 (2,805); the blend's second weight written at each use (2,450); state 4's
- * other arm tested `a0 != t` first (2,365); the speed read into a temp and then copied (2,200). Left: register choice in the blend and the
- * tail, and the asm's Camera_yaw_distance call loads a second argument (+0x10) that the MATCHING one-parameter prototype can't give. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by its functest (src/pc/functest/func_80038894.c); the body compiles in the PS1
+ * build (the linked diff below), but make nonmatching-check stops at the link on another unit, so it gives no verdict for it.
+ * Has a jump table (the switch on the camera's state byte). m7-bigcodegen1 (docs/hard-m7-bigcodegen1.md; the linked diff, 160 lines at the
+ * start): the block as typed CameraWork fields (the asm's scheduler keeps the follow stores apart from the scalar D_80098668, which only a
+ * struct access gives), Camera_yaw_distance's second argument, +0x10 stored in each arm of the follow, the tail's results and the case 4 /
+ * short-way temps as block locals (local-alloc ties them as the asm does), the short way as Camera_yaw_distance's near/far pair, the speed as
+ * an ABS form: 26 lines; m7-bigcodegen2: an unused 16 B local after the vector gives the asm's frame (0x40), 20 lines. Left: only the fourth
+ * vector word, which the asm never writes (0 here, see below; 4 B, the other 19 lines are the addresses after it). With it left out (measure
+ * only) the body is byte-identical: a candidate for the fake-match tier (frame-pad plus ps1-split) once the ps1-split class (user 2026-11-19, R2) is on master. */
 extern s16 D_800B5264[], D_800B5206[];
 extern u16 D_800C0D92[];
 extern u8 D_800C4C48[];
@@ -629,21 +629,18 @@ void func_8001E550(void);
 void func_80039A60(void);
 void func_800392CC(void);
 s32 Camera_yaw_limit(s32 yaw, s32 margin, s32 step);
-s32 Camera_yaw_distance(s32 yaw); /* reads the camera block's word D_800A3968 itself */
+s32 Camera_yaw_distance(s32 yaw, s32 cam_yaw);
 
-#define CAMW(off) (*(s32 *)(cam + (off))) /* PS1-layout: through the block pointer `cam` */
-#define CAMB(off) (*(cam + (off)))
-#define CAMS8(off) (*(s8 *)(cam + (off)))
-#define CAMG(off) (*((u8 *)&D_800A3958 + (off))) /* a byte of the block addressed absolutely */
 #define CAM_FOLLOW_PLAYER()                                  \
-    CAMW(0x48) = D_800B51C4[0];                              \
-    CAMW(0x4C) = D_800B51C6[0] - CAMW(0x5C);                 \
-    CAMW(0x50) = D_800B51C8[0]
-#define CAM_TGT(off) (*(s16 *)(PS1_P(u8, CAMW(0xE0)) + (off))) /* a halfword of the target object, its address read again at each use (the asm's) */
-#define CAM_FOLLOW_TARGET()                                           \
-    CAMW(0x48) = CAM_TGT(0x14);                                       \
-    CAMW(0x4C) = CAM_TGT(0x16) - CAMW(0x5C);                          \
-    CAMW(0x50) = CAM_TGT(0x18)
+    cam->home.w[0] = D_800B51C4[0];                          \
+    cam->home.w[1] = D_800B51C6[0] - cam->height;            \
+    cam->home.w[2] = D_800B51C8[0]
+/* the followed object's motion block (pos +0x14, rot +0x54), its address read again at each use (the asm's) */
+#define CAM_TARGET() PS1_P(StgMove, cam->fE0)
+#define CAM_FOLLOW_TARGET()                                  \
+    cam->home.w[0] = CAM_TARGET()->pos.x;                    \
+    cam->home.w[1] = CAM_TARGET()->pos.y - cam->height;      \
+    cam->home.w[2] = CAM_TARGET()->pos.z
 
 /* The scene camera's step (the block D_800A3958, PS1-layout; +4 mode, +5 state, +6 a hold flag): after func_80039A60 it does nothing but
  * func_8001E550 unless the mode byte is 1, and func_800392CC while the hold flag is set. Else the state byte picks a follow behaviour: 0 blends
@@ -656,82 +653,78 @@ s32 Camera_yaw_distance(s32 yaw); /* reads the camera block's word D_800A3968 it
  * blended by the fade bytes +2 / +3 (0x100 - +3 steps, +2 of them) with the second goal set (+0x30, +0x34, +0x38, +0x78..+0x80), the angle
  * taking the short way round, or plain with the shake word +7 taken off the height and counted down by 10. */
 void func_80038894(void) {
-    /* reused across the states (the asm's registers): case 0's blend weights `fade` / `other`, the follow's yaw `ang` and the player's speed
-     * `speed` (read through `goal`, which then takes Camera_yaw_distance's result); case 4's yaw `other`, goal yaw `goal`, distance `gap`, step
-     * `step` and wrap `wrap`; the aim's fade weights `total` / `fade` / `rest`, the yaw taken the short way round in `gap`, then the blended
-     * vector `ang` / `speed` / `goal` and the aim's arguments `step` / `gap` / `wrap` */
+    /* reused across the states (the asm's registers): the blend weights `fade` / `other` (case 0, and the aim's fade with the far
+     * yaw), the speed `speed`, case 4's goal yaw `goal`, distance `gap` and step `step`; the aim's weights `total` / `fade` / `rest`, the
+     * yaw `gap` and the far yaw `wrap` */
     s32 ang, goal, other, step, gap, wrap, total, fade, rest, speed;
     s32 vec[4]; /* a VECTOR: func_80037FB4 copies four words; the original leaves the fourth unwritten (stack garbage reaches D_80098678[3]) */
-    u8 *cam = (u8 *)&D_800A3958;
+    s32 frame_gap[4]; /* never used: the asm's frame is 0x40, 16 B of locals above the vector that no instruction touches (a frame-pad device) */
+    CameraWork *cam = &D_800A3958;
 
     func_80039A60();
-    if (CAMG(4) != 1) {
+    if (D_800A3958.f04 != 1) {
         func_8001E550();
         D_80098668 = 0;
         return;
     }
     D_80098668++;
-    if (CAMG(6) != 0) {
+    if (D_800A3958.lock != 0) {
         func_800392CC();
-        D_8009866C = CAMG(6);
+        D_8009866C = D_800A3958.lock;
         return;
     }
-    switch (CAMG(5)) {
+    switch (D_800A3958.follow_state) {
     case 0:
-        if (CAMS8(0xA) >= 0) {
+        if (cam->ticks >= 0) {
             if (D_800C4C48[0] == 0) {
                 if (*(s32 *)D_800B51C4 != *(s32 *)D_800B51DC || D_800B51C8[0] != D_800B51E0[0]) {
-                    CAMW(0x88) = D_800B51C4[0];
-                    CAMW(0x8C) = D_800B51C6[0] - CAMW(0x5C);
-                    CAMW(0x90) = D_800B51C8[0];
+                    cam->target.w[0] = D_800B51C4[0];
+                    cam->target.w[1] = D_800B51C6[0] - cam->height;
+                    cam->target.w[2] = D_800B51C8[0];
                 }
             }
-            if (CAMS8(0xA) != 0) {
-                CAMB(0xA) += CAMB(9);
-                if (CAMS8(0xA) < 0) {
-                    CAMB(0xA) = 0;
+            if (cam->ticks != 0) {
+                cam->ticks += cam->transition;
+                if (cam->ticks < 0) {
+                    cam->ticks = 0;
                 }
-                fade = CAMS8(0xA);
+                fade = cam->ticks;
                 other = 0x40 - fade;
-                CAMW(0xC) = (CAMW(0x24) * fade + CAMW(0x3C) * other) >> 6;
-                CAMW(0x14) = (CAMW(0x2C) * fade + CAMW(0x44) * other) >> 6;
-                CAMW(0x4C) = (CAMW(0x6C) * fade + CAMW(0x8C) * other) >> 6;
-                if (CAMB(8) == 3) {
-                    CAMW(0x10) = D_800B5206[0] + 0x800;
+                cam->followDistance = (cam->f24 * fade + cam->distance * other) >> 6;
+                cam->cameraDistance = (cam->f2C * fade + cam->f44 * other) >> 6;
+                cam->home.w[1] = (cam->position.w[1] * fade + cam->target.w[1] * other) >> 6;
+                if (cam->state == 3) {
+                    cam->heading = D_800B5206[0] + 0x800;
                 } else {
-                    CAMW(0x10) = (CAMW(0x28) * fade + CAMW(0x40) * other) >> 6;
+                    cam->heading = (cam->yaw * fade + cam->goal * other) >> 6;
                 }
-                CAMW(0x48) = (CAMW(0x68) * fade + CAMW(0x88) * (0x40 - fade)) >> 6;
-                CAMW(0x50) = (CAMW(0x70) * fade + CAMW(0x90) * (0x40 - fade)) >> 6;
+                cam->home.w[0] = (cam->position.w[0] * fade + cam->target.w[0] * (0x40 - fade)) >> 6;
+                cam->home.w[2] = (cam->position.w[2] * fade + cam->target.w[2] * (0x40 - fade)) >> 6;
             } else {
-                CAMS8(0xA) = -1;
-                CAMW(0xC) = CAMW(0x3C);
-                CAMW(0x14) = CAMW(0x44);
-                CAMW(0x4C) = CAMW(0x8C);
-                if (CAMB(8) == 3) {
-                    CAMW(0x10) = D_800B5206[0] + 0x800;
+                cam->ticks = -1;
+                cam->followDistance = cam->distance;
+                cam->cameraDistance = cam->f44;
+                cam->home.w[1] = cam->target.w[1];
+                if (cam->state == 3) {
+                    cam->heading = D_800B5206[0] + 0x800;
                 } else {
-                    CAMW(0x10) = CAMW(0x40);
+                    cam->heading = cam->goal;
                 }
-                CAMW(0x48) = CAMW(0x88);
-                CAMW(0x50) = CAMW(0x90);
-                if (CAMB(1) == 2) {
-                    CAMB(1) = 0;
+                cam->home.w[0] = cam->target.w[0];
+                cam->home.w[2] = cam->target.w[2];
+                if ((u8)cam->mode == 2) {
+                    cam->mode = 0;
                 }
             }
-        } else if (CAMB(1) == 0) {
-            if (CAMB(8) == 3) {
-                CAMW(0x10) = D_800B5206[0] + 0x800;
+        } else if ((u8)cam->mode == 0) {
+            if (cam->state == 3) {
+                cam->heading = D_800B5206[0] + 0x800;
             } else {
                 CAM_FOLLOW_PLAYER();
                 if (D_80098668 == 1) {
-                    ang = D_800B5206[0] + 0x800;
+                    cam->heading = D_800B5206[0] + 0x800;
                 } else {
-                    goal = D_800B5264[0];
-                    speed = goal;
-                    if (goal < 0) {
-                        speed = -speed;
-                    }
+                    speed = D_800B5264[0] >= 0 ? D_800B5264[0] : -D_800B5264[0];
                     D_80098694 = speed;
                     if (speed != 0) {
                         if (speed >= 0x48) {
@@ -743,23 +736,22 @@ void func_80038894(void) {
                             D_80097D28 = speed * 7 / 8;
                         }
                     } else {
-                        goal = Camera_yaw_distance(D_800B5206[0] + 0x800);
-                        if (goal >= 0x200) {
+                        speed = Camera_yaw_distance(D_800B5206[0] + 0x800, cam->heading);
+                        if (speed >= 0x200) {
                             D_80097D28 = 0x80;
                         } else {
-                            D_80097D28 = goal / 4;
+                            D_80097D28 = speed / 4;
                             if (D_80097D28 < 0x18) {
                                 D_80097D28 = 0x18;
                             }
                         }
                     }
-                    ang = Camera_yaw_limit(D_800B5206[0] + 0x800, D_80097D28, 0x200);
+                    cam->heading = Camera_yaw_limit(D_800B5206[0] + 0x800, D_80097D28, 0x200);
                 }
-                CAMW(0x10) = ang;
                 if (D_800B55FD[0] == 1) {
-                    D_80098660 = CAMW(0x98);
-                    D_80098662 = CAMW(0x9C);
-                    D_80098664 = CAMW(0xA0);
+                    D_80098660 = cam->f98;
+                    D_80098662 = cam->f9C;
+                    D_80098664 = cam->fA0;
                     if (func_80049C54((u8 *)&D_80098660, (u8 *)&D_80098660, (s32 *)D_80097D60, 0xFFFF) == 0) {
                         D_80097D48 = 0x3C;
                         D_80097D2C += 0xA;
@@ -779,56 +771,56 @@ void func_80038894(void) {
                 if (D_80097D2C < 0x200) {
                     D_80097D2C = 0x200;
                 }
-                CAMW(0xC) = D_80097D2C;
+                cam->followDistance = D_80097D2C;
             }
         }
         break;
     case 1:
         if (D_800C0D92[0] & 0x400) {
-            CAMB(5) = 2;
+            cam->follow_state = 2;
         }
         break;
     case 2:
         if (D_800C0D92[0] & 0x400) {
-            CAMB(5) = 3;
+            cam->follow_state = 3;
         }
-        if (CAMW(0xE0) != 0) {
+        if (cam->fE0 != 0) {
             CAM_FOLLOW_TARGET();
-            CAMW(0x10) = CAM_TGT(0x56) + 0x800;
+            cam->heading = CAM_TARGET()->rot.y + 0x800;
         }
         break;
     case 3:
         if (D_800C0D92[0] & 0x400) {
-            CAMB(5) = 5;
+            cam->follow_state = 5;
             goto follow;
         }
-        if (CAMW(0xE0) != 0) {
+        if (cam->fE0 != 0) {
             CAM_FOLLOW_TARGET();
         }
         break;
     case 4:
-        other = CAMW(0x10) & 0xFFF;
+        other = cam->heading & 0xFFF;
         goal = (D_800B5206[0] + 0x800) & 0xFFF;
         if (other < goal) {
             gap = goal - other;
             if (gap > 0x60) {
-                wrap = goal - 0x1000;
-                step = gap < other - wrap ? 0x60 : -0x60;
+                s32 back = goal - 0x1000;
+                step = gap < other - back ? 0x60 : -0x60;
                 goto turn;
             }
         } else if (other != goal) {
             gap = other - goal;
             if (gap > 0x60) {
-                wrap = other - 0x1000;
-                step = gap < goal - wrap ? -0x60 : 0x60;
+                s32 back = other - 0x1000;
+                step = gap < goal - back ? -0x60 : 0x60;
                 goto turn;
             }
         }
-        CAMW(0x10) = goal;
+        cam->heading = goal;
         func_80039A38(PS1_A(D_80097D5C));
         goto turned;
     turn:
-        CAMW(0x10) += step;
+        cam->heading += step;
     turned:
         CAM_FOLLOW_PLAYER();
         break;
@@ -836,60 +828,64 @@ void func_80038894(void) {
         break;
     default:
         if (D_800C0D92[0] & 0x400) {
-            CAMB(5) = 0;
+            cam->follow_state = 0;
         }
     follow:
         CAM_FOLLOW_PLAYER();
-        CAMW(0x10) = D_800B5206[0] + 0x800;
+        cam->heading = D_800B5206[0] + 0x800;
         break;
     }
-    total = 0x100 - CAMB(3);
-    fade = CAMB(2);
+    total = 0x100 - cam->f03;
+    fade = cam->f02;
     rest = total - fade;
     if (fade != 0) {
-        gap = CAMW(0x10);
-        other = CAMW(0x34);
+        s32 near, far;
+        gap = cam->heading;
+        other = cam->f34;
+        near = other - gap;
         if (gap < other) {
-            wrap = other - 0x1000;
-            if (gap - wrap < other - gap) {
+            far = other - 0x1000;
+            far = gap - far;
+            if (far < near) {
                 gap += 0x1000;
             }
         } else {
+            near = gap - other;
             wrap = gap - 0x1000;
-            if (other - wrap < gap - other) {
+            far = other - wrap;
+            if (far < near) {
                 gap = wrap;
             }
         }
-        ang = (CAMW(0x78) * rest + CAMW(0x48) * fade) / total;
-        speed = (CAMW(0x7C) * rest + CAMW(0x4C) * fade) / total;
-        step = (CAMW(0x30) * rest + CAMW(0xC) * fade) / total;
-        gap = (CAMW(0x34) * rest + gap * fade) / total;
-        wrap = (CAMW(0x38) * rest + CAMW(0x14) * fade) / total;
-        goal = (CAMW(0x80) * rest + CAMW(0x50) * fade) / total;
-        vec[0] = ang;
-        vec[1] = speed;
-        vec[2] = goal;
-        vec[3] = 0; /* the PS1 leaves it unwritten; 0 here so the native build reads no stray stack. The RAM compare must treat D_80098678[3] as a don'goal-care while this path runs */
-        func_80037FB4(vec, step, gap, wrap);
+        {
+        s32 px, py, pz, dist, yaw, tilt;
+        px = (cam->f78.w[0] * rest + cam->home.w[0] * fade) / total;
+        py = (cam->f78.w[1] * rest + cam->home.w[1] * fade) / total;
+        dist = (cam->f30 * rest + cam->followDistance * fade) / total;
+        yaw = (cam->f34 * rest + gap * fade) / total;
+        tilt = (cam->f38 * rest + cam->cameraDistance * fade) / total;
+        pz = (cam->f78.w[2] * rest + cam->home.w[2] * fade) / total;
+        vec[0] = px;
+        vec[1] = py;
+        vec[2] = pz;
+        vec[3] = 0; /* the PS1 leaves it unwritten; 0 here so the native build reads no stray stack (the camera consumer reads D_80098678[3]) */
+        func_80037FB4(vec, dist, yaw, tilt);
+        }
         return;
     }
-    CAMW(0x4C) = CAMW(0x4C) - CAMB(7);
-    func_80037FB4((s32 *)(cam + 0x48), CAMW(0xC), CAMW(0x10) + CAMW(0x1C), CAMW(0x14) + CAMW(0x20));
-    if (CAMB(7) != 0) {
-        if (CAMB(7) < 0xA) {
-            CAMB(7) = 0;
+    cam->home.w[1] = cam->home.w[1] - cam->f07;
+    func_80037FB4(cam->home.w, cam->followDistance, cam->heading + cam->f1C, cam->cameraDistance + cam->f20);
+    if (cam->f07 != 0) {
+        if (cam->f07 < 0xA) {
+            cam->f07 = 0;
         } else {
-            CAMB(7) = CAMB(7) - 0xA;
+            cam->f07 = cam->f07 - 0xA;
         }
     }
 }
 
-#undef CAMW
-#undef CAMB
-#undef CAMS8
-#undef CAMG
 #undef CAM_FOLLOW_PLAYER
-#undef CAM_TGT
+#undef CAM_TARGET
 #undef CAM_FOLLOW_TARGET
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80038894);
@@ -1245,7 +1241,7 @@ extern s32 D_800A3980[]; /* extent unknown; incomplete array preserves absolute 
 extern s32 D_800A3984[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 /* Camera setter: copies the 16-byte vector `vec` to D_800A39C0 and stores the three words D_800A397C, D_800A3980, D_800A3984 (val0..val2). */
-void func_80039C54(s32 *vec, s32 val0, s32 val1, s32 val2) {
+void func_80039C54(VECTOR *vec, s32 val0, s32 val1, s32 val2) {
     memcpy(D_800A39C0, vec, 16);
     D_800A397C[0] = val0;
     D_800A3980[0] = val1;
@@ -1484,8 +1480,10 @@ s32 Camera_yaw_limit(s32 yaw, s32 margin, s32 step) {
  * MATCHING (m7-swfix17; was FUNCTIONAL): the camera yaw word is read through the []-declared extern, which the old comment called not a
  * MATCHING form; it is the form docs/compiler.md ("Extern redeclaration") prescribes for an object reached by absolute address. The far way
  * round is two statements (as one expression, `want - (cam - 0x1000)`, gcc folds it to `(want + 0x1000) - cam`) and the smaller distance is returned
- * from either branch. Its native test src/pc/functest/Camera_yaw_distance.c (all 4096 x 4096 masked pairs) is kept. */
-s32 Camera_yaw_distance(s32 yaw) {
+ * from either branch. Its native test src/pc/functest/Camera_yaw_distance.c (all 4096 x 4096 masked pairs) is kept.
+ * `cam_yaw`: its one caller passes the camera's yaw word (+0x10) in a1 as well (prototypes follow the callers' asm); the body never reads a1
+ * and takes the same word from the block itself. */
+s32 Camera_yaw_distance(s32 yaw, s32 cam_yaw) {
     s32 want = yaw & 0xFFF;
     s32 cam = D_800A3968[0] & 0xFFF;
     s32 near, far;
@@ -1838,7 +1836,7 @@ extern u32 D_80089F24[2][2][4]; /* the 16 keys of func_8003AD14's table: [untagg
 extern s16 D_8015D554[], D_8015D7A0[]; /* two vectors of three halfwords in the stage window */
 s32 func_8003AC24(s32 key);
 s32 func_8003B2D4(s32 stage, s32 rec);
-void func_8003B5B4(void);
+void Stage_choice_setup(void);
 extern u8 D_800C1B74[], D_800C1B75[]; /* Game_work +0x64 / +0x65, the timer set-up request bytes (scene.h): unsized, absolute at -G32 */
 
 /* Picks, for each of the 0x800 records of D_8015C008 (see Stage_idx_hed_init; it stops at the first record whose address word is 0), one of four
@@ -1854,7 +1852,7 @@ void func_8003AD14(void) {
     s32 *base;
 
     if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-        func_8003B5B4();
+        Stage_choice_setup();
     }
     stage = Game_stage[0];
     grp = D_80089F04[stage];
@@ -2114,7 +2112,7 @@ s32 Stage_choice_increment(s32 stage, s32 record) {
 
 /* Sets a packed choice in D_800BD3B8, using the signed group from D_80089F04 (held in the parameter `stage`, whose
  * stage number is used up first). Negative records/groups return -1, else 1; state is shifted without masking, so
- * values above 3 also affect later pairs. Called by func_8003B5B4 and func_8003B8B0 / func_8003BA58. */
+ * values above 3 also affect later pairs. Called by Stage_choice_setup and func_8003B8B0 / func_8003BA58. */
 s32 Stage_choice_set(s32 stage, s32 record, s32 state) {
     u8 *row;
 

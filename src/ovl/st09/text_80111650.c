@@ -48,7 +48,7 @@ extern u32 D_8011EA60[];
 void func_80100D14(s8 arg0);
 void func_80103A48(u8 *arg0);
 extern u8 D_8011DEA4[];
-s32 func_80105190(StgRec *arg0);
+s32 Stg_turn_pick_weighted(StgRec *arg0);
 void func_80105D20(StgRec *arg0);
 void func_801063A4(StgRec *arg0);
 u8 *func_80031618(void);
@@ -68,7 +68,7 @@ extern s32 D_80098A58;
 void func_80108384(StgRec *arg0);
 void func_80108C70(u8 *arg0);
 extern u8 D_8011DFB8[];
-s32 func_80109BB8(StgRec *arg0);
+s32 Stg_react_pick_weighted(StgRec *arg0);
 extern u32 D_8011DFBC[];
 typedef void StgFnV1(StgRec *, s32);
 void func_80109ED4(ObjHdr *h);
@@ -885,79 +885,78 @@ void func_8011396C(StgRec *arg0, StgFx *arg1);
 extern u16 D_8011E278[], D_8011E27A[], D_8011E290[], D_8011E292[];
 
 /* Projectile-style handler reading the hit flags in f9C. Mask 0x20000000: velocity (f44/f46/f48) from the player's rot.y with rsin/rcos, f46 = -0x1000, state = 1. A hit (when mask 0x20000000 is clear: state != 0 with mask 0x1C000000, or state 0 with mask 0x1A000000; with or without that mask: f03 mask 1 clear and f7C != 0) clears f9C, asks func_80031618 for an effect record (func_8011396C only when it gets one), and in any case f00 = 0 and frees the record with func_800318D8. Otherwise (f7C is first set to 0 when f03 mask 1 is set; f9C is cleared in every case): pos and fix copied to pos2/fix2, f8C = 0x2C808080, bytes +0x96/+0x97 looked up by f0F (D_8011E278 pair, or the D_8011E290 pair when f03 mask 0x80 is set), Stg_integrate_clamped_velocity, func_80030150 on both position pairs; func_801135DC nonzero (as s16) gives f08 = 3, f0D = 0; then, separately, f0C >= 0x96 (as byte) gives the same, else f0C + 1; the position is stored to +0x90/+0x92/+0x94 (y - 0x10) and byte +0x76 cleared. */
-/* FUNCTIONAL: the body stores halfwords into the s32 fields f90/f94 through casts at +0x90/+0x92/+0x94 (UB-class cast stores over other fields, as st00 func_8010F674, re-tiered m7-fakematch3fix); re-tiered m7-fakematch4; equivalence test src/pc/functest/st09_func_80112E7C.c. */
-#ifdef NON_MATCHING
-void func_80112E7C(StgRec *r) {
-    /* unused frame slot shared with the sibling functions func_801012B4, func_801037E4 (in this unit): the same 56 B frame, registers saved at sp+40/44/48, unused local area sp+16..39, sp+52..55 */
-    s32 unused_frame_words[6]; /* unused: the original's frame has these 24 bytes */
-    u32 f = r->f9C;
+/* FAKEMATCH(ps1-split, frame-pad, edited body): this kind's halfwords at +0x90/+0x92/+0x94 and bytes at +0x96/+0x97 go into the s32 fields f90/f94 through PS1_SET_WORD_HALF / PS1_SET_WORD_BYTE (UB-class cast stores over other fields, refused 2026-11-04; R1, user 2026-11-19); unused_frame_words are the frame slots of the same-file siblings func_801012B4 / func_801037E4 (frame-pad); the second-column reads index each 12-entry table at frame * 2 + 1 (its real extent, m7-ps1split2fix r1); functest st09_func_80112E7C */
+void func_80112E7C(StgRec *rec) {
+    /* unused frame slot shared with the sibling functions func_801012B4, func_801037E4 (in this unit): the same 56 B frame, registers saved at
+     * sp+40/44/48, unused local area sp+16..39, sp+52..55; cc1 leaves 16 B of that area for the `table[frame * 2 + 1]` reads below
+     * (measured: 0x38 with this 8 B array, 0x48 with 24 B), this array the rest */
+    s32 unused_frame_words[2]; /* unused: the rest of the original's unused frame area */
+    u32 flags = rec->f9C;
     StgFx *fx;
     s16 *yaw; /* the player's heading, held in a pointer: the field read twice directly changes the code */
 
-    if (f & 0x20000000) {
+    if (flags & 0x20000000) {
         yaw = &((PL_WORK *)D_800B51B0)->rot.y;
-        r->f44 = (s32)((u32)-rsin(*yaw) << 5) >> 4;
-        r->f46 = -0x1000;
-        r->f48 = (s32)((u32)-rcos(*yaw) << 5) >> 4;
-        r->state = 1;
-        r->f9C = 0;
-    } else if (r->state != 0) {
-        if (!(f & 0x1C000000)) {
+        rec->f44 = (s32)((u32)-rsin(*yaw) << 5) >> 4;
+        rec->f46 = -0x1000;
+        rec->f48 = (s32)((u32)-rcos(*yaw) << 5) >> 4;
+        rec->state = 1;
+        rec->f9C = 0;
+    } else if (rec->state != 0) {
+        if (!(flags & 0x1C000000)) {
             goto cont;
         }
         goto hit;
-    } else if (f & 0x1A000000) {
+    } else if (flags & 0x1A000000) {
         goto hit;
     }
 cont:
-    r->f9C = 0;
-    if (!(r->f03 & 1)) {
-        if (r->f7C != 0) {
+    rec->f9C = 0;
+    if (!(rec->f03 & 1)) {
+        if (rec->f7C != 0) {
 hit:
-            r->f9C = 0;
+            rec->f9C = 0;
             fx = (StgFx *)func_80031618();
             if (fx != 0) {
-                func_8011396C(r, fx);
+                func_8011396C(rec, fx);
             }
-            r->f00 = 0;
-            func_800318D8((u8 *)r);
+            rec->f00 = 0;
+            func_800318D8((u8 *)rec);
             return;
         }
     } else {
-        r->f7C = 0;
+        rec->f7C = 0;
     }
-    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
-    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
-    r->f8C = 0x2C808080;
-    if (r->f03 & 0x80) {
-        /* kept as written: reread `r->f0F` x4 cached in a local changes 36 lines (628 -> 636 B) */
-        *((u8 *)r + 0x96) = D_8011E290[*(s8 *)&r->f0F * 2]; /* PS1-layout */
-        *((u8 *)r + 0x97) = D_8011E292[*(s8 *)&r->f0F * 2]; /* PS1-layout */
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    rec->f8C = 0x2C808080;
+    if (rec->f03 & 0x80) {
+        /* kept as written: reread `rec->f0F` x4 cached in a local changes 36 lines (628 -> 636 B) */
+        PS1_SET_WORD_BYTE(rec->f94, 2, D_8011E290[(s8)rec->f0F * 2]);
+        PS1_SET_WORD_BYTE(rec->f94, 3, D_8011E290[(s8)rec->f0F * 2 + 1]);
     } else {
-        *((u8 *)r + 0x96) = D_8011E278[*(s8 *)&r->f0F * 2]; /* PS1-layout */
-        *((u8 *)r + 0x97) = D_8011E27A[*(s8 *)&r->f0F * 2]; /* PS1-layout */
+        PS1_SET_WORD_BYTE(rec->f94, 2, D_8011E278[(s8)rec->f0F * 2]);
+        PS1_SET_WORD_BYTE(rec->f94, 3, D_8011E278[(s8)rec->f0F * 2 + 1]);
     }
-    Stg_integrate_clamped_velocity(r);
-    func_80030150(((StgMoveArr *)r)->fix2.values, ((StgMoveArr *)r)->pos2.values);
-    func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
-    if ((s16)func_801135DC(r)) { /* kept as written: cast `(s16)` removed changes 6 lines (628 -> 624 B) */
-        r->f08 = 3;
-        r->f0D = 0;
+    Stg_integrate_clamped_velocity(rec);
+    func_80030150(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values);
+    func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
+    if ((s16)func_801135DC(rec)) { /* kept as written: cast `(s16)` removed changes 6 lines (628 -> 624 B) */
+        rec->f08 = 3;
+        rec->f0D = 0;
     }
-    if (*(u8 *)&r->f0C >= 0x96) {
-        r->f08 = 3;
-        r->f0D = 0;
+    if ((u8)rec->f0C >= 0x96) {
+        rec->f08 = 3;
+        rec->f0D = 0;
     } else {
-        r->f0C++;
+        rec->f0C++;
     }
-    *(u16 *)((u8 *)r + 0x90) = r->pos.x; /* PS1-layout */
-    *(u16 *)((u8 *)r + 0x92) = r->pos.y - 0x10; /* PS1-layout */
-    *(u16 *)((u8 *)r + 0x94) = r->pos.z; /* PS1-layout */
-    *((u8 *)r + 0x76) = 0; /* PS1-layout */
+    /* kept as written: reread `rec->f90` x2 cached in a local changes 24 lines (628 -> 640 B) */
+    PS1_SET_WORD_HALF(rec->f90, 0, rec->pos.x);
+    PS1_SET_WORD_HALF(rec->f90, 1, rec->pos.y - 0x10);
+    PS1_SET_WORD_HALF(rec->f94, 0, rec->pos.z);
+    rec->f76 = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_80112E7C);
-#endif
 
 /* Removal step: copies the halfwords at +0x1E/+0x22/+0x26 into pos and the +0x90/+0x92/+0x94 halfwords, f88 = 0x3D48000E, f8C = 0x2C808080, bytes +0x96/+0x97 looked up by f0F (D_8011E278 pair, or D_8011E290 pair when f03 mask 0x80 is set), halfword +0x98 = 0x20, asks func_80031618 for an effect record (func_8011396C only when it gets one), then in any case f00 = 0 and frees the record with func_800318D8. */
 void func_801130F0(StgRec *r) {
