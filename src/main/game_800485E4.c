@@ -6946,7 +6946,7 @@ extern s32 D_800989E0;
 extern s32 D_800989EC[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern u8 D_80097FF4[], D_80097FF5[], D_80097FF6[], D_80097FF7[], D_80097FF8[], D_80097FF9[], D_80097FFA[], D_80097FFB[]; /* eight bytes, copied to the text by the kind 4 of Moji_draw_CD_write_number_glyphs ([]: lui addressing) */
 void Timer_write_glyphs(u32 value, u8 *out);
-void func_8005C0E4(u32 value, u8 *out);
+void Moji_write_two_digits(u32 value, u8 *out);
 
 /* Replaces opcode CD's numeric template with glyphs in the draw stream.
  * Kinds 0 and 1 format a timer, 2 and 3 use the other numeric format with
@@ -6971,7 +6971,7 @@ void Moji_draw_CD_write_number_glyphs(MojiSlot *slot) {
         value = D_800989EC[0];
 fill:
         /* PS1-layout: the template at +8, the five filler bytes +3..+7 */
-        func_8005C0E4(value, command + 8);
+        Moji_write_two_digits(value, command + 8);
         PS1_P(u8, slot->draw)[3] = 0xC6;
         PS1_P(u8, slot->draw)[4] = 0xC6;
         PS1_P(u8, slot->draw)[5] = 0xC6;
@@ -8658,12 +8658,14 @@ void Timer_write_glyphs(u32 frames, u8 *out) {
     out[0] = D_8008D028[idx];
 }
 
-/* Writes the two glyph bytes of a number below 100 to out[0] (tens) and out[1] (units) through the digit table D_8008D028; a tens glyph that is the glyph of 0 becomes 0x4F (which glyph that is was not read; it replaces a leading zero). */
-void func_8005C0E4(u32 value, u8 *out) {
-    out[0] = D_8008D028[value / 10]; /* PS1-layout: the two-byte output */
-    out[1] = D_8008D028[value % 10]; /* PS1-layout */
-    if (out[0] == D_8008D028[0]) { /* PS1-layout */
-        out[0] = 0x4F; /* PS1-layout */
+/* Writes tens and units glyphs for a value below 100.
+ * Moji_draw_CD_write_number_glyphs supplies the two-byte text field.
+ * Glyph 0x4F replaces a leading zero in that field. */
+void Moji_write_two_digits(u32 value, u8 *glyphs) {
+    glyphs[0] = D_8008D028[value / 10]; /* PS1-layout: the two-byte output */
+    glyphs[1] = D_8008D028[value % 10]; /* PS1-layout */
+    if (glyphs[0] == D_8008D028[0]) { /* PS1-layout */
+        glyphs[0] = 0x4F; /* PS1-layout */
     }
 }
 

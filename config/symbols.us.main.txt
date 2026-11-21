@@ -458,3 +458,4 @@ Effect_step_main_pool = 0x800173B4; // type:func
 Actor_step_pool_C0 = 0x80017478; // type:func
 Actor_step_pool_E0 = 0x80017528; // type:func
 Start_choice_show_message = 0x8005FAE4; // type:func
+Moji_write_two_digits = 0x8005C0E4; // type:func

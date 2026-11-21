@@ -592,6 +592,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x8005C0E4` | `Moji_write_two_digits` (was `func_8005C0E4`) | func | Moji_draw_CD_write_number_glyphs supplies command + 8 for a small decimal value. Looks up the two digits in D_8008D028 and substitutes 0x4F for a leading zero. |
 | `0x8005FAE4` | `Start_choice_show_message` (was `func_8005FAE4`) | func | Start_step_choice_menu sends choices 5–11 and 13 here with START_TEXT entries 0x45–0x47 in state byte 5. The handler checks Start_choice_flag_offsets and opens the caller’s message. |
 | `0x80017528` | `Actor_step_pool_E0` (was `func_80017528`) | func | Game_step_frame calls this update directly. Actor-pool initialization in game_8002D004.c assigns D_800BF118 the 0xE0 slot identifiers. Dispatches by kind through the stage table at scratchpad +0x6C. |
 | `0x80017478` | `Actor_step_pool_C0` (was `func_80017478`) | func | Game_step_frame calls this update directly. Actor-pool initialization in game_8002D004.c assigns D_800A2D08 the 0xC0 slot identifiers. Dispatches by kind through the stage table at scratchpad +0x68. |
