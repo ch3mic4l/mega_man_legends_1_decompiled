@@ -1377,7 +1377,6 @@ void func_80102A58(StgRec *obj) {
     obj->f56 = (obj->f56 + delta) & 0xFFF;
 }
 
-s32 Stg_near_action_anim(s32);
 
 /* Decrements f350; when it reaches 0 sets fAC = Stg_near_action_anim(f02), f350 = 0x46 and state++. */
 void func_80102AD4(StgRec *obj) {

@@ -127,7 +127,6 @@ void func_80103C94(StgRec *arg0);
 void func_80103D14(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
-s32 Stg_near_action_anim(s32 arg0);
 s32 func_80103EBC(s32 arg0);
 extern u8 D_8010A140[];
 void func_8010489C(u8 *arg0, u8 arg1);

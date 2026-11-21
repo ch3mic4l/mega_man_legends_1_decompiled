@@ -500,7 +500,6 @@ void func_80100CE4(StgRec *r) {
     r->f56 = (r->f56 + delta) & 0xFFF;
 }
 
-s32 Stg_near_action_anim(s32);
 
 /* Decrements f350. At 0: sets fAC to Stg_near_action_anim(f02), f350 to 0x46 and increments state. */
 void func_80100D60(StgRec *r) {

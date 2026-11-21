@@ -1386,7 +1386,6 @@ void func_80105314(StgRec *r) {
     r->f56 = (r->f56 + delta) & 0xFFF;
 }
 
-s32 Stg_near_action_anim(s32);
 
 /* Counts f350 down; at 0 sets fAC = Stg_near_action_anim(f02), f350 = 0x46 and state++. */
 void func_80105390(StgRec *r) {

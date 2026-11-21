@@ -684,7 +684,6 @@ void func_80103490(StgRec *r) {
     r->f56 = (r->f56 + delta) & 0xFFF;
 }
 
-s32 Stg_near_action_anim(s32);
 
 /* Per frame: f350--; when it reaches 0, fAC = Stg_near_action_anim(f02), f350 = 0x46 and state++. */
 void func_8010350C(StgRec *r) {

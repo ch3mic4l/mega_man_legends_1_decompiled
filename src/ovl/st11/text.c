@@ -1102,7 +1102,6 @@ void func_80101EF0(StgRec *obj) {
     obj->f56 = (obj->f56 + delta) & 0xFFF;
 }
 
-s32 Stg_near_action_anim(s32);
 
 /* Decrements f350. When it reaches 0, sets fAC to Stg_near_action_anim(f02), f350 to 0x46 and increments
  * the state byte. */
