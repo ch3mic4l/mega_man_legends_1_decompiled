@@ -580,8 +580,9 @@ void func_801013D4(StgRec *r) {
 
 extern u32 D_80117814[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80117814 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_801013F0(StgRec *obj) {
+/* Mode 1 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): one of the modes f0D & 7 can start an actor in (a walk along its path with turns and waits).
+ * Runs the state handler of a stage record: calls the function that the table D_80117814 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+void Stg_near_mode1_run(StgRec *obj) {
     PS1_FN(StgFn, D_80117814[obj->state])(obj);
 }
 
@@ -783,8 +784,9 @@ void func_80101A98(StgRec *r) {
 
 extern u32 D_801178B0[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_801178B0 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
-void func_80101ADC(StgRec *obj) {
+/* Mode 2 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): one of the modes f0D & 7 can start an actor in (a walk to and fro; the meaning of its tail flags is not read).
+ * Runs the state handler of a stage record: calls the function that the table D_801178B0 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+void Stg_near_mode2_run(StgRec *obj) {
     PS1_FN(StgFn, D_801178B0[obj->state])(obj);
 }
 
@@ -1430,8 +1432,9 @@ void func_80102CE0(StgRec *obj) {
 
 extern u32 D_80117994[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80117994 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
-void func_80102DA4(StgRec *obj) {
+/* Mode 6 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): the mode Stg_near_selected_mode_set picks for kind 0x34 when the player selects the actor.
+ * Runs the state handler of a stage record: calls the function that the table D_80117994 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+void Stg_near_mode6_run(StgRec *obj) {
     PS1_FN(StgFn, D_80117994[obj->sub.cnt])(obj);
 }
 
@@ -1503,8 +1506,9 @@ void func_80102F84(StgRec *r) {
 
 extern u32 D_801179AC[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_801179AC holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
-void func_80102FE8(StgRec *obj) {
+/* Mode 7 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): the mode Stg_near_selected_mode_set picks for kind 0x11 when the player selects the actor.
+ * Runs the state handler of a stage record: calls the function that the table D_801179AC holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+void Stg_near_mode7_run(StgRec *obj) {
     PS1_FN(StgFn, D_801179AC[obj->sub.cnt])(obj);
 }
 
@@ -1607,8 +1611,9 @@ void func_8010331C(StgRec *r) {
 
 extern u32 D_801179C0[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_801179C0 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
-void func_801033F0(StgRec *obj) {
+/* Mode 8 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): the mode Stg_near_selected_mode_set picks for kind 0x49 when the player selects the actor.
+ * Runs the state handler of a stage record: calls the function that the table D_801179C0 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+void Stg_near_mode8_run(StgRec *obj) {
     PS1_FN(StgFn, D_801179C0[obj->sub.cnt])(obj);
 }
 

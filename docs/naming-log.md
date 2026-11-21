@@ -7307,3 +7307,6 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
   families tool's 4-word floor, so it keeps `func_` in every overlay.
 - Mode 0, the rest: `Stg_idle_action_end`, and the helper `Stg_near_action_anim` (18 copies each). The state 3 animation-end wait
   (`func_80104F78` in st0a) belongs to a family with two copies in some units, so it keeps `func_`.
+- The dispatchers of modes 1, 2, 6, 7 and 8 (18 copies each): `Stg_near_mode1_run` .. `Stg_near_mode8_run`, names that spell the mode
+  number while the modes' meanings are open (modes 6, 7, 8 are the ones `Stg_near_selected_mode_set` picks for kinds 0x34, 0x11, 0x49).
+  Modes 4 and 5 keep `func_`: their tables start with the same family (two copies per unit), so the per-overlay mapping was not run.
