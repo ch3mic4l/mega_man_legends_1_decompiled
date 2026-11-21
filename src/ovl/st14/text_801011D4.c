@@ -535,8 +535,8 @@ void func_80102368(StgRec *arg0);
  * position, heading + 0x800), starts the effect func_80048EA4 with sound 0x176, sets f0E = 8, f09 = 2 and D_800C1CA4 = 1 (not when the player kind is already 3). In the other
  * stages it picks the table by the sign of f0F and applies the saved offsets D_800C1CAA, CA6 and CA8 to f38.y. The object is unidentified, so it keeps its address name. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C builds byte-identical (at commit 372abf016) only through devices: the unused pad[4] that sizes the frame (frame-pad), D_800C1CA4's address held in `flag` across func_80042238, func_80048EA4 and func_8001A050 for the store at the end of the standing arm (addr-across-call), the raw `(u8 *)obj + 0x2C` pointer held across the calls (D7) and the narrow copy w2 of v for the halfword store (a narrow copy, refused 2026-11-01; outside the 2026-11-16 style-device classes). Kept as the PC body, the PS1 build is INCLUDE_ASM; functest st14_func_80101F2C (src/pc/functest/st14_func_80101F2C.c, model entryinit.h) is registered. */
-void func_80101F2C(StgRec *obj) {
+/* FUNCTIONAL: this C builds byte-identical (at commit 372abf016) only through devices: the unused pad[4] that sizes the frame (frame-pad), D_800C1CA4's address held in `flag` across func_80042238, func_80048EA4 and func_8001A050 for the store at the end of the standing arm (addr-across-call), the raw `(u8 *)obj + 0x2C` pointer held across the calls (D7) and the narrow copy w2 of v for the halfword store (a narrow copy, refused 2026-11-01; outside the 2026-11-16 style-device classes). Kept as the PC body, the PS1 build is INCLUDE_ASM; functest st14_Stg_init_entry_object (src/pc/functest/st14_Stg_init_entry_object.c, model entryinit.h) is registered. */
+void Stg_init_entry_object(StgRec *obj) {
     PL_WORK *pl;
     u8 *p2c;
     s16 w; /* narrow copy of D_800C1CAA: loaded once and stored from the same register */
@@ -679,7 +679,7 @@ void func_80101F2C(StgRec *obj) {
     func_80102368(obj);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80101F2C);
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", Stg_init_entry_object);
 #endif
 
 void func_80051B68(u8 *, s32, s32, u32);

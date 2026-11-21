@@ -22,3 +22,4 @@ Stg_bounce_update = 0x80106E00; // type:func
 Stg_turn_pick_weighted = 0x80107B60; // type:func
 Stg_watch_update = 0x801012CC; // type:func
 Stg_spawn_pass = 0x80104B38; // type:func
+Stg_init_entry_object = 0x80101F2C; // type:func
