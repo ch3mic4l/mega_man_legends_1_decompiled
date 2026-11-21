@@ -2372,7 +2372,7 @@ void func_8011072C(StgRec *obj) {
 }
 
 extern u32 D_80131F38[];
-void func_801110B4(StgRec *arg0, s32 arg1);
+void Stg_gunner_fire_shot(StgRec *arg0, s32 arg1);
 
 /* The timer words at record +0x1D8 (f1D8, f1DA, f1DC, f1DE) as one view: the original reaches f1DA..f1DE through a pointer kept in s1 (f1D8 itself is
  * stored both ways), so the three states below go through this view and the first and the last through the record. */
@@ -2409,7 +2409,7 @@ void Stg_gunner_attack_step(StgRec *rec) {
                 if ((s8)rec->f0E == 1) {
                     if (rec->fA6 != 4) {
                         if (t->f4 == 0) {
-                            func_801110B4(rec, 0);
+                            Stg_gunner_fire_shot(rec, 0);
                             t->f4 = 4 - (rec->f03 & 0xF);
                         } else {
                             t->f4 = t->f4 - 1;
@@ -2437,7 +2437,7 @@ void Stg_gunner_attack_step(StgRec *rec) {
                 } else if ((s8)rec->f0E == 1) {
                     if (t->f2 != 0) {
                         if (t->f4 == 0) {
-                            func_801110B4(rec, 1);
+                            Stg_gunner_fire_shot(rec, 1);
                             t->f4 = 3;
                         } else {
                             t->f4 = t->f4 - 1;
@@ -2483,16 +2483,16 @@ void Stg_gunner_attack_step(StgRec *rec) {
                         if (cnt != 1) {
                             if (t->f4 == 0) {
                                 func_8001A050(0x1C2, &rec->pos);
-                                func_801110B4(rec, 2);
+                                Stg_gunner_fire_shot(rec, 2);
                                 t->f2 = (u16)t->f2 - 1;
                                 t->f6 = t->f6 + 1;
-                                func_801110B4(rec, 2);
+                                Stg_gunner_fire_shot(rec, 2);
                                 t->f2 = (u16)t->f2 - 1;
                                 t->f6 = t->f6 + 1;
-                                func_801110B4(rec, 2);
+                                Stg_gunner_fire_shot(rec, 2);
                                 t->f2 = (u16)t->f2 - 1;
                                 t->f6 = t->f6 + 1;
-                                func_801110B4(rec, 2);
+                                Stg_gunner_fire_shot(rec, 2);
                                 t->f4 = 0x1E;
                                 t->f6 = t->f6 + 1;
                                 t->f2 = (u16)t->f2 - 1;
@@ -2713,13 +2713,10 @@ void func_80110F54(StgRec *rec) {
     rec->f1D8--;
 }
 
-/* Takes a record from func_80031518 and, if one is returned, sets kind 3, f2 1, f4 0 and fF
- * (0x10 after func_8001A050(0x1BE, pos) when mask 2 of value is clear, else 9). It computes cos
- * and sin of f56 plus an angle (0x800 plus a value from f6A of the tail at +0x348 by f03 & 0xF
- * when the low byte of value is 0, 0x800 when it is 1, else D_80131F54[f1DE]). It then places the
- * record at f180[0] (fF 0x10) or f180[1], runs func_8002FFC4 and sets PL_WORK fC4 from them,
- * ending in func_80030EE8(rec, &fC4, 0x30) or func_80030968(rec, player, 0x14, 0, 0xFF). */
-void func_801110B4(StgRec *obj, s32 value) {
+/* Fires one gunner shot: takes a kind 3 record from func_80031518, aims it from the gun point f180[0] or f180[1] on f56
+ * plus an angle chosen by `pattern` (0 single, 1 burst, 2 volley), with sound 0x1BE unless mask 2 of `pattern`, and
+ * starts it toward the player. Called by Stg_gunner_attack_step. Also in st1d. */
+void Stg_gunner_fire_shot(StgRec *obj, s32 value) {
     PL_WORK *pl;
     StgBurst *o;
     StgBurst *tmp;

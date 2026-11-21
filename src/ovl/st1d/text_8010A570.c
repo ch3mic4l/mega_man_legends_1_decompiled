@@ -885,7 +885,7 @@ void func_8010C024(StgRec *rec) {
 }
 
 extern u32 D_80114DE4[];
-void func_8010C9AC(StgRec *rec, s32 mode);
+void Stg_gunner_fire_shot(StgRec *rec, s32 mode);
 
 /* The gunner's attack state (entry 2 of its f09 table): turns to the player and walks (f0B 0), runs the pattern pick
  * (Stg_gunner_pick_attack by f03), then fires by f0B: 1 single shots while the animation runs, 2 a timed burst,
@@ -922,7 +922,7 @@ void Stg_gunner_attack_step(StgRec *rec) {
                     if (rec->fA6 != 4) {
                         k1 = *(s8 *)&rec->f1DC;
                         if (k1 == 0) {
-                            func_8010C9AC(rec, 0);
+                            Stg_gunner_fire_shot(rec, 0);
                             rec->f1DC = 4 - (rec->f03 & 0xF);
                         } else {
                             rec->f1DC = k1 - 1;
@@ -952,7 +952,7 @@ void Stg_gunner_attack_step(StgRec *rec) {
                     if (e->f2 != 0) {
                         nx = e->f4;
                         if (nx == 0) {
-                            func_8010C9AC(rec, 1);
+                            Stg_gunner_fire_shot(rec, 1);
                             e->f4 = 3;
                         } else {
                             e->f4 = nx - 1;
@@ -996,16 +996,16 @@ void Stg_gunner_attack_step(StgRec *rec) {
                         if (t3 != 1) {
                             if (e->f4 == 0) {
                                 func_8001A050(0x1C2, &rec->pos);
-                                func_8010C9AC(rec, 2);
+                                Stg_gunner_fire_shot(rec, 2);
                                 e->f2--;
                                 e->f6 = e->f6 + 1;
-                                func_8010C9AC(rec, 2);
+                                Stg_gunner_fire_shot(rec, 2);
                                 e->f2--;
                                 e->f6 = e->f6 + 1;
-                                func_8010C9AC(rec, 2);
+                                Stg_gunner_fire_shot(rec, 2);
                                 e->f2--;
                                 e->f6 = e->f6 + 1;
-                                func_8010C9AC(rec, 2);
+                                Stg_gunner_fire_shot(rec, 2);
                                 e->f4 = 0x1E;
                                 e->f6 = e->f6 + 1;
                                 e->f2--;
@@ -1228,14 +1228,10 @@ void func_8010C84C(StgRec *r) {
     r->f1D8 = r->f1D8 - 1;
 }
 
-/* Spawns a burst object. len = SquareRoot0(f80), o = func_80031518(); when non-NULL sets kind 3,
- * f2 = 1, f4 = 0, and fF = 0x10 with sound 0x1BE (mask 0x02 of mode clear) or fF = 9. The angle is
- * f56 + 0x800 plus a sub.f6A jitter by f03 & 0xF (mode low byte 0), f56 + 0x800 (1), or f56 +
- * D_80114E00[byte at +0x1DE] (else), giving rcos/rsin. With fF == 0x10, o starts at f180[0], moves
- * by func_8002FFC4 (0x550), pl->fC4 gets the offset by sin/cos * len, func_80030EE8(o, &pl->fC4,
- * 0x30) and return; otherwise o starts at f180[1], pl->fC4 is offset by (f6A & 0x3FF) + 0x80 and
- * func_80030968(o, pl, 0x14, 0, 0xFF) runs. */
-void func_8010C9AC(StgRec *rec, s32 mode) {
+/* Fires one gunner shot: takes a kind 3 record from func_80031518, aims it from the gun point f180[0] or f180[1] on f56
+ * plus an angle chosen by `pattern` (0 single, 1 burst, 2 volley), with sound 0x1BE unless mask 2 of `pattern`, and
+ * starts it toward the player. Called by Stg_gunner_attack_step. Also in st1a. */
+void Stg_gunner_fire_shot(StgRec *rec, s32 mode) {
     PL_WORK *pl;
     StgBurst *o;
     StgBurst *tmp;
