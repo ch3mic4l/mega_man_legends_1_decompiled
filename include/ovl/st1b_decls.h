@@ -429,7 +429,7 @@ void Flutter_update_facing_dialogue_actor(ObjHdr *h);
 void Flutter_init_facing_dialogue_actor(u8 *h);
 void func_80106A34(u8 *arg0);
 void func_80106A54(StgRec *);
-void func_80106AB0(StgRec *arg0);
+void Stg_start_animation_14(StgRec *arg0);
 void func_80106AFC(StgRec *arg0);
 void func_80106B48(StgRec *arg0);
 void func_80106B94(StgRec *arg0);
