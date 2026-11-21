@@ -972,7 +972,7 @@ static const struct {
     {"st03_func_8010E300", functest_st03_func_8010E300},
     {"st03_Stg_leash_obj_init", functest_st03_Stg_leash_obj_init},
     {"st05_func_8011A87C", functest_st05_func_8011A87C},
-    {"st05_func_8011DE74", functest_st05_func_8011DE74},
+    {"st05_St05_init_kind9_scene_actor", functest_st05_St05_init_kind9_scene_actor},
     {"st1c_Stg_near_actor_init", functest_st1c_Stg_near_actor_init},
     {"st05_St05_init_landing_actor", functest_st05_St05_init_landing_actor},
     {"st05_St05_step_scene_actor_intro", functest_st05_St05_step_scene_actor_intro},

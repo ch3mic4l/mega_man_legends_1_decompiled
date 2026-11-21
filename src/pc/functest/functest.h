@@ -993,7 +993,7 @@ void functest_st09_func_801131FC(void);
 void functest_st03_func_8010E300(void);
 void functest_st03_Stg_leash_obj_init(void);
 void functest_st05_func_8011A87C(void);
-void functest_st05_func_8011DE74(void);
+void functest_st05_St05_init_kind9_scene_actor(void);
 void functest_st1c_Stg_near_actor_init(void);
 void functest_st05_St05_init_landing_actor(void);
 void functest_st05_St05_step_scene_actor_intro(void);

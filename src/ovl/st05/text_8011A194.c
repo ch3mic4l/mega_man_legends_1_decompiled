@@ -2597,12 +2597,11 @@ PS1_LAYOUT(St05Kind9Rec, 0x528);
 STATIC_ASSERT(STG_OFF(St05Kind9Rec, linked_slot) == 0x520, st05_kind9_link);
 STATIC_ASSERT(STG_OFF(St05Kind9Rec, draw_enabled) == 0x524, st05_kind9_draw);
 
-/* Set-up step of st05 kind 9: clears its motion fields, sets f56 = f0C * 0x10, scale and colour, f10
- * (D_80131B04) and the ground height (func_80048E6C), starts animation row 0 of D_80131A70 (func_800322A8), keeps in +0x520 the
- * last D_8009F108 pool slot with mask 0x01 and kind 0x2A, clears +0x524 and D_8013807C, stores itself in D_80138088 and steps f08.
- * Calls func_8002F9C4(obj, NULL) first. */
+/* Places the kind 9 actor on the ground and starts its opening animation.
+ * Records the live kind 0x2A slot for later animation steps and clears
+ * the draw flag before publishing the actor as the current owner. */
 /* FAKEMATCH(F1, edited body): one-statement loop keeps the draw flag clear before the owner store (ruling 2026-11-18). */
-void func_8011DE74(StgRec *obj) {
+void St05_init_kind9_scene_actor(StgRec *obj) {
     s32 ground;
     /* NEEDED (formlint): local `slot`: s16 -> s32: 27 differing lines, size 352 -> 324 B. */
     s16 slot; /* a signed halfword, as in the original: an s32 pool index changes the loop code; asm: `sll v0,a0,16; sra v0,v0,16` narrows the counter (a0/v0) that an addiu steps */
