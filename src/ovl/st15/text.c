@@ -371,7 +371,7 @@ void St15_cue_switch_actors_and_transition(StgRec *scene) {
 void func_8002EE90(s32, s32);
 s32 func_8005382C(s32, u32, s32);
 void Moji_work_stop_all(void);
-void Moji_format_scene_clock(void);
+void func_80067B7C(void);
 extern s16 D_80098A72;
 extern u32 D_8008CE90;
 extern u8 D_800BBA90[];
@@ -382,7 +382,7 @@ extern u16 D_800C0C2A;
 /* Switch on f05, with the word at +0xC as a timer that is incremented at the end.
  * 0: if D_80098A72 == 0: D_800BBA90[0] &= 0xFC, D_800BBAC8 |= 3, func_8002EE90(0x56, 0x80), func_80017C30(2), timer = 0, f05++.
  * 1: timer == 0x12C: func_80017C30(0xA), f05++.
- * 2: if D_80098A72 == 0: byte at D_800BBA90 + 0x38 &= 0xFC, D_800BBB00 |= 3, func_80017C30(2), timer = 0, f05++, Moji_format_scene_clock(), func_8005382C(0, D_8008CE90, -1).
+ * 2: if D_80098A72 == 0: byte at D_800BBA90 + 0x38 &= 0xFC, D_800BBB00 |= 3, func_80017C30(2), timer = 0, f05++, func_80067B7C(), func_8005382C(0, D_8008CE90, -1).
  * 3: timer == 0x12C: f05++. 4: timer == 0x5DC or D_800C0C2A & 8: func_80017C30(0xB), f05++.
  * 5: if D_80098A72 == 0: f04++, Moji_work_stop_all(). */
 void func_801008BC(StgRec *r) {
@@ -412,7 +412,7 @@ void func_801008BC(StgRec *r) {
             func_80017C30(2);
             STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
             r->f05++;
-            Moji_format_scene_clock();
+            func_80067B7C();
             func_8005382C(0, D_8008CE90, -1);
         }
         break;
