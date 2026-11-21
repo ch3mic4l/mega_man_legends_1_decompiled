@@ -2730,7 +2730,7 @@ extern u8 D_80118340[];
 void func_80109BEC(StgRec *rec) {
     StgSubTail *t;
     u8 *row = D_80118350[0];
-    s32 sel = D_80118340[rand() & 0xF];
+    u8 sel = D_80118340[rand() & 0xF];
 
     t = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout */
     switch (sel) {
