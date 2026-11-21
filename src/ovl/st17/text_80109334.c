@@ -844,7 +844,7 @@ void func_8010BE04(StgRec *arg0);
  * and trigger func_8010BE04 or a random transition through func_8010B58C/func_8010B5DC.
  * The object kind is not identified. */
 void func_8010A9CC(StgRec *obj) {
-    StgTabRec *t = (StgTabRec *)obj->f4E0; /* PS1-layout */
+    StgSpawnCur *t = (StgSpawnCur *)((u8 *)obj + 0x4E0); /* PS1-layout */
     s16 orbit_angle;
     /* NEEDED (formlint plain variants): local heading: u16 -> u32: 1 differing lines. local
      * heading: u16 -> s32: 1 differing lines.
@@ -856,7 +856,7 @@ void func_8010A9CC(StgRec *obj) {
     obj->f56 = heading;
     t->f00 = orbit_angle;
     obj->pos.x = (s16) ((u32) (rsin((s32) orbit_angle) * 7) >> 3);
-    obj->pos.y = t->f0A - 0x800;
+    obj->pos.y = t->pos.y - 0x800;
     obj->pos.z = (s16) ((u32) (rcos((s32) t->f00) * 7) >> 3);
     obj->f1C = (u32)(s32)obj->pos.x << 0x10;
     obj->f20 = (u32)(s32)obj->pos.y << 0x10;
