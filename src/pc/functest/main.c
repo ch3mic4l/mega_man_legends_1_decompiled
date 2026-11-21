@@ -186,7 +186,7 @@ static const struct {
     {"func_80031618", functest_func_80031618},
     {"func_8001DCD0", functest_func_8001DCD0},
     {"func_80039820", functest_func_80039820},
-    {"st00_func_80117740", functest_st00_func_80117740},
+    {"st00_Stg_spawn_effect_rows", functest_st00_Stg_spawn_effect_rows},
     {"func_80031AA4", functest_func_80031AA4},
     {"func_80031D5C", functest_func_80031D5C},
     {"Load_screen_quads_init", functest_Load_screen_quads_init},

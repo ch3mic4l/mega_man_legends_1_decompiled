@@ -588,7 +588,7 @@ void func_80114838(StgRec *rec, u8 *ent);
 void func_801148F4(StgRec *rec, u8 *ent);
 void func_80114A34(StgRec *rec, u8 *ent);
 extern u8 D_8009F108[];
-void func_80114AAC(StgRec *rec, u8 *ent);
+void Stg_step_area_clear_dialog(StgRec *rec, u8 *ent);
 void func_80114C88(StgRec *rec, u8 *ent);
 void func_80114D90(StgRec *rec, u8 *ent);
 void func_80114E98(StgRec *rec, u8 *ent);
@@ -626,7 +626,7 @@ void func_80117368(StgFx *a);
 void func_801174CC(StgFx *a);
 void func_80117538(StgFx *h);
 void func_80117558(ObjHdr *a);
-void func_80117740(StgFx *a);
+void Stg_spawn_effect_rows(StgFx *a);
 void func_801175C4(StgFx *a);
 /* Steps the effect along the 4-byte rows of D_8011CDCC (row f0A: {f22, f1E step, duration, f24 step}): f20 moves by the signed byte f0E, f1E and
  * f24 by the row's steps, f22 is the row's; when the duration f09 runs out, f0A takes the next row, its duration is loaded and a duration of 0 advances f08. */

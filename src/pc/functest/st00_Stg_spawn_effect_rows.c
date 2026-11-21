@@ -1,6 +1,6 @@
-/* Equivalence test of `func_80117740` of the st00 overlay (MATCHING since m7-farmperm3) (src/ovl/st00/text.c; the C symbol of the PC build is st00__func_80117740):
+/* Equivalence test of `Stg_spawn_effect_rows` of the st00 overlay (MATCHING since m7-farmperm3) (src/ovl/st00/text_80111718.c; the C symbol of the PC build is st00__Stg_spawn_effect_rows):
  * the effect burst that `func_801175C4` runs every fourth call. The expectation comes from the original asm, read instruction by instruction
- * (func_80117740.s of the matching build's split):
+ * (Stg_spawn_effect_rows.s of the matching build's split):
  *
  *   - the loop counter i (a halfword, 0..0x17) takes a record from `func_80031618` (the pool of 64 records of 0x48 bytes at D_800A3B40, in-use
  *     bits D_80098838[0..1], bit 31 - n = slot n of the bank) each pass; a missing record (v0 == 0) skips the pass before any rand() call;
@@ -29,7 +29,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void st00__func_80117740(void *a);
+void st00__Stg_spawn_effect_rows(void *a);
 
 #define POOL_OFF 0x000A3B40u /* the data symbol D_800A3B40: 64 records of 0x48 bytes */
 #define BITS_OFF 0x00098838u /* D_80098838: two in-use words */
@@ -92,7 +92,7 @@ static int asm_alloc(u8 *img, u32 bits[2]) {
     return -1;
 }
 
-/* the asm of func_80117740; `rnd` draws from the generator seeded alike. Returns the number of records taken. */
+/* the asm of Stg_spawn_effect_rows; `rnd` draws from the generator seeded alike. Returns the number of records taken. */
 static int asm_model(u8 *img, u32 bits[2], const u8 *eff, const u8 *tbl, int (*rnd)(void)) {
     int i, n = 0;
     for (i = 0; i < 0x18; i++) {
@@ -103,41 +103,42 @@ static int asm_model(u8 *img, u32 bits[2], const u8 *eff, const u8 *tbl, int (*r
             continue;
         n++;
         e = img + off;
-        e[0] = 3;
-        e[2] = 4;
-        e[0xC] = 4;
-        e[0xD] = 1;
-        e[3] = 0;
+        e[0] = 3; /* PS1-layout */
+        e[2] = 4; /* PS1-layout */
+        e[0xC] = 4; /* PS1-layout */
+        e[0xD] = 1; /* PS1-layout */
+        e[3] = 0; /* PS1-layout */
         if (i < 12) {
             A = (u32)rnd();
-            wr16(e + 0x20, (u16)(rd16(eff + 0x20) + ((A & 0xF) - 0x40) - 7));
+            wr16(e + 0x20 /* PS1-layout */, (u16)(rd16(eff + 0x20) + ((A & 0xF) - 0x40) - 7)); /* PS1-layout */
             B = (u32)rnd();
-            e[0xE] = (u8)(7 - (B & 0xF));
+            e[0xE] = (u8)(7 - (B & 0xF)); /* PS1-layout */
         } else {
             A = (u32)rnd();
-            wr16(e + 0x20, (u16)(rd16(eff + 0x20) + (A & 0xF) + 0x40 - 7));
+            wr16(e + 0x20 /* PS1-layout */, (u16)(rd16(eff + 0x20) + (A & 0xF) + 0x40 - 7)); /* PS1-layout */
             B = (u32)rnd();
-            e[0xE] = (u8)((B & 7) + 8);
+            e[0xE] = (u8)((B & 7) + 8); /* PS1-layout */
         }
         C = (u32)rnd();
-        wr16(e + 0x1C, (u16)(rd16(eff + 0x1C) + (u32)(i % 12) * 64 + 0x40 + (C & 0x3F) - 0x180 - 0x1F));
-        wr16(e + 0x1E, rd16(eff + 0x1E));
-        wr32(e + 0x14, 0x3D48002Eu);
-        wr32(e + 0x18, 0x2E403028u);
-        e[0x22] = tbl[0];
-        e[0x23] = 0;
+        wr16(e + 0x1C /* PS1-layout */, (u16)(rd16(eff + 0x1C) + (u32)(i % 12) * 64 + 0x40 + (C & 0x3F) - 0x180 - 0x1F)); /* PS1-layout */
+        wr16(e + 0x1E /* PS1-layout */, rd16(eff + 0x1E)); /* PS1-layout */
+        wr32(e + 0x14, 0x3D48002Eu); /* PS1-layout */
+        wr32(e + 0x18, 0x2E403028u); /* PS1-layout */
+        e[0x22] = tbl[0]; /* PS1-layout */
+        e[0x23] = 0; /* PS1-layout */
         D = (u32)rnd();
-        wr16(e + 0x24, (u16)((D & 7) + 0x1D));
-        e[8] = 0;
+        wr16(e + 0x24, (u16)((D & 7) + 0x1D)); /* PS1-layout */
+        e[8] = 0; /* PS1-layout */
         E = (u32)rnd();
-        e[0xA] = 0;
-        e[9] = (u8)(tbl[2] + (E & 3));
+        e[0xA] = 0; /* PS1-layout */
+        e[9] = (u8)(tbl[2] + (E & 3)); /* PS1-layout */
     }
     return n;
 }
 
 static int model_rnd(void) {
-    return psyq_rand();
+    int value = psyq_rand();
+    return value;
 }
 
 static void run_case(const char *what, u32 seed, u32 b0, u32 b1, u16 x, u16 y, u16 z, u8 t0, u8 t2) {
@@ -150,9 +151,9 @@ static void run_case(const char *what, u32 seed, u32 b0, u32 b1, u16 x, u16 y, u
 
     fill_pool();
     memset(eff, 0x5A, 0x40);
-    wr16(eff + 0x1C, x);
-    wr16(eff + 0x1E, y);
-    wr16(eff + 0x20, z);
+    wr16(eff + 0x1C, x); /* PS1-layout */
+    wr16(eff + 0x1E, y); /* PS1-layout */
+    wr16(eff + 0x20, z); /* PS1-layout */
     ps1ram[TBL_OFF] = t0;
     ps1ram[TBL_OFF + 1] = 0x77;
     ps1ram[TBL_OFF + 2] = t2;
@@ -173,13 +174,13 @@ static void run_case(const char *what, u32 seed, u32 b0, u32 b1, u16 x, u16 y, u
 
     /* the call */
     psyq_srand(seed);
-    st00__func_80117740(eff);
+    st00__Stg_spawn_effect_rows(eff);
     for (k = 0; k < TAIL; k++)
         tail_got[k] = psyq_rand();
 
     /* the generator's state after the call: the draws that follow are the model's (no draw for a pass whose allocation fails) */
     if (memcmp(tail_got, tail_model, sizeof(tail_got)) != 0)
-        fprintf(stderr, "st00 func_80117740 (%s, seed %u): the generator's state after the call differs (next draw 0x%X, want 0x%X)\n", what, seed,
+        fprintf(stderr, "st00 Stg_spawn_effect_rows (%s, seed %u): the generator's state after the call differs (next draw 0x%X, want 0x%X)\n", what, seed,
                 (unsigned)tail_got[0], (unsigned)tail_model[0]);
     FT_CHECK(memcmp(tail_got, tail_model, sizeof(tail_got)) == 0);
 
@@ -187,7 +188,7 @@ static void run_case(const char *what, u32 seed, u32 b0, u32 b1, u16 x, u16 y, u
     if (!ok) {
         for (k = 0; k < sizeof(shadow); k++)
             if (pool()[k] != shadow[k]) {
-                fprintf(stderr, "st00 func_80117740 (%s, seed %u): the asm's passes: first difference at pool offset 0x%X (slot %u +0x%X): got 0x%02X, want 0x%02X\n",
+                fprintf(stderr, "st00 Stg_spawn_effect_rows (%s, seed %u): the asm's passes: first difference at pool offset 0x%X (slot %u +0x%X): got 0x%02X, want 0x%02X\n",
                         what, seed, k, k / REC, k % REC, pool()[k], shadow[k]);
                 break;
             }
@@ -218,14 +219,14 @@ static void run_case(const char *what, u32 seed, u32 b0, u32 b1, u16 x, u16 y, u
     ok = 1;
     for (k = 0; k < NREC; k++) {
         const u8 *r = pool() + k * REC;
-        int fresh = r[0] == 3 && r[2] == 4 && r[0xC] == 4 && r[0xD] == 1 && rd32(r + 0x14) == 0x3D48002Eu && rd32(r + 0x18) == 0x2E403028u;
+        int fresh = r[0] == 3 && r[2] == 4 && r[0xC] == 4 && r[0xD] == 1 && rd32(r + 0x14) == 0x3D48002Eu && rd32(r + 0x18) == 0x2E403028u; /* PS1-layout */
         int was_free = !((((k < 32 ? b0 : b1) >> (31 - (k & 31))) & 1));
         int used_now = (((k < 32 ? got0 : got1) >> (31 - (k & 31))) & 1);
         if (was_free && used_now) {
             /* a taken record, the order-th taken: the first free slots in order */
             u32 i = order;
-            s32 dz = (s32)(u16)(rd16(r + 0x20) - z);
-            s32 dx = (s32)(u16)(rd16(r + 0x1C) - x);
+            s32 dz = (s32)(u16)(rd16(r + 0x20) - z); /* PS1-layout */
+            s32 dx = (s32)(u16)(rd16(r + 0x1C) - x); /* PS1-layout */
             u32 col = (i % 12) * 64;
             u32 dxo = (col + 0x40 - 0x180 - 0x1F) & 0xFFFF; /* the offset plus a draw of 0..0x3F */
             order++;
@@ -233,17 +234,17 @@ static void run_case(const char *what, u32 seed, u32 b0, u32 b1, u16 x, u16 y, u
             if (!fresh) ok = 0;
             if (i < 12) {
                 if (!(((u16)dz) >= (u16)(-0x47) && ((u16)dz) <= (u16)(-0x38))) ok = 0;
-                if (!(r[0xE] >= 0xF8 || r[0xE] <= 7)) ok = 0;
+                if (!(r[0xE] >= 0xF8 || r[0xE] <= 7)) ok = 0; /* PS1-layout */
             } else {
                 if (!(dz >= 0x39 && dz <= 0x48)) ok = 0;
-                if (!(r[0xE] >= 8 && r[0xE] <= 15)) ok = 0;
+                if (!(r[0xE] >= 8 && r[0xE] <= 15)) ok = 0; /* PS1-layout */
             }
             if (!((((u32)dx - dxo) & 0xFFFFu) <= 0x3F)) ok = 0;
-            if (rd16(r + 0x1E) != y) ok = 0;
-            if (r[0x22] != t0 || r[0x23] != 0) ok = 0;
-            if (rd16(r + 0x24) < 0x1D || rd16(r + 0x24) > 0x24) ok = 0;
-            if (r[8] != 0 || r[0xA] != 0) ok = 0;
-            if ((u8)(r[9] - t2) > 3) ok = 0;
+            if (rd16(r + 0x1E) != y) ok = 0; /* PS1-layout */
+            if (r[0x22] != t0 || r[0x23] != 0) ok = 0; /* PS1-layout */
+            if (rd16(r + 0x24) < 0x1D || rd16(r + 0x24) > 0x24) ok = 0; /* PS1-layout */
+            if (r[8] != 0 || r[0xA] != 0) ok = 0; /* PS1-layout */
+            if ((u8)(r[9] - t2) > 3) ok = 0; /* PS1-layout */
         } else {
             /* an untouched record (used before or not taken): all its bytes are the sentinel's */
             u32 j;
@@ -256,7 +257,7 @@ static void run_case(const char *what, u32 seed, u32 b0, u32 b1, u16 x, u16 y, u
     FT_CHECK(taken == n_model);
 }
 
-void functest_st00_func_80117740(void) {
+void functest_st00_Stg_spawn_effect_rows(void) {
     static const u32 SEEDS[] = {1u, 0x1234u, 0xDEADBEEFu};
     static const struct {
         u16 x, y, z;
