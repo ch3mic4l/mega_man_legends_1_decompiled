@@ -664,7 +664,7 @@ void Stg_init_actor_record(StgRec *actor) {
     actor->f00 |= 2;
     actor->f0F = actor->f03 & 0xF;
     group = (u8 *)actor + 0x348; /* PS1-layout: the group at +0x348 */
-    tmr = (StgTmr *)((u8 *)actor + 0x1D8); /* PS1-layout: the state timer record at +0x1D8, taken up front like the group, as the sibling steps do (func_8010BAEC, Stg_gunner_attack_step) */
+    tmr = (StgTmr *)((u8 *)actor + 0x1D8); /* PS1-layout: the state timer record at +0x1D8, taken up front like the group, as the sibling steps do (Stg_gunner_update, Stg_gunner_attack_step) */
     func_8002F9C4((u8 *)actor, (u8 *)actor + 0xF); /* PS1-layout: the address of f0F as a byte pointer */
     actor->f158 = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0); /* f15E is set again below */
@@ -699,15 +699,12 @@ void Stg_init_actor_record(StgRec *actor) {
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", Stg_init_actor_record);
 #endif
 
-/* Per frame. Sets or clears mask 0x10 of tail f6C from func_8003648C and counts tail f66 down. A
- * nonzero damage step (tail f08 & 0x00FFFFFF) lowers f6E; if it is then <= 0, starts animation 9
- * with f09 = 5, otherwise tail f66 accumulates and either sound 0xA2 with f09 = 4 and state 0
- * (mask 0x04 of f6C clear and f66 >= byte [9] of the D_80098844 record * 0x10) or sound 0xA0 with
- * f09 = 3 unless f09 is 2 or 4; f15E = 0x7FFF. Then D_80114DCC[f09](rec), func_80032488, tail f60
- * = func_8004B414, pos.y and f20 from func_80048E6C, a f56/f5E test that sets f0C to 0 or 1 (when
- * mask 0x08 of f6C is set, f09 != 1 and mask 0xF00 of f60), func_8002C8CC when mask 0x02 of f00 is
- * set, and a func_800341BC effect at f180[0] when mask 0x08 of f6C is set. */
-void func_8010BAEC(StgRec *rec) {
+/* Slot 1 (the per-frame update) of the gunner's mode table (st1d D_80114DC0; slot 0 Stg_init_actor_record). Takes the hit damage
+ * at +0x350 from f6E: at 0 or below it goes to Stg_gunner_defeat_bursts (f09 5); else a build-up past 0x10 x descriptor byte 9
+ * sends it to Stg_gunner_recover_to_attack (f09 4, sound 0xA2), a lighter hit to Stg_gunner_face_player (f09 3, sound 0xA0). Then
+ * runs its f09 state (D_80114DCC), steps its animation and ground height, and calls func_8002C8CC (f00 mask 0x02) and the near-
+ * object append func_800341BC (+0x3B4 mask 0x08). */
+void Stg_gunner_update(StgRec *rec) {
     StgActTail *s;
     u32 step;
     u16 t;
