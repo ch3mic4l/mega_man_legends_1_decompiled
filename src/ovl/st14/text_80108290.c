@@ -2542,7 +2542,7 @@ void Stg_init_lake_group_actor(StgRec *actor) {
     STG_SET_HALF_PAIR(actor->f50, actor->f52, 0, 0);
 }
 
-void func_8010D984(StgRec *, s32);
+void St14_spawn_crossing_fx(StgRec *, s32);
 void func_8010DB28(StgRec *);
 s32 func_8010DEF8(StgRec *);
 extern u32 D_80115C2C[];
@@ -2551,7 +2551,7 @@ extern u32 D_80115C2C[];
  * is set: func_8010DEF8(rec). Calls D_80115C2C[f09](rec). Then cross = 0, and from pos2.x and
  * pos.x: cross = (pos.x >= -0x500) when pos2.x < -0x500; cross = 2 when pos2.x >= -0x2FF and
  * pos.x < -0x2FF; cross = 3 when pos2.x >= 0x101 and pos.x < 0x101; cross = 4 when pos2.x <
- * -0x100 and pos.x >= -0x100 (later tests override earlier). When cross != 0: func_8010D984(rec,
+ * -0x100 and pos.x >= -0x100 (later tests override earlier). When cross != 0: St14_spawn_crossing_fx(rec,
  * cross - 1). When mask 0x01 of f32C is set: func_8010DB28(rec), the halfword at +0xA = 0, and
  * that mask is cleared. Then the halfword at +0x336 counts down when nonzero, and the word at
  * +0x340 = 0. */
@@ -2585,7 +2585,7 @@ void func_8010C830(StgRec *rec) {
         cross = 4;
     }
     if (cross != 0) {
-        func_8010D984(rec, cross - 1);
+        St14_spawn_crossing_fx(rec, cross - 1);
     }
     if (*(u16 *)(sub + 4) /* PS1-layout */ & 1) {
         func_8010DB28(rec);

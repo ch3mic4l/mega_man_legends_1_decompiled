@@ -80,7 +80,7 @@ void func_8003697C(void);
 void func_80039820(void);
 void Camera_reset_behind_player(void);
 void func_80042314(u8 *);
-s32 func_8010EB40(void);
+s32 Stg_spawn_woods_boss(void);
 void func_8003187C(u8 *);
 extern u8 D_80098788;
 extern s8 D_800A395C;

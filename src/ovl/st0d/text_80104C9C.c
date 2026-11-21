@@ -90,7 +90,7 @@ void func_8003697C(void);
 void func_80039820(void);
 void func_80042314(u8 *);
 extern s8 D_800A395C;
-void func_80101034(StgRec *arg0);
+void Stg_finish_boat_shop_repair(StgRec *scene);
 void func_80101110(StgRec *arg0);
 void func_80101548(s32, s32);
 void func_80101118(StgRec *arg0);
@@ -3734,12 +3734,12 @@ typedef struct {
     s8 step;        /* 0x01 */
 } Stg115570Slot;
 PS1_LAYOUT(Stg115570Slot, 2);
-void func_8010B6E8(StgRec *, s32, s8);
+void Stg_draw_slot_pair_spread(StgRec *, s32, s8);
 /* t = func_80036294(f0C). When mask 0x01 of t's first byte is clear, f08++ and return.
  * Otherwise f0F++ while (s8)f0F < 0x40; the halfwords at +0x1C, +0x1E, +0x20 take t's pos.x,
  * pos.y, pos.z, then +0x1C and +0x20 gain rsin / rcos(rot.y & 0xFFF) * 0x1F4 >> 12 and +0x1E
  * loses 0x60. For each of six 2-byte entries at +0x28, when mask 0x01 of its flags is set it
- * calls func_8010B6E8(rec, rot.y & 0xFFF, step) and increments step (back to 0 at 0xD), else
+ * calls Stg_draw_slot_pair_spread(rec, rot.y & 0xFFF, step) and increments step (back to 0 at 0xD), else
  * sets that mask when i < (f0F >> 1). */
 void func_8010B544(StgRec *rec) {
     StgMove *t;
@@ -3767,7 +3767,7 @@ void func_8010B544(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0x1E) -= 0x60; /* PS1-layout */
     do {
         if (base[i].flags & 1) {
-            func_8010B6E8(rec, (u16)t->rot.y & 0xFFF, base[i].step);
+            Stg_draw_slot_pair_spread(rec, (u16)t->rot.y & 0xFFF, base[i].step);
             base[i].step += 1;
             if (base[i].step >= 0xD) {
                 base[i].step = 0;
@@ -3781,7 +3781,7 @@ void func_8010B544(StgRec *rec) {
 
 /* Emit two packets for the effect; the untouched assembly stack halfword is unspecified. */
 #ifdef NON_MATCHING
-void func_8010B6E8(StgRec *rec, s32 angle, s8 steps) {
+void Stg_draw_slot_pair_spread(StgRec *rec, s32 angle, s8 steps) {
     s32 step = steps;
     s32 ang = (s16)angle;
     s32 a = ((u32)angle + 0x400u) & 0xFFF;
@@ -3806,7 +3806,7 @@ void func_8010B6E8(StgRec *rec, s32 angle, s8 steps) {
     Stg_famport_vector_packet(packet, &position, 0x80 - step * 4);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_8010B6E8);
+INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", Stg_draw_slot_pair_spread);
 #endif
 
 extern u32 D_801124E4[];

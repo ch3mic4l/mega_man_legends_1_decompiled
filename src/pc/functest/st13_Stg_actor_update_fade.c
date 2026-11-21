@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
 /* Equivalence test of the former FUNCTIONAL, now MATCHING `Stg_actor_update_fade` (`func_8010DEF4`) of the st13 overlay (src/ovl/st13/text_80104F90.c; the C symbol of the PC build is st13__Stg_actor_update_fade): an actor record's colour fade plus the exit.
  * The asm (func_8010DEF4.s of the matching build's split, 340 bytes), in order, s0 = the record:
- *   - when the signed byte at +0xA6 is 0: halfword +0x382 = 0x20, then func_8010D928(rec) (the FUNCTIONAL C of the overlay, modelled by st13_d928_model.h: its two callees are recording hooks);
+ *   - when the signed byte at +0xA6 is 0: halfword +0x382 = 0x20, then Stg_chase_player_timed(rec) (the FUNCTIONAL C of the overlay, modelled by st13_d928_model.h: its two callees are recording hooks);
  *   - when byte +3 is 2: b0, b1, b2 = bytes +0x64, +0x65, +0x66; halfword 0x15E = (b0 & 0x1F) | ((b1 & 0x1F) << 5) | ((b2 & 0x1F) << 10); the halfword is read back and or-ed with 0xFFFF8000 (bit 15 set);
  *     byte 0x66 = b2 + 1; when the signed byte at 0x66 is >= 0x10: halfword 0x15E = (or-ed halfword) & 0x7FFF, byte 0x66 = 0x10, and when the signed byte at 0x64 is not 0x10: byte 0x64 = it + 4, byte 0x65 = it + 4;
  *   - when the signed byte at +0xA7 is -1: byte +3 == 2: byte +9 = 8, byte +0xA = 0; else byte +0xCA &= 0xFD, halfword +0x44 = 0x50, byte +9 = 0, halfword +0x382 = 0x10, byte +0x386 = 0x3C, byte +0xCB = 0, byte +0xCA |= 0x80.
@@ -170,7 +170,7 @@ typedef struct {
 } Lit;
 
 static const Lit lits[] = {
-    /* A: +0xA6 == 0, state 1, +0xA7 = 0: +0x382 = 0x20 and func_8010D928 runs (state 1: its turn and move calls, no counter); nothing else changes */
+    /* A: +0xA6 == 0, state 1, +0xA7 = 0: +0x382 = 0x20 and Stg_chase_player_timed runs (state 1: its turn and move calls, no counter); nothing else changes */
     {{0, 0, 1, 9, 0x03, 0x55, 0x11, 0x3, 0x1234, 0x7777, 0x4321, 1, 2, 3},
      2, 0x0020, 0x1234, 0x4321, 9, 0x03, 0x55, 0x11, 3, 1, 2, 3},
     /* B: +0xA6 != 0 (negative as a signed byte), +0xA7 = 1: nothing is done */
@@ -191,7 +191,7 @@ static const Lit lits[] = {
     /* G: +0x66 + 1 = 0x80, negative as a signed byte: no limit, bit 15 stays */
     {{1, 0xFE, 2, 9, 0x03, 0x55, 0x11, 3, 0x1234, 0x7777, 0x4321, 5, 6, 0x7F},
      0, 0x7777, 0x1234, 0xFCC5, 9, 0x03, 0x55, 0x11, 3, 5, 6, 0x80},
-    /* H: +0xA6 == 0, +0xA7 = -1, state 1: func_8010D928 runs (two calls), then the exit arm sets +0x382 = 0x10 over the 0x20 */
+    /* H: +0xA6 == 0, +0xA7 = -1, state 1: Stg_chase_player_timed runs (two calls), then the exit arm sets +0x382 = 0x10 over the 0x20 */
     {{0, 0xFF, 1, 9, 0x03, 0x55, 0x11, 3, 0x1234, 0x7777, 0x4321, 1, 2, 3},
      2, 0x0010, 0x0050, 0x4321, 0, 0x03, 0xD5, 0, 0x3C, 1, 2, 3},
 };

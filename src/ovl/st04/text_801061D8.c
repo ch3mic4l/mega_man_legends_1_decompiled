@@ -46,7 +46,7 @@ extern u8 D_800989F8[];
 typedef s32 StgFnR(StgRec *);
 void Stg_area_handler_run(void);
 void func_8010207C(s8);
-void func_80100890(StgRec *arg0);
+void Stg_setup_junk_shop_area(StgRec *arg0);
 void func_80100948(StgRec *arg0);
 void func_8010098C(StgRec *arg0);
 void func_801009D0(StgRec *arg0);
@@ -867,7 +867,7 @@ extern u8 D_800B526D;
 /* Runs a four-state interaction: faces the player, waits for the flag to clear,
  * then restores the saved global values and player flag. Calls the turn and
  * sound helpers and updates the object timer and state. */
-void func_80107264(StgRec *obj) {
+void St04_step_face_player_message(StgRec *obj) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     StgSub64 *tail = (StgSub64 *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 turn;
@@ -942,7 +942,7 @@ void func_80107264(StgRec *obj) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80107264);
+INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", St04_step_face_player_message);
 #endif
 
 

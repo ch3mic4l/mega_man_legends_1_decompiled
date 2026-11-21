@@ -202,7 +202,7 @@ void func_8010CB98(StgRec *rec) {
  * and interpolate its heading; requests animation/state changes and updates
  * the group record. The actor kind and group flag meanings remain unknown. */
 #ifdef NON_MATCHING
-void func_8010CDB0(StgRec *rec) {
+void St14_step_walk_and_turn(StgRec *rec) {
     StgGrp14 *group = (StgGrp14 *)((u8 *)rec + 0x328); /* PS1-layout: the group at 0x328 */
     s32 direction;
 
@@ -326,7 +326,7 @@ void func_8010CDB0(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010CDB0);
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", St14_step_walk_and_turn);
 #endif
 
 
@@ -597,7 +597,7 @@ void func_8010D8FC(StgRec *rec) {
  * func_8001A050(0x195 when bit 0 of arg is set, else 0x192, &pos). The asm body runs on into
  * func_8010D9F8 (its first word stores f38.z), so on the PS1 side both symbols stay asm. */
 #ifdef NON_MATCHING
-void func_8010D984(StgRec *rec, s32 arg) {
+void St14_spawn_crossing_fx(StgRec *rec, s32 arg) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
@@ -617,11 +617,11 @@ void func_8010D984(StgRec *rec, s32 arg) {
     func_8001A050((arg & 1) ? 0x195 : 0x192, &rec->pos);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010D984);
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", St14_spawn_crossing_fx);
 #endif
 
 #ifdef NON_MATCHING
-/* Not a function: the PS1 symbol is the tail of func_8010D984 (whose C above covers it), code that runs on that
+/* Not a function: the PS1 symbol is the tail of St14_spawn_crossing_fx (whose C above covers it), code that runs on that
  * function's s0/s1 and pops its frame. Its only callers are the 16 calls func_8010D9F8(0, k, 1, &p) in func_80102F6C
  * (text_801011D4.c), a stale copy of st0e code meant for st0e's spark ring at the same address. 1.0 is the unchanged game, so the
  * PC build stops here with the missing-function report (pc_hooks.h, pc_hook_stale_tail). */
@@ -2038,7 +2038,7 @@ extern s16 D_800B5206[];
 /* Updates an object that a hit can launch along the player's heading.
  * Steps clamped velocity and flashes the colour while active. On a hit
  * or expiry, starts the effect and releases the record.
- * Same body as st00's func_8010F9F4 (tools/families.py). */
+ * Same body as st00's Stg_step_launched_object_blink_out (tools/families.py). */
 /* FAKEMATCH(frame-pad, edited body): unused local sizes the original frame (2026-11-07). */
 void func_80110130(StgRec *rec) {
     s32 unused_frame[4]; /* unused: the original's frame has these 16 bytes */

@@ -2,16 +2,16 @@
 /* Equivalence test of the FUNCTIONAL `St19_step_phase_02_stage_request` of the st19 overlay (src/ovl/st19/text_801106C4.c; the C symbol of the PC build is st19__St19_step_phase_02_stage_request): the f10 phase handler
  * that sets a sound slot / a flag byte, the camera shake word and the player's saved position.
  * The asm (St19_step_phase_02_stage_request.s of the matching build's split, 0x10C bytes). With f = the signed word at rec + 0x10 and P = the player work at RAM 0xB51B0:
- *   f == 0:    byte D_800B55F8 = 0x89; func_80111C08(0x16); St19_load_stage_request(1, 1)
- *   f == 0xA:  func_80111C08(0x17)          f == 0x32:  byte D_800B55F8 = 0x88          (any other f: nothing yet)
+ *   f == 0:    byte D_800B55F8 = 0x89; Stg_select_script_pair(0x16); St19_load_stage_request(1, 1)
+ *   f == 0xA:  Stg_select_script_pair(0x17)          f == 0x32:  byte D_800B55F8 = 0x88          (any other f: nothing yet)
  *   then       word D_800BC7D4 = (s32)((s16 table D_80118E88)[(u16 at scratchpad+2) & 3] << 16)
  *   if f >= 0x33 (signed):  s16 at P+0x43C += 3;  word at P+0x430 = (s16 at P+0x438) << 16
  *   last       func_80111C6C(P)
  *
  * Expectations. (1) `model()`: the table above on an image of ps1ram, the three callees as **recording doubles** (wraps.h: the generic hook `ft_gen_hook`; a test double of
- * pc_functest only; func_80111C08 is C in the same translation unit, so its double needs FUNCTEST_OVL_DOUBLES; St19_load_stage_request and func_80111C6C are C, FTG_D doubles in wraps.c):
+ * pc_functest only; Stg_select_script_pair is C in the same translation unit, so its double needs FUNCTEST_OVL_DOUBLES; St19_load_stage_request and func_80111C6C are C, FTG_D doubles in wraps.c):
  * one log record per call (pointer arguments as RAM offsets). The C's call log, the whole of ps1ram and the scratchpad must equal the model's.
- * (2) By construction (independent of the model, every case): the last call is func_80111C6C(0xB51B0); func_80111C08 is called only for f == 0 or 0xA; D_800BC7D4 equals the
+ * (2) By construction (independent of the model, every case): the last call is func_80111C6C(0xB51B0); Stg_select_script_pair is called only for f == 0 or 0xA; D_800BC7D4 equals the
  * table entry read straight from RAM, shifted by 16; for f >= 0x33 the halfword at P+0x43C grew by 3; the scratchpad is unchanged.
  * Model-only controls (each must differ from the asm model on at least three cases): the threshold 0x32 or 0x34, the compare unsigned, the case values moved (0xB, 0x31, 1), the
  * byte values swapped or dropped, a call dropped or its argument changed, the mask 1 or 7, the scratchpad halfword at +0 or the index shifted, the shift 15 or 17, the table store
@@ -182,7 +182,7 @@ static int run_case(const char *what, u32 seed, u32 f10, unsigned seen[NFLAW + 1
     }
     for (k = 0; k < (unsigned)clog.n && k < MAXCALL; k++)
         if (clog.c[k].kind == FTG_ST19_1C08 && (s32)f10 != 0 && (s32)f10 != 0xA) {
-            fprintf(stderr, "st19 St19_step_phase_02_stage_request (%s): by construction: func_80111C08 called for f10 0x%X\n", what, f10);
+            fprintf(stderr, "st19 St19_step_phase_02_stage_request (%s): by construction: Stg_select_script_pair called for f10 0x%X\n", what, f10);
             ok = 0;
         }
     if (rd32(ps1ram + CAM) != ((u32)(s32)(s16)rd16(keep_ram + TAB + 2 * (sc2 & 3u)) << 16)) {

@@ -2595,7 +2595,7 @@ void func_8010DE44(StgRec *rec) {
     } while ((u32)(i & 0xFF) < 4U);
 }
 
-void Stg_fx_spark_line(u32, u16, u32, s16, u8);
+void Stg_fx_spark_line(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright);
 #ifdef NON_MATCHING
 /* Updates four sparks relative to their owner, emits their line packets,
  * and reseeds expired sparks from the stage configuration and RNG. */
@@ -2650,7 +2650,7 @@ void func_8010E2B4(StgRec *rec) {
 }
 
 #ifdef NON_MATCHING
-/* Queues one shaded 3D line (code 0x52) in a func_8002D4B8 slot: three rand() colour bytes scaled by arg4, the endpoints arg2 and arg0, z from arg3 and arg1. */
+/* Queues one shaded 3D line (code 0x52) in a func_8002D4B8 slot: three rand() colour bytes scaled by bright, the endpoints start_xy and end_xy, z from start_z and end_z. */
 typedef struct {
     u32 xy0;  /*0x00*/
     u32 rgb0; /*0x04, colour | code 0x52*/
@@ -2663,23 +2663,23 @@ typedef struct {
 } St0eSparkLine;
 PS1_LAYOUT(St0eSparkLine, 0x20);
 u32 *func_8002D4B8(void);
-void Stg_fx_spark_line(u32 arg0, u16 arg1, u32 arg2, s16 arg3, u8 arg4) {
+void Stg_fx_spark_line(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright) {
     St0eSparkLine *line;
     u32 r, g, b;
 
     r = (rand() & 7) + 6;
-    r = r * arg4;
+    r = r * bright;
     g = (rand() & 7) + 6;
-    g = g * arg4;
+    g = g * bright;
     b = (rand() & 7) + 6;
-    b = b * arg4;
+    b = b * bright;
     line = (St0eSparkLine *)func_8002D4B8(); /* no NULL check, as in the asm */
-    line->xy0 = arg2;
+    line->xy0 = start_xy;
     line->rgb1 = 0x10101;
-    line->xy1 = arg0;
+    line->xy1 = end_xy;
     line->rgb0 = ((r & 0xFF) << 16) | (((g & 0xFF) << 8) | 0x52000000) | (b & 0xFF);
     line->tpage = 0xE1000020;
-    line->z = ((u32)(s32)arg3 << 16) + arg1;
+    line->z = ((u32)(s32)start_z << 16) + end_z;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_fx_spark_line);
@@ -2779,47 +2779,46 @@ extern u32 D_80110CA8[];
 
 typedef s32 St0eCondFn(StgRec *);
 
-/* Entry check for a trigger zone: while the game is in mode 3 and not all six bits of the zones-done mask D_800C1C84
- * are set (St0e_step_zone_dialogue sets bit f0C), takes the player's halfword position >> 9 and finds the zone slot (0..5) whose
- * D_80110C90 box func_8010ECB0 accepts. With its bit clear, its condition true and its Sce_flag clear: f09 = 1
- * (slots 0..1) or 2, state = 0. */
-void func_8010E8A0(StgRec *rec) {
+/* Selects a Cardon prompt from the first of six boxes containing the player's tile.
+ * Skips completed zones and checks the slot's condition and scene flag.
+ * Slots 0 and 1 select the dialogue handler. Slots 2 through 5 select the notice handler. */
+void St0e_select_prompt_zone(StgRec *trigger) {
     /* s8: the asm sign-extends slot (sll 24; sra 24). slot = 0 is its only init (not the dead i = 0 before a for-init that
      * hard-m7-sw29 rejected); written as a for-init instead, it gives 17 lines off, 368 vs 372 B. */
     s8 slot = 0;
 
     if (D_800C1B62[0] != 3 || D_800C1C84 == 0x3F) {
-        rec->f08 = 2;
+        trigger->f08 = 2;
         return;
     }
-    rec->f0C = -1;
-    rec->pos.x = (s32)((u32)(u16)D_800B51C4[0] << 0x10) >> 0x19;
-    rec->pos.z = (s32)((u32)(u16)D_800B51C8[0] << 0x10) >> 0x19;
+    trigger->f0C = -1;
+    trigger->pos.x = (s32)((u32)(u16)D_800B51C4[0] << 0x10) >> 0x19;
+    trigger->pos.z = (s32)((u32)(u16)D_800B51C8[0] << 0x10) >> 0x19;
     for (; slot < 6; slot++) {
-        if (func_8010ECB0(rec, (slot * 4) + D_80110C90) != 0) {
-            rec->f0C = slot;
+        if (func_8010ECB0(trigger, (slot * 4) + D_80110C90) != 0) {
+            trigger->f0C = slot;
             break;
         }
     }
-    if (rec->f0C == -1) {
+    if (trigger->f0C == -1) {
         return;
     }
-    if (PS1_SRAV(D_800C1C84, rec->f0C) & 1) {
+    if (PS1_SRAV(D_800C1C84, trigger->f0C) & 1) {
         return;
     }
-    if (PS1_FN(St0eCondFn, D_80110C78[rec->f0C])(rec) == 0) {
+    if (PS1_FN(St0eCondFn, D_80110C78[trigger->f0C])(trigger) == 0) {
         return;
     }
-    if (Sce_flag_test(D_80110CA8[rec->f0C]) != 0) {
+    if (Sce_flag_test(D_80110CA8[trigger->f0C]) != 0) {
         return;
     }
     /* f0C is reread: Sce_flag_test may change it. SRAV masks the count (PS1_SRAV). */
-    if (PS1_SRAV(3, rec->f0C) & 1) {
-        rec->f09 = 1;
+    if (PS1_SRAV(3, trigger->f0C) & 1) {
+        trigger->f09 = 1;
     } else {
-        rec->f09 = 2;
+        trigger->f09 = 2;
     }
-    rec->state = 0;
+    trigger->state = 0;
 }
 
 /* Checks that the player is still in the trigger zone, then requests its

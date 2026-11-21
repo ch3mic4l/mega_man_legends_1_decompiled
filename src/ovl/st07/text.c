@@ -1319,30 +1319,28 @@ void Title_step_scene_54_exit(TitleCtl *c) {
 extern u32 D_8010663C[];
 void func_8010212C(StgRec *);
 
-/* An actor slot's handler (D_801052DC entry 4, reached from main's first object loop through ObjCall): on the first call (byte +8 == 0)
- * runs func_8010212C and counts it, copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), then runs the handler the signed
- * byte at +0xC selects from D_8010663C (StgFn). */
-/* Proposed Stg_dispatch_scene_actor. Initializes through func_8010212C, preserves motion and dispatches
- * D_8010663C by f0C; main reaches it through ObjCall. */
-void func_8010205C(ObjHdr *h) {
-    if (((StgRec *)h)->f08 == 0) {
-        func_8010212C((StgRec *)h);
-        ((StgRec *)h)->f08 = ((StgRec *)h)->f08 + 1;
+/* Main's first object loop reaches this actor handler through D_801052DC[4].
+ * Initialize on the first call, save position, fixed-point position and rotation,
+ * then dispatch the state selected by f0C. */
+void Stg_dispatch_scene_actor(ObjHdr *header) {
+    if (((StgRec *)header)->f08 == 0) {
+        func_8010212C((StgRec *)header);
+        ((StgRec *)header)->f08 = ((StgRec *)header)->f08 + 1;
     }
-    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
-    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
-    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    PS1_FN(StgFn, D_8010663C[((StgRec *)h)->f0C])((StgRec *)h);
+    ((StgMove *)header)->pos2 = ((StgMove *)header)->pos;
+    ((StgMove *)header)->fix2 = ((StgMove *)header)->fix;
+    ((StgMove *)header)->rot2 = ((StgMove *)header)->rot;
+    PS1_FN(StgFn, D_8010663C[((StgRec *)header)->f0C])((StgRec *)header);
 }
 
 void func_8002F9C4(u8 *, u8 *);
 s32 func_80048E6C(u8 *);
 
-/* First-call set-up of the actor handled by func_8010205C: clears two rotation halfwords, sets flag bit 1, starts animation 0, picks
+/* First-call set-up of the actor handled by Stg_dispatch_scene_actor: clears two rotation halfwords, sets flag bit 1, starts animation 0, picks
  * two size words and a colour halfword from the bytes +0xE and +0xF, then raises the halfword +0x16 by the height func_80048E6C finds
  * and keeps it as a 16.16 value at +0x20. */
 /* Proposed Stg_init_scene_actor. Initializes actor scale, colour and ground-relative position before
- * func_8010205C dispatches it. */
+ * Stg_dispatch_scene_actor dispatches it. */
 void func_8010212C(StgRec *a) {
     s32 h;
     s32 y;
@@ -2650,22 +2648,20 @@ void Stg_emit_expanding_effect(StgFx *a) {
 }
 
 
-/* Effect handler (D_80106C1C entry 0): bit 1 of the flags byte follows D_800C4C50 == 1. While the countdown f0E (n) is positive
- * it steps down: f22 += 0x20 at n 5, 10 and 15, f1E drops by n / 3 + 1 and f24 grows by n / 6 + 1 (the old n, signed bytes).
- * At 0 the record goes to func_80031988. */
-/* Proposed Stg_step_expanding_effect. Mirrors scene mode 1 into mask 0x02, changes position and size while
- * counting down and releases the effect at zero. */
-void func_801047E0(StgFx *fx) {
-    s8 n;
+/* D_80106C1C[0] updates the effect from Stg_emit_expanding_effect.
+ * Mirror scene mode 1 into flag 0x02. While f0E is positive, move and expand the
+ * effect and step f22 at 5, 10 and 15 ticks. Release it once the countdown expires. */
+void Stg_step_expanding_effect(StgFx *fx) {
+    s8 ticks;
 
     if (D_800C4C50 == 1) {
         fx->kind |= 2;
     } else {
         fx->kind &= 0xFD;
     }
-    n = fx->f0E; /* the steps below reread f0E; using n for them gives 45 lines, 276 B */
-    if (n > 0) {
-        switch (n) {
+    ticks = fx->f0E; /* the steps below reread f0E; using ticks for them gives 45 lines, 276 B */
+    if (ticks > 0) {
+        switch (ticks) {
         case 5:
         case 10:
         case 15:
@@ -2708,7 +2704,7 @@ void Stg_emit_fading_effect(StgFx *a) {
     a->f09++;
 }
 
-/* Effect handler (D_80106C1C entry 1, StgFxFn, the sibling of func_801047E0): bit 1 of the flags byte follows D_800C4C50 == 3 with
+/* Effect handler (D_80106C1C entry 1, StgFxFn, the sibling of Stg_step_expanding_effect): bit 1 of the flags byte follows D_800C4C50 == 3 with
  * D_800C4C58 > 0; while f0E (n, signed) > 0 pull f18 down by 0x20202, f1E by 1 (n above 0x10) or 2, and count n down; at 0 hand the
  * record to func_80031988. */
 /* Mirrors scene mode 3 with a positive counter into mask 0x02, reduces colour and height until releasing

@@ -142,13 +142,13 @@ void func_801002D4(TitleCtl *ctl) {}
 
 void func_801002DC(void) {}
 
-/* The controller's per-frame callback (entry 1 of the record D_80100F7C): on its first frame it moves the sprite object into
- * state 1 and shifts two screen values; it only reads the counter f10 (advanced elsewhere): at 0x898 it sets a flag, and from 0x899 on it
- * ticks every third frame until the screen value reaches -11. */
-void func_801002E4(TitleCtl *ctl) {
+/* Title controller callback at D_80100F7C[1]. Start the linked sprite and
+ * shift the screen controls on the first frame. After frame 0x898, step
+ * the screen value down to -11 at one step per three frames. */
+void Title_step_intro_sprite_cues(TitleCtl *ctl) {
     StgRec *sprite;
     /* ctl->f10 is read again at each of its three tests (the stores between may alias it as far as cc1 knows): caching it in a local
-     * changes 10 lines and shrinks the function from 284 to 272 bytes. */
+     * shrinks the function from 284 to 272 bytes. */
     if (ctl->f10 == 0) {
         D_800BBA9C[0] = 0x82;
         D_800BBA90[0] &= 0xFD;

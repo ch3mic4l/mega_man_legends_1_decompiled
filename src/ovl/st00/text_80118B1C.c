@@ -470,7 +470,7 @@ s32 Map_cell_tile(s16 *);
 void func_801124B0(StgRec *rec);
 extern u32 D_800BE6D8[];
 extern u8 D_8011C918[];
-void func_80112568(StgRec *rec);
+void Stg_tile_trigger_wait(StgRec *rec);
 void func_80112B9C(ObjHdr *h);
 void func_80112BDC(StgRec *rec);
 void func_80112C70(StgRec *rec);
@@ -482,7 +482,7 @@ void func_80112D14(StgRec *rec);
 void func_80112E80(StgRec *rec);
 /* The matrix at 0x18 becomes the rotation of 0x400 about x (func_80112E80's rotation without the actor's matrix); the position is the halfwords
  * at 0x180..0x184 of the actor at slot 0 (x less 0x14), the colour 0x02808080. */
-void func_80112F70(StgRec *rec);
+void St00_place_at_actor_point(StgRec *rec);
 void func_80113010(StgRec *obj);
 void func_8011304C(StgRec *rec);
 void func_80113054(StgRec *rec);
@@ -618,10 +618,10 @@ void func_80117094(StgFx *a);
 void func_801171CC(StgFx *a);
 void func_801172DC(StgFx *a);
 void func_801172FC(ObjHdr *a);
-void func_80117368(StgFx *a);
+void Stg_emit_jittered_sprites(StgFx *emitter);
 /* Lowers the effect by 6 (f1E), takes the byte f22 from the table D_8011CDA8 (u16 entries) at the index f0A, steps f0A and, when the
  * next entry is -1, advances f08. */
-void func_801174CC(StgFx *a);
+void Stg_step_jittered_sprite(StgFx *sprite);
 void func_80117538(StgFx *h);
 void func_80117558(ObjHdr *a);
 void Stg_spawn_effect_rows(StgFx *a);

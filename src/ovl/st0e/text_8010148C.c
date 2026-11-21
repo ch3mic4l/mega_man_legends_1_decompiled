@@ -476,12 +476,12 @@ void func_80102064(ObjHdr *h) {
     PS1_FN(StgFn3, D_801102E0[idx])(rec, saved_z, saved_word);
 }
 
-/* Declared without a prototype: func_80102104 passes only the record, as the asm does (a1/a2 are left as they are), and func_801021D4
+/* Declared without a prototype: St0e_init_scene_actor passes only the record, as the asm does (a1/a2 are left as they are), and func_801021D4
  * never reads arg1 or arg2 (user ruling 2026-11-01). */
 void func_801021D4();
-/* Sets up a stage 0e actor: clears its motion words, gives it the hit points of its kind record (byte +8 of D_80098844[f02]), the
- * colour 0x4210 and the address D_801102C8 (in f78 and f10), starts animation 0, then runs its per-frame handler func_801021D4 once. */
-void func_80102104(StgRec *actor, s32 unused1, s32 unused2) {
+/* Slot 0 of D_801102E0 sets up the Cardon scene actor. Clear motion, seed hit points from the actor's kind record,
+ * set the initial tint and trigger pointers, start animation 0, and run the first scene step. */
+void St0e_init_scene_actor(StgRec *actor, s32 unused1, s32 unused2) {
     s32 hit_points;
 
     actor->f54 = 0;
@@ -3550,10 +3550,10 @@ void Stg_reset_cardon_spinning_object(StgRec *object) {
     }
 }
 
-void func_801081AC(StgRec *arg0);
+void St0e_step_hit_swing_decay(StgRec *arg0);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: f0A = state, f54/f5C = angles, f4C = target step; toggles fFA and compares f4C with fF4 (|d| >= 3 stores it), else ends. */
-void func_801081AC(StgRec *rec) {
+void St0e_step_hit_swing_decay(StgRec *rec) {
     u8 *sub = (u8 *)rec + 0xCC; /* PS1-layout */
     s32 d;
 
@@ -3599,7 +3599,7 @@ void func_801081AC(StgRec *rec) {
     rec->f54 = (rec->f54 - rec->f4C) & 0xFFF;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_801081AC);
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", St0e_step_hit_swing_decay);
 #endif
 
 /* Calls D_801104EC[f08](rec); RotMatrixYXZ(the rotation at 0x54, the matrix at 0x8C); ScaleMatrix(matrix, (0x1000, 0x1000, 0x1000)). */

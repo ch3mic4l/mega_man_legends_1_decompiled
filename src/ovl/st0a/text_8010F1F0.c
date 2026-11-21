@@ -84,7 +84,7 @@ void func_8003697C(void);
 void func_80039820(void);
 void Camera_reset_behind_player(void);
 void func_80042314(u8 *);
-s32 func_8010EB40(void);
+s32 Stg_spawn_woods_boss(void);
 void func_8003187C(u8 *);
 extern u8 D_80098788;
 extern s8 D_800A395C;
@@ -1612,7 +1612,7 @@ void func_80111EB0(StgRec *r) {
 /* Updates an object that a hit can launch along the player's heading.
  * Steps clamped velocity and flashes the colour while active. On a hit
  * or expiry, starts the effect and releases the record.
- * Same body as st00's func_8010F9F4 (tools/families.py). */
+ * Same body as st00's Stg_step_launched_object_blink_out (tools/families.py). */
 /* FAKEMATCH(frame-pad, edited body): unused local sizes the original frame (2026-11-07). */
 void func_80111FBC(StgRec *r) {
     s32 pad[4]; /* unused: the original's frame has these 16 bytes */

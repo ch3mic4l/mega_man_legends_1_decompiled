@@ -1005,14 +1005,15 @@ void func_80129648(StgRec *rec) {
     }
 }
 
-/* The s16 f1E = -0xC8 - ((rcos(s16 at +0x28 * 0x10) * 0xC8) >> 0xC); calls func_80129714(rec); the
+/* The s16 f1E = -0xC8 - ((rcos(s16 at +0x28 * 0x10) * 0xC8) >> 0xC); calls St1a_draw_packet_row(rec); the
  * halfword at +0x28 is incremented; when the new s16 value is >= 0x81: f08 = 3. */
 void func_80129670(StgRec *h) {
     StgFx *fx = (StgFx *)h;
+    /* NEEDED (formlint): s16, not s32: as s32 the function is 124 B, not 132 (3 differing lines). */
     s16 step;
 
-    fx->f1E = (s16) (-0xC8 - ((s32) (rcos(*(s16 *)&fx->f28 * 0x10) * 0xC8) >> 0xC));
-    func_80129714(fx);
+    fx->f1E = -0xC8 - ((s32) (rcos(*(s16 *)&fx->f28 * 0x10) * 0xC8) >> 0xC);
+    St1a_draw_packet_row(fx);
     step = (u16) *(s16 *)&fx->f28 + 1;
     *(s16 *)&fx->f28 = step;
     if (step >= 0x81) {
@@ -1029,7 +1030,7 @@ void func_801296F4(StgRec *rec) {
 /* Draws nine adjacent textured panels using the record's current y coordinate.
  * Captures each point before allocation and writes both coordinate words;
  * the original unassigned point halfword is defined as zero in C. */
-void func_80129714(void *record) {
+void St1a_draw_packet_row(void *record) {
     StgFx *rec = record;
     u8 panelIndex; /* ASM andi at 80129758/801297D4 narrows the counter; u32: 54 lines, 188/252 B versus 44 lines, 204/252 B. */
     u32 *packet;
@@ -1054,7 +1055,7 @@ void func_80129714(void *record) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80129714);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", St1a_draw_packet_row);
 #endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_80138DA4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */

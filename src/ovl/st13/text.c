@@ -1877,13 +1877,13 @@ void func_801037F4(StgRec *rec) {
     func_80103A4C(rec);
 }
 
-void func_80103B44(StgRec *);
+void Stg_start_hit_knockback(StgRec *);
 extern u32 D_801175C4[];
 extern u16 D_801175E0[];
 void func_80103C20(StgRec *);
 void func_80103D2C(StgRec *);
 
-/* Sets pos2 = pos, fix2 = fix, rot2 = rot, fB4 = 0x808080 and pad75[0] = f74; calls func_80103B44(rec) and sets
+/* Sets pos2 = pos, fix2 = fix, rot2 = rot, fB4 = 0x808080 and pad75[0] = f74; calls Stg_start_hit_knockback(rec) and sets
  * fE8 = func_8003648C(rec+0xD8, rec); calls D_801175C4[f09](rec). When f08 != 2: copies pos to +0xAC, adds a
  * D_801175E0 entry (index from the post-incremented low byte of fCC, masked 0x1F) to fAE, builds a
  * RotMatrixYXZ(&rot, rec+0x8C) and ScaleMatrix(0x200, 0x200, 0x200), calls func_80103C20(rec), func_80103D2C(rec)
@@ -1896,7 +1896,7 @@ void func_801038A0(StgRec *rec) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->fB4 = 0x808080;
     rec->f75 = rec->f74;
-    func_80103B44(rec);
+    Stg_start_hit_knockback(rec);
     rec->fE8 = func_8003648C((u8 *)rec + 0xD8 /* PS1-layout */, (u8 *)rec);
     PS1_FN(StgFn, D_801175C4[rec->f09])(rec);
     if (rec->f08 != 2) {
@@ -1963,10 +1963,10 @@ void func_80103AFC(StgRec *rec) {
 /* The same function as st0e's func_80106380 (identical asm: tools/families.py).
  * The same function as st09's func_80116104 (identical asm: tools/families.py). */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: the MATCHING form kept a pointer to the +0xD4 field in a saved register across the call (D7, devicelint); this device-free form is the PC body, the PS1 build is INCLUDE_ASM. Tested by src/pc/functest/st13_func_80103B44.c. */
+/* FUNCTIONAL: the MATCHING form kept a pointer to the +0xD4 field in a saved register across the call (D7, devicelint); this device-free form is the PC body, the PS1 build is INCLUDE_ASM. Tested by src/pc/functest/st13_Stg_start_hit_knockback.c. */
 /* On a hit outside reaction mode 6, computes facing from the hit record,
  * sets movement and reaction fields, and starts the reaction step. */
-void func_80103B44(StgRec *rec) {
+void Stg_start_hit_knockback(StgRec *rec) {
     s32 facing;
 
     if ((rec->f09 != 6) && (rec->fF8 & 0x38000000)) {
@@ -1989,7 +1989,7 @@ void func_80103B44(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80103B44);
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", Stg_start_hit_knockback);
 #endif
 
 /* Saves the halfword at +0x54 and zeroes it, clears the flag word at +0xEC and ORs 1 into it when func_8004B414 returns any of the 0xF00

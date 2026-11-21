@@ -132,3 +132,6 @@ Stg_throwable_launch = 0x80102088; // type:func
 Stg_throwable_hit_bounce = 0x801029E0; // type:func
 Stg_walker_init = 0x80110870; // type:func
 Stg_walker_step = 0x80110A10; // type:func
+Stg_start_hit_knockback = 0x80103B44; // type:func
+Stg_ground_obj_run = 0x8010EFD4; // type:func
+Stg_chase_player_timed = 0x8010D928; // type:func

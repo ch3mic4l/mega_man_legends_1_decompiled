@@ -223,7 +223,7 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void func_8010B7DC(StgRec *rec);
 s32 func_8001A050(s32, StgPos *);
-void func_8010B858(StgRec *rec);
+void Stg_step_forest_actor_footsteps(StgRec *actor);
 extern u32 D_801170B8[];
 void func_8010B930(ObjHdr *h);
 typedef struct {

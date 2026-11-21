@@ -8084,6 +8084,9 @@ Each applied name and proposal has evidence in [naming.md](naming.md#names).
 - Preserved body forms. The proposal rows record the extent, form, scheduling-device and branch-overlap findings that kept those address names in use.
 - Added short summaries where actor or scene identity remains open.
 
+## m7-stgsingle4 r1
+
+Named 98 single-copy overlay functions (39,760 original bytes) from st00 through st12. The naming ledger records the linked tables, callers and body evidence for each symbol and preserves the proposed names for deferred forms. Cross-overlay counterparts remain with the family pass.
 ## m7-shlname2 r1
 - SUPPORT: the weapon screens' cursors and list frame calls (`Support_roll_change_weapon_cursor`,
   `Support_roll_enhance_weapon_cursor`, `Support_weapon_list_frame` / `_2`), Item Development's "OK" and its scan
@@ -8423,6 +8426,27 @@ Named 57 finished main functions (11,964 B) and 16 data symbols. Clarified comme
 The evidence for each applied name is in [Names](naming.md#names). The task report records proposals held for active lanes,
 unconfirmed roles or existing forms that changed the linked bytes. See `.team/m7-mainname7-r1-report.md` for the tested revision.
 Named 98 single-copy overlay functions (39,760 original bytes) from st00 through st12. The naming ledger records the linked tables, callers and body evidence for each symbol and preserves the proposed names for deferred forms. Cross-overlay counterparts remain with the family pass.
+## m7-stgfn2 r1
+Scope: the naming pass on the stage overlays' FUNCTIONAL functions still called `func_` after m7-stgfn1 (63 at BASE by
+`tools/functriage.py` with `tools/families.py`, 32,132 B; st06 `func_80103438` had become `St06_step_intro` on master).
+- Named: 60 functions (31,988 B). The four stgfn1 section skips whose sections are free since the master merge took stgfn1's proposals
+  (st05 `Stg_route_choose_move_state`, `Stg_landing_sequence_step`, st00 `Stg_breakable_tip_over`, st1a `Stg_enemy_hit_step`).
+  Families first, one name per family (`_alt` only for st00's two `Stg_step_sprite_sequences` copies), then the singles largest first.
+- Singles: two read-only helper passes read each body, its table or callers and its functest and proposed names; each proposal was
+  checked against the comment and neighbours. Speculative words were dropped: `St1a_step_table_object` (not "prop"), `St1a_draw_packet_row`
+  (not "panel"), `St0b_step_cued_jitter` (what D_800BC7D4 moves is not proven). st13 `func_8010D928` takes `Stg_chase_player_timed` by
+  behaviour: its asm is cut by the split (tail `func_8010D9F8`), so families.py does not pair it with st0e's.
+- Two earlier "name kept" rulings are replaced by behaviour names: st09/st1d `Stg_init_actor_with_children` (m7-sweep79) and st17
+  `St17_group_06_step_clips_and_cued_scripts` (m7-stgname); st09 `func_80105870`'s comment proposal `Stg09_actor_init_a` became
+  `St09_init_ground_offset_actor`.
+- Comments corrected where they were wrong or held session notes: st00 `Stg_step_launched_object_blink_out` (state 3 of D_8011C84C),
+  st05 `St05_init_landing_actor`, `St05_step_ground_wave`, `St05_test_gate_crossed`, `St05_set_message_value_by_count`, st13
+  `Stg_ground_obj_run`, `Stg_chase_player_timed`, st1d `St1d_step_burst_then_fade`, `Stg_actor_variant_init_alt`; st1a
+  `Stg_enemy_hit_step` and st17 `Stg_select_script_pair` got their first human comment; st0e `Stg_fx_spark_line`'s parameters are named.
+- Left: st13 / st14 `func_8010D9F8` (the tails the split cut off st13 `Stg_chase_player_timed` and its st14 copy, entered only through
+  stale jals) and st03 `func_8010D3E4` (28 B: state 0 -> 1 and fAC cleared; what fAC means there is not shown).
+- History docs (`docs/hard*.md`, old `docs/claims.md` rows) keep the address names; `tests/test_walk_farm.py` keeps its synthetic stop
+  names. One `wraps.c` comment line keeps `func_80100BF8` (farmhits edits the line above it).
 ## m7-stgfn1 r1
 - The naming pass on the stage overlays' FUNCTIONAL functions still called `func_` (census: `tools/functriage.py` with
   `tools/families.py`, 168 such functions at BASE), largest first and families first. 104 functions named under 62 names
@@ -8470,3 +8494,9 @@ it is); locals and parameters were already readable. 41 rows in the names table 
   table from `Stg_idle_anim_wait`'s), and the 1,088-byte family whose comment records that the actor stays unnamed.
 - Two `git revert` commits (314a1342eb, 3fc9873cd7) undo the first watch commits (the swfix clash); their subjects are git's default
   text. 0ba7e09961 renamed `Stg_sprite_fx_fade_shrink` without its comments; 570bedb411 adds them and the row.
+## m7-stgsingle6 r1
+
+- Second pass over st00–st0f. Named 32 single-overlay MATCHING or FAKEMATCH functions (9,868 linked bytes). Each source is in the symbol's `docs/naming.md` row. Kept the st02 scene link initializer's D7 FAKEMATCH and existing fixture. No comments-only functions.
+- Deferred `Title_finish_player_handoff` (st05 `80101420`, FAKEMATCH audit cannot track the rename past the st02 homonym); `Stg_step_tracking_fire` (st05 `80112B58`, lane6 declaration overlap); and `Stg_request_lake_entry` (st0b `80101070`, other lanes' overlapping scene hunk). The Uptown initializer at `8010BDC0` was also reverted after confirming its st1c family peer in `docs/hard-m7-sweep65.md`. All four were byte-identical before their reverts. Master took the Cardon departure controller under `Stg_step_cardon_entry_3_gate` while this pass was open.
+- Raid proposals for st05 `80104250`, `80104E08` and `80104FFC`: `Stg_step_raid_deploy_actor_2`, `Stg_step_raid_dialogue_actor_2` and `Stg_step_raid_dialogue_actor_3`. Their record accesses need layout work before the names land. Retained the st07 title-confirmation proposal (`80100598`), where a local replacing the reread matched. Other deferred proposals are `Title_step_glyph_cues` (st05 `80100E08`, interleaved scalar externs) and `Stg_scene_step_actor_ascent` (st02 `80102538`, incompatible argument to an unprototyped callee).
+- Family leads for lane6 include the st07 `801046A0` effect variant dispatcher and the st00 `801172FC` sprite dispatcher. The st04 `801053BC` and st0f `80103E08` dialogue selectors have equivalent roles under closely related player-turn dispatchers. The report lists their peers and the larger masked-body families.

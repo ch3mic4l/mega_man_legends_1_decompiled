@@ -1529,7 +1529,7 @@ void func_80106C30(StgRec *obj) {
 static __inline__ void Stg_copy_position(StgPos *dst, const SVECTOR *src) {
     memcpy(dst, src, sizeof(*dst));
 }
-void func_80106D00(StgRec *rec) {
+void Stg_launch_from_third_point(StgRec *rec) {
     StgFx *fx = (StgFx *)func_80031618();
 
     if (fx != NULL) {
@@ -1556,7 +1556,7 @@ void func_80106D00(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_80106D00);
+INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", Stg_launch_from_third_point);
 #endif
 
 #ifdef NON_MATCHING

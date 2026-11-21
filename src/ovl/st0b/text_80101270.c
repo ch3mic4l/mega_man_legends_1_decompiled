@@ -309,7 +309,7 @@ extern s16 D_8011A2C8[4];
  * low two bits of the scratchpad halfword at +2, shifted left 16. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_8010179C(StgHdlRec *h) {
+void St0b_step_cued_jitter(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     StgRec *e;
 
@@ -335,7 +335,7 @@ void func_8010179C(StgHdlRec *h) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_8010179C);
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", St0b_step_cued_jitter);
 #endif
 
 /* When f10 is 0, sets f09 to 2, state to 0 and f0D to 0 in the record whose address f28 holds. */
@@ -1915,7 +1915,7 @@ typedef struct {
     s16 f20;
     s16 f22;
     u8 pad24[0x24];
-    StgPos fx_pos; /* +0x48: the emitter point, pos moved 0x1000 ahead (func_80106E4C) */
+    StgPos fx_pos; /* +0x48: the emitter point, pos moved 0x1000 ahead (Stg_emit_lake_actor_effect) */
     StgPos32 fx_fix; /* +0x50: its fixed-point copy */
     u32 f60;
     s32 f64;
@@ -1942,7 +1942,7 @@ typedef struct {
     u8 padD4[0x4];
     s16 fD8;
     s16 fDA;
-    s16 fx_timer; /* +0xDC (record +0x45C): func_80106E4C emits when 0, counts modulo 0x10 */
+    s16 fx_timer; /* +0xDC (record +0x45C): Stg_emit_lake_actor_effect emits when 0, counts modulo 0x10 */
     u16 fDE;
     u32 fE0;
     s32 fE4;
@@ -2070,7 +2070,7 @@ void func_80032538(void *rec);
 void func_8003346C(u8 *arg0);
 void func_80033A28(u8 *arg0);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
-void func_80106E4C(StgRec *arg0);
+void Stg_emit_lake_actor_effect(StgRec *arg0);
 extern s16 D_800BBCF8[];
 extern u32 D_8011AB08[];
 extern u32 D_8011AB38[];
@@ -2256,7 +2256,7 @@ void Stg_update_multi_part_actor(StgRec *obj) {
             tail->messages |= 1; func_80053A08(4, 0xD);
         }
     }
-    func_80106E4C((StgRec *)actor);
+    Stg_emit_lake_actor_effect((StgRec *)actor);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", Stg_update_multi_part_actor);
@@ -2265,7 +2265,7 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", Stg_update_multi_part_
 /* Per-tick update of the record with the +0x380 sub-block: keeps last frame's pos/fix/rot/fAC, refreshes the 0x4210 brightness,
  * sets pos.y from +0x45A plus a D_800BBCF8 entry (counter at +0x44C, modulo 0x40), runs the handlers D_8011AB08[f09] and
  * D_8011AB38[+0x434], steps f09 on flag bit 0, counts down +0x38A/+0x38C and animates (func_80032304/func_80032538 or
- * func_80033A28). Ends with func_8003346C, func_80051B68 and func_80106E4C. */
+ * func_80033A28). Ends with func_8003346C, func_80051B68 and Stg_emit_lake_actor_effect. */
 void func_80105118(StgRec *rec) {
     u8 *sub;
     s32 tick;
@@ -2333,7 +2333,7 @@ void func_80105118(StgRec *rec) {
     }
     func_8003346C((u8 *)rec);
     func_80051B68((u8 *)rec, 1, 0, 0);
-    func_80106E4C(rec);
+    Stg_emit_lake_actor_effect(rec);
 }
 
 void func_8003187C(u8 *arg0);
@@ -2731,7 +2731,7 @@ extern u8 D_8011ABC4[8];
 extern s16 D_8011ABCC, D_8011ABCE, D_8011ABD0;
 s32 func_80030374(s16 *, s16 *);
 
-void func_80105DF4(StgRec *rec) {
+void St0b_step_turret_sweep_fire(StgRec *rec) {
     St0bTurretBlock *blk = PS1_P(St0bTurretBlock, PS1_A(rec) + 0x380);
     St0bTurretEntry *entry = PS1_P(St0bTurretEntry, PS1_A(blk->entries) + blk->index * 8); /* PS1-layout: unbounded index */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -2780,7 +2780,7 @@ void func_80105DF4(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80105DF4);
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", St0b_step_turret_sweep_fire);
 #endif
 
 /* Clears the halfwords at +0x438 and +0x43A and increments the byte at +0x434. */
@@ -3223,7 +3223,7 @@ void func_80106C90(StgRec *rec) {
 /* Effect emitter, one tick: every 16th call allocates a kind-5 effect record (func_80031618), sets the
  * emitter point to the record's position moved 0x1000 ahead along heading f56, and starts the effect at
  * the record's own position with y = -1 (f0C = 2 when the sub-record's fDA is -1, else 1). */
-void func_80106E4C(StgRec *rec) {
+void Stg_emit_lake_actor_effect(StgRec *rec) {
     StgSub380 *sub = (StgSub380 *)((u8 *)rec + 0x380); /* PS1-layout */
     StgFx *fx;
 

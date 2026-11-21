@@ -1,4 +1,5 @@
 // Game symbols for overlay st05. Format: name = 0x8XXXXXXX; // type:func size:0x..
+
 Stg_turn_step = 0x8010E418; // type:func
 Stg_near_obj_register = 0x80126F10; // type:func
 Stg_facing_check = 0x80124260; // type:func
@@ -15,7 +16,6 @@ Stg_obj_phase2_step = 0x8011A094; // type:func
 Stg_near_actor_init = 0x8010D43C; // type:func
 Stg_near_actor_step = 0x8010D5FC; // type:func
 St05_actor_shadow_step = 0x8010A9EC; // type:func
-
 Stg_init_animation_block = 0x8011EB14; // type:func
 Stg_run_periodic_spawn = 0x8011C09C; // type:func
 Title_intro_camera_request = 0x80106564; // type:func
@@ -168,3 +168,19 @@ Stg_talk_npc_wait_select = 0x80111478; // type:func
 Stg_throwable_launch = 0x80121B70; // type:func
 Stg_throwable_hit_bounce = 0x801224C8; // type:func
 Stg_chance_event_step = 0x801283B0; // type:func
+Stg_step_intro_player_walk = 0x8010301C; // type:func
+Stg_step_attack_item_scene = 0x801038C4; // type:func
+Stg_step_raid_deploy_actor_1 = 0x80104000; // type:func
+Stg_step_raid_deploy_actor_3 = 0x801044F4; // type:func
+Stg_step_raid_dialogue_actor_1 = 0x80104BD0; // type:func
+Stg_step_raid_player_approach = 0x80103E68; // type:func
+Title_step_display_actor_turn = 0x8010105C; // type:func
+Stg_route_choose_move_state = 0x8011D1E0; // type:func
+Stg_landing_sequence_step = 0x8011B0B4; // type:func
+St05_step_dash_to_point_face_player = 0x8011B534; // type:func
+St05_step_tossed_bounce = 0x801188C0; // type:func
+St05_init_landing_actor = 0x8011ADB4; // type:func
+St05_step_ground_wave = 0x8011CC64; // type:func
+St05_test_gate_crossed = 0x8012B788; // type:func
+St05_set_message_value_by_count = 0x8012B948; // type:func
+St05_step_message_35 = 0x8012C344; // type:func

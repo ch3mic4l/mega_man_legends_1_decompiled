@@ -127,3 +127,6 @@ Stg_talk_npc_step = 0x8010CAD8; // type:func
 Stg_talk_npc_wait_select = 0x8010CDD8; // type:func
 Stg_throwable_launch = 0x8011D2B4; // type:func
 Stg_throwable_hit_bounce = 0x8011DC0C; // type:func
+Stg_step_scene_actor_reposition = 0x801142A8; // type:func
+Stg_select_actor_mode = 0x801107A0; // type:func
+St06_step_damage_and_death_fx = 0x8011EEBC; // type:func

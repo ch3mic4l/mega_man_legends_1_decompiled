@@ -1,9 +1,9 @@
-/* DATA-OK: synthetic records and frame tables. st00/text_8010A9C8/func_8010F9F4.s has the same asm as st09 func_801131FC
+/* DATA-OK: synthetic records and frame tables. st00/text_8010A9C8/Stg_step_launched_object_blink_out.s has the same asm as st09 func_801131FC
  * (the 660 B family): a copy of that one's test with st00's tables and callees (ft_hook_fm4). Model derived from st09
  * func_801131FC's assembly, including each mask, velocity gate, table arm,
  * signed timer/flicker boundary and effect allocation result. Guarded full
  * images at ordered calls also check reloads after motion/position callees. */
-/* m7-fakematch4: a copy of st00_func_8010F9F4.c (the same asm) with st0b's tables and same-overlay callees renamed by position. */
+/* m7-fakematch4: a copy of st00_Stg_step_launched_object_blink_out.c (the same asm) with st0b's tables and same-overlay callees renamed by position. */
 #include "functest.h"
 #include "wraps.h"
 #include "runtime.h"

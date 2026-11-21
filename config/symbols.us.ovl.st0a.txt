@@ -124,3 +124,7 @@ Stg_talk_npc_wait_select = 0x80107F14; // type:func
 Stg_throwable_launch = 0x80111A44; // type:func
 Stg_throwable_hit_bounce = 0x8011239C; // type:func
 Stg_turning_actor_step = 0x801099DC; // type:func
+Stg_step_woods_scene_height = 0x80101A78; // type:func
+Stg_spawn_woods_boss = 0x8010EB40; // type:func
+Stg_launch_from_third_point = 0x8010B444; // type:func
+Stg_woods_boss_step_circle = 0x8010DD20; // type:func

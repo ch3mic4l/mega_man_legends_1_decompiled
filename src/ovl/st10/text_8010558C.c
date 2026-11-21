@@ -1565,7 +1565,7 @@ void Stg_effect_bind_pos(void *, void *);
 static __inline__ void Stg_copy_position(StgPos *dst, const SVECTOR *src) {
     memcpy(dst, src, sizeof(*dst));
 }
-void func_801080E8(StgRec *rec) {
+void Stg_launch_from_third_point(StgRec *rec) {
     StgFx *fx = (StgFx *)func_80031618();
 
     if (fx != NULL) {
@@ -1592,7 +1592,7 @@ void func_801080E8(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_801080E8);
+INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", Stg_launch_from_third_point);
 #endif
 
 void Stg_step_angle_away(StgRec *, s16, s16);

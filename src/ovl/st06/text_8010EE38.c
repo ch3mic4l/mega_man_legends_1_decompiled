@@ -221,7 +221,7 @@ void func_8010F35C(StgRec *rec) {
 }
 
 /* When mask 2 of f32C is set calls func_80110AF0(); calls the handler D_80125218[f09] (f09 at +0x09); when mask 1 of f32C is
- * set calls func_801107A0(record), clears the halfword over state and f0B and clears mask 1 of f32C; then
+ * set calls Stg_select_actor_mode(record), clears the halfword over state and f0B and clears mask 1 of f32C; then
  * func_80051B68(record, 1, 0, 0x01000008) and f340 = 0. */
 void func_8010F490(StgRec *r) {
     u32 flags;
@@ -231,7 +231,7 @@ void func_8010F490(StgRec *r) {
     }
     PS1_FN(StgFn, D_80125218[r->f09])(r);
     if ((r->f32C & 1) != 0) {
-        func_801107A0(r);
+        Stg_select_actor_mode(r);
         flags = r->f32C;
         ((StgStateHw *)r)->state_f0B = 0;
         r->f32C = flags & 0xFFFE;
