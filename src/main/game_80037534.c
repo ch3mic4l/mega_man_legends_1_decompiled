@@ -14,16 +14,17 @@
 #include "ovl/stgrec.h"
 #include "stage_id.h"
 
-/* One of the player's 16 eight-byte slots at +0x4F4 (PS1-layout); idx selects an eight-byte entry of the s16 array that
- * D_80089EAC[slot] points at, and val is that entry's second halfword. */
+/* One of the player's 16 eight-byte weapon slots at +0x4F4.
+ * charge_level selects an eight-byte row of D_80089EAC[slot].
+ * charge holds the current amount, initialized from halfword 1 of that row. */
 typedef struct {
     s8 f0;
-    s8 idx;
+    s8 charge_level;
     s8 f2;
     s8 f3;
     s8 f4;
     u8 pad5;
-    s16 val;
+    s16 charge;
 } PlayerSlot;
 PS1_LAYOUT(PlayerSlot, 8);
 
@@ -38,11 +39,11 @@ void Player_reset_weapon_slots(u8 *player) {
     slot = (PlayerSlot *)(player + 0x4F4); /* PS1-layout */
     for (slot_index = 0; slot_index < 0x10; slot_index++, slot++) {
         slot->f0 = 0;
-        slot->idx = 0;
+        slot->charge_level = 0;
         slot->f2 = 0;
         slot->f3 = 0;
         slot->f4 = 0;
-        slot->val = PS1_P(s16, D_80089EAC[slot_index])[slot->idx * 4 + 1];
+        slot->charge = PS1_P(s16, D_80089EAC[slot_index])[slot->charge_level * 4 + 1];
     }
 }
 
@@ -57,23 +58,25 @@ void Player_refill_selected_weapon(void) {
 
     slot_index = D_800B5322[0];
     slot_record = D_800B51B0 + (s32)((u32)slot_index << 3);
-    *(s16 *)(slot_record + 0x4FA) = PS1_P(s16, D_80089EAC[slot_index])[*(s8 *)(slot_record + 0x4F5) * 4 + 1]; /* PS1-layout: the slot's val and idx */
+    *(s16 *)(slot_record + 0x4FA) = PS1_P(s16, D_80089EAC[slot_index])[*(s8 *)(slot_record + 0x4F5) * 4 + 1]; /* PS1-layout: slot charge and charge level */
 }
 
-/* Halfword 0 of the entry the slot `slot_no` of the player record `player` points at (the slot's `f0` (+0x4F4) selects the entry of the slot's table D_80089EAC).
- * In these four the offset stays signed (`(s32)((u32)slot_no << 3)`, a defined shift), so a negative slot addresses the same bytes on PC as on PS1. */
-s32 func_800375D4(u8 *player, s32 slot_no) {
-    return PS1_P(s16, D_80089EAC[slot_no])[*((s8 *)player + (s32)((u32)slot_no << 3) + 0x4F4) * 4];
+/* Read halfword 0 of the slot's weapon table, indexed by its byte 0.
+ * The kick phase and shell overlays use it to set the hit value. */
+s32 func_800375D4(u8 *player, s32 slot_index) {
+    return PS1_P(s16, D_80089EAC[slot_index])[*((s8 *)player + (s32)((u32)slot_index << 3) + 0x4F4) * 4];
 }
 
-/* Halfword 1 of the entry the slot `slot_no` of the player record `player` points at (the slot's `idx` (+0x4F5) selects the entry of the slot's table D_80089EAC). */
-s32 func_80037604(u8 *player, s32 slot_no) {
-    return PS1_P(s16, D_80089EAC[slot_no])[*((s8 *)player + (s32)((u32)slot_no << 3) + 0x4F5) * 4 + 1];
+/* Read the maximum charge from halfword 1, indexed by the slot's charge level.
+ * The equip menu compares it against the current charge at slot +6. */
+s32 func_80037604(u8 *player, s32 slot_index) {
+    return PS1_P(s16, D_80089EAC[slot_index])[*((s8 *)player + (s32)((u32)slot_index << 3) + 0x4F5) * 4 + 1];
 }
 
-/* Halfword 2 of the entry the slot `slot_no` of the player record `player` points at (the slot's `f2` (+0x4F6) selects the entry of the slot's table D_80089EAC). */
-s32 func_80037634(u8 *player, s32 slot_no) {
-    return PS1_P(s16, D_80089EAC[slot_no])[*((s8 *)player + (s32)((u32)slot_no << 3) + 0x4F6) * 4 + 2];
+/* Read halfword 2, indexed by the slot's byte 2.
+ * Shell handlers use it for lifetime, velocity or radius, depending on the weapon. */
+s32 func_80037634(u8 *player, s32 slot_index) {
+    return PS1_P(s16, D_80089EAC[slot_index])[*((s8 *)player + (s32)((u32)slot_index << 3) + 0x4F6) * 4 + 2];
 }
 
 /* Reads the signed frame offset from halfword 3 of the selected weapon row.
