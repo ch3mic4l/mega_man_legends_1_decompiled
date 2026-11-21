@@ -243,14 +243,15 @@ void func_80100828(s8 mode) {
 /* Empty handler; the argument is unused. */
 void func_80100878(StgHdlRec *unused) {}
 
-/* When f10 is 0: func_80100828(1). When f10 is 0xB: p = func_80031618(); when non-NULL: kind = 1, f2 = 5, f0C = 5, f0E = 2, f1E = -0x14D, f0D = 0, f1C = 0, f20 = -0x370. */
-void func_80100880(StgHdlRec *obj) {
+/* Queues entry request 1 at the start of the cue.
+ * Allocates a kind 1 effect at tick 0xB. */
+void Stg_request_1_and_spawn_kind_1_effect(StgHdlRec *controller) {
     StgFx *fx;
 
-    if (((StgRec *)obj)->f10 == 0) {
+    if (((StgRec *)controller)->f10 == 0) {
         func_80100828(1);
     }
-    if (((StgRec *)obj)->f10 == 0xB) {
+    if (((StgRec *)controller)->f10 == 0xB) {
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
             fx->kind = 1;
@@ -354,15 +355,16 @@ s32 func_80048D08(s32, s16 *);
 extern s16 D_80108AC0[];
 extern s32 D_80108AE0[];
 
-/* When f10 is 0: the bytes at the pointers f24 and f28 = 0; for i in 0..3: func_8003AC9C(func_80048D08(0, D_80108AC0 + i * 4), D_80108AE0[i]); then func_80100828(0). */
-void func_80100B60(StgRec *obj) {
-    u32 i;
+/* Clears the first byte of each linked record and applies four tile values.
+ * Queues entry request 0 on the first tick. */
+void Stg_reset_linked_pair_and_request_0(StgRec *controller) {
+    u32 tile_index;
 
-    if (obj->f10 == 0) {
-        *PS1_P(u8, obj->f24) = 0;
-        *PS1_P(u8, obj->f28) = 0;
-        for (i = 0; i < 4; i++) {
-            func_8003AC9C(func_80048D08(0, D_80108AC0 + i * 4), D_80108AE0[i]);
+    if (controller->f10 == 0) {
+        *PS1_P(u8, controller->f24) = 0;
+        *PS1_P(u8, controller->f28) = 0;
+        for (tile_index = 0; tile_index < 4; tile_index++) {
+            func_8003AC9C(func_80048D08(0, D_80108AC0 + tile_index * 4), D_80108AE0[tile_index]);
         }
         func_80100828(0);
     }

@@ -11,3 +11,5 @@ St12_step_actor_model_matrix = 0x801019EC;
 Stg_apply_entry_tiles_A = 0x801005BC;
 Stg_apply_entry_tiles_B = 0x80100664;
 Stg_apply_entry_tiles_C = 0x8010070C;
+Stg_request_1_and_spawn_kind_1_effect = 0x80100880;
+Stg_reset_linked_pair_and_request_0 = 0x80100B60;
