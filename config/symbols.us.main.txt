@@ -933,3 +933,4 @@ Cd_yield_until_idle = 0x8001D888; // type:func
 Actor_action_choose_jump_followup = 0x800400B8; // type:func
 Actor_try_steered_leap = 0x80040710; // type:func
 Sound_reverb_presets = 0x800821F8;
+Debug_text_append = 0x8001FE38; // type:func

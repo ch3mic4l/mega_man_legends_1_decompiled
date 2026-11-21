@@ -5,8 +5,10 @@
 
 /* -G0 preserves absolute accesses to the cursor and debug switches (D1, docs/compiler.md). */
 
-/* The debug-text formatter appends a header, formatted text and a terminator at D_8009893C unless the debug gates disable it or the buffer is full.
- * It handles widths, flags, strings, debug `$` escapes and numbers through func_800207F8. */
+/* Appends a positioned text entry for Debug_draw_text while the debug gates allow it
+ * and the cursor is inside the buffer. Writes x, y and palette from the packed header,
+ * then the formatted bytes and a zero terminator. Uses func_800207F8 for numbers
+ * and maps the dollar escapes to debug glyphs. */
 extern s32 D_80098A58[];
 extern s32 D_80098824[];
 extern s8 D_800987D4, D_800987DC;
@@ -18,7 +20,7 @@ s32 func_800207F8(u32 flags, u32 value, u32 buf, s32 width);
 #define DBG_PUT(v) (*PS1_P(u8, D_8009893C++) = (v))
 
 /* FAKEMATCH(ps1-varargs, edited body): PS1-only variadic start from the format argument's home slot (user 2026-11-19). */
-void func_8001FE38(u32 header, const u8 *format, ...) {
+void Debug_text_append(u32 header, const u8 *format, ...) {
     VaList ap;
     u32 flags, number_flags;
     s32 width, value;

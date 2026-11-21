@@ -446,7 +446,7 @@ s32 func_80062CF0(ModeMenuRec *rec) {
             u32 flags = D_8008DBF4[i][0];
 
             D_800987D4[0] = 0;
-            func_8001FE38(flags, D_8008DBF8[i]);
+            Debug_text_append(flags, D_8008DBF8[i]);
         }
         return 0;
     case 3: {

@@ -431,7 +431,7 @@ s32 Debug_draw_crash_screen(void) {
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = CRASH_PRIM_BUF + ((u32)*cur_buf << 17);
         Debug_draw_text();
         D_800987D4[0] = 0;
-        func_8001FE38(CRASH_POS(header_rows[0]), PS1_P(u8, header_rows[0].str), (s32)names[code]);
+        Debug_text_append(CRASH_POS(header_rows[0]), PS1_P(u8, header_rows[0].str), (s32)names[code]);
         pad = D_800C0D92[0];
         if (pad & 1) {
             page = (page + 1) & 3;
@@ -447,26 +447,26 @@ s32 Debug_draw_crash_screen(void) {
         if (code == 9) { /* break: the code field of the instruction at epc */
             break_code = *PS1_P(u32, epc) >> 6;
             if (break_code == 0x1800) {
-                func_8001FE38(CRASH_POS(header_rows[2]), PS1_P(u8, header_rows[2].str));
+                Debug_text_append(CRASH_POS(header_rows[2]), PS1_P(u8, header_rows[2].str));
             } else if (break_code == 0x1C00) {
-                func_8001FE38(CRASH_POS(header_rows[1]), PS1_P(u8, header_rows[1].str));
+                Debug_text_append(CRASH_POS(header_rows[1]), PS1_P(u8, header_rows[1].str));
             } else {
-                func_8001FE38(0x3010, Debug_crash_hex_format, (s32)break_code);
+                Debug_text_append(0x3010, Debug_crash_hex_format, (s32)break_code);
             }
         }
-        func_8001FE38(0x20B0, Debug_crash_hex_format, (s32)epc);
+        Debug_text_append(0x20B0, Debug_crash_hex_format, (s32)epc);
         for (i = 0; i < 37; i++) {
-            func_8001FE38(CRASH_POS(D_80080730[i]), PS1_P(u8, D_80080730[i].str));
+            Debug_text_append(CRASH_POS(D_80080730[i]), PS1_P(u8, D_80080730[i].str));
         }
         column = 0;
         for (i = 0; i < 32; i++) { /* r0..r31: 20 rows in the first column, the rest in the second */
             if (i >= 20) {
                 column = 1;
             }
-            func_8001FE38(((column * 20 + 7) << 3) | ((i - column * 20 + 4) << 12), Debug_crash_hex_format, (s32)regs[2 + i]);
+            Debug_text_append(((column * 20 + 7) << 3) | ((i - column * 20 + 4) << 12), Debug_crash_hex_format, (s32)regs[2 + i]);
         }
         for (i = 0; i < 5; i++) { /* epc, hi, lo, sr, cause */
-            func_8001FE38(0x100D8 + i * 0x1000, Debug_crash_hex_format, (s32)regs[0x22 + i]);
+            Debug_text_append(0x100D8 + i * 0x1000, Debug_crash_hex_format, (s32)regs[0x22 + i]);
         }
     }
 }
@@ -520,14 +520,14 @@ void Debug_mem_view_draw(u32 addr, u32 mode) {
     case 0:
         for (row = 0; row < 16; row++) {
             u32 *words = PS1_P(u32, addr + row * 8);
-            func_8001FE38((0x5000 + row * 0x1000) | 0x10, Debug_memory_word_row_format, (s32)(addr + row * 8),
+            Debug_text_append((0x5000 + row * 0x1000) | 0x10, Debug_memory_word_row_format, (s32)(addr + row * 8),
                           (s32)words[0], (s32)words[1]);
         }
         break;
     case 1:
         for (row = 0; row < 16; row++) {
             u16 *halves = PS1_P(u16, addr + row * 8);
-            func_8001FE38((0x5000 + row * 0x1000) | 0x10, Debug_memory_halfword_row_format, (s32)(addr + row * 8),
+            Debug_text_append((0x5000 + row * 0x1000) | 0x10, Debug_memory_halfword_row_format, (s32)(addr + row * 8),
                           halves[0], halves[1], halves[2], halves[3]);
         }
         break;
@@ -535,7 +535,7 @@ void Debug_mem_view_draw(u32 addr, u32 mode) {
         for (row = 0; row < 16; row++) {
             u8 *bytes = PS1_P(u8, addr + row * 8);
             /* PS1-layout: the row's bytes 0..7 */
-            func_8001FE38((0x5000 + row * 0x1000) | 0x10, (const u8 *)"%08x %02x %02x %02x %02x %02x %02x %02x %02x",
+            Debug_text_append((0x5000 + row * 0x1000) | 0x10, (const u8 *)"%08x %02x %02x %02x %02x %02x %02x %02x %02x",
                           (s32)(addr + row * 8), bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7]);
         }
         break;

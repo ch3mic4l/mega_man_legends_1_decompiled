@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (offsets, flag bits, format strings of our own and synthetic values only). */
-/* Equivalence test of `func_8001FE38` (src/main/game_8001FE38.c; asm: asm/us/main/nonmatchings/game_8001FE38/func_8001FE38.s of the matching build's
+/* Equivalence test of `Debug_text_append` (src/main/game_8001FE38.c; asm: asm/us/main/nonmatchings/game_8001FE38/Debug_text_append.s of the matching build's
  * split, 1,348 bytes): the debug-text formatter, a variadic function that appends a record to the buffer at D_800BEAD8 through the cursor D_8009893C (m7-card-t8h).
  * The expectation is the asm read instruction by instruction, written as `model()` below with its registers (v0, v1, a0..a3, s0 = the variadic walk, s1 = 0x10000000, the
  * stack slot 0x24(sp) = the format pointer) and its labels over a shadow image of the windows, in the asm's load/store order:
@@ -548,7 +548,7 @@ L20348:
 
 /* ---- running the C ---- */
 static void call_c(u32 arg0, u32 fo, const s32 *V) {
-    func_8001FE38(arg0, ps1ram + fo, (s32)V[0], (s32)V[1], (s32)V[2], (s32)V[3], (s32)V[4], (s32)V[5], (s32)V[6], (s32)V[7],
+    Debug_text_append(arg0, ps1ram + fo, (s32)V[0], (s32)V[1], (s32)V[2], (s32)V[3], (s32)V[4], (s32)V[5], (s32)V[6], (s32)V[7],
                   (s32)V[8], (s32)V[9], (s32)V[10], (s32)V[11], (s32)V[12], (s32)V[13], (s32)V[14], (s32)V[15]);
 }
 
@@ -593,7 +593,7 @@ static int mismatch(Case *c, int fl, u32 *at) {
 }
 
 static void report(const char *what, u32 d) {
-    fprintf(stderr, "func_8001FE38: %s: %s differs at 0x%X\n", what, d > PS1_RAM_SIZE ? "the scratchpad" : "ps1ram", d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
+    fprintf(stderr, "Debug_text_append: %s: %s differs at 0x%X\n", what, d > PS1_RAM_SIZE ? "the scratchpad" : "ps1ram", d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
 }
 
 /* ---- the base image and the literal rows ---- */
@@ -699,7 +699,7 @@ static void row_run(Row *R, const char *name) {
             calls_ok = memcmp(log_m.a[k], R->calls[k], sizeof(log_m.a[k])) == 0;
         }
         if (sf_oob != 0 || !calls_ok || sf_diff_img(&mi, &R->want) != 0) {
-            fprintf(stderr, "func_8001FE38: row %s: the model differs from the literal row (oob %u, calls %u/%u ok %d, at 0x%X)\n", name, sf_oob, log_m.n, R->ncall, calls_ok,
+            fprintf(stderr, "Debug_text_append: row %s: the model differs from the literal row (oob %u, calls %u/%u ok %d, at 0x%X)\n", name, sf_oob, log_m.n, R->ncall, calls_ok,
                     sf_diff_img(&mi, &R->want));
         }
         FT_CHECK(sf_oob == 0 && calls_ok && sf_diff_img(&mi, &R->want) == 0);
@@ -720,7 +720,7 @@ static void row_run(Row *R, const char *name) {
             calls_ok = memcmp(log_c.a[k], R->calls[k], sizeof(log_c.a[k])) == 0;
         }
         if (!calls_ok) {
-            fprintf(stderr, "func_8001FE38: row %s: the callee's calls differ (%u calls, want %u)\n", name, log_c.n, R->ncall);
+            fprintf(stderr, "Debug_text_append: row %s: the callee's calls differ (%u calls, want %u)\n", name, log_c.n, R->ncall);
         }
         FT_CHECK(calls_ok);
     }
@@ -1149,7 +1149,7 @@ static u32 sweep(u32 n, int fl) {
     return bad;
 }
 
-void functest_func_8001FE38(void) {
+void functest_Debug_text_append(void) {
     u32 fl, bad;
 
     {
@@ -1162,7 +1162,7 @@ void functest_func_8001FE38(void) {
     literal_rows();
     for (fl = 1; fl <= FLAW_MAX; fl++) {
         if (lit_detect[fl] == 0) {
-            fprintf(stderr, "func_8001FE38: flawed model %u is not rejected by any literal row\n", fl);
+            fprintf(stderr, "Debug_text_append: flawed model %u is not rejected by any literal row\n", fl);
             FT_CHECK(0);
         }
     }
@@ -1175,7 +1175,7 @@ void functest_func_8001FE38(void) {
         }
         sf_quiet = 0;
         if (bad == 0) {
-            fprintf(stderr, "func_8001FE38: flaw %u not detected by the sweep\n", fl);
+            fprintf(stderr, "Debug_text_append: flaw %u not detected by the sweep\n", fl);
         }
         FT_CHECK(bad > 0);
     }
@@ -1206,7 +1206,7 @@ void functest_func_8001FE38(void) {
         }
         for (k = 0; k < nh; k++) {
             if (hit[k] == 0) {
-                fprintf(stderr, "func_8001FE38: sweep coverage counter %u is 0\n", k);
+                fprintf(stderr, "Debug_text_append: sweep coverage counter %u is 0\n", k);
             }
             FT_CHECK(hit[k] != 0);
         }
@@ -1214,6 +1214,6 @@ void functest_func_8001FE38(void) {
             FT_CHECK(c_valid[k] > 100);
         }
     }
-    fprintf(stderr, "func_8001FE38: %u rows; sweep valid/tried: %u/%u %u/%u %u/%u %u/%u %u/%u %u/%u\n", nrows, c_valid[0], c_try[0], c_valid[1], c_try[1], c_valid[2], c_try[2],
+    fprintf(stderr, "Debug_text_append: %u rows; sweep valid/tried: %u/%u %u/%u %u/%u %u/%u %u/%u %u/%u\n", nrows, c_valid[0], c_try[0], c_valid[1], c_try[1], c_valid[2], c_try[2],
             c_valid[3], c_try[3], c_valid[4], c_try[4], c_valid[5], c_try[5]);
 }

@@ -539,7 +539,7 @@ void functest_Nearobj_pair_collide(void);
 void functest_func_8005BCE4(void);
 void functest_Moji_draw_window_background(void);
 void functest_Moji_cmd_97_choice_select(void);
-void functest_func_8001FE38(void);
+void functest_Debug_text_append(void);
 void functest_Actor_turn_by_buttons(void);
 void functest_Actor_action_choose_by_facing(void);
 void functest_func_80049C54(void);

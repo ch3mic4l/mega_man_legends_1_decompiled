@@ -82,7 +82,7 @@ s32 Dbg_menu_step_normal_weapon(DbgMenuRec *rec) {
         }
         for (row = 0; row < 2; row++) {
             D_800987D4 = 0;
-            func_8001FE38(D_8008DCD4[row][0], D_8008DCD8[row]);
+            Debug_text_append(D_8008DCD4[row][0], D_8008DCD8[row]);
         }
         return 0;
     case 3:
@@ -155,7 +155,7 @@ s32 Dbg_menu_step_headgear(DbgMenuRec *menu) {
         }
         for (row = 0; row < 2; row++) {
             D_800987D4 = 0;
-            func_8001FE38(D_8008DCF4[row][0], D_8008DCF8[row]);
+            Debug_text_append(D_8008DCF4[row][0], D_8008DCF8[row]);
         }
         return 0;
     case 3:
@@ -226,7 +226,7 @@ s32 Dbg_menu_step_pad_layout(DbgMenuRec *rec) {
         }
         for (row = 0; row < 2; row++) {
             D_800987D4 = 0;
-            func_8001FE38(D_8008DD14[row][0], D_8008DD18[row]);
+            Debug_text_append(D_8008DD14[row][0], D_8008DD18[row]);
         }
         return 0;
     case 3:
@@ -298,7 +298,7 @@ s32 func_800638D8(DbgMenuRec *rec) {
         }
         for (row = 0; row < 2; row++) {
             D_800987D4 = 0;
-            func_8001FE38(D_8008DD34[row][0], D_8008DD38[row]);
+            Debug_text_append(D_8008DD34[row][0], D_8008DD38[row]);
         }
         return 0;
     case 3:
