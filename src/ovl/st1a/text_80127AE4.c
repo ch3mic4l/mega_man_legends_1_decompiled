@@ -1024,18 +1024,18 @@ void MainGate_wait_for_panel_motion(StgRec *record) {
     }
 }
 
-/* The s16 f1E = -0xC8 - ((rcos(s16 at +0x28 * 0x10) * 0xC8) >> 0xC); calls St1a_draw_packet_row(rec); the
- * halfword at +0x28 is incremented; when the new s16 value is >= 0x81: f08 = 3. */
-void func_80129670(StgRec *h) {
-    MainGateTimedPanels *panels = (MainGateTimedPanels *)h;
+/* Draws the panel row at its current cosine Y offset.
+ * Advances to release after the motion has run through tick 0x80. */
+void MainGate_step_panel_row_motion(StgRec *record) {
+    MainGateTimedPanels *panels = (MainGateTimedPanels *)record;
     /* NEEDED (formlint): s16, not s32: as s32 the function is 124 B, not 132 (3 differing lines). */
-    s16 step;
+    s16 motion_tick;
 
     panels->y = -0xC8 - ((rcos((s16)panels->timer * 0x10) * 0xC8) >> 0xC);
-    St1a_draw_packet_row((StgFx *)h);
-    step = panels->timer + 1;
-    panels->timer = step;
-    if (step >= 0x81) {
+    St1a_draw_packet_row((StgFx *)record);
+    motion_tick = panels->timer + 1;
+    panels->timer = motion_tick;
+    if (motion_tick >= 0x81) {
         panels->f08 = 3;
     }
 }
