@@ -6079,9 +6079,10 @@ s32 Moji_cmd_B5_jump_2cond(MojiSlot *slot) {
 
 extern u8 D_800987F8, D_80098850, D_80098830;
 
-/* A MojiCmdFn: picks the entry D_80098830 = the answer D_800BE2F8[D_8009899C + the signed index b71] (plus 0x20 when D_80098850 is set); with flag 0x2000 it then calls func_8005382C with the byte after the
- * command and a text pointer (the slot's text table entry, or D_8008CACC's) or the entry number, and steps the draw position by 3. No result. */
-void func_800563A8(MojiSlot *slot) {
+/* Records the hovered list entry for the draw opcode 0xB6. A mode flag
+ * adds 0x20 to the result. With slot flag 0x2000, opens the corresponding
+ * message in the requested slot. Advances the draw cursor by three bytes. */
+void Moji_draw_B6_select_list_entry(MojiSlot *slot) {
     u32 text;
 
     if (D_80098850 == 0) {
@@ -6489,9 +6490,10 @@ s32 Moji_cmd_B8_answer_list_build(MojiSlot *slot) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_cmd_B8_answer_list_build);
 #endif
 
-/* A MojiCmdFn, the conditional text request [cmd, choice, slot_no, entry]: when the choice byte of D_80098A58 (its low byte, the answer of a window) equals the byte after the command, starts the message
- * in slot_no (a signed byte) as Moji_cmd_99_text_request does: the window's text start and the entry byte, or without it the entry-th text of D_8008CACC and entry 0xFF. The parse position steps by 4. Returns 1. */
-s32 func_800570B0(MojiSlot *slot) {
+/* Parser opcode 0xB9 requests text when the window's answer equals the
+ * command's choice byte. Takes the destination and message index from the
+ * last two bytes. Advances the parser by four bytes. */
+s32 Moji_cmd_B9_request_text_if_choice(MojiSlot *slot) {
     u8 *script = PS1_P(u8, slot->w6C);
     u32 slot_no = script[2]; /* PS1-layout */
     u32 entry = script[3]; /* PS1-layout */
@@ -6529,9 +6531,10 @@ void Moji_draw_BA_copy_game_word(MojiSlot *slot) {
     Moji_write_number(0, slot->w40, slot->draw);
 }
 
-/* A MojiCmdFn, the variable-conditional text request [cmd, variable, value, slot_no, entry]: when the game variable entry (byte at +1) of D_8008D0D4 equals the byte at +2, starts the message in slot_no
- * (a signed byte) as Moji_cmd_99_text_request does: the window's text start and the entry byte, or without it the entry-th text of D_8008CACC and entry 0xFF. The parse position steps by 5. Returns 1. */
-s32 func_80057184(MojiSlot *slot) {
+/* Parser opcode 0xBB requests text when a selected game byte equals
+ * the command's value byte. Takes the destination and message index from
+ * the last two bytes. Advances the parser by five bytes. */
+s32 Moji_cmd_BB_request_text_if_var(MojiSlot *slot) {
     u8 *script = PS1_P(u8, slot->w6C);
     u32 variable = script[1]; /* PS1-layout */
     u32 value = script[2]; /* PS1-layout */
@@ -6687,28 +6690,28 @@ void Moji_draw_C1_call(MojiSlot *slot) {
     slot->draw = D_8008CBA4[D_80098830];
 }
 
-/* A MojiCmdFn, the script jump by index with a choice, [cmd, a, b]: the script number is the byte a when the counts D_800C1B8C and D_800C1B8D are equal, else b; 0xFF means no jump (the parse
- * position steps by 3). Otherwise the number is kept in the slot's halfword +0xC2 and the parse position and the text start (+0x48) jump to that script of the slot's text (the halfword
- * offset table at +0x44, when set) or of the table D_8008CACC; the colour bytes +0x3C / +0x3E and +0x72 are cleared. Returns 1. */
-s32 func_80057744(MojiSlot *slot) {
+/* Parser opcode 0xC2 selects one of two message indices according to
+ * whether the two counts match. An index of 0xFF skips the branch. A jump
+ * replaces the parser and text start positions and clears text colour. */
+s32 Moji_cmd_C2_branch_on_counts(MojiSlot *slot) {
     u32 target;
     u32 text;
-    u8 idx; /* codegen: a u8 (as a u32 the function is 176 B, 16 differing lines) */
+    u8 entry; /* codegen: a u8 (as a u32 the function is 176 B, 16 differing lines) */
 
     if (D_800C1B8D[0] == D_800C1B8C[0]) {
-        idx = PS1_P(u8, slot->w6C)[1]; /* codegen: w6C is read again at each use (cached in a local: 168 B, 11 differing lines) */
+        entry = PS1_P(u8, slot->w6C)[1]; /* codegen: w6C is read again at each use (cached in a local: 168 B, 11 differing lines) */
     } else {
-        idx = PS1_P(u8, slot->w6C)[2]; /* codegen: likewise */
+        entry = PS1_P(u8, slot->w6C)[2]; /* codegen: likewise */
     }
-    if (idx == 0xFF) {
+    if (entry == 0xFF) {
         slot->w6C += 3;
     } else {
         text = slot->w44;
-        slot->sC2 = idx;
+        slot->sC2 = entry;
         if (text != 0) {
-            target = text + *PS1_P(u16, text + idx * 2);
+            target = text + *PS1_P(u16, text + entry * 2);
         } else {
-            target = D_8008CACC[idx];
+            target = D_8008CACC[entry];
         }
         slot->w48 = target;
         slot->w6C = target;
@@ -6771,9 +6774,9 @@ s32 func_80057924(MojiSlot *slot) {
     return 1;
 }
 
-/* A MojiDrawFn: steps the draw position past the opcode and fills the number field there, in mode 1 (the glyph of 0 follows the digits: the Zenny count is in tens), with the difference
- * of the counts D_800C1B8D and D_800C1B8C times 10. No result. */
-void func_800579D8(MojiSlot *slot) {
+/* Draw opcode 0xC5 writes the number of Zenny charged for the count
+ * difference. Advances past the opcode to the number field. */
+void Moji_draw_C5_write_count_fee(MojiSlot *slot) {
     Moji_write_number(1, (D_800C1B8D[0] - D_800C1B8C[0]) * 10, ++slot->draw); /* codegen: the step and the argument in one expression; a statement before the call loads the position first (12 lines, 80 B) */
 }
 

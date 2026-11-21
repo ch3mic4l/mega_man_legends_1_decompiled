@@ -592,6 +592,11 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x800563A8` | `Moji_draw_B6_select_list_entry` (was `func_800563A8`) | func | D_8008AAC4[0xB6]. Reads the selected answer from the scrolled list, updates the result consumed by Moji_cmd_C1_call and optionally requests text. |
+| `0x800570B0` | `Moji_cmd_B9_request_text_if_choice` (was `func_800570B0`) | func | D_8008A91C[0xB9]. Compares the answer at D_80098A58 against its first operand. Requests text in the same two ways as Moji_cmd_99_text_request. |
+| `0x80057184` | `Moji_cmd_BB_request_text_if_var` (was `func_80057184`) | func | D_8008A91C[0xBB]. Tests the selected byte variable through D_8008D0D4, then requests text as Moji_cmd_99_text_request does. |
+| `0x80057744` | `Moji_cmd_C2_branch_on_counts` (was `func_80057744`) | func | D_8008A91C[0xC2]. Equal and unequal counts select different script entries. A selected entry is resolved through the message tables also used by Moji_cmd_C3_branch_on_funds. |
+| `0x800579D8` | `Moji_draw_C5_write_count_fee` (was `func_800579D8`) | func | D_8008AAC4[0xC5]. Prints ten times the count difference via Moji_write_number, the amount charged by command 0xC4 for operand zero. |
 | `0x8001A744` | `Sound_voice_start` (was `func_8001A744`) | func | Sound_command_start_voices calls it for each eligible voice. Sets volume and tone attributes, records priority and calls SpuSetKeyOnWithAttr. |
 | `0x80066D60` | `Card_show_unavailable_step` (was `func_80066D60`) | func | D_8008FD20 slot 2, entered on a missing card from Card_probe or the card file operations. Displays the D_8008CB04 message for the current card. |
 | `0x8006779C` | `Card_show_no_saves_step` (was `func_8006779C`) | func | D_8008FD20 slot 6, selected for the load screen after five missing-file results. Displays the D_8008CAD8 message for the current card. |
