@@ -1133,10 +1133,9 @@ void func_8010C684(StgRec *rec) {
     }
 }
 
-/* Turns f56 toward D_800B51C4 with func_80031BEC (limit 0x20), masked 0xFFF. If mask 0x10 of the
- * byte at +0x3B4 is set, sets f09 = 2, f0B = 0, f1D8 = 0 and mask 0x20 there, and returns.
- * Otherwise, when the low halfword of the turn step is 0, sets f09 = 0, state = 0 and f1D8 = 0. */
-void func_8010C718(StgRec *r) {
+/* Entry 3 of the gunner's f09 table: turns f56 toward the player (func_80031BEC, step 0x20); mask 0x10 of f3B4 sends
+ * it to the attack state (f09 2), otherwise it goes idle (f09 0) once it faces the player. Also in st1a. */
+void Stg_gunner_face_player(StgRec *r) {
     s32 turn_step;
     u8 *flags;
 

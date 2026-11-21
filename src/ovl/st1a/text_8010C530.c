@@ -2619,11 +2619,9 @@ void func_80110D8C(StgRec *obj) {
     }
 }
 
-/* Adds func_80031BEC(pos, D_800B51C4, f56 & 0xFFF, 0x20) to f56 (masked 0xFFF). If mask 0x10 of
- * the byte at +0x3B4 is set, it sets f09 = 2, f0B = 0, f1D8 = 0, ORs mask 0x20 into that byte
- * and returns. Otherwise, if the low halfword of the func_80031BEC result is 0, it clears f09,
- * state and f1D8. */
-void func_80110E20(StgRec *r) {
+/* Entry 3 of the gunner's f09 table: turns f56 toward the player (func_80031BEC, step 0x20); mask 0x10 of f3B4 sends
+ * it to the attack state (f09 2), otherwise it goes idle (f09 0) once it faces the player. Also in st1d. */
+void Stg_gunner_face_player(StgRec *r) {
     s32 turn_step;
     u8 *flags;
 
