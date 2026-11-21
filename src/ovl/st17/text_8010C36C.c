@@ -2674,7 +2674,7 @@ void func_80110DAC(StgRec *obj) {
     ((StgPos *)((u8 *)obj + 0x90))->z = pos_z; /* PS1-layout */
     if (obj->f0B == 0) {
         obj->f0C = 1;
-        obj->f08 = (u8)(obj->f08 + 1);
+        obj->f08 = obj->f08 + 1;
         func_8011134C(&out, obj);
         *(StgPos *)((u8 *)obj + 0xA4) = out; /* PS1-layout */
         func_8001A050(0xF1, &obj->pos);

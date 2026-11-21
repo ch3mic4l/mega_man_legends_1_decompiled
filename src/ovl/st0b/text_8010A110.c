@@ -3138,6 +3138,9 @@ void Stg_ring_rows_emit_expand(StgRec *, u16, u8);
  * Otherwise Stg_ring_rows_emit_expand(rec, pos.z, f0B). */
 void func_8010FB6C(StgRec *rec) {
     StgPos out;
+    /* NEEDED (formlint plain variants): local pz: u16 -> u32: 7 differing lines, size 172 -> 176
+     * B. local pz: u16 -> s32: 7 differing lines, size 172 -> 176 B.
+     */
     u16 pz;
 
     rec->fCC = rec->fCC + 1;
@@ -3147,7 +3150,7 @@ void func_8010FB6C(StgRec *rec) {
     ((StgPos *)((u8 *)rec + 0x90))->z = pz; /* PS1-layout */
     if (rec->f0B == 0) {
         rec->f0C = 1;
-        rec->f08 = (u8)(rec->f08 + 1);
+        rec->f08 = rec->f08 + 1;
         func_8011010C(&out, rec);
         *(StgPos *)((u8 *)rec + 0xA4) = out; /* PS1-layout */
         func_8001A050(0xF1, &rec->pos);

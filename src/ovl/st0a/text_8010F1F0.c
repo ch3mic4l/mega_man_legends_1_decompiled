@@ -875,6 +875,9 @@ void Stg_ring_rows_emit_expand(StgRec *, u16, u8);
 /* fCC counts up; the halfwords at +0x90, +0x92 and +0x94 = pos x, y, z. When f0B is 0: f0C = 1, f08 advances, func_8011092C gives a vector stored at +0xA4, func_8001A050 (0xF1, pos). Otherwise Stg_ring_rows_emit_expand (record, pos.z, f0B). */
 void func_8011038C(StgRec *r) {
     StgPos out;
+    /* NEEDED (formlint plain variants): local pos_z: u16 -> u32: 7 differing lines, size 172 -> 176
+     * B. local pos_z: u16 -> s32: 7 differing lines, size 172 -> 176 B.
+     */
     u16 pos_z;
 
     r->fCC = r->fCC + 1;
@@ -884,7 +887,7 @@ void func_8011038C(StgRec *r) {
     ((StgPos *)((u8 *)r + 0x90))->z = pos_z; /* PS1-layout */
     if (r->f0B == 0) {
         r->f0C = 1;
-        r->f08 = (u8)(r->f08 + 1);
+        r->f08 = r->f08 + 1;
         func_8011092C(&out, r);
         *(StgPos *)((u8 *)r + 0xA4) = out; /* PS1-layout */
         func_8001A050(0xF1, &r->pos);
