@@ -135,7 +135,7 @@ void Stg_entry_setup(void);
 void St00_start_transition_from_event(void);
 /* A semi-transparent full-screen tile (320 x 240 at 0,0, colour r, g, b) and a draw-mode packet (texture page t), both taken from
  * the primitive buffer (the pointer in scratchpad 0x70, 0x28 bytes for each) and put at the head of the display buffer's ordering table. */
-void func_80100614(u8 r, u8 g, u8 b, u16 t);
+void Stg_draw_color_overlay(u8 r, u8 g, u8 b, u16 t);
 void func_80100738(TitleCtl *c);
 void func_801007F0(TitleCtl *c);
 void func_8010086C(TitleCtl *c);
@@ -161,7 +161,7 @@ void func_80100EFC(TitleCtl *c);
 void func_8010102C(TitleCtl *c);
 /* The title controller's state machine, states 0..7 (the stage-0 title: the same shape as the title overlay's func_8010049C).
  * State 7 hands the game over: it sets the work bytes of main's D_800C3560 block, starts sound 0x604 and queues a CD request. In
- * states 6 and 7 the full-screen tile func_80100614 is drawn while D_80122428 is set. */
+ * states 6 and 7 the full-screen tile Stg_draw_color_overlay is drawn while D_80122428 is set. */
 void func_801010C4(TitleCtl *ctl) {
     switch (ctl->state) {
     case 0:
@@ -233,7 +233,7 @@ void func_801010C4(TitleCtl *ctl) {
         return;
     }
     if (D_80122428 != 0) {
-        func_80100614(D_8012242C, D_80122430, D_80122434, D_80122438);
+        Stg_draw_color_overlay(D_8012242C, D_80122430, D_80122434, D_80122438);
     }
 }
 

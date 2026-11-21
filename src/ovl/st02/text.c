@@ -168,8 +168,9 @@ extern u32 D_80098934[];
  * the primitive pointer in scratchpad 0x70, followed by a DR_MODE (SetDrawMode with (blend_mode << 5) |
  * 0xF); the pointer advances by 0x50; the tile and then the DR_MODE are added to the ordering
  * table (+0x74) of the buffer D_80098934[0] points at. */
-/* Proposed: Stg_draw_screen_fill. */
-void func_8010032C(u8 r, u8 g, u8 b, u16 blend_mode) {
+/* main's Scene_draw_color_overlay is the same code.
+ * Proposed: Stg_draw_screen_fill. */
+void Stg_draw_color_overlay(u8 r, u8 g, u8 b, u16 blend_mode) {
     u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     TILE *tile = PS1_P(TILE, *prim_ptr);
     DR_MODE *draw_mode; /* PS1-layout: the tile's slot is 0x28 bytes, the packet follows it */
@@ -1257,7 +1258,7 @@ void func_80101CC0(StgHdlRec *scene) {
         func_80101C80(scene);
         func_8001EC0C();
         if (D_8010A5E4 != 0) {
-            func_8010032C(D_8010A5E8, D_8010A5EC, D_8010A5F0, D_8010A5F4);
+            Stg_draw_color_overlay(D_8010A5E8, D_8010A5EC, D_8010A5F0, D_8010A5F4);
             cd_extra = PSX_TAG_ADDR_MASK;
         }
         switch (D_8010A5E0) {
