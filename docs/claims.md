@@ -1048,6 +1048,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle4 r1: st01 `text.c`, single-copy title handlers | in progress |
 | farmhits (lane1) | m7-stgsingle4 r1: st02 `text_80103D8C.c`, single-copy glow renderer and update callback | in progress |
 | farmhits (lane1) | m7-stgsingle4 r1: st02 `text.c` scene effect, linked actor and fill callbacks at 0x80100F88, 0x801012E8 and 0x801019DC, and their declarations in `text_80103D8C.c` | in progress |
+| farmhits (lane1) | m7-stgsingle4 r1: st03 `text_8010A5D0.c` player-bound dialogue callback and D_80117060/D_8011706C script handlers at 0x8010A5D0, 0x8010AA28, 0x8010AB8C, 0x8010ACFC and 0x8010AFC0 | in progress |
 
 ## Coordination point: `game_80037534.c`
 
