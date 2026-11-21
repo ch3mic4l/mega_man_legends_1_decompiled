@@ -690,7 +690,7 @@ The Leave run showed a crash before it showed the next stop (below). Screenshots
 | # | Function | Size | Tier | Test | Table type | Name |
 |---|---|---|---|---|---|---|
 | 1 | `st05:func_80111898` | 1,108 B | MATCHING (first real attempt; `u8` casts on `fAC`, no `comp` local, the expression order of the asm). Over 1,000 B, so FUNCTIONAL-first by the rule, but it matched inside the time box | none needed | entry of `D_8012D95C` (`ObjCall`, shared declaration in `include/ovl/st05obj.h`, `FT_SAME_TYPE` assert in `src/pc/functest/wraps.c`) | keeps its name (comment, `naming.md`) |
-| 2 | `st05:func_80111CEC` | 660 B | MATCHING | none needed | entry 0 of the mode table `D_80131380` (`StgFn`) | keeps its name |
+| 2 | `st05:St05_init_near_object_with_companion` | 660 B | MATCHING | none needed | entry 0 of the mode table `D_80131380` (`StgFn`) | keeps its name |
 | 3 | `st05:func_8011214C` | 228 B | MATCHING | none needed | entry 5 of `D_80131380` | keeps its name |
 | 4 | `st05:func_801134E0` | 396 B | MATCHING | none needed | entry 4 of the sub-state table `D_80131398` | keeps its name |
 | 5 | `main:func_80031CA4` | 184 B | MATCHING | none needed | called by `func_801134E0` (declared in `include/stgturn.h`) | keeps its name (the pitch twin of `func_80031BEC`) |
