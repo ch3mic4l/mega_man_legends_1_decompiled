@@ -81,24 +81,25 @@ s32 func_80037664(u8 *player, s32 slot_no) {
 
 void Stage_idx_damage(u16 rec_no, s32 damage);
 
-/* The result of the hit test of an actor record: 0x7FFF when the byte +0xC7 (the top byte of the word at +0xC4) is set; else func_80049C24's hit mask (0: no hit, returned
- * at once); a mask with bits in 0xF0000 (and a positive 16-bit part) goes to Stage_idx_damage with damage; then func_8004B414 bounces the record. Returns the mask. */
-s32 func_80037694(u8 *rec, s32 damage) {
-    s32 mask;
+/* Return the hit mask for an actor or effect record. The flag byte at
+ * +0xC7 bypasses the probe with 0x7FFF. Damage an eligible stage IDX
+ * hit, then apply the collision response on any nonzero probe result. */
+s32 func_80037694(u8 *record, s32 damage) {
+    s32 hit_mask;
 
-    if (*(u32 *)(rec + 0xC4) & 0xFF000000) {
+    if (*(u32 *)(record + 0xC4) & 0xFF000000) { /* PS1-layout: the byte at +0xC7 */
         return 0x7FFF;
     }
-    mask = func_80049C24(rec);
-    if (mask != 0) {
-        if (mask > 0 && (mask & 0xFFFF) <= 0x7FFF && (mask & 0xF0000)) {
-            Stage_idx_damage(mask, damage);
+    hit_mask = func_80049C24(record);
+    if (hit_mask != 0) {
+        if (hit_mask > 0 && (hit_mask & 0xFFFF) <= 0x7FFF && (hit_mask & 0xF0000)) {
+            Stage_idx_damage(hit_mask, damage);
         }
-        func_8004B414(rec);
+        func_8004B414(record);
     } else {
         return 0;
     }
-    return mask;
+    return hit_mask;
 }
 
 /* The hit-mask step of func_80037694 on its own: a positive mask whose 16-bit part is at most 0x7FFF and that has bits in 0xF0000 goes to Stage_idx_damage with damage. */
@@ -1215,10 +1216,11 @@ s32 func_80039B80(void) {
     return 0;
 }
 
-/* Stores the two camera-block bytes D_800A395A and D_800A395B. */
-void func_80039BA4(s8 val_5A, s8 val_5B) {
-    D_800A395A[0] = val_5A;
-    D_800A395B[0] = val_5B;
+/* Set the current follow pose weight and the reduction from the
+ * default total weight of 0x100. */
+void func_80039BA4(s8 follow_weight, s8 total_reduction) {
+    D_800A395A[0] = follow_weight;
+    D_800A395B[0] = total_reduction;
 }
 
 extern s32 D_800A39A0[]; /* extent unknown; incomplete array preserves absolute addressing */
@@ -1226,12 +1228,12 @@ extern s32 D_800A3964[]; /* extent unknown; incomplete array preserves absolute 
 extern s32 D_800A3968[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800A396C[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Camera setter: copies the 16-byte vector `vec` to D_800A39A0 and stores the three words D_800A3964, D_800A3968, D_800A396C (val0..val2). */
-void func_80039BBC(s32 *vec, s32 val0, s32 val1, s32 val2) {
-    memcpy(D_800A39A0, vec, 16);
-    D_800A3964[0] = val0;
-    D_800A3968[0] = val1;
-    D_800A396C[0] = val2;
+/* Copy the follow pose used to aim the camera each frame. */
+void func_80039BBC(s32 *position, s32 distance, s32 yaw, s32 pitch) {
+    memcpy(D_800A39A0, position, 16);
+    D_800A3964[0] = distance;
+    D_800A3968[0] = yaw;
+    D_800A396C[0] = pitch;
 }
 
 extern s32 D_800A39D0[]; /* extent unknown; incomplete array preserves absolute addressing */
@@ -1239,24 +1241,25 @@ extern s32 D_800A3988[]; /* extent unknown; incomplete array preserves absolute 
 extern s32 D_800A398C[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800A3990[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Camera setter: copies the 16-byte vector `vec` to D_800A39D0 and stores the three words D_800A3988, D_800A398C, D_800A3990 (val0..val2). */
-void func_80039C08(s32 *vec, s32 val0, s32 val1, s32 val2) {
-    memcpy(D_800A39D0, vec, 16);
-    D_800A3988[0] = val0;
-    D_800A398C[0] = val1;
-    D_800A3990[0] = val2;
+/* Copy the pose to blend with the current follow pose. */
+void func_80039C08(s32 *position, s32 distance, s32 yaw, s32 pitch) {
+    memcpy(D_800A39D0, position, 16);
+    D_800A3988[0] = distance;
+    D_800A398C[0] = yaw;
+    D_800A3990[0] = pitch;
 }
 
 extern s32 D_800A397C[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800A3980[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800A3984[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Camera setter: copies the 16-byte vector `vec` to D_800A39C0 and stores the three words D_800A397C, D_800A3980, D_800A3984 (val0..val2). */
-void func_80039C54(VECTOR *vec, s32 val0, s32 val1, s32 val2) {
-    memcpy(D_800A39C0, vec, 16);
-    D_800A397C[0] = val0;
-    D_800A3980[0] = val1;
-    D_800A3984[0] = val2;
+/* Copy the starting pose used for camera movement.
+ * The st05 gate scene calls this to set its starting position and yaw. */
+void func_80039C54(VECTOR *position, s32 distance, s32 yaw, s32 pitch) {
+    memcpy(D_800A39C0, position, 16);
+    D_800A397C[0] = distance;
+    D_800A3980[0] = yaw;
+    D_800A3984[0] = pitch;
 }
 
 extern s32 D_800A39B0[]; /* extent unknown; incomplete array preserves absolute addressing */
