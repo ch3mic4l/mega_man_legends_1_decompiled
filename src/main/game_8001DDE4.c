@@ -74,7 +74,7 @@ s32 func_8001DE84(void) {
 void Scene_idle_handler(TitleCtl *ctl) {
 }
 
-extern s32 D_800988E8;
+extern s32 Scene_spawned_actor_mask;
 extern s32 D_800ACDBC;
 
 /* Clears the scene's tracked-slot mask and 32 saved actor addresses.
@@ -83,7 +83,7 @@ void func_8001DEE4(void) {
     u32 slot_addr;
     s32 slots_left;
 
-    D_800988E8 = 0;
+    Scene_spawned_actor_mask = 0;
     slots_left = 0x1F;
     slot_addr = PS1_A(&D_800ACDBC);
     do {
@@ -97,7 +97,7 @@ extern u32 D_800C4C6C[]; /* extent unknown; incomplete array preserves absolute 
 extern u32 D_800ACD40[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 /* Spawns every record of the spawn list `list` (word 0 = the count, word 1 = the address of its 0x14-byte records) with func_8001EAE8 and, for each, copies the slot's actor address (the record's
- * byte 0 picks the slot) from D_800C4C6C to D_800ACD40, clears bit 5 of the actor's byte 6 and flags the slot in the mask D_800988E8 (bit 31 - slot); the loop of Scene_spawn_list_entry.
+ * byte 0 picks the slot) from D_800C4C6C to D_800ACD40, clears bit 5 of the actor's byte 6 and flags the slot in the mask Scene_spawned_actor_mask (bit 31 - slot); the loop of Scene_spawn_list_entry.
  * Codegen: the dead store `zero = 0` in the loop test and the record address as a u32 sum are what give the registers (found by the permuter, then by hand); `i` is an s16 (an s32 gives 41 differing lines, 204 B instead of 220 B). */
 void func_8001DF10(void *data) {
     u32 *list = data;
@@ -117,13 +117,13 @@ void func_8001DF10(void *data) {
             i++;
             word = D_800ACD40[slot] = D_800C4C6C[slot];
             PS1_P(u8, word)[6] &= 0xDF;
-            D_800988E8 |= (1U << 31) >> slot;
+            Scene_spawned_actor_mask |= (1U << 31) >> slot;
         } while ((u32)i < list[zero = 0]);
     }
 }
 
 /* Spawns one 0x14-byte entry of the scene's actor list through func_8001EAE8.
- * Saves the actor address for release and sets the slot's bit in D_800988E8. */
+ * Saves the actor address for release and sets the slot's bit in Scene_spawned_actor_mask. */
 void Scene_spawn_list_entry(u32 *list, s32 index) {
     u8 *records = PS1_P(u8, list[1]);
     s32 slot = (records + index * 0x14)[0]; /* PS1-layout: 0x14-byte records */
@@ -131,19 +131,19 @@ void Scene_spawn_list_entry(u32 *list, s32 index) {
 
     func_8001EAE8(records + index * 0x14);
     actor_addr = D_800C4C6C[slot];
-    D_800988E8 |= (1U << 31) >> slot;
+    Scene_spawned_actor_mask |= (1U << 31) >> slot;
     D_800ACD40[slot] = actor_addr;
 }
 
-/* Releases the actors tracked by D_800988E8, from slot 0 upward.
+/* Releases the actors tracked by Scene_spawned_actor_mask, from slot 0 upward.
  * Sends the actor to its class-specific release handler, then clears the slot bit.
  * The class 0x20 kind 0x10 actor goes directly to the pool release helper. */
 void func_8001E068(void) {
     s32 slot = 0;
 
-    if (D_800988E8 != 0) {
+    if (Scene_spawned_actor_mask != 0) {
         do {
-            if (D_800988E8 & ((1U << 31) >> slot)) {
+            if (Scene_spawned_actor_mask & ((1U << 31) >> slot)) {
                 ObjHdr *actor = PS1_P(ObjHdr, D_800ACD40[slot]);
                 u8 *actor_bytes = (u8 *)actor; /* PS1-layout: the bytes +1 and +8 of the actor */
                 s32 class = func_8002FE74(actor_bytes[1]); /* PS1-layout */
@@ -170,18 +170,18 @@ void func_8001E068(void) {
                     PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)))[actor->kind])(actor);
                     break;
                 }
-                D_800988E8 &= ~((1U << 31) >> slot);
+                Scene_spawned_actor_mask &= ~((1U << 31) >> slot);
             }
             slot++;
-        } while (D_800988E8 != 0);
+        } while (Scene_spawned_actor_mask != 0);
     }
 }
 
 /* Releases one tracked actor using the class dispatch from func_8001E068.
- * If the narrowed slot index is marked in D_800988E8, clear its bit after dispatch. */
+ * If the narrowed slot index is marked in Scene_spawned_actor_mask, clear its bit after dispatch. */
 void func_8001E20C(s32 slot_index) {
     s8 slot = slot_index; /* the asm narrows the argument to a byte (sll/sra 24) */
-    if (D_800988E8 & ((1U << 31) >> slot)) {
+    if (Scene_spawned_actor_mask & ((1U << 31) >> slot)) {
         ObjHdr *actor = PS1_P(ObjHdr, D_800ACD40[slot]);
         u8 *actor_bytes = (u8 *)actor; /* PS1-layout: the bytes +1 and +8 of the actor */
 
@@ -207,7 +207,7 @@ void func_8001E20C(s32 slot_index) {
             PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)))[actor->kind])(actor);
             break;
         }
-        D_800988E8 &= ~((1U << 31) >> slot);
+        Scene_spawned_actor_mask &= ~((1U << 31) >> slot);
     }
 }
 

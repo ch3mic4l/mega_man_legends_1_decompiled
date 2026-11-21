@@ -7658,3 +7658,7 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 ### `game_80014AC0.c`
 
 - `D_800979FC` → `Motion_object_collision_bounds` (12 B, data). Motion_init_object stores this linked six-halfword box (-32, 32, -32, 32, -32, 0) in the record pointer at +0x78. The collision code reads the X and Z pairs and the last halfword at +0xA from that pointer.
+
+### `game_8001DDE4.c`
+
+- `D_800988E8` → `Scene_spawned_actor_mask` (4 B, data). One word at 0x800988E8. Scene_spawn_list_entry records the actor in bit 31 minus its slot; func_8001E068 and func_8001E20C clear the bit after dispatching the corresponding actor.
