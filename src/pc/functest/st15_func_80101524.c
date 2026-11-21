@@ -12,7 +12,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st15__St15_init_vertex_tracks_10_13(StgRec *);
+void st15__func_80101524(StgRec *);
 #define REC 0x140000u
 #define G1 0x10851Cu
 #define G2 0x108520u
@@ -48,7 +48,7 @@ static long long call(int kind, long long a, long long b, long long c) {
     poisoned();
     return 0;
 }
-void functest_st15_St15_init_vertex_tracks_10_13(void) {
+void functest_st15_func_80101524(void) {
     static const u8 counts[] = {0, 1, 0x7F, 0x80, 0xFE, 0xFF};
     u8 saved[sizeof(expected)]; unsigned k, i;
     const u32 poison = 0xA5A5A5A5u; u8 sg[8];
@@ -60,7 +60,7 @@ void functest_st15_St15_init_vertex_tracks_10_13(void) {
         expected[8] = counts[k]; memcpy(ps1ram + REC, expected, sizeof(expected));
         memcpy(ps1ram + G1, &poison, 4); memcpy(ps1ram + G2, &poison, 4);
         calls = 0;
-        st15__St15_init_vertex_tracks_10_13((StgRec *)(ps1ram + REC));
+        st15__func_80101524((StgRec *)(ps1ram + REC));
         FT_CHECK(calls == 2);
         stores(); expected[8] = (u8)(counts[k] + 1); snapshot();
         globals();

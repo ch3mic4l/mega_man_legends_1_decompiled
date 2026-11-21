@@ -858,7 +858,7 @@ void functest_st0e_func_80106380(void);
 void functest_st1e_Ending_init_forward_actor(void);
 void functest_st1e_Ending_step_kind_09_effect(void);
 void functest_st1e_Ending_step_kind_34_effect(void);
-void functest_st15_St15_init_vertex_tracks_10_13(void);
+void functest_st15_func_80101524(void);
 void functest_st15_func_801019D0(void);
 void functest_st15_Stg_step_kind_0a_epilogue_actor(void);
 void functest_st0b_St0b_init_oscillating_actor(void);

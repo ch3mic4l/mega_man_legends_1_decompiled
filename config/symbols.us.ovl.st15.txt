@@ -22,7 +22,6 @@ St15_init_spinning_actor = 0x80101DF8;
 St15_chain_actor_clips_08_09 = 0x80101814;
 St15_chain_actor_clips_0A_0B = 0x80101898;
 Stg_step_kind_0a_epilogue_actor = 0x80101B94; // type:func
-St15_init_vertex_tracks_10_13 = 0x80101524; // type:func
 St15_step_clip_03_for_24_ticks = 0x80101638; // type:func
 St15_step_clip_01_bobbing_actor = 0x80101C90; // type:func
 St15_step_clip_00_bobbing_actor = 0x80101E80; // type:func
