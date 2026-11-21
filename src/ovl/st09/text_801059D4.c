@@ -1116,44 +1116,43 @@ void func_80107E54(StgRec *);
 extern u8 D_8011DF4C[];
 extern u8 D_8011DF58[];
 
-/* Init: sets flag 2, the size words 0x200, colour 0x4210 and the group's flag 2, clears the motion words, sets
- * the position pair f37C/f380 and 0x80 hit points, selects the state rows D_8011DF4C and D_8011DF58, state 1 with
- * animation 0x14, then runs func_80107E54. */
-void func_80107D28(StgRec *r) {
-    Stg09Tail *tail = (Stg09Tail *)((u8 *)r + 0x348); /* PS1-layout */
+/* Initializes the model, group state and hit points. Selects the actor
+ * tables, starts animation 0x14 and runs the first update. */
+void St09_init_group_actor(StgRec *actor) {
+    Stg09Tail *tail = (Stg09Tail *)((u8 *)actor + 0x348); /* PS1-layout */
     StgPos32 unused_fix; /* the original copies these 16 bytes to a stack local and never reads them */
 
-    r->f00 |= 2;
-    if (r->f03 != 0) {
-        func_8002F9C4((u8 *)r, &r->f03);
+    actor->f00 |= 2;
+    if (actor->f03 != 0) {
+        func_8002F9C4((u8 *)actor, &actor->f03);
     } else {
-        func_8002F9C4((u8 *)r, 0);
+        func_8002F9C4((u8 *)actor, 0);
     }
-    r->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
-    r->f15E = 0x4210;
+    actor->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
+    actor->f15E = 0x4210;
     STG_SET_HALF_PAIR(tail->f4, tail->f6, 0, 0);
     STG_SET_HALF_PAIR(tail->f8, tail->fA, 0, 0);
     tail->f14.w0 = 0;
     tail->f14.w4 = 0;
     tail->flags |= 2;
-    unused_fix = ((StgMove *)r)->fix;
+    unused_fix = ((StgMove *)actor)->fix;
     tail->f34 = 0x5905;
     tail->f38 = 0x26A2;
     tail->f36 = 0;
-    r->f6E = 0x80;
-    r->fB0 = 0x80;
-    r->fB2 = 0x80;
-    r->f78 = (s32)PS1_A(D_8011DF4C);
-    r->f10 = (s32)PS1_A(D_8011DF58);
-    r->f44 = 0;
-    r->f46 = 0;
-    r->f48 = 0;
-    r->f08 = 1;
-    r->f09 = 0;
-    ((StgStateHw *)r)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
-    func_800322A8((u8 *)r, 0x14, 0);
-    func_80107E54(r);
+    actor->f6E = 0x80;
+    actor->fB0 = 0x80;
+    actor->fB2 = 0x80;
+    actor->f78 = (s32)PS1_A(D_8011DF4C);
+    actor->f10 = (s32)PS1_A(D_8011DF58);
+    actor->f44 = 0;
+    actor->f46 = 0;
+    actor->f48 = 0;
+    actor->f08 = 1;
+    actor->f09 = 0;
+    ((StgStateHw *)actor)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
+    func_800322A8((u8 *)actor, 0x14, 0);
+    func_80107E54(actor);
 }
 
 extern u32 D_8011DF40[];
