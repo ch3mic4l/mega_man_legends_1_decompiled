@@ -305,7 +305,7 @@ static const struct {
     {"Map_wall_probe", functest_Map_wall_probe},
     {"func_80040818", functest_func_80040818},
     {"Actor_test_pool_room", functest_Actor_test_pool_room},
-    {"func_80040E9C", functest_func_80040E9C},
+    {"Weapon_apply_attack_selection", functest_Weapon_apply_attack_selection},
     {"func_80040E00", functest_func_80040E00},
     {"Actor_try_weapon_request", functest_Actor_try_weapon_request},
     {"Map_part_collide", functest_Map_part_collide},

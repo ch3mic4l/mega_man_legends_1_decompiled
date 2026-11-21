@@ -38,7 +38,7 @@ aliasing pair, a model reached through its KSEG1 alias, and 150 seeded random in
 runs against the closure's `pc_missing_func` stubs (loud abort), so test such a function only once its callees are C or give the test the data they need.
 The `.c` file may not hold a `0x80xxxxxx` literal (`make pc-check`, rule `addr`): use `PS1_KSEG0_BASE + RAM offset`.
 
-**Tested so far** (145 entries, 23,651,681 checks in all: 140 FUNCTIONAL functions, the three MATCHING ones `func_80040E00`, `func_80040E9C` and `st00:func_80111CD0`, and the two card entries `card_layer` and `card_pack`, which test groups of functions, with `make pc-test`'s `pc-functest: PASS (...)` line the authority): `Model_table_entry` (above); and, from the
+**Tested so far** (145 entries, 23,651,681 checks in all: 140 FUNCTIONAL functions, the three MATCHING ones `func_80040E00`, `Weapon_apply_attack_selection` and `st00:func_80111CD0`, and the two card entries `card_layer` and `card_pack`, which test groups of functions, with `make pc-test`'s `pc-functest: PASS (...)` line the authority): `Model_table_entry` (above); and, from the
 boot/title rungs of `build/pc/fncov/default.json` (leaf, or calling only C), `func_800176DC` (32-byte block copy: the whole block is read before it is stored,
 so overlapping ranges, with the asm's loads and stores as a model on a shadow image; 420 checks), `func_80017734` (the loader's page set: 32 pages LSB first,
 0x200 bytes each, the inner loop's compare before its delay slot gives 16 blocks, the set cleared; every single-bit set and its complement, edge and random
@@ -130,7 +130,7 @@ The stage rung's fourteenth to twentieth (m7-stage21, r1 and r2; each with liter
 
 **m7-stage22 and m7-stage23** (the scripted path from `func_80040818` to `Actor_action_jump`; stage22 r1 to r3): `func_80040818` (the ledge step, 724 B: the ceiling, wall and
 two floor probes; 12,413 checks), `Actor_try_weapon_request` (the request step, 664 B; 40,233), `Actor_test_pool_room` (the slot count against the limit table, 244 B; 40,168) and
-`Map_wall_probe` (the wall probe, 1,112 B; 16,737) are FUNCTIONAL; `func_80040E00` (40,156) and `func_80040E9C` (20,105) are MATCHING and have native tests as well
+`Map_wall_probe` (the wall probe, 1,112 B; 16,737) are FUNCTIONAL; `func_80040E00` (40,156) and `Weapon_apply_attack_selection` (20,105) are MATCHING and have native tests as well
 (`chain.h`'s runner and literal tables). Each has complete literal images (the initial snapshot plus independently derived changes), a collateral-store control
 (`fi_control`), every fixture row also through an independent asm model (model == literal == C), seeded sweeps with path-coverage asserts, the real callee chains,
 model-only controls, and hand mutants of the C (61 / 66 / 33 / 30 / 23 / 33 in the order above, all caught but the equivalent ones listed in `docs/hard.md`).
@@ -142,7 +142,7 @@ random cases cover; its limit-table window holds every cell the selectors -128..
 through its real helpers (18 PRODUCTION rows of actions 7 and 8, which also pin the counter window of `Actor_test_pool_room`: stale counters seeded, an empty pool, explicit
 mode and selector, and two live-slot rows; 5,000 random cases). **Not covered:** `func_80040818`'s success path through `Actor_action_choose_jump_followup` (it needs a wall scene: the rows
 use its two early answers 0 and the random cases never reach it, counted 0; its own test pins it, so an `Actor_action_choose_jump_followup` that skipped the call is not caught by
-`Actor_action_step`'s test); in `func_80040E9C` the selectors 0, 2, 4 and 6 store values with bit 2 set (0x86 / 0x45) and so never restart the animation, the restart through
+`Actor_action_step`'s test); in `Weapon_apply_attack_selection` the selectors 0, 2, 4 and 6 store values with bit 2 set (0x86 / 0x45) and so never restart the animation, the restart through
 `Actor_anim_request` is reached only by the selectors 5, 7 and every selector outside 0..7, negative ones included (the selector is a signed halfword, so they take the default tail; there the restart also needs bit 2 of +0x174 clear and the two animation bytes equal); 1 and 3 return at once after their +0x174 store. Per-function stops during the batch were not
 measured, only the final one (`Actor_action_jump`, pass 7340). m7-stage23: `Actor_action_jump` (the scripted-action step of a player record by its phase byte +0xA, 552 B:
 seven phases, the mask halfword +0x11C loaded once at entry, the phase re-read after each callee; the real callee chain `Actor_stick_step`, `func_80042044`,
@@ -207,7 +207,7 @@ drop. `Map_part_collide` and `Map_collide_move` skip a case only when the asm mo
 unexpected SIGFPE in the model's callee chain, or in the production call, is a failed check (`n_unexp == 0` in `Map_collide_move`; `BD_OK(0)` in `Map_part_collide`). Each test
 has a control that injects a SIGFPE into one phase and requires exactly one detection with the counters otherwise unchanged (`trap_control` in `func_8004B414` and
 `Map_collide_move`, `bd_trap_control` in `Map_part_collide`, whose literal row 20 takes the injection); making the injected production-phase trap a skip again fails the control.
-The same run found `func_80040E9C`'s test indexing `sel_hit[8]` out of bounds in a model-only control (a test bug, fixed with `if (sel < 8)`); no production code changed.
+The same run found `Weapon_apply_attack_selection`'s test indexing `sel_hit[8]` out of bounds in a model-only control (a test bug, fixed with `if (sel < 8)`); no production code changed.
 
 **User path (m7-userpath, 2, 3).** `func_800341BC` (336 B, FUNCTIONAL; appends a record to the near-object table `D_800A2F48` and copies 8 source bytes to up to 24 objects
 selected by `*(f + 4) & D_80098798`; 42 checks): the memory it touches is six windows (9,424 bytes: the count, the mask, the table, `D_800A32E0`, the object pointers and an
@@ -565,7 +565,7 @@ M7 task 20 T9zz (lane 3): st03 `func_8010D400` (FUNCTIONAL, functest, and `R4_EN
 differently: 258 `#ifdef NON_MATCHING` blocks (`grep -c "^#ifdef NON_MATCHING"` over `src/main` and `src/ovl`); **261 FUNCTIONAL functions** (the original's function
 symbols that `tools/progress.py` classifies FUNCTIONAL: 239 in main, 22 in the stage overlays, none in LOGO, SHL or SUPPORT), three more than the blocks because three
 blocks define two (one of `game.c`, at `func_80013420`, one of `game_8001F23C.c` and one of `game_8003BE40.c`); and 239 is the main ones only (the ones `make nonmatching-check` compiles as C: the overlays are not compiled with
-`-DNON_MATCHING` in that tree). The 149 with a test are 143 FUNCTIONAL functions (134 of main, nine of `st00`: `func_80117740`, `func_8011216C`, `func_80111718`, `func_80111810`, `func_80115B64`, `func_80115D38`, `func_801159F8`, `func_80112568`, `func_80104A08`), four MATCHING ones, `func_80040E00`, `func_80040E9C`, `st00:func_80111CD0` and `st00:func_80102600`, which have native
+`-DNON_MATCHING` in that tree). The 149 with a test are 143 FUNCTIONAL functions (134 of main, nine of `st00`: `func_80117740`, `func_8011216C`, `func_80111718`, `func_80111810`, `func_80115B64`, `func_80115D38`, `func_801159F8`, `func_80112568`, `func_80104A08`), four MATCHING ones, `func_80040E00`, `Weapon_apply_attack_selection`, `st00:func_80111CD0` and `st00:func_80102600`, which have native
 tests and are not subtracted below, and the two group entries `card_layer` and `card_pack` (MATCHING card functions, above); no tested FUNCTIONAL function has become MATCHING. Untested, by file
 (functions): main: `game.c` 15, `game_80014AC0.c` 2, `game_800155A4.c` 4,
 `game_80017618.c` 18, `game_8001F23C.c` 35, `game_800320B8.c` (now `actor_anim.c` and `game_8003450C.c`) 11, `game_80037534.c` 9, `game_8003BE40.c` 2, `game_800485E4.c` 8, `game_80064060.c` 1

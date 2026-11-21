@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and expected byte values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80040E9C` (src/main/game_8003BE40.c): the state change of an actor record by a selector. The asm is read from func_80040E9C.s
+/* Equivalence test of the FUNCTIONAL `Weapon_apply_attack_selection` (src/main/game_8003BE40.c): the state change of an actor record by a selector. The asm is read from Weapon_apply_attack_selection.s
  * of the matching build's split (its jump table has eight entries; the selector is a halfword, compared as an unsigned 32-bit value against 8):
  *
  *   - selector 0..3: the byte +0x174 = 0x86 / 0x82 / 0x45 / 0x41, then return (nothing else);
@@ -21,7 +21,7 @@
 
 s32 Weapon_select_special_attack_animation(u8 *rec);
 void Actor_anim_request(void *rec, u8 anim, s16 phase, u8 force);
-void func_80040E9C(u8 *rec, s16 sel);
+void Weapon_apply_attack_selection(u8 *rec, s16 sel);
 
 static int model_wrong;
 typedef struct {
@@ -176,7 +176,7 @@ static void run_one(const Fx *x, s16 sel, const char *what) {
     model(rec_at(0), sel, &st);
     memcpy(img_m, rec_at(0), CH_LEN);
     memcpy(rec_at(0), init, CH_LEN);
-    func_80040E9C(rec_at(0), sel);
+    Weapon_apply_attack_selection(rec_at(0), sel);
     memcpy(img_c, rec_at(0), CH_LEN);
     RK(memcmp(img_m, img_c, CH_LEN) == 0);
     if (x != NULL) {
@@ -258,7 +258,7 @@ static void model_controls(void) {
     }
 }
 
-void functest_func_80040E9C(void) {
+void functest_Weapon_apply_attack_selection(void) {
     int i;
     static u8 saved[CH_LEN + 0x10];
 

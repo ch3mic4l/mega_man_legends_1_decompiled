@@ -212,7 +212,7 @@ void functest_Map_edge_move(void);
 void functest_Map_wall_probe(void);
 void functest_func_80040818(void);
 void functest_Actor_test_pool_room(void);
-void functest_func_80040E9C(void);
+void functest_Weapon_apply_attack_selection(void);
 void functest_func_80040E00(void);
 void functest_Actor_try_weapon_request(void);
 void functest_Map_part_collide(void);

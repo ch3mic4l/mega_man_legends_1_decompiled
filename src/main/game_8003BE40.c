@@ -969,9 +969,9 @@ void Actor_action_steer_forward(u8 *rec) {
     }
 }
 
-/* An actor's turn action (PS1-layout). On entry (+0xA clear) sets +0xA to 1 and clears +0xB6 and +0x44D. Starts animation 0x40 / 0x60 (bits 0xC0 / 0x80
- * of +0x174), else 0 (standing) when the buttons +0x11C hold both turn words +0x128 / +0x12A, else 0xD (turning), then steps the turn with func_80042044
- * (2 up to 0x20 when +0x11C meets +0x134, else 4 up to 0x48). One Actor_anim_request call per animation, as in the asm (one shared call: 25 lines off). */
+/* Action 4 chooses the turn animation from the active weapon and held buttons.
+ * With no active weapon, holding both turn buttons plays the standing animation.
+ * The modifier reduces the step and maximum turn passed to func_80042044. */
 void func_8003D6DC(u8 *rec) {
     /* a halfword (as s32 or u32: 1 differing line) */
     u16 held = *(u16 *)(rec + 0x11C); /* PS1-layout */
@@ -2960,9 +2960,9 @@ PS1_LAYOUT(ActRow12, 12);
 extern ActRow12 D_80089A88[];
 s32 Actor_test_pool_room(void);
 s32 func_80040E00(u8 *rec, s32 a1, s16 a2, s32 a3);
-void func_80040E9C(u8 *rec, s16 sel);
+void Weapon_apply_attack_selection(u8 *actor, s16 selector);
 
-/* Matching; the native test src/pc/functest/Actor_try_weapon_request.c (pc_functest, over the real func_80040E00 / func_80040E9C / Actor_test_pool_room chain) pins it too.
+/* Matching; the native test src/pc/functest/Actor_try_weapon_request.c (pc_functest, over the real func_80040E00 / Weapon_apply_attack_selection / Actor_test_pool_room chain) pins it too.
  * Two forms make it match: the table is an array of 12-byte rows (an unsized byte table indexed * 12 leaves an unused stack slot), and the
  * request is narrowed once to an s16 local (the asm's a1 -> a2 -> s2 copies).
  * Of an actor record (PS1-layout): the signed bytes +0x170 / +0x171 pick rows of D_80089A88 (kind_a, kind_b their first bytes),
@@ -3012,7 +3012,7 @@ s32 Actor_try_weapon_request(u8 *rec, s32 request) {
 s32 func_80040E00(u8 *rec, s32 a1, s16 a2, s32 a3) {
     switch (a2) {
     case 0:
-        func_80040E9C(rec, a1 + 1);
+        Weapon_apply_attack_selection(rec, a1 + 1);
         return 1;
     case 1:
         if ((a3 << 16) == 0) {
@@ -3020,13 +3020,13 @@ s32 func_80040E00(u8 *rec, s32 a1, s16 a2, s32 a3) {
             *(s16 *)(rec + 0xA) = 0;
             return 0;
         }
-        func_80040E9C(rec, a1);
+        Weapon_apply_attack_selection(rec, a1);
         return 1;
     case 2:
         if ((a3 << 16) == 0) {
             return 0;
         }
-        func_80040E9C(rec, a1);
+        Weapon_apply_attack_selection(rec, a1);
         return 1;
     default:
         return 1;
@@ -3034,48 +3034,48 @@ s32 func_80040E00(u8 *rec, s32 a1, s16 a2, s32 a3) {
 }
 
 
-/* Matching; the native test src/pc/functest/func_80040E9C.c (pc_functest, over the real Weapon_select_normal_attack_animation / Weapon_select_special_attack_animation / Actor_anim_request) pins it too. Of an actor record: the selector sel (a halfword, 0..7) picks the state byte +0x174: 0 -> 0x86, 1 -> 0x82, 2 -> 0x45,
- * 3 -> 0x41 and returns; 4 and 5 store 0x86 / 0x82 and the byte +0x104 = Weapon_select_normal_attack_animation(rec); 6 and 7 store 0x45 / 0x41 and +0x104 = Weapon_select_special_attack_animation(rec). Any other selector (and
- * the 4..7 after their store) clears the halfword +0x178 and the bytes +0x105 and +0x100, and, when bit 2 of +0x174 is clear and the bytes +0xAC and +0xAD are equal, starts the
- * animation +0x104 with Actor_anim_request(rec, +0x104, 0, 1). */
-void func_80040E9C(u8 *rec, s16 sel) {
-    switch (sel) {
+/* Weapon requests use selectors 0–3 to store the attack state alone.
+ * Selectors 4–7 also pick the normal or special attack animation.
+ * The shared tail clears the attack counters and may restart the selected animation.
+ * src/pc/functest/Weapon_apply_attack_selection.c exercises all selector paths. */
+void Weapon_apply_attack_selection(u8 *actor, s16 selector) {
+    switch (selector) {
     case 0:
-        *(s8 *)(rec + 0x174) = 0x86;
+        *(s8 *)(actor + 0x174) = 0x86;
         return;
     case 1:
-        *(s8 *)(rec + 0x174) = 0x82;
+        *(s8 *)(actor + 0x174) = 0x82;
         return;
     case 2:
-        rec[0x174] = 0x45;
+        actor[0x174] = 0x45;
         return;
     case 3:
-        rec[0x174] = 0x41;
+        actor[0x174] = 0x41;
         return;
     case 4:
-        *(s8 *)(rec + 0x174) = 0x86;
-        rec[0x104] = Weapon_select_normal_attack_animation(rec);
+        *(s8 *)(actor + 0x174) = 0x86;
+        actor[0x104] = Weapon_select_normal_attack_animation(actor);
         break;
     case 5:
-        *(s8 *)(rec + 0x174) = 0x82;
-        rec[0x104] = Weapon_select_normal_attack_animation(rec);
+        *(s8 *)(actor + 0x174) = 0x82;
+        actor[0x104] = Weapon_select_normal_attack_animation(actor);
         break;
     case 6:
-        rec[0x174] = 0x45;
-        rec[0x104] = Weapon_select_special_attack_animation(rec);
+        actor[0x174] = 0x45;
+        actor[0x104] = Weapon_select_special_attack_animation(actor);
         break;
     case 7:
-        rec[0x174] = 0x41;
-        rec[0x104] = Weapon_select_special_attack_animation(rec);
+        actor[0x174] = 0x41;
+        actor[0x104] = Weapon_select_special_attack_animation(actor);
         break;
     default:
         break;
     }
-    *(s16 *)(rec + 0x178) = 0;
-    rec[0x105] = 0;
-    rec[0x100] = 0;
-    if (!(rec[0x174] & 4) && rec[0xAC] == rec[0xAD]) {
-        Actor_anim_request(rec, rec[0x104], 0, 1); /* PS1-layout */
+    *(s16 *)(actor + 0x178) = 0;
+    actor[0x105] = 0;
+    actor[0x100] = 0;
+    if (!(actor[0x174] & 4) && actor[0xAC] == actor[0xAD]) {
+        Actor_anim_request(actor, actor[0x104], 0, 1); /* PS1-layout */
     }
 }
 
