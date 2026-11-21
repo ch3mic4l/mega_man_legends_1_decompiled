@@ -1061,7 +1061,7 @@ void func_80117FC4(StgRec *r) {
 
 extern s32 D_80138098;
 extern s32 D_801380AC;
-u32 func_80118D74(StgPos *arg0, StgPos *arg1);
+u32 Stg_distance_3s16(StgPos *arg0, StgPos *arg1);
 
 /* Camera cut for a stage object: holds the camera on the midpoint of the object's first point (f180[0]) and the player, at the player's
  * bearing - 0x500; sets fB4 from func_80031BEC and starts func_800322A8 (0x14). Within 0x80 of the player it sets sub = 1 and the step
@@ -1084,7 +1084,7 @@ void func_80118090(StgRec *obj) {
     Camera_move_start_scene_hold(look_at, 0x180, bearing, D_800A396C);
     *(s16 *)&obj->fB4 = func_80031BEC(pos, (SVECTOR *)&pl->pos, obj->f56, 0x80); /* PS1-layout */
     func_800322A8((u8 *)obj, 0x14, 0);
-    if (func_80118D74(&pl->pos, (StgPos *)pos) < 0x80) {
+    if (Stg_distance_3s16(&pl->pos, (StgPos *)pos) < 0x80) {
         *(u32 *)&obj->sub = 1; /* PS1-layout */
         D_801380AC = -(rcos(away_ang) * 0xA8) >> 10;
         D_80138098 = -(rsin(away_ang) * 0xA8) >> 10;
@@ -1101,7 +1101,7 @@ void func_8011822C(StgRec *r) {
     PL_WORK *pl;
 
     pl = (PL_WORK *)D_800B51B0;
-    if (func_8003A13C() == 0 && func_80118D74(&pl->pos, &r->pos) >= 0x80) {
+    if (func_8003A13C() == 0 && Stg_distance_3s16(&pl->pos, &r->pos) >= 0x80) {
         r->f09 = r->f09 + 1;
         D_800B55F8 = 0x82;
         r->f0F = 0;
@@ -1123,7 +1123,7 @@ void func_8011822C(StgRec *r) {
 track:
         r->f56 = func_80031198((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos);
     }
-    if (func_80118D74(&pl->pos, &r->pos) < 0x80) {
+    if (Stg_distance_3s16(&pl->pos, &r->pos) < 0x80) {
         pl->savedFix.x += (s32)((u32)D_80138098 << 8);
         pl->savedFix.z += (s32)((u32)D_801380AC << 8);
         func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
@@ -1444,8 +1444,9 @@ void func_80118D1C(StgRec *obj) {
     func_80032488(obj);
 }
 
-/* Returns SquareRoot0(dx * dx + dy * dy + dz * dz) for the difference of the two positions. */
-u32 func_80118D74(StgPos *pos, StgPos *other_pos) {
+/* The distance between two s16 position triples (main's Math_distance_3s16 is the same code).
+ * Returns SquareRoot0(dx * dx + dy * dy + dz * dz) for the difference of the two positions. */
+u32 Stg_distance_3s16(StgPos *pos, StgPos *other_pos) {
     s32 dx;
     s32 dy;
     s32 dz;
