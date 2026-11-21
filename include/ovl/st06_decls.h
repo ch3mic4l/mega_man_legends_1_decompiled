@@ -602,7 +602,7 @@ void Stg_near_mode4_face_begin(StgRec *arg0);
 void Stg_near_mode4_face_track(StgRec *arg0);
 void Stg_near_mode4_face_anim_wait(StgRec *arg0);
 u8 func_8010AE70(StgRec *arg0);
-void func_8010AEF4(StgRec *arg0);
+void Stg_near_mode4_face_end(StgRec *arg0);
 void Stg_near_mode5_run(StgRec *arg0);
 void func_8010AFF4(StgRec *arg0);
 void func_8010B0E0(StgRec *arg0);

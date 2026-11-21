@@ -120,7 +120,7 @@ extern s8 D_800987B0[];
 void Stg_near_mode4_face_track(StgRec *obj);
 void Stg_near_mode4_face_anim_wait(StgRec *r);
 u8 func_80102A9C(StgRec *);
-void func_80102B20(StgRec *obj);
+void Stg_near_mode4_face_end(StgRec *obj);
 extern u32 D_801060B0[];
 void Stg_near_mode5_run(StgRec *obj);
 void func_80102C20(StgRec *obj);

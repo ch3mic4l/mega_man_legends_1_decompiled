@@ -297,7 +297,7 @@ void Stg_near_mode4_face_begin(StgRec *arg0);
 void Stg_near_mode4_face_track(StgRec *arg0);
 void Stg_near_mode4_face_anim_wait(StgRec *arg0);
 u8 func_801047E0(StgRec *arg0);
-void func_80104864(StgRec *arg0);
+void Stg_near_mode4_face_end(StgRec *arg0);
 void Stg_near_mode5_run(StgRec *arg0);
 void func_80104964(StgRec *arg0);
 void func_80104A50(StgRec *arg0);
