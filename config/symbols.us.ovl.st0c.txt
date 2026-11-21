@@ -35,3 +35,5 @@ Stg_near_mode2_run = 0x80103920; // type:func
 Stg_near_mode6_run = 0x80104BE8; // type:func
 Stg_near_mode7_run = 0x80104E2C; // type:func
 Stg_near_mode8_run = 0x80105234; // type:func
+Stg_near_mode4_run = 0x80104540; // type:func
+Stg_near_mode5_run = 0x80104928; // type:func

@@ -1647,8 +1647,9 @@ void Stg_wander_turn_away(StgRec *obj) {
 
 extern u32 D_8010A3A0[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8010A3A0 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
-void func_80102E7C(StgRec *obj) {
+/* Mode 4 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): its state table starts with a turn to face the player.
+ * Runs the state handler of a stage record: calls the function that the table D_8010A3A0 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+void Stg_near_mode4_run(StgRec *obj) {
     PS1_FN(StgFn, D_8010A3A0[obj->sub.cnt])(obj);
 }
 
@@ -1787,8 +1788,9 @@ void func_801031A0(StgRec *obj) {
 
 extern u32 D_8010A3B0[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8010A3B0 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
-void func_80103264(StgRec *obj) {
+/* Mode 5 of a near actor (the mode table of Stg_near_actor_step; the name keeps the number while the mode's meaning is open): its state table starts with a turn to face the player.
+ * Runs the state handler of a stage record: calls the function that the table D_8010A3B0 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+void Stg_near_mode5_run(StgRec *obj) {
     PS1_FN(StgFn, D_8010A3B0[obj->sub.cnt])(obj);
 }
 
