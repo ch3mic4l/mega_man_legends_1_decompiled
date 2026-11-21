@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and constants derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80111E90` of the st0b overlay (src/ovl/st0b/text_8010A110.c; the C symbol of the PC build is st0b__func_80111E90): the start of an aim record.
- * arg0 is the stage record, arg1 the aim record. The expectation comes from the original asm, read instruction by instruction (func_80111E90.s of the matching build's split, 0x174 bytes):
+/* Equivalence test of the FUNCTIONAL `Stg_aim_state_start` of the st0b overlay (src/ovl/st0b/text_8010A110.c; the C symbol of the PC build is st0b__Stg_aim_state_start): the start of an aim record.
+ * arg0 is the stage record, arg1 the aim record. The expectation comes from the original asm, read instruction by instruction (Stg_aim_state_start.s of the matching build's split, 0x174 bytes):
  *   - byte 0 |= 6 is stored in the delay slot of func_8002F9C4(rec, 0): that store is visible to the callee, the ones below are not;
  *   - then the halfword +0x44 = 0x100, the word +0xB4 = 0x808080, the word +0x10 = 0, the halfwords +0x46 and +0x48 = 0;
  *   - arg1 +0x10 = (s16)[+0x44] << 16, +0x14 = (s16)[+0x48] << 16, +0x20 = (s16)[+0x56] << 16; arg1 +0x2C = D_8011B788 (0x8011B788) when byte 3 == 1, else D_8011B9EC (0x8011B9EC);
@@ -33,7 +33,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st0b__func_80111E90(StgRec *rec, s32 *aim);
+void st0b__Stg_aim_state_start(StgRec *rec, s32 *aim);
 void __real_st0b__func_801123C0(u8 *owner, u8 *aim);
 u8 *__real_st0b__Stg_rowtab_create(u8 *owner, s8 count, s32 first);
 
@@ -329,23 +329,23 @@ static int run_case(const char *what, u32 seed, unsigned seen[NFLAW + 1]) {
     curlog = &c_log;
     c_log.n = 0;
     ft_gen_hook = gen;
-    st0b__func_80111E90((StgRec *)(ps1ram + OWNER_OFF), (s32 *)(ps1ram + ARG1_OFF));
+    st0b__Stg_aim_state_start((StgRec *)(ps1ram + OWNER_OFF), (s32 *)(ps1ram + ARG1_OFF));
     ft_gen_hook = NULL;
 
     if (memcmp(ps1ram, exp_ram, PS1_RAM_SIZE) != 0) {
         for (j = 0; j < PS1_RAM_SIZE; j++)
             if (ps1ram[j] != exp_ram[j]) {
-                fprintf(stderr, "st0b func_80111E90 (%s, seed %u): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, seed, j, ps1ram[j], exp_ram[j]);
+                fprintf(stderr, "st0b Stg_aim_state_start (%s, seed %u): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, seed, j, ps1ram[j], exp_ram[j]);
                 break;
             }
         ok = 0;
     }
     if (!logs_equal(&c_log, &m_log)) {
-        fprintf(stderr, "st0b func_80111E90 (%s, seed %u): the callee log differs (C %d calls, model %d)\n", what, seed, c_log.n, m_log.n);
+        fprintf(stderr, "st0b Stg_aim_state_start (%s, seed %u): the callee log differs (C %d calls, model %d)\n", what, seed, c_log.n, m_log.n);
         ok = 0;
     }
     if (memcmp(keep_scr, g_scratch, PS1_SCRATCH_SIZE) != 0) {
-        fprintf(stderr, "st0b func_80111E90 (%s): a scratchpad store\n", what);
+        fprintf(stderr, "st0b Stg_aim_state_start (%s): a scratchpad store\n", what);
         ok = 0;
     }
 
@@ -378,20 +378,20 @@ static int run_case(const char *what, u32 seed, unsigned seen[NFLAW + 1]) {
         rd32(ps1ram + off + 0x9C) != PS1_KSEG0_BASE + OWNER_OFF + 0x14 || ps1ram[OWNER_OFF + 9] != 0 || ps1ram[OWNER_OFF + 8] != (u8)(keep_ram[OWNER_OFF + 8] + 1) ||
         rd16(ps1ram + OWNER_OFF + 0x44) != 0x100 || rd32(ps1ram + OWNER_OFF + 0xB4) != 0x808080u || (ps1ram[OWNER_OFF] & 6) != 6 ||
         rd32(ps1ram + ARG1_OFF + 0x2C) != PS1_KSEG0_BASE + (keep_ram[OWNER_OFF + 3] == 1 ? TAB1_OFF : TAB2_OFF)) {
-        fprintf(stderr, "st0b func_80111E90 (%s, seed %u): by construction: slot %u: in-use %08X, aim f28 %08X\n", what, seed, sl, rd32(ps1ram + INUSE_OFF), rd32(ps1ram + ARG1_OFF + 0x28));
+        fprintf(stderr, "st0b Stg_aim_state_start (%s, seed %u): by construction: slot %u: in-use %08X, aim f28 %08X\n", what, seed, sl, rd32(ps1ram + INUSE_OFF), rd32(ps1ram + ARG1_OFF + 0x28));
         ok = 0;
     }
     if (fa != 0 && (ps1ram[fa] != 1 || ps1ram[fa + 2] != 0x15 || ps1ram[fa + 3] != 0 || ps1ram[fa + 0xD] != 0 || ps1ram[fa + 0xC] != keep_ram[OWNER_OFF + 1] || (ps1ram[fa + 6] & 0x20) == 0)) {
-        fprintf(stderr, "st0b func_80111E90 (%s, seed %u): by construction: the first fx record\n", what, seed);
+        fprintf(stderr, "st0b Stg_aim_state_start (%s, seed %u): by construction: the first fx record\n", what, seed);
         ok = 0;
     }
     if (fb != 0 && (ps1ram[fb] != 1 || ps1ram[fb + 2] != 0x15 || ps1ram[fb + 3] != 1 || ps1ram[fb + 0xD] != 0 || ps1ram[fb + 0xC] != keep_ram[OWNER_OFF + 1] || (ps1ram[fb + 6] & 0x20) == 0)) {
-        fprintf(stderr, "st0b func_80111E90 (%s, seed %u): by construction: the second fx record\n", what, seed);
+        fprintf(stderr, "st0b Stg_aim_state_start (%s, seed %u): by construction: the second fx record\n", what, seed);
         ok = 0;
     }
     if (c_log.n != 1 || c_log.c[0].kind != FTG_F9C4 || c_log.c[0].a != OWNER_OFF || c_log.c[0].b != 0 || c_log.c[0].snap[0] != (keep_ram[OWNER_OFF] | 6) ||
         rd16(c_log.c[0].snap + 0x44) != rd16(keep_ram + OWNER_OFF + 0x44) || rd32(c_log.c[0].snap + 0xB4) != rd32(keep_ram + OWNER_OFF + 0xB4)) {
-        fprintf(stderr, "st0b func_80111E90 (%s, seed %u): by construction: the call\n", what, seed);
+        fprintf(stderr, "st0b Stg_aim_state_start (%s, seed %u): by construction: the call\n", what, seed);
         ok = 0;
     }
     (void)k;
@@ -406,7 +406,7 @@ static int run_case(const char *what, u32 seed, unsigned seen[NFLAW + 1]) {
     return ok;
 }
 
-void functest_st0b_func_80111E90(void) {
+void functest_st0b_Stg_aim_state_start(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, seen[NFLAW + 1] = {0};
@@ -422,7 +422,7 @@ void functest_st0b_func_80111E90(void) {
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st0b func_80111E90: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st0b Stg_aim_state_start: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     FT_CHECK(ft_gen_hook == NULL);

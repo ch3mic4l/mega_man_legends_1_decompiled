@@ -554,7 +554,7 @@ static const struct {
     {"st0b_func_80115270", functest_st0b_func_80115270},
     {"st0b_func_80114DAC", functest_st0b_func_80114DAC},
     {"st0b_func_80114A14", functest_st0b_func_80114A14},
-    {"st0b_func_80111E90", functest_st0b_func_80111E90},
+    {"st0b_Stg_aim_state_start", functest_st0b_Stg_aim_state_start},
     {"st0b_Stg_fx_spawn_radial_burst", functest_st0b_Stg_fx_spawn_radial_burst},
     {"st0b_Stg_lake_trigger_row_reached", functest_st0b_Stg_lake_trigger_row_reached},
     {"st0b_func_80115780", functest_st0b_func_80115780},

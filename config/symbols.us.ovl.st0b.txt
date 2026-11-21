@@ -44,3 +44,4 @@ Stg_lake_trigger_row_reached = 0x80117B14; // type:func
 Stg_ring_rows_emit_fade = 0x80110540; // type:func
 Stg_ring_rows_emit_expand = 0x801102A4; // type:func
 Stg_fx_spawn_radial_burst = 0x80115068; // type:func
+Stg_aim_state_start = 0x80111E90; // type:func
