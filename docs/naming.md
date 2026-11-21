@@ -4307,6 +4307,11 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st18 0x80100298` | `St18_init_type_0E_child_effect` | func | Behaviour (m7-stgsingle7 r1). Linked D_80102184[0] initializes the child type 0x0E record selected by f0C == 1 in func_801006C0. Seeds packet words and a random frame variant before calling the phase-1 updater. |
 | `st17 0x80103520` | `St17_step_model_actor_flags_and_phase` | func | Behaviour (m7-stgsingle7 r1). D_8011B030[1] reads the work flags to set the clip, dispatches the motion at D_8011B03C[f09], and advances or clears the phase when work flag 1 is set. |
 | `st17 0x801037B4` | `St17_step_model_actor_flight` | func | Behaviour (m7-stgsingle7 r1). D_8011B03C[1] spawns kind 5/type 0x80 when starting or changing the flight motion, steers by position and timer, and sets the completion flag at the Y threshold. |
+| `st17 0x80113A70` | `St17_wait_for_screen_flash` | func | Behaviour (m7-stgsingle7 r1). Linked D_8011C290[1] waits out the current countdown and gives the next step four flash ticks. |
+| `st17 0x80113A9C` | `St17_step_screen_flash` | func | Behaviour (m7-stgsingle7 r1). Linked D_8011C290[2] calls func_80114250 with the countdown; that helper emits a full-screen tile in grey steps of 32. Enables the effect at the end of the countdown. |
+| `st17 0x80113C1C` | `St17_init_timed_sphere_effect` | func | Behaviour (m7-stgsingle7 r1). Linked D_8011C2B0[0] seeds packet fields, UV bytes and a 16-tick timer. The next phases build and draw the 12 angle pairs around a center. |
+| `st17 0x80113EC8` | `St17_step_sphere_effect_expansion` | func | Behaviour (m7-stgsingle7 r1). Linked D_8011C2B0[2] advances the center and extent, updates the countdown-dependent packet color and enters phase 3 when the timer expires. |
+| `st17 0x80113FBC` | `St17_step_sphere_effect_release` | func | Behaviour (m7-stgsingle7 r1). Linked D_8011C2B0[3] moves the center, advances extent and decrements brightness time, then returns the record to its pool via func_80031988. |
 
 ## Per-task naming notes
 

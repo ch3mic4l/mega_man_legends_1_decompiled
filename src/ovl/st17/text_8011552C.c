@@ -99,7 +99,7 @@ extern u32 D_8011C288[];
 void func_8011381C(ObjHdr *arg0);
 extern u32 D_8011C290[];
 void func_80113858(StgFx *arg0);
-void func_80113A70(StgRec *arg0);
+void St17_wait_for_screen_flash(StgRec *effect);
 extern u32 D_8011C2B0[];
 void func_80113BE0(StgFx *arg0);
 extern u32 D_8011C588[];
