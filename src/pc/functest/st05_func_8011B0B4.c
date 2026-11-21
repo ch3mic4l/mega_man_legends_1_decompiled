@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, the constants and the expected stores of the truth table (written from the asm's description, no bytes read from the disc or the EXE). */
-/* Equivalence test of the FUNCTIONAL `Stg_landing_sequence_step` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__Stg_landing_sequence_step; m7-card-t9zl): entry 3 of the mode table
- * D_80131988, the state machine of a stage object by its byte f09. The expectation comes from the original asm (Stg_landing_sequence_step.s of the matching build's split), read instruction by instruction: the
+/* Equivalence test of the FUNCTIONAL `func_8011B0B4` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__func_8011B0B4; m7-card-t9zl): entry 3 of the mode table
+ * D_80131988, the state machine of a stage object by its byte f09. The expectation comes from the original asm (func_8011B0B4.s of the matching build's split), read instruction by instruction: the
  * state f09 (unsigned byte) is looked up in a table of eight (8 or more: nothing happens); s1 = the record + 0x440 (the flag halfword at +0, the halfword counter at +4); the states:
  *
  *   0       nothing
@@ -36,10 +36,10 @@
 #include <stdio.h>
 #include <string.h>
 
-void st05__Stg_landing_sequence_step(StgRec *obj);
+void st05__func_8011B0B4(StgRec *obj);
 /* the target has the production type (include/ovl/st05obj.h) and the dispatch type of the state tables */
-_Static_assert(FT_SAME_TYPE(st05__Stg_landing_sequence_step, Stg_landing_sequence_step), "st05__Stg_landing_sequence_step vs Stg_landing_sequence_step");
-_Static_assert(FT_SAME_TYPE(st05__Stg_landing_sequence_step, StgFn), "st05__Stg_landing_sequence_step vs StgFn");
+_Static_assert(FT_SAME_TYPE(st05__func_8011B0B4, func_8011B0B4), "st05__func_8011B0B4 vs func_8011B0B4");
+_Static_assert(FT_SAME_TYPE(st05__func_8011B0B4, StgFn), "st05__func_8011B0B4 vs StgFn");
 
 #define R 0x000C9000u /* the record's place in RAM */
 #define RSZ 0x500u    /* the record's bytes the function can touch: up to 0x440 + 8, and 0x186 + 8 * 14 */
@@ -116,7 +116,7 @@ static int ev_equal(const Evs *x, const Evs *y) {
 static void ev_report(const char *what, const Evs *g, const Evs *w) {
     int k;
 
-    fprintf(stderr, "Stg_landing_sequence_step(%s): %d calls, want %d\n", what, g->n, w->n);
+    fprintf(stderr, "func_8011B0B4(%s): %d calls, want %d\n", what, g->n, w->n);
     for (k = 0; k < g->n && k < w->n && k < MAXEV; k++) {
         if (g->e[k].kind != w->e[k].kind || g->e[k].a != w->e[k].a || g->e[k].b != w->e[k].b || g->e[k].c != w->e[k].c) {
             fprintf(stderr, "  call %d: kind %d (0x%llX, 0x%llX, 0x%llX), want kind %d (0x%llX, 0x%llX, 0x%llX)\n", k, g->e[k].kind, (unsigned long long)g->e[k].a,
@@ -311,7 +311,7 @@ static int cmp_img(const char *what, const char *which, const u8 *want, const u8
 
     for (k = 0; k < PS1_RAM_SIZE; k++) {
         if (want[k] != got[k]) {
-            fprintf(stderr, "Stg_landing_sequence_step(%s): %s differs at RAM 0x%X: 0x%02X, want 0x%02X\n", what, which, k, got[k], want[k]);
+            fprintf(stderr, "func_8011B0B4(%s): %s differs at RAM 0x%X: 0x%02X, want 0x%02X\n", what, which, k, got[k], want[k]);
             return 1;
         }
     }
@@ -327,7 +327,7 @@ static void run_case(const char *what, const Fx *fx, const Evs *lit_ev, const St
     cur_fx = fx;
     memcpy(ps1ram, base_ram, PS1_RAM_SIZE);
     c_ev.n = 0;
-    st05__Stg_landing_sequence_step((StgRec *)(ps1ram + R));
+    st05__func_8011B0B4((StgRec *)(ps1ram + R));
     memcpy(c_ram, ps1ram, PS1_RAM_SIZE);
 
     memcpy(m_ram, base_ram, PS1_RAM_SIZE);
@@ -398,7 +398,7 @@ static void row_events(Evs *e, int n, const Ev *list) {
     }
 }
 
-void functest_st05_Stg_landing_sequence_step(void) {
+void functest_st05_func_8011B0B4(void) {
     St post[40] = {{0, 0, 0}};
     Ev evl[4];
     Fx fx;
@@ -681,7 +681,7 @@ void functest_st05_Stg_landing_sequence_step(void) {
 
     for (i = F_NONE + 1; i < F_NFLAW; i++) {
         if (rej[i] == 0) {
-            fprintf(stderr, "Stg_landing_sequence_step: flawed model %d was never rejected\n", i);
+            fprintf(stderr, "func_8011B0B4: flawed model %d was never rejected\n", i);
         }
         FT_CHECK(rej[i] > 0);
     }

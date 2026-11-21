@@ -1081,7 +1081,7 @@ s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
  * controls animation, turning and the landing callback; states 3 and 5 tint
  * fourteen segments. FUNCTIONAL: position/fixed-coordinate scheduling differs
  * by 20 lines (score 440), 788 / 792 B; the state-5 temporary is a scheduling device. */
-void Stg_landing_sequence_step(StgRec *obj) {
+void func_8011B0B4(StgRec *obj) {
     u16 *cycle_words;
     s16 segment;
     s16 pitch;
@@ -1183,7 +1183,7 @@ void Stg_landing_sequence_step(StgRec *obj) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_landing_sequence_step);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011B0B4);
 #endif
 
 /* Entry 0 of D_80131998 (the handler table of func_8011AFA0, selected by the byte f09 = 0): waits out the halfword counter at +0x444, decrementing it; at zero the state f09 becomes 1. */

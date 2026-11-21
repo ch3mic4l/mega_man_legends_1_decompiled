@@ -421,7 +421,7 @@ void functest_st05_func_80118FF8(void);
 void functest_st05_func_80115430(void);
 void functest_st05_func_801157E4(void);
 void functest_st05_Stg_init_support_choice_actor(void);
-void functest_st05_Stg_landing_sequence_step(void);
+void functest_st05_func_8011B0B4(void);
 void functest_st17_St17_apply_first_hit(void);
 void functest_st17_func_8010A884(void);
 void functest_st17_func_80113234(void);
