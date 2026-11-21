@@ -829,7 +829,7 @@ void Stg_award_a_part_spawn(StgRec *);
 void Stg_award_a_wait(StgRec *arg0);
 void Stg_award_b_end(StgRec *arg0);
 extern u32 D_80137744[];
-void func_80129A90(ObjHdr *arg0);
+void Stg_stage_slots_run(ObjHdr *arg0);
 void func_80129DCC(StgRec *arg0);
 extern u32 D_80137754[];
 void func_8012A920(ObjHdr *h);

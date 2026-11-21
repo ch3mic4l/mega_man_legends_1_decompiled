@@ -1349,8 +1349,9 @@ s32 func_80119C8C(StgRec *r) {
     return D_8012BAA4 >= 0x12;
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80125A5C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80119EC0(ObjHdr *hdr) {
+/* The per-frame step of the record whose state table starts Stg_stage_slots_create: runs the handler by f08.
+ * Runs the state handler of a stage record: calls the function that the table D_80125A5C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void Stg_stage_slots_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80125A5C[obj->f08])(obj);
 }

@@ -736,7 +736,7 @@ void func_801194C8(StgRec *arg0);
 void func_801194D0(StgRec *arg0);
 void func_801194D8(ObjHdr *arg0);
 void func_80119AF8(StgRec *arg0);
-void func_80119EC0(ObjHdr *arg0);
+void Stg_stage_slots_run(ObjHdr *arg0);
 void func_8011A1FC(StgRec *arg0);
 void func_8011A204(StgRec *);
 void func_8011A2B4(StgRec *);

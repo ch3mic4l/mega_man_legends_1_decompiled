@@ -312,7 +312,7 @@ extern u32 D_801141A0[];
 void Stg_award_b_update(ObjHdr *h);
 void Stg_award_b_end(StgRec *arg0);
 extern u32 D_80114214[];
-void func_8010EFE8(ObjHdr *arg0);
+void Stg_stage_slots_run(ObjHdr *arg0);
 extern StgCountEnt D_801141BC[];
 extern u32 D_80118548[];
 void func_8010F274(StgRec *arg0);
