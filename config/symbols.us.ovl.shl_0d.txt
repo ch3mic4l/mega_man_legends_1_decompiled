@@ -7,3 +7,4 @@ Shl_test_player_effect_end = 0x800D8A6C; // type:func
 Shl_initialize_segmented_beam = 0x800D8840; // type:func
 Shl_update_beam_transform = 0x800D8AB8; // type:func
 Shl_update_segmented_beam = 0x800D8988; // type:func
+Shl_append_beam_segments = 0x800D8D08; // type:func

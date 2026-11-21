@@ -174,7 +174,7 @@ static inline void ps1_set_half_byte_byte_word_(u16 *h0, u8 *b2, u8 *b3, u32 wor
  *
  * PS1_GET_S8_SCALAR(field): the signed byte the original loads (one `lb`) through a scalar view of a declared s8 field (`*(s8 *)(base
  * + 0x53C)`, the "cast-read" form, R1): cc1 2.x treats a non-struct memory reference differently from a field one (shl_09
- * func_800D8F50: the field read reloads the record address for the next call). PC: the field. A real 1-byte field only.
+ * Shl09_update_attachment_matrix: the field read reloads the record address for the next call). PC: the field. A real 1-byte field only.
  *
  * PS1_COPY_BYTES8_VIEW(dst, src): PS1_COPY_BYTES8 between two 8-byte objects of different types with one layout (four s16: an
  * SVECTOR into a StgPos; the overlays' `*(P8 *)&dst = *(P8 *)&src`, the "incompatible-view" form, R1). PC: the 8 bytes copied in

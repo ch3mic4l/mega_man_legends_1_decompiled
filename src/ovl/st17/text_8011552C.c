@@ -103,10 +103,10 @@ void func_80113A70(StgRec *arg0);
 extern u32 D_8011C2B0[];
 void func_80113BE0(StgFx *arg0);
 extern u32 D_8011C588[];
-void func_80114374(ObjHdr *arg0);
-s32 func_801146A8(StgAnim *a);
+void Stg_anim_run(ObjHdr *arg0);
+s32 Stg_anim_advance(StgAnim *a);
 void Stg_anim_palette_step(StgAnim *);
-void func_8011444C(StgRec *arg0);
+void Stg_anim_update(StgRec *arg0);
 void func_80114D30(void);
 extern u32 D_8011C620[];
 void func_80114D94(ObjHdr *arg0);
@@ -1877,7 +1877,7 @@ void func_80118578(StgRec *stg) {
         func_8001EAE8(D_80121A6C + 0x14);
         func_8011896C(D_800C3558, 1);
     } else if (stg->f10 == 1) {
-        obj = func_800316BC();
+        obj = Pool_take_classC0_object();
         if (obj != NULL) {
             obj[0] = 1; /* PS1-layout */
             obj[2] = 6; /* PS1-layout */
@@ -2356,7 +2356,7 @@ void func_80119838(u8 *arg0, s32 arg1);
 
 /* When f10 == 0: the player's f448 = 0, mask ~2 cleared from the player's f00 and from byte 0 of
  * the f24 and f28 objects, func_8001EAE8 on D_80122010 and D_80122010 + 0x14,
- * func_80119838(D_800C3558, 1). Otherwise, when f10 == 1: obj = func_800316BC() and, if it is
+ * func_80119838(D_800C3558, 1). Otherwise, when f10 == 1: obj = Pool_take_classC0_object() and, if it is
  * nonnull, its byte 0 = 1, byte 2 = 6 and byte 0xF = 0. */
 void func_801192C4(StgRec *record) {
     u8 *obj;
@@ -2376,7 +2376,7 @@ void func_801192C4(StgRec *record) {
         func_8001EAE8(D_80122010 + 0x14);
         func_80119838(D_800C3558, 1);
     } else if (record->f10 == 1) {
-        obj = func_800316BC();
+        obj = Pool_take_classC0_object();
         if (obj != NULL) {
             obj[0] = 1; /* PS1-layout */
             obj[2] = 6; /* PS1-layout */

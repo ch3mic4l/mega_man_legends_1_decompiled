@@ -109,7 +109,7 @@ void Logo_system_init(void);
 void Logo_pads_update(void);
 void Logo_movie_upload(void);
 void Logo_cd_step(void);
-void func_80011DA8(void);
+void Logo_fade_setup(void);
 void Logo_scene_run(void);
 
 /* The LOGO executable's entry (after __main): sets the system up (Logo_system_init), then loops once per game frame. Each pass waits until the
@@ -122,7 +122,7 @@ void Logo_main(void) {
     Logo_system_init();
     VSync(0);
     SetDispMask(1);
-    func_80011DA8();
+    Logo_fade_setup();
     while (1) {
         while ((u32)Logo_vsync_count < *(u8 *)MEMMAP_PTR(SCRATCHPAD(1))) {
         }

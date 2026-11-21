@@ -83,8 +83,8 @@ void func_80100DDC(StgRec *arg0);
 extern u8 D_801171A0[];
 void func_80100E28(StgRec *arg0);
 extern u32 D_80117794[];
-void func_80100E74(ObjHdr *arg0);
-void func_8010122C(StgRec *arg0);
+void Stg_near_actor_run(ObjHdr *arg0);
+void Stg_near_actor_release(StgRec *arg0);
 extern u32 D_801177C4[];
 void Stg_idle_run(StgRec *arg0);
 extern u8 D_801177D4[][16];
@@ -93,7 +93,7 @@ void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
 void Stg_idle_action_end(StgRec *arg0);
-void func_801013D4(StgRec *arg0);
+void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 D_80117814[];
 void Stg_near_mode1_run(StgRec *arg0);
 void func_8010142C(StgRec *arg0);
@@ -104,7 +104,7 @@ extern u8 D_801178A0[];
 void func_80101484(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_801015E8(StgRec *arg0);
-void func_801016CC(StgRec *arg0);
+void Stg_near_mode1_wait(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_801016F4(StgRec *arg0);
 void func_80101770(StgRec *arg0);
@@ -119,51 +119,51 @@ void func_80101B18(StgRec *arg0);
 extern u8 D_801178DC[][16];
 extern u8 D_801178CC[];
 void func_80101B4C(StgRec *arg0);
-void func_80101FBC(StgRec *arg0);
+void Stg_near_mode2_wait(StgRec *arg0);
 void func_80101FE4(StgRec *arg0);
 void func_8010208C(StgRec *arg0);
 extern u32 D_8011790C[];
 void Stg_wander_run(StgRec *arg0);
 void Stg_wander_init(StgRec *arg0);
-void func_80102578(StgRec *arg0);
+void Stg_wander_wait(StgRec *arg0);
 void Stg_wander_circle(StgRec *arg0);
 void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 D_80117978[];
 void Stg_near_mode4_run(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
-void func_80102738(StgRec *arg0);
+void Stg_near_mode4_face_begin(StgRec *arg0);
 extern u32 D_80098A58;
 extern s8 D_800987B0[];
-void func_80102824(StgRec *arg0);
-void func_801028F8(StgRec *arg0);
-u8 func_8010299C(StgRec *);
-void func_80102A20(StgRec *arg0);
+void Stg_near_mode4_face_track(StgRec *arg0);
+void Stg_near_mode4_face_anim_wait(StgRec *arg0);
+u8 Stg_near_face_skip_turn_back(StgRec *);
+void Stg_near_mode4_face_end(StgRec *arg0);
 extern u32 D_80117988[];
 void Stg_near_mode5_run(StgRec *arg0);
-void func_80102B20(StgRec *arg0);
-void func_80102C0C(StgRec *arg0);
-void func_80102CE0(StgRec *arg0);
+void Stg_near_mode5_face_begin(StgRec *arg0);
+void Stg_near_mode5_face_track(StgRec *arg0);
+void Stg_near_mode5_face_end(StgRec *arg0);
 extern u32 D_80117994[];
 void Stg_near_mode6_run(StgRec *arg0);
-void func_80102DE0(StgRec *arg0);
-void func_80102F34(StgRec *arg0);
-void func_80102F84(StgRec *arg0);
+void Stg_near_mode6_begin(StgRec *arg0);
+void Stg_near_mode6_behind_wait(StgRec *arg0);
+void Stg_near_mode6_behind_end(StgRec *arg0);
 extern u32 D_801179AC[];
 void Stg_near_mode7_run(StgRec *arg0);
 u32 func_8003A13C(void);
-void func_80103184(StgRec *arg0);
+void Stg_near_mode7_request_post(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
-void func_8010320C(StgRec *arg0);
-void func_801032C4(StgRec *arg0);
+void Stg_near_mode7_face_track(StgRec *arg0);
+void Stg_near_mode7_play_wait(StgRec *arg0);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
-void func_8010331C(StgRec *arg0);
+void Stg_near_mode7_face_end(StgRec *arg0);
 extern u32 D_801179C0[];
 void Stg_near_mode8_run(StgRec *arg0);
-void func_8010342C(StgRec *arg0);
-void func_80103514(StgRec *arg0);
-void func_80103594(StgRec *arg0);
+void Stg_near_mode8_face_begin(StgRec *arg0);
+void Stg_near_mode8_face_track(StgRec *arg0);
+void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_8010373C(s32 arg0);
@@ -258,14 +258,14 @@ extern u32 D_80118264[];
 void func_8010CB64(StgRec *arg0);
 void Stg_flag_681_set(u8 arg0, u8 arg1);
 extern u32 D_80118290[];
-void func_8010D718(ObjHdr *arg0);
+void Stg_award_a_run(ObjHdr *arg0);
 extern u32 D_801182D0[];
 extern u32 D_8011829C[];
 void Stg_award_a_update(StgRec *arg0);
 void func_80031A4C(u8 *);
 void Stg_award_a_end(StgRec *arg0);
 extern u32 D_801182A8[];
-void func_8010D950(StgRec *arg0);
+void Stg_award_a_state_run(StgRec *arg0);
 void Stg_award_b_update(ObjHdr *h);
 void Stg_award_b_end(StgRec *arg0);
 void func_8010E764(StgRec *arg0);
@@ -529,15 +529,15 @@ void func_8010FBF4(StgRec *r) {
     }
 }
 
-void func_8010FCD4(StgRec *);
+void St19_sparks_step_draw(StgRec *);
 
-/* Adds 1 to f0E when mask 0x01 of the scratchpad halfword at +0x2 is set, calls func_8010FCD4(record), and calls func_80031988(record)
+/* Adds 1 to f0E when mask 0x01 of the scratchpad halfword at +0x2 is set, calls St19_sparks_step_draw(record), and calls func_80031988(record)
  * when D_800C4C50 equals D_8011835C[f0C * 2 + 1]. */
 void St19_step_timed_sparks(StgRec *rec) {
     if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 1) {
         rec->f0E = (rec->f0E + 1);
     }
-    func_8010FCD4(rec);
+    St19_sparks_step_draw(rec);
     if (D_800C4C50 == D_8011835C[rec->f0C * 2 + 1]) {
         func_80031988((u8 *)rec);
     }
@@ -548,7 +548,7 @@ void St19_step_timed_sparks(StgRec *rec) {
 #ifdef NON_MATCHING
 extern s32 rsin(s32);
 u32 *func_8002D464(void);
-void func_8010FCD4(StgRec *rec) {
+void St19_sparks_step_draw(StgRec *rec) {
     u8 spark_index;
     for (spark_index = 0; spark_index < 16; spark_index++) {
         u8 *spark_counter = (u8 *)rec + 0x28 + spark_index * 2; /* PS1-layout: the counter bytes at +0x28, 2 apart */
@@ -582,7 +582,7 @@ void func_8010FCD4(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010F628", func_8010FCD4);
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010F628", St19_sparks_step_draw);
 #endif
 
 extern u32 D_80118494[];

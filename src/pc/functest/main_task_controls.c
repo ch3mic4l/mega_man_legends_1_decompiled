@@ -5,7 +5,7 @@
  * scratchpad are checked, including aliases of the task byte with each output. */
 #include "fullmem.h"
 #include "taskrec.h"
-void func_800133D8(TaskStateRec *);
+void Boot_start_title_task(TaskStateRec *);
 void Title_toggle_stage(u8 *);
 void func_80013420(void);
 void func_800155A4(void);
@@ -24,16 +24,16 @@ void func_80012F78(void (*fn)(void)) {
     if(!active) {__real_func_80012F78(fn);return;}
     FT_CHECK(calls++==0 && fn==entry);check();
 }
-void functest_func_800133D8(void) {
+void functest_Boot_start_title_task(void) {
     unsigned k,killed=0;fm_save(&saved);fm_pattern();entry=func_80013420;
     for(k=0;k<4;++k) {
         w32(ps1ram,0x98AA8,0x12340000+k);w32(ps1ram,0x98AAC,0xABCDEF01+k);w32(ps1ram,0x98AB0,0x98765432+k);
         fm_save(&want);memset(want.ram+0x98AA8,0,12);calls=0;active=1;
-        func_800133D8(k?(TaskStateRec *)(ps1ram+0x98AA8):NULL);active=0; /* PS1-layout */
+        Boot_start_title_task(k?(TaskStateRec *)(ps1ram+0x98AA8):NULL);active=0; /* PS1-layout */
         FT_CHECK(calls==1);check();
         fm_copy(&control,&want);control.ram[0x98AB0]=1;killed+=!fm_equal(&want,&control); /* omitted third clear */
     }
-    FT_CHECK(killed==4);finish("func_800133D8");
+    FT_CHECK(killed==4);finish("Boot_start_title_task");
 }
 void functest_Title_toggle_stage(void) {
     static const u32 addr[]={0x150003,0xC1B60,0xC1B61,0xC1B92};

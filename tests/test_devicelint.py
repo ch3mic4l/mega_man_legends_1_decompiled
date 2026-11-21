@@ -839,7 +839,7 @@ def test_d16_flags_a_macro_call_outside_the_limits(body, why):
 
 
 @pytest.mark.parametrize("body", [
-    "    STG_SET_HALF_PAIR(m->m[0][0], m->m[0][1], 0x1000, 0);",       # the four MATRIX words of shl_09 func_800D8F50's identity
+    "    STG_SET_HALF_PAIR(m->m[0][0], m->m[0][1], 0x1000, 0);",       # the four MATRIX words of shl_09 Shl09_update_attachment_matrix's identity
     "    STG_SET_HALF_PAIR(m->m[0][2], m->m[1][0], 0, 0);",            # adjacent real elements across the inner bound
     "    STG_SET_HALF_PAIR(m->m[1][1], m->m[1][2], 0x1000, 0);",
     "    PS1_SET_HALF_PAIR(m->m[2][0], m->m[2][1], 0, 0);",
@@ -1893,7 +1893,7 @@ def test_d16_through_a_pointer_local_still_reaches_past_its_if():
     assert len(hits) == 1                       # one path stores the cast pointer: still a site
 
 
-# retry33a Q1's real example: st00 func_801129D4's FUNCTIONAL body writes the matrix words over StgRec's halfword fields through a
+# retry33a Q1's real example: st00 Stg_scaling_object_init's FUNCTIONAL body writes the matrix words over StgRec's halfword fields through a
 # word view of the record (the fields as in include/, shortened to the ones the stores cover).
 RETRY33A_Q1 = """typedef struct { s16 x; s16 y; } PairS;
 typedef struct { u8 f00; u8 f01; u8 f02; u8 f03; u32 f04; u8 f08; u8 f09; u8 f0A; u8 f0B; u16 f0C; u8 f0D; u8 f0E;

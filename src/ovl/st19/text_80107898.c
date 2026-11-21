@@ -86,8 +86,8 @@ void func_80100DDC(StgRec *arg0);
 extern u8 D_801171A0[];
 void func_80100E28(StgRec *arg0);
 extern u32 D_80117794[];
-void func_80100E74(ObjHdr *arg0);
-void func_8010122C(StgRec *arg0);
+void Stg_near_actor_run(ObjHdr *arg0);
+void Stg_near_actor_release(StgRec *arg0);
 extern u32 D_801177C4[];
 void Stg_idle_run(StgRec *arg0);
 extern u8 D_801177D4[][16];
@@ -96,7 +96,7 @@ void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
 void Stg_idle_action_end(StgRec *arg0);
-void func_801013D4(StgRec *arg0);
+void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 D_80117814[];
 void Stg_near_mode1_run(StgRec *arg0);
 void func_8010142C(StgRec *arg0);
@@ -107,7 +107,7 @@ extern u8 D_801178A0[];
 void func_80101484(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_801015E8(StgRec *arg0);
-void func_801016CC(StgRec *arg0);
+void Stg_near_mode1_wait(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_801016F4(StgRec *arg0);
 void func_80101770(StgRec *arg0);
@@ -122,51 +122,51 @@ void func_80101B18(StgRec *arg0);
 extern u8 D_801178DC[][16];
 extern u8 D_801178CC[];
 void func_80101B4C(StgRec *arg0);
-void func_80101FBC(StgRec *arg0);
+void Stg_near_mode2_wait(StgRec *arg0);
 void func_80101FE4(StgRec *arg0);
 void func_8010208C(StgRec *arg0);
 extern u32 D_8011790C[];
 void Stg_wander_run(StgRec *arg0);
 void Stg_wander_init(StgRec *arg0);
-void func_80102578(StgRec *arg0);
+void Stg_wander_wait(StgRec *arg0);
 void Stg_wander_circle(StgRec *arg0);
 void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 D_80117978[];
 void Stg_near_mode4_run(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
-void func_80102738(StgRec *arg0);
+void Stg_near_mode4_face_begin(StgRec *arg0);
 extern u32 D_80098A58;
 extern s8 D_800987B0[];
-void func_80102824(StgRec *arg0);
-void func_801028F8(StgRec *arg0);
-u8 func_8010299C(StgRec *);
-void func_80102A20(StgRec *arg0);
+void Stg_near_mode4_face_track(StgRec *arg0);
+void Stg_near_mode4_face_anim_wait(StgRec *arg0);
+u8 Stg_near_face_skip_turn_back(StgRec *);
+void Stg_near_mode4_face_end(StgRec *arg0);
 extern u32 D_80117988[];
 void Stg_near_mode5_run(StgRec *arg0);
-void func_80102B20(StgRec *arg0);
-void func_80102C0C(StgRec *arg0);
-void func_80102CE0(StgRec *arg0);
+void Stg_near_mode5_face_begin(StgRec *arg0);
+void Stg_near_mode5_face_track(StgRec *arg0);
+void Stg_near_mode5_face_end(StgRec *arg0);
 extern u32 D_80117994[];
 void Stg_near_mode6_run(StgRec *arg0);
-void func_80102DE0(StgRec *arg0);
-void func_80102F34(StgRec *arg0);
-void func_80102F84(StgRec *arg0);
+void Stg_near_mode6_begin(StgRec *arg0);
+void Stg_near_mode6_behind_wait(StgRec *arg0);
+void Stg_near_mode6_behind_end(StgRec *arg0);
 extern u32 D_801179AC[];
 void Stg_near_mode7_run(StgRec *arg0);
 u32 func_8003A13C(void);
-void func_80103184(StgRec *arg0);
+void Stg_near_mode7_request_post(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
-void func_8010320C(StgRec *arg0);
-void func_801032C4(StgRec *arg0);
+void Stg_near_mode7_face_track(StgRec *arg0);
+void Stg_near_mode7_play_wait(StgRec *arg0);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
-void func_8010331C(StgRec *arg0);
+void Stg_near_mode7_face_end(StgRec *arg0);
 extern u32 D_801179C0[];
 void Stg_near_mode8_run(StgRec *arg0);
-void func_8010342C(StgRec *arg0);
-void func_80103514(StgRec *arg0);
-void func_80103594(StgRec *arg0);
+void Stg_near_mode8_face_begin(StgRec *arg0);
+void Stg_near_mode8_face_track(StgRec *arg0);
+void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_8010373C(s32 arg0);
@@ -933,7 +933,7 @@ extern u32 D_8011803C[];
 /* Per-frame step of a homing projectile (the 0x2C-byte table row is picked by f03): a hit test (func_80037694) with the row's argument; a hit other than 0x7FFF, or one
  * of 0x7FFF whose mask (row +0xC) overlaps fC4, ends it with the row's end handler (D_8011803C) and func_800318D8. Otherwise it shifts the four-entry position trail at
  * +0xD4, counts f0B down and, while that lasts, steers: the vector to the target (the position whose address is at fB8; shifted down by 2 when a component is large) is
- * normalised (VectorNormalS) and the heading at +0xCC is turned toward it by func_80033F04 with the row's two limits; the velocity f44..f48 is that heading times the speed f6E
+ * normalised (VectorNormalS) and the heading at +0xCC is turned toward it by Math_steer_direction with the row's two limits; the velocity f44..f48 is that heading times the speed f6E
  * (>> 4), the speed grows by the row's step up to its limit, the fixed position moves by the velocity (<< 8) and the halfword position is copied from it. Then the rotation and
  * the collision primitive are updated and the row's per-frame handler (D_80118034) runs. When f0B runs out it runs the end handler and frees the object. The projectile is
  * unidentified, so it keeps its address name. */
@@ -946,9 +946,9 @@ void func_80109304(StgRec *proj) {
     s32 speed_max;
     s32 turn_a;
     s32 turn_b;
-    u16 hx;
-    u16 hy;
-    u16 hz;
+    u32 hx;
+    u32 hy;
+    u32 hz;
 
     hit = func_80037694((u8 *)proj, D_80117F1A[proj->f03 * 0x2C]);
     if (hit != 0) {
@@ -967,7 +967,7 @@ void func_80109304(StgRec *proj) {
     *(StgPos *)((u8 *)proj + 0xDC) = *(StgPos *)((u8 *)proj + 0xD4); /* PS1-layout */
     *(StgPos *)((u8 *)proj + 0xD4) = proj->pos; /* PS1-layout */
     if (proj->f0B-- != 0) {
-        to_target[0] = PS1_P(StgPos, proj->fB8)->x - proj->pos.x;
+        to_target[0] = PS1_P(StgPos, proj->fB8)->x - proj->pos.x; /* fB8 read 3 times: one cached local gives 31 differing lines, 1144 -> 1128 B (formlint) */
         to_target[1] = PS1_P(StgPos, proj->fB8)->y - proj->pos.y;
         to_target[2] = PS1_P(StgPos, proj->fB8)->z - proj->pos.z;
         if ((u32)(to_target[0] + 0x687E) > 0xD0FC || (u32)(to_target[1] + 0x687E) > 0xD0FC || (u32)(to_target[2] + 0x687E) > 0xD0FC) {
@@ -975,13 +975,13 @@ void func_80109304(StgRec *proj) {
             to_target[1] >>= 2;
             to_target[2] >>= 2;
         }
-        PS1_RESIDUE(dir.pad); /* VectorNormalS writes vx/vy/vz only; func_80033F04 may copy the whole vector */
+        PS1_RESIDUE(dir.pad); /* VectorNormalS writes vx/vy/vz only; Math_steer_direction may copy the whole vector */
         VectorNormalS((VECTOR *)to_target, &dir);
         turn_a = *(s32 *)(D_80117F00 + proj->f03 * 0x2C);
         turn_b = *(s32 *)(D_80117F04 + proj->f03 * 0x2C);
-        func_80033F04(&heading, &dir, (SVECTOR *)((u8 *)proj + 0xCC), turn_a, turn_b); /* PS1-layout */
+        Math_steer_direction(&heading, &dir, (SVECTOR *)((u8 *)proj + 0xCC), turn_a, turn_b); /* PS1-layout */
         *(SVECTOR *)((u8 *)proj + 0xCC) = heading; /* PS1-layout */
-        speed = proj->f6E;
+        speed = proj->f6E; /* f6E read again below: one cached local gives 18 differing lines, 1144 -> 1140 B (formlint) */
         proj->f44 = (heading.vx * speed) >> 4;
         proj->f46 = (heading.vy * speed) >> 4;
         proj->f48 = (heading.vz * speed) >> 4;
@@ -1371,12 +1371,15 @@ void func_8010A0F8(StgRec *r) {
 }
 
 StgPos *func_8010A78C(StgPos *arg0, StgRec *arg1);
-void func_8010A924(StgRec *, u16, u8);
+void Stg_ring_rows_emit_expand(StgRec *, u16, u8);
 /* Adds 1 to fCC and copies pos to the halfwords at +0x90..+0x94. When f0B is 0, sets f0C = 1,
  * adds 1 to f08, stores the direction func_8010A78C returns at +0xA4 and plays sound 0xF1.
- * Otherwise calls func_8010A924(rec, pos.z, f0B). */
+ * Otherwise calls Stg_ring_rows_emit_expand(rec, pos.z, f0B). */
 void func_8010A1EC(StgRec *r) {
     StgPos out;
+    /* NEEDED (formlint plain variants): local posz: u16 -> u32: 7 differing lines, size 172 -> 176
+     * B. local posz: u16 -> s32: 7 differing lines, size 172 -> 176 B.
+     */
     u16 posz;
 
     r->fCC = r->fCC + 1;
@@ -1386,20 +1389,20 @@ void func_8010A1EC(StgRec *r) {
     ((StgPos *)((u8 *)r + 0x90))->z = posz; /* PS1-layout */
     if (r->f0B == 0) {
         r->f0C = 1;
-        r->f08 = (u8)(r->f08 + 1);
+        r->f08 = r->f08 + 1;
         func_8010A78C(&out, r);
         *(StgPos *)((u8 *)r + 0xA4) = out; /* PS1-layout */
         func_8001A050(0xF1, &r->pos);
         return;
     }
-    func_8010A924(r, posz, r->f0B);
+    Stg_ring_rows_emit_expand(r, posz, r->f0B);
 }
 
 extern u32 D_80118088[3];
 void Stg_row_prims_emit(u8 *obj);
 extern u32 D_8011807C[3];
 /* A homing piece that probes for hits (func_80049C24, func_80037738; sound 0xF2 on a hit). It is either a
- * stationary seed of its trail or a timed homing flight that steers (func_8010A78C, func_80033F04), draws
+ * stationary seed of its trail or a timed homing flight that steers (func_8010A78C, Math_steer_direction), draws
  * its trail and enters the near-object table (func_800341BC).
  * The same function as st0a's func_80110438 (identical asm: tools/families.py). */
 void func_8010A298(StgRec *rec) {
@@ -1437,7 +1440,7 @@ void func_8010A298(StgRec *rec) {
         func_800318D8((u8 *)rec);
     } else {
         func_8010A78C(&pt, rec);
-        func_80033F04(&vec, (SVECTOR *)&pt, (SVECTOR *)((u8 *)rec + 0xA4) /* PS1-layout */, 0x32, 0x0FFFB10B);
+        Math_steer_direction(&vec, (SVECTOR *)&pt, (SVECTOR *)((u8 *)rec + 0xA4) /* PS1-layout */, 0x32, 0x0FFFB10B);
         *(StgPos *)((u8 *)rec + 0xA4) = *(StgPos *)&vec; /* PS1-layout */
         rec->f44 = (vec.vx * 0x19) >> 2;
         rec->f46 = (vec.vy * 0x19) >> 2;
@@ -1463,7 +1466,7 @@ void func_8010A298(StgRec *rec) {
     rec->f9C = 0;
 }
 
-void func_8010ABC0(u8 *);
+void Stg_ring_rows_emit_fade(u8 *);
 /* A fade-out step of an actor's colour word (the 0x2E polygon code over three bytes): while the counter fCC is below 4 the colour fades by 0x10
  * (red and blue) and 0x38 (green) per step; then the colour is reset and bit 1 of the flags cleared. The byte at 0x0B then picks func_800318D8
  * (0) or the next handler.
@@ -1484,7 +1487,7 @@ void func_8010A6D8(StgRec *r) {
     if (r->f0B == 0) {
         func_800318D8((u8 *)r);
     } else {
-        func_8010ABC0((u8 *)r);
+        Stg_ring_rows_emit_fade((u8 *)r);
     }
 }
 
@@ -1551,7 +1554,7 @@ extern StgRingRow D_801180A4[];
 #ifdef NON_MATCHING
 /* Reads the 24 ring rows, emits packets inside their open time windows,
  * and retires rows at the upper boundary while widening the effect. */
-void func_8010A924(StgRec *r, u16 unused_z, u8 unused_count) {
+void Stg_ring_rows_emit_expand(StgRec *r, u16 unused_z, u8 unused_count) {
     u32 *packet;
     u8 i;
     s16 t;
@@ -1606,13 +1609,13 @@ void func_8010A924(StgRec *r, u16 unused_z, u8 unused_count) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_8010A924);
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", Stg_ring_rows_emit_expand);
 #endif
 
 #ifdef NON_MATCHING
 /* Emits ring packets with the row-dependent rise and fade, then decrements
  * the active-row count at each row's terminal time. */
-void func_8010ABC0(u8 *obj) {
+void Stg_ring_rows_emit_fade(u8 *obj) {
     StgRec *r = (StgRec *)obj;
     u8 i;
     for (i = 0; i < 24; i++) {
@@ -1661,7 +1664,7 @@ void func_8010ABC0(u8 *obj) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_8010ABC0);
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", Stg_ring_rows_emit_fade);
 #endif
 
 extern u32 D_80118164[];
@@ -1933,7 +1936,7 @@ void func_8010B7F4(StgRec *obj);
 /* Turns f56 by 0x14 per call toward the route heading (the shorter way round: a gap of 0x800 or more flips the direction); once it
  * passes or reaches the heading it snaps to it, sets f09 = 3 and calls func_8010B7F4. Then f44 -= f4C or += f4C (by f1A vs f1C),
  * func_8002FEA4, func_8010BD20 and the new heading from func_80031198 against route point D_801181A0[point]. */
-void func_8010B64C(StgRec *rec) {
+void Stg_route_turn_advance(StgRec *rec) {
     St19Route *route = (St19Route *)((u8 *)rec + 0xCC); /* PS1-layout */
     /* s16 as the asm's lh/sh show (signed compares, narrow stores back; the 10-23 narrow rule); this gives the original 0x48 frame. */
     s16 facing = rec->f56;
@@ -1977,5 +1980,5 @@ move:
     route->heading = func_80031198((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_801181A0 + route->point * 8)) & 0xFFF;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_8010B64C);
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", Stg_route_turn_advance);
 #endif

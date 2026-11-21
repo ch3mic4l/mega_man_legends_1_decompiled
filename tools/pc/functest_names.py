@@ -174,7 +174,7 @@ DESCRIPTIVE = "config/functest_descriptive.txt"
 def unit_tests(tree, rel, seen=None):
     """The `functest_*` functions the test source `rel` defines with a body, its `#include "..."` files of FUNCTEST/ followed
     (m7-lintharden1): a definition is a C definition of `functest_X` itself, or of a template name the unit binds to it with
-    `#define NAME functest_X` (`#define WK_ENTRY functest_st03_func_8011137C` + `#include "walker424.h"`, whose `void WK_ENTRY(void) {`
+    `#define NAME functest_X` (`#define WK_ENTRY functest_st03_Stg_route_turn_advance` + `#include "walker424.h"`, whose `void WK_ENTRY(void) {`
     is the body). A bare `functest_X` token (a prototype, a call) is no definition."""
     seen = set() if seen is None else seen
     if rel in seen:

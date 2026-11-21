@@ -405,7 +405,7 @@ void func_80100B38(ObjHdr *h) {
 #ifdef NON_MATCHING
 /* Title-controller init: sets the flag bits and the facing (f56: 0xC00 or 0x800 by f03), loads the words at +0x158/+0x15C, writes the 0x4210 brightness halfword into each of the 0x18 entries from +0x186
  * (stride 8), sets bit 15 of the halfword at +0x22E, clears the bytes at +0x10B and +0x117, sets the four slot bytes to -1 (+0x143, +0x147, +0x14B, +0x14F) and steps to the next state. */
-void func_80100BAC(StgRec *rec) {
+void Stg_title_controller_init(StgRec *rec) {
     StgTabRec *sub = (StgTabRec *)((u8 *)rec + 0x500); /* PS1-layout */
     u32 i;
 
@@ -437,7 +437,7 @@ void func_80100BAC(StgRec *rec) {
     rec->f0D++;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_80100BAC);
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", Stg_title_controller_init);
 #endif
 
 /* When state == 0: func_800322A8(rec, 2, 0), f0D = 0, state++. Then in every call: pos.x += 3

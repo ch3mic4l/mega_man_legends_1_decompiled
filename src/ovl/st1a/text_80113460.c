@@ -2389,7 +2389,7 @@ void func_80117950(StgRec *record, s32 cur) {
 }
 
 /* Shared set-up of a stage record: f00 mask 0x02, func_8002F9C4(record, 0), scale 0x200 on all three axes,
- * colour 0x4210, f78 = 0. Called by func_80117B0C. */
+ * colour 0x4210, f78 = 0. Called by St1a_actor_init_with_owner. */
 void func_80117AB4(StgRec *record) {
     record->f00 |= 2;
     func_8002F9C4((u8 *)record, 0);
@@ -2403,7 +2403,7 @@ void func_80117AB4(StgRec *record) {
  * then passes the record and owner to func_80118138. Used as a two-argument
  * stage handler; the initializer may change f08 before the increment. */
 #ifdef NON_MATCHING
-void func_80117B0C(void *record, void *owner) {
+void St1a_actor_init_with_owner(void *record, void *owner) {
     StgRec *rec = (StgRec *)record;
 
     func_80117AB4(rec);
@@ -2411,7 +2411,7 @@ void func_80117B0C(void *record, void *owner) {
     func_80118138(rec, owner);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80117B0C);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", St1a_actor_init_with_owner);
 #endif
 
 /* Starts both script tracks and animation 0x11 on entry.

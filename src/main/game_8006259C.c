@@ -228,8 +228,8 @@ void func_800629E0(void) {
     D_800C4C10[0] = 0;
 }
 
-/* The block func_80062A50 and func_80062C6C reset (PS1-layout, 0x38 bytes seen): three words at +0, +8 (a byte too) and +0xC, then five 8-byte channels from +0x10 whose first word is a mode
- * (3 when set up by func_80062C6C, 0 when cleared by func_80062A50). What the channels are for is not known. */
+/* The block Debug_menu_open and Debug_menu_close reset (PS1-layout, 0x38 bytes seen): three words at +0, +8 (a byte too) and +0xC, then five 8-byte channels from +0x10 whose first word is a mode
+ * (3 when set up by Debug_menu_close, 0 when cleared by Debug_menu_open). What the channels are for is not known. */
 typedef struct {
     s32 w0;
     s32 w4;
@@ -266,10 +266,10 @@ typedef s32 InitFn(ChannelBlock *);
 
 extern s32 D_8008CACC[], D_8008CAD0[]; /* stage text addresses; [] keeps lui addressing */
 
-/* Same record as func_80062C6C, cleared instead: the words at +0, +8, +0xC and the five channel words (+0x10, ... +0x30) to 0, the five handlers of D_8008DBE0 run, the byte at +8 set to 1, and the stage texts D_8008CACC and
- * D_8008CAD0 started in message slots 0 and 1 (func_8005382C). Returns 0. */
-s32 func_80062A50(ChannelBlock *rec) {
-    s32 i;
+/* Opens the debug menu at dispatch step 0. Resets the five panels
+ * and runs their handlers, then starts the two menu text slots. */
+s32 Debug_menu_open(ChannelBlock *rec) {
+    s32 panel;
 
     rec->w0 = 0;
     rec->w8.word = 0;
@@ -279,8 +279,8 @@ s32 func_80062A50(ChannelBlock *rec) {
     rec->ch[2].v.word = 0;
     rec->ch[3].v.word = 0;
     rec->ch[4].v.word = 0;
-    for (i = 0; i < 5; i++) {
-        PS1_FN(InitFn, D_8008DBE0[i])(rec);
+    for (panel = 0; panel < 5; panel++) {
+        PS1_FN(InitFn, D_8008DBE0[panel])(rec);
     }
     rec->w8.byte = 1;
     func_8005382C(0, D_8008CACC[0], -1);
@@ -352,9 +352,10 @@ s32 func_80062B04(MenuBlock *rec) {
     return 0;
 }
 
-/* Clears the words at +0, +8 and +0xC of the record, sets the mode byte of its five 8-byte channels (+0x10, +0x18, ... +0x30) to 3, runs the five handlers of D_8008DBE0 on it and returns 1. */
-s32 func_80062C6C(ChannelBlock *rec) {
-    s32 i;
+/* Closes the debug menu at dispatch step 2. Sets the five panels
+ * to mode 3 and runs them, then returns 1 to signal the exit. */
+s32 Debug_menu_close(ChannelBlock *rec) {
+    s32 panel;
 
     rec->w0 = 0;
     rec->w8.word = 0;
@@ -364,8 +365,8 @@ s32 func_80062C6C(ChannelBlock *rec) {
     rec->ch[2].v.mode = 3;
     rec->ch[3].v.mode = 3;
     rec->ch[4].v.mode = 3;
-    for (i = 0; i < 5; i++) {
-        PS1_FN(InitFn, D_8008DBE0[i])(rec);
+    for (panel = 0; panel < 5; panel++) {
+        PS1_FN(InitFn, D_8008DBE0[panel])(rec);
     }
     return 1;
 }

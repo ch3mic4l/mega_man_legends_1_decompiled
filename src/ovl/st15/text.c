@@ -1121,20 +1121,21 @@ void func_80101FA4(ObjHdr *h) {
 
 extern u32 D_8010318C[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8010318C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80102080(ObjHdr *hdr) {
+/* The animation record's per-frame step: its state table holds Stg_anim_start (0) and Stg_anim_update (1).
+ * Runs the state handler of a stage record: calls the function that the table D_8010318C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void Stg_anim_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8010318C[obj->f08])(obj);
 }
 
 extern u32 D_8010307C[];
 extern u8 D_800AD168[];
-s32 func_801023B4(StgAnim *a);
+s32 Stg_anim_advance(StgAnim *a);
 void func_800319F4(u8 *);
 
 /* f20 and f1C = D_8010307C[f03] (a script address). f0C = byte 2 of the script at f20 and f0D = 0.
  * The word at +0x1C is then replaced by D_800AD168 + (byte 0 + (byte 1 << 8)) * 2, with both bytes
- * read from the address that word held (the script's first entry). When func_801023B4(rec) is
+ * read from the address that word held (the script's first entry). When Stg_anim_advance(rec) is
  * nonzero, func_800319F4(rec). Finally f08 = 1, regardless. */
 void Stg_anim_start(StgRec *r) {
     u32 scr;
@@ -1151,18 +1152,19 @@ void Stg_anim_start(StgRec *r) {
     hi = PS1_P(u8, *(u32 *)((u8 *)r + 0x1C) /* PS1-layout */)[1];
     lo = PS1_P(u8, *(u32 *)((u8 *)r + 0x1C) /* PS1-layout */)[0];
     *(u32 *)&r->pos.z = PS1_A(D_800AD168) + (((u32)lo + ((u32)hi << 8)) * 2); /* PS1-layout */
-    if (func_801023B4((StgAnim *)r) != 0) {
+    if (Stg_anim_advance((StgAnim *)r) != 0) {
         func_800319F4((u8 *)r);
     }
     r->f08 = 1;
 }
 
 void Stg_anim_palette_step(StgRec *);
-/* f0D++. If f0C < (s8)f0D: func_801023B4(rec) and, when it returns nonzero, func_800319F4(rec). Then Stg_anim_palette_step(rec). */
-void func_80102158(StgRec *r) {
+/* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
+ * f0D++. If f0C < (s8)f0D: Stg_anim_advance(rec) and, when it returns nonzero, func_800319F4(rec). Then Stg_anim_palette_step(rec). */
+void Stg_anim_update(StgRec *r) {
     r->f0D++;
     if (r->f0C < (s8)r->f0D) {
-        if (func_801023B4((StgAnim *)r)) {
+        if (Stg_anim_advance((StgAnim *)r)) {
             func_800319F4((u8 *)r);
         }
     }
@@ -1212,10 +1214,11 @@ void Stg_anim_palette_step(StgRec *rec) {
     }
 }
 
-/* Steps an animation script. prev_image = cur_image. With ctl the signed control byte of the current entry:
+/* Moves the animation record to its next command (called by Stg_anim_update); -1 when the list has ended.
+ * Steps an animation script. prev_image = cur_image. With ctl the signed control byte of the current entry:
  * ctl == -1: returns -1 when entry_ticks == ticks_shown (else the entry stays); other negative ctl: entry = script + (ctl & 0x7F) * 4; ctl >= 0: entry += 4.
  * Then entry_ticks = the new entry's duration, ticks_shown = 0, cur_image = D_800AD168 + (lo + hi * 0x100) * 2. Returns 0. */
-s32 func_801023B4(StgAnim *a) {
+s32 Stg_anim_advance(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
     c = PS1_P(StgAnimCmd, a->entry);
@@ -1235,6 +1238,6 @@ s32 func_801023B4(StgAnim *a) {
     c = PS1_P(StgAnimCmd, a->entry);
     a->entry_ticks = c->dur;
     a->ticks_shown = 0;
-    a->cur_image = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
+    a->cur_image = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
     return 0;
 }

@@ -1,0 +1,65 @@
+/* DATA-OK: synthetic packet table and instruction-derived constants. */
+#include "functest.h"
+#include "wraps.h"
+#include "runtime.h"
+#include "ovl/stgrec.h"
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+void st0a__Stg_ring_rows_emit_expand(StgRec *,u16,u8);
+void st0b__Stg_ring_rows_emit_expand(StgRec *,u16,u8);
+void st17__Stg_ring_rows_emit_expand(StgRec *,u16,u8);
+void st19__Stg_ring_rows_emit_expand(StgRec *,u16,u8);
+#define REC 0x1d0000u
+#define PACKETS 0x1d4000u
+#define STRIDE 0x30u
+static int calls, sin_calls, cos_calls, angles[24];
+static long long alloc(int kind,long long a,long long b,long long c) {
+    (void)a; (void)b; (void)c; FT_CHECK(kind==FTG_D464); return (long long)(intptr_t)(ps1ram+PACKETS+STRIDE*calls++);
+}
+static long long trig(int kind,long long a,long long b,long long c) {
+    (void)b; (void)c;
+    if(kind==FTG_RSIN) { FT_CHECK(a==angles[sin_calls]); sin_calls++; return 4096; }
+    FT_CHECK(kind==FTG_RCOS); FT_CHECK(a==angles[cos_calls]); cos_calls++; return -4096;
+}
+static void w16(u8 *p,unsigned n) { u16 v=(u16)n; memcpy(p,&v,2); }
+static void w32(u8 *p,u32 n) { memcpy(p,&n,4); }
+void functest_st0a_Stg_ring_rows_emit_expand(void) {
+    void (*const f[])(StgRec *,u16,u8)={st0a__Stg_ring_rows_emit_expand,st0b__Stg_ring_rows_emit_expand,st17__Stg_ring_rows_emit_expand,st19__Stg_ring_rows_emit_expand};
+    const u32 tables[]={0x116420,0x11b668,0x11c138,0x1180a4};
+    const s32 times[]={-9,-8,-7,-1,0,1,7,8,10,15,16,17,20,26,0x10001,0x1fff9};
+    const s16 entries[4][4]={{0,64,0,48},{0,-48,100,-32},{10,80,200,64},{-8,-48,10,32}};
+    u8 *saved=malloc(PS1_RAM_SIZE),r[0x400],packets[24*STRIDE]; unsigned n,k,i,j; int count;
+    FT_CHECK(saved!=NULL); if(!saved) return; memcpy(saved,ps1ram,PS1_RAM_SIZE);
+    for(n=0;n<4;n++) for(k=0;k<sizeof(times)/sizeof(times[0]);k++) {
+        memset(ps1ram+REC,0,0x400); memset(ps1ram+PACKETS,0xa5,sizeof packets);
+        for(i=0;i<24;i++) for(j=0;j<4;j++) w16(ps1ram+tables[n]+i*8+j*2,i<4?entries[i][j]:(j==0?2000:0));
+        w16(ps1ram+REC+0x14,-100); w16(ps1ram+REC+0x16,200); w16(ps1ram+REC+0x18,300);
+        w16(ps1ram+REC+0x98,0xfff8); ps1ram[REC+0x0b]=1; w32(ps1ram+REC+0xcc,(u32)times[k]);
+        memcpy(r,ps1ram+REC,sizeof r); memcpy(packets,ps1ram+PACKETS,sizeof packets); count=0;
+        for(i=0;i<24;i++) {
+            s16 base=i<4?entries[i][0]:2000; s16 t=(s16)times[k];
+            if(base<t && t<(s32)base+16) {
+                u32 delta=(u32)times[k]-(u16)base; s16 d=(s16)delta;
+                s32 radius=entries[i][1], height=entries[i][3];
+                s16 radial=(u32)radius-delta*(u32)(radius/16);
+                s16 x=(s16)(-100+radial), z=(s16)(300-radial);
+                s16 y=(u16)(200+(u32)height-delta*(u32)(height/16));
+                int red=d<8?(d+1)*12:96, green=d<8?(d+1)*28:224;
+                u8 *q=packets+STRIDE*count;
+                angles[count]=(entries[i][2]+d*24)&0xfff;
+                w32(q+4,0x2e000000u|((red&255)<<16)|((green&255)<<8)|(red&255));
+                w32(q+8,((u32)(u16)y<<16)+(u32)(s32)x); w32(q+12,0x3d482040); w32(q+16,(u32)(s32)z);
+                w32(q+20,0x2e205f); w32(q+24,0x40); w32(q+28,0x3f40); w32(q+32,0); w32(q+36,0x3f5f);
+                count++; t=d;
+            }
+            if(t==(s32)base+16) { u16 width; r[0x0b]--; memcpy(&width,r+0x98,2); width+=8; w16(r+0x98,width); }
+        }
+        calls=sin_calls=cos_calls=0; ft_gen_hook=alloc; ft_hook_debris=trig;
+        f[n]((StgRec *)(ps1ram+REC),0xbeef,0xa5);
+        ft_gen_hook=NULL; ft_hook_debris=NULL;
+        FT_CHECK(calls==count && sin_calls==count && cos_calls==count);
+        FT_CHECK(memcmp(r,ps1ram+REC,sizeof r)==0); FT_CHECK(memcmp(packets,ps1ram+PACKETS,sizeof packets)==0);
+    }
+    memcpy(ps1ram,saved,PS1_RAM_SIZE); free(saved);
+}

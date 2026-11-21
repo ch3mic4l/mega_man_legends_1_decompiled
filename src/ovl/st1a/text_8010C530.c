@@ -256,7 +256,7 @@ void func_8010CA38(StgRec *obj) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the matching form needs the state 7 multiply followed by division (it only recreates scheduling) and the carry
  * temporary `next` holding the state byte across the f00 and f06 stores (carry-temp, refused 2026-11-02). */
-void func_8010CBD4(StgRec *rec) {
+void Stg_interactive_object_state(StgRec *rec) {
     StgEffect308 *grp = (StgEffect308 *)((u8 *)rec + 0x308); /* PS1-layout: group flags and effect vector */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 next;
@@ -279,7 +279,7 @@ void func_8010CBD4(StgRec *rec) {
         if (pl->f184 != PS1_A(rec)) {
             break;
         }
-        if (func_8010D4B4(rec) & 0xFF) { /* a byte answer (tools/formlint.py; figures at st00 func_80106B10) */
+        if (func_8010D4B4(rec) & 0xFF) { /* a byte answer (tools/formlint.py; figures at st00 Stg_interactive_object_state) */
             rec->f08 = rec->f08 + 1;
         } else {
             pl->f184 = 0;
@@ -311,8 +311,8 @@ void func_8010CBD4(StgRec *rec) {
         rec->f08 = rec->f08 + 1;
         break;
     case 7:
-        if (func_8010D468(rec) & 0xFF) { /* a byte answer (tools/formlint.py; figures at st00 func_80106B10) */
-            s8 v = rec->f0D; /* a signed byte (tools/formlint.py; figures at st00 func_80106B10) */
+        if (func_8010D468(rec) & 0xFF) { /* a byte answer (tools/formlint.py; figures at st00 Stg_interactive_object_state) */
+            s8 v = rec->f0D; /* a signed byte (tools/formlint.py; figures at st00 Stg_interactive_object_state) */
 
             if (v == 0) {
                 func_80063BC8(PS1_A(&rec->pos), 2, 0, (s8)rec->f0E);
@@ -374,7 +374,7 @@ void func_8010CBD4(StgRec *rec) {
     STG_SET_HALF_PAIR(grp->f320.vx, grp->f320.vy, 0, 0);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010CBD4);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_interactive_object_state);
 #endif
 
 /* Per frame: fAD = fAC and f15E = 0x4210. When f08 is nonzero mask 0x1 of the halfword f308 is
@@ -537,7 +537,7 @@ void func_8010D448(StgRec *obj) {
 }
 
 /* Readiness test of a stage record: 1 when scene flag 0x400 + f0C is still clear and the
- * signed byte f0E is set (not -1), else 0. States 1 and 7 of func_8010CBD4 wait on it; they
+ * signed byte f0E is set (not -1), else 0. States 1 and 7 of Stg_interactive_object_state wait on it; they
  * test only the low byte. Written as an early return: a single `return a && b` form turns
  * into gcc's store-flag tail. */
 s32 func_8010D468(StgRec *obj) {
@@ -659,8 +659,9 @@ s32 func_8010D694(StgRec *rec) {
     return spawned != NULL;
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80131E44 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010D7AC(ObjHdr *hdr) {
+/* The per-frame step of the record whose state table starts Stg_actor_init: runs the handler by f08.
+ * Runs the state handler of a stage record: calls the function that the table D_80131E44 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void Stg_actor_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80131E44[obj->f08])(obj);
 }
@@ -721,7 +722,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_actor_init);
 /* Per-frame step of a stage object (its kind is not known; the mode handlers are the table D_80131E5C, indexed by f09): saves the position, fixed-point position and rotation
  * (pos2, fix2, rot2), sets the colour halfword f15E to 0x4210 and copies the animation number fAC to fAD (the previous one), then runs func_8010DA60. Unless f08 is 2 it
  * steps the chase record at +0x348 (StgChase348: func_8003648C, result stored in hit at +0x358), calls the mode handler, restarts the animation when fAC changed (func_800322A8; the plain tick
- * func_80032488 otherwise), runs func_8010DDAC and func_8010DD24 and, with f00 bit 1 set, draws the object (func_8002C8CC).
+ * func_80032488 otherwise), runs Stg_ground_check_flags and func_8010DD24 and, with f00 bit 1 set, draws the object (func_8002C8CC).
  * The same function as st14's func_8010B840 (identical asm: tools/families.py). */
 void func_8010D914(StgRec *rec) {
     StgMove *mv = (StgMove *)rec; /* PS1-layout */
@@ -742,7 +743,7 @@ void func_8010D914(StgRec *rec) {
         } else {
             func_80032488(rec);
         }
-        func_8010DDAC(rec);
+        Stg_ground_check_flags(rec);
         func_8010DD24(rec);
         if (rec->f00 & 2) {
             func_8002C8CC((u8 *)rec, 0x78, 0x200, 0);
@@ -866,7 +867,7 @@ void func_8010DD24(StgRec *r) {
  * restores pos/fix from pos2/fix2 and sets bit 2 of the flag word. Then (still only when f74 is 0) sets bit 1 of the flag word. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_8010DDAC(StgRec *r) {
+void Stg_ground_check_flags(StgRec *r) {
     u8 *s1;
     s32 v;
 
@@ -891,7 +892,7 @@ void func_8010DDAC(StgRec *r) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010DDAC);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_ground_check_flags);
 #endif
 
 /* When the word at +0x358 is nonzero: fAC = 1, f44 = 0x20, f46 = 0, f4E = 0, f09 = 3, state = 0. */
@@ -1642,8 +1643,9 @@ void func_8010F148(StgRec *r) {
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80131EDC holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_8010F248(StgRec *obj) {
+/* Slot 5 of the ground-object state table (the one Stg_ground_obj_init heads, run by f08): runs the sub-state by f09 (entry 3 is Stg_push_step).
+ * Runs the state handler of a stage record: calls the function that the table D_80131EDC holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+void Stg_ground_obj_mode5_run(StgRec *obj) {
     PS1_FN(StgFn, D_80131EDC[obj->f09])(obj);
 }
 
@@ -2124,10 +2126,10 @@ typedef struct StgTmr {
 } StgTmr;
 PS1_LAYOUT(StgTmr, 8);
 
-/* The same function as st1d's func_8010B988 (identical asm under masking of the relocations): the set-up of an actor record: clears the
+/* The same function as st1d's Stg_init_actor_record (identical asm under masking of the relocations): the set-up of an actor record: clears the
  * counters at +0x54 / +0x58 and the motion words +0x350 / +0x354, sets flag 2, registers the record (func_8002F9C4) and starts the animation. */
 #ifdef NON_MATCHING
-void func_80110090(u8 *p) {
+void Stg_init_actor_record(u8 *p) {
     StgRec *actor = (StgRec *)p; /* the table D_80131F14 calls it with a byte pointer */
     StgTmr *tmr;
     u8 *group;
@@ -2171,7 +2173,7 @@ void func_80110090(u8 *p) {
     *(s16 *)(group + 0x64) = (actor->f56 + 0x800) & 0xFFF; /* PS1-layout */
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_80110090);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_init_actor_record);
 #endif
 
 /* Per frame: sets or clears mask 0x10 of the byte at +0x3B4 from func_8003648C(rec + 0x360, rec)
@@ -3407,8 +3409,9 @@ void MainGate_init_scripted_text_actor(StgRec *actor, StgRec *unused_scene, StgR
     actor->f0B = 0;
 }
 
-/* Calls D_80132208[f09](obj, scene, cursor). */
-void func_80112818(StgRec *obj, StgRec *scene, StgRec *cursor) {
+/* Slot 1 of D_80132200 (after MainGate_init_scripted_text_actor): runs the actor's cue step by f09 (MainGate_step_actor_cue_00 ... _06).
+ * Calls D_80132208[f09](obj, scene, cursor). */
+void MainGate_step_actor_cue_run(StgRec *obj, StgRec *scene, StgRec *cursor) {
     PS1_FN(StgFnRec3, D_80132208[obj->f09])(obj, scene, cursor);
 }
 

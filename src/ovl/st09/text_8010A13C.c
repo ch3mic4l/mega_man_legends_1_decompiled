@@ -79,7 +79,7 @@ void func_80107CDC(ObjHdr *h);
 void func_80108098(StgRec *h);
 void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
 extern s32 D_80098A58;
-void func_80108384(StgRec *arg0);
+void Stg_step_husband_dialogue_cue(StgRec *arg0);
 void func_80108C70(u8 *arg0);
 extern u8 D_8011DFB8[];
 s32 Stg_react_pick_weighted(StgRec *arg0);
@@ -99,7 +99,7 @@ s32 func_8010AA1C(StgRec *);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the matching form needs the state 7 multiply followed by division (it only recreates scheduling) and the carry
  * temporary `next` holding the state byte across the f00 and f06 stores (carry-temp, refused 2026-11-02). */
-void func_8010A13C(StgRec *rec, s32 unused) {
+void Stg_interactive_object_state(StgRec *rec, s32 unused) {
     StgEffect308 *grp = (StgEffect308 *)((u8 *)rec + 0x308); /* PS1-layout: group flags and effect vector */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 next;
@@ -122,7 +122,7 @@ void func_8010A13C(StgRec *rec, s32 unused) {
         if (pl->f184 != PS1_A(rec)) {
             break;
         }
-        if (func_8010AA1C(rec) & 0xFF) { /* a byte answer (tools/formlint.py; figures at st00 func_80106B10) */
+        if (func_8010AA1C(rec) & 0xFF) { /* a byte answer (tools/formlint.py; figures at st00 Stg_interactive_object_state) */
             rec->f08 = rec->f08 + 1;
         } else {
             pl->f184 = 0;
@@ -154,8 +154,8 @@ void func_8010A13C(StgRec *rec, s32 unused) {
         rec->f08 = rec->f08 + 1;
         break;
     case 7:
-        if (func_8010A9D0(rec) & 0xFF) { /* a byte answer (tools/formlint.py; figures at st00 func_80106B10) */
-            s8 v = rec->f0D; /* a signed byte (tools/formlint.py; figures at st00 func_80106B10) */
+        if (func_8010A9D0(rec) & 0xFF) { /* a byte answer (tools/formlint.py; figures at st00 Stg_interactive_object_state) */
+            s8 v = rec->f0D; /* a signed byte (tools/formlint.py; figures at st00 Stg_interactive_object_state) */
 
             if (v == 0) {
                 func_80063BC8(PS1_A(&rec->pos), 2, 0, (s8)rec->f0E);
@@ -217,7 +217,7 @@ void func_8010A13C(StgRec *rec, s32 unused) {
     STG_SET_HALF_PAIR(grp->f320.vx, grp->f320.vy, 0, 0);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010A13C);
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", Stg_interactive_object_state);
 #endif
 
 s32 func_8003648C(void *arg0, u8 *arg1);
@@ -1044,9 +1044,9 @@ void func_8010BE3C(StgRec *h) {
  * func_80031BEC(pos, D_800B51C4, f56, f382) to f56 (mask 0xFFF), moves the record by f44 (func_8002FEA4) and counts up; at 0xB4
  * it clears the counter, sets f09 = 1 and state 0 and clears fCA bit 7 (mask 0x80). Otherwise it turns f56 the same way with
  * the halfword at +0x382 and moves by f44. */
-/* FUNCTIONAL: the mode test reads f08..f0B as one word through a cast (a cast word read over byte fields, refused 2026-11-03; re-tiered m7-fakematch3); equivalence test src/pc/functest/st09_func_8010BED8.c. */
+/* FUNCTIONAL: the mode test reads f08..f0B as one word through a cast (a cast word read over byte fields, refused 2026-11-03; re-tiered m7-fakematch3); equivalence test src/pc/functest/st09_Stg_chase_player_timed.c. */
 #ifdef NON_MATCHING
-void func_8010BED8(StgRec *r) {
+void Stg_chase_player_timed(StgRec *r) {
     StgTail348 *tail = (StgTail348 *)((u8 *)r + 0x348); /* PS1-layout; D7 R1 (2026-11-11): one use, the f382 step of the last turn; the asm forms the base once at the top (addiu a1, s0, 0x348 in the delay slot of the f03 test) and reads +0x3A through it, with no call on that path */
 
     if (r->f03 == 2 && (*(u32 *)((u8 *)r + 0x08) /* PS1-layout */ & 0xFFFF00) == 0x60000) {
@@ -1066,7 +1066,7 @@ void func_8010BED8(StgRec *r) {
     func_8002FEA4((u8 *)r, (s32)r->f44, 0, 0);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010BED8);
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", Stg_chase_player_timed);
 #endif
 
 extern u32 D_8011E04C[];
@@ -1157,7 +1157,7 @@ extern u8 D_800B51CC[]; /* Player_work + 0x1C (PL_WORK fix), a symbol of its own
 extern s16 D_800B5206[];
 void func_8010C37C(StgRec *arg0);
 void Stg_actor_update_fade(u8 *);
-/* When func_80031DCC (+0x1C, f56, 0x400, the player's fix, the player's rot.y, 0x400) is 0 or f1DE is 0: with f03 == 2 and f1DE == 0, f09 = 5, state = 0, fAC = 6, func_800322A8 (record, 6, 0), fCA |= 0x40, return; otherwise state = 3, f385 = 0x14, the byte at +0xCB = 0, fCA |= 0x80, func_8010C37C. Otherwise f1DE counts down; when f80 (as unsigned) <= 0x1387F: fAC = 4, f09 = 2, fCA |= 2, func_800322A8 (record, fAC, 0), sound 0x15B at pos, the halfword at +0xC8 = byte +0xC of the record D_80098844[f02] translates to, Stg_actor_update_fade; else func_8010BED8. */
+/* When func_80031DCC (+0x1C, f56, 0x400, the player's fix, the player's rot.y, 0x400) is 0 or f1DE is 0: with f03 == 2 and f1DE == 0, f09 = 5, state = 0, fAC = 6, func_800322A8 (record, 6, 0), fCA |= 0x40, return; otherwise state = 3, f385 = 0x14, the byte at +0xCB = 0, fCA |= 0x80, func_8010C37C. Otherwise f1DE counts down; when f80 (as unsigned) <= 0x1387F: fAC = 4, f09 = 2, fCA |= 2, func_800322A8 (record, fAC, 0), sound 0x15B at pos, the halfword at +0xC8 = byte +0xC of the record D_80098844[f02] translates to, Stg_actor_update_fade; else Stg_chase_player_timed. */
 void func_8010C20C(StgRec *r) {
     /* NEEDED: r->f1DE is read twice; cached in a local it is 26 differing lines */
     if ((func_80031DCC((VECTOR *)((u8 *)r + 0x1C /* PS1-layout */), r->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (r->f1DE == 0)) {
@@ -1187,7 +1187,7 @@ void func_8010C20C(StgRec *r) {
         Stg_actor_update_fade((u8 *)r);
         return;
     }
-    func_8010BED8(r);
+    Stg_chase_player_timed(r);
 }
 
 /* When fC4 has mask 0xF00: f44 = 0x50, state = 5, f09 = 0, f380 = (f56 + 0x800) & 0xFFF, fAC = 0xE if f380 < f56 else 0xD, func_800322A8 (record, fAC, 0), func_8010BE3C, return. Otherwise, while f385 is nonzero: func_8002FEA4 (f44, 0, 0) and f385 counts down; at 0, with fA6 != 1 only func_8002FEA4 (f44, 0, 0); with fA6 == 1, f09 = 0 and f44 = 0x50. */
@@ -1229,7 +1229,7 @@ void func_8010C470(StgRec *r) {
     r->f44 = 0x50;
 }
 
-/* Per-frame update: runs func_8010BED8 while fA6 == 0 (f382 = 0x20). In f03 state 2
+/* Per-frame update: runs Stg_chase_player_timed while fA6 == 0 (f382 = 0x20). In f03 state 2
  * it packs the bytes +0x64..+0x66 into the 5:5:5 colour f15E and steps the
  * fade (bit 15 set until +0x66 reaches 0x10). On fA7 == -1, state 2 sets
  * f09 = 8 and state 0; others reset f09/f44, +0x382/+0x386 and fCA/fCB. */
@@ -1242,7 +1242,7 @@ void Stg_actor_update_fade(u8 *actor) {
 
     if (rec->fA6 == 0) {
         rec->f382 = 0x20;
-        func_8010BED8(rec);
+        Stg_chase_player_timed(rec);
     }
     if (rec->f03 == 2) { /* f03 reread below, not cached: a local is 5 differing lines (formlint) */
         rec->f15E = (fade->f0 & 0x1F) | ((fade->f1 & 0x1F) << 5) | ((fade->f2 & 0x1F) << 10); /* f0 reread below, not cached: a local is 35 differing lines, 340 -> 348 B (formlint) */
@@ -1800,8 +1800,9 @@ void func_8010D4FC(StgRec *r) {
 
 extern u32 D_8011E09C[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011E09C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010D584(ObjHdr *hdr) {
+/* The per-frame step of the record whose state table starts Stg_actor_init: runs the handler by f08.
+ * Runs the state handler of a stage record: calls the function that the table D_8011E09C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void Stg_actor_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8011E09C[obj->f08])(obj);
 }
@@ -1860,13 +1861,13 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", Stg_actor_init);
 
 extern u32 D_8011E0B4[];
 void func_8010D838(StgRec *r);
-void func_8010DB84(StgRec *r);
+void Stg_ground_check_flags(StgRec *r);
 void func_8010DAFC(StgRec *r);
 
 /* Per-frame step of a stage object (kind not shown): saves the previous position, fixed-point position and rotation, sets f15E
  * to 0x4210, copies fAC to fAD and f74 to the byte after it, runs func_8010D838; unless f08 is 2 it stores func_8003648C(chase,
  * obj)'s result at +0x358, runs the state handler D_8011E0B4[f09], restarts the animation when fAC changed or steps it, calls
- * func_8010DB84 and func_8010DAFC, and calls func_8002C8CC with 0x78 when f00 bit 1 is set. */
+ * Stg_ground_check_flags and func_8010DAFC, and calls func_8002C8CC with 0x78 when f00 bit 1 is set. */
 void func_8010D6EC(StgRec *obj) {
     StgMove *mv = (StgMove *)obj;
     StgChase348 *tail = (StgChase348 *)((u8 *)obj + 0x348); /* PS1-layout; D7 ruling: a typed sub-record, two field uses (chase, hit) */
@@ -1886,7 +1887,7 @@ void func_8010D6EC(StgRec *obj) {
         } else {
             func_80032488(obj);
         }
-        func_8010DB84(obj);
+        Stg_ground_check_flags(obj);
         func_8010DAFC(obj);
         if (obj->f00 & 2) {
             func_8002C8CC((u8 *)obj, 0x78, 0x200, 0);
@@ -2008,7 +2009,7 @@ void func_8010DAFC(StgRec *r) {
  * restores pos/fix from pos2/fix2 and sets bit 2. In the f74 == 0 case it also sets bit 1 of the flag word. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_8010DB84(StgRec *r) {
+void Stg_ground_check_flags(StgRec *r) {
     u8 *s1;
     s32 v;
 
@@ -2033,7 +2034,7 @@ void func_8010DB84(StgRec *r) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010DB84);
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", Stg_ground_check_flags);
 #endif
 
 /* When the word at +0x358 is nonzero: fAC = 1, f44 = 0x20, f46 = 0, f4E = 0, f09 = 3, state = 0. */
@@ -2498,9 +2499,9 @@ void Stg_ground_obj_init(StgRec *rec) {
 }
 
 s32 func_800302E4(u8 *, u8 *);
-s32 func_8010F8E8(StgRec *);
+s32 Stg_enemy_hit_step(StgRec *);
 /* State step of a record: if f03 is nonzero and func_800302E4(&pos, +0x398) returns 0xB or more, sets f08 = 6 and f09 = 0. Otherwise calls
- * func_8010F8E8: a negative result sets f08 = 5 and f09 = 0, a positive one f08 = 2, f09 = 0 and fAC = 0, and both return. With a result of
+ * Stg_enemy_hit_step: a negative result sets f08 = 5 and f09 = 0, a positive one f08 = 2, f09 = 0 and fAC = 0, and both return. With a result of
  * 0 and bit 5 of the sub-record's flags set, it adds the step from func_80031BEC(pos, player's pos, f56, 0x34) to the heading f56 and, when
  * fA7 is negative, sets fAC = 0 and advances f08. */
 /* FAKEMATCH(D7): the real member &rec->sub is formed before func_800302E4 and read once (flags) after two calls; D7 R2 covers exactly one call (D7, refused 2026-11-02; R2 scope 2026-11-11 11:25) */
@@ -2513,7 +2514,7 @@ void func_8010E94C(StgRec *rec) {
         next = 6;
         goto set_state;
     }
-    res = func_8010F8E8(rec);
+    res = Stg_enemy_hit_step(rec);
     if (res != 0) {
         if (res < 0) {
             next = 5;
@@ -2540,7 +2541,7 @@ set_state:
 
 extern u32 D_8011E110[];
 
-/* When the signed byte func_8010F8E8 returns is negative: f08 = 5, f09 = 0, return. Otherwise runs the handler D_8011E110[f09]; sub.f4 and f350 each count down when nonzero. */
+/* When the signed byte Stg_enemy_hit_step returns is negative: f08 = 5, f09 = 0, return. Otherwise runs the handler D_8011E110[f09]; sub.f4 and f350 each count down when nonzero. */
 void func_8010EA34(StgRec *r) {
     /* s16 kept: widening `t1` to s32 gives 10 differing lines (148 -> 144 B) (formlint) */
     s16 t1;
@@ -2548,7 +2549,7 @@ void func_8010EA34(StgRec *r) {
     s16 t2;
 
     /* (s8) kept: without it 5 differing lines (148 -> 144 B) (formlint) */
-    if ((s8) func_8010F8E8(r) < 0) {
+    if ((s8) Stg_enemy_hit_step(r) < 0) {
         r->f08 = 5;
         r->f09 = 0;
         return;
@@ -2670,7 +2671,7 @@ void func_8010ED90(StgRec *r) {
 s8 func_8010FA68(StgRec *);
 extern u32 D_8011E128[];
 
-/* func_8010FA68 negative: f08 = 4, f09 = 0, fAC = 9, sub.f4 = 0, mask 2 cleared in sub.flags, return. Result 0 and the signed byte func_8010F8E8 returns negative: f08 = 5, f09 = 0, return. Any other case runs the handler D_8011E128[f09]. */
+/* func_8010FA68 negative: f08 = 4, f09 = 0, fAC = 9, sub.f4 = 0, mask 2 cleared in sub.flags, return. Result 0 and the signed byte Stg_enemy_hit_step returns negative: f08 = 5, f09 = 0, return. Any other case runs the handler D_8011E128[f09]. */
 void func_8010EDD4(StgRec *r) {
     s32 res;
 
@@ -2685,7 +2686,7 @@ void func_8010EDD4(StgRec *r) {
             return;
         }
     /* (s8) kept: without it 7 differing lines (168 -> 164 B) (formlint) */
-    } else if ((s8) func_8010F8E8(r) < 0) {
+    } else if ((s8) Stg_enemy_hit_step(r) < 0) {
         r->f08 = 5;
         r->f09 = 0;
         return;
@@ -2736,7 +2737,7 @@ void func_8010EF20(StgRec *r) {
     s16 sp; /* s16: as s32 22 lines differ */
     s16 n; /* s16: as s32 10 lines differ, 256 vs 248 B */
 
-    if (!((s32)((u32)func_8010F8E8(r) << 0x18) < 0)) {
+    if (!((s32)((u32)Stg_enemy_hit_step(r) << 0x18) < 0)) {
         n = r->sub.f4 + 1;
         sp = -(n < 0x1B) & 3;
         r->sub.f4 = n;
@@ -2770,8 +2771,9 @@ void func_8010EF20(StgRec *r) {
 
 extern u32 D_8011E134[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011E134 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_8010F020(StgRec *obj) {
+/* Slot 5 of the ground-object state table (the one Stg_ground_obj_init heads, run by f08): runs the sub-state by f09 (entry 3 is Stg_push_step).
+ * Runs the state handler of a stage record: calls the function that the table D_8011E134 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+void Stg_ground_obj_mode5_run(StgRec *obj) {
     PS1_FN(StgFn, D_8011E134[obj->f09])(obj);
 }
 
@@ -2900,7 +2902,7 @@ void Stg_push_step(StgRec *obj) {
 
 extern u32 D_8011E144[];
 
-/* When f03 is nonzero: func_8001A050 (0xA3, pos) once for each of the words at +0x368 and +0x378 that has mask 0x38000000. When f03 is 0: func_8010FA68 negative gives f08 = 4, f09 = 0, fAC = 9, sub.f4 = 0, mask 2 cleared in sub.flags, return; result 0 and the signed byte func_8010F8E8 returns negative gives f08 = 5, f09 = 0, return. Any other case runs the handler D_8011E144[f09]. */
+/* When f03 is nonzero: func_8001A050 (0xA3, pos) once for each of the words at +0x368 and +0x378 that has mask 0x38000000. When f03 is 0: func_8010FA68 negative gives f08 = 4, f09 = 0, fAC = 9, sub.f4 = 0, mask 2 cleared in sub.flags, return; result 0 and the signed byte Stg_enemy_hit_step returns negative gives f08 = 5, f09 = 0, return. Any other case runs the handler D_8011E144[f09]. */
 void func_8010F3A0(StgRec *r) {
     s32 res;
 
@@ -2924,7 +2926,7 @@ void func_8010F3A0(StgRec *r) {
             }
         } else {
             /* tests bit 7 of the result as a sign (sll 24, bgez); "& 0x80" compiles to andi/beqz instead */
-            if ((s32)((u32)func_8010F8E8(r) << 24) < 0) {
+            if ((s32)((u32)Stg_enemy_hit_step(r) << 24) < 0) {
                 r->f08 = 5;
                 r->f09 = 0;
                 return;
@@ -3066,10 +3068,10 @@ void func_8010F8B4(StgRec *h) {
     func_80031824(raw);
 }
 
-/* The same function as st13's func_8011043C (identical asm: tools/families.py). */
+/* The same function as st13's Stg_enemy_hit_step (identical asm: tools/families.py). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-s32 func_8010F8E8(StgRec *rec) {
+s32 Stg_enemy_hit_step(StgRec *rec) {
     u8 *ext;
     u32 flags;
     u32 step;
@@ -3119,7 +3121,7 @@ s32 func_8010F8E8(StgRec *rec) {
     return ret;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010F8E8);
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", Stg_enemy_hit_step);
 #endif
 
 /* The same function as st13's func_801105BC (identical asm: tools/families.py). */

@@ -1422,12 +1422,12 @@ typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
 PS1_LAYOUT(StgBlk52, 0x34);
 s32 func_8004B414(u8 *);
 extern s8 Game_stage[];
-void func_80102DC8(StgRec *, StgFx *);
+void Stg_fill_position_effect_19(StgRec *, StgFx *);
 /* hit = func_8004B414(rec). When hit is nonzero: with mask 0x1000 set, if |f46| <= 0xA00 sets ret = 1 and zeroes
  * f44, f46, f48, f4C, f4E, f50, else f46 = (|f46 * 0xA0|) >> 8 (stored to the s16) and f44, f48 >>= 1; then, still
  * in the mask 0x1000 case, for Game_stage[0] == STAGE_LAKE_JYUN and pos.y == -1 calls func_80031930(rec), func_8001A050(0x102,
  * &pos), allocates fx with func_80031618, copies the StgBlk52 at +0x88 into fx+0x14 when fx is non-NULL and calls
- * func_80102DC8(rec, fx) either way; otherwise calls func_8001A050(0xB3, &pos) and allocates an fx (kind 1, f2
+ * Stg_fill_position_effect_19(rec, fx) either way; otherwise calls func_8001A050(0xB3, &pos) and allocates an fx (kind 1, f2
  * 0x83, f3 0, same block copy when non-NULL). Without mask 0x1000: func_8001A050(0xB3) unless that stage/pos.y
  * case holds, then the same fx fill. Last, for any nonzero hit, func_8004AC8C(rec+0x44, hit). Returns ret. */
 s32 func_801029E0(StgRec *rec) {
@@ -1464,7 +1464,7 @@ s32 func_801029E0(StgRec *rec) {
                 if (fx != 0) {
                     *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)rec + 0x88); /* PS1-layout */
                 }
-                func_80102DC8(rec, fx);
+                Stg_fill_position_effect_19(rec, fx);
             } else {
                 func_8001A050(0xB3, &rec->pos);
                 fx = (StgFx *)func_80031618();
@@ -1533,8 +1533,9 @@ void func_80102D70(StgRec *rec, StgFx *fx) {
     fx->f38 = rec->pos;
 }
 
-/* Sets fx kind = 1, f2 = 0x19, f3 = 0 and copies rec pos into fx f38. */
-void func_80102DC8(StgRec *rec, StgFx *fx) {
+/* Fills an effect record as kind 1, variant 0x19 at the record's position (shl_05's Stg_fill_position_effect_19).
+ * Sets fx kind = 1, f2 = 0x19, f3 = 0 and copies rec pos into fx f38. */
+void Stg_fill_position_effect_19(StgRec *rec, StgFx *fx) {
     fx->kind = 1;
     fx->f2 = 0x19;
     fx->f3 = 0;

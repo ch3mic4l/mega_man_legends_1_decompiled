@@ -291,8 +291,8 @@ void func_8010C1F4(StgRec *arg0);
 void func_8010C644(StgRec *h);
 void func_8010CE38(StgRec *arg0);
 extern u32 D_801310E8[];
-void func_8010D400(ObjHdr *arg0);
-void func_8010D7B8(StgRec *arg0);
+void Stg_near_actor_run(ObjHdr *arg0);
+void Stg_near_actor_release(StgRec *arg0);
 extern u32 D_80131118[];
 void Stg_idle_run(StgRec *arg0);
 extern u8 D_80131128[][16];
@@ -301,7 +301,7 @@ void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
 void Stg_idle_action_end(StgRec *arg0);
-void func_8010D960(StgRec *arg0);
+void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 D_80131168[];
 void Stg_near_mode1_run(StgRec *arg0);
 void func_8010D9B8(StgRec *arg0);
@@ -312,7 +312,7 @@ extern u8 D_801311F4[];
 void func_8010DA10(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_8010DB74(StgRec *arg0);
-void func_8010DC58(StgRec *arg0);
+void Stg_near_mode1_wait(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_8010DC80(StgRec *arg0);
 void func_8010DCFC(StgRec *arg0);
@@ -327,50 +327,50 @@ void func_8010E0A4(StgRec *arg0);
 extern u8 D_80131230[][16];
 extern u8 D_80131220[];
 void func_8010E0D8(StgRec *arg0);
-void func_8010E548(StgRec *arg0);
+void Stg_near_mode2_wait(StgRec *arg0);
 void func_8010E570(StgRec *arg0);
 void func_8010E618(StgRec *arg0);
 extern u32 D_80131260[];
 void Stg_wander_run(StgRec *arg0);
 void Stg_wander_init(StgRec *arg0);
-void func_8010EB04(StgRec *arg0);
+void Stg_wander_wait(StgRec *arg0);
 void Stg_wander_circle(StgRec *arg0);
 void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 D_801312CC[];
 void Stg_near_mode4_run(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
-void func_8010ECC4(StgRec *arg0);
+void Stg_near_mode4_face_begin(StgRec *arg0);
 extern s8 D_800987B0[];
-void func_8010EDB0(StgRec *arg0);
-void func_8010EE84(StgRec *arg0);
-u8 func_8010EF28(StgRec *);
-void func_8010EFAC(StgRec *arg0);
+void Stg_near_mode4_face_track(StgRec *arg0);
+void Stg_near_mode4_face_anim_wait(StgRec *arg0);
+u8 Stg_near_face_skip_turn_back(StgRec *);
+void Stg_near_mode4_face_end(StgRec *arg0);
 extern u32 D_801312DC[];
 void Stg_near_mode5_run(StgRec *arg0);
-void func_8010F0AC(StgRec *arg0);
-void func_8010F198(StgRec *arg0);
-void func_8010F26C(StgRec *arg0);
+void Stg_near_mode5_face_begin(StgRec *arg0);
+void Stg_near_mode5_face_track(StgRec *arg0);
+void Stg_near_mode5_face_end(StgRec *arg0);
 extern u32 D_801312E8[];
 void Stg_near_mode6_run(StgRec *arg0);
-void func_8010F36C(StgRec *arg0);
-void func_8010F4C0(StgRec *arg0);
-void func_8010F510(StgRec *arg0);
+void Stg_near_mode6_begin(StgRec *arg0);
+void Stg_near_mode6_behind_wait(StgRec *arg0);
+void Stg_near_mode6_behind_end(StgRec *arg0);
 extern u32 D_80131300[];
 void Stg_near_mode7_run(StgRec *arg0);
 u32 func_8003A13C(void);
-void func_8010F710(StgRec *arg0);
+void Stg_near_mode7_request_post(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
-void func_8010F798(StgRec *arg0);
-void func_8010F850(StgRec *arg0);
+void Stg_near_mode7_face_track(StgRec *arg0);
+void Stg_near_mode7_play_wait(StgRec *arg0);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
-void func_8010F8A8(StgRec *arg0);
+void Stg_near_mode7_face_end(StgRec *arg0);
 extern u32 D_80131314[];
 void Stg_near_mode8_run(StgRec *arg0);
-void func_8010F9B8(StgRec *arg0);
-void func_8010FAA0(StgRec *arg0);
-void func_8010FB20(StgRec *arg0);
+void Stg_near_mode8_face_begin(StgRec *arg0);
+void Stg_near_mode8_face_track(StgRec *arg0);
+void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_8010FCC8(s32 arg0);
@@ -1061,7 +1061,7 @@ void func_80117FC4(StgRec *r) {
 
 extern s32 D_80138098;
 extern s32 D_801380AC;
-u32 func_80118D74(StgPos *arg0, StgPos *arg1);
+u32 Stg_distance_3s16(StgPos *arg0, StgPos *arg1);
 
 /* Camera cut for a stage object: holds the camera on the midpoint of the object's first point (f180[0]) and the player, at the player's
  * bearing - 0x500; sets fB4 from func_80031BEC and starts func_800322A8 (0x14). Within 0x80 of the player it sets sub = 1 and the step
@@ -1084,7 +1084,7 @@ void func_80118090(StgRec *obj) {
     Camera_move_start_scene_hold(look_at, 0x180, bearing, D_800A396C);
     *(s16 *)&obj->fB4 = func_80031BEC(pos, (SVECTOR *)&pl->pos, obj->f56, 0x80); /* PS1-layout */
     func_800322A8((u8 *)obj, 0x14, 0);
-    if (func_80118D74(&pl->pos, (StgPos *)pos) < 0x80) {
+    if (Stg_distance_3s16(&pl->pos, (StgPos *)pos) < 0x80) {
         *(u32 *)&obj->sub = 1; /* PS1-layout */
         D_801380AC = -(rcos(away_ang) * 0xA8) >> 10;
         D_80138098 = -(rsin(away_ang) * 0xA8) >> 10;
@@ -1101,7 +1101,7 @@ void func_8011822C(StgRec *r) {
     PL_WORK *pl;
 
     pl = (PL_WORK *)D_800B51B0;
-    if (func_8003A13C() == 0 && func_80118D74(&pl->pos, &r->pos) >= 0x80) {
+    if (func_8003A13C() == 0 && Stg_distance_3s16(&pl->pos, &r->pos) >= 0x80) {
         r->f09 = r->f09 + 1;
         D_800B55F8 = 0x82;
         r->f0F = 0;
@@ -1123,7 +1123,7 @@ void func_8011822C(StgRec *r) {
 track:
         r->f56 = func_80031198((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos);
     }
-    if (func_80118D74(&pl->pos, &r->pos) < 0x80) {
+    if (Stg_distance_3s16(&pl->pos, &r->pos) < 0x80) {
         pl->savedFix.x += (s32)((u32)D_80138098 << 8);
         pl->savedFix.z += (s32)((u32)D_801380AC << 8);
         func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
@@ -1444,8 +1444,9 @@ void func_80118D1C(StgRec *obj) {
     func_80032488(obj);
 }
 
-/* Returns SquareRoot0(dx * dx + dy * dy + dz * dz) for the difference of the two positions. */
-u32 func_80118D74(StgPos *pos, StgPos *other_pos) {
+/* The distance between two s16 position triples (main's Math_distance_3s16 is the same code).
+ * Returns SquareRoot0(dx * dx + dy * dy + dz * dz) for the difference of the two positions. */
+u32 Stg_distance_3s16(StgPos *pos, StgPos *other_pos) {
     s32 dx;
     s32 dy;
     s32 dz;

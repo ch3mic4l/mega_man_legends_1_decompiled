@@ -15,7 +15,7 @@
 #define PC_KERNEL_EVENT_BASE 0xF1000000u
 
 /* The game's TCB table has this many entries: the main thread and 3 more (the disc's SYSTEM.CNF names 4 TCBs). The game's own slot
- * set-up loop does not tell the count: func_80012BC4 writes SR at TCB base + 0xC0 * k + 0x94 for k = 1..4, so the main thread's SR is
+ * set-up loop does not tell the count: Thread_init_slots writes SR at TCB base + 0xC0 * k + 0x94 for k = 1..4, so the main thread's SR is
  * left alone and the last write lands one TCB past the table (what the real kernel keeps there is not known; nothing reads it back).
  * The HLE block reserves that TCB-sized slot, so the write stays inside the block and touches no other state. */
 #define PC_KERNEL_THREADS 4

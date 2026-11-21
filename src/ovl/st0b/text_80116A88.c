@@ -75,7 +75,7 @@ void func_80101070(s32, s32);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_80100AF8(StgRec *arg0);
-void func_80101110();
+void Stg_draw_color_overlay_a(u8 r, u8 g, u8 b, u16 t);
 extern u8 D_80119D04;
 void func_80100C34(StgHdlRec *h);
 void func_80100CAC(StgHdlRec *h);
@@ -150,7 +150,7 @@ void func_8010355C(ObjHdr *h);
 void func_80103724(StgRec *arg0);
 void func_80103858(StgRec *arg0);
 void func_801038C0(StgRec *arg0);
-void func_80103A1C(StgRec *arg0);
+void Stg_step_lake_actor_timed_cues(StgRec *arg0);
 void func_80103BC0(StgRec *arg0);
 extern s32 D_8011A8D0[];
 extern s32 D_8011A904[];
@@ -181,8 +181,8 @@ void func_80107130(StgRec *arg0, s32 *arg1);
 void func_801071A0(StgRec *arg0, s32 *arg1);
 void func_80107298(StgRec *arg0, s32 *arg1);
 extern u32 D_8011B170[];
-void func_801072A0(ObjHdr *arg0);
-void func_80107658(StgRec *arg0);
+void Stg_near_actor_run(ObjHdr *arg0);
+void Stg_near_actor_release(StgRec *arg0);
 extern u32 D_8011B1A0[];
 void Stg_idle_run(StgRec *arg0);
 extern u8 D_8011B1B0[][16];
@@ -191,7 +191,7 @@ void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
 void Stg_idle_action_end(StgRec *arg0);
-void func_80107800(StgRec *arg0);
+void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 D_8011B1F0[];
 void Stg_near_mode1_run(StgRec *arg0);
 void func_80107858(StgRec *arg0);
@@ -202,7 +202,7 @@ extern u8 D_8011B27C[];
 void func_801078B0(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_80107A14(StgRec *arg0);
-void func_80107AF8(StgRec *arg0);
+void Stg_near_mode1_wait(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_80107B20(StgRec *arg0);
 void func_80107B9C(StgRec *arg0);
@@ -217,51 +217,51 @@ void func_80107F44(StgRec *arg0);
 extern u8 D_8011B2B8[][16];
 extern u8 D_8011B2A8[];
 void func_80107F78(StgRec *arg0);
-void func_801083E8(StgRec *arg0);
+void Stg_near_mode2_wait(StgRec *arg0);
 void func_80108410(StgRec *arg0);
 void func_801084B8(StgRec *arg0);
 extern u32 D_8011B2E8[];
 void Stg_wander_run(StgRec *arg0);
 void Stg_wander_init(StgRec *arg0);
-void func_801089A4(StgRec *arg0);
+void Stg_wander_wait(StgRec *arg0);
 void Stg_wander_circle(StgRec *arg0);
 void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 D_8011B354[];
 void Stg_near_mode4_run(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
-void func_80108B64(StgRec *arg0);
+void Stg_near_mode4_face_begin(StgRec *arg0);
 extern u32 D_80098A58;
 extern s8 D_800987B0[];
-void func_80108C50(StgRec *arg0);
-void func_80108D24(StgRec *arg0);
-u8 func_80108DC8(StgRec *);
-void func_80108E4C(StgRec *arg0);
+void Stg_near_mode4_face_track(StgRec *arg0);
+void Stg_near_mode4_face_anim_wait(StgRec *arg0);
+u8 Stg_near_face_skip_turn_back(StgRec *);
+void Stg_near_mode4_face_end(StgRec *arg0);
 extern u32 D_8011B364[];
 void Stg_near_mode5_run(StgRec *arg0);
-void func_80108F4C(StgRec *arg0);
-void func_80109038(StgRec *arg0);
-void func_8010910C(StgRec *arg0);
+void Stg_near_mode5_face_begin(StgRec *arg0);
+void Stg_near_mode5_face_track(StgRec *arg0);
+void Stg_near_mode5_face_end(StgRec *arg0);
 extern u32 D_8011B370[];
 void Stg_near_mode6_run(StgRec *arg0);
-void func_8010920C(StgRec *arg0);
-void func_80109360(StgRec *arg0);
-void func_801093B0(StgRec *arg0);
+void Stg_near_mode6_begin(StgRec *arg0);
+void Stg_near_mode6_behind_wait(StgRec *arg0);
+void Stg_near_mode6_behind_end(StgRec *arg0);
 extern u32 D_8011B388[];
 void Stg_near_mode7_run(StgRec *arg0);
 u32 func_8003A13C(void);
-void func_801095B0(StgRec *arg0);
+void Stg_near_mode7_request_post(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
-void func_80109638(StgRec *arg0);
-void func_801096F0(StgRec *arg0);
+void Stg_near_mode7_face_track(StgRec *arg0);
+void Stg_near_mode7_play_wait(StgRec *arg0);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
-void func_80109748(StgRec *arg0);
+void Stg_near_mode7_face_end(StgRec *arg0);
 extern u32 D_8011B39C[];
 void Stg_near_mode8_run(StgRec *arg0);
-void func_80109858(StgRec *arg0);
-void func_80109940(StgRec *arg0);
-void func_801099C0(StgRec *arg0);
+void Stg_near_mode8_face_begin(StgRec *arg0);
+void Stg_near_mode8_face_track(StgRec *arg0);
+void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_80109B68(s32 arg0);
@@ -311,7 +311,7 @@ s32 func_8004B414(u8 *rec);
 void func_8010CEE0(ObjHdr *h);
 void func_8010DC28(StgRec *arg0, u8 *arg1);
 void func_8010E34C(StgRec *arg0, s32 *arg1);
-void func_8010E574(StgRec *arg0);
+void Stg_init_lake_scene_sway(StgRec *arg0);
 extern u8 D_800C4C48[];
 void func_8010E5F0(StgRec *arg0);
 void func_8010E698(StgRec *arg0);
@@ -337,7 +337,7 @@ void func_8010FA0C(StgRec *arg0, StgFx *arg1);
 extern u32 D_8011B658[];
 void func_8010FA3C(ObjHdr *arg0);
 void func_8011164C(StgRec *arg0, StgFx *arg1);
-void func_801116A4(StgRec *arg0, StgFx *arg1);
+void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
 extern u32 D_8011B76C[];
 void func_801116E0(ObjHdr *arg0);
 extern u32 D_8011BB84[];
@@ -387,17 +387,17 @@ void func_80115E60(StgRec *arg0);
 extern u32 D_8011BE94[];
 void func_80116134(ObjHdr *arg0);
 extern u32 D_8011C164[];
-void func_80116304(ObjHdr *arg0);
-s32 func_80116638(StgAnim *a);
+void Stg_anim_run(ObjHdr *arg0);
+s32 Stg_anim_advance(StgAnim *a);
 void Stg_anim_palette_step(StgAnim *);
-void func_801163DC(StgRec *arg0);
+void Stg_anim_update(StgRec *arg0);
 extern u32 D_8011C16C[];
 void func_801166EC(ObjHdr *arg0);
 extern u32 D_8011C178[];
-void func_80116A2C(StgRec *arg0);
+void Stg_lake_step_run(StgRec *arg0);
 void func_80116A68(StgRec *arg0);
 void func_80117C50(StgRec *, s32, s32, u8 *);
-s32 func_80117B14(StgRec *, s32);
+s32 Stg_lake_trigger_row_reached(StgRec *, s32);
 void func_80117DD8(StgRec *);
 s32 func_8004324C(s8 *);
 void func_80053AA4(s32);
@@ -408,7 +408,7 @@ extern u8 D_8011C204[0xD0];
 extern u8 D_8011C2D4[0x40];
 extern u32 D_801203D4[8];
 
-/* A 16-state sequence: from state 1 on each step waits for func_80117B14, then hands a run of 8-byte table entries (D_8011C204: kind 0x2C; D_8011C2D4: kind 0x32) to func_80117C50 and moves on. Every step ends with the same tail (clear f1C, count f0C, next state), written out in each case because the compiler merges them. */
+/* A 16-state sequence: from state 1 on each step waits for Stg_lake_trigger_row_reached, then hands a run of 8-byte table entries (D_8011C204: kind 0x2C; D_8011C2D4: kind 0x32) to func_80117C50 and moves on. Every step ends with the same tail (clear f1C, count f0C, next state), written out in each case because the compiler merges them. */
 /* Progress through the spawn tables when the encounter is ready for another wave.
  * Play the timed cues and hand off to the scene exit after the last group. */
 void Stg_lake_step_spawn_waves(StgRec *owner) {
@@ -418,7 +418,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
     s32 ticks;
     u8 *active_object;
 
-    ready = func_80117B14(owner, 0);
+    ready = Stg_lake_trigger_row_reached(owner, 0);
     switch (owner->state) {
     case 0:
         ticks = owner->f1C;
@@ -685,11 +685,11 @@ void func_801170A8(StgRec *rec) {
 
 extern u8 D_800B526D[];
 
-/* Steps by state. 0: f1C counts up while it is below 0x168; then func_80053A08(4, 3), f1C = 0, state++. 1: when func_80117B14(rec, 1) is not 0: mask 0x40 of D_800B526D[0] set,
+/* Steps by state. 0: f1C counts up while it is below 0x168; then func_80053A08(4, 3), f1C = 0, state++. 1: when Stg_lake_trigger_row_reached(rec, 1) is not 0: mask 0x40 of D_800B526D[0] set,
  * f1C = 0, f09 = 3, state = 0, f0C++. While state is below 2 it ends with func_80117DD8(rec). */
 void func_80117220(StgRec *rec) {
     s32 count;
-    u8 step;
+    u32 step;
 
     step = rec->state;
     switch (step) {                              /* irregular */
@@ -704,7 +704,7 @@ void func_80117220(StgRec *rec) {
         }
         break;
     case 1:
-        if (func_80117B14(rec, 1) != 0) {
+        if (Stg_lake_trigger_row_reached(rec, 1) != 0) {
             D_800B526D[0] |= 0x40;
             rec->f1C = 0;
             rec->f09 = 3;
@@ -821,8 +821,8 @@ void func_8005D6E8(u8 *);
 void func_80117E2C(StgRec *);
 extern u32 D_80120368;
 
-/* Steps by state (pl is the player; R is the record at D_80120368). 0: when D_800C1B61[0] is 3: f0C = 0, state++. 1: when func_80117B14(rec, 2) is not 0: func_80053A08(4, 7),
- * f0C++, state++. 2: when func_80117B14(rec, 2) is not 0: when mask 0x800000 of D_80098A58 is set, func_80053AA4(4) and Cd_enqueue_2(0, 1, 0); func_80053A08(4, 9),
+/* Steps by state (pl is the player; R is the record at D_80120368). 0: when D_800C1B61[0] is 3: f0C = 0, state++. 1: when Stg_lake_trigger_row_reached(rec, 2) is not 0: func_80053A08(4, 7),
+ * f0C++, state++. 2: when Stg_lake_trigger_row_reached(rec, 2) is not 0: when mask 0x800000 of D_80098A58 is set, func_80053AA4(4) and Cd_enqueue_2(0, 1, 0); func_80053A08(4, 9),
  * Hud_row_take(R, 0, 0, 0x50, 0x2C400040), R f0E = 1, f1C = 0, f0B = 0, f0C++, state++. 3: func_80117E2C(rec); once R f6E is 0 or below: when func_80117DFC() is not 0
  * (with the same mask test and calls as in step 2), f0B = 0 and state++; otherwise f09 = 5 and state = 0. 4: when func_80042238(pl) is not 0: func_80053A08(0, 0x1F), state++.
  * 5: when mask 0x08000000 of D_80098A58 is clear: func_8001D854(0x10), func_8001A008(0x101, 0, 0), func_80017C30(0xA), state++. 6: when D_80098A72 and D_80098788 are both 0:
@@ -840,14 +840,14 @@ void Stg_lake_step_hud_encounter(StgRec *controller) {
         }
         break;
     case 1:
-        if (func_80117B14(controller, 2) != 0) {
+        if (Stg_lake_trigger_row_reached(controller, 2) != 0) {
             func_80053A08(4, 7);
             controller->f0C = controller->f0C + 1;
             controller->state = controller->state + 1;
         }
         break;
     case 2:
-        if (func_80117B14(controller, 2) != 0) {
+        if (Stg_lake_trigger_row_reached(controller, 2) != 0) {
             if (D_80098A58 & 0x800000) {
                 func_80053AA4(4);
                 Cd_enqueue_2(0, 1, 0);
@@ -1025,10 +1025,10 @@ extern u8 D_8011C190[], D_8011C1E4[], D_8011C1F0[];
 /* Whether the player has reached the trigger row of record `rec` (row f0C of 6 bytes in D_8011C190 for mode 0, D_8011C1E4 for mode 1,
  * D_8011C1F0 otherwise). Row: [0] kind (0xFF: no row, returns 0; 1: only the z test; else the x test first), [1] second test
  * (3: z below the row's, 5 or kind 1: z above, other: none), halfwords +2 (x) and +4 (z). The player's x and z are D_800B51C4/C8.
- * FUNCTIONAL, functest st0b_func_80117B14: 6 lines off: two comparison load orders remain. */
+ * FUNCTIONAL, functest st0b_Stg_lake_trigger_row_reached: 6 lines off: two comparison load orders remain. */
 typedef struct { u8 kind, direction; s16 x, z; } StgTriggerRow;
 STATIC_ASSERT(sizeof(StgTriggerRow)==6, stgtriggerrow_size);
-s32 func_80117B14(StgRec *rec, s32 table_index) {
+s32 Stg_lake_trigger_row_reached(StgRec *rec, s32 table_index) {
     StgTriggerRow *row;
     s32 ready = 0;
     s32 hit;
@@ -1061,7 +1061,7 @@ done:
     return ready;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80117B14);
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", Stg_lake_trigger_row_reached);
 #endif
 
 u8 *func_80031418(void);
@@ -1198,7 +1198,7 @@ typedef struct {
 PS1_LAYOUT(StgDB88, 0x8C);
 extern u32 D_80098934; /* a scalar, as in the -G0 main files: each read is its own lui/lw (87 lines still differ: the register order of the strip copies) */
 
-void func_80117F30(StgRec *obj) {
+void Stg_scroll_vram_strips(StgRec *obj) {
     RECT rc;
 
     {
@@ -1307,7 +1307,7 @@ void func_80117F30(StgRec *obj) {
 }
 
 #else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80117F30);
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", Stg_scroll_vram_strips);
 #endif
 
 /* Empty handler; its arguments are unused and it makes no calls.

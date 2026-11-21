@@ -10,8 +10,8 @@
 s32 Contact_test_object(u32 obj, u32 target, u32 obj2, s32 part_index, u32 val, s32 flag);
 s32 Contact_probe_floor(u32 target, u32 obj, s32 *vec, s32 flag, u32 flip);
 s32 Contact_push_out(u32 obj, s32 *object_pos, s32 *cur, s32 *sav, s32 flag, u32 mode);
-void Contact_carry_position(u32 obj, u32 target, s32 *a, s32 *b, s32 *c, s32 *d);
-void func_800536B0(u32 obj, s32 *a, s32 *b, s32 arg);
+void Contact_carry_position(u32 obj, u32 target, s32 *object_pos, s32 *object_prev, s32 *cur, s32 *sav);
+void func_800536B0(u32 obj, s32 *object_pos, s32 *object_prev, s32 part_index);
 
 /* The collision of the working position (scratchpad 0xC0..) with one box part (src/main/game_800485E4.c, FUNCTIONAL): `box` holds the halfwords x0 x1 z0 z1 and the part's heights ya yb, `type` is the part's type
  * halfword, `res` the result of the box test for it; the correction goes to the scratchpad (0x100.., 0x10C..) and the result is nonzero when the part moved something. One declaration for the definition, its

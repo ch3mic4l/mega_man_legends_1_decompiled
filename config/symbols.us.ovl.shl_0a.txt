@@ -5,3 +5,4 @@ Stg_dispatch_and_queue_contact = 0x800D8804; // type:func
 Shl0a_state_handlers = 0x800D8F50;
 Shl_spawn_shell_burst = 0x800D8BE8; // type:func
 Shl_update_shell_contact = 0x800D8E48; // type:func
+Shl_update_ballistic_shell = 0x800D8A88; // type:func
