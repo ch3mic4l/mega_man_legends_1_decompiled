@@ -3464,18 +3464,13 @@ void func_801200DC(u8 *, s32);
 void func_80120268(StgRec *);
 void func_80120348(StgRec *);
 
-/* A handler of the table D_80131B9C (second argument the block at +0x4E0, whose byte +0x15 is used). The f09 switch. Case 0, first
- * call: sets up as func_8011DE74 does (func_8002F9C4(rec, rec + 3), f158, f15E, f78, the height from func_80048E6C), clears sub[0x15],
- * calls func_801200DC(sub, 0), starts the animation D_80131BBC[f08], calls func_80120268 and moves on; later calls call
- * func_80120268 when the mask 1 of fA4 is clear, then func_80032488. Case 1 does the same with the animation 0x19. Case 2 calls
- * func_80120268 when sub[0x15] is odd, adds 1 to it and starts the animation 0x1A. Case 3 starts 0x1A, then calls func_80120348
- * when fA4 is 9 and func_80032488; when D_800C4C4D is 4, D_800C4C51 is 0 and D_800C4C58 is 1 it clears f09 and the state and
- * adds 1 to f08. Last func_8002C8CC(rec, 0x30, 0x200, 0). */
-void func_8011F720(StgRec *obj, void *sub_record) {
+/* Initializes the actor and its scene cursor, plays the opening animations and emits their
+ * effects. Advances to the next mode when the scene flags allow it. */
+void St05_step_scene_actor_intro(StgRec *obj, void *sub_record) {
     u8 *sub = (u8 *)sub_record;
-    /* NEEDED (formlint): local `h`: u16 -> u32: 1 differing line. */
-    /* NEEDED (formlint): local `h`: u16 -> s32: 1 differing line. */
-    u16 h; /* matching: an unsigned halfword copy of the height (s32 changes one listing line) */
+    /* NEEDED (formlint): local `height`: u16 -> u32: 1 differing line. */
+    /* NEEDED (formlint): local `height`: u16 -> s32: 1 differing line. */
+    u16 height; /* matching: an unsigned halfword copy of the height (s32 changes one listing line) */
 
     switch (obj->f09) {
     case 0:
@@ -3486,9 +3481,9 @@ void func_8011F720(StgRec *obj, void *sub_record) {
             STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
             obj->f15E = 0x4210;
             obj->f78 = 0;
-            h = obj->pos.y + func_80048E6C((u8 *)obj);
-            obj->pos.y = h;
-            obj->f20 = (u32)h << 0x10;
+            height = obj->pos.y + func_80048E6C((u8 *)obj);
+            obj->pos.y = height;
+            obj->f20 = (u32)height << 0x10;
             sub[0x15] = 0; /* PS1-layout */
             func_801200DC(sub, 0);
             func_800322A8((u8 *)obj, (s32)D_80131BBC[obj->f08], 0);
