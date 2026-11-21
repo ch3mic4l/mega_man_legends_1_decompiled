@@ -3269,3 +3269,9 @@ add rows of the table above here.
 | Address | Name | Kind | Source |
 | --- | --- | --- | --- |
 | `main 0x8005DBB4` | `Map_visit_init` (was `func_8005DBB4`) | func | `Game_init_state` calls it on new game and load; `Map_clear_near_bits` marks visited cells. The [map visit record](key-facts.md) traces the matching save image range. |
+
+### Direction-only Y wall probe (m7-mainname5 r1)
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `main 0x80050AFC` | `Map_wall_probe_direction_y` (was `func_80050AFC`) | func | `Map_wall_resolve_xy` and `Map_wall_resolve_yz` use this for a Y push. It checks the Y contact distance and the two Y direction masks in scratchpad. |
