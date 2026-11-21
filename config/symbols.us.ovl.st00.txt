@@ -53,3 +53,4 @@ Stg_defeat_bursts_sink_release = 0x80109180; // type:func
 Stg_wait_player_in_entry_box = 0x8010A2D4; // type:func
 Stg_timed_ground_walk = 0x80109038; // type:func
 Stg_timed_turn_to_player = 0x80108C18; // type:func
+Stg_timed_spin = 0x80108F80; // type:func

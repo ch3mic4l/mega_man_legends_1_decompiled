@@ -3928,8 +3928,9 @@ near_box:
     }
 }
 
-/* The same function as st00's func_80108F80 (identical asm: tools/families.py). */
-void func_80111450(StgRec *r) {
+/* Spins (f56 + 0x80 a frame) for 0x10 frames with animation 3 and sound 0xC8 on frames with fA4 mask 1; sets group
+ * flag 1 at the end. Also in st00. */
+void Stg_timed_spin(StgRec *r) {
     StgTabLink *t = (StgTabLink *)((u8 *)r + 0x4E0); /* PS1-layout: the sub-record and the words after it */
 
     switch (r->state) {
