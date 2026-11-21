@@ -402,7 +402,7 @@ static const struct {
     {"support_Support_data_talk_step", functest_support_Support_data_talk_step},
     {"support_Support_roll_enhance_choice", functest_support_Support_roll_enhance_choice},
     {"st05_Stg_turn_shoot_substate", functest_st05_Stg_turn_shoot_substate},
-    {"st05_Stg_step_attack_mode", functest_st05_Stg_step_attack_mode},
+    {"st05_func_80111F80", functest_st05_func_80111F80},
     {"st05_func_8011B0B4", functest_st05_func_8011B0B4},
     {"st05_func_8012B948", functest_st05_func_8012B948},
     {"st17_St17_apply_first_hit", functest_st17_St17_apply_first_hit},
