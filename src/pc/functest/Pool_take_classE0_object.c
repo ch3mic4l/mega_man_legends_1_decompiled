@@ -120,12 +120,12 @@ static void run_case(u32 in_use, u32 tag) {
         u8 *s = want_hi + (POOL_OFF + STRIDE * (u32)want_slot - AREA_HI);
 
         put32(want_lo, INUSE_OFF - AREA_LO, in_use | ((1u << 31) >> want_slot));
-        memset(s + 0x10, 0, 4);
+        memset(s + 0x10, 0, 4); /* PS1-layout */
         /* (no +0x74 / +0x78: this record has no such fields) */
-        memset(s + 2, 0, 2);
-        memset(s + 4, 0, 4);
-        memset(s + 0xC, 0, 4);
-        memset(s + 8, 0, 4);
+        memset(s + 2, 0, 2); /* PS1-layout */
+        memset(s + 4, 0, 4); /* PS1-layout */
+        memset(s + 0xC, 0, 4); /* PS1-layout */
+        memset(s + 8, 0, 4); /* PS1-layout */
         s[6] = 3; /* PS1-layout */
     }
 
