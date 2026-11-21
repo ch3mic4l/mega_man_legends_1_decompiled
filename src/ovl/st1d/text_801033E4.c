@@ -991,12 +991,10 @@ typedef struct {
     u32 f5C;        /* 0x5C, func_8004B414's result */
 } Stg09Grp328D;
 PS1_LAYOUT(Stg09Grp328D, 0x60);
-/* A four-state handler of an actor slot (func_80102B4C's sibling; the group at +0x328 again, the player's address stored at +0x380): states 0 and 1 count the group's +4 down from 6 and move the
- * record by +0x180 (func_8002FEA4) until the heading (func_80048E6C) is more than 0x20 from the saved one at +0x2E (the position is restored, +9 = 0xA and state 0) or a bounce
- * mask (0xF00 of func_8004B414) sets +9 = 0xB; when the count runs out state 2 counts 4 more, then state 3 turns the record's heading (+0x56) toward the player by a third of the
- * bearing (+0x66) per step and sets group flag 1 when its count (3) runs out.
- * The same function as st09's func_80102F30 (identical asm: tools/families.py). */
-void func_80105060(StgRec *rec) {
+/* Entry 13 of the f09 table of the linked-object actor (init Stg_obj_init_links): a short forward move (0x180 a frame for 6 frames; a height step gives
+ * f09 0xA, a wall 0xB), a 4-frame pause, then a 3-step turn toward the player (a third of the bearing each), then the done
+ * flag. Also in st09. */
+void Stg_lunge_then_turn_to_player(StgRec *rec) {
     Stg09Grp328D *g = (Stg09Grp328D *)((u8 *)rec + 0x328); /* PS1-layout */
     s32 d;
     s32 lim;

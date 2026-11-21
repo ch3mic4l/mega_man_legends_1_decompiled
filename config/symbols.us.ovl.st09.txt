@@ -72,3 +72,4 @@ Stg_obj_links_idle_hold = 0x80101E84; // type:func
 Stg_timed_turn_to_target = 0x80101EA8; // type:func
 Stg_obj_links_spin_16_frames = 0x80101FC8; // type:func
 Stg_step_back_on_ground = 0x801029F0; // type:func
+Stg_lunge_then_turn_to_player = 0x80102F30; // type:func
