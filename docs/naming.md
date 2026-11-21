@@ -5032,3 +5032,4 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st06:func_80114988` | `Stg_init_contact_approach` | func | Behaviour (m7-stgsingle9 r1). D_8012551C[0] before Stg_step_contact_approach; initializes position, heading toward D_800B5558, and the transformed contact vector. Existing frame-pad class. |
 | `st05:func_8012C4F4` | `St05_step_message_36` | func | Behaviour (m7-stgsingle9 r1). D_80137A80[3]; opening message 0x36 and D_80138018 gate the course follow-up. |
 | `st05:func_8012C830` | `St05_step_message_4D` | func | Behaviour (m7-stgsingle9 r1). D_80137A80[5]; opening message 0x4D and the course-indexed scene flag precede the same follow-up sequence. |
+| `st0b:func_80114838` | `St0b_init_matrix_effect` | func | Behaviour (m7-stgsingle9 r1). D_8011BD50[0] via func_801147FC. Initializes the effect variant through func_8002F9C4, seeds the scale words and selects the next effect state. |

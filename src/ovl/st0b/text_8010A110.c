@@ -5362,24 +5362,19 @@ extern u16 D_8011BCE8[3][4];
 extern u16 D_8011BD00[12];
 extern u16 D_8011BD18[3][4];
 
-/* f00 |= 2. With f03 >= 2: f08 = 3; frame = 0 for f03 2 or 3, 1 for f03 4, and for f03 5 frame = 0
- * and f08 = 4 (other f03 leave frame unset); func_8002F9C4(rec, &frame); stores 0x1000 to the
- * words at +0x18, +0x20, +0x28, 0 to the words at +0x1C, +0x24, then 0 to the halfwords at
- * +0x18, +0x20, +0x28; f40 = 0x02808080; return. With f03 < 2: pos2.z = 0, pos2.x =
- * D_8011BCD0[f03][f0C], pos2.y = D_8011BCE8[f03][f0C]; when f03 == 0 also pos2.w =
- * D_8011BD00[f0C], the halfword at +0x34 = D_8011BD18[f03][f0C], the halfword at +0x36 = 0,
- * func_8001A050(0x14F, &f38). Then func_8002F9C4(rec, rec + 3); the same word and halfword
- * stores at +0x18..+0x28 as above; f40 = 0x02808080; f09 = 0, state = 0, f0B = 0x20, f08++. */
-void func_80114838(StgRec *rec) {
+/* Initializes the Lake Jyun effect variant and scale matrix.
+ * Higher variants choose a frame and jump to one of two later states.
+ * The others load a table position and start the effect's motion state. */
+void St0b_init_matrix_effect(StgRec *rec) {
     s32 frame;
-    s32 k;
+    s32 variant;
 
     rec->f00 |= 2;
     if (rec->f03 >= 2) {
         rec->f08 = 3;
-        k = rec->f03 - 2;
+        variant = rec->f03 - 2;
         PS1_RESIDUE(frame); /* Original PS1 stack residue (no case above 3 stores it); zero on the host. */
-        switch (k) {
+        switch (variant) {
         case 0:
         case 1:
             frame = 0;
@@ -5406,6 +5401,7 @@ void func_80114838(StgRec *rec) {
         return;
     }
     ((StgMove *)rec)->pos2.z = 0;
+    /* Reread f0C per lookup for the match. Caching it changes 32 listing lines (476 to 456 bytes). */
     ((StgMove *)rec)->pos2.x = D_8011BCD0[rec->f03][rec->f0C];
     ((StgMove *)rec)->pos2.y = D_8011BCE8[rec->f03][rec->f0C];
     if (rec->f03 == 0) {

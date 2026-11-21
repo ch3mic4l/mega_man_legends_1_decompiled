@@ -112,3 +112,4 @@ St0b_step_homing_trail = 0x80112F18; // type:func
 St0b_init_homing_trail = 0x80112D10; // type:func
 Stg_step_lake_actor_descent_burst = 0x8010DEF4; // type:func
 Stg_step_lake_entry_cd = 0x80100844; // type:func
+St0b_init_matrix_effect = 0x80114838; // type:func
