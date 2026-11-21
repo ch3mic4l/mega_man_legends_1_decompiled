@@ -45,3 +45,6 @@ Stg_step_painter_scene = 0x80102498; // type:func
 Stg_step_looping_scene_actor = 0x80105718; // type:func
 Stg_setup_painter_scene = 0x801023A4; // type:func
 Stg_step_timed_trial = 0x801105AC; // type:func
+Stg_step_score_round = 0x80101604; // type:func
+Stg_spawn_score_scene_objects = 0x80101798; // type:func
+Stg_step_area_entry_requests = 0x80100788; // type:func

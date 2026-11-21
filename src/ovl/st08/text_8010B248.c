@@ -96,7 +96,7 @@ u8 *func_80031418(void);
 u8 *func_80031518(void);
 u8 *func_80031734(void);
 void func_80101478();
-void func_80101798(void);
+void Stg_spawn_score_scene_objects(void);
 void func_80101F84(void *arg0);
 extern u32 D_80113228[];
 void func_80101FA4(StgRec *arg0);

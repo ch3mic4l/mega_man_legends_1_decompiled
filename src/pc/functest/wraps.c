@@ -2109,8 +2109,8 @@ FTG_V(FTG_C23C, func_8005C23C, (s32 a), (a), a, 0, 0)
 FTG_R(FTG_A0A8, func_8001A0A8, (s32 a), (a), a, 0, 0)
 FTG_DR(FTG_ST08_1508, st08__func_80101508, (u8 *a, u32 b), (a,b), a, b, 0)
 FTG_D(FTG_ST08_159C, st08__func_8010159C, (s16 a,s16 b,s16 c,s16 d), (a,b,c,d), a, b, ((unsigned long long)(u32)(s32)c)|((unsigned long long)(u32)(s32)d<<32))
-FTG_D(FTG_ST08_1604, st08__func_80101604, (StgRec *a), (a), a, 0, 0)
-FTG_D(FTG_ST08_1798, st08__func_80101798, (void), (), 0, 0, 0)
+FTG_D(FTG_ST08_1604, st08__Stg_step_score_round, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST08_1798, st08__Stg_spawn_score_scene_objects, (void), (), 0, 0, 0)
 FTG_D(FTG_ST08_1858, st08__func_80101858, (void), (), 0, 0, 0)
 
 
