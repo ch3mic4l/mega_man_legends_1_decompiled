@@ -502,7 +502,7 @@ static const struct {
     {"func_80049470", functest_func_80049470},
     {"Moji_sub_00_frame_unfold", functest_Moji_sub_00_frame_unfold},
     {"Moji_cmd_A4_wait_frames", functest_Moji_cmd_A4_wait_frames},
-    {"Game_restore_saved_work", functest_Game_restore_saved_work},
+    {"func_80065AA8", functest_func_80065AA8},
     {"func_8001E4C4", functest_func_8001E4C4},
     {"func_8003AC9C", functest_func_8003AC9C},
     {"st0c_Stg_entry_setup", functest_st0c_Stg_entry_setup},

@@ -371,4 +371,3 @@ Start_pad_layout_step = 0x80060B00; // type:func
 Actor_action_slide_from_hit = 0x8003E6B0; // type:func
 Actor_action_snap_turn = 0x8003D7D4; // type:func
 Actor_try_weapon_request = 0x80040B68; // type:func
-Game_restore_saved_work = 0x80065AA8; // type:func
