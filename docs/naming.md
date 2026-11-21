@@ -592,6 +592,10 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st17 0x801039E0` | `St17_step_part_entry` | func | Behaviour. `D_8011B044` row 0 via `func_801036EC`; follow the linked phase, place each part by index and start its approach in the air battle (`docs/stages.md`). |
+| `st17 0x80103E6C` | `St17_step_part_swing` | func | Behaviour. `D_8011B044` row 1; integrates depth and swing radius, obtains x/y from sine and cosine, and cues sound at the distance threshold. |
+| `st17 0x8010421C` | `St17_step_part_sync` | func | Behaviour. `D_8011B044` row 2; run timed changes to movement, decrement the linked record's count and wait for the other parts before resuming. |
+| `st17 0x80104498` | `St17_step_part_crossing` | func | Behaviour. `D_8011B044` row 3; sway or step according to the stored mode, picking the reset position opposite the current side and gating the sound cue by distance. |
 | `st0d 0x80101644` | `Stg_step_boat_shop_opening` | func | Behaviour. `D_8010CF54` row 0; Boat Shop (`docs/stages.md`), branch on first-visit flag 0x12, place the player, load scene rows and wait for their CD cues. |
 | `st06 0x80117290` | `Stg_update_flyer` | func | Behaviour. `D_80125884[1]` via `func_8011710C`; dispatches flyer states, decrements timers and updates movement and contacts. |
 | `st06 0x801177D0` | `Stg_step_flyer_attack` | func | Behaviour. `D_80125890[1]`; plays the approach and attack cues, turns toward the player, moves on a timed arc and chooses a follow-up state. |
