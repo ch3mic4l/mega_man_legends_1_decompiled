@@ -83,7 +83,7 @@ void func_80101EA4(StgRec *h);
 void func_800334C4(StgRec *);
 extern u32 D_80104A4C[];
 void Ending_step_actor_pose(ObjHdr *h);
-void func_80101F54(StgRec *arg0);
+void Stg_apply_slot5_vertex_pair_10(StgRec *arg0);
 void func_80101FB0(StgRec *arg0);
 void func_8010264C(StgRec *arg0);
 void func_80102134(StgRec *);
