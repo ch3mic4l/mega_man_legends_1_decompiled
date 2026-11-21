@@ -262,12 +262,13 @@ static void effect(u8 *img, u8 *sc, int kind, u32 h, u32 m, int idx) {
 }
 
 static void snap_event(u8 *dst, const u8 *img, const u8 *sc, u32 m) {
-    memcpy(dst, img + 0x1DC200, 0xB0);
-    memcpy(dst + 0xB0, sc, 0x80);
+    /* the event snapshot buffer: +0 the 0xB0 state bytes from 0x1DC200, +0xB0 the 0x80 scratchpad bytes, +0xB0 + 0x80 the 0x40 model bytes */
+    memcpy(dst, img + 0x1DC200, 0xB0); /* PS1-layout */
+    memcpy(dst + 0xB0, sc, 0x80); /* PS1-layout */
     if (m != 0 && m <= PS1_RAM_SIZE - 0x40)
-        memcpy(dst + 0xB0 + 0x80, img + m, 0x40);
+        memcpy(dst + 0xB0 + 0x80, img + m, 0x40); /* PS1-layout */
     else
-        memset(dst + 0xB0 + 0x80, 0, 0x40);
+        memset(dst + 0xB0 + 0x80, 0, 0x40); /* PS1-layout */
 }
 
 /* one callee call of the model; returns the flag query's answer */
