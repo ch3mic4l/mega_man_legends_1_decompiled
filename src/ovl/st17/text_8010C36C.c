@@ -4261,18 +4261,18 @@ void Stg_anim_run(ObjHdr *hdr) {
 
 extern u32 D_8011C478[]; /* the animation script addresses */
 extern u8 D_800AD168[]; /* main's image-word table */
-s32 func_801146A8(StgAnim *a);
+s32 Stg_anim_advance(StgAnim *a);
 
 /* Sets script and entry to D_8011C478[script_id] (byte +3), entry_ticks to the byte at +2 of that
  * entry, ticks_shown to 0 and cur_image to the address D_800AD168 + 2 * (byte +0 + (byte +1 << 8))
- * of the script's first entry. Calls func_800319F4(h) when func_801146A8 returns nonzero; always
+ * of the script's first entry. Calls func_800319F4(h) when Stg_anim_advance returns nonzero; always
  * sets f08 = 1. */
 void Stg_anim_start(StgRec *h) {
     ((StgAnim *)h)->script = ((StgAnim *)h)->entry = D_8011C478[((StgAnim *)h)->script_id];
     ((StgAnim *)h)->entry_ticks = PS1_P(StgAnimCmd, ((StgAnim *)h)->entry)->dur;
     ((StgAnim *)h)->ticks_shown = 0;
     ((StgAnim *)h)->cur_image = PS1_A(D_800AD168) + (PS1_P(StgAnimCmd, ((StgAnim *)h)->script)->lo + ((u32)PS1_P(StgAnimCmd, ((StgAnim *)h)->script)->hi << 8)) * 2;
-    if (func_801146A8((StgAnim *)h) != 0) {
+    if (Stg_anim_advance((StgAnim *)h) != 0) {
         func_800319F4((u8 *)h);
     }
     ((StgAnim *)h)->f08 = 1;
@@ -4280,12 +4280,12 @@ void Stg_anim_start(StgRec *h) {
 
 void Stg_anim_palette_step(StgAnim *);
 /* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
- * Increments f0D; when f0C < f0D (both signed), calls func_801146A8 and, when it returns nonzero,
+ * Increments f0D; when f0C < f0D (both signed), calls Stg_anim_advance and, when it returns nonzero,
  * func_800319F4. Always then calls Stg_anim_palette_step. */
 void Stg_anim_update(StgRec *obj) {
     obj->f0D++;
     if (obj->f0C < obj->f0D) {
-        if (func_801146A8((StgAnim *)obj)) {
+        if (Stg_anim_advance((StgAnim *)obj)) {
             func_800319F4((u8 *)obj);
         }
     }
@@ -4330,12 +4330,13 @@ void Stg_anim_palette_step(StgAnim *a) {
     }
 }
 
-/* Saves cur_image to prev_image and reads the signed control byte at +3 of the entry. When it is -1
+/* Moves the animation record to its next command (called by Stg_anim_update); -1 when the list has ended.
+ * Saves cur_image to prev_image and reads the signed control byte at +3 of the entry. When it is -1
  * and entry_ticks equals ticks_shown, returns -1 at once; when it is below -1, sets entry to script
  * + (ctl & 0x7F) * 4; when it is >= 0, advances entry by 4; when it is -1 with the ticks unequal,
  * entry is left as is. Then reloads from entry: entry_ticks = byte +2, ticks_shown = 0, cur_image =
  * D_800AD168 + 2 * (byte +0 + (byte +1 << 8)); returns 0. */
-s32 func_801146A8(StgAnim *a) {
+s32 Stg_anim_advance(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
     c = PS1_P(StgAnimCmd, a->entry);

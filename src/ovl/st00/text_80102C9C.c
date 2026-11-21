@@ -59,7 +59,7 @@ extern u8 D_8011CA94[], D_8011CA95[]; /* byte pairs: the u/v base of the six rou
 u8 *Model_table_entry(u32, u32);
 extern u32 D_8011D10C[]; /* the second animation script table (Stg_anim_start) */
 void func_800319F4(u8 *arg0);
-s32 func_80119B34(StgAnim *);
+s32 Stg_anim_advance(StgAnim *);
 void Stg_anim_palette_step(StgAnim *);
 extern u16 D_8011D178[], D_8011D17A[], D_8011D17C[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
 extern u8 D_800AD168[]; /* main's image-word table */

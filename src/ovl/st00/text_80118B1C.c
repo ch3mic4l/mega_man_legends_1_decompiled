@@ -56,7 +56,7 @@ extern u8 D_8011CA94[], D_8011CA95[]; /* byte pairs: the u/v base of the six rou
 u8 *Model_table_entry(u32, u32);
 extern u32 D_8011D10C[]; /* the second animation script table (Stg_anim_start) */
 void func_800319F4(u8 *arg0);
-s32 func_80119B34(StgAnim *);
+s32 Stg_anim_advance(StgAnim *);
 void Stg_anim_palette_step(StgAnim *);
 extern u16 D_8011D178[], D_8011D17A[], D_8011D17C[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
 extern u8 D_800AD168[]; /* main's image-word table */
@@ -1059,7 +1059,7 @@ void func_80119800(ObjHdr *h) {
     PS1_FN(StgAnimFn, D_8011D21C[a->f08])(a);
 }
 
-/* The sibling of func_801193D4 on the D_8011D10C scripts: set up the first frame, then func_80119B34, and func_800319F4 on a nonzero result. */
+/* The sibling of func_801193D4 on the D_8011D10C scripts: set up the first frame, then Stg_anim_advance, and func_800319F4 on a nonzero result. */
 void Stg_anim_start(StgAnim *a) {
     StgAnimCmd *c;
 
@@ -1068,7 +1068,7 @@ void Stg_anim_start(StgAnim *a) {
     a->ticks_shown = 0;
     c = PS1_P(StgAnimCmd, a->script);
     a->cur_image = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
-    if (func_80119B34(a) != 0) {
+    if (Stg_anim_advance(a) != 0) {
         func_800319F4((u8 *)a);
     }
     a->f08 = 1;
@@ -1078,7 +1078,7 @@ void Stg_anim_start(StgAnim *a) {
  * The sibling of func_80119518 on the D_8011D10C scripts: advance the tick, step the script when it is used up, then Stg_anim_palette_step. */
 void Stg_anim_update(StgAnim *a) {
     a->ticks_shown++;
-    if (a->entry_ticks < a->ticks_shown && func_80119B34(a) != 0) {
+    if (a->entry_ticks < a->ticks_shown && Stg_anim_advance(a) != 0) {
         func_800319F4((u8 *)a);
     }
     Stg_anim_palette_step(a);
@@ -1118,8 +1118,9 @@ void Stg_anim_palette_step(StgAnim *a) {
     }
 }
 
-/* The sibling of func_8011974C: step to the next script entry (a negative ctl byte: -1 ends at entry_ticks == ticks_shown, else back to script + 4 * (ctl & 0x7F)). */
-s32 func_80119B34(StgAnim *a) {
+/* Moves the animation record to its next command (called by Stg_anim_update); -1 when the list has ended.
+ * The sibling of func_8011974C: step to the next script entry (a negative ctl byte: -1 ends at entry_ticks == ticks_shown, else back to script + 4 * (ctl & 0x7F)). */
+s32 Stg_anim_advance(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
     s32 pad; /* an unused local: the original frame is 8 bytes */

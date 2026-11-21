@@ -12,3 +12,4 @@ StgFx_step_growing_fade = 0x8010291C; // type:func
 StgFx_spawn_sprite_pair = 0x801029F8; // type:func
 Stg_anim_run = 0x80102D80; // type:func
 Stg_anim_update = 0x80102E58; // type:func
+Stg_anim_advance = 0x801030B4; // type:func

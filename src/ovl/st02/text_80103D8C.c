@@ -1356,7 +1356,7 @@ void Stg_anim_run(ObjHdr *hdr) {
 
 extern u32 Stg_anim_scripts[];
 extern u8 D_800AD168[]; /* main's image-word table */
-s32 func_80106054(StgAnim *animation);
+s32 Stg_anim_advance(StgAnim *animation);
 void func_800319F4(u8 *);
 
 /* Starts the script selected by script_id from Stg_anim_scripts, selects its image words
@@ -1370,7 +1370,7 @@ void Stg_anim_start(StgRec *rec) {
     ((StgAnim *)rec)->ticks_shown = 0;
     command = PS1_P(StgAnimCmd, ((StgAnim *)rec)->script);
     ((StgAnim *)rec)->cur_image = PS1_A(D_800AD168) + (command->lo + ((u32)command->hi << 8)) * 2;
-    if (func_80106054((StgAnim *)rec) != 0) {
+    if (Stg_anim_advance((StgAnim *)rec) != 0) {
         func_800319F4((u8 *)rec);
     }
     ((StgAnim *)rec)->f08 = 1;
@@ -1383,7 +1383,7 @@ void func_80105E60(StgRec *);
 void Stg_anim_update(StgRec *rec) {
     rec->f0D++;
     if (rec->f0C < (s8)rec->f0D) {
-        if (func_80106054((StgAnim *)rec)) {
+        if (Stg_anim_advance((StgAnim *)rec)) {
             func_800319F4((u8 *)rec);
         }
     }
@@ -1434,8 +1434,9 @@ void func_80105E60(StgRec *rec) {
  * reload the same entry); for any other negative value entry = script + (ctl & 0x7F) * 4. When ctl
  * is not negative entry += 4. Then entry_ticks = dur of the (new) entry, ticks_shown = 0,
  * cur_image = D_800AD168 + (lo + (hi << 8)) * 2, and returns 0. */
-/* Proposed name: Stg_anim_advance (copies outside pool). */
-s32 func_80106054(StgAnim *animation) {
+/* Moves the animation record to its next command (called by Stg_anim_update); -1 when the list has ended.
+ * Proposed name: Stg_anim_advance (copies outside pool). */
+s32 Stg_anim_advance(StgAnim *animation) {
     StgAnimCmd *c; /* current script command */
     s8 control; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */ /* NEEDED: local control; s8 -> s32: 9 differing lines, size 180 -> 172 B (formlint). */
     c = PS1_P(StgAnimCmd, animation->entry);

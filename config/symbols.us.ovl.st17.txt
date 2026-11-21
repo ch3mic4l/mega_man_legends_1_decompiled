@@ -19,3 +19,4 @@ Stg_update_aimed_shot = 0x80112CCC; // type:func
 Stg_shot_fx_spawn = 0x80112F88; // type:func
 Stg_anim_run = 0x80114374; // type:func
 Stg_anim_update = 0x8011444C; // type:func
+Stg_anim_advance = 0x801146A8; // type:func

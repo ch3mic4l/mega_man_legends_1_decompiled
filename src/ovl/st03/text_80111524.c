@@ -1278,11 +1278,11 @@ void Stg_anim_run(ObjHdr *hdr) {
 
 extern u32 D_8011C6EC[];
 extern u8 D_800AD168[]; /* main's image-word table */
-s32 func_801136E8(StgAnim *a);
+s32 Stg_anim_advance(StgAnim *a);
 void func_800319F4(u8 *);
 
 /* The first-state handler of the D_8011C7FC pool (the st00 func_801193D4 pattern): point the slot at its script from D_8011C6EC,
- * set up the first frame, step it once with func_801136E8, and func_800319F4 on a nonzero result; then state 1. */
+ * set up the first frame, step it once with Stg_anim_advance, and func_800319F4 on a nonzero result; then state 1. */
 void Stg_anim_start(StgRec *rec) {
     StgAnim *a = (StgAnim *)rec;
     StgAnimCmd *c;
@@ -1292,7 +1292,7 @@ void Stg_anim_start(StgRec *rec) {
     a->ticks_shown = 0;
     c = PS1_P(StgAnimCmd, a->script);
     a->cur_image = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
-    if (func_801136E8(a) != 0) {
+    if (Stg_anim_advance(a) != 0) {
         func_800319F4((u8 *)rec);
     }
     rec->f08 = 1;
@@ -1300,11 +1300,11 @@ void Stg_anim_start(StgRec *rec) {
 
 void Stg_anim_palette_step(StgAnim *);
 /* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
- * f0D++; once f0C is below f0D (signed bytes), calls func_801136E8(rec) and, when it returns non-zero, func_800319F4(rec). Then Stg_anim_palette_step(rec). */
+ * f0D++; once f0C is below f0D (signed bytes), calls Stg_anim_advance(rec) and, when it returns non-zero, func_800319F4(rec). Then Stg_anim_palette_step(rec). */
 void Stg_anim_update(StgRec *rec) {
     rec->f0D++;
     if (rec->f0C < rec->f0D) {
-        if (func_801136E8((StgAnim *)rec)) {
+        if (Stg_anim_advance((StgAnim *)rec)) {
             func_800319F4((u8 *)rec);
         }
     }
@@ -1350,12 +1350,13 @@ void Stg_anim_palette_step(StgAnim *a) {
     }
 }
 
-/* Steps the animation a: copies cur_image to prev_image, then reads the current entry c. If c->ctl
+/* Moves the animation record to its next command (called by Stg_anim_update); -1 when the list has ended.
+ * Steps the animation a: copies cur_image to prev_image, then reads the current entry c. If c->ctl
  * is negative: for -1 it returns -1 when entry_ticks == ticks_shown (otherwise it carries on); for
  * any other negative value entry is set to script + (ctl & 0x7F) * 4. If ctl is not negative,
  * entry advances by 4. Then it reloads c from entry, sets entry_ticks = c->dur, ticks_shown = 0,
  * cur_image = the D_800AD168 address + (lo + (hi << 8)) * 2, and returns 0. */
-s32 func_801136E8(StgAnim *a) {
+s32 Stg_anim_advance(StgAnim *a) {
     StgAnimCmd *c;
     c = PS1_P(StgAnimCmd, a->entry);
     a->prev_image = a->cur_image;

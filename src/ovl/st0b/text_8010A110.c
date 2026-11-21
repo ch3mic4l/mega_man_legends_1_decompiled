@@ -6261,10 +6261,10 @@ void Stg_anim_run(ObjHdr *hdr) {
 
 extern u8 D_800AD168[]; /* main's image-word table */
 extern u32 D_8011C054[];
-s32 func_80116638(StgAnim *a);
+s32 Stg_anim_advance(StgAnim *a);
 
 /* Starts the animation script of the object (the script table D_8011C054, indexed by the script number script_id): the script address goes to both the first entry (script) and the current entry (entry),
- * the tick counter starts at 0 for the entry's duration, the current frame's image words are addressed from the first entry's frame index (func_80116638 then runs the first step; a non-zero result
+ * the tick counter starts at 0 for the entry's duration, the current frame's image words are addressed from the first entry's frame index (Stg_anim_advance then runs the first step; a non-zero result
  * hands the object to func_800319F4), and the state f08 becomes 1. (It takes the StgRec * of the dispatch type StgFn and works on its StgAnim view. The cleared ticks_shown comes before the
  * duration store, as in the st15 copy: the matching form keeps the duration in a local.) */
 void Stg_anim_start(StgRec *obj) {
@@ -6280,7 +6280,7 @@ void Stg_anim_start(StgRec *obj) {
     ((StgAnim *)obj)->entry_ticks = ticks;
     first = PS1_P(StgAnimCmd, ((StgAnim *)obj)->script);
     ((StgAnim *)obj)->cur_image = PS1_A(D_800AD168) + (first->lo + ((u32)first->hi << 8)) * 2;
-    if (func_80116638((StgAnim *)obj)) {
+    if (Stg_anim_advance((StgAnim *)obj)) {
         func_800319F4((u8 *)obj);
     }
     ((StgAnim *)obj)->f08 = 1;
@@ -6288,12 +6288,12 @@ void Stg_anim_start(StgRec *obj) {
 
 void Stg_anim_palette_step(StgAnim *);
 /* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
- * f0D++; when f0C < f0D (both signed bytes) and func_80116638(rec) is nonzero:
+ * f0D++; when f0C < f0D (both signed bytes) and Stg_anim_advance(rec) is nonzero:
  * func_800319F4(rec). Always ends with Stg_anim_palette_step(rec). */
 void Stg_anim_update(StgRec *rec) {
     rec->f0D++;
     if (rec->f0C < (s8)rec->f0D) {
-        if (func_80116638((StgAnim *)rec)) {
+        if (Stg_anim_advance((StgAnim *)rec)) {
             func_800319F4((u8 *)rec);
         }
     }
@@ -6338,11 +6338,12 @@ void Stg_anim_palette_step(StgAnim *a) {
     }
 }
 
-/* Animation step: prev_image = cur_image, then by the signed ctl byte of the current entry: ctl
+/* Moves the animation record to its next command (called by Stg_anim_update); -1 when the list has ended.
+ * Animation step: prev_image = cur_image, then by the signed ctl byte of the current entry: ctl
  * == -1 returns -1 when entry_ticks == ticks_shown (otherwise the entry stays); other negative
  * ctl sets entry = script + (ctl & 0x7F) * 4; ctl >= 0 advances entry by 4. Then entry_ticks =
  * the entry's dur, ticks_shown = 0, cur_image = D_800AD168 + (lo + (hi << 8)) * 2, return 0. */
-s32 func_80116638(StgAnim *a) {
+s32 Stg_anim_advance(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
     c = PS1_P(StgAnimCmd, a->entry);

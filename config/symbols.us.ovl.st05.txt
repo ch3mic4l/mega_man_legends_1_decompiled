@@ -111,3 +111,4 @@ Stg_update_aimed_shot = 0x80126D98; // type:func
 Stg_distance_3s16 = 0x80118D74; // type:func
 Stg_anim_run = 0x8012D4DC; // type:func
 Stg_anim_update = 0x8012D5B4; // type:func
+Stg_anim_advance = 0x8012D810; // type:func

@@ -389,7 +389,7 @@ void func_8011266C(StgRec *arg0);
 void Stg_anim_run(ObjHdr *arg0);
 void Stg_anim_update(StgRec *arg0);
 void Stg_anim_palette_step(StgAnim *);
-s32 func_80112A64(StgAnim *a);
+s32 Stg_anim_advance(StgAnim *a);
 void func_80112B18(ObjHdr *arg0);
 void func_80112B54(StgRec *arg0);
 void func_80112B90(StgRec *arg0);

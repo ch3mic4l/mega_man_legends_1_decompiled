@@ -21,3 +21,4 @@ Stg_branch_pick_weighted = 0x801052A0; // type:func
 Stg_approach_player = 0x80104974; // type:func
 Stg_anim_run = 0x80112730; // type:func
 Stg_anim_update = 0x80112808; // type:func
+Stg_anim_advance = 0x80112A64; // type:func
