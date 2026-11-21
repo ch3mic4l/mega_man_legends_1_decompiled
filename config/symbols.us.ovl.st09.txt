@@ -24,3 +24,4 @@ Stg_step_husband_dialogue_cue = 0x80108384; // type:func
 Stg_watch_update = 0x801179AC; // type:func
 Stg_spawn_pass = 0x8011A09C; // type:func
 Stg_spawn_pass_class21 = 0x801196C0; // type:func
+Stg_step_actor_hop = 0x801067E4; // type:func
