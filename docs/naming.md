@@ -593,6 +593,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st18 0x80101014` | `Stg_step_actor_negative_turn` | func | Behaviour (m7-stgsingle5 r1). Linked in `D_801024A8[0xC]`. The preceding slot turns in the other direction. |
 | `st18 0x80100EFC` | `Stg_step_actor_positive_turn` | func | Behaviour (m7-stgsingle5 r1). Linked in `D_801024A8[0xB]`. Pairs with the separate negative-turn cue at the next index. |
 | `st16 0x80101B20` | `Stg_step_flight_actor_rise` | func | Behaviour (m7-stgsingle5 r1). Linked at `D_80103BC4[3]` for the reverse-facing flight actor. |
 | `st16 0x80101C4C` | `Stg_step_flight_variant_animation` | func | Behaviour (m7-stgsingle5 r1). Both entries of the linked phase table `D_80103C5C` resolve to this callback. |

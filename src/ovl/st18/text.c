@@ -650,35 +650,33 @@ void Stg_step_actor_positive_turn(StgRec *actor) {
     func_8002FEA4((u8 *)actor, 0x50, 0, 0);
 }
 
-/* Switch on state. Case 0 calls func_800322A8(rec, 2, 0), sets f0C = 0x14, fix.x = 0xFE5C0000,
- * f56 = 0 and f24 = 0xFF3D0000, and adds 1 to state. Case 1 decrements f0C and at 0 sets it to
- * 0x1C and adds 1 to state. Case 2 subtracts 0x14 from f56. After the switch always calls
- * func_8002FEA4(rec, 0x50, 0, 0). */
-void func_80101014(StgRec *r) {
-    u8 count;
+/* Starts clip 2 and moves the actor forward.
+ * After the initial countdown, decreases f56 by 0x14 each tick. */
+void Stg_step_actor_negative_turn(StgRec *actor) {
+    u8 ticks_left;
 
-    switch (r->state) {
+    switch (actor->state) {
     case 0:
-        func_800322A8((u8 *)r, 2, 0);
-        r->f0C = 0x14;
-        ((StgMove *)r)->fix.x = 0xFE5C0000;
-        r->f56 = 0;
-        r->f24 = 0xFF3D0000;
-        r->state += 1;
+        func_800322A8((u8 *)actor, 2, 0);
+        actor->f0C = 0x14;
+        ((StgMove *)actor)->fix.x = 0xFE5C0000;
+        actor->f56 = 0;
+        actor->f24 = 0xFF3D0000;
+        actor->state += 1;
         break;
     case 1:
-        count = r->f0C - 1;
-        r->f0C = count;
-        if (((u32)count << 0x18) == 0) {
-            r->f0C = 0x1C;
-            r->state += 1;
+        ticks_left = actor->f0C - 1;
+        actor->f0C = ticks_left;
+        if (((u32)ticks_left << 0x18) == 0) {
+            actor->f0C = 0x1C;
+            actor->state += 1;
         }
         break;
     case 2:
-        r->f56 = (s16) (r->f56 - 0x14);
+        actor->f56 = actor->f56 - 0x14;
         break;
     }
-    func_8002FEA4((u8 *)r, 0x50, 0, 0);
+    func_8002FEA4((u8 *)actor, 0x50, 0, 0);
 }
 
 void func_80032488(void *rec);
