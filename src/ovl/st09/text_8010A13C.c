@@ -3954,8 +3954,10 @@ void func_80111450(StgRec *r) {
     }
 }
 
-/* State 0: state = 1, fAC = 4, f44 = 0, the halfwords at +0x4E4 = 0x1C and +0x4E8 = 0, mask 4 cleared in the flags at +0x4E0; then state 1. State 1: the halfword at +0x4E4 counts down and, at 0 or below, mask 5 is set in the flags; func_8002FEA4 (record, f44 << 3, 0, 0), func_8004B414, then pos.y = func_80048E6C (and fix.y = pos.y << 16). When pos.y differs from pos2.y by 0x21 or more (either direction), pos and fix are restored from pos2 and fix2. */
-void func_80111508(StgRec *r) {
+/* Walks forward (func_8002FEA4 with f44 * 8) for 0x1C frames with animation 4, setting the ground height each frame
+ * (func_80048E6C); a step of more than 0x20 up or down puts back the previous position. Sets group flags 5 at the end.
+ * Also in st00. */
+void Stg_timed_ground_walk(StgRec *r) {
     u16 *fl = (u16 *)((u8 *)r + 0x4E0); /* PS1-layout */
     s32 v;
     s32 d;

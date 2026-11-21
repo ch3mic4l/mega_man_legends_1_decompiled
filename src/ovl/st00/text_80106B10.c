@@ -1511,10 +1511,10 @@ void func_80108F80(StgRec *rec) {
     }
 }
 
-/* The same function as st09's func_80111508 (identical asm: tools/families.py). */
-/* Moves the actor during its countdown and samples the ground height.
- * Restores the previous position when the height change exceeds the limit. */
-void func_80109038(StgRec *rec) {
+/* Walks forward (func_8002FEA4 with f44 * 8) for 0x1C frames with animation 4, setting the ground height each frame
+ * (func_80048E6C); a step of more than 0x20 up or down puts back the previous position. Sets group flags 5 at the end.
+ * Also in st09. */
+void Stg_timed_ground_walk(StgRec *rec) {
     u16 *fl = (u16 *)((u8 *)rec + 0x4E0); /* PS1-layout */
     s32 v;
     s32 d;
