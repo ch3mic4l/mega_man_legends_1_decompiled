@@ -599,6 +599,10 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x8001A6DC` | `Sound_interpolate_pitch_ratio` (was `func_8001A6DC`) | func | Sound_voice_start uses the result for SpuVoiceAttr.pitch. Interpolates adjacent Sound_pitch_step_ratio values using the tone fraction in units of 1/128. |
+| `main 0x800988DC` | `Cd_audio_level_saved` (was `D_800988DC`) | data | Cd_toggle_saved_audio_level uses this latch to distinguish restoring from saving the level. CD initialization clears it. |
+| `main 0x80098994` | `Cd_saved_audio_level` (was `D_80098994`) | data | Cd_toggle_saved_audio_level copies the live halfword here when clearing it and reads this halfword back when restoring it. |
+| `main 0x8001B7B4` | `Cd_toggle_saved_audio_level` (was `func_8001B7B4`) | func | CD request dispatch D_80087670 entry 3. Fades the mix, then alternates saving and clearing the live level with restoring it. |
 | `main 0x80064A7C` | `Card_ready_check` (was `func_80064A7C`) | func | Card_file_read and Card_file_write check the result before I/O. Card_format checks for absence before and after format. _card_info and _card_load distinguish ready, absent, error and changed cards. |
 | `main 0x800406A8` | `Actor_try_jump` (was `func_800406A8`) | func | A jump edge selects action 7 and clears its phase. Actor_action_jump handles its takeoff and variable rise. |
 | `main 0x800406DC` | `Actor_try_jump_with_recovery` (was `func_800406DC`) | func | The facing-dependent action handlers call it on button input. A jump edge selects action 8, which Actor_action_jump_land runs through landing and recovery. |

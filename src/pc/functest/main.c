@@ -176,7 +176,7 @@ static const struct {
     {"Stage_idx_debris", functest_Stage_idx_debris},
     {"Camera_yaw_distance", functest_Camera_yaw_distance},
     {"func_80031824", functest_func_80031824},
-    {"func_8001A6DC", functest_func_8001A6DC},
+    {"Sound_interpolate_pitch_ratio", functest_Sound_interpolate_pitch_ratio},
     {"Sound_mixer_step", functest_Sound_mixer_step},
     {"func_8001B33C", functest_func_8001B33C},
     {"func_80031418", functest_func_80031418},

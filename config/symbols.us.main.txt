@@ -778,3 +778,7 @@ Actor_action_check_aim_exit = 0x80040224; // type:func
 Actor_try_jump_with_recovery = 0x800406DC; // type:func
 Actor_try_jump = 0x800406A8; // type:func
 Card_ready_check = 0x80064A7C; // type:func
+Cd_toggle_saved_audio_level = 0x8001B7B4; // type:func
+Cd_audio_level_saved = 0x800988DC;
+Cd_saved_audio_level = 0x80098994;
+Sound_interpolate_pitch_ratio = 0x8001A6DC; // type:func

@@ -86,7 +86,7 @@ void functest_st19_func_8010720C(void);
 void functest_Stage_idx_debris(void);
 void functest_Camera_yaw_distance(void);
 void functest_func_80031824(void);
-void functest_func_8001A6DC(void);
+void functest_Sound_interpolate_pitch_ratio(void);
 void functest_Sound_mixer_step(void);
 void functest_func_8001B33C(void);
 void functest_func_80031418(void);
