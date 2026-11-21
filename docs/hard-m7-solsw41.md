@@ -113,8 +113,8 @@ source form. No zero or old near-match overrides a refusal.
 | `func_80039E50` | 25 / 505; 348/348 | Miss above; constant/source-load scheduling remains. |
 | `func_8003A264` | 28 / 590; 336/336 | Miss above; isolated best remains 5 / 75. |
 | `func_8010A380` (st1b) | 44 / 1952; 436/424 | Untried: typed route, narrow heading, reload/shared-tail family forms already tried; stagefam5/retry10b, prior solsw22. |
-| `Camera_reverse_transition` | 67 / 5665; 316/316 | Untried: initial loads, vector copies and stores still reorder; ptrorder/mainretry4/5 and solsw24. |
-| `Camera_run_queued_command` | 68 / 5615; 256/288 | Untried: switch/copy shape and original jump-table alignment; mainsecond1/mainrule1/swfix24 and solsw24. No compiler or layout workaround authorized. |
+| `func_800394AC` | 67 / 5665; 316/316 | Untried: initial loads, vector copies and stores still reorder; ptrorder/mainretry4/5 and solsw24. |
+| `func_80039A60` | 68 / 5615; 256/288 | Untried: switch/copy shape and original jump-table alignment; mainsecond1/mainrule1/swfix24 and solsw24. No compiler or layout workaround authorized. |
 | `func_80038648` | 86 / 3778; 628/588 | Untried: scalar alias for an array and negative table base remain refused; mainfix1/farmhits26/mainrule1 and solsw24. |
 | `func_80117F30` | 100 / 3053; 1204/1228 | Untried: strip/OT register allocation; stagesingle2/retry7b and prior solsw4/18. Old search results require a copy local or moving SetDrawMove above the RECT writes it reads. |
 | `func_80037FB4` | 106 / 6176; 908/880 | Untried: matrix/vector copy and trig/shift allocation; mainuntried3/mainretry4/5 and solsw24 already tried complete copies and per-use shift reloads. |

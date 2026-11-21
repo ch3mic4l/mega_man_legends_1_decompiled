@@ -2,7 +2,7 @@
 /* Equivalence test of the FUNCTIONAL `func_80038894` (src/main/game_80037534.c, 2,616 bytes): the scene camera's step. The asm is func_80038894.s of the matching build's split; no argument.
  * The camera block D_800A3958 is s0 throughout (its bytes +1..+0xA, its words +0xC..+0xA0, the target object's address +0xE0); in the asm's order:
  *
- *   - Camera_run_queued_command(); the mode byte +4 (lbu) not 1: func_8001E550(), the word D_80098668 = 0, return;
+ *   - func_80039A60(); the mode byte +4 (lbu) not 1: func_8001E550(), the word D_80098668 = 0, return;
  *   - D_80098668 += 1; the hold byte +6 nonzero: func_800392CC(), then D_8009866C = +6 read again (lbu), return;
  *   - the state byte +5 (lbu; 7 and above go where 5 goes) through the jump table:
  *     0: the blend byte +0xA (lb) negative: the follow below. Else, with the scene byte D_800C4C48 zero and the player's word D_800B51C4 unlike D_800B51DC or its halfword D_800B51C8 unlike
@@ -25,7 +25,7 @@
  *
  * The callees: func_8001E550 and func_800392CC through the generic hook (FTG_1E550 by --wrap, FTG_392CC a FUNCTEST_DOUBLES double), func_80049C54 and func_80037FB4 through their own hooks (the second a FUNCTEST_DOUBLES
  * double), all recorded in order with their arguments and the probe's halfwords at the call; the probe answers `r49`, the aim may store a byte into +7 (`fx7`: the asm reads +7 again after it).
- * Camera_run_queued_command runs for real with its count word D_80097D70 at 0 (it returns at once), Camera_yaw_distance and Camera_yaw_limit run for real (both MATCHING, tested on their own),
+ * func_80039A60 runs for real with its count word D_80097D70 at 0 (it returns at once), Camera_yaw_distance and Camera_yaw_limit run for real (both MATCHING, tested on their own),
  * func_80039A38 is empty. The vector's fourth word is not compared (the C writes 0 there, the asm leaves the stack).
  *
  * Expectations: (1) literal rows (hand-derived inputs, stores and calls): the complete image (whole RAM and scratchpad) equals the entry image plus exactly those stores, for the C and for `model()`
@@ -41,7 +41,7 @@
 #include <stdlib.h>
 
 void func_80038894(void);
-void Camera_run_queued_command(void);
+void func_80039A60(void);
 void func_80039A38(s32 arg0);
 void func_8001E550(void);
 void func_800392CC(void);
@@ -198,7 +198,7 @@ static void model(void) {
     s32 vec[4];
     u32 s, sh;
 
-    Camera_run_queued_command();
+    func_80039A60();
     if (CB(4) != 1) {
         cov[P_OFF]++;
         func_8001E550();

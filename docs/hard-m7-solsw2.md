@@ -120,7 +120,7 @@ A zero in this entry table can still be a refused device; it is not a promotion.
 | `st1d/text_8010A570` | `func_8010B77C` | func_8010B77C (st1d/text_8010A570) (nonmatching): 44 differing lines, size 288 vs 340 bytes (score 3026) |
 | `main/game_80037534` | `func_80038648` | func_80038648 (main/game_80037534) (nonmatching): 86 differing lines, size 628 vs 588 bytes (score 3778) |
 | `st03/text_80111524` | `func_801125F8` | func_801125F8 (st03/text_80111524) (nonmatching): 75 differing lines, size 728 vs 772 bytes (score 4176) |
-| `main/game_80037534` | `Camera_run_queued_command` | Camera_run_queued_command (main/game_80037534) (nonmatching): 68 differing lines, size 256 vs 288 bytes (score 5615) |
-| `main/game_80037534` | `Camera_reverse_transition` | Camera_reverse_transition (main/game_80037534) (nonmatching): 67 differing lines (score 5665) |
+| `main/game_80037534` | `func_80039A60` | func_80039A60 (main/game_80037534) (nonmatching): 68 differing lines, size 256 vs 288 bytes (score 5615) |
+| `main/game_80037534` | `func_800394AC` | func_800394AC (main/game_80037534) (nonmatching): 67 differing lines (score 5665) |
 | `main/game_80037534` | `func_80037FB4` | func_80037FB4 (main/game_80037534) (nonmatching): 106 differing lines, size 908 vs 880 bytes (score 6176) |
 | `main/game_80037534` | `func_8003A918` | func_8003A918 (main/game_80037534) (nonmatching): 122 differing lines, size 808 vs 780 bytes (score 8694) |

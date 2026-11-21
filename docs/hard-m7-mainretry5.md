@@ -18,7 +18,7 @@ also inherit the earlier attempts cited in the retry log below.
 |---|---:|---:|---|
 | `func_80027678` | 41 | 500 / 500 | mainretry4: Typed PL_WORK for both players, selector reload after projection, unsigned timer wrap; frame, timer address load and relocations remain. |
 | `func_800441CC` | 65 | 572 / 592 | mainretry4: Nested kind dispatch and unsigned squared-distance sum; kind branches, distance registers and drawing tails remain. |
-| `Camera_reverse_transition` | 67 | 316 / 316 | mainretry4: Direct transition byte at use; camera/vector snapshots did not improve register and load order. |
+| `func_800394AC` | 67 | 316 / 316 | mainretry4: Direct transition byte at use; camera/vector snapshots did not improve register and load order. |
 | `Light_stage_models` | 25 | 520 / 524 | mainretry4: Typed HED records and column RGB, KUSEG header; item/counter registers, a four-byte body gap and relocations remain. |
 | `func_8004E750` | 71 | 704 / 704 | mainretry4: 16 typed bounds/guard/product forms; no improvement; original retained. |
 | `Moji_cmd_B8_answer_list_build` | 55 | 928 / 928 | mainretry4: 16 flag, loop, height and nested-condition forms; no improvement; original retained. |
@@ -84,7 +84,7 @@ The Start column retains the original Step 0 figures for provenance.
 | `func_800441CC` | 65 | 65 | FUNCTIONAL | 572 / 592 | Accumulated distance, complete player record and both give 62 / 572, 63 / 572 and 66 / 572, each with a worse score; original restored. |
 | `func_80048EA4` | 66 | 66 | FUNCTIONAL | 904 / 872 | Independent two-word and word-array point snapshots both give 70 / 928 (score 2202); original restored. |
 | `func_80027D94` | 67 | 65 | FUNCTIONAL | 452 / 484 | One index-word snapshot supplies RTPT and the fourth vertex, as in the assembly. Primitive/GTE registers and tag-mask materialization remain. |
-| `Camera_reverse_transition` | 67 | 67 | FUNCTIONAL | 316 / 316 | Two eight-byte halves per vector give 65 / 340; rejected for the larger copy form. Original 67 / 316 retained. |
+| `func_800394AC` | 67 | 67 | FUNCTIONAL | 316 / 316 | Two eight-byte halves per vector give 65 / 340; rejected for the larger copy form. Original 67 / 316 retained. |
 | `func_80027BE0` | 70 | 70 | FUNCTIONAL | 396 / 436 | Index snapshot gives 71 / 392; named GTE outputs and combined form 77 / 380. All worsen lines/score; original restored. |
 | `func_80067E6C` | 75 | 75 | FUNCTIONAL | 372 / 396 | Source word-pair cursor gives 90 / 344 (score 4895); original restored. |
 | `func_800501E8` | 88 | 88 | FUNCTIONAL | 532 / 536 | Separate mode-bit dispatch gives 101 / 472 (score 5409); original restored. |
@@ -225,7 +225,7 @@ bodies can have different distances when neighboring code moves local callees.
 | 8 | `func_80027D94` | 65 | 452 / 484 | improved |
 | 9 | `func_800441CC` | 65 | 572 / 592 | retried, restored |
 | 10 | `func_80048EA4` | 66 | 904 / 872 | retried, restored |
-| 11 | `Camera_reverse_transition` | 67 | 316 / 316 | retried, restored |
+| 11 | `func_800394AC` | 67 | 316 / 316 | retried, restored |
 | 12 | `func_8004AF28` | 69 | 720 / 696 | improved |
 | 13 | `func_80027BE0` | 70 | 396 / 436 | retried, restored |
 | 14 | `func_8004E750` | 71 | 704 / 704 | skipped; no new idea |

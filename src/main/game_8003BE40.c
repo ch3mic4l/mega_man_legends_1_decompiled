@@ -322,7 +322,7 @@ void Actor_frame_update(u8 *rec) {
         if (actor_height < floor_height - 0x20) {
             if (*(s8 *)(rec + 0x75) == 0) {
                 if (rec[9] == 0xE) {
-                    Camera_reverse_transition();
+                    func_800394AC();
                     *(u16 *)(rec + 0x108) = 0;
                 }
                 if (rec[9] == 3 && rec[0xA] < 5) {
@@ -1556,7 +1556,7 @@ void Actor_action_clear_obstruction(u8 *rec) {
     }
 }
 
-void Camera_reset_transition(void);
+void func_800395E8(void);
 
 /* Play the light hit reaction selected by Actor_hit_reaction_start.
  * Start the animation and slide in the direction set by the hit. Slow to a stop
@@ -1581,7 +1581,7 @@ void Actor_action_slide_from_hit(u8 *rec) {
         Actor_move_local(rec, *(s16 *)(rec + 0x44) /* PS1-layout */, *(s16 *)(rec + 0x46) /* PS1-layout */, *(s16 *)(rec + 0x48) /* PS1-layout */);
         func_8001B2F0(0x16);
         func_8001A008(0x97, 0, 0);
-        Camera_reset_transition();
+        func_800395E8();
         *(s16 *)(rec + 0x108) = 0;
         rec[0xA]++;
         break;
@@ -1640,7 +1640,7 @@ void Actor_action_reel_from_hit(u8 *rec) {
         Actor_move_local(rec, *(s16 *)(rec + 0x44) /* PS1-layout */, *(s16 *)(rec + 0x46) /* PS1-layout */, *(s16 *)(rec + 0x48) /* PS1-layout */);
         func_8001B2F0(0x16);
         func_8001A008(0x98, 0, 0);
-        Camera_reset_transition();
+        func_800395E8();
         *(s16 *)(rec + 0x108) = 0;
         rec[0xA]++;
         break;
@@ -2521,7 +2521,7 @@ void func_80040178(u8 *rec) {
 }
 
 /* An action handler of an actor record (PS1-layout): starts func_80040B68(rec, 0); then, unless Game_work+0x83 is 1 or the pad word +0x11C (read before the call)
- * shares a bit with +0x140, it sets the mode byte +9 and the halfword +0xA to 0, calls Camera_reverse_transition and clears the halfword +0x108. */
+ * shares a bit with +0x140, it sets the mode byte +9 and the halfword +0xA to 0, calls func_800394AC and clears the halfword +0x108. */
 void func_80040224(u8 *rec) {
     u16 held = *(u16 *)(rec + 0x11C);
 
@@ -2529,7 +2529,7 @@ void func_80040224(u8 *rec) {
     if (D_800C1B93[0] != 1 && (*(u16 *)(rec + 0x140) & held) == 0) {
         rec[9] = 0;
         *(s16 *)(rec + 0xA) = 0;
-        Camera_reverse_transition();
+        func_800394AC();
         *(s16 *)(rec + 0x108) = 0;
     }
 }
