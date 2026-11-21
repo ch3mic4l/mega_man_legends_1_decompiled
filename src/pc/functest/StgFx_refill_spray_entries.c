@@ -3,7 +3,7 @@
  * build's split. With phase = the scratchpad halfword at +2 (zero-extended; the neighbours are not read):
  *
  *   - the word D_800986D0 = phase;
- *   - for type k = 0..3 and j = 0..4: the word j of the 0x14-byte entry k of D_8009A6C0 = word k * 0x20 + ((phase + 10 * j) & 0x1F) of D_8008A378;
+ *   - for type k = 0..3 and j = 0..4: the word j of the 0x14-byte entry k of D_8009A6C0 = word k * 0x20 + ((phase + 10 * j) & 0x1F) of StgFx_spray_phase_words;
  *   - for i = 0..5: the four words 4 * i .. 4 * i + 3 of D_8009A710 = the word i of D_8008A578 (the asm loads it again for every store).
  *
  * Expectations: the literal rows below (complete expected images of the whole RAM and the scratchpad: the entry image plus exactly the row's stores; the far-store controls), the model (the asm's
@@ -16,7 +16,7 @@
 
 void StgFx_refill_spray_entries(void);
 
-#define TAB 0x0008A378u  /* D_8008A378: four tables of 32 words */
+#define TAB 0x0008A378u  /* StgFx_spray_phase_words: four tables of 32 words */
 #define SRC 0x0008A578u  /* D_8008A578: six words */
 #define ENT 0x0009A6C0u  /* D_8009A6C0: four entries of five words */
 #define ENT2 0x0009A710u /* D_8009A710: six entries of four words */

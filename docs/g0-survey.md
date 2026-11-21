@@ -49,7 +49,7 @@ Order: units with no MATCHING break first (flippable), then by breaks. `F` = FUN
 - **game_800426F8.c**: FUNCTIONAL whose NON_MATCHING body already matches at -G32 (not a -G matter; tier left as is): `func_800433FC`.
 - **game_80047318.c**: nothing to report (neutral).
 - **game_envelope.c**: nothing to report (neutral).
-- **game_8001DD88.c**: 1 MATCHING break: `func_8001DDC0`.
+- **game_8001DD88.c**: 1 MATCHING break: `Load_copy_halfword`.
 - **actor_anim.c**: FUNCTIONAL whose NON_MATCHING body already matches at -G32 (not a -G matter; tier left as is): `Actor_bone_pose_build`; breaks at -G0 though it matches at -G32: `Actor_bone_pose_build`; 11 MATCHING break: `func_800334C4`, `func_80032538`, `Actor_pose_stack_pop`, `Nearobj_state_clear`, `func_800322A8`, `func_80032304`, `Actor_joint_pose_build`, `Actor_pose_build`, ....
 - **game_8006259C.c**: closer: `func_80063C30` 1827->1527 (score); 12 MATCHING break: `func_80062A50`, `func_80063F28`, `func_80063BA8`, `Island_map_reset`, `func_80063BC8`, `Island_map_draw`, `func_800629F0`, `Screen_fx_start`, ....
 - **game_8001F23C.c**: FUNCTIONAL whose NON_MATCHING body already matches at -G32 (not a -G matter; tier left as is): `func_8001F3C8`; 14 MATCHING break: `func_8001F9AC`, `func_8001FB24`, `func_8001FB54`, `func_8001FA94`, `func_8001FC50`, `func_8001FBC4`, `func_8001FCE4`, `func_8001FCA4`, ....
@@ -65,7 +65,7 @@ Order: units with no MATCHING break first (flippable), then by breaks. `F` = FUN
 - Eight units at once (`game_80014AC0`, `game_8002D004`, `game_800358F0`, `game_8003B8B0`, `game_8003BE40`, `game_800426F8`, `game_80047318`, `game_envelope`): `make check` green (byte-identical rebuild, disc verify, -G tripwire, shift census).
 - `game_8003450C.c` alone (all FUNCTIONAL, no MATCHING code): `make check` green.
 - Units with MATCHING breaks were not run through `make check`: they cannot be green without cutting the breaking functions into a -G32 block (see the earlier -G0 blocks in `docs/compiler.md`).
-- `game_8001DD88.c` stays at -G32 for the known reason: `func_8001DDC0` uses `$gp` and breaks (6 lines).
+- `game_8001DD88.c` stays at -G32 for the known reason: `Load_copy_halfword` uses `$gp` and breaks (6 lines).
 
 ## Reading the numbers
 

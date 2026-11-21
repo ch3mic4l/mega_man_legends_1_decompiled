@@ -84,7 +84,7 @@ void Pad_double_tap_update(PadState *pad);
 
 void Pad_double_tap_button(PadState *pad, s32 mask, s32 i);
 
-extern s32 D_800979D8;
+extern s32 Thread_reopen_pending;
 extern u32 D_801F8300[]; /* one word, the address of a ThreadSlot; incomplete array keeps absolute addressing */
 extern s32 D_80097864; /* the debug flag; at gp itself */
 extern GameDB D_800C0C48[]; /* the two display buffers */
@@ -343,7 +343,7 @@ s32 Frame_vsync_cb(void) {
 extern u16 D_800C0C26[], D_800C0D8E[]; /* `now` (+0x26) of the two PadState records at D_800C0C00 and D_800C0D68; [] keeps lui addressing (outside the gp window) */
 /* Toggles the debug flag when pad 1 holds mask 0x0F00 and pad 2 holds mask 0x2000.
  * The caller of this pad chord check remains unknown. */
-void func_80012424(void) {
+void Debug_toggle_trap_flag(void) {
     if ((D_800C0C26[0] & 0xF00) == 0xF00 && (D_800C0D8E[0] & 0x2000) != 0) {
         D_80097864 ^= 1;
     }
@@ -471,15 +471,15 @@ s32 func_8001246C(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001246C);
 #endif
 
-extern s32 D_800988D8;
+extern s32 Debug_exception_event_handle;
 s32 func_8001246C(void);
 
 /* Installs the crash report handler when the main frame entry sees a zero debug flag.
- * Registers and enables event 0xF0000010 in a critical section, saving the handle in D_800988D8. */
+ * Registers and enables event 0xF0000010 in a critical section, saving the handle in Debug_exception_event_handle. */
 void func_80012938(void) {
     EnterCriticalSection();
-    D_800988D8 = OpenEvent(0xF0000010, 0x1000, 0x1000, func_8001246C);
-    EnableEvent(D_800988D8);
+    Debug_exception_event_handle = OpenEvent(0xF0000010, 0x1000, 0x1000, func_8001246C);
+    EnableEvent(Debug_exception_event_handle);
     ExitCriticalSection();
 }
 
@@ -503,11 +503,11 @@ void func_80012988(u32 *cursor) {
 }
 
 extern s8 D_800987D4[]; /* unsized, as in game_800485E4.c and game_8006259C.c */
-extern u8 D_800979AC[]; /* unsized: its address is an argument (the word-row format) */
-extern u8 D_800979BC[]; /* the halfword-row format */
+extern u8 Debug_memory_word_row_format[]; /* unsized: its address is an argument (the word-row format) */
+extern u8 Debug_memory_halfword_row_format[]; /* the halfword-row format */
 
 /* Memory-viewer dump: clears D_800987D4, then prints 16 rows of 8 bytes from the PS1 address addr at positions 0x5010, 0x6010, ...
- * (one text line per row): mode 0 as two words (D_800979AC), mode 1 as four halfwords (D_800979BC), mode 2 as eight bytes; any
+ * (one text line per row): mode 0 as two words, mode 1 as four halfwords, mode 2 as eight bytes; any
  * other mode prints nothing. Only func_8001246C (the 0xF0000010 event handler, FUNCTIONAL) calls it. */
 void Debug_mem_view_draw(u32 addr, u32 mode) {
     u32 row;
@@ -517,14 +517,14 @@ void Debug_mem_view_draw(u32 addr, u32 mode) {
     case 0:
         for (row = 0; row < 16; row++) {
             u32 *words = PS1_P(u32, addr + row * 8);
-            func_8001FE38((0x5000 + row * 0x1000) | 0x10, D_800979AC, (s32)(addr + row * 8),
+            func_8001FE38((0x5000 + row * 0x1000) | 0x10, Debug_memory_word_row_format, (s32)(addr + row * 8),
                           (s32)words[0], (s32)words[1]);
         }
         break;
     case 1:
         for (row = 0; row < 16; row++) {
             u16 *halves = PS1_P(u16, addr + row * 8);
-            func_8001FE38((0x5000 + row * 0x1000) | 0x10, D_800979BC, (s32)(addr + row * 8),
+            func_8001FE38((0x5000 + row * 0x1000) | 0x10, Debug_memory_halfword_row_format, (s32)(addr + row * 8),
                           halves[0], halves[1], halves[2], halves[3]);
         }
         break;
@@ -585,7 +585,7 @@ typedef void ThreadFn(void);
 
 /* One pass over the four thread slots: run each one that is ready (state 2, 4 or 0x7F) or whose wait is over
  * (state 1 counts val down). After a slot ran, a pending restore re-installs the VSync callback, and a pending
- * reopen request (D_800979D8, from func_80012F78) closes the slot's thread and opens it again on D_80098158.
+ * reopen request (Thread_reopen_pending, from func_80012F78) closes the slot's thread and opens it again on D_80098158.
  * The running-slot word is reached through its address (CURRENT_SLOT_WORD) at every use but the first two (other forms: 28 differing lines).
  * Proposed name: Thread_slots_run. */
 void func_80012C80(void) {
@@ -625,8 +625,8 @@ void func_80012C80(void) {
             VSyncCallback(Frame_vsync_cb);
             SLOT_NOW()->restore = 0;
         }
-        if (D_800979D8 != 0) {
-            D_800979D8 = 0;
+        if (Thread_reopen_pending != 0) {
+            Thread_reopen_pending = 0;
             EnterCriticalSection();
             CloseTh(SLOT_NOW()->handle);
             SLOT_NOW()->handle = OpenTh(PS1_FN(ThreadFn, D_80098158), SLOT_NOW()->sp, SLOT_NOW()->gp);
@@ -679,21 +679,21 @@ void Thread_close_slot(s32 slot_index) {
     ExitCriticalSection();
 }
 
-/* Asks the thread scheduler to reopen the running thread on `fn` (D_80098158 = fn, reopen request D_800979D8 = 1; func_80012C80 acts on it) and switches to the main thread. */
+/* Asks the thread scheduler to reopen the running thread on `fn` (D_80098158 = fn, reopen request Thread_reopen_pending = 1; func_80012C80 acts on it) and switches to the main thread. */
 void func_80012F78(void (*fn)(void)) {
     D_80098158 = PS1_FN_ADDR(fn); /* a code address: the R4 table's PS1 address of the native function (PS1: the address itself) */
-    D_800979D8 = 1;
+    Thread_reopen_pending = 1;
     ChangeTh(TH_HANDLE(0));
 }
 
-/* Sets mask 0x40 on the selected slot state. States 1, 2 and 4 then fall through to the skip path in func_80012C80.
- * The client using this thread jump table entry is unknown. Proposed name: Thread_set_slot_flag_40. */
-void func_80012FA4(s32 slot_index) {
+/* Sets mask 0x40 on the selected slot's state via thread routine 5.
+ * States 1, 2 and 4 then fall through to the skip path in func_80012C80. */
+void Thread_set_slot_flag_40(s32 slot_index) {
     ((ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS))[slot_index].state |= 0x40;
 }
 
-/* Clears the slot-state mask set by func_80012FA4. Proposed name: Thread_clear_slot_flag_40. */
-void func_80012FC8(s32 slot_index) {
+/* Clears mask 0x40 on the selected slot's state via thread routine 6. */
+void Thread_clear_slot_flag_40(s32 slot_index) {
     ((ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS))[slot_index].state &= 0xFFBF;
 }
 
@@ -771,7 +771,7 @@ void func_8001319C(void) {
 
 /* The body of task 0, installed by func_80011C90 before its frame loop: clears the two-byte record
  * D_80098B1C (TaskStateRec, include/taskrec.h: state +0, sub-step +1), then each frame calls the handler
- * that the state byte selects from Boot_task_handlers (Boot_init_task, func_800133D8 (title), func_80013418),
+ * that the state byte selects from Boot_task_handlers (Boot_init_task, func_800133D8 (title), Boot_idle_task_state),
  * passing it the record, and yields (func_80012E98(1)). It never returns; the handlers step `state` and `sub` themselves. */
 typedef void TaskStateFn(TaskStateRec *rec);
 extern TaskStateRec D_80098B1C[1]; /* addressed by lui/%lo, not $gp: `absolute_externs` in config/compilers.yaml (D1) */
@@ -857,8 +857,8 @@ void func_800133D8(TaskStateRec *unused) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800133D8);
 #endif
 
-/* Does nothing; the argument is not used. */
-void func_80013418(TaskStateRec *unused) {
+/* Leaves boot task state 2 idle until the dispatcher yields. */
+void Boot_idle_task_state(TaskStateRec *unused) {
 }
 
 extern s8 Game_stage[], D_800C1B61[], D_800C1B62[], D_800C1B63[], D_800C1B92[];
@@ -939,12 +939,12 @@ void Title_toggle_stage(u8 *task) {
 
 extern s32 D_80098810[]; /* nonzero: skip DrawOTag */
 extern s32 D_80098864[]; /* the scene number */
-extern u8 D_800808A4[], D_800808A8[], D_800808D0[]; /* the first scene's data tables (extents unknown) */
+extern u8 Title_scene_kind_handlers[], Title_scene_environment[], D_800808D0[]; /* the first scene's data tables (extents unknown) */
 void func_8002E7A8(s32 arg0);
 void func_8003697C(void);
-void func_8002CFA4(void);
+void Stage_reset_low_work(void);
 void func_800371A0(u8 *a, u8 *b);
-void func_80015428(u8 *arg0);
+void Title_step_scene_objects(u8 *arg0);
 
 /* Starts the title backdrop: step 0 (once D_80098A72 is 0) resets the actor pools and the scratchpad state and installs the scene's tables,
  * step 1 starts the scene (kind 2). The step is the byte at +1.
@@ -959,16 +959,16 @@ void Title_start_scene(u8 *task) {
             D_80098864[0] = 0;
             func_8002E7A8(1);
             func_8003697C();
-            func_8002CFA4();
-            func_800371A0(D_800808D0, D_800808A8);
-            *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_800808A4);
+            Stage_reset_low_work();
+            func_800371A0(D_800808D0, Title_scene_environment);
+            *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(Title_scene_kind_handlers);
             task[1]++; /* PS1-layout */
         }
         break;
     case 1:
         D_80098810[0] = 0;
         *(s16 *)(task + 0xA) = 0; /* PS1-layout */
-        func_80015428(task);
+        Title_step_scene_objects(task);
         func_80017C30(2);
         task[0] = 2; /* PS1-layout */
         task[1] = 1; /* PS1-layout */
@@ -1023,7 +1023,7 @@ void Title_step_scene_hold(u8 *task) {
     }
 }
 
-extern u8 D_800979DC[], D_800979EC[]; /* the two blocks func_80038370 takes (extents unknown) */
+extern u8 Title_scene_camera_eye[], Title_scene_camera_target[]; /* linked four-word camera vectors */
 extern u32 D_800A4D40[]; /* the big ordering tables, 0x1000 words each (two buffers) */
 void func_800175D8(void);
 void func_800175FC(void);
@@ -1039,9 +1039,9 @@ void func_800137D4(void) {
     GameDB *db;
 
     func_800175D8();
-    func_80015428((u8 *)&D_80098AA8); /* the TaskRec above */
+    Title_step_scene_objects((u8 *)&D_80098AA8); /* the TaskRec above */
     func_80016FD4();
-    func_80038370((s32 *)D_800979DC, (s32 *)D_800979EC); /* PS1-layout: two 3-word vectors */
+    func_80038370((s32 *)Title_scene_camera_eye, (s32 *)Title_scene_camera_target); /* PS1-layout: view uses the first three words of each vector */
     func_800175FC();
     func_80028DE0();
     buffer_index = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));

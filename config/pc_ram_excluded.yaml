@@ -72,7 +72,7 @@ words:
     hi: 0x8009871B
     class: kernel
     reason: "the kernel event handles the game stores (D_80098708..D_80098718, five words): Redux's first OpenEvent returns 0xF1000005 because the BIOS still holds slots 0..4, the PC's lowest-free table starts at 0xF1000000; the game only stores them and passes them back"
-  - symbol: D_800988D8
+  - symbol: Debug_exception_event_handle
     words: 1
     class: kernel
     reason: "one more event handle the game stores (the same slot-numbering difference as D_80098708..D_80098718)"
