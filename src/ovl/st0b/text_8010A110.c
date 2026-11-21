@@ -2913,8 +2913,9 @@ extern u8 D_8011B628[11];
 extern u8 D_8011B629[11];
 
 /* The stores of f88/f8C, f0E and f0B sit in each arm of their branches (as the original: shared stores or a local for the value change the code). */
-/* f0F is read again at each test, as the original does: caching it in a local changes 27 lines and shrinks the function from 452 to 432 bytes. */
-void func_8010F534(StgRec *rec) {
+/* f0F is read again at each test, as the original does: caching it in a local changes 27 lines and shrinks the function from 452 to 432 bytes.
+ * Slot 0 of the sprite drop's state table (by f08) D_8011B634. */
+void Stg_sprite_drop_init(StgRec *rec) {
     s32 next;
 
     rec->f00 |= 0x22;

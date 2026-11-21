@@ -276,3 +276,4 @@ Stg_sprite_fx_fade_grow = 0x80128770; // type:func
 Stg_sprite_fx_brighten = 0x801287D4; // type:func
 Stg_sprite_fx_fade_shrink = 0x801288B8; // type:func
 Stg_sprite_fx_fade_spread = 0x8012890C; // type:func
+Stg_sprite_drop_init = 0x8011F578; // type:func

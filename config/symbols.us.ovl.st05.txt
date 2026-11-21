@@ -160,3 +160,4 @@ Stg_route_aim_point = 0x801236A0; // type:func
 Stg_route_walk_to_point = 0x80123718; // type:func
 Stg_route_point_event = 0x80123A20; // type:func
 Stg_route_curve_to_point = 0x80123E2C; // type:func
+Stg_sprite_drop_init = 0x80120560; // type:func
