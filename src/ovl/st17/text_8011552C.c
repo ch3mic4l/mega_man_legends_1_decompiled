@@ -1907,63 +1907,58 @@ void func_80118654(StgRec *unused_0) {}
 
 void func_8001F158(void);
 
-/* Sequence step. When f10 == 0, f06 = 0. Then a switch on f06. Case 0 sets mask 0x02 on the
- * player's f00 and on byte 0 of the f28 and f24 objects, sets byte +8 of the f28 object = 4,
- * releases the f2C and f30 objects (func_8003187C, func_80031824) and clears both fields, calls
- * func_8011896C(D_800C3558, 3), sets state |= 0x80, calls func_8001A008 with 0x181 and 0x183 and
- * does f06++. Case 1 at f10 == 0x14 calls Cd_enqueue_6(0xB0), sets f05 = 3 and does f06++. Case 2
- * at f10 == 0x5A does f06++. Case 3, when Cd_is_busy() is 0, calls Cd_enqueue_4_id(0x20010004) and
- * does f06++. Case 4, when func_8001D878() is nonzero, calls func_8001A008 with 0x182 and 0x184,
- * clears f06 and calls func_8001F158. */
-void func_8011865C(StgRec *r) {
-    PL_WORK *pl;
-    u8 *obj;
+/* Releases two linked records, then queues CD cue 0xB0 on tick 0x14.
+ * Later queues CD data 0x20010004 and waits for completion. */
+void St17_step_timeline_release_and_cue_B0(StgRec *scene) {
+    PL_WORK *player;
+    u8 *linked;
 
-    if (r->f10 == 0) {
-        r->f06 = 0;
+    if (scene->f10 == 0) {
+        scene->f06 = 0;
     }
-    switch (r->f06) {
+    switch (scene->f06) {
     case 0:
-        pl = (PL_WORK *)D_800B51B0;
-        pl->f00 |= 2;
-        obj = PS1_P(u8, r->f28);
-        *obj |= 2;
-        PS1_P(u8, r->f28)[8] = 4; /* PS1-layout */
-        obj = PS1_P(u8, r->f24);
-        *obj |= 2;
-        func_8003187C(PS1_P(u8, r->f2C));
-        func_80031824(PS1_P(u8, r->f30));
-        r->f2C = 0;
-        r->f30 = 0;
+        player = (PL_WORK *)D_800B51B0;
+        player->f00 |= 2;
+        /* NEEDED: caching both f28 reads changes 19 lines and shrinks 444 B to 436 B. */
+        linked = PS1_P(u8, scene->f28);
+        *linked |= 2;
+        PS1_P(u8, scene->f28)[8] = 4; /* PS1-layout */
+        linked = PS1_P(u8, scene->f24);
+        *linked |= 2;
+        func_8003187C(PS1_P(u8, scene->f2C));
+        func_80031824(PS1_P(u8, scene->f30));
+        scene->f2C = 0;
+        scene->f30 = 0;
         func_8011896C(D_800C3558, 3);
-        r->state = r->state | 0x80;
+        scene->state = scene->state | 0x80;
         func_8001A008(0x181, 0, 0);
         func_8001A008(0x183, 0, 0);
-        r->f06 = r->f06 + 1;
+        scene->f06 = scene->f06 + 1;
         break;
     case 1:
-        if (r->f10 == 0x14) {
+        if (scene->f10 == 0x14) {
             Cd_enqueue_6(0xB0);
-            r->f05 = 3;
-            r->f06 = r->f06 + 1;
+            scene->f05 = 3;
+            scene->f06 = scene->f06 + 1;
         }
         break;
     case 2:
-        if (r->f10 == 0x5A) {
-            r->f06 = r->f06 + 1;
+        if (scene->f10 == 0x5A) {
+            scene->f06 = scene->f06 + 1;
         }
         break;
     case 3:
         if (Cd_is_busy() == 0) {
             Cd_enqueue_4_id(0x20010004);
-            r->f06 = r->f06 + 1;
+            scene->f06 = scene->f06 + 1;
         }
         break;
     case 4:
         if (func_8001D878() != 0) {
             func_8001A008(0x182, 0, 0);
             func_8001A008(0x184, 0, 0);
-            r->f06 = 0;
+            scene->f06 = 0;
             func_8001F158();
         }
         break;

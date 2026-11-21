@@ -36,3 +36,4 @@ St17_step_phase_05_player_and_effect_setup = 0x8011A030;
 St17_step_bobbing_linked_effects = 0x8010DA94;
 St17_step_timed_effect_bob = 0x8010D6EC;
 St17_draw_interpolated_sparks = 0x80105638;
+St17_step_timeline_release_and_cue_B0 = 0x8011865C;
