@@ -1324,9 +1324,15 @@ def test_a_job_lost_on_the_node_is_resubmitted_and_its_result_read_from_where_it
     assert node_runs_left(env) == [] and runs_left(env) == []
 
 
-def test_the_last_line_names_every_group_and_the_tested_revision(env, capsys, monkeypatch):
+def put_sidecar(binary, rev="0123456789ab" + "c" * 28, dirty=False, sha=None):
+    """The link step's `pc_functest.rev` (tools/pc/build_rev.py) for BINARY, or for another binary's hash with SHA."""
+    import build_rev
+    build_rev.sidecar(binary).write_text(json.dumps({"rev": rev, "dirty": dirty, "sha256": sha or build_rev.sha256_file(binary)}) + "\n")
+
+
+def test_the_last_line_names_every_group_and_the_tested_revision(env, capsys):
     # m7-farmid1: a review asks for the farm group id of the `Tested:` run; a lost job's retry is a second map, so its group is named too
-    monkeypatch.setattr(ff, "tree_rev", lambda root=None: "0123456789ab+dirty")
+    put_sidecar(env.binary, dirty=True)
     env.cfg(lost=["b001"])
     assert env.run() == 0
     line = last_line(capsys)
@@ -1337,22 +1343,38 @@ def test_the_last_line_names_every_group_and_the_tested_revision(env, capsys, mo
     assert line.endswith(" MB, rev 0123456789ab+dirty)"), line
 
 
-def test_a_fail_line_names_the_group_and_the_revision_and_an_unknown_revision_is_left_out(env, capsys, monkeypatch):
-    monkeypatch.setattr(ff, "tree_rev", lambda root=None: "0123456789ab")
+def test_a_fail_line_names_the_group_and_the_revision_and_an_unknown_revision_is_left_out(env, capsys):
+    put_sidecar(env.binary)
     env.cfg(behaviour={"f_c": "fail"})
     assert env.run() == 1
     line = last_line(capsys)
     group = env.st()["jobs"][0]["group"]
     assert re.match(rf"^pc-functest FARM: FAIL \(2 of \d+ checks, 6 function\(s\); \d+ job\(s\) in group\(s\) {group}, \d+ s wall, rev 0123456789ab\); failed: f_c ",
                     line), line
-    monkeypatch.setattr(ff, "tree_rev", lambda root=None: "")
+    import build_rev
+    build_rev.sidecar(env.binary).unlink()          # no sidecar: no revision
     env.cfg(behaviour={})
     assert env.run() == 0
     line = last_line(capsys)
     assert PASS_RE.match(line) and ", rev " not in line, line
 
 
-def test_tree_rev_says_dirty_for_a_change_or_an_untracked_file_and_nothing_outside_git(tmp_path):
+def test_an_older_binary_under_a_newer_clean_checkout_names_its_own_revision_or_none(env, capsys, monkeypatch):
+    # m7-farmid1fix review [P2]: the revision belongs to the binary under test, never to the runner's HEAD
+    import build_rev
+    monkeypatch.setattr(build_rev, "tree_state", lambda root=None: ("f" * 40, False))   # the checkout's HEAD, clean: never asked by the reader
+    put_sidecar(env.binary, rev="a" * 40)          # the binary was linked at aaaa...
+    assert env.run() == 0
+    line = last_line(capsys)
+    assert line.endswith(", rev aaaaaaaaaaaa)") and "ffffffffffff" not in line, line
+    put_sidecar(env.binary, rev="a" * 40, sha="0" * 64)    # the sidecar of another (newer) build beside this older binary
+    assert env.run() == 0
+    line = last_line(capsys)
+    assert PASS_RE.match(line) and ", rev " not in line, line
+
+
+def test_build_rev_records_head_and_dirty_and_nothing_outside_git(tmp_path):
+    import build_rev
     repo = tmp_path / "r"
     repo.mkdir()
     git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
@@ -1361,13 +1383,24 @@ def test_tree_rev_says_dirty_for_a_change_or_an_untracked_file_and_nothing_outsi
     subprocess.run(git + ["add", "a"], check=True)
     subprocess.run(git + ["commit", "-qm", "a"], check=True)
     head = subprocess.run(git + ["rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
-    assert ff.tree_rev(repo) == head[:12]
-    (repo / "b").write_text("new")
-    assert ff.tree_rev(repo) == head[:12] + "+dirty"
+    binary = tmp_path / "pc_functest"
+    binary.write_bytes(b"\x7fELF built")
+    rec = build_rev.write(binary, repo)
+    assert rec == {"rev": head, "dirty": False, "sha256": build_rev.sha256_file(binary)}
+    assert build_rev.read(binary) == head[:12]
+    (repo / "b").write_text("new")                 # an untracked file at link time: a dirty build
+    build_rev.write(binary, repo)
+    assert build_rev.read(binary) == head[:12] + "+dirty"
     (repo / "b").unlink()
-    (repo / "a").write_text("2")
-    assert ff.tree_rev(repo) == head[:12] + "+dirty"
-    assert ff.tree_rev(tmp_path / "none") == ""
+    (repo / "a").write_text("2")                   # a tracked change
+    build_rev.write(binary, repo)
+    assert build_rev.read(binary) == head[:12] + "+dirty"
+    binary.write_bytes(b"\x7fELF relinked")        # relinked without a new sidecar: the old one names another hash
+    assert build_rev.read(binary) == ""
+    build_rev.write(binary, tmp_path / "none")     # outside git: no revision
+    assert json.loads(build_rev.sidecar(binary).read_text())["rev"] is None and build_rev.read(binary) == ""
+    build_rev.sidecar(binary).write_text("not json")
+    assert build_rev.read(binary) == ""
 
 
 def test_a_node_without_data_root_is_not_used_and_the_run_says_so(env, capsys):

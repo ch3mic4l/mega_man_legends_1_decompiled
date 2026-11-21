@@ -32,7 +32,8 @@ Verdicts (`functest_par.classify`, the same rules): a function passes only with 
 1 function(s))` with N > 0 and, with `--san`, no output line matching san_test.SANITIZER_REPORT; the sanitizer run sets san_test's ASAN_OPTIONS/UBSAN_OPTIONS.
 The last line: `pc-functest FARM: PASS (N checks, M function(s); J job(s) in group(s) G1,G2, W s wall, peak P MB, rev SHA12[+dirty])` or `pc-functest FARM: FAIL
 (F of N checks, M function(s); J job(s) in group(s) G1, W s wall, rev ...); failed: ...` (the group ids of every `farm map` this run submitted, retries
-included, and the tree's HEAD at run time, `+dirty` with uncommitted or untracked files, left out when git cannot tell; m7-farmid1) (the prefix can never be mistaken for a local run's `pc-functest: PASS`). A failing function's whole output is printed, the others' only with `-v`.
+included, and the binary's build revision from its `pc_functest.rev` sidecar (tools/pc/build_rev.py, written by the link step: HEAD at link time,
+`+dirty` with uncommitted or untracked files), left out when the sidecar is missing or names another binary's hash; m7-farmid1, m7-farmid1fix) (the prefix can never be mistaken for a local run's `pc-functest: PASS`). A failing function's whole output is printed, the others' only with `-v`.
 
 `--quick` (`make pc-test-quick-farm`): functest_par.py's quick tier, its own code (`quick_names`, functest_select.py), from the local times file; the line says
 `pc-functest FARM QUICK: PASS (N checks, M of L functions; K skipped, full run: make pc-test-farm; ...)`. The farm times file is merged, never replaced, after it.
@@ -83,6 +84,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import functest_par as fp  # noqa: E402
+import build_rev  # noqa: E402
 sys.path.insert(0, str(ROOT / "tools"))
 from mml_temp import scratch
 import local_window  # noqa: E402
@@ -648,19 +650,10 @@ KEY_MAX = 100                           # the farm's limit on a --key
 TAG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 
 
-def tree_rev(root=None):
-    """The tested revision for the verdict line (m7-farmid1): HEAD's first 12 hex digits, `+dirty` when `git status --porcelain` lists anything (a tracked
-    change or an untracked, unignored file), "" when git cannot tell. It is the tree at run time; the Makefile's -farm targets build the binary first."""
-    root = root or fp.ROOT
-    try:
-        head = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True, timeout=60)
-        st = subprocess.run(["git", "-C", str(root), "status", "--porcelain"], capture_output=True, text=True, timeout=120)
-    except (OSError, subprocess.SubprocessError):
-        return ""
-    sha = head.stdout.strip()
-    if head.returncode or st.returncode or not re.fullmatch(r"[0-9a-f]{40}", sha):
-        return ""
-    return sha[:12] + ("+dirty" if st.stdout.strip() else "")
+def binary_rev(binary, sha=None):
+    """The tested revision for the verdict line (m7-farmid1fix): the build revision recorded beside BINARY when it was linked (build_rev.py), only when the
+    sidecar names this binary's sha256; "" (left out) otherwise. Never the runner's checkout: `--binary` may be older than the tree."""
+    return build_rev.read(binary, sha)
 
 
 def servbot_tag():
@@ -724,7 +717,7 @@ class Run:
         self.created_node = False       # as `created`, for the node's copy of the run folder
         self.fn_batch = {}              # function -> the id of the last batch that holds it (where its result is read from)
         self.groups = []                # (group id, key) of every map this run submitted
-        self.rev = rev                  # tree_rev(): the tested revision on the verdict line ("" = unknown, left out)
+        self.rev = rev                  # binary_rev(): the tested revision on the verdict line ("" = unknown, left out)
         self.rerun_caps = {}            # a timeout rerun's raised cap per function (retry_timeouts), above any --cap-times cap
         self.job_ids = []               # farm job id of every batch this run submitted (their records are looked up by id past the `ls` cap)
         self.timed_out = []             # "job b001 on newfarm" / "f_e on X": every timed-out job and function, for the summary line
@@ -1545,7 +1538,7 @@ def main(argv=None):
         return 2
     with sig_:
         rem = Remote(a.ssh, a.remote, sig_, None)
-        run = Run(a, rem, sig_, names, binary, sha, kind, est, fail_on, san_env, tag=tag, quick=quick, full=full, rev=tree_rev())
+        run = Run(a, rem, sig_, names, binary, sha, kind, est, fail_on, san_env, tag=tag, quick=quick, full=full, rev=binary_rev(binary, sha))
         full_why, code, line, why = None, 2, None, None
         try:
             code, line = run.execute()
