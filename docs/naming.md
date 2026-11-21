@@ -3278,6 +3278,7 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 
 | `main 0x800331A0` | `Actor_bone_pose_build` (was `func_800331A0`) | func | Behaviour in `actor_anim.c`. `Actor_pose_build` passes a bone index, rotation, and position. This routine composes the scratchpad transform and writes the bone matrix and point. |
 | `main 0x80097CFC` | `Actor_pose_scale` (was `D_80097CFC`) | data | `Actor_bone_pose_build` applies the shifted value to all three axes of each stored bone matrix. `Actor_anim_select` and `Actor_pose_build` fixtures seed the same scalar. |
+| `st00 0x801053B8` | `Stg_slot_approach_state` (was `func_801053B8`) | func | m7-stgsingle4 r1: behaviour from the st00 state table at `D_8011BF2C` and the C body: runs timed approach and exit movement, checks the player angle windows to choose a repeat count, and sets the group completion flag. |
 
 ## Per-task naming notes
 
