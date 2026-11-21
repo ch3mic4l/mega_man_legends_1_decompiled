@@ -309,8 +309,9 @@ void Stg_interactive_object_talk(u8 *h) { /* u8 *: the handler table D_8011DFC4 
 
 void func_8010AAB4(StgRec *);
 s32 func_8010ABFC(StgRec *);
-/* Handler (table D_8011DFC4): case 0 steps f09 and falls into case 1, where the byte at +0xA counts down; at 0 f08 = 3 and f09 = 0. Then func_8010AAB4. */
-void func_8010A7EC(u8 *obj) {
+/* Handler (table D_8011DFC4): case 0 steps f09 and falls into case 1, where the byte at +0xA counts down; at 0 f08 = 3 and f09 = 0. Then func_8010AAB4.
+ * Slot 1 of the interactive object's f08 table D_8011DFC4: ticks its countdown and steps on when it runs out; damage through func_80107488. */
+void Stg_interactive_object_countdown(u8 *obj) {
     StgRec *rec = (StgRec *)obj; /* PS1-layout: the table is called with u8 * */
     /* u8 kept: widening `step` to s32/u32 gives 5 differing lines (112 -> 104 B) (formlint) */
     u8 step = rec->f09;

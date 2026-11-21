@@ -71,3 +71,4 @@ St1d_step_countdown_point_fx = 0x8010B77C; // type:func
 Subcity_request_area_reentry = 0x80111C1C; // type:func
 Stg_interactive_object_run = 0x80113670; // type:func
 Stg_interactive_object_talk = 0x80113788; // type:func
+Stg_interactive_object_countdown = 0x801138E8; // type:func

@@ -499,10 +499,11 @@ void Stg_interactive_object_talk(u8 *obj) {
 }
 
 void func_80107488(StgRec *);
-/* The same function as st09's func_8010A7EC (identical asm: tools/families.py). */
+/* The same function as st09's Stg_interactive_object_countdown (identical asm: tools/families.py). */
 /* Ticks the linked countdown and advances the actor state when it expires.
- * Calls func_80107488 to process damage. */
-void func_801071C0(u8 *obj) {
+ * Calls func_80107488 to process damage.
+ * Slot 1 of the interactive object's f08 table D_8011C028: ticks its countdown and steps on when it runs out; damage through func_80107488. */
+void Stg_interactive_object_countdown(u8 *obj) {
     StgRec *rec = (StgRec *)obj; /* PS1-layout: the table is called with u8 * */
     /* u8 kept: widening `step` to s32/u32 gives 5 differing lines (112 -> 104 B) (formlint) */
     u8 step = rec->f09;

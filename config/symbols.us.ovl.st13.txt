@@ -141,3 +141,4 @@ Stg_throwable_draw_still = 0x80102894; // type:func
 Stg_step_launched_object_blink_out = 0x80102600; // type:func
 Stg_interactive_object_run = 0x8010BFC4; // type:func
 Stg_interactive_object_talk = 0x8010C0DC; // type:func
+Stg_interactive_object_countdown = 0x8010C23C; // type:func

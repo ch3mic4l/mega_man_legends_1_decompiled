@@ -256,8 +256,9 @@ void Stg_interactive_object_talk(StgRec *rec) {
 }
 
 void func_80101E04(StgRec *);
-/* Step f09 0: f09++, then falls into step 1: the byte at 0x0A counts down; at 0, f08 = 3 and f09 = 0. Ends with func_80101E04(rec). */
-void func_80101B3C(StgRec *rec) {
+/* Step f09 0: f09++, then falls into step 1: the byte at 0x0A counts down; at 0, f08 = 3 and f09 = 0. Ends with func_80101E04(rec).
+ * Slot 1 of the interactive object's f08 table D_8011029C: ticks its countdown and steps on when it runs out; damage through func_80107488. */
+void Stg_interactive_object_countdown(StgRec *rec) {
     u8 step = rec->f09;
     /* matching form: u8 `left` (as u32 or s32: 5 differing lines, 112 -> 108 B) */
     u8 left;

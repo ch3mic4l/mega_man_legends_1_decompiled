@@ -4004,8 +4004,9 @@ void Stg_interactive_object_talk(StgRec *rec) {
 
 void func_8010C504(StgRec *);
 /* Switch on f09: 0 sets f09 = 1 and falls into 1, which decrements the byte at +0x0A (state) and,
- * when it reaches 0, sets f08 = 3 and f09 = 0. Always ends with func_8010C504(r). */
-void func_8010C23C(StgRec *rec) {
+ * when it reaches 0, sets f08 = 3 and f09 = 0. Always ends with func_8010C504(r).
+ * Slot 1 of the interactive object's f08 table D_80118448: ticks its countdown and steps on when it runs out; damage through func_80107488. */
+void Stg_interactive_object_countdown(StgRec *rec) {
     u8 step = rec->f09;
     /* matching form: u8 `left` (as u32 or s32: 5 differing lines, 112 -> 108 B) */
     u8 left;

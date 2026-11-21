@@ -303,8 +303,9 @@ void func_80108C08(StgRec *);
 
 /* Switch on f09: case 0 sets f09 = 1 and falls into case 1, which decrements the byte at +0xA
  * (state) and, when it reaches 0, sets f08 = 3 and f09 = 0. Other values do nothing.
- * func_80108C08(rec) is called afterwards in every case. */
-void func_80108940(StgRec *rec) {
+ * func_80108C08(rec) is called afterwards in every case.
+ * Slot 1 of the interactive object's f08 table D_80115AFC: ticks its countdown and steps on when it runs out; damage through func_80107488. */
+void Stg_interactive_object_countdown(StgRec *rec) {
     u8 step = rec->f09;
     u8 left;
 

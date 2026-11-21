@@ -232,8 +232,9 @@ void Stg_interactive_object_talk(StgRec *rec) {
 
 void func_80113BB0(StgRec *);
 /* Switch on f09. Case 0: f09 += 1, then falls into case 1. Case 1: decrements the byte at +0xA and,
- * when it reaches 0, sets f08 to 3 and f09 to 0. Calls func_80113BB0(rec) in every case. */
-void func_801138E8(StgRec *rec) {
+ * when it reaches 0, sets f08 to 3 and f09 to 0. Calls func_80113BB0(rec) in every case.
+ * Slot 1 of the interactive object's f08 table D_801155CC: ticks its countdown and steps on when it runs out; damage through func_80107488. */
+void Stg_interactive_object_countdown(StgRec *rec) {
     u8 step = rec->f09;
     u8 left; /* kept u8: u32 or s32 gives 5 differing lines (112 -> 108 B) */
 
