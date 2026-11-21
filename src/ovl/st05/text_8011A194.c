@@ -6024,7 +6024,8 @@ void func_801244DC(StgRec *rec) {
 }
 
 s32 func_80124494(u8 *arg0);
-/* A stage object's per-frame step (st0e; the same code as the copies in the other stages): the phase fDC advances by 0x22 and, with the sine of it, sets f20 (the y
+/*
+ * A stage object's per-frame step (st0e; the same code as the copies in the other stages): the phase fDC advances by 0x22 and, with the sine of it, sets f20 (the y
  * word, from fDE + fE0); f44 counts down by 5 to 0; func_8002FFC4 moves the object and, while func_8004B414 reports no hit, the height func_80048E6C returns pulls
  * the sub-record's halfword +0x12 toward it by at most 0xA per frame, and func_80030150 rounds the position.
  * The same function as st0e's func_80106F9C (identical asm: tools/families.py). */
@@ -6850,7 +6851,8 @@ void func_801260D0(StgRec *rec) {
 extern u8 D_80132354[];
 u8 *func_8001EB98(u8 *);
 
-/* Per-frame step of a stage object that bursts when its energy (f44) is used up or func_8004B414 reports a hit: until then it only
+/*
+ * Per-frame step of a stage object that bursts when its energy (f44) is used up or func_8004B414 reports a hit: until then it only
  * turns (f56 += 0x40) and drains f44 by 0x20. On the burst it spawns two copies of the pattern at D_80132354 (position, the 0x1C
  * and 0x54 blocks copied from the object, f56 moved by +- the scratchpad word & 0x1FF, f46 = -0xC0), a marker (+0x14 pattern, taking
  * the object's position and f56 >> 6 as f0F), and a third copy at the position of the record it points to (fB8), which it
