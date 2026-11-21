@@ -593,6 +593,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1e 0x80101600` | `Ending_step_kind_2D_effect` | func | Behaviour (m7-stgsingle5 r1). `D_80103DC8[0x2D]` points to `D_80103DB0`; word 0 calls this handler. It selects clip 0 or 1 from f09 and calls `func_8002C8CC` under mask 0x02. |
+| `st1e 0x80101844` | `Ending_step_kind_5C_effect` | func | Behaviour (m7-stgsingle5 r1). `D_80103DC8[0x5C]` points to `D_80103DBC`; word 0 calls this handler. It selects clip 0 or 1 from f09 and calls `func_8002C8CC` under mask 0x02. |
 | `st1e 0x80101554` | `Ending_step_kind_26_effect` | func | Behaviour (m7-stgsingle5 r1). `D_80103DC8[0x26]` points to `D_80103DA8`; word 0 calls this handler. It starts clip 1 and calls `func_8002C8CC` under mask 0x02. |
 | `st1e 0x801016EC` | `Ending_step_kind_34_effect` | func | Behaviour (m7-stgsingle5 r1). `D_80103DC8[0x34]` points to `D_80103DB4`; word 0 calls this handler. It starts clip 1 and calls `func_8002C8CC` under mask 0x02. |
 | `st1e 0x80101798` | `Ending_step_kind_38_effect` | func | Behaviour (m7-stgsingle5 r1). `D_80103DC8[0x38]` points to `D_80103DB8`; word 0 calls this handler. It starts clip 1 and calls `func_8002C8CC` under mask 0x02. |

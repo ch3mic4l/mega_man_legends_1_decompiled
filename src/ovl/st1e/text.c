@@ -905,34 +905,34 @@ void Ending_step_kind_26_effect(ObjHdr *effect) {
     }
 }
 
-/* Effect-object step: on f08 == 0 takes its stage-bank entry and sets scale and colour; while
- * state is 0 starts animation 0 (f09 == 0) or 1 (func_800322A8). Then moves (func_80030150), runs
- * func_80032488 and calls func_8002C8CC(rec, 0x32, 0x2AB, 0) while mask 0x02 of f00 is set. */
-void func_80101600(ObjHdr *h) {
-    StgRec *rec = (StgRec *)h;
+/* Initializes the ending's kind 0x2D effect and selects clip 0 or 1 from f09.
+ * Updates position and animation each tick and queues a draw record
+ * when mask 0x02 is set. */
+void Ending_step_kind_2D_effect(ObjHdr *header) {
+    StgRec *effect = (StgRec *)header;
 
 
-    if (rec->f08 == 0) {
-        func_8002F9C4((u8 *)rec, (u8 *)0);
-        rec->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
-        rec->f08 += 1;
+    if (effect->f08 == 0) {
+        func_8002F9C4((u8 *)effect, (u8 *)0);
+        effect->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR(effect, 0x200, 0x4210);
+        effect->f08 += 1;
     }
-    if (rec->f09 == 0) { /* matching: the state test, call and increment are repeated in each arm (hoisting the test and using one call with rec->f09 != 0 changes 27 listing lines and shrinks the function from 236 to 208 bytes) */
-        if (rec->state == 0) {
-            func_800322A8((u8 *)rec, 0, 0);
-            rec->state += 1;
+    if (effect->f09 == 0) { /* matching: the state test, call and increment are repeated in each arm (hoisting the test and using one call with effect->f09 != 0 changes 27 listing lines and shrinks the function from 236 to 208 bytes) */
+        if (effect->state == 0) {
+            func_800322A8((u8 *)effect, 0, 0);
+            effect->state += 1;
         }
     } else {
-        if (rec->state == 0) {
-            func_800322A8((u8 *)rec, 1, 0);
-            rec->state += 1;
+        if (effect->state == 0) {
+            func_800322A8((u8 *)effect, 1, 0);
+            effect->state += 1;
         }
     }
-    func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-    func_80032488(rec);
-    if (rec->f00 & 2) {
-        func_8002C8CC((u8 *)rec, 0x32, 0x2AB, 0);
+    func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
+    func_80032488(effect);
+    if (effect->f00 & 2) {
+        func_8002C8CC((u8 *)effect, 0x32, 0x2AB, 0);
     }
 }
 
@@ -972,33 +972,34 @@ void Ending_step_kind_38_effect(ObjHdr *effect) {
     }
 }
 
-/* Same body as func_80101600: first-call setup of scale and colour, animation 0 or 1 by f09, then
- * the move, func_80032488 and func_8002C8CC(rec, 0x32, 0x2AB, 0) under mask 0x02 of f00. */
-void func_80101844(ObjHdr *h) {
-    StgRec *rec = (StgRec *)h;
+/* Initializes the ending's kind 0x5C effect and selects clip 0 or 1 from f09.
+ * Updates position and animation each tick and queues a draw record
+ * when mask 0x02 is set. */
+void Ending_step_kind_5C_effect(ObjHdr *header) {
+    StgRec *effect = (StgRec *)header;
 
 
-    if (rec->f08 == 0) {
-        func_8002F9C4((u8 *)rec, (u8 *)0);
-        rec->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
-        rec->f08 += 1;
+    if (effect->f08 == 0) {
+        func_8002F9C4((u8 *)effect, (u8 *)0);
+        effect->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR(effect, 0x200, 0x4210);
+        effect->f08 += 1;
     }
-    if (rec->f09 == 0) {
-        if (rec->state == 0) {
-            func_800322A8((u8 *)rec, 0, 0);
-            rec->state += 1;
+    if (effect->f09 == 0) {
+        if (effect->state == 0) {
+            func_800322A8((u8 *)effect, 0, 0);
+            effect->state += 1;
         }
     } else {
-        if (rec->state == 0) {
-            func_800322A8((u8 *)rec, 1, 0);
-            rec->state += 1;
+        if (effect->state == 0) {
+            func_800322A8((u8 *)effect, 1, 0);
+            effect->state += 1;
         }
     }
-    func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-    func_80032488(rec);
-    if (rec->f00 & 2) {
-        func_8002C8CC((u8 *)rec, 0x32, 0x2AB, 0);
+    func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
+    func_80032488(effect);
+    if (effect->f00 & 2) {
+        func_8002C8CC((u8 *)effect, 0x32, 0x2AB, 0);
     }
 }
 
