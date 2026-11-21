@@ -1029,7 +1029,7 @@ void Title_step_scene_hold(u8 *task) {
 extern u8 Title_scene_camera_eye[], Title_scene_camera_target[]; /* linked four-word camera vectors */
 extern u32 D_800A4D40[]; /* the big ordering tables, 0x1000 words each (two buffers) */
 void Stack_switch_scratchpad(void);
-void func_800175FC(void);
+void Stack_restore_scratchpad(void);
 void func_80016FD4(void);
 void func_80038370(s32 *eye, s32 *target);
 void Model_draw_jointed_pools(void);
@@ -1045,7 +1045,7 @@ void Title_update_scene_frame(void) {
     Title_step_scene_objects((u8 *)&D_80098AA8); /* the TaskRec above */
     func_80016FD4();
     func_80038370((s32 *)Title_scene_camera_eye, (s32 *)Title_scene_camera_target); /* PS1-layout: view uses the first three words of each vector */
-    func_800175FC();
+    Stack_restore_scratchpad();
     Model_draw_jointed_pools();
     buffer_index = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
     db = PS1_P(GameDB, D_80098934);

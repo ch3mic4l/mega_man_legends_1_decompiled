@@ -816,3 +816,4 @@ Memory_range_clear = 0x800177E0; // type:func
 Stack_switch_high = 0x80017618; // type:func
 Stack_restore_high = 0x80017668; // type:func
 Stack_switch_scratchpad = 0x800175D8; // type:func
+Stack_restore_scratchpad = 0x800175FC; // type:func

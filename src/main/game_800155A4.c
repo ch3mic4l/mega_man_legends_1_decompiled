@@ -401,7 +401,7 @@ void func_8005DCB4(void);
 void Scene_draw_step(void);
 void Backdrop_draw_layers(void);
 void Actor_draw_all(void);
-void func_800175FC(void);
+void Stack_restore_scratchpad(void);
 void Model_draw_jointed_pools(void);
 extern u32 D_800A4D40[]; /* the big ordering tables, 0x4000 bytes each, one per buffer */
 extern u32 D_80098934[]; /* address of the current display buffer (its ordering table slots start at +0x70) */
@@ -435,7 +435,7 @@ void Game_step_frame(void) {
     Scene_draw_step();
     Backdrop_draw_layers();
     Actor_draw_all();
-    func_800175FC();
+    Stack_restore_scratchpad();
     Model_draw_jointed_pools();
     buffer_index = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
     display = PS1_P(GameDB, D_80098934[0]);
@@ -1203,7 +1203,7 @@ void Actor_step_pool_E0(void) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. The
  * original saves the stack pointer in D_80098B44 and switches to the scratchpad stack (0x1F800400); C cannot say that, so the native build
- * stays on its own stack. Its partner func_800175FC restores it; both are empty here. */
+ * stays on its own stack. Its partner Stack_restore_scratchpad restores it; both are empty here. */
 void Stack_switch_scratchpad(void) {
 }
 #else
@@ -1213,8 +1213,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", Stack_switch_scratchpad);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. See
  * Stack_switch_scratchpad: the stack switch is not done natively. */
-void func_800175FC(void) {
+void Stack_restore_scratchpad(void) {
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_800175FC);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", Stack_restore_scratchpad);
 #endif
