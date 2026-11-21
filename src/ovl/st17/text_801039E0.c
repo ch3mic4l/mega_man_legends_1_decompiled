@@ -972,52 +972,46 @@ void func_80104F98(StgRec *obj) {
     }
 }
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2 and fAC to fAD. When f08 is 0: sets the mask 0x42
- * in f00, calls func_8002F9C4(obj, 0), sets f158, f15C and f15E to constants, zeroes
- * f78, fAC, f48 and f09, sets fAD to 0xFF and increments f08. When f0C is below 5: f48 = -((5 -
- * f0C) * 4) when pos.z is above f0C * 0x3B0 + 0x1E00, else when f48 is negative it is raised by 8
- * and clamped to at most 0. Then pos.z += f48 and fix.z = pos.z shifted left 16. When (u8)fAC
- * differs from fAD it calls func_800322A8(obj, (u8)fAC, 0) and returns; else it calls
- * func_80032488(obj). */
-void func_801050C8(ObjHdr *h) {
-    StgRec *obj = (StgRec *)h;
+/* Saves the actor pose, applies depth braking against the scene step threshold and updates the animation. */
+void St17_step_actor_depth_braking(ObjHdr *header) {
+    StgRec *actor = (StgRec *)header;
     s32 step;
 
-    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
-    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
-    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    obj->fAD = obj->fAC;
-    if (obj->f08 == 0) {
-        obj->f00 |= 0x42;
-        func_8002F9C4((u8 *)obj, 0);
-        obj->f158 = 0x0C000C00;
-        STG_SET_SCALEZ_COLOUR(obj, 0xC00, 0); /* the word store, then f15E on top: both stay for the match */
-        obj->f15E = 0x4210;
-        obj->f78 = 0;
-        obj->fAC = 0;
-        obj->fAD = 0xFF;
-        obj->f48 = 0;
-        obj->f09 = 0;
-        obj->f08++;
+    ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+    ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+    ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
+    actor->fAD = actor->fAC;
+    if (actor->f08 == 0) {
+        actor->f00 |= 0x42;
+        func_8002F9C4((u8 *)actor, 0);
+        actor->f158 = 0x0C000C00;
+        STG_SET_SCALEZ_COLOUR(actor, 0xC00, 0); /* the word store, then f15E on top: both stay for the match */
+        actor->f15E = 0x4210;
+        actor->f78 = 0;
+        actor->fAC = 0;
+        actor->fAD = 0xFF;
+        actor->f48 = 0;
+        actor->f09 = 0;
+        actor->f08++;
     }
-    step = obj->f0C;
+    step = actor->f0C;
     if (step < 5) {
-        if (obj->pos.z > step * 0x3B0 + 0x1E00) {
-            obj->f48 = -((5 - step) * 4);
-        } else if (obj->f48 < 0) {
-            obj->f48 += 8;
-            if (obj->f48 > 0) {
-                obj->f48 = 0;
+        if (actor->pos.z > step * 0x3B0 + 0x1E00) {
+            actor->f48 = -((5 - step) * 4);
+        } else if (actor->f48 < 0) {
+            actor->f48 += 8;
+            if (actor->f48 > 0) {
+                actor->f48 = 0;
             }
         }
     }
-    obj->pos.z += obj->f48;
-    ((StgMove *)obj)->fix.z = (u32)obj->pos.z << 0x10;
-    if ((u8)obj->fAC != obj->fAD) {
-        func_800322A8((u8 *)obj, (u8)obj->fAC, 0);
+    actor->pos.z += actor->f48;
+    ((StgMove *)actor)->fix.z = (u32)actor->pos.z << 0x10;
+    if ((u8)actor->fAC != actor->fAD) {
+        func_800322A8((u8 *)actor, (u8)actor->fAC, 0);
         return;
     }
-    func_80032488(obj);
+    func_80032488(actor);
 }
 
 /* Decrements f0D of obj; when it reaches 0, or when f08 of the record whose address is in f2C is
