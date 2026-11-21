@@ -1129,6 +1129,10 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle6 r1: st06/text_8010FF90.c 801107A0 actor mode selector, its call in text_8010EE38.c and declaration in st06_decls.h | in progress |
 | farmhits (lane1) | m7-stgsingle6 r1: st03/text.c 801007B4 area lock setup, its call in Stg_entry_setup and the existing PC test double | in progress |
 | farmhits (lane1) | m7-stgsingle6 r1: st0b/text.c 80100D74 Lake Jyun scene effect pair | in progress |
+| farmhits (lane1) | m7-stgsingle6 r1: st08/text.c 801021D8 Uptown area reload callback | in progress |
+| farmhits (lane1) | m7-stgsingle6 r1: st0e/text.c 80100370 Cardon departure controller | in progress |
+| farmhits (lane1) | m7-stgsingle6 r1: st03/text.c 80100F54 Forest scene trigger | in progress |
+| farmhits (lane1) | m7-stgsingle6 r1: st0b/text_80101270.c 80106E4C timed effect emitter with its declaration and two calls | in progress |
 
 ## Coordination point: `game_80037534.c`
 
