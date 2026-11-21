@@ -1150,7 +1150,7 @@ void func_80115430(StgRec *rec) {
         /* MULT/ADDU keep the low word, even for extreme s16 coordinates. */
         value = (u32)dx * (u32)dx + (u32)dz * (u32)dz;
         if (value <= 0x1FFFFF) {
-            direction = func_801160F8(rec);
+            direction = St05_select_adjacent_route_exit(rec);
             if (direction != 4) {
                 rec->f0B = 3;
                 direction = route->direction;
@@ -1253,7 +1253,7 @@ void func_801157E4(StgRec *rec) {
         /* MULT/ADDU keep the low word, even for extreme s16 coordinates. */
         value = (u32)dx * (u32)dx + (u32)dz * (u32)dz;
         if (value <= 0x1FFFFF) {
-            direction = func_801160F8(rec);
+            direction = St05_select_adjacent_route_exit(rec);
             if (direction != 4) {
                 rec->f0B = 3;
                 direction = route->direction;
@@ -1441,7 +1441,7 @@ void func_80115DD8(StgRec *r) {
 /* Four flag bytes: a byte-aligned type so that the copy of D_801004E0 is an lwl/lwr pair. */
 typedef struct { u8 b[4]; } St05Hit4;
 PS1_LAYOUT(St05Hit4, 4);
-extern const St05Hit4 D_801004E0; /* four zero bytes of .rodata, also copied by func_801160F8 */
+extern const St05Hit4 D_801004E0; /* four zero bytes of .rodata, also copied by St05_select_adjacent_route_exit */
 
 /* Picks an eligible route link using the movement mode and player bearing.
  * Clears the temporary blocked-direction mask and returns 4 if no link qualifies. */
@@ -1499,10 +1499,10 @@ clear_flags:
     return direction;
 }
 
-/* Returns a direction 0..3, or 4 for none. Descriptor at f340 holds a byte per direction at +0xC (-1 = no exit); f352 is the current direction. Marks the exits of (f352 - 1) & 3 and (f352 + 1) & 3 in a local
- * 4-byte flag array (initialised from D_801004E0) and counts them in n. Returns 4 when the exit at f352 itself is -1 or n == 0. Otherwise mod = (f30A & 3) % n and returns the first index whose running sum
- * of the flags exceeds mod. */
-s16 func_801160F8(StgRec *r) {
+/* Selects one of the available exits next to the current direction.
+ * The low seed bits choose among them. Returns 4 if the current
+ * direction has no link or neither adjacent exit is usable. */
+s16 St05_select_adjacent_route_exit(StgRec *actor) {
     St05Hit4 hit4 = D_801004E0;
     s16 n; /* n, i, sum and mod stay s16: widening any of them changes the code (9, 19, 6 and 17 listing lines) */
     s16 i; /* asm: `sll v0,a1,16; sra v1,v0,16` narrows the counter (a1/v1) that an addiu steps */
@@ -1512,20 +1512,20 @@ s16 func_801160F8(StgRec *r) {
     u32 k2; /* a second local for the +1 neighbour: sharing k gives it a0 instead of v1 (3 lines) */
     s8 *d; /* the descriptor table, loaded before the f352 read for the last test; the plain expression loads f352 first (9 lines) */
 
-    k = (*(s8 *)&r->f352 - 1) & 3;
+    k = (*(s8 *)&actor->f352 - 1) & 3;
     n = 0;
     /* f340 and f352 are read afresh in each test: caching f340 in a local changes 19 lines and shrinks the function from 348 to 344 bytes */
-    if ((PS1_P(s8, r->f340) + k)[0xC] != -1) { /* PS1-layout: byte +0xC of the descriptor */
+    if ((PS1_P(s8, actor->f340) + k)[0xC] != -1) { /* PS1-layout: byte +0xC of the descriptor */
         hit4.b[k] = 1;
         n = 1;
     }
-    k2 = (*(s8 *)&r->f352 + 1) & 3;
-    if ((PS1_P(s8, r->f340) + k2)[0xC] != -1) { /* PS1-layout */
+    k2 = (*(s8 *)&actor->f352 + 1) & 3;
+    if ((PS1_P(s8, actor->f340) + k2)[0xC] != -1) { /* PS1-layout */
         hit4.b[k2] = 1;
         n += 1;
     }
-    d = PS1_P(s8, r->f340);
-    d += *(s8 *)&r->f352;
+    d = PS1_P(s8, actor->f340);
+    d += *(s8 *)&actor->f352;
     if (d[0xC] == -1) { /* PS1-layout: the low byte of f352 indexes the descriptor table */
         return 4;
     }
@@ -1533,7 +1533,7 @@ s16 func_801160F8(StgRec *r) {
         return 4;
     }
     sum = 0;
-    mod = (r->f30A & 3) % n;
+    mod = (actor->f30A & 3) % n;
     for (i = 0; i < 4; i++) {
         sum = sum + hit4.b[i];
         if (mod < sum) {

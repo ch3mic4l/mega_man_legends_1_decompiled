@@ -2289,15 +2289,15 @@ s32 st11__func_8010139C(StgRec *rec) {
     return __real_st11__func_8010139C(rec);
 }
 FtSt05Direction *ft_hook_st05_direction, *ft_hook_st05_alternate;
-s16 __real_st05__func_801160F8(StgRec *);
+s16 __real_st05__St05_select_adjacent_route_exit(StgRec *);
 s32 __real_st05__St05_select_actor_exit_direction(StgRec *);
-s16 st05__func_801160F8(StgRec *rec) {
-    return ft_hook_st05_direction ? ft_hook_st05_direction(rec) : __real_st05__func_801160F8(rec);
+s16 st05__St05_select_adjacent_route_exit(StgRec *rec) {
+    return ft_hook_st05_direction ? ft_hook_st05_direction(rec) : __real_st05__St05_select_adjacent_route_exit(rec);
 }
 s32 st05__St05_select_actor_exit_direction(StgRec *rec) {
     return ft_hook_st05_alternate ? ft_hook_st05_alternate(rec) : __real_st05__St05_select_actor_exit_direction(rec);
 }
-_Static_assert(FT_SAME_TYPE(st05__func_801160F8, func_801160F8), "route direction type");
+_Static_assert(FT_SAME_TYPE(st05__St05_select_adjacent_route_exit, St05_select_adjacent_route_exit), "route direction type");
 _Static_assert(FT_SAME_TYPE(st05__St05_select_actor_exit_direction, St05_select_actor_exit_direction), "route alternate type");
 
 /* st08 hit handler: preserve the real signatures and forward when inactive. */
