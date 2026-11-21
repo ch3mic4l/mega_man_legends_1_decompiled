@@ -1757,63 +1757,64 @@ void func_8011AD50(ObjHdr *hdr) {
 
 extern s32 D_8012BB18;
 
-/* key = func_8003AC24(0x200000); D_8012BB18 = 0, f1C = key, f08 += 1. */
-void func_8011AD8C(StgRec *r) {
-    s32 key;
+/* Resolves HED key 0x200000 to its model node and resets the texture
+ * scroll counter before advancing to the U scroll step. */
+void St06_init_texture_u_scroll(StgRec *rec) {
+    s32 node;
 
-    key = func_8003AC24(0x200000);
+    node = func_8003AC24(0x200000);
     D_8012BB18 = 0;
-    r->f1C = key;
-    r->f08++;
+    rec->f1C = node;
+    rec->f08++;
 }
 
 s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *func_8002DD1C(u8 *arg0, u32 arg1, s32 arg2);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 
-/* Adds 1 to D_8012BB18. With the descriptor func_8002DC84(words, f1C, 0, 2) it reads 8 entries (func_8002DD1C), adds 1 to bytes 0, 2, 4
- * and 6 of each, or subtracts 0x1F once entry 0's byte 0 is 0xA0 or more (then for every later entry), and writes them back (func_8002DE04).
- * Then the same for 4 entries of func_8002DC84(words, f1C, 1, 2), subtracting when the first pass did. */
-void func_8011ADD0(StgRec *rec) {
-    u8 bytes[8];
-    s32 words[4]; /* func_8002DC84 stores four words (the fourth lands in the frame's unused slot at sp+0x24) */
-    s16 i; /* s16: the asm sign-extends the counter with an sll/sra 0x10 pair before each use (an s32 would shrink 512 -> 456 B) */
-    s16 shifted; /* s16: the asm sign-extends the flag with an sll/sra 0x10 pair (an s32 would shrink 512 -> 504 B) */
+/* Advances the U bytes in eight rows of sublist 0 and four of sublist 1.
+ * If the first U byte reaches 0xA0, subtract 0x1F from both groups instead.
+ * func_8002DC84 provides the row pointers for each sublist. */
+void St06_step_texture_u_scroll(StgRec *rec) {
+    u8 uv[8];
+    s32 descriptor[4]; /* func_8002DC84 stores four descriptor (the fourth lands in the frame's unused slot at sp+0x24) */
+    s16 row; /* s16: the asm sign-extends the counter with an sll/sra 0x10 pair before each use (an s32 would shrink 512 -> 456 B) */
+    s16 wrap_u; /* s16: the asm sign-extends the flag with an sll/sra 0x10 pair (an s32 would shrink 512 -> 504 B) */
 
-    shifted = 0;
+    wrap_u = 0;
     D_8012BB18 += 1;
-    func_8002DC84(words, rec->f1C, 0, 2);
-    for (i = 0; i < 8; i++) {
-        func_8002DD1C(bytes, words[2], i);
-        if (shifted != 0 || (i == 0 && bytes[0] >= 0xA0)) {
-            shifted = 1;
-            bytes[0] -= 0x1F;
-            bytes[2] -= 0x1F;
-            bytes[4] -= 0x1F;
-            bytes[6] -= 0x1F;
+    func_8002DC84(descriptor, rec->f1C, 0, 2);
+    for (row = 0; row < 8; row++) {
+        func_8002DD1C(uv, descriptor[2], row);
+        if (wrap_u != 0 || (row == 0 && uv[0] >= 0xA0)) {
+            wrap_u = 1;
+            uv[0] -= 0x1F;
+            uv[2] -= 0x1F;
+            uv[4] -= 0x1F;
+            uv[6] -= 0x1F;
         } else {
-            bytes[0]++; /* ++ rather than += 1: the loads/adds are scheduled together only in this form */
-            bytes[2]++;
-            bytes[4]++;
-            bytes[6]++;
+            uv[0]++; /* ++ rather than += 1: the loads/adds are scheduled together only in this form */
+            uv[2]++;
+            uv[4]++;
+            uv[6]++;
         }
-        func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)words[2]), i, (s32 *)bytes);
+        func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)descriptor[2]), row, (s32 *)uv);
     }
-    func_8002DC84(words, rec->f1C, 1, 2);
-    for (i = 0; i < 4; i++) {
-        func_8002DD1C(bytes, words[2], i);
-        if (shifted != 0) {
-            bytes[0] -= 0x1F;
-            bytes[2] -= 0x1F;
-            bytes[4] -= 0x1F;
-            bytes[6] -= 0x1F;
+    func_8002DC84(descriptor, rec->f1C, 1, 2);
+    for (row = 0; row < 4; row++) {
+        func_8002DD1C(uv, descriptor[2], row);
+        if (wrap_u != 0) {
+            uv[0] -= 0x1F;
+            uv[2] -= 0x1F;
+            uv[4] -= 0x1F;
+            uv[6] -= 0x1F;
         } else {
-            bytes[0]++;
-            bytes[2]++;
-            bytes[4]++;
-            bytes[6]++;
+            uv[0]++;
+            uv[2]++;
+            uv[4]++;
+            uv[6]++;
         }
-        func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)words[2]), i, (s32 *)bytes);
+        func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)descriptor[2]), row, (s32 *)uv);
     }
 }
 
