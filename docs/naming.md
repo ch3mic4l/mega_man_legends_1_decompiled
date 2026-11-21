@@ -593,6 +593,11 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st19 0x801153DC` | `St19_step_actor_clip_0B` | func | Behaviour (m7-stgsingle5 r1). At `D_8011A3A8[0xA]`, selects clip 0x0B and initializes yaw to -0x200 before the two update branches. |
+| `st19 0x8011551C` | `St19_step_actor_clip_0D` | func | Behaviour (m7-stgsingle5 r1). At `D_8011A3A8[0xC]`, selects clip 0x0D and initializes yaw to -0x300. |
+| `st19 0x80114920` | `St19_step_actor_clip_03_walk_left` | func | Behaviour (m7-stgsingle5 r1). At `D_80119D50[2]`, selects clip 3 and moves left two units after each animation tick. |
+| `st19 0x80115480` | `St19_step_actor_clip_0C` | func | Behaviour (m7-stgsingle5 r1). At `D_8011A3A8[0xB]`, selects clip 0x0C before the two update branches. |
+| `st19 0x80115634` | `St19_step_actor_clip_0F_walk_left` | func | Behaviour (m7-stgsingle5 r1). At `D_8011A3A8[0xE]`, selects clip 0x0F and moves left two units after each animation tick. |
 | `st1a 0x801123AC` | `MainGate_cue_05_step_track_actor_height` | func | Behaviour (m7-stgsingle5 r1). At `D_801321D0[5]`, selects tracks for scene 1 and passes only the vertical motion component to `func_8002FEA4`. |
 | `st1a 0x80112420` | `MainGate_cue_07_step_track_actor_motion` | func | Behaviour (m7-stgsingle5 r1). At `D_801321D0[7]`, selects tracks for scene 1 before the motion and animation updates. |
 | `st1a 0x80101DC0` | `MainGate_cue_group1_02_place_linked_actors` | func | Behaviour (m7-stgsingle5 r1). In `D_8012F580`, group 1 cue 0x02 uses the callback word at 0x8012F6AC. On cue entry, sets both linked actors' positions and fixed-point origins, with yaw 0x9C8 for the first and zero for the second. |
