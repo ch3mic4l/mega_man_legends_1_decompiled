@@ -7632,3 +7632,7 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `D_800808A4` → `Title_scene_kind_handlers` (4 B, data). Title_start_scene installs this one-word list of handler-table addresses at scratchpad +0x58. Its sole word points to Title_scene_motion_handlers; the stage object dispatcher indexes it by kind before selecting the handler by substate.
 - `D_800808A0` → `Title_scene_motion_handlers` (4 B, data). The sole word at 0x800808A0 is the address of Motion_dispatch_object. The kind table at 0x800808A4 points here.
 - `D_800979D8` → `Thread_reopen_pending` (4 B, data). func_80012F78 sets this request before switching to the main thread. The scheduler in func_80012C80 clears it and reopens the running slot with the saved entry address.
+
+### `game_80043F34.c`
+
+- `D_80097EE8` → `Stage_pickup_sprite_radii` (4 B, data). Stage_pickup_update selects one of the four linked bytes (12, 16, 24, 32) by the pickup type at +0xA and stores it in the queued quad at +0x18. The queue renderer func_8002D50C uses the word at +0x18 to offset both projected axes.

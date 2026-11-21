@@ -1224,7 +1224,7 @@ extern u16 D_80097EC0[]; /* four halfword tables of 4 entries, 8 bytes apart (on
 extern u16 D_80097EC2[];
 extern u16 D_80097EC4[];
 extern u16 D_80097EC6[];
-extern u8 D_80097EE8[]; /* per type (byte +0xA): the packet's word +0x18 */
+extern u8 Stage_pickup_sprite_radii[]; /* per pickup type: radius consumed by the effect queue renderer */
 void StgFx_refill_spray_entries(void);
 u32 *func_8002D464(void);
 
@@ -1258,7 +1258,7 @@ void Stage_pickup_update(u8 *rec) {
         packet[5] = uv1 | 0xE0000;
         packet[7] = uv2;
         packet[9] = uv3;
-        packet[6] = D_80097EE8[rec[0xA]];
+        packet[6] = Stage_pickup_sprite_radii[rec[0xA]]; /* PS1-layout: pickup size index at +0xA */
         packet[8] = 0;
     }
 }
