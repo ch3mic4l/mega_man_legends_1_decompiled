@@ -1348,6 +1348,8 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle10 r1: Flutter scene 48 controller 80101CB0 and scene 49 initializer 801021BC in st1b `text.c`, declaration and call site in 801022D4 only | in progress |
 | lane4 | m7-stgsingle10 r1: st14 Lake Ruins group damage and motion state `text_8010CB98.c` 8010DB28 and 8010DEF8, `text_80108290.c` 8010C830 only, and player scene 80111E7C | in progress |
 | lane4 | m7-stgsingle10 r1: st10 `text_80108C68.c` scaled actor init and update 8010ACA4/8010AD74 | in progress |
+| lane4 | m7-stgsingle10 r1: st1a `text_80107D68.c` scene 14 actor 8010BF50/8010C1C8/8010C254 and exact declarations | in progress |
+| lane4 | m7-stgsingle10 r1: st1a `text_8010C530.c` actor cursor wrapper and initialization 8011146C/801115A0 | in progress |
 
 ## Coordination point: `game_80037534.c`
 
