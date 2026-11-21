@@ -51,3 +51,4 @@ St14_test_message_cell_set_flag_5E = 0x80113148; // type:func
 St14_test_message_cell_set_flag_5D = 0x801131A4; // type:func
 St14_test_message_cell_set_flag_6E = 0x801131F0; // type:func
 St14_step_forward_leap = 0x8010D1E4; // type:func
+St14_step_scene_data_1B_load = 0x80100D00; // type:func
