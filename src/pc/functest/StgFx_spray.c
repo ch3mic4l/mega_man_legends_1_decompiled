@@ -6,7 +6,7 @@
  *   - count times: rec = func_80031618() (the 0x48-byte pool allocator, run for real); none: the step is skipped but the angle still grows by step. Else: byte 0 = 5, byte 3 = 0,
  *     byte 2 = 0x86; r = rand() & 0xFF compared unsigned (sltu) with the running sums of the odds bytes from the top (odds >> 24, + byte 2, + byte 1, + byte 0): the first sum above r
  *     picks bucket 0..3, none bucket 4 (which also sets byte 3 = 1); the word +0x44 = the address D_8009A5A0 / 5D0 / 600 / 630 / 660 of the bucket, byte 9 = the bucket.
- *     The 8 bytes of pos to +0x38, r = rand(), type = types[r & 0xF]: byte +0xA = type, +0xC = r & 0xFFF, +0xE = r >> 4, +0x3E = the halfword D_80097E64[type],
+ *     The 8 bytes of pos to +0x38, r = rand(), type = types[r & 0xF]: byte +0xA = type, +0xC = r & 0xFFF, +0xE = r >> 4, +0x3E = the halfword StgFx_spray_scales[type],
  *     +0x2C = (rcos(angle) * (D_80097E9C[type] (signed) + (r & 3))) >> 12, +0x2E = D_80097EA8[type] + (r & 3), +0x32 = +0x36 = 0, +0x34 = 5, +0x30 = (rsin(angle) * (the same
  *     factor)) >> 12; then rand() & 3 picks the word +0x40: 0x606060, 0x8080, 0x20, 0x200000. angle += step after each.
  *
@@ -39,7 +39,7 @@ extern s16 D_80092348[1025]; /* libgte's quarter-wave table: rsin / rcos read it
 #define K(x) (SGN + (x))
 
 #define TAB 0x0008A2B0u    /* D_8008A2B0: rows of 16 type bytes */
-#define TAB_64 0x00097E64u /* D_80097E64 */
+#define TAB_64 0x00097E64u /* StgFx_spray_scales */
 #define TAB_7A 0x00097E7Au /* D_80097E7A */
 #define TAB_9C 0x00097E9Cu /* D_80097E9C */
 #define TAB_A8 0x00097EA8u /* D_80097EA8 */

@@ -85,7 +85,7 @@ A 15-min farm permuter run (job `mn42gcmq`) reached score 105 only with a reused
 
 ### Looked at, not changed
 
-- `func_80013578`: its gap is cc1's scheduler lifting the constant and the call address above the stores (swfix21's figures stand).
+- `Title_toggle_stage`: its gap is cc1's scheduler lifting the constant and the call address above the stores (swfix21's figures stand).
 - `func_80042094`: the original keeps the buttons `+0x11C` in a saved register across the calls; earlier tasks reached 1 line.
 - `func_80060618`: 1,256 B, with a `do { } while (0)` of its own and two 25-min permuter runs behind it.
 - `func_80048A40` and `func_800176A4`: the original stores the four bytes as one word, or copies with a shorter loop; known

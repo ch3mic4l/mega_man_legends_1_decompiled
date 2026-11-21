@@ -6,7 +6,7 @@
 #include "fullmem.h"
 #include "taskrec.h"
 void func_800133D8(TaskStateRec *);
-void func_80013578(u8 *);
+void Title_toggle_stage(u8 *);
 void func_80013420(void);
 void func_800155A4(void);
 void __real_func_80012F78(void (*)(void));
@@ -35,16 +35,16 @@ void functest_func_800133D8(void) {
     }
     FT_CHECK(killed==4);finish("func_800133D8");
 }
-void functest_func_80013578(void) {
+void functest_Title_toggle_stage(void) {
     static const u32 addr[]={0x150003,0xC1B60,0xC1B61,0xC1B92};
     unsigned a,v,killed=0;fm_save(&saved);fm_pattern();entry=func_800155A4;
     for(a=0;a<4;++a)for(v=0;v<256;++v) {
         u8 toggled=(u8)(v^1);ps1ram[addr[a]]=(u8)v;fm_save(&want);
         want.ram[addr[a]]=toggled;want.ram[0xC1B60]=toggled?1:7;want.ram[0xC1B61]=0;want.ram[0xC1B92]=0x80;
-        calls=0;active=1;func_80013578(ps1ram+addr[a]-3);active=0;
+        calls=0;active=1;Title_toggle_stage(ps1ram+addr[a]-3);active=0;
         FT_CHECK(calls==1);check();
         /* Test-before-XOR mutant chooses the wrong stage for 0 and 1. */
         killed+=((v?1:7)!=(toggled?1:7));
     }
-    FT_CHECK(killed==8);finish("func_80013578");
+    FT_CHECK(killed==8);finish("Title_toggle_stage");
 }

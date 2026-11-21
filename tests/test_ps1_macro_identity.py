@@ -444,6 +444,9 @@ SET = [
      "*(u32 *)p0 = ((u32)p1 & 0xFFFFFF) | (n << 24);"),
     ("catPrimLen_const", "void", "void *p0, void *p1", "catPrimLen(p0, p1, 4);",
      "*(u32 *)p0 = ((u32)p1 & 0xFFFFFF) | (4 << 24);"),
+    # setTagLen's PS1 arm (decomp 70ddaca26): both tag fields in one word store, a zero link and the length in the top byte
+    ("setTagLen", "void", "void *p, u32 n", "setTagLen(p, n);", "*(u32 *)p = n << 24;"),
+    ("setTagLen_const", "void", "void *p", "setTagLen(p, 9);", "*(u32 *)p = 9 << 24;"),
 ]
 
 # the m2c mask form of the length store: the tag word read-modified-written, then the command byte
@@ -455,6 +458,18 @@ SET_MASK = [
 ]
 SET_MASK_DIFFERS = {"setPolyFT4", "setSprt", "setTile"}
 
+# setTagLen's two arms (include/psyq/libgpu.h): the PC arm is `setaddr(p, 0), setlen(p, n)`, two bitfield stores that set
+# the same tag word (both fields cover all 32 bits). cc1 does not compile that spelling like the PS1 arm's one word store
+# (measured 2026-11-20, m7-gatefix155: every setting differs), so the arms are a mask-different pair, pinned here: the PS1
+# arm is proved by the SET rows above, and a PS1 function written with the two field stores is not a setTagLen site.
+TAGLEN_PC_ARM = [
+    ("setTagLen", "void", "void *p, u32 n", "setTagLen(p, n);",
+     "((P_TAG *)(p))->addr = (u32)(0), ((P_TAG *)(p))->len = (u32)(n);"),
+    ("setTagLen_const", "void", "void *p", "setTagLen(p, 9);",
+     "((P_TAG *)(p))->addr = (u32)(0), ((P_TAG *)(p))->len = (u32)(9);"),
+]
+TAGLEN_PC_ARM_DIFFERS = {"setTagLen", "setTagLen_const"}
+
 
 def set_pairs(rows, prefix):
     return [Pair(f"{prefix}_{r[0]}", fn(r[1], f"{prefix}_{r[0]}", r[2], r[3]), fn(r[1], f"{prefix}_{r[0]}", r[2], r[4]))
@@ -463,6 +478,7 @@ def set_pairs(rows, prefix):
 
 SET_PAIRS = set_pairs(SET, "set")
 SET_MASK_PAIRS = set_pairs(SET_MASK, "setmask")
+TAGLEN_PC_ARM_PAIRS = set_pairs(TAGLEN_PC_ARM, "pcarm")
 
 PAIRS = P_PAIRS + CLASSIC + MASK_SAME + SET_PAIRS
 LOADER = "src/main/game_80017618.c"
@@ -662,6 +678,14 @@ def test_the_initialiser_mask_forms_that_differ_still_differ(tmp_path, label, co
 
 
 @pytest.mark.parametrize("label,comp,g", SETTINGS, ids=[s[0] for s in SETTINGS])
+def test_the_settaglen_pc_arm_still_differs(tmp_path, label, comp, g):
+    """setTagLen's PC arm (two field stores) compiled by cc1 is not its PS1 arm (one word store): pinned like MASK_DIFFERS.
+    If it becomes identical, the arms could be one definition: update the header comment and move the rows to SET."""
+    bad = compare(tmp_path, label, comp, g, TAGLEN_PC_ARM_PAIRS)
+    assert sorted(n for n, _, _ in bad if n.startswith("f_")) == sorted(f"f_pcarm_{n}" for n in TAGLEN_PC_ARM_DIFFERS)
+
+
+@pytest.mark.parametrize("label,comp,g", SETTINGS, ids=[s[0] for s in SETTINGS])
 def test_the_control_pair_is_reported_different(tmp_path, label, comp, g):
     """A comparator that says "same" for everything would pass the first test: this pair differs on purpose (the two
     steps of addPrim in the other order), so it must be the one and only difference found."""
@@ -740,7 +764,7 @@ def test_the_comparator_reports_a_relocation_only_difference_in_a_helper_and_a_g
 
 
 def test_the_pairs_are_unique_and_cover_every_link_macro():
-    for group in (P_PAIRS, CLASSIC, MASK_SAME + MASK_DIFFERENT, SET_PAIRS, SET_MASK_PAIRS):
+    for group in (P_PAIRS, CLASSIC, MASK_SAME + MASK_DIFFERENT, SET_PAIRS, SET_MASK_PAIRS, TAGLEN_PC_ARM_PAIRS):
         names = [p.name for p in group]
         assert len(names) == len(set(names))
     assert sorted(p.name.split("_", 1)[1] for p in MASK_SAME + MASK_DIFFERENT) == sorted(
@@ -749,6 +773,9 @@ def test_the_pairs_are_unique_and_cover_every_link_macro():
     macros = set(re.findall(r"^#define (\w+)\(", header, re.M))
     covered = {m for m in macros if any(re.search(rf"\b{m}\(", p.a) for p in CLASSIC + SET_PAIRS)}
     assert macros - covered == set(), f"libgpu.h macros without a pair: {sorted(macros - covered)}"
+    # a macro with a PS1 and a PC arm has both proved: the PS1 arm identical (SET), the PC arm pinned (TAGLEN_PC_ARM)
+    assert {r[0] for r in TAGLEN_PC_ARM} <= {r[0] for r in SET}
+    assert all(re.search(r"\bsetTagLen\(", p.a) for p in TAGLEN_PC_ARM_PAIRS)
     p_text = " ".join(p.a for p in P_PAIRS)
     assert re.search(r"\bPS1_P\(", p_text) and re.search(r"\bPS1_A\(", p_text) and re.search(r"\bPS1_FN\(", p_text)
     assert re.search(r"\bPS1_SLLV\(", p_text) and re.search(r"\bPS1_SRAV\(", p_text)

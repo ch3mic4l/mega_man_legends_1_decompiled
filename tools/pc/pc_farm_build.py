@@ -772,6 +772,8 @@ class Build:
             self.show_failure(rec)
             why = " ".join(st[1:]) if st and st[0] == "fail" else f"job {rec.get('state')}, exit {rec.get('exit')}"
             raise BuildFailed(f"{self.rev[:12]}: job {self.job} on {rec.get('node') or '?'}: {why}")
+        if not ok_record(st):                           # a truncated or garbled success record: no verdict, never an index error
+            raise NoVerdict(f"job {self.job} ended OK, but {where} holds an incomplete `ok` status record ({status.strip()[:80]!r})")
         return st, rec
 
     def show_failure(self, rec):
@@ -982,6 +984,11 @@ class Build:
             return f"PASS ({self.rev[:12]}: job {self.job} on {rec.get('node') or '?'}, {cores}, {nprog} programs, build {wall} s wall, peak {peak} MB, fetched {fetched / 1e6:.1f} MB)"
         finally:
             self.finish(verified)
+
+
+def ok_record(st):
+    """job.sh's success line split: `ok PROGRAMS WALL PEAK TIME_PC TIME_SAN`, the first three numbers whole (run() reads all six)."""
+    return len(st) >= 6 and st[0] == "ok" and all(x.isdigit() for x in st[1:4])
 
 
 def no_verdict(why):

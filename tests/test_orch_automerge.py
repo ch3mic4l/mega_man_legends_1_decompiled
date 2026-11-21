@@ -2,6 +2,7 @@
 an untitled tip and an open merge are left alone."""
 import fcntl
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -52,9 +53,17 @@ class Fake:
         return (None, "servbot: refused") if self.launch_fails else (f"j{900 + len(self.launched)}", "")
 
     edit_fails = 0                                            # this many `tip edit`s fail first
+    edit_timeouts = 0                                         # this many `tip edit`s raise a subprocess timeout first (the edit lands)
 
     def set_job(self, tip, job):
         self.edits = getattr(self, "edits", []) + [(tip, job)]
+        self.saved_at_edit = getattr(self, "saved_at_edit", []) + [json.loads(json.dumps(self.retests))]
+        if self.edit_timeouts:
+            self.edit_timeouts -= 1
+            for t in self.failed or []:                       # the edit reached the database; only its reply was lost
+                if t["id"] == tip:
+                    t["job"] = job
+            raise subprocess.TimeoutExpired(["servbot", "tip", "edit"], 60)
         if self.edit_fails:
             self.edit_fails -= 1
             return False, "servbot: database is locked"
@@ -232,16 +241,17 @@ def test_an_unattached_replacement_is_pending_and_counted_only_once_the_retry_at
     sh, said = nv_shell(), []
     sh.edit_fails = 2                                         # the first attachment and its first retry fail
     am.retest(sh, "mml", say=said.append)
-    assert sh.retests == {"t9": {"jobs": [], "pending": "j901", "said": False}} and "kept as pending" in said[-1]
+    assert sh.retests == {"t9": {"jobs": [], "pending": {"job": "j901", "src": "j100", "rev": "1" * 40}, "said": False}} and "kept as pending" in said[-1]
     am.retest(sh, "mml", say=said.append)                    # the tip is still on j100: attach again, launch nothing
-    assert len(sh.launched) == 1 and sh.retests["t9"]["pending"] == "j901" and "failed again" in said[-1]
+    assert len(sh.launched) == 1 and sh.retests["t9"]["pending"] == {"job": "j901", "src": "j100", "rev": "1" * 40} and "failed again" in said[-1]
     am.retest(sh, "mml", say=said.append)                    # the retry is accepted: counted now, once
     assert len(sh.launched) == 1 and sh.edits == [("t9", "j901")] * 3
     assert sh.retests == {"t9": {"jobs": ["j901"], "said": False}} and "attached the pending retest j901 (1/3)" in said[-1]
     sh.edit_fails = 99                                        # every later attachment fails: three polls launch one job only
     for _ in range(3):
         assert am.retest(sh, "mml", say=said.append) is None
-    assert len(sh.launched) == 2 and sh.retests["t9"] == {"jobs": ["j901"], "pending": "j902", "said": False}
+    assert len(sh.launched) == 2 and sh.retests["t9"] == {"jobs": ["j901"], "pending": {"job": "j902", "src": "j100", "rev": "1" * 40},
+                                                          "said": False}
 
 
 def test_a_pending_replacement_found_attached_is_counted_then_judged():
@@ -250,6 +260,42 @@ def test_a_pending_replacement_found_attached_is_counted_then_judged():
     ev = am.retest(sh, "mml", say=lambda m: None)             # j100 is the pending one, attached and ended: 3/3, so the event
     assert ev.startswith("AUTOMERGE tip t9 (swfix 111111111) test j100: NO VERDICT 4 times")
     assert sh.retests["t9"] == {"jobs": ["j1", "j2", "j100"], "said": True} and not getattr(sh, "launched", [])
+
+
+def test_the_pending_retest_is_saved_before_the_edit_and_a_timed_out_edit_is_attached_next_poll():
+    sh, said = nv_shell(), []
+    sh.edit_timeouts = 1                                      # the edit lands, its reply times out
+    assert am.retest(sh, "mml", say=said.append) is None      # the timeout never escapes the polling loop
+    assert sh.saved_at_edit[0] == {"t9": {"jobs": [], "pending": {"job": "j901", "src": "j100", "rev": "1" * 40}, "said": False}}
+    assert "kept as pending" in said[-1] and "TimeoutExpired" in said[-1]
+    sh.failed[0]["job"] = "j100"                              # a lost edit: the tip still names j100, so the next poll attaches j901
+    assert am.retest(sh, "mml", say=said.append) is None
+    assert len(sh.launched) == 1 and sh.edits == [("t9", "j901")] * 2 and sh.retests["t9"] == {"jobs": ["j901"], "said": False}
+    sh = nv_shell()
+    sh.edit_timeouts = 2                                      # the retry's reply times out too: still pending, nothing launched
+    am.retest(sh, "mml", say=lambda m: None)
+    sh.failed[0]["job"] = "j100"
+    am.retest(sh, "mml", say=said.append)
+    assert len(sh.launched) == 1 and "failed again" in said[-1] and sh.retests["t9"]["pending"]["job"] == "j901"
+    am.retest(sh, "mml", say=said.append)                    # the retry's edit landed (the tip names j901, NO VERDICT): counted, no edit
+    assert sh.retests["t9"]["jobs"] == ["j901"] and "pending" not in sh.retests["t9"] and len(sh.edits) == 2
+
+
+def test_a_pending_retest_is_dropped_once_the_tip_names_another_job_or_revision():
+    sh, said = nv_shell(), []
+    sh.retests = {"t9": {"jobs": [], "pending": {"job": "j777", "src": "j100", "rev": "1" * 40}, "said": False}}
+    sh.failed[0]["job"], sh.jobs = "j850", {"j850": dict(JOB, id="j850")}   # someone pointed the tip at j850 (NO VERDICT too)
+    am.retest(sh, "mml", say=said.append)
+    assert "dropped" in said[0] and sh.edits == [("t9", "j901")]             # never edited back to j777; j850 is retested afresh
+    assert sh.retests["t9"] == {"jobs": ["j901"], "said": False}
+    sh, said = nv_shell(), []                                 # the same job id but another revision: superseded as well
+    sh.retests = {"t9": {"jobs": [], "pending": {"job": "j777", "src": "j100", "rev": "2" * 40}, "said": False}}
+    am.retest(sh, "mml", say=said.append)
+    assert "dropped" in said[0] and ("t9", "j777") not in sh.edits
+    sh = nv_shell()                                           # the old bare-id form has no source: attached as before
+    sh.retests = {"t9": {"jobs": [], "pending": "j777", "said": False}}
+    am.retest(sh, "mml", say=lambda m: None)
+    assert sh.edits == [("t9", "j777")] and sh.retests["t9"] == {"jobs": ["j777"], "said": False}
 
 
 def test_dry_run_launches_nothing():

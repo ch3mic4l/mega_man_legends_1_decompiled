@@ -110,7 +110,7 @@ per row for measurement/history screening, separate from the fresh work above.
 | func_8001246C / main/game | ASM: 30 / 150 | original 1228 | Fresh miss above; D1 measurement retained no setting. |
 | func_80012A5C / main/game | ASM: 9 / 45 | original 360 | Fresh miss above; rodata dependency remains. |
 | func_80011C90 / main/game | 59 / 1934 | 620 / 628 | Untried: D1 volatile frame-count/file-cut blocker; mainfix1, mainretry3, prior solsw20/43. |
-| func_800123FC / main/game | 7 / 340 | 36 / 40 | Untried: same D1 counter addressing; no compiler approval for this function. |
+| Frame_vsync_cb / main/game | 7 / 340 | 36 / 40 | Untried: same D1 counter addressing; no compiler approval for this function. |
 | func_80012BC4 / main/game | 29 / 1445 | 192 / 188 | Untried: TCB/gp allocation and reload; cursors, kernel-base forms and named initial status already measured in mainretry3 and prior solsw9. |
 | func_800131FC / main/game | 7 / 35 | 112 / 112 | Untried: parked zero-index local remains refused; direct, task-pointer, const-table and goto forms already logged in mainretry1, retry3a and prior solsw9. |
 | func_800133D8 / main/game | 9 / 345 | 52 / 64 | Untried: D1 absolute-store boundary; mainfix1/mainretry3, prior solsw20/43. |
@@ -130,7 +130,7 @@ The exact-family census was filtered by (unit, function), not function name
 alone. In particular st1a func_80105DA0 is not the owned st12 function.
 No family has a second member inside this pool. No copy was edited.
 
-- main func_800123FC, 40 B: logo Logo_vsync_cb.
+- main Frame_vsync_cb, 40 B: logo Logo_vsync_cb.
 - st12 func_80105DA0, 472 B: st03 Stg_intro_step, st08 func_80108D18,
   st10 Stg_intro_step, st13 func_80110E1C, st1b Stg_intro_step.
 - st12 func_80106F28, 424 B: st03 func_8011137C, st05 func_80123878,
