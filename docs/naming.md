@@ -3594,6 +3594,10 @@ add rows of the table above here.
 | `st08 0x80101604` | `Stg_step_score_round` | func | st08 `func_801018CC` case 5, 900-frame cutoff, type-8 spawns and pad masks |
 | `st08 0x80101798` | `Stg_spawn_score_scene_objects` | func | st08 `func_801018CC` cases 0 and 11, pool types 8, 0x21 and 0x1F |
 | `st08 0x80100788` | `Stg_step_area_entry_requests` | func | st08 area records D_80112FC8 through D_801130A0, callback at +8; `func_80100724` fills stage and entry request |
+| `st08 0x80110150` | `Stg_spawn_trial_round_objects` | func | st08 `Stg_step_timed_trial` case 8 and `func_801104C8`, spawn set D_80114374 indexed by round |
+| `st08 0x8010C268` | `Stg_step_launched_scene_object` | func | st08 D_801140C0[3], after `func_8010C0E4` sets velocity |
+| `st08 0x8010C544` | `Stg_spawn_trial_split_object` | func | st08 `func_8010C784` split branch, source and new type-0x26 objects launched to opposite sides |
+| `st08 0x801104C8` | `Stg_step_trial_start` | func | st08 D_80114394[0], before `Stg_step_timed_trial`; waits for player and then starts round |
 | `st09 0x80111218` | `Stg_turn_to_box_midpoint` | func | behaviour (m7-remh0 r1, MATCHING): chooses a box midpoint from the facing/player turn test, derives a twelve-frame yaw step, then turns and marks the sub-record complete. Locals `rec`, `turn_state`, `player`, `goal`; box tables and shared fields retain offset names. |
 | `st0d 0x8010390C` | `Stg_step_scene_animation` | func | behaviour (m7-remh0 r1, MATCHING): advances the animation script against the scene phase/tick, applies movement and yaw, and selects the next script. Locals `fixed_step`, `position_step`, `scene_tick` describe their values; actor identity, script tables and shared fields retain offset names. |
 | `st0f 0x80103A74` | `Stg_step_player_turn_sequence` | func | behaviour (m7-remh0 r1, MATCHING): turns toward the player, waits for the scene camera, turns back toward the saved sub-record yaw, and restores player flags. `pl` becomes `player`; `rec`, `sub`, `turn`, `phase` already describe their roles. Actor identity and shared fields retain offset names. |

@@ -48,3 +48,7 @@ Stg_step_timed_trial = 0x801105AC; // type:func
 Stg_step_score_round = 0x80101604; // type:func
 Stg_spawn_score_scene_objects = 0x80101798; // type:func
 Stg_step_area_entry_requests = 0x80100788; // type:func
+Stg_spawn_trial_round_objects = 0x80110150; // type:func
+Stg_step_launched_scene_object = 0x8010C268; // type:func
+Stg_spawn_trial_split_object = 0x8010C544; // type:func
+Stg_step_trial_start = 0x801104C8; // type:func
