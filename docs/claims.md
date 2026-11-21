@@ -1320,6 +1320,9 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle6 r1: st05/text.c 8010105C title display actor turn | in review: rename and source evidence in docs/naming.md |
 | lane4 | m7-stgsingle10 r1: st17/text_8010C36C.c 80113EC8 and 80113FBC, sphere effect steps | in progress |
 | lane4 | m7-stgsingle10 r1: st1e/text.c 80101E28 and its declaration in text_80102AFC.c, epilogue rotation step | in progress |
+| lane4 | m7-stgsingle10 r1: st19/text_801106C4.c 801109C0 and 80110AC0, Old City player cue records | in progress |
+| lane4 | m7-stgsingle10 r1: st1a/text_80127AE4.c 80129670, timed panel motion step | in progress |
+| lane4 | m7-stgsingle10 r1: st17/text_801039E0.c 80104F38 and 80104F98, type 0x1A effect group and dispatcher, with its existing PC fixture | in progress |
 
 ## Coordination point: `game_80037534.c`
 
