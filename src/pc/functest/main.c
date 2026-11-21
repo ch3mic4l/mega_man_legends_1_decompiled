@@ -450,7 +450,7 @@ static const struct {
     {"st0a_Stg_timed_retreat_step", functest_st0a_Stg_timed_retreat_step},
     {"st0a_Stg_launch_from_third_point", functest_st0a_Stg_launch_from_third_point},
     {"st11_func_80106D00", functest_st11_func_80106D00},
-    {"st10_func_801080E8", functest_st10_func_801080E8},
+    {"st10_Stg_launch_from_third_point", functest_st10_Stg_launch_from_third_point},
     {"st0c_Stg_launch_from_third_point", functest_st0c_Stg_launch_from_third_point},
     {"st0a_func_801056F0", functest_st0a_func_801056F0},
     {"st0a_Stg_entry_setup", functest_st0a_Stg_entry_setup},
