@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, scratchpad offsets, grid geometry and expected values derived by hand. */
 /* Equivalence test of the FUNCTIONAL `func_80040818` (src/main/game_8003BE40.c): the ledge step of an actor record (stage rung of `build/pc/fncov/default.json`;
- * the first of func_800400B8's three asm helpers). The asm is read from func_80040818.s of the matching build's split. R is the record in `ps1ram`:
+ * the first of Actor_action_check_jump_transitions's three asm helpers). The asm is read from func_80040818.s of the matching build's split. R is the record in `ps1ram`:
  *
  *   - the 8 bytes R+0x14..0x1B are copied to a probe point b2 on the stack and from there to b1 (two 8-byte copies, each loaded before the stores);
  *   - R+0x74 (signed byte) zero, or the halfword R+0x46 not above 0: return 0; y = the halfword R+0x16; V = the word R+0x78 (a PS1 address of six halfwords);

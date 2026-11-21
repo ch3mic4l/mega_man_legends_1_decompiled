@@ -2024,26 +2024,25 @@ void Actor_action_hold_saved_pose(u8 *rec) {
     }
 }
 
-/* Entry 0x10 of the action table D_80089FA4: Actor_action_step (the per-frame step of a player record) runs D_80089FA4[+9] after the collision update, so this one runs while the action
- * byte +9 is 0x10. The position in the table is the evidence; the action's purpose is not known, so the name stays func_.
- * By the step byte +0xA: step 0 starts animation 0x30, step 2 animation 0x31 (each moves on to the next step); step 3 ends the action (bytes +9 and +0xA cleared) when the signed byte
- * +0xA7 is -1; step 1 does nothing. */
-void func_8003F3E8(u8 *rec) {
-    switch (rec[0xA]) { /* PS1-layout: the action step byte +0xA of the actor record */
+/* Action 0x10 requests animations 0x30 and 0x31 in phases 0 and 2.
+ * Phase 3 returns to idle once the animation byte at +0xA7 is -1.
+ * The action's purpose is still unknown. */
+void func_8003F3E8(u8 *actor) {
+    switch (actor[0xA]) { /* PS1-layout: the action step byte +0xA of the actor record */
     case 0:
-        Actor_anim_request(rec, 0x30, 0, 1);
-        rec[0xA]++; /* PS1-layout */
+        Actor_anim_request(actor, 0x30, 0, 1);
+        actor[0xA]++; /* PS1-layout */
         break;
     case 1:
         break;
     case 2:
-        Actor_anim_request(rec, 0x31, 0, 1);
-        rec[0xA]++; /* PS1-layout */
+        Actor_anim_request(actor, 0x31, 0, 1);
+        actor[0xA]++; /* PS1-layout */
         break;
     case 3:
-        if ((s8)rec[0xA7] == -1) { /* PS1-layout */
-            rec[9] = 0; /* PS1-layout */
-            rec[0xA] = 0; /* PS1-layout */
+        if ((s8)actor[0xA7] == -1) { /* PS1-layout */
+            actor[9] = 0; /* PS1-layout */
+            actor[0xA] = 0; /* PS1-layout */
         }
         break;
     }
@@ -2379,17 +2378,18 @@ void Actor_action_choose_by_facing(u8 *rec) {
 }
 #undef H16
 
-/* An action starter of an actor record (PS1-layout: the bytes +9, +0xA and +0x44A, the halfwords +0xA, +0x11C and +0x134): when the mode byte +0xA is below 3 and the held buttons (+0x11C) do not meet the mask at +0x134, clears the byte +0x44A, requests
- * sound 0x8F and, unless Actor_try_jump starts an action, sets the mode byte +9 and the halfword +0xA to 0. */
-void func_8003FDA8(u8 *rec) {
-    u16 held = *(u16 *)(rec + 0x11C); /* PS1-layout */
+/* Before phase 3 of steering, releasing the held steering mask clears
+ * the modifier counter and plays sound 0x8F. If a jump cannot start,
+ * return the actor to idle. */
+void Actor_action_check_steer_release(u8 *actor) {
+    u16 held_buttons = *(u16 *)(actor + 0x11C); /* PS1-layout */
 
-    if (rec[0xA] < 3 && (held & *(u16 *)(rec + 0x134)) == 0) { /* PS1-layout */
-        rec[0x44A] = 0; /* PS1-layout */
+    if (actor[0xA] < 3 && (held_buttons & *(u16 *)(actor + 0x134)) == 0) { /* PS1-layout */
+        actor[0x44A] = 0; /* PS1-layout */
         func_8001A008(0x8F, 0, 0);
-        if (Actor_try_jump(rec) == 0) {
-            rec[9] = 0; /* PS1-layout */
-            *(s16 *)(rec + 0xA) = 0; /* PS1-layout */
+        if (Actor_try_jump(actor) == 0) {
+            actor[9] = 0; /* PS1-layout */
+            *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
         }
     }
 }
@@ -2464,13 +2464,14 @@ void Actor_action_choose_after_side_step(u8 *actor) {
 }
 
 s32 func_80040818(u8 *rec);
-s32 func_80040710(u8 *rec);
+s32 Actor_try_sideways_leap_from_jump(u8 *actor);
 
-/* An action handler of an actor record (PS1-layout; D_80089FF8 entries 7 and 8): when func_80040818 answers 0, and the mode byte +0x74 is not 0, or +0xA is
- * not 1, or func_80040710 answers 0, and the byte +0x112 is not 2, starts Actor_try_weapon_request(rec, 2). func_80040818 takes the record too (a0 is still it). */
-void func_800400B8(u8 *rec) {
-    if (func_80040818(rec) == 0 && (*(s8 *)(rec + 0x74) != 0 || rec[0xA] != 1 || func_80040710(rec) == 0) && *(s8 *)(rec + 0x112) != 2) {
-        Actor_try_weapon_request(rec, 2);
+/* Jump follow-up for actions 7 and 8. Try the ledge transition first.
+ * Phase 1 on the ground may start a sideways leap. Otherwise try weapon
+ * request 2 when the facing byte permits it. */
+void Actor_action_check_jump_transitions(u8 *actor) {
+    if (func_80040818(actor) == 0 && (*(s8 *)(actor + 0x74) != 0 || actor[0xA] != 1 || Actor_try_sideways_leap_from_jump(actor) == 0) && *(s8 *)(actor + 0x112) != 2) { /* PS1-layout */
+        Actor_try_weapon_request(actor, 2);
     }
 }
 
@@ -2762,21 +2763,21 @@ s32 Actor_try_jump_with_recovery(u8 *actor) {
     return 0;
 }
 
-/* With a = the halfword at +0x128, b = the one at +0x12A and m = the halfword at +0x11C masked with a | b: m == a sets the mode byte +9 to 9 and the
- * halfword +0xA to 0 and answers 1; else m == b sets +9 to 9 and +0xA to 0x100 and answers 1; else 0. */
-s32 func_80040710(u8 *rec) {
-    u16 a = *(u16 *)(rec + 0x128);
-    u16 b = *(u16 *)(rec + 0x12A);
-    u16 m = *(u16 *)(rec + 0x11C) & (a | b);
+/* Select the left or right sideways leap when the masked steering input
+ * equals the left or right direction mask. Return 1 when the action starts. */
+s32 Actor_try_sideways_leap_from_jump(u8 *actor) {
+    u32 left = *(u16 *)(actor + 0x128); /* PS1-layout */
+    u32 right = *(u16 *)(actor + 0x12A); /* PS1-layout */
+    u32 steer_buttons = *(u16 *)(actor + 0x11C) & (left | right); /* PS1-layout */
 
-    if (m == a) {
-        rec[9] = 9;
-        *(s16 *)(rec + 0xA) = 0;
+    if (steer_buttons == left) {
+        actor[9] = 9; /* PS1-layout */
+        *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
         return 1;
     }
-    if (m == b) {
-        rec[9] = 9;
-        *(s16 *)(rec + 0xA) = 0x100;
+    if (steer_buttons == right) {
+        actor[9] = 9; /* PS1-layout */
+        *(s16 *)(actor + 0xA) = 0x100; /* PS1-layout */
         return 1;
     }
     return 0;
