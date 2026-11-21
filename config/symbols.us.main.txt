@@ -399,3 +399,4 @@ Stage_pickup_handlers = 0x8008A6A8;
 Title_scene_environment = 0x800808A8;
 Title_scene_kind_handlers = 0x800808A4;
 Title_scene_motion_handlers = 0x800808A0;
+Thread_reopen_pending = 0x800979D8;

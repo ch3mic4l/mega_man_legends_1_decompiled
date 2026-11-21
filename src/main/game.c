@@ -84,7 +84,7 @@ void Pad_double_tap_update(PadState *pad);
 
 void Pad_double_tap_button(PadState *pad, s32 mask, s32 i);
 
-extern s32 D_800979D8;
+extern s32 Thread_reopen_pending;
 extern u32 D_801F8300[]; /* one word, the address of a ThreadSlot; incomplete array keeps absolute addressing */
 extern s32 D_80097864; /* the debug flag; at gp itself */
 extern GameDB D_800C0C48[]; /* the two display buffers */
@@ -585,7 +585,7 @@ typedef void ThreadFn(void);
 
 /* One pass over the four thread slots: run each one that is ready (state 2, 4 or 0x7F) or whose wait is over
  * (state 1 counts val down). After a slot ran, a pending restore re-installs the VSync callback, and a pending
- * reopen request (D_800979D8, from func_80012F78) closes the slot's thread and opens it again on D_80098158.
+ * reopen request (Thread_reopen_pending, from func_80012F78) closes the slot's thread and opens it again on D_80098158.
  * The running-slot word is reached through its address (CURRENT_SLOT_WORD) at every use but the first two (other forms: 28 differing lines).
  * Proposed name: Thread_slots_run. */
 void func_80012C80(void) {
@@ -625,8 +625,8 @@ void func_80012C80(void) {
             VSyncCallback(Frame_vsync_cb);
             SLOT_NOW()->restore = 0;
         }
-        if (D_800979D8 != 0) {
-            D_800979D8 = 0;
+        if (Thread_reopen_pending != 0) {
+            Thread_reopen_pending = 0;
             EnterCriticalSection();
             CloseTh(SLOT_NOW()->handle);
             SLOT_NOW()->handle = OpenTh(PS1_FN(ThreadFn, D_80098158), SLOT_NOW()->sp, SLOT_NOW()->gp);
@@ -679,10 +679,10 @@ void Thread_close_slot(s32 slot_index) {
     ExitCriticalSection();
 }
 
-/* Asks the thread scheduler to reopen the running thread on `fn` (D_80098158 = fn, reopen request D_800979D8 = 1; func_80012C80 acts on it) and switches to the main thread. */
+/* Asks the thread scheduler to reopen the running thread on `fn` (D_80098158 = fn, reopen request Thread_reopen_pending = 1; func_80012C80 acts on it) and switches to the main thread. */
 void func_80012F78(void (*fn)(void)) {
     D_80098158 = PS1_FN_ADDR(fn); /* a code address: the R4 table's PS1 address of the native function (PS1: the address itself) */
-    D_800979D8 = 1;
+    Thread_reopen_pending = 1;
     ChangeTh(TH_HANDLE(0));
 }
 
