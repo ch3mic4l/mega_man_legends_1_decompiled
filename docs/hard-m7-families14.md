@@ -32,7 +32,7 @@ Farm permuter: one run, 16 cores, 4,500 s, 690k iterations, base = the 6-line dr
 
 Next ideas: let `s` be assigned at its first use inside each mode block (so the address is first computed from `arg0` and `s` is a later copy), or make `s` a union / second parameter-like local assigned from an expression with a side effect-free cast chain; a permuter run on the mode-1 block alone (smaller, faster per iteration), keeping `pad[14]` out of it.
 
-### Left: the 804 B family (`st0c:Stg_turning_actor_fire_burst`, 3 more copies), 40 differing lines
+### Left: the 804 B family (`st0c:func_80106FAC`, 3 more copies), 40 differing lines
 
 An object spawner: `pl = (PL_WORK *)D_800B51B0`, a byte counter at `+0xAC` selects the object spawned through `func_80031518` (copied from `s = arg0 + 0x2E8`) and the effect spawned through `func_80031618`; a `func_80030EE8(u8 *, StgPos *, s32)` prototype was needed. 40 lines at the first fresh draft, mostly scheduling and a few register swaps. Farm permuter: one run, 12 cores, 4,200 s, 635k iterations: best score 830 from a base of 2,165 (about a 60% reduction, still far from 0; the output is in the lane's scratchpad only). Nothing was committed.
 

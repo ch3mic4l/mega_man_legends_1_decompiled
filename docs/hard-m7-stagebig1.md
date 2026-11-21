@@ -56,7 +56,7 @@ as `Shl05Motion` in shl_05) in place of the `rec + 0x1C` / `rec + 0x14` casts. S
 
 ### 920 B (st09 `func_801174E0`, st0e `func_8010E424`, st11 `func_801090A8`, st14 `func_80112868`): MATCH
 
-All four copies are MATCHING now (plain C, the functest `st14_Stg_vram_strip_scroll` kept: it runs all four). Two changes
+All four copies are MATCHING now (plain C, the functest `st14_func_80112868` kept: it runs all four). Two changes
 made the 892 B FUNCTIONAL body match:
 - the scratchpad cursor word is read and written in place, `*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70))`, with no
   `u32 *` local; the target computes `0x1F800070` again after the first half (no common pointer across the two
@@ -149,6 +149,6 @@ Lines off on the base tree (census above); none had a by-hand pass this round.
    sign-extends each result). Permuter not needed.
 7. 804 B (st0a `func_8010A02C` + 3 copies): 255 lines, 1248/804.
    **stagebig2 r1: MATCH** in all four copies (committed dabee1bae, lint fixes 944bbb804, naming b60a4d027; functest
-   `st0a_Stg_turning_actor_fire_burst` 2305 checks PASS). What fixed it: no memcpy locals, the record fields go straight to the callees,
+   `st0a_func_8010A02C` 2305 checks PASS). What fixed it: no memcpy locals, the record fields go straight to the callees,
    and the +0x2E8 tail is typed as `StgBurstTail` (from the old st0c FUNCTIONAL). One NEEDED reread of `shot->pos`
    (cached in a local it is 39 differing lines). Permuter not needed.

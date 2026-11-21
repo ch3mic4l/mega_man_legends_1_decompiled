@@ -23,7 +23,7 @@ The 820 B source carried two `formlint` PLAIN MATCHES (`(u16)` casts of the chil
 `sub->u38.link`: a local copy gives 752 B against 820 B, 47 differing lines); both were fixed in the source and the copy. The extentlint shift
 casts in that function came with the touch.
 
-### 2. The 544 B family (`st0a:Stg_turning_actor_throw_fragments`, copies in `st0c`, `st10`, `st11`)
+### 2. The 544 B family (`st0a:func_8010A8B8`, copies in `st0c`, `st10`, `st11`)
 
 An actor step that throws two fragments. m2c's goto form is the clue: `func_8002FFC4` is called from **four** sites (two arms of the height, each with
 its two side offsets), the compiler cross-jumps their tail. Written with one call and a computed offset it is 512 B; with the offset as a ternary
@@ -31,7 +31,7 @@ argument 540 B. What matched: four explicit calls, the height as an `s16` local 
 loop on an `s8` counter (the `for` form hoists `i - 1` into the delay slot of the pool-null test). The fragment's `pos` / `fix` words go through
 `StgMove` so the 12-byte `fix` argument of `func_8002FFC4` is a real object (extentlint).
 
-### 3. The 180 B family (`st0a:Stg_homing_orb_fade`, copies in `st0b`, `st17`, `st19`)
+### 3. The 180 B family (`st0a:func_80110878`, copies in `st0b`, `st17`, `st19`)
 
 Matched after a farm permuter run (10 min, 94,463 iterations) showed the right operand order: the colour word is
 `0x2E000000 | (c << 16) | ((g & 0xFF) << 8) | c` with `c` a `u8` and `g` an `s32` masked where it is used. As a `u8`, `g` makes gcc fold

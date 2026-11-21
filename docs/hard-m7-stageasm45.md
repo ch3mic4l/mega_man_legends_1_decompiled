@@ -68,7 +68,7 @@ All 58 FUNCTIONAL functions were measured with `tools/diff.py FUNC --unit UNIT -
 | st14 `func_8010F7BC` | 0 | 204 / 204 | FUNCTIONAL | excluded: single-use held pointer D7 (`hard-m7-devsweep2.md:292`) |
 | st14 `func_801107AC` | 0 | 244 / 244 | FUNCTIONAL | excluded: active family `st05:func_80122764`, `st09:func_80113878`, `st0a:func_80112638`, `st0b:func_80111558`, `st13:func_80102C7C` |
 | st14 `func_801115E0` | 75 | 728 / 772 | FUNCTIONAL | excluded: active family `st05:func_8012478C` |
-| st14 `func_80112868` | 124 | 740 / 920 | FUNCTIONAL | excluded: active family `st09:Stg_vram_strip_scroll`, `st11:Stg_vram_strip_scroll` |
+| st14 `func_80112868` | 124 | 740 / 920 | FUNCTIONAL | excluded: active family `st09:func_801174E0`, `st11:func_801090A8` |
 | st14 `Stg_test_flag529_scene_zero` (was `func_801132F4`) | 4 | 56 / 60 | FUNCTIONAL | eligible; existing independent functest |
 
 ## Retry figures

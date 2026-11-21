@@ -27,7 +27,7 @@ No expected result is obtained by calling a sibling implementation.
 | Test | Covered members after this task | Restored checks | Compiled hand mutant killed |
 |---|---|---|---|
 | `st14_func_801059A8` | st14 + st0e | 917 | st0e saturated brightness 16 to 15: 6 failed checks |
-| `st14_Stg_vram_strip_scroll` | st14 + st0e | 601 | st0e direction predicate inverted: 30 failed checks |
+| `st14_func_80112868` | st14 + st0e | 601 | st0e direction predicate inverted: 30 failed checks |
 | `st0a_Stg_actor_shadow_step` | st0a + st06 | 20,889 | st06 collision unconditionally enabled: 420 failed checks |
 | `st0a_func_80110AC4` | st0a + st0b + st17 + st19 | 561 | st19 open upper time bound made inclusive: 18 failed checks |
 | `st0a_func_80110D60` | st0a + st0b + st17 + st19 | 5,121 | st19 terminal active-count decrement made increment: 4 failed checks |
