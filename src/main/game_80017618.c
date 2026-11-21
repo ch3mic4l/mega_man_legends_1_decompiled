@@ -244,26 +244,27 @@ void func_800178FC(void) {
     LoadImage(&D_80097A30, D_800B1168 + 0x2000);
 }
 
-/* For each of the first 0x2000 halfwords of the image at D_800B1168 (0x4000 bytes): a nonzero one that is exactly 0x8000 becomes 0, the
- * others get bit 15 set. */
+/* Stage_main_step prepares the 0x4000-byte image at D_800B1168 for upload.
+ * Pixels 0 and 0x8000 end up zero. All other pixels get bit 15 set.
+ * The upload reads two 0x2000-byte blocks from the same buffer. */
 void func_80017944(void) {
-    s32 i = 0x2000;
-    s32 bit = 0x8000;
-    u16 *p = (u16 *)D_800B1168;
-    u16 v; /* NEEDED: u32 14 differing lines, 76 against 80 B; s32 14 lines (formlint) */
+    s32 pixel_index = 0x2000;
+    s32 mask_bit = 0x8000;
+    u16 *pixels = (u16 *)D_800B1168;
+    u16 pixel; /* NEEDED: u32 14 differing lines, 76 against 80 B; s32 14 lines (formlint) */
 
     do {
-        v = *p;
-        if (v != 0) {
-            if (v == bit) {
-                *p = 0;
+        pixel = *pixels;
+        if (pixel != 0) {
+            if (pixel == mask_bit) {
+                *pixels = 0;
             } else {
-                *p = v | 0x8000;
+                *pixels = pixel | 0x8000;
             }
         }
-        i++;
-        p++;
-    } while (i < 0x4000);
+        pixel_index++;
+        pixels++;
+    } while (pixel_index < 0x4000);
 }
 
 extern u8 D_800AD168[], D_80098B70[]; /* extents unknown; incomplete arrays preserve absolute addressing */
@@ -1547,9 +1548,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019DE0);
 #endif
 
 
-/* Makes entry `index` of the table D_800821F8 the current one (D_800AD15C). */
-void func_80019F94(s32 index) {
-    D_800AD15C[0] = PS1_A(&D_800821F8[index]);
+/* Stage_main_step supplies the current stage's reverb preset index.
+ * Store that record's PS1 address in the sound control's reverb field.
+ * The mixer reads the four-byte record from this address. */
+void Sound_select_reverb_preset(s32 preset_index) {
+    D_800AD15C[0] = PS1_A(&D_800821F8[preset_index]);
 }
 
 /* Sets bit 0x800 of D_80098958 and calls the stage's hook D_800823A0[Game_stage] with 0 when it has one. */
@@ -3419,7 +3422,10 @@ s32 func_8001D878(void) {
     return D_80098AB8[0] & 0x20;
 }
 
-void func_8001D888(s32 arg0) { /* the one caller passes 1; unused */
+/* Title and stage loading hand control back to the main thread while
+ * CD requests remain queued. The caller-supplied mode is unused; both
+ * 0 and 1 take the same path. */
+void Cd_yield_until_idle(s32 unused_mode) {
     while (Cd_is_busy() != 0) {
         func_80012E98(1);
     }
@@ -3452,19 +3458,21 @@ extern s32 D_800BE438[16];
 extern s32 D_800989F8, D_800989FC, D_80098A00;
 extern u8 D_800C4C48[]; /* the record func_8001DDE4 sets up, 0x60+ bytes (PS1-layout); its first word is cleared here */
 
-/* mode 0 also clears the 16 words at D_800BE438; always clears the first word of the record D_800C4C48 and the words D_800989F8, D_800989FC and D_80098A00. */
+/* After stage initialization, clear the scene transition's first word
+ * and three companion words. A mode-0 install also clears the 16-word
+ * work area at D_800BE438. */
 void func_8001D928(s32 mode) {
-    s32 i;
+    s32 words_left;
     s32 *word;
 
     if (mode == 0) {
         word = D_800BE438;
-        i = 15;
+        words_left = 15;
         do {
             *word = 0;
-            i--;
+            words_left--;
             word++;
-        } while (i >= 0);
+        } while (words_left >= 0);
     }
     *(s32 *)D_800C4C48 = 0;
     D_800989F8 = 0;
