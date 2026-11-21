@@ -364,7 +364,7 @@ void func_8003697C(void);
 void func_80039820(void);
 void Camera_reset_behind_player(void);
 void func_80042314(u8 *);
-s32 func_8010EB40(void);
+s32 Stg_spawn_woods_boss(void);
 void func_8003187C(u8 *);
 extern u8 D_80098788;
 extern s8 D_800A395C;
@@ -425,7 +425,7 @@ void Stg_finish_woods_entry_scene(StgRec *scene) {
         } else {
             Camera_reset_behind_player();
         }
-        func_8010EB40();
+        Stg_spawn_woods_boss();
         func_8003187C(PS1_P(u8, scene->f24));
         func_80053A08(0, 0xA);
         scene->f05 = scene->f05 + 1;

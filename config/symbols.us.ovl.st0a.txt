@@ -58,3 +58,4 @@ Stg_step_woods_rising_actor = 0x80107428; // type:func
 Stg_step_woods_turning_actor = 0x8010BCC0; // type:func
 Stg_step_woods_actor_approach_and_turn = 0x80103384; // type:func
 Stg_step_woods_scene_height = 0x80101A78; // type:func
+Stg_spawn_woods_boss = 0x8010EB40; // type:func
