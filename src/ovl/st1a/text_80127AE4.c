@@ -1846,23 +1846,23 @@ void func_8012AE60(StgFx *fx) {
 /* Switch on f03. Case 0: when f08 != 2: func_8012AD08(fx); otherwise func_80031988(rec). Case 1:
  * func_8012ABE0(fx). Case 2: func_8012AE60(fx). Other values do nothing. */
 void func_8012B284(ObjHdr *h) {
-    StgRec *rec = (StgRec *)h;
-    u8 kind;
+    StgFx *rec = (StgFx *)h;
+    s32 kind;
 
-    kind = rec->f03;
+    kind = rec->f3;
     switch (kind) {                              /* irregular */
     case 0:
         if (rec->f08 != 2) {
-            func_8012AD08((StgFx *)h);
+            func_8012AD08(rec);
             return;
         }
         func_80031988((u8 *)rec);
         return;
     case 1:
-        func_8012ABE0((StgFx *)h);
+        func_8012ABE0(rec);
         return;
     case 2:
-        func_8012AE60((StgFx *)h);
+        func_8012AE60(rec);
         return;
     }
 }
