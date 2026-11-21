@@ -86,7 +86,7 @@ static void asm_model(u8 *r, const u8 *tab, u32 a1) {
 
 /* by construction: the control byte's class applied to a field snapshot */
 static void by_construction(u8 *r, const u8 *tab, u32 a1) {
-    u32 entry = get32(r + 0xFC), anim = get32(r + 0xF8); /* PS1-layout */
+    u32 entry = get32(r + 0xFC /* PS1-layout */), anim = get32(r + 0xF8); /* PS1-layout */
     u8 hold = (u8)(r[0x101] - 1); /* PS1-layout */
     u8 ctl;
     r[0x106] = (u8)a1; /* PS1-layout */
