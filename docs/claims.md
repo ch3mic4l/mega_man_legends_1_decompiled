@@ -1023,6 +1023,8 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle3 r1: st19 `text_80107898.c` jump handlers `func_80108374` and `func_801085A4` | in progress |
 | lane4 | m7-stgsingle3 r1: st19 `text_801141F4.c` actor clip callbacks `func_80114864`, `func_80114A38`, `func_80114AEC`, `func_80115328` and `func_801157D0` | in progress |
 | lane4 | m7-stgsingle3 r1: st19 `text_80112D00.c` actor clip callbacks `func_80113874`, `func_80113C30` and `func_801140E4`, outside farmhits's scene setup | in progress |
+| lane4 | m7-stgsingle3 r1: st19 `text.c` kind-0x40/0x41 scene initializers `func_8010522C` and `func_801074A4`, and slot release `func_80100D34` with its declarations | in progress |
+| lane4 | m7-stgsingle3 r1: st19 `text_8010F628.c` spark phase initializer `func_8010FB3C` | in progress |
 
 ## Coordination point: `game_80037534.c`
 
