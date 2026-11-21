@@ -857,7 +857,7 @@ s32 __real_func_80030418(u8 *obj, u8 *pl, s16 *a, s32 *b);
 s32 __wrap_func_80030418(u8 *obj, u8 *pl, s16 *a, s32 *b) {
     return ft_hook_func_80030418 != NULL ? ft_hook_func_80030418(obj, pl, a, b) : __real_func_80030418(obj, pl, a, b);
 }
-/* st05's func_8011CF8C (C now, called inside its overlay by Stg_landing_sequence_step: a double like the func_8010B5BC one; with the hook set it records the call, else the production function runs) */
+/* st05's func_8011CF8C (C now, called inside its overlay by func_8011B0B4: a double like the func_8010B5BC one; with the hook set it records the call, else the production function runs) */
 FtObjCall *ft_hook_st05_8011CF8C;
 void __real_st05__func_8011CF8C(StgRec *obj);
 void st05__func_8011CF8C(StgRec *obj) {
