@@ -110,13 +110,13 @@ void Debug_install_crash_handler(void);
 void func_80012E10(s32 idx, void (*fn)(void));
 void Boot_run_task(void);
 void Thread_slots_run(void);
-void func_80017734(void);
+void Cd_flush_marked_image_pages(void);
 void func_8001A110(void);
 void Cd_supervise(void);
 void Debug_draw_text(void);
 void Moji_run_windows(void);
 void func_80064060(void);
-void func_80017B24(void);
+void Fade_draw_overlay(void);
 void func_800178FC(void);
 void Game_system_init(void);
 void Pads_update(void);
@@ -157,7 +157,7 @@ void func_80011C90(void) {
             PutDispEnv(PS1_P(GameDB, D_80098934));
             PutDrawEnv(&PS1_P(GameDB, D_80098934)->draw);
         }
-        func_80017734();
+        Cd_flush_marked_image_pages();
         if (D_80098810[0] == 0) {
             DrawOTag(&PS1_P(GameDB, D_80098934)->ot[7]);
         }
@@ -182,7 +182,7 @@ void func_80011C90(void) {
         Moji_run_windows();
         func_80064060();
         DrawSync(0);
-        func_80017B24();
+        Fade_draw_overlay();
         func_800178FC();
         if (D_80097864 != 0) {
             /* Q-F2, user 2026-11-11 11:25: the original debug trap is break 1,0. */

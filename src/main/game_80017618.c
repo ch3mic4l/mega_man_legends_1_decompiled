@@ -48,10 +48,10 @@ void func_80017684(s32 *src, s32 *dst, s32 count) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_800176A4.c
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/Memory_copy_blocks16.c
  * (pc_functest: block counts and overlaps against the asm's loads and stores). Copies
  * `count` blocks of 16 bytes (a do-while: at least one block); no match found, docs/hard.md. */
-void func_800176A4(void *src, void *dst, s32 count) {
+void Memory_copy_blocks16(void *src, void *dst, s32 count) {
     u32 *s = src;
     u32 *d = dst;
     u32 w0, w1, w2, w3;
@@ -71,7 +71,7 @@ void func_800176A4(void *src, void *dst, s32 count) {
     } while (--count != 0);
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800176A4);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Memory_copy_blocks16);
 #endif
 
 #ifdef NON_MATCHING
@@ -113,11 +113,11 @@ extern u32 D_80098868;
 extern u8 D_800AD168[];
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_80017734.c
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/Cd_flush_marked_image_pages.c
  * (pc_functest: every page set, the inner loop's 16 blocks, the set cleared). Not
  * attempted for a match. Copies the image pages the loader marked in the bit set D_80098868 (bit n: page n of 0x200 bytes at D_800AD168)
  * 0x4000 bytes on, then clears the set. */
-void func_80017734(void) {
+void Cd_flush_marked_image_pages(void) {
     u32 mask = D_80098868;
     u8 *page = D_800AD168;
     s32 i;
@@ -132,7 +132,7 @@ void func_80017734(void) {
     D_80098868 = 0;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017734);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Cd_flush_marked_image_pages);
 #endif
 
 #ifdef NON_MATCHING
@@ -193,11 +193,11 @@ u32 func_80017820(u32 limit) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8001782C.c
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/Memory_clear_mask_bits.c
  * (pc_functest: edge-value pairs, src == dst, every overlap).
  * Register allocation only (7 differing lines, 52 / 52 B; docs/hard-m7-mainretry3.md). */
 /* Clears in dst (64 words) every bit set in src. */
-void func_8001782C(s32 *src, s32 *dst) {
+void Memory_clear_mask_bits(s32 *src, s32 *dst) {
     s32 *end = src + 0x40;
     s32 ones = -1;
     s32 a, b;
@@ -212,14 +212,14 @@ void func_8001782C(s32 *src, s32 *dst) {
     } while (end != src);
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001782C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Memory_clear_mask_bits);
 #endif
 
 void func_80017860(void) {
     PS1_BREAK(1, 6);
 }
 
-void func_800176A4(void *src, void *dst, s32 count);
+void Memory_copy_blocks16(void *src, void *dst, s32 count);
 
 /* Copies each marked 0x200-byte image page to its corresponding
  * page 0x4000 bytes farther into the buffer. Consumes the 32-bit
@@ -229,7 +229,7 @@ void Cd_copy_marked_image_pages(void) {
 
     for (page = 0; page < 0x20; page++) {
         if (D_80098868 & 1) {
-            func_800176A4(&D_800AD168[page * 0x200], &D_800AD168[0x4000 + page * 0x200], 0x20);
+            Memory_copy_blocks16(&D_800AD168[page * 0x200], &D_800AD168[0x4000 + page * 0x200], 0x20);
         }
         D_80098868 >>= 1;
     }
@@ -335,7 +335,7 @@ extern u16 D_80098A76; /* its colour (one value for r, g and b) */
 extern u32 D_80098934[]; /* the address of the buffer being filled */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_80017B24.c (pc_functest: the enable test on all 16 bits, the colour bytes, the buffer index 0..255, the OT link of the tile and the mode packet). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/Fade_draw_overlay.c (pc_functest: the enable test on all 16 bits, the colour bytes, the buffer index 0..255, the OT link of the tile and the mode packet). */
 /* Matching stopped at 21 differing lines in place, 18 by diff.py --nonmatching (m7-swfix24, docs/hard-m7-swfix24.md; 61 before): the asm
  * has a 0x18-byte frame this leaf does not need and swaps the registers of the buffer index and the 0xFF000000 mask. The buffer byte is
  * re-read for each colour store, as the asm does (the byte stores may alias it), then read once for the two links. */
@@ -349,7 +349,7 @@ typedef struct {
 PS1_LAYOUT(FadeDB, 0x78); /* the view's extent (up to the entry used), not the size of the display buffer */
 
 /* Draw the fade overlay: set its colour and link the buffer's TILE and draw-mode packet into the buffer's table. */
-void func_80017B24(void) {
+void Fade_draw_overlay(void) {
     if (D_80098A70[0] != 0) {
         FadeDB *db;
         u8 buf;
@@ -364,7 +364,7 @@ void func_80017B24(void) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017B24);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Fade_draw_overlay);
 #endif
 
 /* The head of the block at D_80098A68 (PS1-layout): the fade task's control record. The mode and the other fields are also reached by the
@@ -2594,7 +2594,7 @@ void Cd_state_read_chunks(void) {
                             k = y + ((y & 0x100) >> 4);
                             k -= 0xF0;
                             k -= y & 0x100;
-                            func_800176A4(data + 0x100, (u16 *)D_800AD168 + (x + (k << 8)), ((rec[6] * rec[5]) >> 4) * 2);
+                            Memory_copy_blocks16(data + 0x100, (u16 *)D_800AD168 + (x + (k << 8)), ((rec[6] * rec[5]) >> 4) * 2); /* PS1-layout */
                             y = rec[4];
                             k = y + ((y & 0x100) >> 4);
                             k -= 0xF0;
@@ -2632,7 +2632,7 @@ void Cd_state_read_chunks(void) {
                         k = y + ((y & 0x100) >> 4);
                         k -= 0xF0;
                         k -= y & 0x100;
-                        func_800176A4(data + 0x100, (u16 *)D_800AD168 + (x + (k << 8)), ((rec[6] * rec[5]) >> 4) * 2);
+                        Memory_copy_blocks16(data + 0x100, (u16 *)D_800AD168 + (x + (k << 8)), ((rec[6] * rec[5]) >> 4) * 2); /* PS1-layout */
                         y = rec[4];
                         k = y + ((y & 0x100) >> 4);
                         k -= 0xF0;

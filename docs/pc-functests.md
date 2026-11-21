@@ -40,12 +40,12 @@ The `.c` file may not hold a `0x80xxxxxx` literal (`make pc-check`, rule `addr`)
 
 **Tested so far** (145 entries, 23,651,681 checks in all: 140 FUNCTIONAL functions, the three MATCHING ones `func_80040E00`, `func_80040E9C` and `st00:func_80111CD0`, and the two card entries `card_layer` and `card_pack`, which test groups of functions, with `make pc-test`'s `pc-functest: PASS (...)` line the authority): `Model_table_entry` (above); and, from the
 boot/title rungs of `build/pc/fncov/default.json` (leaf, or calling only C), `func_800176DC` (32-byte block copy: the whole block is read before it is stored,
-so overlapping ranges, with the asm's loads and stores as a model on a shadow image; 420 checks), `func_80017734` (the loader's page set: 32 pages LSB first,
+so overlapping ranges, with the asm's loads and stores as a model on a shadow image; 420 checks), `Cd_flush_marked_image_pages` (the loader's page set: 32 pages LSB first,
 0x200 bytes each, the inner loop's compare before its delay slot gives 16 blocks, the set cleared; every single-bit set and its complement, edge and random
-sets; 474), `func_8001782C` (`dst &= ~src` over 64 words in order: the 100 edge-value pairs, `src == dst` giving zeros, every overlap delta; 1,450),
+sets; 474), `Memory_clear_mask_bits` (`dst &= ~src` over 64 words in order: the 100 edge-value pairs, `src == dst` giving zeros, every overlap delta; 1,450),
 `func_800179FC` (the palette darkening: every one of the 65,536 colours at seven levels around both thresholds incl. a negative one, run 1 reading run 0's output,
 the table's stride of 4, random positions; 4,234) and `Stage_copy_halfwords` (the stage copy: all 64 stages with entries of their own, counts 0 and below and at
-their edges, KSEG1 addresses, odd halfword alignment, the forward smear, the entry's count, source and destination words as the copy's destination (the asm re-reads all three per element: source and destination before the halfword is read and stored, the count after; 159). Round 2 added `func_800176A4` and `func_800177CC` (the 16-byte block copy and the inclusive word clear: counts, overlaps, the pointer compared before its
+their edges, KSEG1 addresses, odd halfword alignment, the forward smear, the entry's count, source and destination words as the copy's destination (the asm re-reads all three per element: source and destination before the halfword is read and stored, the count after; 159). Round 2 added `Memory_copy_blocks16` and `func_800177CC` (the 16-byte block copy and the inclusive word clear: counts, overlaps, the pointer compared before its
 delay slot's increment; 415 and 468 checks), `Camera_yaw_distance` (the shorter arc on a circle of 0x1000: all 4096 x 4096 masked pairs with random bits above bit 11,
 the camera word through its symbol's offset; 8,144), `func_80031824` (the pool free: slot = offset / 960 by the multiply-high, every slot 0..31 at three byte
 offsets against edge and random pending / in-use words, only the one byte and the pending word change; 14,160), `func_8001A6DC` (the interpolation of
@@ -78,7 +78,7 @@ formatting, every second of two hours, every hour boundary to 140 h, random 32-b
 Round 5 (functest5) added six more functions, again with two independent expectations and hand mutations that fail the test (4-5 per function that were run, in the task's report): `func_80022FD4`
 (title rung; the title records' fill: the guard bytes, the zeroed words, eleven 0x38-byte records, the flag-byte branch, KSEG1 sources whose stored pointer comes back as KSEG0; 4,044 checks, 4,092 since task ptrfix r1, which added 24 cases with the table entry on the record's own +0x20/+0x22 words),
 `Actor_texture_apply_uv_offset` (title rung; the two shift-block loops: word positions and strides, header counts, the offset sum, the block lying inside array A; 1,722), `Actor_texture_select_cells` (title rung, calls `Actor_texture_apply_uv_offset`; the offset
-(x / 6) * 0x3300 | (x % 6) * 0x2A by the multiply-high against a 64-bit division, every x below 700, edge and random 32-bit values; 12,538), `func_80017B24` (boot rung; the fade overlay's tile and
+(x / 6) * 0x3300 | (x % 6) * 0x2A by the multiply-high against a 64-bit division, every x below 700, edge and random 32-bit values; 12,538), `Fade_draw_overlay` (boot rung; the fade overlay's tile and
 mode packet: the enable halfword, the colour bytes, the buffer index 0..255, the OT link; 2,935), `Thread_init_slots` (boot rung; the four thread slots, the TCBs' status words, the nine routine words,
 the running-slot word, KSEG0 and KSEG1 table words; 804) and `func_8005D298` (title rung; the sprite quad: every POLY_FT4 field, the size override, the 8-bit texture sums, the OT link, two calls in a row,
 the advanced primitive pointer, a KSEG1 pointer coming back as KSEG0; 4,885). Findings: (1) `Actor_texture_apply_uv_offset` (**fixed by task aliasorder**): the C read the block's pointer B once, before the first loop, the asm re-reads it after the loop; the two differ only when
@@ -86,7 +86,7 @@ the block lies inside array A (the asm stores through the new word). The C now r
 whether array A can ever contain one is not settled: the shipped HEAD00/HEAD01 chunks that hold them load with their arrays clear of both blocks (functest5 review), but a write through a pointer elsewhere is not excluded. (2) `func_80022FD4` and `func_8005D298` keep a KSEG1 pointer as it is in the asm; the PC build's `PS1_A` answers KSEG0, which the tests expect.
 (3) Two mutations of the C are equivalent mutants (no input shows them): the sign extension of the halfword fields of `func_8005D298` (only the low 16 bits are stored) and of `func_80022FD4`'s `h1C << 16`.
 Callers by a script over `asm/us/**` (`jal` and data words naming the function): `Thread_init_slots` 1 (`Game_system_init`), `func_8005D298` 21 `jal`, `func_80022FD4` 25 (all in overlays), `Actor_texture_select_cells` 2, `Actor_texture_apply_uv_offset`
-2 (both in `Actor_texture_select_cells`), `func_80017B24` 1 (`func_80011C90`); the arguments they pass were not audited, so no input bound is claimed.
+2 (both in `Actor_texture_select_cells`), `Fade_draw_overlay` 1 (`func_80011C90`); the arguments they pass were not audited, so no input bound is claimed.
 The stage rung's second test, `StgFx_init_sprite` (m7-stage15; the effect record's set-up by its kind byte: every value 0..255 of the byte, the three source bytes at
 their symbols' offsets, guard bytes around the record, an asm model in the asm's branch order and a table by construction; 8,192 checks; task ptrfix r1 added cases with the record lying on `D_80097DE4` and r2 removed them again: that layout was misaligned, so no valid input distinguishes the two read orders and the C's order is pinned by `PS1_ORDER()` alone, the header says so).
 The stage rung's third, `func_800323FC` (m7-stage17; the actor record's second animation tick: hold count at +0x101, entry at +0xFC; every control byte, holds
@@ -154,14 +154,14 @@ compare, the mask re-read no callee observes, `s16` / `u16` truncation, an `s16`
 
 **ptrorder-t** (r1, r2; the renderers whose primitive link the C wrote with the bit-field `setlen` / `addPrim`, which keeps the slot's top byte, where the asm stores
 whole words: `addPrimLen` / `addPrimsLen` in `libgpu.h`): `Model_draw_jointed_block` (9,145 checks), `Model_draw_billboard` (8,526), `Mesh_draw_textured` (9,164), `Shadow_draw_queued_quad` (9,197) and
-`func_8002D50C` (9,150) have the stage21 rule's tests (`rendtest.h`, on `meshtest.h`'s GTE closed forms and `linktest.h`'s scene set-up): a complete literal image of
+`Effect_draw_queued_sprites` (9,150) have the stage21 rule's tests (`rendtest.h`, on `meshtest.h`'s GTE closed forms and `linktest.h`'s scene set-up): a complete literal image of
 everything the function changes (regions plus all 64 GTE registers), built from the row's own numbers and a closed-form GTE, never from the C or the model; an
 independently traced asm model and the real C, both run from the same snapshot and compared to it; all 2 MiB of `ps1ram` and the whole scratchpad outside the listed
 regions unchanged; controls: a collateral stray byte (3 variants), the old `setlen` / `addPrim` form (must differ on dirty rows with a link, equal on clean or no-link
 rows) and one deleted store, load or command per field in the model (13 to 19 per function, each caught by a row); the dirty-slot rows; 3,000 bounded seeded random scenes
 comparing model and C (memory and the 64 registers). One non-link store of the C deleted by hand in each file fails its test. `Model_draw_entry_mode2` (the face splitter, 9 checks)
 has a link-path test only (`linktest.h`: the ordering table, the named tag words, the write pointer and the fill; its header says it is not the full-image fixture). Limits:
-`Shadow_draw_queued_quad`'s literal rows use only a zero radius or quarter-turn angles (the sweeps fill the sine table by a formula, restored afterwards); in `func_8002D50C` a line
+`Shadow_draw_queued_quad`'s literal rows use only a zero radius or quarter-turn angles (the sweeps fill the sine table by a formula, restored afterwards); in `Effect_draw_queued_sprites` a line
 record's third vertex is stack residue in the asm and zero in the C, so the registers a line record leaves (V2, SXY2, SZ3, IR, MAC, FLAG) are not claimed against the asm
 and the literal rows keep the camera's z at 0x90, and the pad halves of a quad's stack words differ (the GTE ignores them); the rows of the other three stay inside the
 closed-form GTE domain (depth 1..0xFFFF, H < 2 * depth); a scene whose slot leaves the ordering table is not covered. `Model_split_quad` (the 3 x 3 split callee of
@@ -297,7 +297,7 @@ complete literal images (incl. the record whose +9 is on the count word, the cou
 `Map_cell_tile`), a collateral-store control, 25 flawed-model controls, a seeded sweep of 8,000 cases with 24 path counters (queue slot, list store and effect
 record over the record's bytes, the count word and the table, the record's +9 on the count word, counts up to the last list word of ps1ram); 48 checks. 26 of 27
 mutants of the C rejected (the survivor re-reads the count after the list store, which the host compiler moves back before it; rejected once a barrier forces
-it). The effect record's bytes +0x12/+0x13 are normalized to 0 (stack residue in the original; the consumer `func_8002D50C` reads the word into VZ0, low halfword
+it). The effect record's bytes +0x12/+0x13 are normalized to 0 (stack residue in the original; the consumer `Effect_draw_queued_sprites` reads the word into VZ0, low halfword
 only). Both paths now stop at `st00:func_80111CD0` (1,180 bytes of asm).
 m7-card-t7 (lane 3; `docs/pc-card.md` "T7"): the card layer of `game_80064060.c` in C (Group A: 11 functions, nine matched) and the save-data packer
 (Group B), tested on the real card HLE. `func_80064A7C` (the memory-card ready check, FUNCTIONAL; 1,353,004 checks): the C against the asm's block sequence

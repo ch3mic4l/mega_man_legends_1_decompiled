@@ -2649,12 +2649,12 @@ void __real_Debug_install_crash_handler(void);
 void Debug_install_crash_handler(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STARTUP,0,0,0);else __real_Debug_install_crash_handler(); }
 void __real_Thread_slots_run(void);
 void Thread_slots_run(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP12C80,0,0,0);else __real_Thread_slots_run(); }
-void __real_func_80017734(void);
-void func_80017734(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP17734,0,0,0);else __real_func_80017734(); }
+void __real_Cd_flush_marked_image_pages(void);
+void Cd_flush_marked_image_pages(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP17734,0,0,0);else __real_Cd_flush_marked_image_pages(); }
 void __real_func_800178FC(void);
 void func_800178FC(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP178FC,0,0,0);else __real_func_800178FC(); }
-void __real_func_80017B24(void);
-void func_80017B24(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP17B24,0,0,0);else __real_func_80017B24(); }
+void __real_Fade_draw_overlay(void);
+void Fade_draw_overlay(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP17B24,0,0,0);else __real_Fade_draw_overlay(); }
 void __real_func_8001A110(void);
 void func_8001A110(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP1A110,0,0,0);else __real_func_8001A110(); }
 void __real_Cd_supervise(void);

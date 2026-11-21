@@ -609,7 +609,7 @@ typedef struct {
 void func_80067D10(void);
 void func_8003B140(void);
 void func_800176DC(void *src, void *dst, s32 blocks); /* copies `blocks` 32-byte blocks */
-void func_800176A4(void *src, void *dst, s32 count);  /* copies `count` 16-byte blocks */
+void Memory_copy_blocks16(void *src, void *dst, s32 count);  /* copies `count` 16-byte blocks */
 
 #define SV(T, o) (*(T *)(image + (o)))
 #define GW(T, o) (*(T *)(game + (o)))
@@ -694,7 +694,7 @@ void Save_image_build(void) {
     func_800176DC(Sce_flag, image + 0x380, 8);
     func_800176DC(D_800BD3B8, image + 0x480, 0x70);
     func_800176DC(D_800BC9B8, image + 0x1280, 0x50);
-    func_800176A4(game + 0x84, image + 0x1D40, 0xF);
+    Memory_copy_blocks16(game + 0x84, image + 0x1D40, 0xF);
 }
 
 #undef SV
@@ -1701,7 +1701,7 @@ extern u32 D_8008D07C[]; /* six pairs */
 extern u32 D_8009813C[]; /* three words */
 extern u32 D_80098148[]; /* three words */
 extern u8 D_800B7AF0[];  /* the saved copy of the fifteen records */
-void func_800176A4(void *src, void *dst, s32 count); /* copies `count` 16-byte blocks (INCLUDE_ASM, docs/hard.md) */
+void Memory_copy_blocks16(void *src, void *dst, s32 count); /* copies `count` 16-byte blocks (INCLUDE_ASM, docs/hard.md) */
 
 /* mainretry4: FUNCTIONAL, 75 differing lines, 372 bytes; see docs/hard-m7-mainretry4.md.
  * With restore 0, fills the fifteen 16-byte records D_800C1B94 (word, pair, zero) from the tables above; otherwise copies the fifteen records back
@@ -1734,7 +1734,7 @@ void func_80067E6C(s32 restore) {
             D_800C1B94[12 + i].zero = 0;
         }
     } else {
-        func_800176A4(D_800B7AF0, D_800C1B94, 0xF);
+        Memory_copy_blocks16(D_800B7AF0, D_800C1B94, 0xF);
     }
 }
 

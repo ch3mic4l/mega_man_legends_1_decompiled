@@ -12,7 +12,7 @@
  *       D_800BE6D8 + 4 * count; scratchpad 0x70 = a + 0x28; the count + 1 is stored; byte +9 (loaded now) indexes the table D_8011C918, whose byte is loaded;
  *       byte +9 = (byte + 1) & 0xF; then the effect record at `a` (KSEG0): +4 = table byte | 0x2E000000, +8 = 0xFDEA4F80 (the halfwords 0x4F80, -0x216), +0x1C =
  *       0xFFE0, +0x24 = 0xFFFF, +0xC = 0x3EC0E0E0, +0x14 = 0x25E0FF, +0x18 = 0x20, +0x20 = 0, +0x10 = 0x2BF0. The upper half of the word at +0x10 is stack residue in
- *       the original; the C stores 0 and the model follows the C there (no game code reads that half: func_8002D50C loads the word into VZ0, whose upper half is
+ *       the original; the C stores 0 and the model follows the C there (no game code reads that half: Effect_draw_queued_sprites loads the word into VZ0, whose upper half is
  *       unused).
  *
  * (1) Hand-derived rows (14): each is the initial image with only the listed stores applied (expected values written out), compared with the whole of ps1ram and

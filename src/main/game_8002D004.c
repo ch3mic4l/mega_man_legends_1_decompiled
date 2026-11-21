@@ -167,8 +167,8 @@ s32 func_8002D404(u32 arg0, s32 arg1, s32 arg2, u32 arg3) {
 
 extern u32 D_800BE6D8[]; /* the queued effect records (addresses; 256 entries) */
 
-/* Takes the next 0x28-byte primitive (the cursor at scratchpad 0x70, a PS1 address) for an effect record, queues its address in D_800BE6D8 for func_8002D50C and returns
- * it; 0 when the queue (count D_800988FC) already holds 0x100. The queue is drawn and emptied by func_8002D50C. */
+/* Takes the next 0x28-byte primitive (the cursor at scratchpad 0x70, a PS1 address) for an effect record, queues its address in D_800BE6D8 for Effect_draw_queued_sprites and returns
+ * it; 0 when the queue (count D_800988FC) already holds 0x100. The queue is drawn and emptied by Effect_draw_queued_sprites. */
 u32 *func_8002D464(void) {
     s32 count = D_800988FC;
     u32 *cursor;
@@ -205,7 +205,7 @@ u32 *func_8002D4B8(void) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the line's RTPT consumes a third vertex left over on the original stack.
- * Supply a defined third vertex. Equivalence test: src/pc/functest/func_8002D50C.c. */
+ * Supply a defined third vertex. Equivalence test: src/pc/functest/Effect_draw_queued_sprites.c. */
 extern u8 D_800C0DC0[];
 
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
@@ -218,7 +218,7 @@ extern u8 D_800C0DC0[];
  * with the colour depth-cued through DPCS and the fog word at scratchpad 0xE0 or-ed into +0xC unless the flag word +0x20 has bit 3.
  * Any other type: the records' two vectors (+8/+0x10 and +0) are projected and the record becomes a line (tag length 4, linked at the mean depth / 16)
  * preceded by the two-word primitive at +0x14. */
-void func_8002D50C(void) {
+void Effect_draw_queued_sprites(void) {
     s32 mac[3];   /* MAC1..3 (a sprite), SZ1..3 (a line) */
     SVECTOR v[3]; /* the three corners for RTPT */
     s16 sxy[2];   /* SXY2: the projected position, then the first corner */
@@ -345,7 +345,7 @@ void func_8002D50C(void) {
 }
 #undef SPAD
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D50C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", Effect_draw_queued_sprites);
 #endif
 
 /* Consumes and clears the queued square count, projecting each record.

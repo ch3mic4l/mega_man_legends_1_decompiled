@@ -502,7 +502,7 @@ static void batch(const Cp *c, unsigned n, u32 srcbase) {
 }
 
 typedef struct {
-    u32 src, dst, n; /* bytes: func_800176DC copies 32-byte blocks, func_800176A4 16-byte ones */
+    u32 src, dst, n; /* bytes: func_800176DC copies 32-byte blocks, Memory_copy_blocks16 16-byte ones */
 } Blk;
 static const Blk blks[] = {{PW + 0x454, 0x20C, 0x20}, {PW + 0x474, 0x1C80, 0x80}, {PW + 0x4F4, 0x22C, 0x100}, {SCEFLAG, 0x380, 0x100},
                            {GROUPS, 0x480, 0xE00},     {BLK3, 0x1280, 0xA00},      {GW + 0x84, 0x1D40, 0xF0}};

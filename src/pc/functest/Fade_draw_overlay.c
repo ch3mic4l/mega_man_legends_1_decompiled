@@ -1,6 +1,6 @@
-/* Equivalence test of the FUNCTIONAL `func_80017B24` (src/main/game_80017618.c): draws the fade overlay, i.e. sets the colour of the buffer's full-screen
+/* Equivalence test of the FUNCTIONAL `Fade_draw_overlay` (src/main/game_80017618.c): draws the fade overlay, i.e. sets the colour of the buffer's full-screen
  * TILE and links the TILE and its draw-mode packet into the buffer's ordering table. Boot rung of `build/pc/fncov/default.json` (a leaf: no call).
- * The expectation comes from the original asm, read instruction by instruction (func_80017B24.s of the matching build's split):
+ * The expectation comes from the original asm, read instruction by instruction (Fade_draw_overlay.s of the matching build's split):
  *
  *   - the halfword at D_80098A70 is loaded signed; zero returns with nothing written (the frame is 0x18 bytes, no store);
  *   - otherwise the buffer index b is the unsigned byte at scratchpad 0 and the TILE array is D_80098A28 (0x10 bytes per element), the draw-mode array
@@ -37,7 +37,7 @@ static u32 tag_with_link(u32 w, u32 link) {
 #include <stdio.h>
 #include <string.h>
 
-void func_80017B24(void);
+void Fade_draw_overlay(void);
 
 #define OFF_ENABLE 0x00098A70u /* D_80098A70: s16 */
 #define OFF_COLOR 0x00098A76u  /* D_80098A76: u16 */
@@ -166,7 +166,7 @@ static void run_case(s16 enable, u16 color, u8 buf, u32 ptr_word, u32 ot_old, u3
     memcpy(want + WIN_LO, shadow + WIN_LO, WIN_LEN);
     memcpy(want + DB_WIN, shadow + DB_WIN, DB_WIN_LEN);
 
-    func_80017B24();
+    Fade_draw_overlay();
 
     ok = memcmp(ps1ram + WIN_LO, want + WIN_LO, WIN_LEN) == 0 && memcmp(ps1ram + DB_WIN, want + DB_WIN, DB_WIN_LEN) == 0;
     if (!ok) {
@@ -181,13 +181,13 @@ static void run_case(s16 enable, u16 color, u8 buf, u32 ptr_word, u32 ot_old, u3
                     bad = DB_WIN + i;
                     break;
                 }
-        fprintf(stderr, "func_80017B24: case %u (enable %d color 0x%04X buf %u): 0x%X: got 0x%02X want 0x%02X\n", tag, enable, color, buf, bad, ps1ram[bad],
+        fprintf(stderr, "Fade_draw_overlay: case %u (enable %d color 0x%04X buf %u): 0x%X: got 0x%02X want 0x%02X\n", tag, enable, color, buf, bad, ps1ram[bad],
                 want[bad]);
     }
     FT_CHECK(ok);
 }
 
-void functest_func_80017B24(void) {
+void functest_Fade_draw_overlay(void) {
     static const u16 COLORS[] = {0u, 1u, 0x7Fu, 0x80u, 0xFFu, 0x100u, 0x1FFu, 0x8000u, 0xFF00u, 0xFFFFu, 0xA55Au};
     static const u32 LINKS[] = {0x00000000u, 0x00000001u, 0x00FFFFFFu, 0x00800000u, 0x00098A28u, 0x00AAAAAAu};
     static const u32 LENS[] = {0x00000000u, 0x01000000u, 0x5A000000u, SIGN_BIT, 0xFFu << PSX_TAG_LEN_SHIFT};

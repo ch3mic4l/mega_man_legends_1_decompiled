@@ -266,7 +266,7 @@ void func_80020A40(void) {
 void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos);
 
 extern u32 D_8009886C[]; /* the point count Map_draw_queued_tiles drains; lui-addressed in every function of the unit */
-void func_8001782C(s32 *src, s32 *dst);
+void Memory_clear_mask_bits(s32 *src, s32 *dst);
 void Map_draw_queued_tiles(void);
 
 #define SP_U16(o) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(o)))
@@ -299,7 +299,7 @@ void Map_window_draw(void) {
             }
         }
     }
-    func_8001782C(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST + 0x100));
+    Memory_clear_mask_bits(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST + 0x100));
     Map_draw_queued_tiles();
 }
 
@@ -317,7 +317,6 @@ extern u32 D_80097C78[], D_80097C84[]; /* two views of one word table (the secon
 extern s16 D_800A3A10[], D_800A3A12[];
 void Map_scan_columns(s32 x0, s32 x1, s32 y0, s32 y1);
 void Map_scan_rows(s32 x0, s32 x1, s32 y0, s32 y1);
-void func_8001782C(s32 *src, s32 *dst);
 
 #define SP_S16(o) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(o)))
 #define SP_U16(o) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(o)))
@@ -333,7 +332,7 @@ void func_8001782C(s32 *src, s32 *dst);
  * from D_800A39A0 / D_800A39A8 and the pitch's sine over 352). The per-row steps (0x108, 0x10A) are the ratios of the yaw -/+ 0x100 sines
  * and cosines, and Map_scan_columns (yaw bit 10 of D_800A3A12 - 0x200 clear) or Map_scan_rows draws the map with them. Then every nonzero tile of
  * the skip window's rows and columns goes to Map_cell_cull with its screen position, the work area STAGE_CLEAR_LOW_FIRST gets its bits
- * cleared (func_8001782C) and Map_draw_queued_tiles runs. */
+ * cleared (Memory_clear_mask_bits) and Map_draw_queued_tiles runs. */
 void Map_draw_tiles(void) {
     s32 yaw_sin, yaw_cos, term, k, yaw, left, right, top, bottom, x, y; /* term: the pitch scale, then the half-width, then a skip window base */
     s32 x_lo, x_hi, z_lo, z_hi, yaw_minus, yaw_plus;
@@ -431,7 +430,7 @@ void Map_draw_tiles(void) {
             }
         }
     }
-    func_8001782C(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST + 0x100));
+    Memory_clear_mask_bits(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST + 0x100));
     Map_draw_queued_tiles();
 }
 
@@ -612,7 +611,7 @@ void Tile_draw(u8 *src, SVECTOR *pos, u32 flags);
  * deeper than the halfword at scratchpad 0x76. A negative tile goes to Tile_draw_by_depth; a positive one sets its bit (0x80000000 >> (tile & 0x1F)) in the
  * word (tile >> 5) of the bitmap at STAGE_CLEAR_LOW_FIRST, or of the one 0x100 bytes on when the depth is under the halfword at scratchpad 4.
  * Called for every nonzero map tile by the map walk Map_draw_tiles and its two quadrant loops Map_scan_columns / Map_scan_rows; Map_draw_tiles then
- * clears from the first bitmap the bits the second has (func_8001782C). What the two bitmaps select in the drawer is not established. */
+ * clears from the first bitmap the bits the second has (Memory_clear_mask_bits). What the two bitmaps select in the drawer is not established. */
 void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos) {
     s32 mac[3];
     s32 reach; /* the depth over 4 first, then the reach */
@@ -3379,7 +3378,7 @@ extern u32 D_8009BF88[], D_8009AE48[]; /* ordering tables, two buffers of 0x800 
 extern s32 D_800D9BE4[], D_800D9BE8[], D_800D9BEC[], D_800D9BF0[], D_800D9BF4[], D_800D9BF8[];
 s32 Player_draw_prepare(u8 *pl, u32 *ot);
 void func_8002CB18(void);
-void func_8002D50C(void);
+void Effect_draw_queued_sprites(void);
 void Actor_draw_pools_10C(void);
 void Actor_draw_pool_48(void);
 void Actor_draw_pool_50(void);
@@ -3387,7 +3386,7 @@ void Actor_draw_pool_50(void);
 /* Unless D_80098824 is set: for each of the two players' records whose flag byte (+0) and mask byte (+6) both have bit 1 set, calls
  * Player_draw_prepare with the record and the ordering table of the current buffer (scratchpad byte 0 selects the 0x800-byte half of D_8009BF88 /
  * D_8009AE48) and, when it returns nonzero, func_8002786C with the record and the freshly selected ordering table. Then runs the five step routines Actor_draw_pools_10C, Actor_draw_pool_48,
- * Actor_draw_pool_50, func_8002CB18 and func_8002D50C, storing the frame counts each took (VSync(1) differences, low 16 bits) in D_800D9BF0, BF4,
+ * Actor_draw_pool_50, func_8002CB18 and Effect_draw_queued_sprites, storing the frame counts each took (VSync(1) differences, low 16 bits) in D_800D9BF0, BF4,
  * BF8, BEC and BE8; D_800D9BE4 holds the last reading. */
 void Actor_draw_all(void) {
     PL_WORK *pl;
@@ -3423,7 +3422,7 @@ void Actor_draw_all(void) {
     func_8002CB18();
     D_800D9BEC[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
     D_800D9BE4[0] = VSync(1);
-    func_8002D50C();
+    Effect_draw_queued_sprites();
     D_800D9BE8[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
 }
 #else
