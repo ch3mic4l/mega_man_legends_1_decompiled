@@ -1800,8 +1800,9 @@ void func_8010D4FC(StgRec *r) {
 
 extern u32 D_8011E09C[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011E09C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_8010D584(ObjHdr *hdr) {
+/* The per-frame step of the record whose state table starts Stg_actor_init: runs the handler by f08.
+ * Runs the state handler of a stage record: calls the function that the table D_8011E09C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void Stg_actor_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8011E09C[obj->f08])(obj);
 }

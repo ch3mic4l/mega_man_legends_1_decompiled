@@ -94,7 +94,7 @@ void func_8010CAB4(StgRec *arg0);
 void func_8010CC98(StgRec *arg0);
 void func_8010D2FC(u8 *arg0);
 extern u32 D_8011E09C[];
-void func_8010D584(ObjHdr *h);
+void Stg_actor_run(ObjHdr *h);
 extern u32 D_8011E0D8[];
 void func_8010DED8(StgRec *arg0);
 void func_8010E248(StgRec *);
