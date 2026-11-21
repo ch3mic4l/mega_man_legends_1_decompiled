@@ -1106,8 +1106,9 @@ hit:
     func_800318D8((u8 *)r);
 }
 
-/* Setup step: f88 = 0x3D48000E, f8C = 0x2C808080, f7C = 0, byte +0x76 = 0, func_80030150 on the fix/pos pair, the position stored to +0x90/+0x92/+0x94 (y - 0x10), pos and fix copied to pos2/fix2, bytes +0x96/+0x97 looked up by f0F (D_8011E278 pair, or the D_8011E290 pair when f03 mask 0x80 is set), halfword +0x98 = 0x20, f00 |= 2. */
-void func_80113490(StgRec *r) {
+/* Setup step: f88 = 0x3D48000E, f8C = 0x2C808080, f7C = 0, byte +0x76 = 0, func_80030150 on the fix/pos pair, the position stored to +0x90/+0x92/+0x94 (y - 0x10), pos and fix copied to pos2/fix2, bytes +0x96/+0x97 looked up by f0F (D_8011E278 pair, or the D_8011E290 pair when f03 mask 0x80 is set), halfword +0x98 = 0x20, f00 |= 2.
+ * Slot 4 of the throwable's handler row D_8011E2A8: holds the object still, refreshing its sprite fields at its position. */
+void Stg_throwable_draw_still(StgRec *r) {
     /* unused frame slot shared with the sibling functions Stg_state_tint_step, func_8010EA34, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 unused_frame_words[4]; /* unused: the original's frame has these 16 bytes */
 

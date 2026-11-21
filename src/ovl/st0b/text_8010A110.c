@@ -3599,7 +3599,7 @@ spawn_fx_and_free:
  * record (if non-NULL: func_8011164C(rec, it)), f00 = 0, func_800318D8(rec).
  * Slot 2 of the throwable's handler row D_8011B758: ends the object with its break effect and frees the record. */
 void Stg_throwable_break(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions Stg_throwable_launch, func_80111170, func_80111BB4 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_throwable_launch, Stg_throwable_draw_still, func_80111BB4 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 16 bytes larger */
     s32 tx;
     s32 ty;
@@ -3722,8 +3722,9 @@ void func_80110EDC(StgRec *rec) {
 /* f88 = 0x3D48000E, f8C = 0x2C808080, f7C = 0, byte +0x76 = 0; func_80030150(fix, pos); the
  * halfwords at +0x90, +0x92, +0x94 = pos.x, pos.y - 0x10, pos.z; fix2 = fix, pos2 = pos; bytes
  * +0x96, +0x97 from D_8011B740/D_8011B742 (f03 mask 0x80 set) or D_8011B728/D_8011B72A at
- * (s8)f0F * 2; halfword +0x98 = 0x20; f00 |= 2. */
-void func_80111170(StgRec *rec) {
+ * (s8)f0F * 2; halfword +0x98 = 0x20; f00 |= 2.
+ * Slot 4 of the throwable's handler row D_8011B758: holds the object still, refreshing its sprite fields at its position. */
+void Stg_throwable_draw_still(StgRec *rec) {
     /* unused frame slot shared with the sibling functions Stg_throwable_launch, Stg_throwable_break, func_80111BB4 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the locals need */
 
@@ -4650,7 +4651,7 @@ s32 func_80048EA4(u8 *, s32 *, s32, u32);
  * 0, (u32)f80 <= 0xFFFF: func_8011325C(rec), func_800318D8(rec), return. Otherwise fix2 = fix
  * and pos2 = pos. */
 void func_80113120(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions Stg_throwable_launch, Stg_throwable_break, func_80111170 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_throwable_launch, Stg_throwable_break, Stg_throwable_draw_still (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 frame_pad[4]; /* unused: the original's frame has these 16 bytes */
 
     if ((rec->fC4 & 0x1A000000) || (func_80048EA4((u8 *)&((StgMove *)rec)->pos, 0, 0, 0xFFFF) < -0x10) || (rec->f7C != 0) ||

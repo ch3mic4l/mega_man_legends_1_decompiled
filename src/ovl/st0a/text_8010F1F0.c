@@ -1583,7 +1583,7 @@ void Stg_throwable_break(StgRec *r) {
     s32 ty;
     s32 tz;
     StgFx *spawned;
-    /* unused frame slot shared with the sibling functions Stg_step_woods_partner_descent, Stg_throwable_launch, func_80112250 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_step_woods_partner_descent, Stg_throwable_launch, Stg_throwable_draw_still (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the C needs */
 
     tx = *(u16 *)((u8 *)r + 0x1E) /* PS1-layout */;
@@ -1705,8 +1705,9 @@ typedef struct {
 } Words16; /* a 16-byte word copy unit: the struct assignment loads all four words, then stores them */
 PS1_LAYOUT(Words16, 0x10);
 
-/* Init. f88 = 0x3D48000E, f8C = 0x2C808080, f7C = 0, the byte at +0x76 = 0; func_80030150 (+0x1C, pos); the view at +0x8C gets f90, f92 and f94 = pos x, y - 0x10 and z; the 16 bytes at +0x1C are copied to +0x34 and pos to +0x2C; f96 and f97 come from D_80116518 and D_8011651A (mask 0x80 set in f03) else from D_80116500 and D_80116502, indexed by (s8) f0F * 2; f98 = 0x20; mask 2 set in f00. */
-void func_80112250(StgRec *r) {
+/* Init. f88 = 0x3D48000E, f8C = 0x2C808080, f7C = 0, the byte at +0x76 = 0; func_80030150 (+0x1C, pos); the view at +0x8C gets f90, f92 and f94 = pos x, y - 0x10 and z; the 16 bytes at +0x1C are copied to +0x34 and pos to +0x2C; f96 and f97 come from D_80116518 and D_8011651A (mask 0x80 set in f03) else from D_80116500 and D_80116502, indexed by (s8) f0F * 2; f98 = 0x20; mask 2 set in f00.
+ * Slot 4 of the throwable's handler row D_80116530: holds the object still, refreshing its sprite fields at its position. */
+void Stg_throwable_draw_still(StgRec *r) {
     /* unused frame slot shared with the sibling functions Stg_step_woods_partner_descent, Stg_throwable_launch, Stg_throwable_break (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger */
 

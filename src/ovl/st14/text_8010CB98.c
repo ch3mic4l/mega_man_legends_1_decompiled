@@ -2005,7 +2005,7 @@ void Stg_throwable_break(StgRec *rec) {
     s32 y;
     s32 z;
     u8 *fx;
-    /* unused frame slot shared with the sibling functions Stg_state_tint_step, Stg_throwable_launch, func_801103C4 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_state_tint_step, Stg_throwable_launch, Stg_throwable_draw_still (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 unused_frame[4]; /* unused: the original frame is 0x10 bytes larger (matching form) */
 
     x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout */
@@ -2126,8 +2126,9 @@ void func_80110130(StgRec *rec) {
  * +0x14). The halfwords at +0x90, +0x92, +0x94 = pos.x, pos.y - 0x10, pos.z. The fix words at
  * +0x1C are copied to +0x34 and pos to +0x2C. The bytes at +0x96 and +0x97 = D_80115E48 and
  * D_80115E4A when f03 has mask 0x80, else D_80115E30 and D_80115E32, indexed by (s8)f0F * 2. The
- * halfword at +0x98 = 0x20, f00 |= 2. */
-void func_801103C4(StgRec *rec) {
+ * halfword at +0x98 = 0x20, f00 |= 2.
+ * Slot 4 of the throwable's handler row D_80115E60: holds the object still, refreshing its sprite fields at its position. */
+void Stg_throwable_draw_still(StgRec *rec) {
     /* unused frame slot shared with the sibling functions Stg_state_tint_step, Stg_throwable_launch, Stg_throwable_break (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 unused_frame[4]; /* unused: the original frame is 0x10 bytes larger (matching form) */
 

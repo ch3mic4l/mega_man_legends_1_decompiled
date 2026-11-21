@@ -4913,8 +4913,9 @@ void func_801220E8(StgRec *rec) {
 /* Sets f88 and f8C to 0x3D48000E and 0x2C808080, clears f7C and the byte +0x76, calls func_80030150 on the words +0x1C and the position at
  * +0x14, sets the halfwords +0x90..+0x94 to the position (+0x92 less 0x10), copies fix and pos to fix2 and pos2, takes the shape bytes
  * +0x96 and +0x97 from D_80132158/5A (the mask 0x80 of f03 set) or D_80132140/42 at (s8)f0F * 2, sets the halfword +0x98 to 0x20 and sets
- * the mask 2 in f00. */
-void func_8012237C(StgRec *rec) {
+ * the mask 2 in f00.
+ * Slot 4 of the throwable's handler row D_80132170: holds the object still, refreshing its sprite fields at its position. */
+void Stg_throwable_draw_still(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
     /* unused frame slot shared with the sibling functions func_80113100, func_8011E334, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the C needs */
