@@ -98,3 +98,4 @@ St17_step_keyed_transform = 0x80105830; // type:func
 St17_emit_sparks_negative_x = 0x8011338C; // type:func
 St17_emit_sparks_positive_x = 0x80113528; // type:func
 St17_step_selected_effect_rows = 0x80105D40; // type:func
+St17_spawn_at_actor_point_5 = 0x8010BC84; // type:func
