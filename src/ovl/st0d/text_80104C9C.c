@@ -145,7 +145,7 @@ extern s16 D_800B55F0;
 extern s16 D_800B55F2;
 extern s16 D_800B55F4;
 extern s8 D_800B55F8;
-void func_80101E74(void);
+void St0d_set_preview_player_pose(void);
 u8 *func_80031418(void);
 extern s32 D_800BC740;
 extern s32 D_800BC744;

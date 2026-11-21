@@ -1136,15 +1136,13 @@ extern s16 D_800B55F2;
 extern s16 D_800B55F4;
 extern s8 D_800B55F8;
 
-/* Reads the byte D_800B526D first, then sets D_800B51B8 to 3, D_800B51B9 to 1, the halfwords
- * D_800B55E8, D_800B55EA and D_800B55EC to -0x19F, -0x81 and -0xED, the words D_800B55D8,
- * D_800B55DC and D_800B55E0 to 0xFE610000, 0xFF7F0000 and 0xFF130000, the halfwords D_800B55F0,
- * D_800B55F2 and D_800B55F4 to 0, 0x400 and 0, and the byte D_800B55F8 to 0; D_800B526D is stored
- * last as the value read at entry with mask 0x10 set. */
-void func_80101E74(void) {
-    u8 flags;
+/* Sets the player's scripted pose for the preview, including the saved
+ * position and heading. Requests animation 0 and sets the player's
+ * 0x10 flag. */
+void St0d_set_preview_player_pose(void) {
+    u32 player_flags;
 
-    flags = D_800B526D;
+    player_flags = D_800B526D;
     D_800B51B8 = 3;
     D_800B51B9 = 1;
     D_800B55E8 = -0x19F;
@@ -1157,7 +1155,7 @@ void func_80101E74(void) {
     D_800B55F2 = 0x400;
     D_800B55F4 = 0;
     D_800B55F8 = 0;
-    D_800B526D = flags | 0x10;
+    D_800B526D = player_flags | 0x10;
 }
 
 u8 *func_80031418(void);
@@ -1188,7 +1186,7 @@ void St0d_animation_preview_setup(StgRec *ctl) {
                 preview[0] = 1;
                 preview[2] = 0x55;
             }
-            func_80101E74();
+            St0d_set_preview_player_pose();
             func_8001E6C0(0, 0, 0);
             D_800BC740 = 0xFE610000;
             D_800BC744 = 0xFEE90000;
