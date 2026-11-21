@@ -80,7 +80,18 @@ $f: release list appends merged (relmerge.py: both sides' entries by id, count, 
         fi
         note="$note
 $f: hub merged three ways; monolithic segment edits, if any, routed into docs/playthrough/ (tools/playthrough_split.py merge)." ;;
-      *) echo "MERGE CONFLICT in $LANE: $f (merge left open for the orchestrator)"; exit 1 ;;
+      *)
+        # any other file (m7-renamemerge1): a conflict that is only the two sides' renames is merged on renamed texts
+        # (tools/orch/renamemerge.py: each side's symbols-file rename map applied to the other side's text, both to the base);
+        # refused (a rename clash, a new name with another meaning, a missing stage, or a conflict left) leaves Git's conflict open
+        if git show ":1:$f" > "$S/mt.base" 2>> "$L" && git show ":2:$f" > "$S/mt.u" 2>> "$L" && git show ":3:$f" > "$S/mt.theirs" 2>> "$L" \
+          && .venv/bin/python tools/orch/renamemerge.py --ours HEAD --theirs "$SHA" --path "$f" "$S/mt.base" "$S/mt.u" "$S/mt.theirs" "$S/mt.out" >> "$L" 2>&1; then
+          cp "$S/mt.out" "$f"; git add "$f"
+          note="$note
+$f: renames merged (renamemerge.py: each side's renames applied to the other side's text)."
+        else
+          echo "MERGE CONFLICT in $LANE: $f (merge left open for the orchestrator)"; exit 1
+        fi ;;
     esac
   done
 fi
