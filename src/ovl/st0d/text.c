@@ -1262,10 +1262,9 @@ void func_80102168(StgRec *rec, s32 scene, StgInitA *init) {
     rec->f08 = rec->f08 + 1;
 }
 
-/* Init-state handler: steps rec->f09 through the scripted states (0..10) as the scene record's halfword at +4, byte at +8/+9 and word at +0x10 reach their trigger values. */
-/* Step the actor through animation and motion cues in the scene record.
- * Keep the address name until the actor's role in the scene is established. */
-void func_80102210(StgRec *rec, s32 scene, StgInitA *init) {
+/* Follows the scene phases to move the actor, select animations and start either script cursor.
+ * Moves forward during the final cue and advances the actor to the next scene handler. */
+void St0d_step_boat_shop_actor_motion_cues(StgRec *rec, s32 scene, StgInitA *init) {
     /* The scene record is re-translated with PS1_P at each access: a `u8 *` local for it changes the prologue's register save order. */
     switch (rec->f09) {
     case 0:
@@ -1288,12 +1287,12 @@ void func_80102210(StgRec *rec, s32 scene, StgInitA *init) {
             func_8002FEA4((u8 *)rec, 8, -0x18, 0);
         }
         if (PS1_P(u8, scene)[9] == 1) { /* PS1-layout: scene byte +9 */
-            s32 sel = *(s32 *)(PS1_P(u8, scene) + 0x10); /* PS1-layout */
-            if (sel == 0x4B) {
+            s32 scene_tick = *(s32 *)(PS1_P(u8, scene) + 0x10); /* PS1-layout */
+            if (scene_tick == 0x4B) {
                 func_8010283C(rec, init, 8);
                 return;
             }
-            if (sel == 0xAA) {
+            if (scene_tick == 0xAA) {
                 func_8010283C(rec, init, 9);
                 func_80102864(rec, (StgInitB *)init, 1);
                 rec->fAC = 0x12;
@@ -1314,10 +1313,10 @@ void func_80102210(StgRec *rec, s32 scene, StgInitA *init) {
         break;
     case 4:
         if (PS1_P(u8, scene)[9] == 3) { /* PS1-layout: scene byte +9 */
-            s32 sel = *(s32 *)(PS1_P(u8, scene) + 0x10); /* PS1-layout */
-            if (sel == 0x55) {
+            s32 scene_tick = *(s32 *)(PS1_P(u8, scene) + 0x10); /* PS1-layout */
+            if (scene_tick == 0x55) {
                 func_80102864(rec, (StgInitB *)init, 6);
-            } else if (sel == 0xB4) {
+            } else if (scene_tick == 0xB4) {
                 func_8010283C(rec, init, 0xA);
                 func_80102864(rec, (StgInitB *)init, 2);
             }
@@ -1573,7 +1572,7 @@ void func_80103690(void *arg0, StgInitA *arg1, s32 arg2);
 void func_801036B8(void *arg0, StgInitA *arg1, s32 arg2);
 
 /* The kind of func_80102B14 (state table D_8010D5E0): its record from 0x180 holds 20 eight-byte vertices, whose pad halfword is a
- * brightness (func_80102B14 sets slots 0..19). No handler of the kind (func_80102C00, func_80102F88) touches 0x180..0x2C7, so
+ * brightness (func_80102B14 sets slots 0..19). No handler of the kind (func_80102C00, St0d_step_boat_shop_actor_walk_cues) touches 0x180..0x2C7, so
  * 0x220..0x2C7 stays opaque here; the generic StgRec keeps f180[11] and pad1E0. */
 typedef struct St0dVertexRec {
     STG_REC_HEAD_PREFIX
@@ -1756,32 +1755,9 @@ void func_80102C00(StgRec *rec, s32 *scene, StgInitA *init) {
 }
 
 
-/* Switch on f09 of the record, with sc the record at scene (read in place) and init the init record (StgInitA, f00 and
- * f02 are signed halfwords); calls below are func_80103690(rec, init, n) for the first script and
- * func_801036B8(rec, init, n) for the second. Case 0 sets fAD = 0xFF and, when sc->f09 == 1 and
- * sc->f10 == 1, does f09 += 1. Case 1, when fA4 >= 0x11 and fA7 != -1, decrements pos.z and sets
- * fix.z to pos.z << 16; then when sc->f09 == 1 it switches on sc->f10, where 5 calls func_801036B8
- * with 8, 0x28 calls it with 6, 0x32 calls func_80103690 with 6 and func_801036B8 with 9, and 0x82
- * calls func_80103690 with 3 and func_801036B8 with 4, sets fAC = 6, init->f02 = 9 and init->f00 = 0 and
- * does f09 += 1. Case 2, while init->f00 < 0x26, calls func_8002FEA4(rec, 0x21, 0, 0), does init->f00 +=
- * 1 and returns; otherwise sets fAC = 7, init->f02 = 0 and init->f00 = 0 and does f09 += 1. Case 3, when
- * sc->f09 == 1 and sc->f10 == 0xD7, sets fAC = 8 and init->f02 = 0 and does f09 += 1. Case 4 does the
- * same with sc->f10 == 0x19A and fAC = 9. Case 5, when fA4 == 0xA, calls func_80103690 with 7,
- * sets fAC = 9, fAD = 0xFF and init->f02 = 0xA and does f09 += 1. Case 6 sets fAD = 0xFF and init->f02 =
- * 0xA and, when sc->f09 == 1 and sc->f10 == 0x1C7, calls func_80103690 with 7 and does f09 += 1.
- * Case 7 calls func_80103690 with 7 when sc->f09 == 1 and sc->f10 is 0x203 or 0x230;
- * independently, when sc->f09 == 2 and sc->f10 == 1 it calls func_80103690 with 2 and
- * func_801036B8 with 3, sets fAC = 0xA and init->f02 = 0 and does f09 += 1. Case 8 sets fAD = 0xFF
- * and, when sc->f09 == 3 and sc->f10 == 0x64, calls func_80103690 with 8 and does f09 += 1. Case 9
- * calls func_801036B8 with 0xA when sc->f10 == 0x78 (no sc->f09 test), then when fA4 == 0x23 sets
- * fAC = 0xA, fAD = 0xFF and init->f02 = 0x23 and does f09 += 1. Case 10 sets fAD = 0xFF and init->f02 =
- * 0x23 and, when sc->f09 == 3, switches on sc->f10, where 0xA5 calls func_80103690 with 8, 0x9B
- * calls func_801036B8 with 3 and 0xAF does f09 += 1. Case 11 switches on sc->f10 alone, where
- * 0xB4, 0xFF and 0x140 call func_801036B8 with 0xA, 0x145 calls func_80103690 with 8, and 0x12C,
- * 0xF5 and 0x159 call func_801036B8 with 3. */
-/* Step the later timed motions against the scene's f09 and f10 cues.
- * Keep the address name until the actor's role in the scene is established. */
-void func_80102F88(StgRec *rec, s32 *scene, StgInitA *init) {
+/* Walks the actor into position, including a fixed-stride segment that lasts 0x26 ticks. Starts
+ * animation and script changes on the scene's later phase and tick cues. */
+void St0d_step_boat_shop_actor_walk_cues(StgRec *rec, s32 *scene, StgInitA *init) {
     switch (rec->f09) {
     case 0:
         rec->fAD = 0xFF;
