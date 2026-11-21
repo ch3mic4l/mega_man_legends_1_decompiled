@@ -1224,102 +1224,102 @@ PS1_LAYOUT(Stg09PoolSlot, 0x3C0);
 
 extern u8 D_8009F108[]; /* the pool, as main declares it (a byte array) */
 
-/* State 0: state 1, fAC = 0x14, sub f4 = 0x3C (sub-record at +0x348). Each frame: sub mask 0x08 is set when no
- * in-use pool slot (bit of D_800987E8) of kind other than 0x13 lies in the D_8011DF64 area (x, z, width, depth in
- * 512-unit cells), else cleared; f4 counts down. Then func_80053A08 (4, f0C + 4, 5 or 0), func_8001DA8C (0x60C) or
- * func_8001DCD0 (0x60A, 0x60B), chosen by pl->f184, the low 24 bits of f14.w0, the player outside the area, mask 0x04. */
-void func_801080B8(StgRec *r) {
-    Stg09Tail *s;
-    PL_WORK *pl;
-    Stg09PoolSlot *p;
-    s16 i; /* narrow loop index: widening it to s32 changes 35 lines and shrinks the function from 716 to 700 bytes; asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
-    s32 st;
+/* Scans the husband's area for occupied actor slots and chooses his dialogue
+ * from the area state and player interaction. Starts event 0x60C on interaction
+ * when the area is clear of the checked actors. */
+void Stg_step_husband_area_dialogue(StgRec *actor) {
+    Stg09Tail *tail;
+    PL_WORK *player;
+    Stg09PoolSlot *slot;
+    s16 slot_index; /* narrow loop index: widening it to s32 changes 35 lines and shrinks the function from 716 to 700 bytes; asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
+    s32 state;
     s32 dx;
     s32 dz;
 
-    pl = (PL_WORK *)D_800B51B0;
-    s = (Stg09Tail *)((u8 *)r + 0x348); /* PS1-layout */
-    st = r->state;
-    if (st != 1) {
-        if (st >= 2) { /* kept apart from the test below: with one test the compare chain changes (26 lines differ) */
+    player = (PL_WORK *)D_800B51B0;
+    tail = (Stg09Tail *)((u8 *)actor + 0x348); /* PS1-layout */
+    state = actor->state;
+    if (state != 1) {
+        if (state >= 2) { /* kept apart from the test below: with one test the compare chain changes (26 lines differ) */
             return;
         }
-        if (st != 0) {
+        if (state != 0) {
             return;
         }
-        r->state++;
-        r->fAC = 0x14;
-        s->f4 = 0x3C;
+        actor->state++;
+        actor->fAC = 0x14;
+        tail->f4 = 0x3C;
     }
-    p = (Stg09PoolSlot *)D_8009F108; /* PS1-layout: the 16-slot pool, from its byte-array base */
-    for (i = 0; i < 16; i++) {
-        if ((D_800987E8 & ((1U << 31) >> i)) && (p->f2 != 0x13)
-            && ((u8)((p->pos.x >> 9) - D_8011DF64[0]) < D_8011DF64[2])
-            && ((u8)((p->pos.z >> 9) - D_8011DF64[1]) < D_8011DF64[3])) {
+    slot = (Stg09PoolSlot *)D_8009F108; /* PS1-layout: the 16-slot pool, from its byte-array base */
+    for (slot_index = 0; slot_index < 16; slot_index++) {
+        if ((D_800987E8 & ((1U << 31) >> slot_index)) && (slot->f2 != 0x13)
+            && ((u8)((slot->pos.x >> 9) - D_8011DF64[0]) < D_8011DF64[2])
+            && ((u8)((slot->pos.z >> 9) - D_8011DF64[1]) < D_8011DF64[3])) {
             break;
         }
-        p++;
+        slot++;
     }
-    if (i == 16) {
-        s->flags |= 8;
+    if (slot_index == 16) {
+        tail->flags |= 8;
     } else {
-        s->flags &= 0xFFF7;
+        tail->flags &= 0xFFF7;
     }
-    if (s->f4 != 0) {
-        s->f4--;
+    if (tail->f4 != 0) {
+        tail->f4--;
     }
-    dx = (pl->pos.x >> 9) - (s8)D_8011DF64[0];
-    dz = (pl->pos.z >> 9) - (s8)D_8011DF64[1];
-    if (pl->f184 == PS1_A(r)) {
-        pl->f184 = 0;
-        if (s->flags & 8) {
+    dx = (player->pos.x >> 9) - (s8)D_8011DF64[0];
+    dz = (player->pos.z >> 9) - (s8)D_8011DF64[1];
+    if (player->f184 == PS1_A(actor)) {
+        player->f184 = 0;
+        if (tail->flags & 8) {
             if (D_80098A58 >= 0) {
                 func_8001DA8C(0x60C);
-                r->f56 = 0x5D4;
+                actor->f56 = 0x5D4;
             }
         } else if (D_80098A58 >= 0) {
-            s->f4 = 0x1C2;
-            func_80053A08(4, r->f0C + 4);
+            tail->f4 = 0x1C2;
+            func_80053A08(4, actor->f0C + 4);
         }
-    } else if (s->f14.w0 & 0x00FFFFFF) {
+    } else if (tail->f14.w0 & 0x00FFFFFF) {
         if (D_80098A58 >= 0) {
-            s->f4 = 0x1C2;
-            func_80053A08(4, r->f0C + 5);
+            tail->f4 = 0x1C2;
+            func_80053A08(4, actor->f0C + 5);
         }
     } else if ((u32)dx >= D_8011DF64[2] || (u32)dz >= D_8011DF64[3]) {
-        if (s->f4 == 0) {
-            s->f4 = 0x1C2;
-            s->flags &= 0xFFFB;
-            func_80053A08(4, r->f0C);
+        if (tail->f4 == 0) {
+            tail->f4 = 0x1C2;
+            tail->flags &= 0xFFFB;
+            func_80053A08(4, actor->f0C);
         }
-    } else if (!(s->flags & 4)) {
-        s->flags |= 4;
+    } else if (!(tail->flags & 4)) {
+        tail->flags |= 4;
         func_8001DCD0(0x60A);
         func_8001DCD0(0x60B);
-        func_80053A08(4, r->f0C);
+        func_80053A08(4, actor->f0C);
     }
 }
 
 void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
 
-/* State 0: when the byte at +0xA4 is 0xF or 0x23: state 1, fAC = 0x15, func_80063BC8 (&pos, 2, 0, f0C + 6). State 1: when D_80098A58 >= 0, sub flags |= 1. */
-void func_80108384(StgRec *r) {
-    u8 st; /* u8 kept: u32 or s32 each give 5 differing lines, 172 -> 168 B */
-    u32 byteA4;
+/* Waits for animation byte 0x0F or 0x23, then sets animation 0x15 and
+ * posts the message request at f0C + 6. Signals completion once the message gate clears. */
+void Stg_step_husband_dialogue_cue(StgRec *actor) {
+    u8 state; /* u8 kept: u32 or s32 each give 5 differing lines, 172 -> 168 B */
+    u32 anim_step;
 
-    st = r->state;
-    switch (st) {
+    state = actor->state;
+    switch (state) {
     case 0:
-        byteA4 = *((u8 *)r + 0xA4); /* PS1-layout */
-        if ((byteA4 == 0xF) || (byteA4 == 0x23)) {
-            r->state = st + 1;
-            r->fAC = 0x15;
-            func_80063BC8(PS1_A(&r->pos), 2, 0, r->f0C + 6);
+        anim_step = *((u8 *)actor + 0xA4); /* PS1-layout */
+        if ((anim_step == 0xF) || (anim_step == 0x23)) {
+            actor->state = state + 1;
+            actor->fAC = 0x15;
+            func_80063BC8(PS1_A(&actor->pos), 2, 0, actor->f0C + 6);
         }
         return;
     case 1:
         if (D_80098A58 >= 0) {
-            r->sub.flags |= 1;
+            actor->sub.flags |= 1;
         }
         break;
     }

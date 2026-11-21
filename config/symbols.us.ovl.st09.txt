@@ -19,3 +19,5 @@ Stg_react_pick_weighted = 0x80109BB8; // type:func
 Stg_actor_damage_take = 0x80107C28; // type:func
 Stg_branch_pick_weighted = 0x80103170; // type:func
 Stg_approach_player = 0x80102844; // type:func
+Stg_step_husband_area_dialogue = 0x801080B8; // type:func
+Stg_step_husband_dialogue_cue = 0x80108384; // type:func
