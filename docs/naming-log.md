@@ -7703,3 +7703,12 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `D_8009828C` → `Stage_clozer_woods_bank_id` (2 B, data). The linked sound table’s stage 0x11 row points to this halfword list. func_8001FD90 writes the first halfword, used by Stage_main_step as the bank ID.
 - `D_800982FA` → `Stage_cardon_forest_flutter_entry_0_sound_id` (2 B, data). In the linked sound table’s stage 0x1B row, func_8001FDE4 writes the halfword at index 1. Stage_main_step uses that index for the entry 0 sound ID.
 - `D_800982FC` → `Stage_cardon_forest_flutter_entry_1_sound_id` (2 B, data). In the linked sound table’s stage 0x1B row, func_8001FDE4 writes the halfword at index 2. Stage_main_step uses that index for the entry 1 sound ID.
+
+### `game_8003B8B0.c`
+
+- `D_80089F7C` → `Stage_downtown_reset_tag` (4 B, data). The linked word is 0x00040000. In Downtown, func_8003BC44 passes it as the object tag to func_8003BD0C for the counter at Game_stage -0x1C.
+- `D_80089F80` → `Stage_downtown_count_tag` (4 B, data). The linked word is 0x81000000. In Downtown, func_8003BC44 passes it as the first object tag to func_8003BDC0 for the count byte at Game_stage +0x16.
+- `D_80089F84` → `Stage_city_hall_reset_tag_0` (4 B, data). The linked word is 0x00040000. In City Hall, func_8003BC44 passes it as the object tag to func_8003BD0C for the counter at Game_stage -0x28.
+- `D_80089F88` → `Stage_city_hall_reset_tag_1` (4 B, data). The linked word is 0x00020000. In City Hall, func_8003BC44 passes it as the object tag to func_8003BD0C for the counter at Game_stage -0x24.
+- `D_80089F8C` → `Stage_city_hall_reset_tag_2` (4 B, data). The linked word is 0x00030000. In City Hall, func_8003BC44 passes it as the object tag to func_8003BD0C for the counter at Game_stage -0x20.
+- `D_80089F90` → `Stage_city_hall_count_tag` (4 B, data). The linked word is 0x81000000. In City Hall, func_8003BC44 passes it as the first object tag to func_8003BDC0 for the count byte at Game_stage +0x17.
