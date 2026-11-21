@@ -592,6 +592,13 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1a:func_8011146C` (proposed) | `MainGate_step_actor_with_text_pair` | func | Behaviour (m7-stgsingle2 r1). `D_8012D638[0]` runs `D_80131F80` and the text cursor pair at +0x348. It reads a raw halfword at +0x34A for the new animation. Requires a proven typed tail layout. |
+| `st1a:func_80112284` (proposed) | `MainGate_step_scene_04_actor_tracks` | func | Behaviour (m7-stgsingle2 r1). `D_801321D0[4]` chooses script track 0 or 4 on the scene frames. Several distinct case labels have the same body to preserve assembler stubs. Clear the switch layout before naming. |
+| `st1a 0x80112F48` | `MainGate_step_actor_cue_06` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80132208[6]`; writes the cursor's start frame and advances to entry 7 at scene 0x22 frame 1. |
+| `st1a 0x80112954` | `MainGate_step_actor_cue_01` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80132208[1]`; advances to entry 2 on scene 0x18 frame 1. |
+| `st1a 0x8010C784` | `MainGate_step_actor_kind_04` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80131DC8[4]`, indexed by actor kind; compares the linked scene and frame fields and waits for `fA7 == -1` in the last phase. |
+| `st1a 0x80112854` | `MainGate_step_actor_cue_00` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80132208[0]`; selects scripts 1, 8 or 9 on the timed cue and starts script 2 at the transition. |
+| `st1a 0x80112C98` | `MainGate_step_actor_cue_03` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80132208[3]`; starts scripts 4, 0xD and 2, advancing to entry 4 at scene 0x1F frame 1. |
 | `st1a:func_80100A80` (proposed) | `MainGate_step_area_01_scene` | func | Behaviour (m7-stgsingle2 r1). `D_8012E854[1]` drives the Area 1 story and tile state. `Map_cell_tile((s16 *)&pt)` indexes halfword 2 of a `StgPos`; this needs an array or a typed parameter. |
 | `st1a 0x80100FC4` | `MainGate_step_area_1_intro_input` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_8012E94C[1]`; runs the saved callback table, and checks the skip latch and terminator before advancing. |
 | `st1a 0x80103B9C` | `MainGate_draw_grey_screen_tile` | func | Behaviour (m7-stgsingle2 r1). Called with shade 0x50 by `MainGate_cue_0B_place_player_and_camera`. Writes a 320×240 `TILE` and a `DR_MODE` at the cursor stored in scratchpad +0x70. |
