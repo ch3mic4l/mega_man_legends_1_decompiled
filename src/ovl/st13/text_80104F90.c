@@ -2730,7 +2730,8 @@ extern u8 D_80118340[];
 void func_80109BEC(StgRec *rec) {
     StgSubTail *t;
     u8 *row = D_80118350[0];
-    u8 sel = D_80118340[rand() & 0xF];
+    u8 sel = D_80118340[rand() & 0xF]; /* u8: the promoted body's type, kept token for token (the s32 form also matches but
+                                         * re-edits the promoted body); u32 changes 19 lines (364 -> 340 B) */
 
     t = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout */
     switch (sel) {
