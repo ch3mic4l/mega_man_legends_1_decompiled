@@ -1337,6 +1337,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle9 r1: st0e text_8010148C.c 80108694, the Cardon burst actor update and direct references | in progress |
 | farmhits (lane1) | m7-stgsingle9 r1: st00 text_80118B1C.c 80118FF4, the first ruin palette-animation initializer and direct references | in progress |
 | farmhits (lane1) | m7-stgsingle9 r1: st05 text_80113E6C.c 80115E98, route exit selector with its local callers, prototype and existing PC wrapper | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st05 text_80113E6C.c 80114DB8, 80114FF4, 801151E8, Downtown actor route walk callbacks and direct references | in progress |
 
 ## Coordination point: `game_80037534.c`
 
