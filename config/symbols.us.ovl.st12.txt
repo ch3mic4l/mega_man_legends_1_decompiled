@@ -88,3 +88,4 @@ Stg_talk_npc_step = 0x80104AF8; // type:func
 Stg_talk_npc_wait_select = 0x80104DF8; // type:func
 Stg_walker_init = 0x801057F4; // type:func
 Stg_walker_step = 0x80105994; // type:func
+Stg_tile_cube_init = 0x801012F4; // type:func

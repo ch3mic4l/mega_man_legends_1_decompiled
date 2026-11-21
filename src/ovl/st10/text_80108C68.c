@@ -1502,8 +1502,9 @@ typedef struct {
 PS1_LAYOUT(St05Cube, 0x48);
 #define CUBE_W(o, n, v) (*PS1_P(u32, (o)->f44 + (n)) = (v))
 u8 *Model_table_entry(u32, u32);
-/* Init: f00 |= 6; func_8002F9C4(o, o + 3); the matrix words m[0..4] = 0x1000, 0, 0x1000, 0, 0x1000; RotMatrixY(f0C << 10, m); f40 = 0x808080; f08++; f44 = the address of Model_table_entry(f14, 0x10000). Then on f03 (cases 0 to 3) eight words at offsets 0x0, 0x4, 0xC, 0x10, 0x18, 0x1C, 0x24, 0x28 are written with one constant set per case. */
-void func_8010B79C(StgRec *obj) {
+/* Init: f00 |= 6; func_8002F9C4(o, o + 3); the matrix words m[0..4] = 0x1000, 0, 0x1000, 0, 0x1000; RotMatrixY(f0C << 10, m); f40 = 0x808080; f08++; f44 = the address of Model_table_entry(f14, 0x10000). Then on f03 (cases 0 to 3) eight words at offsets 0x0, 0x4, 0xC, 0x10, 0x18, 0x1C, 0x24, 0x28 are written with one constant set per case.
+ * Slot 0 of the tile cube's seven-entry handler table D_801148E8 (slots 1-4 wait, flatten, wait, restore; 5-6 no-ops). */
+void Stg_tile_cube_init(StgRec *obj) {
     St05Cube *o = (St05Cube *)obj;
 
     o->f00 |= 6;

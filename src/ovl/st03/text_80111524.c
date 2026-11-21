@@ -1068,8 +1068,9 @@ PS1_LAYOUT(St05Cube, 0x48);
 u8 *Model_table_entry(u32, u32);
 /* Set-up: f00 |= 6, func_8002F9C4(rec, rec + 3), the matrix words are 0x1000, 0, 0x1000, 0, 0x1000, RotMatrixY(f0C << 10) on it, f40 = 0x808080, f08++,
  * f44 = PS1_A(Model_table_entry(f14, 0x10000)). Then a switch on f03 (0..3) stores eight constant words at offsets 0x0, 0x4, 0xC, 0x10, 0x18, 0x1C, 0x24, 0x28 of the
- * 12-byte table entry that f44 points to (not of the cube record itself): four constant sets, one per f03 value. */
-void func_80112CD0(StgRec *rec) {
+ * 12-byte table entry that f44 points to (not of the cube record itself): four constant sets, one per f03 value.
+ * Slot 0 of the tile cube's seven-entry handler table D_80117460 (slots 1-4 wait, flatten, wait, restore; 5-6 no-ops). */
+void Stg_tile_cube_init(StgRec *rec) {
     St05Cube *o = (St05Cube *)rec;
 
     o->f00 |= 6;

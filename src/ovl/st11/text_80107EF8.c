@@ -338,8 +338,9 @@ PS1_LAYOUT(St05Cube, 0x48);
 #define CUBE_W(o, n, v) (*PS1_P(u32, (o)->f44 + (n)) = (v))
 void func_8002F9C4(u8 *, u8 *);
 u8 *Model_table_entry(u32, u32);
-/* Init: f00 |= 6; func_8002F9C4(o, o + 3); the matrix words m[0..4] = 0x1000, 0, 0x1000, 0, 0x1000; RotMatrixY(f0C << 10, matrix); f40 = 0x808080; f08++; f44 = the address of Model_table_entry(f14, 0x10000). Then, by f03 (0..3), eight constant words at offsets 0x0, 0x4, 0xC, 0x10, 0x18, 0x1C, 0x24, 0x28 of that entry at f44 (a different set for each f03). */
-void func_801083D0(StgRec *obj) {
+/* Init: f00 |= 6; func_8002F9C4(o, o + 3); the matrix words m[0..4] = 0x1000, 0, 0x1000, 0, 0x1000; RotMatrixY(f0C << 10, matrix); f40 = 0x808080; f08++; f44 = the address of Model_table_entry(f14, 0x10000). Then, by f03 (0..3), eight constant words at offsets 0x0, 0x4, 0xC, 0x10, 0x18, 0x1C, 0x24, 0x28 of that entry at f44 (a different set for each f03).
+ * Slot 0 of the tile cube's seven-entry handler table D_8010E14C (slots 1-4 wait, flatten, wait, restore; 5-6 no-ops). */
+void Stg_tile_cube_init(StgRec *obj) {
     St05Cube *o = (St05Cube *)obj;
 
     o->f00 |= 6;

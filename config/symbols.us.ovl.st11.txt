@@ -91,3 +91,4 @@ Stg_talk_npc_step = 0x801045E4; // type:func
 Stg_talk_npc_wait_select = 0x801048E4; // type:func
 Stg_turning_actor_step = 0x80105298; // type:func
 Stg_launch_from_third_point = 0x80106D00; // type:func
+Stg_tile_cube_init = 0x801083D0; // type:func

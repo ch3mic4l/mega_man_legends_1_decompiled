@@ -184,3 +184,4 @@ St05_step_ground_wave = 0x8011CC64; // type:func
 St05_test_gate_crossed = 0x8012B788; // type:func
 St05_set_message_value_by_count = 0x8012B948; // type:func
 St05_step_message_35 = 0x8012C344; // type:func
+Stg_tile_cube_init = 0x801272EC; // type:func

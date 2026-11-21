@@ -171,3 +171,4 @@ St19_step_aim_release_child = 0x80104124; // type:func
 St19_init_eight_point_actor = 0x8010556C; // type:func
 St19_step_point_fx_then_flag = 0x8010720C; // type:func
 St19_init_part_record = 0x801039B8; // type:func
+Stg_tile_cube_init = 0x8010C2A4; // type:func

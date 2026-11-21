@@ -130,3 +130,4 @@ Stg_throwable_hit_bounce = 0x8011DC0C; // type:func
 Stg_step_scene_actor_reposition = 0x801142A8; // type:func
 Stg_select_actor_mode = 0x801107A0; // type:func
 St06_step_damage_and_death_fx = 0x8011EEBC; // type:func
+Stg_tile_cube_init = 0x80118EEC; // type:func

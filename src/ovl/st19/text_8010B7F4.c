@@ -683,8 +683,9 @@ u8 *Model_table_entry(u32, u32);
 /* Init: f00 |= 6, func_8002F9C4(rec, rec + 3), matrix words m[0..4] = 0x1000, 0, 0x1000, 0, 0x1000,
  * RotMatrixY(f0C << 10, m), f40 = 0x808080, f08++, f44 = Model_table_entry(f14, 0x10000). Then switch
  * on f03 (0..3): each case stores its own eight constant words with CUBE_W at offsets 0x00, 0x04,
- * 0x0C, 0x10, 0x18, 0x1C, 0x24, 0x28. */
-void func_8010C2A4(StgRec *r) {
+ * 0x0C, 0x10, 0x18, 0x1C, 0x24, 0x28.
+ * Slot 0 of the tile cube's seven-entry handler table D_8011822C (slots 1-4 wait, flatten, wait, restore; 5-6 no-ops). */
+void Stg_tile_cube_init(StgRec *r) {
     St05Cube *o = (St05Cube *)r;
 
     o->f00 |= 6;
