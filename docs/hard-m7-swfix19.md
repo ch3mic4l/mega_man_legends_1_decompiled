@@ -7,7 +7,7 @@
 
 Six main functions went from FUNCTIONAL to MATCHING in this task: `Fade_task` (was `func_80017ED0`, plain), `Load_screen_task` (was
 `func_80018050`), `func_8001FB24`, `Moji_cmd_A4_wait_frames` (was `func_800557B8`), `Load_screen_end_step1` (was `func_800182D4`) and
-`func_8001326C`, the last five with new C (the codegen notes are at each
+`Boot_init_task`, the last five with new C (the codegen notes are at each
 definition and in each commit; the names in `docs/naming.md`, "The m7-swfix19 conversions"). The pool was main's `NON_MATCHING` blocks
 without the farm lanes' functions (the IMPROVED / HIT0 rows of m7-farmperm3/4 and what farmhits already made MATCHING) and without lane 6's
 rows, ordered by the gap measured in place. "In place" means a temporary edit of the source (the `#ifdef NON_MATCHING` dropped, the body

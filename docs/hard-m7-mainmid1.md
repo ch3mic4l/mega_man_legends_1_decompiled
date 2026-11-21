@@ -1,6 +1,6 @@
 # m7-mainmid1 (lane 4, r1): the 49 `src/main` FUNCTIONALs of 600-1,000 B under the D7 ruling
 
-Two converted: `func_80043F70` (the nibble copy dropped; typed child record `f38.w`) and `Save_image_build` (`PL_WORK` gained `f454` / `f474` /
+Two converted: `StgFx_init_effect` (the nibble copy dropped; typed child record `f38.w`) and `Save_image_build` (`PL_WORK` gained `f454` / `f474` /
 `f4F4`, so the three copy sources are typed fields instead of `(u8 *)pw + off`). Both MATCHING, `make check` byte-identical.
 
 Figures: `tools/diff.py FUNC --nonmatching` after `ninja` (differing lines include reloc-only `i` lines; "real" counts the others).

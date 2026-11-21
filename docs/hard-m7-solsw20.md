@@ -8,7 +8,7 @@ Outcome: **1 promoted / 2 misses / 31 untried conversion forms**. Untried means 
 
 Edited-source measurements used `--by-name` because the linked ELF was stale; their baseline was measured in the same mode. The main promotion was then rebuilt and confirmed with the normal address-resolved diff and full `make check`.
 
-### main `func_80013578`: promoted (100 B)
+### main `Title_toggle_stage`: promoted (100 B)
 
 11-02 complete-arm duplication: put `D_800C1B61[0] = 0` after the stage selection in **each** arm, leaving `D_800C1B92` and the task-restart call shared. This is a fresh branch form beyond the previously logged final-two-store swap. By-name baseline: 10 lines / score 365; sub-index-only arm duplication: 2 / 10, both remaining differences relocations. Plain C promotion and normal rebuild: **MATCH**. Existing assembly-derived aliased-task fixture remains registered and unchanged. Other fresh variants: duplicate both resets 4 / 70; duplicate complete tails including call 13 / 770, 108 B; duplicate transition store alone 8 / 100; put sub-index clear before stage store in both arms 4 / 70; reverse both resets in duplicated arms 8 / 100. No scheduling barrier or constant local used.
 
@@ -38,11 +38,11 @@ Baseline figures include relocation differences as reported by the tool. A basel
 | File | Function | Initial distance | Result / reason | Earlier record |
 |---|---|---|---|---|
 | `src/main/game.c` | `func_80011C90` | 59 differing lines, size 620 vs 628 bytes (score 1934) | D1 volatile-counter / file-cut boundary; compiler changes forbidden. | `hard-m7-mainfix1.md` |
-| `src/main/game.c` | `func_800123FC` | 7 differing lines, size 36 vs 40 bytes (score 340) | D1 counter addressing; no finer cut or compiler change allowed. | `hard-m7-mainfix1.md` |
+| `src/main/game.c` | `Frame_vsync_cb` | 7 differing lines, size 36 vs 40 bytes (score 340) | D1 counter addressing; no finer cut or compiler change allowed. | `hard-m7-mainfix1.md` |
 | `src/main/game.c` | `func_80012BC4` | 29 differing lines, size 192 vs 188 bytes (score 1445) | TCB/gp allocation; cursor and per-slot reload already tried. | `hard-m7-mainretry3.md` |
 | `src/main/game.c` | `func_800131FC` | 7 differing lines (score 35) | Parked zero-index local remains D4; direct, goto and named table forms already tried. | `hard-m7-retry3a.md` |
 | `src/main/game.c` | `func_800133D8` | 9 differing lines, size 52 vs 64 bytes (score 345) | D1 absolute store boundary; compiler/file changes forbidden. | `hard-m7-mainfix1.md` |
-| `src/main/game.c` | `func_80013578` | 10 differing lines (score 505) | Promoted by duplicating only the sub-index clear in both arms (11-02 arm duplication). | `hard-m7-solsw20.md` |
+| `src/main/game.c` | `Title_toggle_stage` | 10 differing lines (score 505) | Promoted by duplicating only the sub-index clear in both arms (11-02 arm duplication). | `hard-m7-solsw20.md` |
 | `src/main/game.c` | `func_800137D4` | 13 differing lines (score 275) | OT argument registers; typed rows, index locals and pointer forms already tried. | `hard-m7-mainretry3.md` |
 | `src/ovl/st14/text_8010CB98.c` | `func_8010CDB0` | 4 differing lines (score 20) | MISS: two endpoint-factored interpolation forms; baseline retained. | `hard-m7-singlerule1.md` |
 | `src/ovl/st14/text_8010CB98.c` | `func_8010E03C` | MATCH | D7 +0x500 address passed once across calls; 11-03 permits loads only. | `hard-m7-retry7b.md` |
@@ -90,7 +90,7 @@ The promoted main function has no family in `tools/families.py`. No copies outsi
 - `st0d:func_801042D0` (372 B): `st0b:func_80111E90`.
 - `st14:func_8010E0B0` (252 B): `st0e:func_80100BAC`.
 - `st05:Stg_turn_relative_to_player` (236 B): `st03:Stg_turn_relative_to_player`.
-- `main:func_800123FC` (40 B): `logo:Logo_vsync_cb`.
+- `main:Frame_vsync_cb` (40 B): `logo:Logo_vsync_cb`.
 
 ## Questions
 

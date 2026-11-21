@@ -144,41 +144,41 @@ extern EffectRec Screen_fx_slot[]; /* extent unknown; incomplete array preserves
 
 /* Clears the four 12-byte records at Screen_fx_slot. */
 void func_80063EF0(void) {
-    s32 *rec = (s32 *)Screen_fx_slot;
-    s32 i = 0; /* the loop counts up before the stores */
+    s32 *slot_words = (s32 *)Screen_fx_slot;
+    s32 slots_cleared = 0; /* the loop counts up before the stores */
 
     do {
-        i++;
-        rec[0] = 0;
-        rec[1] = 0;
-        rec[2] = 0;
-        rec += 3;
-    } while (i < 4);
+        slots_cleared++;
+        slot_words[0] = 0;
+        slot_words[1] = 0;
+        slot_words[2] = 0;
+        slot_words += 3;
+    } while (slots_cleared < 4);
 }
 
 /* The 12-byte records at Screen_fx_slot: with a negative index, ORs every record's byte at +1 into a counter until it reaches 4 (a negative byte restarts it),
  * calls func_8002EE90 and func_80063EF0; with an index, clears that record's byte at +0 and calls func_8002EE90 if its byte at +1 is set. */
-void func_80063F28(s32 idx) {
-    s8 *rec;
-    s32 i;
+void func_80063F28(s32 slot) {
+    s8 *slot_bytes;
+    s32 slot_or_started;
 
-    if (idx < 0) {
-        rec = (s8 *)Screen_fx_slot;
-        i = 0;
+    if (slot < 0) {
+        slot_bytes = (s8 *)Screen_fx_slot;
+        slot_or_started = 0;
         do {
-            i |= rec[1]; /* PS1-layout */
-            i++;
-            rec += 12;
-        } while (i < 4);
-        if (i != 0) {
+            slot_or_started |= slot_bytes[1]; /* PS1-layout */
+            slot_or_started++;
+            slot_bytes += 12;
+        } while (slot_or_started < 4);
+        if (slot_or_started != 0) {
             func_8002EE90(0x3FF, 2);
         }
         func_80063EF0();
         return;
     }
-    rec = (s8 *)Screen_fx_slot + idx * 12;
-    rec[0] = 0; /* PS1-layout */
-    if (rec[1] != 0) { /* PS1-layout */
+    slot_bytes = (s8 *)Screen_fx_slot + slot * 12;
+    slot_bytes[0] = 0; /* PS1-layout */
+    if (slot_bytes[1] != 0) { /* PS1-layout */
         func_8002EE90(0x3FF, 2);
     }
 }
