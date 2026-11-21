@@ -512,7 +512,7 @@ void func_80102104(StgRec *actor, s32 unused1, s32 unused2) {
  * a record from func_80031518() gets flag = 1, kind = 0x2A, byte 3 = 1, the 8 bytes at 0x14 and byte 0x0C = 3; func_80052528(arg0); f08 = 2; returns.
  * Otherwise, when the scene flag 0x60C is set: if f09 is 0, func_8002FEA4(arg0, f44, f46, 0), f46 += f4E, func_8004B414(arg0); when func_80048E6C(arg0) minus the s16 at 0x2E is below 0x10: pos.y = that height, f20 = it << 16, f74 = 0, f09 = 1, func_8001A050(0x187, &pos);
  * if f09 is not 0, func_8002FEA4(arg0, f44, f46, 0) and func_8004B414(arg0).
- * Then func_80032488(arg0); f78 = the address of D_801102D4; func_80050C2C(arg0); f78 = the address of D_801102C8; func_80051B68(arg0, 1, 0, 0).
+ * Then func_80032488(arg0); f78 = the address of D_801102D4; Stage_trigger_test(arg0); f78 = the address of D_801102C8; func_80051B68(arg0, 1, 0, 0).
  * When f09 is not 0: when func_80048E6C(arg0) differs from the s16 at 0x2E, f46 += 0xC (once per call, not a loop); else, if f46 is non-zero, func_8001A050(0x187, &pos) and f46 = 0.
  * Switch on state, with pl = the player (D_800B51B0):
  * 0: when pl f184 is rec: pl f184 = 0, state = 2.
@@ -570,7 +570,7 @@ void func_801021D4(StgRec *rec, s32 unused1, s32 unused2) {
     }
     func_80032488(rec);
     rec->f78 = PS1_A(D_801102D4);
-    func_80050C2C((u8 *)rec);
+    Stage_trigger_test((u8 *)rec);
     rec->f78 = PS1_A(D_801102C8);
     func_80051B68((u8 *)rec, 1, 0, 0);
     if (rec->f09 != 0) {

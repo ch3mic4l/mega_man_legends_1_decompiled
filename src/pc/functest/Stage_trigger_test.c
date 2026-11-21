@@ -1,9 +1,9 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived record offsets, request fields, flag numbers and expected byte values of the truth
  * table (written from the asm's description, no bytes read from the disc or the EXE). */
-/* Equivalence test of the FUNCTIONAL `func_80050C2C` (src/main/game_800485E4.c): the actor record's trigger test. Its callees run for real: func_800514FC
+/* Equivalence test of the FUNCTIONAL `Stage_trigger_test` (src/main/game_800485E4.c): the actor record's trigger test. Its callees run for real: func_800514FC
  * (the trigger lookup, tested by func_800514FC.c), func_80051970 (the gate), func_800519E4, Stage_trigger_request_scene, func_80063BC8, Sce_flag_test/DA8C (the scene flags),
  * func_8001DDE4, func_8001F6C4 with Cd_enqueue_7_file/Cd_enqueue_7, func_8002EE90 (on live pools, with func_8002F3A8) and the libgte HLE. The expectation comes from the
- * original asm of func_80050C2C and its small callees (their .s files in the matching build's split), read instruction by instruction, record R:
+ * original asm of Stage_trigger_test and its small callees (their .s files in the matching build's split), read instruction by instruction, record R:
  *
  *   - func_800514FC(R, word R+0x78, &hit) returns 0: the result is 0. Else, when the high nibble of byte R+1 is clear the gate argument is R and a nonzero
  *     signed byte R+0xBD ends the call with 0; with the nibble set the gate argument is 0. The result of all later paths is the hit's type (a halfword);
@@ -82,7 +82,7 @@ typedef struct {
 } Hit;
 
 extern s16 D_80092348[1025];
-u16 func_80050C2C(u8 *rec);
+u16 Stage_trigger_test(u8 *rec);
 s32 func_8004E304(s16 *box, s32 arg1);
 
 extern u8 D_800C3558[], D_800987B0[], Sce_flag[], D_800C1C84[], D_800C1C8A[], D_800C4C48[], Cd_request_queue[], Cd_file_table[], D_800893BC[];
@@ -947,14 +947,14 @@ static void run_case(void) {
             u32 want_ret;
 
             want_ret = model(&want, &in);
-            ret = func_80050C2C(rec);
+            ret = Stage_trigger_test(rec);
             load_img(&got);
             if (ret != (u16)want_ret)
-                fprintf(stderr, "func_80050C2C case %u: type 0x%X par 0x%X: result %u want %u\n", n_cases, (unsigned)type, par, ret, want_ret);
+                fprintf(stderr, "Stage_trigger_test case %u: type 0x%X par 0x%X: result %u want %u\n", n_cases, (unsigned)type, par, ret, want_ret);
             FT_CHECK(ret == (u16)want_ret);
             d = diff_img(&got, &want);
             if (d != NULL)
-                fprintf(stderr, "func_80050C2C case %u: type 0x%X par 0x%X: %s differs\n", n_cases, (unsigned)type, par, d);
+                fprintf(stderr, "Stage_trigger_test case %u: type 0x%X par 0x%X: %s differs\n", n_cases, (unsigned)type, par, d);
             FT_CHECK(d == NULL);
             FT_CHECK(memcmp(rec_before_ent, ent, 0x200) == 0);
             FT_CHECK(memcmp(area_before, ps1ram + TS_AREA, TS_AREA_LEN) == 0);
@@ -1368,17 +1368,17 @@ static void fx_run(const Fx *x) {
     mret = model(&mdl, &in);
     md = diff_img(&mdl, &want);
     if ((u16)mret != x->ret || md != NULL) {
-        fprintf(stderr, "func_80050C2C fixture \"%s\": the asm model disagrees with the row: result 0x%X want 0x%X; %s differs\n", x->name, (unsigned)(u16)mret, x->ret,
+        fprintf(stderr, "Stage_trigger_test fixture \"%s\": the asm model disagrees with the row: result 0x%X want 0x%X; %s differs\n", x->name, (unsigned)(u16)mret, x->ret,
                 md != NULL ? md : "nothing");
         fx_fail++;
     }
     FT_CHECK((u16)mret == x->ret);
     FT_CHECK(md == NULL);
-    ret = func_80050C2C(rec);
+    ret = Stage_trigger_test(rec);
     load_img(&got);
     d = diff_img(&got, &want);
     if (ret != x->ret || d != NULL) {
-        fprintf(stderr, "func_80050C2C fixture \"%s\": result 0x%X want 0x%X; %s differs\n", x->name, ret, x->ret, d != NULL ? d : "nothing");
+        fprintf(stderr, "Stage_trigger_test fixture \"%s\": result 0x%X want 0x%X; %s differs\n", x->name, ret, x->ret, d != NULL ? d : "nothing");
         fx_fail++;
     }
     FT_CHECK(ret == x->ret);
@@ -1395,7 +1395,7 @@ static void run_fixtures(void) {
         fx_run(&fixtures[f]);
 }
 
-void functest_func_80050C2C(void) {
+void functest_Stage_trigger_test(void) {
     int i;
     unsigned miss = 0;
 
@@ -1432,7 +1432,7 @@ void functest_func_80050C2C(void) {
         run_case();
     for (i = 0; i < NPATH; i++)
         if (path_name[i] != NULL && path[i] == 0) {
-            fprintf(stderr, "func_80050C2C: path %d (%s) was not reached\n", i, path_name[i]);
+            fprintf(stderr, "Stage_trigger_test: path %d (%s) was not reached\n", i, path_name[i]);
             miss++;
         }
     FT_CHECK(miss == 0);

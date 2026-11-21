@@ -285,7 +285,7 @@ void Actor_mode_step(void *rec) {
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 s32 func_80048E6C(u8 *arg0);
 s32 func_8004B414(u8 *rec);
-u16 func_80050C2C(u8 *rec);
+u16 Stage_trigger_test(u8 *rec);
 void func_80053158(u8 *rec, u8 *o);
 void func_8005331C(u8 *rec, u8 *o);
 void func_8002C794(u8 *actor, s32 flags8, s32 div64, s32 top2);
@@ -314,7 +314,7 @@ void Actor_frame_update(u8 *rec) {
         func_8005331C(rec, PS1_P(u8, *(u32 *)(rec + 0xC0))); /* PS1-layout */
     }
     if (Sce_flag_test(0x200) == 0) {
-        func_80050C2C(rec);
+        Stage_trigger_test(rec);
     }
     if ((u8)(rec[8] - 1) < 2 && (*(u32 *)(rec + 0x74) & 0xFF00FF) == 0) {
         actor_height = *(s16 *)(rec + 0x16); /* PS1-layout */

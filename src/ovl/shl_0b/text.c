@@ -216,7 +216,7 @@ void Shl_update_airborne_effect(u8 *effect_ptr) {
     Shl_update_effect_contact(effect, 0x4000);
 }
 
-u16 func_80050C2C(u8 *rec);
+u16 Stage_trigger_test(u8 *rec);
 s32 func_80048E6C(u8 *arg0);
 
 /* Per-frame step of a grounded SHL effect: when the probe func_80037694 finds no floor (0x7FFF) it spawns the
@@ -235,7 +235,7 @@ void Shl_update_grounded_effect(u8 *effect_ptr) {
     effect = (ShlFxRec *)effect_ptr;
     ((StgMove *)effect)->fix2 = ((StgMove *)effect)->fix;
     ((StgMove *)effect)->pos2 = ((StgMove *)effect)->pos;
-    func_80050C2C((u8 *)effect);
+    Stage_trigger_test((u8 *)effect);
     func_8004B414((u8 *)effect);
     /* The height is stored straight from the call and f16 is read back twice: caching the call's result in a local
      * folds the rereads (the lhu of +0x16 goes away), changing 14 lines and shrinking the function from 248 to 244 bytes. */
@@ -270,7 +270,7 @@ void Shl_update_timed_effect(u8 *fx) {
         pos = &((StgMove *)effect)->pos;
         ((StgMove *)effect)->fix2 = ((StgMove *)effect)->fix;
         ((StgMove *)effect)->pos2 = *pos;
-        func_80050C2C((u8 *)effect);
+        Stage_trigger_test((u8 *)effect);
         func_8004B414((u8 *)effect);
         /* NEEDED reload: caching f16 changes 12 lines, 336 -> 332 B (stageasm54). */
         effect->f16 = func_80048E6C((u8 *)effect);

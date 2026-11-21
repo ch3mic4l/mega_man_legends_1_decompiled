@@ -197,9 +197,9 @@ FUNCTEST_DOUBLES = [
                     ("src/main/game_80037534.c", "func_80037FB4", "real"),
                     # func_80038894's other camera step (C in its own unit since m7-lastasm1; src/pc/functest/func_80038894.c observes it through FTG_392CC)
                     ("src/main/game_80037534.c", "func_800392CC", "real"),
-                    ("src/main/game_800485E4.c", "Contact_probe_floor", "real"), ("src/main/game_800485E4.c", "func_8004A060", "real"),
+                    ("src/main/game_800485E4.c", "Contact_probe_floor", "real"), ("src/main/game_800485E4.c", "Map_part_slope_height", "real"),
                     ("src/main/game_800485E4.c", "Contact_carry_position", "real"), ("src/main/game_800485E4.c", "func_80052B04", "real"),
-                    ("src/main/game_800485E4.c", "func_8004BDC8", "real"),
+                    ("src/main/game_800485E4.c", "Map_part_collide", "real"),
                     # func_8003A918 (the lit item), called by Light_fixed_models in its own unit (its test records the calls: wraps.c, FTG_3A918)
                     ("src/main/game_80037534.c", "func_8003A918", "real"),
                     # the four callees of Stage_choice_setup (game_8003B5B4.c, its own -G0 unit since the eighth D1 amendment: MATCHING since m7-q34type1, its functest dropped; one hook, NULL now, ft_hook_Stage_choice_setup); func_8003B360 and Stage_choice_set (FUNCTIONAL) stay in game_80037534.c, func_8003B8B0 and func_8003BA58 (C, MATCHING) moved to game_8003B8B0.c
@@ -314,7 +314,7 @@ FUNCTEST_FIXED_WRAPS = ["func_8002FA10", "SsInit", "SsSetTableSize", "SsSetTickM
 # sends a call of each to __wrap_<name>, which calls the hook when a test sets it and else the production function (a cross-object call only: the callers are st05's object
 # and no main object defines them next to a caller)
 # The first three hand wrappers are gated on ft_st05_collision_wrap; the first also serves st1a's tone fixture.
-FUNCTEST_GEN_WRAPS = ["func_80033500", "func_800177CC", "func_8005D7C0", "func_80050C2C", "func_8001D854", "func_8001E3F0", "func_8004AC8C", "func_80042238", "func_80042314", "func_8001F1DC", "func_8001E6C0", "func_8001A008", "func_80030150", "func_8001DE84", "func_80063BA8",
+FUNCTEST_GEN_WRAPS = ["func_80033500", "func_800177CC", "func_8005D7C0", "Stage_trigger_test", "func_8001D854", "func_8001E3F0", "func_8004AC8C", "func_80042238", "func_80042314", "func_8001F1DC", "func_8001E6C0", "func_8001A008", "func_80030150", "func_8001DE84", "func_80063BA8",
                       "Cd_enqueue_2", "func_8001B314", "func_80053A08", "Moji_work_stop_all", "func_8001DA8C", "func_8001DCD0", "func_8001F158",
                       "psyq_rand", "func_800322A8", "func_80032304", "func_80032488", "func_80032538", "func_8003346C", "func_8004B414", "func_80048E6C",
                       "func_800341BC", "func_8003430C", "func_80036478", "func_8002F9C4",

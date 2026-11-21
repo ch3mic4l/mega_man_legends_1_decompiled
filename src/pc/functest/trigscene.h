@@ -1,4 +1,4 @@
-/* A synthetic stage-trigger scene in `ps1ram` and the scratchpad, shared by the tests of func_800514FC and func_80050C2C (no game data): the grid
+/* A synthetic stage-trigger scene in `ps1ram` and the scratchpad, shared by the tests of func_800514FC and Stage_trigger_test (no game data): the grid
  * (scratchpad 0x40/0x41 the origin bytes, 0x44/0x46 the size halfwords, 0x48 the tile table address, 0x4C the cell record table address), the 16 x 16
  * tile table, the 12-byte cell records (position, flags, the word at +8 whose low 24 bits address a chain block, the chain block's words at +4 and +8
  * addressing the two box lists), the 0x10-byte box entries (x0 x1 z0 z1 relative to the record's position, the part list address at +8, the count at

@@ -3,7 +3,7 @@
  * stop after m7-userpath21). The callee chain is the production one, nothing is replaced: Map_cell_tile, the box tests through the table D_8008AA24 as the game
  * has it (the indices 0 and 1 func_8004E304, 2 func_8004E490, 3 func_8004E750, 4 func_8004EA10, 5 func_8004ECD0, 6 func_8004EF90, 7 func_8004F150, all C; the scenes use
  * the types 0x00..0x7F, the first part's type nibble picks the entry, and the entries 8..15 of the 16-entry window are not in the scene, so no type of 0x80 or more is
- * generated) and func_8004A060 (C). The asm is read from func_8004920C.s of the matching build's split. S is the scratchpad,
+ * generated) and Map_part_slope_height (C). The asm is read from func_8004920C.s of the matching build's split. S is the scratchpad,
  * R the record table at S+0x4C:
  *
  *   - tile = Map_cell_tile(arg0) (the arg's x and z halfwords; the signed tile of the point's map cell, 0 outside the map); tile <= 0 returns
@@ -14,11 +14,11 @@
  *   - boxes are 0x10 bytes (halfwords x0 x1 z0 z1, the part list address at +8, the count at +0xC); the list ends at a box whose +8 is zero. Per box: box[0..1] =
  *     record +0 plus x0, x1, box[2..3] = record +4 plus z0, z1, the type a1 = the first part's halfword +4; the test word D_8008AA24 + ((a1 & 0xF0) >> 2) is
  *     called with (box, a1); a zero answer goes on to the next box; else per part (8 bytes: halfwords y0 y1 type param, a do-while over the box's count):
- *     box[4] = record +2 plus y0, box[5] = record +2 plus y1 (halfword sums), func_8004A060(box, the part's type), and when box[4] < best (signed, best starts
+ *     box[4] = record +2 plus y0, box[5] = record +2 plus y1 (halfword sums), Map_part_slope_height(box, the part's type), and when box[4] < best (signed, best starts
  *     at 0x7FFF) and the halfword S+0xC2 < box[5] best = box[4];
  *   - the result is best.
  *
- * Two independent expectations: (1) the truth table `fixtures` (29 literal rows: scenes, the expected result, the marker byte S+0xFE (what func_8004A060 leaves) and the
+ * Two independent expectations: (1) the truth table `fixtures` (29 literal rows: scenes, the expected result, the marker byte S+0xFE (what Map_part_slope_height leaves) and the
  * complete expected scratchpad window 0x30..0x13F: `build_want` takes the initial window (the 0xA6 fill, the scene's bytes) and applies only the changes the
  * description above lists: the point copy S+0xC0..0xC7, the three words S+0x124/0x128/0x12C cleared, the trimmed box S+0xF0/0xF4 = -5, S+0xF8/0xFC = 5 when a
  * box test accepted a box, the marker; every other byte stays as it was, so a collateral store of the C is a difference; a flat floor (tile <= 0) leaves the whole
@@ -241,7 +241,7 @@ static s32 model(const u8 *src, Stat *st) {
 
                 sp10[4] = (s16)(sp20[1] + rd16u(at(s3) + 0));
                 sp10[5] = (s16)(sp20[1] + rd16u(at(s0 - 2)));
-                func_8004A060(sp10, (u16)rd16u(at(s0)));
+                Map_part_slope_height(sp10, (u16)rd16u(at(s0)));
                 st->parts_run++;
                 a0 = sp10[4];
                 if ((flaw == F_UNSIGNED_BEST ? (u32)a0 < (u32)s5 : a0 < s5) && (s16)rd16s(sc + 0xC2) < (flaw == F_Y_VS_TOP ? sp10[4] : sp10[5])) {
@@ -309,7 +309,7 @@ typedef struct {
 #define BT .box_taken = 1
 #define TR(a, b, c, d) .has_tr = 1, .tr = {(a), (b), (c), (d)}
 
-/* the parts are of the type 0 (the box test 0, func_8004E304; func_8004A060 only subtracts the offsets, which are 0 once the words are cleared, and leaves the
+/* the parts are of the type 0 (the box test 0, func_8004E304; Map_part_slope_height only subtracts the offsets, which are 0 once the words are cleared, and leaves the
  * marker 0), the heights y0 .. y1 */
 static const Fx fixtures[] = {
     {.name = "tile 0: flat floor ~0 = -1", .pos = {0, 0x40, 0}, .tile34 = 0, .ret = -1, .fe = 0xA6},

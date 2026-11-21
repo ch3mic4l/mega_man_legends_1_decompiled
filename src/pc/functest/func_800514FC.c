@@ -1,6 +1,6 @@
 /* Equivalence test of the FUNCTIONAL `func_800514FC` (src/main/game_800485E4.c): the trigger lookup of an actor record. Stage rung of
- * `build/pc/fncov/default.json` (the stop at pass 7339 after func_80050C2C). Its callees run for real: Map_cells_around_point, Map_tile_by_index, func_8004B3C0,
- * func_8004A060, func_8004E304 (through the box-test table D_8008AA24), RotMatrixY and ApplyMatrixSV (the libgte HLE).
+ * `build/pc/fncov/default.json` (the stop at pass 7339 after Stage_trigger_test). Its callees run for real: Map_cells_around_point, Map_tile_by_index, func_8004B3C0,
+ * Map_part_slope_height, func_8004E304 (through the box-test table D_8008AA24), RotMatrixY and ApplyMatrixSV (the libgte HLE).
  * The expectation comes from the original asm, read instruction by instruction (func_800514FC.s of the matching build's split), record R:
  *
  *   - the 8 bytes at R+0x14 (x, y, z, pad halfwords) are the point `pos`; `mov` is a copy whose x and z halfwords get the x and z of ApplyMatrixSV(
@@ -17,7 +17,7 @@
  *     bytes are copied to scratchpad 0xC0, and the box test D_8008AA24[(type & 0xF0) >> 4] is called with the box (four halfwords at the stack) and the
  *     scratchpad address of the probe as its second argument. Zero rejects the box;
  *   - on acceptance the sub-parts run, `cnt` of them, each: box[4] = origin y + y0 - (halfword at 0x12E) and box[5] = origin y + y1 - (halfword at 0x12C),
- *     16-bit; func_8004A060(box, low byte of the part's type) (for the type bytes used here, 0..7 and 0x14..0x17, it subtracts the same two scratchpad
+ *     16-bit; Map_part_slope_height(box, low byte of the part's type) (for the type bytes used here, 0..7 and 0x14..0x17, it subtracts the same two scratchpad
  *     halfwords once more and stores 0 at scratchpad 0xFE); the signed halfword at scratchpad 0xC2 (the probe's y) must lie STRICTLY between box[4] and
  *     box[5] (signed). The first sub-part that passes ends the call with the output at R's third argument: x = origin x + (x0 + x1) / 2 (signed
  *     halves, summed in 32 bits, divided toward zero), y = origin y + (y0 + y1) / 2 of THAT sub-part, z = origin z + (z0 + z1) / 2, then the halfword R+0x56,
@@ -33,13 +33,13 @@
  * the record and the output must be as predicted. The box-test table has ONE live entry per scene, [0] or [1] (both are the box test func_8004E304 in the
  * game); any other index would call address 0, which aborts the program: a wrong table index is caught that way, not by a check.
  * Not reached: table indices 2..7 (func_8004E490/E750 are C with their own tests but not wired into this scene; func_8004EA10/ECD0/EF90/F150 are still asm), and
- * type bytes of a part other than 0..7 and 0x14..0x17 (func_8004A060's ramps and diagonals have no test of their own yet): whether the stage path reaches them is
+ * type bytes of a part other than 0..7 and 0x14..0x17 (Map_part_slope_height's ramps and diagonals have no test of their own yet): whether the stage path reaches them is
  * not measured here. A sub-part count of zero (2^32 iterations) and a probe whose cells lie beyond RAM are not run.
  * Hand mutations of the C under test that this test fails (each on a scratch copy of game_800485E4.c, never the expectations): the part-type bound `>= 0x100`
  * as `> 0x100` (one case, the type exactly 0x100), the probe choice by bit 15 swapped, `/ 2` of the box centre as `>> 1` (negative odd sums), the floor test
  * `box[4] < floor` as `<=`, the list choice `& 0xFFF` as `& 0xFFFF`, the cell word's mask dropped (an address beyond RAM: the program aborts), the table
  * index `>> 4` as `>> 3` (address 0: aborts), the output angle read from +0x58, `vec` ignored, mov.z moved by the x offset, the output type as the low byte,
- * box[5] reduced by the 0x12E halfword, func_8004A060 called with the type byte 8, the cell list read from index 0 only. `tile < 0` for `tile <= 0` is
+ * box[5] reduced by the 0x12E halfword, Map_part_slope_height called with the type byte 8, the cell list read from index 0 only. `tile < 0` for `tile <= 0` is
  * equivalent (a tile of 0 is never listed here) and is not caught. */
 #include "functest.h"
 #include "trigscene.h"
@@ -299,7 +299,7 @@ static u8 *at(u32 ps1) {
     return ps1ram + (ps1 & PS1_RAM_MASK);
 }
 
-/* the asm's walk over the bytes in ps1ram, with the box test and func_8004A060 as the asm's callees for these inputs */
+/* the asm's walk over the bytes in ps1ram, with the box test and Map_part_slope_height as the asm's callees for these inputs */
 static Exp asm_model(const Case *c, const u8 *rec, const Hit *out_in, const u8 *sc_in) {
     Exp e;
     s16 list[4];
@@ -400,7 +400,7 @@ static Exp asm_model(const Case *c, const u8 *rec, const Hit *out_in, const u8 *
                             u16 b5 = (u16)(org1 + rd16u(q - 2) - sp12C);
                             s32 floor;
 
-                            /* func_8004A060 on a type byte it leaves alone: both heights lose the offsets again */
+                            /* Map_part_slope_height on a type byte it leaves alone: both heights lose the offsets again */
                             b4 = (u16)(b4 - sp12E);
                             b5 = (u16)(b5 - sp12C);
                             e.sc[0xFE] = 0;

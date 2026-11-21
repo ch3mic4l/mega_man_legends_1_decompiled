@@ -618,14 +618,14 @@ typedef void FtHitPre(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cur, s32 *sav)
 typedef s32 FtHitMove(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode);      /* func_80052B04 */
 typedef void FtRotYXZ(SVECTOR *r, MATRIX *m);                                         /* RotMatrixYXZ */
 typedef void FtApplyRot(MATRIX *m, VECTOR *a, VECTOR *b);                             /* func_800301A8 */
-typedef void FtCut(s16 *box, u16 type);                                               /* func_8004A060 (Contact_probe_floor.c's test too) */
+typedef void FtCut(s16 *box, u16 type);                                               /* Map_part_slope_height (Contact_probe_floor.c's test too) */
 typedef MATRIX *FtRot(SVECTOR *r, MATRIX *m);                                         /* RotMatrix */
 typedef VECTOR *FtApplyMatrix(MATRIX *m, SVECTOR *v, VECTOR *out);
 extern FtApplyMatrix *ft_hook_ApplyMatrix;
 typedef MATRIX *FtMulMatrix(MATRIX *a, MATRIX *b);
 extern FtMulMatrix *ft_hook_MulMatrix;
 extern FtMulMatrix *ft_hook_MulMatrix2;
-extern FtCut *ft_hook_func_8004A060;
+extern FtCut *ft_hook_Map_part_slope_height;
 extern FtRot *ft_hook_RotMatrix;
 /* ScaleMatrix and RotMatrixY (src/pc/functest/support_func_801D9C74.c): own hooks, NULL (every other test, whatever generic hook is installed) = the library's routine */
 typedef MATRIX *FtScaleMat(MATRIX *m, VECTOR *v);
@@ -637,9 +637,9 @@ extern FtRotY *ft_hook_RotMatrixZ;
 extern FtHitProbe *ft_hook_Contact_probe_floor;
 extern FtHitPre *ft_hook_Contact_carry_position;
 extern FtHitMove *ft_hook_func_80052B04;
-/* func_8004BDC8 as func_80052B04 calls it (src/pc/functest/func_80052B04.c; NULL in every other test: the production function) */
+/* Map_part_collide as func_80052B04 calls it (src/pc/functest/func_80052B04.c; NULL in every other test: the production function) */
 typedef s32 FtBdc8(s16 *box, u32 type, s32 res);
-extern FtBdc8 *ft_hook_func_8004BDC8;
+extern FtBdc8 *ft_hook_Map_part_collide;
 extern FtRotYXZ *ft_hook_RotMatrixYXZ;
 extern FtApplyRot *ft_hook_func_800301A8;
 

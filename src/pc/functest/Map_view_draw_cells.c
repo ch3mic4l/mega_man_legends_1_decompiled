@@ -1,8 +1,8 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived record offsets, coordinates and the expected words of the literal rows (computed from
  * the asm's description by a separate transcription, no bytes read from the disc or the EXE); the 20 tile texture words are the constants of the asm's case blocks. */
-/* Equivalence test of the FUNCTIONAL `func_8005E144` (src/main/game_800485E4.c): the map overlay's drawing, called by Map_stage_marker_draw with the cursor position, the
+/* Equivalence test of the FUNCTIONAL `Map_view_draw_cells` (src/main/game_800485E4.c): the map overlay's drawing, called by Map_stage_marker_draw with the cursor position, the
  * window size, the first cell and the frame (title and stage rungs, a leaf apart from rsin, rcos and SetDrawArea, which run for real: libgte's table lookup with the
- * table D_80092348 filled by the test, libgpu's draw-area packet). The expectation comes from the original asm of func_8005E144 (func_8005E144.s of the matching
+ * table D_80092348 filled by the test, libgpu's draw-area packet). The expectation comes from the original asm of Map_view_draw_cells (Map_view_draw_cells.s of the matching
  * build's split, 2,228 bytes), read instruction by instruction:
  *
  *   - arguments a0..a3 = a (cursor x, y: lh), b (window size in cells: x, y: lh), c (first cell: x, y: lh), d (frame: x lh, y lhu, w lh, h lhu); the stack keeps a, b, d, the
@@ -36,7 +36,7 @@
  * counter: d.y / d.h, scale / p4, b.x and the angle; none feeds a store); the sine from libm and the draw-area words from the measured rule) and the C. model == literal == C
  * is required of each row. The first 17 rows have the rects, the primitives and the globals apart; the nine after them (m7-bigstops r2) put a rect on a primitive or a primitive
  * on D_80098034 / D_80098934 / D_800B51C4, so a value the asm loads after a store to the overlapped words differs from the one loaded before: their expected words are the
- * result of the original asm run instruction by instruction by a separate program (a small R3000 interpreter over the machine words of func_8005E144.s, which also reproduces
+ * result of the original asm run instruction by instruction by a separate program (a small R3000 interpreter over the machine words of Map_view_draw_cells.s, which also reproduces
  * the first rows), listed as patches to the initial image. The loads of the asm by phase (the review of r1): d.x and d.w, then the stage row and the first quad's tag; D_80098794
  * is read again after the tag store (8005E1E4: its overlap with a quad's tag moves the table index out of RAM in the asm and the C alike, so it has no row); ten loads after the
  * quad's five stores (p4, the row's +8, the scale, c.x, p8, the row's +0xA, c.y, the angle, a.x, a.y); the tag word, D_80098934 and the scratchpad byte 0 before the last
@@ -64,7 +64,7 @@ typedef struct {
     u16 x, y, w, h;
 } Rect4;
 
-void func_8005E144(Rect4 *a, Rect4 *b, Rect4 *c, Rect4 *d);
+void Map_view_draw_cells(Rect4 *a, Rect4 *b, Rect4 *c, Rect4 *d);
 s32 rsin(s32 a);
 s32 rcos(s32 a);
 
@@ -302,7 +302,7 @@ static const u32 TW[20][4] = {
 };
 
 /* The rows with rects and primitives that overlap (the review of m7-bigstops r1): the expected words are the result of the original asm run instruction by
- * instruction on the row's initial image by a separate program (a small R3000 interpreter over the machine words of func_8005E144.s, rsin / rcos and SetDrawArea
+ * instruction on the row's initial image by a separate program (a small R3000 interpreter over the machine words of Map_view_draw_cells.s, rsin / rcos and SetDrawArea
  * as the formula and the measured rule; it also reproduces the first seventeen rows' words), neither the C nor the model. Each row lists the words that change. */
 static const Patch P_OVL0[] = {
     {SPW(0x70), (PS1_KSEG0_BASE | 0x120064)}, {0x00100078, 0x5A120058}, {0x00120000, 0x08ABCDEF}, {0x00120004, 0x3800FFFF}, {0x00120008, 0xFFFF000A},
@@ -718,7 +718,7 @@ static void m_link_pre(Img *m, u32 prim, u32 dbp, u32 tagw) {
     wr(m, db + 0x78, v0);
 }
 
-/* The asm of func_8005E144 in order: every load where the asm makes it, relative to the stores (the addresses in the comments are the asm's); the extra reads of d.y / d.h,
+/* The asm of Map_view_draw_cells in order: every load where the asm makes it, relative to the stores (the addresses in the comments are the asm's); the extra reads of d.y / d.h,
  * scale / p4, b.x and the angle are instrumentation (flawed-model snapshots, coverage counters) and feed no store.
  * The rects a, b, c, d are not at fixed places: a row may put them on the primitives. Flawed models (flaw 11..17) are the readings of the first version (r1),
  * which kept values the asm loads again. */
@@ -970,7 +970,7 @@ static void run_model(Img *m) {
 
 static void run_c(void) {
     img_load(&im_init);
-    func_8005E144((Rect4 *)hp(cur_a), (Rect4 *)hp(cur_b), (Rect4 *)hp(cur_c), (Rect4 *)hp(cur_d));
+    Map_view_draw_cells((Rect4 *)hp(cur_a), (Rect4 *)hp(cur_b), (Rect4 *)hp(cur_c), (Rect4 *)hp(cur_d));
     img_save(&im_c);
 }
 
@@ -988,7 +988,7 @@ static int run_row(const Row *r, u32 tag) {
     if (img_cmp(r->name, "the C", &im_lit, &im_c))
         ok = 0;
     if (oob) {
-        fprintf(stderr, "func_8005E144: row '%s': the model touched %d bytes outside its windows\n", r->name, oob);
+        fprintf(stderr, "Map_view_draw_cells: row '%s': the model touched %d bytes outside its windows\n", r->name, oob);
         ok = 0;
     }
     return ok;
@@ -1061,7 +1061,7 @@ static int sweep(int n) {
         if (in.garbage)
             COV(garbage);
         if (img_cmp("sweep", "the C", &im_mod, &im_c) || oob) {
-            fprintf(stderr, "func_8005E144: sweep case %d: a(%d,%d) b(%d,%d) c(%d,%d) d(0x%X,0x%X,0x%X,0x%X) idx %d map %ux%u scale %d sp0 %u\n", i, in.ax, in.ay, in.bx, in.by, in.cx,
+            fprintf(stderr, "Map_view_draw_cells: sweep case %d: a(%d,%d) b(%d,%d) c(%d,%d) d(0x%X,0x%X,0x%X,0x%X) idx %d map %ux%u scale %d sp0 %u\n", i, in.ax, in.ay, in.bx, in.by, in.cx,
                     in.cy, in.dx, in.dy, in.dw, in.dh, in.idx, in.mapw, in.maph, in.scale, in.sp0);
             if (++bad >= 3)
                 return bad;
@@ -1105,14 +1105,14 @@ static void run_flaws(void) {
             }
         }
         if (!caught)
-            fprintf(stderr, "func_8005E144: flawed model %d (%s) matches every literal row\n", f, FLAW_NAME[f]);
+            fprintf(stderr, "Map_view_draw_cells: flawed model %d (%s) matches every literal row\n", f, FLAW_NAME[f]);
         else if (f >= 11)
-            fprintf(stderr, "pc-functest: func_8005E144: flawed model %d (%s) fails the rows:%s\n", f, FLAW_NAME[f], which);
+            fprintf(stderr, "pc-functest: Map_view_draw_cells: flawed model %d (%s) fails the rows:%s\n", f, FLAW_NAME[f], which);
         FT_CHECK(caught > 0);
     }
 }
 
-void functest_func_8005E144(void) {
+void functest_Map_view_draw_cells(void) {
     static u8 saved_sine[0x802];
     u32 r, i;
     int a, ok_rows = 0, sweep_bad;
@@ -1180,7 +1180,7 @@ void functest_func_8005E144(void) {
     for (i = 0; i < 21; i++)
         FT_CHECK(cov.tile[i] >= 40);
     fprintf(stderr,
-            "pc-functest: func_8005E144: %u rows, sweeps: early %d, gouraud quads %d, cells %d (skipped: width %d, negative x %d, visited %d, row %d / negative %d), b.x <= 0 %d, b.y <= 0 %d, scale < 0 %d, odd %d, garbage pointers %d\n",
+            "pc-functest: Map_view_draw_cells: %u rows, sweeps: early %d, gouraud quads %d, cells %d (skipped: width %d, negative x %d, visited %d, row %d / negative %d), b.x <= 0 %d, b.y <= 0 %d, scale < 0 %d, odd %d, garbage pointers %d\n",
             (unsigned)NROWS, cov.early, cov.g4, cov.cells, cov.col_skip_w, cov.col_skip_neg, cov.col_skip_bit, cov.row_skip_h, cov.row_skip_neg, cov.bx_le0, cov.by_le0, cov.scale_neg, cov.scale_odd, cov.garbage);
 
     /* the literal tile table against the formula (the model's): 20 tiles, the table is the asm's constants */

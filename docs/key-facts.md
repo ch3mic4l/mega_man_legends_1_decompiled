@@ -27,7 +27,7 @@ Moved from `CLAUDE.md` (2026-10-10). These come from exploration. M1 scripts mus
   `Cd_sector_ring` +0x1280 by `func_8005DBB4` mode 1, filled with -1 at mode 0, new game) is the sub-ruin maps' visited-cell
   bitmaps, one bit per 0x200-unit cell, rows of `width` bits. The stage table `D_8008D19C` (12-byte rows: stage, area, width,
   height, bitmap pointer, origin x/z) points each ruin area's map into it (39 populated rows, indices 0..38, then the 0xFF sentinel at index 39; areas of stages 0x00, 0x09, 0x0E, 0x13, 0x14, 0x1A).
-  Only `Map_clear_near_bits` writes it (each frame: clears the 3x3 cells around the player = visited); only `func_8005E144` (the
+  Only `Map_clear_near_bits` writes it (each frame: clears the 3x3 cells around the player = visited); only `Map_view_draw_cells` (the
   SELECT screen's map) reads it, drawing the visited cells. Cosmetic: no enemy, pickup, door or event code reads it (m7-pcplay69fix).
 - Save image +0x380..+0x47F is the `Sce_flag` copy (`D_800B6130`, restored by `func_8001D8C0` mode 1) and +0x480..+0x127F the stage
   window records' 2-bit states `D_800BD3B8` (copy `D_800B6230`, restored by `func_8003B278`: `func_800176DC` count 0x70, units of 0x20

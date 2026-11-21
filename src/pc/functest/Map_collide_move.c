@@ -1,8 +1,8 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, tile bits, scratchpad offsets and expected values of the truth table. */
-/* Equivalence test of the FUNCTIONAL `func_8004B6AC` (src/main/game_800485E4.c): the collision move of an actor. Stage rung of `build/pc/fncov/default.json`
- * (the stop at pass 7339 after func_8004B414's callers). Its callees Map_cells_around_point, Map_tile_by_index, Map_cell_index and func_8004BDC8 (with its own callees) run for real;
+/* Equivalence test of the FUNCTIONAL `Map_collide_move` (src/main/game_800485E4.c): the collision move of an actor. Stage rung of `build/pc/fncov/default.json`
+ * (the stop at pass 7339 after func_8004B414's callers). Its callees Map_cells_around_point, Map_tile_by_index, Map_cell_index and Map_part_collide (with its own callees) run for real;
  * the box tests of the table D_8008AA24 are the real func_8004E304 behind recording wrappers (indices 0 and 1). The expectation comes from the original asm, read instruction by
- * instruction (func_8004B6AC.s of the matching build's split); S is the scratchpad:
+ * instruction (Map_collide_move.s of the matching build's split); S is the scratchpad:
  *
  *   - S+0xFF = 0; the 8 bytes at `dst` go to S+0xC8, the 8 bytes at `pos` to S+0xC0 (halfwords x y z pad: the working position), S+0xF6 = low byte of `mode`; the
  *     halfwords S+0x100..S+0x116 are cleared; S+0xD8 = x - dst.x, S+0xDA = y - dst.y, S+0xDC = z - dst.z of the working position (16-bit);
@@ -19,7 +19,7 @@
  *       type at +4: type >= 0x100 sets moved = 0 and goes on; else the box (org x + x0, org x + x1, org z + z0, org z + z1, 16-bit) and the type go to the code
  *       address D_8008AA24[(type & 0xF0) >> 4]; a zero result sets moved = 0; else each of the `cnt` sub-parts (8-byte parts from that one on): skipped when
  *       bit 15 of its parameter (the halfword at +6) is set and bit 15 of `flag` is clear (the test is (param & (flag ^ 0x8000)) & 0x8000); else
- *       func_8004BDC8(box with box[4] = org y + y0, box[5] = org y + y1, the sub-part's type halfword, the test's result), nonzero ends the pass AND the cell
+ *       Map_part_collide(box with box[4] = org y + y0, box[5] = org y + y1, the sub-part's type halfword, the test's result), nonzero ends the pass AND the cell
  *       walk and goes to the adjustment. The list continues at the next entry (+0x10) until one has zero at +8;
  *   - after a pass with moved != 0 (or at once from the BDC8 exit): the halfwords x = S+0xC0 + S+0x106; S+0x100/0x102/0x104/0x10C/0x10E/0x110 are saved and
  *     cleared, S+0xC0 = x, S+0xC4 += S+0x10A, S+0xC2 += S+0x108, S+0x106/0x108/0x10A = the saved S+0x100/0x102/0x104, S+0x112/0x114/0x116 = the saved
@@ -28,7 +28,7 @@
  *     (|dz| < |dx|: |dy| < |dx| ? (dx > 0 ? 1 : 2) : (dy > 0 ? 5 : 6); else |dy| < |dz| ? (dz > 0 ? 3 : 4) : (dy > 0 ? 5 : 6)), OR 0x100/0x200 for dx > 0/< 0,
  *     0x400/0x800 for dz, 0x1000/0x2000 for dy.
  *
- * func_8004BDC8 (9,532 bytes, FUNCTIONAL C with its own test func_8004BDC8.c) is the production callee here: a box test's nonzero answer hands every sub-part that is not skipped
+ * Map_part_collide (9,532 bytes, FUNCTIONAL C with its own test Map_part_collide.c) is the production callee here: a box test's nonzero answer hands every sub-part that is not skipped
  * to it (the box words, box[4] = org y + that sub-part's y0, box[5] = org y + its y1, the sub-part's type halfword, the test's result), and its result is `moved`. The box tests of
  * the table are the real func_8004E304 behind recording wrappers (indices 0 and 1: the game has it at both) and a trap (2..7: the game has func_8004E490, E750 and the FUNCTIONAL
  * callees func_8004EA10, ECD0, EF90, F150 there; the scenes do not exercise indices 4..7: the first sub-part's type nibble, which picks the test, is 0 or 1; `bt_trap` counts and
@@ -72,7 +72,7 @@
 #include "actorhit.h"
 #include "bdmodel.h"
 
-s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag);
+s32 Map_collide_move(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag);
 s32 func_8004E304(s16 *box, s32 arg1);
 
 #define SP_LO 0x30u
@@ -286,10 +286,10 @@ static s32 m_bt(Exp *e, int idx, u16 *box, s32 type) {
 
 static unsigned bd_type_hits[256];
 
-/* the control of the model-phase trap check (trap_control): while it is set, func_8004BDC8's model raises SIGFPE, the asm's `break 7`, as a callee's division regression would */
+/* the control of the model-phase trap check (trap_control): while it is set, Map_part_collide's model raises SIGFPE, the asm's `break 7`, as a callee's division regression would */
 static int ctl_raise;
 
-/* func_8004BDC8 on its asm model (bdmodel.h): the image is the box words and the scratchpad window the walk has now; the callees run for real on the real scratchpad, the part of the
+/* Map_part_collide on its asm model (bdmodel.h): the image is the box words and the scratchpad window the walk has now; the callees run for real on the real scratchpad, the part of the
  * window below the model's own image (0x30..0xAF) comes back from there, the rest from the image */
 static s32 m_bdc8(Exp *e, const u16 *box, u32 type, int *trap) {
     u8 img[BD_LEN];
@@ -683,7 +683,7 @@ static const Fx fixtures[] = {
     {.name = "flag 0x8000: a type >= 0x100 box needs no skip", .pos = {0, 0x40, 0, 0x1234}, .dst = {0, 0x20, 0, 0x5678}, .mode = 0x55, .flag = 0x8000,
      .w12c = 0x10, .w12e = 0x10, .tile = {1}, .rec = {{.nbox = 1, .box = {{-5, 5, -5, 5, 1, {{-5, 5, 0x0200, 0x0000}}}}}},
      .ret = 0, .c = {0, 0x40, 0}, .dd = {0, 0x20, 0}, .dvis = 1, .d = {0, 0x20, 0}, .n = 1, .list = {34}},
-    /* ---- the production func_8004BDC8 behind the real func_8004E304 (index 0): the box (0x30, 0x60) of the sub-part gives lo = 0x30 - 12E = 0x20 and hi = 0x60 - 12C = 0x50 (box scene G,
+    /* ---- the production Map_part_collide behind the real func_8004E304 (index 0): the box (0x30, 0x60) of the sub-part gives lo = 0x30 - 12E = 0x20 and hi = 0x60 - 12C = 0x50 (box scene G,
      * 12C = 12E = 0x10); the working y 0x40 lies between. The rows are derived by hand from BDC8's asm and the callees' rows (func_8004F44C.c: the probes S+0xD0/D2/D4 against the
      * distances e, the moves, S+0xFF after a move: 2 for an x move to the left edge, 1 to the right, 8 / 4 for z, 0x20 / 0x10 for y); F2 = lo and FA = hi are stored by every body
      * that gets past the range test (all but type 0 and the types >= 0x56). A pass that has a nonzero BDC8 result goes to the adjustment at once: the passes below that end in
@@ -853,7 +853,7 @@ static int run_one(const Args *a, const Fx *fx, const char *what) {
         memcpy(g_scratch + SP_LO, snap + SP_LO, SP_LEN);
         n_unexp++;
         if (!ctl_on) {
-            fprintf(stderr, "func_8004B6AC %s: the model's callee chain trapped (division by zero) where the asm model predicted no trap\n", what);
+            fprintf(stderr, "Map_collide_move %s: the model's callee chain trapped (division by zero) where the asm model predicted no trap\n", what);
             FT_CHECK(0);
         }
         return 0;
@@ -872,19 +872,19 @@ static int run_one(const Args *a, const Fx *fx, const char *what) {
     spy_trap = 0;
     if (sigsetjmp(fpe_jmp, 1) != 0) {
         fpe_armed = 0;
-        fprintf(stderr, "func_8004B6AC %s: the C trapped where the model did not\n", what);
+        fprintf(stderr, "Map_collide_move %s: the C trapped where the model did not\n", what);
         FT_CHECK(0);
         return 0;
     }
     fpe_armed = 1;
-    ret = func_8004B6AC((SVECTOR *)(ps1ram + ARGS), (SVECTOR *)(ps1ram + ARGS + 8), a->mode, a->flag);
+    ret = Map_collide_move((SVECTOR *)(ps1ram + ARGS), (SVECTOR *)(ps1ram + ARGS + 8), a->mode, a->flag);
     fpe_armed = 0;
     d = diff_window(g_scratch, e.sc);
     ok = ret == e.ret && d == NULL && spy_n == e.nlog && spy_trap == 0 && e.trap == 0;
     for (i = 0; ok && i < e.nlog && i < LOGMAX; i++)
         ok = memcmp(spy_log[i].box, e.log[i].box, 8) == 0 && spy_log[i].type == e.log[i].type && spy_log[i].idx == e.log[i].idx;
     if (!ok)
-        fprintf(stderr, "func_8004B6AC %s: result 0x%X model 0x%X; %s differs; box-test calls %d model %d (traps %d/%d)\n", what, (unsigned)ret, (unsigned)e.ret,
+        fprintf(stderr, "Map_collide_move %s: result 0x%X model 0x%X; %s differs; box-test calls %d model %d (traps %d/%d)\n", what, (unsigned)ret, (unsigned)e.ret,
                 d != NULL ? d : "nothing", spy_n, e.nlog, spy_trap, e.trap);
     FT_CHECK(ok);
     FT_CHECK(memcmp(ps1ram + TS_AREA, area_before, TS_AREA_LEN) == 0); /* the scene is only read */
@@ -937,7 +937,7 @@ static int run_one(const Args *a, const Fx *fx, const char *what) {
         for (j = 0; ok && j < fx->ncall; j++)
             ok = memcmp(e.log[j].box, fx->call[j].box, 8) == 0 && e.log[j].type == fx->call[j].type && e.log[j].idx == fx->call[j].idx;
         if (!ok) {
-            fprintf(stderr, "func_8004B6AC fixture \"%s\": the asm model disagrees with the row: result 0x%X want 0x%X; %s differs; box-test calls %d want %d\n", what,
+            fprintf(stderr, "Map_collide_move fixture \"%s\": the asm model disagrees with the row: result 0x%X want 0x%X; %s differs; box-test calls %d want %d\n", what,
                     (unsigned)e.ret, (unsigned)want_ret, d != NULL ? d : "nothing", e.nlog, fx->ncall);
             fx_fail++;
         }
@@ -947,7 +947,7 @@ static int run_one(const Args *a, const Fx *fx, const char *what) {
         for (j = 0; ok && j < fx->ncall; j++)
             ok = memcmp(spy_log[j].box, fx->call[j].box, 8) == 0 && spy_log[j].type == fx->call[j].type && spy_log[j].idx == fx->call[j].idx;
         if (!ok) {
-            fprintf(stderr, "func_8004B6AC fixture \"%s\": result 0x%X want 0x%X; %s differs; box-test calls %d want %d\n", what, (unsigned)ret, (unsigned)want_ret,
+            fprintf(stderr, "Map_collide_move fixture \"%s\": result 0x%X want 0x%X; %s differs; box-test calls %d want %d\n", what, (unsigned)ret, (unsigned)want_ret,
                     d != NULL ? d : "nothing", spy_n, fx->ncall);
             fx_fail++;
         }
@@ -1159,7 +1159,7 @@ static void run_case(int mode) {
     } while (1);
 }
 
-/* the control of the model-phase trap check: a SIGFPE raised in the model (func_8004BDC8's model, which a fixture reaches) must be detected as an unexpected trap (in a real run:
+/* the control of the model-phase trap check: a SIGFPE raised in the model (Map_part_collide's model, which a fixture reaches) must be detected as an unexpected trap (in a real run:
  * a failed check) and the case not retried, and must change neither the predicted-trap count, the dropped-case count nor the BDC8 call count; without a raise none is seen. The
  * failed check itself is not run here (it would fail the test), `ctl_on` counts instead. */
 static void trap_control(void) {
@@ -1182,7 +1182,7 @@ static void trap_control(void) {
     n_unexp = base;                                     /* the detected one is the control's, not the run's */
 }
 
-void functest_func_8004B6AC(void) {
+void functest_Map_collide_move(void) {
     int i;
     u32 old_table[8];
     u8 old_sc[SP_LEN], old_area[TS_AREA_LEN], old_args[16];

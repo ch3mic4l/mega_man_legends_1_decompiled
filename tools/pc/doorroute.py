@@ -6,7 +6,7 @@ s16 pos[4] (x, y, z, angle of the trigger), s16 dst[4] (where a transfer leads);
 u32 pointers (stage 0: `D_8011AC40`, indexed by the area byte `D_800C1B61[0]`) gives each area's list. Flags 0x8000 makes a door a
 transfer (to the area in b7), else it is a local door. The game opens a door with CIRCLE when the player stands in its cell facing
 its angle (or that plus 0x800) on the right side of its point: the quarter q = ((a + 0x200) >> 10) & 3 of the player's angle a
-wants z >= door z (q 0), x >= door x (1), z <= door z (2), x <= door x (3) (`func_80050C2C`, case 3).
+wants z >= door z (q 0), x >= door x (1), z <= door z (2), x <= door x (3) (`Stage_trigger_test`, case 3).
 
 Nothing from the disc is kept: `decode` reads the bytes at run time, from the extracted overlay file (`--ovl`, gitignored
 `extract/`) or a RAM dump (`--ram`, 2 MiB from 0x80000000), and prints the doors as JSON. Only a route's press file (button
@@ -138,7 +138,7 @@ def facing(ang):
 
 
 def side_ok(ang, door, px, pz):
-    """The quarter rule of func_80050C2C's case 3 for a player at (px, pz) with angle ang."""
+    """The quarter rule of Stage_trigger_test's case 3 for a player at (px, pz) with angle ang."""
     q = quarter(ang)
     dx, dz = door["pos"][0], door["pos"][2]
     return (q == 0 and pz >= dz) or (q == 1 and px >= dx) or (q == 2 and pz <= dz) or (q == 3 and px <= dx)
@@ -453,7 +453,7 @@ class Walker:
             self.phase, self.k = "walk", 0
             return "A DOWN 6"
         if act == "THROUGH":
-            # a walk-in door (trigger types 2/4/5/6/8 of func_80050C2C: no CIRCLE, the cell itself transfers): keep walking toward
+            # a walk-in door (trigger types 2/4/5/6/8 of Stage_trigger_test: no CIRCLE, the cell itself transfers): keep walking toward
             # leg["to"] (past the door's point) until the player arrives near leg["arrive"], for leg["n"] steps at most
             ax, az = leg["arrive"]
             if math.hypot(ax - s["x"], az - s["z"]) < 300:

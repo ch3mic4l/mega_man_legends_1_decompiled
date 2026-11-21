@@ -249,7 +249,7 @@ the rest library). Of main's 33 game functions 32 are `INCLUDE_ASM`; `Map_draw_m
 
 - **Main, linking into the small OT through `D_80098934`:** `func_800137D4`, `func_80015DB4` (the big OT's head into entry 4),
   `func_80017B24`, `func_80018534`, `Load_screen_expand_ring`, `func_80018BB8`, `Debug_draw_text`, `func_80023144`, `func_800272D0`,
-  `func_80053B40`, `func_8005ACA8`, `func_8005B5D8`, `func_8005D298`, `func_8005D39C`, `func_8005E144`, `Map_backdrop_draw`,
+  `func_80053B40`, `func_8005ACA8`, `func_8005B5D8`, `func_8005D298`, `func_8005D39C`, `Map_view_draw_cells`, `Map_backdrop_draw`,
   `func_80061A2C`, `func_80061C50`, `func_80061E0C`, `func_80062118`, `func_80062368`, `func_800640F0`, `func_8006430C`, `Scene_draw_color_overlay`.
 - **Main, 512-entry-OT path:** `func_80027F78` (the splice into the big OT: GTE with the scratch matrix, no `0x3C`/`0x70`),
   `func_80027BE0`, `func_80027D94` (per-polygon link into the table passed in `a1`); `func_8002786C` and `func_80027678` call

@@ -9,17 +9,17 @@
  *     whose word +8 is zero ends the list (also the first); each entry (0x10 bytes: halfwords x0 x1 z0 z1, word +8 the part list, word +0xC the part count): box = {S+0xE0 + x0, S+0xE0 + x1,
  *     S+0xE4 + z0, S+0xE4 + z1}; the first part's halfword type (+4) picks the test D_8008AA24[(type & 0xF0) >> 4], called as test(box, type); a zero result sets the hit to 0 and skips the entry;
  *     else for each of the cnt parts (8 bytes: halfwords y0 y1 type param) whose halfword +6 AND (mode ^ 0x8000) AND 0x8000 is zero: box[4] = S+0xE2 + y0, box[5] = S+0xE2 + y1, hit =
- *     func_8004BDC8(box, that part's type, the box test's result); a nonzero hit leaves both loops (the hit is not reset by a pass, only by a box test or a call);
+ *     Map_part_collide(box, that part's type, the box test's result); a nonzero hit leaves both loops (the hit is not reset by a pass, only by a box test or a call);
  *   - with a hit: the corrections move on (S+0xC0 += 0x106, S+0xC4 += 0x10A, S+0xC2 += 0x108; 0x106.. = old 0x100.., 0x112.. = old 0x10C..; 0x100.., 0x10C.. = 0), n = n + 1, and the pass
  *     repeats when the old n was below 8, else the result is 0x80000000 (nothing else is done, flag 0's final turn included);
  *   - without: dx = loc.x - S+0xC0, dz = loc.z - S+0xC4, dy = loc.y - S+0xC2 (signed halfwords); all zero: the result is 0; else the dominant axis (|dz| < |dx|: |dy| < |dx| ? x : y; else
  *     |dy| < |dz| ? z : y; positive x 1, negative 2, z 3 / 4, y 5 / 6) and for each axis that differs cur.x = (S+0xC0 -/+ 2) << 16 (moving back towards loc), cur.z from S+0xC4, cur.y from
  *     S+0xC2, and 0x100/0x200, 0x400/0x800, 0x1000/0x2000 into the result; flag 0: the rotation halfwords are negated again, RotMatrixYXZ(rot, m), func_800301A8(m, cur, v1).
  *
- * Every callee is a **recording double** (wraps.h: own hooks for RotMatrix, RotMatrixYXZ, func_800301A8 and func_8004BDC8, the generic hook for func_80030150, the table D_8008AA24 filled with
+ * Every callee is a **recording double** (wraps.h: own hooks for RotMatrix, RotMatrixYXZ, func_800301A8 and Map_part_collide, the generic hook for func_80030150, the table D_8008AA24 filled with
  * eight recording box tests; test doubles of pc_functest only). A double logs its arguments (a vector as a role number, the box and matrix by role, a RAM or scratchpad pointer as its
  * offset), the halfwords of the box, the matrix, the scratchpad window 0xC0..0x117 and the three vectors at entry, then applies the case's scripted effect (the halfwords func_80030150 stores,
- * the vector func_800301A8 writes, the scratchpad corrections func_8004BDC8 stores) and returns the case's scripted value.
+ * the vector func_800301A8 writes, the scratchpad corrections Map_part_collide stores) and returns the case's scripted value.
  *
  * Two expectations per case: `model()`, the asm in its order (the registers and labels of the listing) on the same start image, calling the same doubles, and for the literal rows the
  * expected call list, the final scratchpad and vectors as numbers worked out by hand. For every case the C and the model must give the same result, the same call log, the same
@@ -142,7 +142,7 @@ static const char *const FLAW_NAME[F_NFLAW] = {
     "none", "flag test inverted", "rotation not negated", "rotation x/y swapped", "only the first func_800301A8", "sav and cur applied in the other order",
     "func_800301A8's translation is sav", "func_80030150(v1) skipped", "func_80030150 C8 / C0 swapped", "start point from S+0xC8", "S+0x10C not cleared", "motion sign reversed",
     "box x from S+0xE4", "table index from the low nibble", "box test gets the low byte of the type", "box test result ignored", "box test failure keeps the hit", "skip bit sense inverted",
-    "no part is ever skipped", "box[5] from y0", "func_8004BDC8 gets res 0", "func_8004BDC8 gets the param", "S+0x10C not shifted to 0x112", "S+0x108 / 0x10A added to the other axis",
+    "no part is ever skipped", "box[5] from y0", "Map_part_collide gets res 0", "Map_part_collide gets the param", "S+0x10C not shifted to 0x112", "S+0x108 / 0x10A added to the other axis",
     "S+0xC0 not advanced", "pass limit 7", "pass limit 9", "limit result -1", "dx sign reversed", "tie goes to the other axis", "back-off sign reversed", "cur not shifted", "x bits swapped",
     "start point unsigned", "final rotation not negated again", "final rotation by RotMatrix", "final turn for flag 1", "one part only", "first entry only", "S+0xFF kept",
     "part heights from S+0xE0", "motion y from S+0xC4", "y word from S+0xC4", "only the first axis moves cur", "stray RAM store"};
@@ -403,14 +403,14 @@ static void install(void) {
     ft_hook_RotMatrix = d_rot;
     ft_hook_RotMatrixYXZ = d_roty;
     ft_hook_func_800301A8 = d_apply;
-    ft_hook_func_8004BDC8 = d_bdc8;
+    ft_hook_Map_part_collide = d_bdc8;
     ft_gen_hook = gen;
 }
 static void uninstall(void) {
     ft_hook_RotMatrix = NULL;
     ft_hook_RotMatrixYXZ = NULL;
     ft_hook_func_800301A8 = NULL;
-    ft_hook_func_8004BDC8 = NULL;
+    ft_hook_Map_part_collide = NULL;
     ft_gen_hook = NULL;
 }
 
@@ -545,7 +545,7 @@ L80052D84 : {
     box[4] = (s16)(vv0 + rd16(s3 + 0));
     box[5] = flaw == F_BOX5_Y0 ? (s16)(vv0 + rd16(s3 + 0)) : (s16)(vv0 + rd16(s0u - 2));
     a1u = flaw == F_BDC8_PARAM ? rd16(s0u + 2) : rd16(s0u);
-    s6 = func_8004BDC8(box, a1u, flaw == F_RES_ZERO ? 0 : s4);
+    s6 = Map_part_collide(box, a1u, flaw == F_RES_ZERO ? 0 : s4);
     if (s6 != 0) {
         goto L80052E08;
     }
@@ -1204,7 +1204,7 @@ static void ex_epilogue(Lit *l) {
         l->exp_cur[2] = 0xC3;
     }
 }
-/* one pass over the one-part entry of add_one_ent: the box test (table index 1, box {8, 0x18, 0x28, 0x38}) and the call of func_8004BDC8 (box heights -0x20, 0x30, the part's type 0x12, res 1) */
+/* one pass over the one-part entry of add_one_ent: the box test (table index 1, box {8, 0x18, 0x28, 0x38}) and the call of Map_part_collide (box heights -0x20, 0x30, the part's type 0x12, res 1) */
 static void ex_pass(Lit *l, int with_bdc8) {
     Ex *x = exk(l, K_BOX, 1, 0x12, R_BOX, 3);
 
@@ -1408,7 +1408,7 @@ static void literal_rows(void) {
     l.ret = 0;
     run_lit(&l);
 
-    /* G: the hit survives a pass that never calls func_8004BDC8: the double ends the list after the first call (a store the game's function does not make), the next passes find it empty
+    /* G: the hit survives a pass that never calls Map_part_collide: the double ends the list after the first call (a store the game's function does not make), the next passes find it empty
      * with the hit still set and run on to the pass limit */
     lit_start(&l, "stale hit, emptied list", 1);
     add_one_ent(&l);
@@ -1616,7 +1616,7 @@ void functest_func_80052B04(void) {
     memcpy(ps1ram, base_ram, PS1_RAM_SIZE);
     literal_rows();
     sweep(6000);
-    FT_CHECK(ft_gen_hook == NULL && ft_hook_RotMatrix == NULL && ft_hook_RotMatrixYXZ == NULL && ft_hook_func_800301A8 == NULL && ft_hook_func_8004BDC8 == NULL);
+    FT_CHECK(ft_gen_hook == NULL && ft_hook_RotMatrix == NULL && ft_hook_RotMatrixYXZ == NULL && ft_hook_func_800301A8 == NULL && ft_hook_Map_part_collide == NULL);
     printf("func_80052B04: %d cases (%d literal rows); %d stray-byte controls; flawed models rejected:", ncases, nlit, ncontrols);
     for (i = F_FLAG_INV; i < F_NFLAW; i++) {
         printf(" %d", rejected[i]);

@@ -31,7 +31,7 @@
  * model-only control (`model_controls`): every row through the actual row runner with each of several deliberately wrong models must be rejected. Random cases (seeded):
  * half are scenes built around a wall of the direction (the two probes inside it, a bottom within the window, a ceiling that passes or fails by one), half wild (random
  * tiles, boxes and parts), every field random in its range, the angle and the 0x116 offset agreeing in 70% of the cases and not in the rest. Named paths are counted and
- * asserted. The random domain: box extents are 16..80 before the window halfwords (each -4..4) take at most 8 off, so func_8004A060 never divides by zero; positions
+ * asserted. The random domain: box extents are 16..80 before the window halfwords (each -4..4) take at most 8 off, so Map_part_slope_height never divides by zero; positions
  * within +-0x3F0. What no scene can show: none of the paths is unreachable; the `-0x7FFF` start of the wall probe needs a part to run for the dist test to fail
  * by magnitude (covered by the fixtures with a skipped part). */
 #include "functest.h"
@@ -505,7 +505,7 @@ static void img_put(const u8 *img) {
  *   - 0xFE: the marker, 0 (the shape of type 0) when any probe ran a part (a box taken by the wall's range test or the box test, the part's flag not skipped by the class);
  *     the initial byte when none did.
  * All the other bytes are the initial ones. `sc_lit` is derived by hand from the asm of the four callees (Map_cells_around_point's corner walk, the box test func_8004E304,
- * func_8004A060's marker, the two probes) for each row's scene; e.g. row 0: the last probe is b2 = (0, -11), cx0 = 64 - 62 = 2, cz0 = 63 - 62 = 1: cell 18, then cx1 = 1:
+ * Map_part_slope_height's marker, the two probes) for each row's scene; e.g. row 0: the last probe is b2 = (0, -11), cx0 = 64 - 62 = 2, cz0 = 63 - 62 = 1: cell 18, then cx1 = 1:
  * cell 17; cell 17 is tile 2 (records 2's boxes W1 W3: x [-40, -10] and [10, 40] hold no x = 0), cell 18 is tile 1 (W0: x [-20, 20] and z [-40, -10] hold (0, -11): the
  * trimmed box [-20, 20] x [-40, -10]), a part ran: marker 0. */
 static void want_scratch(const Fx *fx, const ScLit *sl, const u8 *init, u8 *want) {

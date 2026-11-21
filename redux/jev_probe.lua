@@ -114,8 +114,8 @@ local function s8(v) local x = mem[off(v)]; return x >= 128 and x - 256 or x end
 --   x,y,z  the three halfwords of the player record at Player_work+0x14 (include/playerpos.h, D_800B51C4/C6/C8); measured on the play
 --          path: UP changes z, RIGHT/LEFT change x, y is the height (-1 on the ground), so (x, z) is the ground plane
 --   yaw    the player's yaw halfword D_800B5206 (src/pc/functest/func_80039820.c: camera yaw = yaw + 0x800), 4096 units a turn
---   hp     the halfword D_800B521E = Player_work+0x6E: "when D_800B521E is not negative" is func_80050C2C's alive test
---          (src/pc/functest/func_80050C2C.c); measured on the play path: 70, 60, 40, 20, 0 and -10 at the death, one step per hit
+--   hp     the halfword D_800B521E = Player_work+0x6E: "when D_800B521E is not negative" is Stage_trigger_test's alive test
+--          (src/pc/functest/Stage_trigger_test.c); measured on the play path: 70, 60, 40, 20, 0 and -10 at the death, one step per hit
 --   gmode  the byte Game_work+0 (0x800C1B10): GUESS. Measured on the play path only: it is 3 until the death and 9 from the pass the
 --          death starts (the game-over countdown at Game_work+8 runs then); it is a probe of "game over", not a known enum
 --   mode   the signed byte D_800B5320: GUESS (the player mode of src/main; what its values mean is not known; it stayed 0 on the play path)

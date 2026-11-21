@@ -2,7 +2,7 @@
 /* Equivalence test of the FUNCTIONAL `func_8002C794` (src/main/game_8002C794.c): queues one 12-byte record at D_800ACE00[n] (n = the word D_800987D8, below 0x40)
  * for the drawing pass, from an actor record. Stage rung of `build/pc/fncov/default.json` (the stop after func_8004B414). The whole callee chain runs for real:
  * func_80048E6C (the height probe's wrapper) with func_80048EA4, func_8004B3C0, func_8002FE74, Map_cells_around_point, Map_tile_by_index, Map_cell_index, the box tests
- * func_8004E304/E490/E750 through the table D_8008AA24 and func_8004A060 (all C; no asm function is reached). The expectation comes from the original asm, read
+ * func_8004E304/E490/E750 through the table D_8008AA24 and Map_part_slope_height (all C; no asm function is reached). The expectation comes from the original asm, read
  * instruction by instruction (func_8002C794.s of the matching build's split), A the actor record (a byte pointer), n the word at D_800987D8, Q = D_800ACE00 + n * 12:
  *
  *   - n >= 0x40 (unsigned): nothing is touched (no store, not the count, not the scratchpad);
@@ -16,7 +16,7 @@
  * 0x8300 -0x181, not from the model or the C); (2) `model()`, the asm's code above over the record's bytes after a real run of the callee chain (the callee state is
  * saved, the inputs restored, then the C runs on the same input), compared on the whole queue (slots 0..0x40 and a margin), the count, the record window and the
  * scratchpad window 0x30..0x13F, the grid area and the vector; for every fixture row the model must equal the literal row, and the C too. Random cases (seeded):
- * random records, tile grids with heights and box lists (every sub-part kind reaches func_8004A060), the byte +0x76 zero or not, a vector or none, random
+ * random records, tile grids with heights and box lists (every sub-part kind reaches Map_part_slope_height), the byte +0x76 zero or not, a vector or none, random
  * arguments (negative ones too), counts below, at and above the limit. Named paths are counted and asserted.
  * Hand mutations of the C under test that this test fails are listed in the commit that added it. */
 #include "functest.h"

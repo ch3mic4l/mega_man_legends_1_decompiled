@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, record offsets, scratchpad offsets and expected values of the truth table. */
 /* Equivalence test of the FUNCTIONAL `func_800497CC` (src/main/game_800485E4.c): the wall probe of a point (the callee of func_8004976C, which func_80040818
  * calls: stage rung of `build/pc/fncov/default.json`). The callee chain is the production one, nothing is replaced: Map_cells_around_point, Map_tile_by_index, func_8004B3C0,
- * func_8002FE74 and func_8004A060, all C. The asm is read from func_800497CC.s of the matching build's split. S is the scratchpad, R the record table at S+0x4C:
+ * func_8002FE74 and Map_part_slope_height, all C. The asm is read from func_800497CC.s of the matching build's split. S is the scratchpad, R the record table at S+0x4C:
  *
  *   - the best starts at -0x7FFF, or 0x7FFF when `dir` has the bit 2; the 8 bytes at the first argument are copied to S+0xC0 (both words loaded before either is
  *     stored); n = Map_cells_around_point(S+0xC0, 0); func_8004B3C0(vec) puts the vector's three words at S+0x124, 0x128, 0x12C (zeros for NULL); flip = 0x8000 when
@@ -13,16 +13,16 @@
  *     (halfwords, the sums wrap); the box is taken when dir is 0 or 2 and box[0] < the halfword S+0xC0 < box[1], or dir is 1 or 3 and box[2] < the halfword S+0xC4 <
  *     box[3] (strict), or dir is any other value (negative, 4 and up: always); a box not taken runs no part;
  *   - per part (8 bytes: halfwords y0 y1 type param; a do-while over the box's count): skipped when the param has a bit of (flip ^ 0x8000); else box[4] = record
- *     height (+2) + y0, box[5] = record height + y1, func_8004A060(box, type) (the marker S+0xFE), and when box[4] < the halfword S+0xC2 < box[5] (strict) the best
+ *     height (+2) + y0, box[5] = record height + y1, Map_part_slope_height(box, type) (the marker S+0xFE), and when box[4] < the halfword S+0xC2 < box[5] (strict) the best
  *     moves: dir 0: to box[3] when best < box[3] and box[2] < S+0xC4; dir 1: to box[1] when best < box[1] and box[0] < S+0xC0; dir 2: to box[2] when box[2] < best and
  *     S+0xC4 < box[3]; dir 3: to box[0] when box[0] < best and S+0xC0 < box[1]; any other dir: not at all;
  *   - the result is the best.
  *
- * Two independent expectations: (1) the truth table `fixtures` (literal scenes, the expected result, the marker byte S+0xFE (what func_8004A060 leaves) and the
+ * Two independent expectations: (1) the truth table `fixtures` (literal scenes, the expected result, the marker byte S+0xFE (what Map_part_slope_height leaves) and the
  * complete expected scratchpad window 0x30..0x13F: `build_want` takes the initial window (the 0xA6 fill, the scene's bytes) and applies only the changes the
  * description above lists: the point copy S+0xC0..0xC7, the cell list S+0x118, the vector's words at S+0x124..0x12F (zeros without a vector), the marker; every
  * other byte stays as it was, so a collateral store of the C is a difference; the markers of the shapes 0x0C / 0x0D at x = z = 0 of a box [-5, 5]: 1 and 4 are
- * derived from func_8004A060's own doc and code); (2) `model()`, the asm's code above with its own registers (s4 the best, s7 the cell index, s5 / s1 the box and its
+ * derived from Map_part_slope_height's own doc and code); (2) `model()`, the asm's code above with its own registers (s4 the best, s7 the cell index, s5 / s1 the box and its
  * part-list word, s2 / s0 / s6 the part walk, t1 the flip) over the bytes of ps1ram and the scratchpad, run on the same input before the C: the result and the
  * whole window; for every fixture row the model must equal the literal row and image, and the C too. The collateral-store control (`fi_control`, fullimg.h)
  * applies one stray store to both results of every fixture row: they stay equal, the literal image must reject them. The model-only control (`model_controls`):
@@ -32,10 +32,10 @@
  * Random scenes (seeded): positions, grids of tiles (empty, positive, negative), records with a list in either slot, boxes around the point or away from it (the
  * point strictly inside or not), parts of the shapes the markers know and unknown ones, the vector NULL or with small halfwords, `dir` 0..3 mostly and sometimes
  * -3..7, `arg3` in both classes of func_8002FE74, record heights and parts' heights at the ends of the signed halfword half the time. Named paths are counted and
- * asserted. The scene is only read (checked). The random domain's bounds (no division by zero in func_8004A060, which divides by the box's extents): the boxes'
+ * asserted. The scene is only read (checked). The random domain's bounds (no division by zero in Map_part_slope_height, which divides by the box's extents): the boxes'
  * extents are 16..60 before the vector's halfwords (each -4..4) take at most 8 off, so every extent stays at least 8; positions within +-0x3F0.
  * What no scene can show, and why: the do-while over a part count of 0 (it would loop 2^32 times; the generators give counts from 1); a function pointer is never
- * called (the asm has no box-test table: the types only reach func_8004A060). */
+ * called (the asm has no box-test table: the types only reach Map_part_slope_height). */
 #include "functest.h"
 #include "actorhit.h"
 #include "fullimg.h"
@@ -204,7 +204,7 @@ static s32 model(const u8 *src, const s32 *vec, s32 s3, u8 arg3, Stat *st) {
 
                                 sp10[4] = (s16)(sp20[1] + rd16u(at(s2) + 0));
                                 sp10[5] = (s16)(sp20[1] + rd16u(at(s0 - 2)));
-                                func_8004A060(sp10, (u16)rd16u(at(s0)));
+                                Map_part_slope_height(sp10, (u16)rd16u(at(s0)));
                                 st->parts_run++;
                                 c2 = rd16s(sc + 0xC2);
                                 if ((model_wrong == 4 ? sp10[4] <= c2 : sp10[4] < c2) && c2 < sp10[5]) {
@@ -409,7 +409,7 @@ static const Fx fixtures[] = {
         .rec = {RO(0, 0, 32765, BOX(-5, 5, 32766, -32760, P(0, 0)))}, .ret = -5, .fe = 0),
     ROW("the record's own x, y, z shift the box: record (10, 20, 30), box [-15, -5] x [-35, -25], part y -25..-15, point (-8, -20, -28): dir 3 result -15", .pos = {-8, -20, -28},
         .dir = 3, T17, C17, .rec = {RO(10, 20, 30, BOX(-25, -15, -65, -55, PY(-45, -35, 0, 0)))}, .ret = -15, .fe = 0),
-    /* the vector's words: box[0] = x + x0 - [0x126], box[1] = x + x1 - [0x124], box[2] = z + z0 - [0x12A], box[3] = z + z1 - [0x128], and func_8004A060 takes [0x12E] off
+    /* the vector's words: box[0] = x + x0 - [0x126], box[1] = x + x1 - [0x124], box[2] = z + z0 - [0x12A], box[3] = z + z1 - [0x128], and Map_part_slope_height takes [0x12E] off
      * box[4] and [0x12C] off box[5] (the type 0 leaves them alone otherwise) */
     ROW("vector word0 = (3 << 16) | 2: box[0] = -8, box[1] = 3: dir 3 result -8", .pos = {0, 0, 0}, .dir = 3, .hasvec = 1, .vw = {0x00030002, 0, 0}, T17, C17,
         .rec = {R1(0, SB(0, 0))}, .ret = -8, .fe = 0),
@@ -761,7 +761,7 @@ static void gen_case(TsScene *s, s16 *pos, int *hasvec, u32 *vw, s32 *dir, u8 *a
                 s32 x0 = px - (s16)q->org[0] + rnd(-40, 20) + (far ? 0x400 : 0);
                 s32 z0 = pz - (s16)q->org[2] + rnd(-40, 20);
 
-                /* an extent of 16..60 around the point's side (func_8004A060 divides by the extent minus the vector's difference) */
+                /* an extent of 16..60 around the point's side (Map_part_slope_height divides by the extent minus the vector's difference) */
                 x->x0 = (u16)x0;
                 x->x1 = (u16)(x0 + rnd(16, 60));
                 x->z0 = (u16)z0;

@@ -1,7 +1,7 @@
-/* Equivalence test of the FUNCTIONAL `func_8004A060` (src/main/game_800485E4.c). Two parts:
+/* Equivalence test of the FUNCTIONAL `Map_part_slope_height` (src/main/game_800485E4.c). Two parts:
  *
  * 1. The epilogue (a type byte no shape handles, so the marker t7 is 0): the box's two heights lose the cell's offsets and the marker byte goes to
- *    scratchpad 0xFE. The expectation comes from the original asm (func_8004A060.s of the matching build's split):
+ *    scratchpad 0xFE. The expectation comes from the original asm (Map_part_slope_height.s of the matching build's split):
  *   - box[4] is loaded, the halfword at scratchpad 0x12E is loaded, box[4] = box[4] - it is stored; then **box[5] is loaded and the halfword at 0x12C is loaded BEFORE the
  *     marker byte is stored to scratchpad 0xFE**, then box[5] = box[5] - that is stored;
  *   - with the box at scratchpad 0xF4 (box[5] is the halfword at 0xFE..0xFF) the marker's store lands on box[5]'s low byte: the asm has already read it (the pre-fix C read box[5]
@@ -52,12 +52,12 @@ static void run_case(const char *what, u8 *box, u32 b4, u32 b5, u32 o12e, u32 o1
     g_scratch[0xFE] = on_scratch ? (u8)b5 : 0x77; /* on the scratchpad this is box[5]'s low byte; elsewhere a sentinel the marker overwrites */
     if (on_scratch)
         put16(box + 10, b5);
-    func_8004A060((s16 *)box, TYPE);
+    Map_part_slope_height((s16 *)box, TYPE);
     ok = get16(box + 8) == ((b4 - o12e) & 0xFFFFu) && get16(box + 10) == ((b5 - o12c) & 0xFFFFu);
     if (!on_scratch)
         ok = ok && g_scratch[0xFE] == 0;
     if (!ok)
-        fprintf(stderr, "func_8004A060(%s): box[4] 0x%04X want 0x%04X, box[5] 0x%04X want 0x%04X, marker 0x%02X\n", what, (unsigned)get16(box + 8), (unsigned)((b4 - o12e) & 0xFFFFu),
+        fprintf(stderr, "Map_part_slope_height(%s): box[4] 0x%04X want 0x%04X, box[5] 0x%04X want 0x%04X, marker 0x%02X\n", what, (unsigned)get16(box + 8), (unsigned)((b4 - o12e) & 0xFFFFu),
                 (unsigned)get16(box + 10), (unsigned)((b5 - o12c) & 0xFFFFu), g_scratch[0xFE]);
     FT_CHECK(ok);
 }
@@ -202,14 +202,14 @@ static int run_shape(u8 *box, const s32 in[6], u32 arg1, const s32 sp[8], u32 w4
     /* PS1-layout: the box's six halfwords x0 +0, x1 +2, z0 +4, z1 +6, box[4] +8, box[5] +0xA */
     for (k = 0; k < 6; k++)
         put16(box + 2 * k, (u32)in[k]);
-    func_8004A060((s16 *)box, (u16)arg1);
+    Map_part_slope_height((s16 *)box, (u16)arg1);
     for (k = 0; k < 4; k++)
         ok = ok && get16(box + 2 * k) == ((u32)in[k] & 0xFFFFu);
     ok = ok && get16(box + 8) == (w4 & 0xFFFFu) && get16(box + 10) == (w5 & 0xFFFFu);
     if (!on_scratch)
         ok = ok && g_scratch[0xFE] == wmark;
     if (!ok)
-        fprintf(stderr, "func_8004A060(type 0x%02X, box %s): box[4] 0x%04X want 0x%04X, box[5] 0x%04X want 0x%04X, marker 0x%02X want 0x%02X\n", (unsigned)(arg1 & 0xFF),
+        fprintf(stderr, "Map_part_slope_height(type 0x%02X, box %s): box[4] 0x%04X want 0x%04X, box[5] 0x%04X want 0x%04X, marker 0x%02X want 0x%02X\n", (unsigned)(arg1 & 0xFF),
                 on_scratch ? "S+0xF4" : "ps1ram", (unsigned)get16(box + 8), (unsigned)(w4 & 0xFFFFu), (unsigned)get16(box + 10), (unsigned)(w5 & 0xFFFFu), g_scratch[0xFE],
                 (unsigned)wmark);
     FT_CHECK(ok);
@@ -303,7 +303,7 @@ static void shape_tests(void) {
 }
 #undef SPW
 
-void functest_func_8004A060(void) {
+void functest_Map_part_slope_height(void) {
     static const u32 B5[] = {0x0000u, 0x00ABu, 0x7FFFu, 0x8001u, 0xBBABu, 0xFFFFu, 0x1234u};
     unsigned i;
 

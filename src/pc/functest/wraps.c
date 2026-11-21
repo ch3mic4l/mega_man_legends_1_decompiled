@@ -665,9 +665,9 @@ _Static_assert(FT_SAME_TYPE(st0f__func_80103CD8, __real_st0f__func_80103CD8), "s
 _Static_assert(FT_SAME_TYPE(st0f__func_80103E08, __real_st0f__func_80103E08), "scene query signature");
 
 FTG_R(FTG_42238, func_80042238, (u8 * p), (p), p, 0, 0)
-u16 __real_func_80050C2C(u8 *p);
-u16 __wrap_func_80050C2C(u8 *p) {
-    return ft_gen_hook != NULL ? (u16)ft_gen_hook(FTG_50C2C, FTG_ARG(p), 0, 0) : __real_func_80050C2C(p);
+u16 __real_Stage_trigger_test(u8 *p);
+u16 __wrap_Stage_trigger_test(u8 *p) {
+    return ft_gen_hook != NULL ? (u16)ft_gen_hook(FTG_50C2C, FTG_ARG(p), 0, 0) : __real_Stage_trigger_test(p);
 }
 typedef struct ShlFxRec ShlFxRec;
 FTG_D(FTG_SHL0B_8E64, shl_0b__Shl_update_effect_contact, (ShlFxRec *p, s32 v), (p, v), p, v, 0)
@@ -1192,7 +1192,7 @@ FtHitPre *ft_hook_Contact_carry_position;
 FtHitMove *ft_hook_func_80052B04;
 FtRotYXZ *ft_hook_RotMatrixYXZ;
 FtApplyRot *ft_hook_func_800301A8;
-FtCut *ft_hook_func_8004A060;
+FtCut *ft_hook_Map_part_slope_height;
 FtRot *ft_hook_RotMatrix;
 FtApplyMatrix *ft_hook_ApplyMatrix;
 VECTOR *__real_ApplyMatrix(MATRIX *m, SVECTOR *v, VECTOR *out);
@@ -1211,7 +1211,7 @@ MATRIX *__wrap_MulMatrix(MATRIX *a, MATRIX *b) {
 }
 
 MATRIX *__real_RotMatrix(SVECTOR *r, MATRIX *m);
-void __real_func_8004A060(s16 *box, u16 arg1);
+void __real_Map_part_slope_height(s16 *box, u16 arg1);
 
 void __real_RotMatrixYXZ(SVECTOR *r, MATRIX *m);
 void __real_func_800301A8(MATRIX *m, VECTOR *a, VECTOR *b);
@@ -1240,20 +1240,20 @@ s32 func_80052B04(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode) {
     return ft_hook_func_80052B04 != NULL ? ft_hook_func_80052B04(obj, v1, cur, sav, flag, mode) : __real_func_80052B04(obj, v1, cur, sav, flag, mode);
 }
 
-/* func_8004BDC8 (the collision of the working position with one box part) is C in the same translation unit as its callers func_80052B04 and func_8004B6AC (a FUNCTEST_DOUBLES entry): the strong
+/* Map_part_collide (the collision of the working position with one box part) is C in the same translation unit as its callers func_80052B04 and Map_collide_move (a FUNCTEST_DOUBLES entry): the strong
  * definition here forwards to the production body unless func_80052B04's test sets a recording hook */
-FtBdc8 *ft_hook_func_8004BDC8;
-s32 __real_func_8004BDC8(s16 *box, u32 type, s32 res);
-s32 func_8004BDC8(s16 *box, u32 type, s32 res) {
-    return ft_hook_func_8004BDC8 != NULL ? ft_hook_func_8004BDC8(box, type, res) : __real_func_8004BDC8(box, type, res);
+FtBdc8 *ft_hook_Map_part_collide;
+s32 __real_Map_part_collide(s16 *box, u32 type, s32 res);
+s32 Map_part_collide(s16 *box, u32 type, s32 res) {
+    return ft_hook_Map_part_collide != NULL ? ft_hook_Map_part_collide(box, type, res) : __real_Map_part_collide(box, type, res);
 }
 
-/* func_8004A060 is C in the same translation unit as its callers Contact_probe_floor and the box walks (a FUNCTEST_DOUBLES entry): the strong definition here forwards to the production body */
-void func_8004A060(s16 *box, u16 arg1) {
-    if (ft_hook_func_8004A060 != NULL) {
-        ft_hook_func_8004A060(box, arg1);
+/* Map_part_slope_height is C in the same translation unit as its callers Contact_probe_floor and the box walks (a FUNCTEST_DOUBLES entry): the strong definition here forwards to the production body */
+void Map_part_slope_height(s16 *box, u16 arg1) {
+    if (ft_hook_Map_part_slope_height != NULL) {
+        ft_hook_Map_part_slope_height(box, arg1);
     } else {
-        __real_func_8004A060(box, arg1);
+        __real_Map_part_slope_height(box, arg1);
     }
 }
 
@@ -1371,8 +1371,8 @@ _Static_assert(FT_SAME_TYPE(ft_real_func_8003AC24, func_8003AC24), "ft_real_func
 _Static_assert(FT_SAME_TYPE(__real_Contact_probe_floor, Contact_probe_floor), "__real_Contact_probe_floor vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Contact_carry_position, Contact_carry_position), "__real_Contact_carry_position vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80052B04, func_80052B04), "__real_func_80052B04 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_8004BDC8, func_8004BDC8), "__real_func_8004BDC8 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_8004A060, func_8004A060), "__real_func_8004A060 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Map_part_collide, Map_part_collide), "__real_Map_part_collide vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Map_part_slope_height, Map_part_slope_height), "__real_Map_part_slope_height vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_RotMatrix, RotMatrix), "__real_RotMatrix vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_ApplyMatrix, ApplyMatrix), "__real_ApplyMatrix vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_ApplyMatrix, ApplyMatrix), "__wrap_ApplyMatrix vs its declaration");

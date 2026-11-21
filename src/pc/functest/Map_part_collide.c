@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (scratchpad offsets and synthetic values only). */
-/* Equivalence test of func_8004BDC8 (FUNCTIONAL C in src/main/game_800485E4.c; asm src: asm/us/main/nonmatchings/game_800485E4/func_8004BDC8.s, jump table jtbl_80010EDC), a listed
+/* Equivalence test of Map_part_collide (FUNCTIONAL C in src/main/game_800485E4.c; asm src: asm/us/main/nonmatchings/game_800485E4/Map_part_collide.s, jump table jtbl_80010EDC), a listed
  * big stop (9,532 B): the collision of the working position S+0xC0.. with one box part (halfwords x0 x1 z0 z1 ya yb, in `ps1ram`) by the part's type (arg1 & 0xFF; arg2 is never
  * read). The memory it touches is one image of BD_LEN bytes (bdmodel.h): the box area in `ps1ram` and the scratchpad window 0xB0..0x13F (the working position, the contact flags
  * and motion S+0xD0..0xDC, the edges S+0xF0..0xFC, the byte S+0xF6 and S+0xFF, the corrections S+0x106/0x108/0x10A, S+0x112/0x116, the slope parameters S+0x124..0x12E). Every
@@ -137,7 +137,7 @@ static s32 bd_call(const u8 *snap, u32 type, u8 *out) {
     s32 r;
 
     bd_load(snap);
-    r = func_8004BDC8((s16 *)(ps1ram + BD_BOX), type, 0x5A5A5A5A);
+    r = Map_part_collide((s16 *)(ps1ram + BD_BOX), type, 0x5A5A5A5A);
     bd_read(out);
     return r;
 }
@@ -181,7 +181,7 @@ static void bd_row(const BFix *f) {
         else
             lit[bd_idx(f->ch[k].a)] = (u8)f->ch[k].v;
     }
-    bd_row_img("func_8004BDC8", &f->in, f->ret, lit, snap);
+    bd_row_img("Map_part_collide", &f->in, f->ret, lit, snap);
 }
 
 /* a row where nothing may change */
@@ -189,7 +189,7 @@ static void bd_row_same(const BIn *in, s32 ret) {
     u8 snap[BD_LEN];
 
     bd_snapshot(snap, in);
-    bd_row_img("func_8004BDC8", in, ret, snap, snap);
+    bd_row_img("Map_part_collide", in, ret, snap, snap);
 }
 
 /* the model-only control: the same row with the broken model must fail the runner (quiet: the failures are expected) */
@@ -564,7 +564,7 @@ static void bd_case(const BIn *in, u32 res) {
     if (sigsetjmp(bd_jmp, 1) != 0) {
         bd_armed = 0;
         if (!bd_quiet)
-            fprintf(stderr, "func_8004BDC8: type 0x%X: the model trapped without its trap flag\n", in->type);
+            fprintf(stderr, "Map_part_collide: type 0x%X: the model trapped without its trap flag\n", in->type);
         BD_OK(0);
         return;
     }
@@ -579,7 +579,7 @@ static void bd_case(const BIn *in, u32 res) {
     if (sigsetjmp(bd_jmp, 1) != 0) {
         bd_armed = 0;
         if (!bd_quiet)
-            fprintf(stderr, "func_8004BDC8: type 0x%X: the C trapped where the model did not\n", in->type);
+            fprintf(stderr, "Map_part_collide: type 0x%X: the C trapped where the model did not\n", in->type);
         BD_OK(0);
         return;
     }
@@ -590,7 +590,7 @@ static void bd_case(const BIn *in, u32 res) {
     bd_armed = 0;
     bd_ncalls++;
     if (cr != mr || memcmp(got, want, BD_LEN) != 0)
-        fprintf(stderr, "func_8004BDC8: type 0x%X box (%d %d %d %d %d %d) C (%d %d %d): got %d want %d (image %s)\n", in->type, in->box[0], in->box[1], in->box[2],
+        fprintf(stderr, "Map_part_collide: type 0x%X box (%d %d %d %d %d %d) C (%d %d %d): got %d want %d (image %s)\n", in->type, in->box[0], in->box[1], in->box[2],
                 in->box[3], in->box[4], in->box[5], (s16)in->c0, (s16)in->c2, (s16)in->c4, (int)cr, (int)mr, memcmp(got, want, BD_LEN) == 0 ? "same" : "differs");
     BD_OK(cr == mr && memcmp(got, want, BD_LEN) == 0);
 }
@@ -617,7 +617,7 @@ static int bd_optional(int p) {
     return p == P_S14_UNREACH;
 }
 
-void functest_func_8004BDC8(void) {
+void functest_Map_part_collide(void) {
     int i, missing = 0;
     int nrows = (int)(sizeof(fixtures) / sizeof(fixtures[0])), nrows2 = (int)(sizeof(fixtures2) / sizeof(fixtures2[0]));
 
@@ -633,11 +633,11 @@ void functest_func_8004BDC8(void) {
     FT_CHECK(bd_nrows == nrows + nrows2 + 2 * (int)sizeof(wall_types));
     bd_trap_control();
     bd_control(&fixtures[20]); /* the type-1 fast row ends in the shared tail (S+0x106..0x10A cleared) */
-    fprintf(stderr, "func_8004BDC8: %d rows\n", bd_nrows);
+    fprintf(stderr, "Map_part_collide: %d rows\n", bd_nrows);
     if (getenv("BDC8_ROWPATHS"))
         for (i = 0; i < BD_NPATHS; i++)
             if (bd_paths[i] == 0)
-                fprintf(stderr, "func_8004BDC8: not in a fixture row: %s\n", bd_pnames[i]);
+                fprintf(stderr, "Map_part_collide: not in a fixture row: %s\n", bd_pnames[i]);
     memset(bd_paths, 0, sizeof(bd_paths));
     bd_ncalls = bd_ntrap = 0;
     for (i = 0; i < 400000; i++) {
@@ -647,11 +647,11 @@ void functest_func_8004BDC8(void) {
     }
     for (i = 0; i < BD_NPATHS; i++)
         if (bd_paths[i] < 10 && !bd_optional(i)) {
-            fprintf(stderr, "func_8004BDC8: path %s reached only %d times\n", bd_pnames[i], bd_paths[i]);
+            fprintf(stderr, "Map_part_collide: path %s reached only %d times\n", bd_pnames[i], bd_paths[i]);
             missing++;
         }
     FT_CHECK(missing == 0);
     FT_CHECK(bd_ncalls > 200000);
     signal(SIGFPE, SIG_DFL);
-    fprintf(stderr, "func_8004BDC8: %d cases (%d skipped as traps)\n", bd_ncalls, bd_ntrap);
+    fprintf(stderr, "Map_part_collide: %d cases (%d skipped as traps)\n", bd_ncalls, bd_ntrap);
 }

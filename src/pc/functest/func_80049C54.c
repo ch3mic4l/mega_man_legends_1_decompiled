@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, tile bits, record offsets, scratchpad offsets and expected values of the truth table. */
 /* Equivalence test of the FUNCTIONAL `func_80049C54` (src/main/game_800485E4.c): the move probe, "is the step from the point `pos` to the point `pos2` blocked?" (the callee of
  * Chase_step_toward_object and func_80037534). The asm is read from func_80049C54.s of the matching build's split (0x40C bytes). The callees are the production ones, nothing is replaced:
- * Map_cell_tile, Map_cells_around_point, func_8004B3C0, func_8002FE74, Map_tile_by_index, Map_cell_index, func_8004A060 and the box tests through the table D_8008AA24 (E304 at the indices 0 and 1,
+ * Map_cell_tile, Map_cells_around_point, func_8004B3C0, func_8002FE74, Map_tile_by_index, Map_cell_index, Map_part_slope_height and the box tests through the table D_8008AA24 (E304 at the indices 0 and 1,
  * E490, E750, EA10, ECD0, EF90, F150 at 2..7, all C). The indices 8..15 of the table (the 16-entry window the type byte can reach: (type & 0xF0) >> 4) hold three recording test
  * callbacks of this test (accept with 1, reject with 0, accept with -1; they are the table's data, not a replacement of a game function; they write nothing but their own
  * counters). S is the scratchpad, R the record table at S+0x4C:
@@ -21,10 +21,10 @@
  *     ends at a box whose +8 is zero (a list with none is skipped). Per box: box[0..3] = the record's x + x0, x + x1, z + z0, z + z1 (halfwords, the sums wrap); the first part's type
  *     halfword a1 (+4): a1 >= 0x100 skips the box; else the word D_8008AA24 + ((a1 & 0xF0) >> 2) is called with (box, a1) and a zero answer skips the box; else per part (8 bytes:
  *     y0 y1 type param; a do-while over the box's count): skipped when the param has a bit of (flip ^ 0x8000); else box[4] = record height (+2) + y0, box[5] = height + y1,
- *     func_8004A060(box, the part's type), and when box[4] < [S+0xC2] < box[5] (strict, signed) the result is (tile & 0xFFFF) | ((param & 0xF) << 16);
+ *     Map_part_slope_height(box, the part's type), and when box[4] < [S+0xC2] < box[5] (strict, signed) the result is (tile & 0xFFFF) | ((param & 0xF) << 16);
  *   - after the first cell: result 0.
  *
- * Two independent expectations: (1) the truth table `fixtures` (literal scenes; the expected result, the marker byte S+0xFE (what func_8004A060 leaves), the trimmed box the
+ * Two independent expectations: (1) the truth table `fixtures` (literal scenes; the expected result, the marker byte S+0xFE (what Map_part_slope_height leaves), the trimmed box the
  * accepted E304 leaves at S+0xF0 (x0), 0xF4 (z0), 0xF8 (x1), 0xFC (z1), the cell list, and the complete expected image: `build_want` takes the initial image and applies only the
  * changes listed above, so a collateral store of the C is a difference). The image is the scratchpad window 0x30..0x13F, the scene area TS_AREA (0x8000 bytes), the argument
  * area and the table window (16 words); (2) `model()`, the asm instruction by instruction in its order (separate temporaries, every load and store of the image in the asm's order)
@@ -412,7 +412,7 @@ static s32 model(const u8 *p, const u8 *q, const s32 *vec, u32 arg3, Stat *st) {
 
                                     sp10[4] = (s16)(sp20[1] + rd16u(at(s2) + 0));
                                     sp10[5] = (s16)(sp20[1] + rd16u(at(s0 - 2)));
-                                    func_8004A060(sp10, (u16)rd16u(at(s0)));
+                                    Map_part_slope_height(sp10, (u16)rd16u(at(s0)));
                                     st->parts_run++;
                                     c2 = rd16s(sc + 0xC2);
                                     b4 = sp10[4];
@@ -698,7 +698,7 @@ static const Fx fixtures[] = {
     ROW("record height 32748, part 0..20: box[5] wraps, y = 32760: out", .pos = {0, 32760, 0}, T1, C4, BT, .rec = {RO(0, 32748, 0, BOX(-5, 5, -5, 5, PY(0, 20, 0, 0)))}, .ret = 0,
         .fe = 0),
     ROW("record height -32768, part 0..20: y = -32760: in", .pos = {0, -32760, 0}, T1, C4, BT, .rec = {RO(0, -32768, 0, BOX(-5, 5, -5, 5, PY(0, 20, 0, 0)))}, .ret = 1, .fe = 0),
-    /* the vector: [0x126], [0x124] move the box's x range, [0x12A], [0x128] its z range (E304 trims it), [0x12E], [0x12C] the heights (func_8004A060) */
+    /* the vector: [0x126], [0x124] move the box's x range, [0x12A], [0x128] its z range (E304 trims it), [0x12E], [0x12C] the heights (Map_part_slope_height) */
     ROW("vector word 0 = (3 << 16) | 2: box x [-8, 3]: the trimmed box is stored", STD, .hasvec = 1, .vw = {0x00030002, 0, 0}, .box_taken = 1, .bto = {-8, 3, -5, 5},
         .rec = {R1(0, SB(0, 0))}, .ret = 1, .fe = 0),
     ROW("the same at x = 3: out (3 < 3): 0", .pos = {3, 0, 0}, T1, C4, .hasvec = 1, .vw = {0x00030002, 0, 0}, .rec = {R1(0, SB(0, 0))}, .ret = 0, .fe = 0xA6),
@@ -1196,7 +1196,7 @@ static void gen_case(TsScene *s, In *in, int *srcsel) {
                 s32 x0 = px - (s16)q->org[0] + rnd(-40, 20) + (far ? 0x400 : 0);
                 s32 z0 = pz - (s16)q->org[2] + rnd(-40, 20);
 
-                /* an extent of 16..60 around the point's side (the box tests and func_8004A060 divide by the extent minus the vector's difference) */
+                /* an extent of 16..60 around the point's side (the box tests and Map_part_slope_height divide by the extent minus the vector's difference) */
                 x->x0 = (u16)x0;
                 x->x1 = (u16)(x0 + rnd(16, 60));
                 x->z0 = (u16)z0;

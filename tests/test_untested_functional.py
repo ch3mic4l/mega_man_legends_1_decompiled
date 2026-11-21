@@ -132,11 +132,11 @@ def test_family_with_no_tested_member_stays_untested():
 # --- caller --------------------------------------------------------------------------------------
 
 def test_static_helper_called_by_a_tested_function_through_another_helper():
-    units = [unit("main", [rec("main", "func_8004BDC8", "{ Bdc8_after(); }"),
+    units = [unit("main", [rec("main", "Map_part_collide", "{ Bdc8_after(); }"),
                            rec("main", "Bdc8_after", "{ Bdc8_clear(); }", helper=True, static=True),
                            rec("main", "Bdc8_clear", "{ }", helper=True, static=True)])]
-    got = classes(uf.classify(units, {"func_8004BDC8"}, {}))
-    assert got[("main", "Bdc8_after")] == ("caller", "called by func_8004BDC8")
+    got = classes(uf.classify(units, {"Map_part_collide"}, {}))
+    assert got[("main", "Bdc8_after")] == ("caller", "called by Map_part_collide")
     assert got[("main", "Bdc8_clear")] == ("caller", "called by Bdc8_after")
 
 
