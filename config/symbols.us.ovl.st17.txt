@@ -17,3 +17,5 @@ St17_init_row_table = 0x80100BD0; // type:func
 St17_group_0B_step_scene_scripts = 0x80109334;
 St17_group_0B_step_timed_text = 0x80109A58;
 St17_group_06_step_scene_scripts = 0x80106B70;
+St17_group_09_step_scene_scripts = 0x80108040;
+St17_group_09_step_timed_text = 0x80108668;

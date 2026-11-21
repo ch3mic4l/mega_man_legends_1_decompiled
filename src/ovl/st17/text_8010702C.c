@@ -610,14 +610,10 @@ void func_8010832C(void *arg0, StgInitA *arg1, s32 arg2);
 void func_80108354(void *arg0, StgInitB *arg1, s32 arg2);
 void func_8010837C(u8 *rec, void *cur);
 
-/* State handler. Copies pos, fix, rot to pos2, fix2, rot2 and fAC to fAD (unsigned), then switches on f08 with t = rec + 0x4E0 and scene = D_800C4C48.
- * 0: f00 |= 2, func_8002F9C4(rec, 0), f158/f15C/f15E = 0x02000200/0x200/0x4210, fAC = 1, f78 = 0, fAD = 0xFF, t f02 = 0, func_8010832C(rec, t, 1), func_80108354(rec, t, 0), f08++.
- * 1: fAD = 0xFF; if D_800C4C51 == 3: D_800C4C58 == 0x37 gives func_8010832C(rec, t, 3); 0x41 gives func_80108354(rec, t, 2) and f08++.
- * 2: if D_800C4C51 == 3 and D_800C4C58 == 0x73: func_80108354(rec, t, 0); else if scene byte +9 == 4 and scene word +0x10 == 1: fAC = 2, func_8010832C(rec, t, 1), func_80108354(rec, t, 1), f08++.
- * 3: by D_800C4C58: 0x28, 0xA: func_80108354(rec, t, 3); 0x4B, 0x1E: func_80108354(rec, t, 1); 0x5A: func_8010832C(rec, t, 3).
- * Then func_8010837C(rec, t). If fAC differs from fAD, func_800322A8(rec, fAC, t f02); else func_80032488(rec). */
+/* Group 9 mode 2 saves the pose and starts clip 1 and two byte scripts.
+ * The phase 3 and 4 cues reset the cursors and select clip 2. */
 /* FAKEMATCH(addr-across-call): the scene record's address is set before the switch and held across the calls to its f09 and f10 reads (refused 2026-11-09, st19 func_80113548) */
-void func_80108040(ObjHdr *h) {
+void St17_group_09_step_scene_scripts(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgInit *t;
     SceneRec *scene;
@@ -813,12 +809,10 @@ void func_80108504(u8 *obj_bytes, u8 *record_bytes) {
 
 void func_80108504(u8 *arg0, u8 *arg1);
 
-/* State handler with t = rec + 0x4E0 and scene = D_800C4C48. Copies pos, fix, rot to pos2, fix2, rot2, then switches on f08.
- * 0: f00 |= 2, func_8002F9C4(rec, 0), f158/f15C/f15E = 0x02000200/0x200/0x4210, f78, f44, f46, f48, f0C, f0D = 0, func_801084C4(t, 0), func_801084E4(t, 0), func_800322A8(rec, 3, 0), f08++.
- * 1 and 3: func_80032488(rec). 2: nothing.
- * Then by the scene word at +0x10: 0xA, 0x69: func_801084E4(t, 1); 0x55: func_801084E4(t, 0) and func_801084C4(t, 1); 0x96: func_801084E4(t, 0); 0xA0, 0xAA: func_801084C4(t, 1). Then func_80108504(rec, t). */
-/* FAKEMATCH(D7, edited body): sc, the scene base, is formed before the switch and read after its calls (D7, refused 2026-11-02); the +0x15C word goes through STG_SET_SCALEZ_COLOUR (11-07), the scene word as SceneRec f10, t as the f4E0 area (no hand casts); functest st17_func_80108668 */
-void func_80108668(ObjHdr *h) {
+/* Group 9 mode 3 saves the pose and starts clip 3 and both text cursors.
+ * Changes the two strings at selected scene ticks before advancing the cursors. */
+/* FAKEMATCH(D7, edited body): sc, the scene base, is formed before the switch and read after its calls (D7, refused 2026-11-02); the +0x15C word goes through STG_SET_SCALEZ_COLOUR (11-07), the scene word as SceneRec f10, t as the f4E0 area (no hand casts); functest st17_St17_group_09_step_timed_text */
+void St17_group_09_step_timed_text(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     u8 *tab;
     SceneRec *scene; /* the scene base, formed before the switch's calls and read after them */
