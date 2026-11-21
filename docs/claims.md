@@ -1346,6 +1346,11 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle9 r1: st06 text_80117290.c 80117DF4, City Hall flyer release step and direct references | in progress |
 | farmhits (lane1) | m7-stgsingle9 r1: st05 text_8011A194.c 8012656C, Downtown scripted player pad sequence and direct references | in progress |
 | farmhits (lane1) | m7-stgsingle9 r1: st05 text_8011A194.c 801251FC, Downtown slot actor tumble and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st07 text.c 8010453C, Stg_step_scaled_transform and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st05 text_801060D4.c 80106CCC, St05_step_tron_paprika_area and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st05 text_8011A194.c 8011D580, St05_select_actor_response and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st05 text.c 801021F4, St05_step_title_scene_channel_ramp and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st0a text_80108794.c 8010DAA8, St0a_step_woods_boss_flash and direct references | in progress |
 
 ## Coordination point: `game_80037534.c`
 
