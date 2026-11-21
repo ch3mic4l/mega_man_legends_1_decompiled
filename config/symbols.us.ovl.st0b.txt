@@ -67,3 +67,4 @@ Stg_near_actor_release = 0x80107658; // type:func
 Stg_lake_step_spawn_waves = 0x80116A88; // type:func
 Stg_lake_step_hud_encounter = 0x8011754C; // type:func
 Stg_lake_step_encounter_branch = 0x80117300; // type:func
+Stg_lake_step_run = 0x80116A2C; // type:func

@@ -393,7 +393,7 @@ void Stg_anim_update(StgRec *arg0);
 extern u32 D_8011C16C[];
 void func_801166EC(ObjHdr *arg0);
 extern u32 D_8011C178[];
-void func_80116A2C(StgRec *arg0);
+void Stg_lake_step_run(StgRec *arg0);
 void func_80116A68(StgRec *arg0);
 s32 func_80117B14(StgRec *, s32);
 void func_80117DD8(StgRec *);

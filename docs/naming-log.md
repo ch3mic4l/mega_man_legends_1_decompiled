@@ -7958,3 +7958,4 @@ Fix round of m7-stgname3 r1 (review finding 1, 2026-11-21): the families its bri
   `Stg_player_contact_state_run`.
 - st08's four copies, by their holding tables: `D_80113ACC` slots 0..2 by the state tables they read (`Stg_paired_mover_run`,
   `Stg_react_or_slide_run`, `Stg_inward_slide_run`), and `D_80113B3C` slot 1 (`Stg_animated_object_mode1_run`).
+- st0b's copy over the lake sequence's step table (`Stg_lake_step_*`): `Stg_lake_step_run`.

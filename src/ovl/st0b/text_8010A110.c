@@ -6465,8 +6465,9 @@ void func_80116728(StgRec *rec) {
 
 extern u32 D_8011C178[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011C178 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_80116A2C(StgRec *obj) {
+/* Slot 1 of D_8011C16C (run by f08): runs the lake sequence's step by f09 (Stg_lake_step_spawn_waves, ..., Stg_lake_step_hud_encounter).
+ * Runs the state handler of a stage record: calls the function that the table D_8011C178 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+void Stg_lake_step_run(StgRec *obj) {
     PS1_FN(StgFn, D_8011C178[obj->f09])(obj);
 }
 
