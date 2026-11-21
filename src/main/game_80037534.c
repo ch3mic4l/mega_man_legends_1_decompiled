@@ -74,9 +74,11 @@ s32 func_80037634(u8 *player, s32 slot_no) {
     return PS1_P(s16, D_80089EAC[slot_no])[*((s8 *)player + (s32)((u32)slot_no << 3) + 0x4F6) * 4 + 2];
 }
 
-/* Halfword 3 of the entry the slot `slot_no` of the player record `player` points at (the slot's `f3` (+0x4F7) selects the entry of the slot's table D_80089EAC). */
-s32 func_80037664(u8 *player, s32 slot_no) {
-    return PS1_P(s16, D_80089EAC[slot_no])[*((s8 *)player + (s32)((u32)slot_no << 3) + 0x4F7) * 4 + 3];
+/* Reads the signed frame offset from halfword 3 of the selected weapon row.
+ * The signed byte at player +0x4F7, plus eight bytes per slot, selects the row.
+ * Both weapon attack handlers add this value to their phase-2 frame. */
+s32 Weapon_get_attack_frame_offset(u8 *player, s32 slot_index) {
+    return PS1_P(s16, D_80089EAC[slot_index])[*((s8 *)player + (s32)((u32)slot_index << 3) + 0x4F7) * 4 + 3];
 }
 
 void Stage_idx_damage(u16 rec_no, s32 damage);

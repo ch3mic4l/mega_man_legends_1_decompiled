@@ -599,6 +599,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x80037664` | `Weapon_get_attack_frame_offset` | func | m7-mainname8 r1: calls at `0x800428CC` and `0x800430D4` add this signed slot-table result to the attack phase-2 frame in the normal and special handlers. |
 | `main 0x80012988` | `Debug_move_memory_cursor` | func | m7-mainname8 r1: `Debug_draw_crash_screen` calls at `0x800128E4` to move its memory-dump address from controller 2 input within the selected RAM or scratchpad range. |
 | `main 0x800155A4` | `Game_run_main_task` (was `func_800155A4`) | func | `Title_toggle_stage`, `Title_menu_step` and `Title_continue_step` pass the callback to the task scheduler. It dispatches `D_80082114` and yields between iterations. |
 | `main 0x800179FC` | `Fade_build_darkened_palettes` (was `func_800179FC`) | func | The linked fade paths call at `0x8001E448` and `0x8001F548`. Copies two 128-colour runs into the darkened half of the palette image with level-dependent channel subtraction. |

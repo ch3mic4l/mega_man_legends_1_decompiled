@@ -62,7 +62,7 @@ void Weapon_step_special_attack(u8 *actor) {
         if (D_80089A87[weapon_row * 12] != 0 && *(s16 *)((slot_base = actor + 0x4FA) + weapon_row * 8) > 0) { /* PS1-layout */
             u32 frame = actor[0x100]; /* PS1-layout */
 
-            if (frame != D_80089A85[weapon_row * 12] + func_80037664(actor, weapon_row)) {
+            if (frame != D_80089A85[weapon_row * 12] + Weapon_get_attack_frame_offset(actor, weapon_row)) {
                 break;
             }
             actor[0x178] += 1; /* PS1-layout */
@@ -315,7 +315,7 @@ void Weapon_step_normal_attack(u8 *actor) {
         if (D_80089A87[weapon_row * 12] != 0 && *(s16 *)((slot_base = actor + 0x4FA) + weapon_row * 8) > 0 /* the assignment only steers the register choice */) { /* PS1-layout */
             u32 frame = actor[0x100]; /* PS1-layout */
 
-            if (frame != D_80089A85[weapon_row * 12] + func_80037664(actor, weapon_row)) {
+            if (frame != D_80089A85[weapon_row * 12] + Weapon_get_attack_frame_offset(actor, weapon_row)) {
                 break;
             }
             actor[0x178] += 1; /* PS1-layout */
