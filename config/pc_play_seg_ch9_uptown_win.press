@@ -2,7 +2,7 @@
 # config/pc_play_seg_ch9_uptown.press unchanged (presses 1..1853, which end in area 0 at pass 27640, HP 27), then: when the
 # record shows (cd:54), R2+DOWN held 12 passes (the R2 aim state's pitch raised by the d-pad, about -40: the beam then meets the
 # body, not the legs), then R2+TRIANGLE held (the special weapon's beam): life 8128 -> -64 at pass 28122, no life lost (HP 27).
-# Its end step (st19 func_8010720C) sets 0x52; the area-0 handler (func_80100B2C) then fades and starts scene 0x42, which ends by
+# Its end step (st19 St19_step_point_fx_then_flag) sets 0x52; the area-0 handler (func_80100B2C) then fades and starts scene 0x42, which ends by
 # itself near pass 32000; START at cd:56+666 skips it to the same end: st19 area 3 at (0, -1, 0), outside the fenced lot that
 # holds door 6. Start: build/pc/segroute20/ch8-a8.mcd (release entry seg_ch8_card), a FORGED seed (chapter 8, the maingate
 # loadout; recipe: docs/pc-playthrough.md, Segments, m7-segroute20-r1); only the presses are earned by inputs. Made live

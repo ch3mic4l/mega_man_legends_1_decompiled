@@ -1266,7 +1266,7 @@ void func_8002CA10(void *, s32, s32, s32);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: unused frame locals remain D5. The new fixture checks 801 assertions
  * in a bounded, non-overflowing motion domain; removing the pads differs 27 lines. */
-void func_80105AB8(ObjHdr *fx) {
+void St02_step_tumbling_arc_fx(ObjHdr *fx) {
     VECTOR scale;
     s32 padA[2]; /* unused frame local, see padB */
     MATRIX matrix;
@@ -1310,7 +1310,7 @@ void func_80105AB8(ObjHdr *fx) {
     func_8002CA10(&((StgFx *)fx)->f38, 0x1F4, 0x200, 0);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_80105AB8);
+INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", St02_step_tumbling_arc_fx);
 #endif
 
 u8 *func_80031734(void);

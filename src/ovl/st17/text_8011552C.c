@@ -99,7 +99,7 @@ extern u32 D_8011C288[];
 void func_8011381C(ObjHdr *arg0);
 extern u32 D_8011C290[];
 void func_80113858(StgFx *arg0);
-void func_80113A70(StgRec *arg0);
+void St17_wait_for_screen_flash(StgRec *effect);
 extern u32 D_8011C2B0[];
 void func_80113BE0(StgFx *arg0);
 extern u32 D_8011C588[];
@@ -129,7 +129,7 @@ extern s16 D_80098A72;
 extern u8 D_80098788;
 extern u32 D_80122B50;
 void func_8001D854(u8 arg0);
-void func_8011606C(StgRec *arg0);
+void St17_spawn_air_battle_formation(StgRec *battle);
 void St17_step_air_battle_lead_in(StgRec *);
 s32 St17_update_air_battle_remaining_targets(StgRec *arg0);
 
@@ -144,7 +144,7 @@ void St17_step_air_battle_605(StgFx *header) {
     case 0:
         func_80017C30(1);
         func_8001A008(0x181, 0, 0);
-        func_8011606C(battle);
+        St17_spawn_air_battle_formation(battle);
         battle->f0D = 0;
         battle->f0C = 0;
         battle->f09 += 1;
@@ -497,60 +497,66 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", Stg_spawn_linked_recor
 
 extern u32 D_80122B54[];
 
-/* Loops i over 0 to 4 (s8 counter). Each non-NULL result of func_80031418() is initialised (f00 =
- * 1, f02 = 0x32, f04 = 3, f0E = 5, f0C = f0D = i), given pos.x and pos.z from a five-entry switch
- * on i and pos.y = -0x880, linked back to obj through the word at +0x308, has f1C, f20, f24 set
- * to pos.x, pos.y, pos.z shifted left 16, and is stored in D_80122B54[i]. */
-void func_8011606C(StgRec *obj) {
-    StgRec *r;
-    s8 i; /* asm: `sll v0,s0,24; sra v1,v0,24` narrows the counter (s0/v1) that an addiu steps */
+/* Controller link in the class 0x20 target slot (0x3C0 bytes). */
+typedef struct {
+    u8 prefix[0x308];
+    u32 battle;
+} St17AirBattleTargetLink;
+PS1_LAYOUT(St17AirBattleTargetLink, 0x30C);
+STATIC_ASSERT(STG_OFF(St17AirBattleTargetLink, battle) == 0x308, st17_battle_target_link);
 
-    i = 0;
+/* Allocates the five air-battle targets, links them to the controller
+ * and places the available slots in the opening formation. */
+void St17_spawn_air_battle_formation(StgRec *battle) {
+    StgRec *target;
+    s8 slot; /* The original sign-extends slot with sll/sra by 24. Widening it changes 43 linked lines (348 to 328 B). */
+
+    slot = 0;
     do {
-        r = (StgRec *)func_80031418();
-        if (r != NULL) {
-            r->f00 = 1;
-            r->f02 = 0x32;
-            r->f04 = 3;
-            r->f0E = 5;
-            r->f03 = 0;
-            r->f0C = i;
-            r->f0D = i;
-            r->f0F = 0;
-            switch (i) {
+        target = (StgRec *)func_80031418();
+        if (target != NULL) {
+            target->f00 = 1;
+            target->f02 = 0x32;
+            target->f04 = 3;
+            target->f0E = 5;
+            target->f03 = 0;
+            target->f0C = slot;
+            target->f0D = slot;
+            target->f0F = 0;
+            switch (slot) {
             case 3:
-                r->pos.x = -0x400;
-                r->pos.z = 0x2600;
+                target->pos.x = -0x400;
+                target->pos.z = 0x2600;
                 break;
             case 1:
-                r->pos.x = -0x200;
-                r->pos.z = 0x2300;
+                target->pos.x = -0x200;
+                target->pos.z = 0x2300;
                 break;
             case 0:
-                r->pos.x = 0;
-                r->pos.z = 0x2000;
+                target->pos.x = 0;
+                target->pos.z = 0x2000;
                 break;
             case 2:
-                r->pos.x = 0x200;
-                r->pos.z = 0x2300;
+                target->pos.x = 0x200;
+                target->pos.z = 0x2300;
                 break;
             case 4:
-                r->pos.x = 0x400;
-                r->pos.z = 0x2600;
+                target->pos.x = 0x400;
+                target->pos.z = 0x2600;
                 break;
             }
-            r->pos.y = -0x880;
-            r->f58 = 0;
-            r->f56 = 0;
-            r->f54 = 0;
-            *(u32 *)((u8 *)r + 0x308) = PS1_A(obj); /* PS1-layout */
-            r->f1C = (u32)(s32)r->pos.x << 16;
-            r->f20 = (u32)(s32)r->pos.y << 16;
-            r->f24 = (u32)(s32)r->pos.z << 16;
-            D_80122B54[i] = PS1_A(r);
+            target->pos.y = -0x880;
+            target->f58 = 0;
+            target->f56 = 0;
+            target->f54 = 0;
+            ((St17AirBattleTargetLink *)target)->battle = PS1_A(battle);
+            target->f1C = (u32)(s32)target->pos.x << 16;
+            target->f20 = (u32)(s32)target->pos.y << 16;
+            target->f24 = (u32)(s32)target->pos.z << 16;
+            D_80122B54[slot] = PS1_A(target);
         }
-        i += 1;
-    } while (i < 5);
+        slot += 1;
+    } while (slot < 5);
 }
 
 void func_8001B2F0(s16 arg0);
@@ -1126,7 +1132,7 @@ void func_80117058(StgRec *obj) {
     }
 }
 
-void func_80117AA4(s32 arg0);
+void Stg_select_script_pair(s32 arg0);
 void func_80117B08(u8 *);
 void St17_request_entry_2arg(s32 arg0, s32 arg1);
 void func_8003187C(u8 *rec);
@@ -1135,8 +1141,8 @@ void func_80031824(u8 *arg0);
 /* Switch on f10. Case 0 calls St17_request_entry_2arg(0, 1). Case 1 sets D_800BBAC8[0] = 0, calls
  * St17_copy_title_record_entry(5, 0), sets D_800BBA90 = 3 and D_800BBABF = 6, calls func_80031824 on the object
  * at f24 and func_8003187C on the one at f28, then sets the player (f448 = 0x80, saved position,
- * fix and rotation words, f00 |= 2) and calls func_80117AA4(0). Cases 0xF and 0x1E call
- * func_80117AA4(1), case 0x32 func_80117AA4(2), case 0x46 func_80117AA4(0). After the switch,
+ * fix and rotation words, f00 |= 2) and calls Stg_select_script_pair(0). Cases 0xF and 0x1E call
+ * Stg_select_script_pair(1), case 0x32 Stg_select_script_pair(2), case 0x46 Stg_select_script_pair(0). After the switch,
  * always func_80117B08(player). */
 void func_801170D4(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1164,17 +1170,17 @@ void func_801170D4(StgRec *obj) {
         pl->savedRot.y = 0x400;
         pl->savedRot.z = 0;
         pl->f00 |= 2;
-        func_80117AA4(0);
+        Stg_select_script_pair(0);
         break;
     case 0xF:
     case 0x1E:
-        func_80117AA4(1);
+        Stg_select_script_pair(1);
         break;
     case 0x32:
-        func_80117AA4(2);
+        Stg_select_script_pair(2);
         break;
     case 0x46:
-        func_80117AA4(0);
+        Stg_select_script_pair(0);
         break;
     }
     func_80117B08((u8 *)pl);
@@ -1184,10 +1190,10 @@ void func_801170D4(StgRec *obj) {
 
 extern u8 D_80121278[];
 
-/* When f10 == 0: D_800BBA90 = 0, Player_work f00 &= 0xFD (clears flag bit 1), func_8001EAE8(D_80121278),
- * St17_request_entry_2arg(0, 2). */
-void func_80117264(StgRec *rec) {
-    if (rec->f10 == 0) {
+/* Clears the player's bit 0x02 and spawns an actor on the first
+ * tick before requesting entry 2. */
+void St17_cue_02_00_request_entry_2(StgRec *controller) {
+    if (controller->f10 == 0) {
         D_800BBA90 = 0;
         ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
         func_8001EAE8(D_80121278);
@@ -1195,12 +1201,13 @@ void func_80117264(StgRec *rec) {
     }
 }
 
-/* When f10 == 0: the record at f28 gets f09 = 2, state = 0 and f0D += 1. */
-void func_801172C0(StgRec *obj) {
+/* Selects phase 2, resets state and advances the cue byte of the
+ * actor linked at f28 on the first tick. */
+void St17_cue_02_01_reset_linked_actor(StgRec *controller) {
     StgRec *linked_obj;
 
-    if (obj->f10 == 0) {
-        linked_obj = PS1_P(StgRec, obj->f28);
+    if (controller->f10 == 0) {
+        linked_obj = PS1_P(StgRec, controller->f28);
         linked_obj->f09 = 2;
         linked_obj->state = 0;
         linked_obj->f0D += 1;
@@ -1223,37 +1230,37 @@ void func_801172F4(StgRec *obj) {
     }
 }
 
-/* When f10 == 0: byte 0 of the object at f28 &= 0xFD, func_8001EAE8(D_80121278), St17_request_entry_2arg(0,
- * 2). */
-void func_80117370(StgRec *obj) {
-    u8 *temp;
+/* Clears bit 0x02 on the linked actor, spawns an actor and
+ * requests entry 2 on the first tick. */
+void St17_cue_04_request_entry_2(StgRec *controller) {
+    u8 *linked_flags;
 
-    if (obj->f10 == 0) {
-        temp = PS1_P(u8, obj->f28);
-        *temp &= 0xFD;
+    if (controller->f10 == 0) {
+        linked_flags = PS1_P(u8, controller->f28);
+        *linked_flags &= 0xFD;
         func_8001EAE8(D_80121278);
         St17_request_entry_2arg(0, 2);
     }
 }
 
-/* When f10 == 0: func_8003187C on the object at f24, byte 0 of the object at f28 |= 2,
- * St17_request_entry_2arg(0, 3). */
-void func_801173C4(StgRec *obj) {
-    if (obj->f10 == 0) {
-        func_8003187C(PS1_P(u8, obj->f24));
-        *PS1_P(u8, obj->f28) |= 2;
+/* Returns the actor linked at f24 to its pool and sets bit 0x02 on f28
+ * before requesting entry 3 on the first tick. */
+void St17_cue_05_00_release_link_and_request_entry_3(StgRec *controller) {
+    if (controller->f10 == 0) {
+        func_8003187C(PS1_P(u8, controller->f24));
+        *PS1_P(u8, controller->f28) |= 2;
         St17_request_entry_2arg(0, 3);
     }
 }
 
-/* When f10 == 0: D_800BBA90 = 0, St17_copy_title_record_entry(2, 1), D_800BBAC8[0] = 3, func_80031824 on the
- * object at f28, func_8001EAE8(D_8012123C). */
-void func_80117420(StgRec *obj) {
-    if (obj->f10 == 0) {
+/* Copies title record 2 row 1 and marks status 3 on the first tick.
+ * Returns the linked actor to its pool before spawning an actor. */
+void St17_cue_05_01_copy_title_and_release_link(StgRec *controller) {
+    if (controller->f10 == 0) {
         D_800BBA90 = 0;
         St17_copy_title_record_entry(2, 1);
         D_800BBAC8[0] = 3;
-        func_80031824(PS1_P(u8, obj->f28));
+        func_80031824(PS1_P(u8, controller->f28));
         func_8001EAE8(D_8012123C);
     }
 }
@@ -1374,11 +1381,10 @@ void func_801177F0(StgRec *obj) {
     }
 }
 
-/* When f10 == 0: St17_copy_title_record_entry(0xB, 0), D_800BBA90 = 3, D_800BBABF = 2, St17_copy_title_record_entry(0xA, 1),
- * D_800BBAC8[0] = 3, D_800BBAF7 = 6, func_8001EAE8(D_80121250), and the record at f24 gets f09 = 6
- * and state = 0. Separately, when f10 == 0x7A, D_800BBABF = 6. */
-void func_80117830(StgRec *obj) {
-    if (obj->f10 == 0) {
+/* Loads title entries 0xB and 0xA and starts phase 6 of the linked actor.
+ * At tick 0x7A sets the first title record byte D_800BBABF to 6. */
+void St17_cue_0A_02_start_linked_actor(StgRec *scene) {
+    if (scene->f10 == 0) {
         St17_copy_title_record_entry(0xB, 0);
         D_800BBA90 = 3;
         D_800BBABF = 2;
@@ -1386,13 +1392,13 @@ void func_80117830(StgRec *obj) {
         D_800BBAC8[0] = 3;
         D_800BBAF7 = 6;
         func_8001EAE8(D_80121250);
-        /* NEEDED (formlint plain variants): reread obj->f24 x2 cached in a new local of the field's
+        /* NEEDED (formlint plain variants): reread scene->f24 x2 cached in a new local of the field's
          * own type: 6 differing lines, size 188 -> 180 B.
          */
-        PS1_P(StgRec, obj->f24)->f09 = 6;
-        PS1_P(StgRec, obj->f24)->state = 0;
+        PS1_P(StgRec, scene->f24)->f09 = 6;
+        PS1_P(StgRec, scene->f24)->state = 0;
     }
-    if (obj->f10 == 0x7A) {
+    if (scene->f10 == 0x7A) {
         D_800BBABF = 6;
     }
 }
@@ -1467,9 +1473,11 @@ extern s8 D_80122B6D;
 extern s32 D_80122B70;
 extern s32 D_80122B74;
 
-/* The same function as st19's func_80111C08 (identical asm: tools/families.py). */
+/* Restarts the two-channel script cursor at D_80122B68 (clears both channels' index and state bytes, +0..+5) and loads the
+ * channels' script addresses from D_801219B0[table_index] and D_801219BC[table_index]. Called by the scene steps with 0..2.
+ * The same function as st19's Stg_select_script_pair (identical asm: tools/families.py). */
 #ifdef NON_MATCHING
-void func_80117AA4(s32 table_index) {
+void Stg_select_script_pair(s32 table_index) {
     u32 t; /* the first table read is kept in a local, taken between the stores as the original does */
     D_80122B6A = 0;
     D_80122B69 = 0;
@@ -1484,7 +1492,7 @@ void func_80117AA4(s32 table_index) {
     D_80122B74 = *(u32 *)((u8 *)D_801219BC + table_index * 4);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80117AA4);
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", Stg_select_script_pair);
 #endif
 
 /* The two-channel script cursor at D_80122B68 (PS1-layout): f2/f8 and f5/fC are index and data address of each channel. */
@@ -1501,7 +1509,7 @@ typedef struct {
 } StgScriptCur;
 PS1_LAYOUT(StgScriptCur, 0x10);
 
-/* The same function as st19's func_80111C6C (identical asm: tools/families.py). The script addresses are 0 until func_80117AA4 sets
+/* The same function as st19's func_80111C6C (identical asm: tools/families.py). The script addresses are 0 until Stg_select_script_pair sets
  * them, and the first call after the overlay loads reads low RAM through them (PS1_P_LOW; Redux, m7-stagefix3). */
 void func_80117B08(u8 *player_bytes) {
     s8 code;

@@ -828,9 +828,9 @@ void func_80107788(ObjHdr *h) {
  * a failed take gives everything back here too. Then it clears the motion words and the group's words, sets the hit points f6E / fB0 / fB2 from byte +8 of
  * the per-kind record D_80098844[byte +2] shifted left 4, the height from the ground (func_80048E6C), f08 = 1, f09 = 2 with flag 0x40 else 0, and the colour
  * f15E = 0x4210. What the slots stand for is not decoded.
- * The same function as st09's func_80107334 (identical asm: tools/families.py). */
+ * The same function as st09's Stg_init_actor_with_children (identical asm: tools/families.py). */
 #ifdef NON_MATCHING
-void func_80107AF0(StgRec *rec) {
+void Stg_init_actor_with_children(StgRec *rec) {
     s32 k;
     u8 *g;
     u8 *row;
@@ -929,7 +929,7 @@ void func_80107AF0(StgRec *rec) {
     rec->f15E = 0x4210;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_80107AF0);
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", Stg_init_actor_with_children);
 #endif
 
 /* Calls Stg_actor_damage_take(rec) if f328 has mask 2, then D_80114C88[f09](rec). Decrements f332 if nonzero. If f328 lacks mask 8, calls func_80051B68(rec, 3, -1, 0). */
@@ -1163,7 +1163,7 @@ void func_80108498(ObjHdr *h) {
 
 extern u32 D_80098844;
 extern u8 D_80114CA4[];
-void func_80108808(StgRec *);
+void Stg_actor_variant_step(StgRec *);
 void func_8003354C(u8 *);
 /* Initializes actor motion and reads hit flags and life from its descriptor.
  * Selects the variant speed and animation, clears pending damage and starts its tick. */
@@ -1220,15 +1220,16 @@ void Stg_actor_variant_init(StgRec *actor) {
     actor->f4E = 0x30;
     func_800322A8((u8 *)actor, (u8)actor->fAC, 0); /* (u8) kept: fAC is s8, the plain form loads it with lb where the original has lbu (1 differing line) */
     hit->damage = 0;
-    func_80108808(actor);
+    Stg_actor_variant_step(actor);
 }
 
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 extern u32 D_80114CC0[];
 void func_8010AC80(StgRec *arg0);
 
-/* Per-frame update. Clears mask 8 of fCA and sets it when func_8003648C(+0x368, rec) is non-zero; decrements f1DD and f1D8 when non-zero. The tick is the masked address bits of the word over f350 and f352. With a tick: f1DC += 1 when f09 is 1, fB2 = f6E, f6E -= tick, f1D8 += tick. If f6E <= 0: f09 = 7, clears mask 2 of fCA. Else f15E = 0x7FFF and, when (fCA lacks mask 0x10 and f1D8 has reached descriptor byte [9] of D_80098844[f02]) or the word has mask 0x20000000: unless f09 is 5, plays sound 0xA2, f09 = 6, f56 = func_80031F84(pos, +0x358, f56, 0) + 0x800 (mod 0x1000), f44 = 0xC0, f46 = -0xC0, and sets state 0 / fAC 8 or state 1 / fAC 0xA by whether the upper halfword of the result is 0, each followed by func_800322A8(rec, fAC, 0). Else plays sound 0xA0; with f1DD non-zero, f1DC == 2 and f09 not 5 it sets f09 = 5, state 0, fAC 6, func_800322A8(rec, 6, 0) and mask 0x40 of fCA; with f1DD zero it sets f1DD = 0x1E, f1DC = 0 and, when func_80031DCC against the player returns 0 and f09 is not 8, f09 = 6, state 4, aims with func_80031BEC, fAC = 0xD and calls func_800322A8. With no tick, when f09 is not 2, 3, 4, 5 or 8 and fCA lacks mask 0x10: decrements the byte at +0x386 when non-zero; with fCA mask 8 it chooses f09 and state (1/0, 3/0, 3/5, 0/6, 4) from f80, f03 and the func_80031DCC test and may call func_800322A8; without fCA mask 8, when f09 is 0 and state is 6 it sets f44 = 0x50, state 0, f0F = 0, f385 = 0x78, clears the byte at +0x384 and clears mask 0x81 of fCA. Then calls D_80114CC0[f09](rec); plays sound 0x159 (fA6 mask 4) or 0x15A (mask 8); calls func_8010AC80(rec) unless f09 is 5, 6 or 7; calls func_800341BC on the sub-record at +0x348 with arguments that depend on f03 (2) and f00 mask 2; with fCA mask 2 it does two more func_800341BC calls at positions from ApplyMatrix of the matrices at +0x228 and +0x268; and calls func_8002C8CC(rec, 0xA0, 0x200, 0) when f03 is not 2 and f00 has mask 2. */
-void func_80108808(StgRec *rec) {
+/* Per-frame update. Clears mask 8 of fCA and sets it when func_8003648C(+0x368, rec) is non-zero; decrements f1DD and f1D8 when non-zero. The tick is the masked address bits of the word over f350 and f352. With a tick: f1DC += 1 when f09 is 1, fB2 = f6E, f6E -= tick, f1D8 += tick. If f6E <= 0: f09 = 7, clears mask 2 of fCA. Else f15E = 0x7FFF and, when (fCA lacks mask 0x10 and f1D8 has reached descriptor byte [9] of D_80098844[f02]) or the word has mask 0x20000000: unless f09 is 5, plays sound 0xA2, f09 = 6, f56 = func_80031F84(pos, +0x358, f56, 0) + 0x800 (mod 0x1000), f44 = 0xC0, f46 = -0xC0, and sets state 0 / fAC 8 or state 1 / fAC 0xA by whether the upper halfword of the result is 0, each followed by func_800322A8(rec, fAC, 0). Else plays sound 0xA0; with f1DD non-zero, f1DC == 2 and f09 not 5 it sets f09 = 5, state 0, fAC 6, func_800322A8(rec, 6, 0) and mask 0x40 of fCA; with f1DD zero it sets f1DD = 0x1E, f1DC = 0 and, when func_80031DCC against the player returns 0 and f09 is not 8, f09 = 6, state 4, aims with func_80031BEC, fAC = 0xD and calls func_800322A8. With no tick, when f09 is not 2, 3, 4, 5 or 8 and fCA lacks mask 0x10: decrements the byte at +0x386 when non-zero; with fCA mask 8 it chooses f09 and state (1/0, 3/0, 3/5, 0/6, 4) from f80, f03 and the func_80031DCC test and may call func_800322A8; without fCA mask 8, when f09 is 0 and state is 6 it sets f44 = 0x50, state 0, f0F = 0, f385 = 0x78, clears the byte at +0x384 and clears mask 0x81 of fCA. Then calls D_80114CC0[f09](rec); plays sound 0x159 (fA6 mask 4) or 0x15A (mask 8); calls func_8010AC80(rec) unless f09 is 5, 6 or 7; calls func_800341BC on the sub-record at +0x348 with arguments that depend on f03 (2) and f00 mask 2; with fCA mask 2 it does two more func_800341BC calls at positions from ApplyMatrix of the matrices at +0x228 and +0x268; and calls func_8002C8CC(rec, 0xA0, 0x200, 0) when f03 is not 2 and f00 has mask 2.
+ * Slot 1 of the actor variant's state table (D_80114CB0), after Stg_actor_variant_init: the per-frame step. */
+void Stg_actor_variant_step(StgRec *rec) {
     SVECTOR sv;
     VECTOR out;
     u8 *sub = (u8 *)rec + 0x348; /* PS1-layout */
@@ -1645,7 +1646,7 @@ void func_801095C0(StgRec *h) {
 /* Turns f56 toward the player position D_800B51C4 (func_80031BEC, with f382) and moves by f44 (func_8002FEA4). When f03 is 2, f09 is 0 and
  * the state is 6 (the word at +0x08 masked 0xFFFF00) it does so for up to 0xB4 calls, counting in fCB, then clears the counter and the
  * state, sets f09 to 1 and clears mask 0x80 of fCA. Called by Stg_actor_update_fade. Family F301: st09 Stg_chase_player_timed, st0e Stg_chase_player_timed,
- * st14 func_8010A02C, st1d func_8010965C and Stg_chase_player_timed. */
+ * st14 Stg_chase_player_timed, st1d func_8010965C and Stg_chase_player_timed. */
 /* FAKEMATCH(ps1-split, D7, edited body): the mode test reads f08..f0B as one word through PS1_GET_BYTE_QUAD_WORD (a cast word read over byte fields, refused 2026-11-03; R1, user 2026-11-19); the tail pointer is formed at the top and read after the calls on the last path (D7, refused 2026-11-02); functest st1d_func_8010965C */
 void func_8010965C(StgRec *rec) {
     StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a1,s0,0x348)

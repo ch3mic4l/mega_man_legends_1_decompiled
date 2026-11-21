@@ -82,7 +82,7 @@ void func_80102D70(StgRec *arg0, StgFx *arg1);
 void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
 extern u32 D_80117590[];
 void func_80102E04(ObjHdr *arg0);
-void func_80103798(StgRec *arg0);
+void Stg_enemy_shot_release(StgRec *arg0);
 extern u32 D_801175AC[];
 void func_801037B8(ObjHdr *arg0);
 void func_80103DF4(StgRec *);
@@ -97,7 +97,7 @@ void func_80104368(StgRec *arg0);
 void func_801045F8(StgRec *arg0);
 extern u32 D_80117630[];
 void func_80104618(ObjHdr *arg0);
-void func_80104A2C(StgRec *arg0);
+void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_80117660[];
 void func_80104AF0(ObjHdr *arg0);
 extern u32 D_80117664[];
@@ -114,8 +114,9 @@ extern u8 D_80118C9D;
 /* Sets f00 = 1, the bytes at +0x1C and +0x1D = -1, the word at +0x14 = an entry of
  * D_8011767C[Game_stage[0]] indexed by D_800C1B61[0], the word at +0x18 = 0, the pair D_80118C9C =
  * -1 and D_80118C9D = 0xFF. Then by Game_stage[0] (0, 9, 14, 19, 20, 26, 29) calls func_8001DCD0
- * with a different code each, sets f08 = 1 and calls Stg_watch_update(record). */
-void func_80104F90(StgRec *rec) {
+ * with a different code each, sets f08 = 1 and calls Stg_watch_update(record).
+ * Slot 0 of the watch record's state table D_80117670 (indexed by f08; slot 1 Stg_watch_update). */
+void Stg_watch_init(StgRec *rec) {
     u32 first;
 
     /* PS1-layout: the words +0x14 and +0x18 and the bytes 0x1C and 0x1D of the record */
@@ -369,8 +370,9 @@ u8 *func_80031734(void);
  * Sce_flag_test(flag) == 0, by cls 0x20/0x40/0x60/0xE0 calls
  * func_80031418/80031498/80031518/80031734 and, if it returns non-NULL, fills the new object from
  * the entry and appends (code, index) to the D_80118C9C pair list. After the loop writes the pair
- * terminator (-1, 0xFF), bytes +0x1C and +0x1D from the header's h2 and h0, and f08 = 1. */
-void func_80105548(StgRec *rec) {
+ * terminator (-1, 0xFF), bytes +0x1C and +0x1D from the header's h2 and h0, and f08 = 1.
+ * Slot 2 of the watch record's state table D_80117670 (indexed by f08; slot 1 Stg_watch_update). */
+void Stg_watch_spawn_list(StgRec *rec) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
     StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, *(u32 *)((u8 *)rec + 0x18 /* PS1-layout */));
@@ -4264,7 +4266,7 @@ void func_8010C764(ObjHdr *h) {
     *(s32 *)(ext + 8) = 0; /* PS1-layout */
 }
 
-void func_8010CAD4(StgRec *);
+void Stg_actor_variant_step(StgRec *);
 void func_8003354C(u8 *);
 
 /* Sets the actor type, life and variant fields from the descriptor table.
@@ -4322,7 +4324,7 @@ void Stg_actor_variant_init(StgRec *actor) {
     actor->f4E = 0x30;
     func_800322A8((u8 *)actor, (u8)actor->fAC, 0); /* (u8) kept: fAC is s8, the plain form loads it with lb where the original has lbu (1 differing line) */
     STG_SET_HALF_PAIR(block->f8, block->fA, 0, 0);
-    func_8010CAD4(actor);
+    Stg_actor_variant_step(actor);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_actor_variant_init);
@@ -4353,8 +4355,9 @@ PS1_LAYOUT(St13Grp1D8, 8);
 /* Per-frame update of a st13 enemy: takes the damage word at 0x350 off the life (hit reactions by mode f09), picks the mode from the distance to the player
  * when it is not hit, runs the mode handler from D_80118490, then plays the hit sounds, starts the 0x348 effect (and, with bit 2 of fCA, the two at the matrices
  * 0x228 and 0x268). The groups at 0xC4, 0x1D8 and 0x348 are reached through pointers the compiler keeps in registers; where the asm uses the record register
- * instead, the code names the record's field. */
-void func_8010CAD4(StgRec *rec) {
+ * instead, the code names the record's field.
+ * Slot 1 of the actor variant's state table (D_80118480), after Stg_actor_variant_init: the per-frame step. */
+void Stg_actor_variant_step(StgRec *rec) {
     SVECTOR ofs;
     VECTOR rot;
     StgTail348 *s = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
@@ -4781,10 +4784,11 @@ void func_8010D88C(StgRec *h) {
 }
 
 #ifdef NON_MATCHING
-/* Actor step: turns the heading (f56) toward func_80031BEC's result and moves by f44. In state 2 with the 0x60000 mode word
- * it does so only while the counter (+0xCB) is below 0xB4, counting it up; at the limit it clears the counter and flags the
- * actor done (f09 = 1). 264 B vs 208 B; the 60 B func_8010D9F8 below is this function's tail, cut off by the split. */
-void func_8010D928(StgRec *rec) {
+/* Turns f56 toward the player position D_800B51C4 (func_80031BEC, rate f382) and moves by f44 (func_8002FEA4). With f03 2, f09 0 and
+ * state 6 it does so only while the counter fCB is below 0xB4, counting it; at the limit it clears it and the state, sets f09 = 1 and
+ * clears mask 0x80 of fCA. The same behaviour as st0e Stg_chase_player_timed. 264 B vs 208 B; the 60 B func_8010D9F8 below is this
+ * function's tail, cut off by the split. */
+void Stg_chase_player_timed(StgRec *rec) {
     if (rec->f03 == 2 && (*(u32 *)((u8 *)rec + 0x08) /* PS1-layout */ & 0xFFFF00) == 0x60000) {
         if (rec->fCB < 0xB4U) {
             rec->f56 = (s16)(((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f382)) & 0xFFF);
@@ -4802,11 +4806,11 @@ void func_8010D928(StgRec *rec) {
     func_8002FEA4((u8 *)rec, (s32)rec->f44, 0, 0);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010D928);
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_chase_player_timed);
 #endif
 
 #ifdef NON_MATCHING
-/* Not a function: the PS1 symbol is the tail of func_8010D928 (whose C above covers it), code that runs on that
+/* Not a function: the PS1 symbol is the tail of Stg_chase_player_timed (whose C above covers it), code that runs on that
  * function's s0/s1 and pops its frame. Its only callers are the 16 calls func_8010D9F8(0, k, 1, &p) in func_80106A9C
  * (this file), a stale copy of st0e code meant for st0e's spark ring at the same address. 1.0 is the unchanged game, so the
  * PC build stops here with the missing-function report (pc_hooks.h, pc_hook_stale_tail). */
@@ -4903,7 +4907,7 @@ void func_8010DB94(StgRec *rec) {
     rec->f382 = 0x10;
 }
 
-void func_8010D928(StgRec *);
+void Stg_chase_player_timed(StgRec *);
 void func_8010DDCC(StgRec *);
 void Stg_actor_update_fade(StgRec *);
 extern u8 D_800B51CC[]; /* Player_work + 0x1C (PL_WORK fix), a symbol of its own in the original */
@@ -4911,7 +4915,7 @@ extern u8 D_800B51CC[]; /* Player_work + 0x1C (PL_WORK fix), a symbol of its own
 /* Approach step of a stage enemy (rec): when the player leaves its bearing windows (func_80031DCC) or the timer f1DE runs
  * out, it goes back to state 0 with animation 6 (f03 2, timer out) or to state 3 through func_8010DDCC. Otherwise it counts
  * f1DE down; within range (f80 <= 0x1387F) it starts animation 4 with sound 0x15B, copies byte 0xC of its D_80098844
- * descriptor to +0xC8 and calls Stg_actor_update_fade, else func_8010D928. */
+ * descriptor to +0xC8 and calls Stg_actor_update_fade, else Stg_chase_player_timed. */
 void func_8010DC5C(StgRec *rec) {
     /* f1DE is read again below, not cached in a local: the local form differs in 26 lines */
     if ((func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (rec->f1DE == 0)) {
@@ -4941,7 +4945,7 @@ void func_8010DC5C(StgRec *rec) {
         Stg_actor_update_fade(rec);
         return;
     }
-    func_8010D928(rec);
+    Stg_chase_player_timed(rec);
 }
 
 /* When any of mask 0xF00 of fC4 is set: f44 = 0x50, state = 5, f09 = 0, f380 = (f56 + 0x800) &
@@ -4986,7 +4990,7 @@ void func_8010DEC0(StgRec *rec) {
     rec->f44 = 0x50;
 }
 
-/* Per-frame update: runs func_8010D928 while fA6 == 0 (f382 = 0x20). In f03 state 2
+/* Per-frame update: runs Stg_chase_player_timed while fA6 == 0 (f382 = 0x20). In f03 state 2
  * it packs the bytes +0x64..+0x66 into the 5:5:5 colour f15E and steps the
  * fade (bit 15 set until +0x66 reaches 0x10). On fA7 == -1, state 2 sets
  * f09 = 8 and state 0; others reset f09/f44, +0x382/+0x386 and fCA/fCB. */
@@ -4998,7 +5002,7 @@ void Stg_actor_update_fade(StgRec *rec) {
 
     if (rec->fA6 == 0) {
         rec->f382 = 0x20;
-        func_8010D928(rec);
+        Stg_chase_player_timed(rec);
     }
     if (rec->f03 == 2) { /* f03 reread below, not cached: a local is 5 differing lines (formlint) */
         rec->f15E = (fade->f0 & 0x1F) | ((fade->f1 & 0x1F) << 5) | ((fade->f2 & 0x1F) << 10); /* f0 reread below, not cached: a local is 35 differing lines, 340 -> 348 B (formlint) */
@@ -5587,7 +5591,7 @@ void func_8010EF4C(StgRec *rec) {
 
 extern u32 D_8011852C[];
 
-/* The record from +0x348 as func_8010EFD4 addresses it through one register (PS1-layout, a view: offsets from 0x348, StgRec's fields in the comments): the flag group, the two
+/* The record from +0x348 as Stg_ground_obj_run addresses it through one register (PS1-layout, a view: offsets from 0x348, StgRec's fields in the comments): the flag group, the two
  * halfwords OR-ed into func_800341BC's attribute argument, the position its two effects start from and the two 0x10-byte effect records it fills. */
 typedef struct {
     u32 head;       /* 0x00, cleared every frame */
@@ -5607,12 +5611,12 @@ typedef struct {
 } StgFxTail;
 PS1_LAYOUT(StgFxTail, 0x40);
 
-/* Runs the state handler each frame, updates motion and ground height, then
- * emits up to two effects from the saved point and clears their heads.
- * FUNCTIONAL: the overlapping tail word stores and StgPos copy are refused;
- * object kind and individual state meanings are unidentified. */
+/* Per-frame run of a ground object (the single entry of D_80116068): saves pos/fix/rot to pos2/fix2/rot2, runs D_8011852C[f08]
+ * (entry 0 Stg_ground_obj_init), updates the animation, follows the ground height while f74 is 0 and queues a shadow (func_8002C8CC);
+ * with mask 0x01 / 0x02 it emits the effects fx0 at f180[0] and fx1 ahead, then clears both heads.
+ * FUNCTIONAL: the overlapping tail word stores and StgPos copy are refused. */
 #ifdef NON_MATCHING
-void func_8010EFD4(ObjHdr *header) {
+void Stg_ground_obj_run(ObjHdr *header) {
     StgRec *record = (StgRec *)header; /* table handler type */
     StgFxTail *effects;
     u8 next_action; /* NEEDED (formlint): widening to s32 or u32 gives 2 differing lines, 828 -> 828 B. */
@@ -5677,7 +5681,7 @@ void func_8010EFD4(ObjHdr *header) {
     effects->fx1.head = 0;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010EFD4);
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_ground_obj_run);
 #endif
 
 extern u8 D_80118520[];
@@ -6465,8 +6469,9 @@ extern u16 D_801185C8[];
  * +0x36C; a run of fields zeroed (f08, f09, state, sub.flags among them) and the word at +0x350 =
  * 0x7FFFFFFF. Then by f03: 1 gives func_800322A8(r, 3, 0) and f08 = 3; 2 gives func_800322A8(r, 2,
  * 0), f08 = 7 and mask 0x02 cleared in f00; any other value gives func_800322A8(r, 1, 0) and f08 =
- * 1. */
-void func_80110870(StgRec *rec) {
+ * 1.
+ * Slot 0 of the walking object's two-entry handler table D_80118590. */
+void Stg_walker_init(StgRec *rec) {
     u32 col;
     s32 y;
 

@@ -387,22 +387,22 @@ void func_8012838C(StgRec *record) {
     PS1_FN(StgFn2, D_801336C0[record->f09])(record, (s32 *)D_800C4C48);
 }
 
-/* When (s8)f0F == 0x66: f0E = 0, f0C = -1. Otherwise, when it is 0x76: f0C = 0, f0D = 0, state =
- * 0, f09++. Always after that: f0F++. */
-void func_801283CC(StgRec *rec, s32 *scene) {
+/* Runs the opening motion phase of kind 0x3B. Starts a negative step at
+ * tick 0x66, then clears the motion and advances the phase at tick 0x76. */
+void MainGate_step_kind_3B_initial_vertical_motion(StgRec *actor, s32 *scene) {
     s8 timer;
 
-    timer = rec->f0F;
+    timer = actor->f0F;
     if (timer == 0x66) {
-        rec->f0E = 0;
-        rec->f0C = -1;
+        actor->f0E = 0;
+        actor->f0C = -1;
     } else if (timer == 0x76) {
-        rec->f0C = 0;
-        rec->f0D = 0;
-        rec->state = 0;
-        rec->f09 = (u8) (rec->f09 + 1);
+        actor->f0C = 0;
+        actor->f0D = 0;
+        actor->state = 0;
+        actor->f09 = actor->f09 + 1;
     }
-    rec->f0F = (s8) ((u8) rec->f0F + 1);
+    actor->f0F = (u8) actor->f0F + 1;
 }
 
 /* Starts the vertical step on cue 0x0F frame 0x258.
@@ -449,8 +449,9 @@ INCLUDE_RODATA("asm/us/ovl/st1a/nonmatchings/text_80127AE4", D_8010069C);
  * with the byte tables {0x20, 0x20, 0x08} and {0x08, 0x08, 0x02} indexed by the old (s8)f0C: f24 =
  * first table entry, f0C = second table entry; kind |= 0x20. Case 4: f14 = 0x3D08000E, f22 = 0xE0,
  * f23 = 0x20, f08 = 3, f18 = 0x2E000080, f09 = 0, the halfword over f0A and f0B = 0, f26 = 0, f24
- * = 0x28, kind |= 0x20. */
-void func_801284E0(StgRec *rec) {
+ * = 0x28, kind |= 0x20.
+ * Slot 0 of the sprite effect's state table (by f08) D_80138CC8. */
+void Stg_sprite_fx_init(StgRec *rec) {
     StgFx *h = (StgFx *)rec;
     s32 c;
 
@@ -538,8 +539,9 @@ void func_801284E0(StgRec *rec) {
 }
 
 /* f0B--; when f0B == 0: func_80031988(rec) and return. Otherwise: the word at +0x18 += 0xFFDFDFE0
- * and the halfword at +0x24 += 8. */
-void func_80128770(StgRec *record) {
+ * and the halfword at +0x24 += 8.
+ * Slot 1 of the sprite effect's state table (by f08) D_80138CC8. */
+void Stg_sprite_fx_fade_grow(StgRec *record) {
     record->f0B--;
     if (record->f0B == 0) {
         func_80031988((u8 *)record);
@@ -552,8 +554,9 @@ void func_80128770(StgRec *record) {
 /* Switch on f09. When 0: f09 = 1 and, on (s8)f0C, 0 gives f18 = 0x2E000080 and f26 = 8, 1 gives
  * 0x2E008000 and 0x800, 2 gives 0x2E008080 and 0x808; then continues below. When 1: continues
  * below. Other values return. Below: when the s16 f24 >= 0x20: f09 = 2, f24 = 0, return; otherwise
- * f24 += 6 and f18 += f26. */
-void func_801287D4(StgRec *h) {
+ * f24 += 6 and f18 += f26.
+ * Slot 2 of the sprite effect's state table (by f08) D_80138CC8. */
+void Stg_sprite_fx_brighten(StgRec *h) {
     StgFx *fx = (StgFx *)h;
     s16 ramp_progress; /* matching: ramp_progress stays an s16 (an s32 local removes the original extra move and the eight-byte frame, changes twelve listing lines and shrinks the function from 228 to 216 bytes) */
     s32 mode;
@@ -592,8 +595,9 @@ void func_801287D4(StgRec *h) {
     fx->f18 += fx->f26;
 }
 
-/* When the s16 f24 <= 0: func_80031988(rec) and return. Otherwise f24 -= 8 and f18 -= f26. */
-void func_801288B8(StgRec *h) {
+/* When the s16 f24 <= 0: func_80031988(rec) and return. Otherwise f24 -= 8 and f18 -= f26.
+ * Slot 3 of the sprite effect's state table (by f08) D_80138CC8. */
+void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
         func_80031988((u8 *)h);
         return;
@@ -603,8 +607,9 @@ void func_801288B8(StgRec *h) {
 }
 
 /* When f09 == 0: func_80031988(rec) and return. Otherwise: the word at +0x18 += 0xFFF5F5F6, the
- * halfword at +0x24 += f0C (a signed byte), f09--. */
-void func_8012890C(StgRec *record) {
+ * halfword at +0x24 += f0C (a signed byte), f09--.
+ * Slot 4 of the sprite effect's state table (by f08) D_80138CC8. */
+void Stg_sprite_fx_fade_spread(StgRec *record) {
     if (record->f09 == 0) {
         func_80031988((u8 *)record);
         return;
@@ -974,40 +979,65 @@ void func_801295C0(StgFx *hdr) {
     PS1_FN(StgFn, D_80138D94[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-/* f08 = 1; the halfword at +0x20 = 0x188; f09, state, f0B, f0E and f0F = 0; the halfwords at +0x1C
- * and +0x1E = 0 and -0xD4; the halfword at +0x28 = (s16)(f0D * 0xC + 0xF). */
-void func_801295FC(StgRec *rec) {
-    rec->f08 = 1;
-    *(s16 *)&rec->f20 = 0x188; /* PS1-layout */
-    rec->f09 = 0;
-    rec->state = 0;
-    rec->f0B = 0;
-    rec->f0E = 0;
-    rec->f0F = 0;
-    ((s16 *)&rec->f1C)[0] = 0; /* PS1-layout */
-    ((s16 *)&rec->f1C)[1] = -0xD4; /* PS1-layout */
-    *(s16 *)&rec->f28 = (s16)(rec->f0D * 0xC + 0xF); /* PS1-layout */
+/* Fields used by the timed panel states D_80138D94 in the 0x48-byte pool. */
+typedef struct {
+    u8 pad00[8];
+    u8 f08;
+    u8 f09;
+    u8 state;
+    u8 f0B;
+    u8 pad0C;
+    s8 f0D;
+    u8 f0E;
+    u8 f0F;
+    u8 pad10[0xC];
+    s16 x;
+    s16 y;
+    s16 z;
+    u8 pad22[6];
+    u16 timer;
+} MainGateTimedPanels;
+PS1_LAYOUT(MainGateTimedPanels, 0x2A);
+STATIC_ASSERT(STG_OFF(MainGateTimedPanels, timer) == 0x28, maingate_panels_timer_off);
+
+/* Sets the initial panel position and the variant-dependent wait time. */
+void MainGate_init_timed_panel_effect(StgRec *record) {
+    MainGateTimedPanels *panels = (MainGateTimedPanels *)record;
+
+    panels->f08 = 1;
+    panels->z = 0x188;
+    panels->f09 = 0;
+    panels->state = 0;
+    panels->f0B = 0;
+    panels->f0E = 0;
+    panels->f0F = 0;
+    panels->x = 0;
+    panels->y = -0xD4;
+    panels->timer = panels->f0D * 0xC + 0xF;
 }
 
-/* The halfword at +0x28 is decremented; when it reaches 0: f08 = 2. */
-void func_80129648(StgRec *rec) {
-    u16 left;
+/* Starts the panel motion when the wait timer reaches zero. */
+void MainGate_wait_for_panel_motion(StgRec *record) {
+    MainGateTimedPanels *panels = (MainGateTimedPanels *)record;
+    u32 ticks_left;
 
-    left = *(u16 *)&rec->f28 - 1;
-    *(u16 *)&rec->f28 = left;
-    if (((u32)left << 0x10) == 0) {
-        rec->f08 = 2;
+    ticks_left = panels->timer - 1;
+    panels->timer = ticks_left;
+    /* Preserve the original unsigned shift. A direct zero check emits andi in place of sll. */
+    if ((ticks_left << 16) == 0) {
+        panels->f08 = 2;
     }
 }
 
-/* The s16 f1E = -0xC8 - ((rcos(s16 at +0x28 * 0x10) * 0xC8) >> 0xC); calls func_80129714(rec); the
+/* The s16 f1E = -0xC8 - ((rcos(s16 at +0x28 * 0x10) * 0xC8) >> 0xC); calls St1a_draw_packet_row(rec); the
  * halfword at +0x28 is incremented; when the new s16 value is >= 0x81: f08 = 3. */
 void func_80129670(StgRec *h) {
     StgFx *fx = (StgFx *)h;
+    /* NEEDED (formlint): s16, not s32: as s32 the function is 124 B, not 132 (3 differing lines). */
     s16 step;
 
-    fx->f1E = (s16) (-0xC8 - ((s32) (rcos(*(s16 *)&fx->f28 * 0x10) * 0xC8) >> 0xC));
-    func_80129714(fx);
+    fx->f1E = -0xC8 - ((s32) (rcos(*(s16 *)&fx->f28 * 0x10) * 0xC8) >> 0xC);
+    St1a_draw_packet_row(fx);
     step = (u16) *(s16 *)&fx->f28 + 1;
     *(s16 *)&fx->f28 = step;
     if (step >= 0x81) {
@@ -1024,7 +1054,7 @@ void func_801296F4(StgRec *rec) {
 /* Draws nine adjacent textured panels using the record's current y coordinate.
  * Captures each point before allocation and writes both coordinate words;
  * the original unassigned point halfword is defined as zero in C. */
-void func_80129714(void *record) {
+void St1a_draw_packet_row(void *record) {
     StgFx *rec = record;
     u8 panelIndex; /* ASM andi at 80129758/801297D4 narrows the counter; u32: 54 lines, 188/252 B versus 44 lines, 204/252 B. */
     u32 *packet;
@@ -1049,7 +1079,7 @@ void func_80129714(void *record) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80129714);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", St1a_draw_packet_row);
 #endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_80138DA4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */

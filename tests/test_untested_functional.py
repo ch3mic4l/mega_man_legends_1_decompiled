@@ -714,11 +714,11 @@ void func_8010C000(void) { }
 #ifdef NON_MATCHING
 static void Part_clear(int *p) { *p = 0; }
 void func_8010C100(int *p) { Part_clear(p); }
-void func_8010D984(void) { }
+void St14_spawn_crossing_fx(void) { }
 void func_8010D9F8(void) { }
 #else
 INCLUDE_ASM("asm/us/st14/nonmatchings/game", func_8010C100);
-INCLUDE_ASM("asm/us/st14/nonmatchings/game", func_8010D984);
+INCLUDE_ASM("asm/us/st14/nonmatchings/game", St14_spawn_crossing_fx);
 INCLUDE_ASM("asm/us/st14/nonmatchings/game", func_8010D9F8);
 #endif
 
@@ -734,7 +734,7 @@ INCLUDE_ASM("asm/us/st14/nonmatchings/game", func_8010C200);
 @needs_cpp
 def test_scan_unit_and_classify(tmp_path, monkeypatch):
     write(tmp_path, "src/st14/game.c", UNIT_C)
-    syms = {"func_8010C000": 8, "func_8010C100": 40, "func_8010C200": 24, "func_8010D984": 116, "func_8010D9F8": 64}
+    syms = {"func_8010C000": 8, "func_8010C100": 40, "func_8010C200": 24, "St14_spawn_crossing_fx": 116, "func_8010D9F8": 64}
     monkeypatch.setattr(progress, "object_functions", lambda path: syms)
     u = uf.scan_unit(tmp_path, {"name": "st14/game", "source": "src/st14/game.c", "target": "game.o"}, [*FLAGS, f"-I{tmp_path}"])
     by_name = {r["name"]: r for r in u["records"]}
@@ -753,7 +753,7 @@ def test_scan_unit_and_classify(tmp_path, monkeypatch):
 
 
 def test_sp_helpers_are_the_three():
-    assert uf.SP_HELPERS == {("st14", "func_8010D984"), ("st14", "func_8010D9F8"), ("st13", "func_8010D9F8")}
+    assert uf.SP_HELPERS == {("st14", "St14_spawn_crossing_fx"), ("st14", "func_8010D9F8"), ("st13", "func_8010D9F8")}
 
 
 def test_counts_and_table():

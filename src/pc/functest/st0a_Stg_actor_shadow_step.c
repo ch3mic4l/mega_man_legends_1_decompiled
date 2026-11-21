@@ -12,10 +12,10 @@
 void __real_st0a__Stg_actor_shadow_step(u8 *);
 void __real_st06__Stg_actor_shadow_step(StgRec *);
 static void st06_tick(u8 *r) { __real_st06__Stg_actor_shadow_step((StgRec *)r); }
-void __real_st0c__func_80101E90(u8 *);
+void __real_st0c__Stg_actor_shadow_step(u8 *);
 void __real_st10__Stg_actor_shadow_step(u8 *);
 void __real_st11__func_801007CC(u8 *);
-static void st0c_tick(u8 *r) { __real_st0c__func_80101E90(r); }
+static void st0c_tick(u8 *r) { __real_st0c__Stg_actor_shadow_step(r); }
 static void st10_tick(u8 *r) { __real_st10__Stg_actor_shadow_step(r); }
 static void st11_tick(u8 *r) { __real_st11__func_801007CC(r); }
 #define REC 0x1d0000u

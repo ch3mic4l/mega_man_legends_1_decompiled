@@ -284,7 +284,7 @@ extern u32 D_80118338[];
 void func_8010ED28(ObjHdr *h);
 extern u32 D_80118348[];
 void func_8010F5EC(ObjHdr *arg0);
-void func_8010FA00(StgRec *arg0);
+void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_80118480[];
 void func_8010FAC4(ObjHdr *arg0);
 extern u32 D_80118488[];
@@ -313,7 +313,7 @@ void func_8001EC0C(void);
 void func_8001F070(void);
 void func_8001F1DC(void);
 void func_8002EE90(s32, s32);
-void func_80111C08(s32);
+void Stg_select_script_pair(s32);
 s32 func_80042238(u8 *);
 u8 *func_8001EAE8(u8 *);
 extern s8 D_800B51B8;
@@ -458,9 +458,7 @@ void St19_phase_00_cue_00_slide_player(StgHdlRec *header) {
     }
     func_80111C6C((u8 *)player);
 }
-void func_80111C08(s32);
 
-void func_80111C08(s32);
 
 extern s32 D_800B55D8;
 extern s16 D_800B55E8;
@@ -468,7 +466,7 @@ extern s16 D_800B55E8;
 extern s16 D_800B55E8;
 extern s32 D_800B55D8;
 
-/* Switch on f10: 0, 0x14, 0x46, 0x3C and 0x5A call func_80111C08 with 1, 2, 2, 3 and 4; case 0
+/* Switch on f10: 0, 0x14, 0x46, 0x3C and 0x5A call Stg_select_script_pair with 1, 2, 2, 3 and 4; case 0
  * also sets D_800B55E8 = -0x352 and D_800B55D8 = -0x03520000. Then savedPos.x += 4 and savedFix.x
  * = (s16 x) << 16; when (f10 & 0xF) is 0 calls func_8001A050(0x90, &D_800B55E8). Finally
  * func_80111C6C(pl). */
@@ -482,19 +480,19 @@ void func_801109C0(StgHdlRec *h) {
     case 0:
         D_800B55E8 = -0x352;
         D_800B55D8 = -0x03520000;
-        func_80111C08(1);
+        Stg_select_script_pair(1);
         break;
     case 0x14:
-        func_80111C08(2);
+        Stg_select_script_pair(2);
         break;
     case 0x46:
-        func_80111C08(2);
+        Stg_select_script_pair(2);
         break;
     case 0x3C:
-        func_80111C08(3);
+        Stg_select_script_pair(3);
         break;
     case 0x5A:
-        func_80111C08(4);
+        Stg_select_script_pair(4);
         break;
     }
     camX = pl->savedPos.x + 4;
@@ -514,9 +512,9 @@ extern u8 D_800B55F8;
 extern u8 D_800B55F8;
 
 /* Switch on f10. Case 0: D_800B55E8 = -0xC8, D_800B55D8 = -0xC80000, D_800B55F8 = 0x81,
- * func_80111C08(5). Cases 2 and 8: func_8001A050(0x90, savedPos). Case 0xA: func_80111C08(6).
- * Case 0x28: func_80111C08(7). Case 0x3A: func_80111C08(5). Case 0x6E: D_800B55F8 = 0x82,
- * func_80111C08(8). Then func_80111C6C(D_800B51B0). */
+ * Stg_select_script_pair(5). Cases 2 and 8: func_8001A050(0x90, savedPos). Case 0xA: Stg_select_script_pair(6).
+ * Case 0x28: Stg_select_script_pair(7). Case 0x3A: Stg_select_script_pair(5). Case 0x6E: D_800B55F8 = 0x82,
+ * Stg_select_script_pair(8). Then func_80111C6C(D_800B51B0). */
 void func_80110AC0(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
 
@@ -525,24 +523,24 @@ void func_80110AC0(StgHdlRec *h) {
         D_800B55E8 = -0xC8;
         D_800B55D8 = -0xC80000;
         D_800B55F8 = 0x81;
-        func_80111C08(5);
+        Stg_select_script_pair(5);
         break;
     case 2:
     case 8:
         func_8001A050(0x90, PS1_P(StgPos, PS1_A(&D_800B55E8))); /* PS1-layout: D_800B55E8 starts the StgPos at Player_work + 0x438, wider than the declared s16 */
         break;
     case 0xA:
-        func_80111C08(6);
+        Stg_select_script_pair(6);
         break;
     case 0x28:
-        func_80111C08(7);
+        Stg_select_script_pair(7);
         break;
     case 0x3A:
-        func_80111C08(5);
+        Stg_select_script_pair(5);
         break;
     case 0x6E:
         D_800B55F8 = 0x82;
-        func_80111C08(8);
+        Stg_select_script_pair(8);
         break;
     }
     func_80111C6C(D_800B51B0);
@@ -563,7 +561,7 @@ void St19_phase_00_cue_04_start_linked_actors(StgHdlRec *cue) {
         /* Re-read scene->f30 for the second store (9 diff lines, 184 to 176 bytes if cached). */
         PS1_P(StgRec, scene->f30)->f09 = 1;
         PS1_P(StgRec, scene->f30)->state = 0;
-        func_80111C08(9);
+        Stg_select_script_pair(9);
         break;
     case 0x3A:
         func_8001EAE8((u8 *)&D_8011851C);
@@ -589,18 +587,18 @@ void func_80110C88(StgHdlRec *h) {
     }
 }
 
-/* When f10 is 0: D_800B55F8 = 0x83 and func_80111C08(0xA). Then func_80111C6C. */
+/* When f10 is 0: D_800B55F8 = 0x83 and Stg_select_script_pair(0xA). Then func_80111C6C. */
 void func_80110CCC(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     if (r->f10 == 0) {
         D_800B55F8 = 0x83;
-        func_80111C08(0xA);
+        Stg_select_script_pair(0xA);
     }
     func_80111C6C(D_800B51B0);
 }
 
-/* Switch on f10. Case 0: the record at f24 gets f09 = 3 and state = 0, func_80111C08(0xA).
- * Case 10: D_800B55F8 = 0x84, func_80111C08(0xB). Case 0x14: func_80111C08(0xC). Then func_80111C6C. */
+/* Switch on f10. Case 0: the record at f24 gets f09 = 3 and state = 0, Stg_select_script_pair(0xA).
+ * Case 10: D_800B55F8 = 0x84, Stg_select_script_pair(0xB). Case 0x14: Stg_select_script_pair(0xC). Then func_80111C6C. */
 void func_80110D14(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     s32 v;
@@ -608,16 +606,17 @@ void func_80110D14(StgHdlRec *h) {
     v = r->f10;
     switch (v) {
     case 0:
+        /* NEEDED: re-read r->f24 for the second store (15 diff lines, 152 to 148 bytes if cached). */
         PS1_P(StgRec, r->f24)->f09 = 3;
         PS1_P(StgRec, r->f24)->state = 0;
-        func_80111C08(0xA);
+        Stg_select_script_pair(0xA);
         break;
     case 10:
         D_800B55F8 = 0x84;
-        func_80111C08(0xB);
+        Stg_select_script_pair(0xB);
         break;
     case 0x14:
-        func_80111C08(0xC);
+        Stg_select_script_pair(0xC);
         break;
     }
     func_80111C6C(D_800B51B0);
@@ -637,14 +636,14 @@ void func_80110DAC(StgHdlRec *h) {
     }
 }
 
-/* When f10 is 0: D_800B55E8 = -0xB4, D_800B55D8 = 0xFF4C0000, func_80111C08(0xE). Then
+/* When f10 is 0: D_800B55E8 = -0xB4, D_800B55D8 = 0xFF4C0000, Stg_select_script_pair(0xE). Then
  * func_80111C6C. */
 void func_80110DF0(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     if (r->f10 == 0) {
         D_800B55E8 = -0xB4;
         D_800B55D8 = 0xFF4C0000;
-        func_80111C08(0xE);
+        Stg_select_script_pair(0xE);
     }
     func_80111C6C(D_800B51B0);
 }
@@ -661,16 +660,16 @@ void St19_phase_00_cue_0A_select_player_scripts(StgHdlRec *cue) {
         D_800B55EA = -7;
         D_800B55DC = 0xFFF90000;
         D_800B55F8 = 0x85;
-        func_80111C08(0xF);
+        Stg_select_script_pair(0xF);
         /* Re-read scene->f24 for the second store (8 diff lines, 188 to 184 bytes if cached). */
         PS1_P(StgRec, scene->f24)->f09 = 5;
         PS1_P(StgRec, scene->f24)->state = 0;
         break;
     case 0x0A:
-        func_80111C08(0x10);
+        Stg_select_script_pair(0x10);
         break;
     case 0x5C:
-        func_80111C08(0x11);
+        Stg_select_script_pair(0x11);
         break;
     }
     func_80111C6C(D_800B51B0);
@@ -691,19 +690,19 @@ void func_80110F00(StgHdlRec *h) {
 }
 
 /* When f10 is 0: D_800B55E8 = -0xB4, D_800B55D8 = 0xFF4C0000, D_800B55F8 = 0x86,
- * func_80111C08(0x11), and the record at f24 gets f09 = 7 and state = 0. When f10 is 0x14:
- * func_80111C08(0x12). Then func_80111C6C. */
+ * Stg_select_script_pair(0x11), and the record at f24 gets f09 = 7 and state = 0. When f10 is 0x14:
+ * Stg_select_script_pair(0x12). Then func_80111C6C. */
 void func_80110F44(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         D_800B55E8 = -0xB4;
         D_800B55D8 = 0xFF4C0000;
         D_800B55F8 = 0x86;
-        func_80111C08(0x11);
+        Stg_select_script_pair(0x11);
         PS1_P(StgRec, ((StgRec *)h)->f24)->f09 = 7;
         PS1_P(StgRec, ((StgRec *)h)->f24)->state = 0;
     }
     if (((StgRec *)h)->f10 == 0x14) {
-        func_80111C08(0x12);
+        Stg_select_script_pair(0x12);
     }
     func_80111C6C(D_800B51B0);
 }
@@ -748,7 +747,7 @@ extern s16 D_800B55EC;
 extern s32 D_800B55E0;
 
 /* When f10 is 0: D_800B55E8 = -0xF0, D_800B55EC = 0x64, D_800B55D8 = -0xF00000, D_800B55E0 =
- * 0x640000, func_80111C08(0), and the record at f24 gets f09 = 0xA and state = 0. Then
+ * 0x640000, Stg_select_script_pair(0), and the record at f24 gets f09 = 0xA and state = 0. Then
  * func_80111C6C. */
 void func_801110B4(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
@@ -757,7 +756,8 @@ void func_801110B4(StgHdlRec *h) {
         D_800B55EC = 0x64;
         D_800B55D8 = -0xF00000;
         D_800B55E0 = 0x640000;
-        func_80111C08(0);
+        Stg_select_script_pair(0);
+        /* NEEDED: re-read r->f24 for the second store (6 diff lines, 144 to 136 bytes if cached). */
         PS1_P(StgRec, r->f24)->f09 = 0xA;
         PS1_P(StgRec, r->f24)->state = 0;
     }
@@ -777,8 +777,8 @@ void func_80111144(StgHdlRec *h) {
     }
 }
 
-/* Switch on f10. Case 0: D_800B55F8 = 0x87, func_80111C08(0x14). Case 0x18: func_80111C08(0x19).
- * Cases 0x4A and 0x64: func_80111C08(0x15). Then func_80111C6C. */
+/* Switch on f10. Case 0: D_800B55F8 = 0x87, Stg_select_script_pair(0x14). Case 0x18: Stg_select_script_pair(0x19).
+ * Cases 0x4A and 0x64: Stg_select_script_pair(0x15). Then func_80111C6C. */
 void func_8011119C(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     s32 step;
@@ -787,14 +787,14 @@ void func_8011119C(StgHdlRec *h) {
     switch (step) {                              /* irregular */
     case 0x0:
         D_800B55F8 = 0x87;
-        func_80111C08(0x14);
+        Stg_select_script_pair(0x14);
         break;
     case 0x18:
-        func_80111C08(0x19);
+        Stg_select_script_pair(0x19);
         break;
     case 0x4A:
     case 0x64:
-        func_80111C08(0x15);
+        Stg_select_script_pair(0x15);
         break;
     }
     func_80111C6C(D_800B51B0);
@@ -886,11 +886,11 @@ void St19_step_phase_02_stage_request(StgHdlRec *h) {
     switch (rec->f10) {
     case 0:
         D_800B55F8 = 0x89;
-        func_80111C08(0x16);
+        Stg_select_script_pair(0x16);
         St19_load_stage_request(1, 1);
         break;
     case 0xA:
-        func_80111C08(0x17);
+        Stg_select_script_pair(0x17);
         break;
     case 0x32:
         D_800B55F8 = 0x88;
@@ -1103,7 +1103,7 @@ extern u32 D_8011F4C4;
 /* Clears D_8011F4BA, D_8011F4B9, D_8011F4B8, D_8011F4BD, D_8011F4BC and D_8011F4BB, then loads
  * D_8011F4C0 from the word D_80118FCC[idx] and D_8011F4C4 from the word D_80119034[idx]. */
 #ifdef NON_MATCHING
-void func_80111C08(s32 idx) {
+void Stg_select_script_pair(s32 idx) {
     u32 t; /* the first table read is kept in a local, taken between the stores as the original does */
     D_8011F4BA = 0;
     D_8011F4B9 = 0;
@@ -1118,7 +1118,7 @@ void func_80111C08(s32 idx) {
     D_8011F4C4 = *(u32 *)((u8 *)D_80119034 + idx * 4);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80111C08);
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", Stg_select_script_pair);
 #endif
 
 /* The two-channel script cursor at D_8011F4B8 (PS1-layout): f2/f8 and f5/fC are index and data address of each channel. */
@@ -1139,7 +1139,7 @@ PS1_LAYOUT(StgScriptCur, 0x10);
  * [D_8011F4BA + 1]; when it is not 0x7E, D_8011F4BA is set to 0 if the code is 0x7F and
  * incremented otherwise. Sets cur->f1 and cur->f0 from the byte of the f8 table at f2; then does
  * the same advance for cur->f5 over the fC table and sets cur->f4 and cur->f3 from the fC table
- * byte. Finally pl->f168 = cur->f0 and pl->f169 = cur->f3. The script addresses are 0 until func_80111C08 sets them,
+ * byte. Finally pl->f168 = cur->f0 and pl->f169 = cur->f3. The script addresses are 0 until Stg_select_script_pair sets them,
  * so a first call reads low RAM through them (PS1_P_LOW, as st17's twin; m7-stagefix3). */
 void func_80111C6C(u8 *pl) {
     s8 code;

@@ -22,13 +22,14 @@
 /* The behaviour step of a stage object that goes through scripted modes (no twin of it was found in another overlay; which object it is was not seen). The byte at +0xEC is the mode.
  * Mode 2 is a four-step sequence on the state byte f0A: state 0 waits for bit 27 of D_80098A58 to clear, plays sound 0x17 and stops the speed f44; state 1 waits for bit 0 of the
  * flag byte sub[0x22] (+0xEE) and the D_80098A58 bit to clear and calls func_8001D648 (0x140006); state 2 plays sound 0x16; state 3 waits for the D_80098A58 bit, plays effect 0x17C and
- * calls the handler func_8010979C, back to state 0. Modes 5, 7 and 10 each wait for one bit (2, 4, 8) of sub[0x22] to clear (while it is set the speed is held at 0 and effect 0x17D
- * plays once, sub[0x23] marks it), then reset f09, play effect 0x17C if stopped and call func_8010979C (mode 10 also calls func_8001D648 (0x140009)). Mode 12 is a three-state
+ * calls the handler Stg_route_aim_point, back to state 0. Modes 5, 7 and 10 each wait for one bit (2, 4, 8) of sub[0x22] to clear (while it is set the speed is held at 0 and effect 0x17D
+ * plays once, sub[0x23] marks it), then reset f09, play effect 0x17C if stopped and call Stg_route_aim_point (mode 10 also calls func_8001D648 (0x140009)). Mode 12 is a three-state
  * sequence: state 0 plays effect 0x17D, then (D_80098A58 bit clear) sound 0x18 and stores the distance func_800302E4 gives between two entries of the table D_8010D730 (index sub[0x20])
  * in the words at +0xDC and +0xE0; state 1 plays effect 0x17B with f09 = 4; state 2 counts the byte sub[0x21] down, then f09 = 1, f4C = 0xF, effect 0x17E. Mode 13 slows the speed f44 by f4C
  * while it is positive (moving the record, func_8002FEA4), then stops: f03 = 1, f08, f09 and f0A cleared and D_800C1B89/D_800C1B8A set to 0xC and 0. Any other mode resets f09 and calls
- * func_8010979C. */
-void func_80109B1C(StgRec *obj) {
+ * Stg_route_aim_point.
+ * Slot 3 of the route actor's mode table D_8010D714 (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_point_event(StgRec *obj) {
     u8 *sub = (u8 *)obj + 0xCC; /* PS1-layout */
     u8 st;
 
@@ -54,7 +55,7 @@ void func_80109B1C(StgRec *obj) {
                 obj->f09 = 0;
                 func_8001A050(0x17C, &obj->pos);
                 obj->f44 = 0;
-                func_8010979C(obj);
+                Stg_route_aim_point(obj);
                 obj->state = 0;
             }
         }
@@ -75,7 +76,7 @@ void func_80109B1C(StgRec *obj) {
                 func_8001A050(0x17C, &obj->pos);
             }
             sub[0x23] = 0; /* PS1-layout */
-            func_8010979C(obj);
+            Stg_route_aim_point(obj);
             obj->state = 0;
         }
         break;
@@ -95,7 +96,7 @@ void func_80109B1C(StgRec *obj) {
                 func_8001A050(0x17C, &obj->pos);
             }
             sub[0x23] = 0; /* PS1-layout */
-            func_8010979C(obj);
+            Stg_route_aim_point(obj);
             obj->state = 0;
         }
         break;
@@ -115,7 +116,7 @@ void func_80109B1C(StgRec *obj) {
                 func_8001A050(0x17C, &obj->pos);
             }
             sub[0x23] = 0; /* PS1-layout */
-            func_8010979C(obj);
+            Stg_route_aim_point(obj);
             obj->state = 0;
             func_8001D648(0x140009);
         }
@@ -168,15 +169,16 @@ void func_80109B1C(StgRec *obj) {
         break;
     default:
         obj->f09 = 0;
-        func_8010979C(obj);
+        Stg_route_aim_point(obj);
         break;
     }
 }
 
 /* When f44 is not 0x140: f44 += the halfword f4C. When f56 is not 0x800: f56 -= 10, floored at 0x800.
  * func_8002FFC4(&pos, the three words at 0x1C, f56 + 0x800, f44, 0, 0), func_8010A048(r), then the word at 0xDC = func_800302E4(&pos, D_8010D740 + the byte at 0xEC * 8).
- * When that result is below 0x25D: the words at 0xDC and 0xE0 = func_800302E4(&pos, D_8010D740 + the byte at 0xEC * 8 - 8), f09 = 3, the byte at 0xED = 0x3C, the halfword at 0xEA = 0x400, f44 = 0. */
-void func_80109F28(StgRec *r) {
+ * When that result is below 0x25D: the words at 0xDC and 0xE0 = func_800302E4(&pos, D_8010D740 + the byte at 0xEC * 8 - 8), f09 = 3, the byte at 0xED = 0x3C, the halfword at 0xEA = 0x400, f44 = 0.
+ * Slot 4 of the route actor's mode table D_8010D714 (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_curve_to_point(StgRec *r) {
     u8 *sub;
     s32 v;
 
@@ -673,12 +675,13 @@ INCLUDE_RODATA("asm/us/ovl/st0c/nonmatchings/text_80109B1C", D_801000E4);
 
 INCLUDE_RODATA("asm/us/ovl/st0c/nonmatchings/text_80109B1C", D_801000E8);
 
-/* The set-up step of a short effect (the same function as st10 func_8010EB64; the effect is not identified): the record is an
+/* The set-up step of a short effect (the same function as st10 Stg_sprite_fx_init; the effect is not identified): the record is an
  * StgFx slot, its sub-type byte f3 picks the set-up. It always sets bit 1 of the kind byte, then fills the shape word f14, the colour word f18 (a 0x2E command with its
  * rgb), the two size bytes f22/f23, the lifetime/height f24, the colour step f26 and the state f08 (and f09 and the byte pair f0A/f0B): sub-type 0 and 1 make the plain
  * shapes (1 picks one of three colours by f0C: red, green, yellow), 2 the third shape, 3 the larger one: it reads a lifetime and a new f0C from the two byte triples
- * D_801000E4/D_801000E8 indexed by f0C and sets bit 5 of the kind byte, 4 the last, also with bit 5. Any other sub-type only sets the kind bit. */
-void func_8010B064(StgRec *rec) {
+ * D_801000E4/D_801000E8 indexed by f0C and sets bit 5 of the kind byte, 4 the last, also with bit 5. Any other sub-type only sets the kind bit.
+ * Slot 0 of the sprite effect's state table (by f08) D_8010D808. */
+void Stg_sprite_fx_init(StgRec *rec) {
     StgFx *fx = (StgFx *)rec; /* the table calls this handler with the record; this view is the effect layout it fills */
     Tri3 lifetimes; /* lifetime for each f0C 0..2 */
     Tri3 next_f0C; /* f0C the set-up leaves for each f0C 0..2 */
@@ -759,8 +762,9 @@ void func_8010B064(StgRec *rec) {
 }
 
 /* Decrements the byte f0B; at 0 calls func_80031988(rec) and returns; otherwise adds 0xFFDFDFE0
- * to the word at +0x18 and 8 to the halfword at +0x24. */
-void func_8010B2F4(StgRec *rec) {
+ * to the word at +0x18 and 8 to the halfword at +0x24.
+ * Slot 1 of the sprite effect's state table (by f08) D_8010D808. */
+void Stg_sprite_fx_fade_grow(StgRec *rec) {
     rec->f0B--;
     if (rec->f0B == 0) {
         func_80031988((u8 *)rec);
@@ -771,8 +775,9 @@ void func_8010B2F4(StgRec *rec) {
 }
 
 /* When f09 is 0: f09 = 1 and, by the signed byte f0C, f18 and f26 are set (0: 0x2E000080 and 8; 1: 0x2E008000 and 0x800; 2: 0x2E008080 and 0x808).
- * Any f09 of 2 or more returns (f09 is a byte, never negative). When f09 is 0 (just set up) or 1: when f24 is 0x20 or more, f09 = 2 and f24 = 0; otherwise f24 += 6 and f18 += f26. */
-void func_8010B358(StgRec *h) {
+ * Any f09 of 2 or more returns (f09 is a byte, never negative). When f09 is 0 (just set up) or 1: when f24 is 0x20 or more, f09 = 2 and f24 = 0; otherwise f24 += 6 and f18 += f26.
+ * Slot 2 of the sprite effect's state table (by f08) D_8010D808. */
+void Stg_sprite_fx_brighten(StgRec *h) {
     StgFx *fx = (StgFx *)h;
     s16 temp; /* matching: temp stays an s16 (an s32 local removes the eight-byte frame, changes twelve listing lines and shrinks the function by twelve bytes) */
     s32 mode;
@@ -811,8 +816,9 @@ void func_8010B358(StgRec *h) {
     fx->f18 += fx->f26;
 }
 
-/* When f24 is 0 or negative, func_80031988(h). Otherwise f24 -= 8 and f18 -= f26. */
-void func_8010B43C(StgRec *h) {
+/* When f24 is 0 or negative, func_80031988(h). Otherwise f24 -= 8 and f18 -= f26.
+ * Slot 3 of the sprite effect's state table (by f08) D_8010D808. */
+void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
         func_80031988((u8 *)h);
         return;
@@ -821,8 +827,9 @@ void func_8010B43C(StgRec *h) {
     ((StgFx *)h)->f18 -= ((StgFx *)h)->f26;
 }
 
-/* When f09 is 0, func_80031988(rec). Otherwise the word at 0x18 += 0xFFF5F5F6, the halfword at 0x24 += f0C, f09--. */
-void func_8010B490(StgRec *rec) {
+/* When f09 is 0, func_80031988(rec). Otherwise the word at 0x18 += 0xFFF5F5F6, the halfword at 0x24 += f0C, f09--.
+ * Slot 4 of the sprite effect's state table (by f08) D_8010D808. */
+void Stg_sprite_fx_fade_spread(StgRec *rec) {
     if (rec->f09 == 0) {
         func_80031988((u8 *)rec);
         return;

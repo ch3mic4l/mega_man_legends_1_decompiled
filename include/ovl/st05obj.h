@@ -30,16 +30,16 @@ void func_80122C34(StgRec *obj);
 /* Entry 3 of the sub-state table D_80131398 (src/ovl/st05/text_80111F80.c, selected by the byte f09 = 3): the turn-and-shoot sub-state; StgFn, as the table's dispatch calls it. */
 void Stg_turn_shoot_substate(StgRec *obj);
 /* Entry 2 of the sub-state table D_80131398 (src/ovl/st05/text_80111F80.c, selected by the byte f09 = 2): the throw; StgFn, as the table's dispatch calls it. */
-void func_80112444(StgRec *obj);
+void Stg_step_companion_throw(StgRec *obj);
 /* Entry 6 of the sub-state table D_80131398 (src/ovl/st05/text_80111F80.c, selected by the byte f09 = 6): the second turn-and-shoot part; StgFn, as the table's dispatch calls it. */
-void func_80112B58(StgRec *obj);
+void Stg_step_tracking_fire(StgRec *obj);
 /* Entry 0 of the shot table D_80132400 (src/ovl/st05/text_8011A194.c, run by Stg_dispatch_and_queue_contact by the byte f08): the set-up of a shot of the kind that the sub-states of the +0x328 objects spawn; StgFn. */
 void Stg_shot_init(StgRec *obj);
-/* Entry 3 of the mode table D_80131988 (src/ovl/st05/text_8011A194.c, run by func_8011A9EC by the byte f08): the state machine of the object that func_8011ADB4 sets up (the byte f09 picks the state); StgFn. */
-void func_8011B0B4(StgRec *obj);
+/* Entry 3 of the mode table D_80131988 (src/ovl/st05/text_8011A194.c, run by func_8011A9EC by the byte f08): the state machine of the object that St05_init_landing_actor sets up (the byte f09 picks the state); StgFn. */
+void Stg_landing_sequence_step(StgRec *obj);
 s32 Stg_actor_apply_hit_damage(StgRec *obj); /* the damage step of the object func_8011AFA0 steps (text_8011A194.c); always returns 1 */
-void func_8011D1E0(StgRec *obj); /* the object's next move by its state f09 (text_8011A194.c) */
-/* The state routine that func_8011B0B4 calls from its states 2 and 6 (src/ovl/st05/text_8011A194.c, asm): it takes the object. */
+void Stg_route_choose_move_state(StgRec *obj); /* the object's next move by its state f09 (text_8011A194.c) */
+/* The state routine that Stg_landing_sequence_step calls from its states 2 and 6 (src/ovl/st05/text_8011A194.c, asm): it takes the object. */
 void func_8011CF8C(StgRec *obj);
 /* Entry 1 of the mode table D_80131380 (src/ovl/st05/text_80111F80.c): checks the block test, runs the sub-state D_80131398[f09] and hands the sub-state over; StgFn, as the table's dispatch calls it. */
 void func_80111F80(StgRec *obj);
@@ -71,7 +71,7 @@ PS1_LAYOUT(St05P16, 16);
 typedef struct {
     u16 flags;      /* 0x00 */
     u16 f2;         /* 0x02: a random number each frame */
-    union { u32 w; s16 h; s16 hs[2]; } f4; /* 0x04: cleared as a word by func_80111CEC, a countdown halfword in func_8011366C and Stg_turn_shoot_substate (hs[1], +6, is a second counter set to 0x5A there) */
+    union { u32 w; s16 h; s16 hs[2]; } f4; /* 0x04: cleared as a word by St05_init_near_object_with_companion, a countdown halfword in func_8011366C and Stg_turn_shoot_substate (hs[1], +6, is a second counter set to 0x5A there) */
     u16 f8;         /* 0x08: or-ed into the shadow record's word g */
     s16 fA;         /* 0x0A: a counter that counts down */
     St05P8 pos;     /* 0x0C */
@@ -83,7 +83,7 @@ typedef struct {
     s16 f3A;        /* 0x3A: 3 or 5, the index of the vector at +0x180 (+0x198 / +0x1A8) that Stg_turn_shoot_substate turns toward the player */
     u32 f3C;        /* 0x3C, the address of f40 */
     u16 f40[2];     /* 0x40 */
-    u32 f44;        /* 0x44, address of the companion object made by func_80111CEC (PS1_P) */
+    u32 f44;        /* 0x44, address of the companion object made by St05_init_near_object_with_companion (PS1_P) */
     s32 f48;        /* 0x48 */
     u32 f4C;        /* 0x4C */
     u32 f50;        /* 0x50 */

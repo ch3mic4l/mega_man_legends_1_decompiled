@@ -170,51 +170,58 @@ void func_80105D04(ObjHdr *h) {
 
 void func_80106120(StgRec *arg0, s32 arg1, s32 arg2);
 
-/* Loops i over 0..8 (u8 counters). Selects by i % 3: reads mask 0x01, 0x02 or 0x04 of the byte
- * at +0xC of obj and sets f00 of the record in groups to 0, 1 or 2. When that mask is set: n =
- * byte (groups + 3 + i) >> 3, calls func_80106120(rec, i, k) for k in 0..n-1, then adds 1 to the
- * byte at groups + 3 + i if it is below 0x40. After the loop adds 1 to the halfword at groups +
- * 0x12. */
-void func_80105D40(StgRec *obj, s32 *arg) {
-    StgRec *groups = (StgRec *)arg; /* the table passes the record as s32 * */
-    u8 i; /* u8 index and counters: the asm masks them with andi 0xFF after every step */
-    u8 k;
-    u8 bit;
-    /* NEEDED (formlint plain variants): local n: u8 -> u32: 5 differing lines, size 392 -> 388 B.
-     * local n: u8 -> s32: 6 differing lines, size 392 -> 388 B.
-     */
-    u8 n;
-    u8 *e;
+/* The 9-row work record installed at +0x88 by func_80105A0C. */
+typedef struct {
+    u8 mode;
+    u8 pad01[2];
+    u8 age[9];
+    u8 pad0C[6];
+    u16 tick;
+    u8 pad14[4];
+    u8 rows[9][0x80]; /* Eight 0x10-byte entries per row. */
+} St17EffectRowCounters;
+PS1_LAYOUT(St17EffectRowCounters, 0x498);
+STATIC_ASSERT(STG_OFF(St17EffectRowCounters, tick) == 0x12, st17_effect_rows_tick_off);
 
-    bit = 0;
-    for (i = 0; i < 9; i++) {
-        /* the bit is read before the mode byte is stored: the asm loads 0xC first */
-        switch (i % 3) {
+/* Updates the effect rows selected by the actor's low three flag bits.
+ * The age of each enabled row determines how many entries it updates. */
+void St17_step_selected_effect_rows(StgRec *actor, s32 *group_words) {
+    St17EffectRowCounters *groups = (St17EffectRowCounters *)group_words;
+    u8 row; /* NEEDED: asm andi 0xff at 80105E78. u32 changes 50 lines (360 B), s32 changes 57 (384 B). */
+    u8 entry; /* NEEDED: asm andi 0xff at 80105E44. u32 changes 24 lines, s32 changes 25 (both 388 B). */
+    u8 enabled; /* NEEDED: u32 or s32 changes 8 lines and shrinks 392 to 388 B. */
+    /* NEEDED (formlint plain variants): local active_entries: u8 -> u32: 5 differing lines, size 392 -> 388 B.
+     * local active_entries: u8 -> s32: 6 differing lines, size 392 -> 388 B.
+     */
+    u8 active_entries;
+
+    enabled = 0;
+    for (row = 0; row < 9; row++) {
+        switch (row % 3) {
         case 0:
-            bit = *(u8 *)((u8 *)obj + 0xC) /* PS1-layout */ & 1;
-            groups->f00 = 0;
+            enabled = actor->f0C & 1; /* NEEDED: caching f0C changes 34 lines. */
+            groups->mode = 0;
             break;
         case 1:
-            bit = (*(u8 *)((u8 *)obj + 0xC) /* PS1-layout */ >> 1) & 1;
-            groups->f00 = 1;
+            enabled = (actor->f0C >> 1) & 1;
+            groups->mode = 1;
             break;
         case 2:
-            bit = (*(u8 *)((u8 *)obj + 0xC) /* PS1-layout */ >> 2) & 1;
-            groups->f00 = 2;
+            enabled = (actor->f0C >> 2) & 1;
+            groups->mode = 2;
             break;
         }
-        if (bit != 0) {
-            n = ((u8 *)groups + i)[3] /* PS1-layout */ >> 3;
-            for (k = 0; k < n; k++) {
-                func_80106120(groups, i, k);
+        if (enabled != 0) {
+            active_entries = groups->age[row] >> 3;
+            for (entry = 0; entry < active_entries; entry++) {
+                func_80106120((StgRec *)groups, row, entry);
             }
-            e = (u8 *)groups + i /* PS1-layout */;
-            if (e[3] /* PS1-layout */ < 0x40) {
-                e[3] /* PS1-layout */ = e[3] /* PS1-layout */ + 1;
+            if (groups->age[row] < 0x40) {
+                groups->age[row] = groups->age[row] + 1;
             }
         }
     }
-    *(u16 *)((u8 *)groups + 0x12) /* PS1-layout */ = *(u16 *)((u8 *)groups + 0x12) /* PS1-layout */ + 1;
+    groups->tick = groups->tick + 1;
 }
 
 /* Loops i over 0..8 on the record in sub_words (unused_0 is not used): n = byte (rec + 3 + i) >> 3; calls

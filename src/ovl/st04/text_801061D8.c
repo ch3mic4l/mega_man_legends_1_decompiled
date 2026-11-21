@@ -652,12 +652,10 @@ extern u16 D_8010CA7E[];
 extern u16 D_8010CA80[];
 extern u16 D_8010CA82[];
 
-/* Gate tour of the sentinel. State 0 aims f37C/f380 at the centre of the box in waypoint
- * entry [f384]; state 1 turns towards it, walks and drops to the ground height (a step of
- * more than 0x20 from +0x2E turns it round), and once pos is inside the entry's box moves
- * to the next of the four entries and sets flags bit 0. */
-void func_80106C5C(StgRec *actor) {
-    StgTail348 *tail = (StgTail348 *)((u8 *)actor + 0x348); /* PS1-layout */
+/* Walks toward the centers of four waypoint boxes. Turns back on collision or a height
+ * discontinuity and signals the dispatcher when a waypoint box is reached. */
+void Stg_step_waypoint_box_tour(StgRec *actor) {
+    StgTail348 *tour = (StgTail348 *)((u8 *)actor + 0x348); /* PS1-layout */
     u16 *waypoint_index;
     s32 collision;
     s32 ground_height;
@@ -675,9 +673,9 @@ void func_80106C5C(StgRec *actor) {
         actor->f37C = D_8010CA7C[*waypoint_index * 4] + ((s16)D_8010CA80[*waypoint_index * 4] >> 1);
         actor->f37E = 0;
         actor->f380 = D_8010CA7E[*waypoint_index * 4] + ((s16)D_8010CA82[*waypoint_index * 4] >> 1);
-        *(s16 *)((u8 *)tail + 8) = 0; /* PS1-layout */
+        *(s16 *)((u8 *)tour + 8) = 0; /* PS1-layout */
     case 1:
-        actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)((u8 *)tail + 0x34), actor->f56, 8)) & 0xFFF; /* PS1-layout */
+        actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)((u8 *)tour + 0x34), actor->f56, 8)) & 0xFFF; /* PS1-layout */
         func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
         collision = func_8004B414((u8 *)actor);
         ground_height = func_80048E6C((u8 *)actor);
@@ -694,7 +692,7 @@ void func_80106C5C(StgRec *actor) {
         if (collision & 0xF00) {
             actor->f56 = (actor->f56 + 0x800) & 0xFFF;
         }
-        waypoint_index = (u16 *)((u8 *)tail + 0x3C); /* PS1-layout */
+        waypoint_index = (u16 *)((u8 *)tour + 0x3C); /* PS1-layout */
         offset_x = actor->pos.x - (s16)D_8010CA7C[*waypoint_index * 4];
         offset_z = actor->pos.z - (s16)D_8010CA7E[*waypoint_index * 4];
         if ((u32)offset_x < (u32)(s16)D_8010CA80[*waypoint_index * 4] && (u32)offset_z < (u32)(s16)D_8010CA82[*waypoint_index * 4]) {
@@ -702,7 +700,7 @@ void func_80106C5C(StgRec *actor) {
             if (*waypoint_index >= 4) {
                 *waypoint_index = 0;
             }
-            tail->flags |= 1;
+            tour->flags |= 1;
         }
         break;
     }
@@ -867,7 +865,7 @@ extern u8 D_800B526D;
 /* Runs a four-state interaction: faces the player, waits for the flag to clear,
  * then restores the saved global values and player flag. Calls the turn and
  * sound helpers and updates the object timer and state. */
-void func_80107264(StgRec *obj) {
+void St04_step_face_player_message(StgRec *obj) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     StgSub64 *tail = (StgSub64 *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 turn;
@@ -942,17 +940,17 @@ void func_80107264(StgRec *obj) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80107264);
+INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", St04_step_face_player_message);
 #endif
 
 
-/* State 0: f37E = 0; target f37C/f380 come from D_8010CA7C/7E/80/82 when f03 == 0, else pos.x and pos.z - 0x100; turn magnitude by func_80031BEC, f64 = |turn| >> 3, f4 = 8, the halfword at +0x350 = 0, then falls through into state 1.
- * State 1: count f4 down, sub flags |= 1 at <= 0; then always turn f56 by func_80031BEC toward the target at +0x34 of the group. */
-void func_8010754C(StgRec *obj) {
-    StgTail348 *t = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
+/* Faces the selected waypoint over eight ticks and sets the completion bit. The alternate
+ * path turns toward a point just ahead of the actor. */
+void Stg_step_face_tour_waypoint(StgRec *obj) {
+    StgTail348 *tail = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     SVECTOR *pos;
     SVECTOR *target;
-    s32 turn;
+    s32 remaining_turn;
 
     switch (obj->state) {
     case 0:
@@ -970,22 +968,22 @@ void func_8010754C(StgRec *obj) {
             obj->f380 = obj->pos.z - 0x100;
         }
         pos = (SVECTOR *)&obj->pos;
-        target = (SVECTOR *)((u8 *)t + 0x34); /* PS1-layout */
-        /* |turn|: the call is repeated in each arm, as in the original (a shared call folds differently) */
+        target = (SVECTOR *)((u8 *)tail + 0x34); /* PS1-layout */
+        /* |remaining_turn|: the call is repeated in each arm, as in the original (a shared call folds differently) */
         if (func_80031BEC(pos, target, obj->f56, 0x800) < 0) {
-            turn = -func_80031BEC(pos, target, obj->f56, 0x800);
+            remaining_turn = -func_80031BEC(pos, target, obj->f56, 0x800);
         } else {
-            turn = func_80031BEC(pos, target, obj->f56, 0x800);
+            remaining_turn = func_80031BEC(pos, target, obj->f56, 0x800);
         }
-        obj->f64 = (u32)turn >> 3;
-        t->f4 = 8;
-        *(s16 *)((u8 *)t + 8) = 0; /* PS1-layout */
+        obj->f64 = (u32)remaining_turn >> 3;
+        tail->f4 = 8;
+        *(s16 *)((u8 *)tail + 8) = 0; /* PS1-layout */
     case 1:
-        t->f4--;
-        if (t->f4 <= 0) {
-            t->flags |= 1;
+        tail->f4--;
+        if (tail->f4 <= 0) {
+            tail->flags |= 1;
         }
-        obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)((u8 *)t + 0x34), obj->f56, obj->f64)) & 0xFFF; /* PS1-layout */
+        obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)((u8 *)tail + 0x34), obj->f56, obj->f64)) & 0xFFF; /* PS1-layout */
         break;
     }
 }

@@ -173,12 +173,13 @@ step_anim:
     *(u32 *)sub = 0;
 }
 
-/* The step handler of a stage object that talks to the player (the same handler as st03 func_8010BF4C; which object it is was not seen): state f08
- * 0 initialises the record (func_80105794), 1 waits until func_80105FA8 reports ready, 2 turns the heading f56 (limit f64) toward the player and, once the
+/* The step handler of a stage object that talks to the player (the same handler as st03 Stg_talk_npc_step; which object it is was not seen): state f08
+ * 0 initialises the record (func_80105794), 1 waits until Stg_talk_npc_wait_select reports ready, 2 turns the heading f56 (limit f64) toward the player and, once the
  * step is 0 and func_8003A13C returns 0, calls func_80053A08(0, 0x2A) and func_800322A8(obj, 8, 0) and goes to 3 with the sub-state f09 cleared, 3 waits
  * for bit 27 of D_80098A58 to clear, calls Camera_move_end_scene_restore and goes to 4, which waits for func_8003A13C to return 0, clears bit 6 of the player's byte +0xBD,
- * sets bit 1 of the first byte of Player_work and returns to state 1. Every call ends with func_80051B68 (obj, 1, -1, 0). The handler table calls it with the record alone. */
-void func_80105CA8(StgRec *obj) {
+ * sets bit 1 of the first byte of Player_work and returns to state 1. Every call ends with func_80051B68 (obj, 1, -1, 0). The handler table calls it with the record alone.
+ * Slot 1 of the two-entry actor handler table D_8010D64C. */
+void Stg_talk_npc_step(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
 
@@ -188,7 +189,7 @@ void func_80105CA8(StgRec *obj) {
         obj->f08 = obj->f08 + 1;
         break;
     case 1:
-        if (func_80105FA8(obj) != 0) {
+        if (Stg_talk_npc_wait_select(obj) != 0) {
             obj->f08 = obj->f08 + 1;
         }
         break;
@@ -297,8 +298,9 @@ void func_80105F80(u8 *rec, u8 flag) {
     }
 }
 
-/* The same function as st04's func_8010528C (identical asm: tools/families.py). */
-s32 func_80105FA8(StgRec *rec) {
+/* The same function as st04's func_8010528C (identical asm: tools/families.py).
+ * State 1 of Stg_talk_npc_step: waits for the player to pick this record. */
+s32 Stg_talk_npc_wait_select(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     SVECTOR *pos;
     SVECTOR *ppos;
@@ -656,8 +658,9 @@ void func_80107640(StgRec *);
 /* Mode handler of an actor with a turning part (mode = f03 & 0xF): turns the heading f56 toward the player
  * (mode 2: by the signed byte f0E) and the part angle sub->f44 after it, with sounds 0xDB / 0xDC while each
  * turns; modes 1 and 2 also move at speed 0xA0 (mode 1 follows the ground; hit mask 0xF00 sets f09 = 4), then
- * call the per-frame step func_80107640. Runs once func_80106E8C's byte 0x332 mask 0x10 is set; the actor is unknown. */
-void func_8010695C(StgRec *actor) {
+ * call the per-frame step func_80107640. Runs once func_80106E8C's byte 0x332 mask 0x10 is set; the actor is unknown.
+ * Slot 1 of the turning actor's two-entry handler table D_8010D680. */
+void Stg_turning_actor_step(StgRec *actor) {
     StgSub2E8 *sub = (StgSub2E8 *)((u8 *)actor + 0x2E8); /* PS1-layout */
     s32 mode = actor->f03 & 0xF;
     s16 turn; /* s16: the asm sign-extends each turn result */
@@ -797,10 +800,10 @@ void func_8010695C(StgRec *actor) {
     }
 }
 
-void func_8010695C(StgRec *);
+void Stg_turning_actor_step(StgRec *);
 
 /* When the halfword f32E is non-zero: func_8001A050(0xDB, &pos) when the byte at 0x333 has both masks 0x18; f56 += func_80031BEC(pos, player pos, f56 & 0xFFF, 0xC) (& 0xFFF); f44 = 0xA0;
- * f32C += func_80031BEC(pos, player pos, (f56 + f32C) & 0xFFF, 0xC) (& 0xFFF); func_8002FEA4(rec, 0xA0, 0, 0); f32E--; when the byte at 0x332 has mask 0x10: f09 = 1 and func_8010695C(rec).
+ * f32C += func_80031BEC(pos, player pos, (f56 + f32C) & 0xFFF, 0xC) (& 0xFFF); func_8002FEA4(rec, 0xA0, 0, 0); f32E--; when the byte at 0x332 has mask 0x10: f09 = 1 and Stg_turning_actor_step(rec).
  * Otherwise: f09 = 0, the byte at 0x330 = 0, func_801068F8(rec). */
 void func_80106E8C(StgRec *rec) {
     SVECTOR *pos;
@@ -824,7 +827,7 @@ void func_80106E8C(StgRec *rec) {
         rec->f32E = rec->f32E - 1;
         if (*((u8 *)rec + 0x332) /* PS1-layout */ & 0x10) {
             rec->f09 = 1;
-            func_8010695C(rec);
+            Stg_turning_actor_step(rec);
         }
     } else {
         rec->f09 = 0;
@@ -1408,7 +1411,7 @@ void Stg_effect_bind_pos(void *, void *);
 static __inline__ void Stg_copy_position(StgPos *dst, const SVECTOR *src) {
     memcpy(dst, src, sizeof(*dst));
 }
-void func_801083C4(StgRec *rec) {
+void Stg_launch_from_third_point(StgRec *rec) {
     StgFx *fx = (StgFx *)func_80031618();
 
     if (fx != NULL) {
@@ -1435,7 +1438,7 @@ void func_801083C4(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_801083C4);
+INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", Stg_launch_from_third_point);
 #endif
 
 #ifdef NON_MATCHING
@@ -1720,8 +1723,9 @@ void func_80108C40(ObjHdr *h) {
 /* Sets up the effect record that st05's func_801204C4 steps from its table st05's D_80131CDC (state 0): mask 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
  * texture bytes: 0x40 / 0x80, or the first pair of D_8010D6D8 (flag 8 clear) / D_8010D6E4 with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
  * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when func_80049C24 returns nonzero, else to the next one.
- * The same function as st05's func_80120560 (identical asm: tools/families.py). */
-void func_80108CDC(StgRec *rec) {
+ * The same function as st05's Stg_sprite_drop_init (identical asm: tools/families.py).
+ * Slot 0 of the sprite drop's state table (by f08) D_8010D6F0. */
+void Stg_sprite_drop_init(StgRec *rec) {
     u32 flags;
 
     rec->f00 |= 0x22;
@@ -1784,8 +1788,9 @@ void func_80108CDC(StgRec *rec) {
  * While f0B is non-zero and pos.y < 0: f44, f46, f48 += f4C, f4E, f50; f1C, f20, f24 += f44, f46, f48 << 8; func_80030150(the words at 0x1C, &pos); the halfwords at 0x90, 0x92, 0x94 = pos x, y, z.
  * Otherwise f00 = 0 and func_800318D8(rec).
  * When mask 0x02000000 of the word at 0xBC is set: that word = 0, f08++, return. Else func_800341BC(&pos, f98, 0, 0xA000, f01, the record at 0xBC, f0E | 0x08000000, 0, 0x80); the word at 0xBC = 0;
- * r = func_80049C24(rec), f08++ when r != 0; when mask 4 of f0F is clear, func_80037738(r, 0x28). */
-void func_80108EA0(StgRec *rec) {
+ * r = func_80049C24(rec), f08++ when r != 0; when mask 4 of f0F is clear, func_80037738(r, 0x28).
+ * Slot 1 of the sprite drop's state table (by f08) D_8010D6F0. */
+void Stg_sprite_drop_step(StgRec *rec) {
     s32 r;
     s32 idx;
     s32 cnt;
@@ -1842,8 +1847,9 @@ void func_80108EA0(StgRec *rec) {
     }
 }
 
-/* fx = func_80031618(); when it is non-NULL: func_80109174(rec, fx) if mask 1 of f0F is set, else func_801091B4(rec, fx). f00 = 0 in every case; then func_800318D8(rec). */
-void func_80109108(StgRec *rec) {
+/* fx = func_80031618(); when it is non-NULL: func_80109174(rec, fx) if mask 1 of f0F is set, else func_801091B4(rec, fx). f00 = 0 in every case; then func_800318D8(rec).
+ * Slot 2 of the sprite drop's state table (by f08) D_8010D6F0. */
+void Stg_sprite_drop_end(StgRec *rec) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
@@ -2029,8 +2035,9 @@ void func_80109668(StgRec *rec) {
     }
 }
 
-/* idx = the byte at 0xEC. f56 = func_80031198(the position at 0x14, D_8010D738 + idx * 8) & 0xFFF; f09 = 1; the words at 0xDC and 0xE0 = func_800302E4(D_8010D738 + idx * 8 - 8, D_8010D738 + idx * 8). */
-void func_8010979C(StgRec *rec) {
+/* idx = the byte at 0xEC. f56 = func_80031198(the position at 0x14, D_8010D738 + idx * 8) & 0xFFF; f09 = 1; the words at 0xDC and 0xE0 = func_800302E4(D_8010D738 + idx * 8 - 8, D_8010D738 + idx * 8).
+ * Slot 0 of the route actor's mode table D_8010D714 (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_aim_point(StgRec *rec) {
     s32 off;
     s32 d;
 
@@ -2044,8 +2051,9 @@ void func_8010979C(StgRec *rec) {
 
 /* idx = the byte at 0xEC. When f44 differs from the halfword at 0xEA, f44 += f4C (once per call, not a loop). func_8002FEA4(rec, f44, 0, 0); func_8010A048(rec). The word at 0xE0 = the word at 0xDC; the word at 0xDC = func_800302E4(the position at 0x14, D_8010D738 + idx * 8).
  * When the new word at 0xDC is larger than the word at 0xE0: idx++; at idx == 0xD: f09 = 3, f4C = 0x200, func_8001A050(0x180, the position at 0x14), return.
- * Still only when the new word at 0xDC is larger than the word at 0xE0, and the incremented idx is not 0xD: f09 = 2; the halfword at 0xE4 = func_80031198(the position at 0x14, D_8010D738 + idx * 8) & 0xFFF; the halfword at 0xE6 = |f56 - that| & 0xFFF, replaced by 0x1000 - it when it is 0x800 or more; the halfword at 0xE8 = the halfword at 0xE6 / 2. When the new word at 0xDC is not larger, none of these (f09, idx, the halfwords at 0xE4 to 0xE8) change. */
-void func_80109814(StgRec *rec) {
+ * Still only when the new word at 0xDC is larger than the word at 0xE0, and the incremented idx is not 0xD: f09 = 2; the halfword at 0xE4 = func_80031198(the position at 0x14, D_8010D738 + idx * 8) & 0xFFF; the halfword at 0xE6 = |f56 - that| & 0xFFF, replaced by 0x1000 - it when it is 0x800 or more; the halfword at 0xE8 = the halfword at 0xE6 / 2. When the new word at 0xDC is not larger, none of these (f09, idx, the halfwords at 0xE4 to 0xE8) change.
+ * Slot 1 of the route actor's mode table D_8010D714 (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_walk_to_point(StgRec *rec) {
     s32 ang;
     s16 f44v; /* NEEDED: widening differs by 12 lines, 352 -> 352 B. */
     s32 diff;
@@ -2100,7 +2108,7 @@ typedef struct {
 } St0cRoute;
 PS1_LAYOUT(St0cRoute, 0x22);
 
-void func_80109B1C(StgRec *rec);
+void Stg_route_point_event(StgRec *rec);
 
 /* facing and heading are s16 as the asm's lh/sh show (st03's form): the two narrow test-and-store values give the
  * original's 0x48 frame (m7-frstudy1 B1). */
@@ -2135,7 +2143,7 @@ void Stg_route_turn_advance(StgRec *rec) {
     }
     rec->f56 = heading;
     rec->f09 = 3;
-    func_80109B1C(rec);
+    Stg_route_point_event(rec);
 move:
     if (route->f1A > route->f1C) {
         rec->f44 = rec->f44 - rec->f4C;

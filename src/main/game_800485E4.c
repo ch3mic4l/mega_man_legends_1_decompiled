@@ -9540,7 +9540,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D6E8);
 #endif
 
 /* Clears D_80098AF0 and the first eight words of each of the three 0x24-byte rows of the table at D_800BBDC0 (what the rows are was not read; Hud_step reads the
- * table). Called by st05's func_801038C4 (state 1), which a poke of the object family func_80122C54 belongs to reaches (f09 := 4, T9zk).
+ * table). Called by st05's Stg_step_attack_item_scene (state 1), which a poke of the object family func_80122C54 belongs to reaches (f09 := 4, T9zk).
  * codegen: the stride is written as the index i * 9 over an s32 array; a struct array leaves the loop unreduced (one lui/addu per store). */
 extern s32 D_800BBDC0[];
 

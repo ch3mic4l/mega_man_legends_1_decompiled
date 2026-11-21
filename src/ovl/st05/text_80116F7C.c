@@ -235,7 +235,7 @@ void func_80107CEC(void);
 /* A title controller handler, a state machine on c->state: 0 starts the scene (flag 0x59 set: straight to 5, flag 9 set: to 3), 1 and 2 wait for the
  * flags 0x611 and 0x620, 3 applies a flag row, 4 waits for 0x660, 5 ends it (state 0xFF). The original has no jump table (cc1 makes
  * one for a six-way switch), only the balanced compare tree 3, 1, <2, 0, 5, <5, so the dispatch is written out with gotos. */
-void func_80106E38(TitleCtl *c);
+void Stg_step_uptown_attack(TitleCtl *c);
 void func_80107010(TitleCtl *arg0);
 s32 func_80048E18();
 s32 func_80107D68(void);
@@ -814,10 +814,9 @@ extern u8 D_801318CC[];
 extern u32 D_8013808C;
 extern s32 D_80131894[];
 
-/* A set-up step (state-table entry): marks the record live, f78 = &D_801318CC, f10 = &D_801318C0, puts it on the ground,
- * scale 0x200, heading 0x400; clears the motion halfwords and f0D, copies pos into the 16.16 words f1C..f24, f0E =
- * D_80131894[0], starts the animation named by the word before D_80131894, stores the record's address in D_8013808C, f08++. */
-void func_801179D4(StgRec *obj) {
+/* Places Paprika on the ground and initializes its model, heading, motion and first idle
+ * animation. Publishes the object for the interaction sequence. */
+void St05_init_paprika(StgRec *obj) {
     s32 ground_y;
 
     obj->f00 |= 2;
@@ -852,25 +851,17 @@ extern s32 D_80131890[];
 extern s32 D_80131898;
 extern s32 D_801318A0;
 
-/* Per frame: cnt = f0E, mode = f0D, f0E = cnt + 1. When (s8)cnt equals D_80131894[mode * 2],
- * switch on mode: mode 0 with (rand() & 3) == 0 sets f0D = 1 and func_800322A8(rec, D_80131898,
- * 0), else with a second (rand() & 3) == 0 sets f0D = 4, f08 = 2 and calls func_800322A8 with
- * D_80131894[f0D * 2 - 1], else func_8001A050(0x16F, &pos); mode 1: f0D = 2, func_800322A8(rec,
- * D_801318A0, 0); mode 2: f0D = 3 when (rand() & 1) == 0, then func_800322A8 with D_80131894[f0D
- * * 2 - 1]; mode 3: f0D = 0, func_800322A8(rec, D_80131890[0], 0), func_8001A050(0x16F, &pos);
- * every case ends with f0E = 0. Otherwise: func_8001A050(0x171, &pos) when f0D is 2 and f0E is
- * 8, then func_80032488(rec). Last: when pl->f184 is the address of rec: pl->f184 = 0, f0D = 0,
- * func_800322A8(rec, D_80131890[0], 0); with Sce_flag_test(0x640) nonzero f08 = 4 and f0B = 0,
- * else f08 = 3 and pl->f00 ^= 2; then f09 = 0 and pl->fBD |= 0x20. */
-void func_80117AD8(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s32 cnt = obj->f0E;
-    s32 mode = obj->f0D;
+/* Cycles Paprika's idle animations and sound cues. When the player interacts, selects the growl
+ * or the scene based on event 0x640. */
+void St05_step_paprika_idle(StgRec *obj) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    s32 tick = obj->f0E;
+    s32 idle_pose = obj->f0D;
 
-    obj->f0E = cnt + 1;
+    obj->f0E = tick + 1;
     /* NEEDED (formlint): cast `(s8)` removed (expression): 20 differing lines, size 548 -> 540 B. */
-    if ((s8)cnt == D_80131894[mode * 2]) {
-        switch (mode) {
+    if ((s8)tick == D_80131894[idle_pose * 2]) {
+        switch (idle_pose) {
         case 0:
             if ((rand() & 3) == 0) {
                 obj->f0D = 1;
@@ -915,8 +906,8 @@ call_sound:
         }
         func_80032488(obj);
     }
-    if (pl->f184 == PS1_A(obj)) {
-        pl->f184 = 0;
+    if (player->f184 == PS1_A(obj)) {
+        player->f184 = 0;
         obj->f0D = 0;
         func_800322A8((u8 *)obj, D_80131890[0], 0);
         if (Sce_flag_test(0x640U) != 0) {
@@ -924,10 +915,10 @@ call_sound:
             obj->f0B = 0;
         } else {
             obj->f08 = 3;
-            pl->f00 ^= 2;
+            player->f00 ^= 2;
         }
         obj->f09 = 0;
-        pl->fBD |= 0x20;
+        player->fBD |= 0x20;
     }
 }
 
@@ -1033,27 +1024,27 @@ void func_8001D854(u8 arg0);
 extern u8 D_80098788;
 extern s16 D_800AD146;
 
-/* A cutscene step on the record's f0B: phase 0 waits for func_80042238 on the player, then puts the player in kind 3 (f09 and f448 cleared), requests music 0x10
- * and sets D_800AD146 = 0x64; phase 1 waits for the music request to clear, plays sound 0xB and steps f09 of the record (f0B back to 0). */
-void func_80117FC4(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Waits until the player can enter the scene, changes the player mode and requests the scene
+ * music. Advances when the request clears and plays the entry sound. */
+void St05_step_paprika_scene_start(StgRec *obj) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    switch (r->f0B) {
+    switch (obj->f0B) {
     case 0:
-        if (func_80042238((u8 *)pl) != 0) {
-            pl->kind = 3;
-            pl->f09 = 0;
-            pl->f448 = 0;
+        if (func_80042238((u8 *)player) != 0) {
+            player->kind = 3;
+            player->f09 = 0;
+            player->f448 = 0;
             func_8001D854(0x10);
             D_800AD146 = 0x64;
-            r->f0B++;
+            obj->f0B++;
         }
         break;
     case 1:
         if (D_80098788 == 0) {
             func_8001A008(0xB, 0, 0);
-            r->f0B = 0;
-            r->f09++;
+            obj->f0B = 0;
+            obj->f09++;
         }
         break;
     }
@@ -1094,41 +1085,40 @@ void func_80118090(StgRec *obj) {
     obj->f09++;
 }
 
-/* Stage object that tracks the player: while the player is more than 0x80 away it flags the object, starts animation D_80131890 and faces
- * away (heading + 0x800). Later, with the func_8003A13C condition, it keeps turning toward the player's bearing, or adds the step fB4 to the
- * heading when the bearing is more than 0x82 off; once within 0x80 it pushes the player's saved position by (D_80138098, D_801380AC) << 8. */
-void func_8011822C(StgRec *r) {
-    PL_WORK *pl;
+/* Turns Paprika toward the player and pushes the saved player position during the close-range
+ * cue. Once the camera settles and the distance reaches 0x80, the next cue starts. */
+void St05_step_paprika_player_spacing(StgRec *obj) {
+    PL_WORK *player;
 
-    pl = (PL_WORK *)D_800B51B0;
-    if (func_8003A13C() == 0 && Stg_distance_3s16(&pl->pos, &r->pos) >= 0x80) {
-        r->f09 = r->f09 + 1;
+    player = (PL_WORK *)D_800B51B0;
+    if (func_8003A13C() == 0 && Stg_distance_3s16(&player->pos, &obj->pos) >= 0x80) {
+        obj->f09 = obj->f09 + 1;
         D_800B55F8 = 0x82;
-        r->f0F = 0;
-        func_800322A8((u8 *)r, D_80131890[0], 0);
-        D_800B55F2 = func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos);
-        r->f56 = D_800B55F2 - 0x800;
+        obj->f0F = 0;
+        func_800322A8((u8 *)obj, D_80131890[0], 0);
+        D_800B55F2 = func_80031198((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos);
+        obj->f56 = D_800B55F2 - 0x800;
         return;
     }
     if (func_8003A13C() != 0) {
-        if (r->f56 - func_80031198((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos) < 0) {
-            if (((func_80031198((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos) - r->f56) & 0xFFF) < 0x83) {
+        if (obj->f56 - func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos) < 0) {
+            if (((func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos) - obj->f56) & 0xFFF) < 0x83) {
                 goto track; /* the original's two near tests share one arm; a flag or a duplicated arm changes the layout */
             }
-        } else if (((r->f56 - func_80031198((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos)) & 0xFFF) < 0x83) {
+        } else if (((obj->f56 - func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos)) & 0xFFF) < 0x83) {
             goto track;
         }
-        r->f56 = *(u16 *)&r->f56 + *(u16 *)&r->fB4; /* PS1-layout: halfword views, the original loads both with lhu */
+        obj->f56 = *(u16 *)&obj->f56 + *(u16 *)&obj->fB4; /* PS1-layout: halfword views, the original loads both with lhu */
     } else {
 track:
-        r->f56 = func_80031198((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos);
+        obj->f56 = func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos);
     }
-    if (Stg_distance_3s16(&pl->pos, &r->pos) < 0x80) {
-        pl->savedFix.x += (s32)((u32)D_80138098 << 8);
-        pl->savedFix.z += (s32)((u32)D_801380AC << 8);
-        func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
-        pl->f448 = 0xD;
-        pl->savedRot.y = func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos);
+    if (Stg_distance_3s16(&player->pos, &obj->pos) < 0x80) {
+        player->savedFix.x += (s32)((u32)D_80138098 << 8);
+        player->savedFix.z += (s32)((u32)D_801380AC << 8);
+        func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
+        player->f448 = 0xD;
+        player->savedRot.y = func_80031198((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos);
     }
 }
 
@@ -1148,63 +1138,61 @@ void func_801183FC(StgRec *obj) {
     }
 }
 
-/* Timed state machine of a stage object: after the counter f0F passes 0xAA it counts f0E up and acts on the state f0C. State 0 integrates the
- * vertical velocity f46/f4E into the height and, at count 0x13, switches to state 1 with animation 2; at count 3 it sets the launch velocity, at
- * count 11 it lands the object on the height func_80048E6C finds. States 1 and 2 wait 12 counts, then enter states 2 and 3 (state 1 also sets the
- * sound D_800B55F8); state 3 waits 6 counts, plays animation 0 as state 4 and steps the sub-state f09. */
-void func_80118460(StgRec *r) {
-    u32 f;
-    s32 e;
+/* Runs Paprika's timed hop and landing, then steps through the follow-up animation cues. Advances
+ * to the handler that signals event 0x641. */
+void St05_step_paprika_hop(StgRec *obj) {
+    u32 wait_ticks;
+    s32 hop_tick;
 
-    f = r->f0F;
-    r->f0F = f + 1;
-    if (f >= 0xAA) {
-        e = r->f0E + 1;
-        r->f0E = e;
-        switch (*(s8 *)&r->f0C) {
+    wait_ticks = obj->f0F;
+    obj->f0F = wait_ticks + 1;
+    if (wait_ticks >= 0xAA) {
+        hop_tick = obj->f0E + 1;
+        obj->f0E = hop_tick;
+        switch (*(s8 *)&obj->f0C) {
         case 0:
             /* f46 is stored and read back (not a cached local): a local for it changes 6 lines */
-            r->f46 = r->f46 + r->f4E;
-            r->pos.y = r->pos.y + r->f46;
-            if (*(s8 *)&r->f0E == 0x13) {
-                r->f0D = 2;
-                r->f0C = 1;
-                r->f0E = 0;
-                func_800322A8((u8 *)r, D_80131890[r->f0D * 2], 0);
+            obj->f46 = obj->f46 + obj->f4E;
+            obj->pos.y = obj->pos.y + obj->f46;
+            if (*(s8 *)&obj->f0E == 0x13) {
+                obj->f0D = 2;
+                obj->f0C = 1;
+                obj->f0E = 0;
+                func_800322A8((u8 *)obj, D_80131890[obj->f0D * 2], 0);
             }
-            if (*(s8 *)&r->f0E == 3) {
-                r->f46 = -0x24;
-                r->f4E = 8;
-            } else if (*(s8 *)&r->f0E == 11) {
-                r->f46 = 0;
-                r->f4E = 0;
-                r->pos.y = func_80048E6C((u8 *)r);
+            if (*(s8 *)&obj->f0E == 3) {
+                obj->f46 = -0x24;
+                obj->f4E = 8;
+            } else if (*(s8 *)&obj->f0E == 11) {
+                obj->f46 = 0;
+                obj->f4E = 0;
+                obj->pos.y = func_80048E6C((u8 *)obj);
             }
             break;
         case 1:
-            if ((s8)e == 0xC) {
+            if ((s8)hop_tick == 0xC) {
                 D_800B55F8 = 0x83;
-                r->f0D = 2;
-                r->f0C = 2;
-                r->f0E = 0;
-                func_800322A8((u8 *)r, D_80131890[r->f0D * 2], 0);
+                obj->f0D = 2;
+                obj->f0C = 2;
+                obj->f0E = 0;
+                func_800322A8((u8 *)obj, D_80131890[obj->f0D * 2], 0);
             }
             break;
         case 2:
-            if ((s8)e == 0xC) {
-                r->f0D = 3;
-                r->f0C = 3;
-                r->f0E = 0;
-                func_800322A8((u8 *)r, D_80131890[r->f0D * 2], 0);
+            if ((s8)hop_tick == 0xC) {
+                obj->f0D = 3;
+                obj->f0C = 3;
+                obj->f0E = 0;
+                func_800322A8((u8 *)obj, D_80131890[obj->f0D * 2], 0);
             }
             break;
         case 3:
-            if ((s8)e == 6) {
-                r->f0D = 0;
-                r->f0C = 4;
-                r->f0E = 0;
-                func_800322A8((u8 *)r, D_80131890[r->f0D * 2], 0);
-                r->f09 = r->f09 + 1;
+            if ((s8)hop_tick == 6) {
+                obj->f0D = 0;
+                obj->f0C = 4;
+                obj->f0E = 0;
+                func_800322A8((u8 *)obj, D_80131890[obj->f0D * 2], 0);
+                obj->f09 = obj->f09 + 1;
             }
             break;
         }
@@ -1234,8 +1222,8 @@ void func_80118684(StgRec *obj) {
 void func_80032488(void *rec);
 extern u32 D_801318D8[];
 
-/* func_80032488(rec), then calls D_801318D8[f09](rec). */
-void func_801186FC(StgRec *obj) {
+/* Updates Paprika's animation and runs the current scene callback. */
+void St05_run_paprika_scene(StgRec *obj) {
     func_80032488(obj);
     PS1_FN(StgFn, D_801318D8[obj->f09])(obj);
 }
@@ -1306,7 +1294,7 @@ s32 func_8004B414(u8 *);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: 12 differing lines (score 755), 796 / 784 B. Left: the hit path's f48/f44 >>= 2 fold into lhu/sll/sra (the original
  * keeps lh/sra), and the case-0 f46 read sits above the f4E/f0E stores, an order the 11-04 ruling refuses (docs/hard-m7-cgen1g.md). */
-void func_801188C0(StgRec *rec) {
+void St05_step_tossed_bounce(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 hit;
     s8 count;
@@ -1386,7 +1374,7 @@ void func_801188C0(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_801188C0);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", St05_step_tossed_bounce);
 #endif
 
 /* When (s8)f0F is 0x46 the halfword at +0xB4 = 0x40; when f56 >= 0x401 that halfword is set to

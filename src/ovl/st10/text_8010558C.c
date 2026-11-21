@@ -300,15 +300,16 @@ void func_8010558C(StgRec *actor) {
 }
 
 void func_80051B68(u8 *, s32, s32, u32);
-s32 func_80105CCC(u8 *);
+s32 Stg_talk_npc_wait_select(u8 *);
 
 /* Switch on f08 (pl is Player_work); func_80051B68(obj, 1, -1, 0) runs after it in every case.
  * Case 0: func_801054B8(obj), f08++.
- * Case 1: when func_80105CCC(obj) is nonzero: f08++.
+ * Case 1: when Stg_talk_npc_wait_select(obj) is nonzero: f08++.
  * Case 2: turn = func_80031BEC(&pos, &pl->pos, f56, f64); f56 = (f56 + turn) & 0xFFF. When (s16)turn is 0 and func_8003A13C() is 0: func_80053A08(0, 0x2A), func_800322A8(obj, 8, 0), f09 = 0, f08++.
  * Case 3: when D_80098A58 has no mask 0x08000000: Camera_move_end_scene_restore(), f08++.
- * Case 4: when func_8003A13C() is 0: pl->fBD &= 0xBF, pl->f00 |= 2, f08 = 1. */
-void func_801059CC(StgRec *obj) {
+ * Case 4: when func_8003A13C() is 0: pl->fBD &= 0xBF, pl->f00 |= 2, f08 = 1.
+ * Slot 1 of the two-entry actor handler table D_8011467C. */
+void Stg_talk_npc_step(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
 
@@ -318,7 +319,7 @@ void func_801059CC(StgRec *obj) {
         obj->f08 = obj->f08 + 1;
         break;
     case 1:
-        if (func_80105CCC((u8 *)obj) != 0) {
+        if (Stg_talk_npc_wait_select((u8 *)obj) != 0) {
             obj->f08 = obj->f08 + 1;
         }
         break;
@@ -435,8 +436,9 @@ void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 /* Reacts when the player has selected this record (D_800B5334): turns it toward the player, updates the
  * player's state flags and holds the scene camera above the record (Camera_move_start_scene_hold).
  * Returns 1 for the selected record, else 0.
- * The same function as st04's func_8010528C (identical asm: tools/families.py). */
-s32 func_80105CCC(u8 *h) {
+ * The same function as st04's func_8010528C (identical asm: tools/families.py).
+ * State 1 of Stg_talk_npc_step: waits for the player to pick this record. */
+s32 Stg_talk_npc_wait_select(u8 *h) {
     StgRec *obj = (StgRec *)h;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     SVECTOR *pos;
@@ -813,8 +815,9 @@ void func_80107364(StgRec *);
 /* Mode handler of an actor with a turning part (mode = f03 & 0xF): turns the heading f56 toward the player
  * (mode 2: by the signed byte f0E) and the part angle sub->f44 after it, with sounds 0xDB / 0xDC while each
  * turns; modes 1 and 2 also move at speed 0xA0 (mode 1 follows the ground; hit mask 0xF00 sets f09 = 4), then
- * call the per-frame step func_80107364. Runs once func_80106BB0's byte 0x332 mask 0x10 is set; the actor is unknown. */
-void func_80106680(StgRec *actor) {
+ * call the per-frame step func_80107364. Runs once func_80106BB0's byte 0x332 mask 0x10 is set; the actor is unknown.
+ * Slot 1 of the turning actor's two-entry handler table D_801146B0. */
+void Stg_turning_actor_step(StgRec *actor) {
     StgSub2E8 *sub = (StgSub2E8 *)((u8 *)actor + 0x2E8); /* PS1-layout */
     s32 mode = actor->f03 & 0xF;
     s16 turn; /* s16: the asm sign-extends each turn result */
@@ -954,10 +957,10 @@ void func_80106680(StgRec *actor) {
     }
 }
 
-void func_80106680(StgRec *);
+void Stg_turning_actor_step(StgRec *);
 void func_8010661C(StgRec *arg0);
 /* Moves the record toward the player while its countdown f32E runs (func_80031BEC, func_8002FEA4), with
- * sound 0xDB (func_8001A050) and func_80106680 on its flags; at the end it hands over to func_8010661C.
+ * sound 0xDB (func_8001A050) and Stg_turning_actor_step on its flags; at the end it hands over to func_8010661C.
  * The same function as st0c's func_80106E8C (identical asm: tools/families.py). */
 void func_80106BB0(StgRec *obj) {
     SVECTOR *pos;
@@ -981,7 +984,7 @@ void func_80106BB0(StgRec *obj) {
         obj->f32E = obj->f32E - 1;
         if (*((u8 *)obj + 0x332) /* PS1-layout */ & 0x10) {
             obj->f09 = 1;
-            func_80106680(obj);
+            Stg_turning_actor_step(obj);
         }
     } else {
         obj->f09 = 0;
@@ -1562,7 +1565,7 @@ void Stg_effect_bind_pos(void *, void *);
 static __inline__ void Stg_copy_position(StgPos *dst, const SVECTOR *src) {
     memcpy(dst, src, sizeof(*dst));
 }
-void func_801080E8(StgRec *rec) {
+void Stg_launch_from_third_point(StgRec *rec) {
     StgFx *fx = (StgFx *)func_80031618();
 
     if (fx != NULL) {
@@ -1589,7 +1592,7 @@ void func_801080E8(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_801080E8);
+INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", Stg_launch_from_third_point);
 #endif
 
 void Stg_step_angle_away(StgRec *, s16, s16);
@@ -1915,8 +1918,9 @@ extern u8 D_80114728[];
 extern u8 D_80114734[];
 extern u16 D_80114740[];
 /* Resets a stage object of kind f03 (0/other, 1, 2): clears motion and state, sets the shade D_80114740[f0E], puts it on the floor,
- * sets the handler rows D_80114728 / D_80114734, then starts animation 1/3/2 and state 1/3/7 by kind. */
-void func_80108AC8(StgRec *obj) {
+ * sets the handler rows D_80114728 / D_80114734, then starts animation 1/3/2 and state 1/3/7 by kind.
+ * Slot 0 of the walking object's two-entry handler table D_80114708. */
+void Stg_walker_init(StgRec *obj) {
     St10Init348 *sub;
     s32 floor_y;
     u32 shade;

@@ -259,8 +259,9 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_watch_update);
  * each entry whose flag Sce_flag_test(e->flag) is 0, switch on e->cls: 0x20 func_80031418, 0x40 func_80031498,
  * 0x60 func_80031518, 0xE0 func_80031734 allocate an object; when non-NULL it is filled from the entry and the
  * pair (entry index, object byte 1) is appended at D_80110CD8. After the loop it writes -1 and 0xFF at the current
- * pair slot, copies hdr->h2 to byte 0x1C and hdr->h0 to byte 0x1D, and sets f08 = 1. */
-void func_8010964C(StgRec *rec) {
+ * pair slot, copies hdr->h2 to byte 0x1C and hdr->h0 to byte 0x1D, and sets f08 = 1.
+ * Slot 2 of the watch record's state table D_80110538 (indexed by f08; slot 1 Stg_watch_update). */
+void Stg_watch_spawn_list(StgRec *rec) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
     StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, *(u32 *)((u8 *)rec + 0x18)); /* PS1-layout: a word inside pos */
@@ -2353,8 +2354,9 @@ void func_8010D8E4(StgRec *r) {
  * colour bytes: the effect fades out), and moves the record: its position halfwords +0x1C, +0x1E, +0x20 by the velocities +0x28, +0x2A, +0x2C,
  * the velocity +0x2A by the acceleration +0x2E first. Argument: the record. Runs once per frame from the record's object-loop handler
  * (st0b's func_80114E5C).
- * The same function as st0b's Stg_effect_fade_step (identical asm: tools/families.py). */
-void func_8010D944(StgRec *h) {
+ * The same function as st0b's Stg_effect_fade_step (identical asm: tools/families.py).
+ * State 2 of st0e's effect record table D_80110BF0: the copy of st0b's Stg_effect_fade_step. */
+void Stg_effect_fade_step(StgRec *h) {
     u32 ticks;
     u32 level;
     u32 grey;
@@ -2593,7 +2595,7 @@ void func_8010DE44(StgRec *rec) {
     } while ((u32)(i & 0xFF) < 4U);
 }
 
-void Stg_fx_spark_line(u32, u16, u32, s16, u8);
+void Stg_fx_spark_line(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright);
 #ifdef NON_MATCHING
 /* Updates four sparks relative to their owner, emits their line packets,
  * and reseeds expired sparks from the stage configuration and RNG. */
@@ -2648,7 +2650,7 @@ void func_8010E2B4(StgRec *rec) {
 }
 
 #ifdef NON_MATCHING
-/* Queues one shaded 3D line (code 0x52) in a func_8002D4B8 slot: three rand() colour bytes scaled by arg4, the endpoints arg2 and arg0, z from arg3 and arg1. */
+/* Queues one shaded 3D line (code 0x52) in a func_8002D4B8 slot: three rand() colour bytes scaled by bright, the endpoints start_xy and end_xy, z from start_z and end_z. */
 typedef struct {
     u32 xy0;  /*0x00*/
     u32 rgb0; /*0x04, colour | code 0x52*/
@@ -2661,23 +2663,23 @@ typedef struct {
 } St0eSparkLine;
 PS1_LAYOUT(St0eSparkLine, 0x20);
 u32 *func_8002D4B8(void);
-void Stg_fx_spark_line(u32 arg0, u16 arg1, u32 arg2, s16 arg3, u8 arg4) {
+void Stg_fx_spark_line(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright) {
     St0eSparkLine *line;
     u32 r, g, b;
 
     r = (rand() & 7) + 6;
-    r = r * arg4;
+    r = r * bright;
     g = (rand() & 7) + 6;
-    g = g * arg4;
+    g = g * bright;
     b = (rand() & 7) + 6;
-    b = b * arg4;
+    b = b * bright;
     line = (St0eSparkLine *)func_8002D4B8(); /* no NULL check, as in the asm */
-    line->xy0 = arg2;
+    line->xy0 = start_xy;
     line->rgb1 = 0x10101;
-    line->xy1 = arg0;
+    line->xy1 = end_xy;
     line->rgb0 = ((r & 0xFF) << 16) | (((g & 0xFF) << 8) | 0x52000000) | (b & 0xFF);
     line->tpage = 0xE1000020;
-    line->z = ((u32)(s32)arg3 << 16) + arg1;
+    line->z = ((u32)(s32)start_z << 16) + end_z;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_fx_spark_line);

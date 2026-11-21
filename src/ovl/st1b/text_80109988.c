@@ -239,8 +239,9 @@ void func_8010A074(StgRec *obj) {
     }
 }
 
-/* f56 = func_80031198(rec+0x14, D_8010EA98 + byte(+0xEC) * 8) & 0xFFF; f09 = 1; the words at +0xDC and +0xE0 = func_800302E4(D_8010EA98 + i * 8 - 8, D_8010EA98 + i * 8), with i = the byte at +0xEC. */
-void func_8010A1A8(StgRec *obj) {
+/* f56 = func_80031198(rec+0x14, D_8010EA98 + byte(+0xEC) * 8) & 0xFFF; f09 = 1; the words at +0xDC and +0xE0 = func_800302E4(D_8010EA98 + i * 8 - 8, D_8010EA98 + i * 8), with i = the byte at +0xEC.
+ * Slot 0 of the route actor's mode table D_8010EA74 (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_aim_point(StgRec *obj) {
     s32 point_offset;
     s32 distance;
 
@@ -254,8 +255,9 @@ void func_8010A1A8(StgRec *obj) {
 
 /* If f44 != the halfword at +0xEA: f44 += f4C. func_8002FEA4(rec, f44, 0, 0); func_8010AA54(rec). The word at +0xE0 = the word at +0xDC; the word at +0xDC = d = func_800302E4(rec+0x14, D_8010EA98 + byte(+0xEC) * 8).
  If the old +0xE0 < d: i = ++byte(+0xEC). If i == 0xD: f09 = 3, f4C = 0x200, func_8001A050(0x180, rec+0x14), return.
- Otherwise f09 = 2; a = func_80031198(rec+0x14, D_8010EA98 + i * 8) & 0xFFF, stored at the halfword +0xE4; h = |f56 - a| & 0xFFF, stored at the halfword +0xE6, and if h >= 0x800 it becomes 0x1000 - h; the halfword at +0xE8 = (the halfword at +0xE6) / 2. */
-void func_8010A220(StgRec *obj) {
+ Otherwise f09 = 2; a = func_80031198(rec+0x14, D_8010EA98 + i * 8) & 0xFFF, stored at the halfword +0xE4; h = |f56 - a| & 0xFFF, stored at the halfword +0xE6, and if h >= 0x800 it becomes 0x1000 - h; the halfword at +0xE8 = (the halfword at +0xE6) / 2.
+ * Slot 1 of the route actor's mode table D_8010EA74 (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_walk_to_point(StgRec *obj) {
     s32 heading;
     /* NEEDED (formlint plain variants): local speed: s16 -> s32: 12 differing lines.
      */
@@ -313,10 +315,10 @@ typedef struct {
 } St1bRoute;
 PS1_LAYOUT(St1bRoute, 0x22);
 
-void func_8010A528(StgRec *obj);
+void Stg_route_point_event(StgRec *obj);
 
 /* Turns f56 by 0x14 per call toward the route heading (the shorter way round: a gap of 0x800 or more flips the direction); once it
- * passes or reaches the heading it snaps to it, sets f09 = 3 and calls func_8010A528. Then f44 -= f4C or += f4C (by f1A vs f1C),
+ * passes or reaches the heading it snaps to it, sets f09 = 3 and calls Stg_route_point_event. Then f44 -= f4C or += f4C (by f1A vs f1C),
  * func_8002FEA4, func_8010AA54 and the new heading from func_80031198 against route point D_8010EA98[point]. */
 void Stg_route_turn_advance(StgRec *rec) {
     St1bRoute *route = (St1bRoute *)((u8 *)rec + 0xCC); /* PS1-layout */
@@ -350,7 +352,7 @@ void Stg_route_turn_advance(StgRec *rec) {
     }
     rec->f56 = heading;
     rec->f09 = 3;
-    func_8010A528(rec);
+    Stg_route_point_event(rec);
 move:
     if (route->f1A > route->f1C) {
         rec->f44 = rec->f44 - rec->f4C;

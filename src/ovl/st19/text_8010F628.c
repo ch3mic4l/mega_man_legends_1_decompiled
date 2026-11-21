@@ -292,8 +292,9 @@ extern StgTri D_80100420;
 extern StgTri D_80100424;
 
 /* Sets up a sprite effect record by its kind (f3): colour words, size, timing and the sub-mode in f0C; kind 3 picks f24 and a new f0C from a
- * two-row byte table indexed by the old f0C. */
-void func_8010F628(StgRec *h) {
+ * two-row byte table indexed by the old f0C.
+ * Slot 0 of the sprite effect's state table (by f08) D_80118348. */
+void Stg_sprite_fx_init(StgRec *h) {
     StgFx *fx = (StgFx *)h;
     StgTri2 loc;
 
@@ -375,8 +376,9 @@ void func_8010F628(StgRec *h) {
 }
 
 /* Subtracts 1 from f0B; at 0 calls func_80031988(record) and returns. Otherwise subtracts 0x202020 from the word at +0x18 and adds 8
- * to the halfword at +0x24. */
-void func_8010F8B8(StgRec *r) {
+ * to the halfword at +0x24.
+ * Slot 1 of the sprite effect's state table (by f08) D_80118348. */
+void Stg_sprite_fx_fade_grow(StgRec *r) {
     r->f0B--;
     if (r->f0B == 0) {
         func_80031988((u8 *)r);
@@ -388,8 +390,9 @@ void func_8010F8B8(StgRec *r) {
 
 /* Switch on f09: above 1 it returns. At 0 it sets f09 = 1 and, by f0C (0, 1 or 2), sets f18 to 0x2E000080, 0x2E008000 or 0x2E008080 and
  * f26 to 8, 0x800 or 0x808 (other f0C leave them). From 0 or 1: when f24 is at least 0x20 it sets f09 = 2 and f24 = 0, otherwise it adds
- * 6 to f24 and f26 to f18. */
-void func_8010F91C(StgRec *h) {
+ * 6 to f24 and f26 to f18.
+ * Slot 2 of the sprite effect's state table (by f08) D_80118348. */
+void Stg_sprite_fx_brighten(StgRec *h) {
     StgFx *fx = (StgFx *)h;
     s16 temp; /* matching: temp stays an s16 (an s32 local removes the original extra move and the eight-byte frame, changes twelve listing lines and shrinks the function from 228 to 216 bytes) */
     s32 mode;
@@ -428,8 +431,9 @@ void func_8010F91C(StgRec *h) {
     fx->f18 += fx->f26;
 }
 
-/* When f24 is 0 or less calls func_80031988(record) and returns; otherwise subtracts 8 from f24 and f26 from f18. */
-void func_8010FA00(StgRec *h) {
+/* When f24 is 0 or less calls func_80031988(record) and returns; otherwise subtracts 8 from f24 and f26 from f18.
+ * Slot 3 of the sprite effect's state table (by f08) D_80118348. */
+void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
         func_80031988((u8 *)h);
         return;
@@ -439,8 +443,9 @@ void func_8010FA00(StgRec *h) {
 }
 
 /* When f09 is 0 calls func_80031988(record) and returns; otherwise subtracts 0x0A0A0A from the word at +0x18, adds f0C to the halfword
- * at +0x24 and subtracts 1 from f09. */
-void func_8010FA54(StgRec *r) {
+ * at +0x24 and subtracts 1 from f09.
+ * Slot 4 of the sprite effect's state table (by f08) D_80118348. */
+void Stg_sprite_fx_fade_spread(StgRec *r) {
     if (r->f09 == 0) {
         func_80031988((u8 *)r);
         return;
@@ -769,7 +774,7 @@ void func_8001EC0C(void);
 void func_8001F070(void);
 void func_8001F1DC(void);
 void func_8002EE90(s32, s32);
-void func_80111C08(s32);
+void Stg_select_script_pair(s32);
 s32 func_80042238(u8 *);
 u8 *func_8001EAE8(u8 *);
 extern s8 D_800B51B8;
@@ -796,7 +801,7 @@ extern u32 D_80118DA8[];
 /* Switch on f05. 0: func_8002EE90(0x7E, 0x80), func_8001B314(), func_8001E6C0(0, 0, 0), state = 0x80, clears the word at +0x0C and f0B, sets
  * D_800BC7F0 and fA4 to the addresses of D_8011856C and D_80118D98, calls func_8001EAE8 on D_80118544[0] and [0x14], f05 += 1. 1: when
  * func_80042238(player) is nonzero, sets D_800B51B8 = 3, D_800B51B9 = 1, D_800B55F8 = 0x30, clears D_800B5224/D_800B5226/D_800B55D8..E0/
- * D_800B55E8..EC/D_800B55F0..F4, ORs 0x10 into D_800B526D, clears mask 0x02 of the player's first byte, func_80111C08(0), f05 += 1. 2: when
+ * D_800B55E8..EC/D_800B55F0..F4, ORs 0x10 into D_800B526D, clears mask 0x02 of the player's first byte, Stg_select_script_pair(0), f05 += 1. 2: when
  * D_80098A72 is 0, Cd_enqueue_4_id(0x20000019), f05 += 1. 3: when func_8001D878() is nonzero: func_8001F1DC(), D_800BC7F0 and fA4 set to the
  * addresses of D_801185BC and D_80118DA8, f05, f06, f07 cleared, state &= 3, f04 += 1. After the switch in every case: state |= 1 when
  * func_8001DE84() is nonzero, then func_8001EC0C() and func_8001F070(). */
@@ -835,7 +840,7 @@ void func_801103DC(StgRec *r) {
             D_800B55F4 = 0;
             D_800B526D |= 0x10;
             ((PL_WORK *)player)->f00 &= 0xFD;
-            func_80111C08(0);
+            Stg_select_script_pair(0);
             r->f05++;
         }
         break;

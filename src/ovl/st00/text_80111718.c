@@ -57,7 +57,7 @@ s32 func_8002D404(u32, s32, s32, u32);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_8002F9C4(u8 *, u8 *);
 extern u32 D_8011CF28[], D_8011CF2C; /* the animation script addresses */
-extern u8 D_8011CA94[], D_8011CA95[]; /* byte pairs: the u/v base of the six rounds of func_8011381C */
+extern u8 D_8011CA94[], D_8011CA95[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
 u8 *Model_table_entry(u32, u32);
 extern u32 D_8011D10C[]; /* the second animation script table (Stg_anim_start) */
 void func_800319F4(u8 *arg0);
@@ -568,7 +568,7 @@ void Stg_watch_update(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", Stg_watch_update);
 #endif
 
-/* MATCHING; its PC behaviour is checked by the native test src/pc/functest/st00_func_80111CD0.c (pc_functest). */
+/* MATCHING; its PC behaviour is checked by the native test src/pc/functest/st00_Stg_watch_spawn_list.c (pc_functest). */
 extern u8 D_801224EC[];
 u8 *func_80031418(void);
 u8 *func_80031498(void);
@@ -656,8 +656,9 @@ PS1_LAYOUT(StgSpawnHdr, 12);
  * at +0xC and +0x10 as they are in +0x14/+0x18 and +0x2C/+0x30; the class 0xE0: the two words in +0x38/+0x3C and the halfwords in +0x1C/+0x1E/+0x20)
  * and, for the classes 0x20, 0x40, 0x60, the halfwords +0x54, +0x58, +0x5C and +0x60 cleared and +0x56 and +0x5E = (entry byte 7) << 4. The pair
  * (the entry's index in the list, the record's byte 1) is appended to D_801224EC, which ends with 0xFF, 0xFF. Then the record's bytes 0x1C and 0x1D get
- * the low bytes of the header's halfwords +2 and +0 and its byte +8 = 1. */
-void func_80111CD0(StgRec *rec) {
+ * the low bytes of the header's halfwords +2 and +0 and its byte +8 = 1.
+ * Slot 2 of the watch record's state table D_8011C88C (indexed by f08; slot 1 Stg_watch_update). */
+void Stg_watch_spawn_list(StgRec *rec) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
     StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, *(u32 *)((u8 *)rec + 0x18)); /* PS1-layout: word at +0x18 */
@@ -889,7 +890,7 @@ extern u32 D_800BE6D8[];
 extern u8 D_8011C918[];
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_80112568.c). The C is 376 bytes against the asm's 372, 31 differing
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_Stg_tile_trigger_wait.c). The C is 376 bytes against the asm's 372, 31 differing
  * lines (docs/hard-ptrorder.md): a variant that reads the count again after the list store and compares the tile inline is 12 lines off, but its order of loads is not the asm's.
  * The upper half of the word at +0x10 of the effect record (bytes +0x12 and +0x13) is stack residue in the original; here it is 0 (docs/hard-ptrorder.md). */
 /* A state handler of a stage-object record. Event 0x7B1 set, the tile of the player's point (Map_cell_tile) equal to the word +0x44 and the flag
@@ -903,7 +904,7 @@ typedef struct {
 } Fx28; /* PS1-layout: the 0x28-byte effect record of D_800BE6D8 */
 STATIC_ASSERT(sizeof(Fx28) == 0x28, fx28_size);
 
-void func_80112568(StgRec *rec) {
+void Stg_tile_trigger_wait(StgRec *rec) {
     /* PS1-layout: the word at 0x44 of the record */
     s16 v[0x1C];
     Fx28 *p;
@@ -946,10 +947,10 @@ void func_80112568(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80112568);
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", Stg_tile_trigger_wait);
 #endif
 
-/* State 2 of the stage object that func_80112568 opens (the door: state 1 sets f08 = 2 and f0B = 0x10): each pass the matrix words at +0x18..+0x28 are rebuilt as a scale
+/* State 2 of the stage object that Stg_tile_trigger_wait opens (the door: state 1 sets f08 = 2 and f0B = 0x10): each pass the matrix words at +0x18..+0x28 are rebuilt as a scale
  * of 0x1000 whose coefficient at +0x18 is f0B * 0x100 (it counts down with f0B), rotated about Y by (signed byte f0C) * 0x400. When f0B reaches 0: f08 + 1, the flag byte f00
  * loses the mask 0x02, sound 0x185 is played (func_8001A008), event 0x7B2 is cleared (func_8001DCD0) and the IDX entry of the tile in word +0x44 gets the node word +0x30. */
 void func_801126DC(StgRec *door) {
@@ -1280,8 +1281,8 @@ void func_80112E80(StgRec *rec) {
 /* The matrix at 0x18 becomes the rotation of 0x400 about x (func_80112E80's rotation without the actor's matrix); the position is the halfwords
  * at 0x180..0x184 of the actor at slot 0 (x less 0x14), the colour 0x02808080. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL (m7-ps1split2fix r1, review finding 1): the identity words go over a MATRIX view at record +0x18, which overlaps pos and the declared fields f1C..f34 (include/ovl/stgrec.h); an overlapping view stays FUNCTIONAL (R3) until this kind has a real record layout with a declared matrix at +0x18. The body built byte-identical with the ps1-split and frame-pad devices marked at 6dd2882b0. functest st00_func_80112F70 */
-void func_80112F70(StgRec *rec) {
+/* FUNCTIONAL (m7-ps1split2fix r1, review finding 1): the identity words go over a MATRIX view at record +0x18, which overlaps pos and the declared fields f1C..f34 (include/ovl/stgrec.h); an overlapping view stays FUNCTIONAL (R3) until this kind has a real record layout with a declared matrix at +0x18. The body built byte-identical with the ps1-split and frame-pad devices marked at 6dd2882b0. functest st00_St00_place_at_actor_point */
+void St00_place_at_actor_point(StgRec *rec) {
     MATRIX *matrix = (MATRIX *)((u8 *)rec + 0x18); /* PS1-layout: the record's MATRIX at 0x18..0x37 (func_80112E80 builds it with MulMatrix0) */
     StgRec *actor = PS1_P(StgRec, D_800C4C6C[0]);
     /* sc, res, rot and mul are unused: frame slots of the same-file sibling func_80112D14, whose asm frame holds its sc, res, rot and mul at
@@ -1309,7 +1310,7 @@ void func_80112F70(StgRec *rec) {
     rec->f40 = 0x02808080;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80112F70);
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", St00_place_at_actor_point);
 #endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_8011CA10 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
@@ -1632,28 +1633,27 @@ void func_80113804(StgRec *rec) {
     rec->state++;
 }
 
-/* Every third call (fD counts to 3) it takes two 8-byte entries (Model_table_entry with the word at 0x14, x and y) and fills their four (u, v) pairs
- * from the pair D_8011CA94[2 * f0E] of the base offsets; at the sixth round (f0E) it clears fD and goes on (state++). The round counter is
- * read as signed (the record's f0E is u8: lb here, and the `<< 1` index keeps gcc from spilling the repeated address). */
-void func_8011381C(StgRec *rec) {
-    u8 *p;
+/* Advances two model texture quads every third call and moves to the next state after six texture updates.
+ * The signed f0E read and shift by one keep cc1 from spilling the repeated address. */
+void St00_step_model_texture_frames(StgRec *rec) {
+    u8 *uv;
     rec->f0D++;
     if (rec->f0D == 3) {
         rec->f0D = 0;
-        p = Model_table_entry(*(u32 *)&rec->pos, 0x10001); /* PS1-layout: the word at 0x14 */
-        p[0] = p[2] = D_8011CA94[(*(s8 *)&rec->f0E) << 1] + 1; /* PS1-layout */
-        p[4] = p[6] = D_8011CA94[(*(s8 *)&rec->f0E) << 1] + 0x1F; /* PS1-layout */
-        p[1] = D_8011CA95[(*(s8 *)&rec->f0E) << 1] + 0x2F; /* PS1-layout */
-        p[3] = D_8011CA95[(*(s8 *)&rec->f0E) << 1] + 0x10; /* PS1-layout */
-        p[5] = D_8011CA95[(*(s8 *)&rec->f0E) << 1] + 0x3E; /* PS1-layout */
-        p[7] = D_8011CA95[(*(s8 *)&rec->f0E) << 1] + 1; /* PS1-layout */
-        p = Model_table_entry(*(u32 *)&rec->pos, 0x10000); /* PS1-layout: the word at 0x14 */
-        p[0] = p[2] = D_8011CA94[(*(s8 *)&rec->f0E) << 1] + 0x1F; /* PS1-layout */
-        p[4] = p[6] = D_8011CA94[(*(s8 *)&rec->f0E) << 1] + 0x3E; /* PS1-layout */
-        p[1] = D_8011CA95[(*(s8 *)&rec->f0E) << 1] + 0x3E; /* PS1-layout */
-        p[3] = D_8011CA95[(*(s8 *)&rec->f0E) << 1] + 1; /* PS1-layout */
-        p[5] = D_8011CA95[(*(s8 *)&rec->f0E) << 1] + 0x2F; /* PS1-layout */
-        p[7] = D_8011CA95[(*(s8 *)&rec->f0E) << 1] + 0x10; /* PS1-layout */
+        uv = Model_table_entry(*(u32 *)&rec->pos, 0x10001); /* PS1-layout: the word at 0x14 */
+        uv[0] = uv[2] = D_8011CA94[(*(s8 *)&rec->f0E) << 1] + 1; /* PS1-layout */
+        uv[4] = uv[6] = D_8011CA94[(*(s8 *)&rec->f0E) << 1] + 0x1F; /* PS1-layout */
+        uv[1] = D_8011CA95[(*(s8 *)&rec->f0E) << 1] + 0x2F; /* PS1-layout */
+        uv[3] = D_8011CA95[(*(s8 *)&rec->f0E) << 1] + 0x10; /* PS1-layout */
+        uv[5] = D_8011CA95[(*(s8 *)&rec->f0E) << 1] + 0x3E; /* PS1-layout */
+        uv[7] = D_8011CA95[(*(s8 *)&rec->f0E) << 1] + 1; /* PS1-layout */
+        uv = Model_table_entry(*(u32 *)&rec->pos, 0x10000); /* PS1-layout: the word at 0x14 */
+        uv[0] = uv[2] = D_8011CA94[(*(s8 *)&rec->f0E) << 1] + 0x1F; /* PS1-layout */
+        uv[4] = uv[6] = D_8011CA94[(*(s8 *)&rec->f0E) << 1] + 0x3E; /* PS1-layout */
+        uv[1] = D_8011CA95[(*(s8 *)&rec->f0E) << 1] + 0x3E; /* PS1-layout */
+        uv[3] = D_8011CA95[(*(s8 *)&rec->f0E) << 1] + 1; /* PS1-layout */
+        uv[5] = D_8011CA95[(*(s8 *)&rec->f0E) << 1] + 0x2F; /* PS1-layout */
+        uv[7] = D_8011CA95[(*(s8 *)&rec->f0E) << 1] + 0x10; /* PS1-layout */
         (*(s8 *)&rec->f0E)++;
         if ((*(s8 *)&rec->f0E) == 6) {
             rec->f0D = 0;
@@ -1664,7 +1664,7 @@ void func_8011381C(StgRec *rec) {
 
 void func_80113D64(StgRec *rec);
 
-/* A tick of the state family after func_8011381C: every seventh call (fD) it clears fD, state++ and moves the scroll word D_800BC744[0] by 0x100000;
+/* A tick of the state family after St00_step_model_texture_frames: every seventh call (fD) it clears fD, state++ and moves the scroll word D_800BC744[0] by 0x100000;
  * f38.z goes down by 0x49 each call, and one call in four (rand() & 3) runs func_80113D64. */
 void func_80113A6C(StgRec *rec) {
     rec->f0D++;
@@ -2622,25 +2622,23 @@ void func_801156C8(StgRec *obj, u8 *entry) {
 extern u32 D_8011CCC0[];
 extern u32 D_8011CCE0;
 
-/* Script step with five states in entry[8], run only while scene flag 0x608 is clear. State 0 sets the 0x40 bit of the player's flags and falls into
- * state 1, which counts D_8011CCE0 up to 0x3D frames and then waits for func_801159F8 to accept the record. State 2 waits for D_80098A72 to clear,
- * starts func_80053A08 and the 0x2FF hold; state 3 (once the 0x08000000 bit of D_80098A58 is clear) queues the CD request picked from the table
- * D_8011CCC0 by the low byte of D_80098A58 + 1 (kept in player->f170), waits for the queue and holds again; state 4 clears the flag bit and scene flag 0x608. */
-void func_80115848(StgRec *rec, u8 *entry) {
+/* Processes a disc cue while flag 0x608 is clear. Waits for the cue's trigger, queues the
+ * selected CD request and releases the player flag before setting 0x608. */
+void St00_step_script_disc_cue(StgRec *rec, u8 *cue) {
     PL_WORK *player;
     s32 track;
 
     if (Sce_flag_test(0x608) == 0) {
         player = (PL_WORK *)D_800B51B0;
-        switch ((s8)entry[8]) { /* PS1-layout */
+        switch ((s8)cue[8]) { /* PS1-layout */
         case 0:
-            entry[8] = 1; /* PS1-layout */
+            cue[8] = 1; /* PS1-layout */
             player->fBD |= 0x40;
             /* fall through */
         case 1:
             if (D_8011CCE0 >= 0x3D) {
-                if (func_801159F8(rec, entry) != 0) {
-                    entry[8] = 2; /* PS1-layout */
+                if (func_801159F8(rec, cue) != 0) {
+                    cue[8] = 2; /* PS1-layout */
                     func_80017C30(0xA);
                 }
             } else {
@@ -2649,14 +2647,14 @@ void func_80115848(StgRec *rec, u8 *entry) {
             break;
         case 2:
             if (D_80098A72 == 0) {
-                entry[8] = 3; /* PS1-layout */
-                func_80053A08(0, (s8)entry[1]); /* PS1-layout */
+                cue[8] = 3; /* PS1-layout */
+                func_80053A08(0, (s8)cue[1]); /* PS1-layout */
                 func_8002EE90(0x2FF, 5);
             }
             break;
         case 3:
             if (!(D_80098A58 & 0x08000000)) {
-                entry[8] = 4; /* PS1-layout */
+                cue[8] = 4; /* PS1-layout */
                 track = D_80098A58 + 1;
                 Cd_enqueue_6(*(u32 *)((u8 *)D_8011CCC0 + ((s32)((u32)track << 24) >> 22))); /* PS1-layout */
                 Cd_wait_idle();
@@ -3029,8 +3027,8 @@ void func_801161D4(StgRec *obj) {
  * (kind 1, sub-kind 0x83) are spawned in a row along the heading, one step (sin/cos of the heading << 6) apart, 0x10 below the record's position. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with the unused `pad[8]`, which only shapes the frame (a D5 device, still in the body); kept as the PC body, the PS1 build is INCLUDE_ASM.
- * Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_801164A8(StgRec *obj) {
+ * Its byte identity at commit 359cd9866 is the historical equivalence proof; the functest st00_Stg_breakable_tip_over (src/pc/functest/st00_Stg_breakable_tip_over.c) now models the asm. */
+void Stg_breakable_tip_over(StgRec *obj) {
     /* PS1-layout: the MATRIX at 0x18 of the record */
     MATRIX *mat;
     u32 *w;
@@ -3076,11 +3074,11 @@ void func_801164A8(StgRec *obj) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801164A8);
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", Stg_breakable_tip_over);
 #endif
 
 /* main's StgFx_countdown_next is the same code.
- * A wait state of the object func_801164A8 tips over (the state after it, in its f08 order): the countdown f0B (8 after the tipping) runs down once a pass, and at 0 the
+ * A wait state of the object Stg_breakable_tip_over tips over (the state after it, in its f08 order): the countdown f0B (8 after the tipping) runs down once a pass, and at 0 the
  * object goes on to the next state (f08 + 1). */
 void Stg_fx_countdown_next(StgRec *obj) {
     obj->f0B--;

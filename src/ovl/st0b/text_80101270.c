@@ -309,7 +309,7 @@ extern s16 D_8011A2C8[4];
  * low two bits of the scratchpad halfword at +2, shifted left 16. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_8010179C(StgHdlRec *h) {
+void St0b_step_cued_jitter(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     StgRec *e;
 
@@ -335,7 +335,7 @@ void func_8010179C(StgHdlRec *h) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_8010179C);
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", St0b_step_cued_jitter);
 #endif
 
 /* When f10 is 0, sets f09 to 2, state to 0 and f0D to 0 in the record whose address f28 holds. */
@@ -417,17 +417,9 @@ extern u8 D_80119D3C[];
 extern u8 D_80119D64[4 * 0x14];
 void func_800318D8(u8 *rec);
 
-/* Switch on f05. Case 0, when D_80098A72 is 0, calls Cd_enqueue_2(0, 1, 0), func_8003187C on the
- * f24 record and func_8002EE90(0x7E, 0x80), sets state to 0x80, calls func_80017C30(7) and
- * Cd_enqueue_6(0x80) and increments f05. Case 1, when Cd_is_busy() is 0 and D_80098A72 is 0, calls
- * Cd_enqueue_4_id(0x20000010), clears f10 and increments f05. Case 2, when func_8001D878() is
- * nonzero, waits for f10 to be 0x14, then calls func_8001EAE8 on four 0x14-byte entries of
- * D_80119D64 and two entries of D_80119D3C, masks state with 1 and increments f05; when it is 0 instead, it
- * clears f10. Case 3, when f10 is 0x1F4, clears f05, calls func_8001F158, calls func_80031824 on
- * the records at f24..f30 and at +0x3C, func_800318D8 on the record at +0x38 and
- * func_8001EAE8(D_80119D14), then func_80101E2C(1). After the switch it sets mask 0x01 of state
- * when func_8001DE84() is nonzero. */
-void func_801019B0(StgHdlRec *h) {
+/* Waits for the disc queue, issues request 0x20000010 and waits for its completion. Dispatches
+ * the timed scene commands and cleans up the linked records before handing off. */
+void Stg_step_lake_disc_transition(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     s32 i;
 
@@ -1887,7 +1879,7 @@ u8 *func_80031418(void);
 extern u8 D_8011AAF0[];
 extern u8 D_8011AB48[];
 
-/* The spawn sequence at +0xBC of the sub-record (record +0x43C), run by func_80106278: the state byte, a byte its first state clears and the
+/* The spawn sequence at +0xBC of the sub-record (record +0x43C), run by Stg_step_lake_child_spawn: the state byte, a byte its first state clears and the
  * countdown halfword of its last state. */
 typedef struct {
     u8 f00;
@@ -1935,7 +1927,7 @@ typedef struct {
     u8 padB0[0x4];
     s32 fB4;
     u8 padB8[0x4];
-    StgSpawnSeq seq; /* +0xBC (record +0x43C): func_80106278's spawn sequence */
+    StgSpawnSeq seq; /* +0xBC (record +0x43C): Stg_step_lake_child_spawn's spawn sequence */
     u8 padC4[0x8];
     s32 fCC;
     u32 fD0;
@@ -2731,7 +2723,7 @@ extern u8 D_8011ABC4[8];
 extern s16 D_8011ABCC, D_8011ABCE, D_8011ABD0;
 s32 func_80030374(s16 *, s16 *);
 
-void func_80105DF4(StgRec *rec) {
+void St0b_step_turret_sweep_fire(StgRec *rec) {
     St0bTurretBlock *blk = PS1_P(St0bTurretBlock, PS1_A(rec) + 0x380);
     St0bTurretEntry *entry = PS1_P(St0bTurretEntry, PS1_A(blk->entries) + blk->index * 8); /* PS1-layout: unbounded index */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -2780,7 +2772,7 @@ void func_80105DF4(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80105DF4);
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", St0b_step_turret_sweep_fire);
 #endif
 
 /* Clears the halfwords at +0x438 and +0x43A and increments the byte at +0x434. */
@@ -2861,11 +2853,10 @@ extern s16 D_8011ABD4;
 extern s16 D_8011ABD6;
 extern s16 D_8011ABD8;
 
-/* Four-step spawn sequence of a stage object (kind unknown), state in seq->step. Steps 0-1 wait until func_80031EF0 sees the player
- * within 0x400 ahead of the record's heading, then spawn a child (kept in sub->f60) placed by D_8011ABD4/6/8 along the heading and set
- * flag 0x800. Step 2 keeps the child there while the flag is set; once its f0C is nonzero it takes 0x80 off it and loads seq->wait
- * from byte 0xD of the table row. Step 3 counts seq->wait down, then resets. */
-void func_80106278(StgRec *rec) {
+/* D_8011AB40[1] waits for the player to come into range, then spawns a child
+ * at an offset along the owner's heading. It keeps the child at that offset while
+ * the spawn flag is set and resets after the descriptor's cooldown. */
+void Stg_step_lake_child_spawn(StgRec *rec) {
     StgSub380 *sub = (StgSub380 *)((u8 *)rec + 0x380); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgSpawnSeq *seq = &sub->seq;

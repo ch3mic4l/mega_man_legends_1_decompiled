@@ -61,7 +61,7 @@ extern s32 D_800C4C58;
  * Then t f00 += 1 and, by D_800C4C58: 0x1E, 0x37, 0x91: func_80107308(rec, t, 1); 0x87: func_801072E0(rec, t, 1) and func_80107308(rec, t, 0); 0x2D, 0xAF: func_80107308(rec, t, 0).
  * Then func_80107330(rec, t). If fAC differs from fAD, func_800322A8(rec, fAC, t f02); else func_80032488(rec). */
 #ifdef NON_MATCHING
-void func_8010702C(ObjHdr *h) {
+void St17_group_06_step_clips_and_cued_scripts(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgInit *t;
     u8 a;
@@ -138,7 +138,7 @@ void func_8010702C(ObjHdr *h) {
     func_80032488(obj);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_8010702C);
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", St17_group_06_step_clips_and_cued_scripts);
 #endif
 
 extern u32 D_8011B5F8[];
@@ -610,7 +610,7 @@ void func_8010837C(u8 *rec, void *cur);
 /* Group 9 mode 2 saves the pose and starts clip 1 and two byte scripts.
  * The phase 3 and 4 cues reset the cursors and select clip 2. */
 /* FAKEMATCH(addr-across-call): the scene record's address is set before the switch and held across the calls to its f09 and f10 reads (refused 2026-11-09, st19 func_80113548) */
-void func_80108040(ObjHdr *h) {
+void St17_group_09_step_scene_scripts(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgInit *t;
     SceneRec *scene;

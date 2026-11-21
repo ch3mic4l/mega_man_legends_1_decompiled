@@ -78,7 +78,7 @@ void Stg_obj_child_release(u8 *arg0);
 void func_801047EC(StgRec *arg0);
 extern u32 D_801159E0[];
 void func_80104EDC(ObjHdr *arg0);
-void func_801052F0(StgRec *arg0);
+void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_80115A58[];
 void func_801053B4(ObjHdr *arg0);
 void func_8010583C(StgRec *arg0);
@@ -202,7 +202,7 @@ void func_8010CB98(StgRec *rec) {
  * and interpolate its heading; requests animation/state changes and updates
  * the group record. The actor kind and group flag meanings remain unknown. */
 #ifdef NON_MATCHING
-void func_8010CDB0(StgRec *rec) {
+void St14_step_walk_and_turn(StgRec *rec) {
     StgGrp14 *group = (StgGrp14 *)((u8 *)rec + 0x328); /* PS1-layout: the group at 0x328 */
     s32 direction;
 
@@ -326,65 +326,61 @@ void func_8010CDB0(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010CDB0);
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", St14_step_walk_and_turn);
 #endif
 
 
-/* Switch on f0B (other values return). Case 0: fAC = 0xC, f0B = 1. Case 1: when fA7 == -1: f44 =
- * 0x200, f46 = -0x400, the halfword at +0x330 = 0x10, fAC = 0xD, f0B = 2, func_8001A050(0x194,
- * &pos). Case 2: the halfword at +0x330 -= 1, func_8002FEA4(rec, f44, f46, 0), f46 = (u16)f46 +
- * 0x40; when the halfword at +0x330 (as s16) == 0: fAC = 0xE, f0B = 3. Case 3: f46 = 0,
- * func_8002FEA4(rec, f44, 0, 0); when fA7 == -1: f44 = 0x180, fAC = 0xF, f46 = 0, f0B = 4. Case 4:
- * func_8002FEA4(rec, f44, 0, 0); when fA7 == -1: func_80036470 on the record at +0x350, fAC = 1,
- * mask 0x0001 set in f32C. */
-void func_8010D1E4(StgRec *rec) {
-    /* PS1-layout: sub is the record at +0x328; +4 is the flags f32C, +8 the timer f330, +0x28 the record at 0x350 */
-    u8 *sub = (u8 *)rec + 0x328;
+/* Starts a sixteen-tick forward leap after clip 0xC completes.
+ * Applies gravity each tick, then plays the landing and recovery
+ * clips before resetting the chase state and setting group flag 1. */
+void St14_step_forward_leap(StgRec *actor) {
+    StgGrp14 *group = (StgGrp14 *)((u8 *)actor + 0x328); /* PS1-layout: group at 0x328 */
 
-    switch (rec->f0B) {
+    switch (actor->f0B) {
     case 0:
-        rec->fAC = 0xC;
-        rec->f0B = 1;
+        actor->fAC = 0xC;
+        actor->f0B = 1;
         return;
     case 1:
-        if (rec->fA7 == -1) {
-            rec->f44 = 0x200;
-            rec->f46 = -0x400;
-            *(u16 *)(sub + 8) = 0x10; /* PS1-layout */
-            rec->fAC = 0xD;
-            rec->f0B = 2;
-            func_8001A050(0x194, &rec->pos);
+        if (actor->fA7 == -1) {
+            actor->f44 = 0x200;
+            actor->f46 = -0x400;
+            group->f8 = 0x10;
+            actor->fAC = 0xD;
+            actor->f0B = 2;
+            func_8001A050(0x194, &actor->pos);
             return;
         }
     default:
         return;
     case 2:
-        *(u16 *)(sub + 8) = *(u16 *)(sub + 8) - 1; /* PS1-layout */
-        func_8002FEA4((u8 *)rec, rec->f44, rec->f46, 0);
-        rec->f46 = (u16)rec->f46 + 0x40;
-        if (*(s16 *)(sub + 8) == 0) { /* PS1-layout */
-            rec->fAC = 0xE;
-            rec->f0B = 3;
+        group->f8 = group->f8 - 1;
+        func_8002FEA4((u8 *)actor, actor->f44, actor->f46, 0);
+        actor->f46 = actor->f46 + 0x40;
+        /* NEEDED: the signed test gives lh; omitting the cast changes one instruction to lhu. */
+        if ((s16)group->f8 == 0) {
+            actor->fAC = 0xE;
+            actor->f0B = 3;
             return;
         }
         break;
     case 3:
-        rec->f46 = 0;
-        func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
-        if (rec->fA7 == -1) {
-            rec->f44 = 0x180;
-            rec->fAC = 0xF;
-            rec->f46 = 0;
-            rec->f0B = 4;
+        actor->f46 = 0;
+        func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
+        if (actor->fA7 == -1) {
+            actor->f44 = 0x180;
+            actor->fAC = 0xF;
+            actor->f46 = 0;
+            actor->f0B = 4;
             return;
         }
         break;
     case 4:
-        func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
-        if (rec->fA7 == -1) {
-            func_80036470(sub + 0x28); /* PS1-layout */
-            rec->fAC = 1;
-            *(u16 *)(sub + 4) = *(u16 *)(sub + 4) | 1; /* PS1-layout */
+        func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
+        if (actor->fA7 == -1) {
+            func_80036470((u8 *)group + 0x28); /* PS1-layout: chase state begins at actor +0x350 */
+            actor->fAC = 1;
+            group->f4 = group->f4 | 1;
         }
         break;
     }
@@ -597,7 +593,7 @@ void func_8010D8FC(StgRec *rec) {
  * func_8001A050(0x195 when bit 0 of arg is set, else 0x192, &pos). The asm body runs on into
  * func_8010D9F8 (its first word stores f38.z), so on the PS1 side both symbols stay asm. */
 #ifdef NON_MATCHING
-void func_8010D984(StgRec *rec, s32 arg) {
+void St14_spawn_crossing_fx(StgRec *rec, s32 arg) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
@@ -617,11 +613,11 @@ void func_8010D984(StgRec *rec, s32 arg) {
     func_8001A050((arg & 1) ? 0x195 : 0x192, &rec->pos);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010D984);
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", St14_spawn_crossing_fx);
 #endif
 
 #ifdef NON_MATCHING
-/* Not a function: the PS1 symbol is the tail of func_8010D984 (whose C above covers it), code that runs on that
+/* Not a function: the PS1 symbol is the tail of St14_spawn_crossing_fx (whose C above covers it), code that runs on that
  * function's s0/s1 and pops its frame. Its only callers are the 16 calls func_8010D9F8(0, k, 1, &p) in func_80102F6C
  * (text_801011D4.c), a stale copy of st0e code meant for st0e's spark ring at the same address. 1.0 is the unchanged game, so the
  * PC build stops here with the missing-function report (pc_hooks.h, pc_hook_stale_tail). */
@@ -1848,13 +1844,14 @@ extern u16 D_80115E48[];
 extern u16 D_80115E4A[];
 extern u16 D_80115E30[];
 extern u16 D_80115E32[];
-s32 func_80110510(StgRec *arg0);
+s32 Stg_throwable_hit_bounce(StgRec *arg0);
 /* State 0 of the record's handler row: clears the state bytes and the animation frame, sets the velocity words +0x44/+0x48 from the yaw +0x64
  * (-sin and -cos times the speed +0x9C, shifted down by 4; +0x46 = -(+0xA0 << 8)), the fixed-point position +0x34/+0x3C behind the record, the
- * shape bytes +0x96/+0x97 from the frame table (D_80115E48 with flag 0x80 of byte +3, else D_80115E30), and starts the motion: func_80110510 may
+ * shape bytes +0x96/+0x97 from the frame table (D_80115E48 with flag 0x80 of byte +3, else D_80115E30), and starts the motion: Stg_throwable_hit_bounce may
  * jump to state 3; +0x90..+0x94 get the position, +0x92 less 0x10. Then the state is stepped.
- * The same function as st00's func_8010F47C (identical asm: tools/families.py). */
-void func_8010FBB8(StgRec *rec) {
+ * The same function as st00's func_8010F47C (identical asm: tools/families.py).
+ * Launch state of a throwable object (the handler row's state 0); its hits go to Stg_throwable_hit_bounce. */
+void Stg_throwable_launch(StgRec *rec) {
     /* unused frame slot shared with the sibling functions func_8010F8E8, func_8010FC88 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 unused_frame[4]; /* unused: the original's frame has these 16 bytes */
 
@@ -1890,7 +1887,7 @@ void func_8010FBB8(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0x98) = 0x20; /* PS1-layout */
     rec->f74 = 1;
     rec->f00 |= 2;
-    if ((s16)func_80110510(rec)) { /* kept as written: cast `(s16)` removed changes 2 lines (504 -> 500 B) */
+    if ((s16)Stg_throwable_hit_bounce(rec)) { /* kept as written: cast `(s16)` removed changes 2 lines (504 -> 500 B) */
         rec->f08 = 3;
         rec->f0D = 0;
     }
@@ -1976,7 +1973,7 @@ void func_8010FDB0(StgRec *rec) {
     Stg_integrate_clamped_velocity(rec);
     func_80030150(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values);
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-    if ((func_80110510(rec) << 0x10) != 0) {
+    if ((Stg_throwable_hit_bounce(rec) << 0x10) != 0) {
         rec->f08 = 3;
         rec->f0D = 0;
     }
@@ -2002,7 +1999,7 @@ void func_80110024(StgRec *rec) {
     s32 y;
     s32 z;
     u8 *fx;
-    /* unused frame slot shared with the sibling functions Stg_state_tint_step, func_8010FBB8, func_801103C4 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_state_tint_step, Stg_throwable_launch, func_801103C4 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 unused_frame[4]; /* unused: the original frame is 0x10 bytes larger (matching form) */
 
     x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout */
@@ -2037,7 +2034,7 @@ extern s16 D_800B5206[];
 /* Updates an object that a hit can launch along the player's heading.
  * Steps clamped velocity and flashes the colour while active. On a hit
  * or expiry, starts the effect and releases the record.
- * Same body as st00's func_8010F9F4 (tools/families.py). */
+ * Same body as st00's Stg_step_launched_object_blink_out (tools/families.py). */
 /* FAKEMATCH(frame-pad, edited body): unused local sizes the original frame (2026-11-07). */
 void func_80110130(StgRec *rec) {
     s32 unused_frame[4]; /* unused: the original's frame has these 16 bytes */
@@ -2091,7 +2088,7 @@ void func_80110130(StgRec *rec) {
     Stg_integrate_clamped_velocity(rec);
     func_80030150(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values); /* PS1-layout */
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout */
-    func_80110510(rec);
+    Stg_throwable_hit_bounce(rec);
     ((StgEffectMotionRec *)rec)->effect_x = rec->pos.x;
     ((StgEffectMotionRec *)rec)->effect_y = rec->pos.y - 0x10;
     ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
@@ -2125,7 +2122,7 @@ void func_80110130(StgRec *rec) {
  * D_80115E4A when f03 has mask 0x80, else D_80115E30 and D_80115E32, indexed by (s8)f0F * 2. The
  * halfword at +0x98 = 0x20, f00 |= 2. */
 void func_801103C4(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions Stg_state_tint_step, func_8010FBB8, func_80110024 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_state_tint_step, Stg_throwable_launch, func_80110024 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 unused_frame[4]; /* unused: the original frame is 0x10 bytes larger (matching form) */
 
     rec->f88 = 0x3D48000E;
@@ -2164,8 +2161,9 @@ void Stg_fill_position_effect_19(StgRec *, StgFx *);
  * not NULL: kind = 1, f2 = 0x83, f3 = 0 and the same 0x34-byte copy. When hit has no mask 0x1000:
  * func_8001A050(0xB3, &pos) unless Game_stage[0] == STAGE_LAKE_JYUN and pos.y == -1; then fx =
  * func_80031618() and, when fx is not NULL, the same kind / f2 / f3 and copy. For every nonzero
- * hit, last: func_8004AC8C(rec + 0x44, hit). Returns ret. */
-s32 func_80110510(StgRec *rec) {
+ * hit, last: func_8004AC8C(rec + 0x44, hit). Returns ret.
+ * The bounce hit test of a throwable object (called from Stg_throwable_launch and the flight states). */
+s32 Stg_throwable_hit_bounce(StgRec *rec) {
     s32 ret = 0;
     s32 hit = func_8004B414((u8 *)rec);
     StgFx *fx;
@@ -2297,8 +2295,9 @@ s32 func_80049C24(u8 *);
  * f0B = 0x3C, f09, state, f0E = 0, f44 = 0x200, f46, f48, f4C, f4E, f50, f54, f58 = 0, f56 =
  * (u16)f64. Case 2: f08 = 3, f0B = 0x3C, f09, state, f0E = 0, f46, f48, f4C, f4E, f50, f54, f58 =
  * 0, f44 = (s32)((u32)(u8)f0C << 24) >> 20, f56 = (u16)f64. After the switch: when
- * func_80049C24(rec) != 0, func_800318D8(rec); then f9C = 0 and func_8001A050(0x1AF, &pos). */
-void func_80110970(StgRec *rec) {
+ * func_80049C24(rec) != 0, func_800318D8(rec); then f9C = 0 and func_8001A050(0x1AF, &pos).
+ * Slot 0 of the enemy shot's state table (by f08) D_80115E74. */
+void Stg_enemy_shot_init(StgRec *rec) {
     u16 x, y, z;
     s32 mode;
     PL_WORK *pl = (PL_WORK *)D_800B51B0; /* held in a register across the calls (matching form) */
@@ -2392,8 +2391,9 @@ extern u8 D_80115E89[];
  * +0x9A), moves by the velocity and runs func_80030150. Every second frame it drops a kind-1 effect at the
  * previous position. When func_80049C24 reports a hit or bit 25 of +0x9C is set it sets f08 = 4 and
  * +0x96/+0x97 = 0/0x40; otherwise, with bit 0 of f00, it adds a near-object entry (func_800341BC).
- * The same function as st09's func_80113D08 (identical asm: tools/families.py). */
-void func_80110C3C(StgRec *rec) {
+ * The same function as st09's Stg_enemy_shot_fly_aimed (identical asm: tools/families.py).
+ * Slot 1 of the enemy shot's state table (by f08) D_80115E74. */
+void Stg_enemy_shot_fly_aimed(StgRec *rec) {
     StgFx *trail; /* the trail effect (kind 1) dropped every second frame */
     s32 step; /* the next phase of the 0,2,4,6 cycle */
 
@@ -2452,8 +2452,9 @@ void func_80110C3C(StgRec *rec) {
  * f0E = 2. Still in that else: the halfwords at +0x90, +0x92, +0x94 = pos.x, pos.y, pos.z. Then,
  * in both cases: when func_80049C24(rec) != 0 or f9C has mask 0x02000000: f08 = 4, the byte at
  * +0x96 = 0, +0x97 = 0x40; else when f00 has mask 0x01: func_800341BC(&pos, halfword at +0x98 +
- * 0x10, 0, 0xA000, f01, rec + 0x9C, f0D | 0x08000000, 0, 0x80). Last, f9C = 0. */
-void func_80110E98(StgRec *rec) {
+ * 0x10, 0, 0xA000, f01, rec + 0x9C, f0D | 0x08000000, 0, 0x80). Last, f9C = 0.
+ * Slot 2 of the enemy shot's state table (by f08) D_80115E74. */
+void Stg_enemy_shot_fly_kind1(StgRec *rec) {
     StgFx *fx;
     u32 v;
     s32 n;
@@ -2512,8 +2513,9 @@ void func_80110E98(StgRec *rec) {
  * f0E = 2. Still in that else: the halfwords at +0x90, +0x92, +0x94 = pos.x, pos.y, pos.z. Then,
  * in both cases: when func_80049C24(rec) != 0 or f9C has mask 0x02000000: f08 = 4, the byte at
  * +0x96 = 0, +0x97 = 0x40; else when f00 has mask 0x01: func_800341BC(&pos, halfword at +0x98 +
- * 0x10, 0, 0xA000, f01, rec + 0x9C, f0D | 0x08000000, 0, 0x80). Last, f9C = 0. */
-void func_801110B0(StgRec *rec) {
+ * 0x10, 0, 0xA000, f01, rec + 0x9C, f0D | 0x08000000, 0, 0x80). Last, f9C = 0.
+ * Slot 3 of the enemy shot's state table (by f08) D_80115E74. */
+void Stg_enemy_shot_fly_kind2(StgRec *rec) {
     StgFx *fx;
     u32 v;
     s32 n;
@@ -2564,8 +2566,9 @@ void func_801110B0(StgRec *rec) {
     rec->f9C = 0;
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
-void func_801112C8(StgRec *rec) {
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later.
+ * Slot 4 of the enemy shot's state table (by f08) D_80115E74. */
+void Stg_enemy_shot_release(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
@@ -3373,16 +3376,16 @@ void func_80112DCC(StgRec *rec) {
 extern u32 D_80098A58;
 extern u8 D_80116248[];
 extern u8 D_80116224[];
-s32 func_80113084(void *, u8 *);
+s32 St14_test_message_cell_box(void *, u8 *);
 
 /* Switch on state, with pl = D_800B51B0. Case 0: when D_80098A58 has no mask 0x08000000: pos.x =
  * pl->pos.x >> 9 and pos.z = pl->pos.z >> 9 (signed shifts of the s16 values); then when f0D == 1,
- * f0D = 0 and state += 1; else when func_80113084(rec, &D_80116224[(s8)f0C * 5]) != 0, state += 1;
+ * f0D = 0 and state += 1; else when St14_test_message_cell_box(rec, &D_80116224[(s8)f0C * 5]) != 0, state += 1;
  * else f09 = 0, state = 0. Case 1: func_80053A08(4, D_80116248[f0C]); when (0x48 >> f0C) & 1,
  * pl->fBD |= 0x40; the halfword at D_800C1C84 |= 1 << f0C; state += 1. Case 2: when D_80098A58 has
  * no mask 0x800000: when (0x48 >> f0C) & 1, pl->fBD &= 0xBF; then f09 = 0, state = 0. */
 void func_80112ECC(StgRec *rec) {
-    u8 st = rec->state;
+    s32 st = rec->state;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (st) {
@@ -3393,7 +3396,7 @@ void func_80112ECC(StgRec *rec) {
             if (rec->f0D == 1) {
                 rec->f0D = 0;
                 rec->state = rec->state + 1;
-            } else if (func_80113084(rec, &D_80116224[rec->f0C * 5]) != 0) {
+            } else if (St14_test_message_cell_box(rec, &D_80116224[rec->f0C * 5]) != 0) {
                 rec->state = rec->state + 1;
             } else {
                 rec->f09 = 0;
@@ -3437,13 +3440,14 @@ typedef struct {
 } StgCellBox;
 PS1_LAYOUT(StgCellBox, 5);
 
-/* Whether the record's cell (the low bytes of its position halfwords) lies in the box of a table row. */
-s32 func_80113084(void *record, u8 *row) {
-    StgCellObj *o = (StgCellObj *)record;
+/* Tests the message row against the actor's X/Z cell and the current
+ * entry. A row with entry -1 applies to any entry. */
+s32 St14_test_message_cell_box(void *record, u8 *row) {
+    StgCellObj *cell = (StgCellObj *)record;
     StgCellBox *box = (StgCellBox *)row;
 
-    if ((u16)((s8)o->x - (s8)box->x0) < box->w) { /* the (s8) byte differences and the (u16) wrap are the original's: without the (u16) 15 differing lines, 140 -> 124 B; without either (s8) 16 or 7 lines, 140 -> 132 B */
-        if ((u16)((s8)o->z - (s8)box->z0) < box->h) { /* as above: without the (u16) 12 lines, 140 -> 120 B; without either (s8) 13 or 4 lines, 140 -> 132 B */
+    if ((u16)((s8)cell->x - (s8)box->x0) < box->w) { /* the (s8) byte differences and the (u16) wrap are the original's: without the (u16) 15 differing lines, 140 -> 124 B; without either (s8) 16 or 7 lines, 140 -> 132 B */
+        if ((u16)((s8)cell->z - (s8)box->z0) < box->h) { /* as above: without the (u16) 12 lines, 140 -> 120 B; without either (s8) 13 or 4 lines, 140 -> 132 B */
             s32 entry = box->entry;
 
             if (entry == D_800C1B61[0] || entry == -1) {
@@ -3454,16 +3458,16 @@ s32 func_80113084(void *record, u8 *row) {
     return 0;
 }
 
-/* Returns func_80113084(rec, &D_80116224[(s8)f0C * 5]) != 0. */
-s32 func_80113110(StgRec *rec) {
-    s8 idx = rec->f0C;
-    return func_80113084(rec, &D_80116224[idx * 5]) != 0;
+/* Tests the cell box for the message row selected by the actor. */
+s32 St14_test_message_cell(StgRec *actor) {
+    s32 row_index = actor->f0C;
+    return St14_test_message_cell_box(actor, &D_80116224[row_index * 5]) != 0;
 }
 
-/* When func_80113084(rec, &D_80116224[f0C * 5]) != 0 and Sce_flag_test(0x41) != 0:
- * func_8001DA8C(0x5E) and return 1. Otherwise returns 0. */
-s32 func_80113148(StgRec *rec) {
-    if (func_80113084(rec, &D_80116224[rec->f0C * 5]) != 0) {
+/* Sets scene flag 0x5E on a cell-box hit when flag 0x41 is set.
+ * The return value records whether the flag was set. */
+s32 St14_test_message_cell_set_flag_5E(StgRec *actor) {
+    if (St14_test_message_cell_box(actor, &D_80116224[actor->f0C * 5]) != 0) {
         if (Sce_flag_test(0x41) != 0) {
             func_8001DA8C(0x5E);
             return 1;
@@ -3472,40 +3476,38 @@ s32 func_80113148(StgRec *rec) {
     return 0;
 }
 
-/* When func_80113084(rec, &D_80116224[(s8)f0C * 5]) != 0: func_8001DA8C(0x5D) and return 1.
- * Otherwise returns 0. */
-s32 func_801131A4(StgRec *rec) {
-    s32 ret;
-    s8 idx = rec->f0C;
+/* Sets scene flag 0x5D and returns 1 on a cell-box hit. */
+s32 St14_test_message_cell_set_flag_5D(StgRec *actor) {
+    s32 matched;
+    s32 row_index = actor->f0C;
 
-    if (func_80113084(rec, &D_80116224[idx * 5]) != 0) {
+    if (St14_test_message_cell_box(actor, &D_80116224[row_index * 5]) != 0) {
         func_8001DA8C(0x5DU);
-        ret = 1;
+        matched = 1;
     } else {
-        ret = 0;
+        matched = 0;
     }
-    return ret;
+    return matched;
 }
 
-/* When func_80113084(rec, &D_80116224[(s8)f0C * 5]) != 0: func_8001DA8C(0x6E) and return 1.
- * Otherwise returns 0. */
-s32 func_801131F0(StgRec *rec) {
-    s32 ret;
-    s8 idx = rec->f0C;
+/* Sets scene flag 0x6E and returns 1 on a cell-box hit. */
+s32 St14_test_message_cell_set_flag_6E(StgRec *actor) {
+    s32 matched;
+    s32 row_index = actor->f0C;
 
-    if (func_80113084(rec, &D_80116224[idx * 5]) != 0) {
+    if (St14_test_message_cell_box(actor, &D_80116224[row_index * 5]) != 0) {
         func_8001DA8C(0x6EU);
-        ret = 1;
+        matched = 1;
     } else {
-        ret = 0;
+        matched = 0;
     }
-    return ret;
+    return matched;
 }
 
-/* Returns 1 when func_80113084(rec, &D_80116224[f0C * 5]) != 0 and Sce_flag_test(0x521) == 0;
+/* Returns 1 when St14_test_message_cell_box(rec, &D_80116224[f0C * 5]) != 0 and Sce_flag_test(0x521) == 0;
  * otherwise 0. */
 s32 func_8011323C(StgRec *rec) {
-    if (func_80113084(rec, &D_80116224[rec->f0C * 5]) != 0) {
+    if (St14_test_message_cell_box(rec, &D_80116224[rec->f0C * 5]) != 0) {
         if (Sce_flag_test(0x521) == 0) {
             return 1;
         }

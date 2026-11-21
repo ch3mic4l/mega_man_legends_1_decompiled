@@ -432,7 +432,7 @@ STATIC_ASSERT(STG_OFF(StgEffect308, f320) == 0x18, stg_effect_308_off_18);
     s16 f380;       /* 0x380 */ \
     s16 f382;       /* 0x382 */ \
     /* 0x384..0x387: four bytes in most kinds (lbu/sb at 0x384, lb at 0x385 and 0x386); some kinds use 0x384 and 0x386 as \
-     * halfwords (st04, st09/st14/st1a) and st09 func_80105870 / st00 func_8010648C store all four as one word. */ \
+     * halfwords (st04, st09/st14/st1a) and st09 St09_init_ground_offset_actor / st00 func_8010648C store all four as one word. */ \
     u8 f384;        /* 0x384 */ \
     s8 f385;        /* 0x385 */ \
     s8 f386;        /* 0x386, a signed countdown (lb) */ \
@@ -971,7 +971,7 @@ typedef struct {
 } StgSubTail;
 STATIC_ASSERT(sizeof(StgSubTail) == 0x20, stgsubtail_size);
 
-/* The two words over StgRec f35C/f35E and f360/f362 (0x35C and 0x360) as st09 func_80105870 clears them with word stores (sw 0x35C, sw 0x360):
+/* The two words over StgRec f35C/f35E and f360/f362 (0x35C and 0x360) as st09 St09_init_ground_offset_actor clears them with word stores (sw 0x35C, sw 0x360):
  * reach them as ((StgWords35C *)((u8 *)r + 0x35C))->w0 and ->w4, tagged PS1-layout (a cast of &r->f35C reads past that s16). */
 typedef struct {
     u32 w0;         /* 0x00 (StgRec 0x35C: f35C, f35E) */

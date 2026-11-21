@@ -8234,6 +8234,13 @@ Placeholders left in fnname3's renamed bodies (its review's finding 3), renamed 
 - Checked in the other renamed definitions: `Start_bar_draw` `p`/`q`/`s` -> `prim`/`next`/`sprite`, `Start_strip_digits_draw` `p` ->
   `prim_ptr`, `Load_screen_spin_step` `p` -> `quad`. The GTE vectors and temporaries (`v`, `z`, `t[]`, `vt`) and the level-of-detail
   address `p` in `Tile_draw_by_depth`/`Map_draw_queued_tiles` stay: no role name for them is clearer than the asm-model letter.
+
+## m7-stgsingle5 r1
+
+- Named 77 stage-overlay singles (st10 2, st11 1, st12 1, st13 5, st14 7, st15 4, st16 5, st17 7, st18 2, st19 13, st1a 13, st1b 3, st1d 3, st1e 11). The Names table records the linked callback word or the C call site for each name.
+- The pass carried forward 108 earlier proposal rows. 18 now have committed names, and 90 retain their proposals.
+- Kept shared callbacks in the lane6 pool. Restored the Old City introduction and first-tick actor setup, the Uptown entry request and the epilogue vertex initializer after reviewing cross-overlay evidence.
+- Kept the selected PS1 bytes and the PC fixture registrations. The task report records the measured trials and the checks on the review tip.
 ## m7-mainname5 r1
 
 39 main functions, 4,964 B. 3 data names. 11 functions with comments or local names only. 77 function names left as proposals. The linked evidence for each applied name is in [naming.md](naming.md#names).
@@ -8426,6 +8433,27 @@ Named 57 finished main functions (11,964 B) and 16 data symbols. Clarified comme
 The evidence for each applied name is in [Names](naming.md#names). The task report records proposals held for active lanes,
 unconfirmed roles or existing forms that changed the linked bytes. See `.team/m7-mainname7-r1-report.md` for the tested revision.
 Named 98 single-copy overlay functions (39,760 original bytes) from st00 through st12. The naming ledger records the linked tables, callers and body evidence for each symbol and preserves the proposed names for deferred forms. Cross-overlay counterparts remain with the family pass.
+## m7-stgfn2 r1
+Scope: the naming pass on the stage overlays' FUNCTIONAL functions still called `func_` after m7-stgfn1 (63 at BASE by
+`tools/functriage.py` with `tools/families.py`, 32,132 B; st06 `func_80103438` had become `St06_step_intro` on master).
+- Named: 60 functions (31,988 B). The four stgfn1 section skips whose sections are free since the master merge took stgfn1's proposals
+  (st05 `Stg_route_choose_move_state`, `Stg_landing_sequence_step`, st00 `Stg_breakable_tip_over`, st1a `Stg_enemy_hit_step`).
+  Families first, one name per family (`_alt` only for st00's two `Stg_step_sprite_sequences` copies), then the singles largest first.
+- Singles: two read-only helper passes read each body, its table or callers and its functest and proposed names; each proposal was
+  checked against the comment and neighbours. Speculative words were dropped: `St1a_step_table_object` (not "prop"), `St1a_draw_packet_row`
+  (not "panel"), `St0b_step_cued_jitter` (what D_800BC7D4 moves is not proven). st13 `func_8010D928` takes `Stg_chase_player_timed` by
+  behaviour: its asm is cut by the split (tail `func_8010D9F8`), so families.py does not pair it with st0e's.
+- Two earlier "name kept" rulings are replaced by behaviour names: st09/st1d `Stg_init_actor_with_children` (m7-sweep79) and st17
+  `St17_group_06_step_clips_and_cued_scripts` (m7-stgname); st09 `func_80105870`'s comment proposal `Stg09_actor_init_a` became
+  `St09_init_ground_offset_actor`.
+- Comments corrected where they were wrong or held session notes: st00 `Stg_step_launched_object_blink_out` (state 3 of D_8011C84C),
+  st05 `St05_init_landing_actor`, `St05_step_ground_wave`, `St05_test_gate_crossed`, `St05_set_message_value_by_count`, st13
+  `Stg_ground_obj_run`, `Stg_chase_player_timed`, st1d `St1d_step_burst_then_fade`, `Stg_actor_variant_init_alt`; st1a
+  `Stg_enemy_hit_step` and st17 `Stg_select_script_pair` got their first human comment; st0e `Stg_fx_spark_line`'s parameters are named.
+- Left: st13 / st14 `func_8010D9F8` (the tails the split cut off st13 `Stg_chase_player_timed` and its st14 copy, entered only through
+  stale jals) and st03 `func_8010D3E4` (28 B: state 0 -> 1 and fAC cleared; what fAC means there is not shown).
+- History docs (`docs/hard*.md`, old `docs/claims.md` rows) keep the address names; `tests/test_walk_farm.py` keeps its synthetic stop
+  names. One `wraps.c` comment line keeps `func_80100BF8` (farmhits edits the line above it).
 ## m7-stgfn1 r1
 - The naming pass on the stage overlays' FUNCTIONAL functions still called `func_` (census: `tools/functriage.py` with
   `tools/families.py`, 168 such functions at BASE), largest first and families first. 104 functions named under 62 names
@@ -8453,12 +8481,35 @@ Named 44 finished main functions (6,016 B) and 15 data symbols. Clarified commen
 The [Names table](naming.md#names) records linked callers, dispatch entries, and the body or field evidence. The task report
 records deferred names and the relevant lane sections or existing source forms. See `.team/m7-mainname8-r1-report.md`
 for the applied names, proposals and tested revision.
+## m7-stgsingle8 r1
+
+Named 52 single-copy stage functions (30,656 linked bytes) in st00–st0f. The ledger records their dispatch slots, callers and route evidence. The code changes are symbol and local names, comments and corresponding references. The three stgsingle6 reference corrections are separate. Proposals cover the functions held for existing form, extent, device or branch findings. Cross-overlay families remain with lane6.
 ## m7-stgsingle5 r1
 
 - Named 77 stage-overlay singles (st10 2, st11 1, st12 1, st13 5, st14 7, st15 4, st16 5, st17 7, st18 2, st19 13, st1a 13, st1b 3, st1d 3, st1e 11). The Names table records the linked callback word or the C call site for each name.
 - The pass carried forward 108 earlier proposal rows. 18 now have committed names, and 90 retain their proposals.
 - Kept shared callbacks in the lane6 pool. Restored the Old City introduction and first-tick actor setup the Uptown entry request, and the epilogue vertex initializer after reviewing cross-overlay evidence.
 - Kept the selected PS1 bytes and the PC fixture registrations. The task report records the measured trials and the checks on the review tip.
+## m7-stgname5 r1
+Scope: the next shared stage families after m7-stgname4 (code repeated across overlays), MATCHING first, then FAKEMATCH copies of
+named functions (2026-11-21). Each copy keeps its comment, with one purpose line added (the table slot that holds it, or whose copy
+it is); locals and parameters were already readable. 41 rows in the names table (`m7-stgname5 r1:`): 237 copies, 119,456 B.
+- Modules named slot by slot from the table that dispatches them (checked per overlay): the route actor's f09 modes 0, 1, 3, 4
+  (`Stg_route_aim_point`, `_walk_to_point`, `_point_event`, `_curve_to_point`), the sprite effect (`Stg_sprite_fx_init`,
+  `_fade_grow`, `_brighten`, `_fade_shrink`, `_fade_spread`), the homing projectile (`Stg_homing_shot_init`, `_step`), the sprite
+  drop (`Stg_sprite_drop_init`, `_step`, `_end`), the enemy shot (`Stg_enemy_shot_init`, `_fly_aimed`, `_fly_kind1`, `_fly_kind2`,
+  `_release`), the walking object (`Stg_walker_init`, `_step`), the watch record (`Stg_watch_init`, `Stg_watch_spawn_list`),
+  `Stg_actor_variant_step`, `Stg_talk_npc_step` with its select wait `Stg_talk_npc_wait_select`, the throwable object
+  (`Stg_throwable_launch`, `Stg_throwable_hit_bounce`), `Stg_chance_event_step` and `Stg_turning_actor_step`.
+- Copies of named functions: MATCHING `Stg_idle_anim_wait` (st08), `Stg_state_tint_step` (st09), `Stg_effect_fade_step` (st0e);
+  FAKEMATCH, rename only, one unit per commit: `Stg_intro_step` (st08, st12, st13), `Stg_actor_shadow_step` (st0c),
+  `Stg_chase_player_timed` (st14), `Stg_entry_setup` (st11), `Stg_route_check_separation` (st08), `Stg_ground_check_flags` (st14).
+- Left out (proposals for the owners): st09's and st14's watch copies (swfix edits the lines beside them), st11's
+  `Stg_actor_shadow_step` copy (farmhits edits st11/text.c), st00's throwable copies func_8010F47C and func_8010FDD4 (lane3 edits
+  st00/text_8010A9C8.c), st1d func_8010965C (`Stg_chase_player_timed` is taken in that unit), st1b func_80109104 (a different
+  table from `Stg_idle_anim_wait`'s), and the 1,088-byte family whose comment records that the actor stays unnamed.
+- Two `git revert` commits (314a1342eb, 3fc9873cd7) undo the first watch commits (the swfix clash); their subjects are git's default
+  text. 0ba7e09961 renamed `Stg_sprite_fx_fade_shrink` without its comments; 570bedb411 adds them and the row.
 ## m7-stgsingle6 r1
 
 - Second pass over st00–st0f. Named 32 single-overlay MATCHING or FAKEMATCH functions (9,868 linked bytes). Each source is in the symbol's `docs/naming.md` row. Kept the st02 scene link initializer's D7 FAKEMATCH and existing fixture. No comments-only functions.
@@ -8471,3 +8522,12 @@ for the applied names, proposals and tested revision.
 Named 29 finished main functions (5,732 linked bytes) and nine data symbols. Clarified comments or local identifiers in 57 more functions.
 The [Names table](naming.md#names) records the linked callers, dispatch entries and field evidence. The report at
 `.team/m7-mainname9-r1-report.md` records the deferred proposals, lane sections, review range and checks.
+Named 44 finished main functions (6,016 B) and 15 data symbols. Clarified comments or local identifiers in 21 more functions.
+The [Names table](naming.md#names) records linked callers, dispatch entries, and the body or field evidence. The task report
+records deferred names and the relevant lane sections or existing source forms. See `.team/m7-mainname8-r1-report.md`
+for the applied names, proposals and tested revision.
+## m7-stgsingle7 r1
+
+Named 59 single-copy stage functions, covering 17,616 original bytes. The new entries in `docs/naming.md` cite the dispatch tables, callers and body evidence. Corrected two matching-form comments in the epilogue and punctuation in the earlier naming entry.
+
+The lane report records all 90 prior proposals, linked trials, and candidates held for record layout, branch overlap, or shared-family review.

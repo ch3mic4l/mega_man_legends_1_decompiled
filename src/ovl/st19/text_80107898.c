@@ -399,7 +399,9 @@ typedef struct {
     u8 hasFx;       /* 0x15 */
     u8 pad16[2];
     u32 status;     /* 0x18 */
-    u8 pad1C[0x18];
+    u8 pad1C[2];
+    s16 target_z;   /* 0x1E */
+    u8 pad20[0x14];
     u32 word34;     /* 0x34 */
     SVECTOR vec38;  /* 0x38 */
     u32 word40[2];  /* 0x40, 0x44: func_800341BC reads and writes both words through the address of the first */
@@ -488,66 +490,65 @@ void func_8010806C(StgRec *r) {
     }
 }
 
-/* Turns f56 towards the target halfwords f364/f366 (rate 0x20, or 0xC8 when fAC is 2; func_80031BEC), puts pos.y on the ground height
- * (func_80048E6C), copies pos into f1C/f20/f24 and moves by f44 (func_8002FEA4). Sets f08 to 1 when pos is within 0x29 of f364 on x and of
- * f366 on z, or when the word at +0x360 is non-zero, or when the player is inside func_80108CAC's 0x64 box of the record. */
-void func_801080C0(StgRec *r) {
+/* Steers toward the waypoint and follows ground height. Advances when
+ * it reaches the waypoint, nears the player or receives a movement status. */
+void St19_steer_actor_toward_waypoint(StgRec *actor) {
     SVECTOR target;
-    u8 *sub = (u8 *)r + 0x348; /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgTail107DD4 *tail = (StgTail107DD4 *)((u8 *)actor + 0x348); /* PS1-layout */
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
     s16 turn_rate = 0x20; /* matching form: widening to s32 changes 2 listing lines (the narrowing of the limit argument) */
     s32 dx;
     s32 dz;
-    s16 a; /* matching form: the halfword position copies; widening a changes 8 listing lines */
-    s16 b; /* matching form: the halfword target copies; widening b changes 14 listing lines */
+    s16 position_axis; /* matching form: the halfword position copies; widening position_axis changes 8 listing lines */
+    s16 target_axis; /* matching form: the halfword target copies; widening target_axis changes 14 listing lines */
 
-    if (*(u8 *)&r->fAC == 2) { /* the original loads fAC unsigned (lbu) */
+    if ((u8)actor->fAC == 2) { /* the original loads fAC unsigned (lbu) */
         turn_rate = 0xC8;
     }
-    target.vx = r->f364;
-    target.vz = r->f366;
-    r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, &target, r->f56, turn_rate)) & 0xFFF;
-    r->pos.y = func_80048E6C((u8 *)r);
-    r->f1C = (u32)(s32)r->pos.x << 0x10;
-    r->f20 = (u32)(s32)r->pos.y << 0x10;
-    r->f24 = (u32)(s32)r->pos.z << 0x10;
-    func_8002FEA4((u8 *)r, r->f44, 0, 0);
-    a = r->pos.x;
-    b = r->f364;
-    dx = a - b;
-    if ((dx >= 0) ? (dx < 0x29) : ((b - a) < 0x29)) {
-        a = r->pos.z;
-        b = *(s16 *)(sub + 0x1E); /* PS1-layout */
-        dz = a - b;
-        if ((dz >= 0) ? (dz < 0x29) : ((b - a) < 0x29)) {
-            r->f08 = 1;
+    target.vx = actor->f364;
+    target.vz = actor->f366;
+    actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, &target, actor->f56, turn_rate)) & 0xFFF;
+    actor->pos.y = func_80048E6C((u8 *)actor);
+    actor->f1C = (u32)(s32)actor->pos.x << 0x10;
+    actor->f20 = (u32)(s32)actor->pos.y << 0x10;
+    actor->f24 = (u32)(s32)actor->pos.z << 0x10;
+    func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
+    position_axis = actor->pos.x;
+    target_axis = actor->f364;
+    dx = position_axis - target_axis;
+    if ((dx >= 0) ? (dx < 0x29) : ((target_axis - position_axis) < 0x29)) {
+        position_axis = actor->pos.z;
+        target_axis = tail->target_z;
+        dz = position_axis - target_axis;
+        if ((dz >= 0) ? (dz < 0x29) : ((target_axis - position_axis) < 0x29)) {
+            actor->f08 = 1;
         }
     }
     /* matching form: the test consumes the low byte of the result (& 0xFF); without the mask the function shrinks 432 to 428 B */
-    if ((*(s32 *)(sub + 0x18) != 0) /* PS1-layout: a word over f360 and f362 */ || (func_80108CAC(pl->pos, r->pos, 0x64, 0x64) & 0xFF)) {
-        r->f08 = 1;
+    if (tail->status != 0 || (func_80108CAC(player->pos, actor->pos, 0x64, 0x64) & 0xFF)) {
+        actor->f08 = 1;
     }
 }
 
-/* Puts pos.y on the ground height, copies pos into f1C/f20/f24 and moves by f44 (func_8002FEA4). Counts f35E down by 1 (16-bit). Sets
- * f08 to 1 when it reaches 0, or when the word at +0x360 is non-zero, or when the player is inside func_80108CAC's 0x64 box of the record. */
-void func_80108270(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u16 n; /* matching form: a wider n changes one listing line (the 16-bit narrowing of the decrement) */
+/* Follows the ground while counting down. Advances on expiry,
+ * movement status or player proximity. */
+void St19_step_actor_ground_countdown(StgRec *actor) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    u16 countdown; /* matching form: widening changes eight instructions and shrinks the function by four bytes */
 
-    r->pos.y = func_80048E6C((u8 *)r);
-    r->f1C = (u32)(s32)r->pos.x << 0x10;
-    r->f20 = (u32)(s32)r->pos.y << 0x10;
-    r->f24 = (u32)(s32)r->pos.z << 0x10;
-    func_8002FEA4((u8 *)r, r->f44, 0, 0);
-    n = r->f35E - 1;
-    r->f35E = n;
-    if (!(n & 0xFFFF)) {
-        r->f08 = 1;
+    actor->pos.y = func_80048E6C((u8 *)actor);
+    actor->f1C = (u32)(s32)actor->pos.x << 0x10;
+    actor->f20 = (u32)(s32)actor->pos.y << 0x10;
+    actor->f24 = (u32)(s32)actor->pos.z << 0x10;
+    func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
+    countdown = actor->f35E - 1;
+    actor->f35E = countdown;
+    if (countdown == 0) {
+        actor->f08 = 1;
     }
     /* matching form: the test consumes the low byte of the result (& 0xFF); without the mask the function shrinks 260 to 256 B */
-    if ((*(s32 *)((u8 *)r + 0x360) != 0) /* PS1-layout: a word over f360 and f362 */ || (func_80108CAC(pl->pos, r->pos, 0x64, 0x64) & 0xFF)) {
-        r->f08 = 1;
+    if (((StgTail107DD4 *)((u8 *)actor + 0x348))->status != 0 /* PS1-layout: actor tail starts at +0x348 */ || (func_80108CAC(player->pos, actor->pos, 0x64, 0x64) & 0xFF)) {
+        actor->f08 = 1;
     }
 }
 
@@ -862,14 +863,15 @@ void func_80109874(StgRec *arg0);
  * func_8002F9C4, copies pos to +0xAC and to the fixed-point words, copies fix and pos to fix2
  * and pos2, fills the trail slots at +0xD4..+0xEC (each from the one before), sets fB4 to
  * 0x808080, adds 1 to f08, loads f0B from a row byte, calls func_80109874 and then the handler
- * D_8011802C[D_80117F14 row byte](rec). */
-void func_80108F5C(StgRec *r) {
+ * D_8011802C[D_80117F14 row byte](rec).
+ * Slot 0 of the homing projectile's state table (by f08) D_8011804C. */
+void Stg_homing_shot_init(StgRec *r) {
     SVECTOR sv;
     VECTOR dir;
     VECTOR out;
     s32 tv;
     s32 m; /* the sign-extended copy of tv, a separate s32 local: an s16 local gets another register */
-    /* unused frame slot shared with the sibling functions st06:func_8011B5F0, st0b:func_8010E8DC, st10:func_80109AA8 (in other stage overlays): the same 104 B frame, registers saved at sp+88/92/96/100, unused local area sp+36..39 */
+    /* unused frame slot shared with the sibling functions st06:Stg_homing_shot_init, st0b:Stg_homing_shot_init, st10:Stg_homing_shot_init (in other stage overlays): the same 104 B frame, registers saved at sp+88/92/96/100, unused local area sp+36..39 */
     s32 pad[8]; /* unused: the original frame is 0x20 bytes larger */
 
     STG_SET_HALF_PAIR(r->fBC, r->fBE, 0, 0);
@@ -936,8 +938,9 @@ extern u32 D_8011803C[];
  * normalised (VectorNormalS) and the heading at +0xCC is turned toward it by Math_steer_direction with the row's two limits; the velocity f44..f48 is that heading times the speed f6E
  * (>> 4), the speed grows by the row's step up to its limit, the fixed position moves by the velocity (<< 8) and the halfword position is copied from it. Then the rotation and
  * the collision primitive are updated and the row's per-frame handler (D_80118034) runs. When f0B runs out it runs the end handler and frees the object. The projectile is
- * unidentified, so it keeps its address name. */
-void func_80109304(StgRec *proj) {
+ * unidentified; the name says what the step does.
+ * Slot 1 of the homing projectile's state table (by f08) D_8011804C, after Stg_homing_shot_init. */
+void Stg_homing_shot_step(StgRec *proj) {
     SVECTOR heading;
     SVECTOR dir;
     s32 to_target[3];
@@ -1152,8 +1155,9 @@ extern u8 D_80118065[11];
 /* Sets up the effect record that st05's func_801204C4 steps from its table st05's D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
  * texture bytes: 0x40 / 0x80, or the first pair of D_80118058 (flag 8 clear) / D_80118064 with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
  * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when func_80049C24 returns nonzero, else to the next one.
- * The same function as st05's func_80120560 (identical asm: tools/families.py). */
-void func_80109BB4(StgRec *r) {
+ * The same function as st05's Stg_sprite_drop_init (identical asm: tools/families.py).
+ * Slot 0 of the sprite drop's state table (by f08) D_80118070. */
+void Stg_sprite_drop_init(StgRec *r) {
     u32 flags;
 
     r->f00 |= 0x22;
@@ -1219,8 +1223,9 @@ extern u8 D_80118065[11]; /* the odd bytes of D_80118064 */
 
 /* A short-lived moving piece: animates (the +0x9A cycle, or texture bytes from D_80118058/D_80118064 and
  * func_8002CA10), moves until it times out or lands (func_800318D8), enters the near-object table
- * (func_800341BC) and probes for hits (func_80049C24); a hit advances its state. */
-void func_80109D78(StgRec *rec) {
+ * (func_800341BC) and probes for hits (func_80049C24); a hit advances its state.
+ * Slot 1 of the sprite drop's state table (by f08) D_80118070. */
+void Stg_sprite_drop_step(StgRec *rec) {
     s32 res;
     s32 idx;
     u32 bits;
@@ -1284,8 +1289,9 @@ void func_8010A04C(StgRec *arg0, StgFx *arg1);
 void func_8010A08C(StgRec *arg0, StgFx *arg1);
 /* Takes a record from func_80031618. When one comes back, calls func_8010A04C if f0F has mask 1
  * and func_8010A08C otherwise, and clears f00 either way. When none comes back only f00 is
- * cleared. Ends with func_800318D8 on this record in every case. */
-void func_80109FE0(StgRec *r) {
+ * cleared. Ends with func_800318D8 on this record in every case.
+ * Slot 2 of the sprite drop's state table (by f08) D_80118070. */
+void Stg_sprite_drop_end(StgRec *r) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
@@ -1856,8 +1862,9 @@ s32 func_80031198(SVECTOR *a, SVECTOR *b);
 extern u8 D_801181A0[];
 /* Sets f56 to func_80031198 of pos and the point D_801181A0[idx] (8 bytes each, idx the byte at
  * +0xEC), masked with 0xFFF, and the byte at +9 to 1. The words at +0xDC and +0xE0 both get
- * func_800302E4 of the points idx - 1 and idx. */
-void func_8010B474(StgRec *r) {
+ * func_800302E4 of the points idx - 1 and idx.
+ * Slot 0 of the route actor's mode table D_8011817C (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_aim_point(StgRec *r) {
     s32 off;
     s32 val;
 
@@ -1877,8 +1884,9 @@ void func_8010BD20(StgMove *arg0);
  * sound 0x180 and returns. Otherwise it sets the byte at +9 to 2, the halfword at +0xE4 to the
  * func_80031198 angle to the next point (& 0xFFF), the halfword at +0xE6 to the absolute
  * difference from f56 (& 0xFFF, replaced by 0x1000 minus it when 0x800 or more) and the halfword
- * at +0xE8 to half of that. */
-void func_8010B4EC(StgRec *r) {
+ * at +0xE8 to half of that.
+ * Slot 1 of the route actor's mode table D_8011817C (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_walk_to_point(StgRec *r) {
     s32 ang;
     s16 spd;
     s16 adiff;
@@ -1931,10 +1939,10 @@ typedef struct {
 } St19Route;
 PS1_LAYOUT(St19Route, 0x22);
 
-void func_8010B7F4(StgRec *obj);
+void Stg_route_point_event(StgRec *obj);
 
 /* Turns f56 by 0x14 per call toward the route heading (the shorter way round: a gap of 0x800 or more flips the direction); once it
- * passes or reaches the heading it snaps to it, sets f09 = 3 and calls func_8010B7F4. Then f44 -= f4C or += f4C (by f1A vs f1C),
+ * passes or reaches the heading it snaps to it, sets f09 = 3 and calls Stg_route_point_event. Then f44 -= f4C or += f4C (by f1A vs f1C),
  * func_8002FEA4, func_8010BD20 and the new heading from func_80031198 against route point D_801181A0[point]. */
 void Stg_route_turn_advance(StgRec *rec) {
     St19Route *route = (St19Route *)((u8 *)rec + 0xCC); /* PS1-layout */
@@ -1968,7 +1976,7 @@ void Stg_route_turn_advance(StgRec *rec) {
     }
     rec->f56 = heading;
     rec->f09 = 3;
-    func_8010B7F4(rec);
+    Stg_route_point_event(rec);
 move:
     if (route->f1A > route->f1C) {
         rec->f44 = rec->f44 - rec->f4C;

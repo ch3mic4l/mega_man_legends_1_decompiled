@@ -959,7 +959,7 @@ extern u8 D_8011DEE4[];
  * It also records the scratchpad byte in the per-slot stage table. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: The scratchpad-driven slot writes use signed indices through split table symbols. */
-void func_80105870(StgRec *actor) {
+void St09_init_ground_offset_actor(StgRec *actor) {
     s32 hit_points;
 
     actor->f54 = 0;
@@ -997,5 +997,5 @@ void func_80105870(StgRec *actor) {
     actor->f15E = 0x4210;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80103E80", func_80105870);
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80103E80", St09_init_ground_offset_actor);
 #endif

@@ -1458,18 +1458,18 @@ void func_8010BA40(StgRec *obj, s32 slot, s32 angle_idx) {
     }
 }
 
-void func_8010BC84(StgRec *r, s32 v);
+void St17_spawn_at_actor_point_5(StgRec *actor, s32 placement);
 
-/* Count down sub-record f04 and periodically call func_8010BC84 for two indices,
+/* Count down sub-record f04 and periodically call St17_spawn_at_actor_point_5 for two indices,
  * advance f06 modulo four and play sound 0x1A9. The object kind is unknown. */
 void func_8010BC00(StgRec *obj) {
     StgTabRec *tab = (StgTabRec *)obj->f4E0; /* PS1-layout */
 
     if (tab->f04 == 0) {
         tab->f04 = 2;
-        func_8010BC84(obj, tab->f06);
-        func_8010BC84(obj, tab->f06 + 4);
-        tab->f06 = (((u16)tab->f06) + 1) & 3;
+        St17_spawn_at_actor_point_5(obj, tab->f06);
+        St17_spawn_at_actor_point_5(obj, tab->f06 + 4);
+        tab->f06 = (tab->f06 + 1) & 3;
         func_8001A008(0x1A9, 0, 0);
         return;
     }
@@ -1484,36 +1484,35 @@ extern u16 D_8011BD94[4];
 extern s16 D_8011BD9C[8];
 extern u16 D_8011BDAC[8];
 
-/* Spawns a moving record from the func_80031518 pool at the f180[5] point of r, aimed along
- * f56 turned by a random D_8011BD9C spread (Offset_rotate_y, func_80030150), with v picking
- * its height and placement (func_8002FFC4). Called in pairs by func_8010BC00; writes only
- * the new record, nothing when the pool is empty. */
-void func_8010BC84(StgRec *r, s32 v) {
-    s32 offs[4];
-    s16 pt[4]; /* the fourth halfword is the pad of the 8-byte position pair; it fills the frame */
-    StgRec *o;
+/* Spawns a moving record at actor point 5. The placement index selects
+ * the offset and the height. The actor heading and a random spread
+ * determine the horizontal velocity. */
+void St17_spawn_at_actor_point_5(StgRec *actor, s32 placement) {
+    StgPos32Arr offset;
+    StgPosArr velocity;
+    StgRec *spawned;
 
-    Offset_rotate_y(offs, (r->f56 + D_8011BD9C[rand() & 7]) & 0xFFF, 0x400, 0, 0);
-    func_80030150(offs, pt);
-    o = (StgRec *)func_80031518();
-    if (o != NULL) {
-        o->f00 = 3;
-        o->f02 = 1;
-        o->f04 = 0;
-        o->f0F = 4;
-        o->pos.x = r->f180[5].vx;
-        o->pos.y = r->f180[5].vy - D_8011BD94[v & 3];
-        o->pos.z = r->f180[5].vz;
-        o->f1C = (u32)(s32)o->pos.x << 0x10;
-        o->f20 = (u32)(s32)o->pos.y << 0x10;
-        o->f24 = (u32)(s32)o->pos.z << 0x10;
-        func_8002FFC4((s16 *)&o->pos, (s32 *)((u8 *)o + 0x1C) /* PS1-layout */, r->f56, D_8011BD74[v * 2], 0, D_8011BD76[v * 2]);
-        o->f44 = (u32)(u16)pt[0] << 8;
-        o->f46 = D_8011BDAC[rand() & 7];
-        o->f48 = (u32)(u16)pt[2] << 8;
-        o->f4C = 0;
-        o->f4E = 0;
-        o->f50 = 0;
+    Offset_rotate_y(offset.values, (actor->f56 + D_8011BD9C[rand() & 7]) & 0xFFF, 0x400, 0, 0);
+    func_80030150(offset.values, velocity.values);
+    spawned = (StgRec *)func_80031518();
+    if (spawned != NULL) {
+        spawned->f00 = 3;
+        spawned->f02 = 1;
+        spawned->f04 = 0;
+        spawned->f0F = 4;
+        spawned->pos.x = actor->f180[5].vx;
+        spawned->pos.y = actor->f180[5].vy - D_8011BD94[placement & 3];
+        spawned->pos.z = actor->f180[5].vz;
+        spawned->f1C = (u32)(s32)spawned->pos.x << 0x10;
+        spawned->f20 = (u32)(s32)spawned->pos.y << 0x10;
+        spawned->f24 = (u32)(s32)spawned->pos.z << 0x10;
+        func_8002FFC4(((StgMotionArr *)spawned)->pos.values, ((StgMotionArr *)spawned)->fix.values, actor->f56, D_8011BD74[placement * 2], 0, D_8011BD76[placement * 2]);
+        spawned->f44 = (u32)(u16)velocity.point.x << 8;
+        spawned->f46 = D_8011BDAC[rand() & 7];
+        spawned->f48 = (u32)(u16)velocity.point.z << 8;
+        spawned->f4C = 0;
+        spawned->f4E = 0;
+        spawned->f50 = 0;
     }
 }
 
@@ -1606,80 +1605,78 @@ void func_8010C014(StgRec *obj, StgRec *unused_1, u32 *sub) {
 
 void func_8003187C(u8 *arg0);
 
-/* Step f09 using the supplied scene state and counter, releasing the sub-record
- * object through func_8003187C between scene transitions. The object kind is unknown. */
-void func_8010C0C0(StgRec *obj, StgRec *scene, u32 *sub) {
-    switch (obj->f09) {
+/* Moves the actor after scene tick 0x3C. Releases its linked object
+ * as scene phase 1 starts and advances the actor at scene phase 5. */
+void St17_step_scene_actor_approach(StgRec *actor, StgRec *scene, u32 *work) {
+    switch (actor->f09) {
     case 0:
         if (scene->f09 == 0 && scene->f10 >= 0x3C) {
-            func_8002FEA4((u8 *)obj, 0x100, 0, 0);
+            func_8002FEA4((u8 *)actor, 0x100, 0, 0);
             return;
         }
         if (scene->f09 == 1) {
             if (scene->f10 != 1) {
                 return;
             }
-            obj->f09 += 1;
+            actor->f09 += 1;
             return;
         }
         return;
     case 1:
-        func_8003187C(PS1_P(u8, *sub));
-        obj->f09 += 1;
+        func_8003187C(PS1_P(u8, *work));
+        actor->f09 += 1;
         return;
     case 2:
         if (scene->f09 == 5) {
-            obj->f09 = 0;
-            obj->f08 += 1;
+            actor->f09 = 0;
+            actor->f08 += 1;
         }
         break;
     }
 }
 
-/* Step table on f09 of a stage object, followed by a common move call: step 0 counts f0C up to 0x20, then clears it and goes to step 1;
- * step 1 sets fAC to 5 once f0C reaches 0x11 and, for 0x40 frames (f0C), lowers f44 and f46 by 0xC each frame, then goes to step 2;
- * step 2 sets fAC to 4, clears f0C and f0D, goes to step 3 and returns without moving; step 3 sets f46 to 0, or to -0x400 when
- * target->f10 is 0x97 or more. Unless it returned early, it ends with func_8002FEA4(obj, f44, f46, 0). Arguments: the object, and a
- * second record whose f10 is read (the table's third argument, the work area, is not used). What the objects are in the stage was not seen. */
-void func_8010C1C4(StgRec *obj, StgRec *target, u32 *work) {
-    switch (obj->f09) {
+/* Waits 0x20 ticks, then reduces the X and Y movement steps
+ * for 0x40 ticks. Switches animation before the descent at scene
+ * tick 0x97. */
+void St17_step_scene_actor_brake_and_descend(StgRec *actor, StgRec *scene, u32 *unused_work) {
+    switch (actor->f09) {
     case 0:
-        if (obj->f0C < 0x20) {
-            obj->f0C++;
+        if (actor->f0C < 0x20) {
+            actor->f0C++;
         } else {
-            obj->f0C = 0;
-            obj->f09++;
+            actor->f0C = 0;
+            actor->f09++;
         }
         break;
     case 1:
-        if (obj->f0C >= 0x11) {
-            obj->fAC = 5;
+        if (actor->f0C >= 0x11) {
+            actor->fAC = 5;
         }
-        if (obj->f0C < 0x40) {
-            obj->f44 -= 0xC;
-            obj->f46 -= 0xC;
-            obj->f0C++;
+        if (actor->f0C < 0x40) {
+            actor->f44 -= 0xC;
+            actor->f46 -= 0xC;
+            actor->f0C++;
         } else {
-            obj->f09++;
+            actor->f09++;
         }
         break;
     case 2:
-        obj->fAC = 4;
-        obj->f0C = 0;
-        obj->f0D = 0;
-        obj->f09++;
+        actor->fAC = 4;
+        actor->f0C = 0;
+        actor->f0D = 0;
+        actor->f09++;
         return;
     case 3:
-        if (target->f10 < 0x97) {
-            obj->f46 = 0;
+        if (scene->f10 < 0x97) {
+            actor->f46 = 0;
         } else {
-            obj->f46 = -0x400;
+            actor->f46 = -0x400;
         }
         break;
     default:
         return;
     }
-    func_8002FEA4((u8 *)obj, obj->f44, obj->f46, 0);
+    func_8002FEA4((u8 *)actor, actor->f44, actor->f46, 0);
 }
 
 /* Copy nine stored vectors beginning at object +0x188 to sub-record +4.
