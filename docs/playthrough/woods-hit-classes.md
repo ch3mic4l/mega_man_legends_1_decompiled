@@ -92,7 +92,7 @@ requirements, not proof that a chest is reachable before Woods.
 | 10 Grand Grenade | shl_0a `func_800D8E48` | 08; subsequent explosion uses main handler | 561 |
 | 11 Splash Mine | shl_0b `Shl_update_effect_contact`; main `func_800441CC` | 08 contact, 10 explosion | 558; already owned |
 | 12 Shield Arm | shl_0c `func_800D8D74` | 08+20, word `0x28000001` | 55C,55D |
-| 13 Shining Laser | shl_0d `func_800D8D08` | 08 | 569,56A,56B |
+| 13 Shining Laser | shl_0d `Shl_append_beam_segments` | 08 | 569,56A,56B |
 
 ## Literal queue-writer inventory
 
@@ -126,7 +126,7 @@ not evidence of an object available in the Woods arena.
 | `src/ovl/shl_0a/text.c` | `func_800D8E48` | `damage \| 0x88000000` |
 | `src/ovl/shl_0b/text.c` | `Shl_update_effect_contact` | `rec->tail.ending \| 0x08000000` |
 | `src/ovl/shl_0c/text.c` | `func_800D8D74` | `0x28000001` |
-| `src/ovl/shl_0d/text.c` | `func_800D8D08` | `beam->color \| 0x08000000` |
+| `src/ovl/shl_0d/text.c` | `Shl_append_beam_segments` | `beam->color \| 0x08000000` |
 | `src/ovl/st00/text_8010A9C8.c` | `func_8010F354` | `0x08000000` |
 | `src/ovl/st00/text_8010A9C8.c` | `func_8011032C` | `tail->f08 \| 0x09880000` |
 | `src/ovl/st05/text_8011A194.c` | `func_80120560` | `*(s8 *)&obj->f0E \| 0x08000000` |

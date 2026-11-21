@@ -713,7 +713,7 @@ void Cd_set_mode(u8 mode);
 void Cd_ring_read_start(s32 file);
 void Cd_request_finish(void);
 
-/* The near-object pair appender, recorded by shl_0d_func_800D8D08. */
+/* The near-object pair appender, recorded by shl_0d_Shl_append_beam_segments. */
 typedef s32 FtEffect430C(u8 *, s32, u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 extern FtEffect430C *ft_hook_func_8003430C;
 

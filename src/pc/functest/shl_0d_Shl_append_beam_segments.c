@@ -6,7 +6,7 @@
 #include "runtime.h"
 #include <string.h>
 
-void shl_0d__func_800D8D08(StgRec *rec);
+void shl_0d__Shl_append_beam_segments(StgRec *rec);
 #define REC 0x140000u
 #define SIZE 0x400u
 #define MAXCALL 32
@@ -57,7 +57,7 @@ static void model_call(unsigned index, unsigned hi, unsigned lo, unsigned *n) {
     putword(model + 0xCC + index * 8, 0);
     putword(model + 0xD0 + index * 8, 0);
 }
-void functest_shl_0d_func_800D8D08(void) {
+void functest_shl_0d_Shl_append_beam_segments(void) {
     u8 saved[SIZE];
     unsigned level, n, j, k;
     memcpy(saved, ps1ram + REC, SIZE);
@@ -73,7 +73,7 @@ void functest_shl_0d_func_800D8D08(void) {
         n = 0; ngot = 0;
         for (j = 0; j < (level >> 3); j++) model_call(j, (j * 8u | 6u) & 255u, (j * 8u | 1u) & 255u, &n);
         if ((level & 7u) && j < 8u) model_call(j, (j * 8u | (level & 7u)) & 255u, (j * 8u) & 0xF8u, &n);
-        shl_0d__func_800D8D08((StgRec *)(ps1ram + REC));
+        shl_0d__Shl_append_beam_segments((StgRec *)(ps1ram + REC));
         FT_CHECK(n == ngot);
         FT_CHECK(memcmp(want, got, n * sizeof(Call)) == 0);
         FT_CHECK(memcmp(model, ps1ram + REC, SIZE) == 0);
