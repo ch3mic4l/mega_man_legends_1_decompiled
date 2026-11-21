@@ -5924,7 +5924,7 @@ void func_80115570(StgRec *rec) {
     s32 k;
     u32 i;
     s8 f0F;
-    s8 d;
+    s32 d;
 
     t = (StgMove *)func_80036294(rec->f0C);
     base = (Stg115570Slot *)((u8 *)rec + 0x28); /* PS1-layout */
