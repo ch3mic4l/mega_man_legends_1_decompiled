@@ -365,7 +365,7 @@ extern u16 D_800C0D92[];      /* pad bits of the second PadState record (D_800C0
 extern s8 D_800987D4[];
 extern u32 Debug_exception_name_table[];      /* 16 PS1 addresses of the exception-code names */
 void func_80020A40(void);
-void func_80012988(u32 *cursor);
+void Debug_move_memory_cursor(u32 *cursor);
 void Debug_mem_view_draw(u32 addr, u32 mode);
 
 #define CRASH_POS(r) (((u32)(r).x << 3) | ((u32)(r).y << 12) | ((u32)(r).z << 17))
@@ -440,7 +440,7 @@ s32 Debug_draw_crash_screen(void) {
             memory_region ^= 1;
         }
         if (page != 0) {
-            func_80012988(&cursors[memory_region]);
+            Debug_move_memory_cursor(&cursors[memory_region]);
             Debug_mem_view_draw(cursors[memory_region], page - 1);
             continue;
         }
@@ -486,23 +486,23 @@ void Debug_install_crash_handler(void) {
     ExitCriticalSection();
 }
 
-/* Memory-viewer cursor: subtracts (mask 0x10) or adds (mask 0x40) 8 * step to the address *cursor, where the second pad's mask
- * 0x8000/0x4000/0x2000 picks step 0x10/0x100/0x1000 (else 1). The new address is kept only if it stays inside RAM (KSEG0 up to
- * PS1_KSEG0_CURSOR_LIMIT) or the scratchpad (up to PS1_SCRATCH_CURSOR_LIMIT), the region it started in; else *cursor is restored. */
-void func_80012988(u32 *cursor) {
-    u32 saved = *cursor;
+/* Moves the crash viewer's cursor by 8, 128, 2048 or 32768 bytes using controller 2.
+ * Up subtracts and down adds. Restore the old address if the move leaves
+ * the selected RAM or scratchpad viewing range. */
+void Debug_move_memory_cursor(u32 *cursor) {
+    u32 saved_address = *cursor;
     u32 step = 1;
     if (D_800C0D8E[0] & 0x8000) { step = 0x10; }
     if (D_800C0D8E[0] & 0x4000) { step = 0x100; }
     if (D_800C0D8E[0] & 0x2000) { step = 0x1000; }
-    if (D_800C0D8E[0] & 0x10) { *cursor = saved - (step << 3); }
+    if (D_800C0D8E[0] & 0x10) { *cursor = saved_address - (step << 3); }
     if (D_800C0D8E[0] & 0x40) { *cursor += step << 3; }
-    if (saved >= PS1_KSEG0_BASE) {
+    if (saved_address >= PS1_KSEG0_BASE) {
         if (*cursor >= PS1_KSEG0_BASE) { if (*cursor <= PS1_KSEG0_CURSOR_LIMIT) { return; } }
     } else {
         if (*cursor >= PS1_SCRATCH_BASE) { if (*cursor <= PS1_SCRATCH_CURSOR_LIMIT) { return; } }
     }
-    *cursor = saved;
+    *cursor = saved_address;
 }
 
 extern s8 D_800987D4[]; /* unsized, as in game_800485E4.c and game_8006259C.c */

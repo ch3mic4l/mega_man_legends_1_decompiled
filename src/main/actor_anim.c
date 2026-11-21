@@ -258,7 +258,7 @@ void Actor_anim_step_secondary(void *record, s32 mode_or_control, s32 control) {
     AnimEntry *entry;
     u32 entry_addr;
     u32 entry_or_expired;
-    /* unused frame slot shared with the sibling functions func_80012988, Sce_flag_test, Stage_copy_halfwords (in this unit): the same 8 B frame, registers saved at sp+none, unused local area sp+0..7 */
+    /* unused frame slot shared with the sibling functions Debug_move_memory_cursor, Sce_flag_test, Stage_copy_halfwords (in this unit): the same 8 B frame, registers saved at sp+none, unused local area sp+0..7 */
     u8 pad[8];
 
     entry_or_expired = actor->entry;

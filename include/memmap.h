@@ -44,7 +44,7 @@
 #define JOINTREC_A_END 0x800C4B00
 #define JOINTREC_B_END 0x800A4708
 
-/* the last word addresses func_80012988 accepts for its cursor: 0x80 bytes below the end of RAM, and the end of the scratchpad's first 0x380 bytes */
+/* the last word addresses Debug_move_memory_cursor accepts for its cursor: 0x80 bytes below the end of RAM, and the end of the scratchpad's first 0x380 bytes */
 #define PS1_KSEG0_CURSOR_LIMIT 0x801FFF80
 #define PS1_SCRATCH_CURSOR_LIMIT 0x1F800380
 
