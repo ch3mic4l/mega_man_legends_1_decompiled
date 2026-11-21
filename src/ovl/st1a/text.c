@@ -848,48 +848,44 @@ void func_80101BF0(StgRec *rec) {
     linked_motion->fix.z = (s32)((u32)next_z << 0x10);
 }
 
-/* When f10 == 0, sets f06 = 0. Then switches on f06. Case 0 calls func_8002EE90(0x156, 0x80)
- * and Cd_enqueue_2(0, 1, 0), ORs state with 0x80 and does f06 += 1. Case 1 calls
- * func_8001F580(0xBD, 1, 1), sets f05 = 2 and does f06 += 1. Case 2, when Cd_is_busy() == 0,
- * does f06 += 1. Case 3, when f10 >= 0x78, calls Cd_enqueue_4_id(0x20000018) and does f06 +=
- * 1. Case 4, when func_8001D878() != 0, sets f05 = 3 and f06 = 0, clears mask 0x80 of state
- * and calls func_8001F158(). */
-void func_80101C14(StgRec *rec) {
+/* Schedules the end of the scene's CD sequence and waits for it.
+ * Once ready, clears the input lock and ends the scene's CD operation. */
+void MainGate_cue_22_end_opening_load(StgRec *scene) {
     u8 next;
 
-    if (rec->f10 == 0) {
-        rec->f06 = 0;
+    if (scene->f10 == 0) {
+        scene->f06 = 0;
     }
-    switch (rec->f06) {
+    switch (scene->f06) {
     case 0:
         func_8002EE90(0x156, 0x80);
         Cd_enqueue_2(0, 1, 0);
-        next = rec->f06 + 1;
-        rec->state = rec->state | 0x80;
-        rec->f06 = next;
+        next = scene->f06 + 1;
+        scene->state = scene->state | 0x80;
+        scene->f06 = next;
         return;
     case 1:
         func_8001F580(0xBD, 1, 1);
-        rec->f05 = 2;
-        rec->f06 = rec->f06 + 1;
+        scene->f05 = 2;
+        scene->f06 = scene->f06 + 1;
         return;
     case 2:
         if (Cd_is_busy() != 0) {
             return;
         }
-        rec->f06 = rec->f06 + 1;
+        scene->f06 = scene->f06 + 1;
         return;
     case 3:
-        if (rec->f10 >= 0x78) {
+        if (scene->f10 >= 0x78) {
             Cd_enqueue_4_id(0x20000018);
-            rec->f06 = rec->f06 + 1;
+            scene->f06 = scene->f06 + 1;
         }
         return;
     case 4:
         if (func_8001D878() != 0) {
-            rec->f05 = 3;
-            rec->f06 = 0;
-            rec->state = rec->state & 0x7F;
+            scene->f05 = 3;
+            scene->f06 = 0;
+            scene->state = scene->state & 0x7F;
             func_8001F158();
         }
         break;
@@ -1361,39 +1357,36 @@ void func_8010282C(StgRec *rec, s32 effect_variant) {
     }
 }
 
-/* Switches on f06. Case 0 calls Cd_enqueue_6(0x13), ORs D_801396FC with 0x80 and does f05 += 1
- * and f06 += 1. Case 1, when Cd_is_busy() == 0, clears mask 0x80 of D_801396FC and does f05 +=
- * 1 and f06 += 1. Case 2, when f10 >= 0xB4, calls Cd_enqueue_4_id(0x2001001F), ORs D_801396FC
- * with 0x80 and does f05 -= 1 and f06 += 1. Case 3, when func_8001D878() != 0, clears mask
- * 0x80 of D_801396FC, sets f06 = 0, does f05 += 1 and calls func_8001F158(). */
-void func_8010288C(StgRec *rec) {
-    switch (rec->f06) {
+/* Schedules the opening CD requests and tracks the load flag.
+ * At frame 0xB4, queues resource 0x2001001F and waits for completion. */
+void MainGate_arena_cue_00_load_scene_data(StgRec *scene) {
+    switch (scene->f06) {
     case 0:
         Cd_enqueue_6(0x13);
         D_801396FC |= 0x80;
-        rec->f05 = rec->f05 + 1;
-        rec->f06 = rec->f06 + 1;
+        scene->f05 = scene->f05 + 1;
+        scene->f06 = scene->f06 + 1;
         return;
     case 1:
         if (Cd_is_busy() == 0) {
             D_801396FC &= ~0x80;
-            rec->f05 = rec->f05 + 1;
-            rec->f06 = rec->f06 + 1;
+            scene->f05 = scene->f05 + 1;
+            scene->f06 = scene->f06 + 1;
         }
         return;
     case 2:
-        if (rec->f10 >= 0xB4) {
+        if (scene->f10 >= 0xB4) {
             Cd_enqueue_4_id(0x2001001F);
             D_801396FC |= 0x80;
-            rec->f05 = rec->f05 - 1;
-            rec->f06 = rec->f06 + 1;
+            scene->f05 = scene->f05 - 1;
+            scene->f06 = scene->f06 + 1;
         }
         break;
     case 3:
         if (func_8001D878() != 0) {
             D_801396FC &= ~0x80;
-            rec->f06 = 0;
-            rec->f05 = rec->f05 + 1;
+            scene->f06 = 0;
+            scene->f05 = scene->f05 + 1;
             func_8001F158();
         }
         break;
@@ -1427,55 +1420,51 @@ void func_80102A50(StgRec *rec) {
     }
 }
 
-/* Switches on f10. Case 0 makes two func_80031734() objects (each when non-NULL, with f02 =
- * 0x37, f03 = i + 4, f38 = (i * 0x400 - 0x200, -0xC0, -0x300), f00 ORed with 1), sets the
- * player's kind = 3, f09 = 1, saved position (0, -0xC1, 0x898), rotation (0, 0x800, 0) and fix
- * (position << 16 per axis), f448 = 0x84, f76 and f74 = 0, ORs f00 with 3 and fBD with 0x10,
- * then calls func_80102470(0) and func_80102438(0). Case 0x50 calls func_80102438(3) and sets
- * f448 = 0x85. After the switch it always calls func_801024A8(). */
-void func_80102A9C(StgRec *rec) {
-    PL_WORK *pl;
-    s32 i;
-    StgRec *o;
+/* Places the player and two kind-0x37 effects for the arena intro.
+ * Switches the player's cue and sequence at frame 0x50. */
+void MainGate_arena_cue_03_place_player_and_effects(StgRec *scene) {
+    PL_WORK *player;
+    s32 slot;
+    StgRec *effect;
 
-    pl = (PL_WORK *)D_800B51B0;
-    switch (rec->f10) {
+    player = (PL_WORK *)D_800B51B0;
+    switch (scene->f10) {
     case 0x0:
-        i = 0;
+        slot = 0;
         do {
-            o = (StgRec *)func_80031734();
-            if (o != NULL) {
-                o->f02 = 0x37;
-                o->f03 = i + 4;
-                o->f38.x = i * 0x400 - 0x200;
-                o->f38.y = -0xC0;
-                o->f38.z = -0x300;
-                o->f00 |= 1;
+            effect = (StgRec *)func_80031734();
+            if (effect != NULL) {
+                effect->f02 = 0x37;
+                effect->f03 = slot + 4;
+                effect->f38.x = slot * 0x400 - 0x200;
+                effect->f38.y = -0xC0;
+                effect->f38.z = -0x300;
+                effect->f00 |= 1;
             }
-            i += 1;
-        } while (i < 2);
-        pl->kind = 3;
-        pl->f09 = 1;
-        pl->savedPos.y = -0xC1;
-        pl->savedPos.z = 0x898;
-        pl->savedRot.y = 0x800;
-        pl->f448 = 0x84;
-        pl->savedPos.x = 0;
-        pl->savedRot.x = 0;
-        pl->savedRot.z = 0;
-        pl->f76 = 0;
-        pl->f74 = 0;
-        pl->f00 |= 3;
-        pl->fBD |= 0x10;
-        pl->savedFix.x = (s32)((u32)pl->savedPos.x << 0x10);
-        pl->savedFix.y = (s32)((u32)pl->savedPos.y << 0x10);
-        pl->savedFix.z = (s32)((u32)pl->savedPos.z << 0x10);
+            slot += 1;
+        } while (slot < 2);
+        player->kind = 3;
+        player->f09 = 1;
+        player->savedPos.y = -0xC1;
+        player->savedPos.z = 0x898;
+        player->savedRot.y = 0x800;
+        player->f448 = 0x84;
+        player->savedPos.x = 0;
+        player->savedRot.x = 0;
+        player->savedRot.z = 0;
+        player->f76 = 0;
+        player->f74 = 0;
+        player->f00 |= 3;
+        player->fBD |= 0x10;
+        player->savedFix.x = (s32)((u32)player->savedPos.x << 0x10);
+        player->savedFix.y = (s32)((u32)player->savedPos.y << 0x10);
+        player->savedFix.z = (s32)((u32)player->savedPos.z << 0x10);
         func_80102470(0);
         func_80102438(0);
         break;
     case 0x50:
         func_80102438(3);
-        pl->f448 = 0x85;
+        player->f448 = 0x85;
         break;
     }
     func_801024A8();
@@ -1766,21 +1755,16 @@ void func_801033FC(StgRec *rec) {
     }
 }
 
-/* Switches on the TitleCtl sub. Case 0 calls func_8001A008(0x2E, 1, 0), clears mask 0x02 of
- * the player's f00, calls func_8002EE90(0x17E, 0x80), func_8001E6C0(0, 0, 0), func_80102590(2)
- * and func_8001F1DC(), sets D_800BC7F0 to the address of D_8012F894, cb to the address of
- * D_8012FE48 and f0C = 0, calls func_8001EAE8(D_8012F7A4) and
- * does sub += 1. Case 1, when func_80042238(player) != 0, calls func_8002EE90(0x100, 0x80) and
- * does sub += 1. Case 2 sets D_801396FC = 0, sub = 0, f06 = 0 and the byte after f06 = 0, and
- * does state += 1. After the switch it always calls func_8001EC0C() and func_8001F070(). */
-void func_80103448(StgRec *h) {
-    TitleCtl *controller = (TitleCtl *)h; /* PS1-layout: the title controller record */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Installs the arena intro callbacks and waits for player readiness.
+ * Clears the controller timers and advances to its input handler. */
+void MainGate_setup_arena_intro(StgRec *record) {
+    TitleCtl *controller = (TitleCtl *)record; /* PS1-layout: the title controller record */
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
     switch (controller->sub) {
     case 0:
         func_8001A008(0x2E, 1, 0);
-        pl->f00 &= 0xFD;
+        player->f00 &= 0xFD;
         func_8002EE90(0x17E, 0x80);
         func_8001E6C0(0, 0, 0);
         func_80102590(2);
@@ -1792,7 +1776,7 @@ void func_80103448(StgRec *h) {
         controller->sub++;
         break;
     case 1:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (func_80042238((u8 *)player) != 0) {
             func_8002EE90(0x100, 0x80);
             controller->sub++;
         }
@@ -1814,34 +1798,34 @@ void func_80103448(StgRec *h) {
  * state 0 of the next mode (f04 + 1); func_8001EC0C runs either way. State 1 only runs the handler, then func_8001EC0C. State 2: while f08 is
  * not 0xFF it runs the handler and makes the same test and mode change (without setting mask 0x02); once f08 is 0xFF it goes to the next mode
  * at once; func_8001EC0C runs either way. After the switch a nonzero func_8001DE84() sets mask 0x01 of the word, then func_8001F070 runs. */
-void func_8010358C(StgRec *rec) {
-    switch (rec->f05) {
+void MainGate_step_arena_intro_input(StgRec *scene) {
+    switch (scene->f05) {
     case 0:
-        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)rec)->fA4)[1])(rec);
+        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->fA4)[1])(scene);
         if (!(D_801396FC & 0x80) && (D_801396FC & 1)) {
             D_801396FC |= 2;
             func_80017C30(8);
-            rec->f05 = 0;
-            rec->f04++;
+            scene->f05 = 0;
+            scene->f04++;
         }
         func_8001EC0C();
         break;
     case 1:
-        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)rec)->fA4)[1])(rec);
+        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->fA4)[1])(scene);
         func_8001EC0C();
         break;
     case 2:
         /* the fade and mode step written out in each arm: cc1 cross-jumps the copies into one tail (the asm branches into it) */
-        if (rec->f08 != 0xFF) {
-            PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)rec)->fA4)[1])(rec);
+        if (scene->f08 != 0xFF) {
+            PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->fA4)[1])(scene);
             if (!(D_801396FC & 0x80) && (D_801396FC & 1)) {
                 func_80017C30(8);
-                rec->f05 = 0;
-                rec->f04++;
+                scene->f05 = 0;
+                scene->f04++;
             }
         } else {
-            rec->f05 = 0;
-            rec->f04++;
+            scene->f05 = 0;
+            scene->f04++;
         }
         func_8001EC0C();
         break;

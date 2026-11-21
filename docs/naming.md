@@ -592,6 +592,13 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1a:func_801031C8` (proposed) | `MainGate_arena_cue_0E_release_actors_and_reset_view` | func | Behaviour (m7-stgsingle2 r1). `D_8012FE48` cue 0x0E releases the six linked actors and resets the camera and lighting. Raw loads from +0x38 and +0x3C read words over the position fields. |
+| `st1a:func_80101954` (proposed) | `MainGate_cue_1B_spawn_linked_particles` | func | Behaviour (m7-stgsingle2 r1). `D_8012F580` cue 0x1B spawns three effects from each record pointer at +0x5C..+0x68, then runs the screen flash. The pointer table is overlaid on different fields in `StgRec`. |
+| `st1a 0x80102A9C` | `MainGate_arena_cue_03_place_player_and_effects` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_8012FE48` cue 3. Spawns the two variants at X ±0x200, sets the saved player pose, and selects sequence 3 at frame 0x50. |
+| `st1a 0x8010358C` | `MainGate_step_arena_intro_input` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_8012FED8[1]`. Runs the intro callback and queues fade 8 when skip is latched and CD reads permit it. |
+| `st1a 0x8010288C` | `MainGate_arena_cue_00_load_scene_data` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_8012FE48` cue 0. Starts with `Cd_enqueue_6(0x13)` and updates bit 0x80 in `D_801396FC` while busy. |
+| `st1a 0x80103448` | `MainGate_setup_arena_intro` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_8012FED8[0]`; installs `D_8012FE48` and passes `D_8012F7A4` to `func_8001EAE8`. |
+| `st1a 0x80101C14` | `MainGate_cue_22_end_opening_load` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_8012F580` cue 0x22. Plays sequence 0xBD, queues `0x20000018` at frame 0x78 and clears the high state bit after polling `func_8001D878`. |
 | `st1a 0x80106278` | `MainGate_cue_15_reset_player_sequence` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80131270` row 0x15 at 0x8013131C; sets the saved pose and selects pair 4 before sending successive sequence cues. |
 | `st1a 0x801069CC` | `MainGate_cue_1E_release_linked_actors` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80131270` row 0x1E at 0x80131364; clears `f28` and `f2C` after freeing the records, then starts sequences 6 and 8. |
 | `st1a 0x80105C10` | `MainGate_cue_0C_select_player_sequences` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80131270` row 0x0C at 0x801312D4; updates the player cue byte and calls the two `Stg_sequence_pair_select_*` helpers. |
