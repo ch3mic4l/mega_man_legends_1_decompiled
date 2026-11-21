@@ -716,81 +716,79 @@ void func_80113548(StgRec *r) {
     }
 }
 
-/* Stage-object handler (handler-table caller not visible in C): on the first
- * frame (state 0) sets the animation via func_800322A8 and sub-record 0x4E0 to
- * entry 0x14, clears f0D and advances state; then, by scene timer D_800C4C58
- * (0x1E, 0x87, 0x8C/0x96), switches the sub-record to entry 0x15/0x16/0x17. */
-void func_801135FC(StgRec *rec) {
-    St19Rec14 *sub;
+/* Starts clip 8 and script 0x14. Selects script cues 0x15, 0x16 and 0x17 at
+ * scene counts 0x1E, 0x87 and 0x8C or 0x96. */
+void St19_step_actor_clip_08_script_cues(StgRec *actor) {
+    St19Rec14 *cursor;
 
-    sub = (St19Rec14 *)rec->f4E0;
-    if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 8, 0);
-        func_801139E4(rec, sub, 0x14);
-        rec->f0D = 0;
-        rec->state++;
+    cursor = (St19Rec14 *)actor->f4E0;
+    if (actor->state == 0) {
+        func_800322A8((u8 *)actor, 8, 0);
+        func_801139E4(actor, cursor, 0x14);
+        actor->f0D = 0;
+        actor->state++;
     }
     switch (D_800C4C58) {
     case 0x1E:
-        func_801139E4(rec, sub, 0x15);
+        func_801139E4(actor, cursor, 0x15);
         break;
     case 0x87:
-        func_801139E4(rec, sub, 0x16);
+        func_801139E4(actor, cursor, 0x16);
         break;
     case 0x8C:
     case 0x96:
-        func_801139E4(rec, sub, 0x17);
+        func_801139E4(actor, cursor, 0x17);
         break;
     }
 }
 
-/* If state == 0: pos.z = 0x12C, f0D = 0, state++. */
-void func_801136DC(StgRec *r) {
-    if (r->state == 0) {
-        r->pos.z = 0x12C;
-        r->f0D = 0;
-        r->state += 1;
+/* Sets the script actor's starting Z and clears its alternate animation flag. */
+void St19_place_script_actor_at_z_300(StgRec *actor) {
+    if (actor->state == 0) {
+        actor->pos.z = 0x12C;
+        actor->f0D = 0;
+        actor->state += 1;
     }
 }
 
-/* If state == 0: func_800322A8(rec, 9, 0); func_801139E4(rec, f4E0, 0x18); pos.z = 0x64; f0D = 0; state++. Then switch on D_800C4C58: 0x69 and 0xA: func_801139E4(rec, f4E0, 0x19); 0x50: (..., 0x1A); 0xAA: (..., 0x18). */
-void func_80113708(StgRec *rec) {
-    St19Rec14 *sub = (St19Rec14 *)rec->f4E0;
+/* Starts clip 9 and script 0x18 at Z = 0x64. Selects script cues 0x19, 0x1A
+ * and 0x18 at their scene counts. */
+void St19_step_actor_clip_09_script_cues(StgRec *actor) {
+    St19Rec14 *cursor = (St19Rec14 *)actor->f4E0;
 
-    if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 9, 0);
-        func_801139E4(rec, sub, 0x18);
-        rec->pos.z = 0x64;
-        rec->f0D = 0;
-        rec->state++;
+    if (actor->state == 0) {
+        func_800322A8((u8 *)actor, 9, 0);
+        func_801139E4(actor, cursor, 0x18);
+        actor->pos.z = 0x64;
+        actor->f0D = 0;
+        actor->state++;
     }
     switch (D_800C4C58) {
     case 0x69:
     case 0xA:
-        func_801139E4(rec, sub, 0x19);
+        func_801139E4(actor, cursor, 0x19);
         break;
     case 0x50:
-        func_801139E4(rec, sub, 0x1A);
+        func_801139E4(actor, cursor, 0x1A);
         break;
     case 0xAA:
-        func_801139E4(rec, sub, 0x18);
+        func_801139E4(actor, cursor, 0x18);
         break;
     }
 }
 
-/* Stage-object handler (handler-table caller not visible in C): switches on scene
- * timer D_800C4C58; at 0xA starts animation 0xA (func_800322A8) and sets the
- * sub-record at +0x4E0 to entry 0x19, at 0x69 sets it to entry 0x18. No return value. */
-void func_801137F0(StgRec *rec) {
-    St19Rec14 *sub = (St19Rec14 *)rec->f4E0;
+/* Starts clip 0xA and script 0x19 at scene count 0xA, then returns to script
+ * 0x18 at count 0x69. */
+void St19_step_actor_clip_0A_script_cues(StgRec *actor) {
+    St19Rec14 *cursor = (St19Rec14 *)actor->f4E0;
 
     switch (D_800C4C58) {
     case 0xA:
-        func_800322A8((u8 *)rec, 0xA, 0);
-        func_801139E4((u8 *)rec, sub, 0x19);
+        func_800322A8((u8 *)actor, 0xA, 0);
+        func_801139E4((u8 *)actor, cursor, 0x19);
         break;
     case 0x69:
-        func_801139E4((u8 *)rec, sub, 0x18);
+        func_801139E4((u8 *)actor, cursor, 0x18);
         break;
     }
 }

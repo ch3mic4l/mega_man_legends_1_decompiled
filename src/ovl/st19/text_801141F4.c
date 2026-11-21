@@ -417,7 +417,7 @@ void func_80113460(StgRec *arg0);
 void func_801134E4(StgRec *arg0);
 void func_80113548(StgRec *arg0);
 void func_801136DC(StgRec *arg0);
-void func_80113708(StgRec *arg0);
+void St19_step_actor_clip_09_script_cues(StgRec *actor);
 void St19_select_late_actor_script_cues(StgRec *arg0);
 void func_80113930(StgRec *arg0);
 extern s32 D_80119AE0[];

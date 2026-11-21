@@ -5087,3 +5087,7 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st17 0x801018BC` | `St17_step_flyby_left_exit` | func | Behaviour (m7-stgsingle10 r1). D_8011AEF0[6] tests scene counts 0x6E, 0x86 and 0xA6 for the successive motions. |
 | `st17 0x8010147C` | `St17_step_flyby_actor` | func | Behaviour (m7-stgsingle10 r1). D_8011A778[7] calls the linked D_8011AEF0 movement table by f09 before model updates. |
 | `st17 0x80101630` | `St17_step_flyby_bob_and_roll` | func | Behaviour (m7-stgsingle10 r1). D_8011AEF0[1] reads separate scratchpad and scene indices from the shared waveform table. |
+| `st19 0x80113708` | `St19_step_actor_clip_09_script_cues` | func | Behaviour (m7-stgsingle10 r1). D_80119858[0xA]; clip starts through func_800322A8 and script uses func_801139E4. |
+| `st19 0x801135FC` | `St19_step_actor_clip_08_script_cues` | func | Behaviour (m7-stgsingle10 r1). D_80119858[8]; clip starts through func_800322A8 and script uses func_801139E4. |
+| `st19 0x801137F0` | `St19_step_actor_clip_0A_script_cues` | func | Behaviour (m7-stgsingle10 r1). D_80119858[0xB]; the same actor-state dispatcher selects the clip and cursor. |
+| `st19 0x801136DC` | `St19_place_script_actor_at_z_300` | func | Behaviour (m7-stgsingle10 r1). D_80119858[9]; its first state writes Z = 0x12C and clears f0D, read by func_80113048. |

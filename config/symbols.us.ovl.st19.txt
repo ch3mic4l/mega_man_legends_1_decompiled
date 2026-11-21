@@ -161,3 +161,7 @@ St19_step_actor_ground_countdown = 0x80108270; // type:func
 St19_group_09_step_clips_0A_and_0B = 0x801140E4; // type:func
 St19_phase_00_cue_01_slide_player = 0x801109C0; // type:func
 St19_phase_00_cue_03_set_player_script = 0x80110AC0; // type:func
+St19_step_actor_clip_09_script_cues = 0x80113708; // type:func
+St19_step_actor_clip_08_script_cues = 0x801135FC; // type:func
+St19_step_actor_clip_0A_script_cues = 0x801137F0; // type:func
+St19_place_script_actor_at_z_300 = 0x801136DC; // type:func
