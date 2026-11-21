@@ -1553,19 +1553,18 @@ void St14_boss_step_charge(StgRec *rec) {
     }
 }
 
-/* When func_8010F934(rec) == 0: f56 = (f56 + 8) & 0xFFF. When fA4 == 0xD: func_8001A050(0x199,
- * &pos) and the word at +0x560 = byte +0xB of the record whose address is the word at D_8009884C +
- * f02 * 4, | 0x01000000. When fA7 != 0: the word at +0x560 = 0 and func_8010F888(rec). */
-void func_8010F424(StgRec *rec) {
-    if (func_8010F934(rec) == 0) {
-        rec->f56 = (rec->f56 + 8) & 0xFFF;
-        if (rec->fA4 == 0xD) {
-            func_8001A050(0x199, &rec->pos);
-            ((St14BossRec *)rec)->work.draw[5] = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xB] /* PS1-layout */ | 0x01000000;
+/* Turns the boss while the phase allows it. On animation frame 0xD, plays sound 0x199 and fills draw entry 5.
+ * Clears the entry and advances the phase on animation completion. */
+void Stg_step_boss_turn_and_sound_cue(StgRec *boss) {
+    if (func_8010F934(boss) == 0) {
+        boss->f56 = (boss->f56 + 8) & 0xFFF;
+        if (boss->fA4 == 0xD) {
+            func_8001A050(0x199, &boss->pos);
+            ((St14BossRec *)boss)->work.draw[5] = PS1_P(u8, *PS1_P(u32, D_8009884C + boss->f02 * 4))[0xB] /* PS1-layout */ | 0x01000000;
         }
-        if (rec->fA7 != 0) {
-            ((St14BossRec *)rec)->work.draw[5] = 0;
-            func_8010F888(rec);
+        if (boss->fA7 != 0) {
+            ((St14BossRec *)boss)->work.draw[5] = 0;
+            func_8010F888(boss);
         }
     }
 }
@@ -3504,11 +3503,10 @@ s32 func_8011323C(StgRec *rec) {
     return 0;
 }
 
-/* When Sce_flag_test is nonzero for any of 0x531, 0x532, 0x533: f0D = 1 and return 1. Otherwise
- * returns 0. */
-s32 func_80113290(StgRec *rec) {
+/* Sets the message bypass byte when any of scene flags 0x531 through 0x533 is set. */
+s32 Stg_check_lake_message_bypass(StgRec *actor) {
     if ((Sce_flag_test(0x531U) != 0) || (Sce_flag_test(0x532U) != 0) || (Sce_flag_test(0x533U) != 0)) {
-        rec->f0D = 1;
+        actor->f0D = 1;
         return 1;
     }
     return 0;
