@@ -7612,7 +7612,7 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `func_8001DF10` → `Scene_spawn_list` (220 B, proposal). Spawns the entire list, tracks each new slot and clears its actor's mask 0x20. The assignment in its loop test is a documented register-allocation device.
 - `func_8001EAE8` → `Scene_spawn_record` (176 B, comments/locals only). Spawns one record, with slot at byte 0 and kind at byte 1. Shared overlay callers keep the name proposed.
 - `func_8001E3F0` → `Scene_add_fade_step` (112 B, comments/locals only). Adds a table step to the fade level, clamps it and refreshes the darkened palette. The function has overlay callers and PC wraps.
-- `func_8001E460` → `Scene_update_paired_slot_flags` (100 B, proposal). Sets slot + 0x7E0 if set and slot + 0x7C0 if set and set_both, clearing the corresponding flags otherwise. A textual rename would reach FAKEMATCH func_8001E4C4.
+- `func_8001E460` → `Scene_update_paired_slot_flags` (100 B, comments/locals only). Sets the flag at slot + 0x7E0 if the primary enable is set and the flag at slot + 0x7C0 if both enables are set, clearing the corresponding flags otherwise. A textual rename would reach FAKEMATCH func_8001E4C4.
 - `func_8001DE84` → `Scene_check_skip_request` (88 B, comments/locals only). Scene handlers test the pad press and the override or scene-specific flag before taking their skip path. Several stage overlays call this entry.
 - `func_8001DEE4` → `Scene_clear_spawn_tracking` (44 B, comments/locals only). Clears the tracked slot mask and the 32 saved actor words. Shared overlay callers keep the name proposed.
 - `D_800891B4` → `Scene_fade_level_steps` (60 B, data). func_8001E3F0 adds the selected halfword as a signed step, clamps to 0..255 and refreshes the palette. The linked label spans 30 halfwords.
@@ -7716,3 +7716,8 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 ### `game_8001F23C.c`
 
 - `D_8009828E` → `Stage_clozer_woods_entry_0_sound_id` (2 B, data). The linked stage 0x11 sound row at 0x80089400 points to the halfword list at 0x8009828C. func_8001FD90 selects 0x9F, 0xA0 or 0xA1 for index 1, which Stage_main_step reads as entry 0’s sound ID.
+
+### `game_8001DDE4.c`
+
+- `func_8001E6C0` → `Camera_init_scene_motion` (292 B, comments/locals only). Captures the current camera eye and angles and initializes the fixed-point offsets and rates for mode 3. The camera worker func_8001E550 adds the supplied offsets to the eye before building the view when the follow-target byte is clear. Decomp's game_800485E4.c passes coordinates from request records, and the stage overlays and PC wraps also reference the name.
+- `func_8001F1DC` → `Scene_reset_script_counters` (48 B, comments only). Clears the per-record frame count and both selector bytes and counters. The st03 and st0a callers reset them when starting scenes. Stage-overlay callers and the PC wrap keep the name proposed.

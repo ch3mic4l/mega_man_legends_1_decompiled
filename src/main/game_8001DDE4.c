@@ -245,11 +245,14 @@ void func_8001E3F0(s32 step_index) {
     func_800179FC();
 }
 
-/* Sets (`set` nonzero) or clears scene flag slot + 0x7E0, and sets (`set` and `set_both` both nonzero) or clears scene flag slot + 0x7C0. */
-void func_8001E460(s32 slot, s32 set, s32 set_both) {
-    if (set != 0) {
+/* Updates two scene flags for the slot. The primary flag at slot + 0x7E0
+ * follows enable_primary. The secondary flag at slot + 0x7C0 is set
+ * only when both enables are set. The table reader passes bits 0 and 1
+ * of the second byte as those enables. */
+void func_8001E460(s32 slot, s32 enable_primary, s32 enable_secondary) {
+    if (enable_primary != 0) {
         func_8001DA8C(slot + 0x7E0);
-        if (set_both != 0) {
+        if (enable_secondary != 0) {
             func_8001DA8C(slot + 0x7C0);
             return;
         }
@@ -348,14 +351,15 @@ extern s32 D_800BC7D0, D_800BC7D4, D_800BC7D8, D_800BC748, D_800BC750, D_800BC75
 extern s32 D_800BC740, D_800BC780, D_800BC784, D_800BC788, D_800BC7B0, D_800BC7B4, D_800BC7B8;
 void func_800398E0(s32 arg0);
 
-/* Starts the scene camera's move to (to_x, to_y, to_z) (halfword values, stored 16.16): mode byte 3, three three-word rate groups and
- * a flag cleared, the current position D_800A39A0.. and the three angles (low 12 bits) kept as the move's start; then func_800398E0(0).
- * Called with (0, 0, 0) by the stage handlers at scene start. */
-void func_8001E6C0(s32 to_x, s32 to_y, s32 to_z) {
-    D_800BC7D0 = (u32)to_x << 16;
+/* Initializes scripted camera motion in mode 3. Saves the current eye and
+ * the low 12 bits of each angle as 16.16 values and clears the three rate
+ * vectors and the motion flag. The free camera worker adds the supplied
+ * 16.16 offsets to the eye. Stage handlers usually pass zero offsets. */
+void func_8001E6C0(s32 offset_x, s32 offset_y, s32 offset_z) {
+    D_800BC7D0 = (u32)offset_x << 16;
     D_800A395C[0] = 3;
-    D_800BC7D4 = (u32)to_y << 16;
-    D_800BC7D8 = (u32)to_z << 16;
+    D_800BC7D4 = (u32)offset_y << 16;
+    D_800BC7D8 = (u32)offset_z << 16;
     D_800BC758 = 0;
     D_800BC754 = 0;
     D_800BC750 = 0;
@@ -708,7 +712,9 @@ void func_8001F158(void) {
     D_800C4C58 = 0;
 }
 
-/* Clears the scene record's counters and the two bytes at +0x08/+0x09 (D_800C4C50/D_800C4C51). */
+/* Clears the current record's frame count, the two selector counters,
+ * and the selector bytes that the stage triggers read. The script cursor
+ * and total frame count continue from their current values. */
 void func_8001F1DC(void) {
     D_800C4C58 = 0;
     D_800C4C60 = 0;
