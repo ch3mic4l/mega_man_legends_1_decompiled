@@ -48,3 +48,4 @@ Subcity_step_spawn_nodes_or_facing_tint = 0x8011174C; // type:func
 Subcity_step_spawn_rows_or_facing_tint = 0x80111300; // type:func
 Subcity_select_actor_clip_from_flags = 0x8010B5D4; // type:func
 Stg_actor_variant_step = 0x80108808; // type:func
+Stg_watch_spawn_list = 0x80110E64; // type:func

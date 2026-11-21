@@ -477,7 +477,7 @@ static const struct {
     {"card_layer", functest_card_layer},
     {"card_pack", functest_card_pack},
     {"func_80031518", functest_func_80031518},
-    {"st00_func_80111CD0", functest_st00_func_80111CD0},
+    {"st00_Stg_watch_spawn_list", functest_st00_Stg_watch_spawn_list},
     {"st00_func_80102600", functest_st00_func_80102600},
     {"st00_func_80102FC0", functest_st00_func_80102FC0},
     {"st00_Stg_interactive_object_state", functest_st00_Stg_interactive_object_state},
