@@ -1123,9 +1123,9 @@ FTG_D(FTG_ST08_B774, st08__func_8010B774, (StgMove * a), (a), a, 0, 0)
 /* st19's func_8010B7F4 and func_8010BD20 (C, called by Stg_route_turn_advance in its own translation unit: FUNCTEST_OVL_DOUBLES; st19_Stg_route_turn_advance.c) */
 FTG_D(FTG_ST19_B7F4, st19__func_8010B7F4, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST19_BD20, st19__func_8010BD20, (StgMove * a), (a), a, 0, 0)
-/* st19's func_80114FC4 and func_80111C08 (C, called by St19_setup_stage_entry and St19_step_phase_02_stage_request in their own translation unit: FUNCTEST_OVL_DOUBLES; st19_St19_setup_stage_entry.c, st19_St19_step_phase_02_stage_request.c) */
+/* st19's func_80114FC4 and Stg_select_script_pair (C, called by St19_setup_stage_entry and St19_step_phase_02_stage_request in their own translation unit: FUNCTEST_OVL_DOUBLES; st19_St19_setup_stage_entry.c, st19_St19_step_phase_02_stage_request.c) */
 FTG_D(FTG_ST19_4FC4, st19__func_80114FC4, (u8 * a, St19Ent * b, s32 c), (a, b, c), a, b, c)
-FTG_D(FTG_ST19_1C08, st19__func_80111C08, (s32 a), (a), a, 0, 0)
+FTG_D(FTG_ST19_1C08, st19__Stg_select_script_pair, (s32 a), (a), a, 0, 0)
 /* st19's func_80111C6C (C, called by St19_step_phase_02_stage_request in its own translation unit: FUNCTEST_OVL_DOUBLES) */
 FTG_D(FTG_ST19_1C6C, st19__func_80111C6C, (u8 * a), (a), a, 0, 0)
 /* st19's St19_load_stage_request (C, called inside its overlay by the f10 state handlers) */

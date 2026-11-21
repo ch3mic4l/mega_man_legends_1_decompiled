@@ -1479,7 +1479,7 @@ extern s32 D_80122B74;
 
 /* Restarts the two-channel script cursor at D_80122B68 (clears both channels' index and state bytes, +0..+5) and loads the
  * channels' script addresses from D_801219B0[table_index] and D_801219BC[table_index]. Called by the scene steps with 0..2.
- * The same function as st19's func_80111C08 (identical asm: tools/families.py). */
+ * The same function as st19's Stg_select_script_pair (identical asm: tools/families.py). */
 #ifdef NON_MATCHING
 void Stg_select_script_pair(s32 table_index) {
     u32 t; /* the first table read is kept in a local, taken between the stores as the original does */

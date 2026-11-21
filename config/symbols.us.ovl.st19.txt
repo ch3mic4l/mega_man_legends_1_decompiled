@@ -122,3 +122,4 @@ St19_init_kind_41_scene_actor = 0x801074A4;
 St19_release_scene_actors_by_flag_52 = 0x80100D34;
 St19_init_spark_phase_table = 0x8010FB3C;
 St19_select_late_actor_script_cues = 0x80113874;
+Stg_select_script_pair = 0x80111C08; // type:func
