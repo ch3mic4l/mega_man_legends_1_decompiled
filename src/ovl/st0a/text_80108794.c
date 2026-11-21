@@ -1945,53 +1945,51 @@ void func_8010BC6C(StgRec *r) {
     r->f66 = (rand() & 0xF) - 8;
 }
 
-/* Per-frame entry of a record: copies pos, fix and rot to pos2, fix2 and rot2, fAD = fAC, then by f08: 0 sets mask 0x42 of f00, calls
- * func_8002F9C4(rec, NULL), f158 = 0x02800280, the word at 0x15C = 0x280, f15E = 0x4210, f78 = 0, fAC = 0, fAD = 0xFF, f500 = 0 and
- * f08++; 1 sets fAD = 0xFF; 2 does nothing; 3, while f500 is below 0x40, moves pos.x left by 4 (f1C follows, shifted left by 16) and adds
- * 0x20 to f56; f500 is then incremented in every state-3 pass (also when it was not below 0x40). Finally, when fAC differs from fAD it calls func_800322A8(rec, fAC, 0), else func_80032488(rec). */
-void func_8010BCC0(ObjHdr *h) {
-    StgRec *rec = (StgRec *)h;
-    u32 cur;
+/* Initializes the actor and snapshots its previous transform each frame.
+ * In step 3, moves left and increases yaw for the first 64 frames. */
+void Stg_step_woods_turning_actor(ObjHdr *header) {
+    StgRec *actor = (StgRec *)header;
+    u32 animation;
 
-    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
-    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
-    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    rec->fAD = rec->fAC;
-    switch (rec->f08) {
+    ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+    ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+    ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
+    actor->fAD = actor->fAC;
+    switch (actor->f08) {
     case 2:
         break;
     case 0:
-        rec->f00 |= 0x42;
-        func_8002F9C4((u8 *)rec, NULL);
-        rec->f158 = 0x02800280;
-        STG_SET_SCALEZ_COLOUR(rec, 0x280, 0);
-        rec->f15E = 0x4210;
-        rec->f78 = 0;
-        rec->fAC = 0;
-        rec->fAD = 0xFF;
-        rec->f500 = 0;
-        rec->f08++;
+        actor->f00 |= 0x42;
+        func_8002F9C4((u8 *)actor, NULL);
+        actor->f158 = 0x02800280;
+        STG_SET_SCALEZ_COLOUR(actor, 0x280, 0);
+        actor->f15E = 0x4210;
+        actor->f78 = 0;
+        actor->fAC = 0;
+        actor->fAD = 0xFF;
+        actor->f500 = 0;
+        actor->f08++;
         break;
     case 1:
-        rec->fAD = 0xFF;
+        actor->fAD = 0xFF;
         break;
     case 3:
-        if (rec->f500 < 0x40) {
-            u16 x = rec->pos.x - 4; /* NEEDED (formlint): local x: u16 -> u32 or s32: 1 differing line each. */
+        if (actor->f500 < 0x40) {
+            u16 x = actor->pos.x - 4; /* NEEDED (formlint): local x: u16 -> u32 or s32: 1 differing line each. */
 
-            rec->pos.x = x;
-            rec->f1C = (u32)x << 16;
-            rec->f56 += 0x20;
+            actor->pos.x = x;
+            actor->f1C = (u32)x << 16;
+            actor->f56 += 0x20;
         }
-        rec->f500++;
+        actor->f500++;
         break;
     }
-    cur = (u8)rec->fAC; /* NEEDED (formlint): without (u8): 1 differing line. */
-    if (cur != rec->fAD) {
-        func_800322A8((u8 *)rec, cur, 0);
+    animation = (u8)actor->fAC; /* NEEDED (formlint): without (u8): 1 differing line. */
+    if (animation != actor->fAD) {
+        func_800322A8((u8 *)actor, animation, 0);
         return;
     }
-    func_80032488(rec);
+    func_80032488(actor);
 }
 
 extern u32 D_80116208[];

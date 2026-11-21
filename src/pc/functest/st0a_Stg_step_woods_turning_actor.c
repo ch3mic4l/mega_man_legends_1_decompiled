@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic record bytes, no game data.
- * st0a func_8010BCC0 (asm). 8 bytes +0x14 -> +0x2C, 16 bytes +0x1C -> +0x34, 8 bytes +0x54 -> +0x5C, fAD = fAC; by f08:
+ * st0a Stg_step_woods_turning_actor (asm). 8 bytes +0x14 -> +0x2C, 16 bytes +0x1C -> +0x34, 8 bytes +0x54 -> +0x5C, fAD = fAC; by f08:
  * 0: f00 |= 0x42, F9C4(r, NULL), then (f08 reread) word +0x158 = 0x02800280, word +0x15C = 0x280, halfword +0x15E = 0x4210,
  * word +0x78 = 0, fAC = 0, fAD = 0xFF, halfword +0x500 = 0, f08 + 1; 1: fAD = 0xFF; 3: if (s16)+0x500 < 0x40, pos.x -= 4,
  * word +0x1C = pos.x << 16, f56 += 0x20, then +0x500 += 1 (every pass); others nothing. Last (fAC/fAD reread):
@@ -10,7 +10,7 @@
 #include "objhdr.h"
 #include <stdint.h>
 #include <string.h>
-void st0a__func_8010BCC0(ObjHdr *);
+void st0a__Stg_step_woods_turning_actor(ObjHdr *);
 #define REC 0x140000u
 #define WIN 0x510u
 static u8 expected[WIN];
@@ -79,10 +79,10 @@ static void exercise(unsigned s, unsigned ac, s16 h500, u16 x, unsigned seed) {
         break;
     }
     if (phase == 0) tail();
-    st0a__func_8010BCC0((ObjHdr *)(ps1ram + REC));
+    st0a__Stg_step_woods_turning_actor((ObjHdr *)(ps1ram + REC));
     FT_CHECK(phase == 4 && image_ok());
 }
-void functest_st0a_func_8010BCC0(void) {
+void functest_st0a_Stg_step_woods_turning_actor(void) {
     static const u8 acs[] = {0, 1, 0x7F, 0x80, 0xFE, 0xFF};
     static const s16 hs[] = {0, 0x3F, 0x40, 0x41, -1, -0x8000, 0x7FFF};
     static const u16 xs[] = {0, 3, 4, 0x8003, 0xFFFF};

@@ -888,7 +888,7 @@ static const struct {
     {"st0a_func_80103098", functest_st0a_func_80103098},
     {"st0a_func_801038EC", functest_st0a_func_801038EC},
     {"st0a_Stg_leash_obj_init", functest_st0a_Stg_leash_obj_init},
-    {"st0a_func_8010BCC0", functest_st0a_func_8010BCC0},
+    {"st0a_Stg_step_woods_turning_actor", functest_st0a_Stg_step_woods_turning_actor},
     {"st0a_Stg_step_woods_rising_actor", functest_st0a_Stg_step_woods_rising_actor},
     {"st0a_func_8010F774", functest_st0a_func_8010F774},
     {"st0a_func_8010F1F0", functest_st0a_func_8010F1F0},
