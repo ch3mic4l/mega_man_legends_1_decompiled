@@ -1019,6 +1019,27 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle1 r1: st08 `src/ovl/st08/text_801105AC.c`, timed-trial handler `func_801105AC` only | in progress |
 | farmhits (lane1) | m7-stgsingle1 r1: st05 `src/ovl/st05/text_8011A194.c`, phase-three actor handler `func_8011A194` only | in progress |
 | farmhits (lane1) | m7-stgsingle1 r1: st1a `src/ovl/st1a/text_80127AE4.c`, Main Gate intro and spinning sprite `func_80127AE4` and `func_8012AE60` only | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st0e/text_80109094.c 8010C1C0 model effect | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st05/text_8012AB24.c 8012AB24 flagged scene | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st05/text.c 80103B10, 80104774, 801052D8 title and raid scenes | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st05/text_80110D38.c 80111898 actor and companion | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st06/text_8011FE3C.c 801216D8 quad effect | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st1a/text_8010C530.c 80111658 actor cues | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st06/text_8010FF90.c 8010FF90 charge state | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st05/text_8011A194.c 8011C198 and 8011B8F8 actor movement states | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st06/text_8010D2E8.c 8010D2E8 conversation | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st05/text_801060D4.c 801060D4 timed scene | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st04/text.c 80105C08 north gate actor | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st1a/text_8011C870.c 801236A4 part movement | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st17/text_8010C36C.c 8010E164 attachment spawning | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st06/text_8010EE38.c 8010F8B0 bounded movement | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st04/text_801061D8.c 801061D8 north gate camera | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st1a/text_80127AE4.c 8012A374 scaled effect | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st09/text.c 80100788 junk shop husband scene | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st0a/text_80103168.c 801043F8 Clozer Woods Servbot bomb throw | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st14/text_8010CB98.c 8010D374 Lake Ruins timed jump and turn | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st06/text_80116DD4.c 80116DD4 City Hall scene actor flight step | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st19/text_80107898.c 8010896C Old City actor proximity cue selection | in progress |
 
 ## Coordination point: `game_80037534.c`
 
