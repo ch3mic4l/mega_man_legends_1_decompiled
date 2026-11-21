@@ -225,6 +225,8 @@ void St15_cue_reset_two_actor_phases(StgRec *scene) {
 void St15_cue_step_first_actor_phases_2_and_3(StgRec *scene) {
     StgRec *actor;
 
+    /* Caching f10 changes 6 instruction lines (72 -> 68 B).
+     * Caching f24 changes 7 instruction lines (72 -> 64 B). */
     if (scene->f10 == 0) {
         actor = PS1_P(StgRec, scene->f24);
         actor->f09 = 2;
