@@ -593,6 +593,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st19 0x80113C30` | `St19_group_09_step_clip_02` | func | Behaviour (m7-stgsingle5 r1). Linked `D_80119D20[2]` in the group 09 actor's mode table. |
 | `st19 0x80114864` | `St19_step_actor_clip_02` | func | Behaviour (m7-stgsingle5 r1). Linked `D_80119D50[1]`; `func_80114BA0` dispatches the table by f09. |
 | `st19 0x801149BC` | `St19_step_actor_left_from_x_514` | func | Behaviour (m7-stgsingle5 r1). Linked `D_80119D50[3]`; `func_80114BA0` dispatches the table by f09. |
 | `st19 0x80114A38` | `St19_step_actor_clip_04` | func | Behaviour (m7-stgsingle5 r1). Linked `D_80119D50[4]`; `func_80114BA0` dispatches the table by f09. |

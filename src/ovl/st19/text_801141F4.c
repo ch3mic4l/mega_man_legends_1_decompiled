@@ -424,7 +424,7 @@ void func_80113930(StgRec *arg0);
 extern s32 D_80119AE0[];
 extern s32 D_80119B60[];
 void func_801139E4(void *arg0, St19Rec14 *arg1, s32 arg2);
-void func_80113C30(StgRec *arg0);
+void St19_group_09_step_clip_02(StgRec *arg0);
 void func_80113CEC(StgRec *h);
 void func_80113D78(StgRec *h);
 void func_80113E04(StgRec *h);
