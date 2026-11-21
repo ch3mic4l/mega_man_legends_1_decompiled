@@ -3905,34 +3905,34 @@ void func_80113894(StgRec *rec)
     fx->f28 = (s8)fx->f0D * 10 + 0xA0;
 }
 
-/* Counts down the delay, then starts the four-tick screen flash. */
-void St17_wait_for_screen_flash(StgRec *effect) {
+/* Decrements f28; when it reaches 0, sets f08 = 2 and f28 = 4. */
+void func_80113A70(StgRec *obj) {
     u32 timer;
 
-    timer = effect->f28 - 1;
-    effect->f28 = timer;
+    timer = obj->f28 - 1;
+    obj->f28 = timer;
     if (timer == 0) {
-        effect->f08 = 2;
-        effect->f28 = 4;
+        obj->f08 = 2;
+        obj->f28 = 4;
     }
 }
 
 void func_80114250(u8);
 
-/* Draws a full-screen tile whose brightness falls with the countdown,
- * then advances to the next effect state. */
-void St17_step_screen_flash(StgRec *effect) {
-    u32 timer;
+/* Calls func_80114250 with the byte f28, decrements f28, and when it reaches 0 sets f08 = 3 and ORs
+ * f00 with 2. */
+void func_80113A9C(StgRec *obj) {
+    s32 timer;
 
-    /* NEEDED (formlint plain variants): reread effect->f28 x2 cached in a new local of the field's own
+    /* NEEDED (formlint plain variants): reread obj->f28 x2 cached in a new local of the field's own
      * type: 18 differing lines.
      */
-    func_80114250((u8)effect->f28);
-    timer = effect->f28 - 1;
-    effect->f28 = timer;
+    func_80114250((u8)obj->f28);
+    timer = (s32)obj->f28 - 1;
+    obj->f28 = timer;
     if (timer == 0) {
-        effect->f08 = 3;
-        effect->f00 |= 2;
+        obj->f08 = 3;
+        obj->f00 = (u8)(obj->f00 | 2);
     }
 }
 
@@ -3982,22 +3982,22 @@ void func_80113BE0(StgFx *hdr) {
     PS1_FN(StgFn, D_8011C2B0[obj->f08])(obj);
 }
 
-/* Seeds packet fields and the initial timer for the twelve-quad
- * sphere effect. Keeps the original variant and derives its delay. */
-void St17_init_timed_sphere_effect(StgRec *record) {
-    StgFx *effect = (StgFx *)record;
+/* Sets f08 = 1, f18 = 0x2EC0C0C0, f14 = 0x3D08002E, f0E = 0x10, f22 = 0xE0, f09, f0A and f0F = 0,
+ * f23 = 0x60, f0B = f0D, then f0D = (s8)f0D * 6 + 8. */
+void func_80113C1C(StgRec *rec) {
+    StgFx *fx = (StgFx *)rec;
 
-    effect->f08 = 1;
-    effect->f18 = 0x2EC0C0C0;
-    effect->f14 = 0x3D08002E;
-    effect->f0E = 0x10;
-    effect->f22 = 0xE0;
-    effect->f09 = 0;
-    effect->f0A = 0;
-    effect->f0F = 0;
-    effect->f23 = 0x60;
-    effect->f0B = effect->f0D;
-    effect->f0D = (s8)effect->f0D * 6 + 8;
+    fx->f08 = 1;
+    fx->f18 = 0x2EC0C0C0;
+    fx->f14 = 0x3D08002E;
+    fx->f0E = 0x10;
+    fx->f22 = 0xE0;
+    fx->f09 = 0;
+    fx->f0A = 0;
+    fx->f0F = 0;
+    fx->f23 = 0x60;
+    fx->f0B = fx->f0D;
+    fx->f0D = (s8)fx->f0D * 6 + 8;
 }
 
 /* A 2-byte entry of the table at 0x28 of the record (PS1-layout, 12 entries). */
@@ -4071,62 +4071,65 @@ void func_80113C84(StgRec *rec) {
 
 void func_80114060(StgFx *, s32, s32);
 
-/* Moves and expands the sphere effect while stepping its packet
- * brightness. Advances to the release phase when the timer expires. */
-void St17_step_sphere_effect_expansion(StgRec *record) {
-    StgFx *effect = (StgFx *)record;
-    s32 delta_z;
-    s32 extent;
-    s32 shade_tick;
-    s32 ticks_left;
-    s32 shade;
+/* Adds rcos(0) * 0xA >> 0xC to the halfword f1C and rsin(0) * 0xA >> 0xC to f20, increments f0D and
+ * f0F, adds 8 to f24, decrements f0E, and with n = (s8)f0E sets f18 = 0x2E000000 + n * 0xC0000 + n
+ * * 0xC00 + n * 0xC and calls func_80114060(fx, f18, n * 0xC). When (s8)f0E is then 0, sets f08 =
+ * 3 and clears the mask 0x02 of kind. */
+void func_80113EC8(StgRec *rec) {
+    StgFx *fx = (StgFx *)rec;
+    s32 dy;
+    s32 step;
+    s32 life;
+    s32 n;
+    s32 m;
     s32 color;
 
-    effect->f1C = (u16)effect->f1C + (rcos(0) * 0xA >> 0xC);
-    delta_z = rsin(0) * 0xA >> 0xC;
-    extent = effect->f0D;
-    extent = extent + 1;
-    shade_tick = (u8)effect->f0F; /* the original loads f0F zero-extended (lbu), as St17_step_sphere_effect_release */
-    shade_tick = shade_tick + 1;
-    effect->f20 = (u16)effect->f20 + delta_z;
-    effect->f0E = effect->f0E - 1;
-    ticks_left = (s8)effect->f0E; /* the original sign-extends the counter (sll/sra 24) before scaling; without the cast it differs by 3 lines and the function shrinks from 244 to 240 bytes */
-    shade = ticks_left * 0xC;
+    fx->f1C = (u16)fx->f1C + (rcos(0) * 0xA >> 0xC);
+    dy = rsin(0) * 0xA >> 0xC;
+    step = fx->f0D;
+    step = step + 1;
+    life = (u8)fx->f0F; /* the original loads f0F zero-extended (lbu), as func_80113FBC */
+    life = life + 1;
+    fx->f20 = (u16)fx->f20 + dy;
+    fx->f0E = fx->f0E - 1;
+    n = (s8)fx->f0E; /* the original sign-extends the counter (sll/sra 24) before scaling; without the cast it differs by 3 lines and the function shrinks from 244 to 240 bytes */
+    m = n * 0xC;
     /* term order kept: other orders of the same sum put the constant on a different term or swap the shifts (2 to 17 differing lines) */
-    color = 0x2E000000 + (ticks_left * 0xC0000) + (ticks_left * 0xC00) + shade;
-    effect->f18 = color;
-    effect->f0D = extent;
-    effect->f0F = shade_tick;
-    effect->f24 = (u16)effect->f24 + 8;
-    func_80114060(effect, color, shade);
-    if ((s8)effect->f0E == 0) {
-        effect->f08 = 3;
-        effect->kind &= 0xFD;
+    color = 0x2E000000 + (n * 0xC0000) + (n * 0xC00) + m;
+    fx->f18 = color;
+    fx->f0D = step;
+    fx->f0F = life;
+    fx->f24 = (u16)fx->f24 + 8;
+    func_80114060(fx, color, m);
+    if ((s8)fx->f0E == 0) {
+        fx->f08 = 3;
+        fx->kind &= 0xFD;
     }
 }
 
-/* Advances the sphere effect and its final countdown, then releases
- * the effect record at zero. */
-void St17_step_sphere_effect_release(StgRec *record) {
-    StgFx *effect = (StgFx *)record;
-    s32 delta_z;
-    s32 extent;
-    s32 ticks_left;
+/* Adds rcos(0) * 0xA >> 0xC to the halfword f1C and rsin(0) * 0xA >> 0xC to f20, increments f0D and
+ * decrements f0F (read as u8), calls func_80114060(fx, f0D, f0F) with the new values, and calls
+ * func_80031988(fx) when f0F is then 0. */
+void func_80113FBC(StgRec *rec) {
+    StgFx *fx = (StgFx *)rec;
+    s32 dy;
+    s32 step;
+    s32 life;
 
-    effect->f1C = (u16)effect->f1C + (rcos(0) * 0xA >> 0xC);
-    /* delta_z is evaluated here: inlining it moves the rsin call after the counter loads, changes 31 listing lines and grows the function from 164 to 188 bytes */
-    delta_z = rsin(0) * 0xA >> 0xC;
+    fx->f1C = (u16)fx->f1C + (rcos(0) * 0xA >> 0xC);
+    /* dy is evaluated here: inlining it moves the rsin call after the counter loads, changes 31 listing lines and grows the function from 164 to 188 bytes */
+    dy = rsin(0) * 0xA >> 0xC;
     /* load and add kept as separate statements: folding either into one expression changes 4 lines of the schedule */
-    extent = effect->f0D;
-    extent = extent + 1;
-    ticks_left = (u8)effect->f0F; /* the original loads f0F zero-extended (lbu); without the cast it differs by 1 line */
-    ticks_left = ticks_left - 1;
-    effect->f20 = (u16)effect->f20 + delta_z;
-    effect->f0D = extent;
-    effect->f0F = ticks_left;
-    func_80114060(effect, extent, ticks_left);
-    if (effect->f0F == 0) {
-        func_80031988((u8 *)effect);
+    step = fx->f0D;
+    step = step + 1;
+    life = (u8)fx->f0F; /* the original loads f0F zero-extended (lbu); without the cast it differs by 1 line */
+    life = life - 1;
+    fx->f20 = (u16)fx->f20 + dy;
+    fx->f0D = step;
+    fx->f0F = life;
+    func_80114060(fx, step, life);
+    if (fx->f0F == 0) {
+        func_80031988((u8 *)fx);
     }
 }
 
