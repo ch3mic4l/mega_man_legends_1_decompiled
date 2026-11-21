@@ -909,7 +909,11 @@ void func_80063BA8(void);
 void Cd_enqueue_2(s32, s32, s32);
 void func_8001B314(void);
 
-/* Place the player and the actors for the area 1 arrival scene. * Advance through the callback records and handle a CD-driven skip. */
+/* The title controller's state handler (D_80115370): state f06 counts up through the switch (cases 0 to 11, most fall into the next); the callback record at
+ * cb (byte 0 = 0xFF: none, byte 1 = its answer, the word at 4 its per-frame code) runs after it in states 2 and up, and in states 3 to 10 a finished CD read
+ * (func_8001DE84) restarts the sequence at state 11 with the player record's draw vector set again. */
+/* Place the player and the actors for the area 1 arrival scene.
+ * Advance through the callback records and handle a CD-driven skip. */
 void Stg_step_forest_arrival_scene(StgRec *record) {
     TitleCtl *controller = (TitleCtl *)record;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
@@ -1068,7 +1072,13 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
 extern u8 D_8011614C[], D_80116164[], D_801164DC[];
 extern u32 D_8011CB3C[]; /* the asm names the fourth word of D_8011CB30 on its own; read as an array it is reloaded after each store (a plain scalar or its CSE'd loads change the code) */
 
-/* Turn the player toward the police-car scene and start its actor and dialogue. * Set story flag 4 when the sequence finishes. */
+/* A title controller's intro scene handler (the same record as func_80103578; f06 is the state, f07 a frame counter, cb the callback record): states 0 and 1 wait
+ * for the player record to be free (func_80042238), save its position and angles and skip to state 2; state 2 counts f07 down, waits for the player to stand on
+ * the ground (func_80048E6C) and turns the player toward D_801164DC by up to 0x20 a frame; state 3 sets the draw vector and the callback, places the player at a
+ * fixed spot and starts the scene object; state 4 waits for the callback to finish (or counts f07, turning the player); 5 and 6 set the scene up for the
+ * sequel; 7 ends the controller. A finished CD read (func_8001DE84) in states 2 to 5 jumps ahead (to 6, or to 5 from 4 and 5) with the player placed again. */
+/* Turn the player toward the police-car scene and start its actor and dialogue.
+ * Set story flag 4 when the sequence finishes. */
 void Stg_step_police_car_scene(StgRec *record) {
     TitleScn *controller = (TitleScn *)record;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
@@ -1193,7 +1203,14 @@ void Camera_move_start(s32 *, s32, s32, s32);
 void func_80039820(void);
 extern s32 D_800A396C;
 
-/* Play the officer-triggered scene that unlocks the city gate. * Move the camera, time the actor cues and set story flag 0 on exit. */
+/* A title controller's second scene handler (the same record as func_80102224; f06 is the state 0..12, f0C a counter, cb the callback record): state 0 aims the
+ * camera helper Camera_move_start at the first actor D_8011CB34, 1 waits for func_8003A13C, 2 sets the player and the draw vector up and starts the three actors
+ * D_8011CB3C, D_8011CB40 and D_8011CB34 (byte 4 = 1, byte 8 = 0), 3 to 7 step each actor's mode (bytes 9, 0xA, 0xC, 0xD) as the sound cues 0x2F..0x33 and the
+ * script flag 0x606 allow, 8 counts f0C down from 200 and starts the second and the third actor at 0x8C and 0x50, 9 and 10 place the player and the fifth actor
+ * D_8011CB44 and count 0xB4 frames, 11 and 12 end the controller. In states 3 to 10 the callback runs; a finished CD read (func_8001DE84) before state 11 jumps to
+ * 11 or 12 with the player placed again. The actor pointer is one local reloaded per record (one local for all records: a local per record gets v1 where the original has a2). */
+/* Play the officer-triggered scene that unlocks the city gate.
+ * Move the camera, time the actor cues and set story flag 0 on exit. */
 void Stg_step_city_gate_unlock_scene(StgRec *record) {
     TitleCtl *controller = (TitleCtl *)record;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
@@ -1427,7 +1444,16 @@ extern u32 D_8011CA80;
 extern s16 D_8011CA84;
 extern u32 D_8011CB38[];
 
-/* Play the Citizen's Card scene after the officer interaction. * Coordinate the camera, timed cues and dialogue, then set flags 6 and 0xB. */
+/* Per frame: a switch on f06 (cases 0 to 17) that steps a scripted sequence. It starts a camera
+ * move (Camera_move_start), sets the player record's saved position and rotation, issues sound
+ * and message calls (func_8001A008, func_8001DA8C, func_80053A08), counts f0C down, and waits on
+ * Sce_flag_test(0x607) or on D_80098A58 mask 0x08000000. After the switch, when f06 - 3 is below
+ * 0xD as an unsigned value and the byte at c->cb is not 0xFF, calls the handler stored in the
+ * word at +4 of that record with c. Then, when f06 is below 0x10 and func_8001DE84() is nonzero,
+ * stops sounds and Moji, sets f06 to 0x11 (when f06 < 2) or 0x10, and resets the player's saved
+ * position and rotation. */
+/* Play the Citizen's Card scene after the officer interaction.
+ * Coordinate the camera, timed cues and dialogue, then set flags 6 and 0xB. */
 void Stg_step_citizens_card_scene(StgRec *record) {
     TitleCtl *controller = (TitleCtl *)record;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
@@ -1687,7 +1713,12 @@ void Stg_step_citizens_card_scene(StgRec *record) {
 
 extern u8 D_801162EC[], D_8011630C[], D_8011639C[];
 
-/* Start the area 2 officer scene at the current stage variant's position. * Turn the player toward the actor and mark the scene complete with flag 0x17. */
+/* A title controller's state handler (the same record as func_80101D54: f06 is the state, f0C a counter, cb the callback record whose byte 0 is 0xFF
+ * when it is finished and whose word at 4 is its per-frame code): a sequence of 8 states (0 to 7, most fall into the next) that sets the player record's
+ * draw vector for the stage's variant (Sce_flag_test(0x16)) and turns the player to the first object; the callback runs after it in states 1 to 4, and a
+ * finished CD read (func_8001DE84) in states 1 to 6 jumps to state 7 with the draw vector set again. */
+/* Start the area 2 officer scene at the current stage variant's position.
+ * Turn the player toward the actor and mark the scene complete with flag 0x17. */
 void Stg_step_officer_scene(StgRec *record) {
     TitleCtl *controller = (TitleCtl *)record;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
