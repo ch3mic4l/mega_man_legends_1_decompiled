@@ -32,7 +32,7 @@ Support_step_fn Support_roll_talk_step;
 Support_step_fn Support_leave;
 Support_step_fn Support_data_talk_step;
 Support_step_fn Support_interpolate_view;
-Support_step_fn func_801DBBE0; /* the card screens' step (called by the "Talk to Data" step Support_data_talk_step) */
+Support_step_fn Support_data_save_step; /* the card screens' step (called by the "Talk to Data" step Support_data_talk_step) */
 /* The four step routines of the "Talk to Roll" step Support_roll_talk_step (steps 4, 5, 6 and 7: her menu's choices), also nothing in, nothing out; Support_roll_change_weapon, Support_roll_enhance_weapon, Support_roll_item_ok and Support_roll_car_leave are the C steps under them */
 Support_step_fn Support_roll_menu_talk;
 Support_step_fn Support_roll_weapons_menu;

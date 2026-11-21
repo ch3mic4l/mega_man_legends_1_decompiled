@@ -795,7 +795,7 @@ s32 func_8005382C(s32 slot, u32 text, s32 entry) {
 FTG_D(FTG_SUP_8490, support__Support_draw_frame, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_8B68, support__Support_interpolate_view, (void), (), 0, 0, 0)
 /* Support_data_talk_step's fourth callee (support_Support_data_talk_step.c; C, the card screen's step, in the same overlay): FUNCTEST_OVL_DOUBLES again */
-FTG_D(FTG_SUP_BBE0, support__func_801DBBE0, (void), (), 0, 0, 0)
+FTG_D(FTG_SUP_BBE0, support__Support_data_save_step, (void), (), 0, 0, 0)
 /* Support_roll_menu_talk (step 4) is C since m7-card-t9t: a FUNCTEST_OVL_DOUBLES entry like Support_interpolate_view */
 FTG_D(FTG_SUP_8DC0, support__Support_roll_menu_talk, (void), (), 0, 0, 0)
 /* Support_roll_weapons_menu, Support_roll_item_menu, Support_roll_car_menu (steps 5, 6, 7) are C since m7-card-t9u: FUNCTEST_OVL_DOUBLES entries as well */
@@ -1355,8 +1355,8 @@ _Static_assert(FT_SAME_TYPE(support__Support_draw_frame, Support_draw_fn), "supp
 _Static_assert(FT_SAME_TYPE(__real_support__Support_draw_frame, Support_draw_fn), "__real_support__Support_draw_frame vs Support_draw_fn");
 _Static_assert(FT_SAME_TYPE(support__Support_interpolate_view, Support_step_fn), "support__Support_interpolate_view vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(__real_support__Support_interpolate_view, Support_step_fn), "__real_support__Support_interpolate_view vs Support_step_fn");
-_Static_assert(FT_SAME_TYPE(support__func_801DBBE0, Support_step_fn), "support__func_801DBBE0 vs Support_step_fn");
-_Static_assert(FT_SAME_TYPE(__real_support__func_801DBBE0, Support_step_fn), "__real_support__func_801DBBE0 vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(support__Support_data_save_step, Support_step_fn), "support__Support_data_save_step vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(__real_support__Support_data_save_step, Support_step_fn), "__real_support__Support_data_save_step vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(support__Support_roll_menu_talk, Support_step_fn), "support__Support_roll_menu_talk vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(support__Support_roll_weapons_menu, Support_step_fn), "support__Support_roll_weapons_menu vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(support__Support_roll_item_menu, Support_step_fn), "support__Support_roll_item_menu vs Support_step_fn");

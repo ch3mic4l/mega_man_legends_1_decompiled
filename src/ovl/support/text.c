@@ -458,7 +458,7 @@ void Support_start_view_move(s32 row) {
     D_801DC212[0] = 0x10;
 }
 
-extern u8 Support_sub_step; /* the sub-step byte (state block + 2): Roll's menu choices and Data's talk (func_801DBBE0) switch on it */
+extern u8 Support_sub_step; /* the sub-step byte (state block + 2): Roll's menu choices and Data's talk (Support_data_save_step) switch on it */
 extern u8 Support_sub_step_2; /* the second sub-step byte of the Roll menu's choices (state block + 3): Change Weapon's and Item Development's */
 
 /* The "Talk" choice of Roll's menu in the support car screen (seen on screen in the PC build with pc_game --support-at: the first press on Roll's menu lands here and her talk text appears; docs/pc-card-t9.md T9r, T9t).
@@ -1974,7 +1974,7 @@ extern s16 D_801EE018;
 /* The SUPPORT screen's "Talk to Data" step (named Support_data_talk_step since m7-swfix16: it is the "Talk to Data" branch of the support car menu, seen on screen in the PC build with pc_game --support-at, docs/pc-card-t9.md T9s; the sibling of Support_roll_talk_step, which is Roll's): a state machine on the step byte Support_step (twelve steps).
  * Step 0 starts a 16-frame camera move (the old live words copied to D_801DC230.., the targets from the command buffer's halfwords D_801EE014/D_801EE018 and constants), step 9 the move back to
  * constants, steps 1 and 10 run it (D_801DC212 counts down, at 0 the step byte counts up; Support_interpolate_view); step 2 starts the text at SUPPORT_TEXT (slot 0, entry 0x8F); step 3 waits for the text
- * state D_80098A58 (not negative) and goes to step 4 when its low byte is 1, to step 9 when it is 3, else back to step 2; step 4 is func_801DBBE0 (the card screens: reached from Data's menu entry "Save"); step 11 puts the word 1
+ * state D_80098A58 (not negative) and goes to step 4 when its low byte is 1, to step 9 when it is 3, else back to step 2; step 4 is Support_data_save_step (the card screens: reached from Data's menu entry "Save"); step 11 puts the word 1
  * into the state block's first word (the next screen handler). Then, whatever the step, Support_draw_frame (the draw). No arguments, no result.
  * MATCHING (m7-swfix15): steps 0 and 9 count the step byte up last with a post-increment, as Support_roll_talk_step does (step 2's pointer to the step byte was already in the C). */
 void Support_data_talk_step(void) {
@@ -2016,7 +2016,7 @@ void Support_data_talk_step(void) {
         }
         break;
     case 4:
-        func_801DBBE0();
+        Support_data_save_step();
         break;
     case 9:
         Support_move_copy();
@@ -2050,10 +2050,10 @@ void Support_data_talk_step(void) {
 void Moji_work_stop_all(void);
 s32 func_800665FC(s32 mode);
 
-/* Switch on the byte Support_sub_step. Case 0: adds the result of func_800665FC(1) to it. Case 1: calls
- * Moji_work_stop_all(), sets Support_step to 2 and Support_sub_step to 0. Other values do nothing.
- * Step 4 of Support_data_talk_step. Name kept: what func_800665FC returns is not read. */
-void func_801DBBE0(void) {
+/* Data's "Save": step 4 of Support_data_talk_step. Sub-step 0 runs one step of the card screens in save mode (func_800665FC(1), the same
+ * screens as main's state 6) and adds its result to the sub-step; sub-step 1 stops the message windows (Moji_work_stop_all) and returns the
+ * talk to step 2 with sub-step 0. Reads and writes the state bytes Support_step and Support_sub_step only. */
+void Support_data_save_step(void) {
     u8 *state;
 
     state = &Support_sub_step;
