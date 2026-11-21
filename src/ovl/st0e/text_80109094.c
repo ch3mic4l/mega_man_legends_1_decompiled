@@ -257,7 +257,7 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_watch_update);
 #define OH(o, off) (*(u16 *)((o) + (off)))
 /* Walks the StgSpawnEnt list whose address is at hdr+8 (hdr is the record's word at +0x18) until id == -1. For
  * each entry whose flag Sce_flag_test(e->flag) is 0, switch on e->cls: 0x20 func_80031418, 0x40 func_80031498,
- * 0x60 func_80031518, 0xE0 func_80031734 allocate an object; when non-NULL it is filled from the entry and the
+ * 0x60 func_80031518, 0xE0 Pool_take_classE0_object allocate an object; when non-NULL it is filled from the entry and the
  * pair (entry index, object byte 1) is appended at D_80110CD8. After the loop it writes -1 and 0xFF at the current
  * pair slot, copies hdr->h2 to byte 0x1C and hdr->h0 to byte 0x1D, and sets f08 = 1. */
 void func_8010964C(StgRec *rec) {
@@ -311,7 +311,7 @@ void func_8010964C(StgRec *rec) {
                     break;
                 }
                 case 0xE0: {
-                    u8 *o = func_80031734();
+                    u8 *o = Pool_take_classE0_object();
                     if (o != 0) {
                         u32 code;
                         /* u16 kept: widening `h` to u32/s32 gives 1 differing line (formlint) */
@@ -358,7 +358,7 @@ void func_80109AE8(ObjHdr *hdr) {
 
 /* f00 |= 6, func_8002F9C4(rec, rec + 3), f40 = 0x02808080, the word at +0x4C = 0. When f03 == 0: 7 times
  * func_80031618(); each non-NULL object address goes to D_80110D58[i] and its bytes 0, 2, 3 and 0xC are set to 1,
- * 0x18, 0 and f01. Then o = func_80031734(); when non-NULL it is set up from f00, f02, f38 and colour 0x2C808080,
+ * 0x18, 0 and f01. Then o = Pool_take_classE0_object(); when non-NULL it is set up from f00, f02, f38 and colour 0x2C808080,
  * o[8]++, f0D++ and the record's word at +0x48 = its address. f08++ runs in every case. */
 void func_80109B24(StgRec *rec) {
     u32 i;
@@ -384,7 +384,7 @@ void func_80109B24(StgRec *rec) {
             i++;
         } while (i < 7);
     }
-    o2 = func_80031734();
+    o2 = Pool_take_classE0_object();
     if (o2 != NULL) {
         /* PS1-layout: the second slot's bytes at 0, 2, 3, 8, 0xC..0xF and the halfwords at 0x38..0x3C, words at 0x40 and 0x4C */
         o2[0] = rec->f00;
@@ -1330,7 +1330,7 @@ void Stg_obj_init_child(StgRec *obj) {
     obj->f09 = 0;
     obj->state = 0;
     *scale_word = 0x1000;
-    child = (StgRec *)func_80031734();
+    child = (StgRec *)Pool_take_classE0_object();
     if (child != NULL) {
         child->f00 = 1;
         child->f02 = 0x16;
@@ -1403,7 +1403,7 @@ void func_8010B9D0(StgRec *rec) {
                 } else {
                     func_8001DA8C(0x27);
                 }
-                PS1_P_LOW(StgRec, ((StgChildLinkRec *)rec)->child)->f08 = 2; /* no null test in the asm: a zero link (func_80031734 full) stores to low RAM +8 */
+                PS1_P_LOW(StgRec, ((StgChildLinkRec *)rec)->child)->f08 = 2; /* no null test in the asm: a zero link (Pool_take_classE0_object full) stores to low RAM +8 */
                 func_80017C30(8);
                 return;
             }
@@ -1824,7 +1824,7 @@ call_last:
 }
 
 /* Makes one object per row of the spawn-row list at `table` (0x14-byte rows, ended by a row whose first byte is -1), copying the
- * row's fields in: kinds 0x20 and 0x60 from the actor pools (func_80031418 / func_80031518), kind 0xE0 from func_80031734. Scene flags
+ * row's fields in: kinds 0x20 and 0x60 from the actor pools (func_80031418 / func_80031518), kind 0xE0 from Pool_take_classE0_object. Scene flags
  * skip rows: rec f34 for a 0x20 row of sub-kind 0x35 (latched: see below), f2C / f30 for a 0x60 row of sub-kind 0x2A.
  * Runs on stage 0xE from the stage's setup function. The same asm as the copies in st13 and st14 (include/ovl/stgrowspawn.h).
  * Skip latch: a 0x20 row inherits the latch of the row before it, whatever its kind; every other kind clears it on entry, and a 0x60
@@ -1910,7 +1910,7 @@ void Stg_row_spawn_walk(StgRec *rec, s32 table) {
                     obj->f24 = (s32)((u32)(s32)obj->f18 << 16);
                 }
             } else if (row->kind == 0xE0) {
-                StgRowRec *slot = (StgRowRec *)func_80031734();
+                StgRowRec *slot = (StgRowRec *)Pool_take_classE0_object();
 
                 if (slot != NULL) {
                     slot->f00 = row->f00;
@@ -1964,7 +1964,7 @@ void func_8010CC24(StgRec *rec, u32 table) {
                     obj->f24 = (u32)obj->pos.z << 16;
                 }
             } else if (r->kind == 0xE0) {
-                obj2 = (StgRec *)func_80031734();
+                obj2 = (StgRec *)Pool_take_classE0_object();
                 if (obj2 != NULL) {
                     obj2->f00 = r->f00;
                     obj2->f02 = r->f02;
@@ -2260,7 +2260,7 @@ void Stg_spawn_pass(void) {
                     do {
                         if (row->key == key) {
                             for (i = 0; i < 2; i++) {
-                                rec = func_80031734();
+                                rec = Pool_take_classE0_object();
                                 if (rec != NULL) {
                                     o = (StgRec *)rec;
                                     o->f00 = 5;

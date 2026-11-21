@@ -1420,7 +1420,7 @@ void MainGate_arena_cue_03_place_player_and_effects(StgRec *scene) {
     case 0x0:
         slot = 0;
         do {
-            effect = (StgRec *)func_80031734();
+            effect = (StgRec *)Pool_take_classE0_object();
             if (effect != NULL) {
                 effect->f02 = 0x37;
                 effect->f03 = slot + 4;

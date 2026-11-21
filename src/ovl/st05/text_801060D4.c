@@ -1154,14 +1154,14 @@ void func_80107CEC(void) {
     } while (i < 2);
 }
 
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 
-/* Returns 1 when Sce_flag_test(0x200) is set, else 0; when set, it first sets byte 0 of the record func_80031734() returns to 1 and byte 2 to 0x32 (when it is not NULL). */
+/* Returns 1 when Sce_flag_test(0x200) is set, else 0; when set, it first sets byte 0 of the record Pool_take_classE0_object() returns to 1 and byte 2 to 0x32 (when it is not NULL). */
 s32 func_80107D68(void) {
     u8 *spawned_record;
 
     if (Sce_flag_test(0x200) != 0) {
-        spawned_record = func_80031734();
+        spawned_record = Pool_take_classE0_object();
         if (spawned_record != NULL) {
             /* PS1-layout: record views use the explicit byte offsets below. */
             spawned_record[0] = 1;

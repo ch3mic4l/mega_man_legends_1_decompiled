@@ -8,13 +8,13 @@
  *   - y from y0 while y < y1, x from x0 while x < x1 (signed compares): cell = lh at (lw 0x1F800048) + 2 * ((y - y0) * lhu 0x1F800044 + (x - x0)); cell <= 0: next tile. Else off = 12 * cell,
  *     D_8011A758 = the first word of the tile's node (the word at D_8015C008 + off is the node's address);
  *   - group 0 (when sp38 == 0, i.e. no object of group 0 yet): a row word w0 = the word at s5 + 0; when w0 == D_8011A758 or the word at s5 + 4 == D_8011A758, s7 = (w0 == D_8011A758) and for s3 = 0, 2
- *     (the row pointer p = s5, s5 + 0x20): when (s7 & 0xFF): D_8011A758 = the word at p + 0 and the word D_8015C008[off] = func_8003AC24(the word at p + 4); then p0 = func_80031734(); 0: next object.
+ *     (the row pointer p = s5, s5 + 0x20): when (s7 & 0xFF): D_8011A758 = the word at p + 0 and the word D_8015C008[off] = func_8003AC24(the word at p + 4); then p0 = Pool_take_classE0_object(); 0: next object.
  *     Else sp38 = 1, p0[0] = 5, p0[2] = 0x35, p0[3] = (s3 == 0 ? 0 : 2), p0[0xD] = lbu(p + 0xF), func_8002F9C4(p0, p0 + 0xD) [the byte store is in the delay slot of the call: before it], the words
  *     0x1000, 0, 0x1000, 0, 0x1000 at p0 + 0x18..0x28, p0[0xC] = lbu(p + 0xE), sh p0[0x38] = lhu D_8015C000[off] + lhu p[8], sh p0[0x3C] = lhu D_8015C004[off] + lhu p[0xC], sh p0[0x3A] = lhu D_8015C002[off]
  *     (the row's +0xA is not used), RotMatrixY(lb p0[0xC] << 10, p0 + 0x18), sw p0[0x44] = cell, sw p0[0x2C] = the word D_8015C008[off] (after the update above), sw p0[0x30] = func_8003AC24(the word at p + 0);
  *   - group 1 (when sp40 == 0): the same with the rows one place on (s5 + 0x10, the pointer p = s5 + 0x10, s5 + 0x30; s3 = 1, 3, so p0[3] = (s3 == 1 ? 0 : 2)), the key compared is D_8011A758 **read again**
  *     (group 0 may have retargeted it), the done flag is sp40. Nothing else is written but the stack.
- * The callees run for real (func_80031734: the first free record of the pool D_800BF118 and its in-use word D_800989CC; func_8002F9C4: the entry lookup in the table at 0x8016C000, whose fixture has one
+ * The callees run for real (Pool_take_classE0_object: the first free record of the pool D_800BF118 and its in-use word D_800989CC; func_8002F9C4: the entry lookup in the table at 0x8016C000, whose fixture has one
  * entry for each f03 value so that a hit stores the entry's word at record + 0x88, f03 or the byte at +0xD deciding which; RotMatrixY, the library routine; func_8001DCD0) except func_8003AC24, a
  * recording double (the hook of wraps.h): it logs its key and returns the address of node (key + number of calls so far) % 4, so the order and the keys show and the result is a valid node address.
  *
@@ -36,7 +36,7 @@
 #include <string.h>
 
 void st1d__Stg_spawn_pass_nodes(void);
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 s32 func_8003AC24(s32 key);
 void func_8002F9C4(u8 *, u8 *);
 void func_8001DCD0(u32 n);
@@ -163,7 +163,7 @@ static void d78_model(unsigned flaw) {
                     }
                     if (flaw == F_DONEALWAYS)
                         d[grp] = 1;
-                    o = (u32)(uintptr_t)func_80031734();
+                    o = (u32)(uintptr_t)Pool_take_classE0_object();
                     if (o == 0)
                         continue;
                     rec = (u32)(o - (u32)(uintptr_t)ps1ram);
