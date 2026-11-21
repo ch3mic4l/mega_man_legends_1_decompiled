@@ -664,7 +664,7 @@ static const struct {
     {"st03_func_801125F8", functest_st03_func_801125F8},
     {"st14_func_801115E0", functest_st14_func_801115E0},
     {"st1a_func_80120950", functest_st1a_func_80120950},
-    {"st0d_func_801042D0", functest_st0d_func_801042D0},
+    {"st0d_Stg_aim_state_start", functest_st0d_Stg_aim_state_start},
     {"st0d_func_801060A4", functest_st0d_func_801060A4},
     {"st0d_Stg_row_table_alloc", functest_st0d_Stg_row_table_alloc},
     {"st12_Stg_route_turn_advance", functest_st12_Stg_route_turn_advance},

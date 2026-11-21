@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_801042D0` of the st0d overlay (src/ovl/st0d/text.c; the C symbol of the PC build is st0d__func_801042D0) and of its identical-asm copy
+/* Equivalence test of the FUNCTIONAL `Stg_aim_state_start` of the st0d overlay (src/ovl/st0d/text.c; the C symbol of the PC build is st0d__Stg_aim_state_start) and of its identical-asm copy
  * `func_80111E90` (st0b; st0b__Stg_aim_state_start) (m7-stageasm17 r1). 372 bytes of asm, s0 = rec, s1 = aim record (0x30 bytes):
  *   byte +0 |= 6; func_8002F9C4(rec, 0). halfword +0x44 = 0x100, word +0xB4 = 0x808080, word +0x10 = 0, halfwords +0x46 and +0x48 = 0.
  *   aim +0x10 = (s16)rec+0x44 << 16 (0x01000000), aim +0x14 = (s16)rec+0x48 << 16 (0), aim +0x20 = (s16)rec+0x56 << 16.
@@ -31,7 +31,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st0d__func_801042D0(StgRec *rec, s32 *aim);
+void st0d__Stg_aim_state_start(StgRec *rec, s32 *aim);
 void st0b__Stg_aim_state_start(StgRec *rec, s32 *aim);
 
 #define REC 0x001F0000u
@@ -305,12 +305,12 @@ static int run_case(const char *what, const Member *m, u32 seed, unsigned t, uns
     return ok;
 }
 
-void functest_st0d_func_801042D0(void) {
+void functest_st0d_Stg_aim_state_start(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, seen[NFLAW + 1] = {0};
     u32 k;
-    static const Member md = {"st0d func_801042D0", st0d__func_801042D0, FTG_ST0D_4800, FTG_ST0D_ROWTAB, 0x10D7D0u, 0x10DA34u};
+    static const Member md = {"st0d Stg_aim_state_start", st0d__Stg_aim_state_start, FTG_ST0D_4800, FTG_ST0D_ROWTAB, 0x10D7D0u, 0x10DA34u};
     static const Member mb = {"st0b Stg_aim_state_start", st0b__Stg_aim_state_start, FTG_ST0B_23C0, FTG_ST0B_ROWTAB, 0x11B788u, 0x11B9ECu};
 
     FT_CHECK(old_ram != NULL);
@@ -327,7 +327,7 @@ void functest_st0d_func_801042D0(void) {
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st0d func_801042D0: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st0d Stg_aim_state_start: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     FT_CHECK(ft_gen_hook == NULL && ft_hook_debris == NULL);

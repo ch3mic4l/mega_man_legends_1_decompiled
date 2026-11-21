@@ -2452,7 +2452,7 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word);
  * the aim record (aim) the start position f44/f48/f56 * 0x10000 and the entry table that f03 picks (1: D_8010D7D0, else D_8010DA34). func_80104800 loads
  * the first entry. The two effect slots (func_80031618) get kind 1, f2 0x15, f3 0/1 and the owner's f01, and Stg_rowtab_create makes the row table
  * on the position at +0x14. The state counter f08 advances. */
-void func_801042D0(StgRec *rec, s32 *sub) {
+void Stg_aim_state_start(StgRec *rec, s32 *sub) {
     StgAimRec *aim = (StgAimRec *)sub; /* the table calls it with an s32 * */
     StgFx *fx;
 
@@ -2498,7 +2498,7 @@ void func_801042D0(StgRec *rec, s32 *sub) {
     rec->f08++;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_801042D0);
+INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", Stg_aim_state_start);
 #endif
 
 extern u8 D_8010DC00[];
