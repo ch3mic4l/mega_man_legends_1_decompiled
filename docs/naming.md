@@ -592,6 +592,9 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st08 0x80102498` | `Stg_step_painter_scene` | func | Behaviour. `D_8011330C` row 1; stages the camera, dialogue and positions for the painter scene in `docs/pc-playthrough.md`, including the skip path. |
+| `st08 0x80102A24` | `Stg_finish_painter_scene` | func | Propose. `D_8011330C` row 2; cleans up the skipped scene, consumes Lipstick (0x549) and sets museum flag 0x37 as traced in `docs/pc-playthrough.md`. Rename deferred because range lint flags the existing Player_work +0xA byte view. |
+| `st08 0x80105718` | `Stg_step_looping_scene_actor` | func | Behaviour. `D_80113AAC` row 1, paired with `Stg_init_paired_mover`; follows two straight legs and two half turns in scene state 5. Contact adjusts `D_800C4C48[0xA]` by actor index. |
 | `st19 0x80105818` | `St19_update_eight_point_actor` | func | Behaviour. `D_80117B38` row 1; dispatches the actor's state, generates contacts from model points 0 through 7 and resets the four contact entries. |
 | `st19 0x80103B3C` | `St19_update_linked_part` | func | Behaviour. `D_801179D8` row 1; runs part damage and state handlers, follows model point 0 of the linked actor and rebuilds the part contacts. |
 | `st0b 0x80116A88` | `Stg_lake_step_spawn_waves` | func | Behaviour. `D_8011C178` row 0; waits on `func_80117B14`, spawns sets of kinds 0x2C and 0x32 from `D_8011C204` and `D_8011C2D4`, then advances to the handoff. |
