@@ -11,6 +11,7 @@ void functest_st17_func_80100828(void);
 void functest_st17_func_80104F98(void);
 
 void functest_main_Moji_cmd_A5_aim_camera(void);
+void functest_main_func_80063BA8(void);
 void functest_main_func_80063BC8(void);
 void functest_st1a_func_80111E44(void);
 void functest_st1b_func_80108AEC(void);
@@ -22,7 +23,7 @@ void functest_st1b_func_80105108(void);
 void functest_st1b_func_80106228(void);
 void functest_st13_func_80102600(void);
 void functest_st05_func_8010E244(void);
-void functest_st05_func_80128FC8(void);
+void functest_st05_Stg_award_a_turn(void);
 void functest_st13_func_80102280(void);
 void functest_st08_Stg_react_with_periodic_effect(void);
 void functest_st08_Stg_react_or_slide_actor(void);
@@ -92,7 +93,7 @@ static const struct {
     {"st1b_func_80105108", functest_st1b_func_80105108},
     {"st1b_func_80106228", functest_st1b_func_80106228},
 
-    {"func_800203A8", functest_func_800203A8},
+    {"Debug_draw_text", functest_Debug_draw_text},
     {"func_8002196C", functest_func_8002196C},
     {"func_80037CD8", functest_func_80037CD8},
     {"func_80038648", functest_func_80038648},
@@ -105,7 +106,7 @@ static const struct {
     {"func_8003450C", functest_func_8003450C},
     {"st13_func_80102600", functest_st13_func_80102600},
     {"st05_func_8010E244", functest_st05_func_8010E244},
-    {"st05_func_80128FC8", functest_st05_func_80128FC8},
+    {"st05_Stg_award_a_turn", functest_st05_Stg_award_a_turn},
     {"st08_func_8010F32C", functest_st08_func_8010F32C},
     {"st13_func_80102280", functest_st13_func_80102280},
     {"st08_Stg_react_with_periodic_effect", functest_st08_Stg_react_with_periodic_effect},
@@ -191,13 +192,13 @@ static const struct {
     {"Load_screen_quads_init", functest_Load_screen_quads_init},
     {"func_8004E304", functest_func_8004E304},
     {"Camera_yaw_limit", functest_Camera_yaw_limit},
-    {"func_800679B8", functest_func_800679B8},
+    {"Game_format_play_time", functest_Game_format_play_time},
     {"func_80022FD4", functest_func_80022FD4},
     {"func_8002D0D0", functest_func_8002D0D0},
     {"func_8002D004", functest_func_8002D004},
     {"func_80017B24", functest_func_80017B24},
     {"func_80018BB8", functest_func_80018BB8},
-    {"func_80019210", functest_func_80019210},
+    {"Load_screen_bands_close", functest_Load_screen_bands_close},
     {"Load_screen_end_step", functest_Load_screen_end_step},
     {"func_8003A538", functest_func_8003A538},
     {"func_8003A918", functest_func_8003A918},
@@ -236,6 +237,7 @@ static const struct {
     {"Actor_pose_build", functest_Actor_pose_build},
     {"func_800514FC", functest_func_800514FC},
     {"main_Moji_cmd_A5_aim_camera", functest_main_Moji_cmd_A5_aim_camera},
+    {"main_func_80063BA8", functest_main_func_80063BA8},
     {"main_func_80063BC8", functest_main_func_80063BC8},
     {"func_80050C2C", functest_func_80050C2C},
     {"func_80051A78", functest_func_80051A78},
@@ -280,7 +282,7 @@ static const struct {
     {"func_80029C18", functest_func_80029C18},
     {"func_8002A6E8", functest_func_8002A6E8},
     {"func_8002CB18", functest_func_8002CB18},
-    {"func_8002CBDC", functest_func_8002CBDC},
+    {"Shadow_draw_queued_quad", functest_Shadow_draw_queued_quad},
     {"func_8002D50C", functest_func_8002D50C},
     {"func_8002466C", functest_func_8002466C},
     {"func_8002626C", functest_func_8002626C},
@@ -293,8 +295,8 @@ static const struct {
     {"func_8004EA10", functest_func_8004EA10},
     {"func_8004ECD0", functest_func_8004ECD0},
     {"func_8004F150", functest_func_8004F150},
-    {"func_8004F8BC", functest_func_8004F8BC},
-    {"func_8004FBE8", functest_func_8004FBE8},
+    {"Map_wall_resolve_yz", functest_Map_wall_resolve_yz},
+    {"Map_wall_resolve_xy", functest_Map_wall_resolve_xy},
     {"func_8004FF14", functest_func_8004FF14},
     {"func_800501E8", functest_func_800501E8},
     {"func_80050400", functest_func_80050400},
@@ -313,7 +315,7 @@ static const struct {
     {"func_80031930", functest_func_80031930},
     {"func_8002EE90", functest_func_8002EE90},
     {"func_8005E144", functest_func_8005E144},
-    {"func_8003DA34", functest_func_8003DA34},
+    {"Actor_action_jump", functest_Actor_action_jump},
     {"func_8003DC5C", functest_func_8003DC5C},
     {"func_8003EEC0", functest_func_8003EEC0},
     {"Actor_turn_heading", functest_Actor_turn_heading},
@@ -340,10 +342,10 @@ static const struct {
     {"func_8002DEEC", functest_func_8002DEEC},
     {"func_8002DE5C", functest_func_8002DE5C},
     {"func_8002E3D0", functest_func_8002E3D0},
-    {"func_8002B2C8", functest_func_8002B2C8},
+    {"Stg_model_draw_indexed_colours", functest_Stg_model_draw_indexed_colours},
     {"func_8002B644", functest_func_8002B644},
     {"func_8002C0C4", functest_func_8002C0C4},
-    {"func_8002BD48", functest_func_8002BD48},
+    {"Stg_model_draw_sequential_colours", functest_Stg_model_draw_sequential_colours},
     {"Moji_draw_DD_list_cursor", functest_Moji_draw_DD_list_cursor},
     {"func_8006430C", functest_func_8006430C},
     {"func_8005ECE0", functest_func_8005ECE0},
@@ -359,7 +361,7 @@ static const struct {
     {"func_80031598", functest_func_80031598},
     {"Player_hit_react", functest_Player_hit_react},
     {"Actor_seek_target", functest_Actor_seek_target},
-    {"func_800414F0", functest_func_800414F0},
+    {"Actor_probe_reach_box", functest_Actor_probe_reach_box},
     {"func_8003B140", functest_func_8003B140},
     {"func_8003AD14", functest_func_8003AD14},
     {"func_80038894", functest_func_80038894},
@@ -479,13 +481,13 @@ static const struct {
     {"st00_func_80102600", functest_st00_func_80102600},
     {"st00_func_80102FC0", functest_st00_func_80102FC0},
     {"st00_func_80106B10", functest_st00_func_80106B10},
-    {"st00_func_8010324C", functest_st00_func_8010324C},
+    {"st00_Stg_bounce_update", functest_st00_Stg_bounce_update},
     {"st00_func_8010C35C", functest_st00_func_8010C35C},
     {"st00_func_80102C9C", functest_st00_func_80102C9C},
     {"func_8005382C", functest_func_8005382C},
     {"Card_choose_card", functest_Card_choose_card},
     {"Card_load_slots", functest_Card_load_slots},
-    {"func_80065384", functest_func_80065384},
+    {"Save_image_seal", functest_Save_image_seal},
     {"Save_image_check", functest_Save_image_check},
     {"Card_slot_save_load", functest_Card_slot_save_load},
     {"func_8005AB78", functest_func_8005AB78},
@@ -495,7 +497,7 @@ static const struct {
     {"Moji_cmd_97_choice_select", functest_Moji_cmd_97_choice_select},
     {"func_8001FE38", functest_func_8001FE38},
     {"Actor_turn_by_buttons", functest_Actor_turn_by_buttons},
-    {"func_8003F97C", functest_func_8003F97C},
+    {"Actor_action_choose_by_facing", functest_Actor_action_choose_by_facing},
     {"func_80049C54", functest_func_80049C54},
     {"func_80049470", functest_func_80049470},
     {"Moji_sub_00_frame_unfold", functest_Moji_sub_00_frame_unfold},
@@ -517,7 +519,7 @@ static const struct {
     {"st0e_func_8010B9D0", functest_st0e_func_8010B9D0},
     {"st14_func_80103B10", functest_st14_func_80103B10},
     {"stg_spawn_pass", functest_stg_spawn_pass},
-    {"st13_func_80108090", functest_st13_func_80108090},
+    {"st13_Stg_row_spawn_walk", functest_st13_Stg_row_spawn_walk},
     {"st1d_func_80111D78", functest_st1d_func_80111D78},
     {"st1d_Stg_tile_restore_tick", functest_st1d_Stg_tile_restore_tick},
     {"st09_func_80105870", functest_st09_func_80105870},
@@ -1000,7 +1002,7 @@ static const struct {
 
     {"st04_func_80106568", functest_st04_func_80106568},
     {"st04_func_80107C24", functest_st04_func_80107C24},
-    {"st08_func_8010E6C4", functest_st08_func_8010E6C4},
+    {"st08_Stg_award_a_part_spawn", functest_st08_Stg_award_a_part_spawn},
     {"st1d_func_8010B988", functest_st1d_func_8010B988},
     {"st1d_func_8010CDE4", functest_st1d_func_8010CDE4},
     {"st1b_Stg_near_actor_init", functest_st1b_Stg_near_actor_init},

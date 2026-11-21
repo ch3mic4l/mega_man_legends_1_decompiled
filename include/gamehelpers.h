@@ -122,9 +122,9 @@ StateStepFn func_80060618; /* the START-DOWN step (src/main/game_8005ECE0.c, FUN
 /* The type of the stage-load step routines (the tables D_80082140 and D_800821BC, called through PS1_FN) */
 typedef void ModeFn(void);
 
-/* Three loading-screen steps (entries 4, 5 and 8 of D_800821BC; src/main/game_80017618.c; func_80018BB8 and func_80019210 FUNCTIONAL, Load_screen_end_step MATCHING; their tests include this header and compare the types) */
+/* Three loading-screen steps (entries 4, 5 and 8 of D_800821BC; src/main/game_80017618.c; func_80018BB8 FUNCTIONAL, Load_screen_bands_close FAKEMATCH, Load_screen_end_step MATCHING; their tests include this header and compare the types) */
 ModeFn func_80018BB8;
-ModeFn func_80019210;
+ModeFn Load_screen_bands_close;
 ModeFn Load_screen_end_step;
 
 /* The scene's view set-up (Scene_view_draw; src/main/game_800203A8.c, MATCHING) that the SUPPORT screen's Support_draw_view calls every frame:

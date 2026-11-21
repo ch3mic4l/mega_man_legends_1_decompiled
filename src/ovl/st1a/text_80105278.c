@@ -1286,14 +1286,14 @@ void func_801076CC(StgRec *rec) {
             } else if (group->f00 & 0x10) {
                 rec->f09 = 9;
             } else {
-                func_80109078(rec);
+                Stg_turn_pick_weighted(rec);
             }
             break;
         default:
             if (group->f00 & 0x10) {
                 rec->f09 = 9;
             } else {
-                func_80109078(rec);
+                Stg_turn_pick_weighted(rec);
             }
             break;
         }

@@ -15,7 +15,7 @@ Measured on the master-merged tree with `tools/diff.py FUNC --nonmatching`. All 
 | `func_80013578` | 10 | 10 | FUNCTIONAL | 100 / 100 | No fixture. mainretry3/mainsixteenth1: store reordering and empty-do hit rejected. |
 | `func_80019DE0` | 39 | 39 | FUNCTIONAL | 436 / 436 | No fixture. mainretry3/mainthird1: 0x7F/0xF scheduling, parked constants in earlier searches. |
 | `Cd_supervise` | 31 | 31 | FUNCTIONAL | 340 / 336 | No fixture. mainretry3/d1lane1: forbidden scalar alias for result buffer, D1 cut not adopted. |
-| `func_800203A8` | 131 | 131 | FUNCTIONAL | 1048 / 1104 | No fixture. mainretry3/mainsixth1: glyph switch, byte reads, scalar vs [] and -G experiments. |
+| `Debug_draw_text` | 131 | 131 | FUNCTIONAL | 1048 / 1104 | No fixture. mainretry3/mainsixth1: glyph switch, byte reads, scalar vs [] and -G experiments. |
 | `func_8002196C` | 24 | 24 | FUNCTIONAL | 420 / 424 | No fixture. mainretry3/mainninth1: uninitialized vector pad prohibits MATCH. |
 | `func_80037CD8` | 0 | 0 | FUNCTIONAL | 648 / 648 | No fixture. mainretry3/devsweep2/maineighth1: unused frame local; current MATCH still contains device. |
 | `func_80038648` | 86 | 86 | FUNCTIONAL | 628 / 588 | No fixture. mainretry3/farmhits26: scalar asm alias and negative loop base rejected; 107041 iteration search. |
@@ -43,7 +43,7 @@ The ten other previously untested pool functions receive independent assembly-de
 - `func_80013578`: pc-functest: PASS (4099 checks, 1 function(s)).
 - `func_80019DE0`: pc-functest: PASS (63 checks, 1 function(s)).
 - `Cd_supervise`: pc-functest: PASS (3395 checks, 1 function(s)).
-- `func_800203A8`: pc-functest: PASS (718 checks, 1 function(s)).
+- `Debug_draw_text`: pc-functest: PASS (718 checks, 1 function(s)).
 - `func_8002196C`: pc-functest: PASS (515 checks, 1 function(s)).
 - `func_80037CD8`: pc-functest: PASS (587 checks, 1 function(s)).
 - `func_80038648`: pc-functest: PASS (15 checks, 1 function(s)).

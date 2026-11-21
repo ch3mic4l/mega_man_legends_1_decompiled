@@ -7,7 +7,7 @@
 #include "fullmem.h"
 #include "ps1ptr.h"
 #include "psyq/libgpu.h"
-void func_800203A8(void);
+void Debug_draw_text(void);
 static FmImg saved,want,got,control;
 static u16 r16(const u8 *p,u32 a) {u16 v;memcpy(&v,p+a,2);return v;}
 static u32 r32(const u8 *p,u32 a) {u32 v;memcpy(&v,p+a,4);return v;}
@@ -63,7 +63,7 @@ static void model(void) {
         w32(want.scr,0x70,PS1_A(ps1ram+0x000000)+p+12);m[p+3]=2;w32(m,p+4,0xE100001F);w32(m,p+8,0);link_packet(m,p);w32(m,0x9893C,PS1_A(ps1ram+0x0BEAD8));
     }
 }
-static void run(void) {fm_save(&want);model();func_800203A8();fm_save(&got);FT_CHECK(fm_equal(&want,&got));}
+static void run(void) {fm_save(&want);model();Debug_draw_text();fm_save(&got);FT_CHECK(fm_equal(&want,&got));}
 static void base(void) {
     unsigned k;fm_pattern();w32(ps1ram,0x98A58,0);w32(ps1ram,0x98824,0);w16(ps1ram,0xC0D8E,0);w16(ps1ram,0xC0D92,0);
     w32(ps1ram,0x9893C,PS1_A(ps1ram+0x0BEAD8));w32(ps1ram,0x98934,PS1_A(ps1ram+0x150000));w32(ps1ram,0x150070,0xA5FEDCBA);w32(g_scratch,0x70,PS1_A(ps1ram+0x151000));
@@ -71,7 +71,7 @@ static void base(void) {
     for(k=0;k<5;++k)ps1ram[0x89888+k]=(u8)(k+2);
     for(k=0;k<256;++k)w16(ps1ram,0x97C44+k*2,(u16)(0x6000+k));
 }
-void functest_func_800203A8(void) {
+void functest_Debug_draw_text(void) {
     static const u16 held[]={0,1,17,65,81},press[]={0,16,64,80};
     static const u8 cursor[]={0,1,30,31,127,128,255},repeat[]={0,15,16,127,255};
     static const u8 text[]={33,94,95,255,7,33,95,33,33,33,33,7,8,9,10,11,12,13,32,1,2,3,4,5,6,14,15,0};
@@ -91,5 +91,5 @@ void functest_func_800203A8(void) {
     FT_CHECK(r16(ps1ram,0x151008)==10 && r16(ps1ram,0x15100A)==20 && r16(ps1ram,0x15100E)==0x6003);
     FT_CHECK(killed==10);fm_copy(&control,&got);
     {unsigned runs=0;FT_CHECK(fm_far_controls(&want,&got,&control,&runs)==2 && runs==2);}
-    FT_CHECK(fm_cmp("func_800203A8","C",&want,&got)==0);fm_load(&saved);
+    FT_CHECK(fm_cmp("Debug_draw_text","C",&want,&got)==0);fm_load(&saved);
 }

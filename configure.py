@@ -9,7 +9,8 @@ For each unit this script:
   1. extracts the overlay payloads (tools/extract_ovl.py) and runs splat when `asm/<version>/<unit>`
      is missing or older than its inputs (the splat yaml, the symbol files it names, the extracted
      EXE or payload), or when an INCLUDE_ASM in `src/` names a `.s` the unit's asm tree lacks (a C-only
-     demotion changes no input of splat's); stale splat runs go in parallel, at most SPLAT_JOBS at a time;
+     demotion changes no input of splat's); stale splat runs go in parallel, at most SPLAT_JOBS at a time.
+     Each successful split records its asm outputs and prunes obsolete generated files;
   2. reads the object list out of the linker script splat wrote, so the build graph follows the
      splat segments and needs no second list;
   3. emits the rules: `.c` -> cpp | cc1 | maspsx | as (flags from config/compilers.yaml), `.s`
@@ -86,7 +87,7 @@ import shift  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent
 PYTHON = ".venv/bin/python"
-SPLAT = [PYTHON, "-m", "splat", "split"]
+SPLAT = "tools/split_asm.py"
 MASPSX = "tools/maspsx/maspsx.py"
 PSXEXE = "tools/psxexe.py"
 MERGEDEPS = "tools/mergedeps.py"
@@ -397,21 +398,21 @@ def splat_paths(splat_yaml):
 def splat_is_stale(splat_yaml, force=False):
     """True unless splat's output is present and newer than all of its inputs."""
     inputs, base, opts = splat_inputs(splat_yaml)
-    asm_dir, ld, extras = splat_outputs(base, opts)
+    _, ld, extras = splat_outputs(base, opts)
     stamp, _, _, _ = splat_paths(splat_yaml)
-    if force or not (asm_dir.is_dir() and stamp.exists() and ld.exists() and all(e.exists() for e in extras)):
+    if force or not (stamp.is_file() and ld.exists() and all(e.exists() for e in extras)):
         return True
-    stamp_time = stamp.stat().st_mtime
-    return any(p.stat().st_mtime > stamp_time for p in inputs)
+    try:
+        stamp_info = stamp.stat()
+    except FileNotFoundError:  # Another configure may have just invalidated the stamp.
+        return True
+    return stamp_info.st_size == 0 or any(p.stat().st_mtime > stamp_info.st_mtime for p in inputs)
 
 
 def run_splat(splat_yaml):
     """One splat run (output captured, so parallel runs do not interleave); returns (yaml, ok, log)."""
-    proc = subprocess.run([*SPLAT, str(splat_yaml)], cwd=ROOT, capture_output=True, text=True)
-    if proc.returncode == 0:
-        stamp = splat_paths(splat_yaml)[0]
-        stamp.parent.mkdir(parents=True, exist_ok=True)
-        stamp.touch()
+    asm_dir = splat_paths(splat_yaml)[0].parent
+    proc = subprocess.run([PYTHON, SPLAT, str(splat_yaml), str(asm_dir)], cwd=ROOT, capture_output=True, text=True)
     return splat_yaml, proc.returncode == 0, proc.stdout + proc.stderr
 
 
@@ -454,7 +455,15 @@ def ensure_splat(splat_yamls, force=False, jobs=SPLAT_JOBS):
         return
     print(f"configure: running splat for {len(todo)} config(s), {min(jobs, len(todo))} at a time", file=sys.stderr)
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, jobs)) as pool:
-        failed = [(y, log) for y, ok, log in pool.map(run_splat, todo) if not ok]
+        results = list(pool.map(run_splat, todo))
+    failed = []
+    for y, ok, log in results:
+        if ok:
+            for line in log.splitlines():
+                if line.startswith("split_asm: would remove "):
+                    print(line, file=sys.stderr)
+        else:
+            failed.append((y, log))
     for y, log in failed:
         print(f"configure: splat failed for {y}:\n{log}", file=sys.stderr)
     if failed:
@@ -1025,7 +1034,7 @@ def main_symbols_script(version, unit, build_dir=None):
 
 def regeneration_inputs(units, names, version, archives=(), disc_image=False):
     """Everything whose change must re-run configure.py (and so splat), deduplicated, in order."""
-    found = ["configure.py", f"config/units.{version}.yaml", "config/compilers.yaml", EXPECTED]
+    found = ["configure.py", f"config/units.{version}.yaml", "config/compilers.yaml", EXPECTED, SPLAT]
     if disc_image:  # its `bin`, `cue` and `extract_dir` name the paths the image edge depends on
         found.append(f"config/disc.{version}.yaml")
     overlays = [n for n in names if units[n].get("overlay")]

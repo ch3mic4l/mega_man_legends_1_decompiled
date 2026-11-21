@@ -49,8 +49,8 @@ void func_80047C84(u8 *rec) {
 FtCamAim *ft_hook_func_80037FB4;
 FtSceneSetup *ft_hook_Scene_view_draw;
 FtMapCull *ft_hook_Map_cell_cull;
-FtMapQuad *ft_hook_func_80021258;
-FtMapQuad *ft_hook_func_80021548;
+FtMapQuad *ft_hook_Map_scan_columns;
+FtMapQuad *ft_hook_Map_scan_rows;
 FtMapDrain *ft_hook_func_800221E0;
 
 s32 __real_func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
@@ -81,12 +81,12 @@ void func_80037FB4(s32 *vec, s32 a1, s32 a2, s32 a3) {
 
 /* the map walk's callees (game_800203A8.c; declared there only): FUNCTEST_DOUBLES with the production types */
 void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos);
-void func_80021258(s32 x0, s32 x1, s32 y0, s32 y1);
-void func_80021548(s32 x0, s32 x1, s32 y0, s32 y1);
+void Map_scan_columns(s32 x0, s32 x1, s32 y0, s32 y1);
+void Map_scan_rows(s32 x0, s32 x1, s32 y0, s32 y1);
 void func_800221E0(void);
 void __real_Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos);
-void __real_func_80021258(s32 x0, s32 x1, s32 y0, s32 y1);
-void __real_func_80021548(s32 x0, s32 x1, s32 y0, s32 y1);
+void __real_Map_scan_columns(s32 x0, s32 x1, s32 y0, s32 y1);
+void __real_Map_scan_rows(s32 x0, s32 x1, s32 y0, s32 y1);
 void __real_func_800221E0(void);
 
 void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos) {
@@ -97,19 +97,19 @@ void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos) {
     }
 }
 
-void func_80021258(s32 x0, s32 x1, s32 y0, s32 y1) {
-    if (ft_hook_func_80021258 != NULL) {
-        ft_hook_func_80021258(x0, x1, y0, y1);
+void Map_scan_columns(s32 x0, s32 x1, s32 y0, s32 y1) {
+    if (ft_hook_Map_scan_columns != NULL) {
+        ft_hook_Map_scan_columns(x0, x1, y0, y1);
     } else {
-        __real_func_80021258(x0, x1, y0, y1);
+        __real_Map_scan_columns(x0, x1, y0, y1);
     }
 }
 
-void func_80021548(s32 x0, s32 x1, s32 y0, s32 y1) {
-    if (ft_hook_func_80021548 != NULL) {
-        ft_hook_func_80021548(x0, x1, y0, y1);
+void Map_scan_rows(s32 x0, s32 x1, s32 y0, s32 y1) {
+    if (ft_hook_Map_scan_rows != NULL) {
+        ft_hook_Map_scan_rows(x0, x1, y0, y1);
     } else {
-        __real_func_80021548(x0, x1, y0, y1);
+        __real_Map_scan_rows(x0, x1, y0, y1);
     }
 }
 
@@ -409,8 +409,8 @@ void __wrap_func_80031824(u8 *rec) {
 FtDrawList *ft_hook_func_8002B644;
 void __real_func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags);
 
-/* func_8002B644 is C in its caller func_8002B2C8's unit now (a FUNCTEST_DOUBLES entry, no --wrap reaches it): this strong definition is what every caller reaches, the recording hook of
- * func_8002B2C8's test when it is set, else the production function (the equivalence test of src/pc/functest/func_8002B644.c) */
+/* func_8002B644 is C in its caller Stg_model_draw_indexed_colours's unit now (a FUNCTEST_DOUBLES entry, no --wrap reaches it): this strong definition is what every caller reaches, the recording hook of
+ * Stg_model_draw_indexed_colours's test when it is set, else the production function (the equivalence test of src/pc/functest/func_8002B644.c) */
 void func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags) {
     if (ft_hook_func_8002B644 != NULL) {
         ft_hook_func_8002B644(list, w30, w2C, flags);
@@ -462,8 +462,8 @@ void func_8002DEEC(u8 *obj) {
     }
 }
 
-/* func_8002C0C4 is C in its caller func_8002BD48's unit now (a FUNCTEST_DOUBLES entry, as func_8002B644 above): this strong definition is what every caller reaches, the recording hook of
- * func_8002BD48's test when it is set, else the production function (the equivalence test of src/pc/functest/func_8002C0C4.c) */
+/* func_8002C0C4 is C in its caller Stg_model_draw_sequential_colours's unit now (a FUNCTEST_DOUBLES entry, as func_8002B644 above): this strong definition is what every caller reaches, the recording hook of
+ * Stg_model_draw_sequential_colours's test when it is set, else the production function (the equivalence test of src/pc/functest/func_8002C0C4.c) */
 void func_8002C0C4(u32 list, s32 w30, s32 w2C, s32 flags) {
     if (ft_hook_func_8002C0C4 != NULL) {
         ft_hook_func_8002C0C4(list, w30, w2C, flags);
@@ -957,7 +957,7 @@ s32 __wrap_rsin(s32 a) {
 /* st05_func_80111F80.c: the block test (gamehelpers.h declares it; the wrapper pair is checked against that declaration) */
 FTG_R(FTG_364B0, func_800364B0, (u8 * blk, u8 * obj, s32 arg2), (blk, obj, arg2), blk, obj, arg2)
 
-/* func_80060618's callees (func_80060618.c): the generic hook again. func_8005C218 is called with the unnarrowed sum (gamehelpers.h declares it with an s32 parameter, the definition stores the low byte), func_80060248, Start_choice_cycle, func_80061840 and
+/* func_80060618's callees (func_80060618.c): the generic hook again. func_8005C218 is called with the unnarrowed sum (gamehelpers.h declares it with an s32 parameter, the definition stores the low byte), Start_buster_bars_begin_blend, Start_choice_cycle, func_80061840 and
  * Start_buster_bars_blend are C in the same unit (FUNCTEST_DOUBLES: FTG_D) */
 FTG_V(FTG_63F28, func_80063F28, (s32 idx), (idx), idx, 0, 0)
 FTG_V(FTG_ENQ7, Cd_enqueue_7_file, (s32 a), (a), a, 0, 0)
@@ -974,7 +974,7 @@ FTG_V(FTG_5C218, func_8005C218, (s32 value), (value), value, 0, 0)
 FTG_D(FTG_602A4, Start_buster_bars_blend, (u32 * state_word, s32 arg1), (state_word, arg1), state_word, arg1, 0)
 FTG_D(FTG_60EC0, Start_choice_cycle, (u32 * state_word), (state_word), state_word, 0, 0)
 FTG_D(FTG_61840, func_80061840, (u32 * state_word, s32 slot), (state_word, slot), state_word, slot, 0)
-FTG_D(FTG_60248, func_80060248, (u32 * state_word), (state_word), state_word, 0, 0)
+FTG_D(FTG_60248, Start_buster_bars_begin_blend, (u32 * state_word), (state_word), state_word, 0, 0)
 
 /* Island_map_step's callees (Island_map_step.c): the SELECT menu's two draws (C in its own unit, include/islandmap.h: doubles); Cd_enqueue_6, Cd_is_busy and func_8001A008 have their entries above */
 /* st00's func_80106B10 (st00_func_80106B10.c): the overlay's routines func_80106974 (C, called inside its overlay: FUNCTEST_OVL_DOUBLES, FTG_D), func_801073A4 and func_801073F0 (C since m7-userpath51/57: FUNCTEST_OVL_DOUBLES, FTG_DR; they answer with the hook's value), and the main routines
@@ -992,14 +992,14 @@ FTG_D(FTG_627D8, Island_map_draw, (void), (), 0, 0, 0)
 /* func_8005C2B8's callees (func_8005C2B8.c): the update and draw routines of the HUD records, C in its own unit (include/hud.h: doubles) */
 FTG_D(FTG_5C868, func_8005C868, (u8 * rec), (rec), rec, 0, 0)
 FTG_D(FTG_5C720, func_8005C720, (u8 * rec), (rec), rec, 0, 0)
-FTG_D(FTG_5C9BC, func_8005C9BC, (u8 * rec), (rec), rec, 0, 0)
+FTG_D(FTG_5C9BC, Hud_draw_life_gauge, (u8 * rec), (rec), rec, 0, 0)
 FTG_D(FTG_5CCF4, func_8005CCF4, (u8 * rec), (rec), rec, 0, 0)
 FTG_D(FTG_5C978, func_8005C978, (u8 * rec), (rec), rec, 0, 0)
-FTG_D(FTG_5CEFC, func_8005CEFC, (u8 * rec), (rec), rec, 0, 0)
-FTG_D(FTG_5D0FC, func_8005D0FC, (u8 * rec), (rec), rec, 0, 0)
+FTG_D(FTG_5CEFC, Hud_draw_object_bar, (u8 * rec), (rec), rec, 0, 0)
+FTG_D(FTG_5D0FC, Hud_draw_stage_health_bar, (u8 * rec), (rec), rec, 0, 0)
 
 /* func_8003AD14's first callee (func_8003AD14.c): the stage 5 and 6 timers' set-up, C in game_8003B5B4.c (--wrap; its own test calls it with the hook NULL) */
-FTG_V(FTG_B5B4, func_8003B5B4, (void), (), 0, 0, 0)
+FTG_V(FTG_B5B4, Stage_choice_setup, (void), (), 0, 0, 0)
 /* func_80038894.c: the camera steps it hands over to */
 FTG_V(FTG_1E550, func_8001E550, (void), (), 0, 0, 0)
 FTG_D(FTG_392CC, func_800392CC, (void), (), 0, 0, 0) /* C in func_80038894's own unit: a FUNCTEST_DOUBLES entry */
@@ -1052,22 +1052,22 @@ s32 func_8003545C(u8 *fx, s32 addr) {
     return ft_hook_func_8003545C != NULL ? ft_hook_func_8003545C(fx, addr) : __real_func_8003545C(fx, addr);
 }
 
-FtSub426F8 *ft_hook_func_800426F8;
-void __real_func_800426F8(u8 *arg0);
-void __wrap_func_800426F8(u8 *arg0) {
-    if (ft_hook_func_800426F8 != NULL)
-        ft_hook_func_800426F8(arg0);
+FtSub426F8 *ft_hook_Weapon_dispatch_special;
+void __real_Weapon_dispatch_special(u8 *arg0);
+void __wrap_Weapon_dispatch_special(u8 *arg0) {
+    if (ft_hook_Weapon_dispatch_special != NULL)
+        ft_hook_Weapon_dispatch_special(arg0);
     else
-        __real_func_800426F8(arg0);
+        __real_Weapon_dispatch_special(arg0);
 }
 
-FtSub42734 *ft_hook_func_80042734;
-void __real_func_80042734(u8 *arg0);
-void __wrap_func_80042734(u8 *arg0) {
-    if (ft_hook_func_80042734 != NULL)
-        ft_hook_func_80042734(arg0);
+FtSub42734 *ft_hook_Weapon_dispatch_normal;
+void __real_Weapon_dispatch_normal(u8 *arg0);
+void __wrap_Weapon_dispatch_normal(u8 *arg0) {
+    if (ft_hook_Weapon_dispatch_normal != NULL)
+        ft_hook_Weapon_dispatch_normal(arg0);
     else
-        __real_func_80042734(arg0);
+        __real_Weapon_dispatch_normal(arg0);
 }
 
 FTG_DR(FTG_SHL_8A6C, shl_0d__Shl_test_player_effect_end, (StgRec *a), (a), a, 0, 0)
@@ -1363,10 +1363,10 @@ _Static_assert(FT_SAME_TYPE(support__Support_roll_item_menu, Support_step_fn), "
 _Static_assert(FT_SAME_TYPE(support__Support_roll_car_menu, Support_step_fn), "support__Support_roll_car_menu vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(__real_func_80033F04, func_80033F04), "__real_func_80033F04 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80035724, func_80035724), "__real_func_80035724 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_80042734, func_80042734), "__real_func_80042734 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_80042734, func_80042734), "__wrap_func_80042734 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_800426F8, func_800426F8), "__real_func_800426F8 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_800426F8, func_800426F8), "__wrap_func_800426F8 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Weapon_dispatch_normal, Weapon_dispatch_normal), "__real_Weapon_dispatch_normal vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Weapon_dispatch_normal, Weapon_dispatch_normal), "__wrap_Weapon_dispatch_normal vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Weapon_dispatch_special, Weapon_dispatch_special), "__real_Weapon_dispatch_special vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Weapon_dispatch_special, Weapon_dispatch_special), "__wrap_Weapon_dispatch_special vs its declaration");
 _Static_assert(FT_SAME_TYPE(ft_real_func_8003AC24, func_8003AC24), "ft_real_func_8003AC24 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Contact_probe_floor, Contact_probe_floor), "__real_Contact_probe_floor vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_800534E0, func_800534E0), "__real_func_800534E0 vs its declaration");
@@ -1424,7 +1424,7 @@ _Static_assert(FT_SAME_TYPE(__wrap_func_80037604, func_80037604), "__wrap_func_8
 _Static_assert(FT_SAME_TYPE(__real_Start_buster_bars_blend, Start_buster_bars_blend), "__real_Start_buster_bars_blend vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Start_choice_cycle, Start_choice_cycle), "__real_Start_choice_cycle vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80061840, func_80061840), "__real_func_80061840 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_80060248, func_80060248), "__real_func_80060248 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Start_buster_bars_begin_blend, Start_buster_bars_begin_blend), "__real_Start_buster_bars_begin_blend vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Cd_wait_idle, Cd_wait_idle), "__real_Cd_wait_idle vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Cd_wait_idle, Cd_wait_idle), "__wrap_Cd_wait_idle vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Scene_view_draw, Scene_view_draw), "__real_Scene_view_draw vs its declaration");
@@ -1436,21 +1436,21 @@ _Static_assert(FT_SAME_TYPE(func_80024E94, __real_func_80024E94), "func_80024E94
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_80037FB4, func_80037FB4), "FtCamAim vs func_80037FB4");
 _Static_assert(FT_SAME_TYPE(__real_Map_cell_cull, Map_cell_cull), "__real_Map_cell_cull vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_Map_cell_cull, Map_cell_cull), "FtMapCull vs Map_cell_cull");
-_Static_assert(FT_SAME_TYPE(__real_func_80021258, func_80021258), "__real_func_80021258 vs its declaration");
-_Static_assert(FT_SAME_TYPE(*ft_hook_func_80021258, func_80021258), "FtMapQuad vs func_80021258");
-_Static_assert(FT_SAME_TYPE(__real_func_80021548, func_80021548), "__real_func_80021548 vs its declaration");
-_Static_assert(FT_SAME_TYPE(*ft_hook_func_80021548, func_80021548), "FtMapQuad vs func_80021548");
+_Static_assert(FT_SAME_TYPE(__real_Map_scan_columns, Map_scan_columns), "__real_Map_scan_columns vs its declaration");
+_Static_assert(FT_SAME_TYPE(*ft_hook_Map_scan_columns, Map_scan_columns), "FtMapQuad vs Map_scan_columns");
+_Static_assert(FT_SAME_TYPE(__real_Map_scan_rows, Map_scan_rows), "__real_Map_scan_rows vs its declaration");
+_Static_assert(FT_SAME_TYPE(*ft_hook_Map_scan_rows, Map_scan_rows), "FtMapQuad vs Map_scan_rows");
 _Static_assert(FT_SAME_TYPE(__real_func_800221E0, func_800221E0), "__real_func_800221E0 vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_800221E0, func_800221E0), "FtMapDrain vs func_800221E0");
 _Static_assert(FT_SAME_TYPE(__real_Island_map_marker_draw, Island_map_marker_draw), "__real_Island_map_marker_draw vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Island_map_draw, Island_map_draw), "__real_Island_map_draw vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8005C868, func_8005C868), "__real_func_8005C868 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8005C720, func_8005C720), "__real_func_8005C720 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_8005C9BC, func_8005C9BC), "__real_func_8005C9BC vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Hud_draw_life_gauge, Hud_draw_life_gauge), "__real_Hud_draw_life_gauge vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8005CCF4, func_8005CCF4), "__real_func_8005CCF4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8005C978, func_8005C978), "__real_func_8005C978 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_8005CEFC, func_8005CEFC), "__real_func_8005CEFC vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_8005D0FC, func_8005D0FC), "__real_func_8005D0FC vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Hud_draw_object_bar, Hud_draw_object_bar), "__real_Hud_draw_object_bar vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Hud_draw_stage_health_bar, Hud_draw_stage_health_bar), "__real_Hud_draw_stage_health_bar vs its declaration");
 
 /* the doubles, wrappers and real aliases of the weapon tests (support_Support_roll_change_weapon.c, support_Support_roll_enhance_weapon.c): the SUPPORT routines have support.h's Support_step_fn type (the doubles of the
  * overlay's C functions and the --wrap functions of its asm ones), the main routines and the CD query the type of their shared declaration (gamehelpers.h, cdqueue.h) */
@@ -1685,33 +1685,33 @@ s32 __real_Actor_turn_accel(u8 *rec, s32 a1, s32 a2, s32 a3);
 s32 Actor_turn_accel(u8 *rec, s32 a1, s32 a2, s32 a3) {
     return ft_hook_Actor_turn_accel != NULL ? ft_hook_Actor_turn_accel(rec, a1, a2, a3) : __real_Actor_turn_accel(rec, a1, a2, a3);
 }
-/* func_8003B5B4's four callees (wraps.h, FTT_*), C in game_80037534.c and game_8003B8B0.c (FUNCTEST_DOUBLES): the hook when a test sets one, else the production function */
-FtTimerHook *ft_hook_func_8003B5B4;
+/* Stage_choice_setup's four callees (wraps.h, FTT_*), C in game_80037534.c and game_8003B8B0.c (FUNCTEST_DOUBLES): the hook when a test sets one, else the production function */
+FtTimerHook *ft_hook_Stage_choice_setup;
 s32 __real_func_8003B360(s32 rec);
 s32 __real_Stage_choice_set(s32 stage, s32 rec, s32 state);
 void __real_func_8003B8B0(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag);
 void __real_func_8003BA58(u32 *rec, u32 limit, u32 tag, s32 stage);
 
 s32 func_8003B360(s32 rec) {
-    return ft_hook_func_8003B5B4 != NULL ? (s32)ft_hook_func_8003B5B4(FTT_B360, rec, 0, 0, 0, 0) : __real_func_8003B360(rec);
+    return ft_hook_Stage_choice_setup != NULL ? (s32)ft_hook_Stage_choice_setup(FTT_B360, rec, 0, 0, 0, 0) : __real_func_8003B360(rec);
 }
 s32 Stage_choice_set(s32 stage, s32 rec, s32 state) {
-    if (ft_hook_func_8003B5B4 != NULL) {
-        ft_hook_func_8003B5B4(FTT_B540, stage, rec, state, 0, 0);
+    if (ft_hook_Stage_choice_setup != NULL) {
+        ft_hook_Stage_choice_setup(FTT_B540, stage, rec, state, 0, 0);
         return 1;
     }
     return __real_Stage_choice_set(stage, rec, state);
 }
 void func_8003B8B0(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag) {
-    if (ft_hook_func_8003B5B4 != NULL) {
-        ft_hook_func_8003B5B4(FTT_B8B0, FTG_ARG(rec), limit, tag, stage, flag);
+    if (ft_hook_Stage_choice_setup != NULL) {
+        ft_hook_Stage_choice_setup(FTT_B8B0, FTG_ARG(rec), limit, tag, stage, flag);
     } else {
         __real_func_8003B8B0(rec, limit, tag, stage, flag);
     }
 }
 void func_8003BA58(u32 *rec, u32 limit, u32 tag, s32 stage) {
-    if (ft_hook_func_8003B5B4 != NULL) {
-        ft_hook_func_8003B5B4(FTT_BA58, FTG_ARG(rec), limit, tag, stage, 0);
+    if (ft_hook_Stage_choice_setup != NULL) {
+        ft_hook_Stage_choice_setup(FTT_BA58, FTG_ARG(rec), limit, tag, stage, 0);
     } else {
         __real_func_8003BA58(rec, limit, tag, stage);
     }
@@ -2306,17 +2306,17 @@ u8 *__real_func_80031418(void);
 u8 *__wrap_func_80031418(void) {
     return ft_hook_st08_hit ? (u8 *)(intptr_t)ft_hook_st08_hit(FTG_ST08_31418, 0, 0, 0) : __real_func_80031418();
 }
-void __real_st08__func_8010BCBC(StgFx *, s16);
-void st08__func_8010BCBC(StgFx *rec, s16 scale) {
+void __real_st08__Stg_fx_matrix_build(StgFx *, s16);
+void st08__Stg_fx_matrix_build(StgFx *rec, s16 scale) {
     if (ft_hook_st08_hit) ft_hook_st08_hit(FTG_ST08_BCBC, FTG_ARG(rec), scale, 0);
-    else __real_st08__func_8010BCBC(rec, scale);
+    else __real_st08__Stg_fx_matrix_build(rec, scale);
 }
 void __real_st08__func_8010BD3C(StgRec *);
 void st08__func_8010BD3C(StgRec *rec) {
     if (ft_hook_st08_hit) ft_hook_st08_hit(FTG_ST08_BD3C, FTG_ARG(rec), 0, 0);
     else __real_st08__func_8010BD3C(rec);
 }
-_Static_assert(FT_SAME_TYPE(__real_st08__func_8010BCBC, st08__func_8010BCBC), "hit matrix signature");
+_Static_assert(FT_SAME_TYPE(__real_st08__Stg_fx_matrix_build, st08__Stg_fx_matrix_build), "hit matrix signature");
 _Static_assert(FT_SAME_TYPE(__real_st08__func_8010BD3C, st08__func_8010BD3C), "hit collision signature");
 
 /* st13 hit handler: fixture-private hooks; inactive calls retain production behavior. */
@@ -2339,7 +2339,7 @@ _Static_assert(FT_SAME_TYPE(__real_st13__Stg_integrate_clamped_velocity, st13__S
 _Static_assert(FT_SAME_TYPE(__real_st13__func_80102D70, st13__func_80102D70), "st13 hit signature");
 _Static_assert(FT_SAME_TYPE(__real_st13__func_801029E0, st13__func_801029E0), "st13 check signature");
 
-/* st02_func_80105AB8 and st05_func_80128FC8 install this hook only while active;
+/* st02_func_80105AB8 and st05_Stg_award_a_turn install this hook only while active;
  * all other calls retain the real library behavior. */
 FtRotY *ft_hook_RotMatrixZ;
 MATRIX *__real_RotMatrixZ(s32 r, MATRIX *m);
@@ -2659,8 +2659,8 @@ void __real_func_8001A110(void);
 void func_8001A110(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP1A110,0,0,0);else __real_func_8001A110(); }
 void __real_Cd_supervise(void);
 void Cd_supervise(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_CD_SUPERVISE,0,0,0);else __real_Cd_supervise(); }
-void __real_func_800203A8(void);
-void func_800203A8(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP203A8,0,0,0);else __real_func_800203A8(); }
+void __real_Debug_draw_text(void);
+void Debug_draw_text(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP203A8,0,0,0);else __real_Debug_draw_text(); }
 void __real_func_80053B40(void);
 void func_80053B40(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP53B40,0,0,0);else __real_func_80053B40(); }
 void __real_func_80064060(void);

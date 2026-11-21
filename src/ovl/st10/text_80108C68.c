@@ -1711,7 +1711,7 @@ void func_80031A4C(u8 *arg0);
 /* Init: f00 |= 6; func_8002F9C4(o, o + 3); the matrix words m[0..7] = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixY((f03 & 3) << 10, m); f40 = 0x808080; f10 = the address of D_80114930; f48, f4C = 0; f09, f0A, f0C = 0; f0F = 0x28; f08++.
  * When Game_stage and D_800C1B61, read as one halfword, are 0x105 (stage 5, entry 1), with t = f0D << 2: if Sce_flag_test(t + 0x681) is nonzero, func_80031A4C(o) and return; if Sce_flag_test(t + 0x682) is nonzero, f0C |= 2, f03 += 4, func_8002F9C4(o, o + 3) and return; if Sce_flag_test(t + 0x683) is nonzero, f0C |= 1. */
 void func_8010BE48(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions func_8010925C, func_8010CF28, func_8010D8FC (in this unit): the same 48 B frame, registers saved at sp+32/36/40/44, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions func_8010925C, Stg_award_a_give, Stg_award_b_give (in this unit): the same 48 B frame, registers saved at sp+32/36/40/44, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original keeps 16 bytes of locals here (frame 0x30) */
     s32 t;
 
@@ -1755,11 +1755,11 @@ void func_8010BE48(StgRec *rec) {
 #undef ORB
 
 #define W48(r) (*(s32 *)((u8 *)(r) + 0x48))
-u8 func_8010CA70(StgRec *arg0, StgRec *pl);
+u8 Stg_player_in_reach(StgRec *arg0, StgRec *pl);
 s32 Stg_selected_react(StgRec *);
-/* When func_8010CA70(obj, Player_work) is nonzero: f08++ if Stg_selected_react(obj) is nonzero; and when the word at 0x48 has mask 0x20000000: f09 = 3, state = 0, f08++. Then in every case, when the word at 0x48 is negative: f09 = 3, state = 0x1E, f0C |= 8, f08++. */
+/* When Stg_player_in_reach(obj, Player_work) is nonzero: f08++ if Stg_selected_react(obj) is nonzero; and when the word at 0x48 has mask 0x20000000: f09 = 3, state = 0, f08++. Then in every case, when the word at 0x48 is negative: f09 = 3, state = 0x1E, f0C |= 8, f08++. */
 void func_8010BFA4(StgRec *obj) {
-    if (func_8010CA70(obj, (StgRec *)D_800B51B0) != 0) {
+    if (Stg_player_in_reach(obj, (StgRec *)D_800B51B0) != 0) {
         if (Stg_selected_react(obj) != 0) {
             obj->f08 = obj->f08 + 1;
         }

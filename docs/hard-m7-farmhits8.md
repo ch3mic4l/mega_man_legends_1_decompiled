@@ -35,6 +35,6 @@ Tests (fake node in `tests/test_permute_farm.py`): toolchain and package staged,
 | function | job | machine | iterations | best | result |
 |---|---|---|---|---|---|
 | `st00:func_8010C35C` | `n8zxodw1` | big-box | 99,612 | 60 | no hit (farmperm4: 60; this makes 4 searches of 4 to 35 min, same score) |
-| `st00:func_8010324C` | `n8zy1uew` | white-box | 134,479 | 110 | no hit (farmperm4 best 70) |
+| `st00:Stg_bounce_update` | `n8zy1uew` | white-box | 134,479 | 110 | no hit (farmperm4 best 70) |
 
 Both stay FUNCTIONAL. Other overlay FUNCTIONALs: `diff.py --nonmatching` shows the rest at 100 differing lines or the cases of the table in `docs/hard-m7-farmhits7.md`; none new.

@@ -58,7 +58,7 @@ Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_
 | `func_8001E550` | `main/game_8001DDE4` | 63 | 364 / 368 | `hard-m7-mainsecond4.md:13` | excluded: UB: never-assigned local read (docs/hard-m7-mainsecond4.md:13; docs/hard-m7-functd7.md:35) |
 | `func_8001E968` | `main/game_8001DDE4` | 26 | 384 / 384 | `hard-m7-mainninth1.md:14` | excluded: device-bound: nested empty do wrappers (docs/hard-m7-mainninth1.md:14) |
 | `func_8001FE38` | `main/game_8001FE38` | 73 | 1344 / 1348 | `hard-ptrorder.md:170` | excluded: over 1,000 B |
-| `func_800203A8` | `main/game_800203A8` | 131 | 1048 / 1104 | `hard-m7-mainsixth1.md:12` | excluded: over 1,000 B |
+| `Debug_draw_text` | `main/game_800203A8` | 131 | 1048 / 1104 | `hard-m7-mainsixth1.md:12` | excluded: over 1,000 B |
 | `func_80020A4C` | `main/game_800203A8` | 10 | 356 / 360 | `hard-m7-mainfourth1.md:9` | eligible |
 | `func_80020BB4` | `main/game_800203A8` | 120 | 1712 / 1700 | `hard-m7-mainfourth1.md:10` | excluded: over 1,000 B |
 | `func_8002196C` | `main/game_800203A8` | 24 | 420 / 424 | `hard-m7-mainninth1.md:15` | excluded: UB: uninitialized GTE input stack word(s) (docs/hard-m7-mainninth1.md:15; docs/hard-m7-mainfourth1.md:11) |
@@ -93,7 +93,7 @@ Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_
 | `func_8002C794` | `main/game_8002C794` | 64 | 304 / 312 | `hard.md:658` | eligible |
 | `func_8002C8CC` | `main/game_8002C794` | 47 | 320 / 324 | `hard.md:663` | eligible |
 | `func_8002CB18` | `main/game_8002C794` | 18 | 196 / 196 | `hard.md:663` | eligible |
-| `func_8002CBDC` | `main/game_8002C794` | 7 | 984 / 968 | `hard-m7-mainninth2.md:15` | excluded: UB: four uninitialized GTE inputs (docs/hard-m7-mainninth2.md:15) |
+| `Shadow_draw_queued_quad` | `main/game_8002C794` | 7 | 984 / 968 | `hard-m7-mainninth2.md:15` | excluded: UB: four uninitialized GTE inputs (docs/hard-m7-mainninth2.md:15) |
 | `func_8002D320` | `main/game_8002D004` | 44 | 232 / 228 | `hard-m7-swfix26.md:42` | eligible |
 | `func_8002D464` | `main/game_8002D004` | 8 | 84 / 84 | `hard-ptrorder.md:555` | excluded: device-bound: never-false branch (docs/hard-ptrorder.md:555) |
 | `func_8002D4B8` | `main/game_8002D004` | 8 | 84 / 84 | `hard-m7-functd7.md:28` | excluded: D1: honest array / scalar extern addressing wall (docs/hard-m7-functd7.md:28,31) |
@@ -143,7 +143,7 @@ Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_
 | `func_8003AD14` | `main/game_80037534` | 49 | 1068 / 1068 | `hard-m7-lane6.md:203` | excluded: over 1,000 B |
 | `Stage_choice_increment` | `main/game_80037534` | 21 | 132 / 132 | `hard-m7-mainbig4.md:16` | eligible |
 | `Stage_choice_set` | `main/game_80037534` | 10 | 116 / 116 | `hard-m7-functd7.md:29` | excluded: device-bound: negated index (docs/hard-m7-functd7.md:29) |
-| `func_8003B5B4` | `main/game_8003B5B4` | 43 | 764 / 764 | `hard.md:731` | eligible |
+| `Stage_choice_setup` | `main/game_8003B5B4` | 43 | 764 / 764 | `hard.md:731` | eligible |
 | `Actor_stage_reset` | `main/game_8003BE40` | 5 | 528 / 528 | `hard-m7-mainsecond1.md:20` | eligible |
 | `func_8003EEC0` | `main/game_8003BE40` | 6 | 712 / 712 | `hard-m7-maintwentythird1.md:9` | eligible |
 | `func_80040818` | `main/game_8003BE40` | 125 | 760 / 724 | `hard.md:716` | eligible |
@@ -161,7 +161,7 @@ Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_
 | `StgFx_refill_spray_entries` | `main/game_80043F34` | 131 | 208 / 528 | `hard-m7-functd7.md:41` | excluded: D1: -G boundary (docs/hard-m7-functd7.md:41) |
 | `func_80047354` | `main/game_80047318` | 204 | 668 / 848 | `hard-m7-mainbig4.md:24` | eligible |
 | `func_800477A0` | `main/game_80047318` | 261 | 680 / 1064 | `hard-m7-mainbig3.md:18` | excluded: over 1,000 B |
-| `func_80047EC8` | `main/game_80047318` | 128 | 860 / 928 | `hard-m7-mainbig4.md:25` | eligible |
+| `Effect_draw_radial_lines` | `main/game_80047318` | 128 | 860 / 928 | `hard-m7-mainbig4.md:25` | eligible |
 | `func_80048EA4` | `main/game_800485E4` | 87 | 940 / 872 | `hard-m7-maintwentyfirst1.md:8` | eligible |
 | `func_8004920C` | `main/game_800485E4` | 84 | 596 / 572 | `hard.md:691` | eligible |
 | `func_80049470` | `main/game_800485E4` | 116 | 780 / 764 | `hard-m7-maintwentyfirst1.md:7` | eligible |
@@ -210,7 +210,7 @@ Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_
 | `Moji_write_number` | `main/game_800485E4` | 8 | 176 / 176 | `hard-m7-mainsecond1.md:12` | excluded: device-bound: parked constant 1 (docs/hard-m7-mainsecond1.md:12) |
 | `func_8005BFC0` | `main/game_800485E4` | 48 | 296 / 292 | `hard-m7-mainbig4.md:19` | eligible |
 | `func_8005C2B8` | `main/game_800485E4` | 154 | 1132 / 1128 | `hard-m7-lane6.md:47` | excluded: over 1,000 B |
-| `func_8005C9BC` | `main/game_800485E4` | 27 | 824 / 824 | `hard-m7-mainninth2.md:13` | excluded: device-bound: unset local / early reset solely for delay slot (docs/hard-m7-mainninth2.md:13) |
+| `Hud_draw_life_gauge` | `main/game_800485E4` | 27 | 824 / 824 | `hard-m7-mainninth2.md:13` | excluded: device-bound: unset local / early reset solely for delay slot (docs/hard-m7-mainninth2.md:13) |
 | `func_8005CCF4` | `main/game_800485E4` | 66 | 504 / 520 | `hard-m7-functd7.md:38` | eligible |
 | `func_8005D6E8` | `main/game_800485E4` | 48 | 124 / 216 | `hard-m7-mainbig4.md:17` | excluded: device-bound: unused frame / artificial byte-offset form (docs/hard-m7-maintenth1.md:11) |
 | `func_8005DE28` | `main/game_800485E4` | 47 | 276 / 276 | `hard-m7-mainleast1.md:13` | excluded: recent retry: hard-m7-mainleast1.md:13 |
@@ -223,13 +223,13 @@ Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_
 | `func_80062118` | `main/game_8005ECE0` | 57 | 340 / 356 | `hard-m7-mainasm3.md:8` | eligible |
 | `func_8006227C` | `main/game_8005ECE0` | 55 | 248 / 236 | `hard-m7-mainbig4.md:18` | eligible |
 | `Island_map_marker_draw` | `main/game_8006259C` | 52 | 352 / 352 | `hard-m7-mainfourth1.md:13` | eligible |
-| `func_80063334` | `main/game_80063058` | 4 | 720 / 720 | `hard-m7-statefam1.md:16` | excluded: device-bound: constant 2 assignment in hold comparison (docs/hard-m7-statefam1.md:59-62) |
+| `Dbg_menu_step_headgear` | `main/game_80063058` | 4 | 720 / 720 | `hard-m7-statefam1.md:16` | excluded: device-bound: constant 2 assignment in hold comparison (docs/hard-m7-statefam1.md:59-62) |
 | `func_80063BC8` | `main/game_80063BA8` | 5 | 100 / 104 | `hard-m7-mainseventh1.md:19` | excluded: UB: negative subscript before declared object (docs/hard-m7-mainseventh1.md:18-19) |
 | `func_80063C30` | `main/game_80063BA8` | 31 | 704 / 704 | `hard-m7-mainseventh1.md:18` | excluded: UB: negative subscript before declared object (docs/hard-m7-mainseventh1.md:18-19) |
 | `func_8006430C` | `main/game_80064060` | 120 | 1056 / 1040 | `hard-ptrorder.md:590` | excluded: over 1,000 B |
-| `func_80065384` | `main/game_80064060` | 19 | 1828 / 1828 | `hard-m7-mainuntried3.md:18` | excluded: over 1,000 B |
+| `Save_image_seal` | `main/game_80064060` | 19 | 1828 / 1828 | `hard-m7-mainuntried3.md:18` | excluded: over 1,000 B |
 | `func_800664BC` | `main/game_80064060` | 24 | 296 / 300 | `hard.md:606` | excluded: recent retry: hard-m7-mainretry1.md:9 |
-| `func_800679B8` | `main/game_80064060` | 103 | 448 / 452 | `hard-m7-mainleast1.md:15` | excluded: recent retry: hard-m7-mainleast1.md:15 |
+| `Game_format_play_time` | `main/game_80064060` | 103 | 448 / 452 | `hard-m7-mainleast1.md:15` | excluded: recent retry: hard-m7-mainleast1.md:15 |
 | `func_80067B7C` | `main/game_80064060` | 62 | 404 / 404 | `hard-m7-mainbig4.md:21` | eligible |
 | `func_80067D10` | `main/game_80064060` | 20 | 264 / 264 | `hard-m7-devsweep2.md:87` | excluded: recent retry: hard-m7-mainleast1.md:12; recorded device: docs/hard-m7-devsweep2.md:87 |
 | `func_80067E6C` | `main/game_80064060` | 89 | 388 / 396 | `hard.md:609` | eligible |
@@ -266,7 +266,7 @@ The measured inventory above is the immutable starting snapshot; end figures bel
 | `func_8001A968` | 38 | 35 | 288 / 292 | Decode voice/count before calculating the tone address; read the real bank halfword field. Loop saved-register assignment remains. Independent callback-mutation fixture committed first, 96,428 checks; voice-limit, tone-stride and bank-reload mutants killed. Typed command alone ties; rotated loop is 45 / 292 B. |
 | `func_80012BC4` | 39 | 29 | 192 / 188 | Reload the kernel TCB-base word on each slot, as the asm does. Existing fixture passes 804 checks. Remaining gp/TCB-base register choices and initialization scheduling; a source-table cursor is 40 / 180 B. |
 | `func_800414F0` | 39 | 39 | 596 / 604 | Baseline retained. Removing the dead vector, with defined fixed-point arithmetic and high-half field reads, gives 64 / 580 B; typed scratch facing vector 74 / 588 B. Stack layout and bound-comparison registers differ. |
-| `func_8003B5B4` | 43 | 43 | 764 / 764 | Baseline retained. Natural nested answer ranges give 68 / 764 B, negative-first 72 / 764 B, unsigned answer range 64 / 756 B; loading units before tag ties. Answer compare tree and loop registers differ. |
+| `Stage_choice_setup` | 43 | 43 | 764 / 764 | Baseline retained. Natural nested answer ranges give 68 / 764 B, negative-first 72 / 764 B, unsigned answer range 64 / 756 B; loading units before tag ties. Answer compare tree and loop registers differ. |
 | `func_8002D320` | 44 | 44 | 232 / 228 | Baseline retained. Typed 12-byte delta records with unsigned wrapping sums tie; typed keyframe fields give 46 / 240 B, record-count loop 54 / 208 B. Packed count decoding and loop-register allocation differ. |
 | `func_8005AB78` | 46 | 46 | 300 / 304 | Baseline retained. Direct argument fields and margin-before-flag stores tie; if/else state form 51 / 296 B, advancing the parse cursor first 47 / 300 B. Repeated state/cursor loads in the target are folded by the compiler. |
 | `func_8002C8CC` | 47 | 47 | 320 / 324 | Baseline retained. Typed queue record is 66 / 268 B, queue plus actor fields 67 / 268 B. Target keeps index and byte offset live across the probe and forms field addresses separately. |
@@ -331,7 +331,7 @@ No compiler setting, real signature, or excluded function is changed.
 | 23 | `func_8001A968` | 38 | 288 / 292 |
 | 24 | `func_80012BC4` | 39 | 180 / 188 |
 | 25 | `func_800414F0` | 39 | 596 / 604 |
-| 26 | `func_8003B5B4` | 43 | 764 / 764 |
+| 26 | `Stage_choice_setup` | 43 | 764 / 764 |
 | 27 | `func_8002D320` | 44 | 232 / 228 |
 | 28 | `func_8005AB78` | 46 | 300 / 304 |
 | 29 | `func_8002C8CC` | 47 | 320 / 324 |
@@ -374,7 +374,7 @@ No compiler setting, real signature, or excluded function is changed.
 | 66 | `func_8004FF14` | 120 | 768 / 724 |
 | 67 | `func_8002D9A0` | 125 | 824 / 740 |
 | 68 | `func_80040818` | 125 | 760 / 724 |
-| 69 | `func_80047EC8` | 128 | 860 / 928 |
+| 69 | `Effect_draw_radial_lines` | 128 | 860 / 928 |
 | 70 | `func_8004EA10` | 134 | 660 / 704 |
 | 71 | `func_8003A918` | 136 | 724 / 780 |
 | 72 | `func_8003606C` | 138 | 212 / 552 |
@@ -422,7 +422,7 @@ The device-bound launch-pitch function is excluded; the remaining eligible funct
 | 26 | `func_8004FF14` | 120 | 768 / 724 |
 | 27 | `func_8002D9A0` | 125 | 824 / 740 |
 | 28 | `func_80040818` | 125 | 760 / 724 |
-| 29 | `func_80047EC8` | 128 | 860 / 928 |
+| 29 | `Effect_draw_radial_lines` | 128 | 860 / 928 |
 | 30 | `func_8004EA10` | 134 | 660 / 704 |
 | 31 | `func_8003A918` | 136 | 724 / 780 |
 | 32 | `func_8003606C` | 138 | 212 / 552 |

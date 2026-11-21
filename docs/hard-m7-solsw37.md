@@ -31,7 +31,7 @@ is not a source-form gain. All sizes below are generated / original bytes.
 | `func_8010AC9C` | 38 / 3595 | 368 / 316 | screened, untried |
 | `func_8003AD14` | 50 / 277 | 1068 / 1068 | miss |
 | `func_801125F8` | 75 / 4176 | 728 / 772 | screened, untried |
-| `func_80047EC8` | 79 / 3785 | 924 / 928 | miss |
+| `Effect_draw_radial_lines` | 79 / 3785 | 924 / 928 | miss |
 | `func_800477A0` | 88 / 3270 | 1064 / 1064 | miss |
 | `func_8010B548` | 101 / 4669 | 492 / 456 | miss |
 | `func_8010B0A8` | 141 / 9750 | 832 / 716 | miss |
@@ -106,7 +106,7 @@ controls on a real row aggregate, not claimed as a new technique.
   address, pad local or changed callee prototype was used.
   Prior: `hard-m7-stagefam3.md`, `hard-m7-families5.md`,
   `.team/prior/hard-m7-solsw12.md`.
-- **`func_80047EC8`:** plain control 72 / 3750, 924 / 928. An additive phase
+- **`Effect_draw_radial_lines`:** plain control 72 / 3750, 924 / 928. An additive phase
   accumulator gives 88 / 4580, 916 / 928; full-width arm/segment indices give
   112 / 5012, 872 / 928. Neither matches. The assembly-supported narrow indices
   remain in the unchanged FUNCTIONAL body; no primitive or ABI change was made.

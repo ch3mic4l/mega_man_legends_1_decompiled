@@ -25,7 +25,7 @@ cd:15+300 START         # closed again
 cd:15+600 SELECT+START,120
 #
 # Back through the boot intro to the title (stage 1 at request 23; the title is up at request 27, as at request 9 after boot; without a
-# press the attract starts again at cd:27+943) and into the first stage again: the slot's SEP is closed and reopened (func_8001AC58),
+# press the attract starts again at cd:27+943) and into the first stage again: the slot's SEP is closed and reopened (Sound_command_start_sep),
 # the score plays again.
 cd:27+400 START         # the title: the menu (cursor on NEW GAME)
 cd:27+700 START         # New Game

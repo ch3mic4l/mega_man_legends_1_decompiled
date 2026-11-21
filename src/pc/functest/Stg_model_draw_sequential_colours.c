@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, scratchpad offsets, thresholds and expected values derived by hand from the asm. */
-/* Equivalence test of `func_8002BD48` (src/main/game_800203A8.c, 892 bytes, the twin of func_8002B2C8: the asm differs from it only in the callee; FUNCTIONAL in m7-userpath44, MATCHING since m7-lane6big12, the test kept). The asm is func_8002BD48.s of the
+/* Equivalence test of `Stg_model_draw_sequential_colours` (src/main/game_800203A8.c, 892 bytes, the twin of Stg_model_draw_indexed_colours: the asm differs from it only in the callee; FUNCTIONAL in m7-userpath44, MATCHING since m7-lane6big12, the test kept). The asm is Stg_model_draw_sequential_colours.s of the
  * matching build's split, in the order of its accesses (rec = the first argument, flags = the second, sp(n) = the scratchpad word or halfword at n):
  *
  *   - GTE control registers 0..7 = the eight words sp(8..0x24) (RT11..RT33, TRX..TRZ; control 4 keeps the sign-extended low half); data registers 0, 1 = the words at rec+0x24, rec+0x28 (V0);
@@ -318,7 +318,7 @@ static int call_c(const Case *c, const Res *want, const char *what, int quiet) {
     pc_gte_set_regs(g_entry);
     memset(&got_call, 0, sizeof(got_call));
     ft_hook_func_8002C0C4 = drawlist_hook;
-    func_8002BD48((StgModelRec *)(ps1ram + OFF_REC), c->flags);
+    Stg_model_draw_sequential_colours((StgModelRec *)(ps1ram + OFF_REC), c->flags);
     ft_hook_func_8002C0C4 = NULL;
     fm_save(&im_c);
     pc_gte_get_regs(g_c);
@@ -330,7 +330,7 @@ static int call_c(const Case *c, const Res *want, const char *what, int quiet) {
     if (!ok && !quiet) {
         u32 k;
 
-        fprintf(stderr, "func_8002BD48: %s: the C differs (calls %u, want %u)\n", what, got_call.n, want->call.n);
+        fprintf(stderr, "Stg_model_draw_sequential_colours: %s: the C differs (calls %u, want %u)\n", what, got_call.n, want->call.n);
         for (k = 0; k < PS1_SCRATCH_SIZE; k++)
             if (im_c.scr[k] != want->scr[k]) {
                 fprintf(stderr, "  scratchpad 0x%X: 0x%02X, want 0x%02X\n", k, im_c.scr[k], want->scr[k]);
@@ -416,7 +416,7 @@ static void row_run(const Row *r, unsigned idx) {
     }
     memset(&got_call, 0, sizeof(got_call));
     ft_hook_func_8002C0C4 = drawlist_hook;
-    func_8002BD48((StgModelRec *)(ps1ram + OFF_REC), c.flags);
+    Stg_model_draw_sequential_colours((StgModelRec *)(ps1ram + OFF_REC), c.flags);
     ft_hook_func_8002C0C4 = NULL;
     fm_save(&im_c);
     ok = !fm_cmp(r->name, "the C", &im_want, &im_c);
@@ -425,14 +425,14 @@ static void row_run(const Row *r, unsigned idx) {
         ok = memcmp(im_call.ram, im_entry.ram, PS1_RAM_SIZE) == 0 && memcmp(im_call.scr, im_want.scr, PS1_SCRATCH_SIZE) == 0;
     if (!ok) {
         n_rowfail++;
-        fprintf(stderr, "func_8002BD48: row %u (%s) failed (calls %u, want %d; list 0x%X, want 0x%X)\n", idx + 1, r->name, got_call.n, r->calls, got_call.list, r->call.list);
+        fprintf(stderr, "Stg_model_draw_sequential_colours: row %u (%s) failed (calls %u, want %d; list 0x%X, want 0x%X)\n", idx + 1, r->name, got_call.n, r->calls, got_call.list, r->call.list);
     }
     FT_CHECK(ok);
     /* the model reaches the literal image too */
     model(im_entry.ram, im_entry.scr, g_entry, OFF_REC, c.flags, &res);
     if (memcmp(res.scr, im_want.scr, PS1_SCRATCH_SIZE) != 0 || !same_row_call(&res.call, &r->call) || res.call.n != (u32)r->calls) {
         n_rowmodel_bad++;
-        fprintf(stderr, "func_8002BD48: row %u (%s): the model differs from the literal image\n", idx + 1, r->name);
+        fprintf(stderr, "Stg_model_draw_sequential_colours: row %u (%s): the model differs from the literal image\n", idx + 1, r->name);
     }
     FT_CHECK(n_rowmodel_bad == 0);
     fm_copy(&im_m, &im_c);
@@ -572,7 +572,7 @@ static void run_case(unsigned kind) {
     model(im_entry.ram, im_entry.scr, g_entry, OFF_REC, c.flags, &res);
     ok = call_c(&c, &res, "random case", 0);
     if (!ok) {
-        fprintf(stderr, "func_8002BD48: random case %u (kind %u, flags 0x%X, sp6 0x%X) differs\n", n_cases, kind % 12, (u32)c.flags, c.sp6);
+        fprintf(stderr, "Stg_model_draw_sequential_colours: random case %u (kind %u, flags 0x%X, sp6 0x%X) differs\n", n_cases, kind % 12, (u32)c.flags, c.sp6);
         n_bad++;
     }
     FT_CHECK(ok);
@@ -611,7 +611,7 @@ static void run_case(unsigned kind) {
     n_cases++;
 }
 
-void functest_func_8002BD48(void) {
+void functest_Stg_model_draw_sequential_colours(void) {
     unsigned i, nrows = (unsigned)(sizeof(rows) / sizeof(rows[0]));
     int f;
     u32 keep_g[64];
@@ -635,10 +635,10 @@ void functest_func_8002BD48(void) {
     FT_CHECK(n_far > 100 && n_far_ok == n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++) {
         if (rej[f] < 3)
-            fprintf(stderr, "func_8002BD48: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
+            fprintf(stderr, "Stg_model_draw_sequential_colours: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
         FT_CHECK(rej[f] >= 3);
     }
-    printf("func_8002BD48: %u rows + %u cases; %u far-store controls; flawed models rejected:", nrows, n_cases, n_far);
+    printf("Stg_model_draw_sequential_colours: %u rows + %u cases; %u far-store controls; flawed models rejected:", nrows, n_cases, n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++)
         printf(" %u/%u", rej[f], flawruns[f]);
     printf("\n");

@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, box bounds, probe geometry and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_800414F0` (src/main/game_8003BE40.c): the reach test of an actor record `rec` against one pool object. The asm is
- * func_800414F0.s of the matching build's split. In words (rec[0x14], rec[0x16], rec[0x18] = the record's position (x, y, z, halfwords), the scratchpad halfwords
+/* Equivalence test of `Actor_probe_reach_box` (src/main/game_8003BE40.c): the reach test of an actor record `rec` against one pool object. The asm is
+ * the original function at 0x800414F0. In words (rec[0x14], rec[0x16], rec[0x18] = the record's position (x, y, z, halfwords), the scratchpad halfwords
  * 0x100 / 0x102 = the sine and the cosine of the record's facing, `owner` = the address of a 12-byte reach box: x0 x1 z0 z1 y0 y1, halfwords):
  *
  *   - c = the object's position pos (halfwords, signed) in 16.16 (<< 16); a = c, with x and z moved by half the box's centre sum: a.x = c.x + ((x0 + x1) << 15), the same
@@ -182,7 +182,7 @@ static u32 model(u8 *s2, u16 *pos, s16 *ang, u32 owner) {
             cov[C_T0 + t3]++;
             model_hit = 1;
             model_lz = (X - rd16s(s2, 0x14)) * (X - rd16s(s2, 0x14)) + (Z - rd16s(s2, 0x18)) * (Z - rd16s(s2, 0x18));
-            return (u32)func_80030374((s16 *)(s2 + 0x14), (s16 *)&v2);
+            return (u32)func_80030374((s16 *)(s2 + 0x14), (s16 *)&v2); /* PS1-layout: position at +0x14 */
         }
         if (flaw != 4)
             a3 += 0xC;
@@ -298,11 +298,13 @@ static u32 model_run(u8 *s2, u16 *pos, s16 *ang, u32 owner) {
 
 /* both from the same seeded GTE state: results in *vm / *vc, the states after in gte_m / gte_c */
 static void run_both(u8 *rec, u16 *pos, s16 *ang, u32 owner, u32 *vm, u32 *vc) {
+    SVECTOR rotation = {ang[0], ang[1], ang[2], 0};
+
     pc_gte_set_regs(gte_init);
     *vm = model_run(rec, pos, ang, owner);
     pc_gte_get_regs(gte_m);
     pc_gte_set_regs(gte_init);
-    *vc = func_800414F0((SeekRec *)rec, pos, ang, owner);
+    *vc = Actor_probe_reach_box((SeekRec *)rec, pos, &rotation, owner);
     pc_gte_get_regs(gte_c);
 }
 
@@ -415,7 +417,7 @@ static s32 rnd(s32 lo, s32 hi) {
     return lo + (s32)(rng() % (u32)(hi - lo + 1));
 }
 
-void functest_func_800414F0(void) {
+void functest_Actor_probe_reach_box(void) {
     static u8 saved[2][WIN_LEN];
     static u8 saved_sp[4];
     static s16 old_table[1025];
@@ -526,7 +528,7 @@ void functest_func_800414F0(void) {
         if (cov[i] > 150)
             seen++;
         else
-            fprintf(stderr, "func_800414F0 test: path %s reached only %u times\n", cov_name[i], cov[i]);
+            fprintf(stderr, "Actor_probe_reach_box test: path %s reached only %u times\n", cov_name[i], cov[i]);
     }
     FT_CHECK(seen == NCOV);
     memcpy(at(REC), saved[0], WIN_LEN);

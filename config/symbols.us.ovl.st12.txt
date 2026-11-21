@@ -6,3 +6,4 @@ Stg_player_in_front_box = 0x80104470; // type:func
 Stg_near_actor_init = 0x80101B44; // type:func
 Stg_near_actor_step = 0x80101D04; // type:func
 Stg_leash_obj_init = 0x80105308; // type:func
+Stg_area_handler_run = 0x801003C8; // type:func

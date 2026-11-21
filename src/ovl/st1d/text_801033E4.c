@@ -218,8 +218,8 @@ typedef struct {
 } Stg1dGrp328E;
 PS1_LAYOUT(Stg1dGrp328E, 0x60);
 
-s32 func_801052A0(StgRec *arg0);
-/* The word at +0x380 = the address of Player_work; if f33C has the mask 0x02000000, f330 = 0. Switch on state. 0: state = 1; fAC = 1; f330 = 0; f35E = (f32A & 0x1F) + 0x10; if f03 == 0, f35C = 0x12C; falls into 1. 1: if fA6 == 2, func_8001A050(0xB6, &pos). f64 = func_80031BEC(&pos, the player pos, f56, 0x10); f56 = (f56 + f64) & 0xFFF; func_8002FEA4(rec, 0x100, 0, 0); the word at +0x384 = func_8004B414(rec); pos.y = func_80048E6C(rec); fix.y = pos.y << 16. If pos.y and pos2.y differ by 0x21 or more: f09 = 0xA, the halfword at +0x0A = 0, pos.y = pos2.y, fix.y = fix2.y, return. If the word at +0x384 has a bit in the mask 0xF00: pos = pos2, fix = fix2, f09 = 0xB, the halfword at +0x0A = 0, return. If f03 == 0 and the halfword at +0x35C is 0: f09 = 4, the halfword at +0x0A = 0, return. If f80 <= 0x1FFFF: f09 = 0xC, the halfword at +0x0A = 0; the halfword at +0x328 gets the mask 8 ORed in if fA4 < 0xF, else the mask 8 cleared; return. If f03 == 0 and the halfword at +0x35E is 0, and func_80031DCC(rec + 0x1C, f56, 0x100, the player fix, the player rot.y, 0x100) != 0: switch on func_801052A0(rec); 0: the halfword at +0x328 |= 0x40, then falls into 1: f09 = 0xC, the halfword at +0x0A = 0, the halfword at +0x328 |= 0x200, and the mask 8 set or cleared as above. If f03 == 1 and the halfword at +0x35C is 0, and func_80031DCC(rec + 0x1C, (f56 + the halfword at +0x364) & 0xFFF, 0x18, the player fix, the player rot.y, 0x300) != 0: the word at +0x37C = func_80031518() (an address). If it is not 0, in that new record: byte 0 = 1; byte 2 = 9; byte 3 = 0; the pos at +0x14 = this pos; its fix = this fix; func_8002FFC4(its +0x14, its +0x1C, (f56 + the halfword at +0x364) & 0xFFF, 0x6E0, -0xD00, 0); its f64 = f56. Then the halfword at +0x35C = 0x3C; f0F |= 1 on the record at the word +0x368; f09 = 0 on the records at the words +0x36C and +0x370. */
+s32 Stg_branch_pick_weighted(StgRec *arg0);
+/* The word at +0x380 = the address of Player_work; if f33C has the mask 0x02000000, f330 = 0. Switch on state. 0: state = 1; fAC = 1; f330 = 0; f35E = (f32A & 0x1F) + 0x10; if f03 == 0, f35C = 0x12C; falls into 1. 1: if fA6 == 2, func_8001A050(0xB6, &pos). f64 = func_80031BEC(&pos, the player pos, f56, 0x10); f56 = (f56 + f64) & 0xFFF; func_8002FEA4(rec, 0x100, 0, 0); the word at +0x384 = func_8004B414(rec); pos.y = func_80048E6C(rec); fix.y = pos.y << 16. If pos.y and pos2.y differ by 0x21 or more: f09 = 0xA, the halfword at +0x0A = 0, pos.y = pos2.y, fix.y = fix2.y, return. If the word at +0x384 has a bit in the mask 0xF00: pos = pos2, fix = fix2, f09 = 0xB, the halfword at +0x0A = 0, return. If f03 == 0 and the halfword at +0x35C is 0: f09 = 4, the halfword at +0x0A = 0, return. If f80 <= 0x1FFFF: f09 = 0xC, the halfword at +0x0A = 0; the halfword at +0x328 gets the mask 8 ORed in if fA4 < 0xF, else the mask 8 cleared; return. If f03 == 0 and the halfword at +0x35E is 0, and func_80031DCC(rec + 0x1C, f56, 0x100, the player fix, the player rot.y, 0x100) != 0: switch on Stg_branch_pick_weighted(rec); 0: the halfword at +0x328 |= 0x40, then falls into 1: f09 = 0xC, the halfword at +0x0A = 0, the halfword at +0x328 |= 0x200, and the mask 8 set or cleared as above. If f03 == 1 and the halfword at +0x35C is 0, and func_80031DCC(rec + 0x1C, (f56 + the halfword at +0x364) & 0xFFF, 0x18, the player fix, the player rot.y, 0x300) != 0: the word at +0x37C = func_80031518() (an address). If it is not 0, in that new record: byte 0 = 1; byte 2 = 9; byte 3 = 0; the pos at +0x14 = this pos; its fix = this fix; func_8002FFC4(its +0x14, its +0x1C, (f56 + the halfword at +0x364) & 0xFFF, 0x6E0, -0xD00, 0); its f64 = f56. Then the halfword at +0x35C = 0x3C; f0F |= 1 on the record at the word +0x368; f09 = 0 on the records at the words +0x36C and +0x370. */
 void func_80103920(StgRec *rec) {
     Stg1dGrp328E *g = (Stg1dGrp328E *)((u8 *)rec + 0x328); /* PS1-layout */
 
@@ -278,7 +278,7 @@ void func_80103920(StgRec *rec) {
         }
         if ((rec->f03 == 0) && (g->f36 == 0)) {
             if (func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x100, (VECTOR *)&PS1_P(PL_WORK, g->f58)->fix /* PS1-layout: the saved address is the player's record */, PS1_P(PL_WORK, g->f58)->rot.y, 0x100) != 0) {
-                switch (func_801052A0(rec)) {
+                switch (Stg_branch_pick_weighted(rec)) {
                 case 0:
                     g->flags |= 0x40;
                 case 1:
@@ -769,7 +769,7 @@ void func_8010478C(StgRec *rec) {
  * ramp (f46 = 10 - countdown, used as the angle argument of func_8002FEA4); state 2 calls func_8002FEA4 and waits for bit 0x1000 of
  * func_8004B414; state 3 counts 3 frames, then picks the turn step (func_80031BEC angle to the target / 3); state 4 counts 3 more
  * frames (flag 1 is set when the count runs out) while turning the heading f56 by that step each frame, masked to 0xFFF. */
-void func_80104974(StgRec *rec) {
+void Stg_approach_player(StgRec *rec) {
     Stg1dGrp328C *grp = (Stg1dGrp328C *)((u8 *)rec + 0x328); /* PS1-layout */
     s32 turn_step;
 
@@ -1063,7 +1063,7 @@ slide:
 }
 
 /* f64 = 0. For the field at +0x374 counting from 0 while it is below 2: f64 += D_80114BFC[that field]; stops early if (s16)f64 > (the halfword at +0x32A & 0xF). Returns the field at +0x374. */
-s32 func_801052A0(StgRec *rec) {
+s32 Stg_branch_pick_weighted(StgRec *rec) {
     StgGrp328 *s = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout */
 
     rec->f64 = 0;
@@ -1234,7 +1234,7 @@ void func_80105724(StgRec *rec) {
     rec->f15E = 0x4210;
 }
 
-/* Per-frame update. Flags are the halfword at +0x328. When f03 lacks mask 0x20 and func_8003648C(+0x34C, rec) is nonzero, sets flags mask 0x10, else clears it. Flags mask 2: calls func_801074C4(rec). Calls D_80114C14[f09](rec). Flags mask 1: switch on f09. 1: f09 = f0E. 6: f09 = 5 when f6E < 0x33, else 9 when flags mask 0x10 is set, else func_801072C0(rec). Others: f09 = 9 when mask 0x10 is set, else func_801072C0(rec). Then clears the state/f0B halfword, mask 0x40 of f03 and flags mask 1. Decrements f34, f36 and f0A (group at +0x328) when nonzero. Flags mask 0x40: decrements f38, and once it is negative gets a node from func_80031618 into f40; when non-null sets its kind 5, f2 0x80, f3 0x41 and f38 = the position of rec; then, whether or not it was non-null, func_80031824(rec), func_80047228(rec, f180, f06) and sound 0xA1 at f180. */
+/* Per-frame update. Flags are the halfword at +0x328. When f03 lacks mask 0x20 and func_8003648C(+0x34C, rec) is nonzero, sets flags mask 0x10, else clears it. Flags mask 2: calls func_801074C4(rec). Calls D_80114C14[f09](rec). Flags mask 1: switch on f09. 1: f09 = f0E. 6: f09 = 5 when f6E < 0x33, else 9 when flags mask 0x10 is set, else Stg_turn_pick_weighted(rec). Others: f09 = 9 when mask 0x10 is set, else Stg_turn_pick_weighted(rec). Then clears the state/f0B halfword, mask 0x40 of f03 and flags mask 1. Decrements f34, f36 and f0A (group at +0x328) when nonzero. Flags mask 0x40: decrements f38, and once it is negative gets a node from func_80031618 into f40; when non-null sets its kind 5, f2 0x80, f3 0x41 and f38 = the position of rec; then, whether or not it was non-null, func_80031824(rec), func_80047228(rec, f180, f06) and sound 0xA1 at f180. */
 void func_80105914(StgRec *rec) {
     Stg1dGrp328D *s = (Stg1dGrp328D *)((u8 *)rec + 0x328); /* PS1-layout */
     StgFx *fx;
@@ -1259,14 +1259,14 @@ void func_80105914(StgRec *rec) {
             } else if (s->flags & 0x10) {
                 rec->f09 = 9;
             } else {
-                func_801072C0(rec);
+                Stg_turn_pick_weighted(rec);
             }
             break;
         default:
             if (s->flags & 0x10) {
                 rec->f09 = 9;
             } else {
-                func_801072C0(rec);
+                Stg_turn_pick_weighted(rec);
             }
             break;
         }

@@ -15,7 +15,7 @@ Improved and kept FUNCTIONAL: `func_8004F44C` (92 -> 57 lines), `func_80027F78` 
 | `func_80050400` | game_800485E4.c | 1032 | variant C | 21 | 495 |
 | `func_8004F44C` | game_800485E4.c | 1136 | committed FUNCTIONAL (b1 head) | 57 | 933 |
 | `func_80052B04` | game_800485E4.c | 1620 | committed FUNCTIONAL | 79 | 1126 |
-| `func_80065384` | game_80064060.c | 1828 | `i = 0;` before `hi <<= 16` (a dead-assignment device, not applied) | 19 | 145 |
+| `Save_image_seal` | game_80064060.c | 1828 | `i = 0;` before `hi <<= 16` (a dead-assignment device, not applied) | 19 | 145 |
 
 ## `func_80014394` (`game_80014394.c`, 472 B): MATCHING at `-G0` (D1 amendment 2026-10-28, sixteenth)
 
@@ -55,7 +55,7 @@ and the first x and z moves keep their own tails where the target jumps into the
 
 `volatile` on the record reads to force the reloads (see `hard-ptrorder.md`): v1 112 lines (score 2641), v2 128 (4743), v3 163 (9763). All worse.
 
-## `func_80065384` (`game_80064060.c`, 1828 B): 21 lines, not applied
+## `Save_image_seal` (`game_80064060.c`, 1828 B): 21 lines, not applied
 
 The committed form is 21 lines (score 205). Variants: E2 (`i = 0;` before `hi <<= 16`) 19 lines (145), a dead assignment and so a device;
 E3 23, E4 21, E5 21. The only real difference left is the placement of the last seed's `sll` / `or`.

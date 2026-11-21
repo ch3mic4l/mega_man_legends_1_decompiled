@@ -57,7 +57,7 @@ With the count read as the scalar `D_800987D8` (no `_view`), **24 differing line
 `n * 12` in `s1`, the C the reverse, and the C moves the `sll a0, n, 1` of the later stores above the join. The head stores written as
 `D_800ACE00[n].f0` / `.f2` (the struct view): 38. The note in `docs/hard.md` (m7-card-t9zm) still holds.
 
-### `func_8003B5B4` (`game_8003B5B4.c`, `-G0`): 43 differing lines in place, three separate causes
+### `Stage_choice_setup` (`game_8003B5B4.c`, `-G0`): 43 differing lines in place, three separate causes
 
 The original addresses the two request bytes `D_800C1B74` / `+1` with `lui` at the read and again at the store (the C keeps the
 address in a register), its case tree tests `ans < 2` first (the C `ans <= 0`), and its loop counter `i` is set before the
@@ -93,4 +93,4 @@ Two forms matched this round where earlier notes had stopped, and may apply to o
   object, cc1 addresses them as the original does (`lui` at each use, or one address register with a `-4` for the other). Splat names
   every address the asm reads, so a symbol a few bytes past another may be a field of it.
 - **Hand-kept offsets that are an index.** `Load_screen_quads_init`'s FUNCTIONAL C stepped two offsets (0x28, 0x190) by hand; the
-  original indexes `[set][i]`, and the steps are cc1's strength reduction. It did not help `func_8003B5B4`'s `record_offset`.
+  original indexes `[set][i]`, and the steps are cc1's strength reduction. It did not help `Stage_choice_setup`'s `record_offset`.

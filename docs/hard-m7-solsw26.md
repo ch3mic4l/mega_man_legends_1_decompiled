@@ -116,7 +116,7 @@ All rows are unchanged FUNCTIONAL. A zero score here is not a promotion.
 | func_80017B24 | 27 | 325 | 260/268 | Untried: approved sibling-frame form and buffer types already retried; buffer/mask register exchange remains. Prior mainrule1, swfix24, solsw15. |
 | func_8002C794 | 64 | 2170 | 304/312 | Untried: typed queue/cursor and packed shifts already tried; count/actor/queue alias order must remain. Prior mainretry3, retry4a, solsw20. |
 | func_8002C8CC | 47 | 1858 | 320/324 | Untried: typed queue/byte-offset forms already tried; index and offset allocation persists. Prior mainretry3, retry4a, solsw20. |
-| func_8002CBDC | 7 | 433 | 984/968 | Untried: four initialized SVECTOR pads account for the size excess; removing them reads unset bytes. Prior retry4a, solsw20. |
+| Shadow_draw_queued_quad | 7 | 433 | 984/968 | Untried: four initialized SVECTOR pads account for the size excess; removing them reads unset bytes. Prior retry4a, solsw20. |
 | st02 func_8010469C | 7 | 580 | 468/468 | Untried: early OT/tag loads across clut/tpage stores are still the carry-temp device; no opaque call makes 11-03 applicable. Prior stageasm19, retry10b, solsw20. |
 | st02 func_80105AB8 | 0 | 0 | 368/368 | Untried: unused private frame pads; no single original sibling covers the gap. Prior devsweep2, retry10b, solsw20. |
 | st1d func_8010965C | 0 | 0 | 268/268 | Untried: early +0x348 pointer has only f382 as a distinct field use. Prior stagerule1, devsweep2, solsw16. |

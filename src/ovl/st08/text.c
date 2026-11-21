@@ -150,7 +150,7 @@ extern u32 D_80113110[];
 typedef s32 StgFnR(StgRec *);
 
 /* Tests scene flag 0x1FF twice, in two separate ifs (so both handlers can run if the first one sets it). Scene flag 0x1FF clear: calls the handler D_80113110[D_800C1B61[0]] with D_800989F8. Scene flag 0x1FF set: calls D_801130D0[D_800C1B62[0]][D_800C1B61[0]] with D_800989F8. */
-void func_801005F0(void) {
+void Stg_area_handler_run(void) {
     if (Sce_flag_test(0x1FFU) == 0) {
         PS1_FN(StgFnR, D_80113110[D_800C1B61[0]])((StgRec *)D_800989F8);
     }
@@ -624,8 +624,8 @@ s32 func_80101360(StgRec *r) {
     return 0;
 }
 
-/* Calls func_8001DA8C(0x1FF); returns 0. */
-s32 func_80101404(StgRec *r) {
+/* An area handler (TitleCtl): sets scene flag 0x1FF (func_8001DA8C), which switches Stg_area_handler_run to its second table, and returns 0. */
+s32 Stg_flag_1FF_set(StgRec *r) {
     func_8001DA8C(0x1FF);
     return 0;
 }

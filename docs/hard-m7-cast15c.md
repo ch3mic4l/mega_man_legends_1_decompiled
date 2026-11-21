@@ -389,7 +389,7 @@ the bounded operand moves sites the old regex pinned on the wrong offset and add
 | 0x56 | 6 | 3 | 3 | 1 | ovl/support/text.c:812 func_801D9794 (store); ovl/support/text.c:813 func_801D9794 (read); ovl/support/text.c:814 func_801D9794 (store) |
 | 0xEC | 6 | 2 | 4 | 6 | ovl/st09/text_80115014.c:524 func_80115DB4 (store); ovl/st09/text_80115014.c:930 func_80116968 (read); ovl/st09/text_80115014.c:953 func_80116A30 (read) |
 | 0x520 | 6 | 3 | 3 | 5 | ovl/st05/text_8011A194.c:1042 func_8011AFA0 (read); ovl/st05/text_8011A194.c:2376 func_8011D6F8 (read); ovl/st05/text_8011A194.c:2619 func_8011DE74 (store) |
-| 0xB8 | 5 | 0 | 5 | 5 | main/game_800485E4.c:5350 Moji_draw_96_choice_cursor (read); main/game_800485E4.c:5890 Moji_draw_AD_choice_toggle_cursor (read); main/game_800485E4.c:6263 func_80056820 (read) |
+| 0xB8 | 5 | 0 | 5 | 5 | main/game_800485E4.c:5350 Moji_draw_96_choice_cursor (read); main/game_800485E4.c:5890 Moji_draw_AD_choice_toggle_cursor (read); main/game_800485E4.c:6263 Moji_draw_B7_scroll_choice_cursor (read) |
 | 0x158 | 5 | 5 | 0 | 5 | ovl/st00/text_80106B10.c:2304 func_8010A844 (store); ovl/st08/text_80102498.c:1929 func_80105C2C (store); ovl/st13/text_80110A10.c:787 func_801119CC (store) |
 | 0x5C | 4 | 0 | 4 | 4 | ovl/st0a/text_80108794.c:1411 func_8010AAD8 (read); ovl/st0c/text_80105868.c:1181 func_80107A58 (read); ovl/st10/text_8010558C.c:1332 func_8010777C (read) |
 | 0x88 | 4 | 0 | 4 | 2 | ovl/st0e/text.c:597 func_801010D8 (read); ovl/st0e/text.c:609 func_801010D8 (read); ovl/st14/text_8010CB98.c:1025 func_8010E5DC (read) |

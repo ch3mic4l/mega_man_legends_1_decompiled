@@ -56,7 +56,7 @@ Skipped without a try (measured where it builds):
 - main `func_8002AEE4`: 151 lines; the GTE face loop, no fresh form (solsw94).
 - main `func_800329D4`: its `Pose_slot` helper group is outside the authorized edit (solsw99).
 - support `func_801D9C74`: an assembly fixture of 2,920 B, more than the 30 min box (cgen1h).
-- main `func_800203A8`: its two absolute externs were measured in q35abs1 (104 lines even then); a config amendment is a decision gate.
+- main `Debug_draw_text`: its two absolute externs were measured in q35abs1 (104 lines even then); a config amendment is a decision gate.
 - not buildable as plain C (PC-only code inside the function): main `func_800267AC`, `func_8005ACA8`; st02 `func_8010348C`; st17
   `func_80111780`; st19 `func_8010ABC0`; st0a `func_80110D60`; st0b `func_80110540`.
 - F129 st1b `func_8010A380`, st12 `func_80106F28`, st19 `func_8010B64C`: covered by the st0c family's try.

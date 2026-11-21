@@ -2,7 +2,7 @@
 
 Fourteen main-segment FUNCTIONAL functions with exactly one row in `docs/hard*.md`, smallest first, each tried again with the forms the
 rulings since 2026-10-23 allow. Range base: `8179b127f`. "Lines" is the `tools/diff.py` differing-line count, "score" the diff score.
-MATCHING this task: `Cd_enqueue_7` (afc802728), `func_800194C4` (b666c0460). The rest keep their FUNCTIONAL C; figures below.
+MATCHING this task: `Cd_enqueue_7` (afc802728), `Load_screen_step_grey_overlay` (b666c0460). The rest keep their FUNCTIONAL C; figures below.
 
 | Function | Size | Best device-free form | Why it stops |
 |---|---|---|---|

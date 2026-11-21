@@ -46,7 +46,7 @@ void func_80100808(TitleCtl *);
 void func_80100988(void);
 extern s32 D_8011729C;
 void func_80100854(TitleCtl *);
-s32 func_80100968(TitleCtl *);
+s32 Stg_flag_1FF_set(TitleCtl *);
 void func_8001DCD0(u32 arg0);
 extern u32 D_80117500[];
 void func_80100B70(ObjHdr *arg0);

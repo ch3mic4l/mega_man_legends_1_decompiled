@@ -24,7 +24,7 @@ ELF and original symbols. Baselines below use the same isolated context as their
 candidates. No by-name/resolved-mode change is credited as an improvement.
 No permuter or generated candidate search ran.
 
-## Fresh miss: main func_80063334
+## Fresh miss: main Dbg_menu_step_headgear
 
 Prior: hard-m7-statefam1, hard-m7-retry3a, hard-m7-retry4a,
 hard-m7-retry11a and prior solsw4/22/30/46 reports and hard logs.
@@ -85,7 +85,7 @@ work is shared and is not summed as per-function time.
 | --- | ---: | ---: | --- |
 | support func_801D9388 | 0 / 0 | 380 / 380 | Fresh miss above; existing zero retains refused devices. |
 | st0c func_801028DC | 3 / 15 | 388 / 388 | No fresh form; explicitly excluded family; one halfword read cannot justify two manufactured field uses (11-03 solsw34). Prior solsw11/45, stagefam3. |
-| main func_80063334 | 4 / 275 | 720 / 720 | Fresh miss above; hold value scheduling remains. |
+| main Dbg_menu_step_headgear | 4 / 275 | 720 / 720 | Fresh miss above; hold value scheduling remains. |
 | st0c func_80101E90 | 7 / 285 | 640 / 644 | No fresh form; dependent shadow copy/y update and argument setup. Typed pointer, arithmetic and memcpy already tried: prior solsw11/19/22/45, stagerule1. |
 | st0a Stg_actor_shadow_step | 7 / 285 | 640 / 644 | Same 644 B family; prior solsw12/17/30/49 and retry2a. No dependent-store reversal or reload barrier. |
 | support Support_draw_frame | 8 / 250 | 148 / 148 | No fresh form; OT base/index operand allocation. Inline, cursor, head/tail and argument-order forms already exhausted: swfix15/18, leftover1, stageasm54, prior solsw36/53. |

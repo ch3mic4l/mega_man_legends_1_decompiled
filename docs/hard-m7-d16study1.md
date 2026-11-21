@@ -141,7 +141,7 @@ Diffs ran against a stale linked ELF, the tool's "by name" mode, where some func
 | A2 | st12/text | `func_801017AC` | 292 | 1 | MATCH |
 | A2 | st0c/text_80105868 | `func_80108CDC` | 452 | 1 | MATCH |
 | A, main | main/game_80064060 | `Card_choose_card` | 312 | 1 | MATCH (with `#include "ovl/stgrec.h"` added) |
-| A, main | main/game_80064060 | `func_80066F40` | 564 | 3 | MATCH (same) |
+| A, main | main/game_80064060 | `Card_format_step` | 564 | 3 | MATCH (same) |
 
 **Full pass:** the rewriter ran over all 349 all-A functions (653 sites): 319 `MATCH`, 21 same as baseline, 9 skipped by rewriter limits (6 complex base expressions, 2 MATRIX, 1 cast base).
 By hand: `func_8010F600` (MATRIX) MATCH, `func_800D8F50` (MATRIX) same as baseline, `func_801005F4` (cast base) MATCH. The 6 complex-base functions are unmeasured.

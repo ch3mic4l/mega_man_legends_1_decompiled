@@ -735,7 +735,7 @@ void Stg_sequence_pair_select_second(s32 sequence_index);
 void Stg_sequence_pair_step(void);
 s32 func_80107110(s32 arg0);
 void func_80107930(StgRec *arg0);
-s32 func_80109078(StgRec *);
+s32 Stg_turn_pick_weighted(StgRec *);
 s32 func_8010927C(StgRec *);
 void func_80109540(ObjHdr *arg0);
 void Stg_near_actor_step(StgRec *);

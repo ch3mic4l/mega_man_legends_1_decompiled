@@ -86,7 +86,7 @@ byte-for-byte unchanged FUNCTIONAL bodies.
 | `func_80058F18` | 25 / 630 | 988 / 996 | untried; prior: sll/sra operand placed in delay slot; excluded: scheduling, no ruling. |
 | `func_800598C8` | 30 / 542 | 628 / 636 | untried; prior: s3/s0 slot and frame 0x38 vs 0x30; excluded: regalloc dead end (r2: 22 lines in place, pad[4] 26). |
 | `func_8004AC8C` | 31 / 1645 | 500 / 508 | untried; prior: tail and branch shape; excluded: tail/branch shape, no ruling. |
-| `func_8005C9BC` | 34 / 220 | 824 / 824 | untried; prior: move s5,zero solely for a delay slot; excluded: device: unset local / early reset. |
+| `Hud_draw_life_gauge` | 34 / 220 | 824 / 824 | untried; prior: move s5,zero solely for a delay slot; excluded: device: unset local / early reset. |
 | `func_800514FC` | 44 / 900 | 1144 / 1140 | untried; prior: original passes a0 only, callee reads a1: R2 not allowed; excluded: callee reads missing param, R2 fails. |
 | `func_8005DE28` | 45 / 2120 | 276 / 276 | untried; prior: D_80098034 store scheduled after wrong load; excluded: scheduling, 13 store orders tried. |
 | `func_8005AB78` | 46 / 1515 | 300 / 304 | untried; prior: repeated state/cursor loads (same field twice); excluded: same field twice, D7 still applies. |
