@@ -5564,10 +5564,10 @@ typedef struct {
 } St05Route;
 PS1_LAYOUT(St05Route, 0x22);
 
-void func_80123A20(StgRec *obj);
+void Stg_route_point_event(StgRec *obj);
 
 /* Turns f56 by 0x14 per call toward the route heading (the shorter way round: a gap of 0x800 or more flips the direction); once it
- * passes or reaches the heading it snaps to it, sets f09 = 3 and calls func_80123A20. Then f44 -= f4C or += f4C (by f1A vs f1C),
+ * passes or reaches the heading it snaps to it, sets f09 = 3 and calls Stg_route_point_event. Then f44 -= f4C or += f4C (by f1A vs f1C),
  * func_8002FEA4, func_80123F4C and the new heading from func_80031198 against route point D_801321F0[point]. */
 void Stg_route_turn_advance(StgRec *rec) {
     St05Route *route = (St05Route *)((u8 *)rec + 0xCC); /* PS1-layout */
@@ -5598,7 +5598,7 @@ void Stg_route_turn_advance(StgRec *rec) {
 snap:
             rec->f56 = route->heading;
             rec->f09 = 3;
-            func_80123A20(rec);
+            Stg_route_point_event(rec);
         }
     }
     if (route->f1C < route->f1A) {
@@ -5626,8 +5626,9 @@ extern u8 D_801321E8[];
  * (case 10 then calls func_8001D648(0x140009)). Case 12: state 0 sets the words +0xDC and +0xE0 from func_800302E4 on D_801321E8
  * entries and clears f44, state 1 sets f09 4 with sound 0x17B, then +0xED counts down and at 0 f09 is 1, f4C 0xF, sound 0x17E, state 0.
  * Case 13 steps the record with func_8002FEA4 while f44 is above 0 (f44 drops by f4C), else it sets f03 1, clears f44, f08, f09 and the
- * state and sets D_800C1B89[0] 0xC and D_800C1B8A[0] 0. Other values set f09 0 and call Stg_route_aim_point. */
-void func_80123A20(StgRec *obj) {
+ * state and sets D_800C1B89[0] 0xC and D_800C1B8A[0] 0. Other values set f09 0 and call Stg_route_aim_point.
+ * Slot 3 of the route actor's mode table D_801321CC (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_point_event(StgRec *obj) {
     u8 *sub = (u8 *)obj + 0xCC; /* PS1-layout */
     /* NEEDED (formlint): local `st`: u8 -> u32: 35 differing lines, size 1036 -> 1032 B. */
     /* NEEDED (formlint): local `st`: u8 -> s32: 35 differing lines, size 1036 -> 1032 B. */
@@ -5660,7 +5661,7 @@ void func_80123A20(StgRec *obj) {
             }
         }
         break;
-    case 5: /* cases 5 and 7 keep separate bodies, as in the twin st08 func_8010B248 */
+    case 5: /* cases 5 and 7 keep separate bodies, as in the twin st08 Stg_route_point_event */
         if (!(sub[0x22] & 2)) { /* PS1-layout */
             obj->state = obj->state + 1;
         } else {

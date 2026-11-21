@@ -149,8 +149,9 @@ s32 func_8001A050(s32 id, StgPos *pos);
 void Stg_route_aim_point(StgRec *);
 extern u8 D_80109428[];
 s32 func_800302E4(u8 *, u8 *);
-/* The same function as st03's func_80111524 (identical asm: tools/families.py). */
-void func_801070D0(StgRec *obj) {
+/* The same function as st03's Stg_route_point_event (identical asm: tools/families.py).
+ * Slot 3 of the route actor's mode table D_8010940C (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_point_event(StgRec *obj) {
     u8 *sub = (u8 *)obj + 0xCC; /* PS1-layout */
     u8 st; /* matching form: u8 like the original's byte state; an s32 local changes 35 listing lines and shrinks the function from 1036 to 1032 bytes */
 

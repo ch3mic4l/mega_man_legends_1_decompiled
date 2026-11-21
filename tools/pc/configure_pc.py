@@ -446,14 +446,14 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                     "func_8011DC0C",
                                     "func_8011DF9C",
                                   "Stg_near_actor_step",
-                                  "Stg_actor_shadow_step", "func_8011201C", "Stg_update_flyer"]), ("st05", ["Stg_integrate_clamped_velocity", "func_801224C8", "func_80122858", "Stg_cell_select_next", "Stg_player_in_front_box", "func_8010FCC8", "func_80105C18", "func_80105D08", "func_80105F2C", "func_8010602C", "func_80106074", "func_80106098", "func_80107DB4", "func_8010B5BC", "func_8010FF58", "func_80116B70", "func_8011CF8C", "func_8011D6F8", "func_80123A20", "func_80123F4C", "func_801244B8", "func_80125FBC", "func_80125FF8", "func_801267B0", "func_80116254", "func_80116528", "func_80115E98", "func_801160F8",
+                                  "Stg_actor_shadow_step", "func_8011201C", "Stg_update_flyer"]), ("st05", ["Stg_integrate_clamped_velocity", "func_801224C8", "func_80122858", "Stg_cell_select_next", "Stg_player_in_front_box", "func_8010FCC8", "func_80105C18", "func_80105D08", "func_80105F2C", "func_8010602C", "func_80106074", "func_80106098", "func_80107DB4", "func_8010B5BC", "func_8010FF58", "func_80116B70", "func_8011CF8C", "func_8011D6F8", "Stg_route_point_event", "func_80123F4C", "func_801244B8", "func_80125FBC", "func_80125FF8", "func_801267B0", "func_80116254", "func_80116528", "func_80115E98", "func_801160F8",
                                   "func_80120120",
                                   "func_801200DC",
                                   "func_80120268",
                                   "func_80120348",
                                   "Stg_near_actor_step",
                                   "func_8012B680",
-                                  "func_8012B544", "func_80117490", "func_8010BD0C", "func_8010C37C", "St05_actor_shadow_step", "func_8012B8FC", "func_8012B948", "func_8012B788", "func_8012BA14", "Stg_near_move_speed", "Stg_near_walk_anim"]), ("st03", ["func_8010B2CC", "func_8010A788", "func_8010C7E8", "func_8010D268", "func_8010DAE8", "func_801007B4", "func_80103AB0", "func_80103BA0", "func_80103CC4", "func_80111524", "func_80111A50", "func_80112324",
+                                  "func_8012B544", "func_80117490", "func_8010BD0C", "func_8010C37C", "St05_actor_shadow_step", "func_8012B8FC", "func_8012B948", "func_8012B788", "func_8012BA14", "Stg_near_move_speed", "Stg_near_walk_anim"]), ("st03", ["func_8010B2CC", "func_8010A788", "func_8010C7E8", "func_8010D268", "func_8010DAE8", "func_801007B4", "func_80103AB0", "func_80103BA0", "func_80103CC4", "Stg_route_point_event", "func_80111A50", "func_80112324",
                                   "Stg_near_actor_step", "Stg_near_move_speed", "Stg_near_walk_anim", "func_8010A44C"]), ("st00", ["Stg_integrate_clamped_velocity", "func_8010FDD4", "func_80110164", "func_801074F0", "func_80106974", "func_801073A4", "func_801073F0"]),
                         # st09_func_8010E248.c: transition handlers.
                         ("st09", ["func_8010A9D0", "func_8010AB1C", "func_8010E33C", "func_8010E360",
@@ -494,14 +494,14 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                         ("shl_04", ["func_800D8ADC", "Shl04_update_follow_matrix", "Shl04_register_follow_collision"]),
                         ("shl_0b", ["Shl_update_effect_contact", "Shl_spawn_ending_effect"]),
                         ("shl_0d", ["Shl_test_player_effect_end", "Shl_probe_beam_path", "Shl_test_beam_contact", "Shl_update_beam_transform", "Shl_append_beam_segments"]),
-                        ("st12", ["func_801070D0", "func_801075FC",
+                        ("st12", ["Stg_route_point_event", "func_801075FC",
                                   "Stg_near_actor_step"]),
                         # st03_Stg_near_mode2_pick.c (st06, st0c, st1a, st1b copies): each copy's speed/walk/idle helpers, recorded in call order (st06/st0c/st1a/st1b tuples).
-                        ("st1b", ["Stg_near_move_speed", "Stg_near_walk_anim", "func_80104DAC", "func_8010A528", "func_8010AA54",
+                        ("st1b", ["Stg_near_move_speed", "Stg_near_walk_anim", "func_80104DAC", "Stg_route_point_event", "func_8010AA54",
                                   "func_801093EC", "Stg_near_actor_step"]),
                         # st19 St19_setup_stage_entry and St19_step_phase_02_stage_request (src/pc/functest/st19_St19_setup_stage_entry.c, st19_St19_step_phase_02_stage_request.c): the spawn routine and the sound-slot setter, C in their own translation unit
                         # st03_Stg_near_mode2_pick.c (st19 copy func_80101B4C): its helpers func_8010373C, func_8010374C, func_8010378C.
-                        ("st19", ["func_801139E4", "func_8010B7F4", "func_8010BD20", "func_80114FC4", "func_80111C08", "func_80111C6C", "St19_load_stage_request", "func_80113A2C", "func_80115008",
+                        ("st19", ["func_801139E4", "Stg_route_point_event", "func_8010BD20", "func_80114FC4", "func_80111C08", "func_80111C6C", "St19_load_stage_request", "func_80113A2C", "func_80115008",
                                     "Stg_near_actor_step", "func_80107DD4", "func_80114668", "func_80114690", "func_801141B8", "func_801146B8", "func_80116060", "func_80116038", "func_80115888", "func_80116088",
                                   "func_8010373C", "Stg_near_walk_anim", "Stg_near_move_speed"]),
                         # st1a_Stg_intro_effect_step.c: intro bursts; st1a_Stg_homing_trail_step.c: homing tail;
@@ -577,7 +577,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                         # st1d func_80113788's test (src/pc/functest/st1d_func_80113788.c): the init routine its state 0 calls and the answer routine its state 1 calls, in its own overlay
                         ("st1d", ["func_80113C18", "func_8011309C", "func_80113B18", "func_8010D424", "Stg_actor_variant_step", "func_80113ACC", "func_80100460"]),
                         # st08_Stg_update_bouncing_actor.c: move step; st08_Stg_update_score_scene.c: score-scene helpers (same overlay).
-                        ("st08", ["Stg_cell_select_next", "Stg_fx_matrix_build", "func_8010BD3C", "func_80105B9C", "func_8010B248", "func_8010B774", "func_80101508", "func_8010159C", "Stg_step_score_round", "Stg_spawn_score_scene_objects", "func_80101858",
+                        ("st08", ["Stg_cell_select_next", "Stg_fx_matrix_build", "func_8010BD3C", "func_80105B9C", "Stg_route_point_event", "func_8010B774", "func_80101508", "func_8010159C", "Stg_step_score_round", "Stg_spawn_score_scene_objects", "func_80101858",
                                   "Stg_near_actor_step", "Stg_near_move_speed", "Stg_near_walk_anim", "func_8010545C"]),
                         ("st04", ["func_80104CB8",
                                   "func_801055F0",
@@ -586,7 +586,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_8010FA0C", "func_8010FBD0",
                                   "Stg_near_actor_step",
                                   "Stg_actor_shadow_step"]),
-                        ("st0c", ["Stg_near_move_speed", "Stg_near_walk_anim", "func_80105580", "func_80107640", "func_80109B1C", "func_8010A048", "func_80102A60", "func_80100DE8",
+                        ("st0c", ["Stg_near_move_speed", "Stg_near_walk_anim", "func_80105580", "func_80107640", "Stg_route_point_event", "func_8010A048", "func_80102A60", "func_80100DE8",
                                   "func_80101E90",
                                   "Stg_near_actor_step"]), ("st10", ["func_80107364", "func_801020E0",
                                   "Stg_actor_shadow_step",

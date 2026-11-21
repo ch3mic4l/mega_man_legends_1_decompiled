@@ -289,8 +289,9 @@ s32 func_800302E4(u8 *, u8 *);
  * entries of D_80117380 (index byte +0xEC, 8 bytes each, the second 0x10 further), f44 = 0. State 1: once that mask is clear f09 = 4, func_8001A050(0x17B, pos), state++.
  * In other states the +0xED byte counts down; at 0: f09 = 1, f4C = 0xF, func_8001A050(0x17E, pos), state = 0.
  * Case 13: while f44 is positive func_8002FEA4(rec, f44, 0, 0) and f44 -= f4C; else f03 = 1, f44 = 0, f08 = 0, f09 = 0, state = 0, D_800C1B89 = 0xC, D_800C1B8A = 0.
- * Other values: f09 = 0, Stg_route_aim_point(rec). */
-void func_80111524(StgRec *obj) {
+ * Other values: f09 = 0, Stg_route_aim_point(rec).
+ * Slot 3 of the route actor's mode table D_80117364 (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_point_event(StgRec *obj) {
     u8 *sub = (u8 *)obj + 0xCC; /* PS1-layout */
     u8 st; /* matching form: u8 like the original's byte state; an s32 local changes 35 listing lines and shrinks the function from 1036 to 1032 bytes */
 

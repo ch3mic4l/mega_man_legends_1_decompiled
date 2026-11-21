@@ -2102,7 +2102,7 @@ typedef struct {
 } St0cRoute;
 PS1_LAYOUT(St0cRoute, 0x22);
 
-void func_80109B1C(StgRec *rec);
+void Stg_route_point_event(StgRec *rec);
 
 /* facing and heading are s16 as the asm's lh/sh show (st03's form): the two narrow test-and-store values give the
  * original's 0x48 frame (m7-frstudy1 B1). */
@@ -2137,7 +2137,7 @@ void Stg_route_turn_advance(StgRec *rec) {
     }
     rec->f56 = heading;
     rec->f09 = 3;
-    func_80109B1C(rec);
+    Stg_route_point_event(rec);
 move:
     if (route->f1A > route->f1C) {
         rec->f44 = rec->f44 - rec->f4C;

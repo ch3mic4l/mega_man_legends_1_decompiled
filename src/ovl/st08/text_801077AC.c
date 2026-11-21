@@ -2140,10 +2140,10 @@ typedef struct {
 } St08Route;
 PS1_LAYOUT(St08Route, 0x22);
 
-void func_8010B248(StgRec *obj);
+void Stg_route_point_event(StgRec *obj);
 
 /* Turns f56 by 0x14 per call toward the route heading (the shorter way round: a gap of 0x800 or more flips the direction); once it
- * passes or reaches the heading it snaps to it, sets f09 = 3 and calls func_8010B248. Then f44 -= f4C or += f4C (by f1A vs f1C),
+ * passes or reaches the heading it snaps to it, sets f09 = 3 and calls Stg_route_point_event. Then f44 -= f4C or += f4C (by f1A vs f1C),
  * func_8002FEA4, func_8010B774 and the new heading from func_80031198 against route point D_80114034[point]. */
 void Stg_route_turn_advance(StgRec *rec) {
     St08Route *route = (St08Route *)((u8 *)rec + 0xCC); /* PS1-layout */
@@ -2174,7 +2174,7 @@ void Stg_route_turn_advance(StgRec *rec) {
 snap:
             rec->f56 = route->heading;
             rec->f09 = 3;
-            func_8010B248(rec);
+            Stg_route_point_event(rec);
         }
     }
     if (route->f1C < route->f1A) {

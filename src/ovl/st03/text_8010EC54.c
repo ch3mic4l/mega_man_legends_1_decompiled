@@ -1544,7 +1544,7 @@ typedef struct {
 } St03Route;
 PS1_LAYOUT(St03Route, 0x22);
 
-void func_80111524(StgRec *obj);
+void Stg_route_point_event(StgRec *obj);
 
 /* Turns the actor toward its route heading, then advances its speed and position.
  * On reaching the heading, enters state 3 and runs its transition handler.
@@ -1581,7 +1581,7 @@ void Stg_route_turn_advance(StgRec *rec) {
     }
     rec->f56 = heading;
     rec->f09 = 3;
-    func_80111524(rec);
+    Stg_route_point_event(rec);
 move:
     if (route->f1A > route->f1C) {
         rec->f44 = rec->f44 - rec->f4C;

@@ -127,3 +127,4 @@ Flutter_init_scene_animation_tracks = 0x80109748; // type:func
 Flutter_step_group_actor_vertical_drop = 0x801051F4; // type:func
 Stg_route_aim_point = 0x8010A1A8; // type:func
 Stg_route_walk_to_point = 0x8010A220; // type:func
+Stg_route_point_event = 0x8010A528; // type:func

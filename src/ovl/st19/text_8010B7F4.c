@@ -282,8 +282,9 @@ PS1_LAYOUT(StgSubCC24, 0x24);
  * is decremented; otherwise f09 = 1, f4C = 0xF, func_8001A050(0x17E, &pos), state = 0.
  * 13: if f44 > 0, func_8002FEA4(rec, f44, 0, 0) and f44 -= f4C; else f03 = 1, f44 = f08 = f09 = state = 0,
  * D_800C1B89[0] = 0xC, D_800C1B8A[0] = 0.
- * Any other value: f09 = 0, Stg_route_aim_point(rec). */
-void func_8010B7F4(StgRec *r) {
+ * Any other value: f09 = 0, Stg_route_aim_point(rec).
+ * Slot 3 of the route actor's mode table D_8011817C (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_point_event(StgRec *r) {
     StgSubCC24 *sub = (StgSubCC24 *)((u8 *)r + 0xCC); /* PS1-layout */
     u8 st; /* matching form: u8 like the original's byte state; an s32 local changes 35 listing lines and shrinks the function from 1036 to 1032 bytes */
     s32 idx;

@@ -3944,7 +3944,7 @@ void Stg_route_walk_to_point(StgRec *r) {
 }
 
 #ifdef NON_MATCHING
-/* f56 steps 0x14 toward the halfword at +0xE4 (the long way round when 0x800+ apart); on reaching it: f56 = +0xE4, f09 = 3, func_8011FE3C.
+/* f56 steps 0x14 toward the halfword at +0xE4 (the long way round when 0x800+ apart); on reaching it: f56 = +0xE4, f09 = 3, Stg_route_point_event.
  * Then f44 -= or += f4C, func_8002FEA4, func_80120368, and the halfword at +0xE4 = func_80031198(+0x14, D_8012B884 + byte[+0xEC] * 8) & 0xFFF. */
 void Stg_route_turn_advance(StgRec *rec) {
     u8 *r = (u8 *)rec + 0xCC /* PS1-layout */;
@@ -3994,7 +3994,7 @@ void Stg_route_turn_advance(StgRec *rec) {
     }
     rec->f56 = target;
     rec->f09 = 3;
-    func_8011FE3C(rec);
+    Stg_route_point_event(rec);
 move:
     if (*(s16 *)(r + 0x1C /* PS1-layout */) < *(s16 *)(r + 0x1A /* PS1-layout */)) {
         rec->f44 = rec->f44 - rec->f4C;
