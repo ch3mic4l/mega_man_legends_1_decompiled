@@ -61,3 +61,6 @@ St19_read_actor_script_commands = 0x80107898; // type:func
 St19_step_cd_cued_scene = 0x80112D00; // type:func
 St19_choose_direction = 0x80106238; // type:func
 St19_sparks_step_draw = 0x8010FCD4; // type:func
+Stg_ring_rows_emit_fade = 0x8010ABC0; // type:func
+Stg_ring_rows_emit_expand = 0x8010A924; // type:func
+Stg_route_turn_advance = 0x8010B64C; // type:func

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8010B64C(rec)` of the st19 overlay (src/ovl/st19/text_80107898.c; the C symbol of the PC build is st19__func_8010B64C): a record's turn step.
+/* Equivalence test of the FUNCTIONAL `Stg_route_turn_advance(rec)` of the st19 overlay (src/ovl/st19/text_80107898.c; the C symbol of the PC build is st19__Stg_route_turn_advance): a record's turn step.
  * The asm (424 bytes), s0 = the record, s1 = rec + 0xCC:
  *   - f56 (halfword 0x56) is stepped by 0x14 toward the target halfword 0xE4 (signed compares, the step masked & 0xFFF): when |f56 - tgt| >= 0x800 (the long way round) the direction
  *     is reversed (f56 > tgt: + 0x14, else - 0x14); after the step it is "done" when the distance is < 0x800 again and f56 has reached tgt on the stepping side (f56 >= tgt when it stepped
@@ -28,7 +28,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st19__func_8010B64C(StgRec *arg0);
+void st19__Stg_route_turn_advance(StgRec *arg0);
 
 #define REC 0x001F0000u
 #define TAB 0x001181A0u /* D_801181A0 */
@@ -186,7 +186,7 @@ static int same_log(const Log *a, const Log *b) {
     return 1;
 }
 
-void functest_st19_func_8010B64C(void) {
+void functest_st19_Stg_route_turn_advance(void) {
     u8 *saved = malloc(PS1_RAM_SIZE), *exp = malloc(PS1_RAM_SIZE), *alt = malloc(PS1_RAM_SIZE);
     u32 s = 0x10B64Cu;
     int diff[NFLAW + 1] = {0};
@@ -273,7 +273,7 @@ void functest_st19_func_8010B64C(void) {
 
         cl.n = 0;
         curlog = &cl;
-        st19__func_8010B64C((StgRec *)(ps1ram + REC));
+        st19__Stg_route_turn_advance((StgRec *)(ps1ram + REC));
         FT_CHECK(same_log(&lg, &cl));
         FT_CHECK(memcmp(ps1ram, exp, PS1_RAM_SIZE) == 0);
         memcpy(ps1ram, saved, PS1_RAM_SIZE);

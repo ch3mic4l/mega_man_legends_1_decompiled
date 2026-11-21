@@ -1374,10 +1374,10 @@ void func_8010A0F8(StgRec *r) {
 }
 
 StgPos *func_8010A78C(StgPos *arg0, StgRec *arg1);
-void func_8010A924(StgRec *, u16, u8);
+void Stg_ring_rows_emit_expand(StgRec *, u16, u8);
 /* Adds 1 to fCC and copies pos to the halfwords at +0x90..+0x94. When f0B is 0, sets f0C = 1,
  * adds 1 to f08, stores the direction func_8010A78C returns at +0xA4 and plays sound 0xF1.
- * Otherwise calls func_8010A924(rec, pos.z, f0B). */
+ * Otherwise calls Stg_ring_rows_emit_expand(rec, pos.z, f0B). */
 void func_8010A1EC(StgRec *r) {
     StgPos out;
     u16 posz;
@@ -1395,7 +1395,7 @@ void func_8010A1EC(StgRec *r) {
         func_8001A050(0xF1, &r->pos);
         return;
     }
-    func_8010A924(r, posz, r->f0B);
+    Stg_ring_rows_emit_expand(r, posz, r->f0B);
 }
 
 extern u32 D_80118088[3];
@@ -1466,7 +1466,7 @@ void func_8010A298(StgRec *rec) {
     rec->f9C = 0;
 }
 
-void func_8010ABC0(u8 *);
+void Stg_ring_rows_emit_fade(u8 *);
 /* A fade-out step of an actor's colour word (the 0x2E polygon code over three bytes): while the counter fCC is below 4 the colour fades by 0x10
  * (red and blue) and 0x38 (green) per step; then the colour is reset and bit 1 of the flags cleared. The byte at 0x0B then picks func_800318D8
  * (0) or the next handler.
@@ -1487,7 +1487,7 @@ void func_8010A6D8(StgRec *r) {
     if (r->f0B == 0) {
         func_800318D8((u8 *)r);
     } else {
-        func_8010ABC0((u8 *)r);
+        Stg_ring_rows_emit_fade((u8 *)r);
     }
 }
 
@@ -1554,7 +1554,7 @@ extern StgRingRow D_801180A4[];
 #ifdef NON_MATCHING
 /* Reads the 24 ring rows, emits packets inside their open time windows,
  * and retires rows at the upper boundary while widening the effect. */
-void func_8010A924(StgRec *r, u16 unused_z, u8 unused_count) {
+void Stg_ring_rows_emit_expand(StgRec *r, u16 unused_z, u8 unused_count) {
     u32 *packet;
     u8 i;
     s16 t;
@@ -1609,13 +1609,13 @@ void func_8010A924(StgRec *r, u16 unused_z, u8 unused_count) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_8010A924);
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", Stg_ring_rows_emit_expand);
 #endif
 
 #ifdef NON_MATCHING
 /* Emits ring packets with the row-dependent rise and fade, then decrements
  * the active-row count at each row's terminal time. */
-void func_8010ABC0(u8 *obj) {
+void Stg_ring_rows_emit_fade(u8 *obj) {
     StgRec *r = (StgRec *)obj;
     u8 i;
     for (i = 0; i < 24; i++) {
@@ -1664,7 +1664,7 @@ void func_8010ABC0(u8 *obj) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_8010ABC0);
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", Stg_ring_rows_emit_fade);
 #endif
 
 extern u32 D_80118164[];
@@ -1936,7 +1936,7 @@ void func_8010B7F4(StgRec *obj);
 /* Turns f56 by 0x14 per call toward the route heading (the shorter way round: a gap of 0x800 or more flips the direction); once it
  * passes or reaches the heading it snaps to it, sets f09 = 3 and calls func_8010B7F4. Then f44 -= f4C or += f4C (by f1A vs f1C),
  * func_8002FEA4, func_8010BD20 and the new heading from func_80031198 against route point D_801181A0[point]. */
-void func_8010B64C(StgRec *rec) {
+void Stg_route_turn_advance(StgRec *rec) {
     St19Route *route = (St19Route *)((u8 *)rec + 0xCC); /* PS1-layout */
     /* s16 as the asm's lh/sh show (signed compares, narrow stores back; the 10-23 narrow rule); this gives the original 0x48 frame. */
     s16 facing = rec->f56;
@@ -1980,5 +1980,5 @@ move:
     route->heading = func_80031198((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_801181A0 + route->point * 8)) & 0xFFF;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_8010B64C);
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", Stg_route_turn_advance);
 #endif

@@ -171,7 +171,7 @@ static const struct {
     {"st07_func_80100ED0", functest_st07_func_80100ED0},
     {"st07_func_80101810", functest_st07_func_80101810},
     {"st07_func_801047E0", functest_st07_func_801047E0},
-    {"st19_func_8010B64C", functest_st19_func_8010B64C},
+    {"st19_Stg_route_turn_advance", functest_st19_Stg_route_turn_advance},
     {"st19_func_8010720C", functest_st19_func_8010720C},
     {"Stage_idx_debris", functest_Stage_idx_debris},
     {"Camera_yaw_distance", functest_Camera_yaw_distance},
