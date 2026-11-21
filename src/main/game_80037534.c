@@ -1218,7 +1218,7 @@ s32 func_80039B80(void) {
 
 /* Set the current follow pose weight and the reduction from the
  * default total weight of 0x100. */
-void func_80039BA4(s8 follow_weight, s8 total_reduction) {
+void Camera_set_follow_blend_weights(s8 follow_weight, s8 total_reduction) {
     D_800A395A[0] = follow_weight;
     D_800A395B[0] = total_reduction;
 }
@@ -1228,8 +1228,9 @@ extern s32 D_800A3964[]; /* extent unknown; incomplete array preserves absolute 
 extern s32 D_800A3968[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800A396C[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Copy the follow pose used to aim the camera each frame. */
-void func_80039BBC(s32 *position, s32 distance, s32 yaw, s32 pitch) {
+/* Copy the current follow position and store the distance, yaw and pitch
+ * used to aim the camera each frame. */
+void Camera_set_follow_pose(s32 *position, s32 distance, s32 yaw, s32 pitch) {
     memcpy(D_800A39A0, position, 16);
     D_800A3964[0] = distance;
     D_800A3968[0] = yaw;
@@ -1241,8 +1242,9 @@ extern s32 D_800A3988[]; /* extent unknown; incomplete array preserves absolute 
 extern s32 D_800A398C[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800A3990[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Copy the pose to blend with the current follow pose. */
-void func_80039C08(s32 *position, s32 distance, s32 yaw, s32 pitch) {
+/* Copy the origin position and store its distance, yaw and pitch. The scene
+ * step blends this pose with the current follow pose when its weight is set. */
+void Camera_set_follow_blend_origin(s32 *position, s32 distance, s32 yaw, s32 pitch) {
     memcpy(D_800A39D0, position, 16);
     D_800A3988[0] = distance;
     D_800A398C[0] = yaw;

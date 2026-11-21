@@ -599,6 +599,9 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x80039BBC` | `Camera_set_follow_pose` (was `func_80039BBC`) | func | Stores the position, distance, yaw and pitch consumed as the current pose by Camera_scene_step. The position starts at CameraWork +0x48. |
+| `main 0x80039C08` | `Camera_set_follow_blend_origin` (was `func_80039C08`) | func | Camera_scene_step uses this pose at CameraWork +0x78 and +0x30 through +0x38 as the origin in the final weighted aim. |
+| `main 0x80039BA4` | `Camera_set_follow_blend_weights` (was `func_80039BA4`) | func | Camera_scene_step reads CameraWork bytes +2 and +3 as the current-pose weight and the amount subtracted from the default total weight of 0x100. |
 | `main 0x80044E50` | `StgFx_step_sprite_phase_two` (was `func_80044E50`) | func | Linked StgFx_sprite_handlers slot 2. Fades the packed color and adjusts Y and radius by variant. When the timer expires, reloads it and advances to state 3. |
 | `main 0x80044F44` | `StgFx_step_sprite_phase_three` (was `func_80044F44`) | func | Linked StgFx_sprite_handlers slot 3. Continues the fade and advances to StgFx_countdown_free when the timer expires. |
 | `main 0x80045274` | `StgFx_init_shot_effect` (was `func_80045274`) | func | Linked StgFx_shot_effect_handlers slot 0. Loads the shot effect's sprite fields and next state from the default row selected by its variant. |
