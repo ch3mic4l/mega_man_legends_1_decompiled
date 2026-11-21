@@ -3236,23 +3236,25 @@ void func_8011EC1C(StgRec *obj) {
  * block at +0x500 when its frame counter f04 reaches fixed values. Mode meanings are unknown. */
 extern u32 D_80131B94[];
 
-void func_8011EFF8(StgRec *rec) {
-    StgAnimBlk *animation_state = (StgAnimBlk *)((u8 *)rec + 0x500); /* PS1-layout */
+/* Run the animation mode selected by the stage actor.
+ * On entry, set the animation and frame table. Update the flags at the mode's frame cues. */
+void Stg_step_animation_state(StgRec *actor) {
+    StgAnimBlk *animation_state = (StgAnimBlk *)((u8 *)actor + 0x500); /* PS1-layout */
 
-    if (rec->f0D != 0) {
-        u32 mode = rec->f0E;
+    if (actor->f0D != 0) {
+        u32 mode = actor->f0E;
 
-        rec->f0D = 0;
-        rec->f0B = 0;
-        rec->state = mode;
+        actor->f0D = 0;
+        actor->f0B = 0;
+        actor->state = mode;
     }
-    if (rec->f0B == 0) {
-        rec->f0B = 1;
+    if (actor->f0B == 0) {
+        actor->f0B = 1;
         animation_state->f04 = 0;
         /* rec->state is read again here; a local copy gives 3 differing lines (formlint) */
-        switch (rec->state) {
+        switch (actor->state) {
         case 0:
-            rec->fAC = 4;
+            actor->fAC = 4;
             animation_state->f00 &= 0xFFFE;
             animation_state->f0C = 7;
             D_80137F84 = D_80131B90[0];
@@ -3261,19 +3263,19 @@ void func_8011EFF8(StgRec *rec) {
             animation_state->f12 = 0xFF;
             break;
         case 3:
-            rec->fAC = 5;
+            actor->fAC = 5;
             animation_state->f0C = 8;
             break;
         case 5:
-            rec->fAC = 6;
-            rec->f108 = 0x13;
+            actor->fAC = 6;
+            actor->f108 = 0x13;
             D_80137F84 = D_80131B94[0];
             animation_state->f10 = 0xF;
             animation_state->f0C = 9;
             break;
         case 6:
-            rec->fAC = 7;
-            rec->f108 = 4;
+            actor->fAC = 7;
+            actor->f108 = 4;
             break;
         case 8:
             D_80137F84 = D_80131B90[0];
@@ -3289,7 +3291,7 @@ void func_8011EFF8(StgRec *rec) {
     } else {
         /* f04 is read again at each use below; caching it in a local gives 85 differing lines (1448 -> 1484 B) (formlint) */
         animation_state->f04 = animation_state->f04 + 1;
-        switch (rec->state) {
+        switch (actor->state) {
         case 0:
             switch (animation_state->f04) {
             case 0x28:
@@ -3302,7 +3304,7 @@ void func_8011EFF8(StgRec *rec) {
             }
             if (animation_state->f04 == 0x10) {
                 animation_state->f00 |= 1;
-                rec->f09 = 1;
+                actor->f09 = 1;
             }
             break;
         case 1:
@@ -3389,32 +3391,32 @@ void func_8011EFF8(StgRec *rec) {
             }
             switch (animation_state->f04) {
             case 0x1E:
-                rec->fAC = 8;
+                actor->fAC = 8;
                 animation_state->f0C = 7;
                 break;
             case 0x46:
-                rec->fAC = 9;
+                actor->fAC = 9;
                 break;
             case 0x5A:
             case 0x7D:
-                rec->fAD = 0;
+                actor->fAD = 0;
                 break;
             case 0xD2:
-                rec->fAC = 0xA;
+                actor->fAC = 0xA;
                 break;
             }
             break;
         case 9:
             switch (animation_state->f04) {
             case 1:
-                rec->fAC = 0xB;
+                actor->fAC = 0xB;
                 break;
             case 0xBE:
             case 0x113:
-                rec->fAC = 0xC;
+                actor->fAC = 0xC;
                 break;
             case 0xF5:
-                rec->fAC = 0xD;
+                actor->fAC = 0xD;
                 animation_state->f0C = 0xC;
                 animation_state->f10 = 0x10;
                 animation_state->f00 &= 0xFFFB;

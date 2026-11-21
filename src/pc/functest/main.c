@@ -437,7 +437,7 @@ static const struct {
     {"st05_func_8011DA0C", functest_st05_func_8011DA0C},
     {"st05_func_8011D1E0", functest_st05_func_8011D1E0},
     {"st05_func_8011E92C", functest_st05_func_8011E92C},
-    {"st05_func_8011EFF8", functest_st05_func_8011EFF8},
+    {"st05_Stg_step_animation_state", functest_st05_Stg_step_animation_state},
     {"st05_Stg_anim_palette_step", functest_st05_Stg_anim_palette_step},
     {"st0a_func_8010E164", functest_st0a_func_8010E164},
     {"st0a_Stg_step_angle_away", functest_st0a_Stg_step_angle_away},

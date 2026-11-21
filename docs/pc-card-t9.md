@@ -1066,7 +1066,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zm/` (not committed
 | `func_8012D61C` | `main:func_800384A4` (76 B, `game_80037534.c`, **not taken**: the file has `decomp` commits since `46d7d492`; measured with a temporary stand-in, discarded) | 1 | 8,705 | 1,739 | 1 | 1,526 | 0 | 1,526 | 1,548 |
 | (stand-in) | `st05:func_801021D4` (32 B) | 1 | 9,375 | 1,873 | 1 | 1,660 | 60 | 1,660 | 1,548 |
 | `func_801021D4` | `st05:func_801024FC` (140 B) | 1 | 10,315 | 2,201 | 1 | 1,988 | 61 | 1,988 | 1,548 |
-| `func_801024FC` (stand-in for `func_800384A4` again) | `st05:func_8011EFF8` (1,448 B, reached for the first time) | 1 | 10,315 | 2,202 | 1 | 1,989 | 61 | 1,988 | 1,548 |
+| `func_801024FC` (stand-in for `func_800384A4` again) | `st05:Stg_step_animation_state` (1,448 B, reached for the first time) | 1 | 10,315 | 2,202 | 1 | 1,989 | 61 | 1,988 | 1,548 |
 
 `func_801021D4` and `func_801024FC` are entries of the title controller's handler table `D_8012EE38` (`TitleFn(TitleCtl *)`); `Stg_anim_start` and `func_8012D61C` are entries of the animation slot's tables (`D_80137D98` via `func_8012D4DC`, and the palette step called by `func_8012D5B4`).
 
@@ -1081,9 +1081,9 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zm/` (not committed
 
 **Mutation results of the `func_8012D61C` test [M]:** mode test inverted, table index `*2`, no bit 15, `fD`/`fC` swapped, `len + 1`, green `>> 4`, blue from `to`, copy when `fD != 0`, block count `/ 8` and `(N + 15) / 16`, destination in bytes, destination without `start`, mode read as a byte, `f18` read as `f14`, red from `to`, division `- 1`: all fail (41 to 843 of 876 checks); `i <= count` and `count` read from the wrong table entry run the destination off RAM and stop at `ps1_to_host`'s address check. The copy has no case with N < 16: `func_800176DC` with 0 blocks would copy 2^32 blocks on the PS1, so no entry has it (the test says so).
 
-**Next stop.** `st05:func_8011EFF8` (1,448 B, `src/ovl/st05/text_8011A194.c`; reached on the T9zk poke pair once `func_801024FC` is C and `func_800384A4` has a body; FUNCTIONAL-first with a functest). `main:func_800384A4` (76 B, `game_80037534.c`) is on the way and belongs to the lane that owns that file.
+**Next stop.** `st05:Stg_step_animation_state` (1,448 B, `src/ovl/st05/text_8011A194.c`; reached on the T9zk poke pair once `func_801024FC` is C and `func_800384A4` has a body; FUNCTIONAL-first with a functest). `main:func_800384A4` (76 B, `game_80037534.c`) is on the way and belongs to the lane that owns that file.
 
-### T9zn: the camera aim, the second state handler's animation step, the title state handler and the HUD stops (m7-card-t9zn: `main:func_800384A4`, `st05:func_8011EFF8`, `st05:func_80101C24`, `main:Hud_row_take`, `main:func_8005C978`, `main:Hud_draw_object_bar`; six of the six allowed; the tenth amendment's `-G0` cut around `func_8002037C`; the `D_800C356E/F` declarations)
+### T9zn: the camera aim, the second state handler's animation step, the title state handler and the HUD stops (m7-card-t9zn: `main:func_800384A4`, `st05:Stg_step_animation_state`, `st05:func_80101C24`, `main:Hud_row_take`, `main:func_8005C978`, `main:Hud_draw_object_bar`; six of the six allowed; the tenth amendment's `-G0` cut around `func_8002037C`; the `D_800C356E/F` declarations)
 
 Evidence tags as in T9p. Scripts and logs are under `build/t9zn/` (not committed): `run.sh NAME build/t9zn/cnt4.gdb` (the T9zm recipe with the same counters).
 
@@ -1091,7 +1091,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zn/` (not committed
 
 | After converting | Stop | fbf4 | ca10 | b0b4 | a70 | e92c | cf8c | ec1c | 0850 |
 |---|---|---|---|---|---|---|---|---|---|
-| `func_800384A4` | `st05:func_8011EFF8` (1,448 B) | 1 | 10,315 | 2,202 | 1 | 1,989 | 61 | 1,988 | 1,548 |
+| `func_800384A4` | `st05:Stg_step_animation_state` (1,448 B) | 1 | 10,315 | 2,202 | 1 | 1,989 | 61 | 1,988 | 1,548 |
 | `func_8011EFF8` | `st05:func_80101C24` (684 B) | 1 | 10,315 | 3,984 | 1 | 3,605 | 61 | 1,988 | 1,548 |
 | `func_80101C24` | `main:Hud_row_take` (200 B, `game_800485E4.c`; called from `func_80101C24` through `Scene_step_transition`) | 1 | 10,315 | 3,984 | 1 | 3,605 | 61 | 1,988 | 1,548 |
 | `Hud_row_take` | `main:func_8005C978` (60 B, `game_800485E4.c`) | 1 | 10,315 | 3,984 | 1 | 3,605 | 61 | 1,988 | 1,548 |
@@ -1103,7 +1103,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zn/` (not committed
 | # | Function | Size | Tier | Test | Table / type | Name |
 |---|---|---|---|---|---|---|
 | 1 | `main:func_800384A4` | 76 B | MATCHING | none | called by `func_8001E550` (the declaration in `game_80017618.c` is left as it is) | kept; comment and readable parameters in a `[sym]` commit |
-| 2 | `st05:func_8011EFF8` | 1,448 B | FUNCTIONAL (`--nonmatching`: 89 differing lines, 1,420 B against 1,448; `docs/hard.md`) | `src/pc/functest/st05_func_8011EFF8.c`: 41,515 checks, 13 flawed models all rejected, 25 hand mutations of the production C all rejected (one grid hole in the first set closed) | the animation-block step of the second state handler | kept |
+| 2 | `st05:Stg_step_animation_state` | 1,448 B | FUNCTIONAL (`--nonmatching`: 89 differing lines, 1,420 B against 1,448; `docs/hard.md`) | `src/pc/functest/st05_Stg_step_animation_state.c`: 41,515 checks, 13 flawed models all rejected, 25 hand mutations of the production C all rejected (one grid hole in the first set closed) | the animation-block step of the second state handler | kept |
 | 3 | `st05:func_80101C24` | 684 B | MATCHING (permuting the statement order: `f00 \|= 2`, the saved position, `f09++`, `fBD \|= 0x10`) | none | a title state handler, three steps (step 0 falls into step 1); the unguarded `fB0 = 0; f6E = 0` after `if (obj != NULL)` is the asm's | kept |
 | 4 | `main:Hud_row_take` | 200 B | FUNCTIONAL (30 differing lines, same size, score 405 on the final tree, a register allocation; permuter 16 min, best 310; `docs/hard.md`) | `src/pc/functest/Hud_row_take.c`: 2,156 checks, 13 flawed models all rejected, 15 hand mutations all rejected (140 to 594 failing checks each) | takes a free row of the three rows at `D_800BBD78 + 0x48` | kept |
 | 5 | `main:func_8005C978` | 60 B | MATCHING | none | `D_8008D7C4`, `HudRowFn` (`u8 *`); the table has one entry (kind 0: `func_8005C9B4`) | kept |

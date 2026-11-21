@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of symbols, record offsets, frame counts and table values derived by hand from the asm. */
-/* Equivalence test of the `func_8011EFF8` (MATCHING since m7-stagesingle1-r6) of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__func_8011EFF8; m7-card-t9zn): the
+/* Equivalence test of the `Stg_step_animation_state` (MATCHING since m7-stagesingle1-r6) of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__Stg_step_animation_state; m7-card-t9zn): the
  * animation-block step of a stage object (entry 1 of the state-handler table, the sibling of func_8011EC1C; the record R, the block B = R + 0x500). The expectation comes from the
- * original asm (func_8011EFF8.s of the matching build's split), read instruction by instruction:
+ * original asm (Stg_step_animation_state.s of the matching build's split), read instruction by instruction:
  *
  *   - restart: a nonzero signed byte R[0xD] is cleared, R[0xB] is cleared and R[0xA] (the mode) takes R[0xE] (an unsigned byte);
  *   - first frame (R[0xB] == 0): R[0xB] = 1, B.f04 (the halfword at B + 4) = 0, then by the mode (jump table of ten, any other mode does nothing more):
@@ -27,7 +27,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void st05__func_8011EFF8(StgRec *arg0);
+void st05__Stg_step_animation_state(StgRec *arg0);
 
 #define REC 0x00180000u /* a record, away from every table */
 #define W8C 0x00131B8Cu /* D_80131B8C */
@@ -222,7 +222,7 @@ static int diff_report(const char *what, const u8 *g, const u8 *e) {
 
     for (k = 0; k < PS1_RAM_SIZE; k++) {
         if (g[k] != e[k]) {
-            fprintf(stderr, "func_8011EFF8(%s): RAM byte 0x%X: got 0x%02X want 0x%02X\n", what, (unsigned)k, g[k], e[k]);
+            fprintf(stderr, "Stg_step_animation_state(%s): RAM byte 0x%X: got 0x%02X want 0x%02X\n", what, (unsigned)k, g[k], e[k]);
             return 1;
         }
     }
@@ -239,7 +239,7 @@ static void set_rec(u8 *img, u32 r, u32 mode, u32 b, u32 d, u32 e, u32 f04) {
 
 static void run_c(u32 r) {
     memcpy(ps1ram, base, PS1_RAM_SIZE);
-    st05__func_8011EFF8((StgRec *)(ps1ram + r));
+    st05__Stg_step_animation_state((StgRec *)(ps1ram + r));
 }
 
 /* the windows the function can touch: the record, the globals it reads and writes; the sweep restores them in `img` from `base` */
@@ -263,7 +263,7 @@ static int one_case(const char *what, u32 r, Flaw flaw, int report) {
     model(want, r, flaw);
     ok = memcmp(ps1ram, want, PS1_RAM_SIZE) == 0;
     if (report && !ok) {
-        fprintf(stderr, "func_8011EFF8(%s)\n", what);
+        fprintf(stderr, "Stg_step_animation_state(%s)\n", what);
         diff_report(what, ps1ram, want);
     }
     return ok;
@@ -329,7 +329,7 @@ static u32 rng(void) { /* xorshift32, a fixed seed */
     return rng_state;
 }
 
-void functest_st05_func_8011EFF8(void) {
+void functest_st05_Stg_step_animation_state(void) {
     static u8 saved[PS1_RAM_SIZE];
     u32 k, j, mode;
     int cases = 0;
@@ -363,7 +363,7 @@ void functest_st05_func_8011EFF8(void) {
         }
         ok = memcmp(ps1ram, want, PS1_RAM_SIZE) == 0;
         if (!ok) {
-            fprintf(stderr, "func_8011EFF8 row \"%s\"\n", w->name);
+            fprintf(stderr, "Stg_step_animation_state row \"%s\"\n", w->name);
             diff_report(w->name, ps1ram, want);
         }
         FT_CHECK(ok);
@@ -402,7 +402,7 @@ void functest_st05_func_8011EFF8(void) {
                 put16(base + r + BLK, b == 1 ? 0 : (b == 3 ? 0xFFFF : rng()));
                 restore(ps1ram, r);
                 restore(want, r);
-                st05__func_8011EFF8((StgRec *)(ps1ram + r));
+                st05__Stg_step_animation_state((StgRec *)(ps1ram + r));
                 model(want, r, F_NONE);
                 FT_CHECK(window_equal(ps1ram, want, r));
                 if (cases % 64 == 0) {
@@ -437,7 +437,7 @@ void functest_st05_func_8011EFF8(void) {
     }
     for (k = F_NONE + 1; k < F_NFLAW; k++) {
         if (rejected[k] == 0) {
-            fprintf(stderr, "func_8011EFF8: flawed model %u (%s) was never rejected\n", (unsigned)k, FLAW_NAME[k]);
+            fprintf(stderr, "Stg_step_animation_state: flawed model %u (%s) was never rejected\n", (unsigned)k, FLAW_NAME[k]);
         }
         FT_CHECK(rejected[k] > 0);
     }
