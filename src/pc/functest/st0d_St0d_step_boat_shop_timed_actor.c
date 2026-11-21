@@ -8,7 +8,7 @@
 #include "wraps.h"
 #include <stdint.h>
 #include <string.h>
-void st0d__func_80103474(StgRec *, s32 *, StgInitA *);
+void st0d__St0d_step_boat_shop_timed_actor(StgRec *, s32 *, StgInitA *);
 #define REC 0x140000u
 #define WIN 0x600u
 #define SC 0x540u
@@ -67,10 +67,10 @@ static void exercise(u8 state, u8 fa7, s32 sel, unsigned n, unsigned m) {
     initial[8] = state; initial[0xA7] = fa7; put32(initial, SC + 0x10, (u32)sel);
     memcpy(expected, initial, WIN); count = cursor = 0; model();
     memcpy(ps1ram + REC, initial, WIN);
-    st0d__func_80103474((StgRec *)(ps1ram + REC), (s32 *)(ps1ram + REC + SC), (StgInitA *)(ps1ram + REC + INIT));
+    st0d__St0d_step_boat_shop_timed_actor((StgRec *)(ps1ram + REC), (s32 *)(ps1ram + REC + SC), (StgInitA *)(ps1ram + REC + INIT));
     FT_CHECK(cursor == count && memcmp(expected, ps1ram + REC, WIN) == 0);
 }
-void functest_st0d_func_80103474(void) {
+void functest_st0d_St0d_step_boat_shop_timed_actor(void) {
     static const s32 sels[] = {-1, 0, 0x13, 0x14, 0x15, 0x22, 0x23, 0x24, 0x31, 0x32, 0x33,
         0x4A, 0x4B, 0x4C, 0x4D, 0x4E, 0x77, 0x78, 0x79, 0x81, 0x82, 0x83, 0x10014, 0x10082, 0x7FFFFFFF, (-2147483647 - 1)};
     static const u8 fa7s[] = {0, 1, 0x7F, 0x80, 0xFE, 0xFF};

@@ -75,7 +75,7 @@ void Stg_obj_child_release(u8 *arg0);
 void func_801047EC(StgRec *arg0);
 extern u32 D_801159E0[];
 void func_80104EDC(ObjHdr *arg0);
-void func_801052F0(StgRec *arg0);
+void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 D_80115A58[];
 void func_801053B4(ObjHdr *arg0);
 void func_8010583C(StgRec *arg0);
@@ -558,7 +558,7 @@ void func_80108E68(ObjHdr *hdr) {
 }
 
 extern u8 D_80115B28[];
-void func_801091D8(u8 *);
+void Stg_actor_variant_step(u8 *);
 void func_8003354C(u8 *);
 /* Sets the actor type, life and variant fields from the descriptor table.
  * Initializes the motion block, starts its animation and enters its first tick. */
@@ -616,7 +616,7 @@ void Stg_actor_variant_init(u8 *obj) {
     actor->f4E = 0x30;
     func_800322A8((u8 *)actor, (u8)actor->fAC, 0); /* (u8) kept: fAC is s8, the plain form loads it with lb where the original has lbu (1 differing line) */
     hit->damage = 0;
-    func_801091D8((u8 *)actor);
+    Stg_actor_variant_step((u8 *)actor);
 }
 
 extern u32 D_80115B44[];
@@ -641,8 +641,9 @@ void func_8010B650(StgRec *arg0);
  * when f03 == 2 and f00 mask 0x02 is clear, else 0; when f03 == 2, mask 0x8000 of (s16)f15E is
  * set and byte +0x66 is 0, f00 mask 0x02 is cleared first), and twice more with positions offset by
  * ApplyMatrix when fCA mask 0x02 is set; func_8002C8CC(record_bytes, 0xA0, 0x200, 0) when f03 != 2 and
- * f00 mask 0x02 is set. */
-void func_801091D8(u8 *record_bytes) {
+ * f00 mask 0x02 is set.
+ * Slot 1 of the actor variant's state table (D_80115B34), after Stg_actor_variant_init: the per-frame step. */
+void Stg_actor_variant_step(u8 *record_bytes) {
     u32 dmg;
     u32 v;
     u32 fl;
@@ -1072,9 +1073,10 @@ void func_80109F90(StgRec *h) {
 /* Turns f56 toward the player position D_800B51C4 (func_80031BEC, with f382) and moves by f44 (func_8002FEA4). When f03 is 2, f09 is 0 and
  * the state is 6 (the word at +0x08 masked 0xFFFF00) it does so for up to 0xB4 calls, counting in fCB, then clears the counter and the
  * state, sets f09 to 1 and clears mask 0x80 of fCA. Called by Stg_actor_update_fade. Family F301: st09 Stg_chase_player_timed, st0e Stg_chase_player_timed,
- * st14 func_8010A02C, st1d func_8010965C and func_8010E278. */
-/* FAKEMATCH(ps1-split, D7, edited body): the mode test reads f08..f0B as one word through PS1_GET_BYTE_QUAD_WORD (a cast word read over byte fields, refused 2026-11-03; R1, user 2026-11-19); the tail pointer is formed at the top and read after the calls on the last path (D7, refused 2026-11-02); functest st14_func_8010A02C */
-void func_8010A02C(StgRec *rec) {
+ * st14 Stg_chase_player_timed, st1d func_8010965C and func_8010E278.
+ * Slot 2 of st14's mode table (as st0e's Stg_chase_player_timed): the copy of Stg_chase_player_timed. */
+/* FAKEMATCH(ps1-split, D7, edited body): the mode test reads f08..f0B as one word through PS1_GET_BYTE_QUAD_WORD (a cast word read over byte fields, refused 2026-11-03; R1, user 2026-11-19); the tail pointer is formed at the top and read after the calls on the last path (D7, refused 2026-11-02); functest st14_Stg_chase_player_timed */
+void Stg_chase_player_timed(StgRec *rec) {
     StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a1,s0,0x348)
                                                            * and reads f382 through it (lh a3,0x3A(a1)) on the last path, with no call between */
 
@@ -1192,7 +1194,7 @@ void Stg_actor_update_fade(StgRec *);
  * and return; else state = 3, f385 = 0x14, fCB = 0, fCA |= 0x80, func_8010A4D0(rec) and
  * return. Otherwise f1DE--; when f80 <= 0x1387F (unsigned): fAC = 4, f09 = 2, fCA |= 2,
  * func_800322A8(rec, fAC, 0), func_8001A050(0x15B, &pos), the halfword +0xC8 = byte 0xC of
- * the descriptor D_80098844[f02], Stg_actor_update_fade(rec) and return; else func_8010A02C(rec). */
+ * the descriptor D_80098844[f02], Stg_actor_update_fade(rec) and return; else Stg_chase_player_timed(rec). */
 void func_8010A360(StgRec *rec) {
     /* NEEDED: rec->f1DE is read twice; cached in a local it is 26 differing lines */
     if ((func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (rec->f1DE == 0)) {
@@ -1222,7 +1224,7 @@ void func_8010A360(StgRec *rec) {
         Stg_actor_update_fade(rec);
         return;
     }
-    func_8010A02C(rec);
+    Stg_chase_player_timed(rec);
 }
 
 /* When fC4 mask 0xF00 is set: f44 = 0x50, state = 5, f09 = 0, f380 = (f56 + 0x800) & 0xFFF,
@@ -1268,7 +1270,7 @@ void func_8010A5C4(StgRec *rec) {
     rec->f44 = 0x50;
 }
 
-/* Per-frame update: runs func_8010A02C while fA6 == 0 (f382 = 0x20). In f03 state 2
+/* Per-frame update: runs Stg_chase_player_timed while fA6 == 0 (f382 = 0x20). In f03 state 2
  * it packs the bytes +0x64..+0x66 into the 5:5:5 colour f15E and steps the
  * fade (bit 15 set until +0x66 reaches 0x10). On fA7 == -1, state 2 sets
  * f09 = 8 and state 0; others reset f09/f44, +0x382/+0x386 and fCA/fCB. */
@@ -1280,7 +1282,7 @@ void Stg_actor_update_fade(StgRec *rec) {
 
     if (rec->fA6 == 0) {
         rec->f382 = 0x20;
-        func_8010A02C(rec);
+        Stg_chase_player_timed(rec);
     }
     if (rec->f03 == 2) { /* f03 reread below, not cached: a local is 5 differing lines (formlint) */
         rec->f15E = (fade->f0 & 0x1F) | ((fade->f1 & 0x1F) << 5) | ((fade->f2 & 0x1F) << 10); /* f0 reread below, not cached: a local is 35 differing lines, 340 -> 348 B (formlint) */
@@ -1920,12 +1922,12 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", Stg_actor_init);
 extern u32 D_80115BEC[];
 void Stg_take_hit_stun_threshold(StgRec *r);
 void func_8010BC50(StgRec *r);
-void func_8010BCD8(StgRec *r);
+void Stg_ground_check_flags(StgRec *r);
 
 /* Per-frame step of a stage object (its kind is not known; the mode handlers are the table D_80115BEC, indexed by f09): saves the position, fixed-point position and rotation
  * (pos2, fix2, rot2), sets the colour halfword f15E to 0x4210 and copies the animation number fAC to fAD (the previous one), then runs Stg_take_hit_stun_threshold. Unless f08 is 2 it
  * steps the chase record at +0x348 (StgChase348: func_8003648C, result stored in hit at +0x358), calls the mode handler, restarts the animation when fAC changed (func_800322A8; the plain tick
- * func_80032488 otherwise), runs func_8010BCD8 and func_8010BC50 and, with f00 bit 1 set, draws the object (func_8002C8CC). */
+ * func_80032488 otherwise), runs Stg_ground_check_flags and func_8010BC50 and, with f00 bit 1 set, draws the object (func_8002C8CC). */
 void func_8010B840(StgRec *rec) {
     StgMove *mv = (StgMove *)rec; /* PS1-layout */
     StgChase348 *tail = (StgChase348 *)((u8 *)rec + 0x348); /* PS1-layout; D7 ruling: a typed sub-record, two field uses (chase, hit) */
@@ -1945,7 +1947,7 @@ void func_8010B840(StgRec *rec) {
         } else {
             func_80032488(rec);
         }
-        func_8010BCD8(rec);
+        Stg_ground_check_flags(rec);
         func_8010BC50(rec);
         if (rec->f00 & 2) {
             func_8002C8CC((u8 *)rec, 0x78, 0x200, 0);
@@ -2073,9 +2075,10 @@ s32 func_8004B414(u8 *rec);
 
 /* Clears the word at +0x35C and sets its bit 0 when func_8004B414 returns a value with a bit in 0xF00. When f74 is 0: v = func_80048E6C(r); if v
  * differs from the halfword at +0x2E and the byte at +0x75 is 0, copies pos2 and fix2 back to pos and fix and sets bit 2 (mask 4) of the word at
- * +0x35C; if v equals it, sets pos.y = v and fix.y = v << 16. Then (still inside the f74 == 0 case) sets bit 1 (mask 2) of that word. */
-/* FAKEMATCH(ps1-split, D7, edited body): the flag word over f35C/f35E and over the tail's f14/f16 and the high half of f2C through PS1_SET_HALF_PAIR / PS1_OR_HALF_PAIR_WORD / PS1_GET_WORD_HI_S16 (R1, user 2026-11-19); the tail pointer taken before func_8004B414 and used after it (D7, refused 2026-11-02). Functest st14_func_8010BCD8. */
-void func_8010BCD8(StgRec *r) {
+ * +0x35C; if v equals it, sets pos.y = v and fix.y = v << 16. Then (still inside the f74 == 0 case) sets bit 1 (mask 2) of that word.
+ * The copy of Stg_ground_check_flags (st09, st1a). */
+/* FAKEMATCH(ps1-split, D7, edited body): the flag word over f35C/f35E and over the tail's f14/f16 and the high half of f2C through PS1_SET_HALF_PAIR / PS1_OR_HALF_PAIR_WORD / PS1_GET_WORD_HI_S16 (R1, user 2026-11-19); the tail pointer taken before func_8004B414 and used after it (D7, refused 2026-11-02). Functest st14_Stg_ground_check_flags. */
+void Stg_ground_check_flags(StgRec *r) {
     StgSubTail *tail;
     s32 v;
 

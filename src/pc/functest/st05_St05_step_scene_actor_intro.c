@@ -11,7 +11,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st05__func_8011F720(StgRec *, void *);
+void st05__St05_step_scene_actor_intro(StgRec *, void *);
 #define R 0x180000u
 #define WIN 0x620u
 #define MAXEV 24
@@ -87,10 +87,10 @@ static void exercise(unsigned state,unsigned phase,unsigned fa4,unsigned timer,u
     initial[0xC4C4D]=(u8)s5; initial[0xC4C51]=(u8)s9; ram=initial; sh(R+0x16,y); sw(0xC4C58,scene);
     memcpy(expected,initial,sizeof expected); memcpy(ps1ram,initial,sizeof initial); memset(logs,0,sizeof logs); mode=m; height=ht;
     ram=expected; which=0; count=0; model(); model_count=count;
-    ram=ps1ram; which=1; count=0; st05__func_8011F720((StgRec *)(ps1ram+R),ps1ram+SUB);
+    ram=ps1ram; which=1; count=0; st05__St05_step_scene_actor_intro((StgRec *)(ps1ram+R),ps1ram+SUB);
     FT_CHECK(count==model_count); FT_CHECK(memcmp(logs[0],logs[1],sizeof logs[0])==0); FT_CHECK(memcmp(expected,ps1ram,sizeof expected)==0);
 }
-void functest_st05_func_8011F720(void) {
+void functest_st05_St05_step_scene_actor_intro(void) {
     static const u16 ys[]={0,1,0x7FFF,0x8000,0xFFFF,0xFEDC,0x1234};
     static const s32 heights[]={0,1,-1,32767,-32768,0x12348001,0x7654FFFF};
     static const u8 phases[]={1,2,255}, scenes5[]={3,4,5,255}, scenes9[]={0,1,255}, fa4s[]={0,1,8,9,10,255};

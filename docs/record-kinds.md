@@ -79,7 +79,7 @@ the generic array whole), `STG_REC_2C8` and `STG_REC_308`, and `STG_REC_36C_PREF
   cc1 2.6..2.8 has no anonymous struct members, and a named member in `StgRec` would rename about 4,900 accesses to f308..f36F
   in 123 files.
 - `St0dVertexRec` (st0d, in its unit; 0x350): `SVECTOR vtx[20]` over 0x180..0x21F (st0d `func_80102B14` sets slots 0..19) and
-  `pad220[0xA8]`, opaque in this kind: no handler of the kind (`D_8010D5E0`: `func_80102B14`, `func_80102C00`, `func_80102F88`)
+  `pad220[0xA8]`, opaque in this kind: no handler of the kind (`D_8010D5E0`: `func_80102B14`, `func_80102C00`, `St0d_step_boat_shop_actor_walk_cues`)
   reads 0x220..0x2C7 (m7-matchsweep4fix r1; was `vtx[41]`).
 
 Moved by m7-matchsweep4: st0a `func_8010B0A8`, st0c `func_80108028`, st10 `func_80107D4C`, st11 `func_80106964` (716 B each) and
@@ -136,7 +136,7 @@ base total. Site sources: caller 525, store 67, hard 5, guard 3, arg 1, unresolv
     st06   f02=0x20|0x23    1 fn    276 B  offs 328      by arg=1     fns Stg_linked_slot_create  mixed Stg_linked_slot_create
     st06   f02=0x23         1 fn   1232 B  offs 328,364  by caller=5  fns Stg_path_mover_step
 
-(the new slot's +0x328 is kind 0x20 from its own `slot->f02 = 0x20`; the owner's is the slot `func_801197D0` passes, which that body
+(the new slot's +0x328 is kind 0x20 from its own `slot->f02 = 0x20`; the owner's is the slot `Stg_step_city_hall_linked_slots` passes, which that body
 both tests against 0x23 and, elsewhere, stores 0x20 into: the lexical resolver keeps both). The resolver is lexical and one-way
 (no data flow): read a line's functions before acting on it.
 

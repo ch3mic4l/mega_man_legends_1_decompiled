@@ -1129,32 +1129,30 @@ void func_801196E8(StgRec *r) {
 
 void Stg_linked_slot_create(StgRec *, s32, s32);
 
-s32 func_80119C8C(StgRec *r);
+s32 Stg_select_city_hall_linked_slots(StgRec *r);
 
-/* The group step of the seven-slot table in st06 (D_8012BAA0 is the mask of the used slots, D_8012BAAC[i] the record of slot i; the caller is not known, so
- * no name): first asks func_80119C8C for a result, then walks the used slots. For a record of kind 0x23 it sets or clears bit 7/8 of the halfword at +0x32C by
- * bit i of rec->f0F and that result, handles the flag bits 2, 8 and 4 of f0C (Stg_linked_slot_create starts the free slot of 3..6, the link word at +0x328 is
- * handed on or cleared) and for flag 1 with f00 set releases the slot: the mask bit is cleared and slots from 3 on are freed with func_80031824. When the
- * mask is empty the record goes to its next state (f09 = 0, f08 + 1). */
-void func_801197D0(StgRec *rec) {
+/* Runs City Hall's seven linked slots after the D_80125914 setup state. Selects slots,
+ * starts free slots or transfers their links on record flags, and clears or frees spent slots.
+ * Once the used-slot mask at D_8012BAA0 empties, advances the dispatcher to its next state. */
+void Stg_step_city_hall_linked_slots(StgRec *rec) {
     s32 busy;
     s16 i; /* the asm sign-extends it (sll/sra 16) before the shift of the slot mask and after each increment, before the `< 7` test */
     s16 j; /* same: sll/sra 16 before the srav of the mask, and after the increment, before the `< 7` test */
-    u16 hold; /* a halfword flag: the s32 makes cc1 compute the result in v0 and not in a2 (the move the original has), like `any` in func_80119C8C */
+    u16 hold; /* a halfword flag: the s32 makes cc1 compute the result in v0 and not in a2 (the move the original has), like `any` in Stg_select_city_hall_linked_slots */
     u8 *link; /* PS1-layout: the group at 0x328 of the record, or of the record it links to */
-    u8 *grp;
+    u8 *link_group;
     StgRec *slot;
     StgRec *linked;
     StgRec *back;
     StgRec *peer;
 
-    busy = func_80119C8C(rec);
+    busy = Stg_select_city_hall_linked_slots(rec);
     for (i = 0; i < 7; i++) {
         if ((D_8012BAA0 >> i) & 1) {
             slot = PS1_P(StgRec, D_8012BAAC[i]);
             link = (u8 *)slot + 0x328; /* PS1-layout */
             if (slot->f02 == 0x23) {
-                grp = link;
+                link_group = link;
                 if (((s8)rec->f0F >> i) & 1 && (s16)busy == 0) {
                     *(u16 *)(link + 4) = (*(u16 *)(link + 4) & 0xFF7F) | 0x100; /* PS1-layout */
                 } else {
@@ -1163,8 +1161,8 @@ void func_801197D0(StgRec *rec) {
                 if (slot->f0C & 2) {
                     slot->f0C = slot->f0C & 0xFD;
                     hold = 0;
-                    if ((u32)(grp[0x43] - 2) < 4) { /* PS1-layout */
-                        if (*(u16 *)(grp + 6) & 3) { /* PS1-layout */
+                    if ((u32)(link_group[0x43] - 2) < 4) { /* PS1-layout */
+                        if (*(u16 *)(link_group + 6) & 3) { /* PS1-layout */
                             hold = Sce_flag_test(0x625) == 0;
                         }
                     }
@@ -1251,7 +1249,7 @@ typedef struct {
 PS1_LAYOUT(St06ObjectLink, 4);
 /* Creates a type-0x20 slot and links it to owner when the pool has space.
  * Records the slot in D_8012BAAC and its live mask D_8012BAA0, copying the
- * owner position and facing. Called by func_801197D0 for indices 3..6;
+ * owner position and facing. Called by Stg_step_city_hall_linked_slots for indices 3..6;
  * the remaining record fields have no established names. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: narrow local copies of the word params made before func_80031418 (narrow param vs word callers, refused 11-04); params used directly do not match. */
@@ -1292,61 +1290,62 @@ void Stg_linked_slot_create(StgRec *owner, s32 slot_index, s32 slot_kind)
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", Stg_linked_slot_create);
 #endif
 
-/* f0F = 0. For i = 0..2 with bit i of D_8012BAA0 set, o = the record at D_8012BAAC[i]: when o f32C has mask 0x400, total and cnt += 1, f0F |= 1 << i, slot_values[i] = 0; else any = 1 and slot_values[i] = o f80. Absent entries give slot_values[i] = 0. When cnt < 2: for i = 3..6 with bit i set, total += 1 when the halfword at the record's +8 is not 4. When total < 4: if total is 3, k = the index of the largest of slot_values[0..2] and f0F |= 1 << k; otherwise k = the index of the smallest and f0F = (1 << k) ^ 7. Then func_8005D4D4() when any is set, else func_8005D4E8(). Returns D_8012BAA4 >= 0x12. */
-s32 func_80119C8C(StgRec *r) {
+/* Builds the linked-slot selection in controller f0F from the occupied slots' flags and f80 values.
+ * Updates the shared slot state through func_8005D4D4 or func_8005D4E8 and returns whether D_8012BAA4 has reached 0x12. */
+s32 Stg_select_city_hall_linked_slots(StgRec *controller) {
     u32 slot_values[3];
     s16 any; /* a halfword flag: the plain s32 makes cc1 copy it to v0 before the final test */
-    s16 cnt;
+    s16 selected;
     s16 total;
     s16 i; /* halfword loop indices and counters: the asm re-extends them (sll/sra 16) at each use */
-    s16 k;
-    StgRec *o;
+    s16 slot_index;
+    StgRec *slot;
 
     any = 0;
-    cnt = 0;
+    selected = 0;
     total = 0;
     i = 0;
-    r->f0F = 0;
+    controller->f0F = 0;
     do {
-        k = i;
-        if ((D_8012BAA0 >> k) & 1) {
-            o = PS1_P(StgRec, D_8012BAAC[k]);
-            if (o->f32C & 0x400) {
+        slot_index = i;
+        if ((D_8012BAA0 >> slot_index) & 1) {
+            slot = PS1_P(StgRec, D_8012BAAC[slot_index]);
+            if (slot->f32C & 0x400) {
                 total++;
-                cnt++;
-                r->f0F |= 1 << k;
-                slot_values[k] = 0;
+                selected++;
+                controller->f0F |= 1 << slot_index;
+                slot_values[slot_index] = 0;
             } else {
                 any = 1;
-                slot_values[k] = o->f80;
+                slot_values[slot_index] = slot->f80;
             }
         } else {
-            slot_values[k] = 0;
+            slot_values[slot_index] = 0;
         }
         i++;
     } while (i < 3);
-    if (cnt < 2) {
+    if (selected < 2) {
         for (i = 3; i < 7; i++) {
             if ((D_8012BAA0 >> i) & 1) {
-                o = PS1_P(StgRec, D_8012BAAC[i]);
-                if (*(u16 *)((u8 *)o + 8) /* PS1-layout */ != 4) {
+                slot = PS1_P(StgRec, D_8012BAAC[i]);
+                if (*(u16 *)((u8 *)slot + 8) /* PS1-layout */ != 4) {
                     total++;
                 }
             }
         }
         if (total < 4) {
             if (total == 3) {
-                k = slot_values[0] <= slot_values[1];
-                if (slot_values[k] < slot_values[2]) {
-                    k = 2;
+                slot_index = slot_values[0] <= slot_values[1];
+                if (slot_values[slot_index] < slot_values[2]) {
+                    slot_index = 2;
                 }
-                r->f0F |= 1 << k;
+                controller->f0F |= 1 << slot_index;
             } else {
-                k = slot_values[0] >= slot_values[1];
-                if (slot_values[k] > slot_values[2]) {
-                    k = 2;
+                slot_index = slot_values[0] >= slot_values[1];
+                if (slot_values[slot_index] > slot_values[2]) {
+                    slot_index = 2;
                 }
-                r->f0F = (1 << k) ^ 7;
+                controller->f0F = (1 << slot_index) ^ 7;
             }
         }
     }
@@ -2006,14 +2005,15 @@ void func_8011B5B4(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8012B22C[obj->f08])(obj);
 }
 
-/* Initialises a record from the 0x2C-byte descriptor row f03 of the table at D_8012B0D8: the words at +0xBC and +0xC8, fC0 and fC4 = 0, f00 |= 6, f78 = the row address in D_8012B0E8. sv = ApplyMatrix(the matrix at +0x8C, (0, 0, -0x1000)) normalised by VectorNormal, saved at +0xCC; f6E = the row halfword at D_8012B0DA; f44/f46/f48 = sv * that halfword >> 4; f4C/f4E/f50 = sv * the row halfword at D_8012B0DC >> 4; f02 = the row byte; func_8002F9C4 on the row's second byte. fAC/fAE/fB0 and f1C/f20/f24 (<< 16) from pos, f02 = 0, fix2 = fix, pos2 = pos, the slots at +0xD4, +0xDC, +0xE4 and +0xEC each copy the one before (first from pos), fB4 = 0x808080, f08 += 1, f0B = the row byte at D_8012B0F8; func_8011BF08(r), then the handler D_8012B20C[the row byte at D_8012B0F4](r). */
-void func_8011B5F0(StgRec *r) {
+/* Initialises a record from the 0x2C-byte descriptor row f03 of the table at D_8012B0D8: the words at +0xBC and +0xC8, fC0 and fC4 = 0, f00 |= 6, f78 = the row address in D_8012B0E8. sv = ApplyMatrix(the matrix at +0x8C, (0, 0, -0x1000)) normalised by VectorNormal, saved at +0xCC; f6E = the row halfword at D_8012B0DA; f44/f46/f48 = sv * that halfword >> 4; f4C/f4E/f50 = sv * the row halfword at D_8012B0DC >> 4; f02 = the row byte; func_8002F9C4 on the row's second byte. fAC/fAE/fB0 and f1C/f20/f24 (<< 16) from pos, f02 = 0, fix2 = fix, pos2 = pos, the slots at +0xD4, +0xDC, +0xE4 and +0xEC each copy the one before (first from pos), fB4 = 0x808080, f08 += 1, f0B = the row byte at D_8012B0F8; func_8011BF08(r), then the handler D_8012B20C[the row byte at D_8012B0F4](r).
+ * Slot 0 of the homing projectile's state table (by f08) D_8012B22C. */
+void Stg_homing_shot_init(StgRec *r) {
     SVECTOR sv;
     VECTOR dir;
     VECTOR out;
     s32 tv;
     s32 m; /* the sign-extended copy of tv, a separate s32 local: an s16 local gets another register */
-    /* unused frame slot shared with the sibling functions st0b:func_8010E8DC, st10:func_80109AA8, st17:func_8010FB1C (in other stage overlays): the same 104 B frame, registers saved at sp+88/92/96/100, unused local area sp+36..39 */
+    /* unused frame slot shared with the sibling functions st0b:Stg_homing_shot_init, st10:Stg_homing_shot_init, st17:Stg_homing_shot_init (in other stage overlays): the same 104 B frame, registers saved at sp+88/92/96/100, unused local area sp+36..39 */
     s32 pad[8]; /* unused: the original frame is 0x20 bytes larger */
 
     *(u32 *)((u8 *)r + 0xBC) = 0; /* PS1-layout */
@@ -2075,8 +2075,9 @@ extern u8 D_8012B0FC[];
 extern u32 D_8012B214[];
 extern u32 D_8012B21C[];
 
-/* The same body as st19 func_80109304 (a homing projectile's per-frame step; see there). */
-void func_8011B998(StgRec *proj) {
+/* The same body as st19 Stg_homing_shot_step (a homing projectile's per-frame step; see there).
+ * Slot 1 of the homing projectile's state table (by f08) D_8012B22C, after Stg_homing_shot_init. */
+void Stg_homing_shot_step(StgRec *proj) {
     SVECTOR heading;
     SVECTOR dir;
     s32 to_target[3];
@@ -2774,8 +2775,9 @@ void func_8011D18C(ObjHdr *h) {
     func_8002C8CC((u8 *)stg, 0x3C, 0x200, 0);
 }
 
-/* Setup: f0B, state, f0C, f0E, f0F, f7C = 0; f44/f48 = -rsin/-rcos(f64) * f9C >> 4, f46 = -fA0 << 8, f4C = f50 = f9C = 0, f4E = 0x200, f88 = 0x3D48000E, f8C = 0x2C808080; func_80030150 turns fix into pos; fix2 = fix minus (f44, 0, f48) << 10, then func_80030150 for pos2; f78 = 0. The bytes at +0x96/+0x97 come from D_8012B6A8/D_8012B6AA (when f03 has mask 0x80) or D_8012B690/D_8012B692, indexed by f0F * 2; the halfword at +0x98 = 0x20, f74 = 1, f00 |= 2. When func_8011DC0C(r) is nonzero (low halfword): f08 = 3, f0D = 0. The halfwords at +0x90/+0x92/+0x94 = pos.x, pos.y - 0x10, pos.z; f0E &= 0xFB; f08 += 1. */
-void func_8011D2B4(StgRec *r) {
+/* Setup: f0B, state, f0C, f0E, f0F, f7C = 0; f44/f48 = -rsin/-rcos(f64) * f9C >> 4, f46 = -fA0 << 8, f4C = f50 = f9C = 0, f4E = 0x200, f88 = 0x3D48000E, f8C = 0x2C808080; func_80030150 turns fix into pos; fix2 = fix minus (f44, 0, f48) << 10, then func_80030150 for pos2; f78 = 0. The bytes at +0x96/+0x97 come from D_8012B6A8/D_8012B6AA (when f03 has mask 0x80) or D_8012B690/D_8012B692, indexed by f0F * 2; the halfword at +0x98 = 0x20, f74 = 1, f00 |= 2. When Stg_throwable_hit_bounce(r) is nonzero (low halfword): f08 = 3, f0D = 0. The halfwords at +0x90/+0x92/+0x94 = pos.x, pos.y - 0x10, pos.z; f0E &= 0xFB; f08 += 1.
+ * Launch state of a throwable object (the handler row's state 0); its hits go to Stg_throwable_hit_bounce. */
+void Stg_throwable_launch(StgRec *r) {
     u32 vx;
     u32 vz;
     /* unused frame slot shared with the sibling functions func_80113DE4, func_801141EC, func_8011D720 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
@@ -2816,7 +2818,7 @@ void func_8011D2B4(StgRec *r) {
     r->f74 = 1;
     r->f00 |= 2;
     /* the original tests only the low halfword of the result; without the cast 2 lines differ and the function shrinks from 504 to 500 bytes */
-    if ((s16)func_8011DC0C(r) != 0) {
+    if ((s16)Stg_throwable_hit_bounce(r) != 0) {
         r->f08 = 3;
         r->f0D = 0;
     }
@@ -2884,7 +2886,7 @@ kill:
     Stg_integrate_clamped_velocity(rec);
     func_80030150(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values);
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-    if ((s16)func_8011DC0C(rec) != 0) { /* kept as written: cast `(s16)` removed changes 6 lines (628 -> 624 B) */
+    if ((s16)Stg_throwable_hit_bounce(rec) != 0) { /* kept as written: cast `(s16)` removed changes 6 lines (628 -> 624 B) */
         rec->f08 = 3;
         rec->f0D = 0;
     }
@@ -2906,7 +2908,7 @@ void func_8011D720(StgRec *r) {
     s32 y;
     s32 z;
     StgFx *fx;
-    /* unused frame slot shared with the sibling functions func_80113DE4, func_801141EC, func_8011D2B4 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions func_80113DE4, func_801141EC, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the locals need */
 
     x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout */
@@ -2994,7 +2996,7 @@ void func_8011D82C(StgRec *r) {
     Stg_integrate_clamped_velocity(r);
     func_80030150(((StgMoveArr *)r)->fix2.values, ((StgMoveArr *)r)->pos2.values); /* PS1-layout */
     func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values); /* PS1-layout */
-    func_8011DC0C(r);
+    Stg_throwable_hit_bounce(r);
     ((StgEffectMotionRec *)r)->effect_x = r->pos.x;
     ((StgEffectMotionRec *)r)->effect_y = r->pos.y - 0x10;
     ((StgEffectMotionRec *)r)->effect_z = r->pos.z;
@@ -3024,7 +3026,7 @@ void func_8011D82C(StgRec *r) {
 
 /* f88 = 0x3D48000E, f8C = 0x2C808080, f7C = 0, the byte at +0x76 = 0; func_80030150 turns fix into pos; the halfwords at +0x90/+0x92/+0x94 = pos.x, pos.y - 0x10, pos.z; fix2 = fix, pos2 = pos. The bytes at +0x96/+0x97 come from D_8012B6A8/D_8012B6AA (when f03 has mask 0x80) or D_8012B690/D_8012B692, indexed by f0F * 2; the halfword at +0x98 = 0x20; f00 |= 2. */
 void func_8011DAC0(StgRec *r) {
-    /* unused frame slot shared with the sibling functions func_80113DE4, func_801141EC, func_8011D2B4 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions func_80113DE4, func_801141EC, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the locals need */
 
     r->f88 = 0x3D48000E;
@@ -3049,8 +3051,9 @@ void func_8011DAC0(StgRec *r) {
     r->f00 |= 2;
 }
 
-/* hit = func_8004B414(r); returns 0 unless hit is nonzero and hit has mask 0x1000 with |f46| <= 0xA00, where it returns 1 and zeroes f44/f46/f48/f4C/f4E/f50. With mask 0x1000 and |f46| > 0xA00, f46 = |f46 * 0xA0| >> 8 and f44 and f48 are halved. When Game_stage[0] is 0xB and pos.y is -1 (and mask 0x1000 is set): func_80031930(r), func_8001A050(0x102, pos), a record from func_80031618() gets the 0x34 bytes at +0x88 copied to its +0x14, then Stg_fill_position_effect_19(r, fx). Otherwise: func_8001A050(0xB3, pos), skipped when mask 0x1000 is clear and Game_stage[0] is 0xB with pos.y -1, and a record from func_80031618() (when non-NULL) gets kind = 1, f2 = 0x83, f3 = 0 and the same copy. For any nonzero hit: func_8004AC8C(the vector at +0x44, hit). */
-s32 func_8011DC0C(StgRec *rec) {
+/* hit = func_8004B414(r); returns 0 unless hit is nonzero and hit has mask 0x1000 with |f46| <= 0xA00, where it returns 1 and zeroes f44/f46/f48/f4C/f4E/f50. With mask 0x1000 and |f46| > 0xA00, f46 = |f46 * 0xA0| >> 8 and f44 and f48 are halved. When Game_stage[0] is 0xB and pos.y is -1 (and mask 0x1000 is set): func_80031930(r), func_8001A050(0x102, pos), a record from func_80031618() gets the 0x34 bytes at +0x88 copied to its +0x14, then Stg_fill_position_effect_19(r, fx). Otherwise: func_8001A050(0xB3, pos), skipped when mask 0x1000 is clear and Game_stage[0] is 0xB with pos.y -1, and a record from func_80031618() (when non-NULL) gets kind = 1, f2 = 0x83, f3 = 0 and the same copy. For any nonzero hit: func_8004AC8C(the vector at +0x44, hit).
+ * The bounce hit test of a throwable object (called from Stg_throwable_launch and the flight states). */
+s32 Stg_throwable_hit_bounce(StgRec *rec) {
     s32 ret = 0;
     s32 hit = func_8004B414((u8 *)rec);
     StgFx *fx;
@@ -3881,8 +3884,9 @@ void func_8011F988(StgRec *r) {
     }
 }
 
-/* f56 = func_80031198(+0x14, D_8012B884 + byte[+0xEC] * 8) & 0xFFF; f09 = 1; +0xDC and +0xE0 = func_800302E4(D_8012B884 + n*8 - 8, D_8012B884 + n*8), n = byte[+0xEC]. */
-void func_8011FABC(StgRec *r) {
+/* f56 = func_80031198(+0x14, D_8012B884 + byte[+0xEC] * 8) & 0xFFF; f09 = 1; +0xDC and +0xE0 = func_800302E4(D_8012B884 + n*8 - 8, D_8012B884 + n*8), n = byte[+0xEC].
+ * Slot 0 of the route actor's mode table D_8012B860 (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_aim_point(StgRec *r) {
     s32 byte_off;
     s32 retval;
 
@@ -3897,8 +3901,9 @@ void func_8011FABC(StgRec *r) {
 /* f09 handler: f44 steps by f4C until it equals the s16 at +0xEA; func_8002FEA4(r, f44, 0, 0), func_80120368(r); +0xE0 = old +0xDC,
    +0xDC = func_800302E4(+0x14, D_8012B884 + byte[+0xEC] * 8). When +0xE0 < +0xDC: byte[+0xEC]++. At 0xD: f09 = 3, f4C = 0x200,
    func_8001A050(0x180, +0x14). Else f09 = 2, +0xE4 = func_80031198(+0x14, D_8012B884 + n*8) & 0xFFF, +0xE6 = |f56 - +0xE4| & 0xFFF
-   (0x1000 - it when >= 0x800), +0xE8 = +0xE6 / 2. */
-void func_8011FB34(StgRec *r) {
+   (0x1000 - it when >= 0x800), +0xE8 = +0xE6 / 2.
+ * Slot 1 of the route actor's mode table D_8012B860 (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_walk_to_point(StgRec *r) {
     s32 ang12;
     /* NEEDED: Widening the current heading to s32 changes 12 lines (352 -> 352 B). */
     s16 cur_f44;
@@ -3944,7 +3949,7 @@ void func_8011FB34(StgRec *r) {
 }
 
 #ifdef NON_MATCHING
-/* f56 steps 0x14 toward the halfword at +0xE4 (the long way round when 0x800+ apart); on reaching it: f56 = +0xE4, f09 = 3, func_8011FE3C.
+/* f56 steps 0x14 toward the halfword at +0xE4 (the long way round when 0x800+ apart); on reaching it: f56 = +0xE4, f09 = 3, Stg_route_point_event.
  * Then f44 -= or += f4C, func_8002FEA4, func_80120368, and the halfword at +0xE4 = func_80031198(+0x14, D_8012B884 + byte[+0xEC] * 8) & 0xFFF. */
 void Stg_route_turn_advance(StgRec *rec) {
     u8 *r = (u8 *)rec + 0xCC /* PS1-layout */;
@@ -3994,7 +3999,7 @@ void Stg_route_turn_advance(StgRec *rec) {
     }
     rec->f56 = target;
     rec->f09 = 3;
-    func_8011FE3C(rec);
+    Stg_route_point_event(rec);
 move:
     if (*(s16 *)(r + 0x1C /* PS1-layout */) < *(s16 *)(r + 0x1A /* PS1-layout */)) {
         rec->f44 = rec->f44 - rec->f4C;

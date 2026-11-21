@@ -146,11 +146,12 @@ void func_80106798(ObjHdr *arg0);
 void func_80106BFC(StgRec *arg0);
 void func_8001D648(u32);
 s32 func_8001A050(s32 id, StgPos *pos);
-void func_80106D50(StgRec *);
+void Stg_route_aim_point(StgRec *);
 extern u8 D_80109428[];
 s32 func_800302E4(u8 *, u8 *);
-/* The same function as st03's func_80111524 (identical asm: tools/families.py). */
-void func_801070D0(StgRec *obj) {
+/* The same function as st03's Stg_route_point_event (identical asm: tools/families.py).
+ * Slot 3 of the route actor's mode table D_8010940C (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_point_event(StgRec *obj) {
     u8 *sub = (u8 *)obj + 0xCC; /* PS1-layout */
     u8 st; /* matching form: u8 like the original's byte state; an s32 local changes 35 listing lines and shrinks the function from 1036 to 1032 bytes */
 
@@ -176,7 +177,7 @@ void func_801070D0(StgRec *obj) {
                 obj->f09 = 0;
                 func_8001A050(0x17C, &obj->pos);
                 obj->f44 = 0;
-                func_80106D50(obj);
+                Stg_route_aim_point(obj);
                 obj->state = 0;
             }
         }
@@ -197,7 +198,7 @@ void func_801070D0(StgRec *obj) {
                 func_8001A050(0x17C, &obj->pos);
             }
             sub[0x23] = 0; /* PS1-layout */
-            func_80106D50(obj);
+            Stg_route_aim_point(obj);
             obj->state = 0;
         }
         break;
@@ -217,7 +218,7 @@ void func_801070D0(StgRec *obj) {
                 func_8001A050(0x17C, &obj->pos);
             }
             sub[0x23] = 0; /* PS1-layout */
-            func_80106D50(obj);
+            Stg_route_aim_point(obj);
             obj->state = 0;
         }
         break;
@@ -237,7 +238,7 @@ void func_801070D0(StgRec *obj) {
                 func_8001A050(0x17C, &obj->pos);
             }
             sub[0x23] = 0; /* PS1-layout */
-            func_80106D50(obj);
+            Stg_route_aim_point(obj);
             obj->state = 0;
             func_8001D648(0x140009);
         }
@@ -290,15 +291,16 @@ void func_801070D0(StgRec *obj) {
         break;
     default:
         obj->f09 = 0;
-        func_80106D50(obj);
+        Stg_route_aim_point(obj);
         break;
     }
 }
 
 void func_801075FC(StgMove *arg0);
 extern u8 D_80109438[];
-/* When f44 is not 0x140: f44 += f4C (unsigned halfword). When f56 is not 0x800: f56 -= 10, clamped to at least 0x800. Then func_8002FFC4(&pos, rec + 0x1C, f56 + 0x800, f44, 0, 0) and func_801075FC(rec); the word at 0xDC = func_800302E4(&pos, D_80109438 + byte 0xEC * 8). When that is below 0x25D: the words at 0xDC and 0xE0 = func_800302E4(&pos, D_80109438 + byte 0xEC * 8 - 8); f09 = 3; byte 0xED = 0x3C; the halfword at 0xEA = 0x400; f44 = 0. */
-void func_801074DC(StgRec *r) {
+/* When f44 is not 0x140: f44 += f4C (unsigned halfword). When f56 is not 0x800: f56 -= 10, clamped to at least 0x800. Then func_8002FFC4(&pos, rec + 0x1C, f56 + 0x800, f44, 0, 0) and func_801075FC(rec); the word at 0xDC = func_800302E4(&pos, D_80109438 + byte 0xEC * 8). When that is below 0x25D: the words at 0xDC and 0xE0 = func_800302E4(&pos, D_80109438 + byte 0xEC * 8 - 8); f09 = 3; byte 0xED = 0x3C; the halfword at 0xEA = 0x400; f44 = 0.
+ * Slot 4 of the route actor's mode table D_8010940C (indexed by f09; slot 2 Stg_route_turn_advance). */
+void Stg_route_curve_to_point(StgRec *r) {
     u8 *sub;
     s32 v;
 
