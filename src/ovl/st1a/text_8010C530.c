@@ -2644,10 +2644,9 @@ void func_80110E20(StgRec *r) {
     }
 }
 
-/* When fA7 == -1 or state == 1, it sets state = 1, clears mask 0x04 of the byte at +0x3B4 and,
- * if fAD != 1, sets fAC = fAD = 1 and calls func_800322A8(rec, fAC, 0). It then sets f09 = 2,
- * f0B = 0, f1D8 = 0 and ORs mask 0x20 into the byte at +0x3B4. */
-void func_80110EB8(StgRec *r) {
+/* Entry 4 of the gunner's f09 table: once its animation has ended (fA7 -1) or state is 1, it sets animation 1
+ * (func_800322A8), clears mask 0x04 of f3B4, sets mask 0x20 and goes to the attack state (f09 2). Also in st1d. */
+void Stg_gunner_recover_to_attack(StgRec *r) {
     u8 *flags;
 
     flags = &r->f3B4;
