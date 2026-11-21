@@ -592,6 +592,10 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1e 0x80100ED4` | `Ending_step_script_close` | func | Behaviour (m7-stgsingle2 r1). Final cue 0x1C of D_8010496C sequences CD work and effects through f05, then advances f04. |
+| `st1e 0x80100A90` | `Ending_cue_16_set_actor_modes` | func | Behaviour (m7-stgsingle2 r1). Cue 0x16 of D_8010496C requests entry 1, sets three linked actors' modes and advances the f28 actor at frame 0x78. |
+| `st1e 0x801007B8` | `Ending_cue_12_spawn_effects` | func | Behaviour (m7-stgsingle2 r1). Cue 0x12 of D_8010496C requests entry 2 and attempts eleven kind 0x2A effect allocations. |
+| `st1e 0x80102468` | `Ending_step_actor_anim_12` | func | Behaviour (m7-stgsingle2 r1). Slot 2 of D_80104E1C starts animation 0x12 and gates the motion update through f0D. |
 | `0x8005851C` | `Moji_cmd_D1_patch_weapon_text` | func | Behaviour (m7-restorename1 r1). Parse table D_8008A91C slot 0xD1. Patches the next eight script bytes with a template selected by the weapon row. |
 | `0x8005861C` | `Moji_cmd_D4_call_by_weapon_row` | func | Behaviour (m7-restorename1 r1). Parse table D_8008A91C slot 0xD4. Pushes the parse return position and calls one of three labels selected by the weapon row. |
 | `0x80058740` | `Moji_draw_D4_call_by_weapon_row` | func | Behaviour (m7-restorename1 r1). Draw table D_8008AAC4 slot 0xD4. Pushes the draw return position and calls the label selected by the parser. |

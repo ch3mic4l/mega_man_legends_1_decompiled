@@ -11,3 +11,7 @@ Stg_install_object_tables = 0x801000AC; // type:func
 Stg_step_scene_controller = 0x80101158; // type:func
 Stg_spawn_radial_effect_38 = 0x80101930; // type:func
 Stg_step_radial_effect = 0x801019C0; // type:func
+Ending_step_script_close = 0x80100ED4; // type:func
+Ending_cue_16_set_actor_modes = 0x80100A90; // type:func
+Ending_cue_12_spawn_effects = 0x801007B8; // type:func
+Ending_step_actor_anim_12 = 0x80102468; // type:func
