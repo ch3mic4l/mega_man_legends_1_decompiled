@@ -25,4 +25,3 @@ Stg_ground_obj_mode5_run = 0x8010F020; // type:func
 Stg_watch_update = 0x801179AC; // type:func
 Stg_spawn_pass = 0x8011A09C; // type:func
 Stg_spawn_pass_class21 = 0x801196C0; // type:func
-Stg_kind_actor_release = 0x80108C70; // type:func

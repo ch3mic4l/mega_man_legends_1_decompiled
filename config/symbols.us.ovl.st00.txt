@@ -16,4 +16,3 @@ Stg_draw_color_overlay = 0x80100614; // type:func
 Stg_anim_update = 0x801198D8; // type:func
 Stg_anim_advance = 0x80119B34; // type:func
 Stg_watch_update = 0x80111810; // type:func
-Stg_kind_actor_release = 0x80104DC8; // type:func
