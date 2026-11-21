@@ -999,6 +999,10 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle1 r1: st1a `text_8011C870.c`, naming single-copy MATCHING/FAKEMATCH functions | in progress |
 | farmhits (lane1) | m7-stgsingle1 r1: st1a `text_80117BCC.c`, naming single-copy MATCHING/FAKEMATCH functions | in progress |
 | farmhits (lane1) | m7-stgsingle1 r1: st0a `text_80108794.c`, naming single-copy MATCHING/FAKEMATCH functions | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st1d `text.c`, naming single-copy MATCHING/FAKEMATCH functions | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st06 `text_80106618.c`, naming single-copy MATCHING/FAKEMATCH functions | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st03 `text.c`, naming single-copy MATCHING/FAKEMATCH functions | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st0c `text.c`, naming single-copy MATCHING/FAKEMATCH functions | in progress |
 
 ## Coordination point: `game_80037534.c`
 
