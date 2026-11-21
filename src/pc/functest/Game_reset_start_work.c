@@ -121,6 +121,7 @@ static void by_construction(u8 img[2][WMAX]) {
     u16 stage = (u16)(*at(img, GW + O_STAGE) | (*at(img, GW + O_STAGE + 1) << 8));
     u8 *g = at(img, GW);
 
+    /* PS1-layout: Game_work offsets 0x0C, 0x1C..0x4F, 0x5A, 0x60..0x67 and 0x78..0x7D in the fixture image. */
     memset(g + 0x0C, 0, 4);
     memset(g + 0x1C, 0, 0x34); /* 0x1C .. 0x4F: nine words, six halfwords, one word */
     memset(g + 0x62, 0, 6);
