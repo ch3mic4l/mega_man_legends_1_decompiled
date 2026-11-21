@@ -2450,19 +2450,15 @@ void St00_step_scene_flag_61A_prompt(StgRec *rec, u8 *entry) {
     }
 }
 
-/* When flags 0x622 and 0x61B are clear and flag 0x608 or 0x609 is clear, switches on the
- * signed byte ent[8]. Case 0, when func_801159F8(rec, ent) != 0 sets ent[8] = 1, calls
- * func_80053A08(0, (s8)ent[1]), sets mask 0x40 of D_800B526D, calls func_8002EE90(0x27E, 1)
- * and sets mask 0x01 of f00. Case 1, when mask 0x08000000 of D_80098A58 is clear calls
- * func_8001DA8C(0x61B), clears mask 0x40 of D_800B526D, calls func_8002EE90(0x27E, 2) and sets
- * mask 0x01 of f00. */
-void func_80115210(StgRec *rec, u8 *ent) {
+/* Opens the script prompt and holds player input while it is active.
+ * When the prompt closes, sets flag 0x61B and releases the hold. */
+void St00_step_scene_flag_61B_prompt(StgRec *rec, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x61B) == 0 && (Sce_flag_test(0x608) == 0 || Sce_flag_test(0x609) == 0)) {
-        switch ((s8)ent[8]) { /* PS1-layout */
+        switch ((s8)entry[8]) { /* PS1-layout */
         case 0:
-            if (func_801159F8(rec, ent) != 0) {
-                ent[8] = 1; /* PS1-layout */
-                func_80053A08(0, (s8)ent[1]); /* PS1-layout */
+            if (func_801159F8(rec, entry) != 0) {
+                entry[8] = 1; /* PS1-layout */
+                func_80053A08(0, (s8)entry[1]); /* PS1-layout */
                 D_800B526D |= 0x40;
                 func_8002EE90(0x27E, 1);
                 rec->f00 |= 1;

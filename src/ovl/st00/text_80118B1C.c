@@ -592,7 +592,7 @@ void func_80114D90(StgRec *rec, u8 *ent);
 void func_80114E98(StgRec *rec, u8 *ent);
 void func_80114FE0(StgRec *rec, u8 *ent);
 void St00_step_scene_flag_61A_prompt(StgRec *rec, u8 *ent);
-void func_80115210(StgRec *rec, u8 *ent);
+void St00_step_scene_flag_61B_prompt(StgRec *rec, u8 *ent);
 void St00_step_scene_flag_61C_prompt(StgRec *rec, u8 *ent);
 s32 func_801159F8(StgRec *rec, u8 *entry);
 extern u32 D_8011CCE4[];
