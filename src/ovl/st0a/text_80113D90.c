@@ -465,7 +465,8 @@ void Stg_sprite_fx_brighten(StgRec *h) {
     effect->f18 += effect->f26;
 }
 
-/* Effect update. When f24 is 0 or below the record is released with func_80031988; otherwise f24 -= 8 and the word at +0x18 -= the halfword at +0x26. */
+/* Effect update. When f24 is 0 or below the record is released with func_80031988; otherwise f24 -= 8 and the word at +0x18 -= the halfword at +0x26.
+ * Slot 3 of the sprite effect's state table (by f08) D_80116580. */
 void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
         func_80031988((u8 *)h);

@@ -5355,7 +5355,8 @@ void Stg_sprite_fx_brighten(StgRec *h) {
     effect->f18 += effect->f26;
 }
 
-/* When f24 <= 0 (s16): func_80031988(rec). Otherwise f24 -= 8 and f18 -= f26. */
+/* When f24 <= 0 (s16): func_80031988(rec). Otherwise f24 -= 8 and f18 -= f26.
+ * Slot 3 of the sprite effect's state table (by f08) D_8011BCBC. */
 void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
         func_80031988((u8 *)h);
