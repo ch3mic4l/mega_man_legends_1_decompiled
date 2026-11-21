@@ -993,6 +993,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane6 | m7-ubmisc1 r1: ten census UB-class rows (`docs/hard-m7-ubmisc1.md`) + fix r1: the st05 table family `func_8012BD2C`, `func_8012BF74`, `func_8012C6A0` (bound-overrun) FUNCTIONAL -> MATCHING, 584 + 640 + 400 = 1,624 B; st1a `func_80103CB8` (overlap, 532 B) MATCHING in r1, back to FUNCTIONAL in fix r1 (zero `f24` not ruled out); main `func_80057A24`, `Moji_cmd_A5_aim_camera`, st02 `func_80103704`, st05 `func_80101420` stay FUNCTIONAL; st05 `func_8011CC64` and sup `func_801D9388` excluded | in review; farm test: lane tip (orchestrator) |
 | decomp | m7-retry44m r1: the 17 main codegen rows from c824f2d9d | in review: 1 MATCHING (Moji_draw_DD_list_cursor, 996 B), 4 FAKEMATCH (func_80030D30 frame-pad, func_8005A634 F1, func_8001E968 F1 + D12, func_8001E4C4 F1; 1,512 B), 10 FUNCTIONAL (2 bodies closer by an F1 wrap, not kept), 2 excluded (open lane4 / swfix files); carried 8-byte copy check done; farm permuter runs: 4; rows in docs/hard-m7-retry44m.md; farm test: lane tip (orchestrator) |
 | lane4 | m7-structural1 r1 and m7-structural1fix r1: 24 structural census entries (7,996 B), three MATCHING (736 B), 21 FUNCTIONAL (7,260 B) with findings and form questions in `docs/hard-m7-structural1.md`. Farm test: lane tip (orchestrator) | in review |
+| orchestrator | m7-names2's LOGO and main claim (row "names cleanup, task names2") released: the match lane is retired | released 2026-11-21 (orchestrator, task m7-shlname2fix) |
 
 ## Coordination point: `game_80037534.c`
 
