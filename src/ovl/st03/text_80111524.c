@@ -1176,8 +1176,9 @@ void Stg_tile_cube_flatten(StgRec *rec) {
     rec->f08 = rec->f08 + 1;
 }
 
-/* When Map_cell_tile(f38) equals Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) is zero: f0B = 0, f08++. */
-void func_8011311C(StgRec *rec) {
+/* When Map_cell_tile(f38) equals Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) is zero: f0B = 0, f08++.
+ * Slot 3 of the tile cube's handler table D_80117460: waits until the player stands on the cube's tile with event 0x7B1 clear. */
+void Stg_tile_cube_wait_event_clear(StgRec *rec) {
     s32 tile;
 
     tile = Map_cell_tile((s16 *)&rec->f38); /* PS1-layout */
