@@ -350,7 +350,20 @@ typedef struct {
 } St1dFx308;
 PS1_LAYOUT(St1dFx308, 0x4C);
 
-/* Apply hits to the attached part and its owner, or detach it below zero HP. * While attached, rebuild its pose from the joint and place the hit effects. */
+/* Per frame. o1 = func_80036294(f0C), o2 = func_80036294(f0D). When f09 != 2, decrements the
+ * halfword at +0x34A if nonzero. With mask 0x02 of f0E clear and the low halfword of the word at
+ * +0x328 nonzero, subtracts that word from f6E on this record and on o1, sets o1.f0F to 1 (f03 ==
+ * 0) or 2, then on f6E < 0 sets f09 = 2 (and f0D or f0E = -1 on o1 and o2), else adds the halfword
+ * to the tail counter f42 and plays sound 0xA2 (counter reset, o1.f0C |= 0x40) or 0xA0; f15E =
+ * 0x7FFF. With that halfword zero, the words at f320, +0x330 and f338 (mask 0x00FFFFFF) each play
+ * sound 0xA3; with mask 0x02 set the same applies once o1.f0F is 0 (otherwise f15E = 0x7FFF and
+ * o1.f0F -= 1), including +0x328. Then, unless f09 is 2, f09 = 0 or 1 by mask 0x40 of f0E. Always
+ * D_80114D5C[f09](h), func_80032538 and Actor_joint_pose_build; when f09 != 2 the pose build
+ * follows an f160 matrix copy from o2 (done twice when mask 0x80 of o1.f0C is set) and four
+ * func_8002FFC4 and func_800341BC effect spawns (0xC8 from f180[0], 0x46 three times from f180[7])
+ * follow it, then it returns; when f09 == 2 the pose is built from f160 as it is. */
+/* Apply hits to the attached part and its owner, or detach it below zero HP.
+ * While attached, rebuild its pose from the joint and place the hit effects. */
 void Stg_step_linked_part_damage(u8 *part_bytes) {
     StgRec *part = (StgRec *)part_bytes;
     St1dFx308 *effect_work = (St1dFx308 *)((u8 *)part + 0x308); /* PS1-layout */
@@ -2076,7 +2089,14 @@ void func_8010E4E4(StgRec *rec) {
     rec->f382 = 0x10;
 }
 
-/* Continue the approach while the facing test and timer hold. * Switch to the fade when close enough or choose an exit state. */
+/* If func_80031DCC(+0x1C, f56, 0x400, player fix, player rot.y, 0x400) is 0 or f1DE == 0, then
+ * with f03 == 2 and f1DE == 0 sets f09 = 5, state = 0, fAC = 6, calls func_800322A8 and sets mask
+ * 0x40 of fCA; otherwise sets state = 3, f385 = 0x14, fCB = 0, mask 0x80 of fCA and calls
+ * func_8010E710; either way returns. Else decrements f1DE; when f80 <= 0x2BF1F (unsigned) sets fAC
+ * = 4, f09 = 2, mask 0x02 of fCA, calls func_800322A8, stores byte [0xC] of the D_80098844[f02]
+ * record in the halfword at +0xC8 and calls func_8010E838; otherwise calls func_8010E278. */
+/* Continue the approach while the facing test and timer hold.
+ * Switch to the fade when close enough or choose an exit state. */
 void Stg_step_distance_gated_approach(StgRec *actor) {
     /* f1DE is read twice below: cached in a local it gives 26 differing lines */
     if ((func_80031DCC((VECTOR *)((u8 *)actor + 0x1C /* PS1-layout */), actor->f56, 0x400, (VECTOR *)&((PL_WORK *)D_800B51B0)->fix, ((PL_WORK *)D_800B51B0)->rot.y, 0x400) == 0) || (actor->f1DE == 0)) {
@@ -2153,7 +2173,13 @@ void func_8010E804(StgRec *rec) {
     rec->f44 = 0x80;
 }
 
-/* Raise the packed colour channels for variant 2 during the fade. * Select the next mode when the animation ends. */
+/* Fade-in step of a stage object (kind not shown): when fA6 is 0 it sets f382 to 0x20 and calls func_8010E278. While f03 is 2
+ * it packs the three 5-bit colour channels at +0x64..+0x66 into f15E, raises the third by one per frame with the top bit of
+ * f15E set, and at 0x10 clears that bit, fixes the third at 0x10 and raises the first two by 4 until the first reaches 0x10.
+ * When fA7 is -1 it ends the fade: for f03 other than 2 it clears bit 1 and sets bit 0x80 of the flag byte at +0xCA, sets f44
+ * to 0x80, f09 to 0, writes 0x10 (halfword +0x382) and 0x3C (byte +0x386) and returns; for f03 2 it sets f09 to 8. */
+/* Raise the packed colour channels for variant 2 during the fade.
+ * Select the next mode when the animation ends. */
 void Stg_step_actor_fade_in(StgRec *actor) {
     u8 *channels = (u8 *)actor + 0x64; /* PS1-layout: three colour channel bytes */
     u8 *tail = (u8 *)actor + 0x348; /* PS1-layout */
