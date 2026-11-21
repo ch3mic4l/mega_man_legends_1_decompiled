@@ -80,3 +80,4 @@ St17_init_random_drift_motion = 0x80111AB8; // type:func
 St17_draw_sphere_quads = 0x80114060; // type:func
 Stg_homing_orb_init = 0x80110CB8; // type:func
 Stg_homing_orb_grow = 0x80110DAC; // type:func
+Stg_homing_orb_fly = 0x80110E58; // type:func

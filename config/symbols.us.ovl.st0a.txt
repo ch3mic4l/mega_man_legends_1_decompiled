@@ -130,3 +130,4 @@ Stg_launch_from_third_point = 0x8010B444; // type:func
 Stg_woods_boss_step_circle = 0x8010DD20; // type:func
 Stg_homing_orb_init = 0x80110298; // type:func
 Stg_homing_orb_grow = 0x8011038C; // type:func
+Stg_homing_orb_fly = 0x80110438; // type:func

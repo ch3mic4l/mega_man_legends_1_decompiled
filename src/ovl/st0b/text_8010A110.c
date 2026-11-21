@@ -3171,8 +3171,9 @@ void Stg_row_prims_emit(u8 *obj);
 /* Per-frame step of a homing projectile (table words D_8011B640 and D_8011B64C indexed by f0D): a hit (func_80049C24) or a flag in
  * f9C ends the flight (the 0x18-frame burst and the next state); while f0C >= 0 it only shifts in the position history (six 8-byte entries from 0xD4) and returns;
  * after that the life counter f0B runs down and the shot steers toward the point func_8011010C gives (Math_steer_direction turns the heading at +0xA4), moving
- * by 25/4 of the heading. The shot is drawn (func_800341BC) while f00 bit 0 is set. */
-void func_8010FC18(StgRec *obj) {
+ * by 25/4 of the heading. The shot is drawn (func_800341BC) while f00 bit 0 is set.
+ * Slot 2 of the homing orb's f08 table D_8011B658: steers toward its target with a six-slot trail until it hits (damage) or runs out. */
+void Stg_homing_orb_fly(StgRec *obj) {
     SVECTOR heading;
     StgPos target;
     s32 hit;

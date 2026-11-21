@@ -1411,8 +1411,9 @@ extern u32 D_8011807C[3];
 /* A homing piece that probes for hits (func_80049C24, func_80037738; sound 0xF2 on a hit). It is either a
  * stationary seed of its trail or a timed homing flight that steers (func_8010A78C, Math_steer_direction), draws
  * its trail and enters the near-object table (func_800341BC).
- * The same function as st0a's func_80110438 (identical asm: tools/families.py). */
-void func_8010A298(StgRec *rec) {
+ * The same function as st0a's Stg_homing_orb_fly (identical asm: tools/families.py).
+ * Slot 2 of the homing orb's f08 table D_80118094: steers toward its target with a six-slot trail until it hits (damage) or runs out. */
+void Stg_homing_orb_fly(StgRec *rec) {
     SVECTOR vec;
     StgPos pt;
     s32 ret;
