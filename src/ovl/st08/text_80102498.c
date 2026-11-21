@@ -128,6 +128,14 @@ extern u8 D_800BC730[]; /* an object record (PS1-layout) */
 extern u32 D_80098A58;
 u32 func_8003A13C(void);
 
+/* Per frame: a scripted sequence, a switch on f05 (cases 0 to 13) over the records at f24 and
+ * f28 and PL_WORK. Case 0 starts Camera_move_start and clears mask 0x02 of the player's f00;
+ * cases 1 and 9 turn the f24 record's f56 toward the player's saved position; the other steps
+ * count f10 down or wait for D_80098A58 mask 0x08000000 to clear, set the f24 record's f0D and
+ * f0E and call func_80053A08; cases 4 and 10 reposition the f24 record and store constants into
+ * the object at D_800BC730; cases 11 to 13 advance on position tests of the f24 record. After
+ * the switch, when func_8001DE84() is nonzero and f04 == 1: calls Camera_start_player() if f05 < 5,
+ * calls func_80053AA4(0), sets D_80118514 = 1, f05 = 0 and f04++. */
 /* Move the camera and stage the two actors for the painter dialogue.
  * Advance on the scene's timers and position checks, or take the skip path. */
 void Stg_step_painter_scene(StgRec *scene) {
@@ -1782,6 +1790,10 @@ void Stg_init_paired_mover(StgRec *object) {
 
 extern u8 D_800C4C48[]; /* the scene record: +0x0A and +0x0B are the two bytes the message-window code steps */
 
+/* Update of the same pair: in scene state 5 it runs a loop of two straight legs and two half
+ * turns (states f0F 0..3). When func_800341BC has set bit 0x08000000 of its flag word, object 0
+ * adds the scene byte +0x0B plus one to the byte +0x0A, object 1 subtracts it (floor 0), and the
+ * object wobbles for 16 frames. */
 /* Follow the two straight legs and half turns in scene state 5.
  * On contact, adjust the shared scene counter by actor index and start a wobble. */
 void Stg_step_looping_scene_actor(StgRec *actor) {
