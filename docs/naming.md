@@ -593,6 +593,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st17 0x8010CC54` | `St17_step_point_motion_phases` | func | Behaviour (m7-stgsingle5 r1). Air-battle point mode 1 at linked `D_8011BE08[1]`; calls the phase handler through `D_8011BE14[actor->f09]`. |
 | `st1e 0x80101600` | `Ending_step_kind_2D_effect` | func | Behaviour (m7-stgsingle5 r1). `D_80103DC8[0x2D]` points to `D_80103DB0`; word 0 calls this handler. It selects clip 0 or 1 from f09 and calls `func_8002C8CC` under mask 0x02. |
 | `st1e 0x80101844` | `Ending_step_kind_5C_effect` | func | Behaviour (m7-stgsingle5 r1). `D_80103DC8[0x5C]` points to `D_80103DBC`; word 0 calls this handler. It selects clip 0 or 1 from f09 and calls `func_8002C8CC` under mask 0x02. |
 | `st1e 0x80101554` | `Ending_step_kind_26_effect` | func | Behaviour (m7-stgsingle5 r1). `D_80103DC8[0x26]` points to `D_80103DA8`; word 0 calls this handler. It starts clip 1 and calls `func_8002C8CC` under mask 0x02. |

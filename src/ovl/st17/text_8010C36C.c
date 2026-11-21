@@ -420,97 +420,91 @@ void St17_step_pending_point_messages(StgRec *, StgPoints *);
 typedef void StgFnTail(StgRec *, StgSubTail *);
 extern u32 D_8011BE14[11];
 
-/* Per frame: calls St17_step_point_timers when the halfword f14 at +0x14 of the buffer has mask 0x02 set,
- * then Stg_update_attachment_spawns(obj, points) and D_8011BE14[f09](obj, h). When mask 0x01 of f14 is set, f09 is
- * replaced by a transition (f09 0 gives 9; 3 and 5 give 7, or 2 with mask 0x40; 1 and 6 give 8, or
- * 4 with mask 0x40; 2 and 4 give 9, or 10 with mask 0x40; 7 gives 1 on mask 0x10 or 2 on mask 0x20
- * unless mask 0x40, which gives 2; 8 gives 3 on mask 0x08 or 4 on mask 0x20 unless mask 0x40, which
- * gives 4; 9 gives 10 on mask 0x40, else 5 on mask 0x08, else 6 on mask 0x10; 10 sets f08 = 2 and
- * f09 = 0), then state = 0 and f14 &= 0xFFC6. After that, whether or not mask 0x01 was set, it
- * calls func_8010E514 when mask 0x02 is set, always calls St17_step_pending_point_messages, and sets the byte f1F to
- * (f1F + 2) & 0x1F. */
-void func_8010CC54(StgRec *obj, s32 *h) {
-    StgPoints *points = (StgPoints *)h;
-    u32 v; /* the shared store of the default or the 0x40 variant: if/else arms per case move the cases around */
+/* Steps point timers, attachment spawns and the current motion phase.
+ * Applies phase transitions from the point flags, processes pending messages
+ * and advances the two-byte slot cursor. */
+void St17_step_point_motion_phases(StgRec *actor, s32 *point_storage) {
+    StgPoints *points = (StgPoints *)point_storage;
+    u32 next_phase; /* the shared store of the default or the 0x40 variant: if/else arms per case move the cases around */
 
     if (points->f14 & 2) {
-        St17_step_point_timers((ObjHdr *)obj, h);
+        St17_step_point_timers((ObjHdr *)actor, point_storage);
     }
-    Stg_update_attachment_spawns(obj, points);
-    PS1_FN(StgFnTail, D_8011BE14[obj->f09])(obj, (StgSubTail *)h);
+    Stg_update_attachment_spawns(actor, points);
+    PS1_FN(StgFnTail, D_8011BE14[actor->f09])(actor, (StgSubTail *)point_storage);
     if (points->f14 & 1) {
-        /* obj->f09 is read again here (after the call): caching it in a local changes 44 lines (564 -> 568 bytes) */
-        switch (obj->f09) {
+        /* actor->f09 is read again here (after the call): caching it in a local changes 44 lines (564 -> 568 bytes) */
+        switch (actor->f09) {
         case 0:
-            obj->f09 = 9;
+            actor->f09 = 9;
             break;
         case 3:
         case 5:
-            v = 7;
+            next_phase = 7;
             if (points->f14 & 0x40) {
-                v = 2;
+                next_phase = 2;
             }
-            obj->f09 = v;
+            actor->f09 = next_phase;
             break;
         case 1:
         case 6:
-            v = 8;
+            next_phase = 8;
             if (points->f14 & 0x40) {
-                v = 4;
+                next_phase = 4;
             }
-            obj->f09 = v;
+            actor->f09 = next_phase;
             break;
         case 2:
         case 4:
-            v = 9;
+            next_phase = 9;
             if (points->f14 & 0x40) {
-                v = 10;
+                next_phase = 10;
             }
-            obj->f09 = v;
+            actor->f09 = next_phase;
             break;
         case 7:
             if (!(points->f14 & 0x40)) {
                 if (points->f14 & 0x10) {
-                    obj->f09 = 1;
+                    actor->f09 = 1;
                 } else if (points->f14 & 0x20) {
-                    obj->f09 = 2;
+                    actor->f09 = 2;
                 }
             } else {
-                obj->f09 = 2;
+                actor->f09 = 2;
             }
             break;
         case 8:
             if (!(points->f14 & 0x40)) {
                 if (points->f14 & 8) {
-                    obj->f09 = 3;
+                    actor->f09 = 3;
                 } else if (points->f14 & 0x20) {
-                    obj->f09 = 4;
+                    actor->f09 = 4;
                 }
             } else {
-                obj->f09 = 4;
+                actor->f09 = 4;
             }
             break;
         case 9:
             if (points->f14 & 0x40) {
-                obj->f09 = 10;
+                actor->f09 = 10;
             } else if (points->f14 & 8) {
-                obj->f09 = 5;
+                actor->f09 = 5;
             } else if (points->f14 & 0x10) {
-                obj->f09 = 6;
+                actor->f09 = 6;
             }
             break;
         case 10:
-            obj->f08 = 2;
-            obj->f09 = 0;
+            actor->f08 = 2;
+            actor->f09 = 0;
             break;
         }
-        obj->state = 0;
+        actor->state = 0;
         points->f14 = points->f14 & 0xFFC6;
     }
     if (points->f14 & 2) {
-        func_8010E514(obj, points);
+        func_8010E514(actor, points);
     }
-    St17_step_pending_point_messages(obj, points);
+    St17_step_pending_point_messages(actor, points);
     points->f1F = (points->f1F + 2) & 0x1F;
 }
 
