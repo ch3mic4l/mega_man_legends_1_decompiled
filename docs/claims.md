@@ -1384,6 +1384,16 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle9 r1: st05 text_8012B314.c 8012B544, St05_spawn_kind_1F_rows and direct references | in progress |
 | farmhits (lane1) | m7-stgsingle9 r1: st05 text_8012AB24.c 8012B15C, St05_step_object_fall_and_flatten and direct references | in progress |
 | farmhits (lane1) | m7-stgsingle9 r1: st05 text.c 80102AA8, St05_step_scene_entry_player_setup and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st03 text_8010CD68.c 8010D5EC, St03_step_fast_walk_to_near_object and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st03 text_8010CD68.c 8010D4C0, St03_step_face_player_and_wait_cue and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st03 text_8010BB0C.c 8010C974, St03_step_slow_walk_to_near_object and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st00 text_80111718.c 80118648, St00_spawn_drifting_effect_piece and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st00 text_80111718.c 80115210, St00_step_scene_flag_61B_prompt and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st05 text_8011A194.c 8011B3FC, St05_step_wait_for_actor_response and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st05 text_8012B314.c 8012BA14, St05_insert_trial_time and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st08 text_80102498.c 80105C2C, St08_init_react_or_slide_actor and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st09 text_80115014.c 801158E4, St09_init_pacing_object and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st0a text.c 801014B0, St0a_step_woods_scene_player_restore and direct references | in progress |
 
 ## Coordination point: `game_80037534.c`
 
