@@ -1621,9 +1621,10 @@ void Stg_near_mode8_face_begin(StgRec *r) {
     func_80063BC8((s32)PS1_A(&r->pos), 0, 0, (u8)r->f0C);
 }
 
-/* Always f56 = (f56 + func_80031BEC(pos, D_800B51C4, f56, sub.f6)) & 0xFFF. When D_800987B0[0]
+/* State 1 of near-actor mode 8: faces the player until the posted request (D_800987B0) ends, then animation 9.
+ * Always f56 = (f56 + func_80031BEC(pos, D_800B51C4, f56, sub.f6)) & 0xFFF. When D_800987B0[0]
  * is 0: fAC = 9, clears mask 0x0004 of sub.flags and sub.cnt++. */
-void func_80105234(StgRec *r) {
+void Stg_near_mode8_face_track(StgRec *r) {
     r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, r->sub.f6)) & 0xFFF;
     if (D_800987B0[0] == 0) {
         r->fAC = 9;

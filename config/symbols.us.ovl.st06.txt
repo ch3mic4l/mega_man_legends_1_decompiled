@@ -57,3 +57,4 @@ Stg_near_mode7_face_track = 0x8010B6E0; // type:func
 Stg_near_mode7_play_wait = 0x8010B798; // type:func
 Stg_near_mode7_face_end = 0x8010B7F0; // type:func
 Stg_near_mode8_face_begin = 0x8010B900; // type:func
+Stg_near_mode8_face_track = 0x8010B9E8; // type:func

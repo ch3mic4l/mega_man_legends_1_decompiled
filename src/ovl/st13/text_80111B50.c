@@ -193,7 +193,7 @@ void Stg_near_mode7_face_end(StgRec *arg0);
 extern u32 D_80118434[];
 void Stg_near_mode8_run(StgRec *arg0);
 void Stg_near_mode8_face_begin(StgRec *arg0);
-void func_8010B5B4(StgRec *arg0);
+void Stg_near_mode8_face_track(StgRec *arg0);
 void func_8010B634(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
