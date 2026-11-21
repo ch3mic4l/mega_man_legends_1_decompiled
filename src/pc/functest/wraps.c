@@ -2100,7 +2100,7 @@ s32 __wrap_func_80031EF0(SVECTOR *a,s32 b,s32 c,SVECTOR *d,s32 e,s32 f) {
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031EF0, func_80031EF0), "short cone double type");
 FTG_V(FTG_D4C0, func_8005D4C0, (void), (), 0, 0, 0)
 FTG_DR(FTG_ST0B_6550, st0b__func_80106550, (StgRec *a), (a), a, 0, 0)
-FTG_D(FTG_ST0B_6E4C, st0b__func_80106E4C, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST0B_6E4C, st0b__Stg_emit_lake_actor_effect, (StgRec *a), (a), a, 0, 0)
 
 /* m7-ovlbig2 st08 scene controller. The four signed halfwords of 159C
  * are packed losslessly into the generic hook's third word pair. */
