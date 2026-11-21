@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `Stg_aim_state_start` of the st0d overlay (src/ovl/st0d/text.c; the C symbol of the PC build is st0d__Stg_aim_state_start) and of its identical-asm copy
- * `func_80111E90` (st0b; st0b__Stg_aim_state_start) (m7-stageasm17 r1). 372 bytes of asm, s0 = rec, s1 = aim record (0x30 bytes):
+ * `Stg_aim_state_start` (st0b; st0b__Stg_aim_state_start) (m7-stageasm17 r1). 372 bytes of asm, s0 = rec, s1 = aim record (0x30 bytes):
  *   byte +0 |= 6; func_8002F9C4(rec, 0). halfword +0x44 = 0x100, word +0xB4 = 0x808080, word +0x10 = 0, halfwords +0x46 and +0x48 = 0.
  *   aim +0x10 = (s16)rec+0x44 << 16 (0x01000000), aim +0x14 = (s16)rec+0x48 << 16 (0), aim +0x20 = (s16)rec+0x56 << 16.
  *   aim +0x2C = address of the entry table A when rec byte +3 is 1, else of the table B. loader(rec, aim) (st0d func_80104800, st0b func_801123C0: recording doubles).

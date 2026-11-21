@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets read off the asm and ps1ram offsets of scratch buffers; every value is generated. */
-/* Equivalence test of the FUNCTIONAL `Stg_track_place_record` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__Stg_track_place_record), and of its st08 copy func_80109FBC (src/ovl/st08/text_801077AC.c, the same asm; functest_st08_Stg_track_place_record runs the same cases). The expectation is a model written
+/* Equivalence test of the FUNCTIONAL `Stg_track_place_record` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__Stg_track_place_record), and of its st08 copy (also `Stg_track_place_record`) (src/ovl/st08/text_801077AC.c, the same asm; functest_st08_Stg_track_place_record runs the same cases). The expectation is a model written
  * from the original asm, instruction by instruction. r = the stage record:
  *
  *   - sign = 1, or -1 when the byte (the word at r+0xCC, an address) + (byte r+0xDA) * 8 + 2 has bit 4;
