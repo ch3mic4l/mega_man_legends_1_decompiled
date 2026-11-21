@@ -7954,3 +7954,5 @@ Fix round of m7-stgname3 r1 (review finding 1, 2026-11-21): the families its bri
   `Stg_award_a_state_run`.
 - The same family's ground-object copies (slot 5 of the table `Stg_ground_obj_init` heads; sub-state 3 is `Stg_push_step`), 3 copies:
   `Stg_ground_obj_mode5_run` (the slot number spelled, its meaning open).
+- The copies over the `Stg_player_contact` table (state 0 the contact test, which moves on to state 1), 3 copies:
+  `Stg_player_contact_state_run`.

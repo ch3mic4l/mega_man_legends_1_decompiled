@@ -1100,8 +1100,9 @@ void func_8010B21C(StgRec *rec) {
     }
 }
 
-/* Runs the state handler of a stage record: calls the function that the table D_80110668 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_8010B2FC(StgRec *obj) {
+/* Slot 1 of the contact object's state table (run by f08): runs the sub-state by f09, starting with Stg_player_contact (0), which sets f09 to 1 on a hit.
+ * Runs the state handler of a stage record: calls the function that the table D_80110668 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+void Stg_player_contact_state_run(StgRec *obj) {
     PS1_FN(StgFn, D_80110668[obj->f09])(obj);
 }
 

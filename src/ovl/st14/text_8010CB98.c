@@ -68,7 +68,7 @@ void func_80102EC4(StgRec *arg0);
 void func_801032A4(StgFx *arg0);
 void func_801032E0(StgFx *arg0);
 extern u32 D_80115544[];
-void func_8010343C(StgFx *h);
+void Stg_player_contact_state_run(StgFx *h);
 void func_801035DC(StgRec *arg0);
 void func_801035E4(StgFx *h);
 void func_80103604(StgFx *arg0);
