@@ -188,7 +188,7 @@ void Stg_near_mode5_face_track(StgRec *arg0);
 void Stg_near_mode5_face_end(StgRec *arg0);
 extern u32 D_80113A74[];
 void Stg_near_mode6_run(StgRec *arg0);
-void func_80104B00(StgRec *arg0);
+void Stg_near_mode6_begin(StgRec *arg0);
 void func_80104C54(StgRec *arg0);
 void func_80104CA4(StgRec *arg0);
 extern u32 D_80113A8C[];

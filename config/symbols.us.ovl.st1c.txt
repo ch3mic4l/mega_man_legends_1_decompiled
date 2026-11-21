@@ -38,3 +38,4 @@ Stg_near_face_skip_turn_back = 0x80101F10; // type:func
 Stg_near_mode5_face_begin = 0x80102094; // type:func
 Stg_near_mode5_face_track = 0x80102180; // type:func
 Stg_near_mode5_face_end = 0x80102254; // type:func
+Stg_near_mode6_begin = 0x80102354; // type:func

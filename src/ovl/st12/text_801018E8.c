@@ -1246,12 +1246,13 @@ void Stg_near_mode6_run(StgRec *obj) {
     PS1_FN(StgFn, D_80109340[obj->sub.cnt])(obj);
 }
 
-/* Sets sub.f4 = f56 and sub.f2 = fAC, then tests Stg_player_in_front_box(obj, 0xFA, 0xC8). When
+/* State 0 of near-actor mode 6 (kind 0x34 when selected): a player in front gets the face-the-player states 1..3 (message f0C), else states 4..5 (f0C + 1).
+ * Sets sub.f4 = f56 and sub.f2 = fAC, then tests Stg_player_in_front_box(obj, 0xFA, 0xC8). When
  * nonzero, sets fAC = func_801043D0(f02); with b = (s16)func_80031BEC(pos, player pos, f56, 0x800),
  * sub.f6 = (u32)-b >> 3 if b < 0 else b >> 3; sub.cnt++; k = (u8)f0C. Otherwise: g =
  * (s16)func_80031BEC(pos, player pos, f56, 0x20) > 0; sub.f6 = g; fAC = 3 if g else 4; sub.cnt = 4;
  * k = (u8)f0C + 1. Either way ends with func_80063BC8(pos, 0, 0, (u8)k). */
-void func_80103A74(StgRec *obj) {
+void Stg_near_mode6_begin(StgRec *obj) {
     StgSub *sub;
     s32 r;
     PL_WORK *pl = (PL_WORK *)D_800B51B0; /* Player_work */

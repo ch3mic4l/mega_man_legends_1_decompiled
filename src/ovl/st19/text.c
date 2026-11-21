@@ -1442,11 +1442,12 @@ void Stg_near_mode6_run(StgRec *obj) {
     PS1_FN(StgFn, D_80117994[obj->sub.cnt])(obj);
 }
 
-/* sub.f4 = f56; sub.f2 = fAC; r = Stg_player_in_front_box(rec, 0xFA, 0xC8). When r is nonzero: fAC =
+/* State 0 of near-actor mode 6 (kind 0x34 when selected): a player in front gets the face-the-player states 1..3 (message f0C), else states 4..5 (f0C + 1).
+ * sub.f4 = f56; sub.f2 = fAC; r = Stg_player_in_front_box(rec, 0xFA, 0xC8). When r is nonzero: fAC =
  * func_8010373C(f02), sub.f6 = the magnitude of the bearing func_80031BEC(&pos, player pos, f56,
  * 0x800) >> 3, sub.cnt += 1, k = f0C. Otherwise g = (the bearing with limit 0x20 > 0): sub.f6 = g,
  * fAC = 3 if g else 4, sub.cnt = 4, k = f0C + 1. Always func_80063BC8(&pos, 0, 0, (u8)k). */
-void func_80102DE0(StgRec *rec) {
+void Stg_near_mode6_begin(StgRec *rec) {
     StgSub *sub;
     u32 r;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;

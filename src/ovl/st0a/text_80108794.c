@@ -236,7 +236,7 @@ void Stg_near_mode5_face_track(StgRec *arg0);
 void Stg_near_mode5_face_end(StgRec *arg0);
 extern u32 D_801160F0[];
 void Stg_near_mode6_run(StgRec *arg0);
-void func_80106984(StgRec *arg0);
+void Stg_near_mode6_begin(StgRec *arg0);
 void func_80106AD8(StgRec *arg0);
 void func_80106B28(StgRec *arg0);
 extern u32 D_80116108[];

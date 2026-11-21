@@ -180,7 +180,7 @@ void Stg_near_mode5_face_track(StgRec *obj);
 void Stg_near_mode5_face_end(StgRec *obj);
 extern u32 D_80117028[];
 void Stg_near_mode6_run(StgRec *obj);
-void func_80109AF0(StgRec *rec);
+void Stg_near_mode6_begin(StgRec *rec);
 void func_80109C44(StgRec *rec);
 void func_80109C94(StgRec *rec);
 extern u32 D_80117040[];
