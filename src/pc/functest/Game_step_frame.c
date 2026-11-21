@@ -27,7 +27,7 @@ void __real_Actor_step_pool_10(void);
 void __real_Effect_step_main_pool(void);
 void __real_Camera_scene_step(void);
 void __real_Nearobj_collide_pairs(void);
-void __real_func_80037F60(void);
+void __real_Stage_idx_drain_break_cells(void);
 void __real_Map_step_stage_marker(void);
 void __real_Scene_draw_step(void);
 void __real_func_80023144(void);
@@ -110,8 +110,8 @@ void __wrap_Camera_scene_step(void) {
 void __wrap_Nearobj_collide_pairs(void) {
     if (!ft_game_frame_call(16)) __real_Nearobj_collide_pairs();
 }
-void __wrap_func_80037F60(void) {
-    if (!ft_game_frame_call(17)) __real_func_80037F60();
+void __wrap_Stage_idx_drain_break_cells(void) {
+    if (!ft_game_frame_call(17)) __real_Stage_idx_drain_break_cells();
 }
 void __wrap_Map_step_stage_marker(void) {
     if (!ft_game_frame_call(18)) __real_Map_step_stage_marker();

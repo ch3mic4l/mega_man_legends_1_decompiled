@@ -111,11 +111,11 @@ void func_80037738(s32 mask, s32 damage) {
 
 extern u8 D_8015C006[], D_8015C008[]; /* 0x800 records of 12 bytes: +2 a halfword (set below), +4 a stored address; outside the gp window: [] */
 void Stage_idx_break_record(s32 record_index);
-void func_80037C50(u16 rec);
+void Stage_idx_push_break_cell(u16 rec);
 
 /* Damages the IDX record `rec_no` (the halfword at +6: the low 12 bits a count that reads as hit points, the top 4 bits a shift that scales the damage):
  * the damage `damage >> shift` is taken off, and a record left with none (0 or less) is passed on by the sign of the first word its node points to: negative to Stage_idx_break_record, else
- * to func_80037C50; a record left with some keeps its shift bits and the new hit points.
+ * to Stage_idx_push_break_cell; a record left with some keeps its shift bits and the new hit points.
  * MATCHING (m7-swfix16; was FUNCTIONAL at 1 differing line after a 15-minute, 100,000-iteration permuter run): the node word is read through
  * IdxRecord at the literal address STAGE_IDX, which assembles to the asm's `addu at,a3,at`; the symbol form `D_8015C008 + rec_no * 12` gives
  * `addu at,at,a3` (the 1 line). The same fix as func_8003AC9C. `.venv/bin/python tools/diff.py Stage_idx_damage`: MATCH. */
@@ -131,7 +131,7 @@ void Stage_idx_damage(u16 rec_no, s32 damage) {
         if (*PS1_P(s32, ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[rec_no].node) < 0) {
             Stage_idx_break_record(rec_no);
         } else {
-            func_80037C50(rec_no);
+            Stage_idx_push_break_cell(rec_no);
         }
     } else {
         *p = (hp_word & 0xF000) | left;
@@ -274,16 +274,16 @@ s32 func_80037C14(s32 rec) {
 extern u16 D_80097D24; /* number of pending entries in D_8009A376 */
 extern u16 D_8009A378[]; /* the pending entries, one per halfword from index 0 (the stack top is D_8009A376[D_80097D24]); [] outside the gp window */
 
-/* Queues IDX record `rec` (below 0x800) for func_80037F60: pushes a halfword, the record's x and z halfwords in 512-unit cells less the scratchpad bytes 0x40 and 0x41
- * (x in the low byte, z in the high byte), on the entry stack and counts it. */
-void func_80037C50(u16 rec) {
-    s16 *p;
-    u16 n;
+/* Push the damaged record's packed x/z cell onto the break stack.
+ * Stage_idx_damage uses this path when the node needs a cell walk. */
+void Stage_idx_push_break_cell(u16 rec) {
+    s16 *position;
+    u16 top;
 
     if (rec < 0x800) {
-        p = (s16 *)((u8 *)MEMMAP_PTR(STAGE_IDX) + rec * 12); /* PS1-layout */
-        n = D_80097D24;
-        D_8009A378[n] = (((p[0] + 0x8000) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40))) + ((((p[2] + 0x8000) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41))) << 8);
+        position = (s16 *)((u8 *)MEMMAP_PTR(STAGE_IDX) + rec * 12); /* PS1-layout */
+        top = D_80097D24;
+        D_8009A378[top] = (((position[0] + 0x8000) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40))) + ((u32)(((position[2] + 0x8000) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41))) << 8);
         D_80097D24++;
     }
 }
@@ -294,7 +294,7 @@ extern s8 D_80089EEC[], D_80089EF4[], D_80089EFC[], D_80089F00[]; /* neighbour c
 #define TILE_H (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46)))
 #define TILE_MAP PS1_P(s16, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)))
 
-/* One step of the flood fill of func_80037F60 over the tile map (scratchpad: the window's width and height at 0x44 and 0x46, the address of the s16 map of IDX record numbers at 0x48):
+/* One step of the flood fill of Stage_idx_drain_break_cells over the tile map (scratchpad: the window's width and height at 0x44 and 0x46, the address of the s16 map of IDX record numbers at 0x48):
  * `cell` (x in the low byte, z in the high byte) is a cell of the entry stack. The record in it is hit with count left (the halfword at +6 of the record, low 12 bits): the equal
  * record in the eight cells around (offsets D_80089EEC / D_80089EF4) go on the stack, then Stage_idx_break_record clears the record. No count left: the entry is popped and the
  * cells around it (four, D_80089EFC / D_80089F00) with another record, a node of the same key (halfword +2 of the node word at +8) and a count left go on the stack.
@@ -353,7 +353,7 @@ void func_80037CD8(u16 cell);
 
 /* Process the top break cell until the stack empties. The worker enqueues
  * neighboring cells and clears each linked IDX record as it breaks. */
-void func_80037F60(void) {
+void Stage_idx_drain_break_cells(void) {
     while (D_80097D24 != 0) {
         func_80037CD8(D_8009A376[D_80097D24]);
     }

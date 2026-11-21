@@ -53,11 +53,6 @@ The SELECT screen of the play path (main state 7, `Map_view_state`) shows the st
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `main 0x80051970` | `Stage_trigger_actor_can_use` (was `func_80051970`) | func | The linked trigger calls include 0x80050D38 and 0x80050E0C. Checks for an unbound actor in action 0, 1 or 4 and for the interaction mask in newly pressed buttons. |
-| `main 0x800519E4` | `Stage_trigger_check_locked` (was `func_800519E4`) | func | Linked checks at 0x80050DD0, 0x80050F18 and 0x80050FDC gate trigger use on the 0x7E0 flag group. The 0x7C0 group silences the message for a locked entry. |
-| `main 0x8001B644` | `Cd_fade_pause_for_reseek` (was `func_8001B644`) | func | Linked `D_80087670[1]` in `Cd_state_dispatch`. St02 requests this fade and pause. Status 1 sends the next ranged read through Setfilter, Setloc and ReadS. |
-| `main 0x80064FF0` | `Card_write_sector_zero` (was `func_80064FF0`) | func | The linked BIOS calls pass sector 0 and the buffer beginning `D_8009AB30` to `_card_write` in both slot branches. Returns true on the subsequent hardware IOE event. |
-| `main 0x80041158` | `Actor_weapon_blocks_turn_movement` (was `func_80041158`) | func | Linked calls at 0x8003EF88, 0x8003F7B4 and 0x8003FE34 gate movement and turns on byte +6 of the active weapon row. |
 | `main 0x80097D6C` | `Camera_command_head` (was `D_80097D6C`) | data | `Camera_replace_queued_command` clears it. The enqueue and dispatch functions use it as their base slot. |
 | `main 0x80097D70` | `Camera_command_count` (was `D_80097D70`) | data | The replacement function clears it, enqueue increments it and dispatch decrements it. |
 | `main 0x8009869C` | `Camera_command_addresses` (was `D_8009869C`) | data | Eight PS1 addresses written by `Camera_queue_command`. `Camera_run_queued_command` reads the head address and acts on its first word. |
@@ -604,6 +599,13 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x80037C50` | `Stage_idx_push_break_cell` (was `func_80037C50`) | func | Linked call 0x800377F0 from `Stage_idx_damage`. The routine packs the record's relative cell coordinates into the stack read by the per-frame drain. |
+| `main 0x80037F60` | `Stage_idx_drain_break_cells` (was `func_80037F60`) | func | Linked call 0x80015E44 in `Game_step_frame`. Dispatches the top break cell until the pending depth reaches zero. |
+| `main 0x80051970` | `Stage_trigger_actor_can_use` (was `func_80051970`) | func | The linked trigger calls include 0x80050D38 and 0x80050E0C. Checks for an unbound actor in action 0, 1 or 4 and for the interaction mask in newly pressed buttons. |
+| `main 0x800519E4` | `Stage_trigger_check_locked` (was `func_800519E4`) | func | Linked checks at 0x80050DD0, 0x80050F18 and 0x80050FDC gate trigger use on the 0x7E0 flag group. The 0x7C0 group silences the message for a locked entry. |
+| `main 0x8001B644` | `Cd_fade_pause_for_reseek` (was `func_8001B644`) | func | Linked `D_80087670[1]` in `Cd_state_dispatch`. St02 requests this fade and pause. Status 1 sends the next ranged read through Setfilter, Setloc and ReadS. |
+| `main 0x80064FF0` | `Card_write_sector_zero` (was `func_80064FF0`) | func | The linked BIOS calls pass sector 0 and the buffer beginning `D_8009AB30` to `_card_write` in both slot branches. Returns true on the subsequent hardware IOE event. |
+| `main 0x80041158` | `Actor_weapon_blocks_turn_movement` (was `func_80041158`) | func | Linked calls at 0x8003EF88, 0x8003F7B4 and 0x8003FE34 gate movement and turns on byte +6 of the active weapon row. |
 | `main 0x8008A0CC` | `Weapon_kick_phase_handlers` (was `D_8008A0CC`) | data | Linked targets 0x800433FC, 0x800434F0 and 0x800435BC are the start, step and release routines. `Weapon_kick_dispatch` indexes them with the record's byte at +8. |
 | `main 0x8008A0D8` | `Projectile_homing_handlers` (was `D_8008A0D8`) | data | Linked entries 0x800437F8 and 0x80043A8C are the setup and steering routines. `Projectile_dispatch_homing` indexes them with the record's byte at +8. |
 | `main 0x800433C0` | `Weapon_kick_dispatch` (was `func_800433C0`) | func | Linked word 0x80089A20 points here. `Weapon_kick_phase_handlers[0..2]` selects `Weapon_kick_init`, `Weapon_kick_step` and `Weapon_kick_finish` by the kick phase byte. |

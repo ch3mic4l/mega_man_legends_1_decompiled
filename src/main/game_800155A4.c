@@ -396,7 +396,7 @@ void Actor_step_pool_10(void);
 void Effect_step_main_pool(void);
 void Camera_scene_step(void);
 void Nearobj_collide_pairs(void);
-void func_80037F60(void);
+void Stage_idx_drain_break_cells(void);
 void Map_step_stage_marker(void);
 void Scene_draw_step(void);
 void func_80023144(void);
@@ -430,7 +430,7 @@ void Game_step_frame(void) {
     Effect_step_main_pool();
     Camera_scene_step();
     Nearobj_collide_pairs();
-    func_80037F60();
+    Stage_idx_drain_break_cells();
     Map_step_stage_marker();
     Scene_draw_step();
     func_80023144();
