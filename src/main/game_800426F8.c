@@ -404,27 +404,28 @@ s32 Game_zenny_add(s32 amount, s32 mode, s32 which) {
 
 extern s32 D_800C1B5C[]; /* inside Game_work (+0x4C) */
 
-/* Adds `amount` (the amount of a picked-up item, Stage_effect_pickup_test; also negative) to the halfword +0x6E of the player record `mode` (0 or 1, Player_work + mode * 0x5F4) and caps it at the
- * halfword +0xB0 (PL_WORK fB0, signed). A negative amount for the first record also adds its magnitude to the Game_work word D_800C1B5C, a running total of what was taken off. The gauge is
- * probably the life but that is not confirmed, so the name stays. */
-void func_80043340(s32 amount, s32 mode) {
-    u8 *rec = D_800B51B0 + mode * 0x5F4; /* PS1-layout: the player records are 0x5F4 apart */
-    u16 v = *(u16 *)(rec + 0x6E) + amount; /* PS1-layout: the player record's halfword +0x6E (not a PL_WORK field) */
+/* Adds an amount to the selected player's life and caps the signed result
+ * at that player's maximum. The HUD reads slot 0's life at the same offset.
+ * A negative amount in slot 0 also increases the running loss total. */
+void Player_life_add(s32 amount, s32 player_slot) {
+    u8 *player = D_800B51B0 + player_slot * 0x5F4; /* PS1-layout: the player records are 0x5F4 apart */
+    u32 life = *(u16 *)(player + 0x6E) + (u32)amount; /* PS1-layout: the player record's halfword +0x6E (not a PL_WORK field) */
 
-    *(u16 *)(rec + 0x6E) = v; /* PS1-layout: the player record's halfword +0x6E (not a PL_WORK field) */
-    if ((s16)v > ((PL_WORK *)rec)->fB0) {
-        *(u16 *)(rec + 0x6E) = ((PL_WORK *)rec)->fB0; /* PS1-layout: the same halfword */
+    *(u16 *)(player + 0x6E) = life; /* PS1-layout: the player record's halfword +0x6E (not a PL_WORK field) */
+    if ((s16)life > ((PL_WORK *)player)->fB0) {
+        *(u16 *)(player + 0x6E) = ((PL_WORK *)player)->fB0; /* PS1-layout: the same halfword */
     }
-    if (amount < 0 && mode == 0) {
+    if (amount < 0 && player_slot == 0) {
         D_800C1B5C[0] -= amount;
     }
 }
 
 extern u32 D_8008A0CC[]; /* per record byte, PS1 code address of its handler */
 
-/* Runs the handler D_8008A0CC[byte 8] on the record. */
-void func_800433C0(u8 *rec) {
-    PS1_FN(ObjFn, D_8008A0CC[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
+/* The first entry in the linked weapon-object table dispatches the kick.
+ * Byte 8 selects setup, contact tracking or cleanup. */
+void Weapon_kick_dispatch(u8 *kick) {
+    PS1_FN(ObjFn, D_8008A0CC[kick[8]])(kick); /* PS1-layout: byte 8 of the record */
 }
 
 /* Starts the ground kick in dispatch state 0. Clears the near-object flags
@@ -539,7 +540,9 @@ void Weapon_kick_spawn_hit_effect(u8 *kick) {
 extern u32 D_8008A0D8[]; /* per record byte 8, PS1 code address of its handler */
 void func_80051BAC(u8 *rec);
 
-/* Runs the handler D_8008A0D8[byte 8] on the record, then func_80051BAC on it. */
+/* The linked weapon-object table puts this dispatcher after the kick.
+ * Byte 8 selects the textured projectile setup or its moving collision step.
+ * Both states run through func_80051BAC for the per-frame record update. */
 void func_800437A8(u8 *rec) {
     PS1_FN(ObjFn, D_8008A0D8[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
     func_80051BAC(rec);

@@ -599,6 +599,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x80043340` | `Player_life_add` (was `func_80043340`) | func | `Hud_draw_life_gauge` reads slot 0's halfword at player +0x6E. `Stage_effect_pickup_test` passes a pickup amount, and the st08 treatment scene passes the maximum `fB0` to refill the same value. |
+| `main 0x800433C0` | `Weapon_kick_dispatch` (was `func_800433C0`) | func | Linked word 0x80089A20 points here. `D_8008A0CC[0..2]` selects `Weapon_kick_init`, `Weapon_kick_step` and `Weapon_kick_finish` by the kick phase byte. |
 | `main 0x80039C54` | `Camera_set_move_start` (was `func_80039C54`) | func | st05 title setup `func_80101420` passes the starting position, distance and yaw for the player handoff. These values are the move's starting pose in `Camera_scene_step`. |
 | `main 0x8003F498` | `Actor_action_start_anim_33` (was `func_8003F498`) | func | Linked `D_80089FA4[0x11]` in `Actor_action_step`. Requests animation 0x33 at action step 0 and advances it to 1. |
 | `main 0x8003F4E8` | `Actor_action_start_anim_34` (was `func_8003F4E8`) | func | Linked `D_80089FA4[0x12]` in `Actor_action_step`. Requests animation 0x34 at action step 0 and advances it to 1. |
