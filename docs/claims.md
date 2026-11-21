@@ -1122,6 +1122,10 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle6 r1: st02/text_80103D8C.c 80105884 following-effect spawn and 80103F5C, 80103FEC, 80104070 motion steps, plus their specific declarations and calls in st02/text.c | in progress |
 | farmhits (lane1) | m7-stgsingle6 r1: st00/text_80111718.c 80117368 sprite emitter and 801174CC sprite step, with their st00 declarations | in progress |
 | farmhits (lane1) | m7-stgsingle6 r1: st0d/text.c 80101034 Boat Shop repair finish step and its forward declaration in text_80104C9C.c | in progress |
+| farmhits (lane1) | m7-stgsingle6 r1: st05/text.c 801038C4 attack item scene callback | in progress |
+| farmhits (lane1) | m7-stgsingle6 r1: st09/text_801059D4.c 801067E4 actor hop state | in progress |
+| farmhits (lane1) | m7-stgsingle6 r1: st04/text.c 801053BC actor dialogue selector and its declaration and call in 8010506C | in progress |
+| farmhits (lane1) | m7-stgsingle6 r1: st0a/text_80108794.c 8010EB40 Woods boss spawn, its call in Stg_finish_woods_entry_scene and seven st0a declaration lines | in progress |
 
 ## Coordination point: `game_80037534.c`
 
