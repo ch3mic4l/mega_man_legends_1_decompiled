@@ -603,8 +603,10 @@ void func_80044D5C(StgFx *fx) {
 
 extern u8 D_80097DE6[]; /* f0B reload per f3, a byte every 4 */
 
-/* Phase 2 of the effect (state 2 of func_80044C58): as func_80044D5C, but variant 2 moves f24 by -2 instead of +6 and lowers f18 like the others.
- * At the end of its countdown f0B is reloaded from D_80097DE6[4 * f3], f08 goes up by 1 and f22 becomes 0x60. */
+/* Billboard sprite state 2. Dim the color and move the height and radius
+ * according to the variant. Variant 2 now shrinks as its Y coordinate falls.
+ * At timeout, load the next hold from column 2 of the four-byte timing row,
+ * select texture u = 0x60 and advance to state 3. */
 void func_80044E50(StgFx *fx) {
     switch (fx->f3) {
     case 0:
@@ -632,8 +634,10 @@ void func_80044E50(StgFx *fx) {
 
 extern u8 D_80097DE7[]; /* f0B reload per f3, a byte every 4 */
 
-/* Phase 3 of the effect (state 3 of func_80044C58): as func_80044E50, but variant 0 moves f1E by -2 instead of -1. At the end of its countdown f0B is
- * reloaded from D_80097DE7[4 * f3], f08 goes up by 1 (to StgFx_countdown_free, which ends the record) and f22 becomes 0x80. */
+/* Billboard sprite state 3. Continue dimming and adjusting the radius.
+ * Decrease variant 0's Y coordinate by two each frame.
+ * At timeout, select texture u = 0x80 and load column 3 of the timing row.
+ * The next state holds that frame until StgFx_countdown_free releases it. */
 void func_80044F44(StgFx *fx) {
     switch (fx->f3) {
     case 0:
