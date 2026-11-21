@@ -30,3 +30,4 @@ St0e_step_zone_notice = 0x8010EB78; // type:func
 Stg_reset_cardon_spinning_object = 0x801080AC; // type:func
 Stg_actor_variant_step = 0x801028BC; // type:func
 Stg_watch_spawn_list = 0x8010964C; // type:func
+Stg_effect_fade_step = 0x8010D944; // type:func

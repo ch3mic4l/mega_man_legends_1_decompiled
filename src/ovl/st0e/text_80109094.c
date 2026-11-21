@@ -2354,8 +2354,9 @@ void func_8010D8E4(StgRec *r) {
  * colour bytes: the effect fades out), and moves the record: its position halfwords +0x1C, +0x1E, +0x20 by the velocities +0x28, +0x2A, +0x2C,
  * the velocity +0x2A by the acceleration +0x2E first. Argument: the record. Runs once per frame from the record's object-loop handler
  * (st0b's func_80114E5C).
- * The same function as st0b's Stg_effect_fade_step (identical asm: tools/families.py). */
-void func_8010D944(StgRec *h) {
+ * The same function as st0b's Stg_effect_fade_step (identical asm: tools/families.py).
+ * State 2 of st0e's effect record table D_80110BF0: the copy of st0b's Stg_effect_fade_step. */
+void Stg_effect_fade_step(StgRec *h) {
     u32 ticks;
     u32 level;
     u32 grey;
