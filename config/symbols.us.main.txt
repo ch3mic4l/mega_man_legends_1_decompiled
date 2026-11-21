@@ -439,3 +439,5 @@ Effect_scale_draw_step = 0x800476A4; // type:func
 Effect_scale_release = 0x80047BD8; // type:func
 Hud_life_gauge_dispatch = 0x8005C720; // type:func
 Music_start_area_sequence = 0x80019D18; // type:func
+Fog_restore_stage = 0x80036B40; // type:func
+Fog_set_depth_limit = 0x80036A78; // type:func

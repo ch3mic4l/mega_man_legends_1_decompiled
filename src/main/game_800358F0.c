@@ -498,9 +498,10 @@ void Fog_third_setup(void) {
     SetFogNear(start, 0x180);
 }
 
-/* Stores value in the scratchpad halfword 0x76 (the fog set-ups above store 0xE00, 0x680 or 0x300 there). */
-void func_80036A78(s16 value) {
-    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x76)) = value;
+/* Sets the scratchpad depth limit at 0x76. The three fog setup routines
+ * write their preset limits there. */
+void Fog_set_depth_limit(s16 limit) {
+    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x76)) = limit;
 }
 
 extern u8 D_8009A370[], D_8009A371[], D_8009A372[]; /* not $gp in the asm: [] */
@@ -540,9 +541,10 @@ typedef struct {
     u8 b[0x28];
 } Bytes40; /* byte-aligned: copied with a run-time alignment check */
 
-/* Sets the fog from the record at D_800BC818: the far colour (its first three bytes) and the near distance (its halfword +4, far 0x180), and copies the 0x28-byte record (starting 0x20 before D_800BC818)
- * to D_8009A350. */
-void func_80036B40(void) {
+/* Reapplies the saved stage fog's far colour and near distance to the GTE.
+ * Copies the 0x28-byte record from D_800BC7F8 into the active fog record.
+ * The stage environment setup populates both of those records. */
+void Fog_restore_stage(void) {
     SetFarColor(D_800BC818[0], D_800BC819[0], D_800BC81A[0]);
     SetFogNear(D_800BC81C[0], 0x180);
     *(Bytes40 *)D_8009A350 = *(Bytes40 *)(D_800BC818 - 0x20); /* PS1-layout: the record at D_800BC7F8, addressed from D_800BC818 (the symbol D_800BC7F8 gives 260 B against 272) */
