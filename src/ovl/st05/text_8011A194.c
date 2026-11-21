@@ -5360,8 +5360,9 @@ void func_80123384(StgRec *);
 /* Set-up of a stage object. It copies the position to +0xAC, clears f54, f56, f58, the words +0x44, +0x48, +0x64 and +0x74 and f70, sets
  * f4C to 2, calls func_8002F9C4, sets the byte +0xEC to 1 and the halfword +0xEA to 0x140, builds the rotation matrix at +0x8C scaled by
  * 0x200 on every axis, sets f6E to 0x400, +0x78 and f10 to the addresses of D_80132264 and D_80132270, f08 to 1, f09 to 0, fB4 to
- * 0x808080, the byte +0xEE to 0xF and the bytes +0xEF..+0xF2 to 0, then calls func_80123384. */
-void func_8012326C(StgRec *obj) {
+ * 0x808080, the byte +0xEE to 0xF and the bytes +0xEF..+0xF2 to 0, then calls func_80123384.
+ * Slot 0 of the route actor's four-entry f08 table D_801321BC; its f09 mode table runs Stg_route_aim_point and the other route modes. */
+void Stg_route_actor_init(StgRec *obj) {
     s32 scale_words[3];
 
     *(StgPos *)((u8 *)obj + 0xAC) = obj->pos; /* PS1-layout */

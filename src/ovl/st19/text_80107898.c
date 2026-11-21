@@ -1719,8 +1719,9 @@ void func_8010B158(u8 *);
  * halfword at +0xEA to 0x140. Builds the matrix at +0x8C from the angles at +0x54 (RotMatrixYXZ,
  * ScaleMatrix 0x200 on each axis), sets f6E = 0x400, f78 = D_80118214, f10 = D_80118220,
  * f08 = 1, f09 = 0, fB4 = 0x808080, the byte at +0xEE to 0xF and +0xEF..+0xF2 to 0, then
- * calls func_8010B158. */
-void func_8010B040(u8 *h) {
+ * calls func_8010B158.
+ * Slot 0 of the route actor's four-entry f08 table D_8011816C; its f09 mode table runs Stg_route_aim_point and the other route modes. */
+void Stg_route_actor_init(u8 *h) {
     StgRec *r = (StgRec *)h;
     s32 scale[3];
 

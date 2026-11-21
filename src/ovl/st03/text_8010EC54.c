@@ -882,7 +882,7 @@ void func_8010FE24(ObjHdr *obj) {
 
 void func_8011006C(StgRec *obj);
 
-/* Sets up a stage object as it is spawned (the twin of func_80110D70): the flag byte gets bits 1 and 2, the position (+0x14) is copied to +0xAC, the angles, speeds and the
+/* Sets up a stage object as it is spawned (the twin of Stg_route_actor_init): the flag byte gets bits 1 and 2, the position (+0x14) is copied to +0xAC, the angles, speeds and the
  * words at +0x44, +0x48 and +0x78 are cleared, func_8002F9C4 is given a zero byte, the step and phase bytes (f08, f09) are set from the kind byte f03 (0: 1 and 0; 1 and 2:
  * 1 and 1), the colour is 0x808080, the matrix at +0x8C is built from the angles with a scale of 0x200, and the object runs func_8011006C once. */
 void func_8010FF4C(StgRec *obj) {
@@ -1337,8 +1337,9 @@ extern u8 D_80117408[];
 void func_80110E88(u8 *);
 /* Set-up: pos is copied to +0xAC, f54 = f56 = f58 = 0, the words at +0x44, +0x48, +0x64, +0x74 and f70 are cleared, f4C = 2, func_8002F9C4(rec, NULL), the byte at +0xEC = 1,
  * the halfword at +0xEA = 0x140, RotMatrixYXZ of the rotation at +0x54 into the matrix at +0x8C scaled by 0x200 on each axis, f6E = 0x400, f78 = PS1_A(D_801173FC),
- * f10 = PS1_A(D_80117408), f08 = 1, f09 = 0, fB4 = 0x808080, the byte at +0xEE = 0xF, the bytes +0xEF..+0xF2 = 0; then calls func_80110E88(rec). */
-void func_80110D70(u8 *h) {
+ * f10 = PS1_A(D_80117408), f08 = 1, f09 = 0, fB4 = 0x808080, the byte at +0xEE = 0xF, the bytes +0xEF..+0xF2 = 0; then calls func_80110E88(rec).
+ * Slot 0 of the route actor's four-entry f08 table D_80117354; its f09 mode table runs Stg_route_aim_point and the other route modes. */
+void Stg_route_actor_init(u8 *h) {
     StgRec *rec = (StgRec *)h;
     s32 scale[3];
 

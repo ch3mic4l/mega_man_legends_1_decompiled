@@ -135,3 +135,4 @@ Stg_tile_cube_wait_event_set = 0x801191A4; // type:func
 Stg_tile_cube_flatten = 0x80119210; // type:func
 Stg_tile_cube_wait_event_clear = 0x80119338; // type:func
 Stg_tile_cube_restore = 0x801193A4; // type:func
+Stg_route_actor_init = 0x8011F688; // type:func

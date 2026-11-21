@@ -694,8 +694,9 @@ void func_80106A34(StgRec *);
  * and the halfword +0xEA to 0x140. Builds the matrix at +0x8C with RotMatrixYXZ from the vector at
  * +0x54 and scales it by (0x200, 0x200, 0x200). Sets f6E to 0x400, f78 to the address of
  * D_801094A4, f10 to the address of D_801094B0, f08 to 1, f09 to 0, fB4 to 0x808080, the byte +0xEE
- * to 0xF and the bytes +0xEF to +0xF2 to 0, then calls func_80106A34(obj). */
-void func_8010691C(StgRec *obj) {
+ * to 0xF and the bytes +0xEF to +0xF2 to 0, then calls func_80106A34(obj).
+ * Slot 0 of the route actor's four-entry f08 table D_801093FC; its f09 mode table runs Stg_route_aim_point and the other route modes. */
+void Stg_route_actor_init(StgRec *obj) {
     s32 scale[3];
 
     *(StgPos *)((u8 *)obj + 0xAC) = obj->pos; /* PS1-layout */
