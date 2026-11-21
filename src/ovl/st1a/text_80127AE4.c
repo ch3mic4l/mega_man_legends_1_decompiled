@@ -1413,108 +1413,111 @@ extern u8 D_80138EC2[];
 /* Scales and fades a record by its phase (f03 & 0xF): the size f3E grows by the speed f44 (itself sped by f46) against the limits of row f0D in
  * D_80138E80/D_80138EA0/D_80138EC0; the brightness lands in the colour word f40, then the matrix at 0x18 becomes a scale by f3E turned by
  * the spin byte f0B. A size or phase that runs out clears f3E and moves the record to its next step (f08). */
-void func_8012A374(StgRec *r) {
-    MATRIX *m;
-    s32 a;
-    s32 lim;
-    s32 len;
-    u32 t; /* stays unsigned: an s32 changes 1 line */
+/* Update the effect's scale and brightness from its phase and parameter row.
+ * Rebuild the scaled matrix and spin it about Y on each active frame.
+ * Advance to the next step when the phase reaches its limit. */
+void Stg_step_scaled_fade_effect(StgRec *effect) {
+    MATRIX *matrix;
+    s32 brightness;
+    s32 size_limit;
+    s32 size;
+    u32 fade_step; /* stays unsigned: an s32 changes 1 line */
 
-    switch (r->f03 & 0xF) { /* f03 read again below: caching it in a local changes 27 lines (848 -> 836 B) */
+    switch (effect->f03 & 0xF) { /* f03 read again below: caching it in a local changes 27 lines (848 -> 836 B) */
     case 0:
     default:
-        r->f44 += r->f46;
-        r->f38.w += r->f44;
-        if (r->f44 <= 0) {
-            lim = D_80138E80[r->f0D * 4]; /* f0D read per use: caching it changes 80 lines (848 -> 804 B) */
-            if (r->f38.w < lim) {
-                r->f38.w = 0;
-                r->f08++;
+        effect->f44 += effect->f46;
+        effect->f38.w += effect->f44;
+        if (effect->f44 <= 0) {
+            size_limit = D_80138E80[effect->f0D * 4]; /* f0D read per use: caching it changes 80 lines (848 -> 804 B) */
+            if (effect->f38.w < size_limit) {
+                effect->f38.w = 0;
+                effect->f08++;
                 return;
             }
-            r->f46 = 0;
-            r->f44 = D_80138E82[r->f0D * 4];
-            if (r->f38.w <= D_80138E84[r->f0D * 4]) {
-                a = (s32)((u32)(r->f38.w - lim) << 7) / r->f38.w;
+            effect->f46 = 0;
+            effect->f44 = D_80138E82[effect->f0D * 4];
+            if (effect->f38.w <= D_80138E84[effect->f0D * 4]) {
+                brightness = (s32)((u32)(effect->f38.w - size_limit) << 7) / effect->f38.w;
             } else {
-                a = 0x80;
+                brightness = 0x80;
             }
         } else {
-            a = 0x80;
+            brightness = 0x80;
         }
-        if (a < 0) {
-            a = 0;
+        if (brightness < 0) {
+            brightness = 0;
         }
-        r->f40 = (a | 0x2000000 | (u32)a << 8) | ((u32)a << 16);
+        effect->f40 = (brightness | 0x2000000 | (u32)brightness << 8) | ((u32)brightness << 16);
         break;
     case 1:
-        r->f44 += r->f46;
-        r->f38.w += r->f44;
-        len = r->f38.w;
-        if (len <= 0) {
-            r->f38.w = 0;
-            r->f08++;
+        effect->f44 += effect->f46;
+        effect->f38.w += effect->f44;
+        size = effect->f38.w;
+        if (size <= 0) {
+            effect->f38.w = 0;
+            effect->f08++;
             return;
         }
-        lim = D_80138EA0[r->f0D * 4];
-        if (r->f44 <= 0 && lim >= len) {
-            a = 0x60 - (s32)((u32)(lim - len) << 7) / lim;
+        size_limit = D_80138EA0[effect->f0D * 4];
+        if (effect->f44 <= 0 && size_limit >= size) {
+            brightness = 0x60 - (s32)((u32)(size_limit - size) << 7) / size_limit;
         } else {
-            a = 0x80;
+            brightness = 0x80;
         }
-        if (a >= 0x100) {
-            a = 0xFF;
+        if (brightness >= 0x100) {
+            brightness = 0xFF;
         }
-        if (a < 0) {
-            a = 0;
+        if (brightness < 0) {
+            brightness = 0;
         }
-        r->f40 = (a | 0x2000000 | (u32)a << 8) | ((u32)a << 16);
+        effect->f40 = (brightness | 0x2000000 | (u32)brightness << 8) | ((u32)brightness << 16);
         break;
     case 2:
-        r->f44 += r->f46;
-        r->f38.w += r->f44;
-        if (r->f44 <= 0) {
-            r->f38.w = 0;
-            r->f08++;
+        effect->f44 += effect->f46;
+        effect->f38.w += effect->f44;
+        if (effect->f44 <= 0) {
+            effect->f38.w = 0;
+            effect->f08++;
             return;
         }
-        if (D_80138EC0[r->f0D * 4] < r->f38.w) {
-            t = r->state += D_80138EC2[r->f0D * 8];
-            if (t <= 0x80) {
-                a = 0x80 - t;
+        if (D_80138EC0[effect->f0D * 4] < effect->f38.w) {
+            fade_step = effect->state += D_80138EC2[effect->f0D * 8];
+            if (fade_step <= 0x80) {
+                brightness = 0x80 - fade_step;
             } else {
-                a = 0;
+                brightness = 0;
             }
         } else {
-            a = 0x80;
+            brightness = 0x80;
         }
-        r->f40 = (a | 0x2000000 | (u32)a << 8) | ((u32)a << 16);
+        effect->f40 = (brightness | 0x2000000 | (u32)brightness << 8) | ((u32)brightness << 16);
         break;
     case 3:
-        r->f38.w = r->f0F * 2; /* f0F read twice: caching it changes 3 lines */
-        if ((s8)r->f0F == 0) {
-            r->f38.w = 0;
-            r->f08++;
+        effect->f38.w = effect->f0F * 2; /* f0F read twice: caching it changes 3 lines */
+        if ((s8)effect->f0F == 0) {
+            effect->f38.w = 0;
+            effect->f08++;
             return;
         }
-        a = (u8)r->f0D; /* the byte unsigned (lbu): without the cast 1 line changes */
-        r->f40 = (a | 0x2000000 | (u32)a << 8) | ((u32)a << 16);
+        brightness = (u8)effect->f0D; /* the byte unsigned (lbu): without the cast 1 line changes */
+        effect->f40 = (brightness | 0x2000000 | (u32)brightness << 8) | ((u32)brightness << 16);
         break;
     }
-    if (r->f03 & 0x20) {
-        r->f38.y -= 0x28;
+    if (effect->f03 & 0x20) {
+        effect->f38.y -= 0x28;
     }
-    m = (MATRIX *)((u8 *)r + 0x18); /* PS1-layout: the matrix at 0x18 */
-    *(s32 *)m = 0x1000; /* PS1-layout */
-    *(s32 *)((u8 *)m + 0x8) = 0x1000; /* PS1-layout */
-    *(s32 *)((u8 *)m + 0x10) = 0x1000; /* PS1-layout */
-    *(s32 *)((u8 *)m + 0x4) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)m + 0xC) = 0; /* PS1-layout */
-    m->t[0] = 0;
-    m->t[1] = 0;
-    m->t[2] = 0;
-    m->m[0][0] = m->m[1][1] = m->m[2][2] = r->f38.w;
-    RotMatrixY((u32)++r->f0B << 7, m);
+    matrix = (MATRIX *)((u8 *)effect + 0x18); /* PS1-layout: the matrix at 0x18 */
+    *(s32 *)matrix = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)matrix + 0x8) = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)matrix + 0x10) = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)matrix + 0x4) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)matrix + 0xC) = 0; /* PS1-layout */
+    matrix->t[0] = 0;
+    matrix->t[1] = 0;
+    matrix->t[2] = 0;
+    matrix->m[0][0] = matrix->m[1][1] = matrix->m[2][2] = effect->f38.w;
+    RotMatrixY((u32)++effect->f0B << 7, matrix);
 }
 
 /* Empty handler; its arguments are unused and it makes no calls.

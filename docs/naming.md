@@ -592,6 +592,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1a 0x8012A374` | `Stg_step_scaled_fade_effect` | func | Behaviour. `D_80138EF4[0]` at 0x80138EF4. Phases select brightness and scale parameters, then the handler builds the rotated matrix. A finished scale or phase advances its step. `docs/stages.md` places st1a at Main Gate. |
 | `st04 0x801061D8` | `Stg_step_north_gate_camera` | func | Behaviour. Both entries of `D_8010CA2C`; shares flag 0x60F, release flag 0x20 and the stored destination with the actor handler at 0x80105C08. Cancel marks 0x618, which advances that handler to its exit. `docs/pc-playthrough.md` P12 ties 0x60F and 0x20 to the Apple Market north-gate sequence. |
 | `st06 0x8010F8B0` | `Stg_step_bounded_turning_move` | func | Behaviour. `D_80125218[1]` at 0x8012521C. Moves and turns the actor while its timer runs. The hit word, stage bounds and floor samples terminate the move and restore the saved transform. `docs/stages.md` identifies st06 as City Hall. |
 | `st17 0x8010E164` | `Stg_update_attachment_spawns` | func | Behaviour. Called each frame before `D_8011BE14[f09]`. Allocates records at ten points via `func_80031618`, tracks three primary spawns and clears the secondary slot flags on their expiry. `docs/stages.md` identifies st17 as the air battle. |
