@@ -664,7 +664,7 @@ void functest_st14_St14_spawn_crossing_fx(void);
 void functest_st13_func_8010D9F8(void);
 void functest_st14_func_8010D9F8(void);
 void functest_st14_Stg_fx_sparks_update(void);
-void functest_st14_func_80112868(void);
+void functest_st14_Stg_vram_strip_scroll(void);
 void functest_st09_Stg_turn_toward_player(void);
 void functest_st04_Stg_pick_weighted_branch(void);
 void functest_st05_Title_intro_camera_request(void);

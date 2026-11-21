@@ -34,3 +34,4 @@ Stg_effect_fade_step = 0x8010D944; // type:func
 St0e_select_prompt_zone = 0x8010E8A0; // type:func
 St0e_init_scene_actor = 0x80102104; // type:func
 St0e_step_hit_swing_decay = 0x801081AC; // type:func
+Stg_vram_strip_scroll = 0x8010E424; // type:func

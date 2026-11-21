@@ -240,8 +240,8 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 | F436 (700 x3) | st13 Stg_row_spawn_walk | text_80104F90 | FUNCTIONAL | 41 | as st0e | as st0e | - | y | OUT: far |
 | F760 (360 x2) | st02 func_80102ADC | text | FUNCTIONAL | 42 | families3, smallasm2, stageasm19/45/47/51, swfix14, farmhits24, stagefam6 | fake overlapping view / volatile slot walker | 11-01 array-walking cursor (stagefam6 marked In) | n | IN(b): slot walker as typed array cursor |
 | F193 (644 x6) | st0c func_80101E90 | text | FUNCTIONAL | 42 | stagefam3:75 | as st06 | 10-26 typed sub-record + 11-01 store order | n | IN(b): as st06 |
-| F339 (920 x4) | st09 func_801174E0 | text_80116C14 | FUNCTIONAL | 42 | stageasm49, stagefam5, farmhits24 | alloc/scheduling (shared packet tails) | - | y | OUT: search done, no device-free angle |
-| F339 (920 x4) | st11 func_801090A8 | text_80108DA4 | FUNCTIONAL | 42 | same | same | - | y | OUT: search done |
+| F339 (920 x4) | st09 Stg_vram_strip_scroll | text_80116C14 | FUNCTIONAL | 42 | stageasm49, stagefam5, farmhits24 | alloc/scheduling (shared packet tails) | - | y | OUT: search done, no device-free angle |
+| F339 (920 x4) | st11 Stg_vram_strip_scroll | text_80108DA4 | FUNCTIONAL | 42 | same | same | - | y | OUT: search done |
 | F129 (424 x8) | st08 func_8010B0A0 | text_801077AC | FUNCTIONAL | 43 | as st03 | diff register, f44 order | - | y | OUT: regalloc, far |
 | F18 (552 x18) | st03 Stg_wander_pick | text_801048E0 | FUNCTIONAL | 43 | devsweep2, card-t9zw, sweep76 | u16 copy of z term + s16 depth | 17 MATCHING sibs (st12 via sweep76); narrow width 10-23 | n | IN(a): port sibling C; check its u16 copy is asm-shown width |
 | F129 (424 x8) | st05 func_80123878 | text_8011A194 | FUNCTIONAL | 44 | as st03; families3 permuter best 2005 | diff register, f44 order | - | y | OUT: regalloc, far from 8 lines |
@@ -283,8 +283,8 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 | F348 (456 x4) | st11 func_80106E04 | text_801041A4 | FUNCTIONAL | 109 | same | regalloc | - | y | OUT: regalloc, search done |
 | F348 (456 x4) | st0a func_8010B548 | text_80108794 | FUNCTIONAL | 116 | families3, sweep100, stageasm34/44/56, famport3/4, stagefam3 | regalloc: a0 not reloaded per arm | - | y | OUT: regalloc, search done (best 885 needs new_var device) |
 | F691 (660 x2) | st0b func_80115BCC | text_8010A110 | FUNCTIONAL | 118 | families11, stageasm2/17/23/44/55/56, stagefam3, stagesingle2 | reads unset pad half of stack VECTOR (UB) | - | n | OUT: UB form; defined form 176 B short |
-| F339 (920 x4) | st0e func_8010E424 | text_80109094 | FUNCTIONAL | 124 | stageasm49, stagefam5 | same; sibling 42-line pair form not ported | - (no MATCHING sibling) | y | OUT: no match path; port 42-line form only for a closer FUNCTIONAL |
-| F339 (920 x4) | st14 func_80112868 | text_8010CB98 | FUNCTIONAL | 124 | stageasm34/49, stagefam5 | same | - | y | OUT: as st0e |
+| F339 (920 x4) | st0e Stg_vram_strip_scroll | text_80109094 | FUNCTIONAL | 124 | stageasm49, stagefam5 | same; sibling 42-line pair form not ported | - (no MATCHING sibling) | y | OUT: no match path; port 42-line form only for a closer FUNCTIONAL |
+| F339 (920 x4) | st14 Stg_vram_strip_scroll | text_8010CB98 | FUNCTIONAL | 124 | stageasm34/49, stagefam5 | same | - | y | OUT: as st0e |
 | F428 (864 x3) | st14 func_801059A8 | text_801011D4 | FUNCTIONAL | 126 | stageasm8-55, stagefam1, farmhits24, ptrorder | unwritten arg-slot reads, frame, regalloc | - | n | OUT: UB + frame |
 | F700 (620 x2) | st0d func_8010B29C | text_80104C9C | FUNCTIONAL | 128 | famport1/3/4, farmhits16/17, stageasm17/44/56, stagefam3 | same | - | y | OUT: UB form + regalloc |
 | F157 (1216 x7) | st00 func_80111810 | text_80111718 | FUNCTIONAL | 129 | families4/5, sweep73-75/99, stageasm42-55, stagefam1, nearmiss1, swfix4-6 | byte temp coalesced with bit (a0/a1) | - | y | OUT: regalloc, no form left; 97k+23k permuter never beat 10 |
@@ -509,7 +509,7 @@ Individual entry ranking (all 58 measurements, current linked ELF; before retain
 - F193: expanded shared fixture `st0a_Stg_actor_shadow_step` exercises all five changed copies, state/flag combinations, countdown and release edges, transform snapshots, real effect argument extent and full call order. PASS 578,233 checks. Moving the shadow-y subtraction before the overlapping shadow copy was killed; restored fixture PASS.
 - F129: existing independent assembly-register model and call log retained. `st03_func_8011137C` PASS 1,217 checks. Disabling the absolute heading gap was killed; restored fixture PASS.
 - F436: existing whole-RAM assembly model, literal scenes, query order and seeded cases for all three members retained. `st13_Stg_row_spawn_walk` PASS 1,219 checks. Copying row y into spawn z was killed; restored fixture PASS.
-- F339: extended `st14_func_80112868` over four copies, row indices 0/1/3, modes 0/1/2/3/255, both directions, enabled/disabled flag and boundary phases. Expected GPU packet bytes, links, cursor, ordering table and flag query remain independently specified. PASS 10,801 checks. Shortening the first strip height by one was killed; restored fixture PASS.
+- F339: extended `st14_Stg_vram_strip_scroll` over four copies, row indices 0/1/3, modes 0/1/2/3/255, both directions, enabled/disabled flag and boundary phases. Expected GPU packet bytes, links, cursor, ordering table and flag query remain independently specified. PASS 10,801 checks. Shortening the first strip height by one was killed; restored fixture PASS.
 - F348: existing assembly-derived helper-store and record/player model retained across all four copies and angle boundaries. The test compares complete actor/player state using real pitch and angle callees; it is not a separate full call trace. The target-store-zero mutant was killed; restored fixture PASS (6,913 checks).
 
 All changed bodies remain FUNCTIONAL. Naming proposals are in separate `[sym]` commits; no cross-lane callers or shared ABI were renamed. Final exact-revision normal and sanitizer farm outcomes belong in the lane report after the `farmtest` job finishes.

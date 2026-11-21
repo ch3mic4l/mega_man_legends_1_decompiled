@@ -86,7 +86,7 @@ Every row ends FUNCTIONAL. Only the two explicitly marked r2 retries changed; al
 | st14 `func_8010E0B0` | 0 → 0 | FUNCTIONAL | 252 / 252 | stageasm45,51 | Foreign exact family: st0e:func_80100BAC. |
 | st14 `func_801107AC` | 0 → 0 | FUNCTIONAL | 244 / 244 | stageasm45,51 | Foreign exact family: st00:func_80110070, st05:func_80122764, st06:func_8011DEA8, st09:func_80113878, st0a:func_80112638, st13:func_80102C7C, shl_05:func_800D935C. |
 | st14 `func_801115E0` | 75 → 75 | FUNCTIONAL | 728 / 772 | stageasm45,51 | Foreign exact family: st03:func_801125F8, st05:func_8012478C, st0e:func_8010714C. |
-| st14 `func_80112868` | 124 → 124 | FUNCTIONAL | 740 / 920 | stageasm45,51 | Foreign exact family: st09:func_801174E0, st0e:func_8010E424, st11:func_801090A8. |
+| st14 `func_80112868` | 124 → 124 | FUNCTIONAL | 740 / 920 | stageasm45,51 | Foreign exact family: st09:Stg_vram_strip_scroll, st0e:Stg_vram_strip_scroll, st11:Stg_vram_strip_scroll. |
 
 ## Remaining ranking
 

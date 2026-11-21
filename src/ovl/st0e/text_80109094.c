@@ -2710,8 +2710,9 @@ PS1_LAYOUT(St0eScrollDB, 0x8c);
 extern St0eScrollRow D_80110C1C[];
 extern u32 D_80098934[];
 
-/* Texture scroll step: copy of st09 func_801174E0 (see there); functest st14_func_80112868 runs all four. */
-void func_8010E424(StgRec *rec) {
+/* Texture scroll step: copy of st09 Stg_vram_strip_scroll (see there); functest st14_Stg_vram_strip_scroll runs all four.
+ * Slot 1 of the scroll record's two-entry table D_80110C58: scrolls two VRAM texture strips by its phase while the row's scene flag is set. */
+void Stg_vram_strip_scroll(StgRec *rec) {
     s32 row_index = rec->f03;
     s32 phase = rec->state;
     u32 *ot;

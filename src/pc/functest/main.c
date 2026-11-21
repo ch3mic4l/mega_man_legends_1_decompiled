@@ -580,7 +580,7 @@ static const struct {
     {"st13_func_8010D9F8", functest_st13_func_8010D9F8},
     {"st14_func_8010D9F8", functest_st14_func_8010D9F8},
     {"st14_Stg_fx_sparks_update", functest_st14_Stg_fx_sparks_update},
-    {"st14_func_80112868", functest_st14_func_80112868},
+    {"st14_Stg_vram_strip_scroll", functest_st14_Stg_vram_strip_scroll},
     {"st09_Stg_turn_toward_player", functest_st09_Stg_turn_toward_player},
     {"st04_Stg_pick_weighted_branch", functest_st04_Stg_pick_weighted_branch},
     {"st05_func_80101420", functest_st05_func_80101420},

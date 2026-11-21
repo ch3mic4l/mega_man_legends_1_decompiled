@@ -43,7 +43,7 @@ Sorted closest first. Prior keys refer to the experiment summaries below; the co
 | st0c `func_801084C8` | 109 | 109 | FUNCTIONAL | 512 / 456 | Pitch: families3, sweep100, famport3/4; packed-word copies and registers | Excluded: foreign family: `st0a:func_8010B548` |
 | st10 `func_801081EC` | 109 | 109 | FUNCTIONAL | 512 / 456 | Pitch: families3, sweep100, famport3/4; packed-word copies and registers | Excluded: foreign family: `st0a:func_8010B548` |
 | st11 `func_80106E04` | 109 | 109 | FUNCTIONAL | 512 / 456 | Pitch: families3, sweep100, famport3/4; packed-word copies and registers | Excluded: foreign family: `st0a:func_8010B548` |
-| st11 `func_801090A8` | 124 | 124 | FUNCTIONAL | 740 / 920 | Scroll: famport2/3, stageasm34/37/49; typed rows and GPU macros | Excluded: foreign family: `st09:func_801174E0`, `st0e:func_8010E424`, `st14:func_80112868` |
+| st11 `func_801090A8` | 124 | 124 | FUNCTIONAL | 740 / 920 | Scroll: famport2/3, stageasm34/37/49; typed rows and GPU macros | Excluded: foreign family: `st09:Stg_vram_strip_scroll`, `st0e:Stg_vram_strip_scroll`, `st14:Stg_vram_strip_scroll` |
 | st0d `func_8010B29C` | 128 | 128 | FUNCTIONAL | 560 / 620 | Scalar packet: famport1/3/4; inline constructor, defined packet halfword and register/frame differences | Excluded: foreign family: `st0b:func_80115780` |
 | st0c `func_80108028` | 142 | 142 | FUNCTIONAL | 832 / 716 | Shooter: sweep100, stageasm34, famport3/4; vector copies and call setup | Excluded: foreign family: `st0a:func_8010B0A8` |
 | st10 `func_80107D4C` | 142 | 142 | FUNCTIONAL | 832 / 716 | Shooter: sweep100, stageasm34, famport3/4; vector copies and call setup | Excluded: foreign family: `st0a:func_8010B0A8` |
@@ -112,7 +112,7 @@ The new row-step pair shares an independent byte-offset assembly model, includin
 | st11 `func_80106D00` | `src/pc/functest/st11_func_80106D00.c` |
 | st11 `func_80106E04` | `src/pc/functest/st0a_func_8010B548.c` |
 | st11 `func_801076F8` | `src/pc/functest/st11_Stg_shot_init.c` |
-| st11 `func_801090A8` | `src/pc/functest/st14_func_80112868.c` |
+| st11 `func_801090A8` | `src/pc/functest/st14_Stg_vram_strip_scroll.c` |
 
 ## Next-round ranking
 

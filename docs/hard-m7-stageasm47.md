@@ -78,7 +78,7 @@ Step 0 completed at merge `99bb6c615`, before production edits. All 114 guarded 
 | `st0e func_8010DC00` | 74 | 74 | FUNCTIONAL unchanged | 540 / 520 | Own-lane family: st0b copy (frozen this task; eligible family work next round) |
 | `st0e func_8010DF54` | 177 | 177 | FUNCTIONAL unchanged | 888 / 864 | Foreign family: st14, st1a |
 | `st0e func_8010E2D4` | 64 | 64 | FUNCTIONAL unchanged | 264 / 248 | Foreign family: st14, st1a; Never-touch 248-byte frame family |
-| `st0e func_8010E424` | 124 | 124 | FUNCTIONAL unchanged | 740 / 920 | Foreign family: st09, st11, st14 |
+| `st0e Stg_vram_strip_scroll` | 124 | 124 | FUNCTIONAL unchanged | 740 / 920 | Foreign family: st09, st11, st14 |
 | `st0e func_8010E8A0` | 33 | 33 | FUNCTIONAL unchanged | 376 / 372 | Recorded exclusion: Recorded dead-write device and unmasked shift UB in the old matching form; hard-m7-sw29 and hard-m7-stageasm27 |
 | `st17 Stg_row_table_alloc` | 0 | 0 | FUNCTIONAL unchanged | 428 / 428 | Foreign family: st0a, st0b, st0d; Recorded exclusion: recorded read/store order (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st17 func_801028D0` | 0 | 0 | FUNCTIONAL unchanged | 164 / 164 | Foreign family: st0a, st0b, st0d; Recorded exclusion: early pointer/store order (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
