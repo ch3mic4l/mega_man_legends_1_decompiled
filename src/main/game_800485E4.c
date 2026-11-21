@@ -6061,9 +6061,10 @@ s32 Moji_cmd_B3_wait_weapon_charge(MojiSlot *slot) {
 
 s32 func_8005DA1C(s32 arg);
 
-/* The twin of Moji_cmd_B3_wait_weapon_charge waiting on func_8005DA1C(1) (the cursor state of Hud_life_gauge_close) instead: returns 0 (the parse position stays) until that says done, then steps the parse position by 1 and
- * returns 1. */
-s32 func_80056234(MojiSlot *slot) {
+/* Moji opcode B4 requests release of the life gauge's close inhibit.
+ * The parser stays at B4 while the request clears the inhibit and
+ * selects the closing state. Once the inhibit is clear it advances one byte. */
+s32 Moji_cmd_B4_release_gauge(MojiSlot *slot) {
     if (func_8005DA1C(1) != 0) {
         slot->w6C = slot->w6C + 1;
         return 1;
@@ -8573,9 +8574,10 @@ void Moji_sub_08_frame_unfold(MojiSlot *m) {
 
 extern u16 D_80098912[]; /* the card screens' mode word (func_800665FC's argument); [] for absolute addressing */
 
-/* Draws the stretch of text of a slot (Moji_draw_window_background) with the end index (+0x7C) set to 0 when the card screens' mode is 1 and to 4 otherwise, and
- * leaves it at 7. */
-void func_8005BC90(MojiSlot *slot) {
+/* Draw slot 7 selects the background for the current card screen mode.
+ * It calls Moji_draw_window_background with end index 0 for mode 1
+ * or 4 otherwise, then restores the slot's end index to 7. */
+void Moji_draw_card_mode_background(MojiSlot *slot) {
     if (D_80098912[0] == 1) {
         slot->endIdx = 0;
     } else {

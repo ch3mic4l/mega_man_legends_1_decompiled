@@ -599,6 +599,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x8005BC90` | `Moji_draw_card_mode_background` (was `func_8005BC90`) | func | Slot 7 in linked draw table `D_8008AAE4`. Uses card screen mode `D_80098912` to select the index passed to `Moji_draw_window_background`, then restores index 7. |
+| `main 0x80056234` | `Moji_cmd_B4_release_gauge` (was `func_80056234`) | func | Opcode B4 in linked parser table `D_8008A91C`. Calls the HUD close-inhibit check with a release request and advances only when the check returns ready. |
 | `main 0x80039DE8` | `Camera_restore_scene_state` (was `func_80039DE8`) | func | Restores the two scene bytes saved by Camera_move_start_scene_hold and also resets the same follow distance and player camera flag as Camera_distances_reset. |
 | `main 0x80039BBC` | `Camera_set_follow_pose` (was `func_80039BBC`) | func | Stores the position, distance, yaw and pitch consumed as the current pose by Camera_scene_step. The position starts at CameraWork +0x48. |
 | `main 0x80039C08` | `Camera_set_follow_blend_origin` (was `func_80039C08`) | func | Camera_scene_step uses this pose at CameraWork +0x78 and +0x30 through +0x38 as the origin in the final weighted aim. |
