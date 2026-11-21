@@ -7,7 +7,7 @@
 #include <stdint.h>
 #include <string.h>
 void st03__Stg_near_mode2_pick(StgRec *);
-void st04__func_80102E34(StgRec *);
+void st04__Stg_near_mode2_pick(StgRec *);
 void st05__func_8010E0D8(StgRec *);
 void st08__func_8010386C(StgRec *);
 void st0b__func_80107F78(StgRec *);
@@ -130,8 +130,8 @@ static void run_kept(void (*fn)(StgRec *),u8 *sel_tab,u8 (*rows)[16],u8 *lookup,
 void functest_st03_Stg_near_mode2_pick(void) {
     run_kept(st03__Stg_near_mode2_pick,D_80116F60,D_80116F70,D_80116DAC,0);
 }
-void functest_st04_func_80102E34(void) {
-    run_kept(st04__func_80102E34,D_8010C874,D_8010C884,D_8010C6C0,0);
+void functest_st04_Stg_near_mode2_pick(void) {
+    run_kept(st04__Stg_near_mode2_pick,D_8010C874,D_8010C884,D_8010C6C0,0);
 }
 void functest_st05_func_8010E0D8(void) {
     run_kept(st05__func_8010E0D8,D_80131220,D_80131230,D_8013106C,0);
