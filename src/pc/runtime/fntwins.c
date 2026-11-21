@@ -3,14 +3,14 @@
  * is read, so one function serves all of them there; on the PC a call through a type other than the callee's is undefined, so each type has a
  * definition of its own: Scene_idle_handler (src/main/game_8001DDE4.c) is the TitleCtl one, the twins below the other two, and PS1_FN picks by the
  * call type (include/ps1ptr.h, PS1_FN_KIND). tools/tablecheck.py reads the PS1_FN_TWIN lines and the twins' parameter types from this file.
- * The twins of overlay functions (st11's func_80100578, st09's and st0e's Stg_actor_update_fade) are keyed by their prefixed symbols.
+ * The twins of overlay functions (st11's Stg_spawn_clozer_entry_flag_records, st09's and st0e's Stg_actor_update_fade) are keyed by their prefixed symbols.
  * The definitions come first and use nothing of the PC: tablecheck parses them as plain C; the table is PC only. */
 #include "common.h"
 #include "ovl/stgrec.h"
 #include "ovl/titlectl.h"
 
 void Scene_idle_handler(TitleCtl *arg0);
-s32 st11__func_80100578(StgRec *h);
+s32 st11__Stg_spawn_clozer_entry_flag_records(StgRec *h);
 void st09__Stg_actor_update_fade(u8 *actor);
 void st0e__Stg_actor_update_fade(u8 *actor);
 
@@ -22,10 +22,10 @@ void Scene_idle_handler_s32(s32 *arg0) {
     (void)arg0;
 }
 
-/* st11:func_80100578 (src/ovl/st11/text.c) returns s32 (a void body differs from the asm by 2 lines) and is reached through the StgFn table
+/* st11:Stg_spawn_clozer_entry_flag_records (src/ovl/st11/text.c) returns s32 (a void body differs from the asm by 2 lines) and is reached through the StgFn table
  * D_80109944, whose type returns void: the twin calls it and drops the result. It is an overlay function, so the table names its prefixed symbol. */
 void func_80100578_stg(StgRec *h) {
-    (void)st11__func_80100578(h);
+    (void)st11__Stg_spawn_clozer_entry_flag_records(h);
 }
 
 /* Stg_actor_update_fade of st09 (src/ovl/st09/text_8010A13C.c) and st0e (src/ovl/st0e/text_8010148C.c) takes u8 * (its MATCHING signature;
@@ -48,7 +48,7 @@ void st0e_Stg_actor_update_fade_stg(StgRec *rec) {
 const Ps1FnTwin pc_fn_twins[] = {
     PS1_FN_TWIN(Scene_idle_handler, Scene_idle_handler_stg),
     PS1_FN_TWIN(Scene_idle_handler, Scene_idle_handler_s32),
-    PS1_FN_TWIN(st11__func_80100578, func_80100578_stg),
+    PS1_FN_TWIN(st11__Stg_spawn_clozer_entry_flag_records, func_80100578_stg),
     PS1_FN_TWIN(st09__Stg_actor_update_fade, st09_Stg_actor_update_fade_stg),
     PS1_FN_TWIN(st0e__Stg_actor_update_fade, st0e_Stg_actor_update_fade_stg),
 };

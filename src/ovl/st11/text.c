@@ -184,11 +184,9 @@ u8 *func_8001EB98(u8 *);
 extern u8 D_8010E1B8[];
 extern u8 D_8010E1CC[];
 
-/* When the low byte of the word D_800989FC is 0, calls func_8001EB98(D_8010E1B8) if
- * Sce_flag_test(0x21B) is non-zero and Sce_flag_test(0x22B) is zero, and calls
- * func_8001EB98(D_8010E1CC) if Sce_flag_test(0x23C) is zero. In every case it then calls
- * func_8001DA8C(0x1FF) and returns 0. */
-s32 func_80100578(StgRec *h) {
+/* During the initial Clozer Woods entry, checks scene flags to select
+ * up to two spawn records. Always records the entry with flag 0x1FF. */
+s32 Stg_spawn_clozer_entry_flag_records(StgRec *unused) {
     if (*(u8 *)&D_800989FC == 0) {
         if ((Sce_flag_test(0x21BU) != 0) && (Sce_flag_test(0x22BU) == 0)) {
             func_8001EB98(D_8010E1B8);

@@ -33,3 +33,4 @@ Stg_near_mode8_run = 0x80103B70; // type:func
 Stg_near_mode4_run = 0x80102E7C; // type:func
 Stg_near_mode5_run = 0x80103264; // type:func
 Stg_setup_clozer_entry_and_release_pair = 0x801003C4;
+Stg_spawn_clozer_entry_flag_records = 0x80100578; // type:func

@@ -593,6 +593,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st11 0x80100578` | `Stg_spawn_clozer_entry_flag_records` | func | Behaviour (m7-stgsingle5 r1). Linked callback word 0x80109944. The PS1 load reads the low byte of `D_800989FC`, a byte view of the shared entry word. |
 | `st1b 0x801051F4` | `Flutter_step_group_actor_vertical_drop` | func | Behaviour (m7-stgsingle5 r1). Linked handler `D_8010E6F8[1]`, called through the group dispatcher at 0x80105290. Updates f20 and f46, the fixed-point position and speed. |
 | `st17 0x80116510` | `St17_step_air_battle_hp_messages` | func | Behaviour (m7-stgsingle5 r1). Called by `St17_step_air_battle_605` and the two adjacent battle controllers. Text bank 4 messages 0x0D through 0x0F are selected using `D_800C1B6C` and `D_800C1B6E`. |
 | `st15 0x80101524` | `St15_init_vertex_tracks_10_13` | func | Behaviour (m7-stgsingle5 r1). First-update call from `func_8010198C` before the actor uses `St15_trigger_vertex_scripts_10_13`; `D_80102E04` seeds both cursors. |
@@ -4048,7 +4049,6 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st12 0x80100A84` | `Stg_step_request_3_linked_group` (proposed) | func | Behaviour (m7-stgsingle3 r1). Callback at `0x80108B1C` clears seven records and activates the pair. Deferred for the mixed pointer layout. |
 | `st12 0x80100C7C` | `Stg_set_mode_4_linked_states` (proposed) | func | Behaviour (m7-stgsingle3 r1). Callback at `0x80108B2C` sends state bytes 0x14 through 0x16 to three raw linked record views on tick 0xA. |
 | `st11 0x801003C4` | `Stg_setup_clozer_entry_and_release_pair` | func | Behaviour (m7-stgsingle3 r1). Entry callback at `0x801098EC`; passes `D_80109B94` to the scene spawn-list helper and releases both slots through `func_8001E20C`. |
-| `st11 0x80100578` | `Stg_spawn_clozer_entry_flag_records` (proposed) | func | Behaviour (m7-stgsingle3 r1). Initial area handler at `0x80109944`; may spawn two records according to scene flags before setting 0x1FF. The low-byte read of `D_800989FC` still uses a raw view. |
 | `st10 0x8010079C` | `Stg_setup_yass_entry_flag_48` | func | Behaviour (m7-stgsingle3 r1). Entry table callback at `0x8010F914`; source lists `D_8011004C` and `D_801101B4`. |
 | `st10 0x8010AC08` | `Stg_snapshot_yass_actor_motion` | func | Behaviour (m7-stgsingle3 r1). Kind dispatch at `0x8010F2A4`; state table `D_801148CC`. |
 | `st10 0x80100E68` | `Stg_step_yass_player_cue_sequence` (proposed) | func | Behaviour (m7-stgsingle3 r1). The timeline slot at `0x801101E0` saves the player pose, plays cues 6 through 8 and releases the linked actor after effect allocation. The callback's type and signed counter access need separate review. |
