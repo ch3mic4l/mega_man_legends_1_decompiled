@@ -2649,26 +2649,22 @@ extern s8 D_80131B01[];
 extern s32 D_80131A88[];
 void func_8011E750(StgRec *);
 
-/* The per-frame step of a stage object that plays a table of animations (D_80131A70: rows of 8 bytes, the animation number and the count of frames it
- * lasts; row index f0D, frame counter f0E; the owner object is unknown, so no name). It copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot),
- * counts a frame and, when the row's count is reached, changes f0D by the row (rows 0, 1, 4 and 7 step to the next row and start its animation with
- * func_800322A8, 3 and 5 only step on, 2, 6, 8 and 9 jump to the rows 9, 0, 3 and 0, the last three starting that animation) and clears f0E. Otherwise it jumps to row 3 when the pool slot at +0x520 is of kind 2 and D_8013807C is
- * not 1, or replays the animation (func_80032488) unless the row's number is -1. Then it starts the two sounds 0x10000F / 0x120011 of f88 with the
- * values D_80131B00 / D_80131B01 picked by D_8013807C, and when the player block is bound to this record (pl->f184) it hands over: f09 = 1, clears f0A
- * and f0F, sets a player flag and toggles another; f09 == 1 runs func_8011E750. */
-void func_8011DFD4(StgRec *rec) {
-    u32 ticks;
-    s32 row;
+/* Ticks the kind-9 animation and sound cues, advancing or looping the selected row. Redirects the
+ * animation when the linked slot changes kind and starts the next camera step when the player
+ * link is handed back. */
+void St05_step_kind9_animation(StgRec *rec) {
+    u32 frame_tick;
+    s32 cue_row;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    ticks = rec->f0E;
-    row = rec->f0D;
-    rec->f0E = ticks + 1;
-    if ((s8)ticks == D_80131A70[row * 2 + 1]) {
-        switch (row) {
+    frame_tick = rec->f0E;
+    cue_row = rec->f0D;
+    rec->f0E = frame_tick + 1;
+    if ((s8)frame_tick == D_80131A70[cue_row * 2 + 1]) {
+        switch (cue_row) {
         case 0:
             rec->f0D = rec->f0D + 1;
             func_800322A8((u8 *)rec, D_80131A70[rec->f0D * 2], 0);

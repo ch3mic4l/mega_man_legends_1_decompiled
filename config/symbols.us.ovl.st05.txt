@@ -152,3 +152,4 @@ Stg_step_downtown_spark_sequence = 0x8011C720; // type:func
 St05_init_near_object_with_companion = 0x80111CEC; // type:func
 St05_step_scene_actor_intro = 0x8011F720; // type:func
 Stg_step_tracking_fire = 0x80112B58; // type:func
+St05_step_kind9_animation = 0x8011DFD4; // type:func
