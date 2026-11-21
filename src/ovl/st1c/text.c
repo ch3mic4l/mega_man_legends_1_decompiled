@@ -1810,8 +1810,9 @@ void Museum_step_relic_donation(StgRec *receptionist) {
 
 extern u32 D_8010446C[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8010446C holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_80103400(StgRec *obj) {
+/* Slot 1 of D_80104478 (after Museum_init_receptionist): runs the receptionist's step by f09 (talk wait, intro, relic donation).
+ * Runs the state handler of a stage record: calls the function that the table D_8010446C holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+void Museum_step_receptionist_run(StgRec *obj) {
     PS1_FN(StgFn, D_8010446C[obj->f09])(obj);
 }
 
