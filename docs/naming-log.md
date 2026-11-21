@@ -7370,3 +7370,9 @@ Named `Load_screen_bands_close` at 0x80019210 from entry 5 of D_800821BC and the
 - Kept: support `func_801DBBE0` and `func_801DBD78` (callers in their comments; what `func_800665FC` returns and which
   event handler 5 plays are not read), `func_801D816C` (proposal `Support_step_screen` stands: main calls it), the empty
   hooks, and the earlier proposals in shl_04/06/07/0a/0d.
+
+## m7-shlname2fix r1
+- Renamed: support `D_801DC268` `Support_weapon_list_pos` -> `Support_menu_selection` (review P2 #2: the weapon list's cursor
+  and `Support_roll_car_menu`'s destination answer share the word; `docs/naming.md` row names both uses).
+- LOGO `func_80011DA8`'s comment and proposal (`Logo_fade_setup`) stay: the orchestrator released m7-names2's LOGO and main
+  claim (`docs/claims.md`, row "released 2026-11-21").
