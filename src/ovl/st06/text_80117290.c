@@ -374,38 +374,40 @@ void func_80117DF4(StgRec *rec) {
     }
 }
 
-/* Switch on state. Case 0: state += 1, fAC = 0xB, f4E = 0x10, the halfword at +0x444 = 0x10, f78 = 0, the word at +0x440 |= 0x20. Case 1: f44 and f48 halve, f46 += f4E, f4E += 0x10, the halfword at +0x444 counts down and state += 1 when it goes negative; falls into case 2. Case 2: when fAC is not 0xC and fA7 is negative, fAC = 0xC; when the word at +0x4B8 has mask 0x1000: the halfword at +0x440 |= 1 and a record from func_80031618() gets kind = 5, f2 = 0x80, f3 = 0x42, f0C = 1, f0D = 2, f38 = pos; otherwise func_8002FEA4(r, f44, f46, f48). */
-void func_80117F4C(StgRec *r) {
-    u8 *p = (u8 *)r + 0x440; /* PS1-layout */
+/* Advances the flyer through its impact animation and motion.
+ * Dampens horizontal speed and increases vertical motion during the first phase.
+ * On contact, signals the dispatcher and spawns the effect at the flyer position. */
+void St06_step_flyer_impact(StgRec *rec) {
+    u8 *tail_bytes = (u8 *)rec + 0x440; /* PS1-layout */
     StgFx *fx;
-    s16 t;
+    s16 frames; /* NEEDED: widening to s32 changes 5 lines and size 428 -> 424 B. */
 
-    switch (r->state) {
+    switch (rec->state) {
     case 0:
-        r->state++;
-        r->fAC = 0xB;
-        r->f4E = 0x10;
-        *(s16 *)((u8 *)r + 0x444) = 0x10; /* PS1-layout */
-        r->f78 = 0;
-        r->f440 |= 0x20;
+        rec->state++;
+        rec->fAC = 0xB;
+        rec->f4E = 0x10;
+        *(s16 *)((u8 *)rec + 0x444) = 0x10; /* PS1-layout */
+        rec->f78 = 0;
+        rec->f440 |= 0x20;
         return;
     case 1:
-        r->f44 = r->f44 >> 1;
-        r->f46 += r->f4E;
-        r->f48 = r->f48 >> 1;
-        r->f4E += 0x10; /* before the counter: the store order keeps the f4E store ahead of the counter's */
-        t = *(u16 *)((u8 *)r + 0x444) - 1; /* PS1-layout */
-        *(s16 *)((u8 *)r + 0x444) = t; /* PS1-layout */
-        if (t < 0) {
-            r->state++;
+        rec->f44 = rec->f44 >> 1;
+        rec->f46 += rec->f4E;
+        rec->f48 = rec->f48 >> 1;
+        rec->f4E += 0x10; /* before the counter: the store order keeps the f4E store ahead of the counter's */
+        frames = *(u16 *)((u8 *)rec + 0x444) - 1; /* PS1-layout */
+        *(s16 *)((u8 *)rec + 0x444) = frames; /* PS1-layout */
+        if (frames < 0) {
+            rec->state++;
         }
         /* fall through */
     case 2:
-        if (*(u8 *)&r->fAC != 0xC && r->fA7 < 0) {
-            r->fAC = 0xC;
+        if (*(u8 *)&rec->fAC != 0xC && rec->fA7 < 0) {
+            rec->fAC = 0xC;
         }
-        if (*(s32 *)(p + 0x78) & 0x1000) { /* PS1-layout */
-            *(u16 *)p |= 1; /* PS1-layout */
+        if (*(s32 *)(tail_bytes + 0x78) & 0x1000) { /* PS1-layout */
+            *(u16 *)tail_bytes |= 1; /* PS1-layout */
             fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 fx->kind = 5;
@@ -413,11 +415,11 @@ void func_80117F4C(StgRec *r) {
                 fx->f3 = 0x42;
                 fx->f0C = 1;
                 fx->f0D = 2;
-                fx->f38 = ((StgMove *)r)->pos;
+                fx->f38 = ((StgMove *)rec)->pos;
                 return;
             }
         } else {
-            func_8002FEA4((u8 *)r, r->f44, r->f46, r->f48);
+            func_8002FEA4((u8 *)rec, rec->f44, rec->f46, rec->f48);
             return;
         }
         break;
