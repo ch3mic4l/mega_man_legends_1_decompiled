@@ -151,9 +151,10 @@ void func_801002B8(s8 value) {
     D_800C3570[0] = 0xFF;
 }
 
-/* If f10 == 0: func_801002B8(1); the flag byte of the records at f34, f2C and f38 |= 2. */
-void func_8010031C(StgRec *r) {
-    TitleCtl *scene = (TitleCtl *)r;
+/* At entry, posts epilogue request 1 and sets flag 0x02 on the
+ * actors in link slots 4, 2 and 5. */
+void St15_cue_request_1_and_enable_actor_trio(StgRec *record) {
+    TitleCtl *scene = (TitleCtl *)record;
 
     if (scene->f10 == 0) {
         func_801002B8(1);
@@ -219,19 +220,20 @@ void St15_cue_reset_two_actor_phases(StgRec *scene) {
     }
 }
 
-/* On f10 == 0: record at f24 gets f09 = 2, state = 0. On f10 == 0x29: the same record gets f09 = 3, state = 0. */
-void func_801004EC(StgRec *r) {
-    StgRec *rec24;
+/* Starts phase 2 for the actor in link slot 0 at entry.
+ * At tick 0x29, resets its substate and starts phase 3. */
+void St15_cue_step_first_actor_phases_2_and_3(StgRec *scene) {
+    StgRec *actor;
 
-    if (r->f10 == 0) {
-        rec24 = PS1_P(StgRec, r->f24);
-        rec24->f09 = 2;
-        rec24->state = 0;
+    if (scene->f10 == 0) {
+        actor = PS1_P(StgRec, scene->f24);
+        actor->f09 = 2;
+        actor->state = 0;
     }
-    if (r->f10 == 0x29) {
-        rec24 = PS1_P(StgRec, r->f24);
-        rec24->f09 = 3;
-        rec24->state = 0;
+    if (scene->f10 == 0x29) {
+        actor = PS1_P(StgRec, scene->f24);
+        actor->f09 = 3;
+        actor->state = 0;
     }
 }
 
