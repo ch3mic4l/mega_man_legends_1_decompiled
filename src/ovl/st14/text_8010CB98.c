@@ -105,7 +105,7 @@ void func_8010C39C(StgRec *);
 void func_8010C41C(StgRec *);
 void func_8010C35C(StgRec *arg0);
 void func_8010C504(StgRec *arg0);
-void func_8010C5B4(StgRec *arg0);
+void Stg_actor_release(StgRec *arg0);
 typedef struct {
     u8 pad0[4];
     u16 f4;
