@@ -593,6 +593,10 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st19 0x80114864` | `St19_step_actor_clip_02` | func | Behaviour (m7-stgsingle5 r1). Linked `D_80119D50[1]`; `func_80114BA0` dispatches the table by f09. |
+| `st19 0x801149BC` | `St19_step_actor_left_from_x_514` | func | Behaviour (m7-stgsingle5 r1). Linked `D_80119D50[3]`; `func_80114BA0` dispatches the table by f09. |
+| `st19 0x80114A38` | `St19_step_actor_clip_04` | func | Behaviour (m7-stgsingle5 r1). Linked `D_80119D50[4]`; `func_80114BA0` dispatches the table by f09. |
+| `st19 0x80114AEC` | `St19_step_actor_clip_05` | func | Behaviour (m7-stgsingle5 r1). Linked `D_80119D50[5]`; `func_80114BA0` dispatches the table by f09. |
 | `st1d 0x8010B5D4` | `Subcity_select_actor_clip_from_flags` | func | Behaviour (m7-stgsingle5 r1). Linked at `D_80114D5C[0]`; compares the clip against fAD before calling `func_80032304`. |
 | `st17 0x8010E660` | `St17_step_pending_point_messages` | func | Behaviour (m7-stgsingle5 r1). Called by the point-scene update `func_8010C36C`. The requested and served bits are `f140` and `f141`; `D_8011BED0` supplies each stage message entry for `func_80053A08`. |
 | `st14 0x8010F6C8` | `St14_boss_step_landing_and_spawn_gate` | func | Behaviour (m7-stgsingle5 r1). Linked in `D_80115E10[2]`. The following `Stg_countdown_gate_step` reads `St14BossRec::work.gate`. |

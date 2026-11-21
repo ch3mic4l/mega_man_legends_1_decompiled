@@ -631,25 +631,24 @@ void func_80114800(StgRec *r) {
     func_8003346C((u8 *)r);
 }
 
-/* Switch on state. Case 0: sets pos to (-0x50, -1, 0x258), f56 = -0x300, func_800322A8(rec, 2, 0),
- * state++ and falls through. Case 1: func_80033A28 and func_8003346C, then returns. Case 2:
- * func_80032488. */
-void func_80114864(StgRec *r) {
-    switch (r->state) {
+/* Places and turns the actor into clip 2, then updates its pose.
+ * The following step advances the animation. */
+void St19_step_actor_clip_02(StgRec *actor) {
+    switch (actor->state) {
     case 0:
-        r->pos.x = -0x50;
-        r->pos.y = -1;
-        r->pos.z = 0x258;
-        r->f56 = -0x300;
-        func_800322A8((u8 *)r, 2, 0);
-        r->state = (u8) (r->state + 1);
+        actor->pos.x = -0x50;
+        actor->pos.y = -1;
+        actor->pos.z = 0x258;
+        actor->f56 = -0x300;
+        func_800322A8((u8 *)actor, 2, 0);
+        actor->state++;
         /* fallthrough */
     case 1:
-        func_80033A28((u8 *)r);
-        func_8003346C((u8 *)r);
+        func_80033A28((u8 *)actor);
+        func_8003346C((u8 *)actor);
         return;
     case 2:
-        func_80032488(r);
+        func_80032488(actor);
         return;
     }
 }
@@ -673,61 +672,60 @@ void St19_step_actor_clip_03_walk_left(StgRec *actor) {
     }
 }
 
-/* Switch on state. Case 0: pos.x = -0x514, func_80032488, state++ and falls through. Case 1:
- * func_80032488, pos.x -= 1. */
-void func_801149BC(StgRec *r) {
-    switch (r->state) {
+/* Places the actor at X = -0x514 when the cue starts.
+ * Ticks the current clip and moves the actor one unit left per update. */
+void St19_step_actor_left_from_x_514(StgRec *actor) {
+    switch (actor->state) {
     case 0:
-        r->pos.x = -0x514;
-        func_80032488(r);
-        r->state++;
+        actor->pos.x = -0x514;
+        func_80032488(actor);
+        actor->state++;
         /* fallthrough */
     case 1:
-        func_80032488(r);
-        r->pos.x--;
+        func_80032488(actor);
+        actor->pos.x--;
         return;
     }
 }
 
-/* Switch on state. Case 0: sets pos to (-0x672, -0xA, 0x28A), func_800322A8(rec, 4, 0), state++
- * and falls through. Case 1: func_80033A28 and func_8003346C, then returns. Case 2: func_80032488. */
-void func_80114A38(StgRec *r) {
-    switch (r->state) {
+/* Places the actor and selects clip 4 on entry. Updates the pose
+ * in the next phase, then ticks the animation in phase 2. */
+void St19_step_actor_clip_04(StgRec *actor) {
+    switch (actor->state) {
     case 0:
-        r->pos.x = -0x672;
-        r->pos.y = -0xA;
-        r->pos.z = 0x28A;
-        func_800322A8((u8 *)r, 4, 0);
-        r->state = (u8) (r->state + 1);
+        actor->pos.x = -0x672;
+        actor->pos.y = -0xA;
+        actor->pos.z = 0x28A;
+        func_800322A8((u8 *)actor, 4, 0);
+        actor->state++;
         /* fallthrough */
     case 1:
-        func_80033A28((u8 *)r);
-        func_8003346C((u8 *)r);
+        func_80033A28((u8 *)actor);
+        func_8003346C((u8 *)actor);
         return;
     case 2:
-        func_80032488(r);
+        func_80032488(actor);
         return;
     }
 }
 
-/* Switch on state. Case 0: pos.x = -0x9F6, pos.z = 0x186, f56 = 0x200, func_800322A8(rec, 5, 0),
- * state++ and falls through. Case 1: func_80033A28 and func_8003346C, then returns. Case 2:
- * func_80032488. */
-void func_80114AEC(StgRec *r) {
-    switch (r->state) {
+/* Sets the actor's X, Z and facing before selecting clip 5.
+ * Applies the pose or ticks the animation according to the phase. */
+void St19_step_actor_clip_05(StgRec *actor) {
+    switch (actor->state) {
     case 0:
-        r->pos.x = -0x9F6;
-        r->pos.z = 0x186;
-        r->f56 = 0x200;
-        func_800322A8((u8 *)r, 5, 0);
-        r->state = (u8) (r->state + 1);
+        actor->pos.x = -0x9F6;
+        actor->pos.z = 0x186;
+        actor->f56 = 0x200;
+        func_800322A8((u8 *)actor, 5, 0);
+        actor->state++;
         /* fallthrough */
     case 1:
-        func_80033A28((u8 *)r);
-        func_8003346C((u8 *)r);
+        func_80033A28((u8 *)actor);
+        func_8003346C((u8 *)actor);
         return;
     case 2:
-        func_80032488(r);
+        func_80032488(actor);
         return;
     }
 }
