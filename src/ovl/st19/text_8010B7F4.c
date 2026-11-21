@@ -125,7 +125,7 @@ void func_80101B18(StgRec *arg0);
 extern u8 D_801178DC[][16];
 extern u8 D_801178CC[];
 void func_80101B4C(StgRec *arg0);
-void func_80101FBC(StgRec *arg0);
+void Stg_near_mode2_wait(StgRec *arg0);
 void func_80101FE4(StgRec *arg0);
 void func_8010208C(StgRec *arg0);
 extern u32 D_8011790C[];

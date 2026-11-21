@@ -282,7 +282,7 @@ void Stg_near_mode2_run(StgRec *arg0);
 void func_8010395C(StgRec *arg0);
 void func_80103990(StgRec *arg0);
 void func_80103AFC(StgRec *arg0);
-void func_80103E00(StgRec *arg0);
+void Stg_near_mode2_wait(StgRec *arg0);
 void func_80103E28(StgRec *arg0);
 void func_80103ED0(StgRec *arg0);
 void Stg_wander_run(StgRec *arg0);
