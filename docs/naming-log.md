@@ -7384,3 +7384,18 @@ Named `Load_screen_bands_close` at 0x80019210 from entry 5 of D_800821BC and the
   #18: an identifier-only re-rename of an already-named global inside a FAKEMATCH body, PS1 bytes unchanged, the function stays
   FAKEMATCH). `tools/fakematch.py` accepts it because `config/symbols.us.ovl.support.txt` holds 0x801DC268 under the old name
   before the `[sym]` commit and under the new one after it.
+
+## m7-shlname3 r1
+- Renamed (the m7-shlname2 / solsw92 proposals whose blocker is gone: `tools/fakematch.py --check --range` now follows a `[sym]`
+  default-name rename of a FAKEMATCH function's own definition): support `func_801D9388` -> `Support_build_weapon_list`, shl_04
+  `func_800D8AE4` -> `Shl04_update_follow_matrix`, shl_0d `func_800D8988` -> `Shl_update_segmented_beam` (its three overlapping
+  comments made one). Their functest files and registry names follow.
+- Named: support `func_801DBBE0` -> `Support_data_save_step` (m7-shlname2 kept it because `func_800665FC` was unread; it is one step
+  of the card screens, `src/main/game_80064060.c`, called here in save mode); support `D_801DC208` -> `Support_state_block`; shl_0c
+  `D_800D908C` -> `Shl0c_variant_scales`.
+- Still proposals: support `func_801D816C` (`Support_step_screen`: main's `src/main/game_800155A4.c` calls it, and five open lane
+  branches change that file), the FUNCTIONAL `func_801D9C74`, `func_801DA7DC`, shl_09 `func_800D8F50`, shl_0a `func_800D8A88`, shl_06
+  `func_800D8854`, logo `func_80011DA8` (FUNCTIONAL functions keep `func_`, `docs/naming.md`). Kept: support `func_801DBD78` (the
+  event it plays is not known) and the empty hooks.
+- Not named: the shells' `f78` tables (`D_800D9008`, `D_800D8E18`, `D_800D95B0`, `D_800D9090`, `D_800D90CC`, `D_800D96F8`,
+  `D_800D8F7C`, `D_800D9080`, `D_800D92A8`): what `StgRec` +0x78 points at (handler, piece or model table) is not settled.
