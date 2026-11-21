@@ -4,7 +4,7 @@
  * loaded at entry, in this order:
  *
  *   - d = 0: mask = the halfwords +0x124 | +0x126 | +0x12C | +0x12E | +0x138 | +0x13A | +0x13C; held & mask zero: +9 = 0, the halfword +0xA = 0 and Actor_action_flags_reset(rec) (stores in this
- *     order); else Actor_try_weapon_request(rec, 1), then func_800406DC, func_8004030C(rec, 0), func_800404FC(rec, 0), the first to answer non-zero ends it; then held & (+0x124) zero: the
+ *     order); else Actor_try_weapon_request(rec, 1), then func_800406DC, Actor_try_walk_backward(rec, 0), func_800404FC(rec, 0), the first to answer non-zero ends it; then held & (+0x124) zero: the
  *     default above; held & (+0x134) zero: end; else +9 = 1 and the halfword +0xA = 0;
  *   - d = 1 and d = 3: m = +0x12C | +0x12E; the same mask test, then (held & m) == m, then func_80041044(rec) non-zero: the default below. Actor_try_weapon_request(rec, 1), func_800406DC (end
  *     when non-zero); held & (+0x134) zero: func_80040380, then (d = 1: func_800404FC, func_80040468; d = 3: func_800403D4, func_800404FC) with arg 0 (end when non-zero), then
@@ -42,7 +42,7 @@ s32 func_80040380(u8 *rec);
 s32 func_800403D4(u8 *rec, s32 arg1);
 s32 func_80040468(u8 *rec, s32 arg1);
 s32 func_800404FC(u8 *rec, s32 arg1);
-s32 func_8004030C(u8 *rec, s32 arg1);
+s32 Actor_try_walk_backward(u8 *rec, s32 arg1);
 s32 func_800406DC(u8 *rec);
 
 #define LAUNDER(sym) ({ u8 *p_ = (u8 *)(sym); __asm__("" : "+r"(p_)); p_; })
@@ -226,7 +226,7 @@ L_9DC:
         goto L_D90;
     }
     if (model_wrong != 16) {
-        v0 = func_8004030C(r, 0);
+        v0 = Actor_try_walk_backward(r, 0);
         if (v0 != 0) {
             st->h30c++;
             goto L_D90;
@@ -579,8 +579,8 @@ static const Fx fixtures[] = {
      D0, .d = 0, .held = 0x41, .t170 = 0, .t171 = 0, .in = {B(0x174, 0), B(0x175, 0xFF), B(0x177, 1), B(0x170, 0), B(0x171, 0)}, .out = {B(0x174, 0), B(0x175, 0xFF), B(0x177, 1), B(9, 0), H(0xA, 0), Z68}},
     {.name = "d0: edge +0x138 (func_800406DC): +9 = 8, +0xA = 0 and nothing after it", D0, .d = 0, .held = 0x13, .edge = 0x20, .out = {Z68, B(9, 8), H(0xA, 0)}},
     {.name = "d0: edge +0x138 | +0x126, held +0x124: the same", D0, .d = 0, .held = 0x01, .edge = 0x22, .out = {Z68, B(9, 8), H(0xA, 0)}},
-    {.name = "d0: held = +0x126 | +0x134 (func_8004030C): +9 = 1, +0xA = 0x100", D0, .d = 0, .held = 0x12, .out = {Z68, B(9, 1), H(0xA, 0x100)}},
-    {.name = "d0: held = +0x124 | +0x126 | +0x134 (func_8004030C first): +9 = 1, +0xA = 0x100", D0, .d = 0, .held = 0x13, .out = {Z68, B(9, 1), H(0xA, 0x100)}},
+    {.name = "d0: held = +0x126 | +0x134 (Actor_try_walk_backward): +9 = 1, +0xA = 0x100", D0, .d = 0, .held = 0x12, .out = {Z68, B(9, 1), H(0xA, 0x100)}},
+    {.name = "d0: held = +0x124 | +0x126 | +0x134 (Actor_try_walk_backward first): +9 = 1, +0xA = 0x100", D0, .d = 0, .held = 0x13, .out = {Z68, B(9, 1), H(0xA, 0x100)}},
     {.name = "d0: held = +0x126 (func_800404FC): +9 = 2, +0xA = 0, +0x112 = 2, +0x113 = the old +0x112 (0)", D0, .d = 0, .held = 0x02, .out = {Z68, B(9, 2), H(0xA, 0), B(0x112, 2), B(0x113, 0)}},
     {.name = "d0: held = +0x124 | +0x126 (func_800404FC), not the +0x124 tail", D0, .d = 0, .held = 0x03, .out = {Z68, B(9, 2), H(0xA, 0), B(0x112, 2), B(0x113, 0)}},
     {.name = "d0: +0x124 = 0x8000, held 0x8000: the halfword is unsigned: Actor_try_weapon_request and the end", D0, .d = 0, .held = 0x8000, .in = {H(0x124, 0x8000)}, .out = {H(0x124, 0x8000), Z68}},
@@ -928,7 +928,7 @@ static void run_case(void) {
 /* the model-only control: each wrong model must be rejected by the actual row runner on at least one row: 1 Actor_try_weapon_request gets 0, 2 arm 0 sets +9 = 1 whether or not +0x134 is held, 3 arm 0's mask leaves out
  * +0x13C, 4 arm 1's m is +0x12C alone, 5 arm 1 skips func_80041044, 6 arm 1's D_800C1B93 test is inverted, 7 arm 1's x is +0x12E, 8 arm 2 tests the held word where the asm tests the edge, 9 arm 2's
  * +0x176 values are swapped, 10 the start wants +0xA <= 5, 11 the start compares +0xA as signed, 12 arm 3 runs func_800404FC before func_800403D4, 13 d = 1 and d = 3 swapped, 14 the dispatch is on d & 3,
- * 15 the default stores a halfword, 16 arm 0 skips func_8004030C */
+ * 15 the default stores a halfword, 16 arm 0 skips Actor_try_walk_backward */
 #define N_WRONG 16
 static void model_controls(void) {
     int w, i;

@@ -592,6 +592,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x800402C4` | `Actor_try_walk_forward` | func | Behaviour (m7-restorename1 r1). Starts Actor_action_walk when the held inputs meet both the +0x124 and +0x134 masks and clears the reverse direction byte. |
+| `0x8004030C` | `Actor_try_walk_backward` | func | Behaviour (m7-restorename1 r1). Starts Actor_action_walk with the reverse direction byte set when held or edge inputs meet the +0x126 and +0x134 masks. |
 | `0x80033D80` | `Actor_pose_compose` | func | Behaviour (m7-restorename1 r1). Copies the input matrix to POSE_MAT, applies the supplied rotation and translation, and copies the composed matrix to the output. |
 | `0x80017210` | `Actor_step_pool_60` | func | Behaviour (m7-restorename1 r1). Dispatches eligible class-0x60 pool records through their kind table from scratchpad +0x60 during Game_step_frame. |
 | `st13 0x80108090`, `st0e 0x8010C968`, `st14 0x80104058` | `Stg_row_spawn_walk` (were `func_80108090`, `func_8010C968`, `func_80104058`); `slot` (the 0xE0 record, was `r`) | func / locals | behaviour (m7-cgenfam2 r1, MATCHING family): walks the spawn-row list of `table` and makes an object per row of kind 0x20 / 0x60 (actor pools) or 0xE0 (func_80031734), the scene flags of rec f2C/f30/f34 skipping rows; the name was the header inline it replaces. [m7-cgenfam2 r1](naming-log.md#m7-cgenfam2-r1) |
@@ -703,7 +705,7 @@ What happens elsewhere (measured on the loader rename):
 | `0x80057574` | `Moji_draw_C0_write_price` (was `func_80057574`) | func | Draw table D_8008AAC4 slot 0xC0. Writes the selected answer’s price with Moji_write_number, using the alternate table when D_80098850 is set and a quarter price under flag 0x2EE. |
 | `0x800576C4` | `Moji_cmd_C1_call` (was `func_800576C4`) | func | Parse table D_8008A91C slot 0xC1. Pushes the parse return position and branches to the selected text in D_8008CBA4, paralleling Moji_draw_C1_call. |
 | `0x800577FC` | `Moji_cmd_C3_branch_on_funds` (was `func_800577FC`) | func | Parse table D_8008A91C slot 0xC3. Uses the Zenny check and fade level to select one of three text entries or skip the command for entry 0xFF. |
-| `0x8003FE1C` | `Actor_action_choose_followup` | func (proposed) | The existing local width triggers formlint. Code: D_80089FF8[4] runs after collision and tries weapon, jump and directional action starters for the pending input. |
+| `0x8003FE1C` | `Actor_action_choose_followup` | func | Behaviour (m7-restorename1 r1). D_80089FF8[4] runs after collision and tries weapon, jump and directional action starters for the pending input. |
 | `0x8003E6B0` | `Actor_action_slide_from_hit` | func | Behaviour (m7-mainname1 r1). D_80089FA4[0xB] via Actor_action_step; Actor_hit_reaction_start picks this slot for a surviving grounded actor without heavy-hit flags. The handler slows the signed local speed to zero. |
 | `0x8004E304` | `Map_classify_wall_box` | func (proposed) | Behaviour (m7-mainname1 r1). D_8008AA24 slots 0 and 1. The classifier's code selects two diagonal comparison bits after a bounds test. Rename reaches shared collision fixtures. |
 | `0x80053158` | `Contact_carry_actor (proposed)` | func (proposed) | Code: Actor_frame_update actions 1 and 2 apply translation and yaw change from the stage record at actor +0xC0. Overlay callers remain on the address name. |

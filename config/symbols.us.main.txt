@@ -544,3 +544,6 @@ Effect_scale_spray_step = 0x80047CD8; // type:func
 Game_restore_saved_work = 0x80065AA8; // type:func
 Actor_step_pool_60 = 0x80017210; // type:func
 Actor_pose_compose = 0x80033D80; // type:func
+Actor_action_choose_followup = 0x8003FE1C; // type:func
+Actor_try_walk_forward = 0x800402C4; // type:func
+Actor_try_walk_backward = 0x8004030C; // type:func
