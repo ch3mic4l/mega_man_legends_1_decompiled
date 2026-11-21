@@ -1883,8 +1883,11 @@ void Stg_kind_actor_fall(StgRec *rec) {
     }
 }
 
-/* The word at +0x35C having mask 0x02000000 sets f350 = 0. State 0: state 1, fAC = 7, sub f4 = 9, sub f8 = byte +0xA of the record D_80098844[f02] translates to, sub flags &= 0xFFDF; falls through. State 1: sub f4 counts down; when negative, state 2, fAC = 8, f4 = 0xB and falls through; else func_8002FEA4 (-0x50, 0, 0), func_8004B414, pos.y = func_80048E6C, f20 rebuilt, pos and fix restored from pos2 and fix2 when pos.y moved more than 0x20, and return. State 2: sub f4 counts down; when negative: state 3, fAC = 9, f4 = -3, func_8002FEA4 (0x640, -0x5A0, 0), func_8004B414, sound 0xBA at pos. State 3: sub f4 counts up; pos.y -= f4 * f4 * 4 while f4 is negative, += after; f20 rebuilt; func_8002FEA4 (0x370, 0, 0); func_8004B414; mask 0xF00 sets f44 = 0; mask 0x1000: state 4, fAC = 0xA, f4 = 0xA, f8 = 0. After that, on every state-3 pass whatever the hits were, when the sub word at +0x35C has mask 0x02000000: f09 = 4, the halfword at +0xA = 0, f56 += 0x800 (masked 0xFFF), sub f8 = 0, return. State 4: func_8002FEA4 (0xA0, 0, 0), func_8004B414, the pos.y reset and restore as in state 1; sub f4 counts down; when <= 0, sub flags |= 1. */
-void func_8010981C(StgRec *rec) {
+/* State 5 of the kind actor's f09 table (st09 D_8011DF94; the update calls it each frame). Leaps at the player: crouches
+ * (animation 7, 9 frames) while backing off, jumps (animation 9, func_8002FEA4 0x640/-0x5A0, sound 0xBA), flies forward on a
+ * parabola until it lands (mask 0x1000), then slides for 0xA frames and sets group flag 1. A wall hit in the air sends it to f09 =
+ * 4 turned round. */
+void Stg_kind_actor_leap(StgRec *rec) {
     Stg09Tail *sub;
     s32 hit;
 
