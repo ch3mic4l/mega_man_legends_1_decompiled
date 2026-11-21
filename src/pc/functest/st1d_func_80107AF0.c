@@ -1,7 +1,7 @@
 /* DATA-OK: synthetic owner, pool records, descriptor rows and resource table.
  * PS1-layout model of asm allocation paths, unusual first-failure cleanup,
  * descriptor copies, fixed-point stores and the shared initialization tail.
- * st09 func_80107334 has the same instructions and call targets as st1d,
+ * st09 Stg_init_actor_with_children has the same instructions and call targets as st1d,
  * with descriptor D_8011C9A0 and tail D_8011DF24 relocations instead. Each
  * copy runs the full model, including call arguments/order and RAM snapshots. */
 #include "functest.h"
@@ -12,7 +12,7 @@
 #include <stdint.h>
 #include <string.h>
 void st1d__func_80107AF0(StgRec *);
-void st09__func_80107334(StgRec *);
+void st09__Stg_init_actor_with_children(StgRec *);
 #define REC 0x140000u
 #define WIN 0xC00u
 #define FX 0xA00u
@@ -109,6 +109,6 @@ void functest_st1d_func_80107AF0(void) {
     run_case(st1d__func_80107AF0, 0x113FC0u, 0x114C94u);
 }
 
-void functest_st09_func_80107334(void) {
-    run_case(st09__func_80107334, 0x11C9A0u, 0x11DF24u);
+void functest_st09_Stg_init_actor_with_children(void) {
+    run_case(st09__Stg_init_actor_with_children, 0x11C9A0u, 0x11DF24u);
 }

@@ -1,4 +1,4 @@
-void functest_st09_func_80107334(void);
+void functest_st09_Stg_init_actor_with_children(void);
 void functest_st17_St17_group_0B_step_scene_scripts(void);
 void functest_st17_St17_group_0B_step_timed_text(void);
 void functest_st17_func_80109D18(void);
@@ -999,7 +999,7 @@ static const struct {
     {"st1b_Flutter_step_talk_actor", functest_st1b_Flutter_step_talk_actor},
     {"st05_func_8012BD2C", functest_st05_func_8012BD2C},
     {"st1d_func_80107AF0", functest_st1d_func_80107AF0},
-    {"st09_func_80107334", functest_st09_func_80107334},
+    {"st09_Stg_init_actor_with_children", functest_st09_Stg_init_actor_with_children},
 
     {"st04_func_80106568", functest_st04_func_80106568},
     {"st04_func_80107C24", functest_st04_func_80107C24},

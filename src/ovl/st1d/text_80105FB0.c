@@ -828,7 +828,7 @@ void func_80107788(ObjHdr *h) {
  * a failed take gives everything back here too. Then it clears the motion words and the group's words, sets the hit points f6E / fB0 / fB2 from byte +8 of
  * the per-kind record D_80098844[byte +2] shifted left 4, the height from the ground (func_80048E6C), f08 = 1, f09 = 2 with flag 0x40 else 0, and the colour
  * f15E = 0x4210. What the slots stand for is not decoded.
- * The same function as st09's func_80107334 (identical asm: tools/families.py). */
+ * The same function as st09's Stg_init_actor_with_children (identical asm: tools/families.py). */
 #ifdef NON_MATCHING
 void func_80107AF0(StgRec *rec) {
     s32 k;
