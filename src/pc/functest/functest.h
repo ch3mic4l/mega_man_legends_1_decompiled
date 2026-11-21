@@ -367,7 +367,7 @@ void functest_st0a_Stg_throwable_idle(void);
 void functest_st0b_Stg_throwable_idle(void);
 void functest_st14_Stg_throwable_idle(void);
 void functest_st05_Stg_step_launched_object_blink_out(void);
-void functest_st06_func_8011D82C(void);
+void functest_st06_Stg_step_launched_object_blink_out(void);
 void functest_st0a_func_80111FBC(void);
 void functest_st0b_func_80110EDC(void);
 void functest_st14_func_80110130(void);

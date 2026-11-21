@@ -42,7 +42,7 @@ Both lanes use `include/ovl/stgrec.h`. The common layout splits at +0x2C, +0x38 
 | `st05:Stg_throwable_idle` | 628 | [hard-m7-union1.md:77](hard-m7-union1.md#L77) | FAKEMATCH | Kind 6, 628 B sprite family (frame-pad, D7) | linked MATCH |
 | `st05:Stg_step_launched_object_blink_out` | 660 | [hard-m7-union1.md:122](hard-m7-union1.md#L122) | FAKEMATCH | Kind 6, 660 B sprite family (frame-pad) | linked MATCH |
 | `st06:Stg_throwable_idle` | 628 | [hard-m7-fakematch3.md:25](hard-m7-fakematch3.md#L25) | FAKEMATCH | Kind 6, 628 B sprite family (frame-pad, D12) | linked MATCH |
-| `st06:func_8011D82C` | 660 | [hard-m7-fakematch4.md:22](hard-m7-fakematch4.md#L22) | FAKEMATCH | Kind 6, 660 B sprite family (frame-pad) | linked MATCH |
+| `st06:Stg_step_launched_object_blink_out` | 660 | [hard-m7-fakematch4.md:22](hard-m7-fakematch4.md#L22) | FAKEMATCH | Kind 6, 660 B sprite family (frame-pad) | linked MATCH |
 | `st09:Stg_throwable_idle` | 628 | [hard-m7-matchsweep1.md:32](hard-m7-matchsweep1.md#L32) | excluded | branch-changed: farmhits `c070e1a72` in `src/ovl/st09/text_80111650.c` | excluded |
 | `st09:func_80116104` | 220 | [hard-m7-retry28b.md:39](hard-m7-retry28b.md#L39) | FAKEMATCH | Kind 0x13 hit countdown and bearing (D7) | linked MATCH |
 | `st09:func_801161E0` | 268 | [hard-m7-retry28b.md:39](hard-m7-retry28b.md#L39) | FAKEMATCH | Kind 0x13 ground flags (D7); typed member address retained | linked MATCH. Direct form: 11 differing lines (score 453), 260/268 B |
