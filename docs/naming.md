@@ -593,6 +593,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st13 0x80100988` | `St13_clear_scene_flags_621_to_63A` | func | Behaviour (m7-stgsingle5 r1). Called by the entry script callback at 0x80100854; consecutive calls to the scene flag clear routine. |
 | `st13 0x80100854` | `St13_start_entry_script_and_clear_scene_flags` | func | Behaviour (m7-stgsingle5 r1). `D_801172A4[12]`; calls the stage flag loop at 0x80100988. |
 | `st15 0x80101B94` | `Stg_step_kind_0a_epilogue_actor` | func | Behaviour (m7-stgsingle5 r1). Linked object dispatch `D_80102480[0x0A][0]` through `D_8010246C`, then `D_80102EB4[f09]`. |
 | `st17 0x8011552C` | `St17_step_air_battle_605` | func | Behaviour (m7-stgsingle5 r1). Linked `D_8011C63C[0]`, alongside the 0x606 and 0x607 handlers. The final phase sets 0x605 with `func_8001DA8C`. |

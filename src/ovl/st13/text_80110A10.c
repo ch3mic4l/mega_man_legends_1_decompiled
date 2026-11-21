@@ -43,7 +43,7 @@ void func_80100800(TitleCtl *);
 void func_8001DF10(void *);
 extern u8 D_80117294[];
 void func_80100808(TitleCtl *);
-void func_80100988(void);
+void St13_clear_scene_flags_621_to_63A(void);
 extern s32 D_8011729C;
 void St13_start_entry_script_and_clear_scene_flags(TitleCtl *);
 s32 Stg_flag_1FF_set(TitleCtl *);

@@ -243,7 +243,7 @@ void func_80100808(TitleCtl *h) {
     }
 }
 
-void func_80100988(void);
+void St13_clear_scene_flags_621_to_63A(void);
 void func_8001DF10(void *);
 
 extern s32 D_8011729C;
@@ -253,7 +253,7 @@ extern s32 D_8011729C;
 void St13_start_entry_script_and_clear_scene_flags(TitleCtl *controller) {
     if (controller->state == 0) {
         func_8001DF10(&D_8011729C);
-        func_80100988();
+        St13_clear_scene_flags_621_to_63A();
         controller->state = 0xFF;
     }
 }
@@ -296,15 +296,15 @@ s32 Stg_flag_1FF_set(TitleCtl *h) {
 
 void func_8001DCD0(u32 arg0);
 
-/* Calls func_8001DCD0 for each value from 0x621 up to and including 0x63A. */
-void func_80100988(void) {
-    s32 id;
+/* Clears scene flags 0x621 through 0x63A inclusive. */
+void St13_clear_scene_flags_621_to_63A(void) {
+    s32 flag;
 
-    id = 0x621;
+    flag = 0x621;
     do {
-        func_8001DCD0(id & 0xFFFF);
-        id += 1;
-    } while ((u32) (id & 0xFFFF) < 0x63BU);
+        func_8001DCD0(flag & 0xFFFF);
+        flag += 1;
+    } while ((u32) (flag & 0xFFFF) < 0x63BU);
 }
 
 extern u16 D_800C1B72[];
