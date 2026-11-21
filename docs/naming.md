@@ -3159,3 +3159,13 @@ add rows of the table above here.
 | Address | Name | Kind | Source |
 | --- | --- | --- | --- |
 | `main 0x8001B6FC` | `Cd_fade_pause_without_reseek` (was `func_8001B6FC`) | func | Linked `D_80087670[2]`. Fades and pauses the drive and records status 2. The ranged-read handler `func_8001B89C` skips Setfilter, Setloc and ReadS for this status. |
+
+### Message script operations (m7-mainname5 r1)
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `main 0x80056778` | `Moji_cmd_B7_read_scroll_choice` (was `func_80056778`) | func | Linked `D_8008A91C[0xB7]`. Fetches a row from the same scrolled answer list used by `Moji_draw_B7_scroll_choice_cursor` and advances the parse index. |
+| `main 0x8005A598` | `Moji_cmd_EB_jump_by_fade_level` (was `func_8005A598`) | func | Linked `D_8008A91C[0xEB]`. Selects one of two text entries by the fade level, with 0xFF falling through. |
+| `main 0x8005497C` | `Moji_cmd_90_call` (was `func_8005497C`) | func | Linked `D_8008A91C[0x90]`. Saves the parse return address consumed by `Moji_cmd_91_return`, then calls a script by index. |
+| `main 0x80054A04` | `Moji_draw_90_call` (was `func_80054A04`) | func | Linked `D_8008AAC4[0x90]`. Saves the draw return address on the draw stack and selects the same script as the parse handler. |
+| `main 0x80055BB0` | `Moji_cmd_A8_wait_on_draw_handler` (was `func_80055BB0`) | func | Linked `D_8008A91C[0xA8]`. Repeats the draw handler selected by `endIdx` while flag 0x04000000 is set and advances when it clears. |

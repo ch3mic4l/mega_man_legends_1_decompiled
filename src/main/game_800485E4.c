@@ -5250,36 +5250,38 @@ s32 Moji_cmd_8F_cd_load(MojiSlot *slot) {
 
 extern u32 D_8008CACC[];
 
-/* A MojiCmdFn: call of a script chosen by the byte after the command, [cmd, n]: pushes the parse position + 2 on the slot's second stack (index hC0) and jumps the parse position to the n-th script of the
- * slot's text (the halfword offset table at +0x44, when set) or of the table D_8008CACC. Returns 1. */
-s32 func_8005497C(MojiSlot *slot) {
+/* Saves the parse return address and calls a script by index.
+ * The script index selects a slot-relative offset when the slot has a
+ * text base, or a global script address otherwise. */
+s32 Moji_cmd_90_call(MojiSlot *slot) {
     u32 target;
-    u32 text;
+    u32 text_base;
 
     slot->stack2[slot->hC0++] = slot->w6C + 2;
-    text = slot->w44;
+    text_base = slot->w44;
     /* codegen: slot->w6C is read again at each use; a local caching it differs by 15 differing lines (136 -> 116 B) */
-    if (text != 0) {
-        target = text + *PS1_P(u16, text + PS1_P(u8, slot->w6C)[1] * 2);
+    if (text_base != 0) {
+        target = text_base + *PS1_P(u16, text_base + PS1_P(u8, slot->w6C)[1] * 2); /* PS1-layout */
     } else {
-        target = D_8008CACC[PS1_P(u8, slot->w6C)[1]];
+        target = D_8008CACC[PS1_P(u8, slot->w6C)[1]]; /* PS1-layout */
     }
     slot->w6C = target;
     return 1;
 }
 
-/* A MojiDrawFn: the draw-side twin of func_8005497C: pushes the draw position + 2 on the slot's stack (index hBE) and jumps the draw position to the n-th script, n being the byte after the command. */
-void func_80054A04(MojiSlot *slot) {
+/* Draw-side counterpart of Moji_cmd_90_call. Saves the draw return
+ * address on the draw stack, then jumps to the same indexed script. */
+void Moji_draw_90_call(MojiSlot *slot) {
     u32 target;
-    u32 text;
+    u32 text_base;
 
     slot->stack[slot->hBE++] = slot->draw + 2;
-    text = slot->w44;
+    text_base = slot->w44;
     /* codegen: slot->draw is read again at each use; a local caching it differs by 15 lines (128 -> 108 B) */
-    if (text != 0) {
-        target = text + *PS1_P(u16, text + PS1_P(u8, slot->draw)[1] * 2);
+    if (text_base != 0) {
+        target = text_base + *PS1_P(u16, text_base + PS1_P(u8, slot->draw)[1] * 2); /* PS1-layout */
     } else {
-        target = D_8008CACC[PS1_P(u8, slot->draw)[1]];
+        target = D_8008CACC[PS1_P(u8, slot->draw)[1]]; /* PS1-layout */
     }
     slot->draw = target;
 }
@@ -5830,9 +5832,9 @@ s32 Moji_cmd_A7_screen_fx(MojiSlot *slot) {
     return 1;
 }
 
-/* A MojiCmdFn of opcode 0xA8 (entry 0xA8 of D_8008A91C, between Moji_cmd_A7_screen_fx and Moji_cmd_A9_clear_bit16): without flag 0x4000000 the parse position steps by 1 and it returns 1; with it, flag 0x100000 is
- * set and the draw handler D_8008AAC0 holds for the sub-opcode +0x7C is called (as Moji_cmd_84_wait_stop does when its delay is spent), and it returns 0, the window staying on the command. */
-s32 func_80055BB0(MojiSlot *slot) {
+/* While flag 0x04000000 is set, runs the indexed draw handler and
+ * leaves the parse position here. Otherwise advances past the command. */
+s32 Moji_cmd_A8_wait_on_draw_handler(MojiSlot *slot) {
     if (slot->flags & 0x4000000) {
         slot->flags |= 0x100000;
         PS1_FN(MojiDrawFn, D_8008AAC0[slot->endIdx])(slot);
@@ -6211,9 +6213,10 @@ void Moji_draw_E5_short_list_text_request(MojiSlot *slot) {
     slot->draw += 3;
 }
 
-/* A MojiCmdFn of the answer list: stores the byte D_800987F8 in the command's byte +5, picks the entry D_80098830 = the answer D_800BE2F8[D_8009899C + the signed index byte +0x72] (plus 0x20 when
- * D_80098850 is not 0), sets the slot's flags 0x402000, clears the halfword +0xBC, steps the index byte +0x72 and the parse position (+0x6C) by 3. Returns 1. */
-s32 func_80056778(MojiSlot *slot) {
+/* Reads the next answer in the scrolling list, using the scroll offset and
+ * the current row index. Saves the previous answer in command byte 5,
+ * resets the repeat counter and advances the row and parse position. */
+s32 Moji_cmd_B7_read_scroll_choice(MojiSlot *slot) {
     u8 *script = PS1_P(u8, slot->w6C);
 
     script[5] = D_800987F8; /* PS1-layout: the command's parameter bytes (+1..+5) */
@@ -7987,19 +7990,19 @@ s32 Moji_cmd_E9_number_entry(MojiSlot *slot) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_cmd_E9_number_entry);
 #endif
 
-/* A MojiCmdFn, the jump on the fade level: [cmd, lo, hi, entry in range, entry out of range]. The entry is the byte at +3 when the fade level D_800C1B70 lies in lo..hi (the bytes at +1 and +2),
- * else the byte at +4; 0xFF steps the parse position (+0x6C) past the 5 bytes. Any other entry is stored in the halfword +0xC2 and selects the entry-th offset of the halfword table at the window's
- * text start (+0x44); that address becomes the text start (+0x48) and the parse position (Moji_cmd_BF_jump's jump). Returns 1. */
-s32 func_8005A598(MojiSlot *slot) {
+/* Picks a script entry using the command's inclusive fade-level range.
+ * 0xFF skips the five bytes. Other values select a text entry and
+ * reset the parse and current text positions to its start. */
+s32 Moji_cmd_EB_jump_by_fade_level(MojiSlot *slot) {
     u8 *script = PS1_P(u8, slot->w6C);
-    s32 lvl = (s16)D_800C1B70[0];
+    s32 fade_level = (s16)D_800C1B70[0];
     u8 entry; /* codegen: as a u32 or s32 local the byte mask goes (11 differing lines, 156 -> 152 B) */
     s32 text_base, text_pos;
 
-    if (lvl >= script[1] && script[2] >= lvl) { /* PS1-layout: the command's parameter bytes (+1..+4) */
+    if (fade_level >= script[1] && script[2] >= fade_level) { /* PS1-layout: the command's parameter bytes (+1..+4) */
         entry = script[3]; /* PS1-layout */
     } else {
-        entry = PS1_P(u8, slot->w6C)[4];
+        entry = PS1_P(u8, slot->w6C)[4]; /* PS1-layout */
     }
     if (entry == 0xFF) {
         slot->w6C = slot->w6C + 5;
