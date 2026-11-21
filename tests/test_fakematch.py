@@ -1286,3 +1286,133 @@ def test_sym_rerename_without_the_symbol_proof_is_refused(tmp_path, case):
     _commit(tmp_path, "[st05] tidy" if case == "not_sym" else "[sym] re-rename")
     r = _range(tmp_path)
     assert r.returncode == 1 and "body differs" in r.stdout and "Stage_pos" in r.stdout, r.stdout
+
+
+# m7-fmscope1: history and name lookups are keyed by the unit's scope (overlay, main, logo). Stage overlays share load addresses,
+# so another overlay's function at the same address (or a name it already has) neither proves nor breaks a check.
+HIT_DECL = "s8 {callee}(void *rec);\n"
+HIT_BODY = "void func_8010EB74(void *rec) {\n    s8 verdict;\n    verdict = {callee}(rec);\n    if (verdict != 0) {\n        return;\n    }\n}\n"
+
+
+def _hit(callee, decl=None):
+    return HIT_DECL.format(callee=decl or callee), HIT_BODY.replace("{callee}", callee)
+
+
+def _scoped_repo(tmp_path, files, rows, symbols=None):
+    """A repo whose `files` {path: text} are committed as 'functional', registry rows `rows`, symbol files {overlay: [(n, a)]}."""
+    (tmp_path / "src/pc/functest").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "src/pc/functest/main.c").write_text("} tests[] = {\n" + "".join(f'    {{"{r}", t}},\n' for r in rows))
+    _write(tmp_path, files, symbols)
+    git(tmp_path, "init", "-q")
+    _commit(tmp_path, "functional")
+
+
+def _write(tmp_path, files, symbols=None):
+    for path, text in files.items():
+        (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / path).write_text(text)
+    for ovl, syms in (symbols or {}).items():
+        (tmp_path / "config").mkdir(exist_ok=True)
+        (tmp_path / f"config/symbols.us.ovl.{ovl}.txt").write_text("".join(f"{n} = 0x{a:08X}; // type:func\n" for n, a in syms))
+
+
+def _callee_case(tmp_path, new_decl, new_body, symbols):
+    """st1a's FAKEMATCH func_8010EB74 calls func_8010FB10; st09 already has a Stg_enemy_hit_step (another address) and st02 its own
+    func_8010FB10 (the same address). A later [sym] commit renames st1a's callee: the result of --check --range over the history."""
+    st1a, st09, st02 = "src/ovl/st1a/text.c", "src/ovl/st09/text.c", "src/ovl/st02/text.c"
+    decl, body = _hit("func_8010FB10")
+    others = {st09: "s8 Stg_enemy_hit_step(void *rec) {\n    return 0;\n}\n",
+              st02: "s8 func_8010FB10(void *rec) {\n    return 1;\n}\n"}
+    syms = {"st09": [("Stg_enemy_hit_step", 0x8010F8E8)]}
+    _scoped_repo(tmp_path, {st1a: decl + WRAP.format(body=body, name="func_8010EB74"), **others}, ["st1a_func_8010EB74"], syms)
+    _write(tmp_path, {st1a: decl + MARK + body})
+    _commit(tmp_path, "[st1a] promote")
+    assert _range(tmp_path).returncode == 0, _range(tmp_path).stdout
+    _write(tmp_path, {st1a: new_decl + MARK + new_body}, {**syms, "st1a": symbols})
+    _commit(tmp_path, "[sym] st1a func_8010FB10 -> Stg_enemy_hit_step")
+    return _check(tmp_path, "--range", "HEAD~2")
+
+
+def test_scoped_same_address_callee_rename_is_accepted(tmp_path):
+    # lane3 m7-stgfn2 review P3: st09's own Stg_enemy_hit_step and st02's func_8010FB10 are other symbols, not this overlay's
+    decl, body = _hit("Stg_enemy_hit_step")
+    r = _callee_case(tmp_path, decl, body, [("Stg_enemy_hit_step", 0x8010FB10)])
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+@pytest.mark.parametrize("case", ["moved_address", "old_declaration_kept"])
+def test_scoped_callee_rename_negatives(tmp_path, case):
+    decl, body = _hit("Stg_enemy_hit_step")
+    symbols = [("Stg_enemy_hit_step", 0x8010FB10)]
+    if case == "moved_address":
+        symbols = [("Stg_enemy_hit_step", 0x80110000)]      # the call now goes to another address of st1a: no rename
+    else:
+        decl = HIT_DECL.format(callee="func_8010FB10") + decl   # the old forward declaration stays: the symbol was not renamed
+    r = _callee_case(tmp_path, decl, body, symbols)
+    assert r.returncode == 1 and "func_8010EB74: FAKEMATCH body differs" in r.stdout and "func_8010FB10" in r.stdout, r.stdout
+
+
+TWIN = "void func_80101420(void *rec) {\n    func_80042314(rec);\n}\n"
+TWIN_DECL = "void func_80042314(void *rec);\n"
+
+
+def _twins(tmp_path):
+    """st02 and st05 each with a FAKEMATCH func_80101420 (the same address in two overlays), promoted in one commit."""
+    files = {f"src/ovl/{o}/text.c": TWIN_DECL + WRAP.format(body=TWIN, name="func_80101420") for o in ("st02", "st05")}
+    _scoped_repo(tmp_path, files, ["st02_func_80101420", "st05_func_80101420", "st05_Title_finish_player_handoff"])
+    _write(tmp_path, {p: TWIN_DECL + MARK + TWIN for p in files})
+    _commit(tmp_path, "[stage] promote")
+
+
+def test_scoped_rename_in_one_overlay_checks_against_its_own_history(tmp_path):
+    # lane1 m7-stgsingle6: the st05 rename was refused because st02 still had func_80101420
+    _twins(tmp_path)
+    st05 = TWIN_DECL + MARK + TWIN.replace("func_80101420", "Title_finish_player_handoff")
+    _write(tmp_path, {"src/ovl/st05/text.c": st05}, {"st05": [("Title_finish_player_handoff", 0x80101420)]})
+    _commit(tmp_path, "[sym] st05 func_80101420 -> Title_finish_player_handoff")
+    r = _check(tmp_path, "--range", "HEAD~2")
+    assert r.returncode == 0, r.stdout + r.stderr
+    # an edit of st02's twin is st02's finding alone; st05's renamed twin stays clean (the two histories never mix)
+    _write(tmp_path, {"src/ovl/st02/text.c": TWIN_DECL + MARK + TWIN.replace("(rec);\n}", "(0);\n}")})
+    _commit(tmp_path, "[st02] edit")
+    r = _check(tmp_path, "--range", "HEAD~3")
+    found = [ln for ln in r.stdout.splitlines() if "FAKEMATCH body differs" in ln]
+    assert r.returncode == 1 and len(found) == 1 and found[0].startswith("src/ovl/st02/text.c: func_80101420:"), r.stdout
+
+
+def test_scoped_rename_is_not_proven_by_another_overlays_symbols(tmp_path):
+    # the new name's symbol row in st02 says nothing about st05; with the address in st05's own file the rename stands
+    _twins(tmp_path)
+    st05 = TWIN_DECL + MARK + TWIN.replace("func_80101420", "Title_finish_player_handoff")
+    _write(tmp_path, {"src/ovl/st05/text.c": st05}, {"st02": [("Title_finish_player_handoff", 0x80101500)]})
+    _commit(tmp_path, "[sym] st05 rename")
+    assert _check(tmp_path, "--range", "HEAD~2").returncode == 0
+    assert fakematch.symbol_address("func_80101420", {}) == {0x80101420}
+    assert fakematch.scope_of("src/ovl/st05/text.c") == "ovl/st05" and fakematch.scope_of("src/main/game.c") == "main"
+
+
+def test_scoped_callee_rename_into_another_unit_address_is_refused(tmp_path):
+    # the twin's callee renamed to a name st05 itself has at another address: a call moved, not a rename
+    _twins(tmp_path)
+    _write(tmp_path, {"src/ovl/st05/text.c": TWIN_DECL.replace("func_80042314", "Stg_step") + MARK +
+                      TWIN.replace("func_80042314", "Stg_step")}, {"st05": [("Stg_step", 0x80042318)]})
+    _commit(tmp_path, "[sym] st05 callee")
+    r = _check(tmp_path, "--range", "HEAD~2")
+    assert r.returncode == 1 and "src/ovl/st05/text.c: func_80101420: FAKEMATCH body differs" in r.stdout, r.stdout
+
+
+def test_scoped_own_name_given_and_given_back_in_sym_commits(tmp_path):
+    # st17 func_80108040: named in one [sym] commit, the default name restored in a later one; the body is the promoted one
+    _twins(tmp_path)
+    named = TWIN_DECL + MARK + TWIN.replace("func_80101420", "Title_finish_player_handoff")
+    _write(tmp_path, {"src/ovl/st05/text.c": named}, {"st05": [("Title_finish_player_handoff", 0x80101420)]})
+    _commit(tmp_path, "[sym] st05 name")
+    _write(tmp_path, {"src/ovl/st05/text.c": TWIN_DECL + MARK + TWIN}, {"st05": []})
+    _commit(tmp_path, "[sym] st05 name back")
+    r = _check(tmp_path, "--range", "HEAD~3")
+    assert r.returncode == 0, r.stdout + r.stderr
+    # a body edit after the round trip is still a finding
+    _write(tmp_path, {"src/ovl/st05/text.c": TWIN_DECL + MARK + TWIN.replace("(rec);\n}", "(0);\n}")})
+    _commit(tmp_path, "[st05] edit")
+    r = _check(tmp_path, "--range", "HEAD~4")
+    assert r.returncode == 1 and "src/ovl/st05/text.c: func_80101420: FAKEMATCH body differs" in r.stdout, r.stdout

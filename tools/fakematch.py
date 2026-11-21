@@ -32,6 +32,10 @@ checked against the promoted body in either path. A later `[sym]` commit's consi
 Ruling 18 (user 2026-11-21 02:20, #18; rulings 8/9 extended): such a rename may also re-rename an already-named global or function
 when config/symbols shows the same address under both names (the old name before the commit, the new name after it, the old row
 gone); PS1 bytes are unchanged and the function stays FAKEMATCH. A non-default name without that symbol proof stays a change.
+Every name and address lookup is keyed by the unit's scope (m7-fmscope1: src/ovl/<overlay>/, src/main, src/logo; an overlay
+also sees main): its own symbol file and main's, declarations in its own sources and the headers it sees, file moves within the
+scope; stage overlays share addresses, so another overlay's function never proves or breaks a rename. A [sym] callee rename must
+keep the call's address in that scope (a default name spells it); the function's own [sym] names stand for its final name.
 A changed declaration or statement, a promotion straight from INCLUDE_ASM and a lineage
 that cannot be traced through a parent are findings. A post-promotion swap of PC-side macros is allowed when the PS1
 preprocessor emits identical function tokens before and after the swap (user 2026-11-19). A shared-header rename may also account
@@ -850,38 +854,108 @@ def file_scope_names(text):
     return out | {n for _, n in asm_names(text or "")}
 
 
+def scope_of(path):
+    """The link scope of a source path (m7-fmscope1): `ovl/<overlay>` for src/ovl/<overlay>/..., `main` for src/main, `logo` for
+    src/logo, else None. Stage overlays share load addresses, so a name or an address means one symbol only within its scope."""
+    p = os.path.normpath(path or "")
+    m = re.match(r"src/ovl/([^/]+)/", p)
+    if m:
+        return f"ovl/{m.group(1)}"
+    m = re.match(r"src/(main|logo)/", p)
+    return m.group(1) if m else None
+
+
+def _visible_scopes(scope):
+    """The scopes whose symbols a unit of `scope` links against: its own, plus main for an overlay or logo; None (no scope known)
+    sees every scope."""
+    if scope is None:
+        return None
+    return {scope, "main"}
+
+
+def _sees_source(scope, path):
+    """A source file `path` belongs to a scope `scope` links against."""
+    vis = _visible_scopes(scope)
+    return vis is None or scope_of(path) in vis
+
+
+def _scope_includes(rev, scope, header):
+    """`header` (a path under include/ovl/) is #included by a source file of `scope` at `rev` (directly, or through one more
+    include/ovl/ header): an overlay's own header declares that overlay's symbols, which another overlay never sees."""
+    base = os.path.basename(header)
+    pat = r"^[ \t]*#[ \t]*include[ \t]*[\"<][^\">]*\b" + re.escape(base) + r"[\">]"
+    hits = git_lines("grep", "-l", "-E", "-e", pat, rev, "--", f"src/{scope}", "include/ovl")
+    for h in hits:
+        q = h.split(":", 1)[1]
+        if scope_of(q) == scope:
+            return True
+        if q.startswith("include/ovl/") and q != header and _scope_includes(rev, scope, q):
+            return True
+    return False
+
+
 def declared_at(rev, path, text, name):
-    """`name` is a file-scope symbol at `rev`: in `path` (whose text is `text`) or in any other source file or header there."""
+    """`name` is a file-scope symbol at `rev` in `path`'s link scope (m7-fmscope1): in `path` (whose text is `text`), in another
+    source file of its scope or of main (for an overlay or logo), or in a header that scope sees (include/, but an include/ovl/
+    header only when the scope includes it). A same-name or same-address symbol of another overlay is a different symbol."""
     if name in file_scope_names(text):
         return True
+    scope = scope_of(path)
     for h in git_lines("grep", "-l", "-w", "-e", name, rev, "--", *SOURCE_DIRS, "include"):
         q = h.split(":", 1)[1]
-        if q != path and name in file_scope_names(git_show(rev, q)):
+        if q == path:
+            continue
+        if q.startswith("include/"):
+            if scope and scope.startswith("ovl/") and q.startswith("include/ovl/") and not _scope_includes(rev, scope, q):
+                continue
+        elif not _sees_source(scope, q):
+            continue
+        if name in file_scope_names(git_show(rev, q)):
             return True
     return False
 
 
 SYMBOL_LINE_RE = re.compile(r"^\s*(\w+)\s*=\s*(0x[0-9A-Fa-f]+)\s*;", re.M)
+SYMBOL_FILE_RE = re.compile(r"config/symbols\.us\.(?:ovl\.(\w+)|(main|logo))\.txt")
 
 
 @functools.lru_cache(maxsize=256)
-def symbol_addresses(rev):
-    """{name: {address, ...}} of the game symbol files (config/symbols.us.*.txt, not the psyq ones) at `rev`."""
+def symbol_addresses(rev, scope=None):
+    """{name: {address, ...}} of the game symbol files (config/symbols.us.*.txt, not the psyq ones) at `rev`: with `scope`, only the
+    files that scope links against (its overlay's own file and main's, m7-fmscope1), else every file."""
+    vis = _visible_scopes(scope)
     out = {}
     for path in git_lines("ls-tree", "--name-only", rev, "config/"):
-        if re.fullmatch(r"config/symbols\.us\.[\w.]+\.txt", path) and not path.endswith(".psyq.txt"):
-            for name, addr in SYMBOL_LINE_RE.findall(git_show(rev, path) or ""):
-                out.setdefault(name, set()).add(int(addr, 16))
+        m = SYMBOL_FILE_RE.fullmatch(path)
+        if not m:
+            continue
+        if vis is not None and (f"ovl/{m.group(1)}" if m.group(1) else m.group(2)) not in vis:
+            continue
+        for name, addr in SYMBOL_LINE_RE.findall(git_show(rev, path) or ""):
+            out.setdefault(name, set()).add(int(addr, 16))
     return out
 
 
-def symbol_rename(parent, commit):
+ADDRESS_NAME_RE = re.compile(r"^(?:func|D)_([0-9A-Fa-f]{8})$")
+
+
+def symbol_address(name, symbols):
+    """The address set of `name`: its symbol rows, else the address a default `func_XXXXXXXX` / `D_XXXXXXXX` name spells, else None."""
+    if symbols.get(name):
+        return symbols[name]
+    m = ADDRESS_NAME_RE.match(name)
+    return {int(m.group(1), 16)} if m else None
+
+
+def symbol_rename(parent, commit, scope=None):
     """The ruling 18 test (user 2026-11-21 02:20, #18; extends rulings 8/9): `renamable(old, new)` for an identifier-only re-rename
     of an already-named global or function. config/symbols must show the same address under both names: `old` at `parent` (the
     revision the walk compares from, the promoted body or a later one) and `new` at `commit`, `old` gone from `commit`'s symbols
-    and `new` absent from `parent`'s. Anything else (a name without a symbol row, a moved address, a name kept) stays a change."""
+    and `new` absent from `parent`'s. Anything else (a name without a symbol row, a moved address, a name kept) stays a change.
+    The symbols are those of the unit's scope (m7-fmscope1): another overlay's row at the same address or under the same name
+    neither proves nor breaks it."""
     def renamable(old, new):
-        before, after = symbol_addresses(parent), symbol_addresses(commit)
+        before, after = symbol_addresses(parent, scope), symbol_addresses(commit, scope)
         a, b = before.get(old), after.get(new)
         return bool(a) and a == b and old not in after and new not in before
     return renamable
@@ -895,10 +969,15 @@ def sym_renames(subject, old_def, new_def, old_text, new_text, old_path, new_pat
     comparison)."""
     if old_def == new_def or not subject.startswith("[sym]"):
         return {}
-    m = rename_map(old_def, new_def, symbol_rename(parent, commit))
+    scope = scope_of(new_path)
+    m = rename_map(old_def, new_def, symbol_rename(parent, commit, scope))
     if m is None or any(DEFAULT_NAME_RE.match(v) for v in m.values()):
         return {}
+    before, after = symbol_addresses(parent, scope), symbol_addresses(commit, scope)
     for a, b in m.items():
+        was, now = symbol_address(a, before), after.get(b)
+        if was and now and was != now:
+            return {}           # m7-fmscope1: the new name is another address of the unit's scope: a call moved, not a rename
         if declared_at(parent, old_path, old_text, b):
             return {}           # the new name stood for a symbol already: a swap, not a rename
         if declared_at(parent, old_path, old_text, a) and declared_at(commit, new_path, new_text, a):
@@ -1779,10 +1858,12 @@ def is_ancestor(before, after):
     return subprocess.run(["git", "merge-base", "--is-ancestor", before, after]).returncode == 0
 
 
-def promotion_finding(func, final, c, opath, old, old_def, changes, name, promoted, edited, notices):
+def promotion_finding(func, final, c, opath, old, old_def, changes, name, promoted, edited, notices, own=()):
     """Compare the FUNCTIONAL definition at c's parent with the promotion at c.
     An edited marker permits changes in c. After c, the promoted definition must remain identical
-    with the later [sym] renames applied oldest first."""
+    with the later [sym] renames applied oldest first. `own`: the names the function itself had after the promotion through a
+    [sym] commit's rename (the walk follows them by place); each stands for `func`, its final name (m7-fmscope1: a name given and
+    later given back, as st17 func_80108040's, is no change)."""
     where = f"{opath} at {c[:12]}^" + (f", then named {old}" if old != func else "")
     if old_def is None:
         return [f"{func}: FAKEMATCH promoted from INCLUDE_ASM ({where}; promoted in {c[:12]}): a FAKEMATCH requires a FUNCTIONAL body"]
@@ -1799,6 +1880,8 @@ def promotion_finding(func, final, c, opath, old, old_def, changes, name, promot
         if rewrite and want == rewrite[0]:
             _, want, note = rewrite
             accepted.append(f"{func}: {note}")
+    if own:
+        want = [(k, func if (k == "id" and t in own) else t) for k, t in want]
     if want == final:
         if notices is not None:
             notices.extend(accepted)
@@ -1818,7 +1901,7 @@ def body_findings(path, func, text, rev, hops=8, notices=None, base=None):
     cur = pick_definition(definitions(text), func)
     if cur is None:
         return []
-    final, name, changes = cur[0], func, []
+    final, name, changes, own = cur[0], func, [], set()
     edited = edited_marker(text, func)
     for _ in range(hops):
         graph = file_graph(rev, path)
@@ -1844,7 +1927,9 @@ def body_findings(path, func, text, rev, hops=8, notices=None, base=None):
             p, (old, old_def, old_marked), old_text = chosen
             if not old_marked:
                 return promotion_finding(func, final, c, path, old, old_def, changes, name, d[0],
-                                         edited and edited_marker(text_c, name), notices)
+                                         edited and edited_marker(text_c, name), notices, own)
+            if old != name and subject.startswith("[sym]"):
+                own |= {old, name}
             changes.append(body_change(subject, old_def, d[0], old_text, text_c, path, path, p, c, old, name, base))
             name, c = old, p
         if c is None:
@@ -1856,6 +1941,8 @@ def body_findings(path, func, text, rev, hops=8, notices=None, base=None):
         cands = [ln.split("\t")[1] for ln in git_lines("diff", "--name-status", "-M", "-C", parent[0], c, "--", *SOURCE_DIRS)
                  if ln[:1] in "RC" and ln.split("\t")[-1] == path]
         cands += [h.split(":", 1)[1] for h in git_lines("grep", "-l", "-w", "-e", name, parent[0], "--", *SOURCE_DIRS)]
+        # m7-fmscope1: a function moves only within its scope; another overlay's same-name function (same address) is no source
+        cands = [q for q in cands if scope_of(q) == scope_of(path)]
         found = None
         for q in cands:
             if q.endswith(".c") and q != path:
@@ -1869,7 +1956,9 @@ def body_findings(path, func, text, rev, hops=8, notices=None, base=None):
         q, (old, old_def, old_marked) = found
         if not old_marked:
             return promotion_finding(func, final, c, q, old, old_def, changes, name, d[0],
-                                     edited and edited_marker(text_c, name), notices)
+                                     edited and edited_marker(text_c, name), notices, own)
+        if old != name and graph[c][1].startswith("[sym]"):
+            own |= {old, name}
         changes.append(body_change(graph[c][1], old_def, d[0], git_show(parent[0], q), text_c, q, path,
                                    parent[0], c, old, name, base))
         rev, path, name = parent[0], q, old
