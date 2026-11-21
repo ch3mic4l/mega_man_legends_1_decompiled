@@ -671,7 +671,7 @@ for the current release criteria.
    P-S53 replaces the active road-card producer and both phase-one Woods files with the earned shop loadout. Only the historical 0x604 downstream producer still needs the forged card; see [P-S53](pc-playthrough-segroute53.md).
    *Route:* `config/pc_play_cityhall_raid.press` (row 34) continues row 33's forged card past the mission's end: area 1 door 3 into
    stage 6 area 2 (st06 `func_801009AC`: flag 0x620, scene 0xF). The raid is seven pool records (`D_8009F108`; st06's slot table
-   `D_8012BAAC`, group step `func_801197D0`): three of selector 0x23 (life 576) and four of 0x20 (life 768), no HUD bar, hunted with
+   `D_8012BAAC`, group step `Stg_step_city_hall_linked_slots`): three of selector 0x23 (life 576) and four of 0x20 (life 768), no HUD bar, hunted with
    `walk --foe-sel 0x20,0x23` and KITE (`near` 400, `far` 1200, `strafe` LEFT; two legs, as scene 0xF moves the player at 16042),
    no damage taken. 300 passes after the last slot (`func_80119AF8`) flag 0x628, then message 0x626 and the HUD boss (life 2496,
    not a pool record), won by a second walk (KITE `near` 900, `far` 2500, `strafe` LEFT; hp 31 to 11). Its last state
@@ -679,7 +679,7 @@ for the current release criteria.
    (area 4), whose finish (`func_80105D20`) sets 0x2C, clears 0x7E0 and raises the pending chapter to 1 (gdb on the file).
    The raid's countdown (`func_8011B444`, the least of seven map cells) reached 0 at 19853, before the slots were down, so
    0x625 and 0x629 are set; the game goes on. A faster clear that avoids 0x629 is not tried.
-   *PC fix:* the first robot's death crashed `pc_game` (SIGSEGV in `func_801197D0`): a released slot with no peer has link word 0,
+   *PC fix:* the first robot's death crashed `pc_game` (SIGSEGV in `Stg_step_city_hall_linked_slots`): a released slot with no peer has link word 0,
    and the original clears `peer + 0x328` with no null test (low RAM 0x328 on the PS1). The peer now goes through `PS1_P_LOW`
    (`bdd9dcca5`); the route crosses the site at 16684 and on.
    *Redux, same card and file* (`jev_run.run_probe` replay with `~/MML1/bin/pcsx-redux`, 25-pass samples 13,000-38,500): equal to
@@ -1076,7 +1076,7 @@ no boss), so the gauge break itself is PC-only evidence; the one-frame start off
 (parameter byte 0xB = 255 per hit; the 0x4000 path's byte 0xF is 0). 0x400 is set by state 1 of handler 5 (`func_8010DAA8`), which
 the boss enters from f09 = 3 when its f0F has bit 4. That bit is set by a Servbot (st0a `func_80104030`, handlers `D_8011597C`) that
 spawns on the boss carrying a bomb (f328 0x20): when it is hit (`func_8010490C`: hit mask 0x38000000 with f328 mask 8, enough to
-reach its kind row's byte 0x29) its deliver handler `func_80104740` drops the bomb into the boss. A gdb injection (diagnostic only:
+reach its kind row's byte 0x29) its hit reaction `Stg_step_servbot_hit_reaction` drops the bomb into the boss. A gdb injection (diagnostic only:
 0x08000040 into the first Servbot's hit word at vbl 15627) confirms it: deliver at 15641, handler 5 at 15913, life 1536 → 1281 at
 15985; about 7 such hits empty it. Buster shots carry 0x08000000 (`func_80043E78`), so a buster hit on a Servbot counts, but on the
 routes tried no shot reached one: they spawn at y about -740, 200 units from the boss's centre, and buster shots home vertically only
@@ -1122,7 +1122,7 @@ x800..x900, f1/f2, t1/t2).
    f09 2, group +0x328 = 0x2E: hit checks on (4), damage counts (8), bomb carried (0x20)), measured at 8144/8558/8906/9256...
 2. The Servbot (`func_801043F8`) walks 10 frames on the hull top (y -740), turns to the player, waits 15 frames and throws
    (0x20 clears) about 28..30 frames after the spawn, then walks back and leaves. The thrown bomb hits the player (hp 53 -> 35).
-3. f0F bit 4 has exactly one writer: state 2 of the deliver handler `func_80104740`, reached through `func_8010490C` when the
+3. f0F bit 4 has exactly one writer: state 2 of `Stg_step_servbot_hit_reaction`, reached through `func_8010490C` when the
    Servbot's hit word +0x33C has a bit of 0x38000000 while f328 has 8, and only if the bomb is still carried (0x20). The
    accumulated +0x332 must reach the kind row's byte 0x29 (30; it counts down 1 per frame) unless the word has 0x20000000.
    Buster shots carry 0x08000000 (`func_80043E78`), mine explosions 0x10000000 (`StgFx_step_effect`), and only `StgFx_step_effect`'s
@@ -1685,8 +1685,8 @@ inputs; the crystal and the X Buster are late.)
 - **Prism Crystal 0x56B, the museum's opening.** Stage 8's install (st08 `func_80100578`) writes the lock slots `D_80113128`
   (1, 4, 3, 2, 5, 7) from `D_80113130[chapter]`: every chapter's entry locks slot 4, the museum door (stage 8 door 4), and then
   `Sce_flag_test(0x37)` clears it (`func_8001E460(4, 0, 0)`). Flag 0x37 is set by the painter girl's scene (st08 `func_80102A24`
-  case 1, which also takes the Lipstick 0x549 and places the player at (-1300, 1682)); her talk handler `func_80108180` plays it
-  when 0x549 is held, else message 0x1A once 0x36 is set. The chain: her talk (`st08_00.msg` 0x19 sets 0x36), the Market's clothes
+  case 1, which also takes the Lipstick 0x549 and places the player at (-1300, 1682)); her talk handler `Stg_step_painter_talk` shows message 0x1A while 0x36 is set.
+  Otherwise, it starts the scene when the player holds the Lipstick. The chain: her talk (`st08_00.msg` 0x19 sets 0x36), the Market's clothes
   shop (stage 4 area 3; `ST04_03.MSG` entry 1 tests 0x36 and goes to entry 5, the red lipstick offer; entry 7 clears 0x36 and
   gives 0x549), back to her. No chapter gate: it opens at chapter 2.
 - **By inputs:** release-check `museum-open` (`config/pc_play_museum_open.press`, from the earned `card-forest-entrance`):

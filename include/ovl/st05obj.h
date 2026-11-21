@@ -71,7 +71,7 @@ PS1_LAYOUT(St05P16, 16);
 typedef struct {
     u16 flags;      /* 0x00 */
     u16 f2;         /* 0x02: a random number each frame */
-    union { u32 w; s16 h; s16 hs[2]; } f4; /* 0x04: cleared as a word by func_80111CEC, a countdown halfword in func_8011366C and Stg_turn_shoot_substate (hs[1], +6, is a second counter set to 0x5A there) */
+    union { u32 w; s16 h; s16 hs[2]; } f4; /* 0x04: cleared as a word by St05_init_near_object_with_companion, a countdown halfword in func_8011366C and Stg_turn_shoot_substate (hs[1], +6, is a second counter set to 0x5A there) */
     u16 f8;         /* 0x08: or-ed into the shadow record's word g */
     s16 fA;         /* 0x0A: a counter that counts down */
     St05P8 pos;     /* 0x0C */
@@ -83,7 +83,7 @@ typedef struct {
     s16 f3A;        /* 0x3A: 3 or 5, the index of the vector at +0x180 (+0x198 / +0x1A8) that Stg_turn_shoot_substate turns toward the player */
     u32 f3C;        /* 0x3C, the address of f40 */
     u16 f40[2];     /* 0x40 */
-    u32 f44;        /* 0x44, address of the companion object made by func_80111CEC (PS1_P) */
+    u32 f44;        /* 0x44, address of the companion object made by St05_init_near_object_with_companion (PS1_P) */
     s32 f48;        /* 0x48 */
     u32 f4C;        /* 0x4C */
     u32 f50;        /* 0x50 */

@@ -951,8 +951,8 @@ void Stg_step_servbot_bomb_throw(StgRec *servbot) {
     }
 }
 
-/* Plays the Servbot's hit and recovery animations and backs away. Releases the linked child when
- * present, then signals the linked actor that the reaction is complete. */
+/* Plays the Servbot's hit animations and backs away. If it is still carrying a bomb, delivers
+ * it and signals the boss. Signals the end of the hit reaction after retreating. */
 void Stg_step_servbot_hit_reaction(StgRec *rec) {
     switch (rec->state) {
     case 0:

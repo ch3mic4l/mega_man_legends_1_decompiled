@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_step_trial_thrown_object` of the st08 overlay (src/ovl/st08/text_8010B248.c; the C symbol of the PC build is st08__Stg_step_trial_thrown_object), 928 bytes. The per-frame
+/* Equivalence test of the MATCHING `Stg_step_trial_thrown_object` of the st08 overlay (src/ovl/st08/text_8010B248.c; the C symbol of the PC build is st08__Stg_step_trial_thrown_object), 928 bytes. The per-frame
  * step of a stage projectile: record s0 = arg0, object s1 = arg1. The asm, in order:
  *   1: the 8 bytes +0x14 to +0x2C, the 16 bytes +0x1C to +0x34, the 8 bytes +0x54 to +0x5C.
  *   2: if (s8)+0xE != 0 and the u16 at scratchpad +2 & 3 == 0: byte +3 += 1; if f0C * 4 + 3 < byte +3: byte +3 = f0C * 4, byte +0xE = 0; func_8002F9C4(rec, rec + 3).

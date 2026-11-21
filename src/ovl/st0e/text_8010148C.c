@@ -3914,7 +3914,7 @@ void func_80108D30(StgRec *rec) {
 }
 
 /* Updates and draws the Cardon prompt until its interaction latch is set. The interaction sets
- * the selector flag and starts the first unused Moji scene from 0xB–0xD. */
+ * the selected key flag and starts the first unused Moji scene from 0xB–0xD. */
 void Stg_step_cardon_interaction_prompt(StgRec *rec) {
     u8 *prompt_block;
 

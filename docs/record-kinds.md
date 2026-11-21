@@ -136,7 +136,7 @@ base total. Site sources: caller 525, store 67, hard 5, guard 3, arg 1, unresolv
     st06   f02=0x20|0x23    1 fn    276 B  offs 328      by arg=1     fns Stg_linked_slot_create  mixed Stg_linked_slot_create
     st06   f02=0x23         1 fn   1232 B  offs 328,364  by caller=5  fns Stg_path_mover_step
 
-(the new slot's +0x328 is kind 0x20 from its own `slot->f02 = 0x20`; the owner's is the slot `func_801197D0` passes, which that body
+(the new slot's +0x328 is kind 0x20 from its own `slot->f02 = 0x20`; the owner's is the slot `Stg_step_city_hall_linked_slots` passes, which that body
 both tests against 0x23 and, elsewhere, stores 0x20 into: the lexical resolver keeps both). The resolver is lexical and one-way
 (no data flow): read a line's functions before acting on it.
 

@@ -179,7 +179,7 @@ The exact missing transition is unchanged from P22: while carrier f328 has
 8 and still has bomb bit0x20, its hit word f33C must carry a class bit in
 0x38000000 and enough low-24-bit damage to reach its row threshold30
 (or class0x20000000). `func_8010490C` then selects delivery handler1;
-`func_80104740` sets the boss's f0F bit4 only while the bomb is carried.
+`Stg_step_servbot_hit_reaction` sets the boss's f0F bit4 only while the bomb is carried.
 `func_8010DAA8` / `func_8010C0A0` consume the delivery for255 life damage.
 Seven deliveries are needed from1536. No first delivery was earned here.
 

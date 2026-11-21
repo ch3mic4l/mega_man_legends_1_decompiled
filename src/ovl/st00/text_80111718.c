@@ -1632,7 +1632,7 @@ void func_80113804(StgRec *rec) {
     rec->state++;
 }
 
-/* Advances two model texture quads every third call and moves to the next state after six frames.
+/* Advances two model texture quads every third call and moves to the next state after six texture updates.
  * The signed f0E read and shift by one keep cc1 from spilling the repeated address. */
 void St00_step_model_texture_frames(StgRec *rec) {
     u8 *uv;

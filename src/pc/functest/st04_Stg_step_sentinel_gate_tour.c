@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_step_sentinel_gate_tour` of the st04 overlay (src/ovl/st04/text_801061D8.c; the C symbol of the PC build is st04__Stg_step_sentinel_gate_tour): the asm (552 bytes), step by step.
+/* Equivalence test of the MATCHING `Stg_step_sentinel_gate_tour` of the st04 overlay (src/ovl/st04/text_801061D8.c; the C symbol of the PC build is st04__Stg_step_sentinel_gate_tour): the asm (552 bytes), step by step.
  * s0 = the record, s1 = s0 + 0x348 (the tail); the tables are D_8010CA7C (x), CA7E (z), CA80 (w), CA82 (d): entries of 8 bytes, the index counts entries (index * 4 halfwords).
  *   - state = byte 0xA. 0: state = 1, byte 0xAC = 1, halfword 0x44 = 0x31; i = lhu 0x384; halfword 0x37C = x[i] + ((s16)w[i] >> 1), halfword 0x37E = 0, halfword 0x380 = z[i] + ((s16)d[i] >> 1),
  *     halfword 0x350 = 0; then state 1's body. 1: the body alone. Any other state: nothing happens.
