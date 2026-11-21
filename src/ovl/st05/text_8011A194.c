@@ -7539,7 +7539,7 @@ extern u8 D_80137637[13];
 void Stg_tile_cube_flatten(StgRec *obj) {
     s32 i;
     s32 k; /* the byte offset into the tables, kept as its own counter beside i (stride 4 against 0xC) */
-    /* unused frame slot shared with the sibling functions func_801277A4 (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
+    /* unused frame slot shared with the sibling functions Stg_tile_cube_restore (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* the frame is 0x10 larger than the locals need: unused local kept for the match */
 
     if (obj->f0B != 0) {
@@ -7578,8 +7578,9 @@ void Stg_tile_cube_wait_event_clear(StgRec *obj) {
 }
 
 /* Counts the byte at +0xB up to 0x18 (then the byte at +8 is set to 1): the matrix at +0x18 is scaled on one axis by the count and turned about Y by the byte at +0xC, and the four
- * 12-byte table entries behind +0x44 have the colour bytes of the table at D_80137634 taken off. */
-void func_801277A4(StgRec *obj) {
+ * 12-byte table entries behind +0x44 have the colour bytes of the table at D_80137634 taken off.
+ * Slot 4 of the tile cube's handler table D_80137618: raises the cube back over 24 frames (the reverse of Stg_tile_cube_flatten), then slot 1 again. */
+void Stg_tile_cube_restore(StgRec *obj) {
     s32 i;
     s32 k; /* the byte offset into the tables, kept as its own counter beside i (stride 4 against 0xC) */
     /* unused frame slot shared with the sibling functions Stg_tile_cube_flatten (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */

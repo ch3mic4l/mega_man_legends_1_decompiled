@@ -1584,7 +1584,7 @@ extern u8 D_80114907[16];
 /* When f0B is nonzero: f0B--; the words at 0x1C, 0x24 = 0 and at 0x18, 0x20, 0x28 = 0x1000; the halfword at 0x20 = ((f0B << 12) / 24); RotMatrixY(f0C << 10, the matrix at 0x18). Then for four records (12 bytes apart) starting at the pointer in the word at 0x44: bytes 1, 3, 5, 7 += D_80114904[ix], D_80114905[ix], D_80114906[ix], D_80114907[ix] (ix steps by 4). When f0B is 0: f08++.
  * Slot 2 of the tile cube's handler table D_801148E8: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
 void Stg_tile_cube_flatten(StgRec *obj) {
-    /* unused frame slot shared with the sibling functions func_8010BC54 (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
+    /* unused frame slot shared with the sibling functions Stg_tile_cube_restore (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original frame has these 16 bytes */
     u8 *e;
     s32 cnt;
@@ -1632,8 +1632,9 @@ void Stg_tile_cube_wait_event_clear(StgRec *obj) {
     }
 }
 
-/* Four byte columns of one 4-byte-stride table, each declared at its own address (the original addresses each separately). */
-void func_8010BC54(StgRec *obj) {
+/* Four byte columns of one 4-byte-stride table, each declared at its own address (the original addresses each separately).
+ * Slot 4 of the tile cube's handler table D_801148E8: raises the cube back over 24 frames (the reverse of Stg_tile_cube_flatten), then slot 1 again. */
+void Stg_tile_cube_restore(StgRec *obj) {
     /* unused frame slot shared with the sibling functions Stg_tile_cube_flatten (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original frame has these 16 bytes */
     u8 *e;

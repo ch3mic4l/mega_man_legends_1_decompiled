@@ -468,8 +468,9 @@ void Stg_tile_cube_wait_event_clear(StgRec *obj) {
 
 /* The fade-in twin of func_80108D18: for 24 passes it steps f0B up, rebuilds the scaled Y rotation matrix at +0x18 and darkens the four
  * 12-byte colour entries behind +0x44 by the table's column bytes; once f0B reaches 24 it moves on to state 1.
- * The same function as st04's func_80108EAC (identical asm: tools/families.py). */
-void func_80108888(StgRec *obj) {
+ * The same function as st04's Stg_tile_cube_restore (identical asm: tools/families.py).
+ * Slot 4 of the tile cube's handler table D_8010E14C: raises the cube back over 24 frames (the reverse of Stg_tile_cube_flatten), then slot 1 again. */
+void Stg_tile_cube_restore(StgRec *obj) {
     s32 i;
     s32 tab;
     s32 ent;

@@ -1737,7 +1737,7 @@ void Stg_tile_cube_flatten(StgRec *obj) {
     s32 i;
     s32 tab;
     s32 ent;
-    /* unused frame slot shared with the sibling functions func_80108EAC (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
+    /* unused frame slot shared with the sibling functions Stg_tile_cube_restore (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger */
 
     if (obj->f0B != 0) {
@@ -1782,8 +1782,9 @@ void Stg_tile_cube_wait_event_clear(StgRec *obj) {
 }
 
 /* The fade-in twin of Stg_tile_cube_flatten: for 24 passes it steps f0B up, rebuilds the scaled Y rotation matrix at +0x18 and darkens the four
- * 12-byte colour entries behind +0x44 by the table's column bytes; once f0B reaches 24 it moves on to state 1. */
-void func_80108EAC(StgRec *obj) {
+ * 12-byte colour entries behind +0x44 by the table's column bytes; once f0B reaches 24 it moves on to state 1.
+ * Slot 4 of the tile cube's handler table D_8010CBB8: raises the cube back over 24 frames (the reverse of Stg_tile_cube_flatten), then slot 1 again. */
+void Stg_tile_cube_restore(StgRec *obj) {
     s32 i;
     s32 tab;
     s32 ent;

@@ -1149,7 +1149,7 @@ extern u8 D_8011747C[16];
 void Stg_tile_cube_flatten(StgRec *rec) {
     s32 i;
     u8 *p;
-    /* unused frame slot shared with the sibling functions func_80113188 (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
+    /* unused frame slot shared with the sibling functions Stg_tile_cube_restore (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused frame words: the original frame is 0x30 bytes */
 
     if (rec->f0B != 0) {
@@ -1190,8 +1190,9 @@ void Stg_tile_cube_wait_event_clear(StgRec *rec) {
 
 /* While f0B is below 0x18: f0B++, the matrix at +0x18 is set to the identity words, the halfword at +0x20 = (f0B << 12) / 24, RotMatrixY(f0C << 10) on it; for four
  * 12-byte entries of the table the word at +0x44 points to, bytes 1, 3, 5, 7 each get the next byte of D_8011747C (4 per entry) subtracted (the reverse of
- * Stg_tile_cube_flatten). Otherwise f08 = 1. */
-void func_80113188(StgRec *rec) {
+ * Stg_tile_cube_flatten). Otherwise f08 = 1.
+ * Slot 4 of the tile cube's handler table D_80117460: raises the cube back over 24 frames (the reverse of Stg_tile_cube_flatten), then slot 1 again. */
+void Stg_tile_cube_restore(StgRec *rec) {
     /* unused frame slot shared with the sibling functions Stg_tile_cube_flatten (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original's frame is 0x10 larger */
     s32 i;
