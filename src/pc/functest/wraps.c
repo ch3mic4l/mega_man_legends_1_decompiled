@@ -1136,8 +1136,8 @@ FTG_DR(FTG_ST0E_6E78, st0e__func_80106E78, (u8 * a), (a), a, 0, 0)
 FTG_DR(FTG_ST14_130C, st14__func_8011130C, (u8 * a), (a), a, 0, 0)
 FTG_DR(FTG_ST1A_067C, st1a__func_8012067C, (u8 * a), (a), a, 0, 0)
 /* the 372 B family's loader and row-table maker (st0d_Stg_aim_state_start.c); the row-table maker returns a record pointer, so its double returns the hook's value as a pointer */
-FTG_D(FTG_ST0D_4800, st0d__func_80104800, (u8 * a, u8 * b), (a, b), a, b, 0)
-FTG_D(FTG_ST0B_23C0, st0b__func_801123C0, (u8 * a, u8 * b), (a, b), a, b, 0)
+FTG_D(FTG_ST0D_4800, st0d__Stg_aim_load_path_step, (u8 * a, u8 * b), (a, b), a, b, 0)
+FTG_D(FTG_ST0B_23C0, st0b__Stg_aim_load_path_step, (u8 * a, u8 * b), (a, b), a, b, 0)
 u8 *__real_st0d__Stg_rowtab_create(u8 *owner, s8 count, s32 first);
 u8 *st0d__Stg_rowtab_create(u8 *owner, s8 count, s32 first) {
     return ft_gen_hook != NULL ? (u8 *)(intptr_t)ft_gen_hook(FTG_ST0D_ROWTAB, FTG_ARG(owner), FTG_ARG(count), FTG_ARG(first)) : __real_st0d__Stg_rowtab_create(owner, count, first);

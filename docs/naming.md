@@ -5273,5 +5273,7 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `st0b 0x80112004` | `Stg_aim_state_follow_path` (was `func_80112004`) | func | m7-stgpair2 r1: behaviour: slot 1 of the aim object's state table (st0b D_8011BBA0, st0d D_8010DBE8; slot 0 `Stg_aim_state_start`): counts f04 down to the next path entry (its helper loads the per-step deltas), moves the record and Player_work by an entry's position offset, advances position and heading, and takes hits from the stage health D_800C1B6C (tools/pc/lake_damage.py watches it as the boat) |
+| `st0b 0x80112004` | `Stg_aim_state_follow_path` (was `func_80112004`) | func | m7-stgpair2 r1: behaviour: slot 1 of the aim object's state table (st0b D_8011BBA0, st0d D_8010DBE8; slot 0 `Stg_aim_state_start`): counts f04 down to the next path entry (Stg_aim_load_path_step loads the per-step deltas), moves the record and Player_work by an entry's position offset, advances position and heading, and takes hits from the stage health D_800C1B6C (tools/pc/lake_damage.py watches it as the boat) |
 | `st0d 0x80104444` | `Stg_aim_state_follow_path` (was `func_80104444`) | func | m7-stgpair2 r1: as the st0b row (identical 956 B asm) |
+| `st0b 0x801123C0` | `Stg_aim_load_path_step` (was `func_801123C0`) | func | m7-stgpair2 r1: behaviour: called by `Stg_aim_state_start` and `Stg_aim_state_follow_path` with the aim sub-record: copies the path entry at f2C (frame count, target x/z/angle, link) into f04..f0C and sets the 16.16 per-frame deltas f18/f1C/f24 toward the target over f04 frames |
+| `st0d 0x80104800` | `Stg_aim_load_path_step` (was `func_80104800`) | func | m7-stgpair2 r1: as the st0b row (identical 332 B asm) |

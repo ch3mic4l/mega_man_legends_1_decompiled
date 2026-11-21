@@ -2399,13 +2399,13 @@ PS1_LAYOUT(StgAimRec, 0x30);
 #define HIT_DAMAGE_MASK 0xFFFFFF /* the damage: the low 24 bits of a hit word, not an OT link */
 extern StgAimSrc D_8010DB90[];
 extern s32 D_800B51CC[]; /* Player_work + 0x1C: [0] fix.x, [2] fix.z, [6] fix2.x, [8] fix2.z */
-void func_80104800(StgRec *arg0, StgAimRec *arg1);
+void Stg_aim_load_path_step(StgRec *rec, StgAimRec *aim);
 #ifdef NON_MATCHING
 extern u8 D_8010D7D0[];
 extern u8 D_8010DA34[];
 u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word);
 /* Starts the aim state (state 0): sets mask 6 in f00, runs func_8002F9C4(rec, 0), sets f44 = 0x100, the colour 0x808080, clears f10 f46 f48, and gives
- * the aim record (aim) the start position f44/f48/f56 * 0x10000 and the entry table that f03 picks (1: D_8010D7D0, else D_8010DA34). func_80104800 loads
+ * the aim record (aim) the start position f44/f48/f56 * 0x10000 and the entry table that f03 picks (1: D_8010D7D0, else D_8010DA34). Stg_aim_load_path_step loads
  * the first entry. The two effect slots (func_80031618) get kind 1, f2 0x15, f3 0/1 and the owner's f01, and Stg_rowtab_create makes the row table
  * on the position at +0x14. The state counter f08 advances. */
 void Stg_aim_state_start(StgRec *rec, s32 *sub) {
@@ -2427,7 +2427,7 @@ void Stg_aim_state_start(StgRec *rec, s32 *sub) {
     } else {
         aim->f2C = PS1_A(D_8010DA34);
     }
-    func_80104800(rec, aim);
+    Stg_aim_load_path_step(rec, aim);
     *(u32 *)((u8 *)rec + 0xBC) = 0; /* PS1-layout */
     rec->fC0 = 0;
     rec->fC4 = 0;
@@ -2465,7 +2465,7 @@ void func_800398F8(s32 power, u32 near, u32 far, s16 *pos);
 extern s16 D_800C1B6C;
 extern u16 D_800C1B6E;
 /* State 1 of the aim object (table D_8010DBE8; state 0 Stg_aim_state_start): follows its path table and carries the player.
- * One step of an aim record: the countdown f04 runs out and the record takes the next table entry (its target position and angle: func_80104800 sets
+ * One step of an aim record: the countdown f04 runs out and the record takes the next table entry (its target position and angle: Stg_aim_load_path_step sets
  * the per-step deltas); an entry whose first halfword is set also moves the record and the player by the difference to the entry's position. The
  * deltas then advance the aim position and the record's position and heading, which func_8002FEA4 applies. The record's first step from its start
  * (f09 == 0) near D_8010DC00 starts the table. A hit on either damage word (a 24-bit amount with a hit flag in 0x1C000000) takes the larger from the
@@ -2518,7 +2518,7 @@ void Stg_aim_state_follow_path(StgRec *rec, s32 *sub) {
             func_80030150(PS1_P(StgMoveArr, PS1_A(D_800B51CC) - STG_OFF(StgMoveArr, fix))->fix2.values, PS1_P(StgMoveArr, PS1_A(D_800B51CC) - STG_OFF(StgMoveArr, fix))->pos2.values);
             aim->f2C += 0xC;
         }
-        func_80104800(rec, aim);
+        Stg_aim_load_path_step(rec, aim);
     }
     aim->f10 += aim->f18;
     rec->f44 = aim->f10 >> 16;
@@ -2533,7 +2533,7 @@ void Stg_aim_state_follow_path(StgRec *rec, s32 *sub) {
         if (first->f00 != 0) {
             aim->f04 = D_8010DB98;
         } else {
-            func_80104800(rec, aim);
+            Stg_aim_load_path_step(rec, aim);
         }
         rec->f09++;
     }
@@ -2560,12 +2560,10 @@ void Stg_aim_state_follow_path(StgRec *rec, s32 *sub) {
     }
 }
 
-/* Reads the entry at the address in aim->f2C and copies its f08, f02, f04, f06 and f0A halfwords
- * into aim->f04, f06, f08, f0A and f0C. Then aim->f18 = ((f06 - rec->f44) << 16) / (s16)f04 and
- * aim->f1C = ((f08 - rec->f48) << 16) / (s16)f04. With a = (f0A - rec->f56) & 0xFFF, it subtracts
- * 0x1000 from a when a >= 0x801 and then, when a < -0x800, sets a = 0x1000 - a; aim->f24 = (a <<
- * 16) / (s16)f04. */
-void func_80104800(StgRec *rec, StgAimRec *aim) {
+/* Loads the aim path entry at aim->f2C: its frame count into f04, its target x, z and angle into f06, f08 and f0A, and its link
+ * halfword into f0C. Then sets the 16.16 per-frame deltas toward the target over f04 frames: f18 (x), f1C (z) and f24 (the
+ * angle difference wrapped to a signed 12-bit turn). Called by Stg_aim_state_start and Stg_aim_state_follow_path. */
+void Stg_aim_load_path_step(StgRec *rec, StgAimRec *aim) {
     StgAimSrc *src;
     s32 a;
 
