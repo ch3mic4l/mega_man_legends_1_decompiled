@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80016E90` (src/main/game_800155A4.c, 324 bytes): the two black screen-curtain quads (called by func_80016798's step 1). The asm is func_80016E90.s of the matching build's split; no argument,
+/* Equivalence test of the FUNCTIONAL `Screen_curtain_draw` (src/main/game_800155A4.c, 324 bytes): the two black screen-curtain quads (called by func_80016798's step 1). The asm is Screen_curtain_draw.s of the matching build's split; no argument,
  * no callee but the library's AddPrim:
  *
  *   - the primitive cursor is the word at scratchpad 0x70 (s0); the first packet is at s0, the second at s0 + 0x28 (the packets are 0x28 bytes apart, only the first 0x18 are written), the cursor is
@@ -29,7 +29,7 @@
 
 /* The shared declaration (actorhelpers.h) is the void(void) function the definition and its caller use. */
 #define FT_SAME_TYPE(a, b) __builtin_types_compatible_p(__typeof__(a), __typeof__(b))
-_Static_assert(FT_SAME_TYPE(func_80016E90, void(void)), "func_80016E90 vs its declaration");
+_Static_assert(FT_SAME_TYPE(Screen_curtain_draw, void(void)), "Screen_curtain_draw vs its declaration");
 
 #define OFF_PTR 0x00098934u /* D_80098934: the display buffer's address */
 #define OFF_D 0x000C1B18u   /* D_800C1B18 */
@@ -246,7 +246,7 @@ static void run_both(Stat *st) {
     model(st);
     fm_save(&im_m);
     fm_load(&im_entry);
-    func_80016E90();
+    Screen_curtain_draw();
     fm_save(&im_c);
     fm_load(&im_entry);
 }
@@ -306,14 +306,14 @@ static void literal_want(FmImg *im, const Row *r) {
     static const u8 bot[20] = {0, 0, 0, 0x28, 0, 0, 0, 0, 0x40, 0x01, 0, 0, 0, 0, 0xF0, 0, 0x40, 0x01, 0xF0, 0};
     u8 *a = im->ram + r->pr, *b = im->ram + r->pr + 0x28;
 
-    memcpy(a + 4, top, 4);
-    memcpy(a + 8, top + 4, 16);
-    put16(a + 0x12, r->yt);
-    put16(a + 0x16, r->yt);
-    memcpy(b + 4, bot, 4);
-    memcpy(b + 8, bot + 4, 16);
-    put16(b + 0xA, r->yb);
-    put16(b + 0xE, r->yb);
+    memcpy(a + 4, top, 4); /* PS1-layout */
+    memcpy(a + 8, top + 4, 16); /* PS1-layout */
+    put16(a + 0x12, r->yt); /* PS1-layout */
+    put16(a + 0x16, r->yt); /* PS1-layout */
+    memcpy(b + 4, bot, 4); /* PS1-layout */
+    memcpy(b + 8, bot + 4, 16); /* PS1-layout */
+    put16(b + 0xA, r->yb); /* PS1-layout */
+    put16(b + 0xE, r->yb); /* PS1-layout */
     /* tags: packet 1 -> the old link; packet 2 -> packet 1; the entry -> packet 2 (its length byte kept) */
     put32(a, (5u << 24) | r->oldlink);
     put32(b, (5u << 24) | r->pr);
@@ -341,7 +341,7 @@ static int row_run(const Row *r, unsigned idx) {
     }
     if (!ok) {
         fx_fail++;
-        fprintf(stderr, "func_80016E90: row %u (D 0x%X) failed\n", idx + 1, r->d);
+        fprintf(stderr, "Screen_curtain_draw: row %u (D 0x%X) failed\n", idx + 1, r->d);
     }
     FT_CHECK(ok);
     count_far();
@@ -377,7 +377,7 @@ static void run_case(void) {
     run_both(&st);
     ok = fm_equal(&im_c, &im_m);
     if (!ok) {
-        fprintf(stderr, "func_80016E90: random case %u (packets 0x%X, buffer 0x%X, D 0x%X): the C and the model differ\n", n_cases, pr, db, dval);
+        fprintf(stderr, "Screen_curtain_draw: random case %u (packets 0x%X, buffer 0x%X, D 0x%X): the C and the model differ\n", n_cases, pr, db, dval);
         (void)fm_cmp("random case", "the C", &im_m, &im_c);
         n_bad++;
     }
@@ -386,7 +386,7 @@ static void run_case(void) {
     construct(&im_want, pr, db, dval);
     ok = fm_equal(&im_c, &im_want);
     if (!ok) {
-        fprintf(stderr, "func_80016E90: random case %u (packets 0x%X, buffer 0x%X, D 0x%X): the C differs from the construction\n", n_cases, pr, db, dval);
+        fprintf(stderr, "Screen_curtain_draw: random case %u (packets 0x%X, buffer 0x%X, D 0x%X): the C differs from the construction\n", n_cases, pr, db, dval);
         (void)fm_cmp("random case", "the C", &im_want, &im_c);
         n_bad++;
     }
@@ -400,7 +400,7 @@ static void run_case(void) {
     n_cases++;
 }
 
-void functest_func_80016E90(void) {
+void functest_Screen_curtain_draw(void) {
     static FmImg saved;
     unsigned i, nrows = (unsigned)(sizeof(rows) / sizeof(rows[0]));
     int f;
@@ -422,10 +422,10 @@ void functest_func_80016E90(void) {
     FT_CHECK(n_far > 500 && n_far_ok == n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++) {
         if (rej[f] < 3)
-            fprintf(stderr, "func_80016E90: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
+            fprintf(stderr, "Screen_curtain_draw: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
         FT_CHECK(rej[f] >= 3);
     }
-    printf("func_80016E90: %u rows + %u cases; %u far-store controls (all rejected); flawed models rejected:", nrows, n_cases, n_far);
+    printf("Screen_curtain_draw: %u rows + %u cases; %u far-store controls (all rejected); flawed models rejected:", nrows, n_cases, n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++)
         printf(" %u/%u", rej[f], flawruns[f]);
     printf("\n");

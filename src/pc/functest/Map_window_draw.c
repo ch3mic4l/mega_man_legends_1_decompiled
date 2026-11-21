@@ -10,12 +10,12 @@
  *   - the tile is the signed halfword at word(S+0x48) + 2 * ((x - byte S+0x40) + (y - byte S+0x41) * half(S+0x44)): the origin bytes, the
  *     width and the map pointer are all RE-READ for every tile (so the index is column first, rows scaled by the width, and a callback that
  *     changes them moves the next tile); a nonzero tile goes to Map_cell_cull(x, y, tile, &pos);
- *   - after both loops: func_8001782C(STAGE_CLEAR_LOW_FIRST, STAGE_CLEAR_LOW_FIRST + 0x100) (64 words: dst &= ~src), then func_800221E0().
+ *   - after both loops: func_8001782C(STAGE_CLEAR_LOW_FIRST, STAGE_CLEAR_LOW_FIRST + 0x100) (64 words: dst &= ~src), then Map_draw_queued_tiles().
  *
- * Map_cell_cull and func_800221E0 are **recording doubles** (wraps.h: ft_hook_Map_cell_cull, ft_hook_func_800221E0; test doubles of pc_functest
+ * Map_cell_cull and Map_draw_queued_tiles are **recording doubles** (wraps.h: ft_hook_Map_cell_cull, ft_hook_Map_draw_queued_tiles; test doubles of pc_functest
  * only); func_8001782C runs for real. The Map_cell_cull double logs (x, y, tile, vx, vz, pad), checks the clear area is still untouched (the
  * clear comes after the loops) and then applies the case's scratchpad mutation (an origin byte, the width, the map pointer, or all four bytes
- * 0x40..0x43), the same one the model applies at the same call. The func_800221E0 double checks the clear area is already cleared and counts.
+ * 0x40..0x43), the same one the model applies at the same call. The Map_draw_queued_tiles double checks the clear area is already cleared and counts.
  *
  * Two expectations per case: `model()`, the asm in its order on a shadow of the scratchpad, and the literal rows of `literal()` (the ramp map:
  * tile = column + row * width + 1 by construction, vx / vz as numbers). Four checks per case: call log, clear area and drain order, D_8009886C
@@ -251,10 +251,10 @@ static void run_case(const char *name, u32 x0, u32 y0, u32 x1, u32 y1, u32 width
     cull_clear_ok = drain_clear_ok = 1;
     memset(got, 0, sizeof(got));
     ft_hook_Map_cell_cull = hook_cull;
-    ft_hook_func_800221E0 = hook_drain;
+    ft_hook_Map_draw_queued_tiles = hook_drain;
     Map_window_draw();
     ft_hook_Map_cell_cull = NULL;
-    ft_hook_func_800221E0 = NULL;
+    ft_hook_Map_draw_queued_tiles = NULL;
 
     if (ngot != nwant) {
         report(name, "call count", ngot, nwant);
@@ -311,10 +311,10 @@ static void literal(void) {
     ngot = ndrain = 0;
     cull_clear_ok = drain_clear_ok = 1;
     ft_hook_Map_cell_cull = hook_cull;
-    ft_hook_func_800221E0 = hook_drain;
+    ft_hook_Map_draw_queued_tiles = hook_drain;
     Map_window_draw();
     ft_hook_Map_cell_cull = NULL;
-    ft_hook_func_800221E0 = NULL;
+    ft_hook_Map_draw_queued_tiles = NULL;
 
     ok = ngot == 6 && ndrain == 1;
     for (i = 0; ok && i < 6; i++) {

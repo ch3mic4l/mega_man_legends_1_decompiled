@@ -348,14 +348,14 @@ void func_8002D50C(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D50C);
 #endif
 
-/* Effect_draw_queued_squares (proposed). Consumes and clears the queued square count, projecting each record.
+/* Consumes and clears the queued square count, projecting each record.
  * Applies depth culling and optional fog, then links visible packets
  * through the scratchpad ordering table and writes their screen corners. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: projects queued square effects, with optional depth colour.
- * Equivalence test: src/pc/functest/func_8002D9A0.c. */
+ * Equivalence test: src/pc/functest/Effect_draw_queued_squares.c. */
 extern MATRIX D_80097CD4[];
-void func_8002D9A0(void) {
+void Effect_draw_queued_squares(void) {
     u32 count = (u32)D_800988FC, i;
     D_800988FC = 0;
     for (i = 0; i < count; i++) {
@@ -421,7 +421,7 @@ void func_8002D9A0(void) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D9A0);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", Effect_draw_queued_squares);
 #endif
 
 /* Reads pair number `pair` of sublist number `sub` of a stage node (`node` is the node's address, StgNode in include/stagedata.h: the sublist address is the word at

@@ -744,7 +744,7 @@ typedef struct {
     s16 x, y;
 } Pt16;
 #ifdef NON_MATCHING
-/* FUNCTIONAL; equivalence test: src/pc/functest/func_80018534.c. Matching stopped at 8 differing lines (docs/hard-m7-lane4h.md: the masks
+/* FUNCTIONAL; equivalence test: src/pc/functest/Load_screen_spin_step.c. Matching stopped at 8 differing lines (docs/hard-m7-lane4h.md: the masks
  * 0xFFFFFF / 0xFF000000 are hoisted before the four index pointers); this C is the honest form of docs/hard-m7-maineleventh1.md's defined
  * candidate and docs/hard-m7-solsw55.md's record reading: the points through their real base, the quads as [set][i]; the corner table has no symbol of its own (the asm addresses it as
  * D_80082197 - 3), so it is read as the bytes after D_8008214C's 18 points. */
@@ -758,8 +758,8 @@ void Load_screen_transform_points(s16 cx, s16 cy, s16 angle, s16 scale);
 /* One step of the spinning picture: rotates and scales the 18 points about (0xA0, 0x78) by the step counter (no turn for picture 1),
  * fills the buffer's ten quads with the picture's colour, page and the points' corners and links them into the buffer's table; after
  * 0x40 steps turns the fade overlay on at 0xFF and goes to the next stage-load step. */
-void func_80018534(void) {
-    POLY_FT4 *p;
+void Load_screen_spin_step(void) {
+    POLY_FT4 *quad;
     s32 step;
     s32 pic;
     u32 col;
@@ -770,7 +770,7 @@ void func_80018534(void) {
     corner = (u8 (*)[4])&D_8008214C[18]; /* PS1-layout: the corner table right after the 18 points */
     step = D_80098A6C;
     D_80098810 = 0;
-    p = D_80098E70[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))];
+    quad = D_80098E70[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))];
     pic = D_80098A6B;
     if ((step & 3) == 0) {
         col = D_80097A60[pic][0];
@@ -783,23 +783,23 @@ void func_80018534(void) {
     } else {
         Load_screen_transform_points(0xA0, 0x78, step * 32, step * 200 + 0x100);
     }
-    for (i = 0; i < 10; i++, p++) {
-        setlen(p, 9);
-        p->r0 = col;
-        p->g0 = col >> 8;
-        p->b0 = col >> 16;
-        p->code = col >> 24;
-        p->tpage = (p->tpage & 0x7F) | page;
-        p->clut = GetClut(0, 0x1F0);
-        p->x0 = D_80099190[corner[i][0]].x;
-        p->y0 = D_80099190[corner[i][0]].y;
-        p->x1 = D_80099190[corner[i][1]].x;
-        p->y1 = D_80099190[corner[i][1]].y;
-        p->x2 = D_80099190[corner[i][2]].x;
-        p->y2 = D_80099190[corner[i][2]].y;
-        p->x3 = D_80099190[corner[i][3]].x;
-        p->y3 = D_80099190[corner[i][3]].y;
-        addPrim(&PS1_P(ShadeDB, D_80098934[0])->ot2, p);
+    for (i = 0; i < 10; i++, quad++) {
+        setlen(quad, 9);
+        quad->r0 = col;
+        quad->g0 = col >> 8;
+        quad->b0 = col >> 16;
+        quad->code = col >> 24;
+        quad->tpage = (quad->tpage & 0x7F) | page;
+        quad->clut = GetClut(0, 0x1F0);
+        quad->x0 = D_80099190[corner[i][0]].x;
+        quad->y0 = D_80099190[corner[i][0]].y;
+        quad->x1 = D_80099190[corner[i][1]].x;
+        quad->y1 = D_80099190[corner[i][1]].y;
+        quad->x2 = D_80099190[corner[i][2]].x;
+        quad->y2 = D_80099190[corner[i][2]].y;
+        quad->x3 = D_80099190[corner[i][3]].x;
+        quad->y3 = D_80099190[corner[i][3]].y;
+        addPrim(&PS1_P(ShadeDB, D_80098934[0])->ot2, quad);
     }
     D_80098A6C++;
     if (D_80098A6C >= 0x40) {
@@ -811,7 +811,7 @@ void func_80018534(void) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018534);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Load_screen_spin_step);
 #endif
 
 extern POLY_G4 D_800991D8[][32]; /* per display buffer, the 32 quads of the ring */
@@ -1898,19 +1898,19 @@ void _SsSndPlay_8007013c(s32 voice, s32 seq);
 void SsSeqClose(s16 access_num);
 void SsSepClose(s16 access_num);
 extern u8 D_80098AD4[]; /* sequence table addresses at stride eight */
-/* Sound_command_start_sequence (proposed). Reads a queued sound command and the bank/sequence tables.
+/* Reads a queued sound command and the bank/sequence tables.
  * Replaces the selected player slot through libsnd when priority permits;
  * a successful open starts playback and resets the fade halfword. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: sequence-player twin of the SEP command below.
- * Equivalence test: src/pc/functest/func_8001AA8C.c. */
+ * Equivalence test: src/pc/functest/Sound_command_start_sequence.c. */
 typedef struct { s16 access; s8 mode, priority; u8 sequence, played; s16 command; } MainSeqSlot;
 PS1_LAYOUT(MainSeqSlot, 8);
 s16 SsSeqOpen(u32 address, s16 bank);
 void SsSeqPlay(s16 access, s8 mode, s16 repeats);
-void func_8001AA8C(u8 *arg) {
+void Sound_command_start_sequence(u8 *request) {
     /* PS1-layout: 8-byte command argument: signed id +2, force word +4; 4-byte command: bank +0, sequence +1, slot/priority +2; player slots use MainSeqSlot (8 bytes). */
-    u8 *command = D_8008241C + *(s16 *)(arg + 2) * 4;
+    u8 *command = D_8008241C + *(s16 *)(request + 2) * 4;
     s32 bank = func_8001A1FC(command[0] & 0x3F);
     s32 sequence;
     MainSeqSlot *slot;
@@ -1918,7 +1918,7 @@ void func_8001AA8C(u8 *arg) {
     sequence = func_8001A238(command[1] & 0x7F);
     if (sequence == -1) return;
     slot = (MainSeqSlot *)D_80098AF8 + (command[2] >> 4);
-    if (*(s32 *)(arg + 4) == 0 && slot->played && slot->command == *(s16 *)(arg + 2)) return;
+    if (*(s32 *)(request + 4) == 0 && slot->played && slot->command == *(s16 *)(request + 2)) return;
     if ((command[2] & 15) < slot->priority) return;
     if (slot->access != -1 && slot->mode != -1) {
         if (slot->mode == 0) {
@@ -1940,11 +1940,11 @@ void func_8001AA8C(u8 *arg) {
         }
         D_800AD152[0] = 0x7F;
         /* PS1-layout: 8-byte command argument: signed id +2, force word +4; 4-byte command: bank +0, sequence +1, slot/priority +2; player slots use MainSeqSlot (8 bytes). */
-        slot->command = *(u16 *)(arg + 2);
+        slot->command = *(u16 *)(request + 2);
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001AA8C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Sound_command_start_sequence);
 #endif
 
 /* One 8-byte slot of the sequence players at D_80098AF8 (four): the access number (-1 = free), the mode byte (-1 = none, 0 = a sequence,
@@ -2245,7 +2245,7 @@ extern u8 Cd_ring_flags[10]; /* 1 = slot filled, indexed like Cd_sector_ring */
 void Cd_request_finish(void);
 void Cd_pause_drive(void);
 void Cd_sync_cb(u8 intr, u8 *result);
-void func_8001CC7C(s32 arg0, u8 *arg1);
+void Cd_read_buffer_start(s32 arg0, u8 *arg1);
 void Cd_control_retry(u8 cmd, u8 *param, u8 *result);
 void Cd_control_b_retry(u8 cmd, u8 *param, u8 *result);
 void Cd_set_mode(u8 arg0);
@@ -2284,7 +2284,7 @@ void func_8001B4C4(void) {
 
 
 
-/* State handler of a read-into-buffer request (kind 1: file `file` to the buffer `arg8`): 0 pauses the drive unless it is idle, 1 sets mode 0xA0, 2 waits out D_80098828 ticks, then starts the read (func_8001CC7C), 3 counts polls and ends the request once the ready callback has finished (0x96 polls raise error flag 2). The states fall through into the next one. */
+/* State handler of a read-into-buffer request (kind 1: file `file` to the buffer `arg8`): 0 pauses the drive unless it is idle, 1 sets mode 0xA0, 2 waits out D_80098828 ticks, then starts the read (Cd_read_buffer_start), 3 counts polls and ends the request once the ready callback has finished (0x96 polls raise error flag 2). The states fall through into the next one. */
 void Cd_state_read_buffer(void) {
     s32 state = Cd_state;
 
@@ -2317,7 +2317,7 @@ c2:
         D_80098828 -= 1;
         return;
     }
-    func_8001CC7C(CD_CUR()->file, PS1_P(u8, CD_CUR()->arg8));
+    Cd_read_buffer_start(CD_CUR()->file, PS1_P(u8, CD_CUR()->arg8));
     D_800988D0 = 0;
     D_80098828 = 0;
     Cd_state += 1;
@@ -3026,11 +3026,11 @@ extern u8 D_80098814[]; /* the read position (CdlLOC) */
 #ifdef NON_MATCHING
 /* Starts the sector-by-sector read of file `file` into `dest`: resets the state bytes, sets the read position from the file's LBA, the destination
  * and the remaining size, installs Cd_ready_cb_buffer and issues the seek (2) and read (6) commands.
- * FUNCTIONAL; equivalence test: src/pc/functest/func_8001CC7C.c. The original rebuilds the addresses of D_80098814 and D_80098A98 before each call
- * where cc1 keeps them in saved registers (docs/hard.md, "func_8001CC7C"), the only difference. */
+ * FUNCTIONAL; equivalence test: src/pc/functest/Cd_read_buffer_start.c. The original rebuilds the addresses of D_80098814 and D_80098A98 before each call
+ * where cc1 keeps them in saved registers (docs/hard.md, "Cd_read_buffer_start"), the only difference. */
 void Cd_ready_cb_buffer(u8 intr, u8 *result);
 
-void func_8001CC7C(s32 file, u8 *dest) {
+void Cd_read_buffer_start(s32 file, u8 *dest) {
     s32 lba;
 
     lba = Cd_file_table[file].lba;
@@ -3048,7 +3048,7 @@ void func_8001CC7C(s32 file, u8 *dest) {
     Cd_control_b_retry(6, NULL, D_80098A98);
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001CC7C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Cd_read_buffer_start);
 #endif
 
 

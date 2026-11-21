@@ -1,9 +1,9 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived record offsets, screen words, depths and masks of the truth table. */
-/* Equivalence test of the FUNCTIONAL `func_80027D94` (src/main/game_800203A8.c): queues the Gouraud quads of one mesh into an ordering table; the sibling of
- * func_80027BE0 (same header, vertex table and scratchpad words; see src/pc/functest/func_80027BE0.c and meshtest.h). Stage rung of `build/pc/fncov/default.json`,
+/* Equivalence test of the FUNCTIONAL `Mesh_draw_gouraud_quads` (src/main/game_800203A8.c): queues the Gouraud quads of one mesh into an ordering table; the sibling of
+ * Mesh_draw_gouraud_tris (same header, vertex table and scratchpad words; see src/pc/functest/Mesh_draw_gouraud_tris.c and meshtest.h). Stage rung of `build/pc/fncov/default.json`,
  * the callee of `func_8002786C`.
  *
- * From the original asm, read instruction by instruction (func_80027D94.s of the matching build's split), the differences to the triangle function:
+ * From the original asm, read instruction by instruction (Mesh_draw_gouraud_quads.s of the matching build's split), the differences to the triangle function:
  *   - the count is the header's byte +1, the list the word +8; a record is two primitives of 0x28 bytes (one per buffer) then the index word (+0x50): bytes 0..2 index
  *     the vertex table as before, byte 3 indexes the fourth vertex;
  *   - after the three vertices' RTPT and a positive NCLIP, the three screen words are stored at the primitive's +8, +0x10, +0x18, then the fourth vertex goes through
@@ -15,7 +15,7 @@
  * x, y, and the depth of four equal depths is 0x400; the fourth vertex at depth 0x800 changes it to 0x500 by hand), each against the complete expected image (the lists
  * and the ordering table by the row's numbers, every other byte as it was, the 64 GTE registers from the closed-form specification `mt_spec_gte` of meshtest.h: the
  * RTPS of the fourth vertex, AVSZ4, the FIFOs and mirrors), and `mt_model` (meshtest.h) on the same snapshotted input, then the C, memory and all 64 GTE registers
- * compared; a collateral-store control as in func_80027BE0.c. Random scenes with counters asserted. */
+ * compared; a collateral-store control as in Mesh_draw_gouraud_tris.c. Random scenes with counters asserted. */
 #include "meshtest.h"
 
 #define Z4 0x400
@@ -63,17 +63,17 @@ static const MtFx fixtures[] = {
              {.idx = 0x03020100, .drawn = 1, .xy = {0, 0x100, 0x01000000, 0x01000100}, .otz = 0x400}}},
 };
 
-void functest_func_80027D94(void) {
+void functest_Mesh_draw_gouraud_quads(void) {
     static MtImg saved;
     static MtCounts ct;
     unsigned i;
 
     mt_grab(&saved);
     for (i = 0; i < sizeof(fixtures) / sizeof(fixtures[0]); i++)
-        mt_fixture(4, func_80027D94, fixtures[i].name, &fixtures[i]);
+        mt_fixture(4, Mesh_draw_gouraud_quads, fixtures[i].name, &fixtures[i]);
     FT_CHECK(mt_fx_fail == 0);
     for (i = 0; i < 3000; i++)
-        mt_random(4, func_80027D94, &ct);
+        mt_random(4, Mesh_draw_gouraud_quads, &ct);
     FT_CHECK(ct.drawn > 1000 && ct.back > 1000 && ct.n0 > 200 && ct.list0 > 50 && ct.buf1 > 800 && ct.rec > 5000);
     FT_CHECK(ct.oob_skipped < 300);
     mt_put(&saved);

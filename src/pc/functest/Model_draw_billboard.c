@@ -1,9 +1,9 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived layout offsets, depths, slot numbers, screen words and tag lengths of the rows. */
-/* Equivalence test of the FUNCTIONAL `func_80029C18` (src/main/game_800203A8.c), pattern T of the ptrorder audit: draws a camera-facing billboard (one 0x28-byte quad
+/* Equivalence test of the FUNCTIONAL `Model_draw_billboard` (src/main/game_800203A8.c), pattern T of the ptrorder audit: draws a camera-facing billboard (one 0x28-byte quad
  * taken from the write pointer at scratchpad 0x70) for a record, linked into the ordering table at scratchpad 0x3C at slot depth / 8. Stage21 fixture rule (rendtest.h):
  * complete images, literal rows, the asm model, random sweeps, controls.
  *
- * The asm (func_80029C18.s), read instruction by instruction and transcribed as `model_one()`:
+ * The asm (Model_draw_billboard.s), read instruction by instruction and transcribed as `model_one()`:
  *   - the record (a0): +0 a word (the upper half and the lower half are used apart), +4 the colour word, +8 / +0xA / +0xC the vector, +0xE a halfword (a2), +0x10 the size, +0x12
  *     the angle index; flags a1;
  *   - the camera matrix (the five words at scratchpad 0x08) and the translation (0x30, 0x34, 0x38) go into the GTE, V0 = the vector (lwc2 at +8 and +0xC), `mvmva 1,0,0,0,0`,
@@ -29,7 +29,7 @@
  * all 64 GTE registers. VZ loads ignore the upper halfwords at 0x36, 0x3E and 0x46. The model poisons them and C leaves them unwritten. NOT covered: scenes whose slot leaves the table. */
 #include "rendtest.h"
 
-void func_80029C18(u8 *rec, s32 flags);
+void Model_draw_billboard(u8 *rec, s32 flags);
 
 #define REC 0x00153000u
 #define RECSZ 0x40u
@@ -245,7 +245,7 @@ static void run_c(void) {
     u32 i;
 
     for (i = 0; i < g_nrec; i++)
-        func_80029C18(ps1ram + REC + i * RECSZ, (s32)g_flags[i]);
+        Model_draw_billboard(ps1ram + REC + i * RECSZ, (s32)g_flags[i]);
 }
 static const RtTest test = {model, run_c, M_NMUT - 1};
 
@@ -571,7 +571,7 @@ static void sweep_scene(Counts *ct) {
     ct->scaled += scale != 0;
 }
 
-void functest_func_80029C18(void) {
+void functest_Model_draw_billboard(void) {
     static Counts ct;
     static char what[40];
     unsigned i;

@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table indices and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80037440` (src/main/game_800358F0.c): "is there room for another actor of the mode": counts the live slots of the
- * 16-slot pool D_800BFB20 per class and compares the count of the current mode against the table. The asm is read from func_80037440.s of the matching build's split:
+/* Equivalence test of the FUNCTIONAL `Actor_test_pool_room` (src/main/game_800358F0.c): "is there room for another actor of the mode": counts the live slots of the
+ * 16-slot pool D_800BFB20 per class and compares the count of the current mode against the table. The asm is read from Actor_test_pool_room.s of the matching build's split:
  *
  *   - the 16 bytes D_8009856C.. are zeroed (four word stores);
  *   - for each of the 16 slots (0x10C bytes apart): when the flag byte +0 has bit 0 set and id = (the byte +2) - 0x80 (a signed int) is below 0x10 (a signed
@@ -35,7 +35,7 @@ extern s8 D_800B5320[], D_800B56D8[];
 #define P_800B5320 ((s8 *)LAUNDER(D_800B5320))
 #define P_800B56D8 ((s8 *)LAUNDER(D_800B56D8))
 
-s32 func_80037440(void);
+s32 Actor_test_pool_room(void);
 
 #define NSLOT 16
 #define SLOT_LEN 0x10Cu
@@ -229,11 +229,11 @@ static void run_one(const Fx *fx, const char *what) {
     snap(img_m);
     /* restore the input: the pool and the selectors never change; the counter window does */
     memcpy(P_8009856C - CNT_LO, init + POOL_LEN, CNT_LEN);
-    ret = func_80037440();
+    ret = Actor_test_pool_room();
     snap(img_c);
     ok = ret == mret && memcmp(img_c, img_m, IMG_LEN) == 0;
     if (!ok && !quiet)
-        fprintf(stderr, "func_80037440 %s: result %d model %d, image %s\n", what, (int)ret, (int)mret, memcmp(img_c, img_m, IMG_LEN) == 0 ? "equal" : "differs");
+        fprintf(stderr, "Actor_test_pool_room %s: result %d model %d, image %s\n", what, (int)ret, (int)mret, memcmp(img_c, img_m, IMG_LEN) == 0 ? "equal" : "differs");
     RK(ok);
     RK(memcmp(P_800B56A7 - SEL_LO, sel_before, SEL_LEN) == 0 && memcmp(P_800899E0 - TAB_LO, tab_before, TAB_LEN) == 0);
     if (fx != NULL) {
@@ -247,7 +247,7 @@ static void run_one(const Fx *fx, const char *what) {
         ok = mret == fx->want && ret == fx->want;
         if (!ok) {
             if (!quiet)
-                fprintf(stderr, "func_80037440 fixture \"%s\": model %d C %d want %d\n", what, (int)mret, (int)ret, fx->want);
+                fprintf(stderr, "Actor_test_pool_room fixture \"%s\": model %d C %d want %d\n", what, (int)mret, (int)ret, fx->want);
             fx_fail++;
         }
         RK(ok);
@@ -355,7 +355,7 @@ static void model_controls(void) {
     }
 }
 
-void functest_func_80037440(void) {
+void functest_Actor_test_pool_room(void) {
     int i;
     static u8 save_pool[POOL_LEN], save_cnt[CNT_LEN], save_sel[SEL_LEN], save_tab[TAB_LEN];
     s8 save_mode = P_800B5320[0], save_b6d8 = P_800B56D8[0];

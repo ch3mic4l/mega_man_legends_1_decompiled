@@ -19,9 +19,9 @@
  *     func_800400B8 (entries 7 and 8) included; each asm handler's address is bound to a labelled stand-in (`st_N`, the table `st_addr`) that only logs "x<index>" (before
  *     table) or "y<index>" (after table), with no effect on the record: THE EFFECTS OF THE 30 ASM HANDLERS ARE NOT COVERED, only which entry the table read selected.
  *     The three helpers func_800400B8 calls (func_80040818, func_80040710, Actor_try_weapon_request, and behind the last func_80040E00, func_80040E9C, func_800423DC, func_80042458,
- *     func_80037440, Actor_anim_request) are production C, run for real: the PRODUCTION rows of action 7 and 8 pin their effects through func_800400B8 with complete literal
+ *     Actor_test_pool_room, Actor_anim_request) are production C, run for real: the PRODUCTION rows of action 7 and 8 pin their effects through func_800400B8 with complete literal
  *     images (func_80040710's two answers 1 and its 0; Actor_try_weapon_request's four accepts and refusals, the +0x174 / +0x178 / +0x104 stores of func_80040E9C behind them, the gate of
- *     func_80037440 through D_800899E0[0] and the zero row of D_80089A88; each helper's reach shown by a byte it alone changes), and the random cases of these two actions
+ *     Actor_test_pool_room through D_800899E0[0] and the zero row of D_80089A88; each helper's reach shown by a byte it alone changes), and the random cases of these two actions
  *     (a vector block for func_80040818 behind R+0x78, the fields Actor_try_weapon_request reads biased) compare the model and the C over the whole chain. NOT COVERED here: func_80040818's
  *     success path (its wall scene: the rows use its two early answers 0, +0x74 = 0 and the halfword +0x46 not above 0; the random cases never reach it, counted: 0; its own test
  *     src/pc/functest/func_80040818.c pins it), so a func_800400B8 that skipped func_80040818 or ignored its answer 1 is not caught by this test.
@@ -86,8 +86,8 @@ extern u32 D_80098898[1];
 
 #define REC 0x00124000u
 #define T_ROWS 0x00089A88u /* D_80089A88 in ps1ram: the 12-byte rows Actor_try_weapon_request reads (first byte) by the signed bytes R+0x170 / R+0x171 */
-#define T_GATE 0x000899E0u /* D_800899E0 (first byte): func_80037440's limit for the mode 0 */
-#define T_CNT 0x0009856Cu  /* D_8009856C in ps1ram: the 16 per-class counters func_80037440 zeroes and counts into */
+#define T_GATE 0x000899E0u /* D_800899E0 (first byte): Actor_test_pool_room's limit for the mode 0 */
+#define T_CNT 0x0009856Cu  /* D_8009856C in ps1ram: the 16 per-class counters Actor_test_pool_room zeroes and counts into */
 #define T_POOL 0x000BFB20u /* D_800BFB20: the 16-slot actor pool (0x10C bytes a slot; flag byte +0 bit 0 = live, class byte +2 minus 0x80) */
 #define T_MODE 0x000B5320u /* D_800B5320: the current mode (signed byte) */
 #define T_SEL 0x000B56A7u  /* D_800B56A7: the selector bytes, mode * 8 (D_800B56D8 for the mode 6) */
@@ -557,8 +557,8 @@ typedef struct {
     const char *log; /* the handler log, "B<R+9> A<R+9>" */
     unsigned calls;  /* the stubs that this row reaches (all of the row, by name) */
     int queued;
-    u8 gate;  /* D_800899E0[0]: func_80037440's limit for the mode 0 (selector 0): 1 makes it answer 1 with no live slot, 0 makes it answer 0 */
-    u8 cnt0;  /* the row reaches func_80037440: the 16 stale counters at D_8009856C are zeroed (and the live slots counted into counter 0) */
+    u8 gate;  /* D_800899E0[0]: Actor_test_pool_room's limit for the mode 0 (selector 0): 1 makes it answer 1 with no live slot, 0 makes it answer 0 */
+    u8 cnt0;  /* the row reaches Actor_test_pool_room: the 16 stale counters at D_8009856C are zeroed (and the live slots counted into counter 0) */
     u8 live;  /* live slots of the class 0x80 (counted into counter 0) the row's pool holds, first slots first */
     int prod; /* 1: the production tables (labelled stand-ins for the asm handlers); 0: the recorders (supplemental dispatch coverage) */
 } Fx;
@@ -637,8 +637,8 @@ static const Fx fixtures[] = {
     {.name = "PRODUCTION action 14: func_80040224 is asm (x14 y14)", .prod = 1, .scene = S_EMPTY, .init = {B1, {9, 1, 14}}, .expect = {{6, 1, 3}, Z}, .log = "x14 y14", .calls = CALL_DIRECT},
     {.name = "PRODUCTION action 20: func_800402BC (C), y20", .prod = 1, .scene = S_EMPTY, .init = {B1, {9, 1, 20}}, .expect = {{6, 1, 3}, Z}, .log = "y20", .calls = CALL_DIRECT},
     /* func_800400B8 (entries 7 and 8) through its three helpers, all production C now (func_80040818, func_80040710, Actor_try_weapon_request, the last through the real func_80040E00 /
-     * func_80040E9C / func_80037440): each row's expected bytes are derived by hand from the asm (the helpers' own tests pin the details). The tables: D_80089A88's row 0 first byte
-     * is 1 (so s3 = s4 = 1 for the +0x170 / +0x171 bytes 0 and func_80040E00 gets a nonzero third argument; row 1 is 0, a refusal), D_800899E0[0] = the row's `gate` (1: func_80037440
+     * func_80040E9C / Actor_test_pool_room): each row's expected bytes are derived by hand from the asm (the helpers' own tests pin the details). The tables: D_80089A88's row 0 first byte
+     * is 1 (so s3 = s4 = 1 for the +0x170 / +0x171 bytes 0 and func_80040E00 gets a nonzero third argument; row 1 is 0, a refusal), D_800899E0[0] = the row's `gate` (1: Actor_test_pool_room
      * answers 1 for the mode 0 with empty slots, 0: it answers 0). R+0x176 starts as 0x55 in most rows: Actor_try_weapon_request clears it whenever it is reached, so the byte shows whether it
      * ran. The request argument of func_800400B8's call is the constant 2, so func_80040E00 only ever sees request 2. Not run: func_80040818's success path (a wall scene; its own
      * test pins it), so its two early answers 0 are the only ones used here. */
@@ -659,22 +659,22 @@ static const Fx fixtures[] = {
     {.name = "PRODUCTION action 7 through Actor_try_weapon_request (a): +0x177 = 1, +0x13A & +0x11C, +0x175 = 5, func_80040E00(R, 0, 2, 1) -> func_80040E9C(R, 0): +0x174 = 0x86; accept", .prod = 1,
      .scene = S_EMPTY, .init = {B1, {9, 1, 7}, {0x177, 1, 1}, {0x13A, 2, 0x10}, {0x11C, 2, 0x10}, {0x175, 1, 5}, {0x176, 1, 0x57}, {0x178, 2, 0x1234}},
      .expect = {{6, 1, 3}, {0x174, 1, 0x86}, {0x178, 2, 1}, {0x177, 1, 0}, {0x176, 1, 0}, Z}, .log = "y7", .calls = CALL_DIRECT},
-    {.name = "PRODUCTION action 7 through Actor_try_weapon_request (b): +0x177 = 2, +0x13C & +0x11C, +0x175 = 3, func_80037440 answers 1, func_80040E9C(R, 2): +0x174 = 0x45; accept", .prod = 1,
+    {.name = "PRODUCTION action 7 through Actor_try_weapon_request (b): +0x177 = 2, +0x13C & +0x11C, +0x175 = 3, Actor_test_pool_room answers 1, func_80040E9C(R, 2): +0x174 = 0x45; accept", .prod = 1,
      .scene = S_EMPTY, .gate = 1, .cnt0 = 1, .init = {B1, {9, 1, 7}, {0x177, 1, 2}, {0x13C, 2, 0x20}, {0x11C, 2, 0x20}, {0x175, 1, 3}, {0x176, 1, 0x55}, {0x178, 2, 0x1234}},
      .expect = {{6, 1, 3}, {0x174, 1, 0x45}, {0x178, 2, 1}, {0x177, 1, 0}, {0x176, 1, 0}, Z}, .log = "y7", .calls = CALL_DIRECT},
-    {.name = "PRODUCTION action 7 through Actor_try_weapon_request (b), two live slots of the class 0x80 and the limit 3: counter 0 = 2 < 3, func_80037440 answers 1: accept (+0x174 = 0x45)", .prod = 1,
+    {.name = "PRODUCTION action 7 through Actor_try_weapon_request (b), two live slots of the class 0x80 and the limit 3: counter 0 = 2 < 3, Actor_test_pool_room answers 1: accept (+0x174 = 0x45)", .prod = 1,
      .scene = S_EMPTY, .gate = 3, .cnt0 = 1, .live = 2, .init = {B1, {9, 1, 7}, {0x177, 1, 2}, {0x13C, 2, 0x20}, {0x11C, 2, 0x20}, {0x175, 1, 3}, {0x176, 1, 0x55}, {0x178, 2, 0x1234}},
      .expect = {{6, 1, 3}, {0x174, 1, 0x45}, {0x178, 2, 1}, {0x177, 1, 0}, {0x176, 1, 0}, Z}, .log = "y7", .calls = CALL_DIRECT},
-    {.name = "PRODUCTION action 7 through Actor_try_weapon_request (b), two live slots and the limit 2: counter 0 = 2 is not below 2, func_80037440 answers 0: no accept, only +0x176 cleared (the (d) test fails the same way)", .prod = 1,
+    {.name = "PRODUCTION action 7 through Actor_try_weapon_request (b), two live slots and the limit 2: counter 0 = 2 is not below 2, Actor_test_pool_room answers 0: no accept, only +0x176 cleared (the (d) test fails the same way)", .prod = 1,
      .scene = S_EMPTY, .gate = 2, .cnt0 = 1, .live = 2, .init = {B1, {9, 1, 7}, {0x177, 1, 2}, {0x13C, 2, 0x20}, {0x11C, 2, 0x20}, {0x175, 1, 3}, {0x4FA, 2, 0x100}, {0x176, 1, 0x55}, {0x178, 2, 0x1234}},
      .expect = {{6, 1, 3}, {0x176, 1, 0}, Z}, .log = "y7", .calls = CALL_DIRECT},
-    {.name = "PRODUCTION action 7 through Actor_try_weapon_request (b) with func_80037440 answering 0: no accept; (d) fails the same test: only +0x176 cleared", .prod = 1,
+    {.name = "PRODUCTION action 7 through Actor_try_weapon_request (b) with Actor_test_pool_room answering 0: no accept; (d) fails the same test: only +0x176 cleared", .prod = 1,
      .scene = S_EMPTY, .gate = 0, .cnt0 = 1, .init = {B1, {9, 1, 7}, {0x177, 1, 2}, {0x13C, 2, 0x20}, {0x11C, 2, 0x20}, {0x175, 1, 3}, {0x4FA, 2, 0x100}, {0x176, 1, 0x55}, {0x178, 2, 0x1234}},
      .expect = {{6, 1, 3}, {0x176, 1, 0}, Z}, .log = "y7", .calls = CALL_DIRECT},
     {.name = "PRODUCTION action 8 through Actor_try_weapon_request (c): +0x13A & +0x11C, +0x4FA > 0, +0x175 = 7, func_80040E00(R, 4, 2, 1) -> func_80040E9C(R, 4): +0x174 = 0x86, +0x104 = 0x62 (mode 8, +0x112 = 3), tail clears", .prod = 1,
      .scene = S_EMPTY, .init = {B1, {9, 1, 8}, {0x112, 1, 3}, {0x13A, 2, 8}, {0x11C, 2, 8}, {0x4FA, 2, 0x100}, {0x175, 1, 7}, {0x176, 1, 0x55}, {0x178, 2, 0x1234}, {0x105, 1, 7}, {0x100, 1, 9}},
      .expect = {{6, 1, 3}, {0x176, 1, 0}, {0x174, 1, 0x86}, {0x104, 1, 0x62}, {0x178, 2, 0}, {0x105, 1, 0}, {0x100, 1, 0}, Z}, .log = "y8", .calls = CALL_DIRECT},
-    {.name = "PRODUCTION action 7 through Actor_try_weapon_request (d): +0x13C & +0x11C, +0x4FA > 0, +0x175 = 3, func_80037440 answers 1, func_80040E00(R, 6, 2, 1) -> func_80040E9C(R, 6): +0x174 = 0x45, +0x104 = 0x40", .prod = 1,
+    {.name = "PRODUCTION action 7 through Actor_try_weapon_request (d): +0x13C & +0x11C, +0x4FA > 0, +0x175 = 3, Actor_test_pool_room answers 1, func_80040E00(R, 6, 2, 1) -> func_80040E9C(R, 6): +0x174 = 0x45, +0x104 = 0x40", .prod = 1,
      .scene = S_EMPTY, .gate = 1, .cnt0 = 1, .init = {B1, {9, 1, 7}, {0x112, 1, 1}, {0x13C, 2, 2}, {0x11C, 2, 2}, {0x4FA, 2, 0x100}, {0x175, 1, 3}, {0x176, 1, 0x55}, {0x178, 2, 0x1234}, {0x105, 1, 7}, {0x100, 1, 9}},
      .expect = {{6, 1, 3}, {0x176, 1, 0}, {0x174, 1, 0x45}, {0x104, 1, 0x40}, {0x178, 2, 0}, {0x105, 1, 0}, {0x100, 1, 0}, Z}, .log = "y7", .calls = CALL_DIRECT},
     {.name = "PRODUCTION action 7 through Actor_try_weapon_request, row 1 of D_80089A88 is 0: func_80040E00 refuses (a), (c): no accept, +0x174 and +0x178 unchanged, +0x176 cleared", .prod = 1,
@@ -728,7 +728,7 @@ static void common_setup(int scene, int prod) {
         ps1ram[T_ROWS + (s32)(k - 8) * 12] = 0;
     ps1ram[T_ROWS] = 1;
     ps1ram[T_GATE] = 0;
-    /* func_80037440's inputs, built here and not left to what the memory held: an empty pool (every flag byte clear, the class byte 0x80 = counter 0), the mode 0 with the
+    /* Actor_test_pool_room's inputs, built here and not left to what the memory held: an empty pool (every flag byte clear, the class byte 0x80 = counter 0), the mode 0 with the
      * selector byte 0 (so the limit is D_800899E0[0 * 16 + 0], the row's `gate`), and STALE counters (0xA0 + k) in a sentinel (0xC3) window, so that its zeroing is observable */
     for (k = 0; k < 16; k++) {
         ps1ram[T_POOL + k * 0x10Cu + 0] = 0;
@@ -861,7 +861,7 @@ static void fx_run(const Fx *x) {
         fx_fail++;
     if (fi_cmp(x->name, "model scratchpad window", want_sp, ms.sp, SP_LO, SP_LEN))
         fx_fail++;
-    /* the literal counter window: the stale seed unchanged, or after func_80037440 the 16 counters zero plus one per live slot in counter 0 (the class byte 0x80), every other byte as it was */
+    /* the literal counter window: the stale seed unchanged, or after Actor_test_pool_room the 16 counters zero plus one per live slot in counter 0 (the class byte 0x80), every other byte as it was */
     memcpy(want_cnt, start.cnt, CNT_LEN);
     if (x->cnt0) {
         memset(want_cnt + (T_CNT - CNT_LO), 0, 16);
@@ -1006,7 +1006,7 @@ static void run_case(void) {
     start.rec[0x5F0] = (u8)rng();
     if (prod && (start.rec[9] == 7 || start.rec[9] == 8)) {
         /* func_800400B8 runs its helpers on this record: a vector block for func_80040818 (random halfwords), and in half of these cases the fields Actor_try_weapon_request reads set so that its
-         * branches, func_80040E00 / func_80040E9C / func_80037440 behind them, run (the byte rows -1..2 of D_80089A88 and the limit D_800899E0[0] random in 0..2) */
+         * branches, func_80040E00 / func_80040E9C / Actor_test_pool_room behind them, run (the byte rows -1..2 of D_80089A88 and the limit D_800899E0[0] random in 0..2) */
         u32 q, nlive;
 
         wr32(start.rec, 0x78, PS1_KSEG0_BASE + VEC);

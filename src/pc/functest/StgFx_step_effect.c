@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, flag masks and halfword values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_800441CC` (src/main/game_80043F34.c): the per-step handler of the stage effect record that StgFx_init_effect sets up (the
- * play path's stop after m7-userpath21). The asm is func_800441CC.s of the matching build's split. With R the record (a0), P the player position D_800B51C4,
+/* Equivalence test of the FUNCTIONAL `StgFx_step_effect` (src/main/game_80043F34.c): the per-step handler of the stage effect record that StgFx_init_effect sets up (the
+ * play path's stop after m7-userpath21). The asm is StgFx_step_effect.s of the matching build's split. With R the record (a0), P the player position D_800B51C4,
  * D_800B51C6, D_800B51C8 (halfwords), T the byte table D_80097DDC and F the word D_800B5338, the function
  *
  *   - calls the handler D_8008A214[R[9]] with R (a table of code addresses), then reads the rest of the record: v = T[(s8)R[0xD]] (a byte, zero-extended) and the kind
@@ -50,7 +50,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_800441CC(u8 *arg0);
+void StgFx_step_effect(u8 *arg0);
 
 #define TAB 0x8A214u  /* D_8008A214: the handler table (code addresses) */
 #define BYT 0x97DDCu  /* D_80097DDC: the colour byte table */
@@ -334,19 +334,19 @@ static s32 half(u32 hw) {
     return (((s32)sh >> 16) + (s32)(sh >> 31)) >> 1;
 }
 
-/* func_800441CC.s: the asm in its order, on the image in ps1ram, with the same doubles; `flaw` selects a flawed variant */
+/* StgFx_step_effect.s: the asm in its order, on the image in ps1ram, with the same doubles; `flaw` selects a flawed variant */
 static void model(u32 rec) {
     u8 *r = ps1ram + rec;
     u32 tab, s0 = rec, v, fl, f;
     s32 kind, a3, e, b;
     u32 d_;
     u32 w;
-    s32 kind_early = (s8)r[0xE];
-    s32 f0d_early = (s8)r[0xD];
-    u32 fl_early = r[3];
+    s32 kind_early = (s8)r[0xE]; /* PS1-layout */
+    s32 f0d_early = (s8)r[0xD]; /* PS1-layout */
+    u32 fl_early = r[3]; /* PS1-layout */
 
     /* lbu v0, 9(s0); lw v0, D_8008A214(v0*4); jalr */
-    tab = rd32(ps1ram + TAB + 4u * r[9]);
+    tab = rd32(ps1ram + TAB + 4u * r[9]); /* PS1-layout */
     if (tab == H_A)
         h_a(r);
     else if (tab == H_B)
@@ -527,7 +527,7 @@ static void run_both(u32 rec) {
     fm_load(&im_entry);
     memset(&lg, 0, sizeof(lg));
     memset(kind_seen, 0, sizeof(kind_seen));
-    func_800441CC(ps1ram + rec);
+    StgFx_step_effect(ps1ram + rec);
     log_c = lg;
     fm_save(&im_c);
     fm_load(&im_entry);
@@ -594,14 +594,14 @@ static void input_controls(const char *name, u32 rec) {
             memset(&lg, 0, sizeof(lg));
             memset(kind_seen, 0, sizeof(kind_seen));
             hrec_base = rec;
-            func_800441CC(ps1ram + rec);
+            StgFx_step_effect(ps1ram + rec);
             log_p = lg;
             n = pt.hits;
             memset(&pt, 0, sizeof(pt));
             FT_CHECK(n == 1);
             n_pert++;
             if (same_log(&log_c, &log_p))
-                fprintf(stderr, "func_800441CC: row \"%s\": a changed-and-restored input (call %u of kind %d, region %d, byte 0x%X) was not seen by the entry log\n", name, (unsigned)i, kind, region,
+                fprintf(stderr, "StgFx_step_effect: row \"%s\": a changed-and-restored input (call %u of kind %d, region %d, byte 0x%X) was not seen by the entry log\n", name, (unsigned)i, kind, region,
                         off);
             FT_CHECK(!same_log(&log_c, &log_p));
             if (n_pert % 8 == 1) { /* the final image equals the baseline's (the byte was put back) */
@@ -735,20 +735,20 @@ static void lit_rec(const Row *w, u8 *out) {
     u16 h;
 
     memset(out, 0x5A, RECLEN);
-    out[1] = w->f.f01;
-    out[3] = w->f.f03;
-    out[9] = w->f.f09;
-    out[0xD] = w->f.f0D;
-    out[0xE] = w->f.f0E;
-    out[0xF] = w->f.f0F;
+    out[1] = w->f.f01; /* PS1-layout */
+    out[3] = w->f.f03; /* PS1-layout */
+    out[9] = w->f.f09; /* PS1-layout */
+    out[0xD] = w->f.f0D; /* PS1-layout */
+    out[0xE] = w->f.f0E; /* PS1-layout */
+    out[0xF] = w->f.f0F; /* PS1-layout */
     h = (u16)w->f.x;
-    memcpy(out + 0x38, &h, 2);
+    memcpy(out + 0x38, &h, 2); /* PS1-layout */
     h = (u16)w->f.y;
-    memcpy(out + 0x3A, &h, 2);
+    memcpy(out + 0x3A, &h, 2); /* PS1-layout */
     h = (u16)w->f.z;
-    memcpy(out + 0x3C, &h, 2);
+    memcpy(out + 0x3C, &h, 2); /* PS1-layout */
     h = (u16)w->f.w;
-    memcpy(out + 0x3E, &h, 2);
+    memcpy(out + 0x3E, &h, 2); /* PS1-layout */
 }
 
 static void check_row(const Row *w) {
@@ -796,7 +796,7 @@ static void check_row(const Row *w) {
         }
         ok = same_log(&want, &log_c) && same_log(&want, &log_m);
         if (!ok) {
-            fprintf(stderr, "func_800441CC row \"%s\": call list or snapshots differ from the literal ones (C %u calls, model %u, want %u)\n", w->name, log_c.n, log_m.n, want.n);
+            fprintf(stderr, "StgFx_step_effect row \"%s\": call list or snapshots differ from the literal ones (C %u calls, model %u, want %u)\n", w->name, log_c.n, log_m.n, want.n);
             fail_rows++;
         }
         FT_CHECK(ok);
@@ -965,7 +965,7 @@ static void run_case(void) {
         snprintf(what, sizeof(what), "random case %u", ct.n_cases);
         ok = same_log(&log_c, &log_m);
         if (!ok) {
-            fprintf(stderr, "func_800441CC random case %u: call list differs (C %u calls, model %u)\n", ct.n_cases, log_c.n, log_m.n);
+            fprintf(stderr, "StgFx_step_effect random case %u: call list differs (C %u calls, model %u)\n", ct.n_cases, log_c.n, log_m.n);
         }
         FT_CHECK(ok);
         ok = fm_equal(&im_c, &im_m);
@@ -1024,7 +1024,7 @@ static void validator_controls(void) {
     FT_CHECK(fx_selected(0, 0xFFFFFF80u, 0xFFFFFFFFu) == 0xFFFFFF00u && fx_selected(0, 0xFFFFFF7Fu, 0xFFFFFFFFu) == 0xFFFFFF00u);
 }
 
-void functest_func_800441CC(void) {
+void functest_StgFx_step_effect(void) {
     static FmImg saved;
     u32 i;
     int f;
@@ -1055,15 +1055,15 @@ void functest_func_800441CC(void) {
     FT_CHECK(ct.n_untouched == ct.n_cases && ct.n_farctl > 700 && ct.n_farctl_ok == ct.n_farctl);
     for (f = F_NONE + 1; f < F_NFLAW; f++) {
         if (rej[f] < 3)
-            fprintf(stderr, "func_800441CC: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
+            fprintf(stderr, "StgFx_step_effect: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
         FT_CHECK(rej[f] >= 3);
     }
-    printf("func_800441CC: %u rows + %u cases; %u far-store controls (all rejected); %u input-restore controls (over %u row/case runs, all seen); flawed models rejected:", (unsigned)(sizeof(rows) / sizeof(rows[0])),
+    printf("StgFx_step_effect: %u rows + %u cases; %u far-store controls (all rejected); %u input-restore controls (over %u row/case runs, all seen); flawed models rejected:", (unsigned)(sizeof(rows) / sizeof(rows[0])),
            ct.n_cases, ct.n_farctl, n_pert, n_pert_rows);
     for (f = F_NONE + 1; f < F_NFLAW; f++)
         printf(" %u/%u", rej[f], flawruns[f]);
     printf("\n");
-    printf("func_800441CC: %u baseline effect entries checked (valid selected pointers: %u entries select one, %u pointers); %u selecting bits dropped where the scripted store hit a pointer\n", n_base_calls, n_base_sel,
+    printf("StgFx_step_effect: %u baseline effect entries checked (valid selected pointers: %u entries select one, %u pointers); %u selecting bits dropped where the scripted store hit a pointer\n", n_base_calls, n_base_sel,
            n_base_selptrs, n_repair_drop);
     uninstall();
     fm_load(&saved);

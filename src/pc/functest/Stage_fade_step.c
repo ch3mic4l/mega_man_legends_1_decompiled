@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table values and grey levels derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `Stage_fade_step` (src/main/game_80043F34.c): the per-frame step of the stage fade-effect record (the play path's stop after
- * func_800441CC, m7-userpath21). The asm is Stage_fade_step.s of the matching build's split. With R the record (a0), c = (s8)R[0xD] * 8 (a byte offset into the
+ * StgFx_step_effect, m7-userpath21). The asm is Stage_fade_step.s of the matching build's split. With R the record (a0), c = (s8)R[0xD] * 8 (a byte offset into the
  * three 8-byte-entry tables A = D_8008A1A8, C = D_8008A1C8, E = D_8008A1E8, whose entries hold halfwords at +0, +2, +4 (A) or +0 and a byte at +2 (E)),
  * u = the halfword R+0x44, w = the halfword R+0x46, t = the halfword R+0x3E, the function
  *

@@ -44,7 +44,7 @@ s32 Start_select_main_step(u32 *state_word) {
     s32 next_step;
     s32 message_flags;
 
-    func_80061E0C();
+    Start_status_strip_draw();
     message_flags = D_80098A58;
     if (message_flags & 0x40000000) {
         switch (message_flags & 0xFF) {
@@ -776,7 +776,7 @@ void func_80062118(s32 n);
 
 /* A START-screen helper (state word `state_word`, whose record holds five pairs of "from" (+0x10, +0x13, ...) and "to" cells (+0x11, +0x14, ...) and the blended results in front of them): with the
  * step counter in byte 6 (signed) non-zero, every result cell (+0x12, +0x15, +0x1A, +0x1D, +0x22, +0x25, +0x2A, +0x2D, +0x32, +0x35) is the "to" cell minus ((to - from) * counter >> 2) and the
- * counter is stepped down once (after the last cell); with it zero the results are the "to" cells. Then mode == 0 draws the eight cells +0x12 ... +0x2D with func_80061A2C (x 0xCB, rows 0x28,
+ * counter is stepped down once (after the last cell); with it zero the results are the "to" cells. Then mode == 0 draws the eight cells +0x12 ... +0x2D with Start_bar_draw (x 0xCB, rows 0x28,
  * 0x32, 0x3C, 0x46 and the which flag 0 / 1), else the five cells +0x12, +0x1A, +0x22, +0x2A, +0x32 with their flags (+0x16, ...) through func_80061C50 (x 0xA4, rows 0x9E, 0xA8, 0xB2, 0xBC, 0xC6) and, when
  * byte 5 is non-zero, func_80062118(byte 5). */
 void Start_buster_bars_blend(u32 *state_word, s32 mode) {
@@ -809,14 +809,14 @@ void Start_buster_bars_blend(u32 *state_word, s32 mode) {
         ST(0x35) = ST(0x34);
     }
     if (mode == 0) {
-        func_80061A2C(0xCB, 0x28, ST(0x12), 0);
-        func_80061A2C(0xCB, 0x28, ST(0x15), 1);
-        func_80061A2C(0xCB, 0x32, ST(0x1A), 0);
-        func_80061A2C(0xCB, 0x32, ST(0x1D), 1);
-        func_80061A2C(0xCB, 0x3C, ST(0x22), 0);
-        func_80061A2C(0xCB, 0x3C, ST(0x25), 1);
-        func_80061A2C(0xCB, 0x46, ST(0x2A), 0);
-        func_80061A2C(0xCB, 0x46, ST(0x2D), 1);
+        Start_bar_draw(0xCB, 0x28, ST(0x12), 0);
+        Start_bar_draw(0xCB, 0x28, ST(0x15), 1);
+        Start_bar_draw(0xCB, 0x32, ST(0x1A), 0);
+        Start_bar_draw(0xCB, 0x32, ST(0x1D), 1);
+        Start_bar_draw(0xCB, 0x3C, ST(0x22), 0);
+        Start_bar_draw(0xCB, 0x3C, ST(0x25), 1);
+        Start_bar_draw(0xCB, 0x46, ST(0x2A), 0);
+        Start_bar_draw(0xCB, 0x46, ST(0x2D), 1);
         return;
     }
     func_80061C50(0xA4, 0x9E, ST(0x12), ST(0x16));
@@ -1056,7 +1056,7 @@ s32 Start_confirm_return_to_title(u32 *state_word) {
     u8 *state = (u8 *)state_word;
     s32 window_flags;
 
-    func_80061E0C();
+    Start_status_strip_draw();
     switch ((s8)state[1]) {
     case 0:
         func_8005382C(0, D_8008CE78, -1);
@@ -1479,7 +1479,7 @@ void Start_load_bar_targets(u32 *state_word, s32 selected_slot) {
     }
 }
 
-/* A POLY_FT4 (0x28 bytes) with the texture coordinates as halfwords, which the original stores in one go (func_80061A2C, func_80061C50). */
+/* A POLY_FT4 (0x28 bytes) with the texture coordinates as halfwords, which the original stores in one go (Start_bar_draw, func_80061C50). */
 typedef struct {
     u32 tag, rgb;
     s16 x0, y0;
@@ -1501,74 +1501,74 @@ typedef struct {
 } SprtW;
 PS1_LAYOUT(SprtW, 0x14);
 
-#ifdef NON_MATCHING /* FUNCTIONAL: 111 differing lines, 528 B built against the original's 548 (score 7778): the original keeps the packet pointer in a register that it advances by 0x28 after each packet (a copy for the final link); gcc folds the chain of packet addresses into offsets of one base (size and registers differ, docs/hard-ptrorder.md); equiv: src/pc/functest/func_80061A2C.c */
+#ifdef NON_MATCHING /* FUNCTIONAL: 111 differing lines, 528 B built against the original's 548 (score 7778): the original keeps the packet pointer in a register that it advances by 0x28 after each packet (a copy for the final link); gcc folds the chain of packet addresses into offsets of one base (size and registers differ, docs/hard-ptrorder.md); equiv: src/pc/functest/Start_bar_draw.c */
 /* Draws two quads side by side as one packet chain from the scratchpad's packet pointer (0x1F800070) and links it into the ordering table of the display buffer D_80098934 points at:
  * both are 5 high at the row y + 2 * which, the first from x to x + width + 6, the second from x + width + 6 to x + width + 10, textured from the rows (which * 8 + 0x90, + 0x95) of the page (the START screen's digits/cells:
- * the screen is not identified). With which == 0 and (y == 0x46, width == 0x28) or (y != 0x46, width == 0x46) a sprite (code 0x64) follows at x + 0x18 (width 0x46) or x + 0xA. Proposed name Start_bar_draw (m7-callmap1 call map, docs/naming-log.md). */
-void func_80061A2C(s32 x, s32 y, s32 width, s32 which) {
+ * the screen is not identified). With which == 0 and (y == 0x46, width == 0x28) or (y != 0x46, width == 0x46) a sprite (code 0x64) follows at x + 0x18 (width 0x46) or x + 0xA. Name from the m7-callmap1 call map (docs/naming-log.md). */
+void Start_bar_draw(s32 x, s32 y, s32 width, s32 which) {
     u32 *start = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
-    Ft4H *p = (Ft4H *)start;
-    Ft4H *q = p + 1;
+    Ft4H *prim = (Ft4H *)start;
+    Ft4H *next = prim + 1;
     s32 row = y + which * 2;
     u32 col = ((u32)which * 8u + 0x90u) << 8;
     u32 col2 = ((u32)which * 8u + 0x95u) << 8;
     DispBuf *ot;
 
-    p->tag = (9 << PSX_TAG_LEN_SHIFT) | PSX_LINK(q);
-    p->x2 = x;
-    p->x0 = x;
-    p->uv0 = col | 0x60;
-    p->uv1 = col | 0x61;
-    p->uv2 = col2 | 0x60;
-    p->rgb = 0x2C808080;
-    p->x3 = x + width + 6;
-    p->x1 = x + width + 6;
-    p->y1 = row;
-    p->y0 = row;
-    p->y3 = row + 5;
-    p->y2 = row + 5;
-    p->tpage = 0xC;
-    p->clut = 0x3E83;
-    p->uv3 = col2 | 0x61;
-    p = q;
-    q = p + 1;
-    p->tag = (9 << PSX_TAG_LEN_SHIFT) | PSX_LINK(q);
-    p->uv0 = col | 0x6F;
-    p->uv1 = col | 0x73;
-    p->uv2 = col2 | 0x6F;
-    p->rgb = 0x2C808080;
-    p->x2 = x + width + 6;
-    p->x0 = x + width + 6;
-    p->x3 = x + width + 10;
-    p->x1 = x + width + 10;
-    p->y1 = row;
-    p->y0 = row;
-    p->y3 = row + 5;
-    p->y2 = row + 5;
-    p->tpage = 0xC;
-    p->clut = 0x3E83;
-    p->uv3 = col2 | 0x73;
-    p = q;
+    prim->tag = (9 << PSX_TAG_LEN_SHIFT) | PSX_LINK(next);
+    prim->x2 = x;
+    prim->x0 = x;
+    prim->uv0 = col | 0x60;
+    prim->uv1 = col | 0x61;
+    prim->uv2 = col2 | 0x60;
+    prim->rgb = 0x2C808080;
+    prim->x3 = x + width + 6;
+    prim->x1 = x + width + 6;
+    prim->y1 = row;
+    prim->y0 = row;
+    prim->y3 = row + 5;
+    prim->y2 = row + 5;
+    prim->tpage = 0xC;
+    prim->clut = 0x3E83;
+    prim->uv3 = col2 | 0x61;
+    prim = next;
+    next = prim + 1;
+    prim->tag = (9 << PSX_TAG_LEN_SHIFT) | PSX_LINK(next);
+    prim->uv0 = col | 0x6F;
+    prim->uv1 = col | 0x73;
+    prim->uv2 = col2 | 0x6F;
+    prim->rgb = 0x2C808080;
+    prim->x2 = x + width + 6;
+    prim->x0 = x + width + 6;
+    prim->x3 = x + width + 10;
+    prim->x1 = x + width + 10;
+    prim->y1 = row;
+    prim->y0 = row;
+    prim->y3 = row + 5;
+    prim->y2 = row + 5;
+    prim->tpage = 0xC;
+    prim->clut = 0x3E83;
+    prim->uv3 = col2 | 0x73;
+    prim = next;
     if (which == 0) {
         if ((y == 0x46 && width == 0x28) || (y != 0x46 && width == 0x46)) {
-            SprtW *s = (SprtW *)p;
+            SprtW *sprite = (SprtW *)prim;
 
-            q = p + 1;
-            s->tag = (4 << PSX_TAG_LEN_SHIFT) | PSX_LINK(q);
-            s->rgb = 0x64808080;
-            s->x0 = width == 0x46 ? x + 0x18 : x + 0xA;
-            s->y0 = y;
-            s->uvclut = 0x3E82F028;
-            s->wh = 0x60018;
-            p = q;
+            next = prim + 1;
+            sprite->tag = (4 << PSX_TAG_LEN_SHIFT) | PSX_LINK(next);
+            sprite->rgb = 0x64808080;
+            sprite->x0 = width == 0x46 ? x + 0x18 : x + 0xA;
+            sprite->y0 = y;
+            sprite->uvclut = 0x3E82F028;
+            sprite->wh = 0x60018;
+            prim = next;
         }
     }
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(prim);
     ot = PS1_P(DispBuf, D_80098934[0]);
-    addPrims(&ot->ot, start, (u32 *)p - 10);
+    addPrims(&ot->ot, start, (u32 *)prim - 10);
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80061A2C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", Start_bar_draw);
 #endif
 
 #ifdef NON_MATCHING /* FUNCTIONAL: 96 differing lines, 412 B built against the original's 444 (score 5235): the original keeps the packet pointer in a register that it advances by 0x28 after each packet (a copy for the final link); gcc folds the chain of packet addresses into offsets of one base (size and registers differ, docs/hard-ptrorder.md); equiv: src/pc/functest/func_80061C50.c */
@@ -1639,15 +1639,15 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80061C50);
 #endif
 
 
-#ifdef NON_MATCHING /* FUNCTIONAL: 90 differing lines of the asm (552 / 540 B) after the time box: the original keeps the primitive pointer in a3 with a copy s0 for the final link, gcc takes the base from the copy; equiv: src/pc/functest/func_80061E0C.c */
+#ifdef NON_MATCHING /* FUNCTIONAL: 90 differing lines of the asm (552 / 540 B) after the time box: the original keeps the primitive pointer in a3 with a copy s0 for the final link, gcc takes the base from the copy; equiv: src/pc/functest/Start_status_strip_draw.c */
 extern u32 D_800C1B1C[]; /* the frame counter (30 per second) */
 /* Draws the START screen's status strip as one primitive chain, from the scratchpad's primitive pointer (0x1F800070), and links it into the ordering table of the display buffer D_80098934
  * points at: a draw-mode packet (0xE100000D), then one 8 x 8 sprite (code 0x64) a 16 units of the gauge maximum D_800B5260 (x = 0x31 + 5 a sprite, y = 0x24; the texture word picks the full,
- * the part-filled or the empty cell by the current value D_800B521E), then three numbers from the asm func_80062028 (the Zenny D_800C1B2C, 6 digits at (0xA4, 0x24), the hours and the
- * minutes of the play time D_800C1B1C: 108,000 and 1,800 counts to the hour and the minute). The pointer is written back past the last number. Proposed name: Status_strip_draw.
+ * the part-filled or the empty cell by the current value D_800B521E), then three numbers from the asm Start_strip_digits_draw (the Zenny D_800C1B2C, 6 digits at (0xA4, 0x24), the hours and the
+ * minutes of the play time D_800C1B1C: 108,000 and 1,800 counts to the hour and the minute). The pointer is written back past the last number.
  * The tags are made with the libgpu accessors (C6), the accesses in the asm's order: the last tag word is read before D_80098934, the table's word is read twice (the link copied into the
- * last tag, then the table's own link set to the head). Proposed name Start_status_strip_draw (m7-callmap1 call map, docs/naming-log.md). */
-void func_80061E0C(void) {
+ * last tag, then the table's own link set to the head). Name from the m7-callmap1 call map (docs/naming-log.md). */
+void Start_status_strip_draw(void) {
     typedef struct {u32 tag, rgb, xy, uv, wh;} Packet;
     PS1_LAYOUT(Packet, 20);
     u32 *start = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
@@ -1689,9 +1689,9 @@ void func_80061E0C(void) {
             x += 5;
         } while (i <= last_cell);
     }
-    prim = PS1_P(Packet, func_80062028(PS1_A(prim), 0x2400A4, D_800C1B2C[0], 0x306));
-    prim = PS1_P(Packet, func_80062028(PS1_A(prim), 0x240106, D_800C1B1C[0] / 108000, 2));
-    prim = PS1_P(Packet, func_80062028(PS1_A(prim), 0x24011A, (D_800C1B1C[0] / 1800) % 60, 2));
+    prim = PS1_P(Packet, Start_strip_digits_draw(PS1_A(prim), 0x2400A4, D_800C1B2C[0], 0x306));
+    prim = PS1_P(Packet, Start_strip_digits_draw(PS1_A(prim), 0x240106, D_800C1B1C[0] / 108000, 2));
+    prim = PS1_P(Packet, Start_strip_digits_draw(PS1_A(prim), 0x24011A, (D_800C1B1C[0] / 1800) % 60, 2));
     last_tag = prim[-1].tag;
     buf = D_80098934[0];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(prim);
@@ -1703,16 +1703,16 @@ void func_80061E0C(void) {
     *(u32 *)ot = ot_tag;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80061E0C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", Start_status_strip_draw);
 #endif
 
 /* Draws the decimal digits of value as number sprites (5-word primitives, texture word 0x3E75B000 | digit * 8 + 0x60), (flags & 0xFF) places wide, the digit i from the left at xy + 7 * i; the
  * digits are made from the right. Bit 0x100 of flags leaves out the leading zeros (the units digit stays), bit 0x200 the last one too when the value is zero. Returns the PS1 address after the
- * last primitive. Proposed name: Number_draw.
- * FUNCTIONAL: 63 lines off, gcc keeps the constants of the loop in registers where the original loads them each time and spends a stack frame on it (src/pc/functest/func_80062028.c). Proposed name Start_strip_digits_draw (m7-callmap1 call map, docs/naming-log.md). */
+ * last primitive.
+ * FUNCTIONAL: 63 lines off, gcc keeps the constants of the loop in registers where the original loads them each time and spends a stack frame on it (src/pc/functest/Start_strip_digits_draw.c). Name from the m7-callmap1 call map (docs/naming-log.md). */
 #ifdef NON_MATCHING
-u32 func_80062028(u32 prim, u32 xy, s32 value, s32 flags) {
-    u32 *p = PS1_P(u32, prim);
+u32 Start_strip_digits_draw(u32 prim, u32 xy, s32 value, s32 flags) {
+    u32 *prim_ptr = PS1_P(u32, prim);
     s32 n = (flags & 0xFF) - 1;
     s32 i;
 
@@ -1720,20 +1720,20 @@ u32 func_80062028(u32 prim, u32 xy, s32 value, s32 flags) {
         s32 digit = value % 10;
 
         if (!((i != n || (flags & 0x200)) && value == 0 && (flags & 0x100))) {
-            catPrim(p, p + 5);
-            setlen(p, 4);
-            p[1] = 0x64808080;
-            p[2] = xy + i * 7;
-            p[4] = 0x80008;
-            p[3] = (digit * 8 + 0x60) | 0x3E75B000;
-            p += 5;
+            catPrim(prim_ptr, prim_ptr + 5);
+            setlen(prim_ptr, 4);
+            prim_ptr[1] = 0x64808080;
+            prim_ptr[2] = xy + i * 7;
+            prim_ptr[4] = 0x80008;
+            prim_ptr[3] = (digit * 8 + 0x60) | 0x3E75B000;
+            prim_ptr += 5;
         }
         value /= 10;
     }
-    return PS1_A(p);
+    return PS1_A(prim_ptr);
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80062028);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", Start_strip_digits_draw);
 #endif
 
 extern s16 D_800B56AA[];
@@ -1765,20 +1765,20 @@ void func_80062118(s32 n) {
         p[2] = 0x8C00D1;
         p[4] = 0x80006;
         p[3] = 0x3E82F040;
-        p = PS1_P(u32, func_8006227C(func_8006227C(PS1_A(digits), 0x8C00B4, first, 4), 0x8C00D8, second, 4));
+        p = PS1_P(u32, Start_pair_digits_draw(Start_pair_digits_draw(PS1_A(digits), 0x8C00B4, first, 4), 0x8C00D8, second, 4));
         disp_slot = D_80098934;
         addPrims(&PS1_P(DispBuf, disp_slot[0])->ot, head, p - 5);
         *prim_slot = PS1_A(p);
     }
 }
 
-/* Number_draw_narrow (proposed). Appends narrow decimal digit sprites to the supplied packet cursor.
+/* Appends narrow decimal digit sprites to the supplied packet cursor (the START screen pair func_80062118 calls it twice).
  * The low flag byte limits width; upper flags select zero handling.
  * Returns the advanced cursor, retaining its PS1 address segment. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: emits the narrow decimal digit sprites, rightmost first.
- * Equivalence test: src/pc/functest/func_8006227C.c. */
-u32 func_8006227C(u32 prim, u32 xy, s32 value, s32 flags) {
+ * Equivalence test: src/pc/functest/Start_pair_digits_draw.c. */
+u32 Start_pair_digits_draw(u32 prim, u32 xy, s32 value, s32 flags) {
     s32 rightmost = (flags & 0xFF) - 1;
     s32 i;
     u32 position = xy + (u32)rightmost * 7;
@@ -1800,7 +1800,7 @@ u32 func_8006227C(u32 prim, u32 xy, s32 value, s32 flags) {
     return prim;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_8006227C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", Start_pair_digits_draw);
 #endif
 
 /* the display buffer D_80098934 points to, as func_80062368 links into it: its ordering table slot at +0x8C */

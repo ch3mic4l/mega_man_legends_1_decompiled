@@ -8177,6 +8177,39 @@ The placeholders m7-fnname1fix left (its review's findings 1-5), renamed (identi
 - `Stg_watch_update` (st00, st09, st0e, st13, st14, st1a, st1d alike) `e` -> `entry_addr`, `s0`/`s1` -> `code`/`slot` (the cursors over the
   byte pairs), `v0`..`v3` -> `pad_word_20`/`pad_word_40`/`pad_word_60`/`pad_word_e0` (the pad word of each object class, copied at the end).
 - main `Map_draw_tiles` `w0`/`w1`/`r0`/`r1` -> `x_lo`/`x_hi`/`z_lo`/`z_hi` (the clamped scan bounds).
+
+## m7-fnname3 r1
+
+Naming pass on main FUNCTIONAL functions still `func_` (identifiers and comments only, PS1 bytes unchanged, except one PC-body
+shift cast in `Shadow_queue_actor_unclamped`, see the correction below; each name has its own `docs/naming.md` row with its
+source). 27 named, 14,748 B:
+- `game_800203A8.c`: `Mesh_draw_gouraud_tris`, `Mesh_draw_gouraud_quads`, `Player_draw_prepare`, `Actor_draw_all`, `Model_draw_jointed_pools`,
+  `Map_walk_models_mode01`, `Map_walk_models_mode23`, `Map_draw_queued_tiles`, `Tile_draw_by_depth`, `Model_draw_billboard`,
+  `Backdrop_draw_layers`, `Model_split_quad_copy` (unreferenced: the name says only what it does; `Model_emit_grid` not applied).
+- `game_8002C794.c` `Shadow_queue_actor_unclamped`; `game_80043F34.c` `StgFx_step_effect`; `game_800358F0.c` `Actor_test_pool_room`.
+  Correction (m7-fnname3fix r1): the rename commit `17864bcf0d` also cast `top2` to `u32` before the shift in
+  `Shadow_queue_actor_unclamped`'s PC body, which is a behaviour change, not an identifier change. The fix round took the cast out
+  of the rename and landed it as its own `[main]` correctness commit.
+- `game_8005ECE0.c`: `Start_bar_draw`, `Start_status_strip_draw`, `Start_strip_digits_draw`, `Start_pair_digits_draw` (the m7-callmap1
+  START-screen names; they supersede `Status_strip_draw`, `Number_draw` and `Number_draw_narrow`).
+- `game_800485E4.c`: `Moji_sub_0A_frame_flash`, `Moji_frame_step`, `Moji_cmd_call_selected`; `game_80017618.c`: `Load_screen_spin_step`,
+  `Cd_read_buffer_start`, `Sound_command_start_sequence`; `game_800155A4.c` `Screen_curtain_draw`; `game_8002D004.c` `Effect_draw_queued_squares`.
+
+Left as proposals, because the rename would add a branch conflict (section skip rule): `Pool_take_classE0_object` (func_80031734; farmhits,
+renamed then reverted), `Pool_flush_pending_frees` (func_80031AA4; lane6), `Bearing_step_toward_angle` (func_80031D5C; lane6, farmhits),
+`Shadow_queue_actor` (func_8002C8CC; farmhits, lane3, lane4), `Camera_build_eye` (func_8001E550; decomp), `Actor_aim_turn_step`
+(func_80042094; decomp). `Bearing_turn_quadrant` (func_80031F84) stays because of the devicelint and XDECL findings its rename would expose
+in overlay callers (m7-fnname2fix). The two `Memory_range_is_clear` proposals (func_8001782C, func_800177F8) name two functions with one
+name and stay open.
+## m7-fnname3fix r1
+
+Placeholders left in fnname3's renamed bodies (its review's finding 3), renamed (identifiers and comments only, PS1 bytes unchanged):
+- `Moji_sub_0A_frame_flash` `r`/`q`/`p` -> `slot`/`quad_addr`/`second_mode_addr` (the slot, the flat quad's packet address, the second DR_MODE's).
+- `Actor_test_pool_room` `a`/`p` -> `limit_row`/`slot` (the row of the limit table D_800899E0; the actor slot walked at 0x10C bytes).
+- `Sound_command_start_sequence` `arg` -> `request` (the queued sound request).
+- Checked in the other renamed definitions: `Start_bar_draw` `p`/`q`/`s` -> `prim`/`next`/`sprite`, `Start_strip_digits_draw` `p` ->
+  `prim_ptr`, `Load_screen_spin_step` `p` -> `quad`. The GTE vectors and temporaries (`v`, `z`, `t[]`, `vt`) and the level-of-detail
+  address `p` in `Tile_draw_by_depth`/`Map_draw_queued_tiles` stay: no role name for them is clearer than the asm-model letter.
 ## m7-mainname5 r1
 
 39 main functions, 4,964 B. 3 data names. 11 functions with comments or local names only. 77 function names left as proposals. The linked evidence for each applied name is in [naming.md](naming.md#names).

@@ -1032,7 +1032,7 @@ void func_800175D8(void);
 void func_800175FC(void);
 void func_80016FD4(void);
 void func_80038370(s32 *eye, s32 *target);
-void func_80028DE0(void);
+void Model_draw_jointed_pools(void);
 
 /* Per-frame set-up of the title scene: runs the shared update calls, then links the big ordering table of the current buffer (the one
  * the scratchpad byte 0 selects; 0x1000 words each) behind slot 4 of the buffer's small table, so the small table's chain continues
@@ -1046,7 +1046,7 @@ void Title_update_scene_frame(void) {
     func_80016FD4();
     func_80038370((s32 *)Title_scene_camera_eye, (s32 *)Title_scene_camera_target); /* PS1-layout: view uses the first three words of each vector */
     func_800175FC();
-    func_80028DE0();
+    Model_draw_jointed_pools();
     buffer_index = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
     db = PS1_P(GameDB, D_80098934);
     addPrims(&db->ot[4], (D_800A4D40 + buffer_index * 0x1000 + 0x1000) - 1, D_800A4D40 + buffer_index * 0x1000);

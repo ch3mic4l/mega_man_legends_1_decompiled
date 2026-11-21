@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, flag bits and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8005B85C` (src/main/game_800485E4.c, 304 bytes, the message window's frame command step, m7-userpath32): one MojiSlot (include/mojislot.h) in, the state byte
- * b7D selects. The asm is func_8005B85C.s of the matching build's split, in the order of its accesses (b = the slot; "gp" = the word D_80098A58):
+/* Equivalence test of the FUNCTIONAL `Moji_frame_step` (src/main/game_800485E4.c, 304 bytes, the message window's frame command step, m7-userpath32): one MojiSlot (include/mojislot.h) in, the state byte
+ * b7D selects. The asm is Moji_frame_step.s of the matching build's split, in the order of its accesses (b = the slot; "gp" = the word D_80098A58):
  *
  *   - b7D == 0: b7D += 2; flags |= 0x06000000; t = the byte at (w6C + 2) read from the RAM after those two stores; w6C += 3; gp read (cached, G); hB6 = t; hB4 = t; hw0 = hB4 (read);
  *     gp = G | 0x200000 (stored, so it overwrites any slot byte it overlaps and a slot byte that the half-size stores wrote there); hh0 = hB6 and wc0 = wcells (read after the gp store); then the
@@ -26,7 +26,7 @@
 #include "wraps.h"
 
 /* the function is a handler of the draw table D_8008AAC8/D_8008AAD0 (src/main/game_800485E4.c): the one handler type MojiDrawFn */
-_Static_assert(FT_SAME_TYPE(func_8005B85C, MojiDrawFn), "func_8005B85C vs MojiDrawFn");
+_Static_assert(FT_SAME_TYPE(Moji_frame_step, MojiDrawFn), "Moji_frame_step vs MojiDrawFn");
 
 #define OFF_GPFLAGS 0x00098A58u /* D_80098A58 */
 #define ROW_SLOT 0x00130000u
@@ -269,7 +269,7 @@ static int row_run(const Row *r, unsigned idx) {
 
     setup(&r->c);
     fm_save(&im_entry);
-    func_8005B85C(PS1_P(MojiSlot, PS1(r->c.slot)));
+    Moji_frame_step(PS1_P(MojiSlot, PS1(r->c.slot)));
     fm_save(&im_c);
     fm_load(&im_entry);
     model(r->c.slot);
@@ -281,7 +281,7 @@ static int row_run(const Row *r, unsigned idx) {
     ok = !fm_cmp(r->name, "the C", &im_want, &im_c) && !fm_cmp(r->name, "the model", &im_want, &im_m);
     if (!ok) {
         fx_fail++;
-        fprintf(stderr, "func_8005B85C: row %u (%s) failed\n", idx + 1, r->name);
+        fprintf(stderr, "Moji_frame_step: row %u (%s) failed\n", idx + 1, r->name);
     }
     FT_CHECK(ok);
     count_far();
@@ -351,14 +351,14 @@ static void run_case(void) {
     gen_case(&c);
     setup(&c);
     fm_save(&im_entry);
-    func_8005B85C(PS1_P(MojiSlot, PS1(c.slot)));
+    Moji_frame_step(PS1_P(MojiSlot, PS1(c.slot)));
     fm_save(&im_c);
     fm_load(&im_entry);
     model(c.slot);
     fm_save(&im_m);
     ok = fm_equal(&im_c, &im_m);
     if (!ok) {
-        fprintf(stderr, "func_8005B85C: random case %u (state 0x%X slot 0x%X w6C 0x%X): the C and the model differ\n", n_cases, c.b7d, c.slot, c.w6c);
+        fprintf(stderr, "Moji_frame_step: random case %u (state 0x%X slot 0x%X w6C 0x%X): the C and the model differ\n", n_cases, c.b7d, c.slot, c.w6c);
         (void)fm_cmp("random case", "the C", &im_m, &im_c);
         n_bad++;
     }
@@ -382,7 +382,7 @@ static void run_case(void) {
     n_cases++;
 }
 
-void functest_func_8005B85C(void) {
+void functest_Moji_frame_step(void) {
     unsigned i, nrows = (unsigned)(sizeof(rows) / sizeof(rows[0]));
     int f;
 
@@ -403,15 +403,15 @@ void functest_func_8005B85C(void) {
     FT_CHECK(n_far > 40 && n_far_ok == n_far);
     for (f = F_GP_LATE; f <= F_WC0_EARLY; f++) {
         if (row_rej[f] < 1)
-            fprintf(stderr, "func_8005B85C: the overlap control %d does not differ from any overlap row\n", f);
+            fprintf(stderr, "Moji_frame_step: the overlap control %d does not differ from any overlap row\n", f);
         FT_CHECK(row_rej[f] >= 1);
     }
     for (f = F_NONE + 1; f < F_NFLAW; f++) {
         if (rej[f] < 3)
-            fprintf(stderr, "func_8005B85C: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
+            fprintf(stderr, "Moji_frame_step: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
         FT_CHECK(rej[f] >= 3);
     }
-    printf("func_8005B85C: %u rows + %u cases; %u far-store controls; flawed models rejected:", nrows, n_cases, n_far);
+    printf("Moji_frame_step: %u rows + %u cases; %u far-store controls; flawed models rejected:", nrows, n_cases, n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++)
         printf(" %u/%u", rej[f], flawruns[f]);
     printf("\n");

@@ -51,7 +51,7 @@ FtSceneSetup *ft_hook_Scene_view_draw;
 FtMapCull *ft_hook_Map_cell_cull;
 FtMapQuad *ft_hook_Map_scan_columns;
 FtMapQuad *ft_hook_Map_scan_rows;
-FtMapDrain *ft_hook_func_800221E0;
+FtMapDrain *ft_hook_Map_draw_queued_tiles;
 
 s32 __real_func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
 s32 __real_func_80030628(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s32 c);
@@ -83,11 +83,11 @@ void func_80037FB4(s32 *vec, s32 a1, s32 a2, s32 a3) {
 void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos);
 void Map_scan_columns(s32 x0, s32 x1, s32 y0, s32 y1);
 void Map_scan_rows(s32 x0, s32 x1, s32 y0, s32 y1);
-void func_800221E0(void);
+void Map_draw_queued_tiles(void);
 void __real_Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos);
 void __real_Map_scan_columns(s32 x0, s32 x1, s32 y0, s32 y1);
 void __real_Map_scan_rows(s32 x0, s32 x1, s32 y0, s32 y1);
-void __real_func_800221E0(void);
+void __real_Map_draw_queued_tiles(void);
 
 void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos) {
     if (ft_hook_Map_cell_cull != NULL) {
@@ -113,11 +113,11 @@ void Map_scan_rows(s32 x0, s32 x1, s32 y0, s32 y1) {
     }
 }
 
-void func_800221E0(void) {
-    if (ft_hook_func_800221E0 != NULL) {
-        ft_hook_func_800221E0();
+void Map_draw_queued_tiles(void) {
+    if (ft_hook_Map_draw_queued_tiles != NULL) {
+        ft_hook_Map_draw_queued_tiles();
     } else {
-        __real_func_800221E0();
+        __real_Map_draw_queued_tiles();
     }
 }
 
@@ -965,9 +965,9 @@ FTG_V(FTG_SCRFX, Screen_fx_start, (s32 slot, s32 preset_mode), (slot, preset_mod
 FTG_V(FTG_61320, Buster_levels_rebuild, (void), (), 0, 0, 0) /* func_800598C8.c: the routine after the list swap */
 FTG_V(FTG_5D6E8, func_8005D6E8, (u8 * h), (h), h, 0, 0) /* st1d_func_80102B54.c: the effect-set starter of state 1 */
 /* func_80062118's callees (its test, src/pc/functest/func_80062118.c): the digit drawer (asm, u32 result; value and flags share the third argument) and the sprite-table value */
-u32 __real_func_8006227C(u32 prim, u32 xy, s32 value, s32 flags);
-u32 func_8006227C(u32 prim, u32 xy, s32 value, s32 flags) {
-    return ft_gen_hook != NULL ? (u32)ft_gen_hook(FTG_6227C, FTG_ARG(prim), FTG_ARG(xy), ((unsigned long long)(u32)value << 32) | (u32)flags) : __real_func_8006227C(prim, xy, value, flags);
+u32 __real_Start_pair_digits_draw(u32 prim, u32 xy, s32 value, s32 flags);
+u32 Start_pair_digits_draw(u32 prim, u32 xy, s32 value, s32 flags) {
+    return ft_gen_hook != NULL ? (u32)ft_gen_hook(FTG_6227C, FTG_ARG(prim), FTG_ARG(xy), ((unsigned long long)(u32)value << 32) | (u32)flags) : __real_Start_pair_digits_draw(prim, xy, value, flags);
 }
 FTG_R(FTG_37604, func_80037604, (u8 * arg0, s32 arg1), (arg0, arg1), arg0, arg1, 0)
 FTG_V(FTG_5C218, func_8005C218, (s32 value), (value), value, 0, 0)
@@ -1029,11 +1029,11 @@ FTG_D(FTG_28F90, Model_draw_jointed, (u8 * obj), (obj), obj, 0, 0)
 /* Scene_view_draw's model block (Scene_view_draw is MATCHING; its own test is dropped): C in the same translation unit as the caller (a FUNCTEST_DOUBLES entry: FTG_D) */
 FTG_D(FTG_24E94, func_80024E94, (u8 * data, s32 depth), (data, depth), data, depth, 0)
 
-/* func_80062028 (the number drawer, a FUNCTEST_DOUBLES entry: C in the same unit as func_80061E0C) as that test replaces it (src/pc/functest/func_80061E0C.c); a NULL hook calls the production function */
-FtNumDraw *ft_hook_func_80062028;
-u32 __real_func_80062028(u32 prim, u32 xy, s32 value, s32 flags);
-u32 func_80062028(u32 prim, u32 xy, s32 value, s32 flags) {
-    return ft_hook_func_80062028 != NULL ? ft_hook_func_80062028(prim, xy, value, flags) : __real_func_80062028(prim, xy, value, flags);
+/* Start_strip_digits_draw (the number drawer, a FUNCTEST_DOUBLES entry: C in the same unit as Start_status_strip_draw) as that test replaces it (src/pc/functest/Start_status_strip_draw.c); a NULL hook calls the production function */
+FtNumDraw *ft_hook_Start_strip_digits_draw;
+u32 __real_Start_strip_digits_draw(u32 prim, u32 xy, s32 value, s32 flags);
+u32 Start_strip_digits_draw(u32 prim, u32 xy, s32 value, s32 flags) {
+    return ft_hook_Start_strip_digits_draw != NULL ? ft_hook_Start_strip_digits_draw(prim, xy, value, flags) : __real_Start_strip_digits_draw(prim, xy, value, flags);
 }
 
 /* the two helpers of Player_start_hit_effect (src/pc/functest/Player_start_hit_effect.c): own hooks, a NULL hook calls the production function */
@@ -1298,8 +1298,8 @@ _Static_assert(FT_SAME_TYPE(__real_func_8002EA50, func_8002EA50), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_8002EA50, func_8002EA50), "__wrap_func_8002EA50 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_800371A0, func_800371A0), "__real_func_800371A0 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_800371A0, func_800371A0), "__wrap_func_800371A0 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_80062028, func_80062028), "__real_func_80062028 vs its declaration");
-_Static_assert(FT_SAME_TYPE(FtNumDraw, func_80062028), "FtNumDraw (ft_hook_func_80062028) vs func_80062028");
+_Static_assert(FT_SAME_TYPE(__real_Start_strip_digits_draw, Start_strip_digits_draw), "__real_Start_strip_digits_draw vs its declaration");
+_Static_assert(FT_SAME_TYPE(FtNumDraw, Start_strip_digits_draw), "FtNumDraw (ft_hook_Start_strip_digits_draw) vs Start_strip_digits_draw");
 _Static_assert(FT_SAME_TYPE(__real_func_80031598, func_80031598), "__real_func_80031598 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031598, func_80031598), "__wrap_func_80031598 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Nearobj_slot_take, Nearobj_slot_take), "__real_Nearobj_slot_take vs its declaration");
@@ -1417,7 +1417,7 @@ _Static_assert(FT_SAME_TYPE(__real_Screen_fx_start, Screen_fx_start), "__real_Sc
 _Static_assert(FT_SAME_TYPE(__wrap_Screen_fx_start, Screen_fx_start), "__wrap_Screen_fx_start vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Buster_levels_rebuild, Buster_levels_rebuild), "__real_Buster_levels_rebuild vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Buster_levels_rebuild, Buster_levels_rebuild), "__wrap_Buster_levels_rebuild vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_8006227C, func_8006227C), "__real_func_8006227C vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Start_pair_digits_draw, Start_pair_digits_draw), "__real_Start_pair_digits_draw vs its declaration");
 
 _Static_assert(FT_SAME_TYPE(__real_func_80037604, func_80037604), "__real_func_80037604 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80037604, func_80037604), "__wrap_func_80037604 vs its declaration");
@@ -1440,8 +1440,8 @@ _Static_assert(FT_SAME_TYPE(__real_Map_scan_columns, Map_scan_columns), "__real_
 _Static_assert(FT_SAME_TYPE(*ft_hook_Map_scan_columns, Map_scan_columns), "FtMapQuad vs Map_scan_columns");
 _Static_assert(FT_SAME_TYPE(__real_Map_scan_rows, Map_scan_rows), "__real_Map_scan_rows vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_Map_scan_rows, Map_scan_rows), "FtMapQuad vs Map_scan_rows");
-_Static_assert(FT_SAME_TYPE(__real_func_800221E0, func_800221E0), "__real_func_800221E0 vs its declaration");
-_Static_assert(FT_SAME_TYPE(*ft_hook_func_800221E0, func_800221E0), "FtMapDrain vs func_800221E0");
+_Static_assert(FT_SAME_TYPE(__real_Map_draw_queued_tiles, Map_draw_queued_tiles), "__real_Map_draw_queued_tiles vs its declaration");
+_Static_assert(FT_SAME_TYPE(*ft_hook_Map_draw_queued_tiles, Map_draw_queued_tiles), "FtMapDrain vs Map_draw_queued_tiles");
 _Static_assert(FT_SAME_TYPE(__real_Island_map_marker_draw, Island_map_marker_draw), "__real_Island_map_marker_draw vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Island_map_draw, Island_map_draw), "__real_Island_map_draw vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Hud_weapon_charge_dispatch, Hud_weapon_charge_dispatch), "__real_Hud_weapon_charge_dispatch vs its declaration");

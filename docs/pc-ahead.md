@@ -103,7 +103,7 @@ The chapter-6 Clozer input recipe and the bounded same-card PC/Redux route are i
 
 P-S39 traces an initial Spring Set source to the st0e area-1 upper chest
 at (-8304,-1153,-3840): kind 0x35, item mode 2/item 0x6c, chest flag
-0x445. `func_8010148C` -> `func_8005C150` -> `func_80057A24` grants
+0x445. `func_8010148C` -> `func_8005C150` -> `Moji_cmd_call_selected` grants
 0x56c and its dependent known flag 0x5ec; the chest initializer has no
 chapter test. The current chapter-3 survey has not reached that upper
 floor. The shop requires prior discovery (0x5ec), so it does not establish

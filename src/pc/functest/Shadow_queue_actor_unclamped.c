@@ -1,9 +1,9 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived record offsets, grid cells, tile bits and expected values of the truth table. */
-/* Equivalence test of the FUNCTIONAL `func_8002C794` (src/main/game_8002C794.c): queues one 12-byte record at D_800ACE00[n] (n = the word D_800987D8, below 0x40)
+/* Equivalence test of the FUNCTIONAL `Shadow_queue_actor_unclamped` (src/main/game_8002C794.c): queues one 12-byte record at D_800ACE00[n] (n = the word D_800987D8, below 0x40)
  * for the drawing pass, from an actor record. Stage rung of `build/pc/fncov/default.json` (the stop after func_8004B414). The whole callee chain runs for real:
  * func_80048E6C (the height probe's wrapper) with func_80048EA4, func_8004B3C0, func_8002FE74, Map_cells_around_point, Map_tile_by_index, Map_cell_index, the box tests
  * func_8004E304/E490/E750 through the table D_8008AA24 and Map_part_slope_height (all C; no asm function is reached). The expectation comes from the original asm, read
- * instruction by instruction (func_8002C794.s of the matching build's split), A the actor record (a byte pointer), n the word at D_800987D8, Q = D_800ACE00 + n * 12:
+ * instruction by instruction (Shadow_queue_actor_unclamped.s of the matching build's split), A the actor record (a byte pointer), n the word at D_800987D8, Q = D_800ACE00 + n * 12:
  *
  *   - n >= 0x40 (unsigned): nothing is touched (no store, not the count, not the scratchpad);
  *   - else halfword Q+0 = the halfword A+0x14; h = (the signed byte A+0x76 is nonzero) ? the signed halfword A+0x16 (the probe is not called)
@@ -28,7 +28,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_8002C794(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor_unclamped(u8 *actor, s32 flags8, s32 div64, s32 top2);
 s32 func_80048E6C(u8 *arg0);
 s32 func_8004E304(s16 *box, s32 arg1);
 s32 func_8004E490(s16 *box, s32 arg1);
@@ -175,26 +175,26 @@ static void model(u32 aoff, s32 arg1, s32 arg2, s32 arg3) {
         return;
     }
     q = ps1ram + QUEUE + n * 12;
-    v1 = rd16u(a + 0x14);
+    v1 = rd16u(a + 0x14); /* PS1-layout */
     wr16(q, 0, v1);
-    if ((s8)a[0x76] != 0) {
-        h = rd16s(a + 0x16);
+    if ((s8)a[0x76] != 0) { /* PS1-layout */
+        h = rd16s(a + 0x16); /* PS1-layout */
         mc.direct++;
     } else {
         h = func_80048E6C(a);
         mc.probed++;
     }
     wr16(q, 2, (u32)h);
-    v0 = rd16u(a + 0x18);
+    v0 = rd16u(a + 0x18); /* PS1-layout */
     wr16(q, 4, v0);
-    v1 = rd16u(a + 0x56);
-    a1r = rd16u(a + 0x116);
+    v1 = rd16u(a + 0x56); /* PS1-layout */
+    a1r = rd16u(a + 0x116); /* PS1-layout */
     v0 = (u32)arg1 | ((u32)arg3 << 14);
     wr16(q, 8, v0);
     v1 = ((v1 - a1r) & 0xFFFu) | (u32)((arg2 >> 6) << 12);
     v0 = rd32(ps1ram + QCOUNT);
     wr16(q, 6, v1);
-    v1 = rd16u(a + 0x16);
+    v1 = rd16u(a + 0x16); /* PS1-layout */
     wr32(ps1ram, QCOUNT, v0 + 1);
     wr16(q, 0xA, (u32)h - v1);
 }
@@ -276,7 +276,7 @@ static void check_want(u32 aoff, const char *what, const char *who) {
         d = diff_bytes("record byte", ps1ram + aoff, want_img + aoff, 0, REC_LEN);
     ok = d == NULL;
     if (!ok) {
-        fprintf(stderr, "func_8002C794 fixture \"%s\": %s disagrees with the row: %s differs\n", what, who, d);
+        fprintf(stderr, "Shadow_queue_actor_unclamped fixture \"%s\": %s disagrees with the row: %s differs\n", what, who, d);
         fx_fail++;
     }
     FT_CHECK(ok);
@@ -296,12 +296,12 @@ static void run_one(int want, u32 aoff, const Args *ar, const char *what) {
     if (want)
         check_want(aoff, what, "the asm model");
     img_restore(&pre, aoff);
-        func_8002C794(ps1ram + aoff, ar->a1, ar->a2, ar->a3);
+        Shadow_queue_actor_unclamped(ps1ram + aoff, ar->a1, ar->a2, ar->a3);
     img_save(&cres, aoff);
     d = img_diff(&mod, &cres);
     ok = d == NULL;
     if (!ok)
-        fprintf(stderr, "func_8002C794 %s: model and C differ: %s\n", what, d);
+        fprintf(stderr, "Shadow_queue_actor_unclamped %s: model and C differ: %s\n", what, d);
     FT_CHECK(ok);
     FT_CHECK(memcmp(cres.area, pre.area, TS_AREA_LEN) == 0);
     FT_CHECK(memcmp(cres.vec, pre.vec, 16) == 0);
@@ -536,7 +536,7 @@ static void run_case(int mode) {
     run_one(0, REC, &ar, what);
 }
 
-void functest_func_8002C794(void) {
+void functest_Shadow_queue_actor_unclamped(void) {
     int i;
     static u8 ram_save[PS1_RAM_SIZE];
     u8 old_sc[SP_LEN];

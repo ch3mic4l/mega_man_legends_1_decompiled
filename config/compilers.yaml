@@ -98,7 +98,7 @@ units:
       src/main/game_8001FE38.c: {g: 0}
       # Debug_clear_text_queue stores D_800987D4/D_800987DC (scalars of the gp window at -G32, lui/sb at -G0) next to the arrays D_800BEAD8 and D_8009893C, while the functions around it use $gp or are neutral: D1 amendment 2026-10-19 (tenth), docs/compiler.md.
       src/main/game_8002037C.c: {g: 0}
-      # func_8002C794..Stage_reset_low_work (the shadow-record queue) read the queue length D_800987D8 by lui/lw per access, and they have no $gp reference: D1 amendment 2026-10-18 (ninth), docs/compiler.md.
+      # Shadow_queue_actor_unclamped..Stage_reset_low_work (the shadow-record queue) read the queue length D_800987D8 by lui/lw per access, and they have no $gp reference: D1 amendment 2026-10-18 (ninth), docs/compiler.md.
       src/main/game_8002C794.c: {g: 0}
       # func_80031824, func_8003187C, func_800319F4 and func_80031A4C (and 3 more of the unit) reach their globals by lui/lw per access, which only -G0 produces: D1 amendment 2026-10-26 (thirteenth, user), docs/compiler.md.
       src/main/game_80031618.c: {g: 0}

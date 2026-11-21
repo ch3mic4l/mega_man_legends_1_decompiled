@@ -167,7 +167,7 @@ typedef void FtMapDrain(void);
 extern FtMapCull *ft_hook_Map_cell_cull;
 extern FtMapQuad *ft_hook_Map_scan_columns;
 extern FtMapQuad *ft_hook_Map_scan_rows;
-extern FtMapDrain *ft_hook_func_800221E0;
+extern FtMapDrain *ft_hook_Map_draw_queued_tiles;
 
 /* Scene_view_draw (the scene set-up, game_800203A8.c, MATCHING, no test of its own) as the SUPPORT draw's test replaces it (src/pc/functest/support_Support_draw_frame.c): a
  * recording stand-in with the same four arguments; NULL (every other test) calls the production function. The caller is in the overlay's object, a different one. */
@@ -687,10 +687,10 @@ typedef long long FtTimerHook(int fn, long long a, long long b, long long c, lon
 extern FtTimerHook *ft_hook_Stage_choice_setup;
 enum { FTT_B360 = 1, FTT_B540, FTT_B8B0, FTT_BA58 };
 
-/* func_80062028 (the number drawer, asm in src/main/game_8005ECE0.c; include/gamehelpers.h) as func_80061E0C's test replaces it (src/pc/functest/func_80061E0C.c): a recording stand-in that takes
+/* Start_strip_digits_draw (the number drawer, asm in src/main/game_8005ECE0.c; include/gamehelpers.h) as Start_status_strip_draw's test replaces it (src/pc/functest/Start_status_strip_draw.c): a recording stand-in that takes
  * the primitive address and returns the one after the digits it "drew"; NULL (every other test) calls the production function. */
 typedef u32 FtNumDraw(u32 prim, u32 xy, s32 value, s32 flags);
-extern FtNumDraw *ft_hook_func_80062028;
+extern FtNumDraw *ft_hook_Start_strip_digits_draw;
 
 /* Sound_mixer_step.c (the sound mixer): its thirteen library calls (the stubs of src/pc/psyq/libsnd.c and libcd.c, other objects than its own game_80017618.c,
  * so `ld --wrap` reaches them: FUNCTEST_FIXED_WRAPS), all through one recording hook, which replaces the stub while it is set; NULL outside that test.

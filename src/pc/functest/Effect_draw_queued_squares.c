@@ -10,7 +10,7 @@
 #include "../gte/gte_state.h"
 #include <stdint.h>
 #include <string.h>
-void func_8002D9A0(void);
+void Effect_draw_queued_squares(void);
 #define scratchpad ((u8 *)MEMMAP_PTR(SCRATCHPAD(0)))
 #define COUNT 0x988FCu
 #define LIST 0xBE6D8u
@@ -59,7 +59,7 @@ static void compare(void) {
  memcpy(before,ps1ram,sizeof(before));memcpy(sp_before,scratchpad,sizeof(sp_before));
  oracle();expected=pc_gte;memcpy(want,ps1ram,sizeof(want));memcpy(sp_want,scratchpad,sizeof(sp_want));
  memcpy(ps1ram,before,sizeof(before));memcpy(scratchpad,sp_before,sizeof(sp_before));pc_gte=original;
- func_8002D9A0();
+ Effect_draw_queued_squares();
  FT_CHECK(memcmp(ps1ram,want,sizeof(want))==0);FT_CHECK(memcmp(scratchpad,sp_want,sizeof(sp_want))==0);
  FT_CHECK(memcmp(&pc_gte,&expected,sizeof(expected))==0);
 }
@@ -81,7 +81,7 @@ static void setup(unsigned n,unsigned variant) {
  if(variant&2){wr(scratchpad+8+20,17);wr(scratchpad+8+24,(u32)-19);wr(scratchpad+8+28,192);}
  if(variant&4){wr(ps1ram+MATRIX,0x10000000);wr(ps1ram+MATRIX+8,0xF0000000);wr(ps1ram+MATRIX+16,4096);}
 }
-void functest_func_8002D9A0(void) {
+void functest_Effect_draw_queued_squares(void) {
  unsigned i,n;static const u32 depths[]={0,191,192,193,511,512,32763,32764,32765,65535};
  setup(1,1);pc_gte_reset();pc_gte_ctc2(26,256);mw(REC+8,xy(10,(u32)-10));mw(REC+16,256);mw(REC+24,4);mw(REC+32,8);
  compare();FT_CHECK(mr(REC+8)==0xFFF20006);FT_CHECK(mr(REC+32)==0xFFFA000E);

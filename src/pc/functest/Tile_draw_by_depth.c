@@ -8,7 +8,7 @@
 #include "ps1ptr.h"
 #include "gte.h"
 #include "psyq/libgte.h"
-void func_8002196C(s32,s32,s32);
+void Tile_draw_by_depth(s32,s32,s32);
 void __real_Tile_draw(u8 *,SVECTOR *,u32);
 void pc_gte_get_regs(u32 *);
 void pc_gte_set_regs(const u32 *);
@@ -30,7 +30,7 @@ void Tile_draw(u8 *p,SVECTOR *v,u32 f) {
     for(k=0;k<3;++k)w32(g_scratch,0x30+k*4,0x12340000+k*91);
     for(k=0;k<3;++k)w32(want.scr,0x30+k*4,0x12340000+k*91);
 }
-void functest_func_8002196C(void) {
+void functest_Tile_draw_by_depth(void) {
     static const s32 depths[]={-513,-1,0,1024,1025,2800,2801,7200,7201,10000};
     static const u32 counts[]={0,127,128,129};
     unsigned d,route,q,k,killed=0;fm_save(&saved);pc_gte_get_regs(saved_regs);fm_pattern();
@@ -55,12 +55,12 @@ void functest_func_8002196C(void) {
         }
         pc_gte_get_regs(expected);pc_gte_set_regs(initial);
         record=0x151000+slot*0x100;flags=slot?tile&0x7FFF:tile;calls=0;active=1;
-        func_8002196C(x,y,(s32)tile);active=0;
+        Tile_draw_by_depth(x,y,(s32)tile);active=0;
         if(depths[d]>1024)for(k=0;k<3;++k)expected[32+5+k]=0x12340000+k*91;
         check();FT_CHECK(calls==(depths[d]>1024));
         if(depths[d]==1024 && n<128)++killed; /* queue <1024 mutant draws at the boundary */
     }
     FT_CHECK(killed==4);fm_copy(&control,&got);
     {unsigned runs=0;FT_CHECK(fm_far_controls(&want,&got,&control,&runs)==2 && runs==2);}
-    FT_CHECK(fm_cmp("func_8002196C","C",&want,&got)==0);fm_load(&saved);pc_gte_set_regs(saved_regs);
+    FT_CHECK(fm_cmp("Tile_draw_by_depth","C",&want,&got)==0);fm_load(&saved);pc_gte_set_regs(saved_regs);
 }

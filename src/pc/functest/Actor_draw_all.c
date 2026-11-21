@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic RAM only. Assembly model of func_80027678.s:
+/* DATA-OK: synthetic RAM only. Assembly model of Actor_draw_all.s:
  * gate word, two independent flag/mask tests, project then conditional draw,
  * and five timed calls. Each draw reloads scratch byte 0 after projection.
  * Every event checks the whole RAM image, all six timing words and arguments.
@@ -10,8 +10,8 @@
 #include <string.h>
 #include <stdint.h>
 
-void func_80027678(void);
-s32 __real_func_80027F78(u8 *pl, u32 *ot);
+void Actor_draw_all(void);
+s32 __real_Player_draw_prepare(u8 *pl, u32 *ot);
 void __real_func_8002786C(u8 *pl, u32 *ot);
 void __real_Actor_draw_pools_10C(void);
 void __real_Actor_draw_pool_48(void);
@@ -71,8 +71,8 @@ static u32 observe(unsigned kind, u8 *pl, u32 *ot) {
         *(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) ^= 1;
     return event->value;
 }
-s32 func_80027F78(u8 *pl, u32 *ot) {
-    if (!active) return __real_func_80027F78(pl, ot);
+s32 Player_draw_prepare(u8 *pl, u32 *ot) {
+    if (!active) return __real_Player_draw_prepare(pl, ot);
     return (s32)observe(PROJECT, pl, ot);
 }
 void func_8002786C(u8 *pl, u32 *ot) {
@@ -135,13 +135,13 @@ static void one(u32 gate, u8 flags0, u8 mask0, u8 flags1, u8 mask1,
         }
     }
     memcpy(final_timers, timers, sizeof timers);
-    active = 1; func_80027678(); active = 0;
+    active = 1; Actor_draw_all(); active = 0;
     FT_CHECK(cursor == count);
     for (i = 0; i < 6; ++i) put(expected, 0xD9BE4 + i * 4, final_timers[i]);
     FT_CHECK(memcmp(ps1ram, expected, PS1_RAM_SIZE) == 0);
     FT_CHECK(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) == selector);
 }
-void functest_func_80027678(void) {
+void functest_Actor_draw_all(void) {
     unsigned i, j;
     static const u8 bits[] = {0, 1, 2, 3, 0x80, 0xFE, 0xFF};
     memcpy(saved, ps1ram, PS1_RAM_SIZE);

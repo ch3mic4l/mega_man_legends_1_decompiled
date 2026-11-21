@@ -1,6 +1,6 @@
-/* Equivalence test of the FUNCTIONAL `func_80023144` (src/main/game_800203A8.c): the title screen's scrolling backgrounds, the frame's
+/* Equivalence test of the FUNCTIONAL `Backdrop_draw_layers` (src/main/game_800203A8.c): the title screen's scrolling backgrounds, the frame's
  * scroll step and the eleven 0x38-byte records of D_800BBA90 (their scroll words, and the DR_MODE and the 32x32 SPRT tiles they draw).
- * The expectation comes from the original asm, read instruction by instruction (func_80023144.s of the matching build's split):
+ * The expectation comes from the original asm, read instruction by instruction (Backdrop_draw_layers.s of the matching build's split):
  *
  *   - with the word D_80098824 non-zero it returns at once: nothing is touched, not even the scratchpad word at 0x70 (the buffer cursor);
  *   - otherwise D_800D9BD8 = VSync(1); dx and dz are the differences of the words 0 and 2 of D_800A39F0 and D_800A3A00; dist = SquareRoot0(dx*dx + dz*dz),
@@ -38,7 +38,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_80023144(void);
+void Backdrop_draw_layers(void);
 s32 SquareRoot0(s32 x);
 s32 ratan2(s32 y, s32 x);
 s32 rsin(s32 a);
@@ -278,7 +278,7 @@ static void run_case(const Case *c, u32 tag) {
     cursor = PS1_KSEG0_BASE + PRIMS;
 
     before = pc_clock_lines();
-    func_80023144();
+    Backdrop_draw_layers();
     after = pc_clock_lines();
 
     if (c->sw8824 == 0) {
@@ -294,11 +294,11 @@ static void run_case(const Case *c, u32 tag) {
     if (!ok) {
         for (bad = 0; bad < PS1_RAM_SIZE && shadow[bad] == ps1ram[bad]; bad++) {
         }
-        fprintf(stderr, "func_80023144: case %u: RAM 0x%06X: got 0x%02X want 0x%02X\n", tag, bad, ps1ram[bad], shadow[bad]);
+        fprintf(stderr, "Backdrop_draw_layers: case %u: RAM 0x%06X: got 0x%02X want 0x%02X\n", tag, bad, ps1ram[bad], shadow[bad]);
     }
     FT_CHECK(ok);
     if (sp70_get() != cursor)
-        fprintf(stderr, "func_80023144: case %u: scratch 0x70 is 0x%08X, want 0x%08X\n", tag, sp70_get(), cursor);
+        fprintf(stderr, "Backdrop_draw_layers: case %u: scratch 0x70 is 0x%08X, want 0x%08X\n", tag, sp70_get(), cursor);
     FT_CHECK(sp70_get() == cursor);
     for (i = 0; i < NREC; i++) {
         const u8 *r = c->rec[i];
@@ -467,7 +467,7 @@ static void literal_scene(void) {
     FT_CHECK((s32)rd32(ps1ram, OFF_8A78) == want);
 }
 
-void functest_func_80023144(void) {
+void functest_Backdrop_draw_layers(void) {
     static u8 old_ram[PS1_RAM_SIZE];
     u8 old_sp[4];
     Case c;

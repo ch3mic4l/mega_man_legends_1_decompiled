@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic records, addresses and boundary depths, not game data.
- * Independent model of func_800267AC.s. A 64-word bitmap selects 2048
+ * Independent model of Map_walk_models_mode23.s. A 64-word bitmap selects 2048
  * twelve-byte records, most-significant bit first, except record zero.
  * Each nonempty bitmap word is cleared before any callback. The two vector
  * words go to scratchpad 0x140/144 and MVMVA(sf=1, RT, V0, TR, lm=0).
@@ -16,8 +16,8 @@
 #include "r4.h"
 
 #ifndef MODEL_WALK_TARGET
-#define MODEL_WALK_TARGET func_800267AC
-#define MODEL_WALK_TEST functest_func_800267AC
+#define MODEL_WALK_TARGET Map_walk_models_mode23
+#define MODEL_WALK_TEST functest_Map_walk_models_mode23
 #endif
 void MODEL_WALK_TARGET(void *block, s32 mode);
 

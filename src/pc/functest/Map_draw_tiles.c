@@ -20,13 +20,13 @@
  *     halfwords, pad 0x258 (vy is never written, not checked): the tile is the signed halfword at word(S+0x48) + 2 * ((x - byte(S+0x40)) + (y -
  *     byte(S+0x41)) * half(S+0x44)), the origin bytes, the width and the pointer all RE-READ for every tile; a nonzero tile goes to
  *     Map_cell_cull(x, y, tile, &pos);
- *   - after both loops: func_8001782C(STAGE_CLEAR_LOW_FIRST, STAGE_CLEAR_LOW_FIRST + 0x100) (64 words: dst &= ~src), then func_800221E0().
+ *   - after both loops: func_8001782C(STAGE_CLEAR_LOW_FIRST, STAGE_CLEAR_LOW_FIRST + 0x100) (64 words: dst &= ~src), then Map_draw_queued_tiles().
  *
- * Map_scan_columns, Map_scan_rows, Map_cell_cull and func_800221E0 are **recording doubles** (wraps.h: ft_hook_*; test doubles of pc_functest only);
+ * Map_scan_columns, Map_scan_rows, Map_cell_cull and Map_draw_queued_tiles are **recording doubles** (wraps.h: ft_hook_*; test doubles of pc_functest only);
  * func_8001782C runs for real. The window callee double records which callee ran, its four arguments and the six stored halfwords S+0x100..0x10A at
  * its call, checks it runs once, before any Map_cell_cull and the drain, and then (if the case says so) rewrites S+0x100..0x106, the same rewrite the
  * model applies at the same point. The Map_cell_cull double logs (x, y, tile, vx, vz, pad), checks the clear area is untouched and applies the case's
- * scratchpad mutation (an origin byte, the width or the map pointer), the same one the model applies at the same call. The func_800221E0 double checks
+ * scratchpad mutation (an origin byte, the width or the map pointer), the same one the model applies at the same call. The Map_draw_queued_tiles double checks
  * the clear area is already cleared and counts.
  *
  * Two expectations: `model()`, the asm in its order on a shadow of the scratchpad (with its own quarter-wave sine, filled into D_80092348 for the real
@@ -433,12 +433,12 @@ static void exec_fn(void) {
     ft_hook_Map_cell_cull = hook_cull;
     ft_hook_Map_scan_columns = hook_c1;
     ft_hook_Map_scan_rows = hook_c2;
-    ft_hook_func_800221E0 = hook_drain;
+    ft_hook_Map_draw_queued_tiles = hook_drain;
     Map_draw_tiles();
     ft_hook_Map_cell_cull = NULL;
     ft_hook_Map_scan_columns = NULL;
     ft_hook_Map_scan_rows = NULL;
-    ft_hook_func_800221E0 = NULL;
+    ft_hook_Map_draw_queued_tiles = NULL;
 }
 
 /* One call. `fillmode` picks the map content */
