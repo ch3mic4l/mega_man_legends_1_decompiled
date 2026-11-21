@@ -159,28 +159,26 @@ extern u8 D_80115074[];
 s32 func_801006DC(u8 *);
 u8 *func_8001EAE8(u8 *rec);
 
-/* Scene-script handler (state in f04): 0 starts the record func_8001EAE8 makes from D_80115074 unless scene flag 0x50 is set (then done, state 0xFF);
- * 1 waits for flag 0x27 and starts scene 0x25; 2 waits for func_801006DC(D_80114FF8), sets flag 0x41, starts scene 0x28 and applies the table D_80115064;
- * 3 waits for flag 0x50, opens window 4/0x10, applies D_8011506C and finishes. Scene flag 0x7B0 leaves to scene 0 at any time. The explicit 0xFF case
- * (done, nothing to do) is what gives cc1 the original's compare tree: without it the pivot is 1 instead of 2 (8 differing lines, score 540). */
-void func_80100580(StgRec *ctl) {
+/* Starts the scene record and waits for the two stage events that enter scenes 0x25 and 0x28.
+ * Opens message 0x10 after flag 0x50 and advances to the finished state. */
+void St14_step_scenes_25_and_28(StgRec *scene) {
     if (Sce_flag_test(0x7B0) != 0) {
         func_8001DDE4(0);
         return;
     }
-    switch (ctl->f04) {
+    switch (scene->f04) {
     case 0:
         if (Sce_flag_test(0x50) == 0) {
             func_8001EAE8(D_80115074);
-            ctl->f04 += 1;
+            scene->f04 += 1;
         } else {
-            ctl->f04 = 0xFF;
+            scene->f04 = 0xFF;
         }
         break;
     case 1:
         if (Sce_flag_test(0x27) != 0) {
             func_8001DDE4(0x25);
-            ctl->f04 += 1;
+            scene->f04 += 1;
         }
         break;
     case 2:
@@ -188,14 +186,14 @@ void func_80100580(StgRec *ctl) {
             func_8001DA8C(0x41);
             func_8001DDE4(0x28);
             func_8001E4C4(D_80114FFC, D_80115064);
-            ctl->f04 += 1;
+            scene->f04 += 1;
         }
         break;
     case 3:
         if (Sce_flag_test(0x50) != 0) {
             func_80053A08(4, 0x10);
             func_8001E4C4(D_80114FFC, D_8011506C);
-            ctl->f04 = 0xFF;
+            scene->f04 = 0xFF;
         }
         break;
     case 0xFF:
