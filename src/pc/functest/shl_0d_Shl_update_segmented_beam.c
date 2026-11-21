@@ -7,7 +7,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void shl_0d__func_800D8988(StgRec *rec);
+void shl_0d__Shl_update_segmented_beam(StgRec *rec);
 #define REC 0x140000u
 #define TIMER 0xB5712u
 #define SIZE 0x400u
@@ -32,7 +32,7 @@ static void pool(int kind, long long a) {
 static void w16(u8 *p, u16 v) { memcpy(p, &v, 2); }
 static u16 r16(const u8 *p) { u16 v; memcpy(&v, p, 2); return v; }
 static void w32(u8 *p, u32 v) { memcpy(p, &v, 4); }
-void functest_shl_0d_func_800D8988(void) {
+void functest_shl_0d_Shl_update_segmented_beam(void) {
     static const u8 levels[] = {0, 56, 63, 64, 255};
     static const s32 ends[] = {0, 1, 0x100};
     static const u16 timers[] = {0, 1, 0x7FFF, 0x8000};
@@ -55,7 +55,7 @@ void functest_shl_0d_func_800D8988(void) {
         }
         if ((ends[e] & 0xFF) != 0 || timers[t] == 0) { expected_events[n++]=-1; expected_events[n++]=-2; }
         else { expected_events[n++]=FTG_SHL_8AB8; expected_events[n++]=FTG_SHL_8D08; }
-        shl_0d__func_800D8988((StgRec *)(ps1ram + REC));
+        shl_0d__Shl_update_segmented_beam((StgRec *)(ps1ram + REC));
         FT_CHECK(nevents == (int)n && memcmp(events, expected_events, n*sizeof(int)) == 0);
         {
             volatile const u8 *actual = ps1ram + REC;

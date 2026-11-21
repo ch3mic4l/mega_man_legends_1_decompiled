@@ -740,7 +740,7 @@ static const struct {
     {"shl_09_Shl09_spawn_forward_effect", functest_shl_09_Shl09_spawn_forward_effect},
     {"st17_func_801069BC", functest_st17_func_801069BC},
     {"shl_0d_func_800D8D08", functest_shl_0d_func_800D8D08},
-    {"shl_0d_func_800D8988", functest_shl_0d_func_800D8988},
+    {"shl_0d_Shl_update_segmented_beam", functest_shl_0d_Shl_update_segmented_beam},
     {"shl_0d_Shl_initialize_segmented_beam", functest_shl_0d_Shl_initialize_segmented_beam},
     {"shl_04_Shl04_update_follow_matrix", functest_shl_04_Shl04_update_follow_matrix},
     {"shl_04_Shl04_update_follow", functest_shl_04_Shl04_update_follow},

@@ -79,19 +79,12 @@ void Shl_initialize_segmented_beam(StgRec *rec) {
 }
 
 
-/* Per-frame step: sets the byte at +0xBD to n + 8 when n < 0x40, else to 0x40. When Shl_test_player_effect_end returns nonzero (low byte) it plays sound
- * 0x137 at pos and releases the record (func_80031930). Otherwise it replaces the byte +0xBD with a nonzero Shl_probe_beam_path result, stores
- * 0x02808080 in fB4 when Shl_test_beam_contact is nonzero, and tests the halfword at PL_WORK+0x562: when it is 0 it plays sound 0x137 and releases
- * the record; else it decrements it (unless it is 0x7FFF) and calls Shl_update_beam_transform and func_800D8D08. */
-/* Proposed Shl_update_segmented_beam: grow the beam level and probe its path.
- * The player gate or timer ends it with sound 0x137; otherwise refresh the
- * transform and contact segments. FUNCTIONAL with an assembly-derived test. */
-/* Per-frame step of a lit effect: the level byte +0xBD grows by 8 up to 0x40, and Shl_test_player_effect_end (nonzero low byte) ends the effect at once with
- * sound 0x137. Otherwise Shl_probe_beam_path may replace the level, Shl_test_beam_contact lights the colour +0xB4 (0x02808080), and the player's timer +0x562
- * decides: at 0 the record is freed with sound 0x137, else it is counted down (unless 0x7FFF) and the record is redrawn (Shl_update_beam_transform) and stepped
- * (func_800D8D08). */
+/* The segmented beam's per-frame step: the level byte +0xBD grows by 8 up to 0x40; Shl_test_player_effect_end (nonzero low byte) ends the
+ * beam at once with sound 0x137. Otherwise Shl_probe_beam_path may replace the level, Shl_test_beam_contact lights the colour +0xB4 (0x02808080),
+ * and the player's timer +0x562 decides: at 0 the record is freed with sound 0x137, else it counts down (unless 0x7FFF) and the beam is redrawn
+ * (Shl_update_beam_transform) and its segments rebuilt (func_800D8D08). */
 /* FAKEMATCH(D7): the byte pair +0xBC is reached through a pointer taken at entry and used again after Shl_test_player_effect_end (one distinct field, refused 2026-10-26 / 11-02) */
-void func_800D8988(StgRec *rec) {
+void Shl_update_segmented_beam(StgRec *rec) {
     u8 *pair;
     s16 *timer;
     u32 level;
@@ -126,7 +119,7 @@ void func_800D8988(StgRec *rec) {
 }
 
 /* The copy of shl_0c's Shl_test_player_effect_end (identical code): 0 when the flags share a bit and func_8004324C returns nonzero, else 1.
- * The record parameter is unused: func_800D8988 passes it (the a0 move in the call's delay slot), which shl_0c's copy does not. */
+ * The record parameter is unused: Shl_update_segmented_beam passes it (the a0 move in the call's delay slot), which shl_0c's copy does not. */
 s32 Shl_test_player_effect_end(StgRec *rec) {
     if (D_800B52CC & D_800B52EC) {
         if (func_8004324C((s8 *)D_800B51B0) != 0) {
