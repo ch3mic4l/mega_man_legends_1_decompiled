@@ -8984,10 +8984,10 @@ void Hud_life_gauge_dispatch(u8 *gauge_record) {
  * +0x18), the frames the control is held (+0xA, reset when the byte +0xC is 0) and the frames Player_work's two position pairs stay equal
  * (+0xB); past 0x96 frames, 0x5A frames still, or 0x3C of both, it runs func_8005D528 (which takes no argument). */
 void func_8005C75C(u8 *rec) {
-    u8 *player;
+    PL_WORK *player;
 
     if (rec[0xF] == 0) {
-        player = D_800B51B0;
+        player = (PL_WORK *)D_800B51B0;
         if ((u32)(rec[0xD] - 1) < 2) {
             *(u16 *)(rec + 0x18) += 1; /* PS1-layout */
             if (rec[0xC] != 0) {
@@ -8995,7 +8995,7 @@ void func_8005C75C(u8 *rec) {
             } else {
                 rec[0xA] = 0;
             }
-            if (*(s32 *)(player + 0x14) == *(s32 *)(player + 0x2C) && *(s16 *)(player + 0x18) == *(s16 *)(player + 0x30)) {
+            if (player->pos.x == player->pos2.x && player->pos.y == player->pos2.y && player->pos.z == player->pos2.z) {
                 rec[0xB]++;
             } else {
                 rec[0xB] = 0;
