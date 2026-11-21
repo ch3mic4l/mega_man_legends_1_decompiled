@@ -1572,6 +1572,7 @@ void func_8011BF0C(StgRec *obj) {
         }
     } else {
         state_byte = obj->state;
+        /* NEEDED (formlint): the mask stays: without it 11 lines differ and the function is 396 B, not 400. */
         state_value = state_byte & 0xFF;
         switch (state_value) {
         case 0x0:
