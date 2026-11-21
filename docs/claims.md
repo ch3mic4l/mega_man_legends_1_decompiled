@@ -1353,6 +1353,8 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle10 r1: st1a `text.c` area 1 intro setup 80100DFC, opening group 1 cue 3 at 80101E54 and arena cue 0x0E at 801031C8 | in progress |
 | lane4 | m7-stgsingle10 r1: st1a `text_80105278.c` event-link update cues 80105E70, 80105F88 and 80106018 | in progress |
 | lane4 | m7-stgsingle10 r1: st17 `text_80109334.c` point-spawn helpers 8010B968/8010BA40/8010BC00 and their references only | in progress |
+| lane4 | m7-stgsingle10 r1: st17 `text_80109334.c` orbit states 8010AB78, 8010AF08 and 8010B094 | in progress |
+| lane4 | m7-stgsingle10 r1: st17 `text_8010C36C.c` point position refresh 8010E514 and its call in the point-motion driver | in progress |
 
 ## Coordination point: `game_80037534.c`
 
