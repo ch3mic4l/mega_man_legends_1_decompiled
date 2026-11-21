@@ -41,6 +41,3 @@ Flutter_step_actor_anim_7_to_8 = 0x80109988; // type:func
 Flutter_init_facing_dialogue_actor = 0x801066F4; // type:func
 Flutter_update_facing_dialogue_actor = 0x80106604; // type:func
 Flutter_step_scene_actor_cue = 0x801064E4; // type:func
-Flutter_update_bobbing_actor = 0x80104EF4; // type:func
-Flutter_init_bobbing_actor = 0x80104FE4; // type:func
-Flutter_step_bobbing_actor = 0x80105078; // type:func
