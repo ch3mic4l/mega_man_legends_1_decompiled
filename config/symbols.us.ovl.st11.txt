@@ -9,3 +9,4 @@ Stg_step_angle_toward = 0x80107024; // type:func
 Stg_shot_init = 0x801076F8; // type:func
 St11_shadow_handlers = 0x80109C28;
 Stg_area_handler_run = 0x801002D0; // type:func
+Stg_setup_clozer_entry_and_release_pair = 0x801003C4;
