@@ -836,7 +836,12 @@ static inline void Foe_set_tint(StgRec *rec, u16 c) {
     }
 }
 
-/* Initialize the foe's model and tint, allocate its four effects, * set its HP thresholds, and register the HUD row before its first update. */
+/* Set-up of a foe record: f00 mask 0x02, the model (func_8002F9C4) and scale, the grey tint 0x4210 on the 16 vectors from 0x180, and
+ * clears of the record and its block at +0x440. Takes four effect objects (func_80031518) into the block, hit points from byte 8 of
+ * D_8009884C[f02] (<< 7) into f6E/fB0/fB2 and their 90/60/40/10 % thresholds into D_80139738 (block f74); sets f08 = 1, then calls
+ * func_800322A8, Hud_row_take and func_80119714. The caller is not in C yet; the foe kind is unknown, so the name stays. */
+/* Initialize the foe's model and tint, allocate its four effects,
+ * set its HP thresholds, and register the HUD row before its first update. */
 void Stg_foe_init_combat_actor(StgRec *foe) {
     StgFoeInit *combat = (StgFoeInit *)((u8 *)foe + 0x440); /* PS1-layout */
     u8 *effect;
@@ -937,7 +942,18 @@ void Stg_foe_init_combat_actor(StgRec *foe) {
     Stg_foe_step_combat_actor(foe);
 }
 
-/* Update the foe once per tick. Dispatch its attack, consume hit flags * and advance its movement, animation and attached effects. */
+/* Per-tick update of a foe record: copies fAC to fAD and pos/fix/rot to pos2/fix2/rot2, sets the pad halfwords of the 16 vectors from 0x180
+ * to 0x4210, stores rand() in f02 of the block at +0x440, calls func_8005D4C0, calls func_8011C260 when bit 2 of the block's f00 is set and
+ * runs the handler D_80132DAC[f09]. It then sets the record's f78 from D_80132DE4[block f53] and the block's fC to func_8004B414 when that
+ * f78 is nonzero, else to 0. When bit 0 of the block's f00 is set it updates f09 according to its current value (calling func_8011C080 or
+ * setting 7 depending on the life f6E), zeroes the state/f0B halfword and clears the bit. It decrements the block's fA and f78 while they
+ * are nonzero (f7A = -1 when f78 is 0). When bit 5 of the block's f00 is set it calls func_800322A8(rec, fAC, 0) if fAC differs from fAD,
+ * else func_80032488(rec); when the bit is clear it calls func_80033A28 and func_8003346C. It sets f44/f46/f48 to 16 times the change of
+ * pos.x/y/z since pos2, calls func_8002C8CC when bit 1 of f00 is set and the first pad halfword is 0x4210, and, when bit 0 of f00 and bit 1
+ * of the block's f00 are set, rotates a vector (0, +-0x200, 0) by the matrix at +0x240 and calls func_800341BC with the first pad vector
+ * plus the result. */
+/* Update the foe once per tick. Dispatch its attack, consume hit flags
+ * and advance its movement, animation and attached effects. */
 void Stg_foe_step_combat_actor(StgRec *foe) {
     StgFoeSub *combat = (StgFoeSub *)((u8 *)foe + 0x440); /* PS1-layout */
     s32 entry;
@@ -1075,7 +1091,13 @@ typedef struct {
 PS1_LAYOUT(StgBobEff, 0x34);
 extern s16 D_800BBCF8[];
 
-/* Allocate the idle effect on entry and follow the height curve. * Set the ready flag once the bob completes a cycle. */
+/* State switch on the sub-record at +0x440. State 0 sets up the sub-record (f50 = -0x60, f04 =
+ * 0, mask 0x20 into f00, f08 from byte +0xA of the D_8009884C entry for f02), takes a slot from
+ * func_80031518() and fills it when non-NULL, then falls into state 1: sets f4E from f50 +
+ * func_80048E6C(rec) - pos.y, calls func_8002FEA4 with the D_800BBCF8[f04] bob, sets mask 0x01
+ * in f00 when f04 is 0x3F, then f04 = (f04 + 1) & 0x3F. */
+/* Allocate the idle effect on entry and follow the height curve.
+ * Set the ready flag once the bob completes a cycle. */
 void Stg_foe_step_idle_bob(StgRec *foe) {
     StgBobSub *bob = (StgBobSub *)((u8 *)foe + 0x440); /* PS1-layout */
     StgBobEff *effect;
@@ -1142,7 +1164,15 @@ typedef struct {
 } StgHopSub;
 PS1_LAYOUT(StgHopSub, 0x7C);
 
-/* Turn toward the player and follow the hop curves. Start the landing * phase when the countdown expires or the collision flags are set. */
+/* State switch on the sub-record at +0x440. 0 sets fAC = 0xD and f08 from byte +0xB of the
+ * D_8009884C entry, and when f7A <= 0 and (f02 & 3) == 0 sets f7A and f78 and calls
+ * func_8001A050(0x1E4). 1 waits for fA7 < 0, then fAC = 0xE, f04 = 0x10. 2 turns f56 toward the
+ * player, bobs with D_800BBD38[f04] while f04 counts down, and on f04 < 0 sets fAC = 0xF, f54 =
+ * 0x78, mask 0x400 in f00. 3 bobs with D_800BBCF8, f04 += 2 (mod 0x40) and counts f54 down while
+ * (fC & 0xF00) == 0; once f54 < 0 or (fC & 0xF00) != 0 it sets fAC = 0x10, f08 from byte +0xA
+ * and func_8001A050(0x1D4). 4 bobs down; on f04 < 0 sets mask 0x01 and clears mask 0x400 in f00. */
+/* Turn toward the player and follow the hop curves. Start the landing
+ * phase when the countdown expires or the collision flags are set. */
 void Stg_foe_step_hop_attack(StgRec *foe) {
     StgHopSub *hop = (StgHopSub *)((u8 *)foe + 0x440); /* PS1-layout */
     s16 height_delta; /* narrow on purpose: the original sign-extends the sum (sll/sra 16) before it uses it */
@@ -1266,7 +1296,16 @@ typedef struct {
 } StgTail440B;
 PS1_LAYOUT(StgTail440B, 0x52);
 
-/* Spin out and fade the foe, then move it to the saved destination. * Turn it toward the player and restore the tint as it reappears. */
+/* State switch with the sub-record at +0x440. 0 sets fAC = 0xD, f66 = func_80031BEC(...) toward
+ * the player, f64 and f66 = +-0x40 by its sign, and sub-record f490, f444, f448 and f493, then
+ * func_8001A050(0x1DC). 1 spins f56 by f66, bobs, writes 16 halfword colours at +0x186 (stride
+ * 8) from f04 & 0x1F, counts f04 down and on f04 < 0 goes to state 2 with f04 = 0xF. 2 counts
+ * f444 down; at < 0 it sets f480 and fAC = 0, calls func_80030150 and func_8002FFC4, copies
+ * f478/f480 to pos/fix, aims f56 at the player, plays func_8001A050(0x20B) and falls into state
+ * 3, which bobs, fades the colours by (0x10 - f04) & 0x1F, and on f04 < 0 sets mask 0x03 in the
+ * sub-record f00. */
+/* Spin out and fade the foe, then move it to the saved destination.
+ * Turn it toward the player and restore the tint as it reappears. */
 void Stg_foe_step_fade_reappear(StgRec *foe) {
     StgRecFade *fade = (StgRecFade *)foe; /* PS1-layout */
     StgTail440B *tint = (StgTail440B *)((u8 *)foe + 0x440); /* PS1-layout */
