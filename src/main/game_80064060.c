@@ -1057,12 +1057,12 @@ s32 Card_step_load_screen(ScreenWork *screen) {
     return 0;
 }
 
-/* Clears two record fields, writes zero again to the word's low byte, and returns 1. */
-/* PS1-layout: fields at 0 (s16) and 4 (s32, then its low byte) of an unidentified record */
-s32 func_80066750(u8 *rec) {
-    *(s16 *)rec = 0;
-    *(s32 *)(rec + 4) = 0; /* PS1-layout */
-    rec[4] = 0; /* PS1-layout */
+/* State 3 closes the card screen. Clear the active halfword and reset
+ * the state bytes for the next open, leaving the selected mode intact. */
+s32 Card_close_screen(ScreenWork *screen) {
+    screen->active = 0;
+    PS1_SET_BYTE_QUAD(screen->state, screen->sub, screen->step, screen->flag7, 0, 0, 0, 0);
+    screen->state = 0;
     return 1;
 }
 
@@ -1691,8 +1691,8 @@ void func_80067E18(void) {
     D_800BE434[0] = 0;
 }
 
-/* Sets scene flag 0x4C0. */
-void func_80067E4C(void) {
+/* Enable the first entry in the special weapon list for a new game. */
+void Sce_flag_enable_initial_weapon(void) {
     func_8001DA8C(0x4C0);
 }
 

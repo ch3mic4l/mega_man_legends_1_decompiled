@@ -599,6 +599,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x80066750` | `Card_close_screen` (was `func_80066750`) | func | Linked card state dispatch `D_8008FD10` slot 3. Clears the active halfword and the state, sub-state, step and flag bytes, then returns 1. `Card_choose_card` sets state 3 when the player backs out. |
+| `main 0x80067E4C` | `Sce_flag_enable_initial_weapon` (was `func_80067E4C`) | func | The new-game branch of `Sce_flag_init` calls this to set 0x4C0. The special weapon menu tests 0x4C0 plus the selected list index to decide weapon availability. |
 | `main 0x800410D4` | `Actor_weapon_blocks_idle_starters` (was `func_800410D4`) | func | `Actor_action_choose_idle` skips the weapon, jump, turn and walk starter block when this check returns 1. The active normal or special weapon row supplies the permission byte at +5. |
 | `main 0x8001A1FC` | `Sound_find_bank_slot` (was `func_8001A1FC`) | func | Sound key-on handlers find the slot from the command bank ID and then use its VAB handle. The five slots are initialized by `func_80019DE0` and populated by the VAB load path. |
 | `main 0x80082140` | `Fade_task_handlers` (was `D_80082140`) | data | Linked three-word table used by `Fade_dispatch_task`. Kinds 0 and 1 run `Fade_task`, and kind 2 runs `Load_screen_task`. |

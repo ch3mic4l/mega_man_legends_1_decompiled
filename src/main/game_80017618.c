@@ -3410,7 +3410,7 @@ void func_8001D888(s32 arg0) { /* the one caller passes 1; unused */
 extern u8 Sce_flag[]; /* the scenario flag bits, 0x100 bytes */
 extern u8 Save_image_scene_flags[]; /* 0x100 bytes at Cd_sector_ring + 0x380 */
 void func_80067E18(void);
-void func_80067E4C(void);
+void Sce_flag_enable_initial_weapon(void);
 
 /* Initializes the scene flags for Game_init_state. A fresh game clears
  * the bitmap, resets the adjacent scene-work words and sets flag 0x4C0.
@@ -3424,7 +3424,7 @@ void Sce_flag_init(s32 restore) {
             *flag_word++ = 0;
         } while (--words_left >= 0);
         func_80067E18();
-        func_80067E4C();
+        Sce_flag_enable_initial_weapon();
     } else {
         func_800176DC(Save_image_scene_flags, Sce_flag, 8);
     }

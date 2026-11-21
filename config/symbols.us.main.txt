@@ -812,3 +812,5 @@ Fade_dispatch_task = 0x80017E94; // type:func
 Fade_task_handlers = 0x80082140;
 Sound_find_bank_slot = 0x8001A1FC; // type:func
 Actor_weapon_blocks_idle_starters = 0x800410D4; // type:func
+Sce_flag_enable_initial_weapon = 0x80067E4C; // type:func
+Card_close_screen = 0x80066750; // type:func
