@@ -16,7 +16,7 @@ rules:
     src/pc/functest/func_80062118.c: {"0x80000000": 1, "0x80140028": 1, "0x80140050": 1, "0x8014008C": 1}  # the test's literal scene values (a pointer-sized constant, the two record addresses it expects)
     src/pc/functest/st00_func_801129D4.c: {"0x801129D4": 1}  # the test: its RNG seed (the function address) and the kernel-segment address bits of the pointers it builds in ps1ram
     src/pc/functest/st00_func_8011917C.c: {"0x8011917C": 1}  # the test: its RNG seed (the function address) and the kernel-segment address bits of the pointers it builds in ps1ram
-    src/pc/functest/st02_func_80100524.c: {"0x80000000": 2, "0x80100524": 1}  # the test: its RNG seed (the function address) and the kernel-segment address bits of the pointers it builds in ps1ram
+    src/pc/functest/st02_Stg_scene_phase_step.c: {"0x80000000": 2, "0x80100524": 1}  # the test: its RNG seed (the function address) and the kernel-segment address bits of the pointers it builds in ps1ram
     src/pc/functest/st02_func_80100694.c: {"0x80000000": 4}  # the test: its RNG seed (the function address) and the kernel-segment address bits of the pointers it builds in ps1ram
     src/pc/functest/st02_func_80100F88.c: {"0x80000000": 1, "0x80100F88": 1}  # the test: its RNG seed (the function address) and the kernel-segment address bits of the pointers it builds in ps1ram
     src/pc/functest/st02_Stg_scene_pair_start.c: {"0x80000000": 2, "0x80000001": 1, "0x801018DC": 1, "0x80104184": 2, "0x80104210": 2, "0x80104244": 2}  # the test: its RNG seed (the function address) and the kernel-segment address bits of the pointers it builds in ps1ram

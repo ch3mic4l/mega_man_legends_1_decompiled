@@ -247,7 +247,7 @@ extern u32 D_8010A5DC;
  * FUNCTIONAL: 10 lines, 360 / 360 B; the D_8010A5DC load schedules two slots late. */
 /* Proposed: Stg_scene_phase_step. */
 #ifdef NON_MATCHING
-void func_80100524(StgHdlRec *scene) {
+void Stg_scene_phase_step(StgHdlRec *scene) {
     StgRec *rec;
     u32 phase;
     s32 *display_y;
@@ -285,7 +285,7 @@ void func_80100524(StgHdlRec *scene) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100524);
+INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", Stg_scene_phase_step);
 #endif
 
 /* Empty handler; its specific scene role is unknown. */
@@ -1215,8 +1215,8 @@ extern s16 D_801074BC[2];
 /* Proposed: Stg_scene_step_start. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: independent assembly model and call-order checks in
- * src/pc/functest/st02_func_80101CC0.c; residual-a2 decision in docs/hard-m7-stageasm54.md. */
-void func_80101CC0(StgHdlRec *scene) {
+ * src/pc/functest/st02_Stg_scene_step_start.c; residual-a2 decision in docs/hard-m7-stageasm54.md. */
+void Stg_scene_step_start(StgHdlRec *scene) {
     s32 cd_extra = 0;
 
     switch (((StgRec *)scene)->f04) {
@@ -1297,7 +1297,7 @@ void func_80101CC0(StgHdlRec *scene) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80101CC0);
+INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", Stg_scene_step_start);
 #endif
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
@@ -1698,7 +1698,7 @@ void func_80102A68(StgRec *rec, s32 sequence_index) {
  * the cursor through its address, which only an early `&counter` local and a volatile cursor pointer reach (devices; docs/hard-m7-swfix14.md). */
 typedef struct { u8 id; u8 pad; s16 ticks; } StgSeqEnt; /* PS1-layout, 4 bytes (byte 4 is the next entry's id) */
 PS1_LAYOUT(StgSeqEnt, 4);
-void func_80102ADC(StgRec *rec) {
+void Stg_step_sequences_ab(StgRec *rec) {
     StgSeqEnt *entry;
     u32 cursor; /* the cursor as the PS1 address stored (any alias, 0 included), never rebuilt from entry */
     s16 duration;
@@ -1733,7 +1733,7 @@ void func_80102ADC(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80102ADC);
+INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", Stg_step_sequences_ab);
 #endif
 
 typedef struct { u16 f0, f2, f4; } StgTrig; /* PS1-layout, 6 bytes */
@@ -1744,12 +1744,12 @@ extern s32 D_800C4C64;
 void func_801029F4(StgRec *, s32);
 extern u32 D_8010A60C;
 void func_80102A68(StgRec *arg0, s32 arg1);
-void func_80102ADC(StgRec *);
+void Stg_step_sequences_ab(StgRec *);
 /* Two trigger tables of 6-byte entries (halfwords f0, f2, f4) with cursors D_8010A608 and
  * D_8010A60C: when the entry's first byte is not 0xFF and its f0 equals the halfword at
  * Scene_work +8 and its f2 equals the word at Scene_work +0x1C, calls func_801029F4(rec, f4) for
  * the first table or func_80102A68(rec, f4) for the second and advances that cursor by 6. Always
- * ends with func_80102ADC(rec). */
+ * ends with Stg_step_sequences_ab(rec). */
 /* Proposed: Stg_step_sequence_triggers. */
 /* Proposed globals: Stg_sequence_a_trigger, Stg_sequence_b_trigger. */
 void func_80102C44(StgRec *rec) {
@@ -1764,7 +1764,7 @@ void func_80102C44(StgRec *rec) {
         func_80102A68(rec, trigger->f4);
         D_8010A60C += 6;
     }
-    func_80102ADC(rec);
+    Stg_step_sequences_ab(rec);
 }
 
 extern u8 D_80107644[];
@@ -2017,9 +2017,9 @@ void Stg_start_sequence_d(StgRec *rec, s32 sequence_index) {
  * next effect.
  */
 #ifdef NON_MATCHING
-/* The twin of func_80102ADC over cursors D_8010A610 and D_8010A618 (id call 0x33, 0x37, 5), in its form. FUNCTIONAL: 39 lines, 356 B vs
+/* The twin of Stg_step_sequences_ab over cursors D_8010A610 and D_8010A618 (id call 0x33, 0x37, 5), in its form. FUNCTIONAL: 39 lines, 356 B vs
  * the 360 B original; the rest needs the counter's address held early (the refused `&counter` device); docs/hard-m7-stagesingle1.md. */
-void func_8010348C(StgRec *rec) {
+void Stg_step_sequences_cd(StgRec *rec) {
     StgSeqEnt *entry;
     u32 cursor;
     s16 duration;
@@ -2054,18 +2054,18 @@ void func_8010348C(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_8010348C);
+INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", Stg_step_sequences_cd);
 #endif
 
 extern u32 D_8010A620;
 void Stg_start_sequence_c(StgRec *, s32);
 extern u32 D_8010A624;
 void Stg_start_sequence_d(StgRec *arg0, s32 arg1);
-void func_8010348C(StgRec *);
+void Stg_step_sequences_cd(StgRec *);
 /* Same two-table trigger as func_80102C44 with cursors D_8010A620 (calls Stg_start_sequence_c(rec, f4))
  * and D_8010A624 (calls Stg_start_sequence_d(rec, f4)); each advances by 6 when its entry matches (first
  * byte not 0xFF, f0 equals the halfword at Scene_work +8, f2 equals the word at Scene_work
- * +0x1C). Always ends with func_8010348C(rec). */
+ * +0x1C). Always ends with Stg_step_sequences_cd(rec). */
 /* Proposed: Stg_step_sequence_triggers. */
 /* Proposed globals: Stg_sequence_c_trigger, Stg_sequence_d_trigger. */
 void func_801035F4(StgRec *rec) {
@@ -2080,13 +2080,13 @@ void func_801035F4(StgRec *rec) {
         Stg_start_sequence_d(rec, trigger->f4);
         D_8010A624 += 6;
     }
-    func_8010348C(rec);
+    Stg_step_sequences_cd(rec);
 }
 
 extern StgTrig D_80107868[]; /* the two scene-trigger tables func_801035F4 walks (6-byte entries, 0xFF-terminated) */
 extern StgTrig D_801078D0[];
-typedef void RegisterFn3(u8 *, u8 *, s32); /* func_8002F9C4 as func_80103704 calls it, with a third argument */
-/* Two bytes inside StgRec's pad115 that func_80103704 sets to -1 at init (PS1-layout: the view starts at record +0x140). */
+typedef void RegisterFn3(u8 *, u8 *, s32); /* func_8002F9C4 as Stg_scene_dispatch_sequence_actor_cd calls it, with a third argument */
+/* Two bytes inside StgRec's pad115 that Stg_scene_dispatch_sequence_actor_cd sets to -1 at init (PS1-layout: the view starts at record +0x140). */
 typedef struct {
     u8 pad0[3];
     s8 f143; /* 0x143 */
@@ -2098,7 +2098,7 @@ PS1_LAYOUT(St02Bytes140, 0x8);
 /* Init step of the record (func_80103D18 runs it while the state byte +8 is 0): takes its stage-bank entry (func_8002F9C4, no key), sets the
  * words +0x158 and +0x15C, the bytes +0x143 and +0x147 to -1, rewinds both trigger cursors of func_801035F4 and steps the state. */
 #ifdef NON_MATCHING
-void func_80103704(StgRec *h) {
+void Stg_scene_dispatch_sequence_actor_cd(StgRec *h) {
     StgScale *scale = (StgScale *)((u8 *)h + 0x158); /* PS1-layout */
     St02Bytes140 *bytes = (St02Bytes140 *)((u8 *)h + 0x140); /* PS1-layout */
 
@@ -2121,7 +2121,7 @@ void func_80103704(StgRec *h) {
     h->f08 += 1;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80103704);
+INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", Stg_scene_dispatch_sequence_actor_cd);
 #endif
 
 /* When state is 0: func_800322A8(rec, 1, 0) and state += 1. */
@@ -2323,15 +2323,15 @@ void func_80103CDC(StgRec *rec) {
 
 void func_80032488(void *rec);
 void func_801035F4(StgRec *a);
-void func_80103704(StgRec *h);
+void Stg_scene_dispatch_sequence_actor_cd(StgRec *h);
 void func_80103D8C(StgRec *);
 
-/* When f08 == 0: func_80103704(obj). Then func_80103CDC(obj). When f0C == 0: func_80030150(obj + 0x1C, obj + 0x14) and func_80032488(obj).
+/* When f08 == 0: Stg_scene_dispatch_sequence_actor_cd(obj). Then func_80103CDC(obj). When f0C == 0: func_80030150(obj + 0x1C, obj + 0x14) and func_80032488(obj).
  * Finally func_801035F4(obj) and func_80103D8C(obj). */
 /* Proposed: Stg_scene_step_sequence_actor_cd. */
 void func_80103D18(ObjHdr *obj) {
     if (((StgRec *)obj)->f08 == 0) {
-        func_80103704((StgRec *)obj);
+        Stg_scene_dispatch_sequence_actor_cd((StgRec *)obj);
     }
     func_80103CDC((StgRec *)obj);
     if (((StgRec *)obj)->f0C == 0) {

@@ -15,7 +15,7 @@
 #include <stdint.h>
 #include <string.h>
 #include <stdio.h>
-void st02__func_80101CC0(StgHdlRec *);
+void st02__Stg_scene_step_start(StgHdlRec *);
 void __real_st02__Stg_scene_init_script(StgHdlRec *);
 void __real_st02__func_80101C80(StgHdlRec *);
 void __real_st02__func_8010032C(u8,u8,u8,u16);
@@ -110,7 +110,7 @@ static void model(int mutant) {
         MC(FTG_ENQ2,0,1,mutant==0?0:extra,0);image[PLAYER]|=1;MC(FTG_42314,PLAYER,0,0,0);
     }
 }
-void functest_st02_func_80101CC0(void) {
+void functest_st02_Stg_scene_step_start(void) {
     static const u8 steps[]={0,1,2,3,4,5,6,7,255};
     static const u32 timers[]={0,1,2,(u32)INT32_MIN,0xFFFFFFFFu};
     static const u16 values[]={0,0x7FFF,0x8000,0xFFFF};
@@ -128,7 +128,7 @@ void functest_st02_func_80101CC0(void) {
         for(i=0;i<4;++i) wr16(ps1ram+0x1074B4+2*i,values[(i+q)&3]);
         for(i=0;i<2;++i) wr16(ps1ram+0x1074BC+2*i,values[(i+idx)&3]);
         memcpy(initial,ps1ram,sizeof initial);memcpy(image,initial,sizeof image);memset(&actual,0,sizeof actual);memset(&expected,0,sizeof expected);
-        model(-1);st02__func_80101CC0((StgHdlRec *)(ps1ram+REC));
+        model(-1);st02__Stg_scene_step_start((StgHdlRec *)(ps1ram+REC));
         ++cases;
         for(i=0;i<actual.n&&i<16;++i) if(actual.c[i].kind==FTG_ENQ2) {
             if(actual.c[i].c==0x00FFFFFFu) ++fade_queues;else ++other_queues;
@@ -144,5 +144,5 @@ void functest_st02_func_80101CC0(void) {
     memcpy(ps1ram,saved,sizeof saved);
     memcpy(g_scratch,saved_scratch,sizeof saved_scratch);
     for(i=0;i<4;++i) FT_CHECK(killed[i]>0);
-    printf("st02_func_80101CC0: %u cases, %u fade-mask queues, %u zero-policy queues, 0 skipped; mutants %u/%u/%u/%u rejected\n",cases,fade_queues,other_queues,killed[0],killed[1],killed[2],killed[3]);
+    printf("st02_Stg_scene_step_start: %u cases, %u fade-mask queues, %u zero-policy queues, 0 skipped; mutants %u/%u/%u/%u rejected\n",cases,fade_queues,other_queues,killed[0],killed[1],killed[2],killed[3]);
 }

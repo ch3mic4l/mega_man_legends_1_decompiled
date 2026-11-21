@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic record bytes, no game data.
- * st02 func_80103704 (132 B): func_8002F9C4(rec, 0) first (the asm's a2 = 0 is ignored by
+ * st02 Stg_scene_dispatch_sequence_actor_cd (132 B): func_8002F9C4(rec, 0) first (the asm's a2 = 0 is ignored by
  * the callee; the PC build calls it through the stage_entry_register hook), then word
  * 0x42100200 at +0x15C, bytes 0xFF at +0x147 and +0x143, word 0x02000200 at +0x158, the
  * trigger cursors D_8010A620 = 0x80107868 and D_8010A624 = 0x801078D0 and f08 reloaded
@@ -10,7 +10,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st02__func_80103704(StgRec *);
+void st02__Stg_scene_dispatch_sequence_actor_cd(StgRec *);
 #define REC 0x140000u
 #define WIN 0x200u
 #define CUR0 0x10A620u
@@ -46,12 +46,12 @@ static void exercise(unsigned f08, unsigned seed) {
     junk0 = 0x11220000u + seed; junk1 = 0x33440000u + f08;
     put32(ps1ram + CUR0, junk0); put32(ps1ram + CUR1, junk1);
     calls = 0; after = f08;
-    st02__func_80103704((StgRec *)(ps1ram + REC));
+    st02__Stg_scene_dispatch_sequence_actor_cd((StgRec *)(ps1ram + REC));
     FT_CHECK(calls == 1 && memcmp(ps1ram + REC, expected, WIN) == 0);
     FT_CHECK(get32(ps1ram + CUR0) == (PS1_KSEG0_BASE | 0x107868u));
     FT_CHECK(get32(ps1ram + CUR1) == (PS1_KSEG0_BASE | 0x1078D0u));
 }
-void functest_st02_func_80103704(void) {
+void functest_st02_Stg_scene_dispatch_sequence_actor_cd(void) {
     u8 saved[WIN];
     u32 c0 = get32(ps1ram + CUR0), c1 = get32(ps1ram + CUR1);
     FtGenHook *oldhook = ft_gen_hook;

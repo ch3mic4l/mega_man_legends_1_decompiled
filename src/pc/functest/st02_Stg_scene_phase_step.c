@@ -1,6 +1,6 @@
 /* DATA-OK: test file, not game data (record offsets and synthetic values only). */
-/* Equivalence test of the FUNCTIONAL `func_80100524` of the st02 overlay (src/ovl/st02/text.c; the C symbol of the PC build is st02__func_80100524): a stage object's state handler.
- * The expectation comes from the original asm (func_80100524.s of the matching build's split), read instruction by instruction and written as `model()` over ps1ram, independent of the C:
+/* Equivalence test of the FUNCTIONAL `Stg_scene_phase_step` of the st02 overlay (src/ovl/st02/text.c; the C symbol of the PC build is st02__Stg_scene_phase_step): a stage object's state handler.
+ * The expectation comes from the original asm (Stg_scene_phase_step.s of the matching build's split), read instruction by instruction and written as `model()` over ps1ram, independent of the C:
  *   if the word +0x10 of the object h is 0: D_800BBA90 and D_800BBAC8 := 3 (bytes), D_800BBB00 := 0 (byte), D_800BBA98 and D_800BBAD0 := 0x00F00000, then r := the record at the word h+0x30 and
  *   D_8010A5D8 := 0x00500000, D_8010A5DC := 0xFF060000, byte r+9 := 6, words r+0x1C, +0x20, +0x24 := 0, byte r+0xA := 0, halfword r+0x15E := 0x4210; then (D_8010A5D4 loaded after those stores)
  *   byte D_8010A5D4->0xD := 1 and D_8010A5E4 := 1.
@@ -21,7 +21,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void st02__func_80100524(StgHdlRec *h);
+void st02__Stg_scene_phase_step(StgHdlRec *h);
 
 #define H 0x00170000u /* the object */
 #define PSMASK 0x1FFFFFu
@@ -158,7 +158,7 @@ static void run_case(void) {
     int f;
 
     memcpy(init_ram, ps1ram, PS1_RAM_SIZE);
-    st02__func_80100524((StgHdlRec *)(ps1ram + H));
+    st02__Stg_scene_phase_step((StgHdlRec *)(ps1ram + H));
     memcpy(c_ram, ps1ram, PS1_RAM_SIZE);
 
     memcpy(ps1ram, init_ram, PS1_RAM_SIZE);
@@ -194,7 +194,7 @@ static u32 rec_addr(void) {
     return KSEG | (0x00180000u + (rng() & 0xFFFu) * 4);
 }
 
-void functest_st02_func_80100524(void) {
+void functest_st02_Stg_scene_phase_step(void) {
     static const s32 F10[] = {0, 1, -1, -5, 0xB3, 0xB4, 0xB5, 179, 90, 0x100, 0x7FFFFFFF};
     static const u32 DC[] = {0, 0xFFFEAAAB, 0xFFFFEAAB, 0x1234FFFF, 0x80000000};
     unsigned i, j, k;
@@ -233,14 +233,14 @@ void functest_st02_func_80100524(void) {
             }
         }
     }
-    printf("func_80100524: %d cases (%d init, %d second branch); flawed models rejected:", ncases, ninit, nsecond);
+    printf("Stg_scene_phase_step: %d cases (%d init, %d second branch); flawed models rejected:", ncases, ninit, nsecond);
     for (i = 0; i < F_NFLAW; i++) {
         printf(" %u", rejected[i]);
     }
     printf("\n");
     for (i = 0; i < F_NFLAW; i++) {
         if (rejected[i] == 0) {
-            fprintf(stderr, "func_80100524: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
+            fprintf(stderr, "Stg_scene_phase_step: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
         }
         FT_CHECK(rejected[i] > 0);
     }
