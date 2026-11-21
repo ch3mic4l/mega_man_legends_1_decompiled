@@ -202,24 +202,24 @@ void func_80104238(StgRec *record) {
     func_80103A4C();
 }
 
-/* On f10 == 0: func_80103B34(2, 0, 0, 0, 0), func_8001EAE8(D_8012FF78), return. Below 0x40: f0D +=
- * 1 on the records at f9C and f98. On f10 == 0x40: func_80031988 on both records. */
-void func_801042B0(StgRec *record) {
+/* Starts the scene cue and advances two linked effects each frame.
+ * Releases both effects at frame 0x40. */
+void MainGate_title_cue_03_step_effect_pair(StgRec *scene) {
     StgFx *effect;
 
-    if (record->f10 == 0) {
+    if (scene->f10 == 0) {
         func_80103B34(2, 0, 0, 0, 0U);
         func_8001EAE8(D_8012FF78);
         return;
     }
-    if (record->f10 < 0x40) {
-        effect = PS1_P(StgFx, record->f9C);
+    if (scene->f10 < 0x40) {
+        effect = PS1_P(StgFx, scene->f9C);
         effect->f0D = effect->f0D + 1;
-        effect = PS1_P(StgFx, record->f98);
+        effect = PS1_P(StgFx, scene->f98);
         effect->f0D = effect->f0D + 1;
-    } else if (record->f10 == 0x40) {
-        func_80031988(PS1_P(u8, record->f9C));
-        func_80031988(PS1_P(u8, record->f98));
+    } else if (scene->f10 == 0x40) {
+        func_80031988(PS1_P(u8, scene->f9C));
+        func_80031988(PS1_P(u8, scene->f98));
     }
 }
 
@@ -370,36 +370,34 @@ void func_80104740(StgRec *record) {
 
 extern u8 D_8012FFA0[];
 
-/* Switch on f06. 0: func_80031A4C(record at f28), func_80031824(record at f24),
- * func_8001EAE8(D_8012FFA0), f06 += 1. 1: while f10 < 0x96, the u16 a of the stage IDX record for
- * the tile at (-0xF9, -1, -0x12) is reduced by 2 and that of (0xF9, -1, -0x12) is raised by 2;
- * from f10 >= 0x96, f06 += 1. */
-void func_801047D0(StgRec *record) {
-    s16 pos[3];
-    s32 idx;
+/* Clears the linked actors and starts the next title scene step.
+ * For 150 frames, lowers the left tile and raises the right tile. */
+void MainGate_title_cue_09_shift_tiles(StgRec *scene) {
+    s16 tile_pos[3];
+    s32 tile_index;
 
-    switch (record->f06) {
+    switch (scene->f06) {
     case 0:
-        func_80031A4C(PS1_P(u8, record->f28));
-        func_80031824(PS1_P(u8, record->f24));
+        func_80031A4C(PS1_P(u8, scene->f28));
+        func_80031824(PS1_P(u8, scene->f24));
         func_8001EAE8(D_8012FFA0);
-        record->f06 = record->f06 + 1;
+        scene->f06 = scene->f06 + 1;
         return;
     case 1:
-        if (record->f10 < 0x96) {
-            pos[0] = -0xF9;
-            pos[1] = -1;
-            pos[2] = -0x12;
-            idx = Map_cell_tile(pos);
-            ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[idx].a -= 2;
-            pos[0] = 0xF9;
-            pos[1] = -1;
-            pos[2] = -0x12;
-            idx = Map_cell_tile(pos);
-            ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[idx].a += 2;
+        if (scene->f10 < 0x96) {
+            tile_pos[0] = -0xF9;
+            tile_pos[1] = -1;
+            tile_pos[2] = -0x12;
+            tile_index = Map_cell_tile(tile_pos);
+            ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[tile_index].a -= 2;
+            tile_pos[0] = 0xF9;
+            tile_pos[1] = -1;
+            tile_pos[2] = -0x12;
+            tile_index = Map_cell_tile(tile_pos);
+            ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[tile_index].a += 2;
             return;
         }
-        record->f06 = record->f06 + 1;
+        scene->f06 = scene->f06 + 1;
         return;
     }
 }

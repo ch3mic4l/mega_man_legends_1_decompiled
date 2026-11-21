@@ -58,3 +58,5 @@ MainGate_step_arena_intro_input = 0x8010358C; // type:func
 MainGate_arena_cue_00_load_scene_data = 0x8010288C; // type:func
 MainGate_setup_arena_intro = 0x80103448; // type:func
 MainGate_cue_22_end_opening_load = 0x80101C14; // type:func
+MainGate_title_cue_09_shift_tiles = 0x801047D0; // type:func
+MainGate_title_cue_03_step_effect_pair = 0x801042B0; // type:func

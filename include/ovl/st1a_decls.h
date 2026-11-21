@@ -700,7 +700,7 @@ void func_80103B34(s8 arg0, s16 arg1, s16 arg2, s16 arg3, u16 arg4);
  * ordering-table head (0x74) with addPrim. */
 void func_80103B9C(s8 arg0);
 void func_80104238(StgRec *arg0);
-void func_801042B0(StgRec *arg0);
+void MainGate_title_cue_03_step_effect_pair(StgRec *arg0);
 void func_80104370(StgRec *arg0);
 void func_80104378(StgRec *arg0);
 void func_80104740(StgRec *arg0);

@@ -592,6 +592,11 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1a:func_80104A80` (proposed) | `MainGate_title_cue_0C_place_actor_and_shift_tiles` | func | Behaviour (m7-stgsingle2 r1). `D_80130498` cue 0x0C places the actor and changes the two tile heights by +3 and -3. The same `StgMove` pointer is cast to `StgRec` to access motion controls; use a single typed record view. |
+| `st1a:func_80104630` (proposed) | `MainGate_title_cue_07_step_actor_motion` | func | Behaviour (m7-stgsingle2 r1). `D_80130498` cue 7 places the actor, then changes its two motion fields at frames 0x50 and 0x6E. Writes through overlapping `StgMove` and `StgRec` views. |
+| `st1a:func_80104378` (proposed) | `MainGate_title_cue_05_start_actor_motion` | func | Behaviour (m7-stgsingle2 r1). `D_80130498` cue 5 places the actor and starts `D_8012FF8C`. Writes motion fields through incompatible views of the same record. |
+| `st1a 0x801047D0` | `MainGate_title_cue_09_shift_tiles` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80130498` cue 9. Calls `func_80031824` for the record at `f24`, then updates the two `STAGE_IDX` records at X ±0xF9. |
+| `st1a 0x801042B0` | `MainGate_title_cue_03_step_effect_pair` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80130498` cue 3. Calls `func_8001EAE8(D_8012FF78)` at entry and steps the effects at `f9C` and `f98`. |
 | `st1a:func_801031C8` (proposed) | `MainGate_arena_cue_0E_release_actors_and_reset_view` | func | Behaviour (m7-stgsingle2 r1). `D_8012FE48` cue 0x0E releases the six linked actors and resets the camera and lighting. Raw loads from +0x38 and +0x3C read words over the position fields. |
 | `st1a:func_80101954` (proposed) | `MainGate_cue_1B_spawn_linked_particles` | func | Behaviour (m7-stgsingle2 r1). `D_8012F580` cue 0x1B spawns three effects from each record pointer at +0x5C..+0x68, then runs the screen flash. The pointer table is overlaid on different fields in `StgRec`. |
 | `st1a 0x80102A9C` | `MainGate_arena_cue_03_place_player_and_effects` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_8012FE48` cue 3. Spawns the two variants at X ±0x200, sets the saved player pose, and selects sequence 3 at frame 0x50. |
