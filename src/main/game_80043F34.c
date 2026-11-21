@@ -576,7 +576,7 @@ extern u8 D_80097DE5[]; /* f0B reload per f3, a byte every 4 */
  * Each frame the packed color word f18 has 0x40404 subtracted (added for variant 2) and the halfwords f1E and f24
  * move (f1E -1 and f24 +1 for variant 0, f24 -1 for 1, f1E -5 and f24 +6 for 2). The countdown byte f0B (set by StgFx_init_sprite from
  * D_80097DE4/E8/EC) runs out in f0B frames; then f0B is reloaded from D_80097DE5[4 * f3], the state f08 goes up by 1 and f22 becomes 0x40.
- * The billboard renderer `func_80029C18` receives the record at +0x14 and reads f1E as Y, f24 as radius and f18 as the primitive color. */
+ * The billboard renderer `Model_draw_billboard` receives the record at +0x14 and reads f1E as Y, f24 as radius and f18 as the primitive color. */
 void func_80044D5C(StgFx *fx) {
     switch (fx->f3) {
     case 0:

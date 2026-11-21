@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic GTE matrices, translations, queue words, record table and fog bytes; no game data. */
-/* Equivalence test of the FUNCTIONAL `func_800221E0` (src/main/game_800203A8.c), the drain of the deferred tile queue, modelled on its
- * asm (func_800221E0.s, 0x17C B). n = D_8009886C[0] is read once; for each queue word w = D_800BBE50[i] (read fresh each pass): the
+/* Equivalence test of the FUNCTIONAL `Map_draw_queued_tiles` (src/main/game_800203A8.c), the drain of the deferred tile queue, modelled on its
+ * asm (Map_draw_queued_tiles.s, 0x17C B). n = D_8009886C[0] is read once; for each queue word w = D_800BBE50[i] (read fresh each pass): the
  * point (vx = (w >> 24) * 512 - 0x7F00, vz = ((w >> 16) & 0xFF) * 512 - 0x7F00, vy = -((w & 0x1F00) >> 1)) goes through
  * mvmva(sf 1, RT, V0, TR); the record is the word at D_80139F04 + ((w << 1) & 0xF8) when bit 7 of w is set, else STAGE_STG; MAC1..3
  * are kept; scratchpad 0x138 = D_800C0DC0[((z < 0 ? z + 0x1FF : z) >> 9) & 0x1F] << 16 (z = MAC3); TR = scratchpad 0x1C;
@@ -16,8 +16,8 @@
 #include "gte.h"
 #include "psyq/libgte.h"
 
-void func_800221E0(void);
-void __real_func_800221E0(void);
+void Map_draw_queued_tiles(void);
+void __real_Map_draw_queued_tiles(void);
 void __real_Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags);
 void pc_gte_get_regs(u32 *);
 void pc_gte_set_regs(const u32 *);
@@ -168,14 +168,14 @@ static int run_case(unsigned n) {
     calls = 0;
     bad = 0;
     active = 1;
-    __real_func_800221E0();
+    __real_Map_draw_queued_tiles();
     active = 0;
     fm_save(&got);
     pc_gte_get_regs(actual);
     return bad == 0 && calls == n && fm_equal(&want, &got) && memcmp(actual, final_regs, sizeof(actual)) == 0;
 }
 
-void functest_func_800221E0(void) {
+void functest_Map_draw_queued_tiles(void) {
     static const unsigned counts[] = {0, 1, 2, 7, MAXQ};
     unsigned c, k, j;
 
@@ -210,7 +210,7 @@ void functest_func_800221E0(void) {
         unsigned runs = 0;
         FT_CHECK(fm_far_controls(&want, &got, &control, &runs) == 2 && runs == 2);
     }
-    FT_CHECK(fm_cmp("func_800221E0", "C", &want, &got) == 0);
+    FT_CHECK(fm_cmp("Map_draw_queued_tiles", "C", &want, &got) == 0);
     fm_load(&saved);
     pc_gte_set_regs(saved_regs);
 }

@@ -51,7 +51,7 @@ FtSceneSetup *ft_hook_Scene_view_draw;
 FtMapCull *ft_hook_Map_cell_cull;
 FtMapQuad *ft_hook_Map_scan_columns;
 FtMapQuad *ft_hook_Map_scan_rows;
-FtMapDrain *ft_hook_func_800221E0;
+FtMapDrain *ft_hook_Map_draw_queued_tiles;
 
 s32 __real_func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
 s32 __real_func_80030628(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s32 c);
@@ -83,11 +83,11 @@ void func_80037FB4(s32 *vec, s32 a1, s32 a2, s32 a3) {
 void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos);
 void Map_scan_columns(s32 x0, s32 x1, s32 y0, s32 y1);
 void Map_scan_rows(s32 x0, s32 x1, s32 y0, s32 y1);
-void func_800221E0(void);
+void Map_draw_queued_tiles(void);
 void __real_Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos);
 void __real_Map_scan_columns(s32 x0, s32 x1, s32 y0, s32 y1);
 void __real_Map_scan_rows(s32 x0, s32 x1, s32 y0, s32 y1);
-void __real_func_800221E0(void);
+void __real_Map_draw_queued_tiles(void);
 
 void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos) {
     if (ft_hook_Map_cell_cull != NULL) {
@@ -113,11 +113,11 @@ void Map_scan_rows(s32 x0, s32 x1, s32 y0, s32 y1) {
     }
 }
 
-void func_800221E0(void) {
-    if (ft_hook_func_800221E0 != NULL) {
-        ft_hook_func_800221E0();
+void Map_draw_queued_tiles(void) {
+    if (ft_hook_Map_draw_queued_tiles != NULL) {
+        ft_hook_Map_draw_queued_tiles();
     } else {
-        __real_func_800221E0();
+        __real_Map_draw_queued_tiles();
     }
 }
 
@@ -1440,8 +1440,8 @@ _Static_assert(FT_SAME_TYPE(__real_Map_scan_columns, Map_scan_columns), "__real_
 _Static_assert(FT_SAME_TYPE(*ft_hook_Map_scan_columns, Map_scan_columns), "FtMapQuad vs Map_scan_columns");
 _Static_assert(FT_SAME_TYPE(__real_Map_scan_rows, Map_scan_rows), "__real_Map_scan_rows vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_Map_scan_rows, Map_scan_rows), "FtMapQuad vs Map_scan_rows");
-_Static_assert(FT_SAME_TYPE(__real_func_800221E0, func_800221E0), "__real_func_800221E0 vs its declaration");
-_Static_assert(FT_SAME_TYPE(*ft_hook_func_800221E0, func_800221E0), "FtMapDrain vs func_800221E0");
+_Static_assert(FT_SAME_TYPE(__real_Map_draw_queued_tiles, Map_draw_queued_tiles), "__real_Map_draw_queued_tiles vs its declaration");
+_Static_assert(FT_SAME_TYPE(*ft_hook_Map_draw_queued_tiles, Map_draw_queued_tiles), "FtMapDrain vs Map_draw_queued_tiles");
 _Static_assert(FT_SAME_TYPE(__real_Island_map_marker_draw, Island_map_marker_draw), "__real_Island_map_marker_draw vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Island_map_draw, Island_map_draw), "__real_Island_map_draw vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Hud_weapon_charge_dispatch, Hud_weapon_charge_dispatch), "__real_Hud_weapon_charge_dispatch vs its declaration");

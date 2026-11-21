@@ -104,7 +104,7 @@
 #define THREAD_CURRENT 0x801F8300
 #define THREAD_STACKS 0x801FEC00
 
-/* The stage archive's STG chunk (include/stagedata.h) at its fixed load address; func_800221E0 reads a pointer from its word +0x18. */
+/* The stage archive's STG chunk (include/stagedata.h) at its fixed load address; Map_draw_queued_tiles reads a pointer from its word +0x18. */
 #define STAGE_STG 0x80194000
 
 /* An address outside the PS1's memory (a store there faults): func_8002FA38 writes zero to it when its entry lookup finds nothing, a

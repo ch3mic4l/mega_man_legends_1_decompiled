@@ -16,7 +16,7 @@ void functest_st08_func_8010F32C(void);
 #define FT_SAME_TYPE(a, b) __builtin_types_compatible_p(__typeof__(a), __typeof__(b))
 
 void functest_Debug_draw_text(void);
-void functest_func_8002196C(void);
+void functest_Tile_draw_by_depth(void);
 void functest_func_80037CD8(void);
 void functest_func_80038648(void);
 void functest_Boot_start_title_task(void);
@@ -181,12 +181,12 @@ void functest_func_80031A4C(void);
 void functest_Model_draw_jointed_block(void);
 void functest_Model_draw_block_bounded(void);
 void functest_Model_draw_entry_mode0(void);
-void functest_func_80024BAC(void);
-void functest_func_800267AC(void);
+void functest_Map_walk_models_mode01(void);
+void functest_Map_walk_models_mode23(void);
 void functest_Model_draw_entry_mode3(void);
 void functest_Tile_split_quad(void);
 void functest_Tile_faces(void);
-void functest_func_80029C18(void);
+void functest_Model_draw_billboard(void);
 void functest_Mesh_draw_textured(void);
 void functest_func_8002CB18(void);
 void functest_Shadow_draw_queued_quad(void);
@@ -1075,7 +1075,7 @@ void functest_st05_func_80117380(void);
 void functest_func_80060DB8(void);
 
 void functest_func_8001E550(void);
-void functest_func_800221E0(void);
+void functest_Map_draw_queued_tiles(void);
 
 void functest_st17_St17_init_row_table(void);
 void functest_st17_func_80100F10(void);

@@ -153,7 +153,7 @@ compare, the mask re-read no callee observes, `s16` / `u16` truncation, an `s16`
 `Actor_anim_request`); 20,166 checks).
 
 **ptrorder-t** (r1, r2; the renderers whose primitive link the C wrote with the bit-field `setlen` / `addPrim`, which keeps the slot's top byte, where the asm stores
-whole words: `addPrimLen` / `addPrimsLen` in `libgpu.h`): `Model_draw_jointed_block` (9,145 checks), `func_80029C18` (8,526), `Mesh_draw_textured` (9,164), `Shadow_draw_queued_quad` (9,197) and
+whole words: `addPrimLen` / `addPrimsLen` in `libgpu.h`): `Model_draw_jointed_block` (9,145 checks), `Model_draw_billboard` (8,526), `Mesh_draw_textured` (9,164), `Shadow_draw_queued_quad` (9,197) and
 `func_8002D50C` (9,150) have the stage21 rule's tests (`rendtest.h`, on `meshtest.h`'s GTE closed forms and `linktest.h`'s scene set-up): a complete literal image of
 everything the function changes (regions plus all 64 GTE registers), built from the row's own numbers and a closed-form GTE, never from the C or the model; an
 independently traced asm model and the real C, both run from the same snapshot and compared to it; all 2 MiB of `ps1ram` and the whole scratchpad outside the listed

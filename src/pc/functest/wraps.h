@@ -167,7 +167,7 @@ typedef void FtMapDrain(void);
 extern FtMapCull *ft_hook_Map_cell_cull;
 extern FtMapQuad *ft_hook_Map_scan_columns;
 extern FtMapQuad *ft_hook_Map_scan_rows;
-extern FtMapDrain *ft_hook_func_800221E0;
+extern FtMapDrain *ft_hook_Map_draw_queued_tiles;
 
 /* Scene_view_draw (the scene set-up, game_800203A8.c, MATCHING, no test of its own) as the SUPPORT draw's test replaces it (src/pc/functest/support_Support_draw_frame.c): a
  * recording stand-in with the same four arguments; NULL (every other test) calls the production function. The caller is in the overlay's object, a different one. */
