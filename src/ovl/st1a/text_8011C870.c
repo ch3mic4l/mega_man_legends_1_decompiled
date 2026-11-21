@@ -2975,7 +2975,7 @@ void func_801226E4(StgRec *obj) {
             delta.vz >>= 2;
         }
         VectorNormalS(&delta, &normal);
-        func_80033F04(&turned, &normal, (SVECTOR *)((u8 *)obj + 0xCC), 0x165, 0x0FF069DA); /* PS1-layout: current direction */
+        Math_steer_direction(&turned, &normal, (SVECTOR *)((u8 *)obj + 0xCC), 0x165, 0x0FF069DA); /* PS1-layout: current direction */
         *(SVECTOR *)((u8 *)obj + 0xCC) = turned; /* PS1-layout */
         speed = obj->f6E;
         obj->f44 = (turned.vx * speed) >> 4;

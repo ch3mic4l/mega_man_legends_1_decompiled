@@ -1,6 +1,6 @@
 /* DATA-OK: test file, not game data (synthetic vectors; the rows' numbers are hand-derived). */
-/* Equivalence test of the FUNCTIONAL `func_80033F04` (src/main/actor_anim.c; asm: asm/us/main/nonmatchings/actor_anim/func_80033F04.s of the matching build's
- * split, 0x2B8 bytes): func_80033F04(out, dir, cur, a, b) steers the direction dir towards cur (halfword vectors) and returns out. From the asm:
+/* Equivalence test of the FUNCTIONAL `Math_steer_direction` (src/main/actor_anim.c; asm: asm/us/main/nonmatchings/actor_anim/Math_steer_direction.s of the matching build's
+ * split, 0x2B8 bytes): Math_steer_direction(out, dir, cur, a, b) steers the direction dir towards cur (halfword vectors) and returns out. From the asm:
  *   - dot = dir . cur from three halfword multiplies, added in 32 bits, shifted left by 4; **signed** `slt dot, b`: with dot >= b the 8 bytes of dir are copied to out
  *     (the pad halfword too: two word loads lwl/lwr, then two word stores swl/swr, so an out that overlaps dir gets the original dir) and nothing else is touched;
  *   - else, in the asm's order: the matrix halfword D_80098580 = the cur.vx loaded at entry, then D_80098586 and D_8009858C = cur.vy and cur.vz **loaded now**; the 32-bit
@@ -34,7 +34,7 @@
 #include <stdio.h>
 #include <string.h>
 
-SVECTOR *func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
+SVECTOR *Math_steer_direction(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
 
 #define WLO 0x00098570u
 #define WLEN 0x100u
@@ -108,10 +108,10 @@ static void copy8(u8 *dst, const u8 *src, int seq) {
     v0 = l32(src);
     if (seq)
         w32(dst, v0);
-    v1 = l32(src + 4);
+    v1 = l32(src + 4); /* PS1-layout */
     if (!seq)
         w32(dst, v0);
-    w32(dst + 4, v1);
+    w32(dst + 4, v1); /* PS1-layout */
 }
 
 /* a vector the library can normalise: the sum of the squares of its low halfwords is in 1 .. 2^31 - 1 */
@@ -291,18 +291,18 @@ static void run_c(Res *r, const u8 *fill, const In *in, const char *what) {
     setup(ps1ram + WLO, &bf, in, &p);
     memcpy(pre_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(pre_sp, g_scratch, PS1_SCRATCH_SIZE);
-    ret = func_80033F04((SVECTOR *)p.o, (SVECTOR *)p.d, (SVECTOR *)p.c, in->a, in->b);
+    ret = Math_steer_direction((SVECTOR *)p.o, (SVECTOR *)p.d, (SVECTOR *)p.c, in->a, in->b);
     if ((u8 *)ret != p.o) {
-        fprintf(stderr, "func_80033F04 %s: the returned pointer is not out\n", what);
+        fprintf(stderr, "Math_steer_direction %s: the returned pointer is not out\n", what);
         c_fails++;
     }
     res_of(r, ps1ram + WLO, &bf);
     if (memcmp(pre_ram, ps1ram, WLO) != 0 || memcmp(pre_ram + WLO + WLEN, ps1ram + WLO + WLEN, PS1_RAM_SIZE - WLO - WLEN) != 0) {
-        fprintf(stderr, "func_80033F04 %s: ps1ram outside the window changed\n", what);
+        fprintf(stderr, "Math_steer_direction %s: ps1ram outside the window changed\n", what);
         c_fails++;
     }
     if (memcmp(pre_sp, g_scratch, PS1_SCRATCH_SIZE) != 0) {
-        fprintf(stderr, "func_80033F04 %s: the scratchpad changed\n", what);
+        fprintf(stderr, "Math_steer_direction %s: the scratchpad changed\n", what);
         c_fails++;
     }
 }
@@ -472,15 +472,15 @@ static void rows_run(unsigned *mismatch_per_flaw) {
         run_c(&cs, win, &r->in, r->name);
         run_m(&ms, win, &r->in, 0, &bad, &inf);
         if (bad) {
-            fprintf(stderr, "func_80033F04 %s: the model's vectors cannot be normalised\n", r->name);
+            fprintf(stderr, "Math_steer_direction %s: the model's vectors cannot be normalised\n", r->name);
             fails++;
         }
         if ((d = same(&cs, &want)) != NULL) {
-            fprintf(stderr, "func_80033F04 %s: C differs from the literal row in the %s\n", r->name, d);
+            fprintf(stderr, "Math_steer_direction %s: C differs from the literal row in the %s\n", r->name, d);
             fails++;
         }
         if ((d = same(&ms, &want)) != NULL) {
-            fprintf(stderr, "func_80033F04 %s: model differs from the literal row in the %s\n", r->name, d);
+            fprintf(stderr, "Math_steer_direction %s: model differs from the literal row in the %s\n", r->name, d);
             fails++;
         }
         /* the collateral-store control: the same stray store into both results agrees between them, the literal row must reject it */
@@ -489,7 +489,7 @@ static void rows_run(unsigned *mismatch_per_flaw) {
         cm.win[0x80] ^= 0x5A;
         cc.win[0x80] ^= 0x5A;
         if (same(&cm, &cc) != NULL || same(&cm, &want) == NULL || same(&cc, &want) == NULL) {
-            fprintf(stderr, "func_80033F04 %s: the collateral-store control was not rejected\n", r->name);
+            fprintf(stderr, "Math_steer_direction %s: the collateral-store control was not rejected\n", r->name);
             fails++;
         }
         for (flaw = 1; flaw <= FLAW_MAX; flaw++) {
@@ -562,7 +562,7 @@ static int check_case(Stats *st, const In *in, const u8 *fill, const char *tag, 
     st->valid++;
     run_c(&cs, fill, in, tag);
     if ((d = same(&cs, &ms)) != NULL) {
-        fprintf(stderr, "func_80033F04 %s %u (dir %d %d %d cur %d %d %d a %d b %d at %d %d %d): C differs from the model in the %s\n", tag, k, in->dir[0], in->dir[1], in->dir[2],
+        fprintf(stderr, "Math_steer_direction %s %u (dir %d %d %d cur %d %d %d a %d b %d at %d %d %d): C differs from the model in the %s\n", tag, k, in->dir[0], in->dir[1], in->dir[2],
                 in->cur[0], in->cur[1], in->cur[2], in->a, in->b, in->pd, in->pc, in->po, d);
         fails++;
     }
@@ -617,7 +617,7 @@ static In base_in(int v, int pd, int pc, int po) {
     return in;
 }
 
-void functest_func_80033F04(void) {
+void functest_Math_steer_direction(void) {
     static Stats sa, sd;
     static u8 win[WLEN];
     unsigned mism[FLAW_MAX + 1] = {0};
@@ -631,7 +631,7 @@ void functest_func_80033F04(void) {
     rows_run(mism);
     for (flaw = 1; flaw <= FLAW_MAX; flaw++)
         if (mism[flaw] == 0) {
-            fprintf(stderr, "func_80033F04: the flawed model %d was not rejected by the literal rows\n", flaw);
+            fprintf(stderr, "Math_steer_direction: the flawed model %d was not rejected by the literal rows\n", flaw);
             fails++;
         }
 
@@ -710,13 +710,13 @@ void functest_func_80033F04(void) {
     FT_CHECK(c_fails == 0);
     for (flaw = 1; flaw <= FLAW_MAX; flaw++) {
         if (sa.mism[flaw] + sd.mism[flaw] == 0)
-            fprintf(stderr, "func_80033F04: the flawed model %d was not rejected by the sweeps\n", flaw);
+            fprintf(stderr, "Math_steer_direction: the flawed model %d was not rejected by the sweeps\n", flaw);
         FT_CHECK(sa.mism[flaw] + sd.mism[flaw] != 0);
     }
     /* the dir/cur snapshots and the sequential copy are what the directed overlap sweeps are for */
     for (flaw = 11; flaw <= 13; flaw++) {
         if (sd.mism[flaw] == 0)
-            fprintf(stderr, "func_80033F04: the flawed model %d was not rejected by the directed sweeps\n", flaw);
+            fprintf(stderr, "Math_steer_direction: the flawed model %d was not rejected by the directed sweeps\n", flaw);
         FT_CHECK(sd.mism[flaw] != 0);
     }
     /* coverage */

@@ -1023,7 +1023,7 @@ extern VECTOR D_8009864C;
 /* Steers the direction dir towards cur: with (dir . cur) << 4 at or above b the result is dir itself. Else the frame (cur x (dir x cur), dir x cur, cur) (the columns
  * of the matrix) turns the two vectors (a, 0, b >> 16) and (-a, 0, b >> 16) to world axes, and the one that lies nearer to dir (the larger dot product; the second one
  * on a tie) is normalised into *out. Returns out. The dot products wrap in 32 bits, as the asm's. */
-SVECTOR *func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b) {
+SVECTOR *Math_steer_direction(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b) {
     u32 dot1;
     u32 dot2;
     s16 hi;
@@ -1065,5 +1065,5 @@ SVECTOR *func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b) {
     return out;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_80033F04);
+INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", Math_steer_direction);
 #endif

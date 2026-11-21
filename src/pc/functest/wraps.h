@@ -1,5 +1,5 @@
 /* Hooks for the callees pc_functest links with `--wrap` (tools/pc/configure_pc.py, rule `linkfunctest`): func_80049C54 (the move probe), func_80030628 (C now; it calls SetRotMatrix, SetTransMatrix and RotTrans, which have an HLE since m7-gtemat2, so the double stays only for the recorded calls) and
- * func_80033F04 (FUNCTIONAL since m7-userpath18, its own test; a recording double in func_800364B0.c and Chase_step_toward_object.c; a FUNCTEST_DOUBLES entry, wraps.c) and func_80047228 (asm; st00_func_80102600.c). A game call of one of them goes to `__wrap_<name>` (wraps.c): with the hook NULL it calls `__real_<name>`, the
+ * Math_steer_direction (FUNCTIONAL since m7-userpath18, its own test; a recording double in func_800364B0.c and Chase_step_toward_object.c; a FUNCTEST_DOUBLES entry, wraps.c) and func_80047228 (asm; st00_func_80102600.c). A game call of one of them goes to `__wrap_<name>` (wraps.c): with the hook NULL it calls `__real_<name>`, the
  * production function, so a test that sets no hook sees the callee unchanged; a test that sets one replaces the callee for
  * its own run and puts the hook back to NULL at its end. */
 #ifndef FT_WRAPS_H
@@ -149,7 +149,7 @@ extern FtBearingW *ft_hook_func_800310CC;
 
 extern FtMoveProbe *ft_hook_func_80049C54;
 extern FtObjProbe *ft_hook_func_80030628;
-extern FtSteer *ft_hook_func_80033F04;
+extern FtSteer *ft_hook_Math_steer_direction;
 extern FtHitFx *ft_hook_Player_start_hit_effect;
 extern FtFx47228 *ft_hook_func_80047228;
 

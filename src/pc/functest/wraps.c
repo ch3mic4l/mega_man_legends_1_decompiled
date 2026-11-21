@@ -37,7 +37,7 @@
 
 FtMoveProbe *ft_hook_func_80049C54;
 FtObjProbe *ft_hook_func_80030628;
-FtSteer *ft_hook_func_80033F04;
+FtSteer *ft_hook_Math_steer_direction;
 FtHitFx *ft_hook_Player_start_hit_effect;
 FtFx47228 *ft_hook_func_80047228;
 void (*ft_hook_Effect_scale_spray_init)(u8 *rec);
@@ -55,7 +55,7 @@ FtMapDrain *ft_hook_func_800221E0;
 
 s32 __real_func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
 s32 __real_func_80030628(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s32 c);
-SVECTOR *__real_func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
+SVECTOR *__real_Math_steer_direction(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
 void __real_Player_start_hit_effect(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side);
 void __real_func_80047228(void *rec, void *pos, s32 arg);
 void __real_func_80037FB4(s32 *vec, s32 a1, s32 a2, s32 a3);
@@ -130,14 +130,14 @@ s32 __wrap_func_80030628(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s32 c) {
     return ft_hook_func_80030628 != NULL ? ft_hook_func_80030628(obj, pl, a, b, c) : __real_func_80030628(obj, pl, a, b, c);
 }
 
-/* func_80033F04 is a test double (a FUNCTEST_DOUBLES entry; its callers are in game_800358F0.c and game_800426F8.c: the functest-only copy of actor_anim.c has the symbol weakened and the production
- * function kept as __real_func_80033F04), so this strong definition is what every caller reaches: the hook when a test sets one, else the production function */
-SVECTOR *func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b) {
-    if (ft_hook_func_80033F04 != NULL) {
-        ft_hook_func_80033F04(out, dir, cur, a, b);
+/* Math_steer_direction is a test double (a FUNCTEST_DOUBLES entry; its callers are in game_800358F0.c and game_800426F8.c: the functest-only copy of actor_anim.c has the symbol weakened and the production
+ * function kept as __real_Math_steer_direction), so this strong definition is what every caller reaches: the hook when a test sets one, else the production function */
+SVECTOR *Math_steer_direction(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b) {
+    if (ft_hook_Math_steer_direction != NULL) {
+        ft_hook_Math_steer_direction(out, dir, cur, a, b);
         return out;
     }
-    return __real_func_80033F04(out, dir, cur, a, b);
+    return __real_Math_steer_direction(out, dir, cur, a, b);
 }
 
 /* Player_start_hit_effect is also in its caller Nearobj_pick_screen_centre's translation unit (a FUNCTEST_DOUBLES entry): the recording stand-in of that test when it sets the hook, else the production function
@@ -150,7 +150,7 @@ void Player_start_hit_effect(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 si
     __real_Player_start_hit_effect(vec, found, rec, index, side);
 }
 
-/* func_80031198 lives in its caller func_80031EF0's translation unit (FUNCTEST_DOUBLES, like func_80033F04): this strong definition is what every caller reaches */
+/* func_80031198 lives in its caller func_80031EF0's translation unit (FUNCTEST_DOUBLES, like Math_steer_direction): this strong definition is what every caller reaches */
 FtBearing *ft_hook_func_80031198;
 s32 __real_func_80031198(SVECTOR *a, SVECTOR *b);
 
@@ -1219,7 +1219,7 @@ s32 __real_Contact_probe_floor(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode
 void __real_Contact_carry_position(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cur, s32 *sav);
 s32 __real_Contact_push_out(u32 obj, s32 *object_pos, s32 *cur, s32 *sav, s32 flag, u32 mode);
 
-/* Contact_probe_floor is C in Contact_test_object's translation unit (a FUNCTEST_DOUBLES entry, like func_80033F04): this strong definition is what every caller reaches, the hook when a
+/* Contact_probe_floor is C in Contact_test_object's translation unit (a FUNCTEST_DOUBLES entry, like Math_steer_direction): this strong definition is what every caller reaches, the hook when a
  * test sets one, else the production function (kept as __real_Contact_probe_floor) */
 s32 Contact_probe_floor(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode) {
     return ft_hook_Contact_probe_floor != NULL ? ft_hook_Contact_probe_floor(target, obj, vec, flag, mode) : __real_Contact_probe_floor(target, obj, vec, flag, mode);
@@ -1279,7 +1279,7 @@ void __wrap_func_800301A8(MATRIX *m, VECTOR *a, VECTOR *b) {
 
 /* Every `__real_` and `__wrap_` entry point has the production type: the compiler compares each with the declaration the definition and its callers share (actorhelpers.h,
  * mojislot.h, movecheck.h, scene.h, stgmove.h, stgqueue.h). The recording hooks (wraps.h) are their own interface; the wrappers convert the arguments at that boundary.
- * func_80033F04 and func_8003AC24 are defined here under the production name (a conflicting type is a compile error); st05's func_80107DB4 (C, in an overlay, a FUNCTEST_OVL_DOUBLES entry) is `void (void)` like its production definition. */
+ * Math_steer_direction and func_8003AC24 are defined here under the production name (a conflicting type is a compile error); st05's func_80107DB4 (C, in an overlay, a FUNCTEST_OVL_DOUBLES entry) is `void (void)` like its production definition. */
 _Static_assert(FT_SAME_TYPE(__real_func_80049C54, func_80049C54), "__real_func_80049C54 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80049C54, func_80049C54), "__wrap_func_80049C54 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80030628, func_80030628), "__real_func_80030628 vs its declaration");
@@ -1361,7 +1361,7 @@ _Static_assert(FT_SAME_TYPE(support__Support_roll_menu_talk, Support_step_fn), "
 _Static_assert(FT_SAME_TYPE(support__Support_roll_weapons_menu, Support_step_fn), "support__Support_roll_weapons_menu vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(support__Support_roll_item_menu, Support_step_fn), "support__Support_roll_item_menu vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(support__Support_roll_car_menu, Support_step_fn), "support__Support_roll_car_menu vs Support_step_fn");
-_Static_assert(FT_SAME_TYPE(__real_func_80033F04, func_80033F04), "__real_func_80033F04 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Math_steer_direction, Math_steer_direction), "__real_Math_steer_direction vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Player_start_hit_effect, Player_start_hit_effect), "__real_Player_start_hit_effect vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Weapon_dispatch_normal, Weapon_dispatch_normal), "__real_Weapon_dispatch_normal vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Weapon_dispatch_normal, Weapon_dispatch_normal), "__wrap_Weapon_dispatch_normal vs its declaration");

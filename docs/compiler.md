@@ -257,7 +257,7 @@ main, unsigned char) and vary one axis.
     stores to the slot and the load of the in-use word stay in source order (cc1's alias test), and the local allocator then gives
     the loaded word `a0` and the shifted mask `v1`, the opposite of the original. Two stores through a struct type
     (`((PoolSlotHdr *)slot)->f10`, `->f78`) let the load move above them (observed: cc1 treats a store to a struct member and a
-    plain global as independent, as `func_80033F04` in `docs/hard-ptrorder.md` also found) while the later raw stores keep the word store
+    plain global as independent, as `Math_steer_direction` in `docs/hard-ptrorder.md` also found) while the later raw stores keep the word store
     before them, which is the original's order and register choice.
 
 - *D1 amendment, 2026-10-11 (fifth): `src/main/nearobj_table.c` (`func_800341BC` and `func_8003430C`, 0x800341BC..0x8003450C) is compiled at
@@ -268,7 +268,7 @@ main, unsigned char) and vary one axis.
     and 80 differing lines; at `-G0` they match (`tools/diff.py`: MATCH for both; the permuter's two finds `k = *(u32 *)(f + 4); w4 = k;` and the
     loop step `bits <<= 1, k++` are in `docs/hard-ptrorder.md`).
   - The boundaries: the block starts at `func_800341BC` and ends before `Nearobj_collide_pairs` (0x8003450C, exclusive; the userpath24 note's 0x80034510 was
-    wrong). The two functions are adjacent, with no data between them. The neighbours cannot join the `-G0` file: `func_80033F04` (just before) has
+    wrong). The two functions are adjacent, with no data between them. The neighbours cannot join the `-G0` file: `Math_steer_direction` (just before) has
     33 `$gp` word references and `Nearobj_collide_pairs` (just after) has 1, so at `-G0` they would stop matching. The cut is `nearobj_table.c` (-G0)
     and `game_8003450C.c` (the rest of the old `actor_anim.c` up to 0x80037534, `-G32` as before); `actor_anim.c` keeps everything before
     0x800341BC. `config/splat.us.main.yaml` has the two segment starts (0x249bc, 0x24d0c); no rodata or data moved (the tail has none of its own

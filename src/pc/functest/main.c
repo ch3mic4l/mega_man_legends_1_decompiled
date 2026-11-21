@@ -706,7 +706,7 @@ static const struct {
     {"st08_func_80108F00", functest_st08_func_80108F00},
     {"st08_func_8010C784", functest_st08_func_8010C784},
     {"func_800364B0", functest_func_800364B0},
-    {"func_80033F04", functest_func_80033F04},
+    {"Math_steer_direction", functest_Math_steer_direction},
     {"func_80016798", functest_func_80016798},
     {"Player_resume_sounds", functest_Player_resume_sounds},
     {"Island_map_step", functest_Island_map_step},

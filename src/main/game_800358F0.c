@@ -329,7 +329,7 @@ extern s32 D_80097D0C[3]; /* the three vector words func_80049C54 takes; the rea
  * height step in 16ths) following the actor record (word +0x80 below the kind's limit, else the state is cleared and 0 returned). State 0: func_80030628
  * (actor, the player work D_800B51B0, a zero vector, the sign-extended actor_yaw) with bit 4 of its result set returns 0; otherwise the record starts at the actor's position
  * (y plus 16 times the signed +0xF) in state 1 with the velocity player position - record position and the first timer of the kind's row. State 1: the vector
- * to the player position (an axis delta beyond +-0x687E clears the state) is normalised, func_80033F04 steers the velocity (0x165, 0xFF069DA), the position moves by
+ * to the player position (an axis delta beyond +-0x687E clears the state) is normalised, Math_steer_direction steers the velocity (0x165, 0xFF069DA), the position moves by
  * 25/1024 of it, func_80049C54 checks the move (twice, the second time at the half step; a failure clears the state), the timer counts down (zero clears the state);
  * with the position within 100 of the player's on every axis the record goes to state 2 (the kind's reload as timer; sound 0x9C when scratchpad 0x75 is 2) and the
  * result is func_8005EBD4() < 1, else 0 with the state kept. State 2: func_8005EBD4() above 0 clears timer and state; otherwise func_8005D4C0() and func_80030628
@@ -380,7 +380,7 @@ s32 func_800364B0(u8 *chase, u8 *actor, s32 actor_yaw) {
             }
             /* PS1-layout: the record's raw byte offsets */
             VectorNormalS(&delta, &dir);
-            func_80033F04(&step, &dir, (SVECTOR *)(chase + 8), 0x165, 0xFF069DA);
+            Math_steer_direction(&step, &dir, (SVECTOR *)(chase + 8), 0x165, 0xFF069DA);
             BX(8) = step.vx;
             BX(0xA) = step.vy;
             BX(0xC) = step.vz;
@@ -675,7 +675,7 @@ s32 Chase_step_toward_object(u8 *chase) {
     }
     /* PS1-layout: the record's raw byte offsets */
     VectorNormalS(&delta, &dir);
-    func_80033F04(&step, &dir, (SVECTOR *)(chase + 8), 0x424, 0xF746EA4);
+    Math_steer_direction(&step, &dir, (SVECTOR *)(chase + 8), 0x424, 0xF746EA4);
     BX(8) = step.vx;
     BX(0xA) = step.vy;
     BX(0xC) = step.vz;
