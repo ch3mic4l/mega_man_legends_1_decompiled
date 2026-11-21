@@ -3,7 +3,7 @@
  * Both handlers share setup only; each expectation follows its own asm. */
 #include "st17_ftcov1o.h"
 #include "objhdr.h"
-void st17__func_80101130(ObjHdr *);
+void st17__St17_step_actor_positive_z_and_roll(ObjHdr *);
 void st17__func_8010130C(ObjHdr *);
 static void first(unsigned state,int x,int y,int effects) {
     o_begin(state,effects); o_expected[0xC]=x; o_expected[0xD]=y;
@@ -23,7 +23,7 @@ static void first(unsigned state,int x,int y,int effects) {
     case 4: o_call(FTG_2538,0,0); o_call(O_POSE,0,0); break;
     }
     o_call(FTG_51B68,1,0xFFFFFFFFu);
-    st17__func_80101130((ObjHdr *)o_rec()); o_finish();
+    st17__St17_step_actor_positive_z_and_roll((ObjHdr *)o_rec()); o_finish();
 }
 static void second(unsigned state,int effects,unsigned x) {
     u8 saved_pointer[4];
@@ -47,7 +47,7 @@ static void second(unsigned state,int effects,unsigned x) {
     st17__func_8010130C((ObjHdr *)o_rec()); o_finish();
     memcpy(ps1ram+0xC4C74,saved_pointer,4);
 }
-void functest_st17_func_80101130(void) {
+void functest_st17_St17_step_actor_positive_z_and_roll(void) {
     static const int v[]={-128,-1,0,59,60,63,64,127};
     for(unsigned s=0;s<7;s++) for(unsigned x=0;x<8;x++) for(unsigned y=0;y<8;y++) for(int e=0;e<2;e++) first(s==6?255:s,v[x],v[y],e);
 }

@@ -1079,7 +1079,7 @@ void functest_func_800221E0(void);
 
 void functest_st17_St17_init_row_table(void);
 void functest_st17_St17_step_actor_positive_x_and_roll(void);
-void functest_st17_func_80101130(void);
+void functest_st17_St17_step_actor_positive_z_and_roll(void);
 void functest_st17_func_8010130C(void);
 void functest_st17_func_80102D3C(void);
 void functest_st17_func_801050C8(void);
