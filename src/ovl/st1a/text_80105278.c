@@ -198,17 +198,16 @@ void func_8010578C(StgRec *unused) {}
  * The owning object is unidentified. */
 void func_80105794(StgRec *unused) {}
 
-/* At age zero, clears mask 0x02 in the player and linked flag byte,
- * calls func_8001EAE8 and initializes shared event values. Draws fade mode 3
- * on every call; the event identity is unknown. */
-void func_8010579C(StgRec *rec) {
+/* At entry, clears mask 0x02 in the player and linked actor,
+ * spawns one actor and starts event 0x0D. Draws fade mode 3 each tick. */
+void MainGate_cue_03_spawn_actor_and_fade(StgRec *scene) {
     s32 mask;
     u8 *linked_flags;
 
     mask = ~2;
-    if (rec->f10 == 0) {
+    if (scene->f10 == 0) {
         ((PL_WORK *)D_800B51B0)->f00 &= mask;
-        linked_flags = PS1_P(u8, rec->f24);
+        linked_flags = PS1_P(u8, scene->f24);
         *linked_flags &= mask;
         func_8001EAE8(D_80130534);
         D_800BBB38 = 3;
@@ -418,20 +417,19 @@ typedef struct {
 } StgEventLinks;
 PS1_LAYOUT(StgEventLinks, 0x34);
 
-/* A stage-event step. On its first tick (f10 == 0) it sets the player's f448 = 0x30 and D_800BBB38 = 3, clears mask 0x02 of the
- * player's f00 and of the byte at link 12 (+0x54), sets mask 0x02 of the byte at link 1 (f28) and calls func_80106F38(0xD).
- * Every tick runs MainGate_draw_screen_fade(3). Which event this is, is not known, so the name stays. */
-void func_80105DD8(StgRec *rec) {
-    PL_WORK *pl;
-    StgEventLinks *links = (StgEventLinks *)((u8 *)rec + 0x24); /* PS1-layout */
+/* At entry, sets the player cue byte, changes mask 0x02 in the
+ * player and two linked actors, and starts event 0x0D. Draws fade mode 3 each tick. */
+void MainGate_cue_0F_set_actor_flags_and_fade(StgRec *scene) {
+    PL_WORK *player;
+    StgEventLinks *links = (StgEventLinks *)((u8 *)scene + 0x24); /* PS1-layout */
     /* The asm holds ~2 in its own register for both masked stores; `const` folds it back to andi (user ruling 2026-11-03,
      * lock_clear mask local). */
     s32 lock_clear = ~2;
 
-    if (rec->f10 == 0) {
-        pl = (PL_WORK *)D_800B51B0;
-        pl->f448 = 0x30;
-        pl->f00 &= lock_clear;
+    if (scene->f10 == 0) {
+        player = (PL_WORK *)D_800B51B0;
+        player->f448 = 0x30;
+        player->f00 &= lock_clear;
         *PS1_P(u8, links->rec[12]) &= lock_clear;
         *PS1_P(u8, links->rec[1]) |= 2;
         D_800BBB38 = 3;
@@ -704,17 +702,16 @@ void MainGate_cue_19_select_player_sequences(StgRec *scene) {
  * The owning object is unidentified. */
 void func_80106620(StgRec *unused) {}
 
-/* At age zero, clears mask 0x02 in the player and f24 target, passes
- * two entries to func_8001EAE8 and calls func_80106F38(0x10).
- * The owning event is unknown. */
-void func_80106628(StgRec *rec) {
+/* At entry, clears mask 0x02 in the player and linked actor,
+ * spawns two actors and starts event 0x10. */
+void MainGate_cue_1B_spawn_two_actors(StgRec *scene) {
     u8 *linked_flags;
     s32 mask;
 
     mask = ~2;
-    if (rec->f10 == 0) {
+    if (scene->f10 == 0) {
         ((PL_WORK *)D_800B51B0)->f00 &= mask;
-        linked_flags = PS1_P(u8, rec->f24);
+        linked_flags = PS1_P(u8, scene->f24);
         *linked_flags &= mask;
         func_8001EAE8(&D_8013064C[0]);
         func_8001EAE8(&D_8013064C[0x14]);
@@ -804,20 +801,20 @@ void func_801066A0(StgRec *record) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_801066A0);
 #endif
 
-/* A stage-event step that acts only on its first tick (f10 == 0): it clears bit 1 of the player's f00 and of the flag byte at
- * f24, sets bit 1 of the bytes at f28 and f2C and calls func_80106F38(0x10). Which event this is, is not known. */
-void func_8010693C(StgRec *rec) {
-    PL_WORK *pl;
+/* At entry, clears mask 0x02 in the player and first linked actor,
+ * sets it in the next two actors and starts event 0x10. */
+void MainGate_cue_1D_set_player_and_actor_flags(StgRec *scene) {
+    PL_WORK *player;
     /* The asm holds ~2 in its own register for both masked stores; `const` folds it back to andi (user ruling 2026-11-03,
      * lock_clear mask local). */
     s32 lock_clear = ~2;
 
-    if (rec->f10 == 0) {
-        pl = (PL_WORK *)D_800B51B0;
-        pl->f00 &= lock_clear;
-        *PS1_P(u8, rec->f24) &= lock_clear;
-        *PS1_P(u8, rec->f28) |= 2;
-        *PS1_P(u8, rec->f2C) |= 2;
+    if (scene->f10 == 0) {
+        player = (PL_WORK *)D_800B51B0;
+        player->f00 &= lock_clear;
+        *PS1_P(u8, scene->f24) &= lock_clear;
+        *PS1_P(u8, scene->f28) |= 2;
+        *PS1_P(u8, scene->f2C) |= 2;
         func_80106F38(0x10);
     }
 }
@@ -869,25 +866,24 @@ void func_80106AFC(StgRec *rec) {
     }
 }
 
-/* At age zero, clears player flag mask 0x02 and initializes the
- * linked movement record position, rotation and flag mask 0x02.
- * The owning event is unknown. */
-void func_80106B50(StgRec *rec) {
-    StgMove *c;
+/* At entry, clears the player's mask 0x02 and sets the linked
+ * actor's position, rotation and mask 0x02. */
+void MainGate_cue_20_place_linked_actor(StgRec *scene) {
+    StgMove *actor;
 
-    if (rec->f10 == 0) {
+    if (scene->f10 == 0) {
         ((PL_WORK *)D_800B51B0)->f00 &= ~2;
-        c = PS1_P(StgMove, rec->f24);
-        c->pos.y = -0xC1;
-        c->pos.z = 0x620;
-        c->fix.y = (s32)0xFF3F0000;
-        c->fix.z = 0x06200000;
-        c->pos.x = 0;
-        c->fix.x = 0;
-        c->rot.z = 0;
-        c->rot.x = 0;
-        c->rot.y = 0x800;
-        c->pad0[0] |= 2;
+        actor = PS1_P(StgMove, scene->f24);
+        actor->pos.y = -0xC1;
+        actor->pos.z = 0x620;
+        actor->fix.y = (s32)0xFF3F0000;
+        actor->fix.z = 0x06200000;
+        actor->pos.x = 0;
+        actor->fix.x = 0;
+        actor->rot.z = 0;
+        actor->rot.x = 0;
+        actor->rot.y = 0x800;
+        actor->pad0[0] |= 2;
     }
 }
 

@@ -592,6 +592,15 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1a:func_80105E70` (proposed) | `MainGate_cue_10_enable_actors_and_fade` | func | Behaviour (m7-stgsingle2 r1). `D_80131270` cue 0x10 enables nine linked actors and runs fade mode 2. The indexed reads span distinct record members. |
+| `st1a:func_80105918` (proposed) | `MainGate_cue_06_clear_linked_actor_flags` | func | Behaviour (m7-stgsingle2 r1). `D_80131270` cue 0x06 clears mask 0x02 on nine actors and starts event 0x0C. The indexed reads span distinct record members. |
+| `st1a:func_80105F88` (proposed) | `MainGate_cue_12_change_linked_actor_flags` | func | Behaviour (m7-stgsingle2 r1). `D_80131270` cue 0x12 clears mask 0x02 on ten actors and sets it on the actor at +0x50 before starting event 0x0C. It uses an untyped link array. |
+| `st1a:func_8010599C` (proposed) | `MainGate_cue_07_change_player_and_actor_flags` | func | Behaviour (m7-stgsingle2 r1). `D_80131270` cue 0x07 changes mask 0x02 in the player and two linked actors. The +0x50 read treats two halfword members as a word. |
+| `st1a 0x80105DD8` | `MainGate_cue_0F_set_actor_flags_and_fade` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80131270` cue 0x0F; sets player and linked flags at entry via the asserted `StgEventLinks` record and draws fade mode 3. |
+| `st1a 0x80106B50` | `MainGate_cue_20_place_linked_actor` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80131270` cue 0x20; initializes the `StgMove` at `f24` with y = -0xC1, z = 0x620 and yaw = 0x800. |
+| `st1a 0x8010693C` | `MainGate_cue_1D_set_player_and_actor_flags` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80131270` cue 0x1D; clears mask 0x02 in the player and first linked actor, sets it on the next two and starts event 0x10. |
+| `st1a 0x80106628` | `MainGate_cue_1B_spawn_two_actors` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80131270` cue 0x1B; starts the two consecutive spawn records from `D_8013064C`. |
+| `st1a 0x8010579C` | `MainGate_cue_03_spawn_actor_and_fade` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80131270` cue 0x03; passes spawn entry `D_80130534` to `func_8001EAE8` and calls `MainGate_draw_screen_fade(3)`. |
 | `st1a 0x80112134` | `MainGate_init_actor_track_dispatch` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_801321F8[0]`; sets scale and colour then calls the cue dispatcher for this actor. |
 | `st1a 0x80112D7C` | `MainGate_step_actor_cue_04` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80132208[4]`; updates `fAC`, clears cursor bytes 2 and 3, selects script 2 and advances `f09`. |
 | `st1a 0x8011277C` | `MainGate_init_scripted_text_actor` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80132200[0]`; initializes the actor while the second entry dispatches by cue. |
