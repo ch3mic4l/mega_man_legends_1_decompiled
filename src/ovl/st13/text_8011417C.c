@@ -171,7 +171,7 @@ u8 Stg_near_face_skip_turn_back(StgRec *);
 void Stg_near_mode4_face_end(StgRec *arg0);
 extern u32 D_801183FC[];
 void Stg_near_mode5_run(StgRec *arg0);
-void func_8010ABC0(StgRec *arg0);
+void Stg_near_mode5_face_begin(StgRec *arg0);
 void func_8010ACAC(StgRec *arg0);
 void func_8010AD80(StgRec *arg0);
 extern u32 D_80118408[];
