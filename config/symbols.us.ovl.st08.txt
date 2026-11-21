@@ -136,3 +136,4 @@ Stg_route_point_event = 0x8010B248; // type:func
 Stg_route_curve_to_point = 0x8010B654; // type:func
 Stg_idle_anim_wait = 0x801030F4; // type:func
 Stg_intro_step = 0x80108D18; // type:func
+Stg_route_check_separation = 0x8010F6C4; // type:func

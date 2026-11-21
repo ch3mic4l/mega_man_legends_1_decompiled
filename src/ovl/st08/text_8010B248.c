@@ -2437,11 +2437,11 @@ typedef struct {
     s16 f1C;        /* 0x1C (StgRec fE8) */
 } StgSubCCTimer;
 PS1_LAYOUT(StgSubCCTimer, 0x1E);
-void func_8010F6C4(StgRec *, StgRec *);
+void Stg_route_check_separation(StgRec *, StgRec *);
 s16 func_8010F900(StgRec *, StgRec *);
 /* The same function as st06's func_8011A2B4 (identical asm: tools/families.py). */
 /* Walks the D_801141BC[f03].count records of D_8009CF88: clears fDB mask 0x06 and tests each against the others
- * (func_8010F6C4). A record whose sub f0F has mask 0x20 counts sub->f1C up to 0x10 while func_8010F900 allows, then sets
+ * (Stg_route_check_separation). A record whose sub f0F has mask 0x20 counts sub->f1C up to 0x10 while func_8010F900 allows, then sets
  * f0F mask 0x01 (unless mask 0x40) and clears mask 0x30. */
 void func_8010F3DC(StgRec *rec) {
     StgRec *r;
@@ -2457,7 +2457,7 @@ void func_8010F3DC(StgRec *rec) {
         sub = (StgSubCCTimer *)((u8 *)r + 0xCC); /* PS1-layout */
         for (j = 0; j < D_801141BC[rec->f03].count; j++) {
             if (i != j) {
-                func_8010F6C4(r, (StgRec *)(D_8009CF88 + D_80118588[j] * 0x10C)); /* PS1-layout */
+                Stg_route_check_separation(r, (StgRec *)(D_8009CF88 + D_80118588[j] * 0x10C)); /* PS1-layout */
             }
         }
         if (sub->f0F & 0x20) {
@@ -2494,9 +2494,10 @@ void func_8010F3DC(StgRec *rec) {
 }
 
 /* Compares two route actors on the same axis cell; a nearer one can lower the target speed (mask 0x02), one closer than 0x3C0 stops it (mask 0x04).
- * Equivalence fixture: src/pc/functest/st05_Stg_route_check_separation.c, shared with the st05 copy (func_8012A16C). */
+ * Equivalence fixture: src/pc/functest/st05_Stg_route_check_separation.c, shared with the st05 copy (func_8012A16C).
+ * The copy of Stg_route_check_separation (st05, st06), called from the same slot loop. */
 /* FAKEMATCH(F1, edited body): single-statement boundaries around the speed comparison and the mask 0x02 store (ruling 2026-11-18). */
-void func_8010F6C4(StgRec *obj, StgRec *other) {
+void Stg_route_check_separation(StgRec *obj, StgRec *other) {
     StgSubCC *cell = (StgSubCC *)((u8 *)obj + 0xCC); /* PS1-layout */
     StgSubCC *other_cell = (StgSubCC *)((u8 *)other + 0xCC); /* PS1-layout */
     /* Four flag bytes combine to at most 0x3FFF. Widening directions gives 568 B

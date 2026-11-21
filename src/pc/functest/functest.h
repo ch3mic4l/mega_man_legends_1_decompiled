@@ -444,7 +444,7 @@ void functest_st08_Stg_route_update_speed(void);
 void functest_st05_func_8012478C(void);
 void functest_st05_Stg_route_check_separation(void);
 void functest_st06_Stg_route_check_separation(void);
-void functest_st08_func_8010F6C4(void);
+void functest_st08_Stg_route_check_separation(void);
 void functest_st05_func_8011B534(void);
 void functest_st05_Stg_actor_apply_hit_damage(void);
 void functest_st05_func_8011D1E0(void);

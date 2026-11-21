@@ -432,7 +432,7 @@ static const struct {
     {"st05_func_8012478C", functest_st05_func_8012478C},
     {"st05_Stg_route_check_separation", functest_st05_Stg_route_check_separation},
     {"st06_Stg_route_check_separation", functest_st06_Stg_route_check_separation},
-    {"st08_func_8010F6C4", functest_st08_func_8010F6C4},
+    {"st08_Stg_route_check_separation", functest_st08_Stg_route_check_separation},
     {"st05_func_8011B534", functest_st05_func_8011B534},
     {"st05_Stg_actor_apply_hit_damage", functest_st05_Stg_actor_apply_hit_damage},
     {"st05_func_8011D1E0", functest_st05_func_8011D1E0},
