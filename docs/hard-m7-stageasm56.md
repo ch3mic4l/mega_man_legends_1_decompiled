@@ -104,7 +104,7 @@ The new row-step pair shares an independent byte-offset assembly model, includin
 | st10 `func_8010A584` | `src/pc/functest/st10_func_8010A584.c` |
 | st11 `func_801007CC` | `src/pc/functest/st0a_Stg_actor_shadow_step.c` |
 | st11 `func_80101218` | `src/pc/functest/stagefix1_rows.c` |
-| st11 `func_801022CC` | `src/pc/functest/st11_func_801022CC.c` |
+| st11 `func_801022CC` | `src/pc/functest/st11_Stg_near_mode2_pick.c` |
 | st11 `func_80105298` | `src/pc/functest/st0a_func_801099DC.c` |
 | st11 `func_801058E8` | `src/pc/functest/st0a_func_8010A02C.c` |
 | st11 `func_80106558` | `src/pc/functest/st0a_func_8010AC9C.c` |

@@ -676,7 +676,7 @@ void functest_Hud_life_gauge_close(void);
 void functest_st11_func_80101218(void);
 void functest_st0a_func_801029CC(void);
 
-void functest_st11_func_801022CC(void);
+void functest_st11_Stg_near_mode2_pick(void);
 void functest_st11_Stg_shot_init(void);
 
 #endif
