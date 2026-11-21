@@ -34,6 +34,9 @@ file and branch in your report. Conflicts it lists as "not counted" (docs, regis
 sides at merge time. Put the last `branchclash:` line in your report. A brief that still says "skip a function whose file another branch
 changed" means this rule.
 
+**Naming tasks: preflight (retro 2026-11-21).** At Tested, run `.venv/bin/python tools/namepreflight.py BASE..<tip>` (add `--skipped <your report>`
+once it lists the deferrals) and paste its table, skipped-file list and last line into the report; an `UNRELEASED` row is a deferral or a cited release.
+
 **Per function: a second sheet (split 2026-11-15, lower token use).** The function rules (the refused-forms checklist, the MATCHING
 rulings, FUNCTIONAL tests, the naming pass, the time box, the lints before each commit and before the report) are in
 `/home/chris/MML1/docs/lane-rules-functions.md` (38 KB), read from the main checkout like this sheet.
