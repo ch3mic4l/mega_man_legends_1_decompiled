@@ -599,6 +599,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x80064A7C` | `Card_ready_check` (was `func_80064A7C`) | func | Card_file_read and Card_file_write check the result before I/O. Card_format checks for absence before and after format. _card_info and _card_load distinguish ready, absent, error and changed cards. |
 | `main 0x800406A8` | `Actor_try_jump` (was `func_800406A8`) | func | A jump edge selects action 7 and clears its phase. Actor_action_jump handles its takeoff and variable rise. |
 | `main 0x800406DC` | `Actor_try_jump_with_recovery` (was `func_800406DC`) | func | The facing-dependent action handlers call it on button input. A jump edge selects action 8, which Actor_action_jump_land runs through landing and recovery. |
 | `main 0x80040224` | `Actor_action_check_aim_exit` (was `func_80040224`) | func | Actor action follow-up table D_80089FF8 entry 14. Checks for a weapon request and returns to idle with a camera reset when the aim hold condition ends. |
@@ -3416,7 +3417,6 @@ Six overlay functions became MATCHING and got their comment, role names for loca
 |---|---|---|---|
 | `0x80013FB8` | `Title_draw_backdrop` (was `func_80013FB8`) | func | behaviour: queues the title scene's backdrop (three textured quads, two gradient strips and a draw-mode packet) into the big ordering table and slots 7 / 6 of the display buffer's table, then calls `func_800137D4`; its only callers are title code in `src/main/game.c` (`func_800136B8`, `Title_menu_step`, the Continue object `func_80013CA0` and `func_80013E0C`). MATCHING since m7-lane6cut1 |
 | `0x8001456C` | `Title_menu_tabs_draw` (was `func_8001456C`) | func | behaviour: the title screen objects in `game.c` call it every frame of their menu steps with the cursor byte; it queues the menu's tab sprites (the cursor's tab with the highlighted palette row) and a plate into ordering-table slot 2 of the display buffer. MATCHING (m7-retry34c); renamed with `tools/rename.py` |
-| `main 0x80064A7C` | `Card_ready_check` (proposal, was `func_80064A7C`; not applied: the name is used by the card functests, `src/pc/cardtest` and `tools/pc/redux_libcard.py`) | func | behaviour (m7-mainsecond3, MATCHING with a goto retry): `_card_info` and the software wait (TIMEOUT 1, ERROR 3), for a NEW card the hardware flush, `_card_clear` and wait, then `_card_load`, `VSync(72)` and the software wait: IOE 0, NEW 4, else 3; called by the `Card_file_*` functions |
 
 `func_80025874` (m7-mainuntried2) got its comment and readable parameter (`block`, the model block) and local comments ("The naming pass" above). **Not renamed**: it is the tile-map sibling of `func_80023E1C` (a ModelFn that walks a block's 8-byte entries through `func_80025900`), but what the entries draw on screen was not seen. `i` is the head word first and then the counter, as in the sibling (the reuse is what gives the asm's register order).
 

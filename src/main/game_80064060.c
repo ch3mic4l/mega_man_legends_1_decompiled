@@ -368,21 +368,21 @@ void Card_flush_hw_events(void) {
  * clears a changed card and loads it with _card_load. Returns 0 for ready, 1 for no card,
  * 3 for an error and 4 if the load reports a changed card. */
 /* Codegen: the goto lets cc1 recompute slot << 4 at each call (m7-mainsecond3). */
-s32 func_80064A7C(s32 slot) {
-    s32 event;
+s32 Card_ready_check(s32 slot) {
+    s32 card_event;
 
     VSync(0);
 retry:
     Card_flush_sw_events();
     _card_info((u32)slot << 4);
-    event = Card_wait_sw_event();
-    if (event == 3) {
+    card_event = Card_wait_sw_event();
+    if (card_event == 3) {
         return 3;
     }
-    if (event == 1) {
+    if (card_event == 1) {
         return 1;
     }
-    if (event == 2) {
+    if (card_event == 2) {
         Card_flush_hw_events();
         if (_card_clear((u32)slot << 4) != 1) {
             goto retry;
@@ -394,11 +394,11 @@ retry:
     Card_flush_sw_events();
     _card_load((u32)slot << 4);
     VSync(72);
-    event = Card_wait_sw_event();
-    if (event == 2) {
+    card_event = Card_wait_sw_event();
+    if (card_event == 2) {
         return 4;
     }
-    return -(event != 0) & 3;
+    return -(card_event != 0) & 3;
 }
 
 /* "Present?": _card_info and the software wait, no flush before it: TIMEOUT 0, NEW 1, IOE 1, ERROR -1. */
@@ -461,7 +461,7 @@ s32 Card_free_blocks(s32 slot) {
 }
 
 /* The file operations below use the readiness check above. */
-s32 func_80064A7C(s32 slot);
+s32 Card_ready_check(s32 slot);
 
 /* The save header frame: "SC", 0x11, 1, the 64-byte title at +4, 28 zero bytes, the 32-byte palette at +0x60 and the icon frame at +0x80. */
 extern u8 D_8008F9BC[]; /* 0x80 bytes: the icon */
@@ -506,7 +506,7 @@ s32 Card_file_write(s32 slot, const char *name, void *buf, s32 n) {
     s32 r, fd;
     u32 blocks, left;
 
-    r = func_80064A7C(slot);
+    r = Card_ready_check(slot);
     if (r != 0) {
         return r;
     }
@@ -545,7 +545,7 @@ s32 Card_file_read(s32 slot, const char *name, void *buf, s32 n) {
     s32 r, fd;
     u32 blocks, left;
 
-    r = func_80064A7C(slot);
+    r = Card_ready_check(slot);
     if (r != 0) {
         return r;
     }
@@ -569,11 +569,11 @@ s32 Card_file_read(s32 slot, const char *name, void *buf, s32 n) {
 
 /* Format the card in slot 0/1: ready (1 is -1: no card), format("bu0N:") with the return ignored, ready again: -1 if that says no card, else 0. */
 s32 Card_format(s32 slot) {
-    if (func_80064A7C(slot) == 1) {
+    if (Card_ready_check(slot) == 1) {
         return -1;
     }
     format(PS1_P(char, D_8008FA5C[slot]));
-    return func_80064A7C(slot) == 1 ? -1 : 0;
+    return Card_ready_check(slot) == 1 ? -1 : 0;
 }
 
 extern u8 D_8009AB30[], D_8009AB31[]; /* first two bytes of the sector write buffer */
