@@ -7893,6 +7893,9 @@ Lane1's m7-mainname6 r1 identified the 16-byte quadrant base angle table at 0x80
 Lane1's m7-mainname4 r1 identified takeoff rows 0x04, 0x0D, 0x0F and 0x11 by the linked handler table and actor flag stores. Row 0x04 requests entry 2, and the other three request entry 0. The distinct handler addresses, including the equal bodies in rows 0x0D and 0x0F, match with a word mask shared by the two visibility-flag stores.
 
 ## m7-stgname3 r1
+Scope (moved here from `docs/naming.md` by m7-stgname3fix r1, whose rows stay in the names table): the near-actor module's remaining
+state handlers (modes 4..8, the waits) and the stage copies of families whose shell or main copies already have names (2026-11-21).
+Same-unit copies get one name each, by the state table that holds them.
 - The near-actor module's mode 4 and mode 5 (`Stg_near_mode4_run`, `Stg_near_mode5_run`): their state tables hold the three
   "turn to face the player" families that m7-names4 kept as `func_` (two identical copies per overlay); each copy takes the name of the
   table that holds it (`Stg_near_mode4_face_*`, `Stg_near_mode5_face_*`), found per overlay from the table each dispatcher reads.
