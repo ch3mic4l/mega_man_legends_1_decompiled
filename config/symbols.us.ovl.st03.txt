@@ -132,3 +132,4 @@ Stg_route_actor_step = 0x80110E88; // type:func
 Stg_leash_obj_run = 0x8010E4D8; // type:func
 Stg_leash_obj_wander = 0x8010E6C8; // type:func
 Stg_leash_obj_return_home = 0x8010E720; // type:func
+Stg_leash_obj_hover = 0x8010E820; // type:func

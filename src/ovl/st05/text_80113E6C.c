@@ -25,7 +25,7 @@ void func_80105C18(s32);
 s32 func_8003648C(void *, u8 *);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void func_801168C0(StgRec *);
+void Stg_leash_obj_hover(StgRec *);
 void func_801267B0(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
@@ -1707,7 +1707,7 @@ void Stg_leash_obj_init(StgRec *rec) {
     rec->f0B = 0;
 }
 
-/* f56 = (f56 + f66) & 0xFFF; the halfword at +0x34C counts down and at 0 sets f08 = 3, f09 = 0. Then func_801168C0(rec).
+/* f56 = (f56 + f66) & 0xFFF; the halfword at +0x34C counts down and at 0 sets f08 = 3, f09 = 0. Then Stg_leash_obj_hover(rec).
  * Slot 1 of the leashed object's state table D_801317DC: turns by f66 for the sub.f4 countdown, then slot 3 (Stg_leash_obj_return_home). */
 void Stg_leash_obj_wander(StgRec *obj) {
     obj->f56 = ((u16)obj->f56 + (u16)obj->f66) & 0xFFF;
@@ -1715,13 +1715,13 @@ void Stg_leash_obj_wander(StgRec *obj) {
         obj->f08 = 3;
         obj->f09 = 0;
     }
-    func_801168C0(obj);
+    Stg_leash_obj_hover(obj);
 }
 
 s32 func_800302E4(u8 *, u8 *);
 void func_8011699C(StgRec *arg0);
 /* dist = func_800302E4(&pos, the position at +0x364) >> 7, stored at +0x350. Switch on f09. 0: when dist >= f0D and f0D != 0: f09 = 1; else reset. 1: f56 += func_80031BEC(pos, the +0x364 position, f56, f64)
- * (& 0xFFF); stays unless dist < 2, then reset. Reset = func_8011699C(rec), f08 = 1, f09 = 0. Ends with func_801168C0(rec).
+ * (& 0xFFF); stays unless dist < 2, then reset. Reset = func_8011699C(rec), f08 = 1, f09 = 0. Ends with Stg_leash_obj_hover(rec).
  * Slot 3 of the leashed object's state table D_801317DC: once it is f0D or more from home (+0x364) it turns back until it is there, then wanders again. */
 void Stg_leash_obj_return_home(StgRec *obj) {
     s32 distance_steps;
@@ -1752,7 +1752,7 @@ reset_state:
         obj->f09 = 0;
         break;
     }
-    func_801168C0(obj);
+    Stg_leash_obj_hover(obj);
 }
 
 /* State 2 of the leashed object's table (slot 0 Stg_leash_obj_init): the release.
@@ -1766,8 +1766,9 @@ extern u16 D_801317EC[];
 
 /* Float step: applies the velocity (f44, f46); if the probe at the position hits, the record releases its slot. Otherwise it reads
  * the ground height under the record and keeps pos.y within (h - 0x64 .. h - 0x190) of it, bouncing the vertical speed f46 at
- * either bound; the per-frame drift comes from the 8-entry table D_801317EC picked by the frame counter. */
-void func_801168C0(StgRec *obj) {
+ * either bound; the per-frame drift comes from the 8-entry table D_801317EC picked by the frame counter.
+ * Called by Stg_leash_obj_wander and Stg_leash_obj_return_home: moves it by f44/f46 inside a height band over the ground; frees it once it leaves the area. */
+void Stg_leash_obj_hover(StgRec *obj) {
     /* NEEDED (formlint): local `h`: s16 -> s32: 14 differing lines, size 220 -> 212 B. */
     s16 h;    /* s16: the height is a halfword (the probe's result narrowed); s32 changes 14 lines and shrinks the function from 220 to 212 bytes */
     s32 lift;

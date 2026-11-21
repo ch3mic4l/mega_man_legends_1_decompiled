@@ -26,7 +26,7 @@ void func_80105C18(s32);
 s32 func_8003648C(void *, u8 *);
 void func_8001EC0C(void);
 void func_8001F070(void);
-void func_801168C0(StgRec *);
+void Stg_leash_obj_hover(StgRec *);
 void func_801267B0(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
@@ -795,7 +795,7 @@ extern u32 D_80131868[]; /* per-kind init handlers (PS1_FN StgFn), indexed by f0
  * run on it, func_8002C8CC(0x30, 0x100) when flag bit 1 of f00 is set, then func_80051B68(3, -1, 0). */
 void func_801178EC(ObjHdr *h) {
     StgRec *r = (StgRec *)h; /* called through D_8012D988 as an ObjHdr handler */
-    /* unused frame slot shared with the sibling functions func_80100E08, func_80101330, func_801168C0 (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
+    /* unused frame slot shared with the sibling functions func_80100E08, func_80101330, Stg_leash_obj_hover (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
     s32 pad[2]; /* unused: the original's frame is 8 bytes larger than the C needs (0x20, not 0x18) */
 
     r->f15E = 0x4210;

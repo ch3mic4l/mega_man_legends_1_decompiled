@@ -161,7 +161,7 @@ void Stg_leash_obj_init(StgRec *rec) {
     rec->f0B = 0;
 }
 
-/* f56 = (f56 + f66) & 0xFFF; if --sub.f4 == 0: f08 = 3, f09 = 0. Then func_8010758C(rec).
+/* f56 = (f56 + f66) & 0xFFF; if --sub.f4 == 0: f08 = 3, f09 = 0. Then Stg_leash_obj_hover(rec).
  * Slot 1 of the leashed object's state table D_8010E7C0: turns by f66 for the sub.f4 countdown, then slot 3 (Stg_leash_obj_return_home). */
 void Stg_leash_obj_wander(StgRec *obj) {
     obj->f56 = ((u16)obj->f56 + (u16)obj->f66) & 0xFFF;
@@ -169,13 +169,13 @@ void Stg_leash_obj_wander(StgRec *obj) {
         obj->f08 = 3;
         obj->f09 = 0;
     }
-    func_8010758C(obj);
+    Stg_leash_obj_hover(obj);
 }
 
 /* d = func_800302E4(rec pos, the point at +0x364) >> 7, stored in the word at +0x350. Switch on f09.
  0: if d >= f0D (unsigned compare) and f0D != 0: f09++; otherwise reset.
  1: f56 = (f56 + func_80031BEC(rec pos, the point at +0x364, f56, f64)) & 0xFFF; if d >= 2 (unsigned) stay; otherwise reset.
- Reset: func_80107668(rec), f08 = 1, f09 = 0. Then func_8010758C(rec).
+ Reset: func_80107668(rec), f08 = 1, f09 = 0. Then Stg_leash_obj_hover(rec).
  * Slot 3 of the leashed object's state table D_8010E7C0: once it is f0D or more from home (+0x364) it turns back until it is there, then wanders again. */
 void Stg_leash_obj_return_home(StgRec *obj) {
     s32 distance;
@@ -207,7 +207,7 @@ reset_state:
         obj->f09 = 0;
         break;
     }
-    func_8010758C(obj);
+    Stg_leash_obj_hover(obj);
 }
 
 /* State 2 of the leashed object's table (slot 0 Stg_leash_obj_init): the release.
@@ -221,8 +221,9 @@ extern u16 D_8010E7D0[];
 /* A stage object keeps near the ground height func_80048E6C returns for it: it moves by its own step (f44, f46), and when func_80048DAC says it has left
  * (non-zero) the record is freed. Otherwise the height y at +0x16 is compared with the ground g: more than 0x64 above it, y drops to the ground plus a jitter
  * (0..7 table entries from the scratchpad's random halfword) less 0x64 and the step f46 is -0x10; more than 0x190 below it, y rises to the ground plus the jitter
- * less 0x190 and f46 is 0x10; in between y only gets the jitter added. */
-void func_8010758C(StgRec *obj) {
+ * less 0x190 and f46 is 0x10; in between y only gets the jitter added.
+ * Called by Stg_leash_obj_wander and Stg_leash_obj_return_home: moves it by f44/f46 inside a height band over the ground; frees it once it leaves the area. */
+void Stg_leash_obj_hover(StgRec *obj) {
     s32 ground;
     s16 g; /* the ground height narrowed to a halfword for the compares; the sum uses the raw result */
     s16 y; /* a halfword: as an s32 the compares and the sums change (17 listing lines) */

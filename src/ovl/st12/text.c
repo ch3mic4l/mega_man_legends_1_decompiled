@@ -17,7 +17,7 @@
 #include "stgreq_ids.h"
 #include "ovl/stgrect.h"
 
-void func_80105560(StgRec *);
+void Stg_leash_obj_hover(StgRec *);
 
 extern u8 D_801087A0[];
 

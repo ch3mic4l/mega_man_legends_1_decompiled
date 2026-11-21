@@ -25,7 +25,7 @@ extern s32 D_800A396C;
 extern s8 Game_stage[];
 void func_8001EC0C(void);
 void func_8001F070(void);
-void func_80108834(StgRec *);
+void Stg_leash_obj_hover(StgRec *);
 extern u8 D_80110054[];
 extern u8 D_80110084[];
 void func_8001DF10(void *);

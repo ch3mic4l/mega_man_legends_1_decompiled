@@ -18,7 +18,7 @@
 #include "stage_id.h"
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
-void func_80105560(StgRec *);
+void Stg_leash_obj_hover(StgRec *);
 extern u8 D_801087A0[];
 void func_8001DF10(void *);
 extern u8 D_80108798[];

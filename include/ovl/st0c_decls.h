@@ -344,7 +344,7 @@ void Stg_leash_obj_init(StgRec *arg0);
 void Stg_leash_obj_wander(StgRec *arg0);
 void Stg_leash_obj_return_home(StgRec *arg0);
 void Stg_leash_obj_release(StgRec *arg0);
-void func_80108B10(StgRec *);
+void Stg_leash_obj_hover(StgRec *);
 void func_80108BEC(StgRec *arg0);
 void func_80108C40(ObjHdr *arg0);
 void Stg_sprite_drop_step(StgRec *arg0);

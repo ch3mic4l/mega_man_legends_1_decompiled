@@ -13,7 +13,7 @@
 #include "scene.h"
 #include "actorhelpers.h"
 #include "playerpos.h"
-void func_80105560(StgRec *);
+void Stg_leash_obj_hover(StgRec *);
 extern u8 D_801087A0[];
 void func_8001DF10(void *);
 extern u8 D_80108798[];

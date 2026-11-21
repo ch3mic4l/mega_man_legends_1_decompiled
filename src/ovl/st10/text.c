@@ -28,7 +28,7 @@ extern s8 D_800C356D;
 void func_8001EC0C(void);
 void func_8001F070(void);
 
-void func_80108834(StgRec *);
+void Stg_leash_obj_hover(StgRec *);
 
 extern u8 D_80110054[];
 
