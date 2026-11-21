@@ -391,7 +391,7 @@ s32 func_80104DAC(s32 arg0);
 s32 Stg_near_walk_anim(u8 arg0);
 s16 Stg_near_move_speed(StgRec *arg0, s32 arg1);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
-void func_80104EF4(ObjHdr *h);
+void Flutter_step_group_actor_animation(ObjHdr *h);
 void func_80104FE4(StgRec *arg0, u16 *arg1);
 void func_80105078(StgRec *arg0, u16 *arg1);
 void func_801050E8(StgRec *arg0, u16 *arg1);
