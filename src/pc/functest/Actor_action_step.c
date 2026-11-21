@@ -631,7 +631,7 @@ static const Fx fixtures[] = {
     {.name = "PRODUCTION action 0: both handlers asm (stand-ins x0, y0)", .prod = 1, .scene = S_EMPTY, .init = {B1}, .expect = {{6, 1, 3}, Z}, .log = "x0 y0", .calls = CALL_DIRECT},
     {.name = "PRODUCTION action 5: the before handler is the production func_8003FFA8 (empty), the after one asm (y5)", .prod = 1, .scene = S_EMPTY, .init = {B1, {9, 1, 5}},
      .expect = {{6, 1, 3}, Z}, .log = "y5", .calls = CALL_DIRECT},
-    {.name = "PRODUCTION action 6: func_8003FFB0 is asm (x6 y6)", .prod = 1, .scene = S_EMPTY, .init = {B1, {9, 1, 6}}, .expect = {{6, 1, 3}, Z}, .log = "x6 y6", .calls = CALL_DIRECT},
+    {.name = "PRODUCTION action 6: Actor_action_choose_after_side_step (x6 y6)", .prod = 1, .scene = S_EMPTY, .init = {B1, {9, 1, 6}}, .expect = {{6, 1, 3}, Z}, .log = "x6 y6", .calls = CALL_DIRECT},
     {.name = "PRODUCTION action 9: func_80040130 (C), y9", .prod = 1, .scene = S_EMPTY, .init = {B1, {9, 1, 9}}, .expect = {{6, 1, 3}, Z}, .log = "y9", .calls = CALL_DIRECT},
     {.name = "PRODUCTION action 11: func_80040140 is asm (x11 y11)", .prod = 1, .scene = S_EMPTY, .init = {B1, {9, 1, 11}}, .expect = {{6, 1, 3}, Z}, .log = "x11 y11", .calls = CALL_DIRECT},
     {.name = "PRODUCTION action 14: func_80040224 is asm (x14 y14)", .prod = 1, .scene = S_EMPTY, .init = {B1, {9, 1, 14}}, .expect = {{6, 1, 3}, Z}, .log = "x14 y14", .calls = CALL_DIRECT},

@@ -757,3 +757,4 @@ Camera_set_aim_pitch = 0x80039630; // type:func
 Camera_reset_aim_view = 0x800394AC; // type:func
 Camera_run_queued_command = 0x80039A60; // type:func
 Camera_reset_follow_state = 0x800395E8; // type:func
+Actor_action_choose_after_side_step = 0x8003FFB0; // type:func

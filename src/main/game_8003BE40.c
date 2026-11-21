@@ -2444,28 +2444,31 @@ pad:
 void func_8003FFA8(void) {
 }
 
-/* The idle check of an actor record (PS1-layout; the START-RIGHT variant of the play path reaches it): when none of the held buttons (+0x11C) is one of the button masks at
- * +0x124..+0x13C, or Actor_try_weapon_request(rec, 0) answers 0, and no action starter answers (func_800406A8, Actor_try_walk_forward, Actor_try_walk_backward, func_800404FC) and the held buttons are not
- * exactly the pair at +0x130/+0x132 while one of +0x134's is held, it ends the move: +9 = 0 and the halfword +0xA = 0. Any answer or held button that keeps the action leaves them. */
-void func_8003FFB0(u8 *rec) {
-    /* The original loads with lhu. Widening this local changes one instruction. */
-    u16 held = *(u16 *)(rec + 0x11C); /* PS1-layout */
+/* Action 6 in D_80089FF8. Try weapon and movement requests for the
+ * held inputs. If they do not keep the actor moving and the turn mask
+ * permits it, reset the action and phase to idle. */
+void Actor_action_choose_after_side_step(u8 *actor) {
+    /* NEEDED: u16 stays an lhu. Widening to u32 or s32 differs by one instruction. */
+    u16 held = *(u16 *)(actor + 0x11C); /* PS1-layout */
 
-    if ((held & ((*(u16 *)(rec + 0x138) | ((*(u16 *)(rec + 0x124) | *(u16 *)(rec + 0x126)) | (*(u16 *)(rec + 0x12C) | *(u16 *)(rec + 0x12E)))) |
-                 (*(u16 *)(rec + 0x13A) | *(u16 *)(rec + 0x13C)) | (*(u16 *)(rec + 0x130) | *(u16 *)(rec + 0x132)))) != 0 &&
-        Actor_try_weapon_request(rec, 0) == 0) {
-        u32 both;
+    /* PS1-layout: held-input masks at +0x124 through +0x13C. */
+    if ((held & ((*(u16 *)(actor + 0x138) | ((*(u16 *)(actor + 0x124) | *(u16 *)(actor + 0x126)) | (*(u16 *)(actor + 0x12C) | *(u16 *)(actor + 0x12E)))) |
+                 (*(u16 *)(actor + 0x13A) | *(u16 *)(actor + 0x13C)) | (*(u16 *)(actor + 0x130) | *(u16 *)(actor + 0x132)))) != 0 &&
+        Actor_try_weapon_request(actor, 0) == 0) {
+        u32 opposed_buttons;
 
-        if (func_800406A8(rec) != 0 || Actor_try_walk_forward(rec) != 0 || Actor_try_walk_backward(rec, 0) != 0 || func_800404FC(rec, 0) != 0) {
+        if (func_800406A8(actor) != 0 || Actor_try_walk_forward(actor) != 0 || Actor_try_walk_backward(actor, 0) != 0 || func_800404FC(actor, 0) != 0) {
             return;
         }
-        both = *(u16 *)(rec + 0x130) | *(u16 *)(rec + 0x132);
-        if ((held & both) != both && (held & *(u16 *)(rec + 0x134)) != 0) {
+        /* PS1-layout: opposing-button pair at +0x130 and +0x132 and turn mask at +0x134. */
+        opposed_buttons = *(u16 *)(actor + 0x130) | *(u16 *)(actor + 0x132);
+        if ((held & opposed_buttons) != opposed_buttons && (held & *(u16 *)(actor + 0x134)) != 0) {
             return;
         }
     }
-    rec[9] = 0;
-    *(s16 *)(rec + 0xA) = 0;
+    /* PS1-layout: action and phase at +9 and +0xA. */
+    actor[9] = 0;
+    *(s16 *)(actor + 0xA) = 0;
 }
 
 s32 func_80040818(u8 *rec);
