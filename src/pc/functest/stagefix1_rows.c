@@ -10,7 +10,7 @@
 #include <string.h>
 
 void st11__func_80101218(StgRec *);
-void st0a__func_801029CC(StgRec *); /* the same asm as st11 func_80101218 (m7-retry34a) */
+void st0a__Stg_hopper_chase_player(StgRec *); /* the same asm as st11 func_80101218 (m7-retry34a) */
 #define REC 0x140000u
 #define SIZE 0x400u
 static unsigned calls;
@@ -87,4 +87,4 @@ static void run(void (*step)(StgRec *)) {
     memcpy(r, saved, SIZE);
 }
 void functest_st11_func_80101218(void) { run(st11__func_80101218); }
-void functest_st0a_func_801029CC(void) { run(st0a__func_801029CC); }
+void functest_st0a_Stg_hopper_chase_player(void) { run(st0a__Stg_hopper_chase_player); }
