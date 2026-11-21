@@ -174,7 +174,7 @@ void Stg_near_mode5_face_end(StgRec *obj);
 extern u32 D_80117028[];
 void Stg_near_mode6_run(StgRec *obj);
 void Stg_near_mode6_begin(StgRec *rec);
-void func_80109C44(StgRec *rec);
+void Stg_near_mode6_behind_wait(StgRec *rec);
 void func_80109C94(StgRec *rec);
 extern u32 D_80117040[];
 void Stg_near_mode7_run(StgRec *obj);

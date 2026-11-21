@@ -1200,9 +1200,10 @@ void Stg_near_mode6_begin(StgRec *obj) {
     func_80063BC8((s32)PS1_A(&obj->pos), 0, 0, (u8)k);
 }
 
-/* When D_800987B0[0] is 0: clears mask 0x0004 of sub.flags, sets fAC = 5 when sub.f6 is nonzero
+/* State 4 of near-actor mode 6 (the player was not in front): waits for the posted request (D_800987B0) to end, then animation 5 or 6 by the side.
+ * When D_800987B0[0] is 0: clears mask 0x0004 of sub.flags, sets fAC = 5 when sub.f6 is nonzero
  * and 6 otherwise, and increments sub.cnt. */
-void func_801045A4(StgRec *obj) {
+void Stg_near_mode6_behind_wait(StgRec *obj) {
     StgSub *s = &obj->sub;
 
     if (D_800987B0[0] == 0) {

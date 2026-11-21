@@ -373,7 +373,7 @@ void Stg_near_mode5_face_track(StgRec *arg0);
 void Stg_near_mode5_face_end(StgRec *arg0);
 void Stg_near_mode6_run(StgRec *arg0);
 void Stg_near_mode6_begin(StgRec *arg0);
-void func_801045A4(StgRec *arg0);
+void Stg_near_mode6_behind_wait(StgRec *arg0);
 void func_801045F4(StgRec *arg0);
 void Stg_near_mode7_run(StgRec *arg0);
 void func_80104694(StgRec *arg0);
