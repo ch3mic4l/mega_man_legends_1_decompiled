@@ -130,39 +130,40 @@ u8 *func_8002D2DC(u32 model, u32 index) {
 void func_8002D318(void) {
 }
 
-/* Offsets one vertex record of a model by another: in the table of 0x14-byte records at model+0x70, keys picks the target
- * (low half) and the source (high half). The target's word +0x14 holds two entry counts (bytes 0 and 1) for its lists at
- * +0x18 and +0x1C (12-byte entries); words 0 and 1 of each target entry become the source's plus delta. */
+/* The low and high halves of keys select the target and source model rows.
+ * Take both list lengths from the target row. For each 12-byte entry,
+ * add delta to the first two source words and write the target words. */
 void func_8002D320(u32 model_addr, u32 keys, s32 delta) {
-    u32 *tab = PS1_P(u32, *(u32 *)(PS1_P(u8, model_addr) + 0x70)); /* PS1-layout */
-    u32 dst = keys & 0xFFFF; /* the target record: the low half alone (unmasked, the source index in the high half would add in) */
-    u32 src = keys >> 16;
-    u32 i = tab[dst * 5 + 5]; /* the count word; its variable then counts the loops (dead-variable reuse, 10-23) */
-    u32 n_a = (i & 0xFF) * 3;
-    u32 n_b = ((i >> 8) & 0xFF) * 3;
-    u32 dst_a = tab[dst * 5 + 6]; /* the list addresses stay words (C1): a zero count only loads them, so each is translated only where the loop follows it */
-    u32 src_a = tab[src * 5 + 6];
-    u32 dst_b = tab[dst * 5 + 7];
-    u32 src_b = tab[src * 5 + 7];
+    u32 *rows = PS1_P(u32, *(u32 *)(PS1_P(u8, model_addr) + 0x70)); /* PS1-layout */
+    u32 target_row = keys & 0xFFFF; /* the target record: the low half alone (unmasked, the source index in the high half would add in) */
+    u32 source_row = keys >> 16;
+    u32 word_index = rows[target_row * 5 + 5]; /* the count word; its variable then counts the loops (dead-variable reuse, 10-23) */
+    u32 words_a = (word_index & 0xFF) * 3;
+    u32 words_b = ((word_index >> 8) & 0xFF) * 3;
+    u32 target_a = rows[target_row * 5 + 6]; /* Keep the addresses as words (C1). Translate them only when a list is read. */
+    u32 source_a = rows[source_row * 5 + 6];
+    u32 target_b = rows[target_row * 5 + 7];
+    u32 source_b = rows[source_row * 5 + 7];
 
-    for (i = 0; i < n_a; i += 3) {
-        PS1_P(s32, dst_a)[i] = PS1_P(s32, src_a)[i] + delta;
-        PS1_P(s32, dst_a)[i + 1] = PS1_P(s32, src_a)[i + 1] + delta;
+    for (word_index = 0; word_index < words_a; word_index += 3) {
+        PS1_P(s32, target_a)[word_index] = PS1_P(s32, source_a)[word_index] + delta;
+        PS1_P(s32, target_a)[word_index + 1] = PS1_P(s32, source_a)[word_index + 1] + delta;
     }
-    for (i = 0; i < n_b; i += 3) {
-        PS1_P(s32, dst_b)[i] = PS1_P(s32, src_b)[i] + delta;
-        PS1_P(s32, dst_b)[i + 1] = PS1_P(s32, src_b)[i + 1] + delta;
+    for (word_index = 0; word_index < words_b; word_index += 3) {
+        PS1_P(s32, target_b)[word_index] = PS1_P(s32, source_b)[word_index] + delta;
+        PS1_P(s32, target_b)[word_index + 1] = PS1_P(s32, source_b)[word_index + 1] + delta;
     }
 }
 
-/* Packs a mixed-radix split of arg0 (value) by arg3 (divisor) into a colour-like word: q = arg0 / arg3 scaled by arg2 (qscale) goes to bytes 3 and 1,
- * r = arg0 % arg3 scaled by arg1 (rscale) to bytes 2 and 0. */
-s32 func_8002D404(u32 arg0, s32 arg1, s32 arg2, u32 arg3) {
-    u32 d = arg0 / arg3;
-    s32 q = d * arg2;
-    s32 r = (arg0 - d * arg3) * arg1;
+/* Split value into a quotient and remainder using divisor, then scale
+ * each independently. The stage scripts use the alternating quotient
+ * and remainder bytes as a delta for func_8002D320. */
+s32 func_8002D404(u32 value, s32 remainder_scale, s32 quotient_scale, u32 divisor) {
+    u32 quotient = value / divisor;
+    u32 scaled_quotient = quotient * quotient_scale;
+    u32 scaled_remainder = (value - quotient * divisor) * remainder_scale;
 
-    return (q << 24) | (r << 16) | (q << 8) | r;
+    return (scaled_quotient << 24) | (scaled_remainder << 16) | (scaled_quotient << 8) | scaled_remainder;
 }
 
 extern u32 D_800BE6D8[]; /* the queued effect records (addresses; 256 entries) */
@@ -1571,16 +1572,16 @@ void func_8002FF34(PL_WORK *pl, s32 forward, s32 up, s32 side) {
     func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
 }
 
-/* Moves the fixed-point position (three words at fix) by the offset (a, b, c) turned by the angle ang (Offset_rotate_y) and refreshes the
- * 16-bit position at pos. */
-void func_8002FFC4(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c) {
-    s32 off[4]; /* a VECTOR: Offset_rotate_y writes all four words */
+/* Rotate a local offset by heading and add it to the fixed-point
+ * position. Refresh the 16-bit position from the updated coordinates. */
+void func_8002FFC4(s16 *pos, s32 *fixed_pos, s32 heading, s32 forward, s32 up, s32 side) {
+    s32 offset[4]; /* A VECTOR: Offset_rotate_y writes all four words */
 
-    Offset_rotate_y(off, ang, (s16)a, (s16)b, (s16)c);
-    fix[0] += off[0];
-    fix[1] += off[1];
-    fix[2] += off[2];
-    func_80030150(fix, pos);
+    Offset_rotate_y(offset, heading, (s16)forward, (s16)up, (s16)side);
+    fixed_pos[0] += offset[0];
+    fixed_pos[1] += offset[1];
+    fixed_pos[2] += offset[2];
+    func_80030150(fixed_pos, pos);
 }
 
 /* MATCHING (m7-swfix20) */
