@@ -1722,7 +1722,8 @@ void Sound_calc_volume(u8 *src, u16 vol, s16 *left, s16 *right, s16 dist) {
             return;
         }
         act = PS1_P(u8, D_80098A50);
-        ang = Math_heading_xz(*(s16 *)(act + 0x14), *(s16 *)(act + 0x18), *(s16 *)(src + 4), *(s16 *)(src + 8)); /* PS1-layout */
+        ang = Math_heading_xz(*(s16 *)(act + 0x14) /* PS1-layout */, *(s16 *)(act + 0x18) /* PS1-layout */,
+                              *(s16 *)(src + 4) /* PS1-layout */, *(s16 *)(src + 8) /* PS1-layout */);
         /* NEEDED: the mask as its own statement (one expression: 48 differing lines, score 299) */
         k = *(s16 *)(PS1_P(u8, D_80098A50) + 0x56) - ang;
         k &= 0xFFF;
