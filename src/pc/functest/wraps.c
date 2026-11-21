@@ -2026,9 +2026,9 @@ void __wrap_Camera_move_start_scene_hold(s32 *target, s32 dist, s32 yaw, s32 pit
 
 /* st08 terrain tilt test: inspect the full terrain-probe position. */
 s32 (*ft_hook_terrain_probe)(s16 *);
-s32 __real_func_8004920C(s16 *p);
-s32 __wrap_func_8004920C(s16 *p) {
-    return ft_hook_terrain_probe ? ft_hook_terrain_probe(p) : __real_func_8004920C(p);
+s32 __real_Map_ground_height(s16 *p);
+s32 __wrap_Map_ground_height(s16 *p) {
+    return ft_hook_terrain_probe ? ft_hook_terrain_probe(p) : __real_Map_ground_height(p);
 }
 
 FtSpray *ft_hook_StgFx_spray;
@@ -2661,8 +2661,8 @@ void __real_Cd_supervise(void);
 void Cd_supervise(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_CD_SUPERVISE,0,0,0);else __real_Cd_supervise(); }
 void __real_Debug_draw_text(void);
 void Debug_draw_text(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP203A8,0,0,0);else __real_Debug_draw_text(); }
-void __real_func_80053B40(void);
-void func_80053B40(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP53B40,0,0,0);else __real_func_80053B40(); }
+void __real_Moji_run_windows(void);
+void Moji_run_windows(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP53B40,0,0,0);else __real_Moji_run_windows(); }
 void __real_func_80064060(void);
 void func_80064060(void) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_STEP64060,0,0,0);else __real_func_80064060(); }
 void __real_func_80012E10(s32 a,void (*b)(void));

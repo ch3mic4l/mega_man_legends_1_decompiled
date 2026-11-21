@@ -114,7 +114,7 @@ void func_80017734(void);
 void func_8001A110(void);
 void Cd_supervise(void);
 void Debug_draw_text(void);
-void func_80053B40(void);
+void Moji_run_windows(void);
 void func_80064060(void);
 void func_80017B24(void);
 void func_800178FC(void);
@@ -179,7 +179,7 @@ void func_80011C90(void) {
         func_8001A110();
         Cd_supervise();
         Debug_draw_text();
-        func_80053B40();
+        Moji_run_windows();
         func_80064060();
         DrawSync(0);
         func_80017B24();

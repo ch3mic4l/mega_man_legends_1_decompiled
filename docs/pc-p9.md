@@ -722,7 +722,7 @@ phase decides the count.
 *Where the time is (robot, passes 7450-10449, ticks a pass, Redux - PC).* The game
 threads (`func_80012C80`): +8 (the scene's tail), -19 (quiet), **+41** (the
 fight). Callees the model does not charge: `func_8001A110` 2.4-3.0,
-`func_80053B40` 0.7-3.5, `Cd_supervise` 0.4-0.9, `func_800178FC` 0.4, the loop
+`Moji_run_windows` 0.7-3.5, `Cd_supervise` 0.4-0.9, `func_800178FC` 0.4, the loop
 head 0.3. The final `DrawSync(0)` waits under 0.2 ticks on both sides: Redux's
 software GPU does not hold the CPU, so the missing cost is not GPU draw time. It
 is the game's own CPU work under Redux's interpreter timing, which the threads

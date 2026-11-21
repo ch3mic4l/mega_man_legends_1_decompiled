@@ -693,7 +693,7 @@ Jev call.
 | `mode` | signed byte `D_800B5320` | **guess**: a player mode, meaning unknown; stayed 0 on the play path; logged, not sent |
 | `msg` | bit i set when bit 31 of `MojiSlot[i].flags` (`Moji_work + 0xC4*i`, `include/mojislot.h`) is set | measured: slot 0's flags are `0xAC000000..0x87xxxxxx` while a text window is open and `0x00508000`/`0x28100000`/0 once gone, so bit 31 = shown (**guess** beyond that) |
 | `ask` | bit i set when slot i is shown and bit `0x800` of its flags is set | measured on the play path's first tutorial window (watched every 2 passes, "First real run" below): the flags are `0x...8000` for text and `0x87008800` in the 13x3 question window, where `RIGHT` changed the byte at slot+0x71 and `CROSS` then closed the window (**guess** beyond this one question) |
-| `sel` | signed byte at `MojiSlot[i].+0x71` of the first question slot (0 without a question) | the byte `RIGHT` changed from 0 to 1 in that window; `func_80053B40` ors it into `D_80098B2C` (the answer word), so 0 = the first answer, 1 = the second |
+| `sel` | signed byte at `MojiSlot[i].+0x71` of the first question slot (0 without a question) | the byte `RIGHT` changed from 0 to 1 in that window; `Moji_run_windows` ors it into `D_80098B2C` (the answer word), so 0 = the first answer, 1 = the second |
 | `txt` | RAM offset of the parse position (`+0x6C`) of the first shown slot | measured: it moves while the text types (a glyph every 5-29 passes), stops while the window waits, and jumps back when the text starts again |
 
 **What is sent to Jev** (`docs/legal.md`: numbers and enums derived from RAM plus our own words; nothing else). `jev_agent.Agent.request_state`:

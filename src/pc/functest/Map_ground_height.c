@@ -1,9 +1,9 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, tile bits, record offsets and expected values of the truth table. */
-/* Equivalence test of the FUNCTIONAL `func_8004920C` (src/main/game_800485E4.c): the ground height under a point (the callee of StgFx_init_effect, the play path's
+/* Equivalence test of the FUNCTIONAL `Map_ground_height` (src/main/game_800485E4.c): the ground height under a point (the callee of StgFx_init_effect, the play path's
  * stop after m7-userpath21). The callee chain is the production one, nothing is replaced: Map_cell_tile, the box tests through the table D_8008AA24 as the game
  * has it (the indices 0 and 1 func_8004E304, 2 func_8004E490, 3 func_8004E750, 4 func_8004EA10, 5 func_8004ECD0, 6 func_8004EF90, 7 func_8004F150, all C; the scenes use
  * the types 0x00..0x7F, the first part's type nibble picks the entry, and the entries 8..15 of the 16-entry window are not in the scene, so no type of 0x80 or more is
- * generated) and Map_part_slope_height (C). The asm is read from func_8004920C.s of the matching build's split. S is the scratchpad,
+ * generated) and Map_part_slope_height (C). The asm is read from Map_ground_height.s of the matching build's split. S is the scratchpad,
  * R the record table at S+0x4C:
  *
  *   - tile = Map_cell_tile(arg0) (the arg's x and z halfwords; the signed tile of the point's map cell, 0 outside the map); tile <= 0 returns
@@ -474,19 +474,19 @@ static void run_one(const Fx *fx, const char *what, const s16 *pos, u8 *argp, in
     mret = model(argp, &st);
     fm_save(&im_m);
     fm_load(&im_entry);
-    ret = func_8004920C((s16 *)argp);
+    ret = Map_ground_height((s16 *)argp);
     fm_save(&im_c);
     fm_load(&im_entry);
     ok = ret == mret && fm_equal(&im_c, &im_m);
     if (!ok) {
-        fprintf(stderr, "func_8004920C %s: result %d model %d\n", what, (int)ret, (int)mret);
+        fprintf(stderr, "Map_ground_height %s: result %d model %d\n", what, (int)ret, (int)mret);
         (void)fm_cmp(what, "the C", &im_m, &im_c);
     }
     FT_CHECK(ok);
     /* everything but the window stays as it was: RAM completely (the scene, the argument), the scratchpad outside 0x30..0x13F */
     ok = untouched_ok(&im_entry, &im_c) && untouched_ok(&im_entry, &im_m);
     if (!ok)
-        fprintf(stderr, "func_8004920C %s: a byte outside the scratchpad window 0x30..0x13F changed\n", what);
+        fprintf(stderr, "Map_ground_height %s: a byte outside the scratchpad window 0x30..0x13F changed\n", what);
     n_untouched += ok;
     FT_CHECK(ok);
     if (st.flat == 0) {
@@ -500,7 +500,7 @@ static void run_one(const Fx *fx, const char *what, const s16 *pos, u8 *argp, in
     if (fx != NULL) {
         ok = mret == fx->ret && ret == fx->ret && im_c.scr[0xFE] == fx->fe;
         if (!ok) {
-            fprintf(stderr, "func_8004920C fixture \"%s\": model %d C %d want %d; S+0xFE = 0x%02X want 0x%02X\n", what, (int)mret, (int)ret, (int)fx->ret, im_c.scr[0xFE], fx->fe);
+            fprintf(stderr, "Map_ground_height fixture \"%s\": model %d C %d want %d; S+0xFE = 0x%02X want 0x%02X\n", what, (int)mret, (int)ret, (int)fx->ret, im_c.scr[0xFE], fx->fe);
             fx_fail++;
         }
         FT_CHECK(ok);
@@ -692,7 +692,7 @@ static void run_case(void) {
     run_one(NULL, what, pos, put_args(pos, src), ct.n_cases < 1200);
 }
 
-void functest_func_8004920C(void) {
+void functest_Map_ground_height(void) {
     static FmImg saved;
     int i, f;
     unsigned row_far, row_far_ok;
@@ -722,14 +722,14 @@ void functest_func_8004920C(void) {
     FT_CHECK(n_untouched == ct.n_cases + sizeof(fixtures) / sizeof(fixtures[0]) && n_far > 500 && n_far_ok == n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++) {
         if (rej[f] < 3)
-            fprintf(stderr, "func_8004920C: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
+            fprintf(stderr, "Map_ground_height: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
         FT_CHECK(rej[f] >= 3);
     }
-    printf("func_8004920C: %u rows + %u cases; %u far-store controls (all rejected); flawed models rejected:", (unsigned)(sizeof(fixtures) / sizeof(fixtures[0])), ct.n_cases, n_far);
+    printf("Map_ground_height: %u rows + %u cases; %u far-store controls (all rejected); flawed models rejected:", (unsigned)(sizeof(fixtures) / sizeof(fixtures[0])), ct.n_cases, n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++)
         printf(" %u/%u", rej[f], flawruns[f]);
     printf("\n");
-    printf("func_8004920C: box tests accepted / tested by the first part's type nibble:");
+    printf("Map_ground_height: box tests accepted / tested by the first part's type nibble:");
     for (i = 0; i < 8; i++)
         printf(" %u/%u", ct.nib_taken[i], ct.nib_tested[i]);
     printf("\n");

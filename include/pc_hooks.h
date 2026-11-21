@@ -52,7 +52,7 @@ void *pc_hook_marker_make(void *pos, unsigned a, unsigned b, int n, unsigned w);
 void pc_hook_st18_pool_slot_make(void);
 
 /* The collision test queue (func_80051B68, src/ovl/st03/text_80111524.c, func_80111F98): the original passes three of the function's four arguments, and the fourth, `val` (the hit
- * record's value: func_80051BE4 hands it to Contact_test_object, which adds its low byte to the target's word +0x188 and ORs in the rest), is a3 as the spawn handler and rand left it, a stale
+ * record's value: Contact_run_queue hands it to Contact_test_object, which adds its low byte to the target's word +0x188 and ORs in the rest), is a3 as the spawn handler and rand left it, a stale
  * register with no constant value. The PC side makes the typed four-argument call with val 0: the project's native residue policy (src/pc/runtime/hooks.c), not a proven PS1 value. `rec` is a
  * `u8 *` (the object's record). */
 void pc_hook_hit_queue(void *rec, int kind, int arg);

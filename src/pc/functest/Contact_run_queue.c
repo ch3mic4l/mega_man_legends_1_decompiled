@@ -6,7 +6,7 @@
 #include "runtime.h"
 #include "actorhit.h"
 #include <string.h>
-void func_80051BE4(void);
+void Contact_run_queue(void);
 s32 __real_Contact_move_target(u32,u32,s32,s32);
 s32 __real_Contact_test_object(u32,u32,u32,s32,u32,s32);
 static u8 saved[PS1_RAM_SIZE], final[PS1_RAM_SIZE];
@@ -109,7 +109,7 @@ static void one(unsigned r) {
     }
     memcpy(saved,ps1ram,sizeof saved);modeling=1;count=0;oracle();memcpy(final,ps1ram,sizeof final);
     memcpy(ps1ram,saved,sizeof saved);modeling=0;cursor=0;active=1;
-    func_80051BE4();active=0;
+    Contact_run_queue();active=0;
     FT_CHECK(cursor==count);FT_CHECK(memcmp(ps1ram,final,sizeof final)==0);
 }
-void functest_func_80051BE4(void) { unsigned i;for(i=0;i<39;i++)one(i);memcpy(ps1ram,saved,sizeof saved); }
+void functest_Contact_run_queue(void) { unsigned i;for(i=0;i<39;i++)one(i);memcpy(ps1ram,saved,sizeof saved); }

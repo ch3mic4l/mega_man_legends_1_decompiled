@@ -10,13 +10,13 @@
  *     native residue policy). The test checks the queued record with val = 0 over a slot pre-filled with 0xA5 (a val that was not stored shows), that nothing else of the queue changes,
  *     and that with bit 0 clear nothing is queued (the pointer and the area stay).
  *
- * The effect of val is checked on the PRODUCTION collision engine: func_80051BE4 runs the queued record against a class-zero target (Contact_test_object with kind 1: val goes to the target's
+ * The effect of val is checked on the PRODUCTION collision engine: Contact_run_queue runs the queued record against a class-zero target (Contact_test_object with kind 1: val goes to the target's
  * word +0x188 as `(w + (val & 0xFF)) | (val & ~0xFF)`). The contact probe, the position-moving helper and the pre-step are the Contact_test_object test's doubles (own hooks, NULL elsewhere): the
  * probe reports a contact on its first call only, the object's current position runs 0x100000 ahead of its previous one on the X axis and the target's gap is -0x40 (the pass of the
  * literal row E of Contact_test_object.c). With the queued val the word is unchanged (0x10) and the contact branch ran (+0x71 has bit 0x80, +0x7C is the hit); the same fixture with the
  * queued val poked to 0x12345678 gives 0x12345688, which tells the test that a different value would have shown. The check itself is checked against four flawed expectations (a val
  * left as the slot's junk, an argument 0 instead of -1, a queue pointer that did not advance, a matrix scaled by 0x100): each must be rejected.
- * Everything else runs for real (rand, the libgte routines, func_80051B68, func_80051BE4, Contact_test_object, func_8004B3C0, func_8002FE74); only the handler is a private callback that logs
+ * Everything else runs for real (rand, the libgte routines, func_80051B68, Contact_run_queue, Contact_test_object, func_8004B3C0, func_8002FE74); only the handler is a private callback that logs
  * its call and a snapshot of the record. The whole 2 MiB image and the scratchpad must equal the expected ones (the start image with the writes above). */
 #include "functest.h"
 #include "wraps.h"
@@ -34,7 +34,7 @@
 
 void st03__func_80111F98(void *rec);
 s32 Contact_test_object(u32 obj, u32 target, u32 obj2, s32 part_index, u32 val, s32 flag);
-void func_80051BE4(void);
+void Contact_run_queue(void);
 
 #define REC 0x00140000u  /* the spawned object's record */
 #define TGT 0x00150000u  /* the target record of the collision part */
@@ -206,7 +206,7 @@ static void collide(void) {
         ft_hook_Contact_carry_position = d_pre;
         ft_hook_Contact_push_out = d_move;
         ft_gen_hook = d_gen;
-        func_80051BE4();
+        Contact_run_queue();
         ft_hook_Contact_probe_floor = NULL;
         ft_hook_Contact_carry_position = NULL;
         ft_hook_Contact_push_out = NULL;

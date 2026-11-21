@@ -23,7 +23,7 @@ void Map_part_slope_height(s16 *box, u16 arg1);
 
 /* The ground height under a point (src/main/game_800485E4.c): `p` addresses 8 bytes (the halfwords x, y, z and one more) that the function copies to scratchpad 0xC0; the result is the height of the
  * highest part below the point, 0x7FFF when there is none, or ~((tile & 0x1F00) >> 1) over a flat floor. One declaration for the definition, the callers in game_80043F34.c and the test. */
-s32 func_8004920C(s16 *p);
+s32 Map_ground_height(s16 *p);
 
 /* The collision move of a stage effect record (src/main/game_800485E4.c): `tab` is the table entry (three words, the vector func_8004B3C0 keeps for the box tests) of the record's kind and entry, `src` the old and `dst`
  * the new position (the answer replaces coordinates of `dst` with the corrected ones); the result is Map_collide_move's (0 when nothing was hit, the bits 0x300 / 0xC00 / 0x3000 for the corrected x, z, y). */

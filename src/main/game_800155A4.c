@@ -390,7 +390,7 @@ void func_80016FD4(void);
 void Actor_step_pool_60(void);
 void func_800172F4(void);
 void Actor_step_pool_E0(void);
-void func_80051BE4(void);
+void Contact_run_queue(void);
 void Player_records_update(void);
 void Actor_step_pool_10(void);
 void Effect_step_main_pool(void);
@@ -424,7 +424,7 @@ void Game_step_frame(void) {
     Actor_step_pool_60();
     func_800172F4();
     Actor_step_pool_E0();
-    func_80051BE4();
+    Contact_run_queue();
     Player_records_update();
     Actor_step_pool_10();
     Effect_step_main_pool();
