@@ -761,7 +761,7 @@ static const struct {
     {"st0e_func_80101F4C", functest_st0e_func_80101F4C},
     {"st0b_Stg_near_mode2_pick", functest_st0b_Stg_near_mode2_pick},
     {"st03_func_8010AFC0", functest_st03_func_8010AFC0},
-    {"st1c_func_801010C0", functest_st1c_func_801010C0},
+    {"st1c_Stg_near_mode2_pick", functest_st1c_Stg_near_mode2_pick},
     {"st12_Stg_near_mode2_pick", functest_st12_Stg_near_mode2_pick},
     {"st0f_Stg_near_mode2_pick", functest_st0f_Stg_near_mode2_pick},
     {"shl_03_Shl03_update_shot", functest_shl_03_Shl03_update_shot},
