@@ -1384,6 +1384,8 @@ void Stg_step_targeted_jump(StgRec *actor) {
     } else {
         switch (actor->state) {
         case 0:
+            /* Keep the fA7 reads in each case. Caching them changes 20 assembly
+               lines and grows the function from 1020 to 1024 bytes. */
             if (actor->fA7 == -1) {
                 actor->state += 1;
                 actor->f0B = 0;
