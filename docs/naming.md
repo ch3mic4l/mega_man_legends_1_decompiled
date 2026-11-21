@@ -599,6 +599,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x8001F3C8` | `Stage_enter_selected_area` | func | Behaviour. Linked calls at `0x800158C0`, `0x80015AD4` and `0x8005FDAC` enter the selected area. The function dispatches the stage overlay entry, queues the area sound file and resets transient stage work. |
 | `main 0x8005EBE4` | `Start_init_menu_state` | func | m7-mainname8 r1: `Start_menu_state` calls at `0x80016094` as the menu opens. Clears the first step and copies the scenario and mode bytes to menu work. |
 | `main 0x80037664` | `Weapon_get_attack_frame_offset` | func | m7-mainname8 r1: calls at `0x800428CC` and `0x800430D4` add this signed slot-table result to the attack phase-2 frame in the normal and special handlers. |
 | `main 0x80012988` | `Debug_move_memory_cursor` | func | m7-mainname8 r1: `Debug_draw_crash_screen` calls at `0x800128E4` to move its memory-dump address from controller 2 input within the selected RAM or scratchpad range. |

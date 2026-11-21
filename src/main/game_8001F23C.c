@@ -41,7 +41,7 @@ typedef struct {
     u8 pad6C[0x4];
     s16 sound_last[3]; /* 0x70: the sound id last queued for each of func_8001F5E4's three settings */
     u8 pad76[0x8];
-    u8 b7E;      /* 0x7E: cleared by func_8001F3C8 every frame */
+    u8 b7E;      /* 0x7E: cleared by Stage_enter_selected_area */
     u8 pad7F[0xF5];
     u32 tbl[16]; /* 0x174 */
     u8 pad1B4[0x5C];
@@ -52,7 +52,7 @@ extern StepWork D_800C1B10; /* Game_work */
 typedef void StepFn(void);
 extern s8 Game_stage[]; /* one byte; incomplete array keeps absolute addressing */
 extern u8 D_800C1B92[]; /* inside Game_work (+0x82) */
-extern s16 D_800C1B7A[]; /* Game_work's sound_entry (+0x6A) by its own symbol, as func_8001F3C8 reads it */
+extern s16 D_800C1B7A[]; /* Game_work's sound_entry (+0x6A) by its own symbol, as Stage_enter_selected_area reads it */
 extern u16 Stage_reverb_presets[]; /* per stage */
 extern u32 D_800893BC[]; /* per stage: PS1 address of an s16 array (bank id, then one id per entry point) */
 extern u32 Stage_overlay_init_handlers[]; /* per stage: PS1 code address of the stage's step */
@@ -124,19 +124,19 @@ void Nearobj_state_clear(void);
 void func_800629E0(void);
 void Fade_build_darkened_palettes(void);
 
-/* Stage main step of the second kind (Stage_main_step without the frame counters): unless D_800C356C is -1 queues the stage's second sound id
- * when it changed, runs the sound/pool upkeep, calls the stage's step, clears the player's flags and bytes +0x170/+0x171 by mode byte +0x44E,
- * then the per-frame calls. The `work` view holds the remembered sound entry and the byte cleared after the per-frame calls. */
-s32 func_8001F3C8(void) {
+/* Dispatches the current stage overlay entry and resets transient work for the new area.
+ * While the area ID is valid, requests its sound file and refreshes shared pools.
+ * Updates the player mode bytes, then clears low stage work, hit queues and near-object state. */
+s32 Stage_enter_selected_area(void) {
     s32 stage = Game_stage[0];
-    s32 entry = D_800C1B61[0];
+    s32 area_index = D_800C1B61[0];
     StepWork *work = &D_800C1B10;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 sound_id;
 
     func_8001F740();
     if (D_800C356C[0] != -1) {
-        sound_id = PS1_P(s16, D_800893BC[stage])[entry + 1];
+        sound_id = PS1_P(s16, D_800893BC[stage])[area_index + 1];
         if (sound_id >= 0 && work->sound_entry != sound_id) {
             Cd_enqueue_6(sound_id);
             work->sound_entry = sound_id;

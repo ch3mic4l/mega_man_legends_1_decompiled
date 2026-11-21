@@ -1960,7 +1960,7 @@ void Support_roll_car_leave(void) {
         D_800C356F = *(u8 *)D_800C1B61;
         func_80019C20();
         Stage_main_step();
-        func_8001F3C8();
+        Stage_enter_selected_area();
         Support_set_player_start(D_801DC138[*(s8 *)&Game_stage]); /* PS1-layout */
         Support_screen_result = -1;
         break;

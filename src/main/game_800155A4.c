@@ -203,7 +203,7 @@ void Game_entry_state(GameRec *game) {
 /* Main state 2 completes the transition to normal stage play.
  * Step 0 places the player at the spawn when requested and waits in func_80016D64.
  * Both steps reset the camera block with func_80038648 and run the stage step
- * func_8001F3C8 before selecting the normal per-frame state 3. */
+ * Stage_enter_selected_area before selecting the normal per-frame state 3. */
 void Game_spawn_state(GameRec *rec) {
     SpawnRec *spawn = &D_800C3558;
 
@@ -218,7 +218,7 @@ void Game_spawn_state(GameRec *rec) {
         /* fallthrough */
     case 1:
         func_80038648();
-        func_8001F3C8();
+        Stage_enter_selected_area();
         spawn->clear14 = 0;
         rec->state = 3;
         rec->sub = 0;
@@ -294,7 +294,7 @@ void Game_play_state(GameRec *rec) {
                 rec->b51 = spawn->b17;
                 rec->b52 = rec->b53;
                 Player_place_at_spawn(pl, spawn, 0);
-                func_8001F3C8();
+                Stage_enter_selected_area();
                 spawn->clear14 = 0;
             } else {
                 rec->sub += 1;

@@ -581,7 +581,7 @@ void Start_choice_open_support(u32 *state_word) {
         D_80098958 |= 0x800;
         func_80019C20();
         Stage_main_step();
-        func_8001F3C8();
+        Stage_enter_selected_area();
         D_800C1B10[0] = 5;
         D_800C1B11 = 2;
         break;

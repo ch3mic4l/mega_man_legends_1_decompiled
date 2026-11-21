@@ -200,7 +200,7 @@ def equip(image, preset, table, energy=None):
         row = SLOTS + 8 * slot
         image[row:row + 4] = bytes(levels)
         image[row + 6:row + 8] = (energy(slot, levels[1]) & 0xFFFF).to_bytes(2, "little")   # full, as Player_reset_weapon_slots fills it
-        image[SPECIAL_SLOT] = image[SPECIAL_ON] = slot           # chosen and active (func_8001F3C8 copies +0x172 to +0x170 when armed)
+        image[SPECIAL_SLOT] = image[SPECIAL_ON] = slot           # chosen and active (Stage_enter_selected_area copies +0x172 to +0x170 when armed)
         image[SPECIAL_ARMED] = 1                                 # armed (START screen choice 1)
         image[SPECIAL_ALLOWED] = 1                               # allowed here (each stage's entry set-up sets it again)
 
