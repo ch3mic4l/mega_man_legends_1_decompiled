@@ -587,11 +587,11 @@ void func_80106C08(void) {
 extern u8 D_80130A24[];
 s32 func_80107D68(void);
 
-/* Only states 1 and 0 act (any other state returns): in state 1, when Sce_flag_test(0x641) or Sce_flag_test(0x642): func_8001DDE4(5), func_8001DA8C(1), func_8001E4C4(D_801309B4, D_80130A24), state = 0xFF, func_80105E2C(1) and (2). In state 0,
- * unless func_80107D68() & 0xFF: Sce_flag_test(0x208) -> func_8001DDE4(0x50); else Sce_flag_test(2) -> func_80105C18(2), then with Sce_flag_test(1) func_80105E2C(1) and (2), without it func_801016F0() and
- * state = 1 (return); else with Sce_flag_test(5) clear: func_8001DDE4(0xC), SCENE_STATE_BYTE = 0, state = 0xFF; else func_80105C18(1). Then state = 0xFF. */
-void func_80106CCC(TitleCtl *h) {
-    s32 st = h->state;
+/* Selects the area entry from the story flags. On the route that spawns
+ * Tron and Paprika, waits for either event 0x641 or 0x642 before advancing
+ * the area state and registering its next scene entries. */
+void St05_step_tron_paprika_area(TitleCtl *ctl) {
+    s32 st = ctl->state;
     if (st != 1) {
         /* the original's compare chain (== 1, < 2, == 0) of a two-case dispatch without a jump table; an s32 copy keeps the signed slti */
         if (st >= 2) {
@@ -610,7 +610,7 @@ void func_80106CCC(TitleCtl *h) {
                     func_80105E2C(2);
                 } else {
                     func_801016F0();
-                    h->state = 1;
+                    ctl->state = 1;
                     return;
                 }
             } else if (Sce_flag_test(5) == 0) {
@@ -619,19 +619,19 @@ void func_80106CCC(TitleCtl *h) {
                 func_80105C18(1);
             }
         }
-        h->state = 0xFF;
+        ctl->state = 0xFF;
         return;
     no_button:
         func_8001DDE4(0xC);
         SCENE_STATE_BYTE = 0;
-        h->state = 0xFF;
+        ctl->state = 0xFF;
         return;
     }
     if ((Sce_flag_test(0x641) != 0) || (Sce_flag_test(0x642) != 0)) {
         func_8001DDE4(5);
         func_8001DA8C(1);
         func_8001E4C4((u8 *)&D_801309B4, D_80130A24);
-        h->state = 0xFF;
+        ctl->state = 0xFF;
         func_80105E2C(1);
         func_80105E2C(2);
     }
