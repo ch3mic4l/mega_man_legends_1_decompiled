@@ -81,4 +81,4 @@ St17_cue_02_00_request_entry_2 = 0x80117264; // type:func
 St17_cue_02_01_reset_linked_actor = 0x801172C0; // type:func
 St17_cue_04_request_entry_2 = 0x80117370; // type:func
 St17_cue_05_00_release_link_and_request_entry_3 = 0x801173C4; // type:func
-St17_cue_05_01_load_title_actor = 0x80117420; // type:func
+St17_cue_05_01_copy_title_and_release_link = 0x80117420; // type:func

@@ -1184,7 +1184,7 @@ void func_801170D4(StgRec *obj) {
 
 extern u8 D_80121278[];
 
-/* Clears the player's bit 0x02 and queues the cue record on the first
+/* Clears the player's bit 0x02 and spawns an actor on the first
  * tick before requesting entry 2. */
 void St17_cue_02_00_request_entry_2(StgRec *controller) {
     if (controller->f10 == 0) {
@@ -1224,7 +1224,7 @@ void func_801172F4(StgRec *obj) {
     }
 }
 
-/* Clears bit 0x02 on the linked actor, queues the cue record and
+/* Clears bit 0x02 on the linked actor, spawns an actor and
  * requests entry 2 on the first tick. */
 void St17_cue_04_request_entry_2(StgRec *controller) {
     u8 *linked_flags;
@@ -1237,7 +1237,7 @@ void St17_cue_04_request_entry_2(StgRec *controller) {
     }
 }
 
-/* Deactivates the actor linked at f24 and sets bit 0x02 on f28
+/* Returns the actor linked at f24 to its pool and sets bit 0x02 on f28
  * before requesting entry 3 on the first tick. */
 void St17_cue_05_00_release_link_and_request_entry_3(StgRec *controller) {
     if (controller->f10 == 0) {
@@ -1247,9 +1247,9 @@ void St17_cue_05_00_release_link_and_request_entry_3(StgRec *controller) {
     }
 }
 
-/* Loads title record 2 row 1, sets status 3 and activates the
- * linked actor before queuing the cue record on the first tick. */
-void St17_cue_05_01_load_title_actor(StgRec *controller) {
+/* Copies title record 2 row 1 and marks status 3 on the first tick.
+ * Returns the linked actor to its pool before spawning an actor. */
+void St17_cue_05_01_copy_title_and_release_link(StgRec *controller) {
     if (controller->f10 == 0) {
         D_800BBA90 = 0;
         St17_copy_title_record_entry(2, 1);
