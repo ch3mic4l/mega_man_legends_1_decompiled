@@ -60,7 +60,7 @@ static void model(void) {
     result=(u32)event(FTG_RAND,0,0,0); sh(R+0x34C,(result&127)|1);
     event(FTG_22A8,R,0,0); ram[R+8]=1; ram[R+11]=0;
 }
-void functest_st03_func_8010E5C8(void) {
+void functest_st03_Stg_leash_obj_init(void) {
     static const s32 heights[]={0,100,-1,32767,-32768,0x12348001,0x7654FFFF};
     unsigned i,j,k,m;
     u8 saved[WIN]; FtGenHook *oldhook=ft_gen_hook;

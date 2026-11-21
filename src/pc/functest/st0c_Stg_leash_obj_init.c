@@ -34,7 +34,7 @@ static long long hook(int k,long long a,long long b,long long c) {
     FT_CHECK(memcmp(ps1ram+BASE,shots[cursor],SIZE)==0);
     effect(ps1ram+BASE,cursor); return returns[cursor++];
 }
-void functest_st0c_func_801088B8(void) {
+void functest_st0c_Stg_leash_obj_init(void) {
     static const s32 heights[]={0,99,100,101,-1,-32768,32767,0x12348000,0x12347FFF,-2147483647};
     unsigned random,h,i;
     memcpy(saved,ps1ram,sizeof(saved)); ft_gen_hook=hook;

@@ -37,7 +37,7 @@ static long long call(int k,long long a,long long b,long long c){
     FT_CHECK(memcmp(ps1ram+BASE,events[n].before,SIZE)==0);
     memcpy(ps1ram+BASE,events[n].after,SIZE);return events[n].reply;
 }
-void functest_st08_func_80107C70(void){
+void functest_st08_Stg_leash_obj_init(void){
     static const s32 heights[]={-32768,-1,0,1,100,32767,0x12348000,0x12347FFF};
     static const s32 randoms[]={0,1,7,8,15,16,0x7E,0x7F,0x80,0x12345FFF,0x76543008};
     u8 saved[SIZE];unsigned h,q,m,i;
