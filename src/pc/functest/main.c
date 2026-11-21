@@ -742,7 +742,7 @@ static const struct {
     {"shl_0d_func_800D8D08", functest_shl_0d_func_800D8D08},
     {"shl_0d_func_800D8988", functest_shl_0d_func_800D8988},
     {"shl_0d_Shl_initialize_segmented_beam", functest_shl_0d_Shl_initialize_segmented_beam},
-    {"shl_04_func_800D8AE4", functest_shl_04_func_800D8AE4},
+    {"shl_04_Shl04_update_follow_matrix", functest_shl_04_Shl04_update_follow_matrix},
     {"shl_04_Shl04_update_follow", functest_shl_04_Shl04_update_follow},
     {"st15_func_801003A0", functest_st15_func_801003A0},
     {"st03_func_8010885C", functest_st03_func_8010885C},

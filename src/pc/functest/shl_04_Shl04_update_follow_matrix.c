@@ -5,7 +5,7 @@
 #include "common.h"
 #include <string.h>
 
-void shl_04__func_800D8AE4(u8 *obj, SVECTOR *rot);
+void shl_04__Shl04_update_follow_matrix(u8 *obj, SVECTOR *rot);
 #define OBJ 0x140000u
 #define SOURCE 0x141000u
 #define PTR 0x0dd600u
@@ -33,7 +33,7 @@ static MATRIX *multiply(MATRIX *a, MATRIX *b) {
 }
 static void w16(u8 *p, u16 v) { memcpy(p, &v, 2); }
 static void w32(u8 *p, u32 v) { memcpy(p, &v, 4); }
-void functest_shl_04_func_800D8AE4(void) {
+void functest_shl_04_Shl04_update_follow_matrix(void) {
     u8 saved[0x400], saved_src[0x26], expected[0x400];
     u32 saved_ptr, sums[3];
     unsigned i, seed;
@@ -56,7 +56,7 @@ void functest_shl_04_func_800D8AE4(void) {
         memcpy(expected + 0x248, original, 32); memcpy(expected + 0x248, rotation, 18);
         for (i = 0; i < 3; i++) { w16(expected + 0x3c8 + i * 2, sums[i]); w32(expected + 0x248 + 20 + i * 4, sums[i]); }
         events = 0;
-        shl_04__func_800D8AE4(ps1ram + OBJ, &rot);
+        shl_04__Shl04_update_follow_matrix(ps1ram + OBJ, &rot);
         FT_CHECK(events == 3); FT_CHECK(memcmp(ps1ram + OBJ, expected, sizeof(expected)) == 0);
     }
     ft_hook_ApplyMatrix = NULL; ft_hook_RotMatrix = NULL; ft_hook_MulMatrix = NULL;

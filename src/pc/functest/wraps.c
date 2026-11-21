@@ -1076,13 +1076,13 @@ FTG_DR(FTG_SHL_91FC, shl_0d__Shl_test_beam_contact, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_SHL_8AB8, shl_0d__Shl_update_beam_transform, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_SHL_8D08, shl_0d__func_800D8D08, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_SHL04_8ADC, shl_04__func_800D8ADC, (StgRec *a, s32 b), (a, b), a, b, 0)
-FTG_D(FTG_SHL04_8AE4, shl_04__func_800D8AE4, (u8 *a, SVECTOR *b), (a, b), a, b, 0)
+FTG_D(FTG_SHL04_8AE4, shl_04__Shl04_update_follow_matrix, (u8 *a, SVECTOR *b), (a, b), a, b, 0)
 FTG_D(FTG_SHL04_89F8, shl_04__Shl04_register_follow_collision, (void *a), (a), a, 0, 0)
 void func_800D8ADC(StgRec *, s32);
-void func_800D8AE4(u8 *, SVECTOR *);
+void Shl04_update_follow_matrix(u8 *, SVECTOR *);
 void func_800D89F8(void *);
 _Static_assert(FT_SAME_TYPE(shl_04__func_800D8ADC, func_800D8ADC), "shl_04 hit double type");
-_Static_assert(FT_SAME_TYPE(shl_04__func_800D8AE4, func_800D8AE4), "shl_04 matrix double type");
+_Static_assert(FT_SAME_TYPE(shl_04__Shl04_update_follow_matrix, Shl04_update_follow_matrix), "shl_04 matrix double type");
 _Static_assert(FT_SAME_TYPE(shl_04__Shl04_register_follow_collision, func_800D89F8), "shl_04 register double type");
 s32 func_800D8A6C(StgRec *);
 s32 Shl_probe_beam_path(StgRec *);

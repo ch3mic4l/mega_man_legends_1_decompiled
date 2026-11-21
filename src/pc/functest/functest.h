@@ -648,7 +648,7 @@ void functest_st11_func_8010011C(void);
 void functest_st13_func_8011465C(void);
 void functest_st15_func_801003A0(void);
 void functest_shl_0d_func_800D8988(void);
-void functest_shl_04_func_800D8AE4(void);
+void functest_shl_04_Shl04_update_follow_matrix(void);
 void functest_shl_04_Shl04_update_follow(void);
 
 void functest_st0a_func_8010B0A8(void);
