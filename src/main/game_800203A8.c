@@ -337,7 +337,7 @@ void func_800221E0(void);
  * cleared (func_8001782C) and func_800221E0 runs. */
 void Map_draw_tiles(void) {
     s32 yaw_sin, yaw_cos, term, k, yaw, left, right, top, bottom, x, y; /* term: the pitch scale, then the half-width, then a skip window base */
-    s32 w0, w1, r0, r1, q0, q1;
+    s32 x_lo, x_hi, z_lo, z_hi, q0, q1;
     SVECTOR pos;
 
     D_8009886C[0] = 0;
@@ -364,21 +364,21 @@ void Map_draw_tiles(void) {
     left = (SP_S16(0x28) + (yaw_sin * term) / 4096) / 512 + 0x40;
     top = (SP_S16(0x2C) + (yaw_cos * term) / 4096) / 512 + 0x40;
     term = ABS(rcos(D_800A3A10[0])) / 256;
-    w0 = left - term;
-    if (w0 < SP_U8(0x40)) {
-        w0 = SP_U8(0x40);
+    x_lo = left - term;
+    if (x_lo < SP_U8(0x40)) {
+        x_lo = SP_U8(0x40);
     }
-    w1 = left + term;
-    if (SP_U8(0x42) < w1) {
-        w1 = SP_U8(0x42);
+    x_hi = left + term;
+    if (SP_U8(0x42) < x_hi) {
+        x_hi = SP_U8(0x42);
     }
-    r0 = top - term;
-    if (r0 < SP_U8(0x41)) {
-        r0 = SP_U8(0x41);
+    z_lo = top - term;
+    if (z_lo < SP_U8(0x41)) {
+        z_lo = SP_U8(0x41);
     }
-    r1 = top + term;
-    if (SP_U8(0x43) < r1) {
-        r1 = SP_U8(0x43);
+    z_hi = top + term;
+    if (SP_U8(0x43) < z_hi) {
+        z_hi = SP_U8(0x43);
     }
     k = ABS(rsin(D_800A3A10[0]) / 352);
     term = (D_800A39A0[0] + 0x100) / 512;
@@ -408,21 +408,21 @@ void Map_draw_tiles(void) {
         if (!((D_800A3A12[0] - 0x200) & 0x400)) {
             SP_S16(0x108) = (ca * 0x1000) / -sa;
             SP_S16(0x10A) = (cb * 0x1000) / -sb;
-            Map_scan_columns(w0, w1, r0, r1);
+            Map_scan_columns(x_lo, x_hi, z_lo, z_hi);
         } else {
             SP_S16(0x108) = (sa * 0x1000) / -ca;
             SP_S16(0x10A) = (sb * 0x1000) / -cb;
-            Map_scan_rows(w0, w1, r0, r1);
+            Map_scan_rows(x_lo, x_hi, z_lo, z_hi);
         }
     }
-    w0 = SP_S16(0x100);
-    w1 = SP_S16(0x104);
-    r0 = SP_S16(0x102);
-    r1 = SP_S16(0x106);
+    x_lo = SP_S16(0x100);
+    x_hi = SP_S16(0x104);
+    z_lo = SP_S16(0x102);
+    z_hi = SP_S16(0x106);
     pos.pad = 0x258;
-    for (y = r0; y < r1; y++) {
+    for (y = z_lo; y < z_hi; y++) {
         pos.vz = (y * 0x200) - 0x7F00;
-        for (x = w0; x < w1; x++) {
+        for (x = x_lo; x < x_hi; x++) {
             s32 tile;
 
             pos.vx = (x * 0x200) - 0x7F00;
