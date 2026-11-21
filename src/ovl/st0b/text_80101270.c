@@ -417,17 +417,9 @@ extern u8 D_80119D3C[];
 extern u8 D_80119D64[4 * 0x14];
 void func_800318D8(u8 *rec);
 
-/* Switch on f05. Case 0, when D_80098A72 is 0, calls Cd_enqueue_2(0, 1, 0), func_8003187C on the
- * f24 record and func_8002EE90(0x7E, 0x80), sets state to 0x80, calls func_80017C30(7) and
- * Cd_enqueue_6(0x80) and increments f05. Case 1, when Cd_is_busy() is 0 and D_80098A72 is 0, calls
- * Cd_enqueue_4_id(0x20000010), clears f10 and increments f05. Case 2, when func_8001D878() is
- * nonzero, waits for f10 to be 0x14, then calls func_8001EAE8 on four 0x14-byte entries of
- * D_80119D64 and two entries of D_80119D3C, masks state with 1 and increments f05; when it is 0 instead, it
- * clears f10. Case 3, when f10 is 0x1F4, clears f05, calls func_8001F158, calls func_80031824 on
- * the records at f24..f30 and at +0x3C, func_800318D8 on the record at +0x38 and
- * func_8001EAE8(D_80119D14), then func_80101E2C(1). After the switch it sets mask 0x01 of state
- * when func_8001DE84() is nonzero. */
-void func_801019B0(StgHdlRec *h) {
+/* Waits for the disc queue, issues request 0x20000010 and waits for its completion. Dispatches
+ * the timed scene commands and cleans up the linked records before handing off. */
+void Stg_step_lake_disc_transition(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     s32 i;
 
