@@ -932,10 +932,10 @@ typedef struct {
     u8 pad3E[0x2];
 } StgFlagTab;
 PS1_LAYOUT(StgFlagTab, 0x40);
-/* The same function as st09's func_801101D4 (identical asm: tools/families.py). */
-/* Dispatches the actor through D_8011C068 and updates its state from the
- * linked flags and countdown. Uses func_800341BC to update contact. */
-void func_80107D04(StgRec *rec) {
+/* Mode 4 step of the two-child actor (no HUD row): contact flag (func_8003648C), Stg_take_hit_mark_children on group
+ * flag 2, the f09 handler, then on the done flag the next f09 (f0D after 3 and 0xA, 5 when a hit-walk ends dead, else
+ * 8); counts down its timers, pushes the player (func_8002C8CC) and registers its hit box (func_800341BC). Also in st09. */
+void Stg_two_child_actor_step(StgRec *rec) {
     StgFlagTab *t = (StgFlagTab *)((u8 *)rec + 0x4E0); /* PS1-layout: sub-record behind the record */
 
     if (func_8003648C((u8 *)rec + 0x504, (u8 *)rec) != 0) { /* PS1-layout */

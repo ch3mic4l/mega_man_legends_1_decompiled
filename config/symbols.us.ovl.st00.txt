@@ -59,3 +59,4 @@ Stg_take_hit_stagger_or_defeat = 0x8010C35C; // type:func
 Stg_two_child_actor_init = 0x801078B8; // type:func
 Stg_cue_children_and_wait = 0x80109BD8; // type:func
 Stg_cue_children_then_midpoint = 0x80109F6C; // type:func
+Stg_two_child_actor_step = 0x80107D04; // type:func
