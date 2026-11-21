@@ -3223,3 +3223,11 @@ add rows of the table above here.
 | --- | --- | --- | --- |
 | `main 0x80062A50` | `Debug_menu_open` (was `func_80062A50`) | func | Linked `D_8008DBD4[0]` clears the five panels and opens text slots 0 and 1. Panel `D_8008DBE0[1]` is the fourteen-row special weapon debug menu in `func_80062CF0`, exercised by `Mode_menu_step.c`. |
 | `main 0x80062C6C` | `Debug_menu_close` (was `func_80062C6C`) | func | Linked `D_8008DBD4[2]` runs all five panels in mode 3 after the choice handler reports exit. The special-weapon panel commits its selected weapon in this mode. |
+
+### Sound pitch ratios (m7-mainname5 r1)
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `main 0x8001A63C` | `Sound_pitch_step_ratio` (was `func_8001A63C`) | func | The caller `func_8001A6DC` interpolates two successive results. `Sound_voice_start` uses the interpolation for `SpuVoiceAttr.pitch` with the difference of two unsigned tone bytes. |
+| `main 0x80082C70` | `Sound_pitch_up_ratios` (was `D_80082C70`) | data | Twelve 16.16 factors selected by the nonnegative semitone remainder in `Sound_pitch_step_ratio`. |
+| `main 0x80082CA0` | `Sound_pitch_down_ratios` (was `D_80082CA0`) | data | Twelve 16.16 factors selected by the magnitude of a negative semitone remainder in `Sound_pitch_step_ratio`. |

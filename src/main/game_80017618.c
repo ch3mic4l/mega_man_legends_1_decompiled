@@ -1746,36 +1746,37 @@ void Sound_calc_volume(u8 *src, u16 vol, s16 *left, s16 *right, s16 dist) {
     *right = (u16)*right * D_800AD150 / 127;
 }
 
-extern s32 D_80082C70[], D_80082CA0[]; /* twelve scale factors each (16.16): up and down */
+extern s32 Sound_pitch_up_ratios[], Sound_pitch_down_ratios[]; /* twelve scale factors each (16.16): up and down */
 
 /* Evaluates the integer pitch step used by func_8001A6DC. Starts at
  * 0x1000 (unity at 12 fractional bits), shifts for the octave, then
  * applies the 16.16 table factor for the remaining semitones. */
-s32 func_8001A63C(s32 steps) {
+/* PS1_SLLV and PS1_SRAV mask the octave shift count. */
+s32 Sound_pitch_step_ratio(s32 steps) {
     s32 ratio = 0x1000;
     s32 factor;
 
     if (steps >= 0) {
-        factor = D_80082C70[steps % 12];
+        factor = Sound_pitch_up_ratios[steps % 12];
         ratio = PS1_SLLV((u32)ratio, steps / 12);
     } else {
         steps = -steps;
-        factor = D_80082CA0[steps % 12];
+        factor = Sound_pitch_down_ratios[steps % 12];
         ratio = PS1_SRAV(ratio, steps / 12);
     }
     ratio *= factor;
     return ratio >> 16;
 }
 
-/* Linear interpolation between func_8001A63C(n) and func_8001A63C(n + 1), frac out of 128 (the division rounds toward zero).
+/* Linear interpolation between Sound_pitch_step_ratio(n) and Sound_pitch_step_ratio(n + 1), frac out of 128 (the division rounds toward zero).
  * Functest: src/pc/functest/func_8001A6DC.c. Without the block below it is 9 differing lines, 96 vs 104 B. */
 /* FAKEMATCH(reload-block): the second lookup and the difference sit in a `do { } while (0)` block, the m7-farmperm3 permuter hit (refused 2026-10-23 / 11-03) */
 s32 func_8001A6DC(s32 n, s32 frac) {
     s32 a, b, d;
 
-    a = func_8001A63C(n);
+    a = Sound_pitch_step_ratio(n);
     do {
-        b = func_8001A63C(n + 1);
+        b = Sound_pitch_step_ratio(n + 1);
         d = b - a;
     } while (0);
     d *= frac;
