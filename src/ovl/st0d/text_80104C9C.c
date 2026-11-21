@@ -3583,7 +3583,7 @@ typedef struct {
 } StgPair;
 PS1_LAYOUT(StgPair, 2);
 
-void func_8010B29C(void *, s32, s8);
+void Stg_draw_slot_pair_spiral(void *, s32, s8);
 extern s32 D_801124A8[];
 extern s32 D_801124B8[];
 
@@ -3592,7 +3592,7 @@ extern s32 D_801124B8[];
  * 0x40; the halfwords at +0x1C, +0x1E, +0x20 take obj's position (+0x14, +0x16, +0x18), then
  * +0x1C and +0x20 are offset by rsin / rcos((obj's halfword at +0x56 + 0x800) & 0xFFF) *
  * D_801124A8[f0D] >> 12 and +0x1E is reduced by D_801124B8[f0D]. For each of six 2-byte
- * entries at +0x28 it calls func_8010B29C(rec, angle, step) and advances step (back to 0 at
+ * entries at +0x28 it calls Stg_draw_slot_pair_spiral(rec, angle, step) and advances step (back to 0 at
  * 0x19) when mask 0x01 of the entry's flags is set, else sets that mask when i < (f0F >> 2). */
 void func_8010B08C(StgRec *rec) {
     u8 *obj;
@@ -3634,7 +3634,7 @@ void func_8010B08C(StgRec *rec) {
         ent = (StgPair *)((u8 *)tab + i * 2); /* PS1-layout; indexed from the table base: a stepped cursor makes cc1 keep two pointer registers */
         if (ent->flags & 1) {
             /* matching form: `ent->step` read twice (cached in a local: 68 differing lines, 496 -> 488 B) */
-            func_8010B29C(rec, (*(u16 *)(obj + 0x56) + 0x800) & 0xFFF, ent->step); /* PS1-layout */
+            Stg_draw_slot_pair_spiral(rec, (*(u16 *)(obj + 0x56) + 0x800) & 0xFFF, ent->step); /* PS1-layout */
             nv = ent->step + 1;
             ent->step = nv;
             if (nv >= 0x19) {
@@ -3676,7 +3676,7 @@ static __inline__ void Stg_famport_vector_packet(u32 *packet, const SVECTOR *pos
 /* Spawns two effect packets (func_8002D464) on a circle around rec's position at f1C/f20: the radius and the angle grow
  * with step, the second point lies at another angle on the same circle, and the first rises in an arc while step < 0x11.
  * Word 6 of each packet is the D_801124B0 entry for f0D less step * 2. */
-void func_8010B29C(void *record, s32 angle, s8 step_arg) {
+void Stg_draw_slot_pair_spiral(void *record, s32 angle, s8 step_arg) {
     StgRec *rec = (StgRec *)record;
     s32 step = step_arg;
     s32 k = step * 15;
@@ -3702,7 +3702,7 @@ void func_8010B29C(void *record, s32 angle, s8 step_arg) {
     Stg_famport_vector_packet(packet, &position, Stg_packet_table_value(rec->f0D) - (u32)(step * 2));
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_8010B29C);
+INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", Stg_draw_slot_pair_spiral);
 #endif
 
 extern u32 D_801124D8[];
@@ -3718,12 +3718,12 @@ typedef struct {
     s8 step;        /* 0x01 */
 } Stg115570Slot;
 PS1_LAYOUT(Stg115570Slot, 2);
-void func_8010B6E8(StgRec *, s32, s8);
+void Stg_draw_slot_pair_spread(StgRec *, s32, s8);
 /* t = func_80036294(f0C). When mask 0x01 of t's first byte is clear, f08++ and return.
  * Otherwise f0F++ while (s8)f0F < 0x40; the halfwords at +0x1C, +0x1E, +0x20 take t's pos.x,
  * pos.y, pos.z, then +0x1C and +0x20 gain rsin / rcos(rot.y & 0xFFF) * 0x1F4 >> 12 and +0x1E
  * loses 0x60. For each of six 2-byte entries at +0x28, when mask 0x01 of its flags is set it
- * calls func_8010B6E8(rec, rot.y & 0xFFF, step) and increments step (back to 0 at 0xD), else
+ * calls Stg_draw_slot_pair_spread(rec, rot.y & 0xFFF, step) and increments step (back to 0 at 0xD), else
  * sets that mask when i < (f0F >> 1). */
 void func_8010B544(StgRec *rec) {
     StgMove *t;
@@ -3751,7 +3751,7 @@ void func_8010B544(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0x1E) -= 0x60; /* PS1-layout */
     do {
         if (base[i].flags & 1) {
-            func_8010B6E8(rec, (u16)t->rot.y & 0xFFF, base[i].step);
+            Stg_draw_slot_pair_spread(rec, (u16)t->rot.y & 0xFFF, base[i].step);
             base[i].step += 1;
             if (base[i].step >= 0xD) {
                 base[i].step = 0;
@@ -3765,7 +3765,7 @@ void func_8010B544(StgRec *rec) {
 
 /* Emit two packets for the effect; the untouched assembly stack halfword is unspecified. */
 #ifdef NON_MATCHING
-void func_8010B6E8(StgRec *rec, s32 angle, s8 steps) {
+void Stg_draw_slot_pair_spread(StgRec *rec, s32 angle, s8 steps) {
     s32 step = steps;
     s32 ang = (s16)angle;
     s32 a = ((u32)angle + 0x400u) & 0xFFF;
@@ -3790,7 +3790,7 @@ void func_8010B6E8(StgRec *rec, s32 angle, s8 steps) {
     Stg_famport_vector_packet(packet, &position, 0x80 - step * 4);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_8010B6E8);
+INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", Stg_draw_slot_pair_spread);
 #endif
 
 extern u32 D_801124E4[];

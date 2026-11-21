@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and packet words derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8010B6E8` of the st0d overlay (src/ovl/st0d/text_8010A110.c; the C symbol of the PC build is st0d__func_8010B6E8): two
+/* Equivalence test of the FUNCTIONAL `Stg_draw_slot_pair_spread` of the st0d overlay (src/ovl/st0d/text_8010A110.c; the C symbol of the PC build is st0d__Stg_draw_slot_pair_spread): two
  * 9-word packets taken from the primitive allocator func_8002D464 and filled from a record (halfwords x, y, z at +0x1C, +0x1E, +0x20), an angle and a signed step. The
- * expectation comes from the original asm, read instruction by instruction (func_8010B6E8.s of the matching build's split, 660 bytes). With step the signed byte of the
+ * expectation comes from the original asm, read instruction by instruction (Stg_draw_slot_pair_spread.s of the matching build's split, 660 bytes). With step the signed byte of the
  * third argument, s = (s16)angle, a = (angle + 0x400) & 0xFFF, b = (a - 0x800) & 0xFFF, the stack vector (halfwords x at sp+0x10, y at +0x12, z at +0x14; sp+0x16 is never
  * written):
  *   - y = (u16)f1E + 4 * step; for the first packet c = a, for the second c = b:
@@ -31,7 +31,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st0d__func_8010B6E8(StgRec *rec, s32 ang, s8 step);
+void st0d__Stg_draw_slot_pair_spread(StgRec *rec, s32 ang, s8 step);
 
 
 #define COUNT_OFF 0x000988FCu /* D_800988FC: the allocator's count */
@@ -122,33 +122,33 @@ static int run_case(const char *what, u32 seed, u32 count, u32 k, s32 ang, s32 s
     memcpy(exp_scr, keep_scr, PS1_SCRATCH_SIZE);
     sp_model(exp_ram, exp_scr, off, ang, step, 0);
 
-    st0d__func_8010B6E8((StgRec *)(ps1ram + off), ang, (s8)step);
+    st0d__Stg_draw_slot_pair_spread((StgRec *)(ps1ram + off), ang, (s8)step);
 
     mask_pad(ps1ram, prim0);
     mask_pad(exp_ram, prim0);
     if (memcmp(ps1ram, exp_ram, PS1_RAM_SIZE) != 0) {
         for (j = 0; j < PS1_RAM_SIZE; j++)
             if (ps1ram[j] != exp_ram[j]) {
-                fprintf(stderr, "st0d func_8010B6E8 (%s, seed %u, step %d, ang %d): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, seed, (s8)step, ang, j, ps1ram[j], exp_ram[j]);
+                fprintf(stderr, "st0d Stg_draw_slot_pair_spread (%s, seed %u, step %d, ang %d): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, seed, (s8)step, ang, j, ps1ram[j], exp_ram[j]);
                 break;
             }
         ok = 0;
     }
     if (memcmp(exp_scr, g_scratch, PS1_SCRATCH_SIZE) != 0) {
-        fprintf(stderr, "st0d func_8010B6E8 (%s): a scratchpad difference\n", what);
+        fprintf(stderr, "st0d Stg_draw_slot_pair_spread (%s): a scratchpad difference\n", what);
         ok = 0;
     }
 
     /* (1) by construction, on the C's result */
     if (rd32(ps1ram + COUNT_OFF) != count + 2 || rd32(g_scratch + CUR_OFF) != prim0 + 2 * PKT) {
-        fprintf(stderr, "st0d func_8010B6E8 (%s): by construction: count %u cursor %08X\n", what, rd32(ps1ram + COUNT_OFF), rd32(g_scratch + CUR_OFF));
+        fprintf(stderr, "st0d Stg_draw_slot_pair_spread (%s): by construction: count %u cursor %08X\n", what, rd32(ps1ram + COUNT_OFF), rd32(g_scratch + CUR_OFF));
         ok = 0;
     }
     for (j = 0; j < 2; j++) {
         u8 *p = ps1ram + PRIM_OFF + j * PKT;
 
         if (rd32(ps1ram + LIST_OFF + 4 * (count + j)) != prim0 + j * PKT || rd32(p + 4) != 0x2EF0A0A0u || rd32(p + 0x24) != 0x5F9Fu) { /* PS1-layout */
-            fprintf(stderr, "st0d func_8010B6E8 (%s): by construction: packet %u\n", what, j);
+            fprintf(stderr, "st0d Stg_draw_slot_pair_spread (%s): by construction: packet %u\n", what, j);
             ok = 0;
         }
     }
@@ -165,7 +165,7 @@ static int run_case(const char *what, u32 seed, u32 count, u32 k, s32 ang, s32 s
     return ok;
 }
 
-void functest_st0d_func_8010B6E8(void) {
+void functest_st0d_Stg_draw_slot_pair_spread(void) {
     static const s32 special[] = {0, 1, -1, 2, 127, -128, -16, 8, 0x40, 0x10, 0x11};
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
@@ -192,7 +192,7 @@ void functest_st0d_func_8010B6E8(void) {
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st0d func_8010B6E8: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st0d Stg_draw_slot_pair_spread: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
