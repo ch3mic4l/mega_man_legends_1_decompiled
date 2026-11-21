@@ -3280,6 +3280,10 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `main 0x80097CFC` | `Actor_pose_scale` (was `D_80097CFC`) | data | `Actor_bone_pose_build` applies the shifted value to all three axes of each stored bone matrix. `Actor_anim_select` and `Actor_pose_build` fixtures seed the same scalar. |
 | `st00 0x801053B8` | `Stg_slot_approach_state` (was `func_801053B8`) | func | m7-stgsingle4 r1: behaviour from the st00 state table at `D_8011BF2C` and the C body: runs timed approach and exit movement, checks the player angle windows to choose a repeat count, and sets the group completion flag. |
 | `st00 0x80102058` | `Stg_ruin_scene_handoff` | func | behaviour: the `TitleCtl` step loads CD request `0x20000001`, runs the `D_8011BB3C` callbacks and restores player life before writing area 4 to the request block and issuing cue `0x606`. See the stage-0 route and life-reset call in `docs/pc-playthrough.md`. |
+| `st01 0x8010049C` | `Stg_title_handoff_step` | func | behaviour: stage-1 `TitleCtl` waits for player and CD, runs the `D_80100F7C` callbacks, then passes `func_80013420` to `func_80012F78`. Stage 1 is the title in `docs/pc-playthrough.md`, milestone 1. |
+| `st01 0x801006A8` | `Stg_title_sprite_slide` | func | behaviour: `D_80100F8C[1]` moves the title sprite left and down on separate countdowns, then left offscreen before requesting its release. |
+| `st01 0x80100920` | `Stg_title_picture_scroll` | func | behaviour: `D_80101094[1]` draws 176 textured strips with greyscale ramps at the ends, advances their source depth every three frames and retires the record at depth `0x400`. |
+| `st01 0x80100A70` | `Stg_title_draw_strip` (proposed) | func | behaviour: emits one textured strip for `Stg_title_picture_scroll` and links it into display-buffer entry `0x78`. The inherited wide store through `r0` must be resolved before the symbol can move. |
 
 ## Per-task naming notes
 

@@ -1,2 +1,5 @@
 // Game symbols for overlay st01. Format: name = 0x8XXXXXXX; // type:func size:0x..
 Stg_entry_setup = 0x80100098; // type:func
+Stg_title_handoff_step = 0x8010049C; // type:func
+Stg_title_sprite_slide = 0x801006A8; // type:func
+Stg_title_picture_scroll = 0x80100920; // type:func
