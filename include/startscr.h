@@ -9,7 +9,7 @@
 extern u32 D_80098934[]; /* address of the display buffer; extent unknown, incomplete array preserves absolute addressing */
 extern u8 D_800B5600[];  /* the three scenario-flag list bytes D_800B5600..D_800B5602 */
 extern u8 D_800B5320[];  /* the mode byte */
-extern s32 D_80098A58;   /* the message-window flags (bit 30: a window has an answer); a scalar, [] elsewhere in main: with the [] form func_8005ECE0's unit (-G0) hoists the address into a register and a function of game_800485E4.c schedules differently */
+extern s32 D_80098A58;   /* the message-window flags (bit 30: a window has an answer); a scalar, [] elsewhere in main: with the [] form Start_select_main_step's unit (-G0) hoists the address into a register and a function of game_800485E4.c schedules differently */
 extern u16 D_800C0C2A[]; /* inside Game_work (the pad halfword); [] keeps lui addressing (outside the gp window) */
 extern s32 D_800C1B2C[]; /* inside Game_work (+0x1C) */
 extern s8 D_800C1B10[];  /* Game_work: the state byte; viewed as bytes (u8 *) or a record where needed */

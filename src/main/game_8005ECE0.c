@@ -36,38 +36,38 @@ PS1_LAYOUT(GAME_WORK_START, 0x7D);
 
 extern u32 D_80098B30; /* the pad word of the START screen's choices (bits 0x10000, 0x40000, 0x80000 are tested; the low byte is the choice the third step stores) */
 
-/* The second step of the START screen's main state 4 step 2 (entry 1 of D_8008DBB0; the state word 1 the first step sets): draws the status strip (func_80061E0C), then chooses the next
- * step by what the player does and stores it in the state word, or leaves the word as it is (the answer is 0 in every case: no step is added). When a message window has an answer
- * (D_80098A58 bit 30) the answer in the low byte picks the step: 0 to 4 give 2 to 6 and 5 gives 8, any other leaves the state; with no answer waiting, button bit 0 of the pad halfword
- * D_800C0C2A gives 7 and else button bit 3 gives 8. The screen is not identified, so the name stays. */
-s32 func_8005ECE0(u32 *state_word) {
-    s32 next;
-    s32 flags;
+/* START step 1 draws the status strip and selects the next screen
+ * from the message answer. With no answer pending, Select opens the
+ * title-return confirmation and Start closes the menu. Returns zero
+ * because it writes the next step directly. */
+s32 Start_select_main_step(u32 *state_word) {
+    s32 next_step;
+    s32 message_flags;
 
     func_80061E0C();
-    flags = D_80098A58;
-    if (flags & 0x40000000) {
-        switch (flags & 0xFF) {
-        case 0: next = 2; break;
-        case 1: next = 3; break;
-        case 2: next = 4; break;
-        case 3: next = 5; break;
-        case 4: next = 6; break;
-        case 5: next = 8; break;
+    message_flags = D_80098A58;
+    if (message_flags & 0x40000000) {
+        switch (message_flags & 0xFF) {
+        case 0: next_step = 2; break;
+        case 1: next_step = 3; break;
+        case 2: next_step = 4; break;
+        case 3: next_step = 5; break;
+        case 4: next_step = 6; break;
+        case 5: next_step = 8; break;
         default: return 0;
         }
     } else {
-        u32 pad = D_800C0C2A[0];
+        u32 pressed = D_800C0C2A[0];
 
-        if (pad & 1) {
-            next = 7;
-        } else if (pad & 8) {
-            next = 8;
+        if (pressed & 1) {
+            next_step = 7;
+        } else if (pressed & 8) {
+            next_step = 8;
         } else {
             return 0;
         }
     }
-    *state_word = next;
+    *state_word = next_step;
     return 0;
 }
 

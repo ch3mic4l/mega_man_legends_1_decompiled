@@ -255,7 +255,7 @@ void functest_func_8002C0C4(void);
 void functest_Stg_model_draw_sequential_colours(void);
 void functest_Moji_draw_DD_list_cursor(void);
 void functest_func_8006430C(void);
-void functest_func_8005ECE0(void);
+void functest_Start_select_main_step(void);
 void functest_Camera_start_player(void);
 void functest_Camera_move_start(void);
 void functest_main_func_80035508(void);

@@ -346,7 +346,7 @@ static const struct {
     {"Stg_model_draw_sequential_colours", functest_Stg_model_draw_sequential_colours},
     {"Moji_draw_DD_list_cursor", functest_Moji_draw_DD_list_cursor},
     {"func_8006430C", functest_func_8006430C},
-    {"func_8005ECE0", functest_func_8005ECE0},
+    {"Start_select_main_step", functest_Start_select_main_step},
     {"Camera_start_player", functest_Camera_start_player},
     {"Camera_move_start", functest_Camera_move_start},
     {"main_func_80035508", functest_main_func_80035508},
