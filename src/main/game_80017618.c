@@ -1625,7 +1625,7 @@ s32 func_8001A0A8(s32 slot_index) {
             playing = SsIsEos(D_80098AF8[slot_index * 4], D_80098AFC[slot_index * 8]);
         }
     }
-    return (s16)playing;
+    return playing;
 }
 
 extern u8 D_80098AFD[]; /* the sequence-state byte of each 8-byte slot: reached through its own symbol */
