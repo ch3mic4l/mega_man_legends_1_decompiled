@@ -1201,6 +1201,9 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle8 r1: st08/text_8010B248.c 8010C784 thrown trial object step and its PC fixture | in progress |
 | farmhits (lane1) | m7-stgsingle8 r1: st0b/text.c 80101070 Lake Jyun entry request and its declarations | in progress |
 | farmhits (lane1) | m7-stgsingle8 r1: correct three stale stgsingle6 references in game_800485E4.c, ps1ops.h and docs/naming.md | in progress |
+| farmhits (lane1) | m7-stgsingle8 r1: st06/text_80117290.c 801197D0, 80119C8C and 8011EA08 slot group and path steps, naming only | in progress |
+| farmhits (lane1) | m7-stgsingle8 r1: st05/text_801060D4.c 801079D0 title scenario selection, naming only | in progress |
+| farmhits (lane1) | m7-stgsingle8 r1: st0b/text_80101270.c 80106278 facing-triggered child spawn, naming only | in progress |
 
 ## Coordination point: `game_80037534.c`
 
