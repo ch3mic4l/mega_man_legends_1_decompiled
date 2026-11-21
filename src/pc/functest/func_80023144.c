@@ -9,7 +9,7 @@
  *   - per record (pointer walk, eleven of them), bit 0 of the byte at +0: the words +4/+8 copied to +0x10/+0x14 and the word +0xC to +0x18 (an
  *     unaligned copy, lwl/lwr); the byte at +1 set: +4 += h20 << 8, +8 += h22 << 8; clear: +4 from the scroll formula (the halfwords +0x1C,
  *     +0x20, +0x24, D_800A3A12, D_80098970, D_80098A78) and +8 = (h1E << 16) - ((D_800A3A10 * 0xF0 / 13 - D_800A39A4) << 11), D_800A3A10 taken
- *     as a signed angle below 0x800 and minus 0x1000 from there; then func_8002366C wraps them (into [0, h24 << 21) when the byte at +1 is set,
+ *     as a signed angle below 0x800 and minus 0x1000 from there; then Title_wrap_background_scroll wraps them (into [0, h24 << 21) when the byte at +1 is set,
  *     into [0, h26 << 21) always) and copies their high halves to +0xC/+0xE;
  *   - bit 1 of the byte at +0 (read again): at the cursor a DR_MODE (tag len 2, the word h2A | byte +0x31 << 5 | 0xE1000000, a zero word; 0x14 bytes
  *     taken), then the tiles from the row (h0E >> 5, rounded to zero) and column (h0C >> 5) the scroll halfwords give, x from -(h0C mod 32) to
@@ -24,7 +24,7 @@
  * results are written out by hand (the tile grid of a resting background, the wrap of a moving one, the scroll step of a known scene).
  * The model never calls the C. Synthetic data in `ps1ram` at the data symbols' offsets; the records draw into a buffer, tables and an
  * ordering table placed in free RAM. Sizes stay in 1..16 (h24 = 0 would divide by zero, as in the asm, and a size of 1,024 or more would
- * make func_8002366C's wrap bound negative: the game's records do neither). */
+ * make Title_wrap_background_scroll's wrap bound negative: the game's records do neither). */
 #include "functest.h"
 
 #include "clock.h"
@@ -111,7 +111,7 @@ static s32 mulhi(s32 a, s32 b) {
     return (s32)(((long long)a * (long long)b) >> 32);
 }
 
-/* func_8002366C, from its asm: the wrap of +4 (only with the byte at +1 set) and +8, then the high halves to +0xC/+0xE */
+/* Title_wrap_background_scroll, from its asm: the wrap of +4 (only with the byte at +1 set) and +8, then the high halves to +0xC/+0xE */
 static void wrap_model(u8 *m, u32 rec) {
     s32 lim, w;
 

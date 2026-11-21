@@ -1147,12 +1147,12 @@ typedef struct {
     s16 x, y;
 } TitleXY;
 
-/* Loads the eleven title-background records of D_800BBA90 from tables, skipping NULL entries.
- * Returns at once when D_800C356C[0] is -1 and D_800C4C48[0] is nonzero; when D_800C356C[0] is
- * not -1 it first clears D_80098970[0] and D_80098A78[0]. */
+/* Load up to eleven title-background layer records. Zero table entries
+ * leave the corresponding records alone. The stage fields can suppress
+ * the load or require the two background state words to be cleared. */
 void func_80022FD4(u32 *tables) {
-    TitleRec *rec;
-    s32 i;
+    TitleRec *layer;
+    s32 layer_index;
 
     if (D_800C356C[0] == -1) {
         if (D_800C4C48[0] != 0) {
@@ -1162,38 +1162,38 @@ void func_80022FD4(u32 *tables) {
         D_80098970[0] = 0;
         D_80098A78[0] = 0;
     }
-    rec = (TitleRec *)D_800BBA90;
+    layer = (TitleRec *)D_800BBA90;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x54)) = PS1_A(tables);
-    for (i = 0; i < 11; i++, rec++) {
-        u16 *src = PS1_P(u16, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x54)))[i]);
+    for (layer_index = 0; layer_index < 11; layer_index++, layer++) {
+        u16 *layer_data = PS1_P(u16, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x54)))[layer_index]);
 
-        if (src == NULL) {
+        if (layer_data == NULL) {
             continue;
         }
-        rec->h0 = *src++;
-        rec->h24 = *src++;
-        rec->h26 = *src++;
-        rec->h2A = *src++;
-        rec->h28 = *src++;
-        rec->h20 = *src++;
-        rec->h22 = 0;
-        rec->h1C = *src++;
-        rec->h1E = *src++;
-        rec->h2C = *src++;
-        rec->h2E = *src++;
-        rec->h30 = *src;
-        src += 6;
-        rec->p34 = PS1_A(src);
-        if (((u8 *)rec)[1] != 0) { /* PS1-layout: the byte at +1 */
+        layer->h0 = *layer_data++;
+        layer->h24 = *layer_data++;
+        layer->h26 = *layer_data++;
+        layer->h2A = *layer_data++;
+        layer->h28 = *layer_data++;
+        layer->h20 = *layer_data++;
+        layer->h22 = 0;
+        layer->h1C = *layer_data++;
+        layer->h1E = *layer_data++;
+        layer->h2C = *layer_data++;
+        layer->h2E = *layer_data++;
+        layer->h30 = *layer_data;
+        layer_data += 6;
+        layer->p34 = PS1_A(layer_data);
+        if (((u8 *)layer)[1] != 0) { /* PS1-layout: the byte at +1 */
             s32 x, y;
 
-            *(TitleXY *)&rec->h18 = *(TitleXY *)&rec->h1C;
-            *(TitleXY *)&rec->wC = *(TitleXY *)&rec->h18;
-            /* formlint: caching rec->h1C in a local differs in 10 lines (368 -> 384 B) */
-            x = (u32)(s32)(s16)rec->h1C << 16;
-            y = (u32)(s32)(s16)rec->h1E << 16;
-            rec->w4 = rec->w10 = x;
-            rec->w8 = rec->w14 = y;
+            *(TitleXY *)&layer->h18 = *(TitleXY *)&layer->h1C;
+            *(TitleXY *)&layer->wC = *(TitleXY *)&layer->h18;
+            /* formlint: caching layer->h1C in a local differs in 10 lines (368 -> 384 B) */
+            x = (u32)(s32)(s16)layer->h1C << 16;
+            y = (u32)(s32)(s16)layer->h1E << 16;
+            layer->w4 = layer->w10 = x;
+            layer->w8 = layer->w14 = y;
         }
     }
 }
@@ -1208,13 +1208,13 @@ void func_80022FD4(u32 *tables) {
 extern s32 D_800A39F0[], D_800A3A00[], D_800D9BD8[]; /* D_800A39F0/D_800A3A00: two 16-byte blocks (words 0 and 2 used here) */
 s32 SquareRoot0(s32 x);
 s32 ratan2(s32 y, s32 x);
-void func_8002366C(u8 *bg);
+void Title_wrap_background_scroll(u8 *bg);
 
 /* The title screen's scrolling backgrounds, unless D_80098824 is set: times the frame (D_800D9BD8 = VSync(1)) and moves D_80098A78 by the speed
  * between the two position blocks (their x/z difference, its length by the library's square root plus one Newton step, times the sine of the
  * heading difference, over 24). Then, for each of the eleven 0x38-byte records of D_800BBA90: with bit 0 set it advances the scroll words at +4/+8
  * (from the record's own steps at +0x20/+0x22 when the byte at +1 is set, else from D_80098A78, D_80098970 and the camera halfwords) and wraps them
- * with func_8002366C; with bit 1 set it draws the 32x32 tiles covering the 320x240 screen (a DR_MODE and one SPRT per tile, 0x14 bytes each, the tile
+ * with Title_wrap_background_scroll; with bit 1 set it draws the 32x32 tiles covering the 320x240 screen (a DR_MODE and one SPRT per tile, 0x14 bytes each, the tile
  * index from the table at +0x34, rows of h24 columns, the first column and row from the scroll halfwords at +0xC/+0xE) and links the chain into
  * the display buffer's ordering-table slot given by the byte at +0x2F. */
 /* the camera block's fields, all reached from D_800A39F0 as the asm does (PS1-layout: +0x22 is D_800A3A12, +0x20 the halfword before it,
@@ -1267,7 +1267,7 @@ void func_80023144(void) {
                 rec->w4 += (u32)REC_S16(0x20) << 8;
                 rec->w8 += (u32)REC_S16(0x22) << 8;
             }
-            func_8002366C((u8 *)rec);
+            Title_wrap_background_scroll((u8 *)rec);
         }
         if (REC_U8(0) & 2) { /* PS1-layout: the flag byte */
             DR_MODE *mode = (DR_MODE *)pp;
@@ -1330,32 +1330,33 @@ void func_80023144(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80023144);
 #endif
 
-/* Wraps a scrolling background's two 32-bit coordinates (at +4 and +8) into [0, size << 21), the sizes being the halfwords at +0x24 and
- * +0x26 (the first is only wrapped while the byte at +1 is set), then copies the halfwords at +6 and +0xA to +0xC and +0xE. */
-void func_8002366C(u8 *bg) {
-    s32 lim;
-    s32 a, b;
+/* Wrap the layer's scroll words by its width and height. The layer flag
+ * gates the horizontal wrap. Copy the upper halfwords to the integer
+ * positions consumed by the title draw loops. */
+void Title_wrap_background_scroll(u8 *bg) {
+    s32 limit;
+    s32 scroll_x, scroll_y;
 
     if (bg[1] != 0) { /* PS1-layout */
-        lim = *(s16 *)(bg + 0x24) << 21; /* PS1-layout */
-        while (*(s32 *)(bg + 4) >= lim) { /* PS1-layout */
-            *(s32 *)(bg + 4) -= lim; /* PS1-layout */
+        limit = (s32)((u32)*(s16 *)(bg + 0x24) << 21); /* PS1-layout */
+        while (*(s32 *)(bg + 4) >= limit) { /* PS1-layout */
+            *(s32 *)(bg + 4) -= limit; /* PS1-layout */
         }
         while (*(s32 *)(bg + 4) < 0) { /* PS1-layout */
-            *(s32 *)(bg + 4) += lim; /* PS1-layout */
+            *(s32 *)(bg + 4) += limit; /* PS1-layout */
         }
     }
-    lim = *(s16 *)(bg + 0x26) << 21; /* PS1-layout */
-    while (*(s32 *)(bg + 8) >= lim) { /* PS1-layout */
-        *(s32 *)(bg + 8) -= lim; /* PS1-layout */
+    limit = (s32)((u32)*(s16 *)(bg + 0x26) << 21); /* PS1-layout */
+    while (*(s32 *)(bg + 8) >= limit) { /* PS1-layout */
+        *(s32 *)(bg + 8) -= limit; /* PS1-layout */
     }
     while (*(s32 *)(bg + 8) < 0) { /* PS1-layout */
-        *(s32 *)(bg + 8) += lim; /* PS1-layout */
+        *(s32 *)(bg + 8) += limit; /* PS1-layout */
     }
-    a = *(s16 *)(bg + 6); /* PS1-layout */
-    b = *(s16 *)(bg + 0xA); /* PS1-layout */
-    *(s16 *)(bg + 0xC) = a; /* PS1-layout */
-    *(s16 *)(bg + 0xE) = b; /* PS1-layout */
+    scroll_x = *(s16 *)(bg + 6); /* PS1-layout */
+    scroll_y = *(s16 *)(bg + 0xA); /* PS1-layout */
+    *(s16 *)(bg + 0xC) = scroll_x; /* PS1-layout */
+    *(s16 *)(bg + 0xE) = scroll_y; /* PS1-layout */
 }
 
 extern u16 D_800C0DE6[];

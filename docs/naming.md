@@ -599,6 +599,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x8002366C` | `Title_wrap_background_scroll` (was `func_8002366C`) | func | After updating the title background scroll words, `func_80023144` calls this to wrap them by the layer extents and store the integer positions used by the draw loops. |
 | `main 0x80026A78` | `Model_draw_block_mode3` (was `func_80026A78`) | func | Linked `D_80089890` entries 12, 13 and 15; walks a packed model block through `Model_draw_entry_mode3`. Its unused depth argument is supplied through the same ModelFn dispatch as the other modes. |
 | `main 0x80025874` | `Model_draw_block_mode2` (was `func_80025874`) | func | Linked `D_80089890` entries 8, 9 and 11; walks a packed model block through `Model_draw_entry_mode2` after loading its three scratchpad words. |
 | `main 0x80024E94` | `Model_draw_block_mode1` (was `func_80024E94`) | func | Linked `D_80089890` entries 4, 5 and 7 and a direct call from `Scene_view_draw`; loads the scratchpad prefix and draws each pair through `Model_draw_entry_mode1`. |

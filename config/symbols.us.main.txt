@@ -818,3 +818,4 @@ Model_draw_block_mode0 = 0x80023E1C; // type:func
 Model_draw_block_mode1 = 0x80024E94; // type:func
 Model_draw_block_mode2 = 0x80025874; // type:func
 Model_draw_block_mode3 = 0x80026A78; // type:func
+Title_wrap_background_scroll = 0x8002366C; // type:func
