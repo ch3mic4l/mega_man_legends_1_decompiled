@@ -117,7 +117,7 @@ s32 func_8002FE74(u32 arg0);
 extern s32 D_8010AFBC;
 extern u32 D_80111D98[];
 extern u32 D_8010C73C[];
-void func_8010215C(ObjHdr *h);
+void Stg_near_actor_run(ObjHdr *h);
 void func_80102514(StgRec *arg0);
 extern u32 D_8010C76C[];
 void Stg_idle_run(StgRec *arg0);

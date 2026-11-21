@@ -112,3 +112,4 @@ Stg_distance_3s16 = 0x80118D74; // type:func
 Stg_anim_run = 0x8012D4DC; // type:func
 Stg_anim_update = 0x8012D5B4; // type:func
 Stg_anim_advance = 0x8012D810; // type:func
+Stg_near_actor_run = 0x8010D400; // type:func

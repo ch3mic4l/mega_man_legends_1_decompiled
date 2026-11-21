@@ -64,3 +64,4 @@ Stg_idle_anim_wait = 0x801080E4; // type:func
 Stg_anim_run = 0x801133B4; // type:func
 Stg_anim_update = 0x8011348C; // type:func
 Stg_anim_advance = 0x801136E8; // type:func
+Stg_near_actor_run = 0x80107B84; // type:func

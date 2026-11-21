@@ -180,7 +180,7 @@ void func_80107130(StgRec *arg0, s32 *arg1);
 void func_801071A0(StgRec *arg0, s32 *arg1);
 void func_80107298(StgRec *arg0, s32 *arg1);
 extern u32 D_8011B170[];
-void func_801072A0(ObjHdr *arg0);
+void Stg_near_actor_run(ObjHdr *arg0);
 void func_80107658(StgRec *arg0);
 extern u32 D_8011B1A0[];
 void Stg_idle_run(StgRec *arg0);

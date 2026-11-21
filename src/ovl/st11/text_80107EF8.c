@@ -45,7 +45,7 @@ void func_801004D0(StgRec *arg0);
 void func_80100524(StgRec *arg0);
 void func_80100A50(u8 *arg0);
 extern u32 D_8010A1BC[];
-void func_801015F4(ObjHdr *arg0);
+void Stg_near_actor_run(ObjHdr *arg0);
 void func_801019AC(StgRec *arg0);
 extern u32 D_8010A1EC[];
 void Stg_idle_run(StgRec *arg0);

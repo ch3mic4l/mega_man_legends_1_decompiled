@@ -174,7 +174,7 @@ void func_80103FE4(ObjHdr *arg0);
 void func_801043B8(u8 *arg0);
 void func_801043D8(StgRec *arg0);
 extern u32 D_80115EF0[];
-void func_80104A18(ObjHdr *arg0);
+void Stg_near_actor_run(ObjHdr *arg0);
 void func_80104DD0(StgRec *arg0);
 extern u32 D_80115F20[];
 void Stg_idle_run(StgRec *arg0);

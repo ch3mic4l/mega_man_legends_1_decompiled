@@ -65,7 +65,7 @@ extern u8 D_801058D8[];
 void func_80100D2C(s32 *h);
 s32 Stg_flag_1FF_set(s32 *h);
 extern u32 D_80105EBC[];
-void func_80100F74(ObjHdr *hdr);
+void Stg_near_actor_run(ObjHdr *hdr);
 void func_8010132C(StgRec *rec);
 extern u32 D_80105EEC[];
 void Stg_idle_run(StgRec *obj);

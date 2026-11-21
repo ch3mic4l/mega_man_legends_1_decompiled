@@ -589,8 +589,9 @@ s32 Stg_flag_1FF_set(s32 *h) {
 
 extern u32 D_80105EBC[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80105EBC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80100F74(ObjHdr *hdr) {
+/* The per-frame step of the record whose state table starts Stg_near_actor_init: runs the handler by f08.
+ * Runs the state handler of a stage record: calls the function that the table D_80105EBC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void Stg_near_actor_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80105EBC[obj->f08])(obj);
 }
