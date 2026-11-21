@@ -357,7 +357,7 @@ extern u32 D_801312DC[];
 void Stg_near_mode5_run(StgRec *arg0);
 void Stg_near_mode5_face_begin(StgRec *arg0);
 void Stg_near_mode5_face_track(StgRec *arg0);
-void func_8010F26C(StgRec *arg0);
+void Stg_near_mode5_face_end(StgRec *arg0);
 extern u32 D_801312E8[];
 void Stg_near_mode6_run(StgRec *arg0);
 void func_8010F36C(StgRec *arg0);

@@ -1129,13 +1129,13 @@ void Stg_near_mode5_face_track(StgRec *obj) {
 }
 
 /*
- * Last sub-state (sub.cnt 3) of a stage object's "turn to face the player" routine (two identical copies per stage
- * overlay): turns the heading f56 back toward the heading saved in sub.f4 by at most sub.f6 per call (func_80031D5C gives
+ * State 2 of near-actor mode 5: the same code as Stg_near_mode4_face_end.
+ * Last sub-state (sub.cnt 2 in mode 5) of a stage object's "turn to face the player" routine (the mode 5 copy; the mode 4 copy is identical code): turns the heading f56 back toward the heading saved in sub.f4 by at most sub.f6 per call (func_80031D5C gives
  * the limited signed turn). When that turn is 0, or bit 7 of f0D is set, or the stage's own predicate on the object (it
  * looks at sub.f2 and the state byte) says so, the routine ends: fAC gets the animation byte saved in sub.f2, bit 1 of
  * sub.flags is set and f09 = f0D & 7. Otherwise f56 is turned by the delta (modulo 0x1000). Returns nothing.
  */
-void func_80104350(StgRec *obj) {
+void Stg_near_mode5_face_end(StgRec *obj) {
     StgSub *sub = &obj->sub;
     /* s16 kept: widening `delta` to s32 gives 3 differing lines (196 -> 192 B) (formlint) */
     s16 delta = func_80031D5C(sub->f4, obj->f56, sub->f6);

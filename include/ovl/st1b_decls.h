@@ -370,7 +370,7 @@ void Stg_near_mode4_face_end(StgRec *arg0);
 void Stg_near_mode5_run(StgRec *arg0);
 void Stg_near_mode5_face_begin(StgRec *arg0);
 void Stg_near_mode5_face_track(StgRec *arg0);
-void func_80104350(StgRec *arg0);
+void Stg_near_mode5_face_end(StgRec *arg0);
 void Stg_near_mode6_run(StgRec *arg0);
 void func_80104450(StgRec *arg0);
 void func_801045A4(StgRec *arg0);

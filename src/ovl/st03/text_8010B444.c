@@ -172,7 +172,7 @@ extern u32 D_8011701C[];
 void Stg_near_mode5_run(StgRec *obj);
 void Stg_near_mode5_face_begin(StgRec *obj);
 void Stg_near_mode5_face_track(StgRec *obj);
-void func_801099F0(StgRec *obj);
+void Stg_near_mode5_face_end(StgRec *obj);
 extern u32 D_80117028[];
 void Stg_near_mode6_run(StgRec *obj);
 void func_80109AF0(StgRec *rec);

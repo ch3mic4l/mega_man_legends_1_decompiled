@@ -125,7 +125,7 @@ extern u32 D_801060B0[];
 void Stg_near_mode5_run(StgRec *obj);
 void Stg_near_mode5_face_begin(StgRec *obj);
 void Stg_near_mode5_face_track(StgRec *obj);
-void func_80102DE0(StgRec *obj);
+void Stg_near_mode5_face_end(StgRec *obj);
 extern u32 D_801060BC[];
 void Stg_near_mode6_run(StgRec *obj);
 void func_80102EE0(StgRec *rec);
