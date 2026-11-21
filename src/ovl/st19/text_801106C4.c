@@ -429,38 +429,37 @@ void St19_finish_cd_scene_and_request_entry(StgRec *header) {
 
 void func_80111C6C(u8 *);
 
-/* When f10 is 0xEB: sets the saved position and fixed position of the PL_WORK, f448 = 0x80, f00 |=
- * 2. Then savedPos.x += 3 and savedFix.x = (s16 x) << 16. When f10 >= 0xEC and (f10 & 0xF) is 0
- * calls func_8001A050(0x90, &savedPos). Finally func_80111C6C(pl). */
-void func_801108C8(StgHdlRec *h) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    StgRec *rec = (StgRec *)h;
-    s16 camX; /* narrow: the asm stores the halfword before shifting it, an s32 local changes 1 line */
+/* Sets the player's saved pose at frame 0xEB, then slides it along X.
+ * While moving, plays sound 0x90 on 16-frame boundaries and advances the player script. */
+void St19_phase_00_cue_00_slide_player(StgHdlRec *header) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    StgRec *scene = (StgRec *)header;
+    s16 slide_x; /* narrow: the asm stores the halfword before shifting it, an s32 local changes 1 line */
     s32 frame;
-    /* reading f10 through a pointer keeps the original's second load; two plain rec->f10 reads share one load and the function is 8 bytes shorter */
-    s32 *frameP = &rec->f10;
+    /* reading f10 through a pointer keeps the original's second load; two plain scene->f10 reads share one load and the function is 8 bytes shorter */
+    s32 *frame_source = &scene->f10;
 
-    if (*frameP == 0xEB) {
-        pl->f448 = 0x80;
-        pl->savedPos.x = -0x1C2;
-        pl->savedPos.z = 0x64;
-        pl->savedFix.x = -0x01C20000;
-        pl->savedPos.y = 0;
-        pl->savedFix.y = 0;
-        pl->savedFix.z = 0x640000;
-        pl->savedRot.x = 0;
-        pl->savedRot.y = 0xC00;
-        pl->savedRot.z = 0;
-        pl->f00 |= 2;
+    if (*frame_source == 0xEB) {
+        player->f448 = 0x80;
+        player->savedPos.x = -0x1C2;
+        player->savedPos.z = 0x64;
+        player->savedFix.x = -0x01C20000;
+        player->savedPos.y = 0;
+        player->savedFix.y = 0;
+        player->savedFix.z = 0x640000;
+        player->savedRot.x = 0;
+        player->savedRot.y = 0xC00;
+        player->savedRot.z = 0;
+        player->f00 |= 2;
     }
-    camX = pl->savedPos.x + 3;
-    pl->savedPos.x = camX;
-    pl->savedFix.x = (u32)camX << 16;
-    frame = *frameP;
+    slide_x = player->savedPos.x + 3;
+    player->savedPos.x = slide_x;
+    player->savedFix.x = (u32)slide_x << 16;
+    frame = *frame_source;
     if (frame >= 0xEC && (frame & 0xF) == 0) {
         func_8001A050(0x90, &((PL_WORK *)D_800B51B0)->savedPos);
     }
-    func_80111C6C((u8 *)pl);
+    func_80111C6C((u8 *)player);
 }
 void func_80111C08(s32);
 
@@ -1487,24 +1486,23 @@ void func_801123F8(StgHdlRec *h) {
     Stg_script_cursors_advance();
 }
 
-/* When f10 is 0: the record at f28 gets f09 = 3 and state = 0, pl->f448 = 0x81. When f10 < 0xC
- * (signed): savedFix.x += 0xFFFD0000 and func_80030150(&savedFix, &savedPos). When f10 is 0xC:
- * func_80111E84(1) and f448 = 0x82. In every case Stg_script_cursors_advance. */
-void func_80112464(StgHdlRec *h) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    if (((StgRec *)h)->f10 == 0) {
-        StgRec *e = PS1_P(StgRec, ((StgRec *)h)->f28); /* one load of f28: two PS1_P reads load it twice and change 14 lines */
-        e->f09 = 3;
-        e->state = 0;
-        pl->f448 = 0x81;
+/* Sets linked actor mode 3, slides the player for the first 12 frames,
+ * then selects the next script and advances both cursors. */
+void St19_actor_cue_03_slide_player_and_select_script(StgHdlRec *header) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    if (((StgRec *)header)->f10 == 0) {
+        StgRec *actor = PS1_P(StgRec, ((StgRec *)header)->f28); /* one load of f28: two PS1_P reads load it twice and change 14 lines */
+        actor->f09 = 3;
+        actor->state = 0;
+        player->f448 = 0x81;
     }
-    if (((StgRec *)h)->f10 < 0xC) {
-        pl->savedFix.x += 0xFFFD0000;
-        func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
+    if (((StgRec *)header)->f10 < 0xC) {
+        player->savedFix.x += 0xFFFD0000;
+        func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
     }
-    if (((StgRec *)h)->f10 == 0xC) {
+    if (((StgRec *)header)->f10 == 0xC) {
         func_80111E84(1);
-        pl->f448 = 0x82;
+        player->f448 = 0x82;
     }
     Stg_script_cursors_advance();
 }
@@ -1539,46 +1537,44 @@ void func_80112544(StgHdlRec *h) {
 void func_80111E84(s32 a);
 void func_80111EC0(s32 a);
 
-/* When f10 is 0xA: func_80111E84(1) and func_80111EC0(0). On the record at f28: f10 = 0x19 gives
- * f09 = 8 and state = 0; 0xAA gives f09 = 8 and state = 2; 0xB6 sets f10C = 0x14 and
- * f118 = 0x15; 0xDC sets f10C = 5 and f118 = 8; 0x15E gives f09 = 8 and state = 3;
- * 0x1B8 gives f09 = 8 and state = 4. In every case Stg_script_cursors_advance. */
-void func_801125AC(StgHdlRec *h) {
-    StgRec *e;
+/* Sets the two script selectors and advances their cursors each frame.
+ * Applies the timed state and parameter changes to the linked actor. */
+void St19_actor_cue_06_advance_linked_actor_state(StgHdlRec *header) {
+    StgRec *actor;
 
-    if (((StgRec *)h)->f10 == 0xA) {
+    if (((StgRec *)header)->f10 == 0xA) {
         func_80111E84(1);
         func_80111EC0(0);
     }
-    if (((StgRec *)h)->f10 == 0x19) {
-        e = PS1_P(StgRec, ((StgRec *)h)->f28);
-        e->f09 = 8;
-        e->state = 0;
+    if (((StgRec *)header)->f10 == 0x19) {
+        actor = PS1_P(StgRec, ((StgRec *)header)->f28);
+        actor->f09 = 8;
+        actor->state = 0;
     }
-    if (((StgRec *)h)->f10 == 0xAA) {
-        e = PS1_P(StgRec, ((StgRec *)h)->f28);
-        e->f09 = 8;
-        e->state = 2;
+    if (((StgRec *)header)->f10 == 0xAA) {
+        actor = PS1_P(StgRec, ((StgRec *)header)->f28);
+        actor->f09 = 8;
+        actor->state = 2;
     }
-    if (((StgRec *)h)->f10 == 0xB6) {
-        e = PS1_P(StgRec, ((StgRec *)h)->f28);
-        e->f10C = 0x14;
-        e->f118 = 0x15;
+    if (((StgRec *)header)->f10 == 0xB6) {
+        actor = PS1_P(StgRec, ((StgRec *)header)->f28);
+        actor->f10C = 0x14;
+        actor->f118 = 0x15;
     }
-    if (((StgRec *)h)->f10 == 0xDC) {
-        e = PS1_P(StgRec, ((StgRec *)h)->f28);
-        e->f10C = 5;
-        e->f118 = 8;
+    if (((StgRec *)header)->f10 == 0xDC) {
+        actor = PS1_P(StgRec, ((StgRec *)header)->f28);
+        actor->f10C = 5;
+        actor->f118 = 8;
     }
-    if (((StgRec *)h)->f10 == 0x15E) {
-        e = PS1_P(StgRec, ((StgRec *)h)->f28);
-        e->f09 = 8;
-        e->state = 3;
+    if (((StgRec *)header)->f10 == 0x15E) {
+        actor = PS1_P(StgRec, ((StgRec *)header)->f28);
+        actor->f09 = 8;
+        actor->state = 3;
     }
-    if (((StgRec *)h)->f10 == 0x1B8) {
-        e = PS1_P(StgRec, ((StgRec *)h)->f28);
-        e->f09 = 8;
-        e->state = 4;
+    if (((StgRec *)header)->f10 == 0x1B8) {
+        actor = PS1_P(StgRec, ((StgRec *)header)->f28);
+        actor->f09 = 8;
+        actor->state = 4;
     }
     Stg_script_cursors_advance();
 }
@@ -1680,36 +1676,35 @@ void St19_actor_cue_09_set_linked_actor_states(StgHdlRec *header) {
     }
 }
 
-/* Switch on f10. Case 0: D_800B55F8 = 0x80. Case 1: func_80111E84(3) and func_80111EC0(0).
- * Case 0xA: func_80111E84(4). Case 0x28: func_80111EC0(4) and D_800B55F8 = 0x84. Case 0x190: the
- * records at f28, f2C, f30 get f09 = 0xF, 7, 3, each with state = 0. In every case Stg_script_cursors_advance. */
-void func_801128E8(StgHdlRec *h) {
-    StgRec *r;
+/* Selects the paired scripts and changes the player cue at scheduled frames.
+ * Sets the three linked actor states at frame 0x190. */
+void St19_actor_cue_0A_select_scripts_and_set_linked_actor_states(StgHdlRec *header) {
+    StgRec *actor;
 
-    if (((StgRec *)h)->f10 == 0) {
+    if (((StgRec *)header)->f10 == 0) {
         D_800B55F8 = 0x80;
     }
-    if (((StgRec *)h)->f10 == 1) {
+    if (((StgRec *)header)->f10 == 1) {
         func_80111E84(3);
         func_80111EC0(0);
     }
-    if (((StgRec *)h)->f10 == 0xA) {
+    if (((StgRec *)header)->f10 == 0xA) {
         func_80111E84(4);
     }
-    if (((StgRec *)h)->f10 == 0x28) {
+    if (((StgRec *)header)->f10 == 0x28) {
         func_80111EC0(4);
         D_800B55F8 = 0x84;
     }
-    if (((StgRec *)h)->f10 == 0x190) {
-        r = PS1_P(StgRec, ((StgRec *)h)->f28);
-        r->f09 = 0xF;
-        r->state = 0;
-        r = PS1_P(StgRec, ((StgRec *)h)->f2C);
-        r->f09 = 7;
-        r->state = 0;
-        r = PS1_P(StgRec, ((StgRec *)h)->f30);
-        r->f09 = 3;
-        r->state = 0;
+    if (((StgRec *)header)->f10 == 0x190) {
+        actor = PS1_P(StgRec, ((StgRec *)header)->f28);
+        actor->f09 = 0xF;
+        actor->state = 0;
+        actor = PS1_P(StgRec, ((StgRec *)header)->f2C);
+        actor->f09 = 7;
+        actor->state = 0;
+        actor = PS1_P(StgRec, ((StgRec *)header)->f30);
+        actor->f09 = 3;
+        actor->state = 0;
     }
     Stg_script_cursors_advance();
 }
@@ -1801,38 +1796,37 @@ void func_80112ADC(StgHdlRec *h) {
     }
 }
 
-/* Switch on f10. Case 0: the records at f28, f2C, f30 get f09 = 0x12, 0xB, 5, each with state = 0.
- * Case 0xA0: f28 state = 1, f2C state = 3. Case 0xB9: f28 state = 2, f2C state = 1. Case 0xC8: f30
- * state = 2. Case 0xE6: f30 f09 = 5 and state = 0. */
-void func_80112B04(StgHdlRec *h) {
-    StgRec *r;
+/* Starts the three linked actors in their opening modes.
+ * Updates their states at frames 0xA0, 0xB9, 0xC8 and 0xE6. */
+void St19_actor_cue_11_advance_three_linked_actors(StgHdlRec *header) {
+    StgRec *actor;
 
-    if (((StgRec *)h)->f10 == 0) {
-        r = PS1_P(StgRec, ((StgRec *)h)->f28);
-        r->f09 = 0x12;
-        r->state = 0;
-        r = PS1_P(StgRec, ((StgRec *)h)->f2C);
-        r->f09 = 0xB;
-        r->state = 0;
-        r = PS1_P(StgRec, ((StgRec *)h)->f30);
-        r->f09 = 5;
-        r->state = 0;
+    if (((StgRec *)header)->f10 == 0) {
+        actor = PS1_P(StgRec, ((StgRec *)header)->f28);
+        actor->f09 = 0x12;
+        actor->state = 0;
+        actor = PS1_P(StgRec, ((StgRec *)header)->f2C);
+        actor->f09 = 0xB;
+        actor->state = 0;
+        actor = PS1_P(StgRec, ((StgRec *)header)->f30);
+        actor->f09 = 5;
+        actor->state = 0;
     }
-    if (((StgRec *)h)->f10 == 0xA0) {
-        PS1_P(StgRec, ((StgRec *)h)->f28)->state = 1;
-        PS1_P(StgRec, ((StgRec *)h)->f2C)->state = 3;
+    if (((StgRec *)header)->f10 == 0xA0) {
+        PS1_P(StgRec, ((StgRec *)header)->f28)->state = 1;
+        PS1_P(StgRec, ((StgRec *)header)->f2C)->state = 3;
     }
-    if (((StgRec *)h)->f10 == 0xB9) {
-        PS1_P(StgRec, ((StgRec *)h)->f28)->state = 2;
-        PS1_P(StgRec, ((StgRec *)h)->f2C)->state = 1;
+    if (((StgRec *)header)->f10 == 0xB9) {
+        PS1_P(StgRec, ((StgRec *)header)->f28)->state = 2;
+        PS1_P(StgRec, ((StgRec *)header)->f2C)->state = 1;
     }
-    if (((StgRec *)h)->f10 == 0xC8) {
-        PS1_P(StgRec, ((StgRec *)h)->f30)->state = 2;
+    if (((StgRec *)header)->f10 == 0xC8) {
+        PS1_P(StgRec, ((StgRec *)header)->f30)->state = 2;
     }
-    if (((StgRec *)h)->f10 == 0xE6) {
-        r = PS1_P(StgRec, ((StgRec *)h)->f30);
-        r->f09 = 5;
-        r->state = 0;
+    if (((StgRec *)header)->f10 == 0xE6) {
+        actor = PS1_P(StgRec, ((StgRec *)header)->f30);
+        actor->f09 = 5;
+        actor->state = 0;
     }
 }
 
