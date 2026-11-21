@@ -358,3 +358,5 @@ StgFx_growing_model_handlers = 0x8008A220;
 Thread_close_slot = 0x80012F24; // type:func
 Scene_prepare_takeoff_entry_1 = 0x80068290; // type:func
 Scene_prepare_takeoff_entry_0 = 0x80068244; // type:func
+StgFx_free_shot_effect = 0x8004557C; // type:func
+StgFx_spray_release = 0x80045980; // type:func

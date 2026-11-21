@@ -402,14 +402,14 @@ void func_8004495C(u8 *effect) {
     PS1_FN(ObjFn, StgFx_growing_model_handlers[effect[8]])(effect); /* PS1-layout: byte 8 of the record */
 }
 
-/* Initializes the growing-model effect with the stage-bank entry without a key filter and packed color 0x02808080.
+/* Initializes the growing-model effect with packed color 0x02808080 and an unfiltered stage-bank lookup.
  * Follows the owner pointer at +0x14 and its block pointer at +0x70, then copies the block's +0x10
  * word into +0x44. Moves to the growth state and starts a 16-frame countdown. */
 void StgFx_init_growing_model(u8 *effect) {
     u8 *owner;
     u32 block_addr, block_word;
 
-    /* PS1-layout: the flag byte +0, the words +0x14, +0x40 and +0x44, the state byte +8 and the byte +0xB of the effect record, the words +0x70 / +0x10 of its owner and block_addr */
+    /* PS1-layout: the flag byte +0, the words +0x14, +0x40 and +0x44, the state byte +8 and the byte +0xB of the effect record, the words +0x70 / +0x10 of its owner and block */
     effect[0] |= 2;
     func_8002F9C4(effect, 0);
     *(u32 *)(effect + 0x40) = 0x02808080;
@@ -724,7 +724,7 @@ void func_80045170(StgFx *fx) {
 extern u32 StgFx_shot_effect_handlers[]; /* per f08 of the record: PS1 code address of its handler */
 
 /* Dispatcher for the shot effect (kind 0x85, set by Stg_shot_fx_spawn): calls StgFx_shot_effect_handlers[state] (byte 8 of `rec`). Eight entries: func_80045274, StgFx_prepare_shot_effect, StgFx_launch_shot_effect,
- * StgFx_move_shot_effect, func_8004557C (frees the record), func_8004559C, func_80045608, func_80045650. */
+ * StgFx_move_shot_effect, StgFx_free_shot_effect (frees the record), func_8004559C, func_80045608, func_80045650. */
 void func_80045238(u8 *rec) {
     PS1_FN(ObjFn, StgFx_shot_effect_handlers[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
 }
@@ -869,8 +869,8 @@ void StgFx_move_shot_effect(u8 *rec) {
     fx->state++;
 }
 
-/* Handler that frees its record (func_80031988). */
-void func_8004557C(u8 *rec) {
+/* Releases the shot effect record in state 4, after movement or the sprite sequence. */
+void StgFx_free_shot_effect(u8 *rec) {
     func_80031988(rec);
 }
 
@@ -912,7 +912,7 @@ void func_80045650(u8 *rec) {
 extern u32 StgFx_spray_handlers[]; /* per record byte, PS1 code address of its handler */
 
 /* Dispatcher for the kind 0x86 spray record: calls StgFx_spray_handlers[state] (byte 8 of `rec`). Eight entries: 0 StgFx_spray_start and 1 StgFx_spray_move,
- * 2 StgFx_countdown_skip and 3 StgFx_countdown_next (count byte 0xB down, then step the state by 2 or by 1), 4 func_80045980 (frees the record), 5 StgFx_spray_start_hop
+ * 2 StgFx_countdown_skip and 3 StgFx_countdown_next (count byte 0xB down, then step the state by 2 or by 1), 4 StgFx_spray_release (frees the record), 5 StgFx_spray_start_hop
  * (sets two halfwords, steps the state), 6 StgFx_spray_hop, 7 StgFx_spray_finish (plays sound 0xCF at the record's position and frees it). */
 void func_8004569C(u8 *rec) {
     PS1_FN(ObjFn, StgFx_spray_handlers[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
@@ -1002,8 +1002,8 @@ void StgFx_countdown_next(u8 *rec) {
     }
 }
 
-/* Handler that frees its record (func_80031988). */
-void func_80045980(u8 *rec) {
+/* Releases the kind 0x86 spray in state 4 when its countdown ends. */
+void StgFx_spray_release(u8 *rec) {
     func_80031988(rec);
 }
 

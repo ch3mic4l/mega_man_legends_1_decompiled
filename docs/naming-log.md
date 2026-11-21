@@ -7491,3 +7491,11 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `func_80031734` → `Pool_take_classE0_object` (proposed). behaviour: func_8002EA50 and the scene-spawn path in func_8001E968 use this first-free allocator for class 0xE0. FUNCTIONAL with a registered fixture.
 - `func_800317AC` → `Pool_take_classE0_slot` (proposed). behaviour: reserves the requested index of the 0x50-byte class 0xE0 pool, unlike the first-free allocator. Overlay callers cross lanes and pass indices 0 through 31. The code guards only the upper bound.
 - `func_80031988` → `Pool_release_small_effect` (proposed). behaviour: StgFx and overlay effect handlers release a 0x48-byte record by setting the pending-free bit in its bank and clearing its first byte. func_80031AA4 removes the bit from the in-use word. Shared callers cross lanes.
+
+### `game_80043F34.c`
+
+- `func_8004559C` → `StgFx_begin_shot_sprite` (proposed). behaviour: state 5 of `StgFx_shot_effect_handlers` sets the first sprite origin, advances the state and plays positional sound 0x121. The origin tables are separate halfword labels within the same six-halfword span. A bounded declaration and index are needed before changing this function.
+- `func_80045608` → `StgFx_advance_shot_sprite` (proposed). behaviour: state 6 sets the second sprite origin and advances to state 7. Shares the split halfword table and signed shift in `func_8004559C`.
+- `func_80045650` → `StgFx_finish_shot_sprite` (proposed). behaviour: state 7 sets the final sprite origin and selects state 4, which releases the record. Shares the split halfword table and signed shift in `func_8004559C`.
+- `func_8004557C` → `StgFx_free_shot_effect`. behaviour: state 4 of `StgFx_shot_effect_handlers` is selected by the moving and sprite sequences. It releases the effect record through `func_80031988`.
+- `func_80045980` → `StgFx_spray_release`. behaviour: state 4 of `StgFx_spray_handlers` releases its record through `func_80031988` after the non-contact countdown.
