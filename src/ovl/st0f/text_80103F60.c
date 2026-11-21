@@ -167,10 +167,10 @@ void func_80103E70(ObjHdr *h);
 void func_801043CC(StgRec *r);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 s32 func_80104490(StgRec *);
-s32 func_801045C0(void);
+s32 Stg_select_city_hall_dialogue(void);
 
 /* Switch on f08, then func_80051B68(r, 1, -1, 0). Case 0: func_801043CC(r), f08 += 1. Case 1: when func_80104490(r) is non-zero, f08 += 1.
- * Case 2: turn = func_80031BEC(&pos, &Player_work.pos, f56, f64), f56 = (f56 + turn) & 0xFFF; when (s16)turn is 0 and func_8003A13C() is 0: func_80063BC8(&pos, 3, 0, func_801045C0()), func_800322A8(r, 8, 0), f09 = 0, f08 += 1.
+ * Case 2: turn = func_80031BEC(&pos, &Player_work.pos, f56, f64), f56 = (f56 + turn) & 0xFFF; when (s16)turn is 0 and func_8003A13C() is 0: func_80063BC8(&pos, 3, 0, Stg_select_city_hall_dialogue()), func_800322A8(r, 8, 0), f09 = 0, f08 += 1.
  * Case 3: when D_800987B0[0] is 0: Camera_move_end_scene_restore(), f08 += 1. Case 4: when func_8003A13C() is 0: Player_work.fBD &= 0xBF, Player_work.f00 |= 2, f08 = 1. */
 void func_80103F60(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -191,7 +191,7 @@ void func_80103F60(StgRec *r) {
         r->f56 = ((u16)r->f56 + turn) & 0xFFF;
         if ((s16)turn == 0) {
             if (func_8003A13C() == 0) {
-                func_80063BC8((s32)PS1_A(&r->pos), 3, 0, func_801045C0());
+                func_80063BC8((s32)PS1_A(&r->pos), 3, 0, Stg_select_city_hall_dialogue());
                 func_800322A8((u8 *)r, 8, 0);
                 r->f09 = 0;
                 r->f08 += 1;
@@ -270,51 +270,50 @@ extern s8 D_800C1B88;
 void func_8001DCD0(u32 id);
 extern s32 D_80106138;
 
-/* Switch on f08, then func_80051B68(r, 1, -1, 0). Case 0: func_801043CC(r), f08 += 1. Case 1: when D_80098A72 is 0, f08 += 1.
- * Case 2: func_8005C224(0x7D0), func_80063BC8(&pos, 2, 0, 0x21), func_800322A8(r, 8, 0), f09 = 0, f08 += 1. Case 3: when D_80098A58 has no 0x08000000 mask: Camera_move_end_scene_restore(), f08 += 1.
- * Case 4: when func_8003A13C() is 0: Player_work.fBD &= 0xBF, Player_work.f00 |= 2, func_8001DA8C(0x223), (0x214) and (0x24C), func_8001E390(0x2E3), D_800C1B88 = 1, func_8001E3F0(0xA), f08 = 1, f03 = 0. */
-void func_80104264(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Waits for the City Hall scene cue, requests message 0x21, then restores
+ * the camera and player control. Sets the scene flags and queues the follow-up. */
+void Stg_step_city_hall_message_21(StgRec *actor) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    switch (r->f08) {
+    switch (actor->f08) {
     case 0:
-        func_801043CC(r);
-        r->f08 += 1;
+        func_801043CC(actor);
+        actor->f08 += 1;
         break;
     case 1:
         if (D_80098A72 == 0) {
-            r->f08 += 1;
+            actor->f08 += 1;
         }
         break;
     case 2:
         func_8005C224(0x7D0);
-        func_80063BC8((s32)PS1_A(&r->pos), 2, 0, 0x21);
-        func_800322A8((u8 *)r, 8, 0);
-        r->f09 = 0;
-        r->f08 += 1;
+        func_80063BC8((s32)PS1_A(&actor->pos), 2, 0, 0x21);
+        func_800322A8((u8 *)actor, 8, 0);
+        actor->f09 = 0;
+        actor->f08 += 1;
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
             Camera_move_end_scene_restore();
-            r->f08 += 1;
+            actor->f08 += 1;
         }
         break;
     case 4:
         if (func_8003A13C() == 0) {
-            pl->fBD &= 0xBF;
-            pl->f00 |= 2;
+            player->fBD &= 0xBF;
+            player->f00 |= 2;
             func_8001DA8C(0x223);
             func_8001DA8C(0x214);
             func_8001DA8C(0x24C);
             func_8001E390(0x2E3);
             D_800C1B88 = 1;
             func_8001E3F0(0xA);
-            r->f08 = 1;
-            r->f03 = 0;
+            actor->f08 = 1;
+            actor->f03 = 0;
         }
         break;
     }
-    func_80051B68((u8 *)r, 1, -1, 0);
+    func_80051B68((u8 *)actor, 1, -1, 0);
 }
 
 /* Init: f56 = 0xC00; f54 = 0; f58 = 0; f64 = 0x80; f48, f46 and f44 = 0; f00 |= 2; func_8002F9C4(r, 0); f158 = 0x1D701D7; the word at f15C = 0x1D7; f15E = 0x4210; f78 = 0;
@@ -378,16 +377,12 @@ s32 func_80104490(StgRec *r) {
 s32 func_80104798(void);
 s32 func_801047D8(void);
 
-/* Returns a code chosen by Sce_flag_test results, with flag writes on some paths.
- * Flag 0x222 clear: func_8001DA8C(0x222), returns 0x22. func_80104798() (low byte) 0: returns 0x23.
- * Flag 0x207 set: returns 0x24 when 0x223 is set too, otherwise continues below. Flag 0x207 clear: with 0x206 set, ret = 3 plus func_8001DA8C(0x24B) when 0x205 is clear, else 4, then func_8001DA8C(0x207) and (0x223) and returns ret;
- * with 0x206 clear, returns 2 when 0x204 is set, else func_8001DA8C(0x204) and (0x236), D_800C1B88 = 0, returns 1.
- * Continuing: func_801047D8() (low byte) 0 returns 0x23. Flag 0x211 clear: with 0x545 set, func_8001DCD0 on 0x20A..0x20E and 0x545, func_8001E390(0x2E7), func_8001E3F0(9), func_8001DA8C on 0x211, 0x223 and 0x568, returns 9; with 0x545 clear, func_8001DA8C(0x209), returns 6.
- * Flag 0x211 set: returns 0xB when 0x223 is set; otherwise returns 0xB when 0x214 and 0x223 are both set, else 0x23. */
-s32 func_801045C0(void) {
-    s32 ret;
+/* Selects the City Hall dialogue entry from scene flags and the two
+ * remote stage records, updating the flags on branches that advance the scene. */
+s32 Stg_select_city_hall_dialogue(void) {
+    s32 message;
 
-    ret = 0x23;
+    message = 0x23;
     if (Sce_flag_test(0x222U) == 0) {
         func_8001DA8C(0x222U);
         return 0x22;
@@ -403,14 +398,14 @@ s32 func_801045C0(void) {
     } else {
         if (Sce_flag_test(0x206U) != 0) {
             if (Sce_flag_test(0x205U) == 0) {
-                ret = 3;
+                message = 3;
                 func_8001DA8C(0x24BU);
             } else {
-                ret = 4;
+                message = 4;
             }
             func_8001DA8C(0x207U);
             func_8001DA8C(0x223U);
-            return ret;
+            return message;
         }
         if (Sce_flag_test(0x204U) != 0) {
             return 2;
@@ -448,10 +443,10 @@ s32 func_801045C0(void) {
     }
     if (Sce_flag_test(0x214U) != 0) {
         if (Sce_flag_test(0x223U) != 0) {
-            ret = 0xB;
+            message = 0xB;
         }
     }
-    return ret;
+    return message;
 }
 
 s32 func_8003B2D4(s32 stage, s32 rec);
