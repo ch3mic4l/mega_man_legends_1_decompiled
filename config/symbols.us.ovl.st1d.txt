@@ -90,3 +90,4 @@ Stg_lunge_then_turn_to_player = 0x80105060; // type:func
 Stg_dash_and_slide_attack = 0x80104C7C; // type:func
 Stg_timed_step_back = 0x8010478C; // type:func
 Stg_gunner_update = 0x8010BAEC; // type:func
+Stg_gunner_pick_attack_no_volley = 0x8010C5EC; // type:func

@@ -297,3 +297,4 @@ Stg_gunner_pick_attack = 0x80110C64; // type:func
 Stg_gunner_turn_home = 0x8011072C; // type:func
 Stg_take_hit_stun_threshold = 0x8010DA60; // type:func
 Stg_gunner_update = 0x801101F4; // type:func
+Stg_gunner_pick_attack_no_volley = 0x80110CF4; // type:func
