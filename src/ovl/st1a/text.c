@@ -999,10 +999,10 @@ void func_80101E54(StgRec *rec) {
     St1a_draw_screen_flash(PS1_A(rec), 1);
 }
 
-/* When the signed f10 < 0x55, calls St1a_draw_screen_flash(rec, 1). */
-void func_80101FFC(StgRec *rec) {
-    if (rec->f10 < 0x55) {
-        St1a_draw_screen_flash((s32)PS1_A(rec), 1);
+/* Draws flash mode one while the cue is younger than 0x55 frames. */
+void MainGate_cue_group1_04_draw_screen_flash(StgRec *scene) {
+    if (scene->f10 < 0x55) {
+        St1a_draw_screen_flash((s32)PS1_A(scene), 1);
     }
 }
 
@@ -1378,29 +1378,29 @@ void MainGate_arena_cue_00_load_scene_data(StgRec *scene) {
     }
 }
 
-/* Switches on f10. Case 0 sets f09 = 0 on the object at f24; cases 0x1E and 0x28 increment
- * that object's f09. */
-void func_801029E8(StgRec *rec) {
-    switch (rec->f10) {
+/* Resets the linked actor's cue on entry and advances it
+ * on frames 0x1E and 0x28. */
+void MainGate_arena_cue_01_advance_linked_actor(StgRec *scene) {
+    switch (scene->f10) {
     case 0x0:
-        PS1_P(StgRec, rec->f24)->f09 = 0; /* NEEDED (formlint): reread rec->f24 x2 cached in a new local of the field's own type: 11 differing lines, size 104 -> 96 B. */
+        PS1_P(StgRec, scene->f24)->f09 = 0; /* NEEDED (formlint): reread scene->f24 x2 cached in a new local of the field's own type: 11 differing lines, size 104 -> 96 B. */
         return;
     case 0x1E:
     case 0x28:
-        PS1_P(StgRec, rec->f24)->f09++;
+        PS1_P(StgRec, scene->f24)->f09++;
         return;
     }
 }
 
-/* Switches on f10. Case 0 sets f09 = 0 on the object at f24; case 0x78 increments that
- * object's f09. */
-void func_80102A50(StgRec *rec) {
-    switch (rec->f10) {
+/* Resets the linked actor's cue on entry and advances it
+ * on frame 0x78. */
+void MainGate_arena_cue_02_advance_linked_actor(StgRec *scene) {
+    switch (scene->f10) {
     case 0x0:
-        PS1_P(StgRec, rec->f24)->f09 = 0; /* NEEDED (formlint): reread rec->f24 x2 cached in a new local of the field's own type: 9 differing lines, size 76 -> 68 B. */
+        PS1_P(StgRec, scene->f24)->f09 = 0; /* NEEDED (formlint): reread scene->f24 x2 cached in a new local of the field's own type: 9 differing lines, size 76 -> 68 B. */
         return;
     case 0x78:
-        PS1_P(StgRec, rec->f24)->f09++;
+        PS1_P(StgRec, scene->f24)->f09++;
         return;
     }
 }
@@ -1479,10 +1479,10 @@ void MainGate_arena_cue_04_step_actor_and_tracks(StgRec *scene) {
     func_801024A8();
 }
 
-/* When f10 == 0, sets f09 = 0 on the object at f24. */
-void func_80102CA4(StgRec *rec) {
-    if (rec->f10 == 0) {
-        PS1_P(StgRec, rec->f24)->f09 = 0;
+/* Resets the linked actor's cue when arena cue 5 begins. */
+void MainGate_arena_cue_05_reset_linked_actor_cue(StgRec *scene) {
+    if (scene->f10 == 0) {
+        PS1_P(StgRec, scene->f24)->f09 = 0;
     }
 }
 
@@ -1718,15 +1718,15 @@ void MainGate_arena_cue_0F_select_player_tracks(StgRec *scene) {
     func_801024A8();
 }
 
-/* Switches on f10. Case 0 sets f09 = 0 on the object at f24; case 0x1E increments that
- * object's f09. */
-void func_801033FC(StgRec *rec) {
-    switch (rec->f10) {
+/* Resets the linked actor's cue on entry and advances it
+ * on frame 0x1E. */
+void MainGate_arena_cue_10_advance_linked_actor(StgRec *scene) {
+    switch (scene->f10) {
     case 0x0:
-        PS1_P(StgRec, rec->f24)->f09 = 0; /* NEEDED (formlint): reread rec->f24 x2 cached in a new local of the field's own type: 9 differing lines, size 76 -> 68 B. */
+        PS1_P(StgRec, scene->f24)->f09 = 0; /* NEEDED (formlint): reread scene->f24 x2 cached in a new local of the field's own type: 9 differing lines, size 76 -> 68 B. */
         return;
     case 0x1E:
-        PS1_P(StgRec, rec->f24)->f09++;
+        PS1_P(StgRec, scene->f24)->f09++;
         return;
     }
 }

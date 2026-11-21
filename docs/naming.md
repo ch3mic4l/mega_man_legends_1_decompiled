@@ -598,6 +598,11 @@ What happens elsewhere (measured on the loader rename):
 | `st1a 0x80127A68` | `MainGate_init_kind_37_variants_4_5` | func | Behaviour (m7-stgsingle3 r1). `D_80133678[4..5]` calls the kind-0x37 initializer and picks `f0D` according to the variant, for the matrix update through `func_80127F3C`. |
 | `st1a 0x80129990` | `MainGate_loop_owner_sprite_frames` | func | Behaviour (m7-stgsingle3 r1). `D_80138DA4[1]` follows `MainGate_init_owner_sprite`, wraps the texture frame index at eight and enters the release state when `D_800C4C51` changes. |
 | `st1a 0x80129544` | `MainGate_step_offset_sprite_frames` | func | Behaviour (m7-stgsingle3 r1). `D_80138D88[1]` follows `MainGate_init_offset_sprite` and advances to the release state after frame seven. |
+| `st1a 0x801029E8` | `MainGate_arena_cue_01_advance_linked_actor` | func | Behaviour (m7-stgsingle3 r1). `D_8012FE48` cue 0x01 at 0x8012FE54 clears the linked `f09` on entry and increments it on frames 0x1E and 0x28. |
+| `st1a 0x80102A50` | `MainGate_arena_cue_02_advance_linked_actor` | func | Behaviour (m7-stgsingle3 r1). `D_8012FE48` cue 0x02 at 0x8012FE5C clears the linked `f09` on entry and increments it on frame 0x78. |
+| `st1a 0x801033FC` | `MainGate_arena_cue_10_advance_linked_actor` | func | Behaviour (m7-stgsingle3 r1). `D_8012FE48` cue 0x10 at 0x8012FECC clears the linked `f09` on entry and increments it on frame 0x1E. |
+| `st1a 0x80101FFC` | `MainGate_cue_group1_04_draw_screen_flash` | func | Behaviour (m7-stgsingle3 r1). `D_8012F580` group 1 cue 4 at 0x8012F6BC gates flash mode one on the scene age. |
+| `st1a 0x80102CA4` | `MainGate_arena_cue_05_reset_linked_actor_cue` | func | Behaviour (m7-stgsingle3 r1). `D_8012FE48` cue 5 at 0x8012FE74 clears the linked actor's `f09` on entry. |
 | `st1a 0x801058F8` | `MainGate_cue_05_draw_screen_fade` | func | Behaviour (m7-stgsingle3 r1). `D_80131270` cue 5 at 0x8013129C draws screen fade mode one. |
 | `st1a 0x80105BE0` | `MainGate_cue_0B_set_player_flag` | func | Behaviour (m7-stgsingle3 r1). `D_80131270` cue 0x0B at 0x801312CC sets player flag mask 0x02 on entry. |
 | `st1a 0x801064A8` | `MainGate_cue_17_clear_player_flag` | func | Behaviour (m7-stgsingle3 r1). `D_80131270` cue 0x17 at 0x8013132C clears player flag mask 0x02 on entry. |
