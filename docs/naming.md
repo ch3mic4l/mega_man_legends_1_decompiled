@@ -592,6 +592,11 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `${unit}:${old}` (proposed) | `${name}` | func | Behaviour (m7-stgsingle2 r1). ${reason} |
+| `${unit}:${old}` (proposed) | `${name}` | func | Behaviour (m7-stgsingle2 r1). ${reason} |
+| `${unit}:${old}` (proposed) | `${name}` | func | Behaviour (m7-stgsingle2 r1). ${reason} |
+| `st1d 0x80112BB0` | `Subcity_step_street_messages` | func | Behaviour (m7-stgsingle2 r1). `st1d:D_8011558C[0]`; `D_80115598` and `D_801155A0` give the three street thresholds and flags. The street-clear flags are traced in `docs/playthrough/4-maingate-ending.md`. |
+| `st1d 0x80112ED0` | `Subcity_step_street_sequence_fade` | func | Behaviour (m7-stgsingle2 r1). `st1d:D_8011558C[2]`; flags 0x616–0x618 in `D_801155B8`; main's `func_8001AEF0` applies fade mask 0x10 to SEQ/SEP slot volume. |
 | `st1d 0x801118E0` | `Subcity_step_key_door` | func | Behaviour (m7-stgsingle2 r1). `st1d:D_80115000[1]`; outer and inner door roles traced in `docs/playthrough/4-maingate-ending.md`, “The east door”. |
 | `st1d 0x80111830` | `Subcity_init_key_door` | func | Behaviour (m7-stgsingle2 r1). `st1d:D_80115000[0]`; same door table and street flags as `Subcity_step_key_door`; `docs/playthrough/4-maingate-ending.md`, “The east door”. |
 | `st1d 0x80111BA8` | `Subcity_wait_key_door_transfer` | func | Behaviour (m7-stgsingle2 r1). `st1d:D_80115000[4]`; flag 0x5F read here and set by `Subcity_step_key_door`; `docs/playthrough/4-maingate-ending.md`, “The east door”. |

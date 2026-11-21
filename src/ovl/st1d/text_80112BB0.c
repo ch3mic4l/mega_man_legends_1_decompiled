@@ -12,28 +12,27 @@
 #include "gte.h"
 #include "ovl/st1d_decls.h"
 
-/* State machine on the byte f09 (f08 = 1 ends it). State 0: if Sce_flag_test(0x64) is 0, f09 = 1; else if Sce_flag_test(D_801155A0[D_800C1B61[0]])
- * is 0, f09 = 3; else f08 = 1. State 1: when D_800B51C8[0] < D_80115598[D_800C1B61[0]]: func_80053A08(4, 1), func_8001DA8C(0x64), f09 += 1.
- * State 2: f09 += 1 once mask 0x800000 of D_80098A58 is clear. State 3: f09 += 1 once the flag D_801155A0[D_800C1B61[0]] is set.
- * State 4: when mask 0x800000 of D_80098A58 is clear: func_80053A08(4, 3), f09 += 1. State 5: f08 = 1 once that mask is clear. */
-void func_80112BB0(StgFx *h) {
-    switch (((StgRec *)h)->f09) {
+/* Shows the introductory message once at the street's Z threshold.
+ * Waits on the street's clear flag and the message engine before
+ * showing message 3 and finishing. */
+void Subcity_step_street_messages(StgFx *ctl) {
+    switch (((StgRec *)ctl)->f09) {
     case 0:
         if (Sce_flag_test(0x64U) == 0) {
-            ((StgRec *)h)->f09 = 1U;
+            ((StgRec *)ctl)->f09 = 1U;
             return;
         }
         if (Sce_flag_test(D_801155A0[D_800C1B61[0]]) == 0) {
-            ((StgRec *)h)->f09 = 3U;
+            ((StgRec *)ctl)->f09 = 3U;
             return;
         }
-        ((StgRec *)h)->f08 = 1;
+        ((StgRec *)ctl)->f08 = 1;
         return;
     case 1:
         if (D_800B51C8[0] < D_80115598[D_800C1B61[0]]) {
             func_80053A08(4, 1);
             func_8001DA8C(0x64U);
-            ((StgRec *)h)->f09 = (((StgRec *)h)->f09 + 1);
+            ((StgRec *)ctl)->f09 = (((StgRec *)ctl)->f09 + 1);
             return;
         }
         break;
@@ -41,24 +40,24 @@ void func_80112BB0(StgFx *h) {
         if (D_80098A58 & 0x800000) {
             return;
         }
-        ((StgRec *)h)->f09 = (((StgRec *)h)->f09 + 1);
+        ((StgRec *)ctl)->f09 = (((StgRec *)ctl)->f09 + 1);
         return;
     case 3:
         if (Sce_flag_test(D_801155A0[D_800C1B61[0]]) != 0) {
-            ((StgRec *)h)->f09 = (((StgRec *)h)->f09 + 1);
+            ((StgRec *)ctl)->f09 = (((StgRec *)ctl)->f09 + 1);
             return;
         }
         break;
     case 4:
         if (!(D_80098A58 & 0x800000)) {
             func_80053A08(4, 3);
-            ((StgRec *)h)->f09 = (((StgRec *)h)->f09 + 1);
+            ((StgRec *)ctl)->f09 = (((StgRec *)ctl)->f09 + 1);
             return;
         }
         break;
     case 5:
         if (!(D_80098A58 & 0x800000)) {
-            ((StgRec *)h)->f08 = 1;
+            ((StgRec *)ctl)->f08 = 1;
             return;
         }
         break;
@@ -120,15 +119,16 @@ void func_80112D3C(StgFx *fx) {
     }
 }
 
-/* While f09 is 0: when Sce_flag_test(D_801155B8[the byte at D_800C1B61]) is non-zero, calls func_8001D854(0x10) and sets f09 = 1. Once f09 is non-zero: sets f08 = 1 when D_80098788 is 0. */
-void func_80112ED0(StgFx *h) {
-    if (((StgRec *)h)->f09 == 0) {
+/* Fades the sequence tracks once the entry's street-clear flag sets.
+ * Finishes after the fade request word clears. */
+void Subcity_step_street_sequence_fade(StgFx *ctl) {
+    if (((StgRec *)ctl)->f09 == 0) {
         if (Sce_flag_test(D_801155B8[*(s8 *)&D_800C1B61]) != 0) {
             func_8001D854(0x10);
-            ((StgRec *)h)->f09 = (((StgRec *)h)->f09 + 1);
+            ((StgRec *)ctl)->f09 = (((StgRec *)ctl)->f09 + 1);
         }
     } else if (D_80098788 == 0) {
-        ((StgRec *)h)->f08 = 1;
+        ((StgRec *)ctl)->f08 = 1;
     }
 }
 

@@ -393,7 +393,7 @@ s32 func_80112A64(StgAnim *a);
 void func_80112B18(ObjHdr *arg0);
 void func_80112B54(StgRec *arg0);
 void func_80112B90(StgRec *arg0);
-void func_80112ED0(StgFx *h);
+void Subcity_step_street_sequence_fade(StgFx *ctl);
 void *func_80113C18(void *, s32, s16, s16, s16);
 s32 rcos(s32);
 s32 rsin(s32);
