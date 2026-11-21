@@ -1244,25 +1244,26 @@ void Flutter_cue_05_advance_scene_49_actor_0(StgRec *scene) {
     }
 }
 
-/* func_8001E068(); func_8001E6C0(0, 0, 0); func_8001F20C(D_8010DF28, D_8010DDC8); func_8001EAE8(D_8010DEB0 + i * 0x14) for i = 0 to 5. Then: if the halfword at D_800C1B28 != 0xFFFF it += 1; D_800C1B24 = D_800C1B1C; if D_800C1B1C <= 0x4F19F or D_800C1B6B == 2: D_800C1B2A = 1. */
-void func_801021BC(StgRec *linked_objarg0) {
-    s32 entry_index;
-    u8 *table_entry;
-    u16 *counter;
+/* Installs the six actor rows and cue table for Flutter scene 0x49.
+ * Updates the saved clear count, play time and completion flag. */
+void Flutter_begin_ending_departure(StgRec *unused_handler) {
+    s32 row_index;
+    u8 *spawn_row;
+    u16 *clear_count;
 
     func_8001E068();
     func_8001E6C0(0, 0, 0);
-    entry_index = 0;
+    row_index = 0;
     func_8001F20C(D_8010DF28, D_8010DDC8);
-    table_entry = D_8010DEB0;
+    spawn_row = D_8010DEB0;
     do {
-        func_8001EAE8(table_entry);
-        entry_index += 1;
-        table_entry += 0x14;
-    } while (entry_index < 6);
-    counter = D_800C1B28;
-    if ((*counter & 0xFFFF) != 0xFFFF) {
-        *counter += 1;
+        func_8001EAE8(spawn_row);
+        row_index += 1;
+        spawn_row += 0x14;
+    } while (row_index < 6);
+    clear_count = D_800C1B28;
+    if ((*clear_count & 0xFFFF) != 0xFFFF) {
+        *clear_count += 1;
     }
     D_800C1B24 = D_800C1B1C;
     if (((u32) D_800C1B1C <= 0x4F19FU) || (D_800C1B6B == 2)) {
