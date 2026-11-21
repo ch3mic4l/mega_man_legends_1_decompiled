@@ -1902,7 +1902,7 @@ s32 Sound_voice_can_start(u8 *cmd, u8 *arg0);
  * Sound_voice_start on the next 0x20-byte tone record of the bank. */
 void Sound_command_start_voices(u8 *sreq) {
     u8 *cmd = Sound_command_records + *(s16 *)(sreq + 2) * 4; /* PS1-layout */
-    s32 slot = Sound_find_bank_slot(cmd[0] & 0x3F);
+    s32 slot = Sound_find_bank_slot(cmd[0] & 0x3F); /* PS1-layout: command bank bits in byte 0. */
     u8 *tone;
     u16 voice; /* a halfword counter: the asm masks it with andi 0xffff at the 0x18 test */
     s32 extra;
@@ -2008,11 +2008,11 @@ void Sound_command_start_sep(u8 *request) {
     u8 *sound_work;
 
     sound_work = D_800AD140;
-    bank_index = Sound_find_bank_slot(cmd[0] & 0x3F);
+    bank_index = Sound_find_bank_slot(cmd[0] & 0x3F); /* PS1-layout: command bank bits in byte 0. */
     if (bank_index == -1) {
         return;
     }
-    sep_index = Sound_find_sequence_slot(cmd[1] & 0x7F);
+    sep_index = Sound_find_sequence_slot(cmd[1] & 0x7F); /* PS1-layout: command sequence bits in byte 1. */
     if (sep_index == -1) {
         return;
     }
@@ -3401,8 +3401,6 @@ void Cd_enqueue_7(s32 sector) {
 void Cd_enqueue_7_file(s32 file) {
     Cd_enqueue_7(Cd_file_table[file].lba);
 }
-
-void Thread_yield_with_value(s16 arg0);
 
 /* Waits, handing control to the main thread each frame, until the request queue is empty. */
 void Cd_wait_idle(void) {
