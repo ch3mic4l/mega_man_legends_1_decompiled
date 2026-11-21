@@ -1478,10 +1478,11 @@ extern u32 D_801188C4[];
 extern u8 D_800AD168[]; /* main's image-word table */
 s32 func_80113F8C(StgAnim *a);
 
-/* Starts the animation script of an st13 object: script and entry are loaded from D_801188C4[script_id], the tick counters are reset, the current image address
+/* Slot 0 of the animation-record table (Stg_anim_run): loads the script and enters state 1.
+ * Starts the animation script of an st13 object: script and entry are loaded from D_801188C4[script_id], the tick counters are reset, the current image address
  * comes from the first command and the image table D_800AD168; if func_80113F8C says the script is already over, the object is freed (func_800319F4). Sets f08 to 1.
  * Argument: the object record. No return value. */
-void func_80113C94(StgRec *obj) {
+void Stg_anim_start(StgRec *obj) {
     StgAnimCmd *cur, *first;
     ((StgAnim *)obj)->script = ((StgAnim *)obj)->entry = D_801188C4[((StgAnim *)obj)->script_id];
     cur = PS1_P(StgAnimCmd, ((StgAnim *)obj)->entry);

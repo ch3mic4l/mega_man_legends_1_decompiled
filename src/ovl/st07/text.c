@@ -2878,9 +2878,10 @@ s32 func_80105228(StgAnim *a);
 void func_800319F4(u8 *);
 
 /* Starts a palette animation: entry = D_80106DF4[script_id]; script = entry; entry_ticks = the entry's dur; ticks_shown = 0; cur_image = D_800AD168 + (lo + (hi << 8)) * 2 of the first command; when func_80105228 returns nonzero calls func_800319F4(r); f08 = 1. */
-/* Proposed Stg_anim_start. Selects the palette script and initial image, steps its command and marks the
+/* Slot 0 of the animation-record table (Stg_anim_run): loads the script and enters state 1.
+ * Proposed Stg_anim_start. Selects the palette script and initial image, steps its command and marks the
  * record initialized. */
-void func_80104F30(StgRec *r) {
+void Stg_anim_start(StgRec *r) {
     StgAnimCmd *c;
 
     ((StgAnim *)r)->entry = D_80106DF4[((StgAnim *)r)->script_id];

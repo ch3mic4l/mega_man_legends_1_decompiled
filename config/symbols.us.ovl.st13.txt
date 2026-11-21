@@ -89,3 +89,4 @@ Stg_actor_variant_release = 0x8010D3E8; // type:func
 Stg_obj_child_release = 0x801078B4; // type:func
 Stg_player_contact_release = 0x80107114; // type:func
 Stg_anim_run = 0x80113C58; // type:func
+Stg_anim_start = 0x80113C94; // type:func

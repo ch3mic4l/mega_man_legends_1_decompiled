@@ -451,11 +451,12 @@ void func_800319F4(u8 *);
 extern u32 D_80105AA0[];
 extern u8 D_800AD168[]; /* main's image-word table */
 
-/* Proposed Stg_anim_start: state 0 of D_80105BB0 loads the script and first image
+/* Slot 0 of the animation-record table (Stg_anim_run): loads the script and enters state 1.
+ * Proposed Stg_anim_start: state 0 of D_80105BB0 loads the script and first image
  * selected by script_id from D_80105AA0, resets shown ticks and enters state 1.
  * Calls func_801036AC for control handling and releases a completed record.
  * This family already uses Stg_anim_start in other overlays; the rename waits for them. */
-void func_801033B4(StgRec *obj) {
+void Stg_anim_start(StgRec *obj) {
     StgAnimCmd *cur, *first;
     ((StgAnim *)obj)->script = ((StgAnim *)obj)->entry = D_80105AA0[((StgAnim *)obj)->script_id];
     cur = PS1_P(StgAnimCmd, ((StgAnim *)obj)->entry);

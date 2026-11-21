@@ -46,3 +46,4 @@ Stg_init_effect_delay = 0x80104CF4; // type:func
 Title_enable_scene_7_actors = 0x80100D9C; // type:func
 Title_enable_scene_7_uniform_actors = 0x801016DC; // type:func
 Stg_anim_run = 0x80104EF4; // type:func
+Stg_anim_start = 0x80104F30; // type:func
