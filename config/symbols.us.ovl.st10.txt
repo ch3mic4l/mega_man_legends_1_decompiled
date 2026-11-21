@@ -112,3 +112,4 @@ Stg_near_mode2_pick = 0x80103010; // type:func
 Stg_near_mode7_camera_begin = 0x801044E8; // type:func
 Stg_spawn_yass_flag_1E_records = 0x80100B38; // type:func
 Stg_reset_tracking_and_set_yass_entry_flags = 0x801006B0; // type:func
+Stg_sprite_fx_init = 0x8010EB64; // type:func

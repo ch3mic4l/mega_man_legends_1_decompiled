@@ -675,12 +675,13 @@ INCLUDE_RODATA("asm/us/ovl/st0c/nonmatchings/text_80109B1C", D_801000E4);
 
 INCLUDE_RODATA("asm/us/ovl/st0c/nonmatchings/text_80109B1C", D_801000E8);
 
-/* The set-up step of a short effect (the same function as st10 func_8010EB64; the effect is not identified): the record is an
+/* The set-up step of a short effect (the same function as st10 Stg_sprite_fx_init; the effect is not identified): the record is an
  * StgFx slot, its sub-type byte f3 picks the set-up. It always sets bit 1 of the kind byte, then fills the shape word f14, the colour word f18 (a 0x2E command with its
  * rgb), the two size bytes f22/f23, the lifetime/height f24, the colour step f26 and the state f08 (and f09 and the byte pair f0A/f0B): sub-type 0 and 1 make the plain
  * shapes (1 picks one of three colours by f0C: red, green, yellow), 2 the third shape, 3 the larger one: it reads a lifetime and a new f0C from the two byte triples
- * D_801000E4/D_801000E8 indexed by f0C and sets bit 5 of the kind byte, 4 the last, also with bit 5. Any other sub-type only sets the kind bit. */
-void func_8010B064(StgRec *rec) {
+ * D_801000E4/D_801000E8 indexed by f0C and sets bit 5 of the kind byte, 4 the last, also with bit 5. Any other sub-type only sets the kind bit.
+ * Slot 0 of the sprite effect's state table (by f08) D_8010D808. */
+void Stg_sprite_fx_init(StgRec *rec) {
     StgFx *fx = (StgFx *)rec; /* the table calls this handler with the record; this view is the effect layout it fills */
     Tri3 lifetimes; /* lifetime for each f0C 0..2 */
     Tri3 next_f0C; /* f0C the set-up leaves for each f0C 0..2 */

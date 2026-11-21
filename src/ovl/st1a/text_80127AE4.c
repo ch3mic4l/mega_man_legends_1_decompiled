@@ -449,8 +449,9 @@ INCLUDE_RODATA("asm/us/ovl/st1a/nonmatchings/text_80127AE4", D_8010069C);
  * with the byte tables {0x20, 0x20, 0x08} and {0x08, 0x08, 0x02} indexed by the old (s8)f0C: f24 =
  * first table entry, f0C = second table entry; kind |= 0x20. Case 4: f14 = 0x3D08000E, f22 = 0xE0,
  * f23 = 0x20, f08 = 3, f18 = 0x2E000080, f09 = 0, the halfword over f0A and f0B = 0, f26 = 0, f24
- * = 0x28, kind |= 0x20. */
-void func_801284E0(StgRec *rec) {
+ * = 0x28, kind |= 0x20.
+ * Slot 0 of the sprite effect's state table (by f08) D_80138CC8. */
+void Stg_sprite_fx_init(StgRec *rec) {
     StgFx *h = (StgFx *)rec;
     s32 c;
 

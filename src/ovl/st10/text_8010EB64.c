@@ -195,11 +195,12 @@ PS1_LAYOUT(Tri3, 3);
 extern Tri3 D_801002D0;
 extern Tri3 D_801002D4;
 
-/* Set-up step of a short effect (the same function as st0c func_8010B064; the effect is not identified): always sets bit 1 of kind,
+/* Set-up step of a short effect (the same function as st0c Stg_sprite_fx_init; the effect is not identified): always sets bit 1 of kind,
  * then by sub-type f3 (0-4) fills the shape word f14, colour word f18, size bytes f22/f23, f24, f26 and state f08 (and f09, f0A/f0B).
  * Sub-type 1 picks f18 and f26 by f0C (0-2). Sub-type 3 reads f24 and a new f0C from the byte triples D_801002D0/D_801002D4 indexed
- * by f0C, and (like 4) sets bit 5 of kind. */
-void func_8010EB64(StgRec *rec) {
+ * by f0C, and (like 4) sets bit 5 of kind.
+ * Slot 0 of the sprite effect's state table (by f08) D_80114A80. */
+void Stg_sprite_fx_init(StgRec *rec) {
     StgFx *fx = (StgFx *)rec; /* the table calls this handler with the record; this view is the effect layout it fills */
     Tri3 lifetimes; /* f24 for each f0C 0..2 */
     Tri3 next_f0C; /* f0C the set-up leaves for each f0C 0..2 */

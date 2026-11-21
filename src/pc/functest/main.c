@@ -523,7 +523,7 @@ static const struct {
     {"st1d_Stg_spawn_pass_nodes", functest_st1d_Stg_spawn_pass_nodes},
     {"st1d_Stg_tile_restore_tick", functest_st1d_Stg_tile_restore_tick},
     {"st09_func_80105870", functest_st09_func_80105870},
-    {"st09_func_80116C14", functest_st09_func_80116C14},
+    {"st09_Stg_sprite_fx_init", functest_st09_Stg_sprite_fx_init},
     {"st1d_Stg_state_tint_step", functest_st1d_Stg_state_tint_step},
     {"st1d_func_8010D27C", functest_st1d_func_8010D27C},
     {"st1d_Stg_actor_fade_step", functest_st1d_Stg_actor_fade_step},

@@ -5215,8 +5215,9 @@ typedef struct {
 /* The set-up of an effect record (StgFx), variant fx->f3 (0..4): it fills the colour word f18 (0x2E = a textured, semi-transparent quad command), the
  * size/texture bytes f22/f23, the step f24 and the handler index f08 that the dispatcher func_80114324 uses on the following frames (D_8011BCBC). Variant
  * 1 picks the colour by fx->f0C (0..2); variant 3 reads two 3-byte tables (D_801002AC, D_801002B0) with fx->f0C and stores the results in f24 and f0C.
- * What the effect is is not known; the function keeps its address name. */
-void func_80114360(StgRec *arg0) {
+ * What the effect is is not known; the function keeps its address name.
+ * Slot 0 of the sprite effect's state table (by f08) D_8011BCBC. */
+void Stg_sprite_fx_init(StgRec *arg0) {
     StgFx *fx = (StgFx *)arg0;      /* the dispatcher's table (D_8011BCBC) calls it with a StgRec *; the record is an effect */
     StgTri lut_a;
     StgTri lut_b;

@@ -292,8 +292,9 @@ extern StgTri D_80100420;
 extern StgTri D_80100424;
 
 /* Sets up a sprite effect record by its kind (f3): colour words, size, timing and the sub-mode in f0C; kind 3 picks f24 and a new f0C from a
- * two-row byte table indexed by the old f0C. */
-void func_8010F628(StgRec *h) {
+ * two-row byte table indexed by the old f0C.
+ * Slot 0 of the sprite effect's state table (by f08) D_80118348. */
+void Stg_sprite_fx_init(StgRec *h) {
     StgFx *fx = (StgFx *)h;
     StgTri2 loc;
 
