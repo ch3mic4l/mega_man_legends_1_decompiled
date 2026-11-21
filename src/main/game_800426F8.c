@@ -466,35 +466,34 @@ void func_800433FC(u8 *rec) {
     func_8001A050(0x96, (StgPos *)(rec + 0x14));
 }
 
-/* The per-frame step of the stage effect that func_800433FC starts (PS1-layout): the position +0x2C follows the position +0x14 of the near-object of id +0xC (func_80036294,
- * which the original calls twice: the first result is kept for the end), the countdown byte +0xB goes down by one, and at 0 the record is freed (func_80031930). While it runs:
- * func_80037694 (the hit test of the record, flag 0) hit: func_80043740 queues the code-0x84 effect at the record's position, the state byte +8 goes up by one and the
- * object's word +0x198 is set to 1; no hit: Weapon_kick_queue_contact (the queue entry). Which effect this is is not known, so the name stays. */
-void func_800434F0(u8 *rec) {
-    u8 *obj = func_80036294(rec[0xC]);
-    u8 *src = func_80036294(rec[0xC]);
+/* Tracks the target during the kick and expires when the countdown reaches zero.
+ * A hit spawns the hit effect, marks the target and advances to cleanup.
+ * On frames without a hit, queues the current contact. The original looks up the target twice. */
+void Weapon_kick_step(u8 *kick) {
+    u8 *target = func_80036294(kick[0xC]); /* PS1-layout */
+    u8 *position_source = func_80036294(kick[0xC]); /* PS1-layout */
 
-    *(StgPos *)(rec + 0x2C) = *(StgPos *)(src + 0x14);
-    rec[0xB] -= 1;
-    if (rec[0xB] == 0) {
-        func_80031930(rec);
+    *(StgPos *)(kick + 0x2C) = *(StgPos *)(position_source + 0x14); /* PS1-layout */
+    kick[0xB] -= 1; /* PS1-layout */
+    if (kick[0xB] == 0) { /* PS1-layout */
+        func_80031930(kick);
         return;
     }
-    if (func_80037694(rec, 0) != 0) {
-        func_80043740(rec);
-        rec[8] += 1;
-        *(s32 *)(obj + 0x198) = 1;
+    if (func_80037694(kick, 0) != 0) {
+        Weapon_kick_spawn_hit_effect(kick);
+        kick[8] += 1; /* PS1-layout */
+        *(s32 *)(target + 0x198) = 1; /* PS1-layout */
         return;
     }
-    Weapon_kick_queue_contact(rec);
+    Weapon_kick_queue_contact(kick);
 }
 
-/* State 2 (entry 2 of D_8008A0CC, run by func_800433C0) of the stage effect record that func_800433FC sets up (PS1-layout): clears the word +0x198 of the near-object of id +0xC (func_80036294) and frees the record (func_80031930). */
-void func_800435BC(u8 *rec) {
-    u8 *obj = func_80036294(rec[0xC]);
+/* Kick state 2 clears the target's hit marker and releases the kick record. */
+void Weapon_kick_finish(u8 *kick) {
+    u8 *target = func_80036294(kick[0xC]); /* PS1-layout */
 
-    *(s32 *)(obj + 0x198) = 0;
-    func_80031930(rec);
+    *(s32 *)(target + 0x198) = 0; /* PS1-layout */
+    func_80031930(kick);
 }
 
 /* Queues the ground kick's contact at setup and on frames without a hit.
@@ -532,18 +531,18 @@ void Weapon_kick_queue_contact(u8 *effect) {
 
 u8 *func_80031618(void);
 
-/* Takes a record p from func_80031618; when there is one: sets p[0] to 1, p[2] to 0x84, p[3] to 0
- * and copies the three halfwords at +0x14, +0x16, +0x18 of rec to +0x1C, +0x1E, +0x20 of p. */
-void func_80043740(u8 *rec) {
-    u8 *p = func_80031618();
+/* Allocates a live kind 0x84 effect at the kick's position.
+ * Leaves the pool unchanged when it has no free slot. */
+void Weapon_kick_spawn_hit_effect(u8 *kick) {
+    u8 *effect = func_80031618();
 
-    if (p != NULL) {
-        p[0] = 1;
-        p[2] = 0x84;
-        p[3] = 0;
-        *(u16 *)(p + 0x1C) = *(u16 *)(rec + 0x14);
-        *(u16 *)(p + 0x1E) = *(u16 *)(rec + 0x16);
-        *(u16 *)(p + 0x20) = *(u16 *)(rec + 0x18);
+    if (effect != NULL) {
+        effect[0] = 1; /* PS1-layout */
+        effect[2] = 0x84; /* PS1-layout */
+        effect[3] = 0; /* PS1-layout */
+        *(u16 *)(effect + 0x1C) = *(u16 *)(kick + 0x14); /* PS1-layout */
+        *(u16 *)(effect + 0x1E) = *(u16 *)(kick + 0x16); /* PS1-layout */
+        *(u16 *)(effect + 0x20) = *(u16 *)(kick + 0x18); /* PS1-layout */
     }
 }
 

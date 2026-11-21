@@ -475,3 +475,6 @@ Card_open_screen = 0x80066664; // type:func
 Card_step_save_screen = 0x800666D8; // type:func
 Card_step_load_screen = 0x80066714; // type:func
 Start_choice_toggle_mode10 = 0x8005F9E8; // type:func
+Weapon_kick_step = 0x800434F0; // type:func
+Weapon_kick_finish = 0x800435BC; // type:func
+Weapon_kick_spawn_hit_effect = 0x80043740; // type:func
