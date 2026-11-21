@@ -661,10 +661,37 @@ def test_sdl3_edge_runs_alone_and_only_from_the_pc_graph(tmp_path):
         if target == "check":
             # the one named exception (m7-renamelint1fix, m7-gatefix155): `make check` runs the functest name lint, which
             # reads tools/pc/configure_pc.py and src/pc/functest/ as text and builds or runs nothing of the PC side
-            lint = "$(PYTHON) tools/pc/functest_names.py || rc=1;"
-            assert body.count(lint) == 1, "make check: the functest name lint line changed"
-            body = body.replace(lint, "")
+            # m7-orchharden1 (gatefix155 review #2): the whole recipe line, tab and continuation included, exactly once (a prefix
+            # such as `: ` would skip the lint inside another line), and only that line is removed before the scan
+            body = without_lint_line(body)
         assert "pc/" not in body and "pc_" not in body, target
+
+
+LINT_LINE = "\t$(PYTHON) tools/pc/functest_names.py || rc=1; \\\n"
+
+
+def without_lint_line(body):
+    """`make check`'s recipe body minus its one functest name lint line, matched whole (tab and continuation included)."""
+    lines = body.splitlines(keepends=True)
+    assert lines.count(LINT_LINE) == 1, "make check: the functest name lint line changed"
+    return "".join(ln for ln in lines if ln != LINT_LINE)
+
+
+@pytest.mark.parametrize("line", [
+    "\t: $(PYTHON) tools/pc/functest_names.py || rc=1; \\\n",      # the review's probe: the shell skips the lint
+    "\techo x; $(PYTHON) tools/pc/functest_names.py || rc=1; \\\n",
+    "\t$(PYTHON) tools/pc/functest_names.py || rc=1; build/pc/pc_x; \\\n",
+    "\t$(PYTHON) tools/pc/functest_names.py || rc=1;\n",
+])
+def test_the_make_check_lint_exception_is_the_whole_recipe_line(line):
+    """m7-orchharden1 (gatefix155 review #2): any other line holding the lint command is no exception: refused, or `pc/` left in."""
+    body = "\trc=0; \\\n" + line + "\texit $$rc\n"
+    try:
+        rest = without_lint_line(body)
+    except AssertionError:
+        return
+    assert "pc/" in rest or "pc_" in rest
+    assert without_lint_line("\trc=0; \\\n" + LINT_LINE + "\texit $$rc\n") == "\trc=0; \\\n\texit $$rc\n"
 
 
 def test_a_different_build_dir_moves_everything(tmp_path):
