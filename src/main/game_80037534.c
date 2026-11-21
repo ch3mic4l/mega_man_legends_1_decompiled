@@ -29,24 +29,26 @@ PS1_LAYOUT(PlayerSlot, 8);
 
 extern u32 D_80089EAC[]; /* table of addresses of s16 arrays (C1); extent unknown; incomplete array preserves absolute addressing */
 
-void func_80037534(u8 *player) {
+/* Initialize the 16 weapon slots for Actor_stage_reset. Clear the five
+ * leading bytes and fill each slot to its level-zero charge limit. */
+void Player_reset_weapon_slots(u8 *player) {
     PlayerSlot *slot;
-    s32 i;
+    s32 slot_index;
 
     slot = (PlayerSlot *)(player + 0x4F4); /* PS1-layout */
-    for (i = 0; i < 0x10; i++, slot++) {
+    for (slot_index = 0; slot_index < 0x10; slot_index++, slot++) {
         slot->f0 = 0;
         slot->idx = 0;
         slot->f2 = 0;
         slot->f3 = 0;
         slot->f4 = 0;
-        slot->val = PS1_P(s16, D_80089EAC[i])[slot->idx * 4 + 1];
+        slot->val = PS1_P(s16, D_80089EAC[slot_index])[slot->idx * 4 + 1];
     }
 }
 
 extern s8 D_800B5322[]; /* Player_work byte (outside the gp window: []) */
 
-/* Re-reads the value of the player slot D_800B5322 selects (the same lookup as func_80037534 makes for all 16 slots, for the one slot). */
+/* Re-reads the value of the player slot D_800B5322 selects (the same lookup as Player_reset_weapon_slots makes for all 16 slots, for the one slot). */
 void func_80037594(void) {
     u8 *p;
     s32 i;
@@ -348,8 +350,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037CD8);
 extern u16 D_8009A376[]; /* the entry stack; [] for the NON_MATCHING link (outside the gp window) */
 void func_80037CD8(u16 cell);
 
-/* Runs the flood fill to the end: while the entry count D_80097D24 is non-zero, calls func_80037CD8 with the top entry
- * D_8009A376[D_80097D24] (the last one pushed on D_8009A378). Called from Game_step_frame. */
+/* Process the top break cell until the stack empties. The worker enqueues
+ * neighboring cells and clears each linked IDX record as it breaks. */
 void func_80037F60(void) {
     while (D_80097D24 != 0) {
         func_80037CD8(D_8009A376[D_80097D24]);

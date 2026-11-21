@@ -599,6 +599,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x80037534` | `Player_reset_weapon_slots` (was `func_80037534`) | func | Actor_stage_reset calls this on the default path. Clears the first five bytes of each of 16 slots and fills its charge from the level-zero row of D_80089EAC, the same table the support enhancement menu uses to obtain the current charge cap. |
 | `main 0x8003FDA8` | `Actor_action_check_steer_release` (was `func_8003FDA8`) | func | Linked follow-up entry 3 for Actor_action_steer_forward. When the held steering mask clears before phase 3, clears the modifier counter, requests sound 0x8F and tries to jump or returns to idle. |
 | `main 0x80098820` | `Actor_pool_20_cursor` (was `D_80098820`) | data | `func_80016FD4` advances this PS1 slot address through the sixteen 0x3C0-byte records the class-0x20 allocator uses. |
 | `main 0x800989D0` | `Actor_pool_40_cursor` (was `D_800989D0`) | data | `func_80017094` advances this PS1 slot address through the four 0x5A4-byte records the class-0x40 allocator uses. |
