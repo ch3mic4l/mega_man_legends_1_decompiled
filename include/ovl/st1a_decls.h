@@ -806,8 +806,8 @@ typedef struct {
 STATIC_ASSERT(sizeof(MainGateScene14Work) == 4, maingate_scene14work_size);
 STATIC_ASSERT(STG_OFF(MainGateScene14Work, active) == 2, maingate_scene14work_active);
 
-void func_8010C1C8(StgRec *, MainGateScene14Work *);
-void func_8010C254(StgRec *, MainGateScene14Work *);
+void MainGate_init_scene_14_actor(StgRec *, MainGateScene14Work *);
+void MainGate_step_scene_14_actor_clips(StgRec *, MainGateScene14Work *);
 void MainGate_init_kind_table_actor(StgRec *, s16 *);
 void MainGate_step_actor_idle_toggle(StgRec *arg0);
 void func_8010D448(StgRec *);

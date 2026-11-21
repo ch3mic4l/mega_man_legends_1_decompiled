@@ -2102,21 +2102,19 @@ u8 Stg_player_in_front_box(StgRec *obj, s32 ahead, s32 margin) {
     return 0;
 }
 
-/* Copies pos, fix and rot into their second copies and sets fAD = fAC. Switch on f08. Case 0 calls
- * func_8010C1C8. Case 1, when D_800C4C51 == 14, switches on D_800C4C58 (some values store 1 to the
- * active halfword, others store 0 to it); when D_800C4C51 == 15 it does f08++. Regardless
- * of the case, func_8010C254 then runs, followed by the animation and draw update. */
-void func_8010BF50(ObjHdr *h) {
-    MainGateScene14Work *sub;
+/* Steps the actor, enables its animation alternation on the scene 14 cues and advances its phase in scene 15.
+ * Updates the animation and queues visible work. */
+void MainGate_step_scene_14_actor(ObjHdr *header) {
+    MainGateScene14Work *work;
 
-    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
-    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
-    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    sub = (MainGateScene14Work *)&((StgRec *)h)->sub;
-    ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
-    switch (((StgRec *)h)->f08) {
+    ((StgMove *)header)->pos2 = ((StgMove *)header)->pos;
+    ((StgMove *)header)->fix2 = ((StgMove *)header)->fix;
+    ((StgMove *)header)->rot2 = ((StgMove *)header)->rot;
+    work = (MainGateScene14Work *)&((StgRec *)header)->sub;
+    ((StgRec *)header)->fAD = ((StgRec *)header)->fAC;
+    switch (((StgRec *)header)->f08) {
     case 0:
-        func_8010C1C8((StgRec *)h, sub);
+        MainGate_init_scene_14_actor((StgRec *)header, work);
         break;
     case 1:
         if (D_800C4C51 == 14) {
@@ -2128,7 +2126,7 @@ void func_8010BF50(ObjHdr *h) {
             case 0x50:
             case 0x7D:
             case 0x3C:
-                ((MainGateScene14Work *)&((StgRec *)h)->sub)->active = 1; /* original store uses the actor base */
+                ((MainGateScene14Work *)&((StgRec *)header)->sub)->active = 1; /* original store uses the actor base */
                 break;
             case 0x382:
             case 0x320:
@@ -2138,63 +2136,59 @@ void func_8010BF50(ObjHdr *h) {
             case 0x6E:
             case 0x46:
             case 0x1E:
-                sub->active = 0;
+                work->active = 0;
                 break;
             }
         } else if (D_800C4C51 == 15) {
-            ((StgRec *)h)->f08++;
+            ((StgRec *)header)->f08++;
         }
         break;
     }
-    func_8010C254((StgRec *)h, sub);
-    if ((u8)((StgRec *)h)->fAC != ((StgRec *)h)->fAD) {
-        func_800322A8((u8 *)h, (u8)((StgRec *)h)->fAC, sub->clip_flags);
+    MainGate_step_scene_14_actor_clips((StgRec *)header, work);
+    if ((u8)((StgRec *)header)->fAC != ((StgRec *)header)->fAD) {
+        func_800322A8((u8 *)header, (u8)((StgRec *)header)->fAC, work->clip_flags);
     } else {
-        func_80032488((StgRec *)h);
+        func_80032488((StgRec *)header);
     }
-    if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)h, 0x24, 0x200, 0);
+    if (((StgRec *)header)->f00 & 2) {
+        func_8002C8CC((u8 *)header, 0x24, 0x200, 0);
     }
 }
 
-/* Init step of a stage object, called from func_8010BF50 in its f08 == 0 case: sets
- * mask 0x2 of f00, the scale (f158, f15C) to 0x200, the colour f15E to 0x4210, f78 = 0, fAC = 1,
- * fAD = 0xFF, zeroes sub->clip_flags, sets sub->active to 1, then sets f08 = 1 and clears f09, state and f0B.
- * sub is the sub-record halfword pair at the record's sub field. */
-void func_8010C1C8(StgRec *rec, MainGateScene14Work *sub) {
-    rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, 0);
-    rec->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
-    rec->f78 = 0;
-    rec->fAC = 1;
-    rec->fAD = 0xFF;
-    sub->clip_flags = 0;
-    sub->active = 1;
-    rec->f08 = 1;
-    rec->f09 = 0;
-    rec->state = 0;
-    rec->f0B = 0;
+/* Starts the scene actor at scale 0x200 with clip 1 and animation alternation enabled. */
+void MainGate_init_scene_14_actor(StgRec *actor, MainGateScene14Work *work) {
+    actor->f00 |= 2;
+    func_8002F9C4((u8 *)actor, 0);
+    actor->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
+    actor->f78 = 0;
+    actor->fAC = 1;
+    actor->fAD = 0xFF;
+    work->clip_flags = 0;
+    work->active = 1;
+    actor->f08 = 1;
+    actor->f09 = 0;
+    actor->state = 0;
+    actor->f0B = 0;
 }
 
-/* When the halfword words->active is 0: f114 = 7 and return. Otherwise, when f0E has none of mask 0x03,
- * f114 = 8 if it was 7, else 7. Then, for any nonzero words->active, f0E is incremented. */
-void func_8010C254(StgRec *rec, MainGateScene14Work *words) {
+/* Alternates clip selectors 7 and 8 every four updates while enabled. Uses selector 7 when inactive. */
+void MainGate_step_scene_14_actor_clips(StgRec *actor, MainGateScene14Work *work) {
     /* Widening the selector gives 6 differing lines (92 B either way). */
     u8 next_value;
 
-    if (words->active == 0) {
-        rec->f114 = 7U;
+    if (work->active == 0) {
+        actor->f114 = 7U;
         return;
     }
-    if (!(rec->f0E & 3)) {
+    if (!(actor->f0E & 3)) {
         next_value = 7;
-        if (rec->f114 == 7) {
+        if (actor->f114 == 7) {
             next_value = 8;
         }
-        rec->f114 = next_value;
+        actor->f114 = next_value;
     }
-    rec->f0E = (rec->f0E + 1);
+    actor->f0E = (actor->f0E + 1);
 }
 
 extern u32 D_80131DC8[];

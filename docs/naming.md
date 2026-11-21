@@ -5123,3 +5123,6 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st12 0x80100C7C` | `St12_set_request_4_linked_trio_states` | func | Behaviour (m7-stgsingle10 r1). D_80108AF0 request-4 cue 1 at 0x80108B2C. Writes slots 9, 10 and 11. |
 | `st14 0x80111E7C` | `St14_step_player_scene_and_restore_control` | func | Behaviour (m7-stgsingle10 r1). Lake Ruins group dispatch D_80115EC0 slot 2. The four phases call the player readiness check, scene start, camera restore and player release in that order. |
 | `st10 0x8010ACA4` | `Stg_init_yass_scaled_actor` | func | Behaviour (m7-stgsingle10 r1). D_801148CC[0] is called by Stg_snapshot_yass_actor_motion and advances to func_8010AD74 in slot 1. |
+| `st1a 0x8010BF50` | `MainGate_step_scene_14_actor` | func | Behaviour (m7-stgsingle10 r1). Actor callback D_8012D618[0]. D_800C4C51 selects scenes 14 and 15, and D_800C4C58 supplies scene 14 cue numbers. |
+| `st1a 0x8010C1C8` | `MainGate_init_scene_14_actor` | func | Behaviour (m7-stgsingle10 r1). Initialization arm of MainGate_step_scene_14_actor, reached in phase 0. |
+| `st1a 0x8010C254` | `MainGate_step_scene_14_actor_clips` | func | Behaviour (m7-stgsingle10 r1). Called each update by MainGate_step_scene_14_actor after processing the scene 14 cues. |

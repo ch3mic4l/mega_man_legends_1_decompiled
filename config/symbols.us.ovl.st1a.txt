@@ -293,3 +293,6 @@ MainGate_title_cue_07_step_actor_motion = 0x80104630; // type:func
 MainGate_title_cue_08_place_actor = 0x80104740; // type:func
 MainGate_step_area_01_scene = 0x80100A80; // type:func
 MainGate_opening_cue_29_position_linked_actors = 0x801020C4; // type:func
+MainGate_step_scene_14_actor = 0x8010BF50; // type:func
+MainGate_init_scene_14_actor = 0x8010C1C8; // type:func
+MainGate_step_scene_14_actor_clips = 0x8010C254; // type:func
