@@ -703,13 +703,9 @@ void Stg_actor4e0_jump_up_and_land(StgRec *rec) {
     }
 }
 
-/* State 0 sets state 1, fAC = 0xE, timer = 3, f08 = 0, clears mask 0x04 of the flags and
- * continues into state 1. Each state decrements the timer and acts when it goes negative. State
- * 1 then sets state 2, fAC = 0x10, timer = 0x11 and runs state 2's code in the same call. State
- * 2 sets state 3, fAC = 0x13, timer = 0x13 when f6E > 0, then (either way) runs state 3's code
- * in the same call. State 3 decrements the timer and sets mask 0x05 of the flags when it is
- * negative. */
-void func_80112A54(StgRec *rec) {
+/* Entry 6 of the f09 table of the +0x4E0 actor (init Stg_actor4e0_init) (a hit state): three timed animations (0xE, 0x10, then 0x13 while
+ * alive), then flags 5. Also in st00. */
+void Stg_actor4e0_hit_stagger(StgRec *rec) {
     StgLiftSub *sub;
 
     sub = (StgLiftSub *)((u8 *)rec + 0x4E0); /* PS1-layout */

@@ -729,10 +729,9 @@ void Stg_actor4e0_jump_up_and_land(StgRec *obj) {
     }
 }
 
-/* The same function as st13's func_80112A54 (identical asm: tools/families.py). */
-/* Advances the actor's animation state with the lift timer and remaining
- * health. Updates the lift flags when the sequence ends. */
-void func_8010B8CC(StgRec *rec) {
+/* Entry 6 of the f09 table of the +0x4E0 actor (init Stg_actor4e0_init) (a hit state): three timed animations (0xE, 0x10, then 0x13 while
+ * alive), then flags 5. Also in st13. */
+void Stg_actor4e0_hit_stagger(StgRec *rec) {
     StgLiftSub *sub;
 
     sub = (StgLiftSub *)((u8 *)rec + 0x4E0); /* PS1-layout */
