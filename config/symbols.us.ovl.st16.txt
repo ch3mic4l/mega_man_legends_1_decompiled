@@ -23,3 +23,4 @@ Stg_cue_linked_flight_phase_3 = 0x80100B24;
 Stg_cue_linked_flight_phase_2 = 0x80100498;
 Stg_load_second_flight_scene_records = 0x80100BDC;
 Stg_cue_enable_second_flight_link = 0x801009D4;
+Stg_step_second_flight_scene_transition = 0x80100C84; // type:func
