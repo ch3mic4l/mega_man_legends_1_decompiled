@@ -392,7 +392,7 @@ void functest_st06_func_801067CC(void);
 void functest_st06_func_8011C0CC(void);
 void functest_st06_Stg_linked_slot_create(void);
 void functest_st06_func_8011CA58(void);
-void functest_st06_func_8011FC94(void);
+void functest_st06_Stg_route_turn_advance(void);
 void functest_st12_func_80105DA0(void);
 void functest_st13_func_80110E1C(void);
 void functest_st10_Stg_timed_retreat_step(void);
@@ -824,7 +824,7 @@ void functest_st1d_Stg_interactive_object_state(void);
 void functest_st09_Stg_interactive_object_state(void);
 void functest_st1a_Stg_interactive_object_state(void);
 
-void functest_st06_func_80105D20(void);
+void functest_st06_St06_cutscene_stage_step(void);
 
 void functest_st13_func_80103C20(void);
 void functest_st19_func_80113930(void);

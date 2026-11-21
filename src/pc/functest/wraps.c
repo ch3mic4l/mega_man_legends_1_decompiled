@@ -2595,15 +2595,15 @@ void st14__func_8010BC50(StgRec *a) { if (ft_hook_st14_B840) ft_hook_st14_B840(F
 
 FTG_DR(FTG_ST1D_3ACC, st1d__func_80113ACC, (StgRec *a), (a), a, 0, 0)
 
-FtGenHook *ft_hook_st06_func_80105D20;
+FtGenHook *ft_hook_st06_St06_cutscene_stage_step;
 void __real_st06__func_80105C3C(StgRec *);
-void st06__func_80105C3C(StgRec *r) { if (ft_hook_st06_func_80105D20) ft_hook_st06_func_80105D20(FTG_ST06_SCENE_INIT, FTG_ARG(r), 0, 0); else __real_st06__func_80105C3C(r); }
+void st06__func_80105C3C(StgRec *r) { if (ft_hook_st06_St06_cutscene_stage_step) ft_hook_st06_St06_cutscene_stage_step(FTG_ST06_SCENE_INIT, FTG_ARG(r), 0, 0); else __real_st06__func_80105C3C(r); }
 void __real_st06__func_80105CE0(StgHdlRec *);
-void st06__func_80105CE0(StgHdlRec *r) { if (ft_hook_st06_func_80105D20) ft_hook_st06_func_80105D20(FTG_ST06_SCENE_DISPATCH, FTG_ARG(r), 0, 0); else __real_st06__func_80105CE0(r); }
+void st06__func_80105CE0(StgHdlRec *r) { if (ft_hook_st06_St06_cutscene_stage_step) ft_hook_st06_St06_cutscene_stage_step(FTG_ST06_SCENE_DISPATCH, FTG_ARG(r), 0, 0); else __real_st06__func_80105CE0(r); }
 void __real_func_8003697C(void);
-void __wrap_func_8003697C(void) { if (ft_hook_st06_func_80105D20) ft_hook_st06_func_80105D20(FTG_ST06_SCENE_CAMERA, 0, 0, 0); else __real_func_8003697C(); }
+void __wrap_func_8003697C(void) { if (ft_hook_st06_St06_cutscene_stage_step) ft_hook_st06_St06_cutscene_stage_step(FTG_ST06_SCENE_CAMERA, 0, 0, 0); else __real_func_8003697C(); }
 void __real_func_8001D974(void);
-void __wrap_func_8001D974(void) { if (ft_hook_st06_func_80105D20) ft_hook_st06_func_80105D20(FTG_ST06_SCENE_FINISH, 0, 0, 0); else __real_func_8001D974(); }
+void __wrap_func_8001D974(void) { if (ft_hook_st06_St06_cutscene_stage_step) ft_hook_st06_St06_cutscene_stage_step(FTG_ST06_SCENE_FINISH, 0, 0, 0); else __real_func_8001D974(); }
 
 FtGenHook *ft_hook_solsw105;
 void __real_st19__func_80113A2C(void *, void *);

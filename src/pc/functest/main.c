@@ -653,7 +653,7 @@ static const struct {
     {"st06_func_8011C0CC", functest_st06_func_8011C0CC},
     {"st06_Stg_linked_slot_create", functest_st06_Stg_linked_slot_create},
     {"st06_func_8011CA58", functest_st06_func_8011CA58},
-    {"st06_func_8011FC94", functest_st06_func_8011FC94},
+    {"st06_Stg_route_turn_advance", functest_st06_Stg_route_turn_advance},
     {"st12_func_80105DA0", functest_st12_func_80105DA0},
     {"st1b_Stg_intro_step", functest_st12_func_80105DA0},
     {"st10_Stg_intro_step", functest_st12_func_80105DA0},
@@ -831,7 +831,7 @@ static const struct {
     {"st09_Stg_interactive_object_state", functest_st09_Stg_interactive_object_state},
     {"st1a_Stg_interactive_object_state", functest_st1a_Stg_interactive_object_state},
 
-    {"st06_func_80105D20", functest_st06_func_80105D20},
+    {"st06_St06_cutscene_stage_step", functest_st06_St06_cutscene_stage_step},
 
     {"st13_func_80103C20", functest_st13_func_80103C20},
     {"st19_func_80113930", functest_st19_func_80113930},

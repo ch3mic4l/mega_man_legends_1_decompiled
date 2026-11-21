@@ -3940,7 +3940,7 @@ void func_8011FB34(StgRec *r) {
 #ifdef NON_MATCHING
 /* f56 steps 0x14 toward the halfword at +0xE4 (the long way round when 0x800+ apart); on reaching it: f56 = +0xE4, f09 = 3, func_8011FE3C.
  * Then f44 -= or += f4C, func_8002FEA4, func_80120368, and the halfword at +0xE4 = func_80031198(+0x14, D_8012B884 + byte[+0xEC] * 8) & 0xFFF. */
-void func_8011FC94(StgRec *rec) {
+void Stg_route_turn_advance(StgRec *rec) {
     u8 *r = (u8 *)rec + 0xCC /* PS1-layout */;
     s16 f56 = rec->f56;
     s16 target = *(s16 *)((u8 *)rec + 0xE4 /* PS1-layout */);
@@ -4001,7 +4001,7 @@ move:
                                                           (SVECTOR *)(D_8012B884 + r[0x20] /* PS1-layout */ * 8)) & 0xFFF;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011FC94);
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", Stg_route_turn_advance);
 #endif
 
 INCLUDE_RODATA("asm/us/ovl/st06/nonmatchings/text_80117290", D_80100474);

@@ -10,7 +10,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
-void st06__func_80105D20(StgRec *);
+void st06__St06_cutscene_stage_step(StgRec *);
 #define REC 0x140000u
 #define PLAYER 0xb51b0u
 #define CHILD 0x150000u
@@ -221,14 +221,14 @@ static void run_case(Case c) {
     expected[MODE]=(u8)c.mode;put16(expected+TRANSITION,(u16)c.transition);put32(expected+PAD,c.pad);
     memcpy(ps1ram,expected,sizeof expected);
     effects=c.changes;ready_reply=input_reply=flag_reply=c.reply;count=seen=0;
-    model();st06__func_80105D20((StgRec *)(ps1ram+REC));
+    model();st06__St06_cutscene_stage_step((StgRec *)(ps1ram+REC));
     FT_CHECK(seen==count);
     if(!diagnosed && memcmp(ps1ram,expected,sizeof expected)) for(i=0;i<sizeof expected;i++) if(ps1ram[i]!=expected[i]) {
         fprintf(stderr,"scene final case=%u state=%u sub=%u b8=%u bB=%u mode=%u trans=%u pad=%x layout=%u seed=%u changes=%u reply=%d off=%x expected=%02x actual=%02x\n",case_id,c.state,c.sub,c.byte8,c.byte_b,c.mode,c.transition,c.pad,c.layout,c.seed,c.changes,c.reply,i,expected[i],ps1ram[i]);diagnosed=1;break;
     }
     FT_CHECK(memcmp(ps1ram,expected,sizeof expected)==0);case_id++;
 }
-void functest_st06_func_80105D20(void) {
+void functest_st06_St06_cutscene_stage_step(void) {
     static const unsigned bytes[]={0,1,0x80,0xff};
     static const unsigned modes[]={0,1,2,3,0x80,0xff};
     static const unsigned subs[]={0,1,2,0x80,0xff};
@@ -240,7 +240,7 @@ void functest_st06_func_80105D20(void) {
     static const unsigned sub_states[]={4,9};
     static const unsigned transition_states[]={2,8,10,15};
     static const unsigned reply_states[]={1,4,9,12};
-    FtGenHook *oldgen=ft_gen_hook,*oldscene=ft_hook_st06_func_80105D20;
+    FtGenHook *oldgen=ft_gen_hook,*oldscene=ft_hook_st06_St06_cutscene_stage_step;
     FtFree *oldfree=ft_hook_func_80031824;FtFlagQuery *oldflag=ft_hook_Sce_flag_test;
     int oldgate=ft_st1a_wrap;
     unsigned state,a,b,r,l,k,s,i;
@@ -248,7 +248,7 @@ void functest_st06_func_80105D20(void) {
     memcpy(saved,ps1ram,sizeof saved);
     for(i=0;i<sizeof initial;i++) initial[i]=(u8)(i*37+11);
     memset(paths,0,sizeof paths);case_id=diagnosed=0;
-    ft_gen_hook=actual;ft_hook_st06_func_80105D20=actual;ft_hook_func_80031824=free_call;ft_hook_Sce_flag_test=flag_call;ft_st1a_wrap=1;
+    ft_gen_hook=actual;ft_hook_st06_St06_cutscene_stage_step=actual;ft_hook_func_80031824=free_call;ft_hook_Sce_flag_test=flag_call;ft_st1a_wrap=1;
     for(state=0;state<256;state++) {
         c=(Case){0};c.state=state;c.sub=1;
         if(state>=17) { for(s=0;s<2;s++) { c.seed=seeds[s];run_case(c); }continue; }
@@ -298,6 +298,6 @@ void functest_st06_func_80105D20(void) {
     }
     for(i=0;i<18;i++) FT_CHECK(paths[i][0] && paths[i][1]);
     FT_CHECK(case_id==6818);
-    ft_gen_hook=oldgen;ft_hook_st06_func_80105D20=oldscene;ft_hook_func_80031824=oldfree;ft_hook_Sce_flag_test=oldflag;ft_st1a_wrap=oldgate;
+    ft_gen_hook=oldgen;ft_hook_st06_St06_cutscene_stage_step=oldscene;ft_hook_func_80031824=oldfree;ft_hook_Sce_flag_test=oldflag;ft_st1a_wrap=oldgate;
     memcpy(ps1ram,saved,sizeof saved);
 }

@@ -795,7 +795,7 @@ extern FtAlloc *ft_hook_func_80031734;
 
 extern FtGenHook *ft_hook_st14_B840;
 
-extern FtGenHook *ft_hook_st06_func_80105D20;
+extern FtGenHook *ft_hook_st06_St06_cutscene_stage_step;
 
 extern FtGenHook *ft_hook_solsw105;
 

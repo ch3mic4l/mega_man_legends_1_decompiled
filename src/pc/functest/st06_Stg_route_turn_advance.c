@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, shifts and field values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8011FC94` of the st06 overlay (src/ovl/st06/text_80117290.c; the C symbol of the PC build is st06__func_8011FC94): it turns the facing f56 of the
- * stage record `r` toward the halfword t at +0xE4 and then moves the record. The expectation comes from the original asm, read instruction by instruction (func_8011FC94.s of the matching
+/* Equivalence test of the FUNCTIONAL `Stg_route_turn_advance` of the st06 overlay (src/ovl/st06/text_80117290.c; the C symbol of the PC build is st06__Stg_route_turn_advance): it turns the facing f56 of the
+ * stage record `r` toward the halfword t at +0xE4 and then moves the record. The expectation comes from the original asm, read instruction by instruction (Stg_route_turn_advance.s of the matching
  * build's split, 424 bytes). With f = (s16)the halfword at +0x56, t = (s16)the halfword at +0xE4, ad = |f - t|:
  *   - ad >= 0x800 (the long way round) and t < f: f56 = (f + 0x14) & 0xFFF; ad >= 0x800 and not t < f: f56 = (f - 0x14) & 0xFFF; ad < 0x800 and t < f: f56 = (f - 0x14) & 0xFFF; ad < 0x800 and
  *     not t < f: f56 = (f + 0x14) & 0xFFF (a halfword store each time);
@@ -34,7 +34,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st06__func_8011FC94(StgRec *arg0);
+void st06__Stg_route_turn_advance(StgRec *arg0);
 void st06__func_8011FE3C(StgRec *arg0);
 void st06__func_80120368(StgMove *arg0);
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
@@ -176,10 +176,10 @@ static int run_case(const char *what, u32 seed, u32 k, int mode_a, int aligned, 
     sp_model(r, 0);
     fm_save(&want_img);
     fm_load(&base_img);
-    st06__func_8011FC94((StgRec *)r);
+    st06__Stg_route_turn_advance((StgRec *)r);
     fm_save(&got_img);
 
-    if (fm_cmp(what, "st06 func_8011FC94", &want_img, &got_img))
+    if (fm_cmp(what, "st06 Stg_route_turn_advance", &want_img, &got_img))
         ok = 0;
     else {
         fm_copy(&alt_img, &got_img);
@@ -191,11 +191,11 @@ static int run_case(const char *what, u32 seed, u32 k, int mode_a, int aligned, 
         s32 f0 = rdh(base_img.ram + off, 0x56), t0 = rdh(base_img.ram + off, 0xE4), fn = rdh(got_img.ram + off, 0x56);
 
         if (fn != t0 && fn != (s32)((u32)(f0 + 0x14) & 0xFFFu) && fn != (s32)((u32)(f0 - 0x14) & 0xFFFu)) {
-            fprintf(stderr, "st06 func_8011FC94 (%s): by construction: f56 is neither t nor a step from f\n", what);
+            fprintf(stderr, "st06 Stg_route_turn_advance (%s): by construction: f56 is neither t nor a step from f\n", what);
             ok = 0;
         }
         if (fn != t0 && got_img.ram[off + 9] != base_img.ram[off + 9]) {
-            fprintf(stderr, "st06 func_8011FC94 (%s): by construction: an unfinished step changed +0x09\n", what);
+            fprintf(stderr, "st06 Stg_route_turn_advance (%s): by construction: an unfinished step changed +0x09\n", what);
             ok = 0;
         }
     }
@@ -215,7 +215,7 @@ static int run_case(const char *what, u32 seed, u32 k, int mode_a, int aligned, 
 /* the sound queue is not under test (func_80120368 posts to it): a no-op double */
 static void h_snd(s16 id, void *pos) { (void)id; (void)pos; }
 
-void functest_st06_func_8011FC94(void) {
+void functest_st06_Stg_route_turn_advance(void) {
     FmImg *keep = malloc(sizeof(FmImg));
     unsigned i, f, seen[NFLAW + 1] = {0};
     u32 s = 0x3C91E5A3u;
@@ -257,7 +257,7 @@ void functest_st06_func_8011FC94(void) {
     FT_CHECK(n_far_run > 0 && n_far_rejected == n_far_run);
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st06 func_8011FC94: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st06 Stg_route_turn_advance: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     ft_hook_func_8001A050 = NULL;
