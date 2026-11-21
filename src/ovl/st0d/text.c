@@ -855,6 +855,11 @@ void func_80101E04(s8 arg0);
  * then sets the player kind to 3. State 2 plays sound 0x56, sets f0B by whether flag 0x12 was already set (and sets it if not), and queues the scene records.
  * State 3 places the player at (0x700, -0x25C, -0x4AA) with its fixed-point copy, picks the two record lists by f0B, and queues CD command 0x8A on the first
  * visit. State 4 waits for the CD (Cd_is_busy) and queues CD id 0x20000014 / 0x20000015. State 5 waits for func_8001D878, picks the next record lists by f0B
+ * and hands over to the next f04 step (f05..f07 cleared). */
+/* The start-up state machine of an st0d record (state byte f05). State 0 asks for sound 0x10 and goes on; state 1 waits for func_80042238 on the player block,
+ * then sets the player kind to 3. State 2 plays sound 0x56, sets f0B by whether flag 0x12 was already set (and sets it if not), and queues the scene records.
+ * State 3 places the player at (0x700, -0x25C, -0x4AA) with its fixed-point copy, picks the two record lists by f0B, and queues CD command 0x8A on the first
+ * visit. State 4 waits for the CD (Cd_is_busy) and queues CD id 0x20000014 / 0x20000015. State 5 waits for func_8001D878, picks the next record lists by f0B
  * and hands over to the next f04 step (f05..f07 cleared). The caller is not known, so no name. */
 void func_80101644(StgRec *rec) {
     PL_WORK *pl;
@@ -1264,6 +1269,8 @@ void func_80102168(StgRec *rec, s32 scene, StgInitA *init) {
 }
 
 /* Init-state handler: steps rec->f09 through the scripted states (0..10) as the scene record's halfword at +4, byte at +8/+9 and word at +0x10 reach their trigger values. */
+/* Step the actor through animation and motion cues in the scene record.
+ * Keep the address name until the actor's role in the scene is established. */
 void func_80102210(StgRec *rec, s32 scene, StgInitA *init) {
     /* The scene record is re-translated with PS1_P at each access: a `u8 *` local for it changes the prologue's register save order. */
     switch (rec->f09) {
@@ -1645,6 +1652,8 @@ void func_80102B14(StgRec *rec, s32 *scene, StgInitA *init) {
  * Case 7, when the halfword at sc+8 is 1, sets fAC = 5, sets mask 0x02 in f00, sets init->f02 = 0,
  * calls func_80103690(rec, init, 2) and func_801036B8(rec, init, 3), then sets f09 = 0 and does f08 +=
  * 1. */
+/* Move and animate the actor as the first timed scene handler advances.
+ * Keep the address name until the actor's role in the scene is established. */
 void func_80102C00(StgRec *rec, s32 *scene, StgInitA *init) {
     StgRec *sc = (StgRec *)scene;
 
@@ -1784,6 +1793,8 @@ void func_80102C00(StgRec *rec, s32 *scene, StgInitA *init) {
  * calls func_801036B8 with 3 and 0xAF does f09 += 1. Case 11 switches on sc->f10 alone, where
  * 0xB4, 0xFF and 0x140 call func_801036B8 with 0xA, 0x145 calls func_80103690 with 8, and 0x12C,
  * 0xF5 and 0x159 call func_801036B8 with 3. */
+/* Step the later timed motions against the scene's f09 and f10 cues.
+ * Keep the address name until the actor's role in the scene is established. */
 void func_80102F88(StgRec *rec, s32 *scene, StgInitA *init) {
     switch (rec->f09) {
     case 0:

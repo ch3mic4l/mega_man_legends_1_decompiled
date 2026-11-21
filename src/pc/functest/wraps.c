@@ -279,7 +279,7 @@ s32 func_8003AC24(s32 key) {
     return ft_hook_func_8003AC24 != NULL ? ft_hook_func_8003AC24(key) : ft_real_func_8003AC24(key);
 }
 
-/* the callees of func_80103B10 (st05_func_80103B10.c): one generic hook, a NULL hook calls the production function */
+/* the callees of Stg_step_title_continue (st05_Stg_step_title_continue.c): one generic hook, a NULL hook calls the production function */
 FtGenHook *ft_gen_hook;
 
 #define FTG_ARG(x) ((long long)(intptr_t)(x))
@@ -577,7 +577,7 @@ FTG_DR(FTG_ST0E_ECB0, st0e__func_8010ECB0, (void *a, void *b), (a, b), a, b, 0)
 FTG_D(FTG_ST06_338C, st06__func_8010338C, (StgRec *p), (p), p, 0, 0)
 FTG_D(FTG_ST06_33F8, st06__func_801033F8, (StgHdlRec *p), (p), p, 0, 0)
 FTG_D(FTG_ST06_201C, st06__func_8011201C, (StgRec *p), (p), p, 0, 0)
-FTG_D(FTG_ST06_7290, st06__func_80117290, (u8 *p), (p), p, 0, 0)
+FTG_D(FTG_ST06_7290, st06__Stg_update_flyer, (u8 *p), (p), p, 0, 0)
 FTG_D(FTG_ST05_7490, st05__func_80117490, (StgRec *p), (p), p, 0, 0)
 FTG_D(FTG_ST05_BD0C, st05__func_8010BD0C, (StgRec *p), (p), p, 0, 0)
 FTG_D(FTG_ST05_C37C, st05__func_8010C37C, (StgRec *p), (p), p, 0, 0)
@@ -1738,7 +1738,7 @@ _Static_assert(FT_SAME_TYPE(st05__func_80105D08, func_80105D08), "st05__func_801
 _Static_assert(FT_SAME_TYPE(__real_st05__func_80105D08, func_80105D08), "__real_st05__func_80105D08 vs func_80105D08");
 _Static_assert(FT_SAME_TYPE(func_80107E08, ObjCall), "func_80107E08 (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012D8C4");
 _Static_assert(FT_SAME_TYPE(func_801137AC, ObjCall), "func_801137AC (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012D960");
-_Static_assert(FT_SAME_TYPE(func_80111898, ObjCall), "func_80111898 (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012D95C");
+_Static_assert(FT_SAME_TYPE(Stg_update_actor_and_companion, ObjCall), "Stg_update_actor_and_companion (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012D95C");
 _Static_assert(FT_SAME_TYPE(func_801228EC, ObjCall), "func_801228EC (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012DB2C");
 _Static_assert(FT_SAME_TYPE(func_80122C34, StgFn), "func_80122C34 (include/ovl/st05obj.h, as defined) vs the StgFn of the sub-handler table D_80132184");
 _Static_assert(FT_SAME_TYPE(st05__func_8010FF58, func_8010FF58), "st05__func_8010FF58 (the FTG_D double) vs func_8010FF58");
@@ -3084,10 +3084,10 @@ void st1a__MainGate_step_player_script_cursors(u8 *a, void *b) {
     if (ft_st1a_ftcov1k_wrap && ft_gen_hook) ft_gen_hook(FTG_K_14610, FTG_ARG(a), FTG_ARG(b), 0);
     else __real_st1a__MainGate_step_player_script_cursors(a, b);
 }
-void __real_st1a__func_80119714(StgRec *a);
-void st1a__func_80119714(StgRec *a) {
+void __real_st1a__Stg_foe_step_combat_actor(StgRec *a);
+void st1a__Stg_foe_step_combat_actor(StgRec *a) {
     if (ft_st1a_ftcov1k_wrap && ft_gen_hook) ft_gen_hook(FTG_K_19714, FTG_ARG(a), 0, 0);
-    else __real_st1a__func_80119714(a);
+    else __real_st1a__Stg_foe_step_combat_actor(a);
 }
 typedef struct ActAnimColor ActAnimColor;
 void __real_func_80033500(ActAnimColor *a);

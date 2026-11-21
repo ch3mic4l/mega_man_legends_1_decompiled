@@ -313,7 +313,7 @@ set by `san_test.py`; an existing value wins). Choices, each measured:
    normal run: (a) the children inherit the environment, so `ASAN_OPTIONS`/`UBSAN_OPTIONS` are exactly the ones `san_test.py` sets; (b) **no `RLIMIT_AS`**:
    ASan reserves ~14 TiB of address space for its shadow (`ulimit -v` of 4, 16 or 32 GiB each end in `ReserveShadowMemoryRange failed`), so the normal run's 4 GiB
    cap cannot apply; measured instead, a sanitized child peaks at 40-65 MB resident (`func_8003430C` 65 MB, `Card_slot_save_load` 57 MB, `func_80051F08` 54 MB,
-   `st05_func_80103B10` 50 MB, `func_80054E54` (now `Moji_cmd_97_choice_select`) 40 MB: the five longest-running or largest), so 12 at once is under 1 GB and the CPU, not memory, is the limit
+   `st05_Stg_step_title_continue` 50 MB, `func_80054E54` (now `Moji_cmd_97_choice_select`) 40 MB: the five longest-running or largest), so 12 at once is under 1 GB and the CPU, not memory, is the limit
    (`--functest-jobs N` lowers it); (c) a child **fails on any sanitizer report in its output** (`functest_par.py --fail-on`, the pattern `SANITIZER_REPORT`; stderr is
    merged into the child's output) on top of functest_par's rules (exit 0, exactly one PASS line for one function with checks, no FAIL line); (d) the sanitized
    timings live in `build/pc-san/functest-times.json`, never in the normal build's file. A UBSan report halts one child, not the run, so the FAIL line is

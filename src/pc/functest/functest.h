@@ -413,7 +413,7 @@ void functest_st19_func_80111458(void);
 void functest_st10_func_80103010(void);
 void functest_func_8002DC84(void);
 void functest_st03_func_8010D400(void);
-void functest_st05_func_80103B10(void);
+void functest_st05_Stg_step_title_continue(void);
 void functest_st05_func_80118DE0(void);
 void functest_st05_St05_actor_shadow_step(void);
 void functest_st05_func_80122C54(void);
@@ -449,7 +449,7 @@ void functest_st05_func_8011B534(void);
 void functest_st05_func_8011DA0C(void);
 void functest_st05_func_8011D1E0(void);
 void functest_st05_func_8011E92C(void);
-void functest_st05_func_8011EFF8(void);
+void functest_st05_Stg_step_animation_state(void);
 void functest_st05_Stg_anim_palette_step(void);
 void functest_st05_orb_shift(void);
 void functest_st05_near_obj_register(void);
@@ -691,7 +691,7 @@ void functest_st0e_func_80107C94(void);
 
 
 void functest_st05_func_80101420(void);
-void functest_st04_func_801061D8(void);
+void functest_st04_Stg_step_north_gate_camera(void);
 void functest_st05_Stg_init_actor_companion(void);
 void functest_st05_Stg_init_animation_block(void);
 void functest_st05_func_8011CC64(void);

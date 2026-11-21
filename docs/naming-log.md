@@ -7638,15 +7638,6 @@ Named `Load_screen_bands_close` at 0x80019210 from entry 5 of D_800821BC and the
 
 - `func_80031A4C` → `Pool_defer_classE0_free` (proposed). Records the slot's bit in the pending word for the class 0xE0 pool at D_800BF118, masks it by in-use bits and clears the active byte. func_8002EE90 and stage overlays share the entry. The existing native fixture covers every slot.
 
-## m7-mainname3 r1
-
-106 main functions named, 23,708 B. 4 data symbols named. Evidence for each applied name is in [naming.md](naming.md#names).
-
-- Documented the two game-over steps, the jump-landing action and the special-weapon debug step.
-  The existing sound calls, contact record accesses and debug table signatures keep those functions on their address names.
-- A camera naming trial was reverted after branchclash found overlaps in `src/main/game_80037534.c`.
-- Kept the clip type 3 and type 5 names as proposals pending the D7 pointer and signed-division rulings.
-  The save-restore byte layout and weapon request widths remain separate layout work.
 ## m7-mainname4 r1
 
 ### `game_80014AC0.c`
@@ -7914,3 +7905,21 @@ st1a and rechecks current claims before moving down to st19.
 Restored the main quadrant and takeoff comments first. Updated the renamed PC fixture
 registrations and the symbol references in route comments and milestone evidence. The
 two Main Gate press headers now record inherited card provenance.
+## m7-mainname3 r1
+
+106 main functions named, 23,708 B. 4 data symbols named. Evidence for each applied name is in [naming.md](naming.md#names).
+
+- Documented the two game-over steps, the jump-landing action and the special-weapon debug step.
+  The existing sound calls, contact record accesses and debug table signatures keep those functions on their address names.
+- A camera naming trial was reverted after branchclash found overlaps in `src/main/game_80037534.c`.
+- Kept the clip type 3 and type 5 names as proposals pending the D7 pointer and signed-division rulings.
+  The save-restore byte layout and weapon request widths remain separate layout work.
+
+## m7-stgsingle1 r1
+
+Named 81 single-copy stage functions covering 90,768 bytes at their original extents.
+Each applied name and proposal has evidence in [naming.md](naming.md#names).
+
+- Ranked the address-named MATCHING and FAKEMATCH functions by original extent and left cross-overlay families to lane6.
+- Preserved body forms. The proposal rows record the extent, form, scheduling-device and branch-overlap findings that kept those address names in use.
+- Added short summaries where actor or scene identity remains open.

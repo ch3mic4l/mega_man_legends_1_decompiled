@@ -196,7 +196,7 @@ void func_80105D08(void);
 void func_8010602C(s32, s32);
 void func_80106074(s32);
 void func_80106098(void);
-void func_80103B10(TitleCtl *c);
+void Stg_step_title_continue(TitleCtl *c);
 void func_80105220(TitleCtl *c);
 void func_80105BF0(TitleCtl *arg0);
 s32 func_8002FE74(u32 arg0);
@@ -849,6 +849,9 @@ extern u8 D_80137840[], D_80137842[], D_80137844[];
  * func_80063BC8, St05_finish_scene_from_flags and Sce_flag_test(0x671 / 0x672) checks. Cases 7 and 15 call
  * func_80042314(player), set mask 0x02 in the player's f00, then func_80031A4C(rec) and
  * func_8001DCD0(0x670), but only once func_8003A13C() == 0; cases 8, 9 and 16 to 20 do nothing. */
+/* Step the scene from D_80137754 row 2. Position the linked object and start the effect.
+ * Use the scene flags to select a branch and wait for its cue before restoring the player.
+ * The scene's identity is still open. */
 void func_8012AB24(StgRec *record) {
     u8 *obj = D_800BC730; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;

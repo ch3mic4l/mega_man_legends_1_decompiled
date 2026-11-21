@@ -42,7 +42,7 @@ extern u8 D_8010BF78[];
 extern u8 D_8010C078[];
 extern u8 D_8010C088[];
 
-/* One entry (0x14 bytes) of the tables that set up the four objects func_80100168 makes at each of its two spawn loops. */
+/* One entry (0x14 bytes) of the tables that set up the four objects Stg_step_subgate_entry_scene makes at each of its two spawn loops. */
 typedef struct {
     u8 f00;
     u8 pad01;
@@ -74,97 +74,99 @@ extern StgSpawnInit D_8010BEDC[4];
  * func_80031418, then f05 += 1. Cases 2, 3, 4, 8 and 9 act only while mask 0x08000000 of
  * D_80098A58 is clear (case 4 also needs mask 0xFF clear, else f05 = 0 and f04 += 1); case 7 waits
  * for the player's pos.z < 0x1C20, case 10 counts f06 down, case 11 clears f00. */
-void func_80100168(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    StgRec *obj;
-    StgRec *c;
-    u32 *slot;
-    s8 i; /* s8: the asm sign-extends the counter with an sll/sra 0x18 pair before indexing (an s32 would shrink 1940 -> 1912 B) */
+/* Spawn the sub-gate scene actors and advance their dialogue.
+ * Switch the scripted camera at the entrance trigger. */
+void Stg_step_subgate_entry_scene(StgRec *controller) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    StgRec *lead_actor;
+    StgRec *spawned_actor;
+    u32 *actor_slots;
+    s8 spawn_index; /* s8: the asm sign-extends the counter with an sll/sra 0x18 pair before indexing (an s32 would shrink 1940 -> 1912 B) */
 
-    switch (rec->f05) {
+    switch (controller->f05) {
     case 0:
         func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_8010BF2C);
-        ((StgHdlRec *)rec)->fA4 = PS1_A(D_8010C078);
-        STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
-        if (func_80042238((u8 *)pl) != 0) {
-            i = 3;
-            obj = (StgRec *)func_80031518();
-            slot = (u32 *)((u8 *)obj + 0xCC); /* PS1-layout */
-            D_801129A0 = PS1_A(obj);
-            obj->f00 = 1;
-            obj->f02 = 0x11;
-            obj->f03 = 0;
-            obj->f04 = 0;
-            obj->f05 = 0;
-            obj->pos.x = -0x1AFF;
-            obj->pos.y = -1;
-            obj->pos.z = 0x21DF;
-            obj->f0C = 1;
-            obj->f0D = 0;
-            obj->f0E = 0;
-            obj->f0F = 0;
-            obj->f1C = (u32)(s32)obj->pos.x << 16;
-            obj->f20 = (u32)(s32)obj->pos.y << 16;
-            obj->f24 = (u32)(s32)obj->pos.z << 16;
+        ((StgHdlRec *)controller)->fA4 = PS1_A(D_8010C078);
+        STG_SET_BYTE_QUAD(controller->f0C, controller->f0D, controller->f0E, controller->f0F, 0, 0, 0, 0);
+        if (func_80042238((u8 *)player) != 0) {
+            spawn_index = 3;
+            lead_actor = (StgRec *)func_80031518();
+            actor_slots = (u32 *)((u8 *)lead_actor + 0xCC); /* PS1-layout */
+            D_801129A0 = PS1_A(lead_actor);
+            lead_actor->f00 = 1;
+            lead_actor->f02 = 0x11;
+            lead_actor->f03 = 0;
+            lead_actor->f04 = 0;
+            lead_actor->f05 = 0;
+            lead_actor->pos.x = -0x1AFF;
+            lead_actor->pos.y = -1;
+            lead_actor->pos.z = 0x21DF;
+            lead_actor->f0C = 1;
+            lead_actor->f0D = 0;
+            lead_actor->f0E = 0;
+            lead_actor->f0F = 0;
+            lead_actor->f1C = (u32)(s32)lead_actor->pos.x << 16;
+            lead_actor->f20 = (u32)(s32)lead_actor->pos.y << 16;
+            lead_actor->f24 = (u32)(s32)lead_actor->pos.z << 16;
             do {
-                c = (StgRec *)func_80031418();
-                if (c != 0) {
-                    c->f00 = D_8010BEDC[i].f00;
-                    c->f02 = D_8010BEDC[i].f02;
-                    c->f03 = D_8010BEDC[i].f03;
-                    c->f04 = D_8010BEDC[i].f04;
-                    c->f05 = D_8010BEDC[i].f05;
-                    c->f56 = D_8010BEDC[i].f07 * 0x10;
-                    c->f0C = D_8010BEDC[i].f08;
-                    c->f0D = D_8010BEDC[i].f09;
-                    c->f0E = D_8010BEDC[i].f0A;
-                    c->f0F = D_8010BEDC[i].f0B;
-                    c->pos.x = D_8010BEDC[i].f0C;
-                    c->pos.y = D_8010BEDC[i].f0E;
-                    c->pos.z = D_8010BEDC[i].f10;
-                    c->f1C = (u32)(s32)c->pos.x << 16;
-                    c->f20 = (u32)(s32)c->pos.y << 16;
-                    c->f24 = (u32)(s32)c->pos.z << 16;
-                    *slot = PS1_A(c);
+                spawned_actor = (StgRec *)func_80031418();
+                if (spawned_actor != 0) {
+                    spawned_actor->f00 = D_8010BEDC[spawn_index].f00;
+                    spawned_actor->f02 = D_8010BEDC[spawn_index].f02;
+                    spawned_actor->f03 = D_8010BEDC[spawn_index].f03;
+                    spawned_actor->f04 = D_8010BEDC[spawn_index].f04;
+                    spawned_actor->f05 = D_8010BEDC[spawn_index].f05;
+                    spawned_actor->f56 = D_8010BEDC[spawn_index].f07 * 0x10;
+                    spawned_actor->f0C = D_8010BEDC[spawn_index].f08;
+                    spawned_actor->f0D = D_8010BEDC[spawn_index].f09;
+                    spawned_actor->f0E = D_8010BEDC[spawn_index].f0A;
+                    spawned_actor->f0F = D_8010BEDC[spawn_index].f0B;
+                    spawned_actor->pos.x = D_8010BEDC[spawn_index].f0C;
+                    spawned_actor->pos.y = D_8010BEDC[spawn_index].f0E;
+                    spawned_actor->pos.z = D_8010BEDC[spawn_index].f10;
+                    spawned_actor->f1C = (u32)(s32)spawned_actor->pos.x << 16;
+                    spawned_actor->f20 = (u32)(s32)spawned_actor->pos.y << 16;
+                    spawned_actor->f24 = (u32)(s32)spawned_actor->pos.z << 16;
+                    *actor_slots = PS1_A(spawned_actor);
                 }
-                i = i - 1;
-                slot++;
-            } while (i >= 0);
-            i = 3;
+                spawn_index = spawn_index - 1;
+                actor_slots++;
+            } while (spawn_index >= 0);
+            spawn_index = 3;
             do {
-                c = (StgRec *)func_80031418();
-                if (c != 0) {
-                    c->f00 = D_8010BE8C[i].f00;
-                    c->f02 = D_8010BE8C[i].f02;
-                    c->f03 = D_8010BE8C[i].f03;
-                    c->f04 = D_8010BE8C[i].f04;
-                    c->f05 = D_8010BE8C[i].f05;
-                    c->f56 = D_8010BE8C[i].f07 * 0x10;
-                    c->f0C = D_8010BE8C[i].f08;
-                    c->f0D = D_8010BE8C[i].f09;
-                    c->f0E = D_8010BE8C[i].f0A;
-                    c->f0F = D_8010BE8C[i].f0B;
-                    c->pos.x = D_8010BE8C[i].f0C;
-                    c->pos.y = D_8010BE8C[i].f0E;
-                    c->pos.z = D_8010BE8C[i].f10;
-                    c->f1C = (u32)(s32)c->pos.x << 16;
-                    c->f20 = (u32)(s32)c->pos.y << 16;
-                    c->f24 = (u32)(s32)c->pos.z << 16;
+                spawned_actor = (StgRec *)func_80031418();
+                if (spawned_actor != 0) {
+                    spawned_actor->f00 = D_8010BE8C[spawn_index].f00;
+                    spawned_actor->f02 = D_8010BE8C[spawn_index].f02;
+                    spawned_actor->f03 = D_8010BE8C[spawn_index].f03;
+                    spawned_actor->f04 = D_8010BE8C[spawn_index].f04;
+                    spawned_actor->f05 = D_8010BE8C[spawn_index].f05;
+                    spawned_actor->f56 = D_8010BE8C[spawn_index].f07 * 0x10;
+                    spawned_actor->f0C = D_8010BE8C[spawn_index].f08;
+                    spawned_actor->f0D = D_8010BE8C[spawn_index].f09;
+                    spawned_actor->f0E = D_8010BE8C[spawn_index].f0A;
+                    spawned_actor->f0F = D_8010BE8C[spawn_index].f0B;
+                    spawned_actor->pos.x = D_8010BE8C[spawn_index].f0C;
+                    spawned_actor->pos.y = D_8010BE8C[spawn_index].f0E;
+                    spawned_actor->pos.z = D_8010BE8C[spawn_index].f10;
+                    spawned_actor->f1C = (u32)(s32)spawned_actor->pos.x << 16;
+                    spawned_actor->f20 = (u32)(s32)spawned_actor->pos.y << 16;
+                    spawned_actor->f24 = (u32)(s32)spawned_actor->pos.z << 16;
                 }
-                i = i - 1;
-            } while (i >= 0);
-            rec->f05 = rec->f05 + 1;
+                spawn_index = spawn_index - 1;
+            } while (spawn_index >= 0);
+            controller->f05 = controller->f05 + 1;
         }
         break;
     case 1:
         func_8002EE90(8, 1);
-        rec->f05 = rec->f05 + 1;
+        controller->f05 = controller->f05 + 1;
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
             func_80053A08(0, 6);
-            rec->f05 = rec->f05 + 1;
+            controller->f05 = controller->f05 + 1;
         }
         break;
     case 3:
@@ -172,84 +174,84 @@ void func_80100168(StgRec *rec) {
             D_800A395C = 1;
             func_80039820();
             func_80053A08(0, 9);
-            rec->f05 = rec->f05 + 1;
+            controller->f05 = controller->f05 + 1;
         }
         break;
     case 4:
         if (!(D_80098A58 & 0x08000000)) {
             if (!(D_80098A58 & 0xFF)) {
-                rec->f05 = rec->f05 + 1;
-                pl->kind = 3;
-                pl->f09 = 1;
-                pl->savedPos.x = pl->pos.x;
-                pl->fBD = pl->fBD | 0x10;
-                pl->savedPos.y = pl->pos.y;
-                pl->savedRot.x = 0;
-                pl->savedRot.y = 0;
-                pl->savedRot.z = 0;
-                pl->f448 = 0;
-                pl->savedPos.z = pl->pos.z; /* pos.z is loaded here as in the original; caching it in a local changes 14 lines */
-                pl->savedFix.x = (u32)(s32)pl->savedPos.x << 16;
-                pl->savedFix.y = (u32)(s32)pl->savedPos.y << 16;
-                pl->savedFix.z = (u32)(s32)pl->savedPos.z << 16;
+                controller->f05 = controller->f05 + 1;
+                player->kind = 3;
+                player->f09 = 1;
+                player->savedPos.x = player->pos.x;
+                player->fBD = player->fBD | 0x10;
+                player->savedPos.y = player->pos.y;
+                player->savedRot.x = 0;
+                player->savedRot.y = 0;
+                player->savedRot.z = 0;
+                player->f448 = 0;
+                player->savedPos.z = player->pos.z; /* pos.z is loaded here as in the original; caching it in a local changes 14 lines */
+                player->savedFix.x = (u32)(s32)player->savedPos.x << 16;
+                player->savedFix.y = (u32)(s32)player->savedPos.y << 16;
+                player->savedFix.z = (u32)(s32)player->savedPos.z << 16;
             } else {
-                rec->f05 = 0;
-                rec->f04 = rec->f04 + 1;
+                controller->f05 = 0;
+                controller->f04 = controller->f04 + 1;
             }
         }
         break;
     case 5:
-        rec->f05 = rec->f05 + 1;
-        pl->f09 = pl->f09 + 1;
+        controller->f05 = controller->f05 + 1;
+        player->f09 = player->f09 + 1;
         break;
     case 6:
-        pl->fBD = pl->fBD | 0x20;
-        D_800C0F96 = pl->f124;
-        rec->f05 = rec->f05 + 1;
+        player->fBD = player->fBD | 0x20;
+        D_800C0F96 = player->f124;
+        controller->f05 = controller->f05 + 1;
         break;
     case 7:
-        if (pl->pos.z < 0x1C20) {
+        if (player->pos.z < 0x1C20) {
             D_800C0F96 = 0;
             PS1_P(StgRec, D_801129A0)->f00 |= 6;
             func_8001E6C0(0, 0, 0);
             D_800BC7F0 = PS1_A(D_8010BF78);
-            ((StgHdlRec *)rec)->fA4 = PS1_A(D_8010C088);
-            STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
-            rec->f06 = 0xF0;
-            rec->f05 = rec->f05 + 1;
+            ((StgHdlRec *)controller)->fA4 = PS1_A(D_8010C088);
+            STG_SET_BYTE_QUAD(controller->f0C, controller->f0D, controller->f0E, controller->f0F, 0, 0, 0, 0);
+            controller->f06 = 0xF0;
+            controller->f05 = controller->f05 + 1;
         }
         break;
     case 8:
         if (!(D_80098A58 & 0x08000000)) {
             func_80053A08(0, 0xA);
-            rec->f05 = rec->f05 + 1;
-            pl->savedPos.x = -0x188C;
-            pl->pos.x = -0x188C;
-            pl->pos.y = -1;
-            pl->savedPos.y = -1;
-            pl->pos.z = 0x18C0;
-            pl->savedPos.z = 0x18C0;
-            pl->savedRot.x = 0x400;
-            pl->savedRot.y = 0;
-            pl->savedRot.z = 0;
-            pl->savedFix.x = pl->fix.x = (u32)(s32)pl->savedPos.x << 16;
-            pl->savedFix.y = pl->fix.y = (u32)(s32)pl->savedPos.y << 16;
-            pl->savedFix.z = pl->fix.z = (u32)(s32)pl->savedPos.z << 16;
+            controller->f05 = controller->f05 + 1;
+            player->savedPos.x = -0x188C;
+            player->pos.x = -0x188C;
+            player->pos.y = -1;
+            player->savedPos.y = -1;
+            player->pos.z = 0x18C0;
+            player->savedPos.z = 0x18C0;
+            player->savedRot.x = 0x400;
+            player->savedRot.y = 0;
+            player->savedRot.z = 0;
+            player->savedFix.x = player->fix.x = (u32)(s32)player->savedPos.x << 16;
+            player->savedFix.y = player->fix.y = (u32)(s32)player->savedPos.y << 16;
+            player->savedFix.z = player->fix.z = (u32)(s32)player->savedPos.z << 16;
         }
         break;
     case 9:
         if (!(D_80098A58 & 0x08000000)) {
             PS1_P(StgRec, D_801129A0)->f0C = 0;
             func_8001A050(0x17B, &PS1_P(StgRec, D_801129A0)->pos);
-            rec->f05 = rec->f05 + 1;
+            controller->f05 = controller->f05 + 1;
             func_8001F158();
         }
         break;
     case 10:
-        if (rec->f06 == 0) {
-            rec->f05 = rec->f05 + 1;
+        if (controller->f06 == 0) {
+            controller->f05 = controller->f05 + 1;
         } else {
-            rec->f06 = rec->f06 - 1;
+            controller->f06 = controller->f06 - 1;
         }
         break;
     case 11:
@@ -258,21 +260,23 @@ void func_80100168(StgRec *rec) {
         func_8002EE90(8, 2);
         D_800A395C = 1;
         Camera_reset_behind_player();
-        rec->f00 = 0;
+        controller->f00 = 0;
         break;
     }
     func_8001EC0C();
     func_8001F070();
-    if (func_8001DE84() != 0 && rec->f05 >= 2) {
+    if (func_8001DE84() != 0 && controller->f05 >= 2) {
         func_8001A050(0x188, &PS1_P(StgRec, D_801129A0)->pos);
         func_80053AA4(0);
         D_800A395C = 1;
         func_80039820();
-        rec->f04 = 2;
-        rec->f05 = 0;
+        controller->f04 = 2;
+        controller->f05 = 0;
     }
 }
 
+/* Step handler of a scripted camera scene: step 0 starts the sound with id 0xA (func_80017C30), step 1 sets the camera words (D_800C3560.., mode D_800C356C = 1) and the two bytes D_800C1B89/D_800C1B8A;
+ * once the camera has reached mode 2 and D_80098A72 is clear it moves on to mode 3, clears the record's flag byte and calls func_80042314 on the player. Steps pause while a message window is up (D_80098A58 bit 27). */
 /* Step handler of a scripted camera scene: step 0 starts the sound with id 0xA (func_80017C30), step 1 sets the camera words (D_800C3560.., mode D_800C356C = 1) and the two bytes D_800C1B89/D_800C1B8A;
  * once the camera has reached mode 2 and D_80098A72 is clear it moves on to mode 3, clears the record's flag byte and calls func_80042314 on the player. Steps pause while a message window is up (D_80098A58 bit 27). */
 void func_801008FC(StgRec *rec) {
@@ -308,8 +312,9 @@ void func_801008FC(StgRec *rec) {
  * vantage, wakes the object whose address D_801129A0 holds (flags |= 6, state 3, placed at a fixed position with its fixed-point copy
  * and an angle), calls func_80042314 on the player work and func_8002EE90(8, 2), then clears its own flag word f00 so the handler
  * ends. self: the handler's own record. The meaning of the camera words and of the woken object is not known yet, so the name stays. */
-void func_80100A40(StgRec *self) {
-    StgRec *target = PS1_P(StgRec, D_801129A0);
+/* Restore gameplay state when the sub-gate entry scene is skipped. */
+void Stg_finish_subgate_entry_scene(StgRec *controller) {
+    StgRec *lead_actor = PS1_P(StgRec, D_801129A0);
 
     D_800B51C4[0] = -0x188C;
     D_800B51C6[0] = -1;
@@ -326,7 +331,7 @@ void func_80100A40(StgRec *self) {
     D_800B55F0 = 0x400;
     D_800B55F2 = 0;
     D_800B55F4 = 0;
-    target->f00 |= 6;
+    lead_actor->f00 |= 6;
     PS1_P(StgRec, D_801129A0)->f09 = 3;
     PS1_P(StgRec, D_801129A0)->f0C = 0;
     PS1_P(StgRec, D_801129A0)->pos.x = -0x1ADA;
@@ -338,11 +343,11 @@ void func_80100A40(StgRec *self) {
     PS1_P(StgRec, D_801129A0)->f24 = (u32)(s32)PS1_P(StgRec, D_801129A0)->pos.z << 16;
     PS1_P(StgRec, D_801129A0)->f56 = 0x5B;
     PS1_P(StgRec, D_801129A0)->f58 = 0;
-    *((u8 *)target + 0xEC) = 2; /* PS1-layout: the byte at the start of fEC */
+    *((u8 *)lead_actor + 0xEC) = 2; /* PS1-layout: the byte at the start of fEC */
     PS1_P(StgRec, D_801129A0)->f44 = 0x140;
     func_80042314(D_800B51B0);
     func_8002EE90(8, 2);
-    self->f00 = 0;
+    controller->f00 = 0;
 }
 
 /* Stores the addresses of D_8010C0BC, D_8010C1FC, D_8010C200, D_8010C2BC, D_8010C2FC and

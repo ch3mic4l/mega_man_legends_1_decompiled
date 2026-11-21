@@ -37,127 +37,130 @@ u32 *func_8002D464(void);
  * f09++. Case 10: D_800C0F96[0] = 0; f0F++; when (s8)f0F == 0xF: f0E = 0x20,
  * func_8003AC9C(Map_cell_tile(D_801336A8), 0x60400), the same with D_801336A8 + 8 and 0x60500,
  * f09++. Case 11: when D_80098788 == 0: func_8001DA8C(0x57), f09 = 0xFF. */
-void func_80127AE4(StgFx *fx) {
-    StgRec *h = (StgRec *)fx;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s8 cnt;  /* narrow: the zero test then compiles to sll 24, not andi 0xFF as the plain h->f0E form does */
-    s32 ang; /* signed int: a (u16 & 0xFFF) compare would be unsigned (sltiu), the original is signed (slti) */
+/* Wait for the first Main Gate entry and take control of the player.
+ * Open the gate, turn the player and walk them through before closing it.
+ * Set the story flag after the entrance sequence finishes. */
+void Stg_step_maingate_intro(StgFx *entry_effect) {
+    StgRec *scene = (StgRec *)entry_effect;
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    s8 countdown;  /* narrow: the zero test then compiles to sll 24, not andi 0xFF as the plain scene->f0E form does */
+    s32 yaw; /* signed int: a (u16 & 0xFFF) compare would be unsigned (sltiu), the original is signed (slti) */
 
-    switch (h->f09) {
+    switch (scene->f09) {
     case 0:
         if (Sce_flag_test(0x57U) == 0) {
-            h->f09 = h->f09 + 1;
+            scene->f09 = scene->f09 + 1;
             return;
         }
-        h->f09 = 0xFF;
+        scene->f09 = 0xFF;
         return;
     case 1:
         if (D_800C1C84[0] & 0x20) {
             D_800C1C84[0] &= ~0x20;
-            h->f09 = h->f09 + 1;
+            scene->f09 = scene->f09 + 1;
             return;
         }
         return;
     case 2:
-        if (func_80042238((u8 *)pl) != 0) {
-            pl->kind = 3;
-            pl->f09 = 0;
-            h->f09 = h->f09 + 1;
+        if (func_80042238((u8 *)player) != 0) {
+            player->kind = 3;
+            player->f09 = 0;
+            scene->f09 = scene->f09 + 1;
             return;
         }
         return;
     case 3:
-        pl->f09 = pl->f09 + 1;
-        h->f09 = h->f09 + 1;
+        player->f09 = player->f09 + 1;
+        scene->f09 = scene->f09 + 1;
         return;
     case 4:
         D_800C0F96[0] = 0;
-        pl->fBD |= 0x20;
-        h->f09 = h->f09 + 1;
+        player->fBD |= 0x20;
+        scene->f09 = scene->f09 + 1;
         return;
     case 5:
-        if (*(s8 *)&h->f0E == 0x20) {
+        if (*(s8 *)&scene->f0E == 0x20) {
             func_8001A008(0x105, 0, 0);
         }
-        cnt = h->f0E - 1;
-        h->f0E = cnt;
-        if (cnt == 0) {
+        countdown = scene->f0E - 1;
+        scene->f0E = countdown;
+        if (countdown == 0) {
             func_8001A008(0x185, 0, 0);
             func_8003AC9C(Map_cell_tile((s16 *)D_801336A8), 0x10060400);
             func_8003AC9C(Map_cell_tile((s16 *)(D_801336A8 + 8)), 0x10060500);
-            h->f0F = 0;
-            /* `pl->rot.y` is read 4 times: cached in a local it gives 97 differing lines (960 -> 952 B) (formlint) */
-            if (pl->rot.y < 0x800) {
-                h->f09 = 6;
-            } else if (pl->rot.y < 0x801) {
-                h->f09 = 8;
+            scene->f0F = 0;
+            /* `player->rot.y` is read 4 times: cached in a local it gives 97 differing lines (960 -> 952 B) (formlint) */
+            if (player->rot.y < 0x800) {
+                scene->f09 = 6;
+            } else if (player->rot.y < 0x801) {
+                scene->f09 = 8;
             } else {
-                h->f09 = 7;
+                scene->f09 = 7;
             }
             return;
         }
         return;
     case 6:
         /* (u16) kept: without it 1 differing line (formlint) */
-        ang = (u16)pl->rot.y;
-        if ((ang & 0xFFF) >= 0x801) {
+        yaw = (u16)player->rot.y;
+        if ((yaw & 0xFFF) >= 0x801) {
             D_800C0F96[0] = 0;
-            pl->fBD |= 0x10;
-            /* `pl->pos` is read 2 times: cached in a local it gives 62 differing lines (960 -> 988 B) (formlint) */
-            pl->savedPos = pl->pos;
-            /* `pl->fix` is read 2 times: cached in a local it gives 62 differing lines (960 -> 988 B) (formlint) */
-            pl->savedFix = pl->fix;
-            pl->savedRot.y = 0x800;
-            pl->savedRot.x = 0;
-            pl->savedRot.z = 0;
-            h->f09 = 8;
+            player->fBD |= 0x10;
+            /* `player->pos` is read 2 times: cached in a local it gives 62 differing lines (960 -> 988 B) (formlint) */
+            player->savedPos = player->pos;
+            /* `player->fix` is read 2 times: cached in a local it gives 62 differing lines (960 -> 988 B) (formlint) */
+            player->savedFix = player->fix;
+            player->savedRot.y = 0x800;
+            player->savedRot.x = 0;
+            player->savedRot.z = 0;
+            scene->f09 = 8;
             return;
         }
-        D_800C0F96[0] = pl->f12A;
+        D_800C0F96[0] = player->f12A;
         return;
     case 7:
         /* (u16) kept: without it 1 differing line (formlint) */
-        ang = (u16)pl->rot.y;
-        if ((ang & 0xFFF) < 0x800) {
+        yaw = (u16)player->rot.y;
+        if ((yaw & 0xFFF) < 0x800) {
             D_800C0F96[0] = 0;
-            pl->fBD |= 0x10;
-            pl->savedPos = pl->pos;
-            pl->savedFix = pl->fix;
-            pl->savedRot.y = 0x800;
-            pl->savedRot.x = 0;
-            pl->savedRot.z = 0;
-            h->f09 = 8;
+            player->fBD |= 0x10;
+            player->savedPos = player->pos;
+            player->savedFix = player->fix;
+            player->savedRot.y = 0x800;
+            player->savedRot.x = 0;
+            player->savedRot.z = 0;
+            scene->f09 = 8;
             return;
         }
-        D_800C0F96[0] = pl->f128;
+        D_800C0F96[0] = player->f128;
         return;
     case 8:
         func_8001D854(0x10);
-        h->f09 = h->f09 + 1;
+        scene->f09 = scene->f09 + 1;
         /* fallthrough */
     case 9:
-        D_800C0F96[0] = pl->f124;
-        if (pl->pos.z >= 0x301) {
+        D_800C0F96[0] = player->f124;
+        if (player->pos.z >= 0x301) {
             D_800C0F96[0] = 0;
-            h->f09 = h->f09 + 1;
+            scene->f09 = scene->f09 + 1;
         }
         return;
     case 10:
         D_800C0F96[0] = 0;
-        /* `h->f0F` is read 2 times: cached in a local it gives 20 differing lines (960 -> 964 B) (formlint) */
-        h->f0F = h->f0F + 1;
-        if ((s8)h->f0F == 0xF) {
-            h->f0E = 0x20;
+        /* `scene->f0F` is read 2 times: cached in a local it gives 20 differing lines (960 -> 964 B) (formlint) */
+        scene->f0F = scene->f0F + 1;
+        if ((s8)scene->f0F == 0xF) {
+            scene->f0E = 0x20;
             func_8003AC9C(Map_cell_tile((s16 *)D_801336A8), 0x60400);
             func_8003AC9C(Map_cell_tile((s16 *)(D_801336A8 + 8)), 0x60500);
-            h->f09 = h->f09 + 1;
+            scene->f09 = scene->f09 + 1;
             return;
         }
         return;
     case 11:
         if (D_80098788 == 0) {
             func_8001DA8C(0x57U);
-            h->f09 = 0xFF;
+            scene->f09 = 0xFF;
             return;
         }
         return;
@@ -1405,108 +1408,111 @@ extern u8 D_80138EC2[];
 /* Scales and fades a record by its phase (f03 & 0xF): the size f3E grows by the speed f44 (itself sped by f46) against the limits of row f0D in
  * D_80138E80/D_80138EA0/D_80138EC0; the brightness lands in the colour word f40, then the matrix at 0x18 becomes a scale by f3E turned by
  * the spin byte f0B. A size or phase that runs out clears f3E and moves the record to its next step (f08). */
-void func_8012A374(StgRec *r) {
-    MATRIX *m;
-    s32 a;
-    s32 lim;
-    s32 len;
-    u32 t; /* stays unsigned: an s32 changes 1 line */
+/* Update the effect's scale and brightness from its phase and parameter row.
+ * Rebuild the scaled matrix and spin it about Y on each active frame.
+ * Advance to the next step when the phase reaches its limit. */
+void Stg_step_scaled_fade_effect(StgRec *effect) {
+    MATRIX *matrix;
+    s32 brightness;
+    s32 size_limit;
+    s32 size;
+    u32 fade_step; /* stays unsigned: an s32 changes 1 line */
 
-    switch (r->f03 & 0xF) { /* f03 read again below: caching it in a local changes 27 lines (848 -> 836 B) */
+    switch (effect->f03 & 0xF) { /* f03 read again below: caching it in a local changes 27 lines (848 -> 836 B) */
     case 0:
     default:
-        r->f44 += r->f46;
-        r->f38.w += r->f44;
-        if (r->f44 <= 0) {
-            lim = D_80138E80[r->f0D * 4]; /* f0D read per use: caching it changes 80 lines (848 -> 804 B) */
-            if (r->f38.w < lim) {
-                r->f38.w = 0;
-                r->f08++;
+        effect->f44 += effect->f46;
+        effect->f38.w += effect->f44;
+        if (effect->f44 <= 0) {
+            size_limit = D_80138E80[effect->f0D * 4]; /* f0D read per use: caching it changes 80 lines (848 -> 804 B) */
+            if (effect->f38.w < size_limit) {
+                effect->f38.w = 0;
+                effect->f08++;
                 return;
             }
-            r->f46 = 0;
-            r->f44 = D_80138E82[r->f0D * 4];
-            if (r->f38.w <= D_80138E84[r->f0D * 4]) {
-                a = (s32)((u32)(r->f38.w - lim) << 7) / r->f38.w;
+            effect->f46 = 0;
+            effect->f44 = D_80138E82[effect->f0D * 4];
+            if (effect->f38.w <= D_80138E84[effect->f0D * 4]) {
+                brightness = (s32)((u32)(effect->f38.w - size_limit) << 7) / effect->f38.w;
             } else {
-                a = 0x80;
+                brightness = 0x80;
             }
         } else {
-            a = 0x80;
+            brightness = 0x80;
         }
-        if (a < 0) {
-            a = 0;
+        if (brightness < 0) {
+            brightness = 0;
         }
-        r->f40 = (a | 0x2000000 | (u32)a << 8) | ((u32)a << 16);
+        effect->f40 = (brightness | 0x2000000 | (u32)brightness << 8) | ((u32)brightness << 16);
         break;
     case 1:
-        r->f44 += r->f46;
-        r->f38.w += r->f44;
-        len = r->f38.w;
-        if (len <= 0) {
-            r->f38.w = 0;
-            r->f08++;
+        effect->f44 += effect->f46;
+        effect->f38.w += effect->f44;
+        size = effect->f38.w;
+        if (size <= 0) {
+            effect->f38.w = 0;
+            effect->f08++;
             return;
         }
-        lim = D_80138EA0[r->f0D * 4];
-        if (r->f44 <= 0 && lim >= len) {
-            a = 0x60 - (s32)((u32)(lim - len) << 7) / lim;
+        size_limit = D_80138EA0[effect->f0D * 4];
+        if (effect->f44 <= 0 && size_limit >= size) {
+            brightness = 0x60 - (s32)((u32)(size_limit - size) << 7) / size_limit;
         } else {
-            a = 0x80;
+            brightness = 0x80;
         }
-        if (a >= 0x100) {
-            a = 0xFF;
+        if (brightness >= 0x100) {
+            brightness = 0xFF;
         }
-        if (a < 0) {
-            a = 0;
+        if (brightness < 0) {
+            brightness = 0;
         }
-        r->f40 = (a | 0x2000000 | (u32)a << 8) | ((u32)a << 16);
+        effect->f40 = (brightness | 0x2000000 | (u32)brightness << 8) | ((u32)brightness << 16);
         break;
     case 2:
-        r->f44 += r->f46;
-        r->f38.w += r->f44;
-        if (r->f44 <= 0) {
-            r->f38.w = 0;
-            r->f08++;
+        effect->f44 += effect->f46;
+        effect->f38.w += effect->f44;
+        if (effect->f44 <= 0) {
+            effect->f38.w = 0;
+            effect->f08++;
             return;
         }
-        if (D_80138EC0[r->f0D * 4] < r->f38.w) {
-            t = r->state += D_80138EC2[r->f0D * 8];
-            if (t <= 0x80) {
-                a = 0x80 - t;
+        if (D_80138EC0[effect->f0D * 4] < effect->f38.w) {
+            fade_step = effect->state += D_80138EC2[effect->f0D * 8];
+            if (fade_step <= 0x80) {
+                brightness = 0x80 - fade_step;
             } else {
-                a = 0;
+                brightness = 0;
             }
         } else {
-            a = 0x80;
+            brightness = 0x80;
         }
-        r->f40 = (a | 0x2000000 | (u32)a << 8) | ((u32)a << 16);
+        effect->f40 = (brightness | 0x2000000 | (u32)brightness << 8) | ((u32)brightness << 16);
         break;
     case 3:
-        r->f38.w = r->f0F * 2; /* f0F read twice: caching it changes 3 lines */
-        if ((s8)r->f0F == 0) {
-            r->f38.w = 0;
-            r->f08++;
+        effect->f38.w = effect->f0F * 2; /* f0F read twice: caching it changes 3 lines */
+        if ((s8)effect->f0F == 0) {
+            effect->f38.w = 0;
+            effect->f08++;
             return;
         }
-        a = (u8)r->f0D; /* the byte unsigned (lbu): without the cast 1 line changes */
-        r->f40 = (a | 0x2000000 | (u32)a << 8) | ((u32)a << 16);
+        brightness = (u8)effect->f0D; /* the byte unsigned (lbu): without the cast 1 line changes */
+        effect->f40 = (brightness | 0x2000000 | (u32)brightness << 8) | ((u32)brightness << 16);
         break;
     }
-    if (r->f03 & 0x20) {
-        r->f38.y -= 0x28;
+    if (effect->f03 & 0x20) {
+        effect->f38.y -= 0x28;
     }
-    m = (MATRIX *)((u8 *)r + 0x18); /* PS1-layout: the matrix at 0x18 */
-    *(s32 *)m = 0x1000; /* PS1-layout */
-    *(s32 *)((u8 *)m + 0x8) = 0x1000; /* PS1-layout */
-    *(s32 *)((u8 *)m + 0x10) = 0x1000; /* PS1-layout */
-    *(s32 *)((u8 *)m + 0x4) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)m + 0xC) = 0; /* PS1-layout */
-    m->t[0] = 0;
-    m->t[1] = 0;
-    m->t[2] = 0;
-    m->m[0][0] = m->m[1][1] = m->m[2][2] = r->f38.w;
-    RotMatrixY((u32)++r->f0B << 7, m);
+    matrix = (MATRIX *)((u8 *)effect + 0x18); /* PS1-layout: the matrix at 0x18 */
+    *(s32 *)matrix = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)matrix + 0x8) = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)matrix + 0x10) = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)matrix + 0x4) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)matrix + 0xC) = 0; /* PS1-layout */
+    matrix->t[0] = 0;
+    matrix->t[1] = 0;
+    matrix->t[2] = 0;
+    matrix->m[0][0] = matrix->m[1][1] = matrix->m[2][2] = effect->f38.w;
+    RotMatrixY((u32)++effect->f0B << 7, matrix);
 }
 
 /* Empty handler; its arguments are unused and it makes no calls.
@@ -1747,6 +1753,13 @@ typedef struct {
 PS1_LAYOUT(StgUvRect, 4);
 extern StgUvRect D_801393C0[];
 
+/* Switch on f08. Case 0: p = the primitive that the scratchpad word at SCRATCHPAD(0x70) points to;
+ * f1C += f28; f2C += f30; f1E += f2C >> 4 (f2C is unsigned); f26 += 0x80; when f1E >= 0x111 or f1C
+ * >= 0x161: f08 += 1 and return with no primitive. Otherwise p is built as a POLY_FT4 (len 9, code
+ * 0x2C, rgb 0x80, clut 0x3E40, tpage 7): its four corners are (f1C, f1E) plus rcos and rsin of f26
+ * + 0, 0x400, 0xC00 and 0x800 times the w and h of the D_801393C0 rectangle at (s8)f0C, >> 0xD,
+ * and its uv come from the rectangle's u, v, w and h; p is linked into the ot of D_80098934[0]
+ * with addPrim and the scratchpad word advances by 0x28. Case 1: func_80031988(rec). */
 /* Switch on f08. Case 0: p = the primitive that the scratchpad word at SCRATCHPAD(0x70) points to;
  * f1C += f28; f2C += f30; f1E += f2C >> 4 (f2C is unsigned); f26 += 0x80; when f1E >= 0x111 or f1C
  * >= 0x161: f08 += 1 and return with no primitive. Otherwise p is built as a POLY_FT4 (len 9, code
