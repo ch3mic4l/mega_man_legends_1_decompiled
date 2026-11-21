@@ -2691,7 +2691,8 @@ The overlay functions converted by m7-sweep95 (st13 `func_80106248`: a vertical 
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `st13 0x80106248`, `st14 0x80111FF4` | same | func | kept: both are steps of records whose owner was not seen on screen |
-| `st00 0x80101B9C` | same | func | kept: a step of the title scene controller that spawns effects at frames 0xE6..0x104; params `ctl`, locals `target`, `base_x/y/z`, `at` (the effect spawn point); the effect function and the D_8012243C..4C slots are not understood well enough to name |
+| `st00 0x80101B9C` | `Stg_ruin_scene_spawn_effects` | func | Callback at `D_8011BE44 + 0x0C`. Spawns five timed effects and saves their handles in `D_8012243C..D_8012244C` for the later replacement callback. |
+| `st00 0x80101DE4` | `Stg_ruin_scene_replace_effects` | func | Callback at `D_8011BE44 + 0x3C`. Releases the same five slots with `func_80031988` and later allocates their replacement with `func_80031618`. |
 | `st1e 0x80102FD8` | `Stg_scroll_sprite_list` | func | proposed (m7-solsw91, FUNCTIONAL): three sprites per row, 18 frames per line, stop at row 0xA5; guarded dead read; own fixture. |
 | `st1d 0x80104180` | same | func | kept: a six-state handler of a pushed record (push f44/f46, hit mask from func_8004B414 stored at group +0x5C; 0xF00 bits stop f44, 0x1000 bit advances the state); params `actor`, locals `group` (StgGrp328 view at +0x328), `hit`, `elapsed` (ticks since the countdown f04 started, 3 - f04), `count`, `left`; the object's role was not seen on screen, so no function name |
 | `st1d 0x801043B8` | same | func | kept: the mirror of func_80104180 (same six states, push f44/f46 with the opposite sign); params and locals named as its twin (`actor`, `group`, `hit`, `elapsed`, `count`, `left`); the object's role was not seen on screen, so no function name |
