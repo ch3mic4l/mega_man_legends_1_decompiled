@@ -593,6 +593,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st17 0x8010E660` | `St17_step_pending_point_messages` | func | Behaviour (m7-stgsingle5 r1). Called by the point-scene update `func_8010C36C`. The requested and served bits are `f140` and `f141`; `D_8011BED0` supplies each stage message entry for `func_80053A08`. |
 | `st14 0x8010F6C8` | `St14_boss_step_landing_and_spawn_gate` | func | Behaviour (m7-stgsingle5 r1). Linked in `D_80115E10[2]`. The following `Stg_countdown_gate_step` reads `St14BossRec::work.gate`. |
 | `st14 0x8010F5E8` | `St14_boss_start_jump` | func | Behaviour (m7-stgsingle5 r1). Linked in `D_80115E10[0]`; sets the airborne byte and vertical impulse before the motion phase. |
 | `st14 0x8010F660` | `St14_boss_step_jump_to_clip_08` | func | Behaviour (m7-stgsingle5 r1). Linked in `D_80115E10[1]`, between the jump setup and landing handlers. |

@@ -416,7 +416,7 @@ void func_8010C994(StgRec *rec, s32 *block) {
 void St17_step_point_timers(ObjHdr *, s32 *);
 void Stg_update_attachment_spawns(StgRec *, StgPoints *);
 void func_8010E514(StgRec *, StgPoints *);
-void func_8010E660(StgRec *, StgPoints *);
+void St17_step_pending_point_messages(StgRec *, StgPoints *);
 typedef void StgFnTail(StgRec *, StgSubTail *);
 extern u32 D_8011BE14[11];
 
@@ -427,7 +427,7 @@ extern u32 D_8011BE14[11];
  * unless mask 0x40, which gives 2; 8 gives 3 on mask 0x08 or 4 on mask 0x20 unless mask 0x40, which
  * gives 4; 9 gives 10 on mask 0x40, else 5 on mask 0x08, else 6 on mask 0x10; 10 sets f08 = 2 and
  * f09 = 0), then state = 0 and f14 &= 0xFFC6. After that, whether or not mask 0x01 was set, it
- * calls func_8010E514 when mask 0x02 is set, always calls func_8010E660, and sets the byte f1F to
+ * calls func_8010E514 when mask 0x02 is set, always calls St17_step_pending_point_messages, and sets the byte f1F to
  * (f1F + 2) & 0x1F. */
 void func_8010CC54(StgRec *obj, s32 *h) {
     StgPoints *points = (StgPoints *)h;
@@ -510,7 +510,7 @@ void func_8010CC54(StgRec *obj, s32 *h) {
     if (points->f14 & 2) {
         func_8010E514(obj, points);
     }
-    func_8010E660(obj, points);
+    St17_step_pending_point_messages(obj, points);
     points->f1F = (points->f1F + 2) & 0x1F;
 }
 
@@ -1428,22 +1428,19 @@ void func_80053AA4(s32);
 extern u32 D_80098A58;
 extern s8 D_8011BED0[];
 
-/* Switch on f0B. Case 0 sets f0B = 3 and returns when f141 is 0x7F; otherwise it scans f13F from 0
- * to 6 and sets f0B = 1 at the first index with its mask set in f140 and clear in f141. Case 1,
- * when the mask 0x800000 of D_80098A58 is clear, calls func_80053A08(4, D_8011BED0[f13F]), sets the
- * mask 1 << f13F in f141 and f0B = 2; otherwise, when that mask is already set in f141, it calls
- * func_80053AA4(4) and Cd_enqueue_2(0, 1, 0) and sets f0B = 0. Case 2 sets f0B = 0 when the mask
- * 0x800000 of D_80098A58 is clear. */
-void func_8010E660(StgRec *obj, StgPoints *points) {
-    switch (obj->f0B) {
+/* Finds the first requested point whose message has not started.
+ * Starts its slot-4 entry when the window is clear, then waits
+ * for the window to finish before scanning again. */
+void St17_step_pending_point_messages(StgRec *controller, StgPoints *points) {
+    switch (controller->f0B) {
     case 0:
         if (points->f141 == 0x7F) {
-            obj->f0B = 3;
+            controller->f0B = 3;
             return;
         }
         for (points->f13F = 0; points->f13F < 7; points->f13F++) {
             if (((points->f140 >> points->f13F) & 1) && !((points->f141 >> points->f13F) & 1)) {
-                obj->f0B = 1;
+                controller->f0B = 1;
                 return;
             }
         }
@@ -1452,16 +1449,16 @@ void func_8010E660(StgRec *obj, StgPoints *points) {
         if (!(D_80098A58 & 0x800000)) {
             func_80053A08(4, D_8011BED0[points->f13F]);
             points->f141 |= 1U << points->f13F;
-            obj->f0B = 2;
+            controller->f0B = 2;
         } else if ((points->f141 >> points->f13F) & 1) {
             func_80053AA4(4);
             Cd_enqueue_2(0, 1, 0);
-            obj->f0B = 0;
+            controller->f0B = 0;
         }
         break;
     case 2:
         if (!(D_80098A58 & 0x800000)) {
-            obj->f0B = 0;
+            controller->f0B = 0;
         }
         break;
     }
