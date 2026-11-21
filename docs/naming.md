@@ -599,6 +599,10 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x80044E50` | `StgFx_step_sprite_phase_two` (was `func_80044E50`) | func | Linked StgFx_sprite_handlers slot 2. Fades the packed color and adjusts Y and radius by variant. When the timer expires, reloads it and advances to state 3. |
+| `main 0x80044F44` | `StgFx_step_sprite_phase_three` (was `func_80044F44`) | func | Linked StgFx_sprite_handlers slot 3. Continues the fade and advances to StgFx_countdown_free when the timer expires. |
+| `main 0x80045274` | `StgFx_init_shot_effect` (was `func_80045274`) | func | Linked StgFx_shot_effect_handlers slot 0. Loads the shot effect's sprite fields and next state from the default row selected by its variant. |
+| `main 0x80045238` | `StgFx_dispatch_shot_effect` (was `func_80045238`) | func | Uses byte 8 of a kind 0x85 shot effect record to select the callback in StgFx_shot_effect_handlers. Stg_shot_fx_spawn creates records of this kind. |
 | `main 0x80035C90` | `Actor_select_forward_target` (was `func_80035C90`) | func | The two actor-pool scans filter by flags, distance and a turned half-plane. The function returns the record whose normalized direction has the best qualifying forward dot product, or null if neither pool qualifies. |
 | `main 0x8009882C` | `Map_overlay_visited_address` (was `D_8009882C`) | data | `func_8005DC10` takes the PS1 bitmap address from the selected stage row. `Map_clear_near_bits` clears visited cell bits and `Map_view_draw_cells` reads those bits. |
 | `main 0x80098794` | `Map_overlay_stage_row` (was `D_80098794`) | data | `func_8005DC10` stores the stage and substage table match. `Map_clear_near_bits`, `Map_stage_marker_draw` and `Map_view_draw_cells` use this row for bounds, origins and stride. |
