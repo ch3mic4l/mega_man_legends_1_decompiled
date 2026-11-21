@@ -184,7 +184,7 @@ static u8 *at(u32 ps1) {
     return ps1ram + (ps1 & PS1_RAM_MASK);
 }
 
-/* the cells of the 2 x 2 block, as Map_cells_around_point lists them (the model of func_800514FC.c's test, from the scene's own tile table) */
+/* the cells of the 2 x 2 block, as Map_cells_around_point lists them (the model of Map_trigger_lookup.c's test, from the scene's own tile table) */
 static int model_cells(const TsScene *s, s16 vx, s16 vz, s16 *list) {
     int ox = ((u16)vx & 0x1FF) >= 0x101 ? 0x8200 : 0x7E00;
     int oz = ((u16)vz & 0x1FF) >= 0x101 ? 0x8200 : 0x7E00;
@@ -684,7 +684,7 @@ static const Fx fixtures[] = {
      .w12c = 0x10, .w12e = 0x10, .tile = {1}, .rec = {{.nbox = 1, .box = {{-5, 5, -5, 5, 1, {{-5, 5, 0x0200, 0x0000}}}}}},
      .ret = 0, .c = {0, 0x40, 0}, .dd = {0, 0x20, 0}, .dvis = 1, .d = {0, 0x20, 0}, .n = 1, .list = {34}},
     /* ---- the production Map_part_collide behind the real func_8004E304 (index 0): the box (0x30, 0x60) of the sub-part gives lo = 0x30 - 12E = 0x20 and hi = 0x60 - 12C = 0x50 (box scene G,
-     * 12C = 12E = 0x10); the working y 0x40 lies between. The rows are derived by hand from BDC8's asm and the callees' rows (func_8004F44C.c: the probes S+0xD0/D2/D4 against the
+     * 12C = 12E = 0x10); the working y 0x40 lies between. The rows are derived by hand from BDC8's asm and the callees' rows (Map_edge_move.c: the probes S+0xD0/D2/D4 against the
      * distances e, the moves, S+0xFF after a move: 2 for an x move to the left edge, 1 to the right, 8 / 4 for z, 0x20 / 0x10 for y); F2 = lo and FA = hi are stored by every body
      * that gets past the range test (all but type 0 and the types >= 0x56). A pass that has a nonzero BDC8 result goes to the adjustment at once: the passes below that end in
      * 0x80000000 are the nine adjustments of a cycle, the final state is the state after the ninth (odd) pass. ---- */

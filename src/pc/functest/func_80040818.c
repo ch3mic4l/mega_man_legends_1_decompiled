@@ -5,7 +5,7 @@
  *   - the 8 bytes R+0x14..0x1B are copied to a probe point b2 on the stack and from there to b1 (two 8-byte copies, each loaded before the stores);
  *   - R+0x74 (signed byte) zero, or the halfword R+0x46 not above 0: return 0; y = the halfword R+0x16; V = the word R+0x78 (a PS1 address of six halfwords);
  *     func_80048E6C(R) (real: the ceiling over the record's point) - 0x30 - the halfword V+0xA below y: return 0;
- *   - dist = func_8004976C(R) (real: the wall probe func_800497CC in the direction its own angle rule gives, the callee chain real); dir = (the halfword R+0x56 minus
+ *   - dist = func_8004976C(R) (real: the wall probe Map_wall_probe in the direction its own angle rule gives, the callee chain real); dir = (the halfword R+0x56 minus
  *     the halfword R+0x116 + 0x200) >> 10 (arithmetic; the asm uses R+0x116 whatever the actor's class: func_8004976C leaves it out for the classes of
  *     func_8002FE74 other than 0, so the two can disagree), turn = dir & 3;
  *   - dir odd: dist -= the halfword S+0xC0; b1.z += V+4, b2.z += V+6, the step is (dist, 0); dir & 2: b1.x = b2.x = b2.x + 1 + (V+2 + dist), else b2.x - 1 + (V+0 + dist);
@@ -47,7 +47,7 @@
 
 s32 func_80040818(u8 *rec);
 s32 func_80048E6C(u8 *rec);
-s32 func_800497CC(u8 *pos, s32 *vec, s32 dir, u32 arg3);
+s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 arg3);
 s32 func_8004976C(u8 *rec);
 s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
 void func_80039A38(s32 arg0);

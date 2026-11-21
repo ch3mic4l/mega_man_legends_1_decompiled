@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, record offsets, scratchpad offsets and expected values of the truth table. */
-/* Equivalence test of the FUNCTIONAL `func_800497CC` (src/main/game_800485E4.c): the wall probe of a point (the callee of func_8004976C, which func_80040818
+/* Equivalence test of the FUNCTIONAL `Map_wall_probe` (src/main/game_800485E4.c): the wall probe of a point (the callee of func_8004976C, which func_80040818
  * calls: stage rung of `build/pc/fncov/default.json`). The callee chain is the production one, nothing is replaced: Map_cells_around_point, Map_tile_by_index, func_8004B3C0,
- * func_8002FE74 and Map_part_slope_height, all C. The asm is read from func_800497CC.s of the matching build's split. S is the scratchpad, R the record table at S+0x4C:
+ * func_8002FE74 and Map_part_slope_height, all C. The asm is read from Map_wall_probe.s of the matching build's split. S is the scratchpad, R the record table at S+0x4C:
  *
  *   - the best starts at -0x7FFF, or 0x7FFF when `dir` has the bit 2; the 8 bytes at the first argument are copied to S+0xC0 (both words loaded before either is
  *     stored); n = Map_cells_around_point(S+0xC0, 0); func_8004B3C0(vec) puts the vector's three words at S+0x124, 0x128, 0x12C (zeros for NULL); flip = 0x8000 when
@@ -48,7 +48,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-s32 func_800497CC(u8 *pos, s32 *vec, s32 dir, u32 arg3);
+s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 arg3);
 s32 Map_cells_around_point(SVECTOR *, s32);
 s32 Map_tile_by_index(s32 arg0);
 s32 func_8002FE74(u32 arg0);
@@ -569,12 +569,12 @@ static void run_one(const Fx *fx, const char *what, const s16 *pos, u8 *argp, in
     mret = model(argp, vec_ptr(hasvec), dir, arg3, &st);
     memcpy(sc_model, g_scratch + SP_LO, SP_LEN);
     memcpy(g_scratch + SP_LO, sc_in, SP_LEN);
-    ret = func_800497CC(argp, vec_ptr(hasvec), dir, arg3);
+    ret = Map_wall_probe(argp, vec_ptr(hasvec), dir, arg3);
     memcpy(sc_c, g_scratch + SP_LO, SP_LEN);
     d = diff_bytes(sc_c, sc_model, 0, SP_LEN);
     ok = ret == mret && d == NULL;
     if (!ok && !quiet)
-        fprintf(stderr, "func_800497CC %s: result %d model %d; %s differs\n", what, (int)ret, (int)mret, d != NULL ? d : "nothing");
+        fprintf(stderr, "Map_wall_probe %s: result %d model %d; %s differs\n", what, (int)ret, (int)mret, d != NULL ? d : "nothing");
     RK(ok);
     RK(memcmp(ps1ram + TS_AREA, area_before, TS_AREA_LEN) == 0);
     RK(memcmp(ps1ram + ARGS, args0, 16) == 0);
@@ -584,7 +584,7 @@ static void run_one(const Fx *fx, const char *what, const s16 *pos, u8 *argp, in
         ok = mret == fx->ret && ret == fx->ret && g_scratch[0xFE] == fx->fe;
         if (!ok) {
             if (!quiet)
-                fprintf(stderr, "func_800497CC fixture \"%s\": model %d C %d want %d; S+0xFE = 0x%02X want 0x%02X\n", what, (int)mret, (int)ret, (int)fx->ret,
+                fprintf(stderr, "Map_wall_probe fixture \"%s\": model %d C %d want %d; S+0xFE = 0x%02X want 0x%02X\n", what, (int)mret, (int)ret, (int)fx->ret,
                         g_scratch[0xFE], fx->fe);
             fx_fail++;
         }
@@ -839,7 +839,7 @@ static void model_controls(void) {
     }
 }
 
-void functest_func_800497CC(void) {
+void functest_Map_wall_probe(void) {
     int i;
     u8 old_sc[SP_LEN], old_area[TS_AREA_LEN], old_args[16];
 

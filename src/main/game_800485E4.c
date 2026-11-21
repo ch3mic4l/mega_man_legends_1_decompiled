@@ -686,9 +686,9 @@ s32 func_80049470(SVECTOR *pos, s32 *vec, u32 cls) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80049470);
 #endif
 
-s32 func_800497CC(u8 *pos, s32 *vec, s32 dir, u32 arg3);
+s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 arg3);
 
-/* The wall probe of the record: func_800497CC for the position at +0x14, the vector whose address is stored at +0x78 (0 = none, which PS1_P keeps),
+/* The wall probe of the record: Map_wall_probe for the position at +0x14, the vector whose address is stored at +0x78 (0 = none, which PS1_P keeps),
  * the direction ((+0x56 - ceiling + 0x200) >> 10) & 3 and the byte at +1, where the ceiling is the halfword +0x116 unless func_8002FE74 of that
  * byte is non-zero (then 0). */
 s32 func_8004976C(u8 *rec) {
@@ -699,11 +699,11 @@ s32 func_8004976C(u8 *rec) {
     } else {
         ceil = *(s16 *)(rec + 0x116);
     }
-    return func_800497CC(rec + 0x14, PS1_P(s32, *(u32 *)(rec + 0x78)), ((*(s16 *)(rec + 0x56) - ceil + 0x200) >> 10) & 3, rec[1]);
+    return Map_wall_probe(rec + 0x14, PS1_P(s32, *(u32 *)(rec + 0x78)), ((*(s16 *)(rec + 0x56) - ceil + 0x200) >> 10) & 3, rec[1]);
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_800497CC.c (pc_functest); the title-rung RAM compare (M7) is pending.
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/Map_wall_probe.c (pc_functest); the title-rung RAM compare (M7) is pending.
  * Not matched (docs/hard-m7-lane6.md): 110 differing lines, 1,076 vs 1,112 bytes, score 3,937 (m7-lane6big2; 172, 1,096 B, 7,771 before): the asm keeps 0x1F8000C0
  * in s8 for two of the result tests, does not sign-extend Map_tile_by_index's result, and keeps each result test's store apart where cc1 shares one. */
 /* The wall probe, the sideways sibling of func_80048EA4 (same cell walk, box lists and parts; the point is copied to scratchpad 0xC0 the same way):
@@ -716,7 +716,7 @@ s32 func_8004976C(u8 *rec) {
  * box's z0 and dir 3 to its x0. The part list is walked with a do-while: a count of 0 would not stop. Returns the result.
  * The point is copied as one 8-byte unit (the asm's lwl / lwr into registers, then swl / swr): the one caller passes a player record's +0x14 in main RAM, never
  * the scratchpad; the test also passes scratchpad 0xBC, so the copy goes through a local snapshot. */
-s32 func_800497CC(u8 *pos, s32 *vec, s32 dir, u32 cls) {
+s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 cls) {
     s16 box[6];  /* x0, x1, z0, z1 of the box under test, then the part's two heights (the callee reads all six) */
     u16 org[3];  /* the cell record's position */
     s32 best = (dir & 2) ? 0x7FFF : -0x7FFF;
@@ -809,7 +809,7 @@ s32 func_800497CC(u8 *pos, s32 *vec, s32 dir, u32 cls) {
     return best;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800497CC);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_wall_probe);
 #endif
 
 /* The collision probe of an actor record: func_80049C54 on the position at +0x14 and the saved position at +0x2C, with the vector the pointer at +0x78 names (C1) and the
@@ -829,7 +829,7 @@ s32 func_80049C24(u8 *rec) {
 #define SP32(o) (*(u32 *)MEMMAP_PTR(SCRATCHPAD(o)))
 #define SPU16(o) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(o)))
 
-/* The move probe, the sibling of func_800497CC and func_80048EA4 (the same cell walk, box lists and parts): is the step from the point `pos` (8 bytes,
+/* The move probe, the sibling of Map_wall_probe and func_80048EA4 (the same cell walk, box lists and parts): is the step from the point `pos` (8 bytes,
  * copied to scratchpad 0xC0) to the point `pos2` (8 bytes, copied to 0xC8) blocked? The step is refused at once: 0x80000000 when the x halfwords (or the z halfwords, 0xC4
  * and 0xCC) differ in the sign bit and the first one's magnitude is above 0x4000 (a jump across the world's wrap), 0x40000000 when the tile at the start point (Map_cell_tile) is 0.
  * Else the cells Map_cells_around_point lists (mode 1; func_8004B3C0 takes the vector `vec`, func_8002FE74 the class `cls`, whose flip is 0x8000 for class 0) are
@@ -1441,7 +1441,7 @@ s32 Map_cells_around_point(SVECTOR *pos, s32 list_empty) {
     return count;
 }
 
-/* Copies the vector vec (x, y, z) to the words at scratchpad 0x124, 0x128 and 0x12C, which the box tests of func_80048EA4 and func_800497CC read as halfwords;
+/* Copies the vector vec (x, y, z) to the words at scratchpad 0x124, 0x128 and 0x12C, which the box tests of func_80048EA4 and Map_wall_probe read as halfwords;
  * with NULL they are cleared. */
 void func_8004B3C0(Vec3i *vec) {
     if (vec != NULL) {
@@ -1802,7 +1802,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_collide_move);
  * check each box-part shape, scratchpad writes and the real contact callees.
  * The low type byte selects walls, floors, slopes or ramps; the result reports
  * contact. Division traps retain the original's restricted input domain. */
-s32 func_8004F44C(s16 *pos, s16 *pos2, s32 flags);
+s32 Map_edge_move(s16 *pos, s16 *pos2, s32 flags);
 s32 Map_wall_resolve_yz(s16 *pos, s16 *dst, s32 edge_sel);
 s32 Map_wall_resolve_xy(s16 *pos, s16 *dst, s32 edge_sel);
 s32 func_8004FF14(s16 *pos, s32 mode);
@@ -1820,7 +1820,7 @@ static void Bdc8_clear(void) {
     SPAD16(0x10A) = 0;
 }
 
-/* after func_8004F44C, func_8004FF14 or func_800501E8 returned `r`: a nonzero result sets S+0xF6 (when the motion S+0xD2 is not downward) and clears the corrections */
+/* after Map_edge_move, func_8004FF14 or func_800501E8 returned `r`: a nonzero result sets S+0xF6 (when the motion S+0xD2 is not downward) and clears the corrections */
 static inline void Bdc8_after(s32 r) {
     if (r != 0) {
         if (SPAD16S(0xD2) >= 0) {
@@ -1867,7 +1867,7 @@ static s32 Bdc8_step(s32 lo, s32 hi) {
 
 /* .L8004E1B8, the common finish of the slopes: the new y `y` (less S+0x12E) must lie below the working y and the working y below `hi`; then the position is moved
  * (S+0xC2 = y, S+0x108 cleared) when S+0xF6 is clear, y is within 0x20 below and the working y is less than `lim` above `lo`, else the contact range S+0xF2/0xFA is
- * stored and func_8004F44C(S+0xC0, S+0xC8, flag | 0x43) decides (a nonzero result clears the corrections); S+0xF6 is set when the motion S+0xD2 is not downward. Result 1 once past the range tests. */
+ * stored and Map_edge_move(S+0xC0, S+0xC8, flag | 0x43) decides (a nonzero result clears the corrections); S+0xF6 is set when the motion S+0xD2 is not downward. Result 1 once past the range tests. */
 static s32 Bdc8_finish(s32 y, s32 lim, s32 flag, s32 lo, s32 hi) {
     s32 cy;
 
@@ -1883,7 +1883,7 @@ static s32 Bdc8_finish(s32 y, s32 lim, s32 flag, s32 lo, s32 hi) {
     }
     SPAD16(0xF2) = y;
     SPAD16(0xFA) = hi;
-    if (func_8004F44C(SPADP(0xC0), SPADP(0xC8), flag | 0x43) != 0) {
+    if (Map_edge_move(SPADP(0xC0), SPADP(0xC8), flag | 0x43) != 0) {
         Bdc8_clear();
     }
     if (SPAD16S(0xD2) >= 0) {
@@ -2150,7 +2150,7 @@ s32 Map_part_collide(s16 *box, u32 type, s32 res) {
             Bdc8_clear();
             return 1;
         }
-        Bdc8_after(func_8004F44C(SPADP(0xC0), SPADP(0xC8), 1));
+        Bdc8_after(Map_edge_move(SPADP(0xC0), SPADP(0xC8), 1));
         return 1;
     case 0x02:
         if (!(lo < cy) || !(cy < hi)) {
@@ -2158,7 +2158,7 @@ s32 Map_part_collide(s16 *box, u32 type, s32 res) {
         }
         SPAD16(0xF2) = lo;
         SPAD16(0xFA) = hi;
-        Bdc8_after(func_8004F44C(SPADP(0xC0), SPADP(0xC8), 0));
+        Bdc8_after(Map_edge_move(SPADP(0xC0), SPADP(0xC8), 0));
         return 1;
     case 0x03:
         if (!(lo < cy) || !(cy < hi)) {
@@ -2173,7 +2173,7 @@ s32 Map_part_collide(s16 *box, u32 type, s32 res) {
             Bdc8_clear();
             return 1;
         }
-        if (func_8004F44C(SPADP(0xC0), SPADP(0xC8), 3) != 0) {
+        if (Map_edge_move(SPADP(0xC0), SPADP(0xC8), 3) != 0) {
             Bdc8_clear();
         }
         return 1;
@@ -2744,12 +2744,12 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004F150);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm and by pc_functest (func_8004F44C.c). Listed big stop (1,136 B), user decision 2026-10-06. m7-lane6big6 brought it from
+/* FUNCTIONAL: equivalence checked against the asm and by pc_functest (Map_edge_move.c). Listed big stop (1,136 B), user decision 2026-10-06. m7-lane6big6 brought it from
  * 219 differing lines to 92; m7-mainuntried3 to 57 lines, 1,156 of 1,136 bytes, score 933 (tools/diff.py --nonmatching): the cases in the asm's order (z, x, then the y move
  * they share, then both walls), |e| written out at each comparison, and the three e[] differences computed first (z, x, y) as the asm does. The residue: arg0 and the first
  * probe result sit in s2/s1 where the asm has them swapped. m7-mainbig5 shares the repeated x-move tail: still 57 lines, now 1,136/1,136 bytes, score 888.
  * The first z move still has its own tail; sharing that tail worsens the distance to 65 lines (score 1,523). */
-s32 func_80050400(s16 *pos, s16 *pos2, s32 flags);
+s32 Map_edge_move_nearer(s16 *pos, s16 *pos2, s32 flags);
 s32 Map_wall_probe_step_x(s16 *arg0);
 s32 Map_wall_probe_step_z(s16 *arg0);
 s32 Map_wall_probe_step_y(s16 *arg0);
@@ -2764,12 +2764,12 @@ s32 func_80050BF4(s16 *arg0);
 
 /* The contact move of the position pos (halfwords x y z) against the edges S+0xF0..0xFC from the working position S+0xC0..: e[0] = (S+0xD0 >= 0 ? S+0xF0 : S+0xF8) - S+0xC0, e[2] =
  * (S+0xD4 >= 0 ? S+0xF4 : S+0xFC) - S+0xC4, e[1] = (S+0xD2 >= 0 or flags bit 1 ? S+0xF2 : S+0xFA) - S+0xC2 (16 bits). Three probes on e: s2 = flags bit 0x10 ? func_80050A24 :
- * Map_wall_probe_step_x (x), s0 = bit 0x20 ? func_80050A90 : Map_wall_probe_step_z (z), w = bit 0x40 ? func_80050B68 : Map_wall_probe_step_y & flags (y). None set: func_80050400(pos, pos2, flags).
+ * Map_wall_probe_step_x (x), s0 = bit 0x20 ? func_80050A90 : Map_wall_probe_step_z (z), w = bit 0x40 ? func_80050B68 : Map_wall_probe_step_y & flags (y). None set: Map_edge_move_nearer(pos, pos2, flags).
  * s2 clear: with s0 and no w, or with s0, w and |e[2]| < |e[1]|, the z move (pos[2] += e[2], S+0x110 = -e[2], func_80050BB4); else the y move (pos[1] += e[1], S+0x102 = -e[1],
  * result func_80050BF4(e)). s2 set, s0 clear: with w and |e[0]| >= |e[1]| the y move, else the x move (pos[0] += e[0], S+0x10C = -e[0], func_80050B74). Both set: with w and
  * |e[1]| below both |e[0]| and |e[2]| the y move (S+0x102 only when flags bit 1 is clear); else |e[0]| < |e[2]| the x move (also S+0x100 = -e[0]) or the z move (also S+0x104 =
  * -e[2]). Moves return 0 except the y move's func_80050BF4 result. */
-s32 func_8004F44C(s16 *pos, s16 *pos2, s32 flags) {
+s32 Map_edge_move(s16 *pos, s16 *pos2, s32 flags) {
     s16 e[3];
     s32 s2, s0, w;
     if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD0)) >= 0) {
@@ -2803,7 +2803,7 @@ s32 func_8004F44C(s16 *pos, s16 *pos2, s32 flags) {
         w = Map_wall_probe_step_y(e) & flags;
     }
     if (s2 == 0 && s0 == 0 && w == 0) {
-        return func_80050400(pos, pos2, flags);
+        return Map_edge_move_nearer(pos, pos2, flags);
     }
     if (s2 == 0) {
         if (s0 != 0 && (w == 0 || ABS(e[1]) > ABS(e[2]))) {
@@ -2849,10 +2849,10 @@ move_x_tail:
 
 #undef ABS
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004F44C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_edge_move);
 #endif
 
-/* MATCHING since m7-lane6big16 (pc_functest Map_wall_resolve_yz.c still checks it against the asm's model). A callee of func_8004F44C; the z-axis twin of Map_wall_resolve_xy. */
+/* MATCHING since m7-lane6big16 (pc_functest Map_wall_resolve_yz.c still checks it against the asm's model). A callee of Map_edge_move; the z-axis twin of Map_wall_resolve_xy. */
 s32 func_80050A90(s16 *arg0);
 s32 func_80050AFC(s16 *arg0);
 void func_80050BB4(s16 *arg0);
@@ -2860,7 +2860,7 @@ s32 func_80050BF4(s16 *arg0);
 s32 func_80050A24(s16 *arg0);
 void func_80050B74(s16 *arg0);
 
-/* Resolves the y or z push selected by the wall probes during func_8004F44C and Bdc8's movement step.
+/* Resolves the y or z push selected by the wall probes during Map_edge_move and Bdc8's movement step.
  * The contact edges come from scratchpad and edge_sel chooses the z edge. Moves pos alone on contact,
  * otherwise moves pos and dst together. A y push returns the result of func_80050BF4. */
 s32 Map_wall_resolve_yz(s16 *pos, s16 *dst, s32 edge_sel) {
@@ -2925,7 +2925,7 @@ s32 Map_wall_resolve_yz(s16 *pos, s16 *dst, s32 edge_sel) {
     }
 }
 
-/* Resolves the y or x push selected by the wall probes during func_8004F44C and Bdc8's movement step.
+/* Resolves the y or x push selected by the wall probes during Map_edge_move and Bdc8's movement step.
  * The contact edges come from scratchpad and edge_sel chooses the x edge. Moves pos alone on contact,
  * otherwise moves pos and dst together. A y push returns the result of func_80050BF4. */
 s32 Map_wall_resolve_xy(s16 *pos, s16 *dst, s32 edge_sel) {
@@ -2992,7 +2992,7 @@ s32 Map_wall_resolve_xy(s16 *pos, s16 *dst, s32 edge_sel) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm and by pc_functest (func_8004FF14.c); no match attempt (division by a sum of products: a shape of its own). A callee
- * of func_8004F44C.
+ * of Map_edge_move.
  * Moves the position pos (halfwords x y z) by the contact distances to the scratchpad's edges, for `mode` (0..3; another mode returns 0): dx = S+0xF8 (modes 0, 2)
  * or S+0xF0 (1, 3) minus (x - 4 for 0 and 2, x + 4 for 1 and 3), dz = S+0xF4 (0, 1) or S+0xFC (2, 3) minus (z + 4 for 0 and 1, z - 4 for 2 and 3) (32-bit); t = dx * dz,
  * den = dx * dx + dz * dz (a zero den is the asm's break 7: PS1_DIV, include/ps1ops.h), e[0] = (t * dz) / den and e[2] = (t * dx) / den (the products wrap in 32 bits, each quotient is kept in 16 bits),
@@ -3068,7 +3068,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004FF14);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm and by pc_functest (func_800501E8.c); 88 differing lines (the shape of func_8004FF14 without the division). A callee of
- * func_8004F44C.
+ * Map_edge_move.
  * For `mode` (0..3; another mode returns 0) the distances to the scratchpad's edges, 16-bit values subtracted in 32 bits: dx = S+0xF8 (modes 0, 2) or S+0xF0 (1, 3)
  * minus x, dz = S+0xF4 (0, 1) or S+0xFC (2, 3) minus z (x and z the halfwords at pos +0 and +4; the loads are in this order: edge x, x, edge z, z). Of the two the smaller
  * in size keeps its sign pattern: |dz| < |dx| gives e[0] = +|dz| when dx > 0 else -|dz|, e[2] = dz; otherwise e[0] = dx, e[2] = +|dx| when dz > 0 else -|dx|.
@@ -3158,8 +3158,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800501E8);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm and by pc_functest (func_80050400.c). Listed big stop (1,032 B), user decision 2026-10-06; a callee of
- * func_8004F44C. Not matched: 22 differing lines (1,016 B against 1,032): the last of the three x / z tests, whose branches cc1 lays out as one shared test where
+/* FUNCTIONAL: equivalence checked against the asm and by pc_functest (Map_edge_move_nearer.c). Listed big stop (1,032 B), user decision 2026-10-06; a callee of
+ * Map_edge_move. Not matched: 22 differing lines (1,016 B against 1,032): the last of the three x / z tests, whose branches cc1 lays out as one shared test where
  * the asm keeps a test and a jump per sign of e[2] (docs/hard-m7-lane6.md). The asm evaluates every |..| and the minimum anew at each use: ABS and MIN macros.
  * Moves the position arg0 (halfwords x y z; arg1 a second record of the same layout, moved alike) against the nearer of two contact edges per axis: e[0] is S+0xF0 or
  * S+0xF8 (S+0xF0 when its distance from x is less than the distance to S+0xF8), e[2] is S+0xF4 or S+0xFC the same way from z, e[1] is S+0xF2 (always when arg2 bit 1 is set)
@@ -3170,7 +3170,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800501E8);
 #define SP16(off) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(off)))
 #define ABS(x) ((x) < 0 ? -(x) : (x))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
-s32 func_80050400(s16 *pos, s16 *pos2, s32 flags) {
+s32 Map_edge_move_nearer(s16 *pos, s16 *pos2, s32 flags) {
     s16 e[3];
 
     if (ABS(SP16(0xF0) - pos[0]) < ABS(SP16(0xF8) - pos[0])) {
@@ -3214,7 +3214,7 @@ s32 func_80050400(s16 *pos, s16 *pos2, s32 flags) {
 #undef ABS
 #undef SP16
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80050400);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_edge_move_nearer);
 #endif
 
 /* Tests the requested x step against the contact distance in scratchpad
@@ -3419,7 +3419,7 @@ s32 func_80050BF4(s16 *move) {
     return 1;
 }
 
-/* What func_800514FC finds for an actor record: the position and angle in the stage's coordinates, the entry's type and its parameter. */
+/* What Map_trigger_lookup finds for an actor record: the position and angle in the stage's coordinates, the entry's type and its parameter. */
 typedef struct {
     s16 pos[4]; /* 0x00: x, y, z, angle */
     u16 type;   /* 0x08, the entry's high byte of h4: what the switch below tests */
@@ -3450,7 +3450,7 @@ PS1_LAYOUT(Stg_ent, 0x18);
 extern u8 D_8008AA44[], D_8008AA50[], D_8008AA58[], D_8008AA60[], D_8008AA68[], D_8008AA6C[], D_8008AA70[]; /* by type, or by the parameter's low nibble */
 extern u32 D_800C1C84[];
 extern u16 D_800C1C8A[];
-s32 func_800514FC(u8 *rec, u32 vec, Stg_hit *out);
+s32 Map_trigger_lookup(u8 *rec, u32 vec, Stg_hit *out);
 s32 func_80051970(u8 *rec);
 s32 func_800519E4(Stg_ent *ent);
 s32 Stage_trigger_request_scene(Stg_ent *ent);
@@ -3461,7 +3461,7 @@ typedef struct {
     s16 v[4];
 } Stg_quad; /* the four halfwords of a position (x, y, z, angle), copied as one */
 
-/* The actor record's trigger test: func_800514FC looks the record's position up in the stage's trigger data and fills the hit (type and parameter in
+/* The actor record's trigger test: Map_trigger_lookup looks the record's position up in the stage's trigger data and fills the hit (type and parameter in
  * its last two halfwords); then by type: 1 and 8 and 2/4/5/6 and 3 search the scratchpad list (0x50) for the entry at the hit's position and fill
  * the request record at D_800C3558 (modes -1 and 2, or the transfer of case 3 with its sound and file request), 0x10 nudges the record, and the
  * rest call func_80063BC8 with a byte from the type's table or set a flag. Records whose high nibble of +1 is clear are checked for +0xBD (zero
@@ -3474,7 +3474,7 @@ u16 Stage_trigger_test(u8 *rec) {
     u32 type;
     u16 par;
 
-    if (func_800514FC(rec, *(u32 *)(rec + 0x78), &h) == 0) {
+    if (Map_trigger_lookup(rec, *(u32 *)(rec + 0x78), &h) == 0) {
         return 0;
     }
     gate = NULL;
@@ -3714,7 +3714,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Stage_trigger_test);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_800514FC.c. m7-lane6big6 brought it from
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/Map_trigger_lookup.c. m7-lane6big6 brought it from
  * 243 differing lines, 1,068 of 1,140 bytes, score 14,680 to 47 lines, 1,144 bytes, score 925 (tools/diff.py --nonmatching): `mov` copied from the record and `pos` from it, the
  * identity a word at a time, func_8004B3C0's body written out, the cell's list through its KUSEG address, the probe copy in both arms. The residue is the box test's call: the
  * asm passes a0 alone (a1 keeps the 0x1F8000C0 the copy left), and the typed call loads a1 again after the join (8 bytes). m7-lane6big8: the cell's list as its own
@@ -3728,7 +3728,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Stage_trigger_test);
  * 0xC2). A hit fills the 12 bytes at `out` (x, y, z at the box and part centres, the record's angle, the part's type byte and its +6 halfword) and
  * returns 1; none zeroes out[4] and out[5] and returns 0. `vec`, when not 0, is a PS1 address of three words that go to scratchpad 0x124..0x12C (else
  * zeros). The raw offsets are the actor record's and the stage data's PS1 layout. */
-s32 func_800514FC(u8 *rec, u32 vec, Stg_hit *out) {
+s32 Map_trigger_lookup(u8 *rec, u32 vec, Stg_hit *out) {
     SVECTOR pos; /* the record's position as it is */
     SVECTOR mov; /* the same moved along the heading */
     u16 org[3];  /* the cell record's position */
@@ -3838,7 +3838,7 @@ s32 func_800514FC(u8 *rec, u32 vec, Stg_hit *out) {
     return 0;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800514FC);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_trigger_lookup);
 #endif
 
 s32 func_8004324C(s8 *arg0);
@@ -8750,7 +8750,7 @@ void func_8005C24C(s32 value) {
     D_800989D4 = value;
 }
 
-/* The HUD block: six 0x24-byte records (func_8005C2B8); D_800BBD9C is record 1. */
+/* The HUD block: six 0x24-byte records (Hud_step); D_800BBD9C is record 1. */
 typedef struct {
     u8 flags; /* bit 0 = update, bit 1 = draw */
     u8 pad1[7];
@@ -8836,7 +8836,7 @@ extern s8 D_800B5321[];
  * restarts it: at 3 (slide in) when the old value D_80098008 was nonzero, else at 0 (slide out). Counts the two first-record countdowns down,
  * clears D_80098B18, then (not in state 2) runs the update / draw routines of the records that ask for them (record 1's draw only while
  * D_800B5321 is nonzero). */
-void func_8005C2B8(void) {
+void Hud_step(void) {
     s32 a;
     u32 i;
 
@@ -8962,7 +8962,7 @@ void func_8005C2B8(void) {
 #undef H_Y
 #undef HUD_SLIDE
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C2B8);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Hud_step);
 #endif
 
 extern u32 D_8008D7B4[]; /* handler table, indexed by the record's state byte (+4) (C1 code addresses) */
@@ -9055,7 +9055,7 @@ void Weapon_refill_normal_row_one(u8 *gauge_record) {
 typedef void HudRowFn(u8 *row);
 extern u32 D_8008D7C4[]; /* per kind (byte +4 of a HUD record): PS1 code address of its update routine; the table holds one entry (kind 0: func_8005C9B4), the data after it is another table */
 
-/* The update of a HUD record (called by func_8005C2B8 for the records 2..4 with bit 0 of the first byte set): hands the record to the routine that its byte +4 names in D_8008D7C4 (only kind 0 exists). */
+/* The update of a HUD record (called by Hud_step for the records 2..4 with bit 0 of the first byte set): hands the record to the routine that its byte +4 names in D_8008D7C4 (only kind 0 exists). */
 void func_8005C978(u8 *rec) {
     PS1_FN(HudRowFn, D_8008D7C4[rec[4]])(rec); /* PS1-layout: the kind byte +4 */
 }
@@ -9519,7 +9519,7 @@ void func_8005D6E8(void *object) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D6E8);
 #endif
 
-/* Clears D_80098AF0 and the first eight words of each of the three 0x24-byte rows of the table at D_800BBDC0 (what the rows are was not read; func_8005C2B8 reads the
+/* Clears D_80098AF0 and the first eight words of each of the three 0x24-byte rows of the table at D_800BBDC0 (what the rows are was not read; Hud_step reads the
  * table). Called by st05's func_801038C4 (state 1), which a poke of the object family func_80122C54 belongs to reaches (f09 := 4, T9zk).
  * codegen: the stride is written as the index i * 9 over an s32 array; a struct array leaves the loop unreduced (one lui/addu per store). */
 extern s32 D_800BBDC0[];

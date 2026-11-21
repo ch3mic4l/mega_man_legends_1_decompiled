@@ -1,17 +1,17 @@
 /* DATA-OK: test file, not game data (scratchpad offsets and synthetic values only). */
-/* Equivalence test of func_8004F44C (FUNCTIONAL C in src/main/game_800485E4.c; asm src: asm/us/main/nonmatchings/game_800485E4/func_8004F44C.s), a listed big stop (1,136 B):
+/* Equivalence test of Map_edge_move (FUNCTIONAL C in src/main/game_800485E4.c; asm src: asm/us/main/nonmatchings/game_800485E4/Map_edge_move.s), a listed big stop (1,136 B):
  * the contact move of a position arg0 (halfwords x y z; a second record arg1 for the nearer-edge case) against the edges S+0xF0..0xFC from the working position S+0xC0..: the
  * distances e[0] (x), e[2] (z), e[1] (y); three probes, by the flag word arg2: x (bit 0x10: func_80050A24, else Map_wall_probe_step_x), z (0x20: func_80050A90, else Map_wall_probe_step_z),
- * y-ish (0x40: func_80050B68, else Map_wall_probe_step_y & arg2); with none set the move is func_80050400's, else the y, x or z move by the comparisons of |e|. The harness is wmtest.h
- * (literal images of every row, model == literal == C, collateral-store control, sweeps, the model-only control), the model of func_80050400 is wm400.h. Every callee runs for
- * real: the production func_80050400 (a listed big stop, FUNCTIONAL C with its own test), Map_wall_probe_step_x/z/y, func_80050A24/A90/B68, the setters (all C). Besides the sweeps with the two
- * records apart there are sweeps with arg1 == arg0 (the second record only goes to func_80050400): model == C. Paths (the model's path ids) the random cases must reach:
+ * y-ish (0x40: func_80050B68, else Map_wall_probe_step_y & arg2); with none set the move is Map_edge_move_nearer's, else the y, x or z move by the comparisons of |e|. The harness is wmtest.h
+ * (literal images of every row, model == literal == C, collateral-store control, sweeps, the model-only control), the model of Map_edge_move_nearer is wm400.h. Every callee runs for
+ * real: the production Map_edge_move_nearer (a listed big stop, FUNCTIONAL C with its own test), Map_wall_probe_step_x/z/y, func_80050A24/A90/B68, the setters (all C). Besides the sweeps with the two
+ * records apart there are sweeps with arg1 == arg0 (the second record only goes to Map_edge_move_nearer): model == C. Paths (the model's path ids) the random cases must reach:
  * 0 z (z probe only, no third), 1 z (third, |e2| < |e1|), 2 y (third only), 3 y (z probe and third, |e2| >= |e1|), 4 x (x probe only), 5 x (x probe and third, |e0| < |e1|), 6 y
  * (x probe and third, |e0| >= |e1|), 7 y with the extra store (both probes, third, |e1| below both, arg2 bit 1 clear), 8 the same without the store, 9 x (both probes), 10 z
- * (both probes), 11 func_80050400. Hand mutations of the C this test fails are listed in the commit. */
+ * (both probes), 11 Map_edge_move_nearer. Hand mutations of the C this test fails are listed in the commit. */
 #include "wm400.h"
 
-s32 func_8004F44C(s16 *arg0, s16 *arg1, s32 arg2);
+s32 Map_edge_move(s16 *arg0, s16 *arg1, s32 arg2);
 
 /* the callees' models, from their asm (Map_wall_probe_step_x.s etc.): the plain probes add a magnitude test (|S+0xD0| >= |e0|, |S+0xD4| >= |e2|, |S+0xD2| >= |e1|) to the flag test */
 static s32 wm_808(const u8 *img, const s16 *e) {
@@ -102,7 +102,7 @@ static s32 model(u8 *img, s32 fl, int *trap, int *path) {
 }
 
 static s32 call(s16 *a0, s16 *a1, s32 m) {
-    return func_8004F44C(a0, wm_alias ? a0 : a1, m);
+    return Map_edge_move(a0, wm_alias ? a0 : a1, m);
 }
 
 /* random inputs: the probes' flag words and magnitudes around the distances the function computes, ties between the |e| (the comparisons are all strict), edges around the
@@ -155,8 +155,8 @@ static void tweak(WIn *in) {
         in->d2 = (s16)(in->d2 >= 0 ? iabs(e1) + (s32)(wm_rng() % 3u) - 1 : -(iabs(e1) + (s32)(wm_rng() % 3u) + 1));
 }
 
-static const WTest T = {"func_8004F44C", call, model, 1, 0xF44Cu, 0xFFFu, 0};
-static const WTest TA = {"func_8004F44C (aliased)", call, model, 1, 0xA1A6u, 0x800u, 0};
+static const WTest T = {"Map_edge_move", call, model, 1, 0xF44Cu, 0xFFFu, 0};
+static const WTest TA = {"Map_edge_move (aliased)", call, model, 1, 0xA1A6u, 0x800u, 0};
 
 /* Rows: IN(arg2, a x y z, b x y z, D0 D2 D4, FF, F0 F2 F4 F8 FA FC, C0 C2 C4), the result, the changes. a is (10, 20, 30), b (1, 2, 3), the working position S+0xC0.. (100, 50, 200).
  * With D0, D4 >= 0 the edges are F0 and F4 (e0 = F0 - 100, e2 = F4 - 200), with D0, D4 < 0 F8 and FC; e1 = F2 - 50 (D2 >= 0 or arg2 bit 1) or FA - 50. */
@@ -164,7 +164,7 @@ static const WTest TA = {"func_8004F44C (aliased)", call, model, 1, 0xA1A6u, 0x8
 #define CW 100, 50, 200
 #define IN2(...) IN(__VA_ARGS__)
 static const WFix fixtures[] = {
-    /* 0: no probe passes (D0 = D2 = 0, D4 = 0): func_80050400(a, b, 0): a x 10: F0 130 (120 away) against F8 60 (50): F8, e0 = 50; z 30: F4 250 against FC 170 (140): FC, e2 = 140; y 20:
+    /* 0: no probe passes (D0 = D2 = 0, D4 = 0): Map_edge_move_nearer(a, b, 0): a x 10: F0 130 (120 away) against F8 60 (50): F8, e0 = 50; z 30: F4 250 against FC 170 (140): FC, e2 = 140; y 20:
      * F2 80 (60 away) against FA 20 (0): FA, e1 = 0. |e0| = 50 < 140, FF 0: the x move: a x 60, b x 51, FF = 1 */
     {IN2(0, PB, 0, 0, 0, 0, 130, 80, 250, 60, 20, 170, CW), 0, {CA(0, 60), CB(0, 51), CF(1)}},
     /* 1: z probe only (arg2 0: Map_wall_probe_step_z: D4 100 >= |e2| 50, F4 250 - 200): no third (D2 0): the z move: a z 80, S+0x110 = -50, FF = 4 (BB4) */
@@ -207,11 +207,11 @@ static const WFix fixtures[] = {
     {IN2(0x30, PB, 5, 0, 5, 0, 130, 80, 250, 60, 20, 170, CW), 0, {CA(0, 40), CS(0x100, 0xFFE2), CS(0x10C, 0xFFE2), CF(1)}},
     /* 20: arg2 1: the third is Map_wall_probe_step_y & arg2: D2 100 >= |e1| 30, FF & 0x20 clear -> 1 & 1: the y move (only the third): a y 50, S+0x102 = -30, FF 0x10 */
     {IN2(1, PB, 0, 100, 0, 0, 130, 80, 250, 60, 20, 170, CW), 0, {CA(1, 50), CS(0x102, 0xFFE2), CF(0x10)}},
-    /* 21: arg2 2: 1 & 2 = 0: no third: func_80050400(a, b, 2): e0 = 50, e2 = 140, e1 = F2 80 - 20 = 60 (bit 1): the x move: a x 60, b x 51, FF = 1 */
+    /* 21: arg2 2: 1 & 2 = 0: no third: Map_edge_move_nearer(a, b, 2): e0 = 50, e2 = 140, e1 = F2 80 - 20 = 60 (bit 1): the x move: a x 60, b x 51, FF = 1 */
     {IN2(2, PB, 0, 100, 0, 0, 130, 80, 250, 60, 20, 170, CW), 0, {CA(0, 60), CB(0, 51), CF(1)}},
     /* 22: arg2 0x80: the high bit does nothing: row 0's result */
     {IN2(0x80, PB, 0, 0, 0, 0, 130, 80, 250, 60, 20, 170, CW), 0, {CA(0, 60), CB(0, 51), CF(1)}},
-    /* 23: func_80050400 with arg2 1 (D2 0: the third 0): e1' = FA 35 - 20 = 15 (nearer than F2), min(50, 140) = 50: its y move: a y 35, b y 17, S+0x102 = -15, FF 0x10, result 0 */
+    /* 23: Map_edge_move_nearer with arg2 1 (D2 0: the third 0): e1' = FA 35 - 20 = 15 (nearer than F2), min(50, 140) = 50: its y move: a y 35, b y 17, S+0x102 = -15, FF 0x10, result 0 */
     {IN2(1, PB, 0, 0, 0, 0, 130, 80, 250, 60, 35, 170, CW), 0, {CA(1, 35), CB(1, 17), CS(0x102, 0xFFF1), CF(0x10)}},
 };
 
@@ -235,7 +235,7 @@ static void alias_sweep(void) {
     fprintf(stderr, "%s: %d aliased cases\n", TA.name, wm_ncalls);
 }
 
-void functest_func_8004F44C(void) {
+void functest_Map_edge_move(void) {
     wm_modes = 0xFFu;
     wm_tweak = tweak;
     wm_alias = 0;

@@ -384,7 +384,7 @@ void Game_format_play_time(void);
 void Actor_step_pool_C0(void);
 void Player_step_input(void);
 void func_8003606C(void);
-void func_8005C2B8(void);
+void Hud_step(void);
 void func_80017094(void);
 void func_80016FD4(void);
 void func_80017210(void);
@@ -418,7 +418,7 @@ void Game_step_frame(void) {
     Actor_step_pool_C0();
     Player_step_input();
     func_8003606C();
-    func_8005C2B8();
+    Hud_step();
     func_80017094();
     func_80016FD4();
     func_80017210();

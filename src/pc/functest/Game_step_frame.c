@@ -16,7 +16,7 @@ void __real_Game_format_play_time(void);
 void __real_Actor_step_pool_C0(void);
 void __real_Player_step_input(void);
 void __real_func_8003606C(void);
-void __real_func_8005C2B8(void);
+void __real_Hud_step(void);
 void __real_func_80017094(void);
 void __real_func_80017210(void);
 void __real_func_800172F4(void);
@@ -77,8 +77,8 @@ void __wrap_Player_step_input(void) {
 void __wrap_func_8003606C(void) {
     if (!ft_game_frame_call(4)) __real_func_8003606C();
 }
-void __wrap_func_8005C2B8(void) {
-    if (!ft_game_frame_call(5)) __real_func_8005C2B8();
+void __wrap_Hud_step(void) {
+    if (!ft_game_frame_call(5)) __real_Hud_step();
 }
 void func_80017094(void) {
     if (!ft_game_frame_call(6)) __real_func_80017094();

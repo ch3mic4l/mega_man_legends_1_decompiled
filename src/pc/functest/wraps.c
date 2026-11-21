@@ -989,7 +989,7 @@ FTG_V(FTG_51B68, func_80051B68, (u8 * a, s32 b, s32 c, u32 d), (a, b, c, d), a, 
 FTG_D(FTG_62880, Island_map_marker_draw, (void), (), 0, 0, 0)
 FTG_D(FTG_627D8, Island_map_draw, (void), (), 0, 0, 0)
 
-/* func_8005C2B8's callees (func_8005C2B8.c): the update and draw routines of the HUD records, C in its own unit (include/hud.h: doubles) */
+/* Hud_step's callees (Hud_step.c): the update and draw routines of the HUD records, C in its own unit (include/hud.h: doubles) */
 FTG_D(FTG_5C868, Hud_weapon_charge_dispatch, (u8 * rec), (rec), rec, 0, 0)
 FTG_D(FTG_5C720, Hud_life_gauge_dispatch, (u8 * rec), (rec), rec, 0, 0)
 FTG_D(FTG_5C9BC, Hud_draw_life_gauge, (u8 * rec), (rec), rec, 0, 0)

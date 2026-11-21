@@ -303,7 +303,7 @@ tests the flag after it; it does not show who sets it. **Hypothesis** (not prove
 a condition. The writer and its condition stay open until a decoded command path or a live write trace names them. (m7-segroute14-r1
 decodes the path and a live run takes it: "Main Gate, the front half by inputs", below.) The flags 0x7E1..0x7E3 do not take part: nothing in st1a or
 main reads them (only st00 and st09 test 0x7E1). Next: the 0x53 trigger's tile in area 0 (the trigger data that
-`func_800514FC` reads; a gdb probe of its hits on a walk), then walk there on the front-ch10 card and press CIRCLE.
+`Map_trigger_lookup` reads; a gdb probe of its hits on a walk), then walk there on the front-ch10 card and press CIRCLE.
 The route on from area 0 to area 2 is not walked: area 2's list (`D_8012DCA8`) has kind 0x37 objects (`func_801277C4`), and
 the doors with flags 0x8001..0x8003 are the keys' (A7).
 
@@ -315,7 +315,7 @@ the doors with flags 0x8001..0x8003 are the keys' (A7).
 | `config/pc_play_seg_maingate_front2.press` (407 presses, all `cd:N+K`) | `front-ch8-56.mcd`: segroute9's front base (st09's door point), chapter 8, `--equipment maingate`, flag 0x56 forged (the flag the file above sets live) | Pass 7900, stage 26 / area 3, (-2341, -193, -21039), HP 22: through the open shutter (5570), area 0 door 0 to area 5 (7286), area 4 (7526), area 3 (7862) | Same card and presses to pass 7900: the same end (area 3, (-2341, -21039), HP 22); `cross-check: SAME to pass 7900 (87 state lines compared)` | Area 3 on: the player dies in area 3 (HP 22 left after area 4's row-8 ramp) |
 
 **The terminal and flag 0x56.** Area 0's only type-0x53 trigger (the box x -3201..-2943, z 7807..7937, parameter 0x8000 so the probe
-is the point 0x40 ahead; trigger data walked at run time from scratchpad 0x48/0x4C as `func_800514FC` does, in a RAM dump that is
+is the point 0x40 ahead; trigger data walked at run time from scratchpad 0x48/0x4C as `Map_trigger_lookup` does, in a RAM dump that is
 not kept) stands at the far south of area 0, in the half the shutter closes off: the tile grid's walkable cells reach it only through
 the shutter's cells (16, 21)/(17, 21) or from door 0 (0x8001, to area 5). CIRCLE there facing +z sets bit 0x40 of `D_800C1C8A[0]`
 (flag 0x56 clear), and `func_8012B97C` shows message 1. In st1a's text table (the 6,144-byte chunk shared by every `ST1A_*.BIN`, 233

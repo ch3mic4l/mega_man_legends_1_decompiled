@@ -1,11 +1,11 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived record offsets, request fields, flag numbers and expected byte values of the truth
  * table (written from the asm's description, no bytes read from the disc or the EXE). */
-/* Equivalence test of the FUNCTIONAL `Stage_trigger_test` (src/main/game_800485E4.c): the actor record's trigger test. Its callees run for real: func_800514FC
- * (the trigger lookup, tested by func_800514FC.c), func_80051970 (the gate), func_800519E4, Stage_trigger_request_scene, func_80063BC8, Sce_flag_test/DA8C (the scene flags),
+/* Equivalence test of the FUNCTIONAL `Stage_trigger_test` (src/main/game_800485E4.c): the actor record's trigger test. Its callees run for real: Map_trigger_lookup
+ * (the trigger lookup, tested by Map_trigger_lookup.c), func_80051970 (the gate), func_800519E4, Stage_trigger_request_scene, func_80063BC8, Sce_flag_test/DA8C (the scene flags),
  * func_8001DDE4, func_8001F6C4 with Cd_enqueue_7_file/Cd_enqueue_7, func_8002EE90 (on live pools, with func_8002F3A8) and the libgte HLE. The expectation comes from the
  * original asm of Stage_trigger_test and its small callees (their .s files in the matching build's split), read instruction by instruction, record R:
  *
- *   - func_800514FC(R, word R+0x78, &hit) returns 0: the result is 0. Else, when the high nibble of byte R+1 is clear the gate argument is R and a nonzero
+ *   - Map_trigger_lookup(R, word R+0x78, &hit) returns 0: the result is 0. Else, when the high nibble of byte R+1 is clear the gate argument is R and a nonzero
  *     signed byte R+0xBD ends the call with 0; with the nibble set the gate argument is 0. The result of all later paths is the hit's type (a halfword);
  *   - func_80051970(g): 0 for g = 0; else 1 exactly when the word g+0x184 is 0, the byte g+9 is 0, 1 or 4 (unsigned), the halfwords g+0x136 and g+0x11E
  *     share a bit and neither byte g+0x174 & 0xC0 nor byte g+0x177 is set;
@@ -47,7 +47,7 @@
  * literal request fields, queue words, flag bits, record bytes and pool records, run first by `run_fixtures`), which does not use `model()`. The scene (`trigscene.h`) is one record with one box and one part: the hit's type
  * is the part's high byte, its parameter the part's last halfword, its position the box's and part's centre; all 256 cells carry tile 1. Varied per case:
  * the record's gate fields, the type (every value 1..0xFF, the jump-table ones more often), the parameter (bit 15 clear: a set bit makes the probe the
- * moved point, which func_800514FC.c covers), the entry list (0..4 entries, matching in all or all but one coordinate, any angle difference including
+ * moved point, which Map_trigger_lookup.c covers), the entry list (0..4 entries, matching in all or all but one coordinate, any angle difference including
  * +-0x200, +-0x400, +-0x401, a matching entry second), the entries' flags, kinds and bytes, every scene flag bit (random bytes), Game_work's byte (3 or not), D_800C1B62,
  * D_800B521E, Game_stage (0xE or not), the three tables the call group reads, the sound file tables. Compared after the call: the result, the request record
  * D_800C3558 (0x1A bytes), the 0x10 bytes at 0x800987B0, the 0x100 flag bytes, D_800C1C84 and D_800C1C8A, the 0x200 bytes of the record, the first two request queue
@@ -230,7 +230,7 @@ static const char *diff_img(const Img *a, const Img *b) {
 /* the inputs the model reads besides the Img */
 typedef struct {
     u32 ent;          /* the entry list's PS1 address (also at scratchpad 0x50) */
-    Hit hit;          /* what func_800514FC will return, when found */
+    Hit hit;          /* what Map_trigger_lookup will return, when found */
     int found;        /* the scene yields a hit */
     u8 b1e0;          /* Game_work's byte */
     u8 b62;

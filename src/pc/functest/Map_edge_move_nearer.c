@@ -1,6 +1,6 @@
 /* DATA-OK: test file, not game data (scratchpad offsets and synthetic values only). */
-/* Equivalence test of func_80050400 (FUNCTIONAL C in src/main/game_800485E4.c; asm src: asm/us/main/nonmatchings/game_800485E4/func_80050400.s), a listed big stop (1,032 B),
- * the callee of func_8004F44C that moves the position arg0 (and the second record arg1) against the nearer of two contact edges per axis (the nearer edge of S+0xF0/0xF8 from
+/* Equivalence test of Map_edge_move_nearer (FUNCTIONAL C in src/main/game_800485E4.c; asm src: asm/us/main/nonmatchings/game_800485E4/Map_edge_move_nearer.s), a listed big stop (1,032 B),
+ * the callee of Map_edge_move that moves the position arg0 (and the second record arg1) against the nearer of two contact edges per axis (the nearer edge of S+0xF0/0xF8 from
  * x, S+0xF4/0xFC from z, S+0xF2/0xFA from y, the last always S+0xF2 with arg2 bit 1), as the y move (arg2 bit 0, small |e1|, S+0xFF & 0x30 clear; result func_80050BF4's) or the
  * x or z move with the setters func_80050B74 / func_80050BB4. The harness is wmtest.h (literal images of every row, model == literal == C, collateral-store control, sweeps,
  * the model-only control), the model wm400.h; the callees func_80050BF4, func_80050B74 and func_80050BB4 run for real (C). The function reaches no asm callee. Besides the sweeps
@@ -8,7 +8,7 @@
  * Hand mutations of the C this test fails are listed in the commit. */
 #include "wm400.h"
 
-s32 func_80050400(s16 *arg0, s16 *arg1, s32 arg2);
+s32 Map_edge_move_nearer(s16 *arg0, s16 *arg1, s32 arg2);
 
 static s32 model(u8 *img, s32 mode, int *trap, int *path) {
     s16 e[3];
@@ -18,7 +18,7 @@ static s32 model(u8 *img, s32 mode, int *trap, int *path) {
 }
 
 static s32 call(s16 *a0, s16 *a1, s32 m) {
-    return func_80050400(a0, wm_alias ? a0 : a1, m);
+    return Map_edge_move_nearer(a0, wm_alias ? a0 : a1, m);
 }
 
 /* random inputs: edges around the record's own coordinates (the function reads them, not S+0xC0..), near, far or tied */
@@ -45,8 +45,8 @@ static void tweak(WIn *in) {
         in->f4 = (u16)(a2 + ((s32)in->f0 - a0));
 }
 
-static const WTest T = {"func_80050400", call, model, 1, 0x50400u, 0x3FFu, 0};
-static const WTest TA = {"func_80050400 (aliased)", call, model, 1, 0xA1A5u, 0x3FFu, 0};
+static const WTest T = {"Map_edge_move_nearer", call, model, 1, 0x50400u, 0x3FFu, 0};
+static const WTest TA = {"Map_edge_move_nearer (aliased)", call, model, 1, 0xA1A5u, 0x3FFu, 0};
 
 /* Rows: IN(flags, a x y z, b x y z, D0 D2 D4, FF, F0 F2 F4 F8 FA FC, C0 C2 C4), the result, the changes. The record a is (100, 50, 200), b (10, 20, 30), the working position
  * S+0xC0.. (0x11, 0x22, 0x33) which the function does not read. */
@@ -118,7 +118,7 @@ static void alias_sweep(void) {
     fprintf(stderr, "%s: %d aliased cases\n", TA.name, wm_ncalls);
 }
 
-void functest_func_80050400(void) {
+void functest_Map_edge_move_nearer(void) {
     wm_modes = 0xFFu;
     wm_tweak = tweak;
     wm_alias = 0;

@@ -1,7 +1,7 @@
-/* Equivalence test of the FUNCTIONAL `func_800514FC` (src/main/game_800485E4.c): the trigger lookup of an actor record. Stage rung of
+/* Equivalence test of the FUNCTIONAL `Map_trigger_lookup` (src/main/game_800485E4.c): the trigger lookup of an actor record. Stage rung of
  * `build/pc/fncov/default.json` (the stop at pass 7339 after Stage_trigger_test). Its callees run for real: Map_cells_around_point, Map_tile_by_index, func_8004B3C0,
  * Map_part_slope_height, func_8004E304 (through the box-test table D_8008AA24), RotMatrixY and ApplyMatrixSV (the libgte HLE).
- * The expectation comes from the original asm, read instruction by instruction (func_800514FC.s of the matching build's split), record R:
+ * The expectation comes from the original asm, read instruction by instruction (Map_trigger_lookup.s of the matching build's split), record R:
  *
  *   - the 8 bytes at R+0x14 (x, y, z, pad halfwords) are the point `pos`; `mov` is a copy whose x and z halfwords get the x and z of ApplyMatrixSV(
  *     RotMatrixY(halfword R+0x56), (0, 0, -0x40)) added (16-bit, each stored back as a halfword); Map_cells_around_point(&pos, 0) lists the cells of the 2 x 2 block
@@ -57,7 +57,7 @@ typedef struct {
 } Hit;
 
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: RotMatrixY reads it, and it is zero in the test's RAM until filled */
-s32 func_800514FC(u8 *rec, u32 vec, Hit *out);
+s32 Map_trigger_lookup(u8 *rec, u32 vec, Hit *out);
 s32 func_8004E304(s16 *box, s32 arg1);
 
 #define REC 0x00123000u /* the actor record: 0x80 bytes used */
@@ -572,21 +572,21 @@ static void run_case(int mode) {
         out0 = out;
         a = by_construction(&s, &c, &out0, scimg);
         b = asm_model(&c, rec, &out0, scimg);
-        ret = func_800514FC(rec, vec, &out);
+        ret = Map_trigger_lookup(rec, vec, &out);
     }
     ok = ret == a.ret && memcmp(&out, &a.out, sizeof(out)) == 0;
     if (!ok)
-        fprintf(stderr, "func_800514FC case %u: by construction: ret %d want %d, out type 0x%X want 0x%X\n", n_cases, ret, a.ret, out.type, a.out.type);
+        fprintf(stderr, "Map_trigger_lookup case %u: by construction: ret %d want %d, out type 0x%X want 0x%X\n", n_cases, ret, a.ret, out.type, a.out.type);
     FT_CHECK(ok);
     ok = ret == b.ret && memcmp(&out, &b.out, sizeof(out)) == 0;
     if (!ok)
-        fprintf(stderr, "func_800514FC case %u: asm model: ret %d want %d\n", n_cases, ret, b.ret);
+        fprintf(stderr, "Map_trigger_lookup case %u: asm model: ret %d want %d\n", n_cases, ret, b.ret);
     FT_CHECK(ok);
     ok = memcmp(g_scratch + SP_LO, a.sc + SP_LO, SP_LEN) == 0;
     if (!ok)
         for (k = SP_LO; k < SP_LO + SP_LEN; k++)
             if (g_scratch[k] != a.sc[k]) {
-                fprintf(stderr, "func_800514FC case %u: scratchpad 0x%X: got 0x%02X, want 0x%02X\n", n_cases, k, g_scratch[k], a.sc[k]);
+                fprintf(stderr, "Map_trigger_lookup case %u: scratchpad 0x%X: got 0x%02X, want 0x%02X\n", n_cases, k, g_scratch[k], a.sc[k]);
                 break;
             }
     FT_CHECK(ok);
@@ -616,7 +616,7 @@ static void run_case(int mode) {
     memcpy(D_8008AA24, old_table, sizeof(old_table));
 }
 
-void functest_func_800514FC(void) {
+void functest_Map_trigger_lookup(void) {
     int i;
     s16 old_table[1025];
     u8 old_sc[SP_LEN], old_area[TS_AREA_LEN], old_rec[REC_WLEN];

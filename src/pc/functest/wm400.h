@@ -1,5 +1,5 @@
 /* DATA-OK: test helper, not game data (scratchpad offsets and synthetic values only). */
-/* The model of func_80050400 for the tests of func_80050400 and func_8004F44C (wmtest.h harness): the asm read register by register on the memory image, the
+/* The model of Map_edge_move_nearer for the tests of Map_edge_move_nearer and Map_edge_move (wmtest.h harness): the asm read register by register on the memory image, the
  * second record at WM_A1 or, in the aliased runs, the same record as arg0 (the asm stores arg0's halfword and loads arg1's afterwards). The callees are the models of
  * wmtest.h (written from their asm). Path ids, as the `*path` of the harness: 0 the y move, then 1 + 3 * refused + kind, kind 0 the x move straight, 1 the x move after
  * the S+0xFF & 3 / |e2| < |e0| detour, 2 the z move; refused 0 = arg2 bit 0 clear, 1 = the y move refused for its size, 2 = refused by S+0xFF & 0x30. */

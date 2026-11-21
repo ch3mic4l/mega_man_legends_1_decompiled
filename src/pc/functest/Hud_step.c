@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets, record offsets, state numbers and the expected positions derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8005C2B8` (src/main/game_800485E4.c): the HUD's per-frame step over the six 0x24-byte records of D_800BBD78 (include/hud.h). The expectation
- * comes from the original asm (func_8005C2B8.s of the matching build's split), read instruction by instruction:
+/* Equivalence test of the FUNCTIONAL `Hud_step` (src/main/game_800485E4.c): the HUD's per-frame step over the six 0x24-byte records of D_800BBD78 (include/hud.h). The expectation
+ * comes from the original asm (Hud_step.s of the matching build's split), read instruction by instruction:
  *
  *   - Hud_weapon_charge_dispatch(record 1) first. Then the halfwords +0x1C and +0x1E of record 0 (lh, signed), each lowered by 1 when above 0 (read after the call).
  *   - lbu the scene byte D_800C4C48, lw the word D_80098008 (the old scene), the word D_80098B18 := 0. When the two differ: the state D_8009800C := 3 if the OLD scene is nonzero, else 0.
@@ -39,7 +39,7 @@
 /* the rows list the fields they set (the others are zero) */
 #pragma GCC diagnostic ignored "-Wmissing-field-initializers"
 
-_Static_assert(FT_SAME_TYPE(func_8005C2B8, void (void)), "func_8005C2B8 takes nothing and returns nothing");
+_Static_assert(FT_SAME_TYPE(Hud_step, void (void)), "Hud_step takes nothing and returns nothing");
 _Static_assert(FT_SAME_TYPE(Hud_life_gauge_dispatch, void (u8 *)), "Hud_life_gauge_dispatch (include/hud.h)");
 
 #define HUD 0x000BBD78u /* D_800BBD78: six records of 0x24 bytes */
@@ -101,7 +101,7 @@ static unsigned g_seen[24];
 
 #define W(n) (g_wrong == (n))
 /* one counted check (functest_check prints a failure with its line; `what` names the case) */
-#define RK(c) do { int ok_ = (c) != 0; functest_check(ok_, #c, __FILE__, __LINE__); if (!ok_) { fx_fail++; fprintf(stderr, "func_8005C2B8 (%s): the check above failed\n", what); } } while (0)
+#define RK(c) do { int ok_ = (c) != 0; functest_check(ok_, #c, __FILE__, __LINE__); if (!ok_) { fx_fail++; fprintf(stderr, "Hud_step (%s): the check above failed\n", what); } } while (0)
 
 static u8 rd8(u32 off) {
     return ps1ram[off];
@@ -201,7 +201,7 @@ static void vis_all(u32 v) {
     }
 }
 
-/* the asm of func_8005C2B8, label by label */
+/* the asm of Hud_step, label by label */
 static void model(void) {
     u32 scene, old, st, c;
     s16 h;
@@ -401,7 +401,7 @@ static void run_one(const Case *c, int is_model, Log *out) {
         model();
     } else {
         ft_gen_hook = gen;
-        func_8005C2B8();
+        Hud_step();
         ft_gen_hook = NULL;
     }
     *out = *cur;
@@ -451,7 +451,7 @@ static int differ(const Case *c, const char *what) {
     run_one(c, 0, &k);
     d = image_diff(ps1ram, g_scratch, ram_model, sp_model);
     if (d != 0 && !g_wrong) {
-        fprintf(stderr, "func_8005C2B8 (%s): the image differs at %s 0x%X\n", what, d > PS1_RAM_SIZE ? "scratchpad" : "ps1ram", d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
+        fprintf(stderr, "Hud_step (%s): the image differs at %s 0x%X\n", what, d > PS1_RAM_SIZE ? "scratchpad" : "ps1ram", d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
     }
     return d != 0 || !same_log(&m, &k);
 }
@@ -694,8 +694,8 @@ static void count_path(const Case *c) {
 
 #define NWRONG 24
 
-void functest_func_8005C2B8(void) {
-    static const char *const what = "func_8005C2B8";
+void functest_Hud_step(void) {
+    static const char *const what = "Hud_step";
     unsigned i, n, w;
     Case c;
 
@@ -707,7 +707,7 @@ void functest_func_8005C2B8(void) {
         int okm = row_ok(&rows[i], 1), okc = row_ok(&rows[i], 0); /* the model == the row, the C == the row */
 
         if (!okm || !okc) {
-            fprintf(stderr, "func_8005C2B8: literal row '%s': model %s, C %s\n", rows[i].name, okm ? "ok" : "differs", okc ? "ok" : "differs");
+            fprintf(stderr, "Hud_step: literal row '%s': model %s, C %s\n", rows[i].name, okm ? "ok" : "differs", okc ? "ok" : "differs");
         }
         RK(okm);
         RK(okc);
@@ -763,7 +763,7 @@ void functest_func_8005C2B8(void) {
             }
         }
         if (rej_row == 0 || rej_seed == 0) {
-            fprintf(stderr, "func_8005C2B8: flawed model %u not rejected (rows %u, seeded %u)\n", w, rej_row, rej_seed);
+            fprintf(stderr, "Hud_step: flawed model %u not rejected (rows %u, seeded %u)\n", w, rej_row, rej_seed);
         }
         RK(rej_row > 0);
         RK(rej_seed > 0);
@@ -779,7 +779,7 @@ void functest_func_8005C2B8(void) {
         RK(!differ(&c, "seeded"));
     }
     if (getenv("FT_COUNTS") != NULL) {
-        fprintf(stderr, "func_8005C2B8 paths:");
+        fprintf(stderr, "Hud_step paths:");
         for (i = 0; i < 20; i++) {
             fprintf(stderr, " %u", g_seen[i]);
         }

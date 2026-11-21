@@ -1334,7 +1334,7 @@ op 3 box, once the message was closed. Area 2's list, ops 9-16, `func_80114E98`.
 (key 0: boxes x 2560..3071 / z -5632..-4609 and x -512..-1 / z -9728..-9217; key 1: x -1536..1023 / z -8192..-7169 and z -6656..-5633), the 0x63x flags above.
 
 *Where an exit is, and the local doors (r3 corrects r2).* It is not the request byte. `Stage_trigger_test` (called every frame for the player from `Actor_frame_update` while flag 0x200 is
-clear) asks `func_800514FC` for the trigger box found a short step ahead of the player (the player's point plus the vector (0, 0, -0x40) turned by the player's angle `+0x56`)
+clear) asks `Map_trigger_lookup` for the trigger box found a short step ahead of the player (the player's point plus the vector (0, 0, -0x40) turned by the player's angle `+0x56`)
 and, by the hit's type, searches the stage's door list `Stg_ent` (scratchpad 0x50, loaded by `func_8010038C` from `D_8011AC40[D_800C1B61[0]]`: the **area byte** indexes it, entries
 1 and 2 are the first and the second area of stage 0) for the entry with the hit's position. **Type 3 is the door.** In order: `rec+0xBD` must be 0 (else the function returns at once);
 the gate `func_80051970` (player state byte `+9` 0, 1 or 4, `+0x184` zero, `+0x11E & +0x136` non-zero, `func_8004324C()` zero); the entry's position equal to the hit's; the player's
@@ -1349,7 +1349,7 @@ spawn->b16` sends the machine to state 1 / substate 1, the same stage to state 2
 Area 1's door list (stage 0, area byte 1): `(-256, 0, -9472, ang 0)` and `(-256, 0, -8448, 0)` (flags 0, so `0x8000` clear: **local doors**, not refusals) and **`(-256, 0, -5376,
 ang 2048)` -> `(-256, -1, 6272, 2048)`** (flags 0x8000, `b7` = 2: the transfer to area 2, which keeps stage 0 and changes the area byte to 2; area 2's own doors lead to `(-256, -1, -5248)` and
 `(-256, -385, -1920)`). The decoded rectangles and coordinates are the data's; that the hit boxes are these entries' 512-unit cells is **not measured** (the position test compares the
-hit's computed position with the entry's, which `func_800514FC` derives from the trigger data).
+hit's computed position with the entry's, which `Map_trigger_lookup` derives from the trigger data).
 
 *What consumes 0x7B1: the door object (st00, `D_8011C928`, per object from `func_8011216C`, state byte `+8`).* Event 0x7B1 starts a local door opening, and the lock and the tile are the conditions:
  - state 0 `func_801124B0`: set-up (identity matrix, the tile `Map_cell_tile` of the object's point `+0x38` into `+0x44`, `+0x2C` = the IDX node word of that tile, `+0x30` = the HED node of that
