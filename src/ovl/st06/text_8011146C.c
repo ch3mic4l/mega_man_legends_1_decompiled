@@ -380,11 +380,10 @@ void func_80111EA8(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80125368[obj->f08])(obj);
 }
 
-/* Set-up: marks the record live, scale 0x21A and colour 0x4210, sub flags 2; copies the 16.16 position to D_8012BA50 and pos
- * to f354 and moves the copies by (0x100, 0, 0) turned by f56 (func_8002FFC4); f6E/fB0/fB2 = 0x80, f78 = &D_80125384,
- * f10 = &D_80125390, clears the motion halfwords; f08 = 1, f09 = 1 when f03 is set, else 0. Then func_800322A8(rec, 0, 0)
- * and the step func_8011201C. */
-void func_80111EE4(StgRec *rec) {
+/* Starts the actor with a forward offset in its current frame.
+ * Sets its waypoint tables and initial phase for the active variant,
+ * then runs the first movement step. */
+void St06_init_offset_waypoint_actor(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, 0);
     rec->f158 = 0x021A021A;

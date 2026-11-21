@@ -529,7 +529,7 @@ enum {
     FTG_ST0A_NEAR_STEP,
     FTG_ST0C_NEAR_STEP,
 
-    /* st06_func_80111EE4.c, st06_func_80117160.c: the per-frame updates their set-ups end with */
+    /* st06_St06_init_offset_waypoint_actor.c, st06_func_80117160.c: the per-frame updates their set-ups end with */
     FTG_ST06_201C, FTG_ST06_7290,
     /* st05_func_80117380.c: the per-frame update its set-up ends with */
     FTG_ST05_7490,

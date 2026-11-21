@@ -133,3 +133,4 @@ St06_step_flyer_impact = 0x80117F4C; // type:func
 St06_step_actor_walk_to_flag_608 = 0x8011232C; // type:func
 St06_step_message_06_actor_placement = 0x801041FC; // type:func
 St06_step_message_0A_actor_placement = 0x801050EC; // type:func
+St06_init_offset_waypoint_actor = 0x80111EE4; // type:func
