@@ -1057,90 +1057,83 @@ void func_8010F0D8(StgRec *arg0, StgFxPair *arg1);
 
 void func_800318D8(u8 *);
 
-/* Switch on state. Case 0 zeroes the halfwords f18 and f1A and f4E and f50 of the record, state++
- * and falls into case 1, which calls func_8010EA58. Case 2 ORs the byte f140 with 0x40, calls
- * func_8010F0D8 and does state++. Case 3 waits until the record held at the word f04 or the one at
- * f08 is non-NULL with f0C nonzero, then sets f18 = 0 and state++. Case 4 counts f18 up to 0x5A (at
- * f18 == 0 it ORs 0x80 into f0C of each non-NULL held record and zeroes the words f04 and f08),
- * then sets state = 2. When state >= 2 afterwards, pos.y = f1C + (D_800BBCF8[f1A & 0x3F] * 0x400 >>
- * 16) and f20 = pos.y << 16; each non-NULL held record gets pos.y = pos.y + D_8011BEC8[1]; f1A++
- * and, when (f14 & 0x100) is set and (f1A & 0x3F) == 0, func_800318D8 is called on each non-NULL
- * held record and f14 is ORed with 1. */
-void func_8010DA94(StgRec *obj, StgSubTail *sub) {
-    StgFxHold *fx = (StgFxHold *)sub; /* PS1-layout: the table passes the record as StgSubTail; this function views it as the effect owner */
-    StgRec *e;
-    StgRec *e1;
-    StgRec *e2;
-    StgRec *e3;
-    StgRec *e4;
-    s32 y;
+/* Waits for either linked effect to start, then releases the pair and waits 0x5A ticks.
+ * Bobs the actor and any live links together using D_800BBCF8. */
+void St17_step_bobbing_linked_effects(StgRec *actor, StgSubTail *sub) {
+    StgFxHold *owner = (StgFxHold *)sub; /* PS1-layout: the table passes the record as StgSubTail; this function views it as the effect owner */
+    StgRec *effect;
+    StgRec *first_active;
+    StgRec *second_active;
+    StgRec *first_effect;
+    StgRec *second_effect;
+    s32 height;
 
-    switch (obj->state) {
+    switch (actor->state) {
     case 0:
-        fx->f18 = 0;
-        fx->f1A = 0;
-        obj->f4E = 0;
-        obj->f50 = 0;
-        obj->state += 1;
+        owner->f18 = 0;
+        owner->f1A = 0;
+        actor->f4E = 0;
+        actor->f50 = 0;
+        actor->state += 1;
         /* fallthrough */
     case 1:
-        func_8010EA58(obj, (s32 *)fx);
+        func_8010EA58(actor, (s32 *)owner);
         break;
     case 2:
-        fx->f140 |= 0x40;
-        func_8010F0D8(obj, (StgFxPair *)fx);
-        obj->state = obj->state + 1;
+        owner->f140 |= 0x40;
+        func_8010F0D8(actor, (StgFxPair *)owner);
+        actor->state = actor->state + 1;
         break;
     case 3:
-        e1 = PS1_P(StgRec, fx->f04);
-        if ((e1 != NULL && e1->f0C != 0) || ((e2 = PS1_P(StgRec, fx->f08)) != NULL && e2->f0C != 0)) {
-            fx->f18 = 0;
-            obj->state = obj->state + 1;
+        first_active = PS1_P(StgRec, owner->f04);
+        if ((first_active != NULL && first_active->f0C != 0) || ((second_active = PS1_P(StgRec, owner->f08)) != NULL && second_active->f0C != 0)) {
+            owner->f18 = 0;
+            actor->state = actor->state + 1;
         }
         break;
     case 4:
-        if (fx->f18 < 0x5A) {
-            if (fx->f18 == 0) {
-                e3 = PS1_P(StgRec, fx->f04);
-                if (e3 != NULL) {
-                    e3->f0C = e3->f0C | 0x80;
-                    fx->f04 = 0;
+        if (owner->f18 < 0x5A) {
+            if (owner->f18 == 0) {
+                first_effect = PS1_P(StgRec, owner->f04);
+                if (first_effect != NULL) {
+                    first_effect->f0C = first_effect->f0C | 0x80;
+                    owner->f04 = 0;
                 }
-                e4 = PS1_P(StgRec, fx->f08);
-                if (e4 != NULL) {
-                    e4->f0C = e4->f0C | 0x80;
-                    fx->f08 = 0;
+                second_effect = PS1_P(StgRec, owner->f08);
+                if (second_effect != NULL) {
+                    second_effect->f0C = second_effect->f0C | 0x80;
+                    owner->f08 = 0;
                 }
             }
-            fx->f18 = fx->f18 + 1;
+            owner->f18 = owner->f18 + 1;
         } else {
-            obj->state = 2;
+            actor->state = 2;
         }
         break;
     }
-    if (obj->state >= 2) {
-        y = fx->f1C + (D_800BBCF8[fx->f1A & 0x3F] * 0x400 >> 16); /* matching form: a plain >> 6 of the table entry compiles to lhu, sll 16, sra 22; the original loads it with lh, sra 6 */
-        obj->pos.y = y;
-        obj->f20 = (u32)y << 16;
-        e = PS1_P(StgRec, fx->f04);
-        if (e != NULL) {
-            e->pos.y = obj->pos.y + D_8011BEC8[1]; /* pos.y is reread, not cached in a local: caching it changes 11 lines and shrinks the function from 636 to 628 bytes */
+    if (actor->state >= 2) {
+        height = owner->f1C + (D_800BBCF8[owner->f1A & 0x3F] * 0x400 >> 16); /* matching form: a plain >> 6 of the table entry compiles to lhu, sll 16, sra 22; the original loads it with lh, sra 6 */
+        actor->pos.y = height;
+        actor->f20 = (u32)height << 16;
+        effect = PS1_P(StgRec, owner->f04);
+        if (effect != NULL) {
+            effect->pos.y = actor->pos.y + D_8011BEC8[1]; /* pos.y is reread, not cached in a local: caching it changes 11 lines and shrinks the function from 636 to 628 bytes */
         }
-        e = PS1_P(StgRec, fx->f08);
-        if (e != NULL) {
-            e->pos.y = obj->pos.y + D_8011BEC8[1]; /* pos.y is reread, as above */
+        effect = PS1_P(StgRec, owner->f08);
+        if (effect != NULL) {
+            effect->pos.y = actor->pos.y + D_8011BEC8[1]; /* pos.y is reread, as above */
         }
-        fx->f1A = fx->f1A + 1;
-        if ((fx->f14 & 0x100) && (fx->f1A & 0x3F) == 0) {
-            e = PS1_P(StgRec, fx->f04);
-            if (e != NULL) {
-                func_800318D8((u8 *)e);
+        owner->f1A = owner->f1A + 1;
+        if ((owner->f14 & 0x100) && (owner->f1A & 0x3F) == 0) {
+            effect = PS1_P(StgRec, owner->f04);
+            if (effect != NULL) {
+                func_800318D8((u8 *)effect);
             }
-            e = PS1_P(StgRec, fx->f08);
-            if (e != NULL) {
-                func_800318D8((u8 *)e);
+            effect = PS1_P(StgRec, owner->f08);
+            if (effect != NULL) {
+                func_800318D8((u8 *)effect);
             }
-            fx->f14 = fx->f14 | 1;
+            owner->f14 = owner->f14 | 1;
         }
     }
 }
