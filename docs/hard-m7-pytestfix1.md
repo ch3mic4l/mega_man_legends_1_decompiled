@@ -57,7 +57,7 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 | src/main/game_80017618.c:470 | `func_80017C30` | `*(s32 *)&D_80098A68.b4` |
 | src/main/game_800485E4.c:9287 | `func_8005D298` | `*(u32 *)&p->r0` |
 | src/main/game_800485E4.c:9288 | `func_8005D298` | `*(u32 *)&p->u0` |
-| src/main/game_800485E4.c:10181 | `func_8005E9F8` | `*(u32 *)&poly->r0` |
+| src/main/game_800485E4.c:10181 | `Map_draw_marker_frame` | `*(u32 *)&poly->r0` |
 | src/main/game_800485E4.c:10215 | `Map_backdrop_draw` | `*(u32 *)&quad->r0` |
 | src/main/game_800485E4.c:10216 | `Map_backdrop_draw` | `*(u32 *)&quad->r0` |
 | src/main/game_800485E4.c:10217 | `Map_backdrop_draw` | `*(u32 *)&quad->r1` |

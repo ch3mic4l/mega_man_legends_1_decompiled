@@ -466,3 +466,4 @@ Map_wall_probe_step_z = 0x800508BC; // type:func
 Map_wall_probe_step_y = 0x80050970; // type:func
 Moji_cmd_C4_charge_count_fee = 0x80057924; // type:func
 Game_spawn_state = 0x80015840; // type:func
+Map_draw_marker_frame = 0x8005E9F8; // type:func

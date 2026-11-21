@@ -75,7 +75,7 @@ big OT; `Game_buf_reset` a small OT passed in `a0` (+ `0x70`, n = 8). **`DrawOTa
 
 **The 44 overlays never call the library**: they link primitives into the display state's small OT by open-coded link math (mask
 `0x00FFFFFF` / `0xFF000000`), taking the primitive pointer from scratchpad `0x70` and the display state from `D_80098934`.
-Library functions are linked objects, not game code; every game function named here is still `INCLUDE_ASM` except `func_8005E9F8` (C).
+Library functions are linked objects, not game code; every game function named here is still `INCLUDE_ASM` except `Map_draw_marker_frame` (C).
 
 ### Ordering tables
 
@@ -245,7 +245,7 @@ buffers [S]. A cluster of constants `0x801F8000`..`0x801FFF80` in main (`func_80
 Static scan (linear dataflow over objdump, heuristic: it finds the mask constants and the scratch/display-state words, not every
 site). Functions with the `0x00FFFFFF` and `0xFF000000` masks together: main 39 (33 game functions, the rest library: `AddPrim`,
 `AddPrims`, `CatPrim`, `ClearOTag`, `DrawOTagEnv`, `trapIntrDMA`), overlays 26 in 14 units, LOGO 8 (2 game functions: `func_80011F88`, `func_80012300`;
-the rest library). Of main's 33 game functions 32 are `INCLUDE_ASM`; `func_8005E9F8` is C (already `addPrim`).
+the rest library). Of main's 33 game functions 32 are `INCLUDE_ASM`; `Map_draw_marker_frame` is C (already `addPrim`).
 
 - **Main, linking into the small OT through `D_80098934`:** `func_800137D4`, `func_80015DB4` (the big OT's head into entry 4),
   `func_80017B24`, `func_80018534`, `Load_screen_expand_ring`, `func_80018BB8`, `func_800203A8`, `func_80023144`, `func_800272D0`,

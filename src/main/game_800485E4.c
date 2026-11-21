@@ -9796,11 +9796,11 @@ void Map_clear_near_bits(void) {
 extern s32 D_80098014, D_80098018, D_80098034;
 extern s8 D_800C1B69[]; /* Game_work byte (outside the gp window: [] keeps lui addressing) */
 void func_8005E144(RectU16 *a, RectU16 *b, RectU16 *c, RectU16 *d);
-void func_8005E9F8(RectU16 *arg0);
+void Map_draw_marker_frame(RectU16 *arg0);
 
 /* Draws the stage marker on the map overlay while D_80098004 has bit 1 set and D_800C1B69 is 0: the cursor position D_80098014/D_80098018
  * (reset to (8, 0x60) while D_8009801C is 0), the player's offset from the current stage's table entry in units of 0x200, and a
- * 0x36-square frame behind it (func_8005E9F8). */
+ * 0x36-square frame behind it (Map_draw_marker_frame). */
 void Map_stage_marker_draw(void) {
     RectU16 pos, size, delta, frame;
     s32 row;
@@ -9831,7 +9831,7 @@ void Map_stage_marker_draw(void) {
     frame.w = 0x36;
     frame.h = 0x36;
     func_8005E144(&pos, &size, &delta, &frame);
-    func_8005E9F8(&frame);
+    Map_draw_marker_frame(&frame);
 }
 
 extern s16 Map_pan_x; /* the map view's pan, in pixels, kept within +-0x20 (Map_view_update: the D-pad moves it by 2 a frame) */
@@ -10176,9 +10176,10 @@ typedef struct {
     s16 y3;
 } PolyF4;
 
-/* draws a semi-transparent grey rectangle: a POLY_F4 from the scratchpad primitive pointer (+0x70), linked into the
- * ordering table of D_80098934's DispBuf */
-void func_8005E9F8(RectU16 *rect) {
+/* Draws the semitransparent grey rectangle behind a stage marker.
+ * Takes one flat quad from the scratchpad primitive cursor and links
+ * it to the current display buffer's ordering table. */
+void Map_draw_marker_frame(RectU16 *rect) {
     PolyF4 *poly = PS1_P(PolyF4, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
     DispBuf *buf;
     u32 *disp; /* the extern's address in a local: found with the permuter, it decides where cc1 puts the load */
