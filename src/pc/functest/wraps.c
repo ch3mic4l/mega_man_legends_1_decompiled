@@ -1648,10 +1648,10 @@ FtEecHook *ft_hook_func_8003EEC0;
         }                                                                                                                                                 \
     }
 
-/* func_8003F224 and Actor_turn_heading are C in func_8003EEC0's own unit (FUNCTEST_DOUBLES): the strong definition below is what the caller reaches, the production body is `__real_func_8003F224` */
-s32 __real_func_8003F224(u8 *rec, s32 a);
-s32 func_8003F224(u8 *rec, s32 a) {
-    return ft_hook_func_8003EEC0 != NULL ? (s32)ft_hook_func_8003EEC0(FTE_3F224, FTG_ARG(rec), FTG_ARG(a), 0, 0) : __real_func_8003F224(rec, a);
+/* Actor_manual_aim_requested and Actor_turn_heading are C in func_8003EEC0's own unit (FUNCTEST_DOUBLES): the strong definition below is what the caller reaches, the production body is `__real_Actor_manual_aim_requested` */
+s32 __real_Actor_manual_aim_requested(u8 *rec, s32 a);
+s32 Actor_manual_aim_requested(u8 *rec, s32 a) {
+    return ft_hook_func_8003EEC0 != NULL ? (s32)ft_hook_func_8003EEC0(FTE_3F224, FTG_ARG(rec), FTG_ARG(a), 0, 0) : __real_Actor_manual_aim_requested(rec, a);
 }
 void __real_Actor_turn_heading(u8 *rec, s32 a, s32 b);
 void Actor_turn_heading(u8 *rec, s32 a, s32 b) {
@@ -1661,13 +1661,13 @@ void Actor_turn_heading(u8 *rec, s32 a, s32 b) {
         __real_Actor_turn_heading(rec, a, b);
     }
 }
-/* func_80041EF4 is C in func_8003EEC0's own unit too (FUNCTEST_DOUBLES) */
-void __real_func_80041EF4(u8 *rec, s32 a, s32 b);
-void func_80041EF4(u8 *rec, s32 a, s32 b) {
+/* Actor_aim_pitch_from_input is C in func_8003EEC0's own unit too (FUNCTEST_DOUBLES) */
+void __real_Actor_aim_pitch_from_input(u8 *rec, s32 a, s32 b);
+void Actor_aim_pitch_from_input(u8 *rec, s32 a, s32 b) {
     if (ft_hook_func_8003EEC0 != NULL) {
         ft_hook_func_8003EEC0(FTE_41EF4, FTG_ARG(rec), FTG_ARG(a), FTG_ARG(b), 0);
     } else {
-        __real_func_80041EF4(rec, a, b);
+        __real_Actor_aim_pitch_from_input(rec, a, b);
     }
 }
 /* func_80042094 is C in func_8003EEC0's own unit too (FUNCTEST_DOUBLES; its own test calls the double with no hook set, which runs the production body) */
@@ -1723,10 +1723,10 @@ _Static_assert(FT_SAME_TYPE(__wrap_Math_bearing_between_positions, Math_bearing_
 _Static_assert(FT_SAME_TYPE(__wrap_func_8003129C, func_8003129C), "__wrap_func_8003129C vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Camera_set_aim_pitch, Camera_set_aim_pitch), "__wrap_Camera_set_aim_pitch vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Camera_set_aim_pitch, Camera_set_aim_pitch), "__real_Camera_set_aim_pitch vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_80041EF4, func_80041EF4), "__real_func_80041EF4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Actor_aim_pitch_from_input, Actor_aim_pitch_from_input), "__real_Actor_aim_pitch_from_input vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80042094, func_80042094), "__real_func_80042094 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Actor_turn_accel, Actor_turn_accel), "__real_Actor_turn_accel vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_8003F224, func_8003F224), "__real_func_8003F224 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Actor_manual_aim_requested, Actor_manual_aim_requested), "__real_Actor_manual_aim_requested vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Actor_turn_heading, Actor_turn_heading), "__real_Actor_turn_heading vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Actor_anim_request, Actor_anim_request), "__real_Actor_anim_request vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80042044, func_80042044), "__real_func_80042044 vs its declaration");

@@ -1852,14 +1852,14 @@ void Actor_fall_start(u8 *rec) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_8003EEC0.c (pc_functest); the boot-rung RAM compare (M7) is pending. One line off a match
- * after the 45-minute box and a 20-minute permuter run: the target fills the delay slot of the call to func_8003F224 with `move a0,s0` (its `li a1,2` went into the slot of the branch
+ * after the 45-minute box and a 20-minute permuter run: the target fills the delay slot of the call to Actor_manual_aim_requested with `move a0,s0` (its `li a1,2` went into the slot of the branch
  * before it), this C with `li a1,2`; everything else, the frame included, is the asm's. A step of the play path's player record (PS1-layout; byte +0xA the phase, +0x174 the
  * lock-on/target bits 0xC0): the first call sets the phase to 1 and clears the three position halfwords (+0x44..+0x48) and +0x108, +0x10A, +0x10E. With a target record
- * (the PS1 address D_80097D08, 0 for none), bit 1 of D_80098B18 and func_8003F224(rec, 2) == 0, it aims at the target: the bearing of the record's position (+0x14) to the target's
+ * (the PS1 address D_80097D08, 0 for none), bit 1 of D_80098B18 and Actor_manual_aim_requested(rec, 2) == 0, it aims at the target: the bearing of the record's position (+0x14) to the target's
  * (Math_bearing_between_positions, & 0xFFF) goes to +0x10A, the turn needed against the heading +0x56 (wrapped into -0x800..0x800) goes to Actor_turn_heading with the lock-on test (flag 1 when no
  * lock-on bit, else 0 unless func_80041044 says the button is held), and the pitch +0x108 follows the elevation (func_8003129C - 0xC00) with an acceleration +0x10E that grows by 4 up
  * to 0x40 (or -4 down to -0x40) while the pitch is below (above) the elevation and drops to 0 on a reversal; the pitch stays within +-0x1C0, then Camera_set_aim_pitch(pitch, 0x15E). Without
- * a target: func_80041EF4(rec, 2, 0x40), Camera_set_aim_pitch(pitch, 0x15E), +0x10E = 0, and func_80042094(rec, 4, 0x48, 1) when no lock-on bit, else (func_80041158 == 0) the same with 0, else
+ * a target: Actor_aim_pitch_from_input(rec, 2, 0x40), Camera_set_aim_pitch(pitch, 0x15E), +0x10E = 0, and func_80042094(rec, 4, 0x48, 1) when no lock-on bit, else (func_80041158 == 0) the same with 0, else
  * the halfword +0xB4 = 0. */
 extern s32 D_80097D08[]; /* the PS1 address of the target record (0 for none) */
 extern u32 D_80098B18[];
@@ -1879,8 +1879,8 @@ void func_8003EEC0(u8 *rec) {
         *(s16 *)(rec + 0x10E) = 0;
     }
     tgt = D_80097D08[0];
-    if (tgt == 0 || !(D_80098B18[0] & 2) || func_8003F224(rec, 2) != 0) {
-        func_80041EF4(rec, 2, 0x40);
+    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
+        Actor_aim_pitch_from_input(rec, 2, 0x40);
         Camera_set_aim_pitch(*(s16 *)(rec + 0x108), 0x15E); /* PS1-layout: actor aim pitch */
         *(s16 *)(rec + 0x10E) = 0;
         if (!(*(s8 *)(rec + 0x174) & 0xC0)) {
@@ -1981,16 +1981,17 @@ void Actor_turn_heading(u8 *rec, s32 turn, s32 flag) {
 extern u8 D_800C1B93[]; /* inside Game_work (+0x83): a flag byte (outside the gp window) */
 extern s8 D_800C1B66[]; /* inside Game_work (+0x56): a signed flag byte */
 
-/* Whether the actor record's lock-on holds (the caller passes 2 in the second argument, which is not read): 1 when Game_work+0x56 is nonzero, else by Game_work+0x83: 0 -> 1 when the
- * pad words +0x11C and +0x13E share a bit; 1 -> 1 unless +0x11C and +0x140 share a bit; any other value -> 0. */
-s32 func_8003F224(u8 *rec, s32 unused) {
-    u32 held = *(u16 *)(rec + 0x11C);
-    s32 mode;
+/* A nonzero return selects manual aim even with a target available.
+ * Game_work +0x56 forces manual aim. In mode 0, the +0x13E button
+ * requests it. In mode 1, it stays active unless +0x140 is held. */
+s32 Actor_manual_aim_requested(u8 *actor, s32 unused) {
+    u32 held_buttons = *(u16 *)(actor + 0x11C); /* PS1-layout */
+    s32 lock_mode;
 
     if (D_800C1B66[0] == 0) {
-        mode = D_800C1B93[0];
-        if (mode != 0 || (held & *(u16 *)(rec + 0x13E)) == 0) {
-            if (mode != 1 || (held & *(u16 *)(rec + 0x140)) != 0) {
+        lock_mode = D_800C1B93[0];
+        if (lock_mode != 0 || (held_buttons & *(u16 *)(actor + 0x13E)) == 0) { /* PS1-layout */
+            if (lock_mode != 1 || (held_buttons & *(u16 *)(actor + 0x140)) != 0) { /* PS1-layout */
                 return 0;
             }
         }
@@ -2080,7 +2081,7 @@ void func_8003F588(u8 *rec) {
     }
 }
 
-s32 func_80040AEC(u8 *rec);
+s32 Actor_try_enter_aim(u8 *actor);
 s32 Actor_try_weapon_request(u8 *rec, s32 request);
 s32 Actor_seek_target(u8 *rec);
 s32 func_800410D4(u8 *rec);
@@ -2103,7 +2104,7 @@ void Actor_action_choose_idle(u8 *rec) {
     u32 held_buttons = *(u16 *)(rec + 0x11C); /* PS1-layout */
     u32 pressed_buttons = *(u16 *)(rec + 0x11E); /* PS1-layout */
 
-    if (func_80040AEC(rec) != 0 || Actor_seek_target(rec) != 0) {
+    if (Actor_try_enter_aim(rec) != 0 || Actor_seek_target(rec) != 0) {
         rec[0x44A] = 0;
         return;
     }
@@ -2920,14 +2921,14 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80040818);
 #endif
 
 
-/* Whether the actor record stops here (mode 0xE): the byte Game_work+0x83 is 1, or the pad words +0x140 and +0x11C share a bit; it then sets the mode
- * byte +9 to 0xE and the halfword +0xA to 0. */
-s32 func_80040AEC(u8 *rec) {
-    u16 held = *(u16 *)(rec + 0x11C);
+/* Enter action 0xE with its phase cleared when the aim button is held
+ * or the aim mode byte is 1. Return 1 when aim starts. */
+s32 Actor_try_enter_aim(u8 *actor) {
+    u16 held_buttons = *(u16 *)(actor + 0x11C); /* PS1-layout */
 
-    if (D_800C1B93[0] == 1 || (held & *(u16 *)(rec + 0x140)) != 0) {
-        rec[9] = 0xE;
-        *(s16 *)(rec + 0xA) = 0;
+    if (D_800C1B93[0] == 1 || (held_buttons & *(u16 *)(actor + 0x140)) != 0) { /* PS1-layout */
+        actor[9] = 0xE; /* PS1-layout */
+        *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
         return 1;
     }
     return 0;
@@ -3589,23 +3590,22 @@ void Actor_move_local(u8 *rec, s16 forward, s16 up, s16 side) {
 
 extern s8 D_800C1B65[]; /* a game_work byte: the mode selector of the pad words below (see game.c, where it is cleared) */
 
-/* The R2 step of an actor record (PS1-layout): when the record's pad word +0x11C meets either of the two halfwords +0x124 / +0x126 (the pad words of a button pair) in some bit, it hands the
- * halfword to Actor_aim_pitch_step as the selector, +0x124 when the byte D_800C1B65 is zero and +0x126 otherwise (accel_step and speed_limit pass through as they came: the increment of the signed halfword +0x10C and its magnitude limit); with no common bit it clears the halfword +0x10C.
- * What D_800C1B65 selects (the pad layout of the two players?) is not known, so the name stays. */
-void func_80041EF4(u8 *rec, s32 accel_step, s32 speed_limit) {
-    u16 first = *(u16 *)(rec + 0x124); /* PS1-layout */
+/* Manual aim. If either pitch button is held, use the direction selected
+ * by Game_work +0x55 for Actor_aim_pitch_step. Otherwise clear pitch speed. */
+void Actor_aim_pitch_from_input(u8 *actor, s32 accel_step, s32 speed_limit) {
+    u16 first_pitch_mask = *(u16 *)(actor + 0x124); /* PS1-layout */
     /* PS1-layout */
-    u16 second = *(u16 *)(rec + 0x126); /* u16: as u32 or s32, 4 differing lines */
+    u16 second_pitch_mask = *(u16 *)(actor + 0x126); /* u16: as u32 or s32, 4 differing lines */
 
-    if (*(u16 *)(rec + 0x11C) & (first | second)) {
-        Actor_aim_pitch_step(rec, accel_step, speed_limit, D_800C1B65[0] == 0 ? first : second);
+    if (*(u16 *)(actor + 0x11C) & (first_pitch_mask | second_pitch_mask)) { /* PS1-layout */
+        Actor_aim_pitch_step(actor, accel_step, speed_limit, D_800C1B65[0] == 0 ? first_pitch_mask : second_pitch_mask);
     } else {
-        *(u16 *)(rec + 0x10C) = 0;
+        *(u16 *)(actor + 0x10C) = 0; /* PS1-layout */
     }
 }
 
 /* The pitch step of an actor record by one button (PS1-layout; the signed halfword +0x108 is the pitch of the aim, +-0x200 at most, func_8003EEC0 passes it to Camera_set_aim_pitch; +0x10C its speed;
- * the caller func_80041EF4 is the R2 step). With the pad word +0x11C meeting `sel` (one of the two button halfwords) the speed is set to 0 when it is negative, else it grows by accel_step up to
+ * the caller Actor_aim_pitch_from_input is the R2 step). With the pad word +0x11C meeting `sel` (one of the two button halfwords) the speed is set to 0 when it is negative, else it grows by accel_step up to
  * speed_limit; without a hit it is set to 0 when positive, else it falls by accel_step down to -speed_limit. The pitch then changes by the speed and is clamped to +-0x200. */
 void Actor_aim_pitch_step(u8 *rec, s32 accel_step, s32 speed_limit, u32 sel) {
     s16 speed;
@@ -3646,20 +3646,20 @@ void Actor_aim_pitch_step(u8 *rec, s32 accel_step, s32 speed_limit, u32 sel) {
     }
 }
 
-/* The turn step: with the buttons +0x11C meeting the word pair +0x128 / +0x12A in some but not all of its bits Actor_turn_accel steps +0xB4 by turn_step up to turn_limit (returns 1 or 2), else +0xB4 = 0
- * (returns 0). */
+/* Apply input-driven turn acceleration when some but not all turn mask
+ * bits are held. Otherwise clear the actor turn step and return 0. */
 /* PS1-layout */
-s32 func_80042044(u8 *rec, s32 turn_step, s32 turn_limit) {
-    u32 turn_mask = *(u16 *)(rec + 0x128) | *(u16 *)(rec + 0x12A); /* PS1-layout */
-    u32 held_turn = *(u16 *)(rec + 0x11C) & turn_mask; /* PS1-layout */
-    s32 result = 0;
+s32 func_80042044(u8 *actor, s32 turn_step, s32 turn_limit) {
+    u32 turn_mask = *(u16 *)(actor + 0x128) | *(u16 *)(actor + 0x12A); /* PS1-layout */
+    u32 held_turn = *(u16 *)(actor + 0x11C) & turn_mask; /* PS1-layout */
+    s32 turn_side = 0;
 
     if (held_turn != 0 && held_turn != turn_mask) {
-        result = Actor_turn_accel(rec, turn_step, turn_limit, *(u16 *)(rec + 0x12A)); /* PS1-layout */
+        turn_side = Actor_turn_accel(actor, turn_step, turn_limit, *(u16 *)(actor + 0x12A)); /* PS1-layout */
     } else {
-        *(s16 *)(rec + 0xB4) = 0;
+        *(s16 *)(actor + 0xB4) = 0; /* PS1-layout */
     }
-    return result;
+    return turn_side;
 }
 
 #ifdef NON_MATCHING /* FUNCTIONAL: the original keeps the buttons +0x11C in a saved register across the calls, stores a zero in the else branch and has a 0x28 frame (192 B): no source form found that keeps both (the best was 1 line off); equiv: src/pc/functest/func_80042094.c */

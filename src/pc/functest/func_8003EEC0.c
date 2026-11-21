@@ -3,13 +3,13 @@
  * target record. The asm is func_8003EEC0.s of the matching build's split; a0 is the record `rec`:
  *
  *   - rec[0xA] == 0: rec[0xA] = 1 and the halfwords +0x44, +0x46, +0x48, +0x108, +0x10A, +0x10E are cleared (stores in that order);
- *   - s2 = the word D_80097D08 (the PS1 address of the target record, 0 for none). With s2 != 0 and bit 1 of D_80098B18 and func_8003F224(rec, 2) == 0 the AIM path runs, else the TAIL;
+ *   - s2 = the word D_80097D08 (the PS1 address of the target record, 0 for none). With s2 != 0 and bit 1 of D_80098B18 and Actor_manual_aim_requested(rec, 2) == 0 the AIM path runs, else the TAIL;
  *   - AIM: v = Math_bearing_between_positions(rec + 0x14, s2 + 0x14) & 0xFFF -> halfword +0x10A; s1 = (s16)+0x56 - v (the halfword is read AFTER the call), then s1 > 0x800: s1 -= 0x1000, and s1 < -0x800:
  *     s1 += 0x1000 (tested on the new value); the lock-on byte (+0x174, signed byte, & 0xC0): zero -> Actor_turn_heading(rec, s1, 1); else func_80041044(rec) == 0 -> Actor_turn_heading(rec, s1, 0);
  *     then s1 = func_8003129C(rec + 0x14, s2 + 0x14) - 0xC00 and v1 = (s16)+0x108 (read after the call). s1 == v1: +0x10E = 0. s1 - v1 > 0: a = (s16)+0x10E; a < 0 -> +0x10E = 0, else
  *     +0x10E = a + 4 (a halfword store) and the stored value >= 0x41 -> 0x40; then (cur, step) = (+0x108, +0x10E) read again: step < s1 - cur -> +0x108 = cur + step, else s1; +0x108 >= 0x1C1 ->
  *     0x1C0. s1 - v1 < 0 is the mirror image (a > 0 -> 0, else a - 4 and < -0x40 -> -0x40; s1 - cur < step -> cur + step, else s1; +0x108 < -0x1C0 -> -0x1C0). Last: Camera_set_aim_pitch(+0x108, 0x15E);
- *   - TAIL: func_80041EF4(rec, 2, 0x40); Camera_set_aim_pitch((s16)+0x108, 0x15E); +0x10E = 0 (the branch's delay slot: before the next call); lock-on byte & 0xC0 zero -> func_80042094(rec, 4, 0x48, 1);
+ *   - TAIL: Actor_aim_pitch_from_input(rec, 2, 0x40); Camera_set_aim_pitch((s16)+0x108, 0x15E); +0x10E = 0 (the branch's delay slot: before the next call); lock-on byte & 0xC0 zero -> func_80042094(rec, 4, 0x48, 1);
  *     else func_80041158(rec) == 0 -> func_80042094(rec, 4, 0x48, 0); else the halfword +0xB4 = 0.
  * func_80041044 and func_80041158 (MATCHING, same unit) run for real on the tables D_80089A88 / D_80089A8A (12-byte rows, the byte at +0 and +2 of the row picked by the signed bytes
  * +0x170 / +0x171) and the halfwords +0x11C, +0x13C, +0x13A; the seven asm callees are recording doubles (wraps.h, ft_hook_func_8003EEC0): each logs its arguments, a copy of the record's
@@ -392,14 +392,14 @@ static const Row rows[] = {
      0, 0, 0,
      {{FTE_41EF4, {RECP, 2, 0x40, 0}}, {FTE_39630, {-5, 0x15E, 0, 0}}, {FTE_42094, {RECP, 4, 0x48, 0}}},
      {P2(0x10E, 0)}},
-    /* 4: a target, bit 1 of D_80098B18 clear: the tail without the func_8003F224 call */
+    /* 4: a target, bit 1 of D_80098B18 clear: the tail without the Actor_manual_aim_requested call */
     {"target, flag bit clear",
      {P1(0xA, 1), PR4(W_TGT, TGT_ADDR), PR4(W_FLAGS, 0xFFFFFFFDu), P1(0x174, 1), P2(0x108, 0x10), P2(0x10E, 2)},
      1, 0, 0,
      {{FTE_41EF4, {RECP, 2, 0x40, 0}}, {FTE_39630, {0x10, 0x15E, 0, 0}}, {FTE_42094, {RECP, 4, 0x48, 1}}},
      {P2(0x10E, 0)}},
-    /* 5: func_8003F224 returns 1: the tail after the call */
-    {"func_8003F224 = 1",
+    /* 5: Actor_manual_aim_requested returns 1: the tail after the call */
+    {"Actor_manual_aim_requested = 1",
      {P1(0xA, 1), PR4(W_TGT, TGT_ADDR), PR4(W_FLAGS, 2), P1(0x174, 0), P2(0x108, 0x10), P2(0x10E, 2)},
      1, 0, 0,
      {{FTE_3F224, {RECP, 2, 0, 0}}, {FTE_41EF4, {RECP, 2, 0x40, 0}}, {FTE_39630, {0x10, 0x15E, 0, 0}}, {FTE_42094, {RECP, 4, 0x48, 1}}},

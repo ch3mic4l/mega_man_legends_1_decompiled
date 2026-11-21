@@ -599,6 +599,9 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x80040AEC` | `Actor_try_enter_aim` (was `func_80040AEC`) | func | The idle chooser checks this first. It enters action 0xE, the aim action that updates camera pitch and calls `Actor_action_check_aim_exit` as its follow-up. |
+| `main 0x80041EF4` | `Actor_aim_pitch_from_input` (was `func_80041EF4`) | func | The manual-aim branch of `func_8003EEC0` calls it before `Camera_set_aim_pitch`. It selects a direction with the controller masks at +0x124/+0x126 or zeroes pitch speed when neither is held. |
+| `main 0x8003F224` | `Actor_manual_aim_requested` (was `func_8003F224`) | func | A nonzero result selects manual aim in `func_8003EEC0` even when a target is available. `Game_work`+0x56 forces a nonzero result; otherwise `Game_work`+0x83 selects the input test. |
 | `main 0x80037534` | `Player_reset_weapon_slots` (was `func_80037534`) | func | Actor_stage_reset calls this on the default path. Clears the first five bytes of each of 16 slots and fills its charge from the level-zero row of D_80089EAC, the same table the support enhancement menu uses to obtain the current charge cap. |
 | `main 0x8003FDA8` | `Actor_action_check_steer_release` (was `func_8003FDA8`) | func | Linked follow-up entry 3 for Actor_action_steer_forward. When the held steering mask clears before phase 3, clears the modifier counter, requests sound 0x8F and tries to jump or returns to idle. |
 | `main 0x80098820` | `Actor_pool_20_cursor` (was `D_80098820`) | data | `func_80016FD4` advances this PS1 slot address through the sixteen 0x3C0-byte records the class-0x20 allocator uses. |
