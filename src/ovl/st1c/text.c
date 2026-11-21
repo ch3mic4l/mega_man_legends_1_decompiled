@@ -1395,11 +1395,12 @@ void Stg_near_mode7_play_wait(StgRec *r) {
     }
 }
 
-/* Step f56 toward sub.f4 by func_80031D5C (limit sub.f6). When that step is 0 or mask 0x80 of
+/* State 4 of near-actor mode 7: turns back to the saved heading; then clears player byte +9, sets its flag 2 and hands the actor back to its mode f0D & 7.
+ * Step f56 toward sub.f4 by func_80031D5C (limit sub.f6). When that step is 0 or mask 0x80 of
  * f0D is set, and func_8003A13C() is 0, clear D_800B51B9 and D_800B51BA, set mask 0x02 of the
  * player's f00, set fAC = sub.f2, set mask 0x02 of sub.flags and f09 = f0D & 7. Always add the
  * step to f56, masked 0xFFF. */
-void func_80102890(StgRec *r) {
+void Stg_near_mode7_face_end(StgRec *r) {
     StgSub *sub = &r->sub;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 delta = func_80031D5C(sub->f4, r->f56, sub->f6);

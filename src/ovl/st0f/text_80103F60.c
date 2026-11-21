@@ -140,7 +140,7 @@ void Stg_near_mode7_face_track(StgRec *r);
 void Stg_near_mode7_play_wait(StgRec *r);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
-void func_8010341C(StgRec *r);
+void Stg_near_mode7_face_end(StgRec *r);
 extern u32 D_801060E8[];
 void Stg_near_mode8_run(StgRec *obj);
 void func_8010352C(StgRec *r);

@@ -1306,11 +1306,12 @@ void Stg_near_mode7_play_wait(StgRec *obj) {
     }
 }
 
-/* delta = func_80031D5C(sub.f4, f56, sub.f6). When (s16)delta is 0 or mask 0x80 of f0D is set, and
+/* State 4 of near-actor mode 7: turns back to the saved heading; then clears player byte +9, sets its flag 2 and hands the actor back to its mode f0D & 7.
+ * delta = func_80031D5C(sub.f4, f56, sub.f6). When (s16)delta is 0 or mask 0x80 of f0D is set, and
  * func_8003A13C() is 0: sets D_800B51B9 and D_800B51BA to 0, sets mask 0x02 of the player byte
  * pl->f00, fAC = sub.f2, sets mask 0x0002 of sub.flags and f09 = f0D & 7. In every case then f56 =
  * (f56 + (s16)delta) & 0xFFF. */
-void func_8010498C(StgRec *obj) {
+void Stg_near_mode7_face_end(StgRec *obj) {
     StgSub *sub = &obj->sub;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 delta = func_80031D5C(sub->f4, obj->f56, sub->f6);

@@ -44,3 +44,4 @@ Stg_near_mode7_camera_begin = 0x80103124; // type:func
 Stg_near_mode7_request_post = 0x80103284; // type:func
 Stg_near_mode7_face_track = 0x8010330C; // type:func
 Stg_near_mode7_play_wait = 0x801033C4; // type:func
+Stg_near_mode7_face_end = 0x8010341C; // type:func
