@@ -8806,9 +8806,10 @@ extern Hud D_800BBD78[]; /* one block; an incomplete array keeps the absolute ad
 extern u8 D_800BBD9C[]; /* extent unknown; an incomplete array preserves absolute addressing */
 extern s32 D_80098AF0, D_8009800C, D_80098008, D_8009801C;
 
-/* Resets a state block: clears the range D_800BBD78 .. +0xD4 (func_800177CC), sets the bytes D_800BBD78[0] and D_800BBD9C[0] to 3 and D_8009800C to 5, and
- * zeroes D_80098AF0, the first byte of Scene_work, D_80098008 and D_8009801C. */
-void func_8005C258(void) {
+/* Resets the six HUD records when the title task starts and enables its first
+ * two records. Sets the HUD step to 5 and clears the other counters and the
+ * first byte of Scene_work. */
+void Hud_reset_work(void) {
     func_800177CC((u8 *)D_800BBD78, (u8 *)D_800BBD78 + 0xD4); /* PS1-layout: a 0xD8-byte state block */
     D_800BBD78[0].rec[0].flags = 3;
     D_800BBD9C[0] = 3;

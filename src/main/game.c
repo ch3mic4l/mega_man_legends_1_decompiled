@@ -873,7 +873,7 @@ extern s16 D_80098A70[];
 extern s16 D_80098A72[]; /* the fade-in countdown the title states wait on (also below) */
 /* beyond the gp window: scalars would be gp-relative and fail to link, so these stay incomplete arrays (linking only, not a layout claim) */
 extern u16 D_800C0C2A[];
-void func_8005C258(void);
+void Hud_reset_work(void);
 void func_8001D888(s32 arg0);
 void func_80019FB4(void);
 void func_80063BA8(void);
@@ -899,7 +899,7 @@ void func_80013420(void) {
     D_800C1B62[0] = 0;
     D_800C1B63[0] = 0;
     D_800C1B92[0] = 0;
-    func_8005C258();
+    Hud_reset_work();
     Cd_enqueue_6(0x14);
     func_8001D888(1);
     func_80019FB4();
