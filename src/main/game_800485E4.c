@@ -6763,19 +6763,20 @@ s32 Moji_cmd_C3_branch_on_funds(MojiSlot *slot) {
     return 1;
 }
 
-/* A MojiDrawFn (a script op of two bytes): takes Zenny away: with operand byte 0 the difference of the counts D_800C1B8D and D_800C1B8C times 10, else D_800C1B2C; then D_800C1B8C is set to
- * D_800C1B8D. Steps the script two bytes. */
-s32 func_80057924(MojiSlot *slot) {
-    u32 count;
+/* Parser opcode 0xC4 charges the Zenny fee and saves the updated count.
+ * Operand zero charges ten times the count difference. Other operands use
+ * the separately computed fee from D_800C1B2C. Steps by two script bytes. */
+s32 Moji_cmd_C4_charge_count_fee(MojiSlot *slot) {
+    u32 updated_count;
 
     if (PS1_P(u8, slot->w6C)[1] == 0) {
         Game_zenny_add(-((D_800C1B8D[0] - D_800C1B8C[0]) * 10), 0, 0);
-        count = D_800C1B8D[0];
+        updated_count = D_800C1B8D[0];
     } else {
         Game_zenny_add(-D_800C1B2C[0], 0, 0);
-        count = D_800C1B8D[0];
+        updated_count = D_800C1B8D[0];
     }
-    D_800C1B8C[0] = count;
+    D_800C1B8C[0] = updated_count;
     slot->w6C += 2;
     return 1;
 }
