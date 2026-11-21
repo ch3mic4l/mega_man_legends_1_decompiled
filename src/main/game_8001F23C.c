@@ -280,7 +280,7 @@ void func_8001F820(ObjHdr *h) {
 }
 
 extern s8 D_800C1B62[]; /* inside Game_work (+0x52); unsized so it is not addressed through $gp */
-extern s16 D_800981BC, D_800981BE, D_800981C0, D_800981C2; /* the Cardon Forest bank and first three entry file IDs */
+extern s16 Stage_cardon_forest_bank_id, Stage_cardon_forest_entry_0_sound_id, Stage_cardon_forest_entry_1_sound_id, D_800981C2; /* the Cardon Forest bank and first three entry file IDs */
 /* Chooses the Cardon Forest bank and first three entry file IDs by the saved selector at Game_work +0x52: 0 stores 0x32 or, with scenario flag 0xC clear, 0x31 in the first halfword and
  * leaves the other three; 1 stores 0x32 and 0x36 in the three; 2..5 0x32 and 0x34; anything else (negative, 6 and up) 0x32 and 0x35.
  * A switch, as its sibling func_8001FA94 (an if-chain lays the arms out in another order: 18 differing lines). */
@@ -288,38 +288,38 @@ void Stage_set_cardon_forest_sound_ids(void) {
     switch (D_800C1B62[0]) {
     case 0:
         if (Sce_flag_test(0xC) != 0) {
-            D_800981BC = 0x32;
+            Stage_cardon_forest_bank_id = 0x32;
         } else {
-            D_800981BC = 0x31;
+            Stage_cardon_forest_bank_id = 0x31;
         }
         break;
     case 1:
-        D_800981BC = 0x32;
+        Stage_cardon_forest_bank_id = 0x32;
         D_800981C2 = 0x36;
-        D_800981C0 = 0x36;
-        D_800981BE = 0x36;
+        Stage_cardon_forest_entry_1_sound_id = 0x36;
+        Stage_cardon_forest_entry_0_sound_id = 0x36;
         break;
     case 2:
     case 3:
     case 4:
     case 5:
-        D_800981BC = 0x32;
+        Stage_cardon_forest_bank_id = 0x32;
         D_800981C2 = 0x34;
-        D_800981C0 = 0x34;
-        D_800981BE = 0x34;
+        Stage_cardon_forest_entry_1_sound_id = 0x34;
+        Stage_cardon_forest_entry_0_sound_id = 0x34;
         break;
     default:
-        D_800981BC = 0x32;
+        Stage_cardon_forest_bank_id = 0x32;
         D_800981C2 = 0x35;
-        D_800981C0 = 0x35;
-        D_800981BE = 0x35;
+        Stage_cardon_forest_entry_1_sound_id = 0x35;
+        Stage_cardon_forest_entry_0_sound_id = 0x35;
         break;
     }
 }
 
 INCLUDE_RODATA("asm/us/main/nonmatchings/game_8001F23C", D_800102B0);
 
-extern s16 D_800981D0, D_800981D2;
+extern s16 Stage_apple_market_bank_id, D_800981D2;
 
 /* Chooses the Apple Market sound bank and first entry file ID by the saved selector at Game_work +0x52.
  * Selector 0 uses scene flags 6 and 0x59 to choose the bank and leaves the entry alone. Other selectors set both IDs. */
@@ -327,31 +327,31 @@ void Stage_set_apple_market_sound_ids(void) {
     switch (D_800C1B62[0]) {
     case 0:
         if (Sce_flag_test(6) != 0 && Sce_flag_test(0x59) == 0) {
-            D_800981D0 = 0x3D;
+            Stage_apple_market_bank_id = 0x3D;
         } else {
-            D_800981D0 = 0x3C;
+            Stage_apple_market_bank_id = 0x3C;
         }
         break;
     case 1:
-        D_800981D0 = 0x3C;
+        Stage_apple_market_bank_id = 0x3C;
         D_800981D2 = 0x3F;
         break;
     case 2:
     case 3:
-        D_800981D0 = 0x3C;
+        Stage_apple_market_bank_id = 0x3C;
         D_800981D2 = 0x40;
         break;
     case 4:
     case 5:
-        D_800981D0 = 0x3C;
+        Stage_apple_market_bank_id = 0x3C;
         D_800981D2 = 0x41;
         break;
     case 11:
-        D_800981D0 = 0x3C;
+        Stage_apple_market_bank_id = 0x3C;
         D_800981D2 = 0x43;
         break;
     default:
-        D_800981D0 = 0x3C;
+        Stage_apple_market_bank_id = 0x3C;
         D_800981D2 = 0x42;
         break;
     }

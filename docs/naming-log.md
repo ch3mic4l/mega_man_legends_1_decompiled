@@ -7670,3 +7670,10 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `D_8008A278` → `StgFx_scaled_sprite_frame_holds` (8 B, data). StgFx_init_scaled_sprite starts with entry zero, and func_80045170 loads the next hold into f0B by step. The six active frames each hold for one tick.
 - `D_8008A280` → `StgFx_scaled_sprite_radii` (8 B, data). StgFx_init_scaled_sprite and func_80045170 select a base radius by elapsed tick, multiply by the signed scale byte f0C, then shift right four for f24.
 - `D_80097DE0` → `StgFx_entry_lookup_kinds` (4 B, data). The four linked bytes are 0x80, 0x8B, 0x8C and 0x80. StgFx_init_effect selects one by f0E as the entry lookup kind at +2. The stage entry lookup func_8002FA38 compares this record byte with the entry kind, then the initializer restores 0x80.
+
+### `game_8001F23C.c`
+
+- `D_800981BC` → `Stage_cardon_forest_bank_id` (2 B, data). The stage sound pointer at 0x800893C8 selects the Cardon Forest halfword list at 0x800981BC. Stage_set_cardon_forest_sound_ids writes its first halfword, and Stage_main_step reads it as the bank ID.
+- `D_800981BE` → `Stage_cardon_forest_entry_0_sound_id` (2 B, data). The first entry sound ID, one halfword after the Cardon Forest bank ID. Stage_set_cardon_forest_sound_ids writes it, and Stage_main_step reads list[entry + 1] for entry 0.
+- `D_800981C0` → `Stage_cardon_forest_entry_1_sound_id` (2 B, data). The entry 1 sound ID, two halfwords after the Cardon Forest bank ID. Stage_set_cardon_forest_sound_ids writes it, and Stage_main_step reads list[entry + 1] for entry 1.
+- `D_800981D0` → `Stage_apple_market_bank_id` (2 B, data). The stage sound pointer at 0x800893CC selects the Apple Market halfword list at 0x800981D0. Stage_set_apple_market_sound_ids writes its first halfword, and Stage_main_step reads it as the bank ID.
