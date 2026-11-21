@@ -31,7 +31,7 @@ static s32 bear(SVECTOR *a, SVECTOR *b) {
 }
 static s32 cone_hook(VECTOR *a, s32 b, s32 c, VECTOR *d, s32 e, s32 f) {
     FT_CHECK(a == (VECTOR *)((u8 *)parent + 0x1C /* PS1-layout */) && b == ((mutate_yaw ? 0x100 : 0x345) + 13) && c == 0x400);
-    FT_CHECK(d == (VECTOR *)&player->fix && e == player->rot.y && f == 0x800); nc++; return cone;
+    FT_CHECK((void *)d == (void *)&player->fix && e == player->rot.y && f == 0x800); nc++; return cone;
 }
 static u8 *alloc_hook(void) { na++; return allocation ? (u8 *)child : NULL; }
 static VECTOR *matrix_hook(MATRIX *m, SVECTOR *v, VECTOR *out) {

@@ -340,7 +340,6 @@ void func_801103DC(StgRec *arg0);
 void func_80110AB8(StgHdlRec *arg0);
 u8 *func_8001EAE8(u8 *arg0);
 extern s32 D_8011851C;
-void Stg_select_script_pair();
 void func_80111C6C();
 void St19_phase_00_cue_04_start_linked_actors(StgHdlRec *h);
 void func_80111C6C(u8 *);

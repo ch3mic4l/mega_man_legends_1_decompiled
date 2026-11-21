@@ -458,9 +458,7 @@ void St19_phase_00_cue_00_slide_player(StgHdlRec *header) {
     }
     func_80111C6C((u8 *)player);
 }
-void Stg_select_script_pair(s32);
 
-void Stg_select_script_pair(s32);
 
 extern s32 D_800B55D8;
 extern s16 D_800B55E8;

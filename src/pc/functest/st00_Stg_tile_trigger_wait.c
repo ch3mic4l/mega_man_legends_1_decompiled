@@ -106,17 +106,17 @@ static int flagset(const u8 *img, u32 n) {
  * scratchpad (0x40, 0x41), must be below the map size (halfwords 0x44, 0x46); the result is the signed halfword at the table (the word at scratchpad 0x48) +
  * 2 * (x + z * width), or 0 outside the map */
 static s32 tile_model(const u8 *img, const u8 *sp) {
-    u32 x = (u32)(((s32)(s16)rd16(img + PX_OFF) + 0x8000) >> 9) - sp[0x40];
+    u32 x = (u32)(((s32)(s16)rd16(img + PX_OFF) + 0x8000) >> 9) - sp[0x40]; /* PS1-layout: scratchpad map header */
     u32 z;
     u32 addr;
     u32 t;
 
-    if (!(x < rd16(sp + 0x44)))
+    if (!(x < rd16(sp + 0x44))) /* PS1-layout: scratchpad map header */
         return 0;
     z = (u32)(((s32)(s16)rd16(img + PX_OFF + 4) + 0x8000) >> 9) - sp[g_wrong == 24 ? 0x40 : 0x41];
-    if (!(z < rd16(sp + 0x46)))
+    if (!(z < rd16(sp + 0x46))) /* PS1-layout: scratchpad map header */
         return 0;
-    addr = rd32(sp + 0x48) + 2 * x + 2 * (z * rd16(sp + 0x44));
+    addr = rd32(sp + 0x48) + 2 * x + 2 * (z * rd16(sp + 0x44)); /* PS1-layout: scratchpad map header */
     t = rd16(img + (addr & PS1_RAM_MASK));
     return g_wrong == 23 ? (s32)t : (s32)(s16)t;
 }
@@ -124,12 +124,12 @@ static s32 tile_model(const u8 *img, const u8 *sp) {
 static void setup(u8 *ram, u8 *sp, const Case *c) {
     wr16(ram + PX_OFF, (u16)c->px);
     wr16(ram + PX_OFF + 4, (u16)c->pz);
-    sp[0x40] = c->ox;
-    sp[0x41] = c->oz;
-    wr16(sp + 0x44, c->mw);
-    wr16(sp + 0x46, c->mh);
-    wr32(sp + 0x48, KSEG0(TBASE));
-    wr32(sp + 0x70, c->sp70);
+    sp[0x40] = c->ox; /* PS1-layout: scratchpad map header */
+    sp[0x41] = c->oz; /* PS1-layout: scratchpad map header */
+    wr16(sp + 0x44, c->mw); /* PS1-layout: scratchpad map header */
+    wr16(sp + 0x46, c->mh); /* PS1-layout: scratchpad map header */
+    wr32(sp + 0x48, KSEG0(TBASE)); /* PS1-layout: scratchpad map header */
+    wr32(sp + 0x70, c->sp70); /* PS1-layout: scratchpad map header */
     ram[c->rec + 3] = c->f03;
     ram[c->rec + 8] = c->f08;
     ram[c->rec + 9] = c->f09;
@@ -239,7 +239,7 @@ static void model(u8 *img, u8 *sp, const Case *c) {
     }
     {
         u32 n = rd32(img + COUNT_OFF);
-        u32 a = rd32(sp + 0x70);
+        u32 a = rd32(sp + 0x70); /* PS1-layout: scratchpad map header */
         u32 loff = (QSENT + 4u * n) & PS1_RAM_MASK;
         u32 q = a & PS1_RAM_MASK;
         u32 f09, tb;
@@ -269,7 +269,7 @@ static void model(u8 *img, u8 *sp, const Case *c) {
         f09_mid = img[rec + 9]; /* after the list store, before the count store */
         if (g_wrong == 11)
             n = rd32(img + COUNT_OFF); /* the count loaded after the list store */
-        wr32(sp + 0x70, g_wrong == 13 ? a + 0x24 : a + 0x28);
+        wr32(sp + 0x70, g_wrong == 13 ? a + 0x24 : a + 0x28); /* PS1-layout: scratchpad map header */
         if (g_wrong != 14)
             wr32(img + COUNT_OFF, n + 1);
         /* 21: byte +9 loaded before the list store; 25: after it but before the count store (the order the host compiler picks without PS1_ORDER()) */
