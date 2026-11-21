@@ -424,80 +424,82 @@ void func_80030150(s32 *fix, s16 *pos);
  * 1: func_8001F580(0xB6, 1, 1), state++. 2: when Cd_is_busy() == 0: Cd_enqueue_4_id(0x20010014), state++. 3: when func_8001D878() != 0: f0C = 5, state++. 4: when --f0C == 0: state++.
  * 5: func_80017C30(5), player f00 |= 2, state++, falls into 6: func_80112BD8(rec), state++, falls into 7: when D_80098A72 == 0 and (the byte at cb == 0xFF or func_8001DE84() != 0): func_80017C30(0xB), state = 0xA. Falls into 10.
  * 10: func_80112CC0(rec), func_8001EC0C(), func_8001F070(). When state == 0xA and D_80098A72 == 0: sets D_800C356C = 2, D_800C356E = 0x19, D_800C356F = 3, D_800C3560, D_800C3562, D_800C3564, D_800C356A, D_800C356D[0] = 0, D_800C3571 = 0xFF, D_800C3570 = 2; f00 = 0; savedFix = (0x01040000, 0xFFFF0000, 0x017C0000); player f170 and f171 = D_8011F4DC and D_8011F4E0; func_80030150(&savedFix, &savedPos); savedRot = 0; func_8002EE90(0x56, 0x80); Cd_enqueue_2(0, 1, 0); func_80042314(player). */
-void func_80112D00(StgHdlRec *hdl) {
-    TitleCtl *c = (TitleCtl *)hdl;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 lo170; /* u8: a full-width local (u32 or s32) differs by 1 line, same size (score 200) */
-    u8 lo171; /* u8 as lo170: a full-width local differs by 1 line, same size (score 200) */
+/* Set the player pose and queue CD commands as the scene advances.
+ * Wait for the callback, queue the Old City request and restore the saved player fields. */
+void St19_step_cd_cued_scene(StgHdlRec *handler) {
+    TitleCtl *scene = (TitleCtl *)handler;
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    u8 saved_f170; /* u8: a full-width local (u32 or s32) differs by 1 line, same size (score 200) */
+    u8 saved_f171; /* u8 as lo170: a full-width local differs by 1 line, same size (score 200) */
 
-    switch (c->state) {
+    switch (scene->state) {
     case 0:
         if (D_80098788[0] == 0 && func_80042238(D_800B51B0) != 0) {
-            pl->kind = 3;
-            pl->f09 = 1;
-            pl->savedFix.x = 0x02300000;
-            pl->savedFix.y = 0xFFFF0000;
-            pl->savedFix.z = 0x017C0000;
-            pl->fBD |= 0x10;
-            func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
-            lo170 = pl->f170;
-            lo171 = pl->f171;
-            pl->savedRot.y = 0x400;
-            pl->savedRot.x = 0;
-            pl->savedRot.z = 0;
-            pl->f448 = 0x30;
-            pl->f171 = 0;
-            pl->f170 = 0;
-            D_8011F4DC = lo170;
-            D_8011F4E0 = lo171;
+            player->kind = 3;
+            player->f09 = 1;
+            player->savedFix.x = 0x02300000;
+            player->savedFix.y = 0xFFFF0000;
+            player->savedFix.z = 0x017C0000;
+            player->fBD |= 0x10;
+            func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
+            saved_f170 = player->f170;
+            saved_f171 = player->f171;
+            player->savedRot.y = 0x400;
+            player->savedRot.x = 0;
+            player->savedRot.z = 0;
+            player->f448 = 0x30;
+            player->f171 = 0;
+            player->f170 = 0;
+            D_8011F4DC = saved_f170;
+            D_8011F4E0 = saved_f171;
             func_8001E3F0(0xF);
             func_8001E6C0(0, 0, 0);
             func_8002EE90(0x56, 0x80);
             Moji_work_stop_all();
-            c->state++;
+            scene->state++;
         }
         return;
     case 1:
         func_8001F580(0xB6, 1, 1);
-        c->state++;
+        scene->state++;
         return;
     case 2:
         if (Cd_is_busy() == 0) {
             Cd_enqueue_4_id(0x20010014);
-            c->state++;
+            scene->state++;
         }
         return;
     case 3:
         if (func_8001D878() != 0) {
-            c->f0C = 5;
-            c->state++;
+            scene->f0C = 5;
+            scene->state++;
         }
         return;
     case 4:
-        if (--c->f0C == 0) {
-            c->state++;
+        if (--scene->f0C == 0) {
+            scene->state++;
         }
         return;
     case 5:
         func_80017C30(5);
-        pl->f00 |= 2;
-        c->state++;
+        player->f00 |= 2;
+        scene->state++;
         /* fallthrough */
     case 6:
-        func_80112BD8((StgHdlRec *)c); /* via c, not hdl (no second copy of the pointer) */
-        c->state++;
+        func_80112BD8((StgHdlRec *)scene); /* via c, not hdl (no second copy of the pointer) */
+        scene->state++;
         /* fallthrough */
     case 7:
-        if (D_80098A72 == 0 && (*PS1_P(u8, c->cb) == 0xFF || func_8001DE84() != 0)) {
+        if (D_80098A72 == 0 && (*PS1_P(u8, scene->cb) == 0xFF || func_8001DE84() != 0)) {
             func_80017C30(0xB);
-            c->state = 0xA;
+            scene->state = 0xA;
         }
         /* fallthrough */
     case 10:
-        func_80112CC0((StgHdlRec *)c);
+        func_80112CC0((StgHdlRec *)scene);
         func_8001EC0C();
         func_8001F070();
-        if (c->state == 0xA && D_80098A72 == 0) {
+        if (scene->state == 0xA && D_80098A72 == 0) {
             D_800C356C = 2; /* stored first to match: the constant 2 is then loaded before 0x19 and 3 */
             D_800C356E = 0x19;
             D_800C356F = 3;
@@ -508,16 +510,16 @@ void func_80112D00(StgHdlRec *hdl) {
             D_800C356D[0] = 0;
             D_800C3571 = 0xFF;
             D_800C3570 = 2;
-            c->f00 = 0;
-            pl->savedFix.x = 0x01040000;
-            pl->savedFix.y = 0xFFFF0000;
-            pl->savedFix.z = 0x017C0000;
-            pl->f170 = D_8011F4DC;
-            pl->f171 = D_8011F4E0;
-            func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
-            pl->savedRot.x = 0;
-            pl->savedRot.z = 0;
-            pl->savedRot.y = 0;
+            scene->f00 = 0;
+            player->savedFix.x = 0x01040000;
+            player->savedFix.y = 0xFFFF0000;
+            player->savedFix.z = 0x017C0000;
+            player->f170 = D_8011F4DC;
+            player->f171 = D_8011F4E0;
+            func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
+            player->savedRot.x = 0;
+            player->savedRot.z = 0;
+            player->savedRot.y = 0;
             func_8002EE90(0x56, 0x80);
             Cd_enqueue_2(0, 1, 0);
             func_80042314(D_800B51B0);
