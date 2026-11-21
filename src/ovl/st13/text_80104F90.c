@@ -2874,10 +2874,11 @@ void Stg_near_mode2_wait(StgRec *hdr) {
     }
 }
 
-/* delta = func_80031D5C(f364, f56, f350). When its low halfword is 0: f35C = 1 - f35C if f35E is
+/* State 5 of near-actor mode 2 (the table of Stg_near_mode2_run): turns to walk the leg back.
+ * delta = func_80031D5C(f364, f56, f350). When its low halfword is 0: f35C = 1 - f35C if f35E is
  * nonzero, state = 1, f362 = 1 - f362, f360 = f366 - f360 + 1. In every case f56 = (f56 +
  * (s16)delta) & 0xFFF. */
-void func_8010A084(StgRec *rec) {
+void Stg_near_mode2_turn_around(StgRec *rec) {
     s32 delta = func_80031D5C(rec->f364, rec->f56, rec->f350);
 
     if ((s16)delta == 0) {

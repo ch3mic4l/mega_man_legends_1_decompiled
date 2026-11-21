@@ -83,3 +83,4 @@ Stg_near_mode1_blocked_wait = 0x80108704; // type:func
 Stg_near_mode1_anim_wait = 0x801087A8; // type:func
 Stg_near_mode2_begin = 0x80108828; // type:func
 Stg_near_mode2_walk = 0x801089C8; // type:func
+Stg_near_mode2_turn_around = 0x80108CF4; // type:func

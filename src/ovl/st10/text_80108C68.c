@@ -106,7 +106,7 @@ extern u8 D_8011456C[][16];
 extern u8 D_8011455C[];
 void func_80103010(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
-void func_801034A8(StgRec *arg0);
+void Stg_near_mode2_turn_around(StgRec *arg0);
 void func_80103550(StgRec *arg0);
 extern u32 D_8011459C[];
 void Stg_wander_run(StgRec *arg0);

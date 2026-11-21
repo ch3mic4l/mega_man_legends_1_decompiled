@@ -1387,10 +1387,11 @@ void Stg_near_mode2_wait(StgRec *hdr) {
     }
 }
 
-/* delta is func_80031D5C(f364, f56, f350). When (s16)delta is 0, flips f35C to 1 - f35C only if
+/* State 5 of near-actor mode 2 (the table of Stg_near_mode2_run): turns to walk the leg back.
+ * delta is func_80031D5C(f364, f56, f350). When (s16)delta is 0, flips f35C to 1 - f35C only if
  * f35E is nonzero, sets the state byte to 1, f362 to 1 - f362 and f360 to f366 - f360 + 1. In
  * every case then sets f56 to (f56 + (s16)delta) & 0xFFF. */
-void func_80102764(StgRec *obj) {
+void Stg_near_mode2_turn_around(StgRec *obj) {
     s32 delta = func_80031D5C(obj->f364, obj->f56, obj->f350);
 
     if ((s16)delta == 0) {
