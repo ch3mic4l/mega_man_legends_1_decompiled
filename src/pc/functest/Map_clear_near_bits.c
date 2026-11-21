@@ -5,11 +5,11 @@
  *   - the two lists of nine signed bytes (D_80098038 for the column offsets, D_80098044 for the row offsets) are always copied to the stack first; their only
  *     use is to be read again in the loop, so the copies are not observable;
  *   - the gate: the word D_80098004 and 1. Zero: nothing else happens, no store anywhere;
- *   - the row of the stage table: D_80098794 (a signed word) times 12 (shift and add) plus the table's base. Its byte +2 is the map's width w, its byte +3
+ *   - the row of the stage table: Map_overlay_stage_row (a signed word) times 12 (shift and add) plus the table's base. Its byte +2 is the map's width w, its byte +3
  *     the height h (both unsigned); its halfwords +8 and +10 (signed) are the origin; the player's position halfwords D_800B51C4 (x) and D_800B51C8 (z) are
  *     signed too. The cell is the 32-bit difference arithmetically shifted right by 9 (floor division by 512), once for each axis;
  *   - for each of the nine pairs (column list byte i, row list byte i, both sign-extended): x = cell x + dx and y = cell y + dy as 32-bit words, and the
- *     UNSIGNED compares x < w, then y < h (so a negative value is outside); inside: the byte at D_8009882C's address (a PS1 address, loaded inside the
+ *     UNSIGNED compares x < w, then y < h (so a negative value is outside); inside: the byte at Map_overlay_visited_address's address (a PS1 address, loaded inside the
  *     loop) plus ((w * y + x) shifted right by 3, arithmetically) is anded with the complement of (0x80 shifted right by x and 7): bit 7 - (x & 7) of the
  *     byte (the COLUMN's low bits, not those of the byte's bit index: the two agree only for a width that is a multiple of 8); the byte's other bits keep their value; the rest of the bitmap is not touched.
  *
@@ -38,8 +38,8 @@ void Map_clear_near_bits(void);
 #define OFF_LISTX 0x00098038u /* D_80098038: nine signed bytes */
 #define OFF_LISTY 0x00098044u /* D_80098044: nine signed bytes */
 #define OFF_GATE 0x00098004u  /* D_80098004 */
-#define OFF_ROW 0x00098794u   /* D_80098794: the row index */
-#define OFF_BMP 0x0009882Cu   /* D_8009882C: the bitmap's address */
+#define OFF_ROW 0x00098794u   /* Map_overlay_stage_row: the row index */
+#define OFF_BMP 0x0009882Cu   /* Map_overlay_visited_address: the bitmap's address */
 #define OFF_TAB 0x0008D19Cu   /* D_8008D19C: the stage table, 12-byte rows */
 #define OFF_PX 0x000B51C4u    /* D_800B51C4 */
 #define OFF_PZ 0x000B51C8u    /* D_800B51C8 */

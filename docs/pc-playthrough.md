@@ -1996,7 +1996,7 @@ from `card-lake-earned-life-ruins-survey` on. A read-only GDB probe of segroute7
   are restored. Lane6's m7-pcplay69fix (c1cc30957, `docs/key-facts.md` on its branch) identified the block from the code, and this
   tree agrees: the only code that names it, or any address in 0x800BC9B8..0x800BD3B7, is `func_8005DBB4` (mode 0 fills it with -1, so
   every cell starts unvisited; mode 1 copies the loaded image's +0x1280 in), `Save_image_build` (copies it out to +0x1280), and, through
-  the row pointer `D_8009882C` that `func_8005DC10` picks from the 12-byte stage/area table `D_8008D19C`, the per-frame writer
+  the row pointer `Map_overlay_visited_address` that `func_8005DC10` picks from the 12-byte stage/area table `D_8008D19C`, the per-frame writer
   `Map_clear_near_bits` (`func_8005DCDC`, clears the bits of the 3x3 cells round the player) and the SELECT map screen `func_8005E144`
   (draws the cells whose bit is clear). No overlay, enemy, pickup, door or event code reads it. Key2's words +0x16F8..+0x171B are
   block offsets 0x478..0x49B, inside the bitmap of stage 0x14 area 1 (Lake area 1, 32x19 cells, image +0x16D9..+0x1724). So they

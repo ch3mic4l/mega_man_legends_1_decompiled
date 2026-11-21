@@ -819,3 +819,6 @@ Model_draw_block_mode2 = 0x80025874; // type:func
 Model_draw_block_mode3 = 0x80026A78; // type:func
 Title_wrap_background_scroll = 0x8002366C; // type:func
 Map_step_stage_marker = 0x8005DCB4; // type:func
+Map_overlay_tile_address = 0x8009878C;
+Map_overlay_stage_row = 0x80098794;
+Map_overlay_visited_address = 0x8009882C;

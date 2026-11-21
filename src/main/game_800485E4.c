@@ -9745,14 +9745,16 @@ typedef struct {
 } StageRow;
 PS1_LAYOUT(StageRow, 12);
 extern StageRow D_8008D19C[];
-extern s32 D_80098004, D_8009878C, D_80098794, D_8009882C;
+extern s32 D_80098004, Map_overlay_tile_address, Map_overlay_stage_row, Map_overlay_visited_address;
 
-/* Looks the current stage up in the table: a hit with a nonzero arg0 sets D_80098004 to 3 and records arg0, the row index and its word. */
-void func_8005DC10(s32 arg0) {
+/* Enable the local map when the stage and substage match a table row
+ * and a tile-map address is supplied. Save the tile and visited-map
+ * addresses and the selected row for the draw step. */
+void func_8005DC10(s32 tile_address) {
     s32 row;
 
     D_80098004 = 0;
-    if (arg0 == 0) {
+    if (tile_address == 0) {
         return;
     }
     for (row = 0; row < 0x40; row++) {
@@ -9761,9 +9763,9 @@ void func_8005DC10(s32 arg0) {
         }
         if (D_8008D19C[row].stage == Game_stage[0] && D_8008D19C[row].sub == Game_stage[1]) {
             D_80098004 = 3;
-            D_8009878C = arg0;
-            D_80098794 = row;
-            D_8009882C = D_8008D19C[row].word;
+            Map_overlay_tile_address = tile_address;
+            Map_overlay_stage_row = row;
+            Map_overlay_visited_address = D_8008D19C[row].word;
             return;
         }
     }
@@ -9801,8 +9803,8 @@ PS1_LAYOUT(Offs9, 9);
  * through the [] field externs indexed by the row (a MATCHING form, the m7-swfix17 ruling), each origin into a local before its subtraction.
  * The old C (byte loops, a row pointer) was 66 differing lines, 288 vs 332 B (m7-swfix17); the struct copies with the origins subtracted in
  * place 18 lines, same size (in place, a temporary edit, `tools/diff.py Map_clear_near_bits`). Native test src/pc/functest/Map_clear_near_bits.c. */
-/* While D_80098004 bit 0 is set, clears the visited bits of the map bitmap D_8009882C (row width and height from the stage table's row
- * D_80098794 at +2/+3, one bit per cell, rows of `width` bits): for each of the nine offset pairs, the player's cell (position minus the row's
+/* While D_80098004 bit 0 is set, clears the visited bits of the map bitmap Map_overlay_visited_address (row width and height from the stage table's row
+ * Map_overlay_stage_row at +2/+3, one bit per cell, rows of `width` bits): for each of the nine offset pairs, the player's cell (position minus the row's
  * origin halfwords, >> 9) plus the pair, if inside the map, gets its bit cleared. */
 void Map_clear_near_bits(void) {
     Offs9 dx, dy;
@@ -9812,7 +9814,7 @@ void Map_clear_near_bits(void) {
     dx = *(Offs9 *)D_80098038;
     dy = *(Offs9 *)D_80098044;
     if (D_80098004 & 1) {
-        row = D_80098794;
+        row = Map_overlay_stage_row;
         /* PS1-layout: the stage table rows are 12 bytes, so the halfword fields D_8008D1A4/6 step by 6 */
         w = D_8008D19E[row * 12];
         ox = D_8008D1A4[row * 6];
@@ -9824,7 +9826,7 @@ void Map_clear_near_bits(void) {
             x = cx + dx.v[i];
             y = cy + dy.v[i];
             if (x < w && y < h) {
-                PS1_P(u8, D_8009882C)[(s32)(w * y + x) >> 3] &= ~(0x80 >> (x & 7));
+                PS1_P(u8, Map_overlay_visited_address)[(s32)(w * y + x) >> 3] &= ~(0x80 >> (x & 7));
             }
         }
     }
@@ -9853,7 +9855,7 @@ void Map_stage_marker_draw(void) {
         D_80098014 = 8;
         D_80098018 = 0x60;
     }
-    row = D_80098794;
+    row = Map_overlay_stage_row;
     origin_x = D_8008D19C[row].origin_x;
     origin_y = D_8008D19C[row].origin_y;
     D_80098034 = 6;
@@ -9882,7 +9884,7 @@ void Map_view_reset(void) {
 }
 
 /* The map view of the SELECT screen, one frame (Map_view_state step 1; the map: the gate is bit 1 of D_80098004, the bit Map_stage_marker_draw draws the stage marker for): the D-pad (D_800C0C26 bits 0x10 up, 0x40 down,
- * 0x80 left, 0x20 right) pans the view offsets Map_pan_x / Map_pan_y by 2 a frame, each clamped to +-0x20; the scale D_80098034 is set to 6, and the map's size in cells (the stage table row D_80098794 at
+ * 0x80 left, 0x20 right) pans the view offsets Map_pan_x / Map_pan_y by 2 a frame, each clamped to +-0x20; the scale D_80098034 is set to 6, and the map's size in cells (the stage table row Map_overlay_stage_row at
  * +2 / +3) times the scale, centred in the 320 x 240 screen plus the pan, is the rectangle Map_view_draw_cells draws (clip: the whole screen, Map_backdrop_draw). */
 void Map_view_update(void) {
     RectU16 pos, size, delta, frame;
@@ -9919,8 +9921,8 @@ void Map_view_update(void) {
         w = 0x140 / (u32)D_80098034;
         h = 0xF0 / (u32)D_80098034;
         /* PS1-layout: the stage table rows are 12 bytes; D_8008D19E / D_8008D19F are the width and height fields of the row 0 and are indexed by the row's byte offset */
-        size.x = D_8008D19E[D_80098794 * 12];
-        size.y = D_8008D19F[D_80098794 * 12];
+        size.x = D_8008D19E[Map_overlay_stage_row * 12];
+        size.y = D_8008D19F[Map_overlay_stage_row * 12];
         delta.x = 0;
         delta.y = 0;
         frame.x = 0;
@@ -9945,12 +9947,12 @@ extern RECT D_80098050[]; /* the two draw-area rectangles (8 bytes each), picked
  * choice: the prologue's temporaries, the cell loop's primitive pointer (the asm loads it into v1 and copies it to t0: the 4 bytes) and the tail's s0.
  * D_800B51C4/C8 and the stage table's halfwords are lui-addressed through [] externs, a MATCHING form (the m7-swfix17 ruling). */
 /* Draws the map overlay: `pos` is the cursor's screen position, `size` the size in cells of the window of the map (x wide, y high), `first_cell` its first cell
- * (the stage's map is the row D_8008D19C[D_80098794] of the stage table: width at +2, height at +3), `frame` the frame's draw area (x, y, w, h;
+ * (the stage's map is the row D_8008D19C[Map_overlay_stage_row] of the stage table: width at +2, height at +3), `frame` the frame's draw area (x, y, w, h;
  * nothing is drawn when x + w is negative). It links these into the display buffer's ordering table (D_80098934's head at +0x78), in this
  * order: a gouraud quad (0x24 bytes, code 0x38) at the player's position in the map, turned by the angle -D_800B5206 about the cursor
  * (corners at the angles -0x40, +0x40, +0x600, -0x600 with radius 6, 6, 4, 4); a draw-area packet from D_80098050[scratchpad byte 0]; one
  * textured quad (0x28 bytes, code 0x2E) of D_80098034 pixels for every cell of the window that lies in the map and whose visited bit in the
- * bitmap D_8009882C is clear (bitmap and tile map D_8009878C: `width` cells per row, the tile 0..19 picks the texture cell, any other is 0);
+ * bitmap Map_overlay_visited_address is clear (bitmap and tile map Map_overlay_tile_address: `width` cells per row, the tile 0..19 picks the texture cell, any other is 0);
  * last the draw area `frame` with its y moved down by 0x100 times the scratchpad byte 0. */
 void Map_view_draw_cells(RectU16 *pos, RectU16 *size, RectU16 *first_cell, RectU16 *frame) {
     u32 mapw, maph;
@@ -9970,13 +9972,13 @@ void Map_view_draw_cells(RectU16 *pos, RectU16 *size, RectU16 *first_cell, RectU
     if ((s16)frame->x + (s16)frame->w < 0) {
         return;
     }
-    mapw = D_8008D19E[D_80098794 * 12];
-    maph = D_8008D19F[D_80098794 * 12];
+    mapw = D_8008D19E[Map_overlay_stage_row * 12];
+    maph = D_8008D19F[Map_overlay_stage_row * 12];
     g = PS1_P(POLY_G4, *MOJI_PRIM_PTR);
     *MOJI_PRIM_PTR = PS1_A(g + 1);
     *(u32 *)g = 0x08000000;
     PS1_ORDER();
-    idx = D_80098794;
+    idx = Map_overlay_stage_row;
     PS1_ORDER();
     *(u32 *)&g->r0 = 0x3800FFFF;
     *(u32 *)&g->r1 = 0xFFFF;
@@ -10028,7 +10030,7 @@ void Map_view_draw_cells(RectU16 *pos, RectU16 *size, RectU16 *first_cell, RectU
                 continue;
             }
             cell = (s32)mapw * ((s16)first_cell->y + j) + (s32)cx;
-            if ((s8)(PS1_P(u8, D_8009882C)[cell >> 3] << (cx & 7)) < 0) {
+            if ((s8)(PS1_P(u8, Map_overlay_visited_address)[cell >> 3] << (cx & 7)) < 0) {
                 continue;
             }
             {
@@ -10049,7 +10051,7 @@ void Map_view_draw_cells(RectU16 *pos, RectU16 *size, RectU16 *first_cell, RectU
             *(u32 *)&q->x2 = (y1 << 16) | (x0 & 0xFFFF);
             *(u32 *)&q->x3 = (y1 << 16) | (x1 & 0xFFFF);
             PS1_ORDER();
-            tile = *(PS1_P(u8, D_8009878C) + ((s16)first_cell->y + j) * (s32)mapw + ((s16)first_cell->x + i));
+            tile = *(PS1_P(u8, Map_overlay_tile_address) + ((s16)first_cell->y + j) * (s32)mapw + ((s16)first_cell->x + i));
             switch (tile) {
             case 0:
             default:
