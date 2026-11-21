@@ -39,7 +39,7 @@
 #define PS1_SCRATCH_SIZE 0x2000
 #define SCRATCHPAD(off) (PS1_SCRATCH_BASE + (off))
 
-/* the ends of the two backward sweeps of 0x560-byte records func_8002DE5C hands to func_8002DEEC (4 and 16 records, highest first; the records are not
+/* the ends of the two backward sweeps of 0x560-byte records func_8002DE5C hands to Model_draw_jointed_unflagged (4 and 16 records, highest first; the records are not
  * identified: the sweeps overlap the 0x5A4-byte pool at 0x800C3580 and the 0x3C0-byte pool at 0x8009F108 with another stride, docs/hard-m7-lane4g.md) */
 #define JOINTREC_A_END 0x800C4B00
 #define JOINTREC_B_END 0x800A4708
@@ -84,7 +84,7 @@
 #define ANIM_TABLE_6B 0x800DD000
 #define ANIM_TABLE_8 0x800DB800
 
-/* The pose-frame tables func_800329D4 indexes by animation number (a word each, the PS1 address of that animation's table of frames); the
+/* The pose-frame tables Actor_anim_decode_frames indexes by animation number (a word each, the PS1 address of that animation's table of frames); the
  * number's high nibble picks the table like ANIM_TABLE_*. Names tentative. */
 #define POSE_TABLE_0 0x800DD604
 #define POSE_TABLE_4A 0x800ED600
@@ -160,7 +160,7 @@
 #define SHIFT_BLOCK_A 0x800F7820
 #define SHIFT_BLOCK_B 0x800F7830
 
-/* The chunk loader (func_8001BB4C): sound banks (VAB) are kept in slots of 0x1820 bytes from VAB_AREA; sequence data
+/* The chunk loader (Cd_state_read_chunks): sound banks (VAB) are kept in slots of 0x1820 bytes from VAB_AREA; sequence data
  * (record types 7 and 8) goes to addresses relative to SEQ_AREA. Names tentative. */
 #define VAB_AREA 0x8014B000
 #define SEQ_AREA 0x8013B000

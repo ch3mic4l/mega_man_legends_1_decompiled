@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, scratchpad offsets, halfword values and expected stores derived by hand from the asm. */
-/* Equivalence test of `Contact_probe_floor` (MATCHING since m7-swfix20; src/main/game_800485E4.c, include/actorhit.h): the ground probe of the contact test func_80051F08. The expectation comes
+/* Equivalence test of `Contact_probe_floor` (MATCHING since m7-swfix20; src/main/game_800485E4.c, include/actorhit.h): the ground probe of the contact test Contact_test_object. The expectation comes
  * from the original asm, read instruction by instruction (Contact_probe_floor.s of the matching build's split); S is the scratchpad, AC the three words D_80098AC0.. (RAM 0x98AC0):
  *
  *   - s5 = 0x7FFF is the best (lowest) floor; the fourth argument is the flag, the fifth (the flip) is not read;
@@ -8,11 +8,11 @@
  *   - func_80030150(vec, S+0xE0); the list is the table whose address is the word at *(o+0x88): ent = **(o+0x88); an entry whose word +8 is zero ends the list (also the first);
  *   - each entry (0x10 bytes: halfwords x0 x1 z0 z1, word +8 the part list, word +0xC the part count): box = {S+0xE0 + x0, S+0xE0 + x1, S+0xE4 + z0, S+0xE4 + z1} (16-bit); the first part's
  *     halfword type (+4) picks the test D_8008AA24[(type & 0xF0) >> 4], called as test(box, type); a zero result skips the entry; else for each of the cnt parts (8 bytes: halfwords y0 y1
- *     type param): box[4] = S+0xE2 + y0, box[5] = S+0xE2 + y1, func_8004A060(box, that part's type); when the signed box[4] < s5 and not (signed box[5] < signed S+0xC2): s5 = box[4];
+ *     type param): box[4] = S+0xE2 + y0, box[5] = S+0xE2 + y1, Map_part_slope_height(box, that part's type); when the signed box[4] < s5 and not (signed box[5] < signed S+0xC2): s5 = box[4];
  *   - s5 == 0x7FFF or signed S+0xC2 < s5 - 0x20 returns 0; else AC+4 = s5 << 16 and, for flag 0, rot is negated again (halfwords), RotMatrixYXZ(rot, m), func_800301A8(m, AC, vec);
  *     returns 1.
  *
- * Every callee is a **recording double** (wraps.h: own hooks for RotMatrix, RotMatrixYXZ, func_800301A8 and func_8004A060, the generic hook for func_80030150, the table D_8008AA24
+ * Every callee is a **recording double** (wraps.h: own hooks for RotMatrix, RotMatrixYXZ, func_800301A8 and Map_part_slope_height, the generic hook for func_80030150, the table D_8008AA24
  * filled with eight recording box tests; test doubles of pc_functest only). A double logs its arguments (a stack array as a role number, a RAM or scratchpad pointer as its offset), the
  * halfwords of the box, the matrix, the 16 bytes at AC, the scratchpad window 0xC0..0xEF and the vector at entry, then applies the case's scripted effect (the new box heights, the moved
  * vector, the scratchpad halfwords the rounding writes) and returns the case's scripted value.
@@ -131,7 +131,7 @@ enum {
 static const char *const FLAW_NAME[F_NFLAW] = {
     "none", "flag test inverted", "AC+0 not stored", "AC+4 from t+0x24", "AC+8 from t+0x20", "rotation x/y swapped", "rotation not negated", "func_800301A8 arguments swapped",
     "first func_80030150 skipped", "flag-1 copy from t+0x1C", "box x from S+0xE4", "box x1 without S+0xE0", "table index from the low nibble", "box test gets the low byte of the type",
-    "box test result ignored", "box heights from S+0xE0", "box[5] from y0", "func_8004A060 gets the param", "<= on the probe height", "part pointer not advanced",
+    "box test result ignored", "box heights from S+0xE0", "box[5] from y0", "Map_part_slope_height gets the param", "<= on the probe height", "part pointer not advanced",
     "margin 0x21", "margin dropped", "result not shifted", "second rotation for flag 1", "second rotation by RotMatrix", "second rotation not negated again", "second apply on AC+4",
     "best starts at 0x7FFE", "unsigned height compare", "unsigned probe compare", "second func_80030150 skipped", "one part only", "first entry only", "stray RAM store"};
 
@@ -360,14 +360,14 @@ static void install(void) {
     ft_hook_RotMatrix = d_rot;
     ft_hook_RotMatrixYXZ = d_roty;
     ft_hook_func_800301A8 = d_apply;
-    ft_hook_func_8004A060 = d_cut;
+    ft_hook_Map_part_slope_height = d_cut;
     ft_gen_hook = gen;
 }
 static void uninstall(void) {
     ft_hook_RotMatrix = NULL;
     ft_hook_RotMatrixYXZ = NULL;
     ft_hook_func_800301A8 = NULL;
-    ft_hook_func_8004A060 = NULL;
+    ft_hook_Map_part_slope_height = NULL;
     ft_gen_hook = NULL;
 }
 
@@ -448,7 +448,7 @@ static s32 model(const Case *cs) {
 
                     box[4] = (s16)(v2 + rd16(s3 + 0));
                     box[5] = flaw == F_BOX5_Y0 ? (s16)(v2 + rd16(s3 + 0)) : (s16)(v2 + rd16(s0 - 2));
-                    func_8004A060(box, (u16)(flaw == F_CUT_PARAM ? rd16(s0 + 2) : rd16(s0)));
+                    Map_part_slope_height(box, (u16)(flaw == F_CUT_PARAM ? rd16(s0 + 2) : rd16(s0)));
                     a0 = box[4];
                     if (flaw == F_UNSIGNED ? (u32)a0 < (u32)s5 : a0 < s5) { /* a0 <= s5 would be equivalent: the tie stores the same value */
                         c2 = sp16s(0xC2);
@@ -1175,7 +1175,7 @@ void functest_Contact_probe_floor(void) {
     }
     literal_rows();
     sweep(6000);
-    FT_CHECK(ft_gen_hook == NULL && ft_hook_RotMatrix == NULL && ft_hook_RotMatrixYXZ == NULL && ft_hook_func_800301A8 == NULL && ft_hook_func_8004A060 == NULL);
+    FT_CHECK(ft_gen_hook == NULL && ft_hook_RotMatrix == NULL && ft_hook_RotMatrixYXZ == NULL && ft_hook_func_800301A8 == NULL && ft_hook_Map_part_slope_height == NULL);
     printf("Contact_probe_floor: %d cases (%d literal rows); %d stray-byte controls; flawed models rejected:", ncases, nlit, ncontrols);
     for (i = F_FLAG_INV; i < F_NFLAW; i++) {
         printf(" %d", rejected[i]);

@@ -94,7 +94,7 @@ differs at 10393 (m7-pcplay31).
 #### The Clozer sub-gate: area 3's west door opens, area 5's raised arrival is a closed pocket (m7-pcplay34)
 
 **Area 3's west door, from the code.** The door entry is area 3's local door 0, (-3840,0,2816), angle 1024, flags 0x4 (lock
-0x7E4). CIRCLE opens it when `func_80050C2C` gets a type-3 hit at that point from `func_800514FC`. The hit needs four things:
+0x7E4). CIRCLE opens it when `Stage_trigger_test` gets a type-3 hit at that point from `Map_trigger_lookup`. The hit needs four things:
 - the player's probe point (0x40 ahead along the heading) in the door's trigger box;
 - the player's angle within 0x200 of 1024 (or of 3072);
 - by the quarter rule (q 1), the player at x ≥ -3840;
@@ -106,7 +106,7 @@ equals the player's tile. Unlike st00's object, st13's state 1 has no lock flag 
 
 **Measured (survey card, not committed).** `p34-a3.mcd`: the chain to 102400, with 0x4C set, then `--save-at pass:102400 0
 --save-stage 19 --save-entry 3 --save-pos=-3700,0,2816,1024`. Continue refills HP to 80. A passive gdb trace (breakpoints on
-`func_800514FC`, `func_800519E4`, `func_8001DA8C`, `st13__func_80108840`) shows:
+`Map_trigger_lookup`, `func_800519E4`, `func_8001DA8C`, `st13__func_80108840`) shows:
 - the hit, type 3 at (-3840,0,2816), from (-3700,0,2816) facing 1024;
 - the first CIRCLE at 5400: the lock test passes, then 0x7B1;
 - 0x7B2 from the door objects of tile 104 (the player's tile);
@@ -412,7 +412,7 @@ position as pcplay37's cards; no flag, item or loadout is added. Only the press 
 - `seg_ch8_heal_card`, end 43466: on from `seg_clozer_air_battle_win` (27600, HP 0). **The support car's Energy Charge: HP 0 → 80**,
   then the city walk to stage 25 / area 3 with HP 80. The chain's own card, no forge: the card for lane decomp.
 
-**0x49: the generator.** Stage trigger type 0x52 (`func_80050C2C` → `func_800514FC`, game_800485E4.c) tests its parameter's
+**0x49: the generator.** Stage trigger type 0x52 (`Stage_trigger_test` → `Map_trigger_lookup`, game_800485E4.c) tests its parameter's
 low byte: zero posts ST13 MSG entry 0xC while 0x44 is clear (the console branch), nonzero posts entry 0x11 while 0x49 is clear (the
 generator branch). A grid probe over all reachable areas found two type-0x52 zones: area 2's console (parameter 0x8000, low byte 0:
 entry 0xC; x 192..320, z 320..384, y -97) and **area 8's generator** (0x8001, low byte 1: entry 0x11; x 0..128, z 768..896, y -1). Entry 0x11 sets
@@ -1219,8 +1219,8 @@ complete the exit. Stage numbers below are decimal: st0a = 10, st13 = 19.
 **Outdoor code and collision.** `src/ovl/st0a/text.c:66` selects its rectangle, spawn list and door list
 by area; the built tables contain just area 0. Its two doors are at `(3104,-1536,6400)` (stage 17)
 and `(-6704,-1536,6280)` (stage 19 / area 0). There is no second st0a area in these tables.
-`func_80050C2C` (`src/main/game_800485E4.c:3439`) tests collision triggers;
-`func_800514FC` at line 3695 probes 64 units ahead for a door, and `func_80051970` gates on the record button mask (+0x136 & +0x11E) and state;
+`Stage_trigger_test` (`src/main/game_800485E4.c:3439`) tests collision triggers;
+`Map_trigger_lookup` at line 3695 probes 64 units ahead for a door, and `func_80051970` gates on the record button mask (+0x136 & +0x11E) and state;
 `func_800519E4` checks the door lock flag. `func_801004E4` (`src/ovl/st0a/text.c:110`) rebuilds door locks
 from the chapter table at `D_80114EF0`: door 1 is locked for chapters 0..7 and unlocked for 8..11.
 A forged chapter-6 card therefore cannot test its transfer merely by standing in the band.
@@ -1432,7 +1432,7 @@ console card in life, the play time (+0x35..+0x37, +0x107..+0x108) and image +0x
 The +0x18xx bytes are the map visit record (m7-pcplay69fix): image +0x1280..+0x1C7F is `D_800BC9B8`, the sub-ruin maps'
 visited-cell bitmaps (`docs/key-facts.md`). +0x18A7 lies in stage 19 area 5's map, +0x18D2..+0x18E1 in area 7's, +0x1918..+0x191A
 in area 9's: the new runs walked other cells there. Only `Map_clear_near_bits` writes the bits (the 3x3 cells around the player, each
-frame) and only the SELECT screen's map (`func_8005E144`) reads them; no enemy, pickup, door or event code does.
+frame) and only the SELECT screen's map (`Map_view_draw_cells`) reads them; no enemy, pickup, door or event code does.
 **User ruling 2026-11-17:** bytes in that block may differ on a re-rooted card only if it is the map visit record. It is, so both
 cards and their children are kept: the boss and console cards and, inheriting the same bytes, console-area4, air-first, city-gauge,
 uptown-win, subcity1, street2, street3, maingate-entry and maingate-door.

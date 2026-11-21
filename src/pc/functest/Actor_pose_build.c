@@ -1,5 +1,5 @@
 /* Equivalence test of `Actor_pose_build` (MATCHING since m7-lane6big1, FUNCTIONAL before) (src/main/actor_anim.c): poses an actor record's fifteen bones from the two frames
- * func_800329D4 unpacked into the scratchpad. The expectation comes from the original asm of the function and of its callees Actor_bone_pose_build,
+ * Actor_anim_decode_frames unpacked into the scratchpad. The expectation comes from the original asm of the function and of its callees Actor_bone_pose_build,
  * Actor_pose_stack_push and Actor_pose_stack_pop (their .s files in the matching build's split), read instruction by instruction:
  *
  *   - Actor_pose_stack_reset sets the matrix stack's top word to the address of D_800BC728; the matrix at scratchpad 0xC0 gets its translation (+0x14,

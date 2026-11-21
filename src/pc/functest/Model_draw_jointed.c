@@ -14,11 +14,11 @@
  *     column by column (k = 0, 1, 2): IR1..3 = the UNSIGNED halfwords at +2k, +2k+6, +2k+12 (lhu, mtc2 9..11), MVMVA (sf 1, RT, IR, no translation, lm 0), the halfwords
  *     sp(0xC0+2k), sp(0xC6+2k), sp(0xCC+2k) = IR1..3 (mfc2, sh); control 0..4 from sp(8..) again; V0 = the words at o+0x180+8i, +4; MVMVA (sf 1, RT, V0, no translation, lm 0);
  *     MAC1..3 to the stack (swc2 25..27); sp(0xD4) = sp(0x1C) + MAC1, sp(0xD8) = sp(0x20) + MAC2, sp(0xDC) = sp(0x24) + MAC3; control 0..4 = sp(0xC0..0xD0), control 5..7 =
- *     sp(0xD4..0xDC) (lw lw ctc2 lw ctc2 ctc2); when c == 0 the colour sequence above again with the SIGNED halfword o+0x186+8i; then func_80029608(sp(0xE8) + 0x14 * the byte
+ *     sp(0xD4..0xDC) (lw lw ctc2 lw ctc2 ctc2); when c == 0 the colour sequence above again with the SIGNED halfword o+0x186+8i; then Model_draw_jointed_block(sp(0xE8) + 0x14 * the byte
  *     o+0xF8+4i).
  *
  * The GTE commands run on the PC GTE (src/pc/gte, its own tests against psx-spx and PCSX-Redux) in both the model and the C; the test compares the register traffic and the memory.
- * func_80029608 is C in the same unit (a FUNCTEST_DOUBLES entry; its own test is func_80029608.c): this test replaces it by a recording double (wraps.c, ft_hook_func_80029608) that saves
+ * Model_draw_jointed_block is C in the same unit (a FUNCTEST_DOUBLES entry; its own test is Model_draw_jointed_block.c): this test replaces it by a recording double (wraps.c, ft_hook_Model_draw_jointed_block) that saves
  * the argument, the record, the scratchpad and all 64 GTE registers at each call, then scrambles what the real callee clobbers (the 32 GTE data registers and scratchpad 0x100..0x3FF)
  * with values seeded by the case and the call number; the model applies the same scramble at its calls, so a later read of a register the callee changed (IR0 in a joint's DPCS)
  * is compared too.
@@ -154,7 +154,7 @@ static void log_call(Log *l, u32 arg) {
     l->n++;
 }
 
-/* the recording double of func_80029608 */
+/* the recording double of Model_draw_jointed_block */
 static void block_hook(void *head) {
     log_call(&log_c, PS1_KSEG0_BASE | (u32)((u8 *)head - ps1ram));
 }
@@ -255,9 +255,9 @@ static void model(Log *l) {
 
 static void run_c(void) {
     log_c.n = 0;
-    ft_hook_func_80029608 = block_hook;
+    ft_hook_Model_draw_jointed_block = block_hook;
     Model_draw_jointed(ps1ram + OFF_REC);
-    ft_hook_func_80029608 = NULL;
+    ft_hook_Model_draw_jointed_block = NULL;
 }
 
 static int same_log(const Log *a, const Log *b) {

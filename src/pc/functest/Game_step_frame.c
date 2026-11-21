@@ -16,7 +16,7 @@ void __real_Game_format_play_time(void);
 void __real_Actor_step_pool_C0(void);
 void __real_Player_step_input(void);
 void __real_func_8003606C(void);
-void __real_func_8005C2B8(void);
+void __real_Hud_step(void);
 void __real_func_80017094(void);
 void __real_Actor_step_pool_60(void);
 void __real_func_800172F4(void);
@@ -25,11 +25,11 @@ void __real_func_80051BE4(void);
 void __real_Player_records_update(void);
 void __real_Actor_step_pool_10(void);
 void __real_Effect_step_main_pool(void);
-void __real_func_80038894(void);
+void __real_Camera_scene_step(void);
 void __real_func_8003450C(void);
 void __real_func_80037F60(void);
 void __real_func_8005DCB4(void);
-void __real_func_800238B4(void);
+void __real_Scene_draw_step(void);
 void __real_func_80023144(void);
 void __real_func_80027678(void);
 void Game_step_frame(void);
@@ -77,8 +77,8 @@ void __wrap_Player_step_input(void) {
 void __wrap_func_8003606C(void) {
     if (!ft_game_frame_call(4)) __real_func_8003606C();
 }
-void __wrap_func_8005C2B8(void) {
-    if (!ft_game_frame_call(5)) __real_func_8005C2B8();
+void __wrap_Hud_step(void) {
+    if (!ft_game_frame_call(5)) __real_Hud_step();
 }
 void func_80017094(void) {
     if (!ft_game_frame_call(6)) __real_func_80017094();
@@ -104,8 +104,8 @@ void Actor_step_pool_10(void) {
 void Effect_step_main_pool(void) {
     if (!ft_game_frame_call(14)) __real_Effect_step_main_pool();
 }
-void __wrap_func_80038894(void) {
-    if (!ft_game_frame_call(15)) __real_func_80038894();
+void __wrap_Camera_scene_step(void) {
+    if (!ft_game_frame_call(15)) __real_Camera_scene_step();
 }
 void __wrap_func_8003450C(void) {
     if (!ft_game_frame_call(16)) __real_func_8003450C();
@@ -116,8 +116,8 @@ void __wrap_func_80037F60(void) {
 void __wrap_func_8005DCB4(void) {
     if (!ft_game_frame_call(18)) __real_func_8005DCB4();
 }
-void __wrap_func_800238B4(void) {
-    if (!ft_game_frame_call(19)) __real_func_800238B4();
+void __wrap_Scene_draw_step(void) {
+    if (!ft_game_frame_call(19)) __real_Scene_draw_step();
 }
 void __wrap_func_80023144(void) {
     if (!ft_game_frame_call(20)) __real_func_80023144();
