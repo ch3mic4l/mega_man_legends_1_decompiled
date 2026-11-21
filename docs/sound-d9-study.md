@@ -267,7 +267,7 @@ branches can share one machine call, as with `SsSeqPlay`. File references abbrev
 | Purpose | Entry points and site counts | Immediate game caller and evidence |
 |---|---|---|
 | Start and tick | `SsInit` 1; `SsSetTableSize` 1; `SsSetTickMode` 1; `SsStart` 1 | `func_80019DE0`, S:1411–1449; A`func_80019DE0.s:6`, `:11`, `:13`, `:103` |
-| CD input setup | `SsSetSerialAttr` 1; `SsSetSerialVol` 2 | `func_80019DE0`, S:1432; serial volume also `func_8001AEF0`, S:2030 |
+| CD input setup | `SsSetSerialAttr` 1; `SsSetSerialVol` 2 | `func_80019DE0`, S:1432; serial volume also `Sound_mixer_step`, S:2030 |
 | SPU environment | `SpuSetEnv` 1 | `func_80019DE0`, S:1446–1448, two-word mask/value record |
 | VAB loading | `SsVabClose` 1; `SsVabOpenHeadSticky` 1; `SsVabTransBodyPartly` 1; `SsVabTransCompleted` 1 | `Cd_state_read_chunks`, S:2607, :2697–2702; A`Cd_state_read_chunks.s:468`, `:736`, `:755`, `:769` |
 | SEQ player | `SsSeqOpen` 1; `SsSeqPlay` 1; `SsSeqClose` 2 | `func_8001AA8C`, S:1851–1864; close also `Sound_command_start_sep`, S:1923 |
@@ -276,9 +276,9 @@ branches can share one machine call, as with `SsSeqPlay`. File references abbrev
 | Playback status | `SsIsEos` 1 | `func_8001A0A8`, S:1518–1526 |
 | Direct SE voice start | `SsUtGetVagAddr` 1; `SpuSetKeyOnWithAttr` 1 | `Sound_voice_start`, S:1733–1746 |
 | Direct SE voice status/off | `SpuGetKeyStatus` 1; `SsUtKeyOffV` 1; `SpuSetKey` 1 | `func_8001A834`, S:1759; `func_8001B2F0`, S:2095; `func_8001B314`, S:2102 |
-| Main/player volume | `SsSetMVol` 1; `func_80070634` 1; `func_80070694` 1 | `func_8001AEF0`, S:2027, :2054, :2056 (SEQ/SEP player volumes respectively) |
-| Stereo and allocation | `SsSetMono` 1; `SsSetStereo` 1; `func_80070974` 1; `SsSetReservedVoice` 1 | `func_8001AEF0`, S:2045–2063 |
-| Reverb | `SsUtSetReverbType` 1; `SsUtReverbOn` 1; `SsUtSetReverbDepth` 1; `SsSetRVol` 1 | `func_8001AEF0`, S:2070–2081 |
+| Main/player volume | `SsSetMVol` 1; `func_80070634` 1; `func_80070694` 1 | `Sound_mixer_step`, S:2027, :2054, :2056 (SEQ/SEP player volumes respectively) |
+| Stereo and allocation | `SsSetMono` 1; `SsSetStereo` 1; `func_80070974` 1; `SsSetReservedVoice` 1 | `Sound_mixer_step`, S:2045–2063 |
+| Reverb | `SsUtSetReverbType` 1; `SsUtReverbOn` 1; `SsUtSetReverbDepth` 1; `SsSetRVol` 1 | `Sound_mixer_step`, S:2070–2081 |
 
 `_SsSndPlay` in the census at `0x8007013c` is the symbol suffixed `_8007013c` in our game C. Do not
 confuse it with another library entry of the same base name. The stop meaning of it and `func_80070114`
@@ -671,7 +671,7 @@ addresses 0x80072990 / 0x800729b0, separate from raw-attribute key-ons at 0x8006
 The current `SsSetTickMode` only records its argument (`src/pc/psyq/libsnd.c:308`), and `SsStart` installs
 no sequencer. Do not mistake the game's once-per-frame command/volume pass for the missing library tick.
 
-The game also owns a separate **30 sound-pass reverb delay**: `func_8001AEF0` sets type/on, sets its
+The game also owns a separate **30 sound-pass reverb delay**: `Sound_mixer_step` sets type/on, sets its
 counter to 0x1e, and applies depth/output volume only after the following 30 decrements (S:2067–2084).
 Keep that logic in the game. An HLE adding its own delay would defer the change twice;
 converting those game passes to fixed seconds would also ignore the frame pacing chosen by the game.

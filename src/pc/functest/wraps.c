@@ -422,21 +422,21 @@ void Mesh_draw_indexed_colours(u32 list, s32 w30, s32 w2C, s32 flags) {
 FtDrawList *ft_hook_Mesh_draw_sequential_colours;
 void __real_Mesh_draw_sequential_colours(u32 list, s32 w30, s32 w2C, s32 flags);
 
-FtModelBlock *ft_hook_func_80029608;
-void __real_func_80029608(void *head);
-void func_80029608(void *head);
+FtModelBlock *ft_hook_Model_draw_jointed_block;
+void __real_Model_draw_jointed_block(void *head);
+void Model_draw_jointed_block(void *head);
 
-/* func_80029608 is C in its caller Model_draw_jointed's unit (a FUNCTEST_DOUBLES entry, as Mesh_draw_indexed_colours above): this strong definition is what every caller reaches, the recording hook of
- * Model_draw_jointed's test when it is set, else the production function (the equivalence test of src/pc/functest/func_80029608.c) */
-void func_80029608(void *head) {
-    if (ft_hook_func_80029608 != NULL) {
-        ft_hook_func_80029608(head);
+/* Model_draw_jointed_block is C in its caller Model_draw_jointed's unit (a FUNCTEST_DOUBLES entry, as Mesh_draw_indexed_colours above): this strong definition is what every caller reaches, the recording hook of
+ * Model_draw_jointed's test when it is set, else the production function (the equivalence test of src/pc/functest/Model_draw_jointed_block.c) */
+void Model_draw_jointed_block(void *head) {
+    if (ft_hook_Model_draw_jointed_block != NULL) {
+        ft_hook_Model_draw_jointed_block(head);
     } else {
-        __real_func_80029608(head);
+        __real_Model_draw_jointed_block(head);
     }
 }
 
-/* Model_block_draw is C (FUNCTIONAL) in its caller Model_draw_jointed_unflagged's unit (a FUNCTEST_DOUBLES entry, as func_80029608 above): this strong definition is what the caller reaches, the recording
+/* Model_block_draw is C (FUNCTIONAL) in its caller Model_draw_jointed_unflagged's unit (a FUNCTEST_DOUBLES entry, as Model_draw_jointed_block above): this strong definition is what the caller reaches, the recording
  * hook of Model_draw_jointed_unflagged's test when it is set, else the production function (the equivalence test of src/pc/functest/Model_block_draw.c) */
 FtModelBlock *ft_hook_Model_block_draw;
 void __real_Model_block_draw(void *head);
@@ -1333,8 +1333,8 @@ _Static_assert(FT_SAME_TYPE(__real_func_80031BEC, func_80031BEC), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031BEC, func_80031BEC), "__wrap_func_80031BEC vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Mesh_draw_indexed_colours, Mesh_draw_indexed_colours), "__real_Mesh_draw_indexed_colours vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_Mesh_draw_indexed_colours, Mesh_draw_indexed_colours), "the list drawer's hook vs the declaration of Mesh_draw_indexed_colours");
-_Static_assert(FT_SAME_TYPE(__real_func_80029608, func_80029608), "__real_func_80029608 vs its declaration");
-_Static_assert(FT_SAME_TYPE(*ft_hook_func_80029608, func_80029608), "the block drawer's hook vs the declaration of func_80029608");
+_Static_assert(FT_SAME_TYPE(__real_Model_draw_jointed_block, Model_draw_jointed_block), "__real_Model_draw_jointed_block vs its declaration");
+_Static_assert(FT_SAME_TYPE(*ft_hook_Model_draw_jointed_block, Model_draw_jointed_block), "the block drawer's hook vs the declaration of Model_draw_jointed_block");
 _Static_assert(FT_SAME_TYPE(__real_Mesh_draw_sequential_colours, Mesh_draw_sequential_colours), "__real_Mesh_draw_sequential_colours vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_Mesh_draw_sequential_colours, Mesh_draw_sequential_colours), "the second list drawer's hook vs the declaration of Mesh_draw_sequential_colours");
 void func_800319F4(u8 *rec);
@@ -1749,7 +1749,7 @@ _Static_assert(FT_SAME_TYPE(st05__func_80116B70, func_80116B70), "st05__func_801
 _Static_assert(FT_SAME_TYPE(__real_st05__func_80116B70, func_80116B70), "__real_st05__func_80116B70 vs func_80116B70");
 _Static_assert(FT_SAME_TYPE(st05__func_80116B70, StgFn), "st05__func_80116B70 vs the StgFn of the state tables");
 
-/* func_8001AEF0's library calls (wraps.h, FtSndMix): the hook records each call in place of the stub; without it the stub runs */
+/* Sound_mixer_step's library calls (wraps.h, FtSndMix): the hook records each call in place of the stub; without it the stub runs */
 FtSndMix *ft_hook_sndmix;
 u32 ft_sndmix_atv;
 #define FTS_V(K, NAME, PARAMS, CALL, A, B, C, D)                             \

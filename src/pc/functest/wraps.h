@@ -124,9 +124,9 @@ typedef void FtDrawList(u32 list, s32 w30, s32 w2C, s32 flags);
 extern FtDrawList *ft_hook_Mesh_draw_indexed_colours;
 /* the second list drawer Mesh_draw_sequential_colours (asm), called by Stg_model_draw_sequential_colours (Stg_model_draw_sequential_colours.c); NULL outside that test */
 extern FtDrawList *ft_hook_Mesh_draw_sequential_colours;
-/* the model block drawer func_80029608, called by Model_draw_jointed in its own unit (Model_draw_jointed.c); NULL outside that test */
+/* the model block drawer Model_draw_jointed_block, called by Model_draw_jointed in its own unit (Model_draw_jointed.c); NULL outside that test */
 typedef void FtModelBlock(void *head);
-extern FtModelBlock *ft_hook_func_80029608;
+extern FtModelBlock *ft_hook_Model_draw_jointed_block;
 /* the model block drawer Model_block_draw, called by Model_draw_jointed_unflagged in its own unit (Model_draw_jointed_unflagged.c; a FUNCTEST_DOUBLES entry); NULL outside that test */
 extern FtModelBlock *ft_hook_Model_block_draw;
 /* the jointed model drawer Model_draw_jointed_unflagged, called by func_8002DE5C in its own unit (Model_draw_jointed_unflagged.c; a FUNCTEST_DOUBLES entry); NULL outside that test */
@@ -692,7 +692,7 @@ enum { FTT_B360 = 1, FTT_B540, FTT_B8B0, FTT_BA58 };
 typedef u32 FtNumDraw(u32 prim, u32 xy, s32 value, s32 flags);
 extern FtNumDraw *ft_hook_func_80062028;
 
-/* func_8001AEF0.c (the sound mixer): its thirteen library calls (the stubs of src/pc/psyq/libsnd.c and libcd.c, other objects than its own game_80017618.c,
+/* Sound_mixer_step.c (the sound mixer): its thirteen library calls (the stubs of src/pc/psyq/libsnd.c and libcd.c, other objects than its own game_80017618.c,
  * so `ld --wrap` reaches them: FUNCTEST_FIXED_WRAPS), all through one recording hook, which replaces the stub while it is set; NULL outside that test.
  * The arguments as the callee receives them (16-bit ones sign-extended); CdMix gives its four bytes in a..d (the PS1 address of the record is ft_sndmix_atv). */
 typedef void FtSndMix(int kind, s32 a, s32 b, s32 c, s32 d);

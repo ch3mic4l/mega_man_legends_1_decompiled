@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic scene slots, matrices and clock answers, no game data.
- * Oracle follows func_800238B4.s: two matrix loads, mode-selected map draw,
+ * Oracle follows Scene_draw_step.s: two matrix loads, mode-selected map draw,
  * 32 filtered slots with RTPS, player MVMVA, block copies and two timers.
  * Call boundaries compare RAM, scratchpad, all GTE registers and arguments.
  * The map double changes the matrix to expose a missing second load. */
@@ -10,11 +10,11 @@
 #include "runtime.h"
 #include <string.h>
 #include <stdint.h>
-void func_800238B4(void);
+void Scene_draw_step(void);
 void __real_Map_window_draw(void);
 void __real_Map_draw_tiles(void);
 void __real_Map_draw_visible_models(void);
-void __real_func_800272D0(s32, s32, s32, s32);
+void __real_Effect_draw_radial_mesh(s32, s32, s32, s32);
 s32 (*ft_scene_vsync)(s32);
 enum { SYNC, MAP1, MAP2, RING, END };
 typedef struct {
@@ -59,8 +59,8 @@ static u32 event(u32 kind, s32 a, s32 b, s32 c, s32 d) {
 void Map_window_draw(void) { if (active) event(MAP1, 0,0,0,0); else __real_Map_window_draw(); }
 void Map_draw_tiles(void) { if (active) event(MAP2, 0,0,0,0); else __real_Map_draw_tiles(); }
 void Map_draw_visible_models(void) { if (active) event(END, 0,0,0,0); else __real_Map_draw_visible_models(); }
-void func_800272D0(s32 a, s32 b, s32 c, s32 d) {
-    if (active) event(RING, a,b,c,d); else __real_func_800272D0(a,b,c,d);
+void Effect_draw_radial_mesh(s32 a, s32 b, s32 c, s32 d) {
+    if (active) event(RING, a,b,c,d); else __real_Effect_draw_radial_mesh(a,b,c,d);
 }
 static s32 sync_hook(s32 mode) { FT_CHECK(mode == 1); return (s32)event(SYNC, mode,0,0,0); }
 static void load_matrix(void) {
@@ -127,7 +127,7 @@ static void one(unsigned row) {
     /* The event checker starts with the initial RAM image. */
     memcpy(expected, saved, sizeof expected);
     modeling = 0; cursor = tick = 0; active = 1; ft_scene_vsync = sync_hook;
-    func_800238B4(); active = 0; ft_scene_vsync = 0;
+    Scene_draw_step(); active = 0; ft_scene_vsync = 0;
     FT_CHECK(cursor == count);
     /* Final timer values are independently reconstructed, including unsigned wrap. */
     if (!rd(saved + 0x98824)) {
@@ -139,7 +139,7 @@ static void one(unsigned row) {
     FT_CHECK(memcmp(g_scratch, expected_sp, sizeof expected_sp) == 0);
     pc_gte_get_regs(regs); FT_CHECK(memcmp(regs, expected_gte, sizeof regs) == 0);
 }
-void functest_func_800238B4(void) {
+void functest_Scene_draw_step(void) {
     unsigned i; for (i = 0; i < 48; ++i) one(i);
     memcpy(ps1ram, saved, sizeof saved); memcpy(g_scratch, saved_sp, sizeof saved_sp); pc_gte_set_regs(saved_gte);
 }

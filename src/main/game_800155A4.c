@@ -398,7 +398,7 @@ void Camera_scene_step(void);
 void func_8003450C(void);
 void func_80037F60(void);
 void func_8005DCB4(void);
-void func_800238B4(void);
+void Scene_draw_step(void);
 void func_80023144(void);
 void func_80027678(void);
 void func_800175FC(void);
@@ -432,7 +432,7 @@ void Game_step_frame(void) {
     func_8003450C();
     func_80037F60();
     func_8005DCB4();
-    func_800238B4();
+    Scene_draw_step();
     func_80023144();
     func_80027678();
     func_800175FC();

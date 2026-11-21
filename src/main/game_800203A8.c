@@ -1367,7 +1367,7 @@ extern u8 D_80097C90[], D_800C0DC0[], D_800C4C48[];
 /* Draws the scene from a camera focus point, distance, yaw and pitch: aims the camera (func_80037FB4),
  * loads the GTE rotation/translation from scratchpad, copies the view blocks and runs the model block.
  * Does nothing while D_80098824 is set. The SUPPORT screen runs it every frame (func_801D8524). The first
- * part is func_800238B4's, without its timing. */
+ * part is Scene_draw_step's, without its timing. */
 void Scene_view_draw(s32 *focus, s32 dist, s32 yaw, s32 pitch) {
     u32 *block = MEMMAP_PTR(SCRATCHPAD(0x100));
     SVECTOR pos;
@@ -1409,7 +1409,7 @@ void Scene_view_draw(s32 *focus, s32 dist, s32 yaw, s32 pitch) {
 #undef SP_U32
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: scene oracle src/pc/functest/func_800238B4.c checks calls, RAM, scratchpad, GTE and timer wrap. */
+/* FUNCTIONAL: scene oracle src/pc/functest/Scene_draw_step.c checks calls, RAM, scratchpad, GTE and timer wrap. */
 extern s32 D_80098A08, D_800989AC;
 extern u16 D_800C0DE6[]; /* halfwords outside the gp window ([] keeps lui addressing) */
 extern u8 D_80097C90[], D_800C0DC0[], D_8009CF88[]; /* D_8009CF88: 32 slots of 0x10C bytes (PS1-layout) */
@@ -1417,7 +1417,7 @@ extern s32 D_800D9BE4[], D_800D9BE8[], D_800D9BEC[];
 extern u8 D_800C4C48[];
 void Map_window_draw(void);
 void Map_draw_tiles(void);
-void func_800272D0(s32 x, s32 y, s32 w, s32 h);
+void Effect_draw_radial_mesh(s32 x, s32 y, s32 w, s32 h);
 void Map_draw_visible_models(void);
 
 #define SP_U8(o) (*(u8 *)MEMMAP_PTR(SCRATCHPAD(o)))
@@ -1427,11 +1427,11 @@ void Map_draw_visible_models(void);
  * (a handwritten function in the original), clears D_80098A08 and D_800989AC, copies the byte D_800C0DE6 to scratchpad 0x75 (the mode), copies one
  * block of D_80097C90 to scratchpad 0x1D0 and runs Map_window_draw (mode 1) or Map_draw_tiles, timing it into D_800D9BE8. It then reloads the matrix,
  * projects the position at slot +0xAC of every live slot of the 32-slot pool D_8009CF88 (flag bit 0, byte +2 = 0x33, byte +3 = 0xFE) with RTPS and, when
- * its depth is positive, calls func_800272D0 with the screen x, y and the slot's bytes +0xA and +0xB doubled. Then it rotates the vector at
+ * its depth is positive, calls Effect_draw_radial_mesh with the screen x, y and the slot's bytes +0xA and +0xB doubled. Then it rotates the vector at
  * D_800B51C4 (translation included) into scratchpad 0x1B8..0x1C0, sets 0x1BC to 0x1C0's word + 0x172 and the word at 0x7C (0x02000000, or 0 while
  * the record D_800C4C48 is running), copies a block of D_800C0DC0 to scratchpad 0x100 and of D_80097C90 to 0x120 and runs Map_draw_visible_models, timing it
  * into D_800D9BEC. D_800D9BE4 holds the last reading. */
-void func_800238B4(void) {
+void Scene_draw_step(void) {
     u32 *m;
     u8 *p;
     s32 i;
@@ -1471,7 +1471,7 @@ void func_800238B4(void) {
             gte_swc2(14, &sxy, 0);
             gte_swc2(7, &sz, 0);
             if ((s32)sz > 0) {
-                func_800272D0((s16)sxy, (s16)(sxy >> 16), p[0xA] << 1, p[0xB] << 1);
+                Effect_draw_radial_mesh((s16)sxy, (s16)(sxy >> 16), p[0xA] << 1, p[0xB] << 1);
             }
         }
     }
@@ -1503,7 +1503,7 @@ void func_800238B4(void) {
 #undef SP_U8
 #undef SP_U32
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_800238B4);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Scene_draw_step);
 #endif
 
 void func_80024BAC(void *block, s32 mode);
@@ -3289,14 +3289,14 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Model_draw_entry_mode3);
 void func_800272C8(void) {
 }
 
-/* Effect_draw_radial_mesh (proposed). Allocates eleven rings of sixteen textured quads from the packet cursor.
+/* Scene_draw_step's radial mesh. Allocates eleven rings of sixteen textured quads from the packet cursor.
  * Projects radial coordinates through the sine/direction tables; only
  * packets with every UV below 256 are linked to the active ordering table. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: textured radial mesh, retaining partially written rejected quads.
- * Equivalence test: src/pc/functest/func_800272D0.c. */
+ * Equivalence test: src/pc/functest/Effect_draw_radial_mesh.c. */
 extern s16 D_800BAEB8[], D_800BBD00[];
-void func_800272D0(s32 x, s32 y, s32 w, s32 h) {
+void Effect_draw_radial_mesh(s32 x, s32 y, s32 w, s32 h) {
     u32 delta = (u32)h - (u32)w;
     u32 accumulated = 0, increment = 0, previous_radius = 0, linear = 0;
     s32 dir_x = 4096, dir_y = 0;
@@ -3367,7 +3367,7 @@ void func_800272D0(s32 x, s32 y, s32 w, s32 h) {
     } while (accumulated < 1024);
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_800272D0);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Effect_draw_radial_mesh);
 #endif
 
 #ifdef NON_MATCHING
@@ -3769,7 +3769,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80027F78);
 
 extern u8 D_800C0DC0[]; /* a 32-entry byte table (outside the gp window) */
 void Model_draw_block_bounded(ModelHead *head);
-void func_80029608(ModelHead *head);
+void Model_draw_jointed_block(ModelHead *head);
 
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 /* The joint offsets of a jointed model record (PS1-layout; the view's extent up to the first joint matrix): one SVECTOR per joint, its pad halfword
@@ -3781,7 +3781,7 @@ typedef struct {
 PS1_LAYOUT(JointOfs, 0x1E8);
 
 /* The stage-0x17 twin of Model_draw_jointed (func_80028DE0 picks it there; the record layout is the same, see the comment at Model_draw_jointed): the
- * same projection, depth and window tests, block pick and joint turns, but each block goes to Model_draw_block_bounded instead of func_80029608, and a
+ * same projection, depth and window tests, block pick and joint turns, but each block goes to Model_draw_block_bounded instead of Model_draw_jointed_block, and a
  * joint's own colour is mixed with IR0 set to the scratchpad address 0x1F8000EC itself (its low half, 0xEC), not to the word stored there (the
  * position's IR0 from RTPS): most likely a value-taking IR0 load handed the address. */
 void Model_draw_jointed_st17(u8 *obj) {
@@ -4029,7 +4029,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80028DE0);
  * position (RTPS), sets bit 7 of byte +6 if its depth (SZ3 / 4) is inside the scratchpad's limit (halfword +6, 0x30 >> byte +0x74 near) and its
  * screen xy inside the window, picks the model block by depth (0x2BD, 0x709; the scratchpad flag +0x78 bit 3 lifts the middle one to far),
  * and for each joint turns its matrix and offset through the scratchpad matrix (+0x08) into the scratchpad matrix at 0xC0 (the translation words
- * 0xD4..0xDC) and hands the block to func_80029608. The depth-fade word 0xE0 comes from D_800C0DC0. */
+ * 0xD4..0xDC) and hands the block to Model_draw_jointed_block. The depth-fade word 0xE0 comes from D_800C0DC0. */
 void Model_draw_jointed(u8 *obj) {
     s32 tv[6];   /* the joint offset turned by the world rotation (MAC1..3); tv[3..5] are never used: the frame's empty slot between tv and sxy,
                   * which the sibling drawers Model_draw_jointed_st17 and Model_draw_jointed_unflagged have too (a dead local of the original source, docs/compiler.md
@@ -4107,7 +4107,7 @@ void Model_draw_jointed(u8 *obj) {
                 JOINT_COLOR_WORD(joint_col);
                 JOINT_COLOR_DPCS();
             }
-            func_80029608(PS1_P(ModelHead, *(u32 *)SPAD(0xE8)) + obj[0xF8 + i * 4]);
+            Model_draw_jointed_block(PS1_P(ModelHead, *(u32 *)SPAD(0xE8)) + obj[0xF8 + i * 4]);
         }
     }
 }
@@ -4115,13 +4115,13 @@ void Model_draw_jointed(u8 *obj) {
 #undef SPAD
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL; equivalence test: src/pc/functest/func_80029608.c (m7-lane6big5: 1,052 of 1,072 bytes, the register allocation apart; docs/hard-m7-lane6.md). */
+/* FUNCTIONAL; equivalence test: src/pc/functest/Model_draw_jointed_block.c (m7-lane6big5: 1,052 of 1,072 bytes, the register allocation apart; docs/hard-m7-lane6.md). */
 /* Draws a model block: projects its vertices three at a time with the GTE (screen xy to scratchpad 0x100, z to the halfwords at 0x300), then
  * builds one textured triangle (POLY_FT3, code 0x24) per triangle record and one textured quad (POLY_FT4, code 0x2C) per quad record that
  * faces the camera (NCLIP > 0) in the primitive buffer at the pointer in scratchpad 0x70, and links it into the ordering table at the pointer in
  * scratchpad 0x3C at the slot of its average z (AVSZ3 / AVSZ4, halved). A record is three (four) halfword texture words, then the vertex
  * indices as four bytes; the colour word is scratchpad 0xE4, the scratchpad word 0xE0 is or-ed into the first texture word. */
-void func_80029608(ModelHead *head) {
+void Model_draw_jointed_block(ModelHead *head) {
     u32 nvert = head->nvert;
     u32 w = head->w;
     u32 i, n;
@@ -4218,7 +4218,7 @@ void func_80029608(ModelHead *head) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80029608);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Model_draw_jointed_block);
 #endif
 
 typedef void SlotFn(u8 *pos, s32 flags);

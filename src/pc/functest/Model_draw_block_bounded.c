@@ -1,4 +1,4 @@
-/* Unlike func_80029608, this assembly checks ((OTZ >> 1) * 4) < 0x2000
+/* Unlike Model_draw_jointed_block, this assembly checks ((OTZ >> 1) * 4) < 0x2000
  * after reservation and coordinate stores. Both the register model and the
  * independent literal-image builder preserve those partial writes. */
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived layout offsets, depths, slot numbers, screen words and tag lengths of the rows. */

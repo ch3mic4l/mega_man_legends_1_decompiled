@@ -1,8 +1,8 @@
-/* Equivalence test of the FUNCTIONAL `func_8001AEF0` (src/main/game_80017618.c): the sound mixer, run once a frame. Its own-unit callees run for
+/* Equivalence test of the FUNCTIONAL `Sound_mixer_step` (src/main/game_80017618.c): the sound mixer, run once a frame. Its own-unit callees run for
  * real: func_8001AE6C (the fade step, MATCHING) and Cd_enqueue_2 (C; its record is checked in the CD request queue). Its thirteen library
  * calls go to the recording hook of wraps.c (ft_hook_sndmix, FUNCTEST_FIXED_WRAPS), which logs each call in order with its arguments and
  * the word D_80098958 at the time of the call.
- * The expectation comes from the original asm (func_8001AEF0.s and func_8001AE6C.s of the matching build's split), read instruction by
+ * The expectation comes from the original asm (Sound_mixer_step.s and func_8001AE6C.s of the matching build's split), read instruction by
  * instruction; C = D_800AD140 (the control record), B = the byte D_80098788 (the fade request bits), W = the word D_80098958:
  *
  *   - four fades, each `func_8001AE6C(mode, &halfword)` (mode bit 0 steps the u16 down by the byte D_80098840, else bit 1 up; clamped at
@@ -38,7 +38,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_8001AEF0(void);
+void Sound_mixer_step(void);
 
 #define CTL 0x000AD140u   /* D_800AD140 */
 #define BITS 0x00098788u  /* D_80098788 */
@@ -85,7 +85,7 @@ static u8 *mx_at(Img *img, u32 off) {
         }
         base += win[i].len;
     }
-    ps1_fatal("func_8001AEF0 test: offset 0x%06X is outside the windows", (unsigned)off);
+    ps1_fatal("Sound_mixer_step test: offset 0x%06X is outside the windows", (unsigned)off);
 }
 
 static u32 rng_state = 0x1AEF0u;
@@ -444,12 +444,12 @@ static void mx_run(void) {
     to_ram(&before);
     got.n = 0;
     ft_hook_sndmix = mx_hook;
-    func_8001AEF0();
+    Sound_mixer_step();
     ft_hook_sndmix = NULL;
     from_ram(&after);
     ok = mx_same(&after, &got, &want_m, &log_m);
     if (!ok) {
-        fprintf(stderr, "func_8001AEF0: case %d: bits 0x%02X step %u: %d calls (want %d)%s\n", ncases, before.b[0x50 + 8], *mx_at(&before, STEP), got.n, log_m.n,
+        fprintf(stderr, "Sound_mixer_step: case %d: bits 0x%02X step %u: %d calls (want %d)%s\n", ncases, before.b[0x50 + 8], *mx_at(&before, STEP), got.n, log_m.n,
                 memcmp(&after, &want_m, sizeof(Img)) ? ", RAM differs" : "");
         for (i = 0; i < got.n && i < 24; i++) {
             fprintf(stderr, "  got  %d: %d (%d, %d, %d, %d) W 0x%08X\n", i, got.log[i].kind, (int)got.log[i].a, (int)got.log[i].b, (int)got.log[i].c,
@@ -569,7 +569,7 @@ static void negative_controls(void) {
     FT_CHECK(mx_same(&after, &got, &want_m, &log_m));
 }
 
-void functest_func_8001AEF0(void) {
+void functest_Sound_mixer_step(void) {
     static Img saved;
     u32 i, k;
 
@@ -630,7 +630,7 @@ void functest_func_8001AEF0(void) {
     FT_CHECK(ncases > 60000);
     FT_CHECK(nenq > 100 && nserial > 1000 && nmono > 1000 && n634 > 1000 && n694 > 1000 && nres > 1000);
     FT_CHECK(nrvtype > 100 && nrvdone > 100 && nrvdepth > 50 && nrvwait > 100 && nclamp > 100);
-    printf("func_8001AEF0: %d frames, %d CD requests, %d serial, %d mono, %d+%d voice calls, %d reserved, %d reverb types, %d done (%d with depth), %d waits\n",
+    printf("Sound_mixer_step: %d frames, %d CD requests, %d serial, %d mono, %d+%d voice calls, %d reserved, %d reverb types, %d done (%d with depth), %d waits\n",
            ncases, nenq, nserial, nmono, n634, n694, nres, nrvtype, nrvdone, nrvdepth, nrvwait);
     to_ram(&saved);
 }

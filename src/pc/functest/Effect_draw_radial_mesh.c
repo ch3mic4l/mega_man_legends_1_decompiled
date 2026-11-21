@@ -11,7 +11,7 @@
 #include <limits.h>
 #include <stdint.h>
 #include <string.h>
-void func_800272D0(s32,s32,s32,s32);
+void Effect_draw_radial_mesh(s32,s32,s32,s32);
 extern s16 D_80092348[];
 #define PRIM 0x120000u
 #define DB 0x130000u
@@ -65,13 +65,13 @@ static void run(s32 x,s32 y,s32 w,s32 h,unsigned variant,int literal) {
  }
  ww(ps1ram+0x98934,PS1_KSEG0_BASE|DB);ww(ps1ram+DB+0x78,tag);SP[0]=(u8)variant;
  ww(SP+0x70,segment|PRIM);memcpy(before_sp,SP,0x400);expected=oracle(x,y,w,h,tag);
- func_800272D0(x,y,w,h);
+ Effect_draw_radial_mesh(x,y,w,h);
  FT_CHECK(memcmp(want,ps1ram+PRIM-16,SIZE)==0);FT_CHECK(rw(ps1ram+DB+0x78)==expected);
  ww(before_sp+0x70,(segment|PRIM)+176*40);FT_CHECK(memcmp(before_sp,SP,0x400)==0);
  FT_CHECK(memcmp(&original,&pc_gte,sizeof(original))==0);
  if(literal){FT_CHECK(rw(ps1ram+PRIM)==(0x09000000|(tag&PSX_TAG_ADDR_MASK)));FT_CHECK(rh(ps1ram+PRIM+8)==100);FT_CHECK(rh(ps1ram+PRIM+10)==100);FT_CHECK(ps1ram[PRIM+12]==100&&ps1ram[PRIM+13]==100);FT_CHECK((expected&PSX_TAG_ADDR_MASK)==PRIM+175*40);}
 }
-void functest_func_800272D0(void) {
+void functest_Effect_draw_radial_mesh(void) {
  static const s32 edges[]={INT_MIN,INT_MIN+1,-65536,-256,-1,0,1,159,160,255,256,65535,INT_MAX};unsigned a,b;
  for(a=0;a<=1024;a++)D_80092348[a]=(s16)(a*4);
  run(100,100,0,0,1,1);

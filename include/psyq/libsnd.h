@@ -19,7 +19,7 @@ void SsSetTickMode(s32 tick_mode);
 void SsStart(void);
 void SpuSetEnv(void *env);
 s16 SsIsEos(s16 access_num, s16 seq_num);
-/* Volume and reverb as func_8001AEF0 calls them (the Psy-Q names; argument types from the call sites: halfword volumes, the
+/* Volume and reverb as Sound_mixer_step calls them (the Psy-Q names; argument types from the call sites: halfword volumes, the
  * reverb type and the reserved-voice count as the bytes the game keeps them in). */
 void SsSetMVol(s16 l_vol, s16 r_vol);
 void SsSetMono(void);
@@ -41,12 +41,12 @@ s16 SsUtKeyOffV(s16 vc);
 /* Psy-Q's single-voice key on (voice, bank, program, tone, note, fine, left/right volume); no game caller, PC port only. */
 s16 SsUtKeyOnV(s16 vc, s16 vab, s16 prog, s16 tone, s16 note, s16 fine, s16 voll, s16 volr);
 /* The SPU address of a tone's sample, as Sound_voice_start calls it (types from the call site and its local declaration), and the
- * libsnd internal func_8001AEF0 calls before it changes the reserved voices (named by its address: the name is not known; the
+ * libsnd internal Sound_mixer_step calls before it changes the reserved voices (named by its address: the name is not known; the
  * library's own reset of the voice table, docs/pc-port.md, "libsnd/libspu stubs"). */
 s32 SsUtGetVagAddr(s16 vab, s16 vag);
 void func_80070974(s32 arg0);
 
-/* The sequence player as Sound_command_start_sep (a SEP sound command), func_8001B33C and func_8001AEF0 call it: open a SEP at an address on a
+/* The sequence player as Sound_command_start_sep (a SEP sound command), func_8001B33C and Sound_mixer_step call it: open a SEP at an address on a
  * bank (the result is the access number the later calls take, -1 = none), play one of its sequences, stop, close. Types are the game's
  * own declarations (src/main/game_80017618.c): the SEP address is a u32 read from a table, the numbers halfwords, the mode a byte.
  * func_80070114 / _SsSndPlay_8007013c (stop a sequence player of the SEQ / SEP kind) and func_80070634 / func_80070694 (their volumes)

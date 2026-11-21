@@ -578,3 +578,7 @@ Hud_step = 0x8005C2B8; // type:func
 Model_block_draw = 0x8002E3D0; // type:func
 Effect_scale_step_fade = 0x800477A0; // type:func
 Fx_grid_draw = 0x8006430C; // type:func
+Model_draw_jointed_block = 0x80029608; // type:func
+Scene_draw_step = 0x800238B4; // type:func
+Effect_draw_radial_mesh = 0x800272D0; // type:func
+Sound_mixer_step = 0x8001AEF0; // type:func

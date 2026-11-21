@@ -248,7 +248,7 @@ site). Functions with the `0x00FFFFFF` and `0xFF000000` masks together: main 39 
 the rest library). Of main's 33 game functions 32 are `INCLUDE_ASM`; `Map_draw_marker_frame` is C (already `addPrim`).
 
 - **Main, linking into the small OT through `D_80098934`:** `func_800137D4`, `func_80015DB4` (the big OT's head into entry 4),
-  `func_80017B24`, `func_80018534`, `Load_screen_expand_ring`, `Load_screen_close_ring`, `Debug_draw_text`, `func_80023144`, `func_800272D0`,
+  `func_80017B24`, `func_80018534`, `Load_screen_expand_ring`, `Load_screen_close_ring`, `Debug_draw_text`, `func_80023144`, `Effect_draw_radial_mesh`,
   `func_80053B40`, `Moji_draw_window_background`, `func_8005B5D8`, `func_8005D298`, `func_8005D39C`, `Map_view_draw_cells`, `Map_backdrop_draw`,
   `func_80061A2C`, `func_80061C50`, `func_80061E0C`, `func_80062118`, `func_80062368`, `func_800640F0`, `Fx_grid_draw`, `Scene_draw_color_overlay`.
 - **Main, 512-entry-OT path:** `func_80027F78` (the splice into the big OT: GTE with the scratch matrix, no `0x3C`/`0x70`),
@@ -257,7 +257,7 @@ the rest library). Of main's 33 game functions 32 are `INCLUDE_ASM`; `Map_draw_m
 - **Main, static packets:** `func_80019210`, `Load_screen_step_grey_overlay` (consumers of `D_80098160`; `Load_screen_step_grey_overlay` also of `D_80098178`; with
   `Load_screen_expand_ring` and `Load_screen_close_ring` above; all three of those also use `D_800991D8`).
 - **Main, link math plus scratch `0x3C`:** `Model_draw_entry_mode1`, `Mesh_draw_indexed_colours`. **Functions that only name scratch `0x3C` / `0x70` without both masks in the scan** (they may link by another form): `Tile_draw`, `Tile_draw_subdivided`,
-  `Model_draw_entry_mode0`, `Model_draw_entry_mode2`, `Model_draw_entry_mode3`, `Model_draw_block_bounded`, `func_80029608`, `func_80029C18`, `Mesh_draw_textured`, `Mesh_draw_colour_attributes`,
+  `Model_draw_entry_mode0`, `Model_draw_entry_mode2`, `Model_draw_entry_mode3`, `Model_draw_block_bounded`, `Model_draw_jointed_block`, `func_80029C18`, `Mesh_draw_textured`, `Mesh_draw_colour_attributes`,
   `Mesh_draw_sequential_colours`, `Shadow_draw_queued_quad`, `func_8002D50C`, `func_8002D9A0`, `Model_block_draw`, `func_8002D464`, `func_8002D4B8`, `func_8005BCE4`.
 - **Main, link math through scratch `0x70` only, or with no recognised buffer word:** `Tile_split_quad`, `Model_split_quad`, `func_8002626C`
   (scratch `0x70`), `func_8003A918`, `func_800441CC` (none).

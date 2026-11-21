@@ -1609,16 +1609,16 @@ extern u8 D_80098AFD[]; /* the sequence-state byte of each 8-byte slot: reached 
 extern u8 D_8008241C[]; /* per command: 4-byte record, the kind in the top two bits of the first byte */
 extern u32 D_80082C64[]; /* per kind: PS1 code address of its handler */
 typedef void CmdFn(u8 *rec);
-void func_8001AEF0(void);
+void Sound_mixer_step(void);
 
-/* Per-frame sound step: when D_80098958 is nonzero, runs func_8001AEF0, stores each of the four slots' func_8001A0A8 result in its state byte (D_80098AFD), runs the handler D_80082C64[kind] on every queued command record (kind = top two bits of its table byte D_8008241C[id * 4]) and empties the queue. */
+/* Per-frame sound step: when D_80098958 is nonzero, runs Sound_mixer_step, stores each of the four slots' func_8001A0A8 result in its state byte (D_80098AFD), runs the handler D_80082C64[kind] on every queued command record (kind = top two bits of its table byte D_8008241C[id * 4]) and empties the queue. */
 void func_8001A110(void) {
     s32 i;
     s32 off;
     u8 *rec;
 
     if (D_80098958 != 0) {
-        func_8001AEF0();
+        Sound_mixer_step();
         for (i = 0, off = 0; i < 4; i++, off += 8) {
             D_80098AFD[off] = func_8001A0A8(i);
         }
@@ -2038,7 +2038,7 @@ s32 func_8001AE6C(s32 dir, u16 *vol) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence test src/pc/functest/func_8001AEF0.c (the asm modelled, the library calls logged in order). Not
+/* FUNCTIONAL: equivalence test src/pc/functest/Sound_mixer_step.c (the asm modelled, the library calls logged in order). Not
  * matched (docs/hard-m7-lane6.md): 26 differing lines, 1,028 vs 1,024 bytes, score 270 (m7-lane6big2; 101, 1,036 B, 4,250 before): the
  * voice loop (the asm walks one pointer at +4 of each slot, mode at -2 and sequence at 0, where the C indexes the mode) and the reverb's last
  * store (the asm stores the pointer it read through; storing it back from `rev` is 23 lines but needs PS1_A's round trip). The sound mixer, once a frame while D_80098958 is nonzero: step the four fades the bit pairs
@@ -2065,7 +2065,7 @@ extern u8 D_80098AFC[];
 void func_80070974(s32 arg0);
 void Cd_enqueue_2(s32 arg0, s32 arg1, s32 arg2);
 
-void func_8001AEF0(void) {
+void Sound_mixer_step(void) {
     SndCtl *s = (SndCtl *)D_800AD140; /* PS1-layout */
     s32 v;
     s32 i;
@@ -2156,7 +2156,7 @@ void func_8001AEF0(void) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001AEF0);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Sound_mixer_step);
 #endif
 
 /* Keys off the SPU voice `voice` (SsUtKeyOffV). */
