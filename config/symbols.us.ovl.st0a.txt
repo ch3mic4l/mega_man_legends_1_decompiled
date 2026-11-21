@@ -150,3 +150,4 @@ Stg_hopper_init = 0x80101DF4; // type:func
 Stg_hopper_hop_short = 0x80102290; // type:func
 Stg_hopper_bounce_drop = 0x80102658; // type:func
 Stg_throwable_idle = 0x80111C3C; // type:func
+Stg_step_launched_object_blink_out = 0x80111FBC; // type:func
