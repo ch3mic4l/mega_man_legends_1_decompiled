@@ -497,9 +497,9 @@ void func_800435BC(u8 *rec) {
     func_80031930(rec);
 }
 
-/* The ground kick queues two near-object contacts at setup and on frames without a hit.
- * Takes the target's selected position (+0x400 or +0x418), queues it with the previous
- * position and then saves it for the next frame. Class 0x4000 is used for target ID zero. */
+/* Queues the ground kick's contact at setup and on frames without a hit.
+ * Passes the target's selected position (+0x400 or +0x418) and the previous position
+ * to the queue, then saves the current position. Class 0x4000 is used for target ID zero. */
 /* Codegen: keep the calls in both position branches so cc1 duplicates the ID test. */
 /* PS1-layout: effect positions +0x14/+0x2C, tag at +1 and contact words at +0xC4. */
 #define QUEUE_CALL(d) func_8003430C((u8 *)(effect + 0x14), 0x20, effect + 0x2C, 0x20, 0x200, d, effect[1], effect + 0xC4, 0x28000008, 0, 0x80)
@@ -508,6 +508,7 @@ void Weapon_kick_queue_contact(u8 *effect) {
     s32 target_id = *(s8 *)(effect + 0xC);
     u8 *target = func_80036294(target_id & 0xFF);
 
+    /* PS1-layout: selected side +0xE and current contact position +0x14. */
     if (*(s8 *)(effect + 0xE) != 0) {
         *(StgPos *)(effect + 0x14) = *(StgPos *)(target + 0x400);
         if (target_id != 0) {
@@ -516,6 +517,7 @@ void Weapon_kick_queue_contact(u8 *effect) {
             QUEUE_CALL(0x4000);
         }
     } else {
+        /* PS1-layout: current contact position +0x14, target's alternate position +0x418. */
         *(StgPos *)(effect + 0x14) = *(StgPos *)(target + 0x418);
         if (target_id != 0) {
             QUEUE_CALL(0x6000);
@@ -523,6 +525,7 @@ void Weapon_kick_queue_contact(u8 *effect) {
             QUEUE_CALL(0x4000);
         }
     }
+    /* PS1-layout: retain the current contact position +0x14 at +0x2C. */
     *(StgPos *)(effect + 0x2C) = *(StgPos *)(effect + 0x14);
 }
 #undef QUEUE_CALL
