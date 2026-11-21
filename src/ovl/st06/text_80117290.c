@@ -3287,8 +3287,10 @@ extern SVECTOR D_8012BB70[1];
 extern StgPos D_8012BB78[1];
 extern StgPos32 D_8012BB60[1];
 extern St04Spark D_8012B74C[4][4];
-/* The same function as st04's func_80107FF4 (identical asm: tools/families.py). */
-void func_8011E36C(StgRec *r) {
+/* Follows a waypoint route (one of two tables, by f0F mask 0x40): steers toward the current point's centre
+ * (func_80031BEC), speeds up far from it and slows near it, steps to the next point inside its rectangle and sets the
+ * done flag (mask 0x01 at +0xBC) and stops at the last one; every fourth frame up to 4 trail effects. Also in st03, st04. */
+void Stg_follow_waypoint_route(StgRec *r) {
     St04Blk *blk = (St04Blk *)((u8 *)r + 0xBC); /* PS1-layout */
     St04Box *box;
     s32 turn;
