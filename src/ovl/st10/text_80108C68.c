@@ -1146,27 +1146,55 @@ void Stg_snapshot_yass_actor_motion(ObjHdr *header) {
 }
 
 
+/* The scaled Yass actor keeps a matrix, a copy of its position and a near-object owner. */
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    u8 pad0F[5];
+    StgPos pos;
+    u8 pad1C[0x28];
+    s16 f44, f46, f48;
+    u8 pad4A[0xA];
+    SVECTOR initial_rotation;
+    u8 pad5C[8];
+    s16 f64;
+    u8 pad66[0x12];
+    s32 f78;
+    u8 pad7C[0x10];
+    MATRIX matrix;
+    StgPos model_pos;
+    s32 fB4;
+    u32 fB8;
+    u32 near_owner;
+    u32 near_owner_slots;
+} St10ScaledActor;
+PS1_LAYOUT(St10ScaledActor, 0xC4);
+STATIC_ASSERT(STG_OFF(St10ScaledActor, pos) == 0x14, st10_scaled_actor_pos);
+STATIC_ASSERT(STG_OFF(St10ScaledActor, initial_rotation) == 0x54, st10_scaled_actor_rotation);
+STATIC_ASSERT(STG_OFF(St10ScaledActor, matrix) == 0x8C, st10_scaled_actor_matrix);
+STATIC_ASSERT(STG_OFF(St10ScaledActor, model_pos) == 0xAC, st10_scaled_actor_model_pos);
+STATIC_ASSERT(STG_OFF(St10ScaledActor, near_owner) == 0xBC, st10_scaled_actor_near_owner);
+
 /* Init: f54, f58, f48, f46, f44 = 0; f64 = 0x40; f78 = 0; f00 |= 6; the position at 0xAC = pos; RotMatrix(the vector at 0x54, the matrix at 0x8C); ScaleMatrix(matrix, {0x200, 0x200, 0x200}); fB4 = 0x808080; func_8002F9C4(obj, obj + 3); f08 = 1, f09 = 0, state = 0, f0B = 0. */
-void func_8010ACA4(StgRec *obj, u32 unused_z, u32 unused_f28) {
+void func_8010ACA4(StgRec *record, u32 unused_z, u32 unused_f28) {
+    St10ScaledActor *obj = (St10ScaledActor *)record;
     VECTOR sc;
 
-    obj->f54 = 0;
-    obj->f58 = 0;
+    obj->initial_rotation.vx = 0;
+    obj->initial_rotation.vz = 0;
     obj->f48 = 0;
     obj->f46 = 0;
     obj->f44 = 0;
     obj->f64 = 0x40;
     obj->f78 = 0;
     obj->f00 |= 6;
-    *(StgPos *)((u8 *)obj + 0xAC) = obj->pos; /* PS1-layout */
-    /* PS1-layout: views of the enclosing records at 0x54 / 0x8C */
-    RotMatrix((SVECTOR *)((u8 *)obj + 0x54), (MATRIX *)((u8 *)obj + 0x8C)); /* PS1-layout */ /* PS1-layout: fields of the enclosing record */
+    obj->model_pos = obj->pos;
+    RotMatrix(&obj->initial_rotation, &obj->matrix);
     sc.vx = 0x200;
     sc.vy = 0x200;
     sc.vz = 0x200;
-    ScaleMatrix((MATRIX *)((u8 *)obj + 0x8C), &sc); /* PS1-layout */
+    ScaleMatrix(&obj->matrix, &sc);
     obj->fB4 = 0x808080;
-    func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout */
+    func_8002F9C4((u8 *)obj, &obj->f03);
     obj->f08 = 1;
     obj->f09 = 0;
     obj->state = 0;
