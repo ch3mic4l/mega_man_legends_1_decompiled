@@ -26,3 +26,6 @@ Stg_step_roll_dialog = 0x8010ACFC; // type:func
 Stg_init_forest_script_actor = 0x8010A5D0; // type:func
 Stg_forest_script_walk_on_cue = 0x8010AB8C; // type:func
 Stg_forest_script_turn_on_cue = 0x8010AA28; // type:func
+Stg_setup_forest_turn_scene = 0x80103DC4; // type:func
+Stg_step_forest_turn_scene = 0x80103EBC; // type:func
+Stg_finish_forest_turn_scene = 0x801041C8; // type:func

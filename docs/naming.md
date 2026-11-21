@@ -1721,6 +1721,9 @@ Functions converted to C by m7-headers12 got their comments and readable locals 
 | `st03 0x8010AA28` | `Stg_forest_script_turn_on_cue` | func | D_8011706C[3] and the assembly-derived fixture. Scene flag 0x609 advances the script, which turns toward D_8011709C and sets flag 0x607 on completion. |
 | `st03 0x8010AB8C` | `Stg_forest_script_walk_on_cue` | func | D_8011706C[4] and the assembly-derived fixture. Scene flag 0x609 starts the walk toward D_801170A4, with flag 0x607 set on arrival. |
 | `st03 0x8010ACFC` | `Stg_step_roll_dialog` | func | D_8011706C[5] and the recorded area 2 conversation in docs/pc-playthrough.md (milestone 29). Signals event 0x604 and turns Roll toward the player during dialogue. |
+| `st03 0x80103DC4` | `Stg_setup_forest_turn_scene` | func | D_801166A8[0] in text.c. Creates the scene actor and clears the turn input and skip flag. |
+| `st03 0x80103EBC` | `Stg_step_forest_turn_scene` | func | D_801166A8[1] in text.c. Messages 0x6D and 0x68 bracket the scripted turn and actor movement. |
+| `st03 0x801041C8` | `Stg_finish_forest_turn_scene` | func | D_801166A8[2] in text.c. Handles the skipped pose, clears actor fields and resets the player. |
 | `st03 0x8010AFC0` | `Stg_player_dialog_step` | func | Object callback at D_801142E8 + 0x18 calls this handler. Its retained fixture and message sequence 0xD–0x11 show the player binding, turning and dialogue through release on flag 0x1A. |
 
 ### The headers-pass-13 conversions (m7-headers13 r1, 2026-10-16): names kept
