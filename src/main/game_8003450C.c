@@ -235,7 +235,7 @@ void func_80035508(void);
  * (+0x14) and, over the D_800988E0 near records (joined pairs, bits 10..9 of the flag halfword, are replaced by their midpoint), keeps the two
  * records whose projection lies closest to the screen's centre column (0xA0): the first with the depth under 0x500 inside the small window
  * (x 0x83..0xBD, y 1..0xEF), the second inside the window D_8008994C for the mode (D_800B56E8 while D_800B5320 is 8) -- both deeper than the
- * player plus 0x32 and not skipped by their link record's bit 7, and the class bit from D_80097D02 / D_80097D03. Then func_80035724 is told
+ * player plus 0x32 and not skipped by their link record's bit 7, and the class bit from D_80097D02 / D_80097D03. Then Player_start_hit_effect is told
  * about each choice (or none) under the record's flag bits 5 and 4. The call gets the last tested point, not the kept one (as in the original). */
 void Nearobj_pick_screen_centre(void) {
     u32 i = 0;
@@ -311,17 +311,17 @@ void Nearobj_pick_screen_centre(void) {
             }
             if (idxA >= 0) {
                 if (fl->f174 & 0x20) {
-                    func_80035724(&cur, 1, (u8 *)&((PL_WORK *)D_800B51B0)[i], idxA, 0); /* PS1-layout: Player_work's record i (i is 0) */
+                    Player_start_hit_effect(&cur, 1, (u8 *)&((PL_WORK *)D_800B51B0)[i], idxA, 0); /* PS1-layout: Player_work's record i (i is 0) */
                 }
             } else if (fl->f174 & 0x20) {
-                func_80035724(&cur, 0, (u8 *)&((PL_WORK *)D_800B51B0)[i], -1, 0); /* PS1-layout: Player_work's record i (i is 0) */
+                Player_start_hit_effect(&cur, 0, (u8 *)&((PL_WORK *)D_800B51B0)[i], -1, 0); /* PS1-layout: Player_work's record i (i is 0) */
             }
             if (idxB >= 0) {
                 if (fl->f174 & 0x10) {
-                    func_80035724(&cur, 1, (u8 *)&((PL_WORK *)D_800B51B0)[i], idxB, 1); /* PS1-layout: Player_work's record i (i is 0) */
+                    Player_start_hit_effect(&cur, 1, (u8 *)&((PL_WORK *)D_800B51B0)[i], idxB, 1); /* PS1-layout: Player_work's record i (i is 0) */
                 }
             } else if (fl->f174 & 0x10) {
-                func_80035724(&cur, 0, (u8 *)&((PL_WORK *)D_800B51B0)[i], -1, 1); /* PS1-layout: Player_work's record i (i is 0) */
+                Player_start_hit_effect(&cur, 0, (u8 *)&((PL_WORK *)D_800B51B0)[i], -1, 1); /* PS1-layout: Player_work's record i (i is 0) */
             }
         }
         i++;

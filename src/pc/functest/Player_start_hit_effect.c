@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table placements, masks and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80035724` (src/main/game_8003545C.c, 452 bytes, the play path's stop after func_80042F78, m7-userpath23): the effect record of one hit.
- * The asm is func_80035724.s of the matching build's split. With R the actor record (a2), `index` (a3) and `side` (the fifth argument, on the stack; a0 and a1 are not used):
+/* Equivalence test of the FUNCTIONAL `Player_start_hit_effect` (src/main/game_8003545C.c, 452 bytes, the play path's stop after func_80042F78, m7-userpath23): the effect record of one hit.
+ * The asm is Player_start_hit_effect.s of the matching build's split. With R the actor record (a2), `index` (a3) and `side` (the fifth argument, on the stack; a0 and a1 are not used):
  *
  *   - fx = func_80031598() (asm, takes no argument); 0 ends the function at once, nothing written;
  *   - fx[3] = 0 (before the lookup); when index >= 0 (signed): r = Nearobj_slot_take(fx, D_800A2F50[index * 3] & 0x7FFFFF) (a signed byte), fx[0xD] = r, and fx[3] = 0x80 when r >= 0;
@@ -145,7 +145,7 @@ static int entry_ok(const FmImg *exp, const char *which) {
         } else
             entry_fail++;
         if (!quiet_mode) {
-            fprintf(stderr, "func_80035724: the image at the entry of %s is not the expected one\n", which);
+            fprintf(stderr, "Player_start_hit_effect: the image at the entry of %s is not the expected one\n", which);
             (void)fm_cmp("entry", "the live image", exp, &im_now);
         }
     }
@@ -304,7 +304,7 @@ static void run_both(const Case *c, int check_entries) {
     fm_load(&im_entry);
     memset(&lc, 0, sizeof(lc));
     lg = &lc;
-    func_80035724((SVECTOR *)(ps1ram + 0x100), 7, ps1ram + recoff, c->index, c->side);
+    Player_start_hit_effect((SVECTOR *)(ps1ram + 0x100), 7, ps1ram + recoff, c->index, c->side);
     fm_save(&im_c);
     fm_load(&im_entry);
     validate = 0;
@@ -589,7 +589,7 @@ static void entry_controls(void) {
         memset(&lc, 0, sizeof(lc));
         lg = &lc;
         if (k % 2 == 0)
-            func_80035724((SVECTOR *)(ps1ram + 0x100), 7, ps1ram + recoff, x->c.index, x->c.side);
+            Player_start_hit_effect((SVECTOR *)(ps1ram + 0x100), 7, ps1ram + recoff, x->c.index, x->c.side);
         else
             model();
         validate = 0;
@@ -621,7 +621,7 @@ static void entry_controls(void) {
         memset(&lc, 0, sizeof(lc));
         lg = &lc;
         if (k % 2 == 0)
-            func_80035724((SVECTOR *)(ps1ram + 0x100), 7, ps1ram + recoff, x->c.index, x->c.side);
+            Player_start_hit_effect((SVECTOR *)(ps1ram + 0x100), 7, ps1ram + recoff, x->c.index, x->c.side);
         else
             model();
         validate = 0;
@@ -634,7 +634,7 @@ static void entry_controls(void) {
     }
 }
 
-void functest_func_80035724(void) {
+void functest_Player_start_hit_effect(void) {
     int i, f;
     static FmImg saved;
     unsigned nrows = (unsigned)(sizeof(rows) / sizeof(rows[0]));
@@ -666,10 +666,10 @@ void functest_func_80035724(void) {
         FT_CHECK(ct.n_place[i] > 1500);
     for (f = F_NONE + 1; f < F_NFLAW; f++) {
         if (rej[f] < 3)
-            fprintf(stderr, "func_80035724: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
+            fprintf(stderr, "Player_start_hit_effect: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
         FT_CHECK(rej[f] >= 3);
     }
-    printf("func_80035724: %u rows + %u cases; %u entry-image checks (%u controls, all as expected), %u far-store controls (all rejected); flawed models rejected:", ct.n_rows, ct.n_cases,
+    printf("Player_start_hit_effect: %u rows + %u cases; %u entry-image checks (%u controls, all as expected), %u far-store controls (all rejected); flawed models rejected:", ct.n_rows, ct.n_cases,
            entry_checked, ct.ctl, ct.n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++)
         printf(" %u/%u", rej[f], flawruns[f]);

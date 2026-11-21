@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, pool geometry, table contents made up for the test and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80046B34` (src/main/game_80043F34.c): the double spray of effect records around a position. The asm is func_80046B34.s of
+/* Equivalence test of the FUNCTIONAL `Stage_pickup_spray` (src/main/game_80043F34.c): the double spray of effect records around a position. The asm is Stage_pickup_spray.s of
  * the matching build's split. With pos (a0, 8 bytes read unaligned) and arg1 (a1): count1 = arg1 & 0xFF, row1 = (arg1 >> 8) & 0xFF, count2 = (arg1 >> 16) & 0xFF, row2 = arg1 >> 24; a count
  * above 0x10 is 0x10 (sltiu 0x11). In words:
  *
@@ -33,7 +33,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void func_80046B34(void *pos, u32 arg1);
+void Stage_pickup_spray(void *pos, u32 arg1);
 u8 *func_80031618(void);
 void func_80031988(u8 *rec);
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: rsin / rcos read it, and it is zero in the test's RAM until filled */
@@ -76,7 +76,7 @@ static u8 *ip(Img *m, u32 phys, u32 len) {
             return m->b + off + (phys - seg[s].base);
         off += seg[s].len;
     }
-    fprintf(stderr, "func_80046B34 test: 0x%X..+%u is outside the windows\n", phys, len);
+    fprintf(stderr, "Stage_pickup_spray test: 0x%X..+%u is outside the windows\n", phys, len);
     functest_check(0, "address inside the windows", __FILE__, __LINE__);
     return m->b;
 }
@@ -308,7 +308,7 @@ static void run_both(const Scene *sc, int *calls_m, int *calls_c, int *bad) {
     put(&init_img);
     qi = 0;
     ft_gen_hook = gen;
-    func_80046B34(at(pos), sc->arg1);
+    Stage_pickup_spray(at(pos), sc->arg1);
     ft_gen_hook = NULL;
     *calls_c = qi;
     take(&img_c);
@@ -681,7 +681,7 @@ static void random_tables(void) {
         st16(TAB_FA + i * 2, rng() % 2 ? (u32)(0x1000 / (i ? i : 1)) : (u32)(rng() & 0xFFFF));
 }
 
-void functest_func_80046B34(void) {
+void functest_Stage_pickup_spray(void) {
     static Img saved;
     static s16 saved_tab[1025];
     int i, w;
@@ -714,7 +714,7 @@ void functest_func_80046B34(void) {
             fx_fail = fx_before;
         }
         if (rejected < 1)
-            fprintf(stderr, "func_80046B34 test: the flawed model %d was rejected by no row\n", w);
+            fprintf(stderr, "Stage_pickup_spray test: the flawed model %d was rejected by no row\n", w);
         FT_CHECK(rejected >= 1);
     }
     memset(cov, 0, sizeof(cov));
@@ -744,7 +744,7 @@ void functest_func_80046B34(void) {
         if (cov[i] > 150)
             seen++;
         else
-            fprintf(stderr, "func_80046B34 test: path %s reached only %u times\n", cov_name[i], cov[i]);
+            fprintf(stderr, "Stage_pickup_spray test: path %s reached only %u times\n", cov_name[i], cov[i]);
     }
     FT_CHECK(seen == NCOV);
     FT_CHECK(ft_gen_hook == NULL);

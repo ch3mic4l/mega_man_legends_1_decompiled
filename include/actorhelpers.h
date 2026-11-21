@@ -31,7 +31,7 @@ s32 func_8004AC8C(SVECTOR *spd, s32 mask);
  * (0 or 1). `vec` and `found` are not used. */
 u8 *func_80031598(void);
 s32 Nearobj_slot_take(u8 *fx, s32 addr);
-void func_80035724(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side);
+void Player_start_hit_effect(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side);
 /* A halfword of a table row chosen by the byte +0x4F7 of the slot arg1 of the record (the sibling of func_800375D4, func_80037604, func_80037634): declared as
  * returning the int the caller func_80042F78 adds with (an s16 return would add a sign extension at its call; the definition's code is the same). */
 s32 func_80037664(u8 *arg0, s32 arg1);

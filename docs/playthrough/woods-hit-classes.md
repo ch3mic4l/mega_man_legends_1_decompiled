@@ -229,7 +229,7 @@ an accepted class alone does not solve these geometric conditions.
 
 The normal arm needs no development or money. `func_80060618`'s special-weapon
 removal branch clears player `+0x170` and `+0x44F`. With no special weapon,
-`func_80035724` selects metadata row0 (effect code80), whose main effect
+`Player_start_hit_effect` selects metadata row0 (effect code80), whose main effect
 dispatch reaches `func_800433C0` / `func_800433FC` and the accepted
 `func_800435F8` word. The `unequip-confirm` input sequence, from the ordinary
 road card and the existing mine-gauge prefix, reaches those functions at

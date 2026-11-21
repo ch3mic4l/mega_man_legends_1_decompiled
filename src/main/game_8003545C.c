@@ -17,7 +17,7 @@ extern s32 D_80098798; /* -G0 file: reached by lui/lw per access, not $gp-relati
 /* MATCHING (farm permuter form); its pc_functest test src/pc/functest/Nearobj_slot_take.c stays as the equivalence test. codegen: the mask word is read again per slot, through an
  * s32 local, and the result is an s32 (an s8 result adds a sign extension at the return).
  *
- * Takes one slot of the near-object table for the record `effect` (func_80035724 passes the effect record it just made): finds the first clear bit among the top 24 of D_80098798 (bit 31 is
+ * Takes one slot of the near-object table for the record `effect` (Player_start_hit_effect passes the effect record it just made): finds the first clear bit among the top 24 of D_80098798 (bit 31 is
  * slot 0), sets it there, sets the same bit in the word at row address + 4 (`row_addr`, a KUSEG address with its top bits masked: the row of D_800A2F50, whose word +4 is a mask of the slots
  * its objects use), stores the record's PS1 address in D_800BE478[slot] and returns the slot. When the top 24 bits are all set it returns -1 without a store. The row word is read
  * before the mask store and written after it, the table entry last (a row over the entry loses its mask bit to the record address).
@@ -116,16 +116,16 @@ MATRIX *func_800355F0(MATRIX *out, s32 slot, s32 yaw) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the best straight form compiles to 432 bytes against the original's 452 with 15 differing lines (`diff.py --nonmatching`): gcc cross-jumps the common tail of the two
  * `side` arms (the lhu/sh copies of the position and the hit-slot address), the original keeps both arms whole and shares only the hit-slot test; a 32 minute permuter run found
- * nothing nearer. Test `src/pc/functest/func_80035724.c`.
+ * nothing nearer. Test `src/pc/functest/Player_start_hit_effect.c`.
  *
  * Starts a hit effect for one side of the player record passed by func_8003450C. A nonnegative row index selects a near-object slot from D_800A2F50.
  * The side selects the hit slot and position. The hit slot selects the effect type and the counter to decrement, except for the sentinel value 0x7FFF and slots 4, 7, 0xC and 0xD.
  * Stores the side, owner byte, position in halfwords and 16.16 words, and the player halfword at +0x56 (PS1-layout).
- * Proposed name: Player_start_hit_effect. */
+ */
 extern u32 D_800A2F50[]; /* 12-byte rows: the first word's low 23 bits are an address argument of Nearobj_slot_take */
 extern u8 D_80089A8B[]; /* the 12-byte rows of D_80089A84, byte +7 */
 
-void func_80035724(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side) {
+void Player_start_hit_effect(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side) {
     u8 *fx = func_80031598();
     s32 hit_slot;
     s32 hit_count;
@@ -171,7 +171,7 @@ void func_80035724(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003545C", func_80035724);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8003545C", Player_start_hit_effect);
 #endif
 
 /* Empty function: does nothing. */

@@ -7,11 +7,11 @@
  *   - a record passes the class mask (D_80097D02 = 0x80, flags 0), its link word's object word has bit 7 clear, the projection (identity matrix, TR = (0, 0, 0x400),
  *     H 0x100, OFX 0xA0 << 16, OFY 0x78 << 16: the record at (0, 0, 0x300) against the player at the origin) puts it at depth 0x1C0 (> the player's 0x100 + 0x32, < 0x500)
  *     at screen (0xA0, 0x78), inside the first window: found = 1, index 0;
- *   - after the loop func_80035724 is told: (found, rec, index, side 0) when the flag byte has 0x20; with no record found it is (0, rec, -1, 0);
+ *   - after the loop Player_start_hit_effect is told: (found, rec, index, side 0) when the flag byte has 0x20; with no record found it is (0, rec, -1, 0);
  *   - the layout that shows the order: D_800BE478[0] = 0x80098820 and bit 31 of D_80098798 set, so func_80035508 zeroes the words at 0x800988DC and **0x800988E0, the
- *     record count itself**: the asm then has n = 0 and finds nothing (func_80035724(0, rec, -1, 0)), the pre-fix C kept n = 1 and found record 0.
+ *     record count itself**: the asm then has n = 0 and finds nothing (Player_start_hit_effect(0, rec, -1, 0)), the pre-fix C kept n = 1 and found record 0.
  *
- * func_80035724 is a FUNCTIONAL C function of the same translation unit now (its own test is func_80035724.c); this test replaces it through the hook of wraps.c by a **labelled stand-in, not the production callee**: it records each call's
+ * Player_start_hit_effect is a FUNCTIONAL C function of the same translation unit now (its own test is Player_start_hit_effect.c); this test replaces it through the hook of wraps.c by a **labelled stand-in, not the production callee**: it records each call's
  * arguments. Everything else is real (func_80035508, the GTE). The second case (the object elsewhere: the count stays 1) shows the scene does find the record.
  * Data is synthetic, in `ps1ram` and the scratchpad. */
 #include "functest.h"
@@ -46,7 +46,7 @@ static s32 last_found, last_index, last_side;
 static u8 *last_rec;
 static s32 log_found[4], log_index[4], log_side[4]; /* every call, in order (the pick case) */
 
-/* stand-in (not the production callee): records the call; installed as ft_hook_func_80035724 (wraps.c) while this test runs */
+/* stand-in (not the production callee): records the call; installed as ft_hook_Player_start_hit_effect (wraps.c) while this test runs */
 static void standin_80035724(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side) {
     calls++;
     have_cur = 0;
@@ -81,7 +81,7 @@ static void scene(u32 obj, u32 count) {
 
     memset(pl, 0, 0x5F4);
     pl[0] = 1;                    /* bit 0: the record is live */
-    pl[0x174] = 0x20;             /* the flag byte: tell func_80035724 about the first choice */
+    pl[0x174] = 0x20;             /* the flag byte: tell Player_start_hit_effect about the first choice */
     put16(pl + 0x14, 0);
     put16(pl + 0x16, 0);
     put16(pl + 0x18, 0);
@@ -159,7 +159,7 @@ static void put_near(u32 k, s32 x, s32 y, s32 z) {
  *   3 (8, -0x400, 0x400): x 0xA1, y -8: y outside the first window (unsigned y - 1), outside the mode window: kept by neither;
  *   4 (0, 0, -0x2E0): depth 0x120 >> 2 = 0x48, under the gate: kept by neither, though it lies on the centre column. It is the last tested point, so it
  *     is the vector both calls get.
- * So func_80035724(&cur, 1, rec, 2, 0), then func_80035724(&cur, 1, rec, 0, 1). */
+ * So Player_start_hit_effect(&cur, 1, rec, 2, 0), then Player_start_hit_effect(&cur, 1, rec, 0, 1). */
 static void pick_case(void) {
     u8 win_save[12];
     u8 *pl = ps1ram + PLAYER;
@@ -191,8 +191,8 @@ static void pick_case(void) {
 void functest_Nearobj_pick_screen_centre(void) {
     u32 cnt;
 
-    ft_hook_func_80035724 = standin_80035724;
-    /* the object elsewhere: the count stays 1, the record is found: func_80035724(&cur, 1, rec, 0, 0) once */
+    ft_hook_Player_start_hit_effect = standin_80035724;
+    /* the object elsewhere: the count stays 1, the record is found: Player_start_hit_effect(&cur, 1, rec, 0, 0) once */
     scene(OBJ_B, 1);
     Nearobj_pick_screen_centre();
     memcpy(&cnt, ps1ram + CNT, 4);
@@ -207,7 +207,7 @@ void functest_Nearobj_pick_screen_centre(void) {
         FT_CHECK(w == 0);
     }
 
-    /* the marked object's +0xC0 is the counter: func_80035508 clears it, the asm reads n = 0 afterwards, finds nothing: func_80035724(_, 0, rec, -1, 0) */
+    /* the marked object's +0xC0 is the counter: func_80035508 clears it, the asm reads n = 0 afterwards, finds nothing: Player_start_hit_effect(_, 0, rec, -1, 0) */
     scene(OBJ_A, 1);
     Nearobj_pick_screen_centre();
     memcpy(&cnt, ps1ram + CNT, 4);
@@ -216,6 +216,6 @@ void functest_Nearobj_pick_screen_centre(void) {
 
     pick_case();
 
-    ft_hook_func_80035724 = NULL;
+    ft_hook_Player_start_hit_effect = NULL;
     cleanup();
 }

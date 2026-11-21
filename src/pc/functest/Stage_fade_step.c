@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table values and grey levels derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8004441C` (src/main/game_80043F34.c): the per-frame step of the stage fade-effect record (the play path's stop after
- * func_800441CC, m7-userpath21). The asm is func_8004441C.s of the matching build's split. With R the record (a0), c = (s8)R[0xD] * 8 (a byte offset into the
+/* Equivalence test of the FUNCTIONAL `Stage_fade_step` (src/main/game_80043F34.c): the per-frame step of the stage fade-effect record (the play path's stop after
+ * func_800441CC, m7-userpath21). The asm is Stage_fade_step.s of the matching build's split. With R the record (a0), c = (s8)R[0xD] * 8 (a byte offset into the
  * three 8-byte-entry tables A = D_8008A1A8, C = D_8008A1C8, E = D_8008A1E8, whose entries hold halfwords at +0, +2, +4 (A) or +0 and a byte at +2 (E)),
  * u = the halfword R+0x44, w = the halfword R+0x46, t = the halfword R+0x3E, the function
  *
@@ -42,7 +42,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_8004441C(u8 *arg0);
+void Stage_fade_step(u8 *arg0);
 
 #define TA 0x8A1A8u /* D_8008A1A8 */
 #define TC 0x8A1C8u /* D_8008A1C8 */
@@ -149,7 +149,7 @@ static void model_end(u32 rec) {
     ps1ram[rec + 8] = (u8)(v + 1);
 }
 
-/* func_8004441C.s: the asm in its order, on the image in ps1ram; returns 1 when the original would trap (zero divisor), then ps1ram is unspecified. `flaw` selects one of the flawed variants */
+/* Stage_fade_step.s: the asm in its order, on the image in ps1ram; returns 1 when the original would trap (zero divisor), then ps1ram is unspecified. `flaw` selects one of the flawed variants */
 static int model(u32 rec) {
     u32 a0 = rec + 0x44, v0, v1, k = ps1ram[rec + 3] & 0xF;
     s32 s44, s3e, c, a2, lim;
@@ -338,7 +338,7 @@ static int run_both(u32 rec) {
     fm_load(&im_entry);
     if (trap)
         return 1;
-    func_8004441C(ps1ram + rec);
+    Stage_fade_step(ps1ram + rec);
     fm_save(&im_c);
     fm_load(&im_entry);
     return 0;
@@ -740,7 +740,7 @@ static int run_case(void) {
     return 1;
 }
 
-void functest_func_8004441C(void) {
+void functest_Stage_fade_step(void) {
     static FmImg saved;
     u32 i, n = 0;
     unsigned row_far = 0, row_far_ok = 0;
@@ -768,10 +768,10 @@ void functest_func_8004441C(void) {
     FT_CHECK(ct.n_untouched == ct.n_cases && ct.n_far > 700 && ct.n_far_ok == ct.n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++) {
         if (rej[f] < 3)
-            fprintf(stderr, "func_8004441C: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
+            fprintf(stderr, "Stage_fade_step: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
         FT_CHECK(rej[f] >= 3);
     }
-    printf("func_8004441C: %u rows + %u cases; %u far-store controls (all rejected); flawed models rejected:", (unsigned)(sizeof(rows) / sizeof(rows[0])), ct.n_cases, row_far + ct.n_far);
+    printf("Stage_fade_step: %u rows + %u cases; %u far-store controls (all rejected); flawed models rejected:", (unsigned)(sizeof(rows) / sizeof(rows[0])), ct.n_cases, row_far + ct.n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++)
         printf(" %u/%u", rej[f], flawruns[f]);
     printf("\n");

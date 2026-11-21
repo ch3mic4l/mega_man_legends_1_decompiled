@@ -372,9 +372,9 @@ void Debug_mem_view_draw(u32 addr, u32 mode);
 
 /* The crash screen, handler of event 0xF0000010: copies the 16 exception-code names and the faulting thread's 48 TCB words, resets
  * both display buffers, then loops forever drawing the register page (cause, EPC, registers) or, on pages 1-3, a memory dump; pad bit 0 turns the
- * page, bit 0x1000 switches the dump between RAM and scratchpad. FUNCTIONAL (test src/pc/functest/func_8001246C.c); PC_HOOK(frame)
+ * page, bit 0x1000 switches the dump between RAM and scratchpad. FUNCTIONAL (test src/pc/functest/Debug_draw_crash_screen.c); PC_HOOK(frame)
  * at the loop top is the PC build's bounded exit (empty on PS1); the TCB and frame buffers are reached as PS1 addresses (C1). */
-s32 func_8001246C(void) {
+s32 Debug_draw_crash_screen(void) {
     u32 names[16];
     u32 cursors[2];
     u32 regs[48];
@@ -471,17 +471,17 @@ s32 func_8001246C(void) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001246C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game", Debug_draw_crash_screen);
 #endif
 
 extern s32 Debug_exception_event_handle;
-s32 func_8001246C(void);
+s32 Debug_draw_crash_screen(void);
 
 /* Installs the crash report handler when the main frame entry sees a zero debug flag.
  * Registers and enables event 0xF0000010 in a critical section, saving the handle in Debug_exception_event_handle. */
 void Debug_install_crash_handler(void) {
     EnterCriticalSection();
-    Debug_exception_event_handle = OpenEvent(0xF0000010, 0x1000, 0x1000, func_8001246C);
+    Debug_exception_event_handle = OpenEvent(0xF0000010, 0x1000, 0x1000, Debug_draw_crash_screen);
     EnableEvent(Debug_exception_event_handle);
     ExitCriticalSection();
 }
@@ -511,7 +511,7 @@ extern u8 Debug_memory_halfword_row_format[]; /* the halfword-row format */
 
 /* Memory-viewer dump: clears D_800987D4, then prints 16 rows of 8 bytes from the PS1 address addr at positions 0x5010, 0x6010, ...
  * (one text line per row): mode 0 as two words, mode 1 as four halfwords, mode 2 as eight bytes; any
- * other mode prints nothing. Only func_8001246C (the 0xF0000010 event handler, FUNCTIONAL) calls it. */
+ * other mode prints nothing. Only Debug_draw_crash_screen (the 0xF0000010 event handler, FUNCTIONAL) calls it. */
 void Debug_mem_view_draw(u32 addr, u32 mode) {
     u32 row;
 

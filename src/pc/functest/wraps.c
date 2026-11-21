@@ -38,7 +38,7 @@
 FtMoveProbe *ft_hook_func_80049C54;
 FtObjProbe *ft_hook_func_80030628;
 FtSteer *ft_hook_func_80033F04;
-FtHitFx *ft_hook_func_80035724;
+FtHitFx *ft_hook_Player_start_hit_effect;
 FtFx47228 *ft_hook_func_80047228;
 void (*ft_hook_Effect_scale_spray_init)(u8 *rec);
 void __real_Effect_scale_spray_init(u8 *rec);
@@ -56,7 +56,7 @@ FtMapDrain *ft_hook_func_800221E0;
 s32 __real_func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
 s32 __real_func_80030628(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s32 c);
 SVECTOR *__real_func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
-void __real_func_80035724(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side);
+void __real_Player_start_hit_effect(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side);
 void __real_func_80047228(void *rec, void *pos, s32 arg);
 void __real_func_80037FB4(s32 *vec, s32 a1, s32 a2, s32 a3);
 
@@ -140,14 +140,14 @@ SVECTOR *func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b) {
     return __real_func_80033F04(out, dir, cur, a, b);
 }
 
-/* func_80035724 is also in its caller Nearobj_pick_screen_centre's translation unit (a FUNCTEST_DOUBLES entry): the recording stand-in of that test when it sets the hook, else the production function
- * (the equivalence test of src/pc/functest/func_80035724.c) */
-void func_80035724(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side) {
-    if (ft_hook_func_80035724 != NULL) {
-        ft_hook_func_80035724(vec, found, rec, index, side);
+/* Player_start_hit_effect is also in its caller Nearobj_pick_screen_centre's translation unit (a FUNCTEST_DOUBLES entry): the recording stand-in of that test when it sets the hook, else the production function
+ * (the equivalence test of src/pc/functest/Player_start_hit_effect.c) */
+void Player_start_hit_effect(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side) {
+    if (ft_hook_Player_start_hit_effect != NULL) {
+        ft_hook_Player_start_hit_effect(vec, found, rec, index, side);
         return;
     }
-    __real_func_80035724(vec, found, rec, index, side);
+    __real_Player_start_hit_effect(vec, found, rec, index, side);
 }
 
 /* func_80031198 lives in its caller func_80031EF0's translation unit (FUNCTEST_DOUBLES, like func_80033F04): this strong definition is what every caller reaches */
@@ -929,7 +929,7 @@ FTG_D(FTG_37818, func_80037818, (s32 rec), (rec), rec, 0, 0)
 FTG_D(FTG_37C50, func_80037C50, (u16 rec), (rec), rec, 0, 0)
 /* func_80037818.c: the routine it hands the shift to (C in its own unit since m7-card-t9zr: FTG_D) */
 FTG_D(FTG_37890, Stage_idx_debris, (s32 arg0, s32 arg1, s32 rec), (arg0, arg1, rec), arg0, arg1, rec)
-/* Stage_idx_debris.c: the callees of the debris spawner, a hook of their own (ft_hook_debris, not the generic one: the tests of func_80046B34 and the st05 handlers set that one and run the real
+/* Stage_idx_debris.c: the callees of the debris spawner, a hook of their own (ft_hook_debris, not the generic one: the tests of Stage_pickup_spray and the st05 handlers set that one and run the real
  * pool allocator and angle functions). The pool allocator returns a pointer; func_800398F8 has four arguments: the hook gets the position it points at as a (host pointer), then the first argument,
  * then the other two packed (b << 32 | c) */
 FtGenHook *ft_hook_debris;
@@ -1036,7 +1036,7 @@ u32 func_80062028(u32 prim, u32 xy, s32 value, s32 flags) {
     return ft_hook_func_80062028 != NULL ? ft_hook_func_80062028(prim, xy, value, flags) : __real_func_80062028(prim, xy, value, flags);
 }
 
-/* the two helpers of func_80035724 (src/pc/functest/func_80035724.c): own hooks, a NULL hook calls the production function */
+/* the two helpers of Player_start_hit_effect (src/pc/functest/Player_start_hit_effect.c): own hooks, a NULL hook calls the production function */
 FtFxAlloc *ft_hook_func_80031598;
 FtFxLookup *ft_hook_Nearobj_slot_take;
 
@@ -1047,7 +1047,7 @@ u8 *__wrap_func_80031598(void) {
     return ft_hook_func_80031598 != NULL ? ft_hook_func_80031598() : __real_func_80031598();
 }
 
-/* Nearobj_slot_take is C in its caller func_80035724's unit now (a FUNCTEST_DOUBLES entry, no --wrap reaches it): this strong definition replaces it in the test link */
+/* Nearobj_slot_take is C in its caller Player_start_hit_effect's unit now (a FUNCTEST_DOUBLES entry, no --wrap reaches it): this strong definition replaces it in the test link */
 s32 Nearobj_slot_take(u8 *fx, s32 addr) {
     return ft_hook_Nearobj_slot_take != NULL ? ft_hook_Nearobj_slot_take(fx, addr) : __real_Nearobj_slot_take(fx, addr);
 }
@@ -1362,7 +1362,7 @@ _Static_assert(FT_SAME_TYPE(support__Support_roll_weapons_menu, Support_step_fn)
 _Static_assert(FT_SAME_TYPE(support__Support_roll_item_menu, Support_step_fn), "support__Support_roll_item_menu vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(support__Support_roll_car_menu, Support_step_fn), "support__Support_roll_car_menu vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(__real_func_80033F04, func_80033F04), "__real_func_80033F04 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_80035724, func_80035724), "__real_func_80035724 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Player_start_hit_effect, Player_start_hit_effect), "__real_Player_start_hit_effect vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Weapon_dispatch_normal, Weapon_dispatch_normal), "__real_Weapon_dispatch_normal vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Weapon_dispatch_normal, Weapon_dispatch_normal), "__wrap_Weapon_dispatch_normal vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Weapon_dispatch_special, Weapon_dispatch_special), "__real_Weapon_dispatch_special vs its declaration");

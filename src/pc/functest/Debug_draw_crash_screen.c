@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic kernel words, TCB, exception names, label rows, format strings and frame state of our own.
- * Oracle: main/game/func_8001246C.s (1228 bytes), the crash screen. It copies the 16 name words at Debug_exception_name_table and the 48 words of the TCB (the PCB word at
+ * Oracle: main/game/Debug_draw_crash_screen.s (1228 bytes), the crash screen. It copies the 16 name words at Debug_exception_name_table and the 48 words of the TCB (the PCB word at
  * 0x108, then its first word) to the frame, takes cause (+0x98) and epc (+0x88), calls ExitCriticalSection, makes the 12 display-buffer stores, clears
  * D_80098824, calls func_80020A40, then loops: VSync(0); PutDispEnv/PutDrawEnv/DrawOTag of the current GameDB (D_80098934 reloaded each call);
  * Pads_update; the buffer flip (scratch +0 toggled, D_80098934, +0x3C); ClearOTagR of the db's 8 entries, then of the 0x1000-entry table chosen by the
@@ -26,7 +26,7 @@
 #include <setjmp.h>
 #include <stdint.h>
 #include <string.h>
-s32 func_8001246C(void);
+s32 Debug_draw_crash_screen(void);
 void func_80020A40(void);
 void func_80012988(u32 *cursor);
 void Debug_mem_view_draw(u32 addr, u32 mode);
@@ -134,7 +134,7 @@ static long long hook(int k, long long a, long long b, long long c) {
 }
 static s32 sync_hook(s32 mode) { return (s32)hook(VSYNC, mode, 0, 0); }
 static void stop(void) { longjmp(done, 1); }
-static int run_bounded(void) { int result = setjmp(done); if (result == 0) func_8001246C(); return result; }
+static int run_bounded(void) { int result = setjmp(done); if (result == 0) Debug_draw_crash_screen(); return result; }
 static u32 pos(unsigned row) { /* a CrashRow at 0x80730 + 8 * row: x, y, z, pad, then the label's address */
     const u8 *r = ps1ram + 0x80730 + 8 * row;
     return ((u32)r[0] << 3) | ((u32)r[1] << 12) | ((u32)r[2] << 17); /* PS1-layout: CrashRow bytes +0 x, +1 y, +2 z */
@@ -243,7 +243,7 @@ static void build(unsigned c) {
     memcpy(start_img, ps1ram, PS1_RAM_SIZE); memcpy(start_s, g_scratch, PS1_SCRATCH_SIZE);
 }
 static void reset(void) { memcpy(ps1ram, start_img, PS1_RAM_SIZE); memcpy(g_scratch, start_s, PS1_SCRATCH_SIZE); vs = 0; lh = 0; ln = 0; }
-void functest_func_8001246C(void) {
+void functest_Debug_draw_crash_screen(void) {
     FtGenHook *old = ft_hook_solsw105; s32 (*oldsync)(s32) = ft_scene_vsync; FtNumFmtHook *oldfmt = ft_hook_numfmt;
     unsigned seen[NFLAW + 1] = {0}, c, flaw, wantn, i;
     unsigned long long wlh;
