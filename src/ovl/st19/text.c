@@ -155,28 +155,27 @@ s32 Sce_flag_test(u32 a);
 extern s16 D_80098A72;
 extern u8 D_800B526D;
 
-/* Switch on f04. Case 0: when Sce_flag_test(0x52) is nonzero, sets mask 0x40 in D_800B526D and f04
- * += 1. Case 1: func_8001D854(0x10), func_80017C30(0xD), f04 += 1. Case 2: when D_80098A72 is 0,
- * func_8001DDE4(0x42) and f04 += 1. */
-void func_80100820(StgRec *r) {
-    switch (r->f04) {
+/* Waits for flag 0x52, sets the transition flag and starts the wait state.
+ * Requests transition mode 0x42 when the audio countdown clears. */
+void St19_step_flag_52_transition_42(StgRec *scene) {
+    switch (scene->f04) {
     case 0:
         if (Sce_flag_test(0x52) != 0) {
             u8 *flags = &D_800B526D;
 
             *flags |= 0x40;
-            r->f04++;
+            scene->f04++;
         }
         break;
     case 1:
         func_8001D854(0x10);
         func_80017C30(0xD);
-        r->f04++;
+        scene->f04++;
         break;
     case 2:
         if (D_80098A72 == 0) {
             func_8001DDE4(0x42);
-            r->f04++;
+            scene->f04++;
         }
         break;
     }
@@ -262,21 +261,17 @@ void func_8001E068(void);
 void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
 extern u8 D_80098788[];
 
-/* Switch on f04. Case 0: when Sce_flag_test(0x52) is nonzero f04 = 0xFF; else when
- * Sce_flag_test(0x34) is nonzero: func_8001E068(), func_8001E460(0, 1, 0), f04 += 1. Case 1: when
- * Sce_flag_test(0x52) is nonzero, sets mask 0x40 in the fBD byte of the PL_WORK at D_800B51B0 and
- * f04 += 1. Case 2: func_8001D854(0x10), func_80017C30(0xD), Moji_work_stop_all(), f04 += 1.
- * Case 3: when D_80098A72 and D_80098788[0] are both 0: func_8001DDE4(0x42), func_8001E460(0, 0, 0),
- * f04 += 1. Case 4: f04 = 0xFF. */
-void func_80100B2C(StgRec *r) {
-    switch (r->f04) {
+/* Starts the scene setup on flag 0x34 and waits for flag 0x52.
+ * Stops text and waits for the audio and scene state before requesting mode 0x42. */
+void St19_step_flag_34_transition_42(StgRec *scene) {
+    switch (scene->f04) {
     case 0:
         if (Sce_flag_test(0x52) != 0) {
-            r->f04 = 0xFF;
+            scene->f04 = 0xFF;
         } else if (Sce_flag_test(0x34) != 0) {
             func_8001E068();
             func_8001E460(0, 1, 0);
-            r->f04++;
+            scene->f04++;
         }
         break;
     case 1:
@@ -284,24 +279,24 @@ void func_80100B2C(StgRec *r) {
             u8 *flags = &((PL_WORK *)D_800B51B0)->fBD;
 
             *flags |= 0x40;
-            r->f04++;
+            scene->f04++;
         }
         break;
     case 2:
         func_8001D854(0x10);
         func_80017C30(0xD);
         Moji_work_stop_all();
-        r->f04++;
+        scene->f04++;
         break;
     case 3:
         if (D_80098A72 == 0 && D_80098788[0] == 0) {
             func_8001DDE4(0x42);
             func_8001E460(0, 0, 0);
-            r->f04++;
+            scene->f04++;
         }
         break;
     case 4:
-        r->f04 = 0xFF;
+        scene->f04 = 0xFF;
         break;
     }
 }
@@ -2195,10 +2190,10 @@ STATIC_ASSERT(STG_OFF(StgSt19MotionArr, pos) == 0x5C, stgst19motionarr_pos);
 #endif
 
 
-/* Volley step: every 6 frames (timer) plays sound 0x1B3 and, for each side whose hp is above 0, spawns a record (a shot, by its motion) at
- * point f180[3] or [1], moved and aimed by the row of D_80117A14 (mirrored for side 1), speed 0x600 along its heading; after 12 volleys it
- * rests 0xB4 frames. The stores pos x, z, y and f46 after f48 are independent stores (user ruling 2026-11-01). */
-void func_801046A0(St19Rec344 *obj) {
+/* Fires from each surviving side every six frames, mirroring the shot offset.
+ * After the twelfth shot group, resets the timer to 0xB4.
+ * The position and speed stores stay independent (2026-11-01 ruling). */
+void St19_step_paired_shot_volley(St19Rec344 *obj) {
     StgRec *rec = (StgRec *)obj; /* table handler type */
     VECTOR offset; /* Offset_rotate_y writes all four words */
     StgSt19Sub *work = (StgSt19Sub *)((u8 *)rec + 0x2C8); /* PS1-layout */
@@ -3766,9 +3761,9 @@ typedef struct {
 } St19Tail348;
 PS1_LAYOUT(St19Tail348, 0x48);
 
-/* Stage actor init: sets the flag, clears the work fields, points the
- * tail record at its tables and runs the first update. */
-void func_80107724(StgRec *rec) {
+/* Sets the actor's spawn pose, motion state and tail tables.
+ * Starts animation 0 and runs the proximity update. */
+void St19_init_proximity_actor(StgRec *rec) {
     St19Tail348 *sub = (St19Tail348 *)((u8 *)rec + 0x348); /* PS1-layout */
 
     rec->f00 |= 2;
