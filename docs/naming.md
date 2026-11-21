@@ -5070,3 +5070,5 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st1a 0x80129670` | `MainGate_step_panel_row_motion` | func | Behaviour (m7-stgsingle10 r1). Linked D_80138D94[2] follows MainGate_wait_for_panel_motion and calls St1a_draw_packet_row before advancing the motion timer. |
 | `st17 0x80104F38` | `St17_step_type_1A_effect_parent` | func | Behaviour (m7-stgsingle10 r1). Linked D_8011A82C[0x4F] selects D_8011A7C0, whose entry 0 dispatches through D_8011B0A8 and advances model animation. |
 | `st17 0x80104F98` | `St17_step_type_1A_effect_group_setup` | func | Behaviour (m7-stgsingle10 r1). Linked D_8011B0A8[0] is the setup handler used by St17_step_type_1A_effect_parent. It configures the model and spawns up to six effects keyed to the parent record. |
+| `st17 0x80115274` | `St17_place_player_for_entry_mode_2` | func | Behaviour (m7-stgsingle10 r1). func_80114DD0 selects D_8011C630[1] when the entry selector is 2. |
+| `st17 0x801153D0` | `St17_place_player_for_entry_mode_3` | func | Behaviour (m7-stgsingle10 r1). func_80114DD0 selects D_8011C630[2] when the entry selector is 3. |

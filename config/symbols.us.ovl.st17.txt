@@ -109,3 +109,5 @@ St17_step_sphere_effect_expansion = 0x80113EC8; // type:func
 St17_step_sphere_effect_release = 0x80113FBC; // type:func
 St17_step_type_1A_effect_parent = 0x80104F38; // type:func
 St17_step_type_1A_effect_group_setup = 0x80104F98; // type:func
+St17_place_player_for_entry_mode_2 = 0x80115274; // type:func
+St17_place_player_for_entry_mode_3 = 0x801153D0; // type:func

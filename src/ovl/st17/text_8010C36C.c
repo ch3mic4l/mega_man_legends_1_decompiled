@@ -4730,58 +4730,56 @@ void St17_step_player_entry_pose(StgRec *controller) {
     }
 }
 
-/* Puts the player at a fixed spot: calls Stg_spawn_linked_records, sets the player's pos, fixed pos and rot (rot.y 0x800) and bits 0-1 of f00, copies
- * them to pos2/fix2/rot2, sets f76 = 1, f74 = 0 and fC0 = D_80122B48. Resets the record to f08 = 1 with f09, state and f0B cleared.
- * Keeps func_: no C caller (reached through data) and its twin func_801153D0 shares the body, so which entry it serves is unknown. */
-void func_80115274(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Entry mode 2 spawns the linked records and starts the player at a fixed pose.
+ * Saves that pose, selects the entry script and resets the controller for its next mode. */
+void St17_place_player_for_entry_mode_2(StgRec *controller) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    Stg_spawn_linked_records(rec);
-    pl->pos.x = 0;
-    pl->pos.y = -0x5C1;
-    pl->pos.z = -0x100;
-    pl->fix.x = 0;
-    pl->fix.y = 0xFA3F0000;
-    pl->fix.z = -0x1000000;
-    pl->rot.x = pl->rot.z = 0;
-    pl->rot.y = 0x800;
-    pl->f00 |= 3;
-    pl->pos2 = pl->pos;
-    pl->fix2 = pl->fix;
-    pl->rot2 = pl->rot;
-    pl->f76 = 1;
-    pl->f74 = 0;
-    pl->fC0 = D_80122B48;
-    rec->f08 = 1;
-    rec->f09 = 0;
-    rec->state = 0;
-    rec->f0B = 0;
+    Stg_spawn_linked_records(controller);
+    player->pos.x = 0;
+    player->pos.y = -0x5C1;
+    player->pos.z = -0x100;
+    player->fix.x = 0;
+    player->fix.y = 0xFA3F0000;
+    player->fix.z = -0x1000000;
+    player->rot.x = player->rot.z = 0;
+    player->rot.y = 0x800;
+    player->f00 |= 3;
+    player->pos2 = player->pos;
+    player->fix2 = player->fix;
+    player->rot2 = player->rot;
+    player->f76 = 1;
+    player->f74 = 0;
+    player->fC0 = D_80122B48;
+    controller->f08 = 1;
+    controller->f09 = 0;
+    controller->state = 0;
+    controller->f0B = 0;
 }
 
-/* Puts the player at a fixed spot: calls Stg_spawn_linked_records, sets the player's pos, fixed pos and rot (rot.y 0x800) and bits 0-1 of f00, copies
- * them to pos2/fix2/rot2, sets f76 = 1, f74 = 0 and fC0 = D_80122B48. Resets the record to f08 = 1 with f09, state and f0B cleared.
- * Keeps func_ for the same reason as its twin func_80115274. */
-void func_801153D0(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Entry mode 3 spawns the linked records and starts the player at a fixed pose.
+ * Saves that pose, selects the entry script and resets the controller for its next mode. */
+void St17_place_player_for_entry_mode_3(StgRec *controller) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    Stg_spawn_linked_records(rec);
-    pl->pos.x = 0;
-    pl->pos.y = -0x5C1;
-    pl->pos.z = -0x100;
-    pl->fix.x = 0;
-    pl->fix.y = 0xFA3F0000;
-    pl->fix.z = -0x1000000;
-    pl->rot.x = pl->rot.z = 0;
-    pl->rot.y = 0x800;
-    pl->f00 |= 3;
-    pl->pos2 = pl->pos;
-    pl->fix2 = pl->fix;
-    pl->rot2 = pl->rot;
-    pl->f76 = 1;
-    pl->f74 = 0;
-    pl->fC0 = D_80122B48;
-    rec->f08 = 1;
-    rec->f09 = 0;
-    rec->state = 0;
-    rec->f0B = 0;
+    Stg_spawn_linked_records(controller);
+    player->pos.x = 0;
+    player->pos.y = -0x5C1;
+    player->pos.z = -0x100;
+    player->fix.x = 0;
+    player->fix.y = 0xFA3F0000;
+    player->fix.z = -0x1000000;
+    player->rot.x = player->rot.z = 0;
+    player->rot.y = 0x800;
+    player->f00 |= 3;
+    player->pos2 = player->pos;
+    player->fix2 = player->fix;
+    player->rot2 = player->rot;
+    player->f76 = 1;
+    player->f74 = 0;
+    player->fC0 = D_80122B48;
+    controller->f08 = 1;
+    controller->f09 = 0;
+    controller->state = 0;
+    controller->f0B = 0;
 }
