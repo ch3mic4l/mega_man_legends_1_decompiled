@@ -1064,23 +1064,25 @@ void func_80102158(StgRec *h) {
 
 void func_8003697C(void);
 
-/* State byte f05. 0: f05 = 1. 1: when D_80098A72 is 0: func_8003697C(), func_80042314(player), D_800A395C = 1, func_80039820(), f05++. 2: fills the block at D_800C3560..D_800C3571 (D_800C356C = 2, D_800C356E = 8, D_800C356F = 1, D_800C3560 = -0x100, D_800C3562 = -1, D_800C3564 = 0x80, D_800C356A = 0, D_800C356D = 0, D_800C3571 = 0xFF, D_800C3570 = 2), ORs mask 3 into player f00, calls func_8001DA8C(0x22E) and sets the record's f00 = 0. */
-void func_801021D8(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 state; /* narrow local kept: widening it to u32 changes 12 lines and shrinks the function from 328 to 308 B, to s32 changes 10 lines (324 B) */
+/* After the scene clears, resets the fog, player and camera, then requests
+ * Uptown entry 1 at (-256, -1, 128). Sets story flag 0x22E and releases
+ * the scene controller. */
+void Stg_finish_uptown_reload_scene(StgRec *scene) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    u8 state; /* to u32: 23 differing lines, 328 -> 308 B; to s32: 17 lines, 328 -> 324 B */
 
-    state = r->f05;
+    state = scene->f05;
     switch (state) {
     case 0:
-        r->f05 = state + 1;
+        scene->f05 = state + 1;
         break;
     case 1:
         if (D_80098A72 == 0) {
             func_8003697C();
-            func_80042314((u8 *)pl);
+            func_80042314((u8 *)player);
             D_800A395C = 1;
             func_80039820();
-            r->f05 = r->f05 + 1;
+            scene->f05 = scene->f05 + 1;
         }
         break;
     case 2:
@@ -1094,9 +1096,9 @@ void func_801021D8(StgRec *r) {
         D_800C356D = 0;
         *(u8 *)&D_800C3571 = 0xFF;
         D_800C3570 = 2;
-        pl->f00 |= 3;
+        player->f00 |= 3;
         func_8001DA8C(0x22E);
-        r->f00 = 0;
+        scene->f00 = 0;
         break;
     }
 }
