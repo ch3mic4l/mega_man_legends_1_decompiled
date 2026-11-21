@@ -40,3 +40,5 @@ St19_step_phase_05_cd_scene = 0x801117A8;
 St19_finish_cd_scene_and_request_entry = 0x801106C4;
 St19_actor_cue_09_set_linked_actor_states = 0x8011277C;
 St19_phase_00_cue_13_spawn_opposed_effects = 0x8011125C;
+St19_emit_kind_03_particles = 0x801100AC;
+St19_step_kind_03_particle_motion_and_fade = 0x80110220;

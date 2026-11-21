@@ -684,37 +684,36 @@ extern u16 D_801184B2[];
 extern u16 D_801184B4[];
 extern u8 D_801184B8[];
 
-/* When f0F (signed byte) is 1: every 8th value of f09 (mask 0x07 clear) takes a record from func_80031618 and, if it got one, fills it
- * (kind 3, f2/f3/f0C/f0F from this record's f02/f03/f0C/f0F, f0D = 1, f0E = 0x40, f1C and f20 from D_801184B0/D_801184B4 minus
- * rand() & 0x7F, f1E from D_801184B2, f14 = 0x3D48000E, f18 = 0x2E808080, f22 = 0x40, f23 = 0, f24 from D_801184B8). Then f09 += 1. */
-void func_801100AC(StgRec *r) {
-    StgFx *fx;
-    s8 i; /* narrow index: s32 changes 4 differing lines and shrinks the function from 340 to 336 bytes (the original sign-extends the byte) */
+/* Emits a kind-3 particle every eight ticks while the emitter is enabled.
+ * Uses the emitter variant to select its position and randomizes two axes. */
+void St19_emit_kind_03_particles(StgRec *emitter) {
+    StgFx *particle;
+    s8 variant; /* narrow index: s32 changes 4 differing lines and shrinks the function from 340 to 336 bytes (the original sign-extends the byte) */
 
-    if (*(s8 *)&r->f0F == 1) {
-        if (!(r->f09 & 7)) {
-            fx = (StgFx *)func_80031618();
-            if (fx != NULL) {
+    if (*(s8 *)&emitter->f0F == 1) {
+        if (!(emitter->f09 & 7)) {
+            particle = (StgFx *)func_80031618();
+            if (particle != NULL) {
                 /* f0C and f03 are read again below, not cached: caching either changes 4-8 lines and shrinks the function from 340 to 336 bytes */
-                i = r->f0C + r->f03 * 2;
-                fx->kind = 3;
-                fx->f2 = r->f02;
-                fx->f3 = r->f03;
-                fx->f0C = r->f0C;
-                fx->f0D = 1;
-                fx->f0E = 0x40;
-                fx->f0F = r->f0F;
-                fx->f1C = D_801184B0[i * 8] - (rand() & 0x7F);
-                fx->f20 = D_801184B4[i * 8] - (rand() & 0x7F);
-                fx->f1E = D_801184B2[i * 8];
-                fx->f14 = 0x3D48000E;
-                fx->f18 = 0x2E808080;
-                fx->f22 = 0x40;
-                fx->f23 = 0;
-                fx->f24 = (s8)D_801184B8[i * 16]; /* the cast stays: without it 2 lines differ and the function shrinks from 340 to 332 bytes */
+                variant = emitter->f0C + emitter->f03 * 2;
+                particle->kind = 3;
+                particle->f2 = emitter->f02;
+                particle->f3 = emitter->f03;
+                particle->f0C = emitter->f0C;
+                particle->f0D = 1;
+                particle->f0E = 0x40;
+                particle->f0F = emitter->f0F;
+                particle->f1C = D_801184B0[variant * 8] - (rand() & 0x7F);
+                particle->f20 = D_801184B4[variant * 8] - (rand() & 0x7F);
+                particle->f1E = D_801184B2[variant * 8];
+                particle->f14 = 0x3D48000E;
+                particle->f18 = 0x2E808080;
+                particle->f22 = 0x40;
+                particle->f23 = 0;
+                particle->f24 = (s8)D_801184B8[variant * 16]; /* the cast stays: without it 2 lines differ and the function shrinks from 340 to 332 bytes */
             }
         }
-        r->f09++;
+        emitter->f09++;
     }
 }
 
@@ -732,24 +731,23 @@ extern s8 D_801184BD[];
 extern s8 D_801184BE[];
 extern s8 D_801184BF[];
 
-/* When f0E (signed byte) is above 0, with i = f0C + f3 * 2 (a signed byte) and every table indexed [i * 16]: adds D_801184B9 + (D_801184BD & rand())
- * to f1C, subtracts D_801184BA + (D_801184BE & rand()) from f1E, adds D_801184BB + (D_801184BF & rand()) to f20, adds D_801184BC to f24,
- * subtracts 0x010101 from f18 and subtracts 1 from f0E. Otherwise calls func_80031988(record). */
-void func_80110220(StgRec *h) {
-    StgFx *fx = (StgFx *)h;
-    s8 i; /* narrow index: s32 changes 14 differing lines and shrinks the function from 352 to 348 bytes (the original sign-extends the byte) */
+/* Moves and dims a live kind-3 particle, then decrements its lifetime.
+ * Releases the record once that lifetime expires. */
+void St19_step_kind_03_particle_motion_and_fade(StgRec *header) {
+    StgFx *particle = (StgFx *)header;
+    s8 variant; /* narrow index: s32 changes 14 differing lines and shrinks the function from 352 to 348 bytes (the original sign-extends the byte) */
 
-    if (*(s8 *)&fx->f0E > 0) {
-        i = fx->f0C + fx->f3 * 2;
-        fx->f1C += D_801184B9[i * 16] + (D_801184BD[i * 16] & rand());
-        fx->f1E -= D_801184BA[i * 16] + (D_801184BE[i * 16] & rand());
-        fx->f20 += D_801184BB[i * 16] + (D_801184BF[i * 16] & rand());
-        fx->f24 += D_801184BC[i * 16]; /* f24, f18, f0E in this order: the other orders move the f18 load and the f0E store */
-        fx->f18 += 0xFFFEFEFF;
-        fx->f0E--;
+    if (*(s8 *)&particle->f0E > 0) {
+        variant = particle->f0C + particle->f3 * 2;
+        particle->f1C += D_801184B9[variant * 16] + (D_801184BD[variant * 16] & rand());
+        particle->f1E -= D_801184BA[variant * 16] + (D_801184BE[variant * 16] & rand());
+        particle->f20 += D_801184BB[variant * 16] + (D_801184BF[variant * 16] & rand());
+        particle->f24 += D_801184BC[variant * 16]; /* f24, f18, f0E in this order: the other orders move the f18 load and the f0E store */
+        particle->f18 += 0xFFFEFEFF;
+        particle->f0E--;
         return;
     }
-    func_80031988((u8 *)h);
+    func_80031988((u8 *)header);
 }
 
 /* Calls func_80031988(record). */
