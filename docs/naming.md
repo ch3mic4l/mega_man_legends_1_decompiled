@@ -4318,6 +4318,8 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st1a 0x80129648` | `MainGate_wait_for_panel_motion` | func | Behaviour (m7-stgsingle7 r1). Linked D_80138D94[1] counts down until the low halfword at +0x28 is zero and selects the motion phase. |
 | `st19 0x801080C0` | `St19_steer_actor_toward_waypoint` | func | Behaviour (m7-stgsingle7 r1). Linked D_80117ECC[3], dispatched by func_80107DD4. Heads toward f364/f366 and advances once close to the target, close to the player or signaled by the movement status. |
 | `st19 0x80108270` | `St19_step_actor_ground_countdown` | func | Behaviour (m7-stgsingle7 r1). Linked D_80117ECC[4], dispatched by func_80107DD4. Moves along the ground until the timer expires, the status word is set or the player is close. |
+| `st15 0x801008BC` | `St15_step_timed_epilogue_transitions` | func | Behaviour (m7-stgsingle7 r1). Linked cue 0x0B in D_80102A78, callback at 0x80102ACC. Switches the title records at two transition boundaries and advances the scene after the last transition. |
+| `st15 0x80100B34` | `St15_step_epilogue_exit` | func | Behaviour (m7-stgsingle7 r1). Main D_80089024[0x4A] at 0x8008914C passes the scene record to this callback. func_80100264 selects mode 0x4A. The callback queues the CD request, starts the title transition and installs func_80013420. |
 
 ## Per-task naming notes
 

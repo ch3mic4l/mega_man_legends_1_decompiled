@@ -28,3 +28,5 @@ St15_step_clip_00_bobbing_actor = 0x80101E80; // type:func
 Stg_anim_run = 0x80102080; // type:func
 Stg_anim_update = 0x80102158; // type:func
 Stg_anim_advance = 0x801023B4; // type:func
+St15_step_timed_epilogue_transitions = 0x801008BC; // type:func
+St15_step_epilogue_exit = 0x80100B34; // type:func
