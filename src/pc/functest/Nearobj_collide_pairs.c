@@ -7,7 +7,7 @@
  * Wrappers forward outside this fixture. No claim about initial retail residue. */
 #include "fullmem.h"
 #include "ps1ptr.h"
-void func_8003450C(void);
+void Nearobj_collide_pairs(void);
 void __real_Nearobj_pick_screen_centre(void);
 u32 __real_Nearobj_pick_nearest(u8 *);
 void __real_Nearobj_pair_collide(u32 *,u32 *,s16 *);
@@ -48,7 +48,7 @@ void Nearobj_pair_collide(u32 *i,u32 *j,s16 *keep) {
     if(move_mode && cursor==0) {++*i;++*j;}
     ++cursor;
 }
-void functest_func_8003450C(void) {
+void functest_Nearobj_collide_pairs(void) {
     unsigned n,mask,mode,k,mutant=0;
     fm_save(&saved);fm_pattern();
     for(n=0;n<=8;++n)for(mask=0;mask<4;++mask)for(mode=0;mode<2;++mode) {
@@ -72,12 +72,12 @@ void functest_func_8003450C(void) {
         }
         fm_save(&initial);fm_copy(&want,&initial);
         active=1;ft_scene_vsync=sync_hook;
-        func_8003450C();active=0;ft_scene_vsync=NULL;
+        Nearobj_collide_pairs();active=0;ft_scene_vsync=NULL;
         w32(want.ram,0x97D08,0x12345678);w32(want.ram,0x988E0,0);
         if(n>=2) {w32(want.ram,0xD9BF4,9);w32(want.ram,0xD9BF8,25);}
         FT_CHECK(step==(n<2?3u:5u));FT_CHECK(cursor==np);check_image();
     }
     FT_CHECK(mutant>0);fm_copy(&control,&got);
     {unsigned runs=0;FT_CHECK(fm_far_controls(&want,&got,&control,&runs)==2 && runs==2);}
-    FT_CHECK(fm_cmp("func_8003450C","C",&want,&got)==0);fm_load(&saved);
+    FT_CHECK(fm_cmp("Nearobj_collide_pairs","C",&want,&got)==0);fm_load(&saved);
 }

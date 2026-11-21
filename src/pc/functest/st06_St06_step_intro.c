@@ -8,7 +8,7 @@
 #include "ovl/st06_decls.h"
 #include <stdint.h>
 #include <string.h>
-void st06__func_80103438(StgRec *);
+void st06__St06_step_intro(StgRec *);
 extern u8 D_80123908[], D_8012391C[];
 #define REC 0x1e0000
 static int calls[16], count, condition, flag, mutate;
@@ -37,7 +37,7 @@ static void check_calls(const int *expected, int n) {
     FT_CHECK(count == n);
     if (count == n) FT_CHECK(memcmp(calls, expected, n * sizeof(int)) == 0);
 }
-void functest_st06_func_80103438(void) {
+void functest_st06_St06_step_intro(void) {
     static const int e0[]={FTG_ST06_338C};
     static const int e1[]={FTG_42238,FTG_EAE8,FTG_EAE8,FTG_ENQ4ID};
     static const int e2[]={FTG_1D878,FTG_5D7C0};
@@ -61,7 +61,7 @@ void functest_st06_func_80103438(void) {
         memset(r,0,0x100); memset(p,0,sizeof *p); r->f00=0x7f; r->f04=state; r->f08=0; r->state=1; p->f00=3; p->f09=9; p->f76=7; p->f448=5;
         *(u32 *)((u8 *)r+0xc)=31; /* PS1-layout */
         D_80098A72=0; D_80098788=0; D_80098A58=mode?0x08000000:0; D_800A395C=0; condition=mode; flag=0; count=0;
-        st06__func_80103438(r);
+        st06__St06_step_intro(r);
         switch(state) {
         case 0: check_calls(e0,1); FT_CHECK(r->f04==1); break;
         case 1: if(mode) { check_calls(e1,4); FT_CHECK(r->f04==2 && p->f09==0 && p->f448==0 && p->kind==3); } else { FT_CHECK(count==1 && r->f04==1); } break;
@@ -79,19 +79,19 @@ void functest_st06_func_80103438(void) {
         r->f08=(mode==0)?0xff:0; r->state=(mode==1)?0:1;
         *(u32 *)((u8 *)r+0xc)=0xffffffffu; /* PS1-layout */
         condition=1; flag=1; D_80098A72=(mode==2 || mode==3); D_80098788=(mode==4); count=0;
-        st06__func_80103438(r);
+        st06__St06_step_intro(r);
         if (mode==0) { FT_CHECK(count==0 && r->f04==5); }
         if (mode==1 || mode==2) { check_calls(e4b,4); FT_CHECK(r->f04==4); }
         if (mode==3 || mode==4) { FT_CHECK(count==0 && r->f04==5); }
         if (mode==5) { FT_CHECK(count==0 && *(u32 *)((u8 *)r+0xc /* PS1-layout: four-byte counter */)==0 && r->f04==3); }
     }
     memset(r,0,0x100); r->f04=5; D_80098A72=0; D_80098788=0; flag=1; count=0;
-    st06__func_80103438(r); FT_CHECK(count==2 && calls[0]==FTG_39820 && calls[1]==1000 && r->f04==6);
+    st06__St06_step_intro(r); FT_CHECK(count==2 && calls[0]==FTG_39820 && calls[1]==1000 && r->f04==6);
     /* The assembly reloads f04 after both calls. */
     memset(r,0,0x100); r->f04=0; count=0; mutate=1;
-    st06__func_80103438(r); FT_CHECK(r->f04==10);
+    st06__St06_step_intro(r); FT_CHECK(r->f04==10);
     r->f04=2; condition=1; count=0;
-    st06__func_80103438(r); FT_CHECK(r->f04==10); mutate=0;
+    st06__St06_step_intro(r); FT_CHECK(r->f04==10); mutate=0;
     ft_gen_hook=old; ft_hook_Sce_flag_test=oldflag; ft_st1a_wrap=oldwrap; memcpy(r,saved,sizeof saved); memcpy(p,player_saved,sizeof player_saved);
     ft_hook_cd_ready=oldready;
     ft_st06_event_wrap=oldevent;

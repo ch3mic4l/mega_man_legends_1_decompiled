@@ -1210,7 +1210,7 @@ flags 0x604, 0x10, City Hall and scene 0x1A. Mine explosion reach and homing or 
 ### The woods boss's second phase: the locked shot homes, the same on Redux (P22, m7-pcplay25)
 
 **The target words, PC and Redux.** The lock is the near-object table (`src/main/nearobj_table.c`, `game_8003545C.c`). A shot
-fired with a lock row takes a slot (`func_80035724` -> `Nearobj_slot_take`): bit 31-k of `D_80098798`, the shot's PS1 address in
+fired with a lock row takes a slot (`Player_start_hit_effect` -> `Nearobj_slot_take`): bit 31-k of `D_80098798`, the shot's PS1 address in
 `D_800BE478[k]`, the same bit in the target's mask word (the Servbot's +0x340, the word after its hit word +0x33C), byte +3 =
 0x80. Every frame the Servbot registers its hit sphere (`func_800341BC` at the end of `text_80103168.c`'s frame) and, for each
 slot bit in its mask, copies that sphere's centre into the slot's shot at +0xBC (x, y) / +0xC0 (z). The shot's step

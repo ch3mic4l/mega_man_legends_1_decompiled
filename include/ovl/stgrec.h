@@ -1283,7 +1283,7 @@ typedef struct {
 } StgFx;
 STATIC_ASSERT(sizeof(StgFx) == 0x48, stgfx_end); /* the slot size of the pool func_80031618 hands out */
 
-/* The 0x24-byte pool record that func_800316BC hands out (16 slots; not the 0x48-byte StgFx pool), as the spawners that fill it see the word at 0x1C: the
+/* The 0x24-byte pool record that Pool_take_classC0_object hands out (16 slots; not the 0x48-byte StgFx pool), as the spawners that fill it see the word at 0x1C: the
  * address of a HED node (func_8003AC24's result) (PS1-layout, 0x24 bytes). */
 typedef struct {
     u8 kind;       /* 0x00 */
@@ -1325,6 +1325,6 @@ typedef void StgFnRec3(StgRec *, StgRec *, StgRec *);
 /* Main's allocator of effect records (src/main/game_8001F23C.c defines it as returning u8 *): cast the result to StgFx *. */
 u8 *func_80031618(void);
 /* The same allocator's other entry (takes the first free slot of a 16-slot pool of 0x24-byte records; src/main/game_8001F23C.c). */
-u8 *func_800316BC(void);
+u8 *Pool_take_classC0_object(void);
 
 #endif /* OVL_STGREC_H */

@@ -7682,6 +7682,60 @@ Named `Load_screen_bands_close` at 0x80019210 from entry 5 of D_800821BC and the
 
 - `func_80031A4C` → `Pool_defer_classE0_free` (proposed). Records the slot's bit in the pending word for the class 0xE0 pool at D_800BF118, masks it by in-use bits and clears the active byte. func_8002EE90 and stage overlays share the entry. The existing native fixture covers every slot.
 
+## m7-mainname3 r1
+
+106 main functions named, 23,708 B. 4 data symbols named. Evidence for each applied name is in [naming.md](naming.md#names).
+
+- Documented the two game-over steps, the jump-landing action and the special-weapon debug step.
+  The existing sound calls, contact record accesses and debug table signatures keep those functions on their address names.
+- A camera naming trial was reverted after branchclash found overlaps in `src/main/game_80037534.c`.
+- Kept the clip type 3 and type 5 names as proposals pending the D7 pointer and signed-division rulings.
+  The save-restore byte layout and weapon request widths remain separate layout work.
+
+## m7-fnname1 r1
+
+- Named 58 FUNCTIONAL functions (92,672 B), largest first, in files no open lane branch changes. Every twin, functest, wrap and
+  configure_pc.py entry follows the new name. Each name's source is its row in docs/naming.md.
+  The functest label `st05_near_obj_register` became `st05_Stg_near_obj_register`, and its CARRIED row went away.
+- Families got one name per copy: `Stg_watch_update` (7 overlays) and `Stg_spawn_pass` (6 overlays, plus st09 `Stg_spawn_pass_class21`).
+- Proposals left (their rename would reach a file another lane claims or changes):
+  main `func_80053B40` `Moji_update_windows`, `func_8003450C` `Nearobj_collide_pairs`,
+  `func_80049C54` `Map_move_probe`, `func_80048EA4` `Map_height_probe`, `func_8002EE90` `Actor_pools_apply_flags`,
+  `func_80029C18` `Billboard_draw`, `func_80037FB4` `Camera_view_build`, `func_80047354` `Effect_scale_start`,
+  `func_8002EA50` `Spawn_list_create`, `func_8002D50C` `Effect_draw_queued` (include/stgmodel.h clashes with master),
+  `func_8003AD14` (reaches game_8001F23C.c; no name proposed), and the st0e / st13 / st14 family `func_80109DEC` / `func_80105A5C` / `func_80101F2C` `Stg_entry_object_setup`.
+- Kept on their address names, the behaviour not pinned down enough for an honest name: main `func_8002626C` (no caller),
+  `func_80023144`, `func_80060618`, `func_80027F78`; st00 `func_80106B10` and its door family;
+  st06 `func_80105D20`; st1d `func_80100920`; st14 `func_8010CDB0`.
+
+## m7-fnname1fix r1
+
+Placeholder parameters and locals left in fnname1's bodies, renamed (identifiers only, PS1 bytes unchanged):
+- main `Map_view_draw_cells` `a`/`b`/`c`/`d` -> `pos`/`size`/`first_cell`/`frame` (the callers' `pos`, `size`, `delta`, `frame`;
+  `c` is the window's first cell in the map, so `first_cell`).
+- main `Mesh_draw_indexed_colours`, `Mesh_draw_sequential_colours` `w30`/`w2C` -> `colour_table`/`shade` (the colour words and the
+  shade word the comments verify; the record fields `StgModelRec.w2C`/`w30` keep their offset names); `Mesh_draw_colour_attributes`
+  `w30` -> `attr_table`.
+- main `Map_draw_tiles` `s`/`c`/`a` -> `yaw_sin`/`yaw_cos`/`term` (`term` is reused: pitch scale, half-width, skip window base);
+  `Model_split_quad` `a` -> `prim`; `Model_draw_jointed_block` `a`..`d` -> `va`..`vd` (vertex indices); `Hud_step` `a` -> `offset`.
+- Left as they are (register-named transcriptions of handwritten asm, no role yet pinned down): `Map_part_slope_height`
+  (`t0`..`t7`, `a2`, `a3`), `Nearobj_pair_collide` (`a0`, `a1`, `t1`..`t5`), `Contact_test_object` / `Contact_push_out`
+  (`v1`, `v2`), `Map_edge_move` (`s0`, `s2`, the probe results its comment names; `e`, the per-axis distances to the edges, is kept), the `Stg_watch_update` family (`s0`, `s1`, `v0`..`v3`).
+
+## m7-fnname1fix2 r1
+
+The placeholders m7-fnname1fix left (its review's findings 1-5), renamed (identifiers and comments only, PS1 bytes unchanged):
+- main `Contact_test_object` `v1`/`v2`/`arg` -> `object_pos`/`object_prev`/`part_index` and `Contact_push_out` `v1` -> `object_pos`
+  (the names its sibling `Contact_move_target` gives the same `func_800536B0` outputs); the shared declarations and the functest wraps follow.
+- main `Map_edge_move` `s2`/`s0`/`w` -> `probe_x`/`probe_z`/`probe_y` (the three axis probes its comment names) and `e` -> `edge_delta`
+  there and in `Map_edge_move_nearer`; `Map_part_slope_height` `t0`/`t3`/`t4`/`t5` -> `x_lo`/`x_hi`/`z_lo`/`z_hi` (box[0..3]) and
+  `t7` -> `marker` (the byte stored to scratchpad 0xFE; also in the RAMP macro). The register names in the FUNCTIONAL residue notes stay.
+- main `Nearobj_pair_collide` `a0`/`a1`/`b0`/`b1` -> `first_start`/`first_end`/`second_start`/`second_end`, the walk weights
+  `t5`/`t1` -> `first_start_weight`/`first_end_weight` and `t4`/`t3` -> `second_start_weight`/`second_end_weight` (the comment keeps
+  the note that the second half uses the second walk's weights for the first record's points).
+- `Stg_watch_update` (st00, st09, st0e, st13, st14, st1a, st1d alike) `e` -> `entry_addr`, `s0`/`s1` -> `code`/`slot` (the cursors over the
+  byte pairs), `v0`..`v3` -> `pad_word_20`/`pad_word_40`/`pad_word_60`/`pad_word_e0` (the pad word of each object class, copied at the end).
+- main `Map_draw_tiles` `w0`/`w1`/`r0`/`r1` -> `x_lo`/`x_hi`/`z_lo`/`z_hi` (the clamped scan bounds).
 ## m7-mainname4 r1
 
 ### `game_80014AC0.c`
@@ -7947,6 +8001,35 @@ Lane1's m7-mainname4 r1 identified takeoff rows 0x04, 0x0D, 0x0F and 0x11 by the
   Functest files, labels and symbols follow; ruling records (`docs/lane-rules-functions.md`, `docs/ruling-candidates.md`) and the
   `docs/hard*.md` logs keep the address names.
 - Left: shl_06 `func_800D8854` and shl_0a `func_800D8A88`, which swfix's m7-fnname2 claims and names.
+
+## m7-fnname2 r1
+
+fnname1fix2's backlog of placeholders in fnname1's bodies, renamed (identifiers and comments only, PS1 bytes unchanged):
+- main `Nearobj_pair_collide`: `fa`/`fb` -> `first_flags`/`second_flags` (the flag halfwords), `sa`/`sb` -> `first_radius`/`second_radius`
+  (their low 9 bits), `ma`/`mb` -> `first_merge`/`second_merge` (bits 10..9), `stepA`/`stepB` -> `first_step`/`second_step`, `gi`/`gj` ->
+  `first_gword`/`second_gword` (the `D_800A32E0[]` words the comment calls G words), `h` -> `hit_pos` (the halfwords stored at +8).
+- main `Map_part_slope_height`: `a2`/`a3` -> `from_h`/`to_h` (box[4], box[5], the slope's two end heights), `t2` -> `height` (the result),
+  `h` -> `rise`, `q` -> `span` (also in the RAMP macro). The register names in the FUNCTIONAL residue note stay.
+- main `Map_edge_move_nearer`: its comment now uses the parameter names `pos`, `pos2`, `flags`.
+- main `Contact_test_object`: `o`/`t` -> `object_rec`/`target_rec`, `m` -> `rot_matrix`, `r` -> `result`, `y` -> `new_height`, `h` -> `height`;
+  `include/actorhit.h` gives `func_800536B0` and `Contact_carry_position` the parameter names their callers use (`object_pos`, `object_prev`,
+  `part_index`, `cur`, `sav`); the functests `Contact_test_object.c` / `Contact_push_out.c` say `object_pos` / `object_prev` for `v1` / `v2`.
+- main `Map_draw_tiles`: `q0`/`q1` -> `yaw_minus`/`yaw_plus` (yaw -/+ 0x100), `sa`/`sb`/`ca`/`cb` -> `sin_minus`/`sin_plus`/`cos_minus`/`cos_plus`.
+- Not done: the `Stg_watch_update` family's `w`/`o` (five of its seven files are changed on the lane4 / lane6 branches).
+
+FUNCTIONAL functions named (rows in docs/naming.md marked `m7-fnname2 r1`; the earlier proposal rows now say "applied by m7-fnname2 r1"):
+- main `func_8004441C` -> `Stage_fade_step`, `func_8001246C` -> `Debug_draw_crash_screen`, `func_80046B34` -> `Stage_pickup_spray`,
+  `func_80047354` -> `Effect_scale_start`, `func_80035724` -> `Player_start_hit_effect`, `func_8003450C` -> `Nearobj_collide_pairs`,
+  `func_80063C30` -> `Player_step_request`, `func_8003606C` -> `Actor_pools_update_distances`, `func_80012BC4` -> `Thread_init_slots`,
+  `func_800133D8` -> `Boot_start_title_task`; st06 `func_80103438` -> `St06_step_intro`; shl_06 `func_800D8854` ->
+  `Shl06_initialize_spread_shots`; shl_0a `func_800D8A88` -> `Shl_update_ballistic_shell` (locals `header`, `shell`).
+- Left as proposals (the rename reaches files other lane branches change or claim): main `func_80033F04` `Math_steer_direction` (new row),
+  and the existing proposals `func_80031AA4` `Pool_flush_pending_frees`, `func_80031F84` `Bearing_turn_quadrant`, `func_800316BC`
+  `Pool_take_classC0_object`, `func_80031734` `Pool_take_classE0_object`, `func_80031D5C` `Bearing_step_toward_angle` (overlay callers),
+  main `func_80037440` (its references overlap the decomp branch's hunks in `game_8003BE40.c`).
+- Kept on address names (what they do is in their comments; which scene or actor is not known): st06 `func_80105D20`, st17 `func_8010702C`,
+  the st09 / st1d actor set-up pair `func_80107334` / `func_80107AF0`, st09 `func_80105870` (proposal `Stg09_actor_init_a` kept as it is),
+  main `func_8002C794` (queues a record for `func_8002CB18`, like `func_8002CA10`).
 ## m7-stgsingle2 r1
 
 Named 177 single-copy stage functions covering 42,188 PS1 bytes: st1e 34 (4,876 B),
@@ -8008,6 +8091,27 @@ Each applied name and proposal has evidence in [naming.md](naming.md#names).
   #18: an identifier-only re-rename of an already-named global inside a FAKEMATCH body, PS1 bytes unchanged, the function stays
   FAKEMATCH). `tools/fakematch.py` accepts it because `config/symbols.us.ovl.support.txt` holds 0x801DC268 under the old name
   before the `[sym]` commit and under the new one after it.
+
+## m7-fnname2fix r1
+
+The fix round for m7-fnname2's review: its file-level skips rechecked under the section rule (`tools/branchclash.py`; identifiers and
+comments only, PS1 bytes unchanged):
+- `Stg_watch_update` (st00, st09, st0e, st13, st14, st1a, st1d, one `[sym]` commit per unit) `w` -> `watch_fields` (the record's words
+  +0x14 / +0x18 and its key byte +0x1C) and `o` -> `object` (the object `func_80036294` returns for a byte-pair code). No open branch
+  changes these definitions.
+- Applied: main `func_800316BC` -> `Pool_take_classC0_object` and `func_80033F04` -> `Math_steer_direction` (their sections overlap no
+  open branch's hunks).
+- Still proposals: `func_80031AA4` `Pool_flush_pending_frees` (lane6 changes the `Stg_near_actor_step` copies in 18 overlays),
+  `func_80031734` `Pool_take_classE0_object` (farmhits changes st08 `Stg_step_score_round` / `func_80101798` in `text.c`),
+  `func_80031D5C` `Bearing_step_toward_angle` (lane6 changes the `Stg_near_face_skip_turn_back` / `Stg_near_mode*` copies in 18 overlays and the
+  declaration blocks of 53 more overlay files; farmhits st03 `func_8010CD68`), `func_80031F84` `Bearing_turn_quadrant` (no overlap,
+  but the rename reaches the MATCHING st10 `func_801020E0` and st13 `func_8010CAD4`, whose existing devices devicelint then reports (D16, D7),
+  and two st1d declarations that differ from main's (XDECL); fixing those is outside a rename).
+- Stage families fnname2 left for file-level reasons: only st09 `func_8010F8E8` / st13 `func_8011043C` / st1a `func_8010FB10` overlaps
+  (lane6, `include/ovl/st1a_decls.h`). The others overlap nothing, but none has an honest name yet (the comments say the object or actor
+  is not identified), so they keep their address names: st14 `func_80101F2C` (x3), st09 `func_8010A13C` (x5), st0c `func_80109974` (x8),
+  `func_801084C8` (x4), `func_801083C4` (x4), st09 `func_8010BED8` / st0e `func_80103710` (x5), st09 `func_8010DB84` (x3), st09
+  `func_80109C94` (x2), st0e `func_80100BAC` (x2).
 ## m7-fnname1 r1
 
 - Named 58 FUNCTIONAL functions (92,672 B), largest first, in files no open lane branch changes. Every twin, functest, wrap and

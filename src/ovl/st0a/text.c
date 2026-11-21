@@ -126,13 +126,13 @@ void func_80100584(StgRec *r) {}
 void func_8001DF10(void *);
 s32 Sce_flag_test(u32 arg0);
 void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
-u8 *func_800316BC(void);
+u8 *Pool_take_classC0_object(void);
 extern u8 D_80114EB8[];
 
-/* Switch on the byte f04. State 0: if Sce_flag_test(0x26) is 0, func_8001DF10(D_80114EB8), then a record from func_800316BC
+/* Switch on the byte f04. State 0: if Sce_flag_test(0x26) is 0, func_8001DF10(D_80114EB8), then a record from Pool_take_classC0_object
  * (when not NULL: bytes +0 = 1, +2 = 0xD, +4 = 0, +3 = 0) and f04 = 1; otherwise f04 = 0xFF. State 1: when scene flag 0x26 is
  * set, func_8001DDE4(0x14), func_8001E460(1, 1, 1), f04 = 2. State 2: when scene flag 0x10 is set, func_8001DDE4(0x15),
- * func_8001E460(1, 0, 0), f04 = 3. State 3: a record from func_800316BC as in state 0 but with byte +3 = 1, then f04 = 0xFF. */
+ * func_8001E460(1, 0, 0), f04 = 3. State 3: a record from Pool_take_classC0_object as in state 0 but with byte +3 = 1, then f04 = 0xFF. */
 void func_8010058C(StgRec *r) {
     u8 *rec;
 
@@ -140,7 +140,7 @@ void func_8010058C(StgRec *r) {
     case 0:
         if (Sce_flag_test(0x26) == 0) {
             func_8001DF10(D_80114EB8);
-            rec = func_800316BC();
+            rec = Pool_take_classC0_object();
             if (rec != NULL) {
                 rec[0] = 1;
                 rec[2] = 0xD;
@@ -167,7 +167,7 @@ void func_8010058C(StgRec *r) {
         }
         break;
     case 3:
-        rec = func_800316BC();
+        rec = Pool_take_classC0_object();
         if (rec != NULL) {
             rec[0] = 1;
             rec[2] = 0xD;

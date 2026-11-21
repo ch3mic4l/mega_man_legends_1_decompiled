@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, request bytes and values derived by hand from the asm. */
-/* Coverage of `func_80063C30` (src/main/game_80063BA8.c, FUNCTIONAL: its body matches with the D1 amendment of 2026-11-19, but the extent of D_8008DD54
+/* Coverage of `Player_step_request` (src/main/game_80063BA8.c, FUNCTIONAL: its body matches with the D1 amendment of 2026-11-19, but the extent of D_8008DD54
  * under its u8 index is unproven, so the PC body reads the table word through the RAM image; m7-ubfree2fix r1). It steps the two-phase request in the block at D_800987B0 (+0 active, +1 flags, +2 phase, +4/+5 the arguments of func_80053A08) on the first player's record:
  *   - active byte 0 (a signed lb): nothing happens; phase (a signed lb) 0 / 1 / 2 / 3 select the four steps, any other value does nothing;
  *   - phase 0: record +9 = 0x10, +0xA = 0, +0x184 = 0 (a word), +0x44D = 0, phase = 1, func_80053A08(+4, +5), then +0x449 = 1 when flag 0x10;
@@ -7,7 +7,7 @@
  *   - phase 1 / 3: bit 1 of record +0 is cleared when flag 1 else set; Moji_work_stop_all when record +9 is 0xB or 0xC; while D_80098A58 & D_8008DD54[+4] holds the request off
  *     nothing more happens (the active byte stays); otherwise phase 1 sets bit 1 again unless flag 4, adds 1 to +0xA when +9 == 0x10 unless flag 8, clears +0x449 on flag 0x10;
  *     phase 3 sets bit 1; both clear the active byte.
- * The model is func_80063C30.s transcribed in its order (registers named as the asm names them) over a copy of the touched RAM; the two callees are recording doubles (the generic
+ * The model is Player_step_request.s transcribed in its order (registers named as the asm names them) over a copy of the touched RAM; the two callees are recording doubles (the generic
  * hook), so the run also checks the call log (callee, arguments, order). Literal rows give the values hand-derived from the asm; a sweep of 12288 generated states compares
  * the whole touched RAM and the call log against the model; flawed models must be told apart from the C by the same sweep. */
 #include "functest.h"
@@ -21,7 +21,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_80063C30(void);
+void Player_step_request(void);
 
 #define Q 0x000987B0u   /* D_800987B0, the request record (16 bytes taken) */
 #define PL 0x000B51B0u  /* D_800B51B0, the first player's record */
@@ -105,7 +105,7 @@ static void mcall(Log *lg, int kind, u32 a, u32 b) {
     lg->n++;
 }
 
-/* func_80063C30.s, in its order. s1 = D_800987B0, s0 = the player record */
+/* Player_step_request.s, in its order. s1 = D_800987B0, s0 = the player record */
 static void model(Img *im, Log *lg) {
     u8 *s1 = im->q, *s0 = im->pl;
     s32 a0, v0, v1;
@@ -212,7 +212,7 @@ L_p3:
 static void run_c(const Img *in, Img *out, Log *lg) {
     put(in);
     clog.n = 0;
-    func_80063C30();
+    Player_step_request();
     take(out);
     *lg = clog;
 }
@@ -412,7 +412,7 @@ static void one_state(u32 i, u32 pi, u32 fl, u32 fi, u32 hold, u32 ai) {
     flaw = F_NONE;
 }
 
-void functest_func_80063C30(void) {
+void functest_Player_step_request(void) {
     static Img saved;
     u32 i, pi, fl, fi, hold, ai;
     int f;

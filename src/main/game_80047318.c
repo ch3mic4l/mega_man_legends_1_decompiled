@@ -18,7 +18,7 @@ void Effect_88_dispatch(u8 *effect) {
     PS1_FN(ObjFn, D_8008A708[effect[8]])(effect); /* PS1-layout: the byte 8 of the record */
 }
 
-/* Effect_start_scale (proposed). Initializes the effect record from its kind and mode bytes.
+/* Initializes the effect record from its kind and mode bytes.
  * Sets motion, color, matrix and scale, with optional spray or child spawns;
  * advances state and emits the distance-gated sound when appropriate. */
 #ifdef NON_MATCHING
@@ -26,7 +26,7 @@ void Effect_88_dispatch(u8 *effect) {
 /* FUNCTIONAL: initializes the scale effect or its special spray variant. 71 differing lines (score 3948), 868 / 848 B: gcc
  * cross-jumps the identical tails of cases 4/5/6 and of the 0x80 arm, which the original keeps apart, and the child position
  * goes through an eight-byte stack temporary (parent and child records may overlap; docs/hard-m7-cgen1g.md).
- * Equivalence test: src/pc/functest/func_80047354.c. */
+ * Equivalence test: src/pc/functest/Effect_scale_start.c. */
 void Effect_scale_spray_init(u8 *rec);
 void StgFx_spray(void *pos, u32 count, u32 odds, u32 row);
 void func_8002F9C4(u8 *rec, u8 *mode);
@@ -38,7 +38,7 @@ s32 func_8001A050(s32 id, StgPos *pos);
 extern s16 D_800B51C4[];
 /* PS1-layout: 0x48-byte effect records, state bytes +0..C, matrix +18,
  * position +38, scale +3E, colour +40 and velocity halfwords +44/+46. */
-void func_80047354(u8 *rec) {
+void Effect_scale_start(u8 *rec) {
     s32 mode, entry;
     /* PS1-layout: effect record: state bytes +0..C; matrix +18..37, position +38..3D, scale +3E, color +40, velocity +44/+46; radial base +1C..21, angles +28, counters +38. */
     if (rec[3] == 0xFF) {
@@ -158,7 +158,7 @@ void func_80047354(u8 *rec) {
     if ((s8)rec[0xC] != 0) func_8001A050(0xA1, (StgPos *)(rec + 0x38));
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_80047354);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", Effect_scale_start);
 #endif
 
 extern u32 D_8008A718[]; /* per record byte, PS1 code address of its handler */

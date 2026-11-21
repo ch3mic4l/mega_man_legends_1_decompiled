@@ -2236,9 +2236,9 @@ void func_8010FEC4(StgRec *proj) {
     s32 speed_max;
     s32 turn_a;
     s32 turn_b;
-    u16 hx;
-    u16 hy;
-    u16 hz;
+    u32 hx;
+    u32 hy;
+    u32 hz;
 
     hit = func_80037694((u8 *)proj, D_8011BFAE[proj->f03 * 0x2C]);
     if (hit != 0) {
@@ -2257,7 +2257,7 @@ void func_8010FEC4(StgRec *proj) {
     *(StgPos *)((u8 *)proj + 0xDC) = *(StgPos *)((u8 *)proj + 0xD4); /* PS1-layout */
     *(StgPos *)((u8 *)proj + 0xD4) = proj->pos; /* PS1-layout */
     if (proj->f0B-- != 0) {
-        to_target[0] = PS1_P(StgPos, proj->fB8)->x - proj->pos.x;
+        to_target[0] = PS1_P(StgPos, proj->fB8)->x - proj->pos.x; /* fB8 read 3 times: one cached local gives 31 differing lines, 1144 -> 1128 B (formlint) */
         to_target[1] = PS1_P(StgPos, proj->fB8)->y - proj->pos.y;
         to_target[2] = PS1_P(StgPos, proj->fB8)->z - proj->pos.z;
         if ((u32)(to_target[0] + 0x687E) > 0xD0FC || (u32)(to_target[1] + 0x687E) > 0xD0FC || (u32)(to_target[2] + 0x687E) > 0xD0FC) {
@@ -2265,13 +2265,13 @@ void func_8010FEC4(StgRec *proj) {
             to_target[1] >>= 2;
             to_target[2] >>= 2;
         }
-        PS1_RESIDUE(dir.pad); /* VectorNormalS writes vx/vy/vz only; func_80033F04 may copy the whole vector */
+        PS1_RESIDUE(dir.pad); /* VectorNormalS writes vx/vy/vz only; Math_steer_direction may copy the whole vector */
         VectorNormalS((VECTOR *)to_target, &dir);
         turn_a = *(s32 *)(D_8011BF94 + proj->f03 * 0x2C);
         turn_b = *(s32 *)(D_8011BF98 + proj->f03 * 0x2C);
-        func_80033F04(&heading, &dir, (SVECTOR *)((u8 *)proj + 0xCC), turn_a, turn_b); /* PS1-layout */
+        Math_steer_direction(&heading, &dir, (SVECTOR *)((u8 *)proj + 0xCC), turn_a, turn_b); /* PS1-layout */
         *(SVECTOR *)((u8 *)proj + 0xCC) = heading; /* PS1-layout */
-        speed = proj->f6E;
+        speed = proj->f6E; /* f6E read again below: one cached local gives 18 differing lines, 1144 -> 1140 B (formlint) */
         proj->f44 = (heading.vx * speed) >> 4;
         proj->f46 = (heading.vy * speed) >> 4;
         proj->f48 = (heading.vz * speed) >> 4;
@@ -2699,7 +2699,7 @@ PS1_LAYOUT(StgTrail, 0x104);
  * func_8001A050(0xF2, &pos) and return. Otherwise saves fix and pos to fix2 and pos2. When the
  * signed byte f0C is >= 0, copies pos to the halfwords at +0x90..+0x94 and fills all six trail
  * entries at 0xD4 with pos, then returns. Else decrements f0B: at 0 calls func_800318D8; else calls
- * func_80033F04(&dir, func_8011134C's result, the vector at +0xA4, 0x32, 0x0FFFB10B), stores dir at
+ * Math_steer_direction(&dir, func_8011134C's result, the vector at +0xA4, 0x32, 0x0FFFB10B), stores dir at
  * +0xA4, sets f44, f46, f48 to (dir.vx * 0x19) >> 2, (dir.vy * 0x19) >> 2, (dir.vz * 0x19) >> 2,
  * adds those << 8 to f1C, f20, f24, calls func_80030150(&f1C, &pos) and Stg_row_prims_emit, shifts
  * the trail down one entry with pos in the first and copies pos to +0x90..+0x94. After that (also
@@ -2744,7 +2744,7 @@ void func_80110E58(StgRec *r) {
         func_800318D8((u8 *)r);
     } else {
         func_8011134C(&from, r);
-        func_80033F04(&dir, (SVECTOR *)&from, (SVECTOR *)((u8 *)r + 0xA4) /* PS1-layout */, 0x32, 0x0FFFB10B);
+        Math_steer_direction(&dir, (SVECTOR *)&from, (SVECTOR *)((u8 *)r + 0xA4) /* PS1-layout */, 0x32, 0x0FFFB10B);
         *(SVECTOR *)((u8 *)r + 0xA4) = dir; /* PS1-layout */
         r->f44 = (dir.vx * 0x19) >> 2;
         r->f46 = (dir.vy * 0x19) >> 2;
@@ -4366,7 +4366,7 @@ s32 func_801146A8(StgAnim *a) {
 
 extern s8 Game_stage;
 extern u32 D_8011C590[];
-/* With base = 5 when Game_stage is not 2, else 0: five times (i = 0..4) calls func_800316BC(); when
+/* With base = 5 when Game_stage is not 2, else 0: five times (i = 0..4) calls Pool_take_classC0_object(); when
  * it returns non-NULL sets f2 = 6, kind = 1, f3 = i, f0D = 0, f0C = 0, f0F = 1 and f1C =
  * func_8003AC24(D_8011C590[i + base]), and copies the mask 0x20 of f06 from obj into the new
  * record's f06 only when obj's f06 has it. After the loop calls func_800319F4(obj). */
@@ -4378,7 +4378,7 @@ void func_8011475C(StgRec *obj) {
 
     base = -(Game_stage != STAGE_OPENING_FLIGHT) & 5;
     for (i = 0; i < 5; i++) {
-        fx = (StgFxNode *)func_800316BC();
+        fx = (StgFxNode *)Pool_take_classC0_object();
         if (fx != NULL) {
             fx->f2 = 6;
             fx->kind = 1;

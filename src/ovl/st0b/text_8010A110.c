@@ -2708,9 +2708,9 @@ void func_8010EC84(StgRec *proj) {
     s32 speed_max;
     s32 turn_a;
     s32 turn_b;
-    u16 hx;
-    u16 hy;
-    u16 hz;
+    u32 hx;
+    u32 hy;
+    u32 hz;
 
     hit = func_80037694((u8 *)proj, D_8011B4DE[proj->f03 * 0x2C]);
     if (hit != 0) {
@@ -2729,7 +2729,7 @@ void func_8010EC84(StgRec *proj) {
     *(StgPos *)((u8 *)proj + 0xDC) = *(StgPos *)((u8 *)proj + 0xD4); /* PS1-layout */
     *(StgPos *)((u8 *)proj + 0xD4) = proj->pos; /* PS1-layout */
     if (proj->f0B-- != 0) {
-        to_target[0] = PS1_P(StgPos, proj->fB8)->x - proj->pos.x;
+        to_target[0] = PS1_P(StgPos, proj->fB8)->x - proj->pos.x; /* fB8 read 3 times: one cached local gives 31 differing lines, 1144 -> 1128 B (formlint) */
         to_target[1] = PS1_P(StgPos, proj->fB8)->y - proj->pos.y;
         to_target[2] = PS1_P(StgPos, proj->fB8)->z - proj->pos.z;
         if ((u32)(to_target[0] + 0x687E) > 0xD0FC || (u32)(to_target[1] + 0x687E) > 0xD0FC || (u32)(to_target[2] + 0x687E) > 0xD0FC) {
@@ -2737,13 +2737,13 @@ void func_8010EC84(StgRec *proj) {
             to_target[1] >>= 2;
             to_target[2] >>= 2;
         }
-        PS1_RESIDUE(dir.pad); /* VectorNormalS writes vx/vy/vz only; func_80033F04 may copy the whole vector */
+        PS1_RESIDUE(dir.pad); /* VectorNormalS writes vx/vy/vz only; Math_steer_direction may copy the whole vector */
         VectorNormalS((VECTOR *)to_target, &dir);
         turn_a = *(s32 *)(D_8011B4C4 + proj->f03 * 0x2C);
         turn_b = *(s32 *)(D_8011B4C8 + proj->f03 * 0x2C);
-        func_80033F04(&heading, &dir, (SVECTOR *)((u8 *)proj + 0xCC), turn_a, turn_b); /* PS1-layout */
+        Math_steer_direction(&heading, &dir, (SVECTOR *)((u8 *)proj + 0xCC), turn_a, turn_b); /* PS1-layout */
         *(SVECTOR *)((u8 *)proj + 0xCC) = heading; /* PS1-layout */
-        speed = proj->f6E;
+        speed = proj->f6E; /* f6E read again below: one cached local gives 18 differing lines, 1144 -> 1140 B (formlint) */
         proj->f44 = (heading.vx * speed) >> 4;
         proj->f46 = (heading.vy * speed) >> 4;
         proj->f48 = (heading.vz * speed) >> 4;
@@ -3163,7 +3163,7 @@ void Stg_row_prims_emit(u8 *obj);
 
 /* Per-frame step of a homing projectile (table words D_8011B640 and D_8011B64C indexed by f0D): a hit (func_80049C24) or a flag in
  * f9C ends the flight (the 0x18-frame burst and the next state); while f0C >= 0 it only shifts in the position history (six 8-byte entries from 0xD4) and returns;
- * after that the life counter f0B runs down and the shot steers toward the point func_8011010C gives (func_80033F04 turns the heading at +0xA4), moving
+ * after that the life counter f0B runs down and the shot steers toward the point func_8011010C gives (Math_steer_direction turns the heading at +0xA4), moving
  * by 25/4 of the heading. The shot is drawn (func_800341BC) while f00 bit 0 is set. */
 void func_8010FC18(StgRec *obj) {
     SVECTOR heading;
@@ -3202,7 +3202,7 @@ void func_8010FC18(StgRec *obj) {
             func_800318D8((u8 *)obj);
         } else {
             func_8011010C(&target, obj);
-            func_80033F04(&heading, (SVECTOR *)&target, (SVECTOR *)((u8 *)obj + 0xA4), 0x32, 0x0FFFB10B); /* PS1-layout */
+            Math_steer_direction(&heading, (SVECTOR *)&target, (SVECTOR *)((u8 *)obj + 0xA4), 0x32, 0x0FFFB10B); /* PS1-layout */
             *(SVECTOR *)((u8 *)obj + 0xA4) = heading; /* PS1-layout */
             /* the three velocity stores come before the three position updates (interleaved: 25 differing lines) */
             obj->f44 = heading.vx * 0x19 >> 2;

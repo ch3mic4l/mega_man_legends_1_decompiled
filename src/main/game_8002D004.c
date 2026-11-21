@@ -887,7 +887,7 @@ u8 *func_80031418(void);
 u8 *func_80031498(void);
 u8 *func_80031518(void);
 u8 *func_80031618(void);
-u8 *func_800316BC(void);
+u8 *Pool_take_classC0_object(void);
 u8 *func_80031734(void);
 
 /* One 0x14-byte entry of a stage's spawn list: the first byte (-1 ends the list), the kind (0x00 a player, 0x20..0xE0 an object pool), a
@@ -1005,7 +1005,7 @@ void func_8002EA50(u8 *list, s32 place) {
             }
             break;
         case 0xC0:
-            s = func_800316BC();
+            s = Pool_take_classC0_object();
             if (s != 0) {
                 Spawn_head(s, r);
                 *(SVECTOR *)(s + 0x14) = r->v; /* PS1-layout */

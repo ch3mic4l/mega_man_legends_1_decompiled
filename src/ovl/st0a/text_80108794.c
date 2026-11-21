@@ -52,7 +52,7 @@ void func_80100584(StgRec *arg0);
 void func_8001DF10(void *);
 s32 Sce_flag_test(u32 arg0);
 void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
-u8 *func_800316BC(void);
+u8 *Pool_take_classC0_object(void);
 extern u8 D_80114EB8[];
 void func_8010058C(StgRec *arg0);
 void func_801006D4(StgRec *arg0);

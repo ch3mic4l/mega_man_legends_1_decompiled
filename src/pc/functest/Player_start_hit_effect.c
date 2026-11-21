@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table placements, masks and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80035724` (src/main/game_8003545C.c, 452 bytes, the play path's stop after func_80042F78, m7-userpath23): the effect record of one hit.
- * The asm is func_80035724.s of the matching build's split. With R the actor record (a2), `index` (a3) and `side` (the fifth argument, on the stack; a0 and a1 are not used):
+/* Equivalence test of the FUNCTIONAL `Player_start_hit_effect` (src/main/game_8003545C.c, 452 bytes, the play path's stop after func_80042F78, m7-userpath23): the effect record of one hit.
+ * The asm is Player_start_hit_effect.s of the matching build's split. With R the actor record (a2), `index` (a3) and `side` (the fifth argument, on the stack; a0 and a1 are not used):
  *
  *   - fx = func_80031598() (asm, takes no argument); 0 ends the function at once, nothing written;
  *   - fx[3] = 0 (before the lookup); when index >= 0 (signed): r = Nearobj_slot_take(fx, D_800A2F50[index * 3] & 0x7FFFFF) (a signed byte), fx[0xD] = r, and fx[3] = 0x80 when r >= 0;
@@ -145,7 +145,7 @@ static int entry_ok(const FmImg *exp, const char *which) {
         } else
             entry_fail++;
         if (!quiet_mode) {
-            fprintf(stderr, "func_80035724: the image at the entry of %s is not the expected one\n", which);
+            fprintf(stderr, "Player_start_hit_effect: the image at the entry of %s is not the expected one\n", which);
             (void)fm_cmp("entry", "the live image", exp, &im_now);
         }
     }
@@ -208,7 +208,7 @@ static void setup(const Case *c) {
     wr16(R, (s32)pb, (u32)(u16)c->pos[0]);
     wr16(R, (s32)pb + 2, (u32)(u16)c->pos[1]);
     wr16(R, (s32)pb + 4, (u32)(u16)c->pos[2]);
-    R[1] = c->r1;
+    R[1] = c->r1; /* PS1-layout */
     wr16(R, 0x56, c->r56);
     if (c->index >= 0)
         wr32(ps1ram + ROW_OFF + (u32)c->index * 12u, c->row);
@@ -234,7 +234,7 @@ static void hp_step(u8 *R, s32 idx) {
 static void model(void) {
     u8 *R = ps1ram + recoff, *fx;
     s32 index = cur.index, side = cur.side, idx, r, sd, k;
-    u32 pb, pre_r1 = R[1], pre_r56 = rd16u(R + 0x56), pre_pos[3];
+    u32 pb, pre_r1 = R[1] /* PS1-layout */, pre_r56 = rd16u(R + 0x56) /* PS1-layout */, pre_pos[3];
     s32 pre_idx;
 
     sd = FL(F_SIDE_SWAP) ? side == 0 : side != 0;
@@ -246,18 +246,18 @@ static void model(void) {
     if (fx == NULL)
         return;
     if (!FL(F_NO_CLEAR3))
-        fx[3] = 0;
+        fx[3] = 0; /* PS1-layout */
     if (FL(F_INDEX_GT) ? index > 0 : index >= 0) {
         u32 row = rd32u(ps1ram + ROW_OFF + (u32)index * 12u);
 
         r = h_look(fx, (s32)(FL(F_NO_MASK) ? row : row & 0x7FFFFFu));
-        fx[0xD] = (u8)r;
+        fx[0xD] = (u8)r; /* PS1-layout */
         if (FL(F_RET_GT) ? r > 0 : r >= 0)
-            fx[3] = 0x80;
+            fx[3] = 0x80; /* PS1-layout */
     }
-    fx[0] = 1;
+    fx[0] = 1; /* PS1-layout */
     idx = FL(F_IDX_EARLY) ? pre_idx : (s8)R[sd ? 0x170 : 0x171];
-    fx[2] = ps1ram[(u32)((s32)TB_OFF + (FL(F_TB_IDX) ? idx : idx * 12))];
+    fx[2] = ps1ram[(u32)((s32)TB_OFF + (FL(F_TB_IDX) ? idx : idx * 12))]; /* PS1-layout */
     if (FL(F_HP_BEFORE_POS))
         hp_step(R, idx);
     for (k = 0; k < 3; k++)
@@ -265,13 +265,13 @@ static void model(void) {
     if (!FL(F_HP_BEFORE_POS))
         hp_step(R, idx);
     if (FL(F_SIDE_BYTE))
-        fx[0x1A] = (u8)side;
+        fx[0x1A] = (u8)side; /* PS1-layout */
     else
         wr16(fx, 0x1A, (u32)side);
-    fx[0xC] = FL(F_REC1_EARLY) ? (u8)pre_r1 : R[1];
+    fx[0xC] = FL(F_REC1_EARLY) ? (u8)pre_r1 : R[1]; /* PS1-layout */
     for (k = 0; k < 3; k++)
-        wr32(fx + 0x1C + 4 * k, FL(F_NO_SHIFT) ? (u32)rd16s(fx + 0x14 + 2 * k) : (u32)rd16s(fx + 0x14 + 2 * k) << 16);
-    wr16(fx, 0x64, FL(F_R56_EARLY) ? pre_r56 : rd16u(R + 0x56));
+        wr32(fx + 0x1C /* PS1-layout */ + 4 * k, FL(F_NO_SHIFT) ? (u32)rd16s(fx + 0x14 /* PS1-layout */ + 2 * k) : (u32)rd16s(fx + 0x14 /* PS1-layout */ + 2 * k) << 16);
+    wr16(fx, 0x64, FL(F_R56_EARLY) ? pre_r56 : rd16u(R + 0x56)); /* PS1-layout */
 }
 
 static Calls lm, lc, lf;
@@ -304,7 +304,7 @@ static void run_both(const Case *c, int check_entries) {
     fm_load(&im_entry);
     memset(&lc, 0, sizeof(lc));
     lg = &lc;
-    func_80035724((SVECTOR *)(ps1ram + 0x100), 7, ps1ram + recoff, c->index, c->side);
+    Player_start_hit_effect((SVECTOR *)(ps1ram + 0x100), 7, ps1ram + recoff, c->index, c->side);
     fm_save(&im_c);
     fm_load(&im_entry);
     validate = 0;
@@ -402,23 +402,23 @@ static void want_row(const Row *x) {
         return;
     if (c->index >= 0 && c->s2off >= 0)
         R[c->s2off] = c->s2val;
-    fx[0] = 1;
-    fx[2] = c->tb;
-    fx[3] = x->want_fx3;
-    fx[0xC] = x->want_c;
+    fx[0] = 1; /* PS1-layout */
+    fx[2] = c->tb; /* PS1-layout */
+    fx[3] = x->want_fx3; /* PS1-layout */
+    fx[0xC] = x->want_c; /* PS1-layout */
     if (x->fxd_set)
-        fx[0xD] = (u8)c->ret;
+        fx[0xD] = (u8)c->ret; /* PS1-layout */
     for (k = 0; k < 3; k++) {
         const u32 pos = (u32)(u16)(k == 1 && c->s2off == 0x3CA ? 0x0255 : c->pos[k]);
 
         fx[0x14 + 2 * k] = (u8)pos;
         fx[0x15 + 2 * k] = (u8)(pos >> 8);
-        memcpy(fx + 0x1C + 4 * k, &x->w[k], 4);
+        memcpy(fx + 0x1C + 4 * k, &x->w[k], 4); /* PS1-layout */
     }
-    fx[0x1A] = (u8)c->side;
-    fx[0x1B] = 0;
-    fx[0x64] = (u8)x->want_64;
-    fx[0x65] = (u8)(x->want_64 >> 8);
+    fx[0x1A] = (u8)c->side; /* PS1-layout */
+    fx[0x1B] = 0; /* PS1-layout */
+    fx[0x64] = (u8)x->want_64; /* PS1-layout */
+    fx[0x65] = (u8)(x->want_64 >> 8); /* PS1-layout */
     R[0x4FA + c->idx * 8] = (u8)x->want_hp;
     R[0x4FB + c->idx * 8] = (u8)((u16)x->want_hp >> 8);
 }
@@ -589,7 +589,7 @@ static void entry_controls(void) {
         memset(&lc, 0, sizeof(lc));
         lg = &lc;
         if (k % 2 == 0)
-            func_80035724((SVECTOR *)(ps1ram + 0x100), 7, ps1ram + recoff, x->c.index, x->c.side);
+            Player_start_hit_effect((SVECTOR *)(ps1ram + 0x100), 7, ps1ram + recoff, x->c.index, x->c.side);
         else
             model();
         validate = 0;
@@ -621,7 +621,7 @@ static void entry_controls(void) {
         memset(&lc, 0, sizeof(lc));
         lg = &lc;
         if (k % 2 == 0)
-            func_80035724((SVECTOR *)(ps1ram + 0x100), 7, ps1ram + recoff, x->c.index, x->c.side);
+            Player_start_hit_effect((SVECTOR *)(ps1ram + 0x100), 7, ps1ram + recoff, x->c.index, x->c.side);
         else
             model();
         validate = 0;
@@ -634,7 +634,7 @@ static void entry_controls(void) {
     }
 }
 
-void functest_func_80035724(void) {
+void functest_Player_start_hit_effect(void) {
     int i, f;
     static FmImg saved;
     unsigned nrows = (unsigned)(sizeof(rows) / sizeof(rows[0]));
@@ -666,10 +666,10 @@ void functest_func_80035724(void) {
         FT_CHECK(ct.n_place[i] > 1500);
     for (f = F_NONE + 1; f < F_NFLAW; f++) {
         if (rej[f] < 3)
-            fprintf(stderr, "func_80035724: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
+            fprintf(stderr, "Player_start_hit_effect: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
         FT_CHECK(rej[f] >= 3);
     }
-    printf("func_80035724: %u rows + %u cases; %u entry-image checks (%u controls, all as expected), %u far-store controls (all rejected); flawed models rejected:", ct.n_rows, ct.n_cases,
+    printf("Player_start_hit_effect: %u rows + %u cases; %u entry-image checks (%u controls, all as expected), %u far-store controls (all rejected); flawed models rejected:", ct.n_rows, ct.n_cases,
            entry_checked, ct.ctl, ct.n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++)
         printf(" %u/%u", rej[f], flawruns[f]);

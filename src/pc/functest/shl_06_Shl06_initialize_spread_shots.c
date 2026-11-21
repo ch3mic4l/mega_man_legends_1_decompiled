@@ -6,7 +6,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void shl_06__func_800D8854(StgHdlRec *);
+void shl_06__Shl06_initialize_spread_shots(StgHdlRec *);
 #define REC 0x140000u
 #define CHILD 0x141000u
 #define LEVEL 0xB56D8u
@@ -34,7 +34,7 @@ static u8 *alloc(void) {
     return (mask & (1<<i)) ? ps1ram+CHILD+0x400*i : NULL;
 }
 static void sound(s16 id, void *pos) { FT_CHECK(id==0x12a && pos==ps1ram+REC+0x14); events[n++]=7; }
-void functest_shl_06_func_800D8854(void) {
+void functest_shl_06_Shl06_initialize_spread_shots(void) {
     static const int offsets[]={128,-128,256,-256,384,-384};
     static const s8 levels[]={-1,0,1,2,127};
     u8 save[0x400], oldlevel=ps1ram[LEVEL]; unsigned l,m,ch,i; int want[40], wn, wa[8], an, count,d;
@@ -46,7 +46,7 @@ void functest_shl_06_func_800D8854(void) {
         wn=an=d=0; want[wn++]=1; want[wn++]=2; want[wn++]=3; wa[an++]=777;
         count=levels[l]>0 ? (levels[l]>=2 && !ch ? 6 : 4) : 2;
         for(i=0;i<(unsigned)count;i++) { want[wn++]=6; if(mask&(1<<i)) { want[wn++]=4; want[wn++]=5; want[wn++]=3; wa[an++]=1000+d*37+offsets[i]+((0x21+d)&31); d++; } }
-        want[wn++]=7; shl_06__func_800D8854((StgHdlRec *)r);
+        want[wn++]=7; shl_06__Shl06_initialize_spread_shots((StgHdlRec *)r);
         FT_CHECK(n==wn && memcmp(events,want,wn*sizeof(int))==0); FT_CHECK(aims==an && memcmp(args,wa,an*sizeof(int))==0); FT_CHECK(allocations==count && draws==d);
     }
     ft_gen_hook=NULL; ft_hook_func_80031598=NULL; ft_hook_func_8001A050=NULL; memcpy(ps1ram+REC,save,sizeof(save)); ps1ram[LEVEL]=oldlevel;

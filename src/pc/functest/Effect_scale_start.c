@@ -10,7 +10,7 @@
 #include "../gte/gte_state.h"
 #include <stdint.h>
 #include <string.h>
-void func_80047354(u8*);
+void Effect_scale_start(u8*);
 #define BASE 0x120000u
 #define SIZE 0x400u
 #define REC 0x80u
@@ -108,7 +108,7 @@ static void oracle(void) {
      SquareRoot0((s32)(u32)(x*x+y*y+z*z));}
     if(r[0xC])event(SOUND,0);
 }
-void functest_func_80047354(void) {
+void functest_Effect_scale_start(void) {
     unsigned mode,alloc,variant,j;PcGte before,after;
     ft_gen_hook=bank;ft_hook_debris=pool;ft_hook_terrain_probe=height;
     ft_hook_func_8001A050=sound;ft_hook_StgFx_spray=spray;ft_hook_Effect_scale_spray_init=init;
@@ -123,7 +123,7 @@ void functest_func_80047354(void) {
         mutation=variant%3;ground=-27+(s32)(variant/3)+28;
         count=at=allocation=0;model=initial;before=pc_gte;
         oracle();after=pc_gte;pc_gte=before;load(&initial);
-        func_80047354(ps1ram+BASE+REC);
+        Effect_scale_start(ps1ram+BASE+REC);
         FT_CHECK(at==count);FT_CHECK(equal(&model));
         FT_CHECK(memcmp(&pc_gte,&after,sizeof(after))==0);
     }

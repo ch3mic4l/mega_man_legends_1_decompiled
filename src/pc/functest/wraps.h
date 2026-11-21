@@ -1,5 +1,5 @@
 /* Hooks for the callees pc_functest links with `--wrap` (tools/pc/configure_pc.py, rule `linkfunctest`): func_80049C54 (the move probe), func_80030628 (C now; it calls SetRotMatrix, SetTransMatrix and RotTrans, which have an HLE since m7-gtemat2, so the double stays only for the recorded calls) and
- * func_80033F04 (FUNCTIONAL since m7-userpath18, its own test; a recording double in func_800364B0.c and Chase_step_toward_object.c; a FUNCTEST_DOUBLES entry, wraps.c) and func_80047228 (asm; st00_func_80102600.c). A game call of one of them goes to `__wrap_<name>` (wraps.c): with the hook NULL it calls `__real_<name>`, the
+ * Math_steer_direction (FUNCTIONAL since m7-userpath18, its own test; a recording double in func_800364B0.c and Chase_step_toward_object.c; a FUNCTEST_DOUBLES entry, wraps.c) and func_80047228 (asm; st00_func_80102600.c). A game call of one of them goes to `__wrap_<name>` (wraps.c): with the hook NULL it calls `__real_<name>`, the
  * production function, so a test that sets no hook sees the callee unchanged; a test that sets one replaces the callee for
  * its own run and puts the hook back to NULL at its end. */
 #ifndef FT_WRAPS_H
@@ -47,7 +47,7 @@ extern FtShortCone *ft_hook_func_80031EF0;
 typedef s32 FtMoveProbe(SVECTOR *dst, SVECTOR *src, u8 *tab, u32 mask);
 typedef s32 FtObjProbe(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s32 c);
 typedef void FtSteer(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
-typedef void FtHitFx(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side); /* func_80035724: Nearobj_pick_screen_centre's test replaces it by a recording stand-in */
+typedef void FtHitFx(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side); /* Player_start_hit_effect: Nearobj_pick_screen_centre's test replaces it by a recording stand-in */
 typedef void FtFx47228(void *rec, void *pos, s32 arg);
 
 /* st05_Stg_entry_setup_dbl.c's callees of func_801008F4 and of func_80106B28 (recording doubles; the hooks are NULL outside that test) */
@@ -149,8 +149,8 @@ extern FtBearingW *ft_hook_func_800310CC;
 
 extern FtMoveProbe *ft_hook_func_80049C54;
 extern FtObjProbe *ft_hook_func_80030628;
-extern FtSteer *ft_hook_func_80033F04;
-extern FtHitFx *ft_hook_func_80035724;
+extern FtSteer *ft_hook_Math_steer_direction;
+extern FtHitFx *ft_hook_Player_start_hit_effect;
 extern FtFx47228 *ft_hook_func_80047228;
 
 /* func_80037FB4 (the camera aim, game_80037534.c, FUNCTIONAL; it takes four arguments, one more than the generic hook) as Camera_scene_step's test replaces it (src/pc/functest/Camera_scene_step.c):
@@ -187,7 +187,7 @@ extern int ft_st1a_tone_wrap; /* st1a_func_8011BA74 opts into the shared tone do
 extern int ft_st08_wrap; /* st08_func_801018CC opts into FTG_D854 and FTG_E3F0 */
 extern int ft_st05_fade_wrap; /* st05_func_80125880 opts into FTG_E3F0 */
 extern int ft_st05_callee_dbl; /* st05_func_8010A860 / 8012C6A0 opt into the St05_actor_shadow_step / func_8012B948 doubles */
-extern int ft_st06_event_wrap; /* st06_func_80103438 / 8011EEBC opt into FTG_E3F0 */
+extern int ft_st06_event_wrap; /* st06_St06_step_intro / 8011EEBC opt into FTG_E3F0 */
 extern int ft_st1a_wrap; /* gates shared main wrappers for st1a, st0e and st13 tests */
 extern u8 *ft_eae8_ret; /* st06_func_801067CC.c: what func_8001EAE8 returns while ft_st1a_wrap is set (NULL elsewhere) */
 /* st08_Stg_react_with_periodic_effect: private hook, inactive for every other fixture. */
@@ -659,8 +659,8 @@ extern int ft_skip_func_80042044; /* nonzero: func_80042044 runs only the observ
 typedef s32 FtStep(u8 *rec, s32 a1, s32 a2, s32 a3);
 extern FtStep *ft_hook_Actor_turn_accel;
 
-/* func_80035724 (src/main/game_8003545C.c, include/actorhelpers.h): its two asm helpers, the effect record allocation func_80031598 and the animation lookup Nearobj_slot_take, as recording
- * doubles of src/pc/functest/func_80035724.c (each hook is NULL in every other test, so the wrapper calls the production function). */
+/* Player_start_hit_effect (src/main/game_8003545C.c, include/actorhelpers.h): its two asm helpers, the effect record allocation func_80031598 and the animation lookup Nearobj_slot_take, as recording
+ * doubles of src/pc/functest/Player_start_hit_effect.c (each hook is NULL in every other test, so the wrapper calls the production function). */
 typedef u8 *FtFxAlloc(void);
 typedef s32 FtFxLookup(u8 *fx, s32 addr);
 extern FtFxAlloc *ft_hook_func_80031598;
@@ -720,7 +720,7 @@ extern FtEffect430C *ft_hook_func_8003430C;
 extern s32 (*ft_hook_terrain_probe)(s16 *);
 
 
-/* func_80047354: observe the four-argument spray call; NULL runs production. */
+/* Effect_scale_start: observe the four-argument spray call; NULL runs production. */
 typedef void FtSpray(void *pos, u32 count, u32 odds, u32 row);
 extern FtSpray *ft_hook_StgFx_spray;
 

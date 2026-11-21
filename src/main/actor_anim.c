@@ -991,7 +991,7 @@ void Actor_pose_compose(MATRIX *src, MATRIX *dst, SVECTOR *rot, SVECTOR *offs) {
 
 extern s32 D_800988E0[], D_80098798[]; /* [] keeps lui addressing (outside the gp window) */
 
-/* Clears the near-object state: the record count D_800988E0 (func_8003450C's), the slot mask D_80098798 set to 0xFF (the 24 top bits that
+/* Clears the near-object state: the record count D_800988E0 (Nearobj_collide_pairs's), the slot mask D_80098798 set to 0xFF (the 24 top bits that
  * select near objects all clear: every slot free), the ids (byte +6) of the four 0x14-byte entries of the list D_8009A300, its count D_80098560 and the two
  * words after it.
  * MATCHING (m7-swfix17; was FUNCTIONAL): the C was already byte for byte the asm with the []-declared externs, the form docs/compiler.md
@@ -1023,7 +1023,7 @@ extern VECTOR D_8009864C;
 /* Steers the direction dir towards cur: with (dir . cur) << 4 at or above b the result is dir itself. Else the frame (cur x (dir x cur), dir x cur, cur) (the columns
  * of the matrix) turns the two vectors (a, 0, b >> 16) and (-a, 0, b >> 16) to world axes, and the one that lies nearer to dir (the larger dot product; the second one
  * on a tie) is normalised into *out. Returns out. The dot products wrap in 32 bits, as the asm's. */
-SVECTOR *func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b) {
+SVECTOR *Math_steer_direction(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b) {
     u32 dot1;
     u32 dot2;
     s16 hi;
@@ -1065,5 +1065,5 @@ SVECTOR *func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b) {
     return out;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_80033F04);
+INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", Math_steer_direction);
 #endif

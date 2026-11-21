@@ -108,7 +108,7 @@ extern u16 Shl08_speed_scales[];
  * copied from the one before it, +0xD4 = pos). If f0B (post-decrement) was nonzero: when f03 >=
  * 0x80, with the word at +0xBC or fC0 nonzero it takes the vector (fBC, fBE, fC0) - pos (all three
  * shifted right by 2 when any component is outside -0x687E..0x687E), normalises it (VectorNormalS)
- * and blends it into the vector at +0x44 with func_80033F04(&out, &dir, +0x44, 0x424, 0x0F746EA4);
+ * and blends it into the vector at +0x44 with Math_steer_direction(&out, &dir, +0x44, 0x424, 0x0F746EA4);
  * with both zero it calls Nearobj_mask_clear(f0D) and sets f03 = 0. Then f1C, f20, f24 += f44,
  * f46, f48 * Shl08_speed_scales[D_800B56E6] * 0x10; pos.x, y, z and the halfwords at +0xAC, +0xAE, +0xB0 =
  * the upper halves of the 16.16 coordinates at +0x1E, +0x22, +0x26. Otherwise (f0B was 0):
@@ -154,8 +154,8 @@ void Shl08_update_homing_shot(StgRec *rec) {
                     to_target.vz = to_target.vz >> 2;
                 }
                 VectorNormalS(&to_target, &target_dir);
-                PS1_RESIDUE(target_dir.pad); /* VectorNormalS leaves the halfword after the three coordinates alone: stack residue on the PS1, which func_80033F04 copies on; zero on the host */
-                func_80033F04(&steered, &target_dir, (SVECTOR *)((u8 *)rec + 0x44) /* PS1-layout */, 0x424, 0x0F746EA4);
+                PS1_RESIDUE(target_dir.pad); /* VectorNormalS leaves the halfword after the three coordinates alone: stack residue on the PS1, which Math_steer_direction copies on; zero on the host */
+                Math_steer_direction(&steered, &target_dir, (SVECTOR *)((u8 *)rec + 0x44) /* PS1-layout */, 0x424, 0x0F746EA4);
                 *(SVECTOR *)((u8 *)rec + 0x44) = steered; /* PS1-layout */
             } else {
                 Nearobj_mask_clear(rec->f0D);

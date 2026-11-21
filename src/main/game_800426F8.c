@@ -641,7 +641,7 @@ extern s8 D_800B56AE[]; /* not $gp in the asm: size over 32 or unsized */
 void func_80043E00(u8 *rec, s32 flag);
 
 /* Step 1 of D_8008A0D8. Retires on collision or when the frame limit expires.
- * Steers toward the tracked target with func_80033F04, integrates the velocity into the
+ * Steers toward the tracked target with Math_steer_direction, integrates the velocity into the
  * fixed-point position and refreshes the collision probes. */
 void Projectile_step_homing(u8 *rec) {
     SVECTOR a;
@@ -680,15 +680,15 @@ void Projectile_step_homing(u8 *rec) {
                 }
                 VectorNormalS(&d, &b);
                 if (rec[0xB] < 4) {
-                    func_80033F04(&a, &b, (SVECTOR *)(rec + 0xA4), 0x424, 0x0F746EA4);
+                    Math_steer_direction(&a, &b, (SVECTOR *)(rec + 0xA4), 0x424, 0x0F746EA4); /* PS1-layout */
                 } else if (rec[0xB] < 9) {
-                    func_80033F04(&a, &b, (SVECTOR *)(rec + 0xA4), 0x8F, 0x0FFD813C);
+                    Math_steer_direction(&a, &b, (SVECTOR *)(rec + 0xA4), 0x8F, 0x0FFD813C); /* PS1-layout */
                 } else {
-                    func_80033F04(&a, &b, (SVECTOR *)(rec + 0xA4), 0x47, 0x0FFF604C);
+                    Math_steer_direction(&a, &b, (SVECTOR *)(rec + 0xA4), 0x47, 0x0FFF604C); /* PS1-layout */
                     Nearobj_mask_clear(*(s8 *)(rec + 0xD));
                     rec[3] = 0;
                 }
-                /* PS1-layout: copy the full steering vector from func_80033F04 to +0xA4.
+                /* PS1-layout: copy the full steering vector from Math_steer_direction to +0xA4.
                  * Its pad goes to +0xAA, which no steering, motion or collision consumer reads. */
                 *(SVECTOR *)(rec + 0xA4) = a;
                 k = D_80097DD4[D_800B56AE[0]];
