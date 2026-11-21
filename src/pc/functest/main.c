@@ -904,7 +904,7 @@ static const struct {
     {"st12_Stg_leash_obj_init", functest_st12_Stg_leash_obj_init},
     {"st17_func_80108A28", functest_st17_func_80108A28},
     {"st17_St17_group_09_step_timed_text", functest_st17_St17_group_09_step_timed_text},
-    {"st17_St17_group_09_step_scene_scripts", functest_st17_St17_group_09_step_scene_scripts},
+    {"st17_func_80108040", functest_st17_func_80108040},
     {"st17_func_8010702C", functest_st17_func_8010702C},
 
     {"st1a_func_80118440", functest_st1a_func_80118440},
