@@ -497,7 +497,7 @@ typedef struct {
 } Vec16; /* the camera block's 16-byte vectors */
 PS1_LAYOUT(Vec16, 16);
 /* The scene camera block at D_800A3958; named fields are used by its startup paths. follow_state (+5): the state byte func_80038894 switches
- * on (0..6), set to 0, 4 or 6 by the queued commands of func_80039A60. */
+ * on (0..6), set to 0, 4 or 6 by the queued commands of Camera_run_queued_command. */
 typedef struct {
     u8 f00; s8 mode; u8 pad02[3], follow_state, lock, pad07, state; s8 transition, ticks; u8 pad0B;
     s32 followDistance, heading, cameraDistance; u8 pad18[0xC];
@@ -507,7 +507,7 @@ typedef struct {
     Vec16 target; u8 pad98[0x4C];
 } CameraWork;
 PS1_LAYOUT(CameraWork, 0xE4);
-/* The camera block, and D_8009A478, the copy that func_80039A60's commands 3 and 4 save it to and restore it from (0x120 bytes up to
+/* The camera block, and D_8009A478, the copy that Camera_run_queued_command's commands 3 and 4 save it to and restore it from (0x120 bytes up to
  * D_8009A598; only those 0xE4 are used). The byte-offset users below are PS1-layout and address the block through &D_800A3958. */
 extern CameraWork D_800A3958, D_8009A478;
 
@@ -628,7 +628,7 @@ extern s8 D_800B55FD[];
 extern u8 D_80097D5C[], D_80097D60[];
 extern s16 D_80098660, D_80098662, D_80098664;
 void func_8001E550(void);
-void func_80039A60(void);
+void Camera_run_queued_command(void);
 void func_800392CC(void);
 s32 Camera_yaw_limit(s32 yaw, s32 margin, s32 step);
 s32 Camera_yaw_distance(s32 yaw); /* reads the camera block's word D_800A3968 itself */
@@ -647,7 +647,7 @@ s32 Camera_yaw_distance(s32 yaw); /* reads the camera block's word D_800A3968 it
     CAMW(0x4C) = CAM_TGT(0x16) - CAMW(0x5C);                          \
     CAMW(0x50) = CAM_TGT(0x18)
 
-/* The scene camera's step (the block D_800A3958, PS1-layout; +4 mode, +5 state, +6 a hold flag): after func_80039A60 it does nothing but
+/* The scene camera's step (the block D_800A3958, PS1-layout; +4 mode, +5 state, +6 a hold flag): after Camera_run_queued_command it does nothing but
  * func_8001E550 unless the mode byte is 1, and func_800392CC while the hold flag is set. Else the state byte picks a follow behaviour: 0 blends
  * the position / angle words (+0xC, +0x10, +0x14 and +0x48..+0x50 from the two goal sets at +0x24.. / +0x3C.. and +0x68.. / +0x88..) by the
  * blend byte +0xA toward the player (stepped by +9; -1 = settled) or, settled and not locked (+1), follows the player with a speed-dependent
@@ -666,7 +666,7 @@ void func_80038894(void) {
     s32 vec[4]; /* a VECTOR: func_80037FB4 copies four words; the original leaves the fourth unwritten (stack garbage reaches D_80098678[3]) */
     u8 *cam = (u8 *)&D_800A3958;
 
-    func_80039A60();
+    Camera_run_queued_command();
     if (CAMG(4) != 1) {
         func_8001E550();
         D_80098668 = 0;
@@ -1144,15 +1144,16 @@ extern s32 D_80097D6C;
 extern u32 D_80097D70;
 extern s32 D_8009869C[]; /* the ring of 8 words (head D_80097D6C, count D_80097D70); unsized because a 32-byte object would be addressed from gp */
 
-/* Appends `value` to the 8-word ring (head D_80097D6C, count D_80097D70); returns 1, or 0 when the ring is full. */
-s32 func_800399EC(s32 value) {
-    u32 n = D_80097D70;
+/* Queues a PS1 address for the scene camera. Returns 1 on enqueue
+ * and 0 when all eight entries are in use. */
+s32 Camera_queue_command(s32 command_addr) {
+    u32 count = D_80097D70;
 
-    if (n >= 8) {
+    if (count >= 8) {
         return 0;
     }
-    D_80097D70 = n + 1;
-    D_8009869C[(D_80097D6C + n) & 7] = value;
+    D_80097D70 = count + 1;
+    D_8009869C[(D_80097D6C + count) & 7] = command_addr;
     return 1;
 }
 
@@ -1160,13 +1161,13 @@ s32 func_800399EC(s32 value) {
 void func_80039A38(s32 rec) {
     D_80097D6C = 0;
     D_80097D70 = 0;
-    func_800399EC(rec);
+    Camera_queue_command(rec);
 }
 
-/* Runs the oldest command queued by func_800399EC, at the start of the camera step func_80038894: 1 sets the camera's follow state to 0, 2 to 4;
- * 3 saves the whole camera block to D_8009A478 and sets the state 6; 4 restores the block and sets the state 4; others do nothing
- * (cases 0 and 6 are written out: the jump table spans 0..6). */
-void func_80039A60(void) {
+/* Runs the command at the head during the camera step, consuming
+ * one count. Commands 1 and 2 set the follow state. Commands 3
+ * and 4 save or restore the camera block and set the follow state. */
+void Camera_run_queued_command(void) {
     if (D_80097D70 == 0) {
         return;
     }

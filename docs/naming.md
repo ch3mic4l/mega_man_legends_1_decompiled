@@ -3216,3 +3216,10 @@ add rows of the table above here.
 | --- | --- | --- | --- |
 | `main 0x8001D8C0` | `Sce_flag_init` (was `func_8001D8C0`) | func | `Game_init_state` passes the restore flag. The new-game branch clears the flag bitmap and sets 0x4C0 via `func_80067E4C`; the restore branch reads eight 32-byte blocks from the save image. |
 | `main 0x800B6130` | `Save_image_scene_flags` (was `D_800B6130`) | data | The linked address is `Cd_sector_ring + 0x380`. `Save_image_build` writes the same eight blocks of `Sce_flag` there. |
+
+### Scene camera commands (m7-mainname5 r1)
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `main 0x800399EC` | `Camera_queue_command` (was `func_800399EC`) | func | `func_80039A38` resets the ring and passes a PS1 address from the camera or actor. The queue stores that address in `D_8009869C` for the next camera step. |
+| `main 0x80039A60` | `Camera_run_queued_command` (was `func_80039A60`) | func | Called at the start of `func_80038894`. The command word read through the queued address sets the follow state or saves and restores the scene camera block. The camera fixture runs this handler. |
