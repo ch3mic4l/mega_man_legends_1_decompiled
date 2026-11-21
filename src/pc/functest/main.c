@@ -852,7 +852,7 @@ static const struct {
     {"func_8001246C", functest_func_8001246C},
     {"func_80018534", functest_func_80018534},
     {"func_80011C90", functest_func_80011C90},
-    {"logo_func_80011DA8", functest_logo_func_80011DA8},
+    {"logo_Logo_fade_setup", functest_logo_Logo_fade_setup},
 
     {"st0e_Stg_actor_reaction_begin", functest_st0e_Stg_actor_reaction_begin},
     {"st0e_func_8010645C", functest_st0e_func_8010645C},
