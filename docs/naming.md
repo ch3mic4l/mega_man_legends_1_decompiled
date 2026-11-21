@@ -5091,3 +5091,6 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st19 0x801135FC` | `St19_step_actor_clip_08_script_cues` | func | Behaviour (m7-stgsingle10 r1). D_80119858[8]; clip starts through func_800322A8 and script uses func_801139E4. |
 | `st19 0x801137F0` | `St19_step_actor_clip_0A_script_cues` | func | Behaviour (m7-stgsingle10 r1). D_80119858[0xB]; the same actor-state dispatcher selects the clip and cursor. |
 | `st19 0x801136DC` | `St19_place_script_actor_at_z_300` | func | Behaviour (m7-stgsingle10 r1). D_80119858[9]; its first state writes Z = 0x12C and clears f0D, read by func_80113048. |
+| `st17 0x801017A0` | `St17_step_flyby_right_turn` | func | Behaviour (m7-stgsingle10 r1). D_8011AEF0[3] turns at counts 0x18 and 0x38. |
+| `st17 0x80101808` | `St17_step_flyby_right_then_back` | func | Behaviour (m7-stgsingle10 r1). D_8011AEF0[4] changes motion at scene counts 0x64 and 0x7C. |
+| `st17 0x80101870` | `St17_step_flyby_back_with_level_rotation` | func | Behaviour (m7-stgsingle10 r1). D_8011AEF0[5] initializes the three axes and subtracts 0x20 from Z each call. |

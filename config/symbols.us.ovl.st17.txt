@@ -119,3 +119,6 @@ St17_step_flyby_bob_and_rock = 0x801016B4; // type:func
 St17_step_flyby_left_exit = 0x801018BC; // type:func
 St17_step_flyby_actor = 0x8010147C; // type:func
 St17_step_flyby_bob_and_roll = 0x80101630; // type:func
+St17_step_flyby_right_turn = 0x801017A0; // type:func
+St17_step_flyby_right_then_back = 0x80101808; // type:func
+St17_step_flyby_back_with_level_rotation = 0x80101870; // type:func

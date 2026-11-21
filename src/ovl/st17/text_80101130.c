@@ -219,46 +219,48 @@ void St17_step_flyby_bob_and_rock(StgRec *actor) {
     }
 }
 
-/* By D_800C4C58: below 0x18, f58 -= 4; below 0x38, f58 += 6 and pos.x += 0xA; else pos.x += 0x14. */
-void func_801017A0(StgRec *obj) {
+/* Changes roll while the actor starts moving along X. Doubles the X step
+ * when the turn ends. */
+void St17_step_flyby_right_turn(StgRec *actor) {
     if (D_800C4C58 < 0x18) {
-        obj->f58 -= 4;
+        actor->f58 -= 4;
         return;
     }
     if (D_800C4C58 < 0x38) {
-        obj->f58 += 6;
-        obj->pos.x += 0xA;
+        actor->f58 += 6;
+        actor->pos.x += 0xA;
         return;
     }
-    obj->pos.x += 0x14;
+    actor->pos.x += 0x14;
 }
 
-/* By D_800C4C58: below 0x64, pos.x += 0x10; below 0x7C, f58 -= 4 and pos.x += 8; else pos.z -= 0x30. */
-void func_80101808(StgRec *obj) {
+/* Moves right, starts a roll while slowing its X step, then moves along negative Z. */
+void St17_step_flyby_right_then_back(StgRec *actor) {
     if (D_800C4C58 < 0x64) {
-        obj->pos.x += 0x10;
+        actor->pos.x += 0x10;
         return;
     }
     if (D_800C4C58 < 0x7C) {
-        obj->f58 -= 4;
-        obj->pos.x += 8;
+        actor->f58 -= 4;
+        actor->pos.x += 8;
         return;
     }
-    obj->pos.z -= 0x30;
+    actor->pos.z -= 0x30;
 }
 
-/* If state == 0: pos = (0, -0x7D0, -0x4B0), f54 = f56 = f58 = 0, state++. Then pos.z -= 0x20. */
-void func_80101870(StgRec *obj) {
-    if (obj->state == 0) {
-        obj->pos.y = -0x7D0;
-        obj->pos.x = 0;
-        obj->pos.z = -0x4B0;
-        obj->f54 = 0;
-        obj->f56 = 0;
-        obj->f58 = 0;
-        obj->state++;
+/* Places the actor at (0, -0x7D0, -0x4B0) with zero rotation on first entry,
+ * then steps its negative Z motion. */
+void St17_step_flyby_back_with_level_rotation(StgRec *actor) {
+    if (actor->state == 0) {
+        actor->pos.y = -0x7D0;
+        actor->pos.x = 0;
+        actor->pos.z = -0x4B0;
+        actor->f54 = 0;
+        actor->f56 = 0;
+        actor->f58 = 0;
+        actor->state++;
     }
-    obj->pos.z -= 0x20;
+    actor->pos.z -= 0x20;
 }
 
 /* Starts the actor at the rear of the flyby path, then bobs, changes its roll and
