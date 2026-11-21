@@ -596,7 +596,7 @@ void Stg_sprite_fx_brighten(StgRec *h) {
 }
 
 /* When the s16 f24 <= 0: func_80031988(rec) and return. Otherwise f24 -= 8 and f18 -= f26. */
-void func_801288B8(StgRec *h) {
+void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
         func_80031988((u8 *)h);
         return;

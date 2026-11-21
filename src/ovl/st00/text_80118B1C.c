@@ -788,7 +788,7 @@ void Stg_sprite_fx_brighten(StgRec *rec) {
 }
 
 /* When f24 is <= 0 it calls func_80031988(slot); otherwise f24 -= 8 and f18 -= f26. */
-void func_80118EF4(StgRec *rec) { /* a D_8011CE60 handler, called through StgFn; the slot is an effect (StgFx) */
+void Stg_sprite_fx_fade_shrink(StgRec *rec) { /* a D_8011CE60 handler, called through StgFn; the slot is an effect (StgFx) */
     if (((StgFx *)rec)->f24 <= 0) {
         func_80031988((u8 *)rec);
         return;
@@ -999,7 +999,7 @@ void func_80119518(StgAnim *a) {
  * Stg_anim_palette16_step (the 16-colour twin of Stg_anim_palette_step). D_8011CF38 / D_8011CF3A: the palette slot and the fade
  * flag of each script (pairs indexed by script_id * 2). */
 void func_80119580(StgAnim *anim) {
-    /* Unused frame slot sp+0x10..0x17 shared with the same-file sibling func_80118EF4 (11-07 rule): its original frame is also 0x20,
+    /* Unused frame slot sp+0x10..0x17 shared with the same-file sibling Stg_sprite_fx_fade_shrink (11-07 rule): its original frame is also 0x20,
      * ra at 0x18, and nothing reads, writes or takes the address of sp+0x10..0x17. */
     s32 unused[2];
     s32 palette_slot = D_8011CF38[anim->script_id * 2];

@@ -2521,7 +2521,7 @@ void Stg_sprite_fx_brighten(StgRec *h) {
 }
 
 /* When f24 (signed) is <= 0 calls func_80031988(rec); otherwise subtracts 8 from f24 and f26 from f18. */
-void func_80104A2C(StgRec *h) {
+void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
         func_80031988((u8 *)h);
         return;

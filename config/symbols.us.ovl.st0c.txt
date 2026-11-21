@@ -93,3 +93,4 @@ Stg_route_curve_to_point = 0x80109F28; // type:func
 Stg_sprite_fx_init = 0x8010B064; // type:func
 Stg_sprite_fx_fade_grow = 0x8010B2F4; // type:func
 Stg_sprite_fx_brighten = 0x8010B358; // type:func
+Stg_sprite_fx_fade_shrink = 0x8010B43C; // type:func

@@ -466,7 +466,7 @@ void Stg_sprite_fx_brighten(StgRec *h) {
 }
 
 /* Effect update. When f24 is 0 or below the record is released with func_80031988; otherwise f24 -= 8 and the word at +0x18 -= the halfword at +0x26. */
-void func_80114168(StgRec *h) {
+void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
         func_80031988((u8 *)h);
         return;

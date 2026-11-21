@@ -36,3 +36,4 @@ Stg_actor_variant_step = 0x8010B084; // type:func
 Stg_sprite_fx_init = 0x80116C14; // type:func
 Stg_sprite_fx_fade_grow = 0x80116EA4; // type:func
 Stg_sprite_fx_brighten = 0x80116F08; // type:func
+Stg_sprite_fx_fade_shrink = 0x80116FEC; // type:func
