@@ -673,8 +673,8 @@ void StgFx_countdown_free(StgFx *fx) {
 
 extern u32 StgFx_scaled_sprite_handlers[]; /* per f08 of the record: PS1 code address of its handler */
 
-/* Dispatcher of another effect record: calls StgFx_scaled_sprite_handlers[state] (byte 8 of `rec`) with the record as a StgFx. Two entries, 0 StgFx_init_scaled_sprite (set-up)
- * and 1 func_80045170 (asm); what the record is for is unknown. Same shape as func_80044C58. */
+/* Dispatch the scaled sprite by its state byte. State 0 initializes it;
+ * state 1 advances its texture frames and frees it at the end. */
 void func_80045074(u8 *rec) {
     PS1_FN(StgFxFn, StgFx_scaled_sprite_handlers[rec[8]])((StgFx *)rec); /* PS1-layout: byte 8 of the record; the handlers take a StgFx */
 }
@@ -701,9 +701,9 @@ void StgFx_init_scaled_sprite(StgFx *fx) {
     fx->f08++;
 }
 
-/* State 1 of the effect record that StgFx_scaled_sprite_handlers dispatches (func_80045074), after StgFx_init_scaled_sprite: each frame +9 counts up and the counter +0xB down; at 0 the step +0xA moves on and,
- * for the steps 0..5, +0xB = StgFx_scaled_sprite_frame_holds[step], +0x22 and +0x23 = the byte pair D_8008A26C/6D[step * 2] and the signed +0x24 = StgFx_scaled_sprite_radii[+9] * (signed +0xC) >> 4; past step 5 the
- * record is freed with func_80031988. Reached on the play path with TRIANGLE held in the first stage (the st00-TRIANGLE variant). */
+/* Age the scaled sprite and count down the current texture frame's hold.
+ * On expiry, advance the frame and reload its texture coordinates and hold.
+ * Scale the radius by the age table and free the record after frame 5. */
 void func_80045170(StgFx *fx) {
     u32 step;
     /* unused frame slot shared with the sibling functions func_80032538, Load_screen_end_step1, Load_screen_end_step (in this unit): the same 32 B frame, registers saved at sp+24, unused local area sp+16..23, sp+28..31 */
