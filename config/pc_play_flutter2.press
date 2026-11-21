@@ -14,6 +14,7 @@
 # m7-pcplay14: re-recorded after 5785c71dd (m7-inphase6, the cd-timing freeze; --cd-timing cpu): config/pc_play_mayor.press, then m7-pcplay7's
 # out1 from pass 76400 and back1 from 77400 (stage 5 area 0 at 80172), then this file's old presses after back1 (from pass 85443 on) moved
 # 5270 passes earlier. End: pass 87950, stage 3 area 2 at (6274, -1, 20746), hp 30.
+# Inherited forges: none
 pass:235 START,6
 pass:374 CROSS,4
 pass:395 CROSS,4
