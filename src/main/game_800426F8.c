@@ -407,9 +407,9 @@ extern s32 D_800C1B5C[]; /* inside Game_work (+0x4C) */
 /* Adds an amount to the selected player's life and caps the signed result
  * at that player's maximum. The HUD reads slot 0's life at the same offset.
  * A negative amount in slot 0 also increases the running loss total. */
-void Player_life_add(s32 amount, s32 player_slot) {
+void func_80043340(s32 amount, s32 player_slot) {
     u8 *player = D_800B51B0 + player_slot * 0x5F4; /* PS1-layout: the player records are 0x5F4 apart */
-    u32 life = *(u16 *)(player + 0x6E) + (u32)amount; /* PS1-layout: the player record's halfword +0x6E (not a PL_WORK field) */
+    u16 life = *(u16 *)(player + 0x6E) + amount; /* PS1-layout: the player record's halfword +0x6E (not a PL_WORK field) */
 
     *(u16 *)(player + 0x6E) = life; /* PS1-layout: the player record's halfword +0x6E (not a PL_WORK field) */
     if ((s16)life > ((PL_WORK *)player)->fB0) {

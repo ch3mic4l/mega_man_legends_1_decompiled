@@ -265,7 +265,7 @@ enum {
     FTG_ST09_E33C, FTG_ST09_E360,
     /* st1a_func_8010E470.c (the same setup step in st1a): its callees func_8010E564 and func_8010E588 (FTG_D) */
     FTG_ST1A_E564, FTG_ST1A_E588,
-    /* Player_life_add, the second pick-up routine (the first is FTG_43294), used by the Stage_effect_pickup_test fixture */
+    /* func_80043340, the second pick-up routine (the first is FTG_43294), used by the Stage_effect_pickup_test fixture */
     FTG_43340,
     /* support_Support_roll_enhance_choice.c (the choice step of "Enhance Weapon"): the price setter and the Zenny test (main, C, called across objects from the overlay: --wrap) */
     FTG_5C224, FTG_4327C,

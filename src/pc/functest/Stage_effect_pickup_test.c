@@ -7,10 +7,10 @@
  *   - z: (s16)D_800B51C8 - (s16)rec[0x3C] + r + 0x32 > lim (unsigned): return;
  *   - y: (s16)D_800B51C6 - (s16)rec[0x3A] + r > 2r + 0x96 (unsigned): return;
  *   - rec[8] = 5 (before the call);
- *   - k == 0: Game_zenny_add(the unsigned halfword at Pickup_amounts + row*16 + a*2, 0, 0); else Player_life_add(the unsigned halfword at D_8008A680 + row*16 + a*2, 0);
+ *   - k == 0: Game_zenny_add(the unsigned halfword at Pickup_amounts + row*16 + a*2, 0, 0); else func_80043340(the unsigned halfword at D_8008A680 + row*16 + a*2, 0);
  *     row = the SIGNED byte D_800C1B6B.
  *
- * Game_zenny_add and Player_life_add are asm in another object: recording doubles here (the generic hook ft_gen_hook, kinds FTG_43294 and FTG_43340; wraps.c). The hook saves the whole RAM and
+ * Game_zenny_add and func_80043340 are asm in another object: recording doubles here (the generic hook ft_gen_hook, kinds FTG_43294 and FTG_43340; wraps.c). The hook saves the whole RAM and
  * scratchpad (model run) or compares with it (C run), so that a store after the call, or a missing store before it, is seen.
  *
  * Expectations: (1) the literal rows `rows`: the whole RAM and scratchpad after the call = the entry image plus the row's one store (rec[8] = 5 when the box test passes), the call log literal, the
@@ -202,7 +202,7 @@ typedef struct {
 /* every row: r is the reach, the box is (x, z): |d| <= r + 0x32 on the unsigned scale, (y): -r <= dy <= r + 0x96 */
 static const Row rows[] = {
     {"kind 0, player on the record: Game_zenny_add with the amount of table 0", ROWC(0, 0, 0x10, 100, 200, 300, 100, 200, 300, 3, 0x1234, 0x4321), 1, K0(0x1234)},
-    {"kind 1, entry 2, row -2: Player_life_add with the amount of table 1", ROWC(1, 2, 0x10, 100, 200, 300, 100, 200, 300, -2, 0x1234, 0x4321), 1, KN(0x4321)},
+    {"kind 1, entry 2, row -2: func_80043340 with the amount of table 1", ROWC(1, 2, 0x10, 100, 200, 300, 100, 200, 300, -2, 0x1234, 0x4321), 1, KN(0x4321)},
     {"x on the limit (dx = r + 0x32 = 0x42)", ROWC(0, 0, 0x10, 0x142, 200, 300, 0x100, 200, 300, 0, 0x111, 0x222), 1, K0(0x111)},
     {"x one over the limit (0x43)", ROWC(0, 0, 0x10, 0x143, 200, 300, 0x100, 200, 300, 0, 0x111, 0x222), 0, NOCALL},
     {"x on the lower limit (dx = -(r + 0x32))", ROWC(0, 0, 0x10, 0x100 - 0x42, 200, 300, 0x100, 200, 300, 0, 0x111, 0x222), 1, K0(0x111)},

@@ -1034,7 +1034,7 @@ extern s32 D_8008CE3C;
  * 0x0A = 0, state++. 5: if pl fA7 < 0, f0E = 0x10, state++. 6: if f0E == 0, func_8001A050(0x13E, &f38),
  * f0E = 0x10, state++; else f0E--. 7: if f0E != 0, f0E--; else func_8005382C(0, D_8008CE00, -1), state++.
  * 8: if !W: pl f09 = 0x14, pl byte 0x0A = 0, func_8005382C(0, D_8008CE04, -1), func_8001A050(0x13F, &f38),
- * Player_life_add(pl fB0, 0), f0C |= 1, Stg_flag_681_set(f0D, 2), state++. 9: if pl fA7 < 0, state++. 10: if !W,
+ * func_80043340(pl fB0, 0), f0C |= 1, Stg_flag_681_set(f0D, 2), state++. 9: if pl fA7 < 0, state++. 10: if !W,
  * func_8005382C(0, D_8008CE3C, -1), pl f09 = 0x13, pl byte 0x0A = 0, state++. 11: if !W and pl fA7 < 0, state = 0x14.
  * 20: if !W, state++. 21: if func_8003A13C() == 0, pl f09 = 0, pl byte 0x0A = 0, pl f184 = 0, f08 = 1, f09 = 0,
  * state = 0.
@@ -1106,7 +1106,7 @@ void func_8010CCF0(StgRec *r) {
             *((u8 *)pl + 0xA) = 0; /* PS1-layout */
             func_8005382C(0, D_8008CE04, -1);
             func_8001A050(0x13F, &r->f38);
-            Player_life_add(pl->fB0, 0);
+            func_80043340(pl->fB0, 0);
             r->f0C |= 1;
             Stg_flag_681_set(*(u8 *)&r->f0D, 2); /* f0D is s8; the call takes the byte unsigned */
             r->state++;
@@ -1229,7 +1229,7 @@ void func_8010CFF8(StgRec *r) {
             *((u8 *)pl + 0xA) = 0; /* PS1-layout */
             func_8005382C(0, D_8008CE04, -1);
             func_8001A050(0x13F, &r->f38);
-            Player_life_add(pl->fB0, 0);
+            func_80043340(pl->fB0, 0);
             r->state++;
         }
         break;

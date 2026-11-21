@@ -1676,7 +1676,7 @@ extern s32 D_8008CE3C;
 
 /* With pl = the player record, switch on f09. Case 0: when func_80042238(pl) is non-zero: pl->kind = 3, pl->f09 = 0, the word at pl+0xC = 0, f09++. Case 1:
  * pl->f448 = 0x30, f09++. Case 2: once D_80098A58 has no 0x08000000: pl->f448 = 0x36, func_8005382C(0, D_8008CE04, -1), func_8001A008(0x13F, 0, 0), f09++.
- * Case 3: when pl->fA7 is negative: Player_life_add(pl->fB0, 0), f09++. Case 4: once mask 0x08000000 of D_80098A58 is clear: func_8005382C(0, D_8008CE3C, -1), pl->f448 = 0x35, f09++.
+ * Case 3: when pl->fA7 is negative: func_80043340(pl->fB0, 0), f09++. Case 4: once mask 0x08000000 of D_80098A58 is clear: func_8005382C(0, D_8008CE3C, -1), pl->f448 = 0x35, f09++.
  * Case 5: when that mask is clear and pl->fA7 is negative: f09++. Case 6: when func_8003A13C() is 0: func_80042314(pl), pl->f184 = 0, pl->f00 |= 2, f08 = 1, f09 = 0,
  * func_8001DCD0(0x60C). */
 void func_80114140(StgRec *rec) {
@@ -1705,7 +1705,7 @@ void func_80114140(StgRec *rec) {
         break;
     case 3:
         if (pl->fA7 < 0) {
-            Player_life_add(pl->fB0, 0);
+            func_80043340(pl->fB0, 0);
             rec->f09++;
         }
         break;
