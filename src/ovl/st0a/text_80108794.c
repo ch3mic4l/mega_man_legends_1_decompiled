@@ -2944,35 +2944,35 @@ void func_8010DAA8(StgRec *r) {
 }
 
 
-/* State handler. 0: fAC = 0xC. 1: when fA7 is negative, fAC = 8. 2: when fA6 is not 0, sound 0x151 and func_800398F8(0x10, 0x400, 0x2000, pos); when fA7 is negative,
- * fAC = 0xB. 3: when fA7 is negative, mask 1 of f440 is set. State 0 moves on to 1 at once, states 1 and 2 when their fA7 test passes; state 3 stays. */
-void func_8010DC08(StgRec *r) {
-    switch (r->state) {
+/* Runs the Woods boss animation cue. The middle animation triggers
+ * sound and a distance-scaled effect before the closing animation. */
+void St0a_step_woods_boss_cued_animation(StgRec *boss) {
+    switch (boss->state) {
     case 0:
-        r->state++;
-        r->fAC = 0xC;
+        boss->state++;
+        boss->fAC = 0xC;
         return;
     case 1:
-        if (r->fA7 < 0) {
-            r->state++;
-            r->fAC = 8;
+        if (boss->fA7 < 0) {
+            boss->state++;
+            boss->fAC = 8;
             return;
         }
         return;
     case 2:
-        if (r->fA6 != 0) {
-            func_8001A050(0x151, &r->pos);
-            func_800398F8(0x10, 0x400, 0x2000, (s16 *)&r->pos);
+        if (boss->fA6 != 0) {
+            func_8001A050(0x151, &boss->pos);
+            func_800398F8(0x10, 0x400, 0x2000, (s16 *)&boss->pos);
         }
-        if (r->fA7 < 0) {
-            r->fAC = 0xB;
-            r->state++;
+        if (boss->fA7 < 0) {
+            boss->fAC = 0xB;
+            boss->state++;
             return;
         }
         break;
     case 3:
-        if (r->fA7 < 0) {
-            r->f440 |= 1;
+        if (boss->fA7 < 0) {
+            boss->f440 |= 1;
         }
         break;
     }
