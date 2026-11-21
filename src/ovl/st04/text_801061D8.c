@@ -652,12 +652,10 @@ extern u16 D_8010CA7E[];
 extern u16 D_8010CA80[];
 extern u16 D_8010CA82[];
 
-/* Gate tour of the sentinel. State 0 aims f37C/f380 at the centre of the box in waypoint
- * entry [f384]; state 1 turns towards it, walks and drops to the ground height (a step of
- * more than 0x20 from +0x2E turns it round), and once pos is inside the entry's box moves
- * to the next of the four entries and sets flags bit 0. */
-void func_80106C5C(StgRec *actor) {
-    StgTail348 *tail = (StgTail348 *)((u8 *)actor + 0x348); /* PS1-layout */
+/* Walks the sentinel around four gate waypoints. Turns back on collision or a height
+ * discontinuity and signals the dispatcher when a waypoint box is reached. */
+void Stg_step_sentinel_gate_tour(StgRec *actor) {
+    StgTail348 *tour = (StgTail348 *)((u8 *)actor + 0x348); /* PS1-layout */
     u16 *waypoint_index;
     s32 collision;
     s32 ground_height;
@@ -675,9 +673,9 @@ void func_80106C5C(StgRec *actor) {
         actor->f37C = D_8010CA7C[*waypoint_index * 4] + ((s16)D_8010CA80[*waypoint_index * 4] >> 1);
         actor->f37E = 0;
         actor->f380 = D_8010CA7E[*waypoint_index * 4] + ((s16)D_8010CA82[*waypoint_index * 4] >> 1);
-        *(s16 *)((u8 *)tail + 8) = 0; /* PS1-layout */
+        *(s16 *)((u8 *)tour + 8) = 0; /* PS1-layout */
     case 1:
-        actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)((u8 *)tail + 0x34), actor->f56, 8)) & 0xFFF; /* PS1-layout */
+        actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)((u8 *)tour + 0x34), actor->f56, 8)) & 0xFFF; /* PS1-layout */
         func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
         collision = func_8004B414((u8 *)actor);
         ground_height = func_80048E6C((u8 *)actor);
@@ -694,7 +692,7 @@ void func_80106C5C(StgRec *actor) {
         if (collision & 0xF00) {
             actor->f56 = (actor->f56 + 0x800) & 0xFFF;
         }
-        waypoint_index = (u16 *)((u8 *)tail + 0x3C); /* PS1-layout */
+        waypoint_index = (u16 *)((u8 *)tour + 0x3C); /* PS1-layout */
         offset_x = actor->pos.x - (s16)D_8010CA7C[*waypoint_index * 4];
         offset_z = actor->pos.z - (s16)D_8010CA7E[*waypoint_index * 4];
         if ((u32)offset_x < (u32)(s16)D_8010CA80[*waypoint_index * 4] && (u32)offset_z < (u32)(s16)D_8010CA82[*waypoint_index * 4]) {
@@ -702,7 +700,7 @@ void func_80106C5C(StgRec *actor) {
             if (*waypoint_index >= 4) {
                 *waypoint_index = 0;
             }
-            tail->flags |= 1;
+            tour->flags |= 1;
         }
         break;
     }
