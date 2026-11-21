@@ -9,7 +9,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st1e__func_80101AF0(StgRec *);
+void st1e__Ending_init_forward_actor(StgRec *);
 #define REC 0x140000u
 static u8 expected[sizeof(StgRec)];
 static unsigned calls;
@@ -27,7 +27,7 @@ static long long call(int kind, long long a, long long b, long long c) {
     }
     calls++; return 0;
 }
-void functest_st1e_func_80101AF0(void) {
+void functest_st1e_Ending_init_forward_actor(void) {
     static const u8 counts[] = {0, 1, 0x7F, 0x80, 0xFE, 0xFF};
     u8 saved[sizeof(expected)]; unsigned k, i;
     memcpy(saved, ps1ram + REC, sizeof(saved));
@@ -37,7 +37,7 @@ void functest_st1e_func_80101AF0(void) {
         count = counts[k]; expected[8] = count;
         memcpy(ps1ram + REC, expected, sizeof(expected));
         calls = 0;
-        st1e__func_80101AF0((StgRec *)(ps1ram + REC));
+        st1e__Ending_init_forward_actor((StgRec *)(ps1ram + REC));
         FT_CHECK(calls == 2); snapshot();
     }
     ft_gen_hook = NULL;

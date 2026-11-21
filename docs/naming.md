@@ -592,11 +592,16 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1e 0x80101AF0` | `Ending_init_forward_actor` | func | Behaviour (m7-stgsingle2 r1). Init call in `func_80101C74`; the actor's movement table is `st1e:D_80104A24`. |
+| `st1e 0x80100720` | `Ending_cue_10_set_actor_modes` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x10]`; initial mode stores and delayed state advance in `text.c`. |
+| `st1e 0x801002F0` | `Ending_start_scene` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010440C[11]` selects `D_801043D4`; transition 0x4C and the observed Roll-and-credits route in `docs/pc-ahead.md`. |
+| `st1e 0x80101CF8` | `Ending_start_actor_anim_02_at_3B` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_80104A38[0]`; `func_800322A8` selects animation and entry in `src/main/actor_anim.c`. |
+| `st1e 0x80100568` | `Ending_cue_0B_advance_actor` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x0B]`; initial flag clear and state advance in `text.c`. |
 | `st1e 0x80100998` | `Ending_cue_14_start_actor_pair` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x14]`; flag, coordinate and delayed mode writes in `text.c`. |
 | `st1e 0x80100A14` | `Ending_cue_15_reposition_actors` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x15]`; coordinate, heading and mode stores in `text.c`. |
 | `st1e 0x80100E60` | `Ending_cue_1B_set_actor_pose` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x1B]`; entry request and actor stores in `text.c`. |
 | `st1e:func_801005B0` (proposed) | `Ending_cue_0C_set_actor_modes` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x0C]`; initial mode assignments and later state advance in `text.c`. Removing either of two existing `(u8)` casts is a PLAIN MATCH (formlint). |
-| `st1e 0x80101E3C` | `Ending_run_actor_entry_mode` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_80104A4C[1]` and call from the initial state; `func_8002F9C4` uses `ENTRY_TABLE_STAGE` in `src/main/game_8002D004.c`. The existing call passes the address of the first byte where the callee expects the record (extentlint); the form needs a separate change. |
+| `st1e:func_80101E3C` (proposed) | `Ending_run_actor_entry_mode` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_80104A4C[1]` and call from the initial state; `func_8002F9C4` uses `ENTRY_TABLE_STAGE` in `src/main/game_8002D004.c`. The existing call passes the address of the first byte where the callee expects the record (extentlint); the form needs a separate change. |
 | `st1e 0x801008F0` | `Ending_cue_13_set_actor_flags` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x13]`; six flag writes at frame zero in `text.c`. |
 | `st1e 0x801003A0` | `Ending_cue_07_place_actor` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x07]`; entry request, fixed-point coordinate stores and actor flag writes in `text.c`. |
 | `st1e 0x801022F0` | `Ending_step_actor_anim_10` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_80104E1C[0]`; `func_80102698` gates the actor position and animation updates on the f0D byte. |

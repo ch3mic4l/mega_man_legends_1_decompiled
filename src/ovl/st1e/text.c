@@ -27,7 +27,7 @@ s32 func_8002D404(u32, s32, s32, u32);
 extern u32 D_80109900;
 extern s16 D_80109904;
 
-void func_80101AF0(StgRec *r);
+void Ending_init_forward_actor(StgRec *r);
 void func_80101C0C(StgRec *);
 
 void func_800322A8(u8 *, s32, s32);
@@ -117,11 +117,12 @@ void func_8010029C(void) {
 }
 
 
-/* When f04 is 0, calls func_8001DDE4(0x4C) and does f04++. */
-void func_801002F0(StgRec *r) {
-    if (r->f04 == 0) {
+/* Starts the ending transition once for this controller. The chapter 11
+ * dispatch table uses the same handler for all seven ending entries. */
+void Ending_start_scene(StgRec *ctl) {
+    if (ctl->f04 == 0) {
         func_8001DDE4(0x4C);
-        r->f04 += 1;
+        ctl->f04 += 1;
     }
 }
 
@@ -232,17 +233,17 @@ void func_80100530(StgRec *r) {
     }
 }
 
-/* When f10 is 0, clears mask 0x02 of f00 of the record at f2C and does state++ on the record at
- * f28. */
-void func_80100568(StgRec *r) {
-    StgRec *obj2C;
-    StgRec *obj28;
+/* At frame zero of ending cue 0x0B, clears mask 0x02 on the f2C actor
+ * and advances the f28 actor's state. */
+void Ending_cue_0B_advance_actor(StgRec *ctl) {
+    StgRec *actor2c;
+    StgRec *actor28;
 
-    if (r->f10 == 0) {
-        obj2C = PS1_P(StgRec, r->f2C);
-        obj2C->f00 &= 0xFD;
-        obj28 = PS1_P(StgRec, r->f28);
-        obj28->state += 1;
+    if (ctl->f10 == 0) {
+        actor2c = PS1_P(StgRec, ctl->f2C);
+        actor2c->f00 &= 0xFD;
+        actor28 = PS1_P(StgRec, ctl->f28);
+        actor28->state += 1;
     }
 }
 
@@ -320,24 +321,25 @@ void func_801006E0(StgRec *r) {
     }
 }
 
-/* Two independent tests on f10. At 0 the record at f2C gets f09 = 1 and state = 0, and the record
- * at f30 gets f09 = 2 and state = 0. At 0x23 the f28 record does state++. */
-void func_80100720(StgRec *r) {
-    StgRec *obj2C;
-    StgRec *obj30;
-    StgRec *obj28;
+/* Ending cue 0x10 sets the f2C and f30 actors' modes at frame zero.
+ * At frame 0x23 it advances the f28 actor's state. */
+void Ending_cue_10_set_actor_modes(StgRec *ctl) {
+    StgRec *actor2c;
+    StgRec *actor30;
+    StgRec *actor28;
 
-    if (r->f10 == 0) {
-        obj2C = PS1_P(StgRec, r->f2C);
-        obj2C->f09 = 1;
-        obj2C->state = 0;
-        obj30 = PS1_P(StgRec, r->f30);
-        obj30->f09 = 2;
-        obj30->state = 0;
+    /* NEEDED: caching ctl->f10 changes 6 listing lines, 96 -> 92 B (formlint). */
+    if (ctl->f10 == 0) {
+        actor2c = PS1_P(StgRec, ctl->f2C);
+        actor2c->f09 = 1;
+        actor2c->state = 0;
+        actor30 = PS1_P(StgRec, ctl->f30);
+        actor30->f09 = 2;
+        actor30->state = 0;
     }
-    if (r->f10 == 0x23) {
-        obj28 = PS1_P(StgRec, r->f28);
-        obj28->state += 1;
+    if (ctl->f10 == 0x23) {
+        actor28 = PS1_P(StgRec, ctl->f28);
+        actor28->state += 1;
     }
 }
 
@@ -1061,14 +1063,14 @@ void Stg_step_radial_effect(ObjHdr *obj) {
     ScaleMatrix((MATRIX *)((u8 *)obj + 0x8C) /* PS1-layout */, &scale); /* PS1-layout: the matrix inside the record (0x8C..0xA8) */
 }
 
-/* Init step. Runs func_8002F9C4(rec, 0), sets f158 = 0x02000200 and the word over f15C and f15E =
- * 0x42100200, calls func_800322A8(rec, 0, 0) and does f08++. */
-void func_80101AF0(StgRec *r) {
-    func_8002F9C4((u8 *)r, 0);
-    r->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
-    func_800322A8((u8 *)r, 0, 0);
-    r->f08 += 1;
+/* Loads the stage-entry data, sets scale and colour, and starts animation
+ * 0 before the actor begins dispatching its movement modes. */
+void Ending_init_forward_actor(StgRec *actor) {
+    func_8002F9C4((u8 *)actor, 0);
+    actor->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
+    func_800322A8((u8 *)actor, 0, 0);
+    actor->f08 += 1;
 }
 
 /* Empty: the body does nothing. */
@@ -1115,7 +1117,7 @@ void func_80101C0C(StgRec *rec) {
 /* An object-loop handler (D_80103DC8[10][0], slot 0x58): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_80101C74(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
-        func_80101AF0((StgRec *)h);
+        Ending_init_forward_actor((StgRec *)h);
     }
     func_80101C0C((StgRec *)h);
 }
@@ -1131,11 +1133,12 @@ void func_80101CB8(StgRec *r) {
     func_80101E3C(r);
 }
 
-/* When state is 0, calls func_800322A8(rec, 2, 0x3B) and does state++. */
-void func_80101CF8(StgRec *r) {
-    if (r->state == 0) {
-        func_800322A8((u8 *)r, 2, 0x3B);
-        r->state++;
+/* Starts animation 2 at entry 0x3B on the first update of mode 0,
+ * then advances the actor's state. */
+void Ending_start_actor_anim_02_at_3B(StgRec *actor) {
+    if (actor->state == 0) {
+        func_800322A8((u8 *)actor, 2, 0x3B);
+        actor->state++;
     }
 }
 

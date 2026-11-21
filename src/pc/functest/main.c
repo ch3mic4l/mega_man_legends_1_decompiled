@@ -857,7 +857,7 @@ static const struct {
     {"st0e_func_8010645C", functest_st0e_func_8010645C},
     {"st1a_func_8010DDAC", functest_st1a_func_8010DDAC},
     {"st0e_func_80106380", functest_st0e_func_80106380},
-    {"st1e_func_80101AF0", functest_st1e_func_80101AF0},
+    {"st1e_Ending_init_forward_actor", functest_st1e_Ending_init_forward_actor},
     {"st1e_func_80101350", functest_st1e_func_80101350},
     {"st1e_func_801016EC", functest_st1e_func_801016EC},
     {"st15_func_80101524", functest_st15_func_80101524},

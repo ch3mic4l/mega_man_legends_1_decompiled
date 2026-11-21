@@ -855,7 +855,7 @@ void functest_st1a_func_8010DDAC(void);
 
 void functest_st0e_func_80106380(void);
 
-void functest_st1e_func_80101AF0(void);
+void functest_st1e_Ending_init_forward_actor(void);
 void functest_st1e_func_80101350(void);
 void functest_st1e_func_801016EC(void);
 void functest_st15_func_80101524(void);
