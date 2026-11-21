@@ -988,7 +988,7 @@ void functest_st1e_Ending_step_kind_17_effect(void);
 void functest_st1e_Ending_step_kind_26_effect(void);
 void functest_st1e_Ending_step_kind_38_effect(void);
 void functest_st1d_St1d_init_actor_and_child(void);
-void functest_st09_Stg_step_launched_object_blink_out(void);
+void functest_st09_func_801131FC(void);
 
 void functest_st03_func_8010E300(void);
 void functest_st03_Stg_leash_obj_init(void);

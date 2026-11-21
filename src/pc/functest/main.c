@@ -967,7 +967,7 @@ static const struct {
     {"st1e_Ending_step_kind_26_effect", functest_st1e_Ending_step_kind_26_effect},
     {"st1e_Ending_step_kind_38_effect", functest_st1e_Ending_step_kind_38_effect},
     {"st1d_St1d_init_actor_and_child", functest_st1d_St1d_init_actor_and_child},
-    {"st09_Stg_step_launched_object_blink_out", functest_st09_Stg_step_launched_object_blink_out},
+    {"st09_func_801131FC", functest_st09_func_801131FC},
 
     {"st03_func_8010E300", functest_st03_func_8010E300},
     {"st03_Stg_leash_obj_init", functest_st03_Stg_leash_obj_init},
