@@ -1,9 +1,9 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived layout offsets, depths, slot numbers, face bytes, flag bits and tag words of the rows. */
-/* Link-path test of the FUNCTIONAL `func_80024F30` (src/main/game_800203A8.c), func_80025900's sibling for one pair of words of a model block: the same faces
+/* Link-path test of the FUNCTIONAL `Model_draw_entry_mode1` (src/main/game_800203A8.c), Model_draw_entry_mode2's sibling for one pair of words of a model block: the same faces
  * (a flag word and three words of corner bytes), the same transform and depth, drawn as 0x28-byte POLY_FT4 primitives from the write pointer at scratchpad 0x70
  * into the ordering table at scratchpad 0x3C at slot depth / 8.
  *
- * From the original asm (func_80024F30.s of the matching build's split): NCLIP of the first three screen points not above zero is a back face, dropped unless
+ * From the original asm (Model_draw_entry_mode1.s of the matching build's split): NCLIP of the first three screen points not above zero is a back face, dropped unless
  * flag bit 30 (`sll v0, s1, 1; bgez` to the cull), which keeps it with the NCLIP negated; a dropped face clears the head (flag bit 28 clear). A chained face (bit 28)
  * is skipped while the head is 0 (`beqz s3`). The drawing step: a chained face stores the tag word 9 << 24 (`sw s6, 0(t1)`, s6 = 0x09000000), then the head's
  * 24-bit link into the tag's low 24 bits and the primitive into the head's low 24 bits (the bit-field pair: `and 0xFF000000`, `and 0xFFFFFF`, `or`), so the head
@@ -11,20 +11,20 @@
  * there: the slot becomes the head and the write pointer stays (the next primitive is built over this one); without it the slot takes the primitive's link alone
  * (`and v0, t1, t3`, t3 = 0xFFFFFF) and the primitive becomes the head. Bit 29 with bit 24 goes straight to the drawing step.
  *
- * Expectations (by construction, the C is never called to derive them), with the scene of func_80025900's test: the GTE at the identity rotation, the
+ * Expectations (by construction, the C is never called to derive them), with the scene of Model_draw_entry_mode2's test: the GTE at the identity rotation, the
  * translation (0, 0, 0x100), the projection distance 0x100 and the screen offset (160, 120); every corner's z offset 0, so every depth is 0x100 + the cell's z
  * (scratchpad 0x144: 0 and 0x40) and the slot 0x20 or 0x28 (one back face has every z byte 16: depth 0x110, slot 0x22); the front face's NCLIP is +256 times the projection's scale (under 0x200: the face is drawn, no split)
  * and the back face's the negative. The words named below are computed from the window copied before the call; the whole ordering table, the named tag words,
  * the write pointer and the fill behind the last primitive built are compared; a stray byte in a copy of the result must be rejected. The first face of the second entry is chained with head 1; it reaches the draw load through address 1,
  * which the C safely skips after the tag store. The head1test.h model compares whole images for first chained NCLIP/depth culls
  * and the draw/split boundaries, including scratchpad, primitive coordinates and all GTE registers. NOT covered: the other words of
- * the primitives on drawn faces, the colour, fog and tint words, the size test's skew branch, the 3 x 3 split func_8002466C
+ * the primitives on drawn faces, the colour, fog and tint words, the size test's skew branch, the 3 x 3 split Model_split_quad
  * (a face with an area over 0x200), and the depth rules beyond the named rows. */
 #include "head1test.h"
 
 #include "psyq/libgpu.h"
 
-void func_80024F30(u32 *pair);
+void Model_draw_entry_mode1(u32 *pair);
 
 #define ENTRY 0x00153000u /* the two pairs, 8 bytes each */
 #define FACES 0x00153100u /* the face lists: 16 bytes a face */
@@ -134,9 +134,9 @@ static void row(const char *what, int dirty) {
     /* bit 24 alone: the tag of p4 from the slot's new word, nothing else */
     lt_wr(want, p4 - LT_WIN, 0x09000000u | lt_rd(want, s28 - LT_WIN));
 
-    func_80024F30((u32 *)(ps1ram + ENTRY));
+    Model_draw_entry_mode1((u32 *)(ps1ram + ENTRY));
     lt_wr(g_scratch, 0x144, 0x40); /* the next cell's origin z */
-    func_80024F30((u32 *)(ps1ram + ENTRY + 8));
+    Model_draw_entry_mode1((u32 *)(ps1ram + ENTRY + 8));
 
     memcpy(got, ps1ram + LT_WIN, LT_WIN_LEN);
     FT_CHECK(cmp(what, want, got, tags, 5, 0) == 0);
@@ -153,10 +153,10 @@ static void row(const char *what, int dirty) {
 }
 
 static void head1_draw(u8 *pair) {
-    func_80024F30((u32 *)pair);
+    Model_draw_entry_mode1((u32 *)pair);
 }
 
-void functest_func_80024F30(void) {
+void functest_Model_draw_entry_mode1(void) {
     h1_rows(head1_draw, 1);
     row("dirty", 1);
     row("clean", 0);

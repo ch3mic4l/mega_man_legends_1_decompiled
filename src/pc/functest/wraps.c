@@ -1591,19 +1591,19 @@ void Actor_stick_step(u8 *rec, s16 idx) {
     }
 }
 
-/* func_8002466C in its callers' translation unit (FUNCTEST_DOUBLES): this strong definition is what every call reaches, the observers around the production body (wraps.h) */
-FtSplitObs *ft_obs_pre_func_8002466C;
-FtSplitObs *ft_obs_post_func_8002466C;
+/* Model_split_quad in its callers' translation unit (FUNCTEST_DOUBLES): this strong definition is what every call reaches, the observers around the production body (wraps.h) */
+FtSplitObs *ft_obs_pre_Model_split_quad;
+FtSplitObs *ft_obs_post_Model_split_quad;
 
-u32 func_8002466C(void) {
+u32 Model_split_quad(void) {
     u32 ret;
 
-    if (ft_obs_pre_func_8002466C != NULL) {
-        ft_obs_pre_func_8002466C();
+    if (ft_obs_pre_Model_split_quad != NULL) {
+        ft_obs_pre_Model_split_quad();
     }
-    ret = __real_func_8002466C();
-    if (ft_obs_post_func_8002466C != NULL) {
-        ft_obs_post_func_8002466C();
+    ret = __real_Model_split_quad();
+    if (ft_obs_post_Model_split_quad != NULL) {
+        ft_obs_post_Model_split_quad();
     }
     return ret;
 }

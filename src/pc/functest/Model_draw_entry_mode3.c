@@ -1,17 +1,17 @@
 /* m7-mainbig3: independent model and fixtures reused from the assembly-identical sibling.
- * The production entry below is func_80026B04, never the sibling. */
+ * The production entry below is Model_draw_entry_mode3, never the sibling. */
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived layout offsets, scratchpad offsets, depths, slot numbers, screen words and tag lengths of the rows. */
-/* Equivalence test of the FUNCTIONAL `func_80026B04` (src/main/game_800203A8.c; m7-mainbig3): draws the quad faces of one 8-byte entry of a model block (a colour list word and
+/* Equivalence test of the FUNCTIONAL `Model_draw_entry_mode3` (src/main/game_800203A8.c; m7-mainbig3): draws the quad faces of one 8-byte entry of a model block (a colour list word and
  * a face list word with the face count in its top byte) as 0x28-byte POLY_FT4 primitives from the write pointer at scratchpad 0x70, linked into the ordering table at scratchpad
  * 0x3C at slot depth / 8, or (a chained face, flag bit 28) right after the previous head primitive. Stage21 fixture rule (rendtest.h): complete images, literal rows, the asm model,
  * random sweeps, controls.
  *
- * The asm (func_80026B04.s), read instruction by instruction and transcribed as `model()` (w0, w1 the entry's two words):
+ * The asm (Model_draw_entry_mode3.s), read instruction by instruction and transcribed as `model()` (w0, w1 the entry's two words):
  *   - prologue: n = w1 >> 24 faces of 16 bytes at (w1 & 0xFFFFFF) (a flag word, three words of corner bytes), colour words of 8 bytes at (w0 & 0xFFFFFF); the clut word is the word
  *     of the table at scratchpad 0x1C8 selected by (w0 >> 22) & 0x3C (read before the store of n); the shift is (w0 >> 28) + the scale byte at 0x74; the cell origin is the three
  *     halfwords at 0x140, 0x142, 0x144, each shifted left by the scale byte; stored: n at 0x1FC, the clut word with its low half cleared at 0x158, shifted left by 16 at 0x15C
  *     (also for n = 0); the head is 1 ("nothing drawn yet");
- *   - per face (flags fl): a chained face (bit 28) with head 0 is skipped, with head 1 it still runs the cull work; the draw link loads through address 1 and the split passes slot 1 to func_8002466C (only these trap paths are dropped by the model); the
+ *   - per face (flags fl): a chained face (bit 28) with head 0 is skipped, with head 1 it still runs the cull work; the draw link loads through address 1 and the split passes slot 1 to Model_split_quad (only these trap paths are dropped by the model); the
  *     corners (x signed, y unsigned and subtracted from the origin, z signed, each shifted by the shift) are stored as halfwords at scratchpad 0x198 (V0), 0x1A0, 0x1A8, V3 at 0x1B0
  *     after the RTPT of the first three; NCLIP; fl is stored at 0x14C; a result not above zero drops the face (head cleared unless chained) unless bit 30 is set, and then it is
  *     negated; the screen words SXY0..2 go to the primitive (+8, +0x10, +0x18) and to 0x160, 0x164, 0x168 (for every face that passes NCLIP, drawn or not); RTPS of V3, 0x154 =
@@ -19,7 +19,7 @@
  *     is: bit 31 set: the deepest corner (the first for bit 27); bit 31 clear: a face not deeper than 0xC0 is dropped, else the deepest - 0x10 for bit 27, else the average of the
  *     deepest and the mean of the four; a head face (no bit 28) takes the DPCS colour with the fog byte of the table at 0x100 selected by (depth >> (scale + 9)) & 0x1F (0x148 =
  *     byte << 16, 0x154 = RGB2); bits 31 and 27 together make the depth 0x3E80; one POLY_FT4 when bit 29 is set and the nearest corner is 0x181 or more, or |NCLIP| is 0x200 or
- *     less, or it is below 0x801 and the quad is almost a parallelogram, else the 3 x 3 split func_8002466C (run for real, in the model and the C); the drawing step links the tag
+ *     less, or it is below 0x801 and the quad is almost a parallelogram, else the 3 x 3 split Model_split_quad (run for real, in the model and the C); the drawing step links the tag
  *     first (9 << 24 | the slot's old word, the slot = the address alone; a chained face: its tag = 0x09000000 | the head's tag, the head's tag = its address | 0x09000000), writes
  *     +0x14 / +0x1C / +0x24 before the link and +0xC / +4 after, takes the face as head (not a chained one) and moves the write pointer on by 0x28.
  *
@@ -34,7 +34,7 @@
  * logs compared call by call (the whole scratchpad, a hash of the whole RAM, all 64 GTE registers); 18 controls change one input at the entry of the C's real compiled call and put it back
  * after the return (a corner halfword, the colour, clut, tpage and fog words, a screen word, a texture byte, a quad and a triangle index byte, the write pointer, the slot address and its
  * KSEG1 spelling, the slot's old word, a primitive's old tag word, GTE H, OFX, RT and TR), each rejected on every scene that reaches the split (run_controls). NOT covered: the split's own
- * output (both sides run the production func_8002466C; its own test is src/pc/functest/func_8002466C.c). A chained first face that is culled is compared normally, including its vertex, scratchpad, primitive and GTE writes;
+ * output (both sides run the production Model_split_quad; its own test is src/pc/functest/Model_split_quad.c). A chained first face that is culled is compared normally, including its vertex, scratchpad, primitive and GTE writes;
  * the head-1 draw and split rows compare the partial image at the model's trap boundary against the C's safe skip. The literal rows keep every GTE step inside its range (asserted) where the random scenes do not. */
 #include "rendtest.h"
 #include "wraps.h"
@@ -45,7 +45,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-void func_80026B04(u8 *arg0);
+void Model_draw_entry_mode3(u8 *arg0);
 
 #define ENT 0x00153000u   /* the entry: two words */
 #define COLS 0x00153100u  /* the colour list: 8 bytes a face */
@@ -84,8 +84,8 @@ static struct {
 } cov;
 
 
-/* ---- the split's entry observer (wraps.c: ft_obs_pre_func_8002466C / ft_obs_post_func_8002466C) ----
- * func_8002466C takes no argument: its inputs are the scratchpad (the corners at 0x198 .. 0x1B5, the screen words 0x160 .., the texture bytes 0x188 .., the index lists 0x120 / 0x130, the words
+/* ---- the split's entry observer (wraps.c: ft_obs_pre_Model_split_quad / ft_obs_post_Model_split_quad) ----
+ * Model_split_quad takes no argument: its inputs are the scratchpad (the corners at 0x198 .. 0x1B5, the screen words 0x160 .., the texture bytes 0x188 .., the index lists 0x120 / 0x130, the words
  * 0x70, 0x13C, 0x148, 0x154, 0x158, 0x15C), RAM (the ordering-table slot at 0x13C, read by addPrims; the write pointer's primitive buffer is only written: its old tag words are not an input, the
  * "first primitive's old tag" control leaves the final image as it was) and all the GTE (RT, TR, H, OFX / OFY, DQA / DQB for the RTPTs; SXY for NCLIP). Rather than list them, the log holds the complete state at every entry: the whole scratchpad, a hash of the whole 2 MiB
  * of RAM and all 64 GTE registers. The model's calls and the C's are logged apart and compared call by call (an input listed or not, a difference at the entry shows); the final images compare the
@@ -411,7 +411,7 @@ static void model(void) {
                     rt_oob = 1;
                     return;
                 }
-                sw32(0x13C, ST(M_S13C) ? s4 : PS1_KSEG0_BASE + LT_WIN); /* the mutation stores slot 0: a stale zero would be a wild pointer in func_8002466C */
+                sw32(0x13C, ST(M_S13C) ? s4 : PS1_KSEG0_BASE + LT_WIN); /* the mutation stores slot 0: a stale zero would be a wild pointer in Model_split_quad */
             } else {
                 u32 slot = sr32(0x3C) + (((s32)depth >> 3) << 2);
 
@@ -425,7 +425,7 @@ static void model(void) {
                 sw32(0x188, u0);
                 sw32(0x18C, u1);
             }
-            last = func_8002466C();
+            last = Model_split_quad();
             if (!chained && ST(M_RET))
                 s4 = last;
             goto next;
@@ -493,12 +493,12 @@ static void run_c(void) {
     olog = 1;
     en[1] = 0;
     ctl_kind = CK_NONE;
-    func_80026B04(ps1ram + ENT);
+    Model_draw_entry_mode3(ps1ram + ENT);
     if (model_ran) { /* the model ran first on this scene (a row or a sweep scene): the two entry logs must be the same */
         int d = logs_differ(elog[0], en[0], elog[1], en[1], why, sizeof(why));
 
         if (d) {
-            fprintf(stderr, "func_80026B04: the split's entry state differs between the model and the C: %s\n", why);
+            fprintf(stderr, "Model_draw_entry_mode3: the split's entry state differs between the model and the C: %s\n", why);
         }
         FT_CHECK(!d);
         nentry_calls += (u32)en[1];
@@ -616,7 +616,7 @@ static void fill_tables(void) {
         lt_wr(g_scratch, 0x1C8 + 4 * i, ((0x1000u + 0x111u * i) << 16) | (0x3EF0u + i)); /* distinct clut words, high and low half apart */
     for (i = 0; i < 0x20; i++)
         g_scratch[0x100 + i] = (u8)(0x10 + i * 7);
-    memcpy(g_scratch + 0x120, quads, sizeof(quads)); /* the split's index lists (read by func_8002466C only) */
+    memcpy(g_scratch + 0x120, quads, sizeof(quads)); /* the split's index lists (read by Model_split_quad only) */
     memcpy(g_scratch + 0x130, tris, sizeof(tris));
 }
 static void setup(const Row *r) {
@@ -926,7 +926,7 @@ static void run_controls(const RtImg *b0, const RtImg *vm, const SpEv *saved, in
             ctl_kind = kind;
             ctl_ord = ord;
             ctl_live = ctl_applied = 0;
-            func_80026B04(ps1ram + ENT);
+            Model_draw_entry_mode3(ps1ram + ENT);
             ctl_kind = CK_NONE;
             if (!ctl_applied) {
                 ck_skipped[kind]++;
@@ -938,7 +938,7 @@ static void run_controls(const RtImg *b0, const RtImg *vm, const SpEv *saved, in
             ck_rej[kind] += d != 0;
             ck_moved[kind] += rt_diff(&cimg, vm) != NULL;
             if (!d) {
-                fprintf(stderr, "func_80026B04: the control \"%s\" (call %d) was not rejected by the entry comparison\n", CK_NAME[kind], ord);
+                fprintf(stderr, "Model_draw_entry_mode3: the control \"%s\" (call %d) was not rejected by the entry comparison\n", CK_NAME[kind], ord);
             }
             FT_CHECK(d != 0);
         }
@@ -946,7 +946,7 @@ static void run_controls(const RtImg *b0, const RtImg *vm, const SpEv *saved, in
     rt_put(b0);
 }
 
-void functest_func_80026B04(void) {
+void functest_Model_draw_entry_mode3(void) {
     static Counts ct;
     static char what[40];
     static RtImg b0, vm, tm;
@@ -956,8 +956,8 @@ void functest_func_80026B04(void) {
     unsigned i;
     int k;
 
-    ft_obs_pre_func_8002466C = split_pre;
-    ft_obs_post_func_8002466C = split_post;
+    ft_obs_pre_Model_split_quad = split_pre;
+    ft_obs_post_Model_split_quad = split_post;
     rt_use(regs, sizeof(regs) / sizeof(regs[0]));
     rt_reset_controls();
     rt_snap_outside();
@@ -1003,11 +1003,11 @@ void functest_func_80026B04(void) {
     ct.culled = cov.nclip_cull + cov.screen_cull + cov.depth_cull;
     if (getenv("FT_VERBOSE") != NULL)
         fprintf(stderr,
-                "func_80026B04: %u scenes (%u dropped as out of region), faces %u chained %u back-negated %u split %u drawn %u culled %u (nclip %u screen %u depth %u); random-scene mutations caught: %u %u %u %u\n",
+                "Model_draw_entry_mode3: %u scenes (%u dropped as out of region), faces %u chained %u back-negated %u split %u drawn %u culled %u (nclip %u screen %u depth %u); random-scene mutations caught: %u %u %u %u\n",
                 ct.cases, rt_oob_count, cov.faces, ct.chained, ct.backneg, ct.split, ct.drawn, ct.culled, cov.nclip_cull, cov.screen_cull, cov.depth_cull, swcaught[M_NEG],
                 swcaught[M_S13C], swcaught[M_S188], swcaught[M_RET]);
     if (getenv("FT_VERBOSE") != NULL) {
-        fprintf(stderr, "func_80026B04: split entries compared model vs C: %u calls in %u scenes; controls (runs / rejected / final image moved / not applicable):\n", nentry_calls, nentry_compared);
+        fprintf(stderr, "Model_draw_entry_mode3: split entries compared model vs C: %u calls in %u scenes; controls (runs / rejected / final image moved / not applicable):\n", nentry_calls, nentry_compared);
         for (k = CK_NONE + 1; k < CK_N; k++)
             fprintf(stderr, "  %s: %u / %u / %u / %u\n", CK_NAME[k], ck_run[k], ck_rej[k], ck_moved[k], ck_skipped[k]);
     }
@@ -1015,7 +1015,7 @@ void functest_func_80026B04(void) {
     FT_CHECK(rt_outside_same("the entry controls", "the C"));
     for (k = CK_NONE + 1; k < CK_N; k++) {
         if (ck_run[k] < 100 || ck_rej[k] != ck_run[k])
-            fprintf(stderr, "func_80026B04: the control \"%s\": %u runs, %u rejected\n", CK_NAME[k], ck_run[k], ck_rej[k]);
+            fprintf(stderr, "Model_draw_entry_mode3: the control \"%s\": %u runs, %u rejected\n", CK_NAME[k], ck_run[k], ck_rej[k]);
         FT_CHECK(ck_run[k] >= 100 && ck_rej[k] == ck_run[k]);
     }
     FT_CHECK(ck_moved[CK_13C_KSEG1] == 0); /* the KSEG1 spelling of the slot address: the same slot, the final images equal (only the entry log can see it) */
@@ -1030,6 +1030,6 @@ void functest_func_80026B04(void) {
             fprintf(stderr, "the random-scene mutation \"%s\" changed no scene\n", mut_names[k]);
         FT_CHECK(swcaught[k] > 20);
     }
-    ft_obs_pre_func_8002466C = NULL;
-    ft_obs_post_func_8002466C = NULL;
+    ft_obs_pre_Model_split_quad = NULL;
+    ft_obs_post_Model_split_quad = NULL;
 }

@@ -40,7 +40,7 @@
  *   gte_mtc2_sz3(z1, z2, z3)    the same for SZ1..SZ3 (data registers 17..19), in order
  *   gte_mtc2_sz4(z0, z1, z2, z3) the same for SZ0..SZ3 (data registers 16..19), in order
  *   gte_swc2_sz4(p0, p1, p2, p3) SWC2 of SZ0..SZ3 (data registers 16..19) to four addresses in one statement, as the original's
- *                               (main func_80023EA8, func_80024F30, func_80025900): the four addresses are in registers before the
+ *                               (main Model_draw_entry_mode0, Model_draw_entry_mode1, Model_draw_entry_mode2): the four addresses are in registers before the
  *                               first store (four gte_swc2 form each address just before its own store)
  *   gte_ld_wait()               the two-instruction spacing between a LWC2 (or MTC2) and the command that reads that register
  *                               (psx-spx, "GTE Load Delay Slots"): two nops on the PS1, nothing on the PC and for m2c

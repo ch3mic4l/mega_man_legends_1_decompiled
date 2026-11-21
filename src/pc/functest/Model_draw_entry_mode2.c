@@ -1,9 +1,9 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived layout offsets, depths, slot numbers, face bytes and tag lengths of the rows. */
-/* Link-path test of the FUNCTIONAL `func_80025900` (src/main/game_800203A8.c), pattern T of the ptrorder audit: draws the quad faces of one 8-byte entry of the tile map
+/* Link-path test of the FUNCTIONAL `Model_draw_entry_mode2` (src/main/game_800203A8.c), pattern T of the ptrorder audit: draws the quad faces of one 8-byte entry of the tile map
  * (a colour list word and a face list word with the face count in its top byte) as 0x28-byte POLY_FT4 primitives from the write pointer at scratchpad 0x70, linked into the
  * ordering table at scratchpad 0x3C at slot depth / 8, or (a chained face, flag bit 28) right after the previous head primitive.
  *
- * From the original asm (func_80025900.s of the matching build's split): a face is a flag word and three words of byte offsets (x, y subtracted, z); RTPT of the first three
+ * From the original asm (Model_draw_entry_mode2.s of the matching build's split): a face is a flag word and three words of byte offsets (x, y subtracted, z); RTPT of the first three
  * corners and RTPS of the fourth; NCLIP of the first three screen points: zero drops the face, a positive one is a front face, a negative one a back face, which is kept
  * (as a dark colour, at the depth of its farthest corner) when the word at scratchpad 0x1C0 is less than its nearest depth and flag bit 24 is clear (bit 25 until m7-lane6big7: rows "back face, bit 24 / 25"), and bit 30 would
  * make either facing count. The depth of an ordinary face is (far + the mean of the four) / 2. A face with a small area (NCLIP <= 0x200) goes to the drawing step. The two links
@@ -20,14 +20,14 @@
  * pointer and the fill behind the last primitive. The head1test.h asm-prefix model also compares whole images for first chained
  * NCLIP/screen/depth culls and both trap boundaries (draw load through address 1; split slot 1 at scratch 0x13C), including every
  * scratchpad byte, primitive coordinates and all 64 GTE registers. NOT covered on the ordinary drawn faces: the other words of the primitives and the colour / fog words, the paths through the tint
- * test and the size test, the 3 x 3 split path (a face with an area over 0x200), which calls func_8002466C (FUNCTIONAL C in src/main/game_800203A8.c, with its own pc_functest
- * test, func_8002466C.c; its own link is the bit-field `addPrims`, which is what its asm does: `and 0xFF000000`, `and 0xFFFFFF`, `or`), general screen/depth cull cases and GTE state outside the named head-1 rows. There is no complete
+ * test and the size test, the 3 x 3 split path (a face with an area over 0x200), which calls Model_split_quad (FUNCTIONAL C in src/main/game_800203A8.c, with its own pc_functest
+ * test, Model_split_quad.c; its own link is the bit-field `addPrims`, which is what its asm does: `and 0xFF000000`, `and 0xFFFFFF`, `or`), general screen/depth cull cases and GTE state outside the named head-1 rows. There is no complete
  * assembly model of ordinary drawn faces. Hand mutation of the C under test (restoring `setlen` / `addPrim` at the slot site) that this test fails is listed in the commit. */
 #include "head1test.h"
 
 #include "psyq/libgpu.h"
 
-void func_80025900(u8 *arg0);
+void Model_draw_entry_mode2(u8 *arg0);
 
 #define ENTRY 0x00153000u /* the two entries, 8 bytes each */
 #define FACES 0x00153100u /* the face lists: 16 bytes a face */
@@ -87,9 +87,9 @@ static void row(const char *what, int dirty) {
     chained.newtop = 9;
     l[n++] = chained;
     l[n++] = LT_LINK(lt_slotoff(0x28), LT_PRIM + 0x78, 9);
-    func_80025900(ps1ram + ENTRY);
+    Model_draw_entry_mode2(ps1ram + ENTRY);
     lt_wr(g_scratch, 0x144, 0x40); /* the next cell's origin z */
-    func_80025900(ps1ram + ENTRY + 8);
+    Model_draw_entry_mode2(ps1ram + ENTRY + 8);
     lt_check(what, before, dirty, l, n, 0xA0, 1);
 }
 
@@ -119,14 +119,14 @@ static void row_flag(const char *what, u32 backfl, int dropped) {
         l[n++] = chained;
         l[n++] = LT_LINK(lt_slotoff(0x28), LT_PRIM + 0x78, 9);
     }
-    func_80025900(ps1ram + ENTRY);
+    Model_draw_entry_mode2(ps1ram + ENTRY);
     lt_wr(g_scratch, 0x144, 0x40);
-    func_80025900(ps1ram + ENTRY + 8);
+    Model_draw_entry_mode2(ps1ram + ENTRY + 8);
     lt_check(what, before, 1, l, n, dropped ? 0x50 : 0xA0, 1);
 }
 
-void functest_func_80025900(void) {
-    h1_rows(func_80025900, 0);
+void functest_Model_draw_entry_mode2(void) {
+    h1_rows(Model_draw_entry_mode2, 0);
     row("dirty", 1);
     row("clean", 0);
     row_flag("back face, bit 24", 0x01000000, 1);

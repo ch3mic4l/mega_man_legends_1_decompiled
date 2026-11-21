@@ -1,8 +1,8 @@
-/* The target and func_8002466C have identical normalized instructions. This suite
+/* The target and Model_split_quad have identical normalized instructions. This suite
  * retains the independent assembly model and calls the target production body. */
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived scratchpad offsets, tag words, index lists and texture bytes of the rows. */
 /* Equivalence test of the FUNCTIONAL `func_8002626C` (src/main/game_800203A8.c): the 3 x 3 split of a big textured quad, with every input in the scratchpad (no argument).
- * Its caller path is unidentified; func_8002466C is the assembly-identical sibling used by func_80023EA8, func_80024F30 and func_80025900. Here the target asm is
+ * Its caller path is unidentified; Model_split_quad is the assembly-identical sibling used by Model_draw_entry_mode0, Model_draw_entry_mode1 and Model_draw_entry_mode2. Here the target asm is
  * transcribed as `model()` and run against the target production body on the same state (rendtest.h's runner: the window and the whole scratchpad, all 64 GTE
  * registers, and everything outside them unchanged), plus the return value.
  *

@@ -1,10 +1,10 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived scratchpad offsets, tag words, index lists and texture bytes of the rows. */
-/* Equivalence test of the FUNCTIONAL `func_8002466C` (src/main/game_800203A8.c): the 3 x 3 split of a big textured quad, called by func_80023EA8, func_80024F30 and
- * func_80025900 with every input in the scratchpad (no argument). Until this test its only coverage was func_80023EA8's, which runs the production function on both
+/* Equivalence test of the FUNCTIONAL `Model_split_quad` (src/main/game_800203A8.c): the 3 x 3 split of a big textured quad, called by Model_draw_entry_mode0, Model_draw_entry_mode1 and
+ * Model_draw_entry_mode2 with every input in the scratchpad (no argument). Until this test its only coverage was Model_draw_entry_mode0's, which runs the production function on both
  * sides; here the asm is transcribed as `model()` and run against the real C on the same state (rendtest.h's runner: the window and the whole scratchpad, all 64 GTE
  * registers, and everything outside them unchanged), plus the return value.
  *
- * The asm (func_8002466C.s), as `model()`: the word at 0x150 = the word at 0x154 & 0xF7FFFFFF. The corners A, B, C, D are the SVECTORs at 0x198, 0x1A0, 0x1A8, 0x1B0
+ * The asm (Model_split_quad.s), as `model()`: the word at 0x150 = the word at 0x154 & 0xF7FFFFFF. The corners A, B, C, D are the SVECTORs at 0x198, 0x1A0, 0x1A8, 0x1B0
  * (each component read `lh`, the sums in 32 bits, `sra 1`). Stack 0..0x16: AB, AC, DB (the halves stored, the pad halves never written); LWC2 0..5, RTPT; then the
  * centre (AC + DB) / 2 at 0 and DC at 8 (DB stays at 0x10), SXY0..2 of the first RTPT to 0x170, 0x174, 0x17C, LWC2 0..5, RTPT. The texture bytes (u, v) at 0x188 (A),
  * 0x18A (B), 0x18C (C), 0x18E (D): the midpoints AB to 0x190, AC to 0x192, DB to 0x196, DC to 0x198 (over A's x), the centre (AB + DC) / 2 to 0x194, each byte `(a + b) >> 1`.
@@ -22,7 +22,7 @@
  * only the low halfword. NOT covered: a write pointer or slot outside the window (the model drops such a scene), an index past 8 in the lists. */
 #include "rendtest.h"
 
-u32 func_8002466C(void);
+u32 Model_split_quad(void);
 
 #define SPAD_LEN 0x400u
 #define PRIM_SPAN 0x120u /* four quads and four triangles */
@@ -206,7 +206,7 @@ static void model(void) {
 }
 
 static void cfn(void) {
-    g_ret_c = func_8002466C();
+    g_ret_c = Model_split_quad();
 }
 static const RtTest test = {model, cfn, M_NMUT - 1};
 
@@ -415,7 +415,7 @@ static void sweep_scene(Counts *ct) {
     ct->dirty += (u32)dirty;
 }
 
-void functest_func_8002466C(void) {
+void functest_Model_split_quad(void) {
     static Counts ct;
     static char what[40];
     unsigned i;

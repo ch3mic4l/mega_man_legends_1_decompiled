@@ -216,8 +216,8 @@ FUNCTEST_DOUBLES = [
                     ("src/main/game_8003BE40.c", "func_80042044", "real"),
                     # func_8003F224 (MATCHING) and Actor_turn_heading (MATCHING since m7-swfix21), callees of func_8003EEC0 in its own unit (m7-userpath26; their hook is ft_hook_func_8003EEC0, wraps.c)
                     ("src/main/game_8003BE40.c", "func_8003F224", "real"), ("src/main/game_8003BE40.c", "Actor_turn_heading", "real"),
-                    # the 3 x 3 split of the model-block renderers (func_80023EA8's test observes its entry state in the test's two runs: wraps.c, ft_obs_pre_func_8002466C)
-                    ("src/main/game_800203A8.c", "func_8002466C", "real"),
+                    # the 3 x 3 split of the model-block renderers (Model_draw_entry_mode0's test observes its entry state in the test's two runs: wraps.c, ft_obs_pre_Model_split_quad)
+                    ("src/main/game_800203A8.c", "Model_split_quad", "real"),
                     # the loader's chunk dispatcher func_8001BB4C (src/pc/functest/func_8001BB4C.c) records its four CD routines and func_8001B33C, all C in its own unit
                     # (ft_hook_ldr, wraps.c; func_8001B33C's other caller, func_80016798, reaches the generic hook through the same double)
                     ("src/main/game_80017618.c", "Cd_pause_drive", "real"), ("src/main/game_80017618.c", "Cd_set_mode", "real"), ("src/main/game_80017618.c", "Cd_ring_read_start", "real"),

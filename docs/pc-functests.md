@@ -159,13 +159,13 @@ everything the function changes (regions plus all 64 GTE registers), built from 
 independently traced asm model and the real C, both run from the same snapshot and compared to it; all 2 MiB of `ps1ram` and the whole scratchpad outside the listed
 regions unchanged; controls: a collateral stray byte (3 variants), the old `setlen` / `addPrim` form (must differ on dirty rows with a link, equal on clean or no-link
 rows) and one deleted store, load or command per field in the model (13 to 19 per function, each caught by a row); the dirty-slot rows; 3,000 bounded seeded random scenes
-comparing model and C (memory and the 64 registers). One non-link store of the C deleted by hand in each file fails its test. `func_80025900` (the face splitter, 9 checks)
+comparing model and C (memory and the 64 registers). One non-link store of the C deleted by hand in each file fails its test. `Model_draw_entry_mode2` (the face splitter, 9 checks)
 has a link-path test only (`linktest.h`: the ordering table, the named tag words, the write pointer and the fill; its header says it is not the full-image fixture). Limits:
 `Shadow_draw_queued_quad`'s literal rows use only a zero radius or quarter-turn angles (the sweeps fill the sine table by a formula, restored afterwards); in `func_8002D50C` a line
 record's third vertex is stack residue in the asm and zero in the C, so the registers a line record leaves (V2, SXY2, SZ3, IR, MAC, FLAG) are not claimed against the asm
 and the literal rows keep the camera's z at 0x90, and the pad halves of a quad's stack words differ (the GTE ignores them); the rows of the other three stay inside the
-closed-form GTE domain (depth 1..0xFFFF, H < 2 * depth); a scene whose slot leaves the ordering table is not covered. `func_8002466C` (the 3 x 3 split callee of
-`func_80025900`) is FUNCTIONAL C, has no test of its own, and links with the bit-field `addPrims`, which matches its asm (`and 0xFF000000` / `and 0xFFFFFF` / `or`).
+closed-form GTE domain (depth 1..0xFFFF, H < 2 * depth); a scene whose slot leaves the ordering table is not covered. `Model_split_quad` (the 3 x 3 split callee of
+`Model_draw_entry_mode2`) is FUNCTIONAL C, has no test of its own, and links with the bit-field `addPrims`, which matches its asm (`and 0xFF000000` / `and 0xFFFFFF` / `or`).
 
 **m7-bdc8 and m7-bdc8c** (the listed big stop `func_8004BDC8` and its callees; batches A, B, C). Batch A: `func_8004EF90` (448 B; 315,907 checks), `func_8004EA10` (704 B;
 366,876), `func_8004ECD0` (704 B; 365,104) and `func_8004F150` (764 B; 323,876), the box tests behind `D_8008AA24`'s indices 4..7, and `Map_wall_resolve_yz` (812 B; 60,068),

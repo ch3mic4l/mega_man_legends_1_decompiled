@@ -60,7 +60,7 @@ static void h1_model(int kind, int bitfield) {
         lt_wr(ps1ram, p + 0x1C, lt_rd(ps1ram, H1_COLS + 4) & 0xFFFFu);
         lt_wr(ps1ram, p + 0x24, lt_rd(ps1ram, H1_COLS + 4) >> 16);
         if (bitfield)
-            lt_wr(ps1ram, p, 0x09000000); /* func_80024F30 stores the tag before its head load. */
+            lt_wr(ps1ram, p, 0x09000000); /* Model_draw_entry_mode1 stores the tag before its head load. */
     } /* kind 4: split, immediately before slot 1 would be stored at 0x13C */
 }
 
@@ -78,7 +78,7 @@ static void h1_rows(void (*draw)(u8 *), int bitfield) {
         s16 origin[3] = {kind == 2 ? 512 : 0, 16, kind == 1 ? 0xC0 : 0x100};
 
         if (bitfield && kind == 2)
-            continue; /* func_80024F30 has no screen cull. */
+            continue; /* Model_draw_entry_mode1 has no screen cull. */
         lt_scene(1);
         lt_gte(0, 0x100, 160, 120);
         pc_gte_mtc2(30, 0); /* LZCR = 32, also after restoring this snapshot through LZCS. */
