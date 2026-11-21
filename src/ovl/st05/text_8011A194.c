@@ -1036,7 +1036,7 @@ void func_8005D4C0(void);
 
 /* Per-frame step of a stage object of this overlay (an entry of the object table, handler table D_80131998 indexed by the byte +9): with the word at +0x520
  * at most 0x1800 it calls func_8005D4C0 (no arguments); with bit 1 of the flag halfword f440 set it calls func_8011DA0C; then the
- * handler D_80131998[byte +9] runs. If bit 0 of f440 is set it calls func_8011D1E0, clears the halfword at +0xA (state and the byte after it) and the bit. The halfword at +0x44A counts
+ * handler D_80131998[byte +9] runs. If bit 0 of f440 is set it calls Stg_route_choose_move_state, clears the halfword at +0xA (state and the byte after it) and the bit. The halfword at +0x44A counts
  * down to zero, a hit test is queued (func_80051B68), and the nine words at +0x450, +0x460 .. +0x4D0 (every 0x10) are cleared. The object is not known, so the function keeps
  * its address name. */
 void func_8011AFA0(StgRec *obj) {
@@ -1051,7 +1051,7 @@ void func_8011AFA0(StgRec *obj) {
     }
     PS1_FN(StgFn, D_80131998[obj->f09])(obj);
     if (obj->f440 & 1) {
-        func_8011D1E0(obj);
+        Stg_route_choose_move_state(obj);
         STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         obj->f440 &= 0xFFFE;
     }
@@ -1081,7 +1081,7 @@ s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
  * controls animation, turning and the landing callback; states 3 and 5 tint
  * fourteen segments. FUNCTIONAL: position/fixed-coordinate scheduling differs
  * by 20 lines (score 440), 788 / 792 B; the state-5 temporary is a scheduling device. */
-void func_8011B0B4(StgRec *obj) {
+void Stg_landing_sequence_step(StgRec *obj) {
     u16 *cycle_words;
     s16 segment;
     s16 pitch;
@@ -1183,7 +1183,7 @@ void func_8011B0B4(StgRec *obj) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011B0B4);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_landing_sequence_step);
 #endif
 
 /* Entry 0 of D_80131998 (the handler table of func_8011AFA0, selected by the byte f09 = 0): waits out the halfword counter at +0x444, decrementing it; at zero the state f09 becomes 1. */
@@ -1829,7 +1829,7 @@ void Stg_step_spinning_attack(StgRec *actor) {
 
 /* Entry 10 (0xA) of D_80131998: the object's reaction when the damage it has taken adds up to its type's limit (func_8011DA0C sets f09 = 0xA). State 0 starts it: animation 0x20, the turn
  * f44 = 0, the counter at +0x444 = 0x1C frames and flag 4 of f440 cleared (the flag func_8011DA0C needs to add up damage: no new sum during the reaction). Every frame (state 1, also the first) the counter runs down and at 0 or less flags 1 and 4 are set (flag 1
- * makes func_8011AFA0 call func_8011D1E0 and pick the next state, func_8011D6F8), the object moves by f44 * 8 (func_8002FEA4), takes the ground height func_80048E6C finds as pos.y (and the word f20),
+ * makes func_8011AFA0 call Stg_route_choose_move_state and pick the next state, func_8011D6F8), the object moves by f44 * 8 (func_8002FEA4), takes the ground height func_80048E6C finds as pos.y (and the word f20),
  * and when that height is more than 0x20 away from the halfword at +0x2E (the y of the position copy at +0x2C..+0x33, with the words +0x34..+0x40 behind it) it goes back to that saved position and
  * its fixed-point words (+0x1C..+0x28). The name is open: "stagger" is a guess from the animation and the counter. */
 void func_8011C5D8(StgRec *obj) {
@@ -2211,8 +2211,8 @@ s32 func_8011D0E8(StgRec *obj, s32 query_value, s32 turn_step) {
  * Updates the turn subrecord, countdown and state; calls the bearing and movement helpers.
  * D_80131A14 holds route positions; the actor's game identity is unknown. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st05_func_8011D1E0.c (pc_functest). Matching stopped at 73 differing lines (920 against 928 bytes; absolute angle-gap comparison, m7-stageasm53): the original keeps a copy of the wanted angle apart from the one it increments, and does not merge the tails of the two angle arms (docs/hard.md). */
-void func_8011D1E0(StgRec *rec) {
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st05_Stg_route_choose_move_state.c (pc_functest). Matching stopped at 73 differing lines (920 against 928 bytes; absolute angle-gap comparison, m7-stageasm53): the original keeps a copy of the wanted angle apart from the one it increments, and does not merge the tails of the two angle arms (docs/hard.md). */
+void Stg_route_choose_move_state(StgRec *rec) {
     u8 *state_data = (u8 *)rec + 0x440; /* PS1-layout: the sub-record */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 angle, heading, gap, around, wanted, current;
@@ -2311,7 +2311,7 @@ void func_8011D1E0(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011D1E0);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_route_choose_move_state);
 #endif
 
 /* Looks at the record's bytes +0x52D (a kind, 0 to 3) and +0x52C (a current value) and the low 2 bits of the halfword
@@ -5575,7 +5575,7 @@ void func_80123A20(StgRec *obj);
 /* Turns f56 by 0x14 per call toward the route heading (the shorter way round: a gap of 0x800 or more flips the direction); once it
  * passes or reaches the heading it snaps to it, sets f09 = 3 and calls func_80123A20. Then f44 -= f4C or += f4C (by f1A vs f1C),
  * func_8002FEA4, func_80123F4C and the new heading from func_80031198 against route point D_801321F0[point]. */
-void func_80123878(StgRec *rec) {
+void Stg_route_turn_advance(StgRec *rec) {
     St05Route *route = (St05Route *)((u8 *)rec + 0xCC); /* PS1-layout */
     s32 diff = rec->f56 - route->heading;
 
@@ -5617,7 +5617,7 @@ snap:
     route->heading = func_80031198((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_801321F0 + route->point * 8)) & 0xFFF;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80123878);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_route_turn_advance);
 #endif
 
 void func_8001D648(u32);

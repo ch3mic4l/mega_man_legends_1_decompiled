@@ -98,3 +98,6 @@ Stg_route_check_entry = 0x8012114C; // type:func
 Stg_spawn_player_orbit_shot = 0x8011CE1C; // type:func
 Stg_init_support_choice_actor = 0x80116A2C; // type:func
 Stg_run_turn_countdown = 0x80110214; // type:func
+Stg_route_choose_move_state = 0x8011D1E0; // type:func
+Stg_route_turn_advance = 0x80123878; // type:func
+Stg_landing_sequence_step = 0x8011B0B4; // type:func

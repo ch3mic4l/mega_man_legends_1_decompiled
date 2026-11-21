@@ -1021,7 +1021,7 @@ Re-running the set-up (`f08` := 0 at calls 100 and 600) and `f08` := 2 (`func_80
 
 **Next stop.** `main:func_8002CA10` (264 B, `game_8001F23C.c`) on the poke `f09` := 4, `f0A` := 0 of `func_801228EC`'s object (after poke 1 at N = 1,001). Not converted: the six functions were used.
 
-### T9zl: the D_80131988 object's chain of stops, the object loop's slot handler and the pool clean-up (m7-card-t9zl: `main:func_8002CA10`, `Pool_free_below_entry_area`, `st05:func_8011B0B4`, `func_80101A70`, `func_8011E92C`, `func_8011CF8C`; six of the six allowed)
+### T9zl: the D_80131988 object's chain of stops, the object loop's slot handler and the pool clean-up (m7-card-t9zl: `main:func_8002CA10`, `Pool_free_below_entry_area`, `st05:Stg_landing_sequence_step`, `func_80101A70`, `func_8011E92C`, `func_8011CF8C`; six of the six allowed)
 
 Evidence tags as in T9p. Scripts and logs are under `build/t9zl/` (not committed): `run.sh NAME GDBFILE [FRAMES]` (the T9zk recipe: private card copy, `--support-at pass:7000`, 60,000 frames, ~7 min under gdb), `cnt.gdb` / `cnt2.gdb` (the T9zk poke pair plus entry counters, printed as `COUNTS`; a `MISSING name` line at a stop), `cases.sh` (the seven T9p cases).
 
@@ -1030,7 +1030,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zl/` (not committed
 | After converting | Stop | Entered before the stop |
 |---|---|---|
 | (T9zk state) | `main:func_8002CA10` (264 B) | `func_8002CA10` 0 |
-| `func_8002CA10`, `Pool_free_below_entry_area` | `st05:func_8011B0B4` (index 812) | `Pool_free_below_entry_area` 1, `func_8002CA10` 5 |
+| `func_8002CA10`, `Pool_free_below_entry_area` | `st05:Stg_landing_sequence_step` (index 812) | `Pool_free_below_entry_area` 1, `func_8002CA10` 5 |
 | `func_8011B0B4` | `st05:func_80101A70` (372 B; `func_801017C4` text.c <- `Scene_step_transition` <- `Game_play_state`) | `Pool_free_below_entry_area` 1, `func_8002CA10` 1,075, `func_8011B0B4` 214 |
 | `func_80101A70` | `st05:func_8011E92C` (488 B; entry 6 of the ObjCall table `D_8012D9A4`, called by the slot loop `func_80017094` of `D_800C3580` <- `func_80015DB4` <- `Game_play_state`) | 1 / 1,080 / 214 |
 | `func_8011E92C` | `st05:func_8011EC1C` (988 B; entry 0 of `D_80131B1C`, reached as `func_8011E92C` -> `D_80131B10[f08]` = `func_8011EB14` -> `func_8011EBAC`) | `Pool_free_below_entry_area` 1, `func_8002CA10` 1,080, `func_8011B0B4` 214, `func_80101A70` 1, `func_8011E92C` 1 |
@@ -1043,7 +1043,7 @@ New pokes of the same family (the D_80131988 object `func_8011B0B4` drives, `f09
 |---|---|---|---|---|---|---|
 | 1 | `main:func_8002CA10` | 264 B | FUNCTIONAL (on the committed source `tools/diff.py func_8002CA10 --nonmatching` is **49 differing lines, 236 vs 264 B, score 3227 at the configured setting and at `-G 0`**; the report's "matches at `-G0`" was a `diff.py … -G 0` without `--nonmatching`, which compares the assembly arm with itself. Corrected in the fix round and in T9zm: **only the field-array respelling** (halfword field arrays, the count a plain scalar) **is MATCHING, and only at `-G0`**; at `-G32` that respelling is 15 lines, 252 vs 264 B, score 375 (`docs/hard.md`, `docs/compiler.md`, ninth amendment)) | `src/pc/functest/func_8002CA10.c`: 670 checks (674 after the fix round, which adds the probe-entry state: the eight position bytes the probe sees, one literal overlapping row and a 15th flawed model, `Q+0` stored after the probe), 14 flawed models rejected (15), 12 of 12 hand mutations fail it, and the review's delayed-store mutant fails it | called by `func_8011A9EC` and the overlays, `void (void *, s32, s32, s32)` (one declaration in `actorhelpers.h`) | kept; parameters `pos`, `flags8`, `div64`, `low12` |
 | 2 | `main:Pool_free_below_entry_area` | 640 B | FUNCTIONAL (committed form: 30 differing lines, 620 vs 640 B, score 675 on a full build; the 9 lines / score 60 are the uncommitted array-declaration experiment, `$s0` / `$s2` swap in the bank loop; `docs/hard.md`) | `src/pc/functest/Pool_free_below_entry_area.c`: 268 checks, 21 of 21 hand mutations rejected (hook `ft_hook_pool`) | called by `func_80101ED0` (`text.c`, st05), declared `void (u8 *)` in the overlays while the asm takes no argument: the definition has the same unused, documented `u8 *` parameter since the fix round (the test passes `NULL`; one declaration in `actorhelpers.h`) | kept |
-| 3 | `st05:func_8011B0B4` | 792 B | FUNCTIONAL (24 differing lines, 788 vs 792 B, score 460; `docs/hard.md`) | `src/pc/functest/st05_func_8011B0B4.c`: 632 checks, 13 flawed models (between `F_NONE` and `F_NFLAW`; corrected from 14), 30 of 30 hand mutations rejected | entry 3 of `D_80131988`, `StgFn` | kept |
+| 3 | `st05:Stg_landing_sequence_step` | 792 B | FUNCTIONAL (24 differing lines, 788 vs 792 B, score 460; `docs/hard.md`) | `src/pc/functest/st05_Stg_landing_sequence_step.c`: 632 checks, 13 flawed models (between `F_NONE` and `F_NFLAW`; corrected from 14), 30 of 30 hand mutations rejected | entry 3 of `D_80131988`, `StgFn` | kept |
 | 4 | `st05:func_80101A70` | 372 B | MATCHING (the permuter: `s32 *table`, a `do { } while (0)` around the `D_80137DDE..D_80137DD7` updates, `table = D_8012EE38` between the two `\|= 2` lines) | none | called by `func_801017C4`, `void (StgRec *)` | kept |
 | 5 | `st05:func_8011E92C` | 488 B | FUNCTIONAL (`--nonmatching` on a full build: 11 differing lines, score 55 with the one-argument handler call, same size: the colour register v1 vs v0; the 7 lines / score 35 of T9zm r1 reproduce only without the linked ELF; the review measured 13 lines, score 65 on `f84e098e`; permuter 12 min on the first form; `docs/hard.md`) | `src/pc/functest/st05_func_8011E92C.c`: 20,097 checks (4 literal rows, 4,000-case sweep), 24 flawed models rejected, 27 of 27 hand mutations fail it | entry 6 of `D_8012D9A4`, `void (ObjHdr *)`; calls `D_80131B10[f08]` as `StgFn` (the record only, as the three handlers are defined) | kept |
 | 6 | `st05:func_8011CF8C` | 184 B | MATCHING (permuter 15 min, score 0: a variable for the 3 and the call doubled under `if (i)`) | none (the B0B4 test's recording stand-in became a `FUNCTEST_OVL_DOUBLES` double: hook, else the production function) | called by `func_8011B0B4`, `void (StgRec *)` | kept |
@@ -1146,7 +1146,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed
 
 **Next stop.** `main:func_800302E4` (144 B, `game_8002D004.c`), then whatever follows on the poke pair's chain through `func_8011CC64`.
 
-### T9zp: the stage object's move, its shot effect and the effect helpers behind them (m7-card-t9zp: `main:func_800302E4`, `st05:func_8011D1E0`, `st05:func_8011C9B0`, `main:func_80030EE8`, `st05:func_80120560`, `main:func_80037738`; six of the six allowed)
+### T9zp: the stage object's move, its shot effect and the effect helpers behind them (m7-card-t9zp: `main:func_800302E4`, `st05:Stg_route_choose_move_state`, `st05:func_8011C9B0`, `main:func_80030EE8`, `st05:func_80120560`, `main:func_80037738`; six of the six allowed)
 
 Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed): `run.sh NAME build/t9zo/cnt4.gdb`, the T9zo recipe unchanged (runs p6 to p11 here).
 
@@ -1154,8 +1154,8 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed
 
 | After converting | Stop | ca10 |
 |---|---|---|
-| `main:func_800302E4` | `st05:func_8011D1E0` (928 B, the stage object's next move by its state f09; called by `func_8011AFA0` while bit 0 of `f440` is set) | 10,930 |
-| `st05:func_8011D1E0` | `st05:func_8011C9B0` (692 B, called by `func_8011BCF4`) | 11,890 |
+| `main:func_800302E4` | `st05:Stg_route_choose_move_state` (928 B, the stage object's next move by its state f09; called by `func_8011AFA0` while bit 0 of `f440` is set) | 10,930 |
+| `st05:Stg_route_choose_move_state` | `st05:func_8011C9B0` (692 B, called by `func_8011BCF4`) | 11,890 |
 | `st05:func_8011C9B0` | `main:func_80030EE8` (484 B, `game_8002D004.c`; neither `decomp` nor `swfix` had a commit on the file except the `func_80030628` prototype line, which is not touched) | 11,890 |
 | `main:func_80030EE8` | `st05:func_80120560` (452 B, state 0 of the effect table `D_80131CDC`, via the object loop `func_80017210`) | 11,895 |
 | `st05:func_80120560` | `main:func_80037738` (68 B, `game_80037534.c`; no commit by either lane on the file) | 11,900 |
@@ -1164,7 +1164,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed
 | # | Function | Size | Tier | Test | Table / type | Name |
 |---|---|---|---|---|---|---|
 | 1 | `main:func_800302E4` | 144 B | MATCHING (first try, `SVECTOR d` local) | none | `s32 f(u8 *, u8 *)`, the 26 callers' own declaration | kept |
-| 2 | `st05:func_8011D1E0` | 928 B | FUNCTIONAL (45 + 25 min: `--nonmatching` 83 differing lines, 900 B against 928; the original keeps a separate copy of the wanted angle and does not merge the tails of the two angle arms, the compiler does; `docs/hard.md`) | `src/pc/functest/st05_func_8011D1E0.c`: 6,067 checks, 43 flawed models rejected, 15 of 16 hand mutations of the production C rejected (the sixteenth is equivalent: the arm for a heading at or below the angle compares a value 0x1000 above the gap with the gap) | next move by `f09` (states 1..10) over the table `D_80131A14`; the two callees are recording doubles | kept |
+| 2 | `st05:Stg_route_choose_move_state` | 928 B | FUNCTIONAL (45 + 25 min: `--nonmatching` 83 differing lines, 900 B against 928; the original keeps a separate copy of the wanted angle and does not merge the tails of the two angle arms, the compiler does; `docs/hard.md`) | `src/pc/functest/st05_Stg_route_choose_move_state.c`: 6,067 checks, 43 flawed models rejected, 15 of 16 hand mutations of the production C rejected (the sixteenth is equivalent: the arm for a heading at or below the angle compares a value 0x1000 above the gap with the gap) | next move by `f09` (states 1..10) over the table `D_80131A14`; the two callees are recording doubles | kept |
 | 3 | `st05:func_8011C9B0` | 692 B | MATCHING (permuter 12 min, score 0: a second name for the pool pointer; before that by hand 34 -> 3 lines: the `s16` temporary for the spread, the player pointer declared after the `+0x440` base, the base assigned first) | none | spawns the shot effect of `func_8011BCF4` | kept |
 | 4 | `main:func_80030EE8` | 484 B | MATCHING (the velocity halfwords stored before the step count) | none | `(u8 *obj, StgPos *to, s32 spd)`, the same type as the three overlay callers declare (`(u8 *, StgPos *, s32)`) | kept |
 | 5 | `st05:func_80120560` | 452 B | MATCHING (the colour, kind and lifetime tests written as `if (!(flags & bit))`, the header word stored in each arm) | none | set-up of the sprite effect record | kept |

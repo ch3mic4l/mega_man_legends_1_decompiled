@@ -281,7 +281,7 @@ enum {
     FTG_ST00_6974, FTG_ST00_73A4, FTG_ST00_73F0, FTG_EE90, FTG_5C150, FTG_63BC8, FTG_51B68,
     /* func_80048A40.c (phase 2 of the door transition): the camera set-up func_80039820 (main, FUNCTIONAL, called across objects) */
     FTG_39820,
-    /* st05_func_8011D1E0.c (a stage object's next move): the turn-to-player step func_8011D6F8 (C, in its own overlay: FTG_D) */
+    /* st05_Stg_route_choose_move_state.c (a stage object's next move): the turn-to-player step func_8011D6F8 (C, in its own overlay: FTG_D) */
     FTG_ST05_D6F8,
     /* Stage_idx_damage.c (the damage to an IDX record): its two callees, C in its own unit (FTG_D) */
     FTG_37818, FTG_37C50,
@@ -565,7 +565,7 @@ typedef long long FtAnimHook(int kind, long long a, long long b, long long c, lo
 extern FtAnimHook *ft_hook_anim;
 enum { FTA_D320 = 1, FTA_D404 };
 
-/* st05's func_8011B0B4 (st05_func_8011B0B4.c): its callee func_8011CF8C (C in the same overlay: a FUNCTEST_OVL_DOUBLES entry); the double in wraps.c records the call through this hook (`obj` the host pointer
+/* st05's Stg_landing_sequence_step (st05_Stg_landing_sequence_step.c): its callee func_8011CF8C (C in the same overlay: a FUNCTEST_OVL_DOUBLES entry); the double in wraps.c records the call through this hook (`obj` the host pointer
  * of the record) and runs the production function without it. These are test doubles of pc_functest only; pc_game links none of it. */
 typedef void FtObjCall(u8 *obj);
 extern FtObjCall *ft_hook_st05_8011CF8C;
