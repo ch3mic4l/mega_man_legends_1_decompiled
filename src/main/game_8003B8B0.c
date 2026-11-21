@@ -174,23 +174,23 @@ void func_8003BA58(u32 *counter, u32 limit, u32 tag, s32 stage) {
 }
 
 extern s8 Game_stage[];
-extern s32 D_80089F7C[], D_80089F80[], D_80089F84[], D_80089F88[], D_80089F8C[], D_80089F90[]; /* six words in the stage-5 and stage-6 set-up; extents unknown */
+extern s32 Stage_downtown_reset_tag[], Stage_downtown_count_tag[], Stage_city_hall_reset_tag_0[], Stage_city_hall_reset_tag_1[], Stage_city_hall_reset_tag_2[], Stage_city_hall_count_tag[]; /* one word per tag; incomplete arrays retain the original address loads */
 void func_8003BD0C(u8 *out, s32 tag);
 void func_8003BDC0(u8 *count, s32 tagA, u32 tagB);
 
-/* Stage 5 and 6 set-up: in stage 5 passes D_80089F7C to func_8003BD0C at Game_stage - 0x1C and D_80089F80 to func_8003BDC0 at Game_stage + 0x16 (mask 0x8FFF0000);
+/* Stage 5 and 6 set-up: in stage 5 passes Stage_downtown_reset_tag to func_8003BD0C at Game_stage - 0x1C and Stage_downtown_count_tag to func_8003BDC0 at Game_stage + 0x16 (mask 0x8FFF0000);
  * in stage 6 three words to func_8003BD0C at Game_stage - 0x28, - 0x24, - 0x20 and one to func_8003BDC0 at Game_stage + 0x17. Proposed name: Stage_prepare_downtown_city_hall. */
 void func_8003BC44(void) {
     if ((u32)((u8)Game_stage[0] - 5) < 2) {
         if (Game_stage[0] == STAGE_DOWNTOWN) {
-            func_8003BD0C((u8 *)Game_stage - 0x1C, D_80089F7C[0]);
-            func_8003BDC0((u8 *)Game_stage + 0x16, D_80089F80[0], 0x8FFF0000);
+            func_8003BD0C((u8 *)Game_stage - 0x1C, Stage_downtown_reset_tag[0]);
+            func_8003BDC0((u8 *)Game_stage + 0x16, Stage_downtown_count_tag[0], 0x8FFF0000);
         }
         if (Game_stage[0] == STAGE_CITY_HALL) {
-            func_8003BD0C((u8 *)Game_stage - 0x28, D_80089F84[0]);
-            func_8003BD0C((u8 *)Game_stage - 0x24, D_80089F88[0]);
-            func_8003BD0C((u8 *)Game_stage - 0x20, D_80089F8C[0]);
-            func_8003BDC0((u8 *)Game_stage + 0x17, D_80089F90[0], 0x8FFF0000);
+            func_8003BD0C((u8 *)Game_stage - 0x28, Stage_city_hall_reset_tag_0[0]);
+            func_8003BD0C((u8 *)Game_stage - 0x24, Stage_city_hall_reset_tag_1[0]);
+            func_8003BD0C((u8 *)Game_stage - 0x20, Stage_city_hall_reset_tag_2[0]);
+            func_8003BDC0((u8 *)Game_stage + 0x17, Stage_city_hall_count_tag[0], 0x8FFF0000);
         }
     }
 }

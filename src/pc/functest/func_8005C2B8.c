@@ -2,7 +2,7 @@
 /* Equivalence test of the FUNCTIONAL `func_8005C2B8` (src/main/game_800485E4.c): the HUD's per-frame step over the six 0x24-byte records of D_800BBD78 (include/hud.h). The expectation
  * comes from the original asm (func_8005C2B8.s of the matching build's split), read instruction by instruction:
  *
- *   - func_8005C868(record 1) first. Then the halfwords +0x1C and +0x1E of record 0 (lh, signed), each lowered by 1 when above 0 (read after the call).
+ *   - Hud_weapon_charge_dispatch(record 1) first. Then the halfwords +0x1C and +0x1E of record 0 (lh, signed), each lowered by 1 when above 0 (read after the call).
  *   - lbu the scene byte D_800C4C48, lw the word D_80098008 (the old scene), the word D_80098B18 := 0. When the two differ: the state D_8009800C := 3 if the OLD scene is nonzero, else 0.
  *     Then D_80098008 := the scene byte (lbu again, zero-extended).
  *   - The state (lw, unsigned against 6; 6 and beyond take entry 0's code):
@@ -14,7 +14,7 @@
  *       4: c = the count, count := c - 1; c nonzero: the slide with a = (c - 1) * 8; else the state := 5.
  *       5: the six +0xE bytes := 0; D_8009801C := 0.
  *     The slide (32-bit sums, halfword stores): x1 = a + 0x118, x2..x4 = a + 0x120, x0 = 8 - a, x5 = -a; the word D_80098014 := 8 - a.
- *   - Then (every state but 2), each flag byte read again after the call before it: record 0 bit 0 -> func_8005C720(record 0); record 0 bit 1 -> Hud_draw_life_gauge(record 0); the byte D_800B5321 (lb)
+ *   - Then (every state but 2), each flag byte read again after the call before it: record 0 bit 0 -> Hud_life_gauge_dispatch(record 0); record 0 bit 1 -> Hud_draw_life_gauge(record 0); the byte D_800B5321 (lb)
  *     nonzero and record 1 bit 1 -> func_8005CCF4(record 1); for records 2, 3, 4: bit 0 -> func_8005C978(record), bit 1 -> Hud_draw_object_bar(record); record 5 bit 1 -> Hud_draw_stage_health_bar(record 5).
  *
  * The seven callees are recording doubles (wraps.h, the generic hook; FUNCTEST_DOUBLES: C in the same unit): each call logs its kind and record and the HUD block, the step's words, the scene byte and
@@ -40,7 +40,7 @@
 #pragma GCC diagnostic ignored "-Wmissing-field-initializers"
 
 _Static_assert(FT_SAME_TYPE(func_8005C2B8, void (void)), "func_8005C2B8 takes nothing and returns nothing");
-_Static_assert(FT_SAME_TYPE(func_8005C720, void (u8 *)), "func_8005C720 (include/hud.h)");
+_Static_assert(FT_SAME_TYPE(Hud_life_gauge_dispatch, void (u8 *)), "Hud_life_gauge_dispatch (include/hud.h)");
 
 #define HUD 0x000BBD78u /* D_800BBD78: six records of 0x24 bytes */
 #define SGN (1u << 31) /* the sign bit of a 32-bit count or state (a value, not an address: no literal 0x8... in this file) */

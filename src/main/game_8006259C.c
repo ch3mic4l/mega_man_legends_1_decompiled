@@ -375,13 +375,10 @@ extern u8 D_8008DBF8[][16]; /* extent: 14 rows; format string of row i; [i][0] i
 extern u32 D_80098700;      /* key-repeat counter */
 extern s8 D_800987D4[];
 
-/*
- * Cursor step of a 14-row debug-text menu: state 0 marks the row held in Player_work f170, 2 takes the cursor from rec->sel, 1 moves it
- * with the pad (mask 0x10 up, 0x40 down; a held key repeats after 16 steps, counted in D_80098700) and prints the rows with func_8001FE38, 3 writes a changed
- * row to f170 and f172 (f44F set when it is not 0), then calls func_8001F5E4 and Cd_wait_idle. Returns 0. The 14-row twin of
- * Dbg_menu_step_normal_weapon; what the menu chooses is not identified, so the name stays.
- * Functest: src/pc/functest/Mode_menu_step.c (registry row func_80062CF0).
- */
+/* Steps the 14-row special-weapon debug menu in D_8008DBE0[1]. Selects
+ * and draws a row from pad input, then sets Player_work +0x170 and +0x172
+ * on close. Weapon_dispatch_special consumes the selected index at +0x170.
+ * Native fixture: src/pc/functest/Mode_menu_step.c. */
 /* FAKEMATCH(carry-temp): each row's flag word is read into `flags` before the unrelated D_800987D4 store and passed after it; the two are distinct objects, so carry Q2 does not apply (refused 2026-11-02) */
 s32 func_80062CF0(ModeMenuRec *rec) {
     s32 i;

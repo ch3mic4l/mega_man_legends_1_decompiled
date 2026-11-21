@@ -27,7 +27,7 @@ needed: each miss below is a form question or a known regalloc residual, not a n
 - **`func_800177F8`**: a named `const` local for the held constant leaves **3 lines**.
   Miss.
 - **`func_800177CC`, `func_800177E0`**: only a post-increment copy form matches; no ruling covers it. Skipped.
-- **`func_800331A0`, `func_800433FC`, `func_80035508`**: the residual is an unused frame pad with no single sibling
+- **`Actor_bone_pose_build`, `func_800433FC`, `func_80035508`**: the residual is an unused frame pad with no single sibling
   that covers it (11-02: a union of several siblings is refused). Stay FUNCTIONAL.
 - **`func_80045FE4`/`func_80046008`, `func_800175FC`/`func_800175D8`**: their matching forms are devices (stack stubs).
   Excluded.

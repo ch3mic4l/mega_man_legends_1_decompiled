@@ -23,7 +23,7 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3); /* the height probe (g
 u8 *func_80031518(void);
 s32 func_8003AC24(s32 key);
 /* The idle-timeout step of the menu cursor records (asm): reads and writes only globals (D_800BBD81, D_800BBD85, D_800BBD87) and no argument register, so it takes none. */
-void func_8005D528(void);
+void Hud_life_gauge_close(void);
 /* The bounce of a speed vector by a hit mask (func_8004B414's): the three halfwords x/y/z, the fourth unused; returns 1 when any of the three mask groups was set. */
 s32 func_8004AC8C(SVECTOR *spd, s32 mask);
 /* The effect record of a hit (main, actor_anim.c): takes a record from the pool (func_80031598, asm: returns 0 when none is free), looks up the animation of the row `index` of
@@ -37,12 +37,12 @@ void func_80035724(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side);
 s32 func_80037664(u8 *arg0, s32 arg1);
 /* The class of an animation-set number (0x40 picks the second joint layout of func_8002FE74's callers in actor_anim.c and game_800358F0.c). */
 s32 func_8002FE74(u32 arg0);
-/* The same table halfword at +2 of the row chosen by the byte +0x4F6 (func_80043A8C compares a counter with it): an int return for the same reason. */
+/* The same table halfword at +2 of the row chosen by the byte +0x4F6 (Projectile_step_homing compares a counter with it): an int return for the same reason. */
 s32 func_80037634(u8 *arg0, s32 arg1);
-/* The same table halfword at +1 of the row chosen by the byte +0x4F5 (func_8005C8A4 and func_8005DAEC compare it with counters; 0x7FFF = no limit): an int return for the same reason (it was declared s16 here before m7-card-t9t: the sign extension
+/* The same table halfword at +1 of the row chosen by the byte +0x4F5 (Weapon_refill_normal_row_one and Weapon_charge_selected_special compare it with counters; 0x7FFF = no limit): an int return for the same reason (it was declared s16 here before m7-card-t9t: the sign extension
  * after the call is not in the original). */
 s32 func_80037604(u8 *arg0, s32 arg1);
-/* The offset of a player slot's row in the per-player words of Player_work (+0x4F4.., 8 bytes per slot). A function, not a macro: the original's code for func_8005DAEC reads the slot byte afresh
+/* The offset of a player slot's row in the per-player words of Player_work (+0x4F4.., 8 bytes per slot). A function, not a macro: the original's code for Weapon_charge_selected_special reads the slot byte afresh
  * for it, which only the inline expansion gives (tools/progress.py leaves a header's inline helpers out of the function census). */
 static inline s32 Player_row_offset(s8 slot) {
     return slot * 8;

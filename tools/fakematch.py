@@ -480,13 +480,26 @@ def define_directives(text):
     """[(line, name, replacement tokens)] of each `#define` directive in C text, read by C's preprocessing rules (_phase3: splices
     joined with no space, comments one space, literals whole; `#  define`, `# define\t` spacing); `line` is the directive's first
     original line; the parameter list of a function-like macro is left out of the replacement tokens."""
+    return [(line, name, toks) for line, kind, name, toks in macro_directives(text) if kind == "define"]
+
+
+# a directive's introducer: `#` or its digraph `%:`, after horizontal white space (a form feed or vertical tab too; m7-checkhard3,
+# checkhard1 r1 review 4: both configured preprocessors take `%:define` and a form feed before `#`)
+_HSPACE = r"[ \t\f\v]"
+_DIRECTIVE = re.compile(_HSPACE + r"*(?:#|%:)" + _HSPACE + r"*(define|undef)" + _HSPACE + r"+(\w+)(\([^)]*\))?(.*)$")
+
+
+def macro_directives(text):
+    """[(line, "define" | "undef", name, replacement tokens)] of each `#define` and `#undef` directive in C text, in order (read as
+    define_directives reads them; an `#undef` has no tokens)."""
     out = []
     t, lines = _phase3(text)
     pos = 0
     for logical in t.split("\n"):
-        m = re.match(r"[ \t]*#[ \t]*define[ \t]+(\w+)(\([^)]*\))?(.*)$", logical)
+        m = _DIRECTIVE.match(logical)
         if m:
-            out.append((lines[pos] if pos < len(lines) else 1, m.group(1), pp_tokens(m.group(3))))
+            kind = m.group(1)
+            out.append((lines[pos] if pos < len(lines) else 1, kind, m.group(2), pp_tokens(m.group(4)) if kind == "define" else []))
         pos += len(logical) + 1
     return out
 
@@ -1223,8 +1236,31 @@ def header_rename_map(before, commit, headers):
     return forward, changes, None
 
 
-SENTINEL = "__fakematch_changed_{}"
-SENTINEL_RE = re.compile(r"__fakematch_changed_(\d+)")
+SENTINEL = "__fakematch_changed{}_{}"     # (probe tag, change index): the tag is fresh per probe (_sentinel_prefix)
+
+
+def _unit_names(rev, upath):
+    """Every identifier of `upath`'s translation unit at `rev` without markers, under both preprocessors: the output's tokens and every
+    macro definition the preprocessor saw (its name, parameters and replacement text), so source and headers are covered."""
+    names = set()
+    for mode in PP_MODES:
+        _, toks, macros = preprocessed_unit(rev, upath, mode)
+        names.update(t[1] for t in toks if t[0] == "id")
+        for name, defs in macros.items():
+            names.add(name)
+            for params, body in defs:
+                names.update(params or ())
+                names.update(body)
+    return names
+
+
+def _sentinel_prefix(names):
+    """A marker prefix no identifier in `names` starts with (m7-checkhard2fix r1 P2: an existing identifier of the marker's shape must
+    never supply a landing, nor be read as a change index)."""
+    tag = 0
+    while any(n.startswith(SENTINEL.format(tag, "")) for n in names):
+        tag += 1
+    return SENTINEL.format(tag, "")
 
 
 def _changes_land(before, commit, old_path, path, changes):
@@ -1232,11 +1268,17 @@ def _changes_land(before, commit, old_path, path, changes):
     evidence never covers another token of the same spelling, such as an unused `#define UNUSED left` or a declarator under `#if 0`). Each
     changed token, in the old headers and in the new alike, is replaced by a marker of its own and the unit preprocessed again under the PS1
     and the PC build's preprocessor: every place a marker lands must be a struct or union member declarator, and each must land at least once."""
+    try:
+        names = _unit_names(before, old_path) | _unit_names(commit, path)
+    except (KeyError, OSError, subprocess.CalledProcessError, SystemExit):
+        return "the old or the new unit does not preprocess"
+    prefix = _sentinel_prefix(names)
+    marker_re = re.compile(re.escape(prefix) + r"(\d+)")
     for side, rev, upath, k in (("old", before, old_path, 1), ("new", commit, path, 2)):
         by_header = {}
         for n, change in enumerate(changes):
             start, end = change[k]
-            by_header.setdefault(change[0], []).append((start, end, SENTINEL.format(n)))
+            by_header.setdefault(change[0], []).append((start, end, f"{prefix}{n}"))
         edits = tuple((h, tuple(v)) for h, v in sorted(by_header.items()))
         landed = set()
         for mode in PP_MODES:
@@ -1247,10 +1289,12 @@ def _changes_land(before, commit, old_path, path, changes):
                 return f"the {side} unit does not preprocess with its changed header tokens marked{note}"
             roles = token_roles(toks)
             for i, t in enumerate(toks):
-                m = SENTINEL_RE.fullmatch(t[1]) if t[0] == "id" else None
+                m = marker_re.fullmatch(t[1]) if t[0] == "id" else None
                 if not m:
                     continue
                 n = int(m[1])
+                if n >= len(changes):
+                    return f"a marker `{t[1]}` the probe did not place lands in the {side} unit at {t[2]}:{t[3]}{note}"
                 header, _, _, a, b = changes[n]
                 if roles.get(i) != "member":
                     return (f"`{a}` -> `{b}` in {header}: the {side} token lands as a{'n' if roles.get(i) in ('ordinary', 'access') else ''} "
@@ -1351,6 +1395,68 @@ def _invocations(toks, macros):
     return out
 
 
+def _group_end(toks, j):
+    """The index of the `)` closing the parenthesized group that opens at toks[j], or None when it is not closed."""
+    depth = 0
+    for k in range(j, len(toks)):
+        if toks[k] == "(":
+            depth += 1
+        elif toks[k] == ")":
+            depth -= 1
+            if depth == 0:
+                return k
+    return None
+
+
+def _may_end_in_callee(name, macros):
+    """Whether an invocation `name(...)` may expand to text ending in a function-like macro's name, which would then take a following
+    parenthesized group as its arguments (m7-checkhard2fix r1 P2). False only when every definition it reaches ends provably in no
+    macro name: an identifier that is no macro and no parameter and is not the right operand of `##` (a pasted name may form a macro's
+    name), a call `f(...)` of such an identifier, a parenthesized group, or a token that is no identifier."""
+    for target in _macro_targets(name, macros):
+        if isinstance(target, str):
+            return True
+        params, body = target
+        if not body:
+            continue
+        last, at = body[-1], len(body) - 1
+        if last == ")":
+            k, depth = len(body) - 1, 0
+            while k >= 0:
+                depth += body[k] == ")"
+                depth -= body[k] == "("
+                if depth == 0:
+                    break
+                k -= 1
+            if k < 0:
+                return True
+            if k == 0 or not re.fullmatch(r"[A-Za-z_]\w*", body[k - 1]):
+                continue
+            last, at = body[k - 1], k - 1
+        if (at > 0 and body[at - 1] == "##") or (at > 1 and body[at - 2:at] == ("#", "#")):   # `##` (pp_tokens) or `#` `#` (flat_tokens)
+            return True                 # a pasted name (`DR ## OP`): the token it forms is unknown here (m7-lintharden1, checkhard3 r1 P3)
+        if re.fullmatch(r"[A-Za-z_]\w*", last) and (last in macros or last in params or last == "__VA_ARGS__"):
+            return True
+    return False
+
+
+def _trailing_args(toks, macros):
+    """[argument tokens] of every parenthesized group that directly follows a macro invocation's closing parenthesis, or another such
+    group, in `toks` (texts): `A()(x)`, `A()()(x)`. The invocation's expansion may end in a function-like macro's name (`#define A
+    PICK_DROP`, `#define PICK_DROP() DROP`), which then takes the trailing group as its arguments after rescanning, a callee this check
+    cannot resolve (m7-checkhard2fix r1 P2)."""
+    out = []
+    for i, t in enumerate(toks):
+        if t not in macros or i + 1 >= len(toks) or toks[i + 1] != "(" or not _may_end_in_callee(t, macros):
+            continue
+        j = _group_end(toks, i + 1)
+        while j is not None and j + 1 < len(toks) and toks[j + 1] == "(":
+            k = _group_end(toks, j + 1)
+            out.append(list(toks[j + 2:k if k is not None else len(toks)]))
+            j = k
+    return out
+
+
 def _param_of(params, k):
     """The parameter name argument k binds (`__VA_ARGS__` or a GNU `name...` for the variadic tail), or None (more arguments than names)."""
     names = [p[:-3] if p.endswith("...") and p != "..." else "__VA_ARGS__" if p == "..." else p for p in params]
@@ -1398,6 +1504,11 @@ def _macro_provenance(names, source, macros, side, mode):
             if hit:
                 return (f"the {side} body expands the macro {name}, whose definition holds {hit[0]} (a member name a macro produces is no "
                         f"source access){note}")
+    for group in _trailing_args(text, macros):
+        hit = sorted(set(group) & names)
+        if hit:
+            return (f"the {side} body passes {hit[0]} in a trailing argument list after a macro invocation (a callee a macro produces "
+                    f"takes it after rescanning, which this check cannot follow: m7-checkhard2fix r1 P2){note}")
     for name, args in _invocations(text, macros):
         for k, arg in enumerate(args):
             hit = sorted(set(arg) & names)
@@ -1415,12 +1526,16 @@ def _macro_provenance(names, source, macros, side, mode):
                 else:
                     uses = [i for i, t in enumerate(body) if t == pname]
                     inner = any(pname in a for _, iargs in _invocations(list(body), macros) for a in iargs)
+                    trailing = any(pname in g for g in _trailing_args(list(body), macros))
                     if len(uses) != 1:
                         why = f"its definition uses that parameter {len(uses)} times"
                     elif (uses[0] and body[uses[0] - 1] in ("#", "##")) or body[uses[0] + 1:uses[0] + 2] == ("##",):
                         why = "its definition stringizes or pastes that parameter"
                     elif inner:
                         why = "its definition passes that parameter to another macro"
+                    elif trailing:
+                        why = ("its definition passes that parameter in a trailing argument list after a macro invocation (a callee a "
+                               "macro produces: m7-checkhard2fix r1 P2)")
                 if why:
                     return (f"the {side} body passes {hit[0]} to the macro {name}, and {why} (the expanded uses of a renamed name must be its "
                             f"source accesses){note}")

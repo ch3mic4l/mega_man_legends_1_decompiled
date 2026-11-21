@@ -75,14 +75,14 @@ big OT; `Game_buf_reset` a small OT passed in `a0` (+ `0x70`, n = 8). **`DrawOTa
 
 **The 44 overlays never call the library**: they link primitives into the display state's small OT by open-coded link math (mask
 `0x00FFFFFF` / `0xFF000000`), taking the primitive pointer from scratchpad `0x70` and the display state from `D_80098934`.
-Library functions are linked objects, not game code; every game function named here is still `INCLUDE_ASM` except `func_8005E9F8` (C).
+Library functions are linked objects, not game code; every game function named here is still `INCLUDE_ASM` except `Map_draw_marker_frame` (C).
 
 ### Ordering tables
 
 | OT | Base | Entries | Order | Buffering | Cleared by | Drawn / linked by | Tag |
 |---|---|---|---|---|---|---|---|
 | **Small OT** in the display state | `D_80098934` + `0x70` (`0x800C0CB8`, `0x800C0D48`) | 8 | reverse | double (two states of `0x90` bytes at `0x800C0C48`, `0x800C0CD8`; index = scratch byte `0x1F800000`) | `func_80011C90` each frame | `DrawOTag(db + 0x8C)` (the head, entry 7: `0x800C0D64`, `0x800C0CD4`); `AddPrim` links into entries 1, 2, 6, 7 (table above), open-coded math into every entry but 5 | [M][S] |
-| **Big OT** | `0x800A4D40` + idx x `0x4000` (to `0x800ACD40`, `.bss`) | 4096 | reverse | double | `func_80011C90` (`ClearOTagR(base, 4096)`), base also kept in scratch `0x1F80003C` | never drawn directly: its head is linked into small-OT entry 4 by open-coded math (`func_800137D4`, `func_80015DB4`); `AddPrim` also links into its entry 132 (`Title_draw_backdrop`); other tables are spliced into it (next row) | [M][S] |
+| **Big OT** | `0x800A4D40` + idx x `0x4000` (to `0x800ACD40`, `.bss`) | 4096 | reverse | double | `func_80011C90` (`ClearOTagR(base, 4096)`), base also kept in scratch `0x1F80003C` | never drawn directly: its head is linked into small-OT entry 4 by open-coded math (`Title_update_scene_frame`, `func_80015DB4`); `AddPrim` also links into its entry 132 (`Title_draw_backdrop`); other tables are spliced into it (next row) | [M][S] |
 | **512-entry OTs** (4) | `0x8009BF88` and `0x8009AE48` (idx 0), `0x8009C788` and `0x8009B648` (idx 1), `0x800` bytes each | 512 | reverse | double | `func_80011C90` | spliced into the big OT by `func_80027F78`, filled by `func_80027BE0`/`func_80027D94` (flow below) | [S]; **absent from the drawn chain in the measured run** [M] |
 | Small OT 8 entries, LOGO | `D_8005B5A8` (`.bss`, two states of `0x90` = `0x120`) | 8 | forward (`ClearOTag(buf + 0x70, 8)`) | double | `Logo_main`, `Logo_buf_reset` | `DrawOTag(buf + 0x70)`; LOGO links its polygons into entry 0 | [S] |
 
@@ -205,7 +205,7 @@ neither reading is decided.
 (`a1`) to the sound/sequence starter `func_8005382C` by the `Start_choice_list_step` family and to `func_8002FA38` by `func_8002FA10`;
 no primitive of any chain walk lay there [M]. `0x8015BC00` and `0x8015BD00` are flag bitmaps just below the IDX chunk at
 `0x8015C000` (`func_800177CC` zero-fills `0x8015BC00`..`0x8015BFFC`; `func_8001782C` clears bits in `0x8015BD00`), not OT or primitive
-buffers [S]. A cluster of constants `0x801F8000`..`0x801FFF80` in main (`func_80012BC4`, `func_80012C80`, `func_80012E10` and
+buffers [S]. A cluster of constants `0x801F8000`..`0x801FFF80` in main (`func_80012BC4`, `Thread_slots_run`, `func_80012E10` and
 `func_80012E98` to `func_8001319C`) is another work area at the top of RAM; no chain touched it [M]; its identity is open.
 `0x801FFF00` in LOGO is the stack hint passed to `LoadExec` (`docs/boot-flow.md`).
 
@@ -245,9 +245,9 @@ buffers [S]. A cluster of constants `0x801F8000`..`0x801FFF80` in main (`func_80
 Static scan (linear dataflow over objdump, heuristic: it finds the mask constants and the scratch/display-state words, not every
 site). Functions with the `0x00FFFFFF` and `0xFF000000` masks together: main 39 (33 game functions, the rest library: `AddPrim`,
 `AddPrims`, `CatPrim`, `ClearOTag`, `DrawOTagEnv`, `trapIntrDMA`), overlays 26 in 14 units, LOGO 8 (2 game functions: `func_80011F88`, `func_80012300`;
-the rest library). Of main's 33 game functions 32 are `INCLUDE_ASM`; `func_8005E9F8` is C (already `addPrim`).
+the rest library). Of main's 33 game functions 32 are `INCLUDE_ASM`; `Map_draw_marker_frame` is C (already `addPrim`).
 
-- **Main, linking into the small OT through `D_80098934`:** `func_800137D4`, `func_80015DB4` (the big OT's head into entry 4),
+- **Main, linking into the small OT through `D_80098934`:** `Title_update_scene_frame`, `func_80015DB4` (the big OT's head into entry 4),
   `func_80017B24`, `func_80018534`, `Load_screen_expand_ring`, `func_80018BB8`, `Debug_draw_text`, `func_80023144`, `func_800272D0`,
   `func_80053B40`, `func_8005ACA8`, `func_8005B5D8`, `func_8005D298`, `func_8005D39C`, `func_8005E144`, `Map_backdrop_draw`,
   `func_80061A2C`, `func_80061C50`, `func_80061E0C`, `func_80062118`, `func_80062368`, `func_800640F0`, `func_8006430C`, `Scene_draw_color_overlay`.

@@ -16,8 +16,8 @@ to FUNCTIONAL with the plain `&row[record >> 4]` / `row + (record >> 4)` form; t
 | --- | ---: | --- | --- | --- |
 | `Stage_choice_increment` | 132 | `3e4e7e0bb0afc2c0f57ac8952175a0cc2d5a8c71` | `abd3f91eacc7682c16eb86c544963bfbbcda5654` | Mapped row address plus word byte offset through PS1_A/PS1_P; defined unsigned masks. Plain C under C1, no cancelling negation or early address. |
 | `Stage_choice_set` | 116 | `c6d61c42f83e4bd3fbba2c189f0b7a1725443aba` | `ee02c4ce904e394332094fa955c637b057d60be0` | Same address form; 3u mask avoids signed overflow at shift 30. Plain C under C1. |
-| `func_8003A538` | 524 | `1a801551706eb23fc1eeddbb69f7d7976ad15898` | `52b4f6e2bc56471ff3dc0c4860a4d85b96aa8bf0` | 11-02 dead-value reuse: header pointer becomes the item cursor after reading the header. 9c17d8897 applies all matching cast simplifications. |
-| `func_8003A744` | 468 | `5ea1d9d59547a7b4b32d1fbee6b1d82987752fb9` | `057322f8cc60159f7231dd2c75e4e6d06141eca5` | Same cursor reuse; 11-01 named non-const loop constant, initialized once and never reassigned. const mask is 6 lines off; non-const is exact. |
+| `Light_stage_models` | 524 | `1a801551706eb23fc1eeddbb69f7d7976ad15898` | `52b4f6e2bc56471ff3dc0c4860a4d85b96aa8bf0` | 11-02 dead-value reuse: header pointer becomes the item cursor after reading the header. 9c17d8897 applies all matching cast simplifications. |
+| `Light_fixed_models` | 468 | `5ea1d9d59547a7b4b32d1fbee6b1d82987752fb9` | `057322f8cc60159f7231dd2c75e4e6d06141eca5` | Same cursor reuse; 11-01 named non-const loop constant, initialized once and never reassigned. const mask is 6 lines off; non-const is exact. |
 
 The four existing assembly-derived fixtures remain registered and unchanged. Fixture execution is left to the orchestrator,
 as the brief requires. Proposed function names remain proposals because their callers and/or PC fixture consumers are outside
@@ -87,12 +87,12 @@ A zero in this entry table can still be a refused device; it is not a promotion.
 | `main/game_80037534` | `Stage_choice_increment` | Stage_choice_increment (main/game_80037534) (nonmatching): 5 differing lines (score 30) |
 | `st1d/text_8010A570` | `func_8010D27C` | func_8010D27C (st1d/text_8010A570) (nonmatching): 9 differing lines (score 45) |
 | `main/game_80037534` | `Stage_choice_set` | Stage_choice_set (main/game_80037534) (nonmatching): 10 differing lines (score 60) |
-| `main/game_80037534` | `func_8003A538` | func_8003A538 (main/game_80037534) (nonmatching): 18 differing lines (score 90) |
+| `main/game_80037534` | `Light_stage_models` | Light_stage_models (main/game_80037534) (nonmatching): 18 differing lines (score 90) |
 | `main/game_80031618` | `func_80031F84` | func_80031F84 (main/game_80031618) (nonmatching): 13 differing lines (score 96) |
 | `main/game_80031618` | `func_80031D5C` | func_80031D5C (main/game_80031618) (nonmatching): 9 differing lines (score 110) |
 | `st09/text_801059D4` | `func_801088B0` | func_801088B0 (st09/text_801059D4) (nonmatching): 6 differing lines (score 130) |
 | `st1d/text_8010A570` | `func_8010CF78` | func_8010CF78 (st1d/text_8010A570) (nonmatching): 9 differing lines, size 260 vs 268 bytes (score 247) |
-| `main/game_80037534` | `func_8003A744` | func_8003A744 (main/game_80037534) (nonmatching): 25 differing lines, size 464 vs 468 bytes (score 266) |
+| `main/game_80037534` | `Light_fixed_models` | Light_fixed_models (main/game_80037534) (nonmatching): 25 differing lines, size 464 vs 468 bytes (score 266) |
 | `main/game_80037534` | `func_8003AD14` | func_8003AD14 (main/game_80037534) (nonmatching): 51 differing lines (score 282) |
 | `st11/text` | `func_801007CC` | func_801007CC (st11/text) (nonmatching): 7 differing lines, size 640 vs 644 bytes (score 285) |
 | `st12/text_801018E8` | `func_801019EC` | func_801019EC (st12/text_801018E8) (nonmatching): 23 differing lines (score 313) |

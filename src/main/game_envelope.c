@@ -11,7 +11,7 @@
 extern u8 D_800C356E[], D_800C356F[]; /* the request bytes (include/stgreq_ids.h declares them as u8 scalars): unsized here, a scalar goes gp-relative under -G32 and the bytes lie out of the gp window */
 
 /* Prefix of an actor record that the state handlers below touch (PS1-layout): a word at +0x10 that is zero while the handler may change the
- * state (func_8006849C tests the word at +0xC instead), the addresses of four sub-records at +0x24, +0x28, +0x2C, +0x30, and a word at +0x64 and one at +0xA4. */
+ * state (Scene_prepare_takeoff_entry_2 tests the word at +0xC instead), the addresses of four sub-records at +0x24, +0x28, +0x2C, +0x30, and a word at +0x64 and one at +0xA4. */
 typedef struct {
     u8 pad0[0xC];
     s32 word0C;
@@ -28,7 +28,7 @@ typedef struct {
 PS1_LAYOUT(StateRec, 0xA8);
 
 /* Prefix of a sub-record: a byte at +0, state bytes at +9, +0xA and +0xD, words at +0x1C, +0x20 and +0x24, a halfword at +0x56 and, up to +0x21E,
- * the bytes and 15-bit colour halfwords that func_80068388 sets (PS1-layout). */
+ * the bytes and 15-bit colour halfwords that Scene_step_takeoff_row_03 sets (PS1-layout). */
 typedef struct {
     u8 b0;
     u8 pad1[8];
@@ -174,7 +174,7 @@ void Scene_prepare_takeoff_entry_1(StateRec *rec) {
 
 /* In the first frame of script row 2, puts actor slot 2 in phase 1 and starts its next step at zero.
  * Sets flag mask 0x02 and seeds its word at +0x1C and halfword at +0x56. */
-void func_80068344(StateRec *rec) {
+void Scene_step_takeoff_row_02(StateRec *rec) {
     StateSub *actor;
 
     if (rec->busy == 0) {
@@ -187,10 +187,9 @@ void func_80068344(StateRec *rec) {
     }
 }
 
-/* Steps the record's sub-record at +0x28 through five states keyed on the word at +0x10 (a counter that the idle handlers test for 0; here 0, 0x3E, 0x52, 0x79, 0xD2): the first sets state 1 with
- * words at +0x1C and +0x24; 0x3E and 0x79 set states 2 and 3; 0x52 changes the word at +0x24 and two bytes; 0xD2 sets state 4 and fills the colour halfwords.
- * The takeoff scene script uses this handler through the table at Scene_takeoff_handler_rows. */
-void func_80068388(StateRec *rec) {
+/* Takeoff row 0x03 advances actor slot 1 with the row timer.
+ * Sets its position and animation phases, then writes the final colors and part bytes. */
+void Scene_step_takeoff_row_03(StateRec *rec) {
     StateSub *animated_sub;
 
     /* rec->busy and rec->sub28 are reread at each test on purpose: a local caching either gives 14 differing lines (276 -> 260 B for busy, 276 -> 268 B for sub28). */
@@ -240,17 +239,17 @@ void func_80068388(StateRec *rec) {
     }
 }
 
-/* In script row 4, selects request entry 2 while word0C is zero and clears flag mask 0x02 on actor slots 1 and 2.
- * The mask uses the same signed temporary as func_8006890C. */
-void func_8006849C(StateRec *rec) {
+/* In script row 4, selects request entry 2 while word0C is zero and clears flag mask 0x02 on actor slots 1 and 2. */
+void Scene_prepare_takeoff_entry_2(StateRec *rec) {
     StateSub *sub;
+    s32 clear_visibility_mask = ~2; /* Reuse the same word mask for both actor flag bytes. */
 
     if (rec->word0C == 0) {
         Scene_set_takeoff_request(2);
         sub = PS1_P(StateSub, rec->sub28);
-        { s32 f = sub->b0; sub->b0 = f & ~2; }
+        sub->b0 &= clear_visibility_mask;
         sub = PS1_P(StateSub, rec->sub2C);
-        { s32 f = sub->b0; sub->b0 = f & ~2; }
+        sub->b0 &= clear_visibility_mask;
     }
 }
 
@@ -330,9 +329,9 @@ void Scene_step_color_ramp(StateRec *rec) {
     }
 }
 
-/* In the first frame of script row 6, sets actor slot 2 to phase 1 and clears the scene word at +0x64.
- * Sets actor slot 3's byte at +0xE to -0x80. */
-void func_80068728(StateRec *rec) {
+/* At the first tick of takeoff row 6, starts actor slot 2 in phase 1 and clears the scene word at +0x64.
+ * Writes -0x80 to actor slot 3's byte at +0xE. */
+void Scene_step_takeoff_row_06(StateRec *rec) {
     StateSub *actor;
 
     if (rec->busy == 0) {
@@ -340,13 +339,13 @@ void func_80068728(StateRec *rec) {
         actor->b9 = 1;
         actor->bA = 0;
         rec->word64 = 0;
-        *(s8 *)(PS1_P(u8, rec->sub30) + 0xE) = -0x80;
+        *(s8 *)(PS1_P(u8, rec->sub30) + 0xE) = -0x80; /* PS1-layout: slot 3's control byte at +0xE */
     }
 }
 
 /* Takeoff row 7 initializes slots 2 and 1 to phases 2 and 0xC and sets their positions.
  * At tick 0x11 it returns slot 2 to phase 0 and clears its step and halfword +0x56. */
-void func_80068760(StateRec *rec) {
+void Scene_step_takeoff_row_07(StateRec *rec) {
     StateSub *actor;
 
     /* Keep both rereads. Caching busy changes 6 lines (120 to 116 B), and caching sub2C changes 7 (120 to 108 B). */
@@ -372,7 +371,7 @@ void func_80068760(StateRec *rec) {
 
 /* Takeoff row 8 starts actor slot 1 in phase 6 at the stored position.
  * At tick 0x3C it clears that actor's byte +0xD, and at 0x66 it switches slot 2 to phase 3 with halfword +0x56 set to 0x800. */
-void func_800687D8(StateRec *rec) {
+void Scene_step_takeoff_row_08(StateRec *rec) {
     StateSub *actor;
 
     /* Keep both rereads. Caching busy changes 9 lines, and caching sub28 changes 7 (132 to 120 B in either case). */
@@ -397,22 +396,23 @@ void func_800687D8(StateRec *rec) {
     }
 }
 
-/* Sets the sub-record at +0x2C to state 4 with its halfword at +0x56 = 0x800, while the record is idle. */
-void func_8006885C(StateRec *rec) {
-    StateSub *sub;
+/* At the first tick of takeoff row 9, starts actor slot 2 in phase 4.
+ * Resets its step byte and sets its halfword at +0x56 to 0x800. */
+void Scene_step_takeoff_row_09(StateRec *rec) {
+    StateSub *actor;
 
     if (rec->busy == 0) {
-        sub = PS1_P(StateSub, rec->sub2C);
-        sub->b9 = 4;
-        sub->bA = 0;
-        sub->h56 = 0x800;
+        actor = PS1_P(StateSub, rec->sub2C);
+        actor->b9 = 4;
+        actor->bA = 0;
+        actor->h56 = 0x800;
     }
 }
 
 extern void func_80101D94(void); /* stage-18 overlay (src/ovl/st18/text.c) */
 
 /* When the record's state word (+0x10, `busy`) is 0xA, calls the stage-18 overlay's func_80101D94, which takes a pool slot and sets it up as kind 1. The PC build reaches the overlay through a hook. */
-void func_8006888C(StateRec *rec) {
+void Scene_make_takeoff_pool_slot(StateRec *rec) {
     if (rec->busy == 0xA) {
 #ifdef VERSION_PC
         PC_HOOK(st18_pool_slot_make);
@@ -422,33 +422,33 @@ void func_8006888C(StateRec *rec) {
     }
 }
 
-/* Sets the sub-record at +0x2C to state 5, while the record is idle. */
-void func_800688BC(StateRec *rec) {
-    StateSub *sub;
+/* At the first tick of takeoff row 0x0B, starts actor slot 2 in phase 5 at step zero. */
+void Scene_step_takeoff_row_0B(StateRec *rec) {
+    StateSub *actor;
 
     if (rec->busy == 0) {
-        sub = PS1_P(StateSub, rec->sub2C);
-        sub->b9 = 5;
-        sub->bA = 0;
+        actor = PS1_P(StateSub, rec->sub2C);
+        actor->b9 = 5;
+        actor->bA = 0;
     }
 }
 
-/* Sets the sub-record at +0x28 to state 7, while the record is idle. */
-void func_800688E4(StateRec *rec) {
-    StateSub *sub;
+/* Starts actor slot 1 in phase 7 on entry to takeoff row 0x0C. */
+void Scene_step_takeoff_row_0C(StateRec *rec) {
+    StateSub *actor;
 
     if (rec->busy == 0) {
-        sub = PS1_P(StateSub, rec->sub28);
-        sub->b9 = 7;
-        sub->bA = 0;
+        actor = PS1_P(StateSub, rec->sub28);
+        actor->b9 = 7;
+        actor->bA = 0;
     }
 }
 
-/* While the record is idle: calls Scene_set_takeoff_request(0), puts the sub-record at +0x24 in state 1 (step 0) with its flag bit 1 set, and clears the flag bit 1 of the
- * sub-records at +0x28 and +0x2C. The flag byte is cleared through an `s32` temporary: `&= ~2` on the byte itself folds to `andi 0xFD` where the original
- * keeps the constant -3 in a register for both clears; the first sub-record has a pointer of its own (one `sub` for all three gives the wrong registers). */
-void func_8006890C(StateRec *rec) {
+/* On entry to takeoff row 0x0D, selects request 0 and starts actor slot 0 in phase 1.
+ * Sets flag mask 0x02 on slot 0 and clears it on slots 1 and 2. */
+void Scene_step_takeoff_row_0D(StateRec *rec) {
     StateSub *sub;
+    s32 clear_visibility_mask = ~2; /* Reuse the same word mask for both actor flag bytes. */
     StateSub *first;
 
     if (rec->busy == 0) {
@@ -458,15 +458,15 @@ void func_8006890C(StateRec *rec) {
         first->bA = 0;
         first->b0 |= 2;
         sub = PS1_P(StateSub, rec->sub28);
-        { s32 f = sub->b0; sub->b0 = f & ~2; }
+        sub->b0 &= clear_visibility_mask;
         sub = PS1_P(StateSub, rec->sub2C);
-        { s32 f = sub->b0; sub->b0 = f & ~2; }
+        sub->b0 &= clear_visibility_mask;
     }
 }
 
 /* On entry to takeoff row 0xE, selects request entry 1 and enables drawing for actor slots 1 and 2 only.
  * Starts slot 2 at phase 6, step 0. Slot 0 has its own register, so its mask update uses the address directly. */
-void func_80068998(StateRec *rec) {
+void Scene_step_takeoff_row_0E(StateRec *rec) {
     StateSub *actor;
 
     if (rec->busy == 0) {
@@ -481,9 +481,10 @@ void func_80068998(StateRec *rec) {
     }
 }
 
-/* Same as func_8006890C. */
-void func_80068A24(StateRec *rec) {
+/* Same as Scene_step_takeoff_row_0D. */
+void Scene_step_takeoff_row_0F(StateRec *rec) {
     StateSub *sub;
+    s32 clear_visibility_mask = ~2; /* Reuse the same word mask for both actor flag bytes. */
     StateSub *first;
 
     if (rec->busy == 0) {
@@ -493,15 +494,16 @@ void func_80068A24(StateRec *rec) {
         first->bA = 0;
         first->b0 |= 2;
         sub = PS1_P(StateSub, rec->sub28);
-        { s32 f = sub->b0; sub->b0 = f & ~2; }
+        sub->b0 &= clear_visibility_mask;
         sub = PS1_P(StateSub, rec->sub2C);
-        { s32 f = sub->b0; sub->b0 = f & ~2; }
+        sub->b0 &= clear_visibility_mask;
     }
 }
 
-/* On entry to takeoff row 0x10, selects request entry 1 and clears the two low flags on actor slot 0.
- * Starts slot 1 at phase 8, step 0, and sets the visibility mask on slots 1 and 2. Slot 0 has its own register, so its mask update uses the address directly. */
-void func_80068AB0(StateRec *rec) {
+/* Takeoff row 0x10 selects request 1 on entry.
+ * Clears the low flags on slot 0, starts slot 1 in phase 8 and enables visibility on slots 1 and 2.
+ * Slot 0 has its own register, so its mask update uses the address directly. */
+void Scene_step_takeoff_row_10(StateRec *rec) {
     StateSub *actor;
 
     if (rec->busy == 0) {
@@ -517,31 +519,31 @@ void func_80068AB0(StateRec *rec) {
 }
 
 /* On entry to takeoff row 0x11, selects request entry 0 and sets both low flags on actor slot 0.
- * Clears the visibility mask on slots 1 and 2 through a word temporary so the compiler keeps the mask in a register, as in row 0xD. */
-void func_80068B3C(StateRec *rec) {
+ * Clears flag mask 0x02 on actor slots 1 and 2. */
+void Scene_step_takeoff_row_11(StateRec *rec) {
     StateSub *actor;
+    s32 clear_visibility_mask = ~2; /* Reuse the same word mask for both actor flag bytes. */
 
     if (rec->busy == 0) {
         Scene_set_takeoff_request(0);
         PS1_P(StateSub, rec->sub24)->b0 |= 3;
         actor = PS1_P(StateSub, rec->sub28);
-        { s32 flags = actor->b0; actor->b0 = flags & ~2; }
+        actor->b0 &= clear_visibility_mask;
         actor = PS1_P(StateSub, rec->sub2C);
-        { s32 flags = actor->b0; actor->b0 = flags & ~2; }
+        actor->b0 &= clear_visibility_mask;
     }
 }
 
-/* Sets the state byte +0xA of the sub-record at +0x24 to 2, while the record is idle. */
-void func_80068BC0(StateRec *rec) {
+/* Sets the step byte of actor slot 0 on entry to takeoff row 0x12. */
+void Scene_step_takeoff_row_12(StateRec *rec) {
     if (rec->busy == 0) {
         PS1_P(StateSub, rec->sub24)->bA = 2;
     }
 }
 
-/* Two steps keyed on the word at +0x10: at 0 it calls Scene_set_takeoff_request(1), clears the flag bit 1 of the sub-record at +0x24, gives the sub-record at +0x28 state 9 (words +0x1C = 0xFF1F0000, +0x20 = 0xFFFB0000,
- * +0x24 = 0xFE700000, state byte +0xA cleared, halfword +0x56 = 0x400, flag bit 1 set) and sets the flag bit 1 of the one at +0x2C; at 0x32 the sub-record at +0x28 goes to state 0xA (flag bit 1 set).
- * The takeoff scene script uses this handler through the table at Scene_takeoff_handler_rows. */
-void func_80068BE4(StateRec *rec) {
+/* Takeoff row 0x13 selects request 1 and starts actor slot 1 at phase 9.
+ * It hides slot 0 and enables slots 1 and 2 at entry, then advances slot 1 at tick 0x32. */
+void Scene_step_takeoff_row_13(StateRec *rec) {
     StateSub *scene_sub;
     StateSub *flagged; /* codegen: a second pointer for the +0x24 sub-record, which only gets its flag bit cleared; with `scene_sub` the registers swap (3 differing lines) */
 
@@ -568,14 +570,14 @@ void func_80068BE4(StateRec *rec) {
     }
 }
 
-/* Sets the sub-record at +0x2C to state 7, while the record is idle. */
-void func_80068CB8(StateRec *rec) {
-    StateSub *sub;
+/* Starts actor slot 2 in phase 7 on entry to takeoff row 0x14. */
+void Scene_step_takeoff_row_14(StateRec *rec) {
+    StateSub *actor;
 
     if (rec->busy == 0) {
-        sub = PS1_P(StateSub, rec->sub2C);
-        sub->b9 = 7;
-        sub->bA = 0;
+        actor = PS1_P(StateSub, rec->sub2C);
+        actor->b9 = 7;
+        actor->bA = 0;
     }
 }
 
@@ -610,8 +612,8 @@ void Scene_run_takeoff_handler(u8 *scene) {
     }
 }
 
-/* Does nothing (an empty handler slot). */
-void func_80068DA4(void) {
+/* Empty hook called by the takeoff scene when its word at +0x14 is 0x4680. */
+void Scene_idle_takeoff_hook(void) {
 }
 
 extern s16 D_80098A72[]; /* the fade-in countdown; extent unknown, an incomplete array preserves absolute addressing */
@@ -673,7 +675,7 @@ void Scene_step_flutter_takeoff(u8 *rec) {
         func_8001EC0C();
         func_8001F070();
         if (*(s32 *)(rec + 0x14) == 0x4680) { /* PS1-layout */
-            func_80068DA4();
+            Scene_idle_takeoff_hook();
         }
         if (rec[4] == 5 && D_80098A72[0] == 0) { /* PS1-layout */
             D_800C356C[0] = 2;

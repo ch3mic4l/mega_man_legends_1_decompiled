@@ -45,7 +45,7 @@ class-08 and class-20 bits. A zero low24 amount still fails the first gate.
 | 08 + 20 | main `func_800435F8` (the `QUEUE_CALL` macro) | Attached actor effect follows owner positions `+0x400` or `+0x418`, word `0x28000008`; setup `func_800433FC` | Normal-arm ground kick, owned without buying a part. Remove Splash Mine in START → Special Weapons; TRIANGLE then reaches setup `func_800433FC`. Passive capture `unequip-confirm` records row0, effect code80 and this outgoing word. Airborne carrier contact is not established. |
 | 10 | main `func_800441CC` | Explosion/effect damage from `D_80097DDC`; Splash Mine ends through this handler | Splash Mine slot11 already equipped, energy24. Thus no new weapon development is needed for class10. A kicked carrier bomb also explodes through this handler: `kick-trajectory` captures `0x1000000A` (damage10). The direct player-damage branch is not outgoing player damage. |
 | 10 + 20 | main `func_800441CC` | Special effect branch `0x31000000` | Zero low24: cannot interrupt the carrier by that word alone. |
-| 10; or 10 + 20 | main `func_800476A4` | Effect of unresolved identity: normally `0x10000008`, type6 `0x30000000` | Common code, but no input-earned Woods instance established. Type6 has zero low24. Not a proved environment or weapon source. |
+| 10; or 10 + 20 | main `Effect_scale_draw_step` | Effect of unresolved identity: normally `0x10000008`, type6 `0x30000000` | Common code, but no input-earned Woods instance established. Type6 has zero low24. Not a proved environment or weapon source. |
 | 08 | st0a `func_8010FD54`, `func_8010FF18` | Stage projectile with amount in signed `f0E` (initializer chooses 4, 8 or32 from flags) | Present in arena captures. Not an owned weapon; enemy projectile contact does not prove a player-controlled carrier hit. |
 | 08 | st0a `func_80110438` | Homing projectile, table `D_801163F8[f0D]` OR `0x49000000` | Stage projectile; distinct from the carrier's bomb. Presence alone does not establish the collision pairing needed to redirect it. |
 | 08 | st0a `func_8011191C` | Carrier's carried/dropped bomb contact registration, `0x08000000` | Present, but zero low24. Its own contact word cannot satisfy the carrier damage gate. |
@@ -113,7 +113,7 @@ not evidence of an object available in the Woods arena.
 | `src/main/game_800426F8.c` | `func_800435F8` | `0x28000008` |
 | `src/main/game_800426F8.c` | `func_80043E78` | `t \| 0x08000000` |
 | `src/main/game_80043F34.c` | `func_800441CC` | `0x31000000`; `value \| 0x10000000` |
-| `src/main/game_80047318.c` | `func_800476A4` | `0x10000008`; `0x30000000` |
+| `src/main/game_80047318.c` | `Effect_scale_draw_step` | `0x10000008`; `0x30000000` |
 | `src/ovl/shl_02/text.c` | `Stg_near_obj_register` | `0x08000005`; `player_val \| 0x08000000` |
 | `src/ovl/shl_03/text.c` | `Shl03_register_collision` | `contact_value \| 0x88000000` |
 | `src/ovl/shl_04/text.c` | `Shl04_register_follow_collision` | `contact_value \| 0x88000000` |

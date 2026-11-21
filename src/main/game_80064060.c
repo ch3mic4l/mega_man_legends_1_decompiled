@@ -778,10 +778,10 @@ extern u8 D_800C1B88[];
 extern u8 D_800C1B74[], D_800C1B75[]; /* Game_work +0x64 / +0x65, the timer set-up request bytes (scene.h): unsized, absolute at -G32 */
 extern s8 D_800C356D[];
 
-/* Restores the saved globals (D_800B5ED8.. and D_800B7AB0..) into Game_work and its neighbours,
- * zeroing the two counters at +0x66/+0x67 when they are out of range, and resets the related
- * state (D_800C3560 copy, D_800C3570 = 2, D_800C356D = 0). */
-void func_80065AA8(void) {
+/* Restores Game_work and related globals from the save buffers when Game_init_state sees mask 0x01
+ * at Game_work +0x82. Clears the two timer setup requests and zeroes the restored counters at
+ * +0x66/+0x67 when they are out of range. */
+void Game_restore_saved_work(void) {
     D_800C1B20[0] = D_800B5ED8[0];
     D_800C1B24[0] = D_800B5EDC[0];
     D_800C1B28[0] = D_800B5EE0[0];
@@ -919,7 +919,7 @@ PS1_LAYOUT(ResetWork, 0x210);
 extern u8 D_800C3558[];      /* a record; byte 0x15 is set (PS1-layout) */
 extern u8 D_800C3570[];      /* the byte at 0x18 of that record */
 
-/* Resets Game_work to its start state (func_80015634 calls it when bit 0 of +0x82 is clear, func_80065AA8 otherwise) and sets the mode
+/* Resets Game_work to its start state (Game_init_state calls it when bit 0 of +0x82 is clear, Game_restore_saved_work otherwise) and sets the mode
  * byte D_800C3570: 0xFF, or 2 outside stage 0 when flag 0x80 is clear; then byte 0x15 of D_800C3558 = 1. `rec` is one local set at the
  * top and used once at the end, with no call between (user 2026-11-02, mainrule1 r1 Q2). */
 void func_800664BC(void) {
@@ -1015,12 +1015,12 @@ s32 func_800665FC(s32 mode) {
     return PS1_FN(ScreenFn, D_8008FD10[state])((ScreenWork *)&D_80098910);
 }
 
-void func_80067884(void);
+void Save_slots_init(void);
 s32 func_800666D8(ScreenWork *w);
 s32 func_80066714(ScreenWork *w);
 
 /* State 0: the screen opens. Marks the block active and starts at state 2 (the card choice) when the mode is 0 and at state 1 otherwise, with the
- * sub-state and step 0, sets the save slots up (func_80067884) and runs the first step of the state. Returns that step's value (0): the screen is
+ * sub-state and step 0, sets the save slots up (Save_slots_init) and runs the first step of the state. Returns that step's value (0): the screen is
  * entered through func_800665FC like the other states, and the save screen's caller adds the result to its sub-state. */
 s32 func_80066664(ScreenWork *w) {
     s32 r;
@@ -1030,13 +1030,13 @@ s32 func_80066664(ScreenWork *w) {
         w->state = 2;
         w->sub = 0;
         PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0);
-        func_80067884();
+        Save_slots_init();
         r = func_80066714(w);
     } else {
         w->state = 1;
         w->sub = 0;
         PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0);
-        func_80067884();
+        Save_slots_init();
         r = func_800666D8(w);
     }
     return r;
@@ -1112,7 +1112,7 @@ s32 Card_choose_card(ScreenWork *w) {
 }
 
 
-/* Sub-state 1, loading the five slots: step 0 starts the three texts and the wait (0xF, at +0xC), calls func_80067884 and goes on; step 1 counts
+/* Sub-state 1, loading the five slots: step 0 starts the three texts and the wait (0xF, at +0xC), calls Save_slots_init and goes on; step 1 counts
  * the wait down and, at 0, loads each slot's file (Card_file_read into the 0x180-byte record, its result one of -1 .. 4) and acts on the result:
  * -1 marks the record (+0x109) 1, 0 fills the slot's 13-byte buffer from the row for its +0x100 and its 8 bytes from the record's +0x101 and clears
  * +0x109, 1 leaves for sub-state 2, 2 (counted; the fifth time sub-state 3) resets the record to the defaults (+0x109 = 2, +0x100 = 0), 4 leaves for
@@ -1142,7 +1142,7 @@ s32 Card_load_slots(ScreenWork *w) {
         func_8005382C(2, D_8008CB00[0], -1);
         w->timer = 0xF;
         w->step++;
-        func_80067884();
+        Save_slots_init();
         break;
     case 1:
         w->timer--;
@@ -1231,25 +1231,26 @@ s32 Card_load_slots(ScreenWork *w) {
 }
 
 
-/* Sub-state 2, the save screen: step 0 starts the three texts of the screen (the first by the state, the second the one of the slot chosen in
- * D_80098A48, the third D_8008CB04), step 1 goes back to the card choice (sub-state 0) once D_80098A58 holds bit 19. Returns 1. */
-s32 func_80066D60(ScreenWork *w) {
-    switch (w->step) {
+/* Card screen sub-state 2. Shows the unavailable-card message for the
+ * selected slot with the current save or load prompt. After acknowledgment,
+ * returns to card selection. */
+s32 Card_show_unavailable_step(ScreenWork *screen) {
+    switch (screen->step) {
     case 0:
         Moji_work_stop_all();
-        if (w->state == 1) {
+        if (screen->state == 1) {
             func_8005382C(0, D_8008CAEC[0], -1);
         } else {
             func_8005382C(0, D_8008CB40[0], -1);
         }
         func_8005382C(1, D_8008CAF8[D_80098A48], -1);
         func_8005382C(2, D_8008CB04[0], -1);
-        w->step++;
+        screen->step++;
         break;
     case 1:
         if (D_80098A58[0] & 0x80000) {
-            w->sub = 0;
-            PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0);
+            screen->sub = 0;
+            PS1_SET_BYTE_PAIR(screen->step, screen->flag7, 0, 0);
         }
         break;
     }
@@ -1257,13 +1258,14 @@ s32 func_80066D60(ScreenWork *w) {
 }
 
 
-/* Sub-state 3: step 0 starts the three texts (the first by the state; the third by the state too, D_8008CB08 or D_8008CADC; then the one of the
- * chosen slot), step 1 goes back to the card choice once D_80098A58 holds bit 19. Returns 1. */
-s32 func_80066E48(ScreenWork *w) {
-    switch (w->step) {
+/* Shows the selected card's no-space message in sub-state 3.
+ * Entry follows a failed save for lack of blocks or five missing slot
+ * files on a full card. The response returns to card selection. */
+s32 Card_show_no_space_step(ScreenWork *screen) {
+    switch (screen->step) {
     case 0:
         Moji_work_stop_all();
-        if (w->state == 1) {
+        if (screen->state == 1) {
             func_8005382C(0, D_8008CAEC[0], -1);
             func_8005382C(2, D_8008CB08[0], -1);
         } else {
@@ -1271,12 +1273,12 @@ s32 func_80066E48(ScreenWork *w) {
             func_8005382C(2, D_8008CADC[0], -1);
         }
         func_8005382C(1, D_8008CAF8[D_80098A48], -1);
-        w->step++;
+        screen->step++;
         break;
     case 1:
         if (D_80098A58[0] & 0x80000) {
-            w->sub = 0;
-            PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0);
+            screen->sub = 0;
+            PS1_SET_BYTE_PAIR(screen->step, screen->flag7, 0, 0);
         }
         break;
     }
@@ -1548,24 +1550,26 @@ s32 Card_slot_save_load(ScreenWork *w) {
 }
 
 
-/* Sub-state 6: the same as sub-state 2 with the text D_8008CAD8 third. Returns 1. */
-s32 func_8006779C(ScreenWork *w) {
-    switch (w->step) {
+/* Card screen sub-state 6. Shows the no-saves message for the selected
+ * card when all five files are absent. After acknowledgment, returns to
+ * card selection. */
+s32 Card_show_no_saves_step(ScreenWork *screen) {
+    switch (screen->step) {
     case 0:
         Moji_work_stop_all();
-        if (w->state == 1) {
+        if (screen->state == 1) {
             func_8005382C(0, D_8008CAEC[0], -1);
         } else {
             func_8005382C(0, D_8008CB40[0], -1);
         }
         func_8005382C(1, D_8008CAF8[D_80098A48], -1);
         func_8005382C(2, D_8008CAD8[0], -1);
-        w->step++;
+        screen->step++;
         break;
     case 1:
         if (D_80098A58[0] & 0x80000) {
-            w->sub = 0;
-            PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0);
+            screen->sub = 0;
+            PS1_SET_BYTE_PAIR(screen->step, screen->flag7, 0, 0);
         }
         break;
     }
@@ -1573,26 +1577,26 @@ s32 func_8006779C(ScreenWork *w) {
 }
 
 
-/* Sets the five save slot records up: the header frame (Save_header_build), the two marker bytes (+0x100, +0x109) cleared, the slot's 13-byte
- * buffer filled from the row for +0x100 (0) and its 8 bytes from the defaults, the same 8 bytes also kept in the record at +0x101, and the
- * byte before the 13-byte buffer set from the per-slot table. */
-void func_80067884(void) {
-    s32 i;
-    s32 j;
-    u8 *rec;
+/* Initializes the five slot records and their display buffers.
+ * Rebuilds the header frames, clears the slot markers and restores the default
+ * bytes before the save screen starts or reads card files. */
+void Save_slots_init(void) {
+    s32 slot;
+    s32 byte_index;
+    u8 *slot_record;
 
-    for (i = 0; i < 5; i++) {
-        rec = D_800BAF38 + i * 0x180;
-        Save_header_build(rec, D_8008FA64);
-        rec[0x109] = 0;
-        rec[0x100] = 0;
-        for (j = 0; j < 13; j++) {
-            PS1_P(u8, D_8008D168[i])[j] = D_8008CE94[rec[0x100]][j];
+    for (slot = 0; slot < 5; slot++) {
+        slot_record = D_800BAF38 + slot * 0x180;
+        Save_header_build(slot_record, D_8008FA64);
+        slot_record[0x109] = 0;
+        slot_record[0x100] = 0;
+        for (byte_index = 0; byte_index < 13; byte_index++) {
+            PS1_P(u8, D_8008D168[slot])[byte_index] = D_8008CE94[slot_record[0x100]][byte_index];
         }
-        for (j = 0; j < 8; j++) {
-            PS1_P(u8, D_8008D184[i])[j] = (rec + j)[0x101] = D_80097FFC[j];
+        for (byte_index = 0; byte_index < 8; byte_index++) {
+            PS1_P(u8, D_8008D184[slot])[byte_index] = (slot_record + byte_index)[0x101] = D_80097FFC[byte_index];
         }
-        PS1_P(u8, D_8008D168[i])[-2] = D_8008D029[i];
+        PS1_P(u8, D_8008D168[slot])[-2] = D_8008D029[slot];
     }
 }
 

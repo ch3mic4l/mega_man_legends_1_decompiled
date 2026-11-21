@@ -6,7 +6,7 @@ object's symbol sizes; "built" equals expected unless a size is given.
 
 | Function | Size | At HEAD | Best tried | Blocker |
 |---|---|---|---|---|
-| `func_80020A4C` | 360 B | 8 lines, 356 B (score 245) | same (column-first index; parenthesised index 20 lines, `if (y0 < y1) for` 11 lines) | the target stores the `0x320` stack local (`li`/`sh 0x16(sp)`) before the four `lbu` and copies the first one with `move s2,v0`; ours stores it after them and loads straight into s2 (4 B short); the permuter output was preprocessed and device-laden, no usable candidate |
+| `Map_window_draw` | 360 B | 8 lines, 356 B (score 245) | same (column-first index; parenthesised index 20 lines, `if (y0 < y1) for` 11 lines) | the target stores the `0x320` stack local (`li`/`sh 0x16(sp)`) before the four `lbu` and copies the first one with `move s2,v0`; ours stores it after them and loads straight into s2 (4 B short); the permuter output was preprocessed and device-laden, no usable candidate |
 | `func_80020BB4` (sibling, not in the list) | 1,700 B | 112 lines, 1,712 B | same | 12 B over, same index shape as 20A4C |
 | `func_800221E0` | 380 B | 4 lines (score 220) | 4 lines | the target's pad store reads a local never assigned on that path (UB, so no MATCHING form) and the `D_80139F04` index is added with `addu`; every honest form moves the add |
 | `func_800267AC` | 416 B | 22 lines (score 683) | `fns` after the first `bits[0] &=` 20 lines / 999; `model` after the GTE ops 42 lines; direct `*p` reads 22 lines / 683 | s5/s6 swapped, a packed word in a0 where the target has v1, and the `fns`/prologue order |

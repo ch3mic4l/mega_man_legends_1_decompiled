@@ -1171,7 +1171,7 @@ void Load_screen_transform_points(s16 cx, s16 cy, s16 angle, s16 scale) {
 
 extern s16 D_8008222A[]; /* the halfwords D_8008222A[0] down to [-5]: not $gp in the asm: [] */
 
-/* Stage hook, entry 4 of the table D_800823A0 (func_80019C20, func_80019D18 and func_80019FB4 call the table through StageHook with 1 or 0; the argument is unused here). Fills six
+/* Stage hook, entry 4 of the table D_800823A0 (func_80019C20, Music_start_area_sequence and func_80019FB4 call the table through StageHook with 1 or 0; the argument is unused here). Fills six
  * halfwords, from D_8008222A down to [-5], with one value: 2 while scene flag 6 is set and flag 0x2C is clear, else 7. What the halfwords and the values 2 and 7 mean is not known (they may
  * belong to the per-stage u16 tables of D_80082320, indexed by the entry point), so the name stays func_.
  * PS1-layout: the cursor is a PS1 address stepped back by 2 per store, translated at each store (as func_800199F8). */
@@ -1300,16 +1300,17 @@ void func_80019A34(void) {
 
 extern s16 D_800822D6[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Stage hook (the argument is unused; the D_800823A0 table is called through StageHook). Sets the halfword D_800822D6 to 0x25, or to 0x30 while scene flag 0x1E1 is clear (the flag test is kept in the variable first, as in func_80019AA4). */
-void func_80019A70(s32 unused) {
-    s32 val = Sce_flag_test(0x1E1) == 0;
+/* Music hook for stage 0x13. Scene flag 0x1E1 changes the entry's
+ * sequence from 0x30 to 0x25. The entry is fixed in the stage table. */
+void Music_set_stage13_sequence(s32 unused_request) {
+    s32 sequence_id = Sce_flag_test(0x1E1) == 0;
 
-    if (val) {
-        val = 0x30;
+    if (sequence_id) {
+        sequence_id = 0x30;
     } else {
-        val = 0x25;
+        sequence_id = 0x25;
     }
-    D_800822D6[0] = val;
+    D_800822D6[0] = sequence_id;
 }
 
 extern s16 D_800822F2[], D_800822F4[]; /* extent unknown; incomplete arrays preserve absolute addressing */
@@ -1330,29 +1331,28 @@ void func_80019AA4(s32 unused) {
 
 extern s16 D_80082218[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* The twin of func_80019A70 for the halfword D_80082218. */
-void func_80019AE0(s32 unused) {
-    s32 val = Sce_flag_test(0x1E1) == 0;
+/* Music hook for stage 0x1B. Scene flag 0x1E1 changes this table
+ * entry from sequence 0x30 to 0x25, as in the hook for stage 0x13. */
+void Music_set_stage1B_sequence(s32 unused_request) {
+    s32 sequence_id = Sce_flag_test(0x1E1) == 0;
 
-    if (val) {
-        val = 0x30;
+    if (sequence_id) {
+        sequence_id = 0x30;
     } else {
-        val = 0x25;
+        sequence_id = 0x25;
     }
-    D_80082218[0] = val;
+    D_80082218[0] = sequence_id;
 }
 
-extern u16 D_80082314[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern u16 Music_stage1D_sequences[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Stage hook, entry 0x1D of the table D_800823A0 (called through StageHook; the callers pass 1 or 0).
- * `use_request` 0 reads the current entry point byte D_800C1B61, any other value the requested one D_800C356F (both signed). The entry point `entry` selects one of three cases by `entry % 3`: the
- * halfword D_80082314[entry] gets 0x3A, 0x3B or 0x3C (remainder 0, 1, 2), or 0xFFFF ("none") while scene flag 0x616, 0x617 or 0x68 (the same order) is set; other remainders (negative entries)
- * change nothing. What the halfword stands for is not known, so the name stays func_. Each case calls the flag test itself: the
- * ternary is the form whose result takes the register after the call. */
-void func_80019B14(s32 use_request) {
+/* Music hook for stage 0x1D. Selects the requested or current entry.
+ * The entry modulo three picks a sequence and a scene flag. A set flag
+ * suppresses the sequence for that entry by storing 0xFFFF. */
+void Music_set_stage1D_sequence(s32 use_request) {
     s32 entry_byte;
     s32 entry;
-    s32 phase;
+    s32 entry_group;
 
     if (use_request == 0) {
         entry_byte = ((u8 *)D_800C1B61)[0]; /* PS1-layout: unsigned view (lbu) of the signed byte */
@@ -1360,16 +1360,16 @@ void func_80019B14(s32 use_request) {
         entry_byte = D_800C356F; /* PS1-layout: unsigned view (lbu) */
     }
     entry = (s8)entry_byte; /* the sign extension (sll/sra 24) of the byte is kept: without it the index and the remainder change (17 lines differ) */
-    phase = (s8)(entry % 3); /* the same: without the cast the remainder is not narrowed again (25 lines differ, 260 B against 268) */
-    switch (phase) {
+    entry_group = (s8)(entry % 3); /* the same: without the cast the remainder is not narrowed again (25 lines differ, 260 B against 268) */
+    switch (entry_group) {
     case 0:
-        D_80082314[entry] = Sce_flag_test(0x616) != 0 ? 0xFFFF : 0x3A;
+        Music_stage1D_sequences[entry] = Sce_flag_test(0x616) != 0 ? 0xFFFF : 0x3A;
         break;
     case 1:
-        D_80082314[entry] = Sce_flag_test(0x617) != 0 ? 0xFFFF : 0x3B;
+        Music_stage1D_sequences[entry] = Sce_flag_test(0x617) != 0 ? 0xFFFF : 0x3B;
         break;
     case 2:
-        D_80082314[entry] = Sce_flag_test(0x68) != 0 ? 0xFFFF : 0x3C;
+        Music_stage1D_sequences[entry] = Sce_flag_test(0x68) != 0 ? 0xFFFF : 0x3C;
         break;
     }
 }
@@ -1410,24 +1410,23 @@ void func_80019C20(void) {
 }
 
 
-/* Per-frame stage music hook: runs the stage's hook (D_800823A0) with 0, then starts the sequence the stage's table names for the entry
- * point (func_8001A008) or, without one, steps the running sequences (func_8001B33C); finally clears the 0x800 request bit.
- * The stage table holds halfwords: the entry for the current sub-stage is the sequence id, 0xFFFF means none. A stage without a table
- * (D_80082320 entry 0) has none either; `found` is that test as a value, and the callee takes the id as a u16. */
-void func_80019D18(void) {
-    u32 hook = D_800823A0[Game_stage];
-    u32 table;
-    s32 id;
-    s32 found;
+/* At stage entry or on return from START, runs the current stage's music
+ * hook with 0. Starts the entry point's sequence if the stage table supplies
+ * one, otherwise steps the existing sequences. Clears the change request. */
+void Music_start_area_sequence(void) {
+    u32 stage_hook = D_800823A0[Game_stage];
+    u32 sequence_table;
+    s32 sequence_id;
+    s32 has_sequence;
 
-    if (hook != 0) {
-        PS1_FN(StageHook, hook)(0);
+    if (stage_hook != 0) {
+        PS1_FN(StageHook, stage_hook)(0);
     }
-    id = 0;
-    table = D_80082320[Game_stage];
-    found = table != 0 && (id = PS1_P(u16, table)[D_800C1B61[0]]) != 0xFFFF;
-    if (found) {
-        func_8001A008(id, 0, 0);
+    sequence_id = 0;
+    sequence_table = D_80082320[Game_stage];
+    has_sequence = sequence_table != 0 && (sequence_id = PS1_P(u16, sequence_table)[D_800C1B61[0]]) != 0xFFFF;
+    if (has_sequence) {
+        func_8001A008(sequence_id, 0, 0);
     } else {
         func_8001B33C();
     }
@@ -1800,26 +1799,25 @@ typedef struct {
 void SpuSetKeyOnWithAttr(VoiceAttr *attr);
 s32 SsUtGetVagAddr(s16 vab, s16 tone);
 void Sound_calc_volume(u8 *src, u16 vol, s16 *left, s16 *right, s16 dist);
-extern s16 D_800C1CF0[];
+extern s16 Sound_voice_distance[];
 extern u8 Sound_voice_priority[];
 
-/* Starts a sound voice: the voice number is the low 5 bits of cmd's byte 3; the volumes come from Sound_calc_volume, the pitch from
- * func_8001A6DC, the sample address from VAB `vab` and the tone number at tone[0x16], the envelope from tone[0x10]/[0x12]; the voice's priority
- * (low nibble of cmd's byte 2) is noted in Sound_voice_priority. tone is the 0x18-byte tone record. */
-void func_8001A744(u16 vab, u8 *cmd, u8 *tone, u8 *sreq) {
-    VoiceAttr attr;
+/* Keys on the voice selected by the command. Sets volume, pitch, sample
+ * address and envelope from the source and tone, then stores the voice's priority. */
+void Sound_voice_start(u16 vab, u8 *cmd, u8 *tone, u8 *request) {
+    VoiceAttr attributes;
     s32 voice = cmd[3] & 0x1F; /* PS1-layout */
 
-    Sound_calc_volume(sreq, tone[2], &attr.left, &attr.right, D_800C1CF0[voice]); /* PS1-layout */
-    attr.voice = 1 << voice;
-    attr.mask = 0x60093;
-    attr.addr = SsUtGetVagAddr((s16)vab, *(s16 *)(tone + 0x16)); /* PS1-layout */
+    Sound_calc_volume(request, tone[2], &attributes.left, &attributes.right, Sound_voice_distance[voice]); /* PS1-layout */
+    attributes.voice = 1 << voice;
+    attributes.mask = 0x60093;
+    attributes.addr = SsUtGetVagAddr((s16)vab, *(s16 *)(tone + 0x16)); /* PS1-layout */
     /* PS1-layout */
-    attr.pitch = func_8001A6DC(tone[6] - tone[4], tone[5]);
-    attr.adsr1 = *(u16 *)(tone + 0x10); /* PS1-layout */
-    attr.adsr2 = *(u16 *)(tone + 0x12); /* PS1-layout */
+    attributes.pitch = func_8001A6DC(tone[6] - tone[4], tone[5]);
+    attributes.adsr1 = *(u16 *)(tone + 0x10); /* PS1-layout */
+    attributes.adsr2 = *(u16 *)(tone + 0x12); /* PS1-layout */
     Sound_voice_priority[voice] = cmd[2] & 0xF; /* PS1-layout */
-    SpuSetKeyOnWithAttr(&attr);
+    SpuSetKeyOnWithAttr(&attributes);
 }
 
 s32 SpuGetKeyStatus(s32 voice_bit);
@@ -1829,48 +1827,52 @@ extern u32 D_80098A50; /* the address of Player_work */
 /* Decides whether the voice of command record `cmd` (byte 3 low 5 bits) may start for the sound source sreq: a voice that is already keyed on
  * is only taken over by a command of at least its priority (low nibble of byte 2 against Sound_voice_priority). A positional source
  * (sreq[0] == 1) is heard only within 5000 units of the player (positions: halfwords at +4 and +8 against the player's +0x14 and
- * +0x18); the distance is kept in D_800C1CF0[voice] and a keyed-on voice of equal or higher priority needs it under 3001. */
-s32 func_8001A834(u8 *cmd, u8 *sreq) {
-    s32 voice = cmd[3] & 0x1F;
-    s32 st = SpuGetKeyStatus(1 << voice);
-    u8 *pl;
-    s32 dx, dz, d, ax, az;
+ * +0x18); the distance is kept in Sound_voice_distance[voice] and a keyed-on voice of equal or higher priority needs it under 3001. */
+s32 Sound_voice_can_start(u8 *cmd, u8 *sreq) {
+    s32 voice = cmd[3] & 0x1F; /* PS1-layout: voice index in the four-byte command record */
+    s32 st = SpuGetKeyStatus((u32)1 << voice);
+    PL_WORK *pl;
+    u32 dx, dz;
+    s32 d, ax, az;
 
+    /* PS1-layout: command byte 2 carries priority in its low nibble. */
     if (st == 1 && (cmd[2] & 0xF) < Sound_voice_priority[voice]) {
         return 0;
     }
     if (sreq[0] != 1) { /* PS1-layout */
         return 1;
     }
-    pl = PS1_P(u8, D_80098A50);
+    pl = PS1_P(PL_WORK, D_80098A50);
     ax = *(s16 *)(sreq + 4); /* PS1-layout */
-    dx = *(s16 *)(pl + 0x14);
+    dx = pl->pos.x;
     dx = dx - ax;
     dx = dx * dx;
     az = *(s16 *)(sreq + 8); /* PS1-layout */
-    dz = *(s16 *)(pl + 0x18) - az;
+    dz = pl->pos.z - az;
     dz = dz * dz;
-    d = SquareRoot0(dx + dz);
+    /* The two squared deltas and their sum wrap to one PS1 word. */
+    d = SquareRoot0((s32)(dx + dz));
+    /* PS1-layout: compare the command priority again for a keyed-on voice. */
     if (d >= 0x1388 || (st == 1 && !(Sound_voice_priority[voice] < (cmd[2] & 0xF)) && !(d < 0xBB9))) {
         return 0;
     }
-    D_800C1CF0[voice] = d;
+    Sound_voice_distance[voice] = d;
     return 1;
 }
 
-s32 func_8001A834(u8 *cmd, u8 *arg0);
+s32 Sound_voice_can_start(u8 *cmd, u8 *arg0);
 
 /* Sound_command_start_voices: the handler of queued sound commands of kind 2 (entry 2 of D_80082C64, run by the per-frame sound step).
  * Reads the command's table record (D_8008241C[halfword at +2]): bank slot (func_8001A1FC of byte 0, mask 0x3F), tone block (bytes 1..2),
- * first voice (byte 3, mask 0x1F) and further voices (mask 0x60). Each voice below 24 that func_8001A834 accepts is started by
- * func_8001A744 on the next 0x20-byte tone record of the bank. */
+ * first voice (byte 3, mask 0x1F) and further voices (mask 0x60). Each voice below 24 that Sound_voice_can_start accepts is started by
+ * Sound_voice_start on the next 0x20-byte tone record of the bank. */
 void Sound_command_start_voices(u8 *sreq) {
     u8 *cmd = D_8008241C + *(s16 *)(sreq + 2) * 4; /* PS1-layout */
     s32 slot = func_8001A1FC(cmd[0] & 0x3F);
     u8 *tone;
     u16 voice; /* a halfword counter: the asm masks it with andi 0xffff at the 0x18 test */
     s32 extra;
-    u16 vab; /* func_8001A744 takes the bank id as u16 (s32/u32 here: 1 differing line, formlint) */
+    u16 vab; /* Sound_voice_start takes the bank id as u16 (s32/u32 here: 1 differing line, formlint) */
 
     if (slot == -1) {
         return;
@@ -1883,8 +1885,8 @@ void Sound_command_start_voices(u8 *sreq) {
         if (voice >= 0x18) {
             break;
         }
-        if (func_8001A834(cmd, sreq) != 0) {
-            func_8001A744(vab, cmd, tone, sreq);
+        if (Sound_voice_can_start(cmd, sreq) != 0) {
+            Sound_voice_start(vab, cmd, tone, sreq);
         }
     }
 }
@@ -2501,7 +2503,7 @@ extern RECT D_8009BE48; /* the rectangle LoadImage is given */
 extern s32 D_800C5604[];
 extern s32 D_800987A8; /* the ring slot being consumed */
 extern u32 D_80098A54; /* the current record's type */
-void func_8001CF98(s32 file);
+void Cd_ring_read_start(s32 file);
 
 void func_8001BB4C(void) {
     RECT *rect;
@@ -2535,7 +2537,7 @@ void func_8001BB4C(void) {
             D_80098828 -= 1;
             return;
         }
-        func_8001CF98(CD_CUR()->file);
+        Cd_ring_read_start(CD_CUR()->file);
         D_800988D0 = 0;
         D_800987A8 = 0;
         D_80098828 = 0;
@@ -3101,20 +3103,22 @@ void Cd_ready_cb_buffer(u8 intr, u8 *result) {
 
 
 
-/* Like func_8001CC7C, for the ring-buffer reader: clear the ring flags and the write index, set up the position and size of file `file` and install Cd_ready_cb_ring.
- * MATCHING (m7-farmperm3, a farm permuter best of score 10): the read position is held in a local `pos` taken before the flag-clearing loop. */
 void Cd_ready_cb_ring(u8 intr, u8 *result);
 
-void func_8001CF98(s32 file) {
-    u8 *pos;
-    s32 i;
+/* Starts a ReadN for the ring loader's file. Resets the ring and transfer
+ * state, sets the starting sector and byte count, and installs Cd_ready_cb_ring.
+ * MATCHING (m7-farmperm3, farm best score 10): the local read position
+ * pointer holds the value loaded before the flag-clearing loop. */
+void Cd_ring_read_start(s32 file_index) {
+    u8 *read_position;
+    s32 slot_index;
     s32 lba;
 
-    pos = D_80098814;
-    for (i = 0; i < 10; i++) {
-        Cd_ring_flags[i] = 0;
+    read_position = D_80098814;
+    for (slot_index = 0; slot_index < 10; slot_index++) {
+        Cd_ring_flags[slot_index] = 0;
     }
-    lba = Cd_file_table[file].lba;
+    lba = Cd_file_table[file_index].lba;
     D_800988C0 = 1;
     D_80098B42 = 7;
     Cd_error_flags = 0;
@@ -3122,8 +3126,8 @@ void func_8001CF98(s32 file) {
     D_80098964 = 0;
     Cd_ring_write_idx = 0;
     D_80098A7C = lba;
-    CdIntToPos(lba, pos);
-    D_8009881C = Cd_file_table[file].size;
+    CdIntToPos(lba, read_position);
+    D_8009881C = Cd_file_table[file_index].size;
     CdReadyCallback(Cd_ready_cb_ring);
     Cd_control_b_retry(6, D_80098814, D_80098A98);
 }
@@ -3446,24 +3450,25 @@ extern s8 D_800C356C[];   /* nonzero: skip the stage hook below */
 extern u32 D_80088FA8[]; /* per stage: PS1 code address of a routine run while the record D_800C4C48 is idle */
 extern u32 D_80089024[]; /* per record mode (byte +1 of D_800C4C48): PS1 code address of its handler */
 
-/* Per-frame step of the record at D_800C4C48 (byte 0: nonzero while a transition is running, byte 1: its mode, 0xFF = none). While idle
- * it runs the stage's routine; then the mode's handler gets the record; when the transition has ended it clears the mode's flag 0x380 + mode. */
-void func_8001D990(void) {
-    u8 *rec = D_800C4C48;
+/* Game_play_state calls this before advancing play. An idle scene may
+ * start a transition through its stage hook. Active scenes dispatch by
+ * mode; a completed scene updates the flag at 0x380 plus its mode. */
+void Scene_step_transition(void) {
+    u8 *scene = D_800C4C48;
 
-    if (rec[0] == 0) {
+    if (scene[0] == 0) {
         if (D_800C356C[0] == 0) {
             PS1_FN(ModeFn, D_80088FA8[Game_stage])();
         }
-        if (rec[0] == 0) {
+        if (scene[0] == 0) {
             return;
         }
     }
-    if (rec[1] != 0xFF) {
-        PS1_FN(RecFn, D_80089024[rec[1]])(rec);
+    if (scene[1] != 0xFF) {
+        PS1_FN(RecFn, D_80089024[scene[1]])(scene);
     }
-    if (rec[0] == 0) {
-        func_8001DA8C(rec[1] + 0x380);
+    if (scene[0] == 0) {
+        func_8001DA8C(scene[1] + 0x380);
     }
 }
 

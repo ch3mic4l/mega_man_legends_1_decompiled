@@ -64,6 +64,8 @@ log({"job": func, "t": time.time()})
 print(f"permute_farm: job {job} submitted (8 cores, 1G, 60 s); waiting", file=sys.stderr, flush=True)
 t0 = time.time()
 while time.time() - t0 < cfg.get("sleep", 0.3) or (mode in ("slow", "unclean-slow", "kept-slow", "kept-resub") and not stop):
+    if (work / "stop").exists():        # the sweep's stop of a client in these tests (fake_signals: no real signal)
+        stop.append(1)
     if stop:
         break
     time.sleep(0.02)
@@ -128,6 +130,7 @@ sys.exit(3)
 class Env:
     def __init__(self, tmp, monkeypatch):
         self.tmp = tmp
+        self.mp = monkeypatch
         self.state = tmp / "state"
         self.state.mkdir()
         self.bin = tmp / "bin"
@@ -237,14 +240,47 @@ def test_jobs_cap(env):
         assert sum(1 for s2, e2 in spans.values() if s2 <= s < e2) <= 2
 
 
-def stop_soon(after=1.0):
-    threading.Timer(after, lambda: os.kill(os.getpid(), signal.SIGTERM)).start()
+def fake_signals(env):
+    """The sweep's signal table without a real signal (m7-checkhard2 r1 P6, m7-checkhard2fix r1 P3): main() installs its handlers through a fake
+    `signal.signal` that records them (nothing reaches the process's signal table); the sweep's stop of a client (Client.term) touches `stop` in
+    the client's work folder, which the fake client polls; any real signal send by the sweep fails the test. Installed once per test."""
+    if getattr(env, "handlers", None) is not None:
+        return env.handlers
+    handlers = env.handlers = {}
+
+    def install(num, handler):
+        old = handlers.get(num, signal.SIG_DFL)
+        handlers[num] = handler
+        return old
+
+    def forbid(*a, **kw):
+        raise AssertionError(f"a real signal was sent: {a}")
+    env.mp.setattr(ps.signal, "signal", install)
+    env.mp.setattr(ps.subprocess.Popen, "send_signal", forbid)
+    env.mp.setattr(ps, "signal_pinned", forbid)
+    env.mp.setattr(ps.Client, "term", lambda self: (Path(self.work) / "stop").touch())
+    return handlers
+
+
+def fire(handlers):
+    """Call the sweep's own SIGTERM handler, as the signal would (nothing is sent)."""
+    h = handlers.get(signal.SIGTERM)
+    if callable(h):
+        h(signal.SIGTERM, None)
+
+
+def stop_soon(env, after=1.0):
+    """A stop: the sweep's SIGTERM handler called directly after `after` s (fake_signals)."""
+    handlers = fake_signals(env)
+    t = threading.Timer(after, lambda: fire(handlers))
+    t.start()
+    return t
 
 
 def test_sigterm_stops_clients_cleanly(env):
     env.write_pool("main:func_A", "main:func_B", "main:func_C")
     env.cfg(modes={"func_A": "slow", "func_B": "slow", "func_C": "slow"})
-    stop_soon()
+    stop_soon(env)
     assert env.run("--jobs", "2") == 130
     r = env.rows()
     assert r["main:func_A#1"]["state"] == r["main:func_B#1"]["state"] == "stopped"
@@ -258,7 +294,7 @@ def test_sigterm_stops_clients_cleanly(env):
 def test_unclean_client_job_is_cancelled_here(env):
     env.write_pool("main:func_A")
     env.cfg(modes={"func_A": "unclean-slow"})
-    stop_soon()
+    stop_soon(env)
     assert env.run() == 130
     r = env.rows()["main:func_A#1"]
     assert r["state"] == "stopped" and "cancelled by the sweep" in r["note"]
@@ -268,7 +304,7 @@ def test_unclean_client_job_is_cancelled_here(env):
 def test_unconfirmed_cancel_keeps_the_row_running(env):
     env.write_pool("main:func_A")
     env.cfg(modes={"func_A": "unclean-slow"}, stuck=[])
-    stop_soon()
+    stop_soon(env)
     # the job id is only known once the client printed it: make every id stuck
     orig = ps.Farm.state
     ps.Farm.state = lambda self, job: (False, "running")
@@ -382,11 +418,10 @@ def running_row(env, func, job="", pid=""):
     led.save()
 
 
-def guard(after):
-    """SIGTERM this process after `after` s unless cancelled (a sweep that would never end fails its test instead of hanging)."""
-    t = threading.Timer(after, lambda: os.kill(os.getpid(), signal.SIGTERM))
-    t.start()
-    return t
+def guard(env, after):
+    """A watchdog: the sweep's SIGTERM handler called directly after `after` s unless cancelled (a sweep that would never end fails its test
+    instead of hanging; fake_signals, no real signal)."""
+    return stop_soon(env, after)
 
 
 DRIVER = r"""
@@ -472,7 +507,7 @@ def test_partial_package_of_an_ended_job_is_settled(env):
     running_row(env, "func_A", job="jobpart02")
     running_row(env, "func_B", job="jobpart03")
     env.cfg(modes={}, collect={"jobpart02": "partial", "jobpart03": "partial"}, farmstate={"jobpart02": "failed", "jobpart03": "done"})
-    t = guard(8)
+    t = guard(env, 8)
     try:
         assert env.run() == 0
     finally:
@@ -513,7 +548,7 @@ def test_completed_orphan_at_sigterm_is_kept_for_collection(env):
     running_row(env, "func_A", job="jobdone01")
     env.cfg(modes={}, collect={"jobdone01": "partial"}, stuck=["jobdone01"])
     threading.Timer(0.5, lambda: env.cfg(modes={}, collect={"jobdone01": "partial"}, farmstate={"jobdone01": "done"})).start()
-    stop_soon(1.0)
+    stop_soon(env, 1.0)
     assert env.run("--collect-every", "100") == 130
     r = env.rows()["main:func_A#1"]
     assert r["state"] == "running" and r["job"] == "jobdone01" and "collected on the next run" in r["note"]
@@ -529,7 +564,7 @@ def test_an_active_orphan_at_sigterm_is_cancelled(env):
     running_row(env, "func_A", job="jobact01")
     env.cfg(modes={}, collect={"jobact01": "partial"}, farmstate={"jobact01": "running"})
     threading.Timer(0.5, lambda: env.cfg(modes={}, collect={"jobact01": "partial"})).start()     # the fake farm: cancelled once cancelled
-    stop_soon(1.0)
+    stop_soon(env, 1.0)
     orig = ps.Farm.state
     calls = []
 
@@ -669,7 +704,7 @@ def test_a_client_stopped_after_its_job_ended_keeps_the_row_for_collection(env):
     and says so instead of `cancelled`: the row keeps its job id, nothing is cancelled, and the next run collects the result."""
     env.write_pool("main:func_A")
     env.cfg(modes={"func_A": "kept-slow"}, farmstate={"jx0000a": "done"})
-    stop_soon(1.0)
+    stop_soon(env, 1.0)
     assert env.run() == 130
     r = env.rows()["main:func_A#1"]
     assert r["state"] == "running" and r["job"] == "jx0000a" and "collected on the next run" in r["note"]
@@ -687,7 +722,7 @@ def test_unreadable_farm_status_counts_toward_the_collect_tries(env, answer):
     env.write_pool("main:func_A")
     running_row(env, "func_A", job="jobblind1")
     env.cfg(modes={}, collect={"jobblind1": answer}, statusfail=["jobblind1"])
-    t = guard(15)
+    t = guard(env, 15)
     try:
         assert env.run("--collect-tries", "3") == 2
     finally:
@@ -706,7 +741,7 @@ def test_a_kept_resubmitted_job_is_the_one_collected(env):
     second job's note was cut short): the ledger keeps the latest id and the next run collects that job."""
     env.write_pool("main:func_A")
     env.cfg(modes={"func_A": "kept-resub"}, farmstate={"jx0000r": "done", "jx0000a": "lost"})
-    stop_soon(1.0)
+    stop_soon(env, 1.0)
     assert env.run() == 130
     r = env.rows()["main:func_A#1"]
     assert r["state"] == "running" and r["job"] == "jx0000r" and r["jobs"] == "jx0000a jx0000r" and env.cancels() == []
@@ -744,3 +779,12 @@ def test_an_adopted_client_is_known_by_its_identity_not_its_pid(tmp_path, monkey
     assert c.poll() == -1
     c.term()
     assert sent == [201]                                  # never signalled
+
+
+def test_the_sweep_suites_send_no_real_signal():
+    """m7-checkhard2fix r1 P3: the stop tests and the watchdog call the sweep's own handler (fake_signals); neither suite sends a real signal to
+    this test process, so no `os.kill`, `signal.raise_signal` or `pthread_kill` remains in them."""
+    for name in ("test_permute_sweep.py", "test_permute_sweep_matrix.py"):
+        text = (ROOT / "tests" / name).read_text()
+        for call in ("os.kill(", "raise_signal(", "pthread_kill("):
+            assert call not in text.replace('"' + call, ""), f"{name}: {call}"

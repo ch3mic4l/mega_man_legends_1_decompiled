@@ -58,7 +58,7 @@
 #define ST19_MARKER_MAKE_FN 0x8010E99C
 /* func_80118708 of the stage-6 overlay (src/ovl/st06/text_80117290.c): the PC hook st06_ray_hit calls it through this address (src/pc/runtime/hooks.c). */
 #define ST06_RAY_HIT_FN 0x80118708
-/* func_80101D94 of the stage-18 overlay (src/ovl/st18/text.c): main's func_8006888C calls it when its record's state word is 0xA; the PC hook st18_pool_slot_make calls it through this address. */
+/* func_80101D94 of the stage-18 overlay (src/ovl/st18/text.c): main's Scene_make_takeoff_pool_slot calls it when its record's state word is 0xA; the PC hook st18_pool_slot_make calls it through this address. */
 #define ST18_POOL_SLOT_MAKE_FN 0x80101D94
 /* The SUPPORT overlay's 4 KB work area at the top of its window: its start-up (Support_init) zeroes the words from SUPPORT_WORK_FIRST to SUPPORT_WORK_LAST inclusive; who uses it is not traced. */
 #define SUPPORT_WORK_FIRST 0x801EF000
@@ -69,7 +69,7 @@
 #define SUPPORT_STATE_LAST 0x801DC2A8
 /* The stage overlay window's first address: once a chunk is loaded there, its first word is the chunk's id (0x14 is the title's). */
 /* Six words at the stage's fixed draw list (the +0x18 words of the record at 0x801F6030): each the address of a header (size byte, then the count in units of two and
- * the eight-byte items) that func_8003A744 lights. Who writes the words is not traced. */
+ * the eight-byte items) that Light_fixed_models lights. Who writes the words is not traced. */
 #define DRAW_LIST_FIRST 0x801F6048
 /* The model block (form [header, n words, pairs...], run by func_80024E94) that the scene set-up Scene_view_draw runs after copying its two scratchpad blocks; contents not identified. Name tentative. */
 #define SCENE_MODEL_BLOCK 0x801F6080
@@ -92,7 +92,7 @@
 #define POSE_TABLE_6A 0x800F1600
 #define POSE_TABLE_6B 0x800F3600
 #define POSE_TABLE_8 0x800E9600
-/* The word at this address holds the PS1 address of the table of 8-byte bone vectors Actor_pose_build passes to func_800331A0. */
+/* The word at this address holds the PS1 address of the table of 8-byte bone vectors Actor_pose_build passes to Actor_bone_pose_build. */
 #define POSE_BONES_PTR 0x800DD600
 
 /* The game's four kernel-thread slots and their stacks, resident in the top of main RAM (docs: src/main/game.c,
@@ -155,8 +155,8 @@
  * (Start_buster_screen_step; the address is the one the SUPPORT table above uses, so it is most likely where the file lands; contents not identified). Name tentative. */
 #define START_TEXT 0x801F2000
 
-/* Two 16-byte blocks (a header word and two data pointers, read by func_8002D0D0; the fourth word is not used there) that func_8002D004
- * hands to func_8002D0D0 with a packed offset (rows of 0x3300, columns of 0x2A). What they describe is not identified. Names tentative. */
+/* Two 16-byte actor texture descriptors passed to Actor_texture_apply_uv_offset.
+ * Each points to paired flat-textured triangle and quad packets. */
 #define SHIFT_BLOCK_A 0x800F7820
 #define SHIFT_BLOCK_B 0x800F7830
 

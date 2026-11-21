@@ -18,7 +18,7 @@ PS1_LAYOUT(TaskRec, 12);
 extern TaskRec D_80098AA8;
 
 /* Task 0's two-byte record D_80098B1C (PS1-layout): the state byte (+0, the index into the handler table Boot_task_handlers in src/main/game.c)
- * and its sub-step (+1). func_800131FC passes it to the handler (Boot_init_task, func_800133D8, func_80013418). */
+ * and its sub-step (+1). Boot_run_task passes it to the handler (Boot_init_task, func_800133D8, Boot_idle_task_state). */
 typedef struct {
     s8 state; /* 0x00 */
     s8 sub;   /* 0x01 */

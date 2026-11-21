@@ -6,7 +6,7 @@ Figures are in-place measurements unless marked otherwise. In place means the `#
 ## Done this task (each in its commit, the figure at its definition)
 
 MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
-- `func_8002D0D0` (`game_8002D004.c`, 348 B), 3 lines before (m7-swfix24). The header word `hdr`, dead once its two counts `n1` / `n2`
+- `Actor_texture_apply_uv_offset` (`game_8002D004.c`, 348 B), 3 lines before (m7-swfix24). The header word `hdr`, dead once its two counts `n1` / `n2`
   are taken, is the inner loop counter of both loops (`for (hdr = 0; hdr < 2; hdr++)`), so the header word and the counter share the asm's
   a2. Committed under the user's ruling of 2026-10-24 (a dead variable reused as a loop counter is MATCHING), with a NEEDED comment; no
   other device: `hdr` is not read after `n2` is taken, the masks are the values' own (formlint: two mask NEEDED entries, both commented).

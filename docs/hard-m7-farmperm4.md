@@ -14,7 +14,7 @@ A local that holds a value for a loop or a copy through a differently typed loca
 - **`main:func_80064A7C`** (score 0): the permuter's hit is a `slot++; slot--;` pair before the `return 3`.
 - **`main:func_8001DCD0`** (score 0): the hit needs `flag++; flag--;` after the flag pointer is made. The honest part (`s32 i = 0x80;` as the mask) brings the FUNCTIONAL from 22 to 7 differing
   lines; what is left is where the `sb` of the flag lands relative to the range test.
-- **`main:func_80019D18`** (score 0): the hit changes the prototype of the callee `func_8001A008` to an unsigned parameter (no `sll/sra` of the id; a prototype shared by ~60 files and the
+- **`main:Music_start_area_sequence`** (score 0): the hit changes the prototype of the callee `func_8001A008` to an unsigned parameter (no `sll/sra` of the id; a prototype shared by ~60 files and the
   definition) and reuses `hook` as the temporary of the `&&` test. An unprototyped call of the callee (the repo idiom of `Moji` commands) is 10 lines, worse.
 - **`main:Hud_row_take`** (best 30 from 360): the permuter compares the table byte with `arg0 * 0` and addresses the stores as `cur + 0x24`; the honest half (`cur + 0x24`) is worse (34 lines).
 - **`main:func_80025874`** (best 120 from 220): only a pile of `new_var` aliases.
@@ -30,8 +30,8 @@ A local that holds a value for a loop or a copy through a differently typed loca
 
 ## The farm runs of this round (20 minutes, 8 cores each; permuter score = 10 x differing lines roughly)
 
-Hits (score 0): `Nearobj_slot_take` and `func_80031618` (converted), `func_80064A7C`, `func_80019D18`, `func_8001DCD0` (tricks, above). Others, score before -> best: `st00:Stg_bounce_update` 110 -> 70,
+Hits (score 0): `Nearobj_slot_take` and `func_80031618` (converted), `func_80064A7C`, `Music_start_area_sequence`, `func_8001DCD0` (tricks, above). Others, score before -> best: `st00:Stg_bounce_update` 110 -> 70,
 `st05:func_8011B534` 110 -> 70, `func_8001840C` 145 -> 120, `func_80025874` 160 -> 120, `func_8003F188` 185 -> 125, `func_80042094` 235 -> 115, `func_80032488` 270 -> 70, `Stage_effect_pickup_test` 210 -> 30
 (a `new_var` alias of the table pointer), `Hud_row_take` 185 -> 30, `func_800176A4` 205 -> 195; no better than the source it started from: `func_80031DCC`, `func_80031EF0`, `func_8002FA38`,
-`func_8003EEC0`, `st05:func_8011B0B4`, `st05:func_8010A9EC`; `st00:func_8010C35C` stays at 60 and `Moji_cmd_87_wait_color` at 120. Not run (the time box; best scores 270 to 345): `func_80058EA0`,
-`func_8005B5D8`, `func_800176DC`, `func_80058788`, `Map_scan_columns`.
+`func_8003EEC0`, `st05:func_8011B0B4`, `st05:func_8010A9EC`; `st00:func_8010C35C` stays at 60 and `Moji_cmd_87_wait_color` at 120. Not run (the time box; best scores 270 to 345): `Moji_cmd_DD_list_choice`,
+`func_8005B5D8`, `func_800176DC`, `Moji_cmd_D7_choice`, `Map_scan_columns`.

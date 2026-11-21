@@ -76,7 +76,7 @@ A zero-line FUNCTIONAL result does not authorize promotion.
 
 | Unit / function | Lines / score | Bytes | Result and remaining boundary |
 |---|---:|---:|---|
-| main `func_800331A0` | 0 / 0 | 512/512 | Untried: unused eight-byte frame pad without one qualifying covering sibling. `hard-m7-mainsecond2.md`, `hard-m7-retry3a.md`, prior solsw10/17. |
+| main `Actor_bone_pose_build` | 0 / 0 | 512/512 | Untried: unused eight-byte frame pad without one qualifying covering sibling. `hard-m7-mainsecond2.md`, `hard-m7-retry3a.md`, prior solsw10/17. |
 | st17 `func_8010787C` | 0 / 0 | 116/116 | Untried: +0x4E0 address survives calls for one pass; D7 remains refused. `hard-m7-families18.md`, `hard-m7-functd7.md`, solsw13. |
 | st19 `func_80110630` | 1 / 200 | 148/148 | Untried: jalr argument delay slot. Typed handler/record, callback local, nested/split flow and goto already tried; closer searches need UB/devices. `hard-m7-stagesingle3.md`, `hard-m7-stageasm22.md`, `hard-m7-stageasm41.md`, `hard-m7-retry2a.md`. |
 | st11 `func_80106D00` | 16 / 1045 | 276/260 | Untried: byte reset loop and call/base setup. Named-byte, memset, zero-image, word-copy and multi-field position views already tried. `hard-m7-famport4.md`, `hard-m7-stagefam3.md`, prior solsw18. |

@@ -32,7 +32,7 @@ compiler behaviour, 14 of its 22 rows under 400 B) and, across clusters, the con
 
 Reduced case (`la` of the same array before two calls at `-O2 -G0`): cc1 CSEs the symbol address into `$16` across the
 calls; with `-fno-expensive-optimizations` (or `-O1`) it emits `la` again before each call, as the original does in
-main `func_8001CC7C`, `Cd_supervise`, `func_8001CF98`, `func_8001B89C`. Twelve other cc1 flags (`-fno-rerun-cse-after-loop`,
+main `func_8001CC7C`, `Cd_supervise`, `Cd_ring_read_start`, `func_8001B89C`. Twelve other cc1 flags (`-fno-rerun-cse-after-loop`,
 `-fno-cse-follow-jumps`/`-skip-blocks`, `-fno-schedule-insns`, `-fno-caller-saves`, `-fforce-addr`, `-mgpopt`, `-G8`,
 `-fno-defer-pop`, `-fno-function-cse`, ...) keep the CSE. This is the 2026-09-30 observation of `docs/compiler.md`
 ("-fno-expensive-optimizations, observed and not adopted"), whose decision says to revisit "if functions in other files
@@ -88,7 +88,7 @@ figure shows the block boundary itself improving that function's own codegen are
 measurements; only st14 reaches MATCH through the boundary alone.
 
 The other 31 rows of the tally are dropped as evidence for this mechanism:
-- the zero or best needs other devices as well, so the boundary's own share is not measured (9): main `func_8005A634`
+- the zero or best needs other devices as well, so the boundary's own share is not measured (9): main `Moji_cmd_EC_swap_answers`
   (`new_var` sum + block), `func_8002C8CC` (block + scalar probe seed), `func_80031D5C` (block + `short r`),
   `func_8001CC7C` (a zero temp + `do {} while (new_var)`), `func_80038894` (block + dead copy); st1a `func_80118270`
   (`new_var` copy, parked constant, block), `func_80122DEC` (changed callee return type + block), `func_801066A0`

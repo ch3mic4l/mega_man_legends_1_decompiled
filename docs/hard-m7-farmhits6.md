@@ -46,7 +46,7 @@ Runs: 20 minutes on 8 cores (the first pair) and 15 minutes (the second), each f
 
 | function | size, lines, score before | best after | result |
 |---|---|---|---|
-| `func_8002D004` | 204 B, 30 lines, 1108 | 235 | **stays FUNCTIONAL**. The best form calls the two blocks in the opposite order and writes `new_var = arg % 6` inside the expression (a scheduling alias; the call order changes what the callee sees first, so it is not the same function even if the bytes were right). The original keeps the `% 6` remainder and the multiply-high word in `a2`/`a3` across the call, which no honest C does. |
+| `Actor_texture_select_cells` | 204 B, 30 lines, 1108 | 235 | **stays FUNCTIONAL**. The best form calls the two blocks in the opposite order and writes `new_var = arg % 6` inside the expression (a scheduling alias; the call order changes what the callee sees first, so it is not the same function even if the bytes were right). The original keeps the `% 6` remainder and the multiply-high word in `a2`/`a3` across the call, which no honest C does. |
 | `func_8002D320` | 228 B, 44 lines, 2025 | 790 | **stays FUNCTIONAL**: no form near a hit in 145,000 iterations. |
 | `func_8001F3C8` | 440 B, 51 lines, 2005 | 705 | **stays FUNCTIONAL**. The best form needs an alias `new_var = p` used for one load and a zero local (`snd = 0`) reused as the compared constant and the stored `0`; the `skip` local split into an inline test. Both are scheduling devices. |
 | `func_8001E968` | 384 B, 49 lines, 2293 | 1770 | **stays FUNCTIONAL**: no form near a hit. |

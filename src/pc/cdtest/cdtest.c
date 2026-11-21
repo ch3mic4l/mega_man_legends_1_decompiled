@@ -1275,7 +1275,7 @@ static void test_read_without_setloc(void) {
     recover();
 }
 
-/* The ring loader's way (func_8001CF98): ReadN with the position as its parameter and no Setloc before it. [R] Redux, probe case `readpos`
+/* The ring loader's way (Cd_ring_read_start): ReadN with the position as its parameter and no Setloc before it. [R] Redux, probe case `readpos`
  * (docs/pc-port.md Q14): CdControl/CdControlB(ReadN|ReadS, pos) write Setloc then the read command, answer INT3 twice (1.0 and 2.4 ticks, the
  * pair SeekP's position gives, Q3; the model's 2 ticks as for SeekP) and the first sector delivered is the position's. The invalid position
  * is INT5 with no read: psx-spx's Setloc rule [P] (Q7: Redux answers INT3 and carries on). Play/SeekL are unsupported (param_count()). */

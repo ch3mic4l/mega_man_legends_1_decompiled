@@ -12,6 +12,7 @@ Kinds: `body` (the marked function's checks: both tools), `registry` (the split 
 devicelint finds no split call in a body that calls only it), `scoped` (a use of a scoped split macro: fakematch only,
 devicelint has no scope rule) and `range` (fakematch --check --range against a committed revision).
 """
+import re
 import shutil
 import subprocess
 import sys
@@ -121,6 +122,26 @@ BODY = [
     case("macro/initializer-reads-its-destination", "body", False,
          "    TPair p;\n\n    T_UNSET(p.vy, p.vy + 1);\n    rec->f40 = T_GET_WORD(p.vy, rec->f46);\n", "reads `p.vy`",
          pp={"pc": "((p.vy) = (p.vy + 1))"}),                                         # fix3 review 4, form 1 (fixed in ps1split2fix)
+    # m7-checkhard3 (checkhard1 r1 review 2): a set in an unevaluated operand never runs
+    case("macro/initializer-in-sizeof", "body", False,
+         "    TPair p;\n\n    (void)sizeof(T_UNSET(p.vy, 0));\n    rec->f40 = T_GET_WORD(p.vy, rec->f46);\n", "`p.vy`",
+         pp={"pc": "sizeof(((p.vy) = (0)))"}),
+    case("macro/store-in-sizeof", "body", False,
+         "    TPair p;\n\n    (void)sizeof(rec->f48, p.vy = 1);\n    rec->f40 = T_GET_WORD(p.vy, rec->f46);\n", "`p.vy`"),
+    case("macro/pair-store-in-typeof", "body", False,
+         "    SVECTOR p;\n    __typeof__(PS1_SET_HALF_PAIR_WORD(p.vx, p.vy, 1)) *q = 0;\n\n    (void)q;\n"
+         "    rec->f40 = T_GET_WORD(p.vx, p.vy);\n", "`p.vx`"),
+    # m7-lintharden1 (checkhard3 r1 review 2): a bare `sizeof` operand is its unary expression, never the rest of the statement
+    case("macro/read-after-bare-sizeof", "body", False,
+         "    s16 v;\n\n    rec->f40 = sizeof rec->f44 + T_GET_WORD(v, rec->f46);\n", "reads the local `v`, which is never set"),
+    case("macro/read-after-parenthesized-sizeof", "body", False,
+         "    s16 v;\n\n    rec->f40 = sizeof(rec->f44) + T_GET_WORD(v, rec->f46);\n", "reads the local `v`, which is never set"),
+    case("macro/read-in-bare-sizeof", "body", True,
+         "    s16 v;\n\n    v = 1;\n    rec->f40 = sizeof v + T_GET_WORD(v, rec->f46);\n"),
+    case("macro/store-in-bare-sizeof-subscript", "body", False,
+         "    s16 v;\n    s32 a[2];\n\n    rec->f48 = sizeof (a)[v = 1];\n    rec->f40 = T_GET_WORD(v, rec->f46);\n", "`v`"),
+    case("macro/initializer-beside-sizeof", "body", True,
+         "    TPair p;\n\n    T_UNSET(p.vy, sizeof(p));\n    rec->f40 = T_GET_WORD(p.vy, rec->f46);\n"),
     # fixed in m7-checkhard1, was: fix3 review 4 (devicelint 2639, fakematch 336): a PC arm `((v) = ((v) + 1))` counts as an initializer
     case("macro/initializer-arm-reads-its-destination", "body", False,
          "    TPair p;\n\n    T_INC(p.vy);\n    rec->f40 = T_GET_WORD(p.vy, rec->f46);\n", "`p.vy`",
@@ -148,8 +169,52 @@ BODY = [
     # fixed in m7-checkhard1, was: new in m7-checkhard1: a hand cast inside a file-local macro the body calls escapes the cast scan
     case("macro/local-cast-wrapper", "body", False, "    rec->f40 = W32(rec->f44) + T_GET_WORD(rec->f44, rec->f46);\n",
          "the file's own macro `W32`", extra={"PREPEND": "#define W32(x) (*(u32 *)&(x))\n"}, pp={"ps1": "(*(u32 *)&(rec->f44))"}),
+    # m7-checkhard3 (the checkhard1 question): a hand cast in a non-registered header macro the body uses
+    case("macro/header-cast-macro", "body", False, "    rec->f40 = HW(rec->f44) + T_GET_WORD(rec->f44, rec->f46);\n",
+         "the header macro `HW` (include/split.h)", header=HDR + "#define HW(x) (*(u32 *)&(x))\n", pp={"ps1": "(*(u32 *)&(rec->f44))"}),
+    case("macro/header-cast-macro-nested", "body", False, "    rec->f40 = HW2(rec->f44) + T_GET_WORD(rec->f44, rec->f46);\n",
+         "the header macro `HW2`", header=HDR + "#define HW(x) (*(u32 *)&(x))\n#define HW2(x) HW(x)\n"),
+    case("macro/header-cast-macro-pc-side", "body", False, "    rec->f40 = HW(rec->f44) + T_GET_WORD(rec->f44, rec->f46);\n",
+         "(PC side)", header=HDR + "#ifdef VERSION_PC\n#define HW(x) (*(u32 *)&(x))\n#else\n#define HW(x) (x)\n#endif\n"),
+    case("macro/header-macro-no-cast", "body", True, "    rec->f40 = HPLUS(rec->f44) + T_GET_WORD(rec->f44, rec->f46);\n",
+         header=HDR + "#define HPLUS(x) ((x) + 1)\n#define HW(x) (*(u32 *)&(x))\n"),
     case("macro/local-macro-no-cast", "body", True, "    rec->f40 = PLUS1(rec->f44) + T_GET_WORD(rec->f44, rec->f46);\n",
          extra={"PREPEND": "#define PLUS1(x) ((x) + 1)\n"}),
+
+    # m7-checkhard3 (checkhard1 r1 review 3): the definition active at the call is the one the scan reads
+    case("def/registered-name-redefined", "body", False, "    rec->f40 = T_GET_WORD(rec->f44, rec->f46);\n",
+         "redefines the registered split macro T_GET_WORD",
+         extra={"PREPEND": "#undef T_GET_WORD\n#define T_GET_WORD(lo, hi) (*(u32 *)&(lo))\n"}, pp={"pc": "(*(u32 *)&(rec->f44))"}),
+    case("def/cast-macro-defined-after-the-call", "body", True, "    rec->f48 = W(rec) + T_GET_WORD(rec->f44, rec->f46);\n",
+         extra={"PREPEND": "s32 W(StgRec *r);\n", "APPEND": "#define W(r) (*(u32 *)&(r)->f44)\n"}),
+    case("def/cast-macro-undefined-before-the-call", "body", True, "    rec->f48 = W(rec) + T_GET_WORD(rec->f44, rec->f46);\n",
+         extra={"PREPEND": "#define W(r) (*(u32 *)&(r)->f44)\n#undef W\ns32 W(StgRec *r);\n"}),
+    case("def/cast-macro-redefined-before-the-call", "body", False, "    rec->f48 = W(rec) + T_GET_WORD(rec->f44, rec->f46);\n",
+         "the file's own macro `W`",
+         extra={"PREPEND": "#define W(r) ((r)->f48)\n#undef W\n#define W(r) (*(u32 *)&(r)->f44)\n"}),
+    # m7-lintharden1 (checkhard3 r1 review 1): the definition in force at the use, in each preprocessor's view
+    case("def/registered-name-replaced-in-the-body", "body", False,
+         "#undef T_GET_WORD\n#define T_GET_WORD(lo, hi) (*(u32 *)&(lo))\n    rec->f40 = T_GET_WORD(rec->f44, rec->f46);\n",
+         "redefines the registered split macro T_GET_WORD", pp={"pc": "(*(u32 *)&(rec->f44))"}),
+    case("def/cast-macro-pc-view-only", "body", False, "    rec->f40 = W(rec->f44) + T_GET_WORD(rec->f44, rec->f46);\n",
+         "`*(T *)p`) (PC side): the cast belongs",
+         extra={"PREPEND": "#ifdef VERSION_PC\n#define W(x) (*(u32 *)&(x))\n#else\n#define W(x) (x)\n#endif\n"},
+         pp={"pc": "(*(u32 *)&(rec->f44))"}),
+    case("def/cast-macro-ps1-view-only", "body", False, "    rec->f40 = W(rec->f44) + T_GET_WORD(rec->f44, rec->f46);\n",
+         "`*(T *)p`): the cast belongs",
+         extra={"PREPEND": "#ifndef VERSION_PC\n#define W(x) (*(u32 *)&(x))\n#else\n#define W(x) (x)\n#endif\n"},
+         pp={"ps1": "(*(u32 *)&(rec->f44))"}),
+    case("def/plain-macro-both-views", "body", True, "    rec->f40 = W(rec->f44) + T_GET_WORD(rec->f44, rec->f46);\n",
+         extra={"PREPEND": "#ifdef VERSION_PC\n#define W(x) ((x) + 0)\n#else\n#define W(x) (x)\n#endif\n"}),
+    # m7-lintharden1 (checkhard3 r1 review 4): the walk crosses the file/header boundary both ways
+    case("def/local-wrapper-of-header-cast-macro", "body", False, "    rec->f40 = W(rec->f44) + T_GET_WORD(rec->f44, rec->f46);\n",
+         "the file's own macro `W`, whose replacement list holds a hand cast (through `HW`, include/split.h)",
+         header=HDR + "#define HW(x) (*(u32 *)&(x))\n", extra={"PREPEND": "#define W(o) HW(o)\n"}, pp={"ps1": "(*(u32 *)&(rec->f44))"}),
+    case("def/header-wrapper-of-local-cast-macro", "body", False, "    rec->f40 = HWRAP(rec->f44) + T_GET_WORD(rec->f44, rec->f46);\n",
+         "the header macro `HWRAP` (include/split.h), whose replacement list holds a hand cast (through `LC`)",
+         header=HDR + "#define HWRAP(x) LC(x)\n", extra={"PREPEND": "#define LC(x) (*(u32 *)&(x))\n"}, pp={"ps1": "(*(u32 *)&(rec->f44))"}),
+    case("def/local-wrapper-of-plain-header-macro", "body", True, "    rec->f40 = W(rec->f44) + T_GET_WORD(rec->f44, rec->f46);\n",
+         header=HDR + "#define HPLUS(x) ((x) + 1)\n", extra={"PREPEND": "#define W(o) HPLUS(o)\n"}),
 
     # conditional and read-modify-write initialisation: a set counts only where it provably runs before the read
     # fixed in m7-checkhard1, was: fix3 review 3 (devicelint 2605): a conditional store authorises a later unconditional read
@@ -183,6 +248,16 @@ BODY = [
     case("cond/label-between", "body", False,
          "    TPair p;\n\n    if (rec->f44) {\n        goto out;\n    }\n    p.vy = 1;\nout:\n    rec->f40 = T_GET_WORD(p.vy, rec->f46);\n",
          "`p.vy`"),
+    # m7-checkhard3 (checkhard1 r1 review 1): a label after another label (or after a `)`) is still a jump target
+    case("cond/consecutive-labels", "body", False,
+         "    TPair p;\n\n    if (rec->f44) {\n        goto read;\n    }\n    p.vy = 1;\nfirst:\nread:;\n"
+         "    rec->f40 = T_GET_WORD(p.vy, rec->f46);\n", "`p.vy`"),
+    case("cond/label-after-a-condition", "body", False,
+         "    TPair p;\n\n    if (rec->f44) {\n        goto read;\n    }\n    p.vy = 1;\n    if (rec->f48) read: rec->f4C = 1;\n"
+         "    rec->f40 = T_GET_WORD(p.vy, rec->f46);\n", "`p.vy`"),
+    case("cond/consecutive-labels-after-set", "body", True,
+         "    TPair p;\n\n    p.vy = 1;\n    if (rec->f44) {\n        goto read;\n    }\n    rec->f48 = 2;\nfirst:\nread:;\n"
+         "    rec->f40 = T_GET_WORD(p.vy, rec->f46);\n"),
     case("cond/case-fallthrough", "body", False,
          "    TPair p;\n\n    switch (rec->f44) {\n    case 0:\n        p.vy = 1;\n    case 1:\n        rec->f40 = T_GET_WORD(p.vy, rec->f46);\n"
          "        break;\n    }\n", "`p.vy`"),
@@ -392,6 +467,11 @@ SCOPED = [
     scoped("scope/name-split-by-splice", False,
            "#define OTHER(p, q) PL_BASE_\\\nFROM_F09(p, q)\nvoid use(void) {\n    g(OTHER(1, 0));\n}\n", "macro OTHER's replacement list",
            pp={"pc": "g(((void)(0), (u8 *)(1)))"}),
+    # m7-checkhard3 (checkhard1 r1 review 4): the other directive introducers
+    scoped("scope/digraph-define", False, "%:define OTHER(p, q) PL_BASE_FROM_F09(p, q)\nvoid use(void) {\n    g(OTHER(1, 0));\n}\n",
+           "text.c:25: macro OTHER's replacement list", pp={"pc": "g(((void)(0), (u8 *)(1)))"}),
+    scoped("scope/form-feed-define", False, "\f#define OTHER(p, q) PL_BASE_FROM_F09(p, q)\nvoid use(void) {\n    g(OTHER(1, 0));\n}\n",
+           "text.c:25: macro OTHER's replacement list", pp={"pc": "g(((void)(0), (u8 *)(1)))"}),
     scoped("scope/define-spacing", False, "  #  define\tOTHER(p, q) PL_BASE_FROM_F09(p, q)\n", "macro OTHER's replacement list"),
     # fixed in m7-checkhard1, was: ps1split2fix2 review 1 (fakematch 380): the whole-word prefilter misses a name split by a backslash-newline
     scoped("scope/function-split-by-splice", False, "void other(u8 *pl, u8 *b) {\n    g(PL_BASE_\\\nFROM_F09(pl, b));\n}\n",
@@ -414,7 +494,8 @@ def _files(c, request_id):
     for p, t in REGISTRY_EXTRA.get(request_id, {}).items():
         files[p] = t
     if c["kind"] in ("body", "registry"):
-        files[c["path"]] = PROLOGUE + c["extra"].get("PREPEND", "") + MARK + f"void {c['func']}(StgRec *rec) {{\n" + c["src"] + "}\n"
+        files[c["path"]] = (PROLOGUE + c["extra"].get("PREPEND", "") + MARK + f"void {c['func']}(StgRec *rec) {{\n" + c["src"] + "}\n"
+                            + c["extra"].get("APPEND", ""))
     else:
         files[c["path"]] = PROLOGUE.replace('#include "split.h"', '#include "plwork.h"') + c["src"]
     return files
@@ -481,6 +562,12 @@ def _verdict(c, tmp_path):
         return                                  # devicelint has no scope rule
     dl = _run(DEVICELINT, tmp_path, "--tree", "src")
     d17 = [l for l in dl.stdout.splitlines() if "D17" in l]
+    # the process result too (m7-checkhard3, checkhard1 r1 review 5): a crash before any finding is printed is no clean result.
+    # devicelint ends with its count line and exits 0 with no finding, 1 with findings (a valid case may hold other rules' findings,
+    # never a D17 one); a case expected to show a D17 finding must exit 1
+    done = re.search(r"^devicelint --tree: (\d+) finding\(s\)", dl.stderr, re.M)
+    expect = 1 if not c["valid"] or (done and int(done[1])) else 0
+    assert done and dl.returncode == expect, f"devicelint exit {dl.returncode} (expected {expect})\n{dl.stdout}{dl.stderr}"
     if c["kind"] == "registry":
         # an invalid registered macro is no split macro: a body that calls only it calls none
         if c["valid"]:
@@ -528,6 +615,22 @@ def test_split_matrix_range_home_from_the_reviewed_revision_registered_only_in_w
 def test_split_matrix_range_home_control(tmp_path):
     r = _range_repo(tmp_path, {"include/plwork.h": PLWORK}, {})
     assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_split_matrix_verdict_fails_on_a_devicelint_crash(tmp_path, monkeypatch):
+    """m7-checkhard3 (checkhard1 r1 review 5): a devicelint that crashes before printing anything fails a valid case's verdict."""
+    crash = tmp_path / "crash.py"
+    crash.write_text("import sys\nsys.stderr.write('Traceback: boom\\n')\nsys.exit(2)\n")
+    c = next(p.values[0] for p in BODY if p.id == "cast/macro-form")
+    repo = tmp_path / "repo"
+    _write(repo, _files(c, "cast/macro-form"))
+    _git(repo, "init", "-q")
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-qm", "case")
+    _verdict(c, repo)                                   # the real devicelint: clean
+    monkeypatch.setattr(sys.modules[__name__], "DEVICELINT", crash)
+    with pytest.raises(AssertionError, match="devicelint exit 2"):
+        _verdict(c, repo)
 
 
 def test_split_matrix_has_paired_cases():

@@ -17,7 +17,8 @@
  * both fields on the same base, adjacent, the pair aligned, no negative low half. The user's ruling of 2026-11-08
  * (docs/lane-rules.md) allows them in MATCHING code; stage code also names them STG_SET_HALF_PAIR / STG_SET_BYTE_PAIR
  * (include/ovl/stgrec.h). Hand-written cast stores stay refused (devicelint D14); there is no macro for a wide store
- * that names one field.
+ * that names one field. PS1_SET_BYTE_PAIR also accepts two documented u8 globals at adjacent symbol addresses, with
+ * an even first address (user 2026-11-20 #17).
  *
  * PS1_SET_BYTE_QUAD(f0, f1, f2, f3, v0, v1, v2, v3), PS1_SET_HALF_BYTE_BYTE(h0, b2, b3, v0, v2, v3) and
  * PS1_SET_BYTE_BYTE_HALF(b0, b1, h2, v0, v1, v2): set three or four adjacent fields of one record to constants where

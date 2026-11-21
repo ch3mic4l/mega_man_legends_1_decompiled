@@ -1,6 +1,6 @@
 # m7-maintenth1 (lane 3, r1, 2026-10-28): least-tried small main ASM functions
 
-Converted (MATCHING, device-free): `func_80047DD8` (`0158fafa2`, naming pass `1719285de`). Not converted: the rows below. All of them stay
+Converted (MATCHING, device-free): `Effect_radial_init` (`0158fafa2`, naming pass `1719285de`). Not converted: the rows below. All of them stay
 `INCLUDE_ASM`. "Lines off" is `tools/diff.py` with the C in place of the `INCLUDE_ASM` line; "size" is ours / the expected object's symbol size.
 
 ## Figures

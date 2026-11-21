@@ -274,7 +274,7 @@ branches can share one machine call, as with `SsSeqPlay`. File references abbrev
 | SEP player | `SsSepOpen` 1; `SsSepPlay` 1; `SsSepClose` 2 | `Sound_command_start_sep`, S:1926–1938; close also `func_8001AA8C`, S:1854 |
 | Player control (assumed stop) | `func_80070114` 3; `_SsSndPlay_8007013c` 3 | SEQ/SEP replacement in `func_8001AA8C`, S:1850–1853, and `Sound_command_start_sep`, S:1922–1925; all-slot operation `func_8001B33C`, S:2118–2120 |
 | Playback status | `SsIsEos` 1 | `func_8001A0A8`, S:1518–1526 |
-| Direct SE voice start | `SsUtGetVagAddr` 1; `SpuSetKeyOnWithAttr` 1 | `func_8001A744`, S:1733–1746 |
+| Direct SE voice start | `SsUtGetVagAddr` 1; `SpuSetKeyOnWithAttr` 1 | `Sound_voice_start`, S:1733–1746 |
 | Direct SE voice status/off | `SpuGetKeyStatus` 1; `SsUtKeyOffV` 1; `SpuSetKey` 1 | `func_8001A834`, S:1759; `func_8001B2F0`, S:2095; `func_8001B314`, S:2102 |
 | Main/player volume | `SsSetMVol` 1; `func_80070634` 1; `func_80070694` 1 | `func_8001AEF0`, S:2027, :2054, :2056 (SEQ/SEP player volumes respectively) |
 | Stereo and allocation | `SsSetMono` 1; `SsSetStereo` 1; `func_80070974` 1; `SsSetReservedVoice` 1 | `func_8001AEF0`, S:2045–2063 |
@@ -306,7 +306,7 @@ and stage actors use the positional entry, e.g. `src/ovl/st13/text.c:494`, `:499
 The main loop `func_80011C90` calls `func_8001A110` after running the thread slots (`src/main/game.c:179–180`). That sound
 step updates settings/fades, polls four players, dispatches requests through `D_80082C64` using the top
 two bits of `D_8008241C[id * 4]`, and empties the queue (S:1536–1554). Its paths are direct SE
-`func_8001A968` → priority/distance check `func_8001A834` → `func_8001A744`, SEQ `func_8001AA8C`, and
+`func_8001A968` → priority/distance check `func_8001A834` → `Sound_voice_start`, SEQ `func_8001AA8C`, and
 SEP `Sound_command_start_sep`. The SE path walks 0x20-byte tone records and caps voice indices at 24 (S:1793–1814).
 
 System initialization calls `func_80019DE0` (`src/main/game.c:231`). The CD supervisor/loader reaches

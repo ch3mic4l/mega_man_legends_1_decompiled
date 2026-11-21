@@ -65,7 +65,7 @@ the miss table is empty.
 
 | File | Sites | Classes and value kinds | Functions |
 |---|---|---|---|
-| `main/game_800485E4.c` | 1 | C-prim 1 | `func_8005E9F8` |
+| `main/game_800485E4.c` | 1 | C-prim 1 | `Map_draw_marker_frame` |
 | `ovl/shl_02/text.c` | 3 | field 2, var 1 | `func_800D8C4C` |
 | `ovl/shl_08/text.c` | 1 | field 1 | `Shl08_initialize_homing_shot` |
 | `ovl/shl_0b/text.c` | 1 | var 1 | `Shl_initialize_timed_effect` |

@@ -95,7 +95,7 @@ shared); repeating the documented forms would add no new evidence.
 | main `func_800133D8` | 9 / 345; 52 / 64 | Untried: D1 absolute-store boundary, compiler/file changes forbidden. `hard-m7-mainrule1.md`, `hard-m7-mainfix1.md`. |
 | main `func_800137D4` | 13 / 275; 188 / 188 | Untried: table-address operand/register order. Typed rows, integer addresses, index locals and whole-table record already tried. `hard-m7-mainretry3.md`, `hard-m7-mainninth1.md`, prior solsw9. |
 | main `func_800329D4` | 474 / 45212; 2008 / 1996 | Untried: large unpack/dispatch rewrite, no new allowed mask, early-load or frame form. `hard-m7-mainrule1.md`, prior solsw10/w17. |
-| main `func_800331A0` | MATCH; 512 / 512 | Untried: unused 8-byte pad at sp+0x30..0x37, no qualifying single sibling with that empty slot. `hard-m7-devsweep2.md`, `hard-m7-mainsecond2.md`. |
+| main `Actor_bone_pose_build` | MATCH; 512 / 512 | Untried: unused 8-byte pad at sp+0x30..0x37, no qualifying single sibling with that empty slot. `hard-m7-devsweep2.md`, `hard-m7-mainsecond2.md`. |
 | main `func_80033F04` | 98 / 3498; 780 / 696 | Untried: scalar/array addressing and the refused one-member record view. `hard-m7-mainsecond4.md`, prior solsw10/w17. |
 | st0a `func_80110AC4` | 164 / 11095; 656 / 668 | Untried: packet/copy scheduling; defined current body retained. `hard-m7-retry7b.md`, prior solsw21. |
 | st0a `func_80110D60` | 110 / 2340; 764 / 764 | Untried: defined ring-vector copies, frame/register and call scheduling. `hard-m7-retry7b.md`, prior solsw21. |
@@ -105,7 +105,7 @@ shared); repeating the documented forms would add no new evidence.
 | st06 `func_80103438` | 47 / 950; 708 / 728 | Untried: closer forms mix views of Player_work; existing single-view body retained. `hard-m7-stagesingle1.md`, `hard-m7-retry2a.md`. |
 | st0f `func_80103A74` | 40 / 1623; 452 / 436 | Untried: old matching form's one-field tail pointer survives calls; no second distinct field. Defined vector copies retained. `hard-m7-stagesingle2.md`, prior solsw22. |
 
-For `func_800331A0`, the actual pose-composition siblings were checked in original
+For `Actor_bone_pose_build`, the actual pose-composition siblings were checked in original
 assembly. `Actor_joint_pose_build` has a live MATRIX at sp+0x18..0x37;
 `func_80033D80` has a live MATRIX at sp+0x20..0x3F. Neither supplies the same empty
 sp+0x30..0x37 slot. A live matrix overlapping those offsets is not evidence of

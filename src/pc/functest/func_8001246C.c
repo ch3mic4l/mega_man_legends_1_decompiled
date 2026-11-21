@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic kernel words, TCB, exception names, label rows, format strings and frame state of our own.
- * Oracle: main/game/func_8001246C.s (1228 bytes), the crash screen. It copies the 16 name words at D_80010000 and the 48 words of the TCB (the PCB word at
+ * Oracle: main/game/func_8001246C.s (1228 bytes), the crash screen. It copies the 16 name words at Debug_exception_name_table and the 48 words of the TCB (the PCB word at
  * 0x108, then its first word) to the frame, takes cause (+0x98) and epc (+0x88), calls ExitCriticalSection, makes the 12 display-buffer stores, clears
  * D_80098824, calls func_80020A40, then loops: VSync(0); PutDispEnv/PutDrawEnv/DrawOTag of the current GameDB (D_80098934 reloaded each call);
  * Pads_update; the buffer flip (scratch +0 toggled, D_80098934, +0x3C); ClearOTagR of the db's 8 entries, then of the 0x1000-entry table chosen by the
@@ -31,9 +31,9 @@ void func_80020A40(void);
 void func_80012988(u32 *cursor);
 void Debug_mem_view_draw(u32 addr, u32 mode);
 extern s32 (*ft_scene_vsync)(s32);
-extern u8 D_800979A4[];
-extern u8 D_800979AC[];
-extern u8 D_800979BC[];
+extern u8 Debug_crash_hex_format[];
+extern u8 Debug_memory_word_row_format[];
+extern u8 Debug_memory_halfword_row_format[];
 #define K PS1_KSEG0_BASE
 #define DB 0xC0C48u
 #define BUF 0xB0000u
@@ -186,17 +186,17 @@ static void model(int flaw) {
             hi = (flaw == 16 ? insn0 : rd(epc - K)) >> 6;
             if (hi == (flaw == 3 ? 0x1C00u : 0x1800u)) func_8001FE38(pos(39), label(39));
             else if (hi == (flaw == 3 ? 0x1800u : 0x1C00u)) func_8001FE38(pos(38), label(38));
-            else put(0x3010, D_800979A4, hi);
+            else put(0x3010, Debug_crash_hex_format, hi);
         }
-        put(0x20B0, D_800979A4, epc);
+        put(0x20B0, Debug_crash_hex_format, epc);
         n = flaw == 11 ? 36 : 37;
         for (i = 0; i < n; i++) func_8001FE38(pos(i), label(i));
         col = 0;
         for (i = 0; i < 32; i++) {
             if (i >= (flaw == 2 ? 16u : 20u)) col = 1;
-            put(((col * 20 + 7) << 3) | ((i - col * 20 + 4) << 12), D_800979A4, flaw == 8 ? rd(tcb + 4 * (2 + i)) : regs[2 + i]);
+            put(((col * 20 + 7) << 3) | ((i - col * 20 + 4) << 12), Debug_crash_hex_format, flaw == 8 ? rd(tcb + 4 * (2 + i)) : regs[2 + i]);
         }
-        for (i = 0; i < 5; i++) put((flaw == 12 ? 0x100E0 : 0x100D8) + i * 0x1000, D_800979A4, flaw == 8 ? rd(tcb + 4 * (34 + i)) : regs[34 + i]);
+        for (i = 0; i < 5; i++) put((flaw == 12 ? 0x100E0 : 0x100D8) + i * 0x1000, Debug_crash_hex_format, flaw == 8 ? rd(tcb + 4 * (34 + i)) : regs[34 + i]);
     }
 }
 static void build(unsigned c) {
@@ -226,9 +226,9 @@ static void build(unsigned c) {
         s[5] = 0; /* PS1-layout: the label string's terminator */
     }
     memcpy(ps1ram + LABELS + 16 * 37, "T%sU", 5);
-    memcpy(ps1ram + sym(D_800979A4), "Q%08x", 6);
-    memcpy(ps1ram + sym(D_800979AC), "A%xB%xC%x", 10);
-    memcpy(ps1ram + sym(D_800979BC), "H%xI%xJ%xK%xL%x", 16);
+    memcpy(ps1ram + sym(Debug_crash_hex_format), "Q%08x", 6);
+    memcpy(ps1ram + sym(Debug_memory_word_row_format), "A%xB%xC%x", 10);
+    memcpy(ps1ram + sym(Debug_memory_halfword_row_format), "H%xI%xJ%xK%xL%x", 16);
     word(ps1ram, 0x98A58, 0); word(ps1ram, 0x98824, 0x77); word(ps1ram, 0x97C3C, 0x55);
     for (i = 0; i < 0x120; i += 4) word(ps1ram, DB + i, rnd());
     for (i = 0; i < 2; i++) {

@@ -20,7 +20,7 @@ not proven (8002786C). None of the re-opened rows reached a MATCH.
 | `func_8002DD1C` | `game_8002D004.c` | 76 | 0 device form; 2 (honest Row8 copy, measured) | maineighteenth1,mainnear1,devsweep2 | frame addiu sp placement; t0/t1 two-local form scores 0 | - | y | excluded: local-pair copy device (devsweep2), no ruling covers it |
 | `func_800433FC` | `game_800426F8.c` | 244 | 0 (mainfix1) | devsweep2,mainfix1,mainretry2,mainsmall1 | matches only with s32 pad[6] unused frame pad, no sibling | - | n | excluded: device (unused pad, D5) |
 | `func_80038370` | `game_80037534.c` | 308 | 0 with u8 unused[0x60] (mainsecond1) | mainsecond1 | zero lines only with unused 0x60 frame pad, no sibling | - | n | excluded: device (unused pad, D5) |
-| `func_80037CD8` | `game_80037534.c` | 648 | 0-8 (devsweep2) | devsweep2,mainretry3,mainfix1,mainnear1 | unused u8 pad[8] frame device plus 12*rec parked local | Q4 (pad[8] siblings Moji_cmd_87_wait_color, func_8005A634) | n | in (Q4): r2 best honest 34 lines; 0 only with `roff = rec * 12` set per iteration (ruling question); stays FUNCTIONAL |
+| `func_80037CD8` | `game_80037534.c` | 648 | 0-8 (devsweep2) | devsweep2,mainretry3,mainfix1,mainnear1 | unused u8 pad[8] frame device plus 12*rec parked local | Q4 (pad[8] siblings Moji_cmd_87_wait_color, Moji_cmd_EC_swap_answers) | n | in (Q4): r2 best honest 34 lines; 0 only with `roff = rec * 12` set per iteration (ruling question); stays FUNCTIONAL |
 | `Stage_choice_increment` | `game_80037534.c` | 132 | 1 (nearmiss1) | nearmiss1,mainfifteenth1,lane4g | operand order of address addu; only negated-index device matches | - | y | excluded: device (negated index) |
 | `func_8003EEC0` | `game_8003BE40.c` | 712 | 1 (maintwentythird1) | nearmiss1,maintwentythird1,farmhits26,mainmid1 | delay-slot fill and a1/a0 operand order at call | - | y | excluded: scheduling, no ruling covers it |
 | `StgFx_spray` | `game_80043F34.c` | 764 | 1 score 171 (mainbig2) | mainbig2 | prologue save order only | - | y | excluded: regalloc/prologue, permuter best 30 |
@@ -31,11 +31,11 @@ not proven (8002786C). None of the re-opened rows reached a MATCH.
 | `func_80039B80` | `game_80037534.c` | 36 | 3 (devsweep1) | devsweep1,mainsecond1 | parked constant new_var, temp in v0 vs v1, no loop | - | n | excluded: parked constant outside R7 (no loop) |
 | `func_800177F8` | `game_80017618.c` | 40 | 3-4 (mainretry3) | mainretry3 | constant/load registers; parked -1 | - | y | excluded: parked constant device |
 | `func_80063BC8` | `game_80063BA8.c` | 104 | 3 lines | mainseventh1,mainretry3 | negative subscript D_800987B1[-1] before array object | - | n | excluded: UB OOB indexing |
-| `func_8005A634` | `game_800485E4.c` | 548 | 3 mainnear1 | mainnear1,nearmiss1,farmhits26 | needs do{}while(0)/new_var wrapper | - | y | excluded: device: do-while(0) wrapper |
+| `Moji_cmd_EC_swap_answers` | `game_800485E4.c` | 548 | 3 mainnear1 | mainnear1,nearmiss1,farmhits26 | needs do{}while(0)/new_var wrapper | - | y | excluded: device: do-while(0) wrapper |
 | `func_800177E0` | `game_80017618.c` | 24 | 4 (mainretry3) | mainretry3 | post-inc copy plus parked -1 hoist | - | y | excluded: parked constant device |
 | `func_80057A24` | `game_800485E4.c` | 112 | 4 mainbig4 | mainbig4,maintenth1,maintwentieth1 | parked constant and single-use pointer | - | y | excluded: device: parked constant, not a loop const |
 | `func_800221E0` | `game_800203A8.c` | 380 | 4 (mainfourth1) | mainfourth1,lane6,farmhits26 | unset local read; aspsx patch declined | - | n | excluded: unset local read UB |
-| `func_800331A0` | `actor_anim.c` | 512 | 4 (mainsecond2) | devsweep2,mainsecond2 | unused 8-byte frame pad with no sibling | - | n | excluded: device (unused frame pad, D5) |
+| `Actor_bone_pose_build` | `actor_anim.c` | 512 | 4 (mainsecond2) | devsweep2,mainsecond2 | unused 8-byte frame pad with no sibling | - | n | excluded: device (unused frame pad, D5) |
 | `func_8005B5D8` | `game_800485E4.c` | 644 | 4 mainmid1 | mainmid1,mainnear1,farmhits26 | display pointer loaded once for two reads | - | y | excluded: two reads of one field, no R9/R10 fit |
 | `Dbg_menu_step_headgear` | `game_80063058.c` | 720 | 4 lines | statefam1 | constant 2 parked (i = 2) after loops, not before a loop | - | y | excluded: parked constant outside R7 |
 | `Camera_move_start_scene_hold` | `game_80037534.c` | 80 | 5 (devsweep1) | devsweep1,mainsecond1 | parked 0xFF constant int local plus address register sharing | - | n | excluded: parked constant outside R7 (no loop) |
@@ -56,11 +56,11 @@ not proven (8002786C). None of the re-opened rows reached a MATCH.
 | `func_800137D4` | `game.c` | 188 | 8 (mainninth1) | mainninth1 | a0/a1 register swap | - | y | excluded: regalloc dead end |
 | `func_80015DB4` | `game_800155A4.c` | 308 | 8-18 (mainninth1) | mainninth1 | a0/a1 swap plus reload | - | n | excluded: regalloc dead end |
 | `func_80039E50` | `game_80037534.c` | 348 | 8 (card-t9zy) | mainold1,mainretry3,mainninth1,mainnear1,card-t9zy | cc1 hoists CAMW(0xC) load above the 0x200 stores | - | y | excluded: scheduling, reorder already tried, not R10 |
-| `func_80020A4C` | `game_800203A8.c` | 360 | 8 (mainfourth1) | mainretry3,mainfourth1,lane6 | stack-local store order and move s2,v0 | - | n | excluded: no ruling covers it |
+| `Map_window_draw` | `game_800203A8.c` | 360 | 8 (mainfourth1) | mainretry3,mainfourth1,lane6 | stack-local store order and move s2,v0 | - | n | excluded: no ruling covers it |
 | `func_80037FB4` | `game_80037534.c` | 880 | 8 not linkable (mainuntried3) | mainretry5,mainretry4,mainuntried3 | frame and vector/trig registers; 8-line form needs scalar extern for array | - | n | excluded: scalar extern for array (UB), regalloc |
 | `func_80031D5C` | `game_80031618.c` | 112 | 9 lines | mainold1,mainseventeenth1,mainsmall1 | result in v1 vs a2/a3 regalloc | - | y | excluded: regalloc |
 | `func_80028DE0` | `game_800203A8.c` | 432 | 10 (mainuntried1) | mainretry3,mainuntried1,farmhits26 | do-while(0) wrapper and literal pointer, instruction order | - | n | excluded: device (do-while(0), C5) |
-| `func_800534E0` | `game_800485E4.c` | 464 | 11 devsweep1 | devsweep1,mainthird1 | s32 i=0 parked constant, not loop constant | - | y | excluded: device: parked constant outside R7 |
+| `Contact_carry_position` | `game_800485E4.c` | 464 | 11 devsweep1 | devsweep1,mainthird1 | s32 i=0 parked constant, not loop constant | - | y | excluded: device: parked constant outside R7 |
 | `func_8005382C` | `game_800485E4.c` | 476 | 11 swfix25 | swfix25,mainold1 | saved-register assignment s2/s3 | - | y | excluded: regalloc dead end |
 | `func_80036C50` | `game_800358F0.c` | 240 | 12 (measured) | mainretry2,mainsmall1 | constant 1 parked in own register t1 before the loop; plain literal form 4 lines off | R7 named const local | y | in: **MATCH** (`26ecdfd93`), now `Nearobj_list_add` |
 | `func_8002FA38` | `game_8002D004.c` | 444 | 12 lines | maineighth1,farmperm4 | prologue save order, dead alias pad local | - | y | excluded: scheduling device (alias pad) |
@@ -89,11 +89,11 @@ not proven (8002786C). None of the re-opened rows reached a MATCH.
 | `func_80050400` | `game_800485E4.c` | 1032 | 22 mainbig5 | mainbig5 | baseline best, no form helps | - | n | excluded: regalloc dead end |
 | `func_8002196C` | `game_800203A8.c` | 424 | 23 (mainninth1) | mainretry3,mainfix1,mainninth1,lane6 | unset pad read; negative offset; -G32 extern | - | n | excluded: unset local read UB |
 | `func_80019DE0` | `game_80017618.c` | 436 | 23-25 (mainthird1) | mainthird1 | 0x7F/0xF load order; parked constants | - | y | excluded: parked constant device |
-| `func_8003A744` | `game_80037534.c` | 468 | 23 (mainuntried2) | mainuntried2,swfix19 | +4+ item address needs a literal address | - | n | excluded: literal address (C5), no ruling |
+| `Light_fixed_models` | `game_80037534.c` | 468 | 23 (mainuntried2) | mainuntried2,swfix19 | +4+ item address needs a literal address | - | n | excluded: literal address (C5), no ruling |
 | `func_800664BC` | `game_80064060.c` | 300 | 24 (measured, 296 vs 300 B) | mainretry1,hard | flag read order vs asm | Q2 (one-use pointer local, no call) | n | in (Q2): **MATCH** `25501f231`, `[sym]` `2cb345d08` |
 | `Moji_cmd_A5_aim_camera` | `game_800485E4.c` | 528 | 24 devsweep2 | devsweep2 | stack-residue word needed (PS1_RESIDUE) | - | n | excluded: UB: stack residue |
 | `func_800598C8` | `game_800485E4.c` | 636 | 24 swfix28 | swfix28,maintwentythird1 | s3/s0 slot and frame 0x38 vs 0x30 | - (r2 re-scan: not a gap, an extra saved s3) | y | excluded: regalloc dead end (r2: 22 lines in place, pad[4] 26) |
-| `func_8003A538` | `game_80037534.c` | 524 | 25 (mainretry5) | mainretry5,mainretry4,mainuntried2 | item/counter registers; 21-line form needs literal address | - | n | excluded: regalloc; literal address (C5) |
+| `Light_stage_models` | `game_80037534.c` | 524 | 25 (mainretry5) | mainretry5,mainretry4,mainuntried2 | item/counter registers; 21-line form needs literal address | - | n | excluded: regalloc; literal address (C5) |
 | `func_80031734` | `game_80031618.c` | 120 | 26 lines | swfix19,swfix23 | D1 -G boundary: in-use word absolute vs gp_rel | - | n | excluded: D1 boundary |
 | `func_8001AEF0` | `game_80017618.c` | 1024 | 26 (mainfourteenth1) | mainfourteenth1 | voice-loop register roles | - | n | excluded: regalloc dead end |
 | `Hud_draw_life_gauge` | `game_800485E4.c` | 824 | 27 mainninth2 | mainninth2 | move s5,zero solely for a delay slot | - | n | excluded: device: unset local / early reset |
@@ -106,7 +106,7 @@ not proven (8002786C). None of the re-opened rows reached a MATCH.
 | `Cd_supervise` | `game_80017618.c` | 336 | 31 (d1lane1) | mainfix1,d1lane1,maineighth1,hard,compiler | scalar extern for array object is UB | - | y | excluded: scalar extern for array refused 10-28 |
 | `func_8004AC8C` | `game_800485E4.c` | 508 | 31 mainretry3 | mainretry3,hard-ptrorder | tail and branch shape | - | y | excluded: tail/branch shape, no ruling |
 | `Cd_enqueue_4_id` | `game_80017618.c` | 188 | 37 (devsweep2) | devsweep2,mainsecond4,mainretry3 | field forms schedule stores differently; word view fake | - | n | excluded: fake raw-word view |
-| `func_8002786C` | `game_800203A8.c` | 884 | 37 (mainninth2) | mainninth2,mainmid1,lane6,hard | frame 0x68 vs 0x58; unused 16 B at sp+0x10 | Q4 not proven (r2) | n | excluded: Q4 not proven: func_800534E0 has frame 0x68 / saved 0x50 and uses sp+0x10..0x2F as a live MATRIX; no main frame 0x68 / saved 0x40 has gaps 0x10-1F, 0x2C-2F, 0x34-3F |
+| `func_8002786C` | `game_800203A8.c` | 884 | 37 (mainninth2) | mainninth2,mainmid1,lane6,hard | frame 0x68 vs 0x58; unused 16 B at sp+0x10 | Q4 not proven (r2) | n | excluded: Q4 not proven: Contact_carry_position has frame 0x68 / saved 0x50 and uses sp+0x10..0x2F as a live MATRIX; no main frame 0x68 / saved 0x40 has gaps 0x10-1F, 0x2C-2F, 0x34-3F |
 | `func_80017734` | `game_80017618.c` | 152 | 38 (mainretry2) | mainretry2 | hand-written asm shape | - | n | excluded: hand asm |
 | `func_80039630` | `game_80037534.c` | 440 | 38 (mainretry5) | mainretry5,mainretry4 | global references and final follow-player loads | - | n | excluded: regalloc/scheduling |
 | `func_800414F0` | `game_8003BE40.c` | 604 | 39 (mainuntried2) | mainuntried2,mainmid1,ptrorder | loop regs a3/t0 and early loads; X,Z,Y read order tried | R10 tried | n | excluded: ruling form tried hard-m7-mainuntried2.md:63 |
@@ -254,10 +254,10 @@ none of the others was within 8 lines with an honest form not searched before.
 
 - `func_8002CB18` (196 B): **MATCH** under Q1, `[main]` `4b107bdec`, `[sym]` `d2f281e52`.
 - `func_800664BC` (300 B): **MATCH** under Q2, `[main]` `25501f231`, `[sym]` `2cb345d08`.
-- `func_8002786C` (884 B): Q4 **not proven**. `func_800534E0`'s original frame is 0x68 with 0x50 of saved registers and uses
+- `func_8002786C` (884 B): Q4 **not proven**. `Contact_carry_position`'s original frame is 0x68 with 0x50 of saved registers and uses
   sp+0x10..0x2F as a live MATRIX (its only empty bytes are 0x46-0x47 and 0x4E-0x4F). No main function's asm has a 0x68 frame with
   0x40 saved and empty 0x10-0x1F, 0x2C-0x2F and 0x34-0x3F. Stays excluded.
-- `func_80037CD8` (648 B), in (Q4: `u8 pad[8]` as in `Moji_cmd_87_wait_color`, `func_8005A634`): no row-offset local 39 lines; `roff` set once
+- `func_80037CD8` (648 B), in (Q4: `u8 pad[8]` as in `Moji_cmd_87_wait_color`, `Moji_cmd_EC_swap_answers`): no row-offset local 39 lines; `roff` set once
   35 (score 485); `roff` set at the top 34 (640 B); pointer local 69. **0 lines** with `roff = rec * 12` assigned inside the loop each
   iteration (a loop-invariant value recomputed; ruling question). Stays FUNCTIONAL.
 - `func_80035724` (452 B), in (Q4: the 0x38 frame of `func_800598C8`): 15 lines, 432 vs 452 B, about 40 variants; gcc cross-jumps the
