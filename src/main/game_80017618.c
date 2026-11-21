@@ -1200,20 +1200,22 @@ void Music_set_stage04_sequences(s32 unused_request) {
 
 extern s16 D_8008222C;
 
-/* Picks the value stored at D_8008222C from four story flags: 0x39 when flag 0x204 is set and 0x206 is not, else 0x39 when flag 0x212 is set and 0x213 is not, else 7. */
+/* The stage 0x05 music hook selects sequence 0x39 while either story
+ * interval is active (flags 0x204 through 0x206 or 0x212 through 0x213).
+ * Otherwise the stage entry uses sequence 7. */
 void func_80019918(void) {
-    s32 v;
+    s32 sequence_id;
 
     if (Sce_flag_test(0x204) != 0 && Sce_flag_test(0x206) == 0) {
-        v = 0x39;
+        sequence_id = 0x39;
     } else {
         if (Sce_flag_test(0x212) == 0 || Sce_flag_test(0x213) != 0) {
-            v = 7;
+            sequence_id = 7;
         } else {
-            v = 0x39;
+            sequence_id = 0x39;
         }
     }
-    D_8008222C = v;
+    D_8008222C = sequence_id;
 }
 
 extern u8 D_800C1B63[];
@@ -1262,44 +1264,46 @@ void Music_set_stage0C_sequence(s32 unused_request) {
 
 extern s16 D_800822A6[]; /* the halfwords D_800822A6[0] down to [-5]: not $gp in the asm: [] */
 
-/* Writes 0x108 (0x17 when the byte D_800C1B63 is 1) to six halfwords, from D_800822A6 down to [-5] (PS1-layout: the block lies before
- * D_800822A6, so the cursor is a PS1 address, translated at each store; the stores run backwards as the asm does). */
+/* The stage 0x10 music hook sets all six entries to sequence 0x108,
+ * or to 0x17 when Game_work byte +0x53 is 1. The PS1 address cursor
+ * starts at the final entry and walks backward through the six halfwords. */
 void func_800199F8(void) {
-    s16 val = 0x108;
-    u32 p;
-    s32 n;
+    s16 sequence_id = 0x108;
+    u32 cursor;
+    s32 entry;
 
     if ((s8)D_800C1B63[0] == 1) {
-        val = 0x17;
+        sequence_id = 0x17;
     }
-    n = 5;
-    p = PS1_A(D_800822A6);
+    entry = 5;
+    cursor = PS1_A(D_800822A6);
     do {
-        *PS1_P(s16, p) = val;
-        n--;
-        p -= 2;
-    } while (n >= 0);
+        *PS1_P(s16, cursor) = sequence_id;
+        entry--;
+        cursor -= 2;
+    } while (entry >= 0);
 }
 
 extern s16 D_800822B0[]; /* the halfwords D_800822B0[0] down to [-4]: not $gp in the asm: [] */
 
-/* Writes 0x108 (0x17 when the byte D_800C1B63 is 1) to five halfwords, from D_800822B0 down to [-4] (PS1-layout: a PS1 address cursor, as
- * func_800199F8; the stores run backwards as the asm does). */
+/* The stage 0x11 music hook sets five entries using the same sequences
+ * and Game_work mode as the stage 0x10 hook. The PS1 address cursor
+ * starts at entry 4 and walks backward through the halfwords. */
 void func_80019A34(void) {
-    s16 val = 0x108;
-    u32 p;
-    s32 n;
+    s16 sequence_id = 0x108;
+    u32 cursor;
+    s32 entry;
 
     if ((s8)D_800C1B63[0] == 1) {
-        val = 0x17;
+        sequence_id = 0x17;
     }
-    n = 4;
-    p = PS1_A(D_800822B0);
+    entry = 4;
+    cursor = PS1_A(D_800822B0);
     do {
-        *PS1_P(s16, p) = val;
-        n--;
-        p -= 2;
-    } while (n >= 0);
+        *PS1_P(s16, cursor) = sequence_id;
+        entry--;
+        cursor -= 2;
+    } while (entry >= 0);
 }
 
 extern s16 D_800822D6[]; /* extent unknown; incomplete array preserves absolute addressing */
@@ -1319,18 +1323,20 @@ void Music_set_stage13_sequence(s32 unused_request) {
 
 extern s16 D_800822F2[], D_800822F4[]; /* extent unknown; incomplete arrays preserve absolute addressing */
 
-/* Sets the halfwords D_800822F2 and D_800822F4 to 0x2D, or to 0xFFFF while scene flag 0x35 is clear. The flag test is kept in the variable first (`val` = "flag is clear", then the
- * value): a ternary or an if/else on the call gives the value another register. */
-void func_80019AA4(s32 unused) {
-    s32 val = Sce_flag_test(0x35) == 0;
+/* The stage 0x1A music hook sets the sequences for entries 1 and 2.
+ * Scene flag 0x35 selects sequence 0x2D. With the flag clear, both entries
+ * get 0xFFFF, which tells the stage entry there is no sequence to start.
+ * Reusing the flag result for the sequence ID keeps the original register. */
+void Music_set_stage1A_sequences(s32 unused_request) {
+    s32 sequence_id = Sce_flag_test(0x35) == 0;
 
-    if (val) {
-        val = 0xFFFF;
+    if (sequence_id) {
+        sequence_id = 0xFFFF;
     } else {
-        val = 0x2D;
+        sequence_id = 0x2D;
     }
-    D_800822F2[0] = val;
-    D_800822F4[0] = val;
+    D_800822F2[0] = sequence_id;
+    D_800822F4[0] = sequence_id;
 }
 
 extern s16 D_80082218[]; /* extent unknown; incomplete array preserves absolute addressing */

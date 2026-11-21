@@ -530,7 +530,7 @@ void func_8001FBC4(void) {
 
 extern s16 Stage_south_cardon_bank_id;
 /* Chooses the South Cardon sound bank by the saved selector at Game_work +0x52: 1..3 give 0x82 while scene flag 0x30 is clear and 0x81
- * once it is set, anything else 0x81. The flag's answer goes into `sound_id` first, as in func_80019AA4: with a separate temporary it takes another register. */
+ * once it is set, anything else 0x81. The flag's answer goes into `sound_id` first, as in Music_set_stage1A_sequences: with a separate temporary it takes another register. */
 void func_8001FC50(ObjHdr *unused) {
     s32 saved_selector = D_800C1B62[0];
     s32 sound_id;

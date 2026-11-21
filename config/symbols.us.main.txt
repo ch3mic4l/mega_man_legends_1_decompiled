@@ -925,3 +925,4 @@ Stage_city_hall_entry_0_sound_id = 0x800981EE;
 Stage_city_hall_entry_2_sound_id = 0x800981F2;
 Stage_uptown_entry_0_sound_id = 0x80098212;
 Stage_downtown_entry_0_sound_id = 0x800981E2;
+Music_set_stage1A_sequences = 0x80019AA4; // type:func
