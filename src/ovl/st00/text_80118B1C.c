@@ -384,7 +384,7 @@ void Stg_watch_update(StgRec *rec);
 extern u8 D_801224EC[];
 u8 *func_80031418(void);
 u8 *func_80031498(void);
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 typedef struct {
     s8 id;       /* 0x00: becomes the object's byte 0 */
     u8 cls;      /* 0x01: the object class: 0x20, 0x40, 0x60 or 0xE0 (any other: the entry is skipped) */

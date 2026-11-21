@@ -791,7 +791,7 @@ enum { FTG_ST19_4668 = 120100, FTG_ST19_4690 = 120101, FTG_ST19_41B8 = 120102, F
 enum { FTG_SOLSW100_F9EC = 67500 };
 extern int ft_solsw100_entry_wrap;
 
-extern FtAlloc *ft_hook_func_80031734;
+extern FtAlloc *ft_hook_Pool_take_classE0_object;
 
 extern FtGenHook *ft_hook_st14_B840;
 

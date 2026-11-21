@@ -91,7 +91,7 @@ typedef struct {
 } St08Obj;
 u8 *func_80031418(void);
 u8 *func_80031518(void);
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 void func_80101478();
 void Stg_spawn_score_scene_objects(void);
 void func_80101F84(void *arg0);

@@ -2574,9 +2574,9 @@ FTG_D(FTG_ST1D_8808, st1d__func_80108808, (StgRec *a), (a), a, 0, 0)
 
 FTG_D(FTG_ST14_3B10, st14__func_80103B10, (u8 *a), (a), a, 0, 0)
 
-FtAlloc *ft_hook_func_80031734;
-u8 *__real_func_80031734(void);
-u8 *func_80031734(void) { if (ft_hook_func_80031734) return ft_hook_func_80031734(); if (ft_hook_solsw105) return (u8 *)(intptr_t)ft_hook_solsw105(FTG_31734, 0, 0, 0); return __real_func_80031734(); }
+FtAlloc *ft_hook_Pool_take_classE0_object;
+u8 *__real_Pool_take_classE0_object(void);
+u8 *Pool_take_classE0_object(void) { if (ft_hook_Pool_take_classE0_object) return ft_hook_Pool_take_classE0_object(); if (ft_hook_solsw105) return (u8 *)(intptr_t)ft_hook_solsw105(FTG_31734, 0, 0, 0); return __real_Pool_take_classE0_object(); }
 
 FTG_D(FTG_ST14_80F4, st14__func_801080F4, (StgRec *a), (a), a, 0, 0)
 

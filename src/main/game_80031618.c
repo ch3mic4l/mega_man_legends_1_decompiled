@@ -87,10 +87,10 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", Pool_take_classC0_object);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_80031734.c (pc_functest: the 32-record pool: first-free record of every word, the whole word used, the six fields); the title-rung RAM compare (M7) is pending. Same
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/Pool_take_classE0_object.c (pc_functest: the 32-record pool: first-free record of every word, the whole word used, the six fields); the title-rung RAM compare (M7) is pending. Same
  * shape as Pool_take_classC0_object: 3 differing lines in place, 120 / 120 B with the same form and the same leftover (m7-retry41m). */
 /* Reserves the first free class 0xE0 object slot in D_800BF118, clears its header and returns it. A full 32-slot pool returns NULL. */
-u8 *func_80031734(void) {
+u8 *Pool_take_classE0_object(void) {
     s32 slot_index;
     u32 in_use = D_800989CC;
 
@@ -110,7 +110,7 @@ u8 *func_80031734(void) {
     return 0;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", func_80031734);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", Pool_take_classE0_object);
 #endif
 
 /* Reserves slot_index in the class 0xE0 pool and clears its header. Callers supply indices 0 through 31.

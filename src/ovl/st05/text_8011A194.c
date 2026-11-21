@@ -268,7 +268,7 @@ void func_80107950(TitleCtl *h);
 s32 func_80107CC8(TitleCtl *c);
 /* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 void func_80109E70(StgRec *arg0);
 extern u32 D_80130AAC[];
 void func_8010A814(ObjHdr *h);
@@ -8551,14 +8551,14 @@ void Stg_award_a_turn(StgRec *rec) {
     }
 }
 
-/* Spawns a companion with func_80031734, copying the parent's f00/f02 and pose with y lowered by 0x50.
+/* Spawns a companion with Pool_take_classE0_object, copying the parent's f00/f02 and pose with y lowered by 0x50.
  * Links the companion to the parent, starts it at state 2 and advances the parent to state 1.
  * Calls func_8002F9C4 for both records and initializes the parent's matrix with its f0F Y rotation.
  * Nothing happens when no record is free. */
 void Stg_award_a_part_spawn(StgRec *parent) {
     StgRec *child;
 
-    child = (StgRec *)func_80031734();
+    child = (StgRec *)Pool_take_classE0_object();
     if (child != NULL) {
         /* Carry Q1: child may alias parent. The asm reads parent->f00 before the child
          * state store, and parent->f38.y before the child link/byte stores below. */

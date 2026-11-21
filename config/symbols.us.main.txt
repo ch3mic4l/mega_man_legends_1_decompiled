@@ -786,3 +786,4 @@ Start_pair_digits_draw = 0x8006227C; // type:func
 Effect_draw_queued_squares = 0x8002D9A0; // type:func
 Sound_command_start_sequence = 0x8001AA8C; // type:func
 Moji_cmd_call_selected = 0x80057A24; // type:func
+Pool_take_classE0_object = 0x80031734; // type:func

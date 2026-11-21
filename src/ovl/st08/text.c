@@ -272,9 +272,9 @@ void func_801008D8(StgRec *r) {
     }
 }
 
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 
-/* Same entry walk as func_801008D8 over D_8011297C (first set scene flag -> func_8001DDE4(entry[2]), return). If none is set and byte 4 of the record is 0: func_80031734() returns a record; when it is not NULL its byte 0 = 1 and byte 2 = 0x33. The record's byte 4 = 0xFF in either case. */
+/* Same entry walk as func_801008D8 over D_8011297C (first set scene flag -> func_8001DDE4(entry[2]), return). If none is set and byte 4 of the record is 0: Pool_take_classE0_object() returns a record; when it is not NULL its byte 0 = 1 and byte 2 = 0x33. The record's byte 4 = 0xFF in either case. */
 void func_80100984(StgRec *r) {
     u8 *p = (u8 *)r;
     u8 *e;
@@ -294,7 +294,7 @@ void func_80100984(StgRec *r) {
         } while (id != 0xFFFF);
     }
     if (p[4] == 0) { /* PS1-layout: byte 4 of the caller's record */
-        obj = func_80031734();
+        obj = Pool_take_classE0_object();
         if (obj != NULL) {
             obj[0] = 1; /* PS1-layout: first free pool record */
             obj[2] = 0x33; /* PS1-layout */
@@ -804,7 +804,7 @@ void Stg_spawn_score_scene_objects(void) {
         scene_object->f0 = 1;
         scene_object->f2 = 0x21;
     }
-    aux_object = (St08Obj *)func_80031734();
+    aux_object = (St08Obj *)Pool_take_classE0_object();
     if (aux_object != NULL) {
         aux_object->f0 = 1;
         aux_object->f2 = 0x1F;

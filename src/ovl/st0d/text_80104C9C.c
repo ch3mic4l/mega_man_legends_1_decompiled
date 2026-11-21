@@ -3211,16 +3211,16 @@ void Stg_award_a_turn(StgRec *rec) {
     }
 }
 
-u8 *func_80031734(void);
+u8 *Pool_take_classE0_object(void);
 
-/* Spawns a child record from func_80031734(): it copies rec's f00/f02 and f38 (raised by 0x50),
+/* Spawns a child record from Pool_take_classE0_object(): it copies rec's f00/f02 and f38 (raised by 0x50),
  * links back to rec through the word at +0x44 and starts at state 2. rec then moves to state 1,
  * resets its matrix at +0x18 to the identity and turns it about Y by (s8)f0F * 64.
  * Nothing happens when no record is free. */
 void Stg_award_a_part_spawn(StgRec *rec) {
     StgRec *child;
 
-    child = (StgRec *)func_80031734();
+    child = (StgRec *)Pool_take_classE0_object();
     if (child != NULL) {
         /* Carry Q1: child may alias rec. The asm reads rec->f00 before the child
          * state store, and rec->f38.y before the child link/byte stores below. */
