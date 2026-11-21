@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80103B44` of the st13 overlay (src/ovl/st13/text.c; the C symbol of the PC build is st13__func_80103B44): an actor record's turn to its bearing and the move step.
+/* Equivalence test of the FUNCTIONAL `Stg_start_hit_knockback` of the st13 overlay (src/ovl/st13/text.c; the C symbol of the PC build is st13__Stg_start_hit_knockback): an actor record's turn to its bearing and the move step.
  * The asm, in order, s0 = the record:
  *   - byte +9 == 6, or (word +0xF8) & 0x38000000 == 0: nothing happens;
  *   - halfword +0x108 = 0; facing = func_80031F84(rec + 0x14, rec + 0x100, (s16) +0x56, 0); halfword +0x56 = (facing & 0xFFFF0000) ? (facing + 0x800) & 0xFFF : facing;
@@ -24,7 +24,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st13__func_80103B44(StgRec *rec);
+void st13__Stg_start_hit_knockback(StgRec *rec);
 
 #define REC 0x001F0000u /* the record */
 #define SZ_R 0x400u
@@ -179,25 +179,25 @@ static int run_case(const char *what, u32 seed, const In *in, unsigned seen[NFLA
     hook_log = &clog;
     ft_hook_func_80031F84 = h_turn;
     ft_hook_func_8002FEA4 = h_move;
-    st13__func_80103B44((StgRec *)(ps1ram + REC));
+    st13__Stg_start_hit_knockback((StgRec *)(ps1ram + REC));
     ft_hook_func_80031F84 = NULL;
     ft_hook_func_8002FEA4 = NULL;
     hook_log = NULL;
 
     if (!logs_equal(&clog, &mlog)) {
-        fprintf(stderr, "st13 func_80103B44 (%s): the call log differs (%d calls, model %d)\n", what, clog.n, mlog.n);
+        fprintf(stderr, "st13 Stg_start_hit_knockback (%s): the call log differs (%d calls, model %d)\n", what, clog.n, mlog.n);
         ok = 0;
     }
     if (memcmp(ps1ram, img, PS1_RAM_SIZE) != 0) {
         for (k = 0; k < PS1_RAM_SIZE; k++)
             if (ps1ram[k] != img[k]) {
-                fprintf(stderr, "st13 func_80103B44 (%s): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, k, ps1ram[k], img[k]);
+                fprintf(stderr, "st13 Stg_start_hit_knockback (%s): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, k, ps1ram[k], img[k]);
                 break;
             }
         ok = 0;
     }
     if (memcmp(keep_scr, g_scratch, PS1_SCRATCH_SIZE) != 0) {
-        fprintf(stderr, "st13 func_80103B44 (%s): a scratchpad store\n", what);
+        fprintf(stderr, "st13 Stg_start_hit_knockback (%s): a scratchpad store\n", what);
         ok = 0;
     }
 
@@ -245,7 +245,7 @@ static u32 rnd_next(u32 *s) {
     return *s >> 8;
 }
 
-void functest_st13_func_80103B44(void) {
+void functest_st13_Stg_start_hit_knockback(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, seen[NFLAW + 2] = {0};
@@ -275,7 +275,7 @@ void functest_st13_func_80103B44(void) {
         w74 = L->o74 == 0xFFu ? keep_ram[REC + 0x74] : L->o74;          /* PS1-layout */
         if (clog.n != L->calls || rd16(r + 0x56) != L->o56 || rd16(r + 0x46) != L->o46 || rd16(r + 0x44) != w44 || rd16(r + 0x4E) != w4E || rd16(r + 0xD4) != L->oD4 || /* PS1-layout */
             rd16(r + 0x108) != L->o108 || r[9] != L->o09 || r[0xA] != w0A || r[0x74] != w74) {                                                                         /* PS1-layout */
-            fprintf(stderr, "st13 func_80103B44 (%s): by construction: calls %d/%d, +56 %04X/%04X, +46 %04X/%04X, +D4 %04X/%04X, +9 %02X/%02X (got/want)\n", name, clog.n, L->calls,
+            fprintf(stderr, "st13 Stg_start_hit_knockback (%s): by construction: calls %d/%d, +56 %04X/%04X, +46 %04X/%04X, +D4 %04X/%04X, +9 %02X/%02X (got/want)\n", name, clog.n, L->calls,
                     rd16(r + 0x56 /* PS1-layout */), L->o56, rd16(r + 0x46 /* PS1-layout */), L->o46, rd16(r + 0xD4 /* PS1-layout */), L->oD4, r[9] /* PS1-layout */, L->o09);
             FT_CHECK(0);
         }
@@ -302,7 +302,7 @@ void functest_st13_func_80103B44(void) {
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st13 func_80103B44: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st13 Stg_start_hit_knockback: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);

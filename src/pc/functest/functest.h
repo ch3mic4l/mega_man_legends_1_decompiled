@@ -347,7 +347,7 @@ void functest_st13_Stg_actor_face_player_fade(void);
 void functest_st13_Stg_actor_update_fade(void);
 void functest_st13_Stg_actor_reaction_begin(void);
 void functest_st13_func_8010D928(void);
-void functest_st13_func_80103B44(void);
+void functest_st13_Stg_start_hit_knockback(void);
 void functest_st14_Stg_actor_fade_step(void);
 void functest_st14_Stg_actor_face_player_fade(void);
 void functest_st14_Stg_actor_update_fade(void);

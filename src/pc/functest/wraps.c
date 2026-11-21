@@ -386,7 +386,7 @@ void __wrap_func_800319F4(u8 *rec) {
 s32 __real_func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s32 lim);
 void __real_func_80031824(u8 *rec);
 
-/* st13_func_80103B44.c: the bearing turn; the hook takes the same arguments */
+/* st13_Stg_start_hit_knockback.c: the bearing turn; the hook takes the same arguments */
 FtBearingTurn *ft_hook_func_80031F84;
 s32 __real_func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 

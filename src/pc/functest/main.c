@@ -598,7 +598,7 @@ static const struct {
     {"st13_Stg_actor_update_fade", functest_st13_Stg_actor_update_fade},
     {"st13_Stg_actor_reaction_begin", functest_st13_Stg_actor_reaction_begin},
     {"st13_func_8010D928", functest_st13_func_8010D928},
-    {"st13_func_80103B44", functest_st13_func_80103B44},
+    {"st13_Stg_start_hit_knockback", functest_st13_Stg_start_hit_knockback},
     {"st14_Stg_actor_fade_step", functest_st14_Stg_actor_fade_step},
     {"st14_Stg_actor_face_player_fade", functest_st14_Stg_actor_face_player_fade},
     {"st14_Stg_actor_update_fade", functest_st14_Stg_actor_update_fade},
