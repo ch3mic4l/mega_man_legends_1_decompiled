@@ -177,7 +177,7 @@ void Nearobj_pair_collide(u32 *pi, u32 *pj, s16 *keep) {
                     hit_pos[2] = (second_start.z * second_start_weight + second_end.z * second_end_weight) / 8;
                     hit_pos[3] = 1;
                 }
-                memcpy(obj + 8, hit_pos, 8);
+                memcpy(obj + 8, hit_pos, 8); /* PS1-layout */
             }
             PS1_ORDER();
             link = D_800A2F48[*pj].link;
@@ -207,7 +207,7 @@ void Nearobj_pair_collide(u32 *pi, u32 *pj, s16 *keep) {
                     hit_pos[2] = (first_start.z * second_start_weight + first_end.z * second_end_weight) / 8;
                     hit_pos[3] = 1;
                 }
-                memcpy(obj + 8, hit_pos, 8);
+                memcpy(obj + 8, hit_pos, 8); /* PS1-layout */
             }
             return;
         }

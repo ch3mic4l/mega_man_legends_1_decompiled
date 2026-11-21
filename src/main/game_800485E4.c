@@ -4135,55 +4135,55 @@ s32 Contact_test_object(u32 obj, u32 target, u32 obj2, s32 part_index, u32 val, 
     SVECTOR rot;
     s32 new_height; /* the new height halfword of the release */
     u32 vec;
-    s32 mode = *(s8 *)(target_rec + 0x74);
+    s32 mode = *(s8 *)(target_rec + 0x74); /* PS1-layout */
     u32 flip;
     s32 result;
 
     func_800536B0(PS1_A(object_rec), object_pos, object_prev, part_index);
-    vec = *(u32 *)(target_rec + 0x78);
+    vec = *(u32 *)(target_rec + 0x78); /* PS1-layout */
     func_8004B3C0(vec != 0 ? PS1_P(Vec3i, vec) : NULL);
-    flip = (func_8002FE74(target_rec[1]) == 0) << 15;
+    flip = (func_8002FE74(target_rec[1]) == 0) << 15; /* PS1-layout */
     if (Contact_probe_floor(PS1_A(target_rec), PS1_A(object_rec), object_pos, flag, flip) == 0) {
-        if (*(s8 *)(target_rec + 0x76) == 0 || obj2 != *(u32 *)(target_rec + 0xC0)) {
+        if (*(s8 *)(target_rec + 0x76) == 0 || obj2 != *(u32 *)(target_rec + 0xC0)) { /* PS1-layout */
             return 0;
         }
-        move.vx = *(s16 *)(object_rec + 0x44);
-        move.vy = *(s16 *)(object_rec + 0x46);
-        move.vz = *(s16 *)(object_rec + 0x48);
+        move.vx = *(s16 *)(object_rec + 0x44); /* PS1-layout */
+        move.vy = *(s16 *)(object_rec + 0x46); /* PS1-layout */
+        move.vz = *(s16 *)(object_rec + 0x48); /* PS1-layout */
         if (flag == 0) {
-            rot.vx = *(u16 *)(object_rec + 0x54) - *(u16 *)(target_rec + 0x54);
-            rot.vy = *(u16 *)(object_rec + 0x56) - *(u16 *)(target_rec + 0x56);
-            rot.vz = *(u16 *)(object_rec + 0x58) - *(u16 *)(target_rec + 0x58);
-            if (target_rec[1] == 0) {
-                rot.vx = rot.vx + *(u16 *)(target_rec + 0x114);
-                rot.vy = rot.vy + *(u16 *)(target_rec + 0x116);
-                rot.vz = rot.vz + *(u16 *)(target_rec + 0x118);
+            rot.vx = *(u16 *)(object_rec + 0x54) - *(u16 *)(target_rec + 0x54); /* PS1-layout */
+            rot.vy = *(u16 *)(object_rec + 0x56) - *(u16 *)(target_rec + 0x56); /* PS1-layout */
+            rot.vz = *(u16 *)(object_rec + 0x58) - *(u16 *)(target_rec + 0x58); /* PS1-layout */
+            if (target_rec[1] == 0) { /* PS1-layout */
+                rot.vx = rot.vx + *(u16 *)(target_rec + 0x114); /* PS1-layout */
+                rot.vy = rot.vy + *(u16 *)(target_rec + 0x116); /* PS1-layout */
+                rot.vz = rot.vz + *(u16 *)(target_rec + 0x118); /* PS1-layout */
             }
             RotMatrixYXZ(&rot, &rot_matrix);
             zero.vx = 0;
             zero.vy = 0;
             zero.vz = 0;
             func_800301A8(&rot_matrix, &move, &zero);
-        } else if (target_rec[1] == 0) {
-            rot.vx = *(u16 *)(target_rec + 0x114);
-            rot.vy = *(u16 *)(target_rec + 0x116);
-            rot.vz = *(u16 *)(target_rec + 0x118);
+        } else if (target_rec[1] == 0) { /* PS1-layout */
+            rot.vx = *(u16 *)(target_rec + 0x114); /* PS1-layout */
+            rot.vy = *(u16 *)(target_rec + 0x116); /* PS1-layout */
+            rot.vz = *(u16 *)(target_rec + 0x118); /* PS1-layout */
             RotMatrixYXZ(&rot, &rot_matrix);
             zero.vx = 0;
             zero.vy = 0;
             zero.vz = 0;
             func_800301A8(&rot_matrix, &move, &zero);
         }
-        *(u16 *)(target_rec + 0x44) = *(u16 *)(target_rec + 0x44) + move.vx;
-        *(u16 *)(target_rec + 0x48) = *(u16 *)(target_rec + 0x48) + move.vz;
-        if (*(s8 *)(target_rec + 0x74) != 0) {
+        *(u16 *)(target_rec + 0x44) = *(u16 *)(target_rec + 0x44) + move.vx; /* PS1-layout */
+        *(u16 *)(target_rec + 0x48) = *(u16 *)(target_rec + 0x48) + move.vz; /* PS1-layout */
+        if (*(s8 *)(target_rec + 0x74) != 0) { /* PS1-layout */
             new_height = move.vy + *(u16 *)(target_rec + 0x46); /* PS1-layout */
         } else {
             new_height = *(u16 *)(target_rec + 0x46) - 0x200 + move.vy; /* PS1-layout */
         }
         *(u16 *)(target_rec + 0x46) = new_height; /* PS1-layout */
-        *(s8 *)(target_rec + 0x76) = 0;
-        *(u32 *)(target_rec + 0xC0) = 0;
+        *(s8 *)(target_rec + 0x76) = 0; /* PS1-layout */
+        *(u32 *)(target_rec + 0xC0) = 0; /* PS1-layout */
         return 0x4000;
     }
     cur = *(VECTOR *)(target_rec + 0x1C); /* PS1-layout */
@@ -4194,21 +4194,21 @@ s32 Contact_test_object(u32 obj, u32 target, u32 obj2, s32 part_index, u32 val, 
     rel[0] = (u32)object_pos[0] - (u32)object_prev[0];
     rel[1] = (u32)object_pos[1] - (u32)object_prev[1];
     rel[2] = (u32)object_pos[2] - (u32)object_prev[2];
-    SPAD8(0xF6) = target_rec[0x74];
-    SPAD8(0xF7) = target_rec[0x76];
+    SPAD8(0xF6) = target_rec[0x74]; /* PS1-layout */
+    SPAD8(0xF7) = target_rec[0x76]; /* PS1-layout */
     Contact_carry_position(PS1_A(object_rec), PS1_A(target_rec), object_pos, object_prev, &cur.vx, &sav.vx);
     result = Contact_push_out(PS1_A(object_rec), object_pos, &cur.vx, &sav.vx, flag, flip);
     if (result > 0) {
         if (HIT_AXIS(gap[0], rel[0]) || HIT_AXIS(gap[1], rel[1]) || HIT_AXIS(gap[2], rel[2])) {
-            if (target_rec[1] == 0 && *(s8 *)MEMMAP_PTR(SCRATCHPAD(0xF7)) == 0) {
-                *(u32 *)(target_rec + 0x188) = (*(u32 *)(target_rec + 0x188) + (val & 0xFF)) | (val & ~0xFFu);
-                target_rec[0x71] = (u8)(((((((*(s16 *)(object_rec + 0x56) - *(s16 *)(target_rec + 0x56) + *(s16 *)(target_rec + 0x116)) & 0xFFF) + 0x200) >> 10) & 3) + 1) | 0x80);
+            if (target_rec[1] == 0 && *(s8 *)MEMMAP_PTR(SCRATCHPAD(0xF7)) == 0) { /* PS1-layout */
+                *(u32 *)(target_rec + 0x188) = (*(u32 *)(target_rec + 0x188) + (val & 0xFF)) | (val & ~0xFFu); /* PS1-layout */
+                target_rec[0x71] = (u8)(((((((*(s16 *)(object_rec + 0x56) - *(s16 *)(target_rec + 0x56) + *(s16 *)(target_rec + 0x116)) & 0xFFF) + 0x200) >> 10) & 3) + 1) | 0x80); /* PS1-layout */
             }
         }
         if (*(s8 *)MEMMAP_PTR(SCRATCHPAD(0xF6)) == 0 && *(s8 *)MEMMAP_PTR(SCRATCHPAD(0xF7)) != 0) {
             target_rec[0x74] = SPAD8(0xF6); /* PS1-layout: the saved mode byte, 0 here */
-            *(u32 *)(target_rec + 0xC0) = obj2;
-            target_rec[0x76] = SPAD8(0xF7);
+            *(u32 *)(target_rec + 0xC0) = obj2; /* PS1-layout */
+            target_rec[0x76] = SPAD8(0xF7); /* PS1-layout */
         }
     } else if (result < 0) {
         return 0;
@@ -4216,21 +4216,21 @@ s32 Contact_test_object(u32 obj, u32 target, u32 obj2, s32 part_index, u32 val, 
     *(s32 *)(target_rec + 0x1C) = cur.vx; /* PS1-layout */
     *(s32 *)(target_rec + 0x24) = cur.vz; /* PS1-layout */
     if (Contact_probe_floor(PS1_A(target_rec), PS1_A(object_rec), object_pos, flag, flip) != 0) {
-        s32 height = *(s32 *)(target_rec + 0x20);
+        s32 height = *(s32 *)(target_rec + 0x20); /* PS1-layout */
 
-        if (D_80098AC4[0] - 0x40000 < height && height < D_80098AC4[0] + 0x200000 && *(s8 *)(target_rec + 0x74) == 0) {
-            *(s32 *)(target_rec + 0x20) = D_80098AC4[0];
-            *(s8 *)(target_rec + 0x76) = 1;
-            *(u32 *)(target_rec + 0xC0) = obj2;
+        if (D_80098AC4[0] - 0x40000 < height && height < D_80098AC4[0] + 0x200000 && *(s8 *)(target_rec + 0x74) == 0) { /* PS1-layout */
+            *(s32 *)(target_rec + 0x20) = D_80098AC4[0]; /* PS1-layout */
+            *(s8 *)(target_rec + 0x76) = 1; /* PS1-layout */
+            *(u32 *)(target_rec + 0xC0) = obj2; /* PS1-layout */
         } else {
             *(s32 *)(target_rec + 0x20) = cur.vy; /* PS1-layout */
         }
     } else {
         *(s32 *)(target_rec + 0x20) = cur.vy; /* PS1-layout */
-        if (*(s8 *)(target_rec + 0x76) != 0) {
-            *(s8 *)(target_rec + 0x74) = mode;
-            *(s8 *)(target_rec + 0x76) = 0;
-            *(u32 *)(target_rec + 0xC0) = 0;
+        if (*(s8 *)(target_rec + 0x76) != 0) { /* PS1-layout */
+            *(s8 *)(target_rec + 0x74) = mode; /* PS1-layout */
+            *(s8 *)(target_rec + 0x76) = 0; /* PS1-layout */
+            *(u32 *)(target_rec + 0xC0) = 0; /* PS1-layout */
         }
     }
     func_80030150(((StgMotionArr *)target_rec)->fix.values, ((StgMotionArr *)target_rec)->pos.values);

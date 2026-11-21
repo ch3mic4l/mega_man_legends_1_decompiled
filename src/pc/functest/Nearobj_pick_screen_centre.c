@@ -81,7 +81,7 @@ static void scene(u32 obj, u32 count) {
 
     memset(pl, 0, 0x5F4);
     pl[0] = 1;                    /* bit 0: the record is live */
-    pl[0x174] = 0x20;             /* the flag byte: tell Player_start_hit_effect about the first choice */
+    pl[0x174] = 0x20;             /* PS1-layout: the flag byte: tell Player_start_hit_effect about the first choice */
     put16(pl + 0x14, 0);
     put16(pl + 0x16, 0);
     put16(pl + 0x18, 0);
