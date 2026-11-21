@@ -640,7 +640,7 @@ void functest_st0e_func_80101F4C(void);
 void functest_st0b_Stg_near_mode2_pick(void);
 void functest_st03_func_8010AFC0(void);
 void functest_st1c_func_801010C0(void);
-void functest_st12_func_801027E0(void);
+void functest_st12_Stg_near_mode2_pick(void);
 void functest_st0f_Stg_near_mode2_pick(void);
 void functest_st03_Stg_anim_palette_step(void);
 void functest_st03_func_80113DB8(void);

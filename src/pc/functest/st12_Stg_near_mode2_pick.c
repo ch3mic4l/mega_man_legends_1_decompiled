@@ -5,7 +5,7 @@
 #include "ovl/stgrec.h"
 #include "runtime.h"
 #include <string.h>
-void st12__func_801027E0(StgRec *);
+void st12__Stg_near_mode2_pick(StgRec *);
 extern u8 D_80109278[], D_80109288[][16], D_801090C4[];
 #define REC 0x140000u
 #define SIZE 0x400u
@@ -15,7 +15,7 @@ static long long rng(int kind,long long a,long long b,long long c) {
     return calls++ == 0 ? 0x123 : 0x207;
 }
 static void w16(u8 *p,u16 v) { memcpy(p,&v,2); }
-void functest_st12_func_801027E0(void) {
+void functest_st12_Stg_near_mode2_pick(void) {
     u8 save[SIZE], expected[SIZE], save_sel, save_rows[48], save_lookup;
     unsigned sel,flag,nonzero,i,row; StgRec *r=(StgRec *)(ps1ram+REC);
     memcpy(save,r,SIZE); save_sel=D_80109278[3]; memcpy(save_rows,D_80109288,48); save_lookup=D_801090C4[5];
@@ -28,7 +28,7 @@ void functest_st12_func_801027E0(void) {
         if(sel==0) { expected[0xA]+=(nonzero?2:1); w16(expected+0x44,flag?0x140:0x99); expected[0xAC]=flag?2:1; }
         else if(sel==1) { expected[0xAC]=0; expected[0xA]+=3; row=1; }
         else if(sel==2) { expected[0xAC]=1; expected[0xA]+=4; w16(expected+0x364,(0x8765+0x800)&0xfff); row=2; }
-        w16(expected+0x350,D_80109288[row][7]); st12__func_801027E0(r);
+        w16(expected+0x350,D_80109288[row][7]); st12__Stg_near_mode2_pick(r);
         FT_CHECK(calls==2); FT_CHECK(memcmp(r,expected,SIZE)==0);
     }
     ft_gen_hook=NULL; D_80109278[3]=save_sel; memcpy(D_80109288,save_rows,48); D_801090C4[5]=save_lookup; memcpy(r,save,SIZE);
