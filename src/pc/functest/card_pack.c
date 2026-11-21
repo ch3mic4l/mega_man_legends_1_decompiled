@@ -210,7 +210,7 @@ static void m_BDC0(u32 out, s32 a1, u32 a2) {
     c1[C1_END]++;
 }
 
-/* func_8003BC44 (stage 5 and 6 set-up) from its asm: the stage byte minus 5 below 2; stage 5: BD0C at Game_stage - 0x1C with the word at W5, BDC0 at +0x16 with
+/* Stage_prepare_downtown_city_hall (stage 5 and 6 set-up) from its asm: the stage byte minus 5 below 2; stage 5: BD0C at Game_stage - 0x1C with the word at W5, BDC0 at +0x16 with
  * W5 + 4 and 0x8FFF0000; stage 6: BD0C at -0x28, -0x24, -0x20 with W5 + 8, 12, 16, BDC0 at +0x17 with W5 + 20. */
 static void m_BC44(void) {
     u32 st = rd8(STAGE);

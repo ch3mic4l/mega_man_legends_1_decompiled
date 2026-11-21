@@ -750,3 +750,5 @@ Scene_door_phase2 = 0x80048A40; // type:func
 Math_compute_launch_velocity = 0x800309E0; // type:func
 Weapon_step_normal_attack = 0x80042F78; // type:func
 Weapon_step_special_attack = 0x80042770; // type:func
+Stage_apply_record_level = 0x8003B8B0; // type:func
+Stage_prepare_downtown_city_hall = 0x8003BC44; // type:func

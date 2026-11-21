@@ -523,7 +523,7 @@ static const struct {
  *       func_80067D10 (func_80067D10.s) stores seven halfwords of the title: D_8008FA84 := the table D_80098124's entry [D_80098A04 + 1], D_8008FA88 := [D_80098800],
  *       D_8008FA8A := [D_80098801], D_8008FA8E := [D_80098802], D_8008FA90 := [D_80098803], D_8008FA94 := [D_80098804], D_8008FA96 := [D_80098805] (the bytes index
  *       the halfword table; the pre-image holds the table and the bytes);
- *       func_8003B140 (the group walk): with Game_stage not 5 or 6 (func_8003BC44 does nothing) and a non-negative group byte it stores 1 in the word of the first record
+ *       func_8003B140 (the group walk): with Game_stage not 5 or 6 (Stage_prepare_downtown_city_hall does nothing) and a non-negative group byte it stores 1 in the word of the first record
  *       (D_8015C008), and stops at the second record whose address word is 0 (pre-image: zero): the word stays 1 and the group words are not stored.
  *     The pre-image conditions of these two are checked, so a world that would change more fails here instead of being absorbed.
  * Anything else the packer (or a stray store of one of its callees) writes is a difference from this image. */

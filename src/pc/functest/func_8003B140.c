@@ -2,7 +2,7 @@
 /* Equivalence test of `func_8003B140` (src/main/game_80037534.c, MATCHING since m7-swfix18): the walk over the 0x800 twelve-byte records at D_8015C006/D_8015C008 that sets or clears the
  * 2-bit choices of the stage's group. The asm is func_8003B140.s of the matching build's split. In words:
  *
- *   - func_8003BC44() first (C since m7-userpath3; it does something only in stage 5 and 6, where it calls asm functions, so the test keeps the stage out of {5, 6}).
+ *   - Stage_prepare_downtown_city_hall() first (C since m7-userpath3; it does something only in stage 5 and 6, where it calls asm functions, so the test keeps the stage out of {5, 6}).
  *   - grp = the signed byte D_80089F04[Game_stage]; negative: nothing more happens (D_8015C008's first word is not written).
  *   - the first record's address word D_8015C008[0] = 1 (so the walk's null test passes for record 0); then for each block g = 0, 16, ..., 0x7F0: bits = the word
  *     D_800BD3B8[grp * 0x80 + g / 16]; for the 16 records n = g + s of the block, with o = n * 12: obj = the word at D_8015C008 + o; obj == 0 ends the whole function
@@ -18,7 +18,7 @@
  * registers, on the same image; the C and the model must agree on seeded random scenes (an early stop in 1 of 3, every kind of flag word, h6 and stored address; the
  * counters assert that every path is reached at least 150 times). The collateral-store control applies a stray store to every window. Five flawed models (the first record
  * not skipped, the 0xFFF mask 0xFFFF, the top-nibble test on the wrong nibble, the bits stored on an early stop, the first word not set to 1) must each make the literal
- * rows fail. What no scene can show: stage 5 and 6 (func_8003BC44 calls asm functions there) and a stored address outside the RAM (the asm would read elsewhere). */
+ * rows fail. What no scene can show: stage 5 and 6 (Stage_prepare_downtown_city_hall calls asm functions there) and a stored address outside the RAM (the asm would read elsewhere). */
 #include "functest.h"
 
 #include "common.h"
@@ -152,7 +152,7 @@ static void model(Img *m) {
     u32 v0;
     s32 stage = (s8)*ip(m, STAGE, 1);
 
-    /* func_8003BC44: nothing in the stages the test uses */
+    /* Stage_prepare_downtown_city_hall: nothing in the stages the test uses */
     v1 = (s8)*ip(m, TABLE + (u32)stage, 1);
     if (v1 < 0) {
         cov[C_NEG]++;

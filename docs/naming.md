@@ -593,6 +593,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x8003BC44` | `Stage_prepare_downtown_city_hall` (was `func_8003BC44`) | func | Behaviour. Uses stage ID to select Downtown or City Hall tags, then resets counters and counts tagged IDX records for that stage. |
+| `main 0x8003B8B0` | `Stage_apply_record_level` (was `func_8003B8B0`) | func | Behaviour. `Stage_choice_setup` passes the Downtown counter and tag; computes a level against the limit and applies it to matching IDX records through `Stage_choice_set`. |
 | `main 0x80042770` | `Weapon_step_special_attack` (was `func_80042770`) | func | Linked `Weapon_special_handlers` rows 0 through 2 select this step. It advances animation phases using the equipped special weapon row and applies recoil for row 0. |
 | `main 0x80042F78` | `Weapon_step_normal_attack` (was `func_80042F78`) | func | Both words in linked `Weapon_normal_handlers` select this step. It advances animation phases using the normal weapon row and clears the active request at completion. |
 | `main 0x800309E0` | `Math_compute_launch_velocity` (was `func_800309E0`) | func | The aiming wrapper `func_80030968` passes the source and target positions. The calculation writes three 8.8 velocity components and a step count. |

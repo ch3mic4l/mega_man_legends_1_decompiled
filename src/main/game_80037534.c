@@ -1815,7 +1815,7 @@ void Stage_idx_set_node(s32 rec, u32 node) {
 }
 
 extern u32 D_80089F64[], D_80089F68[], D_80089F6C[], D_80089F70[], D_80089F74[], D_80089F78[]; /* outside the gp window: [] */
-void func_8003B8B0(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag);
+void Stage_apply_record_level(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag);
 void func_8003BA58(u32 *rec, u32 limit, u32 tag, s32 stage);
 s32 func_8003B360(s32 rec);
 s32 Stage_choice_set(s32 stage, s32 rec, s32 state);
@@ -1938,15 +1938,15 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003AD14);
  * The twin of func_8003AD14's walk over the 0x800 records of D_8015C008 (it stops at the first record whose address word is 0), for the stage's
  * group of 2-bit words D_800BD3B8: for each record but the first, the object's flag word (the word at the address stored at the object's +0x18) with a bit in its
  * top nibble leaves the record's 2-bit choice alone unless the record's halfword d (+6) has no bit in 0xFFF, which clears it; a flag word with an empty top nibble sets
- * the choice to 3. The first record's word is 1 during the walk and 0 after a complete one (an early stop leaves the 1). Runs func_8003BC44 first; nothing
+ * the choice to 3. The first record's word is 1 during the walk and 0 after a complete one (an early stop leaves the 1). Runs Stage_prepare_downtown_city_hall first; nothing
  * else runs when the stage's group byte D_80089F04 is negative. */
-void func_8003BC44(void);
+void Stage_prepare_downtown_city_hall(void);
 void func_8003B140(void) {
     s32 grp, g, s, n;
     u32 bits;
     u32 *base;
 
-    func_8003BC44();
+    Stage_prepare_downtown_city_hall();
     grp = D_80089F04[Game_stage[0]];
     if (grp < 0) {
         return;
@@ -2115,7 +2115,7 @@ s32 Stage_choice_increment(s32 stage, s32 record) {
 
 /* Sets a packed choice in D_800BD3B8, using the signed group from D_80089F04 (held in the parameter `stage`, whose
  * stage number is used up first). Negative records/groups return -1, else 1; state is shifted without masking, so
- * values above 3 also affect later pairs. Called by Stage_choice_setup and func_8003B8B0 / func_8003BA58. */
+ * values above 3 also affect later pairs. Called by Stage_choice_setup and Stage_apply_record_level / func_8003BA58. */
 s32 Stage_choice_set(s32 stage, s32 record, s32 state) {
     u8 *row;
 

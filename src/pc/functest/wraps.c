@@ -1689,7 +1689,7 @@ s32 Actor_turn_accel(u8 *rec, s32 a1, s32 a2, s32 a3) {
 FtTimerHook *ft_hook_Stage_choice_setup;
 s32 __real_func_8003B360(s32 rec);
 s32 __real_Stage_choice_set(s32 stage, s32 rec, s32 state);
-void __real_func_8003B8B0(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag);
+void __real_Stage_apply_record_level(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag);
 void __real_func_8003BA58(u32 *rec, u32 limit, u32 tag, s32 stage);
 
 s32 func_8003B360(s32 rec) {
@@ -1702,11 +1702,11 @@ s32 Stage_choice_set(s32 stage, s32 rec, s32 state) {
     }
     return __real_Stage_choice_set(stage, rec, state);
 }
-void func_8003B8B0(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag) {
+void Stage_apply_record_level(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag) {
     if (ft_hook_Stage_choice_setup != NULL) {
         ft_hook_Stage_choice_setup(FTT_B8B0, FTG_ARG(rec), limit, tag, stage, flag);
     } else {
-        __real_func_8003B8B0(rec, limit, tag, stage, flag);
+        __real_Stage_apply_record_level(rec, limit, tag, stage, flag);
     }
 }
 void func_8003BA58(u32 *rec, u32 limit, u32 tag, s32 stage) {
