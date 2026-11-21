@@ -3,12 +3,12 @@
  * It sets up the draw parameters of the title controller's entry D_800C1B61 selects (the sibling of st05's `Stg_entry_setup` (was `func_801008F4`), whose test is st05_Stg_entry_setup_dbl.c).
  * All six callees are replaced by **recording doubles** (test doubles of pc_functest, not the production functions; the hooks are NULL outside this test):
  *   func_80022FD4 (the table), Sce_flag_test (flag query), func_8002EA50 (spawn list), func_800371A0 (block and record), func_8005DC10 (mode) and the asm
- *   func_801007B4 (C since the commit after this one's, but in the same translation unit, so tools/pc/configure_pc.py FUNCTEST_OVL_DOUBLES weakens it and wraps.c defines
- *   the strong st03__func_801007B4: the generic hook, FTG_ST03_7B4).
+ *   Stg_setup_area_locks (C since the commit after this one's, but in the same translation unit, so tools/pc/configure_pc.py FUNCTEST_OVL_DOUBLES weakens it and wraps.c defines
+ *   the strong st03__Stg_setup_area_locks: the generic hook, FTG_ST03_7B4).
  * Every double logs one record at entry: the kind, both arguments (a pointer as the RAM offset it points to), a snapshot of the state the asm's stores depend on (scratchpad
  * 0x40..0x57, the three Game_work bytes D_800C1B89..8B, D_800B55FE, the player record's byte 0 and byte 0x44E, D_800C1B61, D_800C1B62, D_800C356D) and **the complete inputs of
  * the production callee** (capture(): audited from the callees' C; the spawn list up to and including its -1 terminator, the eleven table words and the records they point to, the
- * block and the record, the globals, pool words and Sce_flag bytes each reads, and for func_801007B4 the flag bytes of its table entries and, when D_801152E0 is 1, the four
+ * block and the record, the globals, pool words and Sce_flag bytes each reads, and for Stg_setup_area_locks the flag bytes of its table entries and, when D_801152E0 is 1, the four
  * words at D_8011CA70), then performs the case's scripted effect (a store into the image, "the callee changed this byte":
  * D_800C1B61 or D_800C1B62 after the n-th call of a kind) and returns the case's scripted value (the flag query of a flag number: any nonzero pattern is true). The doubles have no
  * other effect, so the whole image after the C run is the function's own stores and the scripted ones.
@@ -72,8 +72,8 @@ void st03__Stg_entry_setup(void);
 #define O_SCEF 0x000BE378u  /* Sce_flag: Sce_flag_test reads the byte (flag >> 3) */
 #define O_88 0x000C1B88u    /* the word func_8002EA50 compares with the stage for a kind 0x60 entry of selector 0x11 */
 #define O_PLACED 0x0009888Cu /* D_8009888C: read and written for a kind 0 entry */
-#define O_7E0 0x001152E0u   /* st03 D_801152E0 (func_801007B4 compares it with 1) */
-#define O_7E4 0x001152E4u   /* st03 D_801152E4: the 8-byte table func_801007B4 hands to func_8001E4C4 */
+#define O_7E0 0x001152E0u   /* st03 D_801152E0 (Stg_setup_area_locks compares it with 1) */
+#define O_7E4 0x001152E4u   /* st03 D_801152E4: the 8-byte table Stg_setup_area_locks hands to func_8001E4C4 */
 #define O_7EC 0x001152ECu   /* st03 D_801152EC: the 8-byte entries, indexed by D_800C1B62 (and 12..14) */
 #define O_CA70 0x0011CA70u  /* st03 D_8011CA70: four destination addresses (StgRec) func_80101B2C writes through when D_801152E0 is 1 */
 #define STGREC_SIZE 0x574u  /* sizeof(StgRec) */
@@ -116,7 +116,7 @@ typedef struct {
     Mut mut[3];
     u32 nmut;
     int stress; /* 1: raw-byte stress, outside the game's data domain (entry byte not 0..4, D_800C1B62 not 0..11): the fixture rules are not applied */
-    u32 sel;    /* D_801152E0: 0 or 1 (1: func_801007B4 calls func_80101B2C, which reads the four words at D_8011CA70) */
+    u32 sel;    /* D_801152E0: 0 or 1 (1: Stg_setup_area_locks calls func_80101B2C, which reads the four words at D_8011CA70) */
 } Case;
 
 enum {
@@ -126,7 +126,7 @@ enum {
 static const char *const FLAW_NAME[F_NFLAW] = {"none", "cached entry byte (tables after the queries)", "cached entry byte (after func_8002EA50)", "D_800C1B62 branches swapped",
                                                "flags 0x1A and 3 swapped", "flag 3 also asked after 0x1A", "|= 1", "entry 0/2 byte 0x44E zero", "default byte 0x44E one",
                                                "unsigned place", "Game_work byte 0x89 wrong", "calls swapped (800371A0 before 8002EA50)", "func_8005DC10 never called",
-                                               "func_801007B4 never called", "stray RAM store", "stray scratchpad store", "entry 1 (b62 != 0) leaves 0x8B"};
+                                               "Stg_setup_area_locks never called", "stray RAM store", "stray scratchpad store", "entry 1 (b62 != 0) leaves 0x8B"};
 
 static u8 init_ram[PS1_RAM_SIZE], c_ram[PS1_RAM_SIZE], keep_ram[PS1_RAM_SIZE];
 static u8 init_scr[PS1_SCRATCH_SIZE], c_scr[PS1_SCRATCH_SIZE], keep_scr[PS1_SCRATCH_SIZE];
@@ -188,7 +188,7 @@ static int is_term(u32 off) { return in_ram(off, 1) && (s8)ps1ram[off] == -1; }
  *                         Game_stage's halfword, D_8009888C and the seven in-use words of the six pools its helpers allocate from;
  *   func_800371A0(s, p)   the 256 bytes at s and the 40 at p (nothing else: its stores and the libgpu calls read only these);
  *   func_8005DC10(0)      nothing but its argument: a zero argument stores D_80098004 and returns before the table;
- *   st03 func_801007B4()  D_800C1B62, D_801152E0, the 8-byte table D_801152E4, its entry D_801152EC[D_800C1B62] and the entries 12..14, the flag bytes 0 and 1 of Sce_flag (flags 0, 2
+ *   st03 Stg_setup_area_locks()  D_800C1B62, D_801152E0, the 8-byte table D_801152E4, its entry D_801152EC[D_800C1B62] and the entries 12..14, the flag bytes 0 and 1 of Sce_flag (flags 0, 2
  *                         and 0xE; func_8001E4C4's own reads are the 8 bytes of each of the two tables), the Sce_flag bytes func_8001E4C4 -> func_8001E460 read and write for
  *                         the first table's entries a (flags a + 0x7C0 and a + 0x7E0: bytes (a + 0x7C0) >> 3 and (a + 0x7E0) >> 3), taken for every entry up to the first zero (a
  *                         superset: the second table's byte 0xFF skips an entry, which this does not look at), and, when D_801152E0 is 1, the four words at D_8011CA70
@@ -606,7 +606,7 @@ static int args_ok(const Log *l) {
     return 1;
 }
 
-/* the first table of func_801007B4's func_8001E4C4 calls (D_801152E4): 0..8 nonzero flag numbers a, then a zero (the walk stops at it; eight need no zero) */
+/* the first table of Stg_setup_area_locks's func_8001E4C4 calls (D_801152E4): 0..8 nonzero flag numbers a, then a zero (the walk stops at it; eight need no zero) */
 static void seed_flagtab(void) {
     u32 i, cnt = rng() % 9u;
 

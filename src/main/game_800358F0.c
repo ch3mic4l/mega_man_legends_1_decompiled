@@ -751,41 +751,41 @@ void func_800371A0(u8 *tile_texture_rows, u8 *fog_record) {
 extern u8 D_800BFB20[], D_8009856C[], D_800899E0[]; /* [] for the NON_MATCHING link (outside the gp window) */
 extern s8 D_800B5320[], D_800B56D8[], D_800B56A7[]; /* [] for the NON_MATCHING link (outside the gp window) */
 
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80037440.c (pc_functest). Not matched: the nearest build (14 differing lines of 61, 240 against 244
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/Actor_test_pool_room.c (pc_functest). Not matched: the nearest build (14 differing lines of 61, 240 against 244
  * bytes) needs the bytes D_8009856C.. declared both as four gp-relative words (the zeroing) and as a byte array (the counting), which one declaration cannot say; the permuter
- * did not close the rest (the `a` in a0 and the table base kept in a register).
+ * did not close the rest (the `limit_row` in a0 and the table base kept in a register).
  * Is there room for another actor of the current mode D_800B5320: counts the live slots (flag byte +0, bit 0) of the 16 slots of 0x10C bytes at D_800BFB20 per class (byte
- * +2 minus 0x80; a class below 0x10, a negative one included, increments that byte of D_8009856C, which is zeroed first), picks a = the signed byte D_800B56D8 for mode 6 else the
- * signed byte D_800B56A7[mode * 8], at most 3, and answers whether the count of the mode is below the byte D_800899E0[a * 16 + mode]. */
-s32 func_80037440(void) {
+ * +2 minus 0x80; a class below 0x10, a negative one included, increments that byte of D_8009856C, which is zeroed first), picks limit_row = the signed byte D_800B56D8 for mode 6 else the
+ * signed byte D_800B56A7[mode * 8], at most 3, and answers whether the count of the mode is below the byte D_800899E0[limit_row * 16 + mode]. */
+s32 Actor_test_pool_room(void) {
     s32 i;
     s32 id;
-    s32 a;
+    s32 limit_row;
     s32 mode;
-    u8 *p = D_800BFB20;
+    u8 *slot = D_800BFB20;
 
     for (i = 0; i < 16; i++) {
         D_8009856C[i] = 0;
     }
     mode = D_800B5320[0];
-    for (i = 0; i < 16; i++, p += 0x10C) {
-        if (p[0] & 1) {
-            id = p[2] - 0x80;
+    for (i = 0; i < 16; i++, slot += 0x10C) {
+        if (slot[0] & 1) {
+            id = slot[2] - 0x80;
             if (id < 0x10) {
                 D_8009856C[id]++;
             }
         }
     }
     if (mode == 6) {
-        a = D_800B56D8[0];
+        limit_row = D_800B56D8[0];
     } else {
-        a = D_800B56A7[mode * 8];
+        limit_row = D_800B56A7[mode * 8];
     }
-    if (a >= 4) {
-        a = 3;
+    if (limit_row >= 4) {
+        limit_row = 3;
     }
-    return D_8009856C[mode] < D_800899E0[a * 16 + mode];
+    return D_8009856C[mode] < D_800899E0[limit_row * 16 + mode];
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", func_80037440);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", Actor_test_pool_room);
 #endif

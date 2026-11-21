@@ -83,8 +83,8 @@ void func_80118960(StgRec *);
 void func_80118814(StgRec *);
 void func_80118518(StgRec *);
 void func_80118264(StgRec *);
-void func_801181E4(StgFx *);
-void func_80117B88(StgRec *);
+void StgFx_step_growing_fade(StgFx *);
+void StgFx_step_radial_fall(StgRec *);
 void func_80116B7C(StgRec *);
 void func_80116BB8(StgRec *);
 void func_80116A9C(StgRec *);
@@ -242,7 +242,7 @@ void func_801010C4(TitleCtl *ctl) {
  * and state 0. */
 void func_80101364(TitleCtl *c) {
     StgRec *obj = PS1_P(StgRec, c->obj);
-    /* unused frame slot shared with the sibling functions func_80112AC0, func_80112AF4, func_801174CC (in this unit): the same 8 B frame, registers saved at sp+none, unused local area sp+0..7 */
+    /* unused frame slot shared with the sibling functions func_80112AC0, func_80112AF4, Stg_step_jittered_sprite (in this unit): the same 8 B frame, registers saved at sp+none, unused local area sp+0..7 */
     s32 pad[2]; /* unused: the original frame is 8 bytes larger than the C needs */
 
     if (c->f10 == 0) {

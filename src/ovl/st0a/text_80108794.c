@@ -84,7 +84,7 @@ void func_8003697C(void);
 void func_80039820(void);
 void Camera_reset_behind_player(void);
 void func_80042314(u8 *);
-s32 func_8010EB40(void);
+s32 Stg_spawn_woods_boss(void);
 void func_8003187C(u8 *);
 extern u8 D_80098788;
 extern s8 D_800A395C;
@@ -149,7 +149,7 @@ void func_801019B0(StgRec *arg0);
 typedef void StgU8Fn(u8 *);
 extern u32 D_801158F4[];
 void func_80101DA8(ObjHdr *arg0);
-void func_80102204(u8 *arg0);
+void Stg_actor_shadow_release(u8 *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80102F58(StgRec *arg0, u8 *arg1, s16 *arg2);
@@ -187,32 +187,32 @@ void Stg_idle_action_end(StgRec *arg0);
 void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 D_80115F70[];
 void Stg_near_mode1_run(StgRec *arg0);
-void func_80104FD0(StgRec *arg0);
+void Stg_near_mode1_begin(StgRec *arg0);
 extern u8 D_80115FDC[][16];
 extern u8 D_80115F9C[];
 s32 Stg_near_walk_anim(u8);
 extern u8 D_80115FFC[];
-void func_80105028(StgRec *arg0);
+void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
-void func_8010518C(StgRec *arg0);
+void Stg_near_mode1_walk(StgRec *arg0);
 void Stg_near_mode1_wait(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
-void func_80105298(StgRec *arg0);
-void func_80105314(StgRec *arg0);
-void func_80105390(StgRec *arg0);
-void func_801053F4(StgRec *arg0);
-void func_801054DC(StgRec *arg0);
-void func_80105598(StgRec *arg0);
-void func_8010563C(StgRec *arg0);
+void Stg_near_mode1_turn_around(StgRec *arg0);
+void Stg_near_mode1_leg_end_turn(StgRec *arg0);
+void Stg_near_mode1_action_start(StgRec *arg0);
+void Stg_near_mode1_action_wait(StgRec *arg0);
+void Stg_near_mode1_turn_home(StgRec *arg0);
+void Stg_near_mode1_blocked_wait(StgRec *arg0);
+void Stg_near_mode1_anim_wait(StgRec *arg0);
 extern u32 D_8011600C[];
 void Stg_near_mode2_run(StgRec *arg0);
-void func_801056BC(StgRec *arg0);
+void Stg_near_mode2_begin(StgRec *arg0);
 extern u8 D_80116038[][16];
 extern u8 D_80116028[];
-void func_801056F0(StgRec *arg0);
+void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
-void func_80105B88(StgRec *arg0);
-void func_80105C30(StgRec *arg0);
+void Stg_near_mode2_turn_around(StgRec *arg0);
+void Stg_near_mode2_blocked_wait(StgRec *arg0);
 extern u32 D_80116068[];
 void Stg_wander_run(StgRec *arg0);
 void Stg_wander_init(StgRec *arg0);
@@ -1892,8 +1892,9 @@ reset_state:
     func_8010BB90(r);
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
-void func_8010BB70(StgRec *rec) {
+/* State 2 of the leashed object's table (slot 0 Stg_leash_obj_init): the release.
+ * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+void Stg_leash_obj_release(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
@@ -3398,28 +3399,29 @@ u8 *func_80031498(void);
 void func_80030150(s32 *, s16 *);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 
-/* Gets a record from func_80031498; returns 1 when there is none. Else f00 = 1, f02 = 1, f04 = 1, f0C = 1, f0F = 1, f03 = 0, f0D = 0, f0E = 0, f1C = 0xEB000000,
- * f20 = 0xFFFF0000, f24 = 0x1A000000, func_80030150(fix, pos), fB0 = 0, f6E = 0, Hud_row_take(rec, 0, 0, 0x50, 0x208080); returns 0. */
-s32 func_8010EB40(void) {
-    StgRec *rec;
+/* Starts the Woods boss at (-0x1500, -1, 0x1A00) when the entry scene ends.
+ * Allocates the kind-1 record, initializes its position and takes its HUD row.
+ * Returns 1 when the actor pool has no free record. */
+s32 Stg_spawn_woods_boss(void) {
+    StgRec *boss;
 
-    rec = (StgRec *)func_80031498();
-    if (rec != NULL) {
-        rec->f00 = 1;
-        rec->f02 = 1;
-        rec->f04 = 1;
-        rec->f0C = 1;
-        rec->f0F = 1;
-        rec->f1C = 0xEB000000;
-        rec->f20 = 0xFFFF0000;
-        rec->f03 = 0;
-        rec->f0D = 0;
-        rec->f0E = 0;
-        rec->f24 = 0x1A000000;
-        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-        rec->fB0 = 0;
-        rec->f6E = 0;
-        Hud_row_take((u8 *)rec, 0, 0, 0x50, 0x208080);
+    boss = (StgRec *)func_80031498();
+    if (boss != NULL) {
+        boss->f00 = 1;
+        boss->f02 = 1;
+        boss->f04 = 1;
+        boss->f0C = 1;
+        boss->f0F = 1;
+        boss->f1C = 0xEB000000;
+        boss->f20 = 0xFFFF0000;
+        boss->f03 = 0;
+        boss->f0D = 0;
+        boss->f0E = 0;
+        boss->f24 = 0x1A000000;
+        func_80030150(((StgMotionArr *)boss)->fix.values, ((StgMotionArr *)boss)->pos.values);
+        boss->fB0 = 0;
+        boss->f6E = 0;
+        Hud_row_take((u8 *)boss, 0, 0, 0x50, 0x208080);
         return 0;
     } else {
         return 1;

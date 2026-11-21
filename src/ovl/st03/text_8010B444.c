@@ -125,32 +125,32 @@ void Stg_idle_action_end(StgRec *rec);
 void Stg_idle_anim_wait(StgRec *rec);
 extern u32 D_80116EA8[];
 void Stg_near_mode1_run(StgRec *obj);
-void func_8010813C(StgRec *rec);
+void Stg_near_mode1_begin(StgRec *rec);
 extern u8 D_80116F14[][16];
 extern u8 D_80116ED4[];
 s32 Stg_near_walk_anim(u8);
 extern u8 D_80116F34[];
-void func_80108194(StgRec *rec);
+void Stg_near_mode1_pick(StgRec *rec);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
-void func_801082F8(StgRec *rec);
+void Stg_near_mode1_walk(StgRec *rec);
 void Stg_near_mode1_wait(StgRec *hdr);
 s32 func_80031D5C(s32, s32, s32);
-void func_80108404(StgRec *rec);
-void func_80108480(StgRec *rec);
-void func_801084FC(StgRec *rec);
-void func_80108560(StgRec *rec);
-void func_80108648(StgRec *rec);
-void func_80108704(StgRec *rec);
-void func_801087A8(StgRec *rec);
+void Stg_near_mode1_turn_around(StgRec *rec);
+void Stg_near_mode1_leg_end_turn(StgRec *rec);
+void Stg_near_mode1_action_start(StgRec *rec);
+void Stg_near_mode1_action_wait(StgRec *rec);
+void Stg_near_mode1_turn_home(StgRec *rec);
+void Stg_near_mode1_blocked_wait(StgRec *rec);
+void Stg_near_mode1_anim_wait(StgRec *rec);
 extern u32 D_80116F44[];
 void Stg_near_mode2_run(StgRec *obj);
-void func_80108828(StgRec *rec);
+void Stg_near_mode2_begin(StgRec *rec);
 extern u8 D_80116F70[][16];
 extern u8 D_80116F60[];
-void func_8010885C(StgRec *rec);
+void Stg_near_mode2_pick(StgRec *rec);
 void Stg_near_mode2_wait(StgRec *hdr);
-void func_80108CF4(StgRec *rec);
-void func_80108D9C(StgRec *rec);
+void Stg_near_mode2_turn_around(StgRec *rec);
+void Stg_near_mode2_blocked_wait(StgRec *rec);
 extern u32 D_80116FA0[];
 void Stg_wander_run(StgRec *obj);
 void Stg_wander_init(StgRec *rec);
@@ -365,30 +365,30 @@ void func_8010B7DC(StgRec *rec) {
 
 s32 func_8001A050(s32, StgPos *);
 
-/* When f44 != 0: every 8th frame (scratchpad halfword at +0x2, low three bits clear) func_8001A050(0x10D, &pos); then func_8002FEA4(rec, f44, 0, 0), and
- * pos.y = func_80048E6C(rec) with f20 = pos.y << 16. When f44 == 0: func_80051B68(rec, 1, -1, 0). Then, with f0D == 0, func_80032488(rec); otherwise
- * func_800322A8(rec, (s8)f0E, 0) and f0D = 0. Always ends with func_8002C8CC(rec, 0x30, 0x200, 0). */
-void func_8010B858(StgRec *rec) {
-    s32 temp;
+/* After scene 0x1F starts, moves the actor along its heading and samples
+ * ground height. While moving, plays cue 0x10D every eight ticks.
+ * Applies any pending animation before drawing the actor. */
+void Stg_step_forest_actor_footsteps(StgRec *actor) {
+    s32 ground_y;
 
-    if (rec->f44 != 0) {
+    if (actor->f44 != 0) {
         if (!(*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7)) {
-            func_8001A050(0x10D, &rec->pos);
+            func_8001A050(0x10D, &actor->pos);
         }
-        func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
-        temp = func_80048E6C((u8 *)rec);
-        rec->pos.y = temp;
-        rec->f20 = (u32)temp << 16;
+        func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
+        ground_y = func_80048E6C((u8 *)actor);
+        actor->pos.y = ground_y;
+        actor->f20 = (u32)ground_y << 16;
     } else {
-        func_80051B68((u8 *)rec, 1, -1, 0);
+        func_80051B68((u8 *)actor, 1, -1, 0);
     }
-    if (rec->f0D == 0) {
-        func_80032488(rec);
+    if (actor->f0D == 0) {
+        func_80032488(actor);
     } else {
-        func_800322A8((u8 *)rec, (s8)rec->f0E, 0);
-        rec->f0D = 0;
+        func_800322A8((u8 *)actor, (s8)actor->f0E, 0);
+        actor->f0D = 0;
     }
-    func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
+    func_8002C8CC((u8 *)actor, 0x30, 0x200, 0);
 }
 
 extern u32 D_801170B8[];

@@ -495,32 +495,35 @@ void func_80106550(StgRec *r) {
     }
 }
 
-/* State 0: state = 1, fAC = 6, f44 = 0x100, countdown 0xC, f350 = 0, sub flags mask 8 cleared. State 1: count = (u16)f4 - 1 (the counter is read unsigned) is stored back to f4, f46 = (s16)((7 - count) << 6), func_8002FEA4 with f44 and f46; when func_8004B414 gives a mask with 0x1000, state 2, fAC = 7, countdown 5. State 2: counts down; when negative sub flags |= 9. */
-void func_801067E4(StgRec *r) {
-    StgSub *sub = &r->sub;
-    s32 left;
-    s32 cnt;
+/* Actor state 6 in D_8011DEBC. Starts a forward hop and adjusts the vertical
+ * step from the countdown. On the 0x1000 collision response, switches to
+ * animation 7 and waits five ticks before marking the state complete. */
+void Stg_step_actor_hop(StgRec *actor) {
+    StgSub *sub = &actor->sub;
+    s32 vertical_step;
+    s32 ticks;
 
-    switch (r->state) {
+    switch (actor->state) {
     case 0:
-        r->state = 1;
-        r->fAC = 6;
-        r->f44 = 0x100;
+        actor->state = 1;
+        actor->fAC = 6;
+        actor->f44 = 0x100;
         sub->f4 = 0xC;
-        r->f350 = 0;
+        actor->f350 = 0;
         sub->flags &= 0xFFF7;
         /* fallthrough */
     case 1:
-        cnt = (u16)sub->f4 - 1; /* unsigned load of the counter: kept for the match */
-        left = 7 - cnt;
-        sub->f4 = cnt;
-        r->f46 = (u32)left << 6;
-        func_8002FEA4((u8 *)r, r->f44, (s16)((u32)left << 6), 0);
-        if ((func_8004B414((u8 *)r) & 0x1000) == 0) {
+        ticks = (u16)sub->f4 - 1; /* unsigned load of the counter: kept for the match */
+        vertical_step = 7 - ticks;
+        sub->f4 = ticks;
+        actor->f46 = (u32)vertical_step << 6;
+        /* NEEDED: removing the s16 narrowing changes 7 asm lines (288 to 280 B). */
+        func_8002FEA4((u8 *)actor, actor->f44, (s16)((u32)vertical_step << 6), 0);
+        if ((func_8004B414((u8 *)actor) & 0x1000) == 0) {
             break;
         }
-        r->state = 2;
-        r->fAC = 7;
+        actor->state = 2;
+        actor->fAC = 7;
         sub->f4 = 5;
         /* fallthrough */
     case 2:

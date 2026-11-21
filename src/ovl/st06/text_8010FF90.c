@@ -279,15 +279,11 @@ void func_80110734(StgPos *vec) {
     }
 }
 
-/* Chooses the next mode f09 from the flags in f04 of the group at +0x328: f330 = 0, then a switch on f09. From 3: mask 0x400
- * (cleared) gives f09 = 4 with state and f0B = 0. From 0, 1, 4, 5, 6 (and 3 when 0x400 is clear): mask 0x200 (cleared) gives f09 = 3;
- * mask 0x1000 (cleared, 0x100 ORed in) gives f09 = 5, f03 = 0, group f3D = -1, group f08 = f06 % 0x70 + 0x10; otherwise, when f03
- * is 0, mask 0x800 (cleared with 0x100) or, after state = (byte of f06) & 7, state below 6 and mask 0x40 (0x100 cleared) give f09 = 1 with
- * group f08 = 0x78, else 0x100 is ORed in and f09 = 2 with group f08 = f06 % 0x3F + 0x10; when f03 is non-zero f09 becomes 6 (from
- * f09 == 0, 0x100 ORed in) or 1 (group f08 = 0x4000, 0x100 cleared), state and f0B = 0 in both. From 2: state = byte of f06 % 6, 0x100 cleared,
- * f09 = 1, group f08 = 0x78. The group's f3D is set to 1, -1 or 0 from the masks of state in each arm. */
-void func_801107A0(void *h) {
-    StgRec *stg = (StgRec *)h;
+/* Selects the actor's next mode after its current handler requests a transition.
+ * Consumes pending flags at +0x32C before falling back to timed movement modes.
+ * Seeds the new mode's timer and turn direction from the actor's random sample. */
+void Stg_select_actor_mode(void *actor) {
+    StgRec *stg = (StgRec *)actor;
     StgSub328 *sub;
 
     sub = (StgSub328 *)((u8 *)stg + 0x328); /* PS1-layout */

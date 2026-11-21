@@ -21,7 +21,7 @@ typedef StgFx *FtSt1aSpawn(u16 *, s8, s8, s16, s32, u8, u8);
 typedef StgFx *FtSt1aBurst(s16, s16, s8, s16, s32, s32);
 extern FtSt1aSpawn *ft_hook_st1a_B320;
 extern FtSt1aBurst *ft_hook_st1a_B440;
-/* st19 speed/flag helpers func_8010373C / func_8010374C / func_8010378C (st03_func_8010885C.c): one hook gets the
+/* st19 speed/flag helpers func_8010373C / func_8010374C / func_8010378C (st03_Stg_near_mode2_pick.c): one hook gets the
  * helper's low address halfword (0x373C, 0x374C, 0x378C), the record (378C only, else NULL) and the int argument. */
 typedef s32 FtSt19Helper(s32 which, StgRec *rec, s32 arg);
 extern FtSt19Helper *ft_hook_st19_helper;
@@ -167,7 +167,7 @@ typedef void FtMapDrain(void);
 extern FtMapCull *ft_hook_Map_cell_cull;
 extern FtMapQuad *ft_hook_Map_scan_columns;
 extern FtMapQuad *ft_hook_Map_scan_rows;
-extern FtMapDrain *ft_hook_func_800221E0;
+extern FtMapDrain *ft_hook_Map_draw_queued_tiles;
 
 /* Scene_view_draw (the scene set-up, game_800203A8.c, MATCHING, no test of its own) as the SUPPORT draw's test replaces it (src/pc/functest/support_Support_draw_frame.c): a
  * recording stand-in with the same four arguments; NULL (every other test) calls the production function. The caller is in the overlay's object, a different one. */
@@ -192,10 +192,10 @@ extern int ft_st1a_wrap; /* gates shared main wrappers for st1a, st0e and st13 t
 extern u8 *ft_eae8_ret; /* st06_func_801067CC.c: what func_8001EAE8 returns while ft_st1a_wrap is set (NULL elsewhere) */
 /* st08_Stg_react_with_periodic_effect: private hook, inactive for every other fixture. */
 extern FtGenHook *ft_hook_st08_hit;
-/* st05_func_8010E244: private call boundaries, inactive outside its fixture. */
+/* st05_Stg_near_mode2_walk: private call boundaries, inactive outside its fixture. */
 extern FtGenHook *ft_hook_st05_countdown;
 enum { FTG_ST05_FRONT = 5301, FTG_ST05_ANIM };
-/* st03_func_8010885C families: private recording hook for the idle-choice helpers (c = real result). */
+/* st03_Stg_near_mode2_pick families: private recording hook for the idle-choice helpers (c = real result). */
 extern FtGenHook *ft_hook_idle_choice;
 enum { FTG_IDLE_SPEED = 108201, FTG_IDLE_WALK, FTG_IDLE_IDLE };
 /* st13_func_80102280: private typed call boundaries. */
@@ -233,7 +233,7 @@ enum {
     FTG_RAND, FTG_22A8, FTG_2304, FTG_2488, FTG_2538, FTG_346C, FTG_B414, FTG_8E6C,
     /* st05_func_80118FF8.c (the kind-0 set-up handler) */
     FTG_6478, FTG_F9C4,
-    /* st03_Stg_entry_setup.c (the title controller's set-up of the draw parameters): its asm callee func_801007B4 */
+    /* st03_Stg_entry_setup.c (the title controller's set-up of the draw parameters): its same-unit callee Stg_setup_area_locks */
     FTG_ST03_7B4, FTG_ST03_B2CC, FTG_ST03_A788, FTG_ST03_C7E8, FTG_ST03_D268, FTG_ST03_DAE8,
     /* st03_func_80100BF8.c (the title-style controller's state handler): the overlay's func_80103AB0 (queue and spawn) and func_80103BA0 (run the queue), C in its own translation unit */
     FTG_ST03_AB0, FTG_ST03_BA0,
@@ -291,7 +291,7 @@ enum {
     FTG_37890,
     /* Stage_idx_debris.c (the debris bursts): its callees (--wrap) */
     FTG_31618, FTG_398F8, FTG_RCOS, FTG_RSIN,
-    /* st05_func_8010301C.c (an intro step): the CD chunk request (main, C, called across objects from the overlay) */
+    /* st05_Stg_step_intro_player_walk.c (an intro step): the CD chunk request (main, C, called across objects from the overlay) */
     FTG_ENQ4ID,
     /* func_800598C8.c (a message window's two-way answer with a list swap): the argument-less asm routine it calls after the swap (main, asm in game_8005ECE0.c, --wrap); its other callees have kinds above */
     FTG_61320,
@@ -687,10 +687,10 @@ typedef long long FtTimerHook(int fn, long long a, long long b, long long c, lon
 extern FtTimerHook *ft_hook_Stage_choice_setup;
 enum { FTT_B360 = 1, FTT_B540, FTT_B8B0, FTT_BA58 };
 
-/* func_80062028 (the number drawer, asm in src/main/game_8005ECE0.c; include/gamehelpers.h) as func_80061E0C's test replaces it (src/pc/functest/func_80061E0C.c): a recording stand-in that takes
+/* Start_strip_digits_draw (the number drawer, asm in src/main/game_8005ECE0.c; include/gamehelpers.h) as Start_status_strip_draw's test replaces it (src/pc/functest/Start_status_strip_draw.c): a recording stand-in that takes
  * the primitive address and returns the one after the digits it "drew"; NULL (every other test) calls the production function. */
 typedef u32 FtNumDraw(u32 prim, u32 xy, s32 value, s32 flags);
-extern FtNumDraw *ft_hook_func_80062028;
+extern FtNumDraw *ft_hook_Start_strip_digits_draw;
 
 /* Sound_mixer_step.c (the sound mixer): its thirteen library calls (the stubs of src/pc/psyq/libsnd.c and libcd.c, other objects than its own game_80017618.c,
  * so `ld --wrap` reaches them: FUNCTEST_FIXED_WRAPS), all through one recording hook, which replaces the stub while it is set; NULL outside that test.

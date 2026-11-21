@@ -88,8 +88,8 @@ void func_80118960(StgRec *);
 void func_80118814(StgRec *);
 void func_80118518(StgRec *);
 void func_80118264(StgRec *);
-void func_801181E4(StgFx *);
-void func_80117B88(StgRec *);
+void StgFx_step_growing_fade(StgFx *);
+void StgFx_step_radial_fall(StgRec *);
 void func_80116B7C(StgRec *);
 void func_80116BB8(StgRec *);
 void func_80116A9C(StgRec *);
@@ -245,7 +245,7 @@ void Stg_kind_actor_init(StgRec *actor);
 extern u32 D_8011BF38[];
 void func_80047148(void *, void *);
 void func_80104BE4(StgRec *rec);
-void func_80104DC8(StgRec *rec);
+void Stg_kind_actor_release(StgRec *rec);
 void func_80105740(StgRec *rec);
 extern u32 D_8011C000[];
 /* An actor slot's per-frame wrapper (PS1-layout: the matrix at +0x208, the group at +0x348 and its record at +0x37C): remembers the animation
@@ -346,7 +346,7 @@ void func_8010D768(StgRec *obj);
 void func_8010D7A4(StgRec *rec);
 void func_8010D824(ObjHdr *h);
 void func_8010ED88(StgRec *rec);
-void func_8010EFB8(StgRec *rec);
+void Stg_start_animation_13(StgRec *rec);
 void func_8010F260(StgRec *rec);
 extern u32 D_8011C84C[];
 void func_80051BAC(u8 *);
@@ -3481,47 +3481,47 @@ void func_801172FC(ObjHdr *h) {
     }
 }
 
-/* Every fourth call (f09 counts them) spawns a kind-3 effect near the position (f1C/f1E/f20, x and z spread by a random -3..4, y
- * lowered by 0x30 or 0x18 by f0F), then, from the fifth call on, advances f08/f0D; f09 counts up.
+/* Emit kind-3 sprites on ticks 0 and 4, with random X/Z offsets of -3..4 and a Y offset of 0x30 or 0x18.
+ * At tick 4, advance the emitter to the next step and dispatcher phase.
  * codegen: f20 is set before the two word constants (set after them: 11 differing lines), f22 before f23 (the other way: 3 lines,
  * 340 -> 344 B), and f24 by an if/else (a `?:`: 7 lines). */
-void func_80117368(StgFx *a) {
-    StgFx *e;
-    if ((a->f09 & 3) == 0) {
-        e = (StgFx *)func_80031618();
-        if (e == NULL) {
+void Stg_emit_jittered_sprites(StgFx *emitter) {
+    StgFx *sprite;
+    if ((emitter->f09 & 3) == 0) {
+        sprite = (StgFx *)func_80031618();
+        if (sprite == NULL) {
             return;
         }
-        e->kind = 3;
-        e->f2 = 3;
-        e->f0C = 3;
-        e->f3 = 0;
-        e->f0D = 1;
-        e->f0E = 0;
-        e->f1C = a->f1C + (rand() & 7) - 3;
-        if (a->f0F == 0) { /* f1E read in each arm (read once into a local: 11 differing lines, 340 -> 320 B) */
-            e->f1E = a->f1E + 0x30;
+        sprite->kind = 3;
+        sprite->f2 = 3;
+        sprite->f0C = 3;
+        sprite->f3 = 0;
+        sprite->f0D = 1;
+        sprite->f0E = 0;
+        sprite->f1C = emitter->f1C + (rand() & 7) - 3;
+        if (emitter->f0F == 0) { /* f1E read in each arm (read once into a local: 11 differing lines, 340 -> 320 B) */
+            sprite->f1E = emitter->f1E + 0x30;
         } else {
-            e->f1E = a->f1E + 0x18;
+            sprite->f1E = emitter->f1E + 0x18;
         }
-        e->f20 = a->f20 + (rand() & 7) - 3;
-        e->f14 = 0x3D080026;
-        e->f18 = 0x2C804040;
-        e->f22 = D_8011CDA8[0];
-        e->f23 = 0;
-        if (a->f0F == 0) {
-            e->f24 = 0x30;
+        sprite->f20 = emitter->f20 + (rand() & 7) - 3;
+        sprite->f14 = 0x3D080026;
+        sprite->f18 = 0x2C804040;
+        sprite->f22 = D_8011CDA8[0];
+        sprite->f23 = 0;
+        if (emitter->f0F == 0) {
+            sprite->f24 = 0x30;
         } else {
-            e->f24 = 0x18;
+            sprite->f24 = 0x18;
         }
-        e->f08 = 0;
-        e->f0A = 1;
+        sprite->f08 = 0;
+        sprite->f0A = 1;
     }
-    if (a->f09 >= 4) {
-        a->f08++;
-        a->f0D++;
+    if (emitter->f09 >= 4) {
+        emitter->f08++;
+        emitter->f0D++;
     }
-    a->f09++;
+    emitter->f09++;
 }
 
 /* Empty: the body does nothing. */
@@ -3530,14 +3530,13 @@ void func_801174BC(StgFx *fx) {}
 /* Empty effect handler; the record is unused. */
 void func_801174C4(StgFx *fx) {}
 
-/* Effect step: raises f1E by 6, takes the low byte of the u16 table D_8011CDA8 at the index f0A into f22 and steps
- * f0A; when the next entry is the -1 terminator it advances the state f08. */
-void func_801174CC(StgFx *fx) {
-    fx->f1E += 6;
-    fx->f22 = D_8011CDA8[fx->f0A];
-    fx->f0A++;
-    if ((s16)D_8011CDA8[fx->f0A] == -1) {
-        fx->f08++;
+/* Move the sprite vertically and advance its texture U coordinate. The -1 terminator advances to the release step. */
+void Stg_step_jittered_sprite(StgFx *sprite) {
+    sprite->f1E += 6;
+    sprite->f22 = D_8011CDA8[sprite->f0A];
+    sprite->f0A++;
+    if ((s16)D_8011CDA8[sprite->f0A] == -1) {
+        sprite->f08++;
     }
 }
 
@@ -3728,11 +3727,12 @@ void func_80117B68(u8 *rec) {
     func_80031988(rec);
 }
 
-/* The same function as st02's func_801048C0 (identical asm: tools/families.py). */
-/* Updates the effect's radial movement and rotates its offset into
+/* The same function as st02's StgFx_step_radial_fall (identical asm: tools/families.py). */
+/* The stage copy of st16 StgFx_step_radial_fall: radial motion under acceleration.
+ * Updates the effect's radial movement and rotates its offset into
  * world position relative to its parent. Releases it through func_80031988
  * when the radius becomes negative. */
-void func_80117B88(StgRec *rec) {
+void StgFx_step_radial_fall(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
     StgFx *fx = (StgFx *)rec;
     s32 mtx[8]; /* the MATRIX, built by word stores like func_80104FF8's */
@@ -3774,19 +3774,20 @@ void func_80117B88(StgRec *rec) {
     fx->f20 = PS1_P(StgFx, rec->f28)->f20 + out.vz;
 }
 
-/* When f08 == 0: sets mask 0x02 of f00 and f08++. Then always calls func_80117B88(arg0). */
+/* When f08 == 0: sets mask 0x02 of f00 and f08++. Then always calls StgFx_step_radial_fall(arg0). */
 void func_80117CCC(StgRec *rec) {
     if (rec->f08 == 0) {
         rec->f00 |= 2;
         rec->f08++;
     }
-    func_80117B88(rec);
+    StgFx_step_radial_fall(rec);
 }
 
-/* The same function as st02's func_80104A4C (identical asm: tools/families.py). */
-/* Initializes the effect's sprite with the texture selected by Game_stage
+/* The same function as st02's StgFx_init_particle_emitter (identical asm: tools/families.py). */
+/* The stage copy of st16 StgFx_init_particle_emitter: sets up the emitter sprite.
+ * Initializes the effect's sprite with the texture selected by Game_stage
  * and advances f08. */
-void func_80117D14(StgFx *fx) {
+void StgFx_init_particle_emitter(StgFx *fx) {
     fx->f0E = 0;
     fx->kind |= 2;
     if (Game_stage[0] == STAGE_FLUTTER_FLIGHT) {
@@ -3874,14 +3875,14 @@ void func_80117D80(StgFx *fx) {
     }
 }
 
-void func_80117D14(StgFx *);
+void StgFx_init_particle_emitter(StgFx *);
 /* The same function as st02's func_80104CCC (identical asm: tools/families.py). */
 /* Uses f0D to select between the func_80117D80 update, with initialization
  * on entry, and the movement update through func_80117CCC. */
 void func_80117F94(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn */
     if (((StgRec *)fx)->f0D == 0) { /* StgRec's f0D is s8: lb */
         if (fx->f08 == 0) {
-            func_80117D14(fx);
+            StgFx_init_particle_emitter(fx);
         }
         func_80117D80(fx);
         return;
@@ -3889,9 +3890,10 @@ void func_80117F94(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn 
     func_80117CCC((StgRec *)fx);
 }
 
-/* The same function as st02's func_80104D30 (identical asm: tools/families.py). */
-/* Initializes the effect's sprite from Game_stage and advances f08. */
-void func_80117FF8(StgFx *fx) {
+/* The same function as st02's StgFx_init_attached_sprite (identical asm: tools/families.py). */
+/* The stage copy of st16 StgFx_init_attached_sprite: sets up the attached sprite.
+ * Initializes the effect's sprite from Game_stage and advances f08. */
+void StgFx_init_attached_sprite(StgFx *fx) {
     fx->kind |= 2;
     if (Game_stage[0] == STAGE_FLUTTER_FLIGHT) {
         fx->f14 = 0x3CC80027;
@@ -3910,9 +3912,10 @@ typedef struct {
     u16 f2;
 } StgFxFrame;
 extern StgFxFrame D_8011CE20[4];
-/* Places the effect at its parent's position offset by pos2 rotated about the parent's heading, then steps its 4-frame animation cycle.
- * The same function as st02's func_80104D88 (identical asm: tools/families.py). */
-void func_80118050(StgRec *rec) {
+/* The stage copy of st16 StgFx_step_attached_sprite: follows the parent, four-frame cycle.
+ * Places the effect at its parent's position offset by pos2 rotated about the parent's heading, then steps its 4-frame animation cycle.
+ * The same function as st02's StgFx_step_attached_sprite (identical asm: tools/families.py). */
+void StgFx_step_attached_sprite(StgRec *rec) {
     s32 mtx[8]; /* the MATRIX, built by word stores: matching (see func_80104FF8) */
     SVECTOR in;
     SVECTOR out;
@@ -3946,23 +3949,24 @@ void func_80118050(StgRec *rec) {
     ((StgFx *)rec)->f24 = D_8011CE20[((StgFx *)rec)->f26].f2;
 }
 
-void func_80118050(StgRec *);
+void StgFx_step_attached_sprite(StgRec *);
 /* The same function as st02's func_80104EC8 (identical asm: tools/families.py). */
 /* Runs the sprite update when f0D is zero, initializing it on entry
- * through func_80117FF8 before calling func_80118050. */
+ * through StgFx_init_attached_sprite before calling StgFx_step_attached_sprite. */
 void func_80118190(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn */
     if (((StgRec *)fx)->f0D == 0) { /* StgRec's f0D is s8: lb */
         if (fx->f08 == 0) {
-            func_80117FF8(fx);
+            StgFx_init_attached_sprite(fx);
         }
-        func_80118050((StgRec *)fx);
+        StgFx_step_attached_sprite((StgRec *)fx);
     }
 }
 
 extern s32 D_8011CE30[];
-/* Step of an effect record that fades out: counts f0F up; at 8 frees the record (func_80031988) and returns, otherwise loads f18 from the table D_8011CE30
+/* The stage copy of st16 StgFx_step_growing_fade: grows and fades the sprite.
+ * Step of an effect record that fades out: counts f0F up; at 8 frees the record (func_80031988) and returns, otherwise loads f18 from the table D_8011CE30
  * indexed by f0F and adds 0x10 to f24, clamped to 0x120. Called by func_80118264 and installed as a handler elsewhere. Argument: the effect record. No return value. */
-void func_801181E4(StgFx *fx) {
+void StgFx_step_growing_fade(StgFx *fx) {
     fx->f0F++;
     if (fx->f0F == 8) {
         func_80031988((u8 *)fx);
@@ -3975,13 +3979,13 @@ void func_801181E4(StgFx *fx) {
     }
 }
 
-/* When f08 == 0: sets mask 0x02 of f00 and f08++. Then always calls func_801181E4(arg0). */
+/* When f08 == 0: sets mask 0x02 of f00 and f08++. Then always calls StgFx_step_growing_fade(arg0). */
 void func_80118264(StgRec *rec) {
     if (rec->f08 == 0) {
         rec->f00 |= 2;
         rec->f08++;
     }
-    func_801181E4((StgFx *)rec); /* the same effect record seen as StgFx (PS1-layout) */
+    StgFx_step_growing_fade((StgFx *)rec); /* the same effect record seen as StgFx (PS1-layout) */
 }
 
 /* Increments the byte at record_bytes + 8. */
@@ -3990,10 +3994,11 @@ void func_801182AC(u8 *record_bytes) {
     record_bytes[8]++;
 }
 
-/* The same function as st02's func_80104FF8 (identical asm: tools/families.py). */
-/* Rotates the record's offset by the parent yaw and adds the parent
+/* The same function as st02's StgFx_spawn_sprite_pair (identical asm: tools/families.py). */
+/* The stage copy of st16 StgFx_spawn_sprite_pair: spawns two parent-relative sprites.
+ * Rotates the record's offset by the parent yaw and adds the parent
  * position. Tries to allocate two kind 1 effects at the resulting position. */
-void func_801182C0(StgRec *rec) {
+void StgFx_spawn_sprite_pair(StgRec *rec) {
     s32 mtx[8]; /* the MATRIX, built by word stores: matching (a typed MATRIX with equivalent component stores changes 16 listing lines and grows the function by 20 bytes) */
     SVECTOR in;
     SVECTOR out;
@@ -4064,13 +4069,13 @@ void func_801182C0(StgRec *rec) {
 
 /* The same function as st02's func_80104CCC (identical asm: tools/families.py). */
 /* Uses f0D to select between spawning the paired effects through
- * func_801182C0, with initialization on entry, and calling func_80118264. */
+ * StgFx_spawn_sprite_pair, with initialization on entry, and calling func_80118264. */
 void func_801184B4(StgFx *fx) { /* a D_8011CE50 handler, called through StgFxFn */
     if (((StgRec *)fx)->f0D == 0) { /* StgRec's f0D is s8: lb */
         if (fx->f08 == 0) {
             func_801182AC((u8 *)fx);
         }
-        func_801182C0((StgRec *)fx);
+        StgFx_spawn_sprite_pair((StgRec *)fx);
         return;
     }
     func_80118264((StgRec *)fx);

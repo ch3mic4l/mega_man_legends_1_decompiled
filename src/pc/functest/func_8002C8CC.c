@@ -1,5 +1,5 @@
 /* Equivalence test of the FUNCTIONAL `func_8002C8CC` (src/main/game_8002C794.c): queues one 12-byte record at D_800ACE00[n] (n = the word D_800987D8, below 0x40)
- * for the drawing pass, like func_8002C794 but the height is the probe's result floored by the actor's. The expectation comes from the original asm
+ * for the drawing pass, like Shadow_queue_actor_unclamped but the height is the probe's result floored by the actor's. The expectation comes from the original asm
  * (func_8002C8CC.s of the matching build's split), read instruction by instruction, A the actor record (a byte pointer), Q = D_800ACE00 + n * 12, in this order:
  *
  *   - n = the word at D_800987D8 (loaded at entry); n >= 0x40 (unsigned): nothing else is touched;

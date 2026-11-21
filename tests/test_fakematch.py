@@ -909,7 +909,7 @@ def test_body_check_compares_the_promotion_at_its_commit(tmp_path):
 
 
 def test_body_check_catches_the_st13_case_restored_later(tmp_path):
-    # simulates a changed promotion with the st13 func_80109BEC fixtures (`u8 sel` -> `s32 sel` at promotion, restored later);
+    # simulates a changed promotion with the st13 Stg_near_mode2_pick fixtures (`u8 sel` -> `s32 sel` at promotion, restored later);
     # the real e43515519 promoted `u8 sel` unchanged, 1cc0d5ab0 changed it later and 1cca7a5f8 restored it
     functional = (FIX / "fakematch1_st13_functional.c").read_text()
     promoted = (FIX / "fakematch1_st13_promoted.c").read_text()

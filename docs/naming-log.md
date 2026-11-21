@@ -8084,6 +8084,9 @@ Each applied name and proposal has evidence in [naming.md](naming.md#names).
 - Preserved body forms. The proposal rows record the extent, form, scheduling-device and branch-overlap findings that kept those address names in use.
 - Added short summaries where actor or scene identity remains open.
 
+## m7-stgsingle4 r1
+
+Named 98 single-copy overlay functions (39,760 original bytes) from st00 through st12. The naming ledger records the linked tables, callers and body evidence for each symbol and preserves the proposed names for deferred forms. Cross-overlay counterparts remain with the family pass.
 ## m7-shlname2 r1
 - SUPPORT: the weapon screens' cursors and list frame calls (`Support_roll_change_weapon_cursor`,
   `Support_roll_enhance_weapon_cursor`, `Support_weapon_list_frame` / `_2`), Item Development's "OK" and its scan
@@ -8177,6 +8180,60 @@ The placeholders m7-fnname1fix left (its review's findings 1-5), renamed (identi
 - `Stg_watch_update` (st00, st09, st0e, st13, st14, st1a, st1d alike) `e` -> `entry_addr`, `s0`/`s1` -> `code`/`slot` (the cursors over the
   byte pairs), `v0`..`v3` -> `pad_word_20`/`pad_word_40`/`pad_word_60`/`pad_word_e0` (the pad word of each object class, copied at the end).
 - main `Map_draw_tiles` `w0`/`w1`/`r0`/`r1` -> `x_lo`/`x_hi`/`z_lo`/`z_hi` (the clamped scan bounds).
+
+## m7-stgname4 r1
+Scope: the next shared stage families after m7-stgname3 (code repeated across overlays), MATCHING first, then FAKEMATCH
+(2026-11-21). Each copy keeps its comment, with one purpose line added (the table slot that holds it, or whose copy it is); locals
+and parameters were already readable. Rows in the names table (`m7-stgname4 r1:`).
+- The near-actor module's modes 1 and 2: every state of `Stg_near_mode1_run` (slots 0..10: `_begin`, `_pick`, `_walk`, the m7-stgname3
+  `_wait`, `_turn_around`, `_leg_end_turn`, `_action_start`, `_action_wait`, `_turn_home`, `_blocked_wait`, `_anim_wait`) and of
+  `Stg_near_mode2_run` (`_begin`, the FAKEMATCH `_pick`, `_walk`, `Stg_turn_step`, `_wait`, `_turn_around`, `_blocked_wait`), checked
+  per overlay against the table each dispatcher reads (all 18 overlays put each family at the same slot). st04's mode-2 walk
+  (`func_80102FA0`) is a one-copy variant (no family): left to the singles lanes as a proposal.
+- The 32-byte release family: copies named by the table that holds them (slot 2 after an init and a step), only where the table's
+  init or step is named: `Stg_leash_obj_release`, `Stg_kind_actor_release`, `Stg_actor_variant_release`, `Stg_actor_release`,
+  `Stg_obj_child_release`, `Stg_actor_shadow_release`, `Stg_player_contact_release`. The callee (the pool) was checked per copy:
+  func_80031824 (the 0x3C0-byte actor pool) or func_80031A4C (the 0x50-byte D_800BF118 pool).
+- Copies of named functions: the animation-record module in st07, st13 and st1e (`Stg_anim_run`, `_start`, `_update`, `_advance`,
+  `_palette_step`, plus st02's palette step), the st00/st02 copies of st16's `StgFx_*` effect functions, the st1b/st1e copies of st18's
+  vertex-pair steps, the st09/st14 copies of `Stg_state_tint_step`, and st18's `Stg_start_animation_N` in the overlays that hold one
+  copy of that N (an overlay with two or more copies of one N keeps `func_`: they need names by their tables).
+- FAKEMATCH, rename only (one unit per commit): the mode-2 pick (`Stg_near_mode2_pick`, 18 copies, FAKEMATCH(countdown-row)).
+  The redo of m7-stgname3's reverted `Stg_near_mode7_camera_begin` (18 copies): farmhits no longer changes its functest.
+- Left out: st09's copies (a farmhits clash in st09's shared declarations), st14's `Stg_actor_variant_release` copy (u8 * where
+  st0e's header has StgRec *), the claimed files of st00 and st1a.
+## m7-fnname3 r1
+
+Naming pass on main FUNCTIONAL functions still `func_` (identifiers and comments only, PS1 bytes unchanged, except one PC-body
+shift cast in `Shadow_queue_actor_unclamped`, see the correction below; each name has its own `docs/naming.md` row with its
+source). 27 named, 14,748 B:
+- `game_800203A8.c`: `Mesh_draw_gouraud_tris`, `Mesh_draw_gouraud_quads`, `Player_draw_prepare`, `Actor_draw_all`, `Model_draw_jointed_pools`,
+  `Map_walk_models_mode01`, `Map_walk_models_mode23`, `Map_draw_queued_tiles`, `Tile_draw_by_depth`, `Model_draw_billboard`,
+  `Backdrop_draw_layers`, `Model_split_quad_copy` (unreferenced: the name says only what it does; `Model_emit_grid` not applied).
+- `game_8002C794.c` `Shadow_queue_actor_unclamped`; `game_80043F34.c` `StgFx_step_effect`; `game_800358F0.c` `Actor_test_pool_room`.
+  Correction (m7-fnname3fix r1): the rename commit `17864bcf0d` also cast `top2` to `u32` before the shift in
+  `Shadow_queue_actor_unclamped`'s PC body, which is a behaviour change, not an identifier change. The fix round took the cast out
+  of the rename and landed it as its own `[main]` correctness commit.
+- `game_8005ECE0.c`: `Start_bar_draw`, `Start_status_strip_draw`, `Start_strip_digits_draw`, `Start_pair_digits_draw` (the m7-callmap1
+  START-screen names; they supersede `Status_strip_draw`, `Number_draw` and `Number_draw_narrow`).
+- `game_800485E4.c`: `Moji_sub_0A_frame_flash`, `Moji_frame_step`, `Moji_cmd_call_selected`; `game_80017618.c`: `Load_screen_spin_step`,
+  `Cd_read_buffer_start`, `Sound_command_start_sequence`; `game_800155A4.c` `Screen_curtain_draw`; `game_8002D004.c` `Effect_draw_queued_squares`.
+
+Left as proposals, because the rename would add a branch conflict (section skip rule): `Pool_take_classE0_object` (func_80031734; farmhits,
+renamed then reverted), `Pool_flush_pending_frees` (func_80031AA4; lane6), `Bearing_step_toward_angle` (func_80031D5C; lane6, farmhits),
+`Shadow_queue_actor` (func_8002C8CC; farmhits, lane3, lane4), `Camera_build_eye` (func_8001E550; decomp), `Actor_aim_turn_step`
+(func_80042094; decomp). `Bearing_turn_quadrant` (func_80031F84) stays because of the devicelint and XDECL findings its rename would expose
+in overlay callers (m7-fnname2fix). The two `Memory_range_is_clear` proposals (func_8001782C, func_800177F8) name two functions with one
+name and stay open.
+## m7-fnname3fix r1
+
+Placeholders left in fnname3's renamed bodies (its review's finding 3), renamed (identifiers and comments only, PS1 bytes unchanged):
+- `Moji_sub_0A_frame_flash` `r`/`q`/`p` -> `slot`/`quad_addr`/`second_mode_addr` (the slot, the flat quad's packet address, the second DR_MODE's).
+- `Actor_test_pool_room` `a`/`p` -> `limit_row`/`slot` (the row of the limit table D_800899E0; the actor slot walked at 0x10C bytes).
+- `Sound_command_start_sequence` `arg` -> `request` (the queued sound request).
+- Checked in the other renamed definitions: `Start_bar_draw` `p`/`q`/`s` -> `prim`/`next`/`sprite`, `Start_strip_digits_draw` `p` ->
+  `prim_ptr`, `Load_screen_spin_step` `p` -> `quad`. The GTE vectors and temporaries (`v`, `z`, `t[]`, `vt`) and the level-of-detail
+  address `p` in `Tile_draw_by_depth`/`Map_draw_queued_tiles` stay: no role name for them is clearer than the asm-model letter.
 ## m7-mainname5 r1
 
 39 main functions, 4,964 B. 3 data names. 11 functions with comments or local names only. 77 function names left as proposals. The linked evidence for each applied name is in [naming.md](naming.md#names).
@@ -8396,3 +8453,15 @@ Named 44 finished main functions (6,016 B) and 15 data symbols. Clarified commen
 The [Names table](naming.md#names) records linked callers, dispatch entries, and the body or field evidence. The task report
 records deferred names and the relevant lane sections or existing source forms. See `.team/m7-mainname8-r1-report.md`
 for the applied names, proposals and tested revision.
+## m7-stgsingle5 r1
+
+- Named 77 stage-overlay singles (st10 2, st11 1, st12 1, st13 5, st14 7, st15 4, st16 5, st17 7, st18 2, st19 13, st1a 13, st1b 3, st1d 3, st1e 11). The Names table records the linked callback word or the C call site for each name.
+- The pass carried forward 108 earlier proposal rows. 18 now have committed names, and 90 retain their proposals.
+- Kept shared callbacks in the lane6 pool. Restored the Old City introduction and first-tick actor setup the Uptown entry request, and the epilogue vertex initializer after reviewing cross-overlay evidence.
+- Kept the selected PS1 bytes and the PC fixture registrations. The task report records the measured trials and the checks on the review tip.
+## m7-stgsingle6 r1
+
+- Second pass over st00–st0f. Named 32 single-overlay MATCHING or FAKEMATCH functions (9,868 linked bytes). Each source is in the symbol's `docs/naming.md` row. Kept the st02 scene link initializer's D7 FAKEMATCH and existing fixture. No comments-only functions.
+- Deferred `Title_finish_player_handoff` (st05 `80101420`, FAKEMATCH audit cannot track the rename past the st02 homonym); `Stg_step_tracking_fire` (st05 `80112B58`, lane6 declaration overlap); and `Stg_request_lake_entry` (st0b `80101070`, other lanes' overlapping scene hunk). The Uptown initializer at `8010BDC0` was also reverted after confirming its st1c family peer in `docs/hard-m7-sweep65.md`. All four were byte-identical before their reverts. Master took the Cardon departure controller under `Stg_step_cardon_entry_3_gate` while this pass was open.
+- Raid proposals for st05 `80104250`, `80104E08` and `80104FFC`: `Stg_step_raid_deploy_actor_2`, `Stg_step_raid_dialogue_actor_2` and `Stg_step_raid_dialogue_actor_3`. Their record accesses need layout work before the names land. Retained the st07 title-confirmation proposal (`80100598`), where a local replacing the reread matched. Other deferred proposals are `Title_step_glyph_cues` (st05 `80100E08`, interleaved scalar externs) and `Stg_scene_step_actor_ascent` (st02 `80102538`, incompatible argument to an unprototyped callee).
+- Family leads for lane6 include the st07 `801046A0` effect variant dispatcher and the st00 `801172FC` sprite dispatcher. The st04 `801053BC` and st0f `80103E08` dialogue selectors have equivalent roles under closely related player-turn dispatchers. The report lists their peers and the larger masked-body families.

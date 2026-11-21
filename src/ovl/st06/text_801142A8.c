@@ -17,62 +17,60 @@
 #include "plwork.h"
 #include "actorhelpers.h"
 #include "ovl/st06_decls.h"
-/* Switch on the byte f09, then func_8002FEA4(record, f44, 0, 0) in every case. 0: f09 += 1 when
- * D_80098A72 == 0. 1: when mask 0x08000000 of D_80098A58 is clear: f44 = 0x200, f0C = -0x60, f09
- * += 1. 2: counts the byte f0C down; when it reaches 0: f0C = 3, f44 = 0, f09 += 1. 3: when
- * D_800C4C51 == 2: pos = (0x1EA, -1, -0x130D), f44 = 0x140, f0C = -0x22, f56 = 0, f1C, f20 and f24
- * = pos x, y and z << 16, f09 += 1. 4: counts f0C down; when it reaches 0: f08 = 2, f09 = 0. */
-void func_801142A8(StgRec *r, s32 spare) {
-    u32 t; /* the timer minus one, tested as a byte: the plain (u8)r->f0C == 0 compiles to an andi instead of the original's sll 24 */
+/* Moves the City Hall scene actor in two timed steps.
+ * Pauses after the first move, waits for the scene cue, then places the actor at
+ * the next starting position. The second timer hands off to the next state. */
+void Stg_step_scene_actor_reposition(StgRec *actor, s32 spare) {
+    u32 ticks; /* the timer minus one, tested as a byte: the plain (u8)actor->f0C == 0 compiles to an andi instead of the original's sll 24 */
 
-    switch (r->f09) {
+    switch (actor->f09) {
     case 0:
         if (D_80098A72 == 0) {
-            r->f09 = r->f09 + 1;
+            actor->f09 = actor->f09 + 1;
         }
         break;
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
-            r->f44 = 0x200;
-            r->f0C = -0x60;
-            r->f09 = r->f09 + 1;
+            actor->f44 = 0x200;
+            actor->f0C = -0x60;
+            actor->f09 = actor->f09 + 1;
         }
         break;
     case 2:
-        t = *(u8 *)&r->f0C - 1;
-        r->f0C = t;
-        if ((t << 0x18) == 0) {
-            r->f0C = 3;
-            r->f44 = 0;
-            r->f09 = r->f09 + 1;
+        ticks = *(u8 *)&actor->f0C - 1;
+        actor->f0C = ticks;
+        if ((ticks << 0x18) == 0) {
+            actor->f0C = 3;
+            actor->f44 = 0;
+            actor->f09 = actor->f09 + 1;
         }
         break;
     case 3:
         if (D_800C4C51 == 2) {
-            u8 next = r->f09 + 1; /* read before the stores, as the original does (a u32 local changes 51 lines and shrinks the function from 392 to 368 bytes) */
+            u8 next = actor->f09 + 1; /* read before the stores, as the original does (a u32 local changes 51 lines and shrinks the function from 392 to 368 bytes) */
 
-            r->pos.x = 0x1EA;
-            r->pos.y = -1;
-            r->pos.z = -0x130D;
-            r->f44 = 0x140;
-            r->f0C = -0x22;
-            r->f56 = 0;
-            r->f1C = (u32)r->pos.x << 0x10;
-            r->f20 = (u32)r->pos.y << 0x10;
-            r->f24 = (u32)r->pos.z << 0x10;
-            r->f09 = next;
+            actor->pos.x = 0x1EA;
+            actor->pos.y = -1;
+            actor->pos.z = -0x130D;
+            actor->f44 = 0x140;
+            actor->f0C = -0x22;
+            actor->f56 = 0;
+            actor->f1C = (u32)actor->pos.x << 0x10;
+            actor->f20 = (u32)actor->pos.y << 0x10;
+            actor->f24 = (u32)actor->pos.z << 0x10;
+            actor->f09 = next;
         }
         break;
     case 4:
-        t = *(u8 *)&r->f0C - 1;
-        r->f0C = t;
-        if ((t << 0x18) == 0) {
-            r->f08 = 2;
-            r->f09 = 0;
+        ticks = *(u8 *)&actor->f0C - 1;
+        actor->f0C = ticks;
+        if ((ticks << 0x18) == 0) {
+            actor->f08 = 2;
+            actor->f09 = 0;
         }
         break;
     }
-    func_8002FEA4((u8 *)r, r->f44, 0, 0);
+    func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
 }
 
 /* Calls func_80031824(r); spare is unused. */
@@ -872,8 +870,9 @@ reset_state:
     func_80115E04(r);
 }
 
-/* spare is unused. Calls func_80031824(r). */
-void func_80115DE4(StgRec *r, s32 spare) {
+/* State 2 of the leashed object's table (slot 0 Stg_leash_obj_init): the release.
+ * spare is unused. Calls func_80031824(r). */
+void Stg_leash_obj_release(StgRec *r, s32 spare) {
     func_80031824((u8 *)r);
 }
 

@@ -309,7 +309,7 @@ void func_801014F4(u8 *rec, void *cur) {
     sc->f10 = sc->fF;
 }
 
-void func_801016B0(u8 *h);
+void Stg_select_flight_model_A_clip(u8 *h);
 
 /* Sets up the first flight model's scale, grey shade and flags.
  * Advances its setup step, selects the initial clip and gives the actor a 0xB4 countdown. */
@@ -325,29 +325,29 @@ void Stg_init_flight_model_A(u8 *record) {
     actor->f78 = 0;
     actor->f00 |= 3;
     actor->f08 = next;
-    func_801016B0(record);
+    Stg_select_flight_model_A_clip(record);
     actor->f58 = 0xB4;
 }
 
 extern s32 D_800C4C58;
 
-/* When f09 == 0: if D_800C4C50 == 1, only when D_800C4C51 == 1 and D_800C4C58 == 8 does it set f0C
- * = 1, call func_8002F9C4(h, h + 0xC) and func_800322A8(h, 1, 0), clear f58 and do f09++; if
- * D_800C4C50 != 1 it sets f0C = 0, calls func_8002F9C4(h, h + 0xC) and func_800322A8(h, 0, 0). */
-void func_801016B0(u8 *h) {
-    if (((StgRec *)h)->f09 == 0) {
+/* Selects clip 0 outside scene variant 1. In variant 1,
+ * waits for phase 1 at tick 8 before selecting clip 1
+ * and clearing the actor countdown. */
+void Stg_select_flight_model_A_clip(u8 *record) {
+    if (((StgRec *)record)->f09 == 0) {
         if (D_800C4C50 == 1) {
             if ((D_800C4C51 == D_800C4C50) && (D_800C4C58 == 8)) {
-                ((StgRec *)h)->f0C = 1;
-                func_8002F9C4((u8 *)h, (u8 *)h + 0xC); /* PS1-layout */
-                func_800322A8((u8 *)h, 1, 0);
-                ((StgRec *)h)->f58 = 0;
-                ((StgRec *)h)->f09 = (u8) (((StgRec *)h)->f09 + 1);
+                ((StgRec *)record)->f0C = 1;
+                func_8002F9C4((u8 *)record, (u8 *)record + 0xC); /* PS1-layout */
+                func_800322A8((u8 *)record, 1, 0);
+                ((StgRec *)record)->f58 = 0;
+                ((StgRec *)record)->f09 = ((StgRec *)record)->f09 + 1;
             }
         } else {
-            ((StgRec *)h)->f0C = 0;
-            func_8002F9C4((u8 *)h, (u8 *)h + 0xC); /* PS1-layout */
-            func_800322A8((u8 *)h, 0, 0);
+            ((StgRec *)record)->f0C = 0;
+            func_8002F9C4((u8 *)record, (u8 *)record + 0xC); /* PS1-layout */
+            func_800322A8((u8 *)record, 0, 0);
         }
     }
 }
@@ -460,20 +460,19 @@ void func_80101804(StgRec *r) {
     }
 }
 
-/* Switch on state. Case 0 sets pos.x = -0x12AC, pos.y = -0x76C, pos.z = 0x118, clears f54 and f56
- * and does state += 1. Case 1 adds 3 to pos.y. Other states do nothing. */
-void func_80101B20(StgRec *r) {
-    switch (r->state) {
+/* Places the actor on entry and advances its Y coordinate by 3 each tick. */
+void Stg_step_flight_actor_rise(StgRec *actor) {
+    switch (actor->state) {
     case 0:
-        r->pos.x = -0x12AC;
-        r->pos.y = -0x76C;
-        r->f54 = 0;
-        r->f56 = 0;
-        r->pos.z = 0x118;
-        r->state = (u8) (r->state + 1);
+        actor->pos.x = -0x12AC;
+        actor->pos.y = -0x76C;
+        actor->f54 = 0;
+        actor->f56 = 0;
+        actor->pos.z = 0x118;
+        actor->state = actor->state + 1;
         break;
     case 1:
-        r->pos.y = (s16) (r->pos.y + 3);
+        actor->pos.y = actor->pos.y + 3;
         break;
     }
 }
@@ -501,21 +500,19 @@ void Stg_step_reverse_facing_flight_actor(ObjHdr *header) {
     func_80032488(header);
 }
 
-/* When state is 0: func_800322A8(rec, 1, 0) and state += 1. Then only when D_800C4C50 == 1: if
- * D_800C4C51 == 1, func_80032488(rec) and return; otherwise func_80033A28(rec) and
- * func_8003346C(rec). */
-void func_80101C4C(StgRec *r) {
-    if (r->state == 0) {
-        func_800322A8((u8 *)r, 1, 0);
-        r->state = (u8) (r->state + 1);
+/* Selects the flight animation update for the current scene variant. */
+void Stg_step_flight_variant_animation(StgRec *actor) {
+    if (actor->state == 0) {
+        func_800322A8((u8 *)actor, 1, 0);
+        actor->state = actor->state + 1;
     }
     if (D_800C4C50 == 1) {
         if (D_800C4C51 == D_800C4C50) {
-            func_80032488(r);
+            func_80032488(actor);
             return;
         }
-        func_80033A28((u8 *)r);
-        func_8003346C((u8 *)r);
+        func_80033A28((u8 *)actor);
+        func_8003346C((u8 *)actor);
     }
 }
 
@@ -684,7 +681,7 @@ void func_80101FD4(u8 *rec, void *cur) {
     sc->f10 = sc->fF;
 }
 
-void func_80102190(u8 *h);
+void Stg_select_flight_model_B_clip(u8 *h);
 /* Sets up the second flight model's scale, grey shade and flags.
  * Advances its setup step, selects the initial clip and gives the actor a 0xB4 countdown. */
 void Stg_init_flight_model_B(u8 *record) {
@@ -699,27 +696,26 @@ void Stg_init_flight_model_B(u8 *record) {
     actor->f78 = 0;
     actor->f00 |= 3;
     actor->f08 = next;
-    func_80102190(record);
+    Stg_select_flight_model_B_clip(record);
     actor->f58 = 0xB4;
 }
 
-/* When f09 == 0: if D_800C4C50 == 1, only when D_800C4C51 == 1 does it set f0C = 1, call
- * func_8002F9C4(h, h + 0xC) and func_800322A8(h, 1, 0), clear f58 and do f09++; if D_800C4C50 != 1
- * it sets f0C = 0, calls func_8002F9C4(h, h + 0xC) and func_800322A8(h, 0, 0). */
-void func_80102190(u8 *h) {
-    if (((StgRec *)h)->f09 == 0) {
+/* Selects clip 0 outside scene variant 1. In variant 1,
+ * selects clip 1 and clears the countdown when the scene reaches phase 1. */
+void Stg_select_flight_model_B_clip(u8 *record) {
+    if (((StgRec *)record)->f09 == 0) {
         if (D_800C4C50 == 1) {
             if (D_800C4C51 == D_800C4C50) {
-                ((StgRec *)h)->f0C = 1;
-                func_8002F9C4((u8 *)h, (u8 *)h + 0xC); /* PS1-layout */
-                func_800322A8((u8 *)h, 1, 0);
-                ((StgRec *)h)->f58 = 0;
-                ((StgRec *)h)->f09 = (u8) (((StgRec *)h)->f09 + 1);
+                ((StgRec *)record)->f0C = 1;
+                func_8002F9C4((u8 *)record, (u8 *)record + 0xC); /* PS1-layout */
+                func_800322A8((u8 *)record, 1, 0);
+                ((StgRec *)record)->f58 = 0;
+                ((StgRec *)record)->f09 = ((StgRec *)record)->f09 + 1;
             }
         } else {
-            ((StgRec *)h)->f0C = 0;
-            func_8002F9C4((u8 *)h, (u8 *)h + 0xC); /* PS1-layout */
-            func_800322A8((u8 *)h, 0, 0);
+            ((StgRec *)record)->f0C = 0;
+            func_8002F9C4((u8 *)record, (u8 *)record + 0xC); /* PS1-layout */
+            func_800322A8((u8 *)record, 0, 0);
         }
     }
 }
@@ -742,7 +738,7 @@ void func_8010225C(ObjHdr *h) {
 }
 
 void func_80031988(u8 *arg0);
-/* The same function as st02's func_801048C0 (identical asm: tools/families.py). */
+/* The same function as st02's StgFx_step_radial_fall (identical asm: tools/families.py). */
 /* Integrates radial speed with acceleration -0x147A, frees a
  * negative-radius effect, or rotates its radial position about the parent. Other overlay copies defer
  * the family rename. */
@@ -935,7 +931,7 @@ typedef struct {
 } StgFxFrame;
 extern StgFxFrame D_80103C80[4];
 /* Places the effect at its parent's position offset by pos2 rotated about the parent's heading, then steps its 4-frame animation cycle.
- * The same function as st02's func_80104D88 (identical asm: tools/families.py). */
+ * The same function as st02's StgFx_step_attached_sprite (identical asm: tools/families.py). */
 /* Rotates the local offset about the parent heading and advances
  * the four-frame sprite cycle. */
 void StgFx_step_attached_sprite(StgRec *r) {
@@ -985,7 +981,7 @@ void func_801028C8(StgRec *r) {
 }
 
 extern s32 D_80103C90[];
-/* Step of an effect record that fades out (the same code as st00's func_801181E4; the table here is D_80103C90): counts f0F up; at 8 frees the record (func_80031988),
+/* Step of an effect record that fades out (the same code as st00's StgFx_step_growing_fade; the table here is D_80103C90): counts f0F up; at 8 frees the record (func_80031988),
  * otherwise loads f18 from the table indexed by f0F and adds 0x10 to f24, clamped to 0x120. Called by func_8010299C. Argument: the effect record. No return value. */
 /* Steps the eight-tick tint table, grows f24 to at most 0x120 and
  * frees the effect at tick eight. */
