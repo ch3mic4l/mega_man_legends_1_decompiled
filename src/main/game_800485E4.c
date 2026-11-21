@@ -9681,19 +9681,21 @@ s32 Weapon_charge_selected_special(s32 charge) {
 
 extern s32 D_800BD3B4[], D_800B7030[], D_800BC9B8[]; /* a 0x280-word buffer ends at D_800BD3B8; extents unknown */
 
-/* mode 0 fills the 0x280 words that end at D_800BD3B4 with -1; any other mode copies with func_800176DC(D_800B7030, D_800BC9B8, 0x50). */
-void func_8005DBB4(s32 mode) {
-    s32 *dst;
-    s32 count;
+/* Initializes the ruin map visit bitmaps. A new game fills them with
+ * all bits set (unvisited). A load copies 0xA00 bytes from save image
+ * +0x1280. PS1-layout: the fill starts at the last word of the bitmap. */
+void Map_visit_init(s32 restore) {
+    s32 *bitmap_word;
+    s32 words_left;
 
-    if (mode == 0) {
+    if (restore == 0) {
         s32 fill = -1;
 
-        count = 0x27F;
-        dst = D_800BD3B4;
+        words_left = 0x27F;
+        bitmap_word = D_800BD3B4;
         do {
-            *dst-- = fill;
-        } while (--count >= 0);
+            *bitmap_word-- = fill;
+        } while (--words_left >= 0);
     } else {
         func_800176DC(D_800B7030, D_800BC9B8, 0x50);
     }

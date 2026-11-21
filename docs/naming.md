@@ -3263,3 +3263,9 @@ add rows of the table above here.
 | Address | Name | Kind | Source |
 | --- | --- | --- | --- |
 | `main 0x8003B278` | `Stage_choice_init` (was `func_8003B278`) | func | New-game and load paths in `Game_init_state`; the load uses the 32-byte block copy `func_800176DC`. `Save_image_build` copies the same choice data in the opposite direction. |
+
+### Map visit restore name (m7-mainname5 r1)
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `main 0x8005DBB4` | `Map_visit_init` (was `func_8005DBB4`) | func | `Game_init_state` calls it on new game and load; `Map_clear_near_bits` marks visited cells. The [map visit record](key-facts.md) traces the matching save image range. |
