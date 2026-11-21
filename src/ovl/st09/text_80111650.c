@@ -106,7 +106,7 @@ s8 func_8010FA68();
 extern u32 D_8011E128[];
 void func_8010EDD4(StgRec *arg0);
 extern u32 D_8011E134[];
-void func_8010F020(StgRec *arg0);
+void Stg_ground_obj_mode5_run(StgRec *arg0);
 void func_8003346C(u8 *arg0);
 void func_80033A28(u8 *arg0);
 extern u32 D_8011E154[];

@@ -210,7 +210,7 @@ void func_8010E170(StgRec *arg0);
 void func_8010E6E8(StgRec *arg0);
 void func_8010ED4C(StgRec *arg0);
 extern u32 D_80118570[];
-void func_8010FB74(StgRec *arg0);
+void Stg_ground_obj_mode5_run(StgRec *arg0);
 void func_801109F0(StgRec *arg0);
 void func_80110FF4(StgRec *arg0);
 void func_80111E70(StgRec *arg0);

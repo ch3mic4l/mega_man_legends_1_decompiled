@@ -7952,3 +7952,5 @@ Fix round of m7-stgname3 r1 (review finding 1, 2026-11-21): the families its bri
 - The 60-byte "run the handler at f09" family (`tools/families.py`: 49 copies, every one in a stage overlay; st05 `func_80128D08` the
   example): copies whose table (or holding table) has named entries take a name from it. Award object A's state step, 6 copies:
   `Stg_award_a_state_run`.
+- The same family's ground-object copies (slot 5 of the table `Stg_ground_obj_init` heads; sub-state 3 is `Stg_push_step`), 3 copies:
+  `Stg_ground_obj_mode5_run` (the slot number spelled, its meaning open).

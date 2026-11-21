@@ -6003,8 +6003,9 @@ void func_8010FA74(StgRec *r) {
 
 extern u32 D_80118570[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80118570 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
-void func_8010FB74(StgRec *obj) {
+/* Slot 5 of the ground-object state table (the one Stg_ground_obj_init heads, run by f08): runs the sub-state by f09 (entry 3 is Stg_push_step).
+ * Runs the state handler of a stage record: calls the function that the table D_80118570 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+void Stg_ground_obj_mode5_run(StgRec *obj) {
     PS1_FN(StgFn, D_80118570[obj->f09])(obj);
 }
 
