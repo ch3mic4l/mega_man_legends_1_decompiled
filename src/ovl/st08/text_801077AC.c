@@ -1029,9 +1029,10 @@ void func_80108C68(StgRec *r) {
  * clear it sets f09 = 0x14 if Game_stage is 0x12, f0C is 0 and the low byte of D_80098A58 is 0, else adds 1 to f09. Cases 3 and 21: call
  * Camera_move_end_scene_restore and add 1 to f09. Case 4: when func_8003A13C() is 0 it clears mask 0x40 of PL_WORK's fBD, sets mask 2 of its f00 and,
  * if fAC is not 3, sets f08 = 1 and f09 = 0. Case 20: clears mask 2 of f00 and adds 1 to f09. Case 22: when func_8003A13C() is 0 it clears mask 0x40
- * of fBD, sets scene flag 0x238 (func_8001DA8C), sets mask 2 of PL_WORK's f00 and releases the record (func_80031824). */
+ * of fBD, sets scene flag 0x238 (func_8001DA8C), sets mask 2 of PL_WORK's f00 and releases the record (func_80031824).
+ * Slot 2 of st08's intro table (as st10's Stg_intro_step): the copy of Stg_intro_step. */
 /* FAKEMATCH(parked-const): the zero turn is parked in an s16 local that the switch adds to f56 and tests (a constant parked in a local, refused 2026-11-01) */
-void func_80108D18(StgRec *rec) {
+void Stg_intro_step(StgRec *rec) {
     PL_WORK *pl;
     s16 turn = 0; /* the original keeps this zero in a saved register (cc1 does not fold it across the switch): the turn added to f56 and the test before the wait; plain constants change the code */
     s32 mode = rec->f09; /* read before pl is set: the original loads the mode first and sets the Player_work base after it (identical code needs this order) */
