@@ -573,46 +573,45 @@ void func_8010A168(StgRec *obj) {
     }
 }
 
-/* Select paired scripts and animations, and reset f0D for animation changes,
- * at specific values of D_800C4C58. The object and script contents are not identified. */
-void func_8010A1B4(StgRec *obj) {
-    St19Ent *cursor = (St19Ent *)obj->f4E0;
+/* Scene ticks select script pairs 0xA through 0xF and start clips 7 and 8. Starting either clip clears f0D. */
+void St17_cue_timed_script_pairs_and_clips(StgRec *actor) {
+    St19Ent *cursor = (St19Ent *)actor->f4E0;
 
     switch (D_800C4C58) {
     case 0x1E0:
     case 0xA5:
     case 0x32:
-        func_8010A364((u8 *)obj, cursor, 0xC);
+        func_8010A364((u8 *)actor, cursor, 0xC);
         break;
     case 0x5A:
-        func_8010A364((u8 *)obj, cursor, 0xD);
+        func_8010A364((u8 *)actor, cursor, 0xD);
         break;
     case 0xB9:
-        func_800322A8((u8 *)obj, 7, 0);
-        obj->f0D = 0;
+        func_800322A8((u8 *)actor, 7, 0);
+        actor->f0D = 0;
         break;
     /* 0xC8 and 0x104 (and 0x5A and 0x168 below) keep separate, identical bodies: grouping either pair as one case changes 20 listing lines (22 for the other) and the size. */
     case 0xC8:
-        func_8010A364((u8 *)obj, cursor, 0xE);
+        func_8010A364((u8 *)actor, cursor, 0xE);
         break;
     case 0x104:
-        func_8010A364((u8 *)obj, cursor, 0xE);
+        func_8010A364((u8 *)actor, cursor, 0xE);
         break;
     case 0xEB:
     case 0x136:
-        func_8010A364((u8 *)obj, cursor, 0xF);
+        func_8010A364((u8 *)actor, cursor, 0xF);
         break;
     case 0x140:
-        func_800322A8((u8 *)obj, 8, 0);
-        func_8010A364((u8 *)obj, cursor, 0xA);
-        obj->f0D = 0;
+        func_800322A8((u8 *)actor, 8, 0);
+        func_8010A364((u8 *)actor, cursor, 0xA);
+        actor->f0D = 0;
         break;
     case 0x168:
-        func_8010A364((u8 *)obj, cursor, 0xD);
+        func_8010A364((u8 *)actor, cursor, 0xD);
         break;
     case 0x1AE:
     case 0x1:
-        func_8010A364((u8 *)obj, cursor, 0xB);
+        func_8010A364((u8 *)actor, cursor, 0xB);
         break;
     }
 }
@@ -895,7 +894,7 @@ void func_8010AB3C(StgRec *obj) {
     PS1_FN(StgFn, D_8011BD08[obj->state])(obj);
 }
 
-/* The sub-record at 0x4E0 as func_8010AC6C / func_8010AF08 walk it (PS1-layout: offsets in the comments): a countdown at 0x02, a word-sized field at 0x04, a position pair at 0x1A and the yaw at 0x22. */
+/* The sub-record at 0x4E0 as St17_step_orbit_to_sound_cue / func_8010AF08 walk it (PS1-layout: offsets in the comments): a countdown at 0x02, a word-sized field at 0x04, a position pair at 0x1A and the yaw at 0x22. */
 typedef struct {
     u8 pad0[0x2];
     s16 f02;        /* 0x02 */
@@ -934,9 +933,8 @@ void func_8010AB78(StgRec *obj) {
     c->f02 = c->f02 - 1;
 }
 
-/* Update animation and the stored orbit position while the +0x4E2 timer counts down.
- * At zero, play sound 0x1A4, reset the timer and advance state. The object kind is unknown. */
-void func_8010AC6C(StgRec *obj) {
+/* Steps the orbit and changes animation while the timer runs. At zero, plays sound 0x1A4 and advances state. */
+void St17_step_orbit_to_sound_cue(StgRec *obj) {
     StgCursor *c = (StgCursor *)((u8 *)obj + 0x4E0); /* PS1-layout */
     StgPos record;
     StgPos32 fixed_pos;
