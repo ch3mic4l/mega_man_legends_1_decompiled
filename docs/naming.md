@@ -599,6 +599,11 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x8003F3E8` | `Actor_action_hold_for_scene` (was `func_8003F3E8`) | func | Linked `D_80089FA4` slot 0x10. Scene request `func_80063C30` starts it before a message and advances the waiting actor phase when the request completes. The handler plays the exit animation before going idle. |
+| `main 0x8008A04C` | `Actor_pad_mask_rows` (was `D_8008A04C`) | data | `Actor_stage_reset` selects the controller configuration row and `Actor_pad_masks_load` copies its sixteen halfwords into the actor input masks used by the action choosers. |
+| `main 0x80040B34` | `Actor_try_snap_turn` (was `func_80040B34`) | func | Checks the held +0x13E mask and enters action 5, which `D_80089FA4` maps to `Actor_action_snap_turn`. |
+| `main 0x800405F4` | `Actor_try_turn` (was `func_800405F4`) | func | The idle chooser falls back to this when its turn masks are held. It starts action 4, whose linked handler runs `func_80042044` and the turn animation. |
+| `main 0x80040630` | `Actor_try_side_step` (was `func_80040630`) | func | Idle and turn follow-up try this after the forward walk. It checks the modifier and side masks before starting action 6, the `Actor_action_side_step` entry in linked `D_80089FA4`. |
 | `main 0x80040AEC` | `Actor_try_enter_aim` (was `func_80040AEC`) | func | The idle chooser checks this first. It enters action 0xE, the aim action that updates camera pitch and calls `Actor_action_check_aim_exit` as its follow-up. |
 | `main 0x80041EF4` | `Actor_aim_pitch_from_input` (was `func_80041EF4`) | func | The manual-aim branch of `func_8003EEC0` calls it before `Camera_set_aim_pitch`. It selects a direction with the controller masks at +0x124/+0x126 or zeroes pitch speed when neither is held. |
 | `main 0x8003F224` | `Actor_manual_aim_requested` (was `func_8003F224`) | func | A nonzero result selects manual aim in `func_8003EEC0` even when a target is available. `Game_work`+0x56 forces a nonzero result; otherwise `Game_work`+0x83 selects the input test. |
