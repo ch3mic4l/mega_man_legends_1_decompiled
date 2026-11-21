@@ -507,3 +507,4 @@ Music_set_stage04_sequences = 0x800198C0; // type:func
 Music_set_stage0A_sequence = 0x8001997C; // type:func
 Music_set_stage0C_sequence = 0x800199A4; // type:func
 Actor_anim_step_secondary = 0x800323FC; // type:func
+Stage_choice_init = 0x8003B278; // type:func

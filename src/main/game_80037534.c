@@ -1976,19 +1976,21 @@ void func_8003B140(void) {
 
 extern s32 D_800BE1B4[], D_800B6230[], D_800BD3B8[]; /* a 0x380-word buffer ends at D_800BE1B8; extents unknown */
 
-/* With `copy` 0 fills the 0x380-word buffer ending at D_800BE1B8 with -1; otherwise copies 0x70 bytes from D_800BD3B8 to D_800B6230. */
-void func_8003B278(s32 copy) {
-    s32 *p;
-    s32 n;
+/* Initializes the seven groups of packed stage record choices. A new game fills
+ * them with -1. A load copies 0xE00 bytes from save image +0x480.
+ * PS1-layout: the fill walks back from the last word of the bitmap region. */
+void Stage_choice_init(s32 restore) {
+    s32 *choice_word;
+    s32 words_left;
 
-    if (copy == 0) {
+    if (restore == 0) {
         s32 fill = -1;
 
-        n = 0x37F;
-        p = D_800BE1B4;
+        words_left = 0x37F;
+        choice_word = D_800BE1B4;
         do {
-            *p-- = fill;
-        } while (--n >= 0);
+            *choice_word-- = fill;
+        } while (--words_left >= 0);
     } else {
         func_800176DC(D_800B6230, D_800BD3B8, 0x70);
     }

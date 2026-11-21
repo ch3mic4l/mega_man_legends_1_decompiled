@@ -3257,3 +3257,9 @@ add rows of the table above here.
 | Address | Name | Kind | Source |
 | --- | --- | --- | --- |
 | `main 0x800323FC` | `Actor_anim_step_secondary` (was `func_800323FC`) | func | `Actor_mode_step` calls this when the secondary key at +0x104 is unchanged, or `Actor_anim_select` when it changes. The equivalence fixture covers countdown, reload, branch and advance in +0xF8..+0x106. |
+
+### Stage choice restore name (m7-mainname5 r1)
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `main 0x8003B278` | `Stage_choice_init` (was `func_8003B278`) | func | New-game and load paths in `Game_init_state`; the load uses the 32-byte block copy `func_800176DC`. `Save_image_build` copies the same choice data in the opposite direction. |
