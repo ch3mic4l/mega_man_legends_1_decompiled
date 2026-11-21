@@ -2784,14 +2784,14 @@ void func_801060E0(StgRec *r) {
     b[0x434] = b[0x434] + 1; /* PS1-layout */
 }
 
-s32 func_80106B08(StgRec *, s32);
+s32 St0b_spawn_offset_child(StgRec *, s32);
 
 /* Switch on the byte at +0x435. Case 0 increments it, clears the byte at +0x436 and falls into
  * case 1, which, when the halfword at +0x38C is 0, increments the byte at +0x435, sets the byte at
  * +0x437 to the first byte of the table whose address is at +0x460 plus 1 and sets the halfwords
  * at +0x438 and +0x43A to its second byte. Case 2 decrements the halfword at +0x438 and, when that
  * is negative, decrements the byte at +0x437: at 0 it sets the byte at +0x435 to 1 and the
- * halfword at +0x38C to 0x78, else it calls func_80106B08(rec, that byte & 1); the halfword at
+ * halfword at +0x38C to 0x78, else it calls St0b_spawn_offset_child(rec, that byte & 1); the halfword at
  * +0x438 is then set from +0x43A. */
 void func_801060F8(StgRec *rec) {
     u8 *sub = (u8 *)rec + 0x380; /* PS1-layout */
@@ -2823,7 +2823,7 @@ void func_801060F8(StgRec *rec) {
                 *(u8 *)((u8 *)rec + 0x435) = 1; /* PS1-layout */
                 rec->f38C = 0x78;
             } else {
-                func_80106B08(rec, n & 1);
+                St0b_spawn_offset_child(rec, n & 1);
             }
             *(u16 *)(g + 4) = *(u16 *)(g + 6); /* PS1-layout */
         }
@@ -3121,46 +3121,44 @@ extern s16 D_8011ABE4;
 extern s16 D_8011ABE6;
 extern s16 D_8011ABE8;
 
-/* Takes a record from func_80031518; with none returns 0. Otherwise sets its f00 to 1, f03 to 4,
- * f02 to 0 and fB8 to the player record + 0x3A8, copies the record's f180[2] into its pos and
- * fills its fix with the pos shifted left 16, calls func_8002FFC4 to offset it by D_8011ABE4/6/8
- * (times 0x10) along f56 (D_8011ABE8 negated when positive_z is 0), builds its matrix with RotMatrixYXZ
- * and ScaleMatrix (scale 0x200 on all axes), calls func_8001A050(0x144, pos) and returns 1. */
-s32 func_80106B08(StgRec *rec, s32 positive_z) {
-    u8 *s1;
-    StgRec *n;
-    StgMove *m;
-    u8 *mat;
+/* Allocates a child at the actor's joint position and offsets it in
+ * the actor's frame. The caller selects the offset side. On success,
+ * sets the child's draw matrix and plays sound 0x144. */
+s32 St0b_spawn_offset_child(StgRec *rec, s32 positive_z) {
+    u8 *transform;
+    StgRec *child;
+    StgMove *motion;
+    u8 *matrix;
 
-    n = (StgRec *)func_80031518();
-    s1 = (u8 *)rec + 0x380; /* PS1-layout */
-    if (n != NULL) {
-        m = (StgMove *)n;
-        n->f00 = 1;
-        n->f03 = 4;
-        n->f02 = 0;
-        n->fB8 = PS1_A((u8 *)(PL_WORK *)D_800B51B0 + 0x3A8); /* PS1-layout */
-        m->pos = *(StgPos *)&rec->f180[2];
-        m->fix.x = (u32)m->pos.x << 16;
-        m->fix.y = (u32)m->pos.y << 16;
-        m->fix.z = (u32)m->pos.z << 16;
+    child = (StgRec *)func_80031518();
+    transform = (u8 *)rec + 0x380; /* PS1-layout */
+    if (child != NULL) {
+        motion = (StgMove *)child;
+        child->f00 = 1;
+        child->f03 = 4;
+        child->f02 = 0;
+        child->fB8 = PS1_A((u8 *)(PL_WORK *)D_800B51B0 + 0x3A8); /* PS1-layout */
+        motion->pos = *(StgPos *)&rec->f180[2];
+        motion->fix.x = (u32)motion->pos.x << 16;
+        motion->fix.y = (u32)motion->pos.y << 16;
+        motion->fix.z = (u32)motion->pos.z << 16;
         if (positive_z != 0) {
-            func_8002FFC4((s16 *)&m->pos, (s32 *)&m->fix, rec->f56, D_8011ABE4 * 0x10, D_8011ABE6 * 0x10, D_8011ABE8 * 0x10);
+            func_8002FFC4((s16 *)&motion->pos, (s32 *)&motion->fix, rec->f56, D_8011ABE4 * 0x10, D_8011ABE6 * 0x10, D_8011ABE8 * 0x10);
         } else {
-            func_8002FFC4((s16 *)&m->pos, (s32 *)&m->fix, rec->f56, D_8011ABE4 * 0x10, D_8011ABE6 * 0x10, -D_8011ABE8 * 0x10);
+            func_8002FFC4((s16 *)&motion->pos, (s32 *)&motion->fix, rec->f56, D_8011ABE4 * 0x10, D_8011ABE6 * 0x10, -D_8011ABE8 * 0x10);
         }
-        mat = (u8 *)n + 0x8C; /* PS1-layout */
-        *(s32 *)(s1 + 0x48) = 0; /* PS1-layout */
-        *(s32 *)(s1 + 0x4C) = 0; /* PS1-layout */
-        *(s16 *)(s1 + 0x48) = 0xC00; /* PS1-layout */
-        *(u16 *)(s1 + 0x4A) = rec->f56; /* PS1-layout */
-        *(s16 *)(s1 + 0x4C) = 0; /* PS1-layout */
-        RotMatrixYXZ((SVECTOR *)(s1 + 0x48), (MATRIX *)mat); /* PS1-layout */
-        *(s32 *)(s1 + 0x50) = 0x200; /* PS1-layout */
-        *(s32 *)(s1 + 0x54) = 0x200; /* PS1-layout */
-        *(s32 *)(s1 + 0x58) = 0x200; /* PS1-layout */
-        *(s32 *)(s1 + 0x5C) = 0; /* PS1-layout */
-        ScaleMatrix((MATRIX *)mat, (VECTOR *)(s1 + 0x50)); /* PS1-layout */
+        matrix = (u8 *)child + 0x8C; /* PS1-layout */
+        *(s32 *)(transform + 0x48) = 0; /* PS1-layout */
+        *(s32 *)(transform + 0x4C) = 0; /* PS1-layout */
+        *(s16 *)(transform + 0x48) = 0xC00; /* PS1-layout */
+        *(u16 *)(transform + 0x4A) = rec->f56; /* PS1-layout */
+        *(s16 *)(transform + 0x4C) = 0; /* PS1-layout */
+        RotMatrixYXZ((SVECTOR *)(transform + 0x48), (MATRIX *)matrix); /* PS1-layout */
+        *(s32 *)(transform + 0x50) = 0x200; /* PS1-layout */
+        *(s32 *)(transform + 0x54) = 0x200; /* PS1-layout */
+        *(s32 *)(transform + 0x58) = 0x200; /* PS1-layout */
+        *(s32 *)(transform + 0x5C) = 0; /* PS1-layout */
+        ScaleMatrix((MATRIX *)matrix, (VECTOR *)(transform + 0x50)); /* PS1-layout */
         func_8001A050(0x144, &rec->pos);
         return 1;
     }
