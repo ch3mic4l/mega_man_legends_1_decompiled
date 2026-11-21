@@ -4,7 +4,7 @@
 #include "st17_ftcov1o.h"
 #include "objhdr.h"
 void st17__St17_step_actor_positive_z_and_roll(ObjHdr *);
-void st17__func_8010130C(ObjHdr *);
+void st17__St17_step_actor_negative_x(ObjHdr *);
 static void first(unsigned state,int x,int y,int effects) {
     o_begin(state,effects); o_expected[0xC]=x; o_expected[0xD]=y;
     o_start(); o_copy(); o_expected[0xAD]=o_expected[0xAC];
@@ -44,13 +44,13 @@ static void second(unsigned state,int effects,unsigned x) {
         /* fallthrough */
     case 2: o_call(FTG_2488,0,0); break;
     }
-    st17__func_8010130C((ObjHdr *)o_rec()); o_finish();
+    st17__St17_step_actor_negative_x((ObjHdr *)o_rec()); o_finish();
     memcpy(ps1ram+0xC4C74,saved_pointer,4);
 }
 void functest_st17_St17_step_actor_positive_z_and_roll(void) {
     static const int v[]={-128,-1,0,59,60,63,64,127};
     for(unsigned s=0;s<7;s++) for(unsigned x=0;x<8;x++) for(unsigned y=0;y<8;y++) for(int e=0;e<2;e++) first(s==6?255:s,v[x],v[y],e);
 }
-void functest_st17_func_8010130C(void) {
+void functest_st17_St17_step_actor_negative_x(void) {
     for(unsigned s=0;s<5;s++) for(int e=0;e<2;e++) { second(s==4?255:s,e,0x8000); second(s==4?255:s,e,0x7FFF); }
 }

@@ -1029,7 +1029,7 @@ static const struct {
     {"st17_St17_init_row_table", functest_st17_St17_init_row_table},
     {"st17_St17_step_actor_positive_x_and_roll", functest_st17_St17_step_actor_positive_x_and_roll},
     {"st17_St17_step_actor_positive_z_and_roll", functest_st17_St17_step_actor_positive_z_and_roll},
-    {"st17_func_8010130C", functest_st17_func_8010130C},
+    {"st17_St17_step_actor_negative_x", functest_st17_St17_step_actor_negative_x},
     {"st17_St17_step_table_roll_actor", functest_st17_St17_step_table_roll_actor},
     {"st17_St17_step_actor_depth_braking", functest_st17_St17_step_actor_depth_braking},
     {"st1d_func_80111C1C", functest_st1d_func_80111C1C},

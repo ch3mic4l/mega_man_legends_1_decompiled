@@ -91,41 +91,40 @@ void St17_step_actor_positive_z_and_roll(ObjHdr *header) {
 void func_80053158(u8 *rec, u8 *o);
 extern u32 D_800C4C6C[];
 
-/* State handler. Copies pos, fix, rot to pos2, fix2, rot2, then switches on f08.
- * 0: f00 |= 2, func_8002F9EC(rec, NULL), f158/f15C/f15E = 0x02000200/0x200/0x4210, f78, f44, f46, f48, f0C, f0D = 0, func_800322A8(rec, 0, 0), f08++, return.
- * 1: pos.x -= 5, fix x, y, z = pos x, y, z << 16, func_80053158(D_800C4C6C[2], rec), then as 2: func_80032488(rec). */
-void func_8010130C(ObjHdr *h) {
-    StgRec *obj = (StgRec *)h;
-    StgMove *r = (StgMove *)obj;
+/* Snapshots the previous transform and initializes the actor on entry.
+ * Moves five units along negative X in state one and steps its animation. */
+void St17_step_actor_negative_x(ObjHdr *header) {
+    StgRec *actor = (StgRec *)header;
+    StgMove *motion = (StgMove *)actor;
 
-    r->pos2 = r->pos;
-    r->fix2 = r->fix;
-    r->rot2 = r->rot;
-    switch (obj->f08) {
+    motion->pos2 = motion->pos;
+    motion->fix2 = motion->fix;
+    motion->rot2 = motion->rot;
+    switch (actor->f08) {
     case 0:
-        obj->f00 |= 2;
-        func_8002F9EC((u8 *)obj, NULL);
-        obj->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* the word store, then f15E on top: both stay for the match */
-        obj->f15E = 0x4210;
-        obj->f78 = 0;
-        obj->f44 = 0;
-        obj->f46 = 0;
-        obj->f48 = 0;
-        obj->f0C = 0;
-        obj->f0D = 0;
-        func_800322A8((u8 *)obj, 0, 0);
-        obj->f08++;
+        actor->f00 |= 2;
+        func_8002F9EC((u8 *)actor, NULL);
+        actor->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR(actor, 0x200, 0); /* the word store, then f15E on top: both stay for the match */
+        actor->f15E = 0x4210;
+        actor->f78 = 0;
+        actor->f44 = 0;
+        actor->f46 = 0;
+        actor->f48 = 0;
+        actor->f0C = 0;
+        actor->f0D = 0;
+        func_800322A8((u8 *)actor, 0, 0);
+        actor->f08++;
         return;
     case 1:
-        r->pos.x -= 5;
-        r->fix.x = (u32)(u16)r->pos.x << 16;
-        r->fix.y = (u32)(s32)r->pos.y << 16;
-        r->fix.z = (u32)(s32)r->pos.z << 16;
-        func_80053158(PS1_P(u8, D_800C4C6C[2]), (u8 *)obj);
+        motion->pos.x -= 5;
+        motion->fix.x = (u32)(u16)motion->pos.x << 16;
+        motion->fix.y = (u32)(s32)motion->pos.y << 16;
+        motion->fix.z = (u32)(s32)motion->pos.z << 16;
+        func_80053158(PS1_P(u8, D_800C4C6C[2]), (u8 *)actor);
         /* fallthrough */
     case 2:
-        func_80032488(obj);
+        func_80032488(actor);
         return;
     }
 }
