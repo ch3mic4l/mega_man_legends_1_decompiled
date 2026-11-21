@@ -8,6 +8,7 @@
 #include "memmap.h"
 #include "objhdr.h"
 #include "plwork.h"
+#include "ps1ops.h"
 #include "ps1ptr.h"
 #include "psyq/libgpu.h"
 #include "scene.h"
@@ -99,14 +100,14 @@ void func_8001B314(void);
 void func_80016D0C(u8 *arg0);
 extern u16 D_800C0C2A;
 
-/* The main loop: sets scratchpad byte 1 to 2 and zeroes the first word of D_800C1B10 (the state and
- * step bytes), then forever calls the handler D_80082114[state] with the record, followed by
- * func_80031AA4, Game_update_play_time, Game_check_soft_reset and func_80012E98(1). */
-void func_800155A4(void) {
+/* The title's new game, continue and stage-toggle paths schedule this task.
+ * Clears the initial state and step, then dispatches the active game state,
+ * updates play time, checks soft reset and yields each iteration. */
+void Game_run_main_task(void) {
     GameRec *state = &D_800C1B10;
 
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
-    *(s32 *)state = 0; /* the state byte is the low byte of a word */
+    PS1_SET_BYTE_QUAD(state->state, state->sub, state->pad2[0], state->pad2[1], 0, 0, 0, 0);
     while (1) {
         PS1_FN(StateCall, D_80082114[state->state])(state);
         func_80031AA4();

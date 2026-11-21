@@ -599,6 +599,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x800155A4` | `Game_run_main_task` (was `func_800155A4`) | func | `Title_toggle_stage`, `Title_menu_step` and `Title_continue_step` pass the callback to the task scheduler. It dispatches `D_80082114` and yields between iterations. |
 | `main 0x800179FC` | `Fade_build_darkened_palettes` (was `func_800179FC`) | func | The linked fade paths call at `0x8001E448` and `0x8001F548`. Copies two 128-colour runs into the darkened half of the palette image with level-dependent channel subtraction. |
 | `main 0x800392CC` | `Camera_step_behind_player` (was `func_800392CC`) | func | Behaviour: `Camera_scene_step` calls at `0x800388F0` while hold is set. Aims behind the player, interpolating the button-selected distance and applying the current shake. |
 | `main 0x80037C50` | `Stage_idx_push_break_cell` (was `func_80037C50`) | func | Linked call 0x800377F0 from `Stage_idx_damage`. The routine packs the record's relative cell coordinates into the stack read by the per-frame drain. |

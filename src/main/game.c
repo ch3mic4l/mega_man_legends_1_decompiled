@@ -865,7 +865,7 @@ void Boot_idle_task_state(TaskStateRec *unused) {
 }
 
 extern s8 Game_stage[], D_800C1B61[], D_800C1B62[], D_800C1B63[], D_800C1B92[];
-void func_800155A4(void);
+void Game_run_main_task(void);
 
 extern u32 Title_state_handlers[];     /* per state: PS1 code address of its handler */
 extern s32 D_80098AB4[];     /* incomplete arrays: the original addresses these two absolutely (lui), as scalars this -G32 file goes gp-relative */
@@ -935,7 +935,7 @@ void Title_toggle_stage(u8 *task) {
         D_800C1B61[0] = 0;
     }
     D_800C1B92[0] = -0x80;
-    func_80012F78(func_800155A4);
+    func_80012F78(Game_run_main_task);
 }
 
 extern s32 D_80098810[]; /* nonzero: skip DrawOTag */
@@ -1066,7 +1066,7 @@ void Title_menu_tabs_draw(s32 tab);
  * (u16 at +4) to 0x384, step 2 runs the shared updates, step 3 is the menu itself: Up and Down (0x10, 0x40) move the cursor (four entries, the
  * last only when the u16 at Game_work+0x18 is set), Left and Right (0x80, 0x20) at the cursor 3 step the byte at Game_work+0x5B between 0 or 1
  * and 2 (0 is allowed only when the u16 at +0x1A is set), and a confirm press (0x4008) acts on the cursor: 0 goes to step 2 of this object,
- * 1 and 2 switch the object to kinds 5 and 6, 3 steps the byte at +0x5B once more; 0x1000 returns to kind 2 step 1. Step 5 leaves for func_800155A4.
+ * 1 and 2 switch the object to kinds 5 and 6, 3 steps the byte at +0x5B once more; 0x1000 returns to kind 2 step 1. Step 5 leaves for Game_run_main_task.
  * MATCHING (m7-swfix17; was FUNCTIONAL): the C was already instruction for instruction the asm with the []-declared externs, the form
  * docs/compiler.md ("Extern redeclaration") prescribes for objects reached by absolute address; it was kept FUNCTIONAL for that declaration
  * and its jump table. The table is the object's .rodata (make check byte-identical); the declarations it used from the other NON_MATCHING
@@ -1181,7 +1181,7 @@ void Title_menu_step(u8 *obj) {
         Title_menu_tabs_draw((s8)obj[0xC]); /* PS1-layout */
         Moji_work_stop_all();
         D_800C1B92[0] = 0;
-        func_80012F78(func_800155A4);
+        func_80012F78(Game_run_main_task);
         break;
     }
 }
@@ -1193,7 +1193,7 @@ void Title_menu_step(u8 *obj) {
  * starts fade 1 (func_80017C30) and steps on; step 1 runs Moji_work_stop_all, sets the hold timer to 0x384 and steps on; step 2 clears the pad edge
  * and state words, opens the card screens (func_800665FC(0), the load screen's state machine), runs the shared update Title_update_scene_frame and steps
  * on once the fade is done (Title_advance_step_after_fade); step 3 steps the card screens until they are done (the step byte moves by what func_800665FC
- * returns); step 4 calls func_80017C30(0x16) and leaves for func_800155A4 when D_800C1B92 is 1, otherwise starts fade 9 and goes back to kind 4
+ * returns); step 4 calls func_80017C30(0x16) and leaves for Game_run_main_task when D_800C1B92 is 1, otherwise starts fade 9 and goes back to kind 4
  * step 0. Every call ends in Menu_draw_backdrop. */
 s32 func_800665FC(s32 arg0);
 
@@ -1228,7 +1228,7 @@ void Title_continue_step(u8 *task) {
         if (D_800C1B92[0] == 1) {
             func_80017C30(0x16);
             Menu_draw_backdrop();
-            func_80012F78(func_800155A4);
+            func_80012F78(Game_run_main_task);
         } else {
             func_80017C30(9);
             Title_update_scene_frame();
