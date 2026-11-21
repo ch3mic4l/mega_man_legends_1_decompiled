@@ -1368,12 +1368,12 @@ void Stg_ground_obj_init(StgRec *rec) {
 }
 
 s32 func_800302E4(u8 *, u8 *);
-/* When f03 is nonzero and func_800302E4 between pos and the point saved at +0x398 is 0xB or more: f08 = 6, f09 = 0. Otherwise Stg_enemy_hit_step
+/* When f03 is nonzero and func_800302E4 between pos and the point saved at +0x398 is 0xB or more: f08 = 6, f09 = 0. Otherwise func_8010FB10
  * decides: a negative result gives f08 = 5, a positive one f08 = 2 and fAC = 0, both with f09 = 0. With a zero result and sub-record flag
  * 0x20 set, it adds func_80031BEC(own pos, player pos, f56, 0x34) to f56 (mod 0x1000) and, when fA7 is negative, clears fAC and increments
  * f08. */
 /* D7 R2 (user 2026-11-11): the asm forms &rec->sub at entry (addiu s1, s0, 0x348) and keeps it in s1 across func_800302E4 /
- * Stg_enemy_hit_step for its one read (the flags test); sub is a real member's own type, set at its declaration. */
+ * func_8010FB10 for its one read (the flags test); sub is a real member's own type, set at its declaration. */
 /* FAKEMATCH(D7): the real member &rec->sub is formed before func_800302E4 and read once (flags) after two calls; D7 R2 covers exactly one call (D7, refused 2026-11-02; R2 scope 2026-11-11 11:25) */
 void func_8010EB74(StgRec *rec) {
     StgSub *sub = &rec->sub;
@@ -1384,7 +1384,7 @@ void func_8010EB74(StgRec *rec) {
         rec->f09 = 0;
         return;
     }
-    verdict = Stg_enemy_hit_step(rec);
+    verdict = func_8010FB10(rec);
     if (verdict != 0) {
         if (verdict < 0) {
             rec->f08 = 5;
@@ -1407,11 +1407,11 @@ void func_8010EB74(StgRec *rec) {
     }
 }
 
-/* Calls Stg_enemy_hit_step(obj) (read as an s8): when negative, sets f08 = 5, f09 = 0 and returns.
+/* Calls func_8010FB10(obj) (read as an s8): when negative, sets f08 = 5, f09 = 0 and returns.
  * Otherwise calls D_80131EB8[f09](obj), then decrements sub.f4 and f350, each only when
  * nonzero. */
 void func_8010EC5C(StgRec *obj) {
-    if ((s8)Stg_enemy_hit_step(obj) < 0) {
+    if ((s8)func_8010FB10(obj) < 0) {
         obj->f08 = 5;
         obj->f09 = 0;
         return;
@@ -1541,7 +1541,7 @@ void func_8010EFB8(StgRec *obj) {
 
 /* Calls func_8010FC90(rec) (an s8). When the result is negative it sets f08 = 4, f09 = 0, fAC =
  * 9, sub.f4 = 0, clears mask 0x02 of sub.flags and returns. When the result is 0 and
- * Stg_enemy_hit_step(rec) (an s8) is negative it sets f08 = 5, f09 = 0 and returns. In every other
+ * func_8010FB10(rec) (an s8) is negative it sets f08 = 5, f09 = 0 and returns. In every other
  * case it calls D_80131ED0[f09](rec). */
 void func_8010EFFC(StgRec *rec) {
     s32 step_result;
@@ -1556,7 +1556,7 @@ void func_8010EFFC(StgRec *rec) {
             rec->sub.flags = rec->sub.flags & 0xFFFD;
             return;
         }
-    } else if ((s8)Stg_enemy_hit_step(rec) < 0) { /* Removing the signed-byte conversion gives 7 differing lines (168 to 164 B). */
+    } else if ((s8)func_8010FB10(rec) < 0) { /* Removing the signed-byte conversion gives 7 differing lines (168 to 164 B). */
         rec->f08 = 5;
         rec->f09 = 0;
         return;
@@ -1610,7 +1610,7 @@ void func_8010F148(StgRec *r) {
     s16 sp; /* s16: as s32 22 lines differ */
     s16 n; /* s16: as s32 10 lines differ, 256 vs 248 B */
 
-    if (!((s32)((u32)Stg_enemy_hit_step(r) << 0x18) < 0)) {
+    if (!((s32)((u32)func_8010FB10(r) << 0x18) < 0)) {
         n = r->sub.f4 + 1;
         sp = -(n < 0x1B) & 3;
         r->sub.f4 = n;
@@ -1774,7 +1774,7 @@ void Stg_push_step(StgRec *obj) {
 /* When f03 is nonzero: calls func_8001A050(0xA3, &pos) once for each of the words at +0x368 and
  * +0x378 that has any of mask 0x38000000 set. When f03 is 0: func_8010FC90 (an s8) negative sets
  * f08 = 4, f09 = 0, fAC = 9, sub.f4 = 0, clears mask 0x02 of sub.flags and returns;
- * func_8010FC90 equal to 0 with Stg_enemy_hit_step (an s8) negative sets f08 = 5, f09 = 0 and
+ * func_8010FC90 equal to 0 with func_8010FB10 (an s8) negative sets f08 = 5, f09 = 0 and
  * returns. Every other path ends by calling D_80131EEC[f09](rec). */
 void func_8010F5C8(StgRec *rec) {
     s32 step_result;
@@ -1797,7 +1797,7 @@ void func_8010F5C8(StgRec *rec) {
                 rec->sub.flags = rec->sub.flags & 0xFFFD;
                 return;
             }
-        } else if ((s8)Stg_enemy_hit_step(rec) < 0) { /* Removing the signed-byte conversion gives 8 differing lines (260 to 256 B). */
+        } else if ((s8)func_8010FB10(rec) < 0) { /* Removing the signed-byte conversion gives 8 differing lines (260 to 256 B). */
             rec->f08 = 5;
             rec->f09 = 0;
             return;
@@ -1938,7 +1938,7 @@ void func_8010FADC(StgRec *obj) {
 extern u32 D_80098844;
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-s32 Stg_enemy_hit_step(StgRec *rec) {
+s32 func_8010FB10(StgRec *rec) {
     u8 *ext;
     u32 flags;
     u32 step;
@@ -1988,7 +1988,7 @@ s32 Stg_enemy_hit_step(StgRec *rec) {
     return ret;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_enemy_hit_step);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010FB10);
 #endif
 
 /* Returns an s8, 0 by default. Takes the word at +0x378, its low 24 bits as step and the byte at

@@ -827,7 +827,7 @@ void func_8010E688(StgRec *arg0);
 void func_8010EC5C(StgRec *arg0);
 void func_8010EFFC(StgRec *arg0);
 void func_8010F248(StgRec *arg0);
-s32 Stg_enemy_hit_step(StgRec *);
+s32 func_8010FB10(StgRec *);
 s8 func_8010FC90(StgRec *);
 void func_8010FFD8(ObjHdr *arg0);
 void func_8011057C(u8 *arg0);
