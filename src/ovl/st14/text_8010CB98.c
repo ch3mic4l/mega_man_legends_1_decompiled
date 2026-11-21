@@ -68,7 +68,7 @@ void func_80102EC4(StgRec *arg0);
 void func_801032A4(StgFx *arg0);
 void func_801032E0(StgFx *arg0);
 extern u32 D_80115544[];
-void func_8010343C(StgFx *h);
+void Stg_player_contact_state_run(StgFx *h);
 void func_801035DC(StgRec *arg0);
 void func_801035E4(StgFx *h);
 void func_80103604(StgFx *arg0);
@@ -98,7 +98,7 @@ void func_8010A874(StgRec *arg0);
 void func_8010ADEC(StgRec *arg0);
 void func_8010B450(StgRec *arg0);
 extern u32 D_80115BD4[];
-void func_8010B6D8(ObjHdr *arg0);
+void Stg_actor_run(ObjHdr *arg0);
 extern u32 D_80115C10[];
 void func_8010C02C(StgRec *arg0);
 void func_8010C39C(StgRec *);
@@ -2164,12 +2164,12 @@ typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
 PS1_LAYOUT(StgBlk52, 0x34);
 s32 func_8004B414(u8 *);
 extern s8 Game_stage[];
-void func_801108F8(StgRec *, StgFx *);
+void Stg_fill_position_effect_19(StgRec *, StgFx *);
 /* ret = 0; hit = func_8004B414(rec). When hit != 0: when hit has mask 0x1000: if |f46| <= 0xA00,
  * ret = 1 and f44, f46, f48, f4C, f4E, f50 = 0; else f46 = |f46 * 0xA0| >> 8 (unsigned shift)
  * and f44, f48 are halved (>> 1). Then, when Game_stage[0] == STAGE_LAKE_JYUN and pos.y == -1:
  * func_80031930(rec), func_8001A050(0x102, &pos), fx = func_80031618(), and when fx is not NULL
- * the 0x34 bytes at +0x88 are copied to fx + 0x14; func_801108F8(rec, fx) is called whether or
+ * the 0x34 bytes at +0x88 are copied to fx + 0x14; Stg_fill_position_effect_19(rec, fx) is called whether or
  * not fx is NULL. Otherwise: func_8001A050(0xB3, &pos), fx = func_80031618(), and when fx is
  * not NULL: kind = 1, f2 = 0x83, f3 = 0 and the same 0x34-byte copy. When hit has no mask 0x1000:
  * func_8001A050(0xB3, &pos) unless Game_stage[0] == STAGE_LAKE_JYUN and pos.y == -1; then fx =
@@ -2209,7 +2209,7 @@ s32 func_80110510(StgRec *rec) {
                 if (fx != 0) {
                     *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)rec + 0x88); /* PS1-layout */
                 }
-                func_801108F8(rec, fx);
+                Stg_fill_position_effect_19(rec, fx);
             } else {
                 func_8001A050(0xB3, &rec->pos);
                 fx = (StgFx *)func_80031618();
@@ -2278,8 +2278,9 @@ void func_801108A0(StgRec *rec, StgFx *effect) {
     effect->f38 = rec->pos;
 }
 
-/* fx: kind = 1, f2 = 0x19, f3 = 0, f38 = rec pos. */
-void func_801108F8(StgRec *rec, StgFx *effect) {
+/* Fills an effect record as kind 1, variant 0x19 at the record's position (shl_05's Stg_fill_position_effect_19).
+ * fx: kind = 1, f2 = 0x19, f3 = 0, f38 = rec pos. */
+void Stg_fill_position_effect_19(StgRec *rec, StgFx *effect) {
     effect->kind = 1;
     effect->f2 = 0x19;
     effect->f3 = 0;
@@ -3098,19 +3099,20 @@ void func_801123AC(StgRec *arg0) {
 
 extern u32 D_801161A8[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_801161A8 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80112428(ObjHdr *hdr) {
+/* The animation record's per-frame step: its state table holds Stg_anim_start (0) and Stg_anim_update (1).
+ * Runs the state handler of a stage record: calls the function that the table D_801161A8 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void Stg_anim_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_801161A8[obj->f08])(obj);
 }
 
 extern u32 D_80116098[]; /* the animation scripts' addresses, indexed by the script number */
 extern u8 D_800AD168[]; /* main's image-word table */
-s32 func_8011275C(StgAnim *a);
+s32 Stg_anim_advance(StgAnim *a);
 
 /* script = D_80116098[script number at +3]; entry = script = that address. entry_ticks = the
  * duration byte of that first entry, ticks_shown = 0, cur_image = D_800AD168 + (first entry's
- * little-endian frame index) * 2. When func_8011275C(rec) != 0: func_800319F4(rec). f08 = 1 either
+ * little-endian frame index) * 2. When Stg_anim_advance(rec) != 0: func_800319F4(rec). f08 = 1 either
  * way. */
 void Stg_anim_start(StgRec *rec) {
     StgAnimCmd *c;
@@ -3123,19 +3125,20 @@ void Stg_anim_start(StgRec *rec) {
     ((StgAnim *)rec)->ticks_shown = 0;
     c = PS1_P(StgAnimCmd, ((StgAnim *)rec)->script);
     ((StgAnim *)rec)->cur_image = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
-    if (func_8011275C((StgAnim *)rec) != 0) {
+    if (Stg_anim_advance((StgAnim *)rec) != 0) {
         func_800319F4((u8 *)rec);
     }
     ((StgAnim *)rec)->f08 = 1;
 }
 
 void Stg_anim_palette_step(StgRec *);
-/* f0D += 1; when f0C < (s8)f0D and func_8011275C(rec) != 0: func_800319F4(rec). Then, always,
+/* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
+ * f0D += 1; when f0C < (s8)f0D and Stg_anim_advance(rec) != 0: func_800319F4(rec). Then, always,
  * Stg_anim_palette_step(rec). */
-void func_80112500(StgRec *rec) {
+void Stg_anim_update(StgRec *rec) {
     rec->f0D++;
     if (rec->f0C < (s8)rec->f0D) {
-        if (func_8011275C((StgAnim *)rec)) {
+        if (Stg_anim_advance((StgAnim *)rec)) {
             func_800319F4((u8 *)rec);
         }
     }
@@ -3202,12 +3205,13 @@ void Stg_anim_palette_step(StgRec *rec) {
     }
 }
 
-/* Steps the animation script (StgAnim view): c = the entry; prev_image = cur_image. When the
+/* Moves the animation record to its next command (called by Stg_anim_update); -1 when the list has ended.
+ * Steps the animation script (StgAnim view): c = the entry; prev_image = cur_image. When the
  * entry's ctl byte is >= 0: entry += 4. When ctl < 0 and != -1: entry = script + (ctl & 0x7F) * 4.
  * When ctl == -1 and entry_ticks == ticks_shown: return -1 with nothing else changed; when ctl ==
  * -1 otherwise the same entry is reloaded. Then entry_ticks = the new entry's duration byte,
  * ticks_shown = 0, cur_image = D_800AD168 + (frame index lo + (hi << 8)) * 2; returns 0. */
-s32 func_8011275C(StgAnim *a) {
+s32 Stg_anim_advance(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
     c = PS1_P(StgAnimCmd, a->entry);
@@ -3227,7 +3231,7 @@ s32 func_8011275C(StgAnim *a) {
     c = PS1_P(StgAnimCmd, a->entry);
     a->entry_ticks = c->dur;
     a->ticks_shown = 0;
-    a->cur_image = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
+    a->cur_image = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
     return 0;
 }
 

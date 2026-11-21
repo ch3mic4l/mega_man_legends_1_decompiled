@@ -2,7 +2,7 @@
  * table (written from the asm's description, no bytes read from the disc or the EXE). */
 /* Equivalence test of the FUNCTIONAL `Stage_trigger_test` (src/main/game_800485E4.c): the actor record's trigger test. Its callees run for real: Map_trigger_lookup
  * (the trigger lookup, tested by Map_trigger_lookup.c), func_80051970 (the gate), func_800519E4, Stage_trigger_request_scene, func_80063BC8, Sce_flag_test/DA8C (the scene flags),
- * func_8001DDE4, func_8001F6C4 with Cd_enqueue_7_file/Cd_enqueue_7, func_8002EE90 (on live pools, with func_8002F3A8) and the libgte HLE. The expectation comes from the
+ * func_8001DDE4, func_8001F6C4 with Cd_enqueue_7_file/Cd_enqueue_7, func_8002EE90 (on live pools, with Pool_apply_hold_flags) and the libgte HLE. The expectation comes from the
  * original asm of Stage_trigger_test and its small callees (their .s files in the matching build's split), read instruction by instruction, record R:
  *
  *   - Map_trigger_lookup(R, word R+0x78, &hit) returns 0: the result is 0. Else, when the high nibble of byte R+1 is clear the gate argument is R and a nonzero
@@ -52,7 +52,7 @@
  * D_800B521E, Game_stage (0xE or not), the three tables the call group reads, the sound file tables. Compared after the call: the result, the request record
  * D_800C3558 (0x1A bytes), the 0x10 bytes at 0x800987B0, the 0x100 flag bytes, D_800C1C84 and D_800C1C8A, the 0x200 bytes of the record, the first two request queue
  * records and the tail, 0x100 bytes of D_800C4C48; the scene and the entry list are only read.
- * The pools: func_8002EE90(0x56, 5) runs on live records (the table above `m_pool_call`, read from the asm of func_8002EE90 and func_8002F3A8: the five masks
+ * The pools: func_8002EE90(0x56, 5) runs on live records (the table above `m_pool_call`, read from the asm of func_8002EE90 and Pool_apply_hold_flags: the five masks
  * 0x2/0x4/0x10/0x40 selected, 0x1/0x8/0x20/0x80/0x100 not, flags 5 = toggle bits 0 and 1 of byte +6); every region and occupancy word is compared after the call.
  * Not observed: the quadrant `q` division by 1024 for the angles the generator draws only, and whether the stage path reaches the rarely taken types (0x10, 0x50,
  * 0x52, 0x53, 0x54, 0x56, 0x60, 0x61..0x64) is not measured here.

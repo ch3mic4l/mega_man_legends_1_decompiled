@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of symbols and field values derived by hand from the asm. */
-/* Equivalence test of `func_80048A40` (MATCHING since m7-swfix23; src/main/game_800485E4.c; m7-card-t9zo): phase 2 of the door transition, `void func_80048A40(u8 *rec)`. The expectation comes from the
- * original asm (func_80048A40.s of the matching build's split), read instruction by instruction:
+/* Equivalence test of `Scene_door_phase2` (MATCHING since m7-swfix23; src/main/game_800485E4.c; m7-card-t9zo): phase 2 of the door transition, `void Scene_door_phase2(u8 *rec)`. The expectation comes from the
+ * original asm (Scene_door_phase2.s of the matching build's split), read instruction by instruction:
  *
  *   - the argument is kept (s0); func_80042314 is called with the player record, the address of D_800B51B0 (the first call, before any store);
  *   - the WORD at D_800B51B8 (the record's bytes +8..+0xB) is set to 0 (one word store), the byte D_800A395C is set to 1;
@@ -23,7 +23,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_80048A40(u8 *rec);
+void Scene_door_phase2(u8 *rec);
 
 #define PLAYER 0x000B51B0u /* D_800B51B0 */
 #define WORD 0x000B51B8u   /* D_800B51B8: the record's bytes +8..+0xB */
@@ -172,7 +172,7 @@ static int one_case(const char *what, u32 recoff) {
     got.n = 0;
     cur_rec = recoff;
     ft_gen_hook = hook;
-    func_80048A40(ps1ram + recoff);
+    Scene_door_phase2(ps1ram + recoff);
     ft_gen_hook = NULL;
     memcpy(want, base, PS1_RAM_SIZE);
     model(want, recoff, &want_log, F_NONE);
@@ -180,7 +180,7 @@ static int one_case(const char *what, u32 recoff) {
     if (!ok) {
         u32 k;
 
-        fprintf(stderr, "func_80048A40(%s): rec 0x%X, calls %d (want %d)\n", what, (unsigned)recoff, got.n, want_log.n);
+        fprintf(stderr, "Scene_door_phase2(%s): rec 0x%X, calls %d (want %d)\n", what, (unsigned)recoff, got.n, want_log.n);
         for (k = 0; k < PS1_RAM_SIZE; k++) {
             if (ps1ram[k] != want[k]) {
                 fprintf(stderr, "  RAM byte 0x%X: got 0x%02X want 0x%02X\n", (unsigned)k, ps1ram[k], want[k]);
@@ -206,7 +206,7 @@ static u32 rng(void) { /* xorshift32, a fixed seed */
     return rng_state;
 }
 
-void functest_func_80048A40(void) {
+void functest_Scene_door_phase2(void) {
     static u8 saved[PS1_RAM_SIZE];
     static const u8 BV[] = {0, 1, 2, 0x7F, 0x80, 0xFF};
     static const u32 PLACES[] = {RECA, RECA + 1, WORD, WORD + 1, WORD + 3, WORD + 4, WORD - 1, BYTE, BYTE + 1, BYTE - 1, PLAYER, 0x00000010u, 0x001FFFF0u};
@@ -226,7 +226,7 @@ void functest_func_80048A40(void) {
     got.n = 0;
     cur_rec = RECA;
     ft_gen_hook = hook;
-    func_80048A40(ps1ram + RECA);
+    Scene_door_phase2(ps1ram + RECA);
     ft_gen_hook = NULL;
     memcpy(want, base, PS1_RAM_SIZE);
     put32(want + WORD, 0);
@@ -271,10 +271,10 @@ void functest_func_80048A40(void) {
     /* 4. every flawed model must be rejected at least once */
     for (f = F_NONE + 1; f < F_NFLAW; f++) {
         if (rejected[f] == 0) {
-            fprintf(stderr, "func_80048A40: the flawed model \"%s\" was never rejected\n", FLAW_NAME[f]);
+            fprintf(stderr, "Scene_door_phase2: the flawed model \"%s\" was never rejected\n", FLAW_NAME[f]);
         }
         FT_CHECK(rejected[f] > 0);
     }
     memcpy(ps1ram, saved, PS1_RAM_SIZE);
-    fprintf(stderr, "func_80048A40: %d cases\n", cases);
+    fprintf(stderr, "Scene_door_phase2: %d cases\n", cases);
 }

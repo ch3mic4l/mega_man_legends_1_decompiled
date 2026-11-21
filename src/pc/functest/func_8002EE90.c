@@ -3,14 +3,14 @@
 /* Equivalence test of the FUNCTIONAL `func_8002EE90` (src/main/game_8002D004.c): applies arg1 to the actor pools picked by the mask arg0. Title, stage and
  * boot rungs (called as func_8002EE90(0x56, 5), (0x56, 0x80), (0x200, 0x80), (2, 0x80), (0x3FE, 0x80)). Its callees run for real: func_80052528 (the holders'
  * reference clear, tested by func_80052528.c), func_80031824 / func_8003187C / func_800318D8 / func_80031930 / func_80031988 / func_800319F4 / func_80031A4C
- * (the pool frees, each with its own test), func_8002F3A8 (plain C). The expectation comes from the original asm of func_8002EE90 (func_8002EE90.s of the
+ * (the pool frees, each with its own test), Pool_apply_hold_flags (plain C). The expectation comes from the original asm of func_8002EE90 (func_8002EE90.s of the
  * matching build's split), read instruction by instruction:
  *
  *   - the prologue keeps s7 = mask (arg0) and s3 = flags (arg1); each pool block is entered when its bit of the mask is set; the blocks run in the order
  *     bit 0, 1, 2, 3, 4, 5, 6, 7, 8, 9; mask bits above 9 are not looked at;
  *   - a block of an occupancy-word pool (bits 0..3, 7, 8): s0 = the first record, s4 = the pool's in-use word loaded once before the loop, s1 = flags & 0x80;
  *     for s2 = 0..n-1 (n and the stride below) a record is live when the signed value (s4 << s2) is negative (bit 31 - s2: a variable shift, s2 < 32); a live
- *     record with s1 set is killed, with s1 clear it is passed to func_8002F3A8(rec, flags). The next record is s0 + stride at the bottom of the loop;
+ *     record with s1 set is killed, with s1 clear it is passed to Pool_apply_hold_flags(rec, flags). The next record is s0 + stride at the bottom of the loop;
  *
  *       bit  pool (first record)     n   stride  in-use word    kill
  *       0    D_800B51B0 (players)    2   0x5F4   D_8009888C     the word is loaded again, bit 0x80000000 >> s2 cleared and stored, record byte 0 = 0
@@ -21,13 +21,13 @@
  *       8    D_800BF118              32  0x50    D_800989CC     func_80052528(rec), func_80031A4C(rec)
  *
  *   - bit 4: D_8009CF88, 32 records of 0x10C, word D_800987CC: a record is live when the word's bit is set (signed test of s4 << s2) or, when it is not, when
- *     byte 0 & 3 is nonzero (lbu, andi 3); kill: func_80052528(rec), func_800318D8(rec); else func_8002F3A8(rec, flags);
+ *     byte 0 & 3 is nonzero (lbu, andi 3); kill: func_80052528(rec), func_800318D8(rec); else Pool_apply_hold_flags(rec, flags);
  *   - bits 5 and 6: the 64 records of 0x48 at D_800A3B40 as two groups of 32 (s5 walks D_80098838, one word per group, loaded at the start of each group; s1 runs
  *     on over the 64 records), live by the group's word bit; bit 5 takes the live records whose byte +2 is 0x80 or more (sltiu v0, v0, 0x80; skip when set),
- *     bit 6 those below 0x80 (skip when clear); kill: func_80031988(rec); else func_8002F3A8(rec, flags);
+ *     bit 6 those below 0x80 (skip when clear); kill: func_80031988(rec); else Pool_apply_hold_flags(rec, flags);
  *   - bit 9: the 11 title records of 0x38 at D_800BBA90 (no word): a record is live when byte 0 & 3 is nonzero; with flags & 0x80 byte 0 = 0; else, in this
  *     order, flags & 1: byte 0 ^= 1 (xori of the loaded byte, stored), flags & 4: byte 0 ^= 2, flags & 2: byte 0 |= 1, flags & 8: byte 0 |= 2 (each reloaded);
- *   - func_8002F3A8(rec, flags): the same four steps on byte +6;
+ *   - Pool_apply_hold_flags(rec, flags): the same four steps on byte +6;
  *   - the callees' effects, for the model and the literal rows: free(rec) (31824 / 3187C / 318D8 / 31930 / 319F4 / 31A4C): pending word = (pending | 0x80000000 >> k)
  *     & in-use word, k the record's index, and byte 0 = 0; func_80031988(rec): the same with the pending word D_800988C8[g] and in-use word D_80098838[g] of the
  *     record's group g = index / 32, bit by index & 31; func_80052528(a): for the in-use records of the four pools players, D_8009F108, D_800C3580, D_8009CF88 (in
@@ -239,7 +239,7 @@ static void m_f3a8_at(Img *im, u32 byte_off, s32 flags) {
     }
 }
 
-/* func_8002F3A8: the four steps on byte +6 */
+/* Pool_apply_hold_flags: the four steps on byte +6 */
 static void m_f3a8(Img *im, u32 rec, s32 flags) {
     m_f3a8_at(im, rec + 6, flags);
 }

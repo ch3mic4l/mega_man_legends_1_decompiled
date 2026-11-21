@@ -145,7 +145,7 @@ PC_FLAGS = ["-m64", "-std=gnu17", "-O2", "-g", "-DVERSION_PC", "-DNON_MATCHING",
 # libpcovl.a, in the normal and the sanitizer graph) are not compiled with it.
 # The call must also be an ordinary call to whatever the symbol becomes: -fipa-ra would keep a value in a register across a call of a local function that
 # "does not clobber" it (the weakened original), and the strong double clobbers it; -fipa-cp and -fipa-sra would specialise the callee's parameters;
-# -fipa-icf would fold two functions with the same body (Support_weapon_list_frame and Support_weapon_list_frame_2 of the SUPPORT overlay are both `func_801D9C74();`) into one, and a call of
+# -fipa-icf would fold two functions with the same body (Support_weapon_list_frame and Support_weapon_list_frame_2 of the SUPPORT overlay are both `Support_draw_weapon_list();`) into one, and a call of
 # the one would reach the other's double. Pure/const and modref analysis must also be off:
 # otherwise calls of empty native bodies (the stack-switch pair) disappear before objcopy weakens them.
 # -fipa-vrp would carry the callee's return range into the caller: gcc 15 knew func_800D90B0 (SHL_05) returns 0 or 1 and dropped the
@@ -162,7 +162,7 @@ FUNCTEST_DOUBLES = [
     ("src/main/game.c", "func_80012F78", "real"),
     ("src/main/game_80017618.c", "Cd_control_b_retry", "real"),
     ("src/main/game_80017618.c", "Cd_enqueue_4_id", "real"),
-    ("src/main/game_800426F8.c", "func_800435F8", "real"),
+    ("src/main/game_800426F8.c", "Weapon_kick_queue_contact", "real"),
 
     ("src/main/game_8003450C.c", "Nearobj_pick_screen_centre", "real"),
     ("src/main/game_8003450C.c", "Nearobj_pair_collide", "real"),
@@ -176,7 +176,7 @@ FUNCTEST_DOUBLES = [
                     ("src/main/game_800203A8.c", "Actor_draw_pool_50", "real"),
 
     ("src/main/game_800203A8.c", "Tile_split_quad", "real"),
-                    ("src/main/game_8002D004.c", "func_8002F884", "real"), ("src/main/game_8002D004.c", "func_8002F928", "real"), ("src/main/game_8002D004.c", "func_8002F998", "real"),
+                    ("src/main/game_8002D004.c", "Pool_shift_dual_positions", "real"), ("src/main/game_8002D004.c", "Pool_shift_selected_position", "real"), ("src/main/game_8002D004.c", "Pool_shift_short_position", "real"),
                     # Sound-command fixture: observe both same-object callees, forward when inactive.
                     ("src/main/game_80017618.c", "Sound_voice_can_start", "real"),
                     ("src/main/game_80017618.c", "Sound_voice_start", "real"),
@@ -334,7 +334,7 @@ FUNCTEST_GEN_WRAPS = ["func_80033500", "func_800177CC", "func_8005D7C0", "Stage_
                       "Cd_is_busy",
                       # Support_roll_enhance_weapon's test (src/pc/functest/support_Support_roll_enhance_weapon.c): two more asm routines of the overlay and four routines of main
                       "func_8005C24C", "func_80053AA4", "Game_zenny_add", "func_80037594",
-                      # func_80048A40's test (src/pc/functest/func_80048A40.c): the camera set-up func_80039820 (func_80042314 and func_8001DCD0 are above)
+                      # Scene_door_phase2's test (src/pc/functest/Scene_door_phase2.c): the camera set-up func_80039820 (func_80042314 and func_8001DCD0 are above)
                       "func_80039820",
                       # Support_roll_enhance_choice's test (src/pc/functest/support_Support_roll_enhance_choice.c): the price setter and the Zenny test of main (C), and func_80053AA4 and the text starter from above
                       "func_8005C224", "func_8004327C",
@@ -362,7 +362,7 @@ FUNCTEST_GEN_WRAPS = ["func_80033500", "func_800177CC", "func_8005D7C0", "Stage_
                       "func_80036A88", "func_8001D878",
                       # st05 func_8011E92C's test (src/pc/functest/st05_func_8011E92C.c): the sound-effect starter and the effect-id lookup (ft_hook_anim; rand, func_800322A8 and func_80032488 are above)
                       "func_8002D320", "func_8002D404",
-                      # func_801D9C74's test (src/pc/functest/support_func_801D9C74.c): the line draw (C since m7-card-t9x: a FUNCTEST_OVL_DOUBLES entry, FTG_D), the model draw and the library's ScaleMatrix and RotMatrixY (wrappers written by hand in wraps.c: they return the matrix)
+                      # Support_draw_weapon_list's test (src/pc/functest/support_Support_draw_weapon_list.c): the line draw (C since m7-card-t9x: a FUNCTEST_OVL_DOUBLES entry, FTG_D), the model draw and the library's ScaleMatrix and RotMatrixY (wrappers written by hand in wraps.c: they return the matrix)
                       "Model_draw_placed", "ScaleMatrix", "RotMatrixY",
                       # RotMatrixZ uses the shared hook in wraps.c; st02's ground wrapper forwards while inactive.
                       "RotMatrixZ", "func_8002CA10",
@@ -438,7 +438,7 @@ FUNCTEST_FX_WRAPS = ["func_80031598", "Weapon_dispatch_normal", "Weapon_dispatch
 # src/pc/functest/wraps.c holds the strong `<id>__<name>` (FTG_D) that calls the generic hook or the production function
 # st05_func_8012114C.c: retain its next-cell recording double after the callee becomes C (st05, and since m7-lastasm3 st06 and st08 for the two copies).
 # st05_func_80113E6C.c: paired actor helpers; st05_func_80125880.c: hit/spin helpers.
-FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_animation", "func_80103080", "func_80102CCC", "Stg_step_scheduled_actor", "Stg_step_scheduled_actor_alt", "Stg_reset_byte_scripts", "Stg_step_byte_scripts"]), ("st02", ["func_801002C8", "func_80104448", "Stg_scene_init_script", "func_80101C80", "func_8010032C"]), ("st06", ["Stg_near_move_speed", "Stg_near_walk_anim", "func_8010BC10", "Stg_cell_select_next", "func_8010338C", "func_801033F8", "func_80116AD4",
+FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_animation", "func_80103080", "func_80102CCC", "Stg_step_scheduled_actor", "Stg_step_scheduled_actor_alt", "Stg_reset_byte_scripts", "Stg_step_byte_scripts"]), ("st02", ["func_801002C8", "func_80104448", "Stg_scene_init_script", "func_80101C80", "Stg_draw_color_overlay"]), ("st06", ["Stg_near_move_speed", "Stg_near_walk_anim", "func_8010BC10", "Stg_cell_select_next", "func_8010338C", "func_801033F8", "func_80116AD4",
                                     "func_80105C3C",
                                     "func_80105CE0",
                                     "func_80116A8C",
@@ -493,7 +493,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                         ("shl_06", ["Shl06_spawn_impact", "Shl06_register_collision", "Shl06_copy_shot", "Shl06_launch_shot"]),
                         ("shl_04", ["func_800D8ADC", "Shl04_update_follow_matrix", "Shl04_register_follow_collision"]),
                         ("shl_0b", ["Shl_update_effect_contact", "Shl_spawn_ending_effect"]),
-                        ("shl_0d", ["Shl_test_player_effect_end", "Shl_probe_beam_path", "Shl_test_beam_contact", "Shl_update_beam_transform", "func_800D8D08"]),
+                        ("shl_0d", ["Shl_test_player_effect_end", "Shl_probe_beam_path", "Shl_test_beam_contact", "Shl_update_beam_transform", "Shl_append_beam_segments"]),
                         ("st12", ["func_801070D0", "func_801075FC",
                                   "Stg_near_actor_step"]),
                         # st03_func_8010885C.c (st06, st0c, st1a, st1b copies): each copy's speed/walk/idle helpers, recorded in call order (st06/st0c/st1a/st1b tuples).
@@ -590,7 +590,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "func_80101E90",
                                   "Stg_near_actor_step"]), ("st10", ["func_80107364", "func_801020E0",
                                   "Stg_actor_shadow_step",
-                                  "func_80104EC4"]), ("st11", ["func_80100284", "func_80105F7C", "func_8010139C", "Stg_near_move_speed", "func_80103EBC", "Stg_near_walk_anim", "func_80107DBC", "Stg_near_obj_register",
+                                  "func_80104EC4"]), ("st11", ["func_80100284", "func_80105F7C", "func_8010139C", "Stg_near_move_speed", "func_80103EBC", "Stg_near_walk_anim", "Stg_shot_fx_spawn", "Stg_near_obj_register",
                                   "func_801007CC",
                                   "Stg_near_actor_step"]),
                         ("st17", ["func_8010ECD4", "func_8010EE0C", "func_8010EFC8", "func_8010971C", "func_80109744", "func_8010976C",
@@ -623,7 +623,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                         # tails of st0d, st0f, st14, st15, st16, st17 and st1d are in their overlays' tuples above
                         ("st1c", ["func_801001D0"]), ("st18", ["func_801001D8"]), ("st1e", ["func_8010028C"]),
                         # the SUPPORT screen's draw and its camera interpolation, called by the step functions in their own overlay (Support_roll_talk_step's test: src/pc/functest/support_Support_roll_talk_step.c)
-                        ("support", ["Support_draw_frame", "Support_interpolate_view", "Support_roll_menu_talk", "Support_roll_weapons_menu", "Support_roll_item_menu", "Support_roll_car_menu", "Support_data_save_step", "Support_weapon_list_frame", "Support_weapon_list_frame_2", "Support_build_weapon_list", "func_801DA7DC", "Support_roll_change_weapon_cursor", "Support_roll_enhance_weapon_cursor", "Support_roll_enhance_choice"]),
+                        ("support", ["Support_draw_frame", "Support_interpolate_view", "Support_roll_menu_talk", "Support_roll_weapons_menu", "Support_roll_item_menu", "Support_roll_car_menu", "Support_data_save_step", "Support_weapon_list_frame", "Support_weapon_list_frame_2", "Support_build_weapon_list", "Support_draw_weapon_gauge", "Support_roll_change_weapon_cursor", "Support_roll_enhance_weapon_cursor", "Support_roll_enhance_choice"]),
                         ("shl_0a", ["Shl_spawn_shell_burst",
                                     "Shl_update_shell_contact"]),
                         ("st1c", ["Stg_near_actor_step"])]

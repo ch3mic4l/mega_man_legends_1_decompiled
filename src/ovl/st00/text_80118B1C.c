@@ -56,7 +56,7 @@ extern u8 D_8011CA94[], D_8011CA95[]; /* byte pairs: the u/v base of the six rou
 u8 *Model_table_entry(u32, u32);
 extern u32 D_8011D10C[]; /* the second animation script table (Stg_anim_start) */
 void func_800319F4(u8 *arg0);
-s32 func_80119B34(StgAnim *);
+s32 Stg_anim_advance(StgAnim *);
 void Stg_anim_palette_step(StgAnim *);
 extern u16 D_8011D178[], D_8011D17A[], D_8011D17C[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
 extern u8 D_800AD168[]; /* main's image-word table */
@@ -135,7 +135,7 @@ void Stg_entry_setup(void);
 void St00_start_transition_from_event(void);
 /* A semi-transparent full-screen tile (320 x 240 at 0,0, colour r, g, b) and a draw-mode packet (texture page t), both taken from
  * the primitive buffer (the pointer in scratchpad 0x70, 0x28 bytes for each) and put at the head of the display buffer's ordering table. */
-void func_80100614(u8 r, u8 g, u8 b, u16 t);
+void Stg_draw_color_overlay(u8 r, u8 g, u8 b, u16 t);
 void func_80100738(TitleCtl *c);
 void func_801007F0(TitleCtl *c);
 void func_8010086C(TitleCtl *c);
@@ -366,10 +366,10 @@ void func_80110164(StgRec *, StgFx *);
 void func_8010F674(StgRec *rec);
 typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
 PS1_LAYOUT(StgBlk52, 0x34);
-void func_801101BC(StgRec *, StgFx *);
+void Stg_fill_position_effect_19(StgRec *, StgFx *);
 /* The hit handler of the record: func_8004B414's hit mask (0: nothing happens). With mask bit 0x1000 (a bounce) a vertical speed +0x46 within
  * +-0xA00 stops the record (the six speed halfwords cleared, returns 1), else +0x46 becomes |v * 0xA0| >> 8 and +0x44/+0x48 are halved. The hit
- * effect: in stage 0xB with the height +0x16 = -1 (bounce only) func_80031930, sound 0x102 and the effect func_801101BC (given func_80031618's
+ * effect: in stage 0xB with the height +0x16 = -1 (bounce only) func_80031930, sound 0x102 and the effect Stg_fill_position_effect_19 (given func_80031618's
  * record even when it is 0); else sound 0xB3 (not for the other mask in that stage case) and an effect record (kind 1, 0x83) that takes the 0x34
  * bytes at +0x88. func_8004AC8C gets the speeds and the mask. */
 s32 func_8010FDD4(StgRec *rec);
@@ -377,7 +377,6 @@ s32 func_8010FDD4(StgRec *rec);
  * fixed-point position +0x1C/+0x20/+0x24 moves by them << 8. The three halfword self-stores of the position (+0x14..+0x18) are in the original's code. */
 void Stg_integrate_clamped_velocity(StgRec *rec);
 void func_80110164(StgRec *rec, StgFx *fx);
-void func_801101BC(StgRec *rec, StgFx *fx);
 void func_80110834(StgRec *rec);
 extern u32 D_8011C88C[];
 void func_801116DC(ObjHdr *hdr);
@@ -1060,7 +1059,7 @@ void func_80119800(ObjHdr *h) {
     PS1_FN(StgAnimFn, D_8011D21C[a->f08])(a);
 }
 
-/* The sibling of func_801193D4 on the D_8011D10C scripts: set up the first frame, then func_80119B34, and func_800319F4 on a nonzero result. */
+/* The sibling of func_801193D4 on the D_8011D10C scripts: set up the first frame, then Stg_anim_advance, and func_800319F4 on a nonzero result. */
 void Stg_anim_start(StgAnim *a) {
     StgAnimCmd *c;
 
@@ -1068,17 +1067,18 @@ void Stg_anim_start(StgAnim *a) {
     a->entry_ticks = PS1_P(StgAnimCmd, a->entry)->dur;
     a->ticks_shown = 0;
     c = PS1_P(StgAnimCmd, a->script);
-    a->cur_image = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
-    if (func_80119B34(a) != 0) {
+    a->cur_image = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
+    if (Stg_anim_advance(a) != 0) {
         func_800319F4((u8 *)a);
     }
     a->f08 = 1;
 }
 
-/* The sibling of func_80119518 on the D_8011D10C scripts: advance the tick, step the script when it is used up, then Stg_anim_palette_step. */
-void func_801198D8(StgAnim *a) {
+/* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
+ * The sibling of func_80119518 on the D_8011D10C scripts: advance the tick, step the script when it is used up, then Stg_anim_palette_step. */
+void Stg_anim_update(StgAnim *a) {
     a->ticks_shown++;
-    if (a->entry_ticks < a->ticks_shown && func_80119B34(a) != 0) {
+    if (a->entry_ticks < a->ticks_shown && Stg_anim_advance(a) != 0) {
         func_800319F4((u8 *)a);
     }
     Stg_anim_palette_step(a);
@@ -1118,8 +1118,9 @@ void Stg_anim_palette_step(StgAnim *a) {
     }
 }
 
-/* The sibling of func_8011974C: step to the next script entry (a negative ctl byte: -1 ends at entry_ticks == ticks_shown, else back to script + 4 * (ctl & 0x7F)). */
-s32 func_80119B34(StgAnim *a) {
+/* Moves the animation record to its next command (called by Stg_anim_update); -1 when the list has ended.
+ * The sibling of func_8011974C: step to the next script entry (a negative ctl byte: -1 ends at entry_ticks == ticks_shown, else back to script + 4 * (ctl & 0x7F)). */
+s32 Stg_anim_advance(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
     s32 pad; /* an unused local: the original frame is 8 bytes */
@@ -1141,7 +1142,7 @@ s32 func_80119B34(StgAnim *a) {
     c = PS1_P(StgAnimCmd, a->entry);
     a->entry_ticks = c->dur;
     a->ticks_shown = 0;
-    a->cur_image = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
+    a->cur_image = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
     return 0;
 }
 

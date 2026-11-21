@@ -1,7 +1,7 @@
-/* Equivalence test of `func_800323FC` (MATCHING since m7-farmperm3) (src/main/actor_anim.c): the animation tick of an actor record's second set of fields
+/* Equivalence test of `Actor_anim_step_secondary` (MATCHING since m7-farmperm3) (src/main/actor_anim.c): the animation tick of an actor record's second set of fields
  * (+0xF8 the animation's entry table, +0xFC the current entry, +0x100 the word copied from it whose byte 1 is the hold count, +0x106 a halfword
  * set from the second argument; the third argument is not used). The expectation comes from the original asm, read instruction by instruction
- * (func_800323FC.s of the matching build's split):
+ * (Actor_anim_step_secondary.s of the matching build's split):
  *
  *   - lw entry,0xFC; lbu hold,0x101; sh arg1,0x106; hold-1 stored back to 0x101 (a byte: 0 wraps to 0xFF); the rest only when the byte is 0
  *     (sll 24, bnez);
@@ -23,7 +23,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_800323FC(void *rec, s32 arg1, s32 arg2);
+void Actor_anim_step_secondary(void *rec, s32 arg1, s32 arg2);
 
 #define REC_OFF 0x000C0000u /* an arbitrary record, 0x108 bytes used */
 #define REC_SZ 0x110u
@@ -56,55 +56,55 @@ static void put16(u8 *p, u32 v) {
 #define TABBASE (PS1_KSEG0_BASE + TAB_OFF)
 static void asm_model(u8 *r, const u8 *tab, u32 a1) {
     u32 v0, v1, a2;
-    v1 = get32(r + 0xFC);
-    v0 = r[0x101];
-    put16(r + 0x106, a1);
+    v1 = get32(r + 0xFC); /* PS1-layout */
+    v0 = r[0x101]; /* PS1-layout */
+    put16(r + 0x106, a1); /* PS1-layout */
     v0 = v0 - 1;
-    r[0x101] = (u8)v0;
+    r[0x101] = (u8)v0; /* PS1-layout */
     if ((u32)(v0 << 24) != 0)
         return;
     a2 = (u32)(s32)(s8)tab[v1 - TABBASE + 3];
     if ((s32)a2 >= 0) {
-        v0 = get32(r + 0xFC);
+        v0 = get32(r + 0xFC); /* PS1-layout */
         v1 = v0 + 8;
-        put32(r + 0xFC, v1);
+        put32(r + 0xFC, v1); /* PS1-layout */
         v0 = get32(tab + (v0 + 8 - TABBASE));
-        put32(r + 0x100, v0);
+        put32(r + 0x100, v0); /* PS1-layout */
     } else if (a2 == 0xFFFFFFFFu) {
         v0 = tab[v1 - TABBASE + 1];
-        r[0x101] = (u8)v0;
+        r[0x101] = (u8)v0; /* PS1-layout */
     } else {
         v0 = a2 & 0x7F;
-        v1 = get32(r + 0xF8);
+        v1 = get32(r + 0xF8); /* PS1-layout */
         v0 = v0 << 3;
         v1 = v1 + v0;
-        put32(r + 0xFC, v1);
+        put32(r + 0xFC, v1); /* PS1-layout */
         v0 = get32(tab + (v1 - TABBASE));
-        put32(r + 0x100, v0);
+        put32(r + 0x100, v0); /* PS1-layout */
     }
 }
 
 /* by construction: the control byte's class applied to a field snapshot */
 static void by_construction(u8 *r, const u8 *tab, u32 a1) {
-    u32 entry = get32(r + 0xFC), anim = get32(r + 0xF8);
-    u8 hold = (u8)(r[0x101] - 1);
+    u32 entry = get32(r + 0xFC /* PS1-layout */), anim = get32(r + 0xF8); /* PS1-layout */
+    u8 hold = (u8)(r[0x101] - 1); /* PS1-layout */
     u8 ctl;
-    r[0x106] = (u8)a1;
-    r[0x107] = (u8)(a1 >> 8);
-    r[0x101] = hold;
+    r[0x106] = (u8)a1; /* PS1-layout */
+    r[0x107] = (u8)(a1 >> 8); /* PS1-layout */
+    r[0x101] = hold; /* PS1-layout */
     if (hold != 0)
         return;
     ctl = tab[entry - TABBASE + 3]; /* read only now, as the asm does */
     if (ctl <= 0x7F) { /* step to the next entry */
         entry += 8;
-        put32(r + 0xFC, entry);
-        memcpy(r + 0x100, tab + (entry - TABBASE), 4);
+        put32(r + 0xFC, entry); /* PS1-layout */
+        memcpy(r + 0x100, tab + (entry - TABBASE), 4); /* PS1-layout */
     } else if (ctl == 0xFF) { /* repeat: the hold count again */
-        r[0x101] = tab[entry - TABBASE + 1];
+        r[0x101] = tab[entry - TABBASE + 1]; /* PS1-layout */
     } else { /* jump to entry ctl - 0x80 of the animation */
         entry = anim + (u32)(ctl - 0x80) * 8;
-        put32(r + 0xFC, entry);
-        memcpy(r + 0x100, tab + (entry - TABBASE), 4);
+        put32(r + 0xFC, entry); /* PS1-layout */
+        memcpy(r + 0x100, tab + (entry - TABBASE), 4); /* PS1-layout */
     }
 }
 
@@ -129,11 +129,11 @@ static void run_nontransition(u8 hold, u32 entry_addr, int fill) {
     by_construction(built + GUARD, timg + GUARD, a1);
     memcpy(a, img, sizeof(img));
 
-    func_800323FC(ps1ram + REC_OFF, (s32)a1, (s32)a2); /* must not abort */
+    Actor_anim_step_secondary(ps1ram + REC_OFF, (s32)a1, (s32)a2); /* must not abort */
 
     ok = memcmp(a, model, sizeof(img)) == 0;
     if (!ok)
-        fprintf(stderr, "func_800323FC(non-transition, hold %u, entry 0x%08X, fill %d): differs from the asm model\n", hold, entry_addr, fill);
+        fprintf(stderr, "Actor_anim_step_secondary(non-transition, hold %u, entry 0x%08X, fill %d): differs from the asm model\n", hold, entry_addr, fill);
     FT_CHECK(ok);
     FT_CHECK(memcmp(a, built, sizeof(img)) == 0);
     FT_CHECK(a[GUARD + 0x101] == (u8)(hold - 1)); /* hold decremented */
@@ -167,13 +167,13 @@ static void run_case(u8 ctl, u8 hold, int fill) {
     memcpy(a, img, sizeof(img));
     memcpy(ta, timg, sizeof(timg));
 
-    func_800323FC(ps1ram + REC_OFF, (s32)a1, (s32)a2);
+    Actor_anim_step_secondary(ps1ram + REC_OFF, (s32)a1, (s32)a2);
 
     ok = memcmp(a, model, sizeof(img)) == 0;
     if (!ok)
         for (k = 0; k < sizeof(img); k++)
             if (a[k] != model[k]) {
-                fprintf(stderr, "func_800323FC(ctl 0x%02X, hold %u, fill %d): the asm: byte 0x%X of the image: got 0x%02X, want 0x%02X\n", ctl, hold, fill, k, a[k], model[k]);
+                fprintf(stderr, "Actor_anim_step_secondary(ctl 0x%02X, hold %u, fill %d): the asm: byte 0x%X of the image: got 0x%02X, want 0x%02X\n", ctl, hold, fill, k, a[k], model[k]);
                 break;
             }
     FT_CHECK(ok);
@@ -181,7 +181,7 @@ static void run_case(u8 ctl, u8 hold, int fill) {
     if (!ok)
         for (k = 0; k < sizeof(img); k++)
             if (a[k] != built[k]) {
-                fprintf(stderr, "func_800323FC(ctl 0x%02X, hold %u, fill %d): by construction: byte 0x%X of the image: got 0x%02X, want 0x%02X\n", ctl, hold, fill, k, a[k], built[k]);
+                fprintf(stderr, "Actor_anim_step_secondary(ctl 0x%02X, hold %u, fill %d): by construction: byte 0x%X of the image: got 0x%02X, want 0x%02X\n", ctl, hold, fill, k, a[k], built[k]);
                 break;
             }
     FT_CHECK(ok);
@@ -190,7 +190,7 @@ static void run_case(u8 ctl, u8 hold, int fill) {
     FT_CHECK(memcmp(model, built, sizeof(img)) == 0);
 }
 
-void functest_func_800323FC(void) {
+void functest_Actor_anim_step_secondary(void) {
     unsigned ctl, rep;
     static const u8 holds[] = {1, 2, 0, 0x80, 0xFF, 7};
 

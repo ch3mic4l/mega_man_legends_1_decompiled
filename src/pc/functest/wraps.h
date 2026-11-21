@@ -255,7 +255,7 @@ enum {
     FTG_SUP_9794, FTG_SUP_99CC, FTG_SUP_B1C0, FTG_C24C, FTG_53AA4, FTG_43294, FTG_37594,
     /* st05_func_8010FE4C.c (a stage object's init): the object's per-frame step func_8010FF58, C in its own overlay (FTG_D) */
     FTG_ST05_FF58,
-    /* support_func_801D9C74.c (the weapon list's draw): the line draw (asm) and the model draw (main); the library's two matrix routines have their own hooks (below) */
+    /* support_Support_draw_weapon_list.c (the weapon list's draw): the line draw (asm) and the model draw (main); the library's two matrix routines have their own hooks (below) */
     FTG_SUP_A7DC, FTG_2A160,
     /* func_80060618.c (the START-DOWN step): the callees that no test replaced before; Start_buster_bars_begin_blend is C in its own unit (FTG_D) */
     FTG_63F28, FTG_ENQ7, FTG_SCRFX, FTG_5C218, FTG_602A4, FTG_60EC0, FTG_61840, FTG_60248,
@@ -279,7 +279,7 @@ enum {
     FTG_62880, FTG_627D8,
     /* st00_func_80106B10.c (an interactive stage object's state handler): the three asm routines of its overlay (cross-object, --wrap) and the main routines no test replaced before */
     FTG_ST00_6974, FTG_ST00_73A4, FTG_ST00_73F0, FTG_EE90, FTG_5C150, FTG_63BC8, FTG_51B68,
-    /* func_80048A40.c (phase 2 of the door transition): the camera set-up func_80039820 (main, FUNCTIONAL, called across objects) */
+    /* Scene_door_phase2.c (phase 2 of the door transition): the camera set-up func_80039820 (main, FUNCTIONAL, called across objects) */
     FTG_39820,
     /* st05_func_8011D1E0.c (a stage object's next move): the turn-to-player step func_8011D6F8 (C, in its own overlay: FTG_D) */
     FTG_ST05_D6F8,
@@ -627,7 +627,7 @@ extern FtMulMatrix *ft_hook_MulMatrix;
 extern FtMulMatrix *ft_hook_MulMatrix2;
 extern FtCut *ft_hook_Map_part_slope_height;
 extern FtRot *ft_hook_RotMatrix;
-/* ScaleMatrix and RotMatrixY (src/pc/functest/support_func_801D9C74.c): own hooks, NULL (every other test, whatever generic hook is installed) = the library's routine */
+/* ScaleMatrix and RotMatrixY (src/pc/functest/support_Support_draw_weapon_list.c): own hooks, NULL (every other test, whatever generic hook is installed) = the library's routine */
 typedef MATRIX *FtScaleMat(MATRIX *m, VECTOR *v);
 typedef MATRIX *FtRotY(s32 r, MATRIX *m);
 extern FtScaleMat *ft_hook_ScaleMatrix;
@@ -713,7 +713,7 @@ void Cd_set_mode(u8 mode);
 void Cd_ring_read_start(s32 file);
 void Cd_request_finish(void);
 
-/* The near-object pair appender, recorded by shl_0d_func_800D8D08. */
+/* The near-object pair appender, recorded by shl_0d_Shl_append_beam_segments. */
 typedef s32 FtEffect430C(u8 *, s32, u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 extern FtEffect430C *ft_hook_func_8003430C;
 

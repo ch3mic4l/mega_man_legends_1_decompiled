@@ -61,7 +61,7 @@ extern u8 D_8011CA94[], D_8011CA95[]; /* byte pairs: the u/v base of the six rou
 u8 *Model_table_entry(u32, u32);
 extern u32 D_8011D10C[]; /* the second animation script table (Stg_anim_start) */
 void func_800319F4(u8 *arg0);
-s32 func_80119B34(StgAnim *);
+s32 Stg_anim_advance(StgAnim *);
 void Stg_anim_palette_step(StgAnim *);
 extern u16 D_8011D178[], D_8011D17A[], D_8011D17C[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
 extern u8 D_800AD168[]; /* main's image-word table */
@@ -235,9 +235,10 @@ void St00_start_transition_from_event(void) {
     }
 }
 
-/* A semi-transparent full-screen tile (320 x 240 at 0,0, colour r, g, b) and a draw-mode packet (texture page t), both taken from
+/* main's Scene_draw_color_overlay is the same code.
+ * A semi-transparent full-screen tile (320 x 240 at 0,0, colour r, g, b) and a draw-mode packet (texture page t), both taken from
  * the primitive buffer (the pointer in scratchpad 0x70, 0x28 bytes for each) and put at the head of the display buffer's ordering table. */
-void func_80100614(u8 r, u8 g, u8 b, u16 t) {
+void Stg_draw_color_overlay(u8 r, u8 g, u8 b, u16 t) {
     u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     TILE *tile = PS1_P(TILE, *prim_ptr);
     DR_MODE *dm; /* PS1-layout: the tile's slot is 0x28 bytes, the packet follows it */

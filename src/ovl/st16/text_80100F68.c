@@ -1177,19 +1177,20 @@ StgFx *func_80102CF4(s32 parent_addr, s16 offset_x, s16 offset_y, s16 offset_z, 
 
 extern u32 D_80103F88[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80103F88 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80102D80(ObjHdr *hdr) {
+/* The animation record's per-frame step: its state table holds Stg_anim_start (0) and Stg_anim_update (1).
+ * Runs the state handler of a stage record: calls the function that the table D_80103F88 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void Stg_anim_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80103F88[obj->f08])(obj);
 }
 
-s32 func_801030B4(StgAnim *a);
+s32 Stg_anim_advance(StgAnim *a);
 void func_800319F4(u8 *);
 extern u32 D_80103E78[];
 extern u8 D_800AD168[]; /* main's image-word table */
 
 /* Starts the animation script of the object (the script table D_80103E78, indexed by the script number script_id): the script address goes to both the first entry (script) and the current entry (entry),
- * the tick counter starts at 0 for the entry's duration, the current frame's image words are addressed from the entry's frame index (the first step of func_801030B4, which then runs once; a non-zero result
+ * the tick counter starts at 0 for the entry's duration, the current frame's image words are addressed from the entry's frame index (the first step of Stg_anim_advance, which then runs once; a non-zero result
  * hands the object to func_800319F4), and the state f08 becomes 1. (It takes the StgRec * of the dispatch type StgFn and works on its StgAnim view.) */
 void Stg_anim_start(StgRec *obj) {
     /* The statement order is needed for the match: store the duration entry_ticks, read the script's first entry, then clear ticks_shown; clearing ticks_shown before the duration store gives 4 differing lines and 160 B instead of 156. */
@@ -1200,22 +1201,23 @@ void Stg_anim_start(StgRec *obj) {
     first = PS1_P(StgAnimCmd, ((StgAnim *)obj)->script);
     ((StgAnim *)obj)->ticks_shown = 0;
     ((StgAnim *)obj)->cur_image = PS1_A(D_800AD168) + (first->lo + ((u32)first->hi << 8)) * 2;
-    if (func_801030B4((StgAnim *)obj)) {
+    if (Stg_anim_advance((StgAnim *)obj)) {
         func_800319F4((u8 *)obj);
     }
     ((StgAnim *)obj)->f08 = 1;
 }
 
 void Stg_anim_palette_step(StgRec *);
-/* f0D += 1. When f0C < (s8)f0D: func_801030B4(rec) and, if that returns non-zero,
+/* f0D += 1. When f0C < (s8)f0D: Stg_anim_advance(rec) and, if that returns non-zero,
  * func_800319F4(rec). Then always Stg_anim_palette_step(rec). */
-/* Proposed Stg_anim_step: counts the displayed ticks, advances or ends the animation entry and runs
+/* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
+ * Proposed Stg_anim_step: counts the displayed ticks, advances or ends the animation entry and runs
  * palette interpolation. Other overlay copies defer the family rename.
  */
-void func_80102E58(StgRec *r) {
+void Stg_anim_update(StgRec *r) {
     r->f0D++;
     if (r->f0C < (s8)r->f0D) {
-        if (func_801030B4((StgAnim *)r)) {
+        if (Stg_anim_advance((StgAnim *)r)) {
             func_800319F4((u8 *)r);
         }
     }
@@ -1272,7 +1274,7 @@ void Stg_anim_palette_step(StgRec *rec) {
  * a completed terminal entry. Other overlay copies defer the family rename.
  */
 
-s32 func_801030B4(StgAnim *a) {
+s32 Stg_anim_advance(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
     c = PS1_P(StgAnimCmd, a->entry);
@@ -1292,6 +1294,6 @@ s32 func_801030B4(StgAnim *a) {
     c = PS1_P(StgAnimCmd, a->entry);
     a->entry_ticks = c->dur;
     a->ticks_shown = 0;
-    a->cur_image = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
+    a->cur_image = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
     return 0;
 }

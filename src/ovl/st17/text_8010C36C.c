@@ -3420,15 +3420,16 @@ void func_80112748(StgRec *obj, u8 *sub_bytes) {
 void func_80051BAC(u8 *rec);
 extern u32 D_8011C248[];
 
-/* Calls the handler D_8011C248[f08] with the record, then func_80051BAC on it. */
-void func_80112874(ObjHdr *h) {
+/* Per-frame step of a stage record: runs its state handler by f08, then func_80051BAC queues it (flag byte mask 3) and clears +0x7C.
+ * Calls the handler D_8011C248[f08] with the record, then func_80051BAC on it. */
+void Stg_dispatch_and_queue_contact(ObjHdr *h) {
     PS1_FN(StgFn, D_8011C248[((StgRec *)h)->f08])((StgRec *)h);
     func_80051BAC((u8 *)h);
 }
 
 extern s8 D_800B56B7[], D_800B56B8[];
 extern u8 D_8011C23C[];
-void func_80112F88(StgRec *rec, s32 mode);
+void Stg_shot_fx_spawn(StgRec *rec, s32 mode);
 void Stg_near_obj_register(StgRec *obj);
 
 typedef struct { s32 a, b, c, d; } St17P16; /* four words copied as one unit */
@@ -3525,22 +3526,23 @@ void Stg_shot_init(StgRec *r) {
     r->f02 = 0x2E;
     r->f0B = func_80037634(D_800B51B0, 2);
     r->f08++;
-    func_80112F88(r, 0);
+    Stg_shot_fx_spawn(r, 0);
     Stg_near_obj_register(r);
     func_8001A050(0x120, &r->pos);
 }
 
-/* When func_80037694(r, 0) is nonzero or f7C is nonzero: calls func_800318D8(r) if f03 has the mask
- * 0x40, else func_80031930(r), then func_80112F88(r, 1), and returns. Otherwise copies f1C to f34,
+/* Per-frame step of an aimed shot (shl_02's Shl_update_aimed_shot is the same code).
+ * When func_80037694(r, 0) is nonzero or f7C is nonzero: calls func_800318D8(r) if f03 has the mask
+ * 0x40, else func_80031930(r), then Stg_shot_fx_spawn(r, 1), and returns. Otherwise copies f1C to f34,
  * f20 and f24 to the words at +0x38 and +0x3C, f28 to f40 and pos to the StgPos at +0x2C, then
  * post-decrements f0B. When its old value was nonzero, adds f44, f46 and f48 (sign-extended,
  * shifted left by 8) to f1C, f20 and f24, copies their high halfwords to pos.x, pos.y and pos.z and
  * to fAC, fAE and fB0, and calls Stg_near_obj_register(r). When it was 0, calls func_800318D8(r) if
  * f03 has the mask 0x40, else func_80031930(r), and returns. */
-void func_80112CCC(StgRec *r) {
-    u16 x;
-    u16 y;
-    u16 z;
+void Stg_update_aimed_shot(StgRec *r) {
+    u32 x;
+    u32 y;
+    u32 z;
 
     if ((func_80037694((u8 *)r, 0) != 0) || (r->f7C != 0)) {
         if (r->f03 & 0x40) {
@@ -3548,7 +3550,7 @@ void func_80112CCC(StgRec *r) {
         } else {
             func_80031930((u8 *)r);
         }
-        func_80112F88(r, 1);
+        Stg_shot_fx_spawn(r, 1);
         return;
     }
     r->f34 = r->f1C;
@@ -3611,7 +3613,7 @@ void Stg_near_obj_register(StgRec *obj) {
  * velocity (+0x44, +0x46, +0x48) to +0x30. The shot kinds 0x40..0x42 (byte +3) give the new record's byte +3 as mode + 0x10, the others mode; its word +0x40 is the shot's
  * yaw (+0x64) turned a quarter turn (+0x400 for 0x40 and the others, -0x400 for 0x41; & 0xFFF), or 0xFFFF for the kind 0x42.
  * The same function as st05's Stg_shot_fx_spawn (identical asm: tools/families.py). */
-void func_80112F88(StgRec *rec, s32 mode) {
+void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
     u32 kind; /* the kind byte f03, read once */
     StgFx *fx;
 
@@ -4259,38 +4261,40 @@ void func_80114250(u8 shade) {
 
 extern u32 D_8011C588[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_8011C588 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80114374(ObjHdr *hdr) {
+/* The animation record's per-frame step: its state table holds Stg_anim_start (0) and Stg_anim_update (1).
+ * Runs the state handler of a stage record: calls the function that the table D_8011C588 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void Stg_anim_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_8011C588[obj->f08])(obj);
 }
 
 extern u32 D_8011C478[]; /* the animation script addresses */
 extern u8 D_800AD168[]; /* main's image-word table */
-s32 func_801146A8(StgAnim *a);
+s32 Stg_anim_advance(StgAnim *a);
 
 /* Sets script and entry to D_8011C478[script_id] (byte +3), entry_ticks to the byte at +2 of that
  * entry, ticks_shown to 0 and cur_image to the address D_800AD168 + 2 * (byte +0 + (byte +1 << 8))
- * of the script's first entry. Calls func_800319F4(h) when func_801146A8 returns nonzero; always
+ * of the script's first entry. Calls func_800319F4(h) when Stg_anim_advance returns nonzero; always
  * sets f08 = 1. */
 void Stg_anim_start(StgRec *h) {
     ((StgAnim *)h)->script = ((StgAnim *)h)->entry = D_8011C478[((StgAnim *)h)->script_id];
     ((StgAnim *)h)->entry_ticks = PS1_P(StgAnimCmd, ((StgAnim *)h)->entry)->dur;
     ((StgAnim *)h)->ticks_shown = 0;
     ((StgAnim *)h)->cur_image = PS1_A(D_800AD168) + (PS1_P(StgAnimCmd, ((StgAnim *)h)->script)->lo + ((u32)PS1_P(StgAnimCmd, ((StgAnim *)h)->script)->hi << 8)) * 2;
-    if (func_801146A8((StgAnim *)h) != 0) {
+    if (Stg_anim_advance((StgAnim *)h) != 0) {
         func_800319F4((u8 *)h);
     }
     ((StgAnim *)h)->f08 = 1;
 }
 
 void Stg_anim_palette_step(StgAnim *);
-/* Increments f0D; when f0C < f0D (both signed), calls func_801146A8 and, when it returns nonzero,
+/* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
+ * Increments f0D; when f0C < f0D (both signed), calls Stg_anim_advance and, when it returns nonzero,
  * func_800319F4. Always then calls Stg_anim_palette_step. */
-void func_8011444C(StgRec *obj) {
+void Stg_anim_update(StgRec *obj) {
     obj->f0D++;
     if (obj->f0C < obj->f0D) {
-        if (func_801146A8((StgAnim *)obj)) {
+        if (Stg_anim_advance((StgAnim *)obj)) {
             func_800319F4((u8 *)obj);
         }
     }
@@ -4301,7 +4305,7 @@ extern u16 D_8011C4E4[];
 extern u16 D_8011C4E6[];
 extern u16 D_8011C4E8[];
 
-/* Per-frame step of an animation slot (called by func_8011444C): the script number (byte +3) selects a row of three halfwords in D_8011C4E4: the index of the first
+/* Per-frame step of an animation slot (called by Stg_anim_update): the script number (byte +3) selects a row of three halfwords in D_8011C4E4: the index of the first
  * halfword of the slot's area in main's image-word table D_800AD168, the number of halfwords, and a blend flag. With the flag set every halfword of the image at the address
  * in +0x14 is blended toward the one at the address in +0x18: each 5-bit channel moves by ticks_shown of entry_ticks, and the result is stored with bit 15 set. With the flag clear
  * the halfwords at the address in +0x14 are copied into the area in blocks of 32 bytes (func_800176DC), only when the tick ticks_shown is 0. */
@@ -4335,12 +4339,13 @@ void Stg_anim_palette_step(StgAnim *a) {
     }
 }
 
-/* Saves cur_image to prev_image and reads the signed control byte at +3 of the entry. When it is -1
+/* Moves the animation record to its next command (called by Stg_anim_update); -1 when the list has ended.
+ * Saves cur_image to prev_image and reads the signed control byte at +3 of the entry. When it is -1
  * and entry_ticks equals ticks_shown, returns -1 at once; when it is below -1, sets entry to script
  * + (ctl & 0x7F) * 4; when it is >= 0, advances entry by 4; when it is -1 with the ticks unequal,
  * entry is left as is. Then reloads from entry: entry_ticks = byte +2, ticks_shown = 0, cur_image =
  * D_800AD168 + 2 * (byte +0 + (byte +1 << 8)); returns 0. */
-s32 func_801146A8(StgAnim *a) {
+s32 Stg_anim_advance(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
     c = PS1_P(StgAnimCmd, a->entry);
@@ -4360,7 +4365,7 @@ s32 func_801146A8(StgAnim *a) {
     c = PS1_P(StgAnimCmd, a->entry);
     a->entry_ticks = c->dur;
     a->ticks_shown = 0;
-    a->cur_image = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
+    a->cur_image = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
     return 0;
 }
 

@@ -839,7 +839,7 @@ def test_d16_flags_a_macro_call_outside_the_limits(body, why):
 
 
 @pytest.mark.parametrize("body", [
-    "    STG_SET_HALF_PAIR(m->m[0][0], m->m[0][1], 0x1000, 0);",       # the four MATRIX words of shl_09 func_800D8F50's identity
+    "    STG_SET_HALF_PAIR(m->m[0][0], m->m[0][1], 0x1000, 0);",       # the four MATRIX words of shl_09 Shl09_update_attachment_matrix's identity
     "    STG_SET_HALF_PAIR(m->m[0][2], m->m[1][0], 0, 0);",            # adjacent real elements across the inner bound
     "    STG_SET_HALF_PAIR(m->m[1][1], m->m[1][2], 0x1000, 0);",
     "    PS1_SET_HALF_PAIR(m->m[2][0], m->m[2][1], 0, 0);",

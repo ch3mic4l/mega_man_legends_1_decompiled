@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets, constants of the SUPPORT overlay and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_801DA7DC` of the SUPPORT overlay (src/ovl/support/text.c; the C symbol of the PC build is support__func_801DA7DC): the draw of one text line's bar of the
- * weapon list (func_801D9C74 calls it five times with flag 0 and once with 1). The expectation comes from the original asm, read instruction by instruction (func_801DA7DC.s of the matching build):
+/* Equivalence test of the FUNCTIONAL `Support_draw_weapon_gauge` of the SUPPORT overlay (src/ovl/support/text.c; the C symbol of the PC build is support__Support_draw_weapon_gauge): the draw of one text line's bar of the
+ * weapon list (Support_draw_weapon_list calls it five times with flag 0 and once with 1). The expectation comes from the original asm, read instruction by instruction (Support_draw_weapon_gauge.s of the matching build):
  *
  *   - id == 0xFF (a full-register compare): when the scroll counter F (the halfword D_801DC212) is 0 and flag == 0, a POLY_FT4 from the scratchpad pool (the scratchpad word at +0x70, 0x28 bytes each) with
  *     colour word 0x2C808080: x0 = x2 = X + 0x4E, x1 = x3 = X + 0x76 (X = the halfword D_801DC26C, read afresh for each pair), y0 = y1 = Y + off + 0x60, y2 = y3 = Y + off + 0x68 (Y = D_801DC26E: read
@@ -31,8 +31,8 @@
 
 typedef uint64_t u64;
 
-void support__func_801DA7DC(s32 id, s32 off, s32 flag);
-_Static_assert(FT_SAME_TYPE(support__func_801DA7DC, func_801DA7DC), "support__func_801DA7DC vs func_801DA7DC");
+void support__Support_draw_weapon_gauge(s32 id, s32 off, s32 flag);
+_Static_assert(FT_SAME_TYPE(support__Support_draw_weapon_gauge, Support_draw_weapon_gauge), "support__Support_draw_weapon_gauge vs Support_draw_weapon_gauge");
 
 #define O_F0A 0x001DC212u
 #define O_X 0x001DC26Cu
@@ -316,7 +316,7 @@ static int run_case(const Case *c, int quiet) {
         *(mbad == 1 ? &n_skipped_ram : &n_skipped_align) += 1;
         return -1;
     }
-    support__func_801DA7DC(c->id, c->off, c->flag);
+    support__Support_draw_weapon_gauge(c->id, c->off, c->flag);
     if (tamper_ram >= 0)
         ps1ram[tamper_ram] ^= 1;
     if (tamper_sc >= 0)
@@ -325,7 +325,7 @@ static int run_case(const Case *c, int quiet) {
     bad_r = first_diff(ps1ram, shadow, PS1_RAM_SIZE);
     bad_s = first_diff(g_scratch, shadow_sc, SCSZ);
     if ((bad_r >= 0 || bad_s >= 0) && !quiet)
-        fprintf(stderr, "support func_801DA7DC: case %u (id %d off %d flag %d f0a 0x%X x 0x%X ov %u pool 0x%X): ram 0x%lX scratch 0x%lX: got 0x%02X want 0x%02X\n", c->tag, c->id, c->off, c->flag, c->f0a, c->x,
+        fprintf(stderr, "support Support_draw_weapon_gauge: case %u (id %d off %d flag %d f0a 0x%X x 0x%X ov %u pool 0x%X): ram 0x%lX scratch 0x%lX: got 0x%02X want 0x%02X\n", c->tag, c->id, c->off, c->flag, c->f0a, c->x,
                 c->ov, c->pool, bad_r, bad_s, bad_r >= 0 ? ps1ram[bad_r] : 0, bad_r >= 0 ? shadow[bad_r] : 0);
     return bad_r < 0 && bad_s < 0;
 }
@@ -407,7 +407,7 @@ static int lit_fail;
 #define LCHK(cond)                                                                                         \
     do {                                                                                                   \
         if (!(cond)) {                                                                                     \
-            fprintf(stderr, "support func_801DA7DC: literal row failed: %s (line %d)\n", #cond, __LINE__); \
+            fprintf(stderr, "support Support_draw_weapon_gauge: literal row failed: %s (line %d)\n", #cond, __LINE__); \
             lit_fail++;                                                                                    \
         }                                                                                                  \
     } while (0)
@@ -449,7 +449,7 @@ static void lit_outside(const Span *spans, unsigned ns) {
             if (j >= spans[s].off && j - spans[s].off < spans[s].len)
                 in = 1;
         if (!in && ps1ram[j] != pre[j]) {
-            fprintf(stderr, "support func_801DA7DC: literal row: ram 0x%X changed outside the expected spans\n", j);
+            fprintf(stderr, "support Support_draw_weapon_gauge: literal row: ram 0x%X changed outside the expected spans\n", j);
             bad = 1;
         }
     }
@@ -457,7 +457,7 @@ static void lit_outside(const Span *spans, unsigned ns) {
     bad = 0;
     for (j = 0; j < SCSZ && !bad; j++)
         if ((j < SC_POOL || j >= SC_POOL + 4) && g_scratch[j] != pre_sc[j]) {
-            fprintf(stderr, "support func_801DA7DC: literal row: scratchpad 0x%X changed\n", j);
+            fprintf(stderr, "support Support_draw_weapon_gauge: literal row: scratchpad 0x%X changed\n", j);
             bad = 1;
         }
     LCHK(!bad);
@@ -498,7 +498,7 @@ static void literal_rows(void) {
 
     /* row 1: id 0xFF, F = 0, flag 0, off 4, X 0x10, Y 0x20: the box and then both bars with h = 0x58 */
     lit_zero(0, 0x10, 0x20);
-    support__func_801DA7DC(0xFF, 4, 0);
+    support__Support_draw_weapon_gauge(0xFF, 4, 0);
     lit_prim(0x00, 0x123456, 0x5E, 0x86, 0x84, 0x8C, 0, 0x28, 0xE8, 0xF0);
     lit_bars(0x28, 0x1FA000u, 0x10, 0x8E, 0x84, 0x8C, 0, 8);
     LCHK(g32(0x1F8078u) == (0xAB000000u | 0x1FA050u));
@@ -506,41 +506,41 @@ static void literal_rows(void) {
     lit_outside(SP3, 2);
     /* row 2: id 0x20, F = 4 (w = 12, h = 24), flag 1, off -12: the bars only, v0 = 8, v2 = 0x10 */
     lit_zero(4, 0x10, 0x20);
-    support__func_801DA7DC(0x20, -12, 1);
+    support__Support_draw_weapon_gauge(0x20, -12, 1);
     lit_bars(0x00, 0x123456, 0x10, 0x4E, 0x74, 0x7C, 8, 0x10);
     LCHK(g32(0x1F8078u) == (0xAB000000u | 0x1FA028u));
     LCHK(rd32(g_scratch, SC_POOL) == PS_POOL + 0x50);
     lit_outside(SP2, 2);
     /* row 3: the same with F = -4 (the negative branch: w = F + 16 = 12) */
     lit_zero(0xFFFC, 0x10, 0x20);
-    support__func_801DA7DC(0x20, -12, 1);
+    support__Support_draw_weapon_gauge(0x20, -12, 1);
     lit_bars(0x00, 0x123456, 0x10, 0x4E, 0x74, 0x7C, 8, 0x10);
     LCHK(g32(0x1F8078u) == (0xAB000000u | 0x1FA028u));
     lit_outside(SP2, 2);
     /* row 4: id 3, F = 0: h = 3, nothing is drawn; id 4: h = 4, the bars (e = 0x3A) */
     lit_zero(0, 0x10, 0x20);
-    support__func_801DA7DC(3, 0, 0);
+    support__Support_draw_weapon_gauge(3, 0, 0);
     LCHK(memcmp(ps1ram, pre, PS1_RAM_SIZE) == 0 && memcmp(g_scratch, pre_sc, SCSZ) == 0);
     lit_zero(0, 0x10, 0x20);
-    support__func_801DA7DC(4, 0, 0);
+    support__Support_draw_weapon_gauge(4, 0, 0);
     lit_bars(0x00, 0x123456, 0x10, 0x3A, 0x80, 0x88, 0, 8);
     lit_outside(SP2, 2);
     /* row 5: id 0xFF with F = 5: no box, id becomes 0x58: w = 11, h = 60 (968 >> 4) */
     lit_zero(5, 0x10, 0x20);
-    support__func_801DA7DC(0xFF, 0, 0);
+    support__Support_draw_weapon_gauge(0xFF, 0, 0);
     lit_bars(0x00, 0x123456, 0x10, 0x72, 0x80, 0x88, 0, 8);
     lit_outside(SP2, 2);
     /* row 6: id 0xFF, F = 0, flag 1: no box (flag), bars with v0 = 8 */
     lit_zero(0, 0x10, 0x20);
-    support__func_801DA7DC(0xFF, 0, 1);
+    support__Support_draw_weapon_gauge(0xFF, 0, 1);
     lit_bars(0x00, 0x123456, 0x10, 0x8E, 0x80, 0x88, 8, 0x10);
     lit_outside(SP2, 2);
     /* row 7: id 0x1FF is not 0xFF (a full-register compare): the bars only, h = 0x1FF; id -0x40 with F = 0: h = -64, nothing */
     lit_zero(0, 0x10, 0x20);
-    support__func_801DA7DC(-0x40, 0, 0);
+    support__Support_draw_weapon_gauge(-0x40, 0, 0);
     LCHK(memcmp(ps1ram, pre, PS1_RAM_SIZE) == 0 && memcmp(g_scratch, pre_sc, SCSZ) == 0);
     lit_zero(0, 0x10, 0x20);
-    support__func_801DA7DC(0x1FF, 0, 0);
+    support__Support_draw_weapon_gauge(0x1FF, 0, 0);
     lit_bars(0x00, 0x123456, 0x10, 0x235, 0x80, 0x88, 0, 8);
     lit_outside(SP2, 2);
     (void)SP0;
@@ -557,7 +557,7 @@ static int run_all(unsigned wrong, unsigned *nfail) {
         if (r == 0) {
             f++;
             if (wrong == 0 && f == 1 && tamper_ram < 0 && tamper_sc < 0)
-                fprintf(stderr, "support func_801DA7DC: the first failing scene is %u\n", cases[i].tag);
+                fprintf(stderr, "support Support_draw_weapon_gauge: the first failing scene is %u\n", cases[i].tag);
         } else if (r > 0 && wrong == 0) {
             ov_ok[cases[i].ov]++;
         }
@@ -569,7 +569,7 @@ static int run_all(unsigned wrong, unsigned *nfail) {
     return f == 0;
 }
 
-void functest_support_func_801DA7DC(void) {
+void functest_support_Support_draw_weapon_gauge(void) {
     unsigned i, nf, w;
     static const u32 STRAY_RAM[] = {0x1F0010u, 0u, 0x1FFFFFu, 0xA0000u, 0x1DC1FFu, 0x1DC2B0u, 0x1EFCA0u, 0x1FA160u, 0x1F8200u};
     static const u32 STRAY_SC[] = {0x100u, 0x1FFFu, 0x80u, 0x400u, 0x7Fu};
@@ -612,7 +612,7 @@ void functest_support_func_801DA7DC(void) {
             wr32(g_scratch, j, rnd());
     }
     FT_CHECK(run_all(0, &nf));
-    printf("support func_801DA7DC: %u scenes (%u skipped: the model left RAM, %u skipped: a buffer word not word aligned); overlap classes passed/all:", n_valid, n_skipped_ram, n_skipped_align);
+    printf("support Support_draw_weapon_gauge: %u scenes (%u skipped: the model left RAM, %u skipped: a buffer word not word aligned); overlap classes passed/all:", n_valid, n_skipped_ram, n_skipped_align);
     for (i = 0; i <= NOV; i++)
         printf(" %u/%u", ov_ok[i], ov_all[i]);
     printf("\n");
@@ -621,7 +621,7 @@ void functest_support_func_801DA7DC(void) {
         /* mutant 7 (no bias for a negative product) cannot differ: a negative product gives h <= 0, below the threshold */
         run_all(w, &nf);
         if (nf == 0 && w != 7)
-            fprintf(stderr, "support func_801DA7DC: model-only mutant %u was never rejected\n", w);
+            fprintf(stderr, "support Support_draw_weapon_gauge: model-only mutant %u was never rejected\n", w);
         FT_CHECK(nf > 0 || w == 7);
     }
     for (i = 0; i < N(STRAY_RAM); i++) {

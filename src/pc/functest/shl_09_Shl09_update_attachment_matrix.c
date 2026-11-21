@@ -8,7 +8,7 @@
 #include "plwork.h"
 #include <stdlib.h>
 #include <string.h>
-void shl_09__func_800D8F50(StgRec *rec);
+void shl_09__Shl09_update_attachment_matrix(StgRec *rec);
 extern u32 D_80089EAC[];
 extern s32 Shl09_attachment_offsets[8];
 extern s32 Shl09_attachment_radii[8];
@@ -16,7 +16,7 @@ extern s32 Shl09_attachment_scales[16]; /* 8 rows of (y, xz) */
 #define REC 0x1a0000u
 #define TAB 0x1a1000u /* the slot-9 table D_80089EAC[9] points at */
 #define RECSIZE 0x200u
-/* Instruction-derived model (func_800D8F50.s, 732 B, no branches). level = lb player+0x53C; contact = func_800375D4(player, 9) (the real
+/* Instruction-derived model (Shl09_update_attachment_matrix.s, 732 B, no branches). level = lb player+0x53C; contact = func_800375D4(player, 9) (the real
  * callee: the s16 at D_80089EAC[9] + byte(+0x4F4 + 9 * 8) * 8, the same byte); the 32 bytes of the player's matrix +0x248 copied to the
  * stack, the 8 bytes of +0x3C8 likewise. Stores the words 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0 at rec+0x8C..+0xA8 (the m[2][2] word
  * also clears the padding halfword +0x9E), then ScaleMatrix(rec+0x8C, {0x1000 x3}), MulMatrix2(stack copy, rec+0x8C), ApplyMatrix(
@@ -69,7 +69,7 @@ static s32 near(u8 *a, s32 b, u8 *a2, s32 b2, s32 c, s32 d, s32 e, u8 *f, s32 g,
     memset(rec + 0xBC, 0xA5, 8); /* the callee may fill the result words; the caller clears them after */
     return 0x1234;
 }
-void functest_shl_09_func_800D8F50(void) {
+void functest_shl_09_Shl09_update_attachment_matrix(void) {
     u8 *saved = malloc(PS1_RAM_SIZE), *initial = malloc(PS1_RAM_SIZE);
     s32 offs[8], radii[8], scales[16];
     u32 slot9 = D_80089EAC[9];
@@ -116,7 +116,7 @@ void functest_shl_09_func_800D8F50(void) {
         want_contact = (s32)contact | 0x28000000;
         memcpy(initial, ps1ram, PS1_RAM_SIZE);
         step = 0;
-        shl_09__func_800D8F50((StgRec *)rec);
+        shl_09__Shl09_update_attachment_matrix((StgRec *)rec);
         FT_CHECK(step == 5);
         memcpy(want, initial + REC, RECSIZE);
         memcpy(want + 0x8C, want_matrix, 32);
