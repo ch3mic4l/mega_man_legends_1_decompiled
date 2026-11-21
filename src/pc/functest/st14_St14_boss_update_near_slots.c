@@ -35,7 +35,7 @@ static s32 effect(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i)
     row++; prepare();
     return (s32)seed;
 }
-void functest_st14_func_8010EE98(void) {
+void functest_st14_St14_boss_update_near_slots(void) {
     static const u32 states[] = {0, 1, 0x10000, (1u << 31), 0xFFFFFFFFu};
     static const s16 values[] = {0, 1, -1, -32768, 32767, 0x1234};
     u8 saved[SIZE]; s8 savedidx[6]; s16 savedrad[6];

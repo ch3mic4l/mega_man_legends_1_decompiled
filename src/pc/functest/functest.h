@@ -390,7 +390,7 @@ void functest_st1a_St1a_draw_screen_flash(void);
 void functest_st1a_func_80122DEC(void);
 void functest_st06_func_801067CC(void);
 void functest_st06_func_8011C0CC(void);
-void functest_st06_func_80119B78(void);
+void functest_st06_Stg_linked_slot_create(void);
 void functest_st06_func_8011CA58(void);
 void functest_st06_func_8011FC94(void);
 void functest_st12_func_80105DA0(void);
@@ -861,7 +861,7 @@ void functest_st1e_func_801016EC(void);
 void functest_st15_func_80101524(void);
 void functest_st15_func_801019D0(void);
 void functest_st15_func_80101B94(void);
-void functest_st0b_func_8010AE94(void);
+void functest_st0b_St0b_init_oscillating_actor(void);
 void functest_st0b_func_8010B118(void);
 
 
@@ -962,8 +962,8 @@ void functest_st14_func_8010EFF8(void);
 void functest_st10_Stg_leash_obj_init(void);
 void functest_st10_func_8010619C(void);
 void functest_st1a_func_80110090(void);
-void functest_st14_func_8010EE98(void);
-void functest_st14_func_8010ED0C(void);
+void functest_st14_St14_boss_update_near_slots(void);
+void functest_st14_St14_boss_apply_hits(void);
 void functest_st14_func_8010F110(void);
 void functest_st14_func_8010F268(void);
 void functest_st06_func_8011146C(void);
