@@ -478,7 +478,7 @@ FUNCTEST_OVL_DOUBLES = [("st07", ["func_8010020C", "Stg_step_optional_actor_anim
                                   "Stg_near_actor_step"]),
                         # the 424 B family of st03 (walker424.h; src/pc/functest/st12_func_80106F28.c, st1b_func_8010A380.c, st19_func_8010B64C.c): the snap and step callees of the walker's heading step
                         ("st15", ["func_801002B8", "func_80100200"]),
-                        # st16_func_8010163C.c: the tail callees of the 116 B pair; st16_func_801012A0.c, st16_func_80101D24.c: the
+                        # st16_func_8010163C.c: the tail callees of the 116 B pair; st16_Stg_step_vertex_A_actor.c, st16_Stg_step_vertex_B_actor.c: the
                         # phase dispatchers and script callees of the two vertex steppers.
                         ("st16", ["func_801016B0", "func_80102190", "func_80101264", "func_801014A4", "func_801014CC",
                                   "func_801014F4", "func_80101CE8", "func_80101F34", "func_80101F5C", "func_80101F84",

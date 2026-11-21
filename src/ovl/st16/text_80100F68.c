@@ -173,64 +173,57 @@ void func_801014CC(void *arg0, StgInitB *arg1, s32 arg2);
 void func_801014F4(u8 *rec, void *cur);
 extern u8 D_800C4C50;
 extern u8 D_800C4C51;
-/* Per frame: copies pos, fix, rot into pos2, fix2, rot2 and fAC into fAD. First call (f08 == 0):
- * func_8002F9C4(h, NULL), sets f158, the word at +0x15C, f15E, f78 = 0, fAC = 0, fAD = 0xFF,
- * clears the halfwords f00/f02 of the sub-record at +0x4E0, loads its two script pointers with
- * func_801014A4 and func_801014CC (entry 0), f08++. Then func_80101264(h). When D_800C4C50 == 1:
- * with D_800C4C51 == 0 and sub f00 == 0xA, func_801014CC(entry 1 if D_800C4C52 == 0, else 3) then
- * func_801014A4(entry 1); with D_800C4C51 == 1, sub f00 == 0x32 gives func_801014CC(entry 0) and
- * f00 == 0x3C gives func_801014A4(entry 1); other D_800C4C51 values skip those. Then
- * func_801014F4(h, sub) and sub f00 += 1 (halfword), in every case. */
-void func_801012A0(ObjHdr *h) {
-    StgMove *m = (StgMove *)h;
-    StgInitA *sub = (StgInitA *)((StgRec *)h)->f4E0; /* PS1-layout: sub-record view of f4E0 */
+/* Saves the actor pose and steps the first pair of Flutter flight vertex scripts. Scene state selects track changes at ticks 0xA, 0x32 and 0x3C. */
+void Stg_step_vertex_A_actor(ObjHdr *header) {
+    StgMove *motion = (StgMove *)header;
+    StgInitA *cursor = (StgInitA *)((StgRec *)header)->f4E0; /* PS1-layout: sub-record view of f4E0 */
 
-    m->pos2 = m->pos;
-    m->fix2 = m->fix;
-    m->rot2 = m->rot;
-    ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
-    if (((StgRec *)h)->f08 == 0) {
-        func_8002F9C4((u8 *)h, NULL);
-        ((StgRec *)h)->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x200, 0);
-        ((StgRec *)h)->f15E = 0x4210;
-        ((StgRec *)h)->f78 = 0;
-        ((StgRec *)h)->fAC = 0;
-        ((StgRec *)h)->fAD = 0xFF;
-        sub->f02 = 0;
-        sub->f00 = 0;
-        func_801014A4(h, sub, 0);
-        func_801014CC(h, (StgInitB *)sub, 0);
-        ((StgRec *)h)->f08++;
+    motion->pos2 = motion->pos;
+    motion->fix2 = motion->fix;
+    motion->rot2 = motion->rot;
+    ((StgRec *)header)->fAD = ((StgRec *)header)->fAC;
+    if (((StgRec *)header)->f08 == 0) {
+        func_8002F9C4((u8 *)header, NULL);
+        ((StgRec *)header)->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR((StgRec *)header, 0x200, 0);
+        ((StgRec *)header)->f15E = 0x4210;
+        ((StgRec *)header)->f78 = 0;
+        ((StgRec *)header)->fAC = 0;
+        ((StgRec *)header)->fAD = 0xFF;
+        cursor->f02 = 0;
+        cursor->f00 = 0;
+        func_801014A4(header, cursor, 0);
+        func_801014CC(header, (StgInitB *)cursor, 0);
+        ((StgRec *)header)->f08++;
     }
-    func_80101264((StgRec *)h);
+    func_80101264((StgRec *)header);
     if (D_800C4C50 == 1) {
         if (D_800C4C51 != 0) {
             if (D_800C4C51 == D_800C4C50) {
                 goto step_switch; /* the original lays the step switch out after the 0xA arm and jumps to it (nested ifs / a switch in the arm put it first) */
             }
-        } else if (sub->f00 == 0xA) {
+        } else if (cursor->f00 == 0xA) {
             if (D_800C4C52 == 0) {
-                func_801014CC(h, (StgInitB *)sub, 1);
+                func_801014CC(header, (StgInitB *)cursor, 1);
             } else {
-                func_801014CC(h, (StgInitB *)sub, 3);
+                func_801014CC(header, (StgInitB *)cursor, 3);
             }
             goto init_second; /* the 0xA arm joins the 0x3C step */
         }
         goto run_script; /* neither arm: skip the steps (see above) */
 step_switch:
-        switch (sub->f00) {
+        switch (cursor->f00) {
         case 0x32:
-            func_801014CC(h, (StgInitB *)sub, 0);
+            func_801014CC(header, (StgInitB *)cursor, 0);
             break;
         case 0x3C:
 init_second: /* shared with the 0xA arm, which jumps here */
-            func_801014A4(h, sub, 1);
+            func_801014A4(header, cursor, 1);
             break;
         }
 run_script:
-        func_801014F4((u8 *)h, sub);
-        sub->f00 = (u16)sub->f00 + 1; /* the increment reads the counter as unsigned (lhu) where the compares read it signed (lh) */
+        func_801014F4((u8 *)header, cursor);
+        cursor->f00 = (u16)cursor->f00 + 1; /* the increment reads the counter as unsigned (lhu) where the compares read it signed (lh) */
     }
 }
 
@@ -549,65 +542,58 @@ void func_80101F84(void *arg0, StgInitA *arg1, s32 arg2);
 void func_80101FAC(void *arg0, StgInitB *arg1, s32 arg2);
 void func_80101FD4(u8 *rec, void *cur);
 
-/* Per frame: copies pos, fix, rot into pos2, fix2, rot2 and fAC into fAD. First call (f08 == 0):
- * func_8002F9C4(h, NULL), sets f158, the word at +0x15C, f15E, f78 = 0, fAC = 0, fAD = 0xFF,
- * clears the halfwords f00/f02 of the sub-record at +0x4E0, loads its script pointers with
- * func_80101F34 and func_80101F5C (entry 0), f08++. Then func_80101CE8(h). When D_800C4C50 == 1:
- * with D_800C4C51 == 0, sub f00 == 0x28 gives func_80101F5C(entry 1) then func_80101F34(entry 1)
- * and f00 == 0x78 gives func_80101F5C(entry 0); with D_800C4C51 == 1, f00 == 0xAA gives
- * func_80101FAC(entry 1) then func_80101F84(entry 1) and f00 == 0xDC gives func_80101F5C(entry 0).
- * Then func_80101FD4(h, sub) and sub f00 += 1 (halfword), in every case. */
-void func_80101D24(ObjHdr *h) {
-    StgRec *r = (StgRec *)h;
-    StgInitA *cur;
+/* Saves the actor pose and steps the second pair of Flutter flight vertex scripts. Scene state selects track changes at ticks 0x28, 0x78, 0xAA and 0xDC. */
+void Stg_step_vertex_B_actor(ObjHdr *header) {
+    StgRec *actor = (StgRec *)header;
+    StgInitA *cursor;
 
-    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
-    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
-    ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
-    r->fAD = r->fAC;
-    cur = (StgInitA *)r->f4E0; /* PS1-layout: sub-record view of f4E0 */
-    if (r->f08 == 0) {
-        func_8002F9C4((u8 *)r, 0);
-        r->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
-        r->f15E = 0x4210;
-        r->f78 = 0;
-        r->fAC = 0;
-        r->fAD = 0xFF;
-        cur->f02 = 0;
-        cur->f00 = 0;
-        func_80101F34(r, cur, 0);
-        func_80101F5C(r, (StgInitB *)cur, 0);
-        r->f08 = r->f08 + 1;
+    ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+    ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+    ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
+    actor->fAD = actor->fAC;
+    cursor = (StgInitA *)actor->f4E0; /* PS1-layout: sub-record view of f4E0 */
+    if (actor->f08 == 0) {
+        func_8002F9C4((u8 *)actor, 0);
+        actor->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
+        actor->f15E = 0x4210;
+        actor->f78 = 0;
+        actor->fAC = 0;
+        actor->fAD = 0xFF;
+        cursor->f02 = 0;
+        cursor->f00 = 0;
+        func_80101F34(actor, cursor, 0);
+        func_80101F5C(actor, (StgInitB *)cursor, 0);
+        actor->f08 = actor->f08 + 1;
     }
-    func_80101CE8(r);
+    func_80101CE8(actor);
     if (D_800C4C50 == 1) {
         switch (D_800C4C51) { /* a switch, not an if chain: its case 1 compares with the register that held D_800C4C50 (== 1 here) */
         case 0:
-            switch (cur->f00) {
+            switch (cursor->f00) {
             case 0x28:
-                func_80101F5C(r, (StgInitB *)cur, 1);
-                func_80101F34(r, cur, 1);
+                func_80101F5C(actor, (StgInitB *)cursor, 1);
+                func_80101F34(actor, cursor, 1);
                 break;
             case 0x78:
-                func_80101F5C(r, (StgInitB *)cur, 0);
+                func_80101F5C(actor, (StgInitB *)cursor, 0);
                 break;
             }
             break;
         case 1:
-            switch (cur->f00) {
+            switch (cursor->f00) {
             case 0xAA:
-                func_80101FAC(r, (StgInitB *)cur, 1);
-                func_80101F84(r, cur, 1);
+                func_80101FAC(actor, (StgInitB *)cursor, 1);
+                func_80101F84(actor, cursor, 1);
                 break;
             case 0xDC:
-                func_80101F5C(r, (StgInitB *)cur, 0);
+                func_80101F5C(actor, (StgInitB *)cursor, 0);
                 break;
             }
             break;
         }
-        func_80101FD4((u8 *)r, cur);
-        cur->f00 = cur->f00 + 1;
+        func_80101FD4((u8 *)actor, cursor);
+        cursor->f00 = cursor->f00 + 1;
     }
 }
 

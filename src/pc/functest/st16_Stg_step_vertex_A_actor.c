@@ -13,8 +13,8 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st16__func_801012A0(void *);
-void st16__func_80101D24(void *);
+void st16__Stg_step_vertex_A_actor(void *);
+void st16__Stg_step_vertex_B_actor(void *);
 extern u8 D_800C4C50;
 extern u8 D_800C4C51;
 extern u8 D_800C4C52;
@@ -31,8 +31,8 @@ typedef struct {
     void (*fn)(void *);
     int init1, init2, disp, script;
 } Fn;
-static const Fn fn12a0 = {st16__func_801012A0, FTG_ST16_14A4, FTG_ST16_14CC, FTG_ST16_1264, FTG_ST16_14F4};
-static const Fn fn1d24 = {st16__func_80101D24, FTG_ST16_1F34, FTG_ST16_1F5C, FTG_ST16_1CE8, FTG_ST16_1FD4};
+static const Fn fn12a0 = {st16__Stg_step_vertex_A_actor, FTG_ST16_14A4, FTG_ST16_14CC, FTG_ST16_1264, FTG_ST16_14F4};
+static const Fn fn1d24 = {st16__Stg_step_vertex_B_actor, FTG_ST16_1F34, FTG_ST16_1F5C, FTG_ST16_1CE8, FTG_ST16_1FD4};
 static u8 expected[WIN];
 static Ev evs[MAXEV];
 static unsigned nev, step, initcase, new08, g50, g51, g52, f00, newf00;
@@ -188,5 +188,5 @@ static void sweep(const Fn *f) {
     D_800C4C52 = s52;
     memcpy(ps1ram + REC, saved, WIN);
 }
-void functest_st16_func_801012A0(void) { sweep(&fn12a0); }
-void functest_st16_func_80101D24(void) { sweep(&fn1d24); }
+void functest_st16_Stg_step_vertex_A_actor(void) { sweep(&fn12a0); }
+void functest_st16_Stg_step_vertex_B_actor(void) { sweep(&fn1d24); }
