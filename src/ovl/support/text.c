@@ -671,7 +671,8 @@ extern s16 D_801DC29A;
 extern u32 D_801DC268; /* the entry of the weapon list that D_801DC0A4 gives the player slot (func_801D9388 sets it; the weapon steps and Support_roll_car_leave read it) */
 
 /* Builds forty weapon records for Change Weapon and Enhance Weapon, using scene
- * flags to choose icons. Clears the scroll state and selects the current weapon. */
+ * flags to choose icons. Clears the scroll state and selects the current weapon. Run by the set-up steps of
+ * Support_roll_change_weapon and Support_roll_enhance_weapon. Proposed Support_build_weapon_list (FAKEMATCH; the rename is left to its own task). */
 /* FAKEMATCH(parked-const, carry-temp, F1, edited body): park scale (2026-11-01), carry selection across the resets (2026-11-02), and wrap the scroll-count reset to retain store order (2026-11-18). */
 void func_801D9388(void) {
     SupWorkRec *records = MEMMAP_PTR(SUPPORT_WORK_FIRST);
@@ -1048,6 +1049,8 @@ static inline void sup_link(POLY_FT4 *p, u32 tagw, u32 *ot) {
 /* the address of ot[2] of the display buffer: the byte address plus the offset, no member access through the (unchecked, possibly odd) buffer pointer */
 #define SUP_OT(db) ((u32 *)(PS1_P(u8, db) + STG_OFF(SupDB, ot[2]))) /* PS1-layout */
 
+/* Proposed Support_draw_weapon_list (FUNCTIONAL, renamed when it matches): the weapon list's per-frame update and draw that
+ * Support_weapon_list_frame and Support_weapon_list_frame_2 run for Change Weapon and Enhance Weapon. */
 #ifdef NON_MATCHING
 /* Updates the weapon menu records and draws its cursor, gauges and panels each frame.
  * Reads selection, scroll and panel position; updates record matrices and draws enabled models.
@@ -1361,7 +1364,8 @@ INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D9C74);
 
 /* Draws one weapon-menu gauge at the requested row offset, with a highlighted texture when selected.
  * Reads panel position and scroll, scales the gauge width, and emits a box for the full-length entry.
- * Allocates and links the gauge quads in assembly order, including when primitive and state memory overlap. */
+ * Allocates and links the gauge quads in assembly order, including when primitive and state memory overlap.
+ * Called by func_801D9C74 (twice: the gauge rows and the highlighted row). Proposed Support_draw_weapon_gauge (FUNCTIONAL). */
 #ifdef NON_MATCHING
 /* the same accessors as inline functions, a barrier on each side: this function comes out closer to the original with them than with the macro forms above */
 #undef sup_ld8
@@ -2050,7 +2054,8 @@ void Moji_work_stop_all(void);
 s32 func_800665FC(s32 mode);
 
 /* Switch on the byte D_801DC20A. Case 0: adds the result of func_800665FC(1) to it. Case 1: calls
- * Moji_work_stop_all(), sets D_801DC209 to 2 and D_801DC20A to 0. Other values do nothing. */
+ * Moji_work_stop_all(), sets D_801DC209 to 2 and D_801DC20A to 0. Other values do nothing.
+ * Step 4 of Support_data_talk_step. Name kept: what func_800665FC returns is not read. */
 void func_801DBBE0(void) {
     u8 *state;
 
@@ -2144,7 +2149,8 @@ extern s8 D_800B5321, D_800B5323;
  * SUPPORT_TEXT (func_8005382C) and counts; step 1 waits until the flag word D_80098A58 is no longer negative (the message window has closed); step 2
  * only counts; step 3 sets the player-side state bytes (D_800B5320..D_800B5323, D_800B55FE/F) to their values for the next screen, runs func_8001F5E4
  * and func_80037594 and makes the handler index and step bytes (one word at D_801DC208) 2 and 0. Every call ends with Support_draw_frame. What the
- * bytes at D_800B5320.. stand for is not read yet. */
+ * bytes at D_800B5320.. stand for is not read yet. Entry 5 of Support_screen_handlers (Support_main_menu_step jumps here when
+ * scene flag 0x24 is set); it ends in handler 2 (Leave). Name kept: the event it plays is not known. */
 void func_801DBD78(void) {
     u8 *step = &D_801DC208[1];
     s32 cur = *step;
