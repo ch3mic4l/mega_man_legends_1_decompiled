@@ -7477,3 +7477,10 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `func_80031E60` → `Bearing_in_windows_vec` (proposed). behaviour: the stage 9 contact tests use two VECTOR bearing windows without an opposed center. Shared callers cross lanes.
 - `func_80031EF0` → `Bearing_in_opposed_windows_svec` (proposed). behaviour: short-vector counterpart of func_80031DCC, with the same half-turn adjustment of the second window. Shared callers cross lanes.
 - `func_80031D5C` → `Bearing_step_toward_angle` (proposed). behaviour: returns the signed halfword step toward the target angle along the selected arc, using the supplied limit when the residual reaches it. FUNCTIONAL with fixture coverage. Shared callers cross lanes.
+
+### `pool_alloc.c`
+
+- `func_80031418` → `Pool_take_class20_actor` (proposed). behaviour: `func_8001E968` and the spawn decoder in `game_8002D004.c` use this allocator for class 0x20. It takes the first free 0x3C0-byte slot; both callers are in decomp files.
+- `func_80031498` → `Pool_take_class40_actor` (proposed). behaviour: `func_8001E968` and the spawn decoder in `game_8002D004.c` use this allocator for class 0x40. It takes the first free 0x5A4-byte slot; both callers are in decomp files.
+- `func_80031518` → `Pool_take_class60_actor` (proposed). behaviour: `func_8001E968` and the spawn decoder in `game_8002D004.c` use this allocator for class 0x60. It takes the first free 0x10C-byte slot of the 32-slot bank; both callers are in decomp files.
+- `func_80031598` → `Pool_take_child_effect` (proposed). behaviour: `func_80035724` and the SHL06/SHL09 effect spawners use the 16-slot 0x10C-byte bank. The rename would reach those overlays.

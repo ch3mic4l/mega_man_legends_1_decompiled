@@ -593,6 +593,10 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x80031418` | `Pool_take_class20_actor` (proposed) | func | behaviour: `func_8001E968` and the spawn decoder in `game_8002D004.c` use this allocator for class 0x20. It takes the first free 0x3C0-byte slot; both callers are in decomp files. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
+| `main 0x80031498` | `Pool_take_class40_actor` (proposed) | func | behaviour: `func_8001E968` and the spawn decoder in `game_8002D004.c` use this allocator for class 0x40. It takes the first free 0x5A4-byte slot; both callers are in decomp files. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
+| `main 0x80031518` | `Pool_take_class60_actor` (proposed) | func | behaviour: `func_8001E968` and the spawn decoder in `game_8002D004.c` use this allocator for class 0x60. It takes the first free 0x10C-byte slot of the 32-slot bank; both callers are in decomp files. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
+| `main 0x80031598` | `Pool_take_child_effect` (proposed) | func | behaviour: `func_80035724` and the SHL06/SHL09 effect spawners use the 16-slot 0x10C-byte bank. The rename would reach those overlays. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
 | `main 0x80031DCC` | `Bearing_in_opposed_windows_vec` (proposed) | func | behaviour: shot and contact overlay callers test a VECTOR bearing against two windows, rotating the second by half a turn. Shared callers cross lanes. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
 | `main 0x80031E60` | `Bearing_in_windows_vec` (proposed) | func | behaviour: the stage 9 contact tests use two VECTOR bearing windows without an opposed center. Shared callers cross lanes. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
 | `main 0x80031EF0` | `Bearing_in_opposed_windows_svec` (proposed) | func | behaviour: short-vector counterpart of func_80031DCC, with the same half-turn adjustment of the second window. Shared callers cross lanes. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
