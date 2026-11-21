@@ -270,7 +270,7 @@ void Stg_near_mode1_run(StgRec *arg0);
 void func_80103270(StgRec *arg0);
 void func_801032C8(StgRec *arg0);
 void func_8010342C(StgRec *arg0);
-void func_80103510(StgRec *arg0);
+void Stg_near_mode1_wait(StgRec *arg0);
 void func_80103538(StgRec *arg0);
 void func_801035B4(StgRec *arg0);
 void func_80103630(StgRec *arg0);

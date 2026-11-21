@@ -139,7 +139,7 @@ extern u8 D_80116F34[];
 void func_80108194(StgRec *rec);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_801082F8(StgRec *rec);
-void func_801083DC(StgRec *hdr);
+void Stg_near_mode1_wait(StgRec *hdr);
 s32 func_80031D5C(s32, s32, s32);
 void func_80108404(StgRec *rec);
 void func_80108480(StgRec *rec);

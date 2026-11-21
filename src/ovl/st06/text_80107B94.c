@@ -1096,8 +1096,9 @@ void func_80109ABC(StgRec *r) {
     }
 }
 
-/* Countdown step: decrements the halfword at offset 0x350 of a stage record and, when it reaches zero, sets the record's state byte (offset 0x0A) to 1. */
-void func_80109BA0(StgRec *obj) {
+/* State 3 of near-actor mode 1 (the table of Stg_near_mode1_run); the same code is Stg_near_mode2_wait and Stg_wander_wait.
+ * Countdown step: decrements the halfword at offset 0x350 of a stage record and, when it reaches zero, sets the record's state byte (offset 0x0A) to 1. */
+void Stg_near_mode1_wait(StgRec *obj) {
     if (--obj->f350 == 0) {
         obj->state = 1;
     }
