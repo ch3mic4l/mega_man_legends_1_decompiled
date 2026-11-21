@@ -43,7 +43,7 @@ void func_8010035C(s32 *h);
 void func_80100458(s32 *h);
 extern u8 D_80105850[];
 void func_80100460(s32 *h);
-void func_801004AC(s32 *h);
+void St0f_step_finish_scene_phase(s32 *h);
 void func_8010052C(s32 *h);
 extern u8 D_80105858[];
 void func_80100534(s32 *h);
