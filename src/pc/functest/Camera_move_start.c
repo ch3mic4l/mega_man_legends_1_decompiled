@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, script bytes and values derived by hand from the asm and the C. */
 /* Coverage of the camera helper `Camera_move_start` (src/main/game_80037534.c) as its two callers in C use it (m7-card-t9zy review P1): `Moji_cmd_A5_aim_camera` (main, the Moji script command that aims
- * the camera) and `st03__func_8010263C` (the title controller's state 0). Both build a target vector of three words on their stack and pass it; the helper copies FOUR words (a Vec16, the
+ * the camera) and `st03__Stg_step_city_gate_unlock_scene` (the title controller's state 0). Both build a target vector of three words on their stack and pass it; the helper copies FOUR words (a Vec16, the
  * struct assignment at CAMW(0x88)), so a three-word buffer is a stack over-read (AddressSanitizer: stack-buffer-overflow, READ of size 16) and the fourth camera word comes from unrelated host
  * stack storage. The callers now declare four words and set the fourth through PS1_RESIDUE (zero on the host; the PS1 keeps its residue). This test runs the real callers into the real helper
  * on synthetic data (the real func_80031198, func_8003A13C and Moji_read_u16 too; no double) and checks the camera block they leave:
@@ -26,7 +26,7 @@
 #include <string.h>
 
 s32 Moji_cmd_A5_aim_camera(MojiSlot *slot);
-void st03__func_8010263C(void *ctl); /* a StgRec * in the overlay (a TitleCtl record) */
+void st03__Stg_step_city_gate_unlock_scene(void *ctl); /* a StgRec * in the overlay (a TitleCtl record) */
 void st0d__func_8010757C(void *rec);  /* a StgRec * in the overlay */
 
 #define CAM 0x000A3958u    /* D_800A3958, the camera block; CAMW(off) = the word at CAM + off */
@@ -177,8 +177,8 @@ static void run_title(u32 cur_yaw_word) {
     ps1ram[PL + 0xBD] = 0x01;
     ps1ram[PL] = 0xFF;
 
-    st03__func_8010263C(ps1ram + CTL);
-    check_camera("func_8010263C", 100, -64 - 0x50, 50, 0x12C, 0x820, 0x30 + 0x61, cur);
+    st03__Stg_step_city_gate_unlock_scene(ps1ram + CTL);
+    check_camera("Stg_step_city_gate_unlock_scene", 100, -64 - 0x50, 50, 0x12C, 0x820, 0x30 + 0x61, cur);
     FT_CHECK(ps1ram[PL + 0xBD] == 0x41);
     FT_CHECK(ps1ram[PL] == 0xFD);
     FT_CHECK(ps1ram[CTL + 6] == 1);

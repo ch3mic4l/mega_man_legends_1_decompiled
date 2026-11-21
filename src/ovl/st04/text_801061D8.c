@@ -19,7 +19,7 @@
 void func_80101E68(s32);
 void func_8001EC0C(void);
 void func_8001F070(void);
-s16 func_80104A74(StgRec *, s32);
+s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
@@ -124,23 +124,23 @@ extern u32 D_8010C73C[];
 void func_8010215C(ObjHdr *h);
 void func_80102514(StgRec *arg0);
 extern u32 D_8010C76C[];
-void func_80102534(StgRec *arg0);
+void Stg_idle_run(StgRec *arg0);
 extern u8 D_8010C77C[][16];
 s32 func_80104A24(s32);
-void func_80102570(StgRec *arg0);
-s32 func_80104984(s32);
-void func_801025E0(StgRec *arg0);
-void func_80102654(StgRec *arg0);
+void Stg_idle_wait_start(StgRec *arg0);
+s32 Stg_near_action_anim(s32);
+void Stg_idle_wait(StgRec *arg0);
+void Stg_idle_action_end(StgRec *arg0);
 void func_801026BC(StgRec *arg0);
 extern u32 D_8010C7BC[];
-void func_801026D8(StgRec *arg0);
+void Stg_near_mode1_run(StgRec *arg0);
 void func_80102714(StgRec *arg0);
 extern u8 D_8010C828[][16];
 extern u8 D_8010C7E8[];
-s32 func_80104A34(u8);
+s32 Stg_near_walk_anim(u8);
 extern u8 D_8010C848[];
 void func_8010276C(StgRec *arg0);
-u8 func_80104AC4(StgRec *, s32, s32);
+u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_801028D0(StgRec *arg0);
 void func_801029B4(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
@@ -152,7 +152,7 @@ void func_80102C20(StgRec *arg0);
 void func_80102CDC(StgRec *arg0);
 void func_80102D80(StgRec *arg0);
 extern u32 D_8010C858[];
-void func_80102DC4(StgRec *arg0);
+void Stg_near_mode2_run(StgRec *arg0);
 void func_80102E00(StgRec *arg0);
 extern u8 D_8010C884[][16];
 extern u8 D_8010C874[];
@@ -161,14 +161,14 @@ void func_801032A4(StgRec *arg0);
 void func_801032CC(StgRec *arg0);
 void func_80103374(StgRec *arg0);
 extern u32 D_8010C8B4[];
-void func_80103400(StgRec *arg0);
-void func_8010343C(StgRec *arg0);
+void Stg_wander_run(StgRec *arg0);
+void Stg_wander_init(StgRec *arg0);
 void func_80103860(StgRec *arg0);
-void func_80103888(StgRec *arg0);
-void func_80103930(StgRec *arg0);
-void func_80103994(StgRec *arg0);
+void Stg_wander_circle(StgRec *arg0);
+void Stg_wander_turn(StgRec *arg0);
+void Stg_wander_turn_away(StgRec *arg0);
 extern u32 D_8010C920[];
-void func_801039E4(StgRec *arg0);
+void Stg_near_mode4_run(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
 void func_80103A20(StgRec *arg0);
 extern u32 D_80098A58;
@@ -178,17 +178,17 @@ void func_80103BE0(StgRec *arg0);
 u8 func_80103C84(StgRec *);
 void func_80103D08(StgRec *arg0);
 extern u32 D_8010C930[];
-void func_80103DCC(StgRec *arg0);
+void Stg_near_mode5_run(StgRec *arg0);
 void func_80103E08(StgRec *arg0);
 void func_80103EF4(StgRec *arg0);
 void func_80103FC8(StgRec *arg0);
 extern u32 D_8010C93C[];
-void func_8010408C(StgRec *arg0);
+void Stg_near_mode6_run(StgRec *arg0);
 void func_801040C8(StgRec *arg0);
 void func_8010421C(StgRec *arg0);
 void func_8010426C(StgRec *arg0);
 extern u32 D_8010C954[];
-void func_801042D0(StgRec *arg0);
+void Stg_near_mode7_run(StgRec *arg0);
 u32 func_8003A13C(void);
 void func_8010446C(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
@@ -198,17 +198,14 @@ extern u8 D_800B51B9;
 extern u8 D_800B51BA;
 void func_80104604(StgRec *arg0);
 extern u32 D_8010C968[];
-void func_801046D8(StgRec *arg0);
+void Stg_near_mode8_run(StgRec *arg0);
 void func_80104714(StgRec *arg0);
 void func_801047FC(StgRec *arg0);
 void func_8010487C(StgRec *arg0);
 extern u32 D_800B5334;
-void func_8010491C(StgRec *arg0);
-s32 func_80104984(s32 arg0);
+void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_80104A24(s32 arg0);
-s32 func_80104A34(u8 arg0);
 extern u8 D_8010C6C0[];
-s16 func_80104A74(StgRec *arg0, s32 arg1);
 extern u32 D_8010C974[];
 void func_80104B6C(ObjHdr *h);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
@@ -234,7 +231,10 @@ extern u8 D_800BC730[]; /* an object record (PS1-layout) */
 /* Runs an unidentified actor's scripted player/camera sequence, gated by flags
  * and byte timers, then restores control and releases the actor.
  * Cancel input from step 21 onward skips to the release state. */
-void func_801061D8(StgRec *rec) {
+/* Set the camera and turn the player for the Apple Market north-gate scene.
+ * Follow the dialogue and actor exit, or jump to release on cancel.
+ * Restore the player and retire the scene actor. */
+void Stg_step_north_gate_camera(StgRec *actor) {
     u8 *camera = D_800BC730; /* PS1-layout */
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     StgPos *target_pos;
@@ -243,24 +243,24 @@ void func_801061D8(StgRec *rec) {
      * frame, unused sp+0x10..0x1F, and saved registers at sp+0x20..0x2F. */
     s32 shared_frame[4];
 
-    if (rec->f08 >= 0x15U && func_8001DE84() != 0) {
+    if (actor->f08 >= 0x15U && func_8001DE84() != 0) {
         func_8001DA8C(0x618U);
         func_8001DA8C(0x20U);
         func_80053AA4(0);
-        rec->f08 = 0x1D;
+        actor->f08 = 0x1D;
     }
-    switch (rec->f08) {
+    switch (actor->f08) {
     case 0:
-        func_80106568(rec);
-        rec->f08 = rec->f08 + 1;
+        func_80106568(actor);
+        actor->f08 = actor->f08 + 1;
         break;
     case 1:
         if (Sce_flag_test(0x60FU) != 0) {
-            target_pos = (StgPos *)((u8 *)rec + 0xC4); /* PS1-layout */
+            target_pos = (StgPos *)((u8 *)actor + 0xC4); /* PS1-layout */
             target_pos->x = -0xCB8;
             target_pos->y = -1;
             target_pos->z = 0x111D;
-            rec->f08 = 0x14;
+            actor->f08 = 0x14;
         }
         break;
     case 20:
@@ -271,79 +271,79 @@ void func_801061D8(StgRec *rec) {
         *(s32 *)(camera + 0x44) = 0x01800000; /* PS1-layout */
         *(s32 *)(camera + 0x40) = 0; /* PS1-layout */
         *(s32 *)(camera + 0x48) = 0x02000000; /* PS1-layout */
-        heading_delta = func_80031BEC((SVECTOR *)&player->pos, (SVECTOR *)&rec->pos, player->rot.y, 0x800);
+        heading_delta = func_80031BEC((SVECTOR *)&player->pos, (SVECTOR *)&actor->pos, player->rot.y, 0x800);
         player->f448 = 0x30;
         player->savedRot.y = (player->savedRot.y + heading_delta) & 0xFFF;
-        rec->f08 = rec->f08 + 1;
+        actor->f08 = actor->f08 + 1;
         break;
     case 21:
         if (func_8003A13C() == 0) {
-            func_80063BC8((s32)PS1_A(&rec->pos), 2, 0, 0x48);
-            func_800322A8((u8 *)rec, 8, 0);
-            rec->f09 = 1;
-            rec->f08 = rec->f08 + 1;
+            func_80063BC8((s32)PS1_A(&actor->pos), 2, 0, 0x48);
+            func_800322A8((u8 *)actor, 8, 0);
+            actor->f09 = 1;
+            actor->f08 = actor->f08 + 1;
         }
         break;
     case 22:
         if (D_800987B0[0] == 0) {
             func_8001DA8C(0x611U);
-            rec->f08 = rec->f08 + 1;
+            actor->f08 = actor->f08 + 1;
         }
         break;
     case 23:
         if (Sce_flag_test(0x615U) != 0) {
-            func_80063BC8((s32)PS1_A(&rec->pos), 2, 0, 0x4D);
-            func_800322A8((u8 *)rec, 8, 0);
-            rec->f09 = 1;
-            rec->f08 = rec->f08 + 1;
+            func_80063BC8((s32)PS1_A(&actor->pos), 2, 0, 0x4D);
+            func_800322A8((u8 *)actor, 8, 0);
+            actor->f09 = 1;
+            actor->f08 = actor->f08 + 1;
         }
         break;
     case 24:
         if (D_800987B0[0] == 0) {
-            rec->f08 = rec->f08 + 1;
+            actor->f08 = actor->f08 + 1;
         }
         break;
     case 25:
-        heading_delta = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)rec + 0xC4), rec->f56, rec->f64); /* PS1-layout */
-        rec->f56 = (rec->f56 + heading_delta) & 0xFFF;
+        heading_delta = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)((u8 *)actor + 0xC4), actor->f56, actor->f64); /* PS1-layout */
+        actor->f56 = (actor->f56 + heading_delta) & 0xFFF;
         /* NEEDED (formlint): removing (s16) changes 36 lines, 912 -> 908 B. */
         if ((s16)heading_delta == 0) {
-            rec->f44 = 0x140;
-            rec->state = 0x14;
-            rec->f08 = rec->f08 + 1;
+            actor->f44 = 0x140;
+            actor->state = 0x14;
+            actor->f08 = actor->f08 + 1;
             func_8001DA8C(0x20U);
         }
         break;
     case 26:
-        rec->state = rec->state - 1;
-        if (rec->state == 0) {
-            func_800322A8((u8 *)rec, 2, 0);
-            rec->f09 = 0;
-            rec->state = 0x3C;
-            rec->f08 = rec->f08 + 1;
+        actor->state = actor->state - 1;
+        if (actor->state == 0) {
+            func_800322A8((u8 *)actor, 2, 0);
+            actor->f09 = 0;
+            actor->state = 0x3C;
+            actor->f08 = actor->f08 + 1;
         }
         break;
     case 27:
-        rec->state = rec->state - 1;
-        if (rec->state == 0) {
-            rec->state = 0x1E;
-            rec->f00 &= 0xFD;
-            rec->f08++;
+        actor->state = actor->state - 1;
+        if (actor->state == 0) {
+            actor->state = 0x1E;
+            actor->f00 &= 0xFD;
+            actor->f08++;
             break;
         }
-        func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
+        func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
         {
-            u32 status = rec->fA4;
+            u32 status = actor->fA4;
 
             if (status == 3 || status == 0xA) {
-                func_8001A050(0x10C, &rec->pos);
+                func_8001A050(0x10C, &actor->pos);
             }
         }
         break;
     case 28:
-        rec->state = rec->state - 1;
-        if (rec->state == 0) {
-            rec->f08 = rec->f08 + 1;
+        actor->state = actor->state - 1;
+        if (actor->state == 0) {
+            actor->f08 = actor->f08 + 1;
         }
         break;
     case 29:
@@ -352,7 +352,7 @@ void func_801061D8(StgRec *rec) {
             func_80039820();
             func_80042314((u8 *)player);
             player->f00 |= 2;
-            func_80031824((u8 *)rec);
+            func_80031824((u8 *)actor);
         }
         break;
     }
@@ -1525,7 +1525,7 @@ s32 func_80108794(StgRec *arg0);
 void func_801085EC(StgRec *obj) {
     MATRIX *m;
     VECTOR scale;
-    /* unused frame slot shared with the sibling functions st06:func_8010F8B0 (in other stage overlays): the same 64 B frame, registers saved at sp+40/44/48/52/56, unused local area sp+28..39, sp+60..63 */
+    /* unused frame slot shared with the sibling functions st06:Stg_step_bounded_turning_move (in other stage overlays): the same 64 B frame, registers saved at sp+40/44/48/52/56, unused local area sp+28..39, sp+60..63 */
     s32 pad[2]; /* unused frame local: without it the frame is 8 bytes smaller than the original (0x38 instead of 0x40) */
 
     *(St04Quad *)((u8 *)obj + 0x34) = *(St04Quad *)((u8 *)obj + 0x1C); /* PS1-layout: the four words +0x1C..+0x28 to +0x34..+0x40 */

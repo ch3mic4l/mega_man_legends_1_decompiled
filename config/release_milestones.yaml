@@ -8886,7 +8886,7 @@ milestones:
       win: 46
       chapter: 11
       pending_chapter: 11
-    evidence: CPU replay; func_80105598 raises the pending chapter to 11, and the transfer to stage 27 (st1b) area 1.
+    evidence: CPU replay; MainGate_finish_finale_scene raises the pending chapter to 11, and the transfer to stage 27 (st1b) area 1.
   - pass: 57506
     facts:
       stage: 30
@@ -13534,7 +13534,7 @@ milestones:
       flag538: 0
       flag539: 0
       sp_energy: 0
-    evidence: 'm7-pcplay60 PC replay: through the opened key-room door (st1d func_801118E0) to area 3 at 20837, life 96'
+    evidence: 'm7-pcplay60 PC replay: through the opened key-room door (st1d Subcity_step_key_door) to area 3 at 20837, life 96'
 - id: card-lake-earned-mb-street2
   milestone: seg_lake_earned_mb_street2
   start: card-lake-earned-mb-subcity1

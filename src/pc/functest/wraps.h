@@ -174,7 +174,7 @@ extern FtMapDrain *ft_hook_func_800221E0;
 typedef void FtSceneSetup(s32 *vec, s32 a1, s32 a2, s32 a3);
 extern FtSceneSetup *ft_hook_Scene_view_draw;
 
-/* st05_func_80103B10.c: the callees of the title controller's state handler func_80103B10, all through ONE recording hook: `ft_gen_hook(kind, a, b, c)` gets the callee's FTG_ number and
+/* st05_Stg_step_title_continue.c: the callees of the title controller's state handler Stg_step_title_continue, all through ONE recording hook: `ft_gen_hook(kind, a, b, c)` gets the callee's FTG_ number and
  * up to three arguments (a pointer as the host pointer cast to intptr_t, a value sign-extended) and returns the value the callee is to return (void callees: ignored). NULL (every other
  * test) calls the production function. These are test doubles of pc_functest only; pc_game links none of it. */
 typedef long long FtGenHook(int kind, long long a, long long b, long long c);
@@ -578,11 +578,11 @@ extern FtPlProbe *ft_hook_func_80030418;
 /* func_8001A008's production body, reached through `--wrap` (wraps.c compares it with the declaration in actorhelpers.h): a recording hook may forward to it */
 void __real_func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 
-/* Offset_rotate_y (the turned offset vector; src/main/game_8002D004.c, FUNCTIONAL) as st03's func_8010A4EC calls it (src/pc/functest/st03_func_8010A4EC.c): its own recording hook with all five arguments
+/* Offset_rotate_y (the turned offset vector; src/main/game_8002D004.c, FUNCTIONAL) as st03's Stg_player_in_front_box calls it (src/pc/functest/st03_Stg_player_in_front_box.c): its own recording hook with all five arguments
  * (`out` the host pointer of the caller's vector); NULL (every other test) calls the production function. A call inside its own translation unit (func_8002FEA4, func_8002FFC4) is not reached. */
 typedef s32 *FtTurnVec(s32 *out, s32 ang, s32 a2, s32 a3, s32 d);
 extern FtTurnVec *ft_hook_Offset_rotate_y;
-/* An observer around every call of Offset_rotate_y that reaches the wrapper (st03_func_8010A4EC.c's real section; both NULL in every other test): `pre` runs at the callee's entry with the five
+/* An observer around every call of Offset_rotate_y that reaches the wrapper (st03_Stg_player_in_front_box.c's real section; both NULL in every other test): `pre` runs at the callee's entry with the five
  * arguments by address (the observer may change them: the call is made with what it leaves, and it reads the state the callee sees: the sine table, the GTE, RAM), `post` after the callee returned
  * (to put back what `pre` changed). The recording hook, when set, still replaces the callee between the two. */
 typedef void FtTurnObsPre(s32 **out, s32 *ang, s32 *a2, s32 *a3, s32 *d);

@@ -26,7 +26,7 @@ void func_801033C8(void *, StgTabRec *, s32);
 void func_80102D90(void *, StgTabRec *, s32);
 void func_80103BC8(void *, StgTabRec *, s32);
 void func_80104404(void *, StgTabRec *, s32);
-s16 func_80109BB8(StgRec *, s32);
+s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
@@ -184,23 +184,23 @@ extern u32 D_8011B170[];
 void func_801072A0(ObjHdr *arg0);
 void func_80107658(StgRec *arg0);
 extern u32 D_8011B1A0[];
-void func_80107678(StgRec *arg0);
+void Stg_idle_run(StgRec *arg0);
 extern u8 D_8011B1B0[][16];
 s32 func_80109B68(s32);
-void func_801076B4(StgRec *arg0);
-s32 func_80109AC8(s32);
-void func_80107724(StgRec *arg0);
-void func_80107798(StgRec *arg0);
+void Stg_idle_wait_start(StgRec *arg0);
+s32 Stg_near_action_anim(s32);
+void Stg_idle_wait(StgRec *arg0);
+void Stg_idle_action_end(StgRec *arg0);
 void func_80107800(StgRec *arg0);
 extern u32 D_8011B1F0[];
-void func_8010781C(StgRec *arg0);
+void Stg_near_mode1_run(StgRec *arg0);
 void func_80107858(StgRec *arg0);
 extern u8 D_8011B25C[][16];
 extern u8 D_8011B21C[];
-s32 func_80109B78(u8);
+s32 Stg_near_walk_anim(u8);
 extern u8 D_8011B27C[];
 void func_801078B0(StgRec *arg0);
-u8 func_80109C08(StgRec *, s32, s32);
+u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_80107A14(StgRec *arg0);
 void func_80107AF8(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
@@ -212,7 +212,7 @@ void func_80107D64(StgRec *arg0);
 void func_80107E20(StgRec *arg0);
 void func_80107EC4(StgRec *arg0);
 extern u32 D_8011B28C[];
-void func_80107F08(StgRec *arg0);
+void Stg_near_mode2_run(StgRec *arg0);
 void func_80107F44(StgRec *arg0);
 extern u8 D_8011B2B8[][16];
 extern u8 D_8011B2A8[];
@@ -221,14 +221,14 @@ void func_801083E8(StgRec *arg0);
 void func_80108410(StgRec *arg0);
 void func_801084B8(StgRec *arg0);
 extern u32 D_8011B2E8[];
-void func_80108544(StgRec *arg0);
-void func_80108580(StgRec *arg0);
+void Stg_wander_run(StgRec *arg0);
+void Stg_wander_init(StgRec *arg0);
 void func_801089A4(StgRec *arg0);
-void func_801089CC(StgRec *arg0);
-void func_80108A74(StgRec *arg0);
-void func_80108AD8(StgRec *arg0);
+void Stg_wander_circle(StgRec *arg0);
+void Stg_wander_turn(StgRec *arg0);
+void Stg_wander_turn_away(StgRec *arg0);
 extern u32 D_8011B354[];
-void func_80108B28(StgRec *arg0);
+void Stg_near_mode4_run(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
 void func_80108B64(StgRec *arg0);
 extern u32 D_80098A58;
@@ -238,17 +238,17 @@ void func_80108D24(StgRec *arg0);
 u8 func_80108DC8(StgRec *);
 void func_80108E4C(StgRec *arg0);
 extern u32 D_8011B364[];
-void func_80108F10(StgRec *arg0);
+void Stg_near_mode5_run(StgRec *arg0);
 void func_80108F4C(StgRec *arg0);
 void func_80109038(StgRec *arg0);
 void func_8010910C(StgRec *arg0);
 extern u32 D_8011B370[];
-void func_801091D0(StgRec *arg0);
+void Stg_near_mode6_run(StgRec *arg0);
 void func_8010920C(StgRec *arg0);
 void func_80109360(StgRec *arg0);
 void func_801093B0(StgRec *arg0);
 extern u32 D_8011B388[];
-void func_80109414(StgRec *arg0);
+void Stg_near_mode7_run(StgRec *arg0);
 u32 func_8003A13C(void);
 void func_801095B0(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
@@ -258,17 +258,14 @@ extern u8 D_800B51B9;
 extern u8 D_800B51BA;
 void func_80109748(StgRec *arg0);
 extern u32 D_8011B39C[];
-void func_8010981C(StgRec *arg0);
+void Stg_near_mode8_run(StgRec *arg0);
 void func_80109858(StgRec *arg0);
 void func_80109940(StgRec *arg0);
 void func_801099C0(StgRec *arg0);
 extern u32 D_800B5334;
-void func_80109A60(StgRec *arg0);
-s32 func_80109AC8(s32 arg0);
+void Stg_near_selected_mode_set(StgRec *arg0);
 s32 func_80109B68(s32 arg0);
-s32 func_80109B78(u8 arg0);
 extern u8 D_8011B0F4[];
-s16 func_80109BB8(StgRec *arg0, s32 arg1);
 void func_80109FA0(StgRec89 *arg0, s32 arg1);
 extern u32 D_8011B3A8[];
 void func_80109FAC(ObjHdr *arg0);
@@ -412,19 +409,21 @@ extern u8 D_8011C2D4[0x40];
 extern u32 D_801203D4[8];
 
 /* A 16-state sequence: from state 1 on each step waits for func_80117B14, then hands a run of 8-byte table entries (D_8011C204: kind 0x2C; D_8011C2D4: kind 0x32) to func_80117C50 and moves on. Every step ends with the same tail (clear f1C, count f0C, next state), written out in each case because the compiler merges them. */
-void func_80116A88(StgRec *owner) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Progress through the spawn tables when the encounter is ready for another wave.
+ * Play the timed cues and hand off to the scene exit after the last group. */
+void Stg_lake_step_spawn_waves(StgRec *owner) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 ready;
-    s32 i;
-    s32 n;
-    u8 *rec;
+    s32 slot;
+    s32 ticks;
+    u8 *active_object;
 
     ready = func_80117B14(owner, 0);
     switch (owner->state) {
     case 0:
-        n = owner->f1C;
-        if ((u32)n < 0x14) {
-            owner->f1C = n + 1;
+        ticks = owner->f1C;
+        if ((u32)ticks < 0x14) {
+            owner->f1C = ticks + 1;
         } else {
             func_80053A08(4, 1);
             owner->f1C = 0;
@@ -447,12 +446,12 @@ void func_80116A88(StgRec *owner) {
     case 2:
         if ((ready != 0) && !(D_80098A58 & 0x800000)) {
             owner->f1C = 0;
-            pl->fBD = pl->fBD | 0x40;
+            player->fBD = player->fBD | 0x40;
             owner->state = owner->state + 1;
         }
         break;
     case 3:
-        if (func_8004324C((s8 *)pl) == 0) {
+        if (func_8004324C((s8 *)player) == 0) {
             func_8001A008(0x101, 0, 0);
             func_80053A08(0, 0x18);
             owner->f1C = 0;
@@ -462,7 +461,7 @@ void func_80116A88(StgRec *owner) {
         break;
     case 4:
         if (!(D_80098A58 & 0x08000000)) {
-            pl->fBD = pl->fBD & 0xBF;
+            player->fBD = player->fBD & 0xBF;
             func_8001A008(0x100, 0, 0);
             func_8001A008(0xE, 0, 0);
             owner->state = owner->state + 1;
@@ -470,8 +469,8 @@ void func_80116A88(StgRec *owner) {
         break;
     case 5:
         if (ready != 0) {
-            for (i = 1; i < 4; i++) {
-                func_80117C50(owner, 0x2C, i, D_8011C204 + i * 8);
+            for (slot = 1; slot < 4; slot++) {
+                func_80117C50(owner, 0x2C, slot, D_8011C204 + slot * 8);
             }
             owner->f0C = (u8)owner->f0C + 1;
             owner->state = owner->state + 1;
@@ -479,11 +478,11 @@ void func_80116A88(StgRec *owner) {
         break;
     case 6:
         if (ready != 0) {
-            for (i = 4; i < 7; i++) {
-                func_80117C50(owner, 0x2C, i, D_8011C204 + i * 8);
+            for (slot = 4; slot < 7; slot++) {
+                func_80117C50(owner, 0x2C, slot, D_8011C204 + slot * 8);
             }
-            for (i = 0; i < 4; i++) {
-                func_80117C50(owner, 0x32, i, D_8011C2D4 + i * 8);
+            for (slot = 0; slot < 4; slot++) {
+                func_80117C50(owner, 0x32, slot, D_8011C2D4 + slot * 8);
             }
             func_80053A08(4, 0x19);
             owner->f0C = (u8)owner->f0C + 1;
@@ -492,14 +491,14 @@ void func_80116A88(StgRec *owner) {
         break;
     case 7:
         if (ready != 0) {
-            for (i = 0; i < 4; i++) {
-                rec = PS1_P(u8, D_801203D4[i]);
-                if ((*(s8 *)rec != 0) && (rec[2] == 0x32)) { /* PS1-layout: the stage object record, kind byte 2 */
-                    func_80031824(rec);
+            for (slot = 0; slot < 4; slot++) {
+                active_object = PS1_P(u8, D_801203D4[slot]);
+                if ((*(s8 *)active_object != 0) && (active_object[2] == 0x32)) { /* PS1-layout: the stage object record, kind byte 2 */
+                    func_80031824(active_object);
                 }
             }
-            for (i = 7; i < 0xA; i++) {
-                func_80117C50(owner, 0x2C, i, D_8011C204 + i * 8);
+            for (slot = 7; slot < 0xA; slot++) {
+                func_80117C50(owner, 0x2C, slot, D_8011C204 + slot * 8);
             }
             func_80053A08(4, 0x1A);
             owner->f1C = 0;
@@ -508,18 +507,18 @@ void func_80116A88(StgRec *owner) {
         }
         break;
     case 8:
-        n = owner->f1C;
-        if ((u32)n >= 0x258) {
-            if ((n == 0x258) && (D_800B51C8[0] > 0) /* the alias, not pl->pos.z: through pl the access uses the hoisted base register and the bytes differ */) {
+        ticks = owner->f1C;
+        if ((u32)ticks >= 0x258) {
+            if ((ticks == 0x258) && (D_800B51C8[0] > 0) /* D_800B51C8 preserves the matching address load. Reading player->pos.z uses the hoisted base register. */) {
                 func_80053A08(4, 0xB);
                 owner->f1C = owner->f1C + 1;
             }
         } else {
-            owner->f1C = n + 1;
+            owner->f1C = ticks + 1;
         }
         if (ready != 0) {
-            for (i = 4; i < 8; i++) {
-                func_80117C50(owner, 0x32, i, D_8011C2D4 + i * 8);
+            for (slot = 4; slot < 8; slot++) {
+                func_80117C50(owner, 0x32, slot, D_8011C2D4 + slot * 8);
             }
             func_80053A08(4, 0x1B);
             owner->f1C = 0;
@@ -529,8 +528,8 @@ void func_80116A88(StgRec *owner) {
         break;
     case 9:
         if (ready != 0) {
-            for (i = 0xA; i < 0xD; i++) {
-                func_80117C50(owner, 0x2C, i, D_8011C204 + i * 8);
+            for (slot = 0xA; slot < 0xD; slot++) {
+                func_80117C50(owner, 0x2C, slot, D_8011C204 + slot * 8);
             }
             func_80053A08(4, 0x1A);
             owner->f1C = 0;
@@ -540,8 +539,8 @@ void func_80116A88(StgRec *owner) {
         break;
     case 10:
         if (ready != 0) {
-            for (i = 0xD; i < 0x11; i++) {
-                func_80117C50(owner, 0x2C, i, D_8011C204 + i * 8);
+            for (slot = 0xD; slot < 0x11; slot++) {
+                func_80117C50(owner, 0x2C, slot, D_8011C204 + slot * 8);
             }
             func_80053A08(4, 0x19);
             owner->f1C = 0;
@@ -550,20 +549,20 @@ void func_80116A88(StgRec *owner) {
         }
         break;
     case 11:
-        n = owner->f1C;
-        if ((u32)n >= 0x352) {
-            if (n == 0x352) {
+        ticks = owner->f1C;
+        if ((u32)ticks >= 0x352) {
+            if (ticks == 0x352) {
                 if (((s16)D_800C1B6E / 2) < D_800C1B6C) {
                     func_80053A08(4, 0xC);
                 }
                 owner->f1C = owner->f1C + 1;
             }
         } else {
-            owner->f1C = n + 1;
+            owner->f1C = ticks + 1;
         }
         if (ready != 0) {
-            for (i = 0x11; i < 0x14; i++) {
-                func_80117C50(owner, 0x2C, i, D_8011C204 + i * 8);
+            for (slot = 0x11; slot < 0x14; slot++) {
+                func_80117C50(owner, 0x2C, slot, D_8011C204 + slot * 8);
             }
             func_80053A08(4, 0x1A);
             owner->f1C = 0;
@@ -573,8 +572,8 @@ void func_80116A88(StgRec *owner) {
         break;
     case 12:
         if (ready != 0) {
-            for (i = 0x14; i < 0x18; i++) {
-                func_80117C50(owner, 0x2C, i, D_8011C204 + i * 8);
+            for (slot = 0x14; slot < 0x18; slot++) {
+                func_80117C50(owner, 0x2C, slot, D_8011C204 + slot * 8);
             }
             owner->f1C = 0;
             owner->f0C = (u8)owner->f0C + 1;
@@ -592,10 +591,10 @@ void func_80116A88(StgRec *owner) {
     case 14:
         if (ready != 0) {
             func_80117C50(owner, 0x2C, 0x19, D_8011C204 + 0x19 * 8);
-            for (i = 4; i < 8; i++) {
-                u8 *obj = PS1_P(u8, D_801203D4[i]); /* its own local, not the shared rec: with rec the two registers of the loop swap */
-                if ((*(s8 *)obj != 0) && (obj[2] == 0x32)) { /* PS1-layout: the stage object record */
-                    obj[0xF] = 1; /* PS1-layout */
+            for (slot = 4; slot < 8; slot++) {
+                u8 *ending_object = PS1_P(u8, D_801203D4[slot]); /* A separate local preserves the loop registers. Reusing active_object swaps them. */
+                if ((*(s8 *)ending_object != 0) && (ending_object[2] == 0x32)) { /* PS1-layout: the stage object record */
+                    ending_object[0xF] = 1; /* PS1-layout */
                 }
             }
             owner->f1C = 0;
@@ -729,20 +728,22 @@ extern u32 D_800C1C84[];
  * 4: when mask 0x800000 of D_80098A58 is clear: func_8001D854(0x10), func_80017C30(0xA), state++. 5: when D_80098A72 and D_80098788 are both 0: func_8005D87C(), state++.
  * 6: when func_80042238(pl) is not 0: kind = 3, f09 = 0 of the player, state++. 7: f76, f449 and the halfwords at 0x44, 0x46 and 0x48 of the player = 0, mask 0x03 of its f00
  * cleared, func_8001DA8C(0x1F), f08 = 2, f09 = 0, state = 0. */
-void func_80117300(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    switch (rec->state) {
+/* Stop the active audio when needed and play the next cue.
+ * Flag 0x604 selects the scene exit or the next encounter. */
+void Stg_lake_step_encounter_branch(StgRec *controller) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    switch (controller->state) {
     case 0:
         if (func_80117DFC() != 0) {
-            pl->fBD = (pl->fBD | 0x40);
-            rec->state = (rec->state + 1);
+            player->fBD = (player->fBD | 0x40);
+            controller->state = (controller->state + 1);
             return;
         }
-        rec->f09 = 5;
-        rec->state = 0;
+        controller->f09 = 5;
+        controller->state = 0;
         return;
     case 1:
-        if (func_8004324C((s8 *)pl) == 0) {
+        if (func_8004324C((s8 *)player) == 0) {
             func_8002EE90(0x7F, 1);
             if (D_80098A58 & 0x08000000) {
                 func_80053AA4(0);
@@ -750,8 +751,8 @@ void func_80117300(StgRec *rec) {
             }
             func_80053A08(0, 4);
             func_8001A008(0x101, 0, 0);
-            rec->f1C = 0;
-            rec->state = (rec->state + 1);
+            controller->f1C = 0;
+            controller->state = (controller->state + 1);
             return;
         }
         break;
@@ -760,55 +761,55 @@ void func_80117300(StgRec *rec) {
             func_8002EE90(0x7F, 2);
             if (Sce_flag_test(0x604U) != 0) {
                 func_80053A08(4, 5);
-                rec->state = 4;
+                controller->state = 4;
                 return;
             }
             func_80053A08(4, 6);
             func_8001A008(0x100, 0, 0);
-            rec->state = 3;
+            controller->state = 3;
             return;
         }
         break;
     case 3:
         *(s16 *)D_800C1C84 = 0; /* PS1-layout */
-        pl->fBD = (pl->fBD & 0xBF);
-        rec->f09 = 4;
-        rec->state = 0;
+        player->fBD = (player->fBD & 0xBF);
+        controller->f09 = 4;
+        controller->state = 0;
         return;
     case 4:
         if (!(D_80098A58 & 0x800000)) {
             func_8001D854(0x10U);
             func_80017C30(0xAU);
-            rec->state = (rec->state + 1);
+            controller->state = (controller->state + 1);
             return;
         }
         break;
     case 5:
         if ((D_80098A72 == 0) && (D_80098788 == 0)) {
             func_8005D87C();
-            rec->state = (rec->state + 1);
+            controller->state = (controller->state + 1);
             return;
         }
         break;
     case 6:
-        if (func_80042238((u8 *)pl) != 0) {
-            pl->kind = 3;
-            pl->f09 = 0;
-            rec->state = (rec->state + 1);
+        if (func_80042238((u8 *)player) != 0) {
+            player->kind = 3;
+            player->f09 = 0;
+            controller->state = (controller->state + 1);
             return;
         }
         break;
     case 7:
-        pl->f76 = 0;
-        pl->f449 = 0;
-        *(u16 *)((u8 *)pl + 0x44) = 0; /* PS1-layout */
-        *(u16 *)((u8 *)pl + 0x46) = 0; /* PS1-layout */
-        *(u16 *)((u8 *)pl + 0x48) = 0; /* PS1-layout */
-        pl->f00 &= 0xFC;
+        player->f76 = 0;
+        player->f449 = 0;
+        *(u16 *)((u8 *)player + 0x44) = 0; /* PS1-layout */
+        *(u16 *)((u8 *)player + 0x46) = 0; /* PS1-layout */
+        *(u16 *)((u8 *)player + 0x48) = 0; /* PS1-layout */
+        player->f00 &= 0xFC;
         func_8001DA8C(0x1FU);
-        rec->f08 = 2;
-        rec->f09 = 0;
-        rec->state = 0;
+        controller->f08 = 2;
+        controller->f09 = 0;
+        controller->state = 0;
         return;
     default:
         break;
@@ -827,24 +828,26 @@ extern u32 D_80120368;
  * 5: when mask 0x08000000 of D_80098A58 is clear: func_8001D854(0x10), func_8001A008(0x101, 0, 0), func_80017C30(0xA), state++. 6: when D_80098A72 and D_80098788 are both 0:
  * R f08 = 2, func_8005D87C(), func_8005D6E8(R), state++. 7: when func_80042238(pl) is not 0: kind = 3, f09 = 0 of the player, state++. 8: func_8001DA8C(0x1D), f08 = 2, f09 = 0,
  * state = 0. While state is below 4 it ends with func_80117DD8(rec). */
-void func_8011754C(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    switch (rec->state) {
+/* Register the encounter's HUD row and wait for the tracked actor to lose its HP.
+ * Run the exit cues and set scene flag 0x1D when the player is ready. */
+void Stg_lake_step_hud_encounter(StgRec *controller) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    switch (controller->state) {
     case 0:
         if (D_800C1B61[0] == 3) {
-            rec->f0C = 0;
-            rec->state = rec->state + 1;
+            controller->f0C = 0;
+            controller->state = controller->state + 1;
         }
         break;
     case 1:
-        if (func_80117B14(rec, 2) != 0) {
+        if (func_80117B14(controller, 2) != 0) {
             func_80053A08(4, 7);
-            rec->f0C = rec->f0C + 1;
-            rec->state = rec->state + 1;
+            controller->f0C = controller->f0C + 1;
+            controller->state = controller->state + 1;
         }
         break;
     case 2:
-        if (func_80117B14(rec, 2) != 0) {
+        if (func_80117B14(controller, 2) != 0) {
             if (D_80098A58 & 0x800000) {
                 func_80053AA4(4);
                 Cd_enqueue_2(0, 1, 0);
@@ -852,32 +855,32 @@ void func_8011754C(StgRec *rec) {
             func_80053A08(4, 9);
             Hud_row_take(PS1_P(u8, D_80120368), 0, 0, 0x50, 0x2C400040);
             PS1_P(StgRec, D_80120368)->f0E = 1;
-            rec->f1C = 0;
-            rec->f0B = 0;
-            rec->f0C = rec->f0C + 1;
-            rec->state = rec->state + 1;
+            controller->f1C = 0;
+            controller->f0B = 0;
+            controller->f0C = controller->f0C + 1;
+            controller->state = controller->state + 1;
         }
         break;
     case 3:
-        func_80117E2C(rec);
+        func_80117E2C(controller);
         if (PS1_P(StgRec, D_80120368)->f6E <= 0) {
             if (func_80117DFC() != 0) {
                 if (D_80098A58 & 0x800000) {
                     func_80053AA4(4);
                     Cd_enqueue_2(0, 1, 0);
                 }
-                rec->f0B = 0;
-                rec->state = rec->state + 1;
+                controller->f0B = 0;
+                controller->state = controller->state + 1;
             } else {
-                rec->f09 = 5;
-                rec->state = 0;
+                controller->f09 = 5;
+                controller->state = 0;
             }
         }
         break;
     case 4:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (func_80042238((u8 *)player) != 0) {
             func_80053A08(0, 0x1F);
-            rec->state = rec->state + 1;
+            controller->state = controller->state + 1;
         }
         break;
     case 5:
@@ -885,7 +888,7 @@ void func_8011754C(StgRec *rec) {
             func_8001D854(0x10U);
             func_8001A008(0x101, 0, 0);
             func_80017C30(0xAU);
-            rec->state = rec->state + 1;
+            controller->state = controller->state + 1;
         }
         break;
     case 6:
@@ -893,25 +896,25 @@ void func_8011754C(StgRec *rec) {
             PS1_P(StgRec, D_80120368)->f08 = 2;
             func_8005D87C();
             func_8005D6E8(PS1_P(u8, D_80120368));
-            rec->state = rec->state + 1;
+            controller->state = controller->state + 1;
         }
         break;
     case 7:
-        if (func_80042238((u8 *)pl) != 0) {
-            pl->kind = 3;
-            pl->f09 = 0;
-            rec->state = rec->state + 1;
+        if (func_80042238((u8 *)player) != 0) {
+            player->kind = 3;
+            player->f09 = 0;
+            controller->state = controller->state + 1;
         }
         break;
     case 8:
         func_8001DA8C(0x1DU);
-        rec->f08 = 2;
-        rec->f09 = 0;
-        rec->state = 0;
+        controller->f08 = 2;
+        controller->f09 = 0;
+        controller->state = 0;
         break;
     }
-    if (rec->state < 4) {
-        func_80117DD8(rec);
+    if (controller->state < 4) {
+        func_80117DD8(controller);
     }
 }
 

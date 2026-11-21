@@ -998,6 +998,67 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-mainname4 r1: main naming in `game.c`, `game_80014AC0.c`, `game_8001DD88.c`, `game_8001DDE4.c`, `game_8001F23C.c`, `game_8002C794.c`, `game_8003B8B0.c`, `game_80043F34.c`, `game_envelope.c`. 29 function names (2,576 B), 48 data names (1,230 B), 14 functions with comments or locals only. Farm test: lane tip (orchestrator). | in review |
 | farmhits (lane1) | m7-mainname6 r1: main naming in `game.c`, `game_80013FB8.c`, `game_80014AC0.c`, `game_8001DDE4.c`, `game_8001F23C.c`, `game_8002037C.c`, `game_8003545C.c`, `game_80043F34.c`, `game_80063058.c`, `game_envelope.c`. Farm test: lane tip (orchestrator). | in progress |
 | swfix | m7-fnname2 r1: naming pass on FUNCTIONAL functions still `func_` (next largest after fnname1), only in files no open lane branch changes or claims: main `game_8003450C.c`, `game_800485E4.c` / `game_800203A8.c` (fnname1 backlog renames, outside other branches' hunks), `game_80043F34.c`, `game_80047318.c`, `game_8003545C.c`, `game.c`, `game_80063BA8.c`, `game_800358F0.c`; st06 `text_80103438.c`, shl_06 `text.c`, shl_0a `text.c` (and the callers' references the renames reach), further files added as taken | in progress |
+| lane4 | m7-stgsingle2 r1: `src/ovl/st1e/text.c` and `src/ovl/st1e/text_80102AFC.c`, naming eligible single-copy C functions | in progress |
+| lane4 | m7-stgsingle2 r1: `src/ovl/st1d/text_801108AC.c`, `src/ovl/st1d/text_80112BB0.c` and `src/ovl/st1d/text_8010F180.c`, naming eligible single-copy C functions | in progress |
+| lane4 | m7-stgsingle2 r1: `src/ovl/st1c/text.c`, naming eligible single-copy C functions | in progress |
+| lane4 | m7-stgsingle2 r1: Claim `src/ovl/st1b/text.c` and `src/ovl/st1b/text_80106810.c` for single-copy Flutter names | in progress |
+| lane4 | m7-stgsingle2 r1: Claim `src/ovl/st1b/text_801022D4.c` and `src/ovl/st1b/text_801079C0.c` for single-copy Flutter names outside lane6 family hunks | in progress |
+| lane4 | m7-stgsingle2 r1: Claim `src/ovl/st1b/text_80109988.c` and `src/ovl/st1b/text_801054DC.c` for single-copy Flutter names | in progress |
+| lane4 | m7-stgsingle2 r1: `st1a/text_80113460.c` func_801146D8 and single-copy actor cues outside farmhits' four claimed sections | in progress |
+| lane4 | m7-stgsingle2 r1: `st1a/text_80103CB8.c`, `st1a/text.c` and `st1a/text_80105278.c`, eligible single-copy Main Gate scene handlers | in progress |
+| lane4 | m7-stgsingle2 r1: `st1a/text_8010C530.c` func_801131DC and other eligible singles outside farmhits' func_80111658 section | in progress |
+| lane4 | m7-stgsingle2 r1: `st1a/text_80127AE4.c` func_8012A984 and other eligible singles outside farmhits' three claimed sections | in progress |
+| lane4 | m7-stgsingle2 r1: `st1a/text_80124060.c`, single-copy effects outside swfix's early code hunks | in progress |
+| lane4 | m7-stgsingle2 r1: st1a `text_8012B97C.c`, single-copy terminal handlers | in progress |
+| lane4 | m7-stgsingle2 r1: st1a `text_80107D68.c` from `func_8010BF50` onwards (after lane6 touched sections), single-copy scene actors | in progress |
+| lane4 | m7-stgsingle2 r1: st1a `text_80123C00.c` only `func_80123F24`, layout proposal | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st1a `text_8011C870.c`, naming single-copy MATCHING/FAKEMATCH functions | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st1a `text_80117BCC.c`, naming single-copy MATCHING/FAKEMATCH functions | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st0a `text_80108794.c`, naming single-copy MATCHING/FAKEMATCH functions | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st1d `text.c`, naming single-copy MATCHING/FAKEMATCH functions | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st06 `text_80106618.c`, naming single-copy MATCHING/FAKEMATCH functions | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st03 `text.c`, naming single-copy MATCHING/FAKEMATCH functions | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st0c `text.c`, naming single-copy MATCHING/FAKEMATCH functions | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st1d `text_8010A570.c`, the linked-part update and the distance-gated fade states | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st06 `text.c`, City Hall story scene handlers | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st06 `text_8010E4C4.c`, City Hall funding dialogue | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st0b `text_80116A88.c`, Lake encounter handlers in `D_8011C178` | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st05 `text_80111F80.c`, the mode 1 attack dispatcher and `D_80131398` single-copy handlers | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st08 `text.c` / `text_80102498.c`, the painter scene and paired mover update | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st0a `text_8010F1F0.c`, single-copy scripted actor handlers and cue helper | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st19 `text.c` and `text_80107898.c`, dispatch rows `D_801179D8[1]`, `D_80117B38[1]` and `D_80117EBC[1]` | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st1a `src/ovl/st1a/text_80113460.c`, address-retention comments for `func_80113460`, `func_80113EE8`, `func_80114E90` and `func_80115B48` | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st17 `src/ovl/st17/text_8010C36C.c`, target-drift and point-timer singles `func_801121CC` and `func_8010DD10` only | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st06 `src/ovl/st06/text_80117290.c`, flyer update, attack and pursuit singles `func_80117290`, `func_801177D0` and `func_8011837C` | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st0d `src/ovl/st0d/text.c`, `func_80101644` and address-retention comments for `func_80102210`, `func_80102C00` and `func_80102F88` only | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st17 `src/ovl/st17/text_801039E0.c`, linked-part state handlers `func_801039E0`, `func_80103E6C`, `func_8010421C` and `func_80104498` | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st08 `src/ovl/st08/text_801105AC.c`, timed-trial handler `func_801105AC` only | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st05 `src/ovl/st05/text_8011A194.c`, phase-three actor handler `func_8011A194` only | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st1a `src/ovl/st1a/text_80127AE4.c`, Main Gate intro and spinning sprite `func_80127AE4` and `func_8012AE60` only | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st0e/text_80109094.c 8010C1C0 model effect | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st05/text_8012AB24.c 8012AB24 flagged scene | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st05/text.c 80103B10, 80104774, 801052D8 title and raid scenes | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st05/text_80110D38.c 80111898 actor and companion | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st06/text_8011FE3C.c 801216D8 quad effect | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st1a/text_8010C530.c 80111658 actor cues | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st06/text_8010FF90.c 8010FF90 charge state | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st05/text_8011A194.c 8011C198 and 8011B8F8 actor movement states | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st06/text_8010D2E8.c 8010D2E8 conversation | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st05/text_801060D4.c 801060D4 timed scene | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st04/text.c 80105C08 north gate actor | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st1a/text_8011C870.c 801236A4 part movement | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st17/text_8010C36C.c 8010E164 attachment spawning | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st06/text_8010EE38.c 8010F8B0 bounded movement | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st04/text_801061D8.c 801061D8 north gate camera | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st1a/text_80127AE4.c 8012A374 scaled effect | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st09/text.c 80100788 junk shop husband scene | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st0a/text_80103168.c 801043F8 Clozer Woods Servbot bomb throw | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st14/text_8010CB98.c 8010D374 Lake Ruins timed jump and turn | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st06/text_80116DD4.c 80116DD4 City Hall scene actor flight step | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st19/text_80107898.c 8010896C Old City actor proximity cue selection | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st17 `text_8011552C.c` air-battle lead-in `func_801161C8` and its same-unit caller reference | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st05 `text_8011A194.c` animation mode `func_8011EFF8` and fixture references | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st19 `text_80112D00.c` CD scene `func_80112D00` and references | in progress |
 
 ## Coordination point: `game_80037534.c`
 

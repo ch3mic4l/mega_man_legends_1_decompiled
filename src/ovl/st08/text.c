@@ -31,7 +31,7 @@ extern u16 Game_stage;
 
 void func_80107EC8(StgRec *);
 
-s16 func_801054AC(StgRec *, s32);
+s16 Stg_near_move_speed(StgRec *, s32);
 
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
@@ -1123,8 +1123,10 @@ void func_80102328(StgRec *r) {
 
 extern s8 D_80118514;
 
-/* When func_80042238(player) is non-zero: D_800B51B9 = 0x10, mask 0x10 ORed into D_800B526D, D_800B55F0 = D_800B55F4 = D_800B51BA = D_80118514 = 0; copies the halfwords at D_800B51C4/C6/C8 to D_800B55E8/EA/EC (and << 16 into the words D_800B55D8/DC/E0), D_800B55F2 = D_800B5206; f05 = f06 = f07 = 0 and f04++. */
-void func_801023A4(StgRec *r) {
+/* Wait for the player to enter the painter scene.
+ * Seed the scene camera from the player position and facing.
+ * Clear the scene counters and advance to the painter sequence. */
+void Stg_setup_painter_scene(StgRec *scene) {
     if (func_80042238(D_800B51B0) != 0) {
         D_800B51B9 = 0x10;
         D_800B526D |= 0x10;
@@ -1139,9 +1141,9 @@ void func_801023A4(StgRec *r) {
         D_800B55DC = (s32)((u32)(u16)D_800B51C6[0] << 16);
         D_800B55E0 = (s32)((u32)(u16)D_800B51C8[0] << 16);
         D_800B55F2 = D_800B5206[0];
-        r->f05 = 0;
-        r->f06 = 0;
-        r->f07 = 0;
-        r->f04 = r->f04 + 1;
+        scene->f05 = 0;
+        scene->f06 = 0;
+        scene->f07 = 0;
+        scene->f04 = scene->f04 + 1;
     }
 }

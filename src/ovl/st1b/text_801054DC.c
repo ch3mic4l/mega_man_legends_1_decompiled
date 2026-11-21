@@ -548,24 +548,24 @@ void func_80106498(StgRec *obj) {
     }
 }
 
-/* Calls D_8010E768[f09](rec). If f0D == 0: func_80030150(rec +0x1C, rec pos), func_80032488(rec).
- Then if f0C != 0: f0F = (f0F + 1) & 0x1F, fFC = D_8010E724[(s8)f0E * 32 + f0F]; otherwise fFC = D_8010E764[(s8)f0E]. */
-void func_801064E4(StgRec *obj) {
-    PS1_FN(StgFn, D_8010E768[obj->f09])(obj);
-    if (obj->f0D == 0) {
-        func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values); /* PS1-layout: three words from 0x1C */
-        func_80032488(obj);
+/* Steps the scene actor's mode and chooses the next cue byte
+ * from the animated or static cue table. */
+void Flutter_step_scene_actor_cue(StgRec *actor) {
+    PS1_FN(StgFn, D_8010E768[actor->f09])(actor);
+    if (actor->f0D == 0) {
+        func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values); /* PS1-layout: three words from 0x1C */
+        func_80032488(actor);
     }
-    if (obj->f0C != 0) {
-        u8 *tab = D_8010E724;
+    if (actor->f0C != 0) {
+        u8 *cue_table = D_8010E724;
 
-        /* Caching obj->f0F: formlint 14 differing lines, size 200 -> 204 B. */
-        obj->f0F = (obj->f0F + 1) & 0x1F;
-        /* Caching obj->f0E: formlint 11 differing lines, size 200 -> 196 B. */
-        obj->fFC = *(tab + ((u32)(s32)(s8)obj->f0E << 5) + obj->f0F);
+        /* Caching actor->f0F: formlint 14 differing lines, size 200 -> 204 B. */
+        actor->f0F = (actor->f0F + 1) & 0x1F;
+        /* Caching actor->f0E: formlint 11 differing lines, size 200 -> 196 B. */
+        actor->fFC = *(cue_table + ((u32)(s32)(s8)actor->f0E << 5) + actor->f0F);
         return;
     }
-    obj->fFC = D_8010E764[(s8)obj->f0E];
+    actor->fFC = D_8010E764[(s8)actor->f0E];
 }
 
 /* An object-loop handler (slot 0x58 of an ObjCall table): main calls it through ObjCall; the slot is viewed as a StgRec. */
@@ -573,47 +573,49 @@ void func_801065AC(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         func_80106228((StgRec *)h);
     }
-    func_801064E4((StgRec *)h);
+    Flutter_step_scene_actor_cue((StgRec *)h);
     func_8002C8CC((u8 *)((StgRec *)h), 0x32, 0x2AB, 0);
 }
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2; calls D_8010E788[f08](rec). If f00 mask 0x02 is set: func_8002C8CC(rec, 0x30, 0x200, 0). If f09 != 0: func_80032488(rec); otherwise f09 = 1. */
-void func_80106604(ObjHdr *h) {
-    ((StgMove *)((StgRec *)h))->pos2 = ((StgMove *)((StgRec *)h))->pos;
-    ((StgMove *)((StgRec *)h))->fix2 = ((StgMove *)((StgRec *)h))->fix;
-    ((StgMove *)((StgRec *)h))->rot2 = ((StgMove *)((StgRec *)h))->rot;
-    PS1_FN(StgFnU8, D_8010E788[((StgRec *)h)->f08])((u8 *)((StgRec *)h));
-    if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)((StgRec *)h), 0x30, 0x200, 0);
+/* Saves the actor's transforms, runs its current mode and
+ * updates collision and animation when the mode permits. */
+void Flutter_update_facing_dialogue_actor(ObjHdr *header) {
+    ((StgMove *)((StgRec *)header))->pos2 = ((StgMove *)((StgRec *)header))->pos;
+    ((StgMove *)((StgRec *)header))->fix2 = ((StgMove *)((StgRec *)header))->fix;
+    ((StgMove *)((StgRec *)header))->rot2 = ((StgMove *)((StgRec *)header))->rot;
+    PS1_FN(StgFnU8, D_8010E788[((StgRec *)header)->f08])((u8 *)((StgRec *)header));
+    if (((StgRec *)header)->f00 & 2) {
+        func_8002C8CC((u8 *)((StgRec *)header), 0x30, 0x200, 0);
     }
-    if (((StgRec *)h)->f09 != 0) {
-        func_80032488(((StgRec *)h));
+    if (((StgRec *)header)->f09 != 0) {
+        func_80032488(((StgRec *)header));
         return;
     }
-    ((StgRec *)h)->f09 = ((StgRec *)h)->f09 + 1;
+    ((StgRec *)header)->f09 = ((StgRec *)header)->f09 + 1;
 }
 
-/* Init: f54, f58 = 0; f00 |= 2. d = (s16)func_80031BEC(rec pos, D_800B51C4, f56, 0x800); f64 = |d| >> 3. func_8002F9C4(rec, 0); f158 = 0x02000200; the word at +0x15C = 0x200; f15E = 0x4210; f78 = 0; pos.y = func_80048E6C(rec); f20 = pos.y << 16; f6E, fB0, fB2 = 0; func_800322A8(rec, 0, 0); f08 = 1, f09 = 0. */
-void func_801066F4(u8 *h) {
-    StgRec *obj = (StgRec *)h;
+/* Sets up the actor's model and animation, snaps its height to
+ * the floor and sets the turn speed from the player's bearing. */
+void Flutter_init_facing_dialogue_actor(u8 *record) {
+    StgRec *actor = (StgRec *)record;
 
-    obj->f54 = 0;
-    obj->f58 = 0;
-    obj->f00 |= 2;
+    actor->f54 = 0;
+    actor->f58 = 0;
+    actor->f00 |= 2;
     /* the call is repeated in each arm and in the condition, as the original does (a single local does not compile to this) */
-    obj->f64 = ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) >> 3)
-                                                              : ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) >> 3);
-    func_8002F9C4((u8 *)obj, 0);
-    obj->f158 = 0x02000200;
-    STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
-    obj->f15E = 0x4210;
-    obj->f78 = 0;
-    obj->pos.y = func_80048E6C((u8 *)obj);
-    obj->f20 = (u32)obj->pos.y << 16;
-    obj->f6E = 0;
-    obj->fB0 = 0;
-    obj->fB2 = 0;
-    func_800322A8((u8 *)obj, 0, 0);
-    obj->f08 = 1;
-    obj->f09 = 0;
+    actor->f64 = ((s16)func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800) >> 3)
+                                                              : ((s16)func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800) >> 3);
+    func_8002F9C4((u8 *)actor, 0);
+    actor->f158 = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
+    actor->f15E = 0x4210;
+    actor->f78 = 0;
+    actor->pos.y = func_80048E6C((u8 *)actor);
+    actor->f20 = (u32)actor->pos.y << 16;
+    actor->f6E = 0;
+    actor->fB0 = 0;
+    actor->fB2 = 0;
+    func_800322A8((u8 *)actor, 0, 0);
+    actor->f08 = 1;
+    actor->f09 = 0;
 }

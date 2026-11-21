@@ -23,7 +23,6 @@ void func_8002D320(u32, u32, s32);
 s32 func_8002D404(u32, s32, s32, u32);
 extern u32 D_80109900;
 extern s16 D_80109904;
-void func_80101AF0();
 void func_80101C0C(StgRec *);
 void func_800322A8(u8 *, s32, s32);
 void func_8002F9C4(u8 *, u8 *);
@@ -38,22 +37,22 @@ extern s8 D_800C1B61[];
 extern u32 D_8010440C[];
 extern u8 D_800989F8[];
 void func_8010029C(void);
-void func_801002F0(StgRec *arg0);
-void func_801004F8(StgRec *arg0);
-void func_80100530(StgRec *arg0);
-void func_80100568(StgRec *arg0);
+void Ending_start_scene(StgRec *arg0);
+void Ending_cue_09_set_actor_modes(StgRec *arg0);
+void Ending_cue_0A_set_actor_modes(StgRec *arg0);
+void Ending_cue_0B_advance_actor(StgRec *arg0);
 void func_801005B0(StgRec *arg0);
-void func_8010061C(StgRec *arg0);
+void Ending_cue_0D_advance_actor(StgRec *arg0);
 void func_80100664(StgRec *arg0);
-void func_801006E0(StgRec *arg0);
-void func_80100780(StgRec *arg0);
-void func_801008F0(StgRec *arg0);
-void func_80100A14(StgRec *arg0);
-void func_80100C2C(StgRec *arg0);
-void func_80100C64(StgRec *arg0);
-void func_80100C9C(StgRec *arg0);
+void Ending_cue_0F_place_actor(StgRec *arg0);
+void Ending_cue_11_set_actor_modes(StgRec *arg0);
+void Ending_cue_13_set_actor_flags(StgRec *arg0);
+void Ending_cue_15_reposition_actors(StgRec *arg0);
+void Ending_cue_17_set_actor_modes(StgRec *arg0);
+void Ending_cue_18_place_actor(StgRec *arg0);
+void Ending_cue_19_toggle_actor_motion(StgRec *arg0);
 void Stg_request_entry(s32);
-void func_80100E60(StgRec *arg0);
+void Ending_cue_1B_set_actor_pose(StgRec *arg0);
 void func_8001E6C0(s32, s32, s32);
 u8 *func_8001EAE8(u8 *);
 void func_8001F20C(u8 *, u8 *);
@@ -63,18 +62,18 @@ extern u8 D_8010487C[];
 extern u8 D_8010496C[];
 void Stg_start_scene_script(TitleCtl *);
 void func_80101118(StgHdlRec *arg0);
-void func_80101AF0(StgRec *arg0);
+void Ending_init_forward_actor(StgRec *arg0);
 void func_80101B54(StgRec *arg0);
-void func_80101B5C(StgRec *h);
-void func_80101BAC(StgRec *arg0);
+void Ending_move_actor_forward_slow(StgRec *h);
+void Ending_turn_and_move_actor(StgRec *arg0);
 void func_80030150(s32 *, s16 *);
 void func_80032488(void *);
 extern u32 D_80104A24[];
 void func_80101C0C(StgRec *arg0);
 void func_80101C74(ObjHdr *h);
 void func_80101E3C(StgRec *arg0);
-void func_80101CB8(StgRec *arg0);
-void func_80101CF8(StgRec *arg0);
+void Ending_init_entry_mode_actor(StgRec *arg0);
+void Ending_start_actor_anim_02_at_3B(StgRec *arg0);
 void func_80101D44(StgRec *arg0);
 void func_80101D90(StgRec *arg0);
 void func_80101DDC(StgRec *arg0);
@@ -83,7 +82,7 @@ extern u32 D_80104A38[];
 void func_80101EA4(StgRec *h);
 void func_800334C4(StgRec *);
 extern u32 D_80104A4C[];
-void func_80101EC4(ObjHdr *h);
+void Ending_step_actor_pose(ObjHdr *h);
 void func_80101F54(StgRec *arg0);
 void func_80101FB0(StgRec *arg0);
 void func_8010264C(StgRec *arg0);
@@ -92,10 +91,9 @@ extern u32 D_80104E1C[];
 void func_80102698(StgRec *arg0);
 void func_80102760(StgRec *arg0);
 void func_801027BC(StgRec *arg0);
-/* State handler of a stage object (indexed by f09; caller not visible in C): animation 1
- * in state 0; at animation byte f98 == 0 starts animation 2 (state 2), at 0x22 starts
- * animation 3 with parameter 0x23 (state 3); states 1 and 4 idle. */
-void func_80102AFC(StgRec *rec) {
+/* Starts animation 1, then switches to 2 at frame byte 0 and to 3 at byte
+ * 0x22, entering it at 0x23. D_801052D4 selects this sequence at index 0. */
+void Ending_chain_actor_anim_01(StgRec *rec) {
     switch (rec->state) {
     case 0:
         func_800322A8((u8 *)rec, 1, 0);
@@ -128,10 +126,9 @@ void func_80102BB8(StgRec *r) {
 }
 
 void func_80032304(u8 *, s32, s32);
-/* State handler of a stage object (indexed by f09; caller not visible in C): animation 4
- * in state 0; when the animation byte at f98 reads 0x2C calls func_80032304(rec, 3, 0x23)
- * (state 1) and advances; state 2 idles. */
-void func_80102C04(StgRec *rec) {
+/* Starts animation 4, then selects the pose from animation 3 at byte
+ * 0x23 when the frame byte reaches 0x2C. D_801052D4 selects it at index 2. */
+void Ending_step_actor_anim_04(StgRec *rec) {
     switch (rec->state) {
     case 0:
         func_800322A8((u8 *)rec, 4, 0);
@@ -202,45 +199,46 @@ void func_80102DE0(ObjHdr *h) {
 
 extern u16 D_801052EC[];
 
-/* Init state of the object (func_80102ED8 calls it while f08 is 0): sets flags 2 and 4, lets func_8002F9C4 fill f03,
- * sets the grey colour 0x808080 at f40, copies the three-halfword row f03 of D_801052EC into f38 and moves to the next state. */
-void func_80102E4C(StgRec *obj) {
-    u16 *row;
+/* Sets the shadow colour and copies the XYZ position from D_801052EC using the
+ * stage entry key. Advances the object state after setup. */
+void Ending_init_shadow_position(StgRec *obj) {
+    u16 *position;
 
     obj->f00 |= 6;
     func_8002F9C4((u8 *)obj, &obj->f03);
     obj->f40 = 0x808080;
-    row = &D_801052EC[obj->f03 * 3];
-    obj->f38.x = row[0];
-    obj->f38.y = row[1];
-    obj->f38.z = row[2];
+    position = &D_801052EC[obj->f03 * 3];
+    obj->f38.x = position[0];
+    obj->f38.y = position[1];
+    obj->f38.z = position[2];
     obj->f08++;
 }
 
 void func_8002CA10(void *, s32, s32, s32);
 
-/* If f08 == 0: func_80102E4C(rec). Then sets the matrix at +0x18: the word at +0x18 = 0x1000, f20 = 0x1000, f28 = 0x1000; f1C, f24, f2C, f30, f34 = 0; ScaleMatrix(matrix, {0x200, 0x200, 0x200}); func_8002CA10(&f38, 0x32, 0x2AB, 0). */
-void func_80102ED8(ObjHdr *h) {
-    VECTOR vec;
-    MATRIX *m;
+/* Initializes the shadow anchor once, then builds its scale matrix and
+ * queues a shadow at the saved position on each object update. */
+void Ending_queue_fixed_shadow(ObjHdr *hdr) {
+    VECTOR scale;
+    MATRIX *matrix;
 
-    if (((StgRec *)h)->f08 == 0) {
-        func_80102E4C((StgRec *)h);
+    if (((StgRec *)hdr)->f08 == 0) {
+        Ending_init_shadow_position((StgRec *)hdr);
     }
-    m = (MATRIX *)((u8 *)h + 0x18); /* PS1-layout: the rotation matrix inside the record (0x18..0x2B, its translation from 0x2C) */
-    *(s32 *)m->m = 0x1000;
-    ((StgRec *)h)->f20 = 0x1000;
-    ((StgRec *)h)->f28 = 0x1000;
-    ((StgRec *)h)->f1C = 0;
-    ((StgRec *)h)->f24 = 0;
-    ((StgRec *)h)->f2C = 0;
-    ((StgRec *)h)->f30 = 0;
-    ((StgRec *)h)->f34 = 0;
-    vec.vz = 0x200;
-    vec.vy = 0x200;
-    vec.vx = 0x200;
-    ScaleMatrix(m, &vec);
-    func_8002CA10(&((StgRec *)h)->f38, 0x32, 0x2AB, 0);
+    matrix = (MATRIX *)((u8 *)hdr + 0x18); /* PS1-layout: the rotation matrix inside the record (0x18..0x2B, its translation from 0x2C) */
+    *(s32 *)matrix->m = 0x1000;
+    ((StgRec *)hdr)->f20 = 0x1000;
+    ((StgRec *)hdr)->f28 = 0x1000;
+    ((StgRec *)hdr)->f1C = 0;
+    ((StgRec *)hdr)->f24 = 0;
+    ((StgRec *)hdr)->f2C = 0;
+    ((StgRec *)hdr)->f30 = 0;
+    ((StgRec *)hdr)->f34 = 0;
+    scale.vz = 0x200;
+    scale.vy = 0x200;
+    scale.vx = 0x200;
+    ScaleMatrix(matrix, &scale);
+    func_8002CA10(&((StgRec *)hdr)->f38, 0x32, 0x2AB, 0);
 }
 
 extern u32 D_801058DC[];

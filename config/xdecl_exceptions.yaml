@@ -59,7 +59,7 @@ exceptions:
       - src/ovl/st1a/text_8012B97C.c
     reason: >-
       func_801031C8 (text.c) does `D_800B526D |= 0x10` after a run of other global stores and matches only as the scalar (lui/lbu, lui/sb); the
-      unsized-array form keeps the address in a0 across them (score 635, 16 differing lines) (m7-sweep89). The stage init func_80104EC8
+      unsized-array form keeps the address in a0 across them (score 635, 16 differing lines) (m7-sweep89). The stage init MainGate_step_arena_entry_setup
       (text_80103CB8.c) also ORs a bit into it as a scalar byte (`lui v1; lbu` and a separate `lui at; sb`); the other two files match only with
       the unsized-array form (one address register shared by the load and the store)
   - globals: [D_800B55EA]

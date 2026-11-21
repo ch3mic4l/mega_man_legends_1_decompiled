@@ -1702,8 +1702,8 @@ inputs; the crystal and the X Buster are late.)
   the painter; Redux ends in stage 8 at (5162, 5636), hp 84, so the talk, shop and museum presses are checked on the PC only.
 - **The crystal's visitor.** st1c `St1c_scene_flag_score_band` sums `St1c_scene_flag_weights[i]` (3, 4, ..., 10 for i = 0x38..0x3F) over the set relic
   flags 0x38+i and gives the visitor level: 3 at 0x2E or more, 2 at 0x19, 1 at 0xA, else 0. The relic flags are set when relic
-  0x54B+i is donated to the receptionist (`func_80103178` state 4, `St1c_first_set_flag_index_54B`; `ST1C_00.MSG` 0x20 "Thanks for donating
-  those relics"). The area-1 lists `D_80103C5C[level]` (installed by `func_801002B0`; area 0's are `D_80103C3C`) hold the
+  0x54B+i is donated to the receptionist (`Museum_step_relic_donation` state 4, `St1c_first_set_flag_index_54B`; `ST1C_00.MSG` 0x20 "Thanks for donating
+  those relics"). The area-1 lists `D_80103C5C[level]` (installed by `Museum_setup_upper_gallery`; area 0's are `D_80103C3C`) hold the
   visitor with message 0x35 (the crystal figurine) at (-521, -1, -131) only at level 3. 0x2E of 52 needs seven relics at
   least, all four of 0x54F..0x552 among them. Sources (by message): 0x54B and 0x54D stage 14 (`ST0E_00.MSG` 0x1E, 0x1F),
   0x54C stage 16 area 1 (`st10_01.msg` 0x2A), 0x54E stage 19 (`ST13_00.MSG` 0x1F), 0x550 and 0x551 stage 9 (`st09_00.msg`
@@ -2852,7 +2852,7 @@ chain, rather than a chapter argument to the increment function (there is none).
 | 7 → 8 | Air battle, 23 (`st17`), scene `37` finish | `text_80119474.c`, `func_8011A574:850`, finish handler of `func_8011A710` / `D_80122A7C[2]`: sets `2A`, increments, transfers to stage 27 / area 8 at `(112,-1,216)`, yaw 3072. Area-3 controller `func_80100778` chains scenes `34→35→36→37` using `605/606/607`. |
 | 8 → 9 | Main Gate, 26 (`st1a`), terminal progression | `text.c`, `func_801009E0:127`: current chapter must be 8; live terminal flag `56` causes the one-shot increment. No numbered scene starts in this caller. |
 | 9 → 10 | Main Gate underground 3, 29 (`st1d`), final key interaction | `text_80112BB0.c`, `func_80112D3C:110`: counts inventory `537/538/539` (`D_801155AC`, three **u32** entries); all three set `2B` and increment. Area enable flags `66/67/68` are a separate table. These are not Clozer's `534/535/536`. |
-| 10 → 11 | Main Gate, 26, scene `45`, final boss finish → ending | `text_80105278.c`, `func_80105598:172`, finish handler of `func_80105200` / `D_80130514[2]`: increments and transfers to stage 27 / area 1. Chapter 11 drives the ending chain; see the Main Gate/ending segments below. |
+| 10 → 11 | Main Gate, 26, scene `45`, final boss finish → ending | `text_80105278.c`, `MainGate_finish_finale_scene`, finish handler of `func_8010523C` / `D_80130514[2]`: increments and transfers to stage 27 / area 1. Chapter 11 drives the ending chain; see the Main Gate/ending segments below. |
 
 **Clozer's place.** There is no call to `func_8001D974` in either `st0a` or `st13`.
 The chapter-6 Clozer card below was a chapter-only forged survey start; it does not

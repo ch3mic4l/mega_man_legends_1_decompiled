@@ -6,7 +6,7 @@
  * at 16 and <<16 at 20; clear 6E/B0/B2 before 22A8(rec,0,0); byte 8=1,9=0.
  * Both sign arms and independent second-call returns are covered. */
 #include "ftcov1d_fixture.h"
-void st1b__func_801066F4(u8 *);
+void st1b__Flutter_init_facing_dialogue_actor(u8 *);
 static void model(unsigned char *im) {
     unsigned char *r = im + FC_REC;
     int first, second;
@@ -21,5 +21,5 @@ static void model(unsigned char *im) {
     fc_w16(r+0x6e,0); fc_w16(r+0xb0,0); fc_w16(r+0xb2,0);
     fc_event(FTG_22A8, FC_REC, 0, 0, 0); r[8]=1; r[9]=0;
 }
-static void step(void) { st1b__func_801066F4(ps1ram+FC_REC); }
-void functest_st1b_func_801066F4(void) { fc_run(model,step); }
+static void step(void) { st1b__Flutter_init_facing_dialogue_actor(ps1ram+FC_REC); }
+void functest_st1b_Flutter_init_facing_dialogue_actor(void) { fc_run(model,step); }

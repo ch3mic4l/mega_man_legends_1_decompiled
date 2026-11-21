@@ -4,7 +4,7 @@
 # st1e tables imply: the win's func_8001D974 makes it 11, the chapter of st1b's post-Main-Gate scenes 0x48 / 0x49 and of
 # st1e's ending; a live run's chapter at the Main Gate is not observed). The first 232 presses are
 # config/pc_play_seg_maingate_phase2_win.press's (to pass 13004; the chapter is read only from stage 27 on, so they replay the same).
-# Stage 27 (st1b) area 1 at pass 21696: scene 0x48 (func_80100B84; the null actor slot 5 needs the PS1_P_LOW fix of
+# Stage 27 (st1b) area 1 at pass 21696: scene 0x48 (Flutter_step_area_1_story; the null actor slot 5 needs the PS1_P_LOW fix of
 # func_80101724), the player free at (-3648, -135) by pass 26000. Then doorroute.Walker live from pass 26000:
 # [{"x":-3400,"z":466,"r":70,"act":"CIRCLE","yaw":2303,"sel":0},{"x":-3400,"z":466,"r":400,"act":"WAIT","n":300,"sel":0}]:
 # talk to slot 0 (kind 6; Roll, by the pictures) and take its question's first choice (sel 0; the second leaves the game in
