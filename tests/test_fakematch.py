@@ -831,6 +831,7 @@ def test_body_check_follows_a_renamed_function_and_a_moved_file(tmp_path):
              MARK + FUNC_A.replace("func_A", "func_80101234"), name="Stg_thing")
     (tmp_path / "src/ovl/st05/text.c").unlink()
     (tmp_path / "src/ovl/st05/text_80101234.c").write_text(MARK + FUNC_A.replace("func_A", "Stg_thing"))
+    _write(tmp_path, {}, {"st05": [("Stg_thing", 0x80101234)]})     # m7-fmscope1fix2 #1: the own rename's scoped row
     _commit(tmp_path, "[sym] split and name")
     assert _range(tmp_path).returncode == 0, _range(tmp_path).stdout
     (tmp_path / "src/ovl/st05/text_80101234.c").write_text(MARK + FUNC_A.replace("func_A", "Stg_thing").replace("u8", "s16"))
@@ -1386,7 +1387,8 @@ def test_scoped_rename_is_not_proven_by_another_overlays_symbols(tmp_path):
     # the new name's symbol row in st02 says nothing about st05; with the address in st05's own file the rename stands
     _twins(tmp_path)
     st05 = TWIN_DECL + MARK + TWIN.replace("func_80101420", "Title_finish_player_handoff")
-    _write(tmp_path, {"src/ovl/st05/text.c": st05}, {"st02": [("Title_finish_player_handoff", 0x80101500)]})
+    _write(tmp_path, {"src/ovl/st05/text.c": st05}, {"st02": [("Title_finish_player_handoff", 0x80101500)],
+                                                       "st05": [("Title_finish_player_handoff", 0x80101420)]})
     _commit(tmp_path, "[sym] st05 rename")
     assert _check(tmp_path, "--range", "HEAD~2").returncode == 0
     assert fakematch.symbol_address("func_80101420", {}) == {0x80101420}
@@ -1488,3 +1490,72 @@ def test_overlay_only_declaration_leaves_a_main_or_logo_rename_unchanged(tmp_pat
     _commit(tmp_path, f"[sym] {unit} func_80012340 -> Stg_area_handler_run")
     r = _check(tmp_path, "--range", "HEAD~2")
     assert r.returncode == 0, r.stdout + r.stderr
+
+
+# m7-fmscope1fix2: the review of m7-fmscope1fix (#1 own-name transitions need scoped rows, #2 a round trip keeps its refusals).
+TITLE = "Title_finish_player_handoff"
+
+
+def _own_rename(tmp_path, steps):
+    """st05's twin (promoted by _twins) renamed in [sym] commits: `steps` is [(name, st05 symbol rows)], one commit each; returns
+    the --check --range result over the history and the short shas of the rename commits."""
+    _twins(tmp_path)
+    shas = []
+    for name, rows in steps:
+        _write(tmp_path, {"src/ovl/st05/text.c": TWIN_DECL + MARK + TWIN.replace("func_80101420", name)}, {"st05": rows})
+        _commit(tmp_path, f"[sym] st05 -> {name}")
+        shas.append(subprocess.run(["git", "rev-parse", "--short=12", "HEAD"], cwd=tmp_path, capture_output=True,
+                                   text=True, check=True).stdout.strip())
+    return _check(tmp_path, "--range", f"HEAD~{len(steps) + 1}"), shas
+
+
+def _refusals(r):
+    return [ln for ln in r.stdout.splitlines() if "FAKEMATCH own rename" in ln]
+
+
+def test_scoped_own_rename_without_a_destination_row_is_refused(tmp_path):
+    # (a) func_80101420 -> Title_finish_player_handoff with no st05 row for the new name
+    r, shas = _own_rename(tmp_path, [(TITLE, [])])
+    assert r.returncode == 1 and len(_refusals(r)) == 1 and shas[0] in _refusals(r)[0], r.stdout
+
+
+@pytest.mark.parametrize("case", ["both_rows_missing", "old_row_kept"])
+def test_scoped_own_named_to_named_without_the_symbol_proof_is_refused(tmp_path, case):
+    # (b) both rows missing; (c) the former name's row still present beside the new one
+    after = [] if case == "both_rows_missing" else [(TITLE, 0x80101420), ("Title_player_handoff", 0x80101420)]
+    first = [] if case == "both_rows_missing" else [(TITLE, 0x80101420)]
+    r, shas = _own_rename(tmp_path, [(TITLE, first), ("Title_player_handoff", after)])
+    found = _refusals(r)
+    assert r.returncode == 1 and any(shas[1] in ln and "Title_player_handoff" in ln for ln in found), r.stdout
+    if case == "old_row_kept":
+        assert not any(shas[0] in ln for ln in found), r.stdout      # the first, proved, transition is no finding
+
+
+def test_scoped_own_return_to_a_default_with_a_conflicting_row_is_refused(tmp_path):
+    # (d) back to func_80101500 while a destination row says 0x80101420: the spelling, not the row, is the address
+    r, shas = _own_rename(tmp_path, [(TITLE, [(TITLE, 0x80101420)]), ("func_80101500", [("func_80101500", 0x80101420)])])
+    found = _refusals(r)
+    assert r.returncode == 1 and len(found) == 1 and shas[1] in found[0] and "func_80101500" in found[0], r.stdout
+
+
+def test_scoped_refused_round_trip_keeps_both_refusals(tmp_path):
+    # (e) A -> B refused (B's row at another address), then B -> A refused (no row of B to give back): two findings
+    r, shas = _own_rename(tmp_path, [(TITLE, [(TITLE, 0x80101500)]), ("func_80101420", [])])
+    found = _refusals(r)
+    assert r.returncode == 1 and len(found) == 2, r.stdout
+    assert shas[0] in found[0] and f"func_80101420 -> {TITLE}" in found[0], r.stdout
+    assert shas[1] in found[1] and f"{TITLE} -> func_80101420" in found[1], r.stdout
+    assert "body differs" not in r.stdout, r.stdout      # the body ends as promoted: the refusals alone are the verdict
+
+
+def test_scoped_proved_round_trip_with_a_given_back_local_rename_is_accepted(tmp_path):
+    # #2's limit: the own pair is proved both ways; the first commit's other edit (a non-default local renamed) is refused, the
+    # second gives it back, so the final comparison (the promoted body) is the verdict, as st19 func_801141F4's history on master
+    _twins(tmp_path)
+    named = TWIN_DECL + MARK + TWIN.replace("func_80101420", TITLE).replace("rec", "obj")
+    _write(tmp_path, {"src/ovl/st05/text.c": named}, {"st05": [(TITLE, 0x80101420)]})
+    _commit(tmp_path, "[sym] st05 name")
+    _write(tmp_path, {"src/ovl/st05/text.c": TWIN_DECL + MARK + TWIN}, {"st05": []})
+    _commit(tmp_path, "[sym] st05 name back")
+    r = _check(tmp_path, "--range", "HEAD~3")
+    assert r.returncode == 0 and not _refusals(r), r.stdout + r.stderr

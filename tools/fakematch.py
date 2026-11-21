@@ -965,6 +965,34 @@ def symbol_rename(parent, commit, scope=None):
     return renamable
 
 
+def spelled_address(name):
+    """The address a default `func_XXXXXXXX` / `D_XXXXXXXX` spelling names, else None."""
+    m = ADDRESS_NAME_RE.match(name)
+    return {int(m.group(1), 16)} if m else None
+
+
+def own_renamable(old, new, before, after, proved):
+    """The marked function's own rename `old` -> `new` in a [sym] commit (m7-fmscope1fix2 #1), from the scoped symbol rows `before`
+    (the parent) and `after` (the commit): a named-to-named change passes ruling 18's `proved` (symbol_rename); a default name
+    given a name needs the new name's row at the address the old spelling names, absent before; a name given back to a default
+    spelling needs the old name's row at the address that spelling names, gone after. A row that contradicts a default spelling
+    (a destination row at another address, or a row kept for the old default name at another one) refuses it."""
+    was_spelled, now_spelled = spelled_address(old), spelled_address(new)
+    if DEFAULT_NAME_RE.match(new) and now_spelled is None:
+        return False            # a default name that spells no address (jtbl_...) is no name of a function
+    for name, spelled in ((old, was_spelled), (new, now_spelled)):
+        for rows in (before, after):
+            if spelled and rows.get(name) and rows[name] != spelled:
+                return False    # a row that names another address than the spelling: a conflict, not a rename
+    if was_spelled is None and now_spelled is None:
+        return proved(old, new)
+    if was_spelled is not None and now_spelled is not None:
+        return False            # default to default: another address, never a rename
+    if was_spelled is not None:
+        return after.get(new) == was_spelled and new not in before
+    return before.get(old) == now_spelled and old not in after
+
+
 def sym_renames(subject, old_def, new_def, old_text, new_text, old_path, new_path, parent, commit, own=None):
     """The renames a later commit made in a marked function: {old: new} when the commit is a `[sym]` commit and the change is a
     consistent one-to-one rename of default names into names that are no default names, each the rename that commit recorded
@@ -973,8 +1001,9 @@ def sym_renames(subject, old_def, new_def, old_text, new_text, old_path, new_pat
     comparison).
 
     `own` (m7-fmscope1fix #1): the (old, new) names of the marked function itself in this commit, when the commit renamed it (found
-    by its place). That pair passes the same scoped checks; it may return to a default spelling only when that spelling's address is
-    the old name's own symbol row in the unit's scope (st17 func_80108040, named and given back). Every other file-scope name (a
+    by its place). That pair must pass own_renamable (m7-fmscope1fix2 #1: scoped (overlay, address) rows, ruling 18 for
+    named-to-named, a default spelling's own address for a return, no conflicting row); st17 func_80108040, named and given back,
+    is two such transitions. Every other file-scope name (a
     callee or a global, m7-fmscope1fix #2) needs positive scoped evidence: its new name's symbol row, or the address a default new
     spelling names, equal to the old name's address in that scope. A renamed local keeps the default-name rule alone."""
     if old_def == new_def or not subject.startswith("[sym]"):
@@ -986,13 +1015,13 @@ def sym_renames(subject, old_def, new_def, old_text, new_text, old_path, new_pat
         return {}
     before, after = symbol_addresses(parent, scope), symbol_addresses(commit, scope)
     own = own if (own and m.get(own[0]) == own[1]) else None
+    if own is not None and not own_renamable(*own, before, after, proved):
+        return {}
     for a, b in m.items():
         is_own = own is not None and a == own[0]
         was, now = symbol_address(a, before), symbol_address(b, after)
-        if DEFAULT_NAME_RE.match(b):
-            # only the function's own return to the default spelling of its own scoped address is a rename
-            if not (is_own and ADDRESS_NAME_RE.match(b) and before.get(a) and before[a] == now and a not in after):
-                return {}
+        if DEFAULT_NAME_RE.match(b) and not is_own:
+            return {}           # only the function's own return to its default spelling (own_renamable) is a rename
         if was and now and was != now:
             return {}           # m7-fmscope1: the new name is another address of the unit's scope: a call moved, not a rename
         if (not is_own and (ADDRESS_NAME_RE.match(a) or declared_at(parent, old_path, old_text, a))
@@ -1836,8 +1865,25 @@ def sym_shared_names(renames, old_def, new_def, old_path, path, before, commit):
 
 
 def body_change(subject, old_def, new_def, old_text, text, old_path, path, parent, commit, old, name, base):
-    """(sym renames, rewrite, hint) of one post-promotion commit: the [sym] renames to apply, a proven rewrite (old, new, note) or
-    None, and the reason a rename-shaped edit got no shared-header proof (None otherwise)."""
+    """(sym renames, rewrite, hint, refused) of one post-promotion commit: the [sym] renames to apply, a proven rewrite (old, new,
+    note) or None, the reason a rename-shaped edit got no shared-header proof (None otherwise), and, when the commit renamed the
+    function itself (`old` -> `name`) and that pair fails own_renamable (or the commit is no [sym] commit), that refusal's message (m7-fmscope1fix2 #2: carried to the verdict, so a
+    later return to the first spelling cannot hide it); else None."""
+    change = _body_change(subject, old_def, new_def, old_text, text, old_path, path, parent, commit, old, name, base)
+    refused = None
+    if old != name and change[0].get(old) != name and change[1] is None:
+        # Only the own-name proof's refusal is carried; a commit refused for its other edits is judged by the final comparison
+        # (an edit given back later leaves the promoted body, as st19 func_801141F4's local renames, 2026-11-21).
+        scope = scope_of(path)
+        before, after = symbol_addresses(parent, scope), symbol_addresses(commit, scope)
+        if not (subject.startswith("[sym]") and own_renamable(old, name, before, after, symbol_rename(parent, commit, scope))):
+            refused = (f"FAKEMATCH own rename {old} -> {name} at {commit[:12]} has no scoped symbol proof (a [sym] commit with "
+                       "the unit's own config/symbols rows at one address; docs/lane-rules.md)")
+    return (*change, refused)
+
+
+def _body_change(subject, old_def, new_def, old_text, text, old_path, path, parent, commit, old, name, base):
+    """body_change's (sym renames, rewrite, hint)."""
     if old_def == new_def:
         return {}, None, None
     # The simplified path history spans any header-only commits between source edits.
@@ -1895,19 +1941,20 @@ def promotion_finding(func, final, c, opath, old, old_def, changes, name, promot
                 f"-> `{now}`; only the wrapper, the marker and comments may change"]
     want = promoted
     accepted = []
-    for renames, rewrite, _ in reversed(changes):
+    refused = [f"{func}: {r} ({where}; promoted in {c[:12]})" for *_, r in reversed(changes) if r]
+    for renames, rewrite, *_ in reversed(changes):
         if renames:
             want = [(k, renames.get(t, t) if k == "id" else t) for k, t in want]
         if rewrite and want == rewrite[0]:
             _, want, note = rewrite
             accepted.append(f"{func}: {note}")
     if want == final:
-        if notices is not None:
+        if notices is not None and not refused:
             notices.extend(accepted)
-        return []
+        return refused
     i, was, now = first_difference(want, final)
-    hints = "".join(f"; {hint}" for _, _, hint in changes if hint)
-    return [f"{func}: FAKEMATCH body differs from the body promoted in {c[:12]} ({where}): `{was}` -> `{now}`; after the "
+    hints = "".join(f"; {hint}" for _, _, hint, _ in changes if hint)
+    return refused + [f"{func}: FAKEMATCH body differs from the body promoted in {c[:12]} ({where}): `{was}` -> `{now}`; after the "
             "promotion only comments, verified PC macro swaps, shared-header renames and [sym] default-name renames may change"
             + hints]
 
