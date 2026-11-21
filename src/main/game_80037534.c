@@ -57,7 +57,7 @@ void Player_refill_selected_weapon(void) {
     s32 slot_index;
 
     slot_index = D_800B5322[0];
-    slot_record = D_800B51B0 + (s32)((u32)slot_index << 3);
+    slot_record = D_800B51B0 + (s32)((u32)slot_index << 3); /* PS1-layout: 8-byte weapon slot stride from Player_work */
     *(s16 *)(slot_record + 0x4FA) = PS1_P(s16, D_80089EAC[slot_index])[*(s8 *)(slot_record + 0x4F5) * 4 + 1]; /* PS1-layout: slot charge and charge level */
 }
 
