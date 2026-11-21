@@ -153,86 +153,81 @@ extern u32 D_80115948[];
 typedef void StgFn3(StgRec *, u8 *, s16 *);
 void func_80103028(StgRec *arg0, u8 *arg1, s16 *arg2);
 void func_80103098(StgRec *arg0, u8 *arg1, s16 *arg2);
-/* State handler, switch on f09; each setup phase falls into its timed phase. Phases 0-1: fAC =
- * 2, counters[0] = 0, then while counters[0] < 6 f56 += 0x20 and counters[0]++, else f09++, with
- * func_8002FEA4(rec, 0x80, 0, 0) on every pass. Phases 2-3: fAC = 7, 8 passes of
- * func_8002FEA4(rec, 0x30, 0x40, 0). Phase 4: fAC = 8, pos.y = -0x34, f20 = 0xFFCC0000, f09++
- * when fA7 == -1. Phases 5-6: fAC = 2, 0x14 passes of func_8002FEA4(rec, 0x80, 0, 0). Phases
- * 7-8: fAC = 7, counters[1] = 1 when counters[0] == 5, 0xD passes of func_8002FEA4(rec, 0x30, 0x40, 0).
- * Phase 9: fAC = 8, pos.y = -1, f20 = 0xFFFF0000, and when fA7 == -1 f09 = 0 and f08++. */
-void func_80103168(StgRec *r, u8 *unused, s16 *counters) {
-    switch (r->f09) {
+/* Turns on the first approach, then climbs in two timed steps. Snaps to the two
+ * landing heights and advances the actor state when the second landing ends. */
+void Stg_step_woods_actor_climb(StgRec *actor, u8 *unused, s16 *counters) {
+    switch (actor->f09) {
     case 0:
-        r->fAC = 2;
+        actor->fAC = 2;
         counters[0] = 0;
-        r->f09++;
+        actor->f09++;
         /* fallthrough */
     case 1:
         if (counters[0] < 6) {
-            r->f56 += 0x20;
+            actor->f56 += 0x20;
             counters[0]++;
         } else {
-            r->f09++;
+            actor->f09++;
         }
-        func_8002FEA4((u8 *)r, 0x80, 0, 0);
+        func_8002FEA4((u8 *)actor, 0x80, 0, 0);
         return;
     case 2:
-        r->fAC = 7;
+        actor->fAC = 7;
         counters[0] = 0;
-        r->f09++;
+        actor->f09++;
         /* fallthrough */
     case 3:
         if (counters[0] < 8) {
-            func_8002FEA4((u8 *)r, 0x30, 0x40, 0);
+            func_8002FEA4((u8 *)actor, 0x30, 0x40, 0);
             counters[0]++;
             return;
         }
-        r->f09++;
+        actor->f09++;
         return;
     case 4:
-        r->fAC = 8;
-        r->pos.y = -0x34;
-        r->f20 = 0xFFCC0000;
-        if (r->fA7 == -1) {
-            r->f09++;
+        actor->fAC = 8;
+        actor->pos.y = -0x34;
+        actor->f20 = 0xFFCC0000;
+        if (actor->fA7 == -1) {
+            actor->f09++;
         }
         return;
     case 5:
-        r->fAC = 2;
+        actor->fAC = 2;
         counters[0] = 0;
-        r->f09++;
+        actor->f09++;
         /* fallthrough */
     case 6:
         if (counters[0] < 0x14) {
-            func_8002FEA4((u8 *)r, 0x80, 0, 0);
+            func_8002FEA4((u8 *)actor, 0x80, 0, 0);
             counters[0]++;
             return;
         }
-        r->f09++;
+        actor->f09++;
         return;
     case 7:
-        r->fAC = 7;
+        actor->fAC = 7;
         counters[0] = 0;
-        r->f09++;
+        actor->f09++;
         /* fallthrough */
     case 8:
         if (counters[0] == 5) {
             counters[1] = 1;
         }
         if (counters[0] < 0xD) {
-            func_8002FEA4((u8 *)r, 0x30, 0x40, 0);
+            func_8002FEA4((u8 *)actor, 0x30, 0x40, 0);
             counters[0]++;
             return;
         }
-        r->f09++;
+        actor->f09++;
         return;
     case 9:
-        r->fAC = 8;
-        r->pos.y = -1;
-        r->f20 = 0xFFFF0000;
-        if (r->fA7 == -1) {
-            r->f09 = 0;
-            r->f08++;
+        actor->fAC = 8;
+        actor->pos.y = -1;
+        actor->f20 = 0xFFFF0000;
+        if (actor->fA7 == -1) {
+            actor->f09 = 0;
+            actor->f08++;
         }
         /* fallthrough */
     default:
@@ -339,96 +334,91 @@ void func_80103530(StgRec *r, u8 *owner_bytes, s16 *counters) {
     }
 }
 
-/* State handler, switch on f09 (counter *counters, reset to 0 as each timed phase ends). Phases 0-1:
- * fAC = 1, 0xF passes of func_8002FEA4(rec, -0x30, 0, -0x30). Phase 2: 0xC passes of f56 -=
- * 0x80, then f110 = 6. Phase 3: 4 passes of func_8002FEA4(rec, 0x40, 0, 0). Phase 4: fAC = 0x15.
- * Phase 5: counters[1] = 0 when fA4 == 0x12; func_8002FEA4(rec, 0x30, -0x30, 0) when fA4 is 0xA to
- * 0x1A, else when fA4 == 0x1B the halfword at +0x16 = -0x34 and f20 = 0xFFCC0000; f09++ only
- * when fA7 == -1. Phases 6-7: fAC = 1, 0x20 passes of f56 -= 0x20 with func_8002FEA4(rec, 0x38,
- * 0, 0). Phases 8-9: fAC = 1, 4 passes of f56 -= 0x100. Phase 10: fAC = 0x16. */
-void func_80103630(StgRec *r, u8 *unused, s16 *counters) {
-    switch (r->f09) {
+/* Backs away, turns, and steps down when the descent animation reaches its cue.
+ * Clears counters[1] so the dispatcher skips its draw, then walks away into pose 0x16. */
+void Stg_step_woods_actor_retreat(StgRec *actor, u8 *unused, s16 *counters) {
+    switch (actor->f09) {
     case 0:
         *counters = 0;
-        r->fAC = 1;
-        r->f09++;
+        actor->fAC = 1;
+        actor->f09++;
         /* fallthrough */
     case 1:
         if (*counters < 0xF) {
-            func_8002FEA4((u8 *)r, -0x30, 0, -0x30);
+            func_8002FEA4((u8 *)actor, -0x30, 0, -0x30);
             *counters += 1;
             return;
         }
         *counters = 0;
-        r->f09++;
+        actor->f09++;
         return;
     case 2:
         if (*counters < 0xC) {
-            r->f56 -= 0x80;
+            actor->f56 -= 0x80;
             *counters += 1;
             return;
         }
         *counters = 0;
-        r->f110 = 6;
-        r->f09++;
+        actor->f110 = 6;
+        actor->f09++;
         return;
     case 3:
         if (*counters < 4) {
-            func_8002FEA4((u8 *)r, 0x40, 0, 0);
+            func_8002FEA4((u8 *)actor, 0x40, 0, 0);
             *counters += 1;
             return;
         }
-        r->f09++;
+        actor->f09++;
         return;
     case 4:
         *counters = 0;
-        r->fAC = 0x15;
-        r->f09++;
+        actor->fAC = 0x15;
+        actor->f09++;
         return;
     case 5:
-        if (r->fA4 == 0x12) {
+        if (actor->fA4 == 0x12) {
             counters[1] = 0;
         }
-        if (r->fA4 >= 0xA && r->fA4 < 0x1B) {
-            func_8002FEA4((u8 *)r, 0x30, -0x30, 0);
-        } else if (r->fA4 == 0x1B) {
-            *(s16 *)((u8 *)r + 0x16) = -0x34; /* PS1-layout */
-            r->f20 = 0xFFCC0000;
+        if (actor->fA4 >= 0xA && actor->fA4 < 0x1B) {
+            func_8002FEA4((u8 *)actor, 0x30, -0x30, 0);
+        } else if (actor->fA4 == 0x1B) {
+            *(s16 *)((u8 *)actor + 0x16) = -0x34; /* PS1-layout */
+            actor->f20 = 0xFFCC0000;
         }
-        if (r->fA7 != -1) {
+        if (actor->fA7 != -1) {
             return;
         }
-        r->f09++;
+        actor->f09++;
         return;
     case 6:
         *counters = 0;
-        r->fAC = 1;
-        r->f09++;
+        actor->fAC = 1;
+        actor->f09++;
         /* fallthrough */
     case 7:
         if (*counters < 0x20) {
-            r->f56 -= 0x20;
-            func_8002FEA4((u8 *)r, 0x38, 0, 0);
+            actor->f56 -= 0x20;
+            func_8002FEA4((u8 *)actor, 0x38, 0, 0);
             *counters += 1;
             return;
         }
-        r->f09++;
+        actor->f09++;
         return;
     case 8:
         *counters = 0;
-        r->fAC = 1;
-        r->f09++;
+        actor->fAC = 1;
+        actor->f09++;
         /* fallthrough */
     case 9:
         if (*counters < 4) {
-            r->f56 -= 0x100;
+            actor->f56 -= 0x100;
             *counters += 1;
             return;
         }
-        r->f09++;
+        actor->f09++;
         return;
     case 10:
-        r->fAC = 0x16;
+        actor->fAC = 0x16;
         return;
     default:
         return;
@@ -501,86 +491,81 @@ void func_801038EC(StgRec *r, u8 *owner_bytes, s16 *counters) {
     }
 }
 
-/* State handler, switch on f09 (counter counters[0]). Phases 0-1: fAC = 9, counters[0] = 0, then 0xC
- * passes of counting up, else f09++, with func_8002FEA4(rec, 0x80, 0, 0) on every pass. Phases
- * 2-3: fAC = 7, 8 passes of func_8002FEA4(rec, 0x30, 0x40, 0). Phase 4: fAC = 8, pos.y = -0x34,
- * f20 = 0xFFCC0000, f09++ when fA7 == -1. Phases 5-6: fAC = 9, 0x18 passes of f56 += 8 with
- * func_8002FEA4(rec, 0x80, 0, 0) on every pass. Phases 7-8: fAC = 7, counters[1] = 1 when counters[0] ==
- * 5, 0xD passes of func_8002FEA4(rec, 0x30, 0x40, 0). Phase 9: fAC = 8, pos.y = -1, f20 =
- * 0xFFFF0000, and when fA7 == -1 f09 = 0 and f08++. */
-void func_80103A3C(StgRec *r, u8 *unused, s16 *counters) {
-    switch (r->f09) {
+/* Moves straight on the first approach and turns on the second. Climbs to each
+ * landing height and advances the actor state after the second landing. */
+void Stg_step_woods_partner_climb(StgRec *actor, u8 *unused, s16 *counters) {
+    switch (actor->f09) {
     case 0:
         counters[0] = 0;
-        r->fAC = 9;
-        r->f09++;
+        actor->fAC = 9;
+        actor->f09++;
         /* fallthrough */
     case 1:
         if (counters[0] < 0xC) {
             counters[0]++;
         } else {
-            r->f09++;
+            actor->f09++;
         }
-        func_8002FEA4((u8 *)r, 0x80, 0, 0);
+        func_8002FEA4((u8 *)actor, 0x80, 0, 0);
         return;
     case 2:
-        r->fAC = 7;
+        actor->fAC = 7;
         counters[0] = 0;
-        r->f09++;
+        actor->f09++;
         /* fallthrough */
     case 3:
         if (counters[0] < 8) {
-            func_8002FEA4((u8 *)r, 0x30, 0x40, 0);
+            func_8002FEA4((u8 *)actor, 0x30, 0x40, 0);
             counters[0]++;
             return;
         }
-        r->f09++;
+        actor->f09++;
         return;
     case 4:
-        r->fAC = 8;
-        r->pos.y = -0x34;
-        r->f20 = 0xFFCC0000;
-        if (r->fA7 == -1) {
-            r->f09++;
+        actor->fAC = 8;
+        actor->pos.y = -0x34;
+        actor->f20 = 0xFFCC0000;
+        if (actor->fA7 == -1) {
+            actor->f09++;
         }
         return;
     case 5:
-        r->fAC = 9;
+        actor->fAC = 9;
         counters[0] = 0;
-        r->f09++;
+        actor->f09++;
         /* fallthrough */
     case 6:
         if (counters[0] < 0x18) {
-            r->f56 += 8;
+            actor->f56 += 8;
             counters[0]++;
         } else {
-            r->f09++;
+            actor->f09++;
         }
-        func_8002FEA4((u8 *)r, 0x80, 0, 0);
+        func_8002FEA4((u8 *)actor, 0x80, 0, 0);
         return;
     case 7:
-        r->fAC = 7;
+        actor->fAC = 7;
         counters[0] = 0;
-        r->f09++;
+        actor->f09++;
         /* fallthrough */
     case 8:
         if (counters[0] == 5) {
             counters[1] = 1;
         }
         if (counters[0] < 0xD) {
-            func_8002FEA4((u8 *)r, 0x30, 0x40, 0);
+            func_8002FEA4((u8 *)actor, 0x30, 0x40, 0);
             counters[0]++;
             return;
         }
-        r->f09++;
+        actor->f09++;
         return;
     case 9:
-        r->fAC = 8;
-        r->pos.y = -1;
-        r->f20 = 0xFFFF0000;
-        if (r->fA7 == -1) {
-            r->f09 = 0;
-            r->f08++;
+        actor->fAC = 8;
+        actor->pos.y = -1;
+        actor->f20 = 0xFFFF0000;
+        if (actor->fA7 == -1) {
+            actor->f09 = 0;
+            actor->f08++;
         }
         /* fallthrough */
     default:
@@ -588,145 +573,138 @@ void func_80103A3C(StgRec *r, u8 *unused, s16 *counters) {
     }
 }
 
-/* State handler, switch on f09 (counter *cnt). Phases 0-1: fAC = 9, 4 passes of f56 += 8, with
- * func_8002FEA4(rec, 0x80, 0, 0) on every pass. Phase 2: fAC = 5. Phase 3: func_8002FEA4(rec,
- * 0x40, 0, 0) until fA7 == -1, then f09++. Phase 4: counts *cnt up to 0x32, then f09++.
- * Phase 5: fAC = 0x23, f110 = 8. Phase 6: f09++ when fA7 == -1. Phases 7-8: fAC = 0x14, 0x10
- * passes of f56 += 0x72. Phase 9: counts up to 0x2E, then f09 = 0 and f08++, with
- * func_8002FEA4(rec, 0x30, 0, 0) on every pass. */
-void func_80103C58(StgRec *r, u8 *unused, s16 *cnt) {
-    s16 c;
-    s16 c2; /* kept s16: as s32 formlint gives 14 differing lines (460 -> 456 B) */
+/* Approaches, pauses for 50 frames, and waits for the pose to finish.
+ * Turns and walks to the next scripted position. */
+void Stg_step_woods_partner_turn_away(StgRec *actor, u8 *unused, s16 *counters) {
+    s16 pause_frames;
+    s16 walk_frames; /* kept s16: as s32 formlint gives 14 differing lines (460 -> 456 B) */
 
-    switch (r->f09) {
+    switch (actor->f09) {
     case 0:
-        r->fAC = 9;
-        *cnt = 0;
-        r->f09++;
+        actor->fAC = 9;
+        *counters = 0;
+        actor->f09++;
         /* fallthrough */
     case 1:
-        if (*cnt < 4) {
-            r->f56 += 8;
-            *cnt = *cnt + 1;
+        if (*counters < 4) {
+            actor->f56 += 8;
+            *counters = *counters + 1;
         } else {
-            r->f09++;
+            actor->f09++;
         }
-        func_8002FEA4((u8 *)r, 0x80, 0, 0);
+        func_8002FEA4((u8 *)actor, 0x80, 0, 0);
         return;
     case 2:
-        r->fAC = 5;
-        *cnt = 0;
-        r->f09++;
+        actor->fAC = 5;
+        *counters = 0;
+        actor->f09++;
         return;
     case 3:
-        if (r->fA7 != -1) {
-            func_8002FEA4((u8 *)r, 0x40, 0, 0);
+        if (actor->fA7 != -1) {
+            func_8002FEA4((u8 *)actor, 0x40, 0, 0);
             return;
         }
-        r->f09++;
+        actor->f09++;
         return;
     case 4:
-        c = *cnt;
-        if (c < 0x32) {
-            *cnt = c + 1;
+        pause_frames = *counters;
+        if (pause_frames < 0x32) {
+            *counters = pause_frames + 1;
             return;
         }
-        r->f09++;
+        actor->f09++;
         return;
     case 5:
-        r->fAC = 0x23;
-        r->f110 = 8;
-        *cnt = 0;
-        r->f09++;
+        actor->fAC = 0x23;
+        actor->f110 = 8;
+        *counters = 0;
+        actor->f09++;
         return;
     case 6:
-        if (r->fA7 != -1) {
+        if (actor->fA7 != -1) {
             return;
         }
-        r->f09++;
+        actor->f09++;
         return;
     case 7:
-        r->fAC = 0x14;
-        *cnt = 0;
-        r->f09++;
+        actor->fAC = 0x14;
+        *counters = 0;
+        actor->f09++;
         /* fallthrough */
     case 8:
-        if (*cnt < 0x10) {
-            r->f56 += 0x72;
-            *cnt = *cnt + 1;
+        if (*counters < 0x10) {
+            actor->f56 += 0x72;
+            *counters = *counters + 1;
             return;
         }
-        *cnt = 0;
-        r->f09++;
+        *counters = 0;
+        actor->f09++;
         return;
     case 9:
-        c2 = *cnt;
-        if (c2 < 0x2E) {
-            *cnt = c2 + 1;
+        walk_frames = *counters;
+        if (walk_frames < 0x2E) {
+            *counters = walk_frames + 1;
         } else {
-            r->f09 = 0;
-            r->f08++;
+            actor->f09 = 0;
+            actor->f08++;
         }
-        func_8002FEA4((u8 *)r, 0x30, 0, 0);
+        func_8002FEA4((u8 *)actor, 0x30, 0, 0);
         return;
     default:
         return;
     }
 }
 
-/* State handler, switch on f09 (counter *counters). Phase 0: fAC = 0x15. Phase 1: counters[1] = 0 when
- * fA4 == 0x12; func_8002FEA4(rec, 0x30, -0x30, 0) when fA4 is 0xA to 0x1A, else when fA4 == 0x1B
- * the halfword at +0x16 = -0x34 and f20 = 0xFFCC0000; f09++ when fA7 == -1. Phases 2-3: fAC =
- * 0x14, 0x10 passes of f56 -= 0x38 with func_8002FEA4(rec, 0x10, 0, 0). Phase 4: 0xA passes of
- * func_8002FEA4(rec, 0x40, 0, 0). Phase 5: f56 = 0xC00, fAC = 0x17. */
-void func_80103E24(StgRec *r, u8 *unused, s16 *counters) {
-    switch (r->f09) {
+/* Steps down on the animation cue and clears counters[1] so the dispatcher skips
+ * its draw. Turns and walks to the final facing direction and pose. */
+void Stg_step_woods_partner_descent(StgRec *actor, u8 *unused, s16 *counters) {
+    switch (actor->f09) {
     case 0:
         *counters = 0;
-        r->fAC = 0x15;
-        r->f09++;
+        actor->fAC = 0x15;
+        actor->f09++;
         return;
     case 1:
-        if (r->fA4 == 0x12) {
+        if (actor->fA4 == 0x12) {
             counters[1] = 0;
         }
-        if (r->fA4 >= 0xA && r->fA4 < 0x1B) {
-            func_8002FEA4((u8 *)r, 0x30, -0x30, 0);
-        } else if (r->fA4 == 0x1B) {
-            *(s16 *)((u8 *)r + 0x16) = -0x34; /* PS1-layout */
-            r->f20 = 0xFFCC0000;
+        if (actor->fA4 >= 0xA && actor->fA4 < 0x1B) {
+            func_8002FEA4((u8 *)actor, 0x30, -0x30, 0);
+        } else if (actor->fA4 == 0x1B) {
+            *(s16 *)((u8 *)actor + 0x16) = -0x34; /* PS1-layout */
+            actor->f20 = 0xFFCC0000;
         }
-        if (r->fA7 == -1) {
-            r->f09++;
+        if (actor->fA7 == -1) {
+            actor->f09++;
         }
         return;
     case 2:
-        r->fAC = 0x14;
+        actor->fAC = 0x14;
         *counters = 0;
-        r->f09++;
+        actor->f09++;
         /* fallthrough */
     case 3:
         if (*counters < 0x10) {
             *counters = *counters + 1;
         } else {
             *counters = 0;
-            r->f09++;
+            actor->f09++;
         }
-        r->f56 -= 0x38;
-        func_8002FEA4((u8 *)r, 0x10, 0, 0);
+        actor->f56 -= 0x38;
+        func_8002FEA4((u8 *)actor, 0x10, 0, 0);
         return;
     case 4:
         if (*counters < 0xA) {
             *counters = *counters + 1;
         } else {
             *counters = 0;
-            r->f09++;
+            actor->f09++;
         }
-        func_8002FEA4((u8 *)r, 0x40, 0, 0);
+        func_8002FEA4((u8 *)actor, 0x40, 0, 0);
         return;
     case 5:
-        r->f56 = 0xC00;
-        r->fAC = 0x17;
+        actor->f56 = 0xC00;
+        actor->fAC = 0x17;
         return;
     default:
         return;

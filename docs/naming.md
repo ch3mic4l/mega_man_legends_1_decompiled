@@ -3553,6 +3553,11 @@ add rows of the table above here.
 | `st0a 0x80100B98` | `Stg_finish_woods_entry_scene` | func | st0a D_80114F50[2] via func_80100824, camera and player restore followed by message 0xA |
 | `st0a 0x8010162C` | `Stg_step_woods_fade_scene_cue` | func | st0a D_801158BC cue 1 (0x801158C8), installed by func_80101394; three placement records and scene-height updates |
 | `st0a 0x80101BB4` | `Stg_draw_woods_scene_fade` | func | st0a callers func_8010162C and func_801018B0; full-screen semitransparent tile and draw-mode packet |
+| `st0a 0x80103630` | `Stg_step_woods_actor_retreat` | func | st0a D_80115948[5] via func_80102F58; timed backing, turns, and descent |
+| `st0a 0x80103168` | `Stg_step_woods_actor_climb` | func | st0a D_80115948[1] via func_80102F58; early turn and timed climb |
+| `st0a 0x80103A3C` | `Stg_step_woods_partner_climb` | func | st0a D_80115960[1] via func_8010387C; late turn and timed climb |
+| `st0a 0x80103C58` | `Stg_step_woods_partner_turn_away` | func | st0a D_80115960[2] via func_8010387C, immediately after the climb |
+| `st0a 0x80103E24` | `Stg_step_woods_partner_descent` | func | st0a D_80115960[3] via func_8010387C, after the turn-away cue |
 | `main 0x800123FC` | `Frame_vsync_cb` | func (proposed) | behaviour (m7-rul111b r1, MATCHING): the VSync callback (`VSyncCallback` in `func_80011F04` and `func_80012C80`): adds 1 to `Frame_vsync_count` and returns it; the main-EXE twin of `Logo_vsync_cb`. Kept `func_`: the rename needs `config/symbols.us.main.txt`, which master changed after this branch's base. |
 | `main 0x8002D464` | `Effect_take_prim28` | func (proposed) | behaviour (m7-rul111b r1, MATCHING): takes the next 0x28-byte primitive from the cursor at scratchpad 0x70, queues its address in `D_800BE6D8` (count `D_800988FC`, drawn by `func_8002D50C`) and returns it; 0 with 0x100 queued. Local `n` to `count`. Kept `func_`: the overlays' callers are in other lanes' files and `config/symbols.us.main.txt` changed on master. |
 | `main 0x8002D4B8` | `Effect_take_prim20` | func (proposed) | behaviour (m7-rul111b r1, MATCHING): `func_8002D464` for 0x20-byte primitives. Local `n` to `count`. Kept `func_` for the same reasons. |
