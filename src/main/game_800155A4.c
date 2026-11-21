@@ -42,7 +42,8 @@ typedef struct {
 typedef struct GameRec {
     s8 state;       /* 0x00, indexes the handler table */
     s8 sub;         /* 0x01 */
-    u8 pad2[2];
+    u8 cleared2;    /* 0x02, cleared by Game_run_main_task's initial word store */
+    u8 cleared3;    /* 0x03, cleared by the same store */
     u32 w4;         /* 0x04 */
     u32 w8;         /* 0x08 */
     u8 padC[0x44];
@@ -107,7 +108,7 @@ void Game_run_main_task(void) {
     GameRec *state = &D_800C1B10;
 
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
-    PS1_SET_BYTE_QUAD(state->state, state->sub, state->pad2[0], state->pad2[1], 0, 0, 0, 0);
+    PS1_SET_BYTE_QUAD(state->state, state->sub, state->cleared2, state->cleared3, 0, 0, 0, 0);
     while (1) {
         PS1_FN(StateCall, D_80082114[state->state])(state);
         func_80031AA4();
