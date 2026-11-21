@@ -954,10 +954,10 @@ extern u8 D_801319C8[];
 extern u32 D_8009884C;
 void func_8002F9EC(u8 *, u8 *);
 
-/* Entry 0 of D_80131988 (the mode handler table of func_8011A9EC): the set-up of the stage object, as a mode handler: sets bit 1 of the flags, clears +0x54 and +0x58, takes the heading +0x56 from the
- * top bits of +0xC when the byte +3 is 0 (and keeps the top nibble of +0xC), the bank wrapper func_8002F9C4 (func_8002F9EC for +3 = 1), the draw words 0x04000400 / 0x400, the sub-record at +0x440 (flags
- * 0x19E, a table of nine 16-byte rows cleared, func_80036478 on +0xA0), the hit points +0x6E / +0xB0 / +0xB2 (byte +8 of the record D_8009884C gives for f02, << 6), the mode f08 = 1 (+3 = 0) or 3 (+3 =
- * 1 or 2) with f09 and the state cleared, the animation 0, the 14 halfwords at +0x186 = 0x4210 and the sub-record's counters. Reached after a poke (f09 := 4, f0A := 0 on a D_80132190 object, T9zk): func_80017094's object loop then runs it for another record. */
+/* Entry 0 of D_80131988 (the mode table of func_8011A9EC): sets up the object whose state 3 is Stg_landing_sequence_step. Heading
+ * from f0C when f03 is 0, bank func_8002F9C4 (func_8002F9EC for f03 1), draw words 0x400, the sub-record at +0x440 (flags 0x19E,
+ * nine 16-byte rows cleared, func_80036478 on +0xA0), hit points from byte 8 of D_8009884C[f02] << 6, mode f08 = 1 (f03 0) or 3
+ * (f03 1 or 2), animation 0, the 14 colour halfwords at +0x186 = 0x4210. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the sub-record at +0x440 is a raw (u8 *) view held across calls (D7; it needs a typed sub-record first, with +4 written
  * as a word and later as a halfword); the cast stores at +0x64 and +0xA are the pair macros (m7-matchsweep2). */
@@ -2031,9 +2031,9 @@ void func_8011C9B0(StgRec *rec) {
 s32 func_800302E4(u8 *, u8 *);
 void func_80037738(s32 a, s32 b);
 
-/* Spawns a radial effect whose radius grows with the actor's state. Distance
- * and collision results clear mask 0x40 of f440. The original still probes
- * address 0x24 after allocation failure; that path currently aborts on PC. */
+/* Called by func_8011BF0C on even counts: spawns fx kind 7 on the ground ahead of the record (distance (state + 4) << 6 along
+ * f56 + 0x800). Clears mask 0x40 of f440 (ends the wave) when it is past range (state >= 0x3D), when func_80049C54 hits a tile
+ * (then func_80037738(hit, 0x190)) or when the height probe is below -0x80. With no fx record it still probes address 0x24 (aborts on PC). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the defined plain form is 39 lines off / score 426, 440 B against
  * 440 B, so the closer-only task rule retains this early flag pointer and reused

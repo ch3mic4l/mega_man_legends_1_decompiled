@@ -994,9 +994,9 @@ void func_8012B680(StgRec *obj) {
     pl->f448 = 0;
 }
 
-/* Walks the Ent6 list of the stage entry r->f0F up to x == 0: the first entry whose band (n * 64 around the player's midpoint on the other axis) holds the player and
- * whose edge lies between the player's two positions (a * b < 0 or a == 0) is the hit. The hit is the next one (f0C == i) -> f0C = i + 1 and 3 (a further entry) or 2 (the
- * last), else 1. */
+/* Walks the Ent6 line list of stage entry r->f0F up to x == 0: the first line whose band (n * 64 around the player's midpoint) holds
+ * the player and which lies between pl->pos2 and r->pos is the hit. Returns 0 for no hit, 1 when it is not the next gate f0C, else
+ * f0C++ and 3 (more gates follow) or 2 (the last). func_8012BF74 switches on the result. */
 #ifdef NON_MATCHING
 u8 func_8012B788(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1062,9 +1062,9 @@ extern StgCountRec D_800C1BA0[];
 
 void func_8005C224(s32 value);
 
-/* Reads the signed entry index and its count/row tables, then sends one value
- * to func_8005C224. At count 3 it uses the record word and squared distance.
- * The value purpose and caller state are unknown, so func_ and D_ names stay.
+/* Sets the number a message prints (func_8005C224 -> D_80098AF4) for entry f0F: D_801379E4[f0F].f18[count] with count =
+ * D_800C1BA0[f0F].count, or at count 3 f18[3] plus a squared term of the time left. Called by the message steps
+ * (St05_step_message_35 and its siblings) before they start their message.
  * FUNCTIONAL: this C was MATCHING through the extern D_800C1BA0, which starts 8 bytes into a Row16 element of D_800C1B98 (D8, refused);
  * the honest read D_800C1B94[index * 3].zero matched but indexes past Rec16[15] for the bytes the asm accepts (UBSan, functest indices
  * -128..127). Kept as the PC body, the PS1 build is INCLUDE_ASM; the functest st05_func_8012B948 is the equivalence proof. */
