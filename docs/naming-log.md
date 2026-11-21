@@ -7942,3 +7942,17 @@ fnname1fix2's backlog of placeholders in fnname1's bodies, renamed (identifiers 
   `part_index`, `cur`, `sav`); the functests `Contact_test_object.c` / `Contact_push_out.c` say `object_pos` / `object_prev` for `v1` / `v2`.
 - main `Map_draw_tiles`: `q0`/`q1` -> `yaw_minus`/`yaw_plus` (yaw -/+ 0x100), `sa`/`sb`/`ca`/`cb` -> `sin_minus`/`sin_plus`/`cos_minus`/`cos_plus`.
 - Not done: the `Stg_watch_update` family's `w`/`o` (five of its seven files are changed on the lane4 / lane6 branches).
+
+FUNCTIONAL functions named (rows in docs/naming.md marked `m7-fnname2 r1`; the earlier proposal rows now say "applied by m7-fnname2 r1"):
+- main `func_8004441C` -> `Stage_fade_step`, `func_8001246C` -> `Debug_draw_crash_screen`, `func_80046B34` -> `Stage_pickup_spray`,
+  `func_80047354` -> `Effect_scale_start`, `func_80035724` -> `Player_start_hit_effect`, `func_8003450C` -> `Nearobj_collide_pairs`,
+  `func_80063C30` -> `Player_step_request`, `func_8003606C` -> `Actor_pools_update_distances`, `func_80012BC4` -> `Thread_init_slots`,
+  `func_800133D8` -> `Boot_start_title_task`; st06 `func_80103438` -> `St06_step_intro`; shl_06 `func_800D8854` ->
+  `Shl06_initialize_spread_shots`; shl_0a `func_800D8A88` -> `Shl_update_ballistic_shell` (locals `header`, `shell`).
+- Left as proposals (the rename reaches files other lane branches change or claim): main `func_80033F04` `Math_steer_direction` (new row),
+  and the existing proposals `func_80031AA4` `Pool_flush_pending_frees`, `func_80031F84` `Bearing_turn_quadrant`, `func_800316BC`
+  `Pool_take_classC0_object`, `func_80031734` `Pool_take_classE0_object`, `func_80031D5C` `Bearing_step_toward_angle` (overlay callers),
+  main `func_80037440` (its references overlap the decomp branch's hunks in `game_8003BE40.c`).
+- Kept on address names (what they do is in their comments; which scene or actor is not known): st06 `func_80105D20`, st17 `func_8010702C`,
+  the st09 / st1d actor set-up pair `func_80107334` / `func_80107AF0`, st09 `func_80105870` (proposal `Stg09_actor_init_a` kept as it is),
+  main `func_8002C794` (queues a record for `func_8002CB18`, like `func_8002CA10`).
