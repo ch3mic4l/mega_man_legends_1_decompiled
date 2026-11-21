@@ -162,7 +162,7 @@ FUNCTEST_DOUBLES = [
     ("src/main/game.c", "func_80012F78", "real"),
     ("src/main/game_80017618.c", "Cd_control_b_retry", "real"),
     ("src/main/game_80017618.c", "Cd_enqueue_4_id", "real"),
-    ("src/main/game_800426F8.c", "func_800435F8", "real"),
+    ("src/main/game_800426F8.c", "Weapon_kick_queue_contact", "real"),
 
     ("src/main/game_8003450C.c", "func_80034EB8", "real"),
     ("src/main/game_8003450C.c", "func_800346AC", "real"),

@@ -470,3 +470,4 @@ Map_draw_marker_frame = 0x8005E9F8; // type:func
 Effect_scale_spray_phase = 0x80047C64; // type:func
 Effect_scale_spray_init = 0x80047C84; // type:func
 Effect_scale_spray_step = 0x80047CD8; // type:func
+Weapon_kick_queue_contact = 0x800435F8; // type:func

@@ -592,6 +592,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x800435F8` | `Weapon_kick_queue_contact` (was `func_800435F8`) | func | Behaviour: the setup and no-hit step of the kind-0x80 ground kick register the current and previous positions with func_8003430C. The unequip-confirm capture in docs/playthrough/woods-hit-classes.md identifies the normal-arm kick and contact word 0x28000008. |
 | `0x80047C64` | `Effect_scale_spray_phase` (was `func_80047C64`) | func | Linked D_8008A708[3]. Entered via the scale effect’s 0xFF setup path, and forwards to the timing step. |
 | `0x80047C84` | `Effect_scale_spray_init` (was `func_80047C84`) | func | The 0xFF setup branch in func_80047354 calls this just before StgFx_spray. Loads row 0 from D_8008A6C8. |
 | `0x80047CD8` | `Effect_scale_spray_step` (was `func_80047CD8`) | func | Effect_scale_spray_phase calls it. Reloads the next timing row from D_8008A6C8 and frees the effect on a zero duration. |

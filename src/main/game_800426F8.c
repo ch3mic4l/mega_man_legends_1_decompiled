@@ -462,14 +462,14 @@ void func_800433FC(u8 *rec) {
         *(StgPos *)(rec + 0x2C) = *(StgPos *)(near_obj + 0x418); /* PS1-layout */
     }
     *(StgPos *)(rec + 0x14) = *(StgPos *)(rec + 0x2C);
-    func_800435F8(rec);
+    Weapon_kick_queue_contact(rec);
     func_8001A050(0x96, (StgPos *)(rec + 0x14));
 }
 
 /* The per-frame step of the stage effect that func_800433FC starts (PS1-layout): the position +0x2C follows the position +0x14 of the near-object of id +0xC (func_80036294,
  * which the original calls twice: the first result is kept for the end), the countdown byte +0xB goes down by one, and at 0 the record is freed (func_80031930). While it runs:
  * func_80037694 (the hit test of the record, flag 0) hit: func_80043740 queues the code-0x84 effect at the record's position, the state byte +8 goes up by one and the
- * object's word +0x198 is set to 1; no hit: func_800435F8 (the queue entry). Which effect this is is not known, so the name stays. */
+ * object's word +0x198 is set to 1; no hit: Weapon_kick_queue_contact (the queue entry). Which effect this is is not known, so the name stays. */
 void func_800434F0(u8 *rec) {
     u8 *obj = func_80036294(rec[0xC]);
     u8 *src = func_80036294(rec[0xC]);
@@ -486,7 +486,7 @@ void func_800434F0(u8 *rec) {
         *(s32 *)(obj + 0x198) = 1;
         return;
     }
-    func_800435F8(rec);
+    Weapon_kick_queue_contact(rec);
 }
 
 /* State 2 (entry 2 of D_8008A0CC, run by func_800433C0) of the stage effect record that func_800433FC sets up (PS1-layout): clears the word +0x198 of the near-object of id +0xC (func_80036294) and frees the record (func_80031930). */
@@ -497,32 +497,33 @@ void func_800435BC(u8 *rec) {
     func_80031930(rec);
 }
 
-/* The second step of the stage effect that func_800433FC starts (PS1-layout): the position +0x14 is copied from one of the two 8-byte positions of the near-object
- * of id +0xC (func_80036294): +0x400 when the signed byte +0xE is nonzero, else +0x418. The record is then added to the near-object table with func_8003430C (the two-record
- * variant: this record's position +0x14 and its copy +0x2C, both 0x20, the sizes 0x200, the class 0x6000 when the id is nonzero and 0x4000 when it is 0, the byte +1, the
- * words +0xC4, then 0x28000008, 0 and 0x80), and the position +0x14 is copied to +0x2C. Which effect this is is not known, so the name stays. The source repeats the call in
- * both copy branches (cc1 tail-duplicates the id test into each, as the original does): a macro keeps the four call sites in one place. */
-#define QUEUE_CALL(d) func_8003430C((u8 *)(rec + 0x14), 0x20, rec + 0x2C, 0x20, 0x200, d, rec[1], rec + 0xC4, 0x28000008, 0, 0x80)
-void func_800435F8(u8 *rec) {
-    s32 id = *(s8 *)(rec + 0xC);
-    u8 *obj = func_80036294(id & 0xFF);
+/* The ground kick queues two near-object contacts at setup and on frames without a hit.
+ * Takes the target's selected position (+0x400 or +0x418), queues it with the previous
+ * position and then saves it for the next frame. Class 0x4000 is used for target ID zero. */
+/* Codegen: keep the calls in both position branches so cc1 duplicates the ID test. */
+/* PS1-layout: effect positions +0x14/+0x2C, tag at +1 and contact words at +0xC4. */
+#define QUEUE_CALL(d) func_8003430C((u8 *)(effect + 0x14), 0x20, effect + 0x2C, 0x20, 0x200, d, effect[1], effect + 0xC4, 0x28000008, 0, 0x80)
+void Weapon_kick_queue_contact(u8 *effect) {
+    /* PS1-layout: effect ID +0xC, side +0xE and positions +0x14/+0x2C, target positions +0x400/+0x418. */
+    s32 target_id = *(s8 *)(effect + 0xC);
+    u8 *target = func_80036294(target_id & 0xFF);
 
-    if (*(s8 *)(rec + 0xE) != 0) {
-        *(StgPos *)(rec + 0x14) = *(StgPos *)(obj + 0x400);
-        if (id != 0) {
+    if (*(s8 *)(effect + 0xE) != 0) {
+        *(StgPos *)(effect + 0x14) = *(StgPos *)(target + 0x400);
+        if (target_id != 0) {
             QUEUE_CALL(0x6000);
         } else {
             QUEUE_CALL(0x4000);
         }
     } else {
-        *(StgPos *)(rec + 0x14) = *(StgPos *)(obj + 0x418);
-        if (id != 0) {
+        *(StgPos *)(effect + 0x14) = *(StgPos *)(target + 0x418);
+        if (target_id != 0) {
             QUEUE_CALL(0x6000);
         } else {
             QUEUE_CALL(0x4000);
         }
     }
-    *(StgPos *)(rec + 0x2C) = *(StgPos *)(rec + 0x14);
+    *(StgPos *)(effect + 0x2C) = *(StgPos *)(effect + 0x14);
 }
 #undef QUEUE_CALL
 
