@@ -7629,3 +7629,19 @@ Named `Load_screen_bands_close` at 0x80019210 from entry 5 of D_800821BC and the
 - A camera naming trial was reverted after branchclash found overlaps in `src/main/game_80037534.c`.
 - Kept the clip type 3 and type 5 names as proposals pending the D7 pointer and signed-division rulings.
   The save-restore byte layout and weapon request widths remain separate layout work.
+
+## m7-fnname1 r1
+
+- Named 58 FUNCTIONAL functions (92,672 B), largest first, in files no open lane branch changes. Every twin, functest, wrap and
+  configure_pc.py entry follows the new name. Each name's source is its row in docs/naming.md.
+  The functest label `st05_near_obj_register` became `st05_Stg_near_obj_register`, and its CARRIED row went away.
+- Families got one name per copy: `Stg_watch_update` (7 overlays) and `Stg_spawn_pass` (6 overlays, plus st09 `Stg_spawn_pass_class21`).
+- Proposals left (their rename would reach a file another lane claims or changes):
+  main `func_80053B40` `Moji_update_windows`, `func_8003450C` `Nearobj_collide_pairs`,
+  `func_80049C54` `Map_move_probe`, `func_80048EA4` `Map_height_probe`, `func_8002EE90` `Actor_pools_apply_flags`,
+  `func_80029C18` `Billboard_draw`, `func_80037FB4` `Camera_view_build`, `func_80047354` `Effect_scale_start`,
+  `func_8002EA50` `Spawn_list_create`, `func_8002D50C` `Effect_draw_queued` (include/stgmodel.h clashes with master),
+  `func_8003AD14` (reaches game_8001F23C.c; no name proposed), and the st0e / st13 / st14 family `func_80109DEC` / `func_80105A5C` / `func_80101F2C` `Stg_entry_object_setup`.
+- Kept on their address names, the behaviour not pinned down enough for an honest name: main `func_8002626C` (no caller),
+  `func_80023144`, `func_80060618`, `func_80027F78`; st00 `func_80106B10` and its door family;
+  st06 `func_80105D20`; st1d `func_80100920`; st14 `func_8010CDB0`.
