@@ -8035,3 +8035,24 @@ Each applied name and proposal has evidence in [naming.md](naming.md#names).
   #18: an identifier-only re-rename of an already-named global inside a FAKEMATCH body, PS1 bytes unchanged, the function stays
   FAKEMATCH). `tools/fakematch.py` accepts it because `config/symbols.us.ovl.support.txt` holds 0x801DC268 under the old name
   before the `[sym]` commit and under the new one after it.
+
+## m7-fnname2fix r1
+
+The fix round for m7-fnname2's review: its file-level skips rechecked under the section rule (`tools/branchclash.py`; identifiers and
+comments only, PS1 bytes unchanged):
+- `Stg_watch_update` (st00, st09, st0e, st13, st14, st1a, st1d, one `[sym]` commit per unit) `w` -> `watch_fields` (the record's words
+  +0x14 / +0x18 and its key byte +0x1C) and `o` -> `object` (the object `func_80036294` returns for a byte-pair code). No open branch
+  changes these definitions.
+- Applied: main `func_800316BC` -> `Pool_take_classC0_object` and `func_80033F04` -> `Math_steer_direction` (their sections overlap no
+  open branch's hunks).
+- Still proposals: `func_80031AA4` `Pool_flush_pending_frees` (lane6 changes the `Stg_near_actor_step` copies in 18 overlays),
+  `func_80031734` `Pool_take_classE0_object` (farmhits changes st08 `Stg_step_score_round` / `func_80101798` in `text.c`),
+  `func_80031D5C` `Bearing_step_toward_angle` (lane6 changes the `Stg_near_face_skip_turn_back` / `Stg_near_mode*` copies in 18 overlays and the
+  declaration blocks of 53 more overlay files; farmhits st03 `func_8010CD68`), `func_80031F84` `Bearing_turn_quadrant` (no overlap,
+  but the rename reaches the MATCHING st10 `func_801020E0` and st13 `func_8010CAD4`, whose existing devices devicelint then reports (D16, D7),
+  and two st1d declarations that differ from main's (XDECL); fixing those is outside a rename).
+- Stage families fnname2 left for file-level reasons: only st09 `func_8010F8E8` / st13 `func_8011043C` / st1a `func_8010FB10` overlaps
+  (lane6, `include/ovl/st1a_decls.h`). The others overlap nothing, but none has an honest name yet (the comments say the object or actor
+  is not identified), so they keep their address names: st14 `func_80101F2C` (x3), st09 `func_8010A13C` (x5), st0c `func_80109974` (x8),
+  `func_801084C8` (x4), `func_801083C4` (x4), st09 `func_8010BED8` / st0e `func_80103710` (x5), st09 `func_8010DB84` (x3), st09
+  `func_80109C94` (x2), st0e `func_80100BAC` (x2).
