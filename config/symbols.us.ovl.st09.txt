@@ -62,3 +62,4 @@ Stg_walk_in_arena = 0x801106F0; // type:func
 Stg_approach_player_step = 0x8011047C; // type:func
 Stg_charge_forward = 0x801109A4; // type:func
 Stg_follow_four_point_route = 0x80110CA0; // type:func
+Stg_ground_slam_with_children = 0x80111B08; // type:func

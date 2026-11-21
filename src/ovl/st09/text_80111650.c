@@ -117,7 +117,7 @@ void func_8001DA8C(u32 n);
 extern u32 D_8011E168[];
 extern s8 Game_stage;
 void Stg_two_child_actor_step_hud(StgRec *arg0);
-/* The sub-record at 0x4E0 of the record func_80111B08 steps (PS1-layout: only the fields seen): a flag halfword, a frame countdown, a spare halfword
+/* The sub-record at 0x4E0 of the record Stg_ground_slam_with_children steps (PS1-layout: only the fields seen): a flag halfword, a frame countdown, a spare halfword
  * and the addresses of two linked objects (StgRec). */
 typedef struct {
     u16 f00;        /* 0x00 */
@@ -249,8 +249,10 @@ void Stg_defeat_bursts_sink_release(StgRec *actor) {
 extern s16 D_8011E268[3];
 
 
-/* Sequence handler on the +0x4E0 sub-record (countdown in its f04). State 0 sets fAC = 0xB, count 0xD, sound 0xBF at the position. State 1: when the count runs out, f09 = 3 and the state halfword cleared on the two records at sub f34 and f38, count 0xA. State 2: then fAC + 1, count 0x14, sound 0xC0. State 3: at count 3 it creates three effect records (kind 5, f2 = 0x80, f3 = 0x42, positions from func_8002FEA4 with D_8011E268[i]), then func_800398F8(0x1E, 0x7D0, 0x1388) and sound 0xC1; at the end state 4 (count 0xA). State 4: then fAC + 1, count 0xF. State 5: when the count runs out, sub f00 |= 1. */
-void func_80111B08(StgRec *r) {
+/* Entry 6 of the two-child actor's f09 table: a wind-up (animation 0xB, sound 0xBF) that cues both children (f09 3),
+ * then the slam: kind 5 effects at points ahead of it, a distance-scaled shake (func_800398F8) and sound 0xC1, and a
+ * timed recovery before the done flag. Also in st00. */
+void Stg_ground_slam_with_children(StgRec *r) {
     StgSeq4E0 *t;
     StgFx *fx;
     s32 i;
@@ -331,7 +333,7 @@ void func_80111B08(StgRec *r) {
 
 extern s16 D_8011E270[3];
 
-/* Same sequence as func_80111B08 with three differences: the effect records also get f0D = 2, they use the table D_8011E270, and in state 5 the end action differs. When the count runs out there: f80 (as unsigned) <= 0xC7FFF gives f09 = 3, f0D = 0xD; otherwise f09 = 0xA, f0D = 8. Either way the state halfword is cleared and fAC is rewritten with the value read from fAD. */
+/* Same sequence as Stg_ground_slam_with_children with three differences: the effect records also get f0D = 2, they use the table D_8011E270, and in state 5 the end action differs. When the count runs out there: f80 (as unsigned) <= 0xC7FFF gives f09 = 3, f0D = 0xD; otherwise f09 = 0xA, f0D = 8. Either way the state halfword is cleared and fAC is rewritten with the value read from fAD. */
 void func_80111DC0(StgRec *r) {
     StgSeq4E0 *t;
     StgFx *fx;

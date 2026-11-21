@@ -1673,10 +1673,10 @@ void Stg_defeat_bursts_sink_release(StgRec *actor) {
 }
 
 extern s16 D_8011C168[3];
-/* The same function as st09's func_80111B08 (identical asm: tools/families.py). */
-/* Runs the timed animation sequence and updates the linked records.
- * Requests sounds and tries to allocate effects during the sequence. */
-void func_80109638(StgRec *rec) {
+/* Entry 6 of the two-child actor's f09 table: a wind-up (animation 0xB, sound 0xBF) that cues both children (f09 3),
+ * then the slam: kind 5 effects at points ahead of it, a distance-scaled shake (func_800398F8) and sound 0xC1, and a
+ * timed recovery before the done flag. Also in st09. */
+void Stg_ground_slam_with_children(StgRec *rec) {
     StgSeq4E0 *t;
     StgFx *fx;
     s32 i;
