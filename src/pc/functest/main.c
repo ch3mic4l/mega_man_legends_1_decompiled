@@ -471,7 +471,7 @@ static const struct {
     {"support_Support_draw_frame", functest_support_Support_draw_frame},
     {"support_Support_build_weapon_list", functest_support_Support_build_weapon_list},
     {"st00_Stg_tile_trigger_wait", functest_st00_Stg_tile_trigger_wait},
-    {"st09_func_80118704", functest_st09_func_80118704},
+    {"st09_Stg_tile_trigger_wait", functest_st09_Stg_tile_trigger_wait},
     {"st09_Stg_jump_toward_player_step", functest_st09_Stg_jump_toward_player_step},
     {"Card_free_blocks", functest_Card_free_blocks},
     {"card_layer", functest_card_layer},

@@ -1,6 +1,6 @@
-/* Equivalence test of the FUNCTIONAL `func_80118704` of the st09 overlay (src/ovl/st09/text_801178B4.c; the C symbol of the PC build is st09__func_80118704): a
+/* Equivalence test of the FUNCTIONAL `Stg_tile_trigger_wait` of the st09 overlay (src/ovl/st09/text_801178B4.c; the C symbol of the PC build is st09__Stg_tile_trigger_wait): a
  * stage-object state handler. The expectation comes from the original asm, read instruction by instruction
- * (func_80118704.s of the matching build's split):
+ * (Stg_tile_trigger_wait.s of the matching build's split):
  *
  *   (1) scene flag 0x7B1 (byte 0xF6 of Sce_flag, mask 0x40) set: `Map_cell_tile(D_800B51C4)` (the map tile of the player's point, see tile_model); then the
  *       signed word at record+0x44 is loaded (after the call) and must equal it; then the scene flag 0x7E0 + (signed byte record+0xD) must be clear. If all
@@ -37,7 +37,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st09__func_80118704(StgRec *a);
+void st09__Stg_tile_trigger_wait(StgRec *a);
 
 #define FLAGS 0x000BE378u    /* Sce_flag: the scene flags */
 #define QPTR_OFF 0x00098938u /* D_80098938: the queue write pointer, a PS1 address */
@@ -319,14 +319,14 @@ static int run_model_case(const Case *c) {
     prepare(c);
     memcpy(expect, live, sizeof(expect));
     memcpy(sexpect, slive, sizeof(sexpect));
-    st09__func_80118704((StgRec *)(ps1ram + c->rec));
+    st09__Stg_tile_trigger_wait((StgRec *)(ps1ram + c->rec));
     model(expect, sexpect, c);
     int ok = images_same();
     return ok;
 }
 
 static void fail_case(const char *what, const Case *c) {
-    fprintf(stderr, "st09 func_80118704: %s differs (rec 0x%X f0d %d f03 %u f09 %u cnt %d wptr 0x%08X sp70 0x%08X)\n", what, c->rec, c->f0d, c->f03, c->f09,
+    fprintf(stderr, "st09 Stg_tile_trigger_wait: %s differs (rec 0x%X f0d %d f03 %u f09 %u cnt %d wptr 0x%08X sp70 0x%08X)\n", what, c->rec, c->f0d, c->f03, c->f09,
             c->cnt, c->wptr, c->sp70);
 }
 
@@ -455,7 +455,7 @@ static int row_result(const Row *r, unsigned wrong) {
     prepare(&r->c);
     memcpy(expect, live, sizeof(expect));
     memcpy(sexpect, slive, sizeof(sexpect));
-    st09__func_80118704((StgRec *)(ps1ram + r->c.rec));
+    st09__Stg_tile_trigger_wait((StgRec *)(ps1ram + r->c.rec));
     if (wrong == 0) {
         for (i = 0; i < r->n; i++)
             apply_store(expect, sexpect, r->st[i].space, r->st[i].off, r->st[i].val, r->st[i].len);
@@ -610,7 +610,7 @@ static void gen_case(Case *c) {
 
 static Case cases[NCASE];
 
-void functest_st09_func_80118704(void) {
+void functest_st09_Stg_tile_trigger_wait(void) {
     unsigned i, w;
     unsigned bad = 0;
 
@@ -631,7 +631,7 @@ void functest_st09_func_80118704(void) {
 
     for (i = 0; i < sizeof(ROWS) / sizeof(ROWS[0]); i++) {
         if (!row_result(&ROWS[i], 0)) {
-            fprintf(stderr, "st09 func_80118704: the row \"%s\" differs from the hand-derived image\n", ROWS[i].name);
+            fprintf(stderr, "st09 Stg_tile_trigger_wait: the row \"%s\" differs from the hand-derived image\n", ROWS[i].name);
             bad++;
         }
     }
@@ -642,7 +642,7 @@ void functest_st09_func_80118704(void) {
     prepare(&ROWS[5].c);
     memcpy(expect, live, sizeof(expect));
     memcpy(sexpect, slive, sizeof(sexpect));
-    st09__func_80118704((StgRec *)(ps1ram + ROWS[5].c.rec));
+    st09__Stg_tile_trigger_wait((StgRec *)(ps1ram + ROWS[5].c.rec));
     model(expect, sexpect, &ROWS[5].c);
     FT_CHECK(images_same());
     expect[0x123456] ^= 0x10;
@@ -671,14 +671,14 @@ void functest_st09_func_80118704(void) {
             prepare(&cases[i]);
             memcpy(expect, live, sizeof(expect));
             memcpy(sexpect, slive, sizeof(sexpect));
-            st09__func_80118704((StgRec *)(ps1ram + cases[i].rec));
+            st09__Stg_tile_trigger_wait((StgRec *)(ps1ram + cases[i].rec));
             model(expect, sexpect, &cases[i]);
             g_wrong = 0;
             if (!images_same())
                 rejected++;
         }
         if (rejected == 0)
-            fprintf(stderr, "st09 func_80118704: the wrong model %u is not rejected by any row or sweep case\n", w);
+            fprintf(stderr, "st09 Stg_tile_trigger_wait: the wrong model %u is not rejected by any row or sweep case\n", w);
         FT_CHECK(rejected > 0);
     }
 
@@ -692,7 +692,7 @@ void functest_st09_func_80118704(void) {
         prepare(&cases[i]);
         memcpy(expect, live, sizeof(expect));
         memcpy(sexpect, slive, sizeof(sexpect));
-        st09__func_80118704((StgRec *)(ps1ram + cases[i].rec));
+        st09__Stg_tile_trigger_wait((StgRec *)(ps1ram + cases[i].rec));
         counting = 1;
         model(expect, sexpect, &cases[i]);
         counting = 0;
@@ -706,7 +706,7 @@ void functest_st09_func_80118704(void) {
     FT_CHECK(bad == 0);
     if (getenv("FT_COUNTS") != NULL)
         fprintf(stderr,
-                "st09 func_80118704: f1clear %u tile_ne %u tile_zero %u blocked %u p1 %u p1_sent %u f0d_ne4 %u f03_zero %u f7e1_clear %u p2 %u both %u wrap %u f0dneg %u "
+                "st09 Stg_tile_trigger_wait: f1clear %u tile_ne %u tile_zero %u blocked %u p1 %u p1_sent %u f0d_ne4 %u f03_zero %u f7e1_clear %u p2 %u both %u wrap %u f0dneg %u "
                 "q_on_f0d %u q_on_f03 %u list_on_count %u list_on_rec %u p_on_f09 %u p_on_count %u tbl_on_f09 %u cnt_on_f09 %u n7fff %u ntop %u hi_count %u\n",
                 pth.f1clear, pth.tile_ne, pth.tile_zero, pth.blocked, pth.p1, pth.p1_sent, pth.f0d_ne4, pth.f03_zero, pth.f7e1_clear, pth.p2, pth.both, pth.wrap,
                 pth.f0dneg, pth.q_on_f0d, pth.q_on_f03, pth.list_on_count, pth.list_on_rec, pth.p_on_f09, pth.p_on_count, pth.tbl_on_f09, pth.cnt_on_f09, pth.n7fff, pth.ntop, pth.hi_count);
