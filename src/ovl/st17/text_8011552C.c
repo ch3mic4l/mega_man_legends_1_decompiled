@@ -1782,65 +1782,60 @@ void func_80118BB4(PL_WORK *);
 void func_80118B44(s32 arg0);
 void func_80118B7C(s32 arg0);
 
-/* When f10 == 0, sets up the record at f28 (pos.y -0x400, f20 0xFC000000, other position and f1C,
- * f24, f54, f56, f58 words 0, f08 = 3), the player (f09 1, kind 3, saved position, fix and
- * rotation words, f448 = 0x81, mask 0x10 of fBD), calls func_80118B44(0) and func_80118B7C(0),
- * sets up the record at f24 (pos -0x1000, -0x1400, 0x1000, f1C 0xF0000000, f20 0xEC000000, f24
- * 0x10000000, f54/f56/f58 = 0, f09 = 0) and clears f0B and f06 on this record. When f10 == 0x1E it
- * calls func_80118B44(2) and func_80118B7C(2). In every case func_801189F0(record) and
- * func_80118BB4(player) follow. */
-void func_80118340(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    StgRec *a;
-    StgRec *b;
-    s32 t;
+/* On entry, places the player and the two linked actors at fixed positions.
+ * Starts both player script cursors, switches their clips at tick 0x1E and steps both scripts each call. */
+void St17_place_player_and_links_for_timeline(StgRec *scene) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    StgRec *first_link;
+    StgRec *second_link;
+    s32 tick;
 
-    t = obj->f10;
-    if (t == 0) {
-        a = PS1_P(StgRec, obj->f28);
-        a->pos.y = -0x400;
-        a->f20 = 0xFC000000;
-        a->pos.x = 0;
-        a->pos.z = 0;
-        a->f1C = 0;
-        a->f24 = 0;
-        a->f54 = 0;
-        a->f56 = 0;
-        a->f58 = 0;
-        a->f08 = 3;
-        pl->f09 = 1;
-        pl->savedPos.y = -0x5C1;
-        pl->savedPos.z = -0x100;
-        pl->savedFix.y = 0xFA3F0000;
-        pl->savedFix.z = -0x1000000;
-        pl->savedRot.y = 0x400;
-        pl->kind = 3;
-        pl->savedPos.x = 0;
-        pl->savedFix.x = 0;
-        pl->savedRot.z = 0;
-        pl->savedRot.x = 0;
-        pl->f448 = 0x81;
-        pl->fBD |= 0x10;
+    tick = scene->f10;
+    if (tick == 0) {
+        first_link = PS1_P(StgRec, scene->f28);
+        first_link->pos.y = -0x400;
+        first_link->f20 = 0xFC000000;
+        first_link->pos.x = 0;
+        first_link->pos.z = 0;
+        first_link->f1C = 0;
+        first_link->f24 = 0;
+        first_link->f54 = 0;
+        first_link->f56 = 0;
+        first_link->f58 = 0;
+        first_link->f08 = 3;
+        player->f09 = 1;
+        player->savedPos.y = -0x5C1;
+        player->savedPos.z = -0x100;
+        player->savedFix.y = 0xFA3F0000;
+        player->savedFix.z = -0x1000000;
+        player->savedRot.y = 0x400;
+        player->kind = 3;
+        player->savedPos.x = 0;
+        player->savedFix.x = 0;
+        player->savedRot.z = 0;
+        player->savedRot.x = 0;
+        player->f448 = 0x81;
+        player->fBD |= 0x10;
         func_80118B44(0);
         func_80118B7C(0);
-        b = PS1_P(StgRec, obj->f24);
-        b->pos.x = -0x1000;
-        b->pos.y = -0x1400;
-        b->pos.z = 0x1000;
-        b->f1C = 0xF0000000;
-        b->f20 = 0xEC000000;
-        b->f24 = 0x10000000;
-        b->f54 = 0;
-        b->f56 = 0;
-        b->f58 = 0;
-        b->f09 = 0;
-        obj->f0B = 0;
-        obj->f06 = 0;
-    } else if (t == 0x1E) {
+        second_link = PS1_P(StgRec, scene->f24);
+        second_link->pos.x = -0x1000;
+        second_link->pos.y = -0x1400;
+        second_link->pos.z = 0x1000;
+        second_link->f1C = 0xF0000000;
+        second_link->f20 = 0xEC000000;
+        second_link->f24 = 0x10000000;
+        second_link->f54 = 0;
+        second_link->f56 = 0;
+        second_link->f58 = 0;
+        second_link->f09 = 0;
+        scene->f0B = 0;
+        scene->f06 = 0;
+    } else if (tick == 0x1E) {
         func_80118B44(2);
         func_80118B7C(2);
     }
-    func_801189F0(obj);
+    func_801189F0(scene);
     func_80118BB4((PL_WORK *)D_800B51B0);
 }
 
