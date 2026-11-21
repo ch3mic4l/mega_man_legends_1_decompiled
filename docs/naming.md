@@ -593,6 +593,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1d 0x8011174C` | `Subcity_step_spawn_nodes_or_facing_tint` | func | Behaviour (m7-stgsingle5 r1). Linked `D_80114394[53]`, `Stg_spawn_pass_nodes` and `D_80115000[f08]`. The u16 cast in the zero-turn yaw test differs by one line if dropped. |
+| `st1d 0x80111300` | `Subcity_step_spawn_rows_or_facing_tint` | func | Behaviour (m7-stgsingle5 r1). Linked `D_80114394[52]`; `Stg_spawn_pass` handles the separate row table, and the alternate path writes the object's tint. |
 | `st14 0x8010D6C0` | `St14_step_timed_clip_05_to_07` | func | Behaviour (m7-stgsingle5 r1). Linked `D_80115C2C[5]`; `func_8010D8FC` places the effect and plays sound 0x193 during the 0x3C-tick interval. |
 | `st14 0x80100F7C` | `St14_finish_lake_scene_and_restore_player` | func | Behaviour (m7-stgsingle5 r1). Linked `D_80115244[2]`; `func_8003187C` releases the linked slot and the handler sets the low two player bits. |
 | `st14 0x801010F4` | `St14_spawn_scene_hud_actor` | func | Behaviour (m7-stgsingle5 r1). Called during `St14_finish_lake_scene_and_restore_player`; the slot setup ends with `Hud_row_take` for row 0x51. |

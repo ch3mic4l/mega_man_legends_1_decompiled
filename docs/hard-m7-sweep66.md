@@ -27,6 +27,6 @@ See the report (`m7-sweep66-r2-report.md`).
 | 14 | `st0e:Stg_entry_setup` (408 B) | `st0e:func_8010148C` (1,080 B, `text_8010148C.c`; over 1,000 B, FUNCTIONAL-first) |
 | 19 | `st13:Stg_entry_setup` (392 B) | `st13:func_80105F14` (820 B, `text_80104F90.c`: mml-coder's file, recorded) |
 | 25 | `st19:Stg_entry_setup` (436 B) | none in 20,000 frames |
-| 29 | `st1d:Stg_anim_start` (156 B) | `st1d:func_80111300` (164 B, `text_801108AC.c`) |
+| 29 | `st1d:Stg_anim_start` (156 B) | `st1d:Subcity_step_spawn_rows_or_facing_tint` (164 B, `text_801108AC.c`) |
 
-None of the new stops is on the swarm list. Next, smallest first: `st1d:func_80111300` (164), `st0c:Stg_entry_setup` (464, the three lines above), `st04:Stg_entry_setup` (484), `st17:Stg_anim_palette_step` (500), `st08:Stg_entry_setup` (500), `st1b:func_80100818` (520), `st1a:Stg_entry_setup` (532), `st09:Stg_entry_setup` (604), `st14:func_801044F8`, `st10:Stg_entry_setup`, `st02:func_80101CC0` (mml-coder5's file), `st0e:func_8010148C` (1,080 B).
+None of the new stops is on the swarm list. Next, smallest first: `st1d:Subcity_step_spawn_rows_or_facing_tint` (164), `st0c:Stg_entry_setup` (464, the three lines above), `st04:Stg_entry_setup` (484), `st17:Stg_anim_palette_step` (500), `st08:Stg_entry_setup` (500), `st1b:func_80100818` (520), `st1a:Stg_entry_setup` (532), `st09:Stg_entry_setup` (604), `st14:func_801044F8`, `st10:Stg_entry_setup`, `st02:func_80101CC0` (mml-coder5's file), `st0e:func_8010148C` (1,080 B).

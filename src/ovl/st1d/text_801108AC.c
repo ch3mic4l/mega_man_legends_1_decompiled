@@ -347,21 +347,22 @@ void func_80110E64(StgRec *rec) {
 
 void Stg_spawn_pass(void);
 
-/* A stage object's per-frame step. Script number f03 = 0xFF: Stg_spawn_pass runs and the object is handed to func_80031A4C (freed). Otherwise the first tick (f08 = 0) sets bit 1 of f00 and moves the
- * state f08 to 1, and every tick sets the colour word f40: 0x2404040 when the player's heading D_800B5206 lies outside 0x3AC..0xC53, else 0x808080 (the `(u16)` cast is needed for the match). It takes the ObjHdr * the table D_80114394 calls it with and works on its StgRec view. */
-void func_80111300(ObjHdr *obj) {
-    if (((StgRec *)obj)->f03 == 0xFF) {
+/* Script 0xFF runs the row spawn pass and releases this object.
+ * Other scripts enable the object on its first tick and color it
+ * from the player's yaw. The u16 heading cast is needed for the match. */
+void Subcity_step_spawn_rows_or_facing_tint(ObjHdr *object) {
+    if (((StgRec *)object)->f03 == 0xFF) {
         Stg_spawn_pass();
-        func_80031A4C((u8 *)obj);
+        func_80031A4C((u8 *)object);
     } else {
-        if (((StgRec *)obj)->f08 == 0) {
-            ((StgRec *)obj)->f00 |= 2;
-            ((StgRec *)obj)->f08++;
+        if (((StgRec *)object)->f08 == 0) {
+            ((StgRec *)object)->f00 |= 2;
+            ((StgRec *)object)->f08++;
         }
         if ((u32)((u16)D_800B5206[0] - 0x3AC) >= 0x8A9) {
-            ((StgRec *)obj)->f40 = 0x2404040;
+            ((StgRec *)object)->f40 = 0x2404040;
         } else {
-            ((StgRec *)obj)->f40 = 0x808080;
+            ((StgRec *)object)->f40 = 0x808080;
         }
     }
 }
@@ -449,33 +450,33 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", Stg_spawn_pass);
 
 void Stg_spawn_pass_nodes(void);
 
-/* A stage object's per-frame step (the dispatch type StgFn). Script number f03 = 1: Stg_spawn_pass_nodes runs and the object is handed to func_80031A4C (freed).
- * Otherwise the handler D_80115000[f08] runs, then the colour word f40 is set: 0x2404040 when the player's heading D_800B5206 (12 bits) is within 0x3AC of f0C quarter
- * turns (f0C << 10; for f0C = 0 the test is the same window about 0 as func_80111300's), else 0x808080. */
-void func_8011174C(ObjHdr *obj) {
-    s32 d;
+/* Script 1 runs the node spawn pass and releases this object.
+ * Otherwise runs its state handler and colors it from player yaw
+ * relative to the object's quarter turn. */
+void Subcity_step_spawn_nodes_or_facing_tint(ObjHdr *object) {
+    s32 heading_delta;
     s32 turn;
 
-    if (((StgRec *)obj)->f03 == 1) {
+    if (((StgRec *)object)->f03 == 1) {
         Stg_spawn_pass_nodes();
-        func_80031A4C((u8 *)obj);
+        func_80031A4C((u8 *)object);
     } else {
-        PS1_FN(StgFn, D_80115000[((StgRec *)obj)->f08])((StgRec *)obj);
-        turn = ((StgRec *)obj)->f0C;
+        PS1_FN(StgFn, D_80115000[((StgRec *)object)->f08])((StgRec *)object);
+        turn = ((StgRec *)object)->f0C;
         if (turn == 0) {
             if ((u32)((u16)D_800B5206[0] - 0x3AC) < 0x8A9) { /* the plain form without the (u16) differs in 1 line (formlint) */
-                ((StgRec *)obj)->f40 = 0x808080;
+                ((StgRec *)object)->f40 = 0x808080;
             } else {
-                ((StgRec *)obj)->f40 = 0x2404040;
+                ((StgRec *)object)->f40 = 0x2404040;
             }
         } else {
-            d = (D_800B5206[0] & 0xFFF) - (s32)((u32)turn << 10);
-            if (d < 0)
-                d = -d;
-            if (d < 0x3AC) {
-                ((StgRec *)obj)->f40 = 0x2404040;
+            heading_delta = (D_800B5206[0] & 0xFFF) - (s32)((u32)turn << 10);
+            if (heading_delta < 0)
+                heading_delta = -heading_delta;
+            if (heading_delta < 0x3AC) {
+                ((StgRec *)object)->f40 = 0x2404040;
             } else {
-                ((StgRec *)obj)->f40 = 0x808080;
+                ((StgRec *)object)->f40 = 0x808080;
             }
         }
     }
@@ -672,7 +673,7 @@ extern u32 D_8011A758;
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1d_Stg_spawn_pass_nodes.c); not matched (docs/hard-m7-cgen1h.md): this form (two written-out
  * groups, numeric STAGE_IDX tile reads, s8 done flags) is 32 differing lines, 1252 B against 1248, all but one only relocation names: group 1's `li` of match is not in the
  * branch delay slot. The word store over f44/f46 (tile index, 0) needs the computed-pair macro (2026-11-10, not written yet), so it cannot be MATCHING before that.
- * The spawn pass of the stage-object step func_8011174C (a variant of Stg_spawn_pass's tile walk): when the table D_80115220 has an entry for the stage and entry point
+ * The spawn pass of the stage-object step Subcity_step_spawn_nodes_or_facing_tint (a variant of Stg_spawn_pass's tile walk): when the table D_80115220 has an entry for the stage and entry point
  * (Game_stage[0], [1]), it walks the tiles of the scratchpad window and, for each tile index > 0, publishes the tile's node key in D_8011A758 and looks at two groups of the
  * entry's rows (row 0 and row 1 of the list, 0x10 bytes each): a group that has not made an object yet and whose head word or key word equals D_8011A758 makes two objects
  * (class 0x35, state 5) from its row and the row two places on (rows g, g + 2; f03 0 then 2). When the head word is the one that matched, the object's row first retargets
