@@ -27,7 +27,7 @@ s32 func_8004920C(s16 *p);
 
 /* The collision move of a stage effect record (src/main/game_800485E4.c): `tab` is the table entry (three words, the vector func_8004B3C0 keeps for the box tests) of the record's kind and entry, `src` the old and `dst`
  * the new position (the answer replaces coordinates of `dst` with the corrected ones); the result is Map_collide_move's (0 when nothing was hit, the bits 0x300 / 0xC00 / 0x3000 for the corrected x, z, y). */
-s32 func_8004B5CC(StgPos *dst, StgPos *src, s32 mode, void *tab);
+s32 Contact_move_effect(StgPos *dst, StgPos *src, s32 mode, void *tab);
 
 /* Moves the point a by the rotation of (a - b): a = b + m * (a - b) (m's rotation part, the 32-bit vector form). */
 void func_800301A8(MATRIX *m, VECTOR *a, VECTOR *b);

@@ -1545,7 +1545,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004B414);
 /* Load the effect's collision bounds and test its move against the stage.
  * Copy the corrected axes from scratchpad on a hit. A negative result
  * restores the previous position. */
-s32 func_8004B5CC(StgPos *position, StgPos *previous_pos, s32 mode, void *bounds) {
+s32 Contact_move_effect(StgPos *position, StgPos *previous_pos, s32 mode, void *bounds) {
     s32 hit;
 
     func_8004B3C0((Vec3i *)bounds);

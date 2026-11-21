@@ -941,7 +941,7 @@ void StgFx_spray_start(u8 *rec) {
 extern u8 D_8008A310[]; /* not $gp in the asm: size over 32 or unsized */
 
 /* The move step of a stage effect record (the twin of Stage_pickup_move, handler 1 of the dispatcher above): the acceleration halfwords (+0x32, +0x34, +0x36) are added to the speeds (+0x2C, +0x2E, +0x30), which are added to the
- * position (+0x38, +0x3A, +0x3C); StgFx_spray_tumble runs, and func_8004B5CC moves the old position to the new one against the stage (the table D_8008A310, 0xC bytes per entry of the kind in +0xA). On a hit the
+ * position (+0x38, +0x3A, +0x3C); StgFx_spray_tumble runs, and Contact_move_effect moves the old position to the new one against the stage (the table D_8008A310, 0xC bytes per entry of the kind in +0xA). On a hit the
  * position is the answer of the collision; on mask 0x1000 it halves the scale and vertical speed. When half the vertical speed is below 2, it sets countdown 1, resets the matrix and advances state; func_8004AC8C turns the speed by the answer;
  * StgFx_spray_test_reach closes. */
 void StgFx_spray_move(u8 *rec) {
@@ -956,7 +956,7 @@ void StgFx_spray_move(u8 *rec) {
     *(u16 *)(rec + 0x3C) += (*(u16 *)(rec + 0x30) += *(u16 *)(rec + 0x36)); /* PS1-layout */
     next_pos = *(StgPos *)(rec + 0x38); /* PS1-layout */
     StgFx_spray_tumble(rec);
-    collision = func_8004B5CC(&next_pos, &previous_pos, 1, rec[0xA] * 0xC + D_8008A310); /* PS1-layout */
+    collision = Contact_move_effect(&next_pos, &previous_pos, 1, rec[0xA] * 0xC + D_8008A310); /* PS1-layout */
     if (collision != 0) {
         *(u16 *)(rec + 0x38) = next_pos.x; /* PS1-layout */
         *(u16 *)(rec + 0x3A) = next_pos.y; /* PS1-layout */
@@ -1293,7 +1293,7 @@ void Stage_pickup_start(u8 *rec) {
 extern u8 D_8008A618[]; /* not $gp in the asm: size over 32 or unsized */
 
 /* The move step of a stage effect record (524 bytes; st00-SQUARE): the velocities (halfwords +0x32, +0x34, +0x36) are added to the speeds (+0x2C, +0x2E, +0x30), which are added to the position (+0x38, +0x3A, +0x3C);
- * Stage_pickup_tumble (byte +3 not 0) or Stage_pickup_spin runs, and func_8004B5CC moves the old position to the new one against the stage (the table D_8008A618, 0x30 bytes per kind and 0xC per entry). On a hit the position is the
+ * Stage_pickup_tumble (byte +3 not 0) or Stage_pickup_spin runs, and Contact_move_effect moves the old position to the new one against the stage (the table D_8008A618, 0x30 bytes per kind and 0xC per entry). On a hit the position is the
  * answer of the collision; when the answer has bit 0x1000, or the countdown byte +0xB reaches 0, the vertical speed is halved, and below 2 the record restarts (countdown 0x96, matrix reset as Stage_pickup_spin, state byte +8 up);
  * func_8004AC8C turns the speed by the answer; Stage_effect_pickup_test closes. */
 void Stage_pickup_move(u8 *rec) {
@@ -1312,7 +1312,7 @@ void Stage_pickup_move(u8 *rec) {
     } else {
         Stage_pickup_spin(rec);
     }
-    hit = func_8004B5CC(&dst, &src, 1, rec[3] * 0x30 + D_8008A618 + rec[0xA] * 0xC); /* PS1-layout: D_8008A618 is rows of 0x30 bytes per kind, 0xC per entry */
+    hit = Contact_move_effect(&dst, &src, 1, rec[3] * 0x30 + D_8008A618 + rec[0xA] * 0xC); /* PS1-layout: D_8008A618 is rows of 0x30 bytes per kind, 0xC per entry */
     if (hit != 0) {
         *(u16 *)(rec + 0x38) = dst.x;
         *(u16 *)(rec + 0x3A) = dst.y;
@@ -1346,7 +1346,7 @@ extern u8 D_8008A622[]; /* the halfword at +0xA of the table entry: not $gp in t
 
 /* A stage effect record's step with a falling height (400 bytes; st00-SQUARE): the countdown byte +0xB counts down and, at 0, the state byte +8 goes up and the countdown restarts at 0x1E + (rand() & 7); func_80048EA4 probes the
  * floor under the record's position (+0x38) from the height speed +0x2E, and when the height +0x3A is above the floor less the entry's halfword at +0xA and 1, the speed grows by +0x34 and is added to the height; then
- * func_8004B5CC moves the old position (copied before to the stack) to the new one against the stage, Stage_effect_pickup_test closes and, for the kind 0, Stage_pickup_spin turns the matrix. */
+ * Contact_move_effect moves the old position (copied before to the stack) to the new one against the stage, Stage_effect_pickup_test closes and, for the kind 0, Stage_pickup_spin turns the matrix. */
 void Stage_pickup_wait(u8 *rec) {
     StgPos old;
     s32 floor;
@@ -1369,7 +1369,7 @@ void Stage_pickup_wait(u8 *rec) {
         *(s16 *)(rec + 0x2E) = speed; /* PS1-layout */
         *(s16 *)(rec + 0x3A) = *(u16 *)(rec + 0x3A) + speed; /* PS1-layout */
     }
-    func_8004B5CC((StgPos *)(rec + 0x38) /* PS1-layout */, &old, 1, rec[3] * 0x30 + D_8008A618 + rec[0xA] * 0xC); /* PS1-layout */
+    Contact_move_effect((StgPos *)(rec + 0x38) /* PS1-layout */, &old, 1, rec[3] * 0x30 + D_8008A618 + rec[0xA] * 0xC); /* PS1-layout */
     Stage_effect_pickup_test(rec);
     if (rec[3] == 0) { /* PS1-layout */
         Stage_pickup_spin(rec);
@@ -1402,7 +1402,7 @@ void Stage_pickup_blink(u8 *rec) {
         *(s16 *)(rec + 0x2E) = speed; /* PS1-layout */
         *(s16 *)(rec + 0x3A) = *(u16 *)(rec + 0x3A) + speed; /* PS1-layout */
     }
-    func_8004B5CC((StgPos *)(rec + 0x38) /* PS1-layout */, &old, 1, rec[3] * 0x30 + D_8008A618 + rec[0xA] * 0xC); /* PS1-layout */
+    Contact_move_effect((StgPos *)(rec + 0x38) /* PS1-layout */, &old, 1, rec[3] * 0x30 + D_8008A618 + rec[0xA] * 0xC); /* PS1-layout */
     Stage_effect_pickup_test(rec);
     if (rec[3] == 0) { /* PS1-layout */
         Stage_pickup_spin(rec);
