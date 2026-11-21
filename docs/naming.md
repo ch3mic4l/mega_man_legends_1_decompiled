@@ -5072,3 +5072,4 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st17 0x80104F98` | `St17_step_type_1A_effect_group_setup` | func | Behaviour (m7-stgsingle10 r1). Linked D_8011B0A8[0] is the setup handler used by St17_step_type_1A_effect_parent. It configures the model and spawns up to six effects keyed to the parent record. |
 | `st17 0x80115274` | `St17_place_player_for_entry_mode_2` | func | Behaviour (m7-stgsingle10 r1). func_80114DD0 selects D_8011C630[1] when the entry selector is 2. |
 | `st17 0x801153D0` | `St17_place_player_for_entry_mode_3` | func | Behaviour (m7-stgsingle10 r1). func_80114DD0 selects D_8011C630[2] when the entry selector is 3. |
+| `st17 0x80100978` | `St17_step_actor_axis_motion` | func | Behaviour (m7-stgsingle10 r1). D_8011AEE4[0], reached through D_8011A74C[9] and the func_8010093C dispatcher. |

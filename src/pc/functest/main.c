@@ -5,7 +5,7 @@ void functest_st17_func_80109D18(void);
 void functest_st17_St17_group_06_step_scene_scripts(void);
 void functest_st1a_St1a_step_table_object(void);
 void functest_st17_func_80101534(void);
-void functest_st17_func_80100978(void);
+void functest_st17_St17_step_actor_axis_motion(void);
 void functest_st17_func_80103014(void);
 void functest_st17_func_80100828(void);
 void functest_st17_St17_step_type_1A_effect_group_setup(void);
@@ -76,7 +76,7 @@ static const struct {
     {"st17_St17_group_06_step_scene_scripts", functest_st17_St17_group_06_step_scene_scripts},
 
     {"st17_func_80101534", functest_st17_func_80101534},
-    {"st17_func_80100978", functest_st17_func_80100978},
+    {"st17_St17_step_actor_axis_motion", functest_st17_St17_step_actor_axis_motion},
     {"st17_func_80103014", functest_st17_func_80103014},
     {"st17_func_80100828", functest_st17_func_80100828},
     {"st17_St17_step_type_1A_effect_group_setup", functest_st17_St17_step_type_1A_effect_group_setup},
