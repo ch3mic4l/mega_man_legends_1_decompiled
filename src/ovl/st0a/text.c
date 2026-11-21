@@ -129,52 +129,53 @@ void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
 u8 *Pool_take_classC0_object(void);
 extern u8 D_80114EB8[];
 
-/* Switch on the byte f04. State 0: if Sce_flag_test(0x26) is 0, func_8001DF10(D_80114EB8), then a record from Pool_take_classC0_object
- * (when not NULL: bytes +0 = 1, +2 = 0xD, +4 = 0, +3 = 0) and f04 = 1; otherwise f04 = 0xFF. State 1: when scene flag 0x26 is
- * set, func_8001DDE4(0x14), func_8001E460(1, 1, 1), f04 = 2. State 2: when scene flag 0x10 is set, func_8001DDE4(0x15),
- * func_8001E460(1, 0, 0), f04 = 3. State 3: a record from Pool_take_classC0_object as in state 0 but with byte +3 = 1, then f04 = 0xFF. */
-void func_8010058C(StgRec *r) {
-    u8 *rec;
+/* Starts the entry sequence if scene flag 0x26 is clear. The two flag
+ * gates advance scene modes 0x14 and 0x15 before it allocates the
+ * follow-up handler. */
+void St0a_step_woods_entry_flags(StgRec *ctl) {
+    u8 *entry;
 
-    switch (r->f04) {
+    switch (ctl->f04) {
     case 0:
         if (Sce_flag_test(0x26) == 0) {
             func_8001DF10(D_80114EB8);
-            rec = Pool_take_classC0_object();
-            if (rec != NULL) {
-                rec[0] = 1;
-                rec[2] = 0xD;
-                rec[4] = 0;
-                rec[3] = 0;
+            entry = Pool_take_classC0_object();
+            if (entry != NULL) {
+                /* PS1-layout: pool entry bytes 0, 2, 4 and 3. */
+            entry[0] = 1;
+                entry[2] = 0xD;
+                entry[4] = 0;
+                entry[3] = 0;
             }
-            r->f04 = 1;
+            ctl->f04 = 1;
         } else {
-            r->f04 = 0xFF;
+            ctl->f04 = 0xFF;
         }
         break;
     case 1:
         if (Sce_flag_test(0x26) != 0) {
             func_8001DDE4(0x14);
             func_8001E460(1, 1, 1);
-            r->f04 = 2;
+            ctl->f04 = 2;
         }
         break;
     case 2:
         if (Sce_flag_test(0x10) != 0) {
             func_8001DDE4(0x15);
             func_8001E460(1, 0, 0);
-            r->f04 = 3;
+            ctl->f04 = 3;
         }
         break;
     case 3:
-        rec = Pool_take_classC0_object();
-        if (rec != NULL) {
-            rec[0] = 1;
-            rec[2] = 0xD;
-            rec[4] = 0;
-            rec[3] = 1;
+        entry = Pool_take_classC0_object();
+        if (entry != NULL) {
+            /* PS1-layout: pool entry bytes 0, 2, 4 and 3. */
+            entry[0] = 1;
+            entry[2] = 0xD;
+            entry[4] = 0;
+            entry[3] = 1;
         }
-        r->f04 = 0xFF;
+        ctl->f04 = 0xFF;
         break;
     }
 }

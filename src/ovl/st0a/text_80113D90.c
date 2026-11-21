@@ -48,7 +48,7 @@ s32 Sce_flag_test(u32 arg0);
 void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
 u8 *Pool_take_classC0_object(void);
 extern u8 D_80114EB8[];
-void func_8010058C(StgRec *arg0);
+void St0a_step_woods_entry_flags(StgRec *arg0);
 void func_801006D4(StgRec *arg0);
 void func_801006DC(StgRec *arg0);
 void func_801006E4(StgRec *arg0);
