@@ -389,6 +389,10 @@ extern u32 D_80114A94[];
 
 extern u8 D_8009F108[]; /* 16 slots of 0x3C0 bytes (pool_alloc.c) */
 
+/* Counts the used slots of the pool D_8009F108 (byte +0 nonzero) whose byte +2 is 0x37 (c37) or 3 (c3); sub = h + 0x3E0.
+ * When the halfword sub + 0x4E is 0x3C: f0C |= mask 0x01, calls D_80114A94[state](h) and returns. Otherwise calls
+ * D_80114AA8[f09](h), sets byte sub + 0x5C to 9 when f0D < 0, else to 8 when (s8)f0E < 0, and adds 1 to the halfword
+ * sub + 0x4E when c37 + c3 < byte sub + 0x5C. */
 /* Step the route until the 60-tick population gate opens. The counts cover
  * active pool types 0x37 and 3, with a cap selected from the current link bytes. */
 void Stg_path_step_population_gate(StgRec *record) {
@@ -434,6 +438,11 @@ void func_80100FE0(StgRec *rec) {
 
 extern u8 D_80114AB8[];
 
+/* PS1-layout: per-frame step of the same kind of stage object as func_80101904, walking the table rows by position (+0x14/+0x18 against the row's halfwords
+ * at D_80114AB0 and D_80114AB2) instead of by angle. It moves the object by func_8002FEA4 (offset +0x44 times 16), restarts animation 0 when the frame counter at
+ * +0x42C reaches 0x140 (counting from 0x100 to 0x140 otherwise), and, by the direction halfword at +0x64, takes the row's kind (byte 0, mode 0 or 1): once the
+ * position has reached the row's, func_80102D5C loads the next row and the row index (+0x438), the byte at +9, the angle at +0x428 and the animation (1 or 4)
+ * are set, while the flag at +0x52 of the group may instead flip the direction or move the row index to a fixed row. */
 /* Move along the current route row and advance at its X or Z target.
  * The row kind and direction determine the next row, yaw and animation. */
 void Stg_path_step_by_position(StgRec *record) {
@@ -690,6 +699,10 @@ void Stg_path_step_by_position(StgRec *record) {
         }
     }
 }
+/* PS1-layout: per-frame step of a stage object that steps through the rows of a table (rows of 10 bytes at D_80114AB8, the row index is the byte at +0x438) while the
+ * angle at +0x428 turns by the rate at +0x426 (always +-4, by the direction halfword at +0x64). The frame counter at +0x42C starts the animation change of the
+ * object found by func_80036294 at frames 0x40 and 0x100. The row's kind (byte 0) decides, for the angle reached, whether the object moves on to the next
+ * row (func_80102EC0, then the row index, the heading at +0x56 and the byte at +9 change) or goes on turning (func_80102E10). */
 /* Turn at the current route row and advance when its yaw target allows it.
  * The linked actor changes animation at the turn timing marks. */
 void Stg_path_step_by_angle(StgRec *record) {
@@ -948,6 +961,21 @@ void func_80101F08(StgRec *rec) {
     }
 }
 
+/* id = byte +0x43A. When id == 0xFF, or (s8)f0E == id, or f0D == id: v = this record's fA7 (id
+ * == 0xFF) or fA7 of func_80036294(id) (otherwise), and state++ when v == -1. In the other
+ * case the halfword +0x430 = 0x3C, state++ and return (so the cfg->f430 = 0 at the end is
+ * skipped). Then, when state == 3 (after that increment): over the 16 entries of D_8009F108
+ * (stride 0x3C0) whose first byte is nonzero, c37 counts those with byte 2 == 0x37 and c3
+ * those with byte 2 == 3. When c3 + c37 < cfg->f5C (cfg = block at +0x3E0): id = cfg->f5A
+ * (func_80036294(id) is called, result unused, when id != 0xFF) and one record o =
+ * func_80031418() is made (the spawn is skipped when it is NULL). Kind A (f02 = 0x37, f03 = 1,
+ * f0C = 0, y offset 0xC0) is used when c3 == c37 and cfg->f432 & 1 is set, or when c37 < c3;
+ * kind B (f02 = 3, f03 = 0x41, f0C = 0x10, y offset 0x100) when c3 == c37 and that mask is
+ * clear, or when c37 > c3. In both kinds f00 = 1, f04, f05, f0D, f0E, f0F = 0, f56 = (angle +
+ * 0x800) & 0xFFF and pos = x, y + offset, z, taken from the near-object entry
+ * func_80036294(id) (halfwords +0x56, +0x1B8, +0x1BA, +0x1BC) when id != 0xFF, else from this
+ * record's f56 and halfwords +0x1E0, +0x1E2, +0x1E4; f1C/f20/f24 = pos x/y/z << 16. cfg->f430 =
+ * 0 ends every path except the early return above. */
 /* Check the current link before allocating a new actor near the chosen anchor.
  * The active pool counts and path flag select the actor type. */
 void Stg_path_spawn_linked_actor(StgRec *record) {
@@ -1145,6 +1173,14 @@ void func_8010253C(StgRec *rec) {
     rec->st1dFx.f430 = timer + 1;
 }
 
+/* Step handler of a stage object that is linked to one other object by a byte at record +0x43A (0xFF: no link). Without a
+ * link: when bit 8 of fA6 is set it plays sound 0x1C5 (func_8001A050) at the object's position and, once fA7 is -1, clears the
+ * byte at +0x0A and the halfword at +0x42E, sets fAC to 1, clears bit 0 of f0C and calls func_800322A8(rec, 1, 0). With a link
+ * that is the object's own f0D/f0E (as a signed byte) it does the same for the linked object: plays the sound at that
+ * object's position, and when its byte +0xA7 is -1 clears its bit 0x20 of +0xE and then does the unlinking above, clearing
+ * bit 4 of the partner's +0xE where f0E is the link. A link that is neither (a stale one) clears bit 4 of +0xE of the object f0D names (when f0D > 0), the byte +0x0A and the
+ * halfword at +0x42E and sets bit 0x40 of f0C and clears bit 0. What the link and the +0xA7 byte mean has not been read, so the
+ * function keeps its func_ name. */
 /* Wait for the record or its linked actor to reach the release state.
  * Clear the link state and update the affected actor flags, including stale links. */
 void Stg_path_step_clear_link(StgRec *record) {
