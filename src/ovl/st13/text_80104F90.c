@@ -2739,13 +2739,14 @@ void Stg_near_mode2_begin(StgRec *rec) {
 
 extern u8 D_80118350[][16];
 extern u8 D_80118340[];
-/* sel = D_80118340[rand() & 0xF]. Case 0 adds 1 (or 2 when f35E is non-zero) to the state; when bit 3 of f0D is set it sets f44 =
+/* State 1 of near-actor mode 2 (the table of Stg_near_mode2_run): picks the next step of the walk.
+ * sel = D_80118340[rand() & 0xF]. Case 0 adds 1 (or 2 when f35E is non-zero) to the state; when bit 3 of f0D is set it sets f44 =
  * Stg_near_move_speed(rec, 2) and fAC = 2, otherwise f44 = Stg_near_move_speed(rec, 1) and fAC = Stg_near_walk_anim(f02). Case 1 sets fAC =
  * func_8010B7DC(f02) and adds 3 to the state. Case 2 sets fAC = Stg_near_walk_anim(f02), f364 = (f56 + 0x800) & 0xFFF and adds 4 to the state.
  * Cases 0, 1 and 2 use row 0, 1 and 2 of D_80118350 (any other sel row 0); the byte at a random index (rand() & 0xF) of that row is stored
  * in f8 of the tail at +0x348. */
 /* FAKEMATCH(countdown-row): the countdowns row pointer is formed before rand() and read once after it (refused 2026-11-07) */
-void func_80109BEC(StgRec *rec) {
+void Stg_near_mode2_pick(StgRec *rec) {
     StgSubTail *t;
     u8 *row = D_80118350[0];
     u8 sel = D_80118340[rand() & 0xF]; /* u8: the promoted body's type, kept token for token (the s32 form also matches but

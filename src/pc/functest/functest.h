@@ -833,7 +833,7 @@ void functest_st19_func_801039B8(void);
 void functest_st19_func_8010556C(void);
 void functest_func_80038370(void);
 void functest_st13_func_8010F4A0(void);
-void functest_st13_func_80109BEC(void);
+void functest_st13_Stg_near_mode2_pick(void);
 void functest_st13_func_8011043C(void);
 void functest_st13_Stg_actor_variant_init(void);
 void functest_func_80028DE0(void);

@@ -54,7 +54,7 @@ not edited (ownership rechecked against all five lane branches):
 | `st10:Stg_near_mode2_pick` | lane4 |
 | `st11:Stg_near_mode2_pick` | lane4 |
 | `st12:Stg_near_mode2_pick` | lane4 |
-| `st13:func_80109BEC` | lane3, lane6 |
+| `st13:Stg_near_mode2_pick` | lane3, lane6 |
 | `st19:func_80101B4C` | lane4 |
 | `st1a:func_8010A218` | lane4 |
 | `st1b:func_801031BC` | lane4 |

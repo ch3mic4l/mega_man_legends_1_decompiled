@@ -195,7 +195,7 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 | F22 (364 x18) | st11 Stg_near_mode2_pick | text | FUNCTIONAL | 16 | devsweep2, functd7, d7-study, stageasm26/44/45/49/53/56, famport3, leftover1 | D7 single-use tail ptr +0x348 | - (MATCHING st06/0c/1a/1b carry same device) | n | OUT: D7 single use still a device |
 | F371 (260 x4) | st0c func_801083C4 | text_80105868 | FUNCTIONAL | 17 | stage rounds | regalloc a0 vs s0 | - | y | OUT: regalloc, permuter exhausted |
 | F371 (260 x4) | st10 func_801080E8 | text_8010558C | FUNCTIONAL | 17 | stage rounds | regalloc a0 vs s0 | - | y | OUT: regalloc, permuter exhausted |
-| F22 (364 x18) | st13 func_80109BEC | text_80104F90 | FUNCTIONAL | 17 | devsweep2, functd7, d7-study, stageasm26/44/45/49/53/56, famport3, leftover1 | D7 single-use tail ptr +0x348 | - (MATCHING st06/0c/1a/1b carry same device) | n | OUT: D7 single use still a device |
+| F22 (364 x18) | st13 Stg_near_mode2_pick | text_80104F90 | FUNCTIONAL | 17 | devsweep2, functd7, d7-study, stageasm26/44/45/49/53/56, famport3, leftover1 | D7 single-use tail ptr +0x348 | - (MATCHING st06/0c/1a/1b carry same device) | n | OUT: D7 single use still a device |
 | F431 (820 x3) | st0e func_8010A2A4 | text_80109094 | FUNCTIONAL | 17 | devsweep2, families10, farmhits23, stageasm33-55, sweep66/67/69, stagefam4 | raw single-field ptr across calls | - | n | OUT: D7; zero path reuses heading as scratch |
 | F431 (820 x3) | st13 func_80105F14 | text_80104F90 | FUNCTIONAL | 17 | as st0e | D7 | - | n | OUT: D7 |
 | F431 (820 x3) | st14 func_801023E4 | text_801011D4 | FUNCTIONAL | 17 | as st0e | D7 | - | n | OUT: D7 |

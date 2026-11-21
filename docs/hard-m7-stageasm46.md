@@ -22,10 +22,10 @@ All 26 FUNCTIONAL functions were measured with `tools/diff.py FUNC --unit UNIT -
 | st07 `func_80100ED0` | 24 | 24 | 180 / 188 | FUNCTIONAL | excluded: parked intermediate (`hard-m7-sweep88.md:14`) |
 | st07 `func_80101810` | 25 | 25 | 180 / 188 | FUNCTIONAL | excluded: parked intermediate (`hard-m7-sweep88.md:14`) |
 | st07 `func_801047E0` | 32 | 32 | 292 / 292 | FUNCTIONAL | excluded: parked constant 1 D4 (`hard-m7-stageasm20.md:19`) |
-| st0f `func_80101C4C` | 22 | 22 | 352 / 364 | FUNCTIONAL | excluded: active-lane family: `st04:Stg_near_mode2_pick`, `st05:Stg_near_mode2_pick`, `st08:Stg_near_mode2_pick`, `st0a:Stg_near_mode2_pick`, `st0b:Stg_near_mode2_pick`, `st0c:Stg_near_mode2_pick`, `st0d:Stg_near_mode2_pick`, `st10:Stg_near_mode2_pick`, `st11:Stg_near_mode2_pick`, `st13:func_80109BEC` |
+| st0f `func_80101C4C` | 22 | 22 | 352 / 364 | FUNCTIONAL | excluded: active-lane family: `st04:Stg_near_mode2_pick`, `st05:Stg_near_mode2_pick`, `st08:Stg_near_mode2_pick`, `st0a:Stg_near_mode2_pick`, `st0b:Stg_near_mode2_pick`, `st0c:Stg_near_mode2_pick`, `st0d:Stg_near_mode2_pick`, `st10:Stg_near_mode2_pick`, `st11:Stg_near_mode2_pick`, `st13:Stg_near_mode2_pick` |
 | st0f `func_80103A74` | 39 | 39 | 452 / 436 | FUNCTIONAL | excluded: single-use pointer across a call D7 (`hard-m7-devsweep2.md:263`) |
 | st12 `func_801019EC` | 56 | 56 | 312 / 284 | FUNCTIONAL | excluded: isolated unused frame area D5 (`hard-m7-devsweep2.md:185`) |
-| st12 `func_801027E0` | 22 | 22 | 352 / 364 | FUNCTIONAL | excluded: active-lane family: `st04:Stg_near_mode2_pick`, `st05:Stg_near_mode2_pick`, `st08:Stg_near_mode2_pick`, `st0a:Stg_near_mode2_pick`, `st0b:Stg_near_mode2_pick`, `st0c:Stg_near_mode2_pick`, `st0d:Stg_near_mode2_pick`, `st10:Stg_near_mode2_pick`, `st11:Stg_near_mode2_pick`, `st13:func_80109BEC` |
+| st12 `func_801027E0` | 22 | 22 | 352 / 364 | FUNCTIONAL | excluded: active-lane family: `st04:Stg_near_mode2_pick`, `st05:Stg_near_mode2_pick`, `st08:Stg_near_mode2_pick`, `st0a:Stg_near_mode2_pick`, `st0b:Stg_near_mode2_pick`, `st0c:Stg_near_mode2_pick`, `st0d:Stg_near_mode2_pick`, `st10:Stg_near_mode2_pick`, `st11:Stg_near_mode2_pick`, `st13:Stg_near_mode2_pick` |
 | st12 `func_80105DA0` | 50 | 50 | 440 / 472 | FUNCTIONAL | excluded: active-lane family: `st08:func_80108D18`, `st10:Stg_intro_step`, `st13:func_80110E1C` |
 | st12 `func_80106F28` | 44 | 44 | 436 / 424 | FUNCTIONAL | excluded: active-lane family: `st05:func_80123878`, `st08:func_8010B0A0`, `st0c:func_80109974` |
 | st15 `func_801003A0` | 20 | 20 | 264 / 256 | FUNCTIONAL | excluded: parked mask D4 (`hard-m7-devsweep2.md:44`) |
@@ -35,7 +35,7 @@ All 26 FUNCTIONAL functions were measured with `tools/diff.py FUNC --unit UNIT -
 | st18 `func_80100AE8` | 2 | 2 | 140 / 140 | FUNCTIONAL | excluded: parked brightness constant D4 (`hard-m7-sweep92.md:61-65; hard-m7-stageasm29.md:19`) |
 | st1b `Stg_intro_step` | 50 | 50 | 440 / 472 | FUNCTIONAL | excluded: active-lane family: `st08:func_80108D18`, `st10:Stg_intro_step`, `st13:func_80110E1C` |
 | st1b `func_8010A380` | 44 | 44 | 436 / 424 | FUNCTIONAL | excluded: active-lane family: `st05:func_80123878`, `st08:func_8010B0A0`, `st0c:func_80109974` |
-| st1c `func_801010C0` | 22 | 22 | 352 / 364 | FUNCTIONAL | excluded: active-lane family: `st04:Stg_near_mode2_pick`, `st05:Stg_near_mode2_pick`, `st08:Stg_near_mode2_pick`, `st0a:Stg_near_mode2_pick`, `st0b:Stg_near_mode2_pick`, `st0c:Stg_near_mode2_pick`, `st0d:Stg_near_mode2_pick`, `st10:Stg_near_mode2_pick`, `st11:Stg_near_mode2_pick`, `st13:func_80109BEC` |
+| st1c `func_801010C0` | 22 | 22 | 352 / 364 | FUNCTIONAL | excluded: active-lane family: `st04:Stg_near_mode2_pick`, `st05:Stg_near_mode2_pick`, `st08:Stg_near_mode2_pick`, `st0a:Stg_near_mode2_pick`, `st0b:Stg_near_mode2_pick`, `st0c:Stg_near_mode2_pick`, `st0d:Stg_near_mode2_pick`, `st10:Stg_near_mode2_pick`, `st11:Stg_near_mode2_pick`, `st13:Stg_near_mode2_pick` |
 
 The following scoped overlays have neither FUNCTIONAL nor plain ASM entries: `shl_07`, `shl_08`, `shl_09`, `shl_0a`. The other fourteen each have the FUNCTIONAL entries listed above and no plain ASM entries. Never-touch stage functions outside this inventory were not edited.
 
