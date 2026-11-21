@@ -593,6 +593,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st19 0x80115764` | `St19_step_actor_clip_10` | func | Behaviour (m7-stgsingle5 r1). Linked `D_8011A3A8[0x11]`; state zero calls `func_800322A8` with clip 0x10 and falls through to `func_80032488`. |
 | `st17 0x8010D2CC` | `St17_step_mirrored_actor_path` | func | Behaviour (m7-stgsingle5 r1). Linked `D_8011BE14[1]` and `[3]`; timed motion resets at ticks 0x17C and 0x2F8. |
 | `st11 0x80100578` | `Stg_spawn_clozer_entry_flag_records` | func | Behaviour (m7-stgsingle5 r1). Linked callback word 0x80109944. The PS1 load reads the low byte of `D_800989FC`, a byte view of the shared entry word. |
 | `st1b 0x801051F4` | `Flutter_step_group_actor_vertical_drop` | func | Behaviour (m7-stgsingle5 r1). Linked handler `D_8010E6F8[1]`, called through the group dispatcher at 0x80105290. Updates f20 and f46, the fixed-point position and speed. |

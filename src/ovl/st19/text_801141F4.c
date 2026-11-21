@@ -1111,16 +1111,16 @@ void func_80115734(StgRec *h) {
     func_8003346C(p);
 }
 
-/* Switch on state. Case 0: func_800322A8(rec, 0x10, 0), state++ and falls through. Case 1:
- * func_80032488. */
-void func_80115764(StgRec *r) {
-    switch (r->state) {
+/* Starts clip 0x10 on entry and advances it each tick.
+ * Used by group 0B at actor mode 0x11. */
+void St19_step_actor_clip_10(StgRec *actor) {
+    switch (actor->state) {
     case 0:
-        func_800322A8((u8 *)r, 0x10, 0);
-        r->state = (u8) (r->state + 1);
+        func_800322A8((u8 *)actor, 0x10, 0);
+        actor->state = actor->state + 1;
         /* fallthrough */
     case 1:
-        func_80032488((u8 *)r);
+        func_80032488((u8 *)actor);
         return;
     }
 }
