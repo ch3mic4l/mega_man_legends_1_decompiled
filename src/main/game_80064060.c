@@ -622,7 +622,7 @@ void Save_image_build(void) {
     u8 *player = D_800B51B0;
     u8 *game = D_800C1B10;
     u8 *image = Cd_sector_ring.bytes;
-    s8 glyph; /* asm narrows the stepped counter to a byte (as s32: 19 differing lines, 800 -> 784 B) */
+    s8 glyph; /* sll/sra by 24 at 0x800650E8 sign-extends the increment before the comparison with 8. */
 
     Save_encode_title_glyphs();
     Save_header_build(image, D_8008FA64);
