@@ -410,7 +410,7 @@ extern s32 D_800C1B5C[]; /* inside Game_work (+0x4C) */
 void func_80043340(s32 amount, s32 player_slot) {
     PL_WORK *player = (PL_WORK *)(D_800B51B0 + player_slot * 0x5F4); /* PS1-layout: the player records are 0x5F4 apart */
     u32 life = (u16)player->life + amount;
-    s16 max_life;
+    s16 max_life; /* Keep the signed cap for the halfword store. Widening changes 13 linked lines. */
 
     player->life = life;
     max_life = player->fB0;
