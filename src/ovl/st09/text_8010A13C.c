@@ -3236,11 +3236,10 @@ extern u32 D_8009884C;
 extern u8 D_8011E1A4[];
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 
-/* The same function as st00's func_801078B8 (identical asm: tools/families.py).
- * Set-up of a stage object with two child objects (from func_80031518, type 0x25): the links are the group's at +0x4E0; a failed take
- * lets go of the children (func_8003187C, func_800318D8). Sets the group flags, draw words, state row, life (descriptor byte << 5) and the ground
- * height. Byte f03 non-zero: slot flag f107 = -1, mode 1, animation 0 and the HUD row (Hud_row_take); else mode 4, f09 = 0xE, animation 1. */
-void func_8010FD88(StgRec *obj) {
+/* Init of the two-child actor: takes two type 0x25 child records (func_80031518) into its +0x4E0 group (on a failed
+ * take it lets the first go: func_8003187C, func_800318D8), sets its flags, draw words, life and ground height; f03 nonzero
+ * starts it in mode 1 with a HUD row (Hud_row_take), else mode 4 with f09 0xE. Also in st00. */
+void Stg_two_child_actor_init(StgRec *obj) {
     Stg4E0Grp *grp = (Stg4E0Grp *)((u8 *)obj + 0x4E0); /* PS1-layout */
     u8 *child;
     s32 life;

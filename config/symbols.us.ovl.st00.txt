@@ -56,3 +56,4 @@ Stg_timed_turn_to_player = 0x80108C18; // type:func
 Stg_timed_spin = 0x80108F80; // type:func
 Stg_take_hit_mark_children = 0x8010A448; // type:func
 Stg_take_hit_stagger_or_defeat = 0x8010C35C; // type:func
+Stg_two_child_actor_init = 0x801078B8; // type:func
