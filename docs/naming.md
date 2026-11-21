@@ -592,6 +592,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1e:func_80101E28` (proposed) | `Ending_step_actor_rot_z` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_80104A38[4]`; rotation vector at record +0x54 in `src/main/actor_anim.c` and `StgMove`. Removing the existing `(u16)` cast is a PLAIN MATCH (formlint). |
 | `st1e 0x80100530` | `Ending_cue_0A_set_actor_modes` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x0A]`; two actor mode stores in `text.c`. |
 | `st1e 0x80100780` | `Ending_cue_11_set_actor_modes` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x11]`; two actor mode stores in `text.c`. |
 | `st1e 0x80100C2C` | `Ending_cue_17_set_actor_modes` | func | Behaviour (m7-stgsingle2 r1). `st1e:D_8010496C[0x17]`; two actor mode stores in `text.c`. |
