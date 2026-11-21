@@ -1027,7 +1027,7 @@ static const struct {
     {"func_8001E550", functest_func_8001E550},
     {"func_800221E0", functest_func_800221E0},
     {"st17_St17_init_row_table", functest_st17_St17_init_row_table},
-    {"st17_func_80100F10", functest_st17_func_80100F10},
+    {"st17_St17_step_actor_positive_x_and_roll", functest_st17_St17_step_actor_positive_x_and_roll},
     {"st17_func_80101130", functest_st17_func_80101130},
     {"st17_func_8010130C", functest_st17_func_8010130C},
     {"st17_func_80102D3C", functest_st17_func_80102D3C},
