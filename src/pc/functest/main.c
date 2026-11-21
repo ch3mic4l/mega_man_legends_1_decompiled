@@ -574,7 +574,7 @@ static const struct {
     {"st06_Stg_actor_shadow_step", functest_st0a_Stg_actor_shadow_step},
     {"st11_func_801007CC", functest_st0a_Stg_actor_shadow_step},
     {"st10_Stg_actor_shadow_step", functest_st0a_Stg_actor_shadow_step},
-    {"st0c_func_80101E90", functest_st0a_Stg_actor_shadow_step},
+    {"st0c_Stg_actor_shadow_step", functest_st0a_Stg_actor_shadow_step},
     {"st14_func_8010C39C", functest_st14_func_8010C39C},
     {"st14_func_8010D984", functest_st14_func_8010D984},
     {"st13_func_8010D9F8", functest_st13_func_8010D9F8},
