@@ -592,6 +592,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st06 0x80116DD4` | `Stg_step_scene_actor_flight` | func | Behaviour. `D_8012587C[1]` at 0x80125880, dispatched by the scene actor in `text_801142A8.c`. The shared scene timer gates bob, rise, forward flight and settling at Y -0x4B0. `docs/stages.md` identifies st06 as City Hall. |
 | `st14 0x8010D374` | `Stg_step_timed_jump_turn` | func | Behaviour. `D_80115C2C[4]` at 0x80115C3C. Selects a facing target, waits for the launch animation, applies vertical motion and interpolates horizontal position and yaw for 30 ticks. The landing animation signals completion. `docs/stages.md` identifies st14 as Lake Ruins. |
 | `st0a 0x801043F8` | `Stg_step_servbot_bomb_throw` | func | Behaviour. `D_8011597C[2]` at 0x80115984. The P22 woods boss sections in `docs/pc-playthrough.md` identify the Servbot, hull-top approach, throw (group mask 0x20 clears) and return. |
 | `st09 0x80100788` | `Stg_step_junk_shop_husband_scene` | func | Behaviour. `D_8011DD64` points at the scene handler. `docs/pc-playthrough.md` P12 identifies it as scene 0x17 following the junk shop husband's event 0x60C, with flag 0xC releasing the player. |
