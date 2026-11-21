@@ -1,6 +1,6 @@
-/* Equivalence test of the FUNCTIONAL `func_80034EB8` (src/main/game_8003450C.c): the near-object pick for the player's record. It runs `func_80035508` (the real
+/* Equivalence test of the FUNCTIONAL `Nearobj_pick_screen_centre` (src/main/game_8003450C.c): the near-object pick for the player's record. It runs `func_80035508` (the real
  * C function: it projects and then clears the two words at +0xBC / +0xC0 of every marked object in D_800BE478[]) and only then reads the record count
- * D_800988E0 (asm: `jal func_80035508`, then `lw s5, D_800988E0`; the pre-fix C read it at the top). The expectation comes from the original asm (func_80034EB8.s
+ * D_800988E0 (asm: `jal func_80035508`, then `lw s5, D_800988E0`; the pre-fix C read it at the top). The expectation comes from the original asm (Nearobj_pick_screen_centre.s
  * of the matching build's split), by construction:
  *
  *   - the player's record (D_800B51B0) has bit 0 of its first byte set, flag byte (+0x174) 0x20: the loop over the near records runs n times;
@@ -27,7 +27,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_80034EB8(void);
+void Nearobj_pick_screen_centre(void);
 
 #define PLAYER 0x000B51B0u
 #define CNT 0x000988E0u     /* D_800988E0 */
@@ -150,7 +150,7 @@ static void put_near(u32 k, s32 x, s32 y, s32 z) {
 }
 
 /* the pick over five records, flag byte 0x30 (both sides). The projection puts (x, y, 0x400) at depth (0x800 >> 2) = 0x200 and screen (0xA0 + x / 8,
- * 0x78 + y / 8); the player's depth gate is 0x100 + 0x32. Expectations from the asm (func_80034EB8.s), each choice with a margin of at least 2 pixels:
+ * 0x78 + y / 8); the player's depth gate is 0x100 + 0x32. Expectations from the asm (Nearobj_pick_screen_centre.s), each choice with a margin of at least 2 pixels:
  *   0 (0x40, 0, 0x400): x 0xA8, distance 8: first window (depth < 0x500, x 0x83..0xBD, y 1..0xEF) and the mode window (depth < 0x300, 0x80 < x < 0xC0,
  *     0x40 < y < 0xB0): kept by both (the best distances start at |0xA0 - 0x7FFFFFFF|);
  *   1 (-0x80, 0, 0x400): x 0x90, distance 0x10: in both windows, nearer to neither best (the mode side compares with the kept x, 0xA8: distance 8;
@@ -178,7 +178,7 @@ static void pick_case(void) {
     put_near(2, 0x30, 0x200, 0x400);
     put_near(3, 8, -0x400, 0x400);
     put_near(4, 0, 0, -0x2E0);
-    func_80034EB8();
+    Nearobj_pick_screen_centre();
     FT_CHECK(calls == 2);
     FT_CHECK(log_found[0] == 1 && log_index[0] == 2 && log_side[0] == 0);
     FT_CHECK(log_found[1] == 1 && log_index[1] == 0 && log_side[1] == 1);
@@ -188,13 +188,13 @@ static void pick_case(void) {
     memcpy(ps1ram + WIN, win_save, sizeof win_save);
 }
 
-void functest_func_80034EB8(void) {
+void functest_Nearobj_pick_screen_centre(void) {
     u32 cnt;
 
     ft_hook_func_80035724 = standin_80035724;
     /* the object elsewhere: the count stays 1, the record is found: func_80035724(&cur, 1, rec, 0, 0) once */
     scene(OBJ_B, 1);
-    func_80034EB8();
+    Nearobj_pick_screen_centre();
     memcpy(&cnt, ps1ram + CNT, 4);
     FT_CHECK(cnt == 1);
     FT_CHECK(calls == 1 && last_found == 1 && last_index == 0 && last_side == 0 && last_rec == ps1ram + PLAYER);
@@ -209,7 +209,7 @@ void functest_func_80034EB8(void) {
 
     /* the marked object's +0xC0 is the counter: func_80035508 clears it, the asm reads n = 0 afterwards, finds nothing: func_80035724(_, 0, rec, -1, 0) */
     scene(OBJ_A, 1);
-    func_80034EB8();
+    Nearobj_pick_screen_centre();
     memcpy(&cnt, ps1ram + CNT, 4);
     FT_CHECK(cnt == 0);
     FT_CHECK(calls == 1 && last_found == 0 && last_index == -1 && last_side == 0 && last_rec == ps1ram + PLAYER);

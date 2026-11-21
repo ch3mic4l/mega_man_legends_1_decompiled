@@ -290,7 +290,7 @@ void func_80053158(u8 *rec, u8 *o);
 void func_8005331C(u8 *rec, u8 *o);
 void func_8002C794(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Actor_texture_select_cells(s32 rec, u32 cell_a, u32 cell_b);
-void func_800329D4(void *rec);
+void Actor_anim_decode_frames(void *rec);
 void Actor_pose_build(void *rec);
 
 /* Player_records_update calls this for each live actor. Applies attachment and floor
@@ -359,7 +359,7 @@ void Actor_frame_update(u8 *rec) {
     }
     /* PS1-layout: actor texture cells at +0x168 and +0x169. */
     Actor_texture_select_cells((s32)PS1_A(rec), *(s8 *)(rec + 0x168), *(s8 *)(rec + 0x169));
-    func_800329D4(rec);
+    Actor_anim_decode_frames(rec);
     Actor_pose_build(rec);
     if (rec[0] & 2) {
         func_8002C794(rec, 0x32, 0x2AB, 0);

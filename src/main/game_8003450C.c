@@ -22,23 +22,23 @@ extern s32 D_800988E0[]; /* [] for the NON_MATCHING link (outside the gp window)
 extern s32 D_80097D08;
 extern u8 D_800A2F4E[], D_80097D00[]; /* D_800A2F4E: the 12-byte records of the pairing below (PS1-layout) */
 extern s32 D_800D9BE4[], D_800D9BF4[], D_800D9BF8[];
-void func_80034EB8(void);
+void Nearobj_pick_screen_centre(void);
 u32 Nearobj_pick_nearest(u8 *arg0); /* the PS1 address of an object, 0 for none */
-void func_800346AC(u32 *pi, u32 *pj, s16 *keep); /* keep: the 4 halfwords of func_800346AC's stack slots +8..+0xE, see there */
+void Nearobj_pair_collide(u32 *pi, u32 *pj, s16 *keep); /* keep: the 4 halfwords of Nearobj_pair_collide's stack slots +8..+0xE, see there */
 
-/* Runs func_80034EB8 and Nearobj_pick_nearest (its result goes to D_80097D08), then, when D_800988E0 (the record count, cleared here) is 2 or more,
+/* Runs Nearobj_pick_screen_centre and Nearobj_pick_nearest (its result goes to D_80097D08), then, when D_800988E0 (the record count, cleared here) is 2 or more,
  * pairs every record i with every later j: when the table D_80097D00 lets the class (halfword +0 >> 13) of i, shifted by the class of j,
- * set bit 7 and the high bytes of the words at +2 differ, calls func_800346AC with the two indices (it may move them). The frame counts
- * of the two passes (VSync(1) differences) go to D_800D9BF4 and D_800D9BF8. The loop calls func_800346AC at one stack depth with no other call in between, so
+ * set bit 7 and the high bytes of the words at +2 differ, calls Nearobj_pair_collide with the two indices (it may move them). The frame counts
+ * of the two passes (VSync(1) differences) go to D_800D9BF4 and D_800D9BF8. The loop calls Nearobj_pair_collide at one stack depth with no other call in between, so
  * the asm's call leaves its A1 slots (+8..+0xE of its frame, written only when the first record is merged) for the next call: keep carries them through the
- * loop; at the start of a pass they hold whatever the earlier callees at that depth (VSync, func_80034EB8, Nearobj_pick_nearest) left, taken as 0 here. */
+ * loop; at the start of a pass they hold whatever the earlier callees at that depth (VSync, Nearobj_pick_screen_centre, Nearobj_pick_nearest) left, taken as 0 here. */
 void func_8003450C(void) {
     u32 i, j;
     u32 n;
     s16 keep[4];
 
     D_800D9BE4[0] = VSync(1);
-    func_80034EB8();
+    Nearobj_pick_screen_centre();
     D_80097D08 = Nearobj_pick_nearest(D_800B51B0);
     n = D_800988E0[0];
     D_800988E0[0] = 0;
@@ -58,7 +58,7 @@ void func_8003450C(void) {
             if ((*(u32 *)(D_800A2F4E + 2 + i * 12) >> 24) == (*(u32 *)(D_800A2F4E + 2 + j * 12) >> 24)) {
                 continue;
             }
-            func_800346AC(&i, &j, keep);
+            Nearobj_pair_collide(&i, &j, keep);
         }
     }
     D_800D9BF8[0] = (VSync(1) - D_800D9BE4[0]) & 0xFFFF;
@@ -83,12 +83,12 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003450C", func_8003450C);
  * record is merged and t3 is not 0. `keep` stands for those slots (x, y, z, w; owned by the caller for the length of one pass of its loop): loaded into A1 at
  * entry, written where the asm writes the slots (the merged branch, not on the separated return and not by a miss), so a call without a merge sees the last
  * merged one's endpoint. Its value at the first call of a pass is stack residue of the earlier callees (not reproducible: it depends on the stack use of
- * VSync, func_80034EB8, Nearobj_pick_nearest): the caller passes 0. The second record's slots (+0x18..) are never read with a nonzero weight when it is not merged. */
+ * VSync, Nearobj_pick_screen_centre, Nearobj_pick_nearest): the caller passes 0. The second record's slots (+0x18..) are never read with a nonzero weight when it is not merged. */
 typedef struct {
     s16 x, y, z, w;
 } NearPt;
 
-void func_800346AC(u32 *pi, u32 *pj, s16 *keep) {
+void Nearobj_pair_collide(u32 *pi, u32 *pj, s16 *keep) {
     NearPt a0, a1, b0, b1;
     u32 fa, fb, ma, mb, lim, link, gi, gj, word, cls;
     s32 sa, sb, reach, stepA, stepB, t1, t3, t4, t5, dx, dy, dz, r;
@@ -214,11 +214,11 @@ void func_800346AC(u32 *pi, u32 *pj, s16 *keep) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003450C", func_800346AC);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8003450C", Nearobj_pair_collide);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL; equivalence test: src/pc/functest/func_80034EB8.c. 167 differing lines, score 7,361, 1,420 B against 1,444 B (241 lines, score 12,763,
+/* FUNCTIONAL; equivalence test: src/pc/functest/Nearobj_pick_screen_centre.c. 167 differing lines, score 7,361, 1,420 B against 1,444 B (241 lines, score 12,763,
  * 1,352 B before m7-lane6big13: the frame's slots in the asm's order, the screen point as two halfwords, the two window tests as two separate ifs, the
  * player's record read by index). Still off: cc1 derives the record pointer from the flag walker (the original keeps a byte offset from 0 on
  * D_800B51B0), the mode table's row offset is hoisted and spilled (the original recomputes it per record), and the table's flags are read through
@@ -237,7 +237,7 @@ void func_80035508(void);
  * (x 0x83..0xBD, y 1..0xEF), the second inside the window D_8008994C for the mode (D_800B56E8 while D_800B5320 is 8) -- both deeper than the
  * player plus 0x32 and not skipped by their link record's bit 7, and the class bit from D_80097D02 / D_80097D03. Then func_80035724 is told
  * about each choice (or none) under the record's flag bits 5 and 4. The call gets the last tested point, not the kept one (as in the original). */
-void func_80034EB8(void) {
+void Nearobj_pick_screen_centre(void) {
     u32 i = 0;
     PL_WORK *fl = (PL_WORK *)D_800B51B0; /* the record whose flag byte f174 is read: the loop's second walker, as in the asm */
     u32 n;
@@ -332,5 +332,5 @@ void func_80034EB8(void) {
 #undef SPAD
 #undef ABS
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003450C", func_80034EB8);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8003450C", Nearobj_pick_screen_centre);
 #endif

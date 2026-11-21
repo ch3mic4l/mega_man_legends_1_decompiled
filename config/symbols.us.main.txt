@@ -564,3 +564,6 @@ Mesh_draw_sequential_colours = 0x8002C0C4; // type:func
 Mesh_draw_colour_attributes = 0x8002AEE4; // type:func
 Mesh_draw_textured = 0x8002A6E8; // type:func
 Model_draw_block_bounded = 0x800289A0; // type:func
+Nearobj_pair_collide = 0x800346AC; // type:func
+Nearobj_pick_screen_centre = 0x80034EB8; // type:func
+Actor_anim_decode_frames = 0x800329D4; // type:func

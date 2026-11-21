@@ -164,8 +164,8 @@ FUNCTEST_DOUBLES = [
     ("src/main/game_80017618.c", "Cd_enqueue_4_id", "real"),
     ("src/main/game_800426F8.c", "func_800435F8", "real"),
 
-    ("src/main/game_8003450C.c", "func_80034EB8", "real"),
-    ("src/main/game_8003450C.c", "func_800346AC", "real"),
+    ("src/main/game_8003450C.c", "Nearobj_pick_screen_centre", "real"),
+    ("src/main/game_8003450C.c", "Nearobj_pair_collide", "real"),
                     # Player draw/timing sequence; same-object doubles forward outside its fixture.
                     ("src/main/game_800203A8.c", "Tile_draw", "real"),
                     ("src/main/game_800203A8.c", "Tile_draw_subdivided", "real"), # func_800221E0's callee: src/pc/functest/func_800221E0.c logs its calls

@@ -1,5 +1,5 @@
-/* Equivalence test of the FUNCTIONAL `func_800329D4` (src/main/actor_anim.c): unpacks the two packed animation frames an actor record selects into
- * the scratchpad. The expectation comes from the original asm, read instruction by instruction (func_800329D4.s of the matching build's split):
+/* Equivalence test of the FUNCTIONAL `Actor_anim_decode_frames` (src/main/actor_anim.c): unpacks the two packed animation frames an actor record selects into
+ * the scratchpad. The expectation comes from the original asm, read instruction by instruction (Actor_anim_decode_frames.s of the matching build's split):
  *
  *   - the frame address: the animation number (byte +0xAC for the first frame, +0x104 for the second) picks a table by its high nibble taken as a signed
  *     value (`sll 24, sra 28`, then `sltiu 9`): 0..3 the table at 0x800DD604, 4..5 the one at 0x800ED600 (0x800EF600 when the record byte +0x170 is not
@@ -28,7 +28,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_800329D4(void *rec);
+void Actor_anim_decode_frames(void *rec);
 
 #define REC_OFF 0x00140000u /* an arbitrary record, 0x180 bytes used */
 #define REC_SZ 0x180u
@@ -197,13 +197,13 @@ static void run_case(u8 sel, u8 f, u8 f170, u8 f171, int fill, unsigned low) {
         memcpy(eb, img_b + SC_LO, sizeof(sc));
     }
 
-    func_800329D4(rec);
+    Actor_anim_decode_frames(rec);
 
     ok = memcmp(g_scratch + SC_LO, ea, sizeof(sc)) == 0;
     if (!ok)
         for (k = 0; k < sizeof(sc); k++)
             if (g_scratch[SC_LO + k] != ea[k]) {
-                fprintf(stderr, "func_800329D4(sel 0x%02X, f 0x%02X, flags %u%u, fill %d): by construction: scratchpad 0x%X: got 0x%02X, want 0x%02X\n", sel, f, f170, f171, fill, SC_LO + k,
+                fprintf(stderr, "Actor_anim_decode_frames(sel 0x%02X, f 0x%02X, flags %u%u, fill %d): by construction: scratchpad 0x%X: got 0x%02X, want 0x%02X\n", sel, f, f170, f171, fill, SC_LO + k,
                         g_scratch[SC_LO + k], ea[k]);
                 break;
             }
@@ -212,7 +212,7 @@ static void run_case(u8 sel, u8 f, u8 f170, u8 f171, int fill, unsigned low) {
     if (!ok)
         for (k = 0; k < sizeof(sc); k++)
             if (g_scratch[SC_LO + k] != eb[k]) {
-                fprintf(stderr, "func_800329D4(sel 0x%02X, f 0x%02X, flags %u%u, fill %d): word model: scratchpad 0x%X: got 0x%02X, want 0x%02X\n", sel, f, f170, f171, fill, SC_LO + k,
+                fprintf(stderr, "Actor_anim_decode_frames(sel 0x%02X, f 0x%02X, flags %u%u, fill %d): word model: scratchpad 0x%X: got 0x%02X, want 0x%02X\n", sel, f, f170, f171, fill, SC_LO + k,
                         g_scratch[SC_LO + k], eb[k]);
                 break;
             }
@@ -226,7 +226,7 @@ static void run_case(u8 sel, u8 f, u8 f170, u8 f171, int fill, unsigned low) {
     memcpy(ps1ram, old_low, sizeof(old_low));
 }
 
-void functest_func_800329D4(void) {
+void functest_Actor_anim_decode_frames(void) {
     unsigned sel, flags;
 
     /* every animation number for the first frame, the second frame's number another one (so the two tables differ mostly), the four flag

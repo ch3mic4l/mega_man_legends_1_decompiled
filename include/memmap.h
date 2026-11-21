@@ -84,7 +84,7 @@
 #define ANIM_TABLE_6B 0x800DD000
 #define ANIM_TABLE_8 0x800DB800
 
-/* The pose-frame tables func_800329D4 indexes by animation number (a word each, the PS1 address of that animation's table of frames); the
+/* The pose-frame tables Actor_anim_decode_frames indexes by animation number (a word each, the PS1 address of that animation's table of frames); the
  * number's high nibble picks the table like ANIM_TABLE_*. Names tentative. */
 #define POSE_TABLE_0 0x800DD604
 #define POSE_TABLE_4A 0x800ED600

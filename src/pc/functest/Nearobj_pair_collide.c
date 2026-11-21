@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are table addresses, record offsets, masks, link words and expected words derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_800346AC` (src/main/game_8003450C.c, 2,060 bytes of asm, func_800346AC.s of the matching build's split): the pair test of
+/* Equivalence test of the FUNCTIONAL `Nearobj_pair_collide` (src/main/game_8003450C.c, 2,060 bytes of asm, Nearobj_pair_collide.s of the matching build's split): the pair test of
  * two records of the near-object table. It has no callee. With i = *pi, j = *pj (the caller's two words), the records D_800A2F48[k] (12 bytes: halfwords x, y, z, flags,
  * word link; PS1 address 0x800A2F48), the words G[k] = D_800A32E0[k], and the asm's instruction order:
  *
@@ -39,7 +39,7 @@
  * hit); the aliases (both links on one object, the object on the link word of the other record, on G[i], on G[j], on the flags of record i, the second object on the first
  * one's halfwords). The numbers of the rows without a search were derived by hand from the description above (the comment on each row says what it shows); the rows with
  * merges and the samples were found by a search and their images computed with an independent transliteration of the asm written outside the repository (Python, from
- * func_800346AC.s), several checked again by hand. (2) `model()`, the asm instruction by instruction in its load and store order over `ps1ram`, run first on the initial
+ * Nearobj_pair_collide.s), several checked again by hand. (2) `model()`, the asm instruction by instruction in its load and store order over `ps1ram`, run first on the initial
  * state, then the state restored and the C run: model == literal == C on the complete image. Controls: the collateral-store control inside the windows (`fi_control`), the
  * outside-the-windows stray stores (`outside_controls`: 11 places) and the flawed models (`model_controls`, `NWRONG` = 32: stale loads in the second half of the word, the
  * link, G and the class; the garbage word; floor division and a wrong correction; an unsigned and a signed compare; reach; the add condition inverted in both halves;
@@ -70,7 +70,7 @@
 #include <string.h>
 #include <unistd.h>
 
-void func_800346AC(u32 *pi, u32 *pj, s16 *keep);
+void Nearobj_pair_collide(u32 *pi, u32 *pj, s16 *keep);
 
 #define TAB_OFF 0x000A2F48u /* D_800A2F48: 64 records of 12 bytes */
 #define NREC 64u
@@ -141,7 +141,7 @@ static u8 *ram(u32 phys) { return ps1ram + phys; }
 static int g_wrong;
 static unsigned fx_fail;
 static char g_what[96];
-#define RK(c) do { if (!(c)) { fx_fail++; fprintf(stderr, "func_800346AC (%s): check failed: %s (line %d)\n", g_what, #c, __LINE__); } } while (0)
+#define RK(c) do { if (!(c)) { fx_fail++; fprintf(stderr, "Nearobj_pair_collide (%s): check failed: %s (line %d)\n", g_what, #c, __LINE__); } } while (0)
 
 /* ---- the fixture ---- */
 /* the host byte of a physical address in the case's two windows, NULL outside them */
@@ -157,7 +157,7 @@ static void cput(Case *c, u32 phys, u32 size, u32 v) {
 
     if (p == NULL) {
         fx_fail++;
-        fprintf(stderr, "func_800346AC: fixture address 0x%X is outside the windows\n", phys);
+        fprintf(stderr, "Nearobj_pair_collide: fixture address 0x%X is outside the windows\n", phys);
         return;
     }
     if (size == 4)
@@ -726,7 +726,7 @@ static void img_put(Img *im, u32 phys, u32 size, u32 v) {
         p = im->ar + (phys - AR_OFF);
     if (p == NULL) {
         fx_fail++;
-        fprintf(stderr, "func_800346AC: literal change at 0x%X is outside the windows\n", phys);
+        fprintf(stderr, "Nearobj_pair_collide: literal change at 0x%X is outside the windows\n", phys);
         return;
     }
     if (size == 4)
@@ -752,7 +752,7 @@ static int outside_ok(const char *which) {
 
     if (where == 0)
         return 1;
-    fprintf(stderr, "func_800346AC (%s): %s changed %s byte 0x%X outside the expected windows\n", g_what, which, where == 1 ? "ps1ram" : "scratchpad", off);
+    fprintf(stderr, "Nearobj_pair_collide (%s): %s changed %s byte 0x%X outside the expected windows\n", g_what, which, where == 1 ? "ps1ram" : "scratchpad", off);
     g_dirty = 1;
     return 0;
 }
@@ -829,7 +829,7 @@ static int run_case(const Case *c, const Row *lit, const char *what, s16 *km, s1
     start_state(c);
     ic = c->ni;
     jc = c->nj;
-    func_800346AC(&ic, &jc, kc);
+    Nearobj_pair_collide(&ic, &jc, kc);
     stray_store();
     snap(&img_c, ic, jc, kc);
     if (!outside_ok("the C"))
@@ -837,7 +837,7 @@ static int run_case(const Case *c, const Row *lit, const char *what, s16 *km, s1
     if (memcmp(&img_m, &img_c, sizeof(Img)) != 0) {
         for (k = 0; k < sizeof(Img); k++)
             if (((u8 *)&img_m)[k] != ((u8 *)&img_c)[k]) {
-                fprintf(stderr, "func_800346AC (%s): the image differs from the model at offset 0x%X: C 0x%02X, model 0x%02X\n", what, k, ((u8 *)&img_c)[k], ((u8 *)&img_m)[k]);
+                fprintf(stderr, "Nearobj_pair_collide (%s): the image differs from the model at offset 0x%X: C 0x%02X, model 0x%02X\n", what, k, ((u8 *)&img_c)[k], ((u8 *)&img_m)[k]);
                 break;
             }
         ok = 0;
@@ -944,13 +944,13 @@ static int step_row(const SStep *st, Row *out) {
         }
     if (found != 1) {
         fx_fail++;
-        fprintf(stderr, "func_800346AC: the sequence step \"%s\" names %u rows\n", st->row, found);
+        fprintf(stderr, "Nearobj_pair_collide: the sequence step \"%s\" names %u rows\n", st->row, found);
         return 0;
     }
     for (k = 0; k < st->np; k++) {
         if (st->p[k].idx >= out->nmod || out->mod[st->p[k].idx].size != 2 || out->mod[st->p[k].idx].val != st->p[k].old) {
             fx_fail++;
-            fprintf(stderr, "func_800346AC: the sequence step \"%s\": change %u does not replace the expected value\n", st->row, k);
+            fprintf(stderr, "Nearobj_pair_collide: the sequence step \"%s\": change %u does not replace the expected value\n", st->row, k);
             return 0;
         }
         out->mod[st->p[k].idx].val = st->p[k].val;
@@ -1049,10 +1049,10 @@ static void model_controls(void) {
         }
         g_wrong = 0;
         if (bad == 0)
-            fprintf(stderr, "func_800346AC: the wrong model %d is not rejected by any row or sequence step\n", w);
+            fprintf(stderr, "Nearobj_pair_collide: the wrong model %d is not rejected by any row or sequence step\n", w);
         FT_CHECK(bad > 0);
         if (getenv("FT_VERBOSE") != NULL)
-            fprintf(stderr, "func_800346AC: wrong model %d rejected by %u steps\n", w, bad);
+            fprintf(stderr, "Nearobj_pair_collide: wrong model %d rejected by %u steps\n", w, bad);
         /* the model leaves ps1ram changed only inside the windows */
         {
             u32 off = 0;
@@ -1091,7 +1091,7 @@ static void outside_controls(void) {
         g_stray.on = 0;
         quiet_pause();
         if (fx_fail == before)
-            fprintf(stderr, "func_800346AC: a stray store at %s 0x%X is not rejected\n", at[i].sp ? "scratchpad" : "ps1ram", at[i].off);
+            fprintf(stderr, "Nearobj_pair_collide: a stray store at %s 0x%X is not rejected\n", at[i].sp ? "scratchpad" : "ps1ram", at[i].off);
         FT_CHECK(fx_fail > before);
         fx_fail = before;
         quiet_resume();
@@ -1202,7 +1202,7 @@ static void gen_case(Case *c) {
     c->nj = nj;
 }
 
-void functest_func_800346AC(void) {
+void functest_Nearobj_pair_collide(void) {
     static Case c;
     u32 i;
     unsigned fails0;
@@ -1246,8 +1246,8 @@ void functest_func_800346AC(void) {
     FT_CHECK(fx_fail == fails0);
     if (getenv("FT_COUNTS") != NULL)
         fprintf(stderr,
-                "func_800346AC: n %u sep x %u y %u z %u (merged %u) miss %u hit %u t1=0 %u t1>0 %u t3>0 %u wrap %u garbage_read %u kread %u kwrite %u f1 %u/%u f2 %u/%u add1 %u/%u add2 %u/%u same_obj %u on_tab %u\n"
-                "func_800346AC: hits by (ma,mb): %u %u %u %u / %u %u %u %u / %u %u %u %u / %u %u %u %u\n",
+                "Nearobj_pair_collide: n %u sep x %u y %u z %u (merged %u) miss %u hit %u t1=0 %u t1>0 %u t3>0 %u wrap %u garbage_read %u kread %u kwrite %u f1 %u/%u f2 %u/%u add1 %u/%u add2 %u/%u same_obj %u on_tab %u\n"
+                "Nearobj_pair_collide: hits by (ma,mb): %u %u %u %u / %u %u %u %u / %u %u %u %u / %u %u %u %u\n",
                 cnt.n, cnt.sep[1], cnt.sep[2], cnt.sep[3], cnt.sep_merge, cnt.miss, cnt.hit, cnt.hit_t1_0, cnt.hit_t1_pos, cnt.hit_t3_pos, cnt.wrap, cnt.garbage_read, cnt.kread, cnt.kwrite, cnt.f1[0], cnt.f1[1],
                 cnt.f2[0], cnt.f2[1], cnt.add1[0], cnt.add1[1], cnt.add2[0], cnt.add2[1], cnt.same_obj, cnt.on_tab, cnt.ab[0][0], cnt.ab[0][1], cnt.ab[0][2], cnt.ab[0][3], cnt.ab[1][0],
                 cnt.ab[1][1], cnt.ab[1][2], cnt.ab[1][3], cnt.ab[2][0], cnt.ab[2][1], cnt.ab[2][2], cnt.ab[2][3], cnt.ab[3][0], cnt.ab[3][1], cnt.ab[3][2], cnt.ab[3][3]);
