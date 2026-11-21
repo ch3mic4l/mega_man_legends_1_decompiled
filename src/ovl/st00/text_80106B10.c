@@ -990,10 +990,9 @@ void Stg_two_child_actor_release(StgRec *rec) {
     func_800318D8(PS1_P(u8, *(u32 *)((u8 *)rec + 0x518))); /* PS1-layout */
 }
 
-/* The same function as st09's func_80110410 (identical asm: tools/families.py). */
-/* Sets fAC and updates mask 0x01 of the linked flags when the actor's
- * flags and linked status allow it. */
-void func_80107F40(StgRec *rec) {
+/* Entry 0 of the two-child actor's f09 table: idle with animation 0 until its contact flag (group mask 0x20) or a hit
+ * word (+0x4F4) is set, then it sets the done flag (group mask 1). Also in st09. */
+void Stg_idle_until_contact_or_hit(StgRec *rec) {
     StgTabLink *t = (StgTabLink *)((u8 *)rec + 0x4E0); /* PS1-layout: the sub-record and the words after it */
 
     switch (rec->state) {

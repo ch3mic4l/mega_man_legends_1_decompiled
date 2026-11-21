@@ -57,3 +57,4 @@ Stg_cue_children_then_midpoint = 0x8011243C; // type:func
 Stg_two_child_actor_step = 0x801101D4; // type:func
 Stg_two_child_actor_step_hud = 0x80110018; // type:func
 Stg_two_child_actor_release = 0x801103D0; // type:func
+Stg_idle_until_contact_or_hit = 0x80110410; // type:func

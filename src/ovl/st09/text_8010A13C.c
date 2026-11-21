@@ -3454,8 +3454,9 @@ void Stg_two_child_actor_release(StgRec *r) {
     func_800318D8(PS1_P(u8, *(u32 *)((u8 *)r + 0x518))); /* PS1-layout */
 }
 
-/* State 0: state = 1, fAC = 0, f08 of the block at +0x4E0 = 0, then state 1. State 1: sets mask 1 in the flags at +0x4E0 when they have mask 0x20 or when the word at +0x4F4 has a nonzero address part (PSX_TAG_ADDR_MASK). */
-void func_80110410(StgRec *r) {
+/* Entry 0 of the two-child actor's f09 table: idle with animation 0 until its contact flag (group mask 0x20) or a hit
+ * word (+0x4F4) is set, then it sets the done flag (group mask 1). Also in st00. */
+void Stg_idle_until_contact_or_hit(StgRec *r) {
     StgTabLink *t = (StgTabLink *)((u8 *)r + 0x4E0); /* PS1-layout: the sub-record and the words after it */
 
     switch (r->state) {
