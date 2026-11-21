@@ -94,7 +94,7 @@ extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
 extern s8 D_800C356C[];
 extern s8 D_800C356D[];
 extern u8 D_800C3570;
-void Thread_yield_with_value();
+void Thread_yield_with_value(s16 value);
 s32 func_800665FC(s32);
 void Game_step_frame(void);
 void func_8001B314(void);
