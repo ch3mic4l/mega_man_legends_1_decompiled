@@ -1040,6 +1040,9 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle1 r1: st14/text_8010CB98.c 8010D374 Lake Ruins timed jump and turn | in progress |
 | farmhits (lane1) | m7-stgsingle1 r1: st06/text_80116DD4.c 80116DD4 City Hall scene actor flight step | in progress |
 | farmhits (lane1) | m7-stgsingle1 r1: st19/text_80107898.c 8010896C Old City actor proximity cue selection | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st17 `text_8011552C.c` air-battle lead-in `func_801161C8` and its same-unit caller reference | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st05 `text_8011A194.c` animation mode `func_8011EFF8` and fixture references | in progress |
+| farmhits (lane1) | m7-stgsingle1 r1: st19 `text_80112D00.c` CD scene `func_80112D00` and references | in progress |
 
 ## Coordination point: `game_80037534.c`
 
