@@ -145,7 +145,7 @@ void Stg_near_mode2_run(StgRec *obj);
 void Stg_near_mode2_begin(StgRec *rec);
 extern u8 D_80116F70[][16];
 extern u8 D_80116F60[];
-void func_8010885C(StgRec *rec);
+void Stg_near_mode2_pick(StgRec *rec);
 void Stg_near_mode2_wait(StgRec *hdr);
 void Stg_near_mode2_turn_around(StgRec *rec);
 void Stg_near_mode2_blocked_wait(StgRec *rec);

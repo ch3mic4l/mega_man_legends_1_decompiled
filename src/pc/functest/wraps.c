@@ -2365,7 +2365,7 @@ s32 st05__func_8010FCC8(s32 a) {
 _Static_assert(FT_SAME_TYPE(__real_st05__Stg_player_in_front_box, st05__Stg_player_in_front_box), "st05 front-box signature");
 _Static_assert(FT_SAME_TYPE(__real_st05__func_8010FCC8, st05__func_8010FCC8), "st05 animation lookup signature");
 
-/* st03_func_8010885C (idle-choice families): the speed, walk-kind and idle-kind
+/* st03_Stg_near_mode2_pick (idle-choice families): the speed, walk-kind and idle-kind
  * helpers of each copy run for real; with the private hook set the call is also
  * reported with its arguments and the real result (c), and the hook's value is
  * returned. st05's idle-kind helper is the func_8010FCC8 double above. */

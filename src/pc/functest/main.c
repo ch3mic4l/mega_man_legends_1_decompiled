@@ -745,7 +745,7 @@ static const struct {
     {"shl_04_Shl04_update_follow_matrix", functest_shl_04_Shl04_update_follow_matrix},
     {"shl_04_Shl04_update_follow", functest_shl_04_Shl04_update_follow},
     {"st15_func_801003A0", functest_st15_func_801003A0},
-    {"st03_func_8010885C", functest_st03_func_8010885C},
+    {"st03_Stg_near_mode2_pick", functest_st03_Stg_near_mode2_pick},
     {"st04_func_80102E34", functest_st04_func_80102E34},
     {"st05_func_8010E0D8", functest_st05_func_8010E0D8},
     {"st06_func_8010A020", functest_st06_func_8010A020},

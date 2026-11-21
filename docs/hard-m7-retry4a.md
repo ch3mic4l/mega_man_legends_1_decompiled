@@ -44,7 +44,7 @@ not edited (ownership rechecked against all five lane branches):
 
 | Copy | Busy branches |
 |---|---|
-| `st03:func_8010885C` | decomp, lane4 |
+| `st03:Stg_near_mode2_pick` | decomp, lane4 |
 | `st04:func_80102E34` | lane4 |
 | `st06:func_8010A020` | lane4 |
 | `st0a:func_801056F0` | lane4 |

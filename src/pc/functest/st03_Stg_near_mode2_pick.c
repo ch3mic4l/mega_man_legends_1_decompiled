@@ -6,7 +6,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st03__func_8010885C(StgRec *);
+void st03__Stg_near_mode2_pick(StgRec *);
 void st04__func_80102E34(StgRec *);
 void st05__func_8010E0D8(StgRec *);
 void st08__func_8010386C(StgRec *);
@@ -127,8 +127,8 @@ static void run_kept(void (*fn)(StgRec *),u8 *sel_tab,u8 (*rows)[16],u8 *lookup,
     ft_gen_hook=old_gen; ft_hook_idle_choice=old_idle; ft_hook_st05_countdown=old_anim; ft_hook_st19_helper=old_helper;
 }
 /* One registry row per copy (the census credits a copy by its row: a function pointer passed through run_kept is no credit). */
-void functest_st03_func_8010885C(void) {
-    run_kept(st03__func_8010885C,D_80116F60,D_80116F70,D_80116DAC,0);
+void functest_st03_Stg_near_mode2_pick(void) {
+    run_kept(st03__Stg_near_mode2_pick,D_80116F60,D_80116F70,D_80116DAC,0);
 }
 void functest_st04_func_80102E34(void) {
     run_kept(st04__func_80102E34,D_8010C874,D_8010C884,D_8010C6C0,0);

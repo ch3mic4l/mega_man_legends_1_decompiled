@@ -623,7 +623,7 @@ void functest_st12_func_801019EC(void);
 void functest_shl_05_Shl05_initialize_shot(void);
 void functest_shl_0d_func_800D8D08(void);
 void functest_shl_0d_Shl_initialize_segmented_beam(void);
-void functest_st03_func_8010885C(void);
+void functest_st03_Stg_near_mode2_pick(void);
 void functest_st04_func_80102E34(void);
 void functest_st05_func_8010E0D8(void);
 void functest_st06_func_8010A020(void);
