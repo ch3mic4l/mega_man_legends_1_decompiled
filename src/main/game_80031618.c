@@ -214,14 +214,15 @@ void func_800319F4(u8 *rec) {
     *rec = 0;
 }
 
-/* The same for the 0x50-byte pool at D_800BF118 with the masks D_80098A4C and D_800989CC. */
+/* Marks a 0x50-byte slot from D_800BF118 to be freed at the next pool sweep.
+ * The pending word D_80098A4C is masked by the in-use word D_800989CC, and the slot's first byte is cleared. */
 void func_80031A4C(u8 *rec) {
     extern u32 D_80098A4C, D_800989CC;
-    u32 bits;
+    u32 pending_bits;
 
-    bits = D_80098A4C | ((1U << 31) >> ((u32)(rec - D_800BF118) / 80));
-    D_80098A4C = bits;
-    D_80098A4C = bits & D_800989CC;
+    pending_bits = D_80098A4C | ((1U << 31) >> ((u32)(rec - D_800BF118) / 80));
+    D_80098A4C = pending_bits;
+    D_80098A4C = pending_bits & D_800989CC;
     *rec = 0;
 }
 

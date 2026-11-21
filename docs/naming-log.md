@@ -7528,3 +7528,7 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `func_800318D8` → `Pool_defer_class60_free` (proposed). Adds the slot from D_8009CF88 (stride 0x10C) to the pending-free bits, masked by the occupied slots, and clears the first byte. The main object release step and overlay callers use the 32-slot class 0x60 pool. Its existing fixture enumerates all 32 slots. The callers span main and stage lanes.
 - `func_80031930` → `Pool_defer_child_effect_free` (proposed). Adds the slot from D_800BFB20 (stride 0x10C) to the pending-free bits, masked by the occupied slots, and clears the first byte. The main object release step and effect callers release slots from the 16-slot child-effect pool. Its existing fixture checks the pending word and record byte. The callers span main and stage lanes.
 - `func_800319F4` → `Pool_defer_classC0_free` (proposed). Adds the slot from D_800A2D08 (stride 0x24) to the pending-free bits, masked by the occupied slots, and clears the first byte. The main object release step releases class 0xC0 records. Its existing fixture checks the pending word and the active byte. The callers span main and stage lanes.
+
+### `game_80031618.c`
+
+- `func_80031A4C` → `Pool_defer_classE0_free` (proposed). Records the slot's bit in the pending word for the class 0xE0 pool at D_800BF118, masks it by in-use bits and clears the active byte. func_8002EE90 and stage overlays share the entry. The existing native fixture covers every slot.
