@@ -126,7 +126,7 @@ static void run_case(u32 in_use, u32 tag) {
         memset(s + 4, 0, 4);
         memset(s + 0xC, 0, 4);
         memset(s + 8, 0, 4);
-        s[6] = 3;
+        s[6] = 3; /* PS1-layout */
     }
 
     /* the asm model on its own copy gives the same image and slot */
