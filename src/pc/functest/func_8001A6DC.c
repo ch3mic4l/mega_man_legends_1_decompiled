@@ -1,5 +1,5 @@
 /* Equivalence test of the FUNCTIONAL `func_8001A6DC` (src/main/game_80017618.c): linear interpolation between func_8001A63C(arg0) and
- * func_8001A63C(arg0 + 1), `arg1` out of 128 (func_8001A63C is C in both builds: the pitch ratio 2^(n/12) in 16.16 from two 12-entry tables).
+ * func_8001A63C(arg0 + 1), `arg1` out of 128 (func_8001A63C is C in both builds: the pitch ratio 2^(n/12) with 12 fractional bits, from two 12-entry tables of 16.16 factors).
  * The expectation comes from the original asm of both functions, read instruction by instruction (func_8001A6DC.s, func_8001A63C.s):
  *
  *   func_8001A63C(n): the start value is 0x1000. A negative n takes the negative branch (a signed branch on the sign): n is negated, otherwise it is
