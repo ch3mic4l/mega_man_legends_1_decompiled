@@ -37,7 +37,7 @@ record-relative load while retaining the tail address for its final store.
 This differs from the logged single-use form in `hard-m7-stagerule1.md`.
 
 All four free copies are 364 B and MATCH after a fresh normal link:
-`st05:Stg_near_mode2_pick`, `st08:func_8010386C`, `st0f:func_80101C4C`, and
+`st05:Stg_near_mode2_pick`, `st08:Stg_near_mode2_pick`, `st0f:func_80101C4C`, and
 `st1c:func_801010C0`. The st0f/st1c direct-field FUNCTIONAL forms received the
 same typed two-field view. The remaining fourteen copies are busy and were
 not edited (ownership rechecked against all five lane branches):

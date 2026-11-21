@@ -114,3 +114,4 @@ Stg_near_mode2_walk = 0x801039D8; // type:func
 Stg_near_mode2_turn_around = 0x80103D04; // type:func
 Stg_near_mode2_blocked_wait = 0x80103DAC; // type:func
 Stg_leash_obj_release = 0x80107EA8; // type:func
+Stg_near_mode2_pick = 0x8010386C; // type:func
