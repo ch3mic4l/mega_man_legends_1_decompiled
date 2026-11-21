@@ -642,76 +642,75 @@ extern s16 D_80130A3C[];
 void func_80107CEC(void);
 u8 *func_80031418(void);
 
-/* A title controller handler, a state machine on c->state: 0 starts the scene (flag 0x59 set: straight to 5, flag 9 set: to 3), 1 and 2 wait for the
- * flags 0x611 and 0x620, 3 applies a flag row, 4 waits for 0x660, 5 ends it (state 0xFF). The original has no jump table (cc1 makes
- * one for a six-way switch), only the balanced compare tree 3, 1, <2, 0, 5, <5, so the dispatch is written out with gotos. */
-void func_80106E38(TitleCtl *c) {
-    s32 st = c->state;
-    if (st == 3) {
+/* Advances the Uptown attack scene as its event flags arrive, applies the completion flags and
+ * marks the controller finished. The explicit comparison tree preserves the linked dispatch. */
+void Stg_step_uptown_attack(TitleCtl *ctl) {
+    s32 step = ctl->state;
+    if (step == 3) {
         goto s3;
     }
-    if (st < 4) {
-        if (st == 1) {
+    if (step < 4) {
+        if (step == 1) {
             goto s1;
         }
-        if (st < 2) {
-            if (st == 0) {
+        if (step < 2) {
+            if (step == 0) {
                 goto s0;
             }
             return;
         }
         goto s2;
     }
-    if (st == 5) {
+    if (step == 5) {
         goto s5;
     }
-    if (st < 5) {
+    if (step < 5) {
         goto s4;
     }
     return;
 s0:
     func_8003AC9C(Map_cell_tile(D_80130A3C), 0xB0E00);
     if (Sce_flag_test(0x59) != 0) {
-        c->state = 5;
+        ctl->state = 5;
     } else if (Sce_flag_test(9) != 0) {
-        c->state = 3;
+        ctl->state = 3;
     } else {
         func_8001DDE4(0xE);
         func_8001E4C4((u8 *)&D_801309B4, (u8 *)&D_80130A2C);
         SCENE_STATE_BYTE = 1;
         func_80107CEC();
-        c->state++;
+        ctl->state++;
     }
     return;
 s1:
     if (Sce_flag_test(0x611) != 0) {
         func_8001DDE4(0xE);
         SCENE_STATE_BYTE = 2;
-        c->state++;
+        ctl->state++;
     }
     return;
 s2:
     if (Sce_flag_test(0x620) != 0) {
         func_8001DA8C(0x621);
         func_8001DDE4(6);
-        c->state++;
+        ctl->state++;
     }
     return;
 s3:
     func_8001E4C4((u8 *)&D_801309B4, (u8 *)&D_80130A2C);
-    c->state++;
+    ctl->state++;
     return;
 s4:
     if (Sce_flag_test(0x660) != 0) {
         func_8001DA8C(0x59);
         func_8001DDE4(7);
-        c->state++;
+        ctl->state++;
     }
     return;
 s5:
     func_80105C18(6);
     func_8001E4C4((u8 *)&D_801309B4, (u8 *)&D_80130A34);
-    c->state = 0xFF;
+    ctl->state = 0xFF;
 }
 
 /* When f04 == 0: func_80105C18(7), f04 = 0xFF. */
