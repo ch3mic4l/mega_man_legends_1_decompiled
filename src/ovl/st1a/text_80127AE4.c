@@ -266,15 +266,15 @@ void func_8012800C(StgRec *record) {
  * word at +0x44 of rec = the address of the new record. */
 void func_8012806C(StgRec *rec) {
     StgRec *new_rec;
-    u16 z;
+    u32 z;
 
     new_rec = (StgRec *)Pool_take_classE0_object();
     if (new_rec != NULL) {
         ((ObjHdr *)new_rec)->flag = 1;
         ((ObjHdr *)new_rec)->kind = 0x37;
         new_rec->f03 = 1;
-        new_rec->f38.x = (s16)((u16)rec->f38.x + 0x400);
-        new_rec->f38.y = (u16)rec->f38.y;
+        new_rec->f38.x = (u16)rec->f38.x + 0x400;
+        new_rec->f38.y = rec->f38.y;
         z = (u16)rec->f38.z;
         *(u32 *)((u8 *)new_rec + 0x44) = PS1_A(rec); /* PS1-layout: a word over f44 and f46 */
         new_rec->f38.z = z;
@@ -287,15 +287,15 @@ void func_8012806C(StgRec *rec) {
  * of rec = the address of the new record. */
 void func_801280DC(StgRec *rec) {
     StgRec *new_rec;
-    u16 z;
+    u32 z;
 
     new_rec = (StgRec *)Pool_take_classE0_object();
     if (new_rec != NULL) {
         ((ObjHdr *)new_rec)->flag = 1;
         ((ObjHdr *)new_rec)->kind = 0x37;
         new_rec->f03 = 3;
-        new_rec->f38.x = (u16)rec->f38.x;
-        new_rec->f38.y = (u16)rec->f38.y;
+        new_rec->f38.x = rec->f38.x;
+        new_rec->f38.y = rec->f38.y;
         z = (u16)rec->f38.z;
         *(u32 *)((u8 *)new_rec + 0x44) = PS1_A(rec); /* PS1-layout: a word over f44 and f46 */
         new_rec->f38.z = z;
