@@ -858,7 +858,7 @@ void func_80118FF4(StgRec *rec) {
     func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, a->entry)->sub1C)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0xA0, 1);
 }
 
-/* The animation slot as func_8011917C uses it (PS1-layout): the state counter at +0xB, the phase at +0xC and the three image sets at +0x18. */
+/* The animation slot as St00_palette_anim_step uses it (PS1-layout): the state counter at +0xB, the phase at +0xC and the three image sets at +0x18. */
 typedef struct {
     u8 pad0[0xB];
     u8 count; /* 0x0B */
@@ -891,7 +891,7 @@ void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
  * image sources from D_80122640, and updates every entry of the four lists in D_8011CE88 through
  * func_8002DD1C / func_8002DE04, compensating when the phase wraps. */
 #ifdef NON_MATCHING
-void func_8011917C(StgRec *rec) {
+void St00_palette_anim_step(StgRec *rec) {
     StgPalAnim *a = (StgPalAnim *)rec; /* PS1-layout */
     s32 list[4];
     union {
@@ -942,7 +942,7 @@ void func_8011917C(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80118B1C", func_8011917C);
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80118B1C", St00_palette_anim_step);
 #endif
 
 /* An animation pool slot's handler (D_8011A644[3], slot 0x68, 0x24-byte slots: main calls it through ObjCall): run the handler the byte

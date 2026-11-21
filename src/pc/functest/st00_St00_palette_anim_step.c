@@ -1,6 +1,6 @@
 /* DATA-OK: test file, not game data (record offsets and synthetic values only). */
-/* Equivalence test of the FUNCTIONAL `func_8011917C` of the st00 overlay (src/ovl/st00/text_80118B1C.c; the C symbol of the PC build is st00__func_8011917C): the palette/animation
- * step of an object. The expectation comes from the original asm (func_8011917C.s of the matching build's split), written as `model()` over an image of ps1ram, independent of the C:
+/* Equivalence test of the FUNCTIONAL `St00_palette_anim_step` of the st00 overlay (src/ovl/st00/text_80118B1C.c; the C symbol of the PC build is st00__St00_palette_anim_step): the palette/animation
+ * step of an object. The expectation comes from the original asm (St00_palette_anim_step.s of the matching build's split), written as `model()` over an image of ps1ram, independent of the C:
  *   word +0x0C += 0x1000; when it is then above 0x3FFFF it loses 0x40000 and `wrapped` is set; add := (word +0x0C >> 12) & 0x3F; byte +0x0B := the byte + 1, or 0 when that is 16 or more;
  *   for k = 0..2: the set record at the word +0x18 + 4k has the source record at its word +0x18, whose word +8 (masked to 24 bits) addresses eight destination words; destination word i := the
  *   word (k * 16 + i) of the palette D_80122640 + (add | add << 16);
@@ -19,7 +19,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void st00__func_8011917C(StgRec *rec);
+void st00__St00_palette_anim_step(StgRec *rec);
 
 #define ANIM 0x00170000u
 #define SETS 0x00171000u /* three set records, 0x40 apart */
@@ -174,7 +174,7 @@ static void run_case(u32 phase, u32 cnt) {
     memcpy(init_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(init_scr, g_scratch, PS1_SCRATCH_SIZE);
 
-    st00__func_8011917C((StgRec *)(ps1ram + ANIM));
+    st00__St00_palette_anim_step((StgRec *)(ps1ram + ANIM));
     memcpy(c_ram, ps1ram, PS1_RAM_SIZE);
     FT_CHECK(memcmp(g_scratch, init_scr, PS1_SCRATCH_SIZE) == 0);
 
@@ -193,7 +193,7 @@ static void run_case(u32 phase, u32 cnt) {
     ncases++;
 }
 
-void functest_st00_func_8011917C(void) {
+void functest_st00_St00_palette_anim_step(void) {
     static const u32 PH[] = {0, 0x1000, 0x3D000, 0x3E000, 0x3EFFF, 0x3F000, 0x3FFFF, 0x40000, 0x7F000, 0x3E800};
     static const u8 CN[] = {0, 1, 14, 15, 16, 17, 255};
     unsigned i, j, k;
@@ -214,14 +214,14 @@ void functest_st00_func_8011917C(void) {
     for (k = 0; k < 300; k++) {
         run_case(rng() & 0x7FFFFu, rng() & 0xFF);
     }
-    printf("func_8011917C: %d cases; flawed models rejected:", ncases);
+    printf("St00_palette_anim_step: %d cases; flawed models rejected:", ncases);
     for (i = 0; i < F_NFLAW; i++) {
         printf(" %u", rejected[i]);
     }
     printf("\n");
     for (i = 0; i < F_NFLAW; i++) {
         if (rejected[i] == 0) {
-            fprintf(stderr, "func_8011917C: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
+            fprintf(stderr, "St00_palette_anim_step: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
         }
         FT_CHECK(rejected[i] > 0);
     }

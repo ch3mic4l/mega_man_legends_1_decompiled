@@ -14,8 +14,8 @@ rules:
   addr:
     src/main/game_80031618.c: {"0x80000000": 1}
     src/pc/functest/func_80062118.c: {"0x80000000": 1, "0x80140028": 1, "0x80140050": 1, "0x8014008C": 1}  # the test's literal scene values (a pointer-sized constant, the two record addresses it expects)
-    src/pc/functest/st00_func_801129D4.c: {"0x801129D4": 1}  # the test: its RNG seed (the function address) and the kernel-segment address bits of the pointers it builds in ps1ram
-    src/pc/functest/st00_func_8011917C.c: {"0x8011917C": 1}  # the test: its RNG seed (the function address) and the kernel-segment address bits of the pointers it builds in ps1ram
+    src/pc/functest/st00_Stg_scaling_object_init.c: {"0x801129D4": 1}  # the test: its RNG seed (the function address) and the kernel-segment address bits of the pointers it builds in ps1ram
+    src/pc/functest/st00_St00_palette_anim_step.c: {"0x8011917C": 1}  # the test: its RNG seed (the function address) and the kernel-segment address bits of the pointers it builds in ps1ram
     src/pc/functest/st02_Stg_scene_phase_step.c: {"0x80000000": 2, "0x80100524": 1}  # the test: its RNG seed (the function address) and the kernel-segment address bits of the pointers it builds in ps1ram
     src/pc/functest/st02_func_80100694.c: {"0x80000000": 4}  # the test: its RNG seed (the function address) and the kernel-segment address bits of the pointers it builds in ps1ram
     src/pc/functest/st02_func_80100F88.c: {"0x80000000": 1, "0x80100F88": 1}  # the test: its RNG seed (the function address) and the kernel-segment address bits of the pointers it builds in ps1ram
@@ -40,7 +40,7 @@ rules:
     src/ovl/st19/text.c: {"0xFFFFFF": 2}  # func_80106CF4: the damage taken this frame (low 24 bits of the word at +0x314 and of each row timer), not an OT link
     src/pc/functest/Model_block_draw.c: {"0xFFFFFF": 5}  # the test: the 24-bit primitive address of a link word and the colour mask, the model of the asm's own link
     src/pc/functest/func_80062118.c: {"0xFF000000": 2}  # the test model: the top byte of the words it masks (the asm's own masks), the model of the asm's link-word handling
-    src/pc/functest/st00_func_8011917C.c: {"0xFF000000": 3, "0xFFFFFF": 2}  # the test model: the 24-bit address / tag masks of the primitive link words the asm handles
+    src/pc/functest/st00_St00_palette_anim_step.c: {"0xFF000000": 3, "0xFFFFFF": 2}  # the test model: the 24-bit address / tag masks of the primitive link words the asm handles
     src/pc/functest/st02_func_8010469C.c: {"0xFF000000": 2, "0xFFFFFF": 3}  # the test model: the 24-bit address / tag masks of the primitive link words the asm handles
     src/pc/functest/st05_func_8011DA0C.c: {"0xFFFFFF": 1}  # the same damage mask in the test
   extern-ptr: {}

@@ -14,3 +14,5 @@ Stg_watch_update = 0x80111810; // type:func
 Stg_interactive_object_state = 0x80106B10; // type:func
 Stg_step_sequences_ab = 0x8010C6B8; // type:func
 Stg_slot_hit_reaction = 0x80105DEC; // type:func
+Stg_scaling_object_init = 0x801129D4; // type:func
+St00_palette_anim_step = 0x8011917C; // type:func

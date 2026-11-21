@@ -1054,15 +1054,15 @@ void func_80112968(StgRec *door) {
     door->f08 = 0;
 }
 
-void func_801129D4(StgRec *);
+void Stg_scaling_object_init(StgRec *);
 void func_80112B28(StgRec *);
 
-/* An object-loop handler (D_8011A6CC[2], slot 0x6C): main calls it through ObjCall, the slot is viewed as a StgRec: the object that scales a model about the Y axis; state 0 is the init (func_801129D4), later passes run func_80112B28. */
+/* An object-loop handler (D_8011A6CC[2], slot 0x6C): main calls it through ObjCall, the slot is viewed as a StgRec: the object that scales a model about the Y axis; state 0 is the init (Stg_scaling_object_init), later passes run func_80112B28. */
 void func_80112994(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
         func_80112B28((StgRec *)h);
     } else {
-        func_801129D4((StgRec *)h);
+        Stg_scaling_object_init((StgRec *)h);
     }
 }
 
@@ -1072,7 +1072,7 @@ extern u16 D_8011C940[], D_8011C942[], D_8011C944[];
  * D_8011C940 (three halfwords per key), scale kind 100 (f0D, in percent), colour word 0x2C808080 at +0x40, pos.z = 0x1000 with pos.w = 0 (one word store on the
  * PS1, PS1_SET_HALF_PAIR), f20 and f28 = 0x1000, f1C, f24 and f2C..f34 cleared, f08 + 1. */
 #ifdef NON_MATCHING
-void func_801129D4(StgRec *obj) {
+void Stg_scaling_object_init(StgRec *obj) {
     obj->f00 |= 6;
     func_8002F9C4((u8 *)obj, &obj->f03);
     obj->f38.x = D_8011C940[obj->f03 * 3];
@@ -1091,7 +1091,7 @@ void func_801129D4(StgRec *obj) {
     obj->f08 += 1;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801129D4);
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", Stg_scaling_object_init);
 #endif
 
 /* Entry 0 of D_8011C94C (the sub-state table of the scaling object, indexed by f09): the object takes the sub-state its controller left in f0C. */
