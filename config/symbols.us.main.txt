@@ -422,3 +422,7 @@ Game_update_play_time = 0x80016BC0; // type:func
 Game_check_soft_reset = 0x80016BF4; // type:func
 Start_buster_bars_add_equipped = 0x80061640; // type:func
 Start_buster_bars_add_preview = 0x80061740; // type:func
+Buster_sort_parts_by_stat1 = 0x80060F84; // type:func
+Buster_sort_parts_by_stat2 = 0x80061064; // type:func
+Buster_sort_parts_by_stat3 = 0x80061144; // type:func
+Buster_sort_parts_by_stat4 = 0x80061224; // type:func

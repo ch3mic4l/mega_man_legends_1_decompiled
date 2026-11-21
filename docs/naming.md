@@ -592,6 +592,10 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x80060F84` | `Buster_sort_parts_by_stat1` (was `func_80060F84`) | func | Moji_cmd_97_choice_select, command 0xEA and cursor 1. Sorts player +0x454 descending by signed row byte +4 in D_8008FE60, the same column used by the buster bars. |
+| `0x80061064` | `Buster_sort_parts_by_stat2` (was `func_80061064`) | func | Moji_cmd_97_choice_select, command 0xEA and cursor 2. Sorts player +0x454 descending by signed row byte +5 in D_8008FE60, the same column used by the buster bars. |
+| `0x80061144` | `Buster_sort_parts_by_stat3` (was `func_80061144`) | func | Moji_cmd_97_choice_select, command 0xEA and cursor 3. Sorts player +0x454 descending by signed row byte +6 in D_8008FE60, the same column used by the buster bars. |
+| `0x80061224` | `Buster_sort_parts_by_stat4` (was `func_80061224`) | func | Moji_cmd_97_choice_select, command 0xEA and cursor 4. Sorts player +0x454 descending by signed row byte +7 in D_8008FE60, the same column used by the buster bars. |
 | `0x80061640` | `Start_buster_bars_add_equipped` (was `func_80061640`) | func | Start_buster_bars_sum passes the equipped part from player record +0x450. Adds that row’s four stat bytes to the current bar targets. |
 | `0x80061740` | `Start_buster_bars_add_preview` (was `func_80061740`) | func | Start_buster_bars_sum passes the equipped or highlighted part depending on window and pad state. Adds the row’s stat bytes to the alternate targets used by Start_buster_bars_blend. |
 | `0x80015634` | `Game_init_state` (was `func_80015634`) | func | Slot 0 of D_80082114. Chooses new-game initialization or saved-work restore, prepares system state and advances to slot 1. |

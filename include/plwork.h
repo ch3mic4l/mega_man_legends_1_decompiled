@@ -115,7 +115,7 @@ typedef struct {
     u8 f44E;        /* 0x44E */
     s8 f44F;        /* 0x44F, signed (read with lb) */
     u8 pad450[0x4];
-    u8 f454[0x20];  /* 0x454, 32 bytes: the player's list (sorted by func_80061224), copied by the save image */
+    u8 f454[0x20];  /* 0x454, 32 bytes: the player's list (sorted by Buster_sort_parts_by_stat4), copied by the save image */
     u8 f474[0x80];  /* 0x474 */
     PlTail f4F4;    /* 0x4F4, the last 0x100 bytes: the per-player words, the four stat bytes and the rest (copied whole by the save image) */
 } PL_WORK;

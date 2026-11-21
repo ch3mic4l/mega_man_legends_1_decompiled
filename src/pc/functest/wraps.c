@@ -302,10 +302,10 @@ void __wrap_func_80030968(u8 *obj, PL_WORK *pl, s32 speed, s32 cap, s32 gravity)
     else __real_func_80030968(obj, pl, speed, cap, gravity);
 }
 _Static_assert(FT_SAME_TYPE(__wrap_func_80030968, func_80030968), "aim wrapper signature");
-FtPlSort *ft_hook_func_80061224;
-FtPlSort *ft_hook_func_80060F84;
-FtPlSort *ft_hook_func_80061064;
-FtPlSort *ft_hook_func_80061144;
+FtPlSort *ft_hook_Buster_sort_parts_by_stat4;
+FtPlSort *ft_hook_Buster_sort_parts_by_stat1;
+FtPlSort *ft_hook_Buster_sort_parts_by_stat2;
+FtPlSort *ft_hook_Buster_sort_parts_by_stat3;
 
 void __real_func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 void __real_func_8002FFC4(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c);
@@ -472,47 +472,47 @@ void func_8002C0C4(u32 list, s32 w30, s32 w2C, s32 flags) {
     }
 }
 
-/* func_80061224 is C since m7-userpath58 (it was an asm stub); func_80060F84, func_80061064 and func_80061144 are C since m7-userpath59 (the same): Moji_cmd_97_choice_select's test replaces it by a stand-in in its child processes (a hook of its own, NULL in every other test) */
-void __real_func_80061224(u8 *p);
-void __wrap_func_80061224(u8 *p) {
-    if (ft_hook_func_80061224 != NULL) {
-        ft_hook_func_80061224(p);
+/* Buster_sort_parts_by_stat4 is C since m7-userpath58 (it was an asm stub); Buster_sort_parts_by_stat1, Buster_sort_parts_by_stat2 and Buster_sort_parts_by_stat3 are C since m7-userpath59 (the same): Moji_cmd_97_choice_select's test replaces it by a stand-in in its child processes (a hook of its own, NULL in every other test) */
+void __real_Buster_sort_parts_by_stat4(u8 *p);
+void __wrap_Buster_sort_parts_by_stat4(u8 *p) {
+    if (ft_hook_Buster_sort_parts_by_stat4 != NULL) {
+        ft_hook_Buster_sort_parts_by_stat4(p);
     } else {
-        __real_func_80061224(p);
+        __real_Buster_sort_parts_by_stat4(p);
     }
 }
-_Static_assert(FT_SAME_TYPE(__real_func_80061224, func_80061224), "__real_func_80061224 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_80061224, func_80061224), "__wrap_func_80061224 vs its declaration");
-void __real_func_80060F84(u8 *p);
-void __wrap_func_80060F84(u8 *p) {
-    if (ft_hook_func_80060F84 != NULL) {
-        ft_hook_func_80060F84(p);
+_Static_assert(FT_SAME_TYPE(__real_Buster_sort_parts_by_stat4, Buster_sort_parts_by_stat4), "__real_Buster_sort_parts_by_stat4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Buster_sort_parts_by_stat4, Buster_sort_parts_by_stat4), "__wrap_Buster_sort_parts_by_stat4 vs its declaration");
+void __real_Buster_sort_parts_by_stat1(u8 *p);
+void __wrap_Buster_sort_parts_by_stat1(u8 *p) {
+    if (ft_hook_Buster_sort_parts_by_stat1 != NULL) {
+        ft_hook_Buster_sort_parts_by_stat1(p);
     } else {
-        __real_func_80060F84(p);
+        __real_Buster_sort_parts_by_stat1(p);
     }
 }
-_Static_assert(FT_SAME_TYPE(__real_func_80060F84, func_80060F84), "__real_func_80060F84 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_80060F84, func_80060F84), "__wrap_func_80060F84 vs its declaration");
-void __real_func_80061064(u8 *p);
-void __wrap_func_80061064(u8 *p) {
-    if (ft_hook_func_80061064 != NULL) {
-        ft_hook_func_80061064(p);
+_Static_assert(FT_SAME_TYPE(__real_Buster_sort_parts_by_stat1, Buster_sort_parts_by_stat1), "__real_Buster_sort_parts_by_stat1 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Buster_sort_parts_by_stat1, Buster_sort_parts_by_stat1), "__wrap_Buster_sort_parts_by_stat1 vs its declaration");
+void __real_Buster_sort_parts_by_stat2(u8 *p);
+void __wrap_Buster_sort_parts_by_stat2(u8 *p) {
+    if (ft_hook_Buster_sort_parts_by_stat2 != NULL) {
+        ft_hook_Buster_sort_parts_by_stat2(p);
     } else {
-        __real_func_80061064(p);
+        __real_Buster_sort_parts_by_stat2(p);
     }
 }
-_Static_assert(FT_SAME_TYPE(__real_func_80061064, func_80061064), "__real_func_80061064 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_80061064, func_80061064), "__wrap_func_80061064 vs its declaration");
-void __real_func_80061144(u8 *p);
-void __wrap_func_80061144(u8 *p) {
-    if (ft_hook_func_80061144 != NULL) {
-        ft_hook_func_80061144(p);
+_Static_assert(FT_SAME_TYPE(__real_Buster_sort_parts_by_stat2, Buster_sort_parts_by_stat2), "__real_Buster_sort_parts_by_stat2 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Buster_sort_parts_by_stat2, Buster_sort_parts_by_stat2), "__wrap_Buster_sort_parts_by_stat2 vs its declaration");
+void __real_Buster_sort_parts_by_stat3(u8 *p);
+void __wrap_Buster_sort_parts_by_stat3(u8 *p) {
+    if (ft_hook_Buster_sort_parts_by_stat3 != NULL) {
+        ft_hook_Buster_sort_parts_by_stat3(p);
     } else {
-        __real_func_80061144(p);
+        __real_Buster_sort_parts_by_stat3(p);
     }
 }
-_Static_assert(FT_SAME_TYPE(__real_func_80061144, func_80061144), "__real_func_80061144 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_80061144, func_80061144), "__wrap_func_80061144 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Buster_sort_parts_by_stat3, Buster_sort_parts_by_stat3), "__real_Buster_sort_parts_by_stat3 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Buster_sort_parts_by_stat3, Buster_sort_parts_by_stat3), "__wrap_Buster_sort_parts_by_stat3 vs its declaration");
 
 u8 *__wrap_func_80031518(void) {
     return ft_hook_func_80031518 != NULL ? ft_hook_func_80031518() : __real_func_80031518();

@@ -5417,7 +5417,7 @@ extern u8 D_800988F4;
  * bit 0x1000 (with window flag 0x8000) or the start bit 0x8 (with the game state byte D_800C1B10 = 4) chooses the last entry (sound 0x83), a
  * choice otherwise plays sound 0x82; no such press returns 0, as does window flag 0x4000 with the cursor off the last entry and no triangle.
  * A choice puts the cursor (for 0xE8, its byte in D_800BE2F8) in D_80098A58's low byte with bit 30; for 0xEA the cursors 1..4 call
- * func_80060F84/80061064/80061144/80061224 and return 0. Otherwise it remembers the cursor (in the slots the list flags name), writes 0xED at
+ * Buster_sort_parts_by_stat1/80061064/80061144/80061224 and return 0. Otherwise it remembers the cursor (in the slots the list flags name), writes 0xED at
  * +0x74's address, sets the parse position to the entry's target script (an offset through the table at +0x44, else the D_8008CACC entry;
  * past the list when the target byte is 0xFF) and returns 1. Equivalence test (kept from the FUNCTIONAL stage):
  * src/pc/functest/Moji_cmd_97_choice_select.c. */
@@ -5488,16 +5488,16 @@ s32 Moji_cmd_97_choice_select(MojiSlot *slot) {
     if (script[0] == 0xEA && slot->b71 != 5 && slot->b71 != 0) { /* PS1-layout: the script's opcode byte */
         switch (slot->b71) {
         case 1:
-            func_80060F84(script);
+            Buster_sort_parts_by_stat1(script);
             break;
         case 2:
-            func_80061064(script);
+            Buster_sort_parts_by_stat2(script);
             break;
         case 3:
-            func_80061144(script);
+            Buster_sort_parts_by_stat3(script);
             break;
         case 4:
-            func_80061224(script);
+            Buster_sort_parts_by_stat4(script);
             break;
         }
         goto done;

@@ -1159,96 +1159,101 @@ typedef struct {
     s8 key;
     u8 pad[7];
 } PlOrderRow;
-extern PlOrderRow D_8008FE67[]; /* rows of 8 bytes starting at 0x8008FE60; the symbol sits at the byte +7 of the first row, the key of func_80061224 */
+extern PlOrderRow D_8008FE67[]; /* rows of 8 bytes starting at 0x8008FE60; the symbol sits at the byte +7 of the first row, the key of Buster_sort_parts_by_stat4 */
 
 void Player_order_swap(u8 *base, s32 i, s32 j);
-extern PlOrderRow D_8008FE64[], D_8008FE65[], D_8008FE66[]; /* with D_8008FE67: the bytes +4 to +7 of the 8-byte rows, the keys of func_80060F84, func_80061064, func_80061144 and func_80061224 */
+extern PlOrderRow D_8008FE64[], D_8008FE65[], D_8008FE66[]; /* with D_8008FE67: the bytes +4 to +7 of the 8-byte rows, the keys of Buster_sort_parts_by_stat1, Buster_sort_parts_by_stat2, Buster_sort_parts_by_stat3 and Buster_sort_parts_by_stat4 */
 
-/* The sort of func_80061224 by the signed byte +4 of the rows (D_8008FE64, with the 8-byte stride; the argument is not used, its callers pass the record). */
-void func_80060F84(u8 *unused) {
-    u8 *base = D_800B51B0;
+/* Sorts the 32 buster part slots by stat 1 (signed row byte +4).
+ * Moji_cmd_97_choice_select selects this sort from the buster list.
+ * Higher values come first and empty slots move to the end. */
+void Buster_sort_parts_by_stat1(u8 *unused_script) {
+    u8 *player = D_800B51B0;
     s32 pass;
-    s32 j;
+    s32 slot;
 
     for (pass = 0; pass < 0x1F; pass++) {
-        for (j = 0; j < 0x1F - pass; j++) {
-            u8 *pair = base + j; /* PS1-layout: the list at +0x454 */
-            s32 next = pair[0x455];
-            s32 cur;
+        for (slot = 0; slot < 0x1F - pass; slot++) {
+            u8 *pair = player + slot; /* PS1-layout: the list at +0x454 */
+            s32 next_part = pair[0x455];
+            s32 current_part;
 
-            if (next != 0) {
-                cur = pair[0x454];
-                if (cur == 0 || D_8008FE64[cur - 1].key < D_8008FE64[next - 1].key) {
-                    Player_order_swap(base, j, j + 1);
+            if (next_part != 0) {
+                current_part = pair[0x454];
+                if (current_part == 0 || D_8008FE64[current_part - 1].key < D_8008FE64[next_part - 1].key) {
+                    Player_order_swap(player, slot, slot + 1);
                 }
             }
         }
     }
 }
 
-/* The sort of func_80061224 by the signed byte +5 of the rows (D_8008FE65, with the 8-byte stride; the argument is not used, its callers pass the record). */
-void func_80061064(u8 *unused) {
-    u8 *base = D_800B51B0;
+/* Sorts the 32 buster part slots by stat 2 (signed row byte +5).
+ * Moji_cmd_97_choice_select selects this sort from the buster list.
+ * Higher values come first and empty slots move to the end. */
+void Buster_sort_parts_by_stat2(u8 *unused_script) {
+    u8 *player = D_800B51B0;
     s32 pass;
-    s32 j;
+    s32 slot;
 
     for (pass = 0; pass < 0x1F; pass++) {
-        for (j = 0; j < 0x1F - pass; j++) {
-            u8 *pair = base + j; /* PS1-layout: the list at +0x454 */
-            s32 next = pair[0x455];
-            s32 cur;
+        for (slot = 0; slot < 0x1F - pass; slot++) {
+            u8 *pair = player + slot; /* PS1-layout: the list at +0x454 */
+            s32 next_part = pair[0x455];
+            s32 current_part;
 
-            if (next != 0) {
-                cur = pair[0x454];
-                if (cur == 0 || D_8008FE65[cur - 1].key < D_8008FE65[next - 1].key) {
-                    Player_order_swap(base, j, j + 1);
+            if (next_part != 0) {
+                current_part = pair[0x454];
+                if (current_part == 0 || D_8008FE65[current_part - 1].key < D_8008FE65[next_part - 1].key) {
+                    Player_order_swap(player, slot, slot + 1);
                 }
             }
         }
     }
 }
 
-/* The sort of func_80061224 by the signed byte +6 of the rows (D_8008FE66, with the 8-byte stride; the argument is not used, its callers pass the record). */
-void func_80061144(u8 *unused) {
-    u8 *base = D_800B51B0;
+/* Sorts the 32 buster part slots by stat 3 (signed row byte +6).
+ * Moji_cmd_97_choice_select selects this sort from the buster list.
+ * Higher values come first and empty slots move to the end. */
+void Buster_sort_parts_by_stat3(u8 *unused_script) {
+    u8 *player = D_800B51B0;
     s32 pass;
-    s32 j;
+    s32 slot;
 
     for (pass = 0; pass < 0x1F; pass++) {
-        for (j = 0; j < 0x1F - pass; j++) {
-            u8 *pair = base + j; /* PS1-layout: the list at +0x454 */
-            s32 next = pair[0x455];
-            s32 cur;
+        for (slot = 0; slot < 0x1F - pass; slot++) {
+            u8 *pair = player + slot; /* PS1-layout: the list at +0x454 */
+            s32 next_part = pair[0x455];
+            s32 current_part;
 
-            if (next != 0) {
-                cur = pair[0x454];
-                if (cur == 0 || D_8008FE66[cur - 1].key < D_8008FE66[next - 1].key) {
-                    Player_order_swap(base, j, j + 1);
+            if (next_part != 0) {
+                current_part = pair[0x454];
+                if (current_part == 0 || D_8008FE66[current_part - 1].key < D_8008FE66[next_part - 1].key) {
+                    Player_order_swap(player, slot, slot + 1);
                 }
             }
         }
     }
 }
 
-/* Sorts the 32 list bytes at player record + 0x454 (D_800B51B0; the argument is not used, its callers pass the record) by a bubble sort of 31 passes: a byte moves up
- * (Player_order_swap swaps it with its neighbour) when it is not 0 and the byte before it is 0 or has the smaller key, the key of an entry n being the signed byte +7 of row n - 1 of
- * the 8-byte rows at 0x8008FE60 (the symbol D_8008FE67 is that byte of row 0). So the list ends in descending key order, empty (0) slots last. func_80060F84, func_80061064 and func_80061144
- * sort the same list by the bytes +4, +5 and +6 of the rows. */
-void func_80061224(u8 *unused) {
-    u8 *base = D_800B51B0;
+/* Sorts the 32 buster part slots by stat 4 (signed row byte +7).
+ * Moji_cmd_97_choice_select selects this sort from the buster list.
+ * Higher values come first and empty slots move to the end. */
+void Buster_sort_parts_by_stat4(u8 *unused_script) {
+    u8 *player = D_800B51B0;
     s32 pass;
-    s32 j;
+    s32 slot;
 
     for (pass = 0; pass < 0x1F; pass++) {
-        for (j = 0; j < 0x1F - pass; j++) {
-            u8 *pair = base + j; /* PS1-layout: the list at +0x454 */
-            s32 next = pair[0x455];
-            s32 cur;
+        for (slot = 0; slot < 0x1F - pass; slot++) {
+            u8 *pair = player + slot; /* PS1-layout: the list at +0x454 */
+            s32 next_part = pair[0x455];
+            s32 current_part;
 
-            if (next != 0) {
-                cur = pair[0x454];
-                if (cur == 0 || D_8008FE67[cur - 1].key < D_8008FE67[next - 1].key) {
-                    Player_order_swap(base, j, j + 1);
+            if (next_part != 0) {
+                current_part = pair[0x454];
+                if (current_part == 0 || D_8008FE67[current_part - 1].key < D_8008FE67[next_part - 1].key) {
+                    Player_order_swap(player, slot, slot + 1);
                 }
             }
         }
