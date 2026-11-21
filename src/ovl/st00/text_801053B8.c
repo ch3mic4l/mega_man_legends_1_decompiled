@@ -350,8 +350,10 @@ void func_801053B8(StgRec *rec) {
 
 s32 func_8004B414(u8 *);
 
-/* Switch on state; s is the group at +0x348. 0xFF: returns while Sce_flag_test(the halfword at +0x37C) is 0; else f00 |= 2 and s->flags |= 6, then falls into 0. 0: state = 1, fAC = 4; when s->flags has mask 0x40: f44 = (the halfword at s+2 & 3) << 7, f46 = (1 - (the halfword at s+2 & 0x30)) << 4, f4E = (((the halfword at s+2 >> 3) & 6) + 1) << 4, and clears mask 0x40; otherwise f44 = 0x200, f46 = -0x100, f4E = 0x40 and f56 &= 0xFFF. Then s->f4 = 0x10, s->f6 = 0, the halfword at s+8 = 0, clears masks 0x28 of s->flags, falls into 2. 2: decrements s->f4; below 0 it sets state = 1, f44 = 0x88, f46 = -0xF0, f4E = 0x30; falls into 1. 1: nothing. Other states return. After the switch: func_8002FEA4(rec, f44, f46, 0), f46 += f4E, v = func_8004B414(rec); mask 0xF00 of v sets f44 = 0; mask 0x1000 of v increments s->f6, and on the first hit sets state = 2, fAC = 5, f44 = 0xF0, f46 = 0, f4E = 0, s->f4 = 2, on later hits s->flags |= 9. */
-void func_80105740(StgRec *rec) {
+/* State 4 of the kind actor's f09 table (st00 D_8011BF38; the update calls it each frame). Falls: moves by f44/f46 with the
+ * gravity f4E (a launch from group flag 0x40 or a default drop) until func_8004B414 reports the ground (mask 0x1000); the first
+ * landing bounces once (animation 5), a later one sets group flags 9. Phase 0xFF first waits for the scene flag at +0x37C. */
+void Stg_kind_actor_fall(StgRec *rec) {
     StgTail348 *s = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
     s32 v;
 

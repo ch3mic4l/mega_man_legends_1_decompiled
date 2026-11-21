@@ -1813,33 +1813,35 @@ void func_80109260(StgRec *r) {
     }
 }
 
-/* State 0xFF: waits for Sce_flag_test of the halfword at +0x37C to be nonzero, then f00 |= 2, sub flags |= 6, and runs state 0. State 0: state 1, fAC = 4; with sub flags mask 0x40 set: f44 = (halfword at sub +2 & 3) << 7, f46 = (1 - (that & 0x30)) << 4, f4E = (((that >> 3) & 6) + 1) << 4, flag mask 0x40 cleared; else f44 = 0x200, f46 = -0x100, f4E = 0x40, f56 &= 0xFFF. Then sub f4 = 0x10, f6 = 0, the halfword at sub +8 = 0, sub flags &= 0xFFD7; falls through. State 2: sub f4 counts down; when negative: state 1, f44 = 0x88, f46 = -0xF0, f4E = 0x30. Every state that gets here (0 and 0xFF by falling through, 1 and 2) then does func_8002FEA4 (f44, f46, 0), f46 += f4E, func_8004B414; a hit with mask 0xF00 sets f44 = 0; with mask 0x1000, sub f6 is incremented: at 1, state 2, fAC = 5, f44 = 0xF0, f46 = 0, f4E = 0, f4 = 2; else sub flags |= 9. */
-void func_801095E8(StgRec *r) {
-    StgTail348 *s = (StgTail348 *)((u8 *)r + 0x348); /* PS1-layout */
+/* State 4 of the kind actor's f09 table (st09 D_8011DF94; the update calls it each frame). Falls: moves by f44/f46 with the
+ * gravity f4E (a launch from group flag 0x40 or a default drop) until func_8004B414 reports the ground (mask 0x1000); the first
+ * landing bounces once (animation 5), a later one sets group flags 9. Phase 0xFF first waits for the scene flag at +0x37C. */
+void Stg_kind_actor_fall(StgRec *rec) {
+    StgTail348 *s = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
     s32 v;
 
-    switch (r->state) {
+    switch (rec->state) {
     case 0xFF:
-        if (Sce_flag_test(*(u16 *)((u8 *)r + 0x37C)) == 0) { /* PS1-layout */
+        if (Sce_flag_test(*(u16 *)((u8 *)rec + 0x37C)) == 0) { /* PS1-layout */
             return;
         }
-        r->f00 |= 2;
+        rec->f00 |= 2;
         s->flags |= 6;
         /* fall through */
     case 0:
-        r->state = 1;
-        r->fAC = 4;
+        rec->state = 1;
+        rec->fAC = 4;
         if (s->flags & 0x40) {
-            r->f44 = (*(u16 *)((u8 *)s + 2) & 3) << 7; /* PS1-layout */
+            rec->f44 = (*(u16 *)((u8 *)s + 2) & 3) << 7; /* PS1-layout */
             /* PS1-layout: +0x2 */
-            r->f46 = (s32)((u32)(-(*(u16 *)((u8 *)s + 2) & 0x30) + 1) << 4);
-            r->f4E = (((*(u16 *)((u8 *)s + 2) >> 3) & 6) + 1) << 4;
+            rec->f46 = (s32)((u32)(-(*(u16 *)((u8 *)s + 2) & 0x30) + 1) << 4);
+            rec->f4E = (((*(u16 *)((u8 *)s + 2) >> 3) & 6) + 1) << 4;
             s->flags &= 0xFFBF;
         } else {
-            r->f44 = 0x200;
-            r->f46 = -0x100;
-            r->f4E = 0x40;
-            r->f56 &= 0xFFF;
+            rec->f44 = 0x200;
+            rec->f46 = -0x100;
+            rec->f4E = 0x40;
+            rec->f56 &= 0xFFF;
         }
         s->f4 = 0x10;
         s->f6 = 0;
@@ -1849,10 +1851,10 @@ void func_801095E8(StgRec *r) {
     case 2:
         s->f4 -= 1;
         if (s->f4 < 0) {
-            r->state = 1;
-            r->f44 = 0x88;
-            r->f46 = -0xF0;
-            r->f4E = 0x30;
+            rec->state = 1;
+            rec->f44 = 0x88;
+            rec->f46 = -0xF0;
+            rec->f4E = 0x30;
         }
         /* fall through */
     case 1:
@@ -1860,20 +1862,20 @@ void func_801095E8(StgRec *r) {
     default:
         return;
     }
-    func_8002FEA4((u8 *)r, r->f44, r->f46, 0);
-    r->f46 += r->f4E;
-    v = func_8004B414((u8 *)r);
+    func_8002FEA4((u8 *)rec, rec->f44, rec->f46, 0);
+    rec->f46 += rec->f4E;
+    v = func_8004B414((u8 *)rec);
     if (v & 0xF00) {
-        r->f44 = 0;
+        rec->f44 = 0;
     }
     if (v & 0x1000) {
         s->f6 += 1;
         if (s->f6 == 1) {
-            r->state = 2;
-            r->fAC = 5;
-            r->f44 = 0xF0;
-            r->f46 = 0;
-            r->f4E = 0;
+            rec->state = 2;
+            rec->fAC = 5;
+            rec->f44 = 0xF0;
+            rec->f46 = 0;
+            rec->f4E = 0;
             s->f4 = 2;
         } else {
             s->flags |= 9;

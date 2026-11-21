@@ -93,3 +93,4 @@ Stg_sprite_fx_fade_spread = 0x80118F48; // type:func
 Stg_kind_actor_wait = 0x80104DE8; // type:func
 Stg_kind_actor_wander = 0x80104E64; // type:func
 Stg_kind_actor_chase = 0x801050E8; // type:func
+Stg_kind_actor_fall = 0x80105740; // type:func
