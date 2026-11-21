@@ -153,10 +153,9 @@ void func_8002EE90(s32 a, s32 b);
 void func_8001F158(void);
 extern s16 D_80098A72;
 
-/* Step f06 to hide and position linked objects, wait on counters and D_80098A72,
- * then queue CD requests and return through func_80017C30/func_8001F158.
- * The scene sequence and linked object kinds are not identified. */
-void func_80119474(StgRec *controller) {
+/* Positions and hides linked actors on timed steps of the scene.
+ * Queues the CD requests before returning control to the timeline. */
+void St17_step_timeline_linked_actors_and_cd(StgRec *controller) {
     StgMove *obj;
 
     switch (controller->f06) {
@@ -809,16 +808,15 @@ void func_80039820(void);
 void func_80042314(u8 *);
 extern s8 D_800A395C;
 
-/* Step f05 to queue a CD request, configure the shared stage controller and wait
- * for its completion. Update player fields, set scene flag 0x2A and clear f00.
- * The scene sequence is not identified. */
-void func_8011A574(StgRec *obj) {
+/* Queues a CD request and waits for the shared stage controller.
+ * Updates the player, sets scene flag 0x2A and clears the scene record's active byte. */
+void St17_finish_scene_and_set_flag_2A(StgRec *scene) {
     PL_WORK *pl;
 
-    switch (obj->f05) {
+    switch (scene->f05) {
     case 0:
         Cd_enqueue_2(0, 1, 0);
-        obj->f05 = obj->f05 + 1;
+        scene->f05 = scene->f05 + 1;
         return;
     case 1:
         D_800C356C[0] = 1;
@@ -831,7 +829,7 @@ void func_8011A574(StgRec *obj) {
         D_800C3571[0] = 0xA;
         D_800C356D[0] = 0;
         D_800C3570[0] = 2;
-        obj->f05 = obj->f05 + 1;
+        scene->f05 = scene->f05 + 1;
         return;
     case 2:
         if (D_800C356C[0] == 2) {
@@ -847,7 +845,7 @@ void func_8011A574(StgRec *obj) {
             D_800C356C[0] = D_800C356C[0] + 1;
             func_8001D974();
             func_8001DA8C(0x2A);
-            obj->f00 = 0;
+            scene->f00 = 0;
         }
         return;
     }
