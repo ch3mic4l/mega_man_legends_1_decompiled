@@ -217,3 +217,4 @@ St05_step_scene_entry_player_setup = 0x80102AA8; // type:func
 St05_select_adjacent_route_exit = 0x801160F8; // type:func
 St05_step_flag_waypoint_walk = 0x8010BFF8; // type:func
 St05_step_slot_actor_tumble = 0x801251FC; // type:func
+St05_step_wait_for_actor_response = 0x8011B3FC; // type:func

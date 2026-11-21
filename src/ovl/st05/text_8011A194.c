@@ -1200,10 +1200,9 @@ void func_8011B3CC(StgRec *obj) {
 s32 St05_select_actor_response(StgRec *);
 void func_8011D6F8(StgRec *);
 
-/* A three-state handler (PS1-layout: a halfword counter at +0x444). State 0 counts it down and at 0 or below clears fAC and moves on. State 1 moves on and sets the counter to 0x96 and the
- * halfword +0x448 to 0. State 2 with the flag 0x200 of f440 set steps on when the byte +0x52D is 1 and cancels otherwise; without it, a nonzero St05_select_actor_response(rec) sets the flag 1 of f440,
- * else the counter runs down and at 0 or below cancels. A cancel sets the byte +0x52E to 1 and the flag 1 of f440; a step calls func_8011D6F8(rec). */
-void func_8011B3FC(StgRec *obj) {
+/* Opens a timed window for another actor to respond. Advances with
+ * the chosen response slot, or falls back to slot 1 on cancellation. */
+void St05_step_wait_for_actor_response(StgRec *obj) {
     switch (obj->state) {
     case 0:
         *(u16 *)((u8 *)obj + 0x444) -= 1; /* PS1-layout */
@@ -2359,7 +2358,7 @@ s32 St05_select_actor_response(StgRec *obj) {
     return ret;
 }
 
-/* Picks the next state of the object (func_8011B3FC calls it at the end of its state 2): with the row
+/* Picks the next state of the object (St05_step_wait_for_actor_response calls it at the end of its state 2): with the row
  * ((word at +0x520 << 6) >> 16, a signed 16-bit field) at 6 or more the state f09 becomes 1. Otherwise the halfword +0xA is cleared and f09 is the byte of the 6 x 4 table D_80131A34
  * at [row][halfword +0x442 & 3]; unless that is 9, and func_8011D0E8(obj, 9, 0) does not return bit 2, the object turns to the player: the position (+0x14) is copied to +0x4F8, the 8-byte
  * entry D_80131A14[byte +0x52E] to +0x500, the bearing of +0x500 to the player (func_80031198) is stored in the halfword +0x506, the byte +0x528 is cleared, f09 = 5, +0xA is
