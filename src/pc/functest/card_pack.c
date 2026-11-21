@@ -1,14 +1,14 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets, record offsets and values derived by hand from the asm. */
 /* The save-data packer in the end-to-end card check (docs/pc-card.md, "T7: card layer in C", Group B): `Save_image_build` builds the save image in
  * Cd_sector_ring (RING below) from Game_work and Player_work, the title, the display glyphs and six blocks, and the card layer saves it. All five Group B
- * functions are MATCHING (make check proves their code); this test proves what the PC does with them: the real compiled `Save_image_build`, `func_80067D10`,
+ * functions are MATCHING (make check proves their code); this test proves what the PC does with them: the real compiled `Save_image_build`, `Save_encode_title_glyphs`,
  * `func_8003B420`, `func_8003BD0C` and `func_8003BDC0` on `ps1ram`, with the real `func_8003B140` (FUNCTIONAL, its own test) and the real card layer on the card
  * HLE. Parts:
  *
  *   1. `func_8003B420`, `func_8003BD0C`, `func_8003BDC0` against models written from the asm (the walk of the records at RECS in the asm's load order, the
  *      byte, halfword and word loads and the compares), on hand-derived rows and a seeded sweep (random record lists, flag words, halfwords, groups,
  *      stages, lists that fill the table); path counters; whole-RAM comparison (a collateral store shows); flawed-model controls.
- *   2. `func_80067D10` against its model (seven table lookups into seven halfwords) and by construction (the title's other bytes untouched).
+ *   2. `Save_encode_title_glyphs` against its model (seven table lookups into seven halfwords) and by construction (the title's other bytes untouched).
  *   3. The packer: a model of the asm (`model_pack`: 67D10, the header frame, the stage byte, the eight glyphs, B140, three batches of Game_work loads and
  *      stores, the two Player_work batches with the unaligned eight bytes, the seven block copies) against the C on a seeded sweep with the whole `ps1ram`
  *      compared, and an expectation by construction (`build_want`: the image sorted by destination offset from a field table that is not the model's batches,
@@ -34,7 +34,7 @@
 #include "runtime.h"
 
 void Save_image_build(void);
-void func_80067D10(void);
+void Save_encode_title_glyphs(void);
 void func_8003B140(void);
 s32 func_8003B420(s32 arg0);
 void func_8003BD0C(u8 *out, s32 tag);
@@ -402,7 +402,7 @@ static void walks_rows(void) {
     FT_CHECK(rd32(OUT) == 0xDEADBEEFu);
 }
 
-/* ---- part 2: func_80067D10 -------------------------------------------------------------------------------------------------------- */
+/* ---- part 2: Save_encode_title_glyphs -------------------------------------------------------------------------------------------------------- */
 
 static void m_67D10(void) {
     wr16(TITLE + 0x20, rd16(HTAB + 2 + 2 * rd8(IDXB)));
@@ -446,7 +446,7 @@ static unsigned sweep_67D10(unsigned iters) {
         m_67D10();
         memcpy(ram2, ps1ram, PS1_RAM_SIZE);
         memcpy(ps1ram, ram1, PS1_RAM_SIZE);
-        func_80067D10();
+        Save_encode_title_glyphs();
         bad += memcmp(ps1ram, ram2, PS1_RAM_SIZE) != 0;
         if (flaw == 0) {
             /* by construction: the seven halfwords are the table entries of the digits and the index, the title's other bytes are untouched */
@@ -575,7 +575,7 @@ static void snapshot(void) {
     memcpy(s_blk6, at(GW + 0x84), sizeof(s_blk6));
 }
 
-/* the image from the snapshots; func_80067D10's halfwords by construction (the table entry of each digit byte and of the index byte, read from the world) */
+/* the image from the snapshots; Save_encode_title_glyphs's halfwords by construction (the table entry of each digit byte and of the index byte, read from the world) */
 static void build_want(void) {
     const u8 *blk[7] = {s_blk0, s_blk1, s_blk2, s_blk3, s_blk4, s_blk5, s_blk6};
     static const u8 tpos[7] = {0x24, 0x26, 0x2A, 0x2C, 0x30, 0x32, 0x20};

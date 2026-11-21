@@ -117,7 +117,7 @@ void func_800155A4(void) {
 }
 
 void func_8002E7A8(s32);
-void func_800664BC(void);
+void Game_reset_start_work(void);
 void Game_restore_saved_work(void);
 void Player_stage_reset(s32);
 void Sce_flag_init(s32);
@@ -145,7 +145,7 @@ void Game_init_state(GameRec *game) {
     D_800C356C[0] = 0;
     func_8002E7A8(1);
     if (restore_mode == 0) {
-        func_800664BC();
+        Game_reset_start_work();
     } else {
         Game_restore_saved_work();
     }

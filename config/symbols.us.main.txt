@@ -758,3 +758,5 @@ Camera_reset_aim_view = 0x800394AC; // type:func
 Camera_run_queued_command = 0x80039A60; // type:func
 Camera_reset_follow_state = 0x800395E8; // type:func
 Actor_action_choose_after_side_step = 0x8003FFB0; // type:func
+Game_reset_start_work = 0x800664BC; // type:func
+Save_encode_title_glyphs = 0x80067D10; // type:func

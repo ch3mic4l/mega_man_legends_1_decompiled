@@ -1,5 +1,5 @@
-/* Equivalence test of `func_80067D10` (src/main/game_80064060.c, FAKEMATCH(frame-pad)). DATA-OK: synthetic tables and index bytes only.
- * The expectation comes from func_80067D10.s, read instruction by instruction: each index is a `lbu` (0..255, no sign), doubled, and
+/* Equivalence test of `Save_encode_title_glyphs` (src/main/game_80064060.c, FAKEMATCH(frame-pad)). DATA-OK: synthetic tables and index bytes only.
+ * The expectation comes from Save_encode_title_glyphs.s, read instruction by instruction: each index is a `lbu` (0..255, no sign), doubled, and
  * a `lhu` from the halfword table; seven `sh` stores: D_8008FA84 = D_80098126[D_80098A04] (entry n + 1 of D_80098124), then
  * D_8008FA96 / FA94 / FA90 / FA8E / FA8A / FA88 = D_80098124[the bytes D_80098805 / 804 / 803 / 802 / 801 / 800]. The 0x30-byte frame
  * holds nothing. No other byte of either window changes. Random tables and indices (0 and 0xFF forced in some rounds) so a wrong
@@ -11,7 +11,7 @@
 
 #include <string.h>
 
-void func_80067D10(void);
+void Save_encode_title_glyphs(void);
 
 #define TAB 0x00098124u  /* D_80098124; D_80098126 is its entry 1 */
 #define IDX 0x00098800u  /* D_80098800..D_80098805 */
@@ -32,7 +32,7 @@ static u32 rng(void) {
 static u16 tab(u32 n) { u16 v; memcpy(&v, ps1ram + TAB + n * 2u, 2); return v; }
 static void put(u32 addr, u16 v) { memcpy(want_dst + (addr - DST_LO), &v, 2); }
 
-void functest_func_80067D10(void) {
+void functest_Save_encode_title_glyphs(void) {
     static const u32 dst[6] = {0x0008FA96u, 0x0008FA94u, 0x0008FA90u, 0x0008FA8Eu, 0x0008FA8Au, 0x0008FA88u};
     unsigned round, i;
 
@@ -47,7 +47,7 @@ void functest_func_80067D10(void) {
         memcpy(want_dst, ps1ram + DST_LO, DST_LEN);
         put(0x0008FA84u, tab(1u + ps1ram[SEL]));
         for (i = 0; i < 6; i++) put(dst[i], tab(ps1ram[IDX + 5u - i]));
-        func_80067D10();
+        Save_encode_title_glyphs();
         FT_CHECK(memcmp(ps1ram + DST_LO, want_dst, DST_LEN) == 0);
         FT_CHECK(memcmp(ps1ram + SRC_LO, want_src, SRC_LEN) == 0);
     }

@@ -601,12 +601,12 @@ extern u8 D_8008FA64[];  /* the title of the save */
 extern u8 D_80097FD4[];  /* the glyphs of the display digits */
 extern u8 Game_stage[];
 extern u8 D_800B5EB0[];  /* one byte of the save image's source area */
-extern u8 D_800C1B10[]; /* Game_work (func_800664BC views it as a ResetWork) */
+extern u8 D_800C1B10[]; /* Game_work (Game_reset_start_work views it as a ResetWork) */
 extern u8 Sce_flag[], D_800BD3B8[], D_800BC9B8[];
 typedef struct {
     u8 b[8];
 } Raw8;
-void func_80067D10(void);
+void Save_encode_title_glyphs(void);
 void func_8003B140(void);
 void func_800176DC(void *src, void *dst, s32 blocks); /* copies `blocks` 32-byte blocks */
 void func_800176A4(void *src, void *dst, s32 count);  /* copies `count` 16-byte blocks */
@@ -622,9 +622,9 @@ void Save_image_build(void) {
     u8 *player = D_800B51B0;
     u8 *game = D_800C1B10;
     u8 *image = Cd_sector_ring.bytes;
-    s8 glyph; /* asm: `sll v0,a1,24; sra v0,v0,24` narrows the counter (a1/v0) that an addiu steps */
+    s8 glyph; /* asm narrows the stepped counter to a byte (as s32: 19 differing lines, 800 -> 784 B) */
 
-    func_80067D10();
+    Save_encode_title_glyphs();
     Save_header_build(image, D_8008FA64);
     D_800B5EB0[0] = Game_stage[0];
     for (glyph = 0; glyph < 8; glyph++) {
@@ -890,7 +890,7 @@ s32 Save_image_check(void) {
     return ring[0x7BC] != ~ring[0x7BD] + (ring[0x7BE] ^ 0xAAAAAAAA) + (ring[0x7BF] ^ 0x55555555) ? 3 : 0;
 }
 
-/* The part of Game_work (PS1-layout, 0x210 bytes) func_800664BC resets;
+/* The part of Game_work (PS1-layout, 0x210 bytes) Game_reset_start_work resets;
  * the fields are named by offset, their meaning is not known. */
 typedef struct {
     u8 pad00[0xC];
@@ -922,10 +922,11 @@ PS1_LAYOUT(ResetWork, 0x210);
 extern u8 D_800C3558[];      /* a record; byte 0x15 is set (PS1-layout) */
 extern u8 D_800C3570[];      /* the byte at 0x18 of that record */
 
-/* Resets Game_work to its start state (Game_init_state calls it when bit 0 of +0x82 is clear, Game_restore_saved_work otherwise) and sets the mode
- * byte D_800C3570: 0xFF, or 2 outside stage 0 when flag 0x80 is clear; then byte 0x15 of D_800C3558 = 1. `rec` is one local set at the
- * top and used once at the end, with no call between (user 2026-11-02, mainrule1 r1 Q2). */
-void func_800664BC(void) {
+/* Initialize Game_work for the start path in Game_init_state.
+ * The stage and flag 0x80 pick the mode byte. Set the related record's
+ * +0x15 byte last. The local base address is set once, with no call
+ * before its only use (Q2, 2026-11-02). */
+void Game_reset_start_work(void) {
     ResetWork *game = (ResetWork *)D_800C1B10;
     u8 *rec = D_800C3558;
 
@@ -1662,9 +1663,12 @@ extern u8 D_80098800[], D_80098801[], D_80098802[], D_80098803[], D_80098804[], 
 extern u16 D_80098124[], D_80098126[]; /* two names of one halfword table (the second is its entry 1) */
 extern u16 D_8008FA84[], D_8008FA88[], D_8008FA8A[], D_8008FA8E[], D_8008FA90[], D_8008FA94[], D_8008FA96[]; /* seven halfword results; incomplete arrays keep absolute addressing */
 
-/* Looks up seven halfword results in the table D_80098124 (and D_80098126) by the index bytes D_80098800..D_80098805 and the byte D_80098A04, and stores them in D_8008FA84, D_8008FA88, D_8008FA8A, D_8008FA8E, D_8008FA90, D_8008FA94 and D_8008FA96. */
+/* Encode the save slot and six play-time digits into the save title.
+ * The slot uses entry n + 1 of the halfword glyph table. The digits
+ * use their indices directly. Save_image_build copies the result
+ * into the memory-card header. */
 /* FAKEMATCH(frame-pad): the unused pad[8] gives the original's 0x30-byte frame, which holds nothing; no same-file sibling (refused 2026-11-01 / 11-07) */
-void func_80067D10(void) {
+void Save_encode_title_glyphs(void) {
     u8 pad[8]; /* unused: the original's frame is 8 bytes larger */
 
     D_8008FA84[0] = D_80098126[D_80098A04];
