@@ -1629,8 +1629,8 @@ s32 func_8001A0A8(s32 slot_index) {
 }
 
 extern u8 D_80098AFD[]; /* the sequence-state byte of each 8-byte slot: reached through its own symbol */
-extern u8 D_8008241C[]; /* per command: 4-byte record, the kind in the top two bits of the first byte */
-extern u32 D_80082C64[]; /* per kind: PS1 code address of its handler */
+extern u8 Sound_command_records[]; /* per command: 4-byte record, the kind in the top two bits of the first byte */
+extern u32 Sound_command_handlers[]; /* per kind: PS1 code address of its handler */
 typedef void CmdFn(u8 *rec);
 void Sound_mixer_step(void);
 
@@ -1650,7 +1650,7 @@ void func_8001A110(void) {
         command = D_800BE4F8;
         if (PS1_P(u8, D_80098938) != D_800BE4F8) {
             do {
-                PS1_FN(CmdFn, D_80082C64[D_8008241C[*(s16 *)(command + 2) * 4] >> 6])(command);
+                PS1_FN(CmdFn, Sound_command_handlers[Sound_command_records[*(s16 *)(command + 2) * 4] >> 6])(command);
                 command += 0x14;
             } while (command != PS1_P(u8, D_80098938));
         }
@@ -1896,12 +1896,12 @@ s32 Sound_voice_can_start(u8 *cmd, u8 *sreq) {
 
 s32 Sound_voice_can_start(u8 *cmd, u8 *arg0);
 
-/* Sound_command_start_voices: the handler of queued sound commands of kind 2 (entry 2 of D_80082C64, run by the per-frame sound step).
- * Reads the command's table record (D_8008241C[halfword at +2]): bank slot (Sound_find_bank_slot of byte 0, mask 0x3F), tone block (bytes 1..2),
+/* Sound_command_start_voices: the handler of queued sound commands of kind 2 (entry 2 of Sound_command_handlers, run by the per-frame sound step).
+ * Reads the command's table record (Sound_command_records[halfword at +2]): bank slot (Sound_find_bank_slot of byte 0, mask 0x3F), tone block (bytes 1..2),
  * first voice (byte 3, mask 0x1F) and further voices (mask 0x60). Each voice below 24 that Sound_voice_can_start accepts is started by
  * Sound_voice_start on the next 0x20-byte tone record of the bank. */
 void Sound_command_start_voices(u8 *sreq) {
-    u8 *cmd = D_8008241C + *(s16 *)(sreq + 2) * 4; /* PS1-layout */
+    u8 *cmd = Sound_command_records + *(s16 *)(sreq + 2) * 4; /* PS1-layout */
     s32 slot = Sound_find_bank_slot(cmd[0] & 0x3F);
     u8 *tone;
     u16 voice; /* a halfword counter: the asm masks it with andi 0xffff at the 0x18 test */
@@ -1942,7 +1942,7 @@ s16 SsSeqOpen(u32 address, s16 bank);
 void SsSeqPlay(s16 access, s8 mode, s16 repeats);
 void Sound_command_start_sequence(u8 *request) {
     /* PS1-layout: 8-byte command argument: signed id +2, force word +4; 4-byte command: bank +0, sequence +1, slot/priority +2; player slots use MainSeqSlot (8 bytes). */
-    u8 *command = D_8008241C + *(s16 *)(request + 2) * 4;
+    u8 *command = Sound_command_records + *(s16 *)(request + 2) * 4;
     s32 bank = Sound_find_bank_slot(command[0] & 0x3F);
     s32 sequence;
     MainSeqSlot *slot;
@@ -2000,7 +2000,7 @@ extern u8 D_800AD140[];
  * player's priority, then replace its sequence using SsSepOpen and SsSepPlay.
  * If the same command is already playing and carries no argument, reset its fade. */
 void Sound_command_start_sep(u8 *request) {
-    u8 *cmd = D_8008241C + *(s16 *)(request + 2) * 4; /* PS1-layout */
+    u8 *cmd = Sound_command_records + *(s16 *)(request + 2) * 4; /* PS1-layout */
     s32 bank_index;
     s32 sep_index;
     SepSlot *slot;
