@@ -504,8 +504,8 @@ void Stg_step_subgate_flag_transition(StgRec *ctl) {
     }
 }
 
-/* When Sce_flag_test(0x28) != 0: func_8001DDE4(0x18). */
-void func_801010AC(StgRec *rec) {
+/* Requests Sub-Gate transition 0x18 once story flag 0x28 is set. */
+void St0c_step_flag_28_transition(StgRec *rec) {
     if (Sce_flag_test(0x28) != 0) {
         func_8001DDE4(0x18);
     }
