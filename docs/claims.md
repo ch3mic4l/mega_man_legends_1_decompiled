@@ -1224,6 +1224,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stgsingle7 r1: st17/text_8010C36C.c 8011338C and 80113528 spark emitters | in progress |
 | lane4 | m7-stgsingle7 r1: st17/text_80105A0C.c 80105D40 effect row counter | in progress |
 | lane4 | m7-stgsingle7 r1: st17/text_80109334.c func_8010BC84 placement spawn only | in progress |
+| lane4 | m7-stgsingle7 r1: st19/text_80112D00.c func_801140E4 and its declaration in text_801141F4.c | in progress |
 
 ## Coordination point: `game_80037534.c`
 
