@@ -658,8 +658,9 @@ void func_80107640(StgRec *);
 /* Mode handler of an actor with a turning part (mode = f03 & 0xF): turns the heading f56 toward the player
  * (mode 2: by the signed byte f0E) and the part angle sub->f44 after it, with sounds 0xDB / 0xDC while each
  * turns; modes 1 and 2 also move at speed 0xA0 (mode 1 follows the ground; hit mask 0xF00 sets f09 = 4), then
- * call the per-frame step func_80107640. Runs once func_80106E8C's byte 0x332 mask 0x10 is set; the actor is unknown. */
-void func_8010695C(StgRec *actor) {
+ * call the per-frame step func_80107640. Runs once func_80106E8C's byte 0x332 mask 0x10 is set; the actor is unknown.
+ * Slot 1 of the turning actor's two-entry handler table D_8010D680. */
+void Stg_turning_actor_step(StgRec *actor) {
     StgSub2E8 *sub = (StgSub2E8 *)((u8 *)actor + 0x2E8); /* PS1-layout */
     s32 mode = actor->f03 & 0xF;
     s16 turn; /* s16: the asm sign-extends each turn result */
@@ -799,10 +800,10 @@ void func_8010695C(StgRec *actor) {
     }
 }
 
-void func_8010695C(StgRec *);
+void Stg_turning_actor_step(StgRec *);
 
 /* When the halfword f32E is non-zero: func_8001A050(0xDB, &pos) when the byte at 0x333 has both masks 0x18; f56 += func_80031BEC(pos, player pos, f56 & 0xFFF, 0xC) (& 0xFFF); f44 = 0xA0;
- * f32C += func_80031BEC(pos, player pos, (f56 + f32C) & 0xFFF, 0xC) (& 0xFFF); func_8002FEA4(rec, 0xA0, 0, 0); f32E--; when the byte at 0x332 has mask 0x10: f09 = 1 and func_8010695C(rec).
+ * f32C += func_80031BEC(pos, player pos, (f56 + f32C) & 0xFFF, 0xC) (& 0xFFF); func_8002FEA4(rec, 0xA0, 0, 0); f32E--; when the byte at 0x332 has mask 0x10: f09 = 1 and Stg_turning_actor_step(rec).
  * Otherwise: f09 = 0, the byte at 0x330 = 0, func_801068F8(rec). */
 void func_80106E8C(StgRec *rec) {
     SVECTOR *pos;
@@ -826,7 +827,7 @@ void func_80106E8C(StgRec *rec) {
         rec->f32E = rec->f32E - 1;
         if (*((u8 *)rec + 0x332) /* PS1-layout */ & 0x10) {
             rec->f09 = 1;
-            func_8010695C(rec);
+            Stg_turning_actor_step(rec);
         }
     } else {
         rec->f09 = 0;

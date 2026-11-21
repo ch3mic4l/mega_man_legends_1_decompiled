@@ -670,7 +670,7 @@ void functest_st04_Stg_pick_weighted_branch(void);
 void functest_st05_Title_intro_camera_request(void);
 void functest_st05_Stg_run_turn_countdown(void);
 
-void functest_st0a_func_801099DC(void);
+void functest_st0a_Stg_turning_actor_step(void);
 
 void functest_Hud_life_gauge_close(void);
 
