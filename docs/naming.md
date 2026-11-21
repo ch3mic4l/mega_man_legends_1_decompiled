@@ -4424,6 +4424,7 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st14 0x8010A02C` | `Stg_chase_player_timed` (was `func_`) | func | m7-stgname5 r1: behaviour: st14's copy (identical asm, FAKEMATCH, rename only) of `Stg_chase_player_timed`: slot 2 of its mode table, the slot st0e's copy holds, and called at the end of the mode-2 step like st0e's |
 | `st11 0x8010011C` | `Stg_entry_setup` (was `func_`) | func | m7-stgname5 r1: behaviour: st11's copy (identical asm, FAKEMATCH, rename only) of `Stg_entry_setup` (st0a, st17, st1d) |
 | `st08 0x8010F6C4` | `Stg_route_check_separation` (was `func_`) | func | m7-stgname5 r1: behaviour: st08's copy (identical asm, FAKEMATCH, rename only) of `Stg_route_check_separation`, called from the same slot loop as st06's |
+| `st14 0x8010BCD8` | `Stg_ground_check_flags` (was `func_`) | func | m7-stgname5 r1: behaviour: st14's copy (identical asm, FAKEMATCH, rename only) of `Stg_ground_check_flags` (st09, st1a) |
 
 | `main 0x800331A0` | `Actor_bone_pose_build` (was `func_800331A0`) | func | Behaviour in `actor_anim.c`. `Actor_pose_build` passes a bone index, rotation, and position. This routine composes the scratchpad transform and writes the bone matrix and point. |
 | `main 0x80097CFC` | `Actor_pose_scale` (was `D_80097CFC`) | data | `Actor_bone_pose_build` applies the shifted value to all three axes of each stored bone matrix. `Actor_anim_select` and `Actor_pose_build` fixtures seed the same scalar. |
