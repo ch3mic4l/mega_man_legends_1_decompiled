@@ -1413,6 +1413,12 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle9 r1: st0f text_80103F60.c 801047D8, St0f_test_downtown_choice_26 and direct references | in progress |
 | farmhits (lane1) | m7-stgsingle9 r1: st00 text_80111718.c 80115210, St00_step_scene_flag_61B_prompt and direct references | in progress |
 | farmhits (lane1) | m7-stgsingle9 r1: st0b text_80101270.c 80105404, St0b_step_multipart_actor_approach_cues and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st02 text.c 80100C90, St02_step_flight_effect_handoff and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st02 text.c 80101154, St02_step_flight_reset_and_effect_ramp and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st02 text.c 80101240, St02_step_flight_accelerated_effect_ramp and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st0e text_8010148C.c 80108820, St0e_apply_burst_actor_damage and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st0e text_8010148C.c 80108980, St0e_step_cardon_proximity_bursts and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st0e text_8010148C.c 80108D30, St0e_init_cardon_interaction_prompt and direct references | in progress |
 
 ## Coordination point: `game_80037534.c`
 
