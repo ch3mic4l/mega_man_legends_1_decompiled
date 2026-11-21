@@ -1269,24 +1269,28 @@ extern s32 D_800A3970[]; /* extent unknown; incomplete array preserves absolute 
 extern s32 D_800A3974[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800A3978[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Camera setter: copies the 16-byte vector `vec` to D_800A39B0 and stores the three words D_800A3970, D_800A3974, D_800A3978 (val0..val2). */
-void func_80039CA0(s32 *vec, s32 val0, s32 val1, s32 val2) {
-    memcpy(D_800A39B0, vec, 16);
-    D_800A3970[0] = val0;
-    D_800A3974[0] = val1;
-    D_800A3978[0] = val2;
+/* Stage a vector at CameraWork +0x58 and a word at +0x18.
+ * Camera_scene_step adds the last two inputs to yaw and pitch in the
+ * unblended aim path. The roles of the first two inputs are unresolved. */
+void func_80039CA0(s32 *vector, s32 word, s32 yaw_offset, s32 pitch_offset) {
+    memcpy(D_800A39B0, vector, 16);
+    D_800A3970[0] = word;
+    D_800A3974[0] = yaw_offset;
+    D_800A3978[0] = pitch_offset;
 }
 
 extern s32 D_800A3994[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800A3998[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800A399C[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Camera setter: copies the 16-byte vector `vec` to the target triple (D_800A39E0) and stores the three words D_800A3994, D_800A3998, D_800A399C (val0..val2). */
-void func_80039CEC(s32 *vec, s32 val0, s32 val1, s32 val2) {
-    memcpy(&D_800A39C0[0].tx, vec, 16);
-    D_800A3994[0] = val0;
-    D_800A3998[0] = val1;
-    D_800A399C[0] = val2;
+/* Copy the destination vector and set the distance, yaw and pitch used
+ * by Camera_scene_step's move interpolation. The vector copy starts at
+ * CamPos.tx and spans the whole 16-byte destination. */
+void func_80039CEC(s32 *target, s32 distance, s32 yaw, s32 pitch) {
+    memcpy(&D_800A39C0[0].tx, target, 16);
+    D_800A3994[0] = distance;
+    D_800A3998[0] = yaw;
+    D_800A399C[0] = pitch;
 }
 
 /* Adds the displacement at `disp` (three halfwords) to both camera triples: the position D_800A39C0 and the target D_800A39E0 (CamPos). */
@@ -1303,9 +1307,10 @@ extern s8 D_800C4C49[];
 extern s32 D_80098670, D_80098674;
 extern u8 D_800C4C48[];
 
-/* Sets D_80097D2C, clears the byte D_800B55FD and restores the scene bytes that Camera_move_start_scene_hold saved, like
- * Camera_move_end_scene_restore. No caller found in the main EXE or the overlays. */
-void func_80039DE8(void) {
+/* Reset the follow distance to 0x200, clear the player camera flag and
+ * restore the state and transition mode saved by Camera_move_start_scene_hold.
+ * No caller has been identified in the main executable or overlays. */
+void Camera_restore_scene_state(void) {
     D_80097D2C = 0x200;
     D_800B55FD[0] = 0;
     D_800C4C49[0] = (s8)D_80098674;

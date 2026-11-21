@@ -599,6 +599,7 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x80039DE8` | `Camera_restore_scene_state` (was `func_80039DE8`) | func | Restores the two scene bytes saved by Camera_move_start_scene_hold and also resets the same follow distance and player camera flag as Camera_distances_reset. |
 | `main 0x80039BBC` | `Camera_set_follow_pose` (was `func_80039BBC`) | func | Stores the position, distance, yaw and pitch consumed as the current pose by Camera_scene_step. The position starts at CameraWork +0x48. |
 | `main 0x80039C08` | `Camera_set_follow_blend_origin` (was `func_80039C08`) | func | Camera_scene_step uses this pose at CameraWork +0x78 and +0x30 through +0x38 as the origin in the final weighted aim. |
 | `main 0x80039BA4` | `Camera_set_follow_blend_weights` (was `func_80039BA4`) | func | Camera_scene_step reads CameraWork bytes +2 and +3 as the current-pose weight and the amount subtracted from the default total weight of 0x100. |
