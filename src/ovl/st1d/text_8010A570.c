@@ -652,7 +652,7 @@ PS1_LAYOUT(StgTmr, 8);
  * +0x360 record (7, -0x60) and func_800322A8 starts the animation. What the actor is is not decoded. */
 
 #ifdef NON_MATCHING
-void func_8010B988(StgRec *actor) {
+void Stg_init_actor_record(StgRec *actor) {
     StgTmr *tmr;
     u8 *group;
     s32 hit_points;
@@ -694,7 +694,7 @@ void func_8010B988(StgRec *actor) {
     *(s16 *)(group + 0x64) = (actor->f56 + 0x800) & 0xFFF; /* PS1-layout */
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010B988);
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", Stg_init_actor_record);
 #endif
 
 /* Per frame. Sets or clears mask 0x10 of tail f6C from func_8003648C and counts tail f66 down. A
@@ -1343,7 +1343,7 @@ void func_8010CD64(ObjHdr *h) {
 /* FUNCTIONAL: the raw source offset only matches by steering operand order;
  * the typed array-element spelling misses. Keep the equivalence fixture. */
 #ifdef NON_MATCHING
-void func_8010CDE4(u8 *header) {
+void Stg_init_object_with_children(u8 *header) {
     StgRec *parent = (StgRec *)header;
     StgRec *child;
     StgRec *linked;
@@ -1390,7 +1390,7 @@ void func_8010CDE4(u8 *header) {
     parent->f08 = 1;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010CDE4);
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", Stg_init_object_with_children);
 #endif
 
 /* Keeps the objects a record names in step with it. Looks up the owner (id f0C, func_80036294); when it is live (f6E >= 0) it steps the
@@ -1981,7 +1981,7 @@ void func_8010E1DC(StgRec *h) {
  * In every other case it does one turn and move per call. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_8010E278(StgRec *rec) {
+void Stg_chase_player_timed(StgRec *rec) {
     u8 *sub = (u8 *)rec + 0x348; /* PS1-layout */
 
     if (rec->f03 == 2 && (*(u32 *)((u8 *)rec + 0x08) /* PS1-layout */ & 0xFFFF00) == 0x60000) {
@@ -2001,7 +2001,7 @@ void func_8010E278(StgRec *rec) {
     func_8002FEA4((u8 *)rec, (s32)rec->f44, 0, 0);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010E278);
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", Stg_chase_player_timed);
 #endif
 
 extern u32 D_80114E94[];
@@ -2094,13 +2094,13 @@ void func_8010E4E4(StgRec *rec) {
  * 0x40 of fCA; otherwise sets state = 3, f385 = 0x14, fCB = 0, mask 0x80 of fCA and calls
  * func_8010E710; either way returns. Else decrements f1DE; when f80 <= 0x2BF1F (unsigned) sets fAC
  * = 4, f09 = 2, mask 0x02 of fCA, calls func_800322A8, stores byte [0xC] of the D_80098844[f02]
- * record in the halfword at +0xC8 and calls func_8010E838; otherwise calls func_8010E278. */
+ * record in the halfword at +0xC8 and calls func_8010E838; otherwise calls Stg_chase_player_timed. */
 /* If func_80031DCC(+0x1C, f56, 0x400, player fix, player rot.y, 0x400) is 0 or f1DE == 0, then
  * with f03 == 2 and f1DE == 0 sets f09 = 5, state = 0, fAC = 6, calls func_800322A8 and sets mask
  * 0x40 of fCA; otherwise sets state = 3, f385 = 0x14, fCB = 0, mask 0x80 of fCA and calls
  * func_8010E710; either way returns. Else decrements f1DE; when f80 <= 0x2BF1F (unsigned) sets fAC
  * = 4, f09 = 2, mask 0x02 of fCA, calls func_800322A8, stores byte [0xC] of the D_80098844[f02]
- * record in the halfword at +0xC8 and calls func_8010E838; otherwise calls func_8010E278. */
+ * record in the halfword at +0xC8 and calls func_8010E838; otherwise calls Stg_chase_player_timed. */
 void func_8010E5AC(StgRec *rec) {
     /* f1DE is read twice below: cached in a local it gives 26 differing lines */
     if ((func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)&((PL_WORK *)D_800B51B0)->fix, ((PL_WORK *)D_800B51B0)->rot.y, 0x400) == 0) || (rec->f1DE == 0)) {
@@ -2129,7 +2129,7 @@ void func_8010E5AC(StgRec *rec) {
         func_8010E838(rec);
         return;
     }
-    func_8010E278(rec);
+    Stg_chase_player_timed(rec);
 }
 
 /* When mask 0xF00 of fC4 is set, sets f44 = 0x80, state = 5, f09 = 0, f380 = (f56 + 0x800) &
@@ -2177,12 +2177,12 @@ void func_8010E804(StgRec *rec) {
     rec->f44 = 0x80;
 }
 
-/* Fade-in step of a stage object (kind not shown): when fA6 is 0 it sets f382 to 0x20 and calls func_8010E278. While f03 is 2
+/* Fade-in step of a stage object (kind not shown): when fA6 is 0 it sets f382 to 0x20 and calls Stg_chase_player_timed. While f03 is 2
  * it packs the three 5-bit colour channels at +0x64..+0x66 into f15E, raises the third by one per frame with the top bit of
  * f15E set, and at 0x10 clears that bit, fixes the third at 0x10 and raises the first two by 4 until the first reaches 0x10.
  * When fA7 is -1 it ends the fade: for f03 other than 2 it clears bit 1 and sets bit 0x80 of the flag byte at +0xCA, sets f44
  * to 0x80, f09 to 0, writes 0x10 (halfword +0x382) and 0x3C (byte +0x386) and returns; for f03 2 it sets f09 to 8. */
-/* Fade-in step of a stage object (kind not shown): when fA6 is 0 it sets f382 to 0x20 and calls func_8010E278. While f03 is 2
+/* Fade-in step of a stage object (kind not shown): when fA6 is 0 it sets f382 to 0x20 and calls Stg_chase_player_timed. While f03 is 2
  * it packs the three 5-bit colour channels at +0x64..+0x66 into f15E, raises the third by one per frame with the top bit of
  * f15E set, and at 0x10 clears that bit, fixes the third at 0x10 and raises the first two by 4 until the first reaches 0x10.
  * When fA7 is -1 it ends the fade: for f03 other than 2 it clears bit 1 and sets bit 0x80 of the flag byte at +0xCA, sets f44
@@ -2195,7 +2195,7 @@ void func_8010E838(StgRec *obj) {
 
     if (obj->fA6 == 0) {
         obj->f382 = 0x20;
-        func_8010E278(obj);
+        Stg_chase_player_timed(obj);
     }
     if (obj->f03 == 2) {
         /* the three channels are read into u8 locals first (the original loads all three bytes before the masks); with s32 locals the loads are scheduled differently */

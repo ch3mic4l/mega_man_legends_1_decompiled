@@ -2,8 +2,8 @@
 /* Equivalence test of `St17_apply_first_hit` of the st17 overlay (src/ovl/st17/text_80109334.c; the C symbol of the PC build is st17__St17_apply_first_hit). The expectation comes from the original
  * asm, read instruction by instruction: byte +9 of the record is 3: return, nothing touched. Otherwise the eight words of D_80122AC8 at stride 8 (offsets 0, 8, ... 0x38) are masked with 0xFFFFFF in
  * order; the first nonzero one, h, is the hit. No hit: return. A hit: the halfword +0x6E becomes (+0x6E - h) & 0xFFFF; func_8001A008(0xA0, 0, 0); the halfword +0x15E becomes 0x7FFF; if the signed
- * halfword +0x6E is then 0 or less, func_8010B68C(record) is called (C now: the real one runs, and its first act, func_800322A8(record, 9, 0), is recorded through the generic hook as the evidence of the call, with the byte +9 = 3 it ends on). func_8001A008 is recorded through the generic hook too. The pool
- * allocator is steered to fake records and the tables func_8010B68C reads are zeroed, so the real callee runs on defined memory. */
+ * halfword +0x6E is then 0 or less, St17_cursor_effect_start(record) is called (C now: the real one runs, and its first act, func_800322A8(record, 9, 0), is recorded through the generic hook as the evidence of the call, with the byte +9 = 3 it ends on). func_8001A008 is recorded through the generic hook too. The pool
+ * allocator is steered to fake records and the tables St17_cursor_effect_start reads are zeroed, so the real callee runs on defined memory. */
 #include "functest.h"
 #include "wraps.h"
 
@@ -22,7 +22,7 @@ void st17__St17_apply_first_hit(StgRec *r);
 #define TAB 0x00122AC8u /* D_80122AC8 */
 
 #define POOL 0x00150000u /* fake pool records for func_80031618, POOL + 0x80 * k */
-#define T8 0x0011BCC8u /* D_8011BCC8 / D_8011BCC9, 16 bytes read by func_8010B68C */
+#define T8 0x0011BCC8u /* D_8011BCC8 / D_8011BCC9, 16 bytes read by St17_cursor_effect_start */
 
 static u32 n_snd, n_b68c, n_pool;
 static u32 snd_a, snd_b, snd_c;
@@ -35,7 +35,7 @@ static long long gen(int kind, long long a, long long b, long long c) {
         snd_c = (u32)c;
         n_snd++;
     } else if (kind == FTG_22A8) {
-        b68c_arg = (intptr_t)a; /* first act of func_8010B68C: func_800322A8(rec, 9, 0) */
+        b68c_arg = (intptr_t)a; /* first act of St17_cursor_effect_start: func_800322A8(rec, 9, 0) */
         n_b68c += (b == 9 && c == 0);
     }
     return 0;

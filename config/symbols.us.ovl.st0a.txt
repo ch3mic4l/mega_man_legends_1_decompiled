@@ -85,3 +85,6 @@ Stg_step_woods_partner_descent = 0x80103E24; // type:func
 Stg_step_woods_rising_actor = 0x80107428; // type:func
 Stg_step_woods_turning_actor = 0x8010BCC0; // type:func
 Stg_step_woods_actor_approach_and_turn = 0x80103384; // type:func
+Stg_ring_rows_emit_fade = 0x80110D60; // type:func
+Stg_ring_rows_emit_expand = 0x80110AC4; // type:func
+Stg_track_player_pitch = 0x8010B548; // type:func

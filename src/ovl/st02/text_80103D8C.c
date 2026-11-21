@@ -185,7 +185,7 @@ extern u32 D_801079BC[];
 void func_80103CDC(StgRec *arg0);
 void func_80032488(void *rec);
 void func_801035F4(StgRec *a);
-void func_80103704(StgRec *h);
+void Stg_init_sequence_actor_cd(StgRec *h);
 void func_80103D8C(StgRec *);
 void func_80103D18(ObjHdr *h);
 extern u32 D_800C4C7C; /* the address of a stage-object record (PS1_P) */

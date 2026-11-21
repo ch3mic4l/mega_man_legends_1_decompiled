@@ -25,7 +25,7 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10[];
-void func_801018CC(void *arg0);
+void Stg_update_score_scene(void *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern u8 D_8011206C[];
@@ -2055,13 +2055,12 @@ void func_8003346C(u8 *);
 void func_80033A28(u8 *);
 
 /* Copy the motion history, move, and bounce at the depth or collision limit.
- * Advance rotation, animation and draw state after either branch.
- * Proposed name: Stg_update_bouncing_actor. */
+ * Advance rotation, animation and draw state after either branch. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: two lines differ, 416 B versus 420 B; an early single-field
  * tail address would restore the omitted instruction but is a D7 device.
  * The independent fixture covers engine-call effects and signed boundaries. */
-void func_80105F1C(StgRec *rec) {
+void Stg_update_bouncing_actor(StgRec *rec) {
     StgMove *motion = (StgMove *)rec;
     motion->pos2 = motion->pos;
     motion->fix2 = motion->fix;
@@ -2093,7 +2092,7 @@ void func_80105F1C(StgRec *rec) {
     func_8002C8CC((u8 *)rec, 0x28, 0x200, 0);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80105F1C);
+INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", Stg_update_bouncing_actor);
 #endif
 
 /* Moves the departing object and frees it below Y = -599. Turns it about X in the

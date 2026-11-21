@@ -486,10 +486,10 @@ extern u8 D_80117708[];
 extern u8 D_80117714[];
 void func_80105E98(StgRec *arg0);
 
-/* The same body as st14 func_80101F2C (the setup of a stage entry object; see there). */
+/* The same body as st14 Stg_init_entry_object (the setup of a stage entry object; see there). */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C builds byte-identical (at commit 372abf016) only through devices: the unused pad[4] that sizes the frame (frame-pad), D_800C1CA4's address held in `flag` across func_80042238, func_80048EA4 and func_8001A050 for the store at the end of the standing arm (addr-across-call), the raw `(u8 *)obj + 0x2C` pointer held across the calls (D7) and the narrow copy w2 of v for the halfword store (a narrow copy, refused 2026-11-01; outside the 2026-11-16 style-device classes). Kept as the PC body, the PS1 build is INCLUDE_ASM; functest st13_func_80105A5C (src/pc/functest/st13_func_80105A5C.c, model entryinit.h) is registered. */
-void func_80105A5C(StgRec *obj) {
+/* FUNCTIONAL: this C builds byte-identical (at commit 372abf016) only through devices: the unused pad[4] that sizes the frame (frame-pad), D_800C1CA4's address held in `flag` across func_80042238, func_80048EA4 and func_8001A050 for the store at the end of the standing arm (addr-across-call), the raw `(u8 *)obj + 0x2C` pointer held across the calls (D7) and the narrow copy w2 of v for the halfword store (a narrow copy, refused 2026-11-01; outside the 2026-11-16 style-device classes). Kept as the PC body, the PS1 build is INCLUDE_ASM; functest st13_Stg_init_entry_object (src/pc/functest/st13_Stg_init_entry_object.c, model entryinit.h) is registered. */
+void Stg_init_entry_object(StgRec *obj) {
     PL_WORK *pl;
     u8 *p2c;
     s16 w; /* narrow copy of D_800C1CAA: loaded once and stored from the same register */
@@ -632,7 +632,7 @@ void func_80105A5C(StgRec *obj) {
     func_80105E98(obj);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80105A5C);
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_init_entry_object);
 #endif
 
 void func_80051B68(u8 *, s32, s32, u32);
@@ -3772,7 +3772,7 @@ s32 func_8010C46C(StgRec *);
  * f08 = 1. After the switch it always calls func_80051B68(obj, 1, 0, 0) and
  * func_800341BC(&pos, 0x28, 0, 0x8000, f01, ...) and clears the word at +0x320. */
 void func_8010BB8C(StgRec *obj) {
-    /* unused frame slot shared with the sibling functions st00:func_80106B10, st09:func_8010A13C, st0e:func_8010148C (in other stage overlays): the same 72 B frame, registers saved at sp+56/60/64/68, unused local area sp+36..55 */
+    /* unused frame slot shared with the sibling functions st00:Stg_interactive_object_state, st09:Stg_interactive_object_state, st0e:func_8010148C (in other stage overlays): the same 72 B frame, registers saved at sp+56/60/64/68, unused local area sp+36..55 */
     s32 pad[2]; /* unused: the original frame is 8 bytes larger */
     u8 next; /* the new state, read before the case 3 flag stores to match the load order; a byte local too: an s32 changes 11 listing lines (which flag loads/stores surround the increment, which register carries the delayed state store) */
     u16 *flags = (u16 *)((u8 *)obj + 0x308); /* PS1-layout; declared before pl to match the prologue order */
@@ -5714,16 +5714,16 @@ void Stg_ground_obj_init(StgRec *rec) {
     *(StgPos *)((u8 *)rec + 0x398) = rec->pos; /* PS1-layout */
 }
 
-s32 func_8011043C(StgRec *);
+s32 Stg_enemy_hit_step(StgRec *);
 
-/* When f03 is non-zero and func_800302E4 of pos and the position at +0x398 is >= 0xB, sets f08 = 6 and f09 = 0. Otherwise func_8011043C(rec) as
+/* When f03 is non-zero and func_800302E4 of pos and the position at +0x398 is >= 0xB, sets f08 = 6 and f09 = 0. Otherwise Stg_enemy_hit_step(rec) as
  * a signed byte: negative sets f08 = 5 and f09 = 0; positive sets f08 = 2, f09 = 0 and fAC = 0; zero, with bit 5 (0x20) of sub.flags set,
  * sets f56 = (f56 + func_80031BEC(pos, player pos, f56, 0x34)) & 0xFFF and, when fA7 is negative, fAC = 0 and f08 += 1. */
 /* Advances the motion action and chooses the next state from its collision result and flags.
  * The object kind is unidentified, so its offset name stays. */
 /* FAKEMATCH(D7): the real member &rec->sub is formed before func_800302E4 and read once (flags) after two calls; D7 R2 covers exactly one call (D7, refused 2026-11-02; R2 scope 2026-11-11 11:25) */
 void func_8010F4A0(StgRec *rec) {
-    StgSub *sub = &rec->sub; /* D7 R2 (2026-11-11): addiu s1,s0,0x348 before func_800302E4 / func_8011043C; real member, one flags read. */
+    StgSub *sub = &rec->sub; /* D7 R2 (2026-11-11): addiu s1,s0,0x348 before func_800302E4 / Stg_enemy_hit_step; real member, one flags read. */
     s8 result; /* matching: result stays a signed byte (widening it removes the original sign extension of the call result, changes six listing lines and shrinks the function from 232 to 224 bytes) */
 
     if (rec->f03 != 0 && func_800302E4((u8 *)&rec->pos, (u8 *)rec + 0x398 /* PS1-layout */) >= 0xB) {
@@ -5731,7 +5731,7 @@ void func_8010F4A0(StgRec *rec) {
         rec->f09 = 0;
         return;
     }
-    result = func_8011043C(rec);
+    result = Stg_enemy_hit_step(rec);
     if (result != 0) {
         if (result < 0) {
             rec->f08 = 5;
@@ -5756,14 +5756,14 @@ void func_8010F4A0(StgRec *rec) {
 
 extern u32 D_8011854C[];
 
-/* When the low byte of func_8011043C(r) is negative (s8): f08 = 5, f09 = 0 and return. Otherwise
+/* When the low byte of Stg_enemy_hit_step(r) is negative (s8): f08 = 5, f09 = 0 and return. Otherwise
  * calls D_8011854C[f09](r), then decrements the halfword at +0x34C and f350 each when nonzero. */
 void func_8010F588(StgRec *rec) {
     s16 left34C;
     /* matching form: s16 `left350` (as s32: 10 differing lines, 148 -> 144 B) */
     s16 left350;
 
-    if ((s32)((u32)func_8011043C(rec) << 0x18) < 0) {
+    if ((s32)((u32)Stg_enemy_hit_step(rec) << 0x18) < 0) {
         rec->f08 = 5;
         rec->f09 = 0;
         return;
@@ -5896,7 +5896,7 @@ s8 func_801105BC(StgRec *);
 extern u32 D_80118564[];
 
 /* t = func_801105BC(r) (s8). t < 0: f08 = 4, f09 = 0, fAC = 9, the halfword at +0x34C = 0, mask
- * 0x02 cleared in the halfword at +0x348, return. t == 0 and the low byte of func_8011043C(r)
+ * 0x02 cleared in the halfword at +0x348, return. t == 0 and the low byte of Stg_enemy_hit_step(r)
  * negative (s8): f08 = 5, f09 = 0, return. In the remaining cases (t > 0, or t == 0 and that byte
  * non-negative) calls D_80118564[f09](r). */
 void func_8010F928(StgRec *rec) {
@@ -5912,7 +5912,7 @@ void func_8010F928(StgRec *rec) {
             *(u16 *)((u8 *)rec + 0x348) &= 0xFFFD; /* PS1-layout */
             return;
         }
-    } else if ((s32)((u32)func_8011043C(rec) << 0x18) < 0) {
+    } else if ((s32)((u32)Stg_enemy_hit_step(rec) << 0x18) < 0) {
         rec->f08 = 5;
         rec->f09 = 0;
         return;
@@ -5964,7 +5964,7 @@ void func_8010FA74(StgRec *r) {
     s16 sp; /* s16: as s32 22 lines differ */
     s16 n; /* s16: as s32 10 lines differ, 256 vs 248 B */
 
-    if (!((s32)((u32)func_8011043C(r) << 0x18) < 0)) {
+    if (!((s32)((u32)Stg_enemy_hit_step(r) << 0x18) < 0)) {
         n = r->sub.f4 + 1;
         sp = -(n < 0x1B) & 3;
         r->sub.f4 = n;
@@ -6127,7 +6127,7 @@ extern u32 D_80118580[];
 /* When f03 != 0: calls func_8001A050(0xA3, &pos) once for each of the words at +0x368 and +0x378
  * that has any of mask 0x38000000 set. Otherwise t = func_801105BC(r): t < 0 gives f08 = 4, f09 =
  * 0, fAC = 9, sub.f4 = 0, mask 0x02 cleared in sub.flags and a return; t == 0 with (s8)
- * func_8011043C(r) < 0 gives f08 = 5, f09 = 0 and a return. All other paths end with
+ * Stg_enemy_hit_step(r) < 0 gives f08 = 5, f09 = 0 and a return. All other paths end with
  * D_80118580[f09](r). */
 void func_8010FEF4(StgRec *rec) {
     s32 res;
@@ -6151,7 +6151,7 @@ void func_8010FEF4(StgRec *rec) {
                 return;
             }
         /* matching form: the `(s8)` cast (without it: 8 differing lines, 260 -> 256 B) */
-        } else if ((s8)func_8011043C(rec) < 0) {
+        } else if ((s8)Stg_enemy_hit_step(rec) < 0) {
             rec->f08 = 5;
             rec->f09 = 0;
             return;
@@ -6305,7 +6305,7 @@ void func_80110408(StgRec *rec) {
  * high half and returns -1; else sound 0xA0 and 1. Returns 0 without a step. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-s32 func_8011043C(StgRec *rec) {
+s32 Stg_enemy_hit_step(StgRec *rec) {
     u8 *ext;
     u32 flags;
     u32 step;
@@ -6355,7 +6355,7 @@ s32 func_8011043C(StgRec *rec) {
     return ret;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8011043C);
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_enemy_hit_step);
 #endif
 
 /* Returns an s8, 0 unless the word at +0x378 has a nonzero low 24 bits (step) and any of mask

@@ -529,15 +529,15 @@ void func_8010FBF4(StgRec *r) {
     }
 }
 
-void func_8010FCD4(StgRec *);
+void St19_sparks_step_draw(StgRec *);
 
-/* Adds 1 to f0E when mask 0x01 of the scratchpad halfword at +0x2 is set, calls func_8010FCD4(record), and calls func_80031988(record)
+/* Adds 1 to f0E when mask 0x01 of the scratchpad halfword at +0x2 is set, calls St19_sparks_step_draw(record), and calls func_80031988(record)
  * when D_800C4C50 equals D_8011835C[f0C * 2 + 1]. */
 void St19_step_timed_sparks(StgRec *rec) {
     if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 1) {
         rec->f0E = (rec->f0E + 1);
     }
-    func_8010FCD4(rec);
+    St19_sparks_step_draw(rec);
     if (D_800C4C50 == D_8011835C[rec->f0C * 2 + 1]) {
         func_80031988((u8 *)rec);
     }
@@ -548,7 +548,7 @@ void St19_step_timed_sparks(StgRec *rec) {
 #ifdef NON_MATCHING
 extern s32 rsin(s32);
 u32 *func_8002D464(void);
-void func_8010FCD4(StgRec *rec) {
+void St19_sparks_step_draw(StgRec *rec) {
     u8 spark_index;
     for (spark_index = 0; spark_index < 16; spark_index++) {
         u8 *spark_counter = (u8 *)rec + 0x28 + spark_index * 2; /* PS1-layout: the counter bytes at +0x28, 2 apart */
@@ -582,7 +582,7 @@ void func_8010FCD4(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010F628", func_8010FCD4);
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010F628", St19_sparks_step_draw);
 #endif
 
 extern u32 D_80118494[];

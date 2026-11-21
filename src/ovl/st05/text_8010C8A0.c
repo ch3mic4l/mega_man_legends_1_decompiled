@@ -2086,8 +2086,8 @@ void func_8010FE10(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80131320[obj->f08])(obj);
 }
 
-/* The sub-record at +0x368 of the object func_8010FE4C starts (PS1-layout; the same layout as its twin func_80116A2C's at +0x348): a flag
- * halfword, two halfwords cleared together (+4 is the step countdown func_80110214 reads), a halfword at +0xA and a position at +0xC. */
+/* The sub-record at +0x368 of the object func_8010FE4C starts (PS1-layout; the same layout as its twin Stg_init_support_choice_actor's at +0x348): a flag
+ * halfword, two halfwords cleared together (+4 is the step countdown Stg_run_turn_countdown reads), a halfword at +0xA and a position at +0xC. */
 typedef struct {
     u16 flags;      /* 0x0 (StgRec 0x368) */
     u8 pad2[2];

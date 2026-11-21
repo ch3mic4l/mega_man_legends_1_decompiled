@@ -3128,13 +3128,16 @@ void func_8010FA78(StgRec *rec) {
 }
 
 StgPos *func_8011010C(StgPos *, StgRec *);
-void func_801102A4(StgRec *, u16, u8);
+void Stg_ring_rows_emit_expand(StgRec *, u16, u8);
 
 /* fCC++; the halfwords at +0x90, +0x92, +0x94 = pos x, y, z. When f0B is 0: f0C = 1, f08++,
  * func_8011010C(&out, rec) with out copied to +0xA4, func_8001A050(0xF1, &pos), return.
- * Otherwise func_801102A4(rec, pos.z, f0B). */
+ * Otherwise Stg_ring_rows_emit_expand(rec, pos.z, f0B). */
 void func_8010FB6C(StgRec *rec) {
     StgPos out;
+    /* NEEDED (formlint plain variants): local pz: u16 -> u32: 7 differing lines, size 172 -> 176
+     * B. local pz: u16 -> s32: 7 differing lines, size 172 -> 176 B.
+     */
     u16 pz;
 
     rec->fCC = rec->fCC + 1;
@@ -3144,13 +3147,13 @@ void func_8010FB6C(StgRec *rec) {
     ((StgPos *)((u8 *)rec + 0x90))->z = pz; /* PS1-layout */
     if (rec->f0B == 0) {
         rec->f0C = 1;
-        rec->f08 = (u8)(rec->f08 + 1);
+        rec->f08 = rec->f08 + 1;
         func_8011010C(&out, rec);
         *(StgPos *)((u8 *)rec + 0xA4) = out; /* PS1-layout */
         func_8001A050(0xF1, &rec->pos);
         return;
     }
-    func_801102A4(rec, pz, rec->f0B);
+    Stg_ring_rows_emit_expand(rec, pz, rec->f0B);
 }
 
 
@@ -3227,7 +3230,7 @@ void func_8010FC18(StgRec *obj) {
     obj->f9C = 0;
 }
 
-void func_80110540(u8 *);
+void Stg_ring_rows_emit_fade(u8 *);
 /* A fade-out step of an actor's colour word (the 0x2E polygon code over three bytes): while the counter fCC is below 4 the colour fades by 0x10
  * (red and blue) and 0x38 (green) per step; then the colour is reset and bit 1 of the flags cleared. The byte at 0x0B then picks func_800318D8
  * (0) or the next handler.
@@ -3248,7 +3251,7 @@ void func_80110058(StgRec *rec) {
     if (rec->f0B == 0) {
         func_800318D8((u8 *)rec);
     } else {
-        func_80110540((u8 *)rec);
+        Stg_ring_rows_emit_fade((u8 *)rec);
     }
 }
 
@@ -3307,7 +3310,7 @@ extern s16 D_8011B668[][4];
 
 #ifdef NON_MATCHING
 /* Emit packets for the active rows of the expanding ring. */
-void func_801102A4(StgRec *r, u16 unused_z, u8 unused_count) {
+void Stg_ring_rows_emit_expand(StgRec *r, u16 unused_z, u8 unused_count) {
     s32 i;
     (void)unused_z;
     (void)unused_count;
@@ -3349,13 +3352,13 @@ void func_801102A4(StgRec *r, u16 unused_z, u8 unused_count) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_801102A4);
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", Stg_ring_rows_emit_expand);
 #endif
 
 
 #ifdef NON_MATCHING
 /* Emit and fade the active rows of the packet ring. */
-void func_80110540(u8 *obj) {
+void Stg_ring_rows_emit_fade(u8 *obj) {
     StgRec *r = (StgRec *)obj;
     u8 i;
     for (i = 0; i < 24; i++) {
@@ -3404,7 +3407,7 @@ void func_80110540(u8 *obj) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80110540);
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", Stg_ring_rows_emit_fade);
 #endif
 
 
@@ -4110,7 +4113,7 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word);
  * the aim record (aim) the start position f44/f48/f56 << 16 and the entry table that f03 picks (1: D_8011B788, else D_8011B9EC). func_801123C0 loads
  * the first entry. The two effect slots (func_80031618) get kind 1, f2 0x15, f3 0/1 and the owner's f01, and Stg_rowtab_create makes the row table
  * on the position at +0x14. The state counter f08 advances. */
-void func_80111E90(StgRec *rec, s32 *state_data) {
+void Stg_aim_state_start(StgRec *rec, s32 *state_data) {
     StgAimRec *aim = (StgAimRec *)state_data; /* the table calls it with an s32 * */
     StgFx *fx;
 
@@ -4156,7 +4159,7 @@ void func_80111E90(StgRec *rec, s32 *state_data) {
     rec->f08++;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80111E90);
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", Stg_aim_state_start);
 #endif
 
 extern s32 D_800B51CC[]; /* Player_work + 0x1C: [0] fix.x, [2] fix.z, [6] fix2.x, [8] fix2.z */
@@ -4656,10 +4659,10 @@ void func_801131F0(StgRec *rec) {
                   PS1_P(StgRec, PS1_P(u32, D_80098928)[rec->f02])->f09 | 0x04000000, 0, 0);
 }
 
-void func_80115068(s32, s32, s32, StgPos *);
+void Stg_fx_spawn_radial_burst(s32, s32, s32, StgPos *);
 
 /* Two func_80031618() records, each when non-NULL: kind = 5, f2 = 0x10, f3 = 0 (first) or 1
- * (second), f0C = 0, f38 = pos. Then func_80115068(1, 0, 8, &pos). */
+ * (second), f0C = 0, f38 = pos. Then Stg_fx_spawn_radial_burst(1, 0, 8, &pos). */
 void func_8011325C(StgRec *rec) {
     StgFx *fx;
 
@@ -4679,7 +4682,7 @@ void func_8011325C(StgRec *rec) {
         fx->f0C = 0;
         fx->f38 = ((StgMove *)rec)->pos;
     }
-    func_80115068(1, 0, 8, &((StgMove *)rec)->pos);
+    Stg_fx_spawn_radial_burst(1, 0, 8, &((StgMove *)rec)->pos);
 }
 
 typedef struct { u32 xy0, xy1; } StgQuadSource;
@@ -5765,11 +5768,11 @@ PS1_LAYOUT(StgSparkRow, 0x14);
 extern StgSparkRowA D_8011BD6C[];
 extern StgSparkRowB D_8011BE0C[];
 
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st0b_func_80115068.c). The ring of sparks of func_80115270 with the first angle drawn (rand() & 0xFFF) and
- * the step 0x1000 / count, the same function as st0e's func_8010D9F8; see func_80115270 below for what each spark takes from the rows. The first rand() is drawn also when count <= 0;
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st0b_Stg_fx_spawn_radial_burst.c). The ring of sparks of func_80115270 with the first angle drawn (rand() & 0xFFF) and
+ * the step 0x1000 / count, the same function as st0e's Stg_fx_spawn_radial_burst; see func_80115270 below for what each spark takes from the rows. The first rand() is drawn also when count <= 0;
  * count 0 divides by zero (the asm traps). The typed-row C is 72 differing lines, 540 B against 520 (frame 0x50 against 0x48), docs/hard-m7-stageasm2.md. */
 #ifdef NON_MATCHING
-void func_80115068(s32 kind, s32 idx, s32 count, StgPos *pos) {
+void Stg_fx_spawn_radial_burst(s32 kind, s32 idx, s32 count, StgPos *pos) {
     s16 *origin = (s16 *)pos;
     s32 angle = rand() & 0xFFF;
     s32 step = 0x1000 / count;
@@ -5813,7 +5816,7 @@ void func_80115068(s32 kind, s32 idx, s32 count, StgPos *pos) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80115068);
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", Stg_fx_spawn_radial_burst);
 #endif
 
 /* A ring of `count` sparks around the position `pos` (three halfwords), the angle running from `start` by (end - start) / count plus rand() & 0x3F per spark (drawn after a missing record too); the same

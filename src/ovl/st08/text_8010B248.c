@@ -30,7 +30,7 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10[];
-void func_801018CC(void *arg0);
+void Stg_update_score_scene(void *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern u8 D_8011206C[];
@@ -2492,7 +2492,7 @@ void func_8010F3DC(StgRec *rec) {
 }
 
 /* Compares two route actors on the same axis cell; a nearer one can lower the target speed (mask 0x02), one closer than 0x3C0 stops it (mask 0x04).
- * Equivalence fixture: src/pc/functest/st05_func_8012A16C.c, shared with the st05 copy (func_8012A16C). */
+ * Equivalence fixture: src/pc/functest/st05_Stg_route_check_separation.c, shared with the st05 copy (func_8012A16C). */
 /* FAKEMATCH(F1, edited body): single-statement boundaries around the speed comparison and the mask 0x02 store (ruling 2026-11-18). */
 void func_8010F6C4(StgRec *obj, StgRec *other) {
     StgSubCC *cell = (StgSubCC *)((u8 *)obj + 0xCC); /* PS1-layout */

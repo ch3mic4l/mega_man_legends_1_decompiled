@@ -1881,7 +1881,7 @@ void func_80104598(ObjHdr *h) {
 }
 
 void func_80036478(u8 *, u8, u32);
-void func_801048FC(StgRec *);
+void Stg_update_multi_part_actor(StgRec *);
 extern u32 D_8009884C;
 u8 *func_80031418(void);
 extern u8 D_8011AAF0[];
@@ -1953,7 +1953,7 @@ PS1_LAYOUT(StgSub380, 0xEC);
 /* Initialiser of the record with the +0x380 sub-block: sets the 0x4210 brightness of f180[0..8], clears the motion fields, fills the
  * sub-block and its two 0x14-byte parts with shades from the descriptor D_8009884C[f02] (bytes 0xA, 0xB, 8, each << 5), then by f03
  * starts animation 0 (f08 = 3) or fAC (f08 = 1). Gets a position record from func_80031418 (none: func_8003187C); ends with
- * func_801048FC. */
+ * Stg_update_multi_part_actor. */
 /* FAKEMATCH(ps1-split, edited body): the three word stores at +0xA4/+0xAC/+0xB4 of the sub-record through PS1_SET_WORD_SCALAR (a scalar-view store, R1); the +0x44/+0x48/+0x64 words and the +0xA halfword through the pair macros (no hand casts); functest st0b_func_801045F8 */
 void func_801045F8(StgRec *actor) {
     StgSub380 *sub;
@@ -2062,7 +2062,7 @@ void func_801045F8(StgRec *actor) {
     } else {
         func_8003187C((u8 *)actor);
     }
-    func_801048FC(actor);
+    Stg_update_multi_part_actor(actor);
 }
 
 void func_80032304(u8 *arg0, s32 arg1, s32 arg2);
@@ -2137,7 +2137,7 @@ typedef struct {
     StgMultipartTail tail;
 } StgMultipartActor;
 PS1_LAYOUT(StgMultipartActor, 0x464);
-void func_801048FC(StgRec *obj) {
+void Stg_update_multi_part_actor(StgRec *obj) {
     StgMultipartActor *actor = (StgMultipartActor *)obj;
     StgMultipartTail *tail = &actor->tail;
     StgMultipartActor *companion;
@@ -2259,7 +2259,7 @@ void func_801048FC(StgRec *obj) {
     func_80106E4C((StgRec *)actor);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801048FC);
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", Stg_update_multi_part_actor);
 #endif
 
 /* Per-tick update of the record with the +0x380 sub-block: keeps last frame's pos/fix/rot/fAC, refreshes the 0x4210 brightness,
@@ -2510,7 +2510,7 @@ void func_80105790(StgRec *rec) {
     *(u32 *)(sub + 0x64) = *(u32 *)(sub + 0x64) + 1; /* PS1-layout */
 }
 
-/* Proposed Stg_waypoint_component_step: advances this actor along stage
+/* Advances this actor along stage
  * waypoints, adjusts its speed near the player, and retires component groups.
  * Reads the waypoint/count tables, updates the actor and calls turn/move/effect
  * helpers. The caller and the component identities are not yet established. */
@@ -2570,7 +2570,7 @@ typedef struct {
 } StgWalkerActor;
 /* PS1-layout: fields through +0x463 of the complete actor allocation. */
 PS1_LAYOUT(StgWalkerActor, 0x464);
-void func_801058E4(StgRec *obj) {
+void Stg_waypoint_component_step(StgRec *obj) {
     StgWalkerActor *actor = (StgWalkerActor *)obj;
     StgWalkerActorTail *tail = &actor->tail;
     StgPos *target;
@@ -2695,7 +2695,7 @@ store_speed2:
     tail->f3E4++;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801058E4);
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", Stg_waypoint_component_step);
 #endif
 
 /* Takes the 8-byte entry at +0x424 + (byte at +0x38E) * 8, clears its halfwords at +4 and +6 and
@@ -3178,13 +3178,13 @@ s32 func_80106B08(StgRec *rec, s32 positive_z) {
 
 #include "distbyte.h"
 #include "playerpos.h"
-void func_80115068(s32, s32, s32, StgPos *);
+void Stg_fx_spawn_radial_burst(s32, s32, s32, StgPos *);
 
 /* Copies the player's pos and fix into the work area at +0x3C8/+0x3D0, then moves it with
  * func_8002FFC4 by a random distance (0x100 plus a multiple of 0x80, times 0x10) along the bearing
  * func_80031198 (player pos, pos) plus a small random offset. Fills two effects from func_80031618
  * when non-NULL (kind 5, f2 0x10, f3 0 and 1, f0C 0, f38 = that position with y set to -1), then
- * calls func_800398F8(0x10, 0x400, 0x2000, the record's pos at +0x14) and func_80115068(1, 0, 8,
+ * calls func_800398F8(0x10, 0x400, 0x2000, the record's pos at +0x14) and Stg_fx_spawn_radial_burst(1, 0, 8,
  * that position). */
 void func_80106C90(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -3217,7 +3217,7 @@ void func_80106C90(StgRec *rec) {
         fx->f38.y = -1;
     }
     func_800398F8(0x10, 0x400, 0x2000, (s16 *)((u8 *)rec + 0x14)); /* PS1-layout: position at +0x14 */
-    func_80115068(1, 0, 8, pos);
+    Stg_fx_spawn_radial_burst(1, 0, 8, pos);
 }
 
 /* Effect emitter, one tick: every 16th call allocates a kind-5 effect record (func_80031618), sets the
@@ -3250,7 +3250,7 @@ void func_80106E4C(StgRec *rec) {
 
 /* Copies pos into the work area at +0x3C8 and the triple at +0x1C into +0x3D0, moves it by 0x1000
  * along f56 with func_8002FFC4 and fills two effects from func_80031618 when non-NULL (kind 5, f2
- * 0x10, f3 0 and 1, f0C 0, f38 = that position with y set to -1). Then calls func_80115068(1, 0,
+ * 0x10, f3 0 and 1, f0C 0, f38 = that position with y set to -1). Then calls Stg_fx_spawn_radial_burst(1, 0,
  * 8, that position). */
 void func_80106F6C(StgRec *rec) {
     StgPos *pos;
@@ -3280,7 +3280,7 @@ void func_80106F6C(StgRec *rec) {
         fx->f38 = *pos;
         fx->f38.y = -1;
     }
-    func_80115068(1, 0, 8, pos);
+    Stg_fx_spawn_radial_burst(1, 0, 8, pos);
 }
 
 /* One call: func_801053B0(rec). */

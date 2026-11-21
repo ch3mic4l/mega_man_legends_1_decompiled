@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic fixtures and hand-derived instruction semantics only. */
-/* func_80117B0C.s: jal 17AB4(rec), lbu/addiu/sb +8, jal 18138(rec,owner).
+/* St1a_actor_init_with_owner.s: jal 17AB4(rec), lbu/addiu/sb +8, jal 18138(rec,owner).
  * The recording callees overwrite +8 to expose early loads; their snapshots
  * expose a moved/missing increment and swapped arguments. All 256 byte values
  * are tested, including wrap, with separate, identical and embedded owners. */
@@ -11,9 +11,9 @@
 #include <stdint.h>
 #include <string.h>
 
-void st1a__func_80117B0C(void *, void *);
+void st1a__St1a_actor_init_with_owner(void *, void *);
 typedef void InitHandler(void *, void *);
-_Static_assert(__builtin_types_compatible_p(__typeof__(st1a__func_80117B0C), InitHandler), "handler signature");
+_Static_assert(__builtin_types_compatible_p(__typeof__(st1a__St1a_actor_init_with_owner), InitHandler), "handler signature");
 #define REC 0x1e0000u
 #define SIZE 0x1000u
 #define MAXCALL 5
@@ -48,7 +48,7 @@ static void model(unsigned mutant) {
         image[8] = (u8)((mutant == 1 ? early : image[8]) + 1u);
     event(FTG_ST1A_8138, REC, owner_off, 0);
 }
-void functest_st1a_func_80117B0C(void) {
+void functest_st1a_St1a_actor_init_with_owner(void) {
     static const u32 owners[] = {REC + 0x800u, REC, REC + 0x4e0u};
     unsigned i, n, mode, killed[3] = {0};
     u8 saved[SIZE];
@@ -64,7 +64,7 @@ void functest_st1a_func_80117B0C(void) {
             memset(&game_log, 0, sizeof game_log);
             memcpy(ps1ram + REC, before, SIZE); image = ps1ram + REC; logp = &game_log;
             ft_gen_hook = hook;
-            st1a__func_80117B0C(ps1ram + REC, ps1ram + owner_off);
+            st1a__St1a_actor_init_with_owner(ps1ram + REC, ps1ram + owner_off);
             ft_gen_hook = NULL;
             FT_CHECK(memcmp(expected, ps1ram + REC, SIZE) == 0);
             FT_CHECK(memcmp(&model_log, &game_log, sizeof model_log) == 0);

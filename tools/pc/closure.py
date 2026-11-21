@@ -224,8 +224,8 @@ OVL_SEP = "__"
 
 # Extra R4 entries in an overlay's table: {overlay id: {address: function}}. A stored code address that lies inside a function (the original's
 # own symbol starts a word earlier) answers with that function. st03's D_80117110[2] is 0x8010D404, the word after the `nop` that starts
-# func_8010D400's asm and serves as the delay slot of func_8010D3E4's `jr` (docs/hard-ptrorder.md, func_8010D3E4); a `jal` elsewhere calls 0x8010D400.
-R4_ENTRY_ALIASES = {"st03": {0x8010D404: "func_8010D400"}}
+# Stg_face_near_obj_step's asm and serves as the delay slot of func_8010D3E4's `jr` (docs/hard-ptrorder.md, func_8010D3E4); a `jal` elsewhere calls 0x8010D400.
+R4_ENTRY_ALIASES = {"st03": {0x8010D404: "Stg_face_near_obj_step"}}
 OVL_NAME = re.compile(r"^(st[0-9a-f]{2}|shl_[0-9a-f]{2}|support)__(.+)$")
 
 

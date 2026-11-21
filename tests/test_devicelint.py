@@ -1893,7 +1893,7 @@ def test_d16_through_a_pointer_local_still_reaches_past_its_if():
     assert len(hits) == 1                       # one path stores the cast pointer: still a site
 
 
-# retry33a Q1's real example: st00 func_801129D4's FUNCTIONAL body writes the matrix words over StgRec's halfword fields through a
+# retry33a Q1's real example: st00 Stg_scaling_object_init's FUNCTIONAL body writes the matrix words over StgRec's halfword fields through a
 # word view of the record (the fields as in include/, shortened to the ones the stores cover).
 RETRY33A_Q1 = """typedef struct { s16 x; s16 y; } PairS;
 typedef struct { u8 f00; u8 f01; u8 f02; u8 f03; u32 f04; u8 f08; u8 f09; u8 f0A; u8 f0B; u16 f0C; u8 f0D; u8 f0E;

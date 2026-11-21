@@ -395,7 +395,7 @@ void func_801166EC(ObjHdr *arg0);
 extern u32 D_8011C178[];
 void Stg_lake_step_run(StgRec *arg0);
 void func_80116A68(StgRec *arg0);
-s32 func_80117B14(StgRec *, s32);
+s32 Stg_lake_trigger_row_reached(StgRec *, s32);
 void func_80117DD8(StgRec *);
 extern u8 D_800B526D[];
 void func_80117220(StgRec *arg0);

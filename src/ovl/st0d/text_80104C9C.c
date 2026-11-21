@@ -1837,10 +1837,10 @@ void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 void func_80107EF8(StgRec *, void *);
-void func_80108040(void *, void *);
+void Stg_camera_scene_step(void *, void *);
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2 and sets fAD = fAC. Calls func_80107EF8(rec,
- * rec + 0x348) when f08 == 0, else func_80108040; then func_80051B68(rec, 1, -1, 0). When mask
+ * rec + 0x348) when f08 == 0, else Stg_camera_scene_step; then func_80051B68(rec, 1, -1, 0). When mask
  * 0x02 of f00 is set: func_8002C8CC(rec, 0x30, 0x200, 0). Then when fAC != fAD:
  * func_800322A8(rec, fAC, 0) and return, else func_80032488(rec). */
 void func_80107DDC(ObjHdr *h) {
@@ -1855,7 +1855,7 @@ void func_80107DDC(ObjHdr *h) {
     if (rec->f08 == 0) {
         func_80107EF8(rec, (u8 *)rec + 0x348); /* PS1-layout */
     } else {
-        func_80108040(rec, (u8 *)rec + 0x348); /* PS1-layout */
+        Stg_camera_scene_step(rec, (u8 *)rec + 0x348); /* PS1-layout */
     }
     func_80051B68((u8 *)rec, 1, -1, 0);
     if (rec->f00 & 2) {
@@ -1937,9 +1937,9 @@ typedef struct {
 } St0dCamEnt;
 PS1_LAYOUT(St0dCamEnt, 12);
 
-/* Stg_camera_scene_step (proposed): holds the player during a camera scene, waits for dialogue/fades, then
+/* Holds the player during a camera scene, waits for dialogue/fades, then
  * restores control and optionally publishes a camera request before release. */
-void func_80108040(void *object, void *args) {
+void Stg_camera_scene_step(void *object, void *args) {
     StgRec *rec = (StgRec *)object;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 turn;
@@ -2048,7 +2048,7 @@ void func_80108040(void *object, void *args) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80108040);
+INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", Stg_camera_scene_step);
 #endif
 
 /* Stg_rowtab_create: takes a free object record (func_80031418; returns NULL when there is none) and sets it up as a table of rows. owner is the stage record

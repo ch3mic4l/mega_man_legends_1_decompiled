@@ -1610,7 +1610,7 @@ void func_8011BF0C(StgRec *obj) {
     func_8011D0E8(obj, 2, step_size);
 }
 
-void func_8011CE1C(StgRec *);
+void Stg_spawn_player_orbit_shot(StgRec *);
 
 /* Advances an actor through its animation gate and periodic child-spawn phase.
  * A signed timer threshold sets mask 0x01, while mask 0x400 selects the final
@@ -1644,7 +1644,7 @@ void Stg_run_periodic_spawn(StgRec *rec) {
             timer = cycle->timer + 1;
             cycle->timer = timer;
             if (!(timer & 3)) {
-                func_8011CE1C(rec);
+                Stg_spawn_player_orbit_shot(rec);
             }
             /* NEEDED: signed halfword threshold; removing the cast differs by 2 lines. */
             if ((s16)cycle->timer >= 0x3D) {
@@ -2083,13 +2083,12 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011CC64);
 extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
 
 /* Allocate a child and launch it toward a radius/heading-selected point
- * around the player, copying the source vector to its fixed position.
- * Proposed name: Stg_spawn_player_orbit_shot. */
+ * around the player, copying the source vector to its fixed position. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: raw stores followed by shifted readbacks remain a device.
  * Fresh typed motion view is 24 lines / score 1240 / 340 B versus 5 lines /
  * 368 B. Independent fixture passes 31,201 checks, including failed allocation. */
-void func_8011CE1C(StgRec *rec) {
+void Stg_spawn_player_orbit_shot(StgRec *rec) {
     StgRec *child;
     StgPos *target;
     u16 heading;
@@ -2126,7 +2125,7 @@ void func_8011CE1C(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011CE1C);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_spawn_player_orbit_shot);
 #endif
 
 /* Tries to allocate four kind-3 effects with func_80031618; a full pool skips that effect.
@@ -4215,15 +4214,15 @@ void func_80120E9C(StgRec *obj) {
     obj->f09 = obj->f09 + 1;
 }
 
-s32 func_8012114C(u8 *);
-void func_80121314(StgRec *);
-void func_801214A0(u8 *);
+s32 Stg_route_check_entry(u8 *);
+void Stg_track_place_record(StgRec *);
+void Stg_route_update_speed(u8 *);
 
-/* Calls func_801214A0(rec). When the low halfword of func_8012114C(rec) is 0 it calls func_8002FEA4(rec, f44, 0, 0) and returns. Otherwise
- * it sets the byte +9 to 2, adds (f44 * 3) >> 5 to the halfword +0xDE and calls func_80121314(rec). */
+/* Calls Stg_route_update_speed(rec). When the low halfword of Stg_route_check_entry(rec) is 0 it calls func_8002FEA4(rec, f44, 0, 0) and returns. Otherwise
+ * it sets the byte +9 to 2, adds (f44 * 3) >> 5 to the halfword +0xDE and calls Stg_track_place_record(rec). */
 void func_80120ED4(StgRec *obj) {
-    func_801214A0((u8 *)obj);
-    if (((u32)func_8012114C((u8 *)obj) << 0x10) == 0) {
+    Stg_route_update_speed((u8 *)obj);
+    if (((u32)Stg_route_check_entry((u8 *)obj) << 0x10) == 0) {
         /* NEEDED (formlint): reread `obj->f44` x2 cached in a new local of the field's own type: 24 differing
          * lines, size 124 -> 144 B. */
         func_8002FEA4((u8 *)obj, obj->f44, 0, 0); /* f44 read twice: cached in a local it is 24 differing lines, 144 B against 124 */
@@ -4231,10 +4230,10 @@ void func_80120ED4(StgRec *obj) {
     }
     *((u8 *)obj + 0x9) /* PS1-layout */ = 2;
     *(u16 *)((u8 *)obj + 0xDE) /* PS1-layout */ = *(u16 *)((u8 *)obj + 0xDE) /* PS1-layout */ + ((s32)(obj->f44 * 3) >> 5);
-    func_80121314(obj);
+    Stg_track_place_record(obj);
 }
 
-/* The sub-record at 0xCC as func_8012114C sees it (PS1-layout: offsets from 0xCC, with the StgRec offsets the same bytes have). */
+/* The sub-record at 0xCC as Stg_route_check_entry sees it (PS1-layout: offsets from 0xCC, with the StgRec offsets the same bytes have). */
 typedef struct {
     u32 tbl;        /* 0x00 (fCC), address of the cell table (PS1_P) */
     u8 pad04[0x8];
@@ -4251,13 +4250,13 @@ typedef struct {
 PS1_LAYOUT(StgSubCCCell, 0x1C);
 
 /* Steps the record along the cell it is leaving: once fDE (the blend, f44 * 3 / 32 a frame) passes 0x400 it turns f56 a quarter,
- * puts pos on the next cell edge (offset by side * f12 along the cell, 0x200 across it) and sets f09 = 1; before that it only calls func_80121314. */
+ * puts pos on the next cell edge (offset by side * f12 along the cell, 0x200 across it) and sets f09 = 1; before that it only calls Stg_track_place_record. */
 void func_80120F50(StgRec *rec) {
     s8 side;
     u32 cdir;
     StgSubCCCell *cell = (StgSubCCCell *)((u8 *)rec + 0xCC); /* PS1-layout */
 
-    func_801214A0((u8 *)rec);
+    Stg_route_update_speed((u8 *)rec);
     rec->fE0 = 0x7FFF;
     rec->fDE = rec->fDE + ((rec->f44 * 3) >> 5);
     if (rec->fDE > 0x400) {
@@ -4293,17 +4292,16 @@ void func_80120F50(StgRec *rec) {
         cell->f12 = 0;
         rec->f09 = 1;
     } else {
-        func_80121314(rec);
+        Stg_track_place_record(rec);
     }
 }
 
-/* Proposed name: Stg_route_check_entry.
- * Checks whether the actor has reached its route entry and prepares the next turn.
+/* Checks whether the actor has reached its route entry and prepares the next turn.
  * The cell sub-record receives the corner position, direction and turn distance.
  * Mask 0xE0 equal to 0x40 selects the next entry and returns 0; a reached entry returns 1.
  * FUNCTIONAL: 10 differing lines (score 100): the asm reloads sub->dir into v1, this C into a0 (docs/hard-m7-regperm2.md). */
 #ifdef NON_MATCHING
-s32 func_8012114C(u8 *record_bytes) {
+s32 Stg_route_check_entry(u8 *record_bytes) {
     StgRec *obj = (StgRec *)record_bytes;
     StgSubCCCell *sub = (StgSubCCCell *)(record_bytes + 0xCC); /* PS1-layout */
     u8 direction;
@@ -4356,12 +4354,12 @@ s32 func_8012114C(u8 *record_bytes) {
     return at_corner;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012114C);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_route_check_entry);
 #endif
 
 /* Places the record at the point offset from its centre by a (cos, sin) step of its heading, then snaps it with func_80030150. */
 #ifdef NON_MATCHING
-void func_80121314(StgRec *rec) {
+void Stg_track_place_record(StgRec *rec) {
     s8 sign = 1;
     u32 cosv; /* unsigned steps preserve the MIPS low-word coordinate updates */
     u32 sinv;
@@ -4391,15 +4389,14 @@ void func_80121314(StgRec *rec) {
     rec->f56 = (sub->dir << 10) + sign * (u16)sub->f12;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80121314);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_track_place_record);
 #endif
 
-/* Proposed name: Stg_route_update_speed.
- * Updates route speed and acceleration toward the target halfword at fDC.
+/* Updates route speed and acceleration toward the target halfword at fDC.
  * The route entry and distance select braking thresholds and masks 0x01/0x10
  * in the cell flags; mask 0x04 of fDB raises the acceleration limit. */
 #ifdef NON_MATCHING
-void func_801214A0(u8 *record_bytes) {
+void Stg_route_update_speed(u8 *record_bytes) {
     StgRec *obj = (StgRec *)record_bytes;
     StgSubCC *sub = (StgSubCC *)((u8 *)obj + 0xCC); /* PS1-layout */
     u8 flags = obj->fDB;
@@ -4492,7 +4489,7 @@ void func_801214A0(u8 *record_bytes) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_801214A0);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_route_update_speed);
 #endif
 
 /* Tilts a stage object to the ground slope: samples the ground height (func_8004920C) at two points step apart along x (f56 bit 10 set) or z, centred on the
@@ -5570,7 +5567,7 @@ void func_80123A20(StgRec *obj);
 /* Turns f56 by 0x14 per call toward the route heading (the shorter way round: a gap of 0x800 or more flips the direction); once it
  * passes or reaches the heading it snaps to it, sets f09 = 3 and calls func_80123A20. Then f44 -= f4C or += f4C (by f1A vs f1C),
  * func_8002FEA4, func_80123F4C and the new heading from func_80031198 against route point D_801321F0[point]. */
-void func_80123878(StgRec *rec) {
+void Stg_route_turn_advance(StgRec *rec) {
     St05Route *route = (St05Route *)((u8 *)rec + 0xCC); /* PS1-layout */
     s32 diff = rec->f56 - route->heading;
 
@@ -5612,7 +5609,7 @@ snap:
     route->heading = func_80031198((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_801321F0 + route->point * 8)) & 0xFFF;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80123878);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_route_turn_advance);
 #endif
 
 void func_8001D648(u32);
@@ -6552,7 +6549,7 @@ void func_80125724(StgRec *obj) {
 
 
 void func_8001E3F0(s32);
-/* Proposed Stg_hit_spin_step: dispatches the actor's mode, consumes hit status
+/* Dispatches the actor's mode, consumes hit status
  * and updates its life, cooldown and spin. It moves the actor, rebuilds its
  * matrix and emits a collision effect after drawing. The actor identity and
  * the wider meanings of its mode and sound tables remain unknown. */
@@ -6572,7 +6569,7 @@ typedef struct St05Coord {
 PS1_LAYOUT(St05Coord, 0x2C);
 STATIC_ASSERT(STG_OFF(St05Coord, matrix) == 4, st05coord_off_matrix);
 STATIC_ASSERT(STG_OFF(St05Coord, saved) == 0x24, st05coord_off_saved);
-void func_80125880(StgRec *obj) {
+void Stg_hit_spin_step(StgRec *obj) {
     St05Coord *coord;
     PL_WORK *player;
     StgPos effectPos;
@@ -6664,7 +6661,7 @@ void func_80125880(StgRec *obj) {
     *(u32 *)((u8 *)obj + 0xBC) = 0; /* PS1-layout */
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80125880);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_hit_spin_step);
 #endif
 
 /* Calls func_80052528 with the record's address, then frees the record with func_800318D8. */
@@ -9019,7 +9016,7 @@ typedef struct {
     s16 f1C;        /* 0x1C (StgRec fE8) */
 } StgSubCCTimer;
 PS1_LAYOUT(StgSubCCTimer, 0x1E);
-void func_8012A16C(StgRec *, StgRec *);
+void Stg_route_check_separation(StgRec *, StgRec *);
 s16 func_8012A3A8(StgRec *, StgRec *);
 /* The same function as st06's func_8011A2B4 (identical asm: tools/families.py). */
 void func_80129E84(StgRec *obj) {
@@ -9039,7 +9036,7 @@ void func_80129E84(StgRec *obj) {
         sub = (StgSubCCTimer *)((u8 *)r + 0xCC); /* PS1-layout */
         for (j = 0; j < D_801376EC[obj->f03].count; j++) {
             if (i != j) {
-                func_8012A16C(r, (StgRec *)(D_8009CF88 + D_80138008[j] * 0x10C)); /* PS1-layout */
+                Stg_route_check_separation(r, (StgRec *)(D_8009CF88 + D_80138008[j] * 0x10C)); /* PS1-layout */
             }
         }
         if (sub->f0F & 0x20) {
@@ -9075,12 +9072,11 @@ void func_80129E84(StgRec *obj) {
     }
 }
 
-/* Proposed name: Stg_route_check_separation.
- * Compares route actors on the same axis cell using signed separation.
+/* Compares route actors on the same axis cell using signed separation.
  * A nearer accepted actor can lower the target speed and sets mask 0x02;
  * separation below 0x3C0 sets mask 0x04 and a zero target speed. Saves the accepted distance. */
 #ifdef NON_MATCHING
-void func_8012A16C(StgRec *obj, StgRec *other) {
+void Stg_route_check_separation(StgRec *obj, StgRec *other) {
     StgSubCC *cell = (StgSubCC *)((u8 *)obj + 0xCC); /* PS1-layout */
     StgSubCC *other_cell = (StgSubCC *)((u8 *)other + 0xCC); /* PS1-layout */
     u16 directions; /* four flag bytes combine to at most 0x3FFF */
@@ -9140,7 +9136,7 @@ void func_8012A16C(StgRec *obj, StgRec *other) {
     cell->f14 = signed_distance;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012A16C);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_route_check_separation);
 #endif
 
 /* Four halfwords of a box (PS1-layout, 8 bytes). */
