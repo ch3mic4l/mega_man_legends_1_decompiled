@@ -932,3 +932,4 @@ Sound_select_reverb_preset = 0x80019F94; // type:func
 Cd_yield_until_idle = 0x8001D888; // type:func
 Actor_action_choose_jump_followup = 0x800400B8; // type:func
 Actor_try_steered_leap = 0x80040710; // type:func
+Sound_reverb_presets = 0x800821F8;

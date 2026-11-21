@@ -3276,7 +3276,7 @@ Real code converted so far (M6 task 4): the loader's two EXE address tables (`Cd
 initialised data in the EXE that is only read. `Map_draw_marker_frame` is the first function that builds an ordering-table link
 (`addPrim`). Not converted, on purpose: pointers the game creates and moves at run time stay pointers (C2/C8, acknowledged in
 `config/pc_lint_acknowledged.yaml`): the record-stack cursor `Actor_pose_stack_top`, the slot `D_800AD15C` that holds a computed
-pointer into `D_800821F8`, and the read-destination cursor `D_800987A4` (advanced by the read callbacks; the only enqueuer
+pointer into `Sound_reverb_presets`, and the read-destination cursor `D_800987A4` (advanced by the read callbacks; the only enqueuer
 of a destination, `Cd_enqueue_1`, has no caller in the code, so no disc/EXE origin is known), besides `Cd_cur_request`,
 `Cd_request_tail`, `D_80087670` and `D_80098938`.
 m7-sweep63 (decomp lane, r1): six title draw set-ups MATCHING; see docs/hard-m7-sweep63.md.

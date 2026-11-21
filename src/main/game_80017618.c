@@ -238,7 +238,8 @@ void Cd_copy_marked_image_pages(void) {
 extern RECT D_80097A28, D_80097A30; /* the two destination rectangles */
 extern u8 D_800B1168[]; /* the image data; the second rectangle's is 0x2000 bytes on */
 
-/* Loads the image data at D_800B1168 into VRAM: the first block into the rectangle D_80097A28, the block 0x2000 bytes on into D_80097A30. */
+/* Upload the stage image buffer to two VRAM rectangles at the end of the frame.
+ * The second image begins 0x2000 bytes into the buffer. */
 void func_800178FC(void) {
     LoadImage(&D_80097A28, D_800B1168);
     LoadImage(&D_80097A30, D_800B1168 + 0x2000);
@@ -1448,7 +1449,7 @@ void Music_start_area_sequence(void) {
     D_80098958 &= ~0x800;
 }
 
-extern s32 D_800821F8[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 Sound_reverb_presets[]; /* 2 four-byte presets before D_80082200; [] keeps absolute addressing */
 extern u32 D_800AD15C[]; /* extent unknown; incomplete array preserves absolute addressing; aliases SndCtl.reverb, a PS1 address */
 extern u32 D_80098958;
 extern u32 D_80098938; /* the address of the write end: a u32 (a PS1 address), not a `u8 *`, so it keeps its 4 bytes on the PC */
@@ -1527,7 +1528,7 @@ void func_80019DE0(void) {
     SsSetSerialVol(0, 0x7F, 0x7F);
     D_800AD15A[0] = 0;
     D_800AD160[0] = 0;
-    D_800AD15C[0] = PS1_A(D_800821F8);
+    D_800AD15C[0] = PS1_A(Sound_reverb_presets);
     for (i = 0; i < 5; i++) {
         D_800C1CC8[i].v = -1;
         D_800C1CC8[i].id = 0xFF;
@@ -1552,10 +1553,12 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019DE0);
  * Store that record's PS1 address in the sound control's reverb field.
  * The mixer reads the four-byte record from this address. */
 void Sound_select_reverb_preset(s32 preset_index) {
-    D_800AD15C[0] = PS1_A(&D_800821F8[preset_index]);
+    D_800AD15C[0] = PS1_A(&Sound_reverb_presets[preset_index]);
 }
 
-/* Sets bit 0x800 of D_80098958 and calls the stage's hook D_800823A0[Game_stage] with 0 when it has one. */
+/* Request playback for the current stage. Set the bit consumed by the
+ * music update, then let the stage's optional hook prepare its list
+ * with mode 0. The title and main game tasks both use this path. */
 void func_80019FB4(void) {
     u32 hook = D_800823A0[Game_stage];
 
