@@ -39,7 +39,7 @@ void func_8001EC0C(void);
 void func_8001F070(void);
 
 void func_801168C0(StgRec *);
-void func_801267B0(StgRec *, s32);
+void St05_spawn_timed_offset_effect(StgRec *, s32);
 
 s16 Stg_near_move_speed(StgRec *, s32);
 
