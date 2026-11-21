@@ -3448,13 +3448,10 @@ extern u8 D_80089928[][5]; /* three rows of five counts (then a pad byte) */
 extern u8 D_80089938[];    /* the part indices, consumed in order across the rows */
 PS1_LAYOUT(MATRIX, 32);
 
-/* Draws the parts of one player record `pl` (its 32-byte matrices from +0x1C8, its short vectors from +0x3A8) into the ordering table `ot`. The row of the
- * three tables is 0 when the byte +0x171 is zero, else 1 when the signed byte +0x170 is nonzero, else 2. For each of the five groups k of the row, the word
- * at scratchpad 0xE8 is set to the primitive-buffer address D_800898EC[row * 5 + k]; then for each of the D_80089928[row * 5 + k] parts, taking the next
- * index i of D_80089938 (one counter across the groups): the matrix at scratchpad 0xC0 is the product of the matrix at scratchpad 0x08 (the parent) with
- * the part's matrix i, its translation the parent's translation plus the parent's rotation applied to the part's short vector i; both become the GTE's
- * rotation and translation, then Mesh_draw_gouraud_tris and Mesh_draw_gouraud_quads get the primitive at the word 0xE8 (an address; the vertex table pointer is the word at
- * its +0xC), and the word advances by 0x10. */
+/* Picks a draw row from the player's flags at +0x170 and +0x171. Each of its
+ * five groups supplies a mesh count and buffer, while the part index stream
+ * runs across all five groups. Composes each part's rotation and translation
+ * with the parent transform, then queues its Gouraud triangles and quads. */
 #define PAR ((MATRIX *)MEMMAP_PTR(SCRATCHPAD(0x08))) /* the parent's matrix */
 #define OUT ((MATRIX *)MEMMAP_PTR(SCRATCHPAD(0xC0))) /* the part's matrix */
 #define CUR (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE8)))   /* the primitive-buffer address */
