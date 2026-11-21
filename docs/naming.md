@@ -4304,8 +4304,6 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | `st17 0x80119DE8` | `St17_step_tint_scene_cue_03` | func | Behaviour (m7-stgsingle7 r1). Linked `D_80122A34` cue 0 step 3 at 0x80122A50. Releases f2C, spawns from D_80122718 and advances f30 at tick 20. |
 | `st17 0x8010F7DC` | `St17_init_actor_at_entry_position` | func | Behaviour (m7-stgsingle7 r1). Linked `D_8011BF78[0]`. Uses entry numbers 0, 9 and 0xA to select one of three positions and actor phases, then applies the alternate entry-table setup, scale and animation. |
 | `st14 0x8010D1E4` | `St14_step_forward_leap` | func | Behaviour (m7-stgsingle7 r1). Linked `D_80115C2C[3]`. Animation clips 0xC through 0xF bracket a 16-tick forward leap, recovery and chase-state reset before the group completion flag. |
-| `st19 0x801109C0` | `St19_phase_00_cue_01_slide_player` | func | Behaviour (m7-stgsingle7 r1). Linked phase 0 cue 1 at D_80118DA8 + 0x0C. Updates saved X and ticks the two-channel player cursor, playing 0x90 every 16 ticks. |
-| `st19 0x80110AC0` | `St19_phase_00_cue_03_set_player_script` | func | Behaviour (m7-stgsingle7 r1). Linked phase 0 cue 3 at D_80118DA8 + 0x1C. Initializes saved X, selects cursor scripts on five timed cues and changes f448 again at tick 0x6E. |
 
 ## Per-task naming notes
 
