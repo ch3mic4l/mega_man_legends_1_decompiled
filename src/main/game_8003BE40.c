@@ -3076,8 +3076,8 @@ s32 Actor_test_weapon_start_frame(u8 *rec) {
     /* PS1-layout: active weapon bits at +0x174, frame at +0x100, and entry indices at +0x170 and +0x171. */
     s32 active_weapon = *(s8 *)(rec + 0x174) & 0xC0;
 
-    if (active_weapon == 0 || (active_weapon == 0x40 && rec[0x100] > D_80089A84[*(s8 *)(rec + 0x170) * 12]) ||
-        (active_weapon == 0x80 && rec[0x100] > D_80089A84[*(s8 *)(rec + 0x171) * 12])) {
+    if (active_weapon == 0 || (active_weapon == 0x40 && rec[0x100] > D_80089A84[*(s8 *)(rec + 0x170) * 12]) || /* PS1-layout */
+        (active_weapon == 0x80 && rec[0x100] > D_80089A84[*(s8 *)(rec + 0x171) * 12])) { /* PS1-layout */
         return 1;
     }
     return 0;
