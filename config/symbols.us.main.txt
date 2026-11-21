@@ -484,3 +484,6 @@ Moji_cmd_EB_jump_by_fade_level = 0x8005A598; // type:func
 Moji_cmd_90_call = 0x8005497C; // type:func
 Moji_draw_90_call = 0x80054A04; // type:func
 Moji_cmd_A8_wait_on_draw_handler = 0x80055BB0; // type:func
+Pool_shift_dual_positions = 0x8002F884; // type:func
+Pool_shift_selected_position = 0x8002F928; // type:func
+Pool_shift_short_position = 0x8002F998; // type:func

@@ -3169,3 +3169,11 @@ add rows of the table above here.
 | `main 0x8005497C` | `Moji_cmd_90_call` (was `func_8005497C`) | func | Linked `D_8008A91C[0x90]`. Saves the parse return address consumed by `Moji_cmd_91_return`, then calls a script by index. |
 | `main 0x80054A04` | `Moji_draw_90_call` (was `func_80054A04`) | func | Linked `D_8008AAC4[0x90]`. Saves the draw return address on the draw stack and selects the same script as the parse handler. |
 | `main 0x80055BB0` | `Moji_cmd_A8_wait_on_draw_handler` (was `func_80055BB0`) | func | Linked `D_8008A91C[0xA8]`. Repeats the draw handler selected by `endIdx` while flag 0x04000000 is set and advances when it clears. |
+
+### Retained pool slots (m7-mainname5 r1)
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `main 0x8002F884` | `Pool_shift_dual_positions` (was `func_8002F884`) | func | `Pool_free_or_shift` dispatches here for masks 0x02–0x10. Updates two short X/Z pairs and both corresponding 16.16 pairs by the camera offset. |
+| `main 0x8002F928` | `Pool_shift_selected_position` (was `func_8002F928`) | func | `Pool_free_or_shift` dispatches here for masks 0x20, 0x40 and 0x100. The first-byte flag 0x04 selects which short X/Z pair to move. |
+| `main 0x8002F998` | `Pool_shift_short_position` (was `func_8002F998`) | func | `Pool_free_or_shift` mask 0x80 retains 0x24-byte slots through this helper. Moves the single short X/Z position at +0x14/+0x18. |

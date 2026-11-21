@@ -1202,9 +1202,9 @@ void func_8002F3A8(u8 *rec, s32 flags) {
     }
 }
 
-void func_8002F884(u8 *rec, s16 *v);
-void func_8002F928(u8 *rec, s16 *v);
-void func_8002F998(u8 *rec, s16 *v);
+void Pool_shift_dual_positions(u8 *slot, s16 *offset);
+void Pool_shift_selected_position(u8 *slot, s16 *offset);
+void Pool_shift_short_position(u8 *slot, s16 *offset);
 void func_800319F4(u8 *rec);
 
 /* Frees or shifts the live slots of the pools set in `pools` (0x2 D_8009F108, 0x4 D_800C3580, 0x8 D_800BFB20, 0x10 D_8009CF88, 0x20 / 0x40
@@ -1230,7 +1230,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
             if ((s32)(bits << i) < 0) {
                 if (rec02[6] & 0x20) {
                     if (offset != NULL) {
-                        func_8002F884(rec02, offset);
+                        Pool_shift_dual_positions(rec02, offset);
                     }
                 } else {
                     func_80031824(rec02);
@@ -1245,7 +1245,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
             if ((s32)(bits << i) < 0) {
                 if (rec04[6] & 0x20) {
                     if (offset != NULL) {
-                        func_8002F884(rec04, offset);
+                        Pool_shift_dual_positions(rec04, offset);
                     }
                 } else {
                     func_8003187C(rec04);
@@ -1260,7 +1260,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
             if ((s32)(bits << i) < 0) {
                 if (rec08[6] & 0x20) {
                     if (offset != NULL) {
-                        func_8002F884(rec08, offset);
+                        Pool_shift_dual_positions(rec08, offset);
                     }
                 } else {
                     func_80031930(rec08);
@@ -1275,7 +1275,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
             if ((s32)(bits << i) < 0) {
                 if (rec10[6] & 0x20) {
                     if (offset != NULL) {
-                        func_8002F884(rec10, offset);
+                        Pool_shift_dual_positions(rec10, offset);
                     }
                 } else {
                     func_800318D8(rec10);
@@ -1291,7 +1291,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
                 if ((s32)(bits << j) < 0 && rec64[2] >= 0x80) {
                     if (rec64[6] & 0x20) {
                         if (offset != NULL) {
-                            func_8002F928(rec64, offset);
+                            Pool_shift_selected_position(rec64, offset);
                         }
                     } else {
                         func_80031988(rec64);
@@ -1308,7 +1308,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
                 if ((s32)(bits << j) < 0 && rec64[2] < 0x80) {
                     if (rec64[6] & 0x20) {
                         if (offset != NULL) {
-                            func_8002F928(rec64, offset);
+                            Pool_shift_selected_position(rec64, offset);
                         }
                     } else {
                         func_80031988(rec64);
@@ -1324,7 +1324,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
             if ((s32)(bits << i) < 0) {
                 if (rec80[6] & 0x20) {
                     if (offset != NULL) {
-                        func_8002F998(rec80, offset);
+                        Pool_shift_short_position(rec80, offset);
                     }
                 } else {
                     func_800319F4(rec80);
@@ -1339,7 +1339,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
             if ((s32)(bits << i) < 0) {
                 if (rec100[6] & 0x20) {
                     if (offset != NULL) {
-                        func_8002F928(rec100, offset);
+                        Pool_shift_selected_position(rec100, offset);
                     }
                 } else {
                     func_80031A4C(rec100);
@@ -1350,34 +1350,37 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
 }
 
 
-/* Adds the 2D offset v (halfwords at +0 and +4) to two position sets of the pool record: the halfword pairs at +0x14/+0x18 and +0x2C/+0x30, and the same offset shifted up 16 bits (the
- * 16.16 form) to the words at +0x1C/+0x24 and +0x34/+0x3C. */
-void func_8002F884(u8 *rec, s16 *v) {
-    *(u16 *)(rec + 0x14) += v[0]; /* PS1-layout */
-    *(u16 *)(rec + 0x18) += v[2]; /* PS1-layout */
-    *(s32 *)(rec + 0x1C) += (u32)(s32)v[0] << 16; /* PS1-layout */
-    *(s32 *)(rec + 0x24) += (u32)(s32)v[2] << 16; /* PS1-layout */
-    *(u16 *)(rec + 0x2C) += v[0]; /* PS1-layout */
-    *(u16 *)(rec + 0x30) += v[2]; /* PS1-layout */
-    *(s32 *)(rec + 0x34) += (u32)(s32)v[0] << 16; /* PS1-layout */
-    *(s32 *)(rec + 0x3C) += (u32)(s32)v[2] << 16; /* PS1-layout */
+/* Moves both X/Z positions of a retained slot in the pools selected by masks
+ * 0x02 through 0x10. Applies the same offset to the short coordinates and
+ * to their 16.16 counterparts. */
+void Pool_shift_dual_positions(u8 *slot, s16 *offset) {
+    *(u16 *)(slot + 0x14) += offset[0]; /* PS1-layout */
+    *(u16 *)(slot + 0x18) += offset[2]; /* PS1-layout */
+    *(s32 *)(slot + 0x1C) += (u32)(s32)offset[0] << 16; /* PS1-layout */
+    *(s32 *)(slot + 0x24) += (u32)(s32)offset[2] << 16; /* PS1-layout */
+    *(u16 *)(slot + 0x2C) += offset[0]; /* PS1-layout */
+    *(u16 *)(slot + 0x30) += offset[2]; /* PS1-layout */
+    *(s32 *)(slot + 0x34) += (u32)(s32)offset[0] << 16; /* PS1-layout */
+    *(s32 *)(slot + 0x3C) += (u32)(s32)offset[2] << 16; /* PS1-layout */
 }
 
-/* Adds the 2D offset v (halfwords at +0 and +4) to one halfword pair of the pool record: +0x38/+0x3C when bit 2 of its first byte is set, +0x1C/+0x20 otherwise. */
-void func_8002F928(u8 *rec, s16 *v) {
-    if (rec[0] & 4) { /* PS1-layout: the pool record's flag byte (+0) and the halfword pairs at +0x1C and +0x38 */
-        *(u16 *)(rec + 0x38) += v[0]; /* PS1-layout */
-        *(u16 *)(rec + 0x3C) += v[2]; /* PS1-layout */
+/* Moves a retained slot's selected short X/Z position. Flag mask 0x04 in
+ * its first byte selects +0x38/+0x3C instead of +0x1C/+0x20. */
+void Pool_shift_selected_position(u8 *slot, s16 *offset) {
+    if (slot[0] & 4) { /* PS1-layout: the pool record's flag byte (+0) and the halfword pairs at +0x1C and +0x38 */
+        *(u16 *)(slot + 0x38) += offset[0]; /* PS1-layout */
+        *(u16 *)(slot + 0x3C) += offset[2]; /* PS1-layout */
     } else {
-        *(u16 *)(rec + 0x1C) += v[0]; /* PS1-layout */
-        *(u16 *)(rec + 0x20) += v[2]; /* PS1-layout */
+        *(u16 *)(slot + 0x1C) += offset[0]; /* PS1-layout */
+        *(u16 *)(slot + 0x20) += offset[2]; /* PS1-layout */
     }
 }
 
-/* Adds the 2D offset v (halfwords at +0 and +4) to the halfword pair at +0x14/+0x18 of the pool record: func_8002F884's first two lines alone. */
-void func_8002F998(u8 *rec, s16 *v) {
-    *(u16 *)(rec + 0x14) += v[0]; /* PS1-layout */
-    *(u16 *)(rec + 0x18) += v[2]; /* PS1-layout */
+/* Moves the X/Z position at +0x14/+0x18 of a retained 0x24-byte slot
+ * from the pool selected by mask 0x80. */
+void Pool_shift_short_position(u8 *slot, s16 *offset) {
+    *(u16 *)(slot + 0x14) += offset[0]; /* PS1-layout */
+    *(u16 *)(slot + 0x18) += offset[2]; /* PS1-layout */
 }
 
 s32 func_8002FA38(u8 *rec, u32 table, u8 *key);
