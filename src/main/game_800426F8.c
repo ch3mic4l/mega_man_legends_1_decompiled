@@ -717,31 +717,33 @@ void func_80043A8C(u8 *rec) {
 void func_80043DF8(u8 *rec, MATRIX *m) {
 }
 
-/* Starts a 0x10C-byte pool record (func_80031618; none free: nothing): type byte 9, byte +2 = 0x82, byte +3 = 1, byte +0xC = flag, and the position halfwords
- * +0x14/+0x16/+0x18 of rec copied to +0x1C/+0x1E/+0x20. */
-void func_80043E00(u8 *rec, s32 flag) {
-    u8 *p = func_80031618();
+/* Starts the kind-0x82 effect in a 0x48-byte slot at the homing
+ * projectile's position when it hits or receives a stop flag.
+ * The caller selects variant 0 for hit result 0x7FFF, or 1 otherwise. */
+void func_80043E00(u8 *projectile, s32 variant) {
+    u8 *effect = func_80031618();
 
-    if (p != 0) {
-        p[0] = 9;
-        p[2] = 0x82;
-        *(u16 *)(p + 0x1C) = *(u16 *)(rec + 0x14);
-        *(u16 *)(p + 0x1E) = *(u16 *)(rec + 0x16);
-        *(u16 *)(p + 0x20) = *(u16 *)(rec + 0x18);
-        p[3] = 1;
-        p[0xC] = flag;
+    if (effect != 0) {
+        effect[0] = 9;
+        effect[2] = 0x82;
+        *(u16 *)(effect + 0x1C) = *(u16 *)(projectile + 0x14);
+        *(u16 *)(effect + 0x1E) = *(u16 *)(projectile + 0x16);
+        *(u16 *)(effect + 0x20) = *(u16 *)(projectile + 0x18);
+        effect[3] = 1;
+        effect[0xC] = variant;
     }
 }
 
-/* Calls func_8003430C with the record's position +0x14 and its copy +0x2C, the halfword +0x98 for both, the flag 0x6000 (0x4000 when the signed byte +0xC is 0),
- * the byte +1, the area +0xC4 and the player's table value (func_800375D4, slot 1) | 0x08000000 (PS1-layout record offsets). */
-void func_80043E78(u8 *rec) {
-    s32 a = *(u16 *)(rec + 0x98);
-    s32 t = func_800375D4(D_800B51B0, 1);
+/* Queues contact between the homing projectile's current and
+ * previous position. Uses the player's slot-1 hit value and selects
+ * contact flags 0x4000 or 0x6000 from projectile byte +0x0C. */
+void func_80043E78(u8 *projectile) {
+    s32 radius = *(u16 *)(projectile + 0x98);
+    s32 hit_value = func_800375D4(D_800B51B0, 1);
 
-    if (*(s8 *)(rec + 0xC) != 0) {
-        func_8003430C(rec + 0x14, a, rec + 0x2C, a, 0x200, 0x6000, rec[1], rec + 0xC4, t | 0x08000000, 0, 0x80);
+    if (*(s8 *)(projectile + 0xC) != 0) {
+        func_8003430C(projectile + 0x14, radius, projectile + 0x2C, radius, 0x200, 0x6000, projectile[1], projectile + 0xC4, hit_value | 0x08000000, 0, 0x80);
     } else {
-        func_8003430C(rec + 0x14, a, rec + 0x2C, a, 0x200, 0x4000, rec[1], rec + 0xC4, t | 0x08000000, 0, 0x80);
+        func_8003430C(projectile + 0x14, radius, projectile + 0x2C, radius, 0x200, 0x4000, projectile[1], projectile + 0xC4, hit_value | 0x08000000, 0, 0x80);
     }
 }
