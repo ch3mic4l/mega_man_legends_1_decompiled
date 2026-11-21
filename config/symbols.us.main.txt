@@ -935,3 +935,5 @@ Actor_try_steered_leap = 0x80040710; // type:func
 Sound_reverb_presets = 0x800821F8;
 Debug_text_append = 0x8001FE38; // type:func
 Debug_text_format_number = 0x800207F8; // type:func
+Sound_find_bank_slot = 0x8001A1FC; // type:func
+Sound_find_sequence_slot = 0x8001A238; // type:func

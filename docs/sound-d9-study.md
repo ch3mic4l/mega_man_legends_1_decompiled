@@ -562,7 +562,7 @@ The existing native boundary uses host pointers for VAB head/body and table buff
 Preserve those prototypes and translate each input accordingly; SPU sample bases are a third address space.
 
 Sequence bytes stay in main RAM at `SEQ_AREA` (0x8013B000) plus chunk offsets. Distinguish the data lookup
-at `D_80098AD0` from the four eight-byte player slots at `D_80098AF8`: `func_8001A238` scans **five**
+at `D_80098AD0` from the four eight-byte player slots at `D_80098AF8`: `Sound_find_sequence_slot` scans **five**
 data records (S:1575–1584), although initialization resets only four IDs (S:1441–1444). The actual 75
 SEP loads use data slot 0 (74) or 3 (one); the latter is `common2.sep` at offset 0xf000, while all slot-0
 loads use offset zero. Do not infer a fifth player or silently shorten that lookup from a source comment.

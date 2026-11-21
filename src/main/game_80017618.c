@@ -1632,8 +1632,8 @@ typedef void CmdFn(u8 *rec);
 void Sound_mixer_step(void);
 
 /* When audio is enabled, step the mixer and refresh the four sequence
- * status bytes. Dispatch each queued record by the top two bits of its
- * command table entry, then reset the queue tail to the start. */
+ * status bytes. The command table's top two bits select the SEQ, SEP or
+ * voice handler. Reset the queue tail after dispatching all records. */
 void func_8001A110(void) {
     s32 slot;
     s32 slot_offset;
@@ -1660,7 +1660,7 @@ extern u8 D_800C1CCA[]; /* PS1-layout: 5 records of 8 bytes, id byte first */
 /* Find the loaded VAB slot for a command's bank ID. Return its index
  * (0..4), or -1 if no slot matches. Key-on handlers use the slot to fetch
  * its VAB handle. */
-s32 func_8001A1FC(s32 bank_id) {
+s32 Sound_find_bank_slot(s32 bank_id) {
     s32 slot;
     s32 slot_offset;
 
@@ -1672,12 +1672,12 @@ s32 func_8001A1FC(s32 bank_id) {
     return -1;
 }
 
-extern u8 D_80098AD0[]; /* PS1-layout: 5 records of 8 bytes, id byte first (the SEP table; func_8001A1FC's twin for the bank slots) */
+extern u8 D_80098AD0[]; /* PS1-layout: 5 records of 8 bytes, id byte first (the SEP table; Sound_find_bank_slot's twin for the bank slots) */
 
 /* Find the loaded sequence resource for this command's sequence ID.
  * The open handlers use its slot to fetch the SEQ or SEP data address.
  * Returns -1 if the resource is absent. */
-s32 func_8001A238(s32 sequence_id) {
+s32 Sound_find_sequence_slot(s32 sequence_id) {
     s32 slot;
     s32 slot_offset;
 
@@ -1894,12 +1894,12 @@ s32 Sound_voice_can_start(u8 *cmd, u8 *sreq) {
 s32 Sound_voice_can_start(u8 *cmd, u8 *arg0);
 
 /* Sound_command_start_voices: the handler of queued sound commands of kind 2 (entry 2 of D_80082C64, run by the per-frame sound step).
- * Reads the command's table record (D_8008241C[halfword at +2]): bank slot (func_8001A1FC of byte 0, mask 0x3F), tone block (bytes 1..2),
+ * Reads the command's table record (D_8008241C[halfword at +2]): bank slot (Sound_find_bank_slot of byte 0, mask 0x3F), tone block (bytes 1..2),
  * first voice (byte 3, mask 0x1F) and further voices (mask 0x60). Each voice below 24 that Sound_voice_can_start accepts is started by
  * Sound_voice_start on the next 0x20-byte tone record of the bank. */
 void Sound_command_start_voices(u8 *sreq) {
     u8 *cmd = D_8008241C + *(s16 *)(sreq + 2) * 4; /* PS1-layout */
-    s32 slot = func_8001A1FC(cmd[0] & 0x3F);
+    s32 slot = Sound_find_bank_slot(cmd[0] & 0x3F);
     u8 *tone;
     u16 voice; /* a halfword counter: the asm masks it with andi 0xffff at the 0x18 test */
     s32 extra;
@@ -1940,11 +1940,11 @@ void SsSeqPlay(s16 access, s8 mode, s16 repeats);
 void Sound_command_start_sequence(u8 *request) {
     /* PS1-layout: 8-byte command argument: signed id +2, force word +4; 4-byte command: bank +0, sequence +1, slot/priority +2; player slots use MainSeqSlot (8 bytes). */
     u8 *command = D_8008241C + *(s16 *)(request + 2) * 4;
-    s32 bank = func_8001A1FC(command[0] & 0x3F);
+    s32 bank = Sound_find_bank_slot(command[0] & 0x3F);
     s32 sequence;
     MainSeqSlot *slot;
     if (bank == -1) return;
-    sequence = func_8001A238(command[1] & 0x7F);
+    sequence = Sound_find_sequence_slot(command[1] & 0x7F);
     if (sequence == -1) return;
     slot = (MainSeqSlot *)D_80098AF8 + (command[2] >> 4);
     if (*(s32 *)(request + 4) == 0 && slot->played && slot->command == *(s16 *)(request + 2)) return;
@@ -2005,11 +2005,11 @@ void Sound_command_start_sep(u8 *request) {
     u8 *sound_work;
 
     sound_work = D_800AD140;
-    bank_index = func_8001A1FC(cmd[0] & 0x3F);
+    bank_index = Sound_find_bank_slot(cmd[0] & 0x3F);
     if (bank_index == -1) {
         return;
     }
-    sep_index = func_8001A238(cmd[1] & 0x7F);
+    sep_index = Sound_find_sequence_slot(cmd[1] & 0x7F);
     if (sep_index == -1) {
         return;
     }
