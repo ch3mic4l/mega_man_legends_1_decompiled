@@ -1351,6 +1351,14 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle9 r1: st05 text_8011A194.c 8011D580, St05_select_actor_response and direct references | in progress |
 | farmhits (lane1) | m7-stgsingle9 r1: st05 text.c 801021F4, St05_step_title_scene_channel_ramp and direct references | in progress |
 | farmhits (lane1) | m7-stgsingle9 r1: st0a text_80108794.c 8010DAA8, St0a_step_woods_boss_flash and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st0b text_80101270.c 80106B08, St0b_spawn_offset_child and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st0b text_80101270.c 80103240, St0b_step_animation_3_script_cues and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st00 text_80111718.c 80112D14, St00_step_slot0_offset_attachment and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st06 text_801142A8.c 801144DC, St06_step_grounded_animation_entry and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st06 text_801142A8.c 80114648, St06_step_timed_animation_row and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st05 text_80113E6C.c 801160F8, St05_select_adjacent_route_exit and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st00 text.c 80100A94, St00_step_title_actor_cues and direct references | in progress |
+| farmhits (lane1) | m7-stgsingle9 r1: st0d text_80104C9C.c 80107EF8, St0d_init_camera_scene_actor and direct references | in progress |
 
 ## Coordination point: `game_80037534.c`
 
