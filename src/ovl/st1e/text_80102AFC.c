@@ -439,8 +439,9 @@ void Stg_draw_scroll_sprite(u8 mode, u8 sprite_index, s16 y) {
 
 extern u32 D_80105BB0[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80105BB0 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80103378(ObjHdr *hdr) {
+/* The animation-record dispatcher (the stage's Stg_anim_run copy): runs the handler by f08.
+ * Runs the state handler of a stage record: calls the function that the table D_80105BB0 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void Stg_anim_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_80105BB0[obj->f08])(obj);
 }

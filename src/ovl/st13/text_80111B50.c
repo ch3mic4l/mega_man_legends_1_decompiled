@@ -1467,8 +1467,9 @@ void func_801139E8(StgGateRec *gate) {
 
 extern u32 D_801189D4[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_801189D4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
-void func_80113C58(ObjHdr *hdr) {
+/* The animation-record dispatcher (the stage's Stg_anim_run copy): runs the handler by f08.
+ * Runs the state handler of a stage record: calls the function that the table D_801189D4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void Stg_anim_run(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, D_801189D4[obj->f08])(obj);
 }

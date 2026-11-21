@@ -229,7 +229,7 @@ void func_80113794(s32 arg0);
 void func_801138B8(void);
 void func_801139A8(StgHdlRec *arg0);
 extern u32 D_801189D4[];
-void func_80113C58(ObjHdr *arg0);
+void Stg_anim_run(ObjHdr *arg0);
 s32 func_80113F8C(StgAnim *a);
 void func_80113D98(StgAnim *);
 void func_80113D30(StgRec *arg0);
