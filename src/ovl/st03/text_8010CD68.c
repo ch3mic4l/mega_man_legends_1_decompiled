@@ -245,17 +245,13 @@ void func_8010D020(StgRec *rec);
 void func_8010D0B4(StgRec *rec);
 extern u8 D_800C4C51;
 
-/* State machine on f08; func_80051B68(rec, 1, -1, 0) every pass. 0: func_8010D020(rec), func_800322A8(rec, 1, 0), f09 = 0, state = 0x46, f08++.
- * 1: func_8002FEA4(rec, 0x50, 0, 0), func_8010D0B4(rec), state--; at 0: func_800322A8(rec, 8, 0), func_80053A08(0, 0xB1), f09 = 0, f08++.
- * 2: when mask 0x08000000 of D_80098A58 is clear: func_800322A8(rec, 8, 0), func_80053A08(0, 0xB2), f09 = 0, f08++.
- * 3 and 5: when that mask is clear: func_8001F158(), f08++. 4: when D_800C4C51 == 2: func_800322A8(rec, 8, 0), func_80053A08(0, 0xB4), f09 = 0, f08++.
- * 6: the same with D_800C4C51 == 4 and sound 0xB6. 7: when that mask is clear: func_800322A8(rec, 1, 0), f09 = 0, state = 0x3C, f08++.
- * 8: turns f56 toward 0x834 (func_80031D5C with f56 and f64; f56 is advanced by the result, & 0xFFF), f08++ when that result is 0, and falls into 9.
- * 9: func_8002FEA4(rec, 0x50, 0, 0), func_8010D0B4(rec), state--; at 0: func_8001F158(), f08 = 0xA. 10: func_80031824(rec). */
-void func_8010CD68(u8 *rec) {
-    /* unused frame slot shared with the sibling functions func_8010B444 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+/* Start the forest exchange with lines 0xB1 and 0xB2, then
+ * wait for the shared dialogue steps before replying. Turn and
+ * walk out before releasing the actor. */
+void Stg_step_forest_dialog_lead(u8 *rec) {
+    /* unused frame slot shared with the sibling functions func_8010B444 (text_8010B444.c): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 16 bytes larger (matching form) */
-    s16 step;
+    s16 turn_step;
 
     switch (((StgRec *)rec)->f08) {
     case 0:
@@ -321,9 +317,9 @@ void func_8010CD68(u8 *rec) {
         }
         break;
     case 8:
-        step = func_80031D5C(0x834, ((StgRec *)rec)->f56, ((StgRec *)rec)->f64);
-        ((StgRec *)rec)->f56 = ((u16)((StgRec *)rec)->f56 + step) & 0xFFF;
-        if (step == 0) {
+        turn_step = func_80031D5C(0x834, ((StgRec *)rec)->f56, ((StgRec *)rec)->f64);
+        ((StgRec *)rec)->f56 = ((u16)((StgRec *)rec)->f56 + turn_step) & 0xFFF;
+        if (turn_step == 0) {
             ((StgRec *)rec)->f08++;
         }
         /* fallthrough */
@@ -627,12 +623,11 @@ void func_8010D730(StgRec *r) {
     }
 }
 
-/* A three-state handler of an actor slot (the sibling of func_8010D4C0, without the position copy): state 0 waits until D_800B5334 holds the record's own address (what sets it is
- * not read), then clears that word, plays sound 0x604, sets +0x0B = 0x10 and +0xAC = 0, steps to state 1 and sets the turn step +0x64 to an eighth of the (positive) angle func_80031BEC measures
- * from the record to the player at the limit 0x800; state 1 turns the heading +0x56 toward the player by that step and, when bit 0x200000 of D_80098A58 is set, sets +0xAC = 8 and goes on;
- * state 2 keeps turning and, when the byte +0xA7 is negative, clears +0xAC and steps back to state 1. */
-void func_8010D7C4(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Wait for the player to interact with the actor beside the Flutter.
+ * Set the landing area's continuation flag 0x604 and turn the actor
+ * toward the player through the dialogue animation. */
+void Stg_step_landing_flutter_dialog(StgRec *obj) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 turn;
 
     switch (obj->state) {
@@ -646,10 +641,10 @@ void func_8010D7C4(StgRec *obj) {
         obj->fAC = 0;
         obj->state++;
         /* matching: the heading of the first call is read through a raw view (PS1-layout, f56): through the named field cc1 hoists its load above the store to D_800B5334 */
-        if (func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, *(s16 *)((u8 *)obj + 0x56), 0x800) < 0) {
-            turn = -func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, 0x800);
+        if (func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, *(s16 *)((u8 *)obj + 0x56), 0x800) < 0) {
+            turn = -func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
         } else {
-            turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, 0x800);
+            turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
         }
         obj->f64 = (u32)turn >> 3;
         obj->f44 = 0;
@@ -657,7 +652,7 @@ void func_8010D7C4(StgRec *obj) {
         obj->f48 = 0;
         break;
     case 1:
-        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, obj->f64);
+        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, obj->f64);
         obj->f56 = (obj->f56 + turn) & 0xFFF;
         if (D_80098A58 & 0x200000) {
             obj->fAC = 8;
@@ -665,7 +660,7 @@ void func_8010D7C4(StgRec *obj) {
         }
         break;
     case 2:
-        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, obj->f64);
+        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, obj->f64);
         obj->f56 = (obj->f56 + turn) & 0xFFF;
         if (obj->fA7 < 0) {
             obj->fAC = 0;

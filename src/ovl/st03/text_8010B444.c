@@ -230,7 +230,7 @@ void func_8010B63C(StgRec *rec);
 void func_8010B444(u8 *rec) {
     StgRec *obj = (StgRec *)rec;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    /* unused frame slot shared with the sibling functions func_8010CD68 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_step_forest_dialog_lead (text_8010CD68.c): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger than the locals need */
 
     switch (obj->f08) {

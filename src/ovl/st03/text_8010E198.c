@@ -344,7 +344,7 @@ s32 func_8010E3A8(StgRec *rec) {
     if (pl->f184 == PS1_A(rec)) {
         /* matching: the angle call is repeated in the test and in each arm (one call in a local merges the arms), and each result is narrowed
          * to s16 as the original does (the s32 form changes 5, 9 and 6 lines and shrinks the function from 304 to 300, 296 and 300 bytes);
-         * the negative arm shifts the negated angle as unsigned (srl), the positive arm as signed (sra), as the sibling func_8010D7C4 */
+         * the negative arm shifts the negated angle as unsigned (srl), the positive arm as signed (sra), as the sibling Stg_step_landing_flutter_dialog */
         if ((s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) < 0) {
             rec->f64 = (u32)-(s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) >> 3;
         } else {
