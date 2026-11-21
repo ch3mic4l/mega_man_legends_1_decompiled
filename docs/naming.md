@@ -593,6 +593,11 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `main 0x800687D8` | kept | func | Takeoff row 8 starts actor slot 1, then changes its byte at +0xD at tick 0x3C and advances actor slot 2 at tick 0x66. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
+| `main 0x80068760` | kept | func | Takeoff row 7 drives two actor slots and restores slot 2 at tick 0x11. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
+| `main 0x80068998` | kept | func | Takeoff row 0xE sets request entry 1 and visibility for the first three actor records, and starts slot 2 phase 6. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
+| `main 0x80068AB0` | kept | func | Takeoff row 0x10 selects entry 1 and starts actor slot 1 phase 8 with visibility set for slots 1 and 2. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
+| `main 0x80068B3C` | kept | func | Takeoff row 0x11 selects entry 0 and leaves only the first of three actor slots eligible for model drawing. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
 | `main 0x8004559C` | `StgFx_begin_shot_sprite` (proposed) | func | behaviour: state 5 of `StgFx_shot_effect_handlers` sets the first sprite origin, advances the state and plays positional sound 0x121. The origin tables are separate halfword labels within the same six-halfword span. A bounded declaration and index are needed before changing this function. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
 | `main 0x80045608` | `StgFx_advance_shot_sprite` (proposed) | func | behaviour: state 6 sets the second sprite origin and advances to state 7. Shares the split halfword table and signed shift in `func_8004559C`. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |
 | `main 0x80045650` | `StgFx_finish_shot_sprite` (proposed) | func | behaviour: state 7 sets the final sprite origin and selects state 4, which releases the record. Shares the split halfword table and signed shift in `func_8004559C`. [m7-mainname2 r1](naming-log.md#m7-mainname2-r1) |

@@ -7499,3 +7499,11 @@ Renamed `param` to `unused` in `func_801141EC`. Both machine symbols stay until 
 - `func_80045650` → `StgFx_finish_shot_sprite` (proposed). behaviour: state 7 sets the final sprite origin and selects state 4, which releases the record. Shares the split halfword table and signed shift in `func_8004559C`.
 - `func_8004557C` → `StgFx_free_shot_effect`. behaviour: state 4 of `StgFx_shot_effect_handlers` is selected by the moving and sprite sequences. It releases the effect record through `func_80031988`.
 - `func_80045980` → `StgFx_spray_release`. behaviour: state 4 of `StgFx_spray_handlers` releases its record through `func_80031988` after the non-contact countdown.
+
+### `game_envelope.c`
+
+- `func_800687D8` → kept. Takeoff row 8 starts actor slot 1, then changes its byte at +0xD at tick 0x3C and advances actor slot 2 at tick 0x66.
+- `func_80068760` → kept. Takeoff row 7 drives two actor slots and restores slot 2 at tick 0x11.
+- `func_80068998` → kept. Takeoff row 0xE sets request entry 1 and visibility for the first three actor records, and starts slot 2 phase 6.
+- `func_80068AB0` → kept. Takeoff row 0x10 selects entry 1 and starts actor slot 1 phase 8 with visibility set for slots 1 and 2.
+- `func_80068B3C` → kept. Takeoff row 0x11 selects entry 0 and leaves only the first of three actor slots eligible for model drawing.

@@ -344,53 +344,56 @@ void func_80068728(StateRec *rec) {
     }
 }
 
-/* The sub-records at +0x2C and +0x28 get their states while the record is idle; at busy 0x11 the one at +0x2C is cleared. */
+/* Takeoff row 7 initializes slots 2 and 1 to phases 2 and 0xC and sets their positions.
+ * At tick 0x11 it returns slot 2 to phase 0 and clears its step and halfword +0x56. */
 void func_80068760(StateRec *rec) {
-    StateSub *sub;
+    StateSub *actor;
 
+    /* Keep both rereads. Caching busy changes 6 lines (120 to 116 B), and caching sub2C changes 7 (120 to 108 B). */
     if (rec->busy == 0) {
-        sub = PS1_P(StateSub, rec->sub2C);
-        sub->b9 = 2;
-        sub->w1C = 0xFECC0000;
-        sub->bA = 0;
-        sub->w24 = 0xFE840000;
-        sub = PS1_P(StateSub, rec->sub28);
-        sub->b9 = 0xC;
-        sub->bA = 0;
-        sub->w1C = 0xFE5C0000;
-        sub->h56 = 0;
+        actor = PS1_P(StateSub, rec->sub2C);
+        actor->b9 = 2;
+        actor->w1C = 0xFECC0000;
+        actor->bA = 0;
+        actor->w24 = 0xFE840000;
+        actor = PS1_P(StateSub, rec->sub28);
+        actor->b9 = 0xC;
+        actor->bA = 0;
+        actor->w1C = 0xFE5C0000;
+        actor->h56 = 0;
     }
     if (rec->busy == 0x11) {
-        sub = PS1_P(StateSub, rec->sub2C);
-        sub->b9 = 0;
-        sub->bA = 0;
-        sub->h56 = 0;
+        actor = PS1_P(StateSub, rec->sub2C);
+        actor->b9 = 0;
+        actor->bA = 0;
+        actor->h56 = 0;
     }
 }
 
-/* The sub-record at +0x28 gets state 6 while the record is idle; at busy 0x3C its flag at +0xD is cleared, and at busy 0x66 the one at +0x2C
- * becomes state 3 with its halfword at +0x56 = 0x800. */
+/* Takeoff row 8 starts actor slot 1 in phase 6 at the stored position.
+ * At tick 0x3C it clears that actor's byte +0xD, and at 0x66 it switches slot 2 to phase 3 with halfword +0x56 set to 0x800. */
 void func_800687D8(StateRec *rec) {
-    StateSub *sub;
+    StateSub *actor;
 
+    /* Keep both rereads. Caching busy changes 9 lines, and caching sub28 changes 7 (132 to 120 B in either case). */
     if (rec->busy == 0) {
-        sub = PS1_P(StateSub, rec->sub28);
-        sub->b9 = 6;
-        sub->bD = 1;
-        sub->bA = 0;
-        sub->w1C = 0xFF380000;
-        sub->w24 = 0xFF380000;
-        sub->h56 = 0;
+        actor = PS1_P(StateSub, rec->sub28);
+        actor->b9 = 6;
+        actor->bD = 1;
+        actor->bA = 0;
+        actor->w1C = 0xFF380000;
+        actor->w24 = 0xFF380000;
+        actor->h56 = 0;
     }
     if (rec->busy == 0x3C) {
-        sub = PS1_P(StateSub, rec->sub28);
-        sub->bD = 0;
+        actor = PS1_P(StateSub, rec->sub28);
+        actor->bD = 0;
     }
     if (rec->busy == 0x66) {
-        sub = PS1_P(StateSub, rec->sub2C);
-        sub->b9 = 3;
-        sub->bA = 0;
-        sub->h56 = 0x800;
+        actor = PS1_P(StateSub, rec->sub2C);
+        actor->b9 = 3;
+        actor->bA = 0;
+        actor->h56 = 0x800;
     }
 }
 
@@ -461,21 +464,20 @@ void func_8006890C(StateRec *rec) {
     }
 }
 
-/* While the record is idle: calls Scene_set_takeoff_request(1), clears the flag bit 1 of the sub-record at +0x24, sets it on the one at +0x28, and puts the one at
- * +0x2C in state 6 (step 0) with the flag bit 1 set. The sub-record at +0x24 is reached without a variable: the original keeps its pointer in another
- * register than the `sub` of the other two. */
+/* On entry to takeoff row 0xE, selects request entry 1 and enables drawing for actor slots 1 and 2 only.
+ * Starts slot 2 at phase 6, step 0. Slot 0 has its own register, so its mask update uses the address directly. */
 void func_80068998(StateRec *rec) {
-    StateSub *sub;
+    StateSub *actor;
 
     if (rec->busy == 0) {
         Scene_set_takeoff_request(1);
         PS1_P(StateSub, rec->sub24)->b0 &= ~2;
-        sub = PS1_P(StateSub, rec->sub28);
-        sub->b0 |= 2;
-        sub = PS1_P(StateSub, rec->sub2C);
-        sub->b9 = 6;
-        sub->bA = 0;
-        sub->b0 |= 2;
+        actor = PS1_P(StateSub, rec->sub28);
+        actor->b0 |= 2;
+        actor = PS1_P(StateSub, rec->sub2C);
+        actor->b9 = 6;
+        actor->bA = 0;
+        actor->b0 |= 2;
     }
 }
 
@@ -497,35 +499,35 @@ void func_80068A24(StateRec *rec) {
     }
 }
 
-/* While the record is idle: calls Scene_set_takeoff_request(1), clears the flag bits 0 and 1 of the sub-record at +0x24, puts the one at +0x28 in state 8 (step 0) with
- * the flag bit 1 set, and sets the flag bit 1 on the one at +0x2C. The sub-record at +0x24 is reached without a variable, as in func_80068998. */
+/* On entry to takeoff row 0x10, selects request entry 1 and clears the two low flags on actor slot 0.
+ * Starts slot 1 at phase 8, step 0, and sets the visibility mask on slots 1 and 2. Slot 0 has its own register, so its mask update uses the address directly. */
 void func_80068AB0(StateRec *rec) {
-    StateSub *sub;
+    StateSub *actor;
 
     if (rec->busy == 0) {
         Scene_set_takeoff_request(1);
         PS1_P(StateSub, rec->sub24)->b0 &= ~3;
-        sub = PS1_P(StateSub, rec->sub28);
-        sub->b9 = 8;
-        sub->bA = 0;
-        sub->b0 |= 2;
-        sub = PS1_P(StateSub, rec->sub2C);
-        sub->b0 |= 2;
+        actor = PS1_P(StateSub, rec->sub28);
+        actor->b9 = 8;
+        actor->bA = 0;
+        actor->b0 |= 2;
+        actor = PS1_P(StateSub, rec->sub2C);
+        actor->b0 |= 2;
     }
 }
 
-/* While the record is idle: calls Scene_set_takeoff_request(0), sets the flag bits 0 and 1 of the sub-record at +0x24 and clears the flag bit 1 of the ones at +0x28 and
- * +0x2C (through an `s32` temporary, as in func_8006890C). */
+/* On entry to takeoff row 0x11, selects request entry 0 and sets both low flags on actor slot 0.
+ * Clears the visibility mask on slots 1 and 2 through a word temporary so the compiler keeps the mask in a register, as in row 0xD. */
 void func_80068B3C(StateRec *rec) {
-    StateSub *sub;
+    StateSub *actor;
 
     if (rec->busy == 0) {
         Scene_set_takeoff_request(0);
         PS1_P(StateSub, rec->sub24)->b0 |= 3;
-        sub = PS1_P(StateSub, rec->sub28);
-        { s32 f = sub->b0; sub->b0 = f & ~2; }
-        sub = PS1_P(StateSub, rec->sub2C);
-        { s32 f = sub->b0; sub->b0 = f & ~2; }
+        actor = PS1_P(StateSub, rec->sub28);
+        { s32 flags = actor->b0; actor->b0 = flags & ~2; }
+        actor = PS1_P(StateSub, rec->sub2C);
+        { s32 flags = actor->b0; actor->b0 = flags & ~2; }
     }
 }
 
