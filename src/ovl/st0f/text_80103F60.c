@@ -371,8 +371,8 @@ s32 func_80104490(StgRec *r) {
     return 0;
 }
 
-s32 func_80104798(void);
-s32 func_801047D8(void);
+s32 St0f_test_city_hall_choice_120(void);
+s32 St0f_test_downtown_choice_26(void);
 
 /* Selects the City Hall dialogue entry from scene flags and the two
  * remote stage records, updating the flags on branches that advance the scene. */
@@ -385,7 +385,7 @@ s32 Stg_select_city_hall_dialogue(void) {
         return 0x22;
     }
     /* the callee returns a byte: the mask is kept (dropping it changes 10 lines, 472 -> 468 bytes) */
-    if ((func_80104798() & 0xFF) == 0) {
+    if ((St0f_test_city_hall_choice_120() & 0xFF) == 0) {
         return 0x23;
     }
     if (Sce_flag_test(0x207U) != 0) {
@@ -413,7 +413,7 @@ s32 Stg_select_city_hall_dialogue(void) {
         return 1;
     }
     /* byte result masked as in the original (plain form: 10 differing lines, 472 -> 468 bytes) */
-    if ((func_801047D8() & 0xFF) == 0) {
+    if ((St0f_test_downtown_choice_26() & 0xFF) == 0) {
         return 0x23;
     }
     if (Sce_flag_test(0x211U) != 0) {
@@ -448,16 +448,18 @@ s32 Stg_select_city_hall_dialogue(void) {
 
 s32 func_8003B2D4(s32 stage, s32 rec);
 
-/* When Sce_flag_test(0x1E) is non-zero: returns func_8003B2D4(6, 0x120) == 3; otherwise 0. */
-s32 func_80104798(void) {
+/* Checks City Hall record 0x120 for choice 3 after flag 0x1E.
+ * The result controls the later City Hall dialogue entries. */
+s32 St0f_test_city_hall_choice_120(void) {
     if (Sce_flag_test(0x1E) != 0) {
         return func_8003B2D4(6, 0x120) == 3;
     }
     return 0;
 }
 
-/* When Sce_flag_test(0x27) is non-zero: returns func_8003B2D4(5, 0x26) == 3; otherwise 0. */
-s32 func_801047D8(void) {
+/* Checks Downtown record 0x26 for choice 3 after flag 0x27.
+ * The result controls the second branch of the City Hall dialogue. */
+s32 St0f_test_downtown_choice_26(void) {
     if (Sce_flag_test(0x27) != 0) {
         return func_8003B2D4(5, 0x26) == 3;
     }
