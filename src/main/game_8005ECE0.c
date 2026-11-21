@@ -828,7 +828,7 @@ void Start_buster_bars_blend(u32 *state_word, s32 mode) {
     }
 }
 
-/* A START-screen helper: calls Start_buster_bars_sum and then Start_buster_bars_blend(.., 0) with the state word D_800A38F0 (the word the step routines of D_8008DBB0 get). Start_buster_bars_sum clears eight bytes of the state word and feeds each player's entry byte to func_80061640 / func_80061740; Start_buster_bars_blend blends the five cell pairs of the record toward their targets and draws them (the screen is not identified). */
+/* A START-screen helper: calls Start_buster_bars_sum and then Start_buster_bars_blend(.., 0) with the state word D_800A38F0 (the word the step routines of D_8008DBB0 get). Start_buster_bars_sum clears eight bytes of the state word and feeds each player's entry byte to Start_buster_bars_add_equipped / Start_buster_bars_add_preview; Start_buster_bars_blend blends the five cell pairs of the record toward their targets and draws them (the screen is not identified). */
 void Start_buster_bars_draw(void) {
     Start_buster_bars_sum(D_800A38F0);
     Start_buster_bars_blend(D_800A38F0, 0);
@@ -1326,43 +1326,45 @@ void Start_buster_bars_sum(u32 *state_word) {
         for (part_slot = 0; part_slot < slot_count; part_slot++) {
             part = (players + part_slot)[0x450]; /* PS1-layout */
             if (part != 0) {
-                func_80061640(state_word, part - 1);
-                func_80061740(state_word, part - 1);
+                Start_buster_bars_add_equipped(state_word, part - 1);
+                Start_buster_bars_add_preview(state_word, part - 1);
             }
         }
     } else if (D_80098B30 & 0x10000) {
         for (part_slot = 0; part_slot < slot_count; part_slot++) {
             part = (players + part_slot)[0x450]; /* PS1-layout */
             if (part != 0) {
-                func_80061640(state_word, part - 1);
+                Start_buster_bars_add_equipped(state_word, part - 1);
             }
             if (part_slot != D_80098B2D && part != 0) {
-                func_80061740(state_word, part - 1);
+                Start_buster_bars_add_preview(state_word, part - 1);
             }
         }
     } else {
         for (part_slot = 0; part_slot < slot_count; part_slot++) {
             part = (players + part_slot)[0x450]; /* PS1-layout */
             if (part != 0) {
-                func_80061640(state_word, part - 1);
+                Start_buster_bars_add_equipped(state_word, part - 1);
             }
             if (part_slot == D_80098B2D) {
                 part = D_80098B31;
             }
             if (part != 0) {
-                func_80061740(state_word, part - 1);
+                Start_buster_bars_add_preview(state_word, part - 1);
             }
         }
     }
 }
 
-/* Adds the keys of the order row `entry` (D_8008FE64.., the signed bytes +4 to +7 of the 8-byte rows) times 10 to the four bytes +0x11, +0x19, +0x21, +0x29 of the state word and clamps them (the
- * first three at 0x46, the last at 0x28). Start_buster_bars_sum calls it for each player's pick; func_80061740 does the same for the bytes +0x14, +0x1C, +0x24, +0x2C. */
-void func_80061640(u32 *state_word, s32 entry) {
-    ST(0x11) += D_8008FE64[entry].key * 10;
-    ST(0x19) += D_8008FE65[entry].key * 10;
-    ST(0x21) += D_8008FE66[entry].key * 10;
-    ST(0x29) += D_8008FE67[entry].key * 10;
+/* Adds an equipped buster part to the four current-stat bar targets.
+ * Start_buster_bars_sum supplies the equipped part's table row. Each signed
+ * stat contributes ten pixels, capped at 0x46 for the first three bars and
+ * 0x28 for the fourth. */
+void Start_buster_bars_add_equipped(u32 *state_word, s32 part_row) {
+    ST(0x11) += D_8008FE64[part_row].key * 10;
+    ST(0x19) += D_8008FE65[part_row].key * 10;
+    ST(0x21) += D_8008FE66[part_row].key * 10;
+    ST(0x29) += D_8008FE67[part_row].key * 10;
     if (ST(0x11) >= 0x47) {
         ST(0x11) = 0x46;
     }
@@ -1377,12 +1379,14 @@ void func_80061640(u32 *state_word, s32 entry) {
     }
 }
 
-/* The twin of func_80061640 for the bytes +0x14, +0x1C, +0x24, +0x2C of the state word (clamps 0x46, 0x46, 0x46, 0x28). */
-void func_80061740(u32 *state_word, s32 entry) {
-    ST(0x14) += D_8008FE64[entry].key * 10;
-    ST(0x1C) += D_8008FE65[entry].key * 10;
-    ST(0x24) += D_8008FE66[entry].key * 10;
-    ST(0x2C) += D_8008FE67[entry].key * 10;
+/* Adds a part to the four preview bar targets. Start_buster_bars_sum
+ * selects the equipped or highlighted part for each included slot. Uses the
+ * same stat columns and caps as the current-stat bars. */
+void Start_buster_bars_add_preview(u32 *state_word, s32 part_row) {
+    ST(0x14) += D_8008FE64[part_row].key * 10;
+    ST(0x1C) += D_8008FE65[part_row].key * 10;
+    ST(0x24) += D_8008FE66[part_row].key * 10;
+    ST(0x2C) += D_8008FE67[part_row].key * 10;
     if (ST(0x14) >= 0x47) {
         ST(0x14) = 0x46;
     }

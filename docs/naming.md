@@ -592,6 +592,8 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `0x80061640` | `Start_buster_bars_add_equipped` (was `func_80061640`) | func | Start_buster_bars_sum passes the equipped part from player record +0x450. Adds that row’s four stat bytes to the current bar targets. |
+| `0x80061740` | `Start_buster_bars_add_preview` (was `func_80061740`) | func | Start_buster_bars_sum passes the equipped or highlighted part depending on window and pad state. Adds the row’s stat bytes to the alternate targets used by Start_buster_bars_blend. |
 | `0x80015634` | `Game_init_state` (was `func_80015634`) | func | Slot 0 of D_80082114. Chooses new-game initialization or saved-work restore, prepares system state and advances to slot 1. |
 | `0x80015734` | `Game_entry_state` (was `func_80015734`) | func | Slot 1 of D_80082114. Applies entry flags, places the player from D_800C3558 when enabled, runs Stage_main_step and enters state 2. |
 | `0x80015EE8` | `Player_place_at_spawn` (was `func_80015EE8`) | func | Game_entry_state and the two following state handlers use this helper to copy the SpawnRec coordinates and heading into the player pose, fixed-point pose and kind-3 saved pose. |
