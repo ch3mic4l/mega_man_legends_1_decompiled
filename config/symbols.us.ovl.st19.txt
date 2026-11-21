@@ -97,3 +97,6 @@ St19_step_actor_clip_03_walk_left = 0x80114920; // type:func
 St19_step_actor_clip_0C = 0x80115480; // type:func
 St19_step_actor_clip_0F_walk_left = 0x80115634; // type:func
 St19_step_intro_camera_sequence = 0x801103DC; // type:func
+St19_step_actor_with_init = 0x80114BDC; // type:func
+St19_place_actor_and_step_left = 0x801156B8; // type:func
+St19_step_actor_clip_0E = 0x801155C0; // type:func

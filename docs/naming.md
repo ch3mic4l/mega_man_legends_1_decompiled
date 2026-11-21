@@ -593,6 +593,9 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st19 0x80114BDC` | `St19_step_actor_with_init` | func | Behaviour (m7-stgsingle5 r1). Old City object callback at linked word `0x80116404`; `func_80114BA0` dispatches the mode through `D_80119D50`. |
+| `st19 0x801156B8` | `St19_place_actor_and_step_left` | func | Behaviour (m7-stgsingle5 r1). Linked `D_8011A3A8[0x0F]` in the group 0B actor mode table. Entry falls through to the active state. |
+| `st19 0x801155C0` | `St19_step_actor_clip_0E` | func | Behaviour (m7-stgsingle5 r1). Linked `D_8011A3A8[0x0D]`; `func_800322A8` selects the clip and `func_80032488` ticks it. |
 | `st19 0x801103DC` | `St19_step_intro_camera_sequence` | func | Behaviour (m7-stgsingle5 r1). Linked first entry of `D_80118510`, dispatched by the controller using `f04`; phase in `f05` switches from camera script `D_8011856C` to `D_801185BC` before advancing that index. |
 | `st19 0x801153DC` | `St19_step_actor_clip_0B` | func | Behaviour (m7-stgsingle5 r1). At `D_8011A3A8[0xA]`, selects clip 0x0B and initializes yaw to -0x200 before the two update branches. |
 | `st19 0x8011551C` | `St19_step_actor_clip_0D` | func | Behaviour (m7-stgsingle5 r1). At `D_8011A3A8[0xC]`, selects clip 0x0D and initializes yaw to -0x300. |

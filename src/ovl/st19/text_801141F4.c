@@ -741,25 +741,26 @@ void func_80114BA0(StgRec *obj) {
 
 void func_8002F9C4(u8 *a, u8 *b);
 
-/* Saves the previous position, fixed-point position and rotation (pos2, fix2, rot2) and fAC in fAD. When f08 is 0:
- * func_8002F9C4, the scale (f158 x/y 0x200, f15C z 0x200 via STG_SET_SCALEZ_COLOUR, then the colour f15E 0x4210, its
- * own halfword store in the asm), f78 = 0, fAC = 0, fAD = 0xFF, f08++. Then the state handler (func_80114BA0). */
-void func_80114BDC(ObjHdr *h) {
-    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
-    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
-    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
-    if (((StgRec *)h)->f08 == 0) {
-        func_8002F9C4((u8 *)h, (u8 *)0);
-        ((StgRec *)h)->f158 = 0x02000200;
-        STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x200, 0);
-        ((StgRec *)h)->f15E = 0x4210;
-        ((StgRec *)h)->f78 = 0;
-        ((StgRec *)h)->fAC = 0;
-        ((StgRec *)h)->fAD = 0xFF;
-        ((StgRec *)h)->f08++;
+/* Saves the previous pose and clip before each update. On the first
+ * update registers the model, sets scale and tint, and initializes
+ * clip tracking before running the actor's mode handler.
+ * The original writes tint at f15E after the f15C scale pair. */
+void St19_step_actor_with_init(ObjHdr *header) {
+    ((StgMove *)header)->pos2 = ((StgMove *)header)->pos;
+    ((StgMove *)header)->fix2 = ((StgMove *)header)->fix;
+    ((StgMove *)header)->rot2 = ((StgMove *)header)->rot;
+    ((StgRec *)header)->fAD = ((StgRec *)header)->fAC;
+    if (((StgRec *)header)->f08 == 0) {
+        func_8002F9C4((u8 *)header, (u8 *)0);
+        ((StgRec *)header)->f158 = 0x02000200;
+        STG_SET_SCALEZ_COLOUR((StgRec *)header, 0x200, 0);
+        ((StgRec *)header)->f15E = 0x4210;
+        ((StgRec *)header)->f78 = 0;
+        ((StgRec *)header)->fAC = 0;
+        ((StgRec *)header)->fAD = 0xFF;
+        ((StgRec *)header)->f08++;
     }
-    func_80114BA0((StgRec *)h);
+    func_80114BA0((StgRec *)header);
 }
 
 extern u32 D_80119D68[];
@@ -1059,17 +1060,17 @@ void St19_step_actor_clip_0D(StgRec *actor) {
     }
 }
 
-/* Switch on state. Case 0: f56 = -0x300, func_800322A8(rec, 0xE, 0), state++ and falls through.
- * Case 1: func_80032488. */
-void func_801155C0(StgRec *r) {
-    switch (r->state) {
+/* Selects clip 0x0E with yaw -0x300 on entry. Advances the
+ * clip immediately and on each subsequent active update. */
+void St19_step_actor_clip_0E(StgRec *actor) {
+    switch (actor->state) {
     case 0:
-        r->f56 = -0x300;
-        func_800322A8((u8 *)r, 0xE, 0);
-        r->state++;
+        actor->f56 = -0x300;
+        func_800322A8((u8 *)actor, 0xE, 0);
+        actor->state++;
         /* fallthrough */
     case 1:
-        func_80032488(r);
+        func_80032488(actor);
         return;
     }
 }
@@ -1090,18 +1091,18 @@ void St19_step_actor_clip_0F_walk_left(StgRec *actor) {
     }
 }
 
-/* Switch on state. Case 0: pos.x = -0x4E2, func_80032488, state++ and falls through. Case 1:
- * func_80032488, pos.x -= 1. */
-void func_801156B8(StgRec *r) {
-    switch (r->state) {
+/* Places the actor at X = -0x4E2 on entry and ticks the current
+ * clip. The active state ticks the clip and subtracts one from X. */
+void St19_place_actor_and_step_left(StgRec *actor) {
+    switch (actor->state) {
     case 0:
-        r->pos.x = -0x4E2;
-        func_80032488(r);
-        r->state++;
+        actor->pos.x = -0x4E2;
+        func_80032488(actor);
+        actor->state++;
         /* fallthrough */
     case 1:
-        func_80032488(r);
-        r->pos.x--;
+        func_80032488(actor);
+        actor->pos.x--;
         return;
     }
 }
