@@ -1192,8 +1192,9 @@ void Stg_timed_retreat_step(StgRec *rec) {
  * (no +0x800) as the angle. 2: when fAD != (u8)fAC: func_80032304(rec, fAC, 0), fAD = fAC;
  * else when fA7 == -1: f09 = 1, f336 byte = 0, byte +0x33B = 0, fAC = 0, byte +0x332 &= 0xFB,
  * func_80032304(rec, 0, 0), fAD = fAC. After the switch, when func_8004B414(rec) & 0x3000 is zero,
- * pos.y = func_80048E6C(rec) and f20 = pos.y << 16. */
-void func_8010A424(StgRec *rec) {
+ * pos.y = func_80048E6C(rec) and f20 = pos.y << 16.
+ * Slot 5 of the turning actor's f09 table D_801161A0: slides back (or forward) while its countdown runs, or waits out an animation, then slot 1. */
+void Stg_turning_actor_recoil(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
     s16 yy;
     StgSub2E8 *s = (StgSub2E8 *)((u8 *)rec + 0x2E8); /* PS1-layout */

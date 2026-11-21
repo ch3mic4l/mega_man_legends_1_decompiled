@@ -1089,8 +1089,9 @@ void Stg_timed_retreat_step(StgRec *rec) {
  * func_80032304(rec, fAC, 0) and copies fAC to fAD; else when fA7 == -1 it sets f09 = 1, clears
  * the bytes at +0x336 and +0x33B and fAC, clears mask 0x04 of f4A, calls func_80032304(rec, 0,
  * 0) and copies fAC to fAD. Afterwards, when func_8004B414(rec) & 0x3000 is clear, pos.y =
- * func_80048E6C(rec) and f20 = that << 16. */
-void func_80105CE0(StgRec *obj) {
+ * func_80048E6C(rec) and f20 = that << 16.
+ * Slot 5 of the turning actor's f09 table D_8010A428: slides back (or forward) while its countdown runs, or waits out an animation, then slot 1. */
+void Stg_turning_actor_recoil(StgRec *obj) {
     StgMove *m = (StgMove *)obj;
     s16 yy;
     StgSub2E8 *s = (StgSub2E8 *)((u8 *)obj + 0x2E8); /* PS1-layout */
