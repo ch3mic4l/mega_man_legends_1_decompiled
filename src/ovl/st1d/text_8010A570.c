@@ -2095,37 +2095,41 @@ void func_8010E4E4(StgRec *rec) {
  * func_8010E710; either way returns. Else decrements f1DE; when f80 <= 0x2BF1F (unsigned) sets fAC
  * = 4, f09 = 2, mask 0x02 of fCA, calls func_800322A8, stores byte [0xC] of the D_80098844[f02]
  * record in the halfword at +0xC8 and calls func_8010E838; otherwise calls func_8010E278. */
-/* Continue the approach while the facing test and timer hold.
- * Switch to the fade when close enough or choose an exit state. */
-void Stg_step_distance_gated_approach(StgRec *actor) {
+/* If func_80031DCC(+0x1C, f56, 0x400, player fix, player rot.y, 0x400) is 0 or f1DE == 0, then
+ * with f03 == 2 and f1DE == 0 sets f09 = 5, state = 0, fAC = 6, calls func_800322A8 and sets mask
+ * 0x40 of fCA; otherwise sets state = 3, f385 = 0x14, fCB = 0, mask 0x80 of fCA and calls
+ * func_8010E710; either way returns. Else decrements f1DE; when f80 <= 0x2BF1F (unsigned) sets fAC
+ * = 4, f09 = 2, mask 0x02 of fCA, calls func_800322A8, stores byte [0xC] of the D_80098844[f02]
+ * record in the halfword at +0xC8 and calls func_8010E838; otherwise calls func_8010E278. */
+void func_8010E5AC(StgRec *rec) {
     /* f1DE is read twice below: cached in a local it gives 26 differing lines */
-    if ((func_80031DCC((VECTOR *)((u8 *)actor + 0x1C /* PS1-layout */), actor->f56, 0x400, (VECTOR *)&((PL_WORK *)D_800B51B0)->fix, ((PL_WORK *)D_800B51B0)->rot.y, 0x400) == 0) || (actor->f1DE == 0)) {
-        if ((actor->f03 == 2) && (actor->f1DE == 0)) {
-            actor->f09 = 5;
-            actor->state = 0;
-            actor->fAC = 6;
-            func_800322A8((u8 *)actor, 6, 0);
-            actor->fCA |= 0x40;
+    if ((func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)&((PL_WORK *)D_800B51B0)->fix, ((PL_WORK *)D_800B51B0)->rot.y, 0x400) == 0) || (rec->f1DE == 0)) {
+        if ((rec->f03 == 2) && (rec->f1DE == 0)) {
+            rec->f09 = 5;
+            rec->state = 0;
+            rec->fAC = 6;
+            func_800322A8((u8 *)rec, 6, 0);
+            rec->fCA |= 0x40;
             return;
         }
-        actor->state = 3;
-        actor->f385 = 0x14;
-        actor->fCB = 0;
-        actor->fCA |= 0x80;
-        func_8010E710(actor);
+        rec->state = 3;
+        rec->f385 = 0x14;
+        rec->fCB = 0;
+        rec->fCA |= 0x80;
+        func_8010E710(rec);
         return;
     }
-    actor->f1DE--;
-    if ((u32)actor->f80 <= 0x2BF1F) {
-        actor->fAC = 4;
-        actor->f09 = 2;
-        actor->fCA |= 2;
-        func_800322A8((u8 *)actor, (u8)actor->fAC, 0);
-        *(s16 *)((u8 *)actor + 0xC8) = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xC]; /* PS1-layout */
-        Stg_step_actor_fade_in(actor);
+    rec->f1DE--;
+    if ((u32)rec->f80 <= 0x2BF1F) {
+        rec->fAC = 4;
+        rec->f09 = 2;
+        rec->fCA |= 2;
+        func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
+        *(s16 *)((u8 *)rec + 0xC8) = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xC]; /* PS1-layout */
+        func_8010E838(rec);
         return;
     }
-    func_8010E278(actor);
+    func_8010E278(rec);
 }
 
 /* When mask 0xF00 of fC4 is set, sets f44 = 0x80, state = 5, f09 = 0, f380 = (f56 + 0x800) &
@@ -2178,52 +2182,55 @@ void func_8010E804(StgRec *rec) {
  * f15E set, and at 0x10 clears that bit, fixes the third at 0x10 and raises the first two by 4 until the first reaches 0x10.
  * When fA7 is -1 it ends the fade: for f03 other than 2 it clears bit 1 and sets bit 0x80 of the flag byte at +0xCA, sets f44
  * to 0x80, f09 to 0, writes 0x10 (halfword +0x382) and 0x3C (byte +0x386) and returns; for f03 2 it sets f09 to 8. */
-/* Raise the packed colour channels for variant 2 during the fade.
- * Select the next mode when the animation ends. */
-void Stg_step_actor_fade_in(StgRec *actor) {
-    u8 *channels = (u8 *)actor + 0x64; /* PS1-layout: three colour channel bytes */
-    u8 *tail = (u8 *)actor + 0x348; /* PS1-layout */
-    u8 *flags = (u8 *)actor + 0xC4; /* PS1-layout */
+/* Fade-in step of a stage object (kind not shown): when fA6 is 0 it sets f382 to 0x20 and calls func_8010E278. While f03 is 2
+ * it packs the three 5-bit colour channels at +0x64..+0x66 into f15E, raises the third by one per frame with the top bit of
+ * f15E set, and at 0x10 clears that bit, fixes the third at 0x10 and raises the first two by 4 until the first reaches 0x10.
+ * When fA7 is -1 it ends the fade: for f03 other than 2 it clears bit 1 and sets bit 0x80 of the flag byte at +0xCA, sets f44
+ * to 0x80, f09 to 0, writes 0x10 (halfword +0x382) and 0x3C (byte +0x386) and returns; for f03 2 it sets f09 to 8. */
+void func_8010E838(StgRec *obj) {
+    u8 *chan = (u8 *)obj + 0x64; /* PS1-layout: three colour channel bytes */
+    u8 *tail = (u8 *)obj + 0x348; /* PS1-layout */
+    u8 *flags = (u8 *)obj + 0xC4; /* PS1-layout */
     u32 color;
 
-    if (actor->fA6 == 0) {
-        actor->f382 = 0x20;
-        func_8010E278(actor);
+    if (obj->fA6 == 0) {
+        obj->f382 = 0x20;
+        func_8010E278(obj);
     }
-    if (actor->f03 == 2) {
+    if (obj->f03 == 2) {
         /* the three channels are read into u8 locals first (the original loads all three bytes before the masks); with s32 locals the loads are scheduled differently */
-        u8 red = channels[0] & 0x1F; /* PS1-layout */
-        u8 green = channels[1] & 0x1F; /* PS1-layout */
-        u8 blue = channels[2] & 0x1F; /* PS1-layout */
-        u8 next_blue; /* a u8 local: as an s32, 17 differing lines (formlint) */
+        u8 b0 = chan[0] & 0x1F; /* PS1-layout */
+        u8 b1 = chan[1] & 0x1F; /* PS1-layout */
+        u8 b2 = chan[2] & 0x1F; /* PS1-layout */
+        u8 n; /* a u8 local: as an s32, 17 differing lines (formlint) */
 
-        actor->f15E = (red | (green << 5)) | ((u32)blue << 10);
-        next_blue = channels[2] + 1; /* PS1-layout */
-        channels[2] = next_blue; /* PS1-layout */
-        color = actor->f15E | (-0x8000);
-        actor->f15E = color;
-        if ((s8)channels[2] >= 0x10) { /* PS1-layout */
-            actor->f15E = color & 0x7FFF;
-            channels[2] = 0x10; /* PS1-layout */
-            if ((s8)channels[0] != 0x10) { /* PS1-layout */
-                channels[0] = channels[0] + 4; /* PS1-layout */
-                channels[1] = channels[1] + 4; /* PS1-layout */
+        obj->f15E = (b0 | (b1 << 5)) | ((u32)b2 << 10);
+        n = chan[2] + 1; /* PS1-layout */
+        chan[2] = n; /* PS1-layout */
+        color = obj->f15E | (-0x8000);
+        obj->f15E = color;
+        if ((s8)chan[2] >= 0x10) { /* PS1-layout */
+            obj->f15E = color & 0x7FFF;
+            chan[2] = 0x10; /* PS1-layout */
+            if ((s8)chan[0] != 0x10) { /* PS1-layout */
+                chan[0] = chan[0] + 4; /* PS1-layout */
+                chan[1] = chan[1] + 4; /* PS1-layout */
             }
         }
     }
-    if (actor->fA7 == -1) {
-        if (actor->f03 != 2) {
+    if (obj->fA7 == -1) {
+        if (obj->f03 != 2) {
             flags[6] &= 0xFD; /* PS1-layout */
-            actor->f44 = 0x80;
-            actor->f09 = 0;
+            obj->f44 = 0x80;
+            obj->f09 = 0;
             *(s16 *)(tail + 0x3A) = 0x10; /* PS1-layout */
             tail[0x3E] = 0x3C; /* PS1-layout */
             flags[7] = 0; /* PS1-layout */
             flags[6] |= 0x80; /* PS1-layout */
             return;
         }
-        actor->f09 = 8;
-        *((u8 *)actor + 0xA) = 0; /* PS1-layout */
+        obj->f09 = 8;
+        *((u8 *)obj + 0xA) = 0; /* PS1-layout */
     }
 }
 
