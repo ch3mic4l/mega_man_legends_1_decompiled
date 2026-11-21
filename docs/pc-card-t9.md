@@ -951,7 +951,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zi/` (not committed
 
 **The window of `func_80031DCC`'s test [M]** (`352a6a83`): `WIN` was 0x108 (copied from the halfword-position test) and stopped short of the second `VECTOR`'s `vz` and `pad`; it is `POS_B - POS_A + sizeof(VECTOR)` = 0x110 now, with window-only negative controls for every word of both records and the last window byte, and `CTL_AFTER_WINDOW` (the first byte after the second record) is still outside it. With `WIN` put back to 0x108 the new controls fail (3 checks).
 
-### T9zj: the throw's object, more of Leave's mode-5 pokes, all Enhance Weapon columns, and the pc-san findings (m7-card-t9zj: `st05:func_8010A860`, `func_8010AECC`, `func_8010A9EC`, `func_8010B5BC`, `func_8010ACFC`, `func_80122FE4`; six of the six allowed, plus the `func_80031EF0` temp trick and the pc-san addenda)
+### T9zj: the throw's object, more of Leave's mode-5 pokes, all Enhance Weapon columns, and the pc-san findings (m7-card-t9zj: `st05:Stg_hopper_init`, `func_8010AECC`, `func_8010A9EC`, `func_8010B5BC`, `func_8010ACFC`, `func_80122FE4`; six of the six allowed, plus the `func_80031EF0` temp trick and the pc-san addenda)
 
 Evidence tags as in T9p. Scripts and logs are under `build/t9zj/` (not committed): `leave.sh` (T9zi's recipe with a private card copy per run), `mkp.sh NAME M CALL F09 [F08]` (writes the gdb poke script and its wrapper; `LINKS=1` also sets a synthetic link, suffix `_L`), `one.sh` (poke + 60,000 frames + one summary line in `sweep2.sum`), `enh.sh W C` (Enhance Weapon: weapon W, column C), `*_cnt.gdb` (entry counters).
 
@@ -960,7 +960,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zj/` (not committed
 | V (sub-state) | Result |
 |---|---|
 | 0, 1, 3, 6 | all N reach 60,000 frames with no missing function (V = 3: `func_801126CC` runs 73 times at N = 300; V = 6: `func_80112B58` 1,294 times) |
-| 2 (the throw, `func_80112444`) | at N = 1,000 and 1,001, 2,000 and 2,002 the first run stopped at `st05:func_8010A860` (index 766): `func_80112444` makes the object (`func_80031618`: +0 = 5, +2 = 0x80, +3 = 0x42) linked at sub-record +0x4C, whose handler `func_8010A814` runs `D_80130AAC[f08]`; N = 300 and N = 1,002 stop with SIGSEGV in `func_80112444` (`text_80111F80.c:577`, the link word at +0x36C is 0: a poke of an inconsistent state, not a missing function); N = 2,001 and 4,000..4,002 clean |
+| 2 (the throw, `func_80112444`) | at N = 1,000 and 1,001, 2,000 and 2,002 the first run stopped at `st05:Stg_hopper_init` (index 766): `func_80112444` makes the object (`func_80031618`: +0 = 5, +2 = 0x80, +3 = 0x42) linked at sub-record +0x4C, whose handler `func_8010A814` runs `D_80130AAC[f08]`; N = 300 and N = 1,002 stop with SIGSEGV in `func_80112444` (`text_80111F80.c:577`, the link word at +0x36C is 0: a poke of an inconsistent state, not a missing function); N = 2,001 and 4,000..4,002 clean |
 | 7, 8 | SIGSEGV with null pointers of the poked state (`D_801380A0[f0D]` in `func_80113100` / `func_80031198`, the link at +0x36C in `func_801132AC`) except N = 4,000 / 4,001 at V = 8; with the synthetic link (`LINKS=1`: `_L`) all clean at 60,000 frames (N = 300, 1,000, 4,000; `func_80113100` and `func_801132AC` entered) |
 
 The segmentation faults are host crashes on a state the game never builds (the poke writes `f09` without the set-up the previous sub-state does), not missing functions; the one at V = 2 is the same kind (`PS1_P(u8, *(u32 *)(obj + 0x36C))[9] = 0xF` through a link of 0).
@@ -969,7 +969,7 @@ The segmentation faults are host crashes on a state the game never builds (the p
 
 | # | Function | Size | Tier | Test | Table / type | Name |
 |---|---|---|---|---|---|---|
-| 1 | `st05:func_8010A860` | 396 B | MATCHING | none (matching) | entry 0 of `D_80130AAC`, `StgFn` | kept |
+| 1 | `st05:Stg_hopper_init` | 396 B | MATCHING | none (matching) | entry 0 of `D_80130AAC`, `StgFn` | kept |
 | 2 | `st05:func_8010AECC` | 504 B | MATCHING | none | entry 2 of `D_80130AB8`, `StgFn` | kept |
 | 3 | `st05:func_8010A9EC` | 644 B | FUNCTIONAL (6 differing lines, 640 vs 644 B, score 280; `docs/hard-ptrorder.md`) | `src/pc/functest/st05_func_8010A9EC.c`: 6,007 cases, 7 literal rows, 63 stray-byte controls, 27 flawed models all rejected; PASS 30,154 checks; 17 hand mutations of the C all fail it | entry 1 of `D_80130AAC`, `StgFn` | kept |
 | 4 | `st05:func_8010B5BC` | 600 B | MATCHING | none (the test of 3 treats it as a recording double) | called by 3, `s32 (StgRec *)` | kept |

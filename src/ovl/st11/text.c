@@ -218,8 +218,9 @@ void func_801007CC(u8 *obj);
 /* Entry 0 of the mode table D_80109C1C: set-up of the stage object the throw makes (st05 func_80112444). Sets mask 0x02 of f00, the draw
  * words and colour 0x4210, clears the work pairs, sets the sub-record flags to 0x10E and f37E to 0x12C, calls func_80036478 on +0x36C and
  * copies byte +0x18 of the type's D_80098844 entry to f6E/fB0/fB2. Kind f03 0..2 picks f09 and animation 0 (kind 1 also clears flags
- * mask 0x100); then func_801007CC. The same function as st05 func_8010A860 (tools/families.py). */
-void func_80100640(u8 *h) {
+ * mask 0x100); then func_801007CC. The same function as st05 Stg_hopper_init (tools/families.py).
+ * Slot 0 of the hopping actor's three-entry state table D_80109C1C (slot 1 its shadow step, which runs the five-entry mode table). */
+void Stg_hopper_init(u8 *h) {
     StgRec *obj = (StgRec *)h;
     StgTail348 *sub;
 

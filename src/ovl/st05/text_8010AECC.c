@@ -274,7 +274,7 @@ s32 func_8004B414(u8 *rec);
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 void func_80047228(void *rec, void *pos, s32 arg);
 
-/* Sub-state 2 of D_80130AB8 (the mode handler table of St05_actor_shadow_step) of the object func_8010A860 sets up, a hop: state 0 sets the animation 0x25, the offset pair +0x44 / +0x46 (-0xB, -0x18), +0x110 = 7, the
+/* Sub-state 2 of D_80130AB8 (the mode handler table of St05_actor_shadow_step) of the object Stg_hopper_init sets up, a hop: state 0 sets the animation 0x25, the offset pair +0x44 / +0x46 (-0xB, -0x18), +0x110 = 7, the
  * countdown +4 = 4, clears the sub-record's +8 and its flags bit 3. State 1 counts down; at 1 and 0 the record is moved by the pair (func_8002FEA4, then the collision func_8004B414); below 0 the countdown becomes 0xB and the
  * animation 0x26. State 2 moves it by f44 * 0x10 and a rise growing by 8 per step (+0x46 = (8 - countdown) * 8), stopping the forward step (+0x44 = 0) on a wall hit (bits 8..11 of the result); on a floor hit
  * (bit 12) with the countdown spent the countdown is 0x26 and the animation 0x27. State 3 counts 0x26 down to the animation 0x28 and the countdown 0x11, state 4 counts it down and sets the flags 0x109 and +0x110 = 6. */
@@ -502,7 +502,7 @@ turn: /* shared: snap back to the saved position and half-turn */
 }
 
 extern u32 D_80098844;
-/* The damage handler of the object func_8010A860 sets up (called by St05_actor_shadow_step when sub flags bits 2 and 8 are set): the low 24 bits of +0x35C are the damage taken this frame, bits 27..29 mark it as a
+/* The damage handler of the object Stg_hopper_init sets up (called by St05_actor_shadow_step when sub flags bits 2 and 8 are set): the low 24 bits of +0x35C are the damage taken this frame, bits 27..29 mark it as a
  * hit it takes. The hit points +0x6E (the previous value goes to +0xB2) run out: the object's flags lose bits 2 and 3, four effect objects (func_80031618, kind 1, +2 = 0x83, +3 = 3) are made at the f180
  * positions D_80130AEC picks and the mode becomes 3. With flag bit 3 it adds the damage to the counter +0x352 and, when that reaches the limit (byte +0x19 of the record D_80098844 gives for f02) or the link
  * word's bit 29 is set, turns by the result of func_80031F84 (mode 1 or 2). Always returns 1. */

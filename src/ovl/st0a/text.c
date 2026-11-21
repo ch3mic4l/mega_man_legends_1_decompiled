@@ -1088,8 +1088,9 @@ void Stg_actor_shadow_step(u8 *obj);
 /* Step 0 of the thrown object (mode table D_801158F4 on f08, run by func_80101DA8): sets mask 0x02 of f00, scale 0x200 and
  * colour 0x4210, clears the motion words and sub-record +0x348 (flags 0x10E), countdown f37E = 0x12C, f6E/fB0/fB2 from the type
  * entry's byte 0x18; f03 (0..2) picks f09 and animation 0 (1 also clears flag mask 0x100); then Stg_actor_shadow_step. Same function as
- * st05 func_8010A860; name kept until the family is named. */
-void func_80101DF4(u8 *h) {
+ * st05 Stg_hopper_init; name kept until the family is named.
+ * Slot 0 of the hopping actor's three-entry state table D_801158F4 (slot 1 its shadow step, which runs the five-entry mode table). */
+void Stg_hopper_init(u8 *h) {
     StgRec *obj = (StgRec *)h;
     StgTail348 *sub;
 

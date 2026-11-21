@@ -293,8 +293,9 @@ void func_80108348(ObjHdr *h) {
 /* Mode 0 of D_80124958 (func_80108348 runs it): sets up the object st05's throw spawns. Flag bit 1, scale 0x200 and colour 0x4210, the
  * motion and +0x348 group pairs cleared, group flags 0x10E, func_80036478 on +0x36C, f37E = 0x12C, f6E/fB0/fB2 from byte 0x18 of the
  * type's D_80098844 entry, f78 = D_80124978. f03 (0..2) picks f09 and starts animation 0; then Stg_actor_shadow_step. Same asm as st05
- * func_8010A860. */
-void func_80108394(StgRec *obj) {
+ * func_8010A860.
+ * Slot 0 of the hopping actor's three-entry state table D_80124958 (slot 1 its shadow step, which runs the five-entry mode table). */
+void Stg_hopper_init(StgRec *obj) {
     StgTail348 *sub;
 
     obj->f00 |= 2;

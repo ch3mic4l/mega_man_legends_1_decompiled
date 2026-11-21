@@ -618,8 +618,9 @@ void func_800322A8(u8 *, s32, s32);
 void Stg_actor_shadow_step(u8 *obj);
 /* Entry 0 of the mode table D_80113E84: set-up of the object the throw makes (st05 func_80112444). Sets the scale words, colour, sub flags
  * 0x10E, f37E = 0x12C, f78 = D_80113EA4 and f6E/fB0/fB2 from byte 0x18 of its kind row, clears its work fields; f03 = 0, 1 or 2 sets mode 1
- * with f09 = 0, 2 or 3 and starts animation 0 (1 also clears flags mask 0x100). Then Stg_actor_shadow_step. Same asm: st05 func_8010A860. */
-void func_80101384(u8 *hdr) {
+ * with f09 = 0, 2 or 3 and starts animation 0 (1 also clears flags mask 0x100). Then Stg_actor_shadow_step. Same asm: st05 Stg_hopper_init.
+ * Slot 0 of the hopping actor's three-entry state table D_80113E84 (slot 1 its shadow step, which runs the five-entry mode table). */
+void Stg_hopper_init(u8 *hdr) {
     StgRec *obj = (StgRec *)hdr;
     StgTail348 *sub;
 
