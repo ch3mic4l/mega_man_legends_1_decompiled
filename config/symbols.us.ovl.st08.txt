@@ -75,3 +75,4 @@ Stg_spawn_trial_split_object = 0x8010C544; // type:func
 Stg_step_trial_start = 0x801104C8; // type:func
 Stg_step_spinning_scene_departure = 0x801060C0; // type:func
 Stg_finish_uptown_reload_scene = 0x801021D8; // type:func
+Stg_init_uptown_scene_object = 0x8010BDC0; // type:func
