@@ -41,3 +41,6 @@ MainGate_draw_screen_fade = 0x80107110; // type:func
 MainGate_setup_finale_scene = 0x80105278; // type:func
 MainGate_finish_finale_scene = 0x80105598; // type:func
 MainGate_cue_08_place_player_and_actor = 0x80105A10; // type:func
+MainGate_step_south_terminal = 0x8012B97C; // type:func
+MainGate_show_message_1B_in_bounds = 0x8012BBEC; // type:func
+MainGate_step_flag_35_or_bounds_trigger = 0x8012BB54; // type:func

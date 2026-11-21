@@ -592,6 +592,10 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st1a 0x8012B97C` | `MainGate_step_south_terminal` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_801396CC[0]`, the type-0x53 south terminal in `docs/playthrough/4-maingate-ending.md`; after flag 0x56, sets `D_800C1C8C[0]` to open the shutter. |
+| `st1a 0x8012BBEC` | `MainGate_show_message_1B_in_bounds` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_801396CC[2]`; checks the player against `D_801006E8` twice, starts message 0x1B, then sets flag 0x6D. |
+| `st1a:func_8012C228` (proposed) | `MainGate_step_terminal_screen_effect` | func | Behaviour (m7-stgsingle2 r1). The south terminal calls this between sounds 0x208 and 0x209, before setting the shutter trigger. Completion checks `D_800A395F` and the 0x5A tick count. Formlint found PLAIN MATCHES for the phase local (`u8` to `u32`) and cast removal. |
+| `st1a 0x8012BB54` | `MainGate_step_flag_35_or_bounds_trigger` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_801396CC[1]`; checks flag 0x35 and the bounds at `D_801006E4`, sets `D_800C1C8A[0]` mask 1 and advances mode. |
 | `st1a:func_80106018` (proposed) | `MainGate_cue_14_replace_scene_actor` | func | Behaviour (m7-stgsingle2 r1). `D_80131270` row 0x14 at 0x80131314 replaces the linked actor and writes its new pose. There are hand word stores over `f48` and adjacent record fields. |
 | `st1a 0x80106BC8` | `MainGate_cue_21_move_player_and_actor` | func | Behaviour (m7-stgsingle2 r1). `st1a:D_80131270` sequence row 0x21; selects sequences at fixed frames and updates the integer and fixed-point Z coordinates together. |
 | `st1a 0x80107110` | `MainGate_draw_screen_fade` | func | Behaviour (m7-stgsingle2 r1). Called by `func_80105818` and other `D_80131270` cues; the fade modes update `D_80139734` and finish when it reaches 0x19. |
