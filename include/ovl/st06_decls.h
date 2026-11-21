@@ -593,7 +593,7 @@ void func_8010A4B8(StgRec *arg0);
 void func_8010A560(StgRec *arg0);
 void Stg_wander_run(StgRec *arg0);
 void Stg_wander_init(StgRec *arg0);
-void func_8010AA4C(StgRec *arg0);
+void Stg_wander_wait(StgRec *arg0);
 void Stg_wander_circle(StgRec *arg0);
 void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);

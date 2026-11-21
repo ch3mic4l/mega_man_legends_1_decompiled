@@ -107,7 +107,7 @@ void func_8010218C(StgRec *r);
 extern u32 D_80106034[];
 void Stg_wander_run(StgRec *obj);
 void Stg_wander_init(StgRec *r);
-void func_80102678(StgRec *hdr);
+void Stg_wander_wait(StgRec *hdr);
 void Stg_wander_circle(StgRec *r);
 void Stg_wander_turn(StgRec *r);
 void Stg_wander_turn_away(StgRec *r);

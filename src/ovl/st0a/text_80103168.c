@@ -1855,8 +1855,9 @@ void Stg_wander_walk(StgRec *r) {
     }
 }
 
-/* Countdown step: decrements the halfword at offset 0x350 of a stage record and, when it reaches zero, sets the record's state byte (offset 0x0A) to 1. */
-void func_8010611C(StgRec *hdr) {
+/* State 3 of the wander mode (the table of Stg_wander_run); the same code as Stg_near_mode1_wait.
+ * Countdown step: decrements the halfword at offset 0x350 of a stage record and, when it reaches zero, sets the record's state byte (offset 0x0A) to 1. */
+void Stg_wander_wait(StgRec *hdr) {
     u8 *obj = (u8 *)hdr;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
     if (--*(s16 *)(obj + 0x350) == 0) {

@@ -51,3 +51,4 @@ Stg_near_mode8_face_track = 0x80102A88; // type:func
 Stg_near_mode8_face_end = 0x80102B08; // type:func
 Stg_near_mode1_wait = 0x80100C40; // type:func
 Stg_near_mode2_wait = 0x80101530; // type:func
+Stg_wander_wait = 0x80101AEC; // type:func
