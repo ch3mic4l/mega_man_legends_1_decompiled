@@ -3,23 +3,23 @@
  * of the matching build's split (its jump table has eight entries; the selector is a halfword, compared as an unsigned 32-bit value against 8):
  *
  *   - selector 0..3: the byte +0x174 = 0x86 / 0x82 / 0x45 / 0x41, then return (nothing else);
- *   - selector 4 / 5: +0x174 = 0x86 / 0x82 (stored before the call), +0x104 = func_800423DC(rec), then the common tail;
- *   - selector 6 / 7: +0x174 = 0x45 / 0x41, +0x104 = func_80042458(rec), then the tail;
+ *   - selector 4 / 5: +0x174 = 0x86 / 0x82 (stored before the call), +0x104 = Actor_get_normal_weapon_animation(rec), then the common tail;
+ *   - selector 6 / 7: +0x174 = 0x45 / 0x41, +0x104 = Actor_get_special_weapon_animation(rec), then the tail;
  *   - any other selector (8.., negative): the tail only;
  *   - the tail: the halfword +0x178 = 0, the bytes +0x105 and +0x100 = 0; then, when bit 2 of the byte +0x174 (as it now is) is clear and the bytes +0xAC and +0xAD are equal,
  *     Actor_anim_request(rec, the byte +0x104, 0, 1) (force: +0xAD = 0xFF first and it stays so, the animation +0xAC = the byte, the phase +0xA4 = 0: by hand, 0xFF is neither 1 nor
  *     0xC so no conversion applies).
  *
  * Two independent expectations: (1) the truth table `fixtures`: the complete literal image of the record's 0x180 bytes (the initial snapshot plus only the stores above,
- * every other byte unchanged) with the animation numbers of func_800423DC (modes 2 and 8: byte +0x112 0 -> 0x61, 1 -> 0x63, 3 -> 0x62, else 0x60; every other mode 0x60)
- * and func_80042458 (the same with 0x41 / 0x43 / 0x42 / 0x40) written out by hand; (2) `model()`, the asm's code over the same bytes, calling the same real callees, run on the
+ * every other byte unchanged) with the animation numbers of Actor_get_normal_weapon_animation (modes 2 and 8: byte +0x112 0 -> 0x61, 1 -> 0x63, 3 -> 0x62, else 0x60; every other mode 0x60)
+ * and Actor_get_special_weapon_animation (the same with 0x41 / 0x43 / 0x42 / 0x40) written out by hand; (2) `model()`, the asm's code over the same bytes, calling the same real callees, run on the
  * same input before the C. For every row model == literal == C. The collateral-store control (`fi_control`) and the model-only control (each of several deliberately wrong
  * models must be rejected by the actual row runner). Random cases (seeded): selector in -3..12 and the halfword extremes, mode 0..12, byte +0x112 -3..4, +0xAC / +0xAD equal
  * half of the time, +0x174 random (bit 2 both ways), +0x104 random (animation 1 and 0xC among them). Nothing is unreachable here. */
 #include "chain.h"
 #include "actorhelpers.h"
 
-s32 func_80042458(u8 *rec);
+s32 Actor_get_special_weapon_animation(u8 *rec);
 void Actor_anim_request(void *rec, u8 anim, s16 phase, u8 force);
 void func_80040E9C(u8 *rec, s16 sel);
 
@@ -54,19 +54,19 @@ static void model(u8 *r, s16 a1, Stat *st) {
         return;
     case 4:
         r[0x174] = 0x86;
-        r[0x104] = (u8)func_800423DC(r);
+        r[0x104] = (u8)Actor_get_normal_weapon_animation(r); /* PS1-layout */
         break;
     case 5:
         r[0x174] = model_wrong == 4 ? 0x86 : 0x82;
-        r[0x104] = (u8)(model_wrong == 5 ? func_80042458(r) : func_800423DC(r));
+        r[0x104] = (u8)(model_wrong == 5 ? Actor_get_special_weapon_animation(r) : Actor_get_normal_weapon_animation(r)); /* PS1-layout */
         break;
     case 6:
         r[0x174] = 0x45;
-        r[0x104] = (u8)func_80042458(r);
+        r[0x104] = (u8)Actor_get_special_weapon_animation(r); /* PS1-layout */
         break;
     default:
         r[0x174] = 0x41;
-        r[0x104] = (u8)func_80042458(r);
+        r[0x104] = (u8)Actor_get_special_weapon_animation(r); /* PS1-layout */
         break;
     }
 tail:
@@ -96,9 +96,9 @@ typedef struct {
     int call;               /* the animation start runs: the tail, bit 2 of the final +0x174 clear, +0xAC == +0xAD */
 } Fx;
 
-/* +0x104's animation number for the selectors 4/5 (func_800423DC): 0x61/0x63/0x62 for modes 2 and 8 with +0x112 = 0/1/3, else 0x60 */
+/* +0x104's animation number for the selectors 4/5 (Actor_get_normal_weapon_animation): 0x61/0x63/0x62 for modes 2 and 8 with +0x112 = 0/1/3, else 0x60 */
 #define C0(m, v) (((m) == 2 || (m) == 8) ? ((v) == 0 ? 0x61 : (v) == 1 ? 0x63 : (v) == 3 ? 0x62 : 0x60) : 0x60)
-/* and for 6/7 (func_80042458): 0x41/0x43/0x42, else 0x40 */
+/* and for 6/7 (Actor_get_special_weapon_animation): 0x41/0x43/0x42, else 0x40 */
 #define C1(m, v) (((m) == 2 || (m) == 8) ? ((v) == 0 ? 0x41 : (v) == 1 ? 0x43 : (v) == 3 ? 0x42 : 0x40) : 0x40)
 
 #define S03(n, sv, w) {.name = "selector " #n ": only +0x174", .sel = (sv), .mode = 2, .r112 = 0, .ac = 5, .ad = 5, .r174 = 0, .r104 = 0x77, .store174 = 1, .w174 = (w), .tail = 0}
@@ -235,7 +235,7 @@ static void run_case(void) {
 }
 
 /* the model-only control: each wrong model must be rejected by the actual row runner on at least one row: 1 selector 8 takes the case 7 path (the compare is 9), 2 the bit 2
- * test inverted, 3 the AC == AD test dropped, 4 case 5 stores 0x86, 5 case 5 uses func_80042458 */
+ * test inverted, 3 the AC == AD test dropped, 4 case 5 stores 0x86, 5 case 5 uses Actor_get_special_weapon_animation */
 static void model_controls(void) {
     int w, i;
 

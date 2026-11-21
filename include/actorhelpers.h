@@ -50,13 +50,13 @@ static inline s32 Player_row_offset(s8 slot) {
 /* The slot arg1 of the record's table halfword by the byte +0x4F4 (func_80043E78 ORs it with 0x08000000): an int return for the same reason. */
 s32 func_800375D4(u8 *arg0, s32 arg1);
 /* The actor record handlers of src/main/game_8003BE40.c and game_800426F8.c that call each other and the functests: the record is a byte pointer.
- * Actor_move_local moves the record by the three turn halfwords, func_800423DC gives the animation byte +0x104, func_80040764 and Weapon_dispatch_normal are record handlers
+ * Actor_move_local moves the record by the three turn halfwords, Actor_get_normal_weapon_animation gives the animation byte +0x104, func_80040764 and Weapon_dispatch_normal are record handlers
  * (the latter dispatches Weapon_normal_handlers by the byte +0x171). */
 void Actor_move_local(u8 *rec, s16 forward, s16 up, s16 side);
-s32 func_800423DC(u8 *arg0);
+s32 Actor_get_normal_weapon_animation(u8 *arg0);
 s32 func_80040764(u8 *arg0);
 void Weapon_dispatch_normal(u8 *arg0);
-s32 func_80042458(u8 *arg0);
+s32 Actor_get_special_weapon_animation(u8 *arg0);
 void Weapon_dispatch_special(u8 *rec); /* the same dispatch by the byte +0x170 through Weapon_special_handlers */
 void Weapon_kick_queue_contact(u8 *rec);
 void Weapon_kick_spawn_hit_effect(u8 *rec); /* queues an effect record (code 0x84) at the record's position (game_800426F8.c) */
