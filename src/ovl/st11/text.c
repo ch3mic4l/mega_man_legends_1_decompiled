@@ -1220,9 +1220,9 @@ void Stg_near_mode2_run(StgRec *obj) {
  * Clears f35C, f35E, f362, f46 and f48, increments the state byte, and sets f366 and f360 to f0E *
  * 8 (narrowed to a halfword). */
 void Stg_near_mode2_begin(StgRec *obj) {
-    u8 state = obj->state;
-    u8 e = obj->f0E;
-    s16 v;
+    u32 state = obj->state;
+    u32 e = obj->f0E;
+    s32 v;
     obj->f35C = 0;
     obj->f35E = 0;
     obj->f362 = 0;

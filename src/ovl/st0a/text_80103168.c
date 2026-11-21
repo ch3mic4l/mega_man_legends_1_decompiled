@@ -1499,9 +1499,9 @@ void Stg_near_mode2_run(StgRec *obj) {
  * Sets f35C, f35E, f362, f46 and f48 to 0, stores (s16)(f0E << 3) in both f366 and f360, and
  * increments state. */
 void Stg_near_mode2_begin(StgRec *r) {
-    u8 state = r->state;
-    u8 e = r->f0E;
-    s16 v;
+    u32 state = r->state;
+    u32 e = r->f0E;
+    s32 v;
     r->f35C = 0;
     r->f35E = 0;
     r->f362 = 0;
