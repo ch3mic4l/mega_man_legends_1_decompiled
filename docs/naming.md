@@ -592,6 +592,11 @@ What happens elsewhere (measured on the loader rename):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
+| `st06 0x80106B98` | `Stg_city_hall_step_scene` | func | Behaviour. City Hall in `docs/stages.md`; `D_801245F0` row 1 moves the camera, starts dialogue, creates actors and sends the player walking off. |
+| `st06 0x80107908` | `Stg_city_hall_start_selected_scene` | func | Behaviour. `D_801247F4` selector pair 3/1; calls `func_80107DB0` to select the entry and installs its stage recipe, spawn position, heading and camera before entry cue `0x243 + selection`. |
+| `st06 0x801075A0` | `Stg_city_hall_load_scene_entry` | func | Behaviour. `D_801247E4` selector pair 1/0; loads the current entry's recipe, player position, heading and camera, and advances the scene script. |
+| `st06 0x801068BC` | `Stg_city_hall_step_scene_controller` | func | Behaviour. Checks the player at startup, calls the selected scene handler through `func_8010687C`, and restores the behind-player camera on exit. |
+| `st06 0x80106618` | `Stg_city_hall_step_scene_player` | func | Behaviour. `D_801245AC` dispatch slot; waits on the scene phase, then updates player control mode, scripted position and heading. |
 | `st1d 0x8010101C` | `Stg_path_step_by_position` | func | Behaviour. `D_80114AA8` row 0, dispatched by `func_80100E58`; compares X or Z against route rows, advances the row and restarts the linked actor's animation. |
 | `st1d 0x80101904` | `Stg_path_step_by_angle` | func | Behaviour. `D_80114AA8` row 1; turns by a signed yaw increment until the current route row's heading permits the next row and animation. |
 | `st1d 0x80102070` | `Stg_path_spawn_linked_actor` | func | Behaviour. `D_80114A94` row 2; counts kinds 0x37 and 3 and allocates one actor of the less common kind below the cap, positioning it relative to the selected anchor. |
