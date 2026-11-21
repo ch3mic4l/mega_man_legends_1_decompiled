@@ -1221,12 +1221,12 @@ def test_split_body_using_only_the_low_half_and_macro_passes(tmp_path):
 
 
 def test_scoped_split_macro_only_in_its_ruled_function():
-    # m7-ps1split2fix Q3 (user 2026-11-20 09:35): PL_BASE_FROM_F09 is registered for st05 func_80101420 alone
+    # m7-ps1split2fix Q3 (user 2026-11-20 09:35): PL_BASE_FROM_F09 is registered for st05 Title_finish_player_handoff alone
     body = "void {name}(StgRec *rec) {{\n    func_80042314(PL_BASE_FROM_F09((PL_WORK *)D_800B51B0, mode));\n}}\n"
-    assert fakematch.scoped_split_problems(texts={"src/ovl/st05/text.c": body.format(name="func_80101420")}) == []
-    hits = fakematch.scoped_split_problems(texts={"src/ovl/st02/text.c": body.format(name="func_80101420"),
+    assert fakematch.scoped_split_problems(texts={"src/ovl/st05/text.c": body.format(name="Title_finish_player_handoff")}) == []
+    hits = fakematch.scoped_split_problems(texts={"src/ovl/st02/text.c": body.format(name="Title_finish_player_handoff"),
                                                   "src/ovl/st05/text.c": body.format(name="func_80101330")})
-    assert len(hits) == 2 and all("allows only in src/ovl/st05/text.c:func_80101420" in h for h in hits), hits
+    assert len(hits) == 2 and all("allows only in src/ovl/st05/text.c:Title_finish_player_handoff" in h for h in hits), hits
     assert "PL_BASE_FROM_F09" in fakematch.split_macros("include/")
 
 
@@ -1240,7 +1240,7 @@ def test_scoped_split_macro_through_a_wrapper_macro():
     assert len(hits) == 1 and "src/ovl/st06/text.c:1: macro OTHER's replacement list uses PL_BASE_FROM_F09" in hits[0], hits
     # the same in the ruled file, an object-like wrapper continued over two lines, and a wrapper in a header: still findings
     cont = "#define OTHER \\\n    PL_BASE_FROM_F09\n"
-    hits = fakematch.scoped_split_problems(texts={"src/ovl/st05/text.c": wrapped.replace("other", "func_80101420"),
+    hits = fakematch.scoped_split_problems(texts={"src/ovl/st05/text.c": wrapped.replace("other", "Title_finish_player_handoff"),
                                                   "src/ovl/st06/text.c": cont, "include/plwork2.h": cont})
     assert len(hits) == 3 and all("replacement list uses PL_BASE_FROM_F09" in h for h in hits), hits
     # a static inline function in a header is a function like any other

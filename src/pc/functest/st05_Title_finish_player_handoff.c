@@ -9,7 +9,7 @@
 #include "plwork.h"
 #include <stdint.h>
 #include <string.h>
-void st05__func_80101420(StgRec *);
+void st05__Title_finish_player_handoff(StgRec *);
 #define REC 0x1a0000u
 #define PW 0xb51b0u
 #define TABLE 0x1b0000u
@@ -120,7 +120,7 @@ static void model(Image *w) {
     }
     }
 }
-void functest_st05_func_80101420(void) {
+void functest_st05_Title_finish_player_handoff(void) {
     Image saved,now;u8 saved_table[8],camera[0x80];unsigned i,variant;
     FtGenHook *old_gen=ft_gen_hook;FtFlagQuery *old_query=ft_hook_Sce_flag_test;
     FtVoidHook *old_restore=ft_hook_camera_end_restore;FtPoolHook *old_pool=ft_hook_pool;FtFree *old_free=ft_hook_func_80031824;
@@ -140,7 +140,7 @@ void functest_st05_func_80101420(void) {
         put32(ps1ram,globals[4],(variant&8)?0x08000000:0);ps1ram[globals[5]]=(variant&16)?1:0;
         flag=(variant>>2)&1;ready=(variant>>3)&1;cd_ready=(variant>>4)&1;mutation=(variant>>5)&1;
         snapshot(&wanted);model(&wanted);cursor=0;
-        st05__func_80101420((StgRec *)(ps1ram+REC));snapshot(&now);
+        st05__Title_finish_player_handoff((StgRec *)(ps1ram+REC));snapshot(&now);
         FT_CHECK(cursor==nevent);FT_CHECK(memcmp(&now,&wanted,sizeof now)==0);
         if(stage==5) {for(i=0;i<3;i++)FT_CHECK(get32(ps1ram,0xa39c0+4*i)==camera_values[i]);
             for(i=0;i<3;i++)FT_CHECK(get32(ps1ram,0xa397c+4*i)==camera_values[i+3]);}

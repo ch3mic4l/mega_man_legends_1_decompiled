@@ -71,7 +71,7 @@ HDR = """/* ps1-split macros: T_GET_WORD, T_UNSET, PS1_SET_HALF_PAIR_WORD (test)
 """
 
 # A stand-in for include/plwork.h, the registered home of the scoped PL_BASE_FROM_F09 (fakematch.SCOPED_SPLIT).
-PLWORK = """/* ps1-split macros: PL_BASE_FROM_F09 (user 2026-11-20, st05 func_80101420 only) */
+PLWORK = """/* ps1-split macros: PL_BASE_FROM_F09 (user 2026-11-20, st05 Title_finish_player_handoff only) */
 #ifdef VERSION_PC
 #define PL_BASE_FROM_F09(pl, f09_ptr) ((void)(f09_ptr), (u8 *)(pl))
 #else
@@ -437,12 +437,12 @@ REGISTRY_EXTRA = {"wrap/definition-in-another-header": {"include/other.h": "#ifd
                                                                             "#define T_ELSEWHERE(x) (*(u32 *)&(x))\n#endif\n"}}
 
 
-# --- the scoped cases: PL_BASE_FROM_F09 is ruled for st05 func_80101420 alone ----------------------------------------------------------
+# --- the scoped cases: PL_BASE_FROM_F09 is ruled for st05 Title_finish_player_handoff alone ----------------------------------------------------------
 def scoped(id, valid, text, shows=None, gap=None, path="src/ovl/st06/text.c", pp=None):
     return case(id, "scoped", valid, text, shows, gap=gap, path=path, pp=pp)
 
 
-RULED = "void func_80101420(u8 *pl, u8 *b) {\n    g(PL_BASE_FROM_F09(pl, b));\n}\n"
+RULED = "void Title_finish_player_handoff(u8 *pl, u8 *b) {\n    g(PL_BASE_FROM_F09(pl, b));\n}\n"
 SCOPED = [
     scoped("scope/ruled-function", True, RULED, path="src/ovl/st05/text.c"),
     scoped("scope/other-function", False, "void other(u8 *pl, u8 *b) {\n    g(PL_BASE_FROM_F09(pl, b));\n}\n", "other: uses PL_BASE_FROM_F09"),

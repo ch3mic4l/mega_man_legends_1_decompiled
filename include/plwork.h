@@ -220,9 +220,9 @@ extern u8 D_800B51B0[];
 /* PL_BASE_FROM_F09(pl, f09_ptr): the PL_WORK record's base, given the record `pl` and `f09_ptr`, a pointer to its byte f09 that the
  * original holds in a saved register across calls and steps back to the base for a callee taking the record. PS1: f09_ptr - 9 (the
  * interior pointer and the step back, as the original). PC: the record pointer itself (f09_ptr is not used for the address).
- * Allowed for st05 func_80101420 only (user 2026-11-20 09:35, m7-ps1split2fix Q3; tools/fakematch.py SCOPED_SPLIT); any other
+ * Allowed for st05 Title_finish_player_handoff only (user 2026-11-20 09:35, m7-ps1split2fix Q3; tools/fakematch.py SCOPED_SPLIT); any other
  * interior-pointer case comes back as a question.
- * ps1-split macros: PL_BASE_FROM_F09 (user 2026-11-20, st05 func_80101420 only) */
+ * ps1-split macros: PL_BASE_FROM_F09 (user 2026-11-20, st05 Title_finish_player_handoff only) */
 #ifdef VERSION_PC
 #define PL_BASE_FROM_F09(pl, f09_ptr) ((void)(f09_ptr), (u8 *)(pl))
 #else
