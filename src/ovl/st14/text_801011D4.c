@@ -1812,12 +1812,12 @@ void func_80104314(StgRec *unused, u32 rows_address) {
     }
 }
 
-void func_80104B38(void);
+void Stg_spawn_pass(void);
 extern u32 D_801159C8[];
 
 /*
  * Per-frame step of a stage object (st14) with a state table D_801159C8 (indexed by the byte at +0x08). When the byte at +0x03
- * is 0xFF it calls func_80104B38 and func_80031A4C(obj) and returns. Otherwise it runs the state handler and, unless scene flag
+ * is 0xFF it calls Stg_spawn_pass and func_80031A4C(obj) and returns. Otherwise it runs the state handler and, unless scene flag
  * 0x7B0 is set, sets the colour word at +0x40: it projects three points (the player's D_800B51C4, an edge point at (-0x200, 0, 0)
  * turned by the angle at +0x0C and moved by the position at +0x38, and that position itself), tests where the player's projection
  * lies against the other two (by depth, then by screen x) and stores 0x2404040 when the test says "behind", else 0x808080.
@@ -1836,7 +1836,7 @@ void func_801044F8(ObjHdr *h) {
     s32 den;
 
     if (obj->f03 == 0xFF) {
-        func_80104B38();
+        Stg_spawn_pass();
         func_80031A4C((u8 *)obj);
         return;
     }
@@ -2032,12 +2032,12 @@ extern u8 D_800C1B8E[];
 
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/stg_spawn_pass.c). The best hand form is 151 differing lines against 932 B
  * (docs/hard-m7-sweep71.md, docs/hard-m7-stagebig1.md). The asm has a dead 8-byte copy of the tile's position to the stack (not written here).
- * The stage spawn pass (the shape of st0e func_8010D448 and st1a func_80125E80, include/ovl/stgspawnpass.h): when the table D_80115878 has an entry for the stage
+ * The stage spawn pass (the shape of st0e Stg_spawn_pass and st1a Stg_spawn_pass, include/ovl/stgspawnpass.h): when the table D_80115878 has an entry for the stage
  * and entry point (Game_stage, D_800C1B61), it walks the tiles of the scratchpad window (x from TILEWIN_X0 to X1, y from Y0 to Y1) and, for each tile index > 0, the entry's list of spawn
  * rows (ended by a row whose head word is 0). Each row whose key word equals the first word of the tile's node makes two objects (class 0x2F, state 5; the high nibble of
  * kind[k] is f03, the low nibble the turn f0C in quarters), placed at the tile's position plus the row's offsets and the turn's offset pair, with the matrix at +0x18 turned about Y. The counter
  * D_800C1B8E is bumped once per row, and the running count goes into each object's f0D. */
-void func_80104B38(void) {
+void Stg_spawn_pass(void) {
     s32 x0, x1, y0, y1;
     s32 y;
     s32 count;
@@ -2112,7 +2112,7 @@ void func_80104B38(void) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80104B38);
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", Stg_spawn_pass);
 #endif
 
 extern u32 D_801159E0[];

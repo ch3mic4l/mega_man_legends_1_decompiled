@@ -839,12 +839,12 @@ void func_80125628(ObjHdr *header) {
 }
 
 
-void func_80125E80(void);
+void Stg_spawn_pass(void);
 extern u32 D_801335A8[];
 
 /*
  * Per-frame step of a stage object (the same code as st13's func_80108530, identical asm) with a state table D_801335A8 (indexed by the byte at +0x08). When the byte at +0x03
- * is 0xFF it calls func_80125E80 and func_80031A4C(obj) and returns. Otherwise it runs the state handler and, unless scene flag
+ * is 0xFF it calls Stg_spawn_pass and func_80031A4C(obj) and returns. Otherwise it runs the state handler and, unless scene flag
  * 0x7B0 is set, sets the colour word at +0x40: it projects three points (the player's D_800B51C4, an edge point at (-0x200, 0, 0)
  * turned by the angle at +0x0C and moved by the position at +0x38, and that position itself), tests where the player's projection
  * lies against the other two (by depth, then by screen x) and stores 0x2404040 when the test says "behind", else 0x808080.
@@ -863,7 +863,7 @@ void func_80125840(ObjHdr *h) {
     s32 den;
 
     if (obj->f03 == 0xFF) {
-        func_80125E80();
+        Stg_spawn_pass();
         func_80031A4C((u8 *)obj);
         return;
     }
@@ -1069,14 +1069,14 @@ extern StgSpawnMap D_80133458[];
 extern u16 D_80133598[];
 extern u8 D_800C1B8E[];
 
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/stg_spawn_pass.c, its sixth and seventh units). Same asm as st13 func_80108B70 under masking of the relocations (932 B); the best hand form of that
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/stg_spawn_pass.c, its sixth and seventh units). Same asm as st13 Stg_spawn_pass under masking of the relocations (932 B); the best hand form of that
  * body was 167 to 181 differing lines (docs/hard-m7-sweep71.md); this form is 149 (docs/hard-m7-stagebig1.md, stagebig2 r1). The asm has a dead 8-byte copy of the tile's position to the stack (not written here).
- * The stage spawn pass (the shape of st13 func_80108B70, include/ovl/stgspawnpass.h): when the table D_80133458 has an entry for the stage
+ * The stage spawn pass (the shape of st13 Stg_spawn_pass, include/ovl/stgspawnpass.h): when the table D_80133458 has an entry for the stage
  * and entry point (Game_stage, D_800C1B61), it walks the tiles of the scratchpad window (x from TILEWIN_X0 to X1, y from Y0 to Y1) and, for each tile index > 0, the entry's list of spawn
  * rows (ended by a row whose head word is 0). Each row whose key word equals the first word of the tile's node makes two objects (class 0x2F, state 5; the high nibble of
  * kind[k] is f03, the low nibble the turn f0C in quarters), placed at the tile's position plus the row's offsets and the turn's offset pair, with the matrix at +0x18 turned about Y. The counter
  * D_800C1B8E is bumped once per row, and the running count goes into each object's f0D. */
-void func_80125E80(void) {
+void Stg_spawn_pass(void) {
     s32 x0, x1, y0, y1;
     s32 y;
     s32 count;
@@ -1151,7 +1151,7 @@ void func_80125E80(void) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80125E80);
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", Stg_spawn_pass);
 #endif
 
 /* Calls D_801335C0[f08](rec, D_800C4C48, &f48), then func_8012642C(rec, &f48). */

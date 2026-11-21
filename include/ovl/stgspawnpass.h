@@ -5,7 +5,7 @@
 #include "ps1ptr.h"
 #include "memmap.h"
 
-/* The shared records of the stage spawn pass (st0e func_8010D448, st1a func_80125E80; two 932-byte functions with the same loop): per tile of the scratchpad window it walks a
+/* The shared records of the stage spawn pass (st0e Stg_spawn_pass, st1a Stg_spawn_pass; two 932-byte functions with the same loop): per tile of the scratchpad window it walks a
  * list of spawn rows and makes two objects (class 0x2F, state 5) for each row whose key equals the tile's. Offsets are from the start of the record (PS1-layout). */
 
 /* An entry of the overlay's table of spawn lists (st1a D_80133458, st0e D_801109D4; 8 bytes, a stage byte 0xFF ends the table): the stage and sub-stage it serves, compared with

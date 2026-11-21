@@ -1,11 +1,11 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL stage spawn pass: `func_80108B70` of the st13 overlay (src/ovl/st13/text_80104F90.c; the C symbol of the PC build is st13__func_80108B70),
- * `func_80104B38` of st14 (st14__func_80104B38), `func_801196C0` of st09 (st09__func_801196C0) and `func_801113A4` of st1d (st1d__func_801113A4; class byte 0x34 where st13 and st14 have 0x2F) and `func_8011A09C` of st09 (st09__func_8011A09C, the same body as st13's with the tables D_8011E7C4 / D_8011E904), `func_8010D448` of st0e (st0e__func_8010D448, tables D_801109D4 / D_80110B14) and `func_80125E80` of st1a (st1a__func_80125E80, D_80133458 / D_80133598; class 0x2F both). st13, st14, st1d, st09's func_8011A09C, st0e's and st1a's have
+/* Equivalence test of the FUNCTIONAL stage spawn pass: `Stg_spawn_pass` (was `func_80108B70`) of the st13 overlay (src/ovl/st13/text_80104F90.c; the C symbol of the PC build is st13__Stg_spawn_pass),
+ * `Stg_spawn_pass` of st14 (st14__Stg_spawn_pass), `Stg_spawn_pass_class21` of st09 (st09__Stg_spawn_pass_class21) and `Stg_spawn_pass` of st1d (st1d__Stg_spawn_pass; class byte 0x34 where st13 and st14 have 0x2F) and `Stg_spawn_pass` of st09 (st09__Stg_spawn_pass, the same body as st13's with the tables D_8011E7C4 / D_8011E904), `Stg_spawn_pass` of st0e (st0e__Stg_spawn_pass, tables D_801109D4 / D_80110B14) and `Stg_spawn_pass` of st1a (st1a__Stg_spawn_pass, D_80133458 / D_80133598; class 0x2F both). st13, st14, st1d, st09's Stg_spawn_pass, st0e's and st1a's have
  * the same asm under masking of the relocations (one C body); **st09 does not** (the review of m7-sweep72 found it): its objects get the class 0x21, the object index k (0 or 1) as f03 and the whole byte kind[k] as f0C
  * (the turn, a signed byte), and its table is indexed by the byte offset 4 * f03 + 8 * (s8)f0C (0x801198A8..0x801198C4, 0x801198EC..0x80119954), not by 4 * (turn) alone; the pass around that is the same
  * (its running count is in $fp, so its frame is 8 bytes smaller). One test calls all seven with each unit's own data symbols (the stage table and the offset table) and class byte; the `st9` flag of the unit
  * selects st09's stores in the model and in the literal scene. st1d's asm (936 bytes) differs from st13's only in its class byte and a dead first store of the rows word (sp50 = the word at
- * D_80114FD4, the first entry's, where st13 stores 1; a found entry always overwrites it and a miss returns before it is read). The asm of st13 (func_80108B70.s of the matching build's split), step by step:
+ * D_80114FD4, the first entry's, where st13 stores 1; a found entry always overwrites it and a miss returns before it is read). The asm of st13 (Stg_spawn_pass.s of the matching build's split), step by step:
  *   - sp50 = 1 and the found flag a2 = 0; if the first byte of the stage table T is 0xFF, jump to the found test; else t0 = lb Game_stage[0], and for each entry (8 bytes: stage byte,
  *     entry byte, a word at +4) until its stage byte is 0xFF: when lb Game_stage[0] == lbu entry[0] and lb Game_stage[1] == lbu entry[1], sp50 = the word at +4 (the list of spawn rows), a2 = 1, stop;
  *   - a2 == 0: return. Else sp40 = lbu D_800C1B8E (the count); the window of the scratchpad: x0 = lbu 0x1F800040, y0 = lbu 0x1F800041, x1 = lbu 0x1F800042, y1 = lbu 0x1F800043; if not (y0 < y1) return;
@@ -45,13 +45,13 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st13__func_80108B70(void);
-void st14__func_80104B38(void);
-void st09__func_801196C0(void);
-void st1d__func_801113A4(void);
-void st09__func_8011A09C(void);
-void st0e__func_8010D448(void);
-void st1a__func_80125E80(void);
+void st13__Stg_spawn_pass(void);
+void st14__Stg_spawn_pass(void);
+void st09__Stg_spawn_pass_class21(void);
+void st1d__Stg_spawn_pass(void);
+void st09__Stg_spawn_pass(void);
+void st0e__Stg_spawn_pass(void);
+void st1a__Stg_spawn_pass(void);
 u8 *func_80031734(void);
 s32 func_8003AC24(s32 key);
 void func_8002F9C4(u8 *, u8 *);
@@ -79,25 +79,25 @@ typedef struct {
 } Unit;
 
 static const Unit units[7] = {
-    {"st13 func_80108B70", 0x00117B44u, 0x00117C84u, 0x2F, 0},
-    {"st14 func_80104B38", 0x00115878u, 0x001159B8u, 0x2F, 0},
-    {"st09 func_801196C0", 0x0011E55Cu, 0x0011E5ACu, 0x21, 1},
-    {"st1d func_801113A4", 0x00114FD0u, 0x00114FF0u, 0x34, 0},
-    {"st09 func_8011A09C", 0x0011E7C4u, 0x0011E904u, 0x2F, 0},
-    {"st0e func_8010D448", 0x001109D4u, 0x00110B14u, 0x2F, 0},
-    {"st1a func_80125E80", 0x00133458u, 0x00133598u, 0x2F, 0},
+    {"st13 Stg_spawn_pass", 0x00117B44u, 0x00117C84u, 0x2F, 0},
+    {"st14 Stg_spawn_pass", 0x00115878u, 0x001159B8u, 0x2F, 0},
+    {"st09 Stg_spawn_pass_class21", 0x0011E55Cu, 0x0011E5ACu, 0x21, 1},
+    {"st1d Stg_spawn_pass", 0x00114FD0u, 0x00114FF0u, 0x34, 0},
+    {"st09 Stg_spawn_pass", 0x0011E7C4u, 0x0011E904u, 0x2F, 0},
+    {"st0e Stg_spawn_pass", 0x001109D4u, 0x00110B14u, 0x2F, 0},
+    {"st1a Stg_spawn_pass", 0x00133458u, 0x00133598u, 0x2F, 0},
 };
 
 /* the function of a unit, called by its PC symbol (no pointer, so the coverage census sees each call; none is wrapped in the test build) */
 static void sp_call(const Unit *u) {
     switch ((int)(u - units)) {
-    case 0: st13__func_80108B70(); break;
-    case 1: st14__func_80104B38(); break;
-    case 2: st09__func_801196C0(); break;
-    case 3: st1d__func_801113A4(); break;
-    case 4: st09__func_8011A09C(); break;
-    case 5: st0e__func_8010D448(); break;
-    case 6: st1a__func_80125E80(); break;
+    case 0: st13__Stg_spawn_pass(); break;
+    case 1: st14__Stg_spawn_pass(); break;
+    case 2: st09__Stg_spawn_pass_class21(); break;
+    case 3: st1d__Stg_spawn_pass(); break;
+    case 4: st09__Stg_spawn_pass(); break;
+    case 5: st0e__Stg_spawn_pass(); break;
+    case 6: st1a__Stg_spawn_pass(); break;
     default: FT_CHECK(0); break;
     }
 }

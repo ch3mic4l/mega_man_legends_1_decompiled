@@ -345,13 +345,13 @@ void func_80110E64(StgRec *rec) {
     rec->f08 = 1;
 }
 
-void func_801113A4(void);
+void Stg_spawn_pass(void);
 
-/* A stage object's per-frame step. Script number f03 = 0xFF: func_801113A4 runs and the object is handed to func_80031A4C (freed). Otherwise the first tick (f08 = 0) sets bit 1 of f00 and moves the
+/* A stage object's per-frame step. Script number f03 = 0xFF: Stg_spawn_pass runs and the object is handed to func_80031A4C (freed). Otherwise the first tick (f08 = 0) sets bit 1 of f00 and moves the
  * state f08 to 1, and every tick sets the colour word f40: 0x2404040 when the player's heading D_800B5206 lies outside 0x3AC..0xC53, else 0x808080 (the `(u16)` cast is needed for the match). It takes the ObjHdr * the table D_80114394 calls it with and works on its StgRec view. */
 void func_80111300(ObjHdr *obj) {
     if (((StgRec *)obj)->f03 == 0xFF) {
-        func_801113A4();
+        Stg_spawn_pass();
         func_80031A4C((u8 *)obj);
     } else {
         if (((StgRec *)obj)->f08 == 0) {
@@ -373,12 +373,12 @@ extern u8 D_800C1B8E[];
 
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/stg_spawn_pass.c). The best hand form is 56 differing lines, 932 B against 936
  * (docs/hard-m7-sweep70.md); this is the readable form of the same loop, which has a dead 8-byte copy of the tile's position to the stack (not written here).
- * The stage spawn pass (the shape of st0e func_8010D448 and st1a func_80125E80, include/ovl/stgspawnpass.h): when the table D_80114FD0 has an entry for the stage
+ * The stage spawn pass (the shape of st0e Stg_spawn_pass and st1a Stg_spawn_pass, include/ovl/stgspawnpass.h): when the table D_80114FD0 has an entry for the stage
  * and entry point (Game_stage, D_800C1B61), it walks the tiles of the scratchpad window (x from TILEWIN_X0 to X1, y from Y0 to Y1) and, for each tile index > 0, the entry's list of spawn
  * rows (ended by a row whose head word is 0). Each row whose key word equals the first word of the tile's node makes two objects (class 0x34, state 5; the high nibble of
  * kind[k] is f03, the low nibble the turn f0C in quarters), placed at the tile's position plus the row's offsets and the turn's offset pair, with the matrix at +0x18 turned about Y. The counter
  * D_800C1B8E is bumped once per row, and the running count goes into each object's f0D. */
-void func_801113A4(void) {
+void Stg_spawn_pass(void) {
     StgSpawnMap *m;
     StgSpawnRow *row;
     StgRec *o;
@@ -444,7 +444,7 @@ void func_801113A4(void) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", func_801113A4);
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", Stg_spawn_pass);
 #endif
 
 void func_80111D78(void);
@@ -671,7 +671,7 @@ extern u32 D_8011A758;
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1d_func_80111D78.c); not matched (docs/hard-m7-cgen1h.md): this form (two written-out
  * groups, numeric STAGE_IDX tile reads, s8 done flags) is 32 differing lines, 1252 B against 1248, all but one only relocation names: group 1's `li` of match is not in the
  * branch delay slot. The word store over f44/f46 (tile index, 0) needs the computed-pair macro (2026-11-10, not written yet), so it cannot be MATCHING before that.
- * The spawn pass of the stage-object step func_8011174C (a variant of func_801113A4's tile walk): when the table D_80115220 has an entry for the stage and entry point
+ * The spawn pass of the stage-object step func_8011174C (a variant of Stg_spawn_pass's tile walk): when the table D_80115220 has an entry for the stage and entry point
  * (Game_stage[0], [1]), it walks the tiles of the scratchpad window and, for each tile index > 0, publishes the tile's node key in D_8011A758 and looks at two groups of the
  * entry's rows (row 0 and row 1 of the list, 0x10 bytes each): a group that has not made an object yet and whose head word or key word equals D_8011A758 makes two objects
  * (class 0x35, state 5) from its row and the row two places on (rows g, g + 2; f03 0 then 2). When the head word is the one that matched, the object's row first retargets

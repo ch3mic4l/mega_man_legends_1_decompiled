@@ -20,3 +20,4 @@ Stg_area_handler_run = 0x8010051C; // type:func
 Stg_flag_1FF_set = 0x80100968; // type:func
 Stg_script_cursors_advance = 0x801137D0; // type:func
 Stg_watch_update = 0x80105088; // type:func
+Stg_spawn_pass = 0x80108B70; // type:func
