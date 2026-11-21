@@ -557,7 +557,7 @@ void func_801139E4(void *, St19Rec14 *, s32);
 
 /* If state == 0: f54, f56, f58 = 0; f158 = 0x02000200; the word at +0x15C = 0x42100200; f00 |= 2; func_8002F9C4(rec, &f03); func_800322A8(rec, 2, 0); func_801139E4(rec, f4E0, 0); f0D = 0; f0E++, f09++, state++. */
 /* FAKEMATCH(D7): the f4E0 sub-record address is read at the top and passed once to func_801139E4 after func_8002F9C4 and func_800322A8 (D7 one-use pointer, refused 2026-11-02; R2 covers one call, 2026-11-11) */
-void func_80113134(StgRec *r) {
+void St19_init_early_script_actor(StgRec *r) {
     u8 *sub = r->f4E0;
 
     if (r->state == 0) {
@@ -601,7 +601,7 @@ void func_801131F0(StgRec *h) {
 
 /* If state == 0: func_800322A8(rec, 4, 0); func_801139E4(rec, rec + 0x4E0, 4); f108 = 0x13; pos.x = -100; the halfword at +0x18 = 100; f56 = 0x400; f0D = 0; state++. Then if D_800C4C58 == 0xA: func_801139E4(rec, rec + 0x4E0, 8); if it == 0x16: func_801139E4(rec, rec + 0x4E0, 7). */
 /* FAKEMATCH(D7, addr-across-call): the raw +0x4E0 address is formed at the top and held across the calls (D7, refused 2026-11-02), and the D_800C4C58 address is held in a pointer local for two reads across a call (refused 2026-11-09) */
-void func_8011327C(StgRec *r) {
+void St19_step_actor_clip_04_script_cues(StgRec *r) {
     s32 *mode;
     u8 *s1 = (u8 *)r + 0x4E0; /* PS1-layout */
 
@@ -670,7 +670,7 @@ void func_801133E0(StgRec *r) {
 /* In state 0 calls func_800322A8(rec, 6, 0), clears f0D and advances the state. Then, while D_800C4C58 is 0xA or 0x1E, calls func_801139E4
  * (argument 0xF) on the block at +0x4E0. */
 /* FAKEMATCH(D7, edited body): the existing f4E0 view is formed at entry and used once after the optional animation call (ruling 2026-11-02; R2 2026-11-11 requires a real typed member). */
-void func_80113460(StgRec *actor) {
+void St19_step_actor_clip_06_script_cues(StgRec *actor) {
     St19Rec14 *sub = (St19Rec14 *)actor->f4E0;
 
     if (actor->state == 0) {
@@ -695,7 +695,7 @@ void func_801134E4(StgRec *r) {
 
 /* If state == 0: func_800322A8(rec, 7, 0); func_801139E4(rec, rec + 0x4E0, 0x12); f0D = 0; state++. Then func_801139E4(rec, rec + 0x4E0, 0x13) when D_800C4C58 == 5, and (..., 0x12) when it == 0x3C. */
 /* FAKEMATCH(D7, addr-across-call): the raw +0x4E0 address is formed at the top and held across the calls (D7, refused 2026-11-02), and the D_800C4C58 address is held in a pointer local for two reads across a call (refused 2026-11-09) */
-void func_80113548(StgRec *r) {
+void St19_step_actor_clip_07_script_cues(StgRec *r) {
     /* device: early address held across calls (D7), refused */
     u8 *sub;
     s32 *pv;
@@ -819,7 +819,7 @@ void St19_select_late_actor_script_cues(StgRec *actor) {
  * (argument 0x1F) on the block at +0x4E0, clears f0D and advances f0E and the state. Afterwards, while f0E is nonzero, subtracts 8 from
  * pos.z. */
 /* FAKEMATCH(D7): the raw +0x4E0 address is formed at the top and passed once to func_801139E4 after func_800322A8 (D7 one-use pointer, refused 2026-11-02; R1 covers only a typed sub-area, 2026-11-11) */
-void func_80113930(StgRec *rec) {
+void St19_step_actor_clip_01_backwards(StgRec *rec) {
     u8 *sub_rec;
 
     sub_rec = (u8 *)rec + 0x4E0; /* PS1-layout */

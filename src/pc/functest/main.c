@@ -727,7 +727,7 @@ static const struct {
     {"st0e_func_80105228", functest_st0e_func_80105228},
     {"st0e_func_80107C94", functest_st0e_func_80107C94},
     {"st0e_Stg_reset_cardon_spinning_object", functest_st0e_Stg_reset_cardon_spinning_object},
-    {"st19_func_80113460", functest_st19_func_80113460},
+    {"st19_St19_step_actor_clip_06_script_cues", functest_st19_St19_step_actor_clip_06_script_cues},
     {"st06_Stg_advance_player_entry1", functest_st06_Stg_advance_player_entry1},
     {"st06_Stg_advance_player_entry4", functest_st06_Stg_advance_player_entry4},
     {"st06_St06_step_damage_and_death_fx", functest_st06_St06_step_damage_and_death_fx},
@@ -834,7 +834,7 @@ static const struct {
 
 
     {"st13_func_80103C20", functest_st13_func_80103C20},
-    {"st19_func_80113930", functest_st19_func_80113930},
+    {"st19_St19_step_actor_clip_01_backwards", functest_st19_St19_step_actor_clip_01_backwards},
     {"st19_func_80113048", functest_st19_func_80113048},
     {"st19_func_80114CC0", functest_st19_func_80114CC0},
     {"st19_St19_init_part_record", functest_st19_St19_init_part_record},
@@ -927,9 +927,9 @@ static const struct {
     {"st1a_func_80115970", functest_st1a_func_80115970},
     {"st0c_Stg_leash_obj_init", functest_st0c_Stg_leash_obj_init},
 
-    {"st19_func_80113548", functest_st19_func_80113548},
-    {"st19_func_8011327C", functest_st19_func_8011327C},
-    {"st19_func_80113134", functest_st19_func_80113134},
+    {"st19_St19_step_actor_clip_07_script_cues", functest_st19_St19_step_actor_clip_07_script_cues},
+    {"st19_St19_step_actor_clip_04_script_cues", functest_st19_St19_step_actor_clip_04_script_cues},
+    {"st19_St19_init_early_script_actor", functest_st19_St19_init_early_script_actor},
     {"st08_func_80107AE4", functest_st08_func_80107AE4},
     {"st08_Stg_leash_obj_init", functest_st08_Stg_leash_obj_init},
     {"st01_Stg_title_sprite_update", functest_st01_Stg_title_sprite_update},

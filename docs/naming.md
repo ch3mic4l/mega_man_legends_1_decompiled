@@ -5102,3 +5102,8 @@ The naming pass on the stage overlays' remaining FUNCTIONAL functions still call
 | `st1a 0x80104630` | `MainGate_title_cue_07_step_actor_motion` | func | Behaviour (m7-stgsingle10 r1). D_80130498 cue 7, handler word at 0x801304D4. The actor link is in the scene slot at 0x24. |
 | `st1a 0x80104740` | `MainGate_title_cue_08_place_actor` | func | Behaviour (m7-stgsingle10 r1). D_80130498 cue 8, handler word at 0x801304DC. The position and fixed-point position are both set. |
 | `st1a 0x80100A80` | `MainGate_step_area_01_scene` | func | Behaviour (m7-stgsingle10 r1). D_8012E854[1] selects the Area 01 callback. It requests scene 0 for the global override flag and scene 0x43 on flag 0x604. |
+| `st19 0x8011327C` | `St19_step_actor_clip_04_script_cues` | func | Behaviour (m7-stgsingle10 r1). D_80119858[2]. Starts clip 4 and script 4, then chooses scripts 8 and 7 at counts 0xA and 0x16. |
+| `st19 0x80113134` | `St19_init_early_script_actor` | func | Behaviour (m7-stgsingle10 r1). D_80119858[0]. Sets scale, colour and clip 2 and selects initial vertex scripts. Advances f09 to the first update. |
+| `st19 0x80113548` | `St19_step_actor_clip_07_script_cues` | func | Behaviour (m7-stgsingle10 r1). D_80119858[7]. Starts clip 7 and script 0x12, then switches scripts at counts 5 and 0x3C. |
+| `st19 0x80113930` | `St19_step_actor_clip_01_backwards` | func | Behaviour (m7-stgsingle10 r1). D_80119858[0xD]. Sets the start transform, clip 1 and script 0x1F, then subtracts 8 from Z while f0E is set. |
+| `st19 0x80113460` | `St19_step_actor_clip_06_script_cues` | func | Behaviour (m7-stgsingle10 r1). D_80119858[5]. Starts clip 6 and selects script 0xF at counts 0xA and 0x1E of the actor driver. |
