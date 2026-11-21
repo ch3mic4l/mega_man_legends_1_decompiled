@@ -1213,6 +1213,9 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | farmhits (lane1) | m7-stgsingle8 r1: st0e text_8010148C.c 80108E00 and its declarations, the Cardon prompt step | in progress |
 | farmhits (lane1) | m7-stgsingle8 r1: st0b text_8010A110.c 8010C3B0, text_80101270.c 801019B0 and 8010552C, and their declarations, fixtures and references | in progress |
 | farmhits (lane1) | m7-stgsingle8 r1: st0a text_8010F1F0.c 801114D0, st0d text.c 80102628 and 80103474, and their declarations, fixtures and references | in progress |
+| farmhits (lane1) | m7-stgsingle8 r1: st05 text_80110D38.c 80111CEC and text_8011A194.c 8011F720, and their references in the companion callbacks and route notes | in progress |
+| farmhits (lane1) | m7-stgsingle8 r1: st08 text_801077AC.c 80108180 and its declarations and route references | in progress |
+| farmhits (lane1) | m7-stgsingle8 r1: synchronize renamed-symbol references in record-kinds, ruling-candidates, pc-playthrough, segroute51, segroute57, 1-forest-cardon, 2-lake and PC fixture headers | in progress |
 
 ## Coordination point: `game_80037534.c`
 
