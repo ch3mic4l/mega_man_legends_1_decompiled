@@ -309,7 +309,7 @@ void func_8011272C(StgRec *arg0, StgFx *arg1);
 void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
 extern u32 D_80116544[];
 void func_801127C0(ObjHdr *arg0);
-void func_80113154(StgRec *arg0);
+void Stg_enemy_shot_release(StgRec *arg0);
 void func_80051BAC(u8 *rec);
 extern u32 D_8011656C[];
 void Stg_dispatch_and_queue_contact(ObjHdr *h);

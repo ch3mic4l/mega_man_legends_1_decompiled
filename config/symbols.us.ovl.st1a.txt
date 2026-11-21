@@ -283,3 +283,4 @@ Stg_enemy_shot_init = 0x8011FCE0; // type:func
 Stg_enemy_shot_fly_aimed = 0x8011FFAC; // type:func
 Stg_enemy_shot_fly_kind1 = 0x80120208; // type:func
 Stg_enemy_shot_fly_kind2 = 0x80120420; // type:func
+Stg_enemy_shot_release = 0x80120638; // type:func

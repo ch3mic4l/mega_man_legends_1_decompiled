@@ -122,7 +122,7 @@ void func_8011396C(StgRec *arg0, StgFx *arg1);
 void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
 extern u32 D_8011E2BC[];
 void func_80113A00(ObjHdr *h);
-void func_80114394(StgRec *arg0);
+void Stg_enemy_shot_release(StgRec *arg0);
 extern u32 D_8011E2D8[];
 void func_801143B4(ObjHdr *h);
 void func_801149F0(StgRec *h);
